@@ -8,15 +8,15 @@
 | 항목 | 값 |
 |---|---|
 | slug | `0331-transcript-feedback-followup` |
-| 작성자 | Claude Code (V1·ΔV3·ΔV4·ΔV6·ΔV7·ΔV8) · Codex (ΔV1·ΔV2·ΔV5) |
-| 일자 | 2026-11-26 · ΔV5·ΔV6 2026-11-27 |
-| 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0332 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) |
-| 상태 | plan/READY (ΔV6·ΔV7·ΔV8) · ΔV7·ΔV8은 Claude가 r1.5로 바로 구현(사용자 지시) · 이어서 ΔV6 Codex r1.6 · 라운드 1. r1.4 자기보고 16/17은 이력으로 남고 독립 검증 횟수는 0이다. |
+| 작성자 | Claude Code (V1·ΔV3·ΔV4·ΔV6·ΔV7·ΔV8·ΔV9) · Codex (ΔV1·ΔV2·ΔV5) |
+| 일자 | 2026-11-26 · ΔV5·ΔV6 2026-11-27 · ΔV9 2026-11-29 |
+| 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0332 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) · 50ms 예산 이연 사용자 결정(2026-11-29, §26) |
+| 상태 | plan/READY (ΔV6~ΔV9) · ΔV7·ΔV8은 r1.5, ΔV6은 r1.6으로 구현됐다 · ΔV9(§26)는 규범 변경만 — 구현 없음, 다음은 verify · 라운드 1. 자기보고는 이력이며 독립 검증 횟수는 0이다. |
 | V mode | `Delta V` |
 | 기준 V | 0331 V1 + ΔV1~ΔV4 · ΔV4 설계 `4fbe492c` · 구현 근거 `98381394` |
-| 이번 V revision | `ΔV8` · 워커가 뜨기 전에 죽는 dev 해석 결함(§25). 직전 `ΔV7`(§24) · `ΔV6`(§23) · `ΔV5`(§22) |
-| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6 + ΔV7 + ΔV8` |
-| 기준 트리 | ΔV6: `c052c301`(r1.4 통합 결과). ΔV5: `98381394`. V1의 기준은 `18b5d5f`이다. |
+| 이번 V revision | `ΔV9` · AC14′의 50ms 예산을 휠 처리·컴포지터 렌더링 전환 뒤로 이연(사용자 결정, §26). 직전 `ΔV8`(§25) · `ΔV7`(§24) · `ΔV6`(§23) · `ΔV5`(§22) |
+| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6 + ΔV7 + ΔV8 + ΔV9` |
+| 기준 트리 | ΔV9: r1.6 구현(좌표 — 검증자 기입). ΔV6: `c052c301`(r1.4 통합 결과). ΔV5: `98381394`. V1의 기준은 `18b5d5f`이다. |
 
 # Part I — Product & UX Contract
 
@@ -89,6 +89,7 @@
 | D-033 | 도구 간격은 0324 이전 값이다 — Code 도구 블록 위·아래 8px, 그룹 안 카드 사이 8px(`--chat-item-gap`), Work 도구 행 `py-2`(행 사이 16px) | “도구 상하 간 간격이 너무 좁아짐. 324 이전을 참고할 것.” · 질의 답 “0324 이전 값 전부” | 사용자 실측 + 질의 | ACTIVE | D-011 대체 |
 | D-034 | Work 펼침 목록의 메모 점은 보이는 메모 글이 있을 때만 있다 — 보이는 글 판정은 공백·보이지 않는 서식 문자·공백 엔티티·링크 참조 정의만의 글을 빼고(정본 `shared/markdown/visibleText.ts`, 65,536자 초과 판정도 같은 글자 규칙), 워커를 기다리는 4,000자 초과 메모는 원문을 보인다. 상세 §24-B | “dot 아이콘이 섞여 출력 … 노트 출력이 실패한 케이스일 수 있으니 … 수정하라” — 공백 아닌 보이지 않는 메모 3형태 실측(§24-A) | 사용자 추가 요청 2026-11-27 + 조사 | ACTIVE | D-003 보완 |
 | D-035 | 렌더러(창·계산 워커·Markdown 워커)는 `decode-named-character-reference`를 DOM 없는 판으로 해석한다 — dev·사전 번들·빌드 모두, renderer `resolve.alias` 하나로. 상세 §25-B | “디코딩을 할 워커가 뜨기 전에 죽었다” — `index.dom.js` 최상위 `document.createElement('i')`(§25-A) | 사용자 확인 + 재현 2026-11-27 | ACTIVE | ΔV6 D-032 유지 |
+| D-036 | AC14′의 렌더러 50ms 예산(B1~B5 × 두 화면 × 3회에서 장기 작업 0건)을 이 handoff의 완료 조건에서 뺀다. 휠 처리·컴포지터 렌더링 전환 뒤 새 handoff에서 다시 시도한다. 큰 본문의 정상 Markdown·완료·선택·검색 계약과 D-025·D-028의 분할·전송은 그대로이고, 장기 작업은 행마다 관측값으로 남긴다 | “331 332에서 만족하지 못하는 부분은 추후 휠처리및 컴포지터 렌더링으로 전환 후 다시 시도하겠다.” §22-B의 “50ms 문턱을 바꾸려면 별도 명시 승인”이 이 결정이다 | 사용자 결정 (2026-11-29) | ACTIVE | AC14′ → AC14″(§26) |
 
 ### 갱신 메모
 
@@ -106,6 +107,7 @@
 - **ΔV6 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-029↔AC18 · D-030↔AC3″·AC19 · D-031↔AC3″ · D-032↔AC20·AC3″(g) · D-033↔AC10″ · D-010↔AC18(연속 ‘응답 중단’ 간격)·AC9″(회귀). D-011은 SUPERSEDED라 대조 대상 아님. AC 분모 17 → 20.
 - ΔV7 추가 결정: D-034. **ΔV7 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-034↔AC2″ · D-003↔AC2″(공백 입력 유지) · D-002↔VP-63(묶음 회귀) · D-009↔AC2″ ③. AC 분모 20 그대로.
 - ΔV8 추가 결정: D-035. **ΔV8 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-035↔AC21 · D-032↔AC20(유지). ΔV6 §23-F WU-0의 계기는 §25가 닫는다. AC 분모 20 → 21.
+- ΔV9 추가 결정: D-036(사용자 결정 변경 — 50ms 예산 이연). **ΔV9 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-036↔AC14″ · D-025·D-028↔AC14″(분할·전송 유지 — 판정에서 빠지는 것은 장기 작업 수뿐) · D-009↔AC14″(원문 대체 0 유지). AC 분모 21 그대로.
 
 ## 4. 요구 비판적 검토
 
@@ -186,7 +188,7 @@
 | R-11 | AT-11 / AC11 → **AC11′(ΔV3 §20-B)** | Write 654줄 → 머리 “+654”. 400줄·64,000자를 넘는 Edit·MultiEdit·OpenCode patch도 워커 결과로 +N/−M 표시(계산 중 빈 칸 → 도착 후 표시). 수치는 동기 경로와 같은 규칙(`diffLines` 줄 수) | 카드 머리 텍스트 · 동기/워커 결과 대조 | `ToolCard`/OpenCode 파일 카드 → `toolDiffStat` → (초과) `computeClient` → 워커 |
 | R-12 | AT-12 / AC12 (ΔV2) | 대상 세션의 표시 위치가 목표와 다르면 실제 본문·스크롤바가 중간 위치를 거쳐 최신 하단에 정착한다(오차 ≤ 1 CSS px). 처음 그리는 본문은 하단에서 등장한다. 점프·빈 프레임·이전 세션 재노출 0회. 사용자 입력 시 이동 취소, 축소 모션은 즉시 정착 | Electron `openFrames`에서 가시 글줄·실제 scrollTop·표시 진행률을 매 프레임 기록(§10-A) | 이력 목록 → `chatActions.loadSession` → 하네스 제어기 → 공통 뷰포트 |
 | R-13 | AT-13 / AC13 (ΔV3) → **AC13′(ΔV4 §21-C)** | 아티팩트 미리보기 세 경우: (a) 레코드 파일이 서비스 루트에 있음 → 열림 · (b) 같은 레코드를 다른 루트의 서비스로 엶 → `missing` + 진단 로그(확인한 루트 종류·상대 경로) · (c) 파일 삭제 → `missing`. (a) 실패는 결함 | §20-B AC13 | 카드 클릭 → `openArtifactViewer` → `artifactApi.preview` → data `artifacts` 핸들러 → `ArtifactService.preview` → `own` → `inspect` |
-| R-14 | AT-14 / AC14 (ΔV3) → **AC14′(ΔV4 §21-C · ΔV5 이행 §22-B)** | 큰 본문 자동 로드·Markdown 렌더 동안 렌더러 메인 스레드 장기 작업(> 50ms) 0건 — 입력 B1(4 MiB 단일 text)·B2(1 MiB 혼합 Markdown)·B3(50,001자 이상 스트리밍 꼬리) | §20-B AC14 · §20-D | 페이지 commit → 자동 본문 → 워커 `historyBody` → 블록 파이프라인 → `MarkdownHast` 분할 커밋 |
+| R-14 | AT-14 / AC14 (ΔV3) → AC14′(ΔV4 §21-C · ΔV5 이행 §22-B) → **AC14″(ΔV9 §26 — 50ms 예산 이연)** | 큰 본문 자동 로드·Markdown 렌더 동안 렌더러 메인 스레드 장기 작업(> 50ms) 0건 — 입력 B1(4 MiB 단일 text)·B2(1 MiB 혼합 Markdown)·B3(50,001자 이상 스트리밍 꼬리) | §20-B AC14 · §20-D | 페이지 commit → 자동 본문 → 워커 `historyBody` → 블록 파이프라인 → `MarkdownHast` 분할 커밋 |
 | R-15 | AT-15 / AC15 (ΔV3) → **AC15′(ΔV4 §21-C)** | 앞삽입 보정은 부드러운 스크롤을 쓰지 않는다 — 스크롤 컨테이너에 `scroll-behavior: smooth`가 걸려도, 하단 이동(AC12) 도중이어도 AC6′가 성립한다 | §20-B AC15 · §20-E | 공통 뷰포트 `writeScrollTop` 소유자별 쓰기 |
 | R-16 | AT-16 / AC16 (ΔV4) | 최상단 당김·로딩 — 당김 열림·간격 유지·성공 시 같은 페인트 앞삽입·실패 시 토스트 1회와 원위치 복귀·이력 끝 무반응 | §21-C AC16 · §21-D | 실제 상향 휠 → `TranscriptViewport` 당김 영역 → 이력 store 조회 → 앞삽입/실패 통지 |
 | R-17 | AT-17 / AC17 (ΔV4) | 하단 이동 중 이전 이력 도착: 일시정지 → 앵커 앞삽입 → 취소 없을 때만 새 하단으로 재개 · 사용자 상향 입력은 하단 추종 취소 | §21-C AC17 | 세션 열기 하단 이동(AC12) → 단위 채움 응답 → 공통 뷰포트 |
@@ -732,7 +734,7 @@ data 색인 → history-page(5턴·withinUnit) → zod → transport → chatSto
 | VP-05″ | R-05 ↔ AT-05 | REQUIRED | `TranscriptViewport.history.test.ts` `AC5″ F1-F9 and P2-P5` | required — P3에서 요청을 다시 부르는 변이(요청 2 red) | EP-5′ · EP-16 ①② |
 | VP-06″ | R-06 ↔ AT-06 | REQUIRED | `gate:… check-transcript-history.mjs` `frames`·`framesWheel`·`framesUnit`·`pullSuccess` | required — 당김 제거를 앞삽입 다음 프레임으로 미루는 변이(`pullSuccess` red) | EP-6 · EP-16 ⑤ |
 | VP-28′ | R-13 ↔ AT-13 | REQUIRED | `service.test.ts` `AC13′ managed (a)(b)(c) · output (a)(b)(c)` · 로그 싱크 | required — `inspect` 분기를 관리형으로 고정한 변이(일반 (a) red) | EP-14′ |
-| VP-29′ | R-14 ↔ AT-14 | REQUIRED | `gate:… --perf` `bigBody` B1~B5 · `MarkdownHast.test.ts` `AC14′ splits 25,000 inline nodes` · `markdownSegments.test.ts` `AC14′ 40M chars register in segments ≤ 8M` | required — 분할 없이 통째 등록하는 변이(B5 영구 대기 → red) | EP-13′ |
+| VP-29′ | R-14 ↔ AT-14 | REQUIRED → **SUPERSEDED**(ΔV9 VP-66, §26-C) | `gate:… --perf` `bigBody` B1~B5 · `MarkdownHast.test.ts` `AC14′ splits 25,000 inline nodes` · `markdownSegments.test.ts` `AC14′ 40M chars register in segments ≤ 8M` | required — 분할 없이 통째 등록하는 변이(B5 영구 대기 → red) | EP-13′ |
 | VP-30′ | R-15 ↔ AT-15 | REQUIRED | VP-30 좌표 + `pullSuccess` | VP-30 등록 유지 | EP-15 |
 | VP-33 | R-16 ↔ AT-16 | REQUIRED | `gate:… check-transcript-history.mjs` `pullHold`·`pullSuccess`·`pullFailure`·`pullEnd`·`pullShort` 3화면 · `chatStore` 테스트 `AC16 one failure report per request`(실패 지점 4 × 입력 1) | required — 실패 닫기 전환 제거 변이(`pullFailure` 중간 프레임 red) · 요청당 1회 검사 제거 변이(같은 요청 두 번 보고 red) | EP-16(9) |
 | VP-34 | R-17 ↔ AT-17 | REQUIRED | `gate:… check-transcript-history.mjs` `entryPrepend`·`entryCancel` | required — 일시정지 없이 이동 중 보정하는 변이(`entryPrepend`의 L red) · 취소 무시 변이(`entryCancel` 재개 red) | EP-17(4) |
@@ -864,7 +866,7 @@ D-028은 전송·커밋의 내부 이행 결정이다. 사용자에게 허용할
 | VP-40 | AR-04 ↔ IT-04, REQUIRED | 실제 history body page → `readDeferredParts` → compute worker → 일반·검색 view reducer → 두 하네스. 워커 전송 방향별 max bytes/문자, in-flight 수, 등록 예약·해제, 재시작·취소 전후의 실제 부착 메시지/part/내용을 본다. |
 | VP-41 | MD-08 ↔ UT-08(분할 커밋), MD-11 ↔ UT-11(등록·회복), REQUIRED | 실제 등록 큐 → markdown.worker → 실제 `MarkdownRowView`·`WorkerMarkdownTail`·`MarkdownHast`. 원천 누락/중복, 참조·소스 위치 및 각 React 커밋의 실제 증가분과 누적 결과를 독립 기대값과 대조한다. |
 | VP-42 | SD-02 ↔ ST-02 (완료·선택·검색), REQUIRED | 페이지·검색 문맥·마지막 delta → store → 실제 TranscriptView → 최종 DOM → native Selection/클립보드·검색 결과. B1~B5 전체 서식, 세션 교체와 완료 중 pending을 본다. 기존 3하네스 AC3′/AC8 회귀도 실행한다. |
-| VP-43 | R-14 ↔ AT-14, REGRESSION (VP-29′의 실기 강화) | 출하 경로를 쓰는 격리 Electron 30창 → Chromium Long Tasks 원시기록 + 창 밖 행렬 검사. 각 조합의 개별 완료·서식·관측 무결성·50ms 수치가 있어야 한다. |
+| VP-43 | R-14 ↔ AT-14, REGRESSION (VP-29′의 실기 강화) → **SUPERSEDED**(ΔV9 VP-66, §26-C) | 출하 경로를 쓰는 격리 Electron 30창 → Chromium Long Tasks 원시기록 + 창 밖 행렬 검사. 각 조합의 개별 완료·서식·관측 무결성·50ms 수치가 있어야 한다. |
 
 1. **계측을 먼저 분리한다 (VP-43).** Electron main/별도 프로세스에서 자료·UTF-8 예상값·문단별 기대치를 만들어 둔다. 실제 `sessionApi.page` 경계에서 순번 있는 64KiB 응답을 IPC task로 전달한다. B3은 `ingestChatEvent` → 실제 delta coalescer/store → 화면 경로를 쓴다. B1·B2·B4·B5 시작은 첫 유효 body 응답이 창에 도착한 시각, B3 시작은 첫 delta가 창에 도착한 시각이다. 입력을 기다리는 동안 observer 등록/지원 확인을 끝낸다. 구간 내에 세션 해소, 첫 원문 전달과 워커 응답, 구문 적용·React commit·실제 레이아웃을 포함한다.
 2. **워커 요청의 수명과 전송량을 먼저 묶는다 (VP-40).** `begin/append/finish/release` 역할을 기존 요청 id·lane·revision·AbortSignal에 연결한다. 한 작업당 다음 64KiB 분량은 이전 조각의 정상 수신 확인 뒤에 읽는다. base64 수신량 ≤ 87,384자/회, 원본 byte offset 연속, 마지막 done 및 ref.bytes 일치, fatal 디코더를 유지한다. 창에서 전체 JSON.parse, base64 전체 join, 본문 전체 postMessage를 하지 않는다. 워커에서 기존 JSON·part 의미 검사 후 작은 메타와 순번 있는 텍스트 구간을 반환한다. 비텍스트 field/part·부모 도구·서명·순서와 미완료 도구 정착을 보존한다. 공개 DB/IPC의 `AppMessagePart` 텍스트는 원문이다. 기존 저장 형식·과거 세션을 그대로 입력으로 쓴다.
@@ -1013,7 +1015,7 @@ AC 검증 주의: AC18의 "자식 요소" 단언은 높이 > 0 양성 단언과 
 | VP-55 | MD-14 ↔ UT-14 | REQUIRED | `createComputeClient` 레인 | `client.test.ts` 규칙 칸 분기 입력(§23-E EP-23 레인 표) | required — 대기 일정 상수 고정 변이(10초 단계 입력 red) | EP-23 |
 | VP-56 | MD-15 ↔ UT-15 | REQUIRED | `readDeferredParts` | 새 `deferredBody.test.ts` 분기 입력(§23-E EP-21·22) | not selected | EP-21 · EP-22 |
 | VP-57 | R-09 ↔ AT-09″ | REGRESSION | §22-A | VP-36~39 좌표 재실행 · `errorRun` 기존 fixture | not selected | EP-18(비변경) |
-| VP-58 | R-14 ↔ AT-14 | REGRESSION | §22-B | VP-43 `--perf` 30창(레인·본문 경로 변경 영향) | not selected | EP-19(비변경) |
+| VP-58 | R-14 ↔ AT-14 | REGRESSION → **SUPERSEDED**(ΔV9 폐기, §26-C) | §22-B | VP-43 `--perf` 30창(레인·본문 경로 변경 영향) | not selected | EP-19(비변경) |
 | VP-59 | AR-04 ↔ IT-04 | REGRESSION | 본문 전송 | VP-40 좌표 재실행 | not selected | EP-19(비변경) |
 
 ### 23-E. §10 추가·대체 행
@@ -1229,6 +1231,85 @@ AC 검증 주의: AC18의 "자식 요소" 단언은 높이 > 0 양성 단언과 
 검색 `rg -nH 'decode-named-character-reference|markdownWorkerBuild|domFreeEntityDecoder' app/electron.vite.config.ts app/scripts/markdown-worker-build.mjs app/scripts/check-transcript-selection.mjs` → 자리 3 — `electron.vite.config.ts`의 renderer alias 줄(D-035의 강제 지점) · `markdown-worker-build.mjs` `domFreeEntityDecoder` 반환(해석 대상) · `electron.vite.config.ts` `worker.plugins`의 `markdownWorkerBuild()`(빌드 워커의 기존 보호, 유지). 나머지 줄(import·주석·실기 스크립트 `serveProbe`의 빌드 설정)은 제외 — 실기 스크립트는 빌드 산출물만 쓴다. 미분류 0은 구현 턴이 `site_census.mjs`로 기록한다.
 
 - **선언 경계** — ① 이 oracle은 이 패키지 하나의 해석만 본다. 다른 DOM 의존 모듈이 워커 그래프에 새로 들어오는 것은 잡지 않는다. dev 서버에서 워커가 실제로 사는지는 Chromium 진단으로만 확인했고 CI 게이트가 아니다. ② 설치본(빌드) 워커는 이번 변경 전에도 정상이었다(`worker.plugins`).
+
+## 26. ΔV9 — 50ms 예산 이연 (사용자 결정)
+
+**판정: 사용자 결정 변경이다 — AC14′의 렌더러 50ms 예산은 이 handoff에서 판정하지 않고, 휠 처리·컴포지터 렌더링 전환 뒤 새 handoff에서 다시 시도한다.** 큰 본문의 정상 표시·완료·선택·검색 계약은 그대로다. 새 구현 의무는 0이다 — 규범 변경만이고 구현 턴 없이 verify로 간다. 기준 트리는 r1.6 구현(좌표 — 검증자 기입)이다.
+
+### 26-A. 요구 원문 ↔ 이관 기준선
+
+| 사용자 원문 (2026-11-28~29) | 이 절의 처리 |
+|---|---|
+| “추후 렌더러가 repaint를 수행하는 케이스를 없앨것이다. Main thread에 의한 repaint 요소를 제거하고 마우스휠에 의한 이벤트 렌더링 요소를 제거할 것이다. 컴포지터 렌더링 스레드에 의해서만 다시 그리기가 수행되도록 css 요소도 변경할 것이다.” | 새 handoff의 방향 — 이 handoff 비범위 |
+| “331 332에서 만족하지 못하는 부분은 추후 휠처리및 컴포지터 렌더링으로 전환 후 다시 시도하겠다. Plan및 index에 업데이트하라” | D-036 · AC14″ · INDEX `## 새 handoff 후보` 0331 행 |
+
+이관 기준선은 r1.6 `--perf` 기록(HEAD `0377902e` + r1.6 미커밋 변경, 30창)이다. 새 handoff는 이 수치에서 출발한다.
+
+| 입력 | 50ms 초과가 남은 창 | 50ms 초과 LoAF | rAF 콜백 안 강제 레이아웃 | rAF 뒤 스타일·레이아웃·페인트 |
+|---|---|---|---|---|
+| B1 | 1/6 | 4건 | 108ms | 45ms |
+| B2 | 6/6 | 608건 · 합 37.2s | 6.7s | 24.4s · 최대 300ms (onscroll 6 · ResizeObserver 7) |
+| B4 | 3/6 | 43건 · 합 2.6s | 1.14s | 0.75s |
+| B3 · B5 | 0/6 · 0/6 | 0 · 1건 | — | — |
+
+- 측정 구간에 휠 입력이 없다 — `app/scripts/transcript-body/`의 입력 주입 0. onscroll 8프레임은 코드의 스크롤(하단 추종·앵커 보정)이다.
+- 비수동 휠 리스너는 `TranscriptViewport.tsx:1073`(`passive: !historyEnabled`) 하나다 — 이력 당김(AC5″·AC16)의 `preventDefault` 때문이다. 다른 휠 리스너는 모두 `passive: true`다.
+- LoAF는 스타일·레이아웃·페인트를 합산해 페인트 몫을 나눌 수 없다. 구 트리 `7a86f7db` B2 CDP 트레이스(`evidence/r2-b2-cdp-7a86f7db.json.gz`)는 Paint 15.2s · Layout 14.6s · PrePaint 9.2s다(이벤트 중첩 — 합산 불가).
+
+### 26-B. 결정과 AC
+
+D-036은 §3 Decision Ledger에 있다.
+
+**AC14″** (CHANGED — AC14′ 대체): 입력 B1~B5 × Claude Code·OpenCode Code × 3회 = 30창 각각이 끝까지 정상 Markdown을 표시하고 완료한다. 입력·구간·종점·독립 기대값·관측 무결성은 AC14′(§21-C)·§22-B 그대로다 — B1·B2·B4·B5는 첫 body 응답부터 pending 0 + 10프레임 무변화, B3은 마지막 글자 서식 반영까지. 렌더러 장기 작업(> 50ms)은 행마다 기록하고 판정하지 않는다.
+
+| 항목 | 값 |
+|---|---|
+| 검증 수단 | `cd app && xvfb-run -a node scripts/check-transcript-history.mjs --perf > perf.log` → 저장소 루트에서 `node docs/handoff/0331-transcript-feedback-followup/evidence/dv9/judge-without-budget.mjs app/perf.log` → `ok:true`·exit 0 |
+| 판정 도구 | 바뀌지 않은 `judgeBodyMatrix`(`perf.mjs`)에서 장기 작업 수 조건 하나만 뺀다. 장기 작업 항목의 형식 검사는 도구가 대신하고, 읽지 못한 JSON 줄·보정 줄 수 오류는 실패다 |
+| `--perf` 종료 코드 | 판정이 아니다 — 장기 작업이 남으면 1이다 |
+| 프로덕션 도달 경로 | AC14′와 같다 — 자동 본문 → 워커 `historyBody` → 문서 분할 등록 → 워커 `markdown` → 분할 커밋 |
+
+AC 분모는 21 그대로다(AC14′ → AC14″).
+
+### 26-C. V 변경 (ΔV9)
+
+- 기준 V: 0331 V1 + ΔV1~ΔV8. 변경 수준: R — 이후 verify 2회 동안 R-14·AT-14 범위에서 확장 창이 다시 열린다.
+- `SUPERSEDED` 이관(모두 VP-66으로): VP-29′의 단위 좌표 2·등록 변이 1 · VP-43의 30창 정체성·완료·서식·관측 무결성 · VP-58(50ms 회귀 감시)은 감시 대상이 판정에서 빠져 폐기한다. 빠진 단언(장기 작업 0건)은 INDEX `## 새 handoff 후보` 0331 행으로 간다.
+
+| Node | 레벨 | 계약 | provenance | 기준선 출처 |
+|---|---|---|---|---|
+| R-14 · AT-14 | R · AT | AC14″ — 30창 정상 Markdown·완료, 장기 작업은 관측 | CHANGED | ΔV4 §21-C · ΔV5 §22-B |
+
+| Pair | left ↔ right | requiredness | production path | 직접 evidence oracle | 선택적 적대 증거 | §10 |
+|---|---|---|---|---|---|---|
+| VP-66 | R-14 ↔ AT-14 | REQUIRED (CHANGED — VP-29′·VP-43·VP-58 대체) | 출하 경로를 쓰는 격리 Electron 30창(§22-B) → `--perf` 행 → 판정 도구 | ① `--perf` 30창 + `evidence/dv9/judge-without-budget.mjs` `ok:true` ② `MarkdownHast.test.ts` `AC14′ splits 25,000 inline nodes inside one paragraph and preserves every earlier sibling` ③ `markdownSegments.test.ts` `AC14′ 40M chars register in segments ≤ 8M without losing characters` | required — (a) VP-29′ 등록 변이: 분할 없이 통째 등록 → B5 영구 대기 → 도구 red (b) 도구 민감도: 한 행 `formattedBodyMatches:false` · 장기 작업 항목 `start:-1` · 행 복제 → 각각 `ok:false` (c) 원본과의 차: r1.6 기록에서 원본 판정 errors 10(전부 장기 작업) · 도구 0 | EP-19(실기 칸) · EP-26 |
+
+### 26-D. §10 — EP-19 실기 칸 변경 · EP-26
+
+- **EP-19 실기 / VP-43 행**의 규칙 칸에서 "50ms 수치"는 관측으로 바뀐다. 그 행의 등록 변이 "시작 전·종료 직전 걸치는 80ms 주입"은 예산 변이라 AC14″ 판정에서 빠진다 — `check-transcript-body.test.mjs` `retains the whole 80ms entry at either edge and excludes disjoint tasks`는 스크립트 단위 시험으로 그대로 돈다(코드 불변).
+- **EP-26 — 판정에서 빠지는 조건과 대신하는 검사.** 검색 `rg -n -H 'longtask' app/scripts/transcript-body/perf.mjs docs/handoff/0331-transcript-feedback-followup/evidence/dv9/judge-without-budget.mjs` → 5줄 · `site_census.mjs` 자리 4 · 제외 1 · 미분류 0.
+
+| 자리 | 규칙 | 직접 oracle |
+|---|---|---|
+| `perf.mjs:83` `row.longtask.length > 0` | 판정에서 빠지는 유일한 조건 | 26-C (c) — 원본 errors 10 · 도구 0 |
+| `perf.mjs:82` `!frames(row.longtask)` | 빈 배열로 바꾼 뒤에는 늘 참이다 → 도구의 형식 검사가 대신한다 | 26-C (b) `start:-1` → red |
+| 도구 `:43` 형식 검사 · `:52` 빈 배열 치환 | 오류 행(`row.error`)은 치환하지 않는다 — 원본 판정이 그대로 실패시킨다 | 26-C (b) |
+| 제외 — 도구 `:44` | 관측 집계(`observed`)만 만든다 | — |
+
+- **선언 경계** — ① 장기 작업 수·길이는 판정하지 않는다. 늘어도 이 handoff는 막지 않으며, 26-A 기준선이 새 handoff의 출발점이다. ② 휠 입력 → 첫 스크롤 프레임 지연은 측정하지 않는다 — 측정 구간에 휠 입력이 없다. ③ `--perf` 종료 코드 1은 장기 작업만으로도 난다 — 판정은 도구의 `ok`다.
+
+### 26-E. 인계
+
+- 규범 변경만 — 구현 없음. 다음 주체는 Claude(verify)이고 INDEX 상태는 `impl/IMPL_DONE`이다. 이 설계 턴은 독립 검증 횟수(0)와 라운드(1)를 바꾸지 않는다.
+- 운영 gate는 §7-A 그대로다 — ΔV9는 `app/` 코드를 바꾸지 않는다.
+- 설계 턴 관측: r1.6 `--perf` 기록 30창에 도구를 적용하면 `ok:true` · errors 0이다(원본 판정 errors 10). verify는 대상 커밋에서 다시 실행한다.
+
+## READY self-review (ΔV9)
+
+- 사용자 원문 2건을 §26-A에 원문으로 두었다. D-036 ↔ AC14″ 충돌 0 · D-025·D-028·D-009 유지(§3 갱신 메모).
+- CHANGED R-14·AT-14 ↔ VP-66 REQUIRED. `SUPERSEDED` VP-29′·VP-43·VP-58의 증거 이관과 폐기 근거를 26-C에 적었다.
+- EP-26 자리 4 · 제외 1 · 미분류 0. 적대 증거 (a)~(c)를 이 턴에 실행했다 — (b) 세 입력 모두 `ok:false`, (c) 원본 10 · 도구 0. 인용 테스트 3건의 실재를 grep으로 확인했다.
+- 선언 경계 3(측정한 것만). AC 21개.
 
 ## READY self-review (ΔV8)
 
