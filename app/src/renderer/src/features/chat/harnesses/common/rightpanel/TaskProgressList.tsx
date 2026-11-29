@@ -180,7 +180,7 @@ export function TaskProgressList({
 export function TaskDetail({ item }: { item: TaskBoardItem }): React.JSX.Element {
   const { tr } = useI18n()
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-g4 overflow-auto px-p5 py-p4">
+    <div className="flex min-h-0 flex-1 flex-col gap-g4 overflow-auto scroll-surface px-p5 py-p4">
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-footnote">
         {taskDetailRows(item).map((row) => (
           <div key={row.labelKey} className="contents">

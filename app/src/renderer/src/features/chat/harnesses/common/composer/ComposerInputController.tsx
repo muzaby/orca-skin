@@ -453,7 +453,7 @@ export function ComposerInputController({
             </div>
             {controlsPlacement === 'end' ? (
               <div
-                className="ml-[4px] h-full min-w-0 flex-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
+                className="ml-[4px] h-full min-w-0 flex-1 overflow-x-auto scroll-surface overscroll-x-contain [scrollbar-width:none]"
                 data-slot="composer-controls"
               >
                 <span className={appearance.controlsEnd}>

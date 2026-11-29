@@ -133,7 +133,9 @@ export const en: typeof ko = {
     plugins: '04 Plugins',
     pluginsBreadcrumb: 'Settings · Plugins',
     captures: '05 Capture History',
-    capturesBreadcrumb: 'Capture History'
+    capturesBreadcrumb: 'Capture History',
+    sessions: 'All conversations',
+    sessionsBreadcrumb: 'All conversations'
   },
   search: {
     locationMissing: 'The message could not be located. Select a search result to try again.',
@@ -1348,6 +1350,7 @@ export const en: typeof ko = {
       plugins: 'Plugins'
     },
     recents: 'Recents',
+    recentsMore: 'Show all',
     pinnedProjects: 'Projects',
     pinned: 'Pinned',
     resizeAria: 'Resize sidebar'

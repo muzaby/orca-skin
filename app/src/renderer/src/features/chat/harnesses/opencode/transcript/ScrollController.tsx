@@ -92,13 +92,9 @@ export function OpenCodeScrollController({
     }
     lastTop.current = el.scrollTop
     setShowJump(shouldShowTimelineJump(geometry(el)))
-    if (captureFrame.current === null) {
-      captureFrame.current = requestAnimationFrame(() => {
-        captureFrame.current = null
-        capture()
-      })
-    }
-  }, [capture, state])
+    // 0335 EP-5 ③: the row anchor is measured once at scrollend (and on unmount), not per frame.
+    state.setTop(el.scrollTop)
+  }, [state])
 
   useLayoutEffect(() => {
     const el = scrollRef.current
@@ -128,10 +124,17 @@ export function OpenCodeScrollController({
       state.setPinned(false)
       capture()
     }
+    // 0335 EP-6 ③: the ancestor style walk only matters when an upward wheel could unpin.
     const wheel = (event: WheelEvent): void => {
-      if (nestedScrollConsumes(event.target, el, event.deltaY)) return
+      const unpinning = event.deltaY < 0 && state.pinned
+      if (unpinning && nestedScrollConsumes(event.target, el, event.deltaY)) return
       gestureUntil.current = Date.now() + 250
-      if (event.deltaY < 0) unpin()
+      if (unpinning) unpin()
+    }
+    const settled = (): void => {
+      if (captureFrame.current !== null) cancelAnimationFrame(captureFrame.current)
+      captureFrame.current = null
+      capture()
     }
     const key = (event: KeyboardEvent): void => {
       const upward =
@@ -178,6 +181,7 @@ export function OpenCodeScrollController({
     observer.observe(el)
     observer.observe(content)
     el.addEventListener('wheel', wheel, { passive: true })
+    el.addEventListener('scrollend', settled, { passive: true })
     el.addEventListener('keydown', key)
     el.addEventListener('pointerdown', down)
     document.addEventListener('pointerup', up)
@@ -187,11 +191,13 @@ export function OpenCodeScrollController({
       cancelEntryMotion(el)
       state.setTop(el.scrollTop)
       if (isTimelineBottom(geometry(el)) && state.pinned) state.setAnchor(null)
+      else capture()
       if (captureFrame.current !== null) cancelAnimationFrame(captureFrame.current)
       captureFrame.current = null
       observer.disconnect()
       if (frame !== null) cancelAnimationFrame(frame)
       el.removeEventListener('wheel', wheel)
+      el.removeEventListener('scrollend', settled)
       el.removeEventListener('keydown', key)
       el.removeEventListener('pointerdown', down)
       document.removeEventListener('pointerup', up)

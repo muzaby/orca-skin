@@ -128,7 +128,7 @@ export const OpenCodeTimeline = memo(function OpenCodeTimeline({
         data-behavior="virtualizable"
         data-transcript-session={sessionId ?? undefined}
         data-timeline-scroll=""
-        className={`app-frame-transcript flex-1 overflow-auto bg-bg py-5 outline-none [overflow-anchor:none] [--oc-sticky-top:0px] ${textScaleClassName}`}
+        className={`app-frame-transcript flex-1 overflow-auto overscroll-y-contain bg-bg py-5 outline-none [overflow-anchor:none] [--oc-sticky-top:0px] ${textScaleClassName}`}
       >
         <ReadingColumn ref={contentRef} className="flex min-h-full flex-col pb-[64px]">
           {(loadingSession || empty) && (

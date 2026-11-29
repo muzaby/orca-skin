@@ -159,7 +159,7 @@ function PlanApprovalBody(): React.JSX.Element | null {
 
       {planBodyPlacement === 'approval-card' && (
         <div
-          className="mt-3 max-h-72 overflow-y-auto rounded-r4 border border-border p-3"
+          className="mt-3 max-h-72 overflow-y-auto scroll-surface rounded-r4 border border-border p-3"
           data-work-plan-review
         >
           <Markdown source={review.plan} />

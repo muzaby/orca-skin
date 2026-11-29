@@ -1,4 +1,5 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { ShimmerText } from './ShimmerText'
 import { Icon, type IconName } from './Icon'
 
 /**
@@ -125,7 +126,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {iconOnly && leadingIcon ? (
         <Icon name={leadingIcon} size={s.icon} />
       ) : (
-        <span className={busy ? 'epitaxy-text-shine' : undefined}>{children}</span>
+        <ShimmerText active={!!busy}>{children}</ShimmerText>
       )}
       {trailingIcon && !iconOnly && <Icon name={trailingIcon} size={s.icon} />}
       {kbd && <kbd className="ml-g2 shrink-0 opacity-60">{kbd}</kbd>}

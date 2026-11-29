@@ -83,7 +83,7 @@ export function FloatingPanel({ title, children }: FloatingPanelProps): React.JS
           ✕
         </button>
       </div>
-      <div className="flex min-h-0 flex-col gap-2.5 overflow-y-auto overflow-x-hidden px-3.5 pb-3.5 pt-0.5 [scrollbar-color:var(--color-floating-panel-toggle-off)_transparent] [scrollbar-width:thin]">
+      <div className="flex min-h-0 flex-col gap-2.5 overflow-y-auto scroll-surface overflow-x-hidden px-3.5 pb-3.5 pt-0.5 [scrollbar-color:var(--color-floating-panel-toggle-off)_transparent] [scrollbar-width:thin]">
         {children}
       </div>
     </div>

@@ -3,6 +3,8 @@ import { VirtualRowMountContext } from './rowMount'
 import { usePanelSelection, VIRTUAL_SELECTION_SCOPE } from './usePanelSelection'
 import { useRowScrollAnchor } from './useRowScrollAnchor'
 import { useVirtualRows } from './useVirtualRows'
+import { useProgressiveRows } from './useProgressiveRows'
+import { PROGRESSIVE_ROWS_LIMIT } from './limits'
 
 export interface CatalogRowPosition {
   ref: (element: HTMLLIElement | null) => void
@@ -21,6 +23,30 @@ interface CatalogListProps<Item> {
 }
 
 export function VirtualCatalogList<Item>(props: CatalogListProps<Item>): React.JSX.Element {
+  // 0335 D-014: up to the limit every row is rendered (progressively), so scrolling mounts none.
+  if (props.items.length <= PROGRESSIVE_ROWS_LIMIT) return <ProgressiveCatalog {...props} />
+  return <VirtualCatalogWindow {...props} />
+}
+
+function ProgressiveCatalog<Item>({ items, renderRow }: CatalogListProps<Item>): React.JSX.Element {
+  const { rendered, sentinel } = useProgressiveRows(items.length)
+  return (
+    <>
+      <ul className="m-0 list-none divide-y divide-border p-0" data-progressive-rows={rendered}>
+        {items.slice(0, rendered).map((item) => renderRow(item))}
+      </ul>
+      {rendered < items.length && (
+        <div
+          ref={sentinel}
+          aria-hidden="true"
+          style={{ height: (items.length - rendered) * estimateCatalogRow() }}
+        />
+      )}
+    </>
+  )
+}
+
+function VirtualCatalogWindow<Item>(props: CatalogListProps<Item>): React.JSX.Element {
   const root = useRef<HTMLUListElement>(null)
   const selection = usePanelSelection(props.owner, props.documentKey, root)
   return (

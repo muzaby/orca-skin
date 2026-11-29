@@ -87,15 +87,20 @@ export function buildSpinnerMarkup(referenceSvg) {
   const groups = [...body.matchAll(/<g class="s s([A-E])">([\s\S]*?)<\/g>/g)]
   if (groups.length !== 5)
     throw new Error(`원본에서 마크 그룹 5개를 찾지 못했다 (${groups.length})`)
+  // 0335 EP-4: each mark is its own root <svg> so the compositor can animate it.
   const inner = groups
     .map(([, id, children]) => {
       const track = `animate-spark-${id.toLowerCase()}`
-      return `<g class="${track}">${children.replace(/\s*\n\s*/g, '')}</g>`
+      return (
+        '<svg width="14" height="14" viewBox="0 0 100 100" fill="currentColor" ' +
+        `stroke="currentColor" aria-hidden="true" class="absolute inset-0 ${track}">` +
+        `${children.replace(/\s*\n\s*/g, '')}</svg>`
+      )
     })
     .join('')
   return (
-    '<svg width="14" height="14" viewBox="0 0 100 100" fill="currentColor" ' +
-    `stroke="currentColor" aria-hidden="true">${inner}</svg>`
+    '<span aria-hidden="true" data-spark-spinner="" class="relative inline-block h-[14px] w-[14px] ">' +
+    `${inner}</span>`
   )
 }
 

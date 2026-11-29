@@ -6,6 +6,7 @@ import { SchedulesPage } from '../pages/SchedulesPage'
 import { ProjectLandingPage } from '../pages/ProjectLandingPage'
 import { AgentPage } from '../pages/AgentPage'
 import { CapturesPage } from '../pages/CapturesPage'
+import { SessionsPage } from '../pages/SessionsPage'
 import { ArtifactsPage } from '../pages/ArtifactsPage'
 import { PluginsPage } from '../pages/PluginsPage'
 import type { ArtifactsViewProps } from '../features/artifacts'
@@ -43,6 +44,7 @@ export function AppRouter({
       />
       <Route path="/agent" element={<AgentPage />} />
       <Route path="/captures" element={<CapturesPage />} />
+      <Route path="/sessions" element={<SessionsPage />} />
       <Route path="*" element={<Navigate to="/new" replace />} />
     </Routes>
   )

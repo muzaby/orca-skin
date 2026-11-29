@@ -24,7 +24,7 @@ afterEach(() => {
 
 describe('common wheel listener for the three harnesses', () => {
   it.each([true, false])(
-    'reserves the browser default only for a consumed partial-history pull (partial=%s)',
+    'never cancels the browser default and requests at the edge (partial=%s) — 0335 EP-1·EP-2',
     (partial) => {
       vi.useFakeTimers()
       dom = installFakeDom({ innerWidth: 800, innerHeight: 600 })
@@ -89,8 +89,9 @@ describe('common wheel listener for the three harnesses', () => {
       reveal.mockRestore()
       expect(Boolean(dom.query('[data-history-edge="after"]'))).toBe(partial)
       expect(Boolean(dom.query('[data-live-footer="active"]'))).toBe(!partial)
+      // 0335 EP-1 ①: passive in every history state.
       expect(register.mock.calls.find(([type]) => type === 'wheel')?.[2]).toEqual({
-        passive: !partial
+        passive: true
       })
       function wheel(deltaY: number, timeStamp: number, target?: Nested): boolean {
         const event = new Event('wheel', { cancelable: true })
@@ -102,9 +103,9 @@ describe('common wheel listener for the three harnesses', () => {
         scroller.dispatchEvent(event)
         return event.defaultPrevented
       }
-      expect(wheel(-5, 10)).toBe(partial)
+      expect(wheel(-5, 10)).toBe(false)
       scroller.scrollTop = 80
-      expect(wheel(-5, 45)).toBe(partial)
+      expect(wheel(-5, 45)).toBe(false)
       expect(wheel(-5, 255)).toBe(false)
       expect(wheel(10, 265)).toBe(false)
       expect(request.mock.calls.length).toBe(partial ? 1 : 0)
@@ -115,7 +116,7 @@ describe('common wheel listener for the three harnesses', () => {
         expect(wheel(-5, 510, nested)).toBe(false)
         expect(request).toHaveBeenCalledTimes(1)
         nested.scrollTop = 0
-        expect(wheel(-5, 810, nested)).toBe(true)
+        expect(wheel(-5, 810, nested)).toBe(false)
         expect(request).toHaveBeenCalledTimes(2)
         request.mockReturnValueOnce(false)
         expect(wheel(-5, 1110)).toBe(false)

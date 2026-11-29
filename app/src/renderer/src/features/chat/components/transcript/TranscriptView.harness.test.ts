@@ -270,7 +270,12 @@ describe('OpenCode transcript presentation', () => {
           )
         }
         const $ = render(running)
-        expect($('[aria-live="polite"] svg')).toHaveLength(1)
+        // 0335 EP-4: the Claude spark is one box of 5 root <svg> marks; OpenCode stays one <svg>.
+        expect(
+          $(
+            '[aria-live="polite"] [data-spark-spinner], [aria-live="polite"] [data-component="opencode-spinner"]'
+          )
+        ).toHaveLength(1)
         expect($('[data-component="opencode-spinner"]')).toHaveLength(
           backend === 'opencode' ? 1 : 0
         )

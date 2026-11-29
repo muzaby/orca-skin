@@ -4,7 +4,7 @@ import type { SessionListItem } from '../../../../../shared/ipc'
 import { useI18n } from '../../../shared/i18n'
 import { isPinnedSession } from '../lib/sessionPlacement'
 import { useNavSections } from '../hooks/useNavSections'
-import { SidebarRows } from './SidebarRows'
+import { navRecent } from '../lib/recentNavLimit'
 import type { RecentSessions } from '../lib/navSections'
 
 // 미물질화 draft nav 행(0064 r4 fork/handoff + 0065 활성 '새 대화'). chat feature 의
@@ -35,6 +35,8 @@ export interface SessionListViewProps {
   activeDraftKey?: string | null
   onSelectDraft?: (key: string) => void
   onDeleteDraft?: (key: string) => void
+  // 0335 D-016: shown when there are more recents than the Nav keeps — opens /sessions.
+  onShowAll?: () => void
 }
 
 // Sidebar 의 '최근 대화' 구획 렌더. 받은 목록을 그대로 그린다 — 무엇이 최근인지는
@@ -50,9 +52,11 @@ export const SessionListView = memo(function SessionListView({
   drafts = [],
   activeDraftKey = null,
   onSelectDraft,
-  onDeleteDraft
+  onDeleteDraft,
+  onShowAll
 }: SessionListViewProps): React.JSX.Element {
   const { tr } = useI18n()
+  const recent = navRecent(sessions)
 
   if (sessions.length === 0 && drafts.length === 0) {
     return <div className="px-1.5 text-[11.5px] text-ink3">{tr('sessions.empty')}</div>
@@ -71,23 +75,30 @@ export const SessionListView = memo(function SessionListView({
           renameable={false}
         />
       ))}
-      <SidebarRows
-        items={sessions}
-        documentKey="recent-sessions"
-        renderRow={(s) => (
-          <SessionRow
-            key={s.id}
-            session={s}
-            appearance={agentAppearance(s.agentKind)}
-            isActive={s.id === currentSessionId}
-            onSelect={onSelect}
-            onDelete={onDelete}
-            onRename={onRename}
-            onTogglePin={onTogglePin}
-            pinned={isPinnedSession(s)}
-          />
-        )}
-      />
+      {/* 0335 D-016: at most RECENT_NAV_LIMIT rows and no virtualization; more go to /sessions. */}
+      {recent.visible.map((s) => (
+        <SessionRow
+          key={s.id}
+          session={s}
+          appearance={agentAppearance(s.agentKind)}
+          isActive={s.id === currentSessionId}
+          onSelect={onSelect}
+          onDelete={onDelete}
+          onRename={onRename}
+          onTogglePin={onTogglePin}
+          pinned={isPinnedSession(s)}
+        />
+      ))}
+      {recent.hasMore && onShowAll && (
+        <button
+          type="button"
+          data-behavior="recents:show-all"
+          onClick={onShowAll}
+          className="mx-1.5 mt-1 flex w-[calc(100%-12px)] cursor-default items-center rounded-r4 border-0 bg-transparent px-2.5 py-1.5 text-left text-footnote text-t7 outline-none hide-focus-ring ring-focus hover:bg-fill-uncontained-hover hover:text-t9"
+        >
+          {tr('sidebar.recentsMore')}
+        </button>
+      )}
     </>
   )
 })

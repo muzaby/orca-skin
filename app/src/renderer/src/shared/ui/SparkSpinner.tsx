@@ -64,7 +64,10 @@ function petal(mark: 'c' | 'e', d: string): React.JSX.Element[] {
 }
 
 export function SparkSpinner({ className }: { className?: string }): React.JSX.Element {
-  return (
+  // 0335 EP-4 ⑦~⑪: each mark animates its own root <svg>. Transform animations on SVG child
+  // elements cost a main-thread layout every frame; a root <svg> is a CSS box the compositor
+  // can move. Geometry, keyframes and the 14×14 size are unchanged.
+  const mark = (track: string, children: React.ReactNode): React.JSX.Element => (
     <svg
       width={14}
       height={14}
@@ -72,10 +75,20 @@ export function SparkSpinner({ className }: { className?: string }): React.JSX.E
       fill="currentColor"
       stroke="currentColor"
       aria-hidden="true"
-      className={className}
+      className={`absolute inset-0 ${track}`}
     >
-      <g className={SPARK_TRACK_CLASS.a}>
-        {MARK_A_ENDS.map(([x2, y2]) => (
+      {children}
+    </svg>
+  )
+  return (
+    <span
+      aria-hidden="true"
+      data-spark-spinner=""
+      className={`relative inline-block h-[14px] w-[14px] ${className ?? ''}`}
+    >
+      {mark(
+        SPARK_TRACK_CLASS.a,
+        MARK_A_ENDS.map(([x2, y2]) => (
           <line
             key={`a${x2},${y2}`}
             x1={CENTER.x1}
@@ -85,33 +98,40 @@ export function SparkSpinner({ className }: { className?: string }): React.JSX.E
             strokeWidth="7.78"
             strokeLinecap="round"
           />
-        ))}
-      </g>
-      <g className={SPARK_TRACK_CLASS.b}>
-        <circle cx="50.0" cy="50.0" r="15.91" />
-        {MARK_B_ENDS.map(([x2, y2]) => (
-          <line
-            key={`b${x2},${y2}`}
-            x1={CENTER.x1}
-            y1={CENTER.y1}
-            x2={x2}
-            y2={y2}
-            strokeWidth="7.56"
-            strokeLinecap="round"
-          />
-        ))}
-      </g>
-      <g className={SPARK_TRACK_CLASS.c}>
-        <circle cx="50.0" cy="50.0" r="3.33" />
-        {petal('c', MARK_C_PETAL)}
-      </g>
-      <g className={SPARK_TRACK_CLASS.d}>
-        <path d={MARK_D_PATH} />
-      </g>
-      <g className={SPARK_TRACK_CLASS.e}>
-        <circle cx="50.0" cy="50.0" r="8.33" />
-        {petal('e', MARK_E_PETAL)}
-      </g>
-    </svg>
+        ))
+      )}
+      {mark(
+        SPARK_TRACK_CLASS.b,
+        <>
+          <circle cx="50.0" cy="50.0" r="15.91" />
+          {MARK_B_ENDS.map(([x2, y2]) => (
+            <line
+              key={`b${x2},${y2}`}
+              x1={CENTER.x1}
+              y1={CENTER.y1}
+              x2={x2}
+              y2={y2}
+              strokeWidth="7.56"
+              strokeLinecap="round"
+            />
+          ))}
+        </>
+      )}
+      {mark(
+        SPARK_TRACK_CLASS.c,
+        <>
+          <circle cx="50.0" cy="50.0" r="3.33" />
+          {petal('c', MARK_C_PETAL)}
+        </>
+      )}
+      {mark(SPARK_TRACK_CLASS.d, <path d={MARK_D_PATH} />)}
+      {mark(
+        SPARK_TRACK_CLASS.e,
+        <>
+          <circle cx="50.0" cy="50.0" r="8.33" />
+          {petal('e', MARK_E_PETAL)}
+        </>
+      )}
+    </span>
   )
 }

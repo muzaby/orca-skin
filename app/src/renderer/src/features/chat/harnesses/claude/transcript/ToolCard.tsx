@@ -1,4 +1,5 @@
 import { memo, useMemo, useEffect, useRef, useState, type TransitionEvent } from 'react'
+import { ShimmerText } from '../../../../../shared/ui/ShimmerText'
 import { Icon } from '../../../../../shared/ui/Icon'
 import { CopyIconButton } from '../../../../../shared/ui/CopyIconButton'
 import { useI18n, type MessageKey } from '../../../../../shared/i18n'
@@ -185,19 +186,14 @@ export const ToolCard = memo(function ToolCard({
           }}
           className="group/tool flex max-w-full cursor-pointer items-center gap-g2 self-start text-left text-body text-t6 outline-none hide-focus-ring ring-focus"
         >
-          <span
+          <ShimmerText
+            active={!neutral && !isError && !done}
             className={`shrink-0 ${
-              neutral
-                ? 'text-ink3'
-                : isError
-                  ? 'text-bad'
-                  : done
-                    ? 'group-hover/tool:text-t9'
-                    : 'epitaxy-text-shine'
+              neutral ? 'text-ink3' : isError ? 'text-bad' : done ? 'group-hover/tool:text-t9' : ''
             }`}
           >
             {verb}
-          </span>
+          </ShimmerText>
           {!done && <span className="sr-only">{tr('common.running')}</span>}
           <span className="min-w-0 truncate group-hover/tool:text-t9">{description}</span>
           {stat && (stat.added > 0 || stat.removed > 0) && (

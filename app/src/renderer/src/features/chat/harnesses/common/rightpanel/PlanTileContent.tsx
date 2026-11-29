@@ -39,7 +39,7 @@ export function PlanTileContent(copy: {
     <TaskPanelContent
       items={items}
       mode="plan"
-      overviewClassName="flex flex-1 flex-col overflow-y-auto px-p5 py-p4 [scrollbar-gutter:stable]"
+      overviewClassName="flex flex-1 flex-col overflow-y-auto scroll-surface px-p5 py-p4 [scrollbar-gutter:stable]"
     >
       <div className="mx-auto w-full max-w-[68ch] text-[13px] text-ink">
         {showPlan && (

@@ -40,15 +40,20 @@ export const ComposerDecorationLayer = forwardRef<HTMLDivElement, ComposerDecora
       [deferredSnapshot.text, knownSkillNames, validFilePaths, validPluginIds]
     )
 
-    // viewport는 textarea와 같은 wrap width/gutter를 유지하고 clip만 담당한다. 실제 scroll
-    // offset은 안쪽 projection에 transform으로 적용되어 decoration은 독립 offset을 소유하지 않는다.
+    // viewport는 textarea와 같은 wrap width/gutter를 유지하고 clip만 담당한다. scroll offset은
+    // textarea의 scroll timeline(`--composer-y`)이 합성기에서 projection에 투영한다 — JS·강제 레이어 없음
+    // (0335 EP-3 ③). 이동 범위 = 컨테이너 높이(100cqh) − projection 높이 = −(scrollHeight − clientHeight).
     return (
       <div
         aria-hidden
         data-composer-decoration-viewport
-        className={`${typographyClassName} pointer-events-none absolute inset-0 max-h-56 min-h-9 overflow-hidden text-transparent`}
+        className={`${typographyClassName} pointer-events-none absolute inset-0 max-h-56 min-h-9 overflow-hidden text-transparent [container-type:size]`}
       >
-        <div ref={ref} data-composer-decoration-projection className="will-change-transform">
+        <div
+          ref={ref}
+          data-composer-decoration-projection
+          className="[animation:composer-scroll-projection_linear_both] [animation-timeline:--composer-y]"
+        >
           {segments.map((segment, index) =>
             segment.kind === 'chip' ? (
               <span

@@ -60,7 +60,7 @@ export function OpenCodePermissionDock({
     >
       <div className="flex min-w-0 flex-col gap-[8px] pb-[4px] pl-[28px] pr-[4px]">
         {description && <p className="m-0 break-words text-oc-muted">{description}</p>}
-        <pre className="m-0 max-h-[160px] overflow-auto whitespace-pre-wrap break-all font-mono text-[13px] leading-[20px] text-oc-muted">
+        <pre className="m-0 max-h-[160px] overflow-auto scroll-surface whitespace-pre-wrap break-all font-mono text-[13px] leading-[20px] text-oc-muted">
           {summary}
         </pre>
       </div>

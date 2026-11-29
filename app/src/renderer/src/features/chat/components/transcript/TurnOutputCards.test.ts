@@ -63,7 +63,8 @@ const turn: Turn = {
   ]
 }
 const workTranscript = agentUiPolicy('work').transcript
-const spark = 'viewBox="0 0 100 100"'
+// 0335 EP-4: one spinner box per instance (its 5 marks are root <svg>s).
+const spark = 'data-spark-spinner'
 const card = (id: string): string => `data-artifact-preview="${id}"`
 
 function render(element: ReactElement): string {

@@ -32,7 +32,8 @@ afterEach(() => {
   vi.useRealTimers()
 })
 describe('OpenCode controller document interaction', () => {
-  it('captures the latest scroll once per frame and cancels the queued capture on unmount', () => {
+  // 0335 EP-5 ③: free scrolling measures nothing; the row anchor is captured at scrollend and on unmount.
+  it('measures the row anchor only at scrollend and on unmount, never per scroll frame', () => {
     vi.useFakeTimers()
     dom = installFakeDom({ innerWidth: 1200, innerHeight: 900 })
     vi.stubGlobal('requestAnimationFrame', window.requestAnimationFrame)
@@ -81,21 +82,19 @@ describe('OpenCode controller document interaction', () => {
     })
     expect(measure).not.toHaveBeenCalled()
     dom.frame()
-    expect(measure).toHaveBeenCalledTimes(1)
+    expect(measure).not.toHaveBeenCalled()
     expect(state.top).toBe(30)
-    dom.act(() => {
-      viewport.scrollTop = 40
-      controls.onScroll()
-    })
-    dom.frame()
-    expect(measure).toHaveBeenCalledTimes(2)
-    expect(state.top).toBe(40)
+    const scrollend = viewport.addEventListener.mock.calls.find(([type]) => type === 'scrollend')
+    expect(scrollend).toBeDefined()
+    dom.act(() => (scrollend![1] as () => void)())
+    expect(measure).toHaveBeenCalledTimes(1)
     dom.act(() => {
       viewport.scrollTop = 50
       controls.onScroll()
     })
-    dom.unmount()
     dom.frame()
+    expect(measure).toHaveBeenCalledTimes(1)
+    dom.unmount()
     expect(measure).toHaveBeenCalledTimes(2)
     expect(state.top).toBe(50)
   })

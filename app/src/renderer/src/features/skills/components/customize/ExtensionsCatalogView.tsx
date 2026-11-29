@@ -122,7 +122,7 @@ export function ExtensionsCatalogView(): React.JSX.Element {
         ref={listRef}
         data-extensions-catalog-list=""
         inert={!!detail && expanded}
-        className="@container/catalog min-h-0 min-w-0 flex-1 overflow-y-auto"
+        className="@container/catalog min-h-0 min-w-0 flex-1 overflow-y-auto scroll-surface"
       >
         <div className={`mx-auto w-full max-w-[960px] pb-10 pt-10 ${detail ? 'px-4' : 'px-8'}`}>
           <h1 className="m-0 font-serif text-[30px] font-medium tracking-[-0.02em] text-ink">

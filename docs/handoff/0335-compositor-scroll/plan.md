@@ -955,79 +955,100 @@ V1 표면 S1~S14는 그대로 두되 아래가 바뀐다. S4·S8·S10은 실제 
 > [`handoff-impl/SKILL.md`](../../../.agents/skills/handoff-impl/SKILL.md).
 > 모든 impl 턴이 같은 이름의 필드를 다시 채운다. 해당 없는 필드는 `해당 없음`으로 남긴다.
 
-## [구현자 기입] 설계 리뷰
+## [구현자 기입] 설계 리뷰 (r1)
 
-- 동의 / 그대로 진행: …
-- 이견 / 현실성 문제: …
-- ACTIVE Decision과 충돌하는 설계 발견: …
+- 동의 / 그대로 진행: EP-1·EP-2·EP-3·EP-4·EP-6·EP-7·EP-8·EP-9·EP-11·EP-15·EP-16·EP-17을 plan대로 구현했다.
+- 이견 / 현실성 문제: **EP-5 ①(transcript 기준점을 `scrollend`로 옮김)은 기존 0326·0331 계약과 충돌한다.** 옮기자 `TranscriptViewport.prepend.test.ts` 22케이스와 `TranscriptViewport.harness.test.ts` AC22 3케이스가 red가 됐다. 이 계약들은 스크롤 중 배치 변화를 직전 스크롤 프레임의 기준점으로 보정한다고 전제한다. 테스트에 `scrollend`를 더하자 red가 26으로 늘었다 → 되돌리고 `PLAN_GAP`(§20-B 결정 필요).
+- ACTIVE Decision과 충돌하는 설계 발견: 위 EP-5 ① ↔ D-003(스크롤 중 측정 0) · 0331 AC6″(글줄 ≤1px).
 
-## [구현자 기입] 강제 지점 전수 (§10 대조)
+## [구현자 기입] 강제 지점 전수 (§10 대조) (r1)
 
 | Pair | 계약/필드 | §10이 적은 지점 | 닫은 지점 | 재현 명령 / 관측 · 자리별 oracle 좌표 | 운반 항 · 구별 값 · 관측 | 남긴 곳 |
 |---|---|---|---|---|---|---|
-| VP-… | … | … | … | … | … | … |
+| VP-01 | 휠·터치 리스너 passive | EP-1 7 | 7/7(코드) · 좌표 2 | `node scripts/check-compositor-rules.mjs` 기준 트리 red `TranscriptViewport.tsx:1073` → 현재 OK · `TranscriptViewport.history-pull.test.ts` 'never cancels the browser default…' 2분기 | 이력 on·off → 등록 옵션 `{passive:true}` | ②~⑦ 좌표는 정적 R1뿐 — Electron M1 미실행 |
+| VP-01 | 휠 기본 동작 취소 제거 | EP-2 2 + overscroll 2 | 4/4(코드) | 같은 테스트 `defaultPrevented` 3입력 false · `rg -c overscroll-y-contain` Timeline 2파일 각 1 | `started`·`consumedPull`·pull | overscroll 좌표(조상 scrollTop 불변) 미실행 |
+| VP-02·VP-16·VP-18·VP-22 | 성공 응답 보관 | EP-7 3 | 3/3 | `historyWheelGate.test.ts` H3·H4·H6 · `history-search.test.ts` '0335 EP-7 …' H3/H5·H7·H8 | 휠 중 성공·실패·세션 전환 | `readSearchEdge`(①) 전용 store 테스트 없음 · Electron `pullMomentum`·`pullSwitch` 미작성 |
+| VP-03·VP-31 | 레이어 강제 | EP-3 3 | 3/3 | R2·R4 기준 트리 red 3 → 현재 0 · `ComposerDecorationLayer.test.ts` will-change 부재·timeline 존재 | — | 행 `style.top` 단위 단언 · M2 미실행 |
+| VP-05·VP-06·VP-29 | 연속 애니메이션 | EP-4 14 | 14/14(코드) | R3 기준 트리 red 5 → 0 · `statusLine.render.test.ts` 26 · `sparkCss.test.ts` 15 · `measure-spinner-perf.test.mjs` 21 | 마크 5 루트 svg | ShimmerText 전용 렌더 테스트 · M5 · `look` 미실행 |
+| VP-07·VP-25~28 | 스크롤 핸들러 | EP-5 7 | 6/7 | `ScrollController.interaction.test.ts` 'measures the row anchor only at scrollend…'(③) | scroll 20회 → 측정 0 · scrollend 1 | **①(PLAN_GAP)** · ②④⑤⑥ 전용 단위 테스트 없음 |
+| VP-07 | 조상 탐색 조건 | EP-6 3 | 3/3(코드) | 기존 transcript·OpenCode 스위트 green | — | `getComputedStyle` 호출 수 단언 없음 |
+| VP-09·VP-17·VP-19·VP-23 | hover 멈춤 | EP-8 3 | 3/3 | `scrollHoverPause.test.ts` V1·V2·V3·V4·V5·V7 · uninstall | 버튼 · 중첩 | V6(클릭) · Electron S4·S13 · 선택 회귀 미실행 |
+| VP-10 | Rail | EP-9 1 | 1/1(코드) | — | — | 렌더 테스트·S11 없음 |
+| VP-32 | 스크롤 상자 배경 | EP-15 76(+Rail 1) | 77/77 | R7 기준 트리 red 63 → 현재 0(예외 2 등록) · Electron 실측: 실제 `Sidebar` `RepaintsOnScroll` 0 · RasterTask 6(기준 314) | 표면별 `--scroll-surface` | M6·M7·캡처 동일성 미실행 |
+| VP-33·VP-35·VP-37 | 점진 렌더 | EP-16 7 | 7/7(코드) | `progressiveRows.test.ts` 4 · 가상 테스트 4파일을 상한+1 입력으로 유지(green) | 50·51·상한·상한+1 | IO 즉시 붙이기·선택 보존 테스트 · Electron 미실행 |
+| VP-38~41 | Nav 50·모든 대화 | EP-17 6 | 6/6(코드) | `navSections.render.test.ts` 0·50·51·300 · 빈 상태 | 행 수·버튼 | 라우터 이동·페이지 순서(SSR 한계) 테스트 없음 |
+| VP-12·VP-21·VP-24·VP-36 | 정적 게이트 | EP-11 | 완료 | `check-compositor-rules.test.mjs` 7 · `ci.yml` 단계 · 기준 트리 red 집합 = §10 자리 + 목록 밖 1(아래) | 규칙별 양·음 | — |
 
-- §10 자리 목록 밖에서 본 운반 자리: …
-- 직전 verify 고장 이력의 `못 잡음` 행: 해당 없음(verify 전)
+- §10 자리 목록 밖에서 본 운반 자리: `shared/ui/tooltipController.ts:119` — `HIDE_EVENTS`(wheel 포함)를 반복문 변수로 document에 capture만 주고 등록(passive 미지정). EP-1 검색은 리터럴 이벤트만 잡아 빠졌다. **선조치**: `{ capture: true, passive: true }`로 바꿨다(처리기는 `preventDefault`를 부르지 않는다). → 분류: 목록 미고정(EP-1 술어가 리터럴로 좁음) — 설계자 확인 대상.
+- 직전 verify 고장 이력의 `못 잡음` 행: 해당 없음(verify 전).
 
 | Pair | requiredness | 자기 상태 | 직접 oracle 좌표 | 선택된 적대 증거 결과 |
 |---|---|---|---|---|
-| VP-… | … | … | … | … |
+| VP-12·VP-24 | REQUIRED | SELF_PASS | `check-compositor-rules.test.mjs` 7 | 규칙별 red 입력 · `ALLOWED` 개수 증감 2 → red |
+| VP-22·VP-23 | REQUIRED | SELF_PASS | 위 단위 테스트 | not selected |
+| 나머지 pair | REQUIRED/REGRESSION | SELF_BLOCKED | Electron 판정 도구(EP-12) 미작성 · sweep 미실행 | 미실행 |
 
-## [구현자 기입] 이번 라운드 수정의 잠금
+## [구현자 기입] 이번 라운드 수정의 잠금 (r1)
 
 | 심은 결함 | 출처 | 이전 라운드 결과 | 실패한 테스트 / 케이스 수 | 결과 |
 |---|---|---|---|---|
-| … | … | 최초 | … | … |
+| 기준 트리 `17377100` 전체(변경 전 코드) | 구조 oracle 민감도 — 정적 게이트 | 최초 | `check-compositor-rules` R1 2 · R2 2 · R3 5 · R4 1 · R7 63 | 잠김(§10 자리와 일치 + 목록 밖 1) |
+| EP-5 ① `scrollend` 캡처 | 설계 시도 | 최초 | prepend 22 · harness 3 | **되돌림 — PLAN_GAP** |
 
-- 분모 검산: …
-- 덮개 회귀: …
+- 분모 검산: `선택 증거 2 · 인용 변이 0 · 새 oracle 1 · sweep 0 = 표 행 2` — **sweep 0/N(미실행)**. EP별 기본 변이 sweep은 r1.2에서 돌린다.
+- 덮개 회귀: 해당 없음(verify 전).
 
-## [구현자 기입] Product/UX 파생 검토
+## [구현자 기입] Product/UX 파생 검토 (r1)
 
 | 질문 | 판정 | 후속 |
 |---|---|---|
-| 새로 만든 사용자 대면 문구·상태에 소비자가 있는가 | … | … |
-| seam을 만들려고 production을 재배치했다면 정리 코드가 보던 변수가 여전히 그 스코프에 있는가 | … | … |
-| 이번에 만든 실패 경로가 Part I 상태 전이표의 어느 행인가 | … | … |
-| 실패가 화면에서 “아무 일도 안 일어남”으로 보이지 않는가 | … | … |
-| 늦게 도착한 응답이 화면을 되돌리지 않는가 | … | … |
+| 새로 만든 사용자 대면 문구·상태에 소비자가 있는가 | 있음 — `sidebar.recentsMore`(Nav 버튼) · `nav.sessions`·`nav.sessionsBreadcrumb`(페이지 제목·헤더 경로 `routes.ts`) | — |
+| seam을 만들려고 production을 재배치했다면 정리 코드가 보던 변수가 여전히 그 스코프에 있는가 | `readPrevious` 적용부를 함수로 뺐다 — 지연 적용의 예외는 같은 promise 사슬의 기존 `.catch`가 받는다(오류 보고 자리 개수 보존: `reportSites.registry.test.ts` green) | — |
+| 이번에 만든 실패 경로가 Part I 상태 전이표의 어느 행인가 | 휠 중 실패 = H7(즉시) · 보관 중 세션 전환 = H8(폐기) | — |
+| 실패가 화면에서 “아무 일도 안 일어남”으로 보이지 않는가 | 보관 중에는 `beforeState: 'loading'`이 유지되어 스피너가 남는다 | — |
+| 늦게 도착한 응답이 화면을 되돌리지 않는가 | 보관 응답은 세대·`entry.history` 동일성 검사를 그대로 지난다 | — |
 
-## [구현자 기입] 놓친 잠재 문제 + 대응
+## [구현자 기입] 놓친 잠재 문제 + 대응 (r1)
 
 | # | 문제 | 대응 | 근거 |
 |---|---|---|---|
-| 1 | … | … | … |
+| 1 | EP-5 ① 기준점 지연 캡처가 0326·0331 보정 계약과 충돌 | 📝 plan 수정 제안 — 선택지: (a) 스크롤 중 캡처를 유지하되 hit test 없는 경량 캡처로 바꾼다 (b) B5 경계를 “스크롤 중 위쪽 배치 변화”까지 넓히고 기존 계약을 정정한다 | 위 설계 리뷰 |
+| 2 | EP-1 목록이 반복문 변수로 등록한 리스너를 놓침 | ✅ 선조치(`tooltipController.ts`) + 📝 EP-1 술어 보강 제안 | 정적 게이트 R1이 잡았다 |
+| 3 | Claude Work·OpenCode 화면의 `scroll-surface` 색이 하네스 표면과 같은지 화면 캡처로 확인하지 않았다 | ⚠️ 보고 — AC16 캡처 동일성은 r1.2 | — |
+| 4 | 기존 oracle 기대값을 EP-13 표 밖에서 바꿨다: `ScrollController.interaction.test.ts`(행 앵커 측정 시점) · `TurnOutputCards.test.ts`·`TranscriptView.harness.test.ts`(스피너 표지) · 가상 키 테스트 4파일(입력 51 → 상한+1) · `measure-spinner-perf.test.mjs` | 📝 EP-13 추가 행 제안 — 각각 D-014·EP-4·EP-5 ③의 직접 결과 | 각 테스트 주석 `0335` |
 
 ### 설계 대비 명시적 차이
 
-- …
+- 스크롤 상자 배경은 자리마다 토큰을 고르지 않고 `--scroll-surface` 변수(불투명 표면 클래스가 자신을 게시)와 `scroll-surface` 유틸로 칠한다. 우측 패널 공용 컴포넌트가 Claude(`bg-panel`)·OpenCode(`bg-oc-surface`) 타일 둘 다에 들어가기 때문이다.
 
 | 축 | 대체물에만 있는 실패 모드 | 재확인한 AC·§10 행 / 관측 |
 |---|---|---|
-| 만료 | … | … |
-| 공유 | … | … |
-| 재진입 | … | … |
-| 다른 무효화 축 | … | … |
+| 만료 | 해당 없음 — 정적 CSS 변수 | — |
+| 공유 | 가장 가까운 등록 표면이 실제로 보이는 색과 다르면(반투명 덮개) 색이 갈린다 | AC16 캡처 동일성 — r1.2 |
+| 재진입 | 해당 없음 | — |
+| 다른 무효화 축 | 새 표면 토큰이 등록 목록에 없으면 바깥 표면 색으로 칠한다 | R7은 클래스만 본다 — 등록 목록 검사는 r1.2 |
 
-## [구현자 기입] 구현 보고
+## [구현자 기입] 구현 보고 (r1)
 
 | 항목 | 내용 |
 |---|---|
-| 변경 파일 | … |
-| 실행 명령 | … |
-| 관측한 게이트 산출 | … |
-| 추가·수정 테스트의 subtree 규칙 | … |
-| V-pair 자기확인 | … |
-| 강제 지점 전수 | … |
-| AC 자기보고 | … |
-| 합계 검산 | … |
-| 블로커 / 역질문 | … |
+| 변경 파일 | renderer 89 · scripts 4 · `ci.yml` · `app/AGENTS.md` (신규 12 포함) |
+| 실행 명령 | 가드 6종 · `npm run lint` · `npm run typecheck` · `./node_modules/.bin/vitest run` · `node --test scripts/*.test.mjs` · `npx electron-vite build` · `smoke-preload` · `smoke-hosts` · Electron Sidebar 실측 |
+| 관측한 게이트 산출 | 가드 6종 exit 0(`compositor-rules` 발견 2·허용 2) · lint 0 error·15 warning · typecheck 0 · vitest 1,177파일 중 실패 1파일·8케이스(`claude-input.cli.integration` — 실제 Claude CLI 필요, 0331 기준선 8과 같은 서명) · `node --test` 1,237/1,237 · smoke-preload OK · smoke-hosts OK. SQLite 바인딩 없는 첫 실행의 436 실패는 변경 전 트리와 차집합 ∅(양방향)였고, `npm rebuild better-sqlite3` 뒤 8로 줄었다 |
+| 추가·수정 테스트의 subtree 규칙 | 테스트 파일 14 · 시간 예산 가드 green(`check-test-budgets` 18 suites ok) · io 신호 없음(unit 풀) |
+| V-pair 자기확인 | SELF_PASS 4 / SELF_BLOCKED 나머지 |
+| 강제 지점 전수 | 코드 반영 EP 13/14(EP-5 ① 제외) · 자리별 직접 좌표는 일부(위 표 `남긴 곳`) |
+| AC 자기보고 | AC12만 충족(✅). AC1~AC6·AC8~AC11·AC14·AC16·AC17·AC19·AC20은 코드 반영·일부 단위 증거(⚠️). AC7(EP-5 ① PLAN_GAP)·AC13(재측정 미실행)·AC15(Electron 회귀 미실행)·AC18(표면 판정 도구 미작성) ❌ |
+| 합계 검산 | `✅ 1 · ⚠️ 15 · ❌ 4 = 총 20` |
+| 블로커 / 역질문 | EP-5 ① 결정(위 #1) · EP-12 `check-scroll-surfaces.mjs`·`pullMomentum`·`look`·EP-14 재측정은 r1.2 |
 | 대상 커밋 | `(r1 구현 — 좌표는 INDEX)` |
 
-## [구현자 기입] Review Signals — 사실만
+## [구현자 기입] Review Signals — 사실만 (r1)
 
-- …
+- 이번에 닫은 불변식이 이전 라운드와 같은 축인가: 해당 없음(첫 구현).
+- 그것을 막았어야 할 plan 지침·AC가 있었는가: EP-1 자리 검색의 술어가 이벤트 이름 리터럴이라 반복문 등록을 놓쳤다. EP-5 ①은 기존 0326·0331 계약과의 충돌을 plan이 조사하지 않았다.
+- 반복해서 부딪히는 환경 한계: `npm ci --ignore-scripts`라 SQLite 바인딩이 없었다 — `npm rebuild better-sqlite3`로 해소.
+- 현재 라운드·impl 턴: `r1`(부분).
 
 ---
 

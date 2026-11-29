@@ -209,7 +209,7 @@ function SearchResults({
     )
   }
   return (
-    <div data-surface-entry="" className="overflow-y-auto p-2.5">
+    <div data-surface-entry="" className="overflow-y-auto scroll-surface p-2.5">
       <div id="search-modal-results" role="listbox">
         {hits.map((hit, idx) => (
           <button
