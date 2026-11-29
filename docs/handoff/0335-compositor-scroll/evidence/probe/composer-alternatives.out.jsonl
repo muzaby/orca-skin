@@ -1,0 +1,3 @@
+chrome 142.0.7444.265 electron 39.8.10 dpr 1
+{"name":"composerAutoMirror","scrollRects":["RepaintsOnScroll"],"reasons":["OverflowScrolling","RootScroller+OverflowScrolling","Scrollbar","Viewport"],"idlePaint700ms":0,"wheel":{"hitTest":36,"paint":0,"layout":0,"style":0,"eventDispatch":0,"scrollTop":[320,320,"none"]}}
+{"name":"composerScrollDriven","scrollRects":[],"reasons":["ActiveTransformAnimation","OverflowScrolling","Overlap","RootScroller+OverflowScrolling","Scrollbar","Viewport"],"idlePaint700ms":0,"wheel":{"hitTest":11,"paint":0,"layout":0,"style":25,"eventDispatch":0,"scrollTop":[320,0,"matrix(1, 0, 0, 1, 0, -320)"]}}
