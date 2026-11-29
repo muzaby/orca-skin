@@ -8,15 +8,15 @@
 | 항목 | 값 |
 |---|---|
 | slug | `0332-right-panel-global-depth` |
-| 작성자 | Claude Code (V1·ΔV2·ΔV3·ΔV4) · Codex (ΔV1 추가 요구·§22 기술 보완) |
-| 일자 | 2026-11-26 · §22 재계획·ΔV4 2026-11-27 |
-| 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0331 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) |
-| 상태 | plan/READY (ΔV4) · 다음 Codex(r1.3) · 라운드 1 — 백그라운드 상세의 뒤로 가기 중복을 사용자 요구 변경 ΔV로 받는다(§23). r1.2 자기보고 13/14(AC13 미충족)는 이력으로 남고 독립 검증 횟수는 0이다. |
+| 작성자 | Claude Code (V1·ΔV2·ΔV3·ΔV4·ΔV5) · Codex (ΔV1 추가 요구·§22 기술 보완) |
+| 일자 | 2026-11-26 · §22 재계획·ΔV4 2026-11-27 · ΔV5 2026-11-29 |
+| 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0331 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) · 50ms 예산 이연 사용자 결정(2026-11-29, §24) |
+| 상태 | plan/READY (ΔV4·ΔV5) · ΔV4는 r1.3으로 구현됐다 · ΔV5(§24)는 규범 변경만 — 구현 없음, 다음은 verify · 라운드 1. 자기보고는 이력이며 독립 검증 횟수는 0이다. |
 | V mode | `Delta V` |
 | 기준 V | 0332 V1 + ΔV1 + ΔV2 (`09d8b2ae`) |
-| 이번 V revision | `ΔV4` — 패널 안 상세 선택을 스택 층으로 통일하고 타일 안 뒤로 버튼을 없앤다(§23). 직전 `ΔV3`(§21) |
-| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4` |
-| 기준 트리 | `18b5d5f`(0330 verify 3의 앱 코드) · ΔV4 기준 `c052c301` |
+| 이번 V revision | `ΔV5` — AC13의 50ms 예산을 휠 처리·컴포지터 렌더링 전환 뒤로 이연(사용자 결정, §24). 직전 `ΔV4`(§23) · `ΔV3`(§21) |
+| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5` |
+| 기준 트리 | `18b5d5f`(0330 verify 3의 앱 코드) · ΔV4 기준 `c052c301` · ΔV5 기준 r1.3 구현(좌표 — 검증자 기입) |
 
 # Part I — Product & UX Contract
 
@@ -63,6 +63,7 @@
 | D-014 | 산출물 열기: 클릭한 카드의 세션 key가 대상이다. 결과가 열 수 있음이고 그 요청이 최신이며 대상 세션이 여전히 활성일 때만 패널을 열고(닫혀 있으면 열기 전환) 산출물 층을 push한다. 미지원 형식은 탐색기 열기, 그 밖 실패는 기존 실패 안내이고 패널은 그대로다. 결과 전 세션이 바뀌면 열기를 취소하고 늦은 결과는 버린다 | 리뷰 “성공·실패, 파일을 여는 도중 세션이 바뀌거나 응답이 늦게 도착하는 경우의 패널 상태와 대상 세션을 명시” · 0242 D-014(결과 뒤 공간 할당) 유지 | PR #656 리뷰 | ACTIVE | D-004 보완 |
 | D-015 | 그리드 제거 범위 = production 상태·컴포넌트·공유 props(`RightPanelHostProps.layout`)·하네스 registry 계약(`RightPanelModule.Panel`·`resetBySession`)·기본 폭 상수 + 테스트·`chatStore.testHarness`·UI 시나리오 mock(`scripts/fixtures/opencode-ui/scenarios.ts`). 완료 조건은 `app/src`·`app/scripts` 전체(테스트 포함) 음성 검색 0 | 리뷰 “4×4 제거 범위에는 기존 상태·컴포넌트 외에 공유 props, 어댑터, 테스트용 데이터와 mock도 포함” | PR #656 리뷰 | ACTIVE | D-005 보완 |
 | D-016 | 패널 안 상세 선택(Claude 백그라운드 작업·호출, 구 모델 서브에이전트, OpenCode 서브에이전트)은 패널 스택의 한 층이다 — 들어온 순서대로 뒤로 간다. transcript 카드로 들어오면 뒤로 = 직전 화면(예: 계획), 목록에서 고른 상세면 뒤로 = 목록. 닫힌 패널에서 카드로 들어오면 [기억 타일 ∨ 기본 타일, 상세](D-014 산출물과 같은 예외). 타일 안 자체 뒤로 버튼은 없고 패널 머리의 뒤로 버튼 하나만 있다. 선택한 항목이 사라지면 상세 층을 닫는다 | “우측 패널에서 '계획'이 열린 상태에서 … 백그라운드 작업 카드를 눌렀을 때, 우측패널 헤더에서 뒤로 가기 버튼이 2개가 렌더링 되는 버그” · 질의 답 “들어온 순서대로” | 사용자 실측 2026-11-27 + 질의 | ACTIVE | D-004 보완 |
+| D-017 | AC13의 렌더러 50ms 예산(일반·축소 두 모드 `long-task-observation`의 장기 작업 0건 — §10-A·§22-D 4)을 이 handoff의 완료 조건에서 뺀다. 휠 처리·컴포지터 렌더링 전환 뒤 새 handoff에서 다시 시도한다. 가시 전환의 소유자별 열거·순간 교체 제거(§10-A)와 나머지 128개 관측은 그대로이고, 장기 작업은 관측값으로 남긴다 | “331 332에서 만족하지 못하는 부분은 추후 휠처리및 컴포지터 렌더링으로 전환 후 다시 시도하겠다.” | 사용자 결정 (2026-11-29) | ACTIVE | AC13 → AC13′(§24) |
 
 ### 갱신 메모
 
@@ -73,6 +74,7 @@
 - ΔV3: 새 결정 없음 — D-011(기본 폭)·D-014(산출물 A2)를 검증·규칙 칸에 맞춘 정정. **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-011↔VP-01′ · D-014↔EP-4″ ⑨·VP-20′.
 - **ΔV2 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-011↔AC4′·AC5 · D-012↔AC2′ · D-013↔AC3′ · D-014↔AC14 · D-015↔AC7′ · D-004↔AC6·AC8. D-003·D-006은 SUPERSEDED라 대조 대상 아님.
 - ΔV4 추가 결정: D-016. **ΔV4 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-016↔AC15 · D-004↔AC6(뒤로 버튼은 깊이 > 1에서만 — 회귀) · D-014↔AC15 닫힌 패널 분기(같은 예외 규칙). AC 분모 14 → 15.
+- ΔV5 추가 결정: D-017(사용자 결정 변경 — 50ms 예산 이연). **ΔV5 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-017↔AC13′ · D-009·D-010↔AC13′(동시 재배치·가시 전환 규칙 유지 — 판정에서 빠지는 것은 장기 작업 수뿐). AC 분모 15 그대로.
 
 ## 4. 요구 비판적 검토
 
@@ -150,7 +152,7 @@
 | R-R1 | AT-R1 / AC10 | 확대·복원·확대 중 닫기·초점 복귀·산출물 뷰어 복사/저장은 회귀 없다 | 기존 테스트 green(스택 맨 위 화면에 대해) | `ResizableSidePane` · `ArtifactViewer` |
 | R-11 | AT-11 / AC11 | 열기·닫기·모드 폭 변경·도중 반전에서 패널과 transcript의 공통 경계가 매 프레임 함께 움직인다. 빈 띠·겹침·한 프레임 늦은 재배치 0회 | Electron `pairedWidth`. 같은 프레임에 두 DOMRect를 측정(§10-A) | ChatTile → 공통 프레임·transcript |
 | R-12 | AT-12 / AC12 | 타일·상세·아티팩트의 push와 pop/pop-to가 서로 반대 방향으로 부드럽게 진행된다. 프레임은 유지되고 도착 화면만 조작할 수 있다 | Electron `depthMotion`. 중간 위치, 포커스·Escape, 빠른 뒤로, 세션 교체, 축소 모션 | 사용자 진입점 → 패널 스택 → 콘텐츠 층 |
-| R-13 | AT-13 / AC13 | 앱 전체의 가시 상태 전환을 소유자별로 열거하고 공통·개별 구현에서 순간 교체되는 경로를 수정한다 | §10-A 적용표에서 경로별 동작과 실제 표시 증거를 대조. 열린 항목을 둔 채 앱 전체 적용 완료로 판정하지 않는다 | 페이지·셸 → 공통 UI 또는 기능 컴포넌트 |
+| R-13 | AT-13 / AC13 → **AC13′(ΔV5 §24 — 50ms 예산 이연)** | 앱 전체의 가시 상태 전환을 소유자별로 열거하고 공통·개별 구현에서 순간 교체되는 경로를 수정한다 | §10-A 적용표에서 경로별 동작과 실제 표시 증거를 대조. 열린 항목을 둔 채 앱 전체 적용 완료로 판정하지 않는다 | 페이지·셸 → 공통 UI 또는 기능 컴포넌트 |
 | R-14 | AT-14 / AC14 (ΔV2) | 산출물 카드 열기의 성공·미지원·실패·결과 전 세션 전환·늦은 응답·연속 클릭에서 패널 상태와 대상 세션이 §20-E 표대로다 | §20-B AC14 | 카드 → `openArtifactViewer`(세션 key 고정) → 결과 → `rightPanelStore.navigate(artifact)` |
 | R-15 | AT-15 / AC15 (ΔV4) | 패널 머리에 보이는 뒤로 버튼은 깊이 > 1일 때 정확히 1개다. 백그라운드·서브에이전트 상세는 들어온 순서대로 뒤로 간다(카드 → 직전 화면, 목록 → 목록) | §23-B AC15 | transcript 카드·목록 항목 → `chatActions`/선택 → `rightPanelStore.navigate`(상세 층) → `RightPanelFrame` → 타일 머리 |
 
@@ -200,7 +202,7 @@
 | VP-16 | R-R1 ↔ AT-R1 | REGRESSION | 확대·뷰어 | `TilePanel.detail.test.ts`(초점 복귀 단언 유지 · 파일명 바뀌면 이관) · `ArtifactViewer.actions.test.ts` · `ResizableSidePane` 테스트 green | not selected | 0 — 내용 컴포넌트 비변경 |
 | VP-17 | R-11 ↔ AT-11 | REQUIRED | ChatTile → 패널 경계와 transcript | `pairedWidth`의 실제 경계 좌표와 읽던 글줄·하단 고정 | transcript 폭만 마지막에 바꾸면 중간 프레임 실패 | EP-7 |
 | VP-18 | R-12 ↔ AT-12 | REQUIRED | 스택 → 패널 콘텐츠 전환 | `depthMotion`에서 정방향·역방향·빠른 역전·축소 모션 | 즉시 교체로 되돌리면 중간 위치 표본 누락으로 실패 | EP-8 |
-| VP-19 | R-13 ↔ AT-13 | REQUIRED | 각 화면 진입 → 공통 또는 기능 소유 뷰 | 앱 경로·전환별 소유자 및 관측 결과(§10-A). 공용 구현은 실기와 소비 화면 연결 증거를 재사용 | 공통 구현을 우회하는 화면은 해당 경로의 독립 증거 필요 | EP-9 |
+| VP-19 | R-13 ↔ AT-13 | REQUIRED → **SUPERSEDED**(ΔV5 VP-19′, §24-C) | 각 화면 진입 → 공통 또는 기능 소유 뷰 | 앱 경로·전환별 소유자 및 관측 결과(§10-A). 공용 구현은 실기와 소비 화면 연결 증거를 재사용 | 공통 구현을 우회하는 화면은 해당 경로의 독립 증거 필요 | EP-9 |
 
 ### 현재 변경의 운영 gate
 
@@ -591,7 +593,7 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs \
 
 | 기존 pair | 직접 oracle와 입력 | 소거·치환 시 기대하는 실패 |
 |---|---|---|
-| VP-19 / AC13·EP-9·§10-A | `check-right-panel.mjs`의 두 `long-task-observation` 모두 durations 빈 배열. `check-right-panel.test.mjs`는 예산 실패, 브라우저 오류, 한 모드에서 빠진 측정을 거부한다. 20개 소유자·33개 표면의 기존 단독 변이 기록 유지 | 한 모드의 관측 창에 장기 작업을 한 번 발생시키면 해당 행 `ok:false`와 전체 exit 1이 나온다. 기존 probe의 각 조작·윈도·프레임 표본 삭제를 허용하지 않는다 |
+| VP-19 / AC13·EP-9·§10-A (ΔV5에서 VP-19′로 대체 — 예산 단언은 §24) | `check-right-panel.mjs`의 두 `long-task-observation` 모두 durations 빈 배열. `check-right-panel.test.mjs`는 예산 실패, 브라우저 오류, 한 모드에서 빠진 측정을 거부한다. 20개 소유자·33개 표면의 기존 단독 변이 기록 유지 | 한 모드의 관측 창에 장기 작업을 한 번 발생시키면 해당 행 `ok:false`와 전체 exit 1이 나온다. 기존 probe의 각 조작·윈도·프레임 표본 삭제를 허용하지 않는다 |
 | VP-17 / AC11·EP-7, VP-18 / AC12·EP-8 | `pairedWidth-*`, `depth-*`: 같은 프레임의 공통 경계/host 오차 ≤1px, 같은 글·블록의 읽기 이동 및 하단 ≤2px. 일반 중간값·실측 중 반전, 축소 즉시 도달, 도착 층 단독 조작, native drag와 세션 교체 | 기존 host 폭 고정·스냅 변이에서 경계 또는 중간 프레임 검사 red. Chrome 실기에서 읽는 위치, 하단, 역전 중 출발·도착 상태를 따로 확인 |
 | VP-17·19의 제품 하위 경로 | `TranscriptViewport.prepend.test.ts`의 실제 TanStack ref→observer에서 warm 52→RO 69, DOMRect 0회. 가시 cold(pin) 실측 71, 호출 1회를 유지한다. 새 경로는 cold overscan에서 추정값과 다른 RO 실측값, 가변 폭, 동일 key 재마운트 및 늦은 이전 노드 통지를 입력한다 | cold 잠정값을 캐시에 실제값처럼 쓰기, 첫 RO 갱신 누락, 등록/노드 검사 제거를 각각 검출한다. observer 부재·누락 border-box, active anchor/복원, pin과 읽는 위치에서 강제 추정값을 쓰는 변이가 정확한 치수·초점·글줄 검사에서 실패해야 한다 |
 
@@ -686,6 +688,73 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs \
 - 순서: VP-13′(리듀서) → MD-04 선택 원천 → 진입·해제 13자리 → 머리 3곳의 자체 뒤로 제거 → VP-22~27.
 - 운영 gate: §7-A의 app subtree gate 전부 + `xvfb-run -a node scripts/check-right-panel.mjs`(VP-27 · 기존 lifecycle). §22 AC13 재구현과 같은 통합 SHA에서 측정한다.
 - 다음 주체는 Codex(r1.3)다. 이 설계 턴은 독립 검증 횟수(0)와 라운드(1)를 바꾸지 않는다.
+
+## 24. ΔV5 — 50ms 예산 이연 (사용자 결정)
+
+**판정: 사용자 결정 변경이다 — AC13의 렌더러 50ms 예산은 이 handoff에서 판정하지 않고, 휠 처리·컴포지터 렌더링 전환 뒤 새 handoff에서 다시 시도한다.** 가시 전환의 소유자별 열거·순간 교체 제거(§10-A)와 패널 기능·산출물·표면 관측은 그대로다. 새 구현 의무는 0이다 — 규범 변경만이고 구현 턴 없이 verify로 간다. 기준 트리는 r1.3 구현(좌표 — 검증자 기입)이다.
+
+### 24-A. 요구 원문 ↔ 이관 기준선
+
+| 사용자 원문 (2026-11-28~29) | 이 절의 처리 |
+|---|---|
+| “추후 렌더러가 repaint를 수행하는 케이스를 없앨것이다. Main thread에 의한 repaint 요소를 제거하고 마우스휠에 의한 이벤트 렌더링 요소를 제거할 것이다. 컴포지터 렌더링 스레드에 의해서만 다시 그리기가 수행되도록 css 요소도 변경할 것이다.” | 새 handoff의 방향 — 이 handoff 비범위 |
+| “331 332에서 만족하지 못하는 부분은 추후 휠처리및 컴포지터 렌더링으로 전환 후 다시 시도하겠다. Plan및 index에 업데이트하라” | D-017 · AC13′ · INDEX `## 새 handoff 후보` 0332 행 |
+
+이관 기준선은 r1.3 `check-right-panel.mjs` 기록이다 — 130건 중 129 · 일반 모션 장기 작업 1건 52ms · 축소 0건. 그 1건은 `resize-persistence`(키보드 폭 저장)에서 시작해 `mode-width-work`(Code→Work, 폭 360)까지 걸친다. 이 검사는 작업 길이만 남기고 LoAF·트레이스를 남기지 않아 원인(폭 전환의 프레임별 레이아웃인지, 모드 전환의 렌더·레이아웃인지)은 미분해다 — 새 handoff가 먼저 잰다.
+
+### 24-B. 결정과 AC
+
+D-017은 §3 Decision Ledger에 있다.
+
+**AC13′** (CHANGED — AC13 대체): 앱 전체의 가시 상태 전환을 소유자별로 열거하고 공통·개별 구현에서 순간 교체되는 경로가 없다 — §10-A 적용표의 경로별 동작과 실제 표시 증거가 맞는다(열린 항목을 둔 채 완료로 판정하지 않는다, R-13 그대로). `check-right-panel.mjs`는 두 모드 × 65 측정을 모두 내고, `long-task-observation` 2건을 뺀 128건이 `ok`다. `long-task-observation`은 모드마다 1건씩 `durations`를 기록하고 판정하지 않는다.
+
+| 항목 | 값 |
+|---|---|
+| 검증 수단 | `cd app && xvfb-run -a node scripts/check-right-panel.mjs > panel.log` → 저장소 루트에서 `node docs/handoff/0332-right-panel-global-depth/evidence/dv5/judge-without-budget.mjs app/panel.log` → `ok:true`·exit 0. §10-A 소유자·표면 좌표는 VP-19 그대로 |
+| 판정 도구 | 바뀌지 않은 `passesRightPanel`(`check-right-panel.mjs`)에 `long-task-observation` 두 행만 `ok`로 받아들인 사본을 넣는다. 그 행이 모드마다 정확히 1건이고 `durations`가 양의 유한 수 배열인지는 도구가 따로 본다 |
+| `check-right-panel.mjs` 종료 코드 | 판정이 아니다 — 장기 작업이 남으면 1이다. exit 3(Electron 없음)은 미판정이다 |
+| 프로덕션 도달 경로 | AC13과 같다 — 페이지·셸 → 공통 UI 또는 기능 컴포넌트 |
+
+- §22-D 4의 완료 조건 "일반·축소 각각 50ms 이상 renderer 작업 0건, 130/130, exit 0"은 위 판정으로 대체된다. §22-B의 행 높이 경로 변경(구현됨)은 그대로다.
+- AC 분모는 15 그대로다(AC13 → AC13′).
+
+### 24-C. V 변경 (ΔV5)
+
+- 기준 V: 0332 V1 + ΔV1~ΔV4. 변경 수준: R — 이후 verify 2회 동안 R-13·AT-13 범위에서 확장 창이 다시 열린다.
+- `SUPERSEDED` 이관: VP-19 → VP-19′. §10-A 소유자·표면 좌표와 20개 소유자·33개 표면 단독 변이 기록은 그대로 옮긴다. 빠진 단언(두 `long-task-observation`의 `durations` 빈 배열)은 INDEX `## 새 handoff 후보` 0332 행으로 간다.
+
+| Node | 레벨 | 계약 | provenance | 기준선 출처 |
+|---|---|---|---|---|
+| R-13 · AT-13 | R · AT | AC13′ — 가시 전환 소유자별 적용, 장기 작업은 관측 | CHANGED | ΔV1 §7·§10-A · §22 |
+
+| Pair | left ↔ right | requiredness | production path | 직접 evidence oracle | 선택적 적대 증거 | §10 |
+|---|---|---|---|---|---|---|
+| VP-19′ | R-13 ↔ AT-13 | REQUIRED (CHANGED — VP-19 대체) | 각 화면 진입 → 공통 또는 기능 소유 뷰 → `check-right-panel.mjs` 기록 → 판정 도구 | ① VP-19의 §10-A 소유자·표면 좌표 ② `check-right-panel.mjs` + `evidence/dv5/judge-without-budget.mjs` `ok:true` ③ `check-right-panel.test.mjs` `requires every measurement in both motion modes` | required — (a) 도구 민감도: `surface-toast-open` `ok:false` · 축소 모드 `long-task-observation` 누락 · `durations` 문자열 → 각각 `ok:false` (b) 원본과의 차: r1.3 기록에서 원본 `passesRightPanel` false · 도구 true(남은 것은 일반 모드 `durations:[52]`뿐) | EP-9(비변경) · EP-12 |
+
+### 24-D. §10 EP-12 — 판정에서 빠지는 행과 대신하는 검사
+
+검색 `rg -n -H 'long-task-observation' app/scripts/check-right-panel.mjs app/scripts/right-panel/probe.tsx docs/handoff/0332-right-panel-global-depth/evidence/dv5/judge-without-budget.mjs` → 7줄 · `site_census.mjs` 자리 5 · 제외 2(도구 `:7` 주석 · `:41` 오류 문구) · 미분류 0.
+
+| 자리 | 규칙 | 직접 oracle |
+|---|---|---|
+| `probe.tsx:455~456` 행 `ok: longTasks.length === 0` | 판정에서 빠지는 유일한 조건(`durations`는 관측) | 24-C (b) — 원본 false · 도구 true |
+| `check-right-panel.mjs:28` 필수 측정 이름 | 모드마다 그 행이 있어야 한다 — 유지 | 24-C (a) 축소 모드 누락 → red |
+| 도구 `:32` 행 선택 · `:36` 모드당 1건 · `:48` 그 행만 `ok`로 받음 | 다른 행의 `ok:false`는 그대로 실패시킨다 | 24-C (a) 표면 실패 → red · `durations` 형식 오류 → red |
+
+- **선언 경계** — ① 장기 작업 수·길이는 판정하지 않는다. 늘어도 이 handoff는 막지 않으며, 24-A 기준선이 새 handoff의 출발점이다. ② `check-right-panel.test.mjs` `propagates budget, measurement and browser failures`의 예산 부분은 스크립트 단위 시험으로 그대로 돈다(코드 불변) — AC13′ 판정에는 쓰지 않는다. ③ 장기 작업 원인 분해(LoAF·트레이스)는 이 검사가 남기지 않는다.
+
+### 24-E. 인계
+
+- 규범 변경만 — 구현 없음. 다음 주체는 Claude(verify)이고 INDEX 상태는 `impl/IMPL_DONE`이다. 이 설계 턴은 독립 검증 횟수(0)와 라운드(1)를 바꾸지 않는다.
+- 운영 gate는 §7-A 그대로다 — ΔV5는 `app/` 코드를 바꾸지 않는다.
+- 설계 턴 관측: r1.3 `check-right-panel.mjs` 기록 130건에 도구를 적용하면 `ok:true`다(원본 false). verify는 대상 커밋에서 다시 실행한다.
+
+## READY self-review (ΔV5)
+
+- 사용자 원문 2건을 §24-A에 원문으로 두었다. D-017 ↔ AC13′ 충돌 0 · D-009·D-010 유지(§3 갱신 메모).
+- CHANGED R-13·AT-13 ↔ VP-19′ REQUIRED. `SUPERSEDED` VP-19의 증거 이관과 빠진 단언의 행선지를 24-C에 적었다.
+- EP-12 자리 5 · 제외 2 · 미분류 0. 적대 증거 (a)(b)를 이 턴에 실행했다 — (a) 세 입력 모두 `ok:false`, (b) 원본 false · 도구 true. 인용 테스트 2건의 실재를 grep으로 확인했다.
+- 선언 경계 3(측정한 것만). AC 15개.
 
 ## READY self-review (ΔV4)
 
