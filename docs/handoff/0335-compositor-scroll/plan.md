@@ -11,11 +11,11 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-11-29 |
 | 매핑 | INDEX 후보 표 0331 행(AC14′ 50ms 이연) · 0332 행(AC13 50ms 이연) 승격 — 조건 "휠 처리·컴포지터 렌더링 전환 착수" |
-| 상태 | READY |
+| 상태 | READY (V1 + ΔV1) |
 | V mode | `Baseline V` |
 | 기준 V | `none` |
-| 이번 V revision | `V1` |
-| 유효 V | `V1` |
+| 이번 V revision | `ΔV1` — Nav·라우팅 페이지 스크롤 상자 재래스터 · 목록 미리 그림(§20). 직전 `V1` |
+| 유효 V | `V1 + ΔV1` |
 | 기준 트리 | `17377100`(브랜치 `ccr-6a3609ac-ci2zkc` HEAD — `claude/user-test-results-331-333-283mzi` `24335edb`·조사 기준점 `5ff7332a` 포함, `main` 미병합) |
 | 실측 런타임 | Electron 39.8.10 · Chromium 142.0.7444.265 · DPR 1 · Linux xvfb — [`evidence/probe/`](evidence/probe/) |
 
@@ -65,8 +65,8 @@
 
 | 질문 | 판단 | 근거 |
 |---|---|---|
-| 요구가 원인을 겨냥하는가 | **전제 정정 + 요구 유지** — 스크롤 상자는 이미 합성된다. 휠 입력 대기는 1곳뿐이고, 나머지 병목은 스크롤 중 메인 스레드가 하는 부가 작업이다. 요구 문장 “다시 그리지 않고 합성만”이 그 부가 작업까지 덮으므로 범위는 줄지 않는다 | 불투명 배경 없는 overflow 상자도 `OverflowScrolling`·휠 스크롤 Paint 0·Layout 0 (`evidence/probe/causes.out.jsonl` `transparent`) |
-| 불투명 배경·명령줄 스위치가 필요한가 | 아니오 — DPR 1에서도 투명 스크롤 상자가 합성된다 | 같은 기록 `transparent` vs `opaque` 동일 |
+| 요구가 원인을 겨냥하는가 | **(ΔV1에서 정정 — §20-A: 투명 배경 상자는 매 프레임 재래스터한다)** **전제 정정 + 요구 유지** — 스크롤 상자는 이미 합성된다. 휠 입력 대기는 1곳뿐이고, 나머지 병목은 스크롤 중 메인 스레드가 하는 부가 작업이다. 요구 문장 “다시 그리지 않고 합성만”이 그 부가 작업까지 덮으므로 범위는 줄지 않는다 | 불투명 배경 없는 overflow 상자도 `OverflowScrolling`·휠 스크롤 Paint 0·Layout 0 (`evidence/probe/causes.out.jsonl` `transparent`) |
+| 불투명 배경·명령줄 스위치가 필요한가 | **(ΔV1에서 정정 — §20-A·D-013: 불투명 배경이 필요하다)** 아니오 — DPR 1에서도 투명 스크롤 상자가 합성된다 | 같은 기록 `transparent` vs `opaque` 동일 |
 | 이미 충족한 부분 | 휠·터치 리스너 7개 중 6개는 이미 `passive: true`이고 `RepaintsOnScroll` 영역은 없다 | §8-B EP-1 · `causes` 전 시나리오 `scrollRects` |
 | 더 작은 해법 | `passive: true` 한 줄로는 당김이 +231.73px 튄다 → D-009 보관. `will-change`만 빼면 Paint 51건이다 → scroll-driven animation | 조사 턴 실측 · `composer-sync.out.jsonl` `composerT2` |
 | 선행 조사 대조 | 63파일·76자리(overflow 클래스) 재계수 일치 · 비수동 리스너 1곳 일치 · 설정 Rail에 `overflow` 없음 확인(`Rail.tsx:16`) | `rg -o "overflow(-[xy])?-(auto\|scroll)"` → 63/76 |
@@ -687,6 +687,267 @@ sessionApi.page 성공 → chatStore readPrevious/readSearchEdge → await idle 
 - 운영 gate가 `app/AGENTS.md`와 일치한다(§7-A).
 - 사람 실기는 AC14 하나이고 수치는 Electron에서 잰다.
 - `ACTIVE 결정 ↔ AC` 대조를 §3 갱신 메모에 적었다.
+
+## 20. ΔV1 — Nav·라우팅 페이지 스크롤 상자의 재래스터와 목록 행 마운트 (사용자 지적)
+
+**판정: V1의 계약 누락을 바로잡는 사용자 요구 보완이다.** V1은 원인 두 가지를 빠뜨렸다. 하나는 투명 배경 스크롤 상자가 매 프레임 내용을 다시 래스터하는 것이고, 하나는 50개 기준 가상 목록이 스크롤 중 행을 마운트하는 것이다. ΔV1은 원인 ⑥·⑦을 더하고, 표면 판정을 실제 셸 컨테이너와 9개 라우트 안에서 하도록 고친다. 기준 V는 0335 V1(`7074a645`)이고 구현 전이라 새 구현 의무가 생긴다.
+
+### 20-A. 요구 원문 ↔ 실측
+
+| 사용자 원문 (2026-11-29) | 이 절의 처리 |
+|---|---|
+| “Nav 하단에 Main thread 처리가 돼있다. 컴포지터 헨더링 처리로 변경해야 한다. 반영됐는가? 또한 다름 라우팅 페이지에도 똑같이 적용됐는가?” | D-013 · AC1′ · AC16 · AC18 |
+| “컴포지터로 렌더링 할 수 없나?” (목록 정책 질의에 대한 답) | D-014 · AC8′ · AC17 |
+| “그렇다면 최근대화에 최대 50개만 (예시) 구성하도록 한다면 컴포지터로 해결할 수 있는지?” | 아래 `nav-recent50` 실측 |
+| “50개 + 더보기 -> 목록 끝에 더 붙이는 게 아닌 라우팅 페이지로 넘어가서 중앙 컨텐츠 영역에 모든 목록을 보여주는 형태로 전개할 것이다” | D-016 · D-017 · AC19 · AC20 |
+
+Electron 39.8.10 · DPR 1 실측이다(`evidence/dv1/`).
+
+| 관측 | 값 | 근거 파일 |
+|---|---|---|
+| Nav 스크롤 상자 `app-frame-sidebar-scroll`(`Sidebar.tsx:156`) | `RepaintsOnScroll` — 가상·정적 목록 모두 | `nav-surfaces.out.jsonl` |
+| Nav 원인 분리 | 카드 반경 제거·카드 `overflow` 해제·스크롤 상자 불투명 배경 → 영역 0. 그림자·전환·카드 배경 제거 → 남음 | `nav-bisect.out.jsonl` |
+| Nav 비용 | 휠 24회 RasterTask 314~315 → 불투명 배경 6. 메인 스레드 Paint는 둘 다 4 | 같은 파일 |
+| 반경 없는 일반 상자의 투명 배경 | 영역 0이지만 RasterTask 100 → 불투명 3 | `scroller-background.out.jsonl` `plainAncestor`·`roundedClipAncestorOpaque` |
+| 둥근 잘림 조상 · `clip-path` · 자기 반경 · 반투명 배경 | 모두 `RepaintsOnScroll` · RasterTask 92~100. 불투명 배경이면 영역 0 · RasterTask 3 | 같은 파일 |
+| 라우팅 페이지 목록(`ProjectsScreen` 300 · `ArtifactsView` 2,000) | 휠 24회 Layout 57·40 · Paint 134·169 · 행 마운트 표지 29·20 | `nav-surfaces.out.jsonl` |
+| Nav 300행 7,200px 스크롤 | 가상: Layout 93 · 스타일 93 · 스크립트 690 · Paint 97 / 전부 그림: 0 · 0 · 170 · 24 | `nav-long-scroll.out.jsonl` |
+| 전부 그린 목록을 끝까지 | 3,000px Paint 0 · 9,000px 16 · 30,000px 86 · Layout 0 | `full-render-length.out.jsonl` |
+| Nav 최근 50(내용 1,472px) · 포인터 정지 | 투명: `RepaintsOnScroll` · RasterTask 258·261 / 불투명: 영역 0 · RasterTask 3·3 · Paint 2 · Layout 0 | `nav-recent50.out.jsonl` |
+| Nav 최근 50 · 포인터가 행 위 · 불투명 | hover 멈춤 없음: Paint 101·105 · Layout 20·21 / 멈춤: Paint 12·26 · Layout 2·1 · RasterTask 8·13 | 같은 파일 |
+
+- **V1 정정**: §4 1·2행(“스크롤 상자는 이미 합성된다”·“불투명 배경 불필요”)과 §8-A의 대조군 근거는 틀렸다. V1 실험은 Paint·Layout·영역만 세고 RasterTask를 세지 않았다. 이 두 행은 이 절이 대체한다.
+- **합성기의 한계**: 합성기는 이미 그린 내용만 옮긴다. 아직 그린 적 없는 행은 메인 스레드가 한 번은 그려야 한다. 그래서 목록을 합성기로만 스크롤하려면 행을 미리 다 그려 두어야 한다(D-014). 그렇게 해도 3,000px보다 긴 내용은 Chromium이 미리 그려 둔 범위를 넘을 때 그리기 기록만 다시 한다(Layout·스크립트 없음).
+
+### 20-B. 결정
+
+| ID | 결정 | 이유/조건 | 출처 | 상태 | 대체 관계 |
+|---|---|---|---|---|---|
+| D-013 | 모든 스크롤 상자(76자리)는 자기가 보이는 표면과 같은 불투명 배경 토큰을 두 테마 모두에서 가진다. 대상은 Nav, 9개 라우트, 우측 패널 타일, 상세 패널, 산출물 뷰어, 모달, 메뉴, transcript, 도구 본문이다. 모양은 바뀌지 않는다(적용 전후 화면 캡처 동일). 배경을 둘 수 없는 상자는 예외 목록에 사유와 함께 둔다 — 현재 1곳(컴포저 textarea, 장식층이 아래에 있다) | “Nav 하단에 Main thread 처리 … 컴포지터 렌더링 처리로 변경” · “다른 라우팅 페이지에도 똑같이” · 투명 배경은 매 프레임 재래스터(20-A) | 사용자 지적 | ACTIVE | D-003 보완 |
+| D-014 | 50개 기준 가상화 목록(Nav 고정·고정 프로젝트 · 프로젝트 · 예약 작업 · 아티팩트 · 스킬 카탈로그)과 신규 ‘모든 대화’ 페이지 목록은 행을 미리 다 그린다. Nav 최근 대화는 D-016을 따른다. 첫 화면은 보이는 행으로 그리고, 나머지는 유휴 시간에 덩어리로 붙인다. 다 붙은 뒤 스크롤은 행 마운트·Layout·스크립트가 0이다. 상한은 2,000행과 측정 한계(점진 렌더 덩어리·테마 전환이 50ms 장기 작업 없이 끝나는 최대 행 수) 중 작은 값이고, 구현이 재서 상수로 고정한다. 상한을 넘는 목록은 현행 가상화다 | “컴포지터로 렌더링 할 수 없나?” — 합성기는 그린 적 있는 내용만 옮긴다(20-A) | 사용자 질의 + 설계 | ACTIVE | 0328 “50개 초과 가상화” 일부 대체(§20-H) |
+| D-016 | Nav 최근 대화는 정렬 앞 50개만 보이고 가상화하지 않는다. 51개 이상이면 목록 끝에 ‘더 보기’ 1개를 둔다. 누르면 Nav 목록에 더 붙이지 않고 라우팅 페이지 ‘모든 대화’로 이동해 중앙 콘텐츠 영역에 전체 목록을 보인다. 상수 50은 SSOT 1곳이다 | “50개 + 더보기 -> 목록 끝에 더 붙이는 게 아닌 라우팅 페이지로 넘어가서 중앙 컨텐츠 영역에 모든 목록을 보여주는 형태로 전개할 것이다” · 50개면 Nav가 합성기 전용(20-A `nav-recent50`) | 사용자 결정 | ACTIVE | D-014의 Nav 최근 분기 대체 |
+| D-017 | ‘모든 대화’ 페이지는 경로 `/sessions`, 제목 ‘모든 대화’다. 항목은 Nav 최근 대화 칸(`navSections`의 `recent`)과 같은 집합·순서이고, 행 동작(열기·이름 변경·삭제·고정)이 Nav와 같다. 행은 `SessionRow variant="catalog"`를 쓴다(선례 `ProjectSessionsPanel.tsx:72`). 목록은 D-013·D-014를 따른다 | D-016의 “모든 목록”을 같은 칸의 50개 너머로 해석 — 다른 칸(고정·고정 프로젝트)은 Nav에 그대로 있다 | 설계 — 사용자 확인 대상 | ACTIVE | — |
+| D-015 | transcript·코드·Markdown·Git diff·설치 로그의 가상 목록은 행 마운트를 유지한다(V1 AC8 (a) 그대로) | 내용 상한이 없다(20만 메시지 · 5,000줄). 0327 화면 계약이 마운트 행을 150 미만으로 묶는다(`check-visible-views.mjs:50`) | 설계 — 사용자 확인 대상 | ACTIVE | — |
+
+`ACTIVE 결정 ↔ AC` 대조(ΔV1): 충돌 0. D-013↔AC1′·AC16 · D-014↔AC8′(a)·AC17 · D-015↔AC8′(b) · D-016↔AC19 · D-017↔AC20 · D-004↔AC18.
+
+### 20-C. AC 변경
+
+| AC | 동작 기준 | 검증 수단 | 프로덕션 도달 경로 |
+|---|---|---|---|
+| AC1′ (CHANGED — AC1 대체) | AC1을 실제 셸 컨테이너 안에서 성립시킨다. 컨테이너는 Nav 카드, 우측 패널 타일(Claude·OpenCode `tile` 클래스), 상세 패널, 산출물 뷰어 타일, 모달, 메뉴 팝오버다. 9개 라우트 전부와 그 위의 패널·모달에서 `WheelEventHandler`·`TouchEventHandler`·`RepaintsOnScroll`이 0이다 | 판정 도구 M1 · 표면 S1~S26(EP-12′) | 실제 휠 → 셸 컨테이너 안의 production 표면 |
+| AC8′ (CHANGED — AC8 대체) | 정지 포인터 휠 8·24회 동안 — **(a)** D-014 목록과 가상화가 없는 표면: 행 마운트 0 · Layout 0 · 요소 스타일 재계산 0 · 앱 스크립트 실행 0. Paint는 스크롤 거리 300px당 1건 이하(내용 높이 ≤3,000px면 0)이고, hover 멈춤 시작·복원 프레임은 따로 ≤3. **(b)** D-015 목록: V1 AC8 그대로 | 판정 도구 M3′ | 실제 휠 → production 표면 |
+| AC16 (NEW) | 마운트된 모든 스크롤 상자(계산된 overflow가 auto·scroll이고 넘치는 상자)의 계산된 배경 alpha가 1이다. 두 테마 모두이고 예외 목록 밖은 0이다. 휠 8회 동안 RasterTask ≤10이다(예외·D-015 표면 제외 — 대조군 불투명 3 · 투명 100). 적용 전후 화면 캡처가 표면·테마마다 같다(화소 차 ≤8 · 99.9%). 정적 게이트 R7이 소스에서 같은 규칙을 막는다 | 판정 도구 M6·M7·`look` 캡처 · `check-compositor-rules.mjs` R7 | production 표면 렌더 |
+| AC17 (NEW) | D-014 목록 6곳(EP-16)에서 300행·상한 행·상한+1행으로 다음이 성립한다. ① 첫 프레임에 보이는 행이 있다 ② 유휴 시간에 전 행이 붙고 덩어리마다 장기 작업(>50ms) 0 ③ 다 붙은 뒤 AC8′(a) ④ 점진 중 선택·초점·메뉴·이름 변경·고정이 유지되고 선택 취소 0 ⑤ 저장된 스크롤 위치·행 앵커(`useRowScrollAnchor`) 복원 오차 ≤1px ⑥ 상한+1행은 현행 가상화 ⑦ 상한 행에서 테마 전환 장기 작업 0 | 신규 순수 테스트(점진 렌더 상태 기계) · 판정 도구 S4′·S16·S18·S19·S20 · 기존 목록 테스트 | 목록 데이터 → 5분기 → 점진 렌더러 |
+| AC18 (NEW) | 표면 행렬이 9개 라우트와 셸 컨테이너를 모두 덮는다. 스크롤 상자 76자리가 EP-15 대응표의 표면에서 모두 마운트되고 넘치는 상태로 측정된다. 표면이 행을 내지 않거나, 표면별 스크롤 상자 수가 기대 하한보다 적으면 exit 1이다 | 판정 도구 표면 목록 · 대응표 자리별 마운트 표지 | 각 라우트 진입 → 표면 |
+
+| AC19 (NEW) | Nav 최근 대화가 0·50·51·300개일 때 렌더 행은 0·50·50·50이고 ‘더 보기’는 51개 이상에서만 1개다. 버튼을 클릭하거나 Enter·Space를 누르면 `/sessions`로 이동한다. Nav 최근 목록은 가상화하지 않는다. 300개 입력의 S4′에서 AC1′·AC8′(a)·AC16이 성립한다 | `SessionList` 렌더 테스트 4입력 · 라우터 이동 테스트 · 판정 도구 S4′ | 세션 목록 → `navSections` `recent` → `SessionListView` → 버튼 → 라우터 |
+| AC20 (NEW) | `/sessions`가 중앙 콘텐츠 영역(`RouteSurface`)에 `recent` 칸 전체를 Nav와 같은 순서로 보인다. 행 동작은 Nav와 같고 0개면 빈 상태 문구(`sessions.empty`)가 보인다. 제목·버튼 문구는 ko·en 리소스에 있다. 목록은 S27에서 AC1′·AC8′(a)·AC16·AC17이 성립한다 | 페이지 렌더 테스트(순서·빈 상태·행 동작 배선) · i18n 리소스 테스트 · 판정 도구 S27 | 라우터 `/sessions` → 페이지 → `features/sessions` 목록 → `SessionRow` |
+
+AC 분모는 15 → 20이다(AC1·AC8 대체 + 신규 5).
+
+### 20-D. V 변경 (ΔV1)
+
+- 기준 V: 0335 V1 @ `7074a645`(`git cat-file -t` = commit, 브랜치 `ccr-6a3609ac-ci2zkc`, `main` 미병합). 변경 수준: R — 이후 verify 2회 동안 아래 NEW·CHANGED 노드 범위에서 확장 창이 열린다.
+- `SUPERSEDED` 분해: 없음 — VP-01·VP-08·VP-30은 같은 ID로 CHANGED이고 V1의 oracle·등록 변이를 그대로 품는다.
+
+| Node | 레벨 | 계약 | provenance | 기준선 출처 |
+|---|---|---|---|---|
+| R-01 · AT-01 | R · AT | AC1′ | CHANGED | V1 §7 |
+| R-08 · AT-08 | R · AT | AC8′ | CHANGED | V1 §7 |
+| R-16~R-18 · AT-16~AT-18 | R · AT | AC16~AC18 | NEW | — |
+| AR-05 · IT-05 | AR · IT | 점진 렌더러 ↔ 5분기 소비자 ↔ 행 앵커·선택 가드 | NEW | — |
+| MD-09 · UT-09 | MD · UT | 판정부 + M3′·M6·M7·표면 하한 | CHANGED | V1 §10 EP-12 |
+| MD-11 · UT-11 | MD · UT | 불투명 배경 규칙 — R7 토큰 해석(두 테마 alpha) | NEW | — |
+| MD-12 · UT-12 | MD · UT | 점진 렌더 상태 기계(첫 범위·덩어리·완료·상한·스크롤 위치 우선) | NEW | — |
+| R-19 · AT-19 · R-20 · AT-20 | R · AT | AC19 · AC20 | NEW | — |
+| AR-06 · IT-06 | AR · IT | `/sessions` 라우트 ↔ 페이지(조립) ↔ `features/sessions` 목록 ↔ 셸이 내려주는 행 동작 | NEW | — |
+| MD-13 · UT-13 | MD · UT | Nav 최근 50 규칙(자르기·버튼 노출) | NEW | — |
+
+| Pair | left ↔ right | requiredness | production path | 직접 evidence oracle | 선택적 적대 증거 | §10 |
+|---|---|---|---|---|---|---|
+| VP-01′ | R-01 ↔ AT-01 | REQUIRED (CHANGED) | 휠 → 셸 컨테이너 안 표면 → 합성기 | M1 S1~S26 | V1 변이 + `Sidebar.tsx:156` 배경 제거 변이 → S4′ M1 red | EP-1 · EP-2 · EP-15 |
+| VP-08′ | R-08 ↔ AT-08 | REQUIRED (CHANGED) | 휠 → 표면 → 프레임 | M3′ | V1 변이 + D-014 분기 하나를 가상화로 되돌린 변이 → 그 표면 M3′ red | EP-12′ · EP-16 |
+| VP-30′ | MD-09 ↔ UT-09 | REQUIRED (CHANGED) | 판정부 | `check-scroll-surfaces.test.mjs` | V1 변이 + 투명 배경 1개 · RasterTask 11 · 표면 하한 미달 각각 red | EP-12′ |
+| VP-32 | R-16 ↔ AT-16 | REQUIRED | 표면 렌더 → 계산 배경·래스터·캡처 | M6·M7·`look` | required — 자리 하나의 배경 클래스 제거 → M6·R7 red | EP-15 (76) |
+| VP-33 | R-17 ↔ AT-17 | REQUIRED | 목록 → 점진 렌더러 | 순수 테스트 + 판정 도구 | required — 유휴 덩어리 붙이기 제거(첫 범위만) → ③ red · 선택 가드 호출 추가 → ④ red | EP-16 (6) |
+| VP-34 | R-18 ↔ AT-18 | REQUIRED | 라우트 → 표면 | 표면 목록 · 자리별 마운트 표지 | required — 표면 하나 제거 → exit 1 | EP-12′ · EP-15 |
+| VP-35 | AR-05 ↔ IT-05 | REQUIRED | 5분기 → 렌더러 → 앵커·선택 | 소비자별 통합 테스트 | not selected | EP-16 |
+| VP-36 | MD-11 ↔ UT-11 | REQUIRED | R7 | `check-compositor-rules.test.mjs` R7 · 토큰 alpha 두 테마 | required — 반투명 토큰(`bg-fill-*`) 입력이 green이면 실패 | EP-11′ |
+| VP-37 | MD-12 ↔ UT-12 | REQUIRED | 상태 기계 | 순수 테스트(분기 입력 §20-E EP-16) | not selected | EP-16 |
+| VP-38 | R-19 ↔ AT-19 | REQUIRED | 목록 → `SessionListView` → 버튼 → 라우터 | 렌더 4입력 · 이동 · S4′ | required — 자르기 제거(전 행) → 300입력 렌더 행 300 red · 버튼 조건을 `≥ 50`으로 바꾼 변이 → 50입력 red | EP-17 |
+| VP-39 | R-20 ↔ AT-20 | REQUIRED | 라우터 → 페이지 → 목록 | 페이지 렌더 · S27 | required — 다른 칸(`pinned`) 입력으로 바꾼 변이 → 순서·집합 단언 red | EP-17 · EP-16 ⑦ |
+| VP-40 | AR-06 ↔ IT-06 | REQUIRED | 셸 배선 → 페이지 | 셸 통합 테스트(행 클릭 → 세션 열기 · 삭제 · 고정 콜백) | not selected | EP-17 |
+| VP-41 | MD-13 ↔ UT-13 | REQUIRED | 자르기 함수 | 순수 테스트 0·50·51·300 | not selected | EP-17 |
+| VP-15′ | R-15 ↔ AT-15 | REGRESSION | V1 그대로 + `measure-stage-d.mjs --catalogs`·`--interactions` | 스크립트 판정 | not selected | EP-13′ |
+
+### 20-E. §10 변경
+
+#### EP-11′ — 정적 게이트에 R7 추가 (MD-11 / VP-36)
+
+| 규칙 | 판정 노드 | 통과 | red |
+|---|---|---|---|
+| R7 스크롤 상자 배경 | `overflow(-x\|-y)?-(auto\|scroll)` 유틸(변형 접두사 포함 — `[&_pre]:overflow-auto`면 같은 접두사의 `bg-*`)을 가진 클래스 문자열·템플릿 | 같은 요소(같은 접두사)에 `bg-<토큰>`이 있고 그 토큰이 `tokens.css`의 두 테마 스코프에서 alpha 1 | 배경 없음 · 반투명·모르는 토큰 · 동적 식이라 판정 불가 · `ALLOWED`(`{file, rule:'R7', count, reason}`) 개수 불일치 |
+
+- 기준 트리 기대 red: EP-15 표에서 “현재 배경 없음”인 자리 전부. 그 밖의 red는 오탐이다.
+
+#### EP-12′ — 표면 목록 (CHANGED) · M3′·M6·M7 (MD-09 / VP-30′·VP-34)
+
+V1 표면 S1~S14는 그대로 두되 아래가 바뀐다. S4·S8·S10은 실제 셸 컨테이너 안에서 측정한다. S15~S26을 더한다.
+
+| S | 표면(셸 컨테이너 포함) | 데이터 |
+|---|---|---|
+| S4′ | 실제 `Sidebar` 카드(`TweakProvider`·라우터) — 최근 300 입력(보이는 50 + 더 보기) · 고정 · 고정 프로젝트 · 하단 메뉴 | D-016 · D-014 |
+| S8′ · S10′ | Git · 계획을 `RightPanelTile` + 하네스 `tile` 클래스 안에서 | V1 데이터 |
+| S15 | `/new` `NewChatLandingPage` + 프로젝트 선택기 메뉴 | 프로젝트 300 |
+| S16 | `/projects` `ProjectsScreen` + `CreateProjectModal` | 300 · 상한+1 |
+| S17 | `/projects/:id` `ProjectLandingPage` + 지침 카드·`EditInstructionsModal` | 소속 대화 300 |
+| S18 | `/scheduled` `SchedulesScreen` + `DetailSidePane`(`ScheduleDetail`·`RunHistory`·`TriggerFields` 메뉴) | 300 · 출력 1,024줄 |
+| S19 | `/artifacts` `ArtifactsView` + `ArtifactViewer` 타일 | 300 · 상한+1 |
+| S20 | `/plugins` `ExtensionsCatalogView`·`SkillCatalogList` + `ExtensionDetailPane`(`SkillDetail`·`McpDetail`) + `ExtensionsCatalogModal`·스킬 작성·업로드 모달 | 300 |
+| S21 | `/agent` `AgentEnvironmentView` + `EngineFormModal`·`ProviderForm` | 엔진·모델 다수 |
+| S22 | `/captures` `CapturesPage` | 넘치는 높이 |
+| S23 | 우측 패널 타일 — Claude 작업·하위 에이전트·백그라운드(`CanonicalBackgroundContent`·`LegacySubAgentTile`·`TaskTileSections`·`SubAgentTaskDetail`·`TaskProgressList`) · OpenCode `tiles.tsx` 4자리 | 긴 목록·출력 |
+| S24 | 메뉴·팝오버 — `ModelMenu`·`BranchMenu`·`MentionAutocomplete`·`SkillAutocomplete`·`ProjectMenuPanel`·`CascadeMenu`(첨부) | 항목 100 |
+| S25 | transcript 안 본문 — `ToolCard` 본문(`DiffBody`·`FileBody`·`KeyValueBody`·`AskBody`·`AgentTaskBody`·`WorkToolBody`) · OpenCode `ToolBody` · `CodeBlock` · Markdown 표 · `ApprovalCard` · OpenCode 입력 도크(`Controls`·`PermissionDock`·`QuestionDock`·`TodoDock`) | 긴 본문 |
+| S26 | 전역 오버레이 — `SearchModal` 결과 · `UpdateDialog` · `InstallerDialog`의 `InstallLog` · `DebugPanel`(`FloatingPanel`) | 결과 30 · 로그 2,000 |
+| S27 | `/sessions` ‘모든 대화’ 페이지(신규) | 300 · 상한 · 상한+1 |
+
+| M | 측정 | 판정 |
+|---|---|---|
+| M3′ (CHANGED) | 트레이스에 `disabled-by-default-devtools.timeline.frame`을 더해 프레임 구간을 얻는다. 프레임마다 Layout · 요소 수가 1 이상인 `UpdateLayoutTree` · 앱 스크립트 `FunctionCall` · Paint를 센다 | AC8′ (a)/(b) |
+| M6 (NEW) | 표면의 모든 요소 중 계산된 `overflow-x/y`가 auto·scroll이고 넘치는 상자의 계산된 배경 alpha와 상자 수 | alpha 1(예외 목록 제외) · 상자 수 ≥ 표면 하한 |
+| M7 (NEW) | 휠 8회 동안 `RasterTask` 수 | ≤10(예외·D-015 표면 제외) |
+
+#### EP-15 — 스크롤 상자 배경 76자리 (MD-11 · R-16 / VP-32·VP-34)
+
+검색 `rg -n 'overflow(-[xy])?-(auto|scroll)' app/src/renderer -g '!*.test.*' -g '!*.testfixture.*'` → 76 · 목록 76 · 제외 0(`site_census.mjs` 미분류 0 — 설계 턴). 규칙은 모든 자리에 같다. 그 요소가 보이는 표면의 불투명 토큰을 `bg-*`로 갖고, 적용 전후 캡처가 같아야 한다. 같은 줄에 `bg-`가 있는 16자리도 토큰 alpha를 R7이 다시 본다.
+
+| 표면 | 자리(기준 트리 `17377100`, `app/src/renderer/src/` 생략) | 수 |
+|---|---|---:|
+| S4′ Nav | `app/Sidebar.tsx:156` | 1 |
+| S1~S3 transcript | `harnesses/claude/transcript/Timeline.tsx:125` · `harnesses/opencode/transcript/Timeline.tsx`(1) | 2 |
+| S6·S7 산출물 본문 | `chat/components/code/VirtualCodeView.tsx:241` · `chat/components/markdown/VirtualMarkdownView.tsx:31` | 2 |
+| S8′ Git | `rightpanel/ChangedNavigationSidebar.tsx`(2) · `DiffReview.tsx:132` · `FileDiffSection.tsx`(2) · `GitContextBar.tsx`(1) | 6 |
+| S9 컴포저 | `common/composer/ComposerInputController.tsx:456` · `ComposerInputSurface.tsx`(1 — **예외**: textarea) | 2 |
+| S10′ 계획 | `rightpanel/PlanTileContent.tsx:42` · `PlanCommentPopover.tsx`(1) | 2 |
+| S11 설정 | `settings/components/SettingsModal.tsx:95` · `shared/ui/AutoGrowTextarea.tsx`(1) · `shared/ui/Modal.tsx`(1) | 3 |
+| S16·S17 프로젝트 | `projects/components/ProjectsScreen.tsx:78` · `ProjectInstructionsCard.tsx:25` · `pages/ProjectLandingPage.tsx:102` | 3 |
+| S18 예약 작업 | `schedules/components/SchedulesScreen.tsx:141` · `ScheduleDetail.tsx`(1) · `RunHistory.tsx`(1) · `TriggerFields.tsx:50` · `shared/ui/DetailSidePane.tsx:79` | 5 |
+| S19 아티팩트 | `artifacts/components/ArtifactsView.tsx:104` · `rightpanel/ArtifactViewer.tsx:143` | 2 |
+| S20 플러그인 | `skills/components/customize/ExtensionsCatalogView.tsx:125` · `SkillDetail.tsx`(1) · `McpDetail.tsx`(1) | 3 |
+| S21 엔진 | `engine/common/components/AgentEnvironmentView.tsx:67` · `EngineFormModal.tsx:168` · `engine/harnesses/opencode/ProviderForm.tsx:232` | 3 |
+| S23 우측 패널 | `claude/rightpanel/CanonicalBackgroundContent.tsx`(2) · `LegacySubAgentTile.tsx:207` · `rightpanel/SubAgentTaskDetail.tsx:56` · `TaskProgressList.tsx:183` · `TaskTileSections.tsx:51` · `opencode/rightpanel/tiles.tsx`(4) | 10 |
+| S24 메뉴 | `chat/components/composer/ModelMenu.tsx:42` · `chat/components/ProjectMenuPanel.tsx:87` · `common/composer/BranchMenu.tsx:32` · `MentionAutocomplete.tsx:40` · `SkillAutocomplete.tsx:36` · `shared/ui/CascadeMenu.tsx`(1) | 6 |
+| S25 본문 | `chat/components/ApprovalCard.tsx`(2) · `claude/transcript/WorkToolBody.tsx`(1) · `tool-bodies/AgentTaskBody.tsx`(1) · `AskBody.tsx:16` · `DiffBody.tsx`(3) · `FileBody.tsx:41` · `KeyValueBody.tsx`(2) · `common/transcript/DiffTable.tsx:263` · `opencode/transcript/ToolBody.tsx`(3) · `opencode/composer/Controls.tsx:117` · `PermissionDock.tsx:63` · `QuestionDock.tsx:218` · `TodoDock.tsx:147` · `shared/ui/markdown/CodeBlock.tsx`(2) · `markdownComponents.tsx:119` | 22 |
+| S26 오버레이 | `sessions/components/SearchModal.tsx:212` · `update/components/UpdateDialog.tsx`(1) · `backend/harnesses/claude/components/InstallLog.tsx`(1) · `shared/ui/FloatingPanel.tsx:86` | 4 |
+| **합계** | | **76** |
+
+- 같은 파일 여러 자리는 검색 출력의 줄이 정본이다(구현자는 같은 명령으로 줄을 다시 얻는다).
+- 분기 입력: 각 표면을 white·dark 두 테마로 잰다. 컴포저 textarea 예외는 M7에서 RasterTask를 기록만 한다.
+
+#### EP-16 — 점진 렌더 5분기 (MD-12 · AR-05 · R-17 / VP-33·VP-35·VP-37)
+
+검색 `rg -n 'CATALOG_VIRTUALIZE_AFTER' app/src/renderer -g '!*.test.*' -g '!*.testfixture.*'` → 11 · 목록 6 · 제외 5(import 줄 `ArtifactsView.tsx:19` · `ProjectsScreen.tsx:8` · `SidebarRows.tsx:2` · `SkillCatalogList.tsx:11` · `SchedulesScreen.tsx:15`).
+
+| # | 자리 | 규칙 | 분기 입력 | 직접 oracle |
+|---|---|---|---|---|
+| ① | `sessions/components/SidebarRows.tsx:22`(소비 `PinnedSection.tsx:45` · `PinnedProjectsSection.tsx:49`·`:243` — `SessionList.tsx:74`는 EP-17로 옮긴다) | ≤상한이면 점진 렌더, 초과면 현행 창 | 50 · 51 · 300 · 상한 · 상한+1 | 순수 테스트 + S4′ |
+| ② | `projects/components/ProjectsScreen.tsx:151` | 같음 | 같음 | S16 |
+| ③ | `schedules/components/SchedulesScreen.tsx:213` | 같음 | 같음 | S18 |
+| ④ | `artifacts/components/ArtifactsView.tsx:180` | 같음 | 같음 | S19 |
+| ⑤ | `skills/components/customize/SkillCatalogList.tsx:95` | 같음 | 같음 | S20 |
+| ⑥ | `shared/ui/virtual/limits.ts:6` | 점진 렌더 상한 상수를 옆에 둔다(SSOT 1곳) — 측정값으로 고정 | — | 순수 테스트(상한 경계) |
+| ⑦ | 신규 ‘모든 대화’ 페이지 목록(EP-17 ④) | ①과 같은 규칙 | 같음 | S27 |
+
+점진 렌더 상태 기계(MD-12) 분기 — 순수 테스트 입력이 이 칸을 1:1로 덮는다.
+
+| 분기 | 입력 | 기대 |
+|---|---|---|
+| 첫 범위 | 저장 위치 없음 · 저장 위치 있음(행 앵커) | 보이는 행 + overscan을 첫 커밋에 둔다 · 앵커 행을 포함한 범위를 첫 커밋에 둔다 |
+| 덩어리 | 유휴 deadline 충분 · 부족 | `timeRemaining()` 안에서 붙인다 · 다음 유휴로 미룬다 |
+| 스크롤이 덜 그린 구간에 닿음 | 점진 중 아래로 휠 | 그 구간을 그 프레임에 붙인다(빈 화면 0 — §20-G B8) |
+| 완료 | 전 행 붙음 | 범위 구독 해제 — 이후 스크롤에 렌더 0 |
+| 선택 | 선택 중 덩어리 붙이기 | 선택 가드 통지 0 · 선택 유지 |
+| 데이터 변경 | 행 추가·삭제·정렬 | 붙은 행은 유지하고 바뀐 키만 갱신 |
+| 상한 | 상한 · 상한+1 | 점진 · 현행 가상화 |
+
+#### EP-17 — Nav 최근 50 · 더 보기 · ‘모든 대화’ 페이지 (MD-13 · AR-06 · R-19·R-20 / VP-38~VP-41)
+
+기존 자리 검색 `rg -n -H '<SidebarRows' app/src/renderer/src/features/sessions/components/SessionList.tsx` → 1(`:74`). 나머지는 신규 자리이고 구현 뒤 `rg -n 'RECENT_NAV_LIMIT' app/src/renderer -g '!*.test.*'`(정의 1 + 사용 ≥1) · `rg -n "'/sessions'" app/src/renderer -g '!*.test.*'`(라우트 1 + 이동 1)로 센다.
+
+| # | 자리 | 규칙 | 분기 입력 | 직접 oracle |
+|---|---|---|---|---|
+| ① | `SessionList.tsx:74` `SidebarRows` | `recent.slice(0, RECENT_NAV_LIMIT)`를 그대로 그린다 — 가상화 없음 | 0 · 50 · 51 · 300 | 렌더 테스트 |
+| ② | `SessionListView`의 목록 끝(신규) | `recent.length > RECENT_NAV_LIMIT`일 때만 ‘더 보기’ 버튼 1개(native `button`, 키보드 활성화) | 50 · 51 | 렌더 · 클릭 · Enter·Space |
+| ③ | `app/router.tsx:33-45`(신규 `Route`) | `/sessions` → 페이지. 셸이 행 동작을 props로 내려준다(4-layer — `SessionList`와 같은 배선) | 직접 진입 · 버튼 이동 · 뒤로 | 라우터 테스트 |
+| ④ | `pages/SessionsPage.tsx`(신규 · 조립) + `features/sessions` 목록 컴포넌트(신규) | `recent` 전체 · 같은 순서 · `SessionRow variant="catalog"` · 빈 상태 · D-014 목록(EP-16 ⑦) · D-013 배경 | 0 · 300 · 상한+1 | 렌더 · S27 |
+| ⑤ | `shared/i18n/resources/ko.ts`·`en.ts` | 페이지 제목 ‘모든 대화’ · 버튼 ‘더 보기’ 키 2개 × 2언어 | — | 리소스 테스트 |
+| ⑥ | `RECENT_NAV_LIMIT`(신규 상수 · `features/sessions/lib`) | 값 50 · SSOT 1곳 | — | 순수 테스트 |
+
+#### EP-13′ — 기대값을 바꿀 수 있는 기존 oracle (추가 행)
+
+| 위치 | 바뀌는 기대 | 근거 |
+|---|---|---|
+| `scripts/stage-d/catalogs.tsx`·`measure-stage-d.mjs --catalogs` | `mountedRows`가 목록 전체 수로 늘 수 있다(판정 `> 0`은 그대로) | D-014 |
+| 목록 컴포넌트 테스트 중 “마운트 행 수 < N”을 단언하는 케이스 | ≤상한 입력에서는 전 행 수로 바꾼다 — 상한+1 입력의 가상화 단언은 유지 | D-014 |
+| 스크롤 상자 클래스 문자열 스냅샷·렌더 단언 | `bg-*` 추가로 클래스 문자열이 바뀐다 | D-013 |
+
+### 20-F. Technical Design 변경
+
+- **AS-IS**: 스크롤 상자 60자리가 배경 클래스 없이 부모 표면을 비쳐 보인다(76 중 같은 줄 `bg-` 16). Nav·우측 패널·상세 패널·모달은 `rounded-r6 overflow-hidden` 카드다. 50개를 넘는 목록은 `useVirtualRows` 창이 스크롤마다 범위를 바꾼다.
+- **TO-BE**: 각 스크롤 상자가 자기 표면 토큰을 배경으로 갖는다 — 카드 모양·반경은 그대로다. 50개 초과 ≤상한 목록은 `shared/ui/virtual/`의 점진 렌더러가 전 행을 붙인 뒤 범위 구독을 끊는다. 행 위치는 일반 흐름이고, 덜 그린 아래쪽은 남은 행 수 × 추정 높이의 여백이 채운다.
+- Nav 최근 대화는 받은 `recent`의 앞 50개를 그대로 그리고, 넘치면 ‘더 보기’ 버튼이 `/sessions`로 이동한다. ‘모든 대화’ 페이지는 `pages/`가 조립하고 목록은 `features/sessions`가, 행 동작 배선은 셸이 맡는다(`SessionList`와 같은 경계).
+- 점진 렌더러는 기존 `useVirtualRows`·`VirtualCatalogList`·`SidebarWindow`와 같은 props를 받는다. 소비자 5분기는 분기 조건만 바꾼다. 선택 가드(`usePanelSelection`)는 행이 빠지는 경우에만 통지한다.
+- 대안 검토: 카드의 `overflow-hidden` 해제도 영역을 없앴지만(20-A) 반경 밖으로 자식이 그려진다. 불투명 배경은 모양을 바꾸지 않는다 — 채택.
+
+| 신규/변경 파일 | 책임 | 테스트 seam |
+|---|---|---|
+| 스크롤 상자 76자리 | `bg-<표면 토큰>` 추가 | M6·R7·캡처 |
+| `shared/ui/virtual/progressiveRows.ts` (신규 · 순수) + React 훅/컴포넌트 | 점진 렌더 상태 기계 | 순수 |
+| `SidebarRows.tsx` · `ProjectsScreen.tsx` · `SchedulesScreen.tsx` · `ArtifactsView.tsx` · `SkillCatalogList.tsx` · `limits.ts` | 5분기 + 상한 상수 | 소비자 테스트 |
+| `features/sessions/components/SessionList.tsx` · 신규 `features/sessions/lib` 상수 · 신규 목록 컴포넌트 | Nav 50 · 더 보기 · 페이지 목록 | 렌더 · 순수 |
+| `app/router.tsx` · 신규 `pages/SessionsPage.tsx` · `shared/i18n/resources/{ko,en}.ts` | 라우트 · 조립 · 문구 | 라우터 · 리소스 |
+| `scripts/check-compositor-rules.mjs` | R7 · 토큰 alpha 해석 | `.test.mjs` |
+| `scripts/check-scroll-surfaces.mjs` + `scroll-surfaces/` | S4′·S8′·S10′·S15~S26 · M3′·M6·M7 | 판정부 순수 |
+| `docs/arch/frontend/design-system.md` | “스크롤 상자는 보이는 표면의 불투명 토큰을 배경으로 갖는다” 규칙 | 문서 가드 |
+
+### 20-G. 선언 경계 (추가)
+
+- **B8** D-014 목록의 점진 단계(마운트 직후 유휴 완료 전)에 덜 그린 구간까지 스크롤하면 그 프레임에 행을 붙인다 — 완료 뒤에만 AC8′(a)를 판정한다.
+- **B9** D-015 목록(transcript·코드·Markdown·Git diff·설치 로그)의 행 마운트는 AC8′(b)로 허용한다.
+- **B10** 컴포저 textarea는 배경이 투명해야 장식층이 보인다(D-013 예외 1). 스크롤 높이 상한이 224px(`max-h-56`)이고 M7은 기록만 한다.
+- **B11** 3,000px보다 긴 내용의 Chromium 미리 그림 범위 갱신 Paint는 남는다 — Layout·스크립트 0이고 거리 300px당 1건 이하일 때 통과다(20-A `full-render-length`).
+- **B12** DPR 2 이상 화면에서는 Chromium이 투명 상자도 합성한다 — 측정은 DPR 1(Windows 100% 배율) 기준이다.
+- **B13** 정렬 51번째 이후의 대화를 ‘모든 대화’에서 열면, 갱신되어 앞 50에 들기 전까지 Nav에 그 행과 활성 표시가 없다(D-016 그대로).
+- **B14** ‘모든 대화’ 페이지의 검색·필터·정렬 변경은 범위 밖이다 — 요청에 없다. 기존 검색 모달은 그대로다.
+- **B15** Nav 스크롤 상자는 고정·고정 프로젝트·최근을 한 상자에 담는다(`Sidebar.tsx:156-165`). 고정 칸이 길어 합계가 3,000px를 넘으면 B11의 기록 갱신 Paint가 생긴다 — Layout·스크립트 0 판정은 그대로다.
+
+### 20-H. 기존 결정·규칙 관계 (추가)
+
+| 기존 결정/규칙 | 출처 | 본문에서 건드리는 문장 | 결과 |
+|---|---|---|---|
+| 목록 50개 초과 가상화 | `limits.ts:6` · 0328 VP-06(“100개 목록의 DOM 26행”) | D-014 | 변경 — ≤상한은 전 행, 초과는 유지 |
+| 0327 화면 마운트 행 < 150 | `check-visible-views.mjs:50` | D-015 | 유지 |
+| V1 §4 1·2행 · §8-A 대조군 근거 | 이 plan | 20-A | 정정 |
+| Nav 최근 대화 파티션은 props로만 들어온다(0203 ΔV1 EP-9) | `SessionList.tsx:23-25` | D-016 · D-017 | 유지 — 자르기는 받은 `recent`에 대해서만 한다 |
+| 50개 이하 목록은 가상화하지 않는다 | `SidebarRows.tsx:22` | D-016 | 유지 — Nav 최근은 항상 50 이하가 된다 |
+
+### 20-I. 인계
+
+- ΔV1은 구현 전 정정이다. 다음 주체는 Claude(구현 r1)이고 INDEX 상태는 `plan/READY`(V1 + ΔV1)다. ‘모든 대화’ 페이지(D-016·D-017)는 기능 추가라 구현 에이전트를 사용자가 정할 수 있다 — 지정이 없으면 Claude가 함께 구현한다.
+- 운영 gate는 §7-A 그대로다. 정적 게이트에 R7이 더해진다.
+
+## READY self-review (ΔV1)
+
+- 사용자 원문 2건을 §20-A에 원문으로 두었다. D-013·D-014·D-015 ↔ AC 충돌 0(§20-B 대조 줄).
+- NEW·CHANGED 노드 모두에 같은 레벨 REQUIRED pair가 있다(§20-D). 영향받은 상위 회귀는 VP-15′다.
+- 분모: EP-15 76(`site_census.mjs` 미분류 0) · EP-16 7(6 + 신규 1) + 제외 5 · EP-17 6 · 표면 S1~S27.
+- 실측: 원인 ⑥·⑦과 대안, Nav 최근 50을 Electron 39에서 쟀다(`evidence/dv1/*.out.jsonl` 6파일).
+- 규칙 칸 ↔ 분기 입력: EP-16 상태 기계 표 7분기 · EP-15 두 테마.
+- 열린 입력 집합: R7은 판정 불가·모르는 토큰을 red로 둔다(fail-closed).
+- X를 지우면 실패: 배경 클래스 제거(VP-32) · 덩어리 붙이기 제거(VP-33) · 표면 제거(VP-34) · 50 자르기 제거(VP-38) · 다른 칸 입력(VP-39).
+- 사용자 원문 4건(20-A)과 D-016 조건절 “목록 끝에 더 붙이는 게 아닌 라우팅 페이지로”를 원문으로 두었다. ‘모든 대화’의 집합 해석(D-017)은 사용자 확인 대상으로 표시했다.
 
 ---
 
