@@ -76,7 +76,7 @@ export function DetailSidePane({
           />
           <PanelCloseButton ref={closeRef} data-behavior={`${behavior}:close`} onClick={onClose} />
         </header>
-        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-5">{children}</div>
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto scroll-surface px-5">{children}</div>
       </section>
     </ResizableSidePane>
   )

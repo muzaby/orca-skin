@@ -507,8 +507,9 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
       const anchor = captureAnchor(root)
       if (anchor) saveSearchPosition(visit, visitSession, visitGeneration, anchor)
     }
-    root.addEventListener('scroll', record, { passive: true })
-    return () => root.removeEventListener('scroll', record)
+    // 0335 EP-5 ②: one capture when scrolling settles instead of one per frame.
+    root.addEventListener('scrollend', record, { passive: true })
+    return () => root.removeEventListener('scrollend', record)
   }, [scrollRef, visit, visitSession, visitGeneration])
   useLayoutEffect(() => {
     const root = scrollRef.current
@@ -819,6 +820,8 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
   const virtualizer = useVirtualizer<HTMLDivElement, Element>({
     count: virtualized ? snapshot.count : 0,
     directDomUpdates: true,
+    // 0335 D-002: write `top`, not a per-row translate3d layer.
+    directDomUpdatesMode: 'position',
     onChange: () => {
       if (isCorrecting(scrollRef.current)) flushAnchorRestore()
     },
@@ -989,15 +992,18 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
       const controls = historyRef.current
       if (!controls || controls[direction] !== 'ready') return false
       const delta = direction === 'before' ? -1 : 1
-      if (nestedScrollConsumes(target, el, delta)) return false
-      if (direction === 'before') return requestHead(true)
-      if (
-        canConsumeScroll(
-          { top: el.scrollTop, height: el.scrollHeight, viewport: el.clientHeight },
-          delta
-        ) ||
-        !controls.request(direction)
+      // 0335 EP-6 ②: the ancestor style walk runs only when the viewport is at that edge.
+      const atEdge = !canConsumeScroll(
+        { top: el.scrollTop, height: el.scrollHeight, viewport: el.clientHeight },
+        delta
       )
+      if (direction === 'before') {
+        const head = headerRef.current?.offsetHeight ?? 0
+        if (el.scrollTop > head && !atEdge) return false
+        if (nestedScrollConsumes(target, el, delta)) return false
+        return requestHead(true)
+      }
+      if (!atEdge || nestedScrollConsumes(target, el, delta) || !controls.request(direction))
         return false
       if (afterFrame !== undefined) cancelAnimationFrame(afterFrame)
       setPulling('after')
@@ -1006,14 +1012,17 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
       })
       return true
     }
+    // 0335 D-001: passive. Momentum after a prepend is handled by holding the page until the
+    // wheel gesture ends (historyWheelGate), not by cancelling the input.
     const onWheel = (event: WheelEvent): void => {
-      if (nestedScrollConsumes(event.target, el, event.deltaY)) return
       if (event.deltaY < 0) {
         cancelEntryMotion(el)
-        if (historyPull(false, historyRef.current?.before, el.scrollTop <= 0, event.deltaY)) {
+        if (
+          historyPull(false, historyRef.current?.before, el.scrollTop <= 0, event.deltaY) &&
+          !nestedScrollConsumes(event.target, el, event.deltaY)
+        ) {
           gesture.consumePendingPull(event.timeStamp)
           setPulling('before')
-          event.preventDefault()
           return
         }
       }
@@ -1021,9 +1030,6 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
         request(direction, event.target)
       )
       if (input !== 'consumedPull') cancel()
-      // After a prepend the same finger motion could now scroll into the new rows.
-      // Keep propagation for the harness's independent unpin listener.
-      if (input !== 'userInput') event.preventDefault()
     }
     const interrupt = (): void => {
       cancelEntryMotion(el)
@@ -1070,7 +1076,7 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
       }
     }
     const wheelListener = historyEnabled ? onWheel : interrupt
-    el.addEventListener('wheel', wheelListener, { passive: !historyEnabled })
+    el.addEventListener('wheel', wheelListener, { passive: true })
     el.addEventListener('touchstart', interrupt, { passive: true })
     el.addEventListener('pointerdown', interrupt, { passive: true })
     el.addEventListener('keydown', onKeyDownCancel)

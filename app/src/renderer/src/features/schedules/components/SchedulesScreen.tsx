@@ -138,7 +138,7 @@ export function SchedulesScreen({
       <div
         ref={setScroller}
         inert={!!selected && expanded}
-        className="@container/catalog min-h-0 min-w-0 flex-1 overflow-y-auto"
+        className="@container/catalog min-h-0 min-w-0 flex-1 overflow-y-auto scroll-surface"
       >
         <div className={`mx-auto w-full max-w-[960px] pb-10 pt-10 ${selected ? 'px-4' : 'px-8'}`}>
           <div className="flex items-center gap-3">

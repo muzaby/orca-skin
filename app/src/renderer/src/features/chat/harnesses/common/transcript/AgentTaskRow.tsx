@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { ShimmerText } from '../../../../../shared/ui/ShimmerText'
 import { formatElapsed, useElapsed } from '../../../../../shared/ui/elapsed'
 import { useI18n, type MessageKey } from '../../../../../shared/i18n'
 import {
@@ -98,13 +99,12 @@ export function AgentTaskRow({
         onActivate={activate}
         expanded={transcriptPolicy.inlineSubagentDetail ? expanded : undefined}
       >
-        <span
-          className={`shrink-0 ${
-            isBad ? 'text-bad' : running ? 'epitaxy-text-shine' : 'group-hover/tool:text-t9'
-          }`}
+        <ShimmerText
+          active={!isBad && running}
+          className={`shrink-0 ${isBad ? 'text-bad' : running ? '' : 'group-hover/tool:text-t9'}`}
         >
           {tr(PREFIX_KEY[status])}
-        </span>
+        </ShimmerText>
         {running && <span className="sr-only">{tr('common.running')}</span>}
         <span className="min-w-0 truncate group-hover/tool:text-t9">{detail}</span>
       </TranscriptActionRow>

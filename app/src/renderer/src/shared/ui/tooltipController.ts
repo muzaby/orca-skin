@@ -15,7 +15,11 @@ export interface TooltipView<N extends TooltipNode = TooltipNode> {
 }
 
 interface ListenerTarget {
-  addEventListener(type: string, listener: (event: Event) => void, capture?: boolean): void
+  addEventListener(
+    type: string,
+    listener: (event: Event) => void,
+    options?: boolean | AddEventListenerOptions
+  ): void
   removeEventListener(type: string, listener: (event: Event) => void, capture?: boolean): void
 }
 
@@ -116,7 +120,9 @@ export function createTooltipController<N extends TooltipNode>(
 
   env.doc.addEventListener('pointerover', onPointerOver as unknown as (event: Event) => void, true)
   env.doc.addEventListener('pointerout', onPointerOut as unknown as (event: Event) => void, true)
-  for (const type of HIDE_EVENTS) env.doc.addEventListener(type, onHideTrigger, true)
+  // 0335 EP-1: the hide triggers include wheel — register them passive so no input waits on us.
+  for (const type of HIDE_EVENTS)
+    env.doc.addEventListener(type, onHideTrigger, { capture: true, passive: true })
   env.win.addEventListener('blur', onHideTrigger)
 
   return {

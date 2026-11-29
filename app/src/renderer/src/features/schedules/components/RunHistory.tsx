@@ -22,7 +22,7 @@ const STATUS_TONE: Record<ScheduledRunStatus, string> = {
 // Large stored tails are laid out only when their run is opened.
 const INLINE_OUTPUT_LIMIT = 4_096
 const OUTPUT_CLASS =
-  'mt-1.5 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-r3 bg-fill-uncontained-hover p-2 font-mono text-caption text-ink2'
+  'mt-1.5 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-r3 scroll-surface-tint p-2 font-mono text-caption text-ink2'
 
 function RunOutput({ output }: { output: string }): React.JSX.Element {
   const { tr } = useI18n()

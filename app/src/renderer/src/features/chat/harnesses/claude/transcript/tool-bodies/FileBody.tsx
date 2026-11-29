@@ -38,7 +38,7 @@ export function FileBody({ call }: { call: ToolCall }): React.JSX.Element {
     return <CodeBlock code={small} lang={lang} showLineNumbers showHeader={false} embedded />
   }
   return (
-    <pre className="m-0 overflow-auto whitespace-pre-wrap break-words text-code text-t9">
+    <pre className="m-0 overflow-auto scroll-surface whitespace-pre-wrap break-words text-code text-t9">
       {stringify(call.input)}
     </pre>
   )

@@ -7,6 +7,8 @@ import type { PinnedSessions, ProjectChildSessions, RecentSessions } from '../li
 import { PinnedSectionView } from './PinnedSection'
 import { PinnedProjectChildren, PinnedProjectsSectionView } from './PinnedProjectsSection'
 import { SessionListView } from './SessionList'
+import { AllSessionsView } from './AllSessionsView'
+import { RECENT_NAV_LIMIT } from '../lib/recentNavLimit'
 import { ProjectSessionsPanel } from './ProjectSessionsPanel'
 import { ArcSpinner } from '../../../shared/ui/ArcSpinner'
 import { SessionRow, type AgentAppearanceResolver } from './SessionRow'
@@ -450,5 +452,55 @@ describe('어댑터가 파티션의 다른 칸을 넘기면 컴파일되지 않�
 
     // 올바른 칸은 통과한다 — 브랜드가 모든 대입을 막는 것이 아니라 **혼동만** 막는다.
     expect(renderPinned([GIVEN])).toContain('준-대화')
+  })
+})
+
+describe('0335 D-016 · EP-17 — Nav recents cap and the all-conversations page', () => {
+  const many = (n: number): SessionListItem[] =>
+    Array.from({ length: n }, (_, i) => session('s' + i, 'title-' + i))
+  it.each([
+    [0, 0, false],
+    [50, 50, false],
+    [51, 50, true],
+    [300, 50, true]
+  ])('renders %i recents as %i rows, show-all=%s', (n, rows, more) => {
+    expect(RECENT_NAV_LIMIT).toBe(50)
+    const html = renderToStaticMarkup(
+      createElement(SessionListView, {
+        agentAppearance: resolveAppearance,
+        sessions: asRecent(many(n)),
+        currentSessionId: null,
+        onSelect: noop,
+        onDelete: noop,
+        onRename: noop,
+        onTogglePin: noop,
+        onShowAll: noop
+      })
+    )
+    const $ = load(html)
+    const titles = (html.match(/title-\d+/g) ?? []).filter((t, i, a) => a.indexOf(t) === i)
+    expect(titles).toHaveLength(rows)
+    if (rows) expect(titles.at(-1)).toBe('title-' + (rows - 1))
+    expect($('[data-behavior="recents:show-all"]')).toHaveLength(more ? 1 : 0)
+  })
+})
+
+describe('0335 D-017 — all-conversations page', () => {
+  it('renders the page title and the empty state when there are no recents', () => {
+    const html = renderToStaticMarkup(
+      createElement(AllSessionsView, {
+        agentAppearance: resolveAppearance,
+        pinnedProjectIds: new Set<string>(),
+        currentSessionId: null,
+        onSelect: noop,
+        onDelete: noop,
+        onRename: noop,
+        onTogglePin: noop
+      })
+    )
+    const $ = load(html)
+    expect($('[data-all-sessions] h1').text()).toContain('모든 대화')
+    expect($('[data-all-sessions]').text()).toContain('아직 저장된 대화가 없습니다.')
+    expect($('[data-all-sessions] .scroll-surface')).toHaveLength(1)
   })
 })

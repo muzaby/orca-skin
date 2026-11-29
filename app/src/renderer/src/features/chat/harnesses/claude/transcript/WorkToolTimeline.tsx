@@ -1,4 +1,5 @@
 import { memo, useId } from 'react'
+import { ShimmerText } from '../../../../../shared/ui/ShimmerText'
 import { useDisclosure } from '../../../store/disclosureStore'
 import { useI18n } from '../../../../../shared/i18n'
 import { Icon } from '../../../../../shared/ui/Icon'
@@ -50,11 +51,9 @@ export const WorkToolRow = memo(function WorkToolRow({
         onClick={() => setOpen(!open)}
         className={`group/work-tool flex max-w-full items-center gap-1.5 rounded-r4 py-0.5 text-left text-body outline-none ring-focus ${failed ? 'text-bad' : 'text-ink3 hover:text-ink2'}`}
       >
-        <span
-          className={`min-w-0 truncate ${view.status === 'running' ? 'epitaxy-text-shine' : ''}`}
-        >
+        <ShimmerText active={view.status === 'running'} className="min-w-0 truncate">
           {label}
-        </span>
+        </ShimmerText>
         <Icon
           name="chevR"
           size={12}

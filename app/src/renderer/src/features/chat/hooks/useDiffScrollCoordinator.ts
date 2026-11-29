@@ -36,6 +36,10 @@ export function useDiffScrollCoordinator(
     )
       return
     let frame = 0
+    // 0335 EP-5 ④: while the user scrolls nothing is measured. The anchor is captured when
+    // scrolling settles and right after a correction; a stale anchor never corrects because
+    // `correct` requires the saved scroll offset to equal the current one.
+    let scrolling = false
     const capture = (): void => {
       saved.current = null
       const rect = el.getBoundingClientRect()
@@ -71,7 +75,7 @@ export function useDiffScrollCoordinator(
           el.scrollTop = delta < 0 ? Math.max(0, el.scrollTop + delta) : next.scrollTop
         }
       }
-      capture()
+      if (!scrolling) capture()
     }
     const schedule = (): void => {
       if (!frame) frame = requestAnimationFrame(correct)
@@ -94,12 +98,22 @@ export function useDiffScrollCoordinator(
     }
     const changes = new MutationObserver(observe)
     changes.observe(el, { subtree: true, childList: true })
-    el.addEventListener('scroll', capture, { passive: true })
+    const scrolled = (): void => {
+      scrolling = true
+      saved.current = null
+    }
+    const settled = (): void => {
+      scrolling = false
+      capture()
+    }
+    el.addEventListener('scroll', scrolled, { passive: true })
+    el.addEventListener('scrollend', settled, { passive: true })
     observe()
     return () => {
       changes.disconnect()
       sizes.disconnect()
-      el.removeEventListener('scroll', capture)
+      el.removeEventListener('scroll', scrolled)
+      el.removeEventListener('scrollend', settled)
       cancelAnimationFrame(frame)
     }
   }, [owner, tail, remember])

@@ -13,7 +13,7 @@ export function Rail({
   children: ReactNode
 }): React.JSX.Element {
   return (
-    <nav className="flex w-[210px] flex-none flex-col gap-g2 border-r border-border bg-sidebar p-p6">
+    <nav className="flex min-h-0 w-[210px] flex-none flex-col gap-g2 overflow-y-auto border-r border-border bg-sidebar p-p6">
       {/* 레퍼런스(claude.ai 설정)의 "설정"·"사용자 지정" 처럼 조용한 섹션 라벨 —
           제목이 아니라 그룹 머리다. serif 15px 제목이었던 것을 라벨로 낮춘다. */}
       <div className="px-p4 pb-p2 pt-p2 text-caption text-ink3">{title}</div>

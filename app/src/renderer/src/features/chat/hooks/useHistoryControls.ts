@@ -5,6 +5,7 @@ import {
   HISTORY_GESTURE_GAP_MS,
   type TranscriptHistoryControls
 } from '../lib/transcript/historyGesture'
+import { historyWheelGate } from '../lib/transcript/historyWheelGate'
 
 export function useHistoryControls(key: string): TranscriptHistoryControls | undefined {
   const page = useChatStore((s) => s.sessions?.[key]?.history)
@@ -17,6 +18,11 @@ export function useHistoryControls(key: string): TranscriptHistoryControls | und
     const note = (): void => {
       input.current.until = performance.now() + HISTORY_GESTURE_GAP_MS
     }
+    // 0335 EP-7 ③: only wheel input holds a history commit (H6).
+    const wheel = (): void => {
+      note()
+      historyWheelGate.note(performance.now())
+    }
     const down = (): void => {
       input.current.dragging = true
       note()
@@ -25,14 +31,14 @@ export function useHistoryControls(key: string): TranscriptHistoryControls | und
       input.current.dragging = false
       note()
     }
-    document.addEventListener('wheel', note, { capture: true, passive: true })
+    document.addEventListener('wheel', wheel, { capture: true, passive: true })
     document.addEventListener('keydown', note, true)
     document.addEventListener('pointerdown', down, true)
     document.addEventListener('pointerup', up, true)
     document.addEventListener('pointercancel', up, true)
     window.addEventListener('blur', up)
     return () => {
-      document.removeEventListener('wheel', note, true)
+      document.removeEventListener('wheel', wheel, true)
       document.removeEventListener('keydown', note, true)
       document.removeEventListener('pointerdown', down, true)
       document.removeEventListener('pointerup', up, true)

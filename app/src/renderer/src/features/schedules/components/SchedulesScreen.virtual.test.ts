@@ -1,13 +1,14 @@
 import { createElement } from 'react'
 import { it, vi } from 'vitest'
 import { expectVirtualKeys } from '../../../shared/ui/virtual/rowKeys.testfixture'
-import { CATALOG_VIRTUALIZE_AFTER } from '../../../shared/ui/virtual/limits'
+// 0335 D-014: lists up to PROGRESSIVE_ROWS_LIMIT render every row; the window starts past it.
+import { PROGRESSIVE_ROWS_LIMIT } from '../../../shared/ui/virtual/limits'
 
 import type { ScheduledTask } from '../../../../../shared/scheduled-tasks'
 import { SchedulesScreen } from './SchedulesScreen'
 
 it('uses each scheduled task ID for virtual measurement', () => {
-  const tasks: ScheduledTask[] = Array.from({ length: CATALOG_VIRTUALIZE_AFTER + 1 }, (_, i) => ({
+  const tasks: ScheduledTask[] = Array.from({ length: PROGRESSIVE_ROWS_LIMIT + 1 }, (_, i) => ({
     id: 'task-' + (100 - i),
     projectId: 'project',
     title: 'Task',

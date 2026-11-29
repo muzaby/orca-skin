@@ -48,7 +48,7 @@ export function TileSection({
           </div>
         )}
       </div>
-      <div data-task-section-scroll={section} className="min-h-0 overflow-y-auto">
+      <div data-task-section-scroll={section} className="min-h-0 overflow-y-auto scroll-surface">
         {open && <div className="pb-3">{children}</div>}
         {status}
       </div>

@@ -150,33 +150,56 @@
     0 6px 16px rgba(0, 0, 0, 0.06);
 }
 
-/* Shimmer text for in-progress tool/plan rows. */
-@keyframes epitaxy-shine {
+/* Shimmer text for in-progress tool/plan rows (0335 D-006 · EP-4).
+   Same look as the old background-position sweep, drawn by the compositor only: the base glyphs
+   stay ink3, an aria-hidden ink copy sits inside a window that moves left→right while the copy
+   moves the opposite way, so the bright band slides over fixed glyphs. Both animations share one
+   start and one timeline; the window's soft edges are a static mask that moves with it. */
+@keyframes epitaxy-shine-window {
   0% {
-    background-position: 200% 0;
+    transform: translateX(-100%);
   }
   100% {
-    background-position: -200% 0;
+    transform: translateX(100%);
   }
 }
-@utility epitaxy-text-shine {
-  background-image: linear-gradient(
-    100deg,
-    var(--color-ink3) 35%,
-    var(--color-ink) 50%,
-    var(--color-ink3) 65%
-  );
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: epitaxy-shine 1.6s linear infinite;
+@keyframes epitaxy-shine-copy {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+@utility epitaxy-shine-base {
+  color: var(--color-ink3);
+}
+@utility epitaxy-shine-window {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 50%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 50%, transparent 100%);
+  animation: epitaxy-shine-window 1.6s linear infinite;
+}
+@utility epitaxy-shine-copy {
+  color: var(--color-ink);
+  animation: epitaxy-shine-copy 1.6s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .epitaxy-text-shine {
-    animation: none;
+  .epitaxy-shine-base {
     color: var(--color-ink2);
-    -webkit-text-fill-color: var(--color-ink2);
+  }
+  .epitaxy-shine-window {
+    display: none;
+  }
+}
+
+/* Composer decoration follows the textarea scroll on the compositor (0335 EP-3 ③). Not motion:
+   it is a scroll-linked projection, so reduced motion keeps it. */
+@keyframes composer-scroll-projection {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc(100cqh - 100%));
   }
 }
 
@@ -225,29 +248,37 @@
    톤(warn=노랑/danger=빨강)은 부모의 text-warn/text-bad 가 currentColor 로 전파. */
 /* box-shadow 애니메이션이 ring 유틸(box-shadow 기반)을 대체하므로, 정적 halo(ring-4
    ring-current/15 상당)를 각 키프레임에 첫 레이어로 유지하고 그 위에 펄스를 얹는다. */
+/* 0335 EP-4 ⑥: the static halo stays a box-shadow ring (no animation); the pulse is a
+   pseudo-element ring that scales and fades — transform·opacity only. */
 @keyframes status-beacon {
   0% {
-    box-shadow:
-      0 0 0 4px color-mix(in srgb, currentcolor 15%, transparent),
-      0 0 0 0 color-mix(in srgb, currentcolor 45%, transparent);
+    transform: scale(1);
+    opacity: 0.45;
   }
   70% {
-    box-shadow:
-      0 0 0 4px color-mix(in srgb, currentcolor 15%, transparent),
-      0 0 0 8px color-mix(in srgb, currentcolor 0%, transparent);
+    transform: scale(3);
+    opacity: 0;
   }
   100% {
-    box-shadow:
-      0 0 0 4px color-mix(in srgb, currentcolor 15%, transparent),
-      0 0 0 0 color-mix(in srgb, currentcolor 0%, transparent);
+    transform: scale(3);
+    opacity: 0;
   }
 }
 @utility animate-status-beacon {
-  animation: status-beacon 1.6s ease-out infinite;
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: currentcolor;
+    animation: status-beacon 1.6s ease-out infinite;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .animate-status-beacon {
+  .animate-status-beacon::after {
     animation: none;
+    opacity: 0;
   }
 }
 
@@ -290,8 +321,7 @@
   }
 }
 @utility animate-spark-a {
-  transform-box: view-box;
-  transform-origin: 50px 50px;
+  transform-origin: 50% 50%;
   opacity: 0;
   animation: spark-a 4800ms cubic-bezier(0.35, 0, 0.25, 1) infinite;
 }
@@ -375,8 +405,7 @@
   }
 }
 @utility animate-spark-b {
-  transform-box: view-box;
-  transform-origin: 50px 50px;
+  transform-origin: 50% 50%;
   opacity: 0;
   animation: spark-b 4800ms cubic-bezier(0.35, 0, 0.25, 1) infinite;
 }
@@ -410,8 +439,7 @@
   }
 }
 @utility animate-spark-c {
-  transform-box: view-box;
-  transform-origin: 50px 50px;
+  transform-origin: 50% 50%;
   opacity: 0;
   animation: spark-c 4800ms cubic-bezier(0.35, 0, 0.25, 1) infinite;
 }
@@ -445,8 +473,7 @@
   }
 }
 @utility animate-spark-d {
-  transform-box: view-box;
-  transform-origin: 50px 50px;
+  transform-origin: 50% 50%;
   opacity: 0;
   animation: spark-d 4800ms cubic-bezier(0.35, 0, 0.25, 1) infinite;
 }
@@ -480,8 +507,7 @@
   }
 }
 @utility animate-spark-e {
-  transform-box: view-box;
-  transform-origin: 50px 50px;
+  transform-origin: 50% 50%;
   opacity: 0;
   animation: spark-e 4800ms cubic-bezier(0.35, 0, 0.25, 1) infinite;
 }
@@ -499,6 +525,60 @@
   .animate-spark-b {
     opacity: 1;
   }
+}
+
+/* 0335 D-013 · EP-15: every scroll box paints an opaque background so Chromium scrolls it as a
+   composited layer (a transparent scroller re-rasters its content every frame, and inside a
+   rounded clip it becomes a RepaintsOnScroll region). The colour is the nearest surface the box
+   sits on: each opaque surface class publishes itself as --scroll-surface. Look is unchanged. */
+:root {
+  --scroll-surface: var(--color-bg);
+}
+.bg-bg {
+  --scroll-surface: var(--color-bg);
+}
+.bg-bg2 {
+  --scroll-surface: var(--color-bg2);
+}
+.bg-panel,
+.bg-t1,
+.bg-surface-primary-elevated,
+.bg-toast-bg {
+  --scroll-surface: var(--color-panel);
+}
+.bg-sidebar,
+.bg-t2 {
+  --scroll-surface: var(--color-sidebar);
+}
+.bg-t3 {
+  --scroll-surface: var(--color-t3);
+}
+.bg-oc-surface {
+  --scroll-surface: var(--color-oc-surface);
+}
+.bg-oc-layer-1 {
+  --scroll-surface: var(--color-oc-layer-1);
+}
+.bg-oc-layer-2 {
+  --scroll-surface: var(--color-oc-layer-2);
+}
+.bg-oc-composer {
+  --scroll-surface: var(--color-oc-composer);
+}
+@utility scroll-surface {
+  background-color: var(--scroll-surface);
+}
+/* A translucent tint over the surface, flattened into one opaque background. */
+@utility scroll-surface-tint {
+  background:
+    linear-gradient(var(--color-fill-uncontained-hover), var(--color-fill-uncontained-hover))
+    var(--scroll-surface);
+}
+
+/* 0335 D-007 · EP-8: the scrolling box keeps the pointer (wheel · scrollbar); its content
+   stops hover updates until shortly after scrollend (shared/ui/scroll/scrollHoverPause.ts). */
+[data-scroll-active] > * {
+  pointer-events: none;
 }
 
 [data-selection-suppressed],

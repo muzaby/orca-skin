@@ -26,7 +26,7 @@ export function KeyValueBody({ call }: { call: ToolCall }): React.JSX.Element {
       ) : (
         rec == null &&
         call.input != null && (
-          <pre className="m-0 overflow-auto whitespace-pre-wrap break-words text-code text-t9">
+          <pre className="m-0 overflow-auto scroll-surface whitespace-pre-wrap break-words text-code text-t9">
             {stringify(call.input)}
           </pre>
         )
@@ -39,7 +39,7 @@ export function KeyValueBody({ call }: { call: ToolCall }): React.JSX.Element {
             </div>
           )
         ) : (
-          <pre className="m-0 border-t border-t5 pt-2 overflow-auto whitespace-pre-wrap break-words text-code text-t9">
+          <pre className="m-0 border-t border-t5 pt-2 overflow-auto scroll-surface whitespace-pre-wrap break-words text-code text-t9">
             {stringify(output)}
           </pre>
         ))}

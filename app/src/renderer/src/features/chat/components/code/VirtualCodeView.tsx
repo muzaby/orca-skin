@@ -238,7 +238,7 @@ export function VirtualCodeView({
       className={
         scrollElement
           ? undefined
-          : VIRTUAL_BODY_MAX_HEIGHT_CLASS + ' overflow-auto overscroll-contain'
+          : VIRTUAL_BODY_MAX_HEIGHT_CLASS + ' overflow-auto scroll-surface overscroll-contain'
       }
       tabIndex={scrollElement ? undefined : 0}
     >

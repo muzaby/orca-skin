@@ -204,7 +204,7 @@ export function SubAgentTaskList({
     .filter((group) => group.items.length > 0)
 
   return (
-    <div className="min-h-0 flex-1 overflow-auto px-p4 py-p4">
+    <div className="min-h-0 flex-1 overflow-auto scroll-surface px-p4 py-p4">
       {groups.map((group, gi) => (
         <div key={group.status} className={gi > 0 ? 'mt-5' : ''}>
           <BackgroundTaskGroup

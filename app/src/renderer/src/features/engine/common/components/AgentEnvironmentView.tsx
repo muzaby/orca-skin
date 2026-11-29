@@ -64,7 +64,7 @@ export function AgentEnvironmentView({
   }
 
   return (
-    <section className="flex-1 overflow-auto px-8 pb-10 pt-6">
+    <section className="flex-1 overflow-auto scroll-surface px-8 pb-10 pt-6">
       <div className="mb-6 flex items-baseline gap-3.5">
         <h1 className="m-0 font-serif text-[28px] font-semibold tracking-[-0.02em] text-ink">
           {tr('engine.title')}

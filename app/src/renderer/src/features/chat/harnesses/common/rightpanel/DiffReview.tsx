@@ -129,7 +129,7 @@ export function DiffReview({
             data-selection-suppressed={nativeSelection.suppressed ? '' : undefined}
             ref={internalOwnerRef}
             data-diff-scroll-owner
-            className="min-h-0 min-w-0 flex-1 overflow-y-auto"
+            className="min-h-0 min-w-0 flex-1 overflow-y-auto scroll-surface"
           >
             {error ? (
               <div data-diff-error className="px-p5 py-p4 text-footnote text-t6">

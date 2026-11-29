@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { matchPath, useLocation } from 'react-router-dom'
 import { DEFAULT_ROUTE_INFO, ROUTES, type RouteInfo } from '../shared/navigation'
 import { useI18n } from '../shared/i18n'
@@ -7,6 +7,7 @@ import { Sidebar } from './Sidebar'
 import { OverlayLayer } from './OverlayLayer'
 import { RouteSurface } from './RouteSurface'
 import { AppRouter } from './router'
+import { installScrollHoverPause } from '../shared/ui/scroll/scrollHoverPause'
 import { PRODUCT_DISPLAY_NAME } from '../../../shared/product'
 import { useChatRouteSync } from './hooks/useChatRouteSync'
 import { useChatSessionsSync } from './hooks/useChatSessionsSync'
@@ -23,6 +24,8 @@ import { useProjectDeletion } from './hooks/useProjectDeletion'
 // cross-feature wiring (chat→sessions 동기화, 세션 핸들러 합성, slot 안정화) 은
 // app/hooks/ 의 hook 으로 위임 — AppLayout 본체는 조립만 한다.
 export function AppLayout(): React.JSX.Element {
+  // 0335 EP-8 ③: one document-level hover pause for every scroll box.
+  useEffect(() => installScrollHoverPause(document), [])
   const { pathname } = useLocation()
   const { tr } = useI18n()
   const info = matchRouteInfo(pathname)

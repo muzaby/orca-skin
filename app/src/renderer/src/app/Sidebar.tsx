@@ -153,7 +153,7 @@ function SidebarImpl({
           </nav>
 
           {/* 고정됨 → 프로젝트 → 최근 대화를 한 스크롤 컨테이너에 담는다. */}
-          <div className="app-frame-sidebar-scroll flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <div className="app-frame-sidebar-scroll flex min-h-0 flex-1 flex-col overflow-y-auto scroll-surface">
             {pinnedSlot}
             {projectsSlot}
             <CollapsibleSection

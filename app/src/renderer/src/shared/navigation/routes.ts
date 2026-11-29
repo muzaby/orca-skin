@@ -27,7 +27,8 @@ export const ROUTES = [
     breadcrumbKey: 'nav.projectsBreadcrumb'
   },
   { pattern: '/agent', labelKey: 'nav.engine', breadcrumbKey: 'nav.engineBreadcrumb' },
-  { pattern: '/captures', labelKey: 'nav.captures', breadcrumbKey: 'nav.capturesBreadcrumb' }
+  { pattern: '/captures', labelKey: 'nav.captures', breadcrumbKey: 'nav.capturesBreadcrumb' },
+  { pattern: '/sessions', labelKey: 'nav.sessions', breadcrumbKey: 'nav.sessionsBreadcrumb' }
 ] as const
 
 // fallback — 매칭되지 않는 경로 (`/` 부팅 직후 한 프레임, catch-all 직전 등) 에서

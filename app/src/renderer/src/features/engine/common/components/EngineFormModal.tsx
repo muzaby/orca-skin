@@ -165,7 +165,7 @@ export function EngineFormModal({
           </h2>
         </div>
 
-        <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-6 py-5">
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto scroll-surface px-6 py-5">
           {/* 편집에서는 하네스를 고정해 provider 저장 경로를 유지한다. */}
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink2">
             <span className="rounded-md bg-sidebar px-2 py-0.5 font-medium text-ink">
