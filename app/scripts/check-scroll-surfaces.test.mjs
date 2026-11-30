@@ -18,6 +18,7 @@ const record = (surface, { wheel = {}, ...over } = {}) => ({
     rasterOutsideRows: 0,
     steps: 24,
     scrolled: 100,
+    frames: 56,
     ...wheel
   }
 })
@@ -123,4 +124,37 @@ test('coverage: missing record, scroller or movement is a run failure; idle-only
     'c: wheel did not scroll',
     'd: no record'
   ])
+})
+
+test('K2 allows only the EP-3 set: unknown or forcing reasons are red (VP-30)', () => {
+  const ok = record('a', {
+    forced: [{ reasons: ['OverflowScrolling', 'StickyPosition', 'Squashing'], owner: 'x' }]
+  })
+  assert.equal(judgeSurfaces([control(), ok], []).pass, true)
+  const unknown = record('a', { forced: [{ reasons: ['SomethingNew'], owner: 'x' }] })
+  assert.deepEqual(kinds(judgeSurfaces([control(), unknown], []), 'a'), ['K2:violation'])
+  const forcing = record('a', { forced: [{ reasons: ['WillChangeTransform'], owner: 'x' }] })
+  assert.deepEqual(kinds(judgeSurfaces([control(), forcing], []), 'a'), ['K2:violation'])
+})
+
+test('an empty wheel trace is red, not a silent pass (VP-30)', () => {
+  const empty = record('a', { wheel: { frames: 0 } })
+  assert.equal(judgeSurfaces([control(), empty], []).pass, false)
+})
+
+test('registry surface patterns ending in * cover a family', () => {
+  const r = (s) =>
+    record(s, {
+      scrollRects: [{ type: 'TouchEventHandler', owner: 'div', at: 'handle {touch-action:none}' }]
+    })
+  const v = judgeSurfaces(
+    [control(), r('chatTile-plan'), r('chatTile-diff')],
+    [{ surface: 'chatTile-*', kind: 'K1', match: 'handle', reason: 'drag handle' }]
+  )
+  assert.equal(v.pass, true)
+  const other = judgeSurfaces(
+    [control(), r('nav')],
+    [{ surface: 'chatTile-*', kind: 'K1', match: 'handle', reason: 'x' }]
+  )
+  assert.equal(other.pass, false)
 })

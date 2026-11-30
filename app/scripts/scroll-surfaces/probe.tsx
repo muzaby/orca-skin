@@ -531,6 +531,7 @@ declare global {
     __isolateHover(on: boolean): void
     __describeAt(x: number, y: number): string
     __describeNode(this: Element): string
+    __describePoint(x: number, y: number): string
   }
 }
 
@@ -544,6 +545,14 @@ window.__describeAt = (x, y) => {
     el = el.parentElement
   }
   return describe(document.elementFromPoint(x, y))
+}
+/** The element at a point with its touch-action and two ancestors (K1 owners). */
+window.__describePoint = (x, y) => {
+  const out: string[] = []
+  let el = document.elementFromPoint(x, y)
+  for (let i = 0; el && i < 3; i++, el = el.parentElement)
+    out.push(describe(el) + ' {touch-action:' + getComputedStyle(el).touchAction + '}')
+  return out.join(' < ')
 }
 window.__describeNode = function (this: Element) {
   return describe(this)
@@ -593,16 +602,30 @@ window.__isolateHover = (on) => {
   else scroller.removeAttribute('data-oo-isolate-hover')
 }
 
+const SETUP_DONE = new Set<string>()
 let hoverListener = false
 window.__mount = async (name) => {
   root?.unmount()
   host?.remove()
   if (['claude-code', 'claude-work', 'opencode-code'].includes(name)) loadTranscript(name)
-  SETUP[name]?.()
+  try {
+    SETUP[name]?.()
+  } catch (error) {
+    ;(window as unknown as { __surfaceError?: string }).__surfaceError = String(
+      (error as Error)?.message ?? error
+    )
+  }
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
-  flushSync(() => root!.render(SURFACES[name]()))
+  try {
+    SETUP_DONE.add(name)
+    flushSync(() => root!.render(SURFACES[name]()))
+  } catch (error) {
+    ;(window as unknown as { __surfaceError?: string }).__surfaceError = String(
+      (error as Error)?.message ?? error
+    )
+  }
   for (let i = 0; i < 30; i++) await new Promise((r) => requestAnimationFrame(r))
   AFTER[name]?.()
   for (let i = 0; i < 30; i++) await new Promise((r) => requestAnimationFrame(r))
@@ -634,6 +657,7 @@ window.__mount = async (name) => {
   }
   const rect = (scroller ?? host).getBoundingClientRect()
   return {
+    error: (window as unknown as { __surfaceError?: string }).__surfaceError,
     x: Math.round(rect.left + Math.min(rect.width / 2, 160)),
     y: Math.round(rect.top + Math.min(rect.height / 2, 300)),
     scroller: scroller ? describe(scroller) : null,

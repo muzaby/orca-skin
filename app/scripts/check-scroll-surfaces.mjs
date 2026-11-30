@@ -31,6 +31,13 @@ export const SURFACES = [
   'plan',
   'composer',
   'settings',
+  'chatTile',
+  'chatTile-plan',
+  'chatTile-subagent',
+  'chatTile-task',
+  'chatTile-diff',
+  'chatTile-process',
+  'chatTile-source',
   'shimmer',
   'spark',
   'arc',
@@ -44,6 +51,7 @@ export function coverageErrors(records, wanted) {
   for (const name of wanted) {
     const r = records.find((x) => x.surface === name)
     if (!r) errors.push(`${name}: no record`)
+    else if (r.error) errors.push(`${name}: mount failed — ${r.error}`)
     else if (!IDLE_ONLY.has(name) && !r.scroller) errors.push(`${name}: no scroller found`)
     else if (!IDLE_ONLY.has(name) && !(r.wheel?.scrolled > 0))
       errors.push(`${name}: wheel did not scroll`)

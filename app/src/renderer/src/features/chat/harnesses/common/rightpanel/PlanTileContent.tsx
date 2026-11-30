@@ -39,9 +39,10 @@ export function PlanTileContent(copy: {
     <TaskPanelContent
       items={items}
       mode="plan"
-      // 0335: `overflow-y: scroll` reserves the (transparent-track) scrollbar width like
-      // `scrollbar-gutter: stable` did, without its re-raster on every scroll step.
-      overviewClassName="flex flex-1 flex-col overflow-y-scroll scroll-surface px-p5 py-p4"
+      // 0335: plain `auto`. `scrollbar-gutter: stable` re-rastered on every scroll step, and an
+      // always-present track (`overflow-y: scroll`) inside the rounded tile clip becomes a
+      // main-thread scroll region. Cost: content narrows by the scrollbar once it overflows.
+      overviewClassName="flex flex-1 flex-col overflow-y-auto scroll-surface px-p5 py-p4"
     >
       <div className="mx-auto w-full max-w-[68ch] text-[13px] text-ink">
         {showPlan && (
