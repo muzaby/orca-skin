@@ -192,3 +192,29 @@ it('renders the shared plugin detail header for a built-in provider', async () =
   expect($('[data-plugin-detail-actions] button').length).toBeGreaterThan(0)
   expect($('[data-plugin-detail-meta] [data-connection-tone="slate"]')).toHaveLength(1)
 })
+
+// 0332 AC27 · D-029: the harness toggles of the provider's MCP sit first in the header actions
+// (left of the auth control); their next-input/reason details sit in the body.
+it('puts the managed MCP toggles first in the header actions and their details in the body', async () => {
+  const { load } = await import('cheerio')
+  const $ = load(
+    renderToStaticMarkup(
+      createElement(ProviderDetail, {
+        provider,
+        toggles: createElement('span', { 'data-fixture-toggles': '' }),
+        choices: createElement('p', { 'data-fixture-details': '' }),
+        step: null,
+        onLogin: vi.fn(),
+        onSubmit: vi.fn(),
+        onReauth: vi.fn(),
+        onRevoke: vi.fn(),
+        onConnect: vi.fn()
+      })
+    )
+  )
+  const actions = $('[data-plugin-detail-actions]').children()
+  expect(actions.first().is('[data-fixture-toggles]')).toBe(true)
+  expect(actions.length).toBeGreaterThan(1)
+  expect($('[data-plugin-detail-header] [data-fixture-details]')).toHaveLength(0)
+  expect($('[data-fixture-details]')).toHaveLength(1)
+})

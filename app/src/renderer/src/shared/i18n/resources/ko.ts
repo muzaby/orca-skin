@@ -718,7 +718,6 @@ export const ko = {
     nativeResources: {
       nextInput: '다음 입력에 적용 ({{count}}개 세션)',
       saveFailed: '설정을 저장하지 못했습니다',
-      openLocation: '설정 위치 열기',
       readOnlyReason: '하네스에서 변경할 수 없는 항목입니다',
       retry: '다시 시도',
       useMcp: '{{name}} MCP 도구를 사용해 ',
