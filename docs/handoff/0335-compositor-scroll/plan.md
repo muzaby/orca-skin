@@ -1427,4 +1427,12 @@ H 표 변경: H3′ = 성공 응답 도착 → 휠 중이어도 즉시 P6, 스�
 
 | # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |
 |---|---|---|---|---|---|---|
-| — | — | — | — | — | — | — |
+| D-1 | `list-schedules-1200` 첫 페이지 붙이는 중 장기 작업 51ms(1/4회) | IT-33′ / AC17′ ② | 덩어리 비용 확인·재실행 기록 | 이행 | BLOCKING | 열림 — [verify 1](verify.md) |
+| D-2 | `before` 커서 입력이 `after` 커서와 같은 값(P03) | UT-33′ / MD-33′ | start ≠ end 창에서 `before` 요청 | 이행 | BLOCKING | 열림 — [verify 1](verify.md) |
+| D-3 | 끝 행 스피너를 아무 판정도 보지 않음(E02) | IT-33′ / AC17′ ④ | `loading`에서 스피너 단언 | 이행 | BLOCKING | 열림 — [verify 1](verify.md) |
+| D-4 | AC6′ 판정이 D-035 변이 4개(투명도 제거·약화·scale 4·끝 투명도)를 통과시킴 | VP-06 / AC6′ | 판정식 채택 또는 경계 | 확장 | PLAN_GAP | 열림 — [verify 1](verify.md) |
+| D-5 | 배열 원천 성장 시 열린 페이지 여유 미충전(⑥) · 길이 변화 분기 미잠금 | UT-33′ | 채택 또는 경계 | 확장 | PLAN_GAP | 열림 — [verify 1](verify.md) |
+| D-6 | `usePagedList`·`PageEdge` 가드·설정 6항 미관측(여유 1,500px는 중첩 스크롤에서 무효) | IT-33′ | 항목별 채택 또는 경계 | 확장 | PLAN_GAP | 열림 — [verify 1](verify.md) |
+| D-7 | `before` 짧은 페이지·비동기 `before` 순서 | UT-33′ | 채택 또는 경계 | 확장 | PLAN_GAP | 열림 — [verify 1](verify.md) |
+| D-8 | 메타 `유효 V`·Ledger 상태 미갱신 | plan | 설계 턴에서 정정 | 기록 | NON_BLOCKING | 열림 — [verify 1](verify.md) |
+| D-9 | r1.4 `[구현자 기입]` 필드 접힘 | impl | 다음 턴 7필드 | 기록 | NON_BLOCKING | 열림 — [verify 1](verify.md) |

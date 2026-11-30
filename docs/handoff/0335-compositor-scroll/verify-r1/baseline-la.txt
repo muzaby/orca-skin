@@ -1,0 +1,4 @@
+ok   list-allSessions-1200  first 30 · page 500 in 1.1s · wheel mounts 0 · pages [1000,1200] (edge loads 2) · final 1200/end · max long task 0ms · (theme switch 240ms, info)
+ok   list-pinned-1200       first 30 · page 500 in 0.2s · wheel mounts 0 · pages [1000,1200] (edge loads 2) · final 1200/end · max long task 0ms · (theme switch 82ms, info)
+ok   list-allSessions-1200  first 30 · page 500 in 1.1s · wheel mounts 0 · pages [1000,1200] (edge loads 2) · final 1200/end · max long task 0ms · (theme switch 256ms, info)
+ok   list-pinned-1200       first 30 · page 500 in 0.2s · wheel mounts 0 · pages [1000,1200] (edge loads 2) · final 1200/end · max long task 0ms · (theme switch 150ms, info)
