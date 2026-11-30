@@ -9,6 +9,7 @@ import { PinnedProjectChildren, PinnedProjectsSectionView } from './PinnedProjec
 import { SessionListView } from './SessionList'
 import { AllSessionsScreen } from './AllSessionsView'
 import { RECENT_NAV_LIMIT } from '../lib/recentNavLimit'
+import { PROGRESSIVE_INITIAL_ROWS } from '../../../shared/ui/virtual/limits'
 import { formatRelativeDay } from '../../../shared/i18n'
 import { ProjectSessionsPanel } from './ProjectSessionsPanel'
 import { ArcSpinner } from '../../../shared/ui/ArcSpinner'
@@ -522,10 +523,20 @@ describe('0335 ΔV2 — all-conversations page', () => {
     const all = Array.from({ length: RECENT_NAV_LIMIT + 10 }, (_, i) =>
       session('s' + i, 'title-' + i, i === 3 ? { pinnedAt: 1 } : {})
     )
-    const html = screen(all).html()
-    const titles = (html.match(/title-\d+/g) ?? []).filter((t, i, a) => a.indexOf(t) === i)
-    expect(titles).toHaveLength(RECENT_NAV_LIMIT + 10)
+    const $ = screen(all)
+    const titles = ($.html().match(/title-\d+/g) ?? []).filter((t, i, a) => a.indexOf(t) === i)
+    // 0335 D-014·D-029: the first commit renders the visible part; the rest attach in idle time
+    // (Electron AC17 `check-list-attach.mjs`). The list still covers every stored conversation:
+    // the spacer reserves the rows not yet attached.
+    expect(titles).toHaveLength(PROGRESSIVE_INITIAL_ROWS)
     expect(titles[3]).toBe('title-3')
+    expect($('[data-progressive-rows]').attr('data-progressive-rows')).toBe(
+      String(PROGRESSIVE_INITIAL_ROWS)
+    )
+    const spacer = $('[data-progressive-pending]').attr('style') ?? ''
+    expect(spacer).toMatch(
+      new RegExp(`height:\\s*${(all.length - PROGRESSIVE_INITIAL_ROWS) * 72}px`)
+    )
   })
 
   it("shows each row's date on the right like the artifacts catalog", () => {
