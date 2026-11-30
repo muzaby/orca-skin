@@ -59,7 +59,12 @@ export function useChatRouteSync(): void {
       // `/new` 는 깨끗한 새 대화. 직전에 프로젝트 랜딩에서 `pendingProjectId` 가
       // 묶여 있던 경우도 함께 해제한다. 단 `/new` 로 진입한 순간에만 — 머무는 중의
       // sessions 갱신/승격 재실행에서는 wipe 하지 않는다.
-      const dirty = cur.sessionId != null || cur.pendingProjectId != null || cur.messages.length > 0
+      // 실패한 첫 전송 초안(sendCount > 0)도 새로 들어올 때는 지운다(0337 EP-5 ②).
+      const dirty =
+        cur.sessionId != null ||
+        cur.pendingProjectId != null ||
+        cur.messages.length > 0 ||
+        cur.sendCount > 0
       if (entered && dirty) chatActions.newChat()
       return
     }

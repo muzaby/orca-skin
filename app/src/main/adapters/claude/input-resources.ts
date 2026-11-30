@@ -109,22 +109,37 @@ async function serializeMutation(root: string, mutate: () => Promise<void>): Pro
   }
 }
 
+export interface ClaudeInputResourceResult {
+  /** Targets this input must not use — their tools are denied for the turn (0337 D-001). */
+  excluded: string[]
+  /** Targets whose SDK registration was not observed. */
+  unregistered: string[]
+}
+
+// An MCP failure never fails the input (0337 D-001). Each target whose expected state is
+// not confirmed is reported as excluded; only abort propagates.
 export async function applyClaudeInputResources(
   query: Pick<Query, 'mcpServerStatus' | 'toggleMcpServer'>,
   root: string,
   targets: Target[],
   current: () => boolean,
   signal: AbortSignal
-): Promise<void> {
-  if (!targets.length) return
+): Promise<ClaudeInputResourceResult> {
+  const result: ClaudeInputResourceResult = { excluded: [], unregistered: [] }
+  if (!targets.length) return result
   const status = (): Promise<McpServerStatus[]> =>
     resourceQuery(() => query.mcpServerStatus(), 30_000)
   const find = (rows: McpServerStatus[], target: Target): McpServerStatus | undefined =>
     rows.find((row) => row.name === target.name && target.sources.includes(row.source ?? ''))
-  let rows = await status()
-  for (const target of targets) {
-    if (!current()) return
+  let rows: McpServerStatus[]
+  try {
+    rows = await status()
+  } catch {
     signal.throwIfAborted()
+    result.excluded.push(...targets.map((target) => target.name))
+    return result
+  }
+  const applyTarget = async (target: Target): Promise<void> => {
     const expected = target.enabled ? 'connected' : 'disabled'
     const deadline = Date.now() + 30_000
     let observed = find(rows, target)
@@ -140,12 +155,12 @@ export async function applyClaudeInputResources(
       rows = await status()
       observed = find(rows, target)
     }
-    if (!observed && !target.enabled && target.absentWhenOff) continue
+    if (!observed && !target.enabled && target.absentWhenOff) return
     if (!observed)
       throw new UnregisteredClaudeMcpError(
         `Claude MCP 등록·출처를 확인하지 못했습니다: ${target.name}`
       )
-    if (observed.status === expected) continue
+    if (observed.status === expected) return
     // Never mutate a different server that appeared under this name while waiting.
     await serializeMutation(root, async () => {
       rows = await status()
@@ -179,4 +194,16 @@ export async function applyClaudeInputResources(
       await delay(100, undefined, { signal })
     }
   }
+  for (const target of targets) {
+    if (!current()) return result
+    signal.throwIfAborted()
+    try {
+      await applyTarget(target)
+    } catch (error) {
+      signal.throwIfAborted()
+      if (error instanceof UnregisteredClaudeMcpError) result.unregistered.push(target.name)
+      result.excluded.push(target.name)
+    }
+  }
+  return result
 }
