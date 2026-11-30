@@ -382,6 +382,40 @@ describe('0336 부팅 게이트', () => {
     expect(t.published).toEqual(['installing', 'open'])
   })
 
+  it('B11′ 설치 포트가 예외를 던지면 internal-error 와 같이 연다 (0336 ΔV1)', async () => {
+    const t = setup()
+    t.gate.start()
+    t.gate.mode(true)
+    t.check.resolve(AVAILABLE)
+    await flush()
+    t.download.resolve({ ok: true, state: state('ready') })
+    await flush()
+    t.installs[0].reject(new Error('boom'))
+    await flush()
+    expect(t.published).toEqual(['installing', 'open'])
+    expect(t.gate.current()).toBe('open')
+  })
+
+  it.each([
+    { ok: true, state: state('ready') },
+    { ok: false, reason: 'download-failed', state: state('error', { error: 'net' }) }
+  ] satisfies UpdateCheckResult[])(
+    'B12′ 설치 중 호스트 실패로 연 뒤 다운로드가 끝나도(ok=$ok) 설치·복귀·추가 알림이 없다 (0336 ΔV1)',
+    async (result) => {
+      const t = setup()
+      t.gate.start()
+      t.gate.mode(true)
+      t.check.resolve(AVAILABLE)
+      await flush()
+      t.gate.hostsFailed()
+      t.download.resolve(result)
+      await flush()
+      expect(t.port.install).not.toHaveBeenCalled()
+      expect(t.port.restoreAvailable).not.toHaveBeenCalled()
+      expect(t.published).toEqual(['installing', 'open'])
+    }
+  )
+
   it('B12 호스트 실패는 판정 전 게이트를 연다', () => {
     const t = setup()
     t.gate.start()
