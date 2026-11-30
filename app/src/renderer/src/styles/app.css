@@ -19,7 +19,6 @@
   body {
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
-    overflow: hidden;
     background: var(--color-bg);
     color: var(--color-ink);
   }
@@ -29,10 +28,16 @@
   svg {
     display: block;
   }
+  /* 0335: the app frame never scrolls. `body { overflow: hidden }` propagated to the viewport
+     and made it a (non-user) scroll container that Chromium marked as a main-thread repaint
+     region over the whole window. `clip` cuts overflow without creating a scroll container,
+     and clipped overflow does not enlarge the document, so the viewport has nothing to scroll.
+     Body-level portals are `position: fixed` and do not add scrollable overflow. */
   #root {
     width: 100vw;
     height: 100vh;
     display: flex;
+    overflow: clip;
   }
 
   /* 얇은 인셋 스크롤바 — Electron(Chromium) ::-webkit-scrollbar.

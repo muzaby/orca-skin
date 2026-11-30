@@ -1017,6 +1017,8 @@ V1 표면 S1~S14는 그대로 두되 아래가 바뀐다. S4·S8·S10은 실제 
 | 3 | Claude Work·OpenCode 화면의 `scroll-surface` 색이 하네스 표면과 같은지 화면 캡처로 확인하지 않았다 | ⚠️ 보고 — AC16 캡처 동일성은 r1.2 | — |
 | 4 | 기존 oracle 기대값을 EP-13 표 밖에서 바꿨다: `ScrollController.interaction.test.ts`(행 앵커 측정 시점) · `TurnOutputCards.test.ts`·`TranscriptView.harness.test.ts`(스피너 표지) · 가상 키 테스트 4파일(입력 51 → 상한+1) · `measure-spinner-perf.test.mjs` | 📝 EP-13 추가 행 제안 — 각각 D-014·EP-4·EP-5 ③의 직접 결과 | 각 테스트 주석 `0335` |
 
+| 5 | **사용자 실측(2026-11-30)**: 앱 전체 화면에 main-thread scroll repaint 표시. `body { overflow: hidden }`이 뷰포트로 전파돼 뷰포트가 스크롤 상자가 됐다 | ✅ 선조치(사용자 검증 변경 반영) — `body`의 `overflow` 제거 · `#root { overflow: clip }` 추가(`app.css`). 정적 게이트 R8(`html`·`body`의 `overflow` 금지) 추가 · 이전 `app.css:19` red 확인 | Electron 39 실측: 이전 문서 스크롤 높이 3000/창 573·프로그램 스크롤 100px 이동 → 변경 후 573/573·이동 0. body 직속 포털 3곳은 `fixed` |
+
 ### 설계 대비 명시적 차이
 
 - 스크롤 상자 배경은 자리마다 토큰을 고르지 않고 `--scroll-surface` 변수(불투명 표면 클래스가 자신을 게시)와 `scroll-surface` 유틸로 칠한다. 우측 패널 공용 컴포넌트가 Claude(`bg-panel`)·OpenCode(`bg-oc-surface`) 타일 둘 다에 들어가기 때문이다.

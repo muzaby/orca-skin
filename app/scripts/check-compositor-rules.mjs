@@ -11,6 +11,7 @@
 // R5 background-attachment: fixed 금지
 // R6 범위 안 모르는 파일 형식
 // R7 overflow auto/scroll 클래스 문자열은 불투명 배경(scroll-surface · 불투명 표면 토큰)과 함께
+// R8 html·body 에 overflow 를 두지 않는다(뷰포트 스크롤 상자 방지 — #root 가 clip 한다)
 //
 // 판정할 수 없는 형태는 막는다(fail-closed). 예외는 `ALLOWED` 에 {file, rule, count, reason} 으로
 // 두고 개수가 늘어도 줄어도 실패한다.
@@ -93,6 +94,11 @@ export function checkCss(file, text) {
       at = body.indexOf(token, at + token.length)
     }
   }
+  // R8 the document root never scrolls: no overflow on html/body (it propagates to the viewport
+  // and makes it a scroll container — 0335 사용자 실측). #root clips instead.
+  for (const m of body.matchAll(/(^|[},\s])(html|body)\s*(,[^{]*)?\{([^}]*)\}/g))
+    if (/(^|[;\s])overflow(-[xy])?\s*:\s*(?!visible)/.test(m[4]))
+      found.push({ file, line: lineOf(body, m.index), rule: 'R8', detail: `${m[2]} overflow` })
   for (const m of body.matchAll(/background-attachment\s*:\s*fixed/g))
     found.push({ file, line: lineOf(body, m.index), rule: 'R5', detail: m[0] })
   for (const m of body.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)) {
