@@ -580,12 +580,6 @@
     var(--scroll-surface);
 }
 
-/* 0335 D-007 · EP-8: the scrolling box keeps the pointer (wheel · scrollbar); its content
-   stops hover updates until shortly after scrollend (shared/ui/scroll/scrollHoverPause.ts). */
-[data-scroll-active] > * {
-  pointer-events: none;
-}
-
 [data-selection-suppressed],
 [data-selection-suppressed] * {
   user-select: none !important;
