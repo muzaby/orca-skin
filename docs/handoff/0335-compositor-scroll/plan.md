@@ -1087,6 +1087,15 @@ H 표 변경: H3′ = 성공 응답 도착 → 휠 중이어도 즉시 P6, 스�
 - **도구**: `scripts/check-scroll-surface-colors.mjs` + `scroll-surfaces/colors-main.mjs`(판정 `judgeColors`, `check-scroll-surface-colors.test.mjs`). 표면은 `scroll-surfaces/probe.tsx` 공용 — 실제 채팅 타일과 오른쪽 패널 타일 6종(plan·subagent·task·diff·process·source)을 연 맥락을 더한다.
 - **선언 경계**: 다크에서 1단계 미만 차이는 세지 않는다(도구의 하한, 보이지 않는다). 프로브가 띄우지 않는 맥락(모달 위 다른 반투명 덮개 등)은 재지 않는다.
 
+### 25-D. ΔV6.5 — 실제 셸 컨테이너 안의 표면 (AC1′·AC18 — “IMPL_DONE 까지”)
+
+- **표면 추가(기본 목록)**: 실제 `ChatTile` + 오른쪽 패널 타일 6종(`chatTile-{plan,subagent,task,diff,process,source}`)을 연 상태. K1·K2 는 페이지 전체 레이어를 보므로 타일·패널·컴포저·전사가 한 번에 판정된다.
+- **D-027 (현재 결함 · 0335 가 만든 것 — D-024 정정)**: 계획 패널의 `overflow-y: scroll` 은 둥근 타일 클립(`app-frame-tile`, 반지름 10.9px · overflow hidden) 안에서 늘 있는 스크롤바 트랙을 `RepaintsOnScroll`·`TouchEventHandler` 영역으로 만든다(맨 표면에서는 안 보이고 실제 타일에서만 보였다). `overflow-y: auto` 는 영역 0. 계획 패널은 `auto` 로 — 대가: 처음 넘칠 때 내용 폭이 스크롤바만큼(약 10px) 한 번 좁아진다. 정적 게이트 **R10**: renderer 의 `overflow-*-scroll`(클래스·CSS)은 red.
+- **K2 허용 집합 추가**: `StickyPosition`(합성 sticky — sticky 머리가 다시 그려지지 않게 하는 것) · `BackdropFilter`(모달 덮개 흐림). 둘 다 합성 측 사유이고 강제 토큰이 아니다. 그 밖의 사유는 red(fail-closed), 빈 trace 도 red.
+- **K3 귀속 창**: 행 마운트·hover 표지를 같은·직전 2프레임까지 본다 — 마운트된 행의 측정(ResizeObserver)·다시 그리기가 1~2프레임 뒤에 온다(K4 와 같은 창).
+- **등록부**: `chatTile-*` K1 — 오른쪽 패널 폭 조절 손잡이(7px, `touch-action:none`)의 `TouchEventHandler`. 포인터 끌기에 필요하고 스크롤 내용이 아니다.
+- **선언 경계**: 라우트 페이지 컴포넌트(`pages/*`)를 단독으로 띄우면 번들 초기화 순환(TDZ)으로 프로브가 깨진다 — 페이지는 앱 Provider 합성 안에서만 돈다. 각 라우트의 스크롤 내용은 그 feature 컴포넌트 표면(전사 3종·목록 4종·`/sessions`·설정·Git·산출물·계획·채팅 타일)이 덮는다.
+
 ## [구현자 기입] 설계 리뷰 (r1)
 
 - 동의 / 그대로 진행: EP-1·EP-2·EP-3·EP-4·EP-6·EP-7·EP-8·EP-9·EP-11·EP-15·EP-16·EP-17을 plan대로 구현했다.
