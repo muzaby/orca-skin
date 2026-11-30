@@ -14,7 +14,7 @@
 | 상태 | READY |
 | V mode | `Baseline V` |
 | 기준 V | `none` |
-| 이번 V revision | `V1` |
+| 이번 V revision | `V1` rev.2 — EP-07 음성 검색 명령의 제외 glob 정정(의무 불변) |
 | 유효 V | `V1` |
 | 구현 주체 | Claude — 구현 에이전트가 없는 세션에서 사용자가 이 세션에 직접 요청(`docs/handoff/AGENTS.md §역할 분담`) |
 
@@ -244,7 +244,7 @@
 | `updates.check(` 프로덕션 호출부 | `rg -n "updates\.check\(" app/src/main -g '!*.test.*'` | 3 | `handlers/update.ts:8`(사용자) · `index.ts:371`(주기) · `index.ts:450`(부팅 — 제거, 게이트로 이동) |
 | `updates.refreshGate()` 호출부 | `rg -n "refreshGate\(" app/src/main -g '!*.test.*'` | 2 | `index.ts:334`(수명 변화) · `index.ts:404`(데이터 준비) — 둘 다 게이트 재계산 통지 지점 |
 | 헤더 업데이트 진입점 | `rg -n "header.update" app/src/renderer` | 1 | `app/Header.tsx:105` |
-| 문서의 옛 서술 | `rg -n "updateCheck\|intervalHours\|autoDownload" docs -g '!archive/**' -g '!handoff/**' -g '!etc/**' -g '!spec/**'` | 15줄 / 10파일 | §18 문서 목록 |
+| 문서의 옛 서술 | `rg -n "updateCheck\|intervalHours\|autoDownload" docs -g '!**/archive/**' -g '!**/handoff/**' -g '!**/etc/**' -g '!**/spec/**'` | 15줄 / 10파일 | §18 문서 목록 |
 | `ShellMirror`·`ready` 생산자 | `rg -n "type: 'ready'" app/src/main -g '!*.test.*'` | 2 | 데이터 호스트 `bootstrap.ts:578` · 에이전트 호스트(미러 없음) |
 
 ### 수치 / 전칭 표현 검산
@@ -320,7 +320,7 @@ publish → updates.setBootGate → broadcastUpdateState ─→ 렌더러 store.
 | MD-01 / VP-04 (EP-04) | 부팅 게이트 규칙 B1~B12 (아래 규칙 표) | `update-boot-gate.ts` | 셸 | 12 분기 — 아래 규칙 표의 각 행이 자리(분기)다 | `rg -n "publish\|download\|install\|restoreAvailable\|check" app/src/main/app/update-boot-gate.ts` — 구현 후 `site_census.mjs`로 미분류 0 | 아래 표 각 행의 '실패 의미' |
 | SD-01 / VP-05 (EP-05) | 셸 배선 4자리: `bootGate.start()` · `onBootUpdateMode: mode` · `boot.whenReady` reject → `hostsFailed` / resolve → `hostsReady` · 게이트 재계산 2곳 → `gateRefreshed` | `main/index.ts` | 셸 | 4자리(위) | `rg -n "bootGate\." app/src/main/index.ts` → 5줄(재계산 2곳이 한 헬퍼로 모이면 4) | 자동 oracle 없음 — **선언 경계**, AC19 실기가 닫는다 |
 | AR-01 / VP-06 (EP-06) | `ready`에 `autoUpdate:boolean`(선택) — 데이터 호스트만 싣는다 | `shared/host-protocol.ts` | 데이터 호스트 · 셸 | 2자리: `shellReadyMessage`(생산) · `createHostMessageSink` `ready` 분기(소비) | `rg -n "autoUpdate" app/src/main/app/data-host app/src/main/app/shell app/src/shared/host-protocol.ts -g '!*.test.*'` → 생산 1 · 소비 1 · 스키마 1(타입, 비운반) | 셸이 모드를 모르고 기본값으로만 움직인다 |
-| R-18 / VP-10 (EP-07) | 현재 문서 갱신 | 문서 | 설계·구현 | 1자리: 음성 `rg -n "updateCheck\|intervalHours\|autoDownload=false" docs -g '!archive/**' -g '!handoff/**' -g '!etc/**' -g '!spec/**'` → 0 · 양성 `rg -n "autoUpdate" docs/TRD.md docs/IPC_CONTRACT.md docs/arch/backend/persistence.md docs/arch/backend/runtime-ipc.md` → 각 ≥1 | (명령이 곧 자리) | 문서가 옛 정책을 정본으로 남긴다 |
+| R-18 / VP-10 (EP-07) | 현재 문서 갱신 | 문서 | 설계·구현 | 1자리: 음성 `rg -n "updateCheck\|intervalHours\|autoDownload=false" docs -g '!**/archive/**' -g '!**/handoff/**' -g '!**/etc/**' -g '!**/spec/**'` → 0 (V1 rev.2 — rev.1의 `'!archive/**'` 꼴은 `docs/` 아래 디렉터리를 빼지 못했다) · 양성 `rg -n "autoUpdate" docs/TRD.md docs/IPC_CONTRACT.md docs/arch/backend/persistence.md docs/arch/backend/runtime-ipc.md` → 각 ≥1 | (명령이 곧 자리) | 문서가 옛 정책을 정본으로 남긴다 |
 | AR-02 / VP-07 (EP-08) | `UpdateState.boot: 'pending'\|'installing'\|'open'` | `shared/ipc.ts UpdateBootGate` | 셸 → 렌더러 | 4자리: 컨트롤러 초기 `boot:'pending'` · `setBootGate` patch · `sameUpdateState`의 `boot` 비교 · 렌더러 store 초기 `'pending'`·조회 실패 `'open'`·더미 리셋 `'open'` | `rg -n "boot:" app/src/main/app/updater.ts app/src/renderer/src/features/update/store/updateStore.ts` · `rg -n "\.boot\b" app/src/main/app/updater.ts` | 렌더러가 게이트를 못 보고 앱을 열거나 영원히 기다린다 |
 | MD-06 / VP-09 (EP-09) | 헤더 글자 진입점 보임 집합 · 글자색 토큰 | `UpdateHeaderEntry.tsx` | 렌더러 | 2자리: 보임 집합 상수 · 버튼 className의 `text-selected` | `rg -n "available.*downloading\|text-selected" app/src/renderer/src/features/update/components/UpdateHeaderEntry.tsx` | 진입점이 보일 때 안 보이거나 파란 글자가 아니다 |
 
