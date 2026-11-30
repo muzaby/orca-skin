@@ -41,6 +41,12 @@ test('a paged list that loads page by page to the end passes; each AC17′ claus
   assert.equal(judgeList(rec({ attached: { ...rec().attached, longTasks: [60] } })).ok, false)
 })
 
+test('a list paged by another size fails — 500 is the decided page, not read from the code (0335 ΔV9 AC17″ ⑧)', () => {
+  const drift = rec({ attached: { ...rec().attached, progressive: 400 }, pages: [800, 1200] })
+  assert.equal(judgeList(drift).checks.firstPage, false)
+  assert.equal(judgeList(drift).ok, false)
+})
+
 test('one page: no edge load, all rows at once', () => {
   const one = rec({
     surface: 'list-projects-300',

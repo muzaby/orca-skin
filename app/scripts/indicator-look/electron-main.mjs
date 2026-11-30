@@ -44,13 +44,14 @@ app.whenReady().then(async () => {
       )
       await sleep(600)
       const rects = await wc.executeJavaScript('window.__rects()')
-      const shot = { shimmer: {}, beacon: {}, spark: {}, width: {}, height: {} }
+      const shot = { shimmer: {}, beacon: {}, spark: {}, pulse: {}, width: {}, height: {} }
       for (const [what, phases] of Object.entries(PHASES))
         for (const t of phases) {
           await wc.executeJavaScript(`window.__freeze(${t})`)
           await sleep(80)
           const g = await grab(rects[what])
           shot[what][t] = g.data
+          if (what === 'beacon') shot.pulse[t] = await wc.executeJavaScript('window.__pulse()')
           shot.width[what] = g.width
           shot.height[what] = g.height
         }

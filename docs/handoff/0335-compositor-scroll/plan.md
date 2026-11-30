@@ -1500,6 +1500,60 @@ H 표 변경: H3′ = 성공 응답 도착 → 휠 중이어도 즉시 P6, 스�
 
 ---
 
+## [구현자 기입] r2 — ΔV9 (verify 1 정정)
+
+### 설계 리뷰
+- ΔV9 그대로. 코드 변경 2: `usePagedRows` 배열 원천의 창 끝 = 요청 용량(G1~G3) · `usePagedList` 끝 표지 IO의 `rootMargin` 삭제(L6). 판정 도구 2: `check-list-attach` 상수 500·2,000 고정 · `check-indicator-look` 위상별 `::after` 배율·투명도 기록과 곡선 판정.
+- D-1(AC17′ ② 51ms): 원인 미확정. r2 트리에서 `list-schedules-1200`·`list-artifacts-1200` 원시 기록 4회 + `check-list-attach` 전체 2회(36표면)에서 50ms 넘는 장기 작업 0. verify 1 관측(1/4 · 51ms)은 컨테이너 렌더 흔들림과 구별되지 않는다.
+
+### 강제 지점 전수 (§10 대조)
+| Pair | §10이 적은 지점 | 닫은 지점 | 자리별 oracle 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| UT-33″ | G1~G3 · B1 · B2 · C1(+MD-33′ 기존) | 6/6 신규 | `usePagedRows.test.ts` 'G1 …' · 'G2 …' · 'G3 …' · 'B2 …' · `pagedRows.test.ts` 'B1 …' · 'C1 …'(start 700 ≠ end 800) | — |
+| UT-34 | L1~L6 · E1(4상태) | 7/7 | `usePagedList.test.ts` L1 · L2·L3 · L4 · L5 · L6(옵션 없음 · 첫 창 500) · `PageEdge.render.test.ts` end · ready · loading(`role=status` + `data-icon="spinner"` — D-3) · error(클릭 → onRetry) | — |
+| IT-33″ | AC17″ ⑧ | 1/1 | `check-list-attach.test.mjs` 'a list paged by another size fails…' · `check-list-attach` 36/36(2회) | — |
+| VP-06 · UT-09 | AC6″ 6위상 × 배율·투명도 | 12/12 | `check-indicator-look` 행 `beacon-scale`·`beacon-opacity` 12 ok · `check-indicator-look.test.mjs` 'pulseCurve follows D-035…' · 'AC6″: a pulse off the D-035 curve fails…' | — |
+
+### 이번 라운드 수정의 잠금
+| 심은 결함 | 출처 | 결과 |
+|---|---|---|
+| `usePagedRows` 다시 열기 항 · 닫기 항 · 요청 때 열기 · 첫 페이지 수령 수 · 배열 settle 수령 수(G-a~G-e) | ΔV9 등록 변이 + sweep | red 5/5 |
+| 비동기 `before` 순서(B2) · `before` 커서(C1) · `before` 짧은 응답(B1) | ΔV9 등록 변이 · D-2 인용 | red 3/3 |
+| `usePagedList` 요청 제거(L1) · 붙는 중 가드(L2) · 재요청(L3) · 교차 판정(L4) · 표지 연결(L5) · `rootMargin` 복원(L6a) · 페이지 400(L6b) · 끝 상태 loading(L7) | ΔV9 등록 변이 + sweep | red 8/8 |
+| `PageEdge` `end` · 스피너(D-3 인용) · `role` · 다시 시도 · `aria-label`(E1a~e) | 등록 변이 + sweep | red 5/5 |
+| 판정 상수 PAGE 400(J1) · 배율 행·투명도 행 ok 고정(J2·J3) · 곡선 선형화(J4) · 기록 누락 시 배율 폴백(J5) | 새 oracle 민감도 | red 4 · J5 green = 동치(기록이 없으면 같은 입력의 투명도 행이 NaN으로 실패 — 판정 결과 같음) |
+| `LIST_PAGE_ROWS` 400 → Electron `check-list-attach`(LA1) | AC17″ ⑧ 등록 | red — `list-pinned-1200 page 400 · pages [800,1200]` FAIL |
+| 경고등 B8a~B8d(투명도 제거 · 약화 · scale 4 · 끝 투명도) → `check-indicator-look` | AC6″ 등록 변이(verify 1 green 4건) | red 4/4 — B8c는 `beacon-scale` 5위상 FAIL로 확인 |
+
+- 검산: `선택 증거 16 · 인용 변이 2 · 새 oracle 5 · sweep 8 = 표 행 31`(spec 31). 원복 확인 · spec·결과 [`impl-r2/`](impl-r2/).
+- 덮개 회귀: verify 1 고장 이력의 ΔV7·ΔV8 `잡음` 행은 이번 diff가 닿은 파일(`usePagedRows.ts`·`usePagedList.ts`·`PageEdge.tsx`·`app.css` 판정)과 겹친다 — 위 spec이 같은 자리를 다시 심어 모두 red.
+
+### Product/UX 파생 검토
+| 질문 | 판정 |
+|---|---|
+| 목록이 열린 페이지 안에서 자라면 | 새 행이 요청 없이 바로 보인다(G1) — 끝 행 스피너는 페이지 경계에서만 |
+| 끝 표지 여유 삭제 | 보이는 변화 0 — 중첩 스크롤 상자 안에서 여유가 효과 없던 것을 지웠다(D-031 "끝에 닿았을때") |
+
+### 놓친 잠재 문제 + 대응
+| # | 문제 | 대응 |
+|---|---|---|
+| 21 | 판정 출력의 곡선 행은 `base` 칸에 기대값을 찍는다(형식 공유) | 기록 — 판정은 기대값 대비 |
+
+### 구현 보고
+| 항목 | 내용 |
+|---|---|
+| 변경 | renderer 2(`usePagedRows.ts` · `usePagedList.ts`) · 테스트 신규 2 + 수정 2 · scripts 6(`check-list-attach.mjs`·`.test.mjs` · `indicator-look/judge.mjs`·`fixture.mjs`·`electron-main.mjs` · `check-indicator-look.test.mjs`) |
+| gate | 가드 6종 OK(compositor-rules 발견 4·허용 4 · test-budgets 18 suites) · `eslint ./src ./scripts` 0 error·19 warning(이번 변경 파일 0 — prettier 정리 뒤 재실행) · typecheck 0 · 필터 없는 vitest 1,202파일 중 실패 2 — `claude-input.cli.integration` 8(root CLI 기준선) · `test-environment.hostile` 1(내부 `discovery-cache` 간헐 — 단독 2회 8/8, 손대지 않은 파일, r1.2 보고와 같은 관측) + `discovery-cache.test.ts` 1(같은 간헐) · `node --test` 1,269/1,269 · build·smoke-hosts·smoke-preload exit 0 |
+| Electron | `check-list-attach` 2회 36/36 · `check-scroll-surfaces` 28 violation 0 · `check-indicator-look` exit 0(곡선 12행 ok) · `check-scroll-surface-colors` exit 0 |
+| AC | ✅ AC1′·AC2′·AC3·AC4·AC5·AC6″·AC7′·AC8′·AC10·AC12·AC16′·AC17″·AC18·AC19·AC21 · ⚠️ AC11(단위만) · AC13(이번 턴 재측정 안 함 — r1.2 기록) · AC14(Windows 사람 실기) · AC15(스트리밍·Git 기준선 동일 실패). AC2′·AC4·AC10은 이번 세션 verify 1 실행(r2가 닿지 않은 경로) |
+| 합계 검산 | `✅ 15 · ⚠️ 4 · ❌ 0 = 총 19` — r1.4 자기보고 16에서 AC13을 ⚠️로(이번 턴 관측 없음) |
+| 대상 커밋 | `(r2 구현 — 검증자 기입)` |
+
+### Review Signals — 사실만
+- AC6′ 판정은 "보이는 반지름"을 재서 투명도와 크기를 섞었다 — 계산 스타일을 직접 읽는 판정으로 바꿨다. 반복 환경 한계: 컨테이너 장기 작업 흔들림(D-1). 현재 라운드·impl 턴: `r2`.
+
+---
+
 ## [검증자 기입] 파생 이슈
 
 | # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |

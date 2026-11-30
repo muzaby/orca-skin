@@ -9,7 +9,10 @@ import {
   judgeLook,
   ringStrength,
   BEACON_MAX_RADIUS,
-  RING_GAIN
+  RING_GAIN,
+  easeOut,
+  matrixScale,
+  pulseCurve
 } from './indicator-look/judge.mjs'
 
 const W = 20
@@ -80,6 +83,8 @@ test('beacon (D-035): visible radius capped at the pulse size; the ring must be 
   const shot = (frame) => ({
     shimmer: {},
     beacon: { 900: frame },
+    // The D-035 curve at 900ms, as the computed style reports it.
+    pulse: { 900: { transform: 'matrix(2.8795, 0, 0, 2.8795, 0, 0)', opacity: '0.2521' } },
     spark: {},
     still: frame,
     reduced: frame,
@@ -96,4 +101,56 @@ test('beacon (D-035): visible radius capped at the pulse size; the ring must be 
   assert.equal(judgeLook(shot(visible), shot(visible)).pass, false)
   // Larger than the pulse can be → the size changed.
   assert.equal(judgeLook(shot(faint), shot(disk(BEACON_MAX_RADIUS + 3, 120))).pass, false)
+})
+
+test('pulseCurve follows D-035: ease-out size to ×3 by 70%, fade 0.70→0.55@40%→0@70%', () => {
+  assert.equal(easeOut(0), 0)
+  assert.equal(easeOut(1), 1)
+  // cubic-bezier(0, 0, 0.58, 1) is above the diagonal (fast start).
+  assert.ok(easeOut(0.5) > 0.5)
+  assert.deepEqual(pulseCurve(0), { scale: 1, opacity: 0.7 })
+  assert.ok(Math.abs(pulseCurve(640).opacity - 0.55) < 1e-9)
+  assert.equal(pulseCurve(1120).scale, 3)
+  assert.ok(Math.abs(pulseCurve(1120).opacity) < 1e-9)
+  assert.deepEqual(pulseCurve(1400), { scale: 3, opacity: 0 })
+  assert.equal(matrixScale('matrix(3, 0, 0, 3, 0, 0)'), 3)
+  assert.equal(matrixScale('none'), 1)
+})
+
+test('AC6″: a pulse off the D-035 curve fails — bigger, unfaded, weaker or missing', () => {
+  const S = 40
+  const frame = Buffer.alloc(S * S * 4, 255)
+  const look = (pulse) => ({
+    shimmer: {},
+    beacon: { 1120: frame },
+    pulse,
+    spark: {},
+    still: frame,
+    reduced: frame,
+    ink2: frame,
+    background: [255, 255, 255],
+    width: { shimmer: S, beacon: S, spark: S },
+    height: { shimmer: S, beacon: S, spark: S }
+  })
+  const rows = (pulse) =>
+    judgeLook(look({}), look(pulse)).rows.filter((r) => r.what.startsWith('beacon-'))
+  const ok = (pulse) =>
+    rows(pulse)
+      .filter((r) => r.what !== 'beacon-ring')
+      .every((r) => r.ok)
+  assert.equal(ok({ 1120: { transform: 'matrix(3, 0, 0, 3, 0, 0)', opacity: '0' } }), true)
+  // scale(4) — the pulse grew.
+  assert.equal(ok({ 1120: { transform: 'matrix(4, 0, 0, 4, 0, 0)', opacity: '0' } }), false)
+  // The fade removed — still opaque at 70%.
+  assert.equal(ok({ 1120: { transform: 'matrix(3, 0, 0, 3, 0, 0)', opacity: '1' } }), false)
+  // Weaker at the start.
+  const start = (opacity) =>
+    judgeLook(
+      { ...look({}), beacon: { 0: frame } },
+      { ...look({ 0: { transform: 'none', opacity } }), beacon: { 0: frame } }
+    ).rows.find((r) => r.what === 'beacon-opacity').ok
+  assert.equal(start('0.7'), true)
+  assert.equal(start('0.1'), false)
+  // No computed style recorded → fail closed.
+  assert.equal(ok(undefined), false)
 })

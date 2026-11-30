@@ -108,6 +108,44 @@ export const BEACON_MAX_RADIUS = 12
 /** AC6′: the pulse ring (summed over phases) is at least this much stronger than the base tree. */
 export const RING_GAIN = 1.2
 
+/** CSS `ease-out` = cubic-bezier(0, 0, 0.58, 1): progress at time fraction `x` (bisection). */
+export function easeOut(x) {
+  if (x <= 0) return 0
+  if (x >= 1) return 1
+  const bx = (t) => 3 * (1 - t) * t * t * 0.58 + t * t * t
+  const by = (t) => 3 * (1 - t) * t * t + t * t * t
+  let lo = 0
+  let hi = 1
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2
+    if (bx(mid) < x) lo = mid
+    else hi = mid
+  }
+  return by((lo + hi) / 2)
+}
+
+/** The pulse period and the D-035 curves (`app.css` `status-beacon` · `status-beacon-fade`). */
+export const BEACON_PERIOD_MS = 1600
+/**
+ * D-035 at time `t` (ms): scale 1→3 by 70% with ease-out, then 3; opacity 0.70→0.55 by 40% and
+ * →0 by 70% (linear), then 0.
+ */
+export function pulseCurve(t) {
+  const x = (((t % BEACON_PERIOD_MS) + BEACON_PERIOD_MS) % BEACON_PERIOD_MS) / BEACON_PERIOD_MS
+  const scale = x <= 0.7 ? 1 + 2 * easeOut(x / 0.7) : 3
+  const opacity = x <= 0.4 ? 0.7 - 0.15 * (x / 0.4) : x <= 0.7 ? 0.55 * (1 - (x - 0.4) / 0.3) : 0
+  return { scale, opacity }
+}
+export const PULSE_SCALE_TOLERANCE = 0.03
+export const PULSE_OPACITY_TOLERANCE = 0.02
+
+/** `matrix(a, b, c, d, e, f)` / `none` → the x scale (`a`). */
+export function matrixScale(transform) {
+  if (!transform || transform === 'none') return 1
+  const m = /^matrix\(([^,]+),/.exec(transform)
+  return m ? Number(m[1]) : NaN
+}
+
 /** Share of pixels whose largest channel difference is at most `tolerance`. */
 export function sameShare(a, b, w, h, tolerance = 8) {
   let same = 0
@@ -162,6 +200,30 @@ export function judgeLook(base, current) {
       current: Math.round(b * 10) / 10,
       limit: RING_GAIN,
       ok: b >= a * RING_GAIN
+    })
+  }
+  // AC6″ (0335 ΔV9): the pulse's computed style follows the D-035 curves at every phase — the
+  // size (scale) and the fade (opacity) are read directly, so a stronger or bigger pulse fails.
+  for (const phase of Object.keys(current.beacon)) {
+    const want = pulseCurve(Number(phase))
+    const got = current.pulse?.[phase]
+    const scale = got ? matrixScale(got.transform) : NaN
+    const opacity = got ? Number(got.opacity) : NaN
+    rows.push({
+      what: 'beacon-scale',
+      phase,
+      base: Math.round(want.scale * 1000) / 1000,
+      current: scale,
+      limit: PULSE_SCALE_TOLERANCE,
+      ok: Math.abs(scale - want.scale) <= PULSE_SCALE_TOLERANCE
+    })
+    rows.push({
+      what: 'beacon-opacity',
+      phase,
+      base: Math.round(want.opacity * 1000) / 1000,
+      current: opacity,
+      limit: PULSE_OPACITY_TOLERANCE,
+      ok: Math.abs(opacity - want.opacity) <= PULSE_OPACITY_TOLERANCE
     })
   }
   for (const phase of Object.keys(current.spark)) {

@@ -59,4 +59,22 @@ describe('edge paging state (0335 D-031·D-032 · UT-33′)', () => {
     s = settleLoad(c.state, 0, c.request, 200)
     expect([s.start, s.edges.before]).toEqual([0, 'end'])
   })
+
+  // 0335 ΔV9 MD-33″ B1·C1.
+  it('B1 a short page before the window ends that edge', () => {
+    const b = beginLoad(initialPaged(700), 'before', 500)!
+    const s = settleLoad(b.state, 0, b.request, 300)
+    expect([s.start, s.edges.before]).toEqual([400, 'end'])
+  })
+
+  it('C1 a page before the window starts at the window start, not its end', () => {
+    const a = beginLoad(initialPaged(700), 'after', 100)!
+    const s = settleLoad(a.state, 0, a.request, 100)
+    expect([s.start, s.end]).toEqual([700, 800])
+    expect(beginLoad(s, 'before', 500)!.request).toEqual({
+      direction: 'before',
+      cursor: 700,
+      count: 500
+    })
+  })
 })
