@@ -153,8 +153,9 @@ describe('셸 조립 — 셸 상태 파일 배선(EP-14)', () => {
     expect(entry).toContain('mirrorUiLocale: (uiLocale) => shellState.mirrorUiLocale(uiLocale)')
   })
 
-  it('데이터 호스트의 준비 메시지가 UI 언어 사본을 싣는다', () => {
-    expect(data).toContain('mirror: { uiLocale: this.settings.getAll().uiLocale }')
+  // 메시지 내용(UI 언어 사본 · 자동 업데이트 모드, 0336)은 `data-host/shell-locale.test.ts` 가 본다.
+  it('데이터 호스트의 준비 메시지는 현재 설정으로 조립한다', () => {
+    expect(data).toContain('return shellReadyMessage(this.settings.getAll())')
   })
 })
 
@@ -166,7 +167,30 @@ describe('셸 조립 — 재시작 게이트 배선', () => {
     expect(body(entry, 'restartGateState: () => ({')).toContain(
       'isGenerating: lifecycleState.hasActiveTurns()'
     )
-    expect(entry).toContain('lifecycleState.onChange(() => updates.refreshGate())')
+    // 게이트 재계산은 부팅 자동 설치의 재시도도 깨운다(0336 B10).
+    expect(body(entry, 'const refreshUpdateGate = (): void => {')).toContain(
+      'updates.refreshGate()'
+    )
+    expect(body(entry, 'const refreshUpdateGate = (): void => {')).toContain(
+      'bootGate.gateRefreshed()'
+    )
+    expect(entry).toContain('lifecycleState.onChange(refreshUpdateGate)')
+  })
+
+  // 0336 EP-05 — 부팅 게이트 배선. 결정 규칙은 `update-boot-gate.test.ts` 가 본다.
+  it('부팅 게이트는 창보다 먼저 확인을 시작하고, 데이터 호스트 모드·호스트 준비·실패를 받는다', () => {
+    const entry = read('../index.ts')
+    expectOrder(entry, ['bootGate.start()', 'const mainWindow = createWindow(shellState)'])
+    expect(entry).toContain('onBootUpdateMode: (autoUpdate) => bootGate.mode(autoUpdate)')
+    expectOrder(entry, [
+      'await boot.whenReady()',
+      'bootGate.hostsFailed()',
+      'bootGate.hostsReady()'
+    ])
+    expect(entry).toContain('check: () => updates.check(true)')
+    expect(entry).toContain('install: () => updates.quitAndInstall()')
+    expect(entry).toContain('publish: (gate) => updates.setBootGate(gate)')
+    expect(entry).not.toContain('void updates.check(true)\n')
   })
 })
 
@@ -190,7 +214,7 @@ describe('준비 마감 배선(EP-24)', () => {
       'initDb({',
       'recoverSessionHistory(db)',
       "this.host.toShell({ type: 'boot.step', state: 'end' })",
-      "return { type: 'ready'"
+      'return shellReadyMessage('
     ])
   })
 })

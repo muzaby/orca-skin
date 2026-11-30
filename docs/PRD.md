@@ -270,7 +270,7 @@ Renderer (UI) → Electron IPC → `SessionAdapter` → `ClaudeCodeAdapter` 또�
 |---|---|---|
 | ~~OQ1~~ | ~~UI 프레임워크는 React 로 확정하는가? 버전(18/19)?~~ | **확정** (2026-05-20): React ^19. TRD §4 갱신. |
 | ~~OQ2~~ | ~~마크다운/하이라이트 라이브러리는 react-markdown + shiki 로 확정?~~ | **확정** (2026-05-14, Phase A `feat-pretty-ui`): react-markdown@^9 + remark-gfm@^4 + shiki@^1. TRD §2 갱신. |
-| ~~OQ3~~ | ~~패키징/배포 (electron-builder target, macOS notarization, Windows code signing, 자동 업데이트 채널)?~~ | **대부분 확정** (0084~0089): Windows **unsigned NSIS** + GitHub Releases **즉시 게시**(`v*` 태그 push — 수동 dispatch 는 dry-run) + electron-updater(stable 단일 채널, autoDownload=false) + CI/CD(`ci.yml`/`release.yml`). **잔여**: Windows code signing · macOS notarization · staged rollout. 정본 `docs/guides/release-operations.md` / TRD §9.2. |
+| ~~OQ3~~ | ~~패키징/배포 (electron-builder target, macOS notarization, Windows code signing, 자동 업데이트 채널)?~~ | **대부분 확정** (0084~0089): Windows **unsigned NSIS** + GitHub Releases **즉시 게시**(`v*` 태그 push — 수동 dispatch 는 dry-run) + electron-updater(stable 단일 채널, 설정 `autoUpdate` — 켜면 시작 시 자동 설치, 0336) + CI/CD(`ci.yml`/`release.yml`). **잔여**: Windows code signing · macOS notarization · staged rollout. 정본 `docs/guides/release-operations.md` / TRD §9.2. |
 | OQ4 | 텔레메트리/에러 리포팅 정책? 옵트인? | 전략 비커버. |
 | OQ5 | 라이센스 (오픈/상용)? | 전략 비커버. |
 | OQ6 | 시작 시간 / 첫 토큰 지연 SLA 수치? | N5 와 연결. |

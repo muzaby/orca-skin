@@ -1287,8 +1287,8 @@ scheduler.schedule('corp-quota-sync', { enabled: true, cron: '*/5 * * * *' })
 
 | 층 | 어디에 적나 | 언제 쓰나 | 선례 |
 |---|---|---|---|
-| **코어 고정형** | `bootstrap.ts` 의 `scheduler.schedule(key, { cron })` | 배포가 바꿀 일이 없는 주기 | 위 예제 |
-| **설정 노출형** | `src/shared/protocol.ts` 의 `SchedulerSettingsSchema` 에 그룹을 더하고, `Scheduler.applySettings()` 에 한 줄 | 사용자가 켜고 끄거나 주기를 바꿔야 할 때 | `usageRecompute`(cron) · `updateCheck`(intervalMs, 0156) |
+| **코어 고정형** | `bootstrap.ts` 의 `scheduler.schedule(key, { cron })` | 배포가 바꿀 일이 없는 주기 | 위 예제 · `update-check`(intervalMs 6시간 고정, 0336) |
+| **설정 노출형** | `src/shared/protocol.ts` 의 `SchedulerSettingsSchema` 에 그룹을 더하고, `Scheduler.applySettings()` 에 한 줄 | 사용자가 켜고 끄거나 주기를 바꿔야 할 때 | `usageRecompute`(cron) |
 
 설정 노출형은 `settings:set` 이 들어올 때마다 `applySettings` 가 다시 돌아 **즉시 반영**된다
 (`app/handlers/settings.ts`). 스펙이 그대로면 재생성하지 않으므로 interval 잡의 카운트다운이

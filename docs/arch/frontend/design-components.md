@@ -29,13 +29,13 @@ app 또는 pages 조립은 하향 의존만 허용한다. 페이지는 feature U
 | [app/ErrorToastLayer.tsx](../../../app/src/renderer/src/app/ErrorToastLayer.tsx) — `ErrorToastLayer` | 전역 오류 host 조립. 토스트 외형은 ErrorToastHost에 맡긴다. |
 | [app/FullFrameShell.tsx](../../../app/src/renderer/src/app/FullFrameShell.tsx) — `FullFrameShell` | 전체 프레임·titlebar·본문 슬롯을 보존하고 페이지별 배경을 강제하지 않는다. |
 | [app/GateFrame.tsx](../../../app/src/renderer/src/app/GateFrame.tsx) — `GateFrame` | 로그인·window control·개발 패널 배치. 창 드래그와 입력 클릭 영역을 분리한다. |
-| [app/Header.tsx](../../../app/src/renderer/src/app/Header.tsx) — `Header` | 작은 툴바·버전/업데이트 동작. 메뉴는 Popover·MenuItem을 재사용한다. |
+| [app/Header.tsx](../../../app/src/renderer/src/app/Header.tsx) — `Header` | 작은 툴바·버전 동작. 메뉴는 Popover·MenuItem을 재사용하고 업데이트 진입점은 `UpdateHeaderEntry`가 갖는다. |
 | [app/OverlayLayer.tsx](../../../app/src/renderer/src/app/OverlayLayer.tsx) — `OverlayLayer` | 전역 overlay·modal 슬롯의 배경·상태 책임. backdrop을 중첩하지 않는다. |
-| [app/RootGate.tsx](../../../app/src/renderer/src/app/RootGate.tsx) — `RootGate` | 부팅·인증·앱 진입 분기. 각 상태의 셸을 재사용한다. |
+| [app/RootGate.tsx](../../../app/src/renderer/src/app/RootGate.tsx) — `RootGate` | 업데이트 부팅 게이트·부팅·인증·앱 진입 분기. 각 상태의 셸을 재사용한다. |
 | [app/Sidebar.tsx](../../../app/src/renderer/src/app/Sidebar.tsx) — `SIDEBAR_MIN_WIDTH`, `SIDEBAR_MAX_WIDTH`, `Sidebar` | sidebar 표면·접힘·리사이즈·nav 선택 위계를 유지한다. |
 | [app/SidebarUserButton.tsx](../../../app/src/renderer/src/app/SidebarUserButton.tsx) — `SidebarUserButton` | 프로필·보조 라벨·사용자 메뉴의 밀도를 sidebar에 맞춘다. |
 | [app/WinControls.tsx](../../../app/src/renderer/src/app/WinControls.tsx) — `WinControls` | 플랫폼별 창 제어·no-drag 클릭 영역·닫기 hover를 보존한다. |
-| [app/boot/BootScreen.tsx](../../../app/src/renderer/src/app/boot/BootScreen.tsx) — `BootScreen` | 부팅 단계·브랜드·실패 안내를 구별하고 의미 없는 무한 진행을 추가하지 않는다. |
+| [app/boot/BootScreen.tsx](../../../app/src/renderer/src/app/boot/BootScreen.tsx) — `BootScreen` | 부팅 단계·브랜드·실패 안내를 구별하고 의미 없는 무한 진행을 추가하지 않는다. 시작 자동 업데이트(`updating`)는 스피너 아래에 보이는 진행 문구(대화상자 상태 문구 재사용)를 둔다. |
 | [app/hooks/useArtifactCatalogViewer.tsx](../../../app/src/renderer/src/app/hooks/useArtifactCatalogViewer.tsx) | 카탈로그 뷰어 조립 슬롯. 공통 ArtifactViewer의 chrome을 재사용한다. |
 | [app/hooks/useSidebarSlots.tsx](../../../app/src/renderer/src/app/hooks/useSidebarSlots.tsx) | sidebar feature 슬롯 연결. 시각 변형은 각 슬롯의 소유 feature에서 한다. |
 | [app/router.tsx](../../../app/src/renderer/src/app/router.tsx) — `AppRouter` | 페이지 진입·레이아웃 조립. 도메인별 UI를 라우터에 구현하지 않는다. |
@@ -411,6 +411,7 @@ Provider와 registry는 시각 컴포넌트 선택/수명 책임만 갖는다. �
 | [features/skills/components/customize/SkillUploadModal.tsx](../../../app/src/renderer/src/features/skills/components/customize/SkillUploadModal.tsx) — `SkillUploadModal` | 드롭 영역·선택 파일·지원 형식·업로드 오류와 drag 상태를 구별한다. |
 | [features/update/components/UpdateDebugSection.tsx](../../../app/src/renderer/src/features/update/components/UpdateDebugSection.tsx) — `UpdateDebugSection` | 업데이트 개발 제어는 debug control 외형으로 표시한다. |
 | [features/update/components/UpdateDialog.tsx](../../../app/src/renderer/src/features/update/components/UpdateDialog.tsx) — `UpdateDialog` | 버전·진행률·릴리스 정보·다운로드/재시작·오류를 같은 Modal 흐름으로 표시한다. |
+| [features/update/components/UpdateHeaderEntry.tsx](../../../app/src/renderer/src/features/update/components/UpdateHeaderEntry.tsx) — `UpdateHeaderEntry` | 헤더의 업데이트 진입점은 보이는 글자('업데이트'/'UPDATE')에 `text-selected` 파란 글자 액션 형태(hover `bg-selected-soft` · focus `ring-selected`)로 둔다. 새 버전·진행 중일 때만 보이고 누르면 UpdateDialog를 연다. |
 
 ## 하네스 진입·네이티브 상태
 

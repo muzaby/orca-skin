@@ -10,7 +10,7 @@ import { PRODUCT_DISPLAY_NAME } from '../../../shared/product'
 import { useTweakContext } from '../shared/theme'
 import { useI18n } from '../shared/i18n'
 import { getPlatform, windowApi } from '../shared/api/ipc'
-import { updateActions, useUpdateState } from '../features/update'
+import { UpdateHeaderEntry } from '../features/update'
 
 // React 의 CSSProperties 에는 WebkitAppRegion 이 없어 명시 캐스팅.
 const DRAG_STYLE: CSSProperties = { WebkitAppRegion: 'drag' } as CSSProperties
@@ -35,10 +35,6 @@ export const Header = memo(function Header({ onOpenSearch }: HeaderProps): React
   const [menuOpen, setMenuOpen] = useState(false)
   const [versionOpen, setVersionOpen] = useState(false)
   const menuAnchorRef = useRef<HTMLButtonElement>(null)
-  const updateState = useUpdateState()
-  const showUpdateButton = ['available', 'downloading', 'ready', 'installing'].includes(
-    updateState.status
-  )
 
   return (
     <header
@@ -96,29 +92,8 @@ export const Header = memo(function Header({ onOpenSearch }: HeaderProps): React
           aria-label={tr('header.forward')}
           onClick={() => navigate(1)}
         />
-        {showUpdateButton && (
-          <span className="relative flex">
-            <Button
-              iconOnly
-              size="small"
-              leadingIcon="download"
-              aria-label={tr('header.update')}
-              pressed={updateState.status === 'ready'}
-              busy={updateState.status === 'downloading' || updateState.status === 'installing'}
-              onClick={updateActions.openDialog}
-            />
-            {/* 업데이트 있음 표시 — 우측 상단 파란 동그라미(--color-indigo 재사용). */}
-            {updateState.status === 'available' && (
-              <svg
-                aria-hidden
-                viewBox="0 0 8 8"
-                className="pointer-events-none absolute -right-0.5 -top-0.5 h-2 w-2 text-indigo"
-              >
-                <circle cx="4" cy="4" r="4" fill="currentColor" />
-              </svg>
-            )}
-          </span>
-        )}
+        {/* 업데이트 진입점 — 파란 글자 '업데이트'/'UPDATE'(0336). 보이는 조건은 컴포넌트가 갖는다. */}
+        <UpdateHeaderEntry />
       </div>
       <div className="app-frame-header-center relative z-[1] flex-1" aria-hidden />
       <div
