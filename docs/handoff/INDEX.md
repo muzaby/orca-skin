@@ -159,6 +159,7 @@
 
 | 출처 | 종류 | 대상 | 요약 | 승격 조건 | 상세 |
 | --- | --- | --- | --- | --- | --- |
+| 0335 r1.2 (회귀) | 현재 결함(0335 무관) | `check-transcript-streaming.mjs` · 계산 워커 Markdown 파싱 | 꼬리가 50,001자(약 1만 출력 토큰)에 이르면 `final@50001` 워커 결과가 오지 않아 실패 42건 — 0335 전 `ed0dc39` 에서도 같은 42건. 현재 모델 출력 한도(128K 토큰) 안의 길이라 실사용에서 나온다 | 사용자 요청 · 또는 긴 응답 화면 갱신 멈춤 보고 | [0335 plan r1.2 보고](0335-compositor-scroll/plan.md) |
 | 0335 r1.2 (표면 판정) | 현재 결함(0335 무관) | `check-visible-views.mjs` · Git `DiffReview` 5,001줄 | 워커 가상화 diff 본문이 프로브에서 그려지지 않아 `git-inline first` 시간 초과 — 0335 전 `ed0dc39` 에서도 같다. 도구 픽스처가 낡았는지 앱 결함인지 미판별 | 실제 앱에서 큰 diff 본문이 비는 보고 · 또는 Git 패널 handoff 착수 | [0335 plan §25-A](0335-compositor-scroll/plan.md) |
 | 0331 | 사용자 결정(이연 — 2026-11-29) | renderer 큰 본문 렌더(`MarkdownHast`·`useMarkdownRows`·`TranscriptViewport` 행 측정) · 휠 리스너 `TranscriptViewport.tsx:1073`(`passive: !historyEnabled`) | AC14′ 50ms 예산(B1~B5 × 두 화면 × 3회, 장기 작업 0건) 재시도. 기준선 r1.6 20/30 — B2 6/6 · B4 3/6 · B1 1/6. 주 비용은 rAF 콜백 안 강제 레이아웃(B2 6.7s)과 rAF 뒤 스타일·레이아웃·페인트(B2 24.4s). 측정 구간 휠 입력 0 | **승격 → [0335](0335-compositor-scroll/plan.md)** (사용자 요청 2026-11-29 — AC13 재측정·분해) | [plan.md §26](0331-transcript-feedback-followup/plan.md) |
 | 0332 | 사용자 결정(이연 — 2026-11-29) | 패널 폭 저장 → Work 전환(`resize-persistence` → `mode-width-work`) | AC13 50ms 예산(일반·축소 `long-task-observation` 0건) 재시도. 기준선 r1.3 일반 1건 52ms · 축소 0건. 원인 미분해 — 검사가 LoAF·트레이스를 남기지 않는다 | **승격 → [0335](0335-compositor-scroll/plan.md)** (사용자 요청 2026-11-29 — AC13 재측정·분해) | [plan.md §24](0332-right-panel-global-depth/plan.md) |
