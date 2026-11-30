@@ -78,6 +78,36 @@ export function outerRadius(frame, w, h, background, threshold = 6) {
   return r
 }
 
+/**
+ * 0335 D-035: mean colour distance from the background over the ring r0..r1 px from the centre —
+ * how strongly the pulse shows just outside the halo (radius 8px).
+ */
+export function ringStrength(frame, w, h, background, r0 = 9, r1 = 11) {
+  const cy = Math.floor(h / 2)
+  const cx = Math.floor(w / 2)
+  let sum = 0
+  let n = 0
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const r = Math.hypot(x - cx, y - cy)
+      if (r < r0 || r > r1) continue
+      const i = at(frame, w, x, y)
+      sum += Math.max(
+        Math.abs(frame[i] - background[0]),
+        Math.abs(frame[i + 1] - background[1]),
+        Math.abs(frame[i + 2] - background[2])
+      )
+      n++
+    }
+  return n ? sum / n : 0
+}
+
+/** The pulse's largest radius: the 4px dot scaled ×3 (`status-beacon`). */
+export const BEACON_MAX_RADIUS = 12
+
+/** AC6′: the pulse ring (summed over phases) is at least this much stronger than the base tree. */
+export const RING_GAIN = 1.2
+
 /** Share of pixels whose largest channel difference is at most `tolerance`. */
 export function sameShare(a, b, w, h, tolerance = 8) {
   let same = 0
@@ -87,7 +117,7 @@ export function sameShare(a, b, w, h, tolerance = 8) {
 
 /**
  * R-06: shimmer band centre within ±8% of the text box width at each phase (or no band in both);
- * beacon outer radius within ±1px; spinner ≥`SPARK_SAME` of pixels within 8 after a 3×3 blur
+ * beacon visible radius ≤ the pulse's largest radius + 1 and its pulse ring ≥`RING_GAIN`× the base (D-035); spinner ≥`SPARK_SAME` of pixels within 8 after a 3×3 blur
  * (edge antialiasing differs between vector and composited raster); reduced-motion shimmer
  * ≥99% within 8 of plain ink2 text after the blur.
  */
@@ -108,7 +138,31 @@ export function judgeLook(base, current) {
     const h = current.height.beacon
     const a = outerRadius(base.beacon[phase], w, h, base.background)
     const b = outerRadius(current.beacon[phase], w, h, current.background)
-    rows.push({ what: 'beacon', phase, base: a, current: b, limit: 1, ok: Math.abs(a - b) <= 1 })
+    // D-035: the size is unchanged — the visible ring never passes the pulse's largest radius.
+    rows.push({
+      what: 'beacon',
+      phase,
+      base: a,
+      current: b,
+      limit: BEACON_MAX_RADIUS + 1,
+      ok: b <= BEACON_MAX_RADIUS + 1
+    })
+  }
+  {
+    const w = current.width.beacon
+    const h = current.height.beacon
+    const sum = (shots, bg) =>
+      Object.values(shots).reduce((t, f) => t + ringStrength(f, w, h, bg), 0)
+    const a = sum(base.beacon, base.background)
+    const b = sum(current.beacon, current.background)
+    rows.push({
+      what: 'beacon-ring',
+      phase: 'all',
+      base: Math.round(a * 10) / 10,
+      current: Math.round(b * 10) / 10,
+      limit: RING_GAIN,
+      ok: b >= a * RING_GAIN
+    })
   }
   for (const phase of Object.keys(current.spark)) {
     const share = sameShareBlurred(

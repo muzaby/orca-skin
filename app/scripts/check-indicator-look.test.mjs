@@ -6,7 +6,10 @@ import {
   bandCenter,
   outerRadius,
   sameShareBlurred,
-  judgeLook
+  judgeLook,
+  ringStrength,
+  BEACON_MAX_RADIUS,
+  RING_GAIN
 } from './indicator-look/judge.mjs'
 
 const W = 20
@@ -63,4 +66,34 @@ test('judgeLook: band absent in both is a match; a band in only one fails', () =
   const band = blank()
   for (let y = 0; y < H; y++) paint(band, W, 3, y, 0)
   assert.equal(judgeLook(shot(), shot(band)).pass, false)
+})
+
+test('beacon (D-035): visible radius capped at the pulse size; the ring must be stronger than base', () => {
+  const S = 40
+  const white = [255, 255, 255]
+  const disk = (radius, v) => {
+    const b = blank(S, S)
+    for (let y = 0; y < S; y++)
+      for (let x = 0; x < S; x++) if (Math.hypot(x - 20, y - 20) <= radius) paint(b, S, x, y, v)
+    return b
+  }
+  const shot = (frame) => ({
+    shimmer: {},
+    beacon: { 900: frame },
+    spark: {},
+    still: frame,
+    reduced: frame,
+    ink2: frame,
+    background: white,
+    width: { shimmer: S, beacon: S, spark: S },
+    height: { shimmer: S, beacon: S, spark: S }
+  })
+  const faint = disk(7, 120)
+  const visible = disk(11, 120)
+  assert.ok(ringStrength(visible, S, S, white) > ringStrength(faint, S, S, white) * RING_GAIN)
+  assert.equal(judgeLook(shot(faint), shot(visible)).pass, true)
+  // Same strength as the base → not more noticeable.
+  assert.equal(judgeLook(shot(visible), shot(visible)).pass, false)
+  // Larger than the pulse can be → the size changed.
+  assert.equal(judgeLook(shot(faint), shot(disk(BEACON_MAX_RADIUS + 3, 120))).pass, false)
 })
