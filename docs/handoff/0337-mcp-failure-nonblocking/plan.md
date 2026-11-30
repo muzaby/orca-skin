@@ -45,14 +45,15 @@
 | D-003 | 집행 지점: Claude는 PreToolUse 훅이 `mcp__<서버>__…` 호출을 거부한다. OpenCode는 `permission.asked`에서 제외 서버의 도구면 자동 승인·사용자 승인보다 먼저 `reject`로 답한다. 제외 집합은 입력마다 다시 계산한다 — 다음 입력에서 연결되면 풀린다 | 두 하네스 모두 Orca가 이미 소유한 관문. 하네스 설정 파일·세션 권한은 바꾸지 않는다 | 설계자 | ACTIVE | — |
 | D-004 | (이관) 카드·상세 보조타이틀의 연결 상태 점 — 0332 ΔV6 D-024 | 같은 화면의 상세 헤더 템플릿 요구(사용자 2026-11-30 추가)와 한 곳에서 설계한다 | 사용자 | SUPERSEDED | → 0332 D-024 |
 | D-005 | 새 대화의 첫 전송이 세션 생성 전에 실패해도 대화 화면(ChatTile)에 머물고 턴 오류 배너를 보인다. URL은 `/new` 그대로이고 랜딩으로 바뀌지 않는다. 0301 D-017(보낸 말풍선 제거·입력창 복원)은 유지한다 | “세션 실패 시 new 로 라우팅 되면 안 됨” | 사용자 | ACTIVE | — |
-| D-006 | 세션 ID 없이 끝난 새 대화 초안은 하네스·모드 고정을 푼다 — 모델 목록에 다른 하네스가 다시 보이고 Work/Code 전환이 열린다. 이어가기(fork/handoff) 초안은 고정 유지 | 첫 턴 보고 증상 “다른 하네스의 모델이 목록에서 안 보임”. 세션이 없으면 고정할 대상이 없다 | 사용자 보고 + 설계자 | ACTIVE | — |
+| D-006 | 세션 ID 없이 끝난 새 대화 초안은 하네스·모드 고정을 푼다 — 모델 목록에 다른 하네스가 다시 보이고 Work/Code 전환이 열린다. 이어가기(fork/handoff) 초안은 고정 유지 | 첫 턴 보고 증상 “다른 하네스의 모델이 목록에서 안 보임”. 세션이 없으면 고정할 대상이 없다 | 사용자 보고 + 설계자 | **OPEN** (r1.2 설계 정정) | 0224 상태표 “SDK init 전 실패 — Renderer 초안은 종류 잠금을 유지 … 새 대화에서 변경 가능”(0224 D-007 사용자 승인)과 충돌 — 사용자 결정 대기. 구현은 되돌렸다 |
 
 ### 갱신 메모
 
 - 이번 턴에서 새로 추가된 결정: D-001~D-006.
 - 변경된 결정(앞선 handoff): 0333 D7·AC9·“ON 대기·실패” 행 → D-001(사용자 결정 변경). 0333 plan의 해당 행에 대체 포인터를 남긴다.
+- r1.2 설계 정정: D-006 → OPEN — 구현 턴의 전체 테스트가 0224 계약(`chatStore.agentKind.test.ts` `retains the lock after failure`)과의 충돌을 드러냈다. 사용자 결정 전까지 고정은 0224대로 유지한다. 활성 AC 10 → 9.
 - 같은 턴 이관: D-004(상태 점)·AC8·AC9·R-02·MD-03·VP-07·EP-4 → 0332 ΔV6(사용자 추가 메시지 “우측 패널 추가 요구사항”과 같은 화면).
-- **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-001↔AC1·AC2·AC3·AC5·AC6·AC7 · D-002↔AC1·AC2·AC6·AC7 · D-003↔AC1·AC4·AC6 · D-005↔AC10 · D-006↔AC11 · 0301 D-017↔AC10(말풍선 제거·입력 복원 유지).
+- **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-001↔AC1·AC2·AC3·AC5·AC6·AC7 · D-002↔AC1·AC2·AC6·AC7 · D-003↔AC1·AC4·AC6 · D-005↔AC10 · D-006(OPEN)↔AC11(보류) · 0301 D-017↔AC10(말풍선 제거·입력 복원 유지).
 
 ## 4. 요구 비판적 검토
 
@@ -112,7 +113,7 @@
 | R-02 | AT-02 / AC8 | (이관 → 0332 AC23) | — | — |
 | R-02 | AT-02 / AC9 | (이관 → 0332 AC23) | — | — |
 | R-03 | AT-03 / AC10 | `/new` 첫 전송 뒤 main `error` + `message.cancelled`가 오면 페이지는 ChatTile이고(`Landing` 아님) 턴 오류 배너가 보이며 입력창에 원문이 돌아온다. URL 변경 0회 | `NewChatLandingPage.failure.test.ts`(신규) · `chatStore` 회귀 | chatStore → NewChatLandingPage |
-| R-03 | AT-03 / AC11 | 위 실패 뒤 `agentKindLocked=false` → Composer 모델 메뉴가 두 하네스를 모두 보인다. fork 초안은 실패 뒤에도 잠김 | `chatReducer.draftLock.test.ts`(신규) | reducer → Composer → ModelMenu |
+| R-03 | AT-03 / AC11 | **보류 — D-006 OPEN.** 위 실패 뒤 `agentKindLocked=false` → Composer 모델 메뉴가 두 하네스를 모두 보인다. fork 초안은 실패 뒤에도 잠김 | `chatReducer.draftLock.test.ts`(신규) | reducer → Composer → ModelMenu |
 | R-04 | AT-04 / AC12 | 실제 앱에서 접속 불가 URL MCP(Claude)·인증 실패 MCP(OpenCode)를 켠 채 새 대화를 보내면 답변이 오고, 모델에게 그 도구를 쓰라고 해도 실행되지 않는다 | 사람 실기(Windows 설치본 또는 Linux dev) | 앱 전체 |
 
 ### AC 검증 주의사항
@@ -245,7 +246,7 @@ renderer: Landing ⇐ sendCount 0 · 실패 종료(세션 없음·이어가기 �
 |---|---|---|
 | ① `NewChatLandingPage.tsx:17` `isEmpty` | `… && sendCount === 0` | AC10 |
 | ② `useChatRouteSync.ts` `/new` 진입 `dirty` | `… \|\| cur.sendCount > 0` — 다른 곳에서 `/new`로 새로 들어오면 실패 초안을 지운다 | `useChatRouteSync` 단위(신규 입력 sendCount 1) |
-| ③ `chatReducer.ts` 진입 래퍼 | 직전 inflight → 이번 비inflight · `sessionId == null` · `forkFrom`·`handoffFrom` 없음 · 잠김이면 `agentKindLocked=false` | AC11 — 입력 4: 새 초안 error · 새 초안 CANCEL_CHAT · fork 초안 error · 세션 있는 턴 종료 |
+| ③ (보류 — D-006 OPEN) `chatReducer.ts` 진입 래퍼 | 직전 inflight → 이번 비inflight · `sessionId == null` · `forkFrom`·`handoffFrom` 없음 · 잠김이면 `agentKindLocked=false` | AC11 — 입력 4: 새 초안 error · 새 초안 CANCEL_CHAT · fork 초안 error · 세션 있는 턴 종료 |
 
 - 선언 경계(§10 전체) — ① 도구 이름 형식은 하네스 외부 계약이라 AC12 실기 전에는 형식 단위 테스트만 잠근다. ② OpenCode 선택 밖 기본 ON(2초 뒤 진행)은 제외하지 않는다(D-002) — 늦게 붙은 도구는 지금처럼 쓸 수 있다. ③ IPC 자체 거부(`chat.new-send.rejected`)는 오류 배너 없이 토스트다 — 대화 화면은 EP-5 ①로 유지된다.
 
