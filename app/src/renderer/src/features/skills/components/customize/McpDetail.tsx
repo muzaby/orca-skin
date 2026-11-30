@@ -15,12 +15,15 @@ import { useI18n } from '../../../../shared/i18n'
 // 일상 동작과 같은 무게로 보인다.
 export function McpDetail({
   server,
+  controls,
   choices,
   connection,
   onEdit,
   onRemove
 }: {
   server: McpServer
+  /** 머리 오른쪽 케밥 왼쪽 — 하네스별 토글(0332 D-029). */
+  controls?: React.ReactNode
   choices: React.ReactNode
   /** 하네스 항목들의 대표 연결 상태(0332 D-024). */
   connection?: { tone: StatusTone; status: NativeResource['status'] }
@@ -52,6 +55,7 @@ export function McpDetail({
       <PluginDetailHeader
         icon="mcp"
         title={server.name}
+        control={controls}
         menu={
           <button
             ref={menuRef}

@@ -714,7 +714,6 @@ export const en: typeof ko = {
     nativeResources: {
       nextInput: 'Applies on the next input ({{count}} sessions)',
       saveFailed: 'Could not save this choice',
-      openLocation: 'Open configuration location',
       readOnlyReason: 'This harness cannot change this item',
       retry: 'Retry',
       useMcp: 'Use the {{name}} MCP tools to ',

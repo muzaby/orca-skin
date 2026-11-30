@@ -1571,6 +1571,57 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n -H '$
 | 구현 보고 | AC24 ✅. ΔV6 검산 ✅ 8 · ⚠️ 1(AC17) · ❌ 0 = 9 |
 | gate | lint 0 error · typecheck 0 · vitest unit 1파일 실패(`navSections.render.test.ts` — 리베이스 대상 `0161c300`에서도 실패, 이번 변경 무관) |
 
+## [구현자 기입] r1.5 — ΔV7 (플러그인 카드 점 제거 · 상세 머리 [토글][케밥] · 카드 선택 표시)
+
+### 설계 리뷰
+- ΔV7 그대로. 네이티브 상세는 케밥 메뉴 상태가 필요해 `ExtensionsCatalogView` 안 인라인 블록을 `NativeResourceDetail.tsx`(같은 feature)로 뺐다.
+- 테스트 표식 1 추가: 카드 형태 하네스 로고 감싸개에 `data-harness-logo`(토글 손잡이도 `aria-hidden`이라 로고를 가를 표식이 없었다).
+- 소비처가 0이 된 `chat.nativeResources.openLocation` 문구를 ko·en에서 지웠다(`resources.test.ts` 패리티 green).
+
+### 강제 지점 전수 (§10 대조)
+| EP | §10이 적은 지점 | 닫은 지점 | 자리별 oracle 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| EP-20 | ① 카드 분기 · ② 내장 카드 조작부 | 2/2 | `CustomizeList.render.test.ts` '%s tab native row: switch only, no dot or text'(mcp·providers) · 'a user MCP spanning two harnesses…'(점 0 · switch 2) · 내장 행 단언 4곳(점 없음) | — |
+| EP-21 | ①~⑥ | 6/6 | ①②③④ `ExtensionsCatalogView.interaction.test.ts` 'native detail: state once, [switch][kebab], location in the kebab menu (canOpen=%s)'(false·true) · ④⑤ `mcpDetail.render.test.ts` '토글은 머리 오른쪽 케밥 왼쪽에 서고 본문에는 하네스 이름이 없다' · ⑤⑥ 배선 `ExtensionsCatalogView.interaction.test.ts` '%s detail: harness toggles sit in the header actions'(user MCP 두 하네스 · 내장 한 하네스) · ⑥ `ProviderDetail.render.test.ts` 'puts the managed MCP toggles first…' | — |
+| EP-22 | ①~④ | 4/4 | ① `CustomizeList.render.test.ts` '%s tab: the opened native row is pressed and its sibling is not'(mcp·providers) · 위 네이티브 상세 테스트의 행 `aria-pressed` · ②③④ 기존 '…selectedId: ids[1]' | — |
+
+- EP-20 검색 census(구현 뒤): `rg -n -H 'ConnectionDot' app/src/renderer/src/features/skills/components/customize -g '!*.test.*'` → 정의 1 · 소비 2(`NativeResourceDetail` 보조 줄 · `McpDetail` 보조 줄) = 제외 줄(상세 점) — 카드 자리 0.
+
+### 이번 라운드 수정의 잠금
+| 심은 결함 | 출처 | 결과 |
+|---|---|---|
+| 카드 점 복원(V7-20a·b) | EP-20 등록 | red 2/2 |
+| 네이티브 보조 줄 하네스 글 · 머리 토글 제거 · 메뉴 비활성 고정 · 열기 호출 제거 · 메뉴 이름 바꿈(V7-21a~e) | EP-21 등록 | red 5/5 |
+| 본문 하네스 줄 복원 · 사용자 MCP 머리 토글 · 내장 머리 토글 · 내장 배선 · 사용자 MCP 배선 · 로고 조건 · 내장 본문 상세 · 빈 본문 미렌더 · 로고 렌더(V7-21f~n) | EP-21 등록 + sweep | red 9/9 — 처음 green 4(i·j·k·m) → 배선 테스트·빈 본문 단언 추가 뒤 red |
+| 네이티브 행 `selected` 제거(V7-22a) | EP-22 등록 | red |
+
+- 검산: `선택 증거 16 · 인용 변이 0 · 새 oracle 0 · sweep 1 = 표 행 17`(spec 17 · 기준선 142/142 green 확인 뒤 실행). 원복 확인 · spec·결과 [`impl-r1.5/`](impl-r1.5/).
+
+### Product/UX 파생 검토
+| 질문 | 판정 |
+|---|---|
+| 카드에서 연결 상태가 사라지면 어디서 보나 | 상세 보조 줄(점 + 글)에서 — 카드는 토글만(D-027) |
+| 내장 서비스의 연결 상태(0249 AC1 “trailing 연결됨”) | 카드에서 빠지고 상세 보조 줄에 남는다 — 기존 테스트 4건을 D-027에 맞춰 바꿨다(“점 없음”) |
+| 열 수 없는 네이티브 항목 | 케밥은 있고 ‘폴더에서 보기’가 비활성 |
+| 내장 상세 케밥 | 메뉴 항목이 없어 두지 않는다(D-029 선언 경계 ①) |
+
+### 놓친 잠재 문제 + 대응
+- 없음.
+
+### 구현 보고
+| 항목 | 내용 |
+|---|---|
+| 변경 | `ExtensionChoice.tsx` · `CustomizeList.tsx` · `ExtensionsCatalogView.tsx` · `McpDetail.tsx` · `ProviderDetail.tsx` · 신규 `NativeResourceDetail.tsx` · i18n ko·en(`openLocation` 삭제) · 테스트 4파일 · `docs/arch/frontend/design-components.md`(PluginDetailHeader 행) |
+| gate | 가드 6종 OK · `eslint ./src ./scripts` 0 error·19 warning(변경 파일 0) · typecheck 0 · 필터 없는 vitest 1,202파일 중 실패 1(`claude-input.cli.integration` 8 — root CLI 기준선) · `node --test` 1,269/1,269 · `electron-vite build`·`smoke-preload` OK |
+| AC | ΔV7 AC25·AC26·AC27·AC28 ✅. 시각(선택 배경 대비·두 테마)은 사람 실기 |
+| 합계 검산 | ΔV7 범위 `✅ 4 · ⚠️ 0 · ❌ 0 = 4`. 전체 AC 분모 24 → 26 — AC20 → AC25(1:1) · AC22 → AC26·AC27(+1) · AC28 신규(+1) |
+| 대상 커밋 | `(r1.5 구현 — 검증자 기입)` |
+
+### Review Signals — 사실만
+- 사용자 요구 변경 턴(ΔV7). ΔV6가 만든 카드 점·상세 본문 상태 줄을 사용자가 되돌렸다. 현재 라운드·impl 턴: `r1.5`.
+
+---
+
 ## [검증자 기입] 파생 이슈
 
 | # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |

@@ -6,6 +6,7 @@ import { i18n } from '../../../../shared/i18n'
 import { ConfirmDialogHost } from '../../../../shared/ui/ConfirmDialogHost'
 import { useConfirmStore } from '../../../../shared/ui/confirmDialogStore'
 import { installFakeDom, type FakeDom } from '../../../../shared/ui/renderHarness.testfixture'
+import { harnessSourceTitle } from '../../../../../../shared/extension-sources'
 import { ExtensionsCatalogView } from './ExtensionsCatalogView'
 
 vi.mock('react', async (original) => ({
@@ -41,16 +42,19 @@ const api = vi.hoisted(() => ({
   read: vi.fn(),
   write: vi.fn(),
   skillList: vi.fn(),
-  providers: vi.fn()
+  providers: vi.fn(),
+  open: vi.fn(async () => undefined),
+  mcpList: vi.fn(async (): Promise<unknown[]> => [])
 }))
 vi.mock('../../../../shared/api/ipc', async (original) => ({
   ...(await original<typeof import('../../../../shared/api/ipc')>()),
   skillApi: { list: api.skillList },
-  mcpApi: { list: async () => [] },
+  mcpApi: { list: api.mcpList },
   providerApi: { state: api.providers, onState: () => () => {} },
   sessionApi: {
     globalExtensions: api.read,
     setGlobalExtension: api.write,
+    openGlobalExtension: api.open,
     onExtensionsChanged: () => () => undefined
   }
 }))
@@ -193,6 +197,107 @@ it('keeps the current response active and shows the persisted preference beside 
     dom.query('[data-plugin-detail-meta]')!.querySelector('[data-connection-tone]')
   ).not.toBeNull()
 })
+
+// 0332 AC26·AC27·AC28 · D-028~D-030: the native detail shows the state once (meta line, no harness
+// name), carries [switch][kebab] on the right, opens the location from the kebab menu ('폴더에서
+// 보기'), and its row is marked selected.
+it.each([false, true])(
+  'native detail: state once, [switch][kebab], location in the kebab menu (canOpen=%s)',
+  async (canOpen) => {
+    api.read.mockImplementation(async (backend: string) => ({
+      state: 'connected',
+      items: backend === 'claude' ? [{ ...resource('claude'), canOpen }] : []
+    }))
+    renderWithDialog()
+    await flush()
+    await openDetail()
+    const row = dom.query('[data-extensions-row="claude:claude"]')!
+    expect(row.querySelector('[aria-pressed="true"]')).not.toBeNull()
+    const panel = dom.query('[data-extension-detail-panel]')!
+    const meta = dom.query('[data-plugin-detail-meta]')!
+    expect(meta.textContent).not.toContain(harnessSourceTitle('claude'))
+    expect(meta.querySelector('[data-connection-tone]')).not.toBeNull()
+    const state = i18n.t('chat.nativeResources.installed')
+    expect(panel.textContent.split(state)).toHaveLength(2)
+    expect(panel.textContent).not.toContain('설정 위치 열기')
+    // Nothing pending, no reason, no failure → no detail body below the header (D-028).
+    expect(dom.query('[data-extension-details]')).toBeNull()
+    const actions = dom
+      .query('[data-plugin-detail-actions]')!
+      .children.filter((node) => node.tag !== '#text')
+    expect(actions).toHaveLength(2)
+    expect(actions[0].querySelector('[role="switch"]')).not.toBeNull()
+    expect(actions[1].props['aria-haspopup']).toBe('menu')
+    dom.click(actions[1])
+    await flush()
+    const item = dom
+      .queryAll('[role="menuitem"]')
+      .find((node) => node.textContent === '폴더에서 보기')
+    expect(item).toBeDefined()
+    expect(!!item!.props.disabled).toBe(!canOpen)
+    if (canOpen) {
+      dom.click(item!)
+      await flush()
+      expect(api.open).toHaveBeenCalledExactlyOnceWith({
+        backend: 'claude',
+        id: 'claude',
+        kind: 'plugin'
+      })
+    }
+  }
+)
+
+// 0332 AC27 · D-029: a user MCP and a built-in service carry their harness toggles in the header
+// actions — one per harness, told apart by logo when the item spans two harnesses.
+it.each([
+  ['user MCP', 2, 'user', 'github'],
+  ['built-in service', 0, 'builtin', 'service']
+] as const)(
+  '%s detail: harness toggles sit in the header actions',
+  async (_, tabIndex, kind, id) => {
+    api.mcpList.mockResolvedValue([
+      {
+        id: 'github',
+        name: 'github',
+        description: '',
+        transport: 'stdio',
+        enabled: true,
+        command: 'npx',
+        args: [],
+        authEnvKey: null,
+        url: null,
+        hasAuth: false
+      }
+    ])
+    api.read.mockImplementation(async (backend: string) => ({
+      state: 'connected',
+      items: [
+        {
+          ...resource(`managed:${kind}:${id}`, 'mcp'),
+          name: id,
+          managedSource: { kind, sourceId: id },
+          // Only the user MCP spans two harnesses in this fixture.
+          ...(kind === 'builtin' && backend === 'opencode' ? { managedSource: undefined } : {})
+        }
+      ]
+    }))
+    renderWithDialog()
+    await flush()
+    tab(tabIndex)
+    await flush()
+    dom.click(dom.query(`[data-extensions-row="${id}"]`)!.querySelectorAll('[type="button"]')[0])
+    await flush()
+    const actions = dom.query('[data-plugin-detail-actions]')!
+    const switches = actions.querySelectorAll('[role="switch"]')
+    expect(switches).toHaveLength(kind === 'user' ? 2 : 1)
+    // Two harnesses → each toggle carries its harness logo; one harness → no logo.
+    const choices = actions.querySelectorAll('[data-extension-choice]')
+    expect(choices).toHaveLength(switches.length)
+    for (const choice of choices)
+      expect(choice.querySelector('[data-harness-logo]') !== null).toBe(kind === 'user')
+    api.mcpList.mockResolvedValue([])
+  }
+)
 
 it('retries a failed live connection without flipping the saved selection', async () => {
   const item: NativeResource = {

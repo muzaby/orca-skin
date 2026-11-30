@@ -33,25 +33,28 @@ const server = (over: Partial<McpServer> = {}): McpServer => ({
   ...over
 })
 
+// 0332 D-029: the harness toggle sits in the header (card form, left of the kebab); the body
+// keeps only next-input / reason / retry details (D-028).
+const entry = (over: Partial<McpServer> = {}): Parameters<typeof ExtensionChoice>[0]['entry'] => ({
+  backend: 'claude',
+  resource: {
+    id: 'managed:user:github',
+    name: 'github',
+    kind: 'mcp',
+    enabled: false,
+    selected: server(over).enabled,
+    canToggle: true,
+    status: 'configured',
+    pendingSessions: 1
+  }
+})
 const render = (over: Partial<McpServer> = {}): string =>
   renderToStaticMarkup(
     createElement(McpDetail, {
       server: server(over),
-      choices: createElement(ExtensionChoice, {
-        details: true,
-        entry: {
-          backend: 'claude',
-          resource: {
-            id: 'managed:user:github',
-            name: 'github',
-            kind: 'mcp',
-            enabled: false,
-            selected: server(over).enabled,
-            canToggle: true,
-            status: 'configured'
-          }
-        }
-      }),
+      controls: createElement(ExtensionChoice, { entry: entry(over) }),
+      choices: createElement(ExtensionChoice, { details: true, entry: entry(over) }),
+      connection: { tone: 'slate', status: 'configured' },
       onEdit: () => {},
       onRemove: async () => {}
     })
@@ -88,9 +91,23 @@ describe('McpDetail — 활성 상태는 토글이 갖는다', () => {
       expect(html, `enabled=${enabled}`).not.toContain('>활성화<')
       expect(html, `enabled=${enabled}`).not.toContain('>비활성화<')
     }
-    // 양성 짝 — 상태 문구(활성/비활성) 자체는 여전히 헤더에 남는다.
-    expect(render({ enabled: true })).toContain(ko.chat.nativeResources.configured)
-    expect(render({ enabled: false })).toContain(ko.chat.nativeResources.configured)
+    // 양성 짝 — 상태 문구는 보조 줄에 한 번만 남는다(0332 D-028 — 본문 하단 중복 없음).
+    for (const enabled of [true, false]) {
+      const $ = load(render({ enabled }))
+      expect($('[data-plugin-detail-meta]').text()).toContain(ko.chat.nativeResources.configured)
+      expect($.text().split(ko.chat.nativeResources.configured)).toHaveLength(2)
+    }
+  })
+
+  // 0332 AC27 · D-029: [toggle][kebab] on the right of the header; the body has no harness name.
+  it('토글은 머리 오른쪽 케밥 왼쪽에 서고 본문에는 하네스 이름이 없다', () => {
+    const $ = load(render())
+    const actions = $('[data-plugin-detail-actions]').children()
+    expect(actions).toHaveLength(2)
+    expect(actions.first().find('[role="switch"]')).toHaveLength(1)
+    expect(actions.last().attr('aria-haspopup')).toBe('menu')
+    expect($('[data-extension-details]').text()).not.toContain('Claude')
+    expect($('[data-extension-details]').text()).toContain('다음 입력')
   })
 })
 

@@ -5,8 +5,7 @@ import { CatalogListRow } from '../../../../shared/ui/CatalogListRow'
 import { Icon } from '../../../../shared/ui/Icon'
 import type { CatalogTab } from '../../lib/catalogSelection'
 import { mcpRowMeta } from '../../lib/catalogRows'
-import { providerRowMeta, providerTone } from '../../lib/providerRows'
-import { ConnectionDot } from './ConnectionDot'
+import { providerRowMeta } from '../../lib/providerRows'
 import { orderMcpServers, orderProviders } from '../../lib/catalogOrder'
 import { providerPresentation } from '../../lib/providerPresentation'
 import { Fragment, useMemo, type RefObject } from 'react'
@@ -132,6 +131,7 @@ export function CustomizeList({
       )}
       <CatalogListRow
         data-extensions-row={`${backend}:${resource.id}`}
+        selected={selectedId === `native:${backend}:${resource.kind}:${resource.id}`}
         openProps={{
           onClick: (event) =>
             onSelect(`native:${backend}:${resource.kind}:${resource.id}`, event.currentTarget)
@@ -211,12 +211,7 @@ export function CustomizeList({
                   {detail}
                 </span>
               }
-              actions={
-                <div className="flex items-center gap-g4">
-                  <ConnectionDot tone={providerTone(provider)} />
-                  {managed('builtin', provider.id)}
-                </div>
-              }
+              actions={managed('builtin', provider.id)}
             />
           )
         })}

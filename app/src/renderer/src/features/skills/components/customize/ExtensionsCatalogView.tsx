@@ -1,8 +1,5 @@
 import { catalogResourceKey } from '../../../../../../shared/native-resources'
-import { harnessSourceTitle } from '../../../../../../shared/extension-sources'
-import { PluginDetailHeader } from './PluginDetailHeader'
-import { ConnectionDot } from './ConnectionDot'
-import { connectionTone, strongestConnection } from '../../lib/connectionTone'
+import { strongestConnection } from '../../lib/connectionTone'
 import { useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../../../../shared/ui/Button'
@@ -25,6 +22,7 @@ import { CustomizeList } from './CustomizeList'
 import { SkillDetail } from './SkillDetail'
 import { ExtensionChoice, type CatalogEntry } from './ExtensionChoice'
 import { McpDetail } from './McpDetail'
+import { NativeResourceDetail } from './NativeResourceDetail'
 import { ProviderDetail } from './ProviderDetail'
 import { SkillAddMenu } from './SkillAddMenu'
 import { SkillAuthorModal } from './SkillAuthorModal'
@@ -80,13 +78,31 @@ export function ExtensionsCatalogView(): React.JSX.Element {
       onToggle={nativeMcp.toggle}
     />
   )
+  const managedEntries = (kind: 'builtin' | 'user', id: string): CatalogEntry[] =>
+    nativeMcp.list.filter(
+      ({ resource }) =>
+        resource.managedSource?.kind === kind && resource.managedSource.sourceId === id
+    )
+  // 관리 항목의 토글은 상세 머리 오른쪽에(0332 D-029 — 두 하네스면 로고로 구분), 다음 입력 적용·
+  // 제한 사유·재시도는 본문에 둔다(D-028).
+  const managedToggles = (kind: 'builtin' | 'user', id: string): React.JSX.Element | undefined => {
+    const entries = managedEntries(kind, id)
+    if (!entries.length) return undefined
+    return (
+      <div className="flex items-center gap-g4">
+        {entries.map((entry) => (
+          <ExtensionChoice
+            key={entry.backend}
+            entry={entry}
+            showHarness={entries.length > 1}
+            onToggle={nativeMcp.toggle}
+          />
+        ))}
+      </div>
+    )
+  }
   const managedChoices = (kind: 'builtin' | 'user', id: string): React.JSX.Element[] =>
-    nativeMcp.list
-      .filter(
-        ({ resource }) =>
-          resource.managedSource?.kind === kind && resource.managedSource.sourceId === id
-      )
-      .map(renderChoice)
+    managedEntries(kind, id).map(renderChoice)
   const detail = selectedSkill ?? selectedMcp ?? selectedProvider ?? selectedNative
   const title = tr(
     selection.tab === 'skills'
@@ -160,6 +176,7 @@ export function ExtensionsCatalogView(): React.JSX.Element {
         ) : selectedMcp ? (
           <McpDetail
             server={selectedMcp}
+            controls={managedToggles('user', selectedMcp.id)}
             choices={managedChoices('user', selectedMcp.id)}
             connection={strongestConnection(
               nativeMcp.list
@@ -175,11 +192,12 @@ export function ExtensionsCatalogView(): React.JSX.Element {
           />
         ) : selectedProvider ? (
           <>
-            {managedChoices('builtin', selectedProvider.id)}
             <ProviderDetail
               // provider 를 갈아타면 방식 선택·입력값이 남지 않도록 리마운트한다.
               key={selectedProvider.id}
               provider={selectedProvider}
+              toggles={managedToggles('builtin', selectedProvider.id)}
+              choices={managedChoices('builtin', selectedProvider.id)}
               step={providers.step}
               onLogin={(authKind) => void providers.login(selectedProvider.id, authKind)}
               onSubmit={(input) => void providers.submit(selectedProvider.id, input)}
@@ -189,29 +207,14 @@ export function ExtensionsCatalogView(): React.JSX.Element {
             />
           </>
         ) : selectedNative ? (
-          <div className="flex flex-col gap-g6 py-6">
-            <PluginDetailHeader
-              icon={selectedNative.resource.kind === 'mcp' ? 'mcp' : 'electricalServices'}
-              title={selectedNative.resource.name}
-              meta={[
-                harnessSourceTitle(selectedNative.backend),
-                <span key="status" className="inline-flex items-center gap-g2">
-                  <ConnectionDot tone={connectionTone(selectedNative.resource)} />
-                  {tr(`chat.nativeResources.${selectedNative.resource.status}`)}
-                </span>
-              ]}
-            />
-            {selectedNative.resource.description && <p>{selectedNative.resource.description}</p>}
-            {renderChoice(selectedNative)}
-            {selectedNative.resource.canOpen !== false && (
-              <Button
-                variant="contained"
-                onClick={() => void nativeMcp.open(selectedNative.backend, selectedNative.resource)}
-              >
-                {tr('chat.nativeResources.openLocation')}
-              </Button>
+          <NativeResourceDetail
+            entry={selectedNative}
+            failedTarget={nativeMcp.failedWrites?.get(
+              catalogResourceKey(selectedNative.backend, selectedNative.resource)
             )}
-          </div>
+            onToggle={nativeMcp.toggle}
+            onOpen={() => void nativeMcp.open(selectedNative.backend, selectedNative.resource)}
+          />
         ) : null}
       </ExtensionDetailPane>
     ) : null
