@@ -1063,6 +1063,12 @@ H 표 변경: H3′ = 성공 응답 도착 → 휠 중이어도 즉시 P6, 스�
 
 이력 검사(`check-transcript-history.mjs`)의 `prevented` 술어는 D-001(passive) 이전 계약이다 — 모든 휠 `prevented === false` 로 바꾼다. `inertia`·`followup` 은 R-02′ 를 **읽는 글줄**로 판정한다 — 붙는 프레임 |이동| ≤1px · 연속 프레임 표본 간 이동 ≤ 휠 한 칸 + 1px · 총 이동 = 붙은 뒤 휠 입력 합 ± (휠 한 칸 + 1px: 붙는 프레임에 든 휠은 아직 위 끝이라 움직이지 못한다). 보정은 글줄을 움직이지 않고 `scrollTop` 만 바꾸므로 `scrollTop` 으로 판정하지 않는다. `expired`·`reverse` 의 휠 전 위치는 이벤트의 `scrollTop`(passive 는 이미 적용됐을 수 있다)이 아니라 휠 직전 프레임 표본이다. `pullMomentum`(3화면×5) 은 이 `inertia` 판정이 맡는다.
 
+### 25-A. ΔV6.2 — 남은 표면 6개를 띄우고 찾은 결함을 막는다 (사용자 “계속”)
+
+- **표면 추가**: S6 `artifactCode` · S7 `artifactMarkdown` · S8 `gitInline`·`gitSplit` · S9 `composer`(`ChatTile` + 네이티브 IPC 픽스처, 측정 상자 = 입력란) · S10 `plan` · S11 `settings`. `NOT_COVERED` 는 비게 된다. 측정 상자가 둘 이상인 표면은 선택자로 지정한다.
+- **D-024 (현재 결함 · 0335 범위)**: `scrollbar-gutter: stable` 은 불투명 스크롤 상자도 휠 한 칸마다 보이는 영역 전체를 다시 래스터한다(실측: 같은 대조 상자 0.5 → 32.6/step, 양방향, 메인 스레드 Paint 없음). 계획 패널은 `overflow-y: scroll`(투명 트랙 — 같은 폭 예약, 보이는 차이 없음)로 바꾼다. 정적 게이트 **R9**: renderer 의 `scrollbar-gutter`(클래스·스타일 객체 키·CSS)는 red, 예외는 `ALLOWED` — 컴포저 입력란 2자리(실측 3.7/step, K4 한도 안).
+- **선언 경계**: 5,001줄 워커 가상화 diff 본문은 프로브 페이지에서 그려지지 않는다 — `check-visible-views.mjs` 도 0335 전(`ed0dc39`)과 후에 같은 자리(`git-inline first`)에서 시간 초과다. 0335 무관이라 후보 표로 보내고, S8 은 600줄 diff(가상화 문턱 400 초과)로 잰다.
+
 ## [구현자 기입] 설계 리뷰 (r1)
 
 - 동의 / 그대로 진행: EP-1·EP-2·EP-3·EP-4·EP-6·EP-7·EP-8·EP-9·EP-11·EP-15·EP-16·EP-17을 plan대로 구현했다.
