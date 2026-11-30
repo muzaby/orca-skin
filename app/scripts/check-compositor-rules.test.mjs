@@ -94,3 +94,10 @@ test('ALLOWED entries must match their count exactly', () => {
   assert.equal(judge([], [{ file: 'x.tsx', rule: 'R7', count: 1, reason: '' }]).length, 1)
   assert.equal(judge(found, []).length, 1)
 })
+
+test('R8 the document root may not set overflow', () => {
+  assert.deepEqual(rules(checkCss('a.css', 'body { overflow: hidden; color: red }')), ['R8'])
+  assert.deepEqual(rules(checkCss('a.css', 'html, body { overflow-y: auto }')), ['R8'])
+  assert.deepEqual(rules(checkCss('a.css', 'body { color: red }')), [])
+  assert.deepEqual(rules(checkCss('a.css', '#root { overflow: clip }')), [])
+})
