@@ -86,6 +86,8 @@ export const CHANNELS = {
   gitDiffPatch: 'oo:git:diffPatch',
   sessionCwd: 'oo:session:cwd',
   sessionList: 'oo:session:list',
+  // 0335 ΔV2 — 모든 대화 페이지용, 숨기지 않은 대화 전체(LIMIT 없음).
+  sessionListAll: 'oo:session:listAll',
   sessionLoad: 'oo:session:load',
   sessionHistoryPage: 'oo:session:history-page',
   sessionRefresh: 'oo:session:refresh',

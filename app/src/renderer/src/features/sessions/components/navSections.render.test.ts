@@ -7,7 +7,7 @@ import type { PinnedSessions, ProjectChildSessions, RecentSessions } from '../li
 import { PinnedSectionView } from './PinnedSection'
 import { PinnedProjectChildren, PinnedProjectsSectionView } from './PinnedProjectsSection'
 import { SessionListView } from './SessionList'
-import { AllSessionsView } from './AllSessionsView'
+import { AllSessionsScreen } from './AllSessionsView'
 import { RECENT_NAV_LIMIT } from '../lib/recentNavLimit'
 import { ProjectSessionsPanel } from './ProjectSessionsPanel'
 import { ArcSpinner } from '../../../shared/ui/ArcSpinner'
@@ -487,22 +487,48 @@ describe('0335 D-016 · EP-17 — Nav recents cap and the all-conversations page
   })
 })
 
-describe('0335 D-017 — all-conversations page', () => {
-  it('renders the page title and the empty state when there are no recents', () => {
-    const html = renderToStaticMarkup(
-      createElement(AllSessionsView, {
-        agentAppearance: resolveAppearance,
-        pinnedProjectIds: new Set<string>(),
-        currentSessionId: null,
-        onSelect: noop,
-        onDelete: noop,
-        onRename: noop,
-        onTogglePin: noop
-      })
+describe('0335 ΔV2 — all-conversations page', () => {
+  const screen = (sessions: SessionListItem[], loading = false): ReturnType<typeof load> =>
+    load(
+      renderToStaticMarkup(
+        createElement(AllSessionsScreen, {
+          sessions,
+          loading,
+          agentAppearance: resolveAppearance,
+          currentSessionId: null,
+          onSelect: noop,
+          onDelete: noop,
+          onRename: noop,
+          onTogglePin: noop
+        })
+      )
     )
-    const $ = load(html)
+
+  it('uses the projects page template: title, count, 전체/고정됨 tabs and a search button', () => {
+    const $ = screen([session('a', 'alpha'), session('b', 'beta', { pinnedAt: 5 })])
     expect($('[data-all-sessions] h1').text()).toContain('모든 대화')
-    expect($('[data-all-sessions]').text()).toContain('아직 저장된 대화가 없습니다.')
+    expect($('[data-all-sessions] h1').text()).toContain('2')
+    expect(
+      $('[data-sessions-tab]')
+        .map((_, el) => $(el).text())
+        .get()
+    ).toEqual(['전체', '고정됨'])
+    expect($('[data-all-sessions] button[aria-label="대화 검색"]')).toHaveLength(1)
     expect($('[data-all-sessions] .scroll-surface')).toHaveLength(1)
+  })
+
+  it('전체 shows every stored conversation, pinned ones included, past the Nav cap', () => {
+    const all = Array.from({ length: RECENT_NAV_LIMIT + 10 }, (_, i) =>
+      session('s' + i, 'title-' + i, i === 3 ? { pinnedAt: 1 } : {})
+    )
+    const html = screen(all).html()
+    const titles = (html.match(/title-\d+/g) ?? []).filter((t, i, a) => a.indexOf(t) === i)
+    expect(titles).toHaveLength(RECENT_NAV_LIMIT + 10)
+    expect(titles[3]).toBe('title-3')
+  })
+
+  it('renders loading, then the empty state', () => {
+    expect(screen([], true)('[role="status"]').text()).toBe('불러오는 중…')
+    expect(screen([])('[role="status"]').text()).toBe('아직 저장된 대화가 없습니다.')
   })
 })

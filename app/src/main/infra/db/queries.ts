@@ -43,6 +43,7 @@ export class DbQueries {
   private readonly db: Database.Database
   private readonly insertSessionStmt: Database.Statement
   private readonly listSessionsStmt: Database.Statement
+  private readonly listAllSessionsStmt: Database.Statement
   // 단건 메타 조회 — resolveTurnAgent(매 chat:send)·sessionLoad 가 사용. listSessions 전체
   // 로드 후 find 하던 N+1 패턴의 대체.
   private readonly getSessionByIdStmt: Database.Statement
@@ -134,6 +135,12 @@ export class DbQueries {
       WHERE hidden_at IS NULL
       ORDER BY updated_at DESC
       LIMIT @limit
+    `)
+    this.listAllSessionsStmt = db.prepare(`
+      SELECT id, backend, title, updated_at, last_message_preview, project_id, title_source, provider_key, cwd, extra_dirs, pinned_at, agent_kind
+      FROM sessions
+      WHERE hidden_at IS NULL
+      ORDER BY updated_at DESC
     `)
     this.getSessionByIdStmt = db.prepare(`
       SELECT id, backend, title, updated_at, last_message_preview, project_id, title_source, provider_key, last_model, cwd, extra_dirs, agent_kind
@@ -463,6 +470,11 @@ export class DbQueries {
 
   listSessions(limit = 50): SessionListRow[] {
     return this.listSessionsStmt.all({ limit }) as SessionListRow[]
+  }
+
+  /** 숨기지 않은 대화 전체, `updated_at` 내림차순 — '모든 대화' 페이지(0335 ΔV2). */
+  listAllSessions(): SessionListRow[] {
+    return this.listAllSessionsStmt.all() as SessionListRow[]
   }
 
   getSessionById(id: string): (SessionListRow & { last_model: string | null }) | undefined {

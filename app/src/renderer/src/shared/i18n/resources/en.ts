@@ -174,7 +174,11 @@ export const en: typeof ko = {
     renameAria: 'Edit session title',
     empty: 'No saved conversations yet.',
     projectEmpty:
-      'No conversations in this project yet. Send your first message from the input above.'
+      'No conversations in this project yet. Send your first message from the input above.',
+    search: 'Search conversations',
+    searchPlaceholder: 'Search titles or previews…',
+    emptyPinned: 'No pinned conversations.',
+    noMatches: 'No results.'
   },
   window: {
     minimize: 'Minimize',

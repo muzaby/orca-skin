@@ -470,6 +470,23 @@ describe('DbQueries provider_key', () => {
   })
 })
 
+describe('DbQueries listAllSessions (0335 ΔV2)', () => {
+  it('최근 창(LIMIT) 밖까지 숨기지 않은 대화 전체를 최신순으로 돌려준다', () => {
+    const db = dbWithMigrations()
+    for (let i = 0; i < 60; i++) insertSession(db, 's' + i)
+    db.prepare('UPDATE sessions SET updated_at = CAST(substr(id, 2) AS INTEGER)').run()
+    db.prepare("UPDATE sessions SET hidden_at = 1 WHERE id = 's7'").run()
+    const q = new DbQueries(db)
+
+    expect(q.listSessions()).toHaveLength(50)
+    const all = q.listAllSessions().map((row) => row.id)
+    expect(all).toHaveLength(59)
+    expect(all[0]).toBe('s59')
+    expect(all.at(-1)).toBe('s0')
+    expect(all).not.toContain('s7')
+  })
+})
+
 describe('DbQueries pinned (0129)', () => {
   it('세션 고정 토글이 pinned_at 을 시각/null 로 왕복한다', () => {
     const db = dbWithMigrations()
