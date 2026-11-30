@@ -55,7 +55,8 @@ vi.mock('../../features/chat', async () => {
     getActiveChatSession: store.getActiveChatSession,
     useChatSession: (select: (state: ChatState) => unknown) => select(store.getActiveChatSession()),
     useChatBusy: () => store.getActiveChatSession().inflight,
-    useChatRecentsEpoch: () => store.useChatStore.getState().recentsEpoch
+    useChatRecentsEpoch: () => store.useChatStore.getState().recentsEpoch,
+    useFailedNewChatDraftKey: () => store.failedNewChatDraftKey(store.useChatStore.getState())
   }
 })
 vi.mock('../../features/projects', async () => {
@@ -380,4 +381,76 @@ it('returns to latest only on a new visit to the open search session, coalescing
   render()
   expect(leave).not.toHaveBeenCalled()
   expect(page).toHaveBeenCalledTimes(3)
+})
+
+// 0337 D-007 · AC13~AC17: a new-chat draft whose first send failed before a session gets its
+// own `/new/<draft key>` URL, re-sends with the same key, and becomes `/chat/<id>` on success.
+describe('useChatRouteSync — 세션 전 실패 초안의 전용 URL', () => {
+  const failure = (sessionId: string): void => {
+    ingestChatEvent({
+      type: 'error',
+      sessionId,
+      error: { category: 'stream_error', message: 'failed', retryable: false }
+    })
+  }
+  const failFirstSend = (): string => {
+    h.pathname = '/new'
+    render()
+    render()
+    expect(chatActions.send('첫 메시지')).toBe(true)
+    const key = useChatStore.getState().activeKey
+    expect(key.startsWith('draft:')).toBe(true)
+    render()
+    expect(h.navigate).not.toHaveBeenCalled()
+    failure(key)
+    render()
+    return key
+  }
+
+  it('AC13 실패하면 /new/<draft 키>로 바꾼다', () => {
+    const key = failFirstSend()
+    expect(h.navigate.mock.calls).toEqual([[`/new/${key}`, { replace: true }]])
+  })
+
+  it('AC14 /new/<draft 키> 진입은 그 초안을 활성화하고, 없는 키는 /new로 보낸다', () => {
+    const key = failFirstSend()
+    h.pathname = '/agent'
+    render()
+    chatActions.newChat()
+    h.pathname = `/new/${key}`
+    render()
+    expect(useChatStore.getState().activeKey).toBe(key)
+    h.navigate.mockClear()
+    h.pathname = '/new/draft:missing'
+    render()
+    expect(h.navigate.mock.calls).toEqual([['/new', { replace: true }]])
+  })
+
+  it('AC15·AC16 같은 키로 다시 보내고 성공하면 /chat/<세션 ID>로 바꾼다', () => {
+    const key = failFirstSend()
+    h.pathname = `/new/${key}`
+    render()
+    h.navigate.mockClear()
+    const send = (window as unknown as { oo: { chat: { send: ReturnType<typeof vi.fn> } } }).oo.chat
+      .send
+    send.mockClear()
+    expect(chatActions.send('다시 보냄')).toBe(true)
+    expect(send.mock.calls[0][0]).toMatchObject({ clientKey: key })
+    expect(useChatStore.getState().activeKey).toBe(key)
+    render()
+    ingestChatEvent({ type: 'session.updated', sessionId: 'new', patch: {} })
+    render()
+    expect(getActiveChatSession().sessionId).toBe('new')
+    expect(h.navigate.mock.calls).toEqual([['/chat/new', { replace: true }]])
+  })
+
+  it('AC17 /new/<draft 키>에서 /new로 가면 새 초안이 활성이다', () => {
+    const key = failFirstSend()
+    h.pathname = `/new/${key}`
+    render()
+    h.pathname = '/new'
+    render()
+    expect(useChatStore.getState().activeKey).not.toBe(key)
+    expect(getActiveChatSession().sendCount).toBe(0)
+  })
 })
