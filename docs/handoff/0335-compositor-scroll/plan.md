@@ -1059,6 +1059,7 @@ H 표 변경: H3′ = 성공 응답 도착 → 휠 중이어도 즉시 P6, 스�
 | 4 | 기존 oracle 기대값을 EP-13 표 밖에서 바꿨다: `ScrollController.interaction.test.ts`(행 앵커 측정 시점) · `TurnOutputCards.test.ts`·`TranscriptView.harness.test.ts`(스피너 표지) · 가상 키 테스트 4파일(입력 51 → 상한+1) · `measure-spinner-perf.test.mjs` | 📝 EP-13 추가 행 제안 — 각각 D-014·EP-4·EP-5 ③의 직접 결과 | 각 테스트 주석 `0335` |
 
 | 5 | **사용자 실측(2026-11-30)**: 앱 전체 화면에 main-thread scroll repaint 표시. `body { overflow: hidden }`이 뷰포트로 전파돼 뷰포트가 스크롤 상자가 됐다 | ✅ 선조치(사용자 검증 변경 반영) — `body`의 `overflow` 제거 · `#root { overflow: clip }` 추가(`app.css`). 정적 게이트 R8(`html`·`body`의 `overflow` 금지) 추가 · 이전 `app.css:19` red 확인 | Electron 39 실측: 이전 문서 스크롤 높이 3000/창 573·프로그램 스크롤 100px 이동 → 변경 후 573/573·이동 0. body 직속 포털 3곳은 `fixed` |
+| 6 | **ΔV3 D-020 구현(2026-11-30)** — 휠 도중 도착한 이전 대화를 바로 붙임 | ✅ `historyWheelGate`(+test) 삭제 · `chatStore.ts` `readPrevious`/`readSearchEdge`·`useHistoryControls.ts` 를 관문 이전(`ed0dc39`) 코드로 복원 · `history-search.test.ts` ‘0335 D-020’ 3케이스(H3′ 즉시 반영 · H7 실패 즉시 · H8′ 지각 응답 폐기) | Electron `check-transcript-history.mjs` `inertia` 3화면×5: 붙는 프레임 글줄 −0.27~−0.39px, 이후 프레임마다 글줄 이동 = 스크롤 이동(불일치 0.00px), 남은 관성 224px 이어짐, 요청 1·스피너 0 → R-02′ 충족. 같은 스크립트를 직전 커밋(`a44ff15`)에서 돌린 값과 전 시나리오 비교 — 변화는 1px 미만 잡음뿐. 실패 180 은 두 빌드 동일(스크립트의 `prevented` 술어가 D-001 passive 이전 계약 — r1.2 도구 갱신 몫). 이 하네스는 `useHistoryControls` 를 띄우지 않아 직전 빌드에서도 보관이 걸리지 않았다(`inertia` 동일 223.7) — 보관 제거 자체는 store 테스트가 잠근다 |
 
 ### 설계 대비 명시적 차이
 

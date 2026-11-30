@@ -1,5 +1,4 @@
 import { receiptEndsTurn } from '../lib/transcript/turnFailures'
-import { historyWheelGate } from '../lib/transcript/historyWheelGate'
 import { HistoryBodyFailure, readDeferredParts } from '../lib/transcript/deferredBody'
 import type {
   HistoryWindow,
@@ -2942,31 +2941,28 @@ function readSearchEdge(
         failed()
         return
       }
-      // 0335 D-009: commit after the wheel gesture so momentum cannot carry into new rows.
-      historyWheelGate.whenIdle(() => applySearchEdge(reply))
+      let committed = false
+      patch((s, v, e) => {
+        committed = true
+        const part = reply.session.messages.map(fromLoadedMessage)
+        const messages =
+          direction === 'before' ? [...part, ...v.messages] : [...v.messages, ...part]
+        const next = {
+          ...v,
+          messages,
+          generation: reply.session.history.generation,
+          [direction]: reply.session.history[direction],
+          ...(direction === 'before' ? { lastBeforeCursor: edge.cursor } : {}),
+          [stateKey]: undefined,
+          changes: recordChange(v.changes, { kind: 'reset', complete: false })
+        }
+        const updated = { ...e, search: { ...s, view: next } }
+        return direction === 'after' ? joinSearchAtLatest(updated) : updated
+      })
+      const current = getState().sessions[key]
+      if (committed && current)
+        resolveDeferredBodies(key, current.search?.view?.messages ?? current.session.messages)
     }, failed)
-  const applySearchEdge = (reply: Extract<HistoryPageReply, { status: 'ok' }>): void => {
-    let committed = false
-    patch((s, v, e) => {
-      committed = true
-      const part = reply.session.messages.map(fromLoadedMessage)
-      const messages = direction === 'before' ? [...part, ...v.messages] : [...v.messages, ...part]
-      const next = {
-        ...v,
-        messages,
-        generation: reply.session.history.generation,
-        [direction]: reply.session.history[direction],
-        ...(direction === 'before' ? { lastBeforeCursor: edge.cursor } : {}),
-        [stateKey]: undefined,
-        changes: recordChange(v.changes, { kind: 'reset', complete: false })
-      }
-      const updated = { ...e, search: { ...s, view: next } }
-      return direction === 'after' ? joinSearchAtLatest(updated) : updated
-    })
-    const current = getState().sessions[key]
-    if (committed && current)
-      resolveDeferredBodies(key, current.search?.view?.messages ?? current.session.messages)
-  }
   return true
 }
 
@@ -2995,53 +2991,41 @@ function readPrevious(key: string, automatic: HistoryTrigger = false): boolean {
       cursor: edge.cursor
     })
     .then((reply: HistoryPageReply) => {
-      // 0335 D-009: failures report now; a page commits after the wheel gesture ends.
-      // The wait stays inside this chain so the existing catch still sees apply errors.
-      if (reply.status === 'ok' && historyWheelGate.busy())
-        return new Promise<void>((resolve) => historyWheelGate.whenIdle(resolve)).then(() =>
-          applyPrevious(reply)
-        )
-      applyPrevious(reply)
-      return undefined
+      let committed = false
+      patchEntry(key, (entry) => {
+        if (entry.history !== loading || getState().activeKey !== key) return entry
+        if (reply.status !== 'ok') return failed(entry)
+        let rejected = false
+        const session = chatReducer(entry.session, {
+          type: 'PREPEND_HISTORY',
+          messages: reply.session.messages,
+          reachedStart: !reply.session.history.before,
+          diagnostic: (event, count) => {
+            if (event === 'prependRejected') rejected = true
+            transcriptDiagnostic(event, count)
+          }
+        })
+        if (rejected) return failed(entry)
+        committed = true
+        return {
+          ...entry,
+          session,
+          history: {
+            ...history,
+            generation: reply.session.history.generation,
+            before: reply.session.history.before,
+            lastBeforeCursor: edge.cursor,
+            beforeState: undefined
+          }
+        }
+      })
+      if (committed && reply.status === 'ok') resolveDeferredBodies(key, reply.session.messages)
     })
     .catch(() =>
       patchEntry(key, (entry) =>
         entry.history === loading && getState().activeKey === key ? failed(entry) : entry
       )
     )
-  const previous = history
-  const cursor = edge.cursor
-  function applyPrevious(reply: HistoryPageReply): void {
-    let committed = false
-    patchEntry(key, (entry) => {
-      if (entry.history !== loading || getState().activeKey !== key) return entry
-      if (reply.status !== 'ok') return failed(entry)
-      let rejected = false
-      const session = chatReducer(entry.session, {
-        type: 'PREPEND_HISTORY',
-        messages: reply.session.messages,
-        reachedStart: !reply.session.history.before,
-        diagnostic: (event, count) => {
-          if (event === 'prependRejected') rejected = true
-          transcriptDiagnostic(event, count)
-        }
-      })
-      if (rejected) return failed(entry)
-      committed = true
-      return {
-        ...entry,
-        session,
-        history: {
-          ...previous,
-          generation: reply.session.history.generation,
-          before: reply.session.history.before,
-          lastBeforeCursor: cursor,
-          beforeState: undefined
-        }
-      }
-    })
-    if (committed && reply.status === 'ok') resolveDeferredBodies(key, reply.session.messages)
-  }
   return true
 }
 

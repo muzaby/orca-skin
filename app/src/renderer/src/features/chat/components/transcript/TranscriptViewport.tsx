@@ -1012,8 +1012,8 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
       })
       return true
     }
-    // 0335 D-001: passive. Momentum after a prepend is handled by holding the page until the
-    // wheel gesture ends (historyWheelGate), not by cancelling the input.
+    // 0335 D-001: passive. An earlier page joins as soon as it arrives and the remaining
+    // momentum keeps scrolling into it (D-020).
     const onWheel = (event: WheelEvent): void => {
       if (event.deltaY < 0) {
         cancelEntryMotion(el)

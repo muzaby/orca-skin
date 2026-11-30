@@ -8,8 +8,6 @@ import { chatActions, useChatStore, type SessionEntry } from './chatStore'
 import { installChatStoreHarness } from './chatStore.testHarness'
 import * as errors from '../../../shared/errors'
 import { sessionApi } from '../../../shared/api/ipc'
-import { historyWheelGate } from '../lib/transcript/historyWheelGate'
-import { HISTORY_GESTURE_GAP_MS } from '../lib/transcript/historyGesture'
 
 import { saveSearchPosition } from '../lib/transcript/viewport/searchVisit'
 
@@ -318,34 +316,30 @@ describe('search history in the chat store', () => {
     expect(entry('b').history?.before).toEqual(cursor)
     expect(useChatStore.getState().activeKey).toBe('c')
   })
-  describe('0335 EP-7 wheel gesture hold (D-009)', () => {
+  describe('0335 D-020 — an earlier page joins as soon as it arrives', () => {
     afterEach(() => {
       vi.useRealTimers()
     })
-    it('H3/H5 holds an earlier page that arrives during a wheel gesture and commits it after the gap', async () => {
+    it('H3′ commits a page on arrival — no timer has to pass (no gesture hold)', async () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'performance'] })
       const page = vi
         .spyOn(sessionApi, 'page')
         .mockResolvedValueOnce(reply('b', ['m:3'], true, false))
       await chatActions.openSearchHit(locator('b', 'm:3'), false)
-      historyWheelGate.note(performance.now())
       page.mockResolvedValueOnce(reply('b', ['m:1']))
       expect(chatActions.readPrevious('b')).toBe(true)
       await Promise.resolve()
       await Promise.resolve()
-      expect(entry('b').session.messages.map((m) => m.id)).toEqual(['m:3'])
-      expect(entry('b').history?.beforeState).toBe('loading')
-      await vi.advanceTimersByTimeAsync(HISTORY_GESTURE_GAP_MS)
       expect(entry('b').session.messages.map((m) => m.id)).toEqual(['m:1', 'm:3'])
+      expect(entry('b').history?.beforeState).toBeUndefined()
     })
-    it('H7 reports a failed earlier page immediately even during a wheel gesture', async () => {
+    it('H7 reports a failed earlier page immediately', async () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'performance'] })
       const report = vi.spyOn(errors, 'reportError')
       const page = vi
         .spyOn(sessionApi, 'page')
         .mockResolvedValueOnce(reply('b', ['m:3'], true, false))
       await chatActions.openSearchHit(locator('b', 'm:3'), false)
-      historyWheelGate.note(performance.now())
       page.mockResolvedValueOnce({ status: 'unavailable' } as unknown as HistoryPageReply)
       expect(chatActions.readPrevious('b')).toBe(true)
       await Promise.resolve()
@@ -353,19 +347,19 @@ describe('search history in the chat store', () => {
       expect(entry('b').history?.beforeState).toBe('error')
       expect(report).toHaveBeenCalledTimes(1)
     })
-    it('H8 discards a held page when the session changes during the hold', async () => {
-      vi.useFakeTimers({ toFake: ['setTimeout', 'performance'] })
+    it('H8′ discards a reply that arrives after the session changed', async () => {
       const page = vi
         .spyOn(sessionApi, 'page')
         .mockResolvedValueOnce(reply('b', ['m:3'], true, false))
       await chatActions.openSearchHit(locator('b', 'm:3'), false)
-      historyWheelGate.note(performance.now())
-      page.mockResolvedValueOnce(reply('b', ['m:1']))
+      let release: (value: HistoryPageReply) => void = () => undefined
+      page.mockReturnValueOnce(new Promise<HistoryPageReply>((resolve) => (release = resolve)))
       expect(chatActions.readPrevious('b')).toBe(true)
-      await Promise.resolve()
       page.mockResolvedValueOnce(reply('c', ['m:c'], true, true))
       await chatActions.openSearchHit(locator('c', 'm:c'), false)
-      await vi.advanceTimersByTimeAsync(HISTORY_GESTURE_GAP_MS)
+      release(reply('b', ['m:1']))
+      await Promise.resolve()
+      await Promise.resolve()
       expect(entry('b').session.messages.map((m) => m.id)).toEqual(['m:3'])
     })
   })
