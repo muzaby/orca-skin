@@ -30,6 +30,7 @@ import { ChatTile } from '@renderer/features/chat/components/ChatTile'
 import { panelActions } from '@renderer/features/chat/store/rightPanelStore'
 import { SettingsModal } from '@renderer/features/settings/components/SettingsModal'
 import { useSettingsModalStore } from '@renderer/features/settings/store/settingsModalStore'
+import { useAgentStore } from '@renderer/shared/stores/agentStore'
 import { hunksToDiffLines } from '@renderer/shared/compute/diffModel'
 import { installNativeFixture } from '../fixtures/opencode-ui/native'
 import { resetScenario } from '../fixtures/opencode-ui/scenarios'
@@ -281,7 +282,8 @@ const SCROLLER: Record<string, string> = {
   artifactCode: '[data-artifact-viewer-body]',
   artifactMarkdown: '[data-artifact-viewer-body]',
   plan: '[data-plan-task-overview]',
-  composer: 'textarea'
+  composer: 'textarea',
+  settingsRail: 'nav.overflow-y-auto'
 }
 
 // AC16 realistic contexts: the real chat tile with each right-panel tile open.
@@ -302,6 +304,18 @@ const SETUP: Record<string, () => void> = {
   },
   settings: () => {
     installNativeFixture()
+    useSettingsModalStore.getState().show('general')
+  },
+  // AC10: 32 providers so the Rail overflows.
+  settingsRail: () => {
+    installNativeFixture()
+    useAgentStore.setState({
+      agents: Array.from({ length: 32 }, (_, i) => ({
+        key: 'provider-' + i,
+        provider: 'Provider ' + i,
+        adapter: 'opencode'
+      }))
+    } as never)
     useSettingsModalStore.getState().show('general')
   }
 }
@@ -440,6 +454,11 @@ const SURFACES: Record<string, () => React.JSX.Element> = {
       <SettingsModal />
     </TweakProvider>
   ),
+  settingsRail: () => (
+    <TweakProvider>
+      <SettingsModal />
+    </TweakProvider>
+  ),
   // Canary — deliberately breaks K1~K4 so a run can prove the checker sees them
   // (`--surfaces canary`; not in the default list).
   canary: () => (
@@ -519,6 +538,18 @@ declare global {
       scrollTop: number
     }>
     __scrollTop(): number
+    __alignStart(): void
+    __alignStop(): { dev: number; scrollTop: number }[]
+    __focusComposerEnd(): { x: number; y: number }
+    __railState(): {
+      items: number
+      scrollTop: number
+      max: number
+      lastVisible: boolean
+      lastFocused: boolean
+      firstAt: { x: number; y: number }
+    }
+    __focusRailFirst(): void
     __surfaceBoxes(): {
       id: number
       selector: string
@@ -558,6 +589,67 @@ window.__describeNode = function (this: Element) {
   return describe(this)
 }
 window.__scrollTop = () => scroller?.scrollTop ?? -1
+
+/** AC4: per-frame offset between the decoration's first line and the textarea's first text line. */
+let alignSamples: { dev: number; scrollTop: number }[] = []
+let alignOn = false
+window.__alignStart = () => {
+  alignSamples = []
+  alignOn = true
+  const tick = (): void => {
+    if (!alignOn) return
+    const area = document.querySelector<HTMLTextAreaElement>('textarea')
+    const view = document.querySelector<HTMLElement>('[data-composer-decoration-viewport]')
+    const proj = document.querySelector<HTMLElement>('[data-composer-decoration-projection]')
+    if (area && view && proj) {
+      // Where the textarea's first text line is now vs where the decoration's first line is.
+      const box = area.getBoundingClientRect()
+      const textTop =
+        box.top + area.clientTop + parseFloat(getComputedStyle(area).paddingTop) - area.scrollTop
+      alignSamples.push({
+        dev: proj.getBoundingClientRect().top - textTop,
+        scrollTop: area.scrollTop
+      })
+    }
+    requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+}
+window.__alignStop = () => {
+  alignOn = false
+  return alignSamples
+}
+/** AC10: rail facts — last item visible, focused element. */
+window.__railState = () => {
+  const rail = document.querySelector<HTMLElement>('nav.overflow-y-auto')!
+  const items = [...rail.querySelectorAll<HTMLButtonElement>('button')]
+  const last = items.at(-1)!
+  const r = rail.getBoundingClientRect()
+  const l = last.getBoundingClientRect()
+  return {
+    items: items.length,
+    scrollTop: rail.scrollTop,
+    max: rail.scrollHeight - rail.clientHeight,
+    lastVisible: l.top >= r.top - 1 && l.bottom <= r.bottom + 1,
+    lastFocused: document.activeElement === last,
+    firstAt: (() => {
+      const f = items[0].getBoundingClientRect()
+      return { x: Math.round(f.left + 20), y: Math.round(f.top + f.height / 2) }
+    })()
+  }
+}
+window.__focusRailFirst = () => {
+  const rail = document.querySelector<HTMLElement>('nav.overflow-y-auto')!
+  rail.scrollTop = 0
+  rail.querySelector<HTMLButtonElement>('button')!.focus()
+}
+window.__focusComposerEnd = () => {
+  const area = document.querySelector<HTMLTextAreaElement>('textarea')!
+  area.focus()
+  area.setSelectionRange(area.value.length, area.value.length)
+  const r = area.getBoundingClientRect()
+  return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }
+}
 
 /** AC16: visible scroll boxes whose opaque background 0335 added (`scroll-surface*`). */
 window.__surfaceBoxes = () => {

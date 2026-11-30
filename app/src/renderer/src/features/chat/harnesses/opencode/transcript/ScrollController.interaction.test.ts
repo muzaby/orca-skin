@@ -4,6 +4,7 @@ import { installFakeDom, type FakeDom } from '../../../../../shared/ui/renderHar
 import type { ScrollAnchor } from '../../common/transcript/scrollTypes'
 import { OpenCodeScrollController } from './ScrollController'
 import { timelineViewState } from './viewState'
+import * as geometry from '../../../lib/transcript/viewport/scrollGeometry'
 
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
@@ -32,6 +33,52 @@ afterEach(() => {
   vi.useRealTimers()
 })
 describe('OpenCode controller document interaction', () => {
+  // 0335 EP-6 ③: the ancestor style walk runs only for an upward wheel that could unpin.
+  it.each([
+    ['pinned, upward', true, -40, 1],
+    ['not pinned, upward', false, -40, 0],
+    ['pinned, downward', true, 40, 0]
+  ] as const)('EP-6 ③ wheel %s walks ancestors %i time(s)', (_label, pinned, deltaY, walks) => {
+    dom = installFakeDom({ innerWidth: 1200, innerHeight: 900 })
+    vi.stubGlobal('requestAnimationFrame', window.requestAnimationFrame)
+    vi.stubGlobal('cancelAnimationFrame', window.cancelAnimationFrame)
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(): void {}
+        disconnect(): void {}
+      }
+    )
+    const walk = vi.spyOn(geometry, 'nestedScrollConsumes').mockReturnValue(false)
+    const viewport = {
+      scrollTop: 0,
+      scrollHeight: 1000,
+      clientHeight: 200,
+      getBoundingClientRect: () => ({ top: 0, bottom: 200 }),
+      querySelectorAll: () => [],
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn()
+    }
+    const state = timelineViewState('wheel-walk-' + _label)
+    state.setPinned(pinned)
+    dom.render(
+      createElement(OpenCodeScrollController, {
+        sessionKey: 'wheel-walk-' + _label,
+        children: (scroll) => {
+          scroll.scrollRef.current = viewport as unknown as HTMLDivElement
+          scroll.contentRef.current = {} as HTMLDivElement
+          return null
+        }
+      })
+    )
+    const wheel = viewport.addEventListener.mock.calls.find(([type]) => type === 'wheel')![1] as (
+      event: unknown
+    ) => void
+    walk.mockClear()
+    dom.act(() => wheel({ deltaY, target: viewport }))
+    expect(walk).toHaveBeenCalledTimes(walks)
+    walk.mockRestore()
+  })
   // 0335 EP-5 ③: free scrolling measures nothing; the row anchor is captured at scrollend and on unmount.
   it('measures the row anchor only at scrollend and on unmount, never per scroll frame', () => {
     vi.useFakeTimers()

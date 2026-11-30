@@ -31,6 +31,7 @@ export const SURFACES = [
   'plan',
   'composer',
   'settings',
+  'settingsRail',
   'chatTile',
   'chatTile-plan',
   'chatTile-subagent',
