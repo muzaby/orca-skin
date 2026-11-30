@@ -9,6 +9,7 @@ import { PinnedProjectChildren, PinnedProjectsSectionView } from './PinnedProjec
 import { SessionListView } from './SessionList'
 import { AllSessionsScreen } from './AllSessionsView'
 import { RECENT_NAV_LIMIT } from '../lib/recentNavLimit'
+import { formatRelativeDay } from '../../../shared/i18n'
 import { ProjectSessionsPanel } from './ProjectSessionsPanel'
 import { ArcSpinner } from '../../../shared/ui/ArcSpinner'
 import { SessionRow, type AgentAppearanceResolver } from './SessionRow'
@@ -525,6 +526,13 @@ describe('0335 ΔV2 — all-conversations page', () => {
     const titles = (html.match(/title-\d+/g) ?? []).filter((t, i, a) => a.indexOf(t) === i)
     expect(titles).toHaveLength(RECENT_NAV_LIMIT + 10)
     expect(titles[3]).toBe('title-3')
+  })
+
+  it('shows each row\'s date on the right like the artifacts catalog', () => {
+    const $ = screen([session('a', 'alpha', { updatedAt: Date.UTC(2024, 0, 2) })])
+    const date = $('[data-context="project-session"] button > span').last()
+    expect(date.attr('class')).toContain('@[560px]/catalog:block')
+    expect(date.text()).toBe(formatRelativeDay(Date.UTC(2024, 0, 2), 'ko'))
   })
 
   it('renders loading, then the empty state', () => {

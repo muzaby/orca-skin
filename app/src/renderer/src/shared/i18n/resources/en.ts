@@ -176,7 +176,7 @@ export const en: typeof ko = {
     projectEmpty:
       'No conversations in this project yet. Send your first message from the input above.',
     search: 'Search conversations',
-    searchPlaceholder: 'Search titles or previews…',
+    searchPlaceholder: 'Search titles or messages…',
     emptyPinned: 'No pinned conversations.',
     noMatches: 'No results.'
   },
