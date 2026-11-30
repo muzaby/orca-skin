@@ -245,10 +245,15 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
   const activeAnchorRef = useRef<AnchorTarget | null>(null)
   const restingAnchorRef = useRef<AnchorTarget | null>(null)
   const anchorScrollTop = useRef<number | null>(null)
-  const captureRestingAnchor = useCallback((element: HTMLElement): void => {
-    restingAnchorRef.current = captureAnchor(element)
-    anchorScrollTop.current = restingAnchorRef.current ? element.scrollTop : null
-  }, [])
+  // 0335 D-021: `light` skips the caret hit test (scroll frames anchor on the top part's first
+  // glyph); the precise glyph anchor is taken at scrollend and before known layout changes.
+  const captureRestingAnchor = useCallback(
+    (element: HTMLElement, mode: 'precise' | 'light' = 'precise'): void => {
+      restingAnchorRef.current = captureAnchor(element, mode === 'light' ? null : undefined)
+      anchorScrollTop.current = restingAnchorRef.current ? element.scrollTop : null
+    },
+    []
+  )
   const readingPositionMoved = useCallback((el: HTMLElement): boolean => {
     const expected = anchorScrollTop.current
     const actual = el.scrollTop
@@ -1064,7 +1069,7 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
       gesture.userScroll()
       cancel()
       if (!interruptedAnchorLayout.current && !isPinnedRef.current?.()) {
-        captureRestingAnchor(el)
+        captureRestingAnchor(el, 'light')
       }
       if (
         !requestHead() &&
@@ -1075,12 +1080,18 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
         requestAnimationFrame(() => requestHead())
       }
     }
+    // 0335 D-021: the precise glyph anchor once the scroll settles.
+    const onScrollEnd = (): void => {
+      if (selfWritingScrollRef.current || entryMoving(el) || isCorrecting(el)) return
+      if (!interruptedAnchorLayout.current && !isPinnedRef.current?.()) captureRestingAnchor(el)
+    }
     const wheelListener = historyEnabled ? onWheel : interrupt
     el.addEventListener('wheel', wheelListener, { passive: true })
     el.addEventListener('touchstart', interrupt, { passive: true })
     el.addEventListener('pointerdown', interrupt, { passive: true })
     el.addEventListener('keydown', onKeyDownCancel)
     el.addEventListener('scroll', onScroll, { passive: true })
+    el.addEventListener('scrollend', onScrollEnd, { passive: true })
     return () => {
       if (settleFrame.current !== null) {
         cancelAnimationFrame(settleFrame.current)
@@ -1093,6 +1104,7 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
       el.removeEventListener('pointerdown', interrupt)
       el.removeEventListener('keydown', onKeyDownCancel)
       el.removeEventListener('scroll', onScroll)
+      el.removeEventListener('scrollend', onScrollEnd)
     }
   }, [
     captureRestingAnchor,

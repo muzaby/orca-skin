@@ -528,7 +528,7 @@ describe('0335 ΔV2 — all-conversations page', () => {
     expect(titles[3]).toBe('title-3')
   })
 
-  it('shows each row\'s date on the right like the artifacts catalog', () => {
+  it("shows each row's date on the right like the artifacts catalog", () => {
     const $ = screen([session('a', 'alpha', { updatedAt: Date.UTC(2024, 0, 2) })])
     const date = $('[data-context="project-session"] button > span').last()
     expect(date.attr('class')).toContain('@[560px]/catalog:block')
