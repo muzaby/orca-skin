@@ -18,9 +18,9 @@ export function ShimmerText({
       <span className="epitaxy-shine-base">{children}</span>
       <span
         aria-hidden="true"
-        className="epitaxy-shine-window pointer-events-none absolute inset-0 overflow-hidden"
+        className="epitaxy-shine-window pointer-events-none absolute inset-y-0 overflow-hidden"
       >
-        <span className={`epitaxy-shine-copy absolute inset-0 ${className}`}>{children}</span>
+        <span className={`epitaxy-shine-copy absolute inset-y-0 ${className}`}>{children}</span>
       </span>
     </span>
   )

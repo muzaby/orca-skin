@@ -160,33 +160,45 @@
    stay ink3, an aria-hidden ink copy sits inside a window that moves left→right while the copy
    moves the opposite way, so the bright band slides over fixed glyphs. Both animations share one
    start and one timeline; the window's soft edges are a static mask that moves with it. */
+/* Same geometry as the pre-0335 background-position shimmer (0335 `look`): that gradient tile
+   was 2× the text wide with the band at 35%→50%→65% and moved 4× the text per 1.6s, so a band
+   crosses every 0.8s. The window is 4× the text (left -200%) with that tile repeated as a mask;
+   moving it 2× the text (50% of itself) per 0.8s loops seamlessly. The copy cancels the move. */
 @keyframes epitaxy-shine-window {
   0% {
-    transform: translateX(-100%);
+    transform: translateX(0);
   }
   100% {
-    transform: translateX(100%);
+    transform: translateX(50%);
   }
 }
 @keyframes epitaxy-shine-copy {
   0% {
-    transform: translateX(100%);
+    transform: translateX(0);
   }
   100% {
-    transform: translateX(-100%);
+    transform: translateX(-200%);
   }
 }
 @utility epitaxy-shine-base {
   color: var(--color-ink3);
 }
 @utility epitaxy-shine-window {
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 50%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 50%, transparent 100%);
-  animation: epitaxy-shine-window 1.6s linear infinite;
+  left: -200%;
+  width: 400%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 35%, #000 50%, transparent 65%);
+  mask-image: linear-gradient(90deg, transparent 35%, #000 50%, transparent 65%);
+  -webkit-mask-size: 50% 100%;
+  mask-size: 50% 100%;
+  -webkit-mask-repeat: repeat-x;
+  mask-repeat: repeat-x;
+  animation: epitaxy-shine-window 0.8s linear infinite;
 }
 @utility epitaxy-shine-copy {
+  left: 50%;
+  width: 25%;
   color: var(--color-ink);
-  animation: epitaxy-shine-copy 1.6s linear infinite;
+  animation: epitaxy-shine-copy 0.8s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
   .epitaxy-shine-base {

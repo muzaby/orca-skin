@@ -1,0 +1,131 @@
+// 0335 R-06 `look` pure comparison. Bitmaps are Electron `nativeImage.toBitmap()` BGRA buffers.
+
+const at = (bmp, w, x, y) => (y * w + x) * 4
+const diff = (a, b, i) =>
+  Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2]))
+
+/** Band pixels differ from the static glyphs by more than glyph antialiasing does (≤32 measured). */
+export const BAND_THRESHOLD = 40
+
+/** Horizontal centroid of the band (pixels brighter/darker than the static glyphs), or null. */
+export function bandCenter(frame, still, w, h) {
+  let sum = 0
+  let weighted = 0
+  for (let x = 0; x < w; x++)
+    for (let y = 0; y < h; y++) {
+      const v = diff(frame, still, at(frame, w, x, y))
+      if (v <= BAND_THRESHOLD) continue
+      sum += v
+      weighted += v * x
+    }
+  return sum ? weighted / sum : null
+}
+
+/**
+ * Spinner match line after the blur. Measured (0335 r1.2): antialiasing-only frames ≥98.69%,
+ * the same frames shifted 1px ≤96.25% — 97.5% separates them.
+ */
+export const SPARK_SAME = 0.975
+
+/** Luminance after a 3×3 box blur — absorbs edge antialiasing, keeps shape and position. */
+export function blurredLuma(bmp, w, h) {
+  const luma = new Float32Array(w * h)
+  for (let i = 0; i < w * h; i++) {
+    const o = i * 4
+    luma[i] = 0.114 * bmp[o] + 0.587 * bmp[o + 1] + 0.299 * bmp[o + 2]
+  }
+  const out = new Float32Array(w * h)
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      let sum = 0
+      let n = 0
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx
+          const yy = y + dy
+          if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue
+          sum += luma[yy * w + xx]
+          n++
+        }
+      out[y * w + x] = sum / n
+    }
+  return out
+}
+
+/** Share of blurred-luminance pixels within `tolerance`. */
+export function sameShareBlurred(a, b, w, h, tolerance = 8) {
+  const x = blurredLuma(a, w, h)
+  const y = blurredLuma(b, w, h)
+  let same = 0
+  for (let i = 0; i < w * h; i++) if (Math.abs(x[i] - y[i]) <= tolerance) same++
+  return same / (w * h)
+}
+
+/** Outer radius of whatever is drawn around the box centre, scanning right along the middle row. */
+export function outerRadius(frame, w, h, background, threshold = 6) {
+  const cy = Math.floor(h / 2)
+  const cx = Math.floor(w / 2)
+  let r = 0
+  for (let x = cx; x < w; x++) {
+    const i = at(frame, w, x, cy)
+    const d = Math.max(
+      Math.abs(frame[i] - background[0]),
+      Math.abs(frame[i + 1] - background[1]),
+      Math.abs(frame[i + 2] - background[2])
+    )
+    if (d > threshold) r = x - cx
+  }
+  return r
+}
+
+/** Share of pixels whose largest channel difference is at most `tolerance`. */
+export function sameShare(a, b, w, h, tolerance = 8) {
+  let same = 0
+  for (let i = 0; i < w * h * 4; i += 4) if (diff(a, b, i) <= tolerance) same++
+  return same / (w * h)
+}
+
+/**
+ * R-06: shimmer band centre within ±8% of the text box width at each phase (or no band in both);
+ * beacon outer radius within ±1px; spinner ≥`SPARK_SAME` of pixels within 8 after a 3×3 blur
+ * (edge antialiasing differs between vector and composited raster); reduced-motion shimmer
+ * ≥99% within 8 of plain ink2 text after the blur.
+ */
+export function judgeLook(base, current) {
+  const rows = []
+  for (const phase of Object.keys(current.shimmer)) {
+    const w = current.width.shimmer
+    const h = current.height.shimmer
+    const a = bandCenter(base.shimmer[phase], base.still, w, h)
+    const b = bandCenter(current.shimmer[phase], current.still, w, h)
+    // Band off-screen in both (phase between crossings) is a match.
+    const ok =
+      (a === null && b === null) || (a !== null && b !== null && Math.abs(a - b) <= 0.08 * w)
+    rows.push({ what: 'shimmer', phase, base: a, current: b, limit: 0.08 * w, ok })
+  }
+  for (const phase of Object.keys(current.beacon)) {
+    const w = current.width.beacon
+    const h = current.height.beacon
+    const a = outerRadius(base.beacon[phase], w, h, base.background)
+    const b = outerRadius(current.beacon[phase], w, h, current.background)
+    rows.push({ what: 'beacon', phase, base: a, current: b, limit: 1, ok: Math.abs(a - b) <= 1 })
+  }
+  for (const phase of Object.keys(current.spark)) {
+    const share = sameShareBlurred(
+      base.spark[phase],
+      current.spark[phase],
+      current.width.spark,
+      current.height.spark
+    )
+    rows.push({ what: 'spark', phase, share, limit: SPARK_SAME, ok: share >= SPARK_SAME })
+  }
+  // Reduced motion is static ink2 (R-06): compare with plain ink2 text in the same tree.
+  const reduced = sameShareBlurred(
+    current.ink2,
+    current.reduced,
+    current.width.shimmer,
+    current.height.shimmer
+  )
+  rows.push({ what: 'shimmer reduced-motion', share: reduced, limit: 0.99, ok: reduced >= 0.99 })
+  return { rows, pass: rows.every((r) => r.ok) }
+}

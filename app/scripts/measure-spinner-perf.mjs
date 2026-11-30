@@ -99,7 +99,7 @@ export function buildSpinnerMarkup(referenceSvg) {
     })
     .join('')
   return (
-    '<span aria-hidden="true" data-spark-spinner="" class="relative inline-block h-[14px] w-[14px] ">' +
+    '<span aria-hidden="true" data-spark-spinner="" class="relative block h-[14px] w-[14px] ">' +
     `${inner}</span>`
   )
 }
