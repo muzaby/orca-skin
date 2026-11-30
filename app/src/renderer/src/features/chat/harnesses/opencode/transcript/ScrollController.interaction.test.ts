@@ -45,8 +45,12 @@ describe('OpenCode controller document interaction', () => {
     vi.stubGlobal(
       'ResizeObserver',
       class {
-        observe(): void {}
-        disconnect(): void {}
+        observe(): void {
+          /* explicit fixture geometry */
+        }
+        disconnect(): void {
+          /* no native observer */
+        }
       }
     )
     const walk = vi.spyOn(geometry, 'nestedScrollConsumes').mockReturnValue(false)
@@ -61,16 +65,15 @@ describe('OpenCode controller document interaction', () => {
     }
     const state = timelineViewState('wheel-walk-' + _label)
     state.setPinned(pinned)
-    dom.render(
-      createElement(OpenCodeScrollController, {
-        sessionKey: 'wheel-walk-' + _label,
-        children: (scroll) => {
-          scroll.scrollRef.current = viewport as unknown as HTMLDivElement
-          scroll.contentRef.current = {} as HTMLDivElement
-          return null
-        }
-      })
-    )
+    const props: Parameters<typeof OpenCodeScrollController>[0] = {
+      sessionKey: 'wheel-walk-' + _label,
+      children: (scroll) => {
+        scroll.scrollRef.current = viewport as unknown as HTMLDivElement
+        scroll.contentRef.current = {} as HTMLDivElement
+        return null
+      }
+    }
+    dom.render(createElement(OpenCodeScrollController, props))
     const wheel = viewport.addEventListener.mock.calls.find(([type]) => type === 'wheel')![1] as (
       event: unknown
     ) => void

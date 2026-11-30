@@ -28,9 +28,9 @@ afterEach(() => {
 // another box or the plan box itself does not measure (the overlay moves with the content).
 it('EP-5 ⑤ measures on a visibility change, never on another box or the plan box scrolling', () => {
   dom = installFakeDom({ innerWidth: 1200, innerHeight: 800 })
-  let frame: (() => void) | undefined
+  const pending: { frame?: () => void } = {}
   vi.stubGlobal('requestAnimationFrame', (f: () => void) => {
-    frame = f
+    pending.frame = f
     return 1
   })
   vi.stubGlobal('cancelAnimationFrame', vi.fn())
@@ -89,18 +89,18 @@ it('EP-5 ⑤ measures on a visibility change, never on another box or the plan b
     return null
   }
   dom.render(createElement(Probe))
-  frame?.()
-  frame = undefined
+  pending.frame?.()
+  pending.frame = undefined
   scroller.getBoundingClientRect.mockClear()
 
   expect(windowListeners).not.toContain('scroll')
   // Another box scrolls: no window scroll listener exists to hear it (asserted above).
   // The plan box scrolls without a visibility change: no measurement scheduled.
   scrollerListeners.scroll?.()
-  expect(frame).toBeUndefined()
+  expect(pending.frame).toBeUndefined()
   expect(scroller.getBoundingClientRect).not.toHaveBeenCalled()
   // A block enters the plan viewport: one measurement.
   reportVisibility([{ target: blockElement, isIntersecting: true }])
-  frame?.()
+  ;(pending.frame as (() => void) | undefined)?.()
   expect(scroller.getBoundingClientRect).toHaveBeenCalledTimes(1)
 })
