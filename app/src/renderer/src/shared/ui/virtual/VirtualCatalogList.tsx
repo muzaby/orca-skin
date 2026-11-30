@@ -5,6 +5,7 @@ import { useRowScrollAnchor } from './useRowScrollAnchor'
 import { useVirtualRows } from './useVirtualRows'
 import { useProgressiveRows } from './useProgressiveRows'
 import { PROGRESSIVE_ROWS_LIMIT } from './limits'
+import { ProgressiveBlocks } from './ProgressiveBlocks'
 
 export interface CatalogRowPosition {
   ref: (element: HTMLLIElement | null) => void
@@ -33,12 +34,13 @@ function ProgressiveCatalog<Item>({ items, renderRow }: CatalogListProps<Item>):
   return (
     <>
       <ul className="m-0 list-none divide-y divide-border p-0" data-progressive-rows={rendered}>
-        {items.slice(0, rendered).map((item) => renderRow(item))}
+        <ProgressiveBlocks items={items} rendered={rendered} renderRow={renderRow} />
       </ul>
       {rendered < items.length && (
         <div
           ref={sentinel}
           aria-hidden="true"
+          data-progressive-pending=""
           style={{ height: (items.length - rendered) * estimateCatalogRow() }}
         />
       )}

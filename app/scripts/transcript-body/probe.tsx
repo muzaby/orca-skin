@@ -39,6 +39,8 @@ interface LongFrame extends PerformanceEntry {
     invoker: string
     duration: number
     forcedStyleAndLayoutDuration: number
+    sourceURL: string
+    sourceFunctionName: string
   }[]
 }
 const tasks: PerformanceEntry[] = []
@@ -368,7 +370,10 @@ async function measure(budget: number): Promise<unknown> {
           scripts: f.scripts.map((s) => ({
             invoker: s.invoker,
             duration: s.duration,
-            forcedLayout: s.forcedStyleAndLayoutDuration
+            forcedLayout: s.forcedStyleAndLayoutDuration,
+            // 0335 EP-14: the owner (file · function) of each script in a long frame.
+            sourceURL: s.sourceURL,
+            sourceFunctionName: s.sourceFunctionName
           }))
         }
       })
