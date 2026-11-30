@@ -70,9 +70,13 @@ function frames(events) {
       if (e.name !== name || e.ph === 'E') continue
       const b = bucket(e.ts)
       if (seen.has(b)) continue
-      // A marker in the same frame or the frame just before (the event fires during input,
-      // its paint lands in that frame's or the next lifecycle).
-      const m = new Set([...(marks.get(b) || []), ...(marks.get(b - 1) || [])])
+      // Markers up to two frames back: a mounted row is measured (ResizeObserver) and repainted
+      // a frame or two after the mutation that mounted it — same window as K4's raster.
+      const m = new Set([
+        ...(marks.get(b) || []),
+        ...(marks.get(b - 1) || []),
+        ...(marks.get(b - 2) || [])
+      ])
       seen.set(b, { rows: m.has('oo:rows'), hover: m.has('oo:hover'), nodes: [] })
     }
     for (const e of events) {
@@ -138,18 +142,29 @@ async function layerFacts(dbg, wc) {
   const scrollRects = []
   const reasons = []
   for (const layer of layers) {
-    for (const r of layer.scrollRects || [])
-      scrollRects.push({ type: r.type, owner: await owner(layer, r.rect) })
+    for (const r of layer.scrollRects || []) {
+      const x = Math.round(layer.offsetX + r.rect.x + r.rect.width / 2)
+      const y = Math.round(layer.offsetY + r.rect.y + r.rect.height / 2)
+      scrollRects.push({
+        type: r.type,
+        owner: await owner(layer, r.rect),
+        rect: {
+          x: Math.round(layer.offsetX + r.rect.x),
+          y: Math.round(layer.offsetY + r.rect.y),
+          width: Math.round(r.rect.width),
+          height: Math.round(r.rect.height)
+        },
+        at: await wc.executeJavaScript(`window.__describePoint(${x}, ${y})`)
+      })
+    }
     try {
       const { compositingReasonIds = [] } = await dbg.sendCommand('LayerTree.compositingReasons', {
         layerId: layer.layerId
       })
-      const forced = compositingReasonIds.filter((id) =>
-        /WillChange|3D|Backface|Perspective/.test(id)
-      )
-      if (forced.length)
+      // Every reason is recorded; the judge allows only the plan's EP-3 set (fail-closed).
+      if (compositingReasonIds.length)
         reasons.push({
-          reasons: forced,
+          reasons: compositingReasonIds,
           owner: await owner(layer, { x: 0, y: 0, width: layer.width, height: layer.height })
         })
     } catch {
@@ -218,7 +233,23 @@ app.whenReady().then(async () => {
       consoleErrors = []
       await win.loadURL(origin + '/index.html')
       await sleep(200)
-      const info = await wc.executeJavaScript(`window.__mount(${JSON.stringify(surface)})`)
+      let info
+      try {
+        info = await wc.executeJavaScript(`window.__mount(${JSON.stringify(surface)})`)
+      } catch (error) {
+        // A surface that throws while mounting is a coverage failure, not the end of the run.
+        records.push({
+          surface,
+          error: String(error),
+          consoleErrors,
+          scroller: null,
+          scrollRects: [],
+          forced: [],
+          wheel: null,
+          idlePaint: 0
+        })
+        continue
+      }
       // Triage hook: `OO_PROBE_EVAL=<js>` runs after mount to bisect a finding's cause.
       const evalResult = process.env.OO_PROBE_EVAL
         ? await wc.executeJavaScript(process.env.OO_PROBE_EVAL)

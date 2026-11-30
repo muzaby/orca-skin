@@ -4,11 +4,22 @@
 // Baselines come from the control surface (a plain opaque overflow box): what the browser
 // itself does for any scroller — e.g. painting the scrollbar as it appears — is the floor.
 
+/**
+ * Plan §10 EP-3 allowed compositing reasons (CDP ids) + `StickyPosition` (composited sticky —
+ * what keeps a sticky header from repainting) and `BackdropFilter` (modal overlay blur): both
+ * compositor-side, neither a forcing token (ΔV6.5).
+ */
+export const ALLOWED_REASON =
+  /^(Root|RootScroller|OverflowScrolling|Scrollbar|Viewport|Overlap|Squashing\w*|ActiveTransformAnimation|ActiveOpacityAnimation|StickyPosition|BackdropFilter)$/
+
 /** K4: raster tasks per wheel step (outside row-mount frames) allowed relative to the control. */
 export const rasterLimit = (controlPerStep) => controlPerStep * 3 + 5
 
+// `surface` may end in `*` to cover a family (e.g. every `chatTile-*` panel surface).
+const surfaceMatches = (pattern, surface) =>
+  pattern.endsWith('*') ? surface.startsWith(pattern.slice(0, -1)) : pattern === surface
 const entryMatches = (entry, finding) =>
-  entry.surface === finding.surface &&
+  surfaceMatches(entry.surface, finding.surface) &&
   entry.kind === finding.kind &&
   `${finding.owner ?? ''} ${finding.detail ?? ''}`.includes(entry.match)
 
@@ -20,7 +31,9 @@ const unattributed = (list) => list.filter((f) => !f.rows && !f.hover)
  * @param {Array<{surface:string,kind:string,match:string,reason:string}>} expected
  * @param {string} control  the control surface name (baselines for K3·K4)
  */
-export function judgeSurfaces(records, expected, control = 'control') {
+export function judgeSurfaces(input, expected, control = 'control') {
+  // A surface that failed to mount has no measurement — coverage reports it.
+  const records = input.filter((r) => r.wheel)
   const findings = []
   const base = records.find((r) => r.surface === control)
   // K4 uses raster that no row mount explains (`rasterOutsideRows`; plain `raster` if absent).
@@ -33,8 +46,12 @@ export function judgeSurfaces(records, expected, control = 'control') {
   for (const r of records) {
     const add = (kind, owner, detail, auto) =>
       findings.push({ surface: r.surface, kind, owner, detail, auto })
-    for (const s of r.scrollRects ?? []) add('K1', s.owner, s.type)
-    for (const f of r.forced ?? []) add('K2', f.owner, f.reasons.join(','))
+    for (const s of r.scrollRects ?? []) add('K1', s.at || s.owner, s.type)
+    for (const f of r.forced ?? []) {
+      // Plan §10 EP-3: allowed set; anything else (forbidden or unknown) is red (fail-closed).
+      const bad = f.reasons.filter((id) => !ALLOWED_REASON.test(id))
+      if (bad.length) add('K2', f.owner, bad.join(','))
+    }
     for (const what of ['paint', 'layout']) {
       const list = r.wheel?.[what] ?? []
       const rows = list.filter((f) => f.rows).length
@@ -51,6 +68,8 @@ export function judgeSurfaces(records, expected, control = 'control') {
         )
       }
     }
+    if (r.scroller && r.wheel?.steps && !r.wheel.frames)
+      add('K3', r.scroller, 'empty trace (no frames recorded)')
     if (r.wheel?.steps && r.surface !== control) {
       const perStep = rasterOf(r.wheel)
       if (perStep > rasterLimit(controlPerStep))

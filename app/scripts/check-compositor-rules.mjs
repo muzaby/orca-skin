@@ -12,6 +12,8 @@
 // R6 범위 안 모르는 파일 형식
 // R7 overflow auto/scroll 클래스 문자열은 불투명 배경(scroll-surface · 불투명 표면 토큰)과 함께
 // R8 html·body 에 overflow 를 두지 않는다(뷰포트 스크롤 상자 방지 — #root 가 clip 한다)
+// R10 overflow …-scroll 금지 — 늘 있는 스크롤바 트랙이 둥근 클립 안에서 메인 스레드 스크롤 영역이
+//    된다(0335 r1.2 실측: 계획 패널 타일). `auto` 를 쓴다.
 // R9 scrollbar-gutter 금지 — 불투명 스크롤 상자도 휠 한 칸마다 보이는 영역을 다시 래스터한다
 //    (0335 r1.2 실측: 32.6/step vs 0.5). 자리를 비워 두려면 overflow-y: scroll(투명 트랙).
 //
@@ -113,6 +115,8 @@ export function checkCss(file, text) {
   for (const m of body.matchAll(/(^|[},\s])(html|body)\s*(,[^{]*)?\{([^}]*)\}/g))
     if (/(^|[;\s])overflow(-[xy])?\s*:\s*(?!visible)/.test(m[4]))
       found.push({ file, line: lineOf(body, m.index), rule: 'R8', detail: `${m[2]} overflow` })
+  for (const m of body.matchAll(/overflow(?:-[xy])?\s*:\s*scroll\b/g))
+    found.push({ file, line: lineOf(body, m.index), rule: 'R10', detail: m[0] })
   for (const m of body.matchAll(/scrollbar-gutter/g))
     found.push({ file, line: lineOf(body, m.index), rule: 'R9', detail: m[0] })
   for (const m of body.matchAll(/background-attachment\s*:\s*fixed/g))
@@ -220,6 +224,8 @@ export function checkSource(file, text) {
       const raw = node.getText()
       for (const token of LAYER_TOKENS)
         if (raw.includes(token)) found.push({ file, line: at(node), rule: 'R2', detail: token })
+      if (/(?<![\w-])(?:\[&_pre\]:)?overflow(?:-[xy])?-scroll(?![\w-])/.test(raw))
+        found.push({ file, line: at(node), rule: 'R10', detail: 'overflow scroll class' })
       if (/scrollbar-gutter|scrollbarGutter/.test(raw))
         found.push({ file, line: at(node), rule: 'R9', detail: 'scrollbar-gutter' })
       if (OVERFLOW.test(raw) && !OPAQUE_BACKGROUNDS.test(raw))
