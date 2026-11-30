@@ -75,8 +75,8 @@ export const SessionListView = memo(function SessionListView({
           renameable={false}
         />
       ))}
-      {/* 0335 D-016: at most RECENT_NAV_LIMIT rows and no virtualization; more go to /sessions. */}
-      {recent.visible.map((s) => (
+      {/* 0335 D-016: at most RECENT_NAV_LIMIT rows and no virtualization; "더 보기" always opens /sessions. */}
+      {recent.map((s) => (
         <SessionRow
           key={s.id}
           session={s}
@@ -89,7 +89,7 @@ export const SessionListView = memo(function SessionListView({
           pinned={isPinnedSession(s)}
         />
       ))}
-      {recent.hasMore && onShowAll && (
+      {onShowAll && (
         <button
           type="button"
           data-behavior="recents:show-all"

@@ -460,7 +460,8 @@ describe('0335 D-016 · EP-17 — Nav recents cap and the all-conversations page
     Array.from({ length: n }, (_, i) => session('s' + i, 'title-' + i))
   it.each([
     [0, 0, false],
-    [50, 50, false],
+    [1, 1, true],
+    [50, 50, true],
     [51, 50, true],
     [300, 50, true]
   ])('renders %i recents as %i rows, show-all=%s', (n, rows, more) => {
@@ -481,6 +482,7 @@ describe('0335 D-016 · EP-17 — Nav recents cap and the all-conversations page
     const titles = (html.match(/title-\d+/g) ?? []).filter((t, i, a) => a.indexOf(t) === i)
     expect(titles).toHaveLength(rows)
     if (rows) expect(titles.at(-1)).toBe('title-' + (rows - 1))
+    // D-016: "더 보기" is always shown under the recents (0 recents → empty state only).
     expect($('[data-behavior="recents:show-all"]')).toHaveLength(more ? 1 : 0)
   })
 })
