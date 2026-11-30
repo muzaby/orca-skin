@@ -634,6 +634,47 @@ UpdateBootGate.publish → UpdateController.setBootGate → broadcastUpdateState
 
 ---
 
+## [구현자 기입] r2 — ΔV1 (verify 1 정정)
+
+### 설계 리뷰
+- ΔV1 그대로 — B11′·B12′ 입력 3개만 더했고 코드 변경 0(입력이 처음부터 green — 규칙을 코드가 이미 지킨다).
+
+### 강제 지점 전수 (§10 대조)
+| Pair | §10이 적은 지점 | 닫은 지점 | 자리별 oracle 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| VP-04 | B1~B10 · B11′ · B12′ (14 분기) | 14/14 | `update-boot-gate.test.ts` — 'B11′ 설치 포트가 예외를 던지면 internal-error 와 같이 연다' · 'B12′ 설치 중 호스트 실패로 연 뒤 다운로드가 끝나도(ok=…) 설치·복귀·추가 알림이 없다'(ok true·false 2입력) · 기존 B1~B12 | — |
+| VP-01 | EP-01′ 6 | 6/6 | `generalTab.autoUpdate.test.ts` 두 케이스(verify 1 V01~V05 red + 이번 `:26` 변이 red) | — |
+| VP-02·03·06·07·08·09 | EP-02′ 2 · 03′ 1 · 06′ 2 · 08′ 8 · 09′ 9 | 22/22 | verify 1 좌표 그대로(코드 불변) | — |
+
+### 이번 라운드 수정의 잠금
+| 심은 결함 | 출처 | 결과 |
+|---|---|---|
+| `update-boot-gate.ts:127` 다운로드 뒤 가드 제거(R2-B08h) | ΔV1 등록 변이 | red — 2 failed(B12′ 두 입력) |
+| `:142-147` 설치 try/catch 제거(R2-B11b) | ΔV1 등록 변이 | red — 1 failed(B11′) |
+| `useAutoUpdateSetting.ts:26` 낙관 반영을 옛 값으로(R2-E01-26) | sweep — EP-01′ 새 자리 | red — '저장된 꺼짐을 보여 주고…' |
+
+- 검산: `선택 증거 2 · 인용 변이 0 · 새 oracle 0 · sweep 1 = 표 행 3`. sweep 범위 = ΔV1이 새로 열거한 항목(B11′·B12′ 분기 2 · EP-01′ 새 자리 `:26` 1) 3/3 — 나머지 자리는 verify 1 ⑦ 전수(87)에서 잠김 확인. spec·결과 [`impl-r2/`](impl-r2/).
+
+### Product/UX 파생 검토
+- 해당 없음 — 사용자 관측 동작 불변(테스트만 추가).
+
+### 놓친 잠재 문제 + 대응
+- 없음.
+
+### 구현 보고
+| 항목 | 내용 |
+|---|---|
+| 변경 | `update-boot-gate.test.ts` 입력 3 |
+| gate | 가드 6종 OK(compositor-rules 발견 4·허용 4 · test-budgets 18 suites) · `eslint ./src ./scripts` 0 error·19 warning(이번 변경 파일 0 — prettier 정리 뒤 재실행) · typecheck 0 · 필터 없는 vitest 1,202파일 중 실패 2 — `claude-input.cli.integration` 8(root CLI 기준선) · `test-environment.hostile` 1(내부 `discovery-cache` 간헐 — 단독 2회 8/8, 손대지 않은 파일, r1.2 보고와 같은 관측) + `discovery-cache.test.ts` 1(같은 간헐) · `node --test` 1,269/1,269 · build·smoke-hosts·smoke-preload exit 0 |
+| AC | AC1~AC18 ✅(각 좌표 이번 턴 필터 실행 green) · AC19 ⚠️ 사람 실기 |
+| 합계 검산 | `✅ 18 · ⚠️ 1 · ❌ 0 = 총 19` |
+| 대상 커밋 | `(r2 구현 — 검증자 기입)` |
+
+### Review Signals — 사실만
+- verify 1 확장 2건은 입력 부재였고 코드는 맞았다. 현재 라운드·impl 턴: `r2`.
+
+---
+
 ## [검증자 기입] 파생 이슈
 
 | # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |
