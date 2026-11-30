@@ -101,6 +101,7 @@ export const ko = {
     create: '만들기',
     count: '{{count}}개',
     loading: '불러오는 중…',
+    retry: '다시 시도',
     description: '설명',
     noDescription: '설명이 없습니다.',
     menu: '메뉴'

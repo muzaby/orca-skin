@@ -101,6 +101,7 @@ export const en: typeof ko = {
     create: 'Create',
     count: '{{count}}',
     loading: 'Loading…',
+    retry: 'Try again',
     description: 'Description',
     noDescription: 'No description.',
     menu: 'Menu'

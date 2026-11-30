@@ -27,9 +27,25 @@ export function useProgressiveRows(count: number): {
     const started = pending.current
     if (!started || rendered <= started.from) return
     pending.current = null
-    // Cost = render + commit, measured here. Style and layout of appended rows stay small and
-    // flat (~2ms at 2,000 rows, 0335 measurement), so the chunk is sized by the React work.
-    sample.current = { rows: rendered - started.from, ms: performance.now() - started.at }
+    // Cost = render + commit (measured here) + the next frame's rendering step (style · layout ·
+    // paint of the new rows): from that frame's rAF timestamp to a message posted from it, which
+    // runs right after the frame (setTimeout would add its clamp; the vsync wait is not cost).
+    const commitMs = performance.now() - started.at
+    const rows = rendered - started.from
+    sample.current = { rows, ms: commitMs }
+    let live = true
+    const channel = new MessageChannel()
+    const frame = requestAnimationFrame((frameStart) => {
+      channel.port1.onmessage = () => {
+        if (live) sample.current = { rows, ms: commitMs + (performance.now() - frameStart) }
+      }
+      channel.port2.postMessage(0)
+    })
+    return () => {
+      live = false
+      cancelAnimationFrame(frame)
+      channel.port1.close()
+    }
   }, [rendered])
   useEffect(() => {
     if (rendered >= count) return
