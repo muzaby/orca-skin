@@ -76,7 +76,6 @@ export function ExtensionsCatalogView(): React.JSX.Element {
       key={entry.backend}
       entry={entry}
       details
-      locked={nativeMcp.locked?.has(entry.backend)}
       failedTarget={nativeMcp.failedWrites?.get(catalogResourceKey(entry.backend, entry.resource))}
       onToggle={nativeMcp.toggle}
     />
@@ -288,7 +287,6 @@ export function ExtensionsCatalogView(): React.JSX.Element {
                 mcpServers={mcp.list}
                 providers={providers.list}
                 nativeMcp={nativeMcp.list}
-                nativeLocked={nativeMcp.locked}
                 suppressEmpty={selection.tab !== 'skills' && nativeMcp.failed}
                 failedWrites={nativeMcp.failedWrites}
                 onNativeToggle={nativeMcp.toggle}

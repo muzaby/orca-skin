@@ -17,8 +17,6 @@ export function useNativeMcpCatalog(): {
   loading: boolean
   refresh(): Promise<void>
   open(backend: Backend, resource: NativeResource): Promise<void>
-  /** Harnesses whose toggle is in flight — every native row of them is locked meanwhile. */
-  locked: ReadonlySet<Backend>
   toggle(backend: Backend, resource: NativeResource, desired?: boolean): Promise<void>
 } {
   const [list, setList] = useState<{ backend: Backend; resource: NativeResource }[]>([])
@@ -30,8 +28,9 @@ export function useNativeMcpCatalog(): {
   const failures = useRef(new Set<Backend>())
   const busy = useRef(new Set<Backend>())
   // Each write replies with the harness's complete refreshed inventory.
-  const locks = useRef(new Set<Backend>())
-  const [locked, setLocked] = useState<ReadonlySet<Backend>>(new Set())
+  // In-flight writes per harness. A list read waits for them so it cannot overwrite a newer
+  // write reply; the toggles themselves stay usable (0332 D-026).
+  const writes = useRef(new Map<Backend, number>())
   const mounted = useRef(false)
   const pending = useRef(new Set<Backend>())
   const accept = useCallback((backend: Backend, value: NativeResources) => {
@@ -51,7 +50,7 @@ export function useNativeMcpCatalog(): {
   const refreshBackend = useCallback(
     async (backend: Backend) => {
       if (!mounted.current) return
-      if (busy.current.has(backend) || locks.current.has(backend)) {
+      if (busy.current.has(backend) || writes.current.get(backend)) {
         pending.current.add(backend)
         return
       }
@@ -80,7 +79,7 @@ export function useNativeMcpCatalog(): {
               setFailed(true)
             }
           }
-        } while (mounted.current && pending.current.has(backend) && !locks.current.has(backend))
+        } while (mounted.current && pending.current.has(backend) && !writes.current.get(backend))
       } finally {
         busy.current.delete(backend)
       }
@@ -117,18 +116,16 @@ export function useNativeMcpCatalog(): {
     const timer = setInterval(() => void refresh(), NATIVE_RESOURCE_FRESH_MS)
     return () => clearInterval(timer)
   }, [hasObservations, refresh])
-  const setLock = (backend: Backend, held: boolean): void => {
-    if (held) locks.current.add(backend)
-    else locks.current.delete(backend)
-    if (mounted.current) setLocked(new Set(locks.current))
+  const track = (backend: Backend, delta: 1 | -1): void => {
+    writes.current.set(backend, (writes.current.get(backend) ?? 0) + delta)
   }
   const toggle = async (
     backend: Backend,
     resource: NativeResource,
     desired?: boolean
   ): Promise<void> => {
-    if (!resource.canToggle || locks.current.has(backend)) return
-    setLock(backend, true)
+    if (!resource.canToggle) return
+    track(backend, 1)
     const version = ++versions.current[backend]
     const request = {
       backend,
@@ -157,8 +154,8 @@ export function useNativeMcpCatalog(): {
         error
       })
     } finally {
-      setLock(backend, false)
-      if (pending.current.has(backend)) void refreshBackend(backend)
+      track(backend, -1)
+      if (!writes.current.get(backend) && pending.current.has(backend)) void refreshBackend(backend)
     }
   }
   return {
@@ -166,7 +163,6 @@ export function useNativeMcpCatalog(): {
     failedWrites,
     failed,
     loading,
-    locked,
     refresh,
     open: async (backend, resource) => {
       if (resource.canOpen === false) return
