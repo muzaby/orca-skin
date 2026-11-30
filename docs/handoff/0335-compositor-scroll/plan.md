@@ -1411,6 +1411,16 @@ H 표 변경: H3′ = 성공 응답 도착 → 휠 중이어도 즉시 P6, 스�
 - 반복 환경 한계: 컨테이너 소프트웨어 렌더의 장기 작업 수치 흔들림.
 - 현재 라운드·impl 턴: `r1.3`(사용자 요구 변경 턴 — ΔV7).
 
+## [구현자 기입] 구현 보고 (r1.4 — ΔV8 경고등)
+
+| 항목 | 내용 |
+|---|---|
+| 변경 | `app.css` 펄스를 크기(`status-beacon`, 그대로)와 투명도(`status-beacon-fade` 0.70→0.55@40%→0@70%) 두 애니메이션으로 · `indicator-look/judge.mjs` `ringStrength`·`BEACON_MAX_RADIUS`·`RING_GAIN` · 테스트 1 |
+| 관측 | `check-indicator-look` exit 0 — 경고등 보이는 반지름 7·7·7·9·7·7px(최대 13 이하) · 고리 진하기 합 기준 0.3 → 현재 40.9(1.2배 이상). `check-scroll-surfaces --surfaces beacon` compositor(대기 Paint 0) · `check-compositor-rules` OK · `node --test check-indicator-look.test.mjs` 5/5 |
+| 잠금 | 같은 강도(기준=현재) red · 반지름 15px red(판정 단위 테스트) |
+| AC | AC6′ ✅ — 합계 `✅ 16 · ⚠️ 3 · ❌ 0 = 총 19` 그대로 |
+| 대상 커밋 | `(r1.4 구현 — 좌표는 INDEX)` |
+
 ---
 
 ## [검증자 기입] 파생 이슈
