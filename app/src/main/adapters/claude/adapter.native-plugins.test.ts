@@ -38,6 +38,16 @@ const fixture = vi.hoisted(() => ({
     }
   })
 }))
+// 0337 EP-1 ⑦: the mutation scope lookup can fail before any MCP target is examined.
+const gitRoot = vi.hoisted(() => ({ fail: false }))
+vi.mock('../common/git-root', async (original) => {
+  const actual = await original<typeof import('../common/git-root')>()
+  return {
+    ...actual,
+    gitRootLineage: (...args: Parameters<typeof actual.gitRootLineage>) =>
+      gitRoot.fail ? Promise.reject(new Error('git missing')) : actual.gitRootLineage(...args)
+  }
+})
 vi.mock('@anthropic-ai/claude-agent-sdk', async (original) => ({
   ...(await original<typeof import('@anthropic-ai/claude-agent-sdk')>()),
   query: fixture.query
@@ -52,6 +62,7 @@ const write = (path: string, value: unknown): void => {
   writeFileSync(path, typeof value === 'string' ? value : JSON.stringify(value))
 }
 beforeEach(() => {
+  gitRoot.fail = false
   vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
   fixture.query.mockClear()
   fixture.messages.length = 0
@@ -617,6 +628,35 @@ it('sends the input when a selected MCP refuses the connection and denies only i
     } as never)
     expect(await next).toEqual({ kind: 'accepted' })
     expect(await preToolUse('mcp__docs__search')).toBe('allow')
+  } finally {
+    live.close()
+  }
+})
+
+it('sends the input and denies every target MCP when the mutation scope cannot be resolved (0337 EP-1 ⑦)', async () => {
+  const adapter = new ClaudeAdapter({ global: () => ({ 'mcp:docs': true }) })
+  const controller = new AbortController()
+  const request = {
+    cwd,
+    sessionId: null,
+    text: 'ordinary message',
+    promptUuid: '5a0c8e1d-2b7f-4c33-8e0a-9d4b6f2e1c77',
+    env: { CLAUDE_CONFIG_DIR: root },
+    extensions: { skills: [], hooks: { normalized: {} } }
+  }
+  const prepared = await adapter.prepareTurn(request, controller.signal)
+  const live = adapter.sendMessage({ ...request, prepared })
+  const sdk = fixture.query.mock.results.at(-1)!.value
+  sdk.mcpServerStatus.mockImplementation(async () => [
+    { name: 'docs', source: 'user', status: 'disabled' }
+  ])
+  // Only the admission's scope lookup fails — preparation already resolved the git root.
+  gitRoot.fail = true
+  try {
+    expect(await live.submitInitial!(controller.signal)).toEqual({ kind: 'accepted' })
+    expect(sdk.toggleMcpServer).not.toHaveBeenCalled()
+    expect(await preToolUse('mcp__docs__search')).toBe('deny')
+    expect(await preToolUse('mcp__other__search')).toBe('allow')
   } finally {
     live.close()
   }

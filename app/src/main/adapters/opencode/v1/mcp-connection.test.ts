@@ -191,6 +191,26 @@ it('excludes applied servers when their status cannot be re-read', async () => {
   expect(send).toHaveBeenCalledExactlyOnceWith(['tool'])
 })
 
+it('treats a non-removal failure while applying as unconfirmed and excludes every selected server (0337 EP-2 ③′-b)', async () => {
+  const f = fixture({ tool: true, keep: true }, { 'mcp:tool': true, 'mcp:keep': true })
+  await f.control.submit(controller.signal, async () => {})
+  expect(f.control.connected('keep')).toBe(true)
+  f.global['mcp:tool'] = false
+  // The pre-submission recheck succeeds; the status read inside the apply fails.
+  const recheck = Promise.withResolvers<void>()
+  const applyRead = Promise.withResolvers<void>()
+  f.reads.push(recheck, applyRead)
+  recheck.resolve()
+  applyRead.reject(new Error('status unavailable'))
+  const send = vi.fn(async (excluded: readonly string[]) => {
+    void excluded
+  })
+  await f.control.submit(controller.signal, send)
+  // Unlike a failed disconnect (③-a), the connected `keep` is no longer trusted either.
+  expect(send).toHaveBeenCalledExactlyOnceWith(['tool', 'keep'])
+  expect(f.requests).not.toContain('/mcp/tool/disconnect')
+})
+
 it('rechecks OFF saved during a slow connect before accepting the original input once', async () => {
   const f = fixture({ slow: false }, { 'mcp:slow': true })
   const gate = Promise.withResolvers<void>()
