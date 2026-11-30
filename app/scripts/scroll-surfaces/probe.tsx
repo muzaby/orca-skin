@@ -678,8 +678,11 @@ declare global {
       longTasks: number[]
       longTaskAt: string[]
       rowMutations: number
+      edge: string
+      edgeLoads: number
     }
     __resetRowMutations(): void
+    __toEnd(): Promise<void>
     __themeFlip(): Promise<void>
     __mount(name: string): Promise<{
       x: number
@@ -870,8 +873,34 @@ const progressiveRows = (): number | null => {
   if (document.querySelector('[data-virtual-selection-scope]')) return null
   return document.querySelectorAll('[data-session-id]').length || null
 }
+// 0335 AC17′ ④: the paged edge row (`data-page-edge`) — its state and how often it began loading.
+const edgeNow = (): string =>
+  document.querySelector('[data-page-edge]')?.getAttribute('data-page-edge') ?? 'end'
+let edgeLoads = 0
+let lastEdge = 'end'
+new MutationObserver(() => {
+  const now = edgeNow()
+  if (now === 'loading' && lastEdge !== 'loading') edgeLoads++
+  lastEdge = now
+}).observe(document.body, {
+  subtree: true,
+  childList: true,
+  attributes: true,
+  attributeFilter: ['data-page-edge']
+})
+// Jumps to two viewports before the end; the jump's own repaint is the probe's work (excluded
+// like the scroller scan), the driver then reaches the edge with real wheel input.
+window.__toEnd = async () => {
+  if (!scroller) return
+  const from = performance.now()
+  scroller.scrollTop = scroller.scrollHeight - scroller.clientHeight * 3
+  for (let i = 0; i < 20; i++) await new Promise((r) => requestAnimationFrame(r))
+  probeBusy.push([from, performance.now()])
+}
 window.__listState = () => {
   return {
+    edge: edgeNow(),
+    edgeLoads,
     firstRows,
     progressive: progressiveRows(),
     rows: document.querySelectorAll(ROW_SELECTOR).length,
@@ -913,6 +942,8 @@ window.__mount = async (name) => {
     SETUP_DONE.add(name)
     longTaskFrom = performance.now()
     firstRows = 0
+    edgeLoads = 0
+    lastEdge = 'end'
     // ① rows of the first commit that has any (artifacts arrive from an async catalog call).
     const first = new MutationObserver(() => {
       const n = host!.querySelectorAll(ROW_SELECTOR).length
@@ -929,9 +960,9 @@ window.__mount = async (name) => {
     )
   }
   for (let i = 0; i < 30; i++) await new Promise((r) => requestAnimationFrame(r))
-  // D-014 lists attach in idle time; judge only the finished list (plan B8). AC17 lists measure
+  // D-014·D-031 lists attach a page in idle time; judge only the attached page (plan B8). AC17 lists measure
   // the attach itself, so they do not wait here.
-  for (let i = 0; i < 600 && !list && document.querySelector('[data-progressive-pending]'); i++)
+  for (let i = 0; i < 600 && !list && document.querySelector('[data-page-edge="loading"]'); i++)
     await new Promise((r) => setTimeout(r, 50))
   AFTER[name]?.()
   for (let i = 0; i < 30; i++) await new Promise((r) => requestAnimationFrame(r))

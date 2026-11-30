@@ -11,8 +11,8 @@ export const CATALOG_VIRTUALIZE_AFTER = 50
 export const PROGRESSIVE_ROWS_LIMIT = 2_000
 export const PROGRESSIVE_INITIAL_ROWS = 30
 // First idle chunk; later chunks are sized from the measured commit cost so that one chunk's
-// render + commit stays under PROGRESSIVE_CHUNK_BUDGET_MS (a 50ms long task never forms).
-export const PROGRESSIVE_CHUNK_ROWS = 40
+// render + commit + rendering step stays under PROGRESSIVE_CHUNK_BUDGET_MS (no 50ms long task).
+export const PROGRESSIVE_CHUNK_ROWS = 10
 export const PROGRESSIVE_CHUNK_BUDGET_MS = 12
 export const PROGRESSIVE_CHUNK_MIN_ROWS = 5
 export const PROGRESSIVE_CHUNK_MAX_ROWS = 100

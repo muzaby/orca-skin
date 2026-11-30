@@ -525,18 +525,15 @@ describe('0335 ΔV2 — all-conversations page', () => {
     )
     const $ = screen(all)
     const titles = ($.html().match(/title-\d+/g) ?? []).filter((t, i, a) => a.indexOf(t) === i)
-    // 0335 D-014·D-029: the first commit renders the visible part; the rest attach in idle time
-    // (Electron AC17 `check-list-attach.mjs`). The list still covers every stored conversation:
-    // the spacer reserves the rows not yet attached.
+    // 0335 D-029·D-031: the first commit renders the visible part of the first page; the rest
+    // of the page attaches in idle time and the edge row shows loading until it has (Electron
+    // AC17′ `check-list-attach.mjs`).
     expect(titles).toHaveLength(PROGRESSIVE_INITIAL_ROWS)
     expect(titles[3]).toBe('title-3')
     expect($('[data-progressive-rows]').attr('data-progressive-rows')).toBe(
       String(PROGRESSIVE_INITIAL_ROWS)
     )
-    const spacer = $('[data-progressive-pending]').attr('style') ?? ''
-    expect(spacer).toMatch(
-      new RegExp(`height:\\s*${(all.length - PROGRESSIVE_INITIAL_ROWS) * 72}px`)
-    )
+    expect($('[data-page-edge]').attr('data-page-edge')).toBe('loading')
   })
 
   it("shows each row's date on the right like the artifacts catalog", () => {

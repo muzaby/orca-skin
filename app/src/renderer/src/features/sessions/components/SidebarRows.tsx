@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CATALOG_VIRTUALIZE_AFTER, PROGRESSIVE_ROWS_LIMIT } from '../../../shared/ui/virtual/limits'
-import { useProgressiveRows } from '../../../shared/ui/virtual/useProgressiveRows'
+import { usePagedList } from '../../../shared/ui/paging/usePagedList'
+import { PageEdge } from '../../../shared/ui/paging/PageEdge'
 import { ProgressiveBlocks } from '../../../shared/ui/virtual/ProgressiveBlocks'
 import { VirtualRowMountContext } from '../../../shared/ui/virtual/rowMount'
 import {
@@ -31,18 +32,12 @@ function SidebarProgressive<Row extends { id: string }>({
   items,
   renderRow
 }: SidebarRowsProps<Row>): React.JSX.Element {
-  const { rendered, sentinel } = useProgressiveRows(items.length)
+  // 0335 D-031: a page (500 rows) at a time; the edge row loads the next page when it comes into view.
+  const { rows, rendered, edge, retry, marker } = usePagedList(items)
   return (
     <>
-      <ProgressiveBlocks items={items} rendered={rendered} renderRow={renderRow} />
-      {rendered < items.length && (
-        <div
-          ref={sentinel}
-          aria-hidden="true"
-          data-progressive-pending=""
-          style={{ height: (items.length - rendered) * estimateSidebarRow() }}
-        />
-      )}
+      <ProgressiveBlocks items={rows} rendered={rendered} renderRow={renderRow} />
+      <PageEdge state={edge} onRetry={retry} markerRef={marker} />
     </>
   )
 }
