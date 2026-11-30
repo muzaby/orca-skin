@@ -38,6 +38,8 @@ interface ViewportHarness extends ReturnType<typeof installViewportSelection> {
   mounted(): number[]
   viewport(): FakeNode
   scrollTo(top: number): void
+  /** Fires the scroller's `scrollend` listeners (a settled scroll). */
+  scrollEnd(): void
   replace(next: SimpleBlock[]): void
   fireDocument(type: string): void
   selectionChange(): void
@@ -55,6 +57,7 @@ export function mountViewport(
   let snapshot = createBlockList(blocks).snapshot()
   let sessionKey = 's'
   const scrollListeners = new Set<() => void>()
+  const scrollEndListeners = new Set<() => void>()
   const scroll = {
     scrollTop: 0,
     clientHeight: 240,
@@ -65,9 +68,11 @@ export function mountViewport(
     contains: (node: Node) => dom!.body.contains(node),
     addEventListener: (type: string, listener: () => void) => {
       if (type === 'scroll') scrollListeners.add(listener)
+      if (type === 'scrollend') scrollEndListeners.add(listener)
     },
     removeEventListener: (type: string, listener: () => void) => {
       if (type === 'scroll') scrollListeners.delete(listener)
+      if (type === 'scrollend') scrollEndListeners.delete(listener)
     },
     scrollTo: () => {}
   }
@@ -112,6 +117,11 @@ export function mountViewport(
         for (const listener of scrollListeners) listener()
       })
       render()
+    },
+    scrollEnd(): void {
+      dom!.act(() => {
+        for (const listener of scrollEndListeners) listener()
+      })
     },
     replace(next: SimpleBlock[]): void {
       blocks = next

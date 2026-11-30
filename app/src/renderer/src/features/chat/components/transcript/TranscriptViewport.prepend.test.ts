@@ -950,6 +950,8 @@ describe('TranscriptViewport anchor corrections (VP-26 · EP-12 ①⑥⑦)', () 
       })
     }
     scroller.dispatchEvent(new Event('scroll'))
+    // A resting reader: Chromium settles the scroll with scrollend (0335 D-021 precise anchor).
+    scroller.dispatchEvent(new Event('scrollend'))
     writes.length = 0
     queries.mockClear()
 
