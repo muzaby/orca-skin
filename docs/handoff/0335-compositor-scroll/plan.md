@@ -1212,6 +1212,98 @@ H 표 변경: H3′ = 성공 응답 도착 → 휠 중이어도 즉시 P6, 스�
 - 반복해서 부딪히는 환경 한계: `npm ci --ignore-scripts`라 SQLite 바인딩이 없었다 — `npm rebuild better-sqlite3`로 해소.
 - 현재 라운드·impl 턴: `r1`(부분).
 
+## [구현자 기입] 설계 리뷰 (r1.2)
+
+- 설계 판단: AC17 판정 도구가 D-014 점진 렌더의 두 결함을 찾았다(D-029) — 유휴 조각이 산술만 반복해 한 커밋에 전 행을 붙였고(장기 작업 최대 1,014ms), 커밋마다 붙은 행 전부를 다시 렌더했다. 기존 가상 목록은 소유자 ref 가 늦게 붙으면 행 0개(D-030).
+- 상한 2,000 은 사용자 결정 D-028 로 유지 — 테마 전환 장기 작업(2,000행 0.4~1.2초)은 정보로만 출력한다.
+- 사용자 제안(2026-11-30, **결정 대기**): 목록을 500행씩 붙이고 끝에서 스피너 후 다음 500행. D-014·AC17 변경이라 이 턴은 반영하지 않았다.
+
+## [구현자 기입] 강제 지점 전수 (§10 대조) (r1.2)
+
+| Pair | 계약/필드 | §10이 적은 지점 | 닫은 지점 | 재현 명령 / 관측 · 자리별 oracle 좌표 | 운반 항 · 구별 값 · 관측 | 남긴 곳 |
+|---|---|---|---|---|---|---|
+| VP-33·VP-35·VP-37 | 점진 렌더(D-014·D-029) | EP-16 7 + 블록 1 | 8/8 | `progressiveRows.test.ts` 4 · `check-list-attach.mjs` 18표면(6종×300·2,000·2,001) | 덩어리 크기 실측(`chunkRows`) · memo 블록 · 첫 커밋 30 | AC17 ② 2,000행 산발 50~65ms(아래) |
+| VP-38~41 | Nav 더 보기 · `/sessions` | EP-17 6 | 6/6 | `useSidebarSlots.test.ts` ‘recents end with a native show-all button…’ · `routes.test.ts` ‘0335 AC19’ · `navSections.render.test.ts` ΔV2 | `onShowAll` → `/sessions` · `<button type=button>` | — |
+| VP-13 | 예산 재측정·귀속 | EP-14 3 | 3/3 | `attribute.test.mjs` 3 · 0331·0332 판정 도구 `ok:true` · 귀속률 1(1,318건) | LoAF `sourceURL`·`sourceFunctionName` | 번들 축소로 함수 이름 `nE`·`lA` |
+| VP-08 | 표면 판정 K1~K5 | EP-12 | 완료 | `check-scroll-surfaces.mjs` 28표면 exit 0(리베이스 뒤) · `check-scroll-surfaces.test.mjs` 12 | 등록부 1(`chatTile-*` 손잡이) | — |
+| VP-30 | D-030 소유자 연결 | 1 | 1/1 | `check-list-attach.mjs --surfaces list-skills-2001` 첫 행 34 | 변이 시 0 | 단위 좌표 없음(Electron 전용) |
+
+- §10 자리 목록 밖에서 본 운반 자리: `useVirtualRows.ts` 의 스크롤 요소 조회(D-030) — 선조치.
+
+| Pair | requiredness | 자기 상태 | 직접 oracle 좌표 | 선택된 적대 증거 결과 |
+|---|---|---|---|---|
+| VP-08·VP-12·VP-13·VP-24·VP-30 | REQUIRED | SELF_PASS | 위 표 | 판정부 변이 13 red · R1·R4 변이 red |
+| VP-33·VP-35·VP-37 | REQUIRED | SELF_BLOCKED | `check-list-attach.mjs` | AC17 ② 산발 장기 작업 |
+| VP-38~41 | REQUIRED | SELF_PASS | 위 표 | not selected |
+
+## [구현자 기입] 이번 라운드 수정의 잠금 (r1.2)
+
+| 심은 결함 | 출처 | 이전 라운드 결과 | 실패한 테스트 / 케이스 수 | 결과 |
+|---|---|---|---|---|
+| 판정부 K1~K5·등록부·빈 trace·K2 허용 변이 7 | VP-08 | 최초 | `check-scroll-surfaces.test.mjs` 1~3 | 잠김 7/7 |
+| AC17 판정 5항목 각각 `true` 고정 | 새 oracle | 최초 | `check-list-attach.test.mjs` 1 | 잠김 5/5 |
+| 귀속률이 소유자·사유 없는 행을 셈 | VP-13 | 최초(첫 시도 못 잡음 → 테스트 추가) | `attribute.test.mjs` 1 | 잠김 |
+| 휠 리스너 `passive:false` (`TranscriptViewport.tsx:1089`) | VP-01 | r1 | `check-compositor-rules` R1 | 잠김 |
+| `directDomUpdatesMode` 제거 | VP-03 | r1 | R4 | 잠김 |
+| 한 조각에 전 행 · 실측 무시(최대 덩어리 고정) | D-029 | 최초 | `progressiveRows.test.ts` 1 · 1 | 잠김 2/2 |
+| memo 블록 제거 | D-029 | 최초 | `check-list-attach` 2,000행 장기 작업 175·526ms | 잠김(Electron) |
+| 소유자 재연결 effect 제거 | D-030 | 최초 | `list-skills-2001` 첫 행 0 | 잠김(Electron) |
+
+- 분모 검산: `선택 증거 2 · 인용 변이 0 · 새 oracle 3 · sweep 13 = 표 행 8`(판정부 변이 묶음 행 포함 18건). sweep 13/13 — 돌리지 못한 항목: VP-06(광택 방향 뒤집기 → `look`) Electron 변이는 r1.2 에서 재실행하지 않았다.
+- 덮개 회귀: 해당 없음(verify 전).
+
+## [구현자 기입] Product/UX 파생 검토 (r1.2)
+
+| 질문 | 판정 | 후속 |
+|---|---|---|
+| 새 사용자 대면 문구 | 없음 | — |
+| 점진 렌더 중 사용자가 끝까지 스크롤하면 | 자리(spacer)가 남은 행 높이를 잡고, 닿으면 그 프레임에 다음 덩어리를 붙인다(B8) | 500행 단위 제안은 결정 대기 |
+| 테마 전환 | 2,000행 목록에서 1회 0.4~1.2초 멈춤(D-028 알려진 비용) | — |
+| 실패가 “아무 일도 안 일어남”으로 보이는가 | 스킬 2,001개 목록이 빈 화면이던 결함(D-030)을 고쳤다 | — |
+
+## [구현자 기입] 놓친 잠재 문제 + 대응 (r1.2)
+
+| # | 문제 | 대응 | 근거 |
+|---|---|---|---|
+| 13 | 점진 렌더가 한 커밋에 전 행을 붙임 · 커밋마다 전 행 재렌더 | ✅ 선조치(D-029) — 조각마다 덩어리 1개, 크기는 직전 render+commit 실측(예산 12ms · 5~100행), 50행 memo 블록, 첫 커밋 30행 | `check-list-attach` 2,000행 장기 작업 최대 1,014ms → 0~65ms |
+| 14 | 가상 목록이 소유자 ref 지연 시 행 0개 | ✅ 선조치(D-030) | `list-skills-2001` 첫 행 0 → 34 |
+| 15 | AC17 ② — 2,000행 점진 중 산발 50~65ms(실행마다 0~10건, 300행 0) | ⚠️ 보고 — 덩어리 비용은 12ms 안이고 같은 행에서 재현되지 않는다. 원인(GC·래스터 추정) 미확인 | 위 측정 3회 |
+| 16 | 스트리밍 50,001자 워커 결과 없음(42건) · Git 5,001줄 첫 행 없음 | 비귀속 — `ed0dc39` 동일 실패. INDEX 후보 2행 | 기준 트리 실행 |
+| 17 | 리베이스로 들어온 0332 ΔV6 r1.4 위 우측 패널: 1회 287ms(`reading-position`, 워커 `MessagePort.onmessage`) | 비귀속 — 재실행 2회 재현 안 됨(66·56ms / 54ms) | `check-right-panel` 3회 |
+
+### 설계 대비 명시적 차이
+
+- D-014 “덩어리로 붙인다”를 고정 100행 대신 실측 크기 덩어리 + memo 블록으로 구현했다(D-029).
+
+| 축 | 대체물에만 있는 실패 모드 | 재확인한 AC·§10 행 / 관측 |
+|---|---|---|
+| 만료 | 해당 없음 | — |
+| 공유 | memo 블록은 `renderRow` 참조가 바뀌면 전 블록을 다시 그린다(부모 리렌더) | AC17 ③ 휠 중 행 변화 0 — 부모 리렌더 없음 |
+| 재진입 | 덩어리 실측이 다른 작업에 부풀면 덩어리가 작아져 붙이는 시간이 늘어난다 | 2,000행 붙임 0~1.7초 |
+| 다른 무효화 축 | 해당 없음 | — |
+
+## [구현자 기입] 구현 보고 (r1.2)
+
+| 항목 | 내용 |
+|---|---|
+| 변경 파일 | renderer(virtual 5 · sessions 1 · 테스트 3) · scripts(판정 도구 6 + probe 3) · `app/AGENTS.md` · plan · INDEX · `evidence/budget/` |
+| 실행 명령 | 가드 6종 · `npm run lint` · `npm run typecheck` · `./node_modules/.bin/vitest run` · `node --test scripts/*.test.mjs` · `npx electron-vite build` · `smoke-hosts` · `smoke-preload` · Electron 검사 11종 · 기준 트리 `--perf`·스트리밍 |
+| 관측한 게이트 산출 | 가드 6 통과(`compositor-rules` 발견 4·허용 4) · lint 0 error·19 warning · typecheck 0 · vitest 1,198파일 중 실패 3파일·10케이스 → `claude-input.cli.integration` 8(실제 CLI 필요, 기준선) · `test-environment.hostile` 1(내부 `discovery-cache` 간헐 — 단독 8/8 통과) · `navSections` 1(이 턴 수정 → 32/32) · `node --test` 1,264/1,264 · 빌드·스모크 통과 |
+| Electron | 리베이스 뒤: 스크롤 표면 28 exit 0 · 배경색 82상자 차이 0 · 이력 0 · 선택 0 · 오른쪽 패널(예산 행 제외 판정 `ok:true`) · 목록 18 중 16 통과(2,000행 2종 산발 장기 작업) · 그 전: 모양·컴포저·Rail 통과 |
+| 추가·수정 테스트의 subtree 규칙 | 테스트 파일 6(`check-list-attach.test.mjs` · `attribute.test.mjs` · `progressiveRows.test.ts` · `useSidebarSlots.test.ts` · `routes.test.ts` · `navSections.render.test.ts`) · `check-test-budgets` 통과 · 시간 값 없음 · unit 풀 |
+| V-pair 자기확인 | SELF_PASS 5 · SELF_BLOCKED 1(VP-33·35·37) |
+| AC 자기보고 | ✅ AC1′·AC2′·AC3·AC4·AC5·AC6·AC7′·AC8′·AC10·AC12·AC13·AC16′·AC18·AC19·AC21 · ⚠️ AC11(단위만 — Electron 미측정) · AC14(Windows 사람 실기) · AC15(스트리밍·Git 기준선 동일 실패) · AC17(② 2,000행 산발) · 대체됨 AC9(D-022) · AC20(AC21) |
+| 합계 검산 | `✅ 15 · ⚠️ 4 · ❌ 0 = 총 19`(분모 변경: r1 20 → 대체 2 제외·AC21 추가 = 19) |
+| 블로커 / 역질문 | 목록 500행 단위 방식(사용자 제안) 결정 · 경고등 펄스 그리는 순서(헤일로 아래 → 위) 선택 |
+| 대상 커밋 | `(r1.2 구현 — 좌표는 INDEX)` |
+
+## [구현자 기입] Review Signals — 사실만 (r1.2)
+
+- 이번에 닫은 불변식이 이전 라운드와 같은 축인가: 아니다 — 점진 렌더(D-029)는 r1 에서 단위 테스트만 있었고 Electron 판정이 처음 돌았다.
+- 막았어야 할 plan 지침·AC: `nextRendered` 단위 테스트가 마감 시간 산술만 단언해 “한 커밋에 전 행” 결과를 통과시켰다.
+- 반복 환경 한계: 컨테이너 소프트웨어 렌더라 장기 작업 수치가 실행마다 흔들리고 다른 환경 기준선과 직접 비교할 수 없다(같은 환경 기준 트리 재측정으로 대조).
+- 현재 라운드·impl 턴: `r1.2`.
+
 ---
 
 ## [검증자 기입] 파생 이슈
