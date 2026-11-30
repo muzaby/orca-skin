@@ -17,7 +17,7 @@ export function NewChatLandingPage(): React.JSX.Element {
   // 한 번이라도 보낸 초안(sendCount > 0)은 첫 전송이 세션 전에 실패해 말풍선이 지워져도
   // 대화 화면에 남아 오류 배너를 보인다(0337 D-005).
   const isEmpty = useChatSession(
-    (s) => s.messages.length === 0 && !s.loadingSession && !s.inflight && s.sendCount === 0
+    (s) => s.messages.length === 0 && !s.loadingSession && !s.inflight && !s.sendCount
   )
   const backend = useChatSession((s) => s.backend)
   const projects = useProjectsState((s) => s.list)
