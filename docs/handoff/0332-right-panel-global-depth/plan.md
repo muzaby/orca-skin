@@ -1465,6 +1465,15 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n -H '$
 
 - 라운드 2의 impl 턴 r1.4(사용자 요구 변경 ΔV6). verify 1의 PLAN_GAP D-2·D-3·BLOCKING D-1은 보류 그대로다.
 
+## [구현자 기입] r1.4.2 — D-026 0284 토글 잠금 폐기
+
+| 항목 | 내용 |
+|---|---|
+| 강제 지점 EP-19 | 하네스 잠금 집합·`locked` 전달 5파일 제거(`useNativeMcpCatalog`·`ExtensionChoice`·`CustomizeList`·`ExtensionsCatalogView`·`CatalogToggle`) · 쓰기 중 목록 새로고침 지연은 진행 중 쓰기 수(`writes`)로 유지 |
+| 잠금 | `useNativeMcpCatalog.test.ts` `sends a toggle for another row of the same harness while a write is in flight` · `disables only the pressed switch…` · `ExtensionsCatalogView.interaction.test.ts` `keeps the other native plugin switches…usable` — 변이 S32-36(같은 하네스 쓰기 중 조기 반환 복원) red · S32-37(쓰기 중 새로고침 지연 제거) red |
+| 구현 보고 | AC24 ✅. ΔV6 검산 ✅ 8 · ⚠️ 1(AC17) · ❌ 0 = 9 |
+| gate | lint 0 error · typecheck 0 · vitest unit 1파일 실패(`navSections.render.test.ts` — 리베이스 대상 `0161c300`에서도 실패, 이번 변경 무관) |
+
 ## [검증자 기입] 파생 이슈
 
 | # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |

@@ -284,8 +284,7 @@ it('reports a choice write failure once and releases the queue for a retry', asy
     { title: 'saveFailed', detail: 'disk locked' }
   ])
   expect(result.list[0].resource.enabled).toBe(true)
-  // The failed write released the harness lock, so the retry is sent.
-  expect([...result.locked]).toEqual([])
+  // The failed write leaves no in-flight write behind, so the retry is sent.
   await result.toggle('claude', resource)
   await flush()
   expect(result.list[0].resource.enabled).toBe(false)
@@ -443,7 +442,6 @@ function renderCatalog(): { result: () => Catalog; renders: Catalog['list'][] } 
       mcpServers: [],
       providers: [],
       nativeMcp: native.list,
-      nativeLocked: native.locked,
       onNativeToggle: native.toggle,
       onSelect: vi.fn()
     })
@@ -459,7 +457,9 @@ const switches = (): { disabled: boolean; checked: boolean }[] =>
     checked: Boolean(node.props['aria-checked'])
   }))
 
-it('ignores toggles for a locked harness and keeps the other harness available', async () => {
+// 0332 D-026: the 0284 harness lock is withdrawn — another row of the same harness can be
+// toggled while a write is in flight. List reads still wait for in-flight writes.
+it('sends a toggle for another row of the same harness while a write is in flight', async () => {
   vi.useFakeTimers()
   dom = installFakeDom({ innerWidth: 1280, innerHeight: 800 })
   const main = nativeMain()
@@ -467,13 +467,13 @@ it('ignores toggles for a locked harness and keeps the other harness available',
   await flush()
   main.hold(true)
   void result().toggle('claude', row(result(), 'a'))
-  await flush()
-  expect([...result().locked]).toEqual(['claude'])
   void result().toggle('claude', row(result(), 'b'))
-  void result().toggle('claude', row(result(), 'a'))
   await flush()
-  expect(main.write).toHaveBeenCalledTimes(1)
-  // Focus refresh waits for the locked harness and refreshes its unlocked peer.
+  expect(main.write.mock.calls.map(([request]) => `${request.backend}:${request.id}`)).toEqual([
+    'claude:a',
+    'claude:b'
+  ])
+  // Focus refresh waits for the writing harness and refreshes the other one.
   const reads = (backend: string): number =>
     main.read.mock.calls.filter(([value]) => value === backend).length
   const before = { claude: reads('claude'), opencode: reads('opencode') }
@@ -483,23 +483,14 @@ it('ignores toggles for a locked harness and keeps the other harness available',
     claude: before.claude,
     opencode: before.opencode + 1
   })
-  void result().toggle('opencode', row(result(), 'c'))
-  await flush()
-  expect(main.write.mock.calls.map(([request]) => `${request.backend}:${request.id}`)).toEqual([
-    'claude:a',
-    'opencode:c'
-  ])
   main.hold(false)
   main.release()
   await flush()
-  expect([...result().locked]).toEqual([])
-  expect(main.choices).toEqual({ 'claude:a': false, 'claude:b': true, 'opencode:c': false })
-  await result().toggle('claude', row(result(), 'b'))
-  await flush()
-  expect(main.choices['claude:b']).toBe(false)
+  expect(main.choices).toEqual({ 'claude:a': false, 'claude:b': false, 'opencode:c': true })
+  expect(reads('claude')).toBe(before.claude + 1)
 })
 
-it('disables every native switch of the toggling harness until the write settles', async () => {
+it('disables only the pressed switch until its write settles (0332 D-026)', async () => {
   vi.useFakeTimers()
   dom = installFakeDom({ innerWidth: 1280, innerHeight: 800 })
   const main = nativeMain()
@@ -514,7 +505,7 @@ it('disables every native switch of the toggling harness until the write settles
   dom.click(dom.queryAll('[role="switch"]')[0])
   await flush()
   // Claude a, Claude b, OpenCode c.
-  expect(switches().map(({ disabled }) => disabled)).toEqual([true, true, false])
+  expect(switches().map(({ disabled }) => disabled)).toEqual([true, false, false])
   main.hold(false)
   main.release()
   await flush()
