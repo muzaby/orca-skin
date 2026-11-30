@@ -207,12 +207,22 @@ app.whenReady().then(async () => {
     const wc = win.webContents
     const dbg = wc.debugger
     dbg.attach('1.3')
+    // Page errors explain a surface that did not render (e.g. a worker that failed).
+    let consoleErrors = []
+    wc.on('console-message', (event) => {
+      const level = event.level ?? ''
+      const message = event.message ?? ''
+      if (level === 'error' || level === 3) consoleErrors.push(String(message).slice(0, 300))
+    })
     for (const surface of list.split(',')) {
+      consoleErrors = []
       await win.loadURL(origin + '/index.html')
       await sleep(200)
       const info = await wc.executeJavaScript(`window.__mount(${JSON.stringify(surface)})`)
       // Triage hook: `OO_PROBE_EVAL=<js>` runs after mount to bisect a finding's cause.
-      if (process.env.OO_PROBE_EVAL) await wc.executeJavaScript(process.env.OO_PROBE_EVAL)
+      const evalResult = process.env.OO_PROBE_EVAL
+        ? await wc.executeJavaScript(process.env.OO_PROBE_EVAL)
+        : undefined
       await sleep(150)
       const layer = await layerFacts(dbg, wc)
       let wheel = { paint: [], layout: [], raster: 0, steps: 0, scrolled: 0 }
@@ -227,6 +237,20 @@ app.whenReady().then(async () => {
           wc.sendInputEvent({ type: 'mouseMove', x: info.x, y: info.y })
           // Let hover transitions from the pointer move / isolation toggle finish first.
           await sleep(500)
+          // Which layers repaint during the pass (names K4 findings).
+          const painted = new Map()
+          const layerNode = new Map()
+          const onLayer = (_e, method, params) => {
+            if (method === 'LayerTree.layerTreeDidChange' && params.layers)
+              for (const l of params.layers)
+                if (l.backendNodeId) layerNode.set(l.layerId, l.backendNodeId)
+            if (method === 'LayerTree.layerPainted')
+              painted.set(params.layerId, (painted.get(params.layerId) || 0) + 1)
+          }
+          if (isolate) {
+            dbg.on('message', onLayer)
+            await dbg.sendCommand('LayerTree.enable')
+          }
           const events = await trace(dbg, 600, async () => {
             for (let i = 0; i < STEPS; i++) {
               wc.sendInputEvent({
@@ -248,8 +272,26 @@ app.whenReady().then(async () => {
             steps: STEPS,
             scrolled: Math.abs(after - start)
           }
-          if (isolate) wheel = await nameFrames(dbg, measured)
-          else hover = { paintFrames: measured.paint.length, paintEvents: measured.paintEvents }
+          if (isolate) {
+            dbg.removeListener('message', onLayer)
+            await dbg.sendCommand('LayerTree.disable')
+            const top = [...painted.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3)
+            const names = await describeNodes(
+              dbg,
+              top.map(([id]) => layerNode.get(id)).filter(Boolean)
+            )
+            measured.paintedLayers = top.map(([id, n]) => ({
+              owner: names[layerNode.get(id)] ?? `layer ${id}`,
+              count: n
+            }))
+            wheel = await nameFrames(dbg, measured)
+          } else
+            hover = {
+              paintFrames: measured.paint.length,
+              paintEvents: measured.paintEvents,
+              // Back over the content pass 1 already rastered: new-tile raster is absent here.
+              rasterOutsideRows: measured.rasterOutsideRows
+            }
         }
         await wc.executeJavaScript('window.__isolateHover(false)')
       }
@@ -264,7 +306,10 @@ app.whenReady().then(async () => {
         ...layer,
         wheel,
         hover,
+        ...(consoleErrors.length ? { consoleErrors: consoleErrors.slice(0, 5) } : {}),
+        ...(evalResult !== undefined ? { evalResult } : {}),
         idlePaint: idle.filter((e) => e.name === 'Paint' && e.ph !== 'E').length,
+        idleRaster: idle.filter((e) => e.name === 'RasterTask' && e.ph !== 'E').length,
         idleNodes: [...new Set(idleFrames.paint.flatMap((f) => f.nodes))]
       })
     }

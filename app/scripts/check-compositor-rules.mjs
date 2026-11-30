@@ -12,6 +12,8 @@
 // R6 범위 안 모르는 파일 형식
 // R7 overflow auto/scroll 클래스 문자열은 불투명 배경(scroll-surface · 불투명 표면 토큰)과 함께
 // R8 html·body 에 overflow 를 두지 않는다(뷰포트 스크롤 상자 방지 — #root 가 clip 한다)
+// R9 scrollbar-gutter 금지 — 불투명 스크롤 상자도 휠 한 칸마다 보이는 영역을 다시 래스터한다
+//    (0335 r1.2 실측: 32.6/step vs 0.5). 자리를 비워 두려면 overflow-y: scroll(투명 트랙).
 //
 // 판정할 수 없는 형태는 막는다(fail-closed). 예외는 `ALLOWED` 에 {file, rule, count, reason} 으로
 // 두고 개수가 늘어도 줄어도 실패한다.
@@ -57,6 +59,18 @@ const OVERFLOW = /(?<![\w-])(?:\[&_pre\]:)?overflow(?:-[xy])?-(?:auto|scroll)(?!
 /** 예외 — 장식층·미러가 아래에 있어 배경이 투명해야 하는 입력란(0335 D-013 예외). */
 export const ALLOWED = [
   {
+    file: 'src/renderer/src/features/chat/harnesses/claude/composer/appearance.ts',
+    rule: 'R9',
+    count: 1,
+    reason: '컴포저 textarea — 실측 3.7/step, 한도(대조군×3+5) 안'
+  },
+  {
+    file: 'src/renderer/src/features/chat/harnesses/opencode/composer/appearance.ts',
+    rule: 'R9',
+    count: 1,
+    reason: '컴포저 textarea — Claude 와 같은 입력란 구조'
+  },
+  {
     file: 'src/renderer/src/features/chat/harnesses/common/composer/ComposerInputSurface.tsx',
     rule: 'R7',
     count: 1,
@@ -99,6 +113,8 @@ export function checkCss(file, text) {
   for (const m of body.matchAll(/(^|[},\s])(html|body)\s*(,[^{]*)?\{([^}]*)\}/g))
     if (/(^|[;\s])overflow(-[xy])?\s*:\s*(?!visible)/.test(m[4]))
       found.push({ file, line: lineOf(body, m.index), rule: 'R8', detail: `${m[2]} overflow` })
+  for (const m of body.matchAll(/scrollbar-gutter/g))
+    found.push({ file, line: lineOf(body, m.index), rule: 'R9', detail: m[0] })
   for (const m of body.matchAll(/background-attachment\s*:\s*fixed/g))
     found.push({ file, line: lineOf(body, m.index), rule: 'R5', detail: m[0] })
   for (const m of body.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)) {
@@ -175,6 +191,11 @@ export function checkSource(file, text) {
         })
       }
     }
+    if (
+      (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) &&
+      /^['"]?(scrollbarGutter|scrollbar-gutter)['"]?$/.test(node.name.getText())
+    )
+      found.push({ file, line: at(node), rule: 'R9', detail: 'scrollbarGutter style' })
     if (ts.isJsxAttribute(node) && /^on(Wheel|TouchStart|TouchMove)/.test(node.name.getText()))
       found.push({ file, line: at(node), rule: 'R1', detail: node.name.getText() })
     if (ts.isObjectLiteralExpression(node)) {
@@ -199,6 +220,8 @@ export function checkSource(file, text) {
       const raw = node.getText()
       for (const token of LAYER_TOKENS)
         if (raw.includes(token)) found.push({ file, line: at(node), rule: 'R2', detail: token })
+      if (/scrollbar-gutter|scrollbarGutter/.test(raw))
+        found.push({ file, line: at(node), rule: 'R9', detail: 'scrollbar-gutter' })
       if (OVERFLOW.test(raw) && !OPAQUE_BACKGROUNDS.test(raw))
         found.push({
           file,
