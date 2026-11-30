@@ -87,7 +87,8 @@ function fixture() {
     },
     write,
     raf,
-    row
+    row,
+    owner
   }
 }
 it('sc1 combines expansion, row remeasurement and file resize in one frame', () => {
@@ -119,4 +120,21 @@ it('schedules a correction from a resize with no accompanying DOM mutation', () 
   expect(v.raf).toHaveBeenCalledOnce()
   v.frame()
   expect(v.write).toHaveBeenCalledTimes(1)
+})
+
+// 0335 EP-5 ④: while the user scrolls nothing is measured; the anchor is captured at scrollend.
+it('EP-5 ④ reads no rects during scroll frames and captures once the scroll settles', () => {
+  const f = fixture()
+  const handler = (type: string): (() => void) =>
+    f.owner.addEventListener.mock.calls.find((call) => call[0] === type)![1] as () => void
+  const ownerRect = vi.spyOn(f.owner, 'getBoundingClientRect')
+  const rowRect = vi.spyOn(f.row, 'getBoundingClientRect')
+  for (let i = 0; i < 20; i++) handler('scroll')()
+  // A correction frame that lands mid-scroll does not re-capture either.
+  f.mutate()
+  f.frame()
+  expect(ownerRect).not.toHaveBeenCalled()
+  handler('scrollend')()
+  expect(ownerRect).toHaveBeenCalled()
+  expect(rowRect).toHaveBeenCalled()
 })

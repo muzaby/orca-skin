@@ -40,6 +40,8 @@ interface ViewportHarness extends ReturnType<typeof installViewportSelection> {
   scrollTo(top: number): void
   /** Fires the scroller's `scrollend` listeners (a settled scroll). */
   scrollEnd(): void
+  /** Fires the scroller's `wheel` listeners with `deltaY` at the current scroll position. */
+  wheel(deltaY: number, target?: unknown): void
   replace(next: SimpleBlock[]): void
   fireDocument(type: string): void
   selectionChange(): void
@@ -49,7 +51,13 @@ interface ViewportHarness extends ReturnType<typeof installViewportSelection> {
 
 export function mountViewport(
   count: number,
-  options: { composer?: boolean; overscan?: number; nested?: () => React.ReactElement } = {}
+  options: {
+    composer?: boolean
+    overscan?: number
+    nested?: () => React.ReactElement
+    /** Extra viewport props (e.g. `search`). */
+    props?: Record<string, unknown>
+  } = {}
 ): ViewportHarness {
   dom = installFakeDom({ innerWidth: 1200, innerHeight: 900 })
   const sel = installViewportSelection(dom)
@@ -58,9 +66,11 @@ export function mountViewport(
   let sessionKey = 's'
   const scrollListeners = new Set<() => void>()
   const scrollEndListeners = new Set<() => void>()
+  const wheelListeners = new Set<(event: unknown) => void>()
   const scroll = {
     scrollTop: 0,
     clientHeight: 240,
+    scrollHeight: count * 80,
     clientWidth: 600,
     getBoundingClientRect: () => ({ top: 0, bottom: 240, width: 600, height: 240 }),
     querySelectorAll: (selector: string) => dom!.queryAll(selector),
@@ -69,10 +79,12 @@ export function mountViewport(
     addEventListener: (type: string, listener: () => void) => {
       if (type === 'scroll') scrollListeners.add(listener)
       if (type === 'scrollend') scrollEndListeners.add(listener)
+      if (type === 'wheel') wheelListeners.add(listener as (event: unknown) => void)
     },
     removeEventListener: (type: string, listener: () => void) => {
       if (type === 'scroll') scrollListeners.delete(listener)
       if (type === 'scrollend') scrollEndListeners.delete(listener)
+      if (type === 'wheel') wheelListeners.delete(listener as (event: unknown) => void)
     },
     scrollTo: () => {}
   }
@@ -84,6 +96,7 @@ export function mountViewport(
       scrollRef,
       overscan: options.overscan ?? 2,
       estimateSizePx: 80,
+      ...options.props,
       renderBlock: (block, index, selected) =>
         createElement(
           'p',
@@ -117,6 +130,12 @@ export function mountViewport(
         for (const listener of scrollListeners) listener()
       })
       render()
+    },
+    wheel(deltaY: number, target?: unknown): void {
+      dom!.act(() => {
+        for (const listener of wheelListeners)
+          listener({ deltaY, timeStamp: performance.now(), target: target ?? scroll })
+      })
     },
     scrollEnd(): void {
       dom!.act(() => {

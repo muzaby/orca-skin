@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { mountViewport } from './viewportMount.testfixture'
 import * as anchorModule from '../../lib/transcript/viewport/anchor'
+import * as searchVisit from '../../lib/transcript/viewport/searchVisit'
+import * as geometry from '../../lib/transcript/viewport/scrollGeometry'
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
   ...(await import('../../../../shared/ui/renderHarness.testfixture')).fakeHooks
@@ -26,5 +28,48 @@ describe('TranscriptViewport reading-anchor mode (0335 D-021)', () => {
     capture.mockClear()
     view.scrollTo(160)
     expect(capture.mock.calls.every((call) => call[1] === null)).toBe(true)
+  })
+
+  it('EP-5 ② a search visit records its position once at scrollend, never per scroll frame', () => {
+    const anchor = { partKey: 'a:3:text:0' } as unknown as anchorModule.AnchorTarget
+    vi.spyOn(anchorModule, 'captureAnchor').mockReturnValue(anchor)
+    const save = vi.spyOn(searchVisit, 'saveSearchPosition')
+    const view = mountViewport(40, {
+      props: {
+        search: {
+          visit: 7,
+          sessionId: 's',
+          generation: 'g',
+          seq: 1,
+          target: 'a:3',
+          keyboard: false,
+          restore: true
+        }
+      }
+    })
+    save.mockClear()
+    for (const top of [40, 80, 120, 160]) view.scrollTo(top)
+    expect(save).not.toHaveBeenCalled()
+    view.scrollEnd()
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(save).toHaveBeenCalledWith(7, 's', 'g', anchor)
+  })
+
+  it('EP-6 ①② the nested-scroll ancestor walk runs only at the history edge, not for body wheels', () => {
+    const walk = vi.spyOn(geometry, 'nestedScrollConsumes').mockReturnValue(false)
+    const view = mountViewport(40, {
+      props: { history: { before: 'ready', after: 'ready', request: vi.fn(() => false) } }
+    })
+    view.scrollTo(800)
+    walk.mockClear()
+    for (let i = 0; i < 15; i++) {
+      view.wheel(-40)
+      view.wheel(40)
+    }
+    expect(walk).not.toHaveBeenCalled()
+    view.scrollTo(0)
+    walk.mockClear()
+    view.wheel(-40)
+    expect(walk).toHaveBeenCalled()
   })
 })
