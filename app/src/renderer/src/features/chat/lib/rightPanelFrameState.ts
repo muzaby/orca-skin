@@ -1,7 +1,12 @@
 import type { AgentKind } from '../../../../../shared/agent-kind'
 import { clampSidePaneWidth, sidePaneBounds } from '../../../shared/hooks/sidePaneResize'
 
-export const PANEL_TRANSITION_MS = 200
+// 전환 상수·위상의 정본은 shared(0332 D-018) — 세션 프레임은 다시 내보내 쓴다.
+export {
+  framePhase,
+  PANEL_TRANSITION_MS,
+  type FramePhase
+} from '../../../shared/hooks/sidePaneTransition'
 
 export function targetWidth(
   kind: AgentKind,
@@ -9,11 +14,4 @@ export function targetWidth(
   hostWidth: number
 ): number {
   return clampSidePaneWidth(widths[kind], sidePaneBounds(hostWidth))
-}
-
-export type FramePhase = 'closed' | 'opening' | 'open' | 'closing'
-
-export function framePhase(open: boolean, settled: boolean, reduced: boolean): FramePhase {
-  if (open) return settled || reduced ? 'open' : 'opening'
-  return settled || reduced ? 'closed' : 'closing'
 }

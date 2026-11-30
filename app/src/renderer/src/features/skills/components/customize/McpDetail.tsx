@@ -1,4 +1,8 @@
 import { useRef, useState } from 'react'
+import { PluginDetailHeader } from './PluginDetailHeader'
+import { ConnectionDot } from './ConnectionDot'
+import type { StatusTone } from '../../../../shared/ui/Status'
+import type { NativeResource } from '../../../../../../shared/native-resources'
 import { Icon } from '../../../../shared/ui/Icon'
 import { MenuItem } from '../../../../shared/ui/MenuItem'
 import { Modal, ModalActions } from '../../../../shared/ui/Modal'
@@ -12,11 +16,14 @@ import { useI18n } from '../../../../shared/i18n'
 export function McpDetail({
   server,
   choices,
+  connection,
   onEdit,
   onRemove
 }: {
   server: McpServer
   choices: React.ReactNode
+  /** 하네스 항목들의 대표 연결 상태(0332 D-024). */
+  connection?: { tone: StatusTone; status: NativeResource['status'] }
   onEdit: () => void
   onRemove: () => Promise<void>
 }): React.JSX.Element {
@@ -42,17 +49,10 @@ export function McpDetail({
 
   return (
     <div className="min-w-0 py-6">
-      <div className="flex flex-wrap items-center gap-g6">
-        <span className="grid h-9 w-9 flex-none place-items-center rounded-r4 bg-bg2 text-ink2">
-          <Icon name="mcp" size={18} />
-        </span>
-        <div className="min-w-0">
-          <h2 className="m-0 break-words text-heading text-ink">{server.name}</h2>
-          <div className="mt-g1 flex flex-wrap items-center gap-g3 text-footnote text-ink3">
-            <span className="font-mono uppercase">{server.transport}</span>
-          </div>
-        </div>
-        <div className="ml-auto flex items-center gap-2">
+      <PluginDetailHeader
+        icon="mcp"
+        title={server.name}
+        menu={
           <button
             ref={menuRef}
             type="button"
@@ -64,8 +64,19 @@ export function McpDetail({
           >
             <Icon name="kebab" size={15} />
           </button>
-        </div>
-      </div>
+        }
+        meta={[
+          <span key="transport" className="font-mono uppercase">
+            {server.transport}
+          </span>,
+          connection && (
+            <span key="status" className="inline-flex items-center gap-g2">
+              <ConnectionDot tone={connection.tone} />
+              {tr(`chat.nativeResources.${connection.status}`)}
+            </span>
+          )
+        ]}
+      />
 
       {choices}
       <Popover

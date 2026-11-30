@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { Collapsible } from '../../../../../shared/ui/Collapsible'
 import { useI18n } from '../../../../../shared/i18n'
 import { OpenCodeIcon } from '../Icon'
 import type { ToolCall } from '../../../reducer/chatReducer'
@@ -89,7 +90,7 @@ function ContextTools({
           className={`${open ? '' : '-rotate-90 opacity-0 group-hover/oc-context:opacity-100 group-focus-visible/oc-context:opacity-100'} text-oc-faint`}
         />
       </button>
-      {open && (
+      <Collapsible open={open}>
         <div className="flex flex-col gap-[4px] pl-[12px] [--oc-sticky-top:36px]">
           {calls.map((call) => (
             <OpenCodeToolCard
@@ -99,7 +100,7 @@ function ContextTools({
             />
           ))}
         </div>
-      )}
+      </Collapsible>
     </div>
   )
 }

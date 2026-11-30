@@ -139,6 +139,17 @@ const tab = (index: number): void => {
 const rows = (): unknown[] =>
   dom.queryAll('[data-extensions-row]').map((row) => row.props['data-extensions-row'])
 
+// 0332 D-021: pending/reason/retry live in the detail pane — open the row's detail first.
+const openDetail = async (): Promise<void> => {
+  // Native rows are keyed `<backend>:<id>`.
+  const row = dom
+    .queryAll('[data-extensions-row]')
+    .find((node) => String(node.props['data-extensions-row']).includes(':'))
+  const open = row!.querySelectorAll('[type="button"]').find((node) => node.props.role !== 'switch')
+  dom.click(open!)
+  await flush()
+}
+
 const renderWithDialog = (): void => {
   dom.render(
     createElement(
@@ -172,7 +183,15 @@ it('keeps the current response active and shows the persisted preference beside 
   expect(api.write).toHaveBeenCalledTimes(1)
   expect(dom.query('[role="dialog"]')).toBeNull()
   expect(dom.queryAll('[role="switch"]')[0].props['aria-checked']).toBe(false)
-  expect(dom.queryAll('[role="tabpanel"]')[0].textContent).toContain('다음 입력에 적용')
+  expect(dom.queryAll('[role="tabpanel"]')[0].textContent).not.toContain('다음 입력에 적용')
+  await openDetail()
+  expect(dom.query('[data-extension-detail-panel]')!.textContent).toContain('다음 입력에 적용')
+  // 0332 AC22 · EP-17 ④: the native detail uses the plugin detail header.
+  const title = dom.query('[data-plugin-detail-title]')!
+  expect(title.children.filter((node) => node.tag !== '#text')).toHaveLength(2)
+  expect(
+    dom.query('[data-plugin-detail-meta]')!.querySelector('[data-connection-tone]')
+  ).not.toBeNull()
 })
 
 it('retries a failed live connection without flipping the saved selection', async () => {
@@ -190,6 +209,8 @@ it('retries a failed live connection without flipping the saved selection', asyn
   dom.render(createElement(ExtensionsCatalogView))
   await flush()
   tab(2)
+  await flush()
+  await openDetail()
   const retry = dom.queryAll('[type="button"]').find((node) => node.textContent === '다시 시도')
   expect(retry).toBeDefined()
   dom.click(retry!)
@@ -381,6 +402,10 @@ it('opens the selected skill in the shared detail side pane with its tab and ite
   expect(panel).not.toBeNull()
   expect(panel!.props['data-extension-detail-id']).toBeTruthy()
   dom.click(dom.query('[data-behavior="extension-detail:close"]')!)
+  await flush()
+  // 0332 AC16: the pane is inert while it closes, then released.
+  expect(dom.query('[data-side-pane-slot]')!.props.inert).toBe(true)
+  dom.advance(250)
   await flush()
   expect(dom.query('[data-extension-detail-panel]')).toBeNull()
 })

@@ -1402,6 +1402,66 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n -H '$
 
 ---
 
+## [구현자 기입] r1.4 — ΔV6 (모든 우측 패널·도구 카드 공통 전환 + 플러그인 상세 템플릿)
+
+### 설계 리뷰
+
+- 설계대로 구현했다. 선조치 3건: ① `SidePaneSlot`은 닫는 동안의 내용을 내용 정체성(`contentKey`) 변경 때만 보관한다 — 매 렌더 `children`을 비교하면 가짜 렌더러에서 끝없이 갱신된다. ② `Collapsible`·`SidePaneHost`의 `children`을 선택형으로 둬 `createElement` 세 번째 인자 관례를 지킨다. ③ `Icon`에 `data-icon` 표식을 더했다(AC21 좌표).
+- PLAN_GAP 0. 0284 하네스 단위 잠금(다른 토글 흐림)은 §25-I 판정대로 유지했다.
+
+### 강제 지점 전수 (§10 대조)
+
+| EP | §10 자리 | 닫음 | 직접 oracle |
+|---|---|---|---|
+| EP-13 | ①~④ | 4/4 | `ArtifactsView.render.test.ts` · `ExtensionsCatalogView.interaction.test.ts`(닫는 중 `inert` → 해제) · `schedulesScreen.detail.test.ts`(`settle`) · `sidePaneHost.guard.test.ts` 2케이스 |
+| EP-14 | ①~③ | 2/3 | ①③ `SidePaneSlot.interaction.test.ts` 5케이스(첫 프레임 0 · 측정 폭 · 정착 뒤 전환 클래스 없음 · 닫는 중 유지 · 새 항목 등장 · 중단 역전 · 축소). **② `RightPanelFrame` 배선은 남긴 곳** — 단위 좌표 없음(S32-08 green), VP-32 `check-right-panel.mjs`(Electron, CI·사람) |
+| EP-15 | ①~⑥ | 6/6 | `WorkActivity.render.test.ts` `0332 AC19 shared disclosure` 3케이스 · OpenCode `ToolCard.interaction.test.ts`(카드 닫힘 전환 · 탐색 그룹 closed→open) · `Collapsible.interaction.test.ts` 5케이스 |
+| EP-16 | ①~④ | 4/4 | `CustomizeList.render.test.ts` `0332 card controls` 4케이스 + 기존 provider 카드 4입력(색) |
+| EP-17 | ①~⑤ | 5/5 | `SkillDetail.render.test.ts`·`mcpDetail.render.test.ts`·`ProviderDetail.render.test.ts`·`ExtensionsCatalogView.interaction.test.ts`(네이티브) · `PluginDetailHeader.render.test.ts` 4입력 |
+| EP-18 | ①~③ | 3/3 | `connectionTone.test.ts` 3케이스 · 카드·상세 렌더의 `data-connection-tone` |
+
+- 남긴 곳: EP-14 ② `RightPanelFrame` 배선(Electron 실측) · EP-17 ②의 카탈로그 쪽 `connection` 전달(S32-35 green — `McpDetail` 단위는 잠금, `ExtensionsCatalogView`가 넘기는 배선은 미잠금).
+
+### 이번 라운드 수정의 잠금
+
+| 항목 | 결과 |
+|---|---|
+| sweep(`mutate.py`, S32-01~35) | 35/35 실행 — 잡음 33 · 못 잡음 2(S32-08 `RightPanelFrame`이 공통 훅 대신 상수 · S32-35 카탈로그의 `connection` 전달 제거) |
+| 기존 테스트 갱신 | “닫으면 즉시 사라진다”·“카드에 상태 글”을 잠근 9파일을 새 계약(닫힘 전환 동안 유지·카드는 점만·상세 헤더 템플릿)으로 고쳤다 |
+
+- 검산: 선택 증거 9 · 인용 변이 0 · 새 oracle 1(가드 — 위반 문자열 입력 red 확인) · sweep 35 = 표 행 35(+재실행 2).
+
+### Product/UX 파생 검토
+
+- 카드에서 대기·사유·재시도 문구를 뺐으므로 그 정보는 상세 패널에서만 보인다(D-021). 카드의 빨간 점이 상세를 열 계기다.
+- 두 하네스 항목의 하네스 구분은 로고(aria 숨김)이고 접근성 이름은 토글 `aria-label`(`Claude · 이름`)이 갖는다.
+- 닫는 200ms 동안 패널은 `inert`라 입력을 받지 않는다.
+
+### 놓친 잠재 문제 + 대응
+
+- `DetailSidePane`의 `data-surface-entry` 등장과 슬롯의 등장 전환이 겹친다(둘 다 투명도 150ms) — 시각 차이는 실기에서 확인.
+- 실제 Chromium 프레임(폭 보간·grid 0fr↔1fr)은 이 환경에서 Electron 바이너리가 없어 재지 못했다(선언 경계 ①).
+
+### 구현 보고
+
+| AC | 판정 | 관측 |
+|---|---|---|
+| AC16 | ✅ | `SidePaneSlot.interaction.test.ts` · 페이지 3곳 좌표 |
+| AC17 | ⚠️ | 공통 훅은 슬롯 테스트로 잠김 · `RightPanelFrame` 배선은 Electron 실측 대기 |
+| AC18 | ✅ | `sidePaneHost.guard.test.ts` — 트리 0 위반 · 새 페이지 입력 red |
+| AC19 | ✅ | 5곳 + `Collapsible` 5입력 |
+| AC20 | ✅ | `0332 card controls` — 조작부 글자 `''` · 점 · 스위치 · 로고 |
+| AC21 | ✅ | `data-icon="electricalServices"`(플러그인) · `mcp`(MCP) |
+| AC22 | ✅ | 상세 5종 + 템플릿 4입력 |
+| AC23 | ✅ | `connectionTone.test.ts` · 카드·상세 색 |
+
+- 검산(ΔV6 분모): ✅ 7 · ⚠️ 1 · ❌ 0 = 8 (AC16~AC23). 전체 AC 23 중 앞선 15개는 r1.3 보고 그대로다.
+- gate: 0337 r1.2 보고와 같은 최종 트리 실행 — lint 0 error · typecheck 0 · vitest unit 1096파일 전부 통과 · io 1파일(root 권한 CLI, 기준선) · `node --test scripts` 1252/0 · build·smoke 2종 OK · `check-test-budgets`·`check-ui-thread`·`check-compositor-rules`·`check-doc-inventory`·`check-product-naming` OK.
+
+### Review Signals — 사실만
+
+- 라운드 2의 impl 턴 r1.4(사용자 요구 변경 ΔV6). verify 1의 PLAN_GAP D-2·D-3·BLOCKING D-1은 보류 그대로다.
+
 ## [검증자 기입] 파생 이슈
 
 | # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |

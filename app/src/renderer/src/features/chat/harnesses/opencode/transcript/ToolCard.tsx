@@ -1,4 +1,5 @@
 import { memo, useMemo } from 'react'
+import { Collapsible } from '../../../../../shared/ui/Collapsible'
 import { OpenCodeIcon } from '../Icon'
 import { useI18n } from '../../../../../shared/i18n'
 import type { ToolCall } from '../../../reducer/chatReducer'
@@ -119,10 +120,12 @@ export const OpenCodeToolCard = memo(function OpenCodeToolCard({
           )}
         </button>
       )}
-      {!webLink && !task && open && (
-        <div className="mt-[8px]">
-          <ToolBody view={view} disclosureKey={call.toolUseId} />
-        </div>
+      {!webLink && !task && (
+        <Collapsible open={open}>
+          <div className="mt-[8px]">
+            <ToolBody view={view} disclosureKey={call.toolUseId} />
+          </div>
+        </Collapsible>
       )}
     </div>
   )
