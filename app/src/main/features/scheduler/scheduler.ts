@@ -1,5 +1,6 @@
 import { publishErrorReport } from '../../infra/error-report'
 import type { Settings } from '../../../shared/protocol'
+import { UPDATE_CHECK_INTERVAL_MS } from '../../../shared/ipc'
 import { errorMessage } from '../../infra/errors'
 import { getLogger } from '../../infra/log/registry'
 import { assertValidCron, startCron } from '../../infra/cron'
@@ -64,12 +65,9 @@ export class Scheduler {
       enabled: settings.usageRecompute.enabled,
       cron: settings.usageRecompute.cron
     })
-    // 업데이트 확인은 앱 시작 시각 기준 간격이라 cron 이 아니다(0156). 시작 시 1회 확인은
-    // 컴포지션 루트가 별도로 수행하므로 첫 발화는 여기서 1주기 뒤다(중복 확인 방지).
-    this.schedule('update-check', {
-      enabled: settings.updateCheck.enabled,
-      intervalMs: settings.updateCheck.intervalHours * 60 * 60 * 1000
-    })
+    // 업데이트 확인은 앱 시작 시각 기준 고정 간격이다(0336 D-003 — 설정이 아니다). 시작 시 1회 확인은
+    // 셸 부팅 게이트가 따로 하므로 첫 발화는 여기서 1주기 뒤다(중복 확인 방지).
+    this.schedule('update-check', { enabled: true, intervalMs: UPDATE_CHECK_INTERVAL_MS })
   }
 
   unschedule(key: JobKey): void {

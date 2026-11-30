@@ -21,7 +21,7 @@ src/renderer/
     │
     ├── app/                         ✅ 셸 — 고정 골격. cross-feature wiring 권한.
     │   ├── AppLayout.tsx            # Header + Sidebar (슬롯) + main + OverlayLayer 조립. 본체는 wiring hook 호출 + JSX 만
-    │   ├── Header.tsx               # `app-frame-header` — 브랜드 + breadcrumb + WinControls + drag 2-layer + 조건부 업데이트 버튼/파란 뱃지(0085/0086) + 햄버거 메뉴(버전 → HeaderVersionModal, 0083)
+    │   ├── Header.tsx               # `app-frame-header` — 브랜드 + breadcrumb + WinControls + drag 2-layer + 조건부 업데이트 글자 진입점 `UpdateHeaderEntry`(0085/0086 · 0336) + 햄버거 메뉴(버전 → HeaderVersionModal, 0083)
     │   ├── Sidebar.tsx              # `app-frame-sidebar` — NAV(새 대화·프로젝트·예약됨·아티팩트·엔진&모델·플러그인) + collapsible/resizable + 슬롯 (pinned/projects/sessions/footer). React.memo + 도메인 특정 설정값 (SIDEBAR_MIN/MAX/DEFAULT_WIDTH) 유지
     │   ├── SidebarUserButton.tsx    # 사이드바 하단 사용자 버튼 (언어 플라이아웃 포함)
     │   ├── OverlayLayer.tsx         # `#app-frame-overlay` + `#app-frame-modal` + `#app-frame-debug` 3슬롯 통합 — SearchModal·ConfirmDialogHost·UpdateDialog(0085)·(dev) DebugPanel+UpdateDebugSection 호스트

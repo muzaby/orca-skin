@@ -48,6 +48,7 @@ import { setHostEnvironment, type HostEnvironment } from './infra/host-environme
 import { LifecycleState } from './app/shell/lifecycle-state'
 import { openShellState } from './app/shell/shell-state-file'
 import { createNoopUpdater, loadElectronAutoUpdater, UpdateController } from './app/updater'
+import { UpdateBootGateMachine } from './app/update-boot-gate'
 
 // dev(`npm run dev`) 데이터를 실제 설치본과 격리한다. userData 는 app.getName()(dev·prod 모두
 // `orcinus-orca`)에서 파생돼 같은 폴더로 해석되므로, dev 에서만 sibling `orcinus-orca-dev` 로
@@ -331,7 +332,29 @@ app.whenReady().then(async () => {
       supervisors.agent?.post({ type: 'update.prepare-install' })
     }
   })
-  lifecycleState.onChange(() => updates.refreshGate())
+  // 부팅 게이트(0336) — 앱 시작 확인 1회를 호스트 기동과 병렬로 시작하고, 자동 업데이트가 켜져 있으면
+  // 시작 때 찾은 새 버전을 앱을 열기 전에 설치한다. 모드는 데이터 호스트 준비 메시지가 알린다.
+  const bootGate = new UpdateBootGateMachine(
+    {
+      check: () => updates.check(true),
+      download: () => updates.download(),
+      install: () => updates.quitAndInstall(),
+      canInstall: () => updates.getState().canInstall,
+      publish: (gate) => updates.setBootGate(gate),
+      restoreAvailable: (message) => updates.restoreAvailable(message)
+    },
+    {
+      setTimeout: (callback, ms) => setTimeout(callback, ms),
+      clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>)
+    }
+  )
+  bootGate.start()
+  // 재시작 게이트가 바뀌는 자리 — 막혔던 부팅 설치가 다시 시도된다.
+  const refreshUpdateGate = (): void => {
+    updates.refreshGate()
+    bootGate.gateRefreshed()
+  }
+  lifecycleState.onChange(refreshUpdateGate)
   registerUpdateHandlers({ updates })
   // 알림 — 포커스 판정은 셸만 한다(창 id 는 요청을 보낸 창이다).
   handle(CHANNELS.notifyShow, NotifyShowSchema, 'reject', async (req, event): Promise<void> => {
@@ -368,7 +391,8 @@ app.whenReady().then(async () => {
           ...(kind === 'data'
             ? {
                 onPeerEnsure: () => boot.peerEnsure(),
-                onUpdateCheck: () => void updates.check(true)
+                onUpdateCheck: () => void updates.check(true),
+                onBootUpdateMode: (autoUpdate) => bootGate.mode(autoUpdate)
               }
             : {}),
           // 셸 서비스 응답은 기동 중에도 그 호스트에 간다(비밀 해제가 준비 전에 돈다).
@@ -401,7 +425,7 @@ app.whenReady().then(async () => {
         onReady: () => {
           if (kind === 'data') {
             dataReady = true
-            updates.refreshGate()
+            refreshUpdateGate()
           }
           hooks.onReady()
         }
@@ -442,12 +466,14 @@ app.whenReady().then(async () => {
     await boot.whenReady()
   } catch (err) {
     // 창은 이미 떠 있다 — 실패는 renderer 의 main-ready 필수 스텝(failed UX)으로 표면화된다.
+    bootGate.hostsFailed()
     rootLog.error('app.start.failed', err)
     flushLogSync()
     return
   }
+  // 시작 확인은 부팅 게이트가 이미 시작했다(호스트 준비를 기다리지 않는다).
+  bootGate.hostsReady()
   rootLog.info('app.start.completed')
-  void updates.check(true)
 
   app.on('activate', function () {
     if (BrowserWindow.getAllWindows().length === 0) {

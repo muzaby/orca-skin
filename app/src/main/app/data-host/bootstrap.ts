@@ -129,7 +129,7 @@ import {
   createRemoteHarnessHost,
   createRemoteShellRunner
 } from './agent-requests'
-import { watchShellLocale } from './shell-locale'
+import { shellReadyMessage, watchShellLocale } from './shell-locale'
 import { createAgentReports } from './agent-reports'
 import { createDataQueryOps, createDataWriteOps, type CaptureOutputRequest } from './data-ops'
 import { createPersistenceReceiver, type PersistenceReceiver } from './persistence-receiver'
@@ -575,7 +575,7 @@ export class DataBootstrap implements HostAssembly {
       this.runtimeTools.subscribe(() => this.publishTools()),
       this.managedMcp.source.subscribe((_revision, kind) => this.publishManagedMcp(kind))
     )
-    return { type: 'ready', mirror: { uiLocale: this.settings.getAll().uiLocale } }
+    return shellReadyMessage(this.settings.getAll())
   }
 
   // 에이전트 호스트와의 피어 링크(F1~F4) — 연산 표·저장 수신기·사본.

@@ -38,7 +38,7 @@
 | 로컬 DB | **better-sqlite3** | ^12.x | ✅ Phase 3 도입 완료. 동기 API, Electron 호환. 직접 마이그레이션 (`db/migrations/`). WAL + foreign_keys pragma. |
 | HTTP 클라이언트 | (SDK 내부) | — | 별도 채택 없음 |
 | 보안 저장 (자격증명) | Electron safeStorage | (Electron 내장) | ✅ Phase 3++ 도입 완료 (MCP 인증 비밀 첫 실사용). OS keychain — macOS Keychain / Windows DPAPI / Linux libsecret. `config/secret-store.ts` 래퍼. |
-| 자동 업데이트 | **electron-updater** | ^6.x | ✅ 채택·구현 완료 (0084~0086). `app/updater.ts` UpdateController — autoDownload=false·사용자 게이트. runtime-ipc.md §3.1 |
+| 자동 업데이트 | **electron-updater** | ^6.x | ✅ 채택·구현 완료 (0084~0086). `app/updater.ts` UpdateController + 셸 부팅 게이트(`app/update-boot-gate.ts`, 0336). runtime-ipc.md §3.1 |
 | 스케줄링 | croner | ^10.x | ✅ 채택 (0091). `infra/cron.ts` 래퍼 + `features/scheduler/` — main in-app cron, 앱 실행 중만 발화 |
 | 로깅 | 자체 구현 (`infra/log/`) | — | ✅ 구현 완료 (0123/0124) — 외부 로깅 라이브러리 미도입 결정. 중앙 LogManager + JSONL. 정본 [observability.md](./observability.md) |
 | HTML/Markdown 변환 | cheerio · turndown(+gfm) | ^1 / ^7 | HTML 미리보기 정제(`features/artifacts/html-preview.ts`) · Confluence storage → Markdown(`features/plugins/confluence/storage-to-markdown.ts`) |

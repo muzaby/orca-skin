@@ -484,70 +484,98 @@ UpdateBootGate.publish → UpdateController.setBootGate → broadcastUpdateState
 
 > **[구현자 기입]** 이하는 구현 턴에서 채운다. 절차 정본은 [`handoff-impl/SKILL.md`](../../../.agents/skills/handoff-impl/SKILL.md).
 
-## [구현자 기입] 설계 리뷰
+## [구현자 기입] 설계 리뷰 (r1)
 
-- 동의 / 그대로 진행: …
-- 이견 / 현실성 문제: …
-- ACTIVE Decision과 충돌하는 설계 발견: …
+- 동의 / 그대로 진행: 부팅 게이트 순수 모듈 + `UpdateState.boot` + `ready.autoUpdate` 구조 그대로.
+- 이견 / 현실성 문제: §10 EP-01 검색 출력의 운반 줄은 `useAutoUpdateSetting.ts:15·30` + `GeneralTab.tsx:276·277`(Toggle `on`·`onClick`) 4줄이고, rollback 줄은 술어(`autoUpdate`) 밖이다 — 목록 3자리와 다르다. 네 줄 모두 `generalTab.autoUpdate.test.ts`가 관측한다(S01~S05 red). 📝 설계자가 EP-01 목록을 이 4줄 + rollback 1줄로 고칠 것을 제안.
+- ACTIVE Decision과 충돌하는 설계 발견: 없음.
 
 ## [구현자 기입] 강제 지점 전수 (§10 대조)
 
 | Pair | 계약/필드 | §10이 적은 지점 | 닫은 지점 | 재현 명령 / 관측 · 자리별 oracle 좌표 | 운반 항 · 구별 값 · 관측 | 남긴 곳 |
 |---|---|---|---|---|---|---|
-| VP-… | … | … | … | … | … | … |
+| VP-01 | 설정 행 ↔ `autoUpdate` | get·set·rollback (3) | 3/3 (+GeneralTab 2줄) | `generalTab.autoUpdate.test.ts` 두 케이스 · `generalTab.render.test.ts` '업데이트 그룹은 자동 업데이트 행 하나다' | 저장값 false/true · 클릭 → `{autoUpdate:true}`/`false` · reject → 되돌림 | — |
+| VP-02·08 | 스키마 기본·catch·patch | 3 | 3/3 | `settings-store.test.ts` 'SettingsStore — autoUpdate (0336)' 6케이스 | 옛 `updateCheck{false,24}` → `true`·raw에서 제거 · `'yes'`→true · patch false | — |
+| VP-03 | 6시간 고정 | 1 | 1/1 | `scheduler.test.ts` 'applySettings keeps the update check on a fixed 6-hour interval…' | 6h-1 미발화 · 6h 1회 · 재적용 후 2회 · 상수=6h | — |
+| VP-04 | B1~B12 | 12 | 12/12 | `update-boot-gate.test.ts` 30케이스(분기별 이름 B1~B12) | 규칙 표 UT 입력 전부 | — |
+| VP-05 | 셸 배선 | 4 (경계) | 4/4 소스 관측 | `host-assemblies.order.test.ts` '부팅 게이트는 창보다 먼저 확인을 시작하고…' · '…게이트를 다시 계산한다' | 구조 관측(소스 문자열·순서) — 실행 관측은 AC19 | 실행 경로는 AC19 |
+| VP-06 | `ready.autoUpdate` | 2 | 2/2 | `shell-locale.test.ts` '데이터 호스트 준비 메시지' · `host-link.test.ts` '준비 메시지의 autoUpdate 는…' | false/true · 없음 · shell.mirror · 비boolean | — |
+| VP-07 | `UpdateState.boot` | 4 | 4/4 | `updater.boot.test.ts` 5 · `updateStore.bootGate.test.ts` 0336 4 · `rootFrame.test.ts` 0336 3 · `RootGate.update.render.test.ts` 3 · `BootScreen.render.test.ts` 9 | pending/installing/open 각각 | — |
+| VP-09 | 헤더 글자 | 2 | 2/2 | `UpdateHeaderEntry.render.test.ts` 9 · `Header.update.render.test.ts` | 7 status · en 'UPDATE' · 클릭 | 색 실기(AC19) |
+| VP-10 | 문서 | 1 | 1/1 | 음성 rg(EP-07 rev.2) 0줄 · 양성 4문서 각 ≥1 · `check-doc-inventory --check` OK | — | — |
+
+- §10 자리 목록 밖 운반 자리: EP-01의 GeneralTab 2줄(위 설계 리뷰) — 목록 미고정, oracle로 이미 닫힘.
+- 직전 verify 고장 이력: 해당 없음(r1).
 
 **V-pair 자기확인**
 
 | Pair | requiredness | 자기 상태 | 직접 oracle 좌표 | 선택된 적대 증거 결과 |
 |---|---|---|---|---|
-| VP-… | REQUIRED | … | … | … |
+| VP-01 | REQUIRED | SELF_PASS | 위 표 | not selected |
+| VP-02·08 | REQUIRED | SELF_PASS | 위 표 | not selected |
+| VP-03 | REQUIRED | SELF_PASS | 위 표 | S11(enabled false)·S12(1h) red |
+| VP-04 | REQUIRED | SELF_PASS | 위 표 | B01~B12c 전부 red(B06d 5000→6000 포함) |
+| VP-05 | REQUIRED | SELF_BLOCKED(실행 관측은 AC19) | 소스 관측만 | — |
+| VP-06·07 | REQUIRED | SELF_PASS | 위 표 | not selected |
+| VP-09 | REQUIRED | SELF_PASS | 위 표 | S32~S36 red |
+| VP-10 | REQUIRED | SELF_PASS | gate | not selected |
+| VP-11 | REQUIRED | SELF_BLOCKED — 사람 실기 | — | — |
 
-## [구현자 기입] 이번 라운드 수정의 잠금
+## [구현자 기입] 이번 라운드 수정의 잠금 (r1)
 
 | 심은 결함 | 출처 | 이전 라운드 결과 | 실패한 테스트 / 케이스 수 | 결과 |
 |---|---|---|---|---|
-| … | … | 최초 | … | … |
+| spec `sweep.jsonl` 65행(S01~S42 · B01~B12c) — 자리·분기·등록 변이마다 하나 | sweep · VP-03/04/09 선택 증거 | 최초 | 61 red · 4 green | 아래 |
+| B04b `result.ok &&` 제거 | sweep B4 | 최초 | green → 테스트 'B4 ok 가 아니면 status 가 available 이어도 연다' 추가 후 red | 잠김 |
+| B07 두 번째 모드 가드 제거 | sweep B7 | 최초 | green → 'B7 판정 전 두 번째 모드(꺼짐)도 무시한다' 추가 후 red | 잠김 |
+| S20 `lastError` 갱신 제거 | sweep EP-08 | 최초 | green → 구별 값(`'restored: net down'`)으로 바꾼 뒤 red | 잠김 |
+| B10c 설치 재진입 가드 제거 | sweep B10 | 최초 | green — 도달 불가(재시도는 이전 설치가 끝난 뒤에만) | 동치 — 가드를 코드에서 지움 |
+
+- 분모 검산: 선택 증거 0(sweep에 포함) · 인용 변이 0 · 새 oracle 0 · sweep 65 = 표 65행. 원복: mutate.py "모든 파일 원문 그대로".
+- 덮개 회귀: 해당 없음(r1).
 
 ## [구현자 기입] Product/UX 파생 검토
 
 | 질문 | 판정 | 후속 |
 |---|---|---|
-| 새로 만든 사용자 대면 문구·상태에 소비자가 있는가 | … | … |
-| seam을 만들려고 production을 재배치했다면 정리 코드가 보던 변수가 여전히 그 스코프에 있는가 | … | … |
-| 이번에 만든 실패 경로가 Part I 상태 전이표의 어느 행인가 | … | … |
-| 실패가 화면에서 “아무 일도 안 일어남”으로 보이지 않는가 | … | … |
-| 늦게 도착한 응답이 화면을 되돌리지 않는가 | … | … |
+| 새 사용자 대면 문구·상태에 소비자가 있는가 | 있음 — `autoUpdate*` → GeneralTab, `boot.updatingLabel` → BootScreen `data-screen-label`, 진행 문구는 기존 `update.status.*` 재사용 | — |
+| seam 재배치로 정리 코드 스코프가 깨졌는가 | 재배치 없음 — 부팅 확인 호출을 `index.ts` 끝에서 게이트로 옮김 | — |
+| 실패 경로가 상태 전이표 어느 행인가 | 다운로드 실패·설치 오류·호스트 실패·5초 초과 각각 §5 표의 행 | — |
+| 실패가 "아무 일도 안 일어남"으로 보이는가 | 아니오 — 다운로드 실패 뒤 헤더 '업데이트'가 남는다(D-011) | — |
+| 늦은 응답이 화면을 되돌리는가 | 아니오 — 상한 뒤 결과는 무시(B6), 데이터 호스트 두 번째 ready 무시(B7) | — |
 
 ## [구현자 기입] 놓친 잠재 문제 + 대응
 
 | # | 문제 | 대응 | 근거 |
 |---|---|---|---|
-| 1 | … | … | … |
+| 1 | 0324 소스 스캔 테스트(`host-assemblies.order.test.ts`)가 옛 배선 문자열을 고정 | ✅ 새 배선으로 단언 갱신 + 게이트 배선 케이스 추가 | 전체 실행에서 3건 red → 수정 후 24/24 |
+| 2 | 헤더 '파란 뱃지'·업데이트 버튼을 서술한 현재 문서 4곳(§18 목록 밖) | ✅ 갱신 — `arch/frontend/{layers,ux-domains,overview}.md` · `guides/release-operations.md` 수동 체크리스트(기본 켜짐이면 시작 자동 설치로 흐름이 바뀜) | `rg "파란 뱃지\|업데이트 버튼"` 0줄 |
+| 3 | EP-01 자리 목록이 검색 출력과 다름 | 📝 plan 수정 제안(설계 리뷰) | 위 |
 
 ### 설계 대비 명시적 차이
 
-- plan이 지정한 것과 다르게 구현한 것과 그 이유: …
+- 없음(B10c 재진입 가드는 설계에 없던 방어 코드라 지웠다).
 
 ## [구현자 기입] 구현 보고
 
 | 항목 | 내용 |
 |---|---|
-| 변경 파일 | … |
-| 실행 명령 | … |
-| **관측한 게이트 산출** | … |
-| **추가·수정 테스트의 subtree 규칙** | … |
-| V-pair 자기확인 | … |
-| 강제 지점 전수 | … |
-| **AC 자기보고**(`Criteria-Met`) | … |
-| **합계 검산** | … |
-| 블로커 / 역질문 | … |
+| 변경 파일 | §18 목록 + 테스트 신규 7(`update-boot-gate.test.ts` · `updater.boot.test.ts` · `generalTab.autoUpdate.test.ts` · `UpdateHeaderEntry.render.test.ts` · `BootScreen.render.test.ts` · `RootGate.update.render.test.ts` · `Header.update.render.test.ts`) · 문서 추가 4(위 #2) |
+| 실행 명령 | `npm run lint` · `npm run typecheck` · 가드 6종 · `vitest run`(필터 없음) · `node --test scripts/*.test.mjs` · `npx electron-vite build` · `smoke-preload` · `smoke-hosts` |
+| **관측한 게이트 산출** | lint 0 error / 18 warning(변경 파일 0 — `eslint <변경 파일>` 출력 0줄) · typecheck 0 · 가드 6종 OK · vitest 1182파일 중 실패 57/433 → 소스 스캔 3건 수정 후 남은 56파일/430케이스는 변경 전 트리(`git stash`)의 같은 파일 실행 결과 56/430과 같다 — 원인 better-sqlite3 네이티브 모듈 로드 실패(`Module did not self-register` · `compiled against a different Node.js version`)와 Electron 바이너리 부재(egress) · `node --test` 1256 pass/0 fail · build OK · smoke-preload OK · smoke-hosts FAIL(데이터 호스트 종료 1) — 변경 전 트리도 같은 실패(네이티브 모듈) |
+| **추가·수정 테스트의 subtree 규칙** | 테스트 파일 15 · `check-test-budgets` OK · 타이머는 주입 시계·production 상수만 · 실제 git·프로세스·SQLite 없음(unit 풀) |
+| V-pair 자기확인 | SELF_PASS 9 / SELF_BLOCKED 2(VP-05 실행 관측·VP-11 실기 — AC19) |
+| 강제 지점 전수 | 30/30(EP-05 4자리는 소스 관측) |
+| **AC 자기보고**(`Criteria-Met`) | AC1~AC18 ✅(각 AC의 위 좌표 이번 턴 실행) · AC19 ⚠️ 사람 실기 |
+| **합계 검산** | ✅ 18 · ⚠️ 1 · ❌ 0 = 총 19 |
+| 블로커 / 역질문 | 없음 |
 | 대상 커밋 | `(r1 구현 — 좌표는 INDEX)` |
 
 ## [구현자 기입] Review Signals — 사실만
 
-- 이번에 닫은 불변식이 이전 라운드와 같은 축인가: …
-- 그것을 막았어야 할 plan 지침·AC가 있었는가: …
-- 반복해서 부딪히는 환경 한계: …
+- 이번에 닫은 불변식이 이전 라운드와 같은 축인가: 해당 없음(r1).
+- 막았어야 할 plan 지침: EP-07 음성 rg의 제외 glob이 이력 디렉터리를 빼지 못했다(V1 rev.2로 정정) · EP-01 목록이 검색 출력과 다름.
+- 반복해서 부딪히는 환경 한계: better-sqlite3 네이티브 로드 · Electron 바이너리 다운로드 차단(56파일 기준선 · smoke-hosts).
 - 현재 라운드·impl 턴: `r1`
 
 ---

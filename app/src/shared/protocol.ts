@@ -19,11 +19,10 @@ import type {
   ProviderAuthKind
 } from './ipc'
 import {
-  DEFAULT_UPDATE_CHECK,
+  DEFAULT_AUTO_UPDATE,
   MOCK_SCENARIO_IDS,
   TRANSCRIPT_TEXT_SIZES,
-  TRANSCRIPT_WIDTHS,
-  UPDATE_CHECK_INTERVAL_HOURS
+  TRANSCRIPT_WIDTHS
 } from './ipc'
 import type { LogInput, SerializedError as LogSerializedError } from './logging'
 import {
@@ -745,25 +744,12 @@ const SchedulerUsageRecomputeSettingsSchema = SchedulerUsageRecomputeSettingsBas
   cron: DEFAULT_USAGE_RECOMPUTE_CRON
 })
 
-// 자동 업데이트 확인 주기(0156). 앱 (재)시작 시 1회 확인은 이 설정과 무관하게 항상 수행되고,
-// 여기서 켜는 것은 *시작 시각을 anchor 로 한* 반복 확인뿐이다. cron 이 아니라 간격인 이유:
-// 사용자 요구가 "앱 시작 후 N시간 주기" 라 벽시계 정렬(0/6/12/18시)과 의미가 다르다.
-// 값 목록·기본값 모두 ipc.ts 가 SSOT — 설정 UI 가 같은 상수를 쓴다(잘못된 값은 default 복원).
-const SchedulerUpdateCheckSettingsBaseSchema = z.object({
-  enabled: z.boolean(),
-  intervalHours: z.literal(UPDATE_CHECK_INTERVAL_HOURS)
-})
-
-const SchedulerUpdateCheckSettingsSchema =
-  SchedulerUpdateCheckSettingsBaseSchema.default(DEFAULT_UPDATE_CHECK)
-
-// 부모는 `{}` 를 스키마에 통과시키면 충분하다 — 두 그룹이 각자 default 를 들고 있어, 값을 다시
+// 부모는 `{}` 를 스키마에 통과시키면 충분하다 — 그룹이 각자 default 를 들고 있어, 값을 다시
 // 적으면 갈라질 뿐이다. `.default()` 는 출력 타입을 요구해 전체 객체를 강제하므로, 입력 타입을
 // 받는 `.prefault()` 를 쓴다(zod 4).
 const SchedulerSettingsSchema = z
   .object({
-    usageRecompute: SchedulerUsageRecomputeSettingsSchema,
-    updateCheck: SchedulerUpdateCheckSettingsSchema
+    usageRecompute: SchedulerUsageRecomputeSettingsSchema
   })
   .prefault({})
 
@@ -861,6 +847,9 @@ export const SettingsSchema = z.object({
   // 월간 지출 한도(USD). 사용량 한도 프로그레스바(도넛·설정)의 기준. null=무제한.
   // 사용량 자체는 계산하지 않는다 — Main 의 UsageTracker 가 이 한도를 예산 축으로 받아 뷰를 만든다.
   spendingLimitUsd: z.number().positive().nullable().default(90),
+  // 자동 업데이트(0336 D-006). 저장값이 없거나 손상되면 켜짐 — 옛 `scheduler.updateCheck`(주기 확인
+  // on/off)는 다른 의미라 옮기지 않는다. 스키마에서 빠진 옛 키는 첫 로드의 재기록에서 사라진다.
+  autoUpdate: z.boolean().catch(DEFAULT_AUTO_UPDATE).default(DEFAULT_AUTO_UPDATE),
   scheduler: SchedulerSettingsSchema
 })
 
@@ -906,9 +895,9 @@ export const SettingsPatchSchema = z
     appFont: z.enum(['sans', 'serif', 'mono']),
     notifyOnComplete: z.boolean(),
     spendingLimitUsd: z.number().positive().nullable(),
+    autoUpdate: z.boolean(),
     scheduler: z.object({
-      usageRecompute: SchedulerUsageRecomputeSettingsBaseSchema.partial().optional(),
-      updateCheck: SchedulerUpdateCheckSettingsBaseSchema.partial().optional()
+      usageRecompute: SchedulerUsageRecomputeSettingsBaseSchema.partial().optional()
     })
   })
   .partial()

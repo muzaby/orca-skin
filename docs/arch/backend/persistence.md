@@ -41,7 +41,8 @@
 | `appFont` | `'sans' \| 'serif' \| 'mono'` | `'sans'` | 앱 전체 폰트 (`--font-app` 매핑). |
 | `notifyOnComplete` | `boolean` | `false` | 턴 완료 시(창 비활성 한정) OS 네이티브 알림. |
 | `spendingLimitUsd` | `number \| null` | `90` | 월간 지출 한도(USD) — 사용량 한도 바의 기준, null=무제한 (0079). |
-| `scheduler` | `{ usageRecompute: { enabled, cron }; updateCheck: { enabled, intervalHours } }` | `usageRecompute.enabled: false` · `updateCheck: { true, 6 }` | 주기 실행 설정 — 사용량 recompute job (0091) + 자동 업데이트 확인 주기 (0156, 앱 시작 시각 anchor 간격이라 cron 이 아니다). 두 그룹은 각자 default 를 들고 그룹 단위로 병합된다(`settings-store.ts` `mergeGroup`). |
+| `autoUpdate` | `boolean` | `true` | 자동 업데이트 (0336) — 켜면 앱 시작 확인에서 찾은 새 버전을 앱을 열기 전에 설치. 손상 값은 `true` 로 복구. 데이터 호스트가 준비 메시지(`ready.autoUpdate`)로 셸에 알린다. |
+| `scheduler` | `{ usageRecompute: { enabled, cron } }` | `usageRecompute.enabled: false` | 주기 실행 설정 — 사용량 recompute job (0091). 그룹은 default 를 들고 그룹 단위로 병합된다(`settings-store.ts` `mergeGroup`). 업데이트 확인 주기는 설정이 아니다(6시간 고정, 0336). |
 
 **검증 전략**:
 - Read: `SettingsSchema.safeParse()` → 실패 시 `{}` fallback (깨진 디스크 데이터 복원). read 는 순수 — 마이그레이션·디스크 쓰기는 lazy 1회 + patch 시(0092, write-on-read 제거).

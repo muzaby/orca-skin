@@ -1,4 +1,4 @@
-import { DEFAULT_UPDATE_CHECK, type AgentEnvironment } from '../../../src/shared/ipc'
+import { DEFAULT_AUTO_UPDATE, type AgentEnvironment } from '../../../src/shared/ipc'
 import { emptyBackgroundState } from '../../../src/shared/background-task'
 import { useAgentStore } from '../../../src/renderer/src/shared/stores/agentStore'
 import { useBackendStore } from '../../../src/renderer/src/features/backend/store/backendStore'
@@ -6,7 +6,7 @@ import { useBackendStore } from '../../../src/renderer/src/features/backend/stor
 export const nativeCalls: { operation: string; args: unknown[] }[] = []
 let settings = {
   accountInstructions: '',
-  scheduler: { updateCheck: DEFAULT_UPDATE_CHECK },
+  autoUpdate: DEFAULT_AUTO_UPDATE,
   theme: 'white',
   uiLocale: 'ko',
   transcriptTextSize: 'medium',

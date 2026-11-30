@@ -620,12 +620,12 @@ export const sites: Site[] = [
     disposition: 'CONSUMED'
   },
   {
-    file: 'features/settings/hooks/useUpdateCheckSetting.ts',
+    file: 'features/settings/hooks/useAutoUpdateSetting.ts',
     ordinal: 0,
-    line: 37,
+    line: 32,
     disposition: 'TOAST',
     id: 'T31',
-    event: 'settings.update-check.save-failed',
+    event: 'settings.auto-update.save-failed',
     title: 'saveFailed'
   },
   {

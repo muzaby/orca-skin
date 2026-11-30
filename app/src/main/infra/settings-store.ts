@@ -157,8 +157,7 @@ function mergeSettings(current: Settings, patch: SettingsPatch): Settings {
           usageRecompute: mergeGroup(
             current.scheduler.usageRecompute,
             patch.scheduler.usageRecompute
-          ),
-          updateCheck: mergeGroup(current.scheduler.updateCheck, patch.scheduler.updateCheck)
+          )
         }
       : current.scheduler
   })

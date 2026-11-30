@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('electron-store', () => ({ default: class MockElectronStore {} }))
 
 import { SettingsStore, type RawSettingsBackend } from './settings-store'
+import { SettingsPatchSchema } from '../../shared/protocol'
 
 type Raw = Record<string, unknown>
 
@@ -61,52 +62,74 @@ describe('SettingsStore (0092 — write-on-read 제거)', () => {
   })
 })
 
-// scheduler 는 손으로 쓴 그룹별 병합이라(settings-store.ts mergeSettings) 그룹이 늘 때마다
-// 형제 보존이 깨질 수 있다. 0156(updateCheck) 이 그 회귀를 고정한다.
-describe('SettingsStore — scheduler 중첩 병합 (0156)', () => {
-  it('updateCheck 기본값은 켜짐 + 6시간이다', () => {
+// 0336 D-006 — 자동 업데이트는 최상위 `autoUpdate`(기본 켜짐)이고, 옛 0156 확인 주기 키
+// `scheduler.updateCheck` 는 스키마에서 빠져 첫 로드의 재기록에서 사라진다(값을 옮기지 않는다).
+describe('SettingsStore — autoUpdate (0336)', () => {
+  it('autoUpdate 기본값은 켜짐이다', () => {
     const store = new SettingsStore('1.0.0', countingBackend())
 
-    expect(store.getAll().scheduler.updateCheck).toEqual({ enabled: true, intervalHours: 6 })
+    expect(store.getAll().autoUpdate).toBe(true)
   })
 
-  it('updateCheck 부분 패치가 usageRecompute 와 자기 형제 필드를 보존한다', () => {
-    const store = new SettingsStore('1.0.0', countingBackend())
-    const before = store.getAll()
-
-    const next = store.patch({ scheduler: { updateCheck: { intervalHours: 12 } } })
-
-    expect(next.scheduler.updateCheck).toEqual({ enabled: true, intervalHours: 12 })
-    expect(next.scheduler.usageRecompute).toEqual(before.scheduler.usageRecompute)
-  })
-
-  it('usageRecompute 패치가 updateCheck 를 되돌리지 않는다', () => {
-    const store = new SettingsStore('1.0.0', countingBackend())
-    store.patch({ scheduler: { updateCheck: { enabled: false, intervalHours: 24 } } })
-
-    const next = store.patch({ scheduler: { usageRecompute: { enabled: true } } })
-
-    expect(next.scheduler.updateCheck).toEqual({ enabled: false, intervalHours: 24 })
-    expect(next.scheduler.usageRecompute.enabled).toBe(true)
-  })
-
-  it('허용되지 않는 intervalHours 가 디스크에 있으면 기본값으로 복원된다', () => {
+  it('옛 scheduler.updateCheck 는 로드 뒤 디스크에서 사라지고 autoUpdate 로 옮겨지지 않는다', () => {
     const backend = countingBackend({
       scheduler: {
         usageRecompute: { enabled: true, cron: '0 */1 * * *' },
-        updateCheck: { enabled: true, intervalHours: 7 }
+        updateCheck: { enabled: false, intervalHours: 24 }
       }
     })
     const store = new SettingsStore('1.0.0', backend)
 
-    expect(store.getAll().scheduler.updateCheck).toEqual({ enabled: true, intervalHours: 6 })
+    const settings = store.getAll()
+    expect(settings.autoUpdate).toBe(true)
+    expect(settings.scheduler).toEqual({
+      usageRecompute: { enabled: true, cron: '0 */1 * * *' }
+    })
+    expect(backend.store.scheduler).toEqual({
+      usageRecompute: { enabled: true, cron: '0 */1 * * *' }
+    })
+    expect(backend.store.autoUpdate).toBe(true)
   })
 
-  it('허용되지 않는 intervalHours 패치는 거부된다', () => {
+  it('저장된 false 는 유지되고 boolean 이 아닌 값은 켜짐으로 복구된다', () => {
+    expect(
+      new SettingsStore('1.0.0', countingBackend({ autoUpdate: false })).getAll().autoUpdate
+    ).toBe(false)
+    expect(
+      new SettingsStore('1.0.0', countingBackend({ autoUpdate: 'yes' })).getAll().autoUpdate
+    ).toBe(true)
+  })
+
+  it('autoUpdate 패치는 저장되고 형제 설정을 바꾸지 않는다', () => {
+    const store = new SettingsStore('1.0.0', countingBackend())
+    const before = store.getAll()
+
+    const next = store.patch({ autoUpdate: false })
+
+    expect(next.autoUpdate).toBe(false)
+    expect(store.getAll().autoUpdate).toBe(false)
+    expect(next.scheduler).toEqual(before.scheduler)
+    expect(next.notifyOnComplete).toBe(before.notifyOnComplete)
+    expect(store.patch({ autoUpdate: true }).autoUpdate).toBe(true)
+  })
+
+  it('usageRecompute 패치가 autoUpdate 를 되돌리지 않는다', () => {
+    const store = new SettingsStore('1.0.0', countingBackend())
+    store.patch({ autoUpdate: false })
+
+    const next = store.patch({ scheduler: { usageRecompute: { enabled: true } } })
+
+    expect(next.autoUpdate).toBe(false)
+    expect(next.scheduler.usageRecompute.enabled).toBe(true)
+  })
+
+  it('패치 스키마는 autoUpdate 를 받고 boolean 이 아니면 거부한다', () => {
     const store = new SettingsStore('1.0.0', countingBackend())
 
-    expect(() => store.patch({ scheduler: { updateCheck: { intervalHours: 7 } } })).toThrow()
+    expect(SettingsPatchSchema.parse({ autoUpdate: false })).toEqual({ autoUpdate: false })
+    expect(() => store.patch({ autoUpdate: 'off' })).toThrow()
   })
+
   // 파생 상태(게이트 판정·사용량 뷰)를 소유한 쪽이 이 통지로 다시 민다 — 키를 놓치면
   // "설정은 바뀌었는데 화면은 그대로" 가 된다.
   it('onPatch 는 이번 patch 가 건드린 키만 알린다', () => {
