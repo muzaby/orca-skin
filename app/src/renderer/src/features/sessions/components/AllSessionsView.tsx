@@ -1,5 +1,5 @@
 import { memo, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { useI18n } from '../../../shared/i18n'
+import { formatRelativeDay, useI18n } from '../../../shared/i18n'
 import { Icon } from '../../../shared/ui/Icon'
 import { CatalogTabs } from '../../../shared/ui/CatalogTabs'
 import { CatalogSearch } from '../../../shared/ui/CatalogSearch'
@@ -11,6 +11,9 @@ import {
 } from '../../../shared/ui/virtual/VirtualCatalogList'
 import { isPinnedSession } from '../lib/sessionPlacement'
 import { useAllSessions } from '../hooks/useAllSessions'
+import { useBodySearch, type BodyHits } from '../hooks/useBodySearch'
+import { renderSnippet } from '../lib/searchSnippet'
+import { filterAllSessions, type AllSessionsTab } from '../lib/allSessionsFilter'
 import { SessionRow, type AgentAppearanceResolver } from './SessionRow'
 import type { SessionListItem } from '../../../../../shared/ipc'
 
@@ -26,14 +29,15 @@ export interface AllSessionsViewProps {
 export interface AllSessionsScreenProps extends AllSessionsViewProps {
   sessions: readonly SessionListItem[]
   loading: boolean
+  // 테스트 주입용 — 없으면 헤더 검색과 같은 FTS 채널(useBodySearch)로 본문을 찾는다.
+  bodyHits?: BodyHits | null
 }
-
-type Tab = 'all' | 'pinned'
 
 const keyOf = (session: SessionListItem): string => session.id
 
 // 0335 ΔV2 '모든 대화' — DB 의 대화 전체를 프로젝트 목록 페이지(ProjectsScreen)와 같은 틀로
-// 보인다: 제목·개수, 전체/고정됨 탭, 검색 아이콘. 행은 SessionRow 의 catalog 변형이다.
+// 보인다: 제목·개수, 전체/고정됨 탭, 검색 아이콘. 행은 SessionRow 의 catalog 변형이고 우측에
+// 날짜(ArtifactCatalogRow 선례)를 둔다. 검색은 제목 + 본문(앱 헤더 검색과 같은 FTS)이다.
 export function AllSessionsScreen({
   sessions,
   loading,
@@ -42,10 +46,11 @@ export function AllSessionsScreen({
   onSelect,
   onDelete,
   onRename,
-  onTogglePin
+  onTogglePin,
+  bodyHits: injectedBodyHits
 }: AllSessionsScreenProps): React.JSX.Element {
-  const { tr } = useI18n()
-  const [tab, setTab] = useState<Tab>('all')
+  const { tr, locale } = useI18n()
+  const [tab, setTab] = useState<AllSessionsTab>('all')
   const [query, setQuery] = useState('')
   const search = useCatalogSearch(() => setQuery(''))
   const activeTabRef = useRef<HTMLButtonElement>(null)
@@ -54,17 +59,11 @@ export function AllSessionsScreen({
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
   const listScroller = useMemo(() => ({ current: scroller }), [scroller])
   const normalizedQuery = query.trim().toLocaleLowerCase()
+  const searchedBodyHits = useBodySearch(injectedBodyHits === undefined ? query : '')
+  const bodyHits = injectedBodyHits === undefined ? searchedBodyHits : injectedBodyHits
   const visible = useMemo(
-    () =>
-      sessions.filter(
-        (session) =>
-          (tab === 'all' || isPinnedSession(session)) &&
-          (!normalizedQuery ||
-            `${session.title ?? ''}\n${session.preview ?? ''}`
-              .toLocaleLowerCase()
-              .includes(normalizedQuery))
-      ),
-    [sessions, tab, normalizedQuery]
+    () => filterAllSessions(sessions, tab, query, bodyHits),
+    [sessions, tab, query, bodyHits]
   )
   // 고정됨 탭에서 고정을 풀어 행이 사라지면 초점을 탭으로 돌린다(ProjectsScreen 선례).
   useEffect(() => {
@@ -82,7 +81,13 @@ export function AllSessionsScreen({
       key={session.id}
       variant="catalog"
       position={position}
-      catalogDetail
+      catalogPinMark
+      catalogDetail={detailOf(session, normalizedQuery ? bodyHits?.get(session.id) : undefined)}
+      catalogTrailing={
+        <span className="hidden shrink-0 text-caption text-ink3 @[560px]/catalog:block">
+          {formatRelativeDay(session.updatedAt, locale)}
+        </span>
+      }
       session={session}
       appearance={agentAppearance(session.agentKind)}
       isActive={session.id === currentSessionId}
@@ -176,6 +181,21 @@ export function AllSessionsScreen({
       </div>
     </section>
   )
+}
+
+// 둘째 줄 — 본문 검색 일치면 그 발췌(헤더 검색과 같은 강조), 아니면 작업 폴더.
+function detailOf(session: SessionListItem, snippet: string | undefined): React.ReactNode {
+  if (snippet)
+    return (
+      <span data-sessions-snippet="" className="truncate text-caption text-ink3">
+        {renderSnippet(snippet)}
+      </span>
+    )
+  return session.cwd ? (
+    <span className="truncate text-caption text-ink3" title={session.cwd}>
+      {session.cwd}
+    </span>
+  ) : undefined
 }
 
 // 스토어 어댑터 — 화면은 props 만 받아 SSR 렌더 단언이 성립한다(useNavSections 와 같은 이유).

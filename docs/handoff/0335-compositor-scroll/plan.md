@@ -961,12 +961,13 @@ V1 표면 S1~S14는 그대로 두되 아래가 바뀐다. S4·S8·S10은 실제 
 |---|---|
 | “모든대화 라우팅 페이지에서 전체/고정됨 탭이 없고 검색 아이콘 배치도 없다. 프로젝트 라우팅 페이지를 레퍼런스로 템플릿으로 사용할 것” | D-018 |
 | “모든 대화가 존재하지 않고 있다. Db에 저장된 모든 대화를 가져와야 한다” | D-019 |
+| “각 항목(카드) 우측 정렬에 날짜 표시할 것. 아티팩트 라우팅 페이지를 레퍼런스로” · “검색 동작은 제목 검색만 하는 게 아니라 본문 검색도 되어야 함. 앱 헤더에서 재공하고 있능 검색을 레퍼런스로” | D-018 |
 
 원인(조사): `oo:session:list` 는 `listSessions(limit = 50)` 로 최신 50개만 준다. 페이지는 그 50개 중 Nav ‘최근’ 칸(고정·고정 프로젝트 소속 제외)만 보여 Nav 보다도 적었다.
 
 | ID | 결정 | 근거 | 출처 | 상태 | 대체 |
 |---|---|---|---|---|---|
-| D-018 | ‘모든 대화’ 화면은 `ProjectsScreen` 틀을 그대로 쓴다 — 제목·개수, `CatalogTabs` 전체/고정됨, `CatalogSearch` 검색 아이콘(제목·미리보기 부분 일치), 빈 상태(검색·고정·전체 별 문구), 로딩, `CATALOG_VIRTUALIZE_AFTER` 분기. 고정됨 탭에서 고정을 풀면 초점을 탭으로 돌린다. 행 카드는 `ProjectCatalogRow` 와 같다 — `divide-y divide-border` 목록, 제목 옆 고정 표시, 둘째 줄 작업 폴더, 가상 창 위치 전달(`SessionRow` catalog `catalogDetail`·`position`). 화면(`AllSessionsScreen`)은 props 만 받고 스토어 어댑터(`AllSessionsView`)가 따로 있다 | 사용자 지시 · 선례 `ProjectsScreen.tsx` | 사용자 결정 | ACTIVE | D-017 의 화면 부분 |
+| D-018 | ‘모든 대화’ 화면은 `ProjectsScreen` 틀을 그대로 쓴다 — 제목·개수, `CatalogTabs` 전체/고정됨, `CatalogSearch` 검색 아이콘(제목 부분 일치 또는 본문 일치 — 앱 헤더 검색과 같은 FTS 채널 `oo:search:messages`·150ms debounce·지각 응답 폐기, 본문 일치 행의 둘째 줄은 그 발췌를 같은 `<mark>` 강조로), 행 우측 날짜(`ArtifactCatalogRow` 선례 — `formatRelativeDay(updatedAt)`, 좁은 폭에서 숨김), 빈 상태(검색·고정·전체 별 문구), 로딩, `CATALOG_VIRTUALIZE_AFTER` 분기. 고정됨 탭에서 고정을 풀면 초점을 탭으로 돌린다. 행 카드는 `ProjectCatalogRow` 와 같다 — `divide-y divide-border` 목록, 제목 옆 고정 표시, 둘째 줄 작업 폴더, 가상 창 위치 전달(`SessionRow` catalog `catalogDetail`·`position`). 화면(`AllSessionsScreen`)은 props 만 받고 스토어 어댑터(`AllSessionsView`)가 따로 있다 | 사용자 지시 · 선례 `ProjectsScreen.tsx` | 사용자 결정 | ACTIVE | D-017 의 화면 부분 |
 | D-019 | 전체 탭은 DB 의 숨기지 않은 대화 **전부**(고정·프로젝트 소속 포함), `updated_at` 내림차순. 새 데이터 호스트 채널 `oo:session:listAll`(LIMIT 없음)로 받고, 엔티티는 `sessionsStore.byId` 한 곳에 합치며 순서만 `allIds` membership 으로 둔다(선례 `loadProject`). `allIds` 는 `initSessions` GC 루트이고, 삭제 시 함께 빠지며, 최근 목록이 바뀌면 페이지가 다시 받는다. Nav 용 `oo:session:list`(50)는 그대로다 | 사용자 지시 · Nav 는 D-016 대로 50 이하 | 사용자 결정 | ACTIVE | D-017 의 ‘Nav 최근 칸과 같은 집합’ |
 
 AC21: `/sessions` 에 전체/고정됨 탭과 검색 버튼이 있고, 전체 탭은 DB 의 숨기지 않은 대화 수와 같은 행 수를 보인다(51개 이상 포함). 잠금 — `navSections.render.test.ts` ‘0335 ΔV2’ · `sessionsStore.test.ts` ‘loadAll’ · `queries.test.ts` ‘listAllSessions’.

@@ -176,7 +176,7 @@ export const ko = {
     empty: '아직 저장된 대화가 없습니다.',
     projectEmpty: '아직 이 프로젝트에 속한 대화가 없습니다. 위 입력창에서 첫 메시지를 보내보세요.',
     search: '대화 검색',
-    searchPlaceholder: '제목 또는 미리보기 검색…',
+    searchPlaceholder: '제목 또는 본문 검색…',
     emptyPinned: '고정한 대화가 없습니다.',
     noMatches: '검색 결과가 없습니다.'
   },

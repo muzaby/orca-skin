@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { memo, useRef, useState } from 'react'
 import { useSessionsState } from '../store/sessionsStore'
 import { navIconState, type NavIconState } from '../lib/navIconState'
@@ -45,10 +46,12 @@ export interface SessionRowProps {
   // 0129 고정 토글 — 핸들러가 있으면 kebab 에 고정/해제 항목이 나온다. pinned=현재 상태.
   onTogglePin?: (sessionId: string, pinned: boolean) => void
   pinned?: boolean
-  // catalog 전용(0335 ΔV2 — ProjectCatalogRow 와 같은 카드): 가상 창 위치, 제목 옆 고정 표시,
-  // 둘째 줄 작업 폴더.
+  // catalog 전용(0335 ΔV2 — 목록 카드 선례 ProjectCatalogRow·ArtifactCatalogRow): 가상 창 위치,
+  // 제목 옆 고정 표시, 둘째 줄, 우측 날짜.
   position?: CatalogRowPosition
-  catalogDetail?: boolean
+  catalogPinMark?: boolean
+  catalogDetail?: ReactNode
+  catalogTrailing?: ReactNode
 }
 
 // memo(0108) — 제목 이벤트/목록 재조회가 목록 배열 identity 를 갈아도, sessionsStore 가
@@ -66,7 +69,9 @@ export const SessionRow = memo(function SessionRow({
   onTogglePin,
   pinned = false,
   position,
-  catalogDetail = false
+  catalogPinMark = false,
+  catalogDetail,
+  catalogTrailing
 }: SessionRowProps): React.JSX.Element {
   const { tr } = useI18n()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -236,18 +241,13 @@ export const SessionRow = memo(function SessionRow({
             <span className="truncate" title={label}>
               {label}
             </span>
-            {catalogDetail && pinned && (
+            {catalogPinMark && pinned && (
               <Icon name="pin" size={13} className="shrink-0 text-ink3" />
             )}
           </>
         }
-        detail={
-          catalogDetail && session.cwd ? (
-            <span className="truncate text-caption text-ink3" title={session.cwd}>
-              {session.cwd}
-            </span>
-          ) : undefined
-        }
+        detail={catalogDetail}
+        trailing={catalogTrailing}
         openProps={{ onClick: () => onSelect?.(session.id) }}
         actions={
           <>
