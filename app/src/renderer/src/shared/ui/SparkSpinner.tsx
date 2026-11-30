@@ -84,7 +84,9 @@ export function SparkSpinner({ className }: { className?: string }): React.JSX.E
     <span
       aria-hidden="true"
       data-spark-spinner=""
-      className={`relative inline-block h-[14px] w-[14px] ${className ?? ''}`}
+      // `block` like the bare <svg> it replaces (Tailwind preflight makes svg display:block) — an
+      // inline-block would add a line box and shift the spinner (0335 `look`).
+      className={`relative block h-[14px] w-[14px] ${className ?? ''}`}
     >
       {mark(
         SPARK_TRACK_CLASS.a,
