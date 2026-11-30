@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CATALOG_VIRTUALIZE_AFTER, PROGRESSIVE_ROWS_LIMIT } from '../../../shared/ui/virtual/limits'
 import { useProgressiveRows } from '../../../shared/ui/virtual/useProgressiveRows'
+import { ProgressiveBlocks } from '../../../shared/ui/virtual/ProgressiveBlocks'
 import { VirtualRowMountContext } from '../../../shared/ui/virtual/rowMount'
 import {
   usePanelSelection,
@@ -33,11 +34,12 @@ function SidebarProgressive<Row extends { id: string }>({
   const { rendered, sentinel } = useProgressiveRows(items.length)
   return (
     <>
-      {items.slice(0, rendered).map(renderRow)}
+      <ProgressiveBlocks items={items} rendered={rendered} renderRow={renderRow} />
       {rendered < items.length && (
         <div
           ref={sentinel}
           aria-hidden="true"
+          data-progressive-pending=""
           style={{ height: (items.length - rendered) * estimateSidebarRow() }}
         />
       )}

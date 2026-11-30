@@ -337,6 +337,12 @@ Object.assign(window, {
       longTasks.push(...list.getEntries())
     })
     observer.observe({ type: 'longtask', buffered: false })
+    // 0335 EP-14: long animation frames name the scripts (file · function) behind a long task.
+    const frames: PerformanceEntry[] = []
+    const frameObserver = PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')
+      ? new PerformanceObserver((list) => frames.push(...list.getEntries()))
+      : undefined
+    frameObserver?.observe({ type: 'long-animation-frame', buffered: false })
     const widthCheck = async (
       name: string,
       action: () => void,
@@ -451,8 +457,34 @@ Object.assign(window, {
     await observeFrames(() => panelActions.tile('diff'))
     records.push(...(await measureSessionSwitches(step)))
     longTasks.push(...observer.takeRecords())
+    frames.push(...(frameObserver?.takeRecords() ?? []))
     records.push({
       name: 'long-task-observation',
+      longAnimationFrame: frames.map((entry) => {
+        const f = entry as PerformanceEntry & {
+          styleAndLayoutStart: number
+          scripts: readonly {
+            invoker: string
+            duration: number
+            forcedStyleAndLayoutDuration: number
+            sourceURL: string
+            sourceFunctionName: string
+          }[]
+        }
+        return {
+          start: f.startTime,
+          duration: f.duration,
+          styleAndLayoutStart: f.styleAndLayoutStart,
+          scripts: f.scripts.map((x) => ({
+            invoker: x.invoker,
+            duration: x.duration,
+            forcedLayout: x.forcedStyleAndLayoutDuration,
+            sourceURL: x.sourceURL,
+            sourceFunctionName: x.sourceFunctionName
+          }))
+        }
+      }),
+      starts: longTasks.map((e) => e.startTime),
       ok: longTasks.length === 0,
       durations: longTasks.map((e) => e.duration),
       operations: longTasks.map(

@@ -31,6 +31,10 @@ import { panelActions } from '@renderer/features/chat/store/rightPanelStore'
 import { SettingsModal } from '@renderer/features/settings/components/SettingsModal'
 import { useSettingsModalStore } from '@renderer/features/settings/store/settingsModalStore'
 import { useAgentStore } from '@renderer/shared/stores/agentStore'
+import { SchedulesScreen } from '@renderer/features/schedules/components/SchedulesScreen'
+import { SkillCatalogList } from '@renderer/features/skills/components/customize/SkillCatalogList'
+import { PinnedSectionView } from '@renderer/features/sessions/components/PinnedSection'
+import { useRef } from 'react'
 import { hunksToDiffLines } from '@renderer/shared/compute/diffModel'
 import { installNativeFixture } from '../fixtures/opencode-ui/native'
 import { resetScenario } from '../fixtures/opencode-ui/scenarios'
@@ -274,6 +278,144 @@ const diffPanel = (node: React.JSX.Element): React.JSX.Element => (
     </section>
   </div>
 )
+
+// AC17 list surfaces `list-<kind>-<rows>` for the D-014 lists (EP-16).
+function listRows(kind: string, n: number): React.JSX.Element {
+  const sessionsN = Array.from({ length: n }, (_, i) => ({
+    ...sessions[i % 300],
+    id: 'session-' + i,
+    title: 'Session ' + i,
+    pinnedAt: 1
+  }))
+  if (kind === 'projects')
+    return fill(
+      <ProjectsScreen
+        projects={Array.from({ length: n }, (_, i) => ({
+          ...projects[i % 300],
+          id: 'project-' + i,
+          name: 'Project ' + i
+        }))}
+        loading={false}
+        onCreate={async () => {}}
+        onOpenProject={noop}
+        onTogglePin={noop}
+      />
+    )
+  if (kind === 'allSessions')
+    return fill(
+      <AllSessionsScreen
+        sessions={sessionsN}
+        loading={false}
+        bodyHits={null}
+        agentAppearance={appearance}
+        currentSessionId={null}
+        onSelect={noop}
+        onDelete={noop}
+        onRename={noop}
+        onTogglePin={noop}
+      />
+    )
+  if (kind === 'artifacts') {
+    Object.assign(window, {
+      oo: {
+        artifacts: {
+          catalog: () =>
+            Promise.resolve(
+              Array.from({ length: n }, (_, i) => ({
+                ...artifacts[i % 2000],
+                publicationId: 'publication-' + i,
+                title: 'Plan ' + i
+              }))
+            )
+        }
+      }
+    })
+    return fill(
+      <div className="flex min-h-0 min-w-0 flex-1">
+        <ArtifactsView onOpen={noop} onDeleted={noop} />
+      </div>
+    )
+  }
+  if (kind === 'schedules')
+    return fill(
+      <SchedulesScreen
+        tasks={Array.from({ length: n }, (_, i) => ({
+          id: 'task-' + i,
+          projectId: 'project',
+          title: 'Task ' + i,
+          trigger: { kind: 'hourly' },
+          action: { kind: 'shell', command: 'pwd' },
+          enabled: true,
+          createdAt: 0,
+          updatedAt: 0,
+          nextRunAt: null,
+          running: false,
+          lastRun: null
+        }))}
+        loading={false}
+        projects={[]}
+        revision={0}
+        pickers={{ project: () => null, execution: () => null }}
+        onCreate={async () => {}}
+        onUpdate={async () => {}}
+        onDelete={noop}
+        onRunNow={noop}
+        onSetEnabled={noop}
+        loadRuns={async () => []}
+        onOpenSession={noop}
+      />
+    )
+  if (kind === 'skills') return <SkillsList n={n} />
+  // pinned: the Nav's pinned section rows (SidebarRows) inside the real sidebar scroller.
+  return (
+    <TweakProvider>
+      <MemoryRouter>
+        <div style={{ position: 'fixed', inset: 0, display: 'flex' }}>
+          <Sidebar
+            projectsSlot={null}
+            pinnedSlot={
+              <PinnedSectionView
+                agentAppearance={appearance}
+                sessions={sessionsN as never}
+                currentSessionId={null}
+                onSelectSession={noop}
+                onTogglePinSession={noop}
+                onDeleteSession={noop}
+                onRenameSession={noop}
+              />
+            }
+            sessionsSlot={null}
+            footerSlot={<div>footer</div>}
+          />
+        </div>
+      </MemoryRouter>
+    </TweakProvider>
+  )
+}
+function SkillsList({ n }: { n: number }): React.JSX.Element {
+  const owner = useRef<HTMLDivElement>(null)
+  return fill(
+    <div ref={owner} className="min-h-0 flex-1 overflow-y-auto scroll-surface">
+      <SkillCatalogList
+        owner={owner}
+        // One source heading + n − 1 skills = n catalog rows (the limit counts rows).
+        skills={Array.from({ length: n - 1 }, (_, i) => ({
+          name: 'skill-' + i,
+          description: 'Skill number ' + i,
+          sourceId: 'src',
+          sourceLabel: 'Source',
+          enabled: true,
+          sourceKind: 'orcinus-orca',
+          canToggle: true,
+          canRemove: false,
+          skillPath: '/s/' + i,
+          skillDir: '/s'
+        }))}
+        onSelect={noop}
+      />
+    </div>
+  )
+}
 
 /** Surfaces with more than one scroller name the measured one (default: the tallest). */
 const SCROLLER: Record<string, string> = {
@@ -529,6 +671,16 @@ function describe(el: Element | null): string {
 declare global {
   interface Window {
     __surfaces: string[]
+    __listState(): {
+      firstRows: number
+      progressive: number | null
+      rows: number
+      longTasks: number[]
+      longTaskAt: string[]
+      rowMutations: number
+    }
+    __resetRowMutations(): void
+    __themeFlip(): Promise<void>
     __mount(name: string): Promise<{
       x: number
       y: number
@@ -695,6 +847,52 @@ window.__isolateHover = (on) => {
 }
 
 const SETUP_DONE = new Set<string>()
+// AC17: long tasks, first-frame rows, row mutations during the wheel.
+const longTasks: { start: number; duration: number; rows: number | null }[] = []
+new PerformanceObserver((list) => {
+  for (const e of list.getEntries())
+    longTasks.push({ start: e.startTime, duration: e.duration, rows: progressiveRows() })
+}).observe({ type: 'longtask', buffered: true })
+let longTaskFrom = 0
+const probeBusy: [number, number][] = []
+// A task overlapping the probe's own work (it starts in the same task as the probe code) is the
+// probe's, not the list's.
+const ownTask = (t: { start: number; duration: number }): boolean =>
+  t.start >= longTaskFrom && !probeBusy.some(([a, b]) => t.start <= b && t.start + t.duration >= a)
+let firstRows = 0
+let rowMutations = 0
+const ROW_SELECTOR = 'li,[data-index],[data-session-id],[data-row]'
+// Rows of the attached part: catalogs mark it (`data-progressive-rows`); the Nav (SidebarRows)
+// renders a bare fragment, so count its rows unless the virtual window is showing.
+const progressiveRows = (): number | null => {
+  const marked = document.querySelector('[data-progressive-rows]')
+  if (marked) return Number(marked.getAttribute('data-progressive-rows'))
+  if (document.querySelector('[data-virtual-selection-scope]')) return null
+  return document.querySelectorAll('[data-session-id]').length || null
+}
+window.__listState = () => {
+  return {
+    firstRows,
+    progressive: progressiveRows(),
+    rows: document.querySelectorAll(ROW_SELECTOR).length,
+    longTasks: longTasks.filter(ownTask).map((t) => Math.round(t.duration)),
+    // Diagnostics: when each long task happened (ms after mount) and the attached rows after it.
+    longTaskAt: longTasks
+      .filter(ownTask)
+      .map((t) => `${Math.round(t.start - longTaskFrom)}ms:${Math.round(t.duration)}ms@${t.rows}`),
+    rowMutations
+  }
+}
+// AC17 ⑦: the long tasks of one theme switch (measured from the switch on).
+window.__themeFlip = async () => {
+  longTaskFrom = performance.now()
+  const root = document.documentElement
+  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'
+  for (let i = 0; i < 10; i++) await new Promise((r) => requestAnimationFrame(r))
+}
+window.__resetRowMutations = () => {
+  rowMutations = 0
+}
 let hoverListener = false
 window.__mount = async (name) => {
   root?.unmount()
@@ -710,15 +908,31 @@ window.__mount = async (name) => {
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
+  const list = name.match(/^list-(\w+)-(\d+)$/)
   try {
     SETUP_DONE.add(name)
-    flushSync(() => root!.render(SURFACES[name]()))
+    longTaskFrom = performance.now()
+    firstRows = 0
+    // ① rows of the first commit that has any (artifacts arrive from an async catalog call).
+    const first = new MutationObserver(() => {
+      const n = host!.querySelectorAll(ROW_SELECTOR).length
+      if (n) {
+        firstRows = n
+        first.disconnect()
+      }
+    })
+    first.observe(host, { childList: true, subtree: true })
+    flushSync(() => root!.render(list ? listRows(list[1], Number(list[2])) : SURFACES[name]()))
   } catch (error) {
     ;(window as unknown as { __surfaceError?: string }).__surfaceError = String(
       (error as Error)?.message ?? error
     )
   }
   for (let i = 0; i < 30; i++) await new Promise((r) => requestAnimationFrame(r))
+  // D-014 lists attach in idle time; judge only the finished list (plan B8). AC17 lists measure
+  // the attach itself, so they do not wait here.
+  for (let i = 0; i < 600 && !list && document.querySelector('[data-progressive-pending]'); i++)
+    await new Promise((r) => setTimeout(r, 50))
   AFTER[name]?.()
   for (let i = 0; i < 30; i++) await new Promise((r) => requestAnimationFrame(r))
   // Content that arrives from a worker (diff rows) — wait until the named scroller can scroll.
@@ -729,15 +943,21 @@ window.__mount = async (name) => {
   }
   // Portals (settings modal) render outside the host — search the whole document.
   const named = SCROLLER[name] ? document.querySelector<HTMLElement>(SCROLLER[name]) : null
+  // The probe's own scan (getComputedStyle of every element) is not the list's work: AC17 ignores
+  // long tasks that start inside it.
+  const scanFrom = performance.now()
   const candidates = [...document.body.querySelectorAll<HTMLElement>('*')].filter((el) => {
     const s = getComputedStyle(el)
     return /auto|scroll/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 50
   })
   scroller = named ?? candidates.sort((a, b) => b.scrollHeight - a.scrollHeight)[0] ?? null
+  probeBusy.push([scanFrom, performance.now()])
   if (scroller) {
     new MutationObserver((records) => {
-      if (records.some((r) => r.addedNodes.length || r.removedNodes.length))
+      if (records.some((r) => r.addedNodes.length || r.removedNodes.length)) {
         performance.mark('oo:rows')
+        rowMutations++
+      }
     }).observe(scroller, { childList: true, subtree: true })
   }
   if (!hoverListener) {
