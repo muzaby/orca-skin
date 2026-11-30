@@ -64,7 +64,7 @@ export function useChatRouteSync(): void {
         cur.sessionId != null ||
         cur.pendingProjectId != null ||
         cur.messages.length > 0 ||
-        cur.sendCount > 0
+        !!cur.sendCount
       if (entered && dirty) chatActions.newChat()
       return
     }
