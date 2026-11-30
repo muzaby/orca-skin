@@ -330,10 +330,65 @@ renderer: Landing ⇐ sendCount 0 · 실패 종료(세션 없음·이어가기 �
 - 옛 결정을 잠근 테스트 3파일을 고칠 대상으로 명시했다(§8).
 - 선언 경계 3(§10 끝). 사람 실기는 실제 하네스 이름이 필요한 AC12뿐이다.
 
-## [구현자 기입] 설계 리뷰
+## [구현자 기입] 설계 리뷰 (r1)
+
+- 설계대로 구현했다. 선조치 2건: ① OpenCode `apply` 실패를 "해제 미확인(`McpRemovalError` — 다른 관측은 유효)"과 "상태 미확인(전부 미확인)"으로 갈랐다 — 하나로 두면 해제 하나 실패에 연결된 ON 서버까지 제외된다(`mcp-control.ts`). ② AC5(미등록 + 선택 변경 → 재시작)를 잠그는 기존 테스트가 없어 새로 만들었다.
+- PLAN_GAP 0.
 
 ## [구현자 기입] 강제 지점 전수 (§10 대조)
 
+| EP | §10이 적은 지점 | 닫음 | 직접 oracle |
+|---|---|---|---|
+| EP-1 | ①~⑦ | 7/7 | `input-resources.test.ts` 6케이스 · `adapter.native-plugins.test.ts` `fail`·`sends the input when a selected MCP refuses…`·`an unregistered ON MCP %s` |
+| EP-2 | ①~④ | 4/4 | `mcp-connection.test.ts` `accepts ordinary submissions…`·`excludes applied servers when their status cannot be re-read` · `adapter.test.ts` `projects disabled global MCP…` |
+| EP-3 | ①~④ | 4/4 | VP-03 `preToolUse` 헬퍼(SDK mock이 받은 실제 훅 호출) · VP-04 `adapter.test.ts` `sends the prompt when the selected MCP cannot be confirmed…` · 두 `mcp-exclusion.test.ts` |
+| EP-4 | 이관(0332) | — | — |
+| EP-5 | ①~③ | 3/3 | `NewChatLandingPage.failure.test.ts` · `useChatRouteSync.test.ts` `/new 실패한 첫 전송 초안…` · `chatReducer.draftLock.test.ts` 5케이스 |
+
+- 남긴 곳: 없음. AC12(실제 하네스의 도구 이름)는 사람 실기.
+
+## [구현자 기입] 이번 라운드 수정의 잠금
+
+| 항목 | 결과 |
+|---|---|
+| sweep(`mutate.py`, S36-01~27) | 27/27 실행 — 잡음 25 · 동치 2. S36-19(최장 접두)는 처음 green → 입력 순서 `['a_b','a']` 추가 후 red |
+| 동치 S36-26 | `state.inflight` 조건 제거 — 세션 없는 비이어가기 초안이 잠기는 곳은 `BEGIN_TURN`(`chatReducer.ts`)뿐이고 그 뒤 첫 비inflight 전이가 곧 해제 지점이다 |
+| 동치 S36-27 | `next.agentKindLocked` 조건 제거 — 이미 false인 값에 false를 쓴다(객체 동일성만 다름) |
+
+- 검산: 선택 증거 6 · 인용 변이 0 · 새 oracle 0(구조 proxy 없음) · sweep 27 = 표 행 27(+재실행 1).
+
+## [구현자 기입] Product/UX 파생 검토
+
+- 거부된 도구 호출은 하네스가 모델에게 사유 문구(`MCP 연결을 확인하지 못해 이번 입력에서 사용할 수 없습니다: <서버>` — Claude 훅)로 돌려준다. OpenCode는 `reject`라 하네스 기본 거부 문구다.
+- 실패한 서버의 사용자 표시는 플러그인 화면의 세션 관측 `failed` → 0332 D-024 색이 맡는다.
+- IPC 자체 거부 경로는 배너 없이 토스트(선언 경계 ③) — 대화 화면은 유지된다.
+
+## [구현자 기입] 놓친 잠재 문제 + 대응
+
+- OpenCode 권한 이름이 MCP 도구 이름과 같다는 가정은 SDK 타입(`PermissionRequest.permission`)까지만 확인했다 — AC12 실기에서 확인.
+- 해제 미확인 OFF 서버의 스키마는 모델에 보일 수 있다(호출만 거부) — §17 그대로.
+
 ## [구현자 기입] 구현 보고
+
+| AC | 판정 | 관측 |
+|---|---|---|
+| AC1 | ✅ | `sends the input when a selected MCP refuses the connection…` — accepted · deny `mcp__docs__search` · allow `mcp__other__search`·`Read` |
+| AC2 | ✅ | `holds initial input … handles fail` — accepted · deny |
+| AC3 | ✅ | `excludes every target when status cannot be read` |
+| AC4 | ✅ | 같은 AC1 테스트의 `pushTurn` 뒤 allow |
+| AC5 | ✅ | `an unregistered ON MCP %s` 2입력 |
+| AC6 | ✅ | `sends the prompt when the selected MCP cannot be confirmed…` — `/permission/excluded/reply {reject}` · `/permission/native/reply {once}` · prompt_async 1 |
+| AC7 | ✅ | `accepts ordinary submissions…` — `['tool','other']` → `['other']` → `[]` |
+| AC8·AC9 | — | 0332 ΔV6로 이관 |
+| AC10 | ✅ | `NewChatLandingPage.failure.test.ts` · draftLock 첫 케이스(messages 0 · sendCount 1 · error) |
+| AC11 | ✅ | draftLock 5케이스 |
+| AC12 | ⚠️ | 사람 실기 대기 |
+
+- 검산: ✅ 9 · ⚠️ 1 · ❌ 0 = 활성 AC 10.
+- gate: lint(변경 파일) 0 · typecheck 3분할 0 · vitest 변경 9파일 85 · `check-test-budgets`·`check-ui-thread`·`check-compositor-rules` OK. 전체 vitest·build는 0332 구현 뒤 한 번에 돈다(0332 구현 보고).
+
+## [구현자 기입] Review Signals — 사실만
+
+- r1 · 첫 impl 턴. 옛 결정(0333 D7)을 잠근 테스트 3파일을 사용자 결정에 맞춰 고쳤다.
 
 ## [검증자 기입] 파생 이슈

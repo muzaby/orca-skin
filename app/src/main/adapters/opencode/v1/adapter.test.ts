@@ -138,9 +138,12 @@ it('projects disabled global MCP overrides and connects them through the directo
     ).toEqual([])
     f.failMutation(true)
     unblock()
-    await expect(
-      a.mcpControl!.submit(new AbortController().signal, async () => {}, [bad])
-    ).rejects.toThrow('연결')
+    // 0337 D-001: the failed mentioned server is excluded instead of withholding the input.
+    const admitted = vi.fn(async (excluded: readonly string[]) => {
+      void excluded
+    })
+    await a.mcpControl!.submit(new AbortController().signal, admitted, [bad])
+    expect(admitted).toHaveBeenCalledExactlyOnceWith([bad])
     expect(a.managedMcpMentions).toEqual({ [good]: good })
     const live = f.adapter.sendMessage({
       sessionId: 's1',
@@ -150,16 +153,17 @@ it('projects disabled global MCP overrides and connects them through the directo
       extensions: { skills: [], hooks: { normalized: {} }, managedMcp: snapshot }
     })
     const iterator = live.eventBatches[Symbol.asyncIterator]()
+    const pump = (async () => {
+      for (;;) if ((await iterator.next()).done) return
+    })().catch(() => undefined)
     try {
-      for (;;) {
-        const batch = await iterator.next()
-        if (batch.done) throw new Error('expected MCP failure')
-        if (batch.value.events.some((entry) => entry.type === 'error')) break
-      }
-      expect(f.requests.filter((entry) => entry.path.endsWith('/prompt_async'))).toHaveLength(0)
+      await vi.waitFor(() =>
+        expect(f.requests.filter((entry) => entry.path.endsWith('/prompt_async'))).toHaveLength(1)
+      )
     } finally {
       live.close()
       await iterator.return?.()
+      await pump
     }
     expect(await readFile(file, 'utf8')).toBe(original)
     await a.release()
@@ -312,6 +316,61 @@ function fixture(
   }
   return result
 }
+// 0337 AC6·VP-04: a selected MCP whose state cannot be confirmed no longer withholds the
+// prompt, and its tool permissions are rejected even while automatic approval is on.
+it('sends the prompt when the selected MCP cannot be confirmed and rejects only its tool permissions', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'orcinus-orca-excluded-'))
+  await mkdir(join(root, 'opencode'))
+  await writeFile(
+    join(root, 'opencode', 'opencode.json'),
+    JSON.stringify({ mcp: { docs: { type: 'remote', url: 'https://docs.test' } } })
+  )
+  const f = fixture({ global: () => ({ 'mcp:docs': true }) }, () => ({
+    instructions: '',
+    autoApprovePermissions: true
+  }))
+  f.failMcp = true
+  let promptId = ''
+  f.onPrompt = (body) => {
+    promptId = body.messageID as string
+    for (const [id, permission] of [
+      ['excluded', 'docs_search'],
+      ['native', 'bash']
+    ])
+      f.emit(
+        event('permission.asked', {
+          id,
+          sessionID: 's1',
+          permission,
+          patterns: ['*'],
+          always: ['*'],
+          metadata: {}
+        })
+      )
+  }
+  let replies = 0
+  f.onReply = () => {
+    if (++replies === 2) finish(f, promptId)
+  }
+  try {
+    await collect(f.adapter, request({ sessionId: null, env: { XDG_CONFIG_HOME: root } }))
+    const repliesByPath = await Promise.all(
+      f.requests
+        .filter((req) => new URL(req.url).pathname.endsWith('/reply'))
+        .map(async (req) => [new URL(req.url).pathname, await req.json()])
+    )
+    expect(repliesByPath).toEqual(
+      expect.arrayContaining([
+        ['/permission/excluded/reply', { reply: 'reject' }],
+        ['/permission/native/reply', { reply: 'once' }]
+      ])
+    )
+    expect(f.requests.filter((req) => req.url.includes('/prompt_async'))).toHaveLength(1)
+  } finally {
+    f.adapter.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
 it('applies SDK MCP choices before the first prompt, rejects unsafe project controls and retains partial observations safely', async () => {
   const root = await mkdtemp(join(tmpdir(), 'orcinus-orca-docs-'))
   const directory = join(root, 'opencode')
