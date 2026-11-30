@@ -434,3 +434,15 @@ renderer: Landing ⇐ sendCount 0 · 실패 종료(세션 없음·이어가기 �
 | gate | lint 0 error · typecheck 0 · 가드 5종 OK · vitest 실패 2파일(`navSections.render.test.ts` — 리베이스 대상에서도 실패 · `claude-input.cli.integration` — root 권한 CLI, 기준선) |
 
 ## [검증자 기입] 파생 이슈
+
+| # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |
+|---|---|---|---|---|---|---|
+| D-1 | §10 EP-1 ② 좌표 부재 — OFF 시작 대기 초과 입력 0 | VP-05 / EP-1 ② | 가짜 시계로 제외 단언 | 이행 | BLOCKING | 열림 — [verify 1](verify.md) |
+| D-2 | 범위 조회 실패 → 전부 제외 분기 입력 없음(E1-7d) | VP-01 / EP-1 ⑦ | 실패 입력 → 전부 deny | 이행 | BLOCKING | 열림 — [verify 1](verify.md) |
+| D-3 | `activateDraft` 거부 분기 입력 없음(E6-6a) | VP-10·11 / EP-6 ⑥ | 세션 있음·이어가기 키 입력 | 이행 | BLOCKING | 열림 — [verify 1](verify.md) |
+| D-4 | 실패 초안 판정 "이어가기 아님" 입력 없음(E6-9) | VP-10 / AC13 | 이어가기 초안 실패 입력 | 이행 | BLOCKING | 열림 — [verify 1](verify.md) |
+| D-5 | ΔV1이 D-005·AC10 URL 조항과 모순 · 메타 V · VP-10·11 행·EP-6 좌표 없음 | plan | ΔV2로 정정 | plan 내부 불일치 | PLAN_GAP | 열림 — [verify 1](verify.md) |
+| D-6 | 채널의 알려진 서버 목록 미잠금(E3-3d) | VP-04 / EP-3 ④ | 채택 또는 경계 | 확장 | PLAN_GAP | 열림 — [verify 1](verify.md) |
+| D-7 | 적용 실패 종류 구분 미잠금(E2-3a) | VP-05 / EP-2 ③ | 채택 또는 경계 | 확장 | PLAN_GAP | 열림 — [verify 1](verify.md) |
+| D-8 | Claude 판정의 형제 서버 과잉 거부(⑥ red) | VP-06 / EP-3 ② | 최장 일치 채택 또는 경계 | 확장 | PLAN_GAP | 열림 — [verify 1](verify.md) |
+| D-9 | r1.2·r1.3 `[구현자 기입]` 필드 접힘 | impl | 다음 턴 7필드 | 기록 | NON_BLOCKING | 열림 — [verify 1](verify.md) |
