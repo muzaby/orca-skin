@@ -110,3 +110,21 @@ it('propagates abort instead of reporting an exclusion', async () => {
     applyClaudeInputResources(query, 'root', [target('docs', true)], () => true, controller.signal)
   ).rejects.toMatchObject({ name: 'AbortError' })
 })
+
+it('excludes an OFF target still pending at the deadline', async () => {
+  // The first clock read sets the target's deadline; every later read is past it.
+  vi.spyOn(Date, 'now').mockReturnValueOnce(0).mockReturnValue(Number.MAX_SAFE_INTEGER)
+  const query = {
+    mcpServerStatus: vi.fn(async (): Promise<Row[]> => [
+      { name: 'docs', source: 'user', status: 'pending' },
+      { name: 'jira', source: 'user', status: 'disabled' }
+    ]),
+    toggleMcpServer: vi.fn(async () => {})
+  }
+  expect(await run(query, [target('docs', false), target('jira', false)])).toEqual({
+    excluded: ['docs'],
+    unregistered: []
+  })
+  expect(query.toggleMcpServer).not.toHaveBeenCalled()
+  vi.restoreAllMocks()
+})

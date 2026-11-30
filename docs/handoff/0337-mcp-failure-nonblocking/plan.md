@@ -519,6 +519,55 @@ rg -n -H '/new/:draftKey|urlDraftKey|activateDraft|failedDraftKey|ailedNewChatDr
 | 구현 보고 | AC13~AC17 ✅. 검산 ✅ 13 · ⚠️ 1(AC12) · ❌ 0 = 활성 AC 14 |
 | gate | lint 0 error · typecheck 0 · 가드 5종 OK · vitest 실패 2파일(`navSections.render.test.ts` — 리베이스 대상에서도 실패 · `claude-input.cli.integration` — root 권한 CLI, 기준선) |
 
+## [구현자 기입] r2 — ΔV2 (실패 잠금 유지 · verify 1 정정)
+
+### 설계 리뷰
+- ΔV2 그대로. 코드 변경 0 — 이행 결함 D-1~D-4와 채택 입력(EP-2 ③′-b · EP-3 ③′)은 모두 입력 부재였다. D-008(잠금 유지)은 r1.2가 되돌린 그대로라 코드가 이미 맞다.
+- EP-1 ⑦ 테스트는 `gitRootLineage`가 준비(`prepareTurn`)에서도 쓰여, 실패 주입을 전송 직전(준비 뒤)으로 둔다 — 준비 실패는 이 자리가 아니다.
+
+### 강제 지점 전수 (§10 대조)
+| EP | §10이 적은 지점 | 닫은 지점 | 이번에 더한 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| EP-1 | ①~⑦ | 7/7 | ② `input-resources.test.ts` 'excludes an OFF target still pending at the deadline'(D-1) · ⑦ `adapter.native-plugins.test.ts` 'sends the input and denies every target MCP when the mutation scope cannot be resolved (0337 EP-1 ⑦)'(D-2) | — |
+| EP-2 | ①② · ③′-a · ③′-b · ④ | 5/5 | ③′-b `mcp-connection.test.ts` 'treats a non-removal failure while applying as unconfirmed…' · ③′-a는 기존 'accepts ordinary submissions…'의 `['tool','other']`(연결된 `keep` 제외 아님) | — |
+| EP-3 | ①② · ③′ · ④ | 4/4 | ③′ `opencode/v1/adapter.test.ts` 'judges a tool permission against every known server…'(`docs_v2_search` once · `docs_search` reject) | 선언 경계 ④(Claude 이름 모호) |
+| EP-5 | ①② | 2/2 | 기존 | — |
+| EP-6′ | ①~⑩ | 10/10 | ③⑧ 'EP-6 ⑥ 세션이 생긴 키·이어가기 초안 키로 /new/<키>에 들어오면 …'(D-3, 2입력) · ⑤⑨ 'AC13 이어가기 초안이 세션 없이 실패하면 전용 URL로 바꾸지 않는다'(D-4) · AC11′ AC14 케이스 잠금 단언 | — |
+
+- EP-6′ 자리 검색 census(plan §21 명령): 미분류 0.
+
+### 이번 라운드 수정의 잠금
+| 심은 결함 | 출처 | 결과 |
+|---|---|---|
+| verify 1 spec 50행 재실행(E1-*·E2-*·E3-*·E5-*·E6-*) | ④ 덮개 회귀 확인 + 닫는 이슈의 인용 변이(E1-7d · E6-6a · E6-9 · E3-3d · E2-3a) | red 45 · green 5 = verify 1 동치 행 그대로(E1-2·E1-3·E3-2c·E3-2e·E3-4d). 인용 변이 5 모두 red |
+| `input-resources.ts:174` ② 시작 대기 초과 throw → `break`(N1-2b) | D-1 — 자리 ②를 실제로 가르는 변이 | red |
+| `activateDraft` 세션 항 · 이어가기 항 각각 제거(N6-6c · N6-6d) | D-3 — 조건 항마다 | red · red |
+
+- 검산: `선택 증거 0 · 인용 변이 5 · 새 oracle 0 · sweep 48 = 표 행 53`(spec 53 = verify 1 50 + 새 3). E2-5는 무한 반복이라 `timeout 45`로 돌려 시간 초과(124) = red. 원복 확인 · spec·결과 [`impl-r2/`](impl-r2/).
+
+### Product/UX 파생 검토
+| 질문 | 판정 |
+|---|---|
+| 잠금 유지(D-008)의 화면 | 세션 없이 실패한 초안은 모델 메뉴가 보낸 하네스만 보인다 — 다른 하네스는 Nav ‘새 대화’로. `/new/<키>` 재진입 뒤에도 잠김(AC11′ 단언) |
+| 범위 조회 실패 | 대화는 진행되고 대상 MCP 도구만 거부된다 — 사용자에게 보이는 것은 거부 사유 문구뿐 |
+
+### 놓친 잠재 문제 + 대응
+- 없음 — 새 코드 경로 0.
+
+### 구현 보고
+| 항목 | 내용 |
+|---|---|
+| 변경 | 테스트 5파일(`input-resources` · `adapter.native-plugins`(git-root 실패 주입 mock 추가) · `mcp-connection` · `opencode/v1/adapter`(서버별 MCP 상태 fixture 추가) · `useChatRouteSync`) |
+| gate | 가드 6종 OK(compositor-rules 발견 4·허용 4 · test-budgets 18 suites) · `eslint ./src ./scripts` 0 error·19 warning(이번 변경 파일 0 — prettier 정리 뒤 재실행) · typecheck 0 · 필터 없는 vitest 1,202파일 중 실패 2 — `claude-input.cli.integration` 8(root CLI 기준선) · `test-environment.hostile` 1(내부 `discovery-cache` 간헐 — 단독 2회 8/8, 손대지 않은 파일, r1.2 보고와 같은 관측) + `discovery-cache.test.ts` 1(같은 간헐) · `node --test` 1,269/1,269 · build·smoke-hosts·smoke-preload exit 0 |
+| AC | AC1~AC7 ✅ · AC10′ ✅ · AC11′ ✅ · AC13~AC17 ✅ · AC12 ⚠️ 사람 실기 |
+| 합계 검산 | `✅ 14 · ⚠️ 1 · ❌ 0 = 활성 15`(분모 14 → 15: AC11′ 활성화) |
+| 대상 커밋 | `(r2 구현 — 검증자 기입)` |
+
+### Review Signals — 사실만
+- 이행 결함 4건은 r1 강제 지점 표가 파일 단위 케이스 수로 자리를 닫은 데서 나왔다(verify 1 §14). 현재 라운드·impl 턴: `r2`.
+
+---
+
 ## [검증자 기입] 파생 이슈
 
 | # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |

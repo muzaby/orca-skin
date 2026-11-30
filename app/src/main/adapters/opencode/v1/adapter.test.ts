@@ -203,6 +203,8 @@ function fixture(
   onReply: (path: string) => void
   failPrompt: boolean
   failMcp: boolean
+  // Per-server MCP states; a `failed` server's connect returns 503 and stays failed.
+  mcpStates?: Record<string, string>
   promptError?: { status: number; body: unknown }
   history?: unknown[]
   completionError?: unknown
@@ -228,6 +230,17 @@ function fixture(
     const path = new URL(req.url).pathname
     directory = new URL(req.url).searchParams.get('directory') ?? directory
     if (path === '/config') return jsonResponse({})
+    if (path === '/mcp' && result.mcpStates && !result.failMcp)
+      return jsonResponse(
+        Object.fromEntries(Object.entries(result.mcpStates).map(([id, status]) => [id, { status }]))
+      )
+    const server = /^\/mcp\/([^/]+)\/(connect|disconnect)$/.exec(path)
+    if (server && result.mcpStates) {
+      const id = decodeURIComponent(server[1])
+      if (result.mcpStates[id] === 'failed') return jsonResponse({ message: 'refused' }, 503)
+      result.mcpStates[id] = server[2] === 'connect' ? 'connected' : 'disabled'
+      return jsonResponse(true)
+    }
     if (path === '/mcp')
       return result.failMcp
         ? jsonResponse({}, 503)
@@ -366,6 +379,63 @@ it('sends the prompt when the selected MCP cannot be confirmed and rejects only 
       ])
     )
     expect(f.requests.filter((req) => req.url.includes('/prompt_async'))).toHaveLength(1)
+  } finally {
+    f.adapter.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+it('judges a tool permission against every known server so a connected sibling with a longer name is not rejected (0337 EP-3 ③′)', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'orcinus-orca-sibling-'))
+  await mkdir(join(root, 'opencode'))
+  await writeFile(
+    join(root, 'opencode', 'opencode.json'),
+    JSON.stringify({
+      mcp: {
+        docs: { type: 'remote', url: 'https://docs.test' },
+        docs_v2: { type: 'remote', url: 'https://docs-v2.test' }
+      }
+    })
+  )
+  const f = fixture({ global: () => ({ 'mcp:docs': true, 'mcp:docs_v2': true }) }, () => ({
+    instructions: '',
+    autoApprovePermissions: true
+  }))
+  f.mcpStates = { docs: 'failed', docs_v2: 'connected' }
+  let promptId = ''
+  f.onPrompt = (body) => {
+    promptId = body.messageID as string
+    for (const [id, permission] of [
+      ['owned', 'docs_search'],
+      ['sibling', 'docs_v2_search']
+    ])
+      f.emit(
+        event('permission.asked', {
+          id,
+          sessionID: 's1',
+          permission,
+          patterns: ['*'],
+          always: ['*'],
+          metadata: {}
+        })
+      )
+  }
+  let replies = 0
+  f.onReply = () => {
+    if (++replies === 2) finish(f, promptId)
+  }
+  try {
+    await collect(f.adapter, request({ sessionId: null, env: { XDG_CONFIG_HOME: root } }))
+    const repliesByPath = await Promise.all(
+      f.requests
+        .filter((req) => new URL(req.url).pathname.endsWith('/reply'))
+        .map(async (req) => [new URL(req.url).pathname, await req.json()])
+    )
+    expect(repliesByPath).toEqual(
+      expect.arrayContaining([
+        ['/permission/owned/reply', { reply: 'reject' }],
+        ['/permission/sibling/reply', { reply: 'once' }]
+      ])
+    )
   } finally {
     f.adapter.close()
     await rm(root, { recursive: true, force: true })

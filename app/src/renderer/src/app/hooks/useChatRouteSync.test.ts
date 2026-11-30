@@ -420,6 +420,8 @@ describe('useChatRouteSync — 세션 전 실패 초안의 전용 URL', () => {
     h.pathname = `/new/${key}`
     render()
     expect(useChatStore.getState().activeKey).toBe(key)
+    // 0337 D-008 AC11′ — 다시 활성화된 실패 초안도 하네스·모드 잠금을 유지한다.
+    expect(getActiveChatSession().agentKindLocked).toBe(true)
     h.navigate.mockClear()
     h.pathname = '/new/draft:missing'
     render()
@@ -442,6 +444,45 @@ describe('useChatRouteSync — 세션 전 실패 초안의 전용 URL', () => {
     render()
     expect(getActiveChatSession().sessionId).toBe('new')
     expect(h.navigate.mock.calls).toEqual([['/chat/new', { replace: true }]])
+  })
+
+  const markEntry = (key: string, patch: Partial<ChatState>): void => {
+    const state = useChatStore.getState()
+    const entry = state.sessions[key]
+    useChatStore.setState({
+      sessions: { ...state.sessions, [key]: { ...entry, session: { ...entry.session, ...patch } } }
+    })
+  }
+
+  it.each([
+    ['세션이 생긴 키', { sessionId: 'born' }],
+    ['이어가기 초안 키', { forkFrom: 's' }]
+  ] as const)('EP-6 ⑥ %s로 /new/<키>에 들어오면 활성화하지 않고 /new로 보낸다', (_, patch) => {
+    const key = failFirstSend()
+    markEntry(key, patch)
+    h.pathname = '/agent'
+    render()
+    chatActions.newChat()
+    const fresh = useChatStore.getState().activeKey
+    h.navigate.mockClear()
+    h.pathname = `/new/${key}`
+    render()
+    expect(useChatStore.getState().activeKey).toBe(fresh)
+    expect(h.navigate.mock.calls).toEqual([['/new', { replace: true }]])
+  })
+
+  it('AC13 이어가기 초안이 세션 없이 실패하면 전용 URL로 바꾸지 않는다', () => {
+    h.pathname = '/new'
+    render()
+    render()
+    expect(chatActions.send('첫 메시지')).toBe(true)
+    const key = useChatStore.getState().activeKey
+    markEntry(key, { forkFrom: 's' })
+    render()
+    failure(key)
+    render()
+    expect(getActiveChatSession().sendCount).toBe(1)
+    expect(h.navigate).not.toHaveBeenCalled()
   })
 
   it('AC17 /new/<draft 키>에서 /new로 가면 새 초안이 활성이다', () => {
