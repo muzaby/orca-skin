@@ -11,11 +11,11 @@
 | 작성자 | Claude Code (V1·ΔV2·ΔV3·ΔV4·ΔV5·ΔV6) · Codex (ΔV1 추가 요구·§22 기술 보완) |
 | 일자 | 2026-11-26 · §22 재계획·ΔV4 2026-11-27 · ΔV5 2026-11-29 · ΔV6 2026-11-30 |
 | 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0331 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) · 50ms 예산 이연 사용자 결정(2026-11-29, §24) |
-| 상태 | plan/READY (ΔV6 — §25) · ΔV4는 r1.3으로 구현됐다 · ΔV5(§24)는 규범 변경만 · verify 1 = RETURN_TO_PLAN(보류 — §25-H) · ΔV6는 구현 r1.4(Claude) 대상 |
+| 상태 | plan/READY (ΔV7 — §26 · 사용자 요구 변경) · ΔV6(§25)는 r1.4로 구현됐다 · ΔV4는 r1.3으로 구현됐다 · ΔV5(§24)는 규범 변경만 · verify 1 = RETURN_TO_PLAN(보류 — §25-H) · ΔV6는 구현 r1.4(Claude) 대상 |
 | V mode | `Delta V` |
 | 기준 V | 0332 V1 + ΔV1 + ΔV2 (`09d8b2ae`) |
-| 이번 V revision | `ΔV6` — 모든 우측 패널·도구 카드 그룹의 공통 전환 + 플러그인 라우팅 상세 템플릿·카드(사용자 요구 보완, §25). 직전 `ΔV5`(§24) · `ΔV4`(§23) |
-| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6` |
+| 이번 V revision | `ΔV7` — 플러그인 카드 점 제거 · 상세 머리 [토글][케밥] · 카드 선택 표시(§26). 직전 `ΔV6` — 모든 우측 패널·도구 카드 그룹의 공통 전환 + 플러그인 라우팅 상세 템플릿·카드(사용자 요구 보완, §25). 직전 `ΔV5`(§24) · `ΔV4`(§23) |
+| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6 + ΔV7` |
 | 기준 트리 | `18b5d5f`(0330 verify 3의 앱 코드) · ΔV4 기준 `c052c301` · ΔV5 기준 r1.3 구현(좌표 — 검증자 기입) |
 
 # Part I — Product & UX Contract
@@ -73,6 +73,10 @@
 | D-024 | 연결 상태 점 색: 초록 = `connected`·`enabled` · 노랑 = `pending`·`needs-auth` · 빨강 = `failed`(어느 세션 관측이든) · 회색 = `disabled`·`configured`·`installed`. 우선순위 빨강 > 노랑 > 초록 > 회색. 카드(D-021)와 상세 보조 줄(D-023)이 같은 규칙(`connectionTone`)을 쓴다 | “각 카드항목 및 우측 패널 본문 보조타이틀에서 빨간색 노란색 초록색으로 연결 상태를 표시해야함. 이전에 구현됐었는데, 우측 패널 핸드오프에서 제거됨.” 회색·`needs-auth`=노랑은 설계자 기본값. 실측상 제거 커밋은 0333 `f4045e3b` | 사용자 + 설계자 | ACTIVE | 0337 D-004에서 이관 |
 | D-025 | 구조는 탑다운이다 — 공통(`shared/ui`): 우측 패널 호스트·슬롯·열림 전환(D-018)과 펼침 영역(D-019). 플러그인 라우팅 전용(`features/skills`): 상세 헤더 템플릿(D-023)·연결 상태 점(D-024). transcript는 플러그인 템플릿을 쓰지 않는다 | “해당 템플릿은 플러그인 라우팅 내에서만 유효한 것이다. Transcript에서 사용되는 것과 구분할 것. 구조화를 탑다운으로 해야한다. E.g., 기본 레이아웃 및 스무스 렌더링을 탑으로, 하위 라우팅 페이지에서는 각 페이지 성격에 맞게 공통화 등” | 사용자 (2026-11-30) | ACTIVE | — |
 | D-026 | 0284의 하네스 단위 토글 잠금(D-007~D-011)을 폐기한다 — 토글 하나를 누르면 그 토글만 진행 중(비활성)으로 보이고, 같은 하네스의 다른 토글은 그대로 조작할 수 있다. 쓰기 중 목록 새로고침을 미루는 내부 순서는 데이터 정합성을 위해 유지한다(화면 표시 없음) | “해당 구현과 관련된 것들은 이미 폐기되었다. Mcp 개별 관리, rw 동기화를 위한 장치였는게 앞의 요구사항이 폐기되었으니 후속의 요구사항들도 당연히 폐기되어야 하는것” | 사용자 (2026-11-30) | ACTIVE | 0284 D-007·D-008·D-009·D-010·D-011 · §25-I 판정(잠금 유지) 대체 |
+| D-027 | 플러그인 라우팅 카드(MCP·내장·네이티브 플러그인 행)의 토글 왼쪽 연결 상태 점을 없앤다 — 카드 조작부는 [하네스 로고(같은 항목이 두 하네스일 때)][토글]뿐이다. 상세 보조 줄의 점은 그대로 | “플러그인 페이지에서 각 카드항목의 토글 스위치 좌측 배치된 연결상태 공 표시를 제거할 것” | 사용자 2026-11-30 | ACTIVE | D-021·D-024의 카드 점 부분 |
+| D-028 | 플러그인·MCP 항목 상세(네이티브 플러그인·네이티브 MCP·사용자 MCP·내장)의 보조 줄에 하네스 이름(claude·opencode) 글을 두지 않는다. 본문 하단의 [하네스 · 점 · 상태 · 토글] 줄도 없앤다(보조 줄과 중복) — 본문에는 다음 입력 적용·제한 사유·재시도·세션 관측만 남는다 | “우측 패널에서 claude, opencode 메타 설명 제거” · “‘claude <공> 실행 미확인’ … 서브타이틀(메타) 및 본문 하단에 두 번 … 본문 하단것은 제거하라” | 사용자 2026-11-30 | ACTIVE | D-023 상세 보조 줄의 하네스 글 |
+| D-029 | 토글할 수 있는 상세는 머리 오른쪽에 [토글][케밥] 순으로 둔다(스킬 상세와 같은 배치). 같은 항목이 두 하네스면 토글마다 하네스 로고를 붙인다(카드와 같은 형태). 네이티브 상세의 ‘설정 위치 열기’ 버튼은 케밥 메뉴 항목 ‘폴더에서 보기’(스킬 탭 `skills.detail.showInFolder` · 폴더 아이콘)로 옮기고, 열 수 없는 항목(`canOpen=false`)이면 그 항목은 비활성이다. 사용자 MCP 케밥은 기존(편집·제거). 내장은 메뉴 항목이 없어 케밥 없이 [토글][인증 조작] | “토글 스위치는 케밥 버튼 추가하고, 케밥 버튼의 좌측에 배치. 토글 스위치는 토글 가능한 모든 플러그인 라우팅 페이지 하위 항목들이다” · “설정위치파일열기 버튼은 케밥 버튼 하위로 이동하라. 메뉴 이름은 스킬탭에서 참조할 것” | 사용자 2026-11-30 + 설계(내장 케밥 생략 — 메뉴 항목 0) | ACTIVE | — |
+| D-030 | 카드를 눌러 우측 패널이 열리면 그 카드가 선택 표시(`aria-pressed=true` · 선택 배경 `bg-fill-uncontained-active`)를 갖는다 — 스킬·MCP·내장·네이티브 행 모두. 지금은 네이티브 행(Claude·OpenCode 플러그인·MCP)에 선택 표시가 없다 | “카드 항목은 클릭시 우측 패널이 전개될때, 클릭된 표시가 나야 함. 현재 스킬 탭만 준수하고 있음” | 사용자 2026-11-30 | ACTIVE | — |
 
 ### 갱신 메모
 
@@ -84,6 +88,7 @@
 - **ΔV2 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-011↔AC4′·AC5 · D-012↔AC2′ · D-013↔AC3′ · D-014↔AC14 · D-015↔AC7′ · D-004↔AC6·AC8. D-003·D-006은 SUPERSEDED라 대조 대상 아님.
 - ΔV4 추가 결정: D-016. **ΔV4 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-016↔AC15 · D-004↔AC6(뒤로 버튼은 깊이 > 1에서만 — 회귀) · D-014↔AC15 닫힌 패널 분기(같은 예외 규칙). AC 분모 14 → 15.
 - ΔV5 추가 결정: D-017(사용자 결정 변경 — 50ms 예산 이연). **ΔV5 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-017↔AC13′ · D-009·D-010↔AC13′(동시 재배치·가시 전환 규칙 유지 — 판정에서 빠지는 것은 장기 작업 수뿐). AC 분모 15 그대로.
+- ΔV7 추가 결정: D-027~D-030(사용자 요구 변경, §26) · 대체: D-021·D-024의 카드 점 → D-027 · D-023의 상세 보조 줄 하네스 글 → D-028. **ΔV7 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-027↔AC25 · D-028↔AC26 · D-029↔AC26·AC27 · D-030↔AC28 · D-024(상세 점)↔AC23 유지.
 - ΔV6 추가 결정: D-018~D-025(사용자 요구 보완, §25 · §25-I). **ΔV6 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-018↔AC16·AC17·AC18 · D-019↔AC19 · D-020↔(배치 — AC 없음) · D-021↔AC20 · D-022↔AC21 · D-023↔AC22 · D-024↔AC23 · D-025↔AC22(템플릿 위치)·AC18 · D-011↔AC17(세션 폭·200ms 유지) · D-002↔AC17(세션 이동 시 재열림 없음 유지) · 0284 D-007·D-010↔(토글 잠금 표시 유지 — §25-I 판정). AC 분모 15 → 24(D-026↔AC24 포함).
 
 ## 4. 요구 비판적 검토
@@ -947,6 +952,98 @@ TO-BE  page: <SidePaneHost pane={selected ? <DetailSidePane/> : null} paneKey=�
 | `features/skills/components/customize/PluginDetailHeader.tsx`·`ConnectionDot.tsx`(신규) | EP-17 ⑤ · EP-18 ② | feature(플러그인 라우팅 전용) |
 | `features/skills/lib/connectionTone.ts`(신규) | EP-18 ① | feature |
 | `shared/ui/Icon.tsx` | `svg`에 `data-icon={name}`(테스트 표식) | shared |
+
+## 26. ΔV7 — 플러그인 카드 점 제거 · 상세 머리 [토글][케밥] · 카드 선택 표시 (사용자 요구 변경)
+
+**판정: 사용자 요구 변경 4건이다(2026-11-30, 0335~0337 구현 턴 중).** 같은 화면을 다룬 ΔV6 D-021·D-023·D-024의 일부를 바꾼다(D-027·D-028). 보류 중인 handoff(verify 2는 0335 PASS 뒤)에 사용자 지시로 범위를 더한다. 이 ΔV의 NEW·CHANGED 노드는 다음 verify 2회 동안 창이 다시 열린다.
+
+### 26-A. 요구 원문 ↔ 실측
+
+| 사용자 원문 | 실측(코드) | 처리 |
+|---|---|---|
+| “각 카드항목의 토글 스위치 좌측 배치된 연결상태 공 표시를 제거할 것” | 카드 점 2자리 — `ExtensionChoice.tsx:52`(네이티브·관리 카드) · `CustomizeList.tsx:216`(내장 카드 `providerTone`) | D-027 · AC25 |
+| “플러그인, mcp 카드 항목에 대한 우측 패널에서 claude, opencode 메타 설명 제거” | 네이티브 상세 보조 줄 `harnessSourceTitle(selectedNative.backend)`(`ExtensionsCatalogView.tsx:197`) · 관리 상세 본문의 `ExtensionChoice details` 첫 줄(`ExtensionChoice.tsx:58-66`) | D-028 · AC26 |
+| “토글 스위치는 케밥 버튼 추가하고, 케밥 버튼의 좌측에 배치” | 네이티브 상세: 토글이 본문 하단(`renderChoice`), 케밥 없음 · 사용자 MCP: 케밥만, 토글은 본문 · 내장: 인증 조작만, 토글은 패널 맨 위(`managedChoices` — `ProviderDetail` 밖) | D-029 · AC27 |
+| “‘claude <공> 실행 미확인’ … 두 번 표시 … 본문 하단것은 제거 · 설정위치파일열기 버튼은 케밥 버튼 하위로 … 메뉴 이름은 스킬탭에서 참조” | 같은 상태가 보조 줄(`ExtensionsCatalogView.tsx:197-201`)과 본문 `renderChoice`(`:205` → `ExtensionChoice.tsx:58-66`)에 둘 · ‘설정 위치 열기’ 버튼 `ExtensionsCatalogView.tsx:206-213` · 열기는 MCP = 폴더에서 파일 보이기, 플러그인 = 폴더 열기(`extension-catalog.ts:123-125`) → 스킬 탭 ‘폴더에서 보기’ | D-028 · D-029 · AC26·AC27 |
+| “카드 항목은 클릭시 … 클릭된 표시가 나야 함. 현재 스킬 탭만 준수” | `CatalogListRow selected` 전달 — 스킬(`SkillCatalogList.tsx:67`) · 사용자 MCP(`CustomizeList.tsx:171`) · 내장(`:201`)은 있고 네이티브 행(`:124-160`)만 없다 | D-030 · AC28 |
+
+### 26-B. AC
+
+| AC | 동작 기준 | 검증 수단 | 프로덕션 도달 경로 |
+|---|---|---|---|
+| AC25 | MCP·내장 탭 카드(네이티브 MCP·네이티브 플러그인·사용자 MCP 관리 항목·내장 카드) 어디에도 `[data-connection-tone]`이 없다. 조작부는 토글(`role=switch`)과, 두 하네스일 때 하네스 로고뿐이다 | `CustomizeList.render.test.ts` 카드 단언 갱신(점 0 · 토글 수) | CustomizeList → ExtensionChoice(카드) |
+| AC26 | 네이티브 상세 보조 줄 = [점 + 상태 글]뿐이고 하네스 이름 글이 없다. 네이티브·사용자 MCP·내장 상세 본문에 하네스 이름·상태 줄이 없다 — 다음 입력 적용·제한 사유·재시도·세션 관측은 남는다 | `ExtensionsCatalogView.interaction.test.ts`(네이티브 상세) · `mcpDetail.render.test.ts` · `ProviderDetail.render.test.ts` | 카탈로그 → 상세 |
+| AC27 | 토글할 수 있는 상세의 `[data-plugin-detail-actions]` 자식 순서가 [토글…][케밥]이다(내장은 [토글…][인증 조작]). 두 하네스 항목은 토글마다 하네스 로고. 네이티브 케밥 메뉴의 ‘폴더에서 보기’를 누르면 `openGlobalExtension` 1회, `canOpen=false`면 그 항목 비활성. 본문에 ‘설정 위치 열기’ 버튼이 없다 | 같은 세 파일 | 같음 |
+| AC28 | 네이티브 행을 누르면 그 행 버튼이 `aria-pressed=true`이고 다른 행은 `false`다 — 스킬·사용자 MCP·내장 행도 같다 | `CustomizeList.render.test.ts` 또는 `ExtensionsCatalogView.interaction.test.ts` — 네이티브·MCP·내장 각 1입력 | ExtensionsCatalogView → CustomizeList → CatalogListRow |
+
+### 26-C. V 변경 (ΔV7)
+
+| Node | 레벨 | provenance | 대체 |
+|---|---|---|---|
+| R-20 · AT-20 → AC25 | R · AT | CHANGED | AC20의 “`[data-connection-tone]` 점과 `role=switch`” → 점 없음 |
+| R-22 · AT-22 → AC26·AC27 | R · AT | CHANGED | AC22 상세 머리 칸(보조 줄 하네스 글 · 조작 칸 순서) |
+| R-24 · AT-24 | R · AT | NEW | AC28 선택 표시 |
+| MD-07 · UT-07 | MD · UT | INHERITED · REGRESSION | `PluginDetailHeader` 칸 규칙 불변 — 소비처만 바뀐다 |
+| MD-08 · UT-08 | MD · UT | INHERITED · REGRESSION | `connectionTone` 불변 — 상세 점에서만 쓰인다 |
+
+| Pair | left ↔ right | requiredness | production path | 직접 oracle | 선택적 적대 증거 | §10 |
+|---|---|---|---|---|---|---|
+| VP-33′ | R-20 ↔ AT-20(AC25) | REQUIRED(CHANGED) | CustomizeList → ExtensionChoice 카드 | AC25 좌표 | required — EP-20 ①② 각 자리에 점 복원 → red | EP-20 |
+| VP-35′ | R-22 ↔ AT-22(AC26·AC27) | REQUIRED(CHANGED) | 상세 3종 → `PluginDetailHeader` · `ExtensionChoice details` | AC26·AC27 좌표 | required — EP-21 각 자리 되돌림(하네스 글 복원 · 본문 상태 줄 복원 · 토글을 본문으로 · 케밥 항목 제거 · 순서 맞바꿈) → red | EP-21 |
+| VP-37 | R-24 ↔ AT-24(AC28) | REQUIRED | 행 클릭 → `selectedId` → `CatalogListRow selected` | AC28 좌표 | required — 네이티브 행 `selected` 제거 → red | EP-22 |
+| VP-35 · VP-36 | MD-07 · MD-08 | REGRESSION | 기존 | `PluginDetailHeader.render.test.ts` · `connectionTone.test.ts` | — | — |
+
+### 26-D. §10
+
+**EP-20 · 카드 점 제거 (D-027).** 자리 검색 `rg -n -H 'ConnectionDot' app/src/renderer/src/features/skills/components/customize -g '!*.test.*'`.
+
+| 자리 | 규칙 | 직접 oracle |
+|---|---|---|
+| ① `ExtensionChoice.tsx` 카드 분기 | 점 없음 — [로고?][토글] | AC25 — 네이티브 MCP·네이티브 플러그인·관리 항목(두 하네스) 카드 |
+| ② `CustomizeList.tsx` 내장 카드 조작부 | `providerTone` 점 없음 — 관리 토글만 | AC25 — 내장 카드 |
+
+- 남는 `ConnectionDot` 소비처(상세 보조 줄 — `ExtensionsCatalogView` 네이티브 · `McpDetail`)는 제외 줄이다. 구현 뒤 위 검색을 census로 미분류 0까지 고정한다(이번 ΔV는 카드 자리 2를 분모로 둔다).
+
+**EP-21 · 상세 머리·본문 (D-028·D-029).**
+
+| 자리 | 규칙 | 직접 oracle |
+|---|---|---|
+| ① 네이티브 상세 보조 줄(`ExtensionsCatalogView`) | [점 + 상태 글]만 — 하네스 이름 글 없음 | AC26 — `[data-plugin-detail-meta]` 글에 ‘Claude’ 없음 · 점 1 |
+| ② 네이티브 상세 머리 조작(같은 파일) | `control` = 토글(카드 형태 — 로고 없음, 한 하네스) · `menu` = 케밥 | AC27 — `[data-plugin-detail-actions]` 자식 순서 [switch, 케밥] |
+| ③ 네이티브 케밥 메뉴 | ‘폴더에서 보기’(`skills.detail.showInFolder` · `folder`) → `nativeMcp.open` · `canOpen=false` 비활성 · 본문 ‘설정 위치 열기’ 버튼 없음 | AC27 — 클릭 → `openGlobalExtension` 1 · `canOpen:false` 입력 → `disabled` |
+| ④ `ExtensionChoice details` | 첫 줄 [하네스 · 점 · 상태 · 토글] 없음 — 다음 입력 적용·제한 사유·재시도·관측만, 넷 다 없으면 렌더 0 | AC26 — 네이티브·사용자 MCP·내장 본문에 하네스 이름 글 0 · 재시도 입력(`failed`)이면 `role=alert` 남음 |
+| ⑤ 사용자 MCP 머리(`McpDetail` · 관리 항목 전달) | `control` = 하네스별 [로고 토글] · `menu` = 기존 케밥 | AC27 — 자식 순서 [switch×n, 케밥] · 로고 n |
+| ⑥ 내장 머리(`ProviderDetail` · 관리 항목 전달) | `control` = [하네스별 로고 토글][인증 조작] · 케밥 없음 · 패널 맨 위 관리 줄 없음 | AC27 — 토글이 `[data-plugin-detail-actions]` 안 |
+
+**EP-22 · 카드 선택 표시 (D-030).** 검색 `rg -n -H '<CatalogListRow' app/src/renderer/src/features/skills -g '!*.test.*'`.
+
+| 자리 | 규칙 | 직접 oracle |
+|---|---|---|
+| ① 네이티브 행(`CustomizeList` nativeList) | `selected={selectedId === 'native:<backend>:<kind>:<id>'}` | AC28 — 네이티브 행 2개 중 고른 행만 `aria-pressed=true` |
+| ② 사용자 MCP 행 · ③ 내장 행 · ④ 스킬 행 | 기존 `selected`(회귀) | AC28 — 각 1입력 |
+
+- **선언 경계(26)** — ① 내장 상세는 메뉴 항목이 없어 케밥을 두지 않는다(D-029 — 빈 메뉴 버튼은 누를 이유가 없다). ② 선택 배경의 시각 대비는 디자인 시스템 토큰(`bg-fill-uncontained-active`) 그대로 — 화면 실기는 사람 몫.
+
+### 26-E. Technical Design
+
+| 파일 | 변경 |
+|---|---|
+| `ExtensionChoice.tsx` | 카드: 점 제거. `details`: 첫 줄 제거 · 남는 줄이 없으면 `null` |
+| `CustomizeList.tsx` | 내장 카드 점 제거 · 네이티브 행 `selected` |
+| `ExtensionsCatalogView.tsx` | 네이티브 상세: 보조 줄 하네스 글 제거 · `control`(카드 형태 `ExtensionChoice`) · `menu`(케밥 + `Popover` + `MenuItem` ‘폴더에서 보기’) · 열기 버튼 제거. 관리 항목을 머리 토글(카드 형태 · 로고)과 본문 상세로 나눠 `McpDetail`·`ProviderDetail`에 넘긴다 |
+| `McpDetail.tsx` | `controls?: ReactNode` → `PluginDetailHeader control` |
+| `ProviderDetail.tsx` | `toggles?`·`choices?: ReactNode` — `control` = [toggles][인증 조작], 본문 상단에 `choices` |
+| 테스트 | 26-B 검증 수단 열 |
+
+- 새 문구 없음 — 메뉴는 `skills.detail.showInFolder`·`common.more`를 재사용한다. `chat.nativeResources.openLocation`은 소비처가 0이 되면 i18n에서 지운다(`resources.test.ts` 패리티).
+- 운영 gate: §7-A 그대로(가드 6종 · lint · typecheck · 필터 없는 vitest · `node --test`).
+
+### ΔV7 self-review
+
+- 사용자 원문 4건을 26-A 원문 칸과 D-027~D-030에 두었다. “클로드 네이티브 플러그인 항목” 문장의 두 요구(본문 하단 중복 제거 · 열기 버튼 메뉴 이동)는 D-028·D-029로 나눴다.
+- `ACTIVE 결정 ↔ AC` 대조: 충돌 0(갱신 메모). D-024의 상세 점(AC23)은 유지되고 카드 점만 D-027이 대체한다.
+- CHANGED R-20·R-22 · NEW R-24 ↔ VP-33′·VP-35′·VP-37 REQUIRED · 영향받은 MD-07·MD-08 REGRESSION.
+- 해석 1건(내장 케밥 생략)은 결정 칸에 근거와 함께 적었다.
 
 ## READY self-review (ΔV6)
 
