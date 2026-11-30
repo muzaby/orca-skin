@@ -604,7 +604,13 @@ export const sites: Site[] = [
   {
     file: 'features/sessions/store/sessionsStore.ts',
     ordinal: 1,
-    line: 213,
+    line: 224,
+    disposition: 'EXCLUDE'
+  },
+  {
+    file: 'features/sessions/store/sessionsStore.ts',
+    ordinal: 2,
+    line: 254,
     disposition: 'EXCLUDE'
   },
   {

@@ -273,6 +273,7 @@ export const sessionApi = {
     window.oo.session.addDirectory(request),
   cwd: (): Promise<string> => window.oo.session.cwd(),
   list: (): Promise<SessionListItem[]> => window.oo.session.list(),
+  listAll: (): Promise<SessionListItem[]> => window.oo.session.listAll(),
   refresh: (sessionId: string): Promise<RefreshSessionResult> =>
     window.oo.session.refresh(sessionId),
   load: (sessionId: string): Promise<LoadedSession | null> => window.oo.session.load(sessionId),

@@ -61,6 +61,11 @@ export function registerSessionHandlers(
     ctx.db.listSessions().map(toSessionListItem)
   )
 
+  // 0335 ΔV2: '모든 대화' 페이지 — Nav 용 최근 창(LIMIT)과 달리 숨기지 않은 대화 전체.
+  handlePlain(CHANNELS.sessionListAll, (): SessionListItem[] =>
+    ctx.db.listAllSessions().map(toSessionListItem)
+  )
+
   // 본문 로드·갱신은 조각 전송 모듈이 받는다(0324 EP-4′).
   registerSessionLoadHandlers(ctx, hooks)
 

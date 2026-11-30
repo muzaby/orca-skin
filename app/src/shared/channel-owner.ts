@@ -67,6 +67,7 @@ export const CHANNEL_OWNER = {
   gitDiffPatch: 'agent',
   sessionCwd: 'data',
   sessionList: 'data',
+  sessionListAll: 'data',
   sessionLoad: 'data',
   sessionHistoryPage: 'data',
   sessionRefresh: 'data',
