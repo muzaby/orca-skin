@@ -5,8 +5,6 @@ import { usePagedRows } from './usePagedRows'
 
 /** 0335 D-031: rows per page of an in-memory list. */
 export const LIST_PAGE_ROWS = 500
-/** Starts the next page about two viewports before the edge, so its rows attach off screen. */
-const EDGE_MARGIN = '0px 0px 1500px 0px'
 
 /**
  * 0335 D-031·D-034: an in-memory list shown a page at a time. A page's rows attach in measured
@@ -45,13 +43,13 @@ export function usePagedList<T>(
   const { request } = paged
   useEffect(() => {
     if (!element || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        visible.current = entries.some((entry) => entry.isIntersecting)
-        if (visible.current && shown.current === 'ready') request('after')
-      },
-      { rootMargin: EDGE_MARGIN }
-    )
+    // No `rootMargin`: the list scrolls inside a nested scroll box, where a margin on the
+    // document viewport does not reach — the next page starts when the edge row comes into view
+    // (D-031 "끝에 닿았을때", 0335 ΔV9 L6).
+    const observer = new IntersectionObserver((entries) => {
+      visible.current = entries.some((entry) => entry.isIntersecting)
+      if (visible.current && shown.current === 'ready') request('after')
+    })
     observer.observe(element)
     return () => observer.disconnect()
   }, [element, request])

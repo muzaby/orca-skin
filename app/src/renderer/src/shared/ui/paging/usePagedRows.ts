@@ -32,9 +32,12 @@ export interface PagedRows<T> {
   request(direction: PageDirection): void
 }
 
+// An array source's window ends at the page capacity it asked for (`cursor + count`), not at the
+// rows it held then — rows added within that capacity show at once without a request, and the
+// rendered rows are clamped to the array length (0335 ΔV9 MD-33″ G1~G3).
 function firstArrayPage(length: number, pageSize: number, cursor: number): PagedState {
   const begun = beginLoad(initialPaged(cursor), 'after', pageSize)!
-  return settleLoad(begun.state, 0, begun.request, Math.min(pageSize, length - cursor), length)
+  return settleLoad(begun.state, 0, begun.request, begun.request.count, length)
 }
 
 /**
@@ -91,18 +94,9 @@ export function usePagedRows<T>(
       if (!begun) return
       const { generation } = begun.state
       if (src.kind === 'array') {
-        const available =
-          direction === 'after'
-            ? Math.max(0, src.items.length - begun.request.cursor)
-            : begun.request.count
+        // The page's capacity, not the rows present now (see `firstArrayPage`).
         setState(
-          settleLoad(
-            begun.state,
-            generation,
-            begun.request,
-            Math.min(begun.request.count, available),
-            src.items.length
-          )
+          settleLoad(begun.state, generation, begun.request, begun.request.count, src.items.length)
         )
         return
       }

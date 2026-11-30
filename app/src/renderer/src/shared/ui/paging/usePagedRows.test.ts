@@ -36,11 +36,11 @@ interface Mounted {
   swap(next: PageSource<string>): void
 }
 
-function mount(initial: PageSource<string>): Mounted {
+function mount(initial: PageSource<string>, initialCursor = 0): Mounted {
   let current = initial
   const seen: { now?: PagedRows<string> } = {}
   function Probe(): React.JSX.Element {
-    Object.assign(seen, { now: usePagedRows(current, { pageSize: 2 }) })
+    Object.assign(seen, { now: usePagedRows(current, { pageSize: 2, initialCursor }) })
     return createElement('div')
   }
   dom.render(createElement(Probe))
@@ -120,5 +120,45 @@ describe('usePagedRows (async source)', () => {
     expect(view.now.rows).toEqual(['r0', 'r1', 'r2', 'r3'])
     dom.act(() => view.now.request('after'))
     expect([view.now.rows.length, view.now.edges.after]).toEqual([5, 'end'])
+  })
+
+  // 0335 ΔV9 MD-33″ G1~G3: an array window ends at its page capacity.
+  it('G1 rows added within the open page show at once and the edge stays at its end', () => {
+    const view = mount({ kind: 'array', items: ['a'] })
+    expect([view.now.rows, view.now.edges.after]).toEqual([['a'], 'end'])
+    view.swap({ kind: 'array', items: ['n', 'a'] })
+    expect([view.now.rows, view.now.edges.after]).toEqual([['n', 'a'], 'end'])
+  })
+
+  it('G2 rows beyond the page capacity reopen the edge and come with the next page', () => {
+    const view = mount({ kind: 'array', items: ['a', 'b'] })
+    expect([view.now.rows, view.now.edges.after]).toEqual([['a', 'b'], 'end'])
+    view.swap({ kind: 'array', items: ['n', 'a', 'b'] })
+    expect([view.now.rows, view.now.edges.after]).toEqual([['n', 'a'], 'ready'])
+    dom.act(() => view.now.request('after'))
+    expect([view.now.rows, view.now.edges.after]).toEqual([['n', 'a', 'b'], 'end'])
+  })
+
+  it('G3 a shrunk array is clamped and regrows within the capacity it kept', () => {
+    const view = mount({ kind: 'array', items: page(0, 3) })
+    dom.act(() => view.now.request('after'))
+    expect([view.now.rows.length, view.now.edges.after]).toEqual([3, 'end'])
+    view.swap({ kind: 'array', items: ['x'] })
+    expect([view.now.rows, view.now.edges.after]).toEqual([['x'], 'end'])
+    view.swap({ kind: 'array', items: page(0, 4) })
+    expect([view.now.rows.length, view.now.edges.after]).toEqual([4, 'end'])
+  })
+
+  it('B2 an async page before the window is put in front of the rows', async () => {
+    const { source, calls } = deferredSource('a')
+    const view = mount(source, 4)
+    await settle()
+    calls[0].resolve(['r4', 'r5'])
+    await settle()
+    dom.act(() => view.now.request('before'))
+    expect(calls[1].request).toEqual({ direction: 'before', cursor: 4, count: 2 })
+    calls[1].resolve(['r2', 'r3'])
+    await settle()
+    expect(view.now.rows).toEqual(['r2', 'r3', 'r4', 'r5'])
   })
 })

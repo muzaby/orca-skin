@@ -41,6 +41,12 @@ Object.assign(window, {
   __animations() {
     return document.getAnimations().map((a) => (a as CSSAnimation).animationName + '@' + ((a.effect as KeyframeEffect)?.target as HTMLElement | null)?.tagName)
   },
+  // AC6″: the beacon pulse's computed style at the frozen time.
+  __pulse() {
+    const dot = document.querySelector('[data-look="beacon"] > span')!
+    const after = getComputedStyle(dot, '::after')
+    return { transform: after.transform, opacity: after.opacity }
+  },
   __rects() {
     return Object.fromEntries([...document.querySelectorAll<HTMLElement>('[data-look]')].map((el) => {
       const r = el.getBoundingClientRect()

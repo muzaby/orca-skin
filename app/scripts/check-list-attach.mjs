@@ -12,21 +12,13 @@ import os from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { resolveElectron, serveProbe } from './check-transcript-selection.mjs'
 
-const LIMITS = readFileSync(
-  fileURLToPath(new URL('../src/renderer/src/shared/ui/virtual/limits.ts', import.meta.url)),
-  'utf8'
-)
-/** The progressive-render limit, read from its SSOT (`limits.ts`). */
-export const LIMIT = Number(
-  /PROGRESSIVE_ROWS_LIMIT\s*=\s*([\d_]+)/.exec(LIMITS)[1].replace(/_/g, '')
-)
+// The decided values (0335 D-028 상한 2,000 · D-031 페이지 500), not read from the source: the
+// judge must fail when the code drifts from the decision (0335 ΔV9 AC17″ ⑧).
+/** The progressive-render limit (D-028). */
+export const LIMIT = 2000
 export const LONG_TASK_MS = 50
-const PAGING = readFileSync(
-  fileURLToPath(new URL('../src/renderer/src/shared/ui/paging/usePagedList.ts', import.meta.url)),
-  'utf8'
-)
-/** Rows per page, read from its SSOT (`usePagedList.ts`). */
-export const PAGE = Number(/LIST_PAGE_ROWS\s*=\s*([\d_]+)/.exec(PAGING)[1].replace(/_/g, ''))
+/** Rows per page (D-031). */
+export const PAGE = 500
 const KINDS = ['pinned', 'projects', 'schedules', 'artifacts', 'skills', 'allSessions']
 export const LIST_SURFACES = KINDS.flatMap((k) =>
   [300, 1200, LIMIT + 1].map((n) => `list-${k}-${n}`)
