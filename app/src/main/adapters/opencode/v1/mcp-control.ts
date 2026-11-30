@@ -1,4 +1,7 @@
 import { McpAdmissionError } from '../../common/turn'
+
+/** A disconnect whose result could not be confirmed — other observations stay valid. */
+class McpRemovalError extends McpAdmissionError {}
 import type { OpencodeClient } from '@opencode-ai/sdk/v2/client'
 import type { NativeResource } from '../../../../shared/native-resources'
 import type { ExtensionControl } from '../../common/extension-control'
@@ -89,6 +92,10 @@ export class OpenCodeMcpControl {
   }
   connected(id: string): boolean {
     return this.actual.get(id)?.status === 'connected'
+  }
+  /** Every server name this directory knows — the owners a tool permission can belong to. */
+  knownServers(): string[] {
+    return [...new Set([...Object.keys(this.choices()), ...this.actual.keys()])]
   }
   activate(): void {
     if (this.activated) return
@@ -185,10 +192,14 @@ export class OpenCodeMcpControl {
       if (this.safe(false)) await this.apply()
     })
   }
-  /** Acknowledged selections and SDK submission share the directory queue. */
+  /**
+   * Acknowledged selections and SDK submission share the directory queue. An MCP failure never
+   * fails the submission (0337 D-001): the action receives the servers whose selected state
+   * could not be confirmed, and the channel rejects their tool permissions.
+   */
   submit<T>(
     signal: AbortSignal,
-    action: () => Promise<T>,
+    action: (excluded: readonly string[]) => Promise<T>,
     mentioned: readonly string[] = []
   ): Promise<T> {
     this.activate()
@@ -198,6 +209,10 @@ export class OpenCodeMcpControl {
         let retry = true
         for (;;) {
           combined.throwIfAborted()
+          // `unconfirmed`: no trustworthy observation. `applyFailed`: one change failed and the
+          // applied snapshot is stale, but per-server observations remain valid.
+          let unconfirmed = false
+          let applyFailed = false
           // Recheck the SDK even after a successful prior turn. A server can drop
           // or reconnect independently while the directory is idle.
           if (this.applied && Object.keys(this.applied).length) {
@@ -213,9 +228,7 @@ export class OpenCodeMcpControl {
               }
             } catch {
               combined.throwIfAborted()
-              throw new McpAdmissionError(
-                'MCP 실행 상태를 확인하지 못했습니다. 다시 시도해 주세요.'
-              )
+              unconfirmed = true
             }
           }
           const desired = this.choices()
@@ -234,7 +247,16 @@ export class OpenCodeMcpControl {
           }
           // Cancelling the caller releases its promise immediately, but the directory
           // queue retains ownership until any shared SDK mutation finishes.
-          if (changed || unsettled) await this.apply(retry)
+          if (changed || unsettled) {
+            try {
+              await this.apply(retry)
+            } catch (error) {
+              // `removalFailed` stays set, so the next submission retries the same selection.
+              combined.throwIfAborted()
+              if (error instanceof McpRemovalError) applyFailed = true
+              else unconfirmed = true
+            }
+          }
           retry = false
           const needed = (id: string): boolean => mentioned.includes(id) || this.required(id)
           const attempts = [...this.attempts]
@@ -252,19 +274,22 @@ export class OpenCodeMcpControl {
           }
           combined.throwIfAborted()
           const current = this.choices()
-          if (this.managed?.dirty?.() || JSON.stringify(current) !== JSON.stringify(this.applied))
-            continue
-          if (attempts.some(([id, attempt]) => current[id] && needed(id) && attempt.pending))
-            continue
-          const failed = Object.keys(current).find(
-            (id) => current[id] && !this.unregistered.has(id) && !this.connected(id) && needed(id)
-          )
-          if (failed)
-            throw new McpAdmissionError(
-              '사용할 MCP 연결을 확인하지 못했습니다. 연결을 다시 시도하거나 해당 MCP를 끈 뒤 전송해 주세요.'
+          if (!unconfirmed && !applyFailed) {
+            if (this.managed?.dirty?.() || JSON.stringify(current) !== JSON.stringify(this.applied))
+              continue
+            if (attempts.some(([id, attempt]) => current[id] && needed(id) && attempt.pending))
+              continue
+          }
+          const excluded = Object.entries(current)
+            .filter(([id, enabled]) =>
+              enabled
+                ? needed(id) && !this.unregistered.has(id) && (unconfirmed || !this.connected(id))
+                : !this.unregistered.has(id) &&
+                  (unconfirmed || (this.actual.get(id)?.status ?? 'disabled') !== 'disabled')
             )
+            .map(([id]) => id)
           retentionTrace('mcp.submit-applied', { instance: opaqueIdentity(this.directory) })
-          return action()
+          return action(excluded)
         }
       }),
       combined
@@ -416,7 +441,7 @@ export class OpenCodeMcpControl {
             if (observed?.status !== 'disabled') throw new Error()
             this.actual.set(id, observed)
           } catch {
-            throw new McpAdmissionError('MCP 연결 해제를 확인하지 못했습니다. 다시 시도해 주세요.')
+            throw new McpRemovalError('MCP 연결 해제를 확인하지 못했습니다. 다시 시도해 주세요.')
           }
         }
         this.attempts.delete(id)

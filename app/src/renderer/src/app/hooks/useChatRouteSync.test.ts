@@ -260,6 +260,30 @@ describe('useChatRouteSync — 프로젝트 진입과 대화 승격', () => {
     }
   )
 
+  // 0337 EP-5 ②: a draft whose first send failed (sendCount 1, no bubble) stays on `/new`
+  // while the route is unchanged, and a fresh entry into `/new` replaces it.
+  it('/new 실패한 첫 전송 초안은 머무는 동안 유지하고 /new 재진입 때 지운다', () => {
+    h.pathname = '/new'
+    render()
+    render()
+    const state = useChatStore.getState()
+    const entry = state.sessions[state.activeKey]
+    useChatStore.setState({
+      sessions: {
+        ...state.sessions,
+        [state.activeKey]: { ...entry, session: { ...entry.session, sendCount: 1 } }
+      }
+    })
+    render()
+    expect(getActiveChatSession().sendCount).toBe(1)
+    h.pathname = '/agent'
+    render()
+    h.pathname = '/new'
+    render()
+    expect(getActiveChatSession().sendCount).toBe(0)
+    expect(h.navigate).not.toHaveBeenCalled()
+  })
+
   it('/new 첫 전송도 draft를 보존한 채 확정 ID로 한 번 이동한다', () => {
     h.pathname = '/new'
     render()
