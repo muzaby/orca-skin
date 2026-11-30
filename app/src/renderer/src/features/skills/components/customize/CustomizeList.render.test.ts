@@ -162,7 +162,9 @@ describe('plugin catalog list', () => {
     expect(switches.map((_, node) => node.attribs['aria-checked']).get()).toEqual(['false', 'true'])
     const providers = render({ tab: 'providers' })
     expect(providers).toContain('앱 로그인 · API 키')
-    expect(providers).toContain('>연결됨<')
+    // 0332 D-021: the card shows the state as a dot, not as text beside the switch.
+    expect(providers).toContain('data-connection-tone="green"')
+    expect(providers).not.toContain('>연결됨<')
   })
 
   it('plugin catalog title을 locale에 맞게 목록에 표시한다', () => {
@@ -194,7 +196,8 @@ describe('plugin catalog list', () => {
       ]
     })
     expect(markup).toContain('title="기본 제공">기본 제공</span>')
-    expect(markup).toContain('>연결됨</span>')
+    expect(markup).toContain('data-connection-tone="green"')
+    expect(markup).not.toContain('>연결됨</span>')
     expect(markup).not.toContain('인증 불필요')
     expect(markup).not.toContain('기본 제공 ·')
     expect(markup).not.toContain('알 수 없음')
@@ -203,11 +206,11 @@ describe('plugin catalog list', () => {
   })
 
   it.each([
-    ['idle', '연결 안 됨'],
-    ['checking', '확인 중…'],
-    ['connected', '연결됨'],
-    ['failed', '연결 실패']
-  ] as const)('shows the host connection state of login-free rows — %s', (state, label) => {
+    ['idle', '연결 안 됨', 'slate'],
+    ['checking', '확인 중…', 'amber'],
+    ['connected', '연결됨', 'green'],
+    ['failed', '연결 실패', 'red']
+  ] as const)('shows the host connection state of login-free rows — %s', (state, label, tone) => {
     const markup = render({
       tab: 'providers',
       providers: [
@@ -222,7 +225,8 @@ describe('plugin catalog list', () => {
       ]
     })
     expect(markup).toContain('title="기본 제공">기본 제공</span>')
-    expect(markup).toContain(`>${label}</span>`)
+    expect(markup).toContain(`data-connection-tone="${tone}"`)
+    expect(markup).not.toContain(`>${label}</span>`)
   })
 
   it.each<CatalogTab>(['skills', 'mcp', 'providers'])(
@@ -391,4 +395,76 @@ it('orders Claude then OpenCode plugin groups after providers and keeps plugin t
   }
   expect(markup).toContain('Claude')
   expect(markup).toContain('OpenCode')
+})
+
+// 0332 AC20·AC21 · D-021·D-022: card controls carry no text beside the switch — a dot (and a
+// harness logo when one item spans two harnesses) — and native plugins use electrical_services.
+type Entry = NonNullable<ComponentProps<typeof CustomizeList>['nativeMcp']>[number]
+describe('0332 card controls', () => {
+  const native = (
+    backend: 'claude' | 'opencode',
+    kind: 'mcp' | 'plugin',
+    status = 'failed'
+  ): Entry => ({
+    backend,
+    resource: {
+      id: `${kind}-x`,
+      name: `${kind}-x`,
+      kind,
+      status: status as 'failed',
+      enabled: true,
+      selected: true,
+      canToggle: true,
+      pendingSessions: 1,
+      controlReason: '제한 사유'
+    }
+  })
+  const controls = (markup: string, row: string): ReturnType<ReturnType<typeof load>> => {
+    const $ = load(markup)
+    return $(`[data-extensions-row="${row}"] [data-extension-choice]`)
+  }
+
+  it.each([
+    ['mcp', 'mcp', 'red'],
+    ['providers', 'plugin', 'red']
+  ] as const)('%s tab native row: dot + switch only, no text', (tab, kind, tone) => {
+    const markup = render({ tab, nativeMcp: [native('claude', kind)] })
+    const box = controls(markup, `claude:${kind}-x`)
+    expect(box.text()).toBe('')
+    expect(box.find(`[data-connection-tone="${tone}"]`)).toHaveLength(1)
+    expect(box.find('[role="switch"]')).toHaveLength(1)
+    expect(markup).not.toContain('다음 입력에 적용')
+    expect(markup).not.toContain('제한 사유')
+  })
+
+  it('a user MCP spanning two harnesses tells them apart by logo, not text', () => {
+    const entry = (backend: 'claude' | 'opencode'): Entry => ({
+      backend,
+      resource: {
+        ...native(backend, 'mcp', backend === 'claude' ? 'connected' : 'pending').resource,
+        id: 'managed:user:active',
+        managedSource: { kind: 'user' as const, sourceId: 'active' }
+      }
+    })
+    const markup = render({ tab: 'mcp', nativeMcp: [entry('claude'), entry('opencode')] })
+    const boxes = controls(markup, 'active')
+    expect(boxes).toHaveLength(2)
+    expect(boxes.text()).toBe('')
+    expect(
+      boxes
+        .find('[data-connection-tone]')
+        .map((_, node) => node.attribs['data-connection-tone'])
+        .get()
+    ).toEqual(['green', 'amber'])
+    expect(boxes.find('svg')).not.toHaveLength(0)
+  })
+
+  it('native plugin rows use the electrical_services icon and MCP rows the MCP mark', () => {
+    const plugin = load(render({ tab: 'providers', nativeMcp: [native('claude', 'plugin')] }))
+    expect(plugin('[data-extensions-row="claude:plugin-x"] svg').first().attr('data-icon')).toBe(
+      'electricalServices'
+    )
+    const mcp = load(render({ tab: 'mcp', nativeMcp: [native('claude', 'mcp')] }))
+    expect(mcp('[data-extensions-row="claude:mcp-x"] svg').first().attr('data-icon')).toBe('mcp')
+  })
 })

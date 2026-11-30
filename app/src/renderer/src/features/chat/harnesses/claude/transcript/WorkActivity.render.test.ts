@@ -235,3 +235,48 @@ describe('AC10″ tool spacing classes', () => {
     expect(html).not.toContain('flex flex-col gap-g2 rounded-r6')
   })
 })
+
+// 0332 AC19 · EP-15 ①②③: the Work activity, the Work tool row and the Claude Code tool group
+// render their bodies through the shared Collapsible (open/closed marker on the region).
+describe('0332 AC19 shared disclosure', () => {
+  const read = { toolUseId: 'read19', name: 'Read', input: { file_path: 'a.ts' } }
+  const bash = { toolUseId: 'bash19', name: 'Bash', input: { command: 'ls' } }
+  const activity = (open: boolean): string => {
+    setDisclosureActiveSession('ac19')
+    setDisclosure('ac19', 'activity:ac19', open)
+    return renderToStaticMarkup(
+      createElement(ActivityDisclosure, {
+        node: {
+          kind: 'activity',
+          key: 'activity:ac19',
+          items: [
+            { kind: 'segment', key: 'k', messageId: 'm', segment: { kind: 'tools', calls: [read] } }
+          ],
+          toolCount: 1,
+          noteCount: 0
+        },
+        transcriptPolicy: workTranscript
+      })
+    )
+  }
+
+  it('Work activity: closed region without body, open region with the tool row', () => {
+    expect(activity(false)).toContain('data-collapsible="closed"')
+    expect(activity(false)).not.toContain('data-work-tool="read19"')
+    const open = activity(true)
+    expect(open).toMatch(/data-collapsible="open"[^]*data-work-tool="read19"/)
+  })
+
+  it('Work tool row: its body region exists (closed) and owns the aria-controls id', () => {
+    const html = activity(true)
+    const controls = /aria-controls="([^"]+)"/.exec(html)![1]
+    expect(html).toContain(`id="${controls}" data-collapsible="closed"`)
+  })
+
+  it('Claude Code tool group: open by default through the shared region', () => {
+    const html = renderToStaticMarkup(
+      createElement(ClaudeToolGroup, { calls: [read, bash], transcriptPolicy: codeTranscript })
+    )
+    expect(html).toMatch(/data-claude-tool-group[^]*data-collapsible="open"/)
+  })
+})

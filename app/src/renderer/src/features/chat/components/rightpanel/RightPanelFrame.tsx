@@ -10,7 +10,8 @@ import { useI18n } from '../../../../shared/i18n'
 import { ResizableSidePane } from '../../../../shared/ui/ResizableSidePane'
 import { rightPanelPolicy } from '../../lib/panelTiles'
 import { layerKey, type PanelEntry } from '../../lib/rightPanelStack'
-import { framePhase, PANEL_TRANSITION_MS, targetWidth } from '../../lib/rightPanelFrameState'
+import { PANEL_TRANSITION_MS, targetWidth } from '../../lib/rightPanelFrameState'
+import { useSidePaneOpenTransition } from '../../../../shared/hooks/useSidePaneOpenTransition'
 import { closeArtifactViewer, useArtifactViewerStore } from '../../store/artifactViewerStore'
 import { useChatSession, useChatStore } from '../../store/chatStore'
 import { panelActions, connectPanelSettings, useRightPanelStore } from '../../store/rightPanelStore'
@@ -108,31 +109,8 @@ export function RightPanelFrame({ onExpandedChange, ...header }: Props): React.J
     )
     return () => window.clearTimeout(timer)
   }, [motion, reduced])
-  const [widthState, setWidthState] = useState({ open: t.open, settled: true, ready: true })
-  if (widthState.open !== t.open)
-    setWidthState({
-      open: t.open,
-      settled: reduced,
-      // Let the first screen mount and the browser finish layout at zero width.
-      // An interrupted closing transition reverses from its actual current size.
-      ready: !t.open || reduced || !widthState.settled
-    })
-  useLayoutEffect(() => {
-    if (widthState.settled || reduced) return
-    if (!widthState.ready) {
-      const frame = window.requestAnimationFrame(() =>
-        setWidthState((state) => (state === widthState ? { ...state, ready: true } : state))
-      )
-      return () => window.cancelAnimationFrame(frame)
-    }
-    const timer = window.setTimeout(
-      () => setWidthState((state) => (state === widthState ? { ...state, settled: true } : state)),
-      PANEL_TRANSITION_MS
-    )
-    return () => window.clearTimeout(timer)
-  }, [widthState, reduced])
-  const displayed = t.open && (reduced || (widthState.open && widthState.ready))
-  const phase = framePhase(t.open, widthState.open === t.open && widthState.settled, reduced)
+  // 열기·닫기 폭 전환은 라우팅 페이지 패널과 같은 공통 훅이 소유한다(0332 D-018).
+  const { displayed, phase } = useSidePaneOpenTransition(t.open, reduced)
   const entries = current ? [...stack] : []
   const outgoing = motion.outgoing && layerKey(motion.outgoing)
   if (current && motion.outgoing && !entries.some((e) => layerKey(e) === outgoing))

@@ -1,4 +1,5 @@
 import { memo, useState } from 'react'
+import { Collapsible } from '../../../../../shared/ui/Collapsible'
 import { ShimmerText } from '../../../../../shared/ui/ShimmerText'
 import { Icon } from '../../../../../shared/ui/Icon'
 import { useI18n } from '../../../../../shared/i18n'
@@ -85,12 +86,8 @@ export const ClaudeToolGroup = memo(function ClaudeToolGroup({
           <Icon name="chevR" size={12} />
         </span>
       </button>
-      <div
-        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.215,0.61,0.355,1)] motion-reduce:transition-none ${
-          open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-        }`}
-      >
-        <div className="min-h-0 overflow-hidden">
+      <Collapsible open={open}>
+        <div>
           <div className="mt-g2 flex flex-col gap-[var(--chat-item-gap)] rounded-r6 border border-t5 bg-bg p-p7">
             {calls.map((c, index) => (
               <ToolCard
@@ -103,7 +100,7 @@ export const ClaudeToolGroup = memo(function ClaudeToolGroup({
             ))}
           </div>
         </div>
-      </div>
+      </Collapsible>
     </div>
   )
 })
