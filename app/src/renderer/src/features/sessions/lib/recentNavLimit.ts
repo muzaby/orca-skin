@@ -2,6 +2,6 @@
 // the "모든 대화" page (/sessions). Keeping the Nav short keeps its scroll on the compositor.
 export const RECENT_NAV_LIMIT = 50
 
-export function navRecent<T>(items: readonly T[]): { visible: readonly T[]; hasMore: boolean } {
-  return { visible: items.slice(0, RECENT_NAV_LIMIT), hasMore: items.length > RECENT_NAV_LIMIT }
+export function navRecent<T>(items: readonly T[]): readonly T[] {
+  return items.slice(0, RECENT_NAV_LIMIT)
 }
