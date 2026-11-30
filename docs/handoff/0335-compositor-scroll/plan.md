@@ -1081,6 +1081,12 @@ H 표 변경: H3′ = 성공 응답 도착 → 휠 중이어도 즉시 P6, 스�
 - **D-026 (현재 결함 · 0335 범위)**: `SparkSpinner` 감싸개가 `inline-block` 이라 줄 상자가 생겨 약 2px 위로 밀렸다. 0335 전 `<svg>` 는 Tailwind preflight 로 `display:block` — 감싸개를 `block` 으로.
 - **관측(판정 밖)**: 0335 전 경고등 맥동은 정적 halo **아래** 그림자라 halo 밖으로 나온 뒤에만(거의 투명) 보였다. 0335 의 `::after` 맥동은 halo **위**에 그려져 halo 안이 맥동 초반에 더 진하다(최대 약 35/255). 반지름 판정은 통과 — 사용자 결정 전에는 바꾸지 않는다.
 
+### 25-C. ΔV6.4 — AC16 배경 동일성 판정 (사용자 “계속”)
+
+- **AC16′ (CHANGED — 판정식 고정, 실측 근거)**: 0335 가 배경을 깐 스크롤 상자(`scroll-surface`·`scroll-surface-tint`·`[&_pre]:scroll-surface` 의 `pre`)마다 light·dark 에서 그대로 · 배경 강제 투명(0335 전 모습) 두 장을 찍는다. 다른 화소(1단계 초과)가 상자의 0.1% 이하이고 어느 화소도 8단계를 넘지 않으면 같다. 근거: 둥근 클립이 불투명 상자를 자르는 가장자리 안티에일리어싱이 ≤55px·≤6단계, 표면 색이 틀리면 상자의 수십 % 가 바뀐다(감도 실측: 색을 2% 어둡게 하면 상자 74~99% 화소가 다르다).
+- **도구**: `scripts/check-scroll-surface-colors.mjs` + `scroll-surfaces/colors-main.mjs`(판정 `judgeColors`, `check-scroll-surface-colors.test.mjs`). 표면은 `scroll-surfaces/probe.tsx` 공용 — 실제 채팅 타일과 오른쪽 패널 타일 6종(plan·subagent·task·diff·process·source)을 연 맥락을 더한다.
+- **선언 경계**: 다크에서 1단계 미만 차이는 세지 않는다(도구의 하한, 보이지 않는다). 프로브가 띄우지 않는 맥락(모달 위 다른 반투명 덮개 등)은 재지 않는다.
+
 ## [구현자 기입] 설계 리뷰 (r1)
 
 - 동의 / 그대로 진행: EP-1·EP-2·EP-3·EP-4·EP-6·EP-7·EP-8·EP-9·EP-11·EP-15·EP-16·EP-17을 plan대로 구현했다.
