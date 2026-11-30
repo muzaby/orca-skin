@@ -1,0 +1,339 @@
+# Plan — 0337-mcp-failure-nonblocking
+
+> MCP 연결 실패가 대화 실패로 번지지 않게 하고, 첫 전송 실패 뒤 새 대화 랜딩으로 돌아가는 경로를 없앤다. 플러그인 화면의 연결 상태 색은 같은 화면의 템플릿 요구와 함께 [0332 ΔV6](../0332-right-panel-global-depth/plan.md) D-024가 받는다.
+> 절차 정본은 [`handoff-plan/SKILL.md`](../../../.agents/skills/handoff-plan/SKILL.md), 협업/상태 머신은 [`docs/handoff/AGENTS.md`](../AGENTS.md).
+
+## 메타
+
+| 항목 | 값 |
+|---|---|
+| slug | `0337-mcp-failure-nonblocking` |
+| 작성자 | Claude Code |
+| 일자 | 2026-11-30 |
+| 매핑 | 사용자 보고 2026-11-30(원인 조사 → 이번 지시) · 원인 handoff [0333](../0333-global-plugin-mcp-turns/plan.md) `f4045e3b` |
+| 상태 | plan/READY |
+| V mode | `Baseline V` |
+| 기준 V | `none` — 0333의 D7·AC9·"ON 대기·실패" 행을 결정 단위로 대체한다(§16) |
+| 이번 V revision | `V1` |
+| 유효 V | `V1` |
+| 기준 트리 | `f886fb82` |
+
+# Part I — Product & UX Contract
+
+## 1. Context / 목표
+
+- 해결하려는 문제: 전역으로 켠 MCP 하나가 연결에 실패하면 Claude·OpenCode 모두 첫 입력을 보내지 않고 취소한다. 화면은 새 대화 랜딩으로 돌아가고 다른 하네스 모델이 목록에서 사라진다.
+- 완료 후 달라지는 것: 실패한 MCP는 그 입력에서 쓸 수 없는 도구로만 남고 대화는 진행된다. 첫 전송이 실패해도 대화 화면에 머물고 오류가 보인다.
+- 성공을 사용자 관점에서 한 문장으로: MCP가 죽어 있어도 대화는 되고, 실패해도 대화 화면을 잃지 않는다.
+
+## 2. 사용자 의도 / 요구 출처
+
+| 구분 | 내용 | 출처 |
+|---|---|---|
+| 명시 요구 | “mcp 연결 실패이 세션 실패로 이어지면 안된다. Mcp 도구를 사용할 수 없는 상태로 판정, 세션 실행 시 허용 도구에서 제외되어야 한다.” | 사용자 2026-11-30 |
+| 명시 요구 (이관) | “플러그인.플러그인/mcp 탭에서는 각 카드항목 및 우측 패널 본문 보조타이틀에서 빨간색 노란색 초록색으로 연결 상태를 표시해야함. 이전에 구현됐었는데, 우측 패널 핸드오프에서 제거됨.” → 같은 턴의 “우측 패널 추가 요구사항”(상세 헤더 템플릿·카드 토글)과 같은 화면이라 0332 ΔV6 D-024가 받는다 | 같음 |
+| 명시 요구 | “또한 세션 실패 시 new 로 라우팅 되면 안 됨.” | 같음 |
+| 보고 증상 | “취소 후 세션 대화창이 아닌 새 대화 페이지로 라우팅되고 다른 하네스의 모델이 목록에서 안 보임.” · Claude `ECONNREFUSED … at admitInput` · OpenCode “mcp 인증 실패 후 캔슬됨” | 사용자 2026-11-30 첫 턴 |
+| 추론 의도 | “허용 도구에서 제외”는 Orca가 소유한 도구 실행 관문(Claude PreToolUse 훅 · OpenCode 권한 요청)에서 그 서버의 도구 호출을 거부하는 것으로 집행한다 | §4 |
+
+## 3. Decision Ledger
+
+| ID | 결정 | 이유/조건 | 출처 | 상태 | 대체 관계 |
+|---|---|---|---|---|---|
+| D-001 | Orca가 선택을 관리하는 MCP의 준비 실패(연결 실패·대기 상한 초과·미등록·상태 조회 실패·해제 미확인)는 입력 전송을 막지 않는다. 그 서버는 이번 입력의 실행에서 **사용 불가**로 판정하고 그 서버의 도구 호출을 거부한다 | “mcp 연결 실패이 세션 실패로 이어지면 안된다 … 허용 도구에서 제외” | 사용자 | ACTIVE | 0333 D7 · AC9 · Part I “ON 대기·실패” 행 대체 |
+| D-002 | 판정 단위: ON 선택인데 대기 상한 뒤 `connected`가 아니면 제외, OFF 선택인데 해제가 확인되지 않으면 제외(사용자의 OFF를 Orca 관문이 집행). 대기 상한은 기존 값 그대로(Claude 대상당 30초 · OpenCode 연결 시도 작업) — 바뀌는 것은 상한 뒤 결과뿐이다. OpenCode의 선택 밖 기본 ON(2초 대기 뒤 진행)은 지금처럼 제외하지 않는다 | 기존 대기·연결 의미를 유지하는 최소 변경 | 설계자 | ACTIVE | — |
+| D-003 | 집행 지점: Claude는 PreToolUse 훅이 `mcp__<서버>__…` 호출을 거부한다. OpenCode는 `permission.asked`에서 제외 서버의 도구면 자동 승인·사용자 승인보다 먼저 `reject`로 답한다. 제외 집합은 입력마다 다시 계산한다 — 다음 입력에서 연결되면 풀린다 | 두 하네스 모두 Orca가 이미 소유한 관문. 하네스 설정 파일·세션 권한은 바꾸지 않는다 | 설계자 | ACTIVE | — |
+| D-004 | (이관) 카드·상세 보조타이틀의 연결 상태 점 — 0332 ΔV6 D-024 | 같은 화면의 상세 헤더 템플릿 요구(사용자 2026-11-30 추가)와 한 곳에서 설계한다 | 사용자 | SUPERSEDED | → 0332 D-024 |
+| D-005 | 새 대화의 첫 전송이 세션 생성 전에 실패해도 대화 화면(ChatTile)에 머물고 턴 오류 배너를 보인다. URL은 `/new` 그대로이고 랜딩으로 바뀌지 않는다. 0301 D-017(보낸 말풍선 제거·입력창 복원)은 유지한다 | “세션 실패 시 new 로 라우팅 되면 안 됨” | 사용자 | ACTIVE | — |
+| D-006 | 세션 ID 없이 끝난 새 대화 초안은 하네스·모드 고정을 푼다 — 모델 목록에 다른 하네스가 다시 보이고 Work/Code 전환이 열린다. 이어가기(fork/handoff) 초안은 고정 유지 | 첫 턴 보고 증상 “다른 하네스의 모델이 목록에서 안 보임”. 세션이 없으면 고정할 대상이 없다 | 사용자 보고 + 설계자 | ACTIVE | — |
+
+### 갱신 메모
+
+- 이번 턴에서 새로 추가된 결정: D-001~D-006.
+- 변경된 결정(앞선 handoff): 0333 D7·AC9·“ON 대기·실패” 행 → D-001(사용자 결정 변경). 0333 plan의 해당 행에 대체 포인터를 남긴다.
+- 같은 턴 이관: D-004(상태 점)·AC8·AC9·R-02·MD-03·VP-07·EP-4 → 0332 ΔV6(사용자 추가 메시지 “우측 패널 추가 요구사항”과 같은 화면).
+- **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-001↔AC1·AC2·AC3·AC5·AC6·AC7 · D-002↔AC1·AC2·AC6·AC7 · D-003↔AC1·AC4·AC6 · D-005↔AC10 · D-006↔AC11 · 0301 D-017↔AC10(말풍선 제거·입력 복원 유지).
+
+## 4. 요구 비판적 검토
+
+| 질문 | 판단 | 근거 |
+|---|---|---|
+| 취소의 원인 | 0333 관문이 실패를 `McpAdmissionError`로 던지고 `rollbackInitialSubmission`·`message.cancelled`가 입력을 되돌린다 | `adapter.ts:854` · `mcp-control.ts:216·263·367·419` · `session-runtime.ts:483` |
+| “라우팅”의 실체 | 이동이 아니다. 세션 ID 전에 실패해 `/new`에 남고, 말풍선 제거로 메시지 0개가 되어 랜딩 화면으로 바뀐다 | `NewChatLandingPage.tsx:17` `isEmpty` · `useChatRouteSync.ts` 방향 2 |
+| 모델 목록 | 첫 전송의 `BEGIN_TURN`이 `agentKindLocked`를 켜고 어느 종료 경로도 끄지 않는다 | `chatReducer.ts:1027` · `Composer.tsx:137·446` · `ModelMenu.tsx:31` |
+| 실패한 서버 도구가 모델에 보이는가 | ON 실패(연결 안 됨)는 하네스가 도구를 등록하지 않는다. 해제 미확인 OFF는 아직 연결돼 있을 수 있어 관문 거부가 필요하다 | 0333 §8 · Claude `McpServerStatus` · OpenCode `/mcp` |
+| 더 작은 해법 | OpenCode 요청 `tools` 맵으로 끄는 방법은 세션 권한 저장 의미를 이 저장소에서 확인할 수 없다(런타임 미설치). 이미 Orca가 답하는 `permission.asked` 관문이 확인 가능한 최소 경로다 | `channel.ts:483` · `@opencode-ai/sdk` 1.18.27 `PermissionRequest.permission` |
+| 기존 결정 충돌 | 0333 D7·AC9를 사용자 결정으로 대체(§16). 0301 D-017과는 충돌하지 않는다 | — |
+
+- 사용자에게 올릴 결정: 없음. 색 경계값(회색·인증 필요)은 원문 세 색의 의미를 해치지 않는 설계자 기본값으로 둔다.
+
+## 5. 동작 / 사용자 흐름
+
+```text
+전송 → [MCP 준비: 기존 대기 상한] ─연결 확인→ 제외 ∅ → 모델 전송
+                                └실패·미확인→ 제외 {서버} → 모델 전송 → 그 서버 도구 호출 = 거부
+다음 입력 → 다시 준비(재시도) → 연결되면 제외 해제
+```
+
+### 상태와 전이
+
+| 시작 상태/이벤트 | 시스템 동작 | 사용자에게 보이는 결과 |
+|---|---|---|
+| ON 서버 연결 실패(접속 거부·인증 실패) | 제외에 넣고 입력 1회 전송 | 답변이 온다. 세션 관측 `failed`가 플러그인 화면에 실린다(색은 0332 D-024) |
+| OFF 서버 해제 미확인 | 제외에 넣고 입력 1회 전송 | 답변이 온다. 모델이 그 도구를 불러도 거부된다 |
+| MCP 상태 조회 실패 | 관리 대상 전부를 이번 입력에서 제외하고 전송 | 답변이 온다 |
+| 다음 입력에서 연결 성공 | 제외 해제 | 도구 사용 가능 |
+| 새 대화 첫 전송이 세션 전에 실패(MCP 밖 원인) | 0301 D-017 그대로 + 대화 화면 유지 + 고정 해제 | 대화 화면에 오류 배너, 입력창에 원문, 모델 목록에 두 하네스 |
+
+### 파생 UX / 엣지케이스
+
+- 제외는 대화를 막지 않으므로 “연결 실패” 안내는 transcript가 아니라 플러그인 화면 점과 거부된 도구 결과 문구가 맡는다.
+- 사용자가 `@서버`로 멘션한 서버도 D-001을 따른다 — 멘션은 대기 대상을 늘릴 뿐 실패 결과를 바꾸지 않는다.
+
+## 6. 범위 / 비범위
+
+- 범위: Claude·OpenCode MCP 준비 실패의 비차단 + 관문 거부 · 첫 전송 실패 뒤 대화 화면 유지 · 세션 없는 초안의 하네스 고정 해제.
+- 비범위: 플러그인 화면 상태 점·상세 헤더(0332 ΔV6) · MCP 대기 상한 값 변경 · 하네스 설정 파일·세션 권한 수정 · 0333 AC8(Windows 설치본) · IPC 거부(검증 실패) 경로의 오류 표시(지금처럼 토스트 — §17).
+- 비범위가 범위를 막지 않는다: AC12 실기는 Windows 설치본 없이도 Linux dev 실행으로 대체 가능하다.
+
+---
+
+## 7. Requirements / Acceptance — `R ↔ AT`
+
+| ID | AT / AC | 동작 기준 | 검증 수단 | 프로덕션 도달 경로 |
+|---|---|---|---|---|
+| R-01 | AT-01 / AC1 | Claude: 켠 MCP `docs`의 `toggleMcpServer(docs,true)`가 접속 거부로 실패해도 `submitInitial`이 `{kind:'accepted'}`를 내고 입력이 1회 전달된다. 같은 채널의 PreToolUse 훅이 `mcp__docs__search`를 `deny`, `mcp__other__x`·`Read`는 통과 | `adapter.native-plugins.test.ts` (갱신 `fail` 사례) | ClaudeAdapter → admitInput → apply → hooks |
+| R-01 | AT-01 / AC2 | Claude: 끈 `docs`의 해제가 실패해도 accepted · 입력 1회 · `mcp__docs__…` deny | 같은 파일 `off-fail` 사례 | 같음 |
+| R-01 | AT-01 / AC3 | Claude: 첫 `mcpServerStatus`가 실패하면 관리 대상 전부가 제외되고 accepted | `input-resources.test.ts`(신규) | `applyClaudeInputResources` |
+| R-01 | AT-01 / AC4 | Claude: 실패 뒤 다음 입력에서 `docs`가 `connected`가 되면 훅이 `mcp__docs__search`를 통과시킨다 | `adapter.native-plugins.test.ts` 순서 사례 | pushTurn → admitInput |
+| R-01 | AT-01 / AC5 | Claude: 미등록 ON — 시작 때와 MCP 선택이 다르면 기존대로 `restartBeforeAccept`, 같으면 제외 후 accepted | `input-resources.test.ts` + 기존 재시작 사례 회귀 | admitInput |
+| R-01 | AT-01 / AC6 | OpenCode: 필수 ON `tool`의 연결이 실패(503·인증 실패)해도 `submit`의 action이 제외 `['tool']`로 1회 실행된다. 그 세션의 `permission.asked`(`permission:'tool_search'`)는 자동 승인 설정에서도 `reject`, 다른 권한은 기존 흐름 | `mcp-connection.test.ts`(갱신) · `adapter.test.ts`(갱신 + 신규) | channel → mcpControl.submit → promptAsync → permission.reply |
+| R-01 | AT-01 / AC7 | OpenCode: OFF 해제 실패·상태 재조회 실패에서도 action 1회(제외에 그 id). 다음 입력에서 해제·연결이 확인되면 제외 `[]` | `mcp-connection.test.ts`(갱신) | mcpControl.submit |
+| R-02 | AT-02 / AC8 | (이관 → 0332 AC23) | — | — |
+| R-02 | AT-02 / AC9 | (이관 → 0332 AC23) | — | — |
+| R-03 | AT-03 / AC10 | `/new` 첫 전송 뒤 main `error` + `message.cancelled`가 오면 페이지는 ChatTile이고(`Landing` 아님) 턴 오류 배너가 보이며 입력창에 원문이 돌아온다. URL 변경 0회 | `NewChatLandingPage.failure.test.ts`(신규) · `chatStore` 회귀 | chatStore → NewChatLandingPage |
+| R-03 | AT-03 / AC11 | 위 실패 뒤 `agentKindLocked=false` → Composer 모델 메뉴가 두 하네스를 모두 보인다. fork 초안은 실패 뒤에도 잠김 | `chatReducer.draftLock.test.ts`(신규) | reducer → Composer → ModelMenu |
+| R-04 | AT-04 / AC12 | 실제 앱에서 접속 불가 URL MCP(Claude)·인증 실패 MCP(OpenCode)를 켠 채 새 대화를 보내면 답변이 오고, 모델에게 그 도구를 쓰라고 해도 실행되지 않는다 | 사람 실기(Windows 설치본 또는 Linux dev) | 앱 전체 |
+
+### AC 검증 주의사항
+
+- AC1·AC6의 거부는 “구조상 훅 존재”가 아니라 실제 훅 콜백·실제 권한 응답 요청 본문으로 판정한다.
+- AC10은 `isEmpty`의 구조가 아니라 실패 이벤트를 store에 넣은 뒤 렌더 결과(ChatTile 표식·배너)로 판정한다.
+- 거부 대상의 도구 이름 형식(Claude `mcp__<서버>__`, OpenCode `<별칭>_`)은 외부 계약이다 — 단위 테스트는 형식을, AC12 실기가 실제 하네스 이름을 확인한다(§17).
+
+## 7-A. V / Trace Matrix
+
+### Node registry
+
+| Node | 레벨 | 계약 | provenance | 기준선 출처 |
+|---|---|---|---|---|
+| R-01 · AT-01 | R · AT | MCP 준비 실패 비차단 + 관문 거부(AC1~AC7) | NEW | 사용자 2026-11-30 |
+| R-02 · AT-02 | R · AT | (이관) | SUPERSEDED | → 0332 R-23 · AT-23 |
+| R-03 · AT-03 | R · AT | 첫 전송 실패 뒤 대화 화면 유지·고정 해제(AC10·AC11) | NEW | 같음 |
+| R-04 · AT-04 | R · AT | 실제 하네스에서 비차단·거부·색(AC12) | NEW | 같음 |
+| SD-01 · ST-01 | SD · ST | 입력 → 준비 → 제외 계산 → 전송 → 도구 관문 → 다음 입력 재계산 | NEW | — |
+| AR-01 · IT-01 | AR · IT | Claude 어댑터 제외 집합 → SDK `options.hooks.PreToolUse` | NEW | — |
+| AR-02 · IT-02 | AR · IT | OpenCode 제외 집합 → `permission.asked` → `/permission/<id>/reply` | NEW | — |
+| MD-01 · UT-01 | MD · UT | `applyClaudeInputResources` 결과 `{excluded, unregistered}` | NEW | — |
+| MD-02 · UT-02 | MD · UT | 도구 이름 → 서버 판정(Claude 원문·정규화 접두 · OpenCode 최장 별칭) | NEW | — |
+| MD-03 · UT-03 | MD · UT | (이관) | SUPERSEDED | → 0332 MD-08 · UT-08 |
+| MD-04 · UT-04 | MD · UT | 랜딩 판정(`sendCount`) · 초안 고정 해제 | NEW | — |
+
+### Pair registry
+
+| Pair | left ↔ right | requiredness | production path | 직접 evidence oracle | 선택적 적대 증거 | §10 |
+|---|---|---|---|---|---|---|
+| VP-01 | R-01 ↔ AT-01 | REQUIRED | ClaudeAdapter/OpenCode channel → 준비 → 전송 → 관문 | AC1~AC7 좌표(§7) | required — EP-1·EP-2 각 자리를 옛 `throw`로 되돌리면 red | EP-1·EP-2·EP-3 |
+| VP-02 | SD-01 ↔ ST-01 | REQUIRED | 실패 입력 → 거부 → 다음 입력 연결 → 통과 | AC4 · AC7 다음 입력 단언 | required — 제외 집합을 입력마다 비우지 않는 변이(누적) → AC4 red | EP-3 ①④ |
+| VP-03 | AR-01 ↔ IT-01 | REQUIRED | `adapter.ts` hooks 병합 → SDK `query({options.hooks})` 콜백 | `adapter.native-plugins.test.ts`가 SDK mock에 넘어간 실제 `options.hooks.PreToolUse` 콜백을 호출 | required — 훅 등록 삭제 → red | EP-3 ① |
+| VP-04 | AR-02 ↔ IT-02 | REQUIRED | `channel.ts` permission.asked → `client.permission.reply` | `adapter.test.ts` 신규 — fixture 요청 본문 `{reply:'reject'}` · 자동 승인 켬 | required — reject 분기 삭제 → `once` 기록 red | EP-3 ③ |
+| VP-05 | MD-01 ↔ UT-01 | REQUIRED | apply 순수 경로(가짜 Query) | `input-resources.test.ts` — 실패 출구 6가지 입력 각각 | not selected (입력별 직접 단언) | EP-1 |
+| VP-06 | MD-02 ↔ UT-02 | REQUIRED | 판정 함수 | `mcp-exclusion.test.ts`(Claude) · `opencode/v1/mcp-exclusion.test.ts` | not selected | EP-3 ②④ |
+| VP-07 | R-02 ↔ AT-02 · MD-03 ↔ UT-03 | SUPERSEDED | AC·적대 증거 모두 0332 VP-36으로 이관 | — | — | — |
+| VP-08 | R-03 ↔ AT-03 · MD-04 ↔ UT-04 | REQUIRED | 실패 이벤트 → reducer → 페이지·Composer | AC10·AC11 좌표 | required — `sendCount` 조건·고정 해제 삭제 → red | EP-5 |
+| VP-09 | R-04 ↔ AT-04 | REQUIRED | 실제 앱 | 사람 실기 | — | — |
+
+### 현재 변경의 운영 gate
+
+`app/AGENTS.md §로컬 확인` 목록 중 이 변경에 닿는 것: `check-migrations-appendonly` · `check-doc-inventory --check` · `check-product-naming` · `check-test-budgets` · `check-ui-thread` · `check-compositor-rules` · `npm run lint` · `npm run typecheck` · `vitest run`(변경 파일 + 전체) · `node --test scripts/*.test.mjs`. `electron-vite build`·`smoke-hosts`는 egress 차단 환경이면 환경 제약으로 분리 보고한다. 커밋 trailer 파싱 확인.
+
+---
+
+# Part II — Technical Design
+
+## 8. Research — 현재 코드와 계약
+
+| 대상 | 검색 | N | 의미 |
+|---|---|---|---|
+| Claude 준비 실패 출구 | `rg -n "McpAdmissionError\|UnregisteredClaudeMcpError\|Claude MCP [^'\`]*(못했습니다\|초과됐습니다\|변경됐습니다)" app/src/main/adapters/claude -g '!*.test.*'` | 10줄 | EP-1 분모(§10) |
+| OpenCode 준비 실패 출구 | `rg -n 'McpAdmissionError' app/src/main/adapters/opencode -g '!*.test.*'` | 11줄 | EP-2 분모(§10) |
+| 옛 결정을 잠근 테스트 | `rg -l "rejects.toThrow\('(해제\|연결)'\)\|holds initial input until the selected MCP" app/src -g '*.test.*'` | 3파일 | `mcp-connection.test.ts:139` · `adapter.test.ts:142` · `adapter.native-plugins.test.ts:498 fail` — 고칠 대상 |
+| 하네스 고정 | `rg -n 'agentKindLocked' app/src/renderer/src -g '!*.test.*'` | 15줄 | 켜는 곳 4 · 끄는 곳 0(초기값 1 제외) |
+| 랜딩 판정 | `NewChatLandingPage.tsx:17` | 1 | 메시지 0 · 로딩 아님 · inflight 아님 |
+
+### 수치 / 전칭 표현 검산
+
+- “끄는 곳 0”: 15줄 = 타입 1 · 초기값 1 · 켬 4(`chatReducer.ts:1027·1157·1855·1893`) · `chatStore` 읽기 4·켬 1(`:1817`) · 컴포넌트 읽기 2 · 게이트 1(`:2010`) + 이 계산에서 빠진 `:1004` 비교 1. `false` 대입은 초기값뿐이다.
+
+## 9. Architecture / Data & Control Flow — AS-IS → TO-BE
+
+### AS-IS
+
+```text
+Claude:   admitInput → applyClaudeInputResources ─throw→ McpAdmissionError → rollback → message.cancelled
+OpenCode: mcpControl.submit ─throw(216·263·367·419)→ McpAdmissionError → rollback → message.cancelled
+renderer: DROP_UNCOMMITTED_USER → messages 0 → Landing · agentKindLocked 유지 → ModelMenu 한 하네스
+```
+
+### TO-BE
+
+```text
+Claude:   admitInput → apply → {excluded, unregistered} ─(선택 변경+미등록)→ restartBeforeAccept
+                                              └→ excludedMcp = excluded → submit → PreToolUse deny(excluded)
+OpenCode: mcpControl.submit → action(excluded) → submitPrepared → excludedMcp = excluded
+          permission.asked: 도구가 excluded 서버 → reply reject(자동 승인보다 먼저)
+renderer: Landing ⇐ sendCount 0 · 실패 종료(세션 없음·이어가기 아님) → agentKindLocked false
+```
+
+### 핵심 책임 분리
+
+- 제외 계산은 각 하네스 준비 모듈(`input-resources.ts` · `mcp-control.ts`), 집행은 각 하네스 채널 관문(`adapter.ts` 훅 · `channel.ts` 권한)이다. 공통 포트(`adapters/common`)는 바뀌지 않는다.
+- 도구 이름 판정은 하네스별 순수 파일 둘(`claude/mcp-exclusion.ts` · `opencode/v1/mcp-exclusion.ts`) — 이름 규칙이 다르므로 공유하지 않는다.
+
+## 10. 계약 / 타입 / 강제 지점
+
+**EP-1 · Claude 준비 실패 출구 (D-001·D-002 · MD-01).** 검색 §8 1행 → 10줄 · 자리 7 · 제외 3(`adapter.ts:9`·`:36` import · `input-resources.ts:11` 클래스 선언) · 미분류 0.
+
+| 자리 | 규칙 | 직접 oracle |
+|---|---|---|
+| ① `input-resources.ts:145` 미등록 | `unregistered`·`excluded`에 넣고 다음 대상으로 | `input-resources.test.ts` `records an unregistered ON target` |
+| ② `:159` 시작 연결 대기 초과(OFF) | `excluded`에 넣고 다음 | 같은 파일 `excludes an OFF target still pending at the deadline` |
+| ③ `:165` 출처 변경 | `excluded` | `excludes a target whose source changed` |
+| ④ `:177` 적용 불일치 | `excluded` | `excludes a target that does not reach the expected state` |
+| ⑤ `:168` `toggleMcpServer` 거부(같은 블록) | `excluded` | AC1·AC2 (`adapter.native-plugins.test.ts`) |
+| ⑥ `:126` 첫 `status()` 실패 | 대상 전부 `excluded` | AC3 `excludes every target when status cannot be read` |
+| ⑦ `adapter.ts:848~854` catch | `McpAdmissionError`를 던지지 않는다. 선택 변경 + 미등록 → `restartBeforeAccept`(기존), 그 밖 → 제외 갱신 후 계속. abort는 그대로 전파 | AC1·AC5 |
+
+- `adapter.ts:860`(입력 claim 변경)은 MCP 실패가 아니라 그대로다 — 제외 줄.
+- 선택 적대 증거(VP-01): ⑤를 옛 `throw new McpAdmissionError`로 되돌리면 AC1이 red — 자리마다 같은 꼴의 되돌림 변이를 등록한다(①~⑦).
+
+**EP-2 · OpenCode 준비 실패 출구 (D-001·D-002 · MD-01).** 검색 §8 2행 → 11줄 · 자리 4 · 제외 7(import 2 · `channel.ts:257·290` 사용자 취소 — 유지 · `:557·:671` 분류 — 유지 · `session-runtime.ts`는 검색 밖 경로).
+
+| 자리 | 규칙 | 직접 oracle |
+|---|---|---|
+| ① `mcp-control.ts:216` 상태 재조회 실패 | 적용된 id 중 확인 못 한 것 전부 제외 후 계속 | `mcp-connection.test.ts` 신규 `excludes applied servers when status cannot be re-read` |
+| ② `:263` 필요한 ON 미연결 | 그 id 제외 후 `action(excluded)` | AC6 (`accepts ordinary submissions on explicit ON or OFF failure…` 갱신) |
+| ③ `:366~367` 적용 실패 | 원하는 상태가 확인되지 않은 id 제외 · `removalFailed` 유지(다음 입력 재시도) | AC7 |
+| ④ `:419` 해제 미확인 | 그 id 제외 후 다음 변경 계속 | AC7 |
+
+**EP-3 · 제외 집합 집행 (D-003 · AR-01·AR-02 · MD-02).**
+
+| 자리 | 규칙 | 직접 oracle |
+|---|---|---|
+| ① `adapter.ts` hooks `mergeHooks(…)`에 `makeMcpExclusionHook(() => excludedMcp)` | PreToolUse에서 `tool_name`이 제외 서버면 `deny`, 아니면 `{}` | VP-03 — SDK mock이 받은 `options.hooks.PreToolUse` 콜백 직접 호출 |
+| ② `claude/mcp-exclusion.ts` `claudeMcpServerOf` | `mcp__<원문>__` 또는 `mcp__<[^A-Za-z0-9_-]→_>__` 접두 | UT — 원문 `docs` · `plugin:orcinus-orca:jira`(정규화) · 비MCP `Read` 3입력 |
+| ③ `channel.ts` permission.asked 분기 | 제외 서버 도구면 `permission.reply({reply:'reject'})`, 자동 승인·사용자 승인 분기보다 먼저 | VP-04 |
+| ④ `opencode/v1/mcp-exclusion.ts` `openCodeMcpServerOf(permission, ids)` | `<정규화 id>_` 접두 중 **가장 긴** id를 고른다 | UT — `tool_search`→`tool` · ids `a`,`a_b`에서 `a_b_x`→`a_b` · `bash`→없음 |
+
+- 선택 적대 증거(VP-02): ①의 집합을 입력마다 새로 만들지 않고 누적시키는 변이 → AC4 red.
+
+**EP-4 · (이관 → 0332 §25 EP-18).**
+
+**EP-5 · 첫 전송 실패 화면 (D-005·D-006 · MD-04).**
+
+| 자리 | 규칙 | 직접 oracle |
+|---|---|---|
+| ① `NewChatLandingPage.tsx:17` `isEmpty` | `… && sendCount === 0` | AC10 |
+| ② `useChatRouteSync.ts` `/new` 진입 `dirty` | `… \|\| cur.sendCount > 0` — 다른 곳에서 `/new`로 새로 들어오면 실패 초안을 지운다 | `useChatRouteSync` 단위(신규 입력 sendCount 1) |
+| ③ `chatReducer.ts` 진입 래퍼 | 직전 inflight → 이번 비inflight · `sessionId == null` · `forkFrom`·`handoffFrom` 없음 · 잠김이면 `agentKindLocked=false` | AC11 — 입력 4: 새 초안 error · 새 초안 CANCEL_CHAT · fork 초안 error · 세션 있는 턴 종료 |
+
+- 선언 경계(§10 전체) — ① 도구 이름 형식은 하네스 외부 계약이라 AC12 실기 전에는 형식 단위 테스트만 잠근다. ② OpenCode 선택 밖 기본 ON(2초 뒤 진행)은 제외하지 않는다(D-002) — 늦게 붙은 도구는 지금처럼 쓸 수 있다. ③ IPC 자체 거부(`chat.new-send.rejected`)는 오류 배너 없이 토스트다 — 대화 화면은 EP-5 ①로 유지된다.
+
+## 11. 구현 설계
+
+| 변경/신규 파일 | 책임 | 변경 내용 | 테스트 seam |
+|---|---|---|---|
+| `app/src/main/adapters/claude/input-resources.ts` | 제외 계산 | `applyClaudeInputResources` → `Promise<{ excluded: string[]; unregistered: string[] }>` · EP-1 ①~⑥ · abort만 전파 | `input-resources.test.ts`(신규) |
+| `app/src/main/adapters/claude/mcp-exclusion.ts`(신규) | 판정·훅 | `claudeMcpServerOf` · `makeMcpExclusionHook` | 순수 단위 |
+| `app/src/main/adapters/claude/adapter.ts` | 집행 | `excludedMcp` · EP-1 ⑦ · EP-3 ① | `adapter.native-plugins.test.ts` |
+| `app/src/main/adapters/opencode/v1/mcp-control.ts` | 제외 계산 | `submit(signal, action: (excluded: readonly string[]) => Promise<T>, mentioned)` · EP-2 | `mcp-connection.test.ts` |
+| `app/src/main/adapters/opencode/v1/mcp-exclusion.ts`(신규) | 판정 | `openCodeMcpServerOf` | 순수 단위 |
+| `app/src/main/adapters/opencode/v1/channel.ts` | 집행 | dispatch가 받은 제외를 `excludedMcp`에 · EP-3 ③ | `adapter.test.ts` |
+| `…/pages/NewChatLandingPage.tsx` · `…/app/hooks/useChatRouteSync.ts` · `…/features/chat/reducer/chatReducer.ts` | 화면·고정 | EP-5 | 렌더·reducer |
+| `docs/handoff/0333-global-plugin-mcp-turns/plan.md` | 대체 포인터 | D7 행에 “SUPERSEDED → 0337 D-001” | — |
+
+### 테스트 가능성
+
+- `input-resources.ts`는 SDK 타입만 import한다 — 가짜 Query로 직접 부른다(기존 `adapter.native-plugins.test.ts` 하단 선례).
+- 훅은 어댑터가 SDK mock에 넘긴 `options.hooks`에서 꺼내 실제 콜백으로 호출한다(양 끝 실코드).
+- 렌더 테스트는 `renderHarness.testfixture`의 가짜 DOM을 쓴다.
+
+## 12. End-to-end 영향
+
+### producer → consumer
+
+| 값 | producer | consumer | 확인 |
+|---|---|---|---|
+| 제외 집합(Claude) | `applyClaudeInputResources` | 훅 콜백(같은 채널 클로저) | VP-03 |
+| 제외 집합(OpenCode) | `mcpControl.submit` | `channel.ts` 권한 분기 | VP-04 |
+| 세션별 관측 `failed` | 각 하네스 native resources | 카탈로그 `observations` → 0332 D-024 색 | 0332 AC23 |
+
+### 부팅/등록/초기화 변경 시 기존 소비처
+
+해당 없음 — 부팅 순서·전역 값 생성 시점을 바꾸지 않는다.
+
+## 13. Lifecycle / 오류 / 정리
+
+- 제외 집합은 채널 수명 안에서 입력마다 덮어쓴다. 채널을 닫으면 함께 사라진다.
+- abort(사용자 취소·채널 종료)는 기존대로 전파한다 — 비차단은 실패에만 적용된다.
+- OpenCode `removalFailed`는 유지되어 다음 입력의 `apply`가 다시 해제를 시도한다.
+
+## 14. 성능 / 상한 / 최적화
+
+- 대기 상한은 바뀌지 않는다(D-002). 제외 판정은 접두 비교라 도구 호출당 O(제외 수).
+
+## 15. 외부 구현 포트 / 문서 계약 (해당 시)
+
+해당 없음 — 배포·플러그인 포트를 바꾸지 않는다.
+
+## 16. 기존 결정·규칙과의 관계
+
+| 대상 | 관계 | 근거 |
+|---|---|---|
+| 0333 D7 · AC9 · “ON 대기·실패” 행 | 대체(사용자 결정 변경) | D-001 |
+| 0333 D5 · AC6 · AC7 | 유지 — 토글 활성 조건·읽기 전용 표시는 그대로 | — |
+| 0301 D-017 | 유지 — 말풍선 제거·입력 복원 | D-005 |
+| 0332 ΔV6 D-024 | 상태 점 표시는 0332가 소유 — 이 handoff는 관측 `failed`를 낸다 | 같은 턴 이관 |
+
+## 17. 리스크 / 트레이드오프
+
+| 리스크 | 대응 |
+|---|---|
+| 하네스의 실제 MCP 도구 이름이 가정과 다르면 거부가 새어 나간다 | 원문·정규화 둘 다 비교(Claude) · 최장 별칭(OpenCode) · AC12 실기에서 실제 이름 확인 |
+| 해제 미확인 OFF 서버의 도구 스키마가 모델에 보인다 | 호출은 관문이 거부한다. 스키마 제거는 하네스 API가 없어 비범위 |
+| IPC 거부 경로는 배너 없이 토스트 | 화면은 대화 화면으로 남는다(EP-5 ①). 배너 통합은 후보 |
+
+## 18. 영향 받는 파일 / 문서
+
+§11 표 + `docs/handoff/INDEX.md` 행 추가.
+
+## 19. 게이트
+
+§7-A 운영 gate. 사람 실기는 AC12 하나다.
+
+## READY self-review
+
+- 사용자 원문 3건을 §2에 원문으로 두고 D-001·D-005로 보존했다(상태 점 원문은 0332 D-024로 이관 — D-004 SUPERSEDED). 첫 턴 보고 증상은 D-006으로 보존했다.
+- `ACTIVE 결정 ↔ AC` 대조 충돌 0(§3 갱신 메모). 활성 AC 10개(AC8·AC9 이관).
+- NEW 노드 9개(R-02·MD-03 이관) 모두 REQUIRED pair(VP-01~VP-06·VP-08·VP-09). 적대 증거는 되돌림·누적·삭제 변이로 자리마다 등록했다.
+- EP-1 자리 7 · 제외 3, EP-2 자리 4 · 제외 7 — 검색 명령으로 센 값이다.
+- 옛 결정을 잠근 테스트 3파일을 고칠 대상으로 명시했다(§8).
+- 선언 경계 3(§10 끝). 사람 실기는 실제 하네스 이름이 필요한 AC12뿐이다.
+
+## [구현자 기입] 설계 리뷰
+
+## [구현자 기입] 강제 지점 전수 (§10 대조)
+
+## [구현자 기입] 구현 보고
+
+## [검증자 기입] 파생 이슈
