@@ -5,7 +5,10 @@ import { CatalogTabs } from '../../../shared/ui/CatalogTabs'
 import { CatalogSearch } from '../../../shared/ui/CatalogSearch'
 import { useCatalogSearch } from '../../../shared/hooks/useCatalogSearch'
 import { CATALOG_VIRTUALIZE_AFTER } from '../../../shared/ui/virtual/limits'
-import { VirtualCatalogList } from '../../../shared/ui/virtual/VirtualCatalogList'
+import {
+  VirtualCatalogList,
+  type CatalogRowPosition
+} from '../../../shared/ui/virtual/VirtualCatalogList'
 import { isPinnedSession } from '../lib/sessionPlacement'
 import { useAllSessions } from '../hooks/useAllSessions'
 import { SessionRow, type AgentAppearanceResolver } from './SessionRow'
@@ -71,10 +74,15 @@ export function AllSessionsScreen({
       activeTabRef.current?.focus({ preventScroll: true })
   }, [visible])
 
-  const renderRow = (session: SessionListItem): React.JSX.Element => (
+  const renderRow = (
+    session: SessionListItem,
+    position?: CatalogRowPosition
+  ): React.JSX.Element => (
     <SessionRow
       key={session.id}
       variant="catalog"
+      position={position}
+      catalogDetail
       session={session}
       appearance={agentAppearance(session.agentKind)}
       isActive={session.id === currentSessionId}
@@ -159,7 +167,9 @@ export function AllSessionsScreen({
                 renderRow={renderRow}
               />
             ) : (
-              <ul className="m-0 flex list-none flex-col p-0">{visible.map(renderRow)}</ul>
+              <ul className="m-0 list-none divide-y divide-border p-0">
+                {visible.map((session) => renderRow(session))}
+              </ul>
             )}
           </div>
         </div>

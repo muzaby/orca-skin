@@ -7,6 +7,7 @@ import { Icon, type IconName } from '../../../shared/ui/Icon'
 import { KebabButton } from '../../../shared/ui/KebabButton'
 import { MenuItem } from '../../../shared/ui/MenuItem'
 import { Popover } from '../../../shared/ui/Popover'
+import type { CatalogRowPosition } from '../../../shared/ui/virtual/VirtualCatalogList'
 import { CatalogListRow } from '../../../shared/ui/CatalogListRow'
 import { RenameInput } from '../../../shared/ui/RenameInput'
 import { openConfirmDialog } from '../../../shared/ui/confirmDialogStore'
@@ -44,6 +45,10 @@ export interface SessionRowProps {
   // 0129 고정 토글 — 핸들러가 있으면 kebab 에 고정/해제 항목이 나온다. pinned=현재 상태.
   onTogglePin?: (sessionId: string, pinned: boolean) => void
   pinned?: boolean
+  // catalog 전용(0335 ΔV2 — ProjectCatalogRow 와 같은 카드): 가상 창 위치, 제목 옆 고정 표시,
+  // 둘째 줄 작업 폴더.
+  position?: CatalogRowPosition
+  catalogDetail?: boolean
 }
 
 // memo(0108) — 제목 이벤트/목록 재조회가 목록 배열 identity 를 갈아도, sessionsStore 가
@@ -59,7 +64,9 @@ export const SessionRow = memo(function SessionRow({
   onRename,
   renameable = true,
   onTogglePin,
-  pinned = false
+  pinned = false,
+  position,
+  catalogDetail = false
 }: SessionRowProps): React.JSX.Element {
   const { tr } = useI18n()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -219,14 +226,27 @@ export const SessionRow = memo(function SessionRow({
   if (variant === 'catalog') {
     return (
       <CatalogListRow
+        {...position}
         data-context="project-session"
         data-session-id={session.id}
         selected={isActive}
         icon={modeIcon}
         title={
-          <span className="truncate" title={label}>
-            {label}
-          </span>
+          <>
+            <span className="truncate" title={label}>
+              {label}
+            </span>
+            {catalogDetail && pinned && (
+              <Icon name="pin" size={13} className="shrink-0 text-ink3" />
+            )}
+          </>
+        }
+        detail={
+          catalogDetail && session.cwd ? (
+            <span className="truncate text-caption text-ink3" title={session.cwd}>
+              {session.cwd}
+            </span>
+          ) : undefined
         }
         openProps={{ onClick: () => onSelect?.(session.id) }}
         actions={
