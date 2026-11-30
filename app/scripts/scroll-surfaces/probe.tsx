@@ -23,6 +23,15 @@ import { useChatStore } from '@renderer/features/chat/store/chatStore'
 import { ShimmerText } from '@renderer/shared/ui/ShimmerText'
 import { SparkSpinner } from '@renderer/shared/ui/SparkSpinner'
 import { ArcSpinner } from '@renderer/shared/ui/ArcSpinner'
+import { DiffReview } from '@renderer/features/chat/harnesses/common/rightpanel/DiffReview'
+import { ArtifactViewer } from '@renderer/features/chat/harnesses/common/rightpanel/ArtifactViewer'
+import { PlanTileContent } from '@renderer/features/chat/harnesses/common/rightpanel/PlanTileContent'
+import { ChatTile } from '@renderer/features/chat/components/ChatTile'
+import { SettingsModal } from '@renderer/features/settings/components/SettingsModal'
+import { useSettingsModalStore } from '@renderer/features/settings/store/settingsModalStore'
+import { hunksToDiffLines } from '@renderer/shared/compute/diffModel'
+import { installNativeFixture } from '../fixtures/opencode-ui/native'
+import { resetScenario } from '../fixtures/opencode-ui/scenarios'
 import appCss from '@renderer/styles/app.css?inline'
 
 const style = document.createElement('style')
@@ -147,6 +156,159 @@ function loadTranscript(screen: string): void {
 const installArchive = new InstallLogArchive()
 for (let i = 0; i < 2000; i++) installArchive.append(`[${i}] installing package component ${i}\n`)
 
+// S6~S8 fixtures (same shapes as `visible-views/probe.tsx`).
+const codeRows = Array.from({ length: 5001 }, (_, i) => 'const row' + i + ' = ' + i)
+const codeText = codeRows.join('\n')
+// The 5,001-line worker-virtualized diff body does not render in a probe page — the same
+// failure `check-visible-views.mjs` shows before and after 0335 (candidate row). The surface
+// uses a diff that still scrolls but takes the synchronous body path.
+const diffRows = codeRows.slice(0, 600)
+const diffFile = {
+  path: 'sample.ts',
+  status: 'modified' as const,
+  kind: 'text' as const,
+  added: diffRows.length,
+  removed: 0,
+  lines: hunksToDiffLines([{ value: diffRows.join('\n'), added: true }])
+}
+function GitDiff({ layout }: { layout: 'inline' | 'side-by-side' }): React.JSX.Element {
+  return (
+    <DiffReview
+      summary={null}
+      hasRequest
+      patch={{
+        files: [diffFile],
+        base: { kind: 'none' },
+        isRepo: true,
+        filesTruncated: false,
+        contextLimited: false,
+        unavailable: false
+      }}
+      comparison={{ kind: 'all' }}
+      expandedFiles={new Set([diffFile.path])}
+      sidebarVisible={false}
+      view={{ layout, wrapLines: false, highlightWords: true, ignoreWhitespace: false }}
+      draft={null}
+      onDraftChange={noop}
+      activeRequirementId={null}
+      requirements={[]}
+      onToggleExpanded={noop}
+      onExpandFile={noop}
+      onOpenFile={noop}
+      onPickComparison={noop}
+    />
+  )
+}
+function Artifact({ markdown }: { markdown: boolean }): React.JSX.Element {
+  const content = markdown
+    ? codeRows.map((_, i) => '## Heading ' + i + '\n\nParagraph ' + i + ' text.').join('\n\n')
+    : codeText
+  return (
+    <ArtifactViewer
+      selection={{
+        sessionKey: 'probe',
+        sessionId: 'probe',
+        request: 1,
+        expanded: true,
+        loading: false,
+        mode: markdown ? 'preview' : 'code',
+        artifact: {
+          publicationId: 'probe',
+          artifactFileId: 'probe',
+          title: 'sample',
+          filename: markdown ? 'sample.md' : 'sample.ts',
+          kind: markdown ? 'markdown' : 'text',
+          sizeBytes: content.length,
+          publishedAt: 1
+        },
+        result: {
+          state: 'ready',
+          format: markdown ? 'markdown' : 'text',
+          content,
+          language: markdown ? 'markdown' : 'typescript',
+          mimeType: 'text/plain'
+        }
+      }}
+    />
+  )
+}
+function loadPlan(): void {
+  const source = Array.from(
+    { length: 2000 },
+    (_, i) => `row${i}: plan entry with a [reference](https://example.invalid) and words.`
+  ).join('\n\n')
+  const session = 'surface-plan'
+  useChatStore.setState({
+    activeKey: session,
+    sessions: {
+      [session]: {
+        session: {
+          ...initialChatState,
+          sessionId: session,
+          planContent: source,
+          pendingPlanReview: { requestId: 'review', plan: source }
+        },
+        live: { text: '', reasoning: '', reasoningVisible: false },
+        subagentMeta: {}
+      }
+    }
+  } as never)
+}
+const panel = (node: React.JSX.Element): React.JSX.Element => (
+  <div
+    style={{ position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column', height: 700 }}
+  >
+    {node}
+  </div>
+)
+
+// The Git review mounts like `visible-views/probe.tsx` (flex root → column section).
+const diffPanel = (node: React.JSX.Element): React.JSX.Element => (
+  <div style={{ position: 'fixed', top: 0, left: 0, right: 0, height: 570, display: 'flex' }}>
+    <section
+      style={{ height: 560, minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column' }}
+    >
+      {node}
+    </section>
+  </div>
+)
+
+/** Surfaces with more than one scroller name the measured one (default: the tallest). */
+const SCROLLER: Record<string, string> = {
+  gitInline: '[data-diff-scroll-owner]',
+  gitSplit: '[data-diff-scroll-owner]',
+  artifactCode: '[data-artifact-viewer-body]',
+  artifactMarkdown: '[data-artifact-viewer-body]',
+  plan: '[data-plan-task-overview]',
+  composer: 'textarea'
+}
+
+/** Per-surface setup that must run before render (stores, IPC fixture). */
+const SETUP: Record<string, () => void> = {
+  plan: loadPlan,
+  composer: () => {
+    installNativeFixture()
+    resetScenario('long-history-selection', 'claude')
+  },
+  settings: () => {
+    installNativeFixture()
+    useSettingsModalStore.getState().show('general')
+  }
+}
+
+/** Per-surface step after render (e.g. type the composer draft). */
+const AFTER: Record<string, () => void> = {
+  composer: () => {
+    const area = document.querySelector<HTMLTextAreaElement>('textarea')
+    if (!area) return
+    const value = Array.from({ length: 60 }, (_, i) => 'draft line ' + i + ' with @file chip').join(
+      '\n'
+    )
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(area, value)
+    area.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+}
+
 const fill = (node: React.JSX.Element): React.JSX.Element => (
   <div style={{ position: 'fixed', inset: 0, display: 'flex' }}>{node}</div>
 )
@@ -227,6 +389,31 @@ const SURFACES: Record<string, () => React.JSX.Element> = {
         ))}
       </div>
     </div>
+  ),
+  gitInline: () => diffPanel(<GitDiff layout="inline" />),
+  gitSplit: () => diffPanel(<GitDiff layout="side-by-side" />),
+  artifactCode: () => panel(<Artifact markdown={false} />),
+  artifactMarkdown: () => panel(<Artifact markdown />),
+  plan: () =>
+    panel(
+      <PlanTileContent
+        emptyDescriptionKey="chat.rightpanel.planEmptyTitle"
+        selectHintKey="chat.rightpanel.planEmptyTitle"
+      />
+    ),
+  composer: () => (
+    <MemoryRouter>
+      <TweakProvider>
+        <div style={{ position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column' }}>
+          <ChatTile backendLabel="Claude" canAbort />
+        </div>
+      </TweakProvider>
+    </MemoryRouter>
+  ),
+  settings: () => (
+    <TweakProvider>
+      <SettingsModal />
+    </TweakProvider>
   ),
   // Canary — deliberately breaks K1~K4 so a run can prove the checker sees them
   // (`--surfaces canary`; not in the default list).
@@ -342,16 +529,27 @@ window.__mount = async (name) => {
   root?.unmount()
   host?.remove()
   if (name.includes('-')) loadTranscript(name)
+  SETUP[name]?.()
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
   flushSync(() => root!.render(SURFACES[name]()))
   for (let i = 0; i < 30; i++) await new Promise((r) => requestAnimationFrame(r))
-  const candidates = [...host.querySelectorAll<HTMLElement>('*')].filter((el) => {
+  AFTER[name]?.()
+  for (let i = 0; i < 30; i++) await new Promise((r) => requestAnimationFrame(r))
+  // Content that arrives from a worker (diff rows) — wait until the named scroller can scroll.
+  for (let i = 0; i < 300 && SCROLLER[name]; i++) {
+    const el = document.querySelector<HTMLElement>(SCROLLER[name])
+    if (el && el.scrollHeight > el.clientHeight + 50) break
+    await new Promise((r) => requestAnimationFrame(r))
+  }
+  // Portals (settings modal) render outside the host — search the whole document.
+  const named = SCROLLER[name] ? document.querySelector<HTMLElement>(SCROLLER[name]) : null
+  const candidates = [...document.body.querySelectorAll<HTMLElement>('*')].filter((el) => {
     const s = getComputedStyle(el)
     return /auto|scroll/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 50
   })
-  scroller = candidates.sort((a, b) => b.scrollHeight - a.scrollHeight)[0] ?? null
+  scroller = named ?? candidates.sort((a, b) => b.scrollHeight - a.scrollHeight)[0] ?? null
   if (scroller) {
     new MutationObserver((records) => {
       if (records.some((r) => r.addedNodes.length || r.removedNodes.length))

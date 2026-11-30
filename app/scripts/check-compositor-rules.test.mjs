@@ -101,3 +101,14 @@ test('R8 the document root may not set overflow', () => {
   assert.deepEqual(rules(checkCss('a.css', 'body { color: red }')), [])
   assert.deepEqual(rules(checkCss('a.css', '#root { overflow: clip }')), [])
 })
+
+test('R9 scrollbar-gutter is red in classes, styles and CSS', () => {
+  assert.deepEqual(
+    rules(checkSource('a.tsx', 'const c = "overflow-y-scroll [scrollbar-gutter:stable] bg-bg"')),
+    ['R9']
+  )
+  assert.deepEqual(rules(checkSource('a.tsx', "const s = { scrollbarGutter: 'stable' }")), ['R9'])
+  assert.deepEqual(rules(checkSource('a.tsx', "const s = 'scrollbarGutter'")), ['R9'])
+  assert.deepEqual(rules(checkCss('a.css', '.x { scrollbar-gutter: stable }')), ['R9'])
+  assert.deepEqual(rules(checkSource('a.tsx', 'const c = "overflow-y-scroll scroll-surface"')), [])
+})
