@@ -223,7 +223,8 @@ it('retries a failed live connection without flipping the saved selection', asyn
   })
 })
 
-it('locks every native plugin switch of the toggling harness in the catalog view', async () => {
+// 0332 D-026 · AC24: only the pressed switch is busy; the same harness's other switch stays usable.
+it('keeps the other native plugin switches of the toggling harness usable in the catalog view', async () => {
   api.read.mockImplementation(async (backend: string) => ({
     state: 'disconnected',
     items:
@@ -248,7 +249,7 @@ it('locks every native plugin switch of the toggling harness in the catalog view
   dom.click(dom.queryAll('[role="switch"]')[0])
   await flush()
   // Claude, Claude two, OpenCode.
-  expect(disabled()).toEqual([true, true, false])
+  expect(disabled()).toEqual([true, false, false])
   release()
   await flush()
   expect(disabled()).toEqual([false, false, false])

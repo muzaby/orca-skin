@@ -30,7 +30,6 @@ export function CustomizeList({
   providers,
   selectedId,
   nativeMcp = [],
-  nativeLocked,
   failedWrites,
   onNativeToggle,
   onSkillToggle,
@@ -45,8 +44,6 @@ export function CustomizeList({
   providers: ProviderInfo[]
   selectedId?: string | null
   nativeMcp?: { backend: Backend; resource: NativeResource }[]
-  /** Harnesses whose native toggle is in flight. */
-  nativeLocked?: ReadonlySet<Backend>
   failedWrites?: ReadonlyMap<string, boolean>
   onNativeToggle?: (
     backend: Backend,
@@ -109,7 +106,6 @@ export function CustomizeList({
       key={`${entry.backend}:${entry.resource.kind}:${entry.resource.id}`}
       entry={entry}
       showHarness={showHarness}
-      locked={nativeLocked?.has(entry.backend)}
       failedTarget={failedWrites?.get(catalogResourceKey(entry.backend, entry.resource))}
       onToggle={onNativeToggle}
     />

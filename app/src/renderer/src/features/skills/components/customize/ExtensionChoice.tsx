@@ -13,14 +13,12 @@ export type CatalogEntry = { backend: Backend; resource: NativeResource }
 // 상세(`details`)는 하네스·상태 글과 다음 입력 적용·제한 사유·재시도를 함께 보인다.
 export function ExtensionChoice({
   entry: { backend, resource },
-  locked,
   failedTarget,
   onToggle,
   details = false,
   showHarness = false
 }: {
   entry: CatalogEntry
-  locked?: boolean
   failedTarget?: boolean
   onToggle?: (backend: Backend, resource: NativeResource, desired?: boolean) => void | Promise<void>
   details?: boolean
@@ -40,7 +38,6 @@ export function ExtensionChoice({
       name={`${harnessSourceTitle(backend)} · ${resource.name}`}
       enabled={resource.selected ?? resource.enabled}
       canToggle={resource.canToggle}
-      locked={locked}
       onToggle={() => onToggle?.(backend, resource)}
     />
   )
@@ -66,7 +63,6 @@ export function ExtensionChoice({
           name={`${harnessSourceTitle(backend)} · ${resource.name}`}
           enabled={resource.selected ?? resource.enabled}
           canToggle={resource.canToggle}
-          locked={locked}
           onToggle={() => onToggle?.(backend, resource)}
         />
       </div>
@@ -81,11 +77,7 @@ export function ExtensionChoice({
               ? 'chat.nativeResources.saveFailed'
               : 'chat.nativeResources.failed'
           )}{' '}
-          <button
-            type="button"
-            disabled={locked}
-            onClick={() => void onToggle?.(backend, resource, retryTarget)}
-          >
+          <button type="button" onClick={() => void onToggle?.(backend, resource, retryTarget)}>
             {tr('chat.nativeResources.retry')}
           </button>
         </div>
