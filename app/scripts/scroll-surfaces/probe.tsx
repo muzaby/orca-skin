@@ -27,6 +27,7 @@ import { DiffReview } from '@renderer/features/chat/harnesses/common/rightpanel/
 import { ArtifactViewer } from '@renderer/features/chat/harnesses/common/rightpanel/ArtifactViewer'
 import { PlanTileContent } from '@renderer/features/chat/harnesses/common/rightpanel/PlanTileContent'
 import { ChatTile } from '@renderer/features/chat/components/ChatTile'
+import { panelActions } from '@renderer/features/chat/store/rightPanelStore'
 import { SettingsModal } from '@renderer/features/settings/components/SettingsModal'
 import { useSettingsModalStore } from '@renderer/features/settings/store/settingsModalStore'
 import { hunksToDiffLines } from '@renderer/shared/compute/diffModel'
@@ -283,8 +284,17 @@ const SCROLLER: Record<string, string> = {
   composer: 'textarea'
 }
 
+// AC16 realistic contexts: the real chat tile with each right-panel tile open.
+const PANEL_TILES = ['plan', 'subagent', 'task', 'diff', 'process', 'source'] as const
+const chatFixture = (): void => {
+  installNativeFixture()
+  resetScenario('long-history-selection', 'claude')
+}
+
 /** Per-surface setup that must run before render (stores, IPC fixture). */
 const SETUP: Record<string, () => void> = {
+  chatTile: chatFixture,
+  ...Object.fromEntries(PANEL_TILES.map((id) => ['chatTile-' + id, chatFixture])),
   plan: loadPlan,
   composer: () => {
     installNativeFixture()
@@ -298,6 +308,9 @@ const SETUP: Record<string, () => void> = {
 
 /** Per-surface step after render (e.g. type the composer draft). */
 const AFTER: Record<string, () => void> = {
+  ...Object.fromEntries(
+    PANEL_TILES.map((id) => ['chatTile-' + id, () => flushSync(() => panelActions.tile(id))])
+  ),
   composer: () => {
     const area = document.querySelector<HTMLTextAreaElement>('textarea')
     if (!area) return
@@ -308,6 +321,16 @@ const AFTER: Record<string, () => void> = {
     area.dispatchEvent(new Event('input', { bubbles: true }))
   }
 }
+
+const chatTileSurface = (): React.JSX.Element => (
+  <MemoryRouter>
+    <TweakProvider>
+      <div style={{ position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column' }}>
+        <ChatTile backendLabel="Claude" canAbort />
+      </div>
+    </TweakProvider>
+  </MemoryRouter>
+)
 
 const fill = (node: React.JSX.Element): React.JSX.Element => (
   <div style={{ position: 'fixed', inset: 0, display: 'flex' }}>{node}</div>
@@ -401,6 +424,8 @@ const SURFACES: Record<string, () => React.JSX.Element> = {
         selectHintKey="chat.rightpanel.planEmptyTitle"
       />
     ),
+  chatTile: () => chatTileSurface(),
+  ...Object.fromEntries(PANEL_TILES.map((id) => ['chatTile-' + id, () => chatTileSurface()])),
   composer: () => (
     <MemoryRouter>
       <TweakProvider>
@@ -494,6 +519,15 @@ declare global {
       scrollTop: number
     }>
     __scrollTop(): number
+    __surfaceBoxes(): {
+      id: number
+      selector: string
+      x: number
+      y: number
+      width: number
+      height: number
+    }[]
+    __transparent(id: number, on: boolean): void
     __isolateHover(on: boolean): void
     __describeAt(x: number, y: number): string
     __describeNode(this: Element): string
@@ -515,6 +549,41 @@ window.__describeNode = function (this: Element) {
   return describe(this)
 }
 window.__scrollTop = () => scroller?.scrollTop ?? -1
+
+/** AC16: visible scroll boxes whose opaque background 0335 added (`scroll-surface*`). */
+window.__surfaceBoxes = () => {
+  const out: {
+    id: number
+    selector: string
+    x: number
+    y: number
+    width: number
+    height: number
+  }[] = []
+  let id = 0
+  for (const el of document.body.querySelectorAll<HTMLElement>('*')) {
+    const s = getComputedStyle(el)
+    if (!/auto|scroll/.test(s.overflowY + s.overflowX)) continue
+    const own =
+      el.classList.contains('scroll-surface') || el.classList.contains('scroll-surface-tint')
+    const pre =
+      el.tagName === 'PRE' && !!el.parentElement?.closest('[class*="[&_pre]:scroll-surface"]')
+    if (!own && !pre) continue
+    const r = el.getBoundingClientRect()
+    const x = Math.max(0, Math.round(r.left))
+    const y = Math.max(0, Math.round(r.top))
+    const width = Math.min(innerWidth, Math.round(r.right)) - x
+    const height = Math.min(innerHeight, Math.round(r.bottom)) - y
+    if (width < 8 || height < 8 || s.visibility === 'hidden') continue
+    el.dataset.ooSurfaceBox = String(id)
+    out.push({ id: id++, selector: describe(el), x, y, width, height })
+  }
+  return out
+}
+window.__transparent = (id, on) => {
+  const el = document.querySelector<HTMLElement>(`[data-oo-surface-box="${id}"]`)
+  if (el) el.style.setProperty('background', on ? 'transparent' : '', on ? 'important' : '')
+}
 const isolateStyle = document.createElement('style')
 isolateStyle.textContent = '[data-oo-isolate-hover] > * { pointer-events: none !important; }'
 document.head.append(isolateStyle)
@@ -528,7 +597,7 @@ let hoverListener = false
 window.__mount = async (name) => {
   root?.unmount()
   host?.remove()
-  if (name.includes('-')) loadTranscript(name)
+  if (['claude-code', 'claude-work', 'opencode-code'].includes(name)) loadTranscript(name)
   SETUP[name]?.()
   host = document.createElement('div')
   document.body.append(host)
