@@ -130,7 +130,8 @@ function passes(record) {
     )
   if (
     record.requests !== 1 ||
-    !wheels[scenario === 'nested' ? 1 : 0]?.prevented ||
+    // 0335 D-001: wheel listeners are passive — no wheel is ever prevented.
+    wheels.some((w) => w.prevented !== false) ||
     before.part !== after.part ||
     before.text !== after.text ||
     before.headerHeight !== after.headerHeight ||
@@ -193,27 +194,55 @@ function passes(record) {
     )
   )
     return false
-  if (scenario === 'expired' || scenario === 'reverse')
+  if (scenario === 'expired' || scenario === 'reverse') {
+    // A passive wheel is often already applied when its event runs (0335 D-001), so the
+    // pre-wheel position is the last frame sample before the wheel, not the event's scrollTop.
+    const prior = [...record.layouts].reverse().find((l) => l.time < wheels[1]?.at)
     return (
       wheels.length === 2 &&
-      !wheels[1].prevented &&
+      prior !== undefined &&
       (scenario === 'expired' || wheels[1].delta > 0) &&
-      Math.abs(after.scrollTop - wheels[1].scrollTop - wheels[1].delta) <= 1
+      Math.abs(after.scrollTop - prior.scrollTop - wheels[1].delta) <= 1
     )
+  }
   if (scenario === 'middle' ? before.scrollTop <= 0 : before.scrollTop !== 0) return false
-  if (scenario === 'inertia' && (wheels.length !== 30 || !wheels.every((w) => w.prevented)))
-    return false
+  if (scenario === 'inertia' && wheels.length !== 30) return false
   if (
     scenario === 'followup' &&
     (wheels.length !== 2 ||
-      !wheels[1].prevented ||
       wheels[1].timestamp - wheels[0].timestamp >= 200 ||
       wheels[1].at - record.commitAt < 35)
   )
     return false
+  // 0335 D-020 · R-02′: wheels that keep coming after the page joins scroll into it — the join
+  // frame holds the reading line (≤1px), then the line moves exactly with the scroll (±1px).
+  if (scenario === 'inertia' || scenario === 'followup')
+    return followsScroll(
+      before,
+      record.layouts,
+      after,
+      wheels.filter((w) => w.at > record.commitAt)
+    )
   return [after, ...record.layouts].every(
     (sample) => sample.part === before.part && Math.abs(sample.top - before.top) <= 1
   )
+}
+
+/**
+ * R-02′ as the reader sees it: the same line stays the reference, the join frame holds it
+ * (≤1px), no consecutive frame sample moves it more than one wheel step (+1px), and its total
+ * movement equals the wheel input after the join within one step (+1px) — a wheel landing in the
+ * join frame meets the scroller still at its top edge and scrolls nothing. Anchor corrections
+ * move `scrollTop` without moving the line, so the judgement reads the line, not `scrollTop`.
+ */
+function followsScroll(before, frames, after, laterWheels) {
+  const samples = [...frames, after]
+  if (!frames.length || samples.some((s) => s.part !== before.part)) return false
+  if (Math.abs(frames[0].top - before.top) > 1) return false
+  const step = Math.max(0, ...laterWheels.map((w) => Math.abs(w.delta)))
+  if (frames.some((s, i) => i > 0 && Math.abs(s.top - frames[i - 1].top) > step + 1)) return false
+  const expected = -laterWheels.reduce((sum, w) => sum + w.delta, 0)
+  return Math.abs(after.top - before.top - expected) <= step + 1
 }
 
 let server
