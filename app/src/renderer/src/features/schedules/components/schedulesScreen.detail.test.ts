@@ -50,6 +50,12 @@ const flush = async (): Promise<void> => {
   for (let i = 0; i < 10; i++) await Promise.resolve()
   dom.act(() => {})
 }
+// 0332 AC16: a closing pane keeps its content through the 200ms width transition.
+const settle = async (): Promise<void> => {
+  await flush()
+  dom.advance(250)
+  await flush()
+}
 const panel = (): string | null => {
   const node = dom.query('[data-schedule-detail-panel]')
   return node ? String(node.props['data-schedule-detail-panel']) : null
@@ -137,7 +143,7 @@ describe('SchedulesScreen — 우측 상세 패널', () => {
     await flush()
     expect(panel()).toBe('t2')
     openRow('t2')
-    await flush()
+    await settle()
     expect(panel()).toBeNull()
     expect(dom.query('[data-schedule-catalog]')!.props['data-state']).toBe('list')
   })
@@ -147,6 +153,8 @@ describe('SchedulesScreen — 우측 상세 패널', () => {
     await flush()
     dom.click(dom.query('[data-behavior="schedule-detail:close"]')!)
     await flush()
+    expect(dom.query('[data-side-pane-slot]')!.props.inert).toBe(true)
+    await settle()
     expect(panel()).toBeNull()
   })
 

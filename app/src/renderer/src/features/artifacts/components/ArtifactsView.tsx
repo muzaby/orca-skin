@@ -7,6 +7,7 @@ import { CatalogTabs } from '../../../shared/ui/CatalogTabs'
 import { CatalogSearch } from '../../../shared/ui/CatalogSearch'
 import { useCatalogSearch } from '../../../shared/hooks/useCatalogSearch'
 import { ResizableSidePane } from '../../../shared/ui/ResizableSidePane'
+import { SidePaneHost } from '../../../shared/ui/SidePaneHost'
 import { openConfirmDialog } from '../../../shared/ui/confirmDialogStore'
 import {
   filterArtifactCatalog,
@@ -92,10 +93,25 @@ export function ArtifactsView({
     />
   )
   return (
-    <section
-      data-artifact-catalog=""
-      data-side-pane-host=""
-      className="relative flex min-h-0 min-w-0 flex-1 pb-2 pr-2"
+    <SidePaneHost
+      markers={{ 'data-artifact-catalog': '' }}
+      paneKey={viewerKey}
+      pane={
+        viewer ? (
+          <ResizableSidePane
+            expanded={viewerExpanded}
+            lifecycleKey={viewerKey}
+            width={viewerWidth}
+            onWidthChange={onViewerWidthChange}
+            label={tr('chat.rightpanel.panelResizeAria')}
+            className="pt-2"
+          >
+            <div data-artifact-catalog-viewer="" className="flex min-h-0 flex-1 flex-col">
+              {viewer}
+            </div>
+          </ResizableSidePane>
+        ) : null
+      }
     >
       <div
         ref={setScroller}
@@ -193,21 +209,7 @@ export function ArtifactsView({
           </div>
         </div>
       </div>
-      {viewer && (
-        <ResizableSidePane
-          expanded={viewerExpanded}
-          lifecycleKey={viewerKey}
-          width={viewerWidth}
-          onWidthChange={onViewerWidthChange}
-          label={tr('chat.rightpanel.panelResizeAria')}
-          className="pt-2"
-        >
-          <div data-artifact-catalog-viewer="" className="flex min-h-0 flex-1 flex-col">
-            {viewer}
-          </div>
-        </ResizableSidePane>
-      )}
-    </section>
+    </SidePaneHost>
   )
 }
 

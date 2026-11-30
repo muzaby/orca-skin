@@ -5,7 +5,8 @@ import { CatalogListRow } from '../../../../shared/ui/CatalogListRow'
 import { Icon } from '../../../../shared/ui/Icon'
 import type { CatalogTab } from '../../lib/catalogSelection'
 import { mcpRowMeta } from '../../lib/catalogRows'
-import { providerRowMeta } from '../../lib/providerRows'
+import { providerRowMeta, providerTone } from '../../lib/providerRows'
+import { ConnectionDot } from './ConnectionDot'
 import { orderMcpServers, orderProviders } from '../../lib/catalogOrder'
 import { providerPresentation } from '../../lib/providerPresentation'
 import { Fragment, useMemo, type RefObject } from 'react'
@@ -103,22 +104,27 @@ export function CustomizeList({
       />
     )
 
-  const choice = (entry: CatalogEntry): React.JSX.Element => (
+  const choice = (entry: CatalogEntry, showHarness = false): React.JSX.Element => (
     <ExtensionChoice
       key={`${entry.backend}:${entry.resource.kind}:${entry.resource.id}`}
       entry={entry}
+      showHarness={showHarness}
       locked={nativeLocked?.has(entry.backend)}
       failedTarget={failedWrites?.get(catalogResourceKey(entry.backend, entry.resource))}
       onToggle={onNativeToggle}
     />
   )
-  const managed = (kind: 'builtin' | 'user', id: string): React.JSX.Element[] =>
-    nativeMcp
-      .filter(
-        ({ resource }) =>
-          resource.managedSource?.kind === kind && resource.managedSource.sourceId === id
-      )
-      .map(choice)
+  // 같은 항목이 두 하네스에 걸치면 카드 조작부가 하네스 로고로 구분한다(0332 D-021).
+  const managed = (kind: 'builtin' | 'user', id: string): React.JSX.Element | null => {
+    const entries = nativeMcp.filter(
+      ({ resource }) =>
+        resource.managedSource?.kind === kind && resource.managedSource.sourceId === id
+    )
+    if (!entries.length) return null
+    return (
+      <div className="flex items-center gap-g4">{entries.map((entry) => choice(entry, true))}</div>
+    )
+  }
   const nativeList = nativeRows.map(({ backend, resource }, index) => (
     <Fragment key={`${backend}:${resource.id}`}>
       {nativeRows[index - 1]?.backend !== backend && (
@@ -135,7 +141,11 @@ export function CustomizeList({
             onSelect(`native:${backend}:${resource.kind}:${resource.id}`, event.currentTarget)
         }}
         icon={
-          <Icon name={resource.kind === 'mcp' ? 'mcp' : 'doc'} size={20} className="text-ink3" />
+          <Icon
+            name={resource.kind === 'mcp' ? 'mcp' : 'electricalServices'}
+            size={20}
+            className="text-ink3"
+          />
         }
         title={
           <span
@@ -205,9 +215,11 @@ export function CustomizeList({
                   {detail}
                 </span>
               }
-              actions={managed('builtin', provider.id)}
-              trailing={
-                <span className="shrink-0 text-caption text-ink3">{tr(meta.statusKey)}</span>
+              actions={
+                <div className="flex items-center gap-g4">
+                  <ConnectionDot tone={providerTone(provider)} />
+                  {managed('builtin', provider.id)}
+                </div>
               }
             />
           )

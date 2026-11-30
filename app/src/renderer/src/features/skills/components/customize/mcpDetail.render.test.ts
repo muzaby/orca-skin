@@ -38,6 +38,7 @@ const render = (over: Partial<McpServer> = {}): string =>
     createElement(McpDetail, {
       server: server(over),
       choices: createElement(ExtensionChoice, {
+        details: true,
         entry: {
           backend: 'claude',
           resource: {
@@ -60,11 +61,15 @@ it.each(['http', 'stdio'] as const)(
   'uses the MCP icon in the header for both transports (%s)',
   (transport) => {
     const $ = load(render({ transport }))
-    const expected = load(renderToStaticMarkup(createElement(Icon, { name: 'mcp', size: 18 })))(
-      'svg'
-    ).toString()
-    expect($('svg').first().toString()).toBe(expected)
-    expect($('h2').parent().text()).toContain(transport)
+    // 0332 D-023: the shared plugin detail header — title line is icon + title only.
+    const expected = load(
+      renderToStaticMarkup(
+        createElement(Icon, { name: 'mcp', size: 20, className: 'shrink-0 text-ink2' })
+      )
+    )('svg').toString()
+    expect($('[data-plugin-detail-title] svg').first().toString()).toBe(expected)
+    expect($('[data-plugin-detail-title]').children()).toHaveLength(2)
+    expect($('[data-plugin-detail-meta]').text()).toContain(transport)
   }
 )
 
@@ -101,4 +106,21 @@ describe('McpDetail — 그 밖의 동작은 케밥이 갖는다', () => {
   it('제거 확인 모달은 닫힌 채로 시작한다', () => {
     expect(render()).not.toContain(ko.skills.mcpDetail.removeTitle)
   })
+})
+
+// 0332 AC23 · EP-17 ②: the representative connection state is a dot + label on the meta line.
+it('shows the representative connection state on the meta line', () => {
+  const $ = load(
+    renderToStaticMarkup(
+      createElement(McpDetail, {
+        server: server(),
+        choices: null,
+        connection: { tone: 'red', status: 'failed' },
+        onEdit: () => {},
+        onRemove: async () => {}
+      })
+    )
+  )
+  expect($('[data-plugin-detail-meta] [data-connection-tone="red"]')).toHaveLength(1)
+  expect($('[data-plugin-detail-meta]').text()).toContain(ko.chat.nativeResources.failed)
 })

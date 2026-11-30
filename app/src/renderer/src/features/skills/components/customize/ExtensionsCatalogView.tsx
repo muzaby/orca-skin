@@ -1,4 +1,8 @@
 import { catalogResourceKey } from '../../../../../../shared/native-resources'
+import { harnessSourceTitle } from '../../../../../../shared/extension-sources'
+import { PluginDetailHeader } from './PluginDetailHeader'
+import { ConnectionDot } from './ConnectionDot'
+import { connectionTone, strongestConnection } from '../../lib/connectionTone'
 import { useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../../../../shared/ui/Button'
@@ -15,6 +19,7 @@ import {
   type CatalogSelection
 } from '../../lib/catalogSelection'
 import { ExtensionDetailPane } from './ExtensionDetailPane'
+import { SidePaneHost } from '../../../../shared/ui/SidePaneHost'
 import { CustomizeTabs } from './CustomizeTabs'
 import { CustomizeList } from './CustomizeList'
 import { SkillDetail } from './SkillDetail'
@@ -111,12 +116,113 @@ export function ExtensionsCatalogView(): React.JSX.Element {
     await remove()
     if (selectionEpoch.current === epoch) closeDetail()
   }
+  const pane =
+    detail && selection.selectedId ? (
+      <ExtensionDetailPane
+        key={`${selection.tab}:${selection.selectedId}`}
+        tab={selection.tab}
+        itemId={selection.selectedId}
+        title={title}
+        width={panelWidth}
+        expanded={expanded}
+        onWidthChange={setPanelWidth}
+        onExpandedChange={setExpanded}
+        onClose={closeDetail}
+      >
+        {selectedSkill ? (
+          <SkillDetail
+            skill={selectedSkill}
+            onToggle={() => {
+              if (!selectedSkill.canToggle) return
+              return skills.setEnabled({
+                name: selectedSkill.name,
+                sourceId: selectedSkill.sourceId,
+                enabled: !selectedSkill.enabled
+              })
+            }}
+            onTryInChat={() =>
+              navigate('/new', { state: { composerDraft: `/${selectedSkill.name} ` } })
+            }
+            onOpenDefault={() =>
+              void skills.open({ name: selectedSkill.name, sourceId: selectedSkill.sourceId })
+            }
+            onShowInFolder={() =>
+              void skills.showInFolder({
+                name: selectedSkill.name,
+                sourceId: selectedSkill.sourceId
+              })
+            }
+            onRemove={() =>
+              removeDetail(() =>
+                skills.remove({ name: selectedSkill.name, sourceId: selectedSkill.sourceId })
+              )
+            }
+          />
+        ) : selectedMcp ? (
+          <McpDetail
+            server={selectedMcp}
+            choices={managedChoices('user', selectedMcp.id)}
+            connection={strongestConnection(
+              nativeMcp.list
+                .filter(
+                  ({ resource }) =>
+                    resource.managedSource?.kind === 'user' &&
+                    resource.managedSource.sourceId === selectedMcp.id
+                )
+                .map(({ resource }) => resource)
+            )}
+            onEdit={() => setMcpEditId(selectedMcp.id)}
+            onRemove={() => removeDetail(() => mcp.remove(selectedMcp.id))}
+          />
+        ) : selectedProvider ? (
+          <>
+            {managedChoices('builtin', selectedProvider.id)}
+            <ProviderDetail
+              // provider 를 갈아타면 방식 선택·입력값이 남지 않도록 리마운트한다.
+              key={selectedProvider.id}
+              provider={selectedProvider}
+              step={providers.step}
+              onLogin={(authKind) => void providers.login(selectedProvider.id, authKind)}
+              onSubmit={(input) => void providers.submit(selectedProvider.id, input)}
+              onReauth={(authKind) => void providers.reauth(selectedProvider.id, authKind)}
+              onRevoke={() => void providers.revoke(selectedProvider.id)}
+              onConnect={() => void providers.connect(selectedProvider.id)}
+            />
+          </>
+        ) : selectedNative ? (
+          <div className="flex flex-col gap-g6 py-6">
+            <PluginDetailHeader
+              icon={selectedNative.resource.kind === 'mcp' ? 'mcp' : 'electricalServices'}
+              title={selectedNative.resource.name}
+              meta={[
+                harnessSourceTitle(selectedNative.backend),
+                <span key="status" className="inline-flex items-center gap-g2">
+                  <ConnectionDot tone={connectionTone(selectedNative.resource)} />
+                  {tr(`chat.nativeResources.${selectedNative.resource.status}`)}
+                </span>
+              ]}
+            />
+            {selectedNative.resource.description && <p>{selectedNative.resource.description}</p>}
+            {renderChoice(selectedNative)}
+            {selectedNative.resource.canOpen !== false && (
+              <Button
+                variant="contained"
+                onClick={() => void nativeMcp.open(selectedNative.backend, selectedNative.resource)}
+              >
+                {tr('chat.nativeResources.openLocation')}
+              </Button>
+            )}
+          </div>
+        ) : null}
+      </ExtensionDetailPane>
+    ) : null
   return (
-    <section
-      className="relative flex min-h-0 min-w-0 flex-1 pb-2 pr-2"
-      data-side-pane-host=""
-      data-context="extensions-catalog"
-      data-state={detail ? 'detail' : 'list'}
+    <SidePaneHost
+      markers={{ 'data-context': 'extensions-catalog', 'data-state': detail ? 'detail' : 'list' }}
+      paneKey={
+        detail && selection.selectedId ? `${selection.tab}:${selection.selectedId}` : undefined
+      }
+      pane={pane}
     >
       <div
         ref={listRef}
@@ -206,88 +312,6 @@ export function ExtensionsCatalogView(): React.JSX.Element {
           </div>
         </div>
       </div>
-      {detail && selection.selectedId && (
-        <ExtensionDetailPane
-          key={`${selection.tab}:${selection.selectedId}`}
-          tab={selection.tab}
-          itemId={selection.selectedId}
-          title={title}
-          width={panelWidth}
-          expanded={expanded}
-          onWidthChange={setPanelWidth}
-          onExpandedChange={setExpanded}
-          onClose={closeDetail}
-        >
-          {selectedSkill ? (
-            <SkillDetail
-              skill={selectedSkill}
-              onToggle={() => {
-                if (!selectedSkill.canToggle) return
-                return skills.setEnabled({
-                  name: selectedSkill.name,
-                  sourceId: selectedSkill.sourceId,
-                  enabled: !selectedSkill.enabled
-                })
-              }}
-              onTryInChat={() =>
-                navigate('/new', { state: { composerDraft: `/${selectedSkill.name} ` } })
-              }
-              onOpenDefault={() =>
-                void skills.open({ name: selectedSkill.name, sourceId: selectedSkill.sourceId })
-              }
-              onShowInFolder={() =>
-                void skills.showInFolder({
-                  name: selectedSkill.name,
-                  sourceId: selectedSkill.sourceId
-                })
-              }
-              onRemove={() =>
-                removeDetail(() =>
-                  skills.remove({ name: selectedSkill.name, sourceId: selectedSkill.sourceId })
-                )
-              }
-            />
-          ) : selectedMcp ? (
-            <McpDetail
-              server={selectedMcp}
-              choices={managedChoices('user', selectedMcp.id)}
-              onEdit={() => setMcpEditId(selectedMcp.id)}
-              onRemove={() => removeDetail(() => mcp.remove(selectedMcp.id))}
-            />
-          ) : selectedProvider ? (
-            <>
-              {managedChoices('builtin', selectedProvider.id)}
-              <ProviderDetail
-                // provider 를 갈아타면 방식 선택·입력값이 남지 않도록 리마운트한다.
-                key={selectedProvider.id}
-                provider={selectedProvider}
-                step={providers.step}
-                onLogin={(authKind) => void providers.login(selectedProvider.id, authKind)}
-                onSubmit={(input) => void providers.submit(selectedProvider.id, input)}
-                onReauth={(authKind) => void providers.reauth(selectedProvider.id, authKind)}
-                onRevoke={() => void providers.revoke(selectedProvider.id)}
-                onConnect={() => void providers.connect(selectedProvider.id)}
-              />
-            </>
-          ) : selectedNative ? (
-            <div className="flex flex-col gap-g6 py-6">
-              <h2>{selectedNative.resource.name}</h2>
-              {selectedNative.resource.description && <p>{selectedNative.resource.description}</p>}
-              {renderChoice(selectedNative)}
-              {selectedNative.resource.canOpen !== false && (
-                <Button
-                  variant="contained"
-                  onClick={() =>
-                    void nativeMcp.open(selectedNative.backend, selectedNative.resource)
-                  }
-                >
-                  {tr('chat.nativeResources.openLocation')}
-                </Button>
-              )}
-            </div>
-          ) : null}
-        </ExtensionDetailPane>
-      )}
       <SkillAddMenu
         open={menuOpen}
         anchorRef={addRef}
@@ -337,6 +361,6 @@ export function ExtensionsCatalogView(): React.JSX.Element {
           }}
         />
       )}
-    </section>
+    </SidePaneHost>
   )
 }

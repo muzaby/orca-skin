@@ -169,3 +169,26 @@ describe('ProviderDetail plugin presentation', () => {
     expect(failed).toContain('>다시 연결<')
   })
 })
+
+// 0332 AC22 · EP-17 ③: the built-in provider detail uses the plugin detail header with its
+// catalog icon, the auth buttons on the right and kind · status dot on the meta line.
+it('renders the shared plugin detail header for a built-in provider', async () => {
+  const { load } = await import('cheerio')
+  const $ = load(
+    renderToStaticMarkup(
+      createElement(ProviderDetail, {
+        provider,
+        step: null,
+        onLogin: vi.fn(),
+        onSubmit: vi.fn(),
+        onReauth: vi.fn(),
+        onRevoke: vi.fn(),
+        onConnect: vi.fn()
+      })
+    )
+  )
+  expect($('[data-plugin-detail-title]').children()).toHaveLength(2)
+  expect($('[data-plugin-detail-title] svg').attr('data-icon')).toBe('electricalServices')
+  expect($('[data-plugin-detail-actions] button').length).toBeGreaterThan(0)
+  expect($('[data-plugin-detail-meta] [data-connection-tone="slate"]')).toHaveLength(1)
+})

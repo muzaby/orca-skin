@@ -1,4 +1,5 @@
 import { memo, useId } from 'react'
+import { Collapsible } from '../../../../../shared/ui/Collapsible'
 import { ShimmerText } from '../../../../../shared/ui/ShimmerText'
 import { useDisclosure } from '../../../store/disclosureStore'
 import { useI18n } from '../../../../../shared/i18n'
@@ -65,11 +66,11 @@ export const WorkToolRow = memo(function WorkToolRow({
         )}
         {failed && <span className="sr-only">{tr('chat.workTool.error')}</span>}
       </button>
-      {open && (
-        <div id={bodyId} className="mt-2">
+      <Collapsible open={open} id={bodyId}>
+        <div className="mt-2">
           <WorkToolBody call={call} />
         </div>
-      )}
+      </Collapsible>
     </div>
   )
 })
