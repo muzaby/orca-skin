@@ -322,6 +322,27 @@ renderer: Landing ⇐ sendCount 0 · 실패 종료(세션 없음·이어가기 �
 
 §7-A 운영 gate. 사람 실기는 AC12 하나다.
 
+## 20. ΔV1 — 세션 전 실패 초안의 전용 URL (사용자 결정)
+
+**판정: 사용자 결정 추가다.** 첫 전송이 세션 생성 전에 실패한 새 대화 초안은 `/new`에 머물면 nav “새 대화” 클릭이 같은 경로라 아무 일도 하지 않고, 다른 곳에서 돌아오면 초안이 사라진다(대화 조사, `useChatRouteSync.ts` 진입 판정). 사용자가 “1번으로 진행” → “그렇게 진행하라”로 전용 URL 방식을 골랐다.
+
+| ID | 결정 | 출처 | 상태 |
+|---|---|---|---|
+| D-007 | 세션 생성 전 실패한 새 대화 초안은 전용 URL `/new/<draft 키>`로 바뀐다(replace). 그 URL로 들어오면 그 초안이 활성화되고, 초안이 없으면(앱 재시작 등) `/new`로 간다. 같은 초안에서 다시 보내면 같은 draft 키를 쓴다. 성공해 세션 ID가 생기면 그 화면이 그대로 세션이 되고 URL은 `/chat/<세션 ID>`로 replace 된다. nav “새 대화”는 `/new`로 가서 새 초안을 연다 | 사용자 “1번으로 진행”·“그렇게 진행하라”(2026-11-30) · 앞 턴 흐름 표 | ACTIVE |
+
+| AC | 동작 기준 | 검증 수단 |
+|---|---|---|
+| AC13 | `/new`에서 보낸 초안이 세션 없이 끝나면(inflight 아님 · `sendCount > 0` · 이어가기 아님) URL이 `/new/<인코딩된 draft 키>`로 replace 된다 | `useChatRouteSync.test.ts` |
+| AC14 | `/new/<draft 키>` 진입 — 초안이 있으면 그 키가 활성, 없으면 `/new`로 replace | 같은 파일 2입력 |
+| AC15 | 실패 초안에서 다시 보내면 전송의 `clientKey`가 URL의 draft 키와 같다 | `chatStore` 전송 테스트 |
+| AC16 | `/new/<draft 키>`에서 세션 ID가 생기면 `/chat/<세션 ID>`로 한 번 replace | `useChatRouteSync.test.ts` |
+| AC17 | `/new/<draft 키>`에서 `/new`로 가면 새 초안(`sendCount` 0)이 활성 | 같은 파일 |
+
+- §10 **EP-6** — ① `router.tsx` `/new/:draftKey` 경로 ② `useChatRouteSync.ts` URL→상태 분기(활성화·없음) ③ 같은 파일 실패→URL effect ④ 같은 파일 승격 대상(`upgradable`) ⑤ `chatStore.ts` `send`의 draft 키 재사용(`entry.clientKey === activeKey`) ⑥ `chatStore.ts` `activateDraft`(세션 없는 비이어가기 초안만).
+- V: R-05·AT-05(AC13~AC17) NEW ↔ VP-10 REQUIRED · MD-05·UT-05(경로 판정·키 재사용) NEW ↔ VP-11 REQUIRED. 적대 증거: ③④⑤ 각 자리 제거 변이.
+- 선언 경계: 세션 ID 없이 오는 늦은 종료 이벤트(오류·중단·사용량)가 “전송 대기 중 새 대화 ∨ 활성 화면”으로 가는 기존 라우팅은 이번 범위 밖이다(URL과 무관한 기존 위험) — INDEX 후보로 남긴다.
+- AC 분모: 활성 9 → 14. 다음 주체 Claude(구현 r1.3 — 버그수정).
+
 ## READY self-review
 
 - 사용자 원문 3건을 §2에 원문으로 두고 D-001·D-005로 보존했다(상태 점 원문은 0332 D-024로 이관 — D-004 SUPERSEDED). 첫 턴 보고 증상은 D-006으로 보존했다.
