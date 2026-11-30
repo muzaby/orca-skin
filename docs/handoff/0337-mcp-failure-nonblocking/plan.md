@@ -392,4 +392,14 @@ renderer: Landing ⇐ sendCount 0 · 실패 종료(세션 없음·이어가기 �
 
 - r1 · 첫 impl 턴. 옛 결정(0333 D7)을 잠근 테스트 3파일을 사용자 결정에 맞춰 고쳤다.
 
+## [구현자 기입] r1.2 — 전체 테스트 회귀 수정
+
+| 항목 | 내용 |
+|---|---|
+| 설계 리뷰 | 전체 unit 실행에서 3건이 깨졌다 — `mcp-reconcile.test.ts` 2건(옛 0333 “해제·연결 실패 시 거부”를 잠금) · `chatStore.agentKind.test.ts` 1건(0224 “실패 뒤 잠금 유지”). 앞 둘은 새 계약으로 고쳤고, 셋째는 ACTIVE 결정 충돌이라 D-006을 OPEN으로 돌리고 구현을 되돌렸다(별도 설계 커밋) |
+| 강제 지점 | EP-5 ③ 보류(되돌림) · 나머지 r1 그대로. `sendCount` 판정은 값이 없는 세션 모형도 받도록 `!s.sendCount`·`!!cur.sendCount`로 바꿨다(`agentModeLanding.render.test.ts`가 드러냄) |
+| 잠금 | `mcp-reconcile.test.ts` 두 사례가 이제 “전송 + 그 서버 제외 + 다음 입력 재시도”를 단언한다. `chatReducer.draftLock.test.ts`는 AC10(시도 수·오류 유지)과 0224 잠금 유지를 단언한다. r1 sweep의 S36-22~27(고정 해제 래퍼)은 대상 코드가 없어 닫는다 |
+| 구현 보고 | AC1~AC7 ✅ · AC10 ✅ · AC11 보류(D-006 OPEN) · AC12 ⚠️ 사람 실기. 검산 ✅ 8 · ⚠️ 1 · ❌ 0 = 활성 AC 9 |
+| gate | lint 0 error(경고 18은 손대지 않은 파일) · typecheck 0 · vitest unit 1096파일 전부 통과 · io 92파일 중 `claude-input.cli.integration` 1파일 실패(root 권한 CLI 거부 — 변경 전 트리에서도 실패, 차집합 ∅) · `node --test scripts` 1252/0 · `electron-vite build`·`smoke-preload`·`smoke-hosts` OK(`npm rebuild better-sqlite3` 뒤) |
+
 ## [검증자 기입] 파생 이슈

@@ -1,5 +1,6 @@
-// 0337 AC10·AC11: a new draft whose first send fails before a session exists keeps the
-// conversation (sendCount) and releases the harness lock. Continuity drafts and sessions keep it.
+// 0337 AC10: a new draft whose first send fails before a session exists keeps the attempt
+// count and the error, so `/new` stays in the conversation view. The kind/harness lock stays as
+// 0224 decided (“SDK init 전 실패 — 초안은 종류 잠금 유지”); releasing it is 0337 D-006 (OPEN).
 import { describe, expect, it } from 'vitest'
 import { chatReducer, initialChatState, type ChatAction, type ChatState } from './chatReducer'
 
@@ -26,35 +27,13 @@ function sent(base: ChatState): ChatState {
   return state
 }
 
-describe('draft harness lock after a failed first send', () => {
-  it('keeps the attempt count, shows the error and releases the lock after error + cancelled bubble', () => {
-    let state = sent(initialChatState)
-    expect(state.agentKindLocked).toBe(true)
-    state = chatReducer(state, failure)
+describe('a failed first send before a session exists', () => {
+  it('keeps the attempt count and the error after the cancelled bubble is dropped', () => {
+    let state = chatReducer(sent(initialChatState), failure)
     state = chatReducer(state, { type: 'DROP_UNCOMMITTED_USER', clientId: 'c1' })
     expect(state.messages).toHaveLength(0)
     expect(state.sendCount).toBe(1)
     expect(state.error?.message).toBe('ECONNREFUSED: Unable to connect.')
-    expect(state.agentKindLocked).toBe(false)
-  })
-
-  it('releases the lock when the first send is cancelled before a session exists', () => {
-    const state = chatReducer(sent(initialChatState), { type: 'CANCEL_CHAT' })
-    expect(state.agentKindLocked).toBe(false)
-  })
-
-  it.each(['forkFrom', 'handoffFrom'] as const)(
-    'keeps a %s continuity draft locked to its source harness',
-    (marker) => {
-      const draft = { ...initialChatState, [marker]: 'parent', agentKindLocked: true }
-      const state = chatReducer(sent(draft), failure)
-      expect(state.agentKindLocked).toBe(true)
-    }
-  )
-
-  it('keeps a session locked when its turn ends', () => {
-    const session = { ...initialChatState, sessionId: 's1', agentKindLocked: true }
-    const state = chatReducer(sent(session), failure)
     expect(state.agentKindLocked).toBe(true)
   })
 })

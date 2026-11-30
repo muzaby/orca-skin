@@ -997,23 +997,7 @@ function diffRequirementDraftsEqual(
   )
 }
 
-// 세션 ID 없이 끝난 새 대화 초안은 하네스·모드 고정을 푼다(0336 D-006) — 첫 전송이 세션
-// 생성 전에 실패하면 고정할 대상이 없다. 이어가기(fork/handoff) 초안은 원본 하네스를 지킨다.
 export function chatReducer(state: ChatState, action: ChatAction): ChatState {
-  const next = reduceChat(state, action)
-  if (
-    state.inflight &&
-    !next.inflight &&
-    next.agentKindLocked &&
-    next.sessionId == null &&
-    next.forkFrom == null &&
-    next.handoffFrom == null
-  )
-    return { ...next, agentKindLocked: false }
-  return next
-}
-
-function reduceChat(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
     case 'SET_AGENT_KIND':
       if (state.backend && !supportsAgentKind(state.backend, action.kind)) return state
