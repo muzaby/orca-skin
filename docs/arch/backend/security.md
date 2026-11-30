@@ -151,7 +151,7 @@ connect-src 'self'
   - 게이트는 **UX 게이트이지 보안 경계가 아니다** — 인증 전에도 main IPC 는 열려 있다. 로그인 화면은 창 컨트롤(닫기)을 항상 살려 둬 재시도 루프에 갇히지 않게 한다.
 
 > **0157 이 지운 두 경로 (되살리지 말 것)**: ⓐ 구 `features/sso/modules/` + `contracts/sso.ts` 는 auth-platform 으로 승계돼 **더 이상 없다**. ⓑ 구 `setProviderEnv` sink — 획득 토큰을 provider `settings.json` 의 env 블록에 **평문으로 병합 기록**하던 경로로, 더 이상 없다(0157). 이제 credential 은 Grant·vault 가 소유하고, LLM 백엔드로 나가는 settings env 값은 **사용자가 직접 적은 것만** 남는다(Harness 실행 구성 overlay 는 `options.env` 경로 — §1.4-b 예외 3). 구 SecretStore 네임스페이스 `provider:<key>:`(0130 핸드셰이크)도 0157 이후 **쓰는 쪽이 0곳**이며, 인증이 필요한 원격 사용량 조회는 배포가 `UsageFetcher` 포트(`app/deployment/usage-fetcher.ts`)를 주입할 때만 돈다 — 사용량 전용 확장점은 없다(standardization.md §5.1).
-- **업데이트/배포 신뢰**: 릴리스는 **unsigned NSIS**(코드 서명 미도입 — OQ, SmartScreen 경고 수용) + GitHub Releases **즉시 게시**(`v*` 태그 push — [`release-operations.md`](../../guides/release-operations.md); 수동 dispatch 는 dry-run). electron-updater 는 `latest.yml` sha512 로 산출물 무결성을 검증하고, 릴리스 파이프라인의 `validate-dist.mjs` 가 게시 전 sha512 를 재계산 검증한다(0087). 자동 다운로드는 하지 않는다(`autoDownload=false`, runtime-ipc.md §3.1).
+- **업데이트/배포 신뢰**: 릴리스는 **unsigned NSIS**(코드 서명 미도입 — OQ, SmartScreen 경고 수용) + GitHub Releases **즉시 게시**(`v*` 태그 push — [`release-operations.md`](../../guides/release-operations.md); 수동 dispatch 는 dry-run). electron-updater 는 `latest.yml` sha512 로 산출물 무결성을 검증하고, 릴리스 파이프라인의 `validate-dist.mjs` 가 게시 전 sha512 를 재계산 검증한다(0087). 다운로드는 사용자 명시 액션이거나, 설정 `autoUpdate` 가 켜져 있을 때 앱 시작 확인에서 찾은 새 버전에 한해 셸이 시작한다(runtime-ipc.md §3.1, 0336).
 
 ### 1.8 원격 전송 스택 단일화 — main 은 Node `fetch` 를 쓰지 않는다 (0173 / 0174)
 

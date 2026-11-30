@@ -3,7 +3,19 @@
 // 사본은 준비 메시지(`ready.mirror`)가 싣는다.
 
 import type { HostToShell } from '../../../shared/host-protocol'
+import type { Settings } from '../../../shared/protocol'
 import type { SettingsPatchListener } from '../../infra/settings-store'
+
+// 데이터 호스트의 준비 메시지 — 셸 사본(UI 언어)과 셸 부팅 게이트가 한 번 읽는 자동 업데이트 모드(0336).
+export function shellReadyMessage(
+  settings: Pick<Settings, 'uiLocale' | 'autoUpdate'>
+): Extract<HostToShell, { type: 'ready' }> {
+  return {
+    type: 'ready',
+    mirror: { uiLocale: settings.uiLocale },
+    autoUpdate: settings.autoUpdate
+  }
+}
 
 export function watchShellLocale(
   settings: { onPatch(listener: SettingsPatchListener): void },

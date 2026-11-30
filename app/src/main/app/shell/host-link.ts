@@ -14,6 +14,8 @@ export interface HostLinkDeps {
   onPeerEnsure?(): void
   // 데이터 호스트의 주기 업데이트 확인 잡 — 업데이트는 셸이 소유한다.
   onUpdateCheck?(): void
+  // 데이터 호스트 준비 메시지가 실은 자동 업데이트 모드(0336) — 셸 부팅 게이트가 첫 값만 쓴다.
+  onBootUpdateMode?(autoUpdate: boolean): void
   // 셸 서비스 요청(EP-10) — `createShellServiceServer` 가 받는다.
   onServiceCall(call: ServiceCall): void
   onInvalid?(): void
@@ -37,6 +39,7 @@ export function createHostMessageSink(deps: HostLinkDeps): (raw: unknown) => voi
       case 'ready':
         // 호스트가 뜨기 전에 다른 경로로 바뀐 언어를 바로잡는다(B14). 데이터 호스트만 싣는다.
         if (message.mirror) deps.mirrorUiLocale(message.mirror.uiLocale)
+        if (message.autoUpdate !== undefined) deps.onBootUpdateMode?.(message.autoUpdate)
         deps.onReady?.()
         return
       case 'peer.ensure':

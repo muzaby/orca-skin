@@ -145,9 +145,11 @@ handle(CHANNELS.chatSend, SendChatMessageSchema, /* 실패=error 이벤트 */, a
 ### 3.1 자동 업데이트 (✅ 구현 완료 — 0084~0086)
 
 - **electron-updater 채택** (`app/updater.ts` 의 `UpdateController`). 피드 = GitHub Releases(`latest.yml`/blockmap, 릴리스 파이프라인은 `docs/guides/release-operations.md`).
-- 정책: **`autoDownload=false`** — 다운로드·설치 모두 사용자 명시 액션으로만 진입(다운로드 → `quitAndInstall`). 앱 시작 시 1회 자동 체크(`UpdateController.checkForUpdates`, `app/updater.ts`), 상태/진행은 `update` 도메인 6채널로 브로드캐스트(`UpdateState.status = idle|checking|available|downloading|ready|installing|error`, IPC_CONTRACT §2 참조).
+- 확인 일정: 앱 시작 1회(셸이 호스트 기동과 병렬로 시작) + 데이터 호스트 스케줄러의 `update-check` 6시간 고정 주기(`UPDATE_CHECK_INTERVAL_HOURS`, `shared/ipc.ts`). 사용자 설정이 아니다.
+- 정책: 설정 `autoUpdate`(기본 켜짐)로 나뉜다. 켜짐이면 셸 부팅 게이트(`app/update-boot-gate.ts`)가 시작 확인에서 찾은 새 버전을 **앱을 열기 전에** 내려받아 설치한다(`quitAndInstall(false, true)`). 결정은 확인 시작 후 5초(`BOOT_UPDATE_DECISION_TIMEOUT_MS`) 안에 나야 하고, 그 밖(없음·실패·시간 초과·다운로드 실패·호스트 실패)이면 앱을 연다. 사용 중 발견과 꺼짐 모드는 헤더 '업데이트' → 대화상자의 사용자 명시 다운로드·설치다. electron-updater `autoDownload` 속성은 언제나 `false`다.
+- 부팅 게이트는 `UpdateState.boot`(`pending | installing | open`)로 렌더러에 간다 — 렌더러 최상위 화면(`app/rootFrame.ts`)은 `installing` 이면 업데이트 화면, `pending` 이면 대기 화면을 그린다. 모드는 데이터 호스트 준비 메시지(`ready.autoUpdate`)가 알린다(첫 값만). 상태/진행은 `update` 도메인 6채널로 브로드캐스트(`UpdateState.status = idle|checking|available|downloading|ready|installing|error`, IPC_CONTRACT §2 참조).
 - **재시작 게이트**: `shared/update-restart.ts` 가 진행 중 턴/세션 상태로 설치 가능 여부를 재계산(0086 에서 브로드캐스트 중복·게이트 재계산 정리). 설치 진입 시 `prepareForUpdateInstall` 이 idle 런타임을 close.
-- dev 검증용 더미 업데이트 토글이 디버그 패널에 있다(0086 — 헤더 파란 뱃지 포함, prod 미노출).
+- dev 검증용 더미 업데이트 토글이 디버그 패널에 있다(0086 — 헤더 '업데이트' 진입점 포함, prod 미노출).
 - 빌드 채널(stable/beta) 분리·코드 서명은 미정(현재 unsigned NSIS — security.md §1.7).
 
 ### 3.1-b 스케줄러 (주기 실행 — 0091)

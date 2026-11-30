@@ -110,6 +110,7 @@ export const en: typeof ko = {
     preparingSr: 'Preparing the app',
     resumingLabel: 'Restoring connections',
     resumingSr: 'Restoring your connections',
+    updatingLabel: 'Updating',
     errorTitle: 'A problem occurred while preparing the app.',
     retry: 'Retry boot',
     bridgeMissingTitle: "Couldn't connect the app window.",
@@ -1370,7 +1371,7 @@ export const en: typeof ko = {
     search: 'Search',
     back: 'Back',
     forward: 'Forward',
-    update: 'Update',
+    update: 'UPDATE',
     version: 'Version',
     quit: 'Quit',
     versionModalAria: `${PRODUCT_DISPLAY_NAME} version`
@@ -1424,14 +1425,10 @@ export const en: typeof ko = {
         'Get notified when the agent completes a response. (Shown only while the app window is inactive)',
       notifyCompleteToggle: 'Response complete notification',
       updates: 'Updates',
-      updateAuto: 'Automatic check',
-      updateAutoDesc:
-        'Periodically check for new versions while the app is running. (The check on app start always runs)',
-      updateAutoToggle: 'Automatic update check',
-      updateInterval: 'Check interval',
-      updateIntervalDesc: 'Checks run at this interval, measured from when the app started.',
-      updateIntervalEvery_one: 'Every hour',
-      updateIntervalEvery_other: 'Every {{count}} hours'
+      autoUpdate: 'Automatic updates',
+      autoUpdateDesc:
+        'When on, a new version found at startup is downloaded and installed before the app opens, then the app restarts. When off, select UPDATE at the top to install it yourself. New versions are checked at startup and every {{hours}} hours.',
+      autoUpdateToggle: 'Automatic updates'
     },
     usage: {
       title: 'Usage summary',

@@ -3,6 +3,7 @@ import { createRequire } from 'node:module'
 import { app } from 'electron'
 import { canRestartForUpdate, type RestartGateState } from '../../shared/update-restart'
 import type {
+  UpdateBootGate,
   UpdateCheckResult,
   UpdateInstallResult,
   UpdateProgress,
@@ -95,6 +96,8 @@ export class UpdateController {
     this.state = {
       status: 'idle',
       currentVersion: app.getVersion(),
+      // 부팅 게이트(0336)는 판정 전 — 셸 `UpdateBootGateMachine` 이 `setBootGate` 로만 바꾼다.
+      boot: 'pending',
       canInstall: gate.canInstall,
       ...(gate.reason ? { installBlockReason: gate.reason } : {})
     }
@@ -113,6 +116,20 @@ export class UpdateController {
   refreshGate(): void {
     // patch() 가 게이트를 재계산·반영·broadcast 하므로 빈 패치면 충분(중복 계산 제거).
     this.patch({})
+  }
+  // 부팅 게이트 값(0336) — 렌더러가 최상위 화면을 고르는 입력이다.
+  setBootGate(boot: UpdateBootGate): void {
+    this.patch({ boot })
+  }
+  // 부팅 자동 설치의 다운로드 실패(0336 D-011) — 새 버전은 그대로 있으니 `available` 로 되돌려 헤더로
+  // 수동 재시도하게 한다. 사용자가 부르지 않은 작업이라 화면 오류(`error`)로 올리지 않고 `lastError` 만 남긴다.
+  restoreAvailable(message: string): void {
+    this.patch({
+      status: 'available',
+      error: undefined,
+      progress: undefined,
+      ...(message ? { lastError: message } : {})
+    })
   }
   // background = 사용자가 명시 요청하지 않은 확인(부팅 1회·주기 확인). 실패를 status:'error' 로
   // 표면화하지 않고 lastError 로만 삼켜, 사용자가 부르지 않은 작업이 UI 를 흔들지 않게 한다.
@@ -273,6 +290,7 @@ function sameUpdateState(a: UpdateState, b: UpdateState): boolean {
   return (
     a.status === b.status &&
     a.currentVersion === b.currentVersion &&
+    a.boot === b.boot &&
     a.availableVersion === b.availableVersion &&
     a.releaseNotes === b.releaseNotes &&
     a.canInstall === b.canInstall &&

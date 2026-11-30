@@ -2,6 +2,7 @@ import { errorReportHub } from '../../infra/error-report'
 import { setRootLogger } from '../../infra/log/registry'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Scheduler } from './scheduler'
+import { UPDATE_CHECK_INTERVAL_MS } from '../../../shared/ipc'
 import type { RunRecorder, ScheduleRunStatus } from './types'
 
 class MemoryRecorder implements RunRecorder {
@@ -246,29 +247,27 @@ describe('Scheduler — interval jobs', () => {
     scheduler.stopAll()
   })
 
-  it('applySettings drives both the cron and the interval job from settings', async () => {
+  // 0336 D-003 — 업데이트 확인은 설정이 아니라 6시간 고정 주기다. 설정 재적용(설정 저장 경로)이 주기를
+  // 끄거나 다시 세지 않는다.
+  it('applySettings keeps the update check on a fixed 6-hour interval regardless of settings', async () => {
     const usage = vi.fn()
     const update = vi.fn()
     const scheduler = new Scheduler(new MemoryRecorder())
     scheduler.register('usage-recompute', usage)
     scheduler.register('update-check', update)
 
-    scheduler.applySettings({
-      usageRecompute: { enabled: false, cron: '0 */1 * * *' },
-      updateCheck: { enabled: true, intervalHours: 6 }
-    })
+    scheduler.applySettings({ usageRecompute: { enabled: false, cron: '0 */1 * * *' } })
 
     expect(scheduler.nextRun('usage-recompute')).toBeNull()
-    await vi.advanceTimersByTimeAsync(6 * 60 * 60 * 1000)
+    await vi.advanceTimersByTimeAsync(UPDATE_CHECK_INTERVAL_MS - 1)
+    expect(update).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
     expect(update).toHaveBeenCalledTimes(1)
 
-    // 설정을 끄면 재적용(설정 저장 경로)만으로 주기 확인이 멈춘다.
-    scheduler.applySettings({
-      usageRecompute: { enabled: false, cron: '0 */1 * * *' },
-      updateCheck: { enabled: false, intervalHours: 6 }
-    })
-    await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000)
-    expect(update).toHaveBeenCalledTimes(1)
+    scheduler.applySettings({ usageRecompute: { enabled: true, cron: '0 */1 * * *' } })
+    await vi.advanceTimersByTimeAsync(UPDATE_CHECK_INTERVAL_MS)
+    expect(update).toHaveBeenCalledTimes(2)
+    expect(UPDATE_CHECK_INTERVAL_MS).toBe(6 * 60 * 60 * 1000)
 
     scheduler.stopAll()
   })
