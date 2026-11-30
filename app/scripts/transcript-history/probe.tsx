@@ -678,6 +678,10 @@ Object.assign(window, {
         nested.append(code)
         scroller().append(nested)
         nested.scrollTop = 40
+        // 0335 D-001: a passive wheel is hit-tested on the compositor's layer tree, which can
+        // be a commit behind a box created this frame — let the new scroller commit first.
+        await frame()
+        await frame()
       }
       return {
         x: Math.round(bounds.left + bounds.width / 2),
