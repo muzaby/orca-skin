@@ -11,11 +11,11 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-11-30 |
 | 매핑 | 없음 |
-| 상태 | READY |
-| V mode | `Baseline V` |
-| 기준 V | `none` |
-| 이번 V revision | `V1` rev.2 — EP-07 음성 검색 명령의 제외 glob 정정(의무 불변) |
-| 유효 V | `V1` |
+| 상태 | READY (V1 + ΔV1) |
+| V mode | `Baseline V` + `Delta V` |
+| 기준 V | `V1` rev.2 @ `5d1c24ee` |
+| 이번 V revision | `ΔV1` — verify 1 RETURN_TO_PLAN 정정(§20). 직전 `V1` rev.2 — EP-07 음성 검색 명령의 제외 glob 정정 |
+| 유효 V | `V1 + ΔV1` |
 | 구현 주체 | Claude — 구현 에이전트가 없는 세션에서 사용자가 이 세션에 직접 요청(`docs/handoff/AGENTS.md §역할 분담`) |
 
 # Part I — Product & UX Contract
@@ -314,7 +314,7 @@ publish → updates.setBootGate → broadcastUpdateState ─→ 렌더러 store.
 
 | V node / pair | 계약/필드 | SSOT | 누가 | 언제 강제 (자리 목록 = 분모) | 자리 검색 명령 · 제외 줄(사유) | 실패 의미 |
 |---|---|---|---|---|---|---|
-| AR-03 / VP-01 (EP-01) | 설정 행이 `autoUpdate`를 읽고 쓴다 | `GeneralTab` | 렌더러 | 3자리: `useAutoUpdateSetting` get 반영(`s.autoUpdate`) · set 인자(`{autoUpdate: next}`) · 실패 rollback(`previous`) | `rg -n "autoUpdate" app/src/renderer/src/features/settings -g '!*.test.*'` → 3 운반 줄 + GeneralTab 바인딩(훅 반환 사용, 운반 아님 — 훅 출력 소비) | 스위치가 저장값과 다르게 보이거나 저장하지 않는다 |
+| AR-03 / VP-01 (EP-01 → EP-01′, §20) | 설정 행이 `autoUpdate`를 읽고 쓴다 | `GeneralTab` | 렌더러 | 3자리: `useAutoUpdateSetting` get 반영(`s.autoUpdate`) · set 인자(`{autoUpdate: next}`) · 실패 rollback(`previous`) | `rg -n "autoUpdate" app/src/renderer/src/features/settings -g '!*.test.*'` → 3 운반 줄 + GeneralTab 바인딩(훅 반환 사용, 운반 아님 — 훅 출력 소비) | 스위치가 저장값과 다르게 보이거나 저장하지 않는다 |
 | MD-03 / VP-02·VP-08 (EP-02) | `autoUpdate: boolean`, 기본 true, 손상 → true; 옛 `scheduler.updateCheck` 키 제거 | `shared/protocol.ts SettingsSchema` · `shared/ipc.ts DEFAULT_AUTO_UPDATE` | 데이터 호스트 | 3자리: `SettingsSchema.autoUpdate` · `SettingsPatchSchema.autoUpdate` · `mergeSettings` scheduler 병합(updateCheck 항 제거) | `rg -n "autoUpdate\|updateCheck" app/src/shared/protocol.ts app/src/main/infra/settings-store.ts` → 3 (+ `updateCheck`는 0이어야 함) | 기본값이 OFF가 되거나 옛 키가 남는다 |
 | MD-02 / VP-03 (EP-03) | `update-check`는 `{enabled:true, intervalMs: UPDATE_CHECK_INTERVAL_MS}` | `shared/ipc.ts UPDATE_CHECK_INTERVAL_HOURS=6` | 데이터 호스트 | 1자리: `Scheduler.applySettings`의 update-check spec | `rg -n "update-check" app/src/main -g '!*.test.*'` → spec 1 + register 1(`data-host/bootstrap.ts`, action 배선 — 주기 비운반) | 주기가 6시간이 아니거나 꺼진다 |
 | MD-01 / VP-04 (EP-04) | 부팅 게이트 규칙 B1~B12 (아래 규칙 표) | `update-boot-gate.ts` | 셸 | 12 분기 — 아래 규칙 표의 각 행이 자리(분기)다 | `rg -n "publish\|download\|install\|restoreAvailable\|check" app/src/main/app/update-boot-gate.ts` — 구현 후 `site_census.mjs`로 미분류 0 | 아래 표 각 행의 '실패 의미' |
@@ -322,7 +322,7 @@ publish → updates.setBootGate → broadcastUpdateState ─→ 렌더러 store.
 | AR-01 / VP-06 (EP-06) | `ready`에 `autoUpdate:boolean`(선택) — 데이터 호스트만 싣는다 | `shared/host-protocol.ts` | 데이터 호스트 · 셸 | 2자리: `shellReadyMessage`(생산) · `createHostMessageSink` `ready` 분기(소비) | `rg -n "autoUpdate" app/src/main/app/data-host app/src/main/app/shell app/src/shared/host-protocol.ts -g '!*.test.*'` → 생산 1 · 소비 1 · 스키마 1(타입, 비운반) | 셸이 모드를 모르고 기본값으로만 움직인다 |
 | R-18 / VP-10 (EP-07) | 현재 문서 갱신 | 문서 | 설계·구현 | 1자리: 음성 `rg -n "updateCheck\|intervalHours\|autoDownload=false" docs -g '!**/archive/**' -g '!**/handoff/**' -g '!**/etc/**' -g '!**/spec/**'` → 0 (V1 rev.2 — rev.1의 `'!archive/**'` 꼴은 `docs/` 아래 디렉터리를 빼지 못했다) · 양성 `rg -n "autoUpdate" docs/TRD.md docs/IPC_CONTRACT.md docs/arch/backend/persistence.md docs/arch/backend/runtime-ipc.md` → 각 ≥1 | (명령이 곧 자리) | 문서가 옛 정책을 정본으로 남긴다 |
 | AR-02 / VP-07 (EP-08) | `UpdateState.boot: 'pending'\|'installing'\|'open'` | `shared/ipc.ts UpdateBootGate` | 셸 → 렌더러 | 4자리: 컨트롤러 초기 `boot:'pending'` · `setBootGate` patch · `sameUpdateState`의 `boot` 비교 · 렌더러 store 초기 `'pending'`·조회 실패 `'open'`·더미 리셋 `'open'` | `rg -n "boot:" app/src/main/app/updater.ts app/src/renderer/src/features/update/store/updateStore.ts` · `rg -n "\.boot\b" app/src/main/app/updater.ts` | 렌더러가 게이트를 못 보고 앱을 열거나 영원히 기다린다 |
-| MD-06 / VP-09 (EP-09) | 헤더 글자 진입점 보임 집합 · 글자색 토큰 | `UpdateHeaderEntry.tsx` | 렌더러 | 2자리: 보임 집합 상수 · 버튼 className의 `text-selected` | `rg -n "available.*downloading\|text-selected" app/src/renderer/src/features/update/components/UpdateHeaderEntry.tsx` | 진입점이 보일 때 안 보이거나 파란 글자가 아니다 |
+| MD-06 / VP-09 (EP-09 → EP-09′, §20) | 헤더 글자 진입점 보임 집합 · 글자색 토큰 | `UpdateHeaderEntry.tsx` | 렌더러 | 2자리: 보임 집합 상수 · 버튼 className의 `text-selected` | `rg -n "available.*downloading\|text-selected" app/src/renderer/src/features/update/components/UpdateHeaderEntry.tsx` | 진입점이 보일 때 안 보이거나 파란 글자가 아니다 |
 
 **EP-04 규칙 표** — 입력 = 포트 결과 · 호출 순서. 각 행이 UT 입력 칸 1개(`update-boot-gate.test.ts`).
 
@@ -338,8 +338,8 @@ publish → updates.setBootGate → broadcastUpdateState ─→ 렌더러 store.
 | B8 | download `ok:false` | `restoreAvailable(state.error ?? state.lastError ?? '')` → publish `open`, install 0 | download {ok:false, state.error:'net'} |
 | B9 | install `ok` | 추가 publish 0(앱 종료 경로) | install ok |
 | B10 | install `not-idle` | 대기; `gateRefreshed()`에서 `canInstall()` true면 install 1회 더(한 번에 하나) | canInstall false→true |
-| B11 | install `internal-error`·`not-ready` | publish `open` | 두 reason |
-| B12 | `hostsFailed()` (게이트 `pending`·`installing`) / `hostsReady()` + 모드 미수신 | `open` / `mode(DEFAULT_AUTO_UPDATE=true)` | hostsFailed · hostsReady만 |
+| B11 (→ B11′, §20) | install `internal-error`·`not-ready` | publish `open` | 두 reason |
+| B12 (→ B12′, §20) | `hostsFailed()` (게이트 `pending`·`installing`) / `hostsReady()` + 모드 미수신 | `open` / `mode(DEFAULT_AUTO_UPDATE=true)` | hostsFailed · hostsReady만 |
 
 - 자리 목록은 구현 후 그 검색 출력과 차집합 0이어야 한다(`site_census.mjs`).
 - **선언 경계**: (1) EP-05 `main/index.ts` 배선 4자리는 electron 진입점이라 vitest로 실행하지 못한다 — AC19 실기가 닫는다. 게이트·컨트롤러·수신부는 각자 좌표가 있으므로 남는 차이는 "배선 줄을 지우거나 다른 메서드에 연결한 회귀"뿐이다. (2) 렌더러가 main-ready 이후에도 셸 브로드캐스트를 놓친 경우의 무한 대기 — IPC 순서상 조회 응답 뒤 브로드캐스트가 오므로(§13) 별도 시간 상한을 두지 않는다. (3) 실제 electron-updater 이벤트 순서·NSIS 설치는 AC19.
@@ -479,6 +479,60 @@ UpdateBootGate.publish → UpdateController.setBootGate → broadcastUpdateState
 - 신규 계약 SSOT·강제 지점·seam: §10·§11.
 - 부팅 변경 기존 소비처: §12 표.
 - 게이트 명령 ↔ `app/AGENTS.md`: §19.
+
+## 20. ΔV1 — verify 1 정정 (D-1 목록 고정 · D-2·D-3 확장 채택)
+
+**판정: 열거 원문 3곳을 고치고, 확장 후보 2건을 모두 채택한다.** [verify 1](verify.md)의 PLAN_GAP 3건에 대한 답이다. 제품 동작·Decision은 바뀌지 않는다 — 코드는 이미 맞고, 새 의무는 테스트 입력 3개뿐이다. 이 ΔV는 verify가 연 것이라 창은 verify 2까지 그대로다.
+
+| verify 발견 | 처리 | 근거 |
+|---|---|---|
+| D-1 EP-01·EP-09 자리 목록 ↔ 검색 출력 | **정정** — 두 pair 목록을 자리 검색으로 다시 열거해 고정(EP-01′·EP-09′). 나머지 EP-02·03·06·08도 같은 방법으로 줄 좌표를 고정했다(EP-02′·03′·06′·08′ — 자리 수 불변) | `site_census.mjs` 미분류 0(아래 명령) |
+| D-2 설치 중 호스트 실패 뒤 늦게 끝난 다운로드가 설치를 부름(B08h) | **채택** — B12′ | §5 상태표 "호스트 기동 실패 → 게이트 `open` → 기존 부팅 실패 화면": 열린 뒤 설치(앱 종료)는 그 화면을 없앤다 |
+| D-3 설치 포트 예외 → 게이트가 `installing`에 남음(B11b) | **채택** — B11′ | §5 "`installing` + 설치 내부 오류 → 게이트 `open`" — 예외도 내부 오류다 |
+| D-4 설계 커밋 안 파일 이동 | 기록만 | 이력 — 고칠 수 없다 |
+
+### 20-A. §10 변경
+
+자리 검색은 저장소 루트에서 `node .agents/skills/handoff-verify/scripts/site_census.mjs --search "<명령>" --sites … --excluded …`로 돌려 모두 `상태: 정상 — 미분류 0`이다. 파일이 하나인 검색은 `-H`를 둔다(파일 이름 없는 출력은 census가 읽지 못한다).
+
+| EP | 검색 명령(`app/src/…` 축약 없이) | 자리(분모) | 제외 줄(사유) | 자리별 직접 oracle |
+|---|---|---|---|---|
+| EP-01′ (CHANGED — EP-01 대체) | `rg -n -H 'autoUpdate\b\|setAutoUpdate\(\|setValue\(' app/src/renderer/src/features/settings/hooks/useAutoUpdateSetting.ts app/src/renderer/src/features/settings/components/GeneralTab.tsx` | 6 — 훅 `:15` 저장값 반영 · `:26` 낙관 반영 · `:30` 저장 인자 · `:31` 실패 되돌림 · `GeneralTab.tsx:276` `on` · `:277` `onClick` 반대 값 | `GeneralTab.tsx:80` 훅 반환 구조분해(운반은 `:276`·`:277`) · `:270` i18n 라벨 키 문자열 | `generalTab.autoUpdate.test.ts` '저장된 꺼짐을 보여 주고, 누르면 켜짐을 저장한다'(`:15`·`:26`·`:30`·`:276`·`:277` — 저장값 false → 클릭 → `{autoUpdate:true}` · 표시 true) · '켜짐에서 누르면 꺼짐을 저장하고, 저장이 실패하면 되돌리고 알린다'(`:31` — 저장값 true · reject → true) |
+| EP-02′ | `rg -n -H 'autoUpdate' app/src/shared/protocol.ts app/src/main/infra/settings-store.ts` · 음성 `rg -n 'updateCheck\b' app/src/shared/protocol.ts app/src/main/infra/settings-store.ts` → 주석 `protocol.ts:850` 1줄만 | 2 — `protocol.ts:852` `SettingsSchema.autoUpdate`(기본·손상) · `:898` 패치 | — | `settings-store.test.ts` 'SettingsStore — autoUpdate (0336)'(기본 true · `'yes'` → true · 옛 `updateCheck{false,24}` → raw에서 제거 · 패치 false + 형제 보존) |
+| EP-03′ | `rg -n -H 'update-check' app/src/main -g '!*.test.*'` | 1 — `scheduler.ts:70` | `data-host/bootstrap.ts:487` action 등록(주기 비운반) · `scheduler/types.ts:1` 키 타입 | `scheduler.test.ts` '…fixed 6-hour interval…' |
+| EP-06′ | `rg -n -H 'autoUpdate' app/src/main/app/data-host app/src/main/app/shell app/src/shared/host-protocol.ts -g '!*.test.*'` | 2 — `shell-locale.ts:16` 생산 · `host-link.ts:42` 소비 | `host-protocol.ts:39` zod 필드(형태 — `shell-locale.test.ts`가 `HostToShellSchema.parse`로 함께 본다) | `shell-locale.test.ts` '데이터 호스트 준비 메시지'(false·true) · `host-link.test.ts` '준비 메시지의 autoUpdate 는…'(false · 없음 · `shell.mirror`) |
+| EP-08′ | `rg -n -H 'boot:\|\.boot\b\|boot \}' app/src/main/app/updater.ts app/src/renderer/src/features/update/store/updateStore.ts app/src/renderer/src/app/RootGate.tsx` | 8 — `updater.ts:100` 초기 · `:122` 패치 · `:293` 비교 · `updateStore.ts:11` 초기 · `:15` 앱 연 뒤 리셋 · `:44` 더미 · `:174` 조회 실패 · `RootGate.tsx:44` 프레임 입력 | `updater.ts:121` 매개변수 선언(운반은 `:122`) | `updater.boot.test.ts` 5 · `updateStore.bootGate.test.ts` 0336 4 · `RootGate.update.render.test.ts` 3 |
+| EP-09′ (CHANGED — EP-09 대체) | `rg -n -H 'available\|downloading\|ready\|installing\|text-selected\|busy\|openDialog\|VISIBLE_STATUSES' app/src/renderer/src/features/update/components/UpdateHeaderEntry.tsx` | 9 — 보임 집합 `:13`·`:14`·`:15`·`:16` · 보임 판정 `:22` · busy 계산 `:23` · `aria-busy` `:27` · 클릭 `:28` · 글자색 `:29` | `:12` 상수 선언(운반은 원소 줄) | `UpdateHeaderEntry.render.test.ts` 7 status 입력(보임 4 · 숨김 3) · busy 두 값 · `text-selected` · en 'UPDATE' · 클릭 → `dialogOpen` |
+
+- EP-04(부팅 게이트)의 분모는 규칙 표 분기다 — 아래 B11′·B12′로 두 분기가 늘어 14 분기가 된다.
+
+### 20-B. EP-04 규칙 표 변경 (B11′·B12′)
+
+| 분기 | 조건 | 결과 | UT 입력(`update-boot-gate.test.ts`) |
+|---|---|---|---|
+| B11′ (CHANGED — B11 대체) | install 결과 `internal-error`·`not-ready` **또는 install 포트 예외(reject)** | publish `open` | 두 reason + install reject(`new Error('boom')`) → published `['installing','open']` |
+| B12′ (CHANGED — B12 대체) | `hostsFailed()`(게이트 `pending`·`installing`) / `hostsReady()` + 모드 미수신 / **`installing` 중 `hostsFailed()` 뒤 다운로드가 끝남** | `open` / `mode(true)` / **설치 0 · `restoreAvailable` 0 · 추가 publish 0** | 기존 둘 + start · mode(true) · check available · hostsFailed · download resolve `{ok:true}` → install 0 · published `['installing','open']`; 같은 순서에서 download resolve `{ok:false}` → `restoreAvailable` 0 |
+
+- 선택 적대 증거(VP-04에 추가): `update-boot-gate.ts:127` 다운로드 뒤 `if (this.gate !== 'installing') return` 제거 → B12′ 입력 red · `:142-147` 설치 try/catch 제거 → B11′ 입력 red. 둘 다 verify 1에서 green이었던 자리다.
+
+### 20-C. V 변경 (ΔV1)
+
+| Node / Pair | provenance | 변경 |
+|---|---|---|
+| MD-01 ↔ UT-01 / VP-04 | CHANGED | 규칙 표 B11′·B12′ · 등록 변이 2 |
+| R-01 / VP-01 · R-17 / VP-09 | CHANGED(§10만) | EP-01′ · EP-09′ 자리 목록 — AC1·AC17 동작 기준 불변 |
+| MD-02·MD-03·AR-01·AR-02 / VP-02·03·06·07·08 | INHERITED · REGRESSION | 줄 좌표만 고정(자리 수 불변) — 기존 좌표로 다시 닫는다 |
+| 그 밖(VP-05·VP-10·VP-11) | INHERITED · NOT_REQUIRED | 이번 ΔV가 닿지 않는다 — 기존 증거 verify 1 §5 |
+
+- AC: 분모 19 그대로. AC5·AC10·AC12의 동작 기준은 바뀌지 않고, 그 AC를 닫는 VP-04 입력만 늘었다.
+- 운영 gate: §7-A 그대로(테스트만 추가 — `vitest run` 필터 없음 · 가드 6종 · lint · typecheck).
+- 구현 의무: `update-boot-gate.test.ts`에 B11′·B12′ 입력 3개. 코드 변경 예상 0 — 입력이 red면 그 분기를 고친다.
+
+### ΔV1 self-review
+
+- `ACTIVE 결정 ↔ AC` 대조: 충돌 0 — B11′는 §5 "설치 내부 오류 → open", B12′는 §5 "호스트 기동 실패 → open"과 같은 방향이다.
+- 자리 목록: 6개 EP 검색 모두 census 미분류 0(EP-01′ 6 · EP-02′ 2 · EP-03′ 1 · EP-06′ 2 · EP-08′ 8 · EP-09′ 9).
+- 등록 변이 2개는 자리(`:127`·`:142-147`)를 적었다.
 
 ---
 
