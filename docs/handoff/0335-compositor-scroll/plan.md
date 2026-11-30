@@ -1325,6 +1325,79 @@ H 표 변경: H3′ = 성공 응답 도착 → 휠 중이어도 즉시 P6, 스�
 - 반복 환경 한계: 컨테이너 소프트웨어 렌더라 장기 작업 수치가 실행마다 흔들리고 다른 환경 기준선과 직접 비교할 수 없다(같은 환경 기준 트리 재측정으로 대조).
 - 현재 라운드·impl 턴: `r1.2`.
 
+## [구현자 기입] 설계 리뷰 (r1.3 — ΔV7)
+
+- ΔV7(D-031~D-034)을 계약대로 구현했다. 상한 이하 목록은 첫 500행만 붙이고, 끝 행(`PageEdge`)이 보이면(`IntersectionObserver`, 여유 1,500px) 다음 페이지를 붙인다 — 스크롤 리스너 0.
+- 구현 중 찾은 것: 페이지를 늘릴 때 `rows` 조각이 새 배열이라 memo 블록 전부가 다시 렌더됐다(경계 @500·@1000 장기 작업 96~226ms) → 블록은 원본 배열을 받는다. 덩어리 비용에 다음 프레임 렌더링 단계를 더했다(`MessageChannel` — `setTimeout` 은 지연이 끼어 덩어리가 1행으로 줄었다).
+
+## [구현자 기입] 강제 지점 전수 (§10 대조) (r1.3)
+
+| Pair | 계약/필드 | §10이 적은 지점 | 닫은 지점 | 재현 명령 / 관측 · 자리별 oracle 좌표 | 운반 항 · 구별 값 · 관측 | 남긴 곳 |
+|---|---|---|---|---|---|---|
+| MD-33′↔UT-33′ | 페이징 상태 기계 | `pagedRows.ts` 1 | 1/1 | `pagedRows.test.ts` 6 · `usePagedRows.test.ts` 5(비동기 원천·재시도·늦은 응답·키 교체·배열 원천) | 500·1,200·짧은 페이지·`before` 700 | — |
+| AR-33′↔IT-33′ | 목록 → 페이징 → 끝 행 | `VirtualCatalogList.tsx` 1 · `SidebarRows.tsx` 1 | 2/2 | `check-list-attach.mjs` 18/18 두 번(장기 작업 0 · 1,200행 `pages [1000,1200]` · edge loads 2 · `end`) | 6종 × 300·1,200·2,001 | — |
+
+- 자리 검색 `rg -n "useProgressiveRows|usePagedRows|PageEdge" app/src/renderer/src -g '!*.test.*'` — 정의 3파일 + 사용 2파일, 목록 밖 0.
+
+| Pair | requiredness | 자기 상태 | 직접 oracle 좌표 | 선택된 적대 증거 결과 |
+|---|---|---|---|---|
+| UT-33′ | REQUIRED | SELF_PASS | 위 표 | 상태 기계 변이 9/9 · 훅 변이 2/2 red |
+| IT-33′ | REQUIRED | SELF_PASS | `check-list-attach.mjs` | 원본 배열 대신 조각(M2) red · 붙이는 중 요청(M1) red(53ms) · 여유 0(M3) 못 잡음 |
+
+## [구현자 기입] 이번 라운드 수정의 잠금 (r1.3)
+
+| 심은 결함 | 출처 | 이전 라운드 결과 | 실패한 테스트 / 케이스 수 | 결과 |
+|---|---|---|---|---|
+| 중복 요청 허용 · end 뒤 요청 · total 무시 · 짧은 페이지 무시 · 늦은 응답/실패 세대 검사 제거 · `before` 0 아래 · 0 도달 무시 · 0 에서 `before` 열림 | UT-33′ | 최초 | `pagedRows.test.ts` 각 1 | 잠김 9/9 |
+| 훅 늦은 응답 세대 검사 제거 · 키 교체 때 행 비우기 제거 | UT-33′ | 최초(키 교체 첫 시도 못 잡음 → 테스트 추가) | `usePagedRows.test.ts` 1 · 1 | 잠김 2/2 |
+| M1 붙이는 중 다음 페이지 요청 · M2 원본 배열 대신 조각 | IT-33′ | 최초 | `check-list-attach` 장기 작업 53ms · 55·76ms | 잠김 2/2 |
+| M3 미리 불러오기 여유 0 | IT-33′ | 최초 | 없음 | 못 잡음 — 여유는 AC 가 정하지 않은 조정값(경계) |
+
+- 분모 검산: `선택 증거 0 · 인용 변이 0 · 새 oracle 2 · sweep 14 = 표 행 4`(sweep 14 = 9 + 2 + 3, 못 잡음 1).
+
+## [구현자 기입] Product/UX 파생 검토 (r1.3)
+
+| 질문 | 판정 | 후속 |
+|---|---|---|
+| 새 사용자 대면 문구 | `common.retry`(ko ‘다시 시도’ · en ‘Try again’) — `PageEdge` 오류 행 버튼. `common.loading` 은 스피너 이름 | — |
+| 끝에서 무엇이 보이는가 | 불러오는 동안 스피너 행, 끝이면 아무것도 없음. 여유 1,500px 라 휠로는 대개 스피너를 보기 전에 붙는다 | — |
+| 실패가 “아무 일도 안 일어남”인가 | 배열 원천은 실패하지 않는다. 비동기 원천 실패는 다시 시도 버튼 | 비동기 소비자는 후보(D-033) |
+| 스크롤바 | 전체 높이를 미리 잡던 자리(spacer)가 없어 스크롤바가 페이지마다 길어진다 | D-031 의 의도된 결과 |
+
+## [구현자 기입] 놓친 잠재 문제 + 대응 (r1.3)
+
+| # | 문제 | 대응 | 근거 |
+|---|---|---|---|
+| 18 | 페이지 추가 시 memo 블록 전부 재렌더 | ✅ 선조치 — 블록에 원본 배열 | 경계 장기 작업 96~226ms → 0 |
+| 19 | 덩어리 비용이 그리기·레이아웃을 빼고 쟀다 | ✅ 선조치 — 다음 프레임 렌더링 단계 포함(`MessageChannel`), 첫 덩어리 10행 | 18/18 장기 작업 0 (2회) |
+| 20 | 배경색 검사 dark 산출물 1회 차이(7,129px) | 비귀속(도구 타이밍) — 재실행 2회 차이 0. 테마 전환 스타일 재계산(500행) 중 캡처로 추정 | `check-scroll-surface-colors` 3회 |
+
+### 설계 대비 명시적 차이
+
+- 해당 없음 — ΔV7 대로. 끝 감지 여유(1,500px)는 plan 이 정하지 않은 값이다.
+
+## [구현자 기입] 구현 보고 (r1.3)
+
+| 항목 | 내용 |
+|---|---|
+| 변경 파일 | `shared/ui/paging/` 신규 4(+테스트 2) · `VirtualCatalogList.tsx` · `SidebarRows.tsx` · `useProgressiveRows.ts` · `limits.ts` · i18n 2 · `navSections.render.test.ts` · scripts 4 |
+| 실행 명령 | 가드 6종 · `npm run lint` · `npm run typecheck` · `./node_modules/.bin/vitest run` · `node --test scripts/*.test.mjs` · `npx electron-vite build` · `smoke-hosts` · `smoke-preload` · `check-list-attach`(2회) · `check-scroll-surfaces` · `check-scroll-surface-colors` |
+| 관측한 게이트 산출 | 가드 6 통과 · lint 0 error·19 warning(r1.2 와 같음) · typecheck 0 · vitest 1,200파일 중 실패 1파일·8케이스(`claude-input.cli.integration` 기준선) · `node --test` 1,265/1,265 · 빌드·스모크 통과 |
+| Electron | 목록 18/18(장기 작업 0) 2회 · 표면 28 exit 0 · 배경색 82상자 차이 1(재실행 0) |
+| 추가·수정 테스트의 subtree 규칙 | 테스트 파일 4(`pagedRows.test.ts` · `usePagedRows.test.ts` · `navSections.render.test.ts` · `check-list-attach.test.mjs`) · `check-test-budgets` 통과 · 시간 값 없음 · unit 풀 |
+| V-pair 자기확인 | SELF_PASS 2(UT-33′ · IT-33′) |
+| AC 자기보고 | ✅ AC1′·AC2′·AC3·AC4·AC5·AC6·AC7′·AC8′·AC10·AC12·AC13·AC16′·AC17′·AC18·AC19·AC21 · ⚠️ AC11(단위만) · AC14(Windows 사람 실기) · AC15(스트리밍·Git 기준선 동일 실패) |
+| 합계 검산 | `✅ 16 · ⚠️ 3 · ❌ 0 = 총 19`(분모 r1.2 와 같음 — AC17 → AC17′) |
+| 블로커 / 역질문 | 경고등 펄스 그리는 순서(헤일로 아래 → 위) 선택 |
+| 대상 커밋 | `(r1.3 구현 — 좌표는 INDEX)` |
+
+## [구현자 기입] Review Signals — 사실만 (r1.3)
+
+- 이번에 닫은 불변식이 이전 라운드와 같은 축인가: 같다 — r1.2 D-029(덩어리가 장기 작업이 되지 않게)의 남은 두 원인(조각 identity · 그리기 비용 누락)을 닫았다.
+- 막았어야 할 plan 지침·AC: 해당 없음 — AC17′ 판정 도구가 찾았다.
+- 반복 환경 한계: 컨테이너 소프트웨어 렌더의 장기 작업 수치 흔들림.
+- 현재 라운드·impl 턴: `r1.3`(사용자 요구 변경 턴 — ΔV7).
+
 ---
 
 ## [검증자 기입] 파생 이슈

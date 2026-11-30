@@ -11,7 +11,12 @@ vi.mock('react', async (original) => ({
 
 // 0335 D-032 · UT-33′: the hook over an async source (IPC/worker) — first page after mount,
 // next page on request, failure → error → retry, and a reply to an old key is dropped.
-function deferredSource(key: unknown, total?: number) {
+interface Deferred {
+  source: PageSource<string>
+  calls: { request: PageRequest; resolve: (rows: string[]) => void; reject: () => void }[]
+}
+
+function deferredSource(key: unknown, total?: number): Deferred {
   const calls: { request: PageRequest; resolve: (rows: string[]) => void; reject: () => void }[] =
     []
   const source: PageSource<string> = {
@@ -26,7 +31,12 @@ function deferredSource(key: unknown, total?: number) {
   return { source, calls }
 }
 
-function mount(initial: PageSource<string>) {
+interface Mounted {
+  readonly now: PagedRows<string>
+  swap(next: PageSource<string>): void
+}
+
+function mount(initial: PageSource<string>): Mounted {
   let current = initial
   const seen: { now?: PagedRows<string> } = {}
   function Probe(): React.JSX.Element {
@@ -45,7 +55,8 @@ function mount(initial: PageSource<string>) {
   }
 }
 
-const page = (from: number, n: number) => Array.from({ length: n }, (_, i) => 'r' + (from + i))
+const page = (from: number, n: number): string[] =>
+  Array.from({ length: n }, (_, i) => 'r' + (from + i))
 
 describe('usePagedRows (async source)', () => {
   it('loads the first page after mount and the next on request until a short page', async () => {
