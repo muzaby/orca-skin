@@ -1048,8 +1048,8 @@ H 표 변경: H3′ = 성공 응답 도착 → 휠 중이어도 즉시 P6, 스�
 |---|---|---|---|
 | K1 | 스크롤 상자별 CDP `LayerTree` `scrollRects`(`RepaintsOnScroll`·`WheelEventHandler`·`TouchEventHandler`) | 0 | — |
 | K2 | 전 레이어 `compositingReasons` 중 강제 사유(`WillChange*`·`3D*`·`Backface*`·`Perspective`) | 0 | — |
-| K3 | 정지 포인터 휠 중 Paint·Layout 이 든 프레임 | 0 | 같은 프레임에 행 마운트(스크롤 상자 안 `childList` 변화 — D-014·가상화) 또는 hover 대상 변화(`mouseover` — D-022) 표지가 있다 |
-| K4 | 휠 1회당 RasterTask | 대조군(S13) × 3 + 5 이하 | — |
+| K3 | 정지 포인터 휠 중 Paint·Layout 이 든 프레임 — **판정 패스는 hover 격리**(스크롤 상자 자식 `pointer-events: none`), hover 켠 패스는 정보로만 기록 | 귀속 안 된 프레임 수 ≤ 대조군(S13)의 귀속 안 된 프레임 수(브라우저 자체 몫 — 스크롤바 등) | 같은 프레임 또는 직전 프레임에 행 마운트(스크롤 상자 안 `childList` 변화 — D-014·가상화) 또는 hover 대상 변화(`mouseover` — D-022) 표지가 있다 |
+| K4 | 휠 1회당 RasterTask 중 **행 마운트 프레임(같은·직전 2프레임) 밖** 의 것 | 대조군(S13) × 3 + 5 이하 | (행 마운트가 새 행을 래스터하는 몫은 K4 에서 뺀다) |
 | K5 | 입력 없는 700ms 동안 Paint | 0 | — |
 
 등록부 `app/scripts/scroll-surfaces/expected.mjs` `EXPECTED_MAIN`: `{surface, kind, match, reason}` — `match` 는 발견의 상자 선택자·사유 문자열에 대한 부분 일치다. 자동 귀속 칸은 등록이 아니라 표지로만 정한다.
@@ -1059,9 +1059,9 @@ H 표 변경: H3′ = 성공 응답 도착 → 휠 중이어도 즉시 P6, 스�
 | R-12 (AT-12 / AC22) | NEW | `check-scroll-surfaces.mjs` 가 아래 표면마다 K1~K5 를 재고 세 칸으로 나눈 표를 낸다. `violation` 0 이면 exit 0, 아니면 1, Electron 없음 3. 표면이 행을 내지 않으면 1 |
 | VP-12 | NEW · REQUIRED | Electron 39 → probe(production 컴포넌트) → CDP·trace → 순수 판정 `judgeSurfaces`. oracle: `check-scroll-surfaces.test.mjs`(K1~K5 분기마다 입력 — 자동 귀속 행 마운트·hover·등록 일치·등록 불일치·낡은 등록·대조군 배수) · Electron 실행 결과 JSON |
 
-이번 라운드 표면: S1~S3 transcript 3종 · S4 Nav(최근 50 + 더 보기) · S5 목록(모든 대화 300 · 프로젝트 300 · 아티팩트 2,000) · S12 설치 로그 2,000줄 · S13 대조군 · S14 진행 표시(광택·스파크·원호 스피너·경고등) K5. 선언 경계: S6 코드·S7 Markdown·S8 Git diff·S9 컴포저·S10 계획·S11 설정은 워커·IPC 픽스처가 필요해 이번 라운드에 띄우지 않는다 — 결과 JSON 의 `notCovered` 에 사유와 함께 나온다.
+이번 라운드 표면: S1~S3 transcript 3종 · S4 Nav(최근 50 + 더 보기) · S5 목록(모든 대화 300 · 프로젝트 300 · 아티팩트 2,000) · S12 설치 로그 2,000줄 · S13 대조군 · S14 진행 표시 — 광택·스파크·원호 스피너·경고등을 표면 하나씩(발견이 원인을 가리키게) K5. 민감도 증거: 기본 목록 밖 `canary` 표면(둥근 클립 아래 투명 스크롤 상자 · 비수동 휠 리스너 · `will-change` · `background-position` 애니메이션)이 K1~K5 전부 `violation` 이어야 한다. 발견에는 그린 요소(Paint 이벤트 `nodeId`)를 이름으로 단다. 선언 경계: S6 코드·S7 Markdown·S8 Git diff·S9 컴포저·S10 계획·S11 설정은 워커·IPC 픽스처가 필요해 이번 라운드에 띄우지 않는다 — 결과 JSON 의 `notCovered` 에 사유와 함께 나온다.
 
-이력 검사(`check-transcript-history.mjs`)의 `prevented` 술어는 D-001(passive) 이전 계약이다 — `prevented === false` 로 바꾸고, `inertia` 는 R-02′(붙는 프레임 |이동| ≤1px · 이후 프레임 글줄 이동 = 스크롤 이동 ±1px)로 판정한다.
+이력 검사(`check-transcript-history.mjs`)의 `prevented` 술어는 D-001(passive) 이전 계약이다 — 모든 휠 `prevented === false` 로 바꾼다. `inertia`·`followup` 은 R-02′ 를 **읽는 글줄**로 판정한다 — 붙는 프레임 |이동| ≤1px · 연속 프레임 표본 간 이동 ≤ 휠 한 칸 + 1px · 총 이동 = 붙은 뒤 휠 입력 합 ± (휠 한 칸 + 1px: 붙는 프레임에 든 휠은 아직 위 끝이라 움직이지 못한다). 보정은 글줄을 움직이지 않고 `scrollTop` 만 바꾸므로 `scrollTop` 으로 판정하지 않는다. `expired`·`reverse` 의 휠 전 위치는 이벤트의 `scrollTop`(passive 는 이미 적용됐을 수 있다)이 아니라 휠 직전 프레임 표본이다. `pullMomentum`(3화면×5) 은 이 `inertia` 판정이 맡는다.
 
 ## [구현자 기입] 설계 리뷰 (r1)
 
