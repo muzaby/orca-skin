@@ -146,7 +146,7 @@
 | R-04 | AT-04 / AC4 | 컴포저 장식은 textarea 휠·PageDown·caret 이동·하단 타이핑·한국어 IME 조합 중 매 프레임 칩과 그 글자 범위의 rect 차이 ≤1px이다. textarea 스크롤에 JS가 돌지 않고 스크롤 프레임 Paint 0이다. 감속 모션도 같다. 공백 없는 긴 토큰에서 `scrollWidth = clientWidth` | 판정 도구 S9(프레임별 rect · CDP `Input.imeSetComposition`) · `Composer.native-menu.test.ts` 회귀 | 입력 → `ComposerInputSurface` textarea → scroll timeline → `ComposerDecorationLayer` |
 | R-05 | AT-05 / AC5 | 진행 표시가 보이는 화면(S14 — 실행 중 도구 제목 129 · busy 버튼 · 경고등 · `SparkSpinner` · OpenCode·작업 스피너)이 idle 1초와 옆 상자 휠 스크롤 동안 Paint 0·Layout 0이다(스타일 tick은 허용) | 판정 도구 M5 | production 컴포넌트 렌더 |
 | R-06 | AT-06 / AC6 | 광택은 지금과 같다 — 같은 위상(0.2·0.6·1.0·1.4초)에서 띠 중심 x가 기존 구현과 텍스트 폭의 ±8% 안. 경고등 고리 바깥 반지름 ±1px. 스피너 5위상 화소 차 ≤8(99% 화소). 감속 모션은 정지 `ink2`. 사본은 `aria-hidden`이고 접근성 이름은 1회 | 판정 도구 `look` 시나리오(Web Animations로 위상 고정 → `capturePage`) · `ShimmerText` 렌더 테스트 · `statusLine.render.test.ts`·`sparkCss.test.ts` 갱신 | 상태 → `ShimmerText`/경고등/스피너 렌더 |
-| R-07 | AT-07 / AC7 | 자유 스크롤(배치 변화·앞삽입·검색 없음) 중 스크롤·휠 핸들러가 DOM 조회·`getBoundingClientRect`·`caretPositionFromPoint`·`getComputedStyle`을 실행하지 않는다. 읽던 위치 기준점은 `scrollend`·배치 측정 직전·앞삽입·검색 진입에서만 잡는다 | §10 EP-5·EP-6 자리별 단위 테스트(호출 수 0 · `scrollend` 뒤 정해진 횟수) · 판정 도구 M4(휠 12회 HitTest ≤ 대조군 S13 + 2) | 휠 → 각 표면의 핸들러 |
+| R-07 | AT-07 / AC7 | (→ R-07′, §23) 자유 스크롤(배치 변화·앞삽입·검색 없음) 중 스크롤·휠 핸들러가 DOM 조회·`getBoundingClientRect`·`caretPositionFromPoint`·`getComputedStyle`을 실행하지 않는다. 읽던 위치 기준점은 `scrollend`·배치 측정 직전·앞삽입·검색 진입에서만 잡는다 | §10 EP-5·EP-6 자리별 단위 테스트(호출 수 0 · `scrollend` 뒤 정해진 횟수) · 판정 도구 M4(휠 12회 HitTest ≤ 대조군 S13 + 2) | 휠 → 각 표면의 핸들러 |
 | R-08 | AT-08 / AC8 | 표면 S1~S12에서 정지 포인터 휠 8회·24회 동안 Paint·Layout은 (a) 가상 행 마운트·언마운트 프레임 또는 (b) hover 멈춤 시작·복원 프레임에만 있다. (b) 프레임 수는 제스처당 ≤3이고 8회와 24회가 같다 | 판정 도구 M3(프레임 귀속 — §11 판정부) | 실제 휠 → production 표면 |
 | R-09 | AT-09 / AC9 | V1~V7이 성립한다. 드래그 선택 자동 스크롤과 복사는 현행대로 동작한다 | 신규 순수 테스트 `scrollHoverPause.test.ts` V1~V7 · 판정 도구 S4·S13 hover 시나리오 · `check-transcript-selection.mjs` 회귀 | document 스크롤 이벤트 → 멈춤 제어기 → `data-scroll-active` → CSS |
 | R-10 | AT-10 / AC10 | 공급자 32개 설정 모달의 Rail이 휠로 마지막 항목까지 가고, Tab으로 마지막 항목에 초점이 가면 보인다. Rail은 AC1·AC3·AC8을 만족한다 | 판정 도구 S11 · `SettingsModal.render.test.ts` | 설정 열기 → `SettingsModal` → `Rail` |
@@ -995,6 +995,25 @@ H 표 변경: H3′ = 성공 응답 도착 → 휠 중이어도 즉시 P6, 스�
 §10 자리(검색 `rg -n "historyWheelGate|whenIdle" app/src/renderer/src` — 구현 뒤 0): `chatStore.ts` `readPrevious`·`readSearchEdge` · `useHistoryControls.ts` 휠 기록 · `TranscriptViewport.tsx` 주석 · `historyWheelGate.ts`(+test) 삭제.
 
 선언 경계: 붙이는 프레임에 메인 스레드의 위치 쓰기가 컴포지터가 그 프레임에 이미 옮긴 몇 px 을 덮어 생길 수 있는 덜컥임은 이 턴에서 재지 않았다 — r1.2 `pullMomentum`(R-02′ 판정식)이 잰다.
+
+## 23. ΔV4 — EP-5 ① 은 (a): 스크롤 중엔 가벼운 기준점, 멈추면 정밀 기준점 (사용자 결정)
+
+| 요구 원문 | 반영 |
+|---|---|
+| “a안으로 진행하고 구현하라” (선택지 (a) — “스크롤 중에는 글자 찾기 없이 ‘화면 맨 위 조각 + 그 안 위치’만 기록하고, 글자 단위 정밀 기록은 멈출 때(`scrollend`)와 높이가 바뀌기 직전에만”) | D-021 · R-07′ |
+
+| ID | 결정 | 근거 | 출처 | 상태 | 대체 |
+|---|---|---|---|---|---|
+| D-021 | transcript 스크롤 핸들러의 기준점 기록은 hit test(`caretPositionFromPoint`) 없이 화면 맨 위 조각의 시작 글자로 잡는다(가벼운 기준점). 글자 단위 정밀 기준점은 `scrollend` 와 기존 정밀 기록 자리(검색 진입·당김 시작·배치 측정 직전)에서 잡는다. 가상화·행 마운트는 바꾸지 않는다 | 사용자 결정. 정밀 기록의 비용은 hit test 탐침(최대 16회)과 그 결과 글자의 Range 측정이다 | 사용자 결정 | ACTIVE | §20·[구현자 기입] #1 의 PLAN_GAP 선택지 (a) 채택 |
+
+| 노드/pair | 상태 | 내용 |
+|---|---|---|
+| R-07′ (AT-07 / AC7′) | CHANGED | 자유 스크롤 중 transcript 스크롤 핸들러가 `caretPositionFromPoint` 를 부르지 않는다(위치 읽기는 허용). `scrollend` 에서 정밀 기준점을 1회 잡는다. 스크롤 중 위쪽 배치 변화의 보정은 0326·0331 계약(글줄 ≤1px)을 그대로 지킨다 |
+| VP-07′ · VP-25′ | CHANGED · REQUIRED | 휠 → 스크롤 핸들러 → 가벼운 기준점 / `scrollend` → 정밀 기준점. oracle: `TranscriptViewport.harness.test.ts` ‘0335 D-021’(스크롤 N회 → hit test 0 · `scrollend` 1회 → hit test ≥1) · REGRESSION `TranscriptViewport.prepend.test.ts` 전체 · `TranscriptViewport.harness.test.ts` AC22 · Electron `check-transcript-history.mjs` 이동량 비교(직전 커밋 대비 1px 미만) |
+
+§10 자리(검색 `rg -n "captureRestingAnchor\(" app/src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx`): 스크롤 핸들러 1자리 → 가벼운 기준점 · 신규 `scrollend` 핸들러 1자리 → 정밀 · 나머지(검색 진입 · 당김 시작 · 배치 측정 직전) 정밀 유지.
+
+선언 경계: 가벼운 기준점은 조각 시작 글자라, 스크롤 도중 **기준 조각 자신**의 높이가 바뀌면(그 조각 안 줄바꿈 변화) 그 안의 글줄은 조각 시작 기준으로 보정된다. 이 형태는 이번 턴에 재지 않았다.
 
 ## [구현자 기입] 설계 리뷰 (r1)
 
