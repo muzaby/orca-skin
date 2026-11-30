@@ -32,6 +32,8 @@ export function AppRouter({
     <Routes>
       <Route path="/" element={<BootRedirector />} />
       <Route path="/new" element={<NewChatLandingPage />} />
+      {/* 세션 생성 전 실패한 새 대화 초안(0337 D-007). */}
+      <Route path="/new/:draftKey" element={<NewChatLandingPage />} />
       <Route path="/chat" element={<Navigate to="/new" replace />} />
       <Route path="/chat/:sessionId" element={<ChatPage />} />
       <Route path="/projects" element={<ProjectsPage />} />

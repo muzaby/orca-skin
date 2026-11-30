@@ -423,4 +423,14 @@ renderer: Landing ⇐ sendCount 0 · 실패 종료(세션 없음·이어가기 �
 | 구현 보고 | AC1~AC7 ✅ · AC10 ✅ · AC11 보류(D-006 OPEN) · AC12 ⚠️ 사람 실기. 검산 ✅ 8 · ⚠️ 1 · ❌ 0 = 활성 AC 9 |
 | gate | lint 0 error(경고 18은 손대지 않은 파일) · typecheck 0 · vitest unit 1096파일 전부 통과 · io 92파일 중 `claude-input.cli.integration` 1파일 실패(root 권한 CLI 거부 — 변경 전 트리에서도 실패, 차집합 ∅) · `node --test scripts` 1252/0 · `electron-vite build`·`smoke-preload`·`smoke-hosts` OK(`npm rebuild better-sqlite3` 뒤) |
 
+## [구현자 기입] r1.3 — ΔV1 실패 초안 전용 URL
+
+| 항목 | 내용 |
+|---|---|
+| 설계 리뷰 | 선조치 2건: ① URL에 draft 키를 인코딩하지 않고 그대로 쓴다 — `draft:<uuid>`는 경로 조각에 쓸 수 있고 `matchPath`가 값을 디코딩하지 않아 인코딩하면 키가 어긋난다(AC13 문구의 “인코딩된”은 원문 키로 읽는다). ② 세션 전에 그 초안 키로 끝난 오류·중단에서도 새 대화 게이트를 푼다(`chatStore.ts` `turn.aborted`/`error`) — 풀지 않으면 같은 초안의 재전송이 대기열에 묶였다(테스트로 재현) |
+| 강제 지점 EP-6 | ①~⑥ 6/6 — `router.draft.test.ts` · `useChatRouteSync.test.ts` `세션 전 실패 초안의 전용 URL` 4케이스 |
+| 잠금 | 변이 S37-01~08 8/8 red(S37-01 라우트 제거는 처음 green → 라우터 테스트 추가 후 red) |
+| 구현 보고 | AC13~AC17 ✅. 검산 ✅ 13 · ⚠️ 1(AC12) · ❌ 0 = 활성 AC 14 |
+| gate | lint 0 error · typecheck 0 · 가드 5종 OK · vitest 실패 2파일(`navSections.render.test.ts` — 리베이스 대상에서도 실패 · `claude-input.cli.integration` — root 권한 CLI, 기준선) |
+
 ## [검증자 기입] 파생 이슈
