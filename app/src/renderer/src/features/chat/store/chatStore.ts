@@ -1204,7 +1204,10 @@ function receive(ev: NormalizedEvent): void {
       // 폴백 라우팅(승격 실패)으로 끝난 턴도 새-채팅 게이트를 해제한다(r2).
       dispatchTo(key, { type: 'RECV_EVENT', event: ev })
       resetLive(key)
-      if (!evSessionId || pendingFallback) releaseNewChatGate(key)
+      // 세션 생성 전에 그 초안 키로 끝난 턴도 게이트를 푼다 — 같은 초안의 재전송이 큐에 묶이지
+      // 않게(0337 D-007). releaseNewChatGate는 대기 키가 이 키일 때만 동작한다.
+      if (!evSessionId || pendingFallback || getState().sessions[key]?.session.sessionId == null)
+        releaseNewChatGate(key)
       return
 
     case 'session.updated':
@@ -1300,7 +1303,12 @@ function send(
     // 새 세션 첫 턴 진행 중(id 미발급)엔 예약 큐 키가 없다 — main 가드와 대칭으로 거부.
     if (cur.inflight) return false
     const activeKey = getState().activeKey
-    const draftKey = `draft:${crypto.randomUUID()}`
+    // 세션 전에 실패한 초안의 재전송은 같은 draft 키를 쓴다 — `/new/<draft 키>` URL이 그 키를
+    // 가리킨다(0337 D-007). 첫 전송(`__new__`)과 이어가기 초안은 새 키를 받는다.
+    const draftKey =
+      activeKey.startsWith('draft:') && getState().sessions[activeKey]?.clientKey === activeKey
+        ? activeKey
+        : `draft:${crypto.randomUUID()}`
     const requestId = crypto.randomUUID()
     const payload: SendChatMessage = {
       agentKind: cur.agentKind,
@@ -1746,6 +1754,16 @@ const isContinuityDraft = (e: SessionEntry): boolean =>
 // nav(최근 대화)에서 draft 행을 클릭해 활성화한다(0064 r4). 반환값 = 부모 세션 id —
 // 호출자(app 셸)가 /chat/<부모> 로 navigate 해 라우트 싱크의 draft 가드(소스-URL 한정)와
 // 정합을 맞춘다. draft 가 아니거나 없으면 null.
+// `/new/<draft 키>` 진입 — 세션 없는 새 대화 초안(이어가기 아님)이 있으면 활성화한다(0337 D-007).
+function activateDraft(key: string): boolean {
+  const s = getState()
+  const e = s.sessions[key]
+  if (!e || !key.startsWith('draft:') || e.session.sessionId != null || isContinuityDraft(e))
+    return false
+  if (s.activeKey !== key) setState({ activeKey: key })
+  return true
+}
+
 function activateContinuityDraft(key: string): string | null {
   const s = getState()
   const e = s.sessions[key]
@@ -3055,6 +3073,7 @@ export const chatActions = {
   startDetachedChat,
   activateContinuityDraft,
   discardContinuityDraft,
+  activateDraft,
   setPendingCwd,
   capturePendingProjectTarget,
   selectPendingProject,
@@ -3428,6 +3447,22 @@ export function useDraftSessionRows(): DraftRow[] {
 
 // 활성 엔트리가 draft 행(continuity draft 또는 전송 중 '새 대화' 슬롯)이면 그 키 — nav 활성
 // 강조가 URL(부모 세션) 행이 아니라 draft 행에 붙도록 셸이 참조한다.
+// 세션 생성 전에 첫 전송이 실패해 남은 활성 새 대화 초안의 키(0337 D-007). 없으면 null.
+export function failedNewChatDraftKey(
+  s: Pick<ChatStoreState, 'activeKey' | 'sessions'>
+): string | null {
+  const e = s.sessions[s.activeKey]
+  if (!s.activeKey.startsWith('draft:') || !e || isContinuityDraft(e)) return null
+  const session = e.session
+  return session.sessionId == null && !session.inflight && session.sendCount > 0
+    ? s.activeKey
+    : null
+}
+
+export function useFailedNewChatDraftKey(): string | null {
+  return useChatStore(failedNewChatDraftKey)
+}
+
 export function useActiveDraftKey(): string | null {
   return useChatStore((s) => {
     if (s.activeKey === NEW_CHAT_KEY) return isNewChatRowVisible(s) ? NEW_CHAT_KEY : null
