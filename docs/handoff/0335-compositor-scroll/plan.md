@@ -1032,6 +1032,37 @@ H 표 변경: H3′ = 성공 응답 도착 → 휠 중이어도 즉시 P6, 스�
 
 §10 자리(검색 `rg -n "scrollHoverPause|data-scroll-active" app/src` — 구현 뒤 0): `AppLayout.tsx` 설치 1 · `app.css` 규칙 1 · `shared/ui/scroll/scrollHoverPause.ts`(+test) 삭제.
 
+## 25. ΔV6 — r1.2 표면 판정 도구는 “컴포지터만으로 안 되는 영역”을 걸러 낸다 (사용자 결정)
+
+| 요구 원문 | 반영 |
+|---|---|
+| “R1.2 구현하아. 단 컴포지터 만으로 안되는 영역이 있을텐데 그런것들을 필터링 할 수 있어야 함” | D-023 · R-12 · EP-12′ |
+
+| ID | 결정 | 근거 | 출처 | 상태 | 대체 |
+|---|---|---|---|---|---|
+| D-023 | 표면 판정 도구의 모든 발견은 세 칸 중 하나로 나뉜다 — `compositor`(문제 없음) · `expected-main`(본질적으로 메인 스레드가 필요해 등록부에 사유와 함께 올린 것) · `violation`. 등록부에 없는 메인 스레드 발견은 `violation`(fail-closed), 등록부 항목이 이번 실행에서 한 번도 맞지 않으면 낡은 등록으로 `violation` 이다 | 사용자 결정 — 걸러 내되 새 원인이 조용히 숨지 않게 한다 | 사용자 결정 | ACTIVE | EP-12 의 “하나라도 0 아니면 red” 판정 |
+
+**발견 종류(K)** — 판정 도구가 다루는 유한 집합이다. 이 밖의 측정값은 기록만 한다.
+
+| K | 측정 | `compositor` 조건 | 자동 귀속(`expected-main`, 등록 불필요) |
+|---|---|---|---|
+| K1 | 스크롤 상자별 CDP `LayerTree` `scrollRects`(`RepaintsOnScroll`·`WheelEventHandler`·`TouchEventHandler`) | 0 | — |
+| K2 | 전 레이어 `compositingReasons` 중 강제 사유(`WillChange*`·`3D*`·`Backface*`·`Perspective`) | 0 | — |
+| K3 | 정지 포인터 휠 중 Paint·Layout 이 든 프레임 | 0 | 같은 프레임에 행 마운트(스크롤 상자 안 `childList` 변화 — D-014·가상화) 또는 hover 대상 변화(`mouseover` — D-022) 표지가 있다 |
+| K4 | 휠 1회당 RasterTask | 대조군(S13) × 3 + 5 이하 | — |
+| K5 | 입력 없는 700ms 동안 Paint | 0 | — |
+
+등록부 `app/scripts/scroll-surfaces/expected.mjs` `EXPECTED_MAIN`: `{surface, kind, match, reason}` — `match` 는 발견의 상자 선택자·사유 문자열에 대한 부분 일치다. 자동 귀속 칸은 등록이 아니라 표지로만 정한다.
+
+| 노드/pair | 상태 | 내용 |
+|---|---|---|
+| R-12 (AT-12 / AC22) | NEW | `check-scroll-surfaces.mjs` 가 아래 표면마다 K1~K5 를 재고 세 칸으로 나눈 표를 낸다. `violation` 0 이면 exit 0, 아니면 1, Electron 없음 3. 표면이 행을 내지 않으면 1 |
+| VP-12 | NEW · REQUIRED | Electron 39 → probe(production 컴포넌트) → CDP·trace → 순수 판정 `judgeSurfaces`. oracle: `check-scroll-surfaces.test.mjs`(K1~K5 분기마다 입력 — 자동 귀속 행 마운트·hover·등록 일치·등록 불일치·낡은 등록·대조군 배수) · Electron 실행 결과 JSON |
+
+이번 라운드 표면: S1~S3 transcript 3종 · S4 Nav(최근 50 + 더 보기) · S5 목록(모든 대화 300 · 프로젝트 300 · 아티팩트 2,000) · S12 설치 로그 2,000줄 · S13 대조군 · S14 진행 표시(광택·스파크·원호 스피너·경고등) K5. 선언 경계: S6 코드·S7 Markdown·S8 Git diff·S9 컴포저·S10 계획·S11 설정은 워커·IPC 픽스처가 필요해 이번 라운드에 띄우지 않는다 — 결과 JSON 의 `notCovered` 에 사유와 함께 나온다.
+
+이력 검사(`check-transcript-history.mjs`)의 `prevented` 술어는 D-001(passive) 이전 계약이다 — `prevented === false` 로 바꾸고, `inertia` 는 R-02′(붙는 프레임 |이동| ≤1px · 이후 프레임 글줄 이동 = 스크롤 이동 ±1px)로 판정한다.
+
 ## [구현자 기입] 설계 리뷰 (r1)
 
 - 동의 / 그대로 진행: EP-1·EP-2·EP-3·EP-4·EP-6·EP-7·EP-8·EP-9·EP-11·EP-15·EP-16·EP-17을 plan대로 구현했다.
