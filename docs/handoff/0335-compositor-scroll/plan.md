@@ -11,11 +11,11 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-11-29 |
 | 매핑 | INDEX 후보 표 0331 행(AC14′ 50ms 이연) · 0332 행(AC13 50ms 이연) 승격 — 조건 "휠 처리·컴포지터 렌더링 전환 착수" |
-| 상태 | READY (V1 + ΔV1 … ΔV9) |
+| 상태 | READY (V1 + ΔV1 … ΔV10) |
 | V mode | `Baseline V` + `Delta V` |
 | 기준 V | `none` |
-| 이번 V revision | `ΔV9` — verify 1 RETURN_TO_PLAN 정정(§25-H). 직전 ΔV8(§25-G) · ΔV7(§25-F) · ΔV6~ΔV6.6(§25~§25-E) · ΔV5(§24) · ΔV4(§23) · ΔV3(§22) · ΔV2(§21) · ΔV1(§20) · V1 |
-| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6(~6.6) + ΔV7 + ΔV8 + ΔV9` — 각 절이 적용 순서다 |
+| 이번 V revision | `ΔV10` — verify 5 RETURN_TO_PLAN 정정(§25-I). 직전 ΔV9(§25-H) · ΔV8(§25-G) · ΔV7(§25-F) · ΔV6~ΔV6.6(§25~§25-E) · ΔV5(§24) · ΔV4(§23) · ΔV3(§22) · ΔV2(§21) · ΔV1(§20) · V1 |
+| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6(~6.6) + ΔV7 + ΔV8 + ΔV9 + ΔV10` — 각 절이 적용 순서다 |
 | 기준 트리 | `17377100`(브랜치 `ccr-6a3609ac-ci2zkc` HEAD — `claude/user-test-results-331-333-283mzi` `24335edb`·조사 기준점 `5ff7332a` 포함, `main` 미병합) |
 | 실측 런타임 | Electron 39.8.10 · Chromium 142.0.7444.265 · DPR 1 · Linux xvfb — [`evidence/probe/`](evidence/probe/) |
 
@@ -1218,6 +1218,108 @@ H 표 변경: H3′ = 성공 응답 도착 → 휠 중이어도 즉시 P6, 스�
 - `ACTIVE 결정 ↔ AC` 대조: 충돌 0 — D-035↔AC6″(크기·투명도 곡선을 수치로) · D-031↔AC17″ ⑧(500) · G1은 D-031 “첫 페이지 500행”의 성장 경우다.
 - 자리 검색: ΔV7 검색 `rg -n "useProgressiveRows\|usePagedRows\|PageEdge" app/src/renderer/src -g '!*.test.*'` → 정의 3파일 + 사용 2파일(verify 1 재측정) — 이번 자리는 그 정의 파일 안의 분기다.
 - 등록 변이는 자리를 적었고 한 항만 바꾼다.
+
+### 25-I. ΔV10 — verify 5 정정 (D-28·D-29 · AC18 ↔ ΔV6.5 정합 · 자리별 oracle 좌표)
+
+**판정: PLAN_GAP 2건을 닫고, 같은 원인의 plan 내부 불일치 2건을 함께 고친다.** [verify 5](verify.md)에 대한 답이다. 창 밖(verify 5회째 뒤)이라 확장 후보는 채택하지 않는다. 새 열거 항목의 출처는 모두 **plan 내부 정합**이다. 제품 동작 변경은 0이다. 이행 결함 D-20~D-27은 규범이 이미 덮으므로 구현자가 닫는다(BLOCKING) — 아래 「자리별 oracle 좌표」는 그 결함을 잠글 테스트 파일을 한 곳으로 고정한다.
+
+| verify 발견 | 처리 | 출처 |
+|---|---|---|
+| D-28 EP-13 표 밖 기존 기대값 변경 | **채택** — EP-13″ 5행(아래). 설계 턴 재감사에서 1행(`reportSites.registry`)을 더 찾았다 | EP-13 원문 “이 표 밖의 기존 기대값 변경은 PLAN_GAP” |
+| D-29 VP-30′ 변이 “투명 배경 1개 · RasterTask 11”의 대상 소멸 | **이관** — 투명 배경 → VP-36(R7) + VP-12(K1) · RasterTask → VP-12(K4 경계). MD-09에서 M6 alpha·M7 ≤10을 지운다 | plan validity “대체 pair·폐기 근거 없음” |
+| D-27 AC18 표면 하한 | **AC18′ 정정** — 하한을 ΔV6.5 표면 목록 기준 실측 표로 고정. 구현은 그대로 구현자(BLOCKING) | AC18 “76자리 모두 마운트” ↔ ΔV6.5 선언 경계 “각 라우트의 스크롤 내용은 그 feature 컴포넌트 표면이 덮는다” 모순 |
+| (verify 5 잔여) EP-14 `probe.tsx` 기록 2자리 | **oracle 지정** — §10 EP-14 표에 oracle 칸이 없다 | §10 자리에 좌표가 없으면 닫힌 자리가 아니다(`docs/handoff/AGENTS.md §공통 V`) |
+| D-20~D-26 | **규범 불변** — 자리별 oracle 좌표만 고정(아래 표) | 사용자 요청 2026-12-01 “테스트 방법을 효율적으로” — 디렉토리 단위 oracle이 변이 1행에 3,694케이스를 돌렸다(verify 5 Review Signals) |
+
+#### EP-13″ — 기대값을 바꿀 수 있는 기존 oracle (추가 행 · D-28)
+
+설계 턴 재감사: `git log --reverse --format=%h ed0dc39a..HEAD --grep=0335`(얕은 클론 `--deepen=150` 뒤 20커밋) → 커밋마다 `M` 상태 테스트 파일 중 `ed0dc39a`에 있던 파일 → 지운 줄이 있는 hunk 전수(37 파일·커밋 쌍). EP-13·EP-13′ 행 · 0335가 만든 블록(`history-search` EP-7 · `navSections` D-016·D-017·ΔV2) · 픽스처 추가만(`viewportMount.testfixture` · `diffScrollCoordinator` `owner`) · lint·따옴표 변경(`7dd375a5` · `0d1ded27`) · 리팩터(`useSidebarSlots` 렌더 헬퍼)를 뺀 나머지가 아래 5행이다.
+
+| 위치 | 바뀌는 기대 | 근거 |
+|---|---|---|
+| `scripts/measure-spinner-perf.test.mjs` | 신 마크업 = 감싸개 `<span data-spark-spinner>` 1 + 루트 `<svg viewBox="0 0 100 100">` 5 · 신 페이지 `<svg>` 수 = 인스턴스 × 5 | EP-4 ⑦~⑪ 마크마다 루트 svg |
+| `TranscriptView.harness.test.ts` | 실행 중 상태 줄의 스피너 1개를 `svg` 수가 아니라 스피너 감싸개(`data-spark-spinner` · OpenCode `data-component="opencode-spinner"`) 수로 센다 | EP-4 ⑦~⑪ |
+| `TurnOutputCards.test.ts` | 스피너 표지 문자열 `viewBox="0 0 100 100"` → `data-spark-spinner`(인스턴스당 1) | EP-4 ⑦~⑪ |
+| `ScrollController.interaction.test.ts` | 스크롤 프레임마다 측정 → 프레임 측정 0 · `scrollend` 1회 · 언마운트 1회 | EP-5 ③ |
+| `shared/errors/reportSites.registry.test.ts` | `sessionsStore.ts` 오류 보고 자리 줄 번호(213 → 224)와 새 자리 1(254) | D-019 `loadAll` 추가 |
+
+- 기대의 강도는 줄지 않았다: 마크 수는 `statusLine.render.test.ts`(EP-13 행)가 마크별로 잠그고, 스피너 개수는 인스턴스 단위로 세며, `ScrollController`는 측정 시점을 더 좁게 단언한다.
+- 이 표 밖의 기존 기대값 변경은 계속 PLAN_GAP이다.
+
+#### D-29 — VP-30′ 등록 변이 이관
+
+ΔV6(K표 — “이 밖의 측정값은 기록만 한다”)와 ΔV6.4(AC16′ 화소 동일성)가 M6의 alpha 판정과 M7 ≤10을 대체했다. 두 변이가 재던 것은 지금 다음 좌표가 잰다.
+
+| 원 변이 | 이관 pair | 좌표 | 근거 |
+|---|---|---|---|
+| 투명 배경 1개 — 소스 | VP-36 (R7) | `check-compositor-rules.test.mjs` ‘R7 scroll boxes need an opaque background…’ · `gate:node scripts/check-compositor-rules.mjs`(EP-15 76자리 배경 제거마다 red — verify 4 `sweep-renderer` EP15-* 76/76 · verify 5 재실행 76/76) | R7이 같은 규칙을 소스에서 막는다(AC16) |
+| 투명 배경 1개 — 실행 | VP-12 (K1) | `check-scroll-surfaces.test.mjs` ‘K1 scroll rect and K2 forced layer are violations unless registered’(`RepaintsOnScroll` 입력) · `canary` 표면(둥근 클립 아래 투명 스크롤 상자 → K1 violation) | 투명 상자의 결과는 메인 스레드 스크롤 영역(K1)이다 |
+| RasterTask 11 | VP-12 (K4) | `check-scroll-surfaces.test.mjs` ‘K4 raster outside row mounts above control × 3 + 5 is a violation’(한도 8에서 통과 · 9에서 위반) | ΔV6 K4가 M7 ≤10을 대체 |
+
+- **MD-09 (CHANGED)**: “판정부 + M3′·M6·M7·표면 하한” → “판정부(K1~K5) + M3′ + 표면 하한(AC18′)”. M6은 상자 수 하한만 남고 alpha 판정·M7은 지운다(대체: AC16′·K1·K4).
+- **VP-30′ 등록 변이 (CHANGED)**: “V1 변이 + 투명 배경 1개 · RasterTask 11 · 표면 하한 미달” → “V1 변이 + 표면 하한 미달(AC18′ — 표면 하나를 하한 − 1로)”. 앞의 둘은 위 표로 이관.
+
+#### AC 변경
+
+| AC | 동작 기준 | 검증 수단 | 프로덕션 도달 경로 |
+|---|---|---|---|
+| AC18′ (CHANGED — AC18 대체) | ① `check-scroll-surfaces` 표면 목록(`SURFACES`)의 모든 표면이 기록·측정 상자·휠 이동을 낸다(현행 `coverageErrors`). ② `check-scroll-surface-colors`가 표면마다 0335가 불투명 배경을 준 스크롤 상자(`scroll-surface`·`scroll-surface-tint`·`[&_pre]:scroll-surface`의 `pre`) 수를 세어, 테마마다 아래 하한 이상이 아니면 exit 1. ③ ΔV6.5 경계 밖 EP-15 자리(S17·S18·S20~S22·S24·S26의 대부분)는 R7(VP-36)만 판정한다 | `judgeColors` 하한 입력(`check-scroll-surface-colors.test.mjs` — 하한 그대로 통과 · 하한 − 1 실패 · 표면 기록 없음 실패) · Electron `check-scroll-surface-colors` | 표면 마운트 → `__surfaceBoxes` → 판정 |
+
+하한 표(설계 턴 실측 2026-12-01 — `check-scroll-surface-colors` 전 표면 1회, light·dark 같은 수). 표면 하나의 실행 1회 기준이다. 지금 `COLOR_SURFACES`(`check-scroll-surface-colors.mjs:18-22`)는 `SURFACES`에 이미 있는 `chatTile`·`chatTile-*` 7개를 다시 붙여 30표면을 돈다 — 도구 출력 `상자 82개` = (고유 23표면 31 + 중복 7표면 10) × 2. ②는 표면마다 한 번 판정하므로 구현자는 목록의 중복을 없앤다.
+
+| 표면 | 하한 | 표면 | 하한 | 표면 | 하한 |
+|---|---:|---|---:|---|---:|
+| `claude-code` | 3 | `gitSplit` | 2 | `chatTile` | 1 |
+| `claude-work` | 2 | `artifactCode` | 1 | `chatTile-plan` | 2 |
+| `opencode-code` | 2 | `artifactMarkdown` | 1 | `chatTile-subagent` | 1 |
+| `nav` | 1 | `plan` | 1 | `chatTile-task` | 2 |
+| `allSessions` | 1 | `composer` | 1 | `chatTile-diff` | 2 |
+| `projects` | 1 | `settings` | 1 | `chatTile-process` | 1 |
+| `artifacts` | 1 | `settingsRail` | 1 | `chatTile-source` | 1 |
+| `gitInline` | 2 | `installLog` | 0 — 상자가 `bg-bg`(불투명 토큰)이라 셀 대상 아님. ①이 그 스크롤 상자를 본다 | — | — |
+
+- 선언 경계(추가 — 실측): 같은 실행에서 `settings` dark가 397/380,376 px(0.104%)로 AC16′ 경계를 한 번 넘었다. `--surfaces settings` 단독 2회는 차이 0(가장자리만). 전 표면 연속 실행에서만 난 값이라 판정 결과로 쓰지 않고, 재현 여부는 구현자가 전 표면 실행으로 다시 본다 — 다시 나면 AC16′ 현재 결함이다.
+- AC 분모 19 그대로(AC18 → AC18′).
+
+#### §10 변경 — 자리별 oracle 좌표 (D-20~D-27 · EP-14)
+
+verify가 변이 1행마다 이 파일만 돌리면 된다. 디렉토리 단위 oracle은 쓰지 않는다. Electron은 배선 확인 1회만 둔다.
+
+| 이슈 / 자리 | 직접 oracle(파일 · 입력) | 실행 명령 |
+|---|---|---|
+| D-20·D-21 R7(`check-compositor-rules.mjs` `lacksOpaqueBackground`) | `check-compositor-rules.test.mjs` — `md:overflow-auto lg:bg-bg` red · 템플릿 `` `overflow-auto ${x}` `` red · `` `${x} overflow-auto bg-bg` `` 통과 · 배경 없는 `overflow-auto!`·`!overflow-auto` red(토큰을 못 읽은 overflow는 red — EP-11 fail-closed) | `node --test scripts/check-compositor-rules.test.mjs` |
+| D-22 ΔV4 정밀 기준점 `TranscriptViewport.tsx:385`·`:392`(당김 시작) · `:750`·`:1144`(배치 측정 직전) | `TranscriptViewport.anchorCost.test.ts` — 자리마다 그 경로로 가는 입력 1개 뒤 `captureAnchor` 둘째 인자가 `undefined`(정밀). 가벼운 기준점(`null`)이면 실패 | `vitest run <그 파일>` |
+| D-23 D-018 화면 항목 14 | `navSections.render.test.ts`(화면 — 발췌·`<mark>` · 작업 폴더 · 빈 상태 2 · 고정 표시 · `divide-y` · 위치 전달) · 신규 `AllSessionsView.focus.test.ts`(고정됨 탭에서 고정 해제 → 탭 초점, `installFakeDom`) · 신규 `useBodySearch.test.ts`(가짜 시계 — 149ms 요청 0 · 150ms 요청 1 · 질의 그대로 전달 · 늦은 응답 폐기 · 질의가 바뀐 뒤 옛 결과 null) | `vitest run <세 파일>` |
+| D-24 VP-39 · D-019 재조회 | 신규 `useAllSessions.test.ts` — `allIds`와 `recentIds`를 다른 집합·순서로 채워 목록이 `allIds` 순서 · `recentIds` 변경 → `loadAll` 재호출 1 | `vitest run <그 파일>` |
+| D-25 이력 판정식 | 판정식을 `scripts/transcript-history/judge.mjs`로 옮겨 export(`check-transcript-history.mjs`는 import — 같은 판정) · 신규 `scripts/check-transcript-history-judge.test.mjs` — `prevented: true` 휠 · 붙는 프레임 1.5px · 프레임 간 한 칸 + 2px · 총 이동 한 칸 + 2px 어긋남 · `expired`·`reverse` 휠 전 위치를 이벤트 `scrollTop`로 잡으면 어긋나는 기록 → 각각 false, 경계 값은 true | `node --test scripts/check-transcript-history-judge.test.mjs` · 배선은 Electron `check-transcript-history` 1회 |
+| D-26 EP-2 연쇄 대체 2 | Claude `Timeline.viewport.test.ts` · OpenCode `Timeline.render.test.ts` — 스크롤 상자 클래스에 `overscroll-y-contain` | `vitest run <두 파일>` |
+| D-26 EP-4 ①~⑥·사본 | 신규 `shared/ui/ShimmerText.render.test.ts`(사본 `aria-hidden="true"` · 텍스트 1회 · 사본에 `className` 전달 · `active={false}`면 창 없음) · 신규 `features/chat/components/shimmerSites.render.test.ts`(①~⑤ 자리마다 실행 중 → 창 1 · 완료·오류 → 0) · ⑥ `ConversationStatusLine` 렌더(warn·danger에 `ring-4 ring-current/15`) | `vitest run <그 파일들>` |
+| D-27 AC18′ ② | `check-scroll-surface-colors.test.mjs` — `judgeColors(records, floor)`: 하한 그대로 통과 · 한 표면 하한 − 1 실패 · 하한 표에 있는 표면의 기록 없음 실패 | `node --test scripts/check-scroll-surface-colors.test.mjs` · Electron 1회 |
+| EP-14 `right-panel/probe.tsx` LoAF 기록 2자리(관찰자 등록 · 항목 변환) | `check-right-panel.test.mjs` — `passesRightPanel`가 `long-task-observation` 행에 `longAnimationFrame` 배열과 항목마다 `scripts[]`(`sourceURL`·`sourceFunctionName`·`invoker`)가 없으면 false. 빈 배열은 통과(장기 작업이 없으면 항목도 없다) | `node --test scripts/check-right-panel.test.mjs` |
+
+- 선택 적대 증거(자리마다 한 항): `lacksOpaqueBackground`의 `startsWith` 항 제거(D-20) · 토큰을 못 읽었을 때 `false` 반환 유지(D-21 — 지금 코드가 이 변이 상태다) · `:385` 둘째 인자 `null`(D-22, 나머지 세 자리 같음) · `useBodySearch` `cancelled` 검사 제거(D-23) · `useAllSessions` `allIds` → `recentIds`(D-24) · 판정식 `prevented` 항 제거(D-25) · `ShimmerText` 사본 `aria-hidden` 제거(D-26) · 하한 표 한 표면 +1(D-27 — 실측 위라 red) · `probe.tsx` `scripts: []`(EP-14).
+- verify 5 메타의 Electron 잔여 7행은 위 좌표로 옮긴다: `H-prior-rm`·`H-follow` → D-25 단위 · EP-14 2자리 → `check-right-panel.test.mjs` · EP-5 ⑦ → `check-composer-align`(Electron 17s) · D-030 → `check-list-attach --surfaces list-skills-2001`(14s) · EP-4 ⑭ → `check-indicator-look`(10s).
+
+#### V 변경 (ΔV10)
+
+| Node / Pair | provenance | 증거 |
+|---|---|---|
+| R-18 · AT-18 (AC18′) | CHANGED | `judgeColors` 하한 입력 · Electron `check-scroll-surface-colors` |
+| MD-09 · UT-09 / VP-30′ | CHANGED(M6 alpha·M7 삭제 · 등록 변이 정정) | `check-scroll-surfaces.test.mjs` · `check-scroll-surface-colors.test.mjs` |
+| VP-12 · VP-36 | CHANGED(D-29 이관 증거 받음) | 위 이관 표 |
+| VP-13 (EP-14) | CHANGED(기록 자리 oracle) | `check-right-panel.test.mjs` |
+| VP-15 · VP-15′ | CHANGED(EP-13″) | EP-13″ 5행 |
+| 그 밖 V1~ΔV9 pair | INHERITED · REGRESSION | verify 5 §2 |
+
+- 운영 gate: §7-A 그대로 + 이번 변경 산출물의 Electron 1회씩 — `check-scroll-surface-colors` · `check-transcript-history` · `check-right-panel` · `check-composer-align` · `check-list-attach --surfaces list-skills-2001` · `check-indicator-look`.
+- 구현 의무(r6): D-20~D-27 · EP-14 판정 · `judgeColors` 하한 · 이력 판정식 분리. 앱 동작 변경은 D-21(검사기)뿐이다.
+
+#### ΔV10 self-review
+
+- `ACTIVE 결정 ↔ AC` 대조: 충돌 0 — D-013(불투명 배경)↔AC16′·AC18′ ② · D-004(renderer 전체)↔AC18′ ③(경계 밖 자리는 R7이 소스 전체를 본다) · D-018·D-019↔D-23·D-24 좌표.
+- AC18′ ↔ ΔV6.5 경계: 같은 표면 집합을 말한다(`SURFACES` 28 중 진행 표시 4·대조군 1을 뺀 23 = 하한 표 23행).
+- 하한 합 검산: 표 23행 = 3+2+2+1+1+1+1+2 · 2+1+1+1+1+1+1+0 · 1+2+1+2+2+1+1 = 13 + 8 + 10 = 31 — 도구 로그의 표면별 `boxes` 줄(첫 실행분)과 같다.
+- 새 열거 항목의 출처: EP-13″(EP-13 원문) · D-29 이관(plan validity) · AC18′(AC18 ↔ ΔV6.5) · EP-14 좌표(§10 좌표 규칙) — 모두 plan 내부 정합.
 
 ## [구현자 기입] 설계 리뷰 (r1)
 
