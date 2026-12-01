@@ -310,3 +310,121 @@
 - 상태: FAIL · verify 2회째. 라운드 2 → 3, 다음 주체 구현자.
 - 다음 단계: 구현자가 D-10·D-11(판정 도구와 그 순수부 입력). verify 3은 창 밖이고, ⑦ 범위는 이번 diff + V1~ΔV6.6 전수 잔여다.
 - 0331·0332 보류(D-005 “0335 먼저”)는 0335 PASS까지 그대로다.
+
+## verify 3 — FAIL
+
+**판정: FAIL.** verify 2의 D-10·D-11은 닫혔다 — 위상 600·1400 제거(X3f·X3g)가 Electron `beacon-phases 6 → 5`로, 허용 0.06·0.05(X4·X5)가 순수부 허용 경계 케이스로 red다. 막는 것은 r3가 새로 쓴 위상 대조 조건의 한 항이다. `judge.mjs:179`의 `got.every((t, i) => t === beaconPhases[i])` 항을 지워도 순수부 테스트가 green이다(V3-ph-every, D-12). 순수부 입력은 위상을 빼기만 하고 같은 개수의 다른 위상으로 바꾸지 않아, 길이 항만으로 모든 입력이 갈린다. 운영 gate와 Electron `check-indicator-look`은 green이다. V1~ΔV6.6 ⑦ 전수 잔여는 세 번째로 이월된다(막는 발견이 있어 넘길 수 있다).
+
+### 메타
+
+| 항목 | 값 |
+|---|---|
+| 일자 | 2026-12-01 |
+| 대상 커밋/range | r3 구현 `dea56074`(scripts 3파일 · 앱 코드 변경 0). gate는 브랜치 HEAD `dea56074`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | verify 2 기준 그대로 — 이번 라운드 규범 변경 없음 |
+| V mode / 유효 V | `Baseline V` + `Delta V` / `V1 + ΔV1 … ΔV9` |
+| 라운드 | 3 → 4 |
+| 상태 | FAIL |
+| 확장 창 | verify 3회째 — 창 밖(ΔV9는 verify가 연 ΔV라 사용자 결정 창 연장 없음) |
+| 독립 축(⑥) | 1축 1입력 — 위상을 빼지 않고 같은 개수의 다른 값으로 바꾼 캡처: 드라이버 `electron-main.mjs:12` 1120 → 1000(X11, Electron). `FAIL beacon-phases all 6.0 · 6.0` exit 1 — production 판정은 잡는다. 이 축이 D-12의 순수부 입력 공백을 드러냈다([`verify-r3/axis-x11-electron.txt`](verify-r3/axis-x11-electron.txt)) |
+| 열거 sweep(⑦) | 이번 diff가 닿은 항목 — `judge.mjs` 위상 행 조건의 항(길이 R3-ph-len · 집합 V3-ph-every) · 정렬(V3-ph-sort) · 대상 캡처(V3-ph-base) · 결정 값(R3-ph-const) · 행 고정(R3-ph-row) · 배선(R3-ph-wire) + 직전 실패 4행 + ④ 재실행. **전수 잔여: V1~ΔV6.6 열거 항목 전부(verify 1 메타 목록 그대로)** — EP-1~EP-9 · EP-11(′) · EP-12(′) · EP-13(′) · EP-14 · EP-15(76자리) · EP-16 · EP-17의 자리·규칙 칸 분기, VP-01~VP-41 등록 변이. 이번에도 돌지 않았다 |
+| 발견 분류 | 이행 1(D-12) · 현재 0 · 확장 0 · 경계 0 · 비귀속 0 |
+| 리뷰 필요 여부 | **필수** — verify 3회째 비PASS(아래 Review Signals) |
+| 구현 주체·문맥 | 설계자 = 구현자(r3) = 검증자(Claude) |
+
+### 0. 기준선 / plan validity
+
+- r3 커밋 `dea56074`의 `plan.md` 변경은 `[구현자 기입] r3` 절 추가뿐이다. 같은 커밋이 INDEX의 0337 행도 고쳤다(커밋 본문에 적힘) — 0337 r3 보드 갱신이라 0335 기준선과 무관하다.
+- r3 diff: `judge.mjs`(`BEACON_PHASES` · `beacon-phases` 행) · `check-indicator-look.mjs`(옵션 전달) · 순수부 테스트 3건. MD-09 자리 “`electron-main.mjs:12` 위상 목록”은 이제 판정 쪽 결정 값과 대조된다 — 자리 목록 변경 없음.
+
+### 1. 증거 재측정 — 고장 이력
+
+- 하네스: 단위는 `mutate.py`(`node --test` · vitest), Electron은 `verify-r3/run-electron.py`(고침 → `check-indicator-look` → 원복, FAIL 줄 기록). spec·결과 [`verify-r3/`](verify-r3/). 원복 `# 원복 확인: 모든 파일 원문 그대로` · Electron `git status` 0.
+- 하한: ① ΔV9 등록 변이(G-a~e · B1 · B2 · C1 · L1~L7 · E1a~e · B8a~d) · ② D-10(X3f·X3g) · D-11(X4·X5) 인용 · ③ verify 2 `못 잡음` 5 + `동치` 1 · ④ 판정 파일이 바뀌어 `check-indicator-look` 행 전부(B8a~d · X3e · X9 · X10)와 단위 spec 전부 · ⑤ X1·X2 · ⑥ 메타 · ⑦ 메타. LA1(`check-list-attach`)은 oracle·자리 모두 이번 diff 밖이라 재실행하지 않았다.
+
+| ID | 자리 | 종류 | 직전 결과 | 결과 | 근거 | 분류 |
+|---|---|---|---|---|---|---|
+| X3f · X3g | `electron-main.mjs:12` 위상 600 · 1400 제거 | 제거 | 못 잡음 | **잡음 2** | Electron `FAIL beacon-phases all base 6.0 · current 5.0` | — (D-10 닫힘) |
+| X4 · X5 | `judge.mjs` 허용 0.03 → 0.06 · 0.02 → 0.05 | 다른 값 | 못 잡음 | **잡음 2** | 'AC6″: scale ±0.03 and opacity ±0.02 are the pass boundary on both sides' | — (D-11 닫힘) |
+| X3 | 위상 `[0, 1400]` — `node --test` oracle | 제거 | 못 잡음 | 못 잡음 | 드라이버는 Electron 전용 — 판정은 X3e·X3f·X3g Electron 행 | 분류 없음(verify 2와 같음) |
+| R3-ph-const · R3-ph-row · R3-ph-len · R3-ph-wire | 결정 값에서 600 제거 · 행 `ok: true` · 길이 항 제거 · 드라이버 옵션 `undefined` | 제거·고정값 | — | 잡음 4 | 'AC6″: the pulse is judged at every decided phase…' · '…judges the capture against BEACON_PHASES' | — |
+| **V3-ph-every** | `judge.mjs:179` `got.every((t, i) => t === beaconPhases[i])` 항 제거(길이 항만 남김) | 제거 | — | **못 잡음** | `node --test` fail 0 — 순수부 입력은 위상을 빼기만 해 길이 항이 모두 가른다. 같은 개수의 다른 위상(⑥ X11 형태)이 이 변이 아래에선 통과한다 | **이행 → D-12** |
+| V3-ph-sort | `.sort((a, b) => a - b)` 제거 | 제거 | — | 못 잡음 | 위상 키는 정수 문자열이라 `Object.keys`가 오름차순으로 낸다(ECMAScript 정수 인덱스 순서) — 정렬 결과 같음 | 동치 |
+| V3-ph-base | 대상 `current.beacon` → `base.beacon` | 맞바꿈 | — | 못 잡음 | 드라이버가 두 트리를 같은 `PHASES` 반복으로 찍는다(`electron-main.mjs:47-56`) — 두 키 집합이 늘 같다 | 동치 |
+| J5 | 기록 없을 때 배율 폴백 | 다른 값 | 동치 | 동치(green) | verify 2 근거 그대로 | 동치 |
+| B8a~B8d · X3e · X9 · X10 | `app.css` 경고등 변이 4 · 위상 `[0, 1400]` · `linear` · 40% → 50% | — | 잡음 | 잡음 7 | Electron FAIL 줄 — B8a `beacon-opacity` 6위상 1.0 · X3e `beacon-phases 6 → 2` 등 | — |
+| 나머지 단위 29행 | G-a~e · B1 · B2 · C1 · L1~L7 · E1a~e · X1 · X2 · J1~J4 · X6 · X8 | — | 잡음 | 잡음 | `red → green` 0 | — |
+| X11 | 드라이버 위상 1120 → 1000(⑥) | 다른 값 | — | 잡음 | Electron `FAIL beacon-phases all 6.0 · 6.0` | — (⑥) |
+
+- 검산: 50행 = 단위 40(잡음 35 · 못 잡음 5 = 이행 1 · 동치 3 · 분류 없음 1) + Electron 10(잡음 10, X11 포함).
+- 구현자 sweep 47행과의 차이: V3-ph-every · V3-ph-sort · V3-ph-base는 구현자 spec에 없다 — r3가 만든 조건의 항 중 길이 항만 심었다.
+
+### 2. V-pair closeout
+
+| Pair | 결과 | 근거 |
+|---|---|---|
+| UT-33″ (MD-33″) | PASS | G1~G3 · B1 · B2 · C1 red(재실행) |
+| UT-34 (MD-34) | PASS | L1~L7 · E1a~e · X1·X2 red |
+| IT-33″ (AR-33″) · AT-17 | PASS | verify 2 좌표 — r3 diff 밖(oracle `check-list-attach` 불변) |
+| UT-09 / VP-30′ (MD-09) | **PAIR_FAIL** (root) | D-12 — 위상 대조의 집합 항이 순수부에서 잠기지 않음 |
+| VP-06 (R-06 ↔ AT-06, AC6″) | PASS | `check-indicator-look` exit 0 · ok 30행(곡선 12 + `beacon-phases all 6 · 6`) · B8a~d · X9 · X10 · X3e~g · X11 Electron red — production 판정은 위상 대체까지 잡는다 |
+| 그 밖 V1~ΔV8 pair(INHERITED · REGRESSION) | 미판정 — ⑦ 잔여 | vitest 필터 없음 · `node --test` green. 독립 판정은 ⑦ 전수 뒤 |
+| VP-14 (AC14) | 사람 실기 대기 | Windows 설치본 |
+
+- AC: ✅ AC1′·AC2′·AC3·AC4·AC5·AC6″·AC7′·AC8′·AC10·AC12·AC16′·AC17″·AC18·AC19·AC21 = 15 · ⚠️ AC11 · AC13 · AC14 · AC15 = 4 — 합 19. 커밋 `dea56074` `Criteria-Met: 15/19` · INDEX와 같다. D-12는 판정 도구 순수부의 항 잠금이라 AC6″ 관측 판정을 바꾸지 않는다.
+
+### 3. 현재 변경의 운영 gate
+
+브랜치 HEAD `dea56074` — 0337 verify 3과 공용 1회(변이 실행과 겹치지 않게). 관측은 [0337 verify 3 §3](../0337-mcp-failure-nonblocking/verify.md)과 같다.
+
+| Gate | 결과 | 관측 |
+|---|---|---|
+| 가드 6종 | PASS | append-only 2553 files · doc-inventory ok · product-naming 2971파일·허용 7 · test-budgets 18 suites · ui-thread OK · compositor-rules 발견 4·허용 4 |
+| `eslint ./src ./scripts`(`--fix` 없이) | PASS | 0 error · 19 warning — r3가 바꾼 scripts 3파일 경고 0 |
+| `npm run typecheck` | PASS | exit 0 |
+| `vitest run`(필터 없음) | PASS(기준선 분리) | 1,203파일 중 1 failed / 11,443케이스 중 8 failed — 전부 `claude-input.cli.integration.test.ts`(uid 0 root CLI) |
+| `node --test scripts/*.test.mjs` | PASS | `# tests 1272 · # pass 1272 · # fail 0` — r3 순수부 3건 포함 |
+| `electron-vite build` · `smoke-hosts` · `smoke-preload` | PASS | exit 0 |
+| Electron `check-indicator-look` | PASS | exit 0 · ok 30행 · FAIL 0([`verify-r3/gate-indicator-look.txt`](verify-r3/gate-indicator-look.txt)) |
+| 작업 트리 | 변화 없음 | `git status` — `verify-r3/` 외 0 · 기준 worktree 정리됨 |
+
+- Electron 판정 나머지 3종(`check-list-attach` · `check-scroll-surfaces` · `check-scroll-surface-colors`)은 r3 diff가 닿지 않아 다시 돌리지 않았다 — verify 2 관측 유지.
+
+### 4. Repository operation checks
+
+- INDEX 대상 커밋: verify 2 `97d7122e` 확인 · r3 `dea56074` 기입(`git cat-file -t` commit · `origin/main` 조상 아님).
+- `[구현자 기입] r3` 7필드 모두 있다. 강제 지점 표 UT-09 3/3은 MD-09 자리 전부를 담는다.
+- trailer: `dea56074` → Agent·Handoff·Status(implemented)·Criteria-Met(15/19)·Criteria-Pending·Verified-By(pending)·Co-Authored-By·Claude-Session.
+
+### 5. Finding disposition
+
+| # | finding | 분류 · 근거 | disposition | 후속 |
+|---|---|---|---|---|
+| D-10 | 위상 목록 미잠금 | 이행 | 닫힘 | X3f · X3g Electron red |
+| D-11 | 허용 경계 입력 없음 | 이행 | 닫힘 | X4 · X5 red |
+| D-12 | `beacon-phases` 행의 집합 항(`every`)이 순수부에서 잠기지 않음 — 지워도 `node --test` green(V3-ph-every) | 이행 — AC6″ “위상 0·300·600·900·1120·1400ms마다” · D-10 후속 “기록된 위상 집합을 결정 목록과 대조” | BLOCKING | 구현: 같은 개수의 다른 위상(예: 1120 → 1000) 입력 → `beacon-phases` ok false |
+
+### 발견 원장 — verify 3
+
+| ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
+|---|---|---|---|---|---|
+| D-10 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행(X3f · X3g) |
+| D-11 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행(X4 · X5) |
+| D-12 | BLOCKING | — | 열림 | — | 새 실행(V3-ph-every · X11) |
+
+- F(3) = 1(D-12). D-12의 자리는 r3가 새로 쓴 줄이라 `직전 기록`은 `—`다.
+
+### Review Signals
+
+| 리뷰 필요 여부 | 근거 | 검토할 질문 |
+|---|---|---|
+| **필수** | verify 3회째 비PASS(`docs/handoff/AGENTS.md §handoff-review 트리거`) | r2·r3 두 구현 턴이 연달아 자기가 새로 쓴 판정 조건의 항 일부에만 변이를 심었다(r2: 위상 목록·허용 경계, r3: 길이 항만). 구현 sweep이 새로 쓴 조건의 항마다 제거 변이를 심도록 왜 걸러내지 못했는가. 또 막는 발견이 있으면 ⑦ 전수 잔여를 넘길 수 있다는 규칙 때문에 V1~ΔV6.6 잔여가 세 회차 연속 돌지 않았다 — 잔여가 굶지 않게 할 장치가 필요한가 |
+
+- 사실: 독립 축(⑥) 1입력이 D-12를 드러냈다(production 판정은 잡고 순수부만 못 잡음). 같은 종류 — 새 판정 조건의 항 잠금 공백 — 가 r2(D-10·D-11)와 r3(D-12)에서 이어졌다.
+- 사실: ⑦ 전수 잔여는 verify 1·2·3 모두 이월됐다. 열거 항목 수(EP-15만 76자리)와 Electron 판정 시간(1회 수 분) 때문이다.
+
+### 결론
+
+- 상태: FAIL · verify 3회째. 라운드 3 → 4, 다음 주체 구현자(Claude). 리뷰 필수 — 다음 재구현 전에 `handoff-review`를 한다.
+- 다음 단계: review 뒤 구현자가 D-12 입력을 더한다(코드 변경 예상 0). verify 4의 ⑦ 범위는 이번 diff + V1~ΔV6.6 전수 잔여다.
+- 0331·0332 보류(D-005 “0335 먼저”)는 0335 PASS까지 그대로다.
