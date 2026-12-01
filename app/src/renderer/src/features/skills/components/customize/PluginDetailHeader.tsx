@@ -34,7 +34,7 @@ export function PluginDetailHeader({
         data-plugin-detail-icon=""
         className="col-start-1 row-span-2 row-start-1 flex items-center self-center"
       >
-        <Icon name={icon} size={20} className="shrink-0 text-ink2" />
+        <Icon name={icon} size={40} className="shrink-0 text-ink2" />
       </div>
       <div data-plugin-detail-title="" className="col-start-2 row-start-1 min-w-0">
         <h2 className="m-0 min-w-0 break-words text-heading text-ink">{title}</h2>
