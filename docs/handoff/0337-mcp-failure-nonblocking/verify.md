@@ -190,3 +190,142 @@
 - PLAN_GAP: D-5 → VP-08·VP-10·VP-11 · D-6 → VP-04 · D-7 → VP-05 · D-8 → VP-06.
 - AC: ✅13 · ⚠️1 · ❌0 = 활성 14 · AC11 보류.
 - 다음 단계: 설계자가 D-5~D-8을 ΔV2로 고정(별도 설계 커밋) → 구현자는 D-1~D-4 입력과 채택된 확장 입력을 더한다. D-006은 사용자 결정.
+
+---
+
+## verify 2 — FAIL
+
+**판정: FAIL.** verify 1의 이행 결함 D-1~D-4와 PLAN_GAP D-5~D-8은 모두 닫혔다(인용 변이 red · ΔV2 정정·채택·경계). 그러나 ΔV2가 새로 열거한 EP-6′의 규칙 칸 항 셋과 자리 하나가 잠기지 않았다 — ⑦ `clientKey` 일치 항(D-10) · ⑧ `draft:` 접두 항(D-11) · ⑨ "세션 없음" 항(D-12) · ⑩ 구독 훅이 좌표 테스트에서 mock돼 실행 구간 밖(D-13). 모두 규칙 칸·자리 원문을 인용할 수 있는 이행 결함이라 구현자가 입력을 더한다. 운영 gate는 green(기준선 분리), AC는 ✅14 · ⚠️1(AC12 실기) / 활성 15로 자기보고와 같다.
+
+### 메타
+
+| 항목 | 값 |
+|---|---|
+| 일자 | 2026-12-01 |
+| 대상 커밋/range | ΔV2 설계 `ad493988` · r2 구현 `d93bd427`(테스트 5파일). gate는 브랜치 HEAD `db2ac8cb`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | V1 `c743d50d`·`2cda1672` · ΔV1 `495fef97` · ΔV2 `ad493988` |
+| V mode / 유효 V | `Baseline V` + `Delta V` / `V1 + ΔV1 + ΔV2`(메타 정정 확인) |
+| 라운드 | 2 → 3 |
+| 상태 | FAIL |
+| 확장 창 | verify 2회째 — 창 안. ΔV2의 사용자 결정 노드(R-03·AT-03 — D-008)는 이 verify부터 2회 동안 창 안 |
+| 독립 축(⑥) | 1축 2입력 — 세션 전 실패를 `error`가 아니라 `turn.aborted`로 끝냄(PROBE-A: `/new/<키>`로 replace + `agentKindLocked` true) · `/new/<키>`에서 재전송이 다시 실패(PROBE-B: navigate 0 · 활성 키 유지). 2/2 green, 발견 0 |
+| 열거 sweep(⑦) | ΔV2 범위 — EP-6′ ①~⑩ 자리·규칙 칸 항(항마다 1변이: ② N2 · ③ E6-2a·b · ④ E6-4 · ⑤ E6-3·E6-3b·N5 · ⑥ E6-7 · ⑦ E6-5·N7-prefix·N7-client · ⑧ E6-6a·N6-6c·N6-6d·N8-e·N8-prefix · ⑨ E6-8·E6-9·N9-prefix·N9-e·N9-session·N9-count · ⑩ N10) · EP-2 ③′-a·b(E2-3a·b) · EP-3 ③′(E3-3d) · AC11′ 잠금 유지(N11 — r1.2가 지운 해제 코드 복원) + verify 1 50행·r2 3행 재실행 = 65행. 전수 잔여 0 |
+| 발견 분류 | 이행 4 · 현재 0 · 확장 0 · 경계 0 · 비귀속 0 |
+| 리뷰 필요 여부 | 불필요 — 아래 Review Signals |
+| 구현 주체·문맥 | 설계자 = 구현자(r2) = 검증자(Claude) |
+
+### 0. 기준선 / plan validity
+
+- r2 커밋 `d93bd427`의 `plan.md` 변경은 `[구현자 기입] r2` 절 추가뿐이다(헝크 1개, 522행부터 49줄). 규범 행은 `ad493988`만 바꿨다 — 기준선 성립.
+- ΔV2 정정 확인: 메타 `V mode`·`유효 V`가 `V1 + ΔV1 + ΔV2`로 갱신됐고, D-005 URL 조항은 AC10′로 대체(D-5 닫힘). D-008(사용자 “337 실패 잠금 유지”)이 D-006을 대체했다.
+- EP-6′ 자리 검색을 `site_census.mjs`로 다시 돌렸다 — 미분류 0 · 목록만 0(정의 줄 `:1758`·`:3451`·`:3462`는 `declaration` 참고 — 목록 범위가 본문까지 덮는다).
+- §10 좌표 실재: D-1 `excludes an OFF target still pending at the deadline` · D-2 '…mutation scope cannot be resolved (0337 EP-1 ⑦)' · ③′-b · EP-3 ③′ · AC10′·AC11′ 좌표 6개 모두 트리에 있다(`rg -n`).
+
+### 1. 증거 재측정 — 고장 이력
+
+- 하네스: `mutate.py` · spec·결과 [`verify-r2/`](verify-r2/) — oracle M(Claude·OpenCode 7파일, 76케이스) · R(렌더러 4파일 + `features/chat/store`, 510케이스). E2-5는 무한 반복이라 `timeout 45`(124 = red). 원복 `# 원복 확인: 모든 파일 원문 그대로`.
+- 하한: ① ΔV2 등록 변이 4(E2-3a · E2-3b · E3-3d · ΔV1 ③④⑤ 제거 E6-2b·E6-4·E6-3) · ② D-1~D-4·D-6·D-7 인용 변이(N1-2b · E1-7d · E6-6a·N6-6c·N6-6d · E6-9 · E3-3d · E2-3a) · ③ verify 1 `못 잡음` 5 · `동치` 5 · ④ oracle 5파일이 바뀌어 verify 1 50행 전부 · ⑤ E2-3a/E2-3b(적용 실패 두 방향) · ⑥ 메타 · ⑦ 메타.
+
+| ID | 자리 | 종류 | 직전 결과 | 결과 | 근거 | 분류 |
+|---|---|---|---|---|---|---|
+| N1-2b | `input-resources.ts:174` ② 시작 대기 초과 throw → `break` | 호출 대체 | — | 잡음 | 'excludes an OFF target still pending at the deadline' | — (D-1 닫힘) |
+| E1-7d | `adapter.ts:854` 범위 조회 실패 → 제외 0 | 빈 값 | 못 잡음 | **잡음** | '…mutation scope cannot be resolved (0337 EP-1 ⑦)' | — (D-2 닫힘) |
+| E6-6a · N6-6c · N6-6d | `activateDraft` 조건 전체 · 세션 항 · 이어가기 항 | 제거 | 못 잡음 · — · — | **잡음 3** | 'EP-6 ⑥ 세션이 생긴 키 · 이어가기 초안 키로 /new/<키>에…' | — (D-3 닫힘) |
+| E6-9 | `chatStore.ts:3455` 실패 초안 판정의 이어가기 항 | 제거 | 못 잡음 | **잡음** | 'AC13 이어가기 초안이 세션 없이 실패하면…' | — (D-4 닫힘) |
+| E3-3d | `channel.ts:495` 알려진 서버 → `[]` | 빈 값 | 못 잡음 | **잡음** | `opencode/v1/adapter.test.ts` 'judges a tool permission against every known server…' | — (D-6 닫힘) |
+| E2-3a · E2-3b | `mcp-control.ts:256` 항상 `applyFailed` · 항상 `unconfirmed` | 고정값 | 못 잡음 · 잡음 | **잡음 2** | 'treats a non-removal failure…(③′-b)' · 기존 ③′-a | — (D-7 닫힘) |
+| N11 | `chatReducer.ts` 세션 없는 실패 뒤 `agentKindLocked: false`(r1.2가 지운 해제 복원) | 호출 대체 | — | 잡음 | 3 failed — `chatReducer.draftLock` · `chatStore.agentKind` 'retains the lock after failure' · AC14 활성화 뒤 잠금 | — (AC11′) |
+| N2 · N5 · N8-e · N9-prefix | ② 경로 패턴 · ⑤ `failedDraftKey == null` 항 · ⑧ 엔트리 있음 항 · ⑨ 접두 항 | 다른 값·제거 | — | 잡음 4 | `useChatRouteSync.test.ts` 전용 URL 묶음 | — |
+| **N7-client** | `chatStore.ts:1309` ⑦ `getState().sessions[activeKey]?.clientKey === activeKey` 항 제거(활성 `draft:` 키면 재사용) | 제거 | — | **못 잡음** | 이어가기(fork) 초안의 첫 전송 입력이 없다 — 변이면 fork 초안 키가 새 키 대신 재사용된다 | **이행 → D-10** |
+| N7-prefix | ⑦ `activeKey.startsWith('draft:')` 항 제거 | 제거 | — | 못 잡음 | `clientKey`는 언제나 `draft:<uuid>` 값만 받는다(`chatStore.ts:1337·1354·1945·1951·2030·2039` 모두 `draftKey`) — `clientKey === activeKey`면 접두가 이미 참 | 동치 |
+| **N8-prefix** | `chatStore.ts:1761` ⑧ `!key.startsWith('draft:')` 항 제거 | 제거 | — | **못 잡음** | 확인 실행: `/new/__new__` 진입 입력을 임시로 더하면 원본은 `/new`로 replace, 변이는 `__new__`를 활성화(red) — 좌표 집합에 그 입력이 없다 | **이행 → D-11** |
+| **N9-session** | `chatStore.ts:3456` ⑨ `session.sessionId == null` 항 제거 | 제거 | — | **못 잡음** | 세션이 생긴 `draft:` 키가 활성인 채(성공한 첫 대화) 판정을 부르는 입력이 없다 — 변이면 그 키를 실패 초안으로 돌려준다(순수 셀렉터 출력이 갈린다) | **이행 → D-12** |
+| N9-e | ⑨ `!e` 항 제거 | 제거 | — | 못 잡음 | 활성 키는 엔트리와 함께만 바뀐다 — 엔트리 삭제 자리(`:865`·`:1369`·`:1676`)는 활성 키를 함께 옮기고 `pruneUnsentContinuityDrafts`(`:1805`)는 활성 키를 뺀다. 규칙 칸 ⑨에 없는 항 | 동치 |
+| N9-count | ⑨ `session.sendCount > 0` 항 제거 | 제거 | — | 못 잡음 | `sendCount` 쓰기는 초기 0(`chatReducer.ts:544`)과 `BEGIN_TURN` +1(`:1028`)뿐이고, 이어가기 아닌 `draft:` 엔트리는 모두 `BEGIN_TURN`으로 생긴다(`chatStore.ts:1355`·`:1952`) — 접두 항이 참이면 `sendCount ≥ 1` | 동치 |
+| **N10** | `chatStore.ts:3463` ⑩ 구독 훅 → `useChatStore(() => null)` | 고정값 | — | **못 잡음** | ⑩의 좌표 AC13(`useChatRouteSync.test.ts`)이 `useFailedNewChatDraftKey`를 셀렉터 재구현으로 mock한다(`:59`) — 자리가 실행 구간 밖 | **이행 → D-13** |
+| E1-2 · E1-3 · E3-2c · E3-2e · E3-4d | verify 1 동치 5행 | — | 동치 | 동치(green) | 코드 불변 — verify 1 근거 그대로 | 동치 |
+| 나머지 40행 | verify 1·r2 `잡음` 행 | verify 1과 같음 | 잡음 | 잡음 | `red → green` 0 | — |
+
+- 검산: 65 = 잡음 53 · 못 잡음 12(동치 8 · 이행 4). 동치 8 = verify 1의 5 + N7-prefix · N9-e · N9-count.
+- 확인 실행(임시 테스트, 실행 뒤 원복): PROBE-P `/new/__new__` — 원본 green · N8-prefix red. PROBE-S(성공한 첫 대화 뒤 `/new`)는 원본·N9-session 모두 green이라 화면 경로로는 아직 갈리지 않았다 — D-12의 근거는 규칙 칸 원문과 셀렉터 출력 차이다.
+
+### 2. V-pair closeout
+
+| Pair | 결과 | 근거 |
+|---|---|---|
+| VP-05 (MD-01 ↔ UT-01) | PASS | EP-1 ①~⑦ · EP-2 ③′-a·b — N1-2b · E1-* · E2-* red |
+| VP-06 (MD-02 ↔ UT-02) | PASS(REGRESSION) · 선언 경계 ④ | E3-2a·b·d · E3-4a~c red · D-8 형태는 경계 |
+| VP-03 (AR-01 ↔ IT-01) | PASS | E3-1 |
+| VP-04 (AR-02 ↔ IT-02) | PASS | E3-3a~d |
+| VP-02 (SD-01 ↔ ST-01) | PASS | E3-1b |
+| VP-01 (R-01 ↔ AT-01) | PASS | AC1~AC7 좌표 · E1-7d red |
+| VP-08 (R-03·MD-04) | PASS | AC10′ · AC11′(N11 red) · E5-1·E5-2 |
+| VP-11′ (MD-05 ↔ UT-05) | **PAIR_FAIL** (root) | D-10 · D-12 · D-13(⑦~⑩) |
+| VP-10′ (R-05 ↔ AT-05) | **PAIR_FAIL** — D-11(⑧) · BLOCKED_BY:VP-11′(⑦·⑨·⑩) | ①~⑥ red |
+| VP-09 (R-04) | NOT_REQUIRED(ΔV2) — 사람 실기 대기 | AC12 |
+
+- AC: `✅ 14 · ⚠️ 1 · ❌ 0 = 활성 15` — 커밋 `d93bd427` `Criteria-Met: 14/15` · INDEX 일치. D-10~D-13은 §10 자리·규칙 칸 항의 잠금이라 AC 동작 판정을 바꾸지 않는다.
+
+### 3. 현재 변경의 운영 gate
+
+[0335 verify 2 §gate](../0335-compositor-scroll/verify.md)와 같은 HEAD 실행.
+
+| Gate | 결과 | 관측 |
+|---|---|---|
+| 가드 6종 | PASS | append-only “no-copies ok · 2552 files” · doc-inventory “prose ok · links ok” · product-naming “2970파일 · 허용 7” · test-budgets “18 real-git suites ok” · ui-thread OK · compositor-rules “발견 4 · 허용 4” |
+| `eslint ./src ./scripts`(`--fix` 없이) | PASS | 0 error · 19 warning — 경고 파일 중 이번 handoff가 바꾼 파일 0 |
+| `npm run typecheck` | PASS | 3분할 오류 0 · exit 0 |
+| `vitest run`(필터 없음) | PASS(기준선 분리) | 1,202파일 중 1 failed · 1,197 passed · 4 skipped / 11,439케이스 중 8 failed — 전부 `claude-input.cli.integration.test.ts`: `--dangerously-skip-permissions cannot be used with root/sudo privileges`(uid 0). 그 파일은 `17377100..HEAD`에서 바뀌지 않았다(`git log` 0) — 환경 원인. 구현 보고의 `discovery-cache` 간헐 실패는 이번 실행에서 나지 않았다 |
+| `node --test scripts/*.test.mjs` | PASS | `# tests 1269 · # pass 1269 · # fail 0` |
+| `electron-vite build` · `smoke-hosts` · `smoke-preload` | PASS | exit 0 · “데이터 → 에이전트 기동 · 피어 · 창 포트 요청 · 에이전트 → 데이터 종료” · “require 는 electron 뿐 · 다리 `ooBridge` 노출(키 7)” |
+| 작업 트리 | 변화 없음 | 실행 뒤 `git status` — 이번 verify 문서·`verify-r2/` 외 0 |
+
+### 4. Repository operation checks
+
+- INDEX 대상 커밋: ΔV2 `ad493988` · r2 `d93bd427` 기입. `[구현자 기입] r2` 7필드 모두 있다(D-9 닫힘).
+- trailer: `d93bd427` → Agent·Handoff·Status·Criteria-Met·Criteria-Pending·Verified-By·Co-Authored-By·Claude-Session · `ad493988` → Agent·Handoff·Status(designed)·Co-Authored-By·Claude-Session.
+- 확인 실행 임시 테스트는 원본 파일로 되돌렸다(`git status` 앱 변경 0).
+
+### 5. Finding disposition
+
+| # | finding | 분류 · 근거 | disposition | 후속 |
+|---|---|---|---|---|
+| D-10 | EP-6′ ⑦ `clientKey` 일치 항이 잠기지 않음(N7-client) | 이행 — ⑦ 규칙 “그 엔트리의 `clientKey`가 같으면 그 키” · ΔV1 “이어가기 초안은 새 키” | BLOCKING | 구현: 이어가기 초안 첫 전송 → 페이로드 `clientKey`가 그 초안 키가 아님 |
+| D-11 | EP-6′ ⑧ `draft:` 접두 항이 잠기지 않음(N8-prefix) | 이행 — ⑧ 규칙 “`draft:` 접두 … 일 때만 활성화” | BLOCKING | 구현: `/new/__new__`(접두 없는 키) 진입 → 활성화 0 · `/new` replace |
+| D-12 | EP-6′ ⑨ “세션 없음” 항이 잠기지 않음(N9-session) | 이행 — ⑨ 규칙 “… 세션 없음 …” | BLOCKING | 구현: 세션이 생긴 `draft:` 활성 키 · inflight 아님 · `sendCount > 0` → `failedNewChatDraftKey` null |
+| D-13 | EP-6′ ⑩ 구독 훅이 좌표 테스트에서 mock돼 실행 구간 밖(N10) | 이행 — ⑩ 자리 “판정 값을 셸에 전달 \| AC13” · §공통 V 실행 구간 | BLOCKING | 구현: 실제 `useFailedNewChatDraftKey`를 렌더해 store 변화가 값으로 오는 좌표 |
+
+### 발견 원장 — verify 2
+
+| ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
+|---|---|---|---|---|---|
+| D-1 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행(N1-2b) |
+| D-2 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행(E1-7d) |
+| D-3 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행(E6-6a·N6-6c·N6-6d) |
+| D-4 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행(E6-9) |
+| D-5 | PLAN_GAP | 열림 | 닫힘 | — | 기존 증거 재분류(ΔV2 원문 · census) |
+| D-6 | PLAN_GAP | 열림 | 닫힘 | — | 새 실행(E3-3d) |
+| D-7 | PLAN_GAP | 열림 | 닫힘 | — | 새 실행(E2-3a·b) |
+| D-8 | PLAN_GAP | 열림 | 닫힘(경계 ④) | — | 기존 증거 재분류 |
+| D-9 | NON_BLOCKING | 열림 | 닫힘 | — | 기존 증거 재분류 |
+| D-10 | BLOCKING | — | 열림 | — | 새 실행 |
+| D-11 | BLOCKING | — | 열림 | — | 새 실행 |
+| D-12 | BLOCKING | — | 열림 | — | 새 실행 |
+| D-13 | BLOCKING | — | 열림 | — | 새 실행 |
+
+- F(2) = 4(D-10~D-13). EP-6′는 ΔV2가 새로 열거한 목록이라 `직전 기록`은 `—`다.
+
+### Review Signals
+
+| 리뷰 필요 여부 | 근거 | 검토할 질문 |
+|---|---|---|
+| 불필요 | verify 2회째 — 의무 트리거 없음. 새 발견 넷 모두 이번 ΔV2가 처음 열거한 항목이다 | — |
+
+- 사실: r2 강제 지점 표가 EP-6′ ⑦·⑨·⑩을 “기존 좌표”로 닫았지만 항마다 변이를 심지 않았다 — 구현자 sweep 53행에 ⑦·⑨ 항 단위 행이 없다. ⑩은 좌표가 훅을 mock한다.
+- 독립 축(⑥) 발견 0.
+
+### 결론
+
+- 상태: FAIL · verify 2회째(창 안). 라운드 2 → 3, 다음 주체 구현자.
+- pair: PASS 7 · root PAIR_FAIL 1(VP-11′) · PAIR_FAIL 1(VP-10′, 일부 BLOCKED_BY) · NOT_REQUIRED 1(VP-09).
+- 다음 단계: 구현자가 D-10~D-13 입력을 더한다(코드 변경 예상 0). 다음 verify(3회째)부터 창 밖 — ΔV2 사용자 결정 노드(R-03)만 verify 3까지 창 안이다.
