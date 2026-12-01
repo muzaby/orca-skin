@@ -1599,6 +1599,48 @@ H 표 변경: H3′ = 성공 응답 도착 → 휠 중이어도 즉시 P6, 스�
 ### Review Signals — 사실만
 - D-10·D-11은 r2가 새로 만든 판정의 등록 변이(B8a~d)만 심고 판정 자체의 위상 목록·허용 경계 항에는 변이를 심지 않은 데서 나왔다. 현재 라운드·impl 턴: `r3`.
 
+## [구현자 기입] r4 — verify 3 FAIL(D-12)
+
+### 설계 리뷰
+- 규범 불변 — D-12는 AC6″ “위상 0·300·600·900·1120·1400ms마다”를 구현한 `beacon-phases` 조건의 집합 항(`judge.mjs:179` `got.every(…)`) 입력 부재였다. 순수부 입력이 위상을 빼기만 해 길이 항이 모든 입력을 갈랐다. 앱·판정 코드 변경 0, 테스트 1파일.
+- 리뷰: verify 3 리뷰 필요 여부는 사용자 결정(2026-12-01)으로 권고 — 재구현 전 `handoff-review` 없이 진행했다.
+
+### 강제 지점 전수 (§10 대조)
+| Pair | §10이 적은 지점 | 닫은 지점 | 자리별 oracle 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| UT-09 / VP-30′ (MD-09) | `fixture.mjs` 위상 고정 뒤 계산 스타일 기록 · `judge.mjs` 곡선 함수·허용 · `electron-main.mjs:12` 위상 목록 | 3/3 | r3 좌표 그대로 + 위상 집합 항 — `check-indicator-look.test.mjs` 'AC6″: the pulse is judged at every decided phase (0·300·600·900·1120·1400ms)'(위상마다 50ms 옮긴 같은 개수 입력 6개 → ok false — D-12) | — |
+| VP-06 (AC6″) | 6위상 × 배율·투명도 + 위상 집합 | 13/13 | verify 3 Electron 관측 유지(판정·드라이버 코드 불변) | — |
+| UT-33″ · UT-34 · IT-33″ | verify 3 PASS 그대로 | — | verify 3 좌표 · 이번 sweep에서 다시 red | — |
+
+### 이번 라운드 수정의 잠금
+| 심은 결함 | 출처 | 결과 |
+|---|---|---|
+| V3-ph-every `judge.mjs:179` 집합 항 제거(길이 항만) | D-12 인용 변이 | red — 'AC6″: the pulse is judged at every decided phase…' |
+| verify 3 단위 spec 40행 재실행 | ④ oracle 파일(`check-indicator-look.test.mjs`)이 바뀜 | red 36 · green 4 = J5 · V3-ph-sort · V3-ph-base 동치(verify 3 근거) · X3 `node --test`(Electron 전용 드라이버 — 판정은 Electron 행) |
+
+- 검산: `선택 증거 0 · 인용 변이 1 · 새 oracle 0 · sweep 39 = 표 행 40`(spec 40 = 인용 변이 행 포함). sweep `S/N` = 이번 diff 범위 39/39. 원복 확인 · spec·결과 [`impl-r4/`](impl-r4/).
+- Electron 행(B8a~d · X3e~g · X9 · X10)은 돌리지 않았다 — 이번 diff가 Electron 판정 경로(`judge.mjs`·드라이버·`app.css`)에 닿지 않는다(테스트 파일만).
+- V1~ΔV6.6 열거 항목의 ⑦ 전수는 verify 4의 범위(verify 1~3 이월)다 — 이번 구현 턴은 돌지 않았다.
+
+### Product/UX 파생 검토
+- 해당 없음 — 화면·판정 불변(테스트 입력만).
+
+### 놓친 잠재 문제 + 대응
+- 없음.
+
+### 구현 보고
+| 항목 | 내용 |
+|---|---|
+| 변경 | `scripts/check-indicator-look.test.mjs`(위상 집합 입력 6) |
+| 테스트 소스 규칙 | 1파일(`node --test` — vitest 예산·풀 규칙 대상 아님) |
+| gate | 가드 6종 OK(append-only · doc-inventory · product-naming 2971파일·허용 7 · test-budgets 18 suites · ui-thread · compositor-rules 발견 4·허용 4) · `eslint ./src ./scripts` 0 error·19 warning(`--fix` 없이, 트리 변화 0) · typecheck exit 0 · 필터 없는 vitest 1,203파일 중 1 failed / 11,443케이스 중 8 failed — 전부 `claude-input.cli.integration`(root CLI 기준선, 손대지 않은 파일) · `node --test` 1,272/1,272 · build·smoke-hosts·smoke-preload OK |
+| AC | ✅ AC1′·AC2′·AC3·AC4·AC5·AC6″·AC7′·AC8′·AC10·AC12·AC16′·AC17″·AC18·AC19·AC21 · ⚠️ AC11(단위만) · AC13(재측정 안 함) · AC14(Windows 사람 실기) · AC15(스트리밍·Git 기준선 동일 실패) |
+| 합계 검산 | `✅ 15 · ⚠️ 4 · ❌ 0 = 총 19`(분모 변화 없음) |
+| 대상 커밋 | `(r4 구현 — 좌표는 INDEX)` |
+
+### Review Signals — 사실만
+- D-12는 r3가 새 조건의 길이 항에만 변이를 심은 데서 나왔다 — r2(D-10·D-11)와 같은 축(새로 쓴 판정 조건의 항 잠금). 현재 라운드·impl 턴: `r4`.
+
 ---
 
 ## [검증자 기입] 파생 이슈
