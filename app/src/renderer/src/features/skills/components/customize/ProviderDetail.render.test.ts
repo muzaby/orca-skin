@@ -190,7 +190,9 @@ it('renders the shared plugin detail header for a built-in provider', async () =
   expect($('[data-plugin-detail-title]').children()).toHaveLength(1)
   expect($('[data-plugin-detail-icon] svg').attr('data-icon')).toBe('electricalServices')
   expect($('[data-plugin-detail-actions] button').length).toBeGreaterThan(0)
-  expect($('[data-plugin-detail-meta] [data-connection-tone="slate"]')).toHaveLength(1)
+  // 0332 D-035: an auth-required service without a grant is yellow '인증 필요'.
+  expect($('[data-plugin-detail-meta] [data-connection-tone="amber"]')).toHaveLength(1)
+  expect($('[data-plugin-detail-meta]').text()).toContain('인증 필요')
 })
 
 // 0332 AC27 · D-029: the harness toggles of the provider's MCP sit first in the header actions

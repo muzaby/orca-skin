@@ -222,6 +222,7 @@ export const ko = {
     // provider 플랫폼 (0181) — 앱 로그인·모델 자격증명·사내 서비스 연결이 같은 화면을 쓴다.
     provider: {
       status: {
+        needsAuth: '인증 필요',
         none: '연결 안 됨',
         valid: '연결됨',
         expired: '만료됨',

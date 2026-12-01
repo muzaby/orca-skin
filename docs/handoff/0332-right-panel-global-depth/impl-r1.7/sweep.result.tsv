@@ -1,0 +1,14 @@
+id	결과	exit	요약
+V9-27a	red (기대 일치)	1	vitest 2 failed | 160 passed (162)
+V9-27b	red (기대 일치)	1	vitest 2 failed | 160 passed (162)
+V9-27c	red (기대 일치)	1	vitest 1 failed | 161 passed (162)
+V9-27d	red (기대 일치)	1	vitest 1 failed | 161 passed (162)
+V9-27e	red (기대 일치)	1	vitest 1 failed | 161 passed (162)
+V9-27f	red (기대 일치)	1	vitest 1 failed | 161 passed (162)
+V9-27g	red (기대 일치)	1	vitest 1 failed | 161 passed (162)
+V9-27h	red (기대 일치)	1	vitest 1 failed | 161 passed (162)
+V9-27i	red (기대 일치)	1	vitest 5 failed | 157 passed (162)
+V9-27j	red (기대 일치)	1	vitest 2 failed | 160 passed (162)
+V9-27k	red (기대 일치)	1	vitest 2 failed | 160 passed (162)
+V9-27l	red (기대 일치)	1	vitest 3 failed | 159 passed (162)
+# 원복 확인: 모든 파일 원문 그대로
