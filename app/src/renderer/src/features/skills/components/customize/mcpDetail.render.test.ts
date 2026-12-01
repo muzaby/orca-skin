@@ -45,7 +45,9 @@ const entry = (over: Partial<McpServer> = {}): Parameters<typeof ExtensionChoice
     selected: server(over).enabled,
     canToggle: true,
     status: 'configured',
-    pendingSessions: 1
+    pendingSessions: 1,
+    controlReason: '제한 사유',
+    observations: [{ sessionId: 'session-1', status: 'disabled' }]
   }
 })
 const render = (over: Partial<McpServer> = {}): string =>
@@ -70,8 +72,8 @@ it.each(['http', 'stdio'] as const)(
         createElement(Icon, { name: 'mcp', size: 20, className: 'shrink-0 text-ink2' })
       )
     )('svg').toString()
-    expect($('[data-plugin-detail-title] svg').first().toString()).toBe(expected)
-    expect($('[data-plugin-detail-title]').children()).toHaveLength(2)
+    expect($('[data-plugin-detail-icon] svg').first().toString()).toBe(expected)
+    expect($('[data-plugin-detail-title]').children()).toHaveLength(1)
     expect($('[data-plugin-detail-meta]').text()).toContain(transport)
   }
 )
@@ -106,8 +108,10 @@ describe('McpDetail — 활성 상태는 토글이 갖는다', () => {
     expect(actions).toHaveLength(2)
     expect(actions.first().find('[role="switch"]')).toHaveLength(1)
     expect(actions.last().attr('aria-haspopup')).toBe('menu')
-    expect($('[data-extension-details]').text()).not.toContain('Claude')
-    expect($('[data-extension-details]').text()).toContain('다음 입력')
+    // 0332 AC31 · D-033: no next-input or session lines in the body even with pending sessions.
+    expect($.text()).not.toContain('다음 입력')
+    expect($.text()).not.toContain('session-1')
+    expect($('[data-extension-details]').text()).toBe('제한 사유')
   })
 })
 

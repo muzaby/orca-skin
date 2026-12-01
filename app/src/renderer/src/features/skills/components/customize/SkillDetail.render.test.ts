@@ -65,7 +65,7 @@ it('renders the shared plugin detail header with switch, kebab and date', () => 
       })
     )
   )
-  expect($('[data-plugin-detail-title]').children()).toHaveLength(2)
+  expect($('[data-plugin-detail-title]').children()).toHaveLength(1)
   expect($('[data-plugin-detail-title] h2').text()).toBe('review')
   expect($('[data-plugin-detail-actions] [role=switch]')).toHaveLength(1)
   expect($('[data-plugin-detail-actions] [aria-label]').length).toBeGreaterThanOrEqual(2)

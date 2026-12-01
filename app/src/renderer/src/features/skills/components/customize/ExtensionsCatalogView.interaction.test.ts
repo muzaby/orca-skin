@@ -189,10 +189,14 @@ it('keeps the current response active and shows the persisted preference beside 
   expect(dom.queryAll('[role="switch"]')[0].props['aria-checked']).toBe(false)
   expect(dom.queryAll('[role="tabpanel"]')[0].textContent).not.toContain('다음 입력에 적용')
   await openDetail()
-  expect(dom.query('[data-extension-detail-panel]')!.textContent).toContain('다음 입력에 적용')
+  // 0332 AC31 · D-033: no next-input line; AC30 · D-032: the meta dot follows the switch (off).
+  expect(dom.query('[data-extension-detail-panel]')!.textContent).not.toContain('다음 입력에 적용')
+  const off = dom.query('[data-plugin-detail-meta]')!
+  expect(off.querySelector('[data-connection-tone]')!.props['data-connection-tone']).toBe('slate')
+  expect(off.textContent).toContain(i18n.t('chat.nativeResources.disabled'))
   // 0332 AC22 · EP-17 ④: the native detail uses the plugin detail header.
   const title = dom.query('[data-plugin-detail-title]')!
-  expect(title.children.filter((node) => node.tag !== '#text')).toHaveLength(2)
+  expect(title.children.filter((node) => node.tag !== '#text')).toHaveLength(1)
   expect(
     dom.query('[data-plugin-detail-meta]')!.querySelector('[data-connection-tone]')
   ).not.toBeNull()
@@ -206,7 +210,8 @@ it.each([false, true])(
   async (canOpen) => {
     api.read.mockImplementation(async (backend: string) => ({
       state: 'connected',
-      items: backend === 'claude' ? [{ ...resource('claude'), canOpen }] : []
+      // Pending sessions alone draw no body line (D-033).
+      items: backend === 'claude' ? [{ ...resource('claude'), canOpen, pendingSessions: 1 }] : []
     }))
     renderWithDialog()
     await flush()
@@ -217,7 +222,11 @@ it.each([false, true])(
     const meta = dom.query('[data-plugin-detail-meta]')!
     expect(meta.textContent).not.toContain(harnessSourceTitle('claude'))
     expect(meta.querySelector('[data-connection-tone]')).not.toBeNull()
-    const state = i18n.t('chat.nativeResources.installed')
+    // 0332 D-032: an installed item whose switch is on reads '활성화' with a green dot.
+    expect(meta.querySelector('[data-connection-tone]')!.props['data-connection-tone']).toBe(
+      'green'
+    )
+    const state = i18n.t('chat.nativeResources.enabled')
     expect(panel.textContent.split(state)).toHaveLength(2)
     expect(panel.textContent).not.toContain('설정 위치 열기')
     // Nothing pending, no reason, no failure → no detail body below the header (D-028).
@@ -244,6 +253,21 @@ it.each([false, true])(
         kind: 'plugin'
       })
     }
+    // 0332 AC30 · D-032: switching it off in the header turns the meta dot grey and '비활성화'.
+    api.write.mockResolvedValue({
+      status: 'applied',
+      resources: {
+        state: 'connected',
+        items: [{ ...resource('claude'), canOpen, selected: false }]
+      }
+    })
+    dom.click(dom.query('[data-plugin-detail-actions]')!.querySelector('[role="switch"]')!)
+    await flush()
+    const after = dom.query('[data-plugin-detail-meta]')!
+    expect(after.querySelector('[data-connection-tone]')!.props['data-connection-tone']).toBe(
+      'slate'
+    )
+    expect(after.textContent).toContain(i18n.t('chat.nativeResources.disabled'))
   }
 )
 
@@ -253,7 +277,7 @@ it.each([
   ['user MCP', 2, 'user', 'github'],
   ['built-in service', 0, 'builtin', 'service']
 ] as const)(
-  '%s detail: harness toggles sit in the header actions',
+  '%s detail: one global switch sits in the header actions',
   async (_, tabIndex, kind, id) => {
     api.mcpList.mockResolvedValue([
       {
@@ -287,17 +311,86 @@ it.each([
     await flush()
     dom.click(dom.query(`[data-extensions-row="${id}"]`)!.querySelectorAll('[type="button"]')[0])
     await flush()
+    // 0332 AC30 · D-032: the representative meta dot follows the global switch (all on → green).
+    expect(
+      dom.query('[data-plugin-detail-meta]')?.querySelector('[data-connection-tone]')?.props[
+        'data-connection-tone'
+      ] ?? (kind === 'builtin' ? 'green' : undefined)
+    ).toBe('green')
+    // 0332 AC32 · D-034: one global switch in the header, no harness logo.
     const actions = dom.query('[data-plugin-detail-actions]')!
     const switches = actions.querySelectorAll('[role="switch"]')
-    expect(switches).toHaveLength(kind === 'user' ? 2 : 1)
-    // Two harnesses → each toggle carries its harness logo; one harness → no logo.
-    const choices = actions.querySelectorAll('[data-extension-choice]')
-    expect(choices).toHaveLength(switches.length)
-    for (const choice of choices)
-      expect(choice.querySelector('[data-harness-logo]') !== null).toBe(kind === 'user')
+    expect(switches).toHaveLength(1)
+    expect(actions.querySelectorAll('[data-managed-choice]')).toHaveLength(1)
+    expect(actions.querySelectorAll('[data-harness-logo]')).toHaveLength(0)
+    // Both entries are on (fixture default) → the switch is on; pressing writes `false` to each
+    // harness entry once.
+    expect(switches[0].props['aria-checked']).toBe(true)
+    api.write.mockResolvedValue({
+      status: 'applied',
+      resources: { state: 'connected', items: [] }
+    })
+    dom.click(switches[0])
+    await flush()
+    expect(
+      api.write.mock.calls.map(([request]) => [request.backend, request.enabled]).sort()
+    ).toEqual(
+      kind === 'user'
+        ? [
+            ['claude', false],
+            ['opencode', false]
+          ]
+        : [['claude', false]]
+    )
     api.mcpList.mockResolvedValue([])
   }
 )
+
+// 0332 AC32 · D-034: with one harness off the global switch is off; pressing it writes `true` only
+// to the entry that is off.
+it('the global switch writes only to the harness entries that differ', async () => {
+  api.mcpList.mockResolvedValue([
+    {
+      id: 'github',
+      name: 'github',
+      description: '',
+      transport: 'stdio',
+      enabled: true,
+      command: 'npx',
+      args: [],
+      authEnvKey: null,
+      url: null,
+      hasAuth: false
+    }
+  ])
+  api.read.mockImplementation(async (backend: string) => ({
+    state: 'connected',
+    items: [
+      {
+        ...resource('managed:user:github', 'mcp'),
+        name: 'github',
+        selected: backend === 'claude',
+        managedSource: { kind: 'user', sourceId: 'github' }
+      }
+    ]
+  }))
+  api.write.mockResolvedValue({ status: 'applied', resources: { state: 'connected', items: [] } })
+  renderWithDialog()
+  await flush()
+  tab(2)
+  await flush()
+  const toggle = dom.query('[data-extensions-row="github"]')!.querySelector('[role="switch"]')!
+  expect(toggle.props['aria-checked']).toBe(false)
+  dom.click(toggle)
+  await flush()
+  expect(api.write).toHaveBeenCalledOnce()
+  expect(api.write.mock.calls[0][0]).toMatchObject({
+    backend: 'opencode',
+    id: 'managed:user:github',
+    enabled: true
+  })
+  api.mcpList.mockResolvedValue([])
+})
 
 it('retries a failed live connection without flipping the saved selection', async () => {
   const item: NativeResource = {

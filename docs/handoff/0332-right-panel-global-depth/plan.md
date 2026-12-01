@@ -1676,6 +1676,55 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n -H '$
 
 ---
 
+## [구현자 기입] r1.6 — ΔV8 (상세 머리 2행 3열 · 점 = 토글 · 본문 세션 줄 제거 · 관리 MCP 토글 1개)
+
+### 설계 리뷰
+- ΔV8 그대로. `strongestConnection`은 소비처 0이라 지우고 `toggleConnection`·`managedConnection`으로 바꿨다. 관리 항목 토글은 `ManagedChoice`(ExtensionChoice.tsx)로 모았다.
+- D-034로 카드·상세의 하네스 로고 경로(`showHarness`·`data-harness-logo`)가 쓰이지 않아 지웠다 — ΔV7 변이 V7-21k·V7-21n의 대상 동작을 plan(D-034)이 없앴다.
+
+### 강제 지점 전수 (§10 대조)
+| EP | §10이 적은 지점 | 닫은 지점 | 자리별 oracle 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| EP-23 | 머리 그리드 1 | 1/1 | `PluginDetailHeader.render.test.ts` 'places icon and controls across both rows…'(보조 줄 있음·없음) · 상세 5종 테스트의 `[data-plugin-detail-icon] svg`·제목 칸 자식 1 | — |
+| EP-24 | ①②③ | 3/3 | ① `connectionTone.test.ts` 'toggleConnection(…)' 8입력 · 'managedConnection …' 5입력 · ② `ExtensionsCatalogView.interaction.test.ts` 네이티브 상세(켜짐 green·활성화 → 머리 토글 끔 → slate·비활성화) · 'keeps the current response…'(끈 뒤 상세 slate) · ③ '%s detail: one global switch…'(사용자 MCP 보조 줄 green) | — |
+| EP-25 | `details` 두 줄 | 2/2 | `mcpDetail.render.test.ts`(사유 + 대기 세션 + 관측 입력 → 본문 = 사유뿐) · 네이티브 상세(대기 세션만 → 본문 없음) | — |
+| EP-26 | ①②③ | 3/3 | `CustomizeList.render.test.ts` 'a user MCP spanning two harnesses has one switch'(모두 켜짐 true · 하나 꺼짐 false · 로고 0) · `ExtensionsCatalogView.interaction.test.ts` '%s detail: one global switch…'(누르면 두 하네스 각 1회 false) · 'the global switch writes only to the harness entries that differ'(opencode에만 true) | — |
+
+### 이번 라운드 수정의 잠금
+| 심은 결함 | 출처 | 결과 |
+|---|---|---|
+| V8-23a~d 머리 칸 병합·자리·제목 칸 아이콘 | EP-23 등록 | red 4/4 |
+| V8-24a~h 점 규칙(꺼짐 분기 · 켜짐 색 · 켜짐 글 · 노랑 분기 · every→some · connected 우선 · 상세가 토글 무시 · 사용자 MCP 점 배선) | EP-24 등록 + sweep | red 8/8 — 처음 green 1(h) → 사용자 MCP 보조 줄 단언 추가 뒤 red |
+| V8-25a·b 본문 대기 세션 줄 복원 · 빈 본문 조건 | EP-25 등록 | red 2/2 — 처음 green 2 → 사유가 있는 입력·대기 세션만 있는 입력 추가 뒤 red |
+| V8-26a~e 전역 토글(켜짐 조건 · 건너뜀 · 바꿀 수 있음 · 카드/상세 항목 수) | EP-26 등록 | red 5/5 — 처음 green 1(b) → 섞인 상태 입력 추가 뒤 red |
+| ΔV7 spec 17행 재실행(④) | 덮개 회귀 | red 13 · SKIP 4 — V7-21k·V7-21n 대상 동작은 D-034가 없앰 · V7-21m → V8-25b로 옮겨 감 · V7-20a → 재앵커 V7-20a-re red |
+
+- 검산: `선택 증거 19 · 인용 변이 0 · 새 oracle 0 · sweep 13 + 재앵커 1 = 표 행 33`. 원복 확인 · spec·결과 [`impl-r1.6/`](impl-r1.6/).
+
+### Product/UX 파생 검토
+| 질문 | 판정 |
+|---|---|
+| 토글을 끄면 | 보조 줄 점이 회색 · ‘비활성화’ — 쓰기가 끝나는 대로(응답의 `selected`) |
+| 사용자 MCP가 한 하네스에서만 켜져 있으면 | 토글은 꺼짐으로 보이고, 누르면 꺼진 하네스만 켠다 |
+| 두 하네스 중 하나의 쓰기만 실패하면 | 토글은 꺼짐(모두 켜짐 아님)으로 돌아오고 본문에 재시도가 남는다(§27 선언 경계) |
+
+### 놓친 잠재 문제 + 대응
+- 없음.
+
+### 구현 보고
+| 항목 | 내용 |
+|---|---|
+| 변경 | `PluginDetailHeader.tsx` · `connectionTone.ts` · `ExtensionChoice.tsx`(`ManagedChoice` · 로고 경로 삭제) · `NativeResourceDetail.tsx` · `CustomizeList.tsx` · `ExtensionsCatalogView.tsx` · 테스트 7파일 · `design-components.md` |
+| gate | 가드 6종 OK · `eslint ./src ./scripts` 0 error·19 warning(변경 파일 0) · typecheck 0 · 필터 없는 vitest 1,202파일 중 실패 1(`claude-input.cli.integration` 8 — root CLI 기준선) · `node --test` 1,269/1,269 · `electron-vite build` OK |
+| AC | ΔV8 AC29·AC30·AC31·AC32 ✅ · 시각(두 테마·그리드 정렬)은 사람 실기 |
+| 합계 검산 | ΔV8 범위 `✅ 4 · ⚠️ 0 · ❌ 0 = 4`. 전체 AC 분모 26 → 30(AC29~AC32 신규 — AC22·AC23 일부 대체) |
+| 대상 커밋 | `(r1.6 구현 — 검증자 기입)` |
+
+### Review Signals — 사실만
+- 사용자 정정 턴(ΔV8). ΔV7이 둔 하네스별 토글·본문 세션 줄을 사용자가 다시 바꿨다. 현재 라운드·impl 턴: `r1.6`.
+
+---
+
 ## [검증자 기입] 파생 이슈
 
 | # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |

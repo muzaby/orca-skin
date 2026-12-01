@@ -29,25 +29,38 @@ export function connectionTone(
     .reduce((best, tone) => (RANK[tone] > RANK[best] ? tone : best), 'slate' as StatusTone)
 }
 
-/** 여러 하네스 항목 중 대표 — 가장 강한 색과 그 항목의 상태. */
-export function strongestConnection(
-  resources: readonly Pick<NativeResource, 'status' | 'observations'>[]
-): { tone: StatusTone; status: Status } | undefined {
-  let best: { tone: StatusTone; status: Status } | undefined
-  for (const resource of resources) {
-    const tone = connectionTone(resource)
-    if (!best || RANK[tone] > RANK[best.tone]) {
-      const observed = (resource.observations ?? []).find(
-        (item) => statusTone(item.status) === tone
-      )
-      best = {
-        tone,
-        status:
-          statusTone(resource.status) === tone
-            ? resource.status
-            : (observed?.status ?? resource.status)
-      }
-    }
+/**
+ * 상세 보조 줄의 점·글 — 토글과 같은 상태를 말한다(0332 D-032). 꺼짐 → 회색 ‘비활성화’, 켜짐 →
+ * 연결 실패·인증 필요·연결 중이면 그 색·글, 그 밖이면 초록 + 연결됨/활성화.
+ */
+export function toggleConnection(
+  resource: Pick<NativeResource, 'status' | 'observations' | 'selected' | 'enabled'>
+): { tone: StatusTone; status: Status } {
+  if (!(resource.selected ?? resource.enabled)) return { tone: 'slate', status: 'disabled' }
+  const tone = connectionTone(resource)
+  if (tone === 'red' || tone === 'amber') {
+    const status =
+      statusTone(resource.status) === tone
+        ? resource.status
+        : ((resource.observations ?? []).find((item) => statusTone(item.status) === tone)?.status ??
+          resource.status)
+    return { tone, status }
   }
-  return best
+  return { tone: 'green', status: resource.status === 'connected' ? 'connected' : 'enabled' }
+}
+
+/** 관리 항목(하네스 여럿)의 대표 — 토글 1개와 같은 켜짐 조건(모두 켜짐, D-034). */
+export function managedConnection(
+  resources: readonly Pick<NativeResource, 'status' | 'observations' | 'selected' | 'enabled'>[]
+): { tone: StatusTone; status: Status } | undefined {
+  if (!resources.length) return undefined
+  const on = resources.every((resource) => resource.selected ?? resource.enabled)
+  if (!on) return { tone: 'slate', status: 'disabled' }
+  const states = resources.map(toggleConnection)
+  return (
+    states.find((state) => state.tone === 'red') ??
+    states.find((state) => state.tone === 'amber') ??
+    states.find((state) => state.status === 'connected') ??
+    states[0]
+  )
 }

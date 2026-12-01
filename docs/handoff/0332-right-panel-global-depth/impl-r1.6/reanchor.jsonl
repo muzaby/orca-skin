@@ -1,0 +1,1 @@
+{"id": "V7-20a-re", "file": "src/renderer/src/features/skills/components/customize/ExtensionChoice.tsx", "old": "{toggle}\n      </div>", "new": "<span data-connection-tone=\"green\" />\n        {toggle}\n      </div>", "oracle": "./node_modules/.bin/vitest run src/renderer/src/features/skills", "expect": "red"}
