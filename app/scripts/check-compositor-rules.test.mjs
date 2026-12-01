@@ -127,6 +127,17 @@ test('R7 scroll boxes need an opaque background in the same class string', () =>
   ])
   assert.deepEqual(rules(checkSource('a.tsx', 'const c = "overflow-auto hover:bg-bg"')), ['R7'])
   assert.deepEqual(rules(checkSource('a.tsx', 'const c = "md:overflow-y-auto md:bg-bg"')), [])
+  // 0335 verify 5 D-20: a different prefix of the same length is not the same prefix.
+  assert.deepEqual(rules(checkSource('a.tsx', 'const c = "md:overflow-auto lg:bg-bg"')), ['R7'])
+  // D-20: template literals are read too — `${…}` and backticks are token boundaries.
+  assert.deepEqual(rules(checkSource('a.tsx', 'const c = `overflow-auto ${x}`')), ['R7'])
+  assert.deepEqual(rules(checkSource('a.tsx', 'const c = `${x}overflow-auto`')), ['R7'])
+  assert.deepEqual(rules(checkSource('a.tsx', 'const c = `${x} overflow-auto bg-bg`')), [])
+  assert.deepEqual(rules(checkSource('a.tsx', 'const c = `overflow-auto ${x}bg-bg`')), [])
+  // D-21 fail-closed: an overflow utility the token parser cannot read is red, not a pass.
+  assert.deepEqual(rules(checkSource('a.tsx', 'const c = "overflow-auto!"')), ['R7'])
+  assert.deepEqual(rules(checkSource('a.tsx', 'const c = "!overflow-auto"')), ['R7'])
+  assert.deepEqual(rules(checkSource('a.tsx', 'const c = "!overflow-y-auto bg-bg"')), ['R7'])
 })
 
 test('R6 an unknown file type inside the renderer is red', () => {
