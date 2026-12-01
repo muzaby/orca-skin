@@ -4,16 +4,49 @@ import {
   pairedBounds,
   layerOffset,
   firstVisibleParagraph,
-  readingDelta
+  readingDelta,
+  observeLongFrames,
+  frameRecords,
+  budgetFrames,
+  canaryAttributed
 } from './right-panel/observations.mts'
-import { passesRightPanel, requiredMeasurements } from './check-right-panel.mjs'
+import {
+  passesRightPanel,
+  passesFrameCanary,
+  judgeFor,
+  main,
+  requiredMeasurements
+} from './check-right-panel.mjs'
 
+// 0335 EP-14′: the two forced canary tasks attributed to probe.js.
+const canaryScript = (invoker) => ({
+  invoker,
+  duration: 120,
+  forcedLayout: 0,
+  sourceURL: 'http://127.0.0.1:1/probe.js',
+  sourceFunctionName: ''
+})
+const canaryOk = [
+  {
+    start: 1,
+    duration: 130,
+    styleAndLayoutStart: 2,
+    scripts: [canaryScript('FrameRequestCallback')]
+  },
+  {
+    start: 9,
+    duration: 125,
+    styleAndLayoutStart: 10,
+    scripts: [canaryScript('TimerHandler:setTimeout')]
+  }
+]
 const complete = [false, true].flatMap((reduced) =>
   requiredMeasurements.map((name) => ({
     name,
     reduced,
     ok: true,
-    ...(name === 'long-task-observation' ? { longAnimationFrame: [] } : {})
+    ...(name === 'long-task-observation' ? { longAnimationFrame: [] } : {}),
+    ...(name === 'frame-canary' ? { longAnimationFrame: canaryOk } : {})
   }))
 )
 
@@ -133,4 +166,203 @@ test('reading keeps the original first visible paragraph, block and exact text a
   assert.equal(readingDelta(scroller, anchor), null)
   paragraphs = [p('edge', 'outside the margin', top + height - 20)]
   assert.equal(firstVisibleParagraph(scroller), null)
+})
+
+// 0335 EP-14′ (ΔV11) P1: one long-animation-frame observer when supported; take() = callback
+// entries, then takeRecords(), converted.
+const entry = (startTime, scripts = []) => ({
+  startTime,
+  duration: startTime + 1,
+  styleAndLayoutStart: startTime + 2,
+  scripts
+})
+function fakeObserver(supported, pending = []) {
+  const calls = { created: 0, observe: [], disconnect: 0 }
+  class Fake {
+    static supportedEntryTypes = supported
+    constructor(callback) {
+      calls.created++
+      calls.callback = callback
+    }
+    observe(options) {
+      calls.observe.push(options)
+    }
+    takeRecords() {
+      return pending.splice(0)
+    }
+    disconnect() {
+      calls.disconnect++
+    }
+  }
+  return { Fake, calls }
+}
+test('P1 observeLongFrames registers once when supported and merges callback then queued entries', () => {
+  const { Fake, calls } = fakeObserver(['longtask', 'long-animation-frame'], [entry(20)])
+  const frames = observeLongFrames(Fake)
+  assert.equal(calls.created, 1)
+  assert.deepEqual(calls.observe, [{ type: 'long-animation-frame', buffered: false }])
+  calls.callback({ getEntries: () => [entry(10)] })
+  assert.deepEqual(
+    frames.take().map((f) => f.start),
+    [10, 20]
+  )
+  frames.disconnect()
+  assert.equal(calls.disconnect, 1)
+})
+test('P1 observeLongFrames creates nothing when the entry type is unsupported', () => {
+  const { Fake, calls } = fakeObserver(['longtask'], [entry(20)])
+  const frames = observeLongFrames(Fake)
+  assert.equal(calls.created, 0)
+  assert.deepEqual(frames.take(), [])
+})
+
+// P2: every field comes from its own source (distinct values, so a swap or a drop shows).
+test('P2 frameRecords maps the eight fields from their sources', () => {
+  const scripts = [
+    {
+      invoker: 'inv-a',
+      duration: 31,
+      forcedStyleAndLayoutDuration: 32,
+      sourceURL: 'url-a',
+      sourceFunctionName: 'fn-a'
+    },
+    {
+      invoker: 'inv-b',
+      duration: 41,
+      forcedStyleAndLayoutDuration: 42,
+      sourceURL: 'url-b',
+      sourceFunctionName: 'fn-b'
+    }
+  ]
+  assert.deepEqual(frameRecords([entry(5, scripts), entry(7)]), [
+    {
+      start: 5,
+      duration: 6,
+      styleAndLayoutStart: 7,
+      scripts: [
+        {
+          invoker: 'inv-a',
+          duration: 31,
+          forcedLayout: 32,
+          sourceURL: 'url-a',
+          sourceFunctionName: 'fn-a'
+        },
+        {
+          invoker: 'inv-b',
+          duration: 41,
+          forcedLayout: 42,
+          sourceURL: 'url-b',
+          sourceFunctionName: 'fn-b'
+        }
+      ]
+    },
+    { start: 7, duration: 8, styleAndLayoutStart: 9, scripts: [] }
+  ])
+})
+
+// P5: both forced tasks, attributed to probe.js, at least 100ms each.
+const script = (invoker, sourceURL = 'http://127.0.0.1:1/probe.js', duration = 120) => ({
+  invoker,
+  duration,
+  forcedLayout: 0,
+  sourceURL,
+  sourceFunctionName: ''
+})
+const canaryFrames = (timer, raf) => [
+  { start: 1, duration: 130, styleAndLayoutStart: 2, scripts: [raf] },
+  { start: 9, duration: 125, styleAndLayoutStart: 10, scripts: [timer] }
+]
+test('P5 canaryAttributed needs a setTimeout and a rAF script from probe.js, each at least 100ms', () => {
+  const timer = script('TimerHandler:setTimeout')
+  const raf = script('FrameRequestCallback')
+  assert.equal(canaryAttributed(canaryFrames(timer, raf)), true)
+  assert.equal(canaryAttributed(canaryFrames(script('FrameRequestCallback'), raf)), false)
+  assert.equal(canaryAttributed(canaryFrames(timer, script('TimerHandler:setTimeout'))), false)
+  assert.equal(canaryAttributed(canaryFrames(script('TimerHandler:setTimeout', ''), raf)), false)
+  assert.equal(
+    canaryAttributed(
+      canaryFrames(timer, script('FrameRequestCallback', 'http://127.0.0.1:1/other.js'))
+    ),
+    false
+  )
+  assert.equal(
+    canaryAttributed(canaryFrames(script('TimerHandler:setTimeout', undefined, 99), raf)),
+    false
+  )
+  assert.equal(
+    canaryAttributed(canaryFrames(script('TimerHandler:setTimeout', undefined, 100), raf)),
+    true
+  )
+})
+
+// P6: both modes, recomputed attribution, the budget row's frames, and canary after the budget row.
+// P3: the budget row carries the budget observer's frames and the time it was made.
+test('P3 budgetFrames takes the observer frames and the capture time', () => {
+  const frames = [{ start: 3, duration: 61, styleAndLayoutStart: 4, scripts: [] }]
+  assert.deepEqual(
+    budgetFrames({ take: () => frames }, () => 42),
+    {
+      longAnimationFrame: frames,
+      capturedAt: 42
+    }
+  )
+})
+
+test('P6 passesFrameCanary and judgeFor', () => {
+  assert.ok(requiredMeasurements.includes('frame-canary'))
+  const good = canaryFrames(script('TimerHandler:setTimeout'), script('FrameRequestCallback'))
+  const rows = (reduced, over = {}) => [
+    {
+      name: 'long-task-observation',
+      reduced,
+      ok: false,
+      longAnimationFrame: [],
+      capturedAt: 100,
+      ...over.budget
+    },
+    {
+      name: 'frame-canary',
+      reduced,
+      ok: true,
+      startedAt: 200,
+      longAnimationFrame: good,
+      ...over.canary
+    }
+  ]
+  const result = (a, b = rows(true)) => ({ records: [...a, ...b] })
+  assert.equal(passesFrameCanary(result(rows(false))), true)
+  assert.equal(passesFrameCanary(result(rows(false).slice(0, 1))), false)
+  assert.equal(passesFrameCanary(result(rows(false), rows(true).slice(0, 1))), false)
+  assert.equal(
+    passesFrameCanary(result(rows(false, { canary: { ok: true, longAnimationFrame: [] } }))),
+    false
+  )
+  assert.equal(
+    passesFrameCanary(result(rows(false, { budget: { longAnimationFrame: undefined } }))),
+    false
+  )
+  assert.equal(passesFrameCanary(result(rows(false, { canary: { startedAt: 50 } }))), false)
+  // The full verdict also judges the canary by its frames: the probe's `ok: true` does not pass it.
+  const withCanary = (frames) =>
+    complete.map((row) =>
+      row.name === 'frame-canary' ? { ...row, ok: true, longAnimationFrame: frames } : row
+    )
+  assert.equal(passesRightPanel({ records: withCanary(canaryOk) }), true)
+  assert.equal(passesRightPanel({ records: withCanary([]) }), false)
+  assert.equal(passesRightPanel({ records: withCanary(undefined) }), false)
+  assert.equal(judgeFor(['--frame-canary']), passesFrameCanary)
+  assert.equal(judgeFor([]), passesRightPanel)
+})
+
+// P6: main's exit follows the judge the arguments pick — a passing canary with a failing budget.
+test('P6 main exits by the judge its arguments select', async (t) => {
+  t.mock.method(console, 'log', () => {})
+  const good = canaryFrames(script('TimerHandler:setTimeout'), script('FrameRequestCallback'))
+  const records = [false, true].flatMap((reduced) => [
+    { name: 'long-task-observation', reduced, ok: false, longAnimationFrame: [], capturedAt: 1 },
+    { name: 'frame-canary', reduced, ok: true, startedAt: 2, longAnimationFrame: good }
+  ])
+  const run = async () => ({ records })
+  assert.equal(await main(['--frame-canary'], run), 0)
+  assert.equal(await main([], run), 1)
 })

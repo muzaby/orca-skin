@@ -1917,6 +1917,60 @@ verify가 변이 1행마다 이 파일만 돌리면 된다. 디렉토리 단위 
 - D-20·D-23·D-25는 r2~r5와 같은 축(판정 조건·화면 계약 항마다 입력). D-26은 verify 4가 변이 무관 실패를 잡음으로 센 범위였다. 현재 라운드·impl 턴: `r6`.
 - 이번 턴의 변이 oracle은 전부 파일 단위였다 — 단위 sweep 121행 2분 19초(verify 5는 디렉토리 oracle로 행당 약 40초).
 
+## [구현자 기입] r7 — verify 6 RETURN_TO_PLAN → ΔV11 (D-30 · EP-14′)
+
+### 설계 리뷰
+- 규범 불변 — ΔV11(§25-J) P1~P6을 그대로 구현했다. 판정 2파일(`right-panel/observations.mts` · `check-right-panel.mjs`) · probe 1파일 · 테스트 1파일. 앱 코드 0.
+- 선조치 3(seam 추가 — 규칙 칸을 따라 입력을 더함): ① P3 `budgetFrames(frames, now)` — 예산 행 필드를 순수 함수로 떼었다. 계획 oracle(배열 존재)은 `take()` → `[]` 변이를 구별하지 못했다. ② P6 `main(argv, run)` — 종료 코드를 돌려주고 실행부를 주입받는다. `judgeFor([])` 변이는 `--frame-canary` 실행에서 AC13이 우연히 통과하면 green이었다. ③ `passesRightPanel`도 `frame-canary` 행을 프레임으로 다시 판정한다 — 계획 문장 “probe의 `ok`를 쓰지 않는다”를 기본 판정까지 적용해 probe `ok` 항을 동치로 만들었다(P4-ok).
+- 리뷰: verify 6 리뷰 필요 여부는 round 56 정정으로 불필요(`--judge 0335` → F 10 → 1).
+
+### 강제 지점 전수 (§10 대조)
+| Pair | §10이 적은 지점 | 닫은 지점 | 자리별 oracle 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| VP-42 · VP-13 P1 `observeLongFrames` | 지원·`observe` 인자 · 미지원 · 병합 순서 | 4/4 | `check-right-panel.test.mjs` ‘P1 … registers once …’ · ‘P1 … unsupported’ · `gate:xvfb-run -a node scripts/check-right-panel.mjs --frame-canary`(R1-C red) | — |
+| P2 `frameRecords` | 필드 8 | 8/8 | ‘P2 frameRecords maps the eight fields …’(서로 다른 값 · 스크립트 2개·0개) | — |
+| P3 예산 행 배선 | `take()` · `capturedAt` · 배선 | 3/3 | ‘P3 budgetFrames …’ · `gate:… --frame-canary`(P3-wire red) | — |
+| P4 카나리아 | rAF 작업 · `setTimeout` 작업 · 예산 행 뒤(`startedAt`) · 행 push · 4프레임 대기 · `ok` | 5/6 + 동치 1 | `gate:… --frame-canary`(P4-raf · R4 · P4-start · P4-push · P4-wait red, 120 → 50ms 두 자리 red) · `ok`는 동치 — 두 판정 모두 프레임으로 다시 계산(‘P6 …’ `withCanary([])` + `ok: true` → false) | — |
+| P5 `canaryAttributed` | `setTimeout` · rAF · invoker 일치 · `/probe.js` · duration ≥ 100 | 5/5 | ‘P5 canaryAttributed …’(입력 7) | — |
+| P6 판정·선택 | 두 모드 · 재계산 · 예산 배열 · 시각 순서 · 필수 측정 · `judgeFor` · `main` · 기본 판정의 카나리아 재계산 | 8/8 | ‘P6 passesFrameCanary and judgeFor’ · ‘P6 main exits by the judge …’ | — |
+
+- 자리 검색(마지막 수정 뒤): `rg -n 'long-animation-frame|longAnimationFrame|frameObserver|forcedStyleAndLayoutDuration|sourceFunctionName|observeLongFrames|frameRecords|budgetFrames|canaryAttributed|frame-canary|passesFrameCanary|judgeFor|capturedAt|startedAt' app/scripts/right-panel app/scripts/check-right-panel.mjs` → `site_census.mjs` 검색 47줄 · 목록 35 · 제외 9(`check-right-panel.mjs:76-99` 판정부 `hasFrameAttribution` · `probe.tsx:17-19` import) · **미분류 0**.
+
+### 이번 라운드 수정의 잠금
+| 심은 결함 | 출처 | 결과 |
+|---|---|---|
+| 선택 적대 증거 R1~R6 — `observe` 제거 · `scripts: []` · `sourceURL`↔`sourceFunctionName` 맞바꿈(단위·카나리아 각각) · `setTimeout` 작업 제거 · `/probe.js` 검사 제거 · `judgeFor` 뒤집기 | ΔV11 §10 | red 9/9 |
+| 인용 변이(D-30) — verify 6 `EP14-scripts`·`EP14-observe`·`EP14-url`(옛 probe 코드가 사라져 재앵커) | D-30 | R2-C · R1-C · P2-f7에서 red |
+| 새 oracle — P3-take · P3-time · P6-main · P6-full-canary · P6-full-array | 이번 턴 seam | red 4 · 동치 1(P6-full-array: `?? []`와 `undefined`·`null` 결과 같음) |
+| sweep — P1 7 · P2 8 · P3-wire · P4 7 · P5 5 · P6 5 | ΔV11 규칙 칸 | red 32 · 동치 1(P4-ok) — P6-modes는 첫 실행 green, 감속 모드 실패 입력을 더한 뒤 red |
+| ④ 재실행 — r6 `EP14-judge`·`tasks`·`some`·`array`·`key` · verify 6 `V6-ep14-dur0` | 판정·oracle 파일이 바뀜 | red 5 · green 1(V6-ep14-dur0 — 확장, 후보 표 행) · `red → green` 0 |
+
+- 검산: `선택 증거 9 · 인용 변이 0(재앵커 3은 선택·sweep 행과 같음) · 새 oracle 5 · sweep 33 · ④ 6 = 53행` + 재실행 1(P6-modes). 결과: red 50(선택 9 · 새 oracle 4 · sweep 32 · ④ 5) · 동치 2(P4-ok · P6-full-array) · 확장 1(V6-ep14-dur0). 단위 41 + Electron 12.
+- 결정성: `--frame-canary` 6회 exit 0(구현 확인 3 · 마지막 gate 3). 첫 실행은 예산 행 `ok: false`(장기 작업 64·39·49ms)였는데도 exit 0 — AC13과 무관.
+- 원복 확인 4회 모두 `모든 파일 원문 그대로` · spec·결과 [`impl-r7/`](impl-r7/).
+
+### Product/UX 파생 검토
+- 해당 없음 — 측정 스크립트만. 기본 `check-right-panel` 출력에 `frame-canary` 행이 하나 늘고, 카나리아가 실패하면 기본 판정도 실패한다.
+
+### 놓친 잠재 문제 + 대응
+- 카나리아의 강제 작업은 `measureRightPanel` 끝에서 돈다. 그 뒤 electron-main이 끌기·폭 제한 측정을 이어 한다. 첫 장기 작업과 그 측정 사이에는 4프레임 대기가 있고, 이번 6회 실행에서 그 측정은 모두 ok였다.
+- vitest 전체 1회차에서 기준선 밖 2파일(`test-environment.hostile` · `discovery-cache`)이 실패했다. 둘 다 이번 변경과 닿지 않고 단독 실행 8/8 통과다 — 부하 의존 불안정으로 보이며 2회차 결과를 구현 보고에 적는다.
+- `V6-ep14-dur0`(확장)은 그대로다 — 창 밖이라 고칠 의무가 없다.
+
+### 구현 보고
+| 항목 | 내용 |
+|---|---|
+| 변경 | `scripts/right-panel/observations.mts`(`frameRecords`·`observeLongFrames`·`budgetFrames`·`canaryAttributed`) · `scripts/right-panel/probe.tsx`(seam 사용 · `measureFrameCanary`) · `scripts/check-right-panel.mjs`(`frame-canary` 필수 · `passesFrameCanary` · `judgeFor` · `main(argv, run)` · 기본 판정 카나리아 재계산) · `scripts/check-right-panel.test.mjs`(P1~P6 6케이스 추가) |
+| 테스트 소스 규칙 | 수정 테스트 1파일(`node --test` 스크립트 — vitest 규칙 대상 아님). test-budgets gate ok |
+| gate | 가드 6종 OK(append-only ok since v0.3.1 · doc-inventory · product-naming 2979파일·허용 7 · test-budgets 18 · ui-thread · compositor-rules 발견 4·허용 4) · `eslint ./src ./scripts` 0 error·19 warning(r6과 같은 수) · typecheck exit 0 · `node --test` 1,297/1,297 · vitest 필터 없음 2회차 1,209파일 중 1 failed / 11,471케이스 중 8 failed — 전부 `claude-input.cli.integration`(root CLI 기준선). 1회차는 `test-environment.hostile`·`discovery-cache` 1건씩 더 실패 — 단독 8/8 통과 · `electron-vite build` exit 0 · smoke-hosts OK · smoke-preload OK · Electron `--frame-canary` 3/3 exit 0 · 기본 `check-right-panel` exit 0(이번 실행 장기 작업 0) |
+| AC | ✅ AC1′·AC2′·AC3·AC4·AC5·AC6″·AC7′·AC8′·AC10·AC12·AC16′·AC17″·AC18′·AC19·AC21 · ⚠️ AC11(단위만) · AC13(재측정 안 함 — 이번 기본 실행은 장기 작업 0이지만 30창 재측정이 아니다) · AC14(Windows 사람 실기) · AC15(스트리밍·Git 기준선 동일 실패) |
+| 합계 검산 | `✅ 15 · ⚠️ 4 · ❌ 0 = 총 19` — 분모 변경 없음 |
+| 대상 커밋 | `(r7 구현 — 좌표는 INDEX)` |
+
+### Review Signals — 사실만
+- D-30은 좌표가 기록 자리를 실행하지 않은 경우였다. 이번 턴에도 계획 oracle이 규칙 칸보다 좁은 자리가 둘 나왔다(P3 `take()` · P6 `main`) — 둘 다 seam을 떼어 단위 입력으로 닫았다.
+- 현재 라운드·impl 턴: `r7`.
+
 ---
 
 ## [검증자 기입] 파생 이슈
