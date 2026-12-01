@@ -174,7 +174,8 @@ export function ExtensionsCatalogView(): React.JSX.Element {
             controls={managedToggles('user', selectedMcp.id)}
             choices={managedChoices('user', selectedMcp.id)}
             connection={managedConnection(
-              managedEntries('user', selectedMcp.id).map(({ resource }) => resource)
+              managedEntries('user', selectedMcp.id).map(({ resource }) => resource),
+              { needsAuth: !!selectedMcp.authEnvKey && !selectedMcp.hasAuth }
             )}
             onEdit={() => setMcpEditId(selectedMcp.id)}
             onRemove={() => removeDetail(() => mcp.remove(selectedMcp.id))}

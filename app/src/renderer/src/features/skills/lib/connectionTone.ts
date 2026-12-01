@@ -51,14 +51,18 @@ export function toggleConnection(
 
 /** 관리 항목(하네스 여럿)의 대표 — 토글 1개와 같은 켜짐 조건(모두 켜짐, D-034). */
 export function managedConnection(
-  resources: readonly Pick<NativeResource, 'status' | 'observations' | 'selected' | 'enabled'>[]
+  resources: readonly Pick<NativeResource, 'status' | 'observations' | 'selected' | 'enabled'>[],
+  /** 켜져도 쓸 수 없는 인증 상태 — 사용자 MCP의 인증 변수 값이 비었다(0332 D-035). */
+  { needsAuth = false }: { needsAuth?: boolean } = {}
 ): { tone: StatusTone; status: Status } | undefined {
   if (!resources.length) return undefined
   const on = resources.every((resource) => resource.selected ?? resource.enabled)
   if (!on) return { tone: 'slate', status: 'disabled' }
   const states = resources.map(toggleConnection)
+  const failed = states.find((state) => state.tone === 'red')
+  if (failed) return failed
+  if (needsAuth) return { tone: 'amber', status: 'needs-auth' }
   return (
-    states.find((state) => state.tone === 'red') ??
     states.find((state) => state.tone === 'amber') ??
     states.find((state) => state.status === 'connected') ??
     states[0]

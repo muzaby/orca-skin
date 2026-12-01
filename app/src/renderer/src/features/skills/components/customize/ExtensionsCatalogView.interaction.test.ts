@@ -348,6 +348,48 @@ it.each([
 
 // 0332 AC32 · D-034: with one harness off the global switch is off; pressing it writes `true` only
 // to the entry that is off.
+// 0332 AC33 · D-035: an on user MCP whose auth variable has no stored value is yellow '인증 필요'.
+it.each([
+  [false, 'amber', '인증 필요'],
+  [true, 'green', '활성화']
+] as const)('user MCP detail with hasAuth=%s shows a %s dot', async (hasAuth, tone, label) => {
+  api.mcpList.mockResolvedValue([
+    {
+      id: 'github',
+      name: 'github',
+      description: '',
+      transport: 'stdio',
+      enabled: true,
+      command: 'npx',
+      args: [],
+      authEnvKey: 'GITHUB_TOKEN',
+      url: null,
+      hasAuth
+    }
+  ])
+  api.read.mockImplementation(async () => ({
+    state: 'connected',
+    items: [
+      {
+        ...resource('managed:user:github', 'mcp'),
+        name: 'github',
+        status: 'configured',
+        managedSource: { kind: 'user', sourceId: 'github' }
+      }
+    ]
+  }))
+  renderWithDialog()
+  await flush()
+  tab(2)
+  await flush()
+  dom.click(dom.query('[data-extensions-row="github"]')!.querySelectorAll('[type="button"]')[0])
+  await flush()
+  const meta = dom.query('[data-plugin-detail-meta]')!
+  expect(meta.querySelector('[data-connection-tone]')!.props['data-connection-tone']).toBe(tone)
+  expect(meta.textContent).toContain(label)
+  api.mcpList.mockResolvedValue([])
+})
+
 it('the global switch writes only to the harness entries that differ', async () => {
   api.mcpList.mockResolvedValue([
     {

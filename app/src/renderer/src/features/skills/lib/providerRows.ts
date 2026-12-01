@@ -26,7 +26,8 @@ export interface ProviderRowMeta {
 }
 
 const STATUS_KEYS: Record<ProviderGrantStatus, MessageKey> = {
-  none: 'skills.provider.status.none',
+  // 인증이 필요한데 이력이 없다 — 노랑 ‘인증 필요’(0332 D-035).
+  none: 'skills.provider.status.needsAuth',
   valid: 'skills.provider.status.valid',
   expired: 'skills.provider.status.expired',
   unknown: 'skills.provider.status.unknown'
@@ -57,14 +58,15 @@ const GRANT_TONES: Record<ProviderGrantStatus, StatusTone> = {
   valid: 'green',
   expired: 'amber',
   unknown: 'amber',
-  none: 'slate'
+  none: 'amber'
 }
 
 // 상태 점 색. 연결 선언 행은 연결 상태를, 그 밖은 grant 상태를 따른다.
 export function providerTone(provider: ProviderInfo): StatusTone {
-  return provider.connection
-    ? CONNECTION_TONES[provider.connection.state]
-    : GRANT_TONES[provider.status]
+  if (provider.connection) return CONNECTION_TONES[provider.connection.state]
+  // 로그인 프리는 인증이 없다 — 호스트 연결 정보가 없으면 글(‘연결됨’)과 같은 초록(0332 D-035).
+  if (provider.authScheme === 'login-free') return 'green'
+  return GRANT_TONES[provider.status]
 }
 
 export function providerRowMeta(provider: ProviderInfo): ProviderRowMeta {

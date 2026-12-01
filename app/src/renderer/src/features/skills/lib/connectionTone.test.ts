@@ -84,3 +84,24 @@ it('managedConnection is off unless every entry is on, then shows the strongest 
     ])
   ).toEqual({ tone: 'amber', status: 'pending' })
 })
+
+// 0332 AC33 · D-035: a user MCP that is on but has no stored credential is yellow '인증 필요';
+// off stays grey and a failure stays red.
+it('managedConnection marks an on user MCP without its credential as needs-auth', () => {
+  const on = [
+    { status: 'configured' as const, enabled: true },
+    { status: 'configured' as const, enabled: true }
+  ]
+  expect(managedConnection(on, { needsAuth: true })).toEqual({
+    tone: 'amber',
+    status: 'needs-auth'
+  })
+  expect(managedConnection(on, { needsAuth: false })).toEqual({ tone: 'green', status: 'enabled' })
+  expect(
+    managedConnection([{ status: 'configured', enabled: false }], { needsAuth: true })
+  ).toEqual({ tone: 'slate', status: 'disabled' })
+  expect(managedConnection([{ status: 'failed', enabled: true }], { needsAuth: true })).toEqual({
+    tone: 'red',
+    status: 'failed'
+  })
+})

@@ -11,7 +11,7 @@
 | 작성자 | Claude Code (V1·ΔV2·ΔV3·ΔV4·ΔV5·ΔV6) · Codex (ΔV1 추가 요구·§22 기술 보완) |
 | 일자 | 2026-11-26 · §22 재계획·ΔV4 2026-11-27 · ΔV5 2026-11-29 · ΔV6 2026-11-30 |
 | 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0331 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) · 50ms 예산 이연 사용자 결정(2026-11-29, §24) |
-| 상태 | plan/READY (ΔV9 — §28 · 사용자 요구) · ΔV8(§27)는 r1.6 · ΔV7(§26)는 r1.5로 구현됐다 · ΔV6(§25)는 r1.4로 구현됐다 · ΔV4는 r1.3으로 구현됐다 · ΔV5(§24)는 규범 변경만 · verify 1 = RETURN_TO_PLAN(보류 — §25-H) · ΔV6는 구현 r1.4(Claude) 대상 |
+| 상태 | impl/IMPL_DONE (ΔV9 — §28 · r1.7) · ΔV8(§27)는 r1.6 · ΔV7(§26)는 r1.5로 구현됐다 · ΔV6(§25)는 r1.4로 구현됐다 · ΔV4는 r1.3으로 구현됐다 · ΔV5(§24)는 규범 변경만 · verify 1 = RETURN_TO_PLAN(보류 — §25-H) · ΔV6는 구현 r1.4(Claude) 대상 |
 | V mode | `Delta V` |
 | 기준 V | 0332 V1 + ΔV1 + ΔV2 (`09d8b2ae`) |
 | 이번 V revision | `ΔV9` — 노란 점 = 켜졌지만 인증 안 됨(§28). 직전 `ΔV8` — 상세 머리 2행 3열 · 점 = 토글 상태 · 본문 세션 줄 제거 · 관리 MCP 토글 1개(§27). 직전 `ΔV7` — 플러그인 카드 점 제거 · 상세 머리 [토글][케밥] · 카드 선택 표시(§26). 직전 `ΔV6` — 모든 우측 패널·도구 카드 그룹의 공통 전환 + 플러그인 라우팅 상세 템플릿·카드(사용자 요구 보완, §25). 직전 `ΔV5`(§24) · `ΔV4`(§23) |
@@ -1750,6 +1750,48 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n -H '$
 
 ### Review Signals — 사실만
 - 사용자 정정 턴(ΔV8). ΔV7이 둔 하네스별 토글·본문 세션 줄을 사용자가 다시 바꿨다. 현재 라운드·impl 턴: `r1.6`.
+
+## [구현자 기입] r1.7 — ΔV9 (노란 점 = 켜졌지만 인증 안 됨)
+
+### 설계 리뷰
+- ΔV9 그대로. `managedConnection`에 `{ needsAuth }` 옵션을 두고 순서는 꺼짐 → 실패(빨강) → 인증 필요(노랑) → 나머지. 내장 서비스는 `providerTone`·`STATUS_KEYS`만 바꿨다.
+
+### 강제 지점 전수 (§10 대조)
+| EP | §10이 적은 지점 | 닫은 지점 | 자리별 oracle 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| EP-27 | ①②③ | 3/3 | ① `connectionTone.test.ts` 'managedConnection marks an on user MCP without its credential as needs-auth'(켜짐+needsAuth amber · needsAuth 없음 green · 꺼짐 slate · 실패 red) ② `ExtensionsCatalogView.interaction.test.ts` 'user MCP detail with hasAuth=%s shows a %s dot'(false amber ‘인증 필요’ · true green ‘활성화’) ③ `providerRows.test.ts` 'providerTone (0332 D-035)' 4입력 · statusKey needsAuth · `ProviderDetail.render.test.ts` 머리 meta amber + ‘인증 필요’ | — |
+
+### 이번 라운드 수정의 잠금
+| 심은 결함 | 출처 | 결과 |
+|---|---|---|
+| V9-27a~d `managedConnection` 인증 분기 제거 · 색 맞바꿈 · 꺼짐 우선 뒤집기 · 실패 우선 뒤집기 | VP-40 등록 + sweep | red 4/4 |
+| V9-27e~g 배선 — `needsAuth` 미전달 · `authEnvKey` 항 제거 · `hasAuth` 항 제거 | VP-40 등록 + sweep(항마다) | red 3/3 |
+| V9-27h~l `providerTone` 로그인 프리 분기 제거 · 회색 맞바꿈 · `none` 색 · `none` 글 키 · 연결 우선 분기 제거 | VP-40 등록 + sweep | red 5/5 |
+
+- 검산: `선택 증거 5 · 인용 변이 0 · 새 oracle 0 · sweep 7 = 표 행 12`(spec 12 · 기준선 162/162 green). 원복 확인 · spec·결과 [`impl-r1.7/`](impl-r1.7/).
+
+### Product/UX 파생 검토
+| 질문 | 판정 |
+|---|---|
+| 인증 변수 없는 사용자 MCP | 인증을 요구하지 않으므로 켜지면 초록 — `authEnvKey`가 있을 때만 노랑 |
+| 내장 서비스 인증 이력 없음 | 노랑 ‘인증 필요’(이전 회색 ‘연결 안 됨’) |
+| 로그인 프리 서비스 | 연결 정보 없으면 초록 ‘연결됨’ — 글과 색이 맞는다 |
+| 세션을 연 적 없는 HTTP MCP의 OAuth 필요 | 알 수 없음 — §28 선언 경계 |
+
+### 놓친 잠재 문제 + 대응
+- 없음.
+
+### 구현 보고
+| 항목 | 내용 |
+|---|---|
+| 변경 | `connectionTone.ts` · `providerRows.ts` · `ExtensionsCatalogView.tsx` · i18n ko/en(`skills.provider.status.needsAuth`) · 테스트 4파일 |
+| gate | 가드 6종 OK · `npm run lint` 0 error·19 warning(변경 파일 0) · typecheck 0 · 필터 없는 vitest 1,202파일 중 실패 1(`claude-input.cli.integration` 8 — root CLI 기준선, 손대지 않은 파일) · `node --test` 1,269/1,269 |
+| AC | ΔV9 AC33 ✅ · 시각은 사람 실기 |
+| 합계 검산 | ΔV9 범위 `✅ 1 · ⚠️ 0 · ❌ 0 = 1`. 전체 AC 분모 30 → 31 |
+| 대상 커밋 | `(r1.7 구현 — 검증자 기입)` |
+
+### Review Signals — 사실만
+- 사용자 요구 변경 턴(ΔV9). 같은 날 상세 머리 아이콘 40px은 `Handoff: none` 커밋. 현재 라운드·impl 턴: `r1.7`.
 
 ---
 

@@ -221,6 +221,7 @@ export const en: typeof ko = {
     },
     provider: {
       status: {
+        needsAuth: 'Sign-in needed',
         none: 'Not connected',
         valid: 'Connected',
         expired: 'Expired',
