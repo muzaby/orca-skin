@@ -1658,4 +1658,11 @@ H 표 변경: H3′ = 성공 응답 도착 → 휠 중이어도 즉시 P6, 스�
 | D-9 | r1.4 `[구현자 기입]` 필드 접힘 | impl | 다음 턴 7필드 | 기록 | NON_BLOCKING | 닫힘 — [verify 2](verify.md) |
 | D-10 | AC6″ 판정의 위상 목록 미잠금 — 위상 600 또는 1400 하나를 지워도 `check-indicator-look` exit 0 | VP-30′ / AC6″ · MD-09 `electron-main.mjs:12` | 기록된 위상 집합을 결정 목록과 대조 | 이행 | BLOCKING | 닫힘 — [verify 3](verify.md) |
 | D-11 | AC6″ 판정 순수부에 허용 경계 입력 없음 — 허용 0.03→0.06 · 0.02→0.05 green | VP-30′ / AC6″ 검증 수단 | 곡선 ± (허용 + ε) red · ± 허용 ok 입력 | 이행 | BLOCKING | 닫힘 — [verify 3](verify.md) |
-| D-12 | AC6″ `beacon-phases` 행의 집합 항(`every`) 미잠금 — 지워도 `node --test` green(V3-ph-every). 순수부 입력은 위상을 빼기만 한다 | VP-30′ / AC6″ · D-10 후속 | 같은 개수의 다른 위상(1120 → 1000) 입력 → 행 ok false | 이행 | BLOCKING | 열림 — [verify 3](verify.md) |
+| D-12 | AC6″ `beacon-phases` 행의 집합 항(`every`) 미잠금 — 지워도 `node --test` green(V3-ph-every). 순수부 입력은 위상을 빼기만 한다 | VP-30′ / AC6″ · D-10 후속 | 같은 개수의 다른 위상(1120 → 1000) 입력 → 행 ok false | 이행 | BLOCKING | 닫힘 — [verify 4](verify.md) |
+| D-13 | 정적 게이트 규칙 칸 분기 입력 공백 — R1 `mousewheel`·`touchstart` · JSX `onTouchStart`·`onTouchMove` · `passive` 키 검사, R2 토큰 `willChange`·`transform-gpu`·`backface-`·`preserve-3d`·`perspective`, R6 — 각 항을 지워도 `check-compositor-rules.test.mjs` green | VP-12·VP-24 / EP-11 | 분기마다 red 입력 | 이행 | BLOCKING | 열림 — [verify 4](verify.md) |
+| D-14 | R7 같은 접두사 대조 미구현 — `[&_pre]:overflow-auto bg-panel` · `overflow-auto hover:bg-bg`가 통과(⑥) | VP-36 / EP-11′ R7 | 검사기에 접두사 대조 + 두 입력 red | 이행 | BLOCKING | 열림 — [verify 4](verify.md) |
+| D-15 | 표면 판정 K표 입력 공백 — K3 hover 귀속(`!f.hover`) · K5 경계(정확히 1) · 등록 `match` 불일치 | VP-12·VP-30′ / ΔV6 K표 | 세 입력 | 이행 | BLOCKING | 열림 — [verify 4](verify.md) |
+| D-16 | 판정 수치 경계 입력 공백 — `look` 40 · ±8% · 97.5% · 3×3 블러 · 99% · 반지름 +1, 배경 동일성 0.1% · 8단계 | VP-30′·VP-06·VP-32 / R-06′ · AC6′ · AC16′ | 수치마다 경계 안·밖 입력 | 이행 | BLOCKING | 열림 — [verify 4](verify.md) |
+| D-17 | EP-2 ① 당김 열림 미관측 — `setPulling('before')` 제거 green | VP-01′ / EP-2 ① | 당김 표시 단언 | 이행 | BLOCKING | 열림 — [verify 4](verify.md) |
+| D-18 | 검색 진입 정밀 기준점 미잠금 — `'light'`로 바꿔도 green | VP-07′·VP-25′ / ΔV4 §10 | 검색 진입 뒤 hit test ≥1 | 이행 | BLOCKING | 열림 — [verify 4](verify.md) |
+| D-19 | `/sessions` 라우트 테스트 없음 — `Route` 제거 green | VP-39·VP-40 / EP-17 ③ | 직접 진입 · 버튼 이동 · 뒤로 | 이행 | BLOCKING | 열림 — [verify 4](verify.md) |

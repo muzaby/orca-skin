@@ -1,0 +1,147 @@
+id	결과	exit	요약
+EP1-1	red (기대 일치)	1	src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx:1089 R1 wheel listener not passive
+EP1-1b	green (기대 red)	0	vitest 368 passed (368)
+EP1-2	red (기대 일치)	1	src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx:1090 R1 touchstart listener not passive
+EP1-3	red (기대 일치)	1	src/renderer/src/features/sessions/components/SearchModal.tsx:71 R1 wheel listener not passive
+EP1-4	red (기대 일치)	1	src/renderer/src/features/chat/lib/transcript/viewport/searchReveal.ts:44 R1 wheel listener not passive
+EP1-5	red (기대 일치)	1	src/renderer/src/features/chat/hooks/useHistoryControls.ts:28 R1 wheel listener not passive
+EP1-6	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/claude/transcript/useScrollAnchor.ts:89 R1 wheel listener not passive
+EP1-7	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/opencode/transcript/ScrollController.tsx:183 R1 wheel listener not passive
+EP2-1	green (기대 red)	0	vitest 368 passed (368)
+EP2-1keep	green (기대 red)	0	vitest 368 passed (368)
+EP2-2s	green (기대 red)	0	vitest 368 passed (368)
+EP2-2c	green (기대 red)	0	vitest 368 passed (368)
+EP2-osC	red (기대 일치)	1	vitest 6 failed | 3683 passed (3689)
+EP2-osO	red (기대 일치)	1	vitest 5 failed | 3684 passed (3689)
+EP3-1	red (기대 일치)	1	src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx:825 R4 directDomUpdatesMode is not position
+EP3-2	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/common/composer/ComposerDecorationLayer.tsx:50 R2 will-change
+EP4-1	red (기대 일치)	1	vitest 5 failed | 3684 passed (3689)
+EP4-2	red (기대 일치)	1	vitest 5 failed | 3684 passed (3689)
+EP4-3	red (기대 일치)	1	vitest 5 failed | 3684 passed (3689)
+EP4-4	red (기대 일치)	1	vitest 5 failed | 3684 passed (3689)
+EP4-5	red (기대 일치)	1	vitest 5 failed | 3684 passed (3689)
+EP4-copyCls	red (기대 일치)	1	vitest 5 failed | 3684 passed (3689)
+EP4-aria	red (기대 일치)	1	vitest 5 failed | 3684 passed (3689)
+EP4-6	red (기대 일치)	1	vitest 5 failed | 3684 passed (3689)
+EP4-sparka	red (기대 일치)	1	vitest 8 failed | 3681 passed (3689)
+EP4-sparkb	red (기대 일치)	1	vitest 8 failed | 3681 passed (3689)
+EP4-sparkc	red (기대 일치)	1	vitest 8 failed | 3681 passed (3689)
+EP4-sparkd	red (기대 일치)	1	vitest 8 failed | 3681 passed (3689)
+EP4-sparke	red (기대 일치)	1	vitest 8 failed | 3681 passed (3689)
+EP4-12	red (기대 일치)	1	src/renderer/src/styles/app.css:168 R3 epitaxy-shine-window: background-position
+EP4-13	red (기대 일치)	1	src/renderer/src/styles/app.css:273 R3 status-beacon: box-shadow
+EP5-1light	red (기대 일치)	1	vitest 1 failed | 367 passed (368)
+EP5-1end	red (기대 일치)	1	vitest 2 failed | 366 passed (368)
+EP5-2	red (기대 일치)	1	vitest 1 failed | 367 passed (368)
+EP5-3scroll	red (기대 일치)	1	vitest 1 failed | 97 passed (98)
+EP5-3end	red (기대 일치)	1	vitest 1 failed | 97 passed (98)
+EP5-4	red (기대 일치)	1	vitest 1 failed | 508 passed (509)
+EP5-4flag	red (기대 일치)	1	vitest 1 failed | 508 passed (509)
+EP5-4end	red (기대 일치)	1	vitest 1 failed | 508 passed (509)
+EP5-5	red (기대 일치)	1	vitest 1 failed | 508 passed (509)
+EP5-6	red (기대 일치)	1	vitest 1 failed | 508 passed (509)
+EP5-6b	red (기대 일치)	1	vitest 1 failed | 508 passed (509)
+EP6-1	red (기대 일치)	1	vitest 1 failed | 367 passed (368)
+EP6-2a	red (기대 일치)	1	vitest 1 failed | 367 passed (368)
+EP6-2b	red (기대 일치)	1	vitest 1 failed | 367 passed (368)
+EP6-3	red (기대 일치)	1	vitest 2 failed | 96 passed (98)
+DV4-search	green (기대 red)	0	vitest 368 passed (368)
+DV4-608	green (기대 red)	0	vitest 368 passed (368)
+EP9-minh	green (기대 red)	0	vitest 209 passed (209)
+EP9-ovf	green (기대 red)	0	vitest 209 passed (209)
+EP16-1a	green (기대 red)	0	vitest 675 passed (675)
+EP16-1b	green (기대 red)	0	vitest 675 passed (675)
+EP16-1c	green (기대 red)	0	vitest 675 passed (675)
+EP16-2	green (기대 red)	0	vitest 675 passed (675)
+EP16-3	green (기대 red)	0	vitest 675 passed (675)
+EP16-4	green (기대 red)	0	vitest 675 passed (675)
+EP16-5	green (기대 red)	0	vitest 675 passed (675)
+EP16-6	green (기대 red)	0	vitest 675 passed (675)
+EP16-6c	green (기대 red)	0	vitest 675 passed (675)
+EP16-7	green (기대 red)	0	vitest 675 passed (675)
+EP16-mode	red (기대 일치)	1	vitest 1 failed | 674 passed (675)
+EP17-1	red (기대 일치)	1	vitest 2 failed | 673 passed (675)
+EP17-6	red (기대 일치)	1	vitest 5 failed | 670 passed (675)
+EP17-1use	red (기대 일치)	1	vitest 2 failed | 673 passed (675)
+EP17-2	red (기대 일치)	1	vitest 5 failed | 670 passed (675)
+EP17-2wire	red (기대 일치)	1	vitest 1 failed | 674 passed (675)
+EP17-3	green (기대 red)	0	vitest 675 passed (675)
+EP17-5	red (기대 일치)	1	vitest 1 failed | 674 passed (675)
+DV2-gc	red (기대 일치)	1	vitest 1 failed | 674 passed (675)
+DV2-del	red (기대 일치)	1	vitest 1 failed | 674 passed (675)
+EP15-ProjectLandingPage:102	red (기대 일치)	1	src/renderer/src/pages/ProjectLandingPage.tsx:102 R7 scroll box without an opaque background
+EP15-ArtifactsView:120	red (기대 일치)	1	src/renderer/src/features/artifacts/components/ArtifactsView.tsx:120 R7 scroll box without an opaque background
+EP15-AllSessionsView:108	red (기대 일치)	1	src/renderer/src/features/sessions/components/AllSessionsView.tsx:108 R7 scroll box without an opaque background
+EP15-SearchModal:205	red (기대 일치)	1	src/renderer/src/features/sessions/components/SearchModal.tsx:205 R7 scroll box without an opaque background
+EP15-SettingsModal:95	red (기대 일치)	1	src/renderer/src/features/settings/components/SettingsModal.tsx:95 R7 scroll box without an opaque background
+EP15-Sidebar:156	red (기대 일치)	1	src/renderer/src/app/Sidebar.tsx:156 R7 scroll box without an opaque background
+EP15-ProjectInstructionsCard:25	red (기대 일치)	1	src/renderer/src/features/projects/components/ProjectInstructionsCard.tsx:25 R7 scroll box without an opaque background
+EP15-ProjectsScreen:80	red (기대 일치)	1	src/renderer/src/features/projects/components/ProjectsScreen.tsx:80 R7 scroll box without an opaque background
+EP15-ProjectMenuPanel:87	red (기대 일치)	1	src/renderer/src/features/chat/components/ProjectMenuPanel.tsx:87 R7 scroll box without an opaque background
+EP15-McpDetail:142	red (기대 일치)	1	src/renderer/src/features/skills/components/customize/McpDetail.tsx:142 R7 scroll box without an opaque background
+EP15-ExtensionsCatalogView:223	red (기대 일치)	1	src/renderer/src/features/skills/components/customize/ExtensionsCatalogView.tsx:223 R7 scroll box without an opaque background
+EP15-ApprovalCard:162	red (기대 일치)	1	ALLOWED src/renderer/src/features/chat/components/ApprovalCard.tsx R7: expected 1, found 2
+EP15-SkillDetail:200	red (기대 일치)	1	src/renderer/src/features/skills/components/customize/SkillDetail.tsx:200 R7 scroll box without an opaque background
+EP15-VirtualCodeView:241	red (기대 일치)	1	src/renderer/src/features/chat/components/code/VirtualCodeView.tsx:241 R7 scroll box without an opaque background
+EP15-ModelMenu:42	red (기대 일치)	1	src/renderer/src/features/chat/components/composer/ModelMenu.tsx:42 R7 scroll box without an opaque background
+EP15-RunHistory:25	red (기대 일치)	1	src/renderer/src/features/schedules/components/RunHistory.tsx:25 R7 scroll box without an opaque background
+EP15-SchedulesScreen:167	red (기대 일치)	1	src/renderer/src/features/schedules/components/SchedulesScreen.tsx:167 R7 scroll box without an opaque background
+EP15-ScheduleDetail:142	red (기대 일치)	1	src/renderer/src/features/schedules/components/ScheduleDetail.tsx:142 R7 scroll box without an opaque background
+EP15-TriggerFields:52	red (기대 일치)	1	src/renderer/src/features/schedules/components/TriggerFields.tsx:52 R7 scroll box without an opaque background
+EP15-VirtualMarkdownView:31	red (기대 일치)	1	src/renderer/src/features/chat/components/markdown/VirtualMarkdownView.tsx:31 R7 scroll box without an opaque background
+EP15-UpdateDialog:111	red (기대 일치)	1	src/renderer/src/features/update/components/UpdateDialog.tsx:111 R7 scroll box without an opaque background
+EP15-InstallLog:32	red (기대 일치)	1	src/renderer/src/features/backend/harnesses/claude/components/InstallLog.tsx:32 R7 scroll box without an opaque background
+EP15-tiles:49	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/opencode/rightpanel/tiles.tsx:49 R7 scroll box without an opaque background
+EP15-tiles:114	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/opencode/rightpanel/tiles.tsx:114 R7 scroll box without an opaque background
+EP15-tiles:159	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/opencode/rightpanel/tiles.tsx:159 R7 scroll box without an opaque background
+EP15-tiles:204	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/opencode/rightpanel/tiles.tsx:204 R7 scroll box without an opaque background
+EP15-AgentEnvironmentView:67	red (기대 일치)	1	src/renderer/src/features/engine/common/components/AgentEnvironmentView.tsx:67 R7 scroll box without an opaque background
+EP15-EngineFormModal:168	red (기대 일치)	1	src/renderer/src/features/engine/common/components/EngineFormModal.tsx:168 R7 scroll box without an opaque background
+EP15-ProviderForm:232	red (기대 일치)	1	src/renderer/src/features/engine/harnesses/opencode/ProviderForm.tsx:232 R7 scroll box without an opaque background
+EP15-PermissionDock:63	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/opencode/composer/PermissionDock.tsx:63 R7 scroll box without an opaque background
+EP15-Controls:117	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/opencode/composer/Controls.tsx:117 R7 scroll box without an opaque background
+EP15-QuestionDock:218	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/opencode/composer/QuestionDock.tsx:218 R7 scroll box without an opaque background
+EP15-TodoDock:149	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/opencode/composer/TodoDock.tsx:149 R7 scroll box without an opaque background
+EP15-Timeline:131	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/opencode/transcript/Timeline.tsx:131 R7 scroll box without an opaque background
+EP15-ToolBody:39	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/opencode/transcript/ToolBody.tsx:39 R7 scroll box without an opaque background
+EP15-ToolBody:175	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/opencode/transcript/ToolBody.tsx:175 R7 scroll box without an opaque background
+EP15-ToolBody:253	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/opencode/transcript/ToolBody.tsx:253 R7 scroll box without an opaque background
+EP15-LegacySubAgentTile:207	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/claude/rightpanel/LegacySubAgentTile.tsx:207 R7 scroll box without an opaque background
+EP15-CanonicalBackgroundContent:104	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.tsx:104 R7 scroll box without an opaque background
+EP15-CanonicalBackgroundContent:365	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.tsx:365 R7 scroll box without an opaque background
+EP15-WorkToolBody:86	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/claude/transcript/WorkToolBody.tsx:86 R7 scroll box without an opaque background
+EP15-Timeline:125	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/claude/transcript/Timeline.tsx:125 R7 scroll box without an opaque background
+EP15-CascadeMenu:333	red (기대 일치)	1	src/renderer/src/shared/ui/CascadeMenu.tsx:333 R7 scroll box without an opaque background
+EP15-AutoGrowTextarea:29	red (기대 일치)	1	src/renderer/src/shared/ui/AutoGrowTextarea.tsx:29 R7 scroll box without an opaque background
+EP15-DiffBody:68	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/claude/transcript/tool-bodies/DiffBody.tsx:68 R7 scroll box without an opaque background
+EP15-DiffBody:88	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/claude/transcript/tool-bodies/DiffBody.tsx:88 R7 scroll box without an opaque background
+EP15-DiffBody:122	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/claude/transcript/tool-bodies/DiffBody.tsx:122 R7 scroll box without an opaque background
+EP15-AskBody:16	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/claude/transcript/tool-bodies/AskBody.tsx:16 R7 scroll box without an opaque background
+EP15-Modal:13	red (기대 일치)	1	src/renderer/src/shared/ui/Modal.tsx:13 R7 scroll box without an opaque background
+EP15-AgentTaskBody:42	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/claude/transcript/tool-bodies/AgentTaskBody.tsx:42 R7 scroll box without an opaque background
+EP15-KeyValueBody:29	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/claude/transcript/tool-bodies/KeyValueBody.tsx:29 R7 scroll box without an opaque background
+EP15-KeyValueBody:42	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/claude/transcript/tool-bodies/KeyValueBody.tsx:42 R7 scroll box without an opaque background
+EP15-FileBody:41	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/claude/transcript/tool-bodies/FileBody.tsx:41 R7 scroll box without an opaque background
+EP15-DetailSidePane:79	red (기대 일치)	1	src/renderer/src/shared/ui/DetailSidePane.tsx:79 R7 scroll box without an opaque background
+EP15-FloatingPanel:86	red (기대 일치)	1	src/renderer/src/shared/ui/FloatingPanel.tsx:86 R7 scroll box without an opaque background
+EP15-TaskTileSections:51	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/common/rightpanel/TaskTileSections.tsx:51 R7 scroll box without an opaque background
+EP15-DiffReview:132	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/common/rightpanel/DiffReview.tsx:132 R7 scroll box without an opaque background
+EP15-FileDiffSection:530	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/common/rightpanel/FileDiffSection.tsx:530 R7 scroll box without an opaque background
+EP15-FileDiffSection:838	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/common/rightpanel/FileDiffSection.tsx:838 R7 scroll box without an opaque background
+EP15-ChangedNavigationSidebar:64	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/common/rightpanel/ChangedNavigationSidebar.tsx:64 R7 scroll box without an opaque background
+EP15-ChangedNavigationSidebar:78	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/common/rightpanel/ChangedNavigationSidebar.tsx:78 R7 scroll box without an opaque background
+EP15-CodeBlock:102	red (기대 일치)	1	src/renderer/src/shared/ui/markdown/CodeBlock.tsx:102 R7 scroll box without an opaque background
+EP15-CodeBlock:117	red (기대 일치)	1	src/renderer/src/shared/ui/markdown/CodeBlock.tsx:117 R7 scroll box without an opaque background
+EP15-Rail:16	red (기대 일치)	1	src/renderer/src/shared/ui/Rail.tsx:16 R7 scroll box without an opaque background
+EP15-ArtifactViewer:143	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/common/rightpanel/ArtifactViewer.tsx:143 R7 scroll box without an opaque background
+EP15-markdownComponents:119	red (기대 일치)	1	src/renderer/src/shared/ui/markdown/markdownComponents.tsx:119 R7 scroll box without an opaque background
+EP15-PlanTileContent:45	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/common/rightpanel/PlanTileContent.tsx:45 R7 scroll box without an opaque background
+EP15-GitContextBar:81	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/common/rightpanel/GitContextBar.tsx:81 R7 scroll box without an opaque background
+EP15-PlanCommentPopover:148	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/common/rightpanel/PlanCommentPopover.tsx:148 R7 scroll box without an opaque background
+EP15-TaskProgressList:183	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/common/rightpanel/TaskProgressList.tsx:183 R7 scroll box without an opaque background
+EP15-SubAgentTaskDetail:56	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/common/rightpanel/SubAgentTaskDetail.tsx:56 R7 scroll box without an opaque background
+EP15-MentionAutocomplete:40	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/common/composer/MentionAutocomplete.tsx:40 R7 scroll box without an opaque background
+EP15-BranchMenu:32	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/common/composer/BranchMenu.tsx:32 R7 scroll box without an opaque background
+EP15-SkillAutocomplete:36	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/common/composer/SkillAutocomplete.tsx:36 R7 scroll box without an opaque background
+EP15-ComposerInputController:456	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/common/composer/ComposerInputController.tsx:456 R7 scroll box without an opaque background
+EP15-DiffTable:265	red (기대 일치)	1	src/renderer/src/features/chat/harnesses/common/transcript/DiffTable.tsx:265 R7 scroll box without an opaque background
