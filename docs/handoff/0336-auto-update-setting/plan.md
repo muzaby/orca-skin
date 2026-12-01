@@ -679,7 +679,7 @@ UpdateBootGate.publish → UpdateController.setBootGate → broadcastUpdateState
 
 | # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |
 |---|---|---|---|---|---|---|
-| D-1 | §10 자리 목록 ↔ 검색 출력 불일치(EP-01 미분류 6 · EP-09 검색이 보임 집합을 못 찾음) | VP-01·VP-09 | 검색·목록 고정 | plan 내부 불일치 | PLAN_GAP | 열림 — [verify 1](verify.md) |
-| D-2 | 다운로드 중 호스트 실패로 열린 뒤 설치 0 가드 미잠금(B08h) | VP-04 / B12 | B12 칸 채택 또는 경계 | 확장 | PLAN_GAP | 열림 — [verify 1](verify.md) |
-| D-3 | 설치 포트 예외 → `internal-error` catch 미잠금(B11b) | VP-04 / B11 | B11 칸 채택 또는 경계 | 확장 | PLAN_GAP | 열림 — [verify 1](verify.md) |
-| D-4 | 설계 커밋 `5d1c24ee`에 파일 이동 1건 | commit | 기록 | 비귀속 | NON_BLOCKING | 열림 — [verify 1](verify.md) |
+| D-1 | §10 자리 목록 ↔ 검색 출력 불일치(EP-01 미분류 6 · EP-09 검색이 보임 집합을 못 찾음) | VP-01·VP-09 | 검색·목록 고정 | plan 내부 불일치 | PLAN_GAP | 닫힘 — [verify 2](verify.md) |
+| D-2 | 다운로드 중 호스트 실패로 열린 뒤 설치 0 가드 미잠금(B08h) | VP-04 / B12 | B12 칸 채택 또는 경계 | 확장 | PLAN_GAP | 닫힘 — [verify 2](verify.md) |
+| D-3 | 설치 포트 예외 → `internal-error` catch 미잠금(B11b) | VP-04 / B11 | B11 칸 채택 또는 경계 | 확장 | PLAN_GAP | 닫힘 — [verify 2](verify.md) |
+| D-4 | 설계 커밋 `5d1c24ee`에 파일 이동 1건 | commit | 기록 | 비귀속 | NON_BLOCKING | 닫힘 — [verify 2](verify.md) |

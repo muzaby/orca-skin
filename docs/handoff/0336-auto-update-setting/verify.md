@@ -208,3 +208,107 @@
 - PLAN_GAP: D-1 → VP-01·VP-09 · D-2·D-3 → VP-04.
 - AC: ✅18 · ⚠️1 · ❌0 = 19.
 - 다음 단계: 설계자가 D-1~D-3을 ΔV(또는 rev.3)로 고정하고 별도 설계 커밋으로 `plan/READY` → 구현자는 D-2·D-3 입력 테스트만 더하면 된다(코드 변경 불필요 예상).
+
+---
+
+## verify 2 — PASS (기계 범위)
+
+**판정: PASS(기계 범위).** verify 1의 PLAN_GAP 3건(D-1~D-3)은 ΔV1이 닫았고 r2 입력이 그 분기를 잠근다 — 등록 변이 2건(B08h·B11b)이 이번에 red다. 막는 발견 0, 이번 ⑦(ΔV1이 새로 열거하거나 바꾼 항목) 잔여 0, 독립 축 4입력 green이다. AC는 ✅18 · ⚠️1(AC19 Windows 설치본 실기 — 사람)로 자기보고와 같다.
+
+### 메타
+
+| 항목 | 값 |
+|---|---|
+| 일자 | 2026-12-01 |
+| 대상 커밋/range | ΔV1 설계 `3e553783` · r2 구현 `cf5990d7`(테스트 1파일). gate는 브랜치 HEAD `db2ac8cb`(0332·0333·0335·0337 포함)에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | V1 rev.2 `5d1c24ee` + ΔV1 `3e553783` |
+| V mode / 유효 V | `Baseline V` + `Delta V` / `V1(rev.2) + ΔV1` |
+| 라운드 | 2 |
+| 상태 | PASS(기계 범위) |
+| 확장 창 | verify 2회째 — 창 안(ΔV1은 verify가 연 ΔV) |
+| 독립 축(⑥) | 1축 4입력 — 실제 `UpdateBootGateMachine`: I1 판정 전 호스트 실패 뒤 늦은 available → 다운로드 0 · publish `['open']` · I2 설치 대기 중 호스트 실패 뒤 설치 reject → 추가 publish 0 · I3 설치 포트 동기 throw → `open` · I4 설치 예외 뒤 `gateRefreshed`·상한 타이머 → 설치·publish 추가 0. 4/4 green, 발견 0 |
+| 열거 sweep(⑦) | ΔV1 범위 — EP-01′ 6자리(V01~V05 + `:26` R2-E01-26) · EP-09′ 9자리(H01~H10) · B11′·B12′(B11b · B08h + 형제 N01) · 줄 좌표만 고정한 EP-02′·03′·06′·08′(V06~V13 · E01~E05 · P01~P11 재실행). verify 1 전수 87행은 덮개 회귀 확인으로 다시 돌렸다. 전수 잔여 0 |
+| 발견 분류 | 이행 0 · 현재 0 · 확장 0 · 경계 0 · 비귀속 0 |
+| 리뷰 필요 여부 | 불필요 — 아래 Review Signals |
+| 구현 주체·문맥 | 설계자 = 구현자(r2) = 검증자(Claude) |
+
+### 0. 기준선 / plan validity
+
+- r2 커밋 `cf5990d7`의 `plan.md` 변경은 `[구현자 기입] r2` 절 추가뿐이다(`git diff -U0 3e553783 cf5990d7` 헝크 1개, 637행부터 41줄). Decision·AC·V·§10은 설계 커밋 `3e553783`만 바꿨다 — 기준선 성립.
+- 0336 production 파일(`update-boot-gate.ts`·`updater.ts`·설정 훅·`GeneralTab.tsx`·`protocol.ts`·`settings-store.ts`·호스트 준비 메시지·업데이트 store·`RootGate.tsx`)은 `0161c300..HEAD`에서 바뀌지 않았다(`git diff --stat` 0).
+- §10 자리 검색 6종을 `site_census.mjs`로 다시 돌렸다 — EP-01′ 미분류 0(검색 10줄 · 목록 6 · 제외 2) · EP-02′ 0 · EP-03′ 0(제외 `bootstrap.ts:487`·`types.ts:1`) · EP-06′ 0 · EP-08′ 0 · EP-09′ 0. census가 EP-08′ `updater.ts:293`·`RootGate.tsx:44`를 `comment`로 분류해 "참고"로 냈지만 두 줄은 실제 운반 줄(`a.boot === b.boot` · `updateBoot: update.boot`)이고 목록에 있다 — 목록 쪽이 맞다.
+- D-1(검색↔목록)은 위 census로 닫혔다. D-2·D-3은 B12′·B11′로 채택됐다.
+
+### 1. 증거 재측정 — 고장 이력
+
+- 하네스: `mutate.py` · spec·결과 [`verify-r2/`](verify-r2/) — verify 1 87행 + r2 3행 + 형제 맞바꿈 1행 = 91행, oracle은 verify 1과 같은 0336 15파일(이번 165케이스 green 확인). 원복 `# 원복 확인: 모든 파일 원문 그대로` · `git status` 앱 변경 0.
+- 하한: ① ΔV1 등록 변이 2(B08h·B11b) · ② 닫는 이슈 D-2·D-3 인용 변이(같은 둘) · ③ verify 1 `못 잡음` 2 · `동치` 6 · ④ oracle 파일 `update-boot-gate.test.ts`가 바뀌어 B 계열 `잡음` 전부 + 나머지 행도 함께 · ⑤ N01(설치 예외의 reason `internal-error` ↔ `not-idle`) · ⑥ 메타 · ⑦ 위 메타.
+
+| ID | 자리 | 종류 | 직전 결과 | 결과 | 근거 | 분류 |
+|---|---|---|---|---|---|---|
+| B08h · R2-B08h | `update-boot-gate.ts:127` 다운로드 뒤 `gate !== 'installing'` 가드 제거 | 제거 | 못 잡음 | **잡음** | 'B12′ … (ok=true)' — `install` 1회 호출 · '(ok=false)' — `restoreAvailable` 1회 호출(실패 이유를 읽음) | — (D-2 닫힘) |
+| B11b · R2-B11b | `:142-147` 설치 예외 catch 제거 | 제거 | 못 잡음 | **잡음** | 'B11′ …' — published `['installing']`(기대 `['installing','open']`) | — (D-3 닫힘) |
+| N01 | `:146` 예외 reason `internal-error` → `not-idle` | 맞바꿈 | — | 잡음 | 'B11′ …' — 대기로 남아 `open` 없음 | — |
+| R2-E01-26 | `useAutoUpdateSetting.ts:26` 낙관 반영을 옛 값으로 | 다른 값 | — | 잡음 | `generalTab.autoUpdate.test.ts` '저장된 꺼짐을 보여 주고…' | — |
+| V07 · B06e · B06f · B08f · B10d · B11c | verify 1 동치 6행 | — | 동치 | 동치(green) | 코드 불변 — verify 1 근거 그대로 | 동치 |
+| 나머지 81행 | V01~V06·V08~V13 · B01a~B12d · E01~E05 · P01~P11 · F01~F10 · H01~H10 | verify 1과 같음 | 잡음 | 잡음 | 같은 oracle에서 red — `red → green` 0 | — |
+
+- 검산: 91 = 잡음 85 · 동치 6 · 못 잡음 0.
+
+### 2. V-pair closeout
+
+| Pair | 결과 | 직접 증거 |
+|---|---|---|
+| VP-04 (MD-01 ↔ UT-01) | PASS | 14분기 — B1~B10 · B11′(B11b·N01) · B12′(B08h 두 입력) red · 동치 4는 verify 1 근거 |
+| VP-01 (R-01) | PASS | EP-01′ 6자리 — V01~V05 · R2-E01-26 red |
+| VP-09 (R-17) | PASS | EP-09′ 9자리 — H01~H10 red |
+| VP-02·VP-03·VP-06·VP-07·VP-08 | PASS(REGRESSION) | V06~V13 · E01~E05 · P01~P11 · F01~F10 red · V07 동치 |
+| VP-05 · VP-10 | NOT_REQUIRED(ΔV1) — verify 1 판정 유지 | 이번 gate에서 회귀 없음 |
+| VP-11 (R-19) | 사람 실기 대기 | AC19 |
+
+- AC: `✅ 18 · ⚠️ 1 · ❌ 0 = 19` — 커밋 `cf5990d7` `Criteria-Met: 18/19` · INDEX `✅18·⚠️1` 일치.
+
+### 3. 현재 변경의 운영 gate
+
+[0335 verify 2 §gate](../0335-compositor-scroll/verify.md)와 같은 HEAD `db2ac8cb` 실행(네 handoff 공용, 변이 실행과 겹치지 않게 다시 돌림).
+
+| Gate | 결과 | 관측 |
+|---|---|---|
+| 가드 6종 | PASS | append-only “no-copies ok · 2552 files” · doc-inventory “prose ok · links ok” · product-naming “2970파일 · 허용 7” · test-budgets “18 real-git suites ok” · ui-thread OK · compositor-rules “발견 4 · 허용 4” |
+| `eslint ./src ./scripts`(`--fix` 없이) | PASS | 0 error · 19 warning — 경고 파일 중 이번 handoff가 바꾼 파일 0 |
+| `npm run typecheck` | PASS | 3분할 오류 0 · exit 0 |
+| `vitest run`(필터 없음) | PASS(기준선 분리) | 1,202파일 중 1 failed · 1,197 passed · 4 skipped / 11,439케이스 중 8 failed — 전부 `claude-input.cli.integration.test.ts`: `--dangerously-skip-permissions cannot be used with root/sudo privileges`(uid 0). 그 파일은 `17377100..HEAD`에서 바뀌지 않았다(`git log` 0) — 환경 원인. 구현 보고의 `discovery-cache` 간헐 실패는 이번 실행에서 나지 않았다 |
+| `node --test scripts/*.test.mjs` | PASS | `# tests 1269 · # pass 1269 · # fail 0` |
+| `electron-vite build` · `smoke-hosts` · `smoke-preload` | PASS | exit 0 · “데이터 → 에이전트 기동 · 피어 · 창 포트 요청 · 에이전트 → 데이터 종료” · “require 는 electron 뿐 · 다리 `ooBridge` 노출(키 7)” |
+| 작업 트리 | 변화 없음 | 실행 뒤 `git status` — 이번 verify 문서·`verify-r2/` 외 0 |
+- message-bus: 아래 §4.
+
+### 4. Repository operation checks
+
+- INDEX 대상 커밋: ΔV1 `3e553783` · r2 `cf5990d7` 기입(PR 브랜치 해시). `[구현자 기입] r2` 7필드 모두 있다.
+- trailer: `git log -1 --format='%(trailers:only=true)' cf5990d7` → Agent·Handoff·Status·Criteria-Met·Criteria-Pending·Verified-By·Co-Authored-By·Claude-Session. `3e553783` → Agent·Handoff·Status(designed)·Co-Authored-By·Claude-Session.
+- 이번 verify가 남긴 잔여물: 독립 축 테스트 파일은 실행 뒤 지웠다.
+
+### 발견 원장 — verify 2
+
+| ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
+|---|---|---|---|---|---|
+| D-1 | PLAN_GAP | 열림 | 닫힘 | — | 새 실행(census) |
+| D-2 | PLAN_GAP | 열림 | 닫힘 | — | 새 실행(B08h) |
+| D-3 | PLAN_GAP | 열림 | 닫힘 | — | 새 실행(B11b) |
+| D-4 | NON_BLOCKING | 열림 | 닫힘(기록) | — | 기존 증거 재분류 |
+
+- F(2) = 0.
+
+### Review Signals
+
+| 리뷰 필요 여부 | 근거 | 검토할 질문 |
+|---|---|---|
+| 불필요 | verify 2회째 PASS — 의무 트리거 없음. 앞 회차 `검사 완료` 범위에서 나온 누락 없음 | — |
+
+- 독립 축(⑥) 발견 0. verify 1 확장 2건은 코드가 이미 맞고 입력만 없던 경우였다.
+
+### 결론
+
+- 상태: PASS(기계 범위) · verify 2회째. AC19는 Windows 설치본 + 게시된 릴리스로 사람이 본다.
+- 다음 단계: INDEX 행을 archive history로 옮긴다.
