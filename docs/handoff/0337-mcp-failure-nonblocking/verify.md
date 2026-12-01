@@ -329,3 +329,116 @@
 - 상태: FAIL · verify 2회째(창 안). 라운드 2 → 3, 다음 주체 구현자.
 - pair: PASS 7 · root PAIR_FAIL 1(VP-11′) · PAIR_FAIL 1(VP-10′, 일부 BLOCKED_BY) · NOT_REQUIRED 1(VP-09).
 - 다음 단계: 구현자가 D-10~D-13 입력을 더한다(코드 변경 예상 0). 다음 verify(3회째)부터 창 밖 — ΔV2 사용자 결정 노드(R-03)만 verify 3까지 창 안이다.
+
+## verify 3 — PASS (기계 범위)
+
+**판정: PASS(기계 범위).** verify 2의 이행 결함 D-10~D-13이 모두 닫혔다 — 인용 변이 N7-client · N8-prefix · N9-session · N10-hook이 각각 그 이슈를 위해 더한 케이스에서 red다. 65행 재실행에서 덮개 회귀는 0이다(red 57 · 동치 8, verify 2 `잡음` 53행 모두 red). 운영 gate는 green(vitest 실패 8 = root CLI 기준선)이다. AC는 ✅14 · ⚠️1(AC12 실제 하네스 실기 — 사람)이고, VP-09는 ΔV2가 NOT_REQUIRED로 둔 사람 실기다.
+
+### 메타
+
+| 항목 | 값 |
+|---|---|
+| 일자 | 2026-12-01 |
+| 대상 커밋/range | r3 구현 `a5e47a4d`(테스트 2파일 · production 변경 0). gate는 브랜치 HEAD `dea56074`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | V1 `c743d50d`·`2cda1672` · ΔV1 `495fef97` · ΔV2 `ad493988`(이번 라운드 규범 변경 없음) |
+| V mode / 유효 V | `Baseline V` + `Delta V` / `V1 + ΔV1 + ΔV2` |
+| 라운드 | 3(PASS로 종료) |
+| 상태 | PASS |
+| 확장 창 | verify 3회째 — 창 밖. ΔV2 사용자 결정 노드(R-03 · AT-03)만 이번까지 창 안 — 그 범위 발견 0 |
+| 독립 축(⑥) | 1축 1입력 — 실패 초안 두 개 사이 뒤로 가기(PROBE-C, `useChatRouteSync.test.ts` 사본에 임시 케이스): 첫 초안 실패 → `/new` → 두 번째 초안 실패 → `/new/<k2>`로 replace → `/new/<k1>` 진입 시 k1 활성 · `sendCount` 1 · navigate 0. green(sweep 중 1회 · 트리 고정 뒤 1회), 사본 삭제. 발견 0 |
+| 열거 sweep(⑦) | 이번 diff가 닿은 항목(EP-6′ ⑦~⑩ — D-10~D-13 인용 변이) + 직전 실패 4행 + oracle 파일 변경에 따른 전 행 재실행 = 65행. 앞 verify가 남긴 전수 잔여 없음(verify 2 메타 “전수 잔여 0”) → 잔여 0 |
+| 발견 분류 | 이행 0 · 현재 0 · 확장 0 · 경계 0 · 비귀속 0 |
+| 리뷰 필요 여부 | 불필요 — 아래 Review Signals |
+| 구현 주체·문맥 | 설계자 = 구현자(r3) = 검증자(Claude) |
+
+### 0. 기준선 / plan validity
+
+- r3 커밋 `a5e47a4d`의 `plan.md` 변경은 `[구현자 기입] r3` 절 추가뿐이다(헝크 1개, 566행 뒤 48줄). 규범 행 변경 0 — 기준선 성립.
+- production 변경 0(`git diff a5e47a4d~1 HEAD -- app/src` = 테스트 2파일) → EP-6′ 자리 검색 출력이 verify 2 census(미분류 0)와 같다.
+- D-13 좌표의 `vi.mock('zustand')`는 바인딩 훅의 React 구독만 “현재 상태를 셀렉터로 읽기”로 바꾼다. store·액션·셀렉터·`useFailedNewChatDraftKey` 본문은 production 모듈이 실행된다 — §공통 V의 “react 훅 같은 실행 환경 대체”라 ⑩ 자리는 실행 구간 안이다. N10-hook red가 그 관측이다.
+
+### 1. 증거 재측정 — 고장 이력
+
+- 하네스: `mutate.py` · spec·결과 [`verify-r3/`](verify-r3/)(verify 2 spec 65행 그대로 — 렌더러 oracle `features/chat/store`가 새 `chatStore.failedDraft.test.ts`를 포함). 원복 `# 원복 확인: 모든 파일 원문 그대로` · `git status` 앱 변경 0.
+- 하한: ① ΔV2 등록 변이(E2-3a·b · E3-3d · E6-2b·E6-4·E6-3) 재실행 · ② D-10~D-13 인용 변이 4 · ③ verify 2 `못 잡음` 4 + `동치` 8 · ④ oracle 2파일이 바뀌어 `잡음` 53행 전부 · ⑤ E2-3a/E2-3b · ⑥ 메타 · ⑦ 메타.
+
+| ID | 자리 | 종류 | 직전 결과 | 결과 | 잡은 테스트(단독 실행에서 읽음) | 분류 |
+|---|---|---|---|---|---|---|
+| N7-client | `chatStore.ts:1309` ⑦ `clientKey === activeKey` 항 제거 | 제거 | 못 잡음 | **잡음** | `chatStore.failedDraft.test.ts` '이어가기(fork) 초안의 첫 전송은 초안 키가 아니라 새 draft 키를…' | — (D-10 닫힘) |
+| N8-prefix | `chatStore.ts:1761` ⑧ `!key.startsWith('draft:')` 항 제거 | 제거 | 못 잡음 | **잡음** | `useChatRouteSync.test.ts` 'EP-6 ⑧ draft: 접두가 없는 키(/new/__new__)는…' | — (D-11 닫힘) |
+| N9-session | `chatStore.ts:3456` ⑨ `sessionId == null` 항 제거 | 제거 | 못 잡음 | **잡음** | `chatStore.failedDraft.test.ts` '세션이 생긴 draft 키는 실패 초안이 아니다 (D-12)' | — (D-12 닫힘) |
+| N10-hook | `chatStore.ts:3463` 구독 훅 → `useChatStore(() => null)` | 고정값 | 못 잡음 | **잡음** | `useChatRouteSync.test.ts` 'AC13 실패하면 /new/<draft 키>로 바꾼다'(실제 훅) | — (D-13 닫힘) |
+| E1-2 · E1-3 · E3-2c · E3-2e · E3-4d · N7-prefix · N9-e · N9-count | verify 2 동치 8행 | — | 동치 | 동치(green) | production 불변 — verify 2 근거 그대로 | 동치 |
+| 나머지 53행 | verify 2 `잡음` 행(①⑤ 등록 변이 포함) | verify 2와 같음 | 잡음 | 잡음 | `red → green` 0 | — |
+
+- 검산: 65 = 잡음 57 · 동치 8 · 못 잡음 0. 구현자 보고(`spec 65 = red 57 · 동치 8`)와 같다.
+
+### 2. V-pair closeout
+
+| Pair | 결과 | 근거 |
+|---|---|---|
+| VP-05 (MD-01 ↔ UT-01) | PASS | verify 2 좌표 · 이번 E1-* · E2-* · N1-2b red |
+| VP-06 (MD-02 ↔ UT-02) | PASS(REGRESSION) · 선언 경계 ④ | E3-2a·b·d · E3-4a~c red |
+| VP-03 (AR-01 ↔ IT-01) | PASS | E3-1 red |
+| VP-04 (AR-02 ↔ IT-02) | PASS | E3-3a~d red |
+| VP-02 (SD-01 ↔ ST-01) | PASS | E3-1b red |
+| VP-01 (R-01 ↔ AT-01) | PASS | AC1~AC7 좌표 · E1-7d red |
+| VP-08 (R-03 · MD-04) | PASS | AC10′ · AC11′(N11 red) · E5-1·E5-2 red |
+| VP-11′ (MD-05 ↔ UT-05) | PASS | EP-6′ ⑦ N7-client · ⑨ N9-session · ⑩ N10-hook red(D-10·D-12·D-13) |
+| VP-10′ (R-05 ↔ AT-05) | PASS | EP-6′ ①~⑥ red · ⑧ N8-prefix red(D-11) · ⑦⑨⑩은 VP-11′ 좌표와 같은 실행(공유 증거) |
+| VP-09 (R-04) | NOT_REQUIRED(ΔV2) — 사람 실기 대기 | AC12 |
+
+- AC: `✅ 14 · ⚠️ 1 · ❌ 0 = 활성 15` — 커밋 `a5e47a4d` `Criteria-Met: 14/15` · INDEX와 같다.
+
+### 3. 현재 변경의 운영 gate
+
+브랜치 HEAD `dea56074`(0335 r3 포함 — 두 handoff 공용 1회, 변이 실행과 겹치지 않게 돌림).
+
+| Gate | 결과 | 관측 |
+|---|---|---|
+| 가드 6종 | PASS | append-only “no-copies ok · 2553 files” · doc-inventory “prose ok · links ok” · product-naming “2971파일 · 허용 7” · test-budgets “18 real-git suites ok” · ui-thread OK · compositor-rules “발견 4 · 허용 4” |
+| `eslint ./src ./scripts`(`--fix` 없이) | PASS | 0 error · 19 warning(verify 2와 같은 수) |
+| `npm run typecheck` | PASS | exit 0 |
+| `vitest run`(필터 없음) | PASS(기준선 분리) | 1,203파일 중 1 failed / 11,443케이스 중 8 failed — 전부 `claude-input.cli.integration.test.ts`, 출력에 `cannot be used with root/sudo privileges` 9회(uid 0). 손대지 않은 파일 · verify 2와 같은 8건 |
+| `node --test scripts/*.test.mjs` | PASS | `# tests 1272 · # pass 1272 · # fail 0` |
+| `electron-vite build` · `smoke-hosts` · `smoke-preload` | PASS | exit 0 · “데이터 → 에이전트 기동 · 피어 · 창 포트 요청 · 에이전트 → 데이터 종료” · “다리 `ooBridge` 노출(키 7)” |
+| 테스트 소스 규칙 | PASS | r3 테스트 2파일 — test-budgets 위반 0 · unit 풀(자식 프로세스·git·SQLite 0) |
+| 작업 트리 | 변화 없음 | `git status` — verify 문서·`verify-r3/` 외 0(PROBE-C 사본 삭제 확인) |
+
+### 4. Repository operation checks
+
+- INDEX 대상 커밋: verify 2 `2b0e4491` 확인 · r3 `a5e47a4d` 기입(`git cat-file -t` commit · `origin/main` 조상 아님 — PR 브랜치 해시).
+- `[구현자 기입] r3` 7필드(설계 리뷰 · 강제 지점 전수 · 이번 라운드 수정의 잠금 · Product/UX 파생 검토 · 놓친 잠재 문제 · 구현 보고 · Review Signals) 모두 있다. 강제 지점 표 EP-6′ 10/10은 §10 자리 전부를 담는다.
+- trailer: `a5e47a4d` → Agent·Handoff·Status(implemented)·Criteria-Met(14/15)·Criteria-Pending·Verified-By(pending)·Co-Authored-By·Claude-Session — 적힌 키 그대로 파싱된다.
+
+### 5. Finding disposition
+
+| # | finding | 분류 · 근거 | disposition | 후속 |
+|---|---|---|---|---|
+| D-10~D-13 | verify 2 EP-6′ ⑦~⑩ 항 잠금 부재 | 이행 | 닫힘 | 인용 변이 4 red(위 표) |
+
+새 발견 0.
+
+### 발견 원장 — verify 3
+
+| ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
+|---|---|---|---|---|---|
+| D-10 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행(N7-client) |
+| D-11 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행(N8-prefix) |
+| D-12 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행(N9-session) |
+| D-13 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행(N10-hook) |
+
+- F(3) = 0.
+
+### Review Signals
+
+| 리뷰 필요 여부 | 근거 | 검토할 질문 |
+|---|---|---|
+| 불필요 | verify 3회째 PASS — 의무 트리거 없음. 앞 회차 `검사 완료` 범위에서 나온 누락 없음 | — |
+
+- 사실: 독립 축(⑥) 발견 0. AC12(실제 하네스 실기)는 사람 경계로 남는다.
+
+### 결론
+
+- 상태: PASS(기계 범위) · verify 3회째. 보드 행을 archive history로 옮긴다.
+- 남는 사람 실기: AC12 — 실제 Claude·OpenCode 하네스에서 MCP 서버 하나를 실패시켜 보낸 첫 메시지가 막히지 않는지.
