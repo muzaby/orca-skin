@@ -429,3 +429,162 @@
 - 상태: FAIL · verify 3회째. 라운드 3 → 4, 다음 주체 구현자(Claude). 리뷰는 권고 — 열지는 사용자가 정한다.
 - 다음 단계: 구현자가 D-12 입력을 더한다(코드 변경 예상 0). verify 4의 ⑦ 범위는 이번 diff + V1~ΔV6.6 전수 잔여다.
 - 0331·0332 보류(D-005 “0335 먼저”)는 0335 PASS까지 그대로다.
+
+## verify 4 — FAIL
+
+**판정: FAIL.** r4가 닫으려던 D-12는 닫혔다 — V3-ph-every(`judge.mjs:179` 집합 항 제거)가 이제 red다. 막는 것은 이번에 처음 돈 V1~ΔV6.6 ⑦ 전수 잔여에서 나온 이행 결함 7건(D-13~D-19)이다. 고장 내기 235개를 새로 돌려 50개가 통과(못 잡음)했다: 이행 24 · 확장 21 · 동치 5. 이행 24행과 ⑥ 입력 1이 7건으로 묶였다. 가장 큰 덩어리는 판정 도구의 규칙 칸·판정식 수치 경계 입력 공백이다 — 정적 게이트 R1·R2·R6 분기(D-13), 표면 판정 K3·K5·등록 일치(D-15), `look`·배경 동일성 수치(D-16). 독립 축(⑥)은 R7 “같은 접두사의 `bg-*`” 대조가 검사기에 없다는 것을 찾았다(D-14). 운영 gate와 Electron 판정 4종(기준선)은 green이다. ⑦ 잔여는 Electron 전용·감사 항목 일부가 남아 이월된다(아래 메타).
+
+### 메타
+
+| 항목 | 값 |
+|---|---|
+| 일자 | 2026-12-01 |
+| 대상 커밋/range | r4 구현 `1c116357`(테스트 1파일 · 앱·판정 코드 변경 0). gate·변이는 브랜치 HEAD `1c116357`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | verify 3 기준 그대로 — r4 `plan.md` 변경은 `[구현자 기입] r4` 절 추가뿐 |
+| V mode / 유효 V | `Baseline V` + `Delta V` / `V1 + ΔV1 … ΔV9` |
+| 라운드 | 4 → 5 |
+| 상태 | FAIL |
+| 확장 창 | verify 4회째 — 창 밖(사용자 요구 변경 ΔV 없음) |
+| 독립 축(⑥) | 1축 — 정적 게이트 R7의 변형 접두사 입력. `checkSource('a.tsx', '"[&_pre]:overflow-auto bg-panel"')` → 발견 없음(규칙 칸은 같은 접두사의 `bg-*`를 요구 — red여야 한다). `hover:bg-bg`도 통과. 발견 1(D-14) |
+| 열거 sweep(⑦) | 이번 diff(테스트 1파일) + **V1~ΔV6.6 전수 잔여 첫 실행**: 정적 게이트 R1~R10 분기 · 표면 판정 K1~K5·등록부·커버리지 · AC16′·R-06′ 판정 수치 · EP-1~EP-6·EP-9·EP-15(현재 트리 76자리 + ALLOWED 2)·EP-16·EP-17·ΔV2·ΔV4 자리 · 등록 변이 VP-01·03·04·06·08′·12·13·30·34·36·38 — 235행([`verify-r4/`](verify-r4/) `sweep-{scripts,renderer,vp,electron}`). **남은 잔여(다음 verify ⑦ 범위)**: EP-13 기대값 변경 감사(r1~r4 테스트 diff 전수) · EP-14 LoAF 기록 자리(`probe.tsx` 2곳 — Electron perf, AC13 ⚠️) · EP-4 ⑭ `transform-box` · EP-5 ⑦ 컴포저 `onScroll` · ΔV4 정밀 기준점의 당김 시작·배치 측정 직전 자리 · ΔV2 D-018 화면 항목(탭·FTS 검색·날짜·빈 상태·초점 복귀) · ΔV6 이력 검사 술어(`prevented`·`inertia`·`followup`·`expired`·`reverse`) · ΔV6.6 D-030 · VP-30′ 표면 하한 · VP-39 |
+| 발견 분류 | 이행 7건(변이 24행 + ⑥ 입력 1 — D-13~D-19) · 현재 0 · 확장 21행 · 경계 0 · 비귀속 0 |
+| 리뷰 필요 여부 | 불필요 — 아래 Review Signals |
+| 구현 주체·문맥 | 설계자 = 구현자(r4) = 검증자(Claude) |
+
+### 0. 기준선 / plan validity
+
+- r4 커밋 `1c116357`은 `check-indicator-look.test.mjs`(위상마다 50ms 옮긴 입력 6) · `impl-r4/` · `plan.md`(`[구현자 기입] r4`) · INDEX만 바꿨다. 규범 행 변경 없음.
+- plan validity: 이번에 처음 실행한 잔여 항목에서 규칙 칸·oracle 칸 사이 기대 모순은 찾지 못했다. 발견은 모두 입력·관측이 규칙 칸보다 좁은 것(이행)이거나 열거 밖(확장)이다. PLAN_GAP 0.
+- EP-16 분기 입력 칸(50·51·상한·상한+1)은 ΔV7이 VP-33·35·37을 AC17′(300·1,200·상한+1)로 옮긴 뒤에도 표에 남아 있다. 그 칸이 여전히 열거인지는 해석이 필요해 경계 변이 9행을 확장으로 둔다(규칙: 해석이 필요하면 확장).
+
+### 1. 증거 재측정 — 고장 이력
+
+- 하네스 `mutate.py`(단위·Electron 공용 — oracle exit code). 원복 4회 모두 `# 원복 확인: 모든 파일 원문 그대로` · 끝 `git status` = `verify-r4/` 외 0. Electron 변이 전 기준선 4종 exit 0([`verify-r4/electron-baseline.txt`](verify-r4/electron-baseline.txt) — `check-scroll-surfaces` 3m21s 포함).
+- 하한: ② D-12 인용(V3-ph-every) · ③ verify 3 `동치` 3 + 분류 없음 1(X3) · ④ oracle 파일 `check-indicator-look.test.mjs`가 바뀌어 verify 3 단위 spec 40행 전부 · ⑤ 아래 형제 맞바꿈(K2 허용 집합 원소별 · R1 이벤트별) · ⑥ 메타 · ⑦ 메타. ① r4 diff는 테스트뿐이라 새 등록 변이 없음.
+
+| 묶음 | 행 | 잡음 | 못 잡음 | 결과 파일 |
+|---|---:|---:|---:|---|
+| ②③④ verify 3 단위 spec 재실행 | 40 | 36 | 4 = 동치 3(J5 · V3-ph-sort · V3-ph-base) · X3(Electron 전용) | `sweep-r3-rerun` |
+| ⑦ 판정 도구(정적 게이트 · K표 · 배경 동일성 · `look`) | 74 | 47 | 27 | `sweep-scripts` |
+| ⑦ renderer 자리(EP-1~6 · 9 · 15 · 16 · 17 · ΔV2 · ΔV4) | 146 | 128 | 18 | `sweep-renderer` |
+| ⑦ 등록 변이(VP-13 · 30 · 34 · 36 · EP-14) | 12 | 7 | 5 | `sweep-vp` |
+| ⑦ Electron oracle(단위 green 재판정 + VP-04 · VP-06 · VP-08′) | 7 | 6 | 1 | `sweep-electron` |
+
+- 검산: ⑦ 고유 변이 235 = 74 + 146 + 12 + Electron 새 행 3(VP-04 ×2 · VP-06). Electron 나머지 4행은 단위 green 행의 재판정이다(K2-backdrop · EP9-ovf · EP16-1c red → 잡음 · EP9-minh green → 동치). **못 잡음 50 = 27 + 18 + 5 = 이행 24 · 확장 21 · 동치 5.**
+- V3-ph-every **잡음**(④ 재실행 · r4 sweep와 같음) — D-12 닫힘.
+
+못 잡음 50행(잡음 행은 결과 파일):
+
+| ID | 자리 | 바꾼 내용 | 분류 | 근거 |
+|---|---|---|---|---|
+| R2-tok1·4·5·6·7 | `check-compositor-rules.mjs` `LAYER_TOKENS` | `willChange`·`transform-gpu`·`backface-`·`preserve-3d`·`perspective` 각각 제거 | 이행 → D-13 | EP-11 R2 red “`will-change` · `willChange` · … · `perspective`” — 토큰마다 분기, 단위 입력은 일부만 |
+| R1-ev1·ev2 | `WHEEL_EVENTS` | `mousewheel` · `touchstart` 제거 | 이행 → D-13 | R1 통과 “`type`이 `wheel`·`mousewheel`·`touchstart`·`touchmove` 리터럴” |
+| R1-jsxTouch | JSX 이름 정규식 | `on(Wheel\|TouchStart\|TouchMove)` → `on(Wheel)` | 이행 → D-13 | R1 red “JSX `onWheel*`·`onTouchStart*`·`onTouchMove*`” |
+| R1-name | `isPassiveObject` | `passive` 키 검사 제거(`{ capture: true }` 통과) | 이행 → D-13 | R1 통과 “`passive: true` 리터럴을 가진 객체” |
+| R6-unknown | `collect` | R6 발견 push 제거 | 이행 → D-13 | R6 “범위 안 다른 확장자 red” — 입력 없음 |
+| K3-unattr | `judge.mjs:27` | 미귀속 필터에서 `!f.hover` 제거 | 이행 → D-15 | ΔV6 K3 자동 귀속 “hover 대상 변화” · VP-12 oracle “자동 귀속 행 마운트·hover” |
+| K5 | `judge.mjs:82` | `idlePaint > 0` → `> 1` | 이행 → D-15 | K5 `compositor` 조건 “0”(D-11과 같은 경계 형태) |
+| REG-match | `judge.mjs:24` | 등록 `match` 부분 일치 항 → `true` | 이행 → D-15 | ΔV6 등록부 “`match`는 … 부분 일치” · VP-12 “등록 불일치” |
+| COL-share · COL-levels | `check-scroll-surface-colors.mjs` | 0.001 → 0.002 · 8 → 9 | 이행 → D-16 | AC16′ “0.1% 이하 · 8단계를 넘지 않으면” |
+| LK-band · LK-band8 · LK-spark · LK-blur · LK-reduced | `indicator-look/judge.mjs` | 40 → 32 · ±8% → ±9% · 97.5% → 96% · 3×3 → 1×3 · 99% → 90% | 이행 → D-16 | R-06′(ΔV6.3) “차이 > 40 · 띠 중심 ±8% · 3×3 블러 뒤 … ≥ 97.5% · 99%” |
+| LK-radius | 같은 파일 | `≤ 12 + 1` → `≤ 12 + 2` | 이행 → D-16 | AC6′ “펄스 최대 반지름(12px) + 1 이하” |
+| EP2-1keep | `TranscriptViewport.tsx:1030` | 당김 열기 `setPulling('before')` 제거 | 이행 → D-17 | EP-2 ① “당김 상태 갱신은 유지” · oracle “당김 열림 + `defaultPrevented === false`” — 테스트는 `defaultPrevented`·요청만 본다 |
+| DV4-search | `TranscriptViewport.tsx:530` | 검색 진입 정밀 기준점 → `'light'` | 이행 → D-18 | ΔV4 §10 “나머지(검색 진입 · …) 정밀 유지” |
+| EP17-3 | `app/router.tsx:49` | `/sessions` `Route` 제거 | 이행 → D-19 | EP-17 ③ oracle “라우터 테스트”(직접 진입 · 버튼 이동 · 뒤로) — 없음 |
+| R8-visible | R8 정규식 | `visible` 외 `hidden`도 제외 | 확장 | R8은 §10 밖(r1 `[구현자 기입]` 선조치) |
+| R4-false | R4 조건 | 리터럴 `true`일 때만 검사(변수 값 통과) | 확장 | R4 판정 노드 “`directDomUpdates: true`” — 비리터럴 열거 없음 |
+| R7-translucent | 불투명 토큰 정규식 | `fill-1`·`fill-2` 추가 | 확장 | VP-36 등록 입력(`bg-fill-uncontained-hover`)은 잡음(VP36 red) — 다른 반투명 토큰은 같은 분기의 다른 값 |
+| R7-prefix | 불투명 토큰 앞 경계 | lookbehind 제거 | 확장 | 앞 경계 형태는 열거 밖 |
+| MOUNT | `judge.mjs:36` | `wheel` 없는 기록 필터 제거 | 확장 | 마운트 실패는 커버리지 칸(VP34-*)이 판정 |
+| EP1-1b | `TranscriptViewport.tsx:1088` | 이력 off에도 `onWheel` | 확장 | EP-1 ① 규칙은 등록 옵션(이력 on·off 모두 `passive: true` — EP1-1 red) |
+| EP16-1a·1b·2·3·4·5·6·6c·7 | EP-16 자리 9 | `≤`↔`<` · 상한 2,000 → 1,999 | 확장 | 0. 기준선 — 분기 입력 칸 50·51·상한이 ΔV7 뒤에도 열거인지 해석 필요 |
+| VP34-mount · VP34-idle | `coverageErrors` | 마운트 실패 줄 제거 · `nav`를 idle 전용에 추가 | 확장 | 마운트 실패는 다음 줄(`no scroller`)이 같이 잡음 · idle 집합은 열거 밖 |
+| VP13-empty · VP13-top | `evidence/budget/attribute.mjs` | 빈 입력 비율 0 · 10ms 문턱 제거 | 확장 | EP-14·VP-13 열거는 “한 항목 삭제 → 귀속률 red”(VP13-cond·start red) |
+| EP14-perf | `transcript-body/perf.mjs:92` | LoAF `invoker` 형식 검사 제거 | 확장 | EP-14 규칙은 기록(`probe.tsx`)이지 이 검사가 아님 — 기록 자리는 잔여 |
+| R7-variant | `OVERFLOW` 정규식 | 접두사 묶음 제거 | 동치 | 앞 경계 `(?<![\w-])`가 `:`를 허용해 `[&_pre]:overflow-auto`가 같은 줄로 걸린다(확인: 변이 아래 단위·gate green, CodeBlock 줄 여전히 판정) |
+| EP2-1 · EP2-2s · EP2-2c | `TranscriptViewport.tsx` 휠 처리 | `preventDefault()` 재삽입(당김 · `started` · `consumedPull`) | 동치 | 리스너가 `{ passive: true }`(EP1-1 red로 잠금)라 `preventDefault`는 무시된다 — 확인: 세 입력 모두 `defaultPrevented === false` 단언 green |
+| EP9-minh | `Rail.tsx:16` | `min-h-0` 제거 | 동치 | Rail은 가로 flex 항목(`w-[210px] flex-none`)이라 세로 최소 높이가 쓰이지 않는다 — 확인: Electron `check-settings-rail` overflows·wheelReachesEnd·tabShowsLast ok |
+| DV4-608 | `TranscriptViewport.tsx:608` | 중단된 배치 정착 뒤 정밀 → `'light'` | 확장 | ΔV4 열거 자리(검색 진입 · 당김 시작 · 배치 측정 직전)가 아님 |
+
+- 분류 합: 이행 24(D-13 10 · D-15 3 · D-16 8 · D-17 1 · D-18 1 · D-19 1) · 확장 21(정적 게이트 5 · EP1-1b · DV4-608 · EP-16 9 · VP-34 2 · VP-13 2 · EP14-perf) · 동치 5 = 50. D-14는 ⑥ 입력(변이 행 아님).
+
+### 2. V-pair closeout
+
+| Pair | 결과 | 근거 |
+|---|---|---|
+| UT-09 / VP-30′ (MD-09) | **PAIR_FAIL** (root) | D-12 닫힘(V3-ph-every red). 그러나 D-15(K3 hover · K5 · 등록 `match`) · D-16(`look`·배경 동일성 수치) |
+| VP-12 / VP-24 / VP-36 (AR-04 · MD-03 · MD-11) | **PAIR_FAIL** (root) | D-13 · D-14 |
+| VP-01′ (R-01) | **PAIR_FAIL** (root) | D-17 — EP-2 ① 당김 열림 미관측 |
+| VP-07′ · VP-25′ (R-07′ · MD-04) | **PAIR_FAIL** (root) | D-18 |
+| VP-38~VP-41 (R-19·R-20 · AR-06) | **PAIR_FAIL** (root) | D-19 |
+| VP-06 (AC6″) | BLOCKED_BY: VP-30′ | Electron `check-indicator-look` exit 0 · VP-06 등록 변이(띠 방향 뒤집기) red. 판정 수치 경계 입력은 D-16 |
+| VP-32 (AC16′) | BLOCKED_BY: VP-30′ | EP-15 76자리 배경 제거 전부 R7 red. 판정 수치는 D-16 |
+| VP-03 · VP-04 · VP-31 · VP-02′ · VP-10 · VP-11 · VP-26~28 · VP-29 · VP-13 · VP-34 · UT-33″ · UT-34 · IT-33″ · AT-17 | PASS | ⑦ 자리별 red(결과 파일) · VP-04 Electron `check-composer-align` red(ime 7.69px · 1,048px) · VP-13 cond·start red · VP-34 record·scroller·scrolled red · ΔV7~9 pair는 ④ 재실행 red |
+| VP-14 (AC14) | 사람 실기 대기 | Windows 설치본 |
+| VP-15 · VP-15′ (REGRESSION) | 미판정 — ⑦ 잔여(EP-13 감사) | 필터 없는 vitest · `node --test` green |
+
+- AC: ✅ 15 · ⚠️ 4(AC11 · AC13 · AC14 · AC15) — 합 19, 커밋 `1c116357` `Criteria-Met: 15/19`와 같다. D-13~D-19는 판정 도구·테스트 잠금 공백이라 AC 관측 판정을 바꾸지 않는다.
+
+### 3. 현재 변경의 운영 gate
+
+| Gate | 결과 | 관측 |
+|---|---|---|
+| 가드 6종 | PASS | append-only skip(첫 릴리스) · doc-inventory ok(링크·산문·생성물) · product-naming 2971파일·허용 7 · test-budgets 18 suites · ui-thread OK · compositor-rules 발견 4·허용 4 |
+| `eslint ./src ./scripts`(`--fix` 없이) | PASS | 0 error · 19 warning |
+| `npm run typecheck` | PASS | exit 0 |
+| `vitest run`(필터 없음 · `npm rebuild better-sqlite3` Node ABI) | PASS(기준선 분리) | 1,203파일 중 1 failed / 11,443케이스 중 8 failed — 전부 `claude-input.cli.integration.test.ts`(uid 0 root CLI, 손대지 않은 파일, verify 3와 같은 집합) |
+| `node --test scripts/*.test.mjs` | PASS | `# tests 1272 · # pass 1272 · # fail 0` |
+| `electron-vite build` · `smoke-hosts` · `smoke-preload` | PASS | exit 0 · OK · OK(키 7) |
+| Electron 판정(기준선) | PASS | `check-scroll-surfaces` · `check-list-attach`(pinned 300·1200) · `check-composer-align` · `check-indicator-look` exit 0 · `check-settings-rail` ok 3 |
+| 작업 트리 | 변화 없음 | `git status` — `verify-r4/` 외 0 |
+
+### 4. Repository operation checks
+
+- INDEX 대상 커밋: verify 3 `f048cf44`·`a92b6e52` 확인 · r4 `1c116357` 기입(`git cat-file -t` commit · `origin/main` 조상 아님).
+- `[구현자 기입] r4` 7필드 모두 있다. 강제 지점 표 UT-09 3/3 · VP-06 13/13은 MD-09·AC6″ 자리 전부를 담는다.
+- trailer: `1c116357` → Agent·Handoff·Status(implemented)·Criteria-Met(15/19)·Criteria-Pending·Verified-By(pending)·Co-Authored-By·Claude-Session 파싱 확인.
+
+### 5. Finding disposition
+
+| # | finding | 분류 · 근거 | disposition | 후속 |
+|---|---|---|---|---|
+| D-12 | `beacon-phases` 집합 항 미잠금 | 이행 | 닫힘 | V3-ph-every red |
+| D-13 | 정적 게이트 규칙 칸 분기 입력 공백 — R1(`mousewheel`·`touchstart` · JSX `onTouchStart`·`onTouchMove` · `passive` 키) · R2 토큰 5 · R6 | 이행 — EP-11 규칙 표 · 단위 oracle “규칙마다 통과 1 · red ≥1” | BLOCKING | 분기마다 red 입력 |
+| D-14 | R7 같은 접두사 대조 미구현 — `[&_pre]:overflow-auto bg-panel` · `overflow-auto hover:bg-bg` 통과(⑥) | 이행 — EP-11′ R7 “변형 접두사 포함 — `[&_pre]:overflow-auto`면 같은 접두사의 `bg-*`” | BLOCKING | 검사기에 접두사 대조 + 두 입력 red. 현재 트리에는 이 형태 없음(CodeBlock은 `[&_pre]:scroll-surface`) |
+| D-15 | 표면 판정 K표 입력 공백 — K3 hover 귀속 · K5 경계(정확히 1) · 등록 `match` 불일치 | 이행 — ΔV6 K표 · VP-12 oracle 칸 | BLOCKING | 세 입력 |
+| D-16 | 판정 수치 경계 입력 공백 — `look` 40 · ±8% · 97.5% · 3×3 · 99% · 반지름 +1 · 배경 동일성 0.1% · 8단계 | 이행 — R-06′(ΔV6.3) · AC6′ · AC16′ 수치 | BLOCKING | 수치마다 경계 안·밖 입력(D-11 형태) |
+| D-17 | EP-2 ① 당김 열림 미관측 — `setPulling('before')` 제거 green | 이행 — EP-2 ① oracle “당김 열림” | BLOCKING | 당김 표시(`HistoryEdge pulling`) 단언 |
+| D-18 | 검색 진입 정밀 기준점 미잠금 | 이행 — ΔV4 §10 “검색 진입 … 정밀 유지” | BLOCKING | 검색 진입 뒤 hit test ≥1 단언 |
+| D-19 | `/sessions` 라우트 테스트 없음 | 이행 — EP-17 ③ oracle “라우터 테스트” | BLOCKING | 직접 진입 · 버튼 이동 · 뒤로 |
+| — | 확장 21행(위 표) | 확장 · 창 밖 | NEXT_HANDOFF(확장) | INDEX 후보 표 1행 |
+
+### 발견 원장 — verify 4
+
+| ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
+|---|---|---|---|---|---|
+| D-12 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행(V3-ph-every) |
+| D-13 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+| D-14 | BLOCKING | — | 열림 | 명시 이월 | 새 실행(⑥ 입력) |
+| D-15 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+| D-16 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+| D-17 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+| D-18 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+| D-19 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+
+- F(4) = 7(D-13~D-19). 모두 verify 1~3이 ⑦ 전수 잔여로 명시 이월한 범위에서 나왔다.
+
+### Review Signals
+
+| 리뷰 필요 여부 | 근거 | 검토할 질문 |
+|---|---|---|
+| 불필요 | 의무 트리거 아님(4회째). 발견은 전부 `명시 이월` 범위 — 규칙상 권고 근거가 아니다 | — |
+
+- 사실: verify 3 권고 질문(“잔여가 굶지 않게 할 장치가 필요한가”)에 대한 자료 — 세 번 이월된 잔여의 첫 실행에서 이행 결함 7건(변이 24행 + ⑥ 1)이 나왔다. 이 handoff의 r1~r1.4 구현 턴은 V1~ΔV6.6 열거 항목의 ⑦을 전수로 돌렸다고 보고하지 않았다.
+- 사실: 같은 종류(새 판정 조건·수치의 항마다 입력)가 r2(D-10·D-11)·r3(D-12)에 이어 D-13·D-15·D-16에서 다시 나왔다.
+- 사실: 독립 축(⑥) 1축에서 발견 1(이행, D-14).
+
+### 결론
+
+- 상태: FAIL · verify 4회째. 라운드 4 → 5, 다음 주체 구현자(Claude). 리뷰 불필요.
+- 다음 단계: 구현자가 D-13~D-19를 닫는다 — D-14만 검사기 코드 변경, 나머지는 테스트 입력. verify 5의 ⑦ 범위는 이번 diff + 메타의 남은 잔여다.
+- 0331·0332 보류(D-005 “0335 먼저”)는 0335 PASS까지 그대로다.
