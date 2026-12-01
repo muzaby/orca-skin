@@ -566,6 +566,54 @@ rg -n -H '/new/:draftKey|urlDraftKey|activateDraft|failedDraftKey|ailedNewChatDr
 ### Review Signals — 사실만
 - 이행 결함 4건은 r1 강제 지점 표가 파일 단위 케이스 수로 자리를 닫은 데서 나왔다(verify 1 §14). 현재 라운드·impl 턴: `r2`.
 
+## [구현자 기입] r3 — verify 2 FAIL(D-10~D-13)
+
+### 설계 리뷰
+- 규범 불변 — D-10~D-13은 EP-6′ 규칙 칸·자리 원문의 입력 부재였다. 코드 변경 0, 테스트 2파일.
+- D-13: `useChatRouteSync.test.ts`가 `useFailedNewChatDraftKey`를 셀렉터 재구현으로 바꿔 ⑩ 자리를 실행하지 않았다. 이제 production 훅을 그대로 넘기고, zustand 바인딩 훅의 React 구독만 “현재 상태를 셀렉터로 읽기”로 바꾼다(`vi.mock('zustand')` — `create`가 실제 `createStore` 위에 훅을 만든다). store·액션·셀렉터는 실제 모듈이다 — React 런타임 대체는 구성요소 교체가 아니다(§공통 V).
+
+### 강제 지점 전수 (§10 대조)
+| EP | §10이 적은 지점 | 닫은 지점 | 이번에 더한 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| EP-1 | ①~⑦ | 7/7 | — (r2 좌표 · r3 sweep red) | — |
+| EP-2 | ①② · ③′-a · ③′-b · ④ | 5/5 | — | — |
+| EP-3 | ①② · ③′ · ④ | 4/4 | — | 선언 경계 ④ |
+| EP-5 | ①② | 2/2 | — | — |
+| EP-6′ | ①~⑩ | 10/10 | ⑦ `chatStore.failedDraft.test.ts` '이어가기(fork) 초안의 첫 전송은 초안 키가 아니라 새 draft 키를 받는다 (D-10)' · ⑧ `useChatRouteSync.test.ts` 'EP-6 ⑧ draft: 접두가 없는 키(/new/__new__)는…(0337 D-11)' · ⑨ `chatStore.failedDraft.test.ts` '세션이 생긴 draft 키는 실패 초안이 아니다 (D-12)' + 대조 '세션 없음 · inflight 아님 · 시도 1회…' · ⑩ `useChatRouteSync.test.ts` 'AC13 실패하면 /new/<draft 키>로 바꾼다'(실제 훅 — D-13) | — |
+
+- EP-6′ 자리 검색 census(plan §21 명령): 미분류 0(verify 2 재측정과 같음 — production 줄 변경 0).
+
+### 이번 라운드 수정의 잠금
+| 심은 결함 | 출처 | 결과 |
+|---|---|---|
+| N7-client `chatStore.ts:1309` `clientKey === activeKey` 항 제거 | D-10 인용 변이 | red — 'D-10' 케이스 |
+| N8-prefix `:1761` `!key.startsWith('draft:')` 항 제거 | D-11 인용 변이 | red — 'EP-6 ⑧ … /new/__new__' |
+| N9-session `:3456` `sessionId == null` 항 제거 | D-12 인용 변이 | red — 'D-12' 케이스 |
+| N10 `:3463` 훅 → `useChatStore(() => null)` | D-13 인용 변이 | red — 'AC13 실패하면 /new/<draft 키>로 바꾼다' |
+| verify 2 spec 61행 재실행 | ④ 덮개 회귀 · ⑦ EP-6′ 항 단위 | red 53 · green 8 = verify 2 동치 8행 그대로(E1-2 · E1-3 · E3-2c · E3-2e · E3-4d · N7-prefix · N9-e · N9-count) |
+
+- 검산: `선택 증거 0 · 인용 변이 4 · 새 oracle 0 · sweep 61 = 표 행 65`(spec 65 = verify 2와 같은 행, 렌더러 oracle에 새 파일 포함). sweep `S/N` = 61/61(EP-6′ 항 23 + EP-1·2·3·5 · AC11′ 행). 원복 확인 · spec·결과 [`impl-r3/`](impl-r3/).
+- 실패 이유는 네 인용 변이 각각 단독 실행에서 읽었다(위 테스트 이름).
+
+### Product/UX 파생 검토
+- 해당 없음 — 사용자 관측 동작 불변(테스트만 추가).
+
+### 놓친 잠재 문제 + 대응
+- 없음.
+
+### 구현 보고
+| 항목 | 내용 |
+|---|---|
+| 변경 | `useChatRouteSync.test.ts`(실제 훅 + zustand 구독 대체 + ⑧ 입력) · 신규 `chatStore.failedDraft.test.ts`(⑦ · ⑨ 입력) |
+| 테스트 소스 규칙 | 2파일 — 시간 예산 자리 0 · 자식 프로세스·git·SQLite 0(unit 풀) · 호스트 설정 읽기 0. `check-test-budgets` 위반 0 |
+| gate | 가드 6종 OK(append-only · doc-inventory · product-naming 2970파일·허용 7 · test-budgets 18 suites · ui-thread · compositor-rules 발견 4·허용 4) · `npm run lint` 0 error·19 warning(이번 변경 파일 0 — 첫 실행의 반환 타입 오류 2건을 고친 뒤 재실행, `--fix` 트리 변화 0) · typecheck 0 · 필터 없는 vitest 1,203파일 중 1 failed / 11,443케이스 중 8 failed — 전부 `claude-input.cli.integration`(root CLI 기준선, 손대지 않은 파일) · `node --test` 1,272/1,272 · build·smoke-hosts·smoke-preload exit 0 |
+| AC | AC1~AC7 ✅ · AC10′ ✅ · AC11′ ✅ · AC13~AC17 ✅ · AC12 ⚠️ 사람 실기 |
+| 합계 검산 | `✅ 14 · ⚠️ 1 · ❌ 0 = 활성 15`(분모 변화 없음) |
+| 대상 커밋 | `(r3 구현 — 검증자 기입)` |
+
+### Review Signals — 사실만
+- D-10~D-13은 r2가 EP-6′ ⑦·⑨ 항마다 변이를 심지 않았고 ⑩ 좌표가 훅을 mock한 데서 나왔다(verify 2 §Review Signals). 현재 라운드·impl 턴: `r3`.
+
 ---
 
 ## [검증자 기입] 파생 이슈
