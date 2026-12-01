@@ -158,8 +158,9 @@ describe('plugin catalog list', () => {
         }
       }))
     })
+    // 0332 D-034: one switch for both harnesses — on only when every harness entry is on.
     const switches = load(managed)('[data-extensions-row="active"] [role="switch"]')
-    expect(switches.map((_, node) => node.attribs['aria-checked']).get()).toEqual(['false', 'true'])
+    expect(switches.map((_, node) => node.attribs['aria-checked']).get()).toEqual(['false'])
     const providers = render({ tab: 'providers' })
     expect(providers).toContain('앱 로그인 · API 키')
     // 0332 D-027: the card carries no connection dot and no state text — the detail shows it.
@@ -441,22 +442,35 @@ describe('0332 card controls', () => {
     expect(markup).not.toContain('제한 사유')
   })
 
-  it('a user MCP spanning two harnesses tells them apart by logo, not text', () => {
-    const entry = (backend: 'claude' | 'opencode'): Entry => ({
+  // 0332 AC32 · D-034: a user MCP spanning two harnesses has one global switch, no harness logo.
+  it.each([
+    [[true, true], 'true'],
+    [[true, false], 'false']
+  ] as const)('a user MCP spanning two harnesses has one switch (on %j → %s)', (on, checked) => {
+    const entry = (backend: 'claude' | 'opencode', selected: boolean): Entry => ({
       backend,
       resource: {
-        ...native(backend, 'mcp', backend === 'claude' ? 'connected' : 'pending').resource,
+        ...native(backend, 'mcp', 'connected').resource,
         id: 'managed:user:active',
+        selected,
         managedSource: { kind: 'user' as const, sourceId: 'active' }
       }
     })
-    const markup = render({ tab: 'mcp', nativeMcp: [entry('claude'), entry('opencode')] })
-    const boxes = controls(markup, 'active')
-    expect(boxes).toHaveLength(2)
-    expect(boxes.text()).toBe('')
-    expect(boxes.find('[data-connection-tone]')).toHaveLength(0)
-    expect(boxes.find('[role="switch"]')).toHaveLength(2)
-    expect(boxes.find('svg')).not.toHaveLength(0)
+    const markup = render({
+      tab: 'mcp',
+      nativeMcp: [entry('claude', on[0]), entry('opencode', on[1])]
+    })
+    const $ = load(markup)
+    const row = $('[data-extensions-row="active"]')
+    expect(row.find('[data-managed-choice]')).toHaveLength(1)
+    expect(
+      row
+        .find('[role="switch"]')
+        .map((_, n) => n.attribs['aria-checked'])
+        .get()
+    ).toEqual([checked])
+    expect(row.find('[data-harness-logo]')).toHaveLength(0)
+    expect(row.find('[data-connection-tone]')).toHaveLength(0)
   })
 
   it('native plugin rows use the electrical_services icon and MCP rows the MCP mark', () => {

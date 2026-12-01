@@ -1,5 +1,5 @@
 import { catalogResourceKey } from '../../../../../../shared/native-resources'
-import { strongestConnection } from '../../lib/connectionTone'
+import { managedConnection } from '../../lib/connectionTone'
 import { useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../../../../shared/ui/Button'
@@ -20,7 +20,7 @@ import { SidePaneHost } from '../../../../shared/ui/SidePaneHost'
 import { CustomizeTabs } from './CustomizeTabs'
 import { CustomizeList } from './CustomizeList'
 import { SkillDetail } from './SkillDetail'
-import { ExtensionChoice, type CatalogEntry } from './ExtensionChoice'
+import { ExtensionChoice, ManagedChoice, type CatalogEntry } from './ExtensionChoice'
 import { McpDetail } from './McpDetail'
 import { NativeResourceDetail } from './NativeResourceDetail'
 import { ProviderDetail } from './ProviderDetail'
@@ -89,16 +89,11 @@ export function ExtensionsCatalogView(): React.JSX.Element {
     const entries = managedEntries(kind, id)
     if (!entries.length) return undefined
     return (
-      <div className="flex items-center gap-g4">
-        {entries.map((entry) => (
-          <ExtensionChoice
-            key={entry.backend}
-            entry={entry}
-            showHarness={entries.length > 1}
-            onToggle={nativeMcp.toggle}
-          />
-        ))}
-      </div>
+      <ManagedChoice
+        entries={entries}
+        name={entries[0].resource.name}
+        onToggle={nativeMcp.toggle}
+      />
     )
   }
   const managedChoices = (kind: 'builtin' | 'user', id: string): React.JSX.Element[] =>
@@ -178,14 +173,8 @@ export function ExtensionsCatalogView(): React.JSX.Element {
             server={selectedMcp}
             controls={managedToggles('user', selectedMcp.id)}
             choices={managedChoices('user', selectedMcp.id)}
-            connection={strongestConnection(
-              nativeMcp.list
-                .filter(
-                  ({ resource }) =>
-                    resource.managedSource?.kind === 'user' &&
-                    resource.managedSource.sourceId === selectedMcp.id
-                )
-                .map(({ resource }) => resource)
+            connection={managedConnection(
+              managedEntries('user', selectedMcp.id).map(({ resource }) => resource)
             )}
             onEdit={() => setMcpEditId(selectedMcp.id)}
             onRemove={() => removeDetail(() => mcp.remove(selectedMcp.id))}

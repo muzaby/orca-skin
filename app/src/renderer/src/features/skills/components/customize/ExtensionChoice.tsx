@@ -3,26 +3,22 @@ import type { NativeResource } from '../../../../../../shared/native-resources'
 import { harnessSourceTitle } from '../../../../../../shared/extension-sources'
 import { useI18n } from '../../../../shared/i18n'
 import { CatalogToggle } from './CatalogToggle'
-import { HarnessLogo } from '../../../../shared/ui/HarnessLogo'
 
 export type CatalogEntry = { backend: Backend; resource: NativeResource }
 
-// 카드(기본)는 [하네스 로고(두 하네스일 때)][토글]뿐이다 — 연결 상태 점·글을 두지 않는다(0332 D-021·D-027).
-// 상세 머리의 토글도 이 카드 형태를 쓴다(D-029). 상세 본문(`details`)은 다음 입력 적용·제한 사유·재시도·
-// 세션 관측만 보인다 — 하네스·상태는 상세 보조 줄이 갖는다(D-028). 보일 것이 없으면 그리지 않는다.
+// 카드(기본)는 토글뿐이다 — 연결 상태 점·글을 두지 않는다(0332 D-021·D-027). 상세 머리의 토글도 이 카드
+// 형태를 쓴다(D-029). 상세 본문(`details`)은 제한 사유·재시도만 보인다 — 하네스·상태는 상세 보조 줄이,
+// 다음 입력 적용·세션 관측은 보이지 않는다(D-028·D-033). 보일 것이 없으면 그리지 않는다.
 export function ExtensionChoice({
   entry: { backend, resource },
   failedTarget,
   onToggle,
-  details = false,
-  showHarness = false
+  details = false
 }: {
   entry: CatalogEntry
   failedTarget?: boolean
   onToggle?: (backend: Backend, resource: NativeResource, desired?: boolean) => void | Promise<void>
   details?: boolean
-  /** 카드에서 같은 항목의 하네스를 구분해야 할 때 로고를 둔다. */
-  showHarness?: boolean
 }): React.JSX.Element | null {
   const { tr } = useI18n()
   const reason =
@@ -43,22 +39,12 @@ export function ExtensionChoice({
   if (!details)
     return (
       <div data-extension-choice={backend} className="flex shrink-0 items-center gap-g2">
-        {showHarness && (
-          <span aria-hidden data-harness-logo={backend} className="inline-flex">
-            <HarnessLogo backend={backend} className="size-3.5 shrink-0" />
-          </span>
-        )}
         {toggle}
       </div>
     )
-  const observations = resource.observations ?? []
-  if (!resource.pendingSessions && !reason && retryTarget === undefined && !observations.length)
-    return null
+  if (!reason && retryTarget === undefined) return null
   return (
     <div data-extension-details={backend} className="min-w-0 text-caption text-ink3">
-      {!!resource.pendingSessions && (
-        <p>{tr('chat.nativeResources.nextInput', { count: resource.pendingSessions })}</p>
-      )}
       {reason && <p>{reason}</p>}
       {retryTarget !== undefined && (
         <div role="alert">
@@ -72,12 +58,41 @@ export function ExtensionChoice({
           </button>
         </div>
       )}
-      {observations.map((observation) => (
-        <p key={observation.sessionId}>
-          {observation.sessionId} · {tr(`chat.nativeResources.${observation.status}`)}{' '}
-          {observation.reason}
-        </p>
-      ))}
+    </div>
+  )
+}
+
+// Orcinus orca가 관리하는 MCP(사용자 MCP·내장 서비스)는 하네스별 항목이 여럿이어도 토글 1개로
+// 전역 관리한다(0332 D-034). 켜짐 = 모든 하네스 항목이 켜짐. 누르면 반대 값을, 그 값이 아니고 바꿀 수
+// 있는 항목마다 한 번씩 쓴다.
+export function ManagedChoice({
+  entries,
+  name,
+  onToggle
+}: {
+  entries: readonly CatalogEntry[]
+  name: string
+  onToggle?: (backend: Backend, resource: NativeResource, desired?: boolean) => void | Promise<void>
+}): React.JSX.Element {
+  const on = entries.every(({ resource }) => resource.selected ?? resource.enabled)
+  return (
+    <div data-managed-choice="" className="flex shrink-0 items-center">
+      <CatalogToggle
+        name={name}
+        enabled={on}
+        canToggle={entries.some(({ resource }) => resource.canToggle)}
+        onToggle={async () => {
+          const desired = !on
+          await Promise.all(
+            entries
+              .filter(
+                ({ resource }) =>
+                  resource.canToggle && (resource.selected ?? resource.enabled) !== desired
+              )
+              .map(({ backend, resource }) => onToggle?.(backend, resource, desired))
+          )
+        }}
+      />
     </div>
   )
 }

@@ -19,7 +19,7 @@ import {
 import { SourceHeading } from './SourceHeading'
 import type { NativeResource } from '../../../../../../shared/native-resources'
 import type { Backend } from '../../../../../../shared/ipc'
-import { ExtensionChoice, type CatalogEntry } from './ExtensionChoice'
+import { ExtensionChoice, ManagedChoice, type CatalogEntry } from './ExtensionChoice'
 
 export function CustomizeList({
   tab,
@@ -100,16 +100,15 @@ export function CustomizeList({
       />
     )
 
-  const choice = (entry: CatalogEntry, showHarness = false): React.JSX.Element => (
+  const choice = (entry: CatalogEntry): React.JSX.Element => (
     <ExtensionChoice
       key={`${entry.backend}:${entry.resource.kind}:${entry.resource.id}`}
       entry={entry}
-      showHarness={showHarness}
       failedTarget={failedWrites?.get(catalogResourceKey(entry.backend, entry.resource))}
       onToggle={onNativeToggle}
     />
   )
-  // 같은 항목이 두 하네스에 걸치면 카드 조작부가 하네스 로고로 구분한다(0332 D-021).
+  // Orcinus orca가 관리하는 MCP는 하네스 항목이 여럿이어도 토글 1개로 전역 관리한다(0332 D-034).
   const managed = (kind: 'builtin' | 'user', id: string): React.JSX.Element | null => {
     const entries = nativeMcp.filter(
       ({ resource }) =>
@@ -117,7 +116,7 @@ export function CustomizeList({
     )
     if (!entries.length) return null
     return (
-      <div className="flex items-center gap-g4">{entries.map((entry) => choice(entry, true))}</div>
+      <ManagedChoice entries={entries} name={entries[0].resource.name} onToggle={onNativeToggle} />
     )
   }
   const nativeList = nativeRows.map(({ backend, resource }, index) => (

@@ -5,7 +5,7 @@ import { useI18n } from '../../../../shared/i18n'
 import { Icon } from '../../../../shared/ui/Icon'
 import { MenuItem } from '../../../../shared/ui/MenuItem'
 import { Popover } from '../../../../shared/ui/Popover'
-import { connectionTone } from '../../lib/connectionTone'
+import { toggleConnection } from '../../lib/connectionTone'
 import { ConnectionDot } from './ConnectionDot'
 import { ExtensionChoice, type CatalogEntry } from './ExtensionChoice'
 import { PluginDetailHeader } from './PluginDetailHeader'
@@ -28,6 +28,8 @@ export function NativeResourceDetail({
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLButtonElement>(null)
   const { resource } = entry
+  // 점·글은 토글과 같은 상태를 말한다(0332 D-032).
+  const state = toggleConnection(resource)
   return (
     <div className="flex flex-col gap-g6 py-6">
       <PluginDetailHeader
@@ -49,8 +51,8 @@ export function NativeResourceDetail({
         }
         meta={[
           <span key="status" className="inline-flex items-center gap-g2">
-            <ConnectionDot tone={connectionTone(resource)} />
-            {tr(`chat.nativeResources.${resource.status}`)}
+            <ConnectionDot tone={state.tone} />
+            {tr(`chat.nativeResources.${state.status}`)}
           </span>
         ]}
       />
