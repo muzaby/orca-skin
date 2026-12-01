@@ -572,12 +572,16 @@ rg -n -H '/new/:draftKey|urlDraftKey|activateDraft|failedDraftKey|ailedNewChatDr
 
 | # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |
 |---|---|---|---|---|---|---|
-| D-1 | §10 EP-1 ② 좌표 부재 — OFF 시작 대기 초과 입력 0 | VP-05 / EP-1 ② | 가짜 시계로 제외 단언 | 이행 | BLOCKING | 열림 — [verify 1](verify.md) |
-| D-2 | 범위 조회 실패 → 전부 제외 분기 입력 없음(E1-7d) | VP-01 / EP-1 ⑦ | 실패 입력 → 전부 deny | 이행 | BLOCKING | 열림 — [verify 1](verify.md) |
-| D-3 | `activateDraft` 거부 분기 입력 없음(E6-6a) | VP-10·11 / EP-6 ⑥ | 세션 있음·이어가기 키 입력 | 이행 | BLOCKING | 열림 — [verify 1](verify.md) |
-| D-4 | 실패 초안 판정 "이어가기 아님" 입력 없음(E6-9) | VP-10 / AC13 | 이어가기 초안 실패 입력 | 이행 | BLOCKING | 열림 — [verify 1](verify.md) |
-| D-5 | ΔV1이 D-005·AC10 URL 조항과 모순 · 메타 V · VP-10·11 행·EP-6 좌표 없음 | plan | ΔV2로 정정 | plan 내부 불일치 | PLAN_GAP | 열림 — [verify 1](verify.md) |
-| D-6 | 채널의 알려진 서버 목록 미잠금(E3-3d) | VP-04 / EP-3 ④ | 채택 또는 경계 | 확장 | PLAN_GAP | 열림 — [verify 1](verify.md) |
-| D-7 | 적용 실패 종류 구분 미잠금(E2-3a) | VP-05 / EP-2 ③ | 채택 또는 경계 | 확장 | PLAN_GAP | 열림 — [verify 1](verify.md) |
-| D-8 | Claude 판정의 형제 서버 과잉 거부(⑥ red) | VP-06 / EP-3 ② | 최장 일치 채택 또는 경계 | 확장 | PLAN_GAP | 열림 — [verify 1](verify.md) |
-| D-9 | r1.2·r1.3 `[구현자 기입]` 필드 접힘 | impl | 다음 턴 7필드 | 기록 | NON_BLOCKING | 열림 — [verify 1](verify.md) |
+| D-1 | §10 EP-1 ② 좌표 부재 — OFF 시작 대기 초과 입력 0 | VP-05 / EP-1 ② | 가짜 시계로 제외 단언 | 이행 | BLOCKING | 닫힘 — [verify 2](verify.md) |
+| D-2 | 범위 조회 실패 → 전부 제외 분기 입력 없음(E1-7d) | VP-01 / EP-1 ⑦ | 실패 입력 → 전부 deny | 이행 | BLOCKING | 닫힘 — [verify 2](verify.md) |
+| D-3 | `activateDraft` 거부 분기 입력 없음(E6-6a) | VP-10·11 / EP-6 ⑥ | 세션 있음·이어가기 키 입력 | 이행 | BLOCKING | 닫힘 — [verify 2](verify.md) |
+| D-4 | 실패 초안 판정 "이어가기 아님" 입력 없음(E6-9) | VP-10 / AC13 | 이어가기 초안 실패 입력 | 이행 | BLOCKING | 닫힘 — [verify 2](verify.md) |
+| D-5 | ΔV1이 D-005·AC10 URL 조항과 모순 · 메타 V · VP-10·11 행·EP-6 좌표 없음 | plan | ΔV2로 정정 | plan 내부 불일치 | PLAN_GAP | 닫힘 — [verify 2](verify.md) |
+| D-6 | 채널의 알려진 서버 목록 미잠금(E3-3d) | VP-04 / EP-3 ④ | 채택 또는 경계 | 확장 | PLAN_GAP | 닫힘 — [verify 2](verify.md) |
+| D-7 | 적용 실패 종류 구분 미잠금(E2-3a) | VP-05 / EP-2 ③ | 채택 또는 경계 | 확장 | PLAN_GAP | 닫힘 — [verify 2](verify.md) |
+| D-8 | Claude 판정의 형제 서버 과잉 거부(⑥ red) | VP-06 / EP-3 ② | 최장 일치 채택 또는 경계 | 확장 | PLAN_GAP | 닫힘 — [verify 2](verify.md) |
+| D-9 | r1.2·r1.3 `[구현자 기입]` 필드 접힘 | impl | 다음 턴 7필드 | 기록 | NON_BLOCKING | 닫힘 — [verify 2](verify.md) |
+| D-10 | EP-6′ ⑦ `clientKey` 일치 항 미잠금(N7-client) — 이어가기 초안 첫 전송 입력 없음 | VP-11′ / EP-6′ ⑦ | 이어가기 초안 첫 전송 → `clientKey` ≠ 초안 키 | 이행 | BLOCKING | 열림 — [verify 2](verify.md) |
+| D-11 | EP-6′ ⑧ `draft:` 접두 항 미잠금(N8-prefix) | VP-10′ / EP-6′ ⑧ | `/new/__new__` 진입 → 활성화 0 · `/new` replace | 이행 | BLOCKING | 열림 — [verify 2](verify.md) |
+| D-12 | EP-6′ ⑨ 세션 없음 항 미잠금(N9-session) | VP-11′ / EP-6′ ⑨ | 세션 있는 `draft:` 활성 키 → 판정 null | 이행 | BLOCKING | 열림 — [verify 2](verify.md) |
+| D-13 | EP-6′ ⑩ 구독 훅이 AC13 좌표에서 mock돼 실행 구간 밖(N10) | VP-11′ / EP-6′ ⑩ | 실제 훅을 렌더하는 좌표 | 이행 | BLOCKING | 열림 — [verify 2](verify.md) |
