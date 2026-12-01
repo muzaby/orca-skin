@@ -11,11 +11,11 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-11-29 |
 | 매핑 | INDEX 후보 표 0331 행(AC14′ 50ms 이연) · 0332 행(AC13 50ms 이연) 승격 — 조건 "휠 처리·컴포지터 렌더링 전환 착수" |
-| 상태 | READY (V1 + ΔV1 … ΔV10) |
+| 상태 | READY (V1 + ΔV1 … ΔV11) |
 | V mode | `Baseline V` + `Delta V` |
 | 기준 V | `none` |
-| 이번 V revision | `ΔV10` — verify 5 RETURN_TO_PLAN 정정(§25-I). 직전 ΔV9(§25-H) · ΔV8(§25-G) · ΔV7(§25-F) · ΔV6~ΔV6.6(§25~§25-E) · ΔV5(§24) · ΔV4(§23) · ΔV3(§22) · ΔV2(§21) · ΔV1(§20) · V1 |
-| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6(~6.6) + ΔV7 + ΔV8 + ΔV9 + ΔV10` — 각 절이 적용 순서다 |
+| 이번 V revision | `ΔV11` — verify 6 RETURN_TO_PLAN 정정(§25-J). 직전 ΔV10(§25-I) · ΔV9(§25-H) · ΔV8(§25-G) · ΔV7(§25-F) · ΔV6~ΔV6.6(§25~§25-E) · ΔV5(§24) · ΔV4(§23) · ΔV3(§22) · ΔV2(§21) · ΔV1(§20) · V1 |
+| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6(~6.6) + ΔV7 + ΔV8 + ΔV9 + ΔV10 + ΔV11` — 각 절이 적용 순서다 |
 | 기준 트리 | `17377100`(브랜치 `ccr-6a3609ac-ci2zkc` HEAD — `claude/user-test-results-331-333-283mzi` `24335edb`·조사 기준점 `5ff7332a` 포함, `main` 미병합) |
 | 실측 런타임 | Electron 39.8.10 · Chromium 142.0.7444.265 · DPR 1 · Linux xvfb — [`evidence/probe/`](evidence/probe/) |
 
@@ -1320,6 +1320,75 @@ verify가 변이 1행마다 이 파일만 돌리면 된다. 디렉토리 단위 
 - AC18′ ↔ ΔV6.5 경계: 같은 표면 집합을 말한다(`SURFACES` 28 중 진행 표시 4·대조군 1을 뺀 23 = 하한 표 23행).
 - 하한 합 검산: 표 23행 = 3+2+2+1+1+1+1+2 · 2+1+1+1+1+1+1+0 · 1+2+1+2+2+1+1 = 13 + 8 + 10 = 31 — 도구 로그의 표면별 `boxes` 줄(첫 실행분)과 같다.
 - 새 열거 항목의 출처: EP-13″(EP-13 원문) · D-29 이관(plan validity) · AC18′(AC18 ↔ ΔV6.5) · EP-14 좌표(§10 좌표 규칙) — 모두 plan 내부 정합.
+
+### 25-J. ΔV11 — verify 6 정정 (D-30 · EP-14 기록 자리의 결정적 oracle)
+
+**판정: PLAN_GAP 1건(D-30)을 닫는다.** [verify 6](verify.md)에 대한 답이다. 창 밖(verify 6회째 뒤)이라 확장 후보 2행(V6-ep14-dur0 · `[overflow:auto]`)은 채택하지 않고 후보 표에 둔다. 새 열거 항목의 출처는 모두 **plan 내부 정합**이다 — ΔV10 §10 EP-14 행은 기록 2자리에 그 자리를 실행하지 않는 좌표를 줬고, 등록 변이 `scripts: []`에 red를 낼 oracle이 gate 실행 집합에 없었다. 제품 동작 변경 0(측정 스크립트만).
+
+#### 설계 턴 실측 (2026-12-01 · Electron 39.8.10 · xvfb)
+
+| 관측 | 명령 | 결과 |
+|---|---|---|
+| 변경 없는 트리 | `xvfb-run -a node scripts/check-right-panel.mjs` | exit 0 · 두 모드 `durations []`. verify 6 단독 실행은 exit 1(`[89,60,54]`·`[75,64,61]`) — 장기 작업 유무가 실행마다 다르다 |
+| 자연 LoAF 항목 | 같은 실행 | 두 모드 각 1건 · invoker `FrameRequestCallback` · `sourceURL ""` · `sourceFunctionName ""` |
+| 강제 장기 작업(임시 변경 후 원복 — 관찰자 등록 뒤 rAF 안 120ms 바쁜 루프 1 · `setTimeout(0)` 안 120ms 1) | 같은 명령 | 두 모드 모두 LoAF 2건 · invoker `FrameRequestCallback`·`TimerHandler:setTimeout` · `sourceURL http://127.0.0.1:<port>/probe.js` · 스크립트 duration 120 · `sourceFunctionName ""`(이름 붙은 함수여도) |
+
+- 결론: 자연 장기 작업에 기대는 판정은 결정적이지 않다. 강제 작업은 `invoker`·`sourceURL`로 결정적으로 귀속된다. 함수 이름은 런타임이 비운다(B8).
+
+#### EP-14′ — 기록 seam과 귀속 카나리아 (CHANGED — EP-14 `probe.tsx` 행 대체)
+
+| 자리 | 규칙 |
+|---|---|
+| `scripts/right-panel/observations.mts` `observeLongFrames(Ctor = PerformanceObserver)` — 신규, `probe.tsx:342-345·460`의 등록·병합을 옮긴다 | `Ctor.supportedEntryTypes`에 `long-animation-frame`이 있으면 관찰자 하나를 만들어 `observe({ type: 'long-animation-frame', buffered: false })`. 없으면 만들지 않고 `take()`는 `[]`. `take()` = 콜백이 받은 항목 뒤에 `takeRecords()` 항목을 이어 `frameRecords`로 바꾼 배열 |
+| 같은 파일 `frameRecords(entries)` — 신규, `probe.tsx:463-484` 변환을 옮긴다 | 항목마다 `{ start: startTime, duration, styleAndLayoutStart, scripts: scripts.map(x => ({ invoker, duration, forcedLayout: forcedStyleAndLayoutDuration, sourceURL, sourceFunctionName })) }` — 필드 8개 |
+| `probe.tsx` 예산 행 `long-task-observation` | `longAnimationFrame` = 측정 시작에 `observeLongFrames()`로 만든 관찰자의 `take()` · 행에 `capturedAt: performance.now()`(행을 만든 시각) |
+| `probe.tsx` 귀속 카나리아 — `measureRightPanel` 끝(artifacts·surfaces 뒤, 예산 행 뒤) | 새 `observeLongFrames()` 관찰자 → `startedAt = performance.now()` → rAF 콜백 안 120ms 바쁜 루프 1 · `setTimeout(0)` 콜백 안 120ms 바쁜 루프 1 → 4프레임 대기 → `{ name: 'frame-canary', startedAt, longAnimationFrame: take(), ok: canaryAttributed(…) }` |
+| `observations.mts` `canaryAttributed(frames)` — 신규 | invoker `TimerHandler:setTimeout` 스크립트와 invoker `FrameRequestCallback` 스크립트가 각각 하나 이상이고, 그 스크립트의 `sourceURL`이 `/probe.js`로 끝나며 `duration ≥ 100`이면 true. 하나라도 빠지면 false |
+| `check-right-panel.mjs` `requiredMeasurements` · `passesFrameCanary(result)` · `judgeFor(argv)` | `frame-canary`를 필수 측정에 더한다. `passesFrameCanary` = 두 모드 모두 `frame-canary` 행이 있고 node에서 `canaryAttributed`를 다시 계산해 true(probe의 `ok`를 쓰지 않는다) · 두 모드의 `long-task-observation` 행에 `longAnimationFrame` 배열 · `frame-canary.startedAt ≥ long-task-observation.capturedAt`(같은 모드). `judgeFor(argv)`: `--frame-canary`가 있으면 `passesFrameCanary`, 없으면 `passesRightPanel` — `main`의 exit는 그 결과만 따른다 |
+
+- `--frame-canary`는 같은 probe를 같은 방식으로 띄우고 판정만 바꾼다 — AC13 예산 결과와 무관하게 exit가 결정된다. electron-main 인자는 바꾸지 않는다.
+
+#### 선언 경계 (추가)
+
+- **B8** `sourceFunctionName`의 내용은 판정하지 않는다 — 형식(문자열)만 ΔV10 판정이 본다. 설계 턴 실측에서 이름 붙은 강제 작업도 `""`였다.
+- **B9** 강제하지 않은 장기 작업의 귀속 내용(빈 `sourceURL` · 스크립트 없는 프레임)은 gate가 판정하지 않는다 — AC13 분해 기록(`evidence/budget/`)의 몫이다.
+
+#### §10 변경 — EP-14′ 자리 목록·oracle (ΔV10 EP-14 기록 행 SUPERSEDED)
+
+- 자리 검색(현재 트리): `rg -n 'long-animation-frame|longAnimationFrame|frameObserver|forcedStyleAndLayoutDuration|sourceFunctionName' app/scripts/right-panel app/scripts/check-right-panel.mjs` → 14줄. `site_census.mjs` 목록 `app/scripts/right-panel/probe.tsx:342-345,460-484` · 제외 `app/scripts/check-right-panel.mjs:74-99`(판정부 `hasFrameAttribution` — ΔV10 EP-14 판정 단위 행이 덮는다) → 미분류 0.
+- 구현 뒤 자리는 아래 P1~P6이다. 구현자는 같은 술어에 `observeLongFrames|frameRecords|canaryAttributed|frame-canary|passesFrameCanary|judgeFor|capturedAt|startedAt`를 더해 `site_census.mjs`로 다시 돌려 미분류 0을 적는다.
+
+| 자리 | 규칙 칸 분기 | 직접 oracle(파일 · 입력) |
+|---|---|---|
+| P1 `observeLongFrames` | 지원 → 관찰자 1 · `observe` 인자 정확히 · 미지원 → 생성 0 · `take()` `[]` · `take()` 병합 순서(콜백 항목 → `takeRecords`) | `check-right-panel.test.mjs` — 가짜 생성자(생성·`observe` 인자 기록, `supportedEntryTypes` 두 값): 지원이면 `observe` 1회 `{ type: 'long-animation-frame', buffered: false }` · 콜백 항목 A와 `takeRecords` 항목 B가 `[A, B]` 순서 · 미지원이면 생성 0 · `[]`. 실행: `gate:xvfb-run -a node scripts/check-right-panel.mjs --frame-canary` |
+| P2 `frameRecords` | 필드 8개 | `check-right-panel.test.mjs` — 문자열 3종(서로 다름)·수 5종(서로 다름)을 넣은 항목 2개(스크립트 2개 · 0개) → 출력 필드마다 원천 값과 같음 |
+| P3 예산 행 배선 | `longAnimationFrame` = 예산 관찰자 `take()` · `capturedAt` | `gate:… --frame-canary`(두 모드 예산 행에 배열 · `capturedAt` 없으면 red) |
+| P4 카나리아 강제 작업 | rAF 작업 · `setTimeout` 작업 · 예산 행 뒤 | `gate:… --frame-canary` — 작업 하나를 지우면 `canaryAttributed` false → red · 카나리아를 예산 행 앞으로 옮기면 `startedAt < capturedAt` → red |
+| P5 `canaryAttributed` | `setTimeout` invoker · rAF invoker · `/probe.js` 접미사 · duration ≥ 100 | `check-right-panel.test.mjs` — 둘 다 만족 → true · `setTimeout` 없음 · rAF 없음 · `sourceURL ""` · `…/other.js` · duration 99 → 각각 false · duration 100 → true |
+| P6 `passesFrameCanary` · `judgeFor` | 두 모드 · node 재계산 · 예산 행 배열 · 시각 순서 · 인자로 판정 선택 | `check-right-panel.test.mjs` — 두 모드 충족 → true · 한 모드 카나리아 행 없음 → false · probe `ok: true`인데 속성 불충족 → false · 예산 행 `longAnimationFrame` 없음 → false · `startedAt < capturedAt` → false · `judgeFor(['--frame-canary'])` = `passesFrameCanary` · `judgeFor([])` = `passesRightPanel` |
+
+- 선택 적대 증거(자리마다 한 항): P1 `observe` 호출 제거(단위 red · 카나리아 red) · P2 `scripts: []`(ΔV10 등록 변이 이관 — 자리가 `probe.tsx`에서 `frameRecords`로 옮긴다, 단위 red · 카나리아 red) · P2 `sourceURL` ↔ `sourceFunctionName` 맞바꿈(단위 red · 카나리아 red) · P4 `setTimeout` 작업 제거(카나리아 red) · P5 `/probe.js` 접미사 검사 제거(단위 red) · P6 `judgeFor` 분기 뒤집기(단위 red).
+- ΔV10 EP-14 행은 판정부(`hasFrameAttribution`, 제외 줄 74-99) 좌표로만 남는다.
+
+#### V 변경 (ΔV11)
+
+| Node / Pair | provenance | 증거 |
+|---|---|---|
+| MD-14 · UT-14 — LoAF 귀속 기록 seam(`observeLongFrames`·`frameRecords`)과 카나리아 판정(`canaryAttributed`·`passesFrameCanary`·`judgeFor`) | NEW | `check-right-panel.test.mjs` P1·P2·P5·P6 입력 |
+| VP-42 MD-14 ↔ UT-14 | REQUIRED · 선택 적대 증거 위 6항 | 같음 |
+| R-13 · AT-13 / VP-13 (EP-14′) | CHANGED(기록 자리 oracle) | `gate:xvfb-run -a node scripts/check-right-panel.mjs --frame-canary` exit 0 · P3·P4 |
+| 그 밖 V1~ΔV10 pair | INHERITED · REGRESSION | verify 6 §2 좌표 |
+
+- AC 변경 없음 — 분모 19. AC13은 ⚠️ 그대로(예산 재측정은 기본 실행이 본다).
+- 운영 gate: §7-A 그대로 + Electron `check-right-panel.mjs --frame-canary` exit 0(결정적 — 필수) · `check-right-panel.mjs` 기본 1회(AC13 ⚠️ 기록, 비차단 — verify 5·6과 같다). 앱 코드 변경 0.
+- 구현 의무(r7): P1~P6 · 테스트 · 실측 3회 이상 `--frame-canary` exit 0(결정성 확인).
+
+#### ΔV11 self-review
+
+- `ACTIVE 결정 ↔ AC` 대조: 충돌 0 — D-008(예산 재측정·소유자 분해)↔AC13 그대로. 카나리아는 AC13 행이 끝난 뒤에만 돌아(P4 시각 순서) 예산 값을 바꾸지 않는다.
+- D-30 ↔ 정정: 기록 2자리(등록 · 변환)는 P1·P2로 옮겨 단위 실행 구간 안에 들고, 배선(P3)과 런타임 등록은 강제 작업이 있는 결정적 gate(`--frame-canary`)가 실행한다. 등록 변이 `scripts: []`는 두 oracle 모두에서 red다.
+- 규칙 칸 ↔ 입력 칸: P1 분기 3 ↔ 입력 3 · P2 필드 8 ↔ 구별 값 8 · P5 조건 4 + 경계 ↔ 입력 7 · P6 분기 6 ↔ 입력 7.
+- 새 열거 항목의 출처: EP-14′·P1~P6·B8·B9·MD-14/VP-42 — 모두 D-30(plan 내부 정합). 확장 채택 0.
 
 ## [구현자 기입] 설계 리뷰 (r1)
 
