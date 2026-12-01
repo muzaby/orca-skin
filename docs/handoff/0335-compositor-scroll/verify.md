@@ -588,3 +588,180 @@
 - 상태: FAIL · verify 4회째. 라운드 4 → 5, 다음 주체 구현자(Claude). 리뷰 불필요.
 - 다음 단계: 구현자가 D-13~D-19를 닫는다 — D-14만 검사기 코드 변경, 나머지는 테스트 입력. verify 5의 ⑦ 범위는 이번 diff + 메타의 남은 잔여다.
 - 0331·0332 보류(D-005 “0335 먼저”)는 0335 PASS까지 그대로다.
+
+---
+
+## verify 5 — RETURN_TO_PLAN
+
+**판정: RETURN_TO_PLAN.** r5가 닫으려던 D-13~D-19는 닫혔다 — 인용 변이 24행이 모두 red로 바뀌었다(② · `rerun-sweep-scripts`·`rerun-sweep-renderer`). 막는 것은 PLAN_GAP 2(D-28 EP-13 표 밖 기대값 변경 4파일 · D-29 VP-30′ 등록 변이의 대상 소멸)와 이행 결함 8(D-20~D-27)이다. 이행 결함 중 둘이 무겁다. 하나는 r5가 R7에 새로 만든 fail-open(D-21)이다. 다른 하나는 verify 4가 `잡음`으로 셌던 EP-2·EP-4 자리 10행이 사실은 아무 테스트도 잡지 못한다는 것이다(D-26 — verify 4 실행에서 같은 `5 failed`가 변이와 무관하게 났다). 사용자 결정으로 Electron 잔여 7행은 중단했다(메타).
+
+### 메타
+
+| 항목 | 값 |
+|---|---|
+| 일자 | 2026-12-01 |
+| 대상 커밋/range | r5 구현 `3ecd2c91`(판정 1파일 `check-compositor-rules.mjs` · 테스트 7파일 · 앱 코드 0). gate·변이는 브랜치 HEAD `3ecd2c91`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | verify 4 기준 그대로 — r5 `plan.md` 변경은 `[구현자 기입] r5` 절 추가뿐 |
+| V mode / 유효 V | `Baseline V` + `Delta V` / `V1 + ΔV1 … ΔV9` |
+| 라운드 | 5 → 6 |
+| 상태 | RETURN_TO_PLAN |
+| 확장 창 | verify 5회째 — 창 밖(사용자 요구 변경 ΔV 없음) |
+| 독립 축(⑥) | 1축 — R7 동적 식 입력. `` `overflow-auto ${a ? "bg-bg" : "bg-fill-1"}` `` → 발견 0(배경이 삼항 한쪽에만 있다). 트리에 같은 형태 0건(템플릿 속 overflow 6자리 모두 정적 불투명 배경) — 확장 1. 같은 축에서 이어 본 important 수식 입력이 D-21이다 |
+| 열거 sweep(⑦) | 이번 diff(D-14 새 코드 — `sweep-d14` 14행) + verify 4 잔여: EP-13 감사(r1~r5 테스트 diff 전수) · ΔV4 당김·배치 측정 직전 · ΔV2 D-018 화면 항목 · VP-39 · D-030 단위 · EP-4 ⑭ 단위(`sweep-resid` 35행) · VP-30′ 표면 하한(코드 읽기 — 심을 자리 없음, D-27) · ΔV6 이력 술어 5행(`sweep-electron`). **남은 잔여(verify 6 범위 — 사용자 중단 2026-12-01)**: Electron 7행 — `H-prior-rm` · `H-follow`(이력 술어) · EP-5 ⑦ 컴포저 `onScroll` · EP-14 `probe.tsx` 기록 2자리 · D-030 Electron(`list-skills-2001`) · EP-4 ⑭ Electron(`check-indicator-look`·S14). spec은 [`verify-r5/sweep-electron.jsonl`](verify-r5/sweep-electron.jsonl) 6~12행 |
+| 발견 분류 | 이행 8(D-20~D-27) · PLAN_GAP 2(D-28·D-29) · 현재 0 · 확장 5(변이 4 + ⑥ 1) · 경계 1 · 동치 1 · 미판정 2(Electron 잔여) · 비귀속 0 |
+| 리뷰 필요 여부 | 권고 — 아래 Review Signals(D-26: verify 4가 `검사 완료`로 적은 범위에서 누락) |
+| 구현 주체·문맥 | 설계자 = 구현자(r5) = 검증자(Claude) |
+
+### 0. 기준선 / plan validity
+
+- r5 커밋 `3ecd2c91`의 `plan.md` 변경은 `[구현자 기입] r5`뿐이다. 규범 행 변경 없음.
+- **PLAN_GAP D-28** — EP-13 원문 “이 표 밖의 기존 기대값 변경은 PLAN_GAP이다”. 0335 구현 커밋(`git log ed0dc39a..HEAD --grep=0335`, 얕은 클론을 `--deepen=150`으로 넓혀 확인)이 0335 전부터 있던 테스트의 기대값을 표 밖에서 4파일 바꿨다. r1 `[구현자 기입]` #4가 “EP-13 추가 행 제안”으로 보고했지만 ΔV9까지 채택·기각되지 않았다.
+
+| 파일 | 커밋 | 바뀐 기대 | 낳은 결정 |
+|---|---|---|---|
+| `scripts/measure-spinner-perf.test.mjs` | `9ab6b2dc` | `<svg>` 1 → 감싸개 1 + 루트 `<svg>` 5 | EP-4 ⑦~⑪ |
+| `TranscriptView.harness.test.ts` | `9ab6b2dc` | `[aria-live] svg` 1 → 스피너 감싸개 또는 OpenCode 스피너 1 | EP-4 ⑦~⑪ |
+| `TurnOutputCards.test.ts` | `9ab6b2dc` | 스피너 표지 `viewBox` → `data-spark-spinner` | EP-4 ⑦~⑪ |
+| `ScrollController.interaction.test.ts` | `9ab6b2dc` | 스크롤 프레임마다 측정 → `scrollend`·언마운트에서만 | EP-5 ③ |
+
+- 나머지 기존 테스트 변경은 EP-13·EP-13′ 행 안이다(`history-pull` 등록 옵션·`defaultPrevented` · `statusLine`·`sparkCss` · `ComposerDecorationLayer` · 가상 키 4파일 입력 51 → 상한+1). 0335가 만든 테스트(`history-search` EP-7 블록 · `navSections` ΔV2 블록 · paging)의 변경은 EP-13 대상이 아니다.
+- **PLAN_GAP D-29** — VP-30′ 등록 변이 “투명 배경 1개 · RasterTask 11”은 M6 alpha 1 · M7 ≤10 판정을 전제한다. ΔV6(K표 — “이 밖의 측정값은 기록만 한다”, K4 = 대조군 × 3 + 5)와 ΔV6.4(AC16′ 화소 동일성)가 그 판정을 바꿨는데, 두 변이가 어느 pair로 옮겨 가는지도, 폐기 근거도 없다. `check-scroll-surfaces`에 alpha·≤10 판정 자리는 0이다(`rg -n -i alpha scripts/scroll-surfaces scripts/check-scroll-surfaces.mjs` → 0).
+
+### 1. 증거 재측정 — 고장 이력
+
+- 하네스 `mutate.py`. 원복 확인 7회 모두 `모든 파일 원문 그대로`. Electron 실행은 사용자 요청으로 중단(`pkill`) — 고친 채 남은 `check-transcript-history.mjs`를 `git checkout -- app`으로 원복, 끝 `git status` = `verify-r5/` 외 0.
+- 하한: ② D-13·D-15~D-19 인용 24행 + D-14 입력 · ③ verify 4 `동치` 5행 · ④ 이번 diff가 바꾼 판정 파일·oracle 파일(정적 게이트 · K표 · `look` · 배경 동일성 · transcript · 라우터)이 verify 4 spec 대부분에 걸려 **verify 4 단위 spec 272행 전부** 재실행 · ⑤ R7 분할 문자 형제(`'`·`"`·`` ` ``·`{}`) 맞바꿈 · ⑥ 메타 · ⑦ 메타. ① r5 diff에 새 등록 변이 없음.
+
+| 묶음 | 행 | 잡음 | 못 잡음 | 결과 파일 |
+|---|---:|---:|---:|---|
+| ②③④ verify 4 단위 spec 재실행 | 272(SKIP 2 — `R7-src`는 `D14-call`로 재앵커, `R7-prefix`는 지운 정규식이라 `D14-tokanchor`로 재앵커) | 228 | 42 | `rerun-sweep-{scripts,renderer,vp,r3-rerun}` |
+| ⑦ D-14 새 코드 | 14 | 9 | 5 | `sweep-d14` |
+| ⑦ 잔여 — 단위 | 35 | 9 | 26 | `sweep-resid` |
+| ⑦ 잔여 — Electron | 5(중단 7) | 1(`H-prior`) | 4 | `sweep-electron` · 기준선 `electron-baseline.txt` |
+
+- 검산: 새 고유 변이 54 = 14 + 35 + 5. 못 잡음 35 = 5 + 26 + 4. 재실행 못 잡음 42 = verify 4와 같은 결과 32 + **red → green 10**.
+- ④ red → green 10행(`EP2-osC`·`EP2-osO`·`EP4-1`~`EP4-6`·`EP4-aria`·`EP4-copyCls`)은 덮개 회귀가 아니다. verify 4 실행에서 이 10행만 같은 `5 failed | 3684 passed`(osC는 6)로 실패했는데, 이번에는 10행 모두 `3694 passed`이고 4행을 하나씩 다시 돌려도 green이다. verify 4의 red는 변이와 무관한 실패였다 — `잡음`이 아니다(D-26).
+- ② 24행 green → red · D-12 `V3-ph-every` red 유지 — D-13·D-15~D-19 닫힘. D-14는 `[&_pre]:overflow-auto bg-panel`·`overflow-auto hover:bg-bg` 입력이 테스트에 있고 `D14-call`·`D14-slice`·`D14-capture` red.
+- Electron 기준선: `check-transcript-history` exit 0(387s) · `check-composer-align` 0 · `check-list-attach list-skills-2001` 0 · `check-indicator-look` 0. `check-scroll-surfaces --surfaces composer,spark` exit 1 = 부분 실행이라 `chatTile-*` 등록이 낡은 등록으로 잡힌 것(두 표면 위반 0) · `check-right-panel` exit 1 = AC13 ⚠️ 장기 작업 행. 둘 다 변경 무관.
+
+못 잡음 — 이번에 분류가 새로 정해진 행(verify 4와 같은 32행은 그 표의 분류 그대로):
+
+| ID | 자리 | 바꾼 내용 | 분류 | 근거 |
+|---|---|---|---|---|
+| D14-prefix | `check-compositor-rules.mjs` `lacksOpaqueBackground` | `other.startsWith(variants) &&` 제거 | 이행 → D-20 | EP-11′ R7 “같은 접두사의 `bg-*`” — `md:overflow-auto lg:bg-bg`(길이 같은 다른 접두사)가 통과한다. 지금 코드는 red(정답) |
+| D14-split-bt · D14-split-br | 같은 함수 분할 문자 | `` ` `` · `{}` 제거 | 이행 → D-20 | R7 판정 노드 “클래스 문자열·템플릿” — 템플릿 입력이 테스트에 0 |
+| D14-anchor | `OVERFLOW_TOKEN` | `^…$` 제거 | 확장 | 차이는 열거 밖 형태(수식 접두·접미)에서만 난다 — 그 형태의 fail-open은 D-21 |
+| D14-gate | `checkSource` R7 조건 | `OVERFLOW.test(raw) &&` 제거 | 동치 | `OVERFLOW_TOKEN`에 맞는 토큰이 있으면 `OVERFLOW`도 맞는다(구분자 `\s'"`{}`·`:`는 lookbehind `(?<![\w-])`를 통과) — 확인: 변이 아래 단위·gate green |
+| DV4-pull-a · DV4-pull-b | `TranscriptViewport.tsx:385`·`:392` | 정밀 → 가벼운 기준점(`captureAnchor(el, null)`) | 이행 → D-22 | ΔV4 §10 “나머지(검색 진입 · **당김 시작** · 배치 측정 직전) 정밀 유지” |
+| DV4-batch-a · DV4-batch-b | `:750`·`:1144` `restingAnchorRef ?? captureAnchor` | 같음 | 이행 → D-22 | 같은 문장의 “배치 측정 직전” |
+| DV4-1192 | `:1192` 커밋마다 재캡처 | `'light'` | 경계 | B4 “커밋마다 하는 기준점 재캡처(`:1174`)는 스크롤 경로가 아니다” |
+| DV4-origin | `:500` 검색 출발 위치 등록 | 가벼운 기준점 | 확장 | ΔV4 열거 자리가 아님 |
+| DV2-snippet · DV2-mark | `AllSessionsView.tsx` `detailOf` | 발췌 제거 · `<mark>` 제거 | 이행 → D-23 | D-018 “본문 일치 행의 둘째 줄은 그 발췌를 같은 `<mark>` 강조로” |
+| DV2-cwd | 같은 함수 | 작업 폴더 줄 제거 | 이행 → D-23 | D-018 “둘째 줄 작업 폴더” |
+| DV2-empty-search · DV2-empty-pinned | 빈 상태 문구 | `sessions.empty`로 | 이행 → D-23 | D-018 “빈 상태(검색·고정·전체 별 문구)” |
+| DV2-focus · DV2-unpinmark | 고정 해제 초점 | `focus` 제거 · 표지 제거 | 이행 → D-23 | D-018 “고정됨 탭에서 고정을 풀면 초점을 탭으로 돌린다” |
+| DV2-pinmark | `catalogPinMark` | 제거 | 이행 → D-23 | D-018 “제목 옆 고정 표시” |
+| DV2-position | `position={position}` | 제거 | 이행 → D-23 | D-018 “가상 창 위치 전달(`SessionRow` catalog `catalogDetail`·`position`)” |
+| DV2-divide | 목록 `ul` | `divide-y divide-border` 제거 | 이행 → D-23 | D-018 “`divide-y divide-border` 목록” |
+| DV2-debounce · DV2-late · DV2-stale | `useBodySearch.ts` | 150 → 0 · `cancelled` 검사 제거 · 질의 일치 검사 제거 | 이행 → D-23 | D-018 “150ms debounce·지각 응답 폐기”. `useBodySearch` 테스트 파일 0 |
+| DV2-channel | 같은 파일 | 질의 첫 글자만 보냄 | 이행 → D-23 | D-018 “본문 일치 — 앱 헤더 검색과 같은 FTS 채널” |
+| DV2-empty-icon · DV2-first | 빈 상태 아이콘 · 세션당 첫 발췌 | `chat` 고정 · 마지막 발췌 | 확장 | D-018은 문구·발췌를 적고 아이콘·발췌 선택은 적지 않음 |
+| VP39-recent | `useAllSessions.ts` | `allIds` → `recentIds` | 이행 → D-24 | VP-39 등록 변이 “다른 칸 입력으로 바꾼 변이 → 순서·집합 단언 red” |
+| VP39-refetch | 같은 파일 | 재조회 의존성 `[recentIds]` → `[]` | 이행 → D-24 | D-019 “최근 목록이 바뀌면 페이지가 다시 받는다” |
+| D030 · EP4-14 | `useVirtualRows.ts` · `app.css` | 재렌더 제거 · `transform-box` 재추가 | 미판정 | 단위 oracle green — Electron 행이 중단돼 잔여 |
+| H-prevented · H-join · H-step · H-total | `check-transcript-history.mjs` 판정식 | `prevented` · 붙는 프레임 ≤1px · 프레임 간 ≤ 한 칸+1 · 총 이동 항 각각 제거 | 이행 → D-25 | ΔV6 “`prevented` 술어는 … `prevented === false`로 · `inertia`·`followup`은 … 붙는 프레임 ≤1px · 연속 프레임 … · 총 이동 …” — 판정식에 실패 입력을 주는 테스트가 0(판정이 스크립트 안에 있고 export도 없다) |
+| EP2-osC · EP2-osO | Claude·OpenCode `Timeline.tsx` | `overscroll-y-contain` 제거 | 이행 → D-26 | EP-2 연쇄 대체 행 oracle “렌더 테스트 클래스” |
+| EP4-1~5 | `ToolCard`·`WorkToolTimeline`·`ToolGroup`·`AgentTaskRow`·`Button` | `ShimmerText active={false}` | 이행 → D-26 | EP-4 ①~⑤ oracle “자리별 렌더 테스트” |
+| EP4-aria · EP4-copyCls | `ShimmerText.tsx` | 사본 `aria-hidden` 제거 · 사본 클래스 전달 제거 | 이행 → D-26 | EP-4 ①~⑤ “사본 `aria-hidden`·텍스트 1회” · “`truncate` 자리는 사본도 같은 말줄임” |
+| EP4-6 | `ConversationStatusLine.tsx` | `ring-4 ring-current/15` 제거 | 이행 → D-26 | EP-4 ⑥ “정적 `ring-4 ring-current/15`” · oracle “렌더 테스트” |
+
+- 분류 합(새로 정한 행 45 + `H-prior` 잡음 제외): 이행 36(D-20 3 · D-22 4 · D-23 14 · D-24 2 · D-25 4 · D-26 10 — 아래 표의 D-21·D-27은 변이 행 아님) · 확장 5(D14-anchor · DV4-origin · DV2-empty-icon · DV2-first + ⑥ 입력) · 동치 1 · 경계 1 · 미판정 2.
+
+### 2. V-pair closeout
+
+| Pair | 결과 | 근거 |
+|---|---|---|
+| VP-12 / VP-24 / VP-36 (AR-04 · MD-03 · MD-11) | **PAIR_FAIL** (root) | D-13·D-14 닫힘. D-20(R7 입력) · D-21(R7 fail-open) |
+| VP-07′ · VP-25′ (R-07′ · MD-04) | **PAIR_FAIL** (root) | D-18 닫힘. D-22 |
+| AT-21 · VP-39 · VP-40 (R-19·R-20 · AR-06 · D-018·D-019) | **PAIR_FAIL** (root) | D-19 닫힘. D-23 · D-24 |
+| VP-02′ (R-02′) | **PAIR_FAIL** (root) | D-25 — 판정식 항 미잠금. `H-prior`(옛 계약으로 되돌림)는 Electron red |
+| VP-01′ (R-01) · VP-05·VP-06·VP-29 (MD-08 · EP-4) | **PAIR_FAIL** (root) | D-17 닫힘. D-26 |
+| UT-09 / VP-30′ (MD-09) | **PAIR_FAIL** (root) + PLAN_GAP | D-15·D-16 닫힘. D-27(표면 하한 판정 없음) · D-29(투명 배경·RasterTask 변이 대상 소멸) |
+| VP-15 · VP-15′ (REGRESSION) | **PLAN_GAP** | D-28 |
+| VP-32 (AC16′) | BLOCKED_BY: VP-30′ | D-16 닫힘(경계 입력 red) · 판정 도구 불변 |
+| VP-03 · VP-04 · VP-31 · VP-10 · VP-11 · VP-26~28 · VP-13 · VP-34 · UT-33″ · UT-34 · IT-33″ · AT-17 | PASS | ④ 재실행 자리별 red(결과 파일) · Electron 판정 행은 verify 4 좌표 — 이번 diff가 닿지 않음 |
+| VP-14 (AC14) | 사람 실기 대기 | Windows 설치본 |
+
+- AC: ✅ 14 · ⚠️ 4(AC11 · AC13 · AC14 · AC15) · ❌ 1(AC18) — 합 19. 커밋 `3ecd2c91` `Criteria-Met: 15/19`와 AC18 하나가 갈린다. AC18 “표면별 스크롤 상자 수가 기대 하한보다 적으면 exit 1”을 판정하는 코드가 없다(`coverageErrors`는 기록·측정 상자·스크롤 여부만 본다 — `check-scroll-surfaces.mjs:50-61`) — D-27.
+
+### 3. 현재 변경의 운영 gate
+
+| Gate | 결과 | 관측 |
+|---|---|---|
+| 가드 6종 | PASS | append-only skip · doc-inventory ok · product-naming ok · test-budgets ok · ui-thread OK · compositor-rules `발견 4 · 허용 4항목` |
+| `eslint ./src ./scripts`(`--fix` 없이) | PASS | 0 error · 19 warning |
+| `npm run typecheck` | PASS | exit 0 |
+| `node --test scripts/*.test.mjs` | PASS | `# tests 1279 · # pass 1279 · # fail 0` |
+| `vitest run`(필터 없음 · Node ABI) | PASS(기준선 분리) | 1,203파일 중 1 failed / 11,449케이스 중 8 failed — 전부 `claude-input.cli.integration.test.ts`(uid 0 root CLI, 손대지 않은 파일, verify 4와 같은 집합) |
+| 작업 트리 | 변화 없음 | `git status` — `verify-r5/` 외 0 |
+
+- `electron-vite build`·`smoke-*`는 이번에 돌리지 않았다 — r5 diff에 main·preload·renderer 코드 변경 0(verify 4 PASS 좌표 유지).
+
+### 4. Repository operation checks
+
+- INDEX 대상 커밋: verify 4 `f7a491df` 확인 · r5 `3ecd2c91` 기입(`git cat-file -t` commit · `origin/main` 조상 아님 — 이전 좌표와 같은 PR 브랜치 상태).
+- `[구현자 기입] r5` 7필드 모두 있다. 강제 지점 표 VP-07′·VP-25′ `3/5`가 남긴 곳(당김 시작·배치 측정 직전)을 적었다 — D-22가 그 두 자리다.
+- trailer: `3ecd2c91` → Agent·Handoff·Status(implemented)·Criteria-Met(15/19)·Criteria-Pending·Verified-By(pending)·Co-Authored-By·Claude-Session 파싱 확인.
+- r5 구현 보고의 `D14-prefix` red는 다른 변이다(`OVERFLOW_TOKEN` 접두사 캡처 제거 — 이번 `D14-capture`). 이번 `D14-prefix`(`startsWith` 항 제거)는 green — D-20.
+
+### 5. Finding disposition
+
+| # | finding | 분류 · 근거 | disposition | 후속 |
+|---|---|---|---|---|
+| D-13~D-19 | verify 4 이행 7건 | 이행 | 닫힘 | ② 24행 red · D-14 입력 red |
+| D-20 | R7 단위 입력 공백 — 길이 같은 다른 접두사(`md:overflow-auto lg:bg-bg`) · 템플릿 | 이행 — EP-11′ R7 “같은 접두사” · 판정 노드 “클래스 문자열·템플릿” | BLOCKING | 두 입력 red |
+| D-21 | r5가 만든 R7 fail-open — 배경 없는 `overflow-auto!`·`!overflow-auto`·`overflow-y-auto!`가 r5 전 red, 지금 통과(`OVERFLOW`는 맞고 `OVERFLOW_TOKEN`은 못 읽으면 `false`) | 이행 — EP-11 “판정할 수 없는 형태는 red다(fail-closed)”. 트리에 그 형태 0건(현재 결함 아님) | BLOCKING | 토큰을 못 읽은 overflow는 red + 입력 |
+| D-22 | ΔV4 정밀 기준점 — 당김 시작(`:385`·`:392`) · 배치 측정 직전(`:750`·`:1144`) 미잠금 | 이행 — ΔV4 §10 | BLOCKING | 자리마다 hit test ≥1 단언 |
+| D-23 | ΔV2 D-018 화면 항목 14개 미잠금 — 발췌·`<mark>` · 작업 폴더 · 빈 상태 2 · 고정 해제 초점 · 고정 표시 · 위치 전달 · `divide-y` · debounce · 지각 응답 폐기 2 · 채널 질의 | 이행 — D-018 | BLOCKING | 항목마다 입력(`useBodySearch`는 테스트 파일부터) |
+| D-24 | VP-39 등록 변이(`allIds` → `recentIds`) · D-019 재조회 미잠금 | 이행 — VP-39 · D-019 | BLOCKING | 다른 칸 입력 red · 최근 목록 변경 → 재조회 |
+| D-25 | 이력 검사 판정식 항 미잠금 — `prevented` · 붙는 프레임 · 프레임 간 · 총 이동 | 이행 — ΔV6 판정식 문장 | BLOCKING | 판정식을 순수 함수로 내보내고 항마다 실패 입력 |
+| D-26 | EP-2 연쇄 대체 2 · EP-4 ①~⑥·사본 2 = 10자리 미잠금 — verify 4 `잡음`은 변이 무관 실패 | 이행 — EP-2·EP-4 oracle 칸 | BLOCKING | 자리별 렌더 단언 |
+| D-27 | AC18 표면 하한 판정 없음 — VP-30′ “표면 하한 미달 red” 변이를 심을 자리 0 | 이행 — AC18 · MD-09 · VP-30′ 등록 변이(하한 = EP-15 대응표 표면별 수) | BLOCKING | 표면별 하한 대조 + 미달 입력 red |
+| D-28 | EP-13 표 밖 기존 기대값 변경 4파일 | PLAN_GAP — EP-13 원문 | PLAN_GAP | 설계자가 행 채택(출처: EP-4 ⑦~⑪ · EP-5 ③) 또는 기각 |
+| D-29 | VP-30′ 변이 “투명 배경 1개 · RasterTask 11”의 대상이 ΔV6·ΔV6.4 뒤 없음 | PLAN_GAP — plan validity “대체 pair·폐기 근거 없음” | PLAN_GAP | 이관 pair 지정 또는 폐기 근거 |
+| — | 확장 5행(위 표 + ⑥ R7 삼항) | 확장 · 창 밖 | NEXT_HANDOFF(확장) | INDEX 후보 표 1행 |
+
+### 발견 원장 — verify 5
+
+| ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
+|---|---|---|---|---|---|
+| D-13~D-19 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행(② 24행) |
+| D-20 | BLOCKING | — | 열림 | — | 새 실행(r5 새 코드) |
+| D-21 | BLOCKING | — | 열림 | — | 새 실행(r5 새 코드 · 입력 대조) |
+| D-22 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+| D-23 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+| D-24 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+| D-25 | BLOCKING | — | 열림 | 명시 이월 | 새 실행(Electron) |
+| D-26 | BLOCKING | — | 열림 | 검사 완료 | 새 실행(④ 재실행 · 단독 재실행 4) |
+| D-27 | BLOCKING | — | 열림 | 명시 이월 | 기존 증거 재분류(코드 읽기) |
+| D-28 | PLAN_GAP | — | 열림 | 명시 이월 | 새 실행(EP-13 감사) |
+| D-29 | PLAN_GAP | — | 열림 | 명시 이월 | 기존 증거 재분류 |
+
+- F(5) = 10(D-20~D-29). D-26만 앞 회차가 `검사 완료`로 적은 범위에서 나왔다.
+
+### Review Signals
+
+| 리뷰 필요 여부 | 근거 | 검토할 질문 |
+|---|---|---|
+| 권고 | D-26 — verify 4가 ⑦ renderer 자리를 `잡음`으로 셌는데, 그 10행은 변이와 무관한 같은 `5 failed`였다 | `잡음`은 실패 이유를 읽고 센다는 규칙이 있는데 왜 지켜지지 않았나 — `mutate.py`가 실패 테스트 이름을 남기지 않고 개수만 요약해서인가? |
+
+- 사실: 같은 축(판정 조건·화면 계약 항마다 입력)이 D-10~D-16에 이어 D-20·D-23·D-25에서 다시 나왔다.
+- 사실: r5가 새로 쓴 판정 코드가 fail-closed 원칙을 깨뜨렸다(D-21) — r5 자기 sweep은 기존 입력을 red로 만드는 변이만 심었다.
+- 사실(비용): 이번 verify는 변이마다 디렉토리 단위 스위트(최대 3,694케이스·약 40초)를 oracle로 걸었고, ④를 verify 4 spec 전부로 넓혔고, 판정식을 지우는 변이(단조적으로 못 잡는다)에 Electron 실행(1회 387s)을 붙였다. 사용자가 소요 시간을 지적했고 Electron 잔여 7행은 중단했다.
+- 사실: 독립 축(⑥) 1축에서 확장 1, 이어 본 입력에서 이행 1(D-21).
+
+### 결론
+
+- 상태: RETURN_TO_PLAN · verify 5회째. 라운드 5 → 6, 다음 주체 설계자(Claude). 리뷰 권고(사용자 결정).
+- 다음 단계: 설계자가 D-28·D-29를 새 ΔV revision으로 정정해 `plan/READY`로 돌린다(별도 설계 커밋). 출처는 현재 결함이 아니라 plan 내부 정합이다. 그 뒤 구현자가 D-20~D-27을 닫는다. verify 6의 ⑦ 범위는 그 diff + 메타의 Electron 잔여 7행이다.
+- 0331·0332 보류(D-005 “0335 먼저”)는 0335 PASS까지 그대로다.
