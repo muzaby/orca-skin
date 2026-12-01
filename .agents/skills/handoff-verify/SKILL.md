@@ -1,6 +1,6 @@
 ---
 name: handoff-verify
-description: docs/handoff/ 의 verify.md를 작성할 때 쓴다. **구현이 끝나 보드가 `impl/IMPL_DONE`이고 다음 주체가 검증자면** 로드한다 — 외부 PR 리뷰는 verify가 아니다. 현재 구현을 처음 보는 남의 PR처럼 독립 검증하며 plan의 유효 V와 REQUIRED·REGRESSION pair를 UT→IT→ST→AT 순으로 닫고, 열거 항목 sweep·보고 밖 독립 축(구현 주체 무관)·현재 변경 산출물의 운영 gate를 확인한다. 발견은 이행 결함·현재 결함·확장 후보로 가르고 확장 후보는 verify 1·2회째에만 판정을 막는다. 매 회차 발견 원장과 리뷰 필요 여부(필수·권고·불필요)를 판정과 따로 보고한다. 구현자 보고는 증거로 받지 않는다. 지침 개선은 handoff-review에 위임한다.
+description: docs/handoff/ 의 verify.md를 작성할 때 쓴다. **구현이 끝나 보드가 `impl/IMPL_DONE`이고 다음 주체가 검증자면** 로드한다 — 외부 PR 리뷰는 verify가 아니다. 현재 구현을 처음 보는 남의 PR처럼 독립 검증하며 plan의 유효 V와 REQUIRED·REGRESSION pair를 UT→IT→ST→AT 순으로 닫고, 열거 항목 sweep·보고 밖 독립 축(구현 주체 무관)·현재 변경 산출물의 운영 gate를 확인한다. 발견은 이행 결함·현재 결함·확장 후보로 가르고 확장 후보는 verify 1·2회째에만 판정을 막는다. 매 회차 발견 원장을 쓰고 그 점수로 리뷰 필요 여부(필수·불필요 — `review_metrics.py --judge`)를 판정과 따로 보고한다. 구현자 보고는 증거로 받지 않는다. 지침 개선은 handoff-review에 위임한다.
 ---
 
 # handoff-verify — 이번 구현이 나가도 되는지 판정한다
@@ -261,16 +261,18 @@ bash .agents/skills/handoff-verify/scripts/scan-surface.sh <base>..<head>
 
 사실: 이전 라운드와 같거나 비슷한 증상인지 · 관련 plan 지침/AC가 있었는지 · 사용자 결정 변경 근거가 있는지 · 반복된 검증 환경 한계 · 독립 축(⑥)에서 나온 발견 수와 분류.
 
-**매 회차 `리뷰 필요 여부 | 근거 | 검토할 질문`을 판정과 따로 적고 종료 보고에 한 줄로 낸다** — 지침 실패를 가장 먼저 보는 것은 verify라, 여기서 질문을 남기지 않으면 review가 늦게 열리거나 근거 없이 열린다.
+**매 회차 원장을 쓴 뒤 `python3 .agents/skills/handoff-review/scripts/review_metrics.py --judge <NNNN>`를 돌려 `리뷰 필요 여부 | 근거 | 검토할 질문`을 판정과 따로 적고 종료 보고에 한 줄로 낸다** — 근거는 도구 출력이고 손으로 바꾸지 않는다(같은 모델이 다시 판단하면 사각이 같다).
 
-| 값 | 조건 | 근거 칸 |
-|---|---|---|
-| 필수 | `docs/handoff/AGENTS.md §handoff-review 트리거`의 의무 항목 — 이 verify가 3·6회째 비PASS이거나 9회째 CLOSED | 해당 트리거 |
-| 권고 | 의무 밖이고 지침을 다시 볼 구체 신호가 있으며 검토할 질문을 한 문장으로 특정할 수 있다 — 예: 앞 회차가 `검사 완료`로 기록한 범위에서 누락이 나왔다(발견 원장 `직전 기록`) | 그 발견 ID와 앞 회차 기록 |
-| 불필요 | 위 둘이 아님. 단순 FAIL · F 증가 · `명시 이월` 범위에서 나온 발견만으로는 권고하지 않는다 | — |
+| 값 | 조건 |
+|---|---|
+| 필수 | `--judge` exit 3 · 9회째 CLOSED · `판정 불가`인데 앞 원장을 복원할 수 없음(조건 정본: `docs/handoff/AGENTS.md §handoff-review 트리거`) |
+| 불필요 | `--judge` exit 0 |
+
+- `판정 불가`(exit 1)면 원장 형식(범위 ID 행 · 허용값 밖 값)을 고쳐 다시 돌린다(0335 verify 6).
+- `필수`면 검토할 질문을 한 문장으로 적는다. `불필요`여도 지침을 다시 볼 신호는 사실 줄에 남긴다.
 
 - verify는 필요 여부·근거·질문을 적는 데서 멈춘다 — `handoff-review`를 호출하거나 review 문서를 쓰지 않고, A~F 분류와 지침 변경 판단은 review가 한다. `리뷰 필요 여부`와 `PASS`·`FAIL`·`RETURN_TO_PLAN`·`CLOSED`는 서로 다른 항목이다.
-- 종료 보고 예(0329 verify 3): "리뷰 필수 — verify 3회째 비PASS. ΔV5 설계와 verify 3이 같은 검색 결과에서 운반 줄을 누락했다. 두 단계의 대조 절차가 왜 이 누락을 걸러내지 못했는지 검토."
+- 종료 보고 예(0329 verify 3): "리뷰 필수 — F 11 → 3이지만 검사 완료 범위의 늦은 발견 G2·G3. ΔV5 설계와 verify 3이 같은 검색 결과에서 운반 줄을 누락했다. 두 단계의 대조 절차가 왜 이 누락을 걸러내지 못했는지 검토."
 
 ## 마무리
 

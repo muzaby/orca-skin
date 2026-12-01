@@ -205,16 +205,18 @@ disposition의 handoff 결과: `BLOCKING` → `FAIL` · `PLAN_GAP` → `RETURN_T
 
 ### handoff-review 트리거
 
-- 사용자가 handoff skill/지침 개선을 명시적으로 요청.
-- handoff SKILL/template/script/AGENTS(root의 handoff 규칙 포함) 자체를 변경 — skill 신설·정본 이동 포함.
-- 같은/유사 실패가 라운드에서 반복.
-- 여러 handoff에서 동일 실수가 재발.
-- 긴 대화에서 확정 결정이 최종 plan에서 사라지거나 변형.
-- 같은 검증 한계를 반복해서 사람 실기로 넘김.
-- verify가 **3회째·6회째에 `FAIL`·`RETURN_TO_PLAN`으로 끝났을 때** — 다음 라운드 착수 전 1회. 9회째는 handoff를 종료하고 그 handoff를 대상으로 수행한다(§라운드).
-- 같은 라운드에서 verify 없이 impl 턴이 **3을 초과** — 사용자 요구 변경에 따른 턴은 세지 않는다(§라운드).
+**handoff 진행 중의 review는 회차 수가 아니라 verify의 점수(발견 원장 F(N))가 개선되지 않았을 때 연다**(2026-12-01 사용자 결정: 3·6회째 조건 폐기).
 
-verify는 매 회차 `리뷰 필요 여부`(필수·권고·불필요)를 판정과 따로 보고한다(`handoff-verify` §Review Signals). `필수`는 위 의무 항목과 같고, `권고`는 검토할 질문과 함께 사용자에게 올려 review를 열지 사용자가 정한다. 정상 단일 PASS마다 자동 review하지 않는다.
+| 트리거 | 정하는 곳 |
+|---|---|
+| verify `리뷰 필수` — `review_metrics.py --judge <NNNN>` exit 3: F(N) ≥ F(N−1) · 재개 · `검사 완료` 범위의 늦은 발견(뒤의 둘은 앞 점수가 덜 셌다는 뜻) | verify |
+| verify 9회째 `CLOSED` — 종료한 handoff 대상 | verify |
+| 같은 라운드에서 verify 없는 impl 턴 **3 초과**(사용자 요구 변경 턴 제외) — 점수를 낼 verify가 없다 | 다음 턴 주체 |
+| handoff skill/지침 개선 요청 | 사용자 |
+| handoff SKILL/template/script/AGENTS(root의 handoff 규칙 포함) 자체 변경 | 변경하는 에이전트 |
+
+- `판정 불가`면 verify가 원장을 고쳐 다시 돌리고, 앞 원장을 복원할 수 없으면 `필수`로 둔다 — 개선을 점수로 보일 수 없다.
+- 반복 실패 · 여러 handoff의 같은 실수 · 결정 drift · 반복된 검증 한계는 Review Signals 사실이다 — 그것만으로 열지 않는다. 정상 PASS마다 열지 않는다.
 
 ---
 
@@ -268,7 +270,7 @@ docs/handoff/
 └── handoff-review/
     ├── SKILL.md
     ├── scripts/instruction_delta.py      # 6-A 후보 · --pset
-    ├── scripts/review_metrics.py         # 회차·구간·원장 F(N)·크기
+    ├── scripts/review_metrics.py         # 회차·구간·원장 F(N)·크기 · --judge 리뷰 판정
     ├── scripts/test_review_scripts.py
     └── references/
         ├── failure-patterns.md           # 현재 review 진입점
@@ -318,7 +320,7 @@ plan/DRAFT
 - INDEX `라운드` 칸은 현재 라운드 번호 = 끝난 FAIL/RETURN_TO_PLAN verify 수 + 1이다.
 - 진행 중 handoff는 다음 INDEX 갱신 때 라운드 칸만 이 정의로 다시 센다. 이미 쓴 `rN` 라벨은 고치지 않고, 다음 impl 라벨이 기존 라벨과 겹치면 기존 순번을 이어 쓴다.
 
-`handoff-review`는 별도 lifecycle state가 아니라 **메타 유지보수 경로**다. **verify가 3회째·6회째에 `FAIL`·`RETURN_TO_PLAN`으로 끝나면 다음 라운드 착수 전에 review를 1회 수행한다** — 1→2→3→review→4→5→6→review→7→8→9. 같은 라운드에서 verify 없는 impl 턴이 3을 초과해도(사용자 요구 변경 턴 제외) 다음 재구현 전에 수행한다.
+`handoff-review`는 별도 lifecycle state가 아니라 **메타 유지보수 경로**다. **verify가 `리뷰 필수`를 내면 다음 라운드 착수 전에 review를 1회 수행한다**(정의: §handoff-review 트리거). 같은 라운드에서 verify 없는 impl 턴이 3을 초과해도(사용자 요구 변경 턴 제외) 다음 재구현 전에 수행한다.
 
 **확장 창.** 확장 후보(§판정 범위와 운영 gate)는 verify 1·2회째에만 판정을 막는다. 그래서 확장이 만드는 라운드는 최대 3이고(r1 · ΔV1 뒤 r2 · ΔV2 뒤 r3), 그 뒤 라운드는 고정된 열거 원문의 이행·현재 결함만으로 돈다. verify 3회째 이후 이행·현재 결함이 0이면 확장 후보가 남아도 PASS다(2026-11-05 사용자 결정). 경계 선언만 있고 새 의무가 0인 ΔV는 구현 턴 없이 verify로 갈 수 있다(INDEX 비고 "규범 변경만 — 구현 없음").
 

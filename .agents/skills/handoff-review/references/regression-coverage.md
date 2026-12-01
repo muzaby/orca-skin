@@ -4105,3 +4105,79 @@ word-diff 지운 단어: review description의 절차 요약(본문 §0~§8에 �
 ## 효과 지표
 
 - 앞 라운드 변경(round 49 도구 도입)의 적용 기회 1(0329 verify 3 정정) — 그때 쓴 명령은 정규식이 앞이라 영향이 없었다. 이번 이슈 A 1 · B 0.
+
+# review round 56 — 사용자 요청: review 트리거를 verify의 점수 판정으로(3·6회째 조건 폐기)
+
+**발동/모드**: 사용자 요청(2026-12-01) "트리거 규칙을 엄격화하라. Verify의 판단에 따라 review 수행을 요구하라. 라운드 3, 6회 수행 조건은 폐기다. Verify 수행 결과를 점수화 하고 개선되지 않을 때 review를 요구하라 … 도구를 먼저 검토할 것" → **APPLY**. 기준 `c42c1756`.
+
+## 도구 검토
+
+- `review_metrics.py`(round 49~54)는 점수를 이미 낸다 — 원장 F(N) · 신규/계속/재개/종결/분류 이동 · `직전 기록`별 늦은 발견. 판정은 하지 않았다(머리말 "판정은 하지 않는다", review SKILL §1 "증감 자체는 review 발동 근거가 아니다").
+- 그래서 비교와 판정만 더했다: `--judge NNNN [--at N]` — exit 0 불필요 · 3 필수 · 1 판정 불가 · 2 입력 오류. 집계 출력의 `권고 신호` 라벨은 `필수 신호`로 바꿨다.
+
+## 분류
+
+| # | 발견 | 사례 | 조치 |
+|---|---|---|---|
+| 1 | 3·6회째 의무 트리거가 점수와 무관하게 열고 닫았다 | 0335 verify 4: F 1 → 7인데 "불필요"(의무 아님 · 명시 이월만) · verify 6: F 10 → 1인데 "필수" | **D**(사용자 결정 변경) — 회차 조건 삭제, 점수 판정으로 교체 |
+| 2 | 점수 도구에 판정이 없어 verify가 손으로 필수·권고·불필요를 골랐다 | 0335 verify 3 커밋 `a92b6e52`가 리뷰 필요 여부를 다시 고쳤다 · 0332 verify 2 F 3 → 4를 `권고`로 둠 | **A**(도구) — `--judge` 규칙: F(N) ≥ F(N−1) · 재개 · `검사 완료` 범위의 늦은 발견이면 필수 |
+| 3 | 원장 형식 오류로 F가 판정 불가 — verify가 도구를 돌리지 않아 몰랐다 | 0335 verify 5·6(범위 ID 행 — `c42c1756`에서 정정) · 0330 verify 2~4 · 0336 verify 2 · 0337 verify 2·3 | **B, 두 번째 이상** → 도구로: verify가 매 회차 `--judge`를 돌리고 `판정 불가`면 원장을 고친다. 복원할 수 없으면 `필수` |
+| 4 | (0335 verify 6의 검토할 질문) ΔV10이 Electron 기록 자리의 좌표를 그 자리를 실행하지 않는 단위 테스트로 정했다 | 0335 D-30 | **B** — `docs/handoff/AGENTS.md §공통 V` 실행 구간 문장이 이미 덮는다. 같은 계약 위반의 앞 사례는 P55(edge) · P57(조립 의존성). 도구화(좌표 테스트가 자리 줄을 실행하는지 coverage로 확인)는 이번 요청 범위 밖이라 **보류** — 판정 근거를 다음 review에 넘긴다 |
+
+## Tier
+
+**Tier 1** — review 트리거·owner, verify 산출 필드 값(`권고` 폐지), 도구 판정 의미.
+
+## 6-A Operational Instruction Delta
+
+`instruction_delta.py --base c42c1756 --prose`(바꾼 지침 6파일 상호 대조): 후보 14(잃음 3 · 문장 11). `--word-diff`로 impl SKILL · plan.template · review SKILL 지운 단어 확인.
+
+| 후보 | 판정 | 근거 |
+|---|---|---|
+| AGENTS 트리거 "3회째·6회째 … FAIL·RETURN_TO_PLAN" | DELETE | 사용자 결정. 9회째 CLOSED는 표 2행으로 MOVE |
+| AGENTS "같은/유사 실패가 라운드에서 반복" | REPLACE | 같은 handoff 안의 반복은 F 줄지 않음 · 재개로 `--judge`가 잡는다 |
+| AGENTS "여러 handoff 재발" · "결정 drift" · "같은 검증 한계 반복" | DELETE(자동 트리거) · KEEP(사실) | 주체·조건 없는 트리거 — Review Signals 사실 줄에 남고 사용자 요청으로 연다. review SKILL §9 drift 절차는 그대로 |
+| AGENTS "impl 턴 3 초과" | MOVE | 표 3행, 의미 같음 |
+| AGENTS "skill 신설·정본 이동 포함" | DELETE | "SKILL/template/script/AGENTS 자체 변경"이 덮는다 |
+| AGENTS `권고` 처리 문단 | REPLACE | 필수·불필요 두 값, 근거는 도구 출력 |
+| AGENTS §라운드 "1→2→3→review→…" | REPLACE | "verify가 `리뷰 필수`를 내면 다음 라운드 착수 전에 1회" — 착수 전 1회는 유지 |
+| verify SKILL 264(질문을 남겨야 review가 열림) | REPLACE | 매 회차 `--judge` 실행 의무로 강화. 필수면 질문 한 문장 유지 |
+| verify SKILL 269 `권고` 행 · 270 `불필요` 행 | REPLACE | 권고의 예(검사 완료 범위의 늦은 발견)는 필수 조건으로 승격. "F 증가만으로는 권고하지 않는다"는 사용자 결정으로 뒤집힘 |
+| review SKILL 23 · §1 끝 문장 · 6-C 어휘 | REPLACE | 발동은 `--judge`, 원인 귀속은 여전히 증감만으로 하지 않는다 |
+| verify.template 25 · 281 · 293 | REPLACE | 값 `필수 / 불필요` · 근거 = 도구 출력 |
+| impl SKILL 51 · plan.template 491 | REPLACE | "3·6회째 비PASS" → "직전 verify `리뷰 필수`" |
+
+설명 없이 사라진 gate·command·reference·INDEX·trailer 규칙 0. 이동한 reference·script 없음(`review_metrics.py` 경로 불변 — inbound 그대로).
+
+## 6-B Historical Failure Regression
+
+- `--pset`(기준 `c42c1756`): P 71 → 71, 삭제·중복·번호 변경 없음. **COVERED 71** — corpus에서 review 발동 시점을 방어로 쓰는 P는 0건이다(`handoff-review|3회째|6회째|트리거` 검색: P39·P60·P62·P70의 개정 메모만, 모두 impl·verify 규칙).
+- historical replay(원장이 있는 handoff, `--judge --at N`):
+
+| handoff verify | F 전이 | 옛 기록 | 새 판정 |
+|---|---|---|---|
+| 0329 v2 · v3 · v4 | 9→11 · 11→3(늦은 발견 G2·G3) · 3→2 | — · 3회째 필수 · — | 필수 · 필수 · 불필요 |
+| 0332 v2 | 3→4 | 권고 | 필수 |
+| 0335 v2 · v3 · v4 · v5 · v6 | 7→2 · 2→1 · 1→7 · 7→10(늦은 발견 D-26) · 10→1 | 불필요 · 권고(`a92b6e52`) · 불필요 · 권고 · 필수 | 불필요 · 불필요 · **필수** · 필수 · **불필요** |
+| 0331 v1 | 첫 회차 F 6 | 권고 | 불필요 |
+| 0330 v4 · 0336 v2 · 0337 v3 | 원장 오류 | — | 판정 불가 → 원장 정정 의무 |
+
+- verify 판정(PASS·FAIL·RETURN_TO_PLAN)은 바뀌지 않는다 — 거짓 PASS 0 · FAIL inflation 0. 원장이 없는 옛 발동(round 45~48: 0324·0326·0327 3회째)은 F를 복원할 수 없어 replay하지 못했다.
+- 시나리오: verify 1(기준점 → 불필요) · F 같음(필수) · 재개만(필수) · 명시 이월 범위의 신규로 F 증가(필수 — 이월 잔여가 남은 것 자체가 미개선) · 원장 오류(판정 불가 → 정정, 복원 불가면 필수) · PASS(F 0 → 불필요) · 9회째 CLOSED(필수) · verify 없는 impl 턴 3 초과(review) · 판정 정정 원장(가장 큰 K). 다음 주체 없는 상태 0 — review는 메타 경로라 INDEX 다음 주체를 바꾸지 않는다. 매 회차 F가 같으면 매번 review가 열리지만 9회 상한이 끝을 정한다.
+
+## 6-C Cross-document Consistency
+
+- `docs/handoff/AGENTS.md` 트리거 표 = verify SKILL §Review Signals(조건 정본을 AGENTS로 가리킴) = verify.template §메타·§14·§15 = review SKILL description·§언제·§1·6-C 어휘 = impl SKILL §0 = plan.template `[구현자 기입]` = `review_metrics.py` 머리말 5 · `--judge` 동작.
+- `rg "권고|3·6|3회째·6회째"` (지침·template, references·tests 제외) 0건. root `AGENTS.md`에 트리거 문장 없음 — 변경 없음.
+- `test_review_scripts.py` 51/51(신규 `MetricsJudge` 5). `--judge` 변이 6(≥ → > · 재개 항 · 늦은 발견 항 · F 0 분기 · 앞 원장 있음 분기 · 현재 원장 오류 분기) 모두 red — 첫 실행에서 3개 green(픽스처에 같은 점수 · 0 → 0 입력 없음, 오류 분기 메시지 미단언)을 고친 뒤 다시 돌렸다.
+
+## 효과 지표
+
+- 앞 라운드 변경의 적용 기회: round 50(verify가 리뷰 필요 여부·원장 보고) — 0329·0330·0331·0332·0335·0336·0337에 적용. 원장 형식 오류가 4 handoff에서 **같은 단계에서 재발** → 이번에 도구 실행 의무로 옮겼다. round 55(site_census) — 이 구간 verify가 §10 재검색을 기록하지 않아 **증거 부족**.
+- 핵심 지침 bytes: 184,264 → 184,255(−9). 독립 축·⑦ 잔여 추이는 이번 변경과 무관. 이번 이슈 A 1 · B 2 · D 1.
+
+## 남은 한계
+
+- 점수 F는 막는 발견의 개수라 무게(이행 1건 vs PLAN_GAP 1건)를 구별하지 않는다. 사용자가 정한 "개선되지 않을 때"를 개수로만 판정한다.
+- 원장이 없는 진행 중 handoff는 첫 원장 회차가 기준점이라, 그 회차에는 미개선을 잡지 못한다.
+- 분류 4(좌표 실행 구간 도구화)는 보류했다.
