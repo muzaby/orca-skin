@@ -1614,5 +1614,6 @@ H 표 변경: H3′ = 성공 응답 도착 → 휠 중이어도 즉시 P6, 스�
 | D-7 | `before` 짧은 페이지·비동기 `before` 순서 | UT-33′ | 채택 또는 경계 | 확장 | PLAN_GAP | 닫힘 — [verify 2](verify.md) |
 | D-8 | 메타 `유효 V`·Ledger 상태 미갱신 | plan | 설계 턴에서 정정 | 기록 | NON_BLOCKING | 닫힘 — [verify 2](verify.md) |
 | D-9 | r1.4 `[구현자 기입]` 필드 접힘 | impl | 다음 턴 7필드 | 기록 | NON_BLOCKING | 닫힘 — [verify 2](verify.md) |
-| D-10 | AC6″ 판정의 위상 목록 미잠금 — 위상 600 또는 1400 하나를 지워도 `check-indicator-look` exit 0 | VP-30′ / AC6″ · MD-09 `electron-main.mjs:12` | 기록된 위상 집합을 결정 목록과 대조 | 이행 | BLOCKING | 열림 — [verify 2](verify.md) |
-| D-11 | AC6″ 판정 순수부에 허용 경계 입력 없음 — 허용 0.03→0.06 · 0.02→0.05 green | VP-30′ / AC6″ 검증 수단 | 곡선 ± (허용 + ε) red · ± 허용 ok 입력 | 이행 | BLOCKING | 열림 — [verify 2](verify.md) |
+| D-10 | AC6″ 판정의 위상 목록 미잠금 — 위상 600 또는 1400 하나를 지워도 `check-indicator-look` exit 0 | VP-30′ / AC6″ · MD-09 `electron-main.mjs:12` | 기록된 위상 집합을 결정 목록과 대조 | 이행 | BLOCKING | 닫힘 — [verify 3](verify.md) |
+| D-11 | AC6″ 판정 순수부에 허용 경계 입력 없음 — 허용 0.03→0.06 · 0.02→0.05 green | VP-30′ / AC6″ 검증 수단 | 곡선 ± (허용 + ε) red · ± 허용 ok 입력 | 이행 | BLOCKING | 닫힘 — [verify 3](verify.md) |
+| D-12 | AC6″ `beacon-phases` 행의 집합 항(`every`) 미잠금 — 지워도 `node --test` green(V3-ph-every). 순수부 입력은 위상을 빼기만 한다 | VP-30′ / AC6″ · D-10 후속 | 같은 개수의 다른 위상(1120 → 1000) 입력 → 행 ok false | 이행 | BLOCKING | 열림 — [verify 3](verify.md) |
