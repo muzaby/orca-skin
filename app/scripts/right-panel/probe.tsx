@@ -14,6 +14,9 @@ import {
   layerOffset,
   firstVisibleParagraph,
   readingDelta,
+  observeLongFrames,
+  budgetFrames,
+  canaryAttributed,
   type PairedBounds
 } from './observations.mjs'
 import { measureSurfaces } from './surfaces'
@@ -49,6 +52,39 @@ const active = (): HTMLElement | null => find('[data-right-panel-layer]:not([ine
 const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1
 const waitFrames = async (n: number): Promise<void> => {
   for (let i = 0; i < n; i++) await frame()
+}
+const busy = (ms: number): void => {
+  const end = performance.now() + ms
+  while (performance.now() < end) {
+    /* a forced long task */
+  }
+}
+// 0335 EP-14′: forced long tasks the long-animation-frame record must attribute (invoker · URL).
+// Runs after the budget row, so AC13's long-task observation never sees it.
+async function measureFrameCanary(): Promise<Measurement> {
+  const longFrames = observeLongFrames()
+  const startedAt = performance.now()
+  await new Promise<void>((resolve) =>
+    requestAnimationFrame(() => {
+      busy(120)
+      resolve()
+    })
+  )
+  await new Promise<void>((resolve) =>
+    setTimeout(() => {
+      busy(120)
+      resolve()
+    }, 0)
+  )
+  await waitFrames(4)
+  const frames = longFrames.take()
+  longFrames.disconnect()
+  return {
+    name: 'frame-canary',
+    startedAt,
+    longAnimationFrame: frames,
+    ok: canaryAttributed(frames)
+  }
 }
 function setKind(agentKind: 'code' | 'work'): void {
   useChatStore.setState((state) => {
@@ -337,12 +373,8 @@ Object.assign(window, {
       longTasks.push(...list.getEntries())
     })
     observer.observe({ type: 'longtask', buffered: false })
-    // 0335 EP-14: long animation frames name the scripts (file · function) behind a long task.
-    const frames: PerformanceEntry[] = []
-    const frameObserver = PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')
-      ? new PerformanceObserver((list) => frames.push(...list.getEntries()))
-      : undefined
-    frameObserver?.observe({ type: 'long-animation-frame', buffered: false })
+    // 0335 EP-14′: long animation frames name the scripts (invoker · URL) behind a long task.
+    const longFrames = observeLongFrames()
     const widthCheck = async (
       name: string,
       action: () => void,
@@ -457,33 +489,9 @@ Object.assign(window, {
     await observeFrames(() => panelActions.tile('diff'))
     records.push(...(await measureSessionSwitches(step)))
     longTasks.push(...observer.takeRecords())
-    frames.push(...(frameObserver?.takeRecords() ?? []))
     records.push({
       name: 'long-task-observation',
-      longAnimationFrame: frames.map((entry) => {
-        const f = entry as PerformanceEntry & {
-          styleAndLayoutStart: number
-          scripts: readonly {
-            invoker: string
-            duration: number
-            forcedStyleAndLayoutDuration: number
-            sourceURL: string
-            sourceFunctionName: string
-          }[]
-        }
-        return {
-          start: f.startTime,
-          duration: f.duration,
-          styleAndLayoutStart: f.styleAndLayoutStart,
-          scripts: f.scripts.map((x) => ({
-            invoker: x.invoker,
-            duration: x.duration,
-            forcedLayout: x.forcedStyleAndLayoutDuration,
-            sourceURL: x.sourceURL,
-            sourceFunctionName: x.sourceFunctionName
-          }))
-        }
-      }),
+      ...budgetFrames(longFrames, () => performance.now()),
       starts: longTasks.map((e) => e.startTime),
       ok: longTasks.length === 0,
       durations: longTasks.map((e) => e.duration),
@@ -501,6 +509,7 @@ Object.assign(window, {
       )
     })
     observer.disconnect()
+    longFrames.disconnect()
     for (const [group, measure] of [
       ['artifacts', measureArtifacts],
       ['surfaces', measureSurfaces]
@@ -511,6 +520,7 @@ Object.assign(window, {
         records.push({ name: group, ok: false, error: String(error) })
       }
     }
+    records.push(await measureFrameCanary())
     return records
   }
 })
