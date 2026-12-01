@@ -68,3 +68,19 @@ it('renders the new-chat page for a failed draft URL', () => {
   )
   expect(at('/new/draft:1b4e28ba/extra')).not.toContain('data-page')
 })
+
+// 0335 EP-17 ③ (verify 4 D-19): `/sessions` opens the "모든 대화" page directly and stays in the
+// history stack, so going back from it lands on the previous page (not on the `*` fallback).
+it('renders the all-conversations page at /sessions, and the page before it on back', () => {
+  expect(at('/sessions')).toContain('data-page="SessionsPage"')
+  const stack = (index: number): string =>
+    renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        { initialEntries: ['/projects', '/sessions'], initialIndex: index },
+        createElement(AppRouter, { artifactCatalog: {} as never, onDeleteProject: () => {} })
+      )
+    )
+  expect(stack(1)).toContain('data-page="SessionsPage"')
+  expect(stack(0)).toContain('data-page="ProjectsPage"')
+})

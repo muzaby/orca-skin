@@ -26,3 +26,10 @@ test('any pixel beyond the level limit fails', () => {
 test('no boxes at all is not a pass', () => {
   assert.equal(judgeColors([]).pass, false)
 })
+
+test('AC16′ boundaries are the decided values: 0.1% of the box and 8 levels (verify 4 D-16)', () => {
+  // Literal values on purpose — the exported constants must not move the boundary with them.
+  assert.equal(judgeColors([box(100, 8, 100000)]).pass, true)
+  assert.equal(judgeColors([box(101, 2, 100000)]).pass, false)
+  assert.equal(judgeColors([box(3, 9, 100000)]).pass, false)
+})

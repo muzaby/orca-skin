@@ -135,3 +135,49 @@ describe('common wheel listener for the three harnesses', () => {
     }
   )
 })
+
+describe('pull opening on an upward wheel at the top — 0335 EP-2 ① (verify 4 D-17)', () => {
+  it.each([
+    { name: 'loading · top · up', before: 'loading', top: 0, deltaY: -5, pull: true },
+    { name: 'loading · not top · up', before: 'loading', top: 40, deltaY: -5, pull: false },
+    { name: 'loading · top · down', before: 'loading', top: 0, deltaY: 5, pull: false },
+    { name: 'ready · top · up', before: 'ready', top: 0, deltaY: -5, pull: false }
+  ] as const)('$name → pull $pull, default never cancelled', ({ before, top, deltaY, pull }) => {
+    vi.useFakeTimers()
+    dom = installFakeDom({ innerWidth: 800, innerHeight: 600 })
+    vi.stubGlobal('Element', class {})
+    vi.stubGlobal('getComputedStyle', () => ({ overflowY: 'visible' }))
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+      setTimeout(() => callback(performance.now()), 16)
+    )
+    vi.stubGlobal('cancelAnimationFrame', clearTimeout)
+    const scroller = Object.assign(new EventTarget(), {
+      scrollTop: top,
+      clientHeight: 200,
+      scrollHeight: 600,
+      clientWidth: 400,
+      querySelectorAll: () => [],
+      getBoundingClientRect: () => ({ top: 0, height: 200, width: 400 })
+    })
+    const snapshot = createBlockList([{ key: 'a', partKeys: ['a:text'] }]).snapshot()
+    dom.render(
+      createElement(TranscriptViewport, {
+        snapshot,
+        sessionKey: 's',
+        scrollRef: { current: scroller as unknown as HTMLDivElement },
+        history: { before, after: 'end', request: vi.fn(() => true) },
+        renderBlock: () => null
+      })
+    )
+    const state = (): string | null | undefined =>
+      dom?.query('[data-history-edge="before"]')?.getAttribute('data-history-state')
+    expect(state()).toBe(before)
+    const event = Object.defineProperties(new Event('wheel', { cancelable: true }), {
+      deltaY: { value: deltaY },
+      timeStamp: { value: 10 }
+    })
+    dom.act(() => scroller.dispatchEvent(event))
+    expect(event.defaultPrevented).toBe(false)
+    expect(state()).toBe(pull ? 'pull' : before)
+  })
+})

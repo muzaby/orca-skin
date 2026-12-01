@@ -59,6 +59,12 @@ test('K3 row mount and hover frames are attributed automatically', () => {
     v.findings.filter((f) => f.surface === 'a').map((f) => f.reason),
     ['row mount', 'hover change']
   )
+  // 0335 verify 4 D-15: hover frames are not counted against the control floor (2), even when
+  // there are more of them than the floor.
+  const hovers = record('a', {
+    wheel: { paint: [frame({ hover: true }), frame({ hover: true }), frame({ hover: true })] }
+  })
+  assert.equal(judgeSurfaces([control(), hovers], []).pass, true)
 })
 
 test('K3 unattributed frames up to the control floor pass; above it is a violation naming nodes', () => {
@@ -89,6 +95,9 @@ test('K5 idle paint is a violation naming the nodes', () => {
   const v = judgeSurfaces([control(), record('a', { idlePaint: 3, idleNodes: ['span.dot'] })], [])
   assert.equal(v.pass, false)
   assert.equal(v.violations[0].owner, 'span.dot')
+  // 0335 verify 4 D-15: the compositor condition is 0 — a single idle paint is already a violation.
+  assert.equal(judgeSurfaces([control(), record('a', { idlePaint: 1 })], []).pass, false)
+  assert.equal(judgeSurfaces([control(), record('a', { idlePaint: 0 })], []).pass, true)
 })
 
 test('registry: match must hit surface, kind and text; unused entries are stale violations', () => {
@@ -104,6 +113,14 @@ test('registry: match must hit surface, kind and text; unused entries are stale 
     [{ surface: 'b', kind: 'K1', match: 'textarea', reason: 'x' }]
   )
   assert.equal(wrongSurface.violations.length, 2)
+  // 0335 verify 4 D-15: same surface and kind, but the text does not contain `match`.
+  const wrongText = judgeSurfaces(
+    [control(), r],
+    [{ surface: 'a', kind: 'K1', match: 'not-in-finding', reason: 'x' }]
+  )
+  assert.equal(wrongText.pass, false)
+  assert.deepEqual(kinds(wrongText, 'a'), ['K1:violation'])
+  assert.equal(wrongText.stale.length, 1)
   const stale = judgeSurfaces(
     [control(), record('a')],
     [{ surface: 'a', kind: 'K1', match: 'x', reason: 'y' }]
