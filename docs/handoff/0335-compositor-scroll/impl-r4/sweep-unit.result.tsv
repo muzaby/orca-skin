@@ -1,0 +1,41 @@
+id	결과	exit	요약
+G-a	red (기대 일치)	1	vitest 1 failed | 89 passed (90)
+G-b	red (기대 일치)	1	vitest 4 failed | 86 passed (90)
+G-c	red (기대 일치)	1	vitest 1 failed | 89 passed (90)
+G-d	red (기대 일치)	1	vitest 1 failed | 89 passed (90)
+G-e	red (기대 일치)	1	vitest 1 failed | 89 passed (90)
+B2	red (기대 일치)	1	vitest 1 failed | 89 passed (90)
+C1	red (기대 일치)	1	vitest 2 failed | 88 passed (90)
+B1	red (기대 일치)	1	vitest 1 failed | 89 passed (90)
+L1	red (기대 일치)	1	vitest 1 failed | 89 passed (90)
+L2	red (기대 일치)	1	vitest 1 failed | 89 passed (90)
+L3	red (기대 일치)	1	vitest 1 failed | 89 passed (90)
+L4	red (기대 일치)	1	vitest 1 failed | 89 passed (90)
+L5	red (기대 일치)	1	vitest 1 failed | 89 passed (90)
+L6a	red (기대 일치)	1	vitest 1 failed | 89 passed (90)
+L6b	red (기대 일치)	1	vitest 4 failed | 86 passed (90)
+L7	red (기대 일치)	1	vitest 2 failed | 88 passed (90)
+E1a	red (기대 일치)	1	vitest 1 failed | 89 passed (90)
+E1b	red (기대 일치)	1	vitest 1 failed | 89 passed (90)
+E1c	red (기대 일치)	1	vitest 1 failed | 89 passed (90)
+E1d	red (기대 일치)	1	vitest 1 failed | 89 passed (90)
+E1e	red (기대 일치)	1	vitest 1 failed | 89 passed (90)
+J1	red (기대 일치)	1	node --test fail 4 · limit and page size come from their SSOTs; every kind at 300 · 1,200 · limit+1; a paged list that loads page by page to the end passes; each AC17′ clause can fa
+J2	red (기대 일치)	1	node --test fail 2 · AC6″: a pulse off the D-035 curve fails — bigger, unfaded, weaker or missing; AC6″: scale ±0.03 and opacity ±0.02 are the pass boundary on both sides
+J3	red (기대 일치)	1	node --test fail 2 · AC6″: a pulse off the D-035 curve fails — bigger, unfaded, weaker or missing; AC6″: scale ±0.03 and opacity ±0.02 are the pass boundary on both sides
+J4	red (기대 일치)	1	node --test fail 1 · beacon (D-035): visible radius capped at the pulse size; the ring must be stronger than base
+J5	green (기대 red)	0	node --test fail 0
+X1-spin-ready	red (기대 일치)	1	vitest 1 failed | 89 passed (90)
+X2-role-swap	red (기대 일치)	1	vitest 2 failed | 88 passed (90)
+X4-scale-tol	red (기대 일치)	1	node --test fail 1 · AC6″: scale ±0.03 and opacity ±0.02 are the pass boundary on both sides
+X5-op-tol	red (기대 일치)	1	node --test fail 1 · AC6″: scale ±0.03 and opacity ±0.02 are the pass boundary on both sides
+X6-limit	red (기대 일치)	1	node --test fail 1 · limit and page size come from their SSOTs; every kind at 300 · 1,200 · limit+1
+X8-ringgain	red (기대 일치)	1	node --test fail 1 · beacon (D-035): visible radius capped at the pulse size; the ring must be stronger than base
+X3-phases	green (기대 red)	0	node --test fail 0
+R3-ph-const	red (기대 일치)	1	node --test fail 1 · AC6″: the pulse is judged at every decided phase (0·300·600·900·1120·1400ms)
+R3-ph-row	red (기대 일치)	1	node --test fail 1 · AC6″: the pulse is judged at every decided phase (0·300·600·900·1120·1400ms)
+R3-ph-len	red (기대 일치)	1	node --test fail 1 · AC6″: the pulse is judged at every decided phase (0·300·600·900·1120·1400ms)
+R3-ph-wire	red (기대 일치)	1	node --test fail 1 · AC6″: check-indicator-look judges the capture against BEACON_PHASES
+V3-ph-every	red (기대 일치)	1	node --test fail 1 · AC6″: the pulse is judged at every decided phase (0·300·600·900·1120·1400ms)
+V3-ph-sort	green (기대 red)	0	node --test fail 0
+V3-ph-base	green (기대 red)	0	node --test fail 0

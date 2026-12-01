@@ -190,6 +190,13 @@ test('AC6″: the pulse is judged at every decided phase (0·300·600·900·1120
   assert.equal(row(BEACON_PHASES).ok, true)
   for (const dropped of BEACON_PHASES)
     assert.equal(row(BEACON_PHASES.filter((t) => t !== dropped)).ok, false, `without ${dropped}`)
+  // 0335 verify 3 D-12: the same count of phases but one moved (1120 → 1000) is not the decided set.
+  for (const moved of BEACON_PHASES)
+    assert.equal(
+      row(BEACON_PHASES.map((t) => (t === moved ? t + 50 : t))).ok,
+      false,
+      `${moved} moved by 50ms`
+    )
   // Without the option (the pure tests above) no phase row is added.
   assert.equal(
     judgeLook(look([1120]), look([1120])).rows.some((r) => r.what === 'beacon-phases'),
