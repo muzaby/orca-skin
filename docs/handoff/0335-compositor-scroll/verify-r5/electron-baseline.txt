@@ -1,0 +1,24 @@
+## check-transcript-history.mjs
+exit 0 · 387s
+{"scope":"Q4b-anchor","electron":"39.8.10","platform":"linux","records":[{"run":0,"screen":"claude-code","scenario":"unitOpen","first":["u:6","a:6","u:7","a:7","u:8","a:8","u:9","a:9","u:10","a:10"],"ids":["u:1","a:1","u:2","a:2","u:3","a:3","u:4","a:4","u:5","a:5","u:6","a:6","u:7","a:7","u:8","a:8
+## check-right-panel.mjs
+exit 1 · 52s
+{"records":[{"name":"pairedWidth-open","ok":true,"frames":27,"first":0,"last":520,"intermediates":11,"hostError":0,"seam":0,"reduced":false},{"name":"pairedWidth-bottom","ok":true,"bottomBefore":0,"bottomAfter":0,"reduced":false},{"name":"depth-forward","ok":true,"forward":[0,505.5,505.5,437.3911132
+## check-composer-align.mjs
+exit 0 · 17s
+ok   caretUp    frames 228 · moved true · max |dev| 0.30px (≤ 1)
+ok   typeAtEnd  frames 188 · moved true · max |dev| 0.31px (≤ 1)
+ok   ime        frames 195 · moved false · max |dev| 0.31px (≤ 1)
+## check-scroll-surfaces.mjs --surfaces composer,spark
+exit 1 · 28s
+compositor    composer       violation 0 · scrolled 1056px · (hover on: paint frames 0)
+compositor    spark          violation 0 · scrolled 0px
+  ✗ chatTile-* K1 cursor-col-resize {touch-action:none} — stale expected-main entry
+## check-list-attach.mjs --surfaces list-skills-2001
+exit 0 · 14s
+ok   list-skills-2001       first 34 · page virtual in 0.2s · wheel mounts 33 · pages [] (edge loads 0) · final virtual/end · max long task 0ms · (theme switch 0ms, info)
+## check-indicator-look.mjs
+exit 0 · 10s
+ok   spark                   2880  same 99.88% (≥ 97.5%)
+ok   spark                   3840  same 98.69% (≥ 97.5%)
+ok   shimmer reduced-motion        same 100.00% (≥ 99%)
