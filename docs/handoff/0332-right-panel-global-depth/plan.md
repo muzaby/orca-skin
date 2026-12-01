@@ -1799,6 +1799,8 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n -H '$
 
 | # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |
 |---|---|---|---|---|---|---|
-| V1-D1 | 토글 닫기 조건의 "맨 위" 항(`rightPanelStack.ts:59` `index === stack.length - 1`)을 지워도 4,522케이스 green — 스택 중간 타일을 토글로 고르면 pop-to 대신 닫힌다 | VP-13 · EP-4″ ② | 토글 + 스택 중간 대상 입력 | 이행 | BLOCKING | 열림 — [verify 1 D-1](verify.md) |
-| V1-D2 | 닫기 초점 원점 순서(`rightPanelStore.ts:104`) 맞바꿈이 green — 깊이 > 1에서 어느 층의 원점인지 규칙 없음 | VP-06 · D-008 · §5 | 채택 또는 경계 | 확장(창 안) | PLAN_GAP | 열림 — [verify 1 D-2](verify.md) |
-| V1-D3 | 세션 교체 감지의 `backend` 항(`rightPanelStore.ts:57`) 제거가 green — 같은 키의 하네스 변경 입력 없음 | VP-03′ · EP-4″ ⑦ | 채택 또는 경계(동치 근거) | 확장(창 안) | PLAN_GAP | 열림 — [verify 1 D-3](verify.md) |
+| V1-D1 | 토글 닫기 조건의 "맨 위" 항(`rightPanelStack.ts:59` `index === stack.length - 1`)을 지워도 4,522케이스 green — 스택 중간 타일을 토글로 고르면 pop-to 대신 닫힌다 | VP-13 · EP-4″ ② | 토글 + 스택 중간 대상 입력 | 이행 | BLOCKING | 열림(verify 2 재확인) — [verify 1 D-1](verify.md) |
+| V1-D2 | 닫기 초점 원점 순서(`rightPanelStore.ts:104`) 맞바꿈이 green — 깊이 > 1에서 어느 층의 원점인지 규칙 없음 | VP-06 · D-008 · §5 | 채택 또는 경계 | 확장(창 안) | PLAN_GAP | 열림(verify 2 재확인) — [verify 1 D-2](verify.md) |
+| V1-D3 | 세션 교체 감지의 `backend` 항(`rightPanelStore.ts:57`) 제거가 green — 같은 키의 하네스 변경 입력 없음 | VP-03′ · EP-4″ ⑦ | 채택 또는 경계(동치 근거) | 확장(창 안) | PLAN_GAP | 열림(verify 2 재확인) — [verify 1 D-3](verify.md) |
+| V2-D4 | ΔV6 EP-14 ② `RightPanelFrame` 공통 열림 전환 배선 미잠금 — 구현자 “남긴 곳”, `check-right-panel` + ΔV5 판정도 즉시 전환 변이에 `ok:true` | VP-32 / EP-14 ② | 프레임 렌더 좌표 또는 판정에 전환 프레임 측정 · §25-E 선언 경계 ① 정정 | 이행 | BLOCKING | 열림 — [verify 2](verify.md) |
+| V2-D5 | r1.4 sweep spec·결과 미보존(`impl-r1.4/` 없음) | impl | 다음 구현 턴이 ΔV6 spec 보존 | 기록 | NON_BLOCKING | 열림 — [verify 2](verify.md) |
