@@ -55,6 +55,22 @@ vi.mock('@tanstack/react-virtual', async () => {
   }
 })
 
+// 0335 ΔV4 §10 (verify 5 D-22): the anchors taken at a pull release / prepend (`TranscriptViewport`
+// head-change capture) and right before a batch measurement (row and header resize fallbacks) are
+// precise — `captureAnchor`'s caret argument omitted (hit test), never `null` (light).
+function expectPreciseCaptures(action: () => void): void {
+  const capture = vi.spyOn(viewportAnchor, 'captureAnchor')
+  try {
+    action()
+    expect(capture.mock.calls.length).toBeGreaterThan(0)
+    expect(capture.mock.calls.map((call) => call[1])).toEqual(
+      capture.mock.calls.map(() => undefined)
+    )
+  } finally {
+    capture.mockRestore()
+  }
+}
+
 function makeTurn(turnNum: number): [Message, Message] {
   const base = turnNum * 100
   return [
@@ -868,6 +884,7 @@ describe('TranscriptViewport anchor corrections (VP-26 · EP-12 ①⑥⑦)', () 
     'wheel',
     'pointer',
     'header-wheel',
+    'header-after-pin',
     'scroll'
   ] as const)('coalesces above-viewport changes and respects %s', (cause) => {
     vi.useFakeTimers()
@@ -890,7 +907,7 @@ describe('TranscriptViewport anchor corrections (VP-26 · EP-12 ①⑥⑦)', () 
 
     let shift = 0
     let reflow = 0
-    let pinned = false
+    let pinned = cause === 'header-after-pin'
     const isPinned = (): boolean => pinned
     let showHeader = cause !== 'header-toggle'
     const scroller = makeScroller(400, 250, (index) => (index === 0 ? 0 : shift))
@@ -928,6 +945,22 @@ describe('TranscriptViewport anchor corrections (VP-26 · EP-12 ①⑥⑦)', () 
         })
       )
     render()
+    if (cause === 'header-after-pin') {
+      // D-22 `:1144`: a pinned commit keeps no resting anchor; when the reader leaves the bottom and
+      // the header then grows, the batch-measurement fallback captures its anchor precisely.
+      pinned = false
+      const header = dom.query('[data-transcript-header]') as unknown as Element
+      const notify = observers.get(header)
+      expect(notify).toBeDefined()
+      shift = 20
+      expectPreciseCaptures(() =>
+        notify!(
+          [{ borderBoxSize: [{ blockSize: 20 }] } as unknown as ResizeObserverEntry],
+          {} as ResizeObserver
+        )
+      )
+      return
+    }
     if (cause === 'character') {
       const part = dom.query('[data-part-key="visible"]')!
       const text = part.children[0].children[0]
@@ -998,7 +1031,8 @@ describe('TranscriptViewport anchor corrections (VP-26 · EP-12 ①⑥⑦)', () 
       const reading = dom!.query('[data-block-key="visible"]')!
       const before = reading.getBoundingClientRect().top
       blocks.splice(0, 0, [{ key: 'older' }])
-      render()
+      // D-22 `:385` — the reading position moved before the prepend: precise re-capture.
+      expectPreciseCaptures(render)
       expect(reading.getBoundingClientRect().top).toBe(before)
       return
     }
@@ -1044,7 +1078,8 @@ describe('TranscriptViewport anchor corrections (VP-26 · EP-12 ①⑥⑦)', () 
       const reading = dom!.query('[data-block-key="visible"]')!
       const before = reading.getBoundingClientRect().top
       blocks.splice(0, 0, [{ key: 'older' }])
-      render()
+      // D-22 `:392` — a prepend with no active anchor captures one precisely.
+      expectPreciseCaptures(render)
       if (cause === 'active-anchor-across-prepends') {
         scrollTop += 22
         const recapture = vi.spyOn(viewportAnchor, 'captureAnchor')
@@ -1150,6 +1185,10 @@ describe('TranscriptViewport anchor corrections (VP-26 · EP-12 ①⑥⑦)', () 
       expect(writes).toEqual([265, 285])
       writes.length = 0
       if (cause !== 'pinned') {
+        // D-22 `:750`: after key · pointer · scroll released the anchor, the next row measurement
+        // captures its anchor precisely.
+        const precise = cause === 'key' || cause === 'pointer' || cause === 'scroll'
+        const capture = precise ? vi.spyOn(viewportAnchor, 'captureAnchor') : undefined
         // Late ResizeObserver deliveries from the cancelled displacement span separate frames.
         for (const size of [46, 59]) {
           resize(size)
@@ -1169,6 +1208,13 @@ describe('TranscriptViewport anchor corrections (VP-26 · EP-12 ①⑥⑦)', () 
         resize(78)
         vi.runOnlyPendingTimers()
         expect(writes).toEqual([before + 19])
+        if (capture) {
+          expect(capture.mock.calls.length).toBeGreaterThan(0)
+          expect(capture.mock.calls.map((call) => call[1])).toEqual(
+            capture.mock.calls.map(() => undefined)
+          )
+          capture.mockRestore()
+        }
       }
     }
   })

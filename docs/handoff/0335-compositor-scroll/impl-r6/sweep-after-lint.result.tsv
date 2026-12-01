@@ -1,0 +1,11 @@
+id	결과	exit	요약
+DV2-debounce	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+DV2-late	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+DV2-stale	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+DV2-channel	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+DV2-first	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+VP39-recent	red (기대 일치)	1	vitest 2 failed | 47 passed (49)
+VP39-refetch	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+EP14-array	red (기대 일치)	1	node --test fail 1 · the long-task row names t
+EP14-key	red (기대 일치)	1	node --test fail 1 · the long-task row names the
+# 원복 확인: 모든 파일 원문 그대로

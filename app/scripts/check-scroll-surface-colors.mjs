@@ -13,13 +13,46 @@ import { fileURLToPath } from 'node:url'
 import { resolveElectron, serveProbe } from './check-transcript-selection.mjs'
 import { SURFACES } from './check-scroll-surfaces.mjs'
 
-const PANEL_TILES = ['plan', 'subagent', 'task', 'diff', 'process', 'source']
-/** Indicator surfaces have no scroll box; the chat tile variants are realistic contexts. */
-export const COLOR_SURFACES = [
-  ...SURFACES.filter((s) => !['control', 'shimmer', 'spark', 'arc', 'beacon'].includes(s)),
-  'chatTile',
-  ...PANEL_TILES.map((id) => 'chatTile-' + id)
-]
+/**
+ * Indicator surfaces and the control have no scroll box. `SURFACES` already carries the chat tile
+ * contexts — each surface is measured once (0335 ΔV10 AC18′).
+ */
+export const COLOR_SURFACES = SURFACES.filter(
+  (s) => !['control', 'shimmer', 'spark', 'arc', 'beacon'].includes(s)
+)
+
+/**
+ * AC18′ ② — opaque-background scroll boxes (`scroll-surface` · `scroll-surface-tint` · the `pre` of
+ * `[&_pre]:scroll-surface`) each surface mounts, per theme. Decided values measured at 0335 ΔV10
+ * (2026-12-01); a surface that mounts fewer has lost a scroll box. `installLog` scrolls a `bg-bg`
+ * box that is not counted here — its scroll box is judged by `check-scroll-surfaces` coverage.
+ */
+export const MIN_BOXES = Object.freeze({
+  'claude-code': 3,
+  'claude-work': 2,
+  'opencode-code': 2,
+  nav: 1,
+  allSessions: 1,
+  projects: 1,
+  artifacts: 1,
+  installLog: 0,
+  gitInline: 2,
+  gitSplit: 2,
+  artifactCode: 1,
+  artifactMarkdown: 1,
+  plan: 1,
+  composer: 1,
+  settings: 1,
+  settingsRail: 1,
+  chatTile: 1,
+  'chatTile-plan': 2,
+  'chatTile-subagent': 1,
+  'chatTile-task': 2,
+  'chatTile-diff': 2,
+  'chatTile-process': 1,
+  'chatTile-source': 1
+})
+export const THEMES = ['light', 'dark']
 
 /**
  * Same look = the background is the colour that used to show through. A wrong surface colour
@@ -29,11 +62,23 @@ export const COLOR_SURFACES = [
  */
 export const EDGE_SHARE = 0.001
 export const EDGE_LEVELS = 8
-export function judgeColors(records) {
+/** `floor`: surface → minimum boxes per theme (only the surfaces this run measured). */
+export function judgeColors(records, floor = {}) {
   const failures = records.filter(
     (r) => r.differ / r.total > EDGE_SHARE || (r.maxDiff ?? 0) > EDGE_LEVELS
   )
-  return { boxes: records.length, failures, pass: records.length > 0 && failures.length === 0 }
+  const short = []
+  for (const [surface, min] of Object.entries(floor))
+    for (const theme of THEMES) {
+      const boxes = records.filter((r) => r.surface === surface && r.theme === theme).length
+      if (boxes < min) short.push({ surface, theme, boxes, min })
+    }
+  return {
+    boxes: records.length,
+    failures,
+    short,
+    pass: records.length > 0 && failures.length === 0 && short.length === 0
+  }
 }
 
 async function main(argv) {
@@ -69,7 +114,10 @@ async function main(argv) {
     if (line !== 'OO_RESULT ok') throw new Error('driver failed: ' + line)
     const records = JSON.parse(readFileSync(out, 'utf8'))
     if (jsonAt >= 0) writeFileSync(argv[jsonAt + 1], JSON.stringify(records, null, 1))
-    const verdict = judgeColors(records)
+    const floor = Object.fromEntries(
+      wanted.filter((s) => s in MIN_BOXES).map((s) => [s, MIN_BOXES[s]])
+    )
+    const verdict = judgeColors(records, floor)
     const covered = new Set(records.map((r) => r.surface))
     const edges = records.filter((r) => r.differ > 0 && !verdict.failures.includes(r))
     console.log(
@@ -79,6 +127,8 @@ async function main(argv) {
       console.log(
         `  ✗ ${f.surface} ${f.theme} ${f.selector} — ${f.differ}/${f.total} px · now ${f.sample?.now} · before ${f.sample?.before}`
       )
+    for (const f of verdict.short)
+      console.log(`  ✗ ${f.surface} ${f.theme} — 상자 ${f.boxes}개 < 하한 ${f.min}(AC18′)`)
     for (const s of wanted) if (!covered.has(s)) console.log(`  · ${s} — scroll-surface 상자 없음`)
     return verdict.pass ? 0 : 1
   } catch (error) {

@@ -70,11 +70,37 @@ export const requiredMeasurements = [
   'surface-disclosure-close'
 ]
 
+/**
+ * 0335 EP-14: the long-task row carries the long-animation-frame attribution — every frame lists
+ * its scripts (`sourceURL` · `sourceFunctionName` · `invoker`). A long task (>50ms) makes its
+ * frame long too, so observed long tasks need frames, and at least one of them names a script.
+ * No long task: frames may be `[]`.
+ */
+export function hasFrameAttribution(row) {
+  const frames = row.longAnimationFrame
+  const longTasks = Array.isArray(row.durations) && row.durations.length > 0
+  if (longTasks && !(Array.isArray(frames) && frames.some((frame) => frame?.scripts?.length > 0)))
+    return false
+  return (
+    Array.isArray(row.longAnimationFrame) &&
+    row.longAnimationFrame.every(
+      (frame) =>
+        Array.isArray(frame?.scripts) &&
+        frame.scripts.every((script) =>
+          ['sourceURL', 'sourceFunctionName', 'invoker'].every(
+            (key) => typeof script?.[key] === 'string'
+          )
+        )
+    )
+  )
+}
+
 export function passesRightPanel(result) {
   if (
     result?.error ||
     !Array.isArray(result?.records) ||
-    result.records.some((row) => row.ok !== true)
+    result.records.some((row) => row.ok !== true) ||
+    result.records.some((row) => row.name === 'long-task-observation' && !hasFrameAttribution(row))
   )
     return false
   return [false, true].every((reduced) => {

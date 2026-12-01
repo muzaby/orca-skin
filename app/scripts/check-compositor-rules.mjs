@@ -62,12 +62,16 @@ export const OPAQUE_TOKEN = new RegExp(
   '^(?:scroll-surface(?:-tint)?|bg-(?:bg|bg2|panel|sidebar|oc-surface|oc-layer-1|oc-layer-2|oc-composer|t1|t2|t3|surface-primary-elevated|toast-bg))$'
 )
 
-/** True when some overflow auto/scroll class lacks an opaque background with the same variants. */
+/**
+ * True when some overflow auto/scroll class lacks an opaque background with the same variants.
+ * A token that carries an overflow utility in a form this parser cannot read (`overflow-auto!`,
+ * `!overflow-auto`) is red — EP-11 fail-closed (0335 verify 5 D-21).
+ */
 export function lacksOpaqueBackground(raw) {
   const tokens = raw.split(/[\s'"`{}]+/).filter(Boolean)
   return tokens.some((token) => {
     const m = OVERFLOW_TOKEN.exec(token)
-    if (!m) return false
+    if (!m) return OVERFLOW.test(token)
     const variants = m[1]
     return !tokens.some(
       (other) => other.startsWith(variants) && OPAQUE_TOKEN.test(other.slice(variants.length))
