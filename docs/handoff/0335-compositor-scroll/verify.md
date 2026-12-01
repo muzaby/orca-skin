@@ -175,3 +175,138 @@
 - PLAN_GAP: D-4 → VP-06 · D-5·D-7 → UT-33′ · D-6 → IT-33′.
 - AC: ✅14 · ⚠️3 · ❌1 · 미재측정 1 = 19.
 - 다음 단계: 설계자가 D-4~D-7을 ΔV9로 고정(D-8 메타 정정 포함, 별도 설계 커밋) → 구현자 D-1~D-3 + 채택 항목. 0331·0332 보류(D-005)는 0335 PASS까지 그대로.
+
+---
+
+## verify 2 — FAIL
+
+**판정: FAIL.** verify 1의 PLAN_GAP 4건(D-4~D-7)은 ΔV9가 채택했고, 등록 변이 31행이 모두 red라 그 분기가 잠겼다 — 경고등 변이 B8a~B8d도 이제 `beacon-scale`·`beacon-opacity` 행에서 red다. D-2·D-3도 닫혔다. 막는 것은 ΔV9가 새로 열거한 AC6″ 판정의 두 항이다 — 위상 목록(`electron-main.mjs:12`)에서 위상 하나를 지워도 판정이 통과하고(D-10), 판정 순수부 테스트에 허용 경계 입력이 없어 허용값을 두 배로 늘려도 통과한다(D-11). D-1(AC17′ ② 51ms)은 이번 `check-list-attach` 2회 36표면에서 장기 작업이 모두 0ms라 재현되지 않아 닫는다(원인 미확정 — 다시 나오면 재개). V1~ΔV6.6 열거 항목의 ⑦ 전수 잔여는 이번에도 돌지 못해 verify 3으로 넘어간다(막는 발견이 있어 넘길 수 있다).
+
+### 메타
+
+| 항목 | 값 |
+|---|---|
+| 일자 | 2026-12-01 |
+| 대상 커밋/range | ΔV9 설계 `cf9324f9` · r2 구현 `6133479f`. gate는 브랜치 HEAD `db2ac8cb`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | verify 1 기준 목록 + ΔV9 `cf9324f9` |
+| V mode / 유효 V | `Baseline V` + `Delta V` / `V1 + ΔV1 … ΔV9`(메타 정정 확인 — D-8 닫힘) |
+| 라운드 | 2 → 3 |
+| 상태 | FAIL |
+| 확장 창 | verify 2회째 — 창 안. ΔV9는 verify가 연 ΔV라 이번이 그 노드의 마지막 창 안 회차다 |
+| 독립 축(⑥) | 1축 2입력 — 경고등 CSS 쪽의 형제 항: `status-beacon` 시간 함수 `ease-out` → `linear`(X9) · 투명도 40% 키프레임 위치 → 50%(X10). 둘 다 `check-indicator-look` red(X9 `beacon-scale` 300·600·900 · X10 `beacon-opacity` 600·900) — 발견 0 |
+| 열거 sweep(⑦) | ΔV9 범위 — MD-33″ G1~G3·B1·B2·C1 · MD-34 L1~L6·E1(네 상태 + 형제 맞바꿈 X1·X2) · AR-33″ ⑧(PAGE J1 · LIMIT X6 · Electron LA1) · MD-09(곡선 J4 · 허용 X4·X5 · 고리 X8 · 위상 X3·X3e·X3f·X3g · 기록 J5) · AC6″ 등록 B8a~B8d. 41 + 2행. **전수 잔여: V1~ΔV6.6 열거 항목 전부(verify 1 메타의 목록 그대로)** — verify 3의 ⑦ 범위 |
+| 발견 분류 | 이행 2(D-10·D-11) · 현재 0 · 확장 0 · 경계 0 · 비귀속 0 |
+| 리뷰 필요 여부 | 불필요 — 아래 Review Signals |
+| 구현 주체·문맥 | 설계자 = 구현자(r2) = 검증자(Claude) |
+
+### 0. 기준선 / plan validity
+
+- r2 커밋 `6133479f`의 `plan.md` 변경은 `[구현자 기입] r2` 절 추가뿐이다(헝크 1개, 1503행부터 54줄). 규범 행은 `cf9324f9`만 바꿨다 — 기준선 성립.
+- D-8 정정 확인: 메타 `유효 V` = `V1 + ΔV1 … ΔV9`, Ledger D-007은 `SUPERSEDED → D-022`. 메타 `상태` 칸은 `READY`로 남아 있다(구현 턴이 `IMPL_DONE`으로 바꾸지 않음 — 보드는 맞다, 기록).
+- ΔV9 자리: MD-33″·MD-34 자리는 ΔV7 검색의 정의 파일 안 분기다(ΔV9 self-review) — 이번 diff의 해당 줄을 읽어 대조했다(`usePagedRows.ts:35-41·72-81·83-101·107` · `pagedRows.ts` 커서·`before` 완료 · `usePagedList.ts:28·36-42·44-59` · `PageEdge.tsx:20-43`).
+
+### 1. 증거 재측정 — 고장 이력
+
+- 하네스: `mutate.py`(단위·`node --test`) + Electron 행은 FAIL 줄을 남기는 같은 고침·원복 반복 — spec·결과 [`verify-r2/`](verify-r2/)(`sweep-unit.*` · `sweep-electron.*` · `sweep-electron2.*`). 원복 `# 원복 확인: 모든 파일 원문 그대로` · `git status` 앱 변경 0.
+- 하한: ① ΔV9 등록 변이(G-a~c · B1 · B2 · C1 · L2 · L3 · L5 · E1a · E1b · LA1 · B8a~d) · ② D-2(C1) · D-3(E1b) 인용 · ③ verify 1 `못 잡음` 17 + `동치` 1 — P03→C1 · P09→B1 · R03·R04·R11→G-a·G-b·G-c · R06→B2 · R10→G-d · L02·L08→L2 · L03·L07→L3 · L04→L6b · L05→L5 · L06→L6a(여유를 지웠으니 되살리는 변이) · E01→E1a · E02→E1b · B8a~d 그대로(재앵커는 코드가 ΔV9로 바뀐 자리) · ④ 이번 diff가 닿은 파일의 verify 1 `잡음` 행은 r2 spec이 같은 자리를 다시 심었다 · ⑤ X1(`ready`에 스피너) · X2(`role` 맞바꿈) · ⑥ 메타 · ⑦ 메타.
+
+| ID | 자리 | 종류 | 직전 결과 | 결과 | 근거 | 분류 |
+|---|---|---|---|---|---|---|
+| G-a~G-e · B1 · B2 · C1 | `usePagedRows.ts` 다시 열기·닫기·요청 때 열기·첫 페이지·settle 용량 · `before` 방향 · `pagedRows.ts` 커서 · 짧은 응답 | 제거·맞바꿈·다른 값 | 못 잡음(P03·P09·R03·R04·R06·R11) · 동치(R10) | 잡음 8 | `usePagedRows.test.ts` G1~G3·B2 · `pagedRows.test.ts` B1·C1(start 700 ≠ end 800) | — (D-2·D-5·D-7 닫힘) |
+| L1~L5 · L6a · L6b · L7 | `usePagedList.ts` 요청 · 붙는 중 가드 · 재요청 · 교차 판정 · 표지 연결 · `rootMargin` 되살림 · 페이지 400 · `loading` 끝 상태 | 제거·다른 값 | 못 잡음(L02~L08) | 잡음 8 | `usePagedList.test.ts` L1~L6 | — (D-6 닫힘) |
+| E1a~E1e · X1 · X2 | `PageEdge.tsx` `end` · 스피너 · `role` · 다시 시도 · `aria-label` · `ready`에 스피너 · `role`을 `ready`로 | 제거·맞바꿈 | 못 잡음(E01·E02) | 잡음 7 | `PageEdge.render.test.ts` 네 상태 | — (D-3 닫힘) |
+| J1 · X6 · LA1 | 판정 `PAGE` 400 · `LIMIT` 2,400 · 앱 `LIST_PAGE_ROWS` 400 | 다른 값 | — | 잡음 3 | `check-list-attach.test.mjs` · Electron `list-pinned-1200 page 400 · ✗ firstPage` | — |
+| J2 · J3 · J4 · X8 | 배율·투명도 행 `ok: true` · 곡선 선형화 · `RING_GAIN` 1.0 | 고정값·다른 값 | — | 잡음 4 | `check-indicator-look.test.mjs` 'AC6″: a pulse off the D-035 curve fails…' · 'beacon (D-035)…' | — |
+| J5 | 기록 없을 때 배율 폴백 | 다른 값 | — | 동치 | 기록이 없으면 같은 위상의 투명도가 `NaN`이라 그 행이 실패한다(`judge.mjs:211`·`:226`) — 판정 결과 같음 | 동치 |
+| B8a~B8d | `app.css` 투명도 애니메이션 제거 · 0.10·0.08 · `scale(4)` · 70%·100% 투명도 0.55 | 제거·다른 값 | 못 잡음 4 | **잡음 4** | `check-indicator-look` — B8a `beacon-opacity` 6위상 1.0 · B8b 4위상 · B8c `beacon-scale` 5위상(2.2·3.2·3.8·4.0·3.2) · B8d 900·1120·1400 0.6 | — (D-4 닫힘) |
+| X9 · X10 | `app.css` `ease-out` → `linear` · 투명도 40% → 50% | 다른 값 | — | 잡음 2 | `check-indicator-look` `beacon-scale` 1.5·2.1·2.6 · `beacon-opacity` 600·900 | — (⑥) |
+| **X4** | `judge.mjs` `PULSE_SCALE_TOLERANCE` 0.03 → 0.06 | 다른 값 | — | **못 잡음** | `node --test` fail 0 — 허용 경계 입력 없음 | **이행 → D-11** |
+| **X5** | `PULSE_OPACITY_TOLERANCE` 0.02 → 0.05 | 다른 값 | — | **못 잡음** | 같음 | **이행 → D-11** |
+| X3 · X3e | `electron-main.mjs:12` 위상 `[0, 1400]`만 | 제거 | — | `node --test` 못 잡음 · Electron 잡음 | Electron은 `beacon-ring all base 0.1 · current 0.1` FAIL — 위상이 줄어 고리 합이 작아진 것이다(위상 판정 자체가 아니다) | (X3f·X3g로 판정) |
+| **X3f · X3g** | 위상 600 하나 · 1400 하나 제거 | 제거 | — | **못 잡음** | `check-indicator-look` exit 0 두 번 | **이행 → D-10** |
+
+- 검산: 43행 = 잡음 37 · 못 잡음 5(이행 4 · X3 `node --test`는 위상 판정 밖의 oracle이라 분류 없음) · 동치 1. X3e는 잡음으로 셌지만 위상 목록을 잠그는 증거로 쓰지 않는다.
+
+### 2. V-pair closeout
+
+| Pair | 결과 | 근거 |
+|---|---|---|
+| UT-33″ (MD-33″) | PASS | G1~G3 · B1 · B2 · C1 — 등록 변이 red |
+| UT-34 (MD-34) | PASS | L1~L6 · E1 — 등록 변이 + 형제 X1·X2 red |
+| IT-33″ (AR-33″) · AT-17 | PASS | `check-list-attach` 2회(아래 gate) · J1·X6·LA1 red |
+| UT-09 / VP-30′ (MD-09) | **PAIR_FAIL** (root) | D-10 · D-11 |
+| VP-06 (R-06 ↔ AT-06, AC6″) | BLOCKED_BY:VP-30′ | 관측 값은 green(곡선 12행 ok) — 판정 도구의 두 항이 잠기지 않아 독립 판정하지 않는다 |
+| 그 밖 V1~ΔV8 pair(INHERITED · REGRESSION) | 미판정 — ⑦ 잔여 | Electron gate green(아래) · vitest 필터 없음 green. 독립 판정은 ⑦ 전수 뒤 |
+| VP-14 (AC14) | 사람 실기 대기 | Windows 설치본 |
+
+- AC: ✅ AC1′·AC2′·AC3·AC4·AC5·AC7′·AC8′·AC10·AC12·AC16′·AC17″·AC18·AC19·AC21 = 14 · ⚠️ AC11(단위만) · AC13(이번 미재측정) · AC14(사람) · AC15(스트리밍·Git 기준선 동일 실패) = 4 · 판정 보류 AC6″ = 1(관측 값 green, 판정 도구 D-10·D-11) — 합 19. 자기보고 `✅15 · ⚠️4`(커밋 `Criteria-Met: 15/19` · INDEX 같음)와 AC6″ 하나가 갈린다. AC2′·AC4·AC10은 verify 1 실측 유지(r2 diff가 닿지 않은 경로)
+
+### 3. 현재 변경의 운영 gate
+
+브랜치 HEAD `db2ac8cb`. 네 handoff 공용으로 한 번 돌렸다 — 앞선 첫 실행은 다른 handoff 변이 실행과 시간이 겹쳐 버리고 변이 없는 트리에서 다시 돌렸다.
+
+| Gate | 결과 | 관측 |
+|---|---|---|
+| 가드 6종 | PASS | append-only “no-copies ok · 2552 files” · doc-inventory “prose ok · links ok” · product-naming “2970파일 · 허용 7” · test-budgets “18 real-git suites ok” · ui-thread OK · compositor-rules “발견 4 · 허용 4” |
+| `eslint ./src ./scripts`(`--fix` 없이) | PASS | 0 error · 19 warning — 경고 파일 중 이번 handoff가 바꾼 파일 0 |
+| `npm run typecheck` | PASS | 3분할 오류 0 · exit 0 |
+| `vitest run`(필터 없음) | PASS(기준선 분리) | 1,202파일 중 1 failed · 1,197 passed · 4 skipped / 11,439케이스 중 8 failed — 전부 `claude-input.cli.integration.test.ts`: `--dangerously-skip-permissions cannot be used with root/sudo privileges`(uid 0). 그 파일은 `17377100..HEAD`에서 바뀌지 않았다(`git log` 0) — 환경 원인. 구현 보고의 `discovery-cache` 간헐 실패는 이번 실행에서 나지 않았다 |
+| `node --test scripts/*.test.mjs` | PASS | `# tests 1269 · # pass 1269 · # fail 0` |
+| `electron-vite build` · `smoke-hosts` · `smoke-preload` | PASS | exit 0 · “데이터 → 에이전트 기동 · 피어 · 창 포트 요청 · 에이전트 → 데이터 종료” · “require 는 electron 뿐 · 다리 `ooBridge` 노출(키 7)” |
+| 작업 트리 | 변화 없음 | 실행 뒤 `git status` — 이번 verify 문서·`verify-r2/` 외 0 |
+
+| Electron 판정 | 결과 | 관측 |
+|---|---|---|
+| `check-indicator-look` | PASS | exit 0 · ok 29행 · FAIL 0 — 곡선 12행(`beacon-scale`·`beacon-opacity` 6위상) 모두 기대값 그대로 |
+| `check-list-attach` ×2 | PASS | 두 번 모두 exit 0 · 18/18 ok · 36표면 `max long task 0ms` — `list-schedules-1200` 0ms·0ms |
+| `check-scroll-surfaces` | PASS | 28표면(compositor 14 · expected-main 14) violation 0 · exit 0 |
+| `check-scroll-surface-colors` | PASS | 상자 82 · 차이 0 · exit 0 |
+
+- 실행 순서: 단위 gate → 빌드·스모크 → Electron 판정 4종을 차례로(겹치지 않게) 돌렸다. 앞선 첫 실행(가드·lint·vitest·Electron)은 0337·0332 변이 실행과 시간이 겹쳐 판정에 쓰지 않았다.
+
+### 4. Repository operation checks
+
+- INDEX 대상 커밋: ΔV9 `cf9324f9` · r2 `6133479f` 기입. `[구현자 기입] r2` 7필드 모두 있다(D-9 닫힘).
+- trailer: `6133479f` → Agent·Handoff·Status·Criteria-Met(15/19)·Criteria-Pending·Verified-By·Co-Authored-By·Claude-Session · `cf9324f9` → Agent·Handoff·Status(designed)·Co-Authored-By·Claude-Session.
+- 판정 도구 잔여물: `check-indicator-look`의 기준 worktree는 실행마다 정리됐다(`git worktree list` 1행).
+
+### 5. Finding disposition
+
+| # | finding | 분류 · 근거 | disposition | 후속 |
+|---|---|---|---|---|
+| D-10 | 경고등 판정의 위상 목록이 잠기지 않았다 — 위상 600 또는 1400 하나를 지워도 `check-indicator-look` exit 0(X3f·X3g) | 이행 — AC6″ “위상 0·300·600·900·1120·1400ms마다” · MD-09 자리 “`electron-main.mjs:12` 위상 목록” | BLOCKING | 구현: 판정이 기록된 위상 집합을 결정 목록과 대조(빠지면 red) + 순수부 입력 |
+| D-11 | 판정 순수부에 허용 경계 입력이 없다 — 배율 허용 0.03 → 0.06 · 투명도 0.02 → 0.05로 늘려도 `node --test` green(X4·X5) | 이행 — AC6″ 검증 수단 “판정 순수부 `check-indicator-look.test.mjs`에 곡선 함수·허용 경계 입력” | BLOCKING | 구현: 곡선값 ± (허용 + ε)는 red, ± 허용은 ok인 입력을 배율·투명도 각각 |
+| D-1 | `list-schedules-1200` 51ms(verify 1, 1/4회) | 이행 — AC17′ ② | 닫힘 | 재현 0 — 이번 2회 36/36 · 0ms, 구현 r2 원시 4회 + 전체 2회 0건. 다시 나오면 재개 |
+
+### 발견 원장 — verify 2
+
+| ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
+|---|---|---|---|---|---|
+| D-1 | BLOCKING | 열림 | 닫힘 | — | 새 실행(`check-list-attach` 2회) |
+| D-2 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행(C1) |
+| D-3 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행(E1b) |
+| D-4 | PLAN_GAP | 열림 | 닫힘 | — | 새 실행(B8a~d) |
+| D-5 | PLAN_GAP | 열림 | 닫힘 | — | 새 실행(G-a~e) |
+| D-6 | PLAN_GAP | 열림 | 닫힘 | — | 새 실행(L1~L7 · E1a·E1e) |
+| D-7 | PLAN_GAP | 열림 | 닫힘 | — | 새 실행(B1·B2) |
+| D-8 | NON_BLOCKING | 열림 | 닫힘 | — | 기존 증거 재분류(메타) |
+| D-9 | NON_BLOCKING | 열림 | 닫힘 | — | 기존 증거 재분류(r2 7필드) |
+| D-10 | BLOCKING | — | 열림 | — | 새 실행 |
+| D-11 | BLOCKING | — | 열림 | — | 새 실행 |
+
+- F(2) = 2(D-10·D-11).
+
+### Review Signals
+
+| 리뷰 필요 여부 | 근거 | 검토할 질문 |
+|---|---|---|
+| 불필요 | verify 2회째 — 의무 트리거 없음. D-10·D-11은 ΔV9가 처음 열거한 항목이다 | — |
+
+- 사실: ⑦ 전수 잔여(V1~ΔV6.6)는 두 회차 연속 이월됐다 — 열거 항목 수(EP-15만 76자리)와 Electron 판정 시간 때문이다. 다음 verify가 막는 발견 없이 끝나려면 잔여를 끝까지 돌아야 한다.
+- 독립 축(⑥) 발견 0.
+
+### 결론
+
+- 상태: FAIL · verify 2회째. 라운드 2 → 3, 다음 주체 구현자.
+- 다음 단계: 구현자가 D-10·D-11(판정 도구와 그 순수부 입력). verify 3은 창 밖이고, ⑦ 범위는 이번 diff + V1~ΔV6.6 전수 잔여다.
+- 0331·0332 보류(D-005 “0335 먼저”)는 0335 PASS까지 그대로다.
