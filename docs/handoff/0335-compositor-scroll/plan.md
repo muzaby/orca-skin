@@ -1552,6 +1552,53 @@ H 표 변경: H3′ = 성공 응답 도착 → 휠 중이어도 즉시 P6, 스�
 ### Review Signals — 사실만
 - AC6′ 판정은 "보이는 반지름"을 재서 투명도와 크기를 섞었다 — 계산 스타일을 직접 읽는 판정으로 바꿨다. 반복 환경 한계: 컨테이너 장기 작업 흔들림(D-1). 현재 라운드·impl 턴: `r2`.
 
+## [구현자 기입] r3 — verify 2 FAIL(D-10 · D-11)
+
+### 설계 리뷰
+- 규범 불변 — AC6″ 원문 “위상 0·300·600·900·1120·1400ms마다” · 검증 수단 “판정 순수부에 … 허용 경계 입력”을 판정 도구와 그 순수부가 실제로 재게 했다. 앱 코드 변경 0, scripts 3파일.
+- D-10: 위상 목록을 판정 쪽 결정 값 `BEACON_PHASES`(`judge.mjs`)로 두고, `check-indicator-look.mjs`가 그것을 `judgeLook(…, { beaconPhases })`로 넘겨 캡처된 위상 집합과 대조한다(`beacon-phases` 행) — AC17″ ⑧과 같은 방식(결정 값을 소스에서 읽지 않는다). 드라이버 `electron-main.mjs:12` 목록은 그대로이고, 거기서 위상이 빠지면 이 행이 red다.
+- 순수 테스트의 부분 위상 입력(`judgeLook(shot(), shot())` 등)은 옵션이 없을 때 위상 행을 더하지 않아 그대로 돈다.
+
+### 강제 지점 전수 (§10 대조)
+| Pair | §10이 적은 지점 | 닫은 지점 | 자리별 oracle 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| UT-09 / VP-30′ (MD-09) | `fixture.mjs` 위상 고정 뒤 계산 스타일 기록 · `judge.mjs` 곡선 함수·허용 · `electron-main.mjs:12` 위상 목록 | 3/3 | 기록 — `gate:xvfb-run -a node scripts/check-indicator-look.mjs`(B8a~d · X9 · X10 red) · 곡선 — `check-indicator-look.test.mjs` 'pulseCurve follows D-035…' · 허용 — 'AC6″: scale ±0.03 and opacity ±0.02 are the pass boundary on both sides'(D-11) · 위상 — 'AC6″: the pulse is judged at every decided phase…' + 'AC6″: check-indicator-look judges the capture against BEACON_PHASES'(배선) + `gate:check-indicator-look`(X3f·X3g `beacon-phases 6 → 5` red — D-10) | — |
+| VP-06 (AC6″) | 6위상 × 배율·투명도 + 위상 집합 | 13/13 | `check-indicator-look` exit 0 — 곡선 12행 + `beacon-phases` ok | — |
+| UT-33″ · UT-34 · IT-33″ | verify 2 PASS 그대로 | — | verify 2 좌표 · 이번 r3 sweep에서 다시 red | — |
+
+### 이번 라운드 수정의 잠금
+| 심은 결함 | 출처 | 결과 |
+|---|---|---|
+| X3f · X3g `electron-main.mjs:12` 위상 600 · 1400 하나 제거 | D-10 인용 변이 | red — `FAIL beacon-phases all base 6.0 · current 5.0` |
+| X4 · X5 `PULSE_SCALE_TOLERANCE` 0.03 → 0.06 · `PULSE_OPACITY_TOLERANCE` 0.02 → 0.05 | D-11 인용 변이 | red — 'AC6″: scale ±0.03 and opacity ±0.02…' |
+| R3-ph-const `BEACON_PHASES`에서 600 제거 · R3-ph-row 위상 행 `ok: true` · R3-ph-len 길이 항 제거 · R3-ph-wire 드라이버가 `beaconPhases: undefined` | 새 oracle 민감도 | red 4/4 |
+| verify 2 unit spec 33행 + Electron 10행 재실행 | ④ 덮개 회귀(판정 파일이 바뀜) | red 41 · green 2 = J5 동치(verify 2와 같음) · X3 `node --test`(Electron 전용 파일 — 판정은 X3e·X3f·X3g Electron 행) |
+
+- 검산: `선택 증거 0 · 인용 변이 4 · 새 oracle 4 · sweep 39 = 표 행 47`(spec: unit 37 + Electron 10). sweep `S/N` = ΔV9 범위 39/39. 원복 확인 · spec·결과 [`impl-r3/`](impl-r3/).
+- V1~ΔV6.6 열거 항목의 ⑦ 전수는 verify 3의 범위(verify 2 이월)다 — 이번 구현 턴은 돌지 않았다.
+
+### Product/UX 파생 검토
+- 해당 없음 — 화면 불변(판정 도구만).
+
+### 놓친 잠재 문제 + 대응
+| # | 문제 | 대응 |
+|---|---|---|
+| 22 | 판정 출력의 허용 칸이 `toFixed(1)`이라 ±0.03·±0.02가 `±0.0`으로 찍힌다 | 기록 — 판정 값에는 영향 없음 |
+
+### 구현 보고
+| 항목 | 내용 |
+|---|---|
+| 변경 | `scripts/indicator-look/judge.mjs`(`BEACON_PHASES` · 위상 행) · `scripts/check-indicator-look.mjs`(옵션 전달) · `scripts/check-indicator-look.test.mjs`(입력 3) |
+| 테스트 소스 규칙 | `check-indicator-look.test.mjs` 1파일(`node --test` — vitest 예산·풀 규칙 대상 아님) |
+| gate | 가드 6종 OK(append-only · doc-inventory · product-naming 2970파일·허용 7 · test-budgets 18 suites · ui-thread · compositor-rules 발견 4·허용 4) · `npm run lint` 0 error·19 warning(이번 변경 파일 0 — 첫 실행의 반환 타입 오류 2건을 고친 뒤 재실행, `--fix` 트리 변화 0) · typecheck 0 · 필터 없는 vitest 1,203파일 중 1 failed / 11,443케이스 중 8 failed — 전부 `claude-input.cli.integration`(root CLI 기준선, 손대지 않은 파일) · `node --test` 1,272/1,272 · build·smoke-hosts·smoke-preload exit 0 |
+| Electron | `check-indicator-look` exit 0 — ok 30행 · FAIL 0(곡선 12행 + `beacon-phases all 6 · 6`) |
+| AC | ✅ AC1′·AC2′·AC3·AC4·AC5·AC6″·AC7′·AC8′·AC10·AC12·AC16′·AC17″·AC18·AC19·AC21 · ⚠️ AC11(단위만) · AC13(재측정 안 함) · AC14(Windows 사람 실기) · AC15(스트리밍·Git 기준선 동일 실패) |
+| 합계 검산 | `✅ 15 · ⚠️ 4 · ❌ 0 = 총 19` |
+| 대상 커밋 | `(r3 구현 — 검증자 기입)` |
+
+### Review Signals — 사실만
+- D-10·D-11은 r2가 새로 만든 판정의 등록 변이(B8a~d)만 심고 판정 자체의 위상 목록·허용 경계 항에는 변이를 심지 않은 데서 나왔다. 현재 라운드·impl 턴: `r3`.
+
 ---
 
 ## [검증자 기입] 파생 이슈

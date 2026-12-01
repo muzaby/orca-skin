@@ -11,7 +11,7 @@ import os from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { resolveElectron } from './check-transcript-selection.mjs'
 import { probeSource } from './indicator-look/fixture.mjs'
-import { judgeLook } from './indicator-look/judge.mjs'
+import { BEACON_PHASES, judgeLook } from './indicator-look/judge.mjs'
 
 const APP = fileURLToPath(new URL('../', import.meta.url))
 
@@ -110,7 +110,9 @@ async function main(argv) {
     const shots = JSON.parse(readFileSync(out, 'utf8'))
     const keep = argv.indexOf('--keep')
     if (keep >= 0) writeFileSync(argv[keep + 1], JSON.stringify(shots))
-    const verdict = judgeLook(decode(shots.base), decode(shots.current))
+    const verdict = judgeLook(decode(shots.base), decode(shots.current), {
+      beaconPhases: BEACON_PHASES
+    })
     for (const r of verdict.rows)
       console.log(
         `${r.ok ? 'ok  ' : 'FAIL'} ${r.what.padEnd(23)} ${String(r.phase ?? '').padEnd(5)} ` +
