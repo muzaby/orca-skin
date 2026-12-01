@@ -76,3 +76,9 @@ it.each([
     )
   else expect($('[data-plugin-detail-meta]')).toHaveLength(0)
 })
+
+// 0332 D-031 (사용자 2026-12-01): the header icon is 40px — twice the 20px card icon.
+it('draws the header icon at 40px', () => {
+  const $ = render({})
+  expect($('[data-plugin-detail-icon] svg').attr('width')).toBe('40')
+})

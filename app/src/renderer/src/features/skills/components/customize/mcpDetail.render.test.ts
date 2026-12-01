@@ -69,7 +69,7 @@ it.each(['http', 'stdio'] as const)(
     // 0332 D-023: the shared plugin detail header — title line is icon + title only.
     const expected = load(
       renderToStaticMarkup(
-        createElement(Icon, { name: 'mcp', size: 20, className: 'shrink-0 text-ink2' })
+        createElement(Icon, { name: 'mcp', size: 40, className: 'shrink-0 text-ink2' })
       )
     )('svg').toString()
     expect($('[data-plugin-detail-icon] svg').first().toString()).toBe(expected)
