@@ -48,7 +48,7 @@ skill 로더가 `.agents/skills`를 인식하지 못하는 도구(Gemini CLI·An
 - plan의 V mode·기준 V·Delta V 순서를 합성하고, 이번 라운드의 `REQUIRED`·`REGRESSION` pair · 영향받은 상·하위 pair · 현재 변경의 운영 gate · 미해결 파생 이슈를 작업 목록으로 먼저 적는다.
 - pair마다 path·§10 자리 목록·oracle·선택된 적대 증거를 읽어 빠진 행이 없는지 본다. 적대 증거가 `not selected`인 pair에 추가 적대 변이를 발명하지 않는다 — §3 sweep의 기본 변이는 선택과 무관하게 모든 열거 항목에 돈다.
 - V 도입 전 진행 중 plan은 AC·§10·production path에서 읽기 전용 pair 작업목록을 합성한다. 옛 형식만을 이유로 migration이나 `PLAN_GAP`을 만들지 않는다.
-- verify가 3회째·6회째에 PASS가 아니었거나 같은 라운드에서 verify 없는 impl 턴이 3을 넘었으면(사용자 요구 변경 턴 제외) 재구현 전에 `handoff-review`를 한다. 보드가 `verify/CLOSED`면 구현하지 않는다. 라운드는 plan → impl → verify 한 주기이고, verify 없이 다시 구현하는 턴은 `rN.k`로 적는다.
+- 직전 verify가 `리뷰 필수`를 냈거나 같은 라운드에서 verify 없는 impl 턴이 3을 넘었으면(사용자 요구 변경 턴 제외) 재구현 전에 `handoff-review`를 한다. 보드가 `verify/CLOSED`면 구현하지 않는다. 라운드는 plan → impl → verify 한 주기이고, verify 없이 다시 구현하는 턴은 `rN.k`로 적는다.
 
 ## 1. plan을 계약으로 수행한다
 
