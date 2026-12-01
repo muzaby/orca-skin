@@ -138,6 +138,11 @@ export function pulseCurve(t) {
 }
 export const PULSE_SCALE_TOLERANCE = 0.03
 export const PULSE_OPACITY_TOLERANCE = 0.02
+/**
+ * AC6″ (0335 D-035): the pulse is judged at these times (ms) — the decided list, not the driver's
+ * own (`electron-main.mjs` `PHASES.beacon`), so a phase dropped from the capture fails (ΔV9 D-10).
+ */
+export const BEACON_PHASES = [0, 300, 600, 900, 1120, 1400]
 
 /** `matrix(a, b, c, d, e, f)` / `none` → the x scale (`a`). */
 export function matrixScale(transform) {
@@ -159,8 +164,21 @@ export function sameShare(a, b, w, h, tolerance = 8) {
  * (edge antialiasing differs between vector and composited raster); reduced-motion shimmer
  * ≥99% within 8 of plain ink2 text after the blur.
  */
-export function judgeLook(base, current) {
+export function judgeLook(base, current, { beaconPhases } = {}) {
   const rows = []
+  if (beaconPhases) {
+    const got = Object.keys(current.beacon)
+      .map(Number)
+      .sort((a, b) => a - b)
+    rows.push({
+      what: 'beacon-phases',
+      phase: 'all',
+      base: beaconPhases.length,
+      current: got.length,
+      limit: 0,
+      ok: got.length === beaconPhases.length && got.every((t, i) => t === beaconPhases[i])
+    })
+  }
   for (const phase of Object.keys(current.shimmer)) {
     const w = current.width.shimmer
     const h = current.height.shimmer

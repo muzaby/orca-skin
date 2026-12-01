@@ -12,7 +12,10 @@ import {
   RING_GAIN,
   easeOut,
   matrixScale,
-  pulseCurve
+  pulseCurve,
+  BEACON_PHASES,
+  PULSE_SCALE_TOLERANCE,
+  PULSE_OPACITY_TOLERANCE
 } from './indicator-look/judge.mjs'
 
 const W = 20
@@ -153,4 +156,100 @@ test('AC6″: a pulse off the D-035 curve fails — bigger, unfaded, weaker or m
   assert.equal(start('0.1'), false)
   // No computed style recorded → fail closed.
   assert.equal(ok(undefined), false)
+})
+
+// 0335 ΔV9 verify 2 D-10: the capture must hold every decided phase — one dropped phase fails.
+test('AC6″: the pulse is judged at every decided phase (0·300·600·900·1120·1400ms)', () => {
+  assert.deepEqual(BEACON_PHASES, [0, 300, 600, 900, 1120, 1400])
+  const S = 40
+  const frame = Buffer.alloc(S * S * 4, 255)
+  const look = (phases) => ({
+    shimmer: {},
+    beacon: Object.fromEntries(phases.map((t) => [t, frame])),
+    pulse: Object.fromEntries(
+      phases.map((t) => {
+        const { scale, opacity } = pulseCurve(t)
+        return [
+          t,
+          { transform: `matrix(${scale}, 0, 0, ${scale}, 0, 0)`, opacity: String(opacity) }
+        ]
+      })
+    ),
+    spark: {},
+    still: frame,
+    reduced: frame,
+    ink2: frame,
+    background: [255, 255, 255],
+    width: { shimmer: S, beacon: S, spark: S },
+    height: { shimmer: S, beacon: S, spark: S }
+  })
+  const row = (phases) =>
+    judgeLook(look(phases), look(phases), { beaconPhases: BEACON_PHASES }).rows.find(
+      (r) => r.what === 'beacon-phases'
+    )
+  assert.equal(row(BEACON_PHASES).ok, true)
+  for (const dropped of BEACON_PHASES)
+    assert.equal(row(BEACON_PHASES.filter((t) => t !== dropped)).ok, false, `without ${dropped}`)
+  // Without the option (the pure tests above) no phase row is added.
+  assert.equal(
+    judgeLook(look([1120]), look([1120])).rows.some((r) => r.what === 'beacon-phases'),
+    false
+  )
+})
+
+// 0335 ΔV9 verify 2 D-11: the tolerances are the boundary — inside passes, just outside fails.
+test('AC6″: scale ±0.03 and opacity ±0.02 are the pass boundary on both sides', () => {
+  assert.equal(PULSE_SCALE_TOLERANCE, 0.03)
+  assert.equal(PULSE_OPACITY_TOLERANCE, 0.02)
+  const S = 40
+  const frame = Buffer.alloc(S * S * 4, 255)
+  const T = 300
+  const want = pulseCurve(T)
+  const judge = (scale, opacity) =>
+    judgeLook(
+      {
+        shimmer: {},
+        beacon: { [T]: frame },
+        pulse: {},
+        spark: {},
+        still: frame,
+        reduced: frame,
+        ink2: frame,
+        background: [255, 255, 255],
+        width: { shimmer: S, beacon: S, spark: S },
+        height: { shimmer: S, beacon: S, spark: S }
+      },
+      {
+        shimmer: {},
+        beacon: { [T]: frame },
+        pulse: {
+          [T]: { transform: `matrix(${scale}, 0, 0, ${scale}, 0, 0)`, opacity: String(opacity) }
+        },
+        spark: {},
+        still: frame,
+        reduced: frame,
+        ink2: frame,
+        background: [255, 255, 255],
+        width: { shimmer: S, beacon: S, spark: S },
+        height: { shimmer: S, beacon: S, spark: S }
+      }
+    ).rows
+  const ok = (what, scale, opacity) => judge(scale, opacity).find((r) => r.what === what).ok
+  for (const sign of [1, -1]) {
+    assert.equal(ok('beacon-scale', want.scale + sign * 0.025, want.opacity), true)
+    assert.equal(ok('beacon-scale', want.scale + sign * 0.04, want.opacity), false)
+    assert.equal(ok('beacon-opacity', want.scale, want.opacity + sign * 0.015), true)
+    assert.equal(ok('beacon-opacity', want.scale, want.opacity + sign * 0.03), false)
+  }
+})
+
+// The Electron driver hands the decided phase list to the judge — without it a dropped phase
+// would not be judged (D-10). The driver itself needs Electron, so its call is read from source.
+test('AC6″: check-indicator-look judges the capture against BEACON_PHASES', async () => {
+  const { readFileSync } = await import('node:fs')
+  const source = readFileSync(new URL('./check-indicator-look.mjs', import.meta.url), 'utf8')
+  assert.match(
+    source,
+    /judgeLook\(decode\(shots\.base\), decode\(shots\.current\), \{\s*beaconPhases: BEACON_PHASES\s*\}\)/
+  )
 })
