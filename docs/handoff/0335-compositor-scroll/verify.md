@@ -765,3 +765,138 @@
 - 상태: RETURN_TO_PLAN · verify 5회째. 라운드 5 → 6, 다음 주체 설계자(Claude). 리뷰 권고(사용자 결정).
 - 다음 단계: 설계자가 D-28·D-29를 새 ΔV revision으로 정정해 `plan/READY`로 돌린다(별도 설계 커밋). 출처는 현재 결함이 아니라 plan 내부 정합이다. 그 뒤 구현자가 D-20~D-27을 닫는다. verify 6의 ⑦ 범위는 그 diff + 메타의 Electron 잔여 7행이다.
 - 0331·0332 보류(D-005 “0335 먼저”)는 0335 PASS까지 그대로다.
+
+## verify 6 — RETURN_TO_PLAN
+
+**판정: RETURN_TO_PLAN.** r6이 닫으려던 D-20~D-27은 닫혔다. 인용 변이 37행과 D-21·D-27 새 코드 행이 모두 red다(파일 단위 oracle, 기준선 green). D-28·D-29는 ΔV10이 닫았다. 막는 것은 PLAN_GAP 1(D-30)이다. ΔV10은 EP-14 `probe.tsx` 기록 2자리의 oracle을 판정 단위 테스트로 정했는데, 그 테스트는 probe를 실행하지 않는다. Electron 실행에서도 등록 변이 `scripts: []`가 green이었다 — 귀속 판정은 장기 작업이 난 실행에서만 걸리고, 장기 작업 유무는 실행마다 달랐다.
+
+### 메타
+
+| 항목 | 값 |
+|---|---|
+| 일자 | 2026-12-01 |
+| 대상 커밋/range | ΔV10 `f4457083` · r6 구현 `379b58fd`(판정 4파일 · 테스트 13 · 앱 코드 0). gate·변이는 브랜치 HEAD `379b58fd`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | ΔV10 `f4457083`. r6 `plan.md` 변경은 `[구현자 기입] r6` 절 추가(54줄)뿐 — `git diff f4457083..379b58fd -- plan.md` 삭제 줄 0 |
+| V mode / 유효 V | `Baseline V` + `Delta V` / `V1 + ΔV1 … ΔV10` |
+| 라운드 | 6 → 7 |
+| 상태 | RETURN_TO_PLAN |
+| 확장 창 | verify 6회째 — 창 밖(사용자 요구 변경 ΔV 없음). ΔV10 새 열거 항목은 출처(plan 내부 정합)가 적혀 있다 |
+| 독립 축(⑥) | 2축. ① R7 입력 형태 — 임의 속성 `[overflow:auto]` → 발견 0(검출 안 됨) · 산문 `"Set overflow-auto."` → R7(D-21 fail-closed 뒤 새로 red). 트리에 두 형태 0건(`rg "\[overflow(-[xy])?:(auto|scroll)"` 0 · 인라인 `overflow: 'auto'` 0). ② EP-14 판정의 장기 작업 표현 — production 행은 장기 작업이 없을 때 `durations: []`인데, 테스트 입력은 `durations` 필드가 없는 형태뿐이다. `length > 0` → `>= 0` 변이가 green(V6-ep14-dur0) |
+| 열거 sweep(⑦) | r6 diff + ΔV10 새 열거(EP-13″ 5행 · D-29 이관 좌표 3 · AC18′ ①~③ · §10 자리별 좌표 9행 · 선택 적대 증거 9) + verify 5 잔여 Electron 7행. **잔여 2**: EP-14 `probe.tsx` 기록 2자리(관찰자 등록 · 항목 변환) — D-30이 oracle을 정할 때까지 닫을 수 없다 |
+| 발견 분류 | PLAN_GAP 1(D-30) · 이행 0 · 현재 0 · 확장 2(⑥ ①의 임의 속성 · ⑥ ②) · 경계 1(⑥ ①의 산문 red — EP-11 fail-closed) · 동치 2(D14-gate · v4-R7-variant — verify 4·5 분류 그대로) · 비귀속 0 |
+| 리뷰 필요 여부 | **필수** — verify 6회째 비PASS(아래 Review Signals) |
+| 구현 주체·문맥 | 설계자(ΔV10) = 구현자(r6) = 검증자(Claude) |
+
+### 0. 기준선 / plan validity
+
+- r6 커밋의 plan 변경은 `[구현자 기입] r6`뿐이다. 규범 행 변경 0이라 ΔV10 원문으로 채점한다.
+- D-28 닫힘 — EP-13″ 5행이 verify 5의 4파일과 `reportSites.registry`를 덮는다. r6이 기존 테스트에서 지운 줄은 5줄이다. 내역: `check-right-panel.test.mjs` 픽스처 입력 1(`longAnimationFrame: []` 추가) · `check-scroll-surface-colors.test.mjs` import 1 · `TranscriptViewport.prepend.test.ts` 3(`render()` → `expectPreciseCaptures(render)` · `pinned` 초기값에 새 cause). 기존 기대값 변경은 0이다.
+- D-29 닫힘 — 이관 좌표가 실재한다. `check-scroll-surfaces.test.mjs:36` ‘K1 scroll rect …’ · `:85` ‘K4 raster …’ · `scroll-surfaces/probe.tsx:606` `canary` · `check-compositor-rules.test.mjs` ‘R7 …’.
+- **PLAN_GAP D-30** — ΔV10 §10 EP-14 행은 `probe.tsx` 기록 2자리의 직접 oracle을 `check-right-panel.test.mjs`(`passesRightPanel` 단위 입력)로 정했다. 이 테스트는 고정 입력만 판정하고 `probe.tsx`를 실행하지 않는다. 그래서 두 자리는 실행 구간 밖이다(`docs/handoff/AGENTS.md §공통 V` “좌표가 닫는 자리는 그 테스트의 실행 구간 안의 자리뿐”). 같은 행이 등록한 선택 적대 증거 `probe.tsx` `scripts: []`를 red로 만들 좌표도 gate 실행 집합에 없다. 아래 셋이 그 근거다.
+  - Electron `check-right-panel`은 변경 없는 트리에서 exit 1이다. AC13 ⚠️ 장기 작업 행이 원인이라([`verify-r6/right-panel-baseline.txt`](verify-r6/right-panel-baseline.txt)) gate가 변이를 구별하지 못한다.
+  - r6이 red 근거로 쓴 `rpattr.sh`는 다른 세션의 scratchpad에 있고 커밋되지 않았다.
+  - 같은 판정을 `verify-r6/rp-attr.sh`로 재현했더니 `scripts: []` · 관찰자 제거 변이가 ATTR OK(green)였다. `hasFrameAttribution`은 `durations`가 비지 않을 때만 스크립트 귀속을 요구하는데, 이번 실행들은 장기 작업이 없었다. 첫 단독 실행은 `durations [89,60,54]`·`[75,64,61]`이었다.
+  - 구현자가 닫으려면 결정적 oracle을 고안해야 한다(장기 작업 강제 주입 · 귀속 판정의 별도 exit · 경계 선언 중 택일). 그래서 PLAN_GAP이다.
+
+### 1. 증거 재측정 — 고장 이력
+
+- 하네스 `mutate.py`. 원복 확인 2회 모두 `모든 파일 원문 그대로` · 끝 `git status` = `verify-r6/` 외 0. spec·결과 [`verify-r6/`](verify-r6/).
+- oracle은 ΔV10 자리별 좌표의 파일 단위다(8종). 변이 전 8종 모두 green이다(`shimmerSites`+`ShimmerText` 19/19 · `TranscriptViewport.prepend` 42/42 · `AllSessionsView`·`useBodySearch`·`useAllSessions` 49/49 · `ShimmerText.render` 2/2 · `node --test` 각 파일 fail 0). 그래서 아래 red는 변이 때문이다. D-26 같은 무관 실패가 아니다. 표본 4행은 실패 테스트 이름도 대조했다(EP4-3 → ‘③ tool group header while a call is pending’ · DV2-debounce → ‘asks the FTS channel once the query has rested 150ms…’).
+- 하한: ② D-20~D-27 인용 37 + D-21·D-27 새 코드 · ③ verify 5 `동치`(D14-gate) · 미판정 2(D030 · EP4-14) · Electron 잔여 7 · ④ 이번 diff가 바꾼 판정·oracle 파일에 걸린 verify 4 정적 게이트·배경 동일성 spec 45 + verify 5 `sweep-d14` 14 · ⑤ R7 fail-closed 반환 맞바꿈(V6-R7-swap) · ⑥ 메타 · ⑦ 메타. r6 구현 spec을 같은 명세로 다시 돌리고(기계 절차) 검증자 행 5개를 더했다.
+
+| 묶음 | 행 | red | green | SKIP | 결과 파일 |
+|---|---:|---:|---:|---:|---|
+| 단위(②③④⑦ + 검증자 5) | 126 | 114 | 7 | 5 | `unit.result.tsv` |
+| Electron(③ 잔여 · D-27 배선 · EP-14) | 7 | 5 | 2 | 0 | `electron.result.tsv` |
+
+- 검산: 133행 = red 119 + green 9 + SKIP 5. SKIP 5는 재앵커한 원문 행이고, 같은 표에 재앵커 행이 red로 있다(D14-nomatch → D21-failopen · v4-R7-src → D14-call · v4-R7-prefix → D14-tokanchor · EP14-judge·EP14-tasks → `sweep-scripts-reanchor`).
+- ② 인용 변이 37/37 red: D-20 3 · D-22 4 · D-23 14 · D-24 2 · D-25 4 · D-26 10. D21-failopen red · D27-short·theme·pass·dup red · D27-floor(Electron `--surfaces claude-code`, 하한 3 → 4) red. 그래서 **D-20~D-27은 닫혔다.**
+- ③ 잔여: EP5-7(`check-composer-align` ime 1047.69px) · D030-e(`list-skills-2001` first 0) · EP4-14-in(`sparkCss.test.ts` 1 failed) · H-prior-rm · H-follow(판정 단위 fail 2 · 5) red. EP14-url red(`frames [1,0] ATTR FAIL`). **EP14-scripts · EP14-observe green** → D-30.
+- ④ `red → green` 0. green 7 = verify 4·5와 같은 분류 — v4-R8-visible · v4-R4-false · v4-R7-translucent · DV2-empty-icon(확장 · 후보 표 기존 행) · D14-gate · v4-R7-variant(동치) + V6-ep14-dur0(이번 ⑥ ②).
+
+검증자가 더한 행:
+
+| ID | 자리 | 바꾼 내용 | 결과 | 분류 |
+|---|---|---|---|---|
+| V6-floor-surf | `check-scroll-surface-colors.mjs` `judgeColors` | 표면 일치 항 제거 | 잡음(‘AC18′ floor …’) | ⑦ |
+| V6-floor-theme | 같은 식 | 테마 일치 항 제거 | 잡음(같음) | ⑦ |
+| V6-shim-inactive | `ShimmerText.tsx` | `!active` 조기 반환 제거 | 잡음(‘inactive: plain text …’) | ⑦ |
+| V6-R7-swap | `lacksOpaqueBackground` | `OVERFLOW.test` → `OPAQUE_TOKEN.test` | 잡음(R7·R9·R10 fail 3) | ⑤ |
+| V6-ep14-dur0 | `hasFrameAttribution` | `durations.length > 0` → `>= 0` | 못 잡음 | 확장 — ΔV10 문장 “빈 배열은 통과”의 입력은 있다(`durations` 없음). production 형태 `durations: []` 구별은 열거 밖이다 |
+| ⑥ ① `[overflow:auto]` | R7 `OVERFLOW` | 입력 | 발견 0 | 확장 — 트리 0건 |
+| ⑥ ① 산문 | R7 | `"Set overflow-auto."` | R7 | 경계 — EP-11 “판정할 수 없는 형태는 red” · 트리 0건 |
+
+### 2. V-pair closeout
+
+| Pair | 결과 | 근거 |
+|---|---|---|
+| VP-12 / VP-24 / VP-36 (AR-04 · MD-03 · MD-11) | PASS | D-20·D-21 닫힘 — `check-compositor-rules.test.mjs` ‘R7 …’ 새 입력 7 · gate `발견 4 · 허용 4항목` |
+| VP-07′ · VP-25′ (R-07′ · MD-04) | PASS | D-22 닫힘 — `TranscriptViewport.prepend.test.ts` `expectPreciseCaptures` 4자리(DV4-* 4/4 red) |
+| AT-21 · VP-39 · VP-40 | PASS | D-23·D-24 닫힘 — `AllSessionsView.interaction`·`.virtual` · `useBodySearch` · `useAllSessions`(DV2 14 · VP39 2 red) |
+| VP-02′ (R-02′) | PASS | D-25 닫힘 — `check-transcript-history-judge.test.mjs`(H 9행 red) · 배선 `gate:xvfb-run -a node scripts/check-transcript-history.mjs` exit 0 `"failures":[]`(370s) · 판정식 이동은 순수 이동(옛 본문과 diff = 머리 주석 2줄 · `export`) |
+| VP-01′ · VP-05 · VP-06 · VP-29 | PASS | D-26 닫힘 — `shimmerSites.render.test.ts`·`ShimmerText.render.test.ts`·두 `Timeline` 테스트(10/10 red, 기준선 19/19 green) · ⑭ `sparkCss.test.ts`(EP4-14-in red) |
+| UT-09 / VP-30′ / R-18·AT-18 (AC18′) | PASS | D-27·D-29 닫힘 — `judgeColors` 하한 입력(D27-* 4 + V6 2 red) · `gate:check-scroll-surface-colors` 하한 +1 red · 전 표면 실행 exit 0 `상자 62개 · 표면 22/23 · 차이 0`(87s) |
+| VP-32 (AC16′) | PASS | 같은 전 표면 실행 차이 0 — ΔV10이 적은 `settings` dark 0.104%는 재현되지 않았다 |
+| VP-15 · VP-15′ | PASS | D-28 닫힘(§0) |
+| VP-13 (EP-14 · AC13) | **PLAN_GAP** | D-30 |
+| VP-03 · VP-04 · VP-31 · VP-10 · VP-11 · VP-26~28 · VP-34 · UT-33″ · UT-34 · IT-33″ · AT-17 | PASS | r6 diff가 닿지 않았다. verify 5 §2 좌표 그대로 · EP5-7 · D030-e Electron red(이번) |
+| VP-14 (AC14) | 사람 실기 대기 | Windows 설치본 |
+
+- AC: ✅ 15 · ⚠️ 4(AC11 · AC13 · AC14 · AC15) · ❌ 0 = 19. 커밋 `379b58fd` `Criteria-Met: 15/19`와 같다.
+
+### 3. 현재 변경의 운영 gate
+
+| Gate | 결과 | 관측 |
+|---|---|---|
+| 가드 6종 | PASS | append-only skip(첫 릴리스) · doc-inventory ok · product-naming 2979파일·허용 7 · test-budgets 18 ok · ui-thread OK · compositor-rules `발견 4 · 허용 4항목` |
+| `eslint ./src ./scripts`(`--fix` 없이) | PASS | 0 error · 19 warning |
+| `npm run typecheck` | PASS | exit 0 |
+| `node --test scripts/*.test.mjs` | PASS | `# tests 1290 · # pass 1290 · # fail 0` |
+| `vitest run`(필터 없음 · Node ABI) | PASS(기준선 분리) | 1,209파일 중 1 failed / 11,471케이스 중 8 failed — 전부 `claude-input.cli.integration.test.ts`(root CLI · 손대지 않은 파일 · verify 4·5와 같은 집합) |
+| Electron(ΔV10 목록) | PASS 5 · 기준선 1 | `check-scroll-surface-colors` 0 · `check-transcript-history` 0 · `check-composer-align` 0(13s) · `check-list-attach list-skills-2001` 0(12s) · `check-indicator-look` 0(10s) · `check-right-panel` 1(AC13 ⚠️ — verify 5와 같다) |
+| 작업 트리 | 변화 없음 | `git status` — `verify-r6/` 외 0 |
+
+- `electron-vite build`·`smoke-*`는 돌리지 않았다. r6 diff에 main·preload·renderer production 코드 변경이 0이다(`git diff --name-only f4457083..379b58fd -- app/src` 중 비테스트 0).
+
+### 4. Repository operation checks
+
+- INDEX 대상 커밋: ΔV10 `f4457083` · r6 `379b58fd` 기입(`git cat-file -t` commit · `origin/main` 조상 아님 — 이전 좌표와 같은 PR 브랜치 상태).
+- `[구현자 기입] r6` 7필드 모두 있다. 강제 지점 표 8행에 `남긴 곳`이 모두 `—`다. EP-14 행 좌표는 커밋되지 않은 `rpattr.sh`다 — D-30.
+- trailer: `379b58fd` → Agent·Handoff·Status(implemented)·Criteria-Met(15/19)·Criteria-Pending·Verified-By(pending)·Co-Authored-By·Claude-Session 파싱 확인.
+- 구현 보고 사실 불일치 2(NON_BLOCKING). 테스트 소스 규칙 칸의 “가짜 시계 미사용”은 사실과 다르다 — `useBodySearch.test.ts:31`·`AllSessionsView.interaction.test.ts:69`가 `vi.useFakeTimers()`를 쓴다(test-budgets gate는 ok). gate 칸의 “Electron 6종 … exit 0”도 다르다 — 그중 하나는 `check-right-panel`이 아니라 `rpattr.sh`이고, `check-right-panel` 자체는 exit 1이다.
+
+### 5. Finding disposition
+
+| # | finding | 분류 · 근거 | disposition | 후속 |
+|---|---|---|---|---|
+| D-20~D-27 | verify 5 이행 8건 | 이행 | 닫힘 | ② 37 + 새 코드 행 red(§1) |
+| D-28 · D-29 | verify 5 PLAN_GAP 2건 | plan 내부 불일치 | 닫힘 | ΔV10 EP-13″ · 이관 표(§0) |
+| D-30 | EP-14 `probe.tsx` 기록 2자리의 oracle이 그 자리를 실행하지 않고, gate(`check-right-panel`)는 기준선 red다. 등록 변이 `scripts: []`가 Electron에서도 green이다(장기 작업이 없는 실행) | plan 내부 불일치 — §10 자리에 실행 구간 안 좌표가 없다 · 등록 적대 증거에 red를 낼 oracle이 없다 | PLAN_GAP | 설계자가 결정적 oracle(장기 작업 주입 · 귀속 판정 분리 exit) 또는 경계를 정한다 |
+| — | 확장 2(V6-ep14-dur0 · `[overflow:auto]`) | 확장 · 창 밖 | NEXT_HANDOFF(확장) | INDEX 후보 표 1행 |
+| — | 구현 보고 사실 불일치 2 | 기록 | NON_BLOCKING | §4 |
+
+### 발견 원장 — verify 6
+
+| ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
+|---|---|---|---|---|---|
+| D-20~D-27 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행(② 37 · 새 코드 행) |
+| D-28 · D-29 | PLAN_GAP | 열림 | 닫힘 | — | 기존 증거 재분류(ΔV10 행 · 좌표 실재 확인) |
+| D-30 | PLAN_GAP | — | 열림 | — (ΔV10이 새로 정한 좌표) | 새 실행(Electron 변이 3 · 단독 실행 1) |
+
+- F(6) = 1(D-30).
+
+### Review Signals
+
+| 리뷰 필요 여부 | 근거 | 검토할 질문 |
+|---|---|---|
+| 필수 | verify 6회째 비PASS(`docs/handoff/AGENTS.md §handoff-review 트리거`) | ΔV10은 Electron 잔여 행을 판정 단위 테스트 좌표로 옮겼다. 그때 좌표가 기록 자리를 실행하는지(실행 구간 규칙)는 확인하지 않았다. 구현자도 그 좌표가 등록 변이를 못 잡자 커밋되지 않은 스크립트로 red를 냈다. 비결정 관측(장기 작업 유무)에 기대는 좌표를 plan self-review·impl §10 대조가 왜 걸러내지 못했나? |
+
+- 사실: verify 5 이행 8건이 한 라운드에 모두 닫혔고, 파일 단위 oracle로 단위 126행을 돌렸다. 같은 축(판정 조건 항마다 입력)의 새 이행은 0이다.
+- 사실: D-30은 ΔV10이 새로 쓴 좌표에서 나왔다. verify 5는 같은 2자리를 “Electron 잔여”로 남겼다(`명시 이월`).
+- 사실: 독립 축(⑥) 2축 — 확장 2 · 경계 1.
+
+### 결론
+
+- 상태: RETURN_TO_PLAN · verify 6회째. 라운드 6 → 7, 다음 주체 설계자(Claude). 리뷰 필수 — 다음 재구현 전에 `handoff-review`를 1회 수행한다.
+- 다음 단계: 설계자가 D-30을 새 ΔV revision으로 정정해 `plan/READY`로 돌린다(출처: plan 내부 정합). verify 7의 ⑦ 범위는 그 diff와 EP-14 2자리다.
+- 0331·0332 보류(D-005 “0335 먼저”)는 0335 PASS까지 그대로다.
