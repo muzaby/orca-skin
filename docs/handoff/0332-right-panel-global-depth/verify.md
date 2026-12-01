@@ -179,3 +179,111 @@
 - PLAN_GAP: D-2 · D-3 → 설계자가 새 Delta V로 정정. BLOCKING: D-1 → 정정 뒤 구현.
 - gate: 전부 green · `check-right-panel.mjs` 130/130 · exit 0(이번 실행은 50ms 예산도 통과 — 관측값).
 - 다음 단계: 설계자(Claude) ΔV6 → `plan/READY` → 구현 → verify 2(⑦ 잔여 포함).
+
+---
+
+## verify 2 — RETURN_TO_PLAN
+
+**판정: RETURN_TO_PLAN.** verify 1의 PLAN_GAP 두 건(D-2 닫기 초점 원점 · D-3 같은 키의 하네스 변경)에 답한 설계 턴이 없어 그대로 열려 있다 — 보드의 보류(§25-H, “0335 먼저”) 동안 ΔV6~ΔV9 사용자 요구만 구현됐다. 막는 이행 결함은 둘이다 — verify 1의 D-1(토글 닫기 “맨 위” 항)이 여전히 잠기지 않았고(X-5 재실행 green), ΔV6 EP-14 ②(`RightPanelFrame`이 공통 열림 전환 훅을 쓴다)를 구현자가 “남긴 곳”으로 둔 채 IMPL_DONE했는데 그 oracle `check-right-panel.mjs`도 그 자리를 재지 못한다(D-4). ΔV7~ΔV9 구현자 sweep 재실행은 덮개 회귀 0이다. 사용자가 이번에 0332 검증을 직접 요청해 보류 중에도 verify 2를 돌렸다.
+
+### 메타
+
+| 항목 | 값 |
+|---|---|
+| 일자 | 2026-12-01 |
+| 대상 커밋/range | `17377100..db2ac8cb`의 0332 커밋 — ΔV6 설계 `f0cc5c8f` · r1.4 `04204785` · ΔV6 정정 `ae75c84f` · r1.4.2 `df6a73b8` · ΔV7 `c923b672` · r1.5 `755fcf90` · ΔV8 `5e96588d` · r1.6 `0774237d` · `Handoff: none` `c75ac87d`(아이콘 40px) · ΔV9 `b80f394a` · r1.7 `43e7abc5`. PR 브랜치 해시, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | verify 1 기준 목록 + 위 설계 커밋 |
+| V mode / 유효 V | `Delta V` / `V1 + ΔV1 … ΔV9` |
+| 라운드 | 2 → 3 |
+| 상태 | RETURN_TO_PLAN |
+| 확장 창 | verify 2회째 — 창 안. ΔV6~ΔV9(사용자 요구) 노드는 이번이 그 뒤 첫 verify라 verify 3까지 창 안 |
+| 독립 축(⑥) | 1축 4입력 — ΔV9 내장 서비스 점·글: 자격증명 서비스의 `none`·`valid`·`expired`·`unknown` 네 상태에서 `providerTone`과 `providerRowMeta.statusKey`가 서로 맞는가(`none` → amber + ‘인증 필요’). 연결 정보(`connection`)는 로그인 프리 행에만 실린다(`connection-views.ts:83-88`)는 것도 확인 — green, 발견 0 |
+| 열거 sweep(⑦) | ΔV7~ΔV9 범위: 구현자 spec 재실행 48행(r1.5 17 · r1.6 19 + 재앵커 1 · r1.7 12) + 재앵커 2 + verify 1 못 잡음 3. ΔV6 EP-14 ② 1(Electron). **전수 잔여: verify 1 §4 표의 잔여 전부 + ΔV6(EP-13~EP-18) 자리·분기 — r1.4 spec이 저장되지 않아(`impl-r1.4/` 없음) 다시 돌릴 원문이 없다** — verify 3의 ⑦ 범위 |
+| 발견 분류 | 이행 2(D-1 계속 · D-4 새) · 확장 2(D-2·D-3 계속, 창 안 PLAN_GAP) · 비귀속 0 |
+| 리뷰 필요 여부 | 불필요 — 아래 Review Signals |
+| 구현 주체·문맥 | 설계자 = 구현자(r1.4~r1.7, Claude) = 검증자(Claude) |
+
+### 0. 기준선 / plan validity
+
+- verify 1 뒤 설계 커밋(ΔV6~ΔV9)과 구현 커밋이 갈려 있다. 구현 커밋의 plan 변경은 `[구현자 기입]`과 메타 상태뿐인지 r1.7 `43e7abc5`로 표본 확인했다.
+- **열린 PLAN_GAP**: verify 1 D-2(VP-06 · D-008 — 깊이 > 1에서 닫기 초점 원점의 층)와 D-3(VP-03′ · EP-4″ ⑦ — 같은 세션 키의 하네스 변경)은 §25-H가 “보류 그대로”로 적었을 뿐 채택·경계 결정이 없다. 이번 재실행에서도 두 변이가 green이다(V1-D2 · V1-D3, 5,152케이스).
+- ΔV6 EP-14 ②: §25-E 원문 “`RightPanelFrame.tsx:113~134` 인라인 상태기계를 ①로 바꾼다 | AC17 · VP-32”. 같은 절의 선언 경계 ①은 “`check-right-panel.mjs`·실제 Chromium 프레임 측정은 이 환경(Electron 바이너리 없음, exit 3)에서 돌리지 못한다”인데, 지금 컨테이너에는 Electron이 있어 이번에 돌렸다 — 경계의 전제가 이 환경에서는 성립하지 않는다.
+
+### 1. 증거 재측정 — 고장 이력
+
+- 하네스: `mutate.py` · spec·결과 [`verify-r2/`](verify-r2/)(`sweep.*` · `sweep-reanchor.*` · `right-panel-*.log`). oracle: ΔV7~ΔV9 행은 구현자 spec 그대로(`vitest run src/renderer/src/features/skills`, 162케이스), verify 1 행은 `vitest run src/renderer`(5,152케이스). 원복 `# 원복 확인: 모든 파일 원문 그대로` · `git status` 앱 변경 0.
+- 하한: ① ΔV7~ΔV9 등록 변이(구현자 spec 안) · ③ verify 1 `못 잡음` 3(X-5 · X-2 · X-9) · ④ r1.5~r1.7 `잡음` 행 전부(같은 oracle 파일이 이후 턴에 바뀌었다) · ⑤ 구현자 spec의 색 맞바꿈(V9-27b 등) · ⑥ 메타 · ⑦ 메타.
+
+| ID | 자리 | 종류 | 직전 결과 | 결과 | 근거 | 분류 |
+|---|---|---|---|---|---|---|
+| V1-D1 (= X-5) | `rightPanelStack.ts:59` 토글 닫기 조건의 `index === stack.length - 1 &&` 항 | 제거 | 못 잡음 | **못 잡음** | `vitest run src/renderer` 5,152 passed | **이행 → D-1(계속)** |
+| V1-D2 (= X-2) | `rightPanelStore.ts:104` 닫기 초점 원점 순서 뒤집기 | 맞바꿈 | 못 잡음 | 못 잡음 | 같음 | 확장 → D-2(계속) |
+| V1-D3 (= X-9) | `rightPanelStore.ts:57` 세션 교체 감지의 `backend` 항 제거 | 제거 | 못 잡음 | 못 잡음 | 같음 | 확장 → D-3(계속) |
+| **S32-08′** | `RightPanelFrame.tsx:113` `useSidePaneOpenTransition(t.open, reduced)` → `(t.open, true)` — 일반 모션에서도 폭 전환 없이 즉시 | 고정값 | 못 잡음(구현자 단위) | **못 잡음** | `xvfb-run -a node scripts/check-right-panel.mjs` → ΔV5 판정 도구 `ok:true`(132행 · 기준 실행도 `ok:true`). 원본 `passesRightPanel` 차이는 축소 모드 `long-task-observation` 하나뿐(장기 작업 관측) | **이행 → D-4** |
+| r15:* 13 · r16:* 18 · r16a:V7-20a-re · r17:* 12 | ΔV7~ΔV9 구현자 spec | 구현자와 같음 | 잡음 | 잡음 44 | 같은 oracle에서 red — `red → green` 0 | — |
+| r15:V7-21k · V7-21n | 하네스 로고 경로 | — | 잡음 | SKIP(원문 없음) | D-034가 그 동작을 없앴다(r1.6 보고 · `rg showHarness` 0) | 닫힘 |
+| r15:V7-21m | 관측 줄 조기 반환 | — | 잡음 | SKIP | ΔV8 “본문 세션 줄 제거” — V8-25b로 옮겨 감(r1.6 보고) · V8-25b red | 닫힘 |
+| r15:V7-20a | 카드 점 | — | 잡음 | SKIP | 재앵커 V7-20a-re red | — |
+| r16:V8-24h → V8-24h-re · re2 | `ExtensionsCatalogView.tsx:176-179` 사용자 MCP 상세 `connection` 전달 제거 · 자원 목록 비움 | 제거·빈 값 | 잡음 | 잡음 2 | ΔV9가 같은 호출에 `{ needsAuth }`를 더해 원문이 바뀌었다 — 같은 실수를 지금 자리에 심음 | — |
+
+- 검산: `sweep` 52행 = 잡음 44 · 못 잡음 3 · SKIP 5 · 재앵커 2행 = 잡음 2 · Electron 1행 = 못 잡음 1 → 잡음 46 · 못 잡음 4(이행 2 · 확장 2) · SKIP 5(닫힘 3 · 재앵커로 대체 2).
+- verify 1 고장 이력의 나머지 `잡음` 12행(P1-*·X-3·X-8)은 이번 diff가 그 파일(`rightPanelStack.ts`·`rightPanelStore.ts`·`rightPanelFrameState.ts`·`artifactViewerStore.ts`·`ChatTile.tsx`)을 바꾸지 않아 ④ 범위 밖이다(`git diff --stat 17377100..HEAD` 해당 5파일 중 r1.4가 `rightPanelFrameState.ts`만 재수출로 바꿈 — P1-04h·X-8은 ⑦ 잔여로 함께 다시 본다).
+
+### 2. V-pair closeout
+
+| Pair | 결과 | 근거 |
+|---|---|---|
+| VP-40 (R-27 · MD-08, AC33) | PASS | r17:* 12 red · ⑥ 4입력 |
+| ΔV7·ΔV8 pair(EP-19~EP-26) | PASS(구현자 spec 재실행) — ⑦ 항목 단위 독립 판정은 잔여 | r15·r16 red · SKIP 3 닫힘 |
+| VP-32 (ΔV6 공통 열림 전환) | **PAIR_FAIL** (root) | D-4 — EP-14 ② |
+| VP-13 (EP-4″) | **PAIR_FAIL** (root) | D-1 |
+| VP-06 · VP-03′ | PLAN_GAP 대기 | D-2 · D-3 |
+| VP-19′ (AC13′) | PASS(관측) | `check-right-panel` + ΔV5 판정 `ok:true` · 132행(두 모드 × 66) · 장기 작업 관측 일반 57ms · 축소 51ms |
+| 그 밖 | 미판정 — ⑦ 잔여 | verify 1 §5 그대로 |
+
+- AC: 이번에 독립 판정한 것은 AC13′ ✅ · AC33 ✅. 나머지는 verify 1 판정 유지 또는 ⑦ 잔여(PASS로 세지 않는다). 구현 보고 합계(r1.7 “전체 AC 분모 30 → 31”)는 이번에 다시 세지 않았다.
+
+### 3. 현재 변경의 운영 gate
+
+[0335 verify 2 §3](../0335-compositor-scroll/verify.md)와 같은 HEAD `db2ac8cb` 실행 — 가드 6종 · lint 0 error · typecheck 0 · vitest 기준선 1파일(root CLI) · `node --test` 1,269/1,269 · 빌드·스모크 PASS. `check-right-panel.mjs` 기준 실행 exit 1(장기 작업 관측 행) · ΔV5 판정 `ok:true`.
+
+### 4. Repository operation checks
+
+- INDEX 대상 커밋: 위 메타의 해시 기입. trailer: 구현 커밋 `755fcf90`·`0774237d`·`43e7abc5` → Agent·Handoff·Status·Criteria-Met·(Criteria-Pending)·Verified-By·Co-Authored-By·Claude-Session · 설계 `c923b672`·`5e96588d`·`b80f394a` → Agent·Handoff·Status·Co-Authored-By·Claude-Session · `c75ac87d` → `Handoff: none`(한 줄 크기 변경 — 0332 화면이지만 사용자 요청 한 줄이라 카브아웃 범위).
+- r1.4 sweep spec·결과 파일이 저장되지 않았다(`impl-r1.4/` 없음 — r1.5~r1.7은 있다). 다음 verify가 ΔV6 등록 변이를 다시 돌릴 원문이 plan 표의 서술뿐이다(D-5 기록).
+- `[구현자 기입]` r1.4.2(`df6a73b8`)는 짧은 표 하나로 접혔다 — 정정 턴이라 막지 않고 기록한다.
+
+### 5. Finding disposition
+
+| # | finding | 분류 · 근거 | disposition | 후속 |
+|---|---|---|---|---|
+| D-1 | 토글 닫기 “맨 위” 항이 잠기지 않음(X-5 재실행 green) | 이행 — EP-4″ ② · VP-13 | BLOCKING(계속) | 구현: 토글 + 스택 중간 대상 → pop-to |
+| D-2 | 닫기 초점 원점 순서(깊이 > 1) | 확장 — verify 1 그대로 | PLAN_GAP(계속) | 설계: 채택 또는 경계 |
+| D-3 | 같은 세션 키의 하네스 변경 감지 | 확장 — verify 1 그대로 | PLAN_GAP(계속) | 설계: 채택 또는 경계(동치 근거) |
+| D-4 | ΔV6 EP-14 ② `RightPanelFrame`의 공통 열림 전환 배선이 잠기지 않음 — 구현자가 “남긴 곳”으로 둔 채 IMPL_DONE, oracle `check-right-panel.mjs`도 즉시 전환 변이에 `ok:true` | 이행 — §25-E EP-14 ② 자리 원문 · 남긴 곳이 있는 pair는 SELF_PASS가 아니다 | BLOCKING | 구현: 프레임 렌더 테스트(일반 모션 열기 첫 프레임 폭 0 → 정착)로 좌표를 두거나 판정에 전환 프레임 측정을 더함. 설계: §25-E 선언 경계 ①(Electron 없음) 문장 정정 |
+| D-5 | r1.4 sweep spec·결과 미보존 | 기록 | NON_BLOCKING | 다음 구현 턴이 ΔV6 spec을 `impl-r*/`에 남긴다 |
+
+### 발견 원장 — verify 2
+
+| ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
+|---|---|---|---|---|---|
+| D-1 | BLOCKING | 열림 | 열림 | — | 새 실행(X-5) |
+| D-2 | PLAN_GAP | 열림 | 열림 | — | 새 실행(X-2) |
+| D-3 | PLAN_GAP | 열림 | 열림 | — | 새 실행(X-9) |
+| D-4 | BLOCKING | — | 열림 | — | 새 실행(Electron) |
+| D-5 | NON_BLOCKING | — | 열림 | — | 기존 증거 재분류 |
+
+- F(2) = 4(D-1~D-4).
+
+### Review Signals
+
+| 리뷰 필요 여부 | 근거 | 검토할 질문 |
+|---|---|---|
+| 권고 | verify 1의 PLAN_GAP 2건이 4개 설계 턴(ΔV6~ΔV9) 동안 답 없이 남았다 — 보류 중에도 사용자 요구 ΔV는 계속 쌓였고, 보류 표(§25-H)가 열린 gap을 “겹침 없음”으로만 적었다 | 보류 중인 handoff에 새 ΔV를 더하는 설계 턴이 열린 `PLAN_GAP`을 먼저 닫거나 명시적으로 이월하도록 `handoff-plan`이 요구해야 하는가 |
+
+- 사실: ⑦ 전수 잔여가 두 회차 연속 이월됐다. 구현자가 “남긴 곳”을 적은 채 IMPL_DONE으로 넘겼다(EP-14 ② · r1.4). 독립 축(⑥) 발견 0.
+
+### 결론
+
+- 상태: RETURN_TO_PLAN · verify 2회째. 라운드 2 → 3, 다음 주체 설계자 — 보드의 보류(0335 PASS 뒤)는 그대로 둔다.
+- 다음 단계: 설계자가 D-2·D-3을 채택 또는 경계로 정하고 D-4의 선언 경계 문장을 고친다(별도 설계 커밋) → 구현자는 D-1·D-4 입력 + 채택 항목 + ΔV6 spec 보존.
