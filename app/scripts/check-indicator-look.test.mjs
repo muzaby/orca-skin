@@ -260,3 +260,112 @@ test('AC6″: check-indicator-look judges the capture against BEACON_PHASES', as
     /judgeLook\(decode\(shots\.base\), decode\(shots\.current\), \{\s*beaconPhases: BEACON_PHASES\s*\}\)/
   )
 })
+
+// 0335 verify 4 D-16: R-06′ (ΔV6.3) and AC6′ decided numbers, each at its boundary. Literal values
+// on purpose — an exported constant must not move the boundary together with the judge.
+test('R-06′: band pixels differ by more than 40 from the still glyphs', () => {
+  assert.equal(BAND_THRESHOLD, 40)
+  const still = blank()
+  const at40 = blank()
+  for (let y = 0; y < H; y++) paint(at40, W, 6, y, 255 - 40)
+  assert.equal(bandCenter(at40, still, W, H), null)
+  const at41 = blank()
+  for (let y = 0; y < H; y++) paint(at41, W, 6, y, 255 - 41)
+  assert.equal(bandCenter(at41, still, W, H), 6)
+})
+
+test('R-06′: band centres within ±8% of the box width match; beyond that they fail', () => {
+  const w = 100
+  const h = 4
+  const empty = Buffer.alloc(w * h * 4, 255)
+  const band = (...cols) => {
+    const b = Buffer.alloc(w * h * 4, 255)
+    for (const x of cols) for (let y = 0; y < h; y++) paint(b, w, x, y, 0)
+    return b
+  }
+  const shot = (frame) => ({
+    shimmer: { 200: frame },
+    beacon: {},
+    spark: {},
+    still: empty,
+    reduced: empty,
+    ink2: empty,
+    background: [255, 255, 255],
+    width: { shimmer: w, beacon: w, spark: w },
+    height: { shimmer: h, beacon: h, spark: h }
+  })
+  const shimmerOk = (a, b) => judgeLook(shot(a), shot(b)).rows.find((r) => r.what === 'shimmer').ok
+  assert.equal(shimmerOk(band(10), band(18)), true) // 8 px = 8%
+  assert.equal(shimmerOk(band(10), band(18, 19)), false) // 8.5 px
+})
+
+test('R-06′: spinner match line is 97.5% after a 3×3 blur that absorbs a 1px edge column', () => {
+  assert.equal(SPARK_SAME, 0.975)
+  const w = 12
+  const h = 12
+  const mark = (edge) => {
+    const b = blank(w, h)
+    for (let y = 1; y < 11; y++) for (let x = 1; x < 6; x++) paint(b, w, x, y, 20)
+    if (edge) for (let y = 1; y < 11; y++) paint(b, w, 6, y, 235)
+    return b
+  }
+  // A 3×3 box blur spreads the 20-level edge over three columns (≤ 8 each); a narrower blur does not.
+  assert.equal(sameShareBlurred(mark(false), mark(true), w, h), 1)
+  // The same edge as a row needs the vertical half of the 3×3 box.
+  const row = (edge) => {
+    const b = blank(w, h)
+    for (let y = 1; y < 6; y++) for (let x = 1; x < 11; x++) paint(b, w, x, y, 20)
+    if (edge) for (let x = 1; x < 11; x++) paint(b, w, x, 6, 235)
+    return b
+  }
+  assert.equal(sameShareBlurred(row(false), row(true), w, h), 1)
+})
+
+test('R-06′: reduced-motion shimmer needs 99% of plain ink2 after the blur', () => {
+  const ink2 = blank()
+  const reduced = blank()
+  paint(reduced, W, 10, 5, 0) // one dark pixel spreads over 9 → 95.5% the same
+  const share = sameShareBlurred(ink2, reduced, W, H)
+  assert.ok(share > 0.9 && share < 0.99)
+  const shot = {
+    shimmer: {},
+    beacon: {},
+    spark: {},
+    still: ink2,
+    reduced,
+    ink2,
+    background: [255, 255, 255],
+    width: { shimmer: W, beacon: W, spark: W },
+    height: { shimmer: H, beacon: H, spark: H }
+  }
+  assert.equal(
+    judgeLook(shot, shot).rows.find((r) => r.what === 'shimmer reduced-motion').ok,
+    false
+  )
+})
+
+test('AC6′: the visible beacon radius may reach the pulse size + 1 (13px) and no further', () => {
+  assert.equal(BEACON_MAX_RADIUS, 12)
+  const w = 40
+  const h = 10
+  const ring = (r) => {
+    const b = blank(w, h)
+    paint(b, w, 20 + r, 5, 0)
+    return b
+  }
+  const shot = (frame) => ({
+    shimmer: {},
+    beacon: { 0: frame },
+    spark: {},
+    still: blank(),
+    reduced: blank(),
+    ink2: blank(),
+    background: [255, 255, 255],
+    width: { shimmer: W, beacon: w, spark: w },
+    height: { shimmer: H, beacon: h, spark: h }
+  })
+  const beaconOk = (r) =>
+    judgeLook(shot(ring(r)), shot(ring(r))).rows.find((x) => x.what === 'beacon').ok
+  assert.equal(beaconOk(13), true)
+  assert.equal(beaconOk(14), false)
+})

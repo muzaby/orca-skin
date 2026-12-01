@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { mountViewport } from './viewportMount.testfixture'
 import * as anchorModule from '../../lib/transcript/viewport/anchor'
 import * as searchVisit from '../../lib/transcript/viewport/searchVisit'
+import * as searchReveal from '../../lib/transcript/viewport/searchReveal'
 import * as geometry from '../../lib/transcript/viewport/scrollGeometry'
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
@@ -53,6 +54,26 @@ describe('TranscriptViewport reading-anchor mode (0335 D-021)', () => {
     view.scrollEnd()
     expect(save).toHaveBeenCalledTimes(1)
     expect(save).toHaveBeenCalledWith(7, 's', 'g', anchor)
+  })
+
+  it('ΔV4: entering a search target takes the precise anchor (verify 4 D-18)', () => {
+    let announce: (() => void) | undefined
+    vi.spyOn(searchReveal, 'revealSearchRow').mockImplementation(
+      (_root, _selection, _locate, _scroll, positioned) => {
+        announce = positioned
+        return () => undefined
+      }
+    )
+    const capture = vi.spyOn(anchorModule, 'captureAnchor')
+    mountViewport(40, {
+      props: {
+        search: { seq: 1, target: 'a:3', keyboard: false, restore: false }
+      }
+    })
+    capture.mockClear()
+    expect(announce).toBeDefined()
+    announce?.()
+    expect(capture.mock.calls.map((call) => call[1])).toEqual([undefined])
   })
 
   it('EP-6 ①② the nested-scroll ancestor walk runs only at the history edge, not for body wheels', () => {

@@ -1641,6 +1641,57 @@ H 표 변경: H3′ = 성공 응답 도착 → 휠 중이어도 즉시 P6, 스�
 ### Review Signals — 사실만
 - D-12는 r3가 새 조건의 길이 항에만 변이를 심은 데서 나왔다 — r2(D-10·D-11)와 같은 축(새로 쓴 판정 조건의 항 잠금). 현재 라운드·impl 턴: `r4`.
 
+## [구현자 기입] r5 — verify 4 FAIL(D-13~D-19)
+
+### 설계 리뷰
+- 규범 불변 — D-13~D-19는 모두 규칙 칸·oracle 칸·판정식 수치보다 좁은 입력(이행)이고, D-14만 검사기가 규칙 칸(EP-11′ R7 “같은 접두사의 `bg-*`”)을 구현하지 않은 것이다. 앱 코드 변경 0 · 판정 코드 1파일(`check-compositor-rules.mjs`) · 테스트 7파일.
+- 리뷰: verify 4 리뷰 필요 여부 불필요 — 재구현 전 `handoff-review` 없이 진행했다.
+
+### 강제 지점 전수 (§10 대조)
+| Pair | §10이 적은 지점 | 닫은 지점 | 자리별 oracle 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| VP-12·VP-24 (EP-11 R1·R2·R6) | R1 이벤트 4 · JSX 3 · `passive: true` 키 · R2 토큰 8 · R6 | 17/17 | `check-compositor-rules.test.mjs` 'R1 …'(이벤트마다 `passive: false` red·`true` 통과 · JSX 3 · `{ capture: true }` red) · 'R2 …'(토큰마다 소스·CSS red) · 'R6 an unknown file type inside the renderer is red'(`collect` 임시 루트) | — |
+| VP-36 (EP-11′ R7) | 불투명 토큰 · 같은 접두사 · 반투명·모르는 토큰 | 3/3 | 같은 파일 'R7 …'(`[&_pre]:overflow-auto bg-panel` · `overflow-auto hover:bg-bg` red · `md:overflow-y-auto md:bg-bg` 통과 · `bg-fill-uncontained-hover` red) | — |
+| VP-12·VP-30′ (ΔV6 K표) | K3 hover 자동 귀속 · K5 0 · 등록 `match` | 3/3 | `check-scroll-surfaces.test.mjs` 'K3 row mount and hover frames …'(hover 3프레임 > 대조 2 → 통과) · 'K5 …'(1 red · 0 통과) · 'registry …'(같은 표면·종류, 다른 글자 → 위반 + stale) | — |
+| VP-30′·VP-06·VP-32 (R-06′ · AC6′ · AC16′) | 40 · ±8% · 97.5% · 3×3 · 99% · 반지름 +1 · 0.1% · 8단계 | 8/8 | `check-indicator-look.test.mjs` 'R-06′: band pixels …'(40 무시·41 띠) · '… ±8% …'(8px 일치·8.5px 실패) · '… 97.5% after a 3×3 blur …'(세로·가로 가장자리 모두 1.0) · '… 99% of plain ink2 …'(95.5% → 실패) · 'AC6′: … 13px …'(13 통과·14 실패) · `check-scroll-surface-colors.test.mjs` 'AC16′ boundaries …'(100/100000·8 통과 · 101 · 9 실패) | — |
+| VP-01′ (EP-2 ①) | 당김 열림 · `defaultPrevented === false` — 분기 loading·최상단·`deltaY < 0` | 1/1 | `TranscriptViewport.history-pull.test.ts` 'pull opening on an upward wheel at the top …' 4입력(loading·top·up → `pull` · not top · down · ready → 그대로) | — |
+| VP-07′·VP-25′ (ΔV4 §10) | 스크롤 가벼움 · `scrollend` 정밀 · 검색 진입 · 당김 시작 · 배치 측정 직전 정밀 | 3/5 | `TranscriptViewport.anchorCost.test.ts` 'scroll frames capture light …' · 'ΔV4: entering a search target takes the precise anchor' | 당김 시작 · 배치 측정 직전(verify 4 메타의 ⑦ 잔여 — 이번 턴 미착수) |
+| VP-39·VP-40 (EP-17 ③) | 직접 진입 · 버튼 이동 · 뒤로 | 3/3 | `router.draft.test.ts` 'renders the all-conversations page at /sessions …'(직접 · 스택 뒤로) · 버튼 이동은 `useSidebarSlots.test.ts` 'recents end with a native show-all button wired to the /sessions route'(EP17-2wire red 재현) | — |
+| UT-09 (MD-09) · VP-06 · UT-33″ · UT-34 · IT-33″ | verify 4 좌표 그대로 | — | 이번 sweep 재실행 red | — |
+
+### 이번 라운드 수정의 잠금
+| 심은 결함 | 출처 | 결과 |
+|---|---|---|
+| verify 4 이행 24행(R2-tok1·4·5·6·7 · R1-name·ev1·ev2·jsxTouch · R6-unknown · K3-unattr · K5 · REG-match · COL-share·levels · LK-band·band8·spark·blur·reduced·radius · EP2-1keep · DV4-search · EP17-3) | D-13·D-15~D-19 인용 변이 | red 24 — LK-blur는 첫 실행 green(세로 가장자리만) → 가로 가장자리 입력을 더해 red(sweep2) |
+| D14-variants · D14-call · D14-prefix · D14-split | D-14 새 판정 코드의 항마다 | red 4 |
+| LK-blur-dx(가로 반쪽 제거) | 블러 형제 슬롯(⑤) | red |
+| verify 4 `잡음` 재실행 — 정적 게이트·K표·배경·`look`·등록 변이 전부 + renderer 중 transcript·목록 oracle 행 | ④ oracle 파일·판정 코드가 바뀜 | `red → green` 1(VP36 — R7 토큰 목록을 둘로 둔 중복이 원인) → 목록을 `OPAQUE_TOKEN` 하나로 합쳐 red. 그 밖 `red → green` 0 |
+| R7-src 재앵커 | 원문 줄이 바뀜 | 새 조건 `lacksOpaqueBackground(raw)` 제거 → red |
+
+- 검산: `선택 증거 0 · 인용 변이 24 · 새 oracle 4(D14) · sweep = sweep1 127행 + sweep2 86행`. 못 잡음(최종) 9 = verify 4가 확장·동치로 분류한 행(R8-visible · R4-false · R7-translucent · R7-variant · MOUNT · VP34-mount·idle · EP14-perf) + K2-backdrop(Electron이 잡음 — verify 4 관측, `judge.mjs` 불변). R7-prefix는 지운 정규식(`OPAQUE_BACKGROUNDS` 앞 경계)에 있던 변이라 재앵커 대상이 없다 — 토큰 분할에서는 같은 실수가 생기지 않는다.
+- sweep `S/N`: 이번 diff 범위 = 인용 24 + 새 코드 4 + ④ 범위. verify 4 메타의 남은 ⑦ 잔여(EP-13 감사 · EP-14 기록 · EP-4 ⑭ · EP-5 ⑦ · ΔV4 당김 시작·배치 측정 직전 · ΔV2 화면 · ΔV6 이력 술어 · D-030 · VP-30′ 하한 · VP-39)는 돌지 않았다 — 그 pair는 `SELF_PASS`로 적지 않는다.
+- 원복 확인 2회 모두 `모든 파일 원문 그대로` · spec·결과 [`impl-r5/`](impl-r5/). Electron 판정은 다시 돌리지 않았다 — 판정·드라이버·앱 코드 불변(`check-compositor-rules.mjs`는 Electron 경로 밖).
+
+### Product/UX 파생 검토
+- 해당 없음 — 화면·판정 결과 불변. 정적 게이트는 더 엄격해졌지만 현재 트리 발견 4·허용 4 그대로.
+
+### 놓친 잠재 문제 + 대응
+- D-14 구현 중 R7 토큰 목록이 둘(정규식 전체 검색 · 토큰 단위)로 나뉘어 VP36이 green이 됐다 — 목록을 하나로 합쳤다(SSOT). 앞 경계 lookbehind 전용 변이(R7-prefix)는 사라졌다.
+
+### 구현 보고
+| 항목 | 내용 |
+|---|---|
+| 변경 | `scripts/check-compositor-rules.mjs`(R7 같은 접두사 대조 · 단일 토큰 목록) · 테스트 7파일(`check-compositor-rules` · `check-scroll-surfaces` · `check-scroll-surface-colors` · `check-indicator-look` · `TranscriptViewport.history-pull` · `TranscriptViewport.anchorCost` · `router.draft`) |
+| 테스트 소스 규칙 | vitest 3파일(`router.draft` · `anchorCost` · `history-pull`) — test-budgets 18 suites OK(가짜 시계 · 기존 rAF 스텁 형태) · 풀 가드 위반 0(필터 없는 실행 green). `node --test` 4파일은 vitest 규칙 대상 아님 |
+| gate | 가드 6종 OK(append-only skip · doc-inventory · product-naming 2971파일·허용 7 · test-budgets 18 · ui-thread · compositor-rules 발견 4·허용 4) · `eslint ./src ./scripts` 0 error·19 warning(바뀐 파일 경고 0) · prettier 바뀐 파일 OK · typecheck exit 0 · 필터 없는 vitest 1,203파일 중 1 failed / 11,449케이스 중 8 failed — 전부 `claude-input.cli.integration`(root CLI 기준선, 손대지 않은 파일) · `node --test` 1,279/1,279 · build·smoke-hosts·smoke-preload OK |
+| AC | ✅ AC1′·AC2′·AC3·AC4·AC5·AC6″·AC7′·AC8′·AC10·AC12·AC16′·AC17″·AC18·AC19·AC21 · ⚠️ AC11(단위만) · AC13(재측정 안 함) · AC14(Windows 사람 실기) · AC15(스트리밍·Git 기준선 동일 실패) |
+| 합계 검산 | `✅ 15 · ⚠️ 4 · ❌ 0 = 총 19`(분모 변화 없음) |
+| 대상 커밋 | `(r5 구현 — 좌표는 INDEX)` |
+
+### Review Signals — 사실만
+- D-13·D-15·D-16은 r2(D-10·D-11)·r3(D-12)와 같은 축 — 판정 조건·수치의 항마다 입력. 이번에는 V1~ΔV6.6 판정 도구에서 한꺼번에 나왔다. 현재 라운드·impl 턴: `r5`.
+- 판정 수치를 export 상수로 단언하던 테스트는 상수를 바꾸면 같이 움직였다(COL-share·LK-spark) — 이번 입력은 결정 값을 리터럴로 적었다.
+
 ---
 
 ## [검증자 기입] 파생 이슈
