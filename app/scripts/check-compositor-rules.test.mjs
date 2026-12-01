@@ -1,6 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { checkCss, checkSource, judge } from './check-compositor-rules.mjs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import os from 'node:os'
+import { checkCss, checkSource, collect, judge } from './check-compositor-rules.mjs'
 
 const rules = (found) => found.map((f) => f.rule)
 
@@ -32,6 +35,25 @@ test('R1 passive wheel/touch listeners pass; non-passive, variable options and J
   )
   assert.deepEqual(rules(checkSource('a.tsx', 'const x = <div onWheel={f} />')), ['R1'])
   assert.deepEqual(rules(checkSource('a.ts', "el.addEventListener('click', f)")), [])
+  // 0335 verify 4 D-13: every listed event, every JSX prop and the `passive` key itself.
+  for (const type of ['wheel', 'mousewheel', 'touchstart', 'touchmove']) {
+    assert.deepEqual(
+      rules(checkSource('a.ts', `el.addEventListener('${type}', f, { passive: false })`)),
+      ['R1'],
+      type
+    )
+    assert.deepEqual(
+      rules(checkSource('a.ts', `el.addEventListener('${type}', f, { passive: true })`)),
+      [],
+      type
+    )
+  }
+  for (const prop of ['onWheel', 'onTouchStart', 'onTouchMove'])
+    assert.deepEqual(rules(checkSource('a.tsx', `const x = <div ${prop}={f} />`)), ['R1'], prop)
+  assert.deepEqual(
+    rules(checkSource('a.ts', "el.addEventListener('wheel', f, { capture: true })")),
+    ['R1']
+  )
 })
 
 test('R2 layer-forcing tokens in strings and CSS are red', () => {
@@ -40,6 +62,20 @@ test('R2 layer-forcing tokens in strings and CSS are red', () => {
   assert.deepEqual(rules(checkCss('a.css', '.x { transform: translateZ(0) }')), ['R2'])
   assert.deepEqual(rules(checkCss('a.css', '/* will-change is banned */ .x { color: red }')), [])
   assert.deepEqual(rules(checkSource('a.ts', 'const c = "translate-x-1"')), [])
+  // 0335 verify 4 D-13: each listed token is its own branch.
+  for (const token of [
+    'will-change-transform',
+    'willChange',
+    'translateZ(0)',
+    'translate3d(0,0,0)',
+    'transform-gpu',
+    'backface-hidden',
+    'transform-style:preserve-3d',
+    'perspective-near'
+  ]) {
+    assert.deepEqual(rules(checkSource('a.tsx', `const c = "${token}"`)), ['R2'], token)
+    assert.deepEqual(rules(checkCss('a.css', `.x { --t: ${token} }`)), ['R2'], token)
+  }
 })
 
 test('R3 keyframes may animate only compositor properties', () => {
@@ -85,6 +121,24 @@ test('R7 scroll boxes need an opaque background in the same class string', () =>
   )
   assert.deepEqual(rules(checkSource('a.tsx', 'const c = "overflow-auto bg-panel/40"')), ['R7'])
   assert.deepEqual(rules(checkSource('a.tsx', 'const c = "overflow-hidden"')), [])
+  // 0335 verify 4 D-14: the background must carry the same variant prefix as the overflow class.
+  assert.deepEqual(rules(checkSource('a.tsx', 'const c = "[&_pre]:overflow-auto bg-panel"')), [
+    'R7'
+  ])
+  assert.deepEqual(rules(checkSource('a.tsx', 'const c = "overflow-auto hover:bg-bg"')), ['R7'])
+  assert.deepEqual(rules(checkSource('a.tsx', 'const c = "md:overflow-y-auto md:bg-bg"')), [])
+})
+
+test('R6 an unknown file type inside the renderer is red', () => {
+  const root = mkdtempSync(join(os.tmpdir(), 'oo-compositor-'))
+  try {
+    writeFileSync(join(root, 'a.ts'), 'export const a = 1\n')
+    assert.deepEqual(rules(collect(root)), [])
+    writeFileSync(join(root, 'b.weird'), 'x')
+    assert.deepEqual(rules(collect(root)), ['R6'])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })
 
 test('ALLOWED entries must match their count exactly', () => {

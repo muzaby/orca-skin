@@ -52,11 +52,28 @@ export const KEYFRAME_PROPS = new Set([
   'rotate',
   'animation-timing-function'
 ])
-// 두 테마에서 alpha 1 인 표면 토큰(0335 §20 EP-15) + scroll-surface 유틸.
-export const OPAQUE_BACKGROUNDS = new RegExp(
-  '(?<![\\w/-])(?:\\[&_pre\\]:)?(?:scroll-surface(?:-tint)?|bg-(?:bg|bg2|panel|sidebar|oc-surface|oc-layer-1|oc-layer-2|oc-composer|t1|t2|t3|surface-primary-elevated|toast-bg))(?![\\w/-])'
-)
 const OVERFLOW = /(?<![\w-])(?:\[&_pre\]:)?overflow(?:-[xy])?-(?:auto|scroll)(?![\w-])/
+// R7 per class token: `<variants>overflow…` needs `<the same variants><opaque background>` —
+// `[&_pre]:overflow-auto` is satisfied by `[&_pre]:scroll-surface`, not by `bg-panel`, and a bare
+// `overflow-auto` is not satisfied by `hover:bg-bg` (0335 EP-11′ R7 · verify 4 D-14).
+const OVERFLOW_TOKEN = /^((?:[^\s:]+:)*)overflow(?:-[xy])?-(?:auto|scroll)$/
+// 두 테마에서 alpha 1 인 표면 토큰(0335 §20 EP-15) + scroll-surface 유틸 — R7 의 단일 목록.
+export const OPAQUE_TOKEN = new RegExp(
+  '^(?:scroll-surface(?:-tint)?|bg-(?:bg|bg2|panel|sidebar|oc-surface|oc-layer-1|oc-layer-2|oc-composer|t1|t2|t3|surface-primary-elevated|toast-bg))$'
+)
+
+/** True when some overflow auto/scroll class lacks an opaque background with the same variants. */
+export function lacksOpaqueBackground(raw) {
+  const tokens = raw.split(/[\s'"`{}]+/).filter(Boolean)
+  return tokens.some((token) => {
+    const m = OVERFLOW_TOKEN.exec(token)
+    if (!m) return false
+    const variants = m[1]
+    return !tokens.some(
+      (other) => other.startsWith(variants) && OPAQUE_TOKEN.test(other.slice(variants.length))
+    )
+  })
+}
 
 /** 예외 — 장식층·미러가 아래에 있어 배경이 투명해야 하는 입력란(0335 D-013 예외). */
 export const ALLOWED = [
@@ -228,7 +245,7 @@ export function checkSource(file, text) {
         found.push({ file, line: at(node), rule: 'R10', detail: 'overflow scroll class' })
       if (/scrollbar-gutter|scrollbarGutter/.test(raw))
         found.push({ file, line: at(node), rule: 'R9', detail: 'scrollbar-gutter' })
-      if (OVERFLOW.test(raw) && !OPAQUE_BACKGROUNDS.test(raw))
+      if (OVERFLOW.test(raw) && lacksOpaqueBackground(raw))
         found.push({
           file,
           line: at(node),
