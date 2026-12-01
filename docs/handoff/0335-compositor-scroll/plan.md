@@ -1873,13 +1873,14 @@ verify가 변이 1행마다 이 파일만 돌리면 된다. 디렉토리 단위 
 | D-17 | EP-2 ① 당김 열림 미관측 — `setPulling('before')` 제거 green | VP-01′ / EP-2 ① | 당김 표시 단언 | 이행 | BLOCKING | 닫힘 — [verify 5](verify.md) |
 | D-18 | 검색 진입 정밀 기준점 미잠금 — `'light'`로 바꿔도 green | VP-07′·VP-25′ / ΔV4 §10 | 검색 진입 뒤 hit test ≥1 | 이행 | BLOCKING | 닫힘 — [verify 5](verify.md) |
 | D-19 | `/sessions` 라우트 테스트 없음 — `Route` 제거 green | VP-39·VP-40 / EP-17 ③ | 직접 진입 · 버튼 이동 · 뒤로 | 이행 | BLOCKING | 닫힘 — [verify 5](verify.md) |
-| D-20 | R7 단위 입력 공백 — 길이 같은 다른 접두사(`md:overflow-auto lg:bg-bg`) · 템플릿 입력 0 (`startsWith` 항·분할 문자 `` ` ``·`{}` 제거 green) | VP-36 / EP-11′ R7 | 두 입력 red | 이행 | BLOCKING | 열림 — [verify 5](verify.md) |
-| D-21 | r5가 만든 R7 fail-open — 배경 없는 `overflow-auto!`·`!overflow-auto`가 r5 전 red, 지금 통과 | VP-36 / EP-11 “판정할 수 없는 형태는 red” | 토큰을 못 읽은 overflow는 red + 입력 | 이행 | BLOCKING | 열림 — [verify 5](verify.md) |
-| D-22 | ΔV4 정밀 기준점 미잠금 — 당김 시작 `TranscriptViewport.tsx:385`·`:392` · 배치 측정 직전 `:750`·`:1144` | VP-07′·VP-25′ / ΔV4 §10 | 자리마다 hit test ≥1 | 이행 | BLOCKING | 열림 — [verify 5](verify.md) |
-| D-23 | D-018 화면 항목 14개 미잠금 — 발췌·`<mark>`·작업 폴더·빈 상태 2·고정 해제 초점·고정 표시·위치 전달·`divide-y`·debounce·지각 응답 폐기 2·채널 질의 | AT-21·VP-39 / D-018 | 항목마다 입력 | 이행 | BLOCKING | 열림 — [verify 5](verify.md) |
-| D-24 | VP-39 등록 변이(`allIds` → `recentIds`) · D-019 재조회 미잠금 | VP-39 / D-019 | 다른 칸 입력 red · 최근 목록 변경 → 재조회 | 이행 | BLOCKING | 열림 — [verify 5](verify.md) |
-| D-25 | 이력 검사 판정식 항 미잠금 — `prevented`·붙는 프레임·프레임 간·총 이동 | VP-02′ / ΔV6 판정식 | 판정식 export + 항마다 실패 입력 | 이행 | BLOCKING | 열림 — [verify 5](verify.md) |
-| D-26 | EP-2 연쇄 대체 2 · EP-4 ①~⑥·사본 2 = 10자리 미잠금(verify 4 `잡음`은 변이 무관 실패) | VP-01′·VP-05·VP-06·VP-29 / EP-2·EP-4 | 자리별 렌더 단언 | 이행 | BLOCKING | 열림 — [verify 5](verify.md) |
-| D-27 | AC18 표면 하한 판정 없음 — VP-30′ “표면 하한 미달 red” 심을 자리 0 | UT-09·VP-30′ / AC18 · MD-09 | 표면별 하한(EP-15 대응표) 대조 + 미달 입력 | 이행 | BLOCKING | 열림 — [verify 5](verify.md) |
-| D-28 | EP-13 표 밖 기존 기대값 변경 4파일(`measure-spinner-perf`·`TranscriptView.harness`·`TurnOutputCards`·`ScrollController.interaction`) | VP-15 / EP-13 | 행 채택(출처 EP-4 ⑦~⑪·EP-5 ③) 또는 기각 | plan 내부 불일치 | PLAN_GAP | 열림 — [verify 5](verify.md) |
-| D-29 | VP-30′ 변이 “투명 배경 1개·RasterTask 11”의 대상이 ΔV6·ΔV6.4 뒤 없음 | VP-30′ | 이관 pair 또는 폐기 근거 | plan 내부 불일치 | PLAN_GAP | 열림 — [verify 5](verify.md) |
+| D-20 | R7 단위 입력 공백 — 길이 같은 다른 접두사(`md:overflow-auto lg:bg-bg`) · 템플릿 입력 0 (`startsWith` 항·분할 문자 `` ` ``·`{}` 제거 green) | VP-36 / EP-11′ R7 | 두 입력 red | 이행 | BLOCKING | 닫힘 — [verify 6](verify.md) |
+| D-21 | r5가 만든 R7 fail-open — 배경 없는 `overflow-auto!`·`!overflow-auto`가 r5 전 red, 지금 통과 | VP-36 / EP-11 “판정할 수 없는 형태는 red” | 토큰을 못 읽은 overflow는 red + 입력 | 이행 | BLOCKING | 닫힘 — [verify 6](verify.md) |
+| D-22 | ΔV4 정밀 기준점 미잠금 — 당김 시작 `TranscriptViewport.tsx:385`·`:392` · 배치 측정 직전 `:750`·`:1144` | VP-07′·VP-25′ / ΔV4 §10 | 자리마다 hit test ≥1 | 이행 | BLOCKING | 닫힘 — [verify 6](verify.md) |
+| D-23 | D-018 화면 항목 14개 미잠금 — 발췌·`<mark>`·작업 폴더·빈 상태 2·고정 해제 초점·고정 표시·위치 전달·`divide-y`·debounce·지각 응답 폐기 2·채널 질의 | AT-21·VP-39 / D-018 | 항목마다 입력 | 이행 | BLOCKING | 닫힘 — [verify 6](verify.md) |
+| D-24 | VP-39 등록 변이(`allIds` → `recentIds`) · D-019 재조회 미잠금 | VP-39 / D-019 | 다른 칸 입력 red · 최근 목록 변경 → 재조회 | 이행 | BLOCKING | 닫힘 — [verify 6](verify.md) |
+| D-25 | 이력 검사 판정식 항 미잠금 — `prevented`·붙는 프레임·프레임 간·총 이동 | VP-02′ / ΔV6 판정식 | 판정식 export + 항마다 실패 입력 | 이행 | BLOCKING | 닫힘 — [verify 6](verify.md) |
+| D-26 | EP-2 연쇄 대체 2 · EP-4 ①~⑥·사본 2 = 10자리 미잠금(verify 4 `잡음`은 변이 무관 실패) | VP-01′·VP-05·VP-06·VP-29 / EP-2·EP-4 | 자리별 렌더 단언 | 이행 | BLOCKING | 닫힘 — [verify 6](verify.md) |
+| D-27 | AC18 표면 하한 판정 없음 — VP-30′ “표면 하한 미달 red” 심을 자리 0 | UT-09·VP-30′ / AC18 · MD-09 | 표면별 하한(EP-15 대응표) 대조 + 미달 입력 | 이행 | BLOCKING | 닫힘 — [verify 6](verify.md) |
+| D-28 | EP-13 표 밖 기존 기대값 변경 4파일(`measure-spinner-perf`·`TranscriptView.harness`·`TurnOutputCards`·`ScrollController.interaction`) | VP-15 / EP-13 | 행 채택(출처 EP-4 ⑦~⑪·EP-5 ③) 또는 기각 | plan 내부 불일치 | PLAN_GAP | 닫힘 — [verify 6](verify.md) |
+| D-29 | VP-30′ 변이 “투명 배경 1개·RasterTask 11”의 대상이 ΔV6·ΔV6.4 뒤 없음 | VP-30′ | 이관 pair 또는 폐기 근거 | plan 내부 불일치 | PLAN_GAP | 닫힘 — [verify 6](verify.md) |
+| D-30 | EP-14 `probe.tsx` LoAF 기록 2자리(관찰자 등록 · 항목 변환)의 ΔV10 oracle(`check-right-panel.test.mjs`)이 probe를 실행하지 않고, Electron `check-right-panel`은 기준선 exit 1(AC13 ⚠️). 등록 변이 `scripts: []`가 장기 작업 없는 실행에서 green | VP-13 / ΔV10 §10 EP-14 | 결정적 oracle(장기 작업 주입 · 귀속 판정 분리 exit) 또는 경계 선언 | plan 내부 불일치 | PLAN_GAP | 열림 — [verify 6](verify.md) |
