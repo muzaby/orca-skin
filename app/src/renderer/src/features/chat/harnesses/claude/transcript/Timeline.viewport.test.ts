@@ -117,6 +117,14 @@ describe('harnesses/claude/transcript/Timeline.viewport (VP-24 · VP-37 · EP-11
     )
     expect(viewportPropsLog.last?.enableReserveGap).toBe(true)
     expect(dom.body.textContent).toContain('steer me')
+    // 0335 EP-2 연쇄 대체 (verify 5 D-26): the scroll box contains overscroll.
+    type Node = (typeof dom.body.children)[number]
+    const all = (node: Node): Node[] => node.children.flatMap((c) => [c, ...all(c)])
+    const roots = all(dom.body).filter((n) =>
+      (n.getAttribute('class') ?? '').split(' ').includes('app-frame-transcript')
+    )
+    expect(roots).toHaveLength(1)
+    expect(roots[0].getAttribute('class')).toContain('overscroll-y-contain')
   })
 
   it('re-renders when only the steer-restore callback changes', () => {

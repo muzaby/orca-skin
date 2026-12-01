@@ -9,7 +9,12 @@ import {
 import { passesRightPanel, requiredMeasurements } from './check-right-panel.mjs'
 
 const complete = [false, true].flatMap((reduced) =>
-  requiredMeasurements.map((name) => ({ name, reduced, ok: true }))
+  requiredMeasurements.map((name) => ({
+    name,
+    reduced,
+    ok: true,
+    ...(name === 'long-task-observation' ? { longAnimationFrame: [] } : {})
+  }))
 )
 
 test('requires every measurement in both motion modes', () => {
@@ -32,6 +37,35 @@ test('propagates budget, measurement and browser failures', () => {
   )
   assert.equal(passesRightPanel({ records: complete, error: 'Timed out' }), false)
   assert.equal(passesRightPanel({ records: [] }), false)
+})
+
+// 0335 EP-14 (ΔV10): the long-task row must carry the frame attribution the probe records.
+test('the long-task row names the scripts of each long animation frame', () => {
+  const withFrames = (frames) =>
+    complete.map((row) =>
+      row.name === 'long-task-observation' ? { ...row, longAnimationFrame: frames } : row
+    )
+  const script = {
+    sourceURL: 'app.js',
+    sourceFunctionName: 'render',
+    invoker: 'FrameRequestCallback'
+  }
+  assert.equal(passesRightPanel({ records: withFrames([{ scripts: [script] }]) }), true)
+  assert.equal(passesRightPanel({ records: withFrames([{ scripts: [] }]) }), true)
+  assert.equal(passesRightPanel({ records: withFrames(undefined) }), false)
+  assert.equal(passesRightPanel({ records: withFrames([{}]) }), false)
+  // Observed long tasks need attributed frames: none, or frames that name no script, fail.
+  const withTasks = (frames) =>
+    withFrames(frames).map((row) =>
+      row.name === 'long-task-observation' ? { ...row, durations: [62] } : row
+    )
+  assert.equal(passesRightPanel({ records: withTasks([{ scripts: [script] }]) }), true)
+  assert.equal(passesRightPanel({ records: withTasks([]) }), false)
+  assert.equal(passesRightPanel({ records: withTasks([{ scripts: [] }]) }), false)
+  for (const key of ['sourceURL', 'sourceFunctionName', 'invoker']) {
+    const rest = Object.fromEntries(Object.entries(script).filter(([name]) => name !== key))
+    assert.equal(passesRightPanel({ records: withFrames([{ scripts: [rest] }]) }), false, key)
+  }
 })
 
 test('width and depth samplers preserve the same-frame bounds and detect independent panel movement', () => {

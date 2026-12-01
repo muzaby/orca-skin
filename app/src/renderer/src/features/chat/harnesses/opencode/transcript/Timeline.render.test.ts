@@ -73,6 +73,13 @@ function render(
   )
 }
 describe('OpenCode production Timeline rendering', () => {
+  // 0335 EP-2 연쇄 대체 (verify 5 D-26): the scroll box keeps overscroll inside the transcript,
+  // so an upward wheel at the top does not chain to an ancestor.
+  it('the transcript scroll box contains overscroll', () => {
+    const $ = render([user])
+    expect($('.app-frame-transcript')).toHaveLength(1)
+    expect($('.app-frame-transcript').attr('class')).toContain('overscroll-y-contain')
+  })
   it('renders live text without reasoning prose through the production timeline', () => {
     live.text = 'Live **answer**'
     live.reasoning = 'Live reasoning'

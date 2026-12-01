@@ -1794,6 +1794,60 @@ verify가 변이 1행마다 이 파일만 돌리면 된다. 디렉토리 단위 
 - D-13·D-15·D-16은 r2(D-10·D-11)·r3(D-12)와 같은 축 — 판정 조건·수치의 항마다 입력. 이번에는 V1~ΔV6.6 판정 도구에서 한꺼번에 나왔다. 현재 라운드·impl 턴: `r5`.
 - 판정 수치를 export 상수로 단언하던 테스트는 상수를 바꾸면 같이 움직였다(COL-share·LK-spark) — 이번 입력은 결정 값을 리터럴로 적었다.
 
+## [구현자 기입] r6 — verify 5 RETURN_TO_PLAN → ΔV10 (D-20~D-27 · EP-14 · AC18′)
+
+### 설계 리뷰
+- 규범 불변 — ΔV10(§25-I)이 정한 자리별 oracle 좌표대로 닫았다. 판정 코드 4파일(`check-compositor-rules.mjs` fail-closed · `check-scroll-surface-colors.mjs` 하한·중복 제거 · `check-right-panel.mjs` LoAF 귀속 · 이력 판정식 `transcript-history/judge.mjs` 분리) · 테스트 13파일(신규 8). 앱 코드 0.
+- 리뷰: verify 5 리뷰 권고는 사용자 미결 — 재구현 전 `handoff-review` 없이 진행했다(verify 5회째는 의무 트리거 아님).
+
+### 강제 지점 전수 (§10 대조)
+| Pair | §10이 적은 지점 | 닫은 지점 | 자리별 oracle 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| VP-36 (EP-11·EP-11′ R7) | 같은 접두사 · 템플릿 · 판정 불가 형태 red | 3/3 | `check-compositor-rules.test.mjs` 'R7 …' — `md:overflow-auto lg:bg-bg` red · `` `overflow-auto ${x}` ``·`` `${x}overflow-auto` `` red · `` `${x} overflow-auto bg-bg` `` 통과 · `overflow-auto!`·`!overflow-auto`·`!overflow-y-auto bg-bg` red | — |
+| VP-07′·VP-25′ (ΔV4 §10) | 스크롤 가벼움 · `scrollend` · 검색 진입 · 당김 시작 `:385`·`:392` · 배치 측정 직전 `:750`·`:1144` | 7/7 | 앞 3자리는 r5 좌표 · `TranscriptViewport.prepend.test.ts` 'coalesces … respects native-before-prepend'(`:385`) · '… active-anchor-across-prepends'(`:392`) · '… key'·'pointer'·'scroll'(`:750`) · '… header-after-pin'(신규 — `:1144`) — `expectPreciseCaptures`: 캡처 ≥1 · 둘째 인자 전부 `undefined` | — |
+| AT-21·VP-39·VP-40 (D-018·D-019) | 화면 항목 14 · `allIds` 입력 · 재조회 | 16/16 | `AllSessionsView.interaction.test.ts` 6케이스(발췌·`<mark>` · 작업 폴더 · 빈 상태 2 · 고정 표시 · 고정 해제 초점 · `divide-y`) · `AllSessionsView.virtual.test.ts`(위치 전달) · `useBodySearch.test.ts` 3케이스(149/150ms · 질의 그대로 · 늦은 응답 두 순서) · `useAllSessions.test.ts` 2케이스(`allIds` 순서 · `recentIds` 변경 → 재조회) | — |
+| VP-02′ (ΔV6 이력 술어) | `prevented` · 붙는 프레임 · 프레임 간 · 총 이동 · `expired`·`reverse` 휠 전 표본 · `inertia`·`followup` 판정 경로 | 6/6 | `check-transcript-history-judge.test.mjs` 8케이스(항마다 경계 안 true · 밖 false) · 배선 `gate:xvfb-run -a node scripts/check-transcript-history.mjs` exit 0 `"failures":[]`(380s) | — |
+| VP-01′·VP-05·VP-06·VP-29 (EP-2 연쇄 대체 · EP-4 ①~⑥·⑭) | Claude·OpenCode `overscroll-y-contain` · ①~⑤ 광택 · 사본 `aria-hidden`·클래스 · ⑥ 고리 · ⑭ `transform-box` | 10/10 + ⑭ | `Timeline.viewport.test.ts`·`Timeline.render.test.ts`(클래스) · `shimmerSites.render.test.ts` ①~⑥ · `ShimmerText.render.test.ts` · ⑭ `sparkCss.test.ts`(블록 안 재추가 red) | — |
+| UT-09·VP-30′·R-18 (AC18′) | 표면 23 하한 · 테마 2 · 기록 없음 | 3/3 | `check-scroll-surface-colors.test.mjs` 'AC18′ floor …'·'AC18′ floor table …' · `gate:xvfb-run -a node scripts/check-scroll-surface-colors.mjs` exit 0(`상자 62개 · 표면 22/23`, 차이 0) · 하한 +1 변이 red(D27-floor) | — |
+| VP-13 (EP-14 기록 2자리) | 관찰자 등록 · 항목 변환(`sourceURL`·`sourceFunctionName`·`invoker`) | 2/2 | `check-right-panel.test.mjs` 'the long-task row names the scripts …' · 실측 `rpattr.sh`(`check-right-panel` 실행 뒤 `hasFrameAttribution`) — long-task 행 2 · frames [2,3] · scripts [2,3] OK | — |
+| VP-15·VP-15′ (EP-13″) | 5행 | — | 이번 턴 기존 기대값 변경 0 — 아래 놓친 잠재 문제 2 | — |
+
+### 이번 라운드 수정의 잠금
+| 심은 결함 | 출처 | 결과 |
+|---|---|---|
+| verify 5 인용 변이 — D14-prefix·split-bt·split-br(D-20) · DV4-pull-a·b·batch-a·b(D-22) · DV2 14행(D-23) · VP39-recent·refetch(D-24) · H-prevented·join·step·total(D-25) · EP2-osC·osO·EP4-1~6·aria·copyCls(D-26) | D-20·D-22~D-26 | red 37/37 |
+| D21-failopen(토큰 못 읽으면 `false`) | D-21 새 코드 | red |
+| verify 5 Electron 잔여 7 — EP5-7 · D030-e · EP4-14(블록 안 재앵커) · EP14-scripts · EP14-observe · H-prior-rm · H-follow | ΔV10 좌표 이관 | red 7/7(Electron 4 · 단위 3) |
+| 새 판정 코드 — D27-short·theme·pass·dup·floor(Electron) · EP14-judge·tasks·some·array·key·url(Electron) · H-prior · H-expired-gap · H-reverse-dir | 이번 턴 oracle | red 14/14 |
+| ④ verify 4 정적 게이트·배경 동일성 spec 45 + verify 5 `sweep-d14` 11 + DV2 11 재실행 | 판정·oracle 파일이 바뀜 | `red → green` 0 · green 6 = verify 4·5와 같은 분류(DV2-empty-icon 확장 포함)(R8-visible·R4-false·R7-translucent 확장 · R7-variant·D14-gate 동치) · SKIP 5 = 재앵커(D14-nomatch → D21-failopen · R7-src → D14-call · R7-prefix → D14-tokanchor · EP14-judge·tasks → `sweep-scripts-reanchor`) |
+
+- 검산: `선택 증거 0 · 인용 변이 37(D-20 3 · D-22 4 · D-23 14 · D-24 2 · D-25 4 · D-26 10) · Electron 잔여 7 · 새 oracle 15(D-21 1 · D-27 5 · EP-14 6 · 이력 3 — EP-14 judge·tasks는 재앵커 2행) · ④ 재실행 67(정적 게이트·배경 45 · `sweep-d14` 11 · DV2 11) · 대조 2(EP4-14e 부분 실행 무효 · EP4-14-look) · SKIP 2(EP-14 재앵커 전 원문) = 결과 파일 130행`. 결과: red 118 · green 7(④ 6 = R8-visible·R4-false·R7-translucent·DV2-empty-icon 확장 · R7-variant·D14-gate 동치 + EP4-14-look) · SKIP 5(④ 3은 재앵커 행이 같은 표에 red).
+- 못 잡음(최종): DV2-empty-icon(확장 — verify 5 분류) · EP4-14-look(`check-indicator-look` green — 루트 `<svg>`에서 `view-box` 재추가는 화소 동일, ⑭ 규칙 “불필요”와 일치 · 같은 변이를 `sparkCss.test.ts`가 잡음).
+- 원복 확인 7회 모두 `모든 파일 원문 그대로` · spec·결과 [`impl-r6/`](impl-r6/) · 변이 oracle은 모두 파일 단위(디렉토리 oracle 0).
+
+### Product/UX 파생 검토
+- 해당 없음 — 앱 코드 0. 정적 게이트는 더 엄격해졌지만(판정 불가 overflow 토큰 red) 현재 트리 발견 4·허용 4 그대로.
+
+### 놓친 잠재 문제 + 대응
+- **CI 실패(사용자 요청 “ci 실패 보완”)는 0335 변경과 무관한 시간 초과다.** run `46668461989`(커밋 `f4457083`, Windows): `history-seed.db.test.ts` ‘S-E1 …’과 `turn-page.db.test.ts` ‘AC7 … 10000 …’이 60s 초과. 직전 green run `46617019460`(`1c116357`)에서 각각 4.1s·6.4s였고, 그 사이 0335 diff는 scripts 테스트·renderer 테스트 3파일뿐(DB 경로 0). 로컬 Linux 두 파일 26/26 green. 비귀속 — 재실행 근거는 이 커밋의 push가 새 CI run을 만든다.
+- `check-right-panel.test.mjs`의 공용 픽스처 `complete`에 `longAnimationFrame: []`을 더했다 — EP-14 판정이 그 필드를 요구하기 때문이고 기존 단언의 기대(`true`)는 그대로다. 0332가 만든 테스트의 입력 변경이라 적어 둔다(EP-13″ 밖이지만 기대값 변경 아님).
+- `check-scroll-surfaces --surfaces <부분>`은 대상 밖 등록(`chatTile-*` K1)을 낡은 등록으로 세어 exit 1이다 — 부분 실행을 oracle로 쓰면 red가 잠금이 아니다(EP4-14e가 그 이유로 red였다). 확장 후보로 보고(창 밖).
+- EP-14 판정에 “장기 작업이 있으면 LoAF 항목이 있고 그중 하나는 스크립트를 이름한다”를 넣었다 — `scripts: []` 변이(ΔV10 등록)를 모양 검사만으로는 구별할 수 없어서다. 장기 작업이 스타일·레이아웃만인 프레임에서는 거짓 red가 날 수 있다 — 이번 실측 2행 모두 스크립트 있음.
+
+### 구현 보고
+| 항목 | 내용 |
+|---|---|
+| 변경 | 판정 4파일 + `check-transcript-history.mjs`(판정식 import) · 테스트 수정 5(`check-compositor-rules` · `check-scroll-surface-colors` · `check-right-panel` · `TranscriptViewport.prepend` · Claude·OpenCode `Timeline`) · 신규 8(`check-transcript-history-judge` · `AllSessionsView.interaction`·`.virtual` · `useBodySearch` · `useAllSessions` · `ShimmerText.render` · `shimmerSites.render` · `transcript-history/judge.mjs`) |
+| 테스트 소스 규칙 | vitest 신규·수정 9파일 — test-budgets(아래 gate) · 풀 가드(필터 없는 실행) · 가짜 시계·`vi.waitFor` 미사용 |
+| gate | 가드 6종 OK(append-only skip · doc-inventory · product-naming 2971파일·허용 7 · test-budgets 18 · ui-thread · compositor-rules 발견 4·허용 4) · `eslint ./src ./scripts` 0 error·19 warning(r5와 같은 수) · typecheck exit 0 · `node --test` 1,290/1,290 · 필터 없는 vitest 1,209파일 중 1 failed / 11,471케이스 중 8 failed — 전부 `claude-input.cli.integration`(root CLI 기준선, 손대지 않은 파일) · build·smoke-hosts·smoke-preload OK · Electron 6종(위 강제 지점 표 좌표) exit 0. 첫 gate 실행에서 lint 3·type 4 오류(새 테스트 4파일)를 고친 뒤 lint·typecheck·해당 테스트·영향 변이 9행을 다시 돌렸다(`impl-r6/sweep-after-lint.result.tsv` red 9/9) |
+| AC | ✅ AC1′·AC2′·AC3·AC4·AC5·AC6″·AC7′·AC8′·AC10·AC12·AC16′·AC17″·AC18′·AC19·AC21 · ⚠️ AC11(단위만) · AC13(재측정 안 함) · AC14(Windows 사람 실기) · AC15(스트리밍·Git 기준선 동일 실패) |
+| 합계 검산 | `✅ 15 · ⚠️ 4 · ❌ 0 = 총 19`(AC18 → AC18′ — 분모 19 그대로. verify 5 ❌ AC18은 판정 도구 실측 `상자 62개 · 하한 위반 0`으로 ✅) |
+| 대상 커밋 | `(r6 구현 — 좌표는 INDEX)` |
+
+### Review Signals — 사실만
+- D-20·D-23·D-25는 r2~r5와 같은 축(판정 조건·화면 계약 항마다 입력). D-26은 verify 4가 변이 무관 실패를 잡음으로 센 범위였다. 현재 라운드·impl 턴: `r6`.
+- 이번 턴의 변이 oracle은 전부 파일 단위였다 — 단위 sweep 121행 2분 19초(verify 5는 디렉토리 oracle로 행당 약 40초).
+
 ---
 
 ## [검증자 기입] 파생 이슈
