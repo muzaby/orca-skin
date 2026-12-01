@@ -56,7 +56,28 @@ vi.mock('../../features/chat', async () => {
     useChatSession: (select: (state: ChatState) => unknown) => select(store.getActiveChatSession()),
     useChatBusy: () => store.getActiveChatSession().inflight,
     useChatRecentsEpoch: () => store.useChatStore.getState().recentsEpoch,
-    useFailedNewChatDraftKey: () => store.failedNewChatDraftKey(store.useChatStore.getState())
+    // 0337 EP-6′ ⑩: the production hook itself — only zustand's React subscription is replaced
+    // below, so the hook's selector (`useChatStore(failedNewChatDraftKey)`) runs as shipped.
+    useFailedNewChatDraftKey: store.useFailedNewChatDraftKey
+  }
+})
+// React runtime boundary: a bound store hook reads the current state through its selector. The
+// store, its actions and selectors are the real modules.
+vi.mock('zustand', async (original) => {
+  const actual = await original<typeof import('zustand')>()
+  const bind = <T>(
+    init: import('zustand').StateCreator<T>
+  ): (<U>(select?: (state: T) => U) => U) & import('zustand').StoreApi<T> => {
+    const api = actual.createStore<T>()(init)
+    return Object.assign(
+      <U>(select: (state: T) => U = (state) => state as unknown as U): U => select(api.getState()),
+      api
+    )
+  }
+  return {
+    ...actual,
+    create: <T>(init?: import('zustand').StateCreator<T>) =>
+      init ? bind(init) : (later: import('zustand').StateCreator<T>) => bind(later)
   }
 })
 vi.mock('../../features/projects', async () => {
@@ -483,6 +504,17 @@ describe('useChatRouteSync — 세션 전 실패 초안의 전용 URL', () => {
     render()
     expect(getActiveChatSession().sendCount).toBe(1)
     expect(h.navigate).not.toHaveBeenCalled()
+  })
+
+  it('EP-6 ⑧ draft: 접두가 없는 키(/new/__new__)는 활성화하지 않고 /new로 보낸다 (0337 D-11)', () => {
+    h.pathname = '/new'
+    render()
+    const before = useChatStore.getState().activeKey
+    h.navigate.mockClear()
+    h.pathname = '/new/__new__'
+    render()
+    expect(useChatStore.getState().activeKey).toBe(before)
+    expect(h.navigate.mock.calls).toEqual([['/new', { replace: true }]])
   })
 
   it('AC17 /new/<draft 키>에서 /new로 가면 새 초안이 활성이다', () => {
