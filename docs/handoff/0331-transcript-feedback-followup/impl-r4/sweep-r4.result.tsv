@@ -1,0 +1,5 @@
+id	결과	exit	요약
+R4-L2-bom-all	red (기대 일치)	1	vitest 2 failed | 32 passed | 2192 skipped (2226)
+R4-L2-bom-any	red (기대 일치)	1	vitest 1 failed | 33 passed | 2192 skipped (2226)
+R4-L2-none	red (기대 일치)	1	vitest 3 failed | 31 passed | 2192 skipped (2226)
+X3-bom-all	red (기대 일치)	1	vitest 3 failed | 5788 passed (5791)

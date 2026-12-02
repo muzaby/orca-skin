@@ -4,7 +4,8 @@ import type { StateCreator } from 'zustand/vanilla'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { installFakeDom, type FakeDom } from '../../../../shared/ui/renderHarness.testfixture'
 import { useChatStore } from '../../store/chatStore'
-import { useRightPanelStore } from '../../store/rightPanelStore'
+import { panelActions, useRightPanelStore } from '../../store/rightPanelStore'
+import { useArtifactViewerStore } from '../../store/artifactViewerStore'
 import { RightPanelFrame } from './RightPanelFrame'
 
 vi.mock('react', async (original) => ({
@@ -54,6 +55,8 @@ vi.mock('../../harnesses/registries/rightpanel', async (original) => {
   }
 })
 
+vi.mock('../../harnesses/common/rightpanel/ArtifactViewer', () => ({ ArtifactViewer: () => null }))
+
 let dom: FakeDom
 const original = useChatStore.getInitialState()
 beforeEach(() => {
@@ -72,8 +75,10 @@ beforeEach(() => {
     }
   })
   useRightPanelStore.setState(useRightPanelStore.getInitialState())
+  useArtifactViewerStore.setState(useArtifactViewerStore.getInitialState())
 })
 afterEach(() => {
+  useArtifactViewerStore.setState(useArtifactViewerStore.getInitialState())
   dom.unmount()
   useChatStore.setState(original)
   useRightPanelStore.setState(useRightPanelStore.getInitialState())
@@ -120,4 +125,112 @@ it('EP-14 reduced motion settles at once', () => {
   expect(frame()).toMatchObject({ phase: 'open', width: 520, opacity: 1 })
   render(false)
   expect(frame()).toMatchObject({ phase: 'closed', width: 0 })
+})
+
+const layers = (): unknown[] =>
+  dom.queryAll('[data-right-panel-layer]').map((node) => node.props['data-right-panel-layer'])
+
+// 0332 AC5 · EP-5 ② · VP-05 (verify 4 D-8): closing keeps the last layer mounted (inert) while the
+// width closes, and releases it only when the transition ends — not at the moment of closing.
+it('EP-5 keeps the last layer mounted while closing and drops it after the transition', () => {
+  render(false)
+  render(true)
+  dom.frame()
+  dom.advance(200)
+  const [last] = layers()
+  expect(last).toBeDefined()
+  panelActions.close()
+  render(false)
+  expect(frame().phase).toBe('closing')
+  expect(layers()).toEqual([last])
+  const layer = dom.query('[data-right-panel-layer]')!
+  expect(layer.props.inert).toBe(true)
+  dom.advance(200)
+  expect(frame().phase).toBe('closed')
+  expect(layers()).toEqual([])
+})
+
+// 0332 AC14 · EP-10 ⑤ (verify 4 D-9): opening transcript search while the artifact viewer is
+// expanded pops the viewer layer back to the frame's layer below.
+it('EP-10 search pops an expanded artifact viewer', () => {
+  render(true)
+  dom.frame()
+  dom.advance(200)
+  const below = useRightPanelStore.getState().stack.map((entry) => entry.kind)
+  expect(below).toEqual(['tile'])
+  const sessionKey = useChatStore.getState().activeKey
+  const viewer = {
+    sessionKey,
+    sessionId: 'active',
+    request: 1,
+    loading: false,
+    mode: 'code' as const,
+    expanded: true,
+    artifact: {
+      publicationId: 'p',
+      artifactFileId: 'f',
+      filename: 'f.txt',
+      title: 'f',
+      kind: 'text' as const,
+      sizeBytes: 1,
+      publishedAt: 1
+    }
+  }
+  panelActions.navigate({ kind: 'artifact', viewer })
+  useArtifactViewerStore.setState({ selection: viewer })
+  render(true)
+  expect(useRightPanelStore.getState().stack.map((entry) => entry.kind)).toEqual([
+    'tile',
+    'artifact'
+  ])
+  const searching = (seq: number): void => {
+    const state = useChatStore.getState()
+    const entry = state.sessions[sessionKey]
+    useChatStore.setState({
+      sessions: { ...state.sessions, [sessionKey]: { ...entry, search: { seq } as never } }
+    })
+    render(true)
+  }
+  searching(1)
+  expect(useRightPanelStore.getState().stack.map((entry) => entry.kind)).toEqual(['tile'])
+})
+
+// 대조: 확대하지 않은 뷰어는 검색에 남는다(EP-10 ⑤ 조건 `expanded`).
+it('EP-10 search keeps an unexpanded artifact viewer', () => {
+  render(true)
+  dom.frame()
+  dom.advance(200)
+  const sessionKey = useChatStore.getState().activeKey
+  const viewer = {
+    sessionKey,
+    sessionId: 'active',
+    request: 1,
+    loading: false,
+    mode: 'code' as const,
+    expanded: false,
+    artifact: {
+      publicationId: 'p',
+      artifactFileId: 'f',
+      filename: 'f.txt',
+      title: 'f',
+      kind: 'text' as const,
+      sizeBytes: 1,
+      publishedAt: 1
+    }
+  }
+  panelActions.navigate({ kind: 'artifact', viewer })
+  useArtifactViewerStore.setState({ selection: viewer })
+  render(true)
+  const state = useChatStore.getState()
+  useChatStore.setState({
+    sessions: {
+      ...state.sessions,
+      [sessionKey]: { ...state.sessions[sessionKey], search: { seq: 1 } as never }
+    }
+  })
+  render(true)
+  expect(useRightPanelStore.getState().stack.map((entry) => entry.kind)).toEqual([
+    'tile',
+    'artifact'
+  ])
 })

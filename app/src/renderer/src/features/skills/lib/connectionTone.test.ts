@@ -29,6 +29,21 @@ it('lets a failed or pending session observation win over the item status', () =
   expect(connectionTone({ status: 'connected' })).toBe('green')
 })
 
+// 0332 D-024 · EP-18 ① (verify 4 D-12): mixed colours resolve red > amber > green > slate, whichever
+// side (item status or session observation) carries each colour.
+it.each([
+  ['failed', 'needs-auth', 'red'],
+  ['needs-auth', 'failed', 'red'],
+  ['pending', 'connected', 'amber'],
+  ['connected', 'pending', 'amber'],
+  ['connected', 'disabled', 'green'],
+  ['disabled', 'connected', 'green']
+] as const)('connectionTone(status %s, observed %s) → %s', (status, observed, tone) => {
+  expect(connectionTone({ status, observations: [{ sessionId: 's', status: observed }] })).toBe(
+    tone
+  )
+})
+
 // 0332 AC30 · D-032: the detail dot and label follow the switch.
 it.each([
   [{ status: 'connected', selected: false, enabled: true }, 'slate', 'disabled'],

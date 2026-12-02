@@ -12,15 +12,32 @@ vi.mock('react', async (original) => ({
 
 let dom: FakeDom
 let reduced = false
+// 안쪽 내용의 실측 폭 — 어떤 고정값과도 구별되게 고르고, 케이스가 바꿔 본다(verify 4 D-10).
+let contentWidth = 432
+let observers: (() => void)[] = []
 beforeEach(() => {
   vi.useFakeTimers()
   reduced = false
+  contentWidth = 432
+  observers = []
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private readonly callback: () => void) {}
+      observe(): void {
+        observers.push(this.callback)
+      }
+      disconnect(): void {
+        observers = observers.filter((callback) => callback !== this.callback)
+      }
+    }
+  )
   dom = installFakeDom({
     innerWidth: 1200,
     innerHeight: 800,
     layout: (node) =>
       String(node.props.className ?? '').includes('w-max')
-        ? { rect: { left: 0, top: 0, width: 360, height: 600 } }
+        ? { rect: { left: 0, top: 0, width: contentWidth, height: 600 } }
         : undefined
   })
   const window = globalThis.window as unknown as Record<string, unknown>
@@ -56,7 +73,7 @@ it('opens from zero width on the first frame and reaches the measured width', ()
   render('a')
   expect(slot().width).toBe(0)
   dom.frame()
-  expect(slot()).toMatchObject({ phase: 'opening', width: 360, inert: false })
+  expect(slot()).toMatchObject({ phase: 'opening', width: 432, inert: false })
   const classes = (): string => String(dom.query('[data-side-pane-slot]')!.props.className)
   expect(classes()).toContain('transition-[width,opacity]')
   dom.advance(200)
@@ -92,7 +109,7 @@ it('skips motion under reduced motion', () => {
   reduced = true
   render(null)
   render('a')
-  expect(slot()).toMatchObject({ phase: 'open', width: 360 })
+  expect(slot()).toMatchObject({ phase: 'open', width: 432 })
   render(null)
   expect(slot().phase).toBe('closed')
   expect(dom.query('[data-item="a"]')).toBeNull()
@@ -105,5 +122,19 @@ it('reverses an interrupted close from its current size without waiting for a fr
   render(null)
   dom.advance(50)
   render('a')
-  expect(slot()).toMatchObject({ phase: 'opening', width: 360, inert: false })
+  expect(slot()).toMatchObject({ phase: 'opening', width: 432, inert: false })
+})
+
+// 0332 EP-14 ③ (verify 4 D-10): the slot width is the inner content's measured width — a content
+// of another width opens to that width, and a later content resize is followed without motion.
+it('follows the measured content width', () => {
+  contentWidth = 288
+  render('a')
+  dom.frame()
+  dom.advance(200)
+  expect(slot()).toMatchObject({ phase: 'open', width: 288 })
+  contentWidth = 512
+  for (const observer of observers) observer()
+  dom.frame()
+  expect(slot()).toMatchObject({ phase: 'open', width: 512 })
 })

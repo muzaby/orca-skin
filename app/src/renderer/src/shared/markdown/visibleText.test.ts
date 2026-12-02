@@ -209,6 +209,9 @@ const BLOCK_CONTEXT: readonly (readonly [string, string, boolean])[] = [
   ['L2 BOM before indented code', '\ufeff\t&nbsp;', true],
   ['L2 BOM line before indented code', '\ufeff\n\t&nbsp;', true],
   ['L2 BOM before a definition', '\ufeff[a]: x', false],
+  ['L2 only one leading BOM is dropped before code', '\ufeff\ufeff\t&nbsp;', false],
+  ['L2 only one leading BOM is dropped before a definition', '\ufeff\ufeff[a]: x', true],
+  ['L2 a BOM after the first line is kept', '\u200b\n\n\ufeff\t&nbsp;', false],
   ['L3 blank line closes the paragraph', '​\n\n[a]: x', false],
   ['L3 space-and-tab line closes the paragraph', '​\n \t\n[a]: x', false],
   ['L4 definition continuing an invisible paragraph', '​\n[a]: x', true],
@@ -233,7 +236,7 @@ const BLOCK_CONTEXT: readonly (readonly [string, string, boolean])[] = [
   ['L9 entity after a destination', '[a]: x &nbsp;', true]
 ]
 describe('EP-24 ①″ block context (0331 D-039)', () => {
-  it('covers 30 branch inputs', () => expect(BLOCK_CONTEXT).toHaveLength(30))
+  it('covers 33 branch inputs', () => expect(BLOCK_CONTEXT).toHaveLength(33))
   it.each(BLOCK_CONTEXT.map(([name, text, visible]) => [name, text, visible] as const))(
     '%s',
     (_, text, visible) => {

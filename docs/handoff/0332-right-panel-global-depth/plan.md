@@ -2079,6 +2079,71 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n -H '$
 - 같은 축: D-6은 verify 2 D-4와 같은 "ΔV6 자리에 직접 좌표 없음" 축이다 — 구현자 ⑦ 잔여로 남긴 범위에서 나왔다.
 - ⑦ 전수 잔여가 네 번째 impl 턴에도 남았다.
 
+## [구현자 기입] r5 — verify 4 FAIL 정정 (닫는 중 층 유지 · 검색 시 확대 뷰어 pop · 패널 실측 폭 · 상세 머리 항 · 색 우선순위) (Claude — 사용자 지시 `/handoff-impl 331 332`)
+
+### 설계 리뷰
+- 판정: verify 4 BLOCKING 다섯(V4-D8~D12)을 좌표로 닫았다 — 제품 코드 변경 0, 테스트 6파일(신규 1 · 수정 5). plan 규범 행 변경 없음. 리뷰는 verify 4 §7 결론대로 round 59가 그 리뷰라 새로 하지 않았다.
+- 불변식: “§10 자리 문장의 항마다 그 항의 운반 값을 바꾸면 red가 되는 직접 좌표가 있고, 그 좌표의 입력은 변이 값과 구별된다”. D-10은 좌표가 있었는데 fixture 폭이 변이 상수와 같은 360이었다(운반 값이 고정값과 구별되지 않음) — 같은 축으로 D-12(섞인 색 입력 없음)·D-11(아이콘·보조 줄 항 단언 없음)을 함께 닫았다.
+- 형제: D-12는 빨강↔노랑만이 아니라 순서의 인접 쌍 셋(빨강>노랑 · 노랑>초록 · 초록>회색)을 양방향 입력으로 닫았다. D-11 ③은 `연결 방식` 항이 있을 때·없을 때 둘. D-11 ④는 맞바꿈과 한쪽 고정 둘. D-8은 닫는 중 유지와 전환 끝 해제 둘. D-9는 확대 조건(`expanded`) 대조 입력(확대 안 한 뷰어는 남음)을 더했다.
+- C17-1m(`meta={[] && [...]}`)은 `동치`다 — `[]`는 truthy라 `[] && x`가 `x`다. 원 변이가 흉내 내던 실수(보조 줄 날짜를 비움)를 `meta={[]}`(R5-C17-1m2)·날짜 라벨 제거(R5-C17-1m3)로 재앵커했다.
+
+### 강제 지점 전수 (§10 대조)
+
+| EP | §10이 적은 지점 | 닫은 지점 | 자리별 oracle 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| EP-5 ② (VP-05) | 닫는 중 마지막 층 유지 · 전환 끝 해제 | 2/2 | `RightPanelFrame.transition.test.ts` `EP-5 keeps the last layer mounted while closing and drops it after the transition`(닫기 직후 `closing` · 층 1개 `inert` · 200ms 뒤 0개) | — |
+| EP-10 ⑤ (VP-20) | `RightPanelFrame.tsx` 검색 시 확대 뷰어 pop | 1/1(조건 2분기) | 같은 파일 `EP-10 search pops an expanded artifact viewer`([tile, artifact] → [tile]) · `EP-10 search keeps an unexpanded artifact viewer`(대조) | — |
+| EP-14 ③ (VP-28) | `SidePaneSlot` 폭 = 안쪽 내용 실측 폭(첫 측정 · 크기 변화 추적) | 2/2 | `SidePaneSlot.interaction.test.ts` 기존 4케이스(폭 432) · `follows the measured content width`(288 → `ResizeObserver` 뒤 512) | — |
+| EP-17 ① (VP-35) | 스킬 `icon=doc` · `meta=[마지막 수정일]` | 2/2 | `SkillDetail.render.test.ts` `renders the shared plugin detail header …`(`data-icon` `doc` · 보조 줄 1항 · `마지막 업데이트 … 2026`) | — |
+| EP-17 ③ (VP-35) | 내장 `meta=[종류, 점+글, 연결 방식?]`의 `연결 방식?` 항 | 1/1(있음·없음) | `ProviderDetail.render.test.ts` `adds the active auth method as the last meta item`(3항 · `PAT(으)로 연결됨` / 이력 없음 2항) | — |
+| EP-17 ④ (VP-35 · D-022) | 네이티브 `icon=mcp\|electricalServices` | 1/1(두 종류) | 신규 `NativeResourceDetail.render.test.ts` `native %s detail header icon is %s`(mcp → `mcp` · plugin → `electricalServices` · 보조 줄 1항) | — |
+| EP-18 ① (VP-36 · D-024) | 우선순위 빨강 > 노랑 > 초록 > 회색 | 3/3(인접 쌍) | `connectionTone.test.ts` `connectionTone(status %s, observed %s) → %s` 6행(쌍마다 양방향) | — |
+
+- 검산: 자리·항 12 · 닫음 12 · 남긴 곳 0(verify 4 D-8~D-12 범위). 그 밖 EP는 verify 4 §2·§7 좌표 유지.
+
+### 이번 라운드 수정의 잠금
+- 판정: `impl-r5/sweep-r5.jsonl` 19변이 — red 18 · `동치` 1(R5-C17-1m, 기대 green 일치) · 원복 확인 “모든 파일 원문 그대로”. `impl-r5/rerun-r5.jsonl`(verify 4 고장 이력 중 이번 diff가 닿은 oracle 파일의 자리 33행, verify 4 oracle 그대로) RERUN_OBS.
+
+| 묶음 | 변이 | 결과 |
+|---|---|---|
+| 인용 변이(verify 4) — VP-05b-u · E10-5 · C14-d · C17-1i · C17-3m · C17-4i · C18-1r | 7 | red 7(좁은 oracle) |
+| 인용 변이 C17-1m | 1 | `동치`(171 green — 설계 리뷰) → 재앵커 R5-C17-1m2 · 1m3 red 2 |
+| 새 좌표 민감도 — 고정 폭 432(C14-d432) · 크기 변화 관측 제거(C14-obs) · 첫 측정 제거(C14-init) · 전환 끝 해제 제거(D8-release) · 확대 조건 제거(E10-5c) · `연결 방식` 항 제거(C17-3n) · 아이콘 한쪽 고정(C17-4f) · 노랑↔초록(C18-ag) · 초록↔회색(C18-gs) | 9 | red 9 |
+| verify 4 `잡음` 재실행(④) | 33 | RERUN_ROW |
+
+- 검산: 선택 증거 VP-05 1(등록 “즉시 unmount” = VP-05b-u) · 인용 변이 8(VP-05b-u는 겹침 — E10-5 · C14-d · C17-1i · 1m · 3m · 4i · C18-1r) · 새 oracle 9(위 민감도) · sweep 12(§10 자리·항 — S/N 12/12, 인용·민감도 행과 겹침) + 재앵커 2 + 재실행 33 = 표 행 52(겹침 제외 spec 19 + 33).
+- 덮개 회귀: 장치 교체 없음. `SidePaneSlot.interaction.test.ts` fixture 폭을 360 → 432로 바꿨다 — 그 파일을 oracle로 쓰던 verify 4 C14-a·b·c·e는 재실행에서 RERUN_C14.
+- 남긴 항목: 없음(verify 4 §7 ⑦ 전수 잔여 0 · 이번 범위 S/N 12/12).
+
+### Product/UX 파생 검토
+- 해당 없음 — 제품 코드 변경 0. 닫는 중 내용 유지 · 검색 시 확대 뷰어 닫기 · 실측 폭 · 상세 머리 · 색 우선순위의 현재 동작은 그대로이고 이제 좌표로 잠긴다.
+
+### 놓친 잠재 문제 + 대응
+| 발견 | 분류 | 처리 |
+|---|---|---|
+| `SidePaneSlot` 좌표의 fixture 폭(360)이 변이 상수와 같았다 — 좌표가 있어도 운반 값을 구별하지 못했다 | 구현 세부(입력 값 선택) | 432로 바꾸고 다른 폭 케이스를 더함 |
+| verify 4 C17-1m은 동작이 같은 변이였다 | 기록(`동치`) | 설계 리뷰 · 재앵커 2 red |
+| `RightPanelFrame.transition.test.ts`가 `ArtifactViewer`를 mock한다 | 구현 세부 | 뷰어 내용은 EP-10 ⑤ path 구성요소가 아니다(판정 = 스택 pop) |
+
+### 설계 대비 명시적 차이
+- 없음.
+
+### 구현 보고
+| 항목 | 내용 |
+|---|---|
+| 변경 파일 | 테스트만: 수정 `rightpanel/RightPanelFrame.transition.test.ts`(D-8 · D-9 3케이스) · `shared/ui/SidePaneSlot.interaction.test.ts`(D-10) · `skills/components/customize/SkillDetail.render.test.ts` · `ProviderDetail.render.test.ts`(D-11) · `skills/lib/connectionTone.test.ts`(D-12) · 신규 `skills/components/customize/NativeResourceDetail.render.test.ts`(D-11 ④). spec·결과 `impl-r5/` |
+| 실행 명령 | 0331 r4와 같은 트리·같은 실행 |
+| 관측한 게이트 산출 | GATE_OBS |
+| 추가·수정 테스트의 subtree 규칙 | 6파일 — `check-test-budgets` OK · unit 풀 가드 위반 0 · `dom.advance(200)`은 가짜 시계 · `ResizeObserver`는 `vi.stubGlobal`(파일 `afterEach`의 `vi.unstubAllGlobals`) |
+| V-pair 자기확인 | `SELF_PASS`: VP-05(D-8) · VP-20(D-9) · VP-28(D-10) · VP-35(D-11) · VP-36(D-12) — 위 좌표. VP-14 · VP-10(BLOCKED_BY VP-05)은 root가 닫혀 verify 판정을 따른다 |
+| AC 자기보고와 합계 | AC5 ✅(D-8) · AC14 ✅(D-9) · AC16 ✅(D-10) · AC22 ✅(D-11) · AC23 ✅(D-12). 이번 범위 ✅ 5 · ⚠️ 0 · ❌ 0 = 총 5. 전체 합계는 verify 판정을 따른다 |
+| 대상 커밋 | `(r5 구현 — 좌표는 INDEX)` |
+
+### Review Signals — 사실만
+- 라운드 5 · impl 턴 `r5`(Claude — 비기능 정정). verify 4(FAIL, round 59 정정 포함) 뒤.
+- 같은 축: D-8~D-12는 verify 3 D-6과 같은 “잔여로 남긴 열거 자리에 좌표가 없다” 축이다. D-10은 좌표는 있었으나 입력 값이 변이 상수와 같았다(§2 “운반 값을 구별되게 준다”).
+- 환경: root 컨테이너 Claude CLI 실패(같은 서명) · OpenCode CLI 없음.
+
 ## [검증자 기입] 파생 이슈
 
 | # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |

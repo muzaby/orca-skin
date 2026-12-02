@@ -1638,6 +1638,12 @@ D-039는 §3 Decision Ledger에 있다. AC 분모 21 그대로(AC2‴ → AC2⁗
 
 ## [구현자 기입] 설계 리뷰
 
+### r4 · verify 3 FAIL 정정 — L2 “하나”·“맨 앞” 항 입력 (Claude — 사용자 지시 `/handoff-impl 331 332`)
+
+- 판정: verify 3 BLOCKING D-10을 입력으로 닫았다 — 제품 코드 변경 0, 테스트 1파일(`visibleText.test.ts`). plan 규범 행 변경 없음.
+- 불변식: “규칙 칸의 항마다 그 항을 가르는 입력이 있다”. L2 규칙 칸 “글 맨 앞 U+FEFF 하나”는 항이 둘(맨 앞 · 하나)인데 입력 3개가 모두 BOM 하나였다 — “하나”(D-10)만이 아니라 “맨 앞”도 표 입력이 없었다(verify 3 X3-bom-any red는 넓은 oracle의 퍼징이 잡음).
+- 입력 칸이 규칙 칸보다 좁은 경우라 규칙 칸을 따라 입력을 더했다(선조치 후 보고) — §28-D 입력 칸 “L2 3”과 `covers 30 branch inputs`는 이제 L2 6 · 33입력이다. plan §28-D·§28-G 검산 줄(“L2 3 … = 30입력”)은 규범 행이라 고치지 않았다 — 설계 턴에 반영할 것.
+
 ### r3 · ΔV11 (Claude — 사용자 지시 `/handoff-impl 331 332`, 그 전에 `handoff-review` round 58)
 
 - 판정: §28-G 인계 전부를 구현했다 — `visibleText.ts` `hasVisibleText`를 §28-E 상태기계(`start`·`paragraph`·`definition`·`code`, 줄 끝 LF·CRLF·CR, 맨 앞 BOM)로 바꾸고, L1~L9 30입력 · AC2⁗ 10입력 · 렌더러 대조 확장 3묶음(L 입력 · 여러 줄 곱 · 시드 퍼징 50,000)을 더했다. 제품 코드 변경은 `hasVisibleText` 하나다.
@@ -1673,6 +1679,16 @@ D-039는 §3 Decision Ledger에 있다. AC 분모 21 그대로(AC2‴ → AC2⁗
 - EP-6에서는 같은 페인트의 DOM 글자 위치와 실제 글을 함께 비교했다. EP-12에서는 첫 화면의 하단과 캐시 재검증 뒤의 하단 이동을 따로 관측했다. 세부 측정은 아래 이력 표에 있다.
 
 ## [구현자 기입] 강제 지점 전수 (§10 대조)
+
+### r4 · EP-24 ①″ L2 항 둘
+
+판정: L2 2항 2/2 닫음 · 남긴 곳 0(L2 한정). 그 밖 분기 L1·L3~L9는 r3 좌표 유지(verify 3 R3-* red).
+
+| 항 | 구현 자리 | 좌표(`visibleText.test.ts` `EP-24 ①″ block context (0331 D-039)`) | 변이 |
+|---|---|---|---|
+| 하나 | `hasVisibleText` 입구 `source.startsWith(BOM) ? source.slice(BOM.length)` | `L2 only one leading BOM is dropped before code`(`\ufeff\ufeff\t&nbsp;` → 숨김) · `… before a definition`(`\ufeff\ufeff[a]: x` → 보임) | R4-L2-bom-all red(2 failed) · X3-bom-all red(넓은 oracle 3 failed) |
+| 맨 앞 | 같은 자리 `startsWith` | `L2 a BOM after the first line is kept`(`\u200b\n\n\ufeff\t&nbsp;` → 숨김) | R4-L2-bom-any red(1 failed) |
+| (BOM 처리 전체) | 같은 자리 | 기존 L2 3입력 | R4-L2-none red(3 failed) |
 
 ### r3 · ΔV11 EP-24 ①″(L1~L9) · AC2⁗
 
@@ -1962,6 +1978,20 @@ Electron DOM의 실제 수량 검사를 추가하자 프레임 사이에서 일�
 
 ## [구현자 기입] 이번 라운드 수정의 잠금
 
+### r4 · L2 항 sweep 2/2 · 변이 4
+
+판정: `impl-r4/sweep-r4.jsonl` 4변이 4 red · 원복 확인 “모든 파일 원문 그대로”.
+
+| 묶음 | 변이 | 결과 |
+|---|---|---|
+| 인용 변이 X3-bom-all(verify 3 D-10, 넓은 oracle `shared/markdown`+`features/chat`) | 1 | red(3 failed / 5,791) |
+| L2 항 sweep — “하나”(R4-L2-bom-all) · “맨 앞”(R4-L2-bom-any) | 2 | red 2(좁은 oracle `-t 'block context'`) |
+| L2 처리 제거(R4-L2-none) | 1 | red |
+
+- 검산: 선택 증거 0(새로 `SELF_PASS`로 올린 pair 없음) · 인용 변이 1(X3-bom-all) · 새 oracle 0 · sweep 2(S/N 2/2 — L2 항 둘) + 처리 제거 1 = 표 행 4.
+- **남긴 항목(⑦ 전수 잔여, verify 3 §⑦ 목록 그대로)** — 이 항목이 걸린 pair는 `SELF_PASS`로 적지 않는다.
+- 덮개 회귀: 장치 변경 없음(입력 3개·개수 단언 추가뿐). 이번 diff가 닿은 oracle 파일의 verify 3 `잡음` 행(V3-V7-61a·b · X3-lastIndex · X3-bom-any · R3-L* — 모두 `visibleText.ts`)은 같은 파일 green 기준에서 R4-* 변이가 같은 자리를 다시 red로 본다. 파일 전체 2,226케이스 green.
+
 ### r3 · sweep 9분기 + 선택 증거 · 변이 20 + r2 재실행 47 · ⑦ 전수 잔여 남음
 
 판정: ΔV11이 열거한 항목은 전부 잠겼다 — `impl-r3/sweep-r3.jsonl` 20변이 20 red, `impl-r3/sweep-r2-rerun.jsonl`(r2 최종 spec 47) 43 red · SKIP 4(원문이 D-039로 바뀌어 재앵커). 원복 확인 "모든 파일 원문 그대로" 두 번. **verify 2 §1 ⑦ 전수 잔여는 이번 턴에도 돌리지 않았다** — 아래 "남긴 항목".
@@ -2057,6 +2087,10 @@ Electron DOM의 실제 수량 검사를 추가하자 프레임 사이에서 일�
 
 ## [구현자 기입] Product/UX 파생 검토
 
+### r4
+
+- 해당 없음 — 제품 코드 변경 0. BOM 둘·중간 BOM 입력의 판정은 이미 맞았고(verify 3 D-10 재현) 이제 입력으로 잠겼다.
+
 ### r3
 
 - D-039: CR 줄 끝 레이블·꺾쇠, 들여쓴 코드 블록 안 엔티티(`\t&nbsp;`), BOM 뒤 코드 블록은 이제 Code·Work 세그먼트와 메모 점을 만든다 — 렌더되는 글이 사라지지 않는다. CRLF 정의 줄·문단 이어진 들여쓴 엔티티처럼 렌더 출력이 없는 글은 그대로 숨는다.
@@ -2100,6 +2134,13 @@ Electron DOM의 실제 수량 검사를 추가하자 프레임 사이에서 일�
 | 늦은 응답 | 검색 종료·세션 전환·재진입과 같은 커서 중복 호출을 store 및 IPC로 확인했다. |
 
 ## [구현자 기입] 놓친 잠재 문제 + 대응
+
+### r4
+
+| 발견 | 분류 | 처리 |
+|---|---|---|
+| L2 “맨 앞” 항도 표 입력이 없었다(퍼징만 잡음) | 이행(구현 세부 — 입력 칸 < 규칙 칸) | 입력 1개 추가 · R4-L2-bom-any red |
+| plan §28-D 입력 수 “L2 3 … 30입력”이 이제 실제(L2 6 · 33)와 다르다 | plan 사본 갱신 필요 | 설계 턴에 반영 — 이번 커밋은 규범 행을 바꾸지 않는다 |
 
 ### r3
 
@@ -2160,6 +2201,18 @@ Electron DOM의 실제 수량 검사를 추가하자 프레임 사이에서 일�
 `unitFloor`는 5번째 그룹의 전체 행을 집계하는 대신 바로 앞 턴을 찾는 제한된 색인 검색을 쓴다. 단위 하한과 wire 커서는 그대로다. 큰 파일의 접힌 헤더는 diff 본문 모델 전체 대신 줄 수만 돌려주는 계산 요청을 쓴다. UI 모델은 실제 워커 응답 후 갱신된다. 만료(세션·발행 세대), 공유(커서 하한·문서 리스), 재진입(동일 커서·동시 본문), 무효화(선택·문서 교체)의 구별 입력은 위 두 담당 표에 기록했다.
 
 ## [구현자 기입] 구현 보고
+
+### r4 · verify 3 FAIL 정정
+
+| 항목 | 내용 |
+|---|---|
+| 변경 파일 | 테스트만: `shared/markdown/visibleText.test.ts`(L2 입력 3 · 개수 단언 33). spec·결과 `impl-r4/` |
+| 실행 명령 | 0332 r5와 같은 트리·같은 실행 — `app/`: 가드 6종 · `npm run lint` · `npm run typecheck` · 필터 없는 `./node_modules/.bin/vitest run` · `node --test scripts/*.test.mjs` · `npx electron-vite build && node scripts/smoke-hosts.mjs && node scripts/smoke-preload.mjs out/preload` |
+| 관측한 게이트 산출 | GATE_OBS |
+| 추가·수정 테스트의 subtree 규칙 | 1파일 — `check-test-budgets` OK · unit 풀 가드 위반 0(시간 값 없음) |
+| V-pair 자기확인 | VP-61″ L2 항 `SELF_PASS`(R4-L2-* red) — pair 전체는 r3 L1·L3~L9 좌표와 합쳐 ΔV11 열거 기준 닫힘. ⑦ 잔여가 걸린 pair는 `SELF_BLOCKED` |
+| AC 자기보고와 합계 | AC2⁗ ✅(L2 항 둘 포함) · AC14′ ⚠️(이연). ✅ 20 · ⚠️ 1 · ❌ 0 = 총 21(분모 변경 없음 — r3와 같음) |
+| 대상 커밋 | `(r4 구현 — 좌표는 INDEX)` |
 
 ### r3 · ΔV11
 
@@ -2240,6 +2293,12 @@ Electron DOM의 실제 수량 검사를 추가하자 프레임 사이에서 일�
 | 대상 커밋 | `(r1.3 구현 — 좌표는 INDEX)` |
 
 ## [구현자 기입] Review Signals — 사실만
+
+### r4
+
+- 라운드 4 · impl 턴 `r4`(Claude — 비기능 정정). verify 3(FAIL) 뒤.
+- 같은 축: D-10은 D-6·D-9와 같은 판정 전처리 축(보이는 쪽 오판). 규칙 칸 한 문장에 항이 둘인데 입력이 한 항만 덮었다 — r3 sweep은 “BOM 처리 제거” 한 변이로 L2를 닫았다고 셌다(항마다 변이를 심지 않음).
+- ⑦ 전수 잔여는 verify 몫(round 59)이라 이번 턴도 돌리지 않았다.
 
 ### r3
 

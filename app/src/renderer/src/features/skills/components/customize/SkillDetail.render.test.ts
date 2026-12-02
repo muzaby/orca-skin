@@ -70,4 +70,8 @@ it('renders the shared plugin detail header with switch, kebab and date', () => 
   expect($('[data-plugin-detail-actions] [role=switch]')).toHaveLength(1)
   expect($('[data-plugin-detail-actions] [aria-label]').length).toBeGreaterThanOrEqual(2)
   expect($('[data-plugin-detail-meta]').text()).toContain('2026')
+  // verify 4 D-11 — EP-17 ①: skill row icon, and the meta line is exactly [last-updated date].
+  expect($('[data-plugin-detail-icon] svg').attr('data-icon')).toBe('doc')
+  expect($('[data-plugin-detail-meta]').children()).toHaveLength(1)
+  expect($('[data-plugin-detail-meta]').text()).toMatch(/^마지막 업데이트 .*2026/)
 })
