@@ -8,15 +8,15 @@
 | 항목 | 값 |
 |---|---|
 | slug | `0331-transcript-feedback-followup` |
-| 작성자 | Claude Code (V1·ΔV3·ΔV4·ΔV6·ΔV7·ΔV8·ΔV9) · Codex (ΔV1·ΔV2·ΔV5) |
-| 일자 | 2026-11-26 · ΔV5·ΔV6 2026-11-27 · ΔV9 2026-11-29 |
+| 작성자 | Claude Code (V1·ΔV3·ΔV4·ΔV6~ΔV10) · Codex (ΔV1·ΔV2·ΔV5) |
+| 일자 | 2026-11-26 · ΔV5·ΔV6 2026-11-27 · ΔV9 2026-11-29 · ΔV10 2026-12-02 |
 | 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0332 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) · 50ms 예산 이연 사용자 결정(2026-11-29, §26) |
-| 상태 | plan/READY (ΔV6~ΔV9) · ΔV7·ΔV8은 r1.5, ΔV6은 r1.6으로 구현됐다 · ΔV9(§26)는 규범 변경만 — 구현 없음, 다음은 verify · 라운드 1. 자기보고는 이력이며 독립 검증 횟수는 0이다. |
+| 상태 | plan/READY (ΔV10 — §27 · verify 1 PLAN_GAP 정정 · 다음 구현 r2) · 직전 plan/READY (ΔV6~ΔV9) · ΔV7·ΔV8은 r1.5, ΔV6은 r1.6으로 구현됐다 · ΔV9(§26)는 규범 변경만 — 구현 없음, 다음은 verify · 라운드 1. 자기보고는 이력이며 독립 검증 횟수는 0이다. |
 | V mode | `Delta V` |
 | 기준 V | 0331 V1 + ΔV1~ΔV4 · ΔV4 설계 `4fbe492c` · 구현 근거 `98381394` |
-| 이번 V revision | `ΔV9` · AC14′의 50ms 예산을 휠 처리·컴포지터 렌더링 전환 뒤로 이연(사용자 결정, §26). 직전 `ΔV8`(§25) · `ΔV7`(§24) · `ΔV6`(§23) · `ΔV5`(§22) |
-| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6 + ΔV7 + ΔV8 + ΔV9` |
-| 기준 트리 | ΔV9: r1.6 구현(좌표 — 검증자 기입). ΔV6: `c052c301`(r1.4 통합 결과). ΔV5: `98381394`. V1의 기준은 `18b5d5f`이다. |
+| 이번 V revision | `ΔV10` · verify 1 PLAN_GAP 정정 — EP-1 자리 재열거 · 링크 정의 레이블 규칙 · 레인 로그 키 · P2 기본 스크롤(§27). 직전 `ΔV9` · AC14′의 50ms 예산을 휠 처리·컴포지터 렌더링 전환 뒤로 이연(사용자 결정, §26). 직전 `ΔV8`(§25) · `ΔV7`(§24) · `ΔV6`(§23) · `ΔV5`(§22) |
+| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6 + ΔV7 + ΔV8 + ΔV9 + ΔV10` |
+| 기준 트리 | ΔV10: `021653a`(앱 = r1.6 + 0332 r1.7 + 0335). ΔV9: r1.6 구현(좌표 — 검증자 기입). ΔV6: `c052c301`(r1.4 통합 결과). ΔV5: `98381394`. V1의 기준은 `18b5d5f`이다. |
 
 # Part I — Product & UX Contract
 
@@ -90,6 +90,8 @@
 | D-034 | Work 펼침 목록의 메모 점은 보이는 메모 글이 있을 때만 있다 — 보이는 글 판정은 공백·보이지 않는 서식 문자·공백 엔티티·링크 참조 정의만의 글을 빼고(정본 `shared/markdown/visibleText.ts`, 65,536자 초과 판정도 같은 글자 규칙), 워커를 기다리는 4,000자 초과 메모는 원문을 보인다. 상세 §24-B | “dot 아이콘이 섞여 출력 … 노트 출력이 실패한 케이스일 수 있으니 … 수정하라” — 공백 아닌 보이지 않는 메모 3형태 실측(§24-A) | 사용자 추가 요청 2026-11-27 + 조사 | ACTIVE | D-003 보완 |
 | D-035 | 렌더러(창·계산 워커·Markdown 워커)는 `decode-named-character-reference`를 DOM 없는 판으로 해석한다 — dev·사전 번들·빌드 모두, renderer `resolve.alias` 하나로. 상세 §25-B | “디코딩을 할 워커가 뜨기 전에 죽었다” — `index.dom.js` 최상위 `document.createElement('i')`(§25-A) | 사용자 확인 + 재현 2026-11-27 | ACTIVE | ΔV6 D-032 유지 |
 | D-036 | AC14′의 렌더러 50ms 예산(B1~B5 × 두 화면 × 3회에서 장기 작업 0건)을 이 handoff의 완료 조건에서 뺀다. 휠 처리·컴포지터 렌더링 전환 뒤 새 handoff에서 다시 시도한다. 큰 본문의 정상 Markdown·완료·선택·검색 계약과 D-025·D-028의 분할·전송은 그대로이고, 장기 작업은 행마다 관측값으로 남긴다 | “331 332에서 만족하지 못하는 부분은 추후 휠처리및 컴포지터 렌더링으로 전환 후 다시 시도하겠다.” §22-B의 “50ms 문턱을 바꾸려면 별도 명시 승인”이 이 결정이다 | 사용자 결정 (2026-11-29) | ACTIVE | AC14′ → AC14″(§26) |
+| D-037 | §21-B P2의 당김 열기는 그 휠 입력의 기본 스크롤을 막지 않는다 — 휠 리스너는 passive다. 당김 높이·스피너·P3~P9는 그대로 | 0335 D-001(사용자 1턴 “스크롤이 메인 스레드를 거치게 하는 모든 원인을 제거”)이 취소 가능한 휠 리스너와 `preventDefault`를 없앴고, 0335 D-009가 “0331 P2 ‘기본 스크롤 막음’ 대체(0331 재개 때 반영)”를 적었다. 최상단에서 위쪽 휠은 스크롤할 곳이 없다 | 형제 handoff 결정(0335 D-001·D-009) — 보드 비고 “재개 때 정정” | ACTIVE | §21-B P2 “그 입력의 기본 스크롤 막음” · EP-16 ① |
+| D-038 | 레인 실패 기록의 반복 억제는 직전 기록과 사건·요청 종류·사유가 모두 같고 60초 안일 때만이다 — 셋 중 하나라도 다르면 기록한다 | D-032 ③ “레인·종류·사유로 기록한다(같은 사유 연속은 1분에 1줄)”는 억제 키에 종류가 드는지 적지 않았다(verify 1 D-5). 종류가 다른 실패를 억제하면 다른 기능이 같은 사유로 실패하는 것이 로그에서 사라진다 | 설계자 (verify 1 D-5 채택, §27) | ACTIVE | D-032 ③ 보완 |
 
 ### 갱신 메모
 
@@ -107,6 +109,7 @@
 - **ΔV6 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-029↔AC18 · D-030↔AC3″·AC19 · D-031↔AC3″ · D-032↔AC20·AC3″(g) · D-033↔AC10″ · D-010↔AC18(연속 ‘응답 중단’ 간격)·AC9″(회귀). D-011은 SUPERSEDED라 대조 대상 아님. AC 분모 17 → 20.
 - ΔV7 추가 결정: D-034. **ΔV7 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-034↔AC2″ · D-003↔AC2″(공백 입력 유지) · D-002↔VP-63(묶음 회귀) · D-009↔AC2″ ③. AC 분모 20 그대로.
 - ΔV8 추가 결정: D-035. **ΔV8 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-035↔AC21 · D-032↔AC20(유지). ΔV6 §23-F WU-0의 계기는 §25가 닫는다. AC 분모 20 → 21.
+- ΔV10 추가 결정: D-037(0335 D-001·D-009 반영) · D-038(설계자 — verify 1 D-5 채택). **ΔV10 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-034↔AC2‴(정의가 아닌 줄은 보이는 글 — “렌더되는 글은 사라지지 않는다”를 입력으로 고정) · D-003↔AC2‴(공백 입력 유지) · D-037↔AC5″·AC16(P2 기대값에서 기본 스크롤 막음만 빠짐) · D-038·D-032↔AC20(억제 키). AC 분모 21 그대로.
 - ΔV9 추가 결정: D-036(사용자 결정 변경 — 50ms 예산 이연). **ΔV9 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-036↔AC14″ · D-025·D-028↔AC14″(분할·전송 유지 — 판정에서 빠지는 것은 장기 작업 수뿐) · D-009↔AC14″(원문 대체 0 유지). AC 분모 21 그대로.
 
 ## 4. 요구 비판적 검토
@@ -253,7 +256,7 @@
 | VP-14 | AR-01 ↔ IT-01 | REQUIRED | 창 transport → data handler → 색인 | `history-port.integration.test.ts` 신규 `AC7 five-turn unit over the history port`(zod 왕복 · `withinUnit` 커서 왕복 · 위조 커서 `invalid`) | required — `readCursor`의 하한 검사 제거 변이(위조 하한 입력 red) | EP-7 |
 | VP-15 | AR-02 ↔ IT-02 | REQUIRED | store ↔ port | `history-search.test.ts` 신규 `AC7 search view top reads a five-turn unit` · VP-13 좌표 | not selected | EP-3 · EP-7 |
 | VP-16 | AR-03 ↔ IT-03 | REQUIRED | `computeClient` → 워커 → 결과 | `shared/compute/client.test.ts` 신규 `AC8 markdown result carries hast for an oversized block`(실제 워커 처리기 · 결과 크기 계산 `resultSize`) | not selected | EP-8 |
-| VP-17 | MD-01 ↔ UT-01 | REQUIRED | `segmentForPart`·`messageSegments`·`segmentCache` | `parts.test.ts` 신규 `D-003 whitespace text is transparent`(분기 3: 앞 text → 이어붙임 원문 보존 · 앞 tools → 0 · 앞 없음 → 0) · `segmentCache.test.ts` 신규 `D-003 incremental equals messageSegments with whitespace parts`(무작위 200열 대조) · `chatStore.liveSelectors.test.ts` 신규 `D-003 whitespace live text is not live` | required — 이어붙임 분기 제거 변이(“Hello\n\nWorld” 원문 red) | EP-1 |
+| VP-17 → **SUPERSEDED VP-17′(ΔV10 §27-F)** | MD-01 ↔ UT-01 | REQUIRED | `segmentForPart`·`messageSegments`·`segmentCache` | `parts.test.ts` 신규 `D-003 whitespace text is transparent`(분기 3: 앞 text → 이어붙임 원문 보존 · 앞 tools → 0 · 앞 없음 → 0) · `segmentCache.test.ts` 신규 `D-003 incremental equals messageSegments with whitespace parts`(무작위 200열 대조) · `chatStore.liveSelectors.test.ts` 신규 `D-003 whitespace live text is not live` | required — 이어붙임 분기 제거 변이(“Hello\n\nWorld” 원문 red) | EP-1 |
 | VP-18 | MD-02 ↔ UT-02 | REQUIRED | 블록 모델 전체·증분 | VP-01 좌표 + `blockModelCatchup.test.ts` VP-16에 메시지 경계 도구 열 생성 추가 | required — 증분 경로 한 곳만 병합하는 변이(EP-2 ③만 제거)가 VP-16 대조에서 red | EP-2 |
 | VP-19 | MD-03 ↔ UT-03 | REQUIRED | `HistoryEdge` | VP-04 좌표 | not selected | EP-4 |
 | VP-20 | MD-04 ↔ UT-04 | REQUIRED | 상단 판정·보정 | VP-05 좌표 + 신규 `TranscriptViewport.history.test.ts` `AC6 restores the anchor inside the measurement callback`(rAF 미호출 상태에서 scrollTop 보정 완료) | required — 보정 경로를 rAF로 되돌린 변이 | EP-5 · EP-6 |
@@ -373,7 +376,7 @@ part 순회 → 공백 text 투명 → Code 턴 단위 도구 병합 → ClaudeT
 
 | V node / pair | 계약/필드 | SSOT | 누가 | 언제 강제 (자리 목록 = 분모) | 자리 검색 명령 · 제외 줄(사유) | 실패 의미 |
 |---|---|---|---|---|---|---|
-| MD-01 / VP-17·VP-01·VP-02 · **EP-1** | 공백 text 투명: 공백뿐 text part는 앞 세그먼트가 text면 원문에 이어 붙고, 아니면 세그먼트를 만들지 않는다. live text 유무도 같은 판정 | `parts.ts` 판정 함수 1개(`hasSegmentText` = `text.trim() !== ''` + 이어붙임 분기) | 창 | 8자리 — ① `parts.ts:113` 판정 정의 ② `parts.ts:130` `messageSegments` 세그먼트 산출 ③ `parts.ts:133` 병합/새 세그먼트 분기 ④ `parts.ts:152` text 분기 ⑤ `segmentCache.ts:182` 증분 산출 ⑥ `segmentCache.ts:192` 증분 병합 ⑦ `chatStore.ts:3440` live text ⑧ `openCodeBlocks.ts:296` + `projection.ts:38`(OpenCode text 행·live — 한 자리 문장 2항) | `rg -n "hasSegmentText\|segmentForPart\(\|extendSegment\(" src/renderer/src --glob '!*.test.*' --glob '!*.testfixture.*'` → 14 · 제외 5: `chatStore.ts:85`·`openCodeBlocks.ts:16`·`projection.ts:2`(import) · `parts.ts:138`·`:146`(선언 — 규칙은 ③④가 운반) | 공백 text가 도구를 가르거나 빈 메모 점을 만든다. 이어붙임을 빼면 “Hello”+“\n\n”+“World”가 붙어 문단이 사라진다 |
+| MD-01 / VP-17·VP-01·VP-02 · **EP-1**(→ **EP-1′ ΔV10 §27-C**) | 공백 text 투명: 공백뿐 text part는 앞 세그먼트가 text면 원문에 이어 붙고, 아니면 세그먼트를 만들지 않는다. live text 유무도 같은 판정 | `parts.ts` 판정 함수 1개(`hasSegmentText` = `text.trim() !== ''` + 이어붙임 분기) | 창 | 8자리 — ① `parts.ts:113` 판정 정의 ② `parts.ts:130` `messageSegments` 세그먼트 산출 ③ `parts.ts:133` 병합/새 세그먼트 분기 ④ `parts.ts:152` text 분기 ⑤ `segmentCache.ts:182` 증분 산출 ⑥ `segmentCache.ts:192` 증분 병합 ⑦ `chatStore.ts:3440` live text ⑧ `openCodeBlocks.ts:296` + `projection.ts:38`(OpenCode text 행·live — 한 자리 문장 2항) | `rg -n "hasSegmentText\|segmentForPart\(\|extendSegment\(" src/renderer/src --glob '!*.test.*' --glob '!*.testfixture.*'` → 14 · 제외 5: `chatStore.ts:85`·`openCodeBlocks.ts:16`·`projection.ts:2`(import) · `parts.ts:138`·`:146`(선언 — 규칙은 ③④가 운반) | 공백 text가 도구를 가르거나 빈 메모 점을 만든다. 이어붙임을 빼면 “Hello”+“\n\n”+“World”가 붙어 문단이 사라진다 |
 | MD-02 / VP-18·VP-01 · **EP-2** | Code 투영: 한 화면 턴의 연속 assistant 메시지에서 보이는 내용 없이 이어지는 tools 세그먼트는 블록 1개(키 = 첫 도구 블록 키) | `claudeBlocks.ts` 턴 병합 함수 1개(신규 `mergeTurnToolRuns`) | 창 | 5자리 — ① `:901` 전체 재구성 메시지 루프 ② `:1198` 증분 추가 경로 ③ `:1387` 증분 앞삽입 경로 ④ `:559-566` 블록 gap(병합 블록 gap = 첫 블록 gap) ⑤ `registerToolOwners`(`:591-603`) 소유 블록 키 = 병합 블록 키(결과 갱신 제자리 경로 `updateToolBlockInPlace`) | `rg -n "buildCodeMessageBlocks\(\|registerToolOwners\(" src/renderer/src/features/chat/harnesses/claude/transcript/claudeBlocks.ts` → 8 · 운반 4(`:557`·`:901`·`:1198`·`:1387`) + 식 자리 ④ · 제외 4: `:491`·`:598`(선언) · `:673`·`:716`(Work — 이미 턴 단위, R2′) | 자동 연속 응답의 도구가 따로 그려진다. ⑤를 빼면 늦은 결과가 병합 블록을 갱신하지 못한다 |
 | SD-02 / VP-03·VP-13 · **EP-3** | 본문 참조는 버튼 없이 자동 요청 · 진행 중 스피너 · 실패만 재시도 버튼 · 세대 폐기 | `chatStore.ts` 자동 본문 함수(신규 `resolveDeferredBodies`) | 창 | 9자리 — ① `chatStore.ts:2646` `openHistoryBody`(요청·반영 — 검색 줄 `:2646,2662,2674,2675,2882`) ② 페이지 반영 지점마다 자동 시작(신규 — 검색 밖, `rg -n "^function (loadSession\|readPrevious\|readSearchEdge\|openSearchHit)" src/renderer/src/features/chat/store/chatStore.ts`로 4함수): `loadSession` · `readPrevious` · `readSearchEdge` · `openSearchHit` ③ `DeferredBody.tsx:6,16` 표시(스피너·오류·재시도) ④ `claude/transcript/Timeline.tsx:160` ⑤ `opencode/transcript/Timeline.tsx:181` ⑥ `UserMessage.tsx:28` | `rg -n "deferredBody\|DeferredBody\|openHistoryBody\|deferredBlock\|splitDeferred" src/renderer/src --glob '!*.test.*' --glob '!*.testfixture.*'` → 49 · 운반 10줄(①5·③2·④⑤⑥) · 제외 39: 형·보유·검증(`session-load.ts:127-130` · `chatReducer.ts` 13줄 · `heldParts.ts:102` · `deferredBody.ts:18-39` · `claudeBlocks.ts:2-5,498,621-631` · `openCodeBlocks.ts:2-5,318-334`) · import 4줄 — 참조 블록 생성은 그대로다 | 버튼이 남거나, 사용자가 누를 때까지 본문이 비어 있다 |
 | MD-03 / VP-04 · **EP-4** | 머리: ready·end·당김 문구 0 · loading 스피너만 · error 재시도 · 고정 높이 | `HistoryEdge.tsx` | 창 | 3자리 — ① `HistoryEdge.tsx:10-16` 문구 표(before·pull 키 삭제) ② `:36-42` end 문구 분기 ③ `:43-57` 버튼·스피너 분기(before 방향만 — after는 비변경) | `rg -n "historyBefore\|historyStart\|historyPull" src/renderer/src --glob '!**/resources/*'` → `HistoryEdge.tsx` 3 · i18n 키 `ko.ts:910-915`·`en.ts` 같은 키는 사용처 0이면 삭제 | 문구·버튼이 남거나 상태 전환이 글줄을 민다 |
@@ -685,7 +688,7 @@ data 색인 → history-page(5턴·withinUnit) → zod → transport → chatSto
 | # | 상태·사건 | 동작 | 화면 |
 |---|---|---|---|
 | P1 | 최상단 도달 · before = ready | F1로 이전 5턴 1회 요청(당김 없음) | 머리 슬롯 스피너 |
-| P2 | before = loading · `scrollTop = 0` · 상향 휠/트랙패드(`deltaY < 0`) | 당김 열기: 0 → 48px, 200ms ease-out · 그 입력의 기본 스크롤 막음 | 본문이 부드럽게 내려가고 당김 공간에 스피너(머리 스피너는 숨김) |
+| P2 | before = loading · `scrollTop = 0` · 상향 휠/트랙패드(`deltaY < 0`) | 당김 열기: 0 → 48px, 200ms ease-out · 그 입력의 기본 스크롤 막음 → **ΔV10 D-037**: 막지 않는다(passive — §27-E) | 본문이 부드럽게 내려가고 당김 공간에 스피너(머리 스피너는 숨김) |
 | P3 | 열림·유지 중 추가 상향 입력 | 높이 불변 · 요청 0(F5·F6) | 간격 유지 |
 | P4 | 열림·유지 중 입력 멈춤 | 높이 불변 | 간격 유지 |
 | P5 | before = end 또는 error · 상향 입력 | 당김 0 · 요청 0 | 변화 없음(error는 머리 ‘다시 시도’) |
@@ -747,7 +750,7 @@ data 색인 → history-page(5턴·withinUnit) → zod → transport → chatSto
 | MD-02 / VP-01′ · **EP-2′**(정의 — §20-F가 참조) | 한 화면 턴의 도구 묶음: Claude는 EP-2 규칙, OpenCode는 화면에 안 그리는 reasoning·공백 text로만 갈린 tools 세그먼트를 `groupTools` 전에 합친다(탐색만 묶는 규칙 유지) | 7자리 — EP-2 ①~⑤(5) + ⑥ `openCodeBlocks.ts:473` reasoning 건너뛰기(합침 경계에서 투명) ⑦ `openCodeBlocks.ts:487` `groupTools` 입력(합친 calls) | EP-2 명령 + `rg -n "seg.kind === 'reasoning'\|groupTools\(" src/renderer/src/features/chat/harnesses/opencode/transcript/openCodeBlocks.ts` → 2 | o2(숨은 reasoning)·o1(공백 text)에서 탐색 묶음이 갈린다 |
 | MD-11·MD-08 / VP-29′ · **EP-13′**(EP-13 대체) | EP-13 + 문서 분할 등록 + 인라인 커밋 분할 + 스트리밍 종료 표지 | 12자리 — EP-13 ①~⑩ + ⑪ `client.ts:450` `openDocument`(markdown 레인은 분할된 등록 단위만 받음 — 단위 > 8,000,000자는 등록 전 분할) ⑫ markdown 레인 등록 호출자의 분할: `VirtualMarkdownView.tsx:98`(`useComputeDocument`) · `WorkerMarkdownTail.tsx:41`(꼬리 문서) · 신규 완료 본문 블록 경로 | EP-13 명령 + `rg -n "openDocument\(\|useComputeDocument\(" src/renderer/src --glob '!*.test.*'` → 17 · 운반 3(`client.ts:450`·`VirtualMarkdownView.tsx:98`·`WorkerMarkdownTail.tsx:41`) + 신규 1 · 제외 14: `client.ts:84,147`(선언·레인 위임) · `useComputeDocument.ts:7,22`(공용 훅 — 호출자가 분할) · compute 레인(코드·diff) 10줄 `VirtualCodeView.tsx:149`·`useSmallDiffSyntax.ts:24`·`useDiffAxes.ts:36,44`·`DiffTable.tsx:207,357,366,367,385`·`FileDiffSection.tsx:349`(Markdown 아님 — 선언 경계) | 큰 문서가 영영 파싱되지 않거나 문단 하나가 창을 50ms 넘게 잡는다 |
 | AR-05 / VP-28′ · **EP-14′**(EP-14 대체) | 경로 2 × 경우 3 · 진단 로그 | 10자리 — EP-14 ①~⑦ + ⑧ `service.ts:268-270` `inspect` 분기 ⑨ `files.ts:209-225` `inspectOutputFile`(부모 = 임시 폴더 검사) ⑩ `infra/config/temp-path.ts:8-9` 임시 폴더 | EP-14 명령 + `rg -n "private inspect\(\|export async function inspectOutputFile\|export const getTemporaryFilesPath" src/main` → 3 | 일반 산출물 정상 파일을 못 열거나 불일치를 결함으로 오판한다 |
-| MD-10·SD-01 / VP-33·VP-35 · **EP-16** | P1~P9 · 소유 = viewport(당김·복귀·보정) · store(조회·중복·실패 1회) | 9자리 — ① 휠 `TranscriptViewport.tsx:732,735` ② 제스처 `historyGesture.ts:22,28` ③ 당김 상태 `TranscriptViewport.tsx:220,701,721-726,780`(구 당김 표시 → 상태 기계) ④ 당김 공간 렌더 `:938` 머리 영역 ⑤ 성공 같은 페인트 제거 — 앞삽입 캡처·복원(`:270-302`) ⑥ 실패 1회 통지 `chatStore.ts:2795`(before 방향만)·`:2851`·`:2863`·`:2874` ⑦ 토스트 제목 `shared/app-error.ts:4` `historyLoadFailed` + `ko`·`en` 문구 ⑧ 세션 전환 초기화 `TranscriptViewport.tsx:310` ⑨ 스피너 위치 `HistoryEdge.tsx:21,25,29,51` | `rg -n "pulling\|setPulling\|pullFrame\|consumedPull\|gesture\.wheel\|beforeState: 'error'\|\[stateKey\]: 'error'" src/renderer/src/features/chat --glob '!*.test.*'` → 24 + `rg -n "APP_ERROR_TITLES = \[" src/shared/app-error.ts` → 1 · 운반 24 · 제외 1: `TranscriptViewport.tsx:995`(아래 끝 — 비변경) | 당김이 접히거나 벌어지고, 성공 때 튀거나 실패 토스트가 없거나 겹친다 |
+| MD-10·SD-01 / VP-33·VP-35 · **EP-16** | P1~P9 · 소유 = viewport(당김·복귀·보정) · store(조회·중복·실패 1회) | 9자리 — ① 휠 `TranscriptViewport.tsx:732,735`(→ ΔV10 §27-E: passive 리스너의 당김 판정, `preventDefault` 없음) ② 제스처 `historyGesture.ts:22,28` ③ 당김 상태 `TranscriptViewport.tsx:220,701,721-726,780`(구 당김 표시 → 상태 기계) ④ 당김 공간 렌더 `:938` 머리 영역 ⑤ 성공 같은 페인트 제거 — 앞삽입 캡처·복원(`:270-302`) ⑥ 실패 1회 통지 `chatStore.ts:2795`(before 방향만)·`:2851`·`:2863`·`:2874` ⑦ 토스트 제목 `shared/app-error.ts:4` `historyLoadFailed` + `ko`·`en` 문구 ⑧ 세션 전환 초기화 `TranscriptViewport.tsx:310` ⑨ 스피너 위치 `HistoryEdge.tsx:21,25,29,51` | `rg -n "pulling\|setPulling\|pullFrame\|consumedPull\|gesture\.wheel\|beforeState: 'error'\|\[stateKey\]: 'error'" src/renderer/src/features/chat --glob '!*.test.*'` → 24 + `rg -n "APP_ERROR_TITLES = \[" src/shared/app-error.ts` → 1 · 운반 24 · 제외 1: `TranscriptViewport.tsx:995`(아래 끝 — 비변경) | 당김이 접히거나 벌어지고, 성공 때 튀거나 실패 토스트가 없거나 겹친다 |
 | SD-01 / VP-34 · **EP-17** | D-024 순서 | 4자리 — ① 하단 이동 드라이버(Claude `useScrollAnchor.ts:138` · OpenCode EP-12 이동 — 같은 공통 이동 함수) 일시정지·재개 ② 고정 앞삽입 분기 `TranscriptViewport.tsx:234,260,282,845,857` — 하단 이동 중이면 즉시 하단 점프가 아니라 L 앵커 ③ 보정 종료 콜백 `:295` → 재개 지점 ④ 취소 입력 `cancel()`(`:680-699`)·휠·키·pointerdown = 하단 추종 취소 | `rg -n "pinnedPrepend\|beginCorrection\(\|'smooth'" src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx src/renderer/src/features/chat/harnesses/claude/transcript/useScrollAnchor.ts src/renderer/src/features/chat/harnesses/opencode/transcript/ScrollController.tsx` → 8 · 운반 7 · 제외 1: `TranscriptViewport.tsx:98`(쓰기 함수 — EP-15 ①) | 하단 이동이 앞삽입을 덮어 읽던 줄이 튀거나 취소한 추종이 되살아난다 |
 
 - **선언 경계(ΔV4 추가)**: compute 레인(코드·diff) 문서의 32,000,000자 초과 등록(기존 `unavailable` 경로 — Markdown 아님) · 8,000,000자를 넘는 단일 블록의 조각 경계 인라인(§21-D) · 아래 끝(after) 당김(요구는 최상단) · 검색 보기 after 방향 실패 토스트(위쪽 실패만 D-022).
@@ -1012,7 +1015,7 @@ AC 검증 주의: AC18의 "자식 요소" 단언은 높이 > 0 양성 단언과 
 | VP-52 | AR-08 ↔ IT-08 | REQUIRED | 계산 클라이언트 회복 회차 → 소비처 14자리 | §23-E EP-23 소비처 표의 자리별 좌표(자리마다 "실패 → 원문/빈칸 → 회복 → 재요청 1회 → 결과 표시" · 회복 전 재요청 0) | required — 자리마다 회복 의존 제거 변이 1개(14개), 각 자리 좌표 red | EP-23 |
 | VP-53 | MD-13 ↔ UT-13 | REQUIRED | 블록 모델·`Timeline` | §23-E EP-20 자리별 좌표 | not selected — 자리별 양성·음성 입력 | EP-20 |
 | VP-54 | MD-06 ↔ UT-06 | REQUIRED (VP-22 대체) | 블록 gap·카드·행 클래스 | `claudeBlocks.test.ts` `AC10″ tool block gap is 8 on both sides`(text→tools 8 · tools→text 8 · tools→ask 8 · text→text 16 유지) · `ToolGroup` 렌더 `AC10″ group cards use the item gap` · `WorkActivity.render.test.ts` `AC10″ work rows use py-2`(3자리) | not selected | EP-10′ |
-| VP-55 | MD-14 ↔ UT-14 | REQUIRED | `createComputeClient` 레인 | `client.test.ts` 규칙 칸 분기 입력(§23-E EP-23 레인 표) | required — 대기 일정 상수 고정 변이(10초 단계 입력 red) | EP-23 |
+| VP-55 → **SUPERSEDED VP-55′(ΔV10)** | MD-14 ↔ UT-14 | REQUIRED | `createComputeClient` 레인 | `client.test.ts` 규칙 칸 분기 입력(§23-E EP-23 레인 표) | required — 대기 일정 상수 고정 변이(10초 단계 입력 red) | EP-23 |
 | VP-56 | MD-15 ↔ UT-15 | REQUIRED | `readDeferredParts` | 새 `deferredBody.test.ts` 분기 입력(§23-E EP-21·22) | not selected | EP-21 · EP-22 |
 | VP-57 | R-09 ↔ AT-09″ | REGRESSION | §22-A | VP-36~39 좌표 재실행 · `errorRun` 기존 fixture | not selected | EP-18(비변경) |
 | VP-58 | R-14 ↔ AT-14 | REGRESSION → **SUPERSEDED**(ΔV9 폐기, §26-C) | §22-B | VP-43 `--perf` 30창(레인·본문 경로 변경 영향) | not selected | EP-19(비변경) |
@@ -1077,7 +1080,7 @@ AC 검증 주의: AC18의 "자식 요소" 단언은 높이 > 0 양성 단언과 
 | 실패·거부 뒤 첫 성공 → 회복 회차 +1·알림 1회 | → `AC20 announces recovery once` |
 | 실패 없이 성공 → 회복 알림 0 | → 같은 테스트 대조 입력 |
 | 계산 오류 `ok:false` → 로그 1줄 · 실패 수 불변 | → `AC20 logs request errors without failing the lane` |
-| 같은 사유 연속 → 1분에 1줄 | 59,999ms·60,000ms → `AC20 throttles repeated reasons` |
+| 같은 사유 연속 → 1분에 1줄(→ **ΔV10 §27-E 대체 행 5분기**, D-038) | 59,999ms·60,000ms → `AC20 throttles repeated reasons` |
 | 10초 무응답 → 진단 1줄 · 작업 유지 | 9,999ms·10,000ms → `AC20 reports a slow job` |
 
 소비처 — 검색 `rg -n '(computeClient\(\)|client)\.request(<[^>]+>)?\(' app/src/renderer/src -g '!*.test.*' -g '!*.testfixture.*'` → 14줄 · 자리 14 · 제외 0. 규칙: 워커 원인으로 결과가 없거나 원문 폴백인 소비처는 레인 회복 회차가 바뀌면 1회 다시 요청한다. 취소·내용 변경은 기존대로다.
@@ -1155,7 +1158,7 @@ AC 검증 주의: AC18의 "자식 요소" 단언은 높이 > 0 양성 단언과 
 - 판정은 보수 쪽으로 닫는다: 목록에 없는 엔티티·정의 형태는 보이는 글로 본다(놓치면 지금처럼 점이 남을 뿐 글이 사라지지 않는다).
 - ①은 D-002·D-003과 같은 정본을 바꾸므로 Code 묶음(보이지 않는 글은 도구 묶음을 가르지 않는다)·실시간 표시·OpenCode에도 적용된다. 앞 세그먼트가 text면 원문에 이어 붙는 D-003 규칙은 그대로다.
 
-**AC2″** (CHANGED — AC2′ 대체, 공백뿐 text 입력과 공백 아닌 메모 점 유지는 그대로): Work 펼친 목록에서 다음 입력은 메모 행·점 0이고 `noteCount`에 들지 않는다 — 링크 참조 정의만 · `\u200b` · `\u2060\ufeff` · `\u00ad` · `&nbsp;` · `&#160; &#xA0;` · `&ZeroWidthSpace;`. 대조로 `visible note`·`` `&nbsp;` ``(인라인 코드)·`&amp;`·정의 + 본문 한 줄·`👍`은 메모 1이다. 4,000자 초과 메모는 워커 응답 전에도 메모 행에 원문 글자가 보이고(점과 같은 행), 응답 뒤 서식으로 바뀐다. 검증: 판정 단위 + 투영 단위 + 렌더 단위(워커 응답을 붙잡은 상태). AC 분모 20 그대로(CHANGED).
+**AC2″** (CHANGED — AC2′ 대체 → **AC2‴ ΔV10 §27-D**, 공백뿐 text 입력과 공백 아닌 메모 점 유지는 그대로): Work 펼친 목록에서 다음 입력은 메모 행·점 0이고 `noteCount`에 들지 않는다 — 링크 참조 정의만 · `\u200b` · `\u2060\ufeff` · `\u00ad` · `&nbsp;` · `&#160; &#xA0;` · `&ZeroWidthSpace;`. 대조로 `visible note`·`` `&nbsp;` ``(인라인 코드)·`&amp;`·정의 + 본문 한 줄·`👍`은 메모 1이다. 4,000자 초과 메모는 워커 응답 전에도 메모 행에 원문 글자가 보이고(점과 같은 행), 응답 뒤 서식으로 바뀐다. 검증: 판정 단위 + 투영 단위 + 렌더 단위(워커 응답을 붙잡은 상태). AC 분모 20 그대로(CHANGED).
 
 ### 24-C. V 변경 (ΔV7)
 
@@ -1170,8 +1173,8 @@ AC 검증 주의: AC18의 "자식 요소" 단언은 높이 > 0 양성 단언과 
 
 | Pair | left ↔ right | requiredness | production path | 직접 evidence oracle (자리별 좌표) | 선택적 적대 증거 | §10 |
 |---|---|---|---|---|---|---|
-| VP-60 | R-02 ↔ AT-02″ | REQUIRED (VP-02 대체 — 기존 좌표 유지) | 메시지 → `createWorkProjector` → `ActivityDisclosure` | `workActivity.test.ts` 새 `AC2″ invisible notes form no note between tools`(보이지 않는 입력 7종 각각 `noteCount` 0 · 대조 5종 각각 1) · `WorkActivity.render.test.ts` 새 `AC2″ renders no note dot for invisible text`(`[data-work-note]` 0) | not selected — 입력별 양성·음성 단언 | EP-24 ①② |
-| VP-61 | MD-01′ ↔ UT-01′ | REQUIRED (VP-17 연장) | `hasVisibleText`·`hasVisibleChar` → `hasSegmentText`·`ChunkedText` | 새 `shared/markdown/visibleText.test.ts`(입력 = §24-D EP-24 ①② 규칙 칸 분기 전부) · `parts.test.ts` 새 `D-034 invisible text is transparent like whitespace`(앞 text → 이어붙임 · 앞 tools → 없음) · `chunkedText` 단위 `D-034 hasContent ignores invisible characters` | required — `Cf` 항 제거 변이(`\u200b` 입력 red) · 엔티티 목록 제거 변이(`&nbsp;` red) · 정의 줄 규칙 제거 변이(정의만 입력 red) | EP-24 ①② |
+| VP-60 → **SUPERSEDED VP-60′(ΔV10)** | R-02 ↔ AT-02″ | REQUIRED (VP-02 대체 — 기존 좌표 유지) | 메시지 → `createWorkProjector` → `ActivityDisclosure` | `workActivity.test.ts` 새 `AC2″ invisible notes form no note between tools`(보이지 않는 입력 7종 각각 `noteCount` 0 · 대조 5종 각각 1) · `WorkActivity.render.test.ts` 새 `AC2″ renders no note dot for invisible text`(`[data-work-note]` 0) | not selected — 입력별 양성·음성 단언 | EP-24 ①② |
+| VP-61 → **SUPERSEDED VP-61′(ΔV10)** | MD-01′ ↔ UT-01′ | REQUIRED (VP-17 연장) | `hasVisibleText`·`hasVisibleChar` → `hasSegmentText`·`ChunkedText` | 새 `shared/markdown/visibleText.test.ts`(입력 = §24-D EP-24 ①② 규칙 칸 분기 전부) · `parts.test.ts` 새 `D-034 invisible text is transparent like whitespace`(앞 text → 이어붙임 · 앞 tools → 없음) · `chunkedText` 단위 `D-034 hasContent ignores invisible characters` | required — `Cf` 항 제거 변이(`\u200b` 입력 red) · 엔티티 목록 제거 변이(`&nbsp;` red) · 정의 줄 규칙 제거 변이(정의만 입력 red) | EP-24 ①② |
 | VP-62 | MD-16 ↔ UT-16 | REQUIRED | 메모 → `TranscriptMarkdown pendingText` → `WorkerDocumentRows` → `MarkdownRowView` | `WorkActivity.render.test.ts` 새 `AC2″ shows a long note's source while the worker is pending`(레이아웃 대기 · 블록 대기 두 입력에서 메모 행 글자 = 원문 앞부분) · `MarkdownDocument` 단위 `D-034 pendingText reaches every pending branch`(`pendingText` 없음 → 빈 표시 유지 — transcript 본문 회귀) | required — `:273` 분기의 원문 출력 제거 변이(레이아웃 대기 입력 red) | EP-24 ③ |
 | VP-63 | R-01 ↔ AT-01′ | REGRESSION | Code 묶음 | VP-01·VP-17·VP-18 기존 좌표 재실행 + `claudeBlocks.test.ts` 새 `D-034 invisible text does not split a tool group`(대조: 공백 아닌 text는 가른다) | not selected | EP-1(판정 변경) |
 
@@ -1181,7 +1184,7 @@ AC 검증 주의: AC18의 "자식 요소" 단언은 높이 > 0 양성 단언과 
 
 | # | 자리 | 규칙 (분기) | 분기 입력 → 직접 oracle |
 |---|---|---|---|
-| ① | `parts.ts:120` `hasSegmentText` | 65,536자 이하: `hasVisibleText` — 공백·`Cf`만 → 거짓 · 공백 엔티티·공백만 → 거짓 · 링크 정의 줄·공백만 → 거짓 · 그 밖 → 참 | 입력 4갈래 + 대조 → VP-61 `visibleText.test.ts` · `parts.test.ts` |
+| ① | `parts.ts:120` `hasSegmentText` | 65,536자 이하: `hasVisibleText` — 공백·`Cf`만 → 거짓 · 공백 엔티티·공백만 → 거짓 · 링크 정의 줄·공백만 → 거짓(→ 링크 정의 분기는 **ΔV10 EP-24 ①′ §27-D**) · 그 밖 → 참 | 입력 4갈래 + 대조 → VP-61 `visibleText.test.ts` · `parts.test.ts` |
 | ② | `chunkedText.ts:12` `hasContent` | 조각 글자 규칙 = `hasVisibleChar`(공백·`Cf` 아닌 글자 하나) | `\u200b`만 · `a\u200b` → VP-61 `chunkedText` 단위 |
 | ③ | `WorkActivity.tsx:126` 메모 행 | 메모 본문에 대기 원문 표시를 켠다(`pendingText`) — Work 메모만 | 메모 4,000자 이하 · 초과 → VP-62 |
 | ④ | `MarkdownDocument.tsx:298` `<TranscriptRows` | `pendingText`를 행 묶음에 전달 | 블록 대기 입력 → VP-62 |
@@ -1303,6 +1306,141 @@ AC 분모는 21 그대로다(AC14′ → AC14″).
 - 규범 변경만 — 구현 없음. 다음 주체는 Claude(verify)이고 INDEX 상태는 `impl/IMPL_DONE`이다. 이 설계 턴은 독립 검증 횟수(0)와 라운드(1)를 바꾸지 않는다.
 - 운영 gate는 §7-A 그대로다 — ΔV9는 `app/` 코드를 바꾸지 않는다.
 - 설계 턴 관측: r1.6 `--perf` 기록 30창에 도구를 적용하면 `ok:true` · errors 0이다(원본 판정 errors 10). verify는 대상 커밋에서 다시 실행한다.
+
+## 27. ΔV10 — verify 1 PLAN_GAP 정정: EP-1 자리 재열거 · 링크 정의 레이블 규칙 · 레인 로그 키 · P2 기본 스크롤 (설계 정정)
+
+**판정: verify 1의 PLAN_GAP 세 건을 닫는다 — D-1은 테스트 전용 자리를 빼고, D-4는 EP-1 목록을 지금 트리에서 다시 열거해 3자리를 채택하고 1자리를 동치로 정리하며, D-5는 억제 키에 종류를 넣는 규칙을 채택한다.** D-3(현재 결함)은 EP-24 ①의 링크 정의 규칙 칸을 CommonMark 레이블 규칙과 렌더러 대조 oracle로 보강하고, 보드 비고의 0335 D-009 정정(P2 “기본 스크롤 막음”)도 반영한다. verify 1회째 뒤라 확장 창 안이며 verify 2도 창 안이다 — 사용자 요구 변경이 아니므로 이번 노드에 창을 새로 늘리지 않는다. 기준 트리는 `021653a`(앱 코드 = 0331 r1.6 + 0332 r1.7 + 0335)이고 줄 번호는 그 트리다.
+
+### 27-A. 발견 ↔ 처리
+
+| verify 1 발견 | 분류 | 처리 | 열거 원문 |
+|---|---|---|---|
+| D-1 EP-1 ⑧ 2항 `projection.ts:38`이 테스트 전용 함수 안 | plan 내부 불일치 | 자리에서 뺀다 — production live 판정은 EP-1′ ⑧(`chatStore.ts:3624`)이 운반한다 | EP-1′ 제외 줄 |
+| D-2a `readCursor` 하한 항 | 이행 | 규범 변경 없음 — 구현이 하한보다 아래의 `floor`를 위조한 입력을 더한다 | EP-7 ④ 그대로 |
+| D-2b OpenCode text 행(`openCodeBlocks.ts:305`) | 이행 | 규범 변경 없음 — 구현이 EP-1′ ⑨ 좌표를 만든다 | EP-1′ ⑨ |
+| D-3 정의가 아닌 `[…]:` 줄이 글을 숨김 | 현재 | 규칙 칸 보강 + 렌더러 대조 oracle — 구현이 판정을 고친다 | EP-24 ①′ · AC2‴ · VP-61′ |
+| D-4 목록 밖 `hasSegmentText` 4자리 | 확장(창 안) | 지금 트리로 다시 열거해 채택 3(`blockKeys.ts:124` · `claudeBlocks.ts:209` · `:287`) · 동치 1(`openCodeBlocks.ts:307`) | EP-1′ ⑩·⑫·⑬ · 제외 줄 |
+| D-5 레인 로그 억제 키의 종류 항 | 확장(창 안) | 채택 — 사건·종류·사유가 모두 같을 때만 억제 | D-038 · EP-23 행 정정 |
+| 보드 비고 “P2 ‘기본 스크롤 막음’·EP-16 ①을 0335 D-009로 정정” | plan 내부 정합(형제 handoff 결정) | P2·EP-16 ① 문장 정정 | D-037 |
+
+### 27-B. 실측
+
+| 대상 | 검색 · 명령 | N | 의미 |
+|---|---|---|---|
+| `projectTimeline` production 호출 | `rg -n "projectTimeline\b" app/src/renderer/src -g '!*.test.*'` | 1(정의 `projection.ts:27`) | 호출 0 — `:38`은 production 경로가 아니다 |
+| EP-1′ 자리 | `site_census.mjs` · EP-1′ 검색 | 32줄 · 운반 20 · 목록 14 · 제외 6 · 미분류 0 | 27-C EP-1′ 표 |
+| `openCodeBlocks.ts:307`의 항 | `:305` 조건 `p.type === 'text' && … && hasSegmentText(p.text)` 안 | 1 | 같은 블록에서 항상 참 — V7-1k `못 잡음`은 동치다 |
+| `hasPartsText`(`parts.ts:51`) 소비처 | `rg -n "hasPartsText" app/src/renderer/src` | 2(`AssistantTurn.tsx:42` · `UserTurn.tsx:14`) | 복사 버튼 노출(0325 D-013) — verify 1 N-1 비귀속 · 잠금은 `AssistantTurn.copy.test.ts`(V7-1c red) |
+| 링크 정의 판정 | `visibleText.ts:17~18` `LINK_DEFINITION` | 1 | 레이블 `[^\]\n]+` — 공백만·`[` 포함·`\]`로 끝남·1,000자 레이블을 정의로 받는다(verify 1 I-3 렌더러 탐침 5/5 글자 출력) |
+| production Markdown 파서 | `shared/compute/worker/markdown.ts:13~16` `parseMarkdown` | 1 | `remark-parse` + `remark-gfm` + `remark-rehype` — 창의 `<Markdown>`과 같은 micromark 파서 |
+| 레인 로그 억제 키 | `laneRecovery.ts:103~106` | 4항 | 사건 · 종류 · 사유 · 60초 창. `AC20 throttles repeated reasons`는 사유·시간만 바꾼다 — 종류 항을 지워도 green(I-1) |
+| 휠 리스너 | `TranscriptViewport.tsx:1089` `addEventListener('wheel', …, { passive: true })` · `:1022~1037` | 1 | 0335 D-001 뒤 휠 경로에 `preventDefault`가 없다 — P2 “그 입력의 기본 스크롤 막음”은 지금 코드와 다르다. 키 경로(`:1055`)는 그대로 막는다 |
+
+### 27-C. §10 EP-1′ (EP-1 대체 — D-1·D-4)
+
+**EP-1′ · 보이는 글 판정의 운반 자리 (MD-01 · VP-17′).** 규칙은 EP-1 그대로다 — 보이는 글이 없는 text는 세그먼트·메모·live 표시·묶음 경계를 만들지 않고, 앞 세그먼트가 text면 원문에 이어 붙는다. “보이는 글”의 정의는 EP-24 ①′(`shared/markdown/visibleText.ts`)가 정한다. 자리 검색(`app/`에서): `rg -n "hasSegmentText|segmentForPart\(|extendSegment\(|hasVisibleText|hasVisibleChar" src/renderer/src --glob '!*.test.*' --glob '!*.testfixture.*'` → 32줄 · 자리 14 · 제외 6 · import 7 · 선언 5.
+
+| # | 자리 | 규칙 | 분기 입력 → 직접 oracle |
+|---|---|---|---|
+| ① | `parts.ts:122` | `hasSegmentText` 65,536자 이하 = `hasVisibleText` | `​`·`[ref]: x` → 거짓 · `a` → 참 → `parts.test.ts` `D-034 invisible text is transparent like whitespace` |
+| ② | `parts.ts:126` | `hasSegmentReasoning` = 같은 판정 | reasoning `​` → reasoning 세그먼트 0 · `think` → 1 → `parts.test.ts` 신규 `EP-1′ ② invisible reasoning forms no segment` |
+| ③ | `parts.ts:139` | `messageSegments`가 part마다 `segmentForPart` | [text `a`, tool, text `​`, tool] → 세그먼트 [text, tools] → `parts.test.ts` 신규 `EP-1′ ③ invisible text between tools keeps one tool segment` |
+| ④ | `parts.ts:141` | 이어붙임 실패면 새 세그먼트 | [text `Hello`, text `\n\n`, text `World`] → text 1개 `Hello\n\nWorld` → `parts.test.ts` 이어붙임 케이스(V1-17 red) |
+| ⑤ | `parts.ts:162` | text 분기 = 보이는 글 ∨ (앞이 text ∧ 길이 > 0) | 앞 tools + `​` → 없음 · 앞 text + `​` → 이어붙음 → ①과 같은 케이스 |
+| ⑥ | `segmentCache.ts:186` | 증분 산출이 같은 `segmentForPart` | 증분으로 `​` text를 덧붙임 → 전체 재구성과 같은 세그먼트 → `segmentCache.test.ts`(V7-1b red 케이스) — 구현자가 그 이름을 적는다 |
+| ⑦ | `segmentCache.ts:196` | 증분 병합이 같은 `extendSegment` | 증분 `Hello` 뒤 `\n\n` → 이어붙음 → ⑥과 같은 파일 |
+| ⑧ | `chatStore.ts:3624` | live text 유무 | live `​` → `useHasLiveText` 거짓 · `a` → 참 → `chatStore.liveSelectors.test.ts`(V7-1d red) |
+| ⑨ | `openCodeBlocks.ts:305` | OpenCode text 행 = 보이는 글 — `firstText`(→ `lastTextOwner`)·`firstCopyable`(→ `copyable`)을 세운다 | 보이지 않는 text뿐인 메시지 + 도구 → `lastTextOwner` 없음·`copyable` 거짓 · 보이는 text → 있음·참 → `openCodeBlocks.test.ts` 신규 `EP-1′ ⑨ invisible text owns no text or copy action`(D-2b) |
+| ⑩ | `blockKeys.ts:124` | `textPartGroups`의 text 합류 = 묶음이 있거나 보이는 글 | [`​`, `Hello`] → 묶음 1개 `[{ key: Hello, start: 0 }]` · [`Hello`, `​`] → 둘 다 합류(start 0·5) → `blockKeys.test.ts` 신규 `EP-1′ ⑩ an invisible leading text joins no source group` |
+| ⑪ | `blockKeys.ts:132` | 보이지 않는 reasoning은 묶음을 끊지 않는다 | [text, reasoning `​`, text] → 묶음 1개 · 보이는 reasoning → 2개 → `blockKeys.test.ts`(V7-1j red 케이스) — 구현자가 그 이름을 적는다 |
+| ⑫ | `claudeBlocks.ts:209` | Claude 턴 복사 가능(`copyable`)의 `firstText` = 보이는 main text | 보이지 않는 text + 도구만인 턴 → meta 블록 `copyable` 거짓 · 보이는 text → 참 → `claudeBlocks.test.ts` 신규 `EP-1′ ⑫ an invisible-text turn is not copyable` |
+| ⑬ | `claudeBlocks.ts:287` | 블록 ↔ part 키 대응에서 보이지 않는 text는 건너뛴다 | [text `​`, reasoning `think`] → reasoning 블록 키 = reasoning part 키(대체 키 아님) → `claudeBlocks.test.ts` 신규 `EP-1′ ⑬ invisible text does not break reasoning key matching` |
+| ⑭ | `claudeBlocks.ts:288` | 같은 대응에서 보이지 않는 reasoning은 건너뛴다 — 대상 블록이 text일 때 지난다(대상이 reasoning이면 첫 비교가 먼저 받는다) | [reasoning `\u200b`, text `Hi`] → text 블록 키 = text part 키(대체 키 아님) → `claudeBlocks.test.ts` 신규 `EP-1′ ⑭ invisible reasoning does not break text key matching` |
+
+- 제외 6: `parts.ts:51` `hasPartsText`(복사 노출 — 0325 D-013, verify 1 N-1 비귀속) · `openCodeBlocks.ts:307`(⑨ 조건 안의 같은 항 — 항상 참, 동치. 구현이 이 항을 지운다 — 관측 불변) · `projection.ts:38`(테스트 전용 `projectTimeline` — production 호출 0, D-1) · `visibleText.ts:26`·`:28`(EP-24 ①′ 판정 정의 — VP-61′) · `chunkedText.ts:15`(EP-24 ② — VP-61′).
+- ⑥⑪처럼 verify 1 변이가 이미 red였던 자리는 그 red를 낸 케이스 이름을 `[구현자 기입]`에 좌표로 적는다. 새 이름은 위 표의 이름을 쓴다.
+- ⑬은 대상이 reasoning일 때, ⑭는 대상이 text일 때만 실행된다(`claudeBlocks.ts:262~300` — tools·질문은 앞에서 반환하고, 대상과 같은 종류의 항목은 첫 비교가 받는다). 입력은 그 순서로 만든다.
+
+### 27-D. §10 EP-24 ①′ (EP-24 ① 링크 정의 분기 대체 — D-3)
+
+**규칙.** 한 줄짜리 링크 참조 정의로 보는 형태는 아래 부분집합 하나이고, 그 밖의 `[…]:` 줄은 보이는 글이다(fail-closed — 판정을 모르면 글을 숨기지 않는다). 엔티티·`Cf`·공백 분기는 EP-24 ① 그대로다.
+
+| 분기 | 정의로 보는 조건 | 분기 입력 → `visibleText.test.ts` |
+|---|---|---|
+| (a) 레이블 공백 | `[`와 첫 `]` 사이에 공백·탭·줄바꿈이 아닌 글자가 1개 이상 | `[ ]: x` · `[\t]: https://x` → 보임 |
+| (b) 레이블 괄호 | 레이블 안에 `[` 없음 | `[a[b]: x` → 보임 |
+| (c) 레이블 이스케이프 | 레이블 안에 `\` 없음(이스케이프된 괄호를 가진 정의는 보이는 글로 본다 — 보수) | `[a\]: x` · `[a\]]: x` → 보임 |
+| (d) 레이블 길이 | 레이블 999자 이하 | 999자 → 숨김 · 1,000자 → 보임 |
+| (e) 각주 | 레이블이 `^`로 시작하지 않음 | 기존 `[^1]: footnote` → 보임 |
+| (f) 목적지 꺾쇠 | `<…>`(안에 `<`·`>`·`\`·줄바꿈 없음) 뒤에는 공백 또는 줄 끝 | `[a]: <b>c` → 보임 · `[a]: <b c>` → 숨김 |
+| (g) 목적지 맨글 | 첫 글자가 `<`가 아니고 공백·ASCII 제어 문자·`\` 없음 · 괄호는 한 단계 짝까지 | `[a]: (x` → 보임 · `[a]: x(y)` → 숨김 · 기존 `[ref]:` → 보임 |
+| (h) 제목 | 없거나, 목적지 뒤 공백 1개 이상 + `"…"`·`'…'`·`(…)`(안에 같은 닫는 따옴표·괄호·`\`·줄바꿈 없음) 뒤 공백만 | `[a]: x "t" y` → 보임 · 기존 `[a]: <https://x.test> "title"` → 숨김 |
+
+**렌더러 대조 oracle(D-3 — 규칙 칸 전체를 실제 렌더러에 묶는다).** `visibleText.test.ts` 신규 `D-3 hidden definitions render nothing in the production parser` — 입력 = 레이블 × 목적지 × 제목의 곱(레이블: `a` · ` ` · `\t` · `a b` · `a[b` · `a\]` · `a\]b` · 999자 · 1,000자 · `^1` · `​` · ` ` / 목적지: `x` · `<x>` · `<x y>` · `<x>y` · `(x` · `x)` · `x(y)` · `x(y(z))` · `"x"` · 빈칸 / 제목: 없음 · ` "t"` · ` 't'` · ` (t)` · `"t"`(공백 없음) · ` "t" y` · ` "t`) + 표의 입력 전부. 단언은 한 방향이다 — `hasVisibleText(x) === false`면 `parseMarkdown(x)` 결과 hast의 text 노드를 이은 글에 `hasVisibleChar`가 거짓이다. 반대 방향(보이는 글로 봤는데 렌더 출력이 비는 정의)은 경계다.
+
+- 선언 경계(EP-24 경계 ① 확장): 이스케이프된 괄호를 가진 레이블 · 두 단계 이상 짝 괄호 목적지 · 여러 줄 제목 · ` ` 같은 유니코드 공백만인 레이블은 정의여도 보이는 글로 본다 — 점이 남을 뿐 글은 사라지지 않는다.
+- 같은 규칙 여러 레이어: 정의 판정은 `visibleText.ts` 하나다. 복붙 정규식을 두지 않는다.
+
+**AC2‴** (CHANGED — AC2″ 대체): AC2″ 입력·대조 그대로 + D-3 다섯 형태(`[ ]: x` · `[a[b]: x` · `[a\]: x` · `[\t]: https://x` · 1,000자 레이블 정의)는 각각 메모 1·세그먼트 1이다(글이 보인다). 검증: `workActivity.test.ts` `AC2″` 대조 표에 다섯 입력 · `parts.test.ts` 같은 다섯 입력 세그먼트 1 · 위 렌더러 대조 oracle. AC 분모 21 그대로.
+
+### 27-E. 결정 · EP-23 · EP-16 ① 정정
+
+D-037·D-038은 §3 Decision Ledger에 있다.
+
+**EP-23 레인 표 행 정정 (D-038 · MD-14 · VP-55′).** “같은 사유 연속 → 1분에 1줄” 행을 아래로 대체한다. 자리는 `laneRecovery.ts:103`(사건)·`:104`(종류)·`:105`(사유)·`:106`(60초 창) 4항이고 레인은 인스턴스마다 따로 센다.
+
+| 규칙 칸 분기 | 입력 → `client.test.ts` 좌표(가짜 시계) |
+|---|---|
+| 직전 기록과 사건·종류·사유가 모두 같고 60초 안 → 기록 0 | 같은 실패 59,999ms 뒤 → 기존 `AC20 throttles repeated reasons` |
+| 60초가 지나면 기록 | 60,000ms → 같은 케이스 |
+| 사유가 다르면 기록 | `bad` 뒤 `different` → 같은 케이스 |
+| 종류가 다르면 기록 | 같은 사유의 `highlight` 실패 뒤 다른 종류(`diffView` 등) 실패 → 신규 `AC20 logs the same reason again for another request kind`(2줄) |
+| 사건이 다르면 기록 | 같은 종류·사유의 `compute.worker.failed` 뒤 `compute.request.failed` → 같은 신규 케이스에 입력을 더한다(I-2 red를 낸 기존 케이스가 이 입력이면 그 이름을 적는다) |
+
+**P2 · EP-16 ① 정정 (D-037).** §21-B P2의 동작 칸 “당김 열기: 0 → 48px, 200ms ease-out · 그 입력의 기본 스크롤 막음” → “당김 열기: 0 → 48px, 200ms ease-out. 휠 리스너는 passive라 기본 스크롤을 막지 않는다(0335 D-001) — 최상단에서 위쪽 휠은 스크롤할 곳이 없다”. EP-16 ① “휠 `TranscriptViewport.tsx:732,735`” → “휠 — passive 리스너(`:1089`)의 당김 열기 판정(`:1022~1037` `historyPull` → `setPulling`). 휠 경로에 `preventDefault` 없음”. 판정에 쓰는 좌표(`TranscriptViewport.history.test.ts` `AC5″ F1-F9 and P2-P5`)는 그대로이며 P2 입력의 기대에 “기본 스크롤 막음”이 없다(`rg -n "defaultPrevented|preventDefault" …/TranscriptViewport.history.test.ts` → 0).
+
+### 27-F. V 변경 (ΔV10)
+
+- 기준 V: `V1 + ΔV1 … ΔV9`. 변경 수준: R(AC2‴) — 설계 정정이라 확장 창을 새로 늘리지 않는다.
+
+| Node | 레벨 | 계약 | provenance | 기준선 출처 / 대체 |
+|---|---|---|---|---|
+| R-02 · AT-02‴ | R · AT | AC2‴ — 정의가 아닌 `[…]:` 줄은 보이는 글 | CHANGED (ΔV10) | AT-02″(ΔV7) |
+| MD-01 | MD | 보이는 글 판정의 운반 자리 — EP-1′ 14자리 | CHANGED (ΔV10) | EP-1 8자리 |
+| MD-01′ | MD | 보이는 글 판정 — EP-24 ①′ 링크 정의 부분집합 | CHANGED (ΔV10) | EP-24 ① 링크 정의 분기 |
+| MD-14 | MD | 레인 로그 억제 키 = 사건·종류·사유 | CHANGED (ΔV10) | EP-23 “같은 사유” 행 |
+| MD-10 | MD | 당김 상태 기계 — P2 문장 | CHANGED (ΔV10 — 문장만, 기대값 불변) | §21-B P2 |
+| R-01 · AT-01′ | R · AT | Code 도구 묶음(D-002) | INHERITED (ΔV3) | — |
+
+| Pair | left ↔ right | requiredness | production path | 직접 evidence oracle | 선택적 적대 증거 | §10 |
+|---|---|---|---|---|---|---|
+| VP-17′ (CHANGED — VP-17 대체) | MD-01 ↔ UT-01 | REQUIRED | 메시지 → `messageSegments`·증분 캐시·live·OpenCode/Claude 블록 모델·키 대응 | EP-1′ 표 ①~⑭ 좌표 | required — 자리마다 판정 항을 `length > 0`(또는 `true`)으로 바꾼 변이가 그 자리 좌표에서 red(VP-17의 이어붙임 분기 제거 변이 이관) | EP-1′(14) |
+| VP-61′ (CHANGED — VP-61 대체) | MD-01′ ↔ UT-01′ | REQUIRED | `hasVisibleText` → `hasSegmentText`·`ChunkedText` | EP-24 ①′ 분기 입력 (a)~(h) · 렌더러 대조 oracle · VP-61 기존 좌표 | required — VP-61의 `Cf`·엔티티·정의 줄 제거 변이 이관 + 레이블 공백 검사 제거 → (a) red · `[` 금지 제거 → (b) red · 길이 상한 제거 → (d) 1,000자 red · 대조 oracle의 단언 방향을 뒤집으면 기존 보수 입력(여러 줄 제목)이 red | EP-24 ①′ |
+| VP-60′ (CHANGED — VP-60 대체) | R-02 ↔ AT-02‴ | REQUIRED | 메시지 → `createWorkProjector` → `ActivityDisclosure` | VP-60 좌표 + D-3 다섯 입력(메모 1) | not selected — 입력별 양성·음성 단언 | EP-24 ①′ |
+| VP-55′ (CHANGED — VP-55 대체) | MD-14 ↔ UT-14 | REQUIRED | `createComputeClient` 레인 → `LaneRecovery.report` | EP-23 레인 표(대체 행 5분기 포함) | required — VP-55 대기 상수 변이 이관 + 종류 항 제거(I-1) → 신규 케이스 red | EP-23 |
+| VP-63 (INHERITED) | R-01 ↔ AT-01′ | REGRESSION | Code 묶음 | 기존 좌표 재실행 — EP-1′ ③·⑬이 같은 묶음 입력을 지난다 | — | EP-1′ |
+
+- `SUPERSEDED` 이관: VP-17 → VP-17′ · VP-61 → VP-61′ · VP-60 → VP-60′ · VP-55 → VP-55′(각 선택 증거 포함) · EP-1 → EP-1′ · EP-24 ① 링크 정의 분기 → ①′ · AC2″ → AC2‴. 폐기되는 증거 없음.
+- 규칙 칸 ↔ 입력: EP-1′ 14자리 ↔ 입력 14묶음 · EP-24 ①′ 8분기 ↔ 입력 (a)~(h) + 곱 입력 · EP-23 대체 행 5분기 ↔ 입력 5.
+
+### 27-G. 인계
+
+- 구현(r2): D-2a 위조 하한 입력 · D-2b(EP-1′ ⑨) · D-3 판정 정정 + 분기 입력 + 렌더러 대조 oracle · EP-1′ 새 좌표(②③⑩⑫⑬⑭)와 기존 red 케이스 이름(④⑥⑦⑧⑪) · `openCodeBlocks.ts:307` 중복 항 삭제 · EP-23 종류·사건 입력. 제품 코드 변경은 `visibleText.ts` 판정과 `:307` 정리뿐이다.
+- ⑦ 전수 잔여(verify 1 §4 잔여 표)는 구현자 sweep의 분모다 — `S/N`과 남긴 항목을 적고 spec·결과를 `impl-r2/`에 남긴다.
+- 운영 gate: §7-A + §23-F. Electron 실기(`check-transcript-history.mjs` 기본·`--layout` · 선택 · `--perf` + 판정 도구)는 바이너리가 있으면 실행해 적는다.
+
+## READY self-review (ΔV10)
+
+- Decision: D-037(0335 D-001·D-009 반영) · D-038(설계자 — D-5 채택) 신규. 사용자 결정 변경 없음 · `ACTIVE 결정 ↔ AC` 대조는 갱신 메모 ΔV10 줄 — 충돌 0.
+- 조건절 재해석: 0335 D-009 원문 “0331 P2 ‘기본 스크롤 막음’ 대체”를 그대로 옮겼다 — P2의 나머지(당김 높이·스피너·200ms)는 바꾸지 않았다.
+- 실측: `projectTimeline` production 호출 0 · EP-1′ `site_census.mjs` 32줄 미분류 0 · `:307` 항은 `:305` 조건 안(동치) · 휠 리스너 passive(`TranscriptViewport.tsx:1089`) · 이력 테스트의 `preventDefault` 단언 0 · 억제 키 4항(`laneRecovery.ts:103~106`).
+- V: 유효 V `V1 + ΔV1 … ΔV10`. CHANGED R-02·MD-01·MD-01′·MD-14 → VP-60′·VP-17′·VP-61′·VP-55′ REQUIRED · MD-10은 문장만(기대값 불변 — 기존 VP-35·VP-05″ 좌표 유지) · 영향받은 INHERITED R-01 → VP-63 REGRESSION.
+- 규칙 칸 ↔ 입력: EP-1′ 14자리 ↔ 입력 14묶음 · EP-24 ①′ 8분기 ↔ 입력 (a)~(h) + 곱 입력 · EP-23 대체 행 5분기 ↔ 입력 5.
+- 열린 입력 집합: 링크 정의 판정은 fail-closed 부분집합 + 실제 파서와 한 방향 대조(곱 입력)로 닫았다 — 모르는 형태는 보이는 글이다.
+- “X가 쓰인다” 방향: EP-1′ 자리마다 판정 항을 바꾸면 그 자리 좌표가 red · 렌더러 대조는 정의 판정을 넓히면(숨김 쪽) red.
+- 선언 경계: 측정한 것만 — 보이는 글로 봤는데 렌더 출력이 비는 정의(여러 줄 제목·이스케이프 레이블 등)는 점만 남는다(기존 경계 ① 확장).
+- SUPERSEDED 이관: VP-17·VP-60·VP-61·VP-55 → 각 ′ · EP-1 → EP-1′ · EP-24 ① 링크 정의 분기 → ①′ · AC2″ → AC2‴. 폐기 증거 없음.
+- 운영 gate: §7-A + §23-F. 관련 없는 기존 실패를 새 blocking 범위로 만들지 않는다.
 
 ## READY self-review (ΔV9)
 
