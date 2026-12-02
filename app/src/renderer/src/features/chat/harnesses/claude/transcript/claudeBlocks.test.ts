@@ -1053,6 +1053,48 @@ describe('AC18 rows always carry visible content', () => {
     }
   })
 
+  // 0331 EP-1′ ⑫~⑭ — 보이지 않는 text·reasoning은 복사 가능 여부와 블록 ↔ part 키 대응에 끼지 않는다.
+  it('EP-1′ ⑫ an invisible-text turn is not copyable', () => {
+    const meta = (parts: AppMessagePart[]): ClaudeBlock | undefined =>
+      buildClaudeBlocksOracle([assistantMsg('a', parts)], { mode: 'code', sessionKey: 's' }).find(
+        (block) => block.kind === 'meta'
+      )
+    const tool: AppMessagePart = { type: 'tool_call', toolRunId: 't', toolName: 'Bash', args: {} }
+    expect(meta([{ type: 'text', text: '\u200b' }, tool])).toMatchObject({ copyable: false })
+    expect(meta([{ type: 'text', text: 'visible' }, tool])).toMatchObject({ copyable: true })
+  })
+
+  it('EP-1′ ⑬ invisible text does not break reasoning key matching', () => {
+    const blocks = buildClaudeBlocksOracle(
+      [
+        assistantMsg('a', [
+          { type: 'text', text: '\u200b' },
+          { type: 'reasoning', text: 'think' }
+        ])
+      ],
+      { mode: 'code', sessionKey: 's' }
+    )
+    expect(blocks[0]).toMatchObject({ key: 'a:reasoning:0', partKeys: ['a:reasoning:0'] })
+  })
+
+  // text 블록 키는 source 묶음이 정하므로 건너뜀의 효과는 커서 위치 — 뒤따르는 reasoning 블록 키 — 로 관측한다.
+  it('EP-1′ ⑭ invisible reasoning does not break text key matching', () => {
+    const blocks = buildClaudeBlocksOracle(
+      [
+        assistantMsg('a', [
+          { type: 'reasoning', text: '\u200b' },
+          { type: 'text', text: 'Hi' },
+          { type: 'reasoning', text: 'think' }
+        ])
+      ],
+      { mode: 'code', sessionKey: 's' }
+    )
+    expect(blocks.slice(0, 2)).toMatchObject([
+      { key: 'a:text:0', partKeys: ['a:text:0'] },
+      { key: 'a:reasoning:1', partKeys: ['a:reasoning:1'] }
+    ])
+  })
+
   it('AC18 empty reasoning forms no block', () => {
     for (const mode of ['code', 'work'] as const)
       for (const text of ['', ' \n\t ']) {

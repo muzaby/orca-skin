@@ -223,6 +223,15 @@ it('opens and refreshes the latest turn, then reads both sides of a large search
     expect(
       await page({ kind: 'withinUnit', sessionId, openGeneration, cursor: forged })
     ).toMatchObject({ status: 'invalid' })
+    // 0331 D-2a — a floor below the unit floor is forged too. Turn 0 starts at ordinal 0,
+    // so only the lower-bound check rejects it.
+    expect(token[7]).toBeGreaterThan(0)
+    const below = Buffer.from(JSON.stringify([...token.slice(0, 7), 0, token[8]])).toString(
+      'base64url'
+    )
+    expect(
+      await page({ kind: 'withinUnit', sessionId, openGeneration, cursor: below })
+    ).toMatchObject({ status: 'invalid' })
     const more = await page({ kind: 'withinUnit', sessionId, openGeneration, cursor: unit.cursor })
     expect(more.status === 'ok' && more.session.messages.at(-1)?.id).toBe(
       turnKeys[62][turnKeys[62].indexOf(batch.session.messages[0].id) - 1]

@@ -11,7 +11,7 @@
 | 작성자 | Claude Code (V1·ΔV3·ΔV4·ΔV6~ΔV10) · Codex (ΔV1·ΔV2·ΔV5) |
 | 일자 | 2026-11-26 · ΔV5·ΔV6 2026-11-27 · ΔV9 2026-11-29 · ΔV10 2026-12-02 |
 | 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0332 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) · 50ms 예산 이연 사용자 결정(2026-11-29, §26) |
-| 상태 | plan/READY (ΔV10 — §27 · verify 1 PLAN_GAP 정정 · 다음 구현 r2) · 직전 plan/READY (ΔV6~ΔV9) · ΔV7·ΔV8은 r1.5, ΔV6은 r1.6으로 구현됐다 · ΔV9(§26)는 규범 변경만 — 구현 없음, 다음은 verify · 라운드 1. 자기보고는 이력이며 독립 검증 횟수는 0이다. |
+| 상태 | impl/IMPL_DONE (r2 — ΔV10 구현 · 다음 verify 2) · 직전 plan/READY (ΔV10 — §27 · verify 1 PLAN_GAP 정정) · 직전 plan/READY (ΔV6~ΔV9) · ΔV7·ΔV8은 r1.5, ΔV6은 r1.6으로 구현됐다 · ΔV9(§26)는 규범 변경만 — 구현 없음, 다음은 verify · 라운드 1. 자기보고는 이력이며 독립 검증 횟수는 0이다. |
 | V mode | `Delta V` |
 | 기준 V | 0331 V1 + ΔV1~ΔV4 · ΔV4 설계 `4fbe492c` · 구현 근거 `98381394` |
 | 이번 V revision | `ΔV10` · verify 1 PLAN_GAP 정정 — EP-1 자리 재열거 · 링크 정의 레이블 규칙 · 레인 로그 키 · P2 기본 스크롤(§27). 직전 `ΔV9` · AC14′의 50ms 예산을 휠 처리·컴포지터 렌더링 전환 뒤로 이연(사용자 결정, §26). 직전 `ΔV8`(§25) · `ΔV7`(§24) · `ΔV6`(§23) · `ΔV5`(§22) |
@@ -1525,6 +1525,14 @@ D-037·D-038은 §3 Decision Ledger에 있다.
 
 ## [구현자 기입] 설계 리뷰
 
+### r2 · ΔV10 (Claude — 사용자 지시 `/handoff-impl 331 332`)
+
+- 판정: ΔV10 인계(§27-G) 전부를 구현했다 — D-2a 위조 하한 입력 · D-2b(EP-1′ ⑨) · D-3 판정 정정 + 분기 입력 + 렌더러 대조 oracle · EP-1′ 새 좌표 6(②③⑩⑫⑬⑭)과 기존 red 케이스 이름 5(④⑥⑦⑧⑪) · `openCodeBlocks.ts:307` 중복 항 삭제 · EP-23 종류·사건 입력. 제품 코드 변경은 `visibleText.ts`·`openCodeBlocks.ts:307` 두 곳이다.
+- **현재 결함 1건 — 선조치(아래 F-1).** 보이지 않는 문단 줄 바로 뒤의 정의 줄(`​\n[a]: x`)은 CommonMark에서 문단을 끊지 못해 글로 그려지는데 판정은 숨겼다. 렌더러 탐침에서 `"​\n[a]: x"` → 출력 글 `[a]: x` · `hasVisibleText` false로 재현했다. 판정은 문단 안의 정의 줄을 보이는 글로 본다(fail-closed). EP-24 ①′ 규칙 칸에 이 분기가 없다 — §7 되먹임.
+- **입력 칸이 규칙 칸보다 좁음 1건 — 선조치.** EP-1′ ⑭ 입력 [reasoning `​`, text `Hi`]는 text 블록 키가 source 묶음에서 오기 때문에(`claudeBlocks.ts:564~567`) 건너뜀 항을 지워도 관측이 같다. 규칙 칸(“보이지 않는 reasoning은 건너뛴다”)대로 뒤에 보이는 reasoning을 더해 커서 위치를 관측한다.
+- 설계 대비 차이(구현 세부): ① 규칙 (f)의 “꺾쇠 뒤에는 공백 또는 줄 끝”은 제목 검사(`TITLE`)가 구현한다 — 꺾쇠 정규식의 미리보기 항은 그 검사와 같아 지웠다(변이 S24-f 동치). ② (h) 괄호 제목은 규칙 칸대로 닫는 괄호만 막는다 — micromark는 `(t(t)`를 제목으로 받는다(탐침 출력 빈 글). ③ 정의 판정은 엔티티를 풀기 전 원문으로 한다 — `[a]: x &nbsp;`는 파서가 정의로 보지 않는데(제목 자리에 글) 엔티티를 먼저 풀면 정의로 보여 글을 숨겼다. ④ 맨글 목적지의 제어 문자는 `\p{Cc}`로 막는다(ASCII 제어 + C1 — 규칙보다 넓은 쪽은 보이는 글 쪽이라 보수).
+- 인용 테스트 확인: §27-C·§27-E가 적은 기존 좌표 `parts.test.ts` `D-034 invisible text is transparent like whitespace` · `AC20 throttles repeated reasons` · `panelFocus.test.ts` 계열이 실재한다. ⑥⑪의 “V7-1b·V7-1j red 케이스” 이름은 강제 지점 표에 적었다.
+
 ### r1.6 · ΔV6 (Claude — 사용자 지시 “331~332 코덱스의 작업을 이어서 하라”)
 
 - 판정: Codex 커밋 6개(WU-3·4·5 · `workerRecovery` 실기)를 이어받아 남은 WU-1(EP-20)·WU-2(EP-10′)를 구현하고 ΔV6 전체를 닫았다. Codex 트리는 vitest 24건 실패·typecheck error 2였고, `--layout` 판정은 레코드 27을 요구하는데 시나리오는 28이었다(`check-transcript-history.mjs` ↔ `electron-main.mjs` 대조 — 항상 exit 1) — 아래 구현 보고에서 기준선과 이번 턴 수정을 가른다.
@@ -1545,6 +1553,40 @@ D-037·D-038은 §3 Decision Ledger에 있다.
 - EP-6에서는 같은 페인트의 DOM 글자 위치와 실제 글을 함께 비교했다. EP-12에서는 첫 화면의 하단과 캐시 재검증 뒤의 하단 이동을 따로 관측했다. 세부 측정은 아래 이력 표에 있다.
 
 ## [구현자 기입] 강제 지점 전수 (§10 대조)
+
+### r2 · ΔV10 EP-1′(14) · EP-24 ①′(8) · EP-23 대체 행(5) · EP-7 ④ 하한(1)
+
+판정: 28/28 자리·분기를 닫았다 — 각 행의 좌표는 그 자리만 바꾼 변이가 red인 테스트다(`impl-r2/sweep-r2-final.result.tsv`). 운반 값은 보이지 않는 글(`​`)과 보이는 글을 한 입력에 함께 둬 구별한다.
+
+| 자리 | 좌표(`파일:테스트명`) | 변이 |
+|---|---|---|
+| EP-1′ ① `parts.ts:122` | `parts.test.ts` `D-034 invisible text is transparent like whitespace` 외 5 | S1-01 red |
+| ② `parts.ts:126` | `parts.test.ts` `EP-1′ ② invisible reasoning forms no segment` | S1-02 red |
+| ③ `parts.ts:139` | `parts.test.ts` `EP-1′ ③ invisible text between tools keeps one tool segment` | S1-03 red |
+| ④ `parts.ts:141` | `parts.test.ts` `D-003 whitespace text is transparent except after a visible text contribution` · `EP-1′ ③ …` | S1-04 red |
+| ⑤ `parts.ts:162` 보이는 글 항 · 이어붙임 항 | `parts.test.ts` `D-034 invisible text …` · `D-003 whitespace text …` | S1-05a · S1-05b red |
+| ⑥ `segmentCache.ts:186` | `segmentCache.test.ts` `D-003 incremental equals messageSegments through 200 mixed whitespace edits` | S1-06 red |
+| ⑦ `segmentCache.ts:196` | `segmentCache.test.ts` `s5 skips hidden contributions without dropping subsequent visible text` 외 | S1-07 red |
+| ⑧ `chatStore.ts:3624` | `chatStore.liveSelectors.test.ts` `reports live presence and gated live text from the real store` | S1-08 red |
+| ⑨ `openCodeBlocks.ts:305` | `openCodeBlocks.test.ts` `EP-1′ ⑨ invisible text owns no text or copy action` | S1-09 red |
+| ⑩ `blockKeys.ts:124` | `blockKeys.test.ts` `EP-1′ ⑩ an invisible leading text joins no source group` | S1-10 red |
+| ⑪ `blockKeys.ts:132` | `blockKeys.test.ts` `keeps Markdown source offsets across non-rendered parts and restarts them at visual breaks` | S1-11 red |
+| ⑫ `claudeBlocks.ts:209` | `claudeBlocks.test.ts` `EP-1′ ⑫ an invisible-text turn is not copyable` | S1-12 red |
+| ⑬ `claudeBlocks.ts:287` | `claudeBlocks.test.ts` `EP-1′ ⑬ invisible text does not break reasoning key matching` | S1-13 red |
+| ⑭ `claudeBlocks.ts:288` | `claudeBlocks.test.ts` `EP-1′ ⑭ invisible reasoning does not break text key matching` — 입력에 뒤따르는 reasoning을 더함(설계 리뷰) | S1-14 red |
+| EP-24 ①′ (a)~(e) 레이블 | `visibleText.test.ts` `hasVisibleText link definition subset` 분기 입력 · `D-3 hidden definitions render nothing in the production parser` | S24-a·b·c·d·d2·e red |
+| (f) 꺾쇠 목적지 | 같은 두 묶음 — `<b<c>` · `<b\>` · `<b>c` | S24-f2·f3 red · S24-f 동치(설계 리뷰 ①) |
+| (g) 맨글 목적지 | 같은 두 묶음 — `(x` · `x)` · `x(y(z))` · `x\y` · `x\u0001y` | S24-g1·g2·g3·g4 red |
+| (h) 제목 | 같은 두 묶음 — `"t" y` · `"a"b"` · `"a\b"` · `'a'b'` · `(a)b)` · 공백 없는 제목 | S24-h·h2·h3·h4·h4b·h5·h5b·h6 red |
+| EP-24 기존(`Cf`·엔티티·정의 항) | `visibleText.test.ts` `hasVisibleText (0331 D-034 ①)` | S24-cf·ent·def red |
+| EP-23 사건 · 종류 | `client.test.ts` `AC20 logs the same reason again for another request kind` | S23-event · S23-kind red |
+| EP-23 사유 · 60초 창 | `client.test.ts` `AC20 throttles repeated reasons` | S23-reason · S23-window · S23-window2 red |
+| EP-7 ④ 하한 `history-page.ts:110` | `history-port.integration.test.ts` `…` 의 위조 하한 단언(`floor` 0 < 단위 하한) | S7-floor red(D-2a) |
+
+- 검산: 자리 14 + 분기 8 + 분기 5 + 하한 1 = 28 · 닫음 28 · 남긴 곳 0.
+- `:307` 항: 지웠다(§27-C 제외 줄 — 동치). 같은 블록의 `firstText` 판정이 그 항을 이미 만족한다.
+- 자리 검색 재실행(`site_census.mjs`, §27-C 술어 · 목록 14 · 제외 `parts.ts:51` · `projection.ts:38` · `visibleText.ts` 전체 · `shared/compute/chunkedText.ts:15`): 검색 31줄 · 운반 후보 19 · 목록 14 · 제외 7 · **미분류 0** · 목록만 0. 32 → 31줄은 `:307` 항 삭제이고, 제외 6 → 7은 `visibleText.ts` 판정 정의 줄이 `:69`·`:71`로 둘이 된 것이다(EP-24 ①′ 정의 — VP-61′).
+- F-1(문단 이어짐)은 목록 밖 분기라 별도 좌표다 — `visibleText.test.ts` `definition continuing an invisible paragraph` · `definition after a blank line` · `consecutive definitions`, 변이 S24-p1·p2·p3 red.
 
 ### r1.6 · ΔV6 EP-20·EP-10′·EP-21·EP-22·EP-23 (§23-E)
 
@@ -1780,6 +1822,25 @@ Electron DOM의 실제 수량 검사를 추가하자 프레임 사이에서 일�
 
 ## [구현자 기입] 이번 라운드 수정의 잠금
 
+### r2 · sweep 28/28 · 변이 48 (ΔV10) · ⑦ 전수 잔여 남음
+
+판정: ΔV10이 열거한 항목은 전부 잠겼다 — 최종 트리에서 `impl-r2/sweep-r2-final.jsonl` 47변이(EP-1′ 15 · EP-24 26 · EP-23 5 · EP-7 1) · `sweep-r2-oracle.jsonl` 1변이를 `mutate.py`로 돌려 47 red · 1 red, 원복 확인 “모든 파일 원문 그대로”. **verify 1 §4 ⑦ 전수 잔여 표(V1~ΔV9 열거)는 이번 턴에도 돌리지 않았다** — 아래 “남긴 항목”.
+
+| 묶음 | 변이 | 결과 | 비고 |
+|---|---|---|---|
+| EP-1′ 자리(S1-*) | 15 | red 15 | ⑤는 두 항(S1-05a 보이는 글 · S1-05b 이어붙임 = VP-17 이관 변이). 1차 `못 잡음` 0 · ⑭는 plan 입력으로는 `동치` 관측 → 입력 확장 뒤 red |
+| EP-24 ①′ 분기(S24-a~h) | 20 | red 20 | 구현 diff 자리마다 심음 — 레이블 5항 · 길이 상수 · 꺾쇠 2 · 맨글 4 · 제목 8. 중간 실행의 `못 잡음` 8(f 꺾쇠 안 `<`·`\` · g `\`·제어 문자 · h 따옴표·`\`·괄호 ×2) → 분기 입력 추가 뒤 red. 중간 실행의 S24-f(꺾쇠 뒤 미리보기 항)는 `TITLE` 검사와 같아(동치) 항을 지웠고 최종 spec에서 뺐다. 중간 실행 결과 파일은 최종 결과로 대체했다 |
+| EP-24 기존 항(S24-cf·ent·def) | 3 | red 3 | VP-61 선택 증거 이관(`Cf` · 엔티티 · 정의 줄) |
+| F-1 문단 이어짐(S24-p1~p3) | 3 | red 3 | 목록 밖(설계 리뷰) |
+| EP-23(S23-*) | 5 | red 5 | 사건 · 종류(I-1 — 이번 턴 신규 케이스) · 사유 · 창 경계 · 창 항 |
+| EP-7 ④ 하한(S7-floor) | 1 | red 1 | D-2a — verify 1 V1-14 |
+| VP-61′ 대조 방향 뒤집기(S24-dir) | 1 | red 1 | 369 failed — 보수 입력(여러 줄 제목 등)이 렌더 출력을 갖는다 |
+
+- 검산: 선택 증거 4(VP-17′ 이관 S1-05b · VP-61′ 레이블 공백·`[`·길이·방향 4중 이관 행은 S24-a·b·d·dir 행과 같음 · VP-55′ 종류 S23-kind) · 인용 변이 3(D-2a V1-14 → S7-floor · D-2b V7-1f → S1-09 · D-5 I-1 → S23-kind) · 새 oracle 1(렌더러 대조 — 민감도 S24-dir · S24-a 60 failed) · sweep 48 = 표 행 합 48(선택·인용·새 oracle 행은 sweep 행과 겹친다).
+- S/N: ΔV10 열거 항목 N = 28(EP-1′ 14 · EP-24 ①′ 8 · EP-23 대체 행 5 · EP-7 ④ 하한 1) → 돌림 28/28.
+- **남긴 항목(⑦ 전수 잔여, verify 1 §4 표 그대로):** EP-2·3·4·6·8·9·10·12·13′·14′·15·16·17 자리 전부 · EP-5 4자리 · EP-7 나머지 10 · EP-11 ②~⑤ · EP-18·19 적용 줄 · EP-20·EP-10′ · EP-21·22 나머지 · EP-23 나머지 레인 9 + 소비처 14 · EP-24 ②~⑥ · EP-25·26 · 등록 변이 VP-03·06·06″·09′·18·20·28′·30·34·44·47·52·66. 이 항목들이 걸린 pair는 `SELF_PASS`로 적지 않는다.
+- 덮개 회귀: 이번 턴이 바꾼 기존 장치 — `openCodeBlocks.ts:307` 항 삭제(verify 1 V7-1k `못 잡음` 자리 — 항이 사라져 변이 대상 없음, §27-C 동치). verify 1 `잡음` 행 중 이번 diff가 닿은 파일의 행(V7-61a·b·c `visibleText.ts` · V6-55·I-2 `laneRecovery.ts` 테스트 파일)은 S24-cf·ent·def · S23-event로 다시 red다.
+
 ### r1.6 · sweep 111/111 · 변이 116
 
 열거 항목 111(§10 자리 57 · 규칙 칸 분기 48 · 등록 변이 pair 6 — VP-44·45·46·47·52·55) 모두 그 항목만 바꾼 변이를 1개 이상 심었다 — `mutate.py`로 4회(1차 108 · 2차 17 · 3차 1 · 4차 4), 매회 원복 확인("모든 파일 원문 그대로"). Electron 변이 3건은 `--layout` 30레코드 전체를 oracle로 돌렸다. 돌리지 못한 항목 0.
@@ -1840,6 +1901,13 @@ Electron DOM의 실제 수량 검사를 추가하자 프레임 사이에서 일�
 
 ## [구현자 기입] Product/UX 파생 검토
 
+### r2
+
+- D-3·F-1: 정의가 아닌 `[…]:` 줄과 보이지 않는 문단 뒤의 정의 줄은 이제 Code·Work 세그먼트와 메모 점을 만든다 — 글이 사라지지 않는다. 반대로 보수 판정 쪽(이스케이프 레이블 · 두 단계 괄호 · 여러 줄 제목 · `\`가 든 목적지·제목)은 정의여도 보이는 글로 봐 렌더 출력이 빈 행·점이 남을 수 있다 — §27-D 선언 경계 그대로다.
+- EP-1′ ⑨·⑫: 보이지 않는 글만 있는 턴은 복사 버튼이 없다(두 하네스 같음). 화면 문자열·상태 추가 없음.
+- D-038: 같은 사유가 다른 요청 종류에서 연속되면 두 줄을 남긴다 — 사용자 화면 변화 없음(로그만).
+- 새 실패 경로·사용자 대면 문자열 없음 — 상태 전이표 행 추가 필요 없음.
+
 ### r1.6
 
 새 사용자 문구 0. 보이는 변화는 다섯이고 모두 Electron `--layout` 최종 실행(30/30)에서 관측했다.
@@ -1870,6 +1938,19 @@ Electron DOM의 실제 수량 검사를 추가하자 프레임 사이에서 일�
 | 늦은 응답 | 검색 종료·세션 전환·재진입과 같은 커서 중복 호출을 store 및 IPC로 확인했다. |
 
 ## [구현자 기입] 놓친 잠재 문제 + 대응
+
+### r2
+
+| 발견 | 분류 | 처리 |
+|---|---|---|
+| F-1 보이지 않는 문단 줄(`​`·`&nbsp;`) 바로 뒤의 정의 줄은 문단이 이어져 글로 그려지는데 숨겼다 | 현재 결함(D-034 “보이는 글이 사라지지는 않는다”) — 렌더러 탐침 재현 | 선조치(`visibleText.ts` 문단 상태). **planner 되먹임:** EP-24 ①′ 규칙 칸에 “빈 줄 없이 보이지 않는 문단 줄 뒤에 온 `[…]:` 줄은 보이는 글” 분기를 더하고 입력 `​\n[a]: x`(보임) · `​\n\n[a]: x`(숨김) · `[a]: x\n[b]: y`(숨김)을 옮긴다 |
+| F-2 엔티티를 풀고 정의를 판정하면 `[a]: x &nbsp;`(파서는 정의 아님)를 숨겼다 | 현재 결함 — 같은 근거 | 선조치(원문으로 정의 판정). 입력 `entity after a destination` |
+| F-3 EP-1′ ⑭ plan 입력이 건너뜀 항을 관측하지 못한다 | 입력 칸이 규칙 칸보다 좁음 | 선조치(입력 확장 — 설계 리뷰) |
+| F-4 `lastTextOwner`(`openCodeBlocks.ts:386`)는 ⑨와 같은 항에서 온다 — 좌표는 `copyable`만 관측한다 | 구현 세부 — 자리 ⑨는 항 하나라 그 항의 변이(S1-09)가 red면 닫힌다 | 기록 |
+
+### 설계 대비 명시적 차이 (r2)
+
+- 판정 메커니즘: plan은 `LINK_DEFINITION` 정규식 보강을 제안했고 구현은 레이블·목적지·제목을 나눈 함수(`isLinkDefinition`)다. 대체물의 실패 모드 — 만료: 해당 없음(순수 함수) · 공유: `hasVisibleText` 한 곳만 부른다(“같은 규칙 여러 레이어” — 복붙 없음, `rg -n "isLinkDefinition" app/src` → 정의 1 · 호출 2) · 재진입: 해당 없음 · 다른 무효화: 문단 상태(`inParagraph`)가 줄 순서에 기대므로 줄 단위 조기 반환이 앞 줄 상태를 건너뛰지 않는지 — 보이는 줄을 찾으면 그 자리에서 `true`라 뒤 상태가 필요 없다. 다시 확인한 AC: AC2‴ · VP-61′ 렌더러 대조.
 
 ### r1.6
 
@@ -1905,6 +1986,23 @@ Electron DOM의 실제 수량 검사를 추가하자 프레임 사이에서 일�
 `unitFloor`는 5번째 그룹의 전체 행을 집계하는 대신 바로 앞 턴을 찾는 제한된 색인 검색을 쓴다. 단위 하한과 wire 커서는 그대로다. 큰 파일의 접힌 헤더는 diff 본문 모델 전체 대신 줄 수만 돌려주는 계산 요청을 쓴다. UI 모델은 실제 워커 응답 후 갱신된다. 만료(세션·발행 세대), 공유(커서 하한·문서 리스), 재진입(동일 커서·동시 본문), 무효화(선택·문서 교체)의 구별 입력은 위 두 담당 표에 기록했다.
 
 ## [구현자 기입] 구현 보고
+
+### r2 · ΔV10
+
+| 항목 | 내용 |
+|---|---|
+| 변경 파일 | 제품: `shared/markdown/visibleText.ts`(정의 부분집합 · 문단 이어짐 · 원문 정의 판정) · `opencode/transcript/openCodeBlocks.ts`(`:307` 항 삭제). 테스트: `visibleText.test.ts` · `parts.test.ts` · `workActivity.test.ts` · `segmentCache` 계열 변경 없음 · `blockKeys.test.ts` · `claudeBlocks.test.ts` · `openCodeBlocks.test.ts` · `client.test.ts` · `history-port.integration.test.ts`. spec·결과 `impl-r2/` |
+| 실행 명령 | `app/`: 가드 6종(`check-migrations-appendonly` · `check-doc-inventory --check` · `check-product-naming` · `check-test-budgets` · `check-ui-thread` · `check-compositor-rules`) · `npm run lint` · `npm run typecheck` · 필터 없는 `./node_modules/.bin/vitest run` · `node --test scripts/*.test.mjs` · `npx electron-vite build && node scripts/smoke-hosts.mjs && node scripts/smoke-preload.mjs out/preload` · Electron(아래) · `mutate.py` · `site_census.mjs` |
+| 관측한 게이트 산출 | 가드 6종 exit 0(마이그레이션 2,560파일 · 문서 산문·링크 ok · 제품 이름 2,980파일 · test-budgets 18 real-git · ui-thread OK · compositor 발견 4 = 허용 4) · lint 0 error(경고는 변경 전 규칙만 — 변경 파일 eslint 0) · typecheck `error TS` 0 · vitest 1,210파일(1 failed · 1,205 passed · 4 skipped) · 13,431케이스(8 failed · 13,411 passed · 1 expected fail · 11 skipped) · `node --test` 1,298/1,298 · build exit 0 · smoke-hosts OK · smoke-preload OK(키 7) |
+| 기준선 분리 | vitest 실패 8 = 전부 `src/main/app/claude-input.cli.integration.test.ts`, 서명 `--dangerously-skip-permissions cannot be used with root/sudo privileges`. verify 1 §9 실패 집합과 같다(차집합 0줄) · 이번 diff가 그 파일을 바꾸지 않았다 · 원인 root 컨테이너의 실제 CLI(환경) |
+| 추가·수정 테스트의 subtree 규칙 | `git diff --name-only HEAD`의 테스트 9파일(+0332 2파일 · 신규 1) — `check-test-budgets` OK(예산 자리 전부 `scaleMs`) · unit 풀 가드 위반 0(필터 없는 vitest에 `[test-pools]` 실패 없음) · 이번 테스트는 가짜 시계·fake DOM·기존 SQLite 픽스처(`history-port.integration.test.ts`, io 풀)만 쓴다 |
+| Electron | `xvfb-run -a node scripts/check-transcript-history.mjs` exit 0 · records 390 · searches 6 · failures 0 · `check-transcript-selection.mjs` exit 0 · records 90 · verdict true. `--layout`·`--perf`는 돌리지 않았다 — OpenCode CLI가 이 컨테이너에 없다(`--layout` 전제) · AC14′ 재측정은 이번 범위 밖(§26 이연) |
+| V-pair 자기확인 | `SELF_PASS`: VP-17′(EP-1′ 14/14) · VP-61′(EP-24 ①′ 8/8 + 렌더러 대조 · 이관 증거 red) · VP-60′(D-3 다섯 입력 메모 1 — `workActivity.test.ts` · 세그먼트 1 — `parts.test.ts`) · VP-63 REGRESSION(기존 좌표 재실행 green). `SELF_BLOCKED`(⑦ 잔여): VP-55′(대체 행 5/5 닫음 · EP-23 나머지 레인·소비처 잔여) · VP-14(D-2a 하한 항 닫음 · EP-7 나머지 10자리 잔여). 그 밖 pair는 자기 주장 없음(⑦ 잔여) |
+| AC 자기보고와 합계 | AC2‴ ✅(분기 입력 · 다섯 입력 메모 1·세그먼트 1 · 렌더러 대조) · AC20 ✅(D-038 입력) · 나머지 AC는 r1.6 자기보고 유지(코드·테스트 회귀 없음 — 필터 없는 vitest) · AC14′ ⚠️(r1.6 실측 20/30, 이번 턴 재측정 안 함) |
+| 블로커 / 설계 질문 | F-1 규칙 칸 분기 추가(planner 되먹임 — 코드는 선조치) · ⑦ 전수 잔여 미완(Review Signals) |
+| 대상 커밋 | `(r2 구현 — 좌표는 INDEX)` |
+
+- 검산: ✅ 20 · ⚠️ 1(AC14′) · ❌ 0 = 총 21. 분모 변경 없음(AC2″ → AC2‴ 대체).
 
 ### r1.6 · ΔV6
 
@@ -1951,6 +2049,14 @@ Electron DOM의 실제 수량 검사를 추가하자 프레임 사이에서 일�
 | 대상 커밋 | `(r1.3 구현 — 좌표는 INDEX)` |
 
 ## [구현자 기입] Review Signals — 사실만
+
+### r2
+
+- 라운드 2 · impl 턴 `r2`(Claude — 비기능 정정, ΔV10). verify 1회 뒤.
+- 같은 축 반복: D-3과 F-1·F-2는 모두 “정의로 판정한 줄이 렌더된다”는 같은 축이다. ΔV10은 줄 하나의 모양만 열거했고 줄 사이 문맥(문단 이어짐)과 판정 순서(엔티티 풀기)는 열거하지 않았다 — 렌더러 대조 oracle을 곱 입력으로 만들면서 탐침으로 찾았다.
+- plan 입력이 관측하지 못한 자리 1(⑭) — 규칙 칸의 “대상이 text일 때”는 결과(블록 키)가 그 자리에서 정해지지 않는 경로였다.
+- ⑦ 전수 잔여: verify 1 §4 표가 이번 턴에도 그대로 남았다. ΔV10 인계가 “구현자 sweep의 분모”로 적었지만 분모 전체(EP-18·19 적용 줄 포함)는 이 턴 범위로 돌리지 못했다 — verify 1 Review Signals의 “리뷰 권고”와 같은 사실이다.
+- 환경 한계: root 컨테이너의 Claude CLI 8건(이전과 같은 서명). Electron 바이너리는 있음.
 
 ### r1.6
 

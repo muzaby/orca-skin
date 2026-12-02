@@ -12,28 +12,75 @@ const VISIBLE_CHAR = /[^\s\p{Cf}]/u
 const BLANK_ENTITY =
   /&(?:nbsp|ensp|emsp|thinsp|ZeroWidthSpace|zwnj|zwj|lrm|rlm|#0*160|#0*8203|#[xX]0*[aA]0|#[xX]0*200[bB]);/gu
 
-// 한 줄짜리 링크 참조 정의(CommonMark) — 렌더 출력이 없다. 각주 정의(`[^1]:`)는 각주 목록을 그리므로
-// 제외한다. 제목이 다음 줄로 넘어가는 정의는 보이는 글로 본다(보수).
-const LINK_DEFINITION =
-  /^ {0,3}\[(?!\^)[^\]\n]+\]:[ \t]*(?:<[^>\n]*>|\S+)(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?[ \t\r]*$/u
+// 한 줄짜리 링크 참조 정의(CommonMark) — 렌더 출력이 없다. 정의로 보는 형태는 아래 부분집합뿐이고
+// 그 밖의 `[…]:` 줄은 보이는 글이다(0331 EP-24 ①′ — 판정을 모르면 글을 숨기지 않는다).
+// (a) 레이블에 공백이 아닌 글자 (b) `[` 없음 (c) `\` 없음 (d) 999자 이하 (e) `^`(각주)로 시작하지 않음
+// (f) `<…>` 목적지 뒤에는 공백·줄 끝 (g) 맨글 목적지는 공백·제어 문자·`\` 없음, 괄호는 한 단계 짝
+// (h) 제목은 없거나 공백 뒤 `"…"`·`'…'`·`(…)`, 그 뒤 공백만. 제목이 다음 줄로 넘어가는 정의는 보이는 글이다.
+const DEFINITION_HEAD = /^ {0,3}\[([^\]\n]*)\]:[ \t]*/u
+const LABEL_LIMIT = 999
+// 목적지 뒤의 글자는 제목 검사(`TITLE`)가 막는다 — 꺾쇠 바로 뒤에는 공백·줄 끝만 온다.
+const ANGLE_DESTINATION = /^<[^<>\\\n]*>/u
+const BARE_DESTINATION = /^[^\s\p{Cc}\\<][^\s\p{Cc}\\]*/u
+const TITLE = /^(?:[ \t]+(?:"[^"\\\n]*"|'[^'\\\n]*'|\([^)\\\n]*\)))?[ \t\r]*$/u
+
+function bareDestinationBalanced(destination: string): boolean {
+  let depth = 0
+  for (const char of destination) {
+    if (char === '(') depth++
+    else if (char === ')') depth--
+    if (depth < 0 || depth > 1) return false
+  }
+  return depth === 0
+}
+
+function isLinkDefinition(line: string): boolean {
+  const head = DEFINITION_HEAD.exec(line)
+  if (!head) return false
+  const label = head[1]
+  if (
+    !/[^ \t\n]/u.test(label) ||
+    label.includes('[') ||
+    label.includes('\\') ||
+    label.length > LABEL_LIMIT ||
+    label.startsWith('^')
+  )
+    return false
+  const rest = line.slice(head[0].length)
+  const angle = ANGLE_DESTINATION.exec(rest)
+  const bare = angle ? null : BARE_DESTINATION.exec(rest)
+  const destination = angle ?? bare
+  if (!destination) return false
+  if (bare && !bareDestinationBalanced(bare[0])) return false
+  return TITLE.test(rest.slice(destination[0].length))
+}
 
 // 공백·`Cf`가 아닌 글자가 하나라도 있는가 — 조각 단위 판정(`ChunkedText`)이 쓰는 글자 규칙.
 export function hasVisibleChar(text: string): boolean {
   return VISIBLE_CHAR.test(text)
 }
 
-function lineVisible(line: string): boolean {
-  if (!hasVisibleChar(line)) return false
+// 정의는 문단을 끊지 못한다 — 보이지 않는 문단 줄(`\u200b`·`&nbsp;`) 바로 뒤의 `[…]:` 줄은 그 문단의
+// 글로 그려진다. 빈 줄(공백·탭뿐)만 문단을 닫는다.
+const BLANK_LINE = /^[ \t\r]*$/u
+
+// 정의 판정은 엔티티를 풀기 전 원문으로 한다 — 파서는 정의 안의 엔티티를 글자로 읽는다.
+function lineVisible(line: string, inParagraph: boolean): boolean {
+  if (!hasVisibleChar(line) || (!inParagraph && isLinkDefinition(line))) return false
   const text = line.includes('&') ? line.replace(BLANK_ENTITY, ' ') : line
-  return hasVisibleChar(text) && !LINK_DEFINITION.test(text)
+  return hasVisibleChar(text)
 }
 
 export function hasVisibleText(text: string): boolean {
   let start = 0
+  let inParagraph = false
   while (start <= text.length) {
     const newline = text.indexOf('\n', start)
     const end = newline < 0 ? text.length : newline
-    if (lineVisible(text.slice(start, end))) return true
+    const line = text.slice(start, end)
+    if (lineVisible(line, inParagraph)) return true
+    if (BLANK_LINE.test(line)) inParagraph = false
+    else if (!isLinkDefinition(line)) inParagraph = true
     start = end + 1
   }
   return false

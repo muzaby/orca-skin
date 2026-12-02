@@ -37,15 +37,24 @@ describe('Work response projection', () => {
     expect(activity.noteCount).toBe(0)
     expect(activity.items.map((item) => item.segment.kind)).toEqual(['tools'])
   })
-  it.each(['visible note', '`&nbsp;`', '&amp;', '[ref]: https://example.com\ntext', '👍'])(
-    'AC2″ visible note %j stays a note',
-    (note) => {
-      const result = createWorkProjector()([
-        message(begin('r'), tool, text(note), { ...tool, toolRunId: 't2' }, text('final'), end('r'))
-      ])!
-      expect(result.find((node) => node.kind === 'activity')).toMatchObject({ noteCount: 1 })
-    }
-  )
+  // 0331 AC2‴ — 정의가 아닌 `[…]:` 줄은 보이는 메모다(D-3).
+  it.each([
+    'visible note',
+    '`&nbsp;`',
+    '&amp;',
+    '[ref]: https://example.com\ntext',
+    '👍',
+    '[ ]: x',
+    '[a[b]: x',
+    '[a\\]: x',
+    '[\t]: https://x',
+    `[${'a'.repeat(1000)}]: x`
+  ])('AC2″ visible note %j stays a note', (note) => {
+    const result = createWorkProjector()([
+      message(begin('r'), tool, text(note), { ...tool, toolRunId: 't2' }, text('final'), end('r'))
+    ])!
+    expect(result.find((node) => node.kind === 'activity')).toMatchObject({ noteCount: 1 })
+  })
   it('uses the indexed result for this call without iterating other turns', () => {
     const results = new Map([['t', { output: 'indexed', isError: false }]])
     const iteration = vi.spyOn(results, Symbol.iterator)
