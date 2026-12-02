@@ -48,6 +48,13 @@ function commit(
   if (!!previous.stack.length !== !!stack.length) writeOpen?.(!!stack.length)
 }
 
+// 닫으면 초점은 뿌리 층 원점, 그것을 쓸 수 없으면 맨 위 층 원점으로 간다(0332 D-036). 닫기 버튼과
+// 토글 닫기가 이 한 함수를 쓴다 — 쓸 수 있는지는 `focusPanelOrigin`이 가린다.
+function closeFocus(stack: readonly PanelEntry[]): [HTMLElement?, HTMLElement?] {
+  const top = stack.at(-1)?.origin
+  return [stack[0]?.origin ?? top, top]
+}
+
 export const panelActions = {
   switchSession(session: PanelSession, open: boolean): void {
     const state = useRightPanelStore.getState()
@@ -84,7 +91,7 @@ export const panelActions = {
     )
     if (entry.kind === 'tile' && !next.length) {
       // Closing with the title-bar toggle retains the last viewed tile.
-      return commit([], 'back', stack.at(-1)?.origin)
+      return commit([], 'back', ...closeFocus(stack))
     }
     if (next === stack && (entry.kind !== 'tile' || memory[session.kind] === entry.id)) return
     commit(next, next.length < stack.length ? 'back' : 'forward')
@@ -101,7 +108,7 @@ export const panelActions = {
   },
   close(): void {
     const { stack } = useRightPanelStore.getState()
-    if (stack.length) commit([], 'back', stack[0].origin ?? stack.at(-1)?.origin)
+    if (stack.length) commit([], 'back', ...closeFocus(stack))
   },
   updateDetail(entry: PanelEntry): void {
     const { stack } = useRightPanelStore.getState()

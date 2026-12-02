@@ -11,7 +11,7 @@
 | 작성자 | Claude Code (V1·ΔV2·ΔV3·ΔV4·ΔV5·ΔV6~ΔV10) · Codex (ΔV1 추가 요구·§22 기술 보완) |
 | 일자 | 2026-11-26 · §22 재계획·ΔV4 2026-11-27 · ΔV5 2026-11-29 · ΔV6 2026-11-30 · ΔV10 2026-12-02 |
 | 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0331 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) · 50ms 예산 이연 사용자 결정(2026-11-29, §24) |
-| 상태 | plan/READY (ΔV10 — §29 · verify 2 PLAN_GAP 정정 · 다음 구현 r3) · 직전 impl/IMPL_DONE (ΔV9 — §28 · r1.7) · ΔV8(§27)는 r1.6 · ΔV7(§26)는 r1.5로 구현됐다 · ΔV6(§25)는 r1.4로 구현됐다 · ΔV4는 r1.3으로 구현됐다 · ΔV5(§24)는 규범 변경만 · verify 1 = RETURN_TO_PLAN(보류 — §25-H) · ΔV6는 구현 r1.4(Claude) 대상 |
+| 상태 | impl/IMPL_DONE (r3 — ΔV10 구현 · 다음 verify 3) · 직전 plan/READY (ΔV10 — §29 · verify 2 PLAN_GAP 정정) · 직전 impl/IMPL_DONE (ΔV9 — §28 · r1.7) · ΔV8(§27)는 r1.6 · ΔV7(§26)는 r1.5로 구현됐다 · ΔV6(§25)는 r1.4로 구현됐다 · ΔV4는 r1.3으로 구현됐다 · ΔV5(§24)는 규범 변경만 · verify 1 = RETURN_TO_PLAN(보류 — §25-H) · ΔV6는 구현 r1.4(Claude) 대상 |
 | V mode | `Delta V` |
 | 기준 V | 0332 V1 + ΔV1 + ΔV2 (`09d8b2ae`) |
 | 이번 V revision | `ΔV10` — verify 2 PLAN_GAP 정정: 닫기 초점 순서 · 같은 키의 하네스 변경 · 프레임 전환 좌표(§29). 직전 `ΔV9` — 노란 점 = 켜졌지만 인증 안 됨(§28). 직전 `ΔV8` — 상세 머리 2행 3열 · 점 = 토글 상태 · 본문 세션 줄 제거 · 관리 MCP 토글 1개(§27). 직전 `ΔV7` — 플러그인 카드 점 제거 · 상세 머리 [토글][케밥] · 카드 선택 표시(§26). 직전 `ΔV6` — 모든 우측 패널·도구 카드 그룹의 공통 전환 + 플러그인 라우팅 상세 템플릿·카드(사용자 요구 보완, §25). 직전 `ΔV5`(§24) · `ΔV4`(§23) |
@@ -1947,6 +1947,81 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n -H '$
 - 사용자 요구 변경 턴(ΔV9). 같은 날 상세 머리 아이콘 40px은 `Handoff: none` 커밋. 현재 라운드·impl 턴: `r1.7`.
 
 ---
+
+## [구현자 기입] r3 — ΔV10 (닫기 초점 순서 · 같은 키의 하네스 변경 · 프레임 전환 좌표) (Claude — 사용자 지시 `/handoff-impl 331 332`)
+
+### 설계 리뷰
+- 판정: §29-G 인계 전부를 구현했다 — D-1 입력 · EP-4‴ ⑦′ 새 입력 4(E9·E10·E11·같은 세션) + 프레임 좌표 1 · EP-28 코드 정정 2자리 + 입력 5 + 프레임 좌표 1 · EP-14 ②′ 새 파일 3입력. 제품 코드 변경은 `rightPanelStore.ts`의 `closeFocus(stack)` 하나다 — 토글 닫기(`:94`)와 `close`(`:111`)가 같은 함수로 초점 쌍 `[뿌리 원점 ?? 맨 위 원점, 맨 위 원점]`을 만든다.
+- **입력 칸이 규칙 칸보다 좁음 3건 — 선조치(규칙 칸을 따라 입력을 더함).** ① EP-4‴ ⑦′ ⑥(`rightPanelStack.ts:41` 새 하네스의 기본 화면): plan 좌표 `AC3″ E10`의 기본 `plan`은 Claude Code 기본과 같아 하네스 항을 `'claude'`로 고정해도 관측이 같다 → E10 시작에 OpenCode 기본 `task` 단언을 더했다. ② ⑦(`:45` 기억 지원 검사): E9·E10은 하네스 항을 `'claude'`로 고정해도 결과가 같다(Claude 미지원 → 기본, OpenCode 기본도 `task`) → OpenCode 전용 타일(`source`) 기억이 OpenCode 세션 교체에서 살아나는 입력을 더했다. ③ 분기 (iv)(같은 세션 · 열림만 바뀜): 좌표 `AC1 open state survives session switches`는 매번 키도 바꿔 `if (!changed) return`으로 줄여도 green이다 → 같은 세션에서 닫힘 → 열림 입력을 더했다.
+- **⑦′ ④ `current`의 하네스 항 — 동치 아님.** plan은 “정착 뒤 관측에 남지 않으면 동치”를 허용했다. 프레임 화면 mock이 그린 `하네스:층`을 기록하면, 하네스 항을 지운 변이에서 교체 전 렌더가 `opencode:detail:subagent`를 그린다 → 좌표로 잠갔다(`entrypoints.interaction.test.ts` E9).
+- 인용 테스트 확인: `AC1 open state survives session switches` · `AC3 E1~E8` · `panelFocus.test.ts` 4케이스가 실재한다. AC17의 `useSidePaneOpenTransition.test.ts`는 없다(§29-B 그대로) — 프레임 쪽은 새 `RightPanelFrame.transition.test.ts`가 지난다.
+
+### 강제 지점 전수 (§10 대조)
+
+| EP | §10이 적은 지점 | 닫은 지점 | 자리별 oracle 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| EP-4‴ ⑦′ | ①~⑦ + 분기 (i)~(v) · 종류 항 | 7/7 · 분기 5/5 | ①②③④ `entrypoints.interaction.test.ts` `AC3″ E9 a same-key harness change rebuilds the open frame`(store `backend` · 스택 [plan] · `aria-hidden` false · 교체 전 렌더에 `opencode:detail:subagent` 없음) ⑤ `rightPanelStore.test.ts` `AC3″ E9`·`E10` ⑥ `AC3″ E10`(OpenCode 기본 `task` · Claude 기본 `plan`) ⑦ `AC3″ a remembered OpenCode-only tile survives an OpenCode session switch` · `E10` / 분기 (i) `AC3 E1~E8` (ii) `AC3″ E11` (iii) `E9`·`E10` (iv) `AC3″ (iv) an open change on the same session opens or clears the stack` (v) `AC3″ same session keeps the stack` · 종류 항 `E11` | — |
+| EP-28 | ①~⑥ + 분기 (a)~(e) | 6/6 · 분기 5/5 | ① `rightPanelStore.test.ts` `AC34 (e)` ② `AC34 (a)`·`(b)`·`(c)`·`(d)` ③ 같은 다섯 케이스 ④⑤ `entrypoints.interaction.test.ts` `AC34 closing returns focus to the root origin`(활성 요소 A · A를 뗀 뒤 B) ⑥ `panelFocus.test.ts` 기존 4케이스 | — |
+| EP-14 ②′ | 1자리(`RightPanelFrame.tsx:113`·`:190`·`:193`) · 3분기 | 1/1 · 3/3 | `RightPanelFrame.transition.test.ts` `EP-14 opens from zero width on the next frame` · `EP-14 closes to zero width before settling` · `EP-14 reduced motion settles at once` | — |
+| EP-4″ ② (D-1) | 토글 + 스택 중간 대상 | 1/1 | `rightPanelStore.test.ts` `AC6 a toggle on a covered tile pops to it instead of closing` | — |
+
+- 자리 검색 재실행(`site_census.mjs`, §29-D 술어·범위 그대로, 이번 트리 줄 번호): EP-4‴ ⑦′ 검색 13줄 · 운반 후보 12 · 목록 7 · 제외 5 · **미분류 0** · EP-28 검색 13줄 · 운반 후보 11 · 목록 6 · 제외 5 · **미분류 0**. `closeFocus`를 넣어 `rightPanelStore.ts` 줄이 7줄 밀렸다 — ⑦′ ⑤ `:57` → `:64` · EP-28 ① `:87` → `:94` · ② `:104` → `:111` · 제외 `:63·64` → `:70·71` · `:94` → `:101`.
+
+### 이번 라운드 수정의 잠금
+
+판정: ΔV10 열거 항목 28/28 잠금 — 최종 트리에서 `impl-r3/sweep-r3.jsonl` 30변이를 `mutate.py`로 돌려 30 red, 원복 확인 “모든 파일 원문 그대로”. 1차 실행은 25 red · 4 `못 잡음`(R4-04 · R4-06 · R4-07 · R4-iv) → 입력 추가(설계 리뷰) 뒤 R4 묶음 12/12 red, 최종 전수 재실행 29/29 red, 이어 분기 (d) 변이 R28-d 1 red. **verify 1 §4 · verify 2 메타의 ⑦ 전수 잔여(ΔV6 EP-13~18 포함)는 돌리지 않았다** — 아래 “남긴 항목”.
+
+| 묶음 | 변이 | 결과 | 비고 |
+|---|---|---|---|
+| EP-4‴ ⑦′ 자리(R4-01~07) | 7 | red 7 | R4-05 = 등록 X-9 · R4-03 = 등록 “의존 배열 `backend` 제거” |
+| ⑦′ 분기·항(R4-05k·05key·v·iv) | 4 | red 4 | R4-05k = 등록 “`:56` `kind` 항 제거” |
+| VP-03′ 이관 증거(R4-E5) | 1 | red 1 | 미지원 대체가 기억을 덮음 → E5 red |
+| EP-28 자리(R28-01~06 · 06c · 06h · 03b) | 9 | red 9 | R28-01 = 등록 “토글 닫기를 맨 위 원점만으로” · R28-02·03 = 등록 “`close`의 `fallbackFocus` 제거” |
+| EP-28 공용 함수 형제·분기(R28-X2 · b · fb · d) | 4 | red 4 | R28-X2 = 등록 X-2 뿌리 ↔ 맨 위 맞바꿈(⑤) · R28-d = 분기 (d) 원점이 없어도 초점 대상을 만든다 |
+| EP-14 ②′(R14-a · b · c · ph) | 4 | red 4 | R14-a = 등록 S32-08′ · R14-b = `reduced` `false` 고정 · R14-c = `displayed = t.open` |
+| D-1(R6-D1) | 1 | red 1 | 인용 변이 X-5(verify 2 V1-D1) |
+
+- 검산: 선택 증거 10(VP-03″ 3 · VP-13″ 1(X-5) · VP-41 3 · VP-29 3) · 인용 변이 2(V1-D1 X-5 · X-9) · 새 oracle 1(프레임 화면 기록 — 민감도 R4-04 red) · sweep 30 = 표 행 30(선택·인용·새 oracle 행은 sweep 행과 겹친다).
+- S/N: ΔV10 열거 항목 N = 28(EP-4‴ ⑦′ 자리 7 + 분기 5 · EP-28 자리 6 + 분기 5 · EP-14 ②′ 자리 1 + 분기 3 · D-1 1) → 돌림 28/28 — 항목마다 그 항목만 바꾼 변이가 표에 있다(분기 (i) R4-05key · (ii) R4-05k · (iii) R4-05 · (iv) R4-iv · (v) R4-v · EP-28 (a) R28-X2 · (b) R28-b · (c) R28-fb · (d) R28-d · (e) R28-01 · EP-14 열기 R14-b · 닫기 R14-ph · 축소 R14-a).
+- **남긴 항목(⑦ 전수 잔여):** verify 1 §4 잔여 표 전부 · ΔV6 EP-13~EP-18 자리·분기(r1.4 spec 미보존 — 이번 턴도 재구성하지 않았다). 이 항목이 걸린 pair는 `SELF_PASS`로 적지 않는다.
+- 덮개 회귀: 이번 턴이 바꾼 기존 장치 — `entrypoints.interaction.test.ts`의 화면 mock이 `null`을 그리던 것에서 `하네스:층`을 기록하고 `null`을 그리는 것으로 바뀌었다. 같은 파일의 기존 13케이스 green · verify 2 `잡음` 행 중 이 파일·`rightPanelStore.ts`·`rightPanelStack.ts`가 닿는 행은 R4-*·R28-*·R6-D1 묶음으로 다시 red다.
+- spec·결과: [`impl-r3/`](impl-r3/) (D-5 — ΔV6 등록 변이 spec은 r1.4 원문이 없어 포함하지 못했다).
+
+### Product/UX 파생 검토
+- 닫기 버튼과 제목 메뉴 토글 닫기가 같은 초점으로 간다(D-036) — 깊이 > 1에서 토글로 닫으면 예전에는 맨 위 층 원점으로 갔고 이제 뿌리 층(패널을 연 컨트롤)으로 간다. 뿌리 원점이 사라졌거나 숨겨졌으면 맨 위 원점, 둘 다 없으면 초점을 옮기지 않는다(transcript로 옮기는 장치 없음 — §29-B).
+- 같은 대화 초안에서 하네스·종류를 바꾸면 패널이 새 하네스의 [기억 ∨ 기본]으로 다시 선다(AC3″) — 교체 전 렌더에서도 이전 하네스 스택을 새 화면으로 그리지 않는다.
+- 새 사용자 대면 문자열 없음 · 새 실패 경로 없음.
+
+### 놓친 잠재 문제 + 대응
+| 발견 | 분류 | 처리 |
+|---|---|---|
+| ⑦′ ⑥·⑦·(iv) plan 좌표가 그 항을 관측하지 못함 | 입력 칸이 규칙 칸보다 좁음 | 선조치(설계 리뷰) |
+| `closeFocus`의 단일 층 스택은 `[원점, 원점]` — `focusPanelOrigin`이 같은 원점을 두 번 시도한다 | 구현 세부 — 관측 차이 없음(첫 시도가 실패하면 둘째도 같은 이유로 실패) | 기록 |
+| E9 프레임 좌표는 `settingsApi.set`을 mock한다 — `setModel`이 랜딩 하네스를 저장하려 창 다리를 부른다 | 구현 세부(테스트 환경) | 기록 — 저장은 이 pair의 path 구성요소가 아니다 |
+
+### 설계 대비 명시적 차이
+- 없음 — `closeFocus(stack)`은 §29-D가 예시한 함수 그대로다(이름·반환 모양 같음).
+
+### 구현 보고
+| 항목 | 내용 |
+|---|---|
+| 변경 파일 | 제품: `features/chat/store/rightPanelStore.ts`(`closeFocus`). 테스트: `rightPanelStore.test.ts` · `entrypoints.interaction.test.ts`(화면 기록 mock · E9 · AC34) · 신규 `RightPanelFrame.transition.test.ts`. spec·결과 `impl-r3/` |
+| 실행 명령 | 0331 r2와 같은 트리·같은 실행(0331 plan `[구현자 기입] 구현 보고` r2 행) + `xvfb-run -a node scripts/check-right-panel.mjs` |
+| 관측한 게이트 산출 | 가드 6종 exit 0 · lint 0 error · typecheck `error TS` 0 · vitest 13,431케이스(8 failed = 기준선 · 13,411 passed) · `node --test` 1,298/1,298 · build · smoke-hosts · smoke-preload OK · **`check-right-panel.mjs` exit 0 · 레코드 134/134 `ok`**(일반·축소 모션 각 67 · `long-task-observation` 장기 작업 0건 두 모드 · `frame-canary` 귀속 ok) |
+| 기준선 분리 | vitest 실패 8 = 전부 `claude-input.cli.integration.test.ts`(root 컨테이너 CLI 서명) — 0331 r2 보고와 같은 집합 |
+| 추가·수정 테스트의 subtree 규칙 | 테스트 3파일(신규 1) — `check-test-budgets` OK · unit 풀 가드 위반 0 · 가짜 시계·fake DOM만 쓴다 |
+| V-pair 자기확인 | `SELF_PASS`: VP-03″(⑦′ 7/7 · 분기 5/5 · 등록 3 + 이관 1 red) · VP-41(EP-28 6/6 · 분기 5/5 · 등록 3 red) · VP-29 REGRESSION(EP-14 ②′ 3입력 · 등록 3 red). `SELF_BLOCKED`(⑦ 잔여): VP-13″(EP-4‴ ⑦′·EP-28·D-1 입력 red · EP-4‴ 나머지 분기 ①~⑥·⑧·⑨는 ⑦ 잔여) · VP-06 REGRESSION(기존 `AC6` green · ⑦ 잔여) |
+| AC 자기보고와 합계 | ΔV10 범위: AC3″ ✅ · AC34 ✅ |
+| 블로커 / 설계 질문 | 없음 — ⑦ 전수 잔여 미완(Review Signals) |
+| 대상 커밋 | `(r3 구현 — 좌표는 INDEX)` |
+
+- 검산: ΔV10 범위 `✅ 2 · ⚠️ 0 · ❌ 0 = 2`. 전체 AC 분모 33 → 34(AC34 신규 · AC3′ → AC3″) — 전체 합계는 다시 세지 않았다(r1.7 보고 “30 → 31”과 ΔV10 “33 → 34”의 분모가 서로 다르다 — planner가 대조할 사실).
+
+### Review Signals — 사실만
+- 라운드 3 · impl 턴 `r3`(Claude — 비기능 정정, ΔV10). verify 2회 뒤 — plan 동결 뒤 첫 구현.
+- 같은 축 반복: verify 1 D-1·D-3과 이번 1차 `못 잡음` 4건은 모두 “입력이 그 항을 지우거나 고정해도 같은 값을 낸다”는 축이다(기본·형제 값과 구별되지 않는 운반 값 — Claude 기본 `plan` ↔ 고정 `'claude'`, 매번 키도 바뀌는 열림 입력).
+- ⑦ 전수 잔여가 세 회차째 이월됐다(verify 1 · verify 2 · 이번 구현). ΔV6 r1.4 spec은 여전히 원문이 없다.
+- 환경: Electron 바이너리 있음 — `check-right-panel.mjs`를 이 컨테이너에서 실행했다(§29-E 경계 ①′). root 컨테이너 CLI 8건 기준선.
 
 ## [검증자 기입] 파생 이슈
 
