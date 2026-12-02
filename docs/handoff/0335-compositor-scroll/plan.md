@@ -11,11 +11,11 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-11-29 |
 | 매핑 | INDEX 후보 표 0331 행(AC14′ 50ms 이연) · 0332 행(AC13 50ms 이연) 승격 — 조건 "휠 처리·컴포지터 렌더링 전환 착수" |
-| 상태 | READY (V1 + ΔV1 … ΔV11) |
+| 상태 | READY (V1 + ΔV1 … ΔV12) |
 | V mode | `Baseline V` + `Delta V` |
 | 기준 V | `none` |
-| 이번 V revision | `ΔV11` — verify 6 RETURN_TO_PLAN 정정(§25-J). 직전 ΔV10(§25-I) · ΔV9(§25-H) · ΔV8(§25-G) · ΔV7(§25-F) · ΔV6~ΔV6.6(§25~§25-E) · ΔV5(§24) · ΔV4(§23) · ΔV3(§22) · ΔV2(§21) · ΔV1(§20) · V1 |
-| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6(~6.6) + ΔV7 + ΔV8 + ΔV9 + ΔV10 + ΔV11` — 각 절이 적용 순서다 |
+| 이번 V revision | `ΔV12` — verify 7 RETURN_TO_PLAN 정정(§25-K). 직전 ΔV11(§25-J) · ΔV10(§25-I) · ΔV9(§25-H) · ΔV8(§25-G) · ΔV7(§25-F) · ΔV6~ΔV6.6(§25~§25-E) · ΔV5(§24) · ΔV4(§23) · ΔV3(§22) · ΔV2(§21) · ΔV1(§20) · V1 |
+| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6(~6.6) + ΔV7 + ΔV8 + ΔV9 + ΔV10 + ΔV11 + ΔV12` — 각 절이 적용 순서다 |
 | 기준 트리 | `17377100`(브랜치 `ccr-6a3609ac-ci2zkc` HEAD — `claude/user-test-results-331-333-283mzi` `24335edb`·조사 기준점 `5ff7332a` 포함, `main` 미병합) |
 | 실측 런타임 | Electron 39.8.10 · Chromium 142.0.7444.265 · DPR 1 · Linux xvfb — [`evidence/probe/`](evidence/probe/) |
 
@@ -1389,6 +1389,69 @@ verify가 변이 1행마다 이 파일만 돌리면 된다. 디렉토리 단위 
 - D-30 ↔ 정정: 기록 2자리(등록 · 변환)는 P1·P2로 옮겨 단위 실행 구간 안에 들고, 배선(P3)과 런타임 등록은 강제 작업이 있는 결정적 gate(`--frame-canary`)가 실행한다. 등록 변이 `scripts: []`는 두 oracle 모두에서 red다.
 - 규칙 칸 ↔ 입력 칸: P1 분기 3 ↔ 입력 3 · P2 필드 8 ↔ 구별 값 8 · P5 조건 4 + 경계 ↔ 입력 7 · P6 분기 6 ↔ 입력 7.
 - 새 열거 항목의 출처: EP-14′·P1~P6·B8·B9·MD-14/VP-42 — 모두 D-30(plan 내부 정합). 확장 채택 0.
+
+### 25-K. ΔV12 — verify 7 정정 (D-31 · 카나리아 수집 조건)
+
+**판정: PLAN_GAP 1건(D-31)을 닫는다.** [verify 7](verify.md)과 그 판정 정정(review round 57)에 대한 답이다. 출처는 **현재 결함**(D-31 — 운영 gate “결정적 — 필수”가 부하에서 깨짐)이다. D-32는 round 57 정정으로 확장(후보 표)이라 이 ΔV의 의무가 아니다. 제품 동작 변경 0(측정 스크립트만).
+
+- round 57 ①(창 밖 정정은 좌표·입력·경계로) 적용: 기존 P1 `take()`와 기존 P4 대기 단계의 조건만 고친다. 새 함수·seam·실행 모드·측정 단계는 없어 사용자 확인 대상이 아니다. 구현은 `measureFrameCanary` 안의 반복문으로 하고 새 helper를 만들지 않는다.
+
+#### 설계 턴 실측 (2026-12-02 · Electron 39.8.10 · xvfb · 4코어) — [`plan-dv12/`](plan-dv12/summary.txt)
+
+| 관측 | 명령 | 결과 |
+|---|---|---|
+| setTimeout LoAF 항목 도착(임시 계측: 프레임마다 `take()`, 상한 5s) | `repeat_under_load.sh -n 4 -o plan-dv12/latency -- xvfb-run -a node scripts/check-right-panel.mjs --frame-canary` | 부하 없음 8행 모두 4프레임째(24~26ms) · 부하 8행 중 2행 5프레임째(40.7·40.8ms) — 고정 4프레임 대기가 경계에 걸려 있었다 |
+| r7 코드(고정 4프레임 대기) | 같은 도구 `-n 5 -o plan-dv12/r7-baseline` | **부하 없음 5/5 · 부하 1/5**. 실패 4건 모두 한 모드 카나리아 행에 `TimerHandler:setTimeout` 없음 |
+| 제안(모일 때까지 · 상한 2000ms, P1 보관 포함 — 임시 변경 후 원복) | 같은 도구 `-n 5 -o plan-dv12/proposal` | **부하 없음 5/5 · 부하 5/5** · 카나리아 20행 모두 항목 2 · 귀속 참 |
+
+- 함께 찾은 사실: 지금 `take()`는 `takeRecords()`로 꺼낸 항목을 보관하지 않아, 두 번 부르면 앞에서 꺼낸 항목이 사라진다(`observations.mts:127`). 프레임마다 `take()`를 부르는 대기는 이 성질과 함께 쓸 수 없다.
+
+#### EP-14″ — 변경 자리 (CHANGED — EP-14′ P1·P4 행 대체)
+
+| 자리 | 규칙 |
+|---|---|
+| P1′ `observations.mts` `observeLongFrames(…).take()` | `takeRecords()` 항목을 보관 목록에 더한 뒤 보관 목록 전체(콜백으로 받은 항목 → 꺼낸 순서)를 `frameRecords`로 바꾼 배열을 돌려준다. 여러 번 불러도 앞에서 받거나 꺼낸 항목이 남는다. 지원 판정·`observe` 인자·미지원 `[]`는 EP-14′ 그대로 |
+| P4′ `probe.tsx` `measureFrameCanary` 대기 단계 | 강제 작업 두 개(rAF 120ms · `setTimeout(0)` 120ms — EP-14′ 그대로)가 끝난 시각부터, 프레임마다 `take()` 결과에 `canaryAttributed`가 참이면 멈추고, 2000ms가 지나도 참이 아니면 멈춘다. 행의 `longAnimationFrame`은 멈춘 뒤의 `take()`다. `startedAt`·예산 행 뒤 실행·행 필드는 EP-14′ 그대로 |
+
+#### 선언 경계 (추가)
+
+- **B10** 상한 2000ms 뒤에 도착하는 항목은 기다리지 않는다 — 그때 카나리아는 귀속 거짓으로 red다(거짓 통과가 아니라 실패). 설계 턴 최대 관측 41ms.
+- **B11** 결정성은 `repeat_under_load.sh` 기본 부하(코어 수만큼 바쁜 루프)로만 잰다 — 디스크·메모리 경합은 판정하지 않는다.
+
+#### §10 변경 — EP-14″ 자리 목록·oracle
+
+- 자리 검색: ΔV11 §10 명령(구현 뒤 술어 포함) 그대로 — 바뀌는 줄은 P1′ `take` 본문과 P4′ 대기 단계다. 구현자는 그 명령을 `site_census.mjs`로 다시 돌려 미분류 0을 적는다.
+
+| 자리 | 규칙 칸 분기 | 직접 oracle(파일 · 입력) |
+|---|---|---|
+| P1′ | 보관(두 번째 `take()`에도 첫 번째가 꺼낸 항목) · 순서(콜백 → 꺼낸 순) · 이후 콜백 항목 추가 | `check-right-panel.test.mjs` — 콜백 항목 A, 대기 항목 B로 `take()` → `[A, B]` · 다시 `take()` → `[A, B]`(B가 남음) · 콜백 C 뒤 `take()` → `[A, B, C]`. 값은 서로 다른 `startTime` |
+| P4′ | 귀속 참 → 멈춤 · 2000ms 경과 → 멈춤 · 기록 = 멈춘 뒤 `take()` | 결정성: `gate:bash .agents/skills/handoff-verify/scripts/repeat_under_load.sh -n 5 -- xvfb-run -a node scripts/check-right-panel.mjs --frame-canary`(app에서) → 부하 없음 5/5 · 부하 5/5. 상한 분기: `setTimeout` 작업 제거(EP-14′ R4) → 2000ms 뒤 멈추고 exit 1 |
+
+- 선택 적대 증거(자리마다 한 항):
+  - P4′ **D-31 재현(인용 변이)**: 대기 단계를 r7 코드 `await waitFrames(4)` 한 번으로 되돌림 → 위 도구에서 부하 < 5/5(설계 턴 1/5). 부하 의존 변이라 결과를 `k/5`로 적는다.
+  - P4′ 상한 0(반복문을 한 번도 돌지 않음) → `--frame-canary` exit 1(r7 P4-wait · verify 7 V7-take-before-wait와 같은 형태).
+  - P1′ 보관 제거(r7 `take()` 본문으로 되돌림) → 단위 red(두 번째 `take()`가 `[A]`).
+- P2 · P3 · P5 · P6과 ΔV10 판정부(`hasFrameAttribution`)는 EP-14′ 좌표 그대로(REGRESSION).
+
+#### V 변경 (ΔV12)
+
+| Node / Pair | provenance | 증거 |
+|---|---|---|
+| MD-14 — `observeLongFrames` `take()` 보관 | CHANGED | VP-42 P1′ 단위 입력 |
+| VP-42 MD-14 ↔ UT-14 | REQUIRED · 선택 적대 증거 P1′ 보관 제거 | `check-right-panel.test.mjs` |
+| R-13 · AT-13 / VP-13 (EP-14″ P4′) | CHANGED · 선택 적대 증거 P4′ 2항 | `repeat_under_load.sh` 결정성 gate · R4 상한 분기 |
+| 그 밖 V1~ΔV11 pair | INHERITED · REGRESSION | verify 6 §2 · verify 7 §2 좌표 |
+
+- AC 변경 없음 — 분모 19. AC13은 ⚠️ 그대로.
+- 운영 gate: §7-A 그대로 + **`repeat_under_load.sh -n 5 -- xvfb-run -a node scripts/check-right-panel.mjs --frame-canary` → 부하 없음 5/5 · 부하 5/5**(ΔV11의 단독 `--frame-canary` exit 0을 대체 — 필수) · `check-right-panel.mjs` 기본 1회(AC13 ⚠️ 기록, 비차단). 다른 무거운 gate와 겹쳐 돌리지 않는다. 앱 코드 변경 0.
+- 구현 의무(r8): P1′ · P4′ · P1′ 단위 입력 · 위 결정성 gate · 선택 적대 증거 3.
+
+#### ΔV12 self-review
+
+- `ACTIVE 결정 ↔ AC` 대조: 충돌 0 — D-008↔AC13 그대로. 대기는 카나리아 안에서만 바뀌어 예산 행(그 앞에서 끝남)에 닿지 않는다.
+- D-31 ↔ 정정: 원인(4프레임 뒤 도착)을 조건 대기로 없앴고, 결정성은 부하 실측으로 확인했다(round 57 ③). P1′은 프레임마다 `take()`를 부르는 대기가 항목을 잃지 않게 하는 전제다.
+- 규칙 칸 ↔ 입력 칸: P1′ 분기 3 ↔ 입력 3 · P4′ 분기 3 ↔ 결정성 gate(귀속 참) + R4(상한) + 기록 = 멈춘 뒤 `take()`(gate 행의 프레임).
+- 새 열거 항목의 출처: P1′ · P4′ · B10 · B11 — 모두 D-31(현재 결함). round 57 ②에 따라 이 ΔV가 처음 쓴 분기·항의 ⑦ 잠금 공백은 확장이고, 코드의 칸 위반 · 선택 적대 증거 3 · 결정성 gate는 이행이다.
 
 ## [구현자 기입] 설계 리뷰 (r1)
 
