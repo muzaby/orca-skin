@@ -142,7 +142,7 @@ disposition의 handoff 결과: `BLOCKING` → `FAIL` · `PLAN_GAP` → `RETURN_T
 | ④ | 이전 라운드 `잡음` 행 재실행 — 이번 diff가 닿은 행, 공용 설정·setup·헬퍼가 바뀌면 전부. `red → green`은 덮개 회귀 finding | 검증자 |
 | ⑤ | 계약이 다른 형제 슬롯의 맞바꿈 | 구현자·검증자 |
 | ⑥ | 구현 보고·등록 목록에 없는 독립 축 ≥1 — **구현 주체·세션과 무관**(2026-11-05 사용자 결정). 못 만들면 PASS하지 않는다 | 검증자 |
-| ⑦ | 열거 원문 sweep — §10 자리·pair path edge·규칙 칸 분기·등록 변이마다 그 항목만 지우는 기본 변이 1개(계약이 다른 형제 슬롯이 있으면 맞바꿈을 더함 — 더 넓게 지우는 등록 변이로 갈음하지 않는다)와 분기 입력. 규칙 칸 분기와 여러 항을 적은 §10 자리 문장의 항은 그것을 구현한 diff 자리마다 심어 찾는다(아래). 구현자는 IMPL_DONE 전 전수(`S/N` — 남긴 항목이 있는 pair는 `SELF_PASS` 아님), 검증자는 1회째 전수·이후 diff 범위와 이번 Delta V가 새로 열거하거나 바꾼 항목 + 직전 실패 + 앞 verify가 남긴 전수 잔여(잔여가 남은 verify는 PASS하지 않는다) | 구현자·검증자 |
+| ⑦ | 열거 원문 sweep — §10 자리·pair path edge·규칙 칸 분기·등록 변이마다 그 항목만 지우는 기본 변이 1개(계약이 다른 형제 슬롯이 있으면 맞바꿈을 더함 — 더 넓게 지우는 등록 변이로 갈음하지 않는다)와 분기 입력. 규칙 칸 분기와 여러 항을 적은 §10 자리 문장의 항은 그것을 구현한 diff 자리마다 심어 찾는다(아래). 구현자는 IMPL_DONE 전 전수(`S/N` — 남긴 항목이 있는 pair는 `SELF_PASS` 아님), 검증자는 1회째 전수·이후 diff 범위와 이번 Delta V가 새로 열거하거나 바꾼 항목 + 직전 실패 + 앞 verify가 남긴 전수 잔여(판정은 잔여 0 뒤 — §라운드) | 구현자·검증자 |
 
 - 하네스: `.agents/skills/handoff-verify/scripts/mutate.py` — spec(JSONL) → 고침 → oracle 실행 → 원복.
 - **verify는 시도한 고장을 전부 `verify.md` 고장 이력 표에 남긴다** — ID · `파일:줄` · 종류 · 바꾼 내용 · 결과(`잡음` / `못 잡음` / `동치` / `경계`) · 잡은 테스트 · 분류.
@@ -316,6 +316,7 @@ plan/DRAFT
 - **verify 없이 반복된 plan·impl 턴은 라운드를 올리지 않는다** — 사용자 요구 변경에 따른 Delta V 설계·재구현, 외부 피드백 재구현, red gate 수정이 모두 같은 라운드 안의 턴이다. 사용자 요구 변경은 실패가 아니므로 라운드로 세지 않는다.
 - 라운드 N의 첫 impl 턴은 `rN`, 같은 라운드의 두 번째 이후 impl 턴은 `rN.k`(k=2,3…)로 적는다. `[구현자 기입]` 표제와 INDEX 대상 커밋 자리표시자가 이 라벨을 쓴다.
 - INDEX `라운드` 칸은 현재 라운드 번호 = 끝난 FAIL/RETURN_TO_PLAN verify 수 + 1이다.
+- verify 한 회차는 여러 턴에 걸칠 수 있다 — ⑦ 잔여가 남으면 판정을 쓰지 않고, 판정 커밋 하나가 그 회차를 끝낸다. 진행 턴의 커밋은 `Agent`·`Handoff`만 달아 회차·라운드로 세지 않는다.
 - 진행 중 handoff는 다음 INDEX 갱신 때 라운드 칸만 이 정의로 다시 센다. 이미 쓴 `rN` 라벨은 고치지 않고, 다음 impl 라벨이 기존 라벨과 겹치면 기존 순번을 이어 쓴다.
 
 `handoff-review`는 별도 lifecycle state가 아니라 **메타 유지보수 경로**다. **verify가 `리뷰 필수`를 내면 다음 라운드 착수 전에 review를 1회 수행한다**(정의: §handoff-review 트리거). 같은 라운드에서 verify 없는 impl 턴이 3을 초과해도(사용자 요구 변경 턴 제외) 다음 재구현 전에 수행한다.
@@ -398,7 +399,7 @@ PR 리뷰·사용자가 붙여넣은 검토 결과·다른 에이전트의 지�
 
 ### 3. 검증 — handoff-verify
 
-절차 정본은 [`.agents/skills/handoff-verify/SKILL.md`](../../.agents/skills/handoff-verify/)이고 검증자는 skill을 읽는다. 순서는 기준선 잠금 → diff 비판 → 역방향 탐색 → Product/UX ↔ end-to-end → 하한 ①~⑦로 증거 재계수(구현 보고는 증거가 아니다) → V-pair closeout(`UT → IT → ST → AT`, 자리별 좌표, §10 목록은 `site_census.mjs` 미분류) → gate(`ci.yml` 대응) → repository checks(대상 커밋 좌표 기입) → 발견 분류·판정 → 발견 원장·리뷰 필요 여부다. 하한·분류·확장 창·9회 상한의 정본은 이 문서 §고장 내 보기·§판정 범위와 운영 gate·§라운드다.
+절차 정본은 [`.agents/skills/handoff-verify/SKILL.md`](../../.agents/skills/handoff-verify/)이고 검증자는 skill을 읽는다 — 순서는 그 `검증 순서` 블록이 정본이고 구현 보고는 증거가 아니다. 하한·분류·확장 창·9회 상한의 정본은 이 문서 §고장 내 보기·§판정 범위와 운영 gate·§라운드다.
 
 ### 4. 메타 리뷰 — handoff-review
 

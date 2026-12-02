@@ -123,7 +123,7 @@ bash .agents/skills/handoff-verify/scripts/scan-surface.sh <base>..<head>
 
 - ⑥을 만들 수 없는 환경이면 그 사실을 메타에 적고 PASS하지 않는다.
 - ⑦은 구현자가 impl에서 먼저 돌린다. 검증자는 같은 명세를 다시 돌린다 — 기계 절차라 독립성은 ⑥이 맡는다.
-- **⑦ 전수를 다 돌리지 못하면 남긴 항목을 메타에 목록으로 적는다.** 그 잔여는 0이 될 때까지 다음 verify의 ⑦ 범위로 넘어가고, 잔여가 남은 verify는 PASS하지 않는다 — 다른 막는 발견으로 FAIL·RETURN_TO_PLAN을 내는 verify만 잔여를 넘길 수 있다. 이후 회차의 범위(diff·Delta V·직전 실패)는 한 번도 돌지 않은 항목을 담지 않기 때문이다. plan 좌표가 없다는 것은 미룰 이유가 아니다 — oracle은 그 경로를 덮는 스위트 전체로 둔다(0327 verify 1~3).
+- **⑦ 전수 잔여는 판정 전에 0으로 만든다 — 다른 막는 발견이 있어도 넘기지 않는다.** FAIL로 넘기면 막는 발견이 이어지는 동안 잔여 속 이행 결함이 라운드마다 미뤄진다(0327 · 0332 verify 1~4). 한 턴에 못 끝내면 판정 없이 남은 목록을 적고 다음 턴에 같은 verify를 잇는다(2026-12-02 사용자 결정). 남겨도 되는 것은 이 환경에서 돌 수 없는 항목뿐이고(이유 기록) 그러면 PASS하지 않는다. plan 좌표가 없다는 것은 미룰 이유가 아니다 — oracle은 그 경로를 덮는 스위트 전체로 둔다.
 - ⑦의 범위는 열거 원문이다. 그 밖의 일반 hunk를 자동 분모로 삼지 않는다 — 분모를 열면 매 라운드 새 인접 자리가 FAIL이 된다(0262).
 - ⑦의 규칙 칸 분기는 그 칸을 구현한 diff 자리(조건·조기 반환·후보를 합치는 항)마다 제거 변이를 심어 찾는다. `못 잡음`은 그 자리가 운반하는 분기를 칸 문장에서 인용할 수 있을 때만 이행이고, 인용할 수 없으면 `동치`를 보이거나 확장이다 — 칸 문장을 읽어 뽑은 분기 목록은 하위 분기를 빠뜨린다(0294 r6). §10 자리 문장이 한 자리에 여러 항을 적으면 그 항도 같은 방식으로 찾고 자리 문장에서 인용한다(0324 r3).
 - ⑦의 기본 변이는 그 항목 하나만 지운다 — 더 넓게 지우는 등록 변이(①)의 red로 ⑦ 행을 갈음하지 않고, diff 자리에는 이번 Delta V가 새로 열거하거나 바꾼 칸·항의 앞 턴 코드도 든다(0326 r5).
@@ -193,7 +193,7 @@ bash .agents/skills/handoff-verify/scripts/scan-surface.sh <base>..<head>
 
 - `AGENTS.md`가 바뀌었으면 비밀·토큰·이메일·IP 위생, 일회성·변동성 정보 혼입, 부모↔자식 규칙 충돌을 보고, 새 `AGENTS.md`면 `CLAUDE.md` stub과 root 표 필요 여부를 본다.
 - INDEX의 상태·다음 주체(하나만)·대상 커밋·PASS archive 이동이 실제와 맞는지 본다. 이번 턴에 갱신된 비고가 5줄을 넘으면 그것도 불일치다(다른 행의 옛 비고는 대상이 아니다).
-- **대상 커밋 좌표는 검증자가 기입한다.** 구현자의 자리표시자를 공유 브랜치 커밋으로 채우고, 구현자가 적은 해시도 `git cat-file -t`로 확인한다. 이전 라운드 좌표도 `git merge-base --is-ancestor <hash> origin/main`으로 다시 확인한다 — rebase 병합 뒤에는 PR 브랜치 해시가 `main`에 없다. 좌표 정본은 INDEX 한 곳이고 plan 구현 보고 행은 자리표시자로 둔다.
+- **대상 커밋 좌표는 검증자가 기입하고 확인한다** — 자리표시자 채움 · `git cat-file -t` · `git merge-base --is-ancestor <hash> origin/main`(정본: AGENTS §INDEX.md 운영).
 - 재구현 턴의 `[구현자 기입]`이 일곱 필드(설계 리뷰·강제 지점 전수·이번 라운드 수정의 잠금(sweep 포함)·Product/UX 파생 검토·놓친 잠재 문제·구현 보고·Review Signals)를 모두 갖는지 센다. 강제 지점 표는 그 pair의 §10 자리 전부와 `남긴 곳`을 담아야 한다 — 지목된 자리만 담은 표는 필드 접힘과 같다(0262 r3).
 - commit trailer가 root `AGENTS.md`·`docs/git-template.md` 허용값을 따르고, `git log -1 --format='%(trailers:only=true)' <커밋>`이 적힌 키를 그대로 돌려주는지 본다(0198 r7). 인용된 커밋 해시가 실재하는지 본다.
 - 이동·삭제된 reference·script는 살아 있는 소비처나 archive 근거가 있는지 본다.
@@ -280,6 +280,7 @@ bash .agents/skills/handoff-verify/scripts/scan-surface.sh <base>..<head>
 - PASS: INDEX `verify/PASS`, 완료 행 archive 이동.
 - FAIL: INDEX `verify/FAIL`, 라운드 +1, 다음 주체는 구현자.
 - RETURN_TO_PLAN: INDEX `verify/RETURN_TO_PLAN`, 라운드 +1, 다음 주체는 설계자. 설계자는 영향받은 규범 행을 새 Delta V revision으로 고치고 별도 커밋으로 `plan/READY`에 돌린다.
+- 진행 중(⑦ 잔여 — §4): 판정·라운드 없음. INDEX `impl/IMPL_DONE`·다음 주체 검증자 그대로, 비고에 남은 항목 수. 커밋은 `Agent`·`Handoff`만(AGENTS §라운드).
 - 라운드는 plan → impl → verify 한 주기다. `리뷰 필요 여부`가 `필수`면 다음 재구현 전에 `handoff-review`를 한다(CLOSED는 같은 시점에 그 handoff를 대상으로) — verify 없는 impl 턴이 3을 넘는 경우(사용자 요구 변경 턴 제외)는 verify가 없어도 같은 의무다(트리거 정본: AGENTS).
 - CLOSED(9회째, PASS 아님): INDEX `verify/CLOSED`, 다음 주체 `—`, 행을 archive history로 옮기고 비고에 종료 이관 목록을 링크한다.
 - `NEXT_HANDOFF`(확장·독립)와 종료 이관은 INDEX `## 새 handoff 후보` 표에 handoff별 1행으로 등록하고 상세는 verify.md에 둔다.

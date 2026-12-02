@@ -4326,3 +4326,78 @@ word-diff 지운 단어: review description의 절차 요약(본문 §0~§8에 �
 
 - 생성 입력은 조각 목록이 정한 공간만 덮는다 — 조각을 고르는 일은 여전히 설계자의 사각을 공유한다. 전처리 가정을 바꾸는 조각을 넣으라는 요구가 그 사각을 줄일 뿐이다.
 - verify 2 원장의 D-6·D-7 직전 기록 오기는 판정을 바꾸지 않아 정정하지 않았다(사용자 결정 대기).
+
+# review round 59 — 0332 (verify 4 리뷰 필수): ⑦ 전수 잔여는 판정 전에 0으로 — FAIL로 넘기지 않는다
+
+**발동/모드**: 0332 verify 4(`28e5a498`) `review_metrics.py --judge 0332` → `필수 · F 2 → 2 줄지 않음`(exit 3). 검증자가 종료 보고에 "다음 재구현 전에 `handoff-review`를 먼저"라고 적은 뒤 사용자가 `/handoff-review`를 실행 → **APPLY**(round 48과 같은 근거, 2026-12-02).
+
+**verify 질문에 대한 답**: "verify 1이 잔여로 적은 등록 변이(VP-05)와 §10 자리(EP-10 ⑤)가 네 impl 턴과 세 verify를 지나는 동안 한 번도 돌지 않았다. 잔여를 가진 handoff에서 구현 턴이 ⑦ 잔여를 매번 '남긴 항목'으로 넘길 수 있는 구조가 늦은 이행 결함을 만드는가" → **그렇다, A — 다만 결정적인 허용은 verify 쪽에 있었다.** round 48 규칙은 "다른 막는 발견으로 FAIL·RETURN_TO_PLAN을 내는 verify만 잔여를 넘길 수 있다"였고, 0332 verify 1(RTP)·2(RTP)·3(FAIL)은 그 문장대로 잔여를 넘겼다. 막는 발견이 늘 있는 라운드에서는 이 예외가 기본 경로라 잔여가 줄지 않는다. 구현자의 "남긴 항목"은 `S/N` 보고와 `SELF_PASS` 금지로 이미 드러나 있었고 검증자가 다시 세는 구조다 — 검증자가 판정 전에 잔여를 끝내면 늦은 발견은 생기지 않는다.
+
+**추세**: 0332 F = 3 · 4 · 2 · 2. verify 3·4의 신규(D-6 · D-8 · D-9)는 모두 `명시 이월` — verify 1 §4 잔여 표에서 왔다. 종결은 verify 3 4건 · verify 4 2건으로 실제 확인(인용 변이 red)이고 분류 이동 0. F가 줄지 않은 원인은 같은 잔여에서 회차마다 새 이행 결함이 나온 것이다. 0331도 잔여가 verify 1·2·3 세 회차 그대로다(verify 3 FAIL로 넘김).
+
+## 분류
+
+| # | 발견 | 사례 | 조치 |
+|---|---|---|---|
+| 1 | FAIL·RETURN_TO_PLAN verify가 ⑦ 잔여를 넘길 수 있어, 잔여 속 이행 결함이 막는 발견이 이어지는 동안 라운드마다 미뤄졌다 | 0332 verify 1~4(D-6 · D-8 · D-9) · 0331 verify 1~3 · P70 | **A** — 같은 축의 두 번째 실패(round 48 문장 변경 뒤 같은 단계에서 재발)라 순서로 옮겼다: 판정은 잔여 0 뒤, 한 턴에 못 끝내면 판정 없이 같은 verify를 다음 턴에 잇는다(2026-12-02 사용자 결정 — 0331 verify 3 질의). 진행 커밋은 `Agent`·`Handoff`만이라 `review_metrics.py`가 회차로 세지 않는다(코드 확인 — `Status` 없는 커밋은 `other`). P70 개정 메모 |
+| 2 | VP-05 등록 변이(닫는 중 즉시 unmount)를 Electron 판정 도구가 관측하지 못한다 | 0332 D-8 | **F** — VP-05 oracle 칸은 `openClose`(닫기 중 내용 유지)를 요구했다. 늦게 나온 이유는 #1 |
+| 3 | EP-10 ⑤에 직접 oracle이 없다 | 0332 D-9 | **F** — 같음 |
+| 4 | L2 “맨 앞 BOM **하나**”의 수량 항에 입력이 없다 | 0331 D-10 | 관찰 — 제거 변이로는 수량 항을 바꿀 수 없어 ⑦ 기본 변이가 닿지 않고, ⑥(다른 값)이 찾았다. 한 사례라 지침을 바꾸지 않았다(남은 한계) |
+
+**verify 분류 대조(§2)**: D-8은 VP-05 선택 적대 증거 문장 인용, D-9는 §20-G EP-10 ⑤ 자리 문장 인용 — 이행 `BLOCKING`이 맞다. D-10은 L2 규칙 칸 "하나" 인용 · ΔV11이 동결 전 마지막 설계 턴(verify 2 결론)이라 창 밖 정정 ΔV 예외 대상이 아니다 — 이행이 맞다. E3-4b · E4-7b · E14-1c 동치(코드 근거 + green 실행) · E10-6 경계(§20-G 카탈로그 인용)도 맞다. 거짓 PASS 방향 0 · FAIL inflation 0.
+
+## Tier
+
+**Tier 1** — 하한 ⑦의 실행 범위·판정 전제와 lifecycle(여러 턴 verify · 진행 커밋)이 바뀐다.
+
+## 6-A Operational Instruction Delta
+
+기준 `16e66bb1`. `instruction_delta.py --prose --pool docs/handoff/AGENTS.md`(바꾼 verify SKILL · template) 후보 2 + `git diff --word-diff` 지운 단어 대조.
+
+| 항목 | 판정 | 근거 |
+|---|---|---|
+| verify §4 ⑦ bullet "⑦ 전수를 다 돌리지 못하면 … FAIL·RETURN_TO_PLAN을 내는 verify만 잔여를 넘길 수 있다 …" | REPLACE | 판정 전 잔여 0 ⊇ 잔여 남은 PASS 금지 · 이월 범위 문장은 넘김이 없어 불필요 · "plan 좌표 부재는 미룰 이유가 아니다" KEEP · `(0327 …)` KEEP |
+| verify §9 "대상 커밋 좌표는 검증자가 기입한다 …" | MOVE | `docs/handoff/AGENTS.md §INDEX.md 운영` 3줄(자리표시자 · `cat-file` · `--is-ancestor origin/main`과 rebase 이유 · 좌표 정본 INDEX/plan 자리표시자 — impl 최소 계약 줄)로 4/4 — verify §9에는 명령 둘과 정본 포인터를 남겼다 |
+| AGENTS ⑦ 행 "(잔여가 남은 verify는 PASS하지 않는다)" | REPLACE | "(판정은 잔여 0 뒤 — §라운드)" — §라운드 새 bullet이 여러 턴 verify를 정한다 |
+| AGENTS §단계별 절차 3 순서 문장(기준선 잠금 → … → 발견 원장·리뷰 필요 여부) | MOVE | verify SKILL `검증 순서` 블록 0~11(같은 단계 · `site_census` 미분류는 §0 · 좌표 기입은 §9). "구현 보고는 증거가 아니다" KEEP |
+| verify template 메타 ⑦ "(0이 아니면 PASS 불가 — 다음 verify로 넘어감)" | REPLACE | 판정 없이 다음 턴 · 환경 불가 항목만 남기고 PASS 불가 |
+
+- 설명 없이 사라진 gate·command·reference·INDEX·trailer 운영 규칙 **0**. reference 이동 없음. 추가: verify 마무리 "진행 중" · AGENTS §라운드 여러 턴 verify · `docs/git-template.md` 검증 진행 커밋.
+
+## 6-B Historical Failure Regression
+
+- `--pset`(기준 `16e66bb1`): P 74 → 74 · 삭제·추가·중복·번호 변경 없음.
+- **74 P 전수** · 변경 후 **COVERED 74** / PARTIAL 0 / GAP 0 / OBSOLETE 0.
+- 방어 지점이 바뀐 P: **P70**(규칙 대체 — 개정 메모). P65·P66·P70의 `현재 방어`가 인용한 AGENTS §단계별 절차 3은 남았고 순서 문장만 verify `검증 순서`로 갔다 — 세 P의 실행 방어(§고장 내 보기 ⑥⑦ · verify §4)는 그대로다. 좌표 P(`현재 방어: §INDEX.md 운영`)는 불변. 나머지 71 P의 방어 지점 불변.
+
+**historical replay**
+
+| anchor | 변경 전 | 변경 후 |
+|---|---|---|
+| 0327 verify 1~3 | v1 부분 sweep → v2 넘김 → v3에서 L1~L4 | v1이 여러 턴으로 잔여 0 뒤 판정 → L1~L4가 v1의 `PAIR_FAIL` |
+| 0332 verify 1~4 | v1 RTP(D-1~D-3) · v2 RTP · v3 FAIL(D-6) · v4 FAIL(D-8·D-9) — 잔여 세 번 넘김 | v1이 잔여를 끝낸 뒤 RTP(D-1~D-3 + 잔여의 이행 결함) — D-8·D-9는 v1의 `BLOCKING` |
+| 0331 verify 1~3 | 잔여를 세 번 넘김 | v1 판정이 잔여(EP-18·19 적용 줄 포함) 뒤로 — 여러 턴. 발견은 같은 회차에 모인다 |
+
+- 거짓 PASS 0(판정을 늦출 뿐 PASS 조건은 그대로) · FAIL inflation 0(새로 막는 것은 열거 원문 이행 결함뿐).
+
+**시나리오 replay**: 창 경계 — 진행 턴은 회차를 늘리지 않아 창(1·2회째)이 그대로 · 9회째 — 잔여를 끝낸 뒤 PASS 아니면 CLOSED, 환경 불가 항목만 종료 이관 · 진행 중 외부 피드백 — 다음 주체가 검증자라 AGENTS §외부 리뷰 "밀린 verify" 규칙이 그대로 적용 · 환경에서 돌 수 없는 항목 — 남기되 PASS 불가(전과 같음, 무한 진행 없음) · §8 정정 — 아래. 다음 주체 없는 상태 0 · 같은 축 무한 반복 0(⑦은 유한).
+
+## 6-C Cross-document Consistency
+
+- **PASS.** 판정 전 잔여 0: verify §4 bullet(정본) = verify 마무리 = AGENTS ⑦ 행·§라운드 = `verify.template.md` 메타 ⑦ 행 = corpus P70 메모. 진행 커밋: AGENTS §라운드 = `docs/git-template.md` 검증 진행 커밋 = `review_metrics.py` 분류(`Status` 없음 → `other`). verify frontmatter의 발동 조건(`impl/IMPL_DONE` · 다음 주체 검증자)이 진행 중 상태와 맞는다.
+- 옛 문장 잔존 검색(`잔여가 남은 verify는 PASS` · `FAIL·RETURN_TO_PLAN을 내는 verify만`) — 지침·template 0(corpus 본문은 당시 증거).
+- `node scripts/check-doc-inventory.mjs --check`(app/) links ok · `test_review_scripts.py` OK.
+
+## 효과 지표
+
+- round 58(생성 입력 대조): 0331 ΔV11·r3에 적용(시드 퍼징 50,000 — 네 규칙 단독 red) · verify 3 ⑥ 두 번째 조각 20만 불일치 0 → **앞 단계에서 검출**(숨김 방향 재발 없음). D-10은 반대 방향(보임 쪽) 잠금 공백이라 그 규칙의 대상 밖.
+- round 48(잔여 이월): 0332·0331 → **같은 단계에서 재발** → 이번 변경은 문장이 아니라 순서(판정 전 0)로 갔다.
+- 독립 축: 0332 verify 4 2축 발견 2 · 0331 verify 3 3축 발견 1.
+- ⑦ 잔여 추이: 0332 verify 1 표 전부 → verify 3 18변이만 줄임 → verify 4 EP-14 ③·EP-16~18만 남음 · 0331 세 회차 그대로.
+- 핵심 지침 bytes: 184,228 → 184,134(−94). 이번 이슈 A 1 · F 2 · 관찰 1.
+
+## 남은 한계
+
+- 잔여 분모가 큰 plan(0331 EP-18·19 적용 줄)은 verify 한 회차를 여러 턴으로 늘린다. 분모 크기 자체는 plan §10 설계의 문제이고 이번 변경 밖이다.
+- 렌더러 대조 같은 한 방향 oracle은 반대 방향 항(0331 D-10 수량 항)을 구조상 잡지 못하고, ⑦ 기본 변이(제거)는 수량 항을 바꾸지 못한다 — 한 사례라 지침을 바꾸지 않았다.
+- `review_metrics.py`는 0332 verify 1 커밋이 0335 커밋(`4acc43cc`)에 섞여 0332 커밋 회차를 3으로 센다(원장 4) — 기존 기록 문제, 판정(`--judge`)은 원장으로 한다.

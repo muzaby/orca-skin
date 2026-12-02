@@ -1736,6 +1736,8 @@ P66은 1회째 전수를 요구했지만 전수가 미완으로 끝난 회차의
 
 현재 방어: verify §4 ⑦ 행·bullet · verify §4 "다시 센다"(`S/N`) · impl §3 sweep 결과 · impl §9 검산 · `docs/handoff/AGENTS.md §고장 내 보기` ⑦ · §단계별 절차 2·3 · `verify.template.md` 메타 ⑦ 행·§4 · `plan.template.md` 잠금 절 분모 검산.
 
+> round 59(2026-12-02, 0332 verify 4 리뷰 필수)이 위 규칙의 “다른 막는 발견으로 FAIL·RETURN_TO_PLAN을 낼 때만 넘길 수 있다”를 대체했다 — 잔여는 판정 전에 0으로 만들고, 한 턴에 못 끝내면 판정 없이 같은 verify를 다음 턴에 잇는다(남길 수 있는 것은 환경에서 돌 수 없는 항목뿐). 0332는 verify 1 잔여(VP-05 등록 변이 · EP-10 ⑤)를 RETURN_TO_PLAN 둘 · FAIL 하나로 세 번 넘겨 4회째에야 이행 결함 둘이 나왔다. 정본: verify §4 ⑦ bullet · verify 마무리 · `docs/handoff/AGENTS.md §고장 내 보기` ⑦ · §라운드 · `docs/git-template.md` 검증 진행 커밋.
+
 ## P71 — **§10 검색 출력에서 운반 줄을 눈으로 골라, 설계자와 검증자가 같은 줄을 같이 놓쳤다**
 
 *출처: 0329 (ΔV5 · verify 3) — review round 49.*
