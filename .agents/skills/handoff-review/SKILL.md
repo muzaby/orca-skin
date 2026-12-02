@@ -1,6 +1,6 @@
 ---
 name: handoff-review
-description: handoff 지침(plan·impl·verify·review SKILL·template·script·AGENTS) **자체**를 진단하거나 고칠 때 쓴다 — 특정 구현을 다시 검사하는 스킬이 아니다. verify가 리뷰 필수(3·6회째 비PASS · 9회째 CLOSED)를 보고했거나 사용자가 권고를 수락했을 때(verify는 이 스킬을 부르지 않는다), verify 없는 impl 턴이 3을 넘을 때, 같은 실수가 라운드·handoff를 넘어 반복되거나 확정 결정이 drift할 때, 사용자가 handoff 프로세스 리뷰·스킬 개선을 요청할 때, 지침·도구·V 추적 규약·발견 분류를 바꾸는 메타 수정을 할 때(이미 고치는 중이어도) 로드한다. 실패 추세를 verify 이력으로 설명하고 원인을 갈라 지침·도구를 고친다.
+description: handoff 지침(plan·impl·verify·review SKILL·template·script·AGENTS) **자체**를 진단하거나 고칠 때 쓴다 — 특정 구현을 다시 검사하는 스킬이 아니다. verify가 리뷰 필수(점수 판정 `review_metrics.py --judge` · 9회째 CLOSED)를 보고했을 때(verify는 이 스킬을 부르지 않는다), verify 없는 impl 턴이 3을 넘을 때, 사용자가 handoff 프로세스 리뷰·스킬 개선을 요청할 때, 지침·도구·V 추적 규약·발견 분류를 바꾸는 메타 수정을 할 때(이미 고치는 중이어도) 로드한다. 실패 추세를 verify 이력으로 설명하고 원인을 갈라 지침·도구를 고친다.
 ---
 
 # handoff-review — handoff 지침을 고치고, 고친 지침이 아무것도 잃지 않았음을 보인다
@@ -20,7 +20,7 @@ plan·impl·verify는 작업을 수행하고, review는 그 수행을 정하는 
 
 ## 언제 하는가
 
-발동 조건·횟수·예외와 verify `권고`의 처리는 `docs/handoff/AGENTS.md §handoff-review 트리거`가 정본이다. 정상 단일 PASS마다 하지 않는다.
+발동 조건·예외는 `docs/handoff/AGENTS.md §handoff-review 트리거`가 정본이다 — handoff 진행 중에는 verify의 `리뷰 필수`(점수 판정)가 연다. 정상 단일 PASS마다 하지 않는다.
 
 ## 절차
 
@@ -65,7 +65,7 @@ plan·impl·verify는 작업을 수행하고, review는 그 수행을 정하는 
 | F(N) 감소 | 같은 표 · verify 메타 | 실제 종결(verify 확인)과 분류 이동(비차단·창 밖)을 가르고, 그 회차의 검사 범위 · ⑦ 전수 잔여 · 독립 축 수행을 대조한다 — 덜 봐서 준 것은 개선이 아니다 |
 | F(N) 등락 반복 | 같은 표 · 원문 | 닫힌 결함의 재개 · 다른 ID로 나타난 같은 계약 위반(원문 대조) · 서로 다른 이월 범위를 차례로 검사한 경우를 구별한다 |
 
-증감 자체는 review 발동이나 원인 귀속의 근거가 아니다 — 위 대조로 후보를 찾고 원문으로 확인한다. 구간 FAIL 비율(판정 불명 제외)·지침 bytes는 handoff 규모를 통제하지 않아 맥락으로만 적는다.
+발동은 verify의 `--judge`가 정했다. 원인 귀속은 증감만으로 하지 않는다 — 위 대조로 후보를 찾고 원문으로 확인한다. 구간 FAIL 비율(판정 불명 제외)·지침 bytes는 handoff 규모를 통제하지 않아 맥락으로만 적는다.
 
 ## 2. 원인을 A~F로 가른다
 
@@ -106,7 +106,7 @@ V 프로토콜이나 판정 규약을 건드리면 다음을 함께 감사한다
 - pair path·전수 분모·직접 oracle·선택 적대 증거가 기존 강제 지점·mutation 방어를 약화하지 않는가.
 - 현재 변경 산출물의 운영 gate가 유지되면서, V 밖 포괄 규칙으로 제품 blocking 범위를 늘리지 않는가.
 - `FAIL`·`RETURN_TO_PLAN`·`BLOCKED_BY`·nonblocking 분리가 거짓 PASS와 실패 부풀리기를 함께 막는가.
-- 발견 분류와 확장 창: 이행·현재 결함은 창과 무관하게 막는가 · 확장 후보가 창 밖에서 blocking으로 되살아나지 않는가 · 동결 뒤 열거 항목에 출처가 붙는가 · 사용자 요구 변경 ΔV의 재개가 그 노드로 한정되는가 · 후보 표 승격이 실제 발생·사용자 요청으로 한정되는가.
+- 발견 분류와 확장 창: 이행·현재 결함은 창과 무관하게 막는가 · 확장 후보가 창 밖에서 blocking으로 되살아나지 않는가 · 동결 뒤 열거 항목에 출처가 붙고 창 밖 정정 ΔV가 처음 쓴 분기·항이 코드 위반만 막는가 · 사용자 요구 변경 ΔV의 재개가 그 노드로 한정되는가 · 후보 표 승격이 실제 발생·사용자 요청으로 한정되는가.
 - 하한 ①~⑦의 owner(구현자·검증자)와 실행 범위(전수·diff 범위·제외 행)가 AGENTS 표 · verify §4 · impl §3 · template에서 같은가.
 - 규약 도입 전의 진행 중 plan/verify를 형식 migration 없이 읽을 수 있는가.
 
@@ -233,7 +233,7 @@ references / scripts
 확인한다.
 
 - 같은 행위를 서로 다른 owner에게 맡기지 않는가. 한 문서는 금지하고 다른 문서는 요구하지 않는가.
-- 다음 어휘의 의미와 전이가 모든 문서에서 같은가: `Baseline V/Delta V/유효 V` · `NEW/CHANGED/INHERITED/SUPERSEDED` · `REQUIRED/REGRESSION/NOT_REQUIRED` · `PASS/PAIR_FAIL/BLOCKED_BY` · `BLOCKING/PLAN_GAP/NON_BLOCKING/NEXT_HANDOFF` · `FAIL/RETURN_TO_PLAN/CLOSED` · 이행 결함/현재 결함/확장 후보/경계/비귀속 · 확장 창(verify 1·2회째)·plan 동결·재개 · 하한 ①~⑦과 그 owner·범위 · 후보 표(`## 새 handoff 후보`)와 승격 계기 · 9회 상한과 review 3·6회째.
+- 다음 어휘의 의미와 전이가 모든 문서에서 같은가: `Baseline V/Delta V/유효 V` · `NEW/CHANGED/INHERITED/SUPERSEDED` · `REQUIRED/REGRESSION/NOT_REQUIRED` · `PASS/PAIR_FAIL/BLOCKED_BY` · `BLOCKING/PLAN_GAP/NON_BLOCKING/NEXT_HANDOFF` · `FAIL/RETURN_TO_PLAN/CLOSED` · 이행 결함/현재 결함/확장 후보/경계/비귀속 · 확장 창(verify 1·2회째)·plan 동결·재개 · 하한 ①~⑦과 그 owner·범위 · 후보 표(`## 새 handoff 후보`)와 승격 계기 · 9회 상한과 리뷰 판정(`--judge`).
 - template 명령이 더 구체적인 하위 `AGENTS.md`의 안전 규칙과 충돌하지 않는가.
 - root 진입점이 새 skill·소유권을 알고 있는가. 각 SKILL의 frontmatter `description`이 본문의 발동 조건·책임과 맞는가 — description이 모델의 로드 여부를 정한다.
 - 이동한 reference·script의 **inbound reference N건이 새 target에서 semantic target M/M을 유지하는가.**

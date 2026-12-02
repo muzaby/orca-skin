@@ -1,4 +1,5 @@
 import { memo, useRef, useState } from 'react'
+import { Collapsible } from '../../../../../shared/ui/Collapsible'
 import { AssistantMessage } from '../../common/transcript/AssistantMessage'
 import { ClaudeAssistantSegment as AssistantSegment } from './AssistantSegment'
 import {
@@ -104,7 +105,7 @@ export function ActivityDisclosure({
           className={`shrink-0 transition-transform ${open ? 'rotate-90' : ''}`}
         />
       </button>
-      {open && (
+      <Collapsible open={open}>
         <div className="relative mt-2">
           <div aria-hidden className="absolute top-4 bottom-4 left-[9px] border-l border-border" />
           {node.items.map((item) =>
@@ -122,7 +123,7 @@ export function ActivityDisclosure({
               <div
                 key={item.key}
                 data-part-key={(item.sourceParts?.length ?? 0) > 1 ? undefined : item.key}
-                className="relative py-1 pl-[30px]"
+                className="relative py-2 pl-[30px]"
                 data-work-note="true"
               >
                 <span
@@ -141,7 +142,7 @@ export function ActivityDisclosure({
             ) : null
           )}
         </div>
-      )}
+      </Collapsible>
     </div>
   )
 }

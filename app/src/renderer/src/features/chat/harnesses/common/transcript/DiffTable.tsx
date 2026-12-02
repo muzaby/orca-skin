@@ -260,7 +260,9 @@ function DiffWindowTable({
       ref={owner}
       tabIndex={0}
       className={
-        small ? undefined : VIRTUAL_BODY_MAX_HEIGHT_CLASS + ' overflow-auto overscroll-contain'
+        small
+          ? undefined
+          : VIRTUAL_BODY_MAX_HEIGHT_CLASS + ' overflow-auto scroll-surface overscroll-contain'
       }
     >
       <div

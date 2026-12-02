@@ -29,13 +29,13 @@ app 또는 pages 조립은 하향 의존만 허용한다. 페이지는 feature U
 | [app/ErrorToastLayer.tsx](../../../app/src/renderer/src/app/ErrorToastLayer.tsx) — `ErrorToastLayer` | 전역 오류 host 조립. 토스트 외형은 ErrorToastHost에 맡긴다. |
 | [app/FullFrameShell.tsx](../../../app/src/renderer/src/app/FullFrameShell.tsx) — `FullFrameShell` | 전체 프레임·titlebar·본문 슬롯을 보존하고 페이지별 배경을 강제하지 않는다. |
 | [app/GateFrame.tsx](../../../app/src/renderer/src/app/GateFrame.tsx) — `GateFrame` | 로그인·window control·개발 패널 배치. 창 드래그와 입력 클릭 영역을 분리한다. |
-| [app/Header.tsx](../../../app/src/renderer/src/app/Header.tsx) — `Header` | 작은 툴바·버전/업데이트 동작. 메뉴는 Popover·MenuItem을 재사용한다. |
+| [app/Header.tsx](../../../app/src/renderer/src/app/Header.tsx) — `Header` | 작은 툴바·버전 동작. 메뉴는 Popover·MenuItem을 재사용하고 업데이트 진입점은 `UpdateHeaderEntry`가 갖는다. |
 | [app/OverlayLayer.tsx](../../../app/src/renderer/src/app/OverlayLayer.tsx) — `OverlayLayer` | 전역 overlay·modal 슬롯의 배경·상태 책임. backdrop을 중첩하지 않는다. |
-| [app/RootGate.tsx](../../../app/src/renderer/src/app/RootGate.tsx) — `RootGate` | 부팅·인증·앱 진입 분기. 각 상태의 셸을 재사용한다. |
+| [app/RootGate.tsx](../../../app/src/renderer/src/app/RootGate.tsx) — `RootGate` | 업데이트 부팅 게이트·부팅·인증·앱 진입 분기. 각 상태의 셸을 재사용한다. |
 | [app/Sidebar.tsx](../../../app/src/renderer/src/app/Sidebar.tsx) — `SIDEBAR_MIN_WIDTH`, `SIDEBAR_MAX_WIDTH`, `Sidebar` | sidebar 표면·접힘·리사이즈·nav 선택 위계를 유지한다. |
 | [app/SidebarUserButton.tsx](../../../app/src/renderer/src/app/SidebarUserButton.tsx) — `SidebarUserButton` | 프로필·보조 라벨·사용자 메뉴의 밀도를 sidebar에 맞춘다. |
 | [app/WinControls.tsx](../../../app/src/renderer/src/app/WinControls.tsx) — `WinControls` | 플랫폼별 창 제어·no-drag 클릭 영역·닫기 hover를 보존한다. |
-| [app/boot/BootScreen.tsx](../../../app/src/renderer/src/app/boot/BootScreen.tsx) — `BootScreen` | 부팅 단계·브랜드·실패 안내를 구별하고 의미 없는 무한 진행을 추가하지 않는다. |
+| [app/boot/BootScreen.tsx](../../../app/src/renderer/src/app/boot/BootScreen.tsx) — `BootScreen` | 부팅 단계·브랜드·실패 안내를 구별하고 의미 없는 무한 진행을 추가하지 않는다. 시작 자동 업데이트(`updating`)는 스피너 아래에 보이는 진행 문구(대화상자 상태 문구 재사용)를 둔다. |
 | [app/hooks/useArtifactCatalogViewer.tsx](../../../app/src/renderer/src/app/hooks/useArtifactCatalogViewer.tsx) | 카탈로그 뷰어 조립 슬롯. 공통 ArtifactViewer의 chrome을 재사용한다. |
 | [app/hooks/useSidebarSlots.tsx](../../../app/src/renderer/src/app/hooks/useSidebarSlots.tsx) | sidebar feature 슬롯 연결. 시각 변형은 각 슬롯의 소유 feature에서 한다. |
 | [app/router.tsx](../../../app/src/renderer/src/app/router.tsx) — `AppRouter` | 페이지 진입·레이아웃 조립. 도메인별 UI를 라우터에 구현하지 않는다. |
@@ -77,6 +77,10 @@ Orcinus orca 공통 토큰이 기본이다. stage·개발 전용 표면은 아�
 | [shared/ui/Meter.tsx](../../../app/src/renderer/src/shared/ui/Meter.tsx) — `Meter` | ratio·tone API와 공통 의미색을 사용한다. 수치와 함께 표시한다. |
 | [shared/ui/Modal.tsx](../../../app/src/renderer/src/shared/ui/Modal.tsx) — `MODAL_BACKDROP_CLASS`, `Modal`, `MODAL_LABEL`, `MODAL_INPUT`, `MODAL_SECTION_LABEL`, `MODAL_CARD`, `ModalActions` | Modal·ModalActions·MODAL_LABEL·MODAL_INPUT 재사용. 섹션으로 나뉜 폼은 MODAL_SECTION_LABEL·MODAL_CARD, 한 줄 선택은 MenuChip. busy 닫기 정책·크롬리스 ariaLabel 확인. |
 | [shared/ui/DetailSidePane.tsx](../../../app/src/renderer/src/shared/ui/DetailSidePane.tsx) — `DetailSidePane` | 카탈로그 화면의 우측 상세 패널 셸 — 크기 조절·펼치기·닫기·Esc, 열리면 닫기 버튼에 초점. 가장 가까운 `data-side-pane-host`가 펼침을 받는다. 플러그인 카탈로그(`ExtensionDetailPane`)와 예약 작업이 함께 쓴다. |
+| [features/skills/components/customize/PluginDetailHeader.tsx](../../../app/src/renderer/src/features/skills/components/customize/PluginDetailHeader.tsx) — `PluginDetailHeader` | 플러그인 라우팅 상세 패널 상단 템플릿 — 2행 3열: 1열 아이콘·3열 조작([토글][케밥])은 두 행을 합친 칸의 세로 가운데, 2열은 1행 제목 · 2행 보조 줄(설명·메타·연결 상태). 연결 상태 점은 보조 줄에만 두고 토글과 같은 상태를 말한다(`toggleConnection` — 꺼짐 회색). 카드에는 점이 없다. Orcinus orca 관리 MCP(사용자 MCP·내장 서비스)는 하네스가 여럿이어도 토글 1개(`ManagedChoice`). 네이티브 상세의 설정 위치는 케밥 ‘폴더에서 보기’(`NativeResourceDetail`). transcript는 쓰지 않는다. (0332) |
+| [shared/ui/SidePaneHost.tsx](../../../app/src/renderer/src/shared/ui/SidePaneHost.tsx) — `SidePaneHost` | 라우팅 페이지(플러그인·산출물·예약 작업) 우측 패널의 공통 호스트. 페이지는 본문과 `pane`(없으면 `null`)만 넘기고 열기·닫기·내용 교체 전환은 여기서 받는다. `data-side-pane-host`는 이 컴포넌트와 세션 `ChatTile`만 쓴다(`sidePaneHost.guard.test.ts`). (0332) |
+| [shared/ui/SidePaneSlot.tsx](../../../app/src/renderer/src/shared/ui/SidePaneSlot.tsx) — `SidePaneSlot` | 폭 0↔실측 W 열림 전환(`useSidePaneOpenTransition` — 세션 `RightPanelFrame`과 같은 훅), 닫는 동안 내용 유지(`inert`), 열린 채 새 항목 등장 전환. (0332) |
+| [shared/ui/Collapsible.tsx](../../../app/src/renderer/src/shared/ui/Collapsible.tsx) — `Collapsible` | 접고 펴는 본문의 높이·투명도 200ms 전환과 닫힌 뒤 본문 해제. transcript 도구 카드·그룹(Claude Code 그룹·Work 활동/도구 행·OpenCode 도구 카드/탐색 그룹)이 쓴다. (0332) |
 | [shared/ui/MenuChip.tsx](../../../app/src/renderer/src/shared/ui/MenuChip.tsx) — `MenuChip`, `MENU_CHIP_GROUP` | 현재 값 + 펼침 화살표를 내용 너비로 보이고 누르면 Popover 메뉴를 연다. `MENU_CHIP_GROUP` 안에서는 테두리 하나를 나눠 쓴다. Esc는 메뉴만 닫아 모달 안에서도 쓴다. |
 | [shared/ui/OoLogo.tsx](../../../app/src/renderer/src/shared/ui/OoLogo.tsx) — `OoLogo` | 승인된 Orcinus orca artwork의 비율·색 경계를 보존한다. 새 whale 그림으로 교체하지 않는다. |
 | [shared/ui/PanelControls.tsx](../../../app/src/renderer/src/shared/ui/PanelControls.tsx) — `PanelExpandButton`, `PanelCloseButton` | PanelExpandButton·PanelCloseButton의 아이콘·공통 번역·상태·대상 접근성 이름을 재사용한다. |
@@ -411,6 +415,7 @@ Provider와 registry는 시각 컴포넌트 선택/수명 책임만 갖는다. �
 | [features/skills/components/customize/SkillUploadModal.tsx](../../../app/src/renderer/src/features/skills/components/customize/SkillUploadModal.tsx) — `SkillUploadModal` | 드롭 영역·선택 파일·지원 형식·업로드 오류와 drag 상태를 구별한다. |
 | [features/update/components/UpdateDebugSection.tsx](../../../app/src/renderer/src/features/update/components/UpdateDebugSection.tsx) — `UpdateDebugSection` | 업데이트 개발 제어는 debug control 외형으로 표시한다. |
 | [features/update/components/UpdateDialog.tsx](../../../app/src/renderer/src/features/update/components/UpdateDialog.tsx) — `UpdateDialog` | 버전·진행률·릴리스 정보·다운로드/재시작·오류를 같은 Modal 흐름으로 표시한다. |
+| [features/update/components/UpdateHeaderEntry.tsx](../../../app/src/renderer/src/features/update/components/UpdateHeaderEntry.tsx) — `UpdateHeaderEntry` | 헤더의 업데이트 진입점은 보이는 글자('업데이트'/'UPDATE')에 `text-selected` 파란 글자 액션 형태(hover `bg-selected-soft` · focus `ring-selected`)로 둔다. 새 버전·진행 중일 때만 보이고 누르면 UpdateDialog를 연다. |
 
 ## 하네스 진입·네이티브 상태
 

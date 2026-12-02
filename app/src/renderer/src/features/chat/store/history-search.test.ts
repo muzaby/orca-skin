@@ -316,6 +316,53 @@ describe('search history in the chat store', () => {
     expect(entry('b').history?.before).toEqual(cursor)
     expect(useChatStore.getState().activeKey).toBe('c')
   })
+  describe('0335 D-020 — an earlier page joins as soon as it arrives', () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+    it('H3′ commits a page on arrival — no timer has to pass (no gesture hold)', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'performance'] })
+      const page = vi
+        .spyOn(sessionApi, 'page')
+        .mockResolvedValueOnce(reply('b', ['m:3'], true, false))
+      await chatActions.openSearchHit(locator('b', 'm:3'), false)
+      page.mockResolvedValueOnce(reply('b', ['m:1']))
+      expect(chatActions.readPrevious('b')).toBe(true)
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(entry('b').session.messages.map((m) => m.id)).toEqual(['m:1', 'm:3'])
+      expect(entry('b').history?.beforeState).toBeUndefined()
+    })
+    it('H7 reports a failed earlier page immediately', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'performance'] })
+      const report = vi.spyOn(errors, 'reportError')
+      const page = vi
+        .spyOn(sessionApi, 'page')
+        .mockResolvedValueOnce(reply('b', ['m:3'], true, false))
+      await chatActions.openSearchHit(locator('b', 'm:3'), false)
+      page.mockResolvedValueOnce({ status: 'unavailable' } as unknown as HistoryPageReply)
+      expect(chatActions.readPrevious('b')).toBe(true)
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(entry('b').history?.beforeState).toBe('error')
+      expect(report).toHaveBeenCalledTimes(1)
+    })
+    it('H8′ discards a reply that arrives after the session changed', async () => {
+      const page = vi
+        .spyOn(sessionApi, 'page')
+        .mockResolvedValueOnce(reply('b', ['m:3'], true, false))
+      await chatActions.openSearchHit(locator('b', 'm:3'), false)
+      let release: (value: HistoryPageReply) => void = () => undefined
+      page.mockReturnValueOnce(new Promise<HistoryPageReply>((resolve) => (release = resolve)))
+      expect(chatActions.readPrevious('b')).toBe(true)
+      page.mockResolvedValueOnce(reply('c', ['m:c'], true, true))
+      await chatActions.openSearchHit(locator('c', 'm:c'), false)
+      release(reply('b', ['m:1']))
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(entry('b').session.messages.map((m) => m.id)).toEqual(['m:3'])
+    })
+  })
   it('uses the parent cursor only for the fork draft and leaves the parent messages untouched', async () => {
     const parent = reply('s', ['m:2'], true, false)
     const page = vi.spyOn(sessionApi, 'page').mockResolvedValueOnce(parent)

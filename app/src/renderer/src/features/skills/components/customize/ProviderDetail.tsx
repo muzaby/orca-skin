@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
+import { PluginDetailHeader } from './PluginDetailHeader'
 import type { ProviderAuthKind, ProviderInfo, ProviderStepInfo } from '../../../../../../shared/ipc'
 import { formatDateMedium, useI18n } from '../../../../shared/i18n'
-import { Icon } from '../../../../shared/ui/Icon'
 import { Dot } from '../../../../shared/ui/Status'
 import { Button } from '../../../../shared/ui/Button'
 import { AuthKindChoices } from '../../../../shared/ui/AuthKindChoices'
@@ -20,6 +20,8 @@ import { ProviderAuthActions } from './ProviderAuthActions'
 // 렌더링한다 — provider 가 만든 임의 UI 가 아니라 **신뢰된 prompt** 다.
 export function ProviderDetail({
   provider,
+  toggles,
+  choices: managed,
   step,
   onLogin,
   onSubmit,
@@ -28,6 +30,10 @@ export function ProviderDetail({
   onConnect
 }: {
   provider: ProviderInfo
+  /** 머리 오른쪽 인증 조작 왼쪽 — 이 서비스가 제공하는 MCP 의 하네스별 토글(0332 D-029). */
+  toggles?: React.ReactNode
+  /** 본문 상단 — 그 토글들의 다음 입력 적용·제한 사유·재시도(D-028). */
+  choices?: React.ReactNode
   step: ProviderStepInfo | null
   onLogin: (authKind?: ProviderAuthKind) => void
   onSubmit: (input: Record<string, string>) => void
@@ -50,36 +56,36 @@ export function ProviderDetail({
 
   return (
     <div className="min-w-0 py-6">
-      <div className="flex flex-wrap items-center gap-g6">
-        <span className="grid h-9 w-9 flex-none place-items-center rounded-r4 bg-bg2 text-ink2">
-          <Icon name={presentation.icon} size={18} />
-        </span>
-        <div className="min-w-0">
-          <h2 className="m-0 break-words text-heading text-ink">{presentation.title}</h2>
-          <div className="mt-g1 flex flex-wrap items-center gap-g3 text-footnote text-ink3">
-            <span>{tr(meta.kindKey)}</span>
-            <span>·</span>
-            <Dot tone={providerTone(provider)} />
-            <span>{tr(meta.statusKey)}</span>
-            {meta.activeLabel !== null && (
-              <>
-                <span>·</span>
-                <span>{tr('skills.provider.connectedWith', { method: meta.activeLabel })}</span>
-              </>
-            )}
-          </div>
-        </div>
-        <div className="ml-auto flex flex-none items-center gap-g3">
-          <ProviderAuthActions
-            provider={provider}
-            authKind={authKind}
-            onLogin={onLogin}
-            onReauth={onReauth}
-            onRevoke={onRevoke}
-            onConnect={onConnect}
-          />
-        </div>
-      </div>
+      <PluginDetailHeader
+        icon={presentation.icon}
+        title={presentation.title}
+        control={
+          <>
+            {toggles}
+            <ProviderAuthActions
+              provider={provider}
+              authKind={authKind}
+              onLogin={onLogin}
+              onReauth={onReauth}
+              onRevoke={onRevoke}
+              onConnect={onConnect}
+            />
+          </>
+        }
+        meta={[
+          tr(meta.kindKey),
+          <span key="status" className="inline-flex items-center gap-g2">
+            <span data-connection-tone={providerTone(provider)} className="inline-flex">
+              <Dot tone={providerTone(provider)} />
+            </span>
+            {tr(meta.statusKey)}
+          </span>,
+          meta.activeLabel !== null &&
+            tr('skills.provider.connectedWith', { method: meta.activeLabel })
+        ]}
+      />
+
+      {managed}
 
       {provider.connection?.state === 'failed' && provider.connection.message !== null && (
         <p className="mt-p7 mb-0 text-footnote text-bad" data-role="provider-connection-error">

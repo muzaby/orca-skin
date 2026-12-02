@@ -360,6 +360,7 @@ export function createOo({ bridge, hosts, onHostLifecycle }: OoTransport) {
         invoke(CHANNELS.sessionAddDirectory, request),
       cwd: (): Promise<string> => invoke(CHANNELS.sessionCwd),
       list: (): Promise<SessionListItem[]> => invoke(CHANNELS.sessionList),
+      listAll: (): Promise<SessionListItem[]> => invoke(CHANNELS.sessionListAll),
       // 본문은 데이터 호스트가 조각으로 보내고 여기서 한 벌로 조립한다(0324 EP-4′).
       refresh: (sessionId: string): Promise<RefreshSessionResult> =>
         sessionLoads.refresh(sessionId),

@@ -1,4 +1,6 @@
 import { memo, useState } from 'react'
+import { Collapsible } from '../../../../../shared/ui/Collapsible'
+import { ShimmerText } from '../../../../../shared/ui/ShimmerText'
 import { Icon } from '../../../../../shared/ui/Icon'
 import { useI18n } from '../../../../../shared/i18n'
 import { ToolCard } from './ToolCard'
@@ -50,9 +52,7 @@ export const ClaudeToolGroup = memo(function ClaudeToolGroup({
         aria-expanded={open}
         className="group/tool flex max-w-full cursor-pointer items-center gap-g1 self-start border-0 bg-transparent text-left text-body text-t6 outline-none hide-focus-ring ring-focus"
       >
-        <span
-          className={`min-w-0 truncate group-hover/tool:text-t9 ${pending ? 'epitaxy-text-shine' : ''}`}
-        >
+        <ShimmerText active={!!pending} className="min-w-0 truncate group-hover/tool:text-t9">
           {pending ? (
             pendingIsAgent ? (
               // 진행 중 서브에이전트 그룹 — 진행 중 에이전트 수 집계
@@ -81,18 +81,14 @@ export const ClaudeToolGroup = memo(function ClaudeToolGroup({
               })}
             </>
           )}
-        </span>
+        </ShimmerText>
         <span aria-hidden className={`shrink-0 transition-transform ${open ? 'rotate-90' : ''}`}>
           <Icon name="chevR" size={12} />
         </span>
       </button>
-      <div
-        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.215,0.61,0.355,1)] motion-reduce:transition-none ${
-          open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-        }`}
-      >
-        <div className="min-h-0 overflow-hidden">
-          <div className="mt-g2 flex flex-col gap-g2 rounded-r6 border border-t5 bg-bg p-p7">
+      <Collapsible open={open}>
+        <div>
+          <div className="mt-g2 flex flex-col gap-[var(--chat-item-gap)] rounded-r6 border border-t5 bg-bg p-p7">
             {calls.map((c, index) => (
               <ToolCard
                 key={c.toolUseId}
@@ -104,7 +100,7 @@ export const ClaudeToolGroup = memo(function ClaudeToolGroup({
             ))}
           </div>
         </div>
-      </div>
+      </Collapsible>
     </div>
   )
 })

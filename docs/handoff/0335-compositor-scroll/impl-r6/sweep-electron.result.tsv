@@ -1,0 +1,8 @@
+id	결과	exit	요약
+EP5-7	red (기대 일치)	1	FAIL ime        frames 117 · moved true · max |dev| 1047.69px (≤ 1)
+D030-e	red (기대 일치)	1	FAIL list-skills-2001       first 0 · page virtual in 0.2s · wheel mounts 0 · pages [] (edge loads 0) · final virtual/end · max long task 0ms · (theme switch 0ms, info) · ✗ firstFrameRows
+EP4-14e	red (기대 일치)	1	✗ chatTile-* K1 cursor-col-resize {touch-action:none} — stale expected-main entry
+EP14-scripts	red (기대 일치)	1	long-task rows 2 durations [2,0] frames [4,0] scripts [0,0] ATTRIBUTION FAIL
+EP14-observe	red (기대 일치)	1	long-task rows 2 durations [3,0] frames [0,0] scripts [0,0] ATTRIBUTION FAIL
+EP14-url	red (기대 일치)	1	long-task rows 2 durations [3,0] frames [4,1] scripts [4,1] ATTRIBUTION FAIL
+D27-floor	red (기대 일치)	1	✗ claude-code dark — 상자 3개 < 하한 4(AC18′)

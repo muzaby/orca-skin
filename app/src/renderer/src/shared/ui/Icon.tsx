@@ -203,6 +203,7 @@ export function Icon({
         stroke={color}
         strokeWidth="11.0667"
         strokeLinecap="round"
+        data-icon="mcp"
         style={style}
         className={className}
         aria-hidden="true"
@@ -219,6 +220,7 @@ export function Icon({
     <svg
       width={size}
       height={size}
+      data-icon={name}
       viewBox={name === 'attachFile' ? '0 0 24 24' : '0 -960 960 960'}
       fill={color}
       style={style}

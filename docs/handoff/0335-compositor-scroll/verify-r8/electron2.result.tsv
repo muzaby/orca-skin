@@ -1,0 +1,6 @@
+id	결과	exit	요약
+V8-tasksDone-0	red (기대 일치)	1	{"records":[{"name":"pairedWidth-open","ok":true,"frames":27,"first":0,"last":520,"intermediates":11,"hostError":0,"seam":0,"reduced":false},{"name":"pairedWidth-bottom","ok":true,"bottomBefore":0,"bo
+V8-no-frame	red (기대 일치)	1	(출력 없음)
+V8-break-timed	green (기대 red)	0	(출력 없음)
+V8-R4-timed	red (기대 일치)	1	(출력 없음)
+V8-R4-bound20s	red (기대 일치)	1	(출력 없음)

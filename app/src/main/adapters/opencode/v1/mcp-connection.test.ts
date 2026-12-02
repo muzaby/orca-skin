@@ -136,10 +136,18 @@ it('cancels one caller without cancelling the shared attempt or sending the canc
   expect(f.requests.filter((path) => path === '/mcp/slow/connect')).toHaveLength(1)
 })
 
-it('rejects ordinary submissions on explicit ON or OFF failure and retries the same selection', async () => {
-  const f = fixture({ tool: true, other: false }, { 'mcp:tool': true })
-  const send = vi.fn(async () => {})
+// 0337 D-001: an explicit ON or OFF failure no longer withholds the input — the action runs once
+// with the unconfirmed server excluded, and the next submission retries the same selection.
+it('accepts ordinary submissions on explicit ON or OFF failure, excluding that server, and retries the same selection', async () => {
+  const f = fixture(
+    { tool: true, other: false, keep: true },
+    { 'mcp:tool': true, 'mcp:keep': true }
+  )
+  const send = vi.fn(async (excluded: readonly string[]) => {
+    void excluded
+  })
   await f.control.submit(controller.signal, send)
+  expect(send).toHaveBeenLastCalledWith([])
   expect(f.control.connected('tool')).toBe(true)
   send.mockClear()
   f.busy(true)
@@ -149,20 +157,58 @@ it('rejects ordinary submissions on explicit ON or OFF failure and retries the s
   expect(f.requests).not.toContain('/mcp/tool/disconnect')
   f.busy(false)
   f.failures.add('tool')
-  await expect(f.control.submit(controller.signal, send)).rejects.toThrow('해제')
-  expect(send).not.toHaveBeenCalled()
+  await f.control.submit(controller.signal, send)
+  // The OFF disconnect failed: `tool` is still connected and `other` was never connected.
+  // `keep` stays confirmed — one failed change does not discard the other observations.
+  expect(send).toHaveBeenCalledExactlyOnceWith(['tool', 'other'])
+  send.mockClear()
   f.failures.delete('tool')
   f.failures.add('other')
-  await expect(f.control.submit(controller.signal, send)).rejects.toThrow('연결')
+  await f.control.submit(controller.signal, send)
   expect(f.states.tool.status).toBe('disabled')
+  expect(send).toHaveBeenCalledExactlyOnceWith(['other'])
   expect(
     (await f.control.read(controller.signal)).find((item) => item.id === 'other')
   ).toMatchObject({ status: 'failed', enabled: true })
-  expect(send).not.toHaveBeenCalled()
+  send.mockClear()
   f.failures.delete('other')
   await f.control.submit(controller.signal, send)
-  expect(send).toHaveBeenCalledOnce()
+  expect(send).toHaveBeenCalledExactlyOnceWith([])
   expect(f.control.connected('other')).toBe(true)
+})
+
+it('excludes applied servers when their status cannot be re-read', async () => {
+  const f = fixture({ tool: true }, { 'mcp:tool': true })
+  await f.control.submit(controller.signal, async () => {})
+  expect(f.control.connected('tool')).toBe(true)
+  const read = Promise.withResolvers<void>()
+  f.reads.push(read)
+  read.reject(new Error('status unavailable'))
+  const send = vi.fn(async (excluded: readonly string[]) => {
+    void excluded
+  })
+  await f.control.submit(controller.signal, send)
+  expect(send).toHaveBeenCalledExactlyOnceWith(['tool'])
+})
+
+it('treats a non-removal failure while applying as unconfirmed and excludes every selected server (0337 EP-2 ③′-b)', async () => {
+  const f = fixture({ tool: true, keep: true }, { 'mcp:tool': true, 'mcp:keep': true })
+  await f.control.submit(controller.signal, async () => {})
+  expect(f.control.connected('keep')).toBe(true)
+  f.global['mcp:tool'] = false
+  // The pre-submission recheck succeeds; the status read inside the apply fails.
+  const recheck = Promise.withResolvers<void>()
+  const applyRead = Promise.withResolvers<void>()
+  f.reads.push(recheck, applyRead)
+  recheck.resolve()
+  applyRead.reject(new Error('status unavailable'))
+  const send = vi.fn(async (excluded: readonly string[]) => {
+    void excluded
+  })
+  await f.control.submit(controller.signal, send)
+  // Unlike a failed disconnect (③-a), the connected `keep` is no longer trusted either.
+  expect(send).toHaveBeenCalledExactlyOnceWith(['tool', 'keep'])
+  expect(f.requests).not.toContain('/mcp/tool/disconnect')
 })
 
 it('rechecks OFF saved during a slow connect before accepting the original input once', async () => {
@@ -205,8 +251,10 @@ it('allows an ordinary message after the bounded wait for an unselected director
   const gate = Promise.withResolvers<void>()
   f.gates.set('optional', gate)
   try {
-    await f.control.submit(controller.signal, async () => {
+    await f.control.submit(controller.signal, async (excluded) => {
       expect(f.states.optional.status).toBe('disabled')
+      // 0337 D-002: an unselected directory default is not excluded while it connects.
+      expect(excluded).toEqual([])
     })
   } finally {
     gate.resolve()

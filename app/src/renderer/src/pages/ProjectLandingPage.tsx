@@ -99,7 +99,7 @@ export function ProjectLandingPage({
 
   return (
     <section className="flex min-h-0 min-w-0 flex-1 bg-bg">
-      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto px-4">
+      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto scroll-surface px-4">
         <div className="mx-auto w-full max-w-[720px] min-w-0 pb-10 pt-10">
           <ReadingColumn>
             <main className="flex min-w-0 flex-col gap-6">

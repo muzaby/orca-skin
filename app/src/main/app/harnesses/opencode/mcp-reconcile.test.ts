@@ -320,16 +320,21 @@ it('defers busy/background peers and admits queued input only after successful d
   await toggled(false)
   f.failMutation(true)
   activity.foreground = 'idle'
-  await expect(live.pushTurn!({ text: 'must not submit' })).rejects.toThrow()
+  // 0337 D-001: an unconfirmed disconnection no longer withholds the input — it is sent with
+  // that server excluded, and the next input retries the same selection.
+  const excludedTurn = nextTurn(iterator)
+  expect(await live.pushTurn!({ text: 'sent without the server' })).toEqual({ kind: 'accepted' })
   expect(f.requests.filter((request) => request.path.endsWith('/prompt_async'))).toHaveLength(
-    prompts
+    prompts + 1
   )
   expect(await a.mcpControl!.pending()).toBe(true)
+  f.finish()
+  await excludedTurn
   f.failMutation(false)
   const retried = nextTurn(iterator)
   expect(await live.pushTurn!({ text: 'explicit retry' })).toEqual({ kind: 'accepted' })
   expect(f.requests.filter((request) => request.path.endsWith('/prompt_async'))).toHaveLength(
-    prompts + 1
+    prompts + 2
   )
   f.finish()
   await retried
@@ -510,20 +515,29 @@ it.each(['failed', 'cancelled'] as const)(
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     await vi.advanceTimersByTimeAsync(5000)
     expect(f.requests.filter((entry) => entry.path.endsWith('/prompt_async'))).toHaveLength(0)
+    const prompts = (): number =>
+      f.requests.filter((entry) => entry.path.endsWith('/prompt_async')).length
     if (outcome === 'cancelled') {
       await live.interrupt!()
     } else {
+      // 0337 D-001: the failed mentioned server is excluded and the prompt is still sent.
       f.failMutation(true)
       unblock()
+      for (let i = 0; i < 100 && prompts() === 0; i++) await vi.advanceTimersByTimeAsync(50)
+      expect(prompts()).toBe(1)
+      f.finish()
     }
     const events = (await completed).flatMap((batch) => batch.events.map((event) => event.type))
-    expect(events).toContain(outcome === 'cancelled' ? 'turn.aborted' : 'error')
-    expect(events).not.toContain('session.updated')
     if (outcome === 'cancelled') {
+      expect(events).toContain('turn.aborted')
+      expect(events).not.toContain('session.updated')
       unblock()
       await vi.advanceTimersByTimeAsync(2000)
+      expect(prompts()).toBe(0)
+    } else {
+      expect(events).not.toContain('error')
+      expect(prompts()).toBe(1)
     }
-    expect(f.requests.filter((entry) => entry.path.endsWith('/prompt_async'))).toHaveLength(0)
     live.close()
     await iterator.return?.()
   }

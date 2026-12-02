@@ -38,6 +38,16 @@ const fixture = vi.hoisted(() => ({
     }
   })
 }))
+// 0337 EP-1 ⑦: the mutation scope lookup can fail before any MCP target is examined.
+const gitRoot = vi.hoisted(() => ({ fail: false }))
+vi.mock('../common/git-root', async (original) => {
+  const actual = await original<typeof import('../common/git-root')>()
+  return {
+    ...actual,
+    gitRootLineage: (...args: Parameters<typeof actual.gitRootLineage>) =>
+      gitRoot.fail ? Promise.reject(new Error('git missing')) : actual.gitRootLineage(...args)
+  }
+})
 vi.mock('@anthropic-ai/claude-agent-sdk', async (original) => ({
   ...(await original<typeof import('@anthropic-ai/claude-agent-sdk')>()),
   query: fixture.query
@@ -52,6 +62,7 @@ const write = (path: string, value: unknown): void => {
   writeFileSync(path, typeof value === 'string' ? value : JSON.stringify(value))
 }
 beforeEach(() => {
+  gitRoot.fail = false
   vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
   fixture.query.mockClear()
   fixture.messages.length = 0
@@ -78,6 +89,22 @@ afterEach(() => {
   vi.restoreAllMocks()
   rmSync(temp, { recursive: true, force: true })
 })
+
+// Calls the PreToolUse hooks the adapter handed to the latest SDK query, in order.
+async function preToolUse(tool: string): Promise<'allow' | 'deny'> {
+  const options = (fixture.query.mock.calls.at(-1)![0] as { options: Options }).options
+  for (const matcher of options.hooks?.PreToolUse ?? []) {
+    for (const hook of matcher.hooks) {
+      const output = (await hook(
+        { hook_event_name: 'PreToolUse', tool_name: tool, tool_input: {} } as never,
+        undefined,
+        { signal: new AbortController().signal }
+      )) as { hookSpecificOutput?: { permissionDecision?: string } }
+      if (output.hookSpecificOutput?.permissionDecision === 'deny') return 'deny'
+    }
+  }
+  return 'allow'
+}
 
 it('applies current global plugin choices to every new query while live queries keep theirs', async () => {
   write(join(root, 'settings.json'), { enabledPlugins: { 'frontend@market': false } })
@@ -495,6 +522,8 @@ it('carries the prepared global plugin defaults into the spawned query settings'
   live.close()
 })
 
+// 0337 D-001: an unconfirmed MCP no longer withholds the input. `fail` (OFF disconnect fails)
+// sends the input once and denies that server's tools.
 it.each(['off', 'cancel', 'fail'] as const)(
   'holds initial input until the selected MCP is confirmed and handles %s while waiting',
   async (outcome) => {
@@ -538,13 +567,14 @@ it.each(['off', 'cancel', 'fail'] as const)(
       if (outcome === 'cancel') controller.abort()
       else enabled = false
       release(row())
-      if (outcome === 'off') {
+      if (outcome === 'off' || outcome === 'fail') {
         expect(await admission).toEqual({ kind: 'accepted' })
         expect((await first).value).toMatchObject({
           uuid: request.promptUuid,
           message: { content: request.text }
         })
         expect(sdk.toggleMcpServer).toHaveBeenCalledExactlyOnceWith('docs', false)
+        expect(await preToolUse('mcp__docs__search')).toBe(outcome === 'fail' ? 'deny' : 'allow')
         live.close()
         expect((await stream.next()).done).toBe(true)
       } else {
@@ -558,6 +588,112 @@ it.each(['off', 'cancel', 'fail'] as const)(
     }
   }
 )
+
+it('sends the input when a selected MCP refuses the connection and denies only its tools until it connects (0337 AC1·AC4)', async () => {
+  const adapter = new ClaudeAdapter({ global: () => ({ 'mcp:docs': true }) })
+  const controller = new AbortController()
+  const request = {
+    cwd,
+    sessionId: null,
+    text: 'ordinary message',
+    promptUuid: '7f2b4f46-3f6a-4a1e-9d2b-6d1c0c7e8a11',
+    env: { CLAUDE_CONFIG_DIR: root },
+    extensions: { skills: [], hooks: { normalized: {} } }
+  }
+  const prepared = await adapter.prepareTurn(request, controller.signal)
+  const live = adapter.sendMessage({ ...request, prepared })
+  const sdk = fixture.query.mock.results.at(-1)!.value
+  let status: McpServerStatus['status'] = 'failed'
+  sdk.mcpServerStatus.mockImplementation(async () => [{ name: 'docs', source: 'user', status }])
+  sdk.toggleMcpServer.mockImplementation(async () => {
+    throw new Error('ECONNREFUSED: Unable to connect. Is the computer able to access the url?')
+  })
+  const stream = (
+    fixture.query.mock.calls.at(-1)![0] as { prompt: AsyncIterable<SDKUserMessage> }
+  ).prompt[Symbol.asyncIterator]()
+  try {
+    expect(await live.submitInitial!(controller.signal)).toEqual({ kind: 'accepted' })
+    expect((await stream.next()).value).toMatchObject({ uuid: request.promptUuid })
+    expect(sdk.toggleMcpServer).toHaveBeenCalledExactlyOnceWith('docs', true)
+    expect(await preToolUse('mcp__docs__search')).toBe('deny')
+    expect(await preToolUse('mcp__other__search')).toBe('allow')
+    expect(await preToolUse('Read')).toBe('allow')
+    sdk.toggleMcpServer.mockImplementation(async () => {
+      status = 'connected'
+    })
+    const next = live.pushTurn!({
+      text: 'next message',
+      promptUuid: '0d6b9a5e-55a4-4a43-9a36-2c8a3f9e1b22',
+      signal: controller.signal
+    } as never)
+    expect(await next).toEqual({ kind: 'accepted' })
+    expect(await preToolUse('mcp__docs__search')).toBe('allow')
+  } finally {
+    live.close()
+  }
+})
+
+it('sends the input and denies every target MCP when the mutation scope cannot be resolved (0337 EP-1 ⑦)', async () => {
+  const adapter = new ClaudeAdapter({ global: () => ({ 'mcp:docs': true }) })
+  const controller = new AbortController()
+  const request = {
+    cwd,
+    sessionId: null,
+    text: 'ordinary message',
+    promptUuid: '5a0c8e1d-2b7f-4c33-8e0a-9d4b6f2e1c77',
+    env: { CLAUDE_CONFIG_DIR: root },
+    extensions: { skills: [], hooks: { normalized: {} } }
+  }
+  const prepared = await adapter.prepareTurn(request, controller.signal)
+  const live = adapter.sendMessage({ ...request, prepared })
+  const sdk = fixture.query.mock.results.at(-1)!.value
+  sdk.mcpServerStatus.mockImplementation(async () => [
+    { name: 'docs', source: 'user', status: 'disabled' }
+  ])
+  // Only the admission's scope lookup fails — preparation already resolved the git root.
+  gitRoot.fail = true
+  try {
+    expect(await live.submitInitial!(controller.signal)).toEqual({ kind: 'accepted' })
+    expect(sdk.toggleMcpServer).not.toHaveBeenCalled()
+    expect(await preToolUse('mcp__docs__search')).toBe('deny')
+    expect(await preToolUse('mcp__other__search')).toBe('allow')
+  } finally {
+    live.close()
+  }
+})
+
+it.each([
+  ['restarts when the MCP choice changed since spawn', false, 'restartBeforeAccept'],
+  ['excludes the server when the choice is unchanged', true, 'accepted']
+] as const)('an unregistered ON MCP %s (0337 AC5)', async (_name, selectedAtSpawn, kind) => {
+  let selected: boolean = selectedAtSpawn
+  const adapter = new ClaudeAdapter({
+    global: (): Record<string, boolean> => (selected ? { 'mcp:docs': true } : {})
+  })
+  const controller = new AbortController()
+  const request = {
+    cwd,
+    sessionId: null,
+    text: 'ordinary message',
+    promptUuid: '3c1f3a1d-8a5e-4f0e-9a52-1f7c5b9d2e33',
+    env: { CLAUDE_CONFIG_DIR: root },
+    extensions: { skills: [], hooks: { normalized: {} } }
+  }
+  const prepared = await adapter.prepareTurn(request, controller.signal)
+  const live = adapter.sendMessage({ ...request, prepared })
+  const sdk = fixture.query.mock.results.at(-1)!.value
+  sdk.mcpServerStatus.mockImplementation(async () => [
+    { name: 'docs', source: 'plugin', status: 'connected' }
+  ])
+  selected = true
+  try {
+    expect((await live.submitInitial!(controller.signal)).kind).toBe(kind)
+    expect(sdk.toggleMcpServer).not.toHaveBeenCalled()
+    if (kind === 'accepted') expect(await preToolUse('mcp__docs__search')).toBe('deny')
+  } finally {
+    live.close()
+  }
+})
 
 it('waits for the startup connection to finish before disconnecting a native server on the first OFF input', async () => {
   const observedPending = Promise.withResolvers<void>()
@@ -588,7 +724,7 @@ it('waits for the startup connection to finish before disconnecting a native ser
   await observedPending.promise
   const writesWhileStarting = query.toggleMcpServer.mock.calls.length
   finishStartup.resolve()
-  await admission
+  expect(await admission).toEqual({ excluded: [], unregistered: [] })
   expect(writesWhileStarting).toBe(0)
   expect(query.toggleMcpServer).toHaveBeenCalledExactlyOnceWith('docs', false)
   expect(state).toBe('disabled')

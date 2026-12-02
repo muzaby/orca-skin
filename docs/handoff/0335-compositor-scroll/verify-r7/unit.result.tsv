@@ -1,0 +1,8 @@
+id	결과	exit	요약
+V7-same-mode	green (기대 red)	0	node --test fail 0
+V7-ge-boundary	green (기대 red)	0	node --test fail 0
+V7-main-3	green (기대 red)	0	node --test fail 0
+V7-main-err	green (기대 red)	0	node --test fail 0
+V7-flat-first	red (기대 일치)	1	node --test fail 5 · requires every measurement in both motion modes; the long-task row names the scripts of each long animation frame; P5 canaryAttributed needs a setTimeout and a 
+V7-full-canary-rm	red (기대 일치)	1	node --test fail 1 · P6 passesFrameCanary and judgeFor
+V7-full-isarray	green (기대 red)	0	node --test fail 0

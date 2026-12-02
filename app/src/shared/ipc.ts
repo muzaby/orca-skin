@@ -86,6 +86,8 @@ export const CHANNELS = {
   gitDiffPatch: 'oo:git:diffPatch',
   sessionCwd: 'oo:session:cwd',
   sessionList: 'oo:session:list',
+  // 0335 ΔV2 — 모든 대화 페이지용, 숨기지 않은 대화 전체(LIMIT 없음).
+  sessionListAll: 'oo:session:listAll',
   sessionLoad: 'oo:session:load',
   sessionHistoryPage: 'oo:session:history-page',
   sessionRefresh: 'oo:session:refresh',
@@ -193,9 +195,14 @@ export interface UpdateProgress {
   total?: number
   bytesPerSecond?: number
 }
+// 부팅 게이트(0336) — 앱 시작 때의 자동 설치 판정. 셸 `UpdateBootGate` 만 바꾸고 렌더러는 이 값으로
+// 최상위 화면을 고른다. `pending` = 판정 전(앱을 열지 않는다) · `installing` = 시작 때 찾은 새 버전을
+// 내려받아 설치하는 중(앱을 열지 않는다) · `open` = 앱을 연다(종착).
+export type UpdateBootGate = 'pending' | 'installing' | 'open'
 export interface UpdateState {
   status: UpdateStateStatus
   currentVersion: string
+  boot: UpdateBootGate
   availableVersion?: string
   releaseNotes?: string | null
   progress?: UpdateProgress
@@ -1141,27 +1148,17 @@ export interface SchedulerUsageRecomputeSettings {
   cron: string
 }
 
-// 자동 업데이트 확인 주기(0156). 앱 (재)시작 시 1회 확인은 이 설정과 무관하게 항상 수행되고,
-// enabled 는 *시작 시각을 anchor 로 한* 반복 확인만 제어한다. 허용 값 목록은 여기가 SSOT —
-// protocol.ts 의 zod 스키마와 설정 UI 의 select 옵션이 함께 참조한다.
-export const UPDATE_CHECK_INTERVAL_HOURS = [1, 6, 12, 24] as const
-export type UpdateCheckIntervalHours = (typeof UPDATE_CHECK_INTERVAL_HOURS)[number]
+// 업데이트 확인 일정(0336 D-003) — 앱 시작 시 1회 + 이 간격마다. 사용자 설정이 아니다. 데이터 호스트
+// 스케줄러의 간격과 설정 화면 설명 문구가 함께 참조한다(문구에 숫자를 따로 적지 않는다).
+export const UPDATE_CHECK_INTERVAL_HOURS = 6
+export const UPDATE_CHECK_INTERVAL_MS = UPDATE_CHECK_INTERVAL_HOURS * 60 * 60 * 1000
 
-export interface SchedulerUpdateCheckSettings {
-  enabled: boolean
-  intervalHours: UpdateCheckIntervalHours
-}
-
-// 기본값 SSOT — zod 스키마(protocol.ts)와 렌더러 훅이 함께 참조한다. 렌더러는 zod 를 import 할
-// 수 없으므로 값이 여기 살아야 두 쪽이 갈라지지 않는다.
-export const DEFAULT_UPDATE_CHECK: SchedulerUpdateCheckSettings = {
-  enabled: true,
-  intervalHours: 6
-}
+// 자동 업데이트 기본값(0336 D-006) — 저장값이 없으면 켜짐. zod 기본·손상 복구, 셸 부팅 게이트의 모드
+// 미수신 기본, 렌더러 훅 초기값이 함께 참조한다(렌더러는 zod 를 import 하지 않는다).
+export const DEFAULT_AUTO_UPDATE = true
 
 export interface SchedulerSettings {
   usageRecompute: SchedulerUsageRecomputeSettings
-  updateCheck: SchedulerUpdateCheckSettings
 }
 
 export interface Settings {
@@ -1205,6 +1202,9 @@ export interface Settings {
   notifyOnComplete: boolean
   // 월간 지출 한도(USD). 사용량 한도 바(도넛·설정)의 기준. null=무제한.
   spendingLimitUsd: number | null
+  // 자동 업데이트(0336). 켜면 앱 시작 때 찾은 새 버전을 앱을 열기 전에 설치하고, 끄면 사용자가
+  // 헤더의 업데이트로 직접 설치한다. 사용 중 발견은 두 모드 모두 헤더 표시만.
+  autoUpdate: boolean
   // 앱 실행 중 주기적 작업 설정. schedule_runs 는 실행 이력이고 이 설정이 재시작 복원 SSOT.
   scheduler: SchedulerSettings
 }
@@ -1220,7 +1220,6 @@ export type SettingsPatch = Omit<
   }
   scheduler?: {
     usageRecompute?: Partial<SchedulerUsageRecomputeSettings>
-    updateCheck?: Partial<SchedulerUpdateCheckSettings>
   }
 }
 

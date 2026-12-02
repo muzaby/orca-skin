@@ -7,6 +7,7 @@ import { pluginMentionIds } from '../../../../shared/plugin-mention'
 import { reportError } from '../../../infra/error-report'
 import { recoveredPrompt } from '../../common/recovery'
 import { McpAdmissionError, type TurnContinuation, type TurnRequest } from '../../common/turn'
+import { isExcludedOpenCodeTool } from './mcp-exclusion'
 import type { LiveTurn, ProviderMessageBatch } from '../../common/types'
 import { OpenCodeActivityMapper } from './activity'
 import { isSettledOpenCodePermission, replyToApproval } from './approval'
@@ -122,6 +123,8 @@ export function openCodeChannel(
   let detachActivity: (() => void) | undefined
   let submissionEpoch = 0
   let submittedPrompt: string | undefined
+  // MCP servers the latest submission could not confirm — their tool permissions are rejected (0337).
+  let excludedMcp: ReadonlySet<string> = new Set()
   let submittedNativeId: string | undefined
   let sequence = 0
   let cleanup: Promise<void> | undefined
@@ -225,13 +228,15 @@ export function openCodeChannel(
       !models.find((item) => item.id === next.model)?.variants.includes(next.modelVariant)
         ? undefined
         : next.modelVariant
-    const dispatch = (): Promise<void> =>
-      submitPrepared(next, initial, submittingSignal, {
+    const dispatch = (excluded: readonly string[] = []): Promise<void> => {
+      excludedMcp = new Set(excluded)
+      return submitPrepared(next, initial, submittingSignal, {
         command: command?.name,
         args: slash?.[2],
         agent,
         variant
       })
+    }
     if (!connection.mcpControl) return dispatch()
     const mentioned = pluginMentionIds(next.text).map(
       (id) => connection?.managedMcpReferences?.[id] ?? id
@@ -480,8 +485,21 @@ export function openCodeChannel(
           const approvalSignal = isRoot
             ? AbortSignal.any([signal, mainApproval.signal, ...(mainSignal ? [mainSignal] : [])])
             : signal
-          const reply =
-            event.type === 'permission.asked' && preferences?.()?.autoApprovePermissions === true
+          // A tool of an MCP server this input could not confirm is never allowed, not even by
+          // automatic approval (0337 D-003).
+          const excludedTool =
+            event.type === 'permission.asked' &&
+            isExcludedOpenCodeTool(
+              event.properties.permission,
+              excludedMcp,
+              connection?.mcpControl?.knownServers() ?? []
+            )
+          const reply = excludedTool
+            ? client.permission.reply(
+                { requestID: event.properties.id, directory: req.cwd, reply: 'reject' },
+                { signal: approvalSignal, throwOnError: true }
+              )
+            : event.type === 'permission.asked' && preferences?.()?.autoApprovePermissions === true
               ? client.permission.reply(
                   { requestID: event.properties.id, directory: req.cwd, reply: 'once' },
                   { signal: approvalSignal, throwOnError: true }

@@ -126,19 +126,19 @@ Composer의 `dialog`·`drag_drop`·`clipboard` 첨부는 `chat:send` 정규화 �
 | --- | --- | --- | --- | --- |
 | `oo:update:state` | R→M (invoke) | — | `UpdateState` | main updater 상태 캐시 스냅샷. renderer Provider mount 시 event 유실을 복구하기 위해 조회한다. |
 | `oo:update:check` | R→M (invoke) | — | `UpdateCheckResult` | 사용자 명시 재확인. 시작 자동 확인과 달리 실패 시 error state를 반환한다. |
-| `oo:update:download` | R→M (invoke) | — | `UpdateCheckResult` | `available` 상태에서 사용자 버튼으로 다운로드를 시작한다. `autoDownload=false`라 앱 시작 확인은 다운로드를 자동 시작하지 않는다. |
-| `oo:update:quitAndInstall` | R→M (invoke) | — | `UpdateInstallResult` | 다운로드 완료 후 사용자 명시 액션으로만 호출한다. main은 restart gate를 재확인하고 install lock 설정 후 idle runtime을 close한 뒤 `quitAndInstall(false, true)`를 호출한다. |
+| `oo:update:download` | R→M (invoke) | — | `UpdateCheckResult` | `available` 상태에서 사용자 버튼으로 다운로드를 시작한다. 앱 시작 때의 자동 다운로드는 이 채널이 아니라 셸 부팅 게이트가 직접 부른다(설정 `autoUpdate` 켜짐, 0336). |
+| `oo:update:quitAndInstall` | R→M (invoke) | — | `UpdateInstallResult` | 다운로드 완료 후 사용자 명시 액션으로 호출한다(앱 시작 자동 설치는 셸 부팅 게이트가 같은 메서드를 직접 부른다). main은 restart gate를 재확인하고 install lock 설정 후 idle runtime을 close한 뒤 `quitAndInstall(false, true)`를 호출한다. |
 | `oo:update:stateEvent` | M→R (send) | `UpdateState` | — | updater event와 restart gate 변화 상태를 모든 창에 push한다. |
 | `oo:update:progressEvent` | M→R (send) | `UpdateProgress` | — | 다운로드 진행률 DTO를 push한다. |
 
-`UpdateState.status` = `idle | checking | available | downloading | ready | installing | error`. 일반 앱 종료/창 닫기/OS shutdown은 업데이트 자동 설치 경로가 아니며, 설치는 update dialog의 사용자 명시 액션으로만 진입한다.
+`UpdateState.status` = `idle | checking | available | downloading | ready | installing | error`. `UpdateState.boot` = `pending | installing | open` — 셸 부팅 게이트 판정(0336). `pending`·`installing` 동안 renderer 는 메인 화면을 열지 않는다(`installing` 은 진행 문구가 있는 업데이트 화면). 일반 앱 종료/창 닫기/OS shutdown은 업데이트 자동 설치 경로가 아니다. 설치 경로는 update dialog의 사용자 명시 액션과, 설정 `autoUpdate` 가 켜져 있을 때 앱 시작 확인에서 찾은 새 버전의 자동 설치 둘뿐이다.
 
 ### 2.4 Settings
 
 | 채널                | 방향         | 페이로드                              | 응답       | 설명                                     |
 | ------------------- | ------------ | ------------------------------------- | ---------- | ---------------------------------------- |
 | `oo:settings:get` | R→M (invoke) | —                                     | `Settings` | electron-store 설정 객체. **창 생성 전 조기 등록**(0244 — `start()` 첫 문장): 부팅 게이트 밖 `TweakProvider` 가 첫 화면 전에 테마를 읽는다. renderer 는 읽기 실패 시 `oo:boot:whenReady` 뒤 1회 재시도하고, 또 실패하면 `loadFailed` 로 보고한다. |
-| `oo:settings:set` | R→M (invoke) | `SettingsPatch` = `Omit<Partial<Settings>, 'scheduler' \| 'nativeExtensionChoices' \| 'nativeExtensionRevision'> & { scheduler?: { usageRecompute?: Partial<…>; updateCheck?: Partial<…> } }` (scheduler 는 그룹별 중첩 partial — 한 그룹만 보내도 형제 그룹은 보존) | `Settings` | 부분 패치 후 병합·검증된 객체 반환. 전역 확장 선택은 전용 handler에서만 저장한다. **부수효과 2건**: 패치 키에 `authBypass` 가 있으면 `oo:provider:state` 를 push 하고(게이트 판정의 입력이라, 저장만 하고 끝내면 화면이 재시작 전까지 옛 판정에 머문다 — 0181), `spendingLimitUsd` 가 있으면 `oo:cost:usageEvent` 전역 delta 를 push 한다(한도는 사용량 뷰의 `budget`·`pct` 입력이라, 저장만 하고 끝내면 도넛이 다음 턴 종료까지 옛 한도의 퍼센트를 보여준다 — 0186). |
+| `oo:settings:set` | R→M (invoke) | `SettingsPatch` = `Omit<Partial<Settings>, 'scheduler' \| 'nativeExtensionChoices' \| 'nativeExtensionRevision'> & { scheduler?: { usageRecompute?: Partial<…> } }` (scheduler 는 그룹별 중첩 partial — 한 그룹만 보내도 형제 그룹은 보존) | `Settings` | 부분 패치 후 병합·검증된 객체 반환. 전역 확장 선택은 전용 handler에서만 저장한다. **부수효과 2건**: 패치 키에 `authBypass` 가 있으면 `oo:provider:state` 를 push 하고(게이트 판정의 입력이라, 저장만 하고 끝내면 화면이 재시작 전까지 옛 판정에 머문다 — 0181), `spendingLimitUsd` 가 있으면 `oo:cost:usageEvent` 전역 delta 를 push 한다(한도는 사용량 뷰의 `budget`·`pct` 입력이라, 저장만 하고 끝내면 도넛이 다음 턴 종료까지 옛 한도의 퍼센트를 보여준다 — 0186). |
 
 `Settings` 타입 (`app/src/shared/ipc.ts`):
 
@@ -166,9 +166,9 @@ interface Settings {
   appFont: "sans" | "serif" | "mono"; // 앱 전체 폰트 (설정 모달). --font-app 에 매핑. default 'sans'
   notifyOnComplete: boolean; // 응답완료 알림 토글. on ⇒ 턴 완료 시(창 비활성 한정) OS 알림. default false
   spendingLimitUsd: number | null; // 월간 지출 한도(USD) — 사용량 한도 바의 기준. null=무제한. default 90 (0079)
+  autoUpdate: boolean; // 자동 업데이트 (0336). 켜면 앱 시작 확인에서 찾은 새 버전을 앱을 열기 전에 설치, 끄면 헤더 '업데이트'로 직접 설치. 손상 ⇒ true. default true. 확인 일정(시작 1회 + 6시간)은 설정이 아니다
   scheduler: {
     usageRecompute: { enabled: boolean; cron: string }; // 사용량 recompute job (0091). default enabled=false
-    updateCheck: { enabled: boolean; intervalHours: 1 | 6 | 12 | 24 }; // 자동 업데이트 확인 주기 (0156) — 앱 시작 시각 anchor 간격. default { true, 6 }. 앱 시작 시 1회 확인은 이 설정과 무관하게 항상 수행
   };
 }
 ```
@@ -262,7 +262,8 @@ MCP의 session-native 목록은 선택적인 `managedSource: { kind: 'builtin' |
 | 채널                      | 방향         | 페이로드                                                        | 응답                    | 설명                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ------------------------- | ------------ | --------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `oo:session:cwd`        | R→M (invoke) | —                                                               | `Promise<string>`       | 새 대화의 기본 작업 디렉토리(OS Desktop). 프로젝트 landing은 Project.cwd를 우선한다.                                                                                                                                                                                                                                                                                                                                                                                          |
-| `oo:session:list` | R→M (invoke) | — | `SessionListItem[]` | Orcinus orca에서 숨기지 않은 대화 메타 목록(`cwd` 포함), `updatedAt` 내림차순. |
+| `oo:session:list` | R→M (invoke) | — | `SessionListItem[]` | Orcinus orca에서 숨기지 않은 대화 메타 목록(`cwd` 포함), `updatedAt` 내림차순, 최근 창(기본 상한 50). |
+| `oo:session:listAll` | R→M (invoke) | — | `SessionListItem[]` | 숨기지 않은 대화 **전체**(최근 창 상한 없음), `updatedAt` 내림차순. ‘모든 대화’ 페이지가 쓴다. |
 | `oo:session:load` | R→M (invoke) | `LoadSessionRequest` = `{ sessionId: string; requestId: number }`(번호는 renderer 전송층이 붙인다) | `Promise<LoadedSession \| null>` | Orcinus orca DB의 본문·저장 backend·cwd·사용량·activity를 먼저 반환한다. 유효한 빈 세션도 정체성을 반환하고 없는/숨긴 세션만 null이다. native 조회나 모델 호출을 기다리지 않는다. |
 | `oo:session:refresh` | R→M (invoke) | `LoadSessionRequest` | `Promise<RefreshSessionResult>` | 첫 DB 표시 후 lazy native 조회. `updated + session` / `unchanged` / `busy` / `missing\|unavailable\|migration-required + message`. snapshot·검색·커서를 함께 확정한 결과만 반환하며 raw/sourceKey/cursor는 main에 보관한다. live/삭제/새 조회보다 늦은 응답은 화면에 적용하지 않는다. |
 | `oo:session:history-page` | R→data (invoke) | `HistoryPageRequest`는 세션, 창별 요청 번호, 열기 세대와 조회 종류를 받는다. | `HistoryPageReply` | `latest`와 `earlierTurn`은 출판 세대에서 최대 5턴을 반환한다. 응답 한도에서 잘리면 `withinUnit` 커서가 단위 첫 턴까지 이어진다. `laterTurn`과 방향별 `withinTurn`은 한 턴 범위다. `target`은 FTS 출처와 캐시 후보를 검증한다. `visit`은 일반 대화의 저장된 읽기 위치를 같은 세션·출판 세대에서 다시 찾는다. `body`는 메시지 키로 현재 출판 세대에서 최대 64 KiB를 읽고, 실제 `generation`·총 `bytes`·`offset`·`nextOffset`·`done`을 돌려준다. 이전 세대의 offset이 축소된 본문의 끝을 넘으면 현재 첫 조각을 반환한다. 조립 중 세대가 바뀌면 창은 첫 조각부터 다시 읽는다. 이전·이후 커서는 같은 메시지 키로 현재 세대의 이웃을 찾고 키가 사라지면 `stale`을 반환한다. 요청 번호·열기 세대를 응답에 돌려준다. 일반 열기는 `latest`로 시작한다. `panelSummary`는 종류별 목록과 출판 기준점, 다음 커서를 반환하고 `panelDetail`과 `metadata`는 요청한 상세 또는 축약한 세션 메타 원문을 64 KiB씩 반환한다. 세대가 바뀌면 `stale`로 응답한다. |

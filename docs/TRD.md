@@ -51,9 +51,9 @@ PRD §6.1 의 F1~F10 을 *수용 기준* 으로 구체화한다.
 
 | ID | 요구사항 | 구현 책임 모듈 | 요약 | 출처 |
 |---|---|---|---|---|
-| F11 | **자동 업데이트** | `app/updater.ts`(UpdateController) + `features/update/` | electron-updater — 시작 시 1회 체크, `autoDownload=false`(다운로드·설치 = 사용자 명시 액션), 재시작 게이트(`shared/update-restart.ts`), update 6채널 브로드캐스트 | 0084~0086 |
+| F11 | **자동 업데이트** | `app/updater.ts`(UpdateController) + `features/update/` | electron-updater — 확인은 앱 시작 1회 + 6시간 고정 주기. 설정 `autoUpdate`(기본 켜짐)가 켜져 있으면 시작 확인에서 찾은 새 버전을 앱을 열기 전에 내려받아 설치하고(셸 부팅 게이트 `app/update-boot-gate.ts`, `UpdateState.boot`), 사용 중 발견과 꺼짐 모드는 헤더 '업데이트' → 대화상자의 사용자 명시 다운로드·설치. 재시작 게이트(`shared/update-restart.ts`), update 6채널 브로드캐스트 | 0084~0086, 0336 |
 | F12 | **사용량 한도** | `features/usage`(main) + UsagePanel·설정 탭(renderer) | 월간 `spendingLimitUsd` + provider별 한도(`provider_limits`). **Main 이 `UsageLimitsView` 정본을 만들고**(`usage-compose` + `shared/usage/limits.ts`) renderer 는 `shared/stores/usageStore` 로 mirror 만 한다. 도넛 팝오버 = 컨텍스트바+주간/월간 한도 바. 원격 사용량 조회는 `UsageFetcher` 포트를 주입한 배포에서만 도는 선택 기능 | 0079~0082, 0186 |
-| F13 | **주기 실행 (스케줄러)** | `features/scheduler/`(croner + interval) | job 등록·겹침 방지·`schedule_runs` 이력. 스펙 2종 — cron(벽시계 정렬) / `intervalMs`(schedule 시각 anchor, 0156). 소비처 = 주기 사용량 recompute(`scheduler.usageRecompute`, cron·설정 노출형) · 자동 업데이트 확인(`scheduler.updateCheck`, interval) · **코어 고정형 사용량 잡 2종**(`usage-boundary` 자정 cron 항상 · `usage-fetch` fetcher 주입 시에만, 0186). **기간 경계 불변식은 `usage-boundary` 가 소유한다** — `scheduler.usageRecompute`(기본 off)는 사용자가 임의 주기로 켜는 호환용이라 경계를 보장하지 않고, 둘 다 켜져 시각이 겹쳐도 각자 전역을 재계산할 뿐이라 값이 어긋나지 않는다(중복 계산일 뿐) | 0091, 0156, 0186 |
+| F13 | **주기 실행 (스케줄러)** | `features/scheduler/`(croner + interval) | job 등록·겹침 방지·`schedule_runs` 이력. 스펙 2종 — cron(벽시계 정렬) / `intervalMs`(schedule 시각 anchor, 0156). 소비처 = 주기 사용량 recompute(`scheduler.usageRecompute`, cron·설정 노출형) · 자동 업데이트 확인(`update-check`, 6시간 고정 interval — 설정 아님, 0336) · **코어 고정형 사용량 잡 2종**(`usage-boundary` 자정 cron 항상 · `usage-fetch` fetcher 주입 시에만, 0186). **기간 경계 불변식은 `usage-boundary` 가 소유한다** — `scheduler.usageRecompute`(기본 off)는 사용자가 임의 주기로 켜는 호환용이라 경계를 보장하지 않고, 둘 다 켜져 시각이 겹쳐도 각자 전역을 재계산할 뿐이라 값이 어긋나지 않는다(중복 계산일 뿐) | 0091, 0156, 0186 |
 | F14 | **번들 스킬 시딩** | `features/extensions/common/skills/seed.ts` + `builtin-resources.ts` | 부팅 1회 번들 스킬 → `sources/skills` 시딩, manifest/marker 버전 게이트로 사용자 수정 보호 | 0078 |
 | F15 | **CI/CD 릴리스** | `.github/workflows/{ci,release}.yml` + `scripts/validate-*` | main push·PR 게이트 + `v*` 태그 → unsigned NSIS → GitHub Releases 즉시 게시(수동 dispatch 는 dry-run). §9 참조 | 0087~0089 |
 | F16 | **자격증명 회복** | `features/auth/login.ts`·`app/auth-resume.ts`·`features/auth/browser-session/` | 부팅 복원 실패 시 자동 재로그인 재시도 · OAuth refresh · browser-session 인가 코드 → 토큰 교환. [auth.md](arch/backend/auth.md) §4·§5.2 | 0193~0196 |
@@ -119,7 +119,7 @@ electron-vite 환경 기준. 표 밖 의존성 추가 시 **사용자 승인 필
 | transcript 가상화 (Renderer) | `@tanstack/react-virtual` | ^3 | **확정 (0102)** | 긴 세션 transcript 의 과거(확정) 교환만 가상화해 화면 밖 shiki/DOM 상주 비용 제한. 마지막(스트리밍) 교환은 비가상 tail 로 유지해 0008 예약공간 앵커 보존 ("virtualized head + unvirtualized tail"). |
 | 차트 (Renderer) | recharts | ^3 | **확정 (0112, 사용자 승인)** | 설정 사용량 요약의 일별 토큰 바 차트. 선언적 React 컴포넌트 + SVG 렌더링이라 `tokens.css` 시맨틱 토큰(CSS 변수)·white/dark 테마와 직결. 색은 `--color-indigo`(사용량 지정색)만 사용. |
 | 영속화 (설정) | `electron-store` | ^8 | **확정 (완료)** | theme·transcriptTextSize·transcriptWidth·sidebar*·lastBackend·lastSessionId·windowBounds·mcp*·skillEnabled·authBypass·language·uiLocale·accountInstructions·appFont·notifyOnComplete·spendingLimitUsd·scheduler). §6.7 참조 |
-| 자동 업데이트 | `electron-updater` | ^6 | **확정 (0084~0086)** | `app/updater.ts` UpdateController — autoDownload=false·사용자 게이트. [arch/backend/runtime-ipc.md](arch/backend/runtime-ipc.md) §3.1 |
+| 자동 업데이트 | `electron-updater` | ^6 | **확정 (0084~0086)** | `app/updater.ts` UpdateController — 설정 `autoUpdate` 가 시작 시 자동 설치를 정한다(0336). [arch/backend/runtime-ipc.md](arch/backend/runtime-ipc.md) §3.1 |
 | 로컬 DB (Phase 3+) | better-sqlite3 (raw + prepared statements) | ^12 | **채택 (Phase 3+)** | 메시지·세션 메타 SSOT. 어댑터 외부 저장 (jsonl 등) 은 단방향 동기화 소스로 격하. 마이그레이션 `src/main/infra/db/migrations/NNNN_<name>.sql`(append-only). ORM(Drizzle)은 미도입 — 2026-05-20 에 Phase 4 재검토로 미뤘고 현재까지 채택하지 않았다(도입 시 사용자 승인). 상세 [arch/backend/persistence.md](arch/backend/persistence.md) |
 | HTML/Markdown 변환 | cheerio · turndown(+`turndown-plugin-gfm`) | ^1 / ^7 | 확정 | HTML 미리보기 정제(`features/artifacts/html-preview.ts`) · Confluence storage → Markdown(`features/plugins/confluence/`) |
 | POP3 메일 수집 | `infra/net/pop3-session.ts` + 격리 소켓 factory | 앱 내부 구현 | **Mail Plugin opt-in** | `UIDL` 증분 수집·`TOP`/`RETR`·TLS. 기본 배포에는 binding을 만들지 않으며, 명령 whitelist와 대량 소실 보호를 적용한다. |
@@ -279,7 +279,8 @@ chat store 외피(`sessions: Record<key, { session, live }>` + `activeKey`)와 �
 | `appFont` | `'sans' \| 'serif' \| 'mono'` | 앱 전체 폰트 |
 | `notifyOnComplete` | `boolean` | 턴 완료 시 OS 알림 (창 비활성 한정) |
 | `spendingLimitUsd` | `number \| null` | 월간 지출 한도(USD) — null=무제한, 기본 90 (0079) |
-| `scheduler` | `{ usageRecompute: { enabled; cron }; updateCheck: { enabled; intervalHours: 1\|6\|12\|24 } }` | 주기 실행 설정 (0091). `updateCheck` = 자동 업데이트 확인 주기 (0156) — 기본 `{ true, 6 }`, 앱 시작 시각 anchor 간격. 시작 시 1회 확인은 이 설정과 무관하게 항상 수행 |
+| `autoUpdate` | `boolean` | 자동 업데이트 (0336) — 기본 `true`. 켜면 앱 시작 확인에서 찾은 새 버전을 앱을 열기 전에 설치, 끄면 헤더 '업데이트'로 직접 설치. 확인 일정(시작 1회 + 6시간)은 설정이 아니다 |
+| `scheduler` | `{ usageRecompute: { enabled; cron } }` | 주기 실행 설정 (0091) |
 
 ---
 

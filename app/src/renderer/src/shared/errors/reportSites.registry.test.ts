@@ -297,11 +297,12 @@ export const sites: Site[] = [
     event: 'chat.native-resources.load-failed',
     title: 'loadFailed'
   },
-  { file: 'features/chat/hooks/useAttachments.ts', ordinal: 0, line: 59, disposition: 'EXCLUDE' },
+  { file: 'features/chat/hooks/useAttachments.ts', ordinal: 0, line: 100, disposition: 'EXCLUDE' },
+  { file: 'features/chat/hooks/useAttachments.ts', ordinal: 1, line: 111, disposition: 'EXCLUDE' },
   {
     file: 'features/chat/hooks/useAttachments.ts',
-    ordinal: 1,
-    line: 70,
+    ordinal: 2,
+    line: 135,
     disposition: 'TOAST',
     id: 'T14',
     event: 'chat.attachment.pick-failed',
@@ -603,7 +604,13 @@ export const sites: Site[] = [
   {
     file: 'features/sessions/store/sessionsStore.ts',
     ordinal: 1,
-    line: 213,
+    line: 224,
+    disposition: 'EXCLUDE'
+  },
+  {
+    file: 'features/sessions/store/sessionsStore.ts',
+    ordinal: 2,
+    line: 254,
     disposition: 'EXCLUDE'
   },
   {
@@ -613,12 +620,12 @@ export const sites: Site[] = [
     disposition: 'CONSUMED'
   },
   {
-    file: 'features/settings/hooks/useUpdateCheckSetting.ts',
+    file: 'features/settings/hooks/useAutoUpdateSetting.ts',
     ordinal: 0,
-    line: 37,
+    line: 32,
     disposition: 'TOAST',
     id: 'T31',
-    event: 'settings.update-check.save-failed',
+    event: 'settings.auto-update.save-failed',
     title: 'saveFailed'
   },
   {

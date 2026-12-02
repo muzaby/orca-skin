@@ -505,4 +505,35 @@ describe('viewport/textOffset & anchor (EP-12 · a1~a12)', () => {
     const nextTop = restoreAnchor(scroller as unknown as HTMLElement, anchor)
     expect(Math.abs(nextTop! - 550)).toBeLessThanOrEqual(1)
   })
+
+  // 0335 D-021: `caretPoint = null` is the light scroll-frame anchor (no hit test);
+  // omitting it is the precise anchor that probes the reading column.
+  it('0335 D-021: a null caret point skips the hit test; an omitted one probes', () => {
+    const text = makeText('reading here')
+    const part = makeEl({ 'data-part-key': 'a:2:text:0' }, [text], { top: 120, height: 40 })
+    const block = makeEl({ 'data-block-key': 'a:2:text:0', 'data-message-id': 'a:2' }, [part], {
+      top: 120,
+      height: 40
+    })
+    const scroller = makeEl({}, [block], { top: 100, height: 500 })
+    const hitTest = vi.fn(() => null)
+    vi.stubGlobal('document', {
+      caretPositionFromPoint: hitTest,
+      createRange: () => ({
+        setStart: vi.fn(),
+        setEnd: vi.fn(),
+        getBoundingClientRect: () => ({ top: 0, height: 0 })
+      })
+    })
+    try {
+      const light = createAnchorController().captureAnchor(scroller as unknown as HTMLElement, null)
+      expect(hitTest).not.toHaveBeenCalled()
+      expect(light?.partKey).toBe('a:2:text:0')
+      expect(light?.charOffset).toBe(0)
+      createAnchorController().captureAnchor(scroller as unknown as HTMLElement)
+      expect(hitTest).toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })

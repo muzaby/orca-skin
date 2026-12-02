@@ -1,0 +1,1 @@
+{"id": "V8-ret-empty", "file": "scripts/right-panel/observations.mts", "old": "return frameRecords(seen)", "new": "return frameRecords([])", "oracle": "node --test scripts/check-right-panel.test.mjs", "expect": "red"}

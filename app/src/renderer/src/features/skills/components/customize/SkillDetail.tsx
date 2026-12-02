@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { PluginDetailHeader } from './PluginDetailHeader'
 import type { SkillInfo } from '../../../../../../shared/ipc'
 import { Icon, type IconName } from '../../../../shared/ui/Icon'
 import { Markdown } from '../../../../shared/ui/markdown/Markdown'
@@ -6,15 +7,6 @@ import { Modal, ModalActions } from '../../../../shared/ui/Modal'
 import { Popover } from '../../../../shared/ui/Popover'
 import { CatalogToggle } from './CatalogToggle'
 import { formatDateMedium, useI18n, type UiLocale } from '../../../../shared/i18n'
-
-function Meta({ label, value }: { label: string; value: string }): React.JSX.Element {
-  return (
-    <div className="min-w-0">
-      <div className="mb-g1 text-caption text-ink3">{label}</div>
-      <div className="truncate text-footnote text-ink2">{value}</div>
-    </div>
-  )
-}
 
 function formatDate(ms: number | undefined, locale: UiLocale, unknownLabel: string): string {
   if (!ms) return unknownLabel
@@ -83,17 +75,20 @@ export function SkillDetail({
 
   return (
     <div className="min-w-0 py-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="m-0 min-w-0 break-words text-heading text-ink">{skill.name}</h2>
-        <div className="ml-auto flex items-center gap-2">
-          {skill.canToggle && (
+      <PluginDetailHeader
+        icon="doc"
+        title={skill.name}
+        control={
+          skill.canToggle ? (
             <CatalogToggle
               name={skill.name}
               enabled={skill.enabled}
               canToggle={skill.canToggle}
               onToggle={onToggle}
             />
-          )}
+          ) : undefined
+        }
+        menu={
           <button
             ref={menuRef}
             type="button"
@@ -103,8 +98,11 @@ export function SkillDetail({
           >
             <Icon name="kebab" size={15} />
           </button>
-        </div>
-      </div>
+        }
+        meta={[
+          `${tr('skills.detail.lastUpdated')} ${formatDate(skill.createdAt, locale, tr('common.unknown'))}`
+        ]}
+      />
 
       <Popover
         open={menuOpen}
@@ -149,13 +147,6 @@ export function SkillDetail({
           }}
         />
       </Popover>
-
-      <div className="mt-4 grid grid-cols-1 gap-4 border-b border-border pb-4 sm:grid-cols-2">
-        <Meta
-          label={tr('skills.detail.lastUpdated')}
-          value={formatDate(skill.createdAt, locale, tr('common.unknown'))}
-        />
-      </div>
 
       <div className="mt-4">
         <div className="mb-g2 text-caption text-ink3">{tr('common.description')}</div>

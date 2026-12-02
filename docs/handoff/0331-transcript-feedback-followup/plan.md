@@ -8,15 +8,15 @@
 | 항목 | 값 |
 |---|---|
 | slug | `0331-transcript-feedback-followup` |
-| 작성자 | Claude Code (V1·ΔV3·ΔV4·ΔV6·ΔV7·ΔV8) · Codex (ΔV1·ΔV2·ΔV5) |
-| 일자 | 2026-11-26 · ΔV5·ΔV6 2026-11-27 |
-| 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0332 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) |
-| 상태 | plan/READY (ΔV6·ΔV7·ΔV8) · ΔV7·ΔV8은 Claude가 r1.5로 바로 구현(사용자 지시) · 이어서 ΔV6 Codex r1.6 · 라운드 1. r1.4 자기보고 16/17은 이력으로 남고 독립 검증 횟수는 0이다. |
+| 작성자 | Claude Code (V1·ΔV3·ΔV4·ΔV6·ΔV7·ΔV8·ΔV9) · Codex (ΔV1·ΔV2·ΔV5) |
+| 일자 | 2026-11-26 · ΔV5·ΔV6 2026-11-27 · ΔV9 2026-11-29 |
+| 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0332 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) · 50ms 예산 이연 사용자 결정(2026-11-29, §26) |
+| 상태 | plan/READY (ΔV6~ΔV9) · ΔV7·ΔV8은 r1.5, ΔV6은 r1.6으로 구현됐다 · ΔV9(§26)는 규범 변경만 — 구현 없음, 다음은 verify · 라운드 1. 자기보고는 이력이며 독립 검증 횟수는 0이다. |
 | V mode | `Delta V` |
 | 기준 V | 0331 V1 + ΔV1~ΔV4 · ΔV4 설계 `4fbe492c` · 구현 근거 `98381394` |
-| 이번 V revision | `ΔV8` · 워커가 뜨기 전에 죽는 dev 해석 결함(§25). 직전 `ΔV7`(§24) · `ΔV6`(§23) · `ΔV5`(§22) |
-| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6 + ΔV7 + ΔV8` |
-| 기준 트리 | ΔV6: `c052c301`(r1.4 통합 결과). ΔV5: `98381394`. V1의 기준은 `18b5d5f`이다. |
+| 이번 V revision | `ΔV9` · AC14′의 50ms 예산을 휠 처리·컴포지터 렌더링 전환 뒤로 이연(사용자 결정, §26). 직전 `ΔV8`(§25) · `ΔV7`(§24) · `ΔV6`(§23) · `ΔV5`(§22) |
+| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6 + ΔV7 + ΔV8 + ΔV9` |
+| 기준 트리 | ΔV9: r1.6 구현(좌표 — 검증자 기입). ΔV6: `c052c301`(r1.4 통합 결과). ΔV5: `98381394`. V1의 기준은 `18b5d5f`이다. |
 
 # Part I — Product & UX Contract
 
@@ -89,6 +89,7 @@
 | D-033 | 도구 간격은 0324 이전 값이다 — Code 도구 블록 위·아래 8px, 그룹 안 카드 사이 8px(`--chat-item-gap`), Work 도구 행 `py-2`(행 사이 16px) | “도구 상하 간 간격이 너무 좁아짐. 324 이전을 참고할 것.” · 질의 답 “0324 이전 값 전부” | 사용자 실측 + 질의 | ACTIVE | D-011 대체 |
 | D-034 | Work 펼침 목록의 메모 점은 보이는 메모 글이 있을 때만 있다 — 보이는 글 판정은 공백·보이지 않는 서식 문자·공백 엔티티·링크 참조 정의만의 글을 빼고(정본 `shared/markdown/visibleText.ts`, 65,536자 초과 판정도 같은 글자 규칙), 워커를 기다리는 4,000자 초과 메모는 원문을 보인다. 상세 §24-B | “dot 아이콘이 섞여 출력 … 노트 출력이 실패한 케이스일 수 있으니 … 수정하라” — 공백 아닌 보이지 않는 메모 3형태 실측(§24-A) | 사용자 추가 요청 2026-11-27 + 조사 | ACTIVE | D-003 보완 |
 | D-035 | 렌더러(창·계산 워커·Markdown 워커)는 `decode-named-character-reference`를 DOM 없는 판으로 해석한다 — dev·사전 번들·빌드 모두, renderer `resolve.alias` 하나로. 상세 §25-B | “디코딩을 할 워커가 뜨기 전에 죽었다” — `index.dom.js` 최상위 `document.createElement('i')`(§25-A) | 사용자 확인 + 재현 2026-11-27 | ACTIVE | ΔV6 D-032 유지 |
+| D-036 | AC14′의 렌더러 50ms 예산(B1~B5 × 두 화면 × 3회에서 장기 작업 0건)을 이 handoff의 완료 조건에서 뺀다. 휠 처리·컴포지터 렌더링 전환 뒤 새 handoff에서 다시 시도한다. 큰 본문의 정상 Markdown·완료·선택·검색 계약과 D-025·D-028의 분할·전송은 그대로이고, 장기 작업은 행마다 관측값으로 남긴다 | “331 332에서 만족하지 못하는 부분은 추후 휠처리및 컴포지터 렌더링으로 전환 후 다시 시도하겠다.” §22-B의 “50ms 문턱을 바꾸려면 별도 명시 승인”이 이 결정이다 | 사용자 결정 (2026-11-29) | ACTIVE | AC14′ → AC14″(§26) |
 
 ### 갱신 메모
 
@@ -106,6 +107,7 @@
 - **ΔV6 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-029↔AC18 · D-030↔AC3″·AC19 · D-031↔AC3″ · D-032↔AC20·AC3″(g) · D-033↔AC10″ · D-010↔AC18(연속 ‘응답 중단’ 간격)·AC9″(회귀). D-011은 SUPERSEDED라 대조 대상 아님. AC 분모 17 → 20.
 - ΔV7 추가 결정: D-034. **ΔV7 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-034↔AC2″ · D-003↔AC2″(공백 입력 유지) · D-002↔VP-63(묶음 회귀) · D-009↔AC2″ ③. AC 분모 20 그대로.
 - ΔV8 추가 결정: D-035. **ΔV8 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-035↔AC21 · D-032↔AC20(유지). ΔV6 §23-F WU-0의 계기는 §25가 닫는다. AC 분모 20 → 21.
+- ΔV9 추가 결정: D-036(사용자 결정 변경 — 50ms 예산 이연). **ΔV9 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-036↔AC14″ · D-025·D-028↔AC14″(분할·전송 유지 — 판정에서 빠지는 것은 장기 작업 수뿐) · D-009↔AC14″(원문 대체 0 유지). AC 분모 21 그대로.
 
 ## 4. 요구 비판적 검토
 
@@ -186,7 +188,7 @@
 | R-11 | AT-11 / AC11 → **AC11′(ΔV3 §20-B)** | Write 654줄 → 머리 “+654”. 400줄·64,000자를 넘는 Edit·MultiEdit·OpenCode patch도 워커 결과로 +N/−M 표시(계산 중 빈 칸 → 도착 후 표시). 수치는 동기 경로와 같은 규칙(`diffLines` 줄 수) | 카드 머리 텍스트 · 동기/워커 결과 대조 | `ToolCard`/OpenCode 파일 카드 → `toolDiffStat` → (초과) `computeClient` → 워커 |
 | R-12 | AT-12 / AC12 (ΔV2) | 대상 세션의 표시 위치가 목표와 다르면 실제 본문·스크롤바가 중간 위치를 거쳐 최신 하단에 정착한다(오차 ≤ 1 CSS px). 처음 그리는 본문은 하단에서 등장한다. 점프·빈 프레임·이전 세션 재노출 0회. 사용자 입력 시 이동 취소, 축소 모션은 즉시 정착 | Electron `openFrames`에서 가시 글줄·실제 scrollTop·표시 진행률을 매 프레임 기록(§10-A) | 이력 목록 → `chatActions.loadSession` → 하네스 제어기 → 공통 뷰포트 |
 | R-13 | AT-13 / AC13 (ΔV3) → **AC13′(ΔV4 §21-C)** | 아티팩트 미리보기 세 경우: (a) 레코드 파일이 서비스 루트에 있음 → 열림 · (b) 같은 레코드를 다른 루트의 서비스로 엶 → `missing` + 진단 로그(확인한 루트 종류·상대 경로) · (c) 파일 삭제 → `missing`. (a) 실패는 결함 | §20-B AC13 | 카드 클릭 → `openArtifactViewer` → `artifactApi.preview` → data `artifacts` 핸들러 → `ArtifactService.preview` → `own` → `inspect` |
-| R-14 | AT-14 / AC14 (ΔV3) → **AC14′(ΔV4 §21-C · ΔV5 이행 §22-B)** | 큰 본문 자동 로드·Markdown 렌더 동안 렌더러 메인 스레드 장기 작업(> 50ms) 0건 — 입력 B1(4 MiB 단일 text)·B2(1 MiB 혼합 Markdown)·B3(50,001자 이상 스트리밍 꼬리) | §20-B AC14 · §20-D | 페이지 commit → 자동 본문 → 워커 `historyBody` → 블록 파이프라인 → `MarkdownHast` 분할 커밋 |
+| R-14 | AT-14 / AC14 (ΔV3) → AC14′(ΔV4 §21-C · ΔV5 이행 §22-B) → **AC14″(ΔV9 §26 — 50ms 예산 이연)** | 큰 본문 자동 로드·Markdown 렌더 동안 렌더러 메인 스레드 장기 작업(> 50ms) 0건 — 입력 B1(4 MiB 단일 text)·B2(1 MiB 혼합 Markdown)·B3(50,001자 이상 스트리밍 꼬리) | §20-B AC14 · §20-D | 페이지 commit → 자동 본문 → 워커 `historyBody` → 블록 파이프라인 → `MarkdownHast` 분할 커밋 |
 | R-15 | AT-15 / AC15 (ΔV3) → **AC15′(ΔV4 §21-C)** | 앞삽입 보정은 부드러운 스크롤을 쓰지 않는다 — 스크롤 컨테이너에 `scroll-behavior: smooth`가 걸려도, 하단 이동(AC12) 도중이어도 AC6′가 성립한다 | §20-B AC15 · §20-E | 공통 뷰포트 `writeScrollTop` 소유자별 쓰기 |
 | R-16 | AT-16 / AC16 (ΔV4) | 최상단 당김·로딩 — 당김 열림·간격 유지·성공 시 같은 페인트 앞삽입·실패 시 토스트 1회와 원위치 복귀·이력 끝 무반응 | §21-C AC16 · §21-D | 실제 상향 휠 → `TranscriptViewport` 당김 영역 → 이력 store 조회 → 앞삽입/실패 통지 |
 | R-17 | AT-17 / AC17 (ΔV4) | 하단 이동 중 이전 이력 도착: 일시정지 → 앵커 앞삽입 → 취소 없을 때만 새 하단으로 재개 · 사용자 상향 입력은 하단 추종 취소 | §21-C AC17 | 세션 열기 하단 이동(AC12) → 단위 채움 응답 → 공통 뷰포트 |
@@ -732,7 +734,7 @@ data 색인 → history-page(5턴·withinUnit) → zod → transport → chatSto
 | VP-05″ | R-05 ↔ AT-05 | REQUIRED | `TranscriptViewport.history.test.ts` `AC5″ F1-F9 and P2-P5` | required — P3에서 요청을 다시 부르는 변이(요청 2 red) | EP-5′ · EP-16 ①② |
 | VP-06″ | R-06 ↔ AT-06 | REQUIRED | `gate:… check-transcript-history.mjs` `frames`·`framesWheel`·`framesUnit`·`pullSuccess` | required — 당김 제거를 앞삽입 다음 프레임으로 미루는 변이(`pullSuccess` red) | EP-6 · EP-16 ⑤ |
 | VP-28′ | R-13 ↔ AT-13 | REQUIRED | `service.test.ts` `AC13′ managed (a)(b)(c) · output (a)(b)(c)` · 로그 싱크 | required — `inspect` 분기를 관리형으로 고정한 변이(일반 (a) red) | EP-14′ |
-| VP-29′ | R-14 ↔ AT-14 | REQUIRED | `gate:… --perf` `bigBody` B1~B5 · `MarkdownHast.test.ts` `AC14′ splits 25,000 inline nodes` · `markdownSegments.test.ts` `AC14′ 40M chars register in segments ≤ 8M` | required — 분할 없이 통째 등록하는 변이(B5 영구 대기 → red) | EP-13′ |
+| VP-29′ | R-14 ↔ AT-14 | REQUIRED → **SUPERSEDED**(ΔV9 VP-66, §26-C) | `gate:… --perf` `bigBody` B1~B5 · `MarkdownHast.test.ts` `AC14′ splits 25,000 inline nodes` · `markdownSegments.test.ts` `AC14′ 40M chars register in segments ≤ 8M` | required — 분할 없이 통째 등록하는 변이(B5 영구 대기 → red) | EP-13′ |
 | VP-30′ | R-15 ↔ AT-15 | REQUIRED | VP-30 좌표 + `pullSuccess` | VP-30 등록 유지 | EP-15 |
 | VP-33 | R-16 ↔ AT-16 | REQUIRED | `gate:… check-transcript-history.mjs` `pullHold`·`pullSuccess`·`pullFailure`·`pullEnd`·`pullShort` 3화면 · `chatStore` 테스트 `AC16 one failure report per request`(실패 지점 4 × 입력 1) | required — 실패 닫기 전환 제거 변이(`pullFailure` 중간 프레임 red) · 요청당 1회 검사 제거 변이(같은 요청 두 번 보고 red) | EP-16(9) |
 | VP-34 | R-17 ↔ AT-17 | REQUIRED | `gate:… check-transcript-history.mjs` `entryPrepend`·`entryCancel` | required — 일시정지 없이 이동 중 보정하는 변이(`entryPrepend`의 L red) · 취소 무시 변이(`entryCancel` 재개 red) | EP-17(4) |
@@ -864,7 +866,7 @@ D-028은 전송·커밋의 내부 이행 결정이다. 사용자에게 허용할
 | VP-40 | AR-04 ↔ IT-04, REQUIRED | 실제 history body page → `readDeferredParts` → compute worker → 일반·검색 view reducer → 두 하네스. 워커 전송 방향별 max bytes/문자, in-flight 수, 등록 예약·해제, 재시작·취소 전후의 실제 부착 메시지/part/내용을 본다. |
 | VP-41 | MD-08 ↔ UT-08(분할 커밋), MD-11 ↔ UT-11(등록·회복), REQUIRED | 실제 등록 큐 → markdown.worker → 실제 `MarkdownRowView`·`WorkerMarkdownTail`·`MarkdownHast`. 원천 누락/중복, 참조·소스 위치 및 각 React 커밋의 실제 증가분과 누적 결과를 독립 기대값과 대조한다. |
 | VP-42 | SD-02 ↔ ST-02 (완료·선택·검색), REQUIRED | 페이지·검색 문맥·마지막 delta → store → 실제 TranscriptView → 최종 DOM → native Selection/클립보드·검색 결과. B1~B5 전체 서식, 세션 교체와 완료 중 pending을 본다. 기존 3하네스 AC3′/AC8 회귀도 실행한다. |
-| VP-43 | R-14 ↔ AT-14, REGRESSION (VP-29′의 실기 강화) | 출하 경로를 쓰는 격리 Electron 30창 → Chromium Long Tasks 원시기록 + 창 밖 행렬 검사. 각 조합의 개별 완료·서식·관측 무결성·50ms 수치가 있어야 한다. |
+| VP-43 | R-14 ↔ AT-14, REGRESSION (VP-29′의 실기 강화) → **SUPERSEDED**(ΔV9 VP-66, §26-C) | 출하 경로를 쓰는 격리 Electron 30창 → Chromium Long Tasks 원시기록 + 창 밖 행렬 검사. 각 조합의 개별 완료·서식·관측 무결성·50ms 수치가 있어야 한다. |
 
 1. **계측을 먼저 분리한다 (VP-43).** Electron main/별도 프로세스에서 자료·UTF-8 예상값·문단별 기대치를 만들어 둔다. 실제 `sessionApi.page` 경계에서 순번 있는 64KiB 응답을 IPC task로 전달한다. B3은 `ingestChatEvent` → 실제 delta coalescer/store → 화면 경로를 쓴다. B1·B2·B4·B5 시작은 첫 유효 body 응답이 창에 도착한 시각, B3 시작은 첫 delta가 창에 도착한 시각이다. 입력을 기다리는 동안 observer 등록/지원 확인을 끝낸다. 구간 내에 세션 해소, 첫 원문 전달과 워커 응답, 구문 적용·React commit·실제 레이아웃을 포함한다.
 2. **워커 요청의 수명과 전송량을 먼저 묶는다 (VP-40).** `begin/append/finish/release` 역할을 기존 요청 id·lane·revision·AbortSignal에 연결한다. 한 작업당 다음 64KiB 분량은 이전 조각의 정상 수신 확인 뒤에 읽는다. base64 수신량 ≤ 87,384자/회, 원본 byte offset 연속, 마지막 done 및 ref.bytes 일치, fatal 디코더를 유지한다. 창에서 전체 JSON.parse, base64 전체 join, 본문 전체 postMessage를 하지 않는다. 워커에서 기존 JSON·part 의미 검사 후 작은 메타와 순번 있는 텍스트 구간을 반환한다. 비텍스트 field/part·부모 도구·서명·순서와 미완료 도구 정착을 보존한다. 공개 DB/IPC의 `AppMessagePart` 텍스트는 원문이다. 기존 저장 형식·과거 세션을 그대로 입력으로 쓴다.
@@ -965,7 +967,7 @@ B1·B2·B4·B5는 첫 body 응답부터 pending/error 없음 + 마지막 서식 
 | AC | 동작 기준 | 검증 수단 — 무엇을 단언하는가 | 프로덕션 도달 경로 |
 |---|---|---|---|
 | **AC3″** (CHANGED — AC3′ 대체, AC3′의 (a) 자동 요청·스피너·버튼 0 (b) 실패 재시도 (c) 전환 뒤 폐기는 유지) | (d) 조회 전·중 세대가 바뀌면 실패 표시 0 — 첫 조각부터 현재 세대로 다시 읽어 현재 본문을 렌더한다 (e) 조립 중 워커가 교체되면 실패 0 — 처음부터 다시 읽어 렌더한다 (f) 재시작은 조립 1회당 2회까지, 3번째와 호스트 `unavailable`·키 없음·형식 위반만 오류 문구 + ‘다시 시도’, 다시 시도는 새 조회 1회 (g) 실패마다 사유(`stale`·`invalid`·`unavailable`·`cancelled`·`worker`·`churn`·`transport`) 로그 1줄 | 렌더 텍스트·`button` 수·`sessionApi.page` 질의 순서(offset 0 재등장)·로그 호출 인자 | 페이지 commit → 자동 본문 → `sessionApi.page(body)` → data `history-page` → 워커 `historyBody` → `RESOLVE_HISTORY_BODY` → 렌더 |
-| **AC10″** (CHANGED — AC10′ 대체) | Code: 도구 블록 위 간격 = 아래 간격 = 8px(±1) · 그룹 안 카드 사이 8px(±1). Work: 도구 행 사이 16px(±1) | Electron 실기 DOM 거리 + 블록 gap 값 | production `TranscriptView` |
+| **AC10″** (CHANGED — AC10′ 대체 · Work 수치 정정 §23-G) | Code: 도구 블록 위 간격 = 아래 간격 = 8px(±1) · 그룹 안 카드 사이 8px(±1). Work: 도구 행 사이 14.5px(±1) — 0324 이전 `py-2` 두 개(루트 글꼴 14.5px의 0.5rem) | Electron 실기 DOM 거리 + 블록 gap 값 | production `TranscriptView` |
 | **AC18** (NEW) | 세 transcript 화면에서 모든 `[data-index]` 행이 높이 > 0인 자식 요소를 가진다. 입력: Work `aborted` 6턴 사이에 `ended`·`unknown`·이중 응답(`aborted`+`ended`)을 섞은 6턴 · Code 미응답 질문 · §23-E EP-20 자리별 입력. 연속 ‘응답 중단’ 6행의 다섯 인접 간격 최대−최소 ≤ 1px | Electron `--layout` 새 시나리오 `errorRunMixed`·`pendingAsk` + 자리별 렌더 단위 테스트 | 메시지 → 블록 모델 → `Timeline` → `TranscriptViewport` |
 | **AC19** (NEW) | 이전·이후 이력 읽기 도중 세대가 바뀌어도(색인된 메시지 변경·native 갱신) 실패 토스트·오류 머리 0, 다음 5턴이 앞삽입되고 AC6″ 보정이 유지된다. 일반·검색 보기 둘 다. 커서의 키가 현재 세대에 없으면 기존 실패(토스트 1회·다시 시도) | DB 커서 재해석 결과 · 창 `history.generation` 갱신·토스트 호출 0 · 앞삽입 메시지 ID | 상단 도달 → `readPrevious`/`readSearchEdge` → data `readCursor` → `PREPEND_HISTORY` |
 | **AC20** (NEW) | 계산·Markdown 레인이 연속 3회 실패하면 대기(2초 → 10초 → 60초 상한) 뒤 다음 요청에서 새 워커를 만든다. 회복 뒤 원문으로 떨어졌던 Read 카드 강조·Edit diff 강조·4,000자 초과 Markdown 블록·스트리밍 꼬리·큰 본문이 조작 없이 강조·hast·본문으로 바뀐다(각 1회 재요청). 요청 실패마다 로그 1줄(레인·종류·사유, 같은 사유 연속은 1분에 1줄), 10초 무응답 진단 1줄 | 레인 상태 단위(가짜 시계) · 소비처 14자리 렌더 단위 · Electron `workerRecovery`(`.shiki`·`h2` 복원) | 워커 실패 → 레인 대기 → 새 워커 → 회복 회차 → 소비처 재요청 → 렌더 |
@@ -1003,7 +1005,7 @@ AC 검증 주의: AC18의 "자식 요소" 단언은 높이 > 0 양성 단언과 
 | VP-45 | R-03 ↔ AT-03″ | REQUIRED | 페이지 commit → 자동 본문 → data → 워커 → 렌더 | `TranscriptViewport.body.test.ts` 새 `AC3″ renders the current generation after a generation change`(page 흉내: 둘째 조각 응답의 `generation`이 바뀜 → offset 0 재요청 → 본문 · 실패 UI 0) · `AC3″ survives a worker replacement`(실제 클라이언트 + 워커마다 새 상태, 실행 중 diff pair 취소 → `worker-replaced` → 재시작 → 본문) · `AC3″ fails on the third restart and logs churn` · `AC3″ shows retry only for unavailable`(입력: `unavailable`·키 없음 `stale`·형식 위반 각 실패 1·버튼 1) · `AC3″ logs one reason per failure`(로그 인자 사유 7종) | required — 재시작 분기 제거 변이(세대 변경 입력에서 실패 UI 1, red) | EP-21 · EP-22 |
 | VP-46 | R-19 ↔ AT-19 | REQUIRED | 상단 도달 → `readPrevious`/`readSearchEdge` → data `readCursor` → 앞삽입 | `turn-page.db.test.ts` 새 `AC19 re-resolves a cursor by message key in a new generation`(색인된 메시지 변경 → `earlierTurn` 옛 커서 → ok·이전 5턴 ID · `withinUnit` 하한 재계산 · 키 삭제 → `stale`) · `history-port.integration.test.ts` 새 `AC19 prepend continues across a republish`(실제 포트 + store: 응답 세대 다름 → `history.generation` 갱신 · 토스트 0) · `history-search.test.ts` 새 `AC19 search edge adopts a new generation` | required — 창 `chatStore.ts:2971` 세대 비교를 되살린 변이(토스트 1, red) | EP-21 |
 | VP-47 | R-20 ↔ AT-20 | REQUIRED | 워커 실패 → 대기 → 새 워커 → 회복 → 재요청 → 렌더 | `client.test.ts` 새 `AC20 recovers after the cool-down and announces recovery` · 소비처 렌더 단위(VP-52 표) · `gate:… check-transcript-history.mjs --layout` 새 `workerRecovery`(프로브가 첫 3개 워커를 시작 직후 죽이는 생성기로 클라이언트를 만든다 → Read 강조·4,000자 초과 Markdown이 원문 → 대기 뒤 `.shiki`·`h2` 복원) | required — 회복 회차 증가 제거 변이(`workerRecovery` 원문 유지, red) | EP-23 |
-| VP-48 | R-10 ↔ AT-10″ | REQUIRED | Chromium → `TranscriptView` | 같은 스크립트 `--layout` `toolSpacing` 기대값 교체 — Code 위·아래 8±1 · 그룹 카드 사이 8±1 · Work 행 사이 16±1 | not selected — 직접 거리 단언 | EP-10′ |
+| VP-48 | R-10 ↔ AT-10″ | REQUIRED | Chromium → `TranscriptView` | 같은 스크립트 `--layout` `toolSpacing` 기대값 교체 — Code 위·아래 8±1 · 그룹 카드 사이 8±1 · `workDot` Work 행 사이 14.5±1(§23-G) | not selected — 직접 거리 단언 | EP-10′ |
 | VP-49 | SD-02 ↔ ST-02 | REQUIRED (ΔV6 경로 추가 — VP-13·VP-42는 REGRESSION) | 실제 data 포트 → 창 store → 워커 → reducer | `history-port.integration.test.ts` 새 `AC3″ body resolves across a republish through the real data port`(실제 SQLite 색인 + 포트: 첫 조각 뒤 색인된 메시지 변경 → 세대 변경 응답 → 재시작 → 최종 parts = DB 현재 parts) | not selected | EP-21 |
 | VP-50 | SD-04 ↔ ST-04 | REQUIRED | 레인 수명 전체 | `client.test.ts` 새 `AC20 lane lifecycle`(정상 → 실패 1·2 → 한도 → 대기 → 새 워커 → 성공 → 회복 → 다시 실패 시 대기 10초) · 취소 교체는 실패 수에 들지 않음 | not selected | EP-22 · EP-23 |
 | VP-51 | AR-07 ↔ IT-07 | REQUIRED | 창 전송 → data handler → 색인 | `history-port.integration.test.ts` 새 `AC19 body and cursor replies carry the served generation`(zod 왕복: `body` 응답 `generation`·`bytes` · 늘어난 bytes 수용 · `bytes ≤ 0`·`nextOffset > bytes` → `Mismatched history reply`) | not selected | EP-21 |
@@ -1013,7 +1015,7 @@ AC 검증 주의: AC18의 "자식 요소" 단언은 높이 > 0 양성 단언과 
 | VP-55 | MD-14 ↔ UT-14 | REQUIRED | `createComputeClient` 레인 | `client.test.ts` 규칙 칸 분기 입력(§23-E EP-23 레인 표) | required — 대기 일정 상수 고정 변이(10초 단계 입력 red) | EP-23 |
 | VP-56 | MD-15 ↔ UT-15 | REQUIRED | `readDeferredParts` | 새 `deferredBody.test.ts` 분기 입력(§23-E EP-21·22) | not selected | EP-21 · EP-22 |
 | VP-57 | R-09 ↔ AT-09″ | REGRESSION | §22-A | VP-36~39 좌표 재실행 · `errorRun` 기존 fixture | not selected | EP-18(비변경) |
-| VP-58 | R-14 ↔ AT-14 | REGRESSION | §22-B | VP-43 `--perf` 30창(레인·본문 경로 변경 영향) | not selected | EP-19(비변경) |
+| VP-58 | R-14 ↔ AT-14 | REGRESSION → **SUPERSEDED**(ΔV9 폐기, §26-C) | §22-B | VP-43 `--perf` 30창(레인·본문 경로 변경 영향) | not selected | EP-19(비변경) |
 | VP-59 | AR-04 ↔ IT-04 | REGRESSION | 본문 전송 | VP-40 좌표 재실행 | not selected | EP-19(비변경) |
 
 ### 23-E. §10 추가·대체 행
@@ -1118,6 +1120,18 @@ AC 검증 주의: AC18의 "자식 요소" 단언은 높이 > 0 양성 단언과 
 - 운영 gate: §7-A "현재 변경의 운영 gate" 전부 + `--layout`의 `errorRunMixed`·`pendingAsk`·`workerRecovery`·`toolSpacing`(새 기대) + `node scripts/check-doc-inventory.mjs --check`(IPC 계약). exit 3(Electron 없음)은 환경, exit 1만 blocking.
 - 다음 주체는 Codex다(ΔV7을 Claude가 r1.5로 먼저 구현하므로 ΔV6은 r1.6). 이 설계 턴은 독립 검증 횟수(0)와 라운드(1)를 바꾸지 않는다. r1.4의 AC14′ 4/30 미충족은 VP-58로 계속 추적한다.
 
+### 23-G. 정정 — AC10″ Work 행 수치 (r1.6 구현 중 발견 · 2026-11-27)
+
+**판정: plan 내부 불일치(PLAN_GAP)를 D-033 쪽으로 정정한다 — AC10″·VP-48의 Work "16px"은 4px 단위를 가정한 산술 오류다.** 사용자 결정 D-033은 "0324 이전 값 전부"이고 EP-10′ 규칙도 `py-1 → py-2`다. 이 앱은 루트 글꼴이 14.5px라 `py-2`(0.5rem)는 7.25px이다. 새 제품 결정은 없다.
+
+| 관측 | 값 |
+|---|---|
+| 0324 이전 트리 `671ee43d~1` | `app.css:11` `font-size: 14.5px` · `WorkToolTimeline.tsx:27`·`:92` `relative py-2 pl-[30px]` |
+| r1.6 Electron `--layout` `workDot`(`py-2` 적용) | 행 `paddingTop` 7.25px · 두 버튼 사이 14.5px |
+| Code 쪽 | `--chat-item-gap: 8px`(`tokens.css:210`)은 절대값이라 `toolSpacing` 8·8·8 — 정정 대상 아님 |
+
+- 바꾼 규범 행: §23-C AC10″ Work 수치(16 → 14.5) · §23-D VP-48 oracle 칸. 그 밖의 Decision·AC·§10·V node는 그대로다.
+
 ## 24. ΔV7 — Work 메모 점: 보이는 글이 없는 메모 (사용자 추가 요청)
 
 **판정: 현재 결함이다 — D-003·AC2′는 공백뿐인 text만 막았고, 공백이 아닌데 화면에 보이는 글이 없는 메모 세 형태가 여전히 점만 남긴다.** 기준 트리 `c052c301`. 이 ΔV는 사용자 요청 “수정하라”에 따라 Claude가 바로 구현한다(r1.5 · ΔV7 범위만). ΔV6은 그대로 Codex 몫이며 다음 impl 턴은 r1.6이다.
@@ -1218,6 +1232,85 @@ AC 검증 주의: AC18의 "자식 요소" 단언은 높이 > 0 양성 단언과 
 
 - **선언 경계** — ① 이 oracle은 이 패키지 하나의 해석만 본다. 다른 DOM 의존 모듈이 워커 그래프에 새로 들어오는 것은 잡지 않는다. dev 서버에서 워커가 실제로 사는지는 Chromium 진단으로만 확인했고 CI 게이트가 아니다. ② 설치본(빌드) 워커는 이번 변경 전에도 정상이었다(`worker.plugins`).
 
+## 26. ΔV9 — 50ms 예산 이연 (사용자 결정)
+
+**판정: 사용자 결정 변경이다 — AC14′의 렌더러 50ms 예산은 이 handoff에서 판정하지 않고, 휠 처리·컴포지터 렌더링 전환 뒤 새 handoff에서 다시 시도한다.** 큰 본문의 정상 표시·완료·선택·검색 계약은 그대로다. 새 구현 의무는 0이다 — 규범 변경만이고 구현 턴 없이 verify로 간다. 기준 트리는 r1.6 구현(좌표 — 검증자 기입)이다.
+
+### 26-A. 요구 원문 ↔ 이관 기준선
+
+| 사용자 원문 (2026-11-28~29) | 이 절의 처리 |
+|---|---|
+| “추후 렌더러가 repaint를 수행하는 케이스를 없앨것이다. Main thread에 의한 repaint 요소를 제거하고 마우스휠에 의한 이벤트 렌더링 요소를 제거할 것이다. 컴포지터 렌더링 스레드에 의해서만 다시 그리기가 수행되도록 css 요소도 변경할 것이다.” | 새 handoff의 방향 — 이 handoff 비범위 |
+| “331 332에서 만족하지 못하는 부분은 추후 휠처리및 컴포지터 렌더링으로 전환 후 다시 시도하겠다. Plan및 index에 업데이트하라” | D-036 · AC14″ · INDEX `## 새 handoff 후보` 0331 행 |
+
+이관 기준선은 r1.6 `--perf` 기록(HEAD `0377902e` + r1.6 미커밋 변경, 30창)이다. 새 handoff는 이 수치에서 출발한다.
+
+| 입력 | 50ms 초과가 남은 창 | 50ms 초과 LoAF | rAF 콜백 안 강제 레이아웃 | rAF 뒤 스타일·레이아웃·페인트 |
+|---|---|---|---|---|
+| B1 | 1/6 | 4건 | 108ms | 45ms |
+| B2 | 6/6 | 608건 · 합 37.2s | 6.7s | 24.4s · 최대 300ms (onscroll 6 · ResizeObserver 7) |
+| B4 | 3/6 | 43건 · 합 2.6s | 1.14s | 0.75s |
+| B3 · B5 | 0/6 · 0/6 | 0 · 1건 | — | — |
+
+- 측정 구간에 휠 입력이 없다 — `app/scripts/transcript-body/`의 입력 주입 0. onscroll 8프레임은 코드의 스크롤(하단 추종·앵커 보정)이다.
+- 비수동 휠 리스너는 `TranscriptViewport.tsx:1073`(`passive: !historyEnabled`) 하나다 — 이력 당김(AC5″·AC16)의 `preventDefault` 때문이다. 다른 휠 리스너는 모두 `passive: true`다.
+- LoAF는 스타일·레이아웃·페인트를 합산해 페인트 몫을 나눌 수 없다. 구 트리 `7a86f7db` B2 CDP 트레이스(`evidence/r2-b2-cdp-7a86f7db.json.gz`)는 Paint 15.2s · Layout 14.6s · PrePaint 9.2s다(이벤트 중첩 — 합산 불가).
+
+### 26-B. 결정과 AC
+
+D-036은 §3 Decision Ledger에 있다.
+
+**AC14″** (CHANGED — AC14′ 대체): 입력 B1~B5 × Claude Code·OpenCode Code × 3회 = 30창 각각이 끝까지 정상 Markdown을 표시하고 완료한다. 입력·구간·종점·독립 기대값·관측 무결성은 AC14′(§21-C)·§22-B 그대로다 — B1·B2·B4·B5는 첫 body 응답부터 pending 0 + 10프레임 무변화, B3은 마지막 글자 서식 반영까지. 렌더러 장기 작업(> 50ms)은 행마다 기록하고 판정하지 않는다.
+
+| 항목 | 값 |
+|---|---|
+| 검증 수단 | `cd app && xvfb-run -a node scripts/check-transcript-history.mjs --perf > perf.log` → 저장소 루트에서 `node docs/handoff/0331-transcript-feedback-followup/evidence/dv9/judge-without-budget.mjs app/perf.log` → `ok:true`·exit 0 |
+| 판정 도구 | 바뀌지 않은 `judgeBodyMatrix`(`perf.mjs`)에서 장기 작업 수 조건 하나만 뺀다. 장기 작업 항목의 형식 검사는 도구가 대신하고, 읽지 못한 JSON 줄·보정 줄 수 오류는 실패다 |
+| `--perf` 종료 코드 | 판정이 아니다 — 장기 작업이 남으면 1이다 |
+| 프로덕션 도달 경로 | AC14′와 같다 — 자동 본문 → 워커 `historyBody` → 문서 분할 등록 → 워커 `markdown` → 분할 커밋 |
+
+AC 분모는 21 그대로다(AC14′ → AC14″).
+
+### 26-C. V 변경 (ΔV9)
+
+- 기준 V: 0331 V1 + ΔV1~ΔV8. 변경 수준: R — 이후 verify 2회 동안 R-14·AT-14 범위에서 확장 창이 다시 열린다.
+- `SUPERSEDED` 이관(모두 VP-66으로): VP-29′의 단위 좌표 2·등록 변이 1 · VP-43의 30창 정체성·완료·서식·관측 무결성 · VP-58(50ms 회귀 감시)은 감시 대상이 판정에서 빠져 폐기한다. 빠진 단언(장기 작업 0건)은 INDEX `## 새 handoff 후보` 0331 행으로 간다.
+
+| Node | 레벨 | 계약 | provenance | 기준선 출처 |
+|---|---|---|---|---|
+| R-14 · AT-14 | R · AT | AC14″ — 30창 정상 Markdown·완료, 장기 작업은 관측 | CHANGED | ΔV4 §21-C · ΔV5 §22-B |
+
+| Pair | left ↔ right | requiredness | production path | 직접 evidence oracle | 선택적 적대 증거 | §10 |
+|---|---|---|---|---|---|---|
+| VP-66 | R-14 ↔ AT-14 | REQUIRED (CHANGED — VP-29′·VP-43·VP-58 대체) | 출하 경로를 쓰는 격리 Electron 30창(§22-B) → `--perf` 행 → 판정 도구 | ① `--perf` 30창 + `evidence/dv9/judge-without-budget.mjs` `ok:true` ② `MarkdownHast.test.ts` `AC14′ splits 25,000 inline nodes inside one paragraph and preserves every earlier sibling` ③ `markdownSegments.test.ts` `AC14′ 40M chars register in segments ≤ 8M without losing characters` | required — (a) VP-29′ 등록 변이: 분할 없이 통째 등록 → B5 영구 대기 → 도구 red (b) 도구 민감도: 한 행 `formattedBodyMatches:false` · 장기 작업 항목 `start:-1` · 행 복제 → 각각 `ok:false` (c) 원본과의 차: r1.6 기록에서 원본 판정 errors 10(전부 장기 작업) · 도구 0 | EP-19(실기 칸) · EP-26 |
+
+### 26-D. §10 — EP-19 실기 칸 변경 · EP-26
+
+- **EP-19 실기 / VP-43 행**의 규칙 칸에서 "50ms 수치"는 관측으로 바뀐다. 그 행의 등록 변이 "시작 전·종료 직전 걸치는 80ms 주입"은 예산 변이라 AC14″ 판정에서 빠진다 — `check-transcript-body.test.mjs` `retains the whole 80ms entry at either edge and excludes disjoint tasks`는 스크립트 단위 시험으로 그대로 돈다(코드 불변).
+- **EP-26 — 판정에서 빠지는 조건과 대신하는 검사.** 검색 `rg -n -H 'longtask' app/scripts/transcript-body/perf.mjs docs/handoff/0331-transcript-feedback-followup/evidence/dv9/judge-without-budget.mjs` → 5줄 · `site_census.mjs` 자리 4 · 제외 1 · 미분류 0.
+
+| 자리 | 규칙 | 직접 oracle |
+|---|---|---|
+| `perf.mjs:83` `row.longtask.length > 0` | 판정에서 빠지는 유일한 조건 | 26-C (c) — 원본 errors 10 · 도구 0 |
+| `perf.mjs:82` `!frames(row.longtask)` | 빈 배열로 바꾼 뒤에는 늘 참이다 → 도구의 형식 검사가 대신한다 | 26-C (b) `start:-1` → red |
+| 도구 `:43` 형식 검사 · `:52` 빈 배열 치환 | 오류 행(`row.error`)은 치환하지 않는다 — 원본 판정이 그대로 실패시킨다 | 26-C (b) |
+| 제외 — 도구 `:44` | 관측 집계(`observed`)만 만든다 | — |
+
+- **선언 경계** — ① 장기 작업 수·길이는 판정하지 않는다. 늘어도 이 handoff는 막지 않으며, 26-A 기준선이 새 handoff의 출발점이다. ② 휠 입력 → 첫 스크롤 프레임 지연은 측정하지 않는다 — 측정 구간에 휠 입력이 없다. ③ `--perf` 종료 코드 1은 장기 작업만으로도 난다 — 판정은 도구의 `ok`다.
+
+### 26-E. 인계
+
+- 규범 변경만 — 구현 없음. 다음 주체는 Claude(verify)이고 INDEX 상태는 `impl/IMPL_DONE`이다. 이 설계 턴은 독립 검증 횟수(0)와 라운드(1)를 바꾸지 않는다.
+- 운영 gate는 §7-A 그대로다 — ΔV9는 `app/` 코드를 바꾸지 않는다.
+- 설계 턴 관측: r1.6 `--perf` 기록 30창에 도구를 적용하면 `ok:true` · errors 0이다(원본 판정 errors 10). verify는 대상 커밋에서 다시 실행한다.
+
+## READY self-review (ΔV9)
+
+- 사용자 원문 2건을 §26-A에 원문으로 두었다. D-036 ↔ AC14″ 충돌 0 · D-025·D-028·D-009 유지(§3 갱신 메모).
+- CHANGED R-14·AT-14 ↔ VP-66 REQUIRED. `SUPERSEDED` VP-29′·VP-43·VP-58의 증거 이관과 폐기 근거를 26-C에 적었다.
+- EP-26 자리 4 · 제외 1 · 미분류 0. 적대 증거 (a)~(c)를 이 턴에 실행했다 — (b) 세 입력 모두 `ok:false`, (c) 원본 10 · 도구 0. 인용 테스트 3건의 실재를 grep으로 확인했다.
+- 선언 경계 3(측정한 것만). AC 21개.
+
 ## READY self-review (ΔV8)
 
 - 사용자 원문 2건을 §25-A에 원문으로 두고 같은 결론을 재현했다(수정 전후 양방향). D-035 ↔ AC21 충돌 0, D-032 유지.
@@ -1294,6 +1387,15 @@ AC 검증 주의: AC18의 "자식 요소" 단언은 높이 > 0 양성 단언과 
 
 ## [구현자 기입] 설계 리뷰
 
+### r1.6 · ΔV6 (Claude — 사용자 지시 “331~332 코덱스의 작업을 이어서 하라”)
+
+- 판정: Codex 커밋 6개(WU-3·4·5 · `workerRecovery` 실기)를 이어받아 남은 WU-1(EP-20)·WU-2(EP-10′)를 구현하고 ΔV6 전체를 닫았다. Codex 트리는 vitest 24건 실패·typecheck error 2였고, `--layout` 판정은 레코드 27을 요구하는데 시나리오는 28이었다(`check-transcript-history.mjs` ↔ `electron-main.mjs` 대조 — 항상 exit 1) — 아래 구현 보고에서 기준선과 이번 턴 수정을 가른다.
+- **PLAN_GAP 1건 — 설계 정정 커밋으로 닫음.** AC10″·VP-48의 Work 행 "16px"은 D-033("0324 이전 값 전부")·EP-10′(`py-1 → py-2`)과 모순이다. 0324 이전 트리 `671ee43d~1`도 루트 글꼴 14.5px라 `py-2` 두 개 = 14.5px(실측 `workDot` 14.5). 규범 행 정정은 구현과 분리된 설계 커밋(§23-G)이다.
+- **현재 결함 1건 — 선조치.** `laneRecovery.ts`의 대기 타이머가 레인 시계보다 일찍 깨면 `probe()`가 `blocked`로 돌아가고 다시 예약하지 않아 레인이 영영 회복하지 않았다(AC20). Electron `workerRecovery`에서 Markdown 레인 4번째 워커 0 · `restored:false`로 재현, 시계 0.5ms 지연 단위로도 재현했다.
+- 설계 대비 차이(구현 세부): ① 세션 유무는 Timeline prop이 아니라 `ArtifactCards`와 같은 원천(store `sessionId`)으로 블록 모델에 넘긴다 — prop을 쓰면 store만 채운 렌더에서 블록과 카드가 갈렸다(`TurnOutputCards.test.ts` 실패로 관측). ② 답 없는 질문을 숨기면 제자리 갱신만으로는 행이 생기지 않으므로, 블록 모델이 질문 판정을 기억하고 늦은 결과·입력이 판정을 바꾸면 소유 턴을 다시 투영한다(두 하네스). ③ 답 없는 질문은 보이지 않는 경계라 앞뒤 도구 묶음을 가르지 않는다 — "건너뛴 블록이 없었던 것처럼"(§23-E EP-20)의 귀결.
+- 인용 테스트 확인: plan이 이름으로 적은 좌표 중 8개는 Codex가 다른 이름으로 같은 행동을 단언한다(예: `AC3″ fails on the third restart` → `deferredBody.test.ts` `AC3″ shares the two restarts across %s, %s and %s`). 대응은 강제 지점 표의 좌표 칸에 적었다.
+- WU-0은 ΔV8(§25)이 계기를 닫았다(결정 원장 ΔV8 줄). 이번 턴에 새로 수집한 사용자 로그는 없다.
+
 ### r1.5 · ΔV7·ΔV8 (Claude, 사용자 지시 “수정하라”)
 
 - 판정: ΔV7(§24)·ΔV8(§25)을 계약대로 구현했다. 설계 대비 차이 0 — `pendingText` 이름·전달 경로(메모 → `ClaudeAssistantSegment` → `TranscriptMarkdown` → `WorkerDocumentRows` → `TranscriptRows` → `MarkdownRowView`)는 §24-D ③~⑦ 그대로다. ΔV6(§23)은 범위 밖이며 Codex r1.6 몫이다.
@@ -1305,6 +1407,86 @@ AC 검증 주의: AC18의 "자식 요소" 단언은 높이 > 0 양성 단언과 
 - EP-6에서는 같은 페인트의 DOM 글자 위치와 실제 글을 함께 비교했다. EP-12에서는 첫 화면의 하단과 캐시 재검증 뒤의 하단 이동을 따로 관측했다. 세부 측정은 아래 이력 표에 있다.
 
 ## [구현자 기입] 강제 지점 전수 (§10 대조)
+
+### r1.6 · ΔV6 EP-20·EP-10′·EP-21·EP-22·EP-23 (§23-E)
+
+**EP-20 · 빈 가상 행 — 10/10.** 검색(§23-E) 재실행: 11줄 · 자리 10 · 제외 1(`opencode/transcript/Timeline.tsx:255` `RetryStatus`) — 줄 이동만 있다(claude `Timeline.tsx:193 → :198`, opencode `Timeline.tsx:197 → :201`). 자리 줄은 렌더 방어로 남고 블록 모델이 같은 조건에서 행을 만들지 않는다(§23-E "방어로만 남으면 행 수로 판정").
+
+| # | 자리 → 블록 모델 쪽 구현 | 분기 → 입력 | 직접 oracle 좌표 | 고장 |
+|---|---|---|---|---|
+| 1 | claude `Timeline.tsx:198` → `claudeBlocks.ts:714` | `ended` · `unknown`(end 없음·begin만) · 대조 `aborted` · 이중 응답 · aborted+begin만 · 앞 노드를 건너뛴 뒤 보이는 행 | `claudeBlocks.test.ts` `AC18 emits no status block for ended or unknown` · `gate:--layout` `errorRunMixed` | S20-1·1a·1b red · VP44-E red · S20-gap red · S20-1t green(동치 — 블록이 오지 않는 방어) |
+| 2 | claude `AskExchange.tsx:15` → `claudeBlocks.ts:563`(Code)·`:714`(Work) · `ask.ts` `askHasExchange` | 미응답 · 대조 응답 · 늦은 답이 같은 턴/다른 턴 · 답 철회 | `Timeline.viewport.test.ts` `AC18 pending ask leaves no row` · `claudeBlocks.test.ts` `AC18 a question row appears with its answer and leaves when the answer is withdrawn (%s)` · `gate:--layout` `pendingAsk` | S20-2·2w·2r red · S20-re·rec red · S20-2x green(동치) |
+| 3 | claude `AskExchange.tsx:17` → `askHasExchange` 항목 항 | 응답 있음 + 항목 0 | `Timeline.viewport.test.ts` `AC18 answered ask without items leaves no row` · 같은 블록 테스트 끝 입력 | S20-3 red · S20-3x green(동치) |
+| 4 | `ReasoningBlock.tsx:26` → `parts.ts` `segmentForPart` reasoning | 빈 추론(Code·Work) | `claudeBlocks.test.ts` `AC18 empty reasoning forms no block` | S20-4 red · S20-4x green(동치) |
+| 5 | `ReasoningBlock.tsx:28` → 같음 | 공백뿐 추론 | 같은 테스트 `' \n\t '` 입력 | S20-4 red · S20-5x green(동치) |
+| 6 | `ArtifactCards.tsx:54` → `claudeBlocks.ts:827`·`openCodeBlocks.ts:647` `&& hasSession` · 두 Timeline이 store `sessionId`를 넘김 | 산출물 있음+세션 · 세션 없음 · 산출물 없음 · 같은 모델에서 세션 생김 | 두 블록 테스트 `AC18 artifacts block needs artifacts and a session` · `TurnOutputCards.test.ts` `AC18 waits for a session id before it forms the %s turn output row` · OpenCode `Timeline.render.test.ts` 같은 이름 | S20-6·6a·6b·6b2·6c·6d·6e·6o·6oa·6ob·6oc red · S20-6ow red · S20-6x green(동치) |
+| 7 | opencode `Timeline.tsx:201` → `openCodeBlocks.ts:498` | 추론 세그먼트 · 진행 중 추론만 | `openCodeBlocks.test.ts` `AC18 reasoning forms no row` | S20-7 red · S20-7t green(동치) |
+| 8 | opencode `AssistantSegment.tsx:29` → 7과 같음 | 7과 같음 | 7과 같음 | S20-8 green(동치) |
+| 9 | opencode `AskExchange.tsx:11` → `openCodeBlocks.ts:619` · `v1/toolPresentation.ts` `questionHasAnswers` | 미응답 · 대조 답 · 응답만+항목 0 · 다른 턴의 답·철회 | `Timeline.render.test.ts` `AC18 unanswered ask leaves no row` · `openCodeBlocks.test.ts` `AC18 a question row appears …` | S20-9·9r red · S20-9q·reo·reco red · S20-9x green(동치) |
+| 10 | opencode `ToolGroup.tsx:23` → `openCodeBlocks.ts:510` todo 필터 | todo만 · todo+read | `openCodeBlocks.test.ts` `AC18 tool group without visible tools forms no row` | S20-10 red · S20-10x green(동치) |
+
+**EP-21 · 세대 재합류 — 자리 15/15.** Codex가 커서·본문 판정을 다시 짜서 설계 턴의 줄(`c052c301`)이 다른 구문으로 옮겼다 — 같은 술어 검색은 41줄(설계 46). 아래 표는 각 자리의 지금 구현과 그 자리만 바꾼 변이다(재앵커).
+
+| 자리 (설계 줄 → 지금) | 규칙 칸 분기 → 입력 | 직접 oracle 좌표 | 고장 |
+|---|---|---|---|
+| `history-page.ts:78` 커서 → `:87`·`:88`·`:90`·`:101~106` | 같은 세대 · 다른 세대+키 있음 · 다른 세대+키 없음 · (같은 세대 키 불일치 · 다른 세대 이웃 없음) · `withinUnit` 하한 재계산 | `turn-page.db.test.ts` `AC19 re-resolves a cursor by message key in a new generation` · `AC19 recomputes the withinUnit floor when the ordinal of its message changes` · `AC19 ends at the first message of a new generation and rejects a key that left its ordinal` | S21-1·2 red · S21-1b·1c red |
+| `history-page.ts:140`·`:142`·`:144`·`:153` 본문 → `:162~182` | 같은 세대 · 다른 세대+같은 bytes · 다른 세대+늘어난/줄어든 bytes(offset 0 재시작) · 키 없음 · 응답 `generation`·`bytes`·`done` | `turn-page.db.test.ts` `AC3″ serves a body by key in the current generation and rejects foreign references` | S21-3·3b·3c·3d·3e·3f red |
+| `deferredBody.ts:64`·`:75`·`:99`·`:100`·`:112` → `:94`·`:131~132`·`:136~146`·`:148`·`:195` | 첫 응답 bytes가 총량 · 세대 변경 → offset 0 재시작 · 상한 2(EP-22와 합산) · 3번째 `churn` · 형식 위반(0 이하·정수 아님·세대 없음) | `deferredBody.test.ts` `AC3″ shares the two restarts across %s, %s and %s` · `AC3″ rejects a body reply with %s as invalid` · `TranscriptViewport.body.test.ts` `AC3″ renders the current generation after a generation change` | S21-4·4b·4c·4d3 red · S21-4d·4d2 green(동치 — 전송 계약 `shared/history-page.ts:170` `bytes: int().positive()`가 창보다 먼저 거부하고, 0·음수는 뒤 범위 검사가 같은 `invalid`로 막는다) · S21-4e green(동치 — 재시작 뒤 첫 응답이 `servedRef`를 다시 정한다 `:148`) |
+| `session-load.ts:163`·`:164` → `:160~170` | 응답 `bytes`로 범위·`done` 검사 · 늘어난 bytes 수용 · `nextOffset > bytes` 거부 · 줄어든 본문의 offset 0 | `session-load.test.ts` `AC19 validates a body against the served generation and total byte count` | S21-5·5b red |
+| `chatStore.ts:2726` 본문 현재성 → `:2730~2742` | 창 세대 ≠ `ref.generation`이어도 같은 열기·검색 회차·참조가 있으면 유지 · 세션 전환 폐기 | `TranscriptViewport.body.test.ts` `AC3″ renders the current generation after a generation change` + 기존 5전환 | S21-6 red(옛 세대 비교를 되살림) |
+| `chatStore.ts:2915` 검색 가장자리 → `:2940`·`:2953` | 같은 세대 · 다른 세대 → 보기 세대 채택 | `history-search.test.ts` `AC19 adopts a new generation at the %s history edge without reporting a failure` | S21-7·7b red |
+| `chatStore.ts:2971` 일반 앞삽입 → `:2997`·`:3015` | 같은 세대 · 다른 세대 → 창 세대 채택 · 토스트 0 | `history-port.integration.test.ts` `AC3″ resolves a republished body through the real port and AC19 prepends the five current turns` | S21-8(등록 변이 VP-46)·8b red |
+
+**EP-22 · 워커 교체 중 조립 — 자리 4/4.**
+
+| 자리 | 규칙 → 입력 | 직접 oracle 좌표 | 고장 |
+|---|---|---|---|
+| `client.ts:285` 실패 교체 → `fail()` `:296~311` | 교체는 워커 회차 +1 · 조립 중 본문 실패는 `worker-replaced` | `client.test.ts` `AC20 recreates below the limit (%i)` · `TranscriptViewport.body.test.ts` `AC3″ survives a worker replacement when a running diff pair is cancelled` | S22-1·1b·5 red |
+| `client.ts:470` 취소 교체 → `cancel()` `:518~527` | 취소 교체는 실패 수에 들지 않는다 | `client.documents.test.ts` `AC20 does not count a cancelled pair replacement as a lane failure` | S22-4 red |
+| `historyBody.ts:24` 스트림 조회 → `:27` | 스트림 없음+offset>0 → `worker-replaced` · 범위 위반은 따로 | `historyBody.test.ts` `AC3″ distinguishes a replaced worker from an invalid range` | S22-2 red |
+| `deferredBody.ts:105` 조각 요청 → `:161` | `worker-replaced` → offset 0부터(상한 2 합산) · 그 밖 → `worker` | `deferredBody.test.ts` `AC3″ shares the two restarts …` · body 좌표 | S22-3 red |
+
+**EP-23 · 레인 회복·재요청·진단 — 레인 자리 9/9 · 규칙 칸 8분기 · 소비처 14/14.** 레인 검색(`failures|blocked|onError`)은 Codex가 상태를 `LaneRecovery`(`laneRecovery.ts`)로 옮겨 `client.ts`에 `blocked` 3줄·`onError` 2줄만 남았다 — 옮긴 자리는 아래처럼 재앵커했다. 소비처 검색은 14줄 · 자리 14 · 제외 0 그대로다.
+
+| 규칙 칸 분기 | 구현 자리 | 직접 oracle 좌표(`client.test.ts`, 가짜 시계) | 고장 |
+|---|---|---|---|
+| 한도 미만 실패 → 즉시 새 워커 | `laneRecovery.ts:75` `>=` · `client.ts:296` `fail` | `AC20 recreates below the limit (%i)` | S23-2·14 red |
+| 한도 → 2초 거부 → 다음 요청에 새 워커 | `laneRecovery.ts:3` · `client.ts:313`·`:642` | `AC20 waits 2s after the limit` | S23-1b red · S23-10 green(동치 — `:313`이 막는 순간 대기열을 비우고 `:642`가 대기 중 요청을 거부해 `pump`는 대기 중 작업을 보지 않는다) |
+| 2회째 10초 · 이후 60초 상한 | `laneRecovery.ts:3`·`:78` | `AC20 grows the wait to 10s and caps at 60s` | S23-1(등록 변이 VP-55)·1c red |
+| 실패·거부 뒤 첫 성공 → 회복 +1·알림 1회 | `laneRecovery.ts:86~92` | `AC20 announces recovery once and ignores stale worker replies` · `AC20 recovers after the cool-down …` · `AC20 reschedules the recovery check when the timer wakes before the cool-down ends` · `AC20 checks the lane again after a running job ends with a calculation error` | S23-3·4·5(등록 변이 VP-47 — Electron VP47-E도)·6·12 red · S23-13 red · S23-11 green(동치 — `probe`의 유일한 호출자인 깨어남 `:66`이 `blocked`를 먼저 본다) |
+| 실패 없이 성공 → 알림 0 | `laneRecovery.ts:87` | 같은 테스트 대조 입력 | S23-4 red |
+| 계산 오류 → 로그 1줄 · 실패 수 불변 | `client.ts:464~465` | `AC20 logs request errors without failing the lane` · `AC20 keeps the lane open after a calculation error that follows two crashes` | S23-9b red · S23-9 red |
+| 같은 사유 연속 → 1분에 1줄 | `laneRecovery.ts:104~109` | `AC20 throttles repeated reasons` | S23-7·7b red |
+| 10초 무응답 → 진단 1줄 · 작업 유지 | `laneRecovery.ts:5`·`:117` | `AC20 reports a slow job once without dropping it` | S23-8 red |
+
+| 소비처 (`app/src/renderer/src/` 기준) | 직접 oracle 좌표 | 고장(VP-52 등록 변이 — 회복 의존 제거) |
+|---|---|---|
+| `shared/compute/useHighlightedHtml.ts:26` | `CodeBlock.compute.test.ts` `AC20 restores highlight after recovery` · `AC20 ignores recovery for a computation error and an unmounted failure` | C01 · S23-15 red |
+| `features/chat/hooks/useDiffSyntax.ts:35` | `useDiffCompute.test.ts` `AC20 restores diff syntax after recovery` | C02 red |
+| `features/chat/hooks/useWindowTokens.ts:52` | `VirtualCodeView.test.ts` `AC20 retries window tokens after recovery` | C03 red |
+| `features/chat/components/code/VirtualCodeView.tsx:46`·`:186` | 같은 파일 `AC20 retries the code view after recovery` · `AC20 restores a failed later code window from the mounted fallback` | C04·C04b red |
+| `features/chat/components/markdown/MarkdownDocument.tsx:129` | `SegmentedFence.test.ts` `AC20 replaces a raw block with hast after recovery` + Electron `workerRecovery` | C05 red |
+| `features/chat/components/markdown/SegmentedFence.tsx:79` | 같은 파일 `AC20 retries the failed segmented fence piece after recovery` | C06 red |
+| `features/chat/components/markdown/WorkerMarkdownTail.tsx:94` | `WorkerMarkdownTail.test.ts` `AC20 retries the worker markdown tail after recovery` | C07 red |
+| `features/chat/components/markdown/useMarkdownRows.ts:41` | `VirtualMarkdownView.test.ts` `AC20 retries the markdown layout after recovery` | C08 red |
+| `features/chat/lib/transcript/deferredBody.ts:122` → `chatStore.ts:2701` | `TranscriptViewport.body.test.ts` `AC20 retries a worker-failed body once after recovery` | C09·C09b red |
+| `features/chat/hooks/useDiffStat.ts:33` | `ToolCard.interaction.test.ts` `AC20 restores header stats on an existing closed card after worker recovery` | C10 red |
+| `features/chat/hooks/useDiffLines.ts:26` | `useDiffWorkerRecovery.test.ts` `AC20 restores failed diff lines once after compute recovery` | C11 red |
+| `features/chat/hooks/useDiffViewWindow.ts:44` | `DiffTable.virtual.test.ts` `AC20 restores the row window of a remote diff table after worker recovery` | C12 red |
+| `features/chat/hooks/useDiffAnchor.ts:24` | `useDiffWorkerRecovery.test.ts` `AC20 restores the missing diff anchor and context once after compute recovery` | C13 red |
+| `features/chat/hooks/useAttachments.ts:103` | `useAttachments.views.test.ts` `AC20 restores each surviving image preview once without reading its source again` | C14 red |
+
+**EP-10′ · 간격 — 5/5.** 검색(§23-E)은 이제 테스트의 부재 단언 2줄(`WorkActivity.render.test.ts:214`·`:225`)만 낸다 — 자리 5곳 모두 값이 바뀌었다.
+
+| 자리 | 값 | 직접 oracle 좌표 | 고장 |
+|---|---|---|---|
+| `claudeBlocks.ts:579` 도구 인접 gap | 12 → 8 | `claudeBlocks.test.ts` `AC10″ tool block gap is 8 on both sides`(text→tools · tools→text · tools→ask 8 · text→text 16) · `gate:--layout` `toolSpacing` 8·8·8 | S10-1 red |
+| `ToolGroup.tsx:95` 그룹 카드 | `gap-g2` → `gap-[var(--chat-item-gap)]` | `WorkActivity.render.test.ts` `AC10″ group cards use the item gap` · `toolSpacing` | S10-2 red |
+| `WorkActivity.tsx:125` 메모 행 · `WorkToolTimeline.tsx:30` 도구 행 · `:101` 에이전트 행 | `py-1` → `py-2` | `WorkActivity.render.test.ts` `AC10″ work rows use py-2`(자리별 3 입력) · `gate:--layout` `workDot` 14.5 | S10-3·4·5 red |
+
+- 닫은 수: EP-20 10/10 · EP-21 15/15 · EP-22 4/4 · EP-23 레인 9/9 + 소비처 14/14 · EP-10′ 5/5 = 57/57. 남긴 곳 없음. 동치 15건은 위 표에 코드 근거와 함께 적었다(확인 실행 = 그 변이의 green).
+- 미분류: EP-20·EP-23 소비처는 같은 검색 출력이 자리 목록과 같다(11줄 = 10 + 제외 1 · 14줄 = 14). EP-21·22·23 레인은 Codex 재작성으로 설계 줄이 다른 구문으로 옮겨 검색 술어가 닿지 않는다 — 옮긴 자리를 표의 "→ 지금"으로 재앵커했고 변이도 그 자리에 심었다. EP-10′은 값이 바뀌어 검색이 테스트의 부재 단언 2줄만 낸다.
+- pair 자기 상태: VP-44~57·59·65 `SELF_PASS`(VP-57·59·65는 REGRESSION — 기존 좌표가 필터 없는 vitest에서 통과, VP-57은 `--layout` `errorRun` 두 화면 통과). VP-58(REGRESSION · `--perf` 30창)은 회귀 없음 — 20/30(r1.4 4/30), 세부는 아래 구현 보고.
 
 ### r1.5 · EP-24(§24-D) 7자리 · EP-25(§25-D) 3자리
 
@@ -1460,6 +1642,24 @@ Electron DOM의 실제 수량 검사를 추가하자 프레임 사이에서 일�
 
 ## [구현자 기입] 이번 라운드 수정의 잠금
 
+### r1.6 · sweep 111/111 · 변이 116
+
+열거 항목 111(§10 자리 57 · 규칙 칸 분기 48 · 등록 변이 pair 6 — VP-44·45·46·47·52·55) 모두 그 항목만 바꾼 변이를 1개 이상 심었다 — `mutate.py`로 4회(1차 108 · 2차 17 · 3차 1 · 4차 4), 매회 원복 확인("모든 파일 원문 그대로"). Electron 변이 3건은 `--layout` 30레코드 전체를 oracle로 돌렸다. 돌리지 못한 항목 0.
+
+| 묶음 | 변이 | 결과 | 비고 |
+|---|---|---|---|
+| EP-20 빈 행 (S20-*) | 40 | red 30 · 동치 10 | 동치 10은 렌더 방어 줄(블록 모델이 같은 조건에서 행을 만들지 않아 도달하지 않음). 1차 `못 잡음` 7(배선·항목 0·간격·다른 턴의 답) → 입력 추가 뒤 red |
+| EP-10′ 간격 (S10-*) | 5 | red 5 | |
+| EP-21 세대 재합류 (S21-*) | 27 | red 24 · 동치 3 | S21-8 = 등록 변이 VP-46, S21-4 = VP-45. 1차 `못 잡음` 2(같은 세대 키 불일치 · 새 세대 이웃 없음) → 입력 추가 뒤 red |
+| EP-22 워커 교체 (S22-*) | 6 | red 6 | S22-4(취소 교체가 실패 수에 듦)는 1차 `못 잡음` → 입력 추가 뒤 red |
+| EP-23 레인 (S23-*) | 19 | red 17 · 동치 2 | S23-1 = VP-55, S23-5 = VP-47(단위), S23-12 = 이번 턴의 깨어남 재예약 제거(새 좌표 `AC20 reschedules …`가 수정 전 코드에서도 red). S23-9·13은 1차 `못 잡음` → 입력 추가 뒤 red |
+| EP-23 소비처 (C*) | 16 | red 16 | C01~C14 = 등록 변이 VP-52(자리마다 1개) · C04b·C09b는 같은 자리의 두 번째 회복 경로 |
+| Electron 등록 변이 · 새 oracle 민감도 | 3 | red 3 | VP44-E → `errorRunMixed`만 실패(간격 167·183 교대 · 빈 행 4) · VP47-E → `workerRecovery`만 실패(`restored:false`) · S20-2E → `pendingAsk`만 실패 |
+
+- 검산: 선택 증거 19(VP-44 1 · VP-45 1 · VP-46 1 · VP-47 1 · VP-52 14 · VP-55 1) · 인용 변이 0(이전 verify 없음) · 새 oracle 3(`--layout` `errorRunMixed` · `pendingAsk` · `TurnOutputCards.test.ts` 빈 행 정규식 — 민감도 VP44-E · S20-2E · S20-6d red) · sweep 116 = 표 행 116(선택 증거·새 oracle 민감도 행은 sweep 변이와 같은 행).
+- 1차 `못 잡음` 16 → 입력 추가 12 · 동치 4(S21-4d·4e · S23-10·11). 최종 `못 잡음` 0.
+- 덮개 회귀: 이번 턴이 바꾼 기존 테스트 장치 — `claudeBlocks.test.ts` AC10(기대 12 → AC10″ 8, VP-54가 VP-22 대체) · 질문 fixture를 "답한 질문"으로(z8·z4·AC1′·OpenCode z8·`Timeline.render.test.ts`) · `--layout` `matrix-c4-ask`도 답한 질문 · `TranscriptViewport.prepend` 스냅샷(턴마다 빈 `ended` 행 1개가 빠짐: 측정 606 → 505) · 레코드 수 27 → 30 · 선택 실기 B2 대조 4px → 1px(+ `scrolled > 0` 판정 — 대조가 비어 통과하지 못하게 강화). 바꾼 fixture는 소유·결과 이전 단언을 그대로 지닌다 — 그 단언을 끊는 1차 변이(S20-2·2w·S20-re 등)가 여전히 red.
+
 ### r1.5 · sweep 20/20
 
 | ID | 자리·항목 | 변이 | 결과 |
@@ -1502,6 +1702,21 @@ Electron DOM의 실제 수량 검사를 추가하자 프레임 사이에서 일�
 
 ## [구현자 기입] Product/UX 파생 검토
 
+### r1.6
+
+새 사용자 문구 0. 보이는 변화는 다섯이고 모두 Electron `--layout` 최종 실행(30/30)에서 관측했다.
+
+| 변화 | 관측 |
+|---|---|
+| Work 응답이 `ended`·`unknown`으로 끝나면 빈 행이 없다 — ‘응답 중단’이 이어져도 간격이 같다 | `errorRunMixed` 6행 · 다섯 간격 167.17px 동일 · 빈 행 0/23 |
+| 답 없는 질문(Code·Work·OpenCode)은 행이 없고, 답이 오면 그 자리에 버블이 생긴다 | `pendingAsk` 빈 행 0/3 · 단위 `AC18 a question row appears with its answer …` |
+| 세션 ID가 생기기 전에는 산출물 행이 없다(카드도 그리지 않던 상태) | `TurnOutputCards.test.ts` `AC18 waits for a session id …` 빈 행 0 |
+| 도구 간격이 0324 이전 값으로 돌아간다 | `toolSpacing` 8·8·8 · `workDot` 14.5 |
+| 워커가 연속 실패해도 대기 뒤 원문이 강조·Markdown으로 돌아온다 | `workerRecovery` Markdown 레인 4번째 워커 · 대기 2000.6ms · `restored:true` |
+
+- 화면이 비어 보이는 한 경우: begin만 남은 턴(응답이 시작 직후 끊김)은 행이 meta(시각)뿐이라 기존 "앞 행 없는 턴의 meta" 규칙으로 사용자 버블 바로 아래(간격 0)에 붙는다. 이전에는 빈 24px 행 뒤 16px이었다 — 보고만(Part I 표에 이 상태 행이 없다).
+- 답 없는 질문은 보이지 않는 경계라 앞뒤 도구 묶음이 하나로 합쳐진다. 답이 오면 질문 행이 생기며 묶음이 다시 갈린다(키는 각 묶음 첫 도구).
+
 ### r1.5
 
 - 새 사용자 문구 0. 보이는 변화 셋: ① 보이지 않는 글뿐인 Work 메모의 행·점이 사라진다(Chromium `evidence/dv6/work-notes-before-after.json` 8 → 4행). ② 4,000자를 넘는 Work 메모는 워커 응답 전에 원문(`<pre>`, 고정폭)을 보이다가 서식으로 바뀐다 — 짧은 원문 깜빡임이 생기며 transcript 본문은 지금처럼 빈 대기다. ③ dev 실행에서 계산·Markdown 워커가 살아 큰 본문·구문 강조·장문 Markdown이 돌아온다(`evidence/dv6/dev-worker.mjs` 수정 전 두 워커 `ReferenceError` → 수정 후 생존).
@@ -1517,6 +1732,19 @@ Electron DOM의 실제 수량 검사를 추가하자 프레임 사이에서 일�
 | 늦은 응답 | 검색 종료·세션 전환·재진입과 같은 커서 중복 호출을 store 및 IPC로 확인했다. |
 
 ## [구현자 기입] 놓친 잠재 문제 + 대응
+
+### r1.6
+
+| 발견 | 분류 | 처리 |
+|---|---|---|
+| 대기 타이머가 레인 시계보다 먼저 깨면 `probe()`가 `blocked`로 돌아가고 다시 예약하지 않아 레인이 영영 회복하지 않는다 | 현재 결함(AC20) | 선조치 — `laneRecovery.ts` 깨어남에서 대기 중이면 남은 시간만큼 재예약 · `client.test.ts` `AC20 reschedules the recovery check …`(시계 0.5ms 지연) |
+| AC10″·VP-48 Work "16px" ↔ D-033·EP-10′(`py-2` = 14.5px) | plan 내부 불일치(PLAN_GAP) | 설계 정정 커밋(§23-G) — 구현은 `py-2` 그대로 |
+| `TranscriptActionRow` 키보드 경로가 전역 `event`를 넘김(typecheck error 2) | 현재 결함(0332 D-008) | 선조치 — 0332 r1.3 보고 |
+| `--layout`의 레코드 수가 고정값이라 시나리오를 더할 때마다 손으로 고친다 — Codex `workerRecovery` 추가 때 27이 남아 exit 1이었다 | 비귀속(검사기 개선) | 이번 30으로 고침 · 시나리오 목록에서 세는 방식은 후보로 보고만 |
+| `session.selectedSubagentTaskId`·`OPEN_SUBAGENT_TASK`·`chatActions.selectSubagentTask`의 화면 소비처가 0332 뒤 0이다 | 비귀속(0334 정리 후보) | 보고만 |
+| begin만 남은 턴의 meta가 사용자 버블에 붙는다 | Product/UX 파생 | 보고만(위 Product/UX) |
+| `check-transcript-selection.mjs` B2("행을 마운트하지 않는 스크롤은 선택을 유지한다" 대조)가 Work 화면 3회 실패 — 4px 휠이 `py-2`로 길어진 행의 overscan 경계를 넘어 행 1개를 마운트했다(변경 전 트리 `24335edb` 통과 · `py-1`로 되돌리면 통과). 제품은 0326 계약(선택 중 행 마운트 → 선택 취소)대로다 | 이번 변경의 gate(대조 전제가 배치에 묶임) | B2를 1px 스크롤로 바꾸고 대조가 실제로 움직였는지(`scrolled > 0`)를 판정부가 본다 — 세 화면 9회 1px·마운트 0 · 판정 단위 `k6′ the scroll control must move the transcript` |
+| `turn-page.db.test.ts` 20만 메시지 1,563페이지 케이스가 PR CI Windows 러너에서 61.9s로 전역 케이스 예산 60s(기준 20s × 배율 3)를 넘었다 — 같은 파일 다른 케이스도 로컬 대비 10~20배. 로컬 4.7s 중 색인 빌드(`prepare`, 99fb033c 이후 미변경) 3.2s · 페이지 루프 0.9s로 r1.5와 같다(r1.5 4.8~5.4s · 현재 4.7~5.0s, 각 3회). 이전 라운드(`f7992ec9`) 통합 실행 65.5s 초과 기록과 같은 축 | 현재 결함(테스트 예산 — 측정 환경 실측이 전역 기준값을 넘는 케이스) | 선조치 — 케이스 예산 `scaleMs(90_000)`(실측 최대 65.5s 위) · `check-test-budgets` OK · 예산 400 변이에서 1200ms로 끊겨 배선 확인 |
 
 ### r1.5
 
@@ -1539,6 +1767,22 @@ Electron DOM의 실제 수량 검사를 추가하자 프레임 사이에서 일�
 `unitFloor`는 5번째 그룹의 전체 행을 집계하는 대신 바로 앞 턴을 찾는 제한된 색인 검색을 쓴다. 단위 하한과 wire 커서는 그대로다. 큰 파일의 접힌 헤더는 diff 본문 모델 전체 대신 줄 수만 돌려주는 계산 요청을 쓴다. UI 모델은 실제 워커 응답 후 갱신된다. 만료(세션·발행 세대), 공유(커서 하한·문서 리스), 재진입(동일 커서·동시 본문), 무효화(선택·문서 교체)의 구별 입력은 위 두 담당 표에 기록했다.
 
 ## [구현자 기입] 구현 보고
+
+### r1.6 · ΔV6
+
+| 항목 | 내용 |
+|---|---|
+| 변경 파일 | Codex 커밋 6개(데이터 호스트 커서·본문 키 재해석 · IPC 응답 `generation`·`bytes` + `IPC_CONTRACT.md` · 창 조립 재시작 · 레인 수명 `laneRecovery.ts` · 소비처 14 재요청 · `workerRecovery` 실기) 위에 이번 턴: `claudeBlocks.ts`·`openCodeBlocks.ts`(빈 행 · 질문 재투영 · 세션 유무 · 간격 8) · 두 `Timeline.tsx` · `lib/ask.ts`·OpenCode `toolPresentation`(질문 판정) · `ToolGroup.tsx`·`WorkActivity.tsx`·`WorkToolTimeline.tsx`(간격) · `laneRecovery.ts`(깨어남 재예약) · 실기 `probe.tsx`·`electron-main.mjs`·`check-transcript-history.mjs` · 테스트 |
+| 실행 명령 | `app/`: 가드 5종 · `npm run lint` · `npm run typecheck` · 필터 없는 `./node_modules/.bin/vitest run` · `node --test scripts/*.test.mjs` · `npx electron-vite build && node scripts/smoke-hosts.mjs && node scripts/smoke-preload.mjs out/preload` · `xvfb-run -a node scripts/check-transcript-history.mjs`(기본·`--layout`) · `xvfb-run -a node scripts/check-transcript-selection.mjs` · `mutate.py` 4 spec. OpenCode CLI 1.18.27을 scratchpad에 설치해 `ORCINUS_ORCA_TEST_OPENCODE_EXE`로 지정했다(`--layout`의 실제 실패 캡처) |
+| 관측한 게이트 산출 | 가드 5종 exit 0(마이그레이션 · 문서 인벤토리 9항목·127채널·링크 · 제품 이름 · test-budgets 18 real-git · 프로세스 경계) · lint 0 error·15 warning(모두 변경 전 트리에도 있는 규칙 — 자동 수정 0, 실행 전후 diff 동일) · typecheck error 0 · vitest 1,174파일 중 실패 1 · 11,210케이스 중 8 실패 + unhandled 1(아래 기준선) · `node --test` 1,230/1,230 · build OK · smoke-hosts OK · smoke-preload OK · Electron `--layout` 30/30 exit 0 · 이력 기본 390/390 · 검색 6/6 · 실패 0 · 선택·복사 90/90 exit 0(B2 대조를 고친 뒤 — 놓친 잠재 문제 표) |
+| 기준선 분리 | vitest 실패 8 + unhandled 1 = 전부 `src/main/app/claude-input.cli.integration.test.ts` — 서명 `--dangerously-skip-permissions cannot be used with root/sudo privileges`(root 컨테이너의 실제 Claude CLI). 변경 전(Codex HEAD `24335edb`) 같은 명령의 실패 24건(4파일) 중 이 파일 8건과 같다 — 지금 실패 − 변경 전 실패 = 0줄 · 환경 원인. 나머지 16건(보고 지점 레지스트리 3 · 패널 소비처 고정 1 · 정본 백그라운드 렌더 12)은 이번 변경의 gate 실패라 고쳤다. 전체 실행 1회는 도중에 `git stash`로 트리가 잠깐 바뀌어 옛 테스트 이름 8건이 실패했다 — 버리고 다시 돌린 결과만 적는다 |
+| 추가·수정 테스트의 subtree 규칙 | `git diff --name-only 99fb033c`(r1.5 커밋) + 작업 트리 → 테스트 47파일. `check-test-budgets` OK(18 real-git suite · 예산 자리 전부 `scaleMs`) · unit 풀 가드 위반 0(필터 없는 vitest) · `scripts/test-pools.test.mjs` 통과(`node --test`). 이번 턴 테스트는 가짜 시계·fake DOM·기존 SQLite 픽스처(`turn-page.db.test.ts`, io 풀)만 쓴다 |
+| V-pair 자기확인 | VP-44~57·59·65 `SELF_PASS` · VP-58 `SELF_PASS`(REGRESSION — 회귀 없음): `--perf` 30창 중 20창이 장기 작업 0건(r1.4 4/30) · 원문·완료 서식 30/30 · 장기 작업 합계 907건(r1.4 2,344) · 최장 312ms(r1.4 734ms). 실패 10창 = 전부 `measurement`(장기 작업) — B2 6/6 · B4 3/6 · B1 1/6. 입력별 0건 창: B1 5/6 · B2 0/6 · B3 6/6 · B4 3/6 · B5 6/6. 작업 트리(HEAD `0377902e` + 이번 턴 미커밋 변경)에서 실행 |
+| AC 자기보고와 합계 | ΔV6 AC3″·AC10″(§23-G 정정값)·AC18·AC19·AC20 ✅ · 기존 AC1·2″·4~9·11~13·15~17·21 ✅(필터 없는 vitest · `--layout` 30/30 · 이력 기본 실기) · AC14′ ⚠️ — 위 VP-58 실측 20/30(장기 작업이 남은 10창 · B2는 6창 모두) |
+| 블로커 / 설계 질문 | 없음 — AC10″ 수치 모순은 설계 정정 커밋(§23-G)으로 닫았다 |
+| 대상 커밋 | `(r1.6 구현 — 좌표는 INDEX)` |
+
+- 검산: ✅ 20 · ⚠️ 1(AC14′) · ❌ 0 = 총 21. 분모 변경 없음(r1.5와 같은 21) — r1.5의 15/21에서 ΔV6 AC3″·AC10″·AC18·AC19·AC20 5건이 ✅로 바뀌었다
 
 ### r1.5 · ΔV7·ΔV8
 
@@ -1569,6 +1813,15 @@ Electron DOM의 실제 수량 검사를 추가하자 프레임 사이에서 일�
 | 대상 커밋 | `(r1.3 구현 — 좌표는 INDEX)` |
 
 ## [구현자 기입] Review Signals — 사실만
+
+### r1.6
+
+- 라운드 1 · impl 턴 `r1.6`(Claude가 Codex의 r1.6 커밋 6개를 이어 마무리 — 사용자 요구 변경 ΔV6 턴). verify 0회.
+- 이어받은 트리는 커밋 trailer가 `partial`이었고 INDEX·`[구현자 기입]`이 갱신되지 않았다. 필수 gate(전체 vitest·typecheck·`--layout`)가 red였다 — 구현 턴이 끝나기 전에 커밋이 멈춘 상태였다.
+- 고정 레코드 수(`--layout` 27, `24cd46d4`가 도입)를 다음 시나리오 추가(Codex `workerRecovery`)가 갱신하지 않아 gate가 깨졌다 — 시나리오 목록과 판정 수가 두 파일에 따로 산다.
+- 설계 산술이 실측과 어긋났다(AC10″ 16px ↔ 14.5px) — 루트 글꼴 14.5px를 가정하지 않은 단위 환산. 0331 r1.4 강제 지점 표에도 "Work 도구 행 7.25px" 실측이 있었다.
+- 첫 PR CI(Windows)는 기능 실패 0 · 시간 초과 1건(위 `turn-page.db.test.ts` 20만 케이스)이었다 — 전역 기준값 20s를 넘는 실측 케이스가 파일·케이스 예산 없이 남아 있었다.
+- 환경 한계: `--layout`은 OpenCode CLI(1.18.27)를 요구한다 — 이 컨테이너에는 없어 scratchpad에 설치해 `ORCINUS_ORCA_TEST_OPENCODE_EXE`로 지정했다. root 컨테이너라 Claude CLI 통합 테스트 8건은 기준선 실패다.
 
 ### r1.5
 
@@ -1708,3 +1961,9 @@ B2의 실제 단일 소스 part는 이미 `li > 텍스트`였다. 추가 part �
 
 | # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |
 |---|---|---|---|---|---|---|
+| V1-D1 | §10 EP-1 ⑧ 2항 `projection.ts:38`은 테스트 전용 `projectTimeline` 안 — production 경로가 아니다(변이 V7-1e 못 잡음) | VP-17 · EP-1 | 자리를 목록에서 빼거나 경계로 선언 | plan 내부 불일치 | PLAN_GAP | 열림 — [verify 1 D-1](verify.md) |
+| V1-D2a | `readCursor` 하한 항 `floor < lower`(`history-page.ts:110`)만 지워도 green — 위조 테스트는 위쪽만 위조 | VP-14 등록 변이 · EP-7 ④ | 하한 아래로 위조한 `withinUnit` 커서 입력 | 이행 | BLOCKING | 열림 — [verify 1 D-2a](verify.md) |
+| V1-D2b | EP-1 ⑧ 1항 OpenCode text 행 판정(`openCodeBlocks.ts:305`)을 `length > 0`로 바꿔도 chat 3,488 green | VP-17 · EP-1 ⑧ | 보이지 않는 text 메시지의 `lastTextOwner`·`copyable` 직접 oracle | 이행 | BLOCKING | 열림 — [verify 1 D-2b](verify.md) |
+| V1-D3 | `LINK_DEFINITION`이 정의가 아닌 `[ ]:`·`[a[b]:`·`[a\]:`·탭 레이블·1,000자 레이블 줄을 정의로 본다 — 렌더되는 글이 세그먼트·메모에서 사라진다 | VP-61 · D-034 ① · EP-24 ① | 레이블 규칙을 CommonMark에 맞추고 그 입력을 `visibleText.test.ts`에 | 현재 | BLOCKING | 열림 — [verify 1 D-3](verify.md) |
+| V1-D4 | 18b5d5f 뒤 추가된 `hasSegmentText` 소비처 4자리 변이 green(`blockKeys.ts:124` · `claudeBlocks.ts:209`·`:287` · `openCodeBlocks.ts:307`) | VP-17 · VP-61 | 자리마다 채택(EP-1 목록) 또는 경계 | 확장(창 안) | PLAN_GAP | 열림 — [verify 1 D-4](verify.md) |
+| V1-D5 | 레인 로그 억제 키의 `kind` 항 제거가 green(`laneRecovery.ts:104`) | VP-55 · D-032 ③ | 채택 또는 경계 | 확장(창 안) | PLAN_GAP | 열림 — [verify 1 D-5](verify.md) |

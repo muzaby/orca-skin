@@ -13,7 +13,7 @@ function compact(value: unknown): string {
 
 export function AskBody({ call }: { call: ToolCall }): React.JSX.Element {
   return (
-    <pre className="m-0 overflow-auto whitespace-pre-wrap break-words text-ink">
+    <pre className="m-0 overflow-auto scroll-surface whitespace-pre-wrap break-words text-ink">
       {compact(call.input)}
     </pre>
   )

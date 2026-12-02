@@ -36,3 +36,38 @@ it('renders no switch for default-path skills', () => {
     expect($('h2').hasClass('text-ink3')).toBe(false)
   }
 })
+
+// 0332 AC22 · EP-17 ①: the skill detail uses the plugin detail header — icon + title line,
+// switch and kebab on the right, the last-updated date on the meta line.
+it('renders the shared plugin detail header with switch, kebab and date', () => {
+  const $ = load(
+    renderToStaticMarkup(
+      createElement(SkillDetail, {
+        skill: {
+          name: 'review',
+          sourceId: 'orcinus-orca',
+          sourceLabel: 'Orcinus orca',
+          sourceKind: 'orcinus-orca',
+          enabled: true,
+          canToggle: true,
+          canRemove: false,
+          description: '',
+          body: '',
+          skillDir: '/fixture',
+          skillPath: '/fixture/SKILL.md',
+          createdAt: Date.UTC(2026, 10, 30)
+        },
+        onToggle: vi.fn(),
+        onTryInChat: vi.fn(),
+        onOpenDefault: vi.fn(),
+        onShowInFolder: vi.fn(),
+        onRemove: vi.fn(async () => {})
+      })
+    )
+  )
+  expect($('[data-plugin-detail-title]').children()).toHaveLength(1)
+  expect($('[data-plugin-detail-title] h2').text()).toBe('review')
+  expect($('[data-plugin-detail-actions] [role=switch]')).toHaveLength(1)
+  expect($('[data-plugin-detail-actions] [aria-label]').length).toBeGreaterThanOrEqual(2)
+  expect($('[data-plugin-detail-meta]').text()).toContain('2026')
+})

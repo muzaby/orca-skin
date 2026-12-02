@@ -19,7 +19,7 @@ import {
 import { SourceHeading } from './SourceHeading'
 import type { NativeResource } from '../../../../../../shared/native-resources'
 import type { Backend } from '../../../../../../shared/ipc'
-import { ExtensionChoice, type CatalogEntry } from './ExtensionChoice'
+import { ExtensionChoice, ManagedChoice, type CatalogEntry } from './ExtensionChoice'
 
 export function CustomizeList({
   tab,
@@ -29,7 +29,6 @@ export function CustomizeList({
   providers,
   selectedId,
   nativeMcp = [],
-  nativeLocked,
   failedWrites,
   onNativeToggle,
   onSkillToggle,
@@ -44,8 +43,6 @@ export function CustomizeList({
   providers: ProviderInfo[]
   selectedId?: string | null
   nativeMcp?: { backend: Backend; resource: NativeResource }[]
-  /** Harnesses whose native toggle is in flight. */
-  nativeLocked?: ReadonlySet<Backend>
   failedWrites?: ReadonlyMap<string, boolean>
   onNativeToggle?: (
     backend: Backend,
@@ -107,18 +104,21 @@ export function CustomizeList({
     <ExtensionChoice
       key={`${entry.backend}:${entry.resource.kind}:${entry.resource.id}`}
       entry={entry}
-      locked={nativeLocked?.has(entry.backend)}
       failedTarget={failedWrites?.get(catalogResourceKey(entry.backend, entry.resource))}
       onToggle={onNativeToggle}
     />
   )
-  const managed = (kind: 'builtin' | 'user', id: string): React.JSX.Element[] =>
-    nativeMcp
-      .filter(
-        ({ resource }) =>
-          resource.managedSource?.kind === kind && resource.managedSource.sourceId === id
-      )
-      .map(choice)
+  // Orcinus orca가 관리하는 MCP는 하네스 항목이 여럿이어도 토글 1개로 전역 관리한다(0332 D-034).
+  const managed = (kind: 'builtin' | 'user', id: string): React.JSX.Element | null => {
+    const entries = nativeMcp.filter(
+      ({ resource }) =>
+        resource.managedSource?.kind === kind && resource.managedSource.sourceId === id
+    )
+    if (!entries.length) return null
+    return (
+      <ManagedChoice entries={entries} name={entries[0].resource.name} onToggle={onNativeToggle} />
+    )
+  }
   const nativeList = nativeRows.map(({ backend, resource }, index) => (
     <Fragment key={`${backend}:${resource.id}`}>
       {nativeRows[index - 1]?.backend !== backend && (
@@ -130,12 +130,17 @@ export function CustomizeList({
       )}
       <CatalogListRow
         data-extensions-row={`${backend}:${resource.id}`}
+        selected={selectedId === `native:${backend}:${resource.kind}:${resource.id}`}
         openProps={{
           onClick: (event) =>
             onSelect(`native:${backend}:${resource.kind}:${resource.id}`, event.currentTarget)
         }}
         icon={
-          <Icon name={resource.kind === 'mcp' ? 'mcp' : 'doc'} size={20} className="text-ink3" />
+          <Icon
+            name={resource.kind === 'mcp' ? 'mcp' : 'electricalServices'}
+            size={20}
+            className="text-ink3"
+          />
         }
         title={
           <span
@@ -206,9 +211,6 @@ export function CustomizeList({
                 </span>
               }
               actions={managed('builtin', provider.id)}
-              trailing={
-                <span className="shrink-0 text-caption text-ink3">{tr(meta.statusKey)}</span>
-              }
             />
           )
         })}

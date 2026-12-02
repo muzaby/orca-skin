@@ -3,11 +3,7 @@ import { DEFAULT_CLAUDE_OUTPUT_STYLE, type ClaudePreferences } from '../../../sh
 import { extensionChoices } from '../common/extension-control'
 import { readClaudeInputDefinitions } from './input-definitions'
 import type { OoMcpConfig } from '../common/mcp-config'
-import {
-  applyClaudeInputResources,
-  claudeInputResources,
-  UnregisteredClaudeMcpError
-} from './input-resources'
+import { applyClaudeInputResources, claudeInputResources } from './input-resources'
 import { canonicalJson } from '../../../shared/obj'
 import { observeClaudePluginNames } from './plugin-observations'
 import { claudeNativeResources } from './native-resources'
@@ -111,6 +107,7 @@ import { adaptRuntimeTools } from './runtime-tools'
 import { readClaudeSessionSchedules } from './schedules'
 import { createSessionInputStream, type TurnInputContent } from './streaming-input'
 import { makeWorkspaceGuardHook, resolveGuardRoots } from './workspace-guard'
+import { makeMcpExclusionHook } from './mcp-exclusion'
 
 const requireFn = createRequire(import.meta.url)
 
@@ -664,6 +661,8 @@ export class ClaudeAdapter implements SessionAdapter {
       declared: await readDeclaredPlanFile(input, plansDir, readForPlan)
     })
 
+    // MCP servers this input could not confirm — the PreToolUse gate denies their tools (0337).
+    let excludedMcp: ReadonlySet<string> = new Set()
     const handle = deferClaudeQuery((sdk) =>
       sdk.query({
         prompt: input.stream,
@@ -770,7 +769,8 @@ export class ClaudeAdapter implements SessionAdapter {
               }),
               // 격리 가드(PreToolUse) — 모든 툴·모든 모드보다 먼저 밖 경로를 자른다(0075). 안·예외는
               // pass-through 라 아래 canUseTool/permissionMode 흐름은 그대로 유지된다.
-              makeWorkspaceGuardHook(cwd, additionalDirectories, nativePaths.root)
+              makeWorkspaceGuardHook(cwd, additionalDirectories, nativePaths.root),
+              makeMcpExclusionHook(() => excludedMcp)
             ),
             (summary) => compactSummaries.push(summary)
           ),
@@ -831,34 +831,42 @@ export class ClaudeAdapter implements SessionAdapter {
           return { kind: 'restartBeforeAccept' }
         const current = (): boolean =>
           !deploymentChanged() && canonicalJson(latestChoices()) === revision
+        let excluded: readonly string[] = []
         if (next.targets.length) {
+          // An MCP failure never fails the input (0337 D-001): unconfirmed servers are
+          // excluded and their tools denied by the PreToolUse gate. Only abort propagates.
+          let result: { excluded: string[]; unregistered: string[] }
           try {
             mutationScope ??= gitRootLineage(cwd).then(({ root }) =>
               canonicalJson([pluginPathKey(projectFiles[3]), pluginPathKey(root)])
             )
-            await applyClaudeInputResources(
+            result = await applyClaudeInputResources(
               handle,
               await mutationScope,
               next.targets,
               current,
               admissionSignal
             )
-          } catch (error) {
-            if (
-              canonicalJson(extensionChoices(choices, 'mcp')) !==
-                canonicalJson(extensionChoices(prepared.choices, 'mcp')) &&
-              error instanceof UnregisteredClaudeMcpError
-            )
-              return { kind: 'restartBeforeAccept' }
-            if (!current() && !admissionSignal.aborted) continue
-            throw new McpAdmissionError(error instanceof Error ? error.message : String(error))
+          } catch {
+            // The mutation scope lookup failed before any target was examined.
+            admissionSignal.throwIfAborted()
+            if (!current()) continue
+            result = { excluded: next.targets.map((target) => target.name), unregistered: [] }
           }
+          if (
+            result.unregistered.length &&
+            canonicalJson(extensionChoices(choices, 'mcp')) !==
+              canonicalJson(extensionChoices(prepared.choices, 'mcp'))
+          )
+            return { kind: 'restartBeforeAccept' }
           admissionSignal.throwIfAborted()
           if (!current()) continue
+          excluded = result.excluded
         }
         if (canSubmit && !canSubmit())
           throw new McpAdmissionError('전송 대기 중 입력이 변경됐습니다.')
         appliedChoices = revision
+        excludedMcp = new Set(excluded)
         return submit()
           ? { kind: 'accepted' }
           : { kind: 'rejectedBeforeAccept', reason: 'stream_closed' }

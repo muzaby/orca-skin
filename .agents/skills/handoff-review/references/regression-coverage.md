@@ -4105,3 +4105,164 @@ word-diff 지운 단어: review description의 절차 요약(본문 §0~§8에 �
 ## 효과 지표
 
 - 앞 라운드 변경(round 49 도구 도입)의 적용 기회 1(0329 verify 3 정정) — 그때 쓴 명령은 정규식이 앞이라 영향이 없었다. 이번 이슈 A 1 · B 0.
+
+# review round 56 — 사용자 요청: review 트리거를 verify의 점수 판정으로(3·6회째 조건 폐기)
+
+**발동/모드**: 사용자 요청(2026-12-01) "트리거 규칙을 엄격화하라. Verify의 판단에 따라 review 수행을 요구하라. 라운드 3, 6회 수행 조건은 폐기다. Verify 수행 결과를 점수화 하고 개선되지 않을 때 review를 요구하라 … 도구를 먼저 검토할 것" → **APPLY**. 기준 `c42c1756`.
+
+## 도구 검토
+
+- `review_metrics.py`(round 49~54)는 점수를 이미 낸다 — 원장 F(N) · 신규/계속/재개/종결/분류 이동 · `직전 기록`별 늦은 발견. 판정은 하지 않았다(머리말 "판정은 하지 않는다", review SKILL §1 "증감 자체는 review 발동 근거가 아니다").
+- 그래서 비교와 판정만 더했다: `--judge NNNN [--at N]` — exit 0 불필요 · 3 필수 · 1 판정 불가 · 2 입력 오류. 집계 출력의 `권고 신호` 라벨은 `필수 신호`로 바꿨다.
+
+## 분류
+
+| # | 발견 | 사례 | 조치 |
+|---|---|---|---|
+| 1 | 3·6회째 의무 트리거가 점수와 무관하게 열고 닫았다 | 0335 verify 4: F 1 → 7인데 "불필요"(의무 아님 · 명시 이월만) · verify 6: F 10 → 1인데 "필수" | **D**(사용자 결정 변경) — 회차 조건 삭제, 점수 판정으로 교체 |
+| 2 | 점수 도구에 판정이 없어 verify가 손으로 필수·권고·불필요를 골랐다 | 0335 verify 3 커밋 `a92b6e52`가 리뷰 필요 여부를 다시 고쳤다 · 0332 verify 2 F 3 → 4를 `권고`로 둠 | **A**(도구) — `--judge` 규칙: F(N) ≥ F(N−1) · 재개 · `검사 완료` 범위의 늦은 발견이면 필수 |
+| 3 | 원장 형식 오류로 F가 판정 불가 — verify가 도구를 돌리지 않아 몰랐다 | 0335 verify 5·6(범위 ID 행 — `c42c1756`에서 정정) · 0330 verify 2~4 · 0336 verify 2 · 0337 verify 2·3 | **B, 두 번째 이상** → 도구로: verify가 매 회차 `--judge`를 돌리고 `판정 불가`면 원장을 고친다. 복원할 수 없으면 `필수` |
+| 4 | (0335 verify 6의 검토할 질문) ΔV10이 Electron 기록 자리의 좌표를 그 자리를 실행하지 않는 단위 테스트로 정했다 | 0335 D-30 | **B** — `docs/handoff/AGENTS.md §공통 V` 실행 구간 문장이 이미 덮는다. 같은 계약 위반의 앞 사례는 P55(edge) · P57(조립 의존성). 도구화(좌표 테스트가 자리 줄을 실행하는지 coverage로 확인)는 이번 요청 범위 밖이라 **보류** — 판정 근거를 다음 review에 넘긴다 |
+
+## Tier
+
+**Tier 1** — review 트리거·owner, verify 산출 필드 값(`권고` 폐지), 도구 판정 의미.
+
+## 6-A Operational Instruction Delta
+
+`instruction_delta.py --base c42c1756 --prose`(바꾼 지침 6파일 상호 대조): 후보 14(잃음 3 · 문장 11). `--word-diff`로 impl SKILL · plan.template · review SKILL 지운 단어 확인.
+
+| 후보 | 판정 | 근거 |
+|---|---|---|
+| AGENTS 트리거 "3회째·6회째 … FAIL·RETURN_TO_PLAN" | DELETE | 사용자 결정. 9회째 CLOSED는 표 2행으로 MOVE |
+| AGENTS "같은/유사 실패가 라운드에서 반복" | REPLACE | 같은 handoff 안의 반복은 F 줄지 않음 · 재개로 `--judge`가 잡는다 |
+| AGENTS "여러 handoff 재발" · "결정 drift" · "같은 검증 한계 반복" | DELETE(자동 트리거) · KEEP(사실) | 주체·조건 없는 트리거 — Review Signals 사실 줄에 남고 사용자 요청으로 연다. review SKILL §9 drift 절차는 그대로 |
+| AGENTS "impl 턴 3 초과" | MOVE | 표 3행, 의미 같음 |
+| AGENTS "skill 신설·정본 이동 포함" | DELETE | "SKILL/template/script/AGENTS 자체 변경"이 덮는다 |
+| AGENTS `권고` 처리 문단 | REPLACE | 필수·불필요 두 값, 근거는 도구 출력 |
+| AGENTS §라운드 "1→2→3→review→…" | REPLACE | "verify가 `리뷰 필수`를 내면 다음 라운드 착수 전에 1회" — 착수 전 1회는 유지 |
+| verify SKILL 264(질문을 남겨야 review가 열림) | REPLACE | 매 회차 `--judge` 실행 의무로 강화. 필수면 질문 한 문장 유지 |
+| verify SKILL 269 `권고` 행 · 270 `불필요` 행 | REPLACE | 권고의 예(검사 완료 범위의 늦은 발견)는 필수 조건으로 승격. "F 증가만으로는 권고하지 않는다"는 사용자 결정으로 뒤집힘 |
+| review SKILL 23 · §1 끝 문장 · 6-C 어휘 | REPLACE | 발동은 `--judge`, 원인 귀속은 여전히 증감만으로 하지 않는다 |
+| verify.template 25 · 281 · 293 | REPLACE | 값 `필수 / 불필요` · 근거 = 도구 출력 |
+| impl SKILL 51 · plan.template 491 | REPLACE | "3·6회째 비PASS" → "직전 verify `리뷰 필수`" |
+
+설명 없이 사라진 gate·command·reference·INDEX·trailer 규칙 0. 이동한 reference·script 없음(`review_metrics.py` 경로 불변 — inbound 그대로).
+
+## 6-B Historical Failure Regression
+
+- `--pset`(기준 `c42c1756`): P 71 → 71, 삭제·중복·번호 변경 없음. **COVERED 71** — corpus에서 review 발동 시점을 방어로 쓰는 P는 0건이다(`handoff-review|3회째|6회째|트리거` 검색: P39·P60·P62·P70의 개정 메모만, 모두 impl·verify 규칙).
+- historical replay(원장이 있는 handoff, `--judge --at N`):
+
+| handoff verify | F 전이 | 옛 기록 | 새 판정 |
+|---|---|---|---|
+| 0329 v2 · v3 · v4 | 9→11 · 11→3(늦은 발견 G2·G3) · 3→2 | — · 3회째 필수 · — | 필수 · 필수 · 불필요 |
+| 0332 v2 | 3→4 | 권고 | 필수 |
+| 0335 v2 · v3 · v4 · v5 · v6 | 7→2 · 2→1 · 1→7 · 7→10(늦은 발견 D-26) · 10→1 | 불필요 · 권고(`a92b6e52`) · 불필요 · 권고 · 필수 | 불필요 · 불필요 · **필수** · 필수 · **불필요** |
+| 0331 v1 | 첫 회차 F 6 | 권고 | 불필요 |
+| 0330 v4 · 0336 v2 · 0337 v3 | 원장 오류 | — | 판정 불가 → 원장 정정 의무 |
+
+- verify 판정(PASS·FAIL·RETURN_TO_PLAN)은 바뀌지 않는다 — 거짓 PASS 0 · FAIL inflation 0. 원장이 없는 옛 발동(round 45~48: 0324·0326·0327 3회째)은 F를 복원할 수 없어 replay하지 못했다.
+- 시나리오: verify 1(기준점 → 불필요) · F 같음(필수) · 재개만(필수) · 명시 이월 범위의 신규로 F 증가(필수 — 이월 잔여가 남은 것 자체가 미개선) · 원장 오류(판정 불가 → 정정, 복원 불가면 필수) · PASS(F 0 → 불필요) · 9회째 CLOSED(필수) · verify 없는 impl 턴 3 초과(review) · 판정 정정 원장(가장 큰 K). 다음 주체 없는 상태 0 — review는 메타 경로라 INDEX 다음 주체를 바꾸지 않는다. 매 회차 F가 같으면 매번 review가 열리지만 9회 상한이 끝을 정한다.
+
+## 6-C Cross-document Consistency
+
+- `docs/handoff/AGENTS.md` 트리거 표 = verify SKILL §Review Signals(조건 정본을 AGENTS로 가리킴) = verify.template §메타·§14·§15 = review SKILL description·§언제·§1·6-C 어휘 = impl SKILL §0 = plan.template `[구현자 기입]` = `review_metrics.py` 머리말 5 · `--judge` 동작.
+- `rg "권고|3·6|3회째·6회째"` (지침·template, references·tests 제외) 0건. root `AGENTS.md`에 트리거 문장 없음 — 변경 없음.
+- `test_review_scripts.py` 51/51(신규 `MetricsJudge` 5). `--judge` 변이 6(≥ → > · 재개 항 · 늦은 발견 항 · F 0 분기 · 앞 원장 있음 분기 · 현재 원장 오류 분기) 모두 red — 첫 실행에서 3개 green(픽스처에 같은 점수 · 0 → 0 입력 없음, 오류 분기 메시지 미단언)을 고친 뒤 다시 돌렸다.
+
+## 효과 지표
+
+- 앞 라운드 변경의 적용 기회: round 50(verify가 리뷰 필요 여부·원장 보고) — 0329·0330·0331·0332·0335·0336·0337에 적용. 원장 형식 오류가 4 handoff에서 **같은 단계에서 재발** → 이번에 도구 실행 의무로 옮겼다. round 55(site_census) — 이 구간 verify가 §10 재검색을 기록하지 않아 **증거 부족**.
+- 핵심 지침 bytes: 184,264 → 184,255(−9). 독립 축·⑦ 잔여 추이는 이번 변경과 무관. 이번 이슈 A 1 · B 2 · D 1.
+
+## 남은 한계
+
+- 점수 F는 막는 발견의 개수라 무게(이행 1건 vs PLAN_GAP 1건)를 구별하지 않는다. 사용자가 정한 "개선되지 않을 때"를 개수로만 판정한다.
+- 원장이 없는 진행 중 handoff는 첫 원장 회차가 기준점이라, 그 회차에는 미개선을 잡지 못한다.
+- 분류 4(좌표 실행 구간 도구화)는 보류했다.
+
+---
+
+# review round 57 — 0335 (verify 7 리뷰 필수) + 사용자 결정: 창 밖 정정의 표면 줄이기 · 정정 ΔV가 처음 쓴 분기·항의 잠금 공백은 확장 · 결정적 oracle은 부하 실측
+
+**발동/모드**: 0335 verify 7(`21ac9cd0`) `review_metrics.py --judge 0335` → `필수 · F 1 → 2 줄지 않음`(exit 3). 같은 대화에서 사용자가 대비책 셋을 고르고 "그렇게 진행해 1·2·3 모두 반영해서 review 해줘"(2026-12-02) → **APPLY**.
+
+**verify 질문에 대한 답**: "시간 의존 oracle의 결정성을 plan self-review와 impl 자기검증이 어떤 조건(부하·반복 수)으로 확인해야 하는가?" → **A**. 결정성을 확인하는 조건이 지침에 없었다. 부하 없이와 CPU 부하 아래 각각 반복 통과를 `repeat_under_load.sh`로 재게 했다(분류 3).
+
+**추세**: 0335 F = 7 · 2 · 1 · 7 · 10 · 1 · 2. verify 7은 신규 2 · 종결 1(D-30) · 재개 0 · `검사 완료` 범위의 늦은 발견 0이다. 신규 둘은 모두 ΔV11이 처음 쓴 칸(P4 · P6)에서 나왔고, 앞 회차 D-30도 ΔV10이 새로 쓴 좌표에서 나왔다. 마지막 두 증가는 창 밖 정정 ΔV가 만든 표면에서 왔다.
+
+## 분류
+
+| # | 발견 | 사례 | 조치 |
+|---|---|---|---|
+| 1 | 정정 ΔV가 출처 "plan 내부 정합"으로 동결을 통과해 새 칸을 만들고, 그 칸의 입력 공백이 창 밖에서도 `BLOCKING`이었다 — ΔV → 공백 → ΔV | 0335 ΔV10 → D-30 · ΔV11 → D-32 · P60 · P64 | **A + D** — 확장 창은 열거 밖 공백만 다뤘다. 동결 뒤 정정 ΔV가 처음 쓴 분기·항에서 ⑦이 찾은 잠금 공백은 확장(코드의 칸 위반 · 선택 적대 증거 · 인용 변이 · 운영 gate는 이행). 새 P72 · P60·P62 개정 메모 |
+| 2 | PLAN_GAP 하나(D-30)를 닫으려 장치 4개(seam 2 · 카나리아 · 판정 선택)를 넣어 새 규칙 칸 P1~P6이 생겼다 | 0335 ΔV11 | **A + D** — 창 밖 정정을 줄이는 기준이 없었다. 좌표·입력·경계로 닫고 새 장치는 사용자 확인 뒤(승인은 창을 다시 열지 않음). P72 |
+| 3 | "결정적 — 필수" gate를 부하 없는 실측 1회로 정했고 r7도 같은 조건 6회로 확인했다. 부하 아래 1/4 | 0335 D-31 · P51 | **A** — 지침 없음. AGENTS §공통 V bullet · `repeat_under_load.sh` · plan·verify template 필드. 새 P73 |
+| 4 | r7 sweep이 P6 `budget`의 같은 모드 항만 바꾸는 변이를 심지 않았다 — 필터 제거(P6-modes)의 red가 카나리아 항으로 났다 | 0335 D-32 · round 47 규칙("바꾼 항이 하나일 때만") | **B**(규칙 뒤 첫 확인 사례 — round 47의 0326 r5·r6은 규칙의 출처라 두 번째로 세지 않는다). 문장 추가 없음. 분류 1로 이 범위에서는 막지 않는다 |
+| 5 | 핵심 지침 bytes 증가 상쇄 | — | `docs/handoff/AGENTS.md §단계별 절차 2`의 sweep·§10 bullet을 같은 파일 §고장 내 보기·§공통 V 포인터로 통합 · 같은 파일 중복 bullet 1 삭제 · 사례 인용 2개 corpus로 |
+
+## Tier
+
+**Tier 1** — failure semantics(창 밖 정정 ΔV 분기·항의 disposition) · plan 정정 정책 · evidence 요구(결정적 oracle) · template 필드 · 새 script.
+
+## 6-A Operational Instruction Delta
+
+기준 `21ac9cd0`. `instruction_delta.py --prose` 후보 6(impl 잃음 1 · AGENTS 잃음 2 · 이동? 1 · 문장 2) + `git diff --word-diff` 지운 단어 대조.
+
+| 항목 | 판정 | 근거 |
+|---|---|---|
+| impl §3 `(§2 · 0326 r5·r6: 블록을 통째로 지운 V20 …)` | MOVE | 서사가 corpus P59 round 47 메모에 있다. 규칙 문장 불변 |
+| AGENTS `> 사례(0190)` · `> 사례(0188)` | MOVE | corpus P40(0190 verify r1 D4) · P38(0188 10라운드). inbound 0 |
+| AGENTS §단계별 절차 2 sweep bullet | REPLACE(같은 파일 포인터) | 지운 절 7개 → 기본 변이·맞바꿈·갈음 금지·분기 입력(§고장 내 보기 ⑦ 행) · `잡음`·하나씩(잡음 bullet) · diff 자리·앞 턴 코드(규칙 칸 분기 bullet) · 입력 칸(§판정 범위 bullet) · 하네스(하네스 bullet) · `못 잡음`·`S/N`·`SELF_PASS`(남김) — **7/7** |
+| AGENTS §단계별 절차 2 §10 bullet | REPLACE(같은 파일 포인터) | 단위 = 자리(§공통 V N bullet) · 좌표 3조건(§공통 V 실행 구간·운반 값·분기 bullet) · 술어·범위 `PLAN_GAP`(남김) · `N/N` 근거 문장 → 짧은 이유("해법 이름·인용 파일로 세면 이미 고친 지점만 분모에 오른다") |
+| AGENTS §판정 범위 "목록을 고정하지 않은 pair …" | MOVE | 같은 규칙이 §공통 V N bullet과 분류 표 이행 행("목록 미고정")에 있다 |
+| AGENTS §판정 범위 "이 규칙은 2026-10-19 …" | DELETE | 근거가 표 위 문장(2026-11-05 결정)과 P60 메모에 있다 — 규칙 내용 없음 |
+| plan §6 "에이전트가 그 런타임(… 등)" | KEEP | 주어 생략만 — 의미 불변 |
+| verify Review Signals 종료 보고 예 | KEEP | 형식 예시만 줄였다(근거 + 질문) |
+| AGENTS plan 동결 · 새 bullet 2 · 디렉토리 트리 / plan §5-A 좌표·§verify 뒤 / impl §7 표·§8 / verify §0·§8·§11 / review §3 / root `AGENTS.md` / 두 template | 신규·확장 | 분류 1~3 |
+
+- 설명 없이 사라진 gate·command·reference·INDEX·trailer 운영 규칙 **0**. reference 이동 없음(새 script 1 — 소비처: AGENTS §공통 V · plan §5-A · impl §8 · verify §8 · 두 template · AGENTS 트리).
+- `repeat_under_load.sh` 확인 실행: `-- true` → `idle 2/2 · load 2/2` exit 0 · `-- sh -c 'exit 3'` → `0/2 · 0/2` exit 1 · `-o` 산출 8파일 · 인자 없음 exit 2 · 0.45초 시간 검사 → `idle 2/2 · load 0/2`(부하가 실제로 걸림) · 끝난 뒤 바쁜 루프 잔여 0.
+
+## 6-B Historical Failure Regression
+
+- `--pset`(기준 `21ac9cd0`): P 71 → 73 · 삭제·중복·번호 변경 없음 · 추가 **P72 · P73**.
+- **73 P 전수** · 변경 후 **COVERED 73** / PARTIAL 0 / GAP 0 / OBSOLETE 0.
+- 방어 지점이 바뀐 P: **P38 · P40**(사례 인용만 corpus로 — impl §8·template 방어 불변) · **P52 · P54~P58 · P71**(§단계별 절차 2 §10 bullet이 §공통 V를 가리킴 — 조건 문장은 §공통 V·impl §2에 그대로) · **P66 · P69 · P70**(sweep bullet이 §고장 내 보기 ⑦을 가리킴 — `S/N`·`SELF_PASS` 문장 남김) · **P59**(서사만 이동) · **P60**(중복 bullet 삭제 · 고리 원천 하나를 더 닫음 — 메모) · **P62**(창 밖 정정 ΔV가 처음 쓴 분기에 한해 verify 차단을 거둠 — 사용자 결정(D). plan 1:1 · impl sweep의 사전 방어는 그대로라 COVERED, 메모) · **P72 · P73** 신규.
+- P1~P37 · P39 · P41~P51 · P53 · P61 · P63~P65 · P67 · P68: 방어 지점 불변.
+
+### V/lifecycle replay
+
+| anchor | round 56 | round 57 | 방향 |
+|---|---|---|---|
+| 0335 verify 7 D-32(ΔV11 P6 "같은 모드" 입력 없음 · 실제 결과 같음) | 이행 `BLOCKING` | 동결 뒤 정정 ΔV가 처음 쓴 분기의 ⑦ 공백 → 확장 `NEXT_HANDOFF` | 의도한 교환 — 동작 결함 0 |
+| 0335 verify 7 D-31(카나리아 비결정 · 부하 3/4 실패) | `PLAN_GAP` | 같음 — 운영 gate 위반 · 현재 결함 | 거짓 PASS 0 |
+| 0335 verify 6 D-30(ΔV10 좌표가 자리를 실행하지 않음 · 등록 변이 `scripts: []` oracle 없음) | `PLAN_GAP` | 같음 — 그 ΔV의 선택 적대 증거 예외 | 거짓 PASS 0 |
+| 0335 verify 5 D-20~D-27(ΔV1~ΔV8 칸 — verify 1 전 설계) | `BLOCKING` | 같음 — 동결 뒤 정정 ΔV가 아님 | 불변 |
+| 0326 verify 6·7 D28(ΔV2 rev 5 S5 자리 항 · 변이 시 선택 지워짐) | 이행 `BLOCKING` | 같음 — rev 5는 사용자 요구 변경 노드 창의 마지막 확장 턴이라 동결 뒤 정정이 아님 | 불변 |
+| 0292 r3 W03·W04(r2부터 있던 규칙 칸 분기 · ΔV4는 입력 칸만 고침) | `PAIR_FAIL` | 같음 — 처음 쓴 분기가 아님 | 불변 |
+| 0329 verify 3 G2·G3(ΔV5 목록 누락 — plan 내부 불일치) | `PLAN_GAP` | 같음 — ⑦ 잠금 공백이 아님 | 불변 |
+
+- **시나리오 replay**: 창 경계(verify 2 → 그 뒤 설계 턴이 채택한 칸) → 동결 턴 자체라 이행 그대로 / 동결 뒤 정정 ΔV가 새 분기를 씀 → 코드가 칸을 어기면 이행 · 입력 공백만 확장 · 그 ΔV가 등록한 적대 증거 미검출은 이행(정정이 원 gap을 닫았는지는 계속 막는다) / 사용자가 새 장치를 승인 → 창 재개 없음, 같은 분류 / 설계자가 확인 없이 장치를 넣음 → verify가 Review Signals에 적고 분류는 같음(inflation 0 · 다음 주체 있음) / 창 안 사용자 요구 변경 ΔV 노드 → 2회 동안 창 안 그대로 / "결정적" 주장인데 부하 실측 없음 → verify가 도구로 재측정, 실패면 운영 gate 위반 / 9회째 CLOSED · 후보 표 승격 → 불변 / 0335 판정 정정 → D-32만 후보 표, RETURN_TO_PLAN·다음 주체(설계자) 그대로. 같은 축 무한 반복: 정정이 만드는 막는 발견은 코드의 칸 위반 · 설계자가 등록한 유한한 적대 증거 · 운영 gate · 현재 결함뿐이다.
+
+## 6-C Cross-document Consistency
+
+- **PASS.** 창 밖 정정 ΔV 분류: AGENTS §판정 범위(정본) = verify §11 = impl §7 = review §3 = root `AGENTS.md` 협업 흐름 = `verify.template.md §0`. 창 밖 정정 방식: plan §verify 뒤(정본) = AGENTS 동결 bullet 포인터 = `plan.template.md` §10 아래 필드 = verify §0. 결정적 oracle: AGENTS §공통 V(정본) = plan §5-A 좌표 = impl §8 = verify §8 = 두 template = AGENTS 디렉토리 트리.
+- "동결 뒤"는 plan §verify 뒤의 동결 정의(verify 2회째 뒤 설계 턴 이후, 사용자 요구 변경 노드는 그 창 뒤)를 그대로 쓴다.
+- `app/AGENTS.md`와 충돌 없음 — 도구는 받은 명령을 그대로 돌리고 ABI 규칙은 그 명령에 적용된다.
+- `node scripts/check-doc-inventory.mjs --check`(app/) links ok · `git diff --check` 0 · `test_review_scripts.py` 51 OK · `site_census.test.mjs` 6/6.
+
+## 효과 지표
+
+- 앞 라운드 변경의 적용 기회: round 56(점수 판정 트리거) — 0335 verify 7이 `--judge`를 돌려 `필수`를 냈다(판정 불가 0) → **앞 단계에서 검출**(트리거 작동). round 55(site_census `-g` 판독) — verify 7 재계수에서 검색 줄이 없는 목록 범위를 `불일치`(exit 1)로 냈다 → **앞 단계에서 검출**. round 56 분류 4(좌표 실행 구간 도구화)는 보류 그대로 — D-30은 ΔV11 seam으로 닫혔다.
+- 독립 축: verify 7 3축(부하 · 모드 교차 · 경계·종료 코드) · ⑦ 잔여 0.
+- 핵심 지침 bytes: 184,255 → 184,254(−1). 이번 이슈 A 3 · B 1 · D 2(분류 1·2는 A + D).
+- `review_metrics.py --handoff 0335`의 "커밋 7회 ↔ verify.md 명시 6회"는 verify 6 판정 정정 표제 `# r6 판정 정정`이 명시 회차로 읽힌 결과다. verify 7 정정은 `# r7 판정 정정`으로 적어 맞춘다.
+
+## 남은 한계
+
+- 분류 1은 정정이 만든 분기의 잠금 공백을 남긴다 — 그 분기가 나중에 깨지면 현재 결함으로 재현될 때만 막힌다. 사용자가 택한 교환이다.
+- "새 메커니즘"의 경계(함수·seam·실행 모드·측정 단계)는 판단이 든다. verify는 확인 기록이 없으면 Review Signals에 적을 뿐 막지 않는다.
+- 부하 조건(코어 수만큼 바쁜 루프 · 기본 5회)은 경험칙이다 — 결정성을 증명하지 않고, I/O·메모리 경합은 재지 않는다.
+- F는 여전히 개수만 센다(round 56 한계).

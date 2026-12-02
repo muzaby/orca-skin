@@ -1,0 +1,3 @@
+id	결과	exit	요약
+D14-gate	green (기대 red)	0	node --test fail 0
+v4-R7-variant	green (기대 red)	0	node --test fail 0

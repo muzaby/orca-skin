@@ -98,7 +98,9 @@ export function CodeBlock({
 
   if (html) {
     return (
-      <div className={`${shell} [&_pre]:m-0 [&_pre]:overflow-auto [&_pre]:p-3 [&_pre]:text-code`}>
+      <div
+        className={`${shell} [&_pre]:m-0 [&_pre]:overflow-auto [&_pre]:scroll-surface [&_pre]:p-3 [&_pre]:text-code`}
+      >
         {showHeader && header}
         <div
           ref={highlightedRef}
@@ -111,7 +113,9 @@ export function CodeBlock({
   return (
     <div className={`${shell} ${embedded ? '' : 'bg-t1'}`}>
       {showHeader && header}
-      <pre className={`m-0 overflow-auto p-3 text-code text-t9 ${showLineNumbers ? 'flex' : ''}`}>
+      <pre
+        className={`m-0 overflow-auto scroll-surface p-3 text-code text-t9 ${showLineNumbers ? 'flex' : ''}`}
+      >
         {showLineNumbers && <PlainLineNumbers code={code} />}
         <code>
           {markedText?.length

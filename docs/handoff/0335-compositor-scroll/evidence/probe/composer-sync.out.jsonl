@@ -1,0 +1,4 @@
+chrome 142.0.7444.265 electron 39.8.10 dpr 1
+{"name":"composerWill3d","scrollRects":[],"reasons":["OverflowScrolling","Overlap","RootScroller+OverflowScrolling","Scrollbar","Viewport","WillChangeTransform"],"idlePaint700ms":0,"wheel":{"hitTest":11,"paint":0,"layout":0,"style":24,"eventDispatch":0,"scrollTop":[320,0,"matrix(1, 0, 0, 1, 0, -320)"]}}
+{"name":"composerT2","scrollRects":[],"reasons":["OverflowScrolling","RootScroller+OverflowScrolling","Scrollbar","Viewport"],"idlePaint700ms":0,"wheel":{"hitTest":12,"paint":51,"layout":1,"style":25,"eventDispatch":0,"scrollTop":[320,0,"matrix(1, 0, 0, 1, 0, -320)"]}}
+{"name":"composerMirror","scrollRects":[],"reasons":["OverflowScrolling","RootScroller+OverflowScrolling","Scrollbar","Viewport"],"idlePaint700ms":0,"wheel":{"hitTest":35,"paint":48,"layout":0,"style":0,"eventDispatch":0,"scrollTop":[320,320,"none"]}}

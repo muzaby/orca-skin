@@ -65,7 +65,7 @@ export function buildBlocks(call: ToolCall): DiffBlock[] {
 
 function RawInput({ call }: { call: ToolCall }): React.JSX.Element {
   return (
-    <pre className="m-0 overflow-auto whitespace-pre-wrap break-words text-code text-t9">
+    <pre className="m-0 overflow-auto scroll-surface whitespace-pre-wrap break-words text-code text-t9">
       {stringify(call.input)}
     </pre>
   )
@@ -85,7 +85,7 @@ function PairBlock({
 }): React.JSX.Element {
   const lines = useMemo(() => diffLinesWithinCap(oldValue, newValue), [oldValue, newValue])
   return (
-    <div className="overflow-auto rounded-r4 border border-t5">
+    <div className="overflow-auto scroll-surface rounded-r4 border border-t5">
       {lines ? (
         <DiffTable lines={lines} filePath={filePath} />
       ) : (
@@ -119,7 +119,7 @@ export function DiffBody({ call }: { call: ToolCall }): React.JSX.Element {
               fallback={<RawInput call={call} />}
             />
           ) : 'lines' in block ? (
-            <div key={i} className="overflow-auto rounded-r4 border border-t5">
+            <div key={i} className="overflow-auto scroll-surface rounded-r4 border border-t5">
               <DiffTable lines={block.lines} filePath={filePath} />
             </div>
           ) : (

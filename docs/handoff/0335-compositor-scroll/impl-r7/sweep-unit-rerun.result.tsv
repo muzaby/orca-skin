@@ -1,0 +1,3 @@
+id	결과	exit	요약
+P6-modes	red (기대 일치)	1	node --test fail 1 · P6 passesFrameCanary and judgeFor
+# 원복 확인: 모든 파일 원문 그대로

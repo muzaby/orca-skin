@@ -92,7 +92,7 @@ export function SettingsModal({
           key={tab}
           data-settings-tab={tab}
           data-surface-entry=""
-          className="min-h-0 flex-1 overflow-y-auto px-7 py-6"
+          className="min-h-0 flex-1 overflow-y-auto scroll-surface px-7 py-6"
         >
           {tab === 'general' && <GeneralTab harnessBrand={harnessBrand} />}
           {tab === 'usage' && <UsageTab />}

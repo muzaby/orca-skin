@@ -8,15 +8,15 @@
 | 항목 | 값 |
 |---|---|
 | slug | `0332-right-panel-global-depth` |
-| 작성자 | Claude Code (V1·ΔV2·ΔV3·ΔV4) · Codex (ΔV1 추가 요구·§22 기술 보완) |
-| 일자 | 2026-11-26 · §22 재계획·ΔV4 2026-11-27 |
-| 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0331 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) |
-| 상태 | plan/READY (ΔV4) · 다음 Codex(r1.3) · 라운드 1 — 백그라운드 상세의 뒤로 가기 중복을 사용자 요구 변경 ΔV로 받는다(§23). r1.2 자기보고 13/14(AC13 미충족)는 이력으로 남고 독립 검증 횟수는 0이다. |
+| 작성자 | Claude Code (V1·ΔV2·ΔV3·ΔV4·ΔV5·ΔV6) · Codex (ΔV1 추가 요구·§22 기술 보완) |
+| 일자 | 2026-11-26 · §22 재계획·ΔV4 2026-11-27 · ΔV5 2026-11-29 · ΔV6 2026-11-30 |
+| 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0331 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) · 50ms 예산 이연 사용자 결정(2026-11-29, §24) |
+| 상태 | impl/IMPL_DONE (ΔV9 — §28 · r1.7) · ΔV8(§27)는 r1.6 · ΔV7(§26)는 r1.5로 구현됐다 · ΔV6(§25)는 r1.4로 구현됐다 · ΔV4는 r1.3으로 구현됐다 · ΔV5(§24)는 규범 변경만 · verify 1 = RETURN_TO_PLAN(보류 — §25-H) · ΔV6는 구현 r1.4(Claude) 대상 |
 | V mode | `Delta V` |
 | 기준 V | 0332 V1 + ΔV1 + ΔV2 (`09d8b2ae`) |
-| 이번 V revision | `ΔV4` — 패널 안 상세 선택을 스택 층으로 통일하고 타일 안 뒤로 버튼을 없앤다(§23). 직전 `ΔV3`(§21) |
-| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4` |
-| 기준 트리 | `18b5d5f`(0330 verify 3의 앱 코드) · ΔV4 기준 `c052c301` |
+| 이번 V revision | `ΔV9` — 노란 점 = 켜졌지만 인증 안 됨(§28). 직전 `ΔV8` — 상세 머리 2행 3열 · 점 = 토글 상태 · 본문 세션 줄 제거 · 관리 MCP 토글 1개(§27). 직전 `ΔV7` — 플러그인 카드 점 제거 · 상세 머리 [토글][케밥] · 카드 선택 표시(§26). 직전 `ΔV6` — 모든 우측 패널·도구 카드 그룹의 공통 전환 + 플러그인 라우팅 상세 템플릿·카드(사용자 요구 보완, §25). 직전 `ΔV5`(§24) · `ΔV4`(§23) |
+| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6 + ΔV7 + ΔV8 + ΔV9` |
+| 기준 트리 | `18b5d5f`(0330 verify 3의 앱 코드) · ΔV4 기준 `c052c301` · ΔV5 기준 r1.3 구현(좌표 — 검증자 기입) |
 
 # Part I — Product & UX Contract
 
@@ -63,6 +63,25 @@
 | D-014 | 산출물 열기: 클릭한 카드의 세션 key가 대상이다. 결과가 열 수 있음이고 그 요청이 최신이며 대상 세션이 여전히 활성일 때만 패널을 열고(닫혀 있으면 열기 전환) 산출물 층을 push한다. 미지원 형식은 탐색기 열기, 그 밖 실패는 기존 실패 안내이고 패널은 그대로다. 결과 전 세션이 바뀌면 열기를 취소하고 늦은 결과는 버린다 | 리뷰 “성공·실패, 파일을 여는 도중 세션이 바뀌거나 응답이 늦게 도착하는 경우의 패널 상태와 대상 세션을 명시” · 0242 D-014(결과 뒤 공간 할당) 유지 | PR #656 리뷰 | ACTIVE | D-004 보완 |
 | D-015 | 그리드 제거 범위 = production 상태·컴포넌트·공유 props(`RightPanelHostProps.layout`)·하네스 registry 계약(`RightPanelModule.Panel`·`resetBySession`)·기본 폭 상수 + 테스트·`chatStore.testHarness`·UI 시나리오 mock(`scripts/fixtures/opencode-ui/scenarios.ts`). 완료 조건은 `app/src`·`app/scripts` 전체(테스트 포함) 음성 검색 0 | 리뷰 “4×4 제거 범위에는 기존 상태·컴포넌트 외에 공유 props, 어댑터, 테스트용 데이터와 mock도 포함” | PR #656 리뷰 | ACTIVE | D-005 보완 |
 | D-016 | 패널 안 상세 선택(Claude 백그라운드 작업·호출, 구 모델 서브에이전트, OpenCode 서브에이전트)은 패널 스택의 한 층이다 — 들어온 순서대로 뒤로 간다. transcript 카드로 들어오면 뒤로 = 직전 화면(예: 계획), 목록에서 고른 상세면 뒤로 = 목록. 닫힌 패널에서 카드로 들어오면 [기억 타일 ∨ 기본 타일, 상세](D-014 산출물과 같은 예외). 타일 안 자체 뒤로 버튼은 없고 패널 머리의 뒤로 버튼 하나만 있다. 선택한 항목이 사라지면 상세 층을 닫는다 | “우측 패널에서 '계획'이 열린 상태에서 … 백그라운드 작업 카드를 눌렀을 때, 우측패널 헤더에서 뒤로 가기 버튼이 2개가 렌더링 되는 버그” · 질의 답 “들어온 순서대로” | 사용자 실측 2026-11-27 + 질의 | ACTIVE | D-004 보완 |
+| D-017 | AC13의 렌더러 50ms 예산(일반·축소 두 모드 `long-task-observation`의 장기 작업 0건 — §10-A·§22-D 4)을 이 handoff의 완료 조건에서 뺀다. 휠 처리·컴포지터 렌더링 전환 뒤 새 handoff에서 다시 시도한다. 가시 전환의 소유자별 열거·순간 교체 제거(§10-A)와 나머지 128개 관측은 그대로이고, 장기 작업은 관측값으로 남긴다 | “331 332에서 만족하지 못하는 부분은 추후 휠처리및 컴포지터 렌더링으로 전환 후 다시 시도하겠다.” | 사용자 결정 (2026-11-29) | ACTIVE | AC13 → AC13′(§24) |
+| D-018 | 모든 우측 패널 — 세션(`RightPanelFrame`)과 라우팅 페이지(플러그인·산출물·예약 작업)의 상세 패널 — 의 열기·닫기는 공통 열림 전환 하나(`useSidePaneOpenTransition`)를 쓴다. 라우팅 페이지는 공통 호스트(`SidePaneHost`)에 본문과 패널 내용만 넘기고, 호스트가 폭 0↔W 전환·닫는 동안 내용 유지·내용 교체 등장을 소유한다. 새 라우팅 페이지가 호스트를 쓰지 않으면 가드 테스트가 막는다 | “모든 우측패널은 트랜지션(스무스 렌더링) 되어야 함. 플러그인/아티팩트 등 라우팅 페이지의 우측패널도 모두 적용되어야 함. 공통 항목으로 지정하면 모든 파생 라우팅 페이지(+세션)에서 이런 수고를 할 필요가 없다.” | 사용자 (2026-11-30) | ACTIVE | D-010 보완 |
+| D-019 | transcript의 접고 펴는 도구 카드·그룹(Claude Code 그룹 · Claude Work 활동·도구 행 · OpenCode 도구 카드·탐색 그룹)은 공통 펼침 영역(`Collapsible`) 하나가 높이·투명도 전환과 닫힌 뒤 본문 해제를 소유한다. Claude Code 도구 카드는 0326 EP-16 구현을 그대로 둔다(같은 규칙) | “트랜지션: 331/332 중 적절한 곳을 선택하여 handoff-plan/impl.” · 첫 턴 질문 “도구카드(그룹)에 대해 트랜지션(스무스 렌더링) 적용이 모두 되었는지?” | 사용자 (2026-11-30) | ACTIVE | D-010 보완 |
+| D-020 | 위 두 요구는 0332에 둔다 — 앱 전체 가시 전환의 소유자는 D-010(0332)이고 0331은 transcript 스크롤(0331 AC12)만 가진다 | 원문 “331/332 중 적절한 곳을 선택” | 설계자 | ACTIVE | — |
+| D-021 | 플러그인·MCP 탭 카드의 토글 스위치 좌·우에는 글자를 두지 않는다 — 카드 오른쪽 조작부는 [연결 상태 점][토글]뿐이다. 같은 항목이 두 하네스에 걸치면(사용자 MCP·내장 제공자) 하네스 구분은 글자 대신 하네스 로고. 내장 제공자 행의 상태 글, 다음 입력 적용·제한 사유·재시도 문구는 카드에서 빼고 상세 패널에만 둔다 | “플러그인, MCP 탭에서 각 카드 항목의 토글 스위치 좌/우측에 모든 텍스트를 제거할 것” | 사용자 (2026-11-30) | ACTIVE | 0333 `ExtensionChoice` 카드 표시 대체 |
+| D-022 | 네이티브 플러그인 아이콘은 카드·상세 모두 Material `electrical_services`(`Icon` `electricalServices`)다 — Orcinus orca 기본 플러그인 아이콘(`DEFAULT_PROVIDER_CATALOG_ICON`)과 같다 | “모든 (네이티브) 플러그인 아이콘은 구글 메테리얼 'electrical services' 을 사용한다. Orcinus orca 기본 플러그인의 아이콘을 참고하라.” | 사용자 (2026-11-30) | ACTIVE | `doc` 아이콘 대체 |
+| D-023 | 플러그인 라우팅의 모든 상세 패널(스킬·사용자 MCP·내장 제공자·네이티브 MCP·네이티브 플러그인)의 상단은 공통 템플릿 `PluginDetailHeader` 하나를 쓴다. 제목 줄은 아이콘 + 제목뿐이다. 오른쪽에는 선택적으로 [스위치 또는 일반 버튼] · [케밥]. 제목 아래 선택적 보조 줄 = 연결 상태 · 날짜 · 기타 설명. 기준은 스킬 탭 상세(제목 + 오른쪽 토글·케밥)에 제목 왼쪽 아이콘을 더한 형태다. 본문(내용)은 바꾸지 않는다 | “플러그인 페이지의 모든 우측 패널은 상단 영역은(컨텐츠×) 스킬 탭의 우측 패널을 레퍼런스로 하라. 단 스킬 탭의 우측 패널에서 타이틀 좌측에 아이콘를 배치할 것이 완성형이다. 이것을 텝플릿화하여 모두 이것을 사용하도록. …” | 사용자 (2026-11-30) | ACTIVE | — |
+| D-024 | 연결 상태 점 색: 초록 = `connected`·`enabled` · 노랑 = `pending`·`needs-auth` · 빨강 = `failed`(어느 세션 관측이든) · 회색 = `disabled`·`configured`·`installed`. 우선순위 빨강 > 노랑 > 초록 > 회색. 카드(D-021)와 상세 보조 줄(D-023)이 같은 규칙(`connectionTone`)을 쓴다 | “각 카드항목 및 우측 패널 본문 보조타이틀에서 빨간색 노란색 초록색으로 연결 상태를 표시해야함. 이전에 구현됐었는데, 우측 패널 핸드오프에서 제거됨.” 회색·`needs-auth`=노랑은 설계자 기본값. 실측상 제거 커밋은 0333 `f4045e3b` | 사용자 + 설계자 | ACTIVE | 0337 D-004에서 이관 |
+| D-025 | 구조는 탑다운이다 — 공통(`shared/ui`): 우측 패널 호스트·슬롯·열림 전환(D-018)과 펼침 영역(D-019). 플러그인 라우팅 전용(`features/skills`): 상세 헤더 템플릿(D-023)·연결 상태 점(D-024). transcript는 플러그인 템플릿을 쓰지 않는다 | “해당 템플릿은 플러그인 라우팅 내에서만 유효한 것이다. Transcript에서 사용되는 것과 구분할 것. 구조화를 탑다운으로 해야한다. E.g., 기본 레이아웃 및 스무스 렌더링을 탑으로, 하위 라우팅 페이지에서는 각 페이지 성격에 맞게 공통화 등” | 사용자 (2026-11-30) | ACTIVE | — |
+| D-026 | 0284의 하네스 단위 토글 잠금(D-007~D-011)을 폐기한다 — 토글 하나를 누르면 그 토글만 진행 중(비활성)으로 보이고, 같은 하네스의 다른 토글은 그대로 조작할 수 있다. 쓰기 중 목록 새로고침을 미루는 내부 순서는 데이터 정합성을 위해 유지한다(화면 표시 없음) | “해당 구현과 관련된 것들은 이미 폐기되었다. Mcp 개별 관리, rw 동기화를 위한 장치였는게 앞의 요구사항이 폐기되었으니 후속의 요구사항들도 당연히 폐기되어야 하는것” | 사용자 (2026-11-30) | ACTIVE | 0284 D-007·D-008·D-009·D-010·D-011 · §25-I 판정(잠금 유지) 대체 |
+| D-027 | 플러그인 라우팅 카드(MCP·내장·네이티브 플러그인 행)의 토글 왼쪽 연결 상태 점을 없앤다 — 카드 조작부는 [하네스 로고(같은 항목이 두 하네스일 때)][토글]뿐이다. 상세 보조 줄의 점은 그대로 | “플러그인 페이지에서 각 카드항목의 토글 스위치 좌측 배치된 연결상태 공 표시를 제거할 것” | 사용자 2026-11-30 | ACTIVE | D-021·D-024의 카드 점 부분 |
+| D-028 | 플러그인·MCP 항목 상세(네이티브 플러그인·네이티브 MCP·사용자 MCP·내장)의 보조 줄에 하네스 이름(claude·opencode) 글을 두지 않는다. 본문 하단의 [하네스 · 점 · 상태 · 토글] 줄도 없앤다(보조 줄과 중복) — 본문에는 다음 입력 적용·제한 사유·재시도·세션 관측만 남는다 | “우측 패널에서 claude, opencode 메타 설명 제거” · “‘claude <공> 실행 미확인’ … 서브타이틀(메타) 및 본문 하단에 두 번 … 본문 하단것은 제거하라” | 사용자 2026-11-30 | ACTIVE | D-023 상세 보조 줄의 하네스 글 |
+| D-029 | 토글할 수 있는 상세는 머리 오른쪽에 [토글][케밥] 순으로 둔다(스킬 상세와 같은 배치). 같은 항목이 두 하네스면 토글마다 하네스 로고를 붙인다(카드와 같은 형태). 네이티브 상세의 ‘설정 위치 열기’ 버튼은 케밥 메뉴 항목 ‘폴더에서 보기’(스킬 탭 `skills.detail.showInFolder` · 폴더 아이콘)로 옮기고, 열 수 없는 항목(`canOpen=false`)이면 그 항목은 비활성이다. 사용자 MCP 케밥은 기존(편집·제거). 내장은 메뉴 항목이 없어 케밥 없이 [토글][인증 조작] | “토글 스위치는 케밥 버튼 추가하고, 케밥 버튼의 좌측에 배치. 토글 스위치는 토글 가능한 모든 플러그인 라우팅 페이지 하위 항목들이다” · “설정위치파일열기 버튼은 케밥 버튼 하위로 이동하라. 메뉴 이름은 스킬탭에서 참조할 것” | 사용자 2026-11-30 + 설계(내장 케밥 생략 — 메뉴 항목 0) | ACTIVE | — |
+| D-030 | 카드를 눌러 우측 패널이 열리면 그 카드가 선택 표시(`aria-pressed=true` · 선택 배경 `bg-fill-uncontained-active`)를 갖는다 — 스킬·MCP·내장·네이티브 행 모두. 지금은 네이티브 행(Claude·OpenCode 플러그인·MCP)에 선택 표시가 없다 | “카드 항목은 클릭시 우측 패널이 전개될때, 클릭된 표시가 나야 함. 현재 스킬 탭만 준수하고 있음” | 사용자 2026-11-30 | ACTIVE | — |
+| D-031 | 플러그인 라우팅 상세 머리는 2행 3열이다 — 1열 아이콘·3열 [토글][케밥]은 두 행을 합친 칸에서 세로 가운데 · 2열 1행 제목 · 2열 2행 보조 줄(설명·메타·연결 상태) | “아이콘 배치 우측에 타이틀 … 아이콘은 타이틀, 서브타이틀 2개 라인을 합친 형태의 공간으로 할당하고 가운데 정렬. 우측에 정렬된 토글 스위치 및 케밥버튼도 … 2행 3열인데 1열과 3열은 1행으로 병합된 형태” | 사용자 2026-12-01 | ACTIVE | D-023 제목 줄(아이콘+제목) |
+| D-032 | 상세 보조 줄의 연결 상태 점·글은 토글과 같은 상태를 말한다 — 토글이 꺼지면 회색 점 + ‘비활성화’, 켜지면 연결 실패·인증 필요·연결 중이면 그 색·글, 그 밖이면 초록 점 + 연결 상태 글(연결됨·활성화 — 실행 미확인·설치됨은 ‘활성화’) | “토글스위치에 따라 공이 활성화 비활성화로 표시되어야 하는데 … 동기화 되지 않는다” | 사용자 2026-12-01 | ACTIVE | D-024의 상세 점 색(상태 원천) |
+| D-033 | 상세 본문에 ‘다음 입력에 적용 (N개 세션)’과 세션별 관측 줄(`<세션 ID> 비활성화` 등)을 두지 않는다 — 본문에는 제한 사유·재시도만 남는다 | “‘다음 입력에 적용 (1개 세션)’ 및 아래에 ‘<세션 아이디> 비활성화’ … 필요없다. 모두 제거하라” | 사용자 2026-12-01 | ACTIVE | D-028 본문 남는 항목 |
+| D-034 | Orcinus orca가 관리하는 MCP(사용자 MCP·내장 서비스)는 하네스별 토글 대신 토글 1개로 전역 관리한다 — 켜짐 = 모든 하네스 항목이 켜짐, 누르면 반대 값을 각 하네스 항목에 쓴다(이미 그 값인 항목·바꿀 수 없는 항목은 건너뜀). 카드와 상세 머리 모두 로고 없는 토글 1개 | “mcp 탭의 카드항목에 클로드, 오픈코드 각각 토글 위치를 할당하고 있는데 구분 없애라 1개로 전역 관리다” | 사용자 2026-12-01 + 설계(내장 서비스도 같은 관리 경로라 함께) | ACTIVE | D-021·D-029의 “두 하네스면 로고로 구분” |
+| D-035 | 노란 점 = 켜져 있지만 인증이 안 된 상태(‘인증 필요’). ① 사용자 MCP — 켜짐 + 인증 변수 이름(`authEnvKey`)은 있는데 저장된 값이 없음(`hasAuth=false`) ② 네이티브·관리 MCP — 켜짐 + 하네스가 `needs-auth`를 알림(세션 관측 포함, 기존 D-032) ③ 내장 서비스 — 인증이 필요한데(로그인 프리 아님) 인증 이력이 없음(`none`). 로그인 프리 서비스는 연결 상태를 따르고, 호스트 연결 정보가 없으면 초록 ‘연결됨’(글과 맞춤) | “Mcp의 경우 활성화 하더라도 인증이 안되면 공을 노란색으로 … 노란색 상태에 대해 다른 카드항목들도 적용” | 사용자 2026-12-01 + 설계(③ 내장의 기준 · 로그인 프리 글·색 일치) | ACTIVE | D-024 내장 `none` 회색 · D-032 켜짐 분기 |
 
 ### 갱신 메모
 
@@ -73,6 +92,11 @@
 - ΔV3: 새 결정 없음 — D-011(기본 폭)·D-014(산출물 A2)를 검증·규칙 칸에 맞춘 정정. **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-011↔VP-01′ · D-014↔EP-4″ ⑨·VP-20′.
 - **ΔV2 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-011↔AC4′·AC5 · D-012↔AC2′ · D-013↔AC3′ · D-014↔AC14 · D-015↔AC7′ · D-004↔AC6·AC8. D-003·D-006은 SUPERSEDED라 대조 대상 아님.
 - ΔV4 추가 결정: D-016. **ΔV4 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-016↔AC15 · D-004↔AC6(뒤로 버튼은 깊이 > 1에서만 — 회귀) · D-014↔AC15 닫힌 패널 분기(같은 예외 규칙). AC 분모 14 → 15.
+- ΔV5 추가 결정: D-017(사용자 결정 변경 — 50ms 예산 이연). **ΔV5 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-017↔AC13′ · D-009·D-010↔AC13′(동시 재배치·가시 전환 규칙 유지 — 판정에서 빠지는 것은 장기 작업 수뿐). AC 분모 15 그대로.
+- ΔV9 추가 결정: D-035(사용자 요구 2026-12-01, §28). **ΔV9 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-035↔AC33.
+- ΔV8 추가 결정: D-031~D-034(사용자 정정 2026-12-01, §27) · 대체: D-023 제목 줄 → D-031 · D-024 상세 점의 원천 → D-032 · D-028 본문 항목 → D-033 · D-021·D-029 하네스별 토글 → D-034. **ΔV8 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-031↔AC29 · D-032↔AC30 · D-033↔AC31 · D-034↔AC32.
+- ΔV7 추가 결정: D-027~D-030(사용자 요구 변경, §26) · 대체: D-021·D-024의 카드 점 → D-027 · D-023의 상세 보조 줄 하네스 글 → D-028. **ΔV7 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-027↔AC25 · D-028↔AC26 · D-029↔AC26·AC27 · D-030↔AC28 · D-024(상세 점)↔AC23 유지.
+- ΔV6 추가 결정: D-018~D-025(사용자 요구 보완, §25 · §25-I). **ΔV6 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-018↔AC16·AC17·AC18 · D-019↔AC19 · D-020↔(배치 — AC 없음) · D-021↔AC20 · D-022↔AC21 · D-023↔AC22 · D-024↔AC23 · D-025↔AC22(템플릿 위치)·AC18 · D-011↔AC17(세션 폭·200ms 유지) · D-002↔AC17(세션 이동 시 재열림 없음 유지) · 0284 D-007·D-010↔(토글 잠금 표시 유지 — §25-I 판정). AC 분모 15 → 24(D-026↔AC24 포함).
 
 ## 4. 요구 비판적 검토
 
@@ -150,7 +174,7 @@
 | R-R1 | AT-R1 / AC10 | 확대·복원·확대 중 닫기·초점 복귀·산출물 뷰어 복사/저장은 회귀 없다 | 기존 테스트 green(스택 맨 위 화면에 대해) | `ResizableSidePane` · `ArtifactViewer` |
 | R-11 | AT-11 / AC11 | 열기·닫기·모드 폭 변경·도중 반전에서 패널과 transcript의 공통 경계가 매 프레임 함께 움직인다. 빈 띠·겹침·한 프레임 늦은 재배치 0회 | Electron `pairedWidth`. 같은 프레임에 두 DOMRect를 측정(§10-A) | ChatTile → 공통 프레임·transcript |
 | R-12 | AT-12 / AC12 | 타일·상세·아티팩트의 push와 pop/pop-to가 서로 반대 방향으로 부드럽게 진행된다. 프레임은 유지되고 도착 화면만 조작할 수 있다 | Electron `depthMotion`. 중간 위치, 포커스·Escape, 빠른 뒤로, 세션 교체, 축소 모션 | 사용자 진입점 → 패널 스택 → 콘텐츠 층 |
-| R-13 | AT-13 / AC13 | 앱 전체의 가시 상태 전환을 소유자별로 열거하고 공통·개별 구현에서 순간 교체되는 경로를 수정한다 | §10-A 적용표에서 경로별 동작과 실제 표시 증거를 대조. 열린 항목을 둔 채 앱 전체 적용 완료로 판정하지 않는다 | 페이지·셸 → 공통 UI 또는 기능 컴포넌트 |
+| R-13 | AT-13 / AC13 → **AC13′(ΔV5 §24 — 50ms 예산 이연)** | 앱 전체의 가시 상태 전환을 소유자별로 열거하고 공통·개별 구현에서 순간 교체되는 경로를 수정한다 | §10-A 적용표에서 경로별 동작과 실제 표시 증거를 대조. 열린 항목을 둔 채 앱 전체 적용 완료로 판정하지 않는다 | 페이지·셸 → 공통 UI 또는 기능 컴포넌트 |
 | R-14 | AT-14 / AC14 (ΔV2) | 산출물 카드 열기의 성공·미지원·실패·결과 전 세션 전환·늦은 응답·연속 클릭에서 패널 상태와 대상 세션이 §20-E 표대로다 | §20-B AC14 | 카드 → `openArtifactViewer`(세션 key 고정) → 결과 → `rightPanelStore.navigate(artifact)` |
 | R-15 | AT-15 / AC15 (ΔV4) | 패널 머리에 보이는 뒤로 버튼은 깊이 > 1일 때 정확히 1개다. 백그라운드·서브에이전트 상세는 들어온 순서대로 뒤로 간다(카드 → 직전 화면, 목록 → 목록) | §23-B AC15 | transcript 카드·목록 항목 → `chatActions`/선택 → `rightPanelStore.navigate`(상세 층) → `RightPanelFrame` → 타일 머리 |
 
@@ -200,7 +224,7 @@
 | VP-16 | R-R1 ↔ AT-R1 | REGRESSION | 확대·뷰어 | `TilePanel.detail.test.ts`(초점 복귀 단언 유지 · 파일명 바뀌면 이관) · `ArtifactViewer.actions.test.ts` · `ResizableSidePane` 테스트 green | not selected | 0 — 내용 컴포넌트 비변경 |
 | VP-17 | R-11 ↔ AT-11 | REQUIRED | ChatTile → 패널 경계와 transcript | `pairedWidth`의 실제 경계 좌표와 읽던 글줄·하단 고정 | transcript 폭만 마지막에 바꾸면 중간 프레임 실패 | EP-7 |
 | VP-18 | R-12 ↔ AT-12 | REQUIRED | 스택 → 패널 콘텐츠 전환 | `depthMotion`에서 정방향·역방향·빠른 역전·축소 모션 | 즉시 교체로 되돌리면 중간 위치 표본 누락으로 실패 | EP-8 |
-| VP-19 | R-13 ↔ AT-13 | REQUIRED | 각 화면 진입 → 공통 또는 기능 소유 뷰 | 앱 경로·전환별 소유자 및 관측 결과(§10-A). 공용 구현은 실기와 소비 화면 연결 증거를 재사용 | 공통 구현을 우회하는 화면은 해당 경로의 독립 증거 필요 | EP-9 |
+| VP-19 | R-13 ↔ AT-13 | REQUIRED → **SUPERSEDED**(ΔV5 VP-19′, §24-C) | 각 화면 진입 → 공통 또는 기능 소유 뷰 | 앱 경로·전환별 소유자 및 관측 결과(§10-A). 공용 구현은 실기와 소비 화면 연결 증거를 재사용 | 공통 구현을 우회하는 화면은 해당 경로의 독립 증거 필요 | EP-9 |
 
 ### 현재 변경의 운영 gate
 
@@ -591,7 +615,7 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs \
 
 | 기존 pair | 직접 oracle와 입력 | 소거·치환 시 기대하는 실패 |
 |---|---|---|
-| VP-19 / AC13·EP-9·§10-A | `check-right-panel.mjs`의 두 `long-task-observation` 모두 durations 빈 배열. `check-right-panel.test.mjs`는 예산 실패, 브라우저 오류, 한 모드에서 빠진 측정을 거부한다. 20개 소유자·33개 표면의 기존 단독 변이 기록 유지 | 한 모드의 관측 창에 장기 작업을 한 번 발생시키면 해당 행 `ok:false`와 전체 exit 1이 나온다. 기존 probe의 각 조작·윈도·프레임 표본 삭제를 허용하지 않는다 |
+| VP-19 / AC13·EP-9·§10-A (ΔV5에서 VP-19′로 대체 — 예산 단언은 §24) | `check-right-panel.mjs`의 두 `long-task-observation` 모두 durations 빈 배열. `check-right-panel.test.mjs`는 예산 실패, 브라우저 오류, 한 모드에서 빠진 측정을 거부한다. 20개 소유자·33개 표면의 기존 단독 변이 기록 유지 | 한 모드의 관측 창에 장기 작업을 한 번 발생시키면 해당 행 `ok:false`와 전체 exit 1이 나온다. 기존 probe의 각 조작·윈도·프레임 표본 삭제를 허용하지 않는다 |
 | VP-17 / AC11·EP-7, VP-18 / AC12·EP-8 | `pairedWidth-*`, `depth-*`: 같은 프레임의 공통 경계/host 오차 ≤1px, 같은 글·블록의 읽기 이동 및 하단 ≤2px. 일반 중간값·실측 중 반전, 축소 즉시 도달, 도착 층 단독 조작, native drag와 세션 교체 | 기존 host 폭 고정·스냅 변이에서 경계 또는 중간 프레임 검사 red. Chrome 실기에서 읽는 위치, 하단, 역전 중 출발·도착 상태를 따로 확인 |
 | VP-17·19의 제품 하위 경로 | `TranscriptViewport.prepend.test.ts`의 실제 TanStack ref→observer에서 warm 52→RO 69, DOMRect 0회. 가시 cold(pin) 실측 71, 호출 1회를 유지한다. 새 경로는 cold overscan에서 추정값과 다른 RO 실측값, 가변 폭, 동일 key 재마운트 및 늦은 이전 노드 통지를 입력한다 | cold 잠정값을 캐시에 실제값처럼 쓰기, 첫 RO 갱신 누락, 등록/노드 검사 제거를 각각 검출한다. observer 부재·누락 border-box, active anchor/복원, pin과 읽는 위치에서 강제 추정값을 쓰는 변이가 정확한 치수·초점·글줄 검사에서 실패해야 한다 |
 
@@ -687,6 +711,439 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs \
 - 운영 gate: §7-A의 app subtree gate 전부 + `xvfb-run -a node scripts/check-right-panel.mjs`(VP-27 · 기존 lifecycle). §22 AC13 재구현과 같은 통합 SHA에서 측정한다.
 - 다음 주체는 Codex(r1.3)다. 이 설계 턴은 독립 검증 횟수(0)와 라운드(1)를 바꾸지 않는다.
 
+## 24. ΔV5 — 50ms 예산 이연 (사용자 결정)
+
+**판정: 사용자 결정 변경이다 — AC13의 렌더러 50ms 예산은 이 handoff에서 판정하지 않고, 휠 처리·컴포지터 렌더링 전환 뒤 새 handoff에서 다시 시도한다.** 가시 전환의 소유자별 열거·순간 교체 제거(§10-A)와 패널 기능·산출물·표면 관측은 그대로다. 새 구현 의무는 0이다 — 규범 변경만이고 구현 턴 없이 verify로 간다. 기준 트리는 r1.3 구현(좌표 — 검증자 기입)이다.
+
+### 24-A. 요구 원문 ↔ 이관 기준선
+
+| 사용자 원문 (2026-11-28~29) | 이 절의 처리 |
+|---|---|
+| “추후 렌더러가 repaint를 수행하는 케이스를 없앨것이다. Main thread에 의한 repaint 요소를 제거하고 마우스휠에 의한 이벤트 렌더링 요소를 제거할 것이다. 컴포지터 렌더링 스레드에 의해서만 다시 그리기가 수행되도록 css 요소도 변경할 것이다.” | 새 handoff의 방향 — 이 handoff 비범위 |
+| “331 332에서 만족하지 못하는 부분은 추후 휠처리및 컴포지터 렌더링으로 전환 후 다시 시도하겠다. Plan및 index에 업데이트하라” | D-017 · AC13′ · INDEX `## 새 handoff 후보` 0332 행 |
+
+이관 기준선은 r1.3 `check-right-panel.mjs` 기록이다 — 130건 중 129 · 일반 모션 장기 작업 1건 52ms · 축소 0건. 그 1건은 `resize-persistence`(키보드 폭 저장)에서 시작해 `mode-width-work`(Code→Work, 폭 360)까지 걸친다. 이 검사는 작업 길이만 남기고 LoAF·트레이스를 남기지 않아 원인(폭 전환의 프레임별 레이아웃인지, 모드 전환의 렌더·레이아웃인지)은 미분해다 — 새 handoff가 먼저 잰다.
+
+### 24-B. 결정과 AC
+
+D-017은 §3 Decision Ledger에 있다.
+
+**AC13′** (CHANGED — AC13 대체): 앱 전체의 가시 상태 전환을 소유자별로 열거하고 공통·개별 구현에서 순간 교체되는 경로가 없다 — §10-A 적용표의 경로별 동작과 실제 표시 증거가 맞는다(열린 항목을 둔 채 완료로 판정하지 않는다, R-13 그대로). `check-right-panel.mjs`는 두 모드 × 65 측정을 모두 내고, `long-task-observation` 2건을 뺀 128건이 `ok`다. `long-task-observation`은 모드마다 1건씩 `durations`를 기록하고 판정하지 않는다.
+
+| 항목 | 값 |
+|---|---|
+| 검증 수단 | `cd app && xvfb-run -a node scripts/check-right-panel.mjs > panel.log` → 저장소 루트에서 `node docs/handoff/0332-right-panel-global-depth/evidence/dv5/judge-without-budget.mjs app/panel.log` → `ok:true`·exit 0. §10-A 소유자·표면 좌표는 VP-19 그대로 |
+| 판정 도구 | 바뀌지 않은 `passesRightPanel`(`check-right-panel.mjs`)에 `long-task-observation` 두 행만 `ok`로 받아들인 사본을 넣는다. 그 행이 모드마다 정확히 1건이고 `durations`가 양의 유한 수 배열인지는 도구가 따로 본다 |
+| `check-right-panel.mjs` 종료 코드 | 판정이 아니다 — 장기 작업이 남으면 1이다. exit 3(Electron 없음)은 미판정이다 |
+| 프로덕션 도달 경로 | AC13과 같다 — 페이지·셸 → 공통 UI 또는 기능 컴포넌트 |
+
+- §22-D 4의 완료 조건 "일반·축소 각각 50ms 이상 renderer 작업 0건, 130/130, exit 0"은 위 판정으로 대체된다. §22-B의 행 높이 경로 변경(구현됨)은 그대로다.
+- AC 분모는 15 그대로다(AC13 → AC13′).
+
+### 24-C. V 변경 (ΔV5)
+
+- 기준 V: 0332 V1 + ΔV1~ΔV4. 변경 수준: R — 이후 verify 2회 동안 R-13·AT-13 범위에서 확장 창이 다시 열린다.
+- `SUPERSEDED` 이관: VP-19 → VP-19′. §10-A 소유자·표면 좌표와 20개 소유자·33개 표면 단독 변이 기록은 그대로 옮긴다. 빠진 단언(두 `long-task-observation`의 `durations` 빈 배열)은 INDEX `## 새 handoff 후보` 0332 행으로 간다.
+
+| Node | 레벨 | 계약 | provenance | 기준선 출처 |
+|---|---|---|---|---|
+| R-13 · AT-13 | R · AT | AC13′ — 가시 전환 소유자별 적용, 장기 작업은 관측 | CHANGED | ΔV1 §7·§10-A · §22 |
+
+| Pair | left ↔ right | requiredness | production path | 직접 evidence oracle | 선택적 적대 증거 | §10 |
+|---|---|---|---|---|---|---|
+| VP-19′ | R-13 ↔ AT-13 | REQUIRED (CHANGED — VP-19 대체) | 각 화면 진입 → 공통 또는 기능 소유 뷰 → `check-right-panel.mjs` 기록 → 판정 도구 | ① VP-19의 §10-A 소유자·표면 좌표 ② `check-right-panel.mjs` + `evidence/dv5/judge-without-budget.mjs` `ok:true` ③ `check-right-panel.test.mjs` `requires every measurement in both motion modes` | required — (a) 도구 민감도: `surface-toast-open` `ok:false` · 축소 모드 `long-task-observation` 누락 · `durations` 문자열 → 각각 `ok:false` (b) 원본과의 차: r1.3 기록에서 원본 `passesRightPanel` false · 도구 true(남은 것은 일반 모드 `durations:[52]`뿐) | EP-9(비변경) · EP-12 |
+
+### 24-D. §10 EP-12 — 판정에서 빠지는 행과 대신하는 검사
+
+검색 `rg -n -H 'long-task-observation' app/scripts/check-right-panel.mjs app/scripts/right-panel/probe.tsx docs/handoff/0332-right-panel-global-depth/evidence/dv5/judge-without-budget.mjs` → 7줄 · `site_census.mjs` 자리 5 · 제외 2(도구 `:7` 주석 · `:41` 오류 문구) · 미분류 0.
+
+| 자리 | 규칙 | 직접 oracle |
+|---|---|---|
+| `probe.tsx:455~456` 행 `ok: longTasks.length === 0` | 판정에서 빠지는 유일한 조건(`durations`는 관측) | 24-C (b) — 원본 false · 도구 true |
+| `check-right-panel.mjs:28` 필수 측정 이름 | 모드마다 그 행이 있어야 한다 — 유지 | 24-C (a) 축소 모드 누락 → red |
+| 도구 `:32` 행 선택 · `:36` 모드당 1건 · `:48` 그 행만 `ok`로 받음 | 다른 행의 `ok:false`는 그대로 실패시킨다 | 24-C (a) 표면 실패 → red · `durations` 형식 오류 → red |
+
+- **선언 경계** — ① 장기 작업 수·길이는 판정하지 않는다. 늘어도 이 handoff는 막지 않으며, 24-A 기준선이 새 handoff의 출발점이다. ② `check-right-panel.test.mjs` `propagates budget, measurement and browser failures`의 예산 부분은 스크립트 단위 시험으로 그대로 돈다(코드 불변) — AC13′ 판정에는 쓰지 않는다. ③ 장기 작업 원인 분해(LoAF·트레이스)는 이 검사가 남기지 않는다.
+
+### 24-E. 인계
+
+- 규범 변경만 — 구현 없음. 다음 주체는 Claude(verify)이고 INDEX 상태는 `impl/IMPL_DONE`이다. 이 설계 턴은 독립 검증 횟수(0)와 라운드(1)를 바꾸지 않는다.
+- 운영 gate는 §7-A 그대로다 — ΔV5는 `app/` 코드를 바꾸지 않는다.
+- 설계 턴 관측: r1.3 `check-right-panel.mjs` 기록 130건에 도구를 적용하면 `ok:true`다(원본 false). verify는 대상 커밋에서 다시 실행한다.
+
+## 25. ΔV6 — 모든 우측 패널과 도구 카드·그룹의 공통 전환 (사용자 요구 보완)
+
+**판정: 사용자 요구 보완이다 — 라우팅 페이지 우측 패널 3개와 transcript 도구 카드·그룹 5개가 순간 교체로 남아 있어 D-010·§10-A EP-9의 앱 전체 적용이 닫히지 않았다.** 사용자는 이것을 공통 항목으로 지정하라고 했다(D-018·D-019). 보류(2026-11-29 “0335 먼저”) 중인 handoff에 사용자 지시(2026-11-30)로 범위를 한정해 더한다 — verify 1의 PLAN_GAP D-2·D-3·BLOCKING D-1은 기존 보류대로 재개 때 닫는다(25-H 겹침 표). 기준 트리 `f886fb82`.
+
+### 25-A. 요구 원문
+
+| 사용자 원문 (2026-11-30) | 처리 |
+|---|---|
+| “오픈코드/클로드워크모드 transcript의 도구카그(그룹)에 대해 트랜지션(스무스 렌더링) 적용이 모두 되었는지?” (첫 턴) | 25-B 실측 → D-019 · AC19 |
+| “트랜지션: 331/332 중 적절한 곳을 선택하여 handoff-plan/impl.” | D-020 |
+| “또한 모든 우측패널은 트랜지션(스무스 렌더링) 되어야 함. 플러그인/아티팩트 등 라우팅 페이지의 우측패널도 모두 적용되어야 함. 공통 항목으로 지정하면 모든 파생 라우팅 페이지(+세션)에서 이런 수고를 할 필요가 없다.” | D-018 · AC16~AC18 |
+
+### 25-B. 실측
+
+| 대상 | 검색 | N | 의미 |
+|---|---|---|---|
+| 우측 패널 호스트 | `rg -n 'data-side-pane-host=' app/src/renderer/src -g '!*.test.*' -g '!*.testfixture.*'` | 4 | 라우팅 페이지 3(`ArtifactsView.tsx:97` · `ExtensionsCatalogView.tsx:117` · `SchedulesScreen.tsx:134`) + 세션 1(`ChatTile.tsx:118`) |
+| 라우팅 페이지 패널 마운트 | 같은 세 파일의 `{viewer && (` · `{detail && selection.selectedId && (` · `{selected && (` | 3 | 조건부 마운트 — 열기·닫기·항목 교체가 순간이다. 세션 프레임만 `transition-[width,opacity]`(`RightPanelFrame.tsx:220`) |
+| transcript 도구 펼침 | `rg -n 'aria-expanded=\{' app/src/renderer/src/features/chat/harnesses/claude/transcript app/src/renderer/src/features/chat/harnesses/opencode/transcript -g '!*.test.*'` | 7 | 전환 있음 2(Claude `ToolCard.tsx:177`·`ToolGroup.tsx:51`) · 순간 4(`WorkActivity.tsx:89`·`WorkToolTimeline.tsx:48`·OpenCode `ToolCard.tsx:69`·`ToolGroup.tsx:63`) · 도구 아님 1(OpenCode `AskExchange.tsx:19`) |
+| Claude Code 그룹 | `ToolGroup.tsx:88~92` | 1 | 전환은 있으나 닫힌 뒤에도 본문이 마운트·포커스 가능(`inert` 없음) |
+
+### 25-C. 결정과 AC
+
+D-018~D-020은 §3 Decision Ledger에 있다. AC 분모 15 → 19.
+
+| AC | 동작 기준 | 검증 수단 | 프로덕션 도달 경로 |
+|---|---|---|---|
+| AC16 | 라우팅 페이지 3곳에서 항목을 열면 패널 슬롯 폭이 0에서 패널 폭으로 200ms 전환되고(첫 프레임 0 → 다음 프레임 W), 닫으면 W→0으로 전환되는 동안 내용이 남아 있다가(`inert`) 전환 뒤 사라진다. 열린 채 다른 항목을 고르면 새 내용이 `animate-surface-in`으로 등장한다. 축소 모션은 즉시 최종 상태 | `SidePaneSlot.interaction.test.ts`(신규) · 페이지 3곳 렌더 테스트(신규 — 패널이 `[data-side-pane-slot]` 안에 있다) | 페이지 → `SidePaneHost` → `SidePaneSlot` |
+| AC17 | 세션 `RightPanelFrame`의 열기·닫기·준비 프레임·축소 모션 동작이 공통 `useSidePaneOpenTransition`으로 옮겨진 뒤에도 같다 | `useSidePaneOpenTransition.test.ts`(신규 — 열기 2프레임·닫기·도중 반전·축소) · `rightPanelFrameState.test.ts` 회귀 · `check-right-panel.mjs`(Electron — CI·사람) | ChatTile → RightPanelFrame → 공통 훅 |
+| AC18 | `data-side-pane-host`를 공통 호스트(`shared/ui/SidePaneHost.tsx`)와 세션(`ChatTile.tsx`) 밖에서 쓰면 테스트가 실패한다(fail-closed) — 새 라우팅 페이지는 호스트를 써야 통과 | `sidePaneHost.guard.test.ts`(신규 — 트리 스캔 + 일부러 만든 위반 문자열 red) | 소스 트리 |
+| AC19 | 도구 카드·그룹 5곳(Claude Code 그룹 · Work 활동 · Work 도구 행 · OpenCode 도구 카드 · OpenCode 탐색 그룹)을 펴면 `[data-collapsible="open"]` 안에 본문이 있고, 접으면 `closing`(본문 유지·`inert`) → 전환 끝(`transitionend` 자기 요소 `grid-template-rows` · `transitioncancel` · 300ms 시한 중 먼저) 뒤 본문 해제·`closed`. 축소 모션은 즉시 해제 | `Collapsible.interaction.test.ts`(신규) + 컴포넌트 5곳 렌더 테스트 | 각 transcript 블록 → `Collapsible` |
+
+### 25-D. V 변경 (ΔV6)
+
+- 기준 V: 0332 V1 + ΔV1~ΔV5. 변경 수준: R — 이후 verify 2회 동안 R-16~R-19 범위에서 확장 창이 열린다.
+
+| Node | 레벨 | 계약 | provenance | 기준선 출처 |
+|---|---|---|---|---|
+| R-16 · AT-16 | R · AT | AC16 라우팅 페이지 패널 전환 | NEW | D-018 |
+| R-17 · AT-17 | R · AT | AC17 세션 프레임 공통 훅 | NEW | D-018 |
+| R-18 · AT-18 | R · AT | AC18 호스트 가드 | NEW | D-018 |
+| R-19 · AT-19 | R · AT | AC19 도구 카드·그룹 펼침 전환 | NEW | D-019 |
+| MD-05 · UT-05 | MD · UT | `useSidePaneOpenTransition` 위상(닫힘·준비·열림·닫는 중) | NEW | `RightPanelFrame.tsx:113~134`에서 추출 |
+| MD-06 · UT-06 | MD · UT | `Collapsible` 마운트·해제 규칙 | NEW | 0326 EP-16 규칙의 공통화 |
+| R-11 · AT-11 | R · AT | 세션 프레임과 transcript 동시 재배치 | INHERITED | ΔV1 |
+
+| Pair | left ↔ right | requiredness | production path | 직접 evidence oracle | 선택적 적대 증거 | §10 |
+|---|---|---|---|---|---|---|
+| VP-28 | R-16 ↔ AT-16 | REQUIRED | 페이지 → SidePaneHost → SidePaneSlot → 패널 | AC16 좌표 | required — 페이지 하나를 옛 조건부 마운트로 되돌리면 그 페이지 렌더 테스트 red(자리마다) | EP-13 |
+| VP-29 | R-17 ↔ AT-17 · MD-05 ↔ UT-05 | REQUIRED | RightPanelFrame → 공통 훅 | AC17 좌표 | required — 훅의 준비 프레임(`ready`) 제거 → 열기 첫 프레임 폭 W로 red | EP-14 |
+| VP-30 | R-18 ↔ AT-18 | REQUIRED | 소스 트리 → 가드 | `sidePaneHost.guard.test.ts` | required — 허용 목록에 없는 파일 문자열을 넣은 입력이 red | EP-13 ④ |
+| VP-31 | R-19 ↔ AT-19 · MD-06 ↔ UT-06 | REQUIRED | transcript 블록 → Collapsible | AC19 좌표 | required — 컴포넌트 하나를 옛 `{open && …}`로 되돌리면 그 컴포넌트 테스트 red(자리마다) · `transitionend` 대상 거름 제거 → 자식 이벤트로 해제되는 입력 red | EP-15 |
+| VP-32 | R-11 ↔ AT-11 | REGRESSION | ChatTile → 공통 프레임·transcript | `check-right-panel.mjs` `pairedWidth`(Electron — 이 환경은 exit 3, CI·사람) | — | EP-14 |
+
+### 25-E. §10 EP-13~EP-15
+
+**EP-13 · 라우팅 페이지 우측 패널 (D-018).** 검색 25-B 1행 → 4줄 · 자리 3(라우팅 페이지) · 제외 1(`ChatTile.tsx:118` — 세션 프레임, EP-14).
+
+| 자리 | 규칙 | 직접 oracle |
+|---|---|---|
+| ① `ArtifactsView.tsx:97·196` | `<SidePaneHost pane={viewer ? <ResizableSidePane…/> : null} paneKey={viewerKey}>` | `ArtifactsView.render.test.ts`(신규) — 뷰어가 `[data-side-pane-slot] [data-artifact-catalog-viewer]` |
+| ② `ExtensionsCatalogView.tsx:117·210` | 같음(`ExtensionDetailPane`) | `ExtensionsCatalogView.interaction.test.ts`(갱신) — 상세가 슬롯 안 |
+| ③ `SchedulesScreen.tsx:134·229` | 같음(`DetailSidePane`) | `SchedulesPage.render.test.ts`(갱신) — 상세가 슬롯 안 |
+| ④ 가드 | `data-side-pane-host=` 문자열은 `shared/ui/SidePaneHost.tsx` 1 · `features/chat/components/ChatTile.tsx` 1만 허용, 그 밖·개수 변화는 red | AC18 |
+
+**EP-14 · 공통 열림 전환 (D-018 · MD-05).**
+
+| 자리 | 규칙 | 직접 oracle |
+|---|---|---|
+| ① `shared/hooks/useSidePaneOpenTransition.ts`(신규) | 열기: 첫 렌더 `displayed=false`(폭 0) → rAF 뒤 `true` → 200ms 뒤 `open` · 닫기: 즉시 `displayed=false` → 200ms 뒤 `closed` · 닫는 중 다시 열기: 준비 프레임 없이 역전 · 축소: 즉시 | `useSidePaneOpenTransition.test.ts` 4입력 |
+| ② `RightPanelFrame.tsx:113~134` | 인라인 상태기계를 ①로 바꾼다. `framePhase`·`PANEL_TRANSITION_MS`는 `shared/hooks`로 옮기고 `rightPanelFrameState.ts`가 다시 내보낸다 | AC17 · VP-32 |
+| ③ `shared/ui/SidePaneSlot.tsx`(신규) | ①을 쓰고 폭은 안쪽 내용의 실측 폭, 열고 닫는 동안만 `transition-[width,opacity]`(드래그·창 크기 변화는 즉시) · 닫는 중 마지막 내용 유지 · 열린 채 `paneKey`가 바뀌면 새 내용에 `motion-safe:animate-surface-in` | AC16 |
+
+**EP-15 · 도구 카드·그룹 펼침 (D-019 · MD-06).** 검색 25-B 3행 → 7줄 · 자리 5 · 제외 2(Claude `ToolCard.tsx:177` — 0326 EP-16이 같은 규칙으로 소유 · `AskExchange.tsx:19` — 질문 교환, 도구 카드 아님).
+
+| 자리 | 규칙 | 직접 oracle |
+|---|---|---|
+| ① Claude `ToolGroup.tsx:88` | 인라인 grid를 `<Collapsible open>`으로 — 닫힌 뒤 본문 해제·`inert` | `ToolGroup.collapse.test.ts`(신규) |
+| ② `WorkActivity.tsx:107` | `{open && …}` → `<Collapsible open>` | `WorkActivity.interaction.test.ts`(갱신) |
+| ③ `WorkToolTimeline.tsx:68` | 같음 · `id={bodyId}`를 Collapsible에(항상 존재 — `aria-controls` 대상) | `WorkToolBody.render.test.ts` 또는 신규 렌더 |
+| ④ OpenCode `ToolCard.tsx:122` | 같음 | `opencode/transcript/ToolCard.interaction.test.ts`(갱신) |
+| ⑤ OpenCode `ToolGroup.tsx:92` | 같음 | `opencode/transcript/ToolGroup.collapse.test.ts`(신규) |
+| ⑥ `shared/ui/Collapsible.tsx`(신규) | `data-collapsible` = `open`·`closing`·`closed` · `grid-rows-[1fr]↔[0fr]`·opacity 200ms · 안쪽 `min-h-0 overflow-clip`(sticky 자손이 바깥 스크롤러 기준을 유지) · 해제 조건은 AC19 | `Collapsible.interaction.test.ts` — 입력 5(열기 · 닫기+자기 `transitionend` · 자식 `transitionend` 무시 · 시한 · 축소) |
+
+- **선언 경계** — ① `check-right-panel.mjs`·실제 Chromium 프레임 측정은 이 환경(Electron 바이너리 없음, exit 3)에서 돌리지 못한다 — AC16·AC19는 가짜 DOM의 클래스·스타일·타이머로 판정하고 Chromium 실기는 CI·사람 몫이다. ② 패널 안 깊이 이동은 세션 프레임 전용이다(라우팅 페이지 패널은 한 층). ③ transcript의 도구 아닌 펼침(사용자 말풍선 펼침·질문 교환·`TranscriptActionRow`)은 이번 범위가 아니다.
+
+### 25-F. Technical Design
+
+```text
+AS-IS  page: {selected && <DetailSidePane/>}   → 순간 마운트/언마운트
+TO-BE  page: <SidePaneHost pane={selected ? <DetailSidePane/> : null} paneKey=…>
+              └ SidePaneSlot ── useSidePaneOpenTransition(open) ── 폭 0↔실측 W · 닫는 중 내용 유지
+       RightPanelFrame ── useSidePaneOpenTransition(t.open)   (같은 훅)
+       transcript 블록: {open && body} → <Collapsible open>{body}</Collapsible>
+```
+
+| 파일 | 책임 | 레이어 |
+|---|---|---|
+| `shared/hooks/sidePaneTransition.ts`(신규) | `PANEL_TRANSITION_MS` · `FramePhase` · `framePhase` | shared |
+| `shared/hooks/useSidePaneOpenTransition.ts`(신규) | EP-14 ① | shared |
+| `shared/ui/SidePaneSlot.tsx`·`SidePaneHost.tsx`(신규) | EP-14 ③ · EP-13 | shared |
+| `shared/ui/Collapsible.tsx`(신규) | EP-15 ⑥ | shared |
+| `features/chat/lib/rightPanelFrameState.ts` | 위 셋을 다시 내보냄 + `targetWidth` 유지 | feature |
+| 페이지 3·transcript 5·`RightPanelFrame` | EP-13 ①~③ · EP-15 ①~⑤ · EP-14 ② | feature |
+| `docs/arch/frontend/design-components.md` | `SidePaneHost`·`SidePaneSlot`·`Collapsible` 행 | 문서 |
+
+- `shared`는 feature를 import하지 않는다(boundaries). 전환 상수의 정본을 shared로 옮기고 feature가 다시 내보낸다.
+- 새 CSS 규칙·`@keyframes` 없음 — Tailwind 유틸과 기존 `animate-surface-in`만 쓴다(`check-compositor-rules.mjs` R2·R3 무영향).
+
+### 25-G. 운영 gate
+
+§7-A 그대로 + 이번 변경이 닿는 `check-compositor-rules.mjs` · `check-ui-thread.mjs`. Electron 실기(`check-right-panel.mjs`·`check-transcript-history.mjs --layout`)는 바이너리가 있는 환경에서 — 이 환경은 exit 3(미판정)으로 적는다.
+
+### 25-H. 인계와 겹침
+
+| verify 1 미결 | 파일 | ΔV6와 겹침 |
+|---|---|---|
+| D-1 토글 닫기 “맨 위” 항 | `rightPanelStack.ts`·`rightPanelStore.ts` | 없음 |
+| D-2 닫기 초점 원점 | `RightPanelFrame.tsx` 초점 effect(`:189~204`) | 같은 파일 다른 블록 — ΔV6는 폭 상태기계(`:113~134`)만 바꾼다 |
+| D-3 같은 키 하네스 변경 | `rightPanelStore.ts` `switchSession` | 없음 |
+
+- 다음 주체: Claude(구현 r1.4 — 사용자 지시 “handoff-plan/impl”). 구현 뒤 보드는 `impl/IMPL_DONE`이고, verify 2는 보류 해제(0335 PASS) 뒤 ΔV6 노드를 함께 본다.
+
+### 25-I. 같은 턴 추가 요구 — 플러그인 라우팅 상세 템플릿·카드 (D-021~D-025)
+
+**판정: 사용자 요구 보완 4건 + 질문 1건이다.** (질문의 판정은 D-026이 대체 — 0284 잠금은 폐기된 요구의 후속 장치라 함께 폐기한다.) 질문 “토글 스위치 동작 시 다른 토글 스위치도 repaint 되고 있음. 왜 그런지?”는 결함이 아니다 — 0284 D-007(“처리 중엔 그 행뿐 아니라 해당 하네스의 네이티브 플러그인을 모두 잠금”, 사용자 2026-10-29)·D-010(잠긴 동안 모든 스위치가 비활성으로 보인다)의 구현이다. `useNativeMcpCatalog.ts:120~124` `setLock`이 하네스 단위 집합을 바꾸고 `CatalogToggle`의 `disabled:opacity-50`이 같은 하네스 토글 전부를 흐렸다 되돌린다. 바꾸려면 0284 결정 변경이 필요하므로 이번 범위에 넣지 않고 사용자에게 올린다.
+
+| 대상 | 검색 | N | 의미 |
+|---|---|---|---|
+| 카드 토글 주변 글자·네이티브 아이콘 | `rg -n "harnessSourceTitle\(backend\)\|chat\.nativeResources\.\\\$\{resource\.status\}\|tr\(meta\.statusKey\)\|resource\.kind === 'mcp' \? 'mcp' : 'doc'" app/src/renderer/src/features/skills -g '!*.test.*'` | 7 | 카드 자리 4(`ExtensionChoice.tsx:33·34` · `CustomizeList.tsx:138·210`) · 제외 3(`CustomizeList.tsx:128` 출처 머리 · `ExtensionChoice.tsx:36` 접근성 이름 · `ProviderDetail.tsx:63` 상세 — EP-17) |
+| 상세 상단 | `rg -n '<h2' app/src/renderer/src/features/skills/components/customize -g '!*.test.*'` | 4 | 스킬 `SkillDetail.tsx:87`(아이콘 없음) · 사용자 MCP `McpDetail.tsx:50` · 내장 `ProviderDetail.tsx:58` · 네이티브 `ExtensionsCatalogView.tsx:274`(스타일 없는 `<h2>`) |
+
+| AC | 동작 기준 | 검증 수단 | 프로덕션 도달 경로 |
+|---|---|---|---|
+| AC20 | 플러그인·MCP 탭 카드 조작부의 글자 내용이 빈 문자열이고 `[data-connection-tone]` 점과 `role=switch`만 있다. 두 하네스 항목은 하네스 로고 두 개로 구별된다. 상세 패널에는 다음 입력 적용·제한 사유·재시도가 남는다 | `CustomizeList.cards.render.test.ts`(신규) — 네이티브 MCP·네이티브 플러그인·사용자 MCP(두 하네스)·내장 제공자 4입력 + 상세 `details` 1입력 | ExtensionsCatalogView → CustomizeList → ExtensionChoice |
+| AC21 | 네이티브 플러그인 카드·상세 헤더 아이콘이 `electricalServices`(`svg[data-icon="electricalServices"]`), 네이티브 MCP는 `mcp` | 같은 파일 + `PluginDetailHeader` 렌더 | 같음 |
+| AC22 | 상세 5종이 모두 `[data-plugin-detail-header]`를 렌더한다. 제목 줄(`[data-plugin-detail-title]`)의 자식은 아이콘·제목 둘뿐이다. 오른쪽 `[data-plugin-detail-actions]`는 넘긴 조작(스킬 토글+케밥 · MCP 케밥 · 내장 인증 버튼)만, 보조 줄 `[data-plugin-detail-meta]`는 넘긴 항목(스킬 날짜 · MCP 전송 방식+상태 · 내장 종류+상태+연결 방식 · 네이티브 하네스+상태)만 있다. 넘기지 않은 칸은 렌더하지 않는다 | `PluginDetailHeader.render.test.ts`(신규 — 칸 조합 4입력) + 상세 5종 렌더 | ExtensionsCatalogView → 각 Detail → PluginDetailHeader |
+| AC23 | 상태 → 색 규칙(D-024) — 8상태 + 관측 `failed` 우선 · `pending`/`needs-auth` 우선 2입력. 카드 점과 상세 보조 줄 점이 같은 함수 결과다 | `connectionTone.test.ts`(신규) · AC20·AC22 렌더의 `data-connection-tone` 값 | 카탈로그 IPC → `connectionTone` → `ConnectionDot` |
+
+| Node | 레벨 | 계약 | provenance | 기준선 출처 |
+|---|---|---|---|---|
+| R-20~R-23 · AT-20~AT-23 | R · AT | AC20~AC23 | NEW | D-021~D-024 |
+| MD-07 · UT-07 | MD · UT | `PluginDetailHeader` 칸 규칙(제목 줄 2자식 · 선택 칸 미렌더) | NEW | D-023 |
+| MD-08 · UT-08 | MD · UT | `connectionTone`·`strongestConnection` | NEW | D-024 (0337 MD-03 이관) |
+
+| Pair | left ↔ right | requiredness | production path | 직접 evidence oracle | 선택적 적대 증거 | §10 |
+|---|---|---|---|---|---|---|
+| VP-33 | R-20 ↔ AT-20 | REQUIRED | CustomizeList → ExtensionChoice(카드) | AC20 좌표 | required — `ExtensionChoice.tsx:33·34` 각 글자 복원 변이 → red(자리마다) | EP-16 |
+| VP-34 | R-21 ↔ AT-21 | REQUIRED | 카드·상세 아이콘 | AC21 좌표 | required — `electricalServices`↔`doc` 맞바꿈 → red | EP-16 ③ |
+| VP-35 | R-22 ↔ AT-22 · MD-07 ↔ UT-07 | REQUIRED | 상세 5종 → 템플릿 | AC22 좌표 | required — 상세 하나를 옛 머리로 되돌리면 그 상세 단언 red · 템플릿이 빈 칸을 렌더하는 변이 → red | EP-17 |
+| VP-36 | R-23 ↔ AT-23 · MD-08 ↔ UT-08 | REQUIRED | IPC → 색 → 점 | AC23 좌표 | required — `failed`↔`connected` 색 맞바꿈 · 관측 우선 제거 → red (0337 VP-07에서 이관) | EP-18 |
+
+**EP-16 · 카드 조작부 (D-021·D-022).** 25-I 1행 검색 → 7줄 · 자리 4 · 제외 3.
+
+| 자리 | 규칙 | 직접 oracle |
+|---|---|---|
+| ① `ExtensionChoice.tsx:33` 하네스 글 | 카드에서 제거, 두 하네스 항목이면 `HarnessLogo`(aria 숨김 — 이름은 토글 `aria-label`이 갖는다) | AC20 사용자 MCP 두 하네스 입력 |
+| ② `ExtensionChoice.tsx:34` 상태 글 | 카드에서 `<ConnectionDot>`로 대체. 상세(`details`)에서는 점 + 글 | AC20 · AC23 |
+| ③ `CustomizeList.tsx:138` 네이티브 아이콘 | 플러그인 `doc` → `electricalServices`(MCP는 `mcp` 유지) | AC21 |
+| ④ `CustomizeList.tsx:210` 내장 제공자 상태 글 | 제거 — 점은 `providerTone` | AC20 내장 입력 |
+
+**EP-17 · 상세 상단 템플릿 (D-023·D-025 · MD-07).** 25-I 2행 검색 → 4줄 · 자리 4 + 템플릿 1.
+
+| 자리 | 규칙 | 직접 oracle |
+|---|---|---|
+| ① `SkillDetail.tsx:87` | `PluginDetailHeader icon=skill 행 아이콘 title control=CatalogToggle menu=케밥 meta=[마지막 수정일]` — 날짜 `Meta` 블록을 보조 줄로 옮긴다 | `SkillDetail.render.test.ts`(갱신) |
+| ② `McpDetail.tsx:50` | `icon=mcp menu=케밥 meta=[전송 방식, 상태 점+글]` | `mcpDetail.render.test.ts`(갱신) |
+| ③ `ProviderDetail.tsx:58` | `icon=카탈로그 아이콘 control=ProviderAuthActions meta=[종류, 상태 점+글, 연결 방식?]` | `ProviderDetail.render.test.ts`(갱신) |
+| ④ `ExtensionsCatalogView.tsx:274` 네이티브 | `icon=mcp\|electricalServices meta=[하네스, 상태 점+글]` · 설명·선택·열기 버튼은 본문 | `ExtensionsCatalogView.interaction.test.ts`(갱신) |
+| ⑤ `features/skills/components/customize/PluginDetailHeader.tsx`(신규) | 제목 줄 = `Icon` + `h2`만 · `control`·`menu`가 둘 다 없으면 오른쪽 칸 없음 · `meta`가 비면 보조 줄 없음 · 항목 사이 `·` | `PluginDetailHeader.render.test.ts` 4입력(전부 · 제목만 · 케밥만 · 보조 줄만) |
+
+**EP-18 · 연결 상태 점 (D-024 · MD-08).**
+
+| 자리 | 규칙 | 직접 oracle |
+|---|---|---|
+| ① `features/skills/lib/connectionTone.ts`(신규) | D-024 표 · `strongestConnection(entries)`는 최우선 색과 그 상태 | `connectionTone.test.ts` |
+| ② `ConnectionDot`(같은 feature) | `<Dot tone>` + `data-connection-tone` | AC20·AC22 렌더 |
+| ③ EP-16 ② · EP-17 ②③④ | 점 소비처 | 각 좌표 |
+
+- **EP-19 · 토글 잠금 폐기 (D-026).** 검색 `rg -n 'locked|setLock|nativeLocked' app/src/renderer/src/features/skills -g '!*.test.*'` → 자리: `useNativeMcpCatalog.ts`(하네스 잠금 집합·조기 반환) · `ExtensionChoice.tsx`·`CustomizeList.tsx`·`ExtensionsCatalogView.tsx`(전달) · `CatalogToggle.tsx`(`locked` 비활성). 규칙: 하네스 잠금 집합과 `locked` 전달을 없애고, 쓰기 중 새로고침 지연은 진행 중 쓰기 수로 유지. 직접 oracle `useNativeMcpCatalog` 상호작용 — 같은 하네스 A 쓰기 대기 중 B 토글이 활성이고 B 쓰기가 나간다(AC24).
+- **AC24** (D-026): 같은 하네스 항목 A의 쓰기가 끝나기 전에 B 토글은 활성(`disabled` 아님)이고 누르면 B의 쓰기가 즉시 나간다. A 토글만 진행 중이다. AC 분모 23 → 24.
+- **선언 경계(25-I)** — ① (D-026으로 폐기) ② 플러그인 라우팅 밖(transcript·composer 메뉴)의 상태 점·헤더는 이 템플릿 대상이 아니다(D-025). ③ 상세 본문 레이아웃은 바꾸지 않는다(원문 “컨텐츠×”).
+
+| 추가 파일 | 책임 | 레이어 |
+|---|---|---|
+| `features/skills/components/customize/PluginDetailHeader.tsx`·`ConnectionDot.tsx`(신규) | EP-17 ⑤ · EP-18 ② | feature(플러그인 라우팅 전용) |
+| `features/skills/lib/connectionTone.ts`(신규) | EP-18 ① | feature |
+| `shared/ui/Icon.tsx` | `svg`에 `data-icon={name}`(테스트 표식) | shared |
+
+## 26. ΔV7 — 플러그인 카드 점 제거 · 상세 머리 [토글][케밥] · 카드 선택 표시 (사용자 요구 변경)
+
+**판정: 사용자 요구 변경 4건이다(2026-11-30, 0335~0337 구현 턴 중).** 같은 화면을 다룬 ΔV6 D-021·D-023·D-024의 일부를 바꾼다(D-027·D-028). 보류 중인 handoff(verify 2는 0335 PASS 뒤)에 사용자 지시로 범위를 더한다. 이 ΔV의 NEW·CHANGED 노드는 다음 verify 2회 동안 창이 다시 열린다.
+
+### 26-A. 요구 원문 ↔ 실측
+
+| 사용자 원문 | 실측(코드) | 처리 |
+|---|---|---|
+| “각 카드항목의 토글 스위치 좌측 배치된 연결상태 공 표시를 제거할 것” | 카드 점 2자리 — `ExtensionChoice.tsx:52`(네이티브·관리 카드) · `CustomizeList.tsx:216`(내장 카드 `providerTone`) | D-027 · AC25 |
+| “플러그인, mcp 카드 항목에 대한 우측 패널에서 claude, opencode 메타 설명 제거” | 네이티브 상세 보조 줄 `harnessSourceTitle(selectedNative.backend)`(`ExtensionsCatalogView.tsx:197`) · 관리 상세 본문의 `ExtensionChoice details` 첫 줄(`ExtensionChoice.tsx:58-66`) | D-028 · AC26 |
+| “토글 스위치는 케밥 버튼 추가하고, 케밥 버튼의 좌측에 배치” | 네이티브 상세: 토글이 본문 하단(`renderChoice`), 케밥 없음 · 사용자 MCP: 케밥만, 토글은 본문 · 내장: 인증 조작만, 토글은 패널 맨 위(`managedChoices` — `ProviderDetail` 밖) | D-029 · AC27 |
+| “‘claude <공> 실행 미확인’ … 두 번 표시 … 본문 하단것은 제거 · 설정위치파일열기 버튼은 케밥 버튼 하위로 … 메뉴 이름은 스킬탭에서 참조” | 같은 상태가 보조 줄(`ExtensionsCatalogView.tsx:197-201`)과 본문 `renderChoice`(`:205` → `ExtensionChoice.tsx:58-66`)에 둘 · ‘설정 위치 열기’ 버튼 `ExtensionsCatalogView.tsx:206-213` · 열기는 MCP = 폴더에서 파일 보이기, 플러그인 = 폴더 열기(`extension-catalog.ts:123-125`) → 스킬 탭 ‘폴더에서 보기’ | D-028 · D-029 · AC26·AC27 |
+| “카드 항목은 클릭시 … 클릭된 표시가 나야 함. 현재 스킬 탭만 준수” | `CatalogListRow selected` 전달 — 스킬(`SkillCatalogList.tsx:67`) · 사용자 MCP(`CustomizeList.tsx:171`) · 내장(`:201`)은 있고 네이티브 행(`:124-160`)만 없다 | D-030 · AC28 |
+
+### 26-B. AC
+
+| AC | 동작 기준 | 검증 수단 | 프로덕션 도달 경로 |
+|---|---|---|---|
+| AC25 | MCP·내장 탭 카드(네이티브 MCP·네이티브 플러그인·사용자 MCP 관리 항목·내장 카드) 어디에도 `[data-connection-tone]`이 없다. 조작부는 토글(`role=switch`)과, 두 하네스일 때 하네스 로고뿐이다 | `CustomizeList.render.test.ts` 카드 단언 갱신(점 0 · 토글 수) | CustomizeList → ExtensionChoice(카드) |
+| AC26 | 네이티브 상세 보조 줄 = [점 + 상태 글]뿐이고 하네스 이름 글이 없다. 네이티브·사용자 MCP·내장 상세 본문에 하네스 이름·상태 줄이 없다 — 다음 입력 적용·제한 사유·재시도·세션 관측은 남는다 | `ExtensionsCatalogView.interaction.test.ts`(네이티브 상세) · `mcpDetail.render.test.ts` · `ProviderDetail.render.test.ts` | 카탈로그 → 상세 |
+| AC27 | 토글할 수 있는 상세의 `[data-plugin-detail-actions]` 자식 순서가 [토글…][케밥]이다(내장은 [토글…][인증 조작]). 두 하네스 항목은 토글마다 하네스 로고. 네이티브 케밥 메뉴의 ‘폴더에서 보기’를 누르면 `openGlobalExtension` 1회, `canOpen=false`면 그 항목 비활성. 본문에 ‘설정 위치 열기’ 버튼이 없다 | 같은 세 파일 | 같음 |
+| AC28 | 네이티브 행을 누르면 그 행 버튼이 `aria-pressed=true`이고 다른 행은 `false`다 — 스킬·사용자 MCP·내장 행도 같다 | `CustomizeList.render.test.ts` 또는 `ExtensionsCatalogView.interaction.test.ts` — 네이티브·MCP·내장 각 1입력 | ExtensionsCatalogView → CustomizeList → CatalogListRow |
+
+### 26-C. V 변경 (ΔV7)
+
+| Node | 레벨 | provenance | 대체 |
+|---|---|---|---|
+| R-20 · AT-20 → AC25 | R · AT | CHANGED | AC20의 “`[data-connection-tone]` 점과 `role=switch`” → 점 없음 |
+| R-22 · AT-22 → AC26·AC27 | R · AT | CHANGED | AC22 상세 머리 칸(보조 줄 하네스 글 · 조작 칸 순서) |
+| R-24 · AT-24 | R · AT | NEW | AC28 선택 표시 |
+| MD-07 · UT-07 | MD · UT | INHERITED · REGRESSION | `PluginDetailHeader` 칸 규칙 불변 — 소비처만 바뀐다 |
+| MD-08 · UT-08 | MD · UT | INHERITED · REGRESSION | `connectionTone` 불변 — 상세 점에서만 쓰인다 |
+
+| Pair | left ↔ right | requiredness | production path | 직접 oracle | 선택적 적대 증거 | §10 |
+|---|---|---|---|---|---|---|
+| VP-33′ | R-20 ↔ AT-20(AC25) | REQUIRED(CHANGED) | CustomizeList → ExtensionChoice 카드 | AC25 좌표 | required — EP-20 ①② 각 자리에 점 복원 → red | EP-20 |
+| VP-35′ | R-22 ↔ AT-22(AC26·AC27) | REQUIRED(CHANGED) | 상세 3종 → `PluginDetailHeader` · `ExtensionChoice details` | AC26·AC27 좌표 | required — EP-21 각 자리 되돌림(하네스 글 복원 · 본문 상태 줄 복원 · 토글을 본문으로 · 케밥 항목 제거 · 순서 맞바꿈) → red | EP-21 |
+| VP-37 | R-24 ↔ AT-24(AC28) | REQUIRED | 행 클릭 → `selectedId` → `CatalogListRow selected` | AC28 좌표 | required — 네이티브 행 `selected` 제거 → red | EP-22 |
+| VP-35 · VP-36 | MD-07 · MD-08 | REGRESSION | 기존 | `PluginDetailHeader.render.test.ts` · `connectionTone.test.ts` | — | — |
+
+### 26-D. §10
+
+**EP-20 · 카드 점 제거 (D-027).** 자리 검색 `rg -n -H 'ConnectionDot' app/src/renderer/src/features/skills/components/customize -g '!*.test.*'`.
+
+| 자리 | 규칙 | 직접 oracle |
+|---|---|---|
+| ① `ExtensionChoice.tsx` 카드 분기 | 점 없음 — [로고?][토글] | AC25 — 네이티브 MCP·네이티브 플러그인·관리 항목(두 하네스) 카드 |
+| ② `CustomizeList.tsx` 내장 카드 조작부 | `providerTone` 점 없음 — 관리 토글만 | AC25 — 내장 카드 |
+
+- 남는 `ConnectionDot` 소비처(상세 보조 줄 — `ExtensionsCatalogView` 네이티브 · `McpDetail`)는 제외 줄이다. 구현 뒤 위 검색을 census로 미분류 0까지 고정한다(이번 ΔV는 카드 자리 2를 분모로 둔다).
+
+**EP-21 · 상세 머리·본문 (D-028·D-029).**
+
+| 자리 | 규칙 | 직접 oracle |
+|---|---|---|
+| ① 네이티브 상세 보조 줄(`ExtensionsCatalogView`) | [점 + 상태 글]만 — 하네스 이름 글 없음 | AC26 — `[data-plugin-detail-meta]` 글에 ‘Claude’ 없음 · 점 1 |
+| ② 네이티브 상세 머리 조작(같은 파일) | `control` = 토글(카드 형태 — 로고 없음, 한 하네스) · `menu` = 케밥 | AC27 — `[data-plugin-detail-actions]` 자식 순서 [switch, 케밥] |
+| ③ 네이티브 케밥 메뉴 | ‘폴더에서 보기’(`skills.detail.showInFolder` · `folder`) → `nativeMcp.open` · `canOpen=false` 비활성 · 본문 ‘설정 위치 열기’ 버튼 없음 | AC27 — 클릭 → `openGlobalExtension` 1 · `canOpen:false` 입력 → `disabled` |
+| ④ `ExtensionChoice details` | 첫 줄 [하네스 · 점 · 상태 · 토글] 없음 — 다음 입력 적용·제한 사유·재시도·관측만, 넷 다 없으면 렌더 0 | AC26 — 네이티브·사용자 MCP·내장 본문에 하네스 이름 글 0 · 재시도 입력(`failed`)이면 `role=alert` 남음 |
+| ⑤ 사용자 MCP 머리(`McpDetail` · 관리 항목 전달) | `control` = 하네스별 [로고 토글] · `menu` = 기존 케밥 | AC27 — 자식 순서 [switch×n, 케밥] · 로고 n |
+| ⑥ 내장 머리(`ProviderDetail` · 관리 항목 전달) | `control` = [하네스별 로고 토글][인증 조작] · 케밥 없음 · 패널 맨 위 관리 줄 없음 | AC27 — 토글이 `[data-plugin-detail-actions]` 안 |
+
+**EP-22 · 카드 선택 표시 (D-030).** 검색 `rg -n -H '<CatalogListRow' app/src/renderer/src/features/skills -g '!*.test.*'`.
+
+| 자리 | 규칙 | 직접 oracle |
+|---|---|---|
+| ① 네이티브 행(`CustomizeList` nativeList) | `selected={selectedId === 'native:<backend>:<kind>:<id>'}` | AC28 — 네이티브 행 2개 중 고른 행만 `aria-pressed=true` |
+| ② 사용자 MCP 행 · ③ 내장 행 · ④ 스킬 행 | 기존 `selected`(회귀) | AC28 — 각 1입력 |
+
+- **선언 경계(26)** — ① 내장 상세는 메뉴 항목이 없어 케밥을 두지 않는다(D-029 — 빈 메뉴 버튼은 누를 이유가 없다). ② 선택 배경의 시각 대비는 디자인 시스템 토큰(`bg-fill-uncontained-active`) 그대로 — 화면 실기는 사람 몫.
+
+### 26-E. Technical Design
+
+| 파일 | 변경 |
+|---|---|
+| `ExtensionChoice.tsx` | 카드: 점 제거. `details`: 첫 줄 제거 · 남는 줄이 없으면 `null` |
+| `CustomizeList.tsx` | 내장 카드 점 제거 · 네이티브 행 `selected` |
+| `ExtensionsCatalogView.tsx` | 네이티브 상세: 보조 줄 하네스 글 제거 · `control`(카드 형태 `ExtensionChoice`) · `menu`(케밥 + `Popover` + `MenuItem` ‘폴더에서 보기’) · 열기 버튼 제거. 관리 항목을 머리 토글(카드 형태 · 로고)과 본문 상세로 나눠 `McpDetail`·`ProviderDetail`에 넘긴다 |
+| `McpDetail.tsx` | `controls?: ReactNode` → `PluginDetailHeader control` |
+| `ProviderDetail.tsx` | `toggles?`·`choices?: ReactNode` — `control` = [toggles][인증 조작], 본문 상단에 `choices` |
+| 테스트 | 26-B 검증 수단 열 |
+
+- 새 문구 없음 — 메뉴는 `skills.detail.showInFolder`·`common.more`를 재사용한다. `chat.nativeResources.openLocation`은 소비처가 0이 되면 i18n에서 지운다(`resources.test.ts` 패리티).
+- 운영 gate: §7-A 그대로(가드 6종 · lint · typecheck · 필터 없는 vitest · `node --test`).
+
+### ΔV7 self-review
+
+- 사용자 원문 4건을 26-A 원문 칸과 D-027~D-030에 두었다. “클로드 네이티브 플러그인 항목” 문장의 두 요구(본문 하단 중복 제거 · 열기 버튼 메뉴 이동)는 D-028·D-029로 나눴다.
+- `ACTIVE 결정 ↔ AC` 대조: 충돌 0(갱신 메모). D-024의 상세 점(AC23)은 유지되고 카드 점만 D-027이 대체한다.
+- CHANGED R-20·R-22 · NEW R-24 ↔ VP-33′·VP-35′·VP-37 REQUIRED · 영향받은 MD-07·MD-08 REGRESSION.
+- 해석 1건(내장 케밥 생략)은 결정 칸에 근거와 함께 적었다.
+
+## 28. ΔV9 — 노란 점 = 켜졌지만 인증 안 됨 (사용자 요구)
+
+**판정: 사용자 요구 1건(2026-12-01)이다.** 같은 날 상세 머리 아이콘 40px 요청은 한 줄 변경이라 handoff 밖 커밋(`Handoff: none`)으로 처리했다(D-031 배치는 그대로).
+
+### 28-A. 실측
+
+| 대상 | 지금 | D-035 뒤 |
+|---|---|---|
+| 사용자 MCP 상세 보조 줄 | `managedConnection(하네스 항목)` — Claude 전역 목록의 상태는 `configured`라 켜지면 초록 ‘활성화’. 인증 값이 없어도 같다 | 켜짐 + `authEnvKey && !hasAuth` → 노랑 ‘인증 필요’ |
+| 네이티브·관리 MCP | 켜짐 + 상태/관측 `needs-auth` → 노랑(D-032) | 그대로 |
+| 내장 서비스 상세 보조 줄 | `providerTone` — 인증 필요한 서비스의 `none` → 회색 ‘연결 안 됨’ · 로그인 프리의 연결 정보 없음 → 회색인데 글은 ‘연결됨’ | 인증 필요 + `none` → 노랑 ‘인증 필요’ · 로그인 프리 + 연결 정보 없음 → 초록 ‘연결됨’ |
+
+### 28-B. AC · V · §10
+
+| AC | 동작 기준 | 검증 수단 |
+|---|---|---|
+| AC33 | ① 사용자 MCP 상세: 토글 켜짐 + `authEnvKey` 있음 + `hasAuth=false` → 보조 줄 점 `amber` + ‘인증 필요’, `hasAuth=true`면 초록, 토글 꺼짐이면 회색 ② 관리·네이티브 MCP `needs-auth`(상태·관측) → `amber`(기존 입력 유지) ③ 내장 상세: 인증 필요 + `none` → `amber` + ‘인증 필요’ · `valid` → 초록 · 로그인 프리 연결 정보 없음 → 초록 ‘연결됨’ · 로그인 프리 연결 상태는 기존 표(idle 회색·checking 노랑·connected 초록·failed 빨강) | `connectionTone.test.ts`(`managedConnection` 인증 입력 3) · `providerRows.test.ts`(`providerTone` 4입력) · `ExtensionsCatalogView.interaction.test.ts`(사용자 MCP `hasAuth` false/true) · `ProviderDetail.render.test.ts`(점·글) |
+
+| Pair | left ↔ right | requiredness | 선택적 적대 증거 | §10 |
+|---|---|---|---|---|
+| VP-40 | R-27 ↔ AT-27 · MD-08 ↔ UT-08 (AC33) | REQUIRED(NEW · MD-08 CHANGED) | `managedConnection`의 인증 분기 제거 · 꺼짐 우선 순서 뒤집기 · `providerTone` 인증 필요 분기 제거 · 로그인 프리 초록 분기 제거 · 배선(`ExtensionsCatalogView`가 `needsAuth`를 넘기지 않음) → red | EP-27 |
+
+**EP-27** — ① `connectionTone.ts` `managedConnection(resources, { needsAuth })`: 꺼짐 → 회색이 먼저, 켜짐 + `needsAuth` → 노랑 ‘인증 필요’(빨강 실패가 있으면 빨강이 이긴다) ② `ExtensionsCatalogView` 사용자 MCP 상세 → `needsAuth = !!server.authEnvKey && !server.hasAuth` ③ `providerRows.ts` `providerTone`·`providerRowMeta`: 로그인 프리 + 연결 정보 없음 → 초록 · 인증 필요 + `none` → 노랑 · 글 키 `skills.provider.status.needsAuth`(신규 ko ‘인증 필요’·en ‘Sign-in needed’).
+
+- 선언 경계 — 네이티브 MCP가 인증 필요인지는 하네스가 알려야 안다(세션 관측). 세션을 연 적 없는 HTTP MCP의 OAuth 필요 여부는 이 화면에서 알 수 없다.
+
+## 27. ΔV8 — 상세 머리 2행 3열 · 점 = 토글 상태 · 본문 세션 줄 제거 · 관리 MCP 토글 1개 (사용자 정정)
+
+**판정: 사용자 정정 4건(2026-12-01)이다.** ΔV7 화면을 본 사용자가 머리 배치·점 동기화·본문 줄·관리 MCP 토글을 고쳤다. 다음 verify 2회 동안 이 노드 범위에서 창이 다시 열린다.
+
+### 27-A. 요구 원문 ↔ 실측
+
+| 원문 | 실측 | 처리 |
+|---|---|---|
+| “아이콘 … 2개 라인을 합친 형태의 공간 … 가운데 정렬 … 토글 스위치 및 케밥버튼도 … 2행 3열” | `PluginDetailHeader.tsx` — 1행 flex[아이콘+제목 \| 조작] · 2행 보조 줄이 전체 폭. 아이콘·조작은 1행에만 있다 | D-031 · AC29 |
+| “토글스위치에 따라 공이 활성화 비활성화로 … 동기화 되지 않는다” | 점 색은 `connectionTone(resource.status)` — 토글 값(`selected`)을 보지 않는다. 쓰기 뒤 `status`가 `configured`·`installed`면 켜도 꺼도 회색 | D-032 · AC30 |
+| “‘다음 입력에 적용 (1개 세션)’ 및 ‘<세션 아이디> 비활성화’ … 모두 제거” | `ExtensionChoice details` — `pendingSessions` 줄 · `observations` 줄 | D-033 · AC31 |
+| “mcp 탭의 카드항목에 클로드, 오픈코드 각각 토글 … 1개로 전역 관리” | `CustomizeList` `managed()`·`ExtensionsCatalogView` `managedToggles()` — 하네스 항목마다 토글 + 로고 | D-034 · AC32 |
+
+### 27-B. AC
+
+| AC | 동작 기준 | 검증 수단 | 프로덕션 도달 경로 |
+|---|---|---|---|
+| AC29 | 상세 머리는 `[data-plugin-detail-header]` 그리드 3열이고 `[data-plugin-detail-icon]`(1열 · 2행 병합 · 세로 가운데) · `[data-plugin-detail-title]`(2열 1행 — 제목만) · `[data-plugin-detail-meta]`(2열 2행) · `[data-plugin-detail-actions]`(3열 · 2행 병합 · 세로 가운데). 보조 줄이 없어도 아이콘·조작 칸은 같다 | `PluginDetailHeader.render.test.ts` — 칸 4개의 열·행 클래스 · 보조 줄 있음/없음 2입력 | 상세 5종 → 템플릿 |
+| AC30 | 상세 보조 줄 점·글이 토글 값과 같다: 꺼짐 → `slate` + ‘비활성화’ · 켜짐 + `failed` → `red` + ‘연결 실패’ · 켜짐 + `pending`·`needs-auth` → `amber` · 켜짐 + 그 밖 → `green` + 연결됨/활성화. 토글을 눌러 쓰기가 끝나면 점이 바뀐다 | `connectionTone.test.ts`(`toggleConnection` 입력 7) · `ExtensionsCatalogView.interaction.test.ts`(네이티브 상세에서 토글 → 점 `green`→`slate`) | 카탈로그 → 상세 보조 줄 |
+| AC31 | 상세 본문에 ‘다음 입력에 적용’과 세션 관측 줄이 없다 — `pendingSessions`·`observations`가 있어도. 제한 사유·재시도는 남는다 | `mcpDetail.render.test.ts` · `ExtensionsCatalogView.interaction.test.ts` | 같음 |
+| AC32 | 사용자 MCP·내장 서비스 카드와 상세 머리에 토글이 1개(로고 없음)다. 하네스 항목이 모두 켜졌을 때만 켜짐이고, 누르면 반대 값을 바뀌어야 할 각 하네스 항목에 1회씩 쓴다 | `CustomizeList.render.test.ts`(두 하네스 → switch 1 · 로고 0 · 켜짐 조건 2입력) · `ExtensionsCatalogView.interaction.test.ts`(누르면 `setGlobalExtension` 두 하네스 각 1회) | CustomizeList/상세 → `ManagedChoice` → `nativeMcp.toggle` |
+
+### 27-C. V 변경 (ΔV8)
+
+| Pair | left ↔ right | requiredness | production path | 직접 oracle | 선택적 적대 증거 | §10 |
+|---|---|---|---|---|---|---|
+| VP-35″ | R-22 ↔ AT-22 · MD-07 ↔ UT-07 (AC29) | REQUIRED(CHANGED) | 상세 → `PluginDetailHeader` | AC29 좌표 | required — 아이콘·조작 칸의 행 병합 제거 · 제목 칸에 아이콘 복귀 → red | EP-23 |
+| VP-36″ | R-23 ↔ AT-23 · MD-08 ↔ UT-08 (AC30) | REQUIRED(CHANGED) | 토글 값·상태 → `toggleConnection` → 점 | AC30 좌표 | required — 꺼짐 분기 제거 · 켜짐 기본색 맞바꿈 → red | EP-24 |
+| VP-38 | R-25 ↔ AT-25 (AC31) | REQUIRED | `ExtensionChoice details` | AC31 좌표 | required — 두 줄 각각 복원 → red | EP-25 |
+| VP-39 | R-26 ↔ AT-26 · MD-09 ↔ UT-09 (AC32) | REQUIRED | 관리 항목 → `ManagedChoice` → 쓰기 | AC32 좌표 | required — 켜짐 조건 `every`→`some` · 건너뜀 조건 제거 · 카드에 하네스별 토글 복원 → red | EP-26 |
+
+### 27-D. §10
+
+| EP | 자리 | 규칙 |
+|---|---|---|
+| EP-23 | `PluginDetailHeader.tsx` 머리 그리드 | AC29 칸 배치 — 아이콘 칸·조작 칸 `row-span-2 self-center` · 제목 칸은 제목만 |
+| EP-24 | ① `connectionTone.ts` `toggleConnection(resource)` 신규 · ② `NativeResourceDetail` 보조 줄 · ③ `McpDetail` 보조 줄(관리 항목 대표 — 토글 1개와 같은 켜짐 조건) | AC30 규칙 |
+| EP-25 | `ExtensionChoice.tsx` `details` 분기 — `pendingSessions` 줄 · `observations` 줄 삭제 | AC31 |
+| EP-26 | ① `ExtensionChoice.tsx` `ManagedChoice` 신규(켜짐 = 모두 켜짐 · 쓰기 = 바뀌어야 할 항목마다) · ② `CustomizeList` `managed()` · ③ `ExtensionsCatalogView` `managedToggles()` | AC32 |
+
+- 선언 경계 — 두 하네스의 쓰기 중 하나만 실패하면 토글은 다시 계산된 값(모두 켜짐이 아니면 꺼짐)을 보이고, 실패한 항목의 재시도는 본문(D-033 뒤에도 남는 재시도)이 맡는다.
+- `strongestConnection`은 소비처가 0이 되면 지운다.
+
+### ΔV8 self-review
+
+- 원문 4건 → D-031~D-034, 대체 관계를 결정 칸에 적었다. 해석 1건(내장 서비스도 토글 1개)은 같은 관리 경로라 함께 적용한다.
+- `ACTIVE 결정 ↔ AC` 대조: 충돌 0(갱신 메모).
+- CHANGED VP-35″·VP-36″ · NEW VP-38·VP-39 REQUIRED, 자리별 등록 변이를 적었다.
+
+## READY self-review (ΔV6)
+
+- 사용자 원문(25-A 3건 + 25-I 5건)을 결정 원문 칸에 두고 D-018~D-025로 보존했다. 질문 1건은 0284 결정 인용으로 판정하고 변경하지 않았다. `ACTIVE 결정 ↔ AC` 충돌 0(§3 갱신 메모). AC 23개.
+- NEW R-20~R-23·MD-07·MD-08 ↔ VP-33~36 REQUIRED. 0337에서 이관한 상태 점 증거는 VP-36이 받는다.
+- EP-16 자리 4 · 제외 3, EP-17 자리 4 + 템플릿 — 25-I 검색 명령으로 센 값이다.
+- NEW R-16~R-19·MD-05·MD-06 ↔ VP-28~31 REQUIRED, 영향받은 INHERITED R-11 ↔ VP-32 REGRESSION.
+- EP-13 자리 3 · 제외 1, EP-15 자리 5 · 제외 2 — 25-B 검색 명령으로 센 값이다. 규칙 칸 분기(열기·닫기·반전·축소 · 자기/자식 이벤트·시한)마다 UT 입력을 적었다.
+- 열린 입력 집합(새 라우팅 페이지)은 가드의 fail-closed 허용 목록으로 닫는다(AC18).
+- 선언 경계 3 — 측정할 수 없는 Chromium 실기를 경계로 두고 사람·CI에 넘긴다.
+
+## READY self-review (ΔV5)
+
+- 사용자 원문 2건을 §24-A에 원문으로 두었다. D-017 ↔ AC13′ 충돌 0 · D-009·D-010 유지(§3 갱신 메모).
+- CHANGED R-13·AT-13 ↔ VP-19′ REQUIRED. `SUPERSEDED` VP-19의 증거 이관과 빠진 단언의 행선지를 24-C에 적었다.
+- EP-12 자리 5 · 제외 2 · 미분류 0. 적대 증거 (a)(b)를 이 턴에 실행했다 — (a) 세 입력 모두 `ok:false`, (b) 원본 false · 도구 true. 인용 테스트 2건의 실재를 grep으로 확인했다.
+- 선언 경계 3(측정한 것만). AC 15개.
+
 ## READY self-review (ΔV4)
 
 - 사용자 원문 1건과 질의 답 “들어온 순서대로”를 D-016으로 보존했다. 닫힌 패널 분기는 원문·답에 없어 기존 D-014 예외를 그대로 적용했다(새 제품 규칙 아님).
@@ -741,6 +1198,13 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs \
 
 ## [구현자 기입] 설계 리뷰
 
+### r1.3 · ΔV4 (Claude — 사용자 지시 “331~332 코덱스의 작업을 이어서 하라”)
+
+- 판정: Codex 구현(D-016·AC15 — 상세 선택을 층으로, 타일 안 뒤로 제거)은 §23 계약을 따른다. 이번 턴은 그 구현이 깨뜨린 gate를 고치고 sweep으로 자리를 닫았다. 설계 대비 차이·PLAN_GAP 0.
+- **현재 결함 1건 — 선조치.** `TranscriptActionRow.tsx:31` 키보드 Enter·Space가 `e` 대신 전역 `event`의 `currentTarget`을 넘겼다 — typecheck error 2(`TS18048`·`TS2345`)이고, Enter로 연 상세의 진입 원점이 틀려 뒤로 뒤 초점이 돌아오지 않는다(D-008). `e.currentTarget`으로 고치고 키보드 입력 좌표를 더했다.
+- 구 기대를 단언하던 기존 테스트: plan이 지목한 `entrypoints.interaction.test.ts` 1건은 Codex가 `AC15 pushes a detail over plan from the %s`(:145)로 바꿨다. 같은 꼴이 `CanonicalBackgroundContent.render.test.ts`에 12건 더 있었다 — 선택을 옛 store(`selection`)로 주고 타일 안 "목록으로"를 기대했다. 선택은 상세 층(`PanelNavigationContext`)으로 넣고, "목록으로" 3자리는 AC15대로 "머리 버튼 0 · 선택 제목"을 단언한다.
+- Codex 구현의 세부(설계에 없던 것): 상세 층 선택이 정본 작업·호출 종류를 운반한다(`rightPanelStack.ts:9` `backgroundKind`). OpenCode 개요 → 에이전트 목록 → 상세 3층을 `layerKey` `detail:subagent-list`/`detail:subagent`로 가른다.
+
 ### §22 재구현
 
 - Chromium에서 cold 동기 높이 읽기는 115회였다. 고정 중 가시 63·아래 36·위 2회, 읽기 중 가시 8·아래 6회였다. 읽는 화면 아래에 새로 등록한 6회만 첫 RO에 맡길 수 있었다. 가시·고정 행은 같은 React 커밋 안에서 실제 높이를 먼저 읽은 뒤 TanStack에 등록한다.
@@ -753,6 +1217,43 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs \
 - 유효 V와 충돌하는 ACTIVE Decision을 발견하지 않았다. 일반·축소 모션 및 부하 예산은 단위 테스트와 별도로 실측했다.
 
 ## [구현자 기입] 강제 지점 전수 (§10 대조)
+
+### r1.3 · ΔV4 EP-11 A·B · ⑨′ (§23-D)
+
+검색(§23-D) 재실행 — EP-11 A 6줄(설계 9): 타일 안 복귀 버튼 3자리가 사라졌고 제외 1(`QuestionCard.tsx:223`)은 그대로다. EP-11 B 7줄(설계 14): `selectBackgroundItem(` 정의 1(제외) + `openSubagentTask(` 6. 세션 선택을 쓰던 자리 6곳은 상세 층 push(`panelActions.navigate`)·층 pop(`useDismissMissingSubagent`)으로 옮겨 검색 술어 밖이다 — 아래 표의 "→" 뒤가 지금 자리이고 변이도 그 자리에 심었다(재앵커).
+
+**EP-11 A · 머리의 뒤로 버튼 — 8/8.**
+
+| 자리 (설계 줄 → 지금) | 규칙 → 입력 | 직접 oracle 좌표 | 고장 |
+|---|---|---|---|
+| `claude/rightpanel/SubAgentTileContent.tsx:49`(제거) | 제목만 — 정본 × 깊이 1·2 | `backgroundDetail.render.test.ts` `AC15 shows one back button at depth two for each background header: canonical` · `CanonicalBackgroundContent.render.test.ts` 선택 머리 3건 | Q01 red(등록 변이 VP-22 정본) |
+| `claude/rightpanel/LegacySubAgentTile.tsx:95`(제거) | 구 모델 × 깊이 1·2 | 같은 테스트 `: legacy` | Q02 red(VP-22 구 모델) |
+| `opencode/rightpanel/tiles.tsx:147`(제거) | OpenCode × 깊이 1·2 | 같은 테스트 `: opencode` | Q03 red(VP-22 OpenCode) |
+| `common/rightpanel/PanelBackButton.tsx:13` → `:8` | `canGoBack`일 때만 | 같은 테스트(깊이 1 → 0개 · 2 → 1개) | Q04 red |
+| `common/rightpanel/RightPanelTile.tsx:62`·`:72` · `ArtifactViewer.tsx:58` | 머리마다 패널 뒤로 1개(기존) | 개요·일반·산출물 머리 → `backgroundDetail.render.test.ts` · `entrypoints.interaction.test.ts` · `Panel.lifecycle.test.ts` · `ArtifactViewer.actions.test.ts` | Q04b·c·d red |
+| `common/rightpanel/TaskPanelContent.tsx:104` | `nav` 없음에서만 | `entrypoints.interaction.test.ts` `AC15 renders no own back button for a task detail inside the panel frame` · `returns to the overview from the standalone task detail back button` | Q05 red |
+
+**EP-11 B · 상세 선택 진입·해제 — 13/13.**
+
+| 자리 (설계 줄 → 지금) | 규칙 → 입력 | 직접 oracle 좌표 | 고장 |
+|---|---|---|---|
+| `AgentTaskBody.tsx:48`→`:50` · `SubagentNoticeRow.tsx:57` · `AgentTaskRow.tsx:91` · opencode `ToolCard.tsx:72` · (공통 `TranscriptActionRow.tsx:27`·`:31`) | transcript 진입 4 × [plan] · 클릭·Enter | `entrypoints.interaction.test.ts` `AC15 pushes a detail over plan from the %s` · `AC15 keeps the keyboard origin of the %s on the detail layer` | Q07a·b·c·d·e red |
+| `store/chatStore.ts:3171` → `:3176~3192` | 층 push(닫힘이면 ⑨′)와 선택을 같은 시점에 · 정본 호출이 있으면 호출 키+`call` · OpenCode는 도구 ID | 열림 · 닫힘+기억 · 닫힘+기억 없음 → `backgroundDetail.render.test.ts` `AC15 walks back in entry order from a transcript card: %s` · `AC15 opens the canonical call of a transcript card as a call detail` · `AC15 keeps the OpenCode tool id when the session also has background records` | Q06·06b·06c red |
+| `CanonicalBackgroundContent.tsx:135`·`:150` → `:143~152`·`:163~172` | 목록 → 상세 층(작업·호출 종류) | `AC15 pushes a detail from each list: canonical` · `… canonical standalone call` | Q08a·b red · Q08e green(동치 — `rightPanelStore.ts:71~77`가 원점 없는 진입에 포커스된 컨트롤을 원점으로 쓴다) |
+| `LegacySubAgentTile.tsx:223` → `:219` | 목록 → 상세 층 | `AC15 pushes a detail from each list: legacy` | Q08c red |
+| `opencode/rightpanel/tiles.tsx:129` → `:119` | 목록 → 상세 층 | `AC15 pushes a detail from each list: opencode` · `AC15 walks back in entry order from the OpenCode overview through its agent list` | Q08d green(동치 — 위와 같은 원점 대체) |
+| `LegacySubAgentTile.tsx:96` · `SubAgentTileContent.tsx:50` · `tiles.tsx:151`(제거) | 타일 안 해제 없음 — 해제는 층 pop · 선택은 층에서 읽는다 | `AC15 reads the selection from the detail layer: %s`(정본 호출·작업, 구 모델, OpenCode) · 뒤로 1회 → 목록 | Q10a·b·c red · 검색 `rg -n 'selectBackgroundItem\(' app/src/renderer/src -g '!*.test.*'` → 정의 1줄(쓰기 0) |
+| `LegacySubAgentTile.tsx:191` → `:137` `useDismissMissingSubagent` · 정본 `CanonicalBackgroundContent.tsx:81` · OpenCode `tiles.tsx:109` · 판정 `panelNavigation.ts:27~36` | 보이던 항목이 사라지면 pop · 첫 페이지 밖에서 연 키는 닫지 않음 | 완료 정리 · 정본 항목 제거 · 정본 피드 비움 · OpenCode 항목 제거 → `AC15 pops a disappeared background detail: %s` · `… : opencode` · `… when the canonical feed becomes empty` | Q09a·b·c·d·e red |
+
+**EP-4″ ⑨′ · 닫힌 패널 예외 — 1/1.**
+
+| 자리 | 규칙 → 입력 | 직접 oracle 좌표 | 고장 |
+|---|---|---|---|
+| `lib/rightPanelStack.ts:61` → `:65~71` (+ 목록/상세 키 `:30~32`) | 닫힘+기억 → [기억, 상세] · 닫힘+기억 없음 → [기본, 상세] · 열림 → push · 같은 상세 층 → 교체 | `rightPanelStack.test.ts` `AC15 opens a closed detail above the remembered tile` · `… above the default tile without memory` · `AC15 preserves open layers and replaces another selected detail in place` · `keeps process entry and the OpenCode overview list distinct from a selected agent` | Q11 red(등록 변이 VP-13′) · Q12 red · Q11b green(동치 — 목록 층 `selectedId: null`은 `tiles.tsx:68` 개요 안에서만 열린다) · Q11c (2차 — 기존 ⑨ 산출물 항) |
+
+- 닫은 수: EP-11 A 8/8 · EP-11 B 13/13 · ⑨′ 1/1 = 22/22. 남긴 곳 없음. 동치 3건(Q08d·Q08e·Q11b)은 코드 근거와 함께 표에 적었다.
+- 인용 테스트 부재(보고): VP-06(V1)이 좌표로 적은 `RightPanelFrame.render.test.ts` `AC6 renders one screen and a back button only when deeper`는 트리에 없다(`rg -l 'AC6 renders one screen' app/src` → 0). ΔV4 EP-11 A의 개요·산출물 머리 입력은 VP-22 쪽에 직접 더했다(`AC15 shows one back button on the overview header at depth two` · `ArtifactViewer.actions.test.ts` `AC15 puts exactly one panel back button on the artifact header`).
+- pair 자기 상태: VP-22·23·24·13′ `SELF_PASS` · VP-25(REGRESSION) `SELF_PASS` — `rightPanelStore.test.ts` `AC6 pop-to, toggle close, idempotent back at root …` 통과 · VP-26(REGRESSION) `SELF_PASS` — 기존 EP-2 진입점 좌표가 필터 없는 vitest에서 통과 · VP-27(REGRESSION)은 아래 구현 보고의 `check-right-panel.mjs` 결과를 따른다.
 
 ### §22 재구현 자리
 
@@ -884,6 +1385,22 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n -H '$
 
 ## [구현자 기입] 이번 라운드 수정의 잠금
 
+### r1.3 · sweep 49/49 · 변이 33
+
+열거 항목 49(§10 자리 22 · 규칙 칸 분기 25 · 등록 변이 pair 2 — VP-22 머리 3 · VP-13′) 모두 그 항목만 바꾼 변이를 1개 이상 심었다 — `mutate.py`로 3회(1차 30 · 2차 9 · 3차 2), 매회 원복 확인("모든 파일 원문 그대로"). 돌리지 못한 항목 0.
+
+| 묶음 | 변이 | 결과 | 비고 |
+|---|---|---|---|
+| EP-11 A 머리 (Q01~Q05·Q04b~d) | 8 | red 8 | Q01~Q03 = 등록 변이 VP-22(머리마다 자체 뒤로를 되살림, 깊이 2에서 2개) |
+| EP-11 B 진입 (Q06·06b·06c·Q07a~e) | 8 | red 8 | Q06b(정본 `call`↔`task` 맞바꿈)·Q06c(OpenCode 배제 제거)는 1차 `못 잡음` → 입력 2개를 더해 red |
+| EP-11 B 목록 (Q08a~e) | 5 | red 3 · 동치 2 | Q08a·b = 형제 슬롯 맞바꿈(작업↔호출). Q08d·e 동치 — `rightPanelStore.ts:71~77` 원점 대체 |
+| EP-11 B 해제·선택 원천 (Q09a~e·Q10a~c) | 8 | red 8 | Q09d(OpenCode)는 1차 `못 잡음` → 입력 추가. Q09e는 1차 변이가 `else`만 남긴 구문 오류라 잠금이 아니었다 → 조건만 `false`로 바꿔 다시 돌려 red |
+| ⑨′ (Q11·11b·11c·Q12) | 4 | red 3 · 동치 1 | Q11 = 등록 변이 VP-13′. Q11c는 기존 ⑨(산출물) 항 — 산출물 좌표를 oracle에 넣어 red. Q11b 동치 — 목록 층은 패널 안에서만 열린다(`tiles.tsx:68`) |
+
+- 검산: 선택 증거 4(VP-22 ×3 · VP-13′) · 인용 변이 0(이전 verify 없음) · 새 oracle 1(`backgroundDetail.render.test.ts`의 머리 뒤로 계수 `expectBackCount` — Q01~Q04 red가 민감도) · sweep 33 = 표 행 33(선택 증거·새 oracle 민감도 행은 sweep 변이와 같은 행).
+- 1차 `못 잡음` 8 → 입력 추가 6(Q04b·Q04d는 2차에서도 green이라 3차에 개요·산출물 머리 입력을 더함) · 동치 3. 최종 `못 잡음` 0.
+- 덮개 회귀: 이번 턴이 바꾼 기존 테스트 장치는 `CanonicalBackgroundContent.render.test.ts`의 선택 입력 경로(옛 store → 상세 층)뿐이다 — 그 파일 42건이 선택 상세(`data-background-detail`·`data-background-call-detail`)를 다시 관측한다. 층에서 선택을 읽지 않게 하는 Q10a·Q10b는 Q oracle 77건 중 21·18건 red.
+
 ### §22 재구현 소거
 
 | 개별 변이 | 행동 단언에서 관측한 실패 |
@@ -927,6 +1444,17 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n -H '$
 
 ## [구현자 기입] Product/UX 파생 검토
 
+### r1.3
+
+새 사용자 문구 0. 보이는 변화: 백그라운드·서브에이전트 상세의 머리에 뒤로 버튼이 하나만 있고(프레임의 `PanelBackButton`), 뒤로·Escape가 들어온 순서대로 목록·원점 타일로 돌아간다.
+
+| 질문 | 판정 | 관측 |
+|---|---|---|
+| 키보드로 연 상세에서 뒤로 뒤 초점이 원점으로 오는가 | 고침 — Codex 트리에서는 Enter가 전역 `event`를 넘겨 원점이 틀렸다 | `entrypoints.interaction.test.ts` `AC15 keeps the keyboard origin of the %s on the detail layer` 2건(되돌린 변이에서 둘 다 red) |
+| 닫힌 패널에서 카드를 누르면 무엇이 보이는가 | 기억 타일(없으면 기본 타일) 위에 상세 — 뒤로 한 번이면 그 타일 | `backgroundDetail.render.test.ts` `AC15 walks back in entry order from a transcript card: closed`·`remembered` |
+| 보던 항목이 사라지면 | 상세 층이 pop되고 목록이 보인다 — "아무 일도 안 일어남" 아님 | `AC15 pops a disappeared background detail: legacy`·`canonical` · `… when the canonical feed becomes empty` |
+| 늦은 첫 페이지 | 항목이 한 번 보인 뒤 사라졌을 때만 pop — 키로 연 상세가 첫 페이지 밖이어도 닫히지 않는다(`panelNavigation.ts` `useDismissMissingSubagent`) | Q09e 변이 red(sweep) |
+
 ### §22 재구현 관측
 
 핀·가시 행에는 첫 페인트 전 실제 border-box가 쓰인다. 보정 중에는 매번 현재 top을 읽으며, 아래 행도 핀이 켜지면 실제 높이를 사용한다. 두 OpenCode 진입과 Claude 복귀에서 대화 앞·뒤 화면을 연속 마운트하던 비용을 줄였다.
@@ -940,6 +1468,17 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n -H '$
 | 늦게 도착한 응답이 화면을 되돌리지 않는가 | 요청 번호와 최초 세션 활성 확인 뒤에만 상세를 연다 | A6/A7, 세션 교체 lifecycle |
 
 ## [구현자 기입] 놓친 잠재 문제 + 대응
+
+### r1.3
+
+| 발견 | 분류 | 처리 |
+|---|---|---|
+| `TranscriptActionRow.tsx:31` 키보드 경로가 전역 `event`를 넘김 — typecheck error 2 · 원점 오류 | 현재 결함(D-008) | 선조치 + 좌표 2 |
+| `CanonicalBackgroundContent.render.test.ts` 12건이 옛 선택 경로·타일 안 뒤로를 기대 | 이행 결함(구 기대 유지 — §23-C) | 선택을 상세 층으로 넣고 3자리는 AC15 단언으로 교체 |
+| `panelConsumers.test.ts` 소비처 고정값 | 이번 변경의 gate | `subagentTasks(false,selectedId)` 2자리로 갱신 |
+| `session.selectedSubagentTaskId`·`OPEN_SUBAGENT_TASK`·`selectSubagentTask`가 reducer에만 남고 화면 소비처 0 | 비귀속(0334 정리 후보) | 보고만 |
+| Codex 커밋 `백그라운드 상세를 패널 진입 순서에 따라 열고 되돌린다`의 제목이 `<type>(<scope>):` 형식이 아니다 | 비귀속(커밋 프로토콜) | 공유 브랜치 이력이라 고치지 않는다 — trailer 파싱은 정상 |
+| AC13(50ms 예산)은 이번 ΔV4 범위 밖이고 r1.2 상태 그대로다 | 기존 미충족 | 아래 구현 보고에 이번 측정을 적는다 |
 
 ### §22 재구현 경계
 
@@ -967,6 +1506,22 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n -H '$
 | 다른 무효화 축 | 같은 모드에 하네스만 바뀌면 잘못된 기억을 선택할 수 있다 | AC2/3. E4~E6와 Claude↔OpenCode 수명 테스트 |
 
 ## [구현자 기입] 구현 보고
+
+### r1.3 · ΔV4
+
+| 항목 | 내용 |
+|---|---|
+| 변경 파일 | Codex 커밋(24파일 — 상세 층 선택·세 머리의 타일 안 뒤로 제거·목록 진입) 위에 이번 턴: `TranscriptActionRow.tsx`(키보드 원점) · 테스트 6파일(`backgroundDetail.render.test.ts` 입력 5 · `entrypoints.interaction.test.ts` 키보드 원점 2·프레임 안 작업 상세 1 · `ArtifactViewer.actions.test.ts` 1 · `CanonicalBackgroundContent.render.test.ts` 선택 경로 · `panelConsumers.test.ts` 고정값) |
+| 실행 명령 | `app/`: 가드 5종 · `npm run lint` · `npm run typecheck` · 필터 없는 `./node_modules/.bin/vitest run` · `node --test scripts/*.test.mjs` · `npx electron-vite build && node scripts/smoke-hosts.mjs && node scripts/smoke-preload.mjs out/preload` · `xvfb-run -a node scripts/check-right-panel.mjs` · `mutate.py` 3 spec |
+| 관측한 게이트 산출 | 0331 구현 보고와 같은 실행(가드 5종 · lint · typecheck · vitest · `node --test` · build · smoke 2종) · `check-right-panel.mjs` 130건 중 129 · exit 1 — 일반 64/65 · 축소 65/65. 실패 1 = 일반 모션 `long-task-observation` 52ms(폭 저장 → Work 폭 전환). 깊이 전환 `depth-forward`·`depth-back`·`depth-interrupt` 두 모드 통과 |
+| 기준선 분리 | 0331 구현 보고와 같은 실행 — vitest 실패 8 + unhandled 1 = 전부 `src/main/app/claude-input.cli.integration.test.ts` — 서명 `--dangerously-skip-permissions cannot be used with root/sudo privileges`(root 컨테이너의 실제 Claude CLI). 변경 전(Codex HEAD `24335edb`) 같은 명령의 실패 24건(4파일) 중 이 파일 8건과 같다 — 지금 실패 − 변경 전 실패 = 0줄 · 환경 원인. 나머지 16건(보고 지점 레지스트리 3 · 패널 소비처 고정 1 · 정본 백그라운드 렌더 12)은 이번 변경의 gate 실패라 고쳤다. 전체 실행 1회는 도중에 `git stash`로 트리가 잠깐 바뀌어 옛 테스트 이름 8건이 실패했다 — 버리고 다시 돌린 결과만 적는다 |
+| 추가·수정 테스트의 subtree 규칙 | 0331과 같은 실행에서 판정(0331 구현 보고) — 이번 턴 0332 테스트 6파일 모두 unit 풀(자식 프로세스·SQLite·실제 시간 값 0, 가짜 시계·fake DOM) |
+| V-pair 자기확인 | VP-22·23·24·13′ `SELF_PASS` · VP-25·26 `SELF_PASS`(REGRESSION) · VP-27 `SELF_PASS`(REGRESSION — 위 깊이 전환 3관측 × 두 모드) |
+| AC 자기보고와 합계 | AC15 ✅(위 강제 지점 22/22 · sweep 49/49) · AC1~12·14 ✅(기존 좌표가 필터 없는 vitest에서 통과 — r1.2 판정 유지) · AC13 ❌ — 일반 모션 장기 작업 1건(52ms) · 축소 0건. r1.2(일반 3 · 축소 4)보다 줄었지만 0건 기준 미충족 |
+| 블로커 / 설계 질문 | 없음 — AC13은 r1.2부터의 §10-A 50ms 예산 미충족이다 |
+| 대상 커밋 | `(r1.3 구현 — 좌표는 INDEX)` |
+
+- 검산: ✅ 14 · ⚠️ 0 · ❌ 1(AC13) = 총 15. 분모 변경: r1.2의 14 → ΔV4 AC15(+1) = 15 — r1.2의 13/14와 직접 비교하지 않는다
 
 ### §22 재구현 실측
 
@@ -1011,6 +1566,13 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n -H '$
 
 ## [구현자 기입] Review Signals — 사실만
 
+### r1.3
+
+- 라운드 1 · impl 턴 `r1.3`(Claude가 Codex의 r1.3 커밋 `백그라운드 상세를 패널 진입 순서에 따라 열고 되돌린다`를 이어 마무리 — 사용자 요구 변경 ΔV4 턴). verify 0회.
+- 이어받은 커밋은 typecheck error 2와 기존 테스트 13건(정본 렌더 12 · 소비처 고정 1)을 깨뜨린 채였다. plan §23-C가 "구 기대를 단언하는 테스트 1건"만 적었고 같은 꼴 12건은 열거되지 않았다.
+- 같은 축: 0332 r1에서 Work 작업 상세를 층으로 옮길 때도 타일 안 뒤로를 숨기는 방식이었다(`TaskPanelContent.tsx:104` `!nav`) — 이번에는 제거로 통일됐다.
+- AC13(50ms 예산)은 r1.2부터 미충족이 이어진다 — 환경 부하에 민감한 실기다.
+
 ### §22 재구현
 
 같은 §10-A 50ms 계약을 재측정했다. r1의 EP-2·EP-9 기록과 독립 검증 횟수를 유지한다. 하단 시작 변경 뒤 CPU 0~4 창에서는 OpenCode 두 진입 및 Claude 복귀의 장기 작업이 0건이었고 Code→Code·Code→Work에는 장기 작업이 남았다. 행 position/CSS 비교용 번들은 제품 커밋에서 제외했다.
@@ -1022,7 +1584,223 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n -H '$
 
 ---
 
+## [구현자 기입] r1.4 — ΔV6 (모든 우측 패널·도구 카드 공통 전환 + 플러그인 상세 템플릿)
+
+### 설계 리뷰
+
+- 설계대로 구현했다. 선조치 3건: ① `SidePaneSlot`은 닫는 동안의 내용을 내용 정체성(`contentKey`) 변경 때만 보관한다 — 매 렌더 `children`을 비교하면 가짜 렌더러에서 끝없이 갱신된다. ② `Collapsible`·`SidePaneHost`의 `children`을 선택형으로 둬 `createElement` 세 번째 인자 관례를 지킨다. ③ `Icon`에 `data-icon` 표식을 더했다(AC21 좌표).
+- PLAN_GAP 0. 0284 하네스 단위 잠금(다른 토글 흐림)은 §25-I 판정대로 유지했다.
+
+### 강제 지점 전수 (§10 대조)
+
+| EP | §10 자리 | 닫음 | 직접 oracle |
+|---|---|---|---|
+| EP-13 | ①~④ | 4/4 | `ArtifactsView.render.test.ts` · `ExtensionsCatalogView.interaction.test.ts`(닫는 중 `inert` → 해제) · `schedulesScreen.detail.test.ts`(`settle`) · `sidePaneHost.guard.test.ts` 2케이스 |
+| EP-14 | ①~③ | 2/3 | ①③ `SidePaneSlot.interaction.test.ts` 5케이스(첫 프레임 0 · 측정 폭 · 정착 뒤 전환 클래스 없음 · 닫는 중 유지 · 새 항목 등장 · 중단 역전 · 축소). **② `RightPanelFrame` 배선은 남긴 곳** — 단위 좌표 없음(S32-08 green), VP-32 `check-right-panel.mjs`(Electron, CI·사람) |
+| EP-15 | ①~⑥ | 6/6 | `WorkActivity.render.test.ts` `0332 AC19 shared disclosure` 3케이스 · OpenCode `ToolCard.interaction.test.ts`(카드 닫힘 전환 · 탐색 그룹 closed→open) · `Collapsible.interaction.test.ts` 5케이스 |
+| EP-16 | ①~④ | 4/4 | `CustomizeList.render.test.ts` `0332 card controls` 4케이스 + 기존 provider 카드 4입력(색) |
+| EP-17 | ①~⑤ | 5/5 | `SkillDetail.render.test.ts`·`mcpDetail.render.test.ts`·`ProviderDetail.render.test.ts`·`ExtensionsCatalogView.interaction.test.ts`(네이티브) · `PluginDetailHeader.render.test.ts` 4입력 |
+| EP-18 | ①~③ | 3/3 | `connectionTone.test.ts` 3케이스 · 카드·상세 렌더의 `data-connection-tone` |
+
+- 남긴 곳: EP-14 ② `RightPanelFrame` 배선(Electron 실측) · EP-17 ②의 카탈로그 쪽 `connection` 전달(S32-35 green — `McpDetail` 단위는 잠금, `ExtensionsCatalogView`가 넘기는 배선은 미잠금).
+
+### 이번 라운드 수정의 잠금
+
+| 항목 | 결과 |
+|---|---|
+| sweep(`mutate.py`, S32-01~35) | 35/35 실행 — 잡음 33 · 못 잡음 2(S32-08 `RightPanelFrame`이 공통 훅 대신 상수 · S32-35 카탈로그의 `connection` 전달 제거) |
+| 기존 테스트 갱신 | “닫으면 즉시 사라진다”·“카드에 상태 글”을 잠근 9파일을 새 계약(닫힘 전환 동안 유지·카드는 점만·상세 헤더 템플릿)으로 고쳤다 |
+
+- 검산: 선택 증거 9 · 인용 변이 0 · 새 oracle 1(가드 — 위반 문자열 입력 red 확인) · sweep 35 = 표 행 35(+재실행 2).
+
+### Product/UX 파생 검토
+
+- 카드에서 대기·사유·재시도 문구를 뺐으므로 그 정보는 상세 패널에서만 보인다(D-021). 카드의 빨간 점이 상세를 열 계기다.
+- 두 하네스 항목의 하네스 구분은 로고(aria 숨김)이고 접근성 이름은 토글 `aria-label`(`Claude · 이름`)이 갖는다.
+- 닫는 200ms 동안 패널은 `inert`라 입력을 받지 않는다.
+
+### 놓친 잠재 문제 + 대응
+
+- `DetailSidePane`의 `data-surface-entry` 등장과 슬롯의 등장 전환이 겹친다(둘 다 투명도 150ms) — 시각 차이는 실기에서 확인.
+- 실제 Chromium 프레임(폭 보간·grid 0fr↔1fr)은 이 환경에서 Electron 바이너리가 없어 재지 못했다(선언 경계 ①).
+
+### 구현 보고
+
+| AC | 판정 | 관측 |
+|---|---|---|
+| AC16 | ✅ | `SidePaneSlot.interaction.test.ts` · 페이지 3곳 좌표 |
+| AC17 | ⚠️ | 공통 훅은 슬롯 테스트로 잠김 · `RightPanelFrame` 배선은 Electron 실측 대기 |
+| AC18 | ✅ | `sidePaneHost.guard.test.ts` — 트리 0 위반 · 새 페이지 입력 red |
+| AC19 | ✅ | 5곳 + `Collapsible` 5입력 |
+| AC20 | ✅ | `0332 card controls` — 조작부 글자 `''` · 점 · 스위치 · 로고 |
+| AC21 | ✅ | `data-icon="electricalServices"`(플러그인) · `mcp`(MCP) |
+| AC22 | ✅ | 상세 5종 + 템플릿 4입력 |
+| AC23 | ✅ | `connectionTone.test.ts` · 카드·상세 색 |
+
+- 검산(ΔV6 분모): ✅ 7 · ⚠️ 1 · ❌ 0 = 8 (AC16~AC23). 전체 AC 23 중 앞선 15개는 r1.3 보고 그대로다.
+- gate: 0337 r1.2 보고와 같은 최종 트리 실행 — lint 0 error · typecheck 0 · vitest unit 1096파일 전부 통과 · io 1파일(root 권한 CLI, 기준선) · `node --test scripts` 1252/0 · build·smoke 2종 OK · `check-test-budgets`·`check-ui-thread`·`check-compositor-rules`·`check-doc-inventory`·`check-product-naming` OK.
+
+### Review Signals — 사실만
+
+- 라운드 2의 impl 턴 r1.4(사용자 요구 변경 ΔV6). verify 1의 PLAN_GAP D-2·D-3·BLOCKING D-1은 보류 그대로다.
+
+## [구현자 기입] r1.4.2 — D-026 0284 토글 잠금 폐기
+
+| 항목 | 내용 |
+|---|---|
+| 강제 지점 EP-19 | 하네스 잠금 집합·`locked` 전달 5파일 제거(`useNativeMcpCatalog`·`ExtensionChoice`·`CustomizeList`·`ExtensionsCatalogView`·`CatalogToggle`) · 쓰기 중 목록 새로고침 지연은 진행 중 쓰기 수(`writes`)로 유지 |
+| 잠금 | `useNativeMcpCatalog.test.ts` `sends a toggle for another row of the same harness while a write is in flight` · `disables only the pressed switch…` · `ExtensionsCatalogView.interaction.test.ts` `keeps the other native plugin switches…usable` — 변이 S32-36(같은 하네스 쓰기 중 조기 반환 복원) red · S32-37(쓰기 중 새로고침 지연 제거) red |
+| 구현 보고 | AC24 ✅. ΔV6 검산 ✅ 8 · ⚠️ 1(AC17) · ❌ 0 = 9 |
+| gate | lint 0 error · typecheck 0 · vitest unit 1파일 실패(`navSections.render.test.ts` — 리베이스 대상 `0161c300`에서도 실패, 이번 변경 무관) |
+
+## [구현자 기입] r1.5 — ΔV7 (플러그인 카드 점 제거 · 상세 머리 [토글][케밥] · 카드 선택 표시)
+
+### 설계 리뷰
+- ΔV7 그대로. 네이티브 상세는 케밥 메뉴 상태가 필요해 `ExtensionsCatalogView` 안 인라인 블록을 `NativeResourceDetail.tsx`(같은 feature)로 뺐다.
+- 테스트 표식 1 추가: 카드 형태 하네스 로고 감싸개에 `data-harness-logo`(토글 손잡이도 `aria-hidden`이라 로고를 가를 표식이 없었다).
+- 소비처가 0이 된 `chat.nativeResources.openLocation` 문구를 ko·en에서 지웠다(`resources.test.ts` 패리티 green).
+
+### 강제 지점 전수 (§10 대조)
+| EP | §10이 적은 지점 | 닫은 지점 | 자리별 oracle 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| EP-20 | ① 카드 분기 · ② 내장 카드 조작부 | 2/2 | `CustomizeList.render.test.ts` '%s tab native row: switch only, no dot or text'(mcp·providers) · 'a user MCP spanning two harnesses…'(점 0 · switch 2) · 내장 행 단언 4곳(점 없음) | — |
+| EP-21 | ①~⑥ | 6/6 | ①②③④ `ExtensionsCatalogView.interaction.test.ts` 'native detail: state once, [switch][kebab], location in the kebab menu (canOpen=%s)'(false·true) · ④⑤ `mcpDetail.render.test.ts` '토글은 머리 오른쪽 케밥 왼쪽에 서고 본문에는 하네스 이름이 없다' · ⑤⑥ 배선 `ExtensionsCatalogView.interaction.test.ts` '%s detail: harness toggles sit in the header actions'(user MCP 두 하네스 · 내장 한 하네스) · ⑥ `ProviderDetail.render.test.ts` 'puts the managed MCP toggles first…' | — |
+| EP-22 | ①~④ | 4/4 | ① `CustomizeList.render.test.ts` '%s tab: the opened native row is pressed and its sibling is not'(mcp·providers) · 위 네이티브 상세 테스트의 행 `aria-pressed` · ②③④ 기존 '…selectedId: ids[1]' | — |
+
+- EP-20 검색 census(구현 뒤): `rg -n -H 'ConnectionDot' app/src/renderer/src/features/skills/components/customize -g '!*.test.*'` → 정의 1 · 소비 2(`NativeResourceDetail` 보조 줄 · `McpDetail` 보조 줄) = 제외 줄(상세 점) — 카드 자리 0.
+
+### 이번 라운드 수정의 잠금
+| 심은 결함 | 출처 | 결과 |
+|---|---|---|
+| 카드 점 복원(V7-20a·b) | EP-20 등록 | red 2/2 |
+| 네이티브 보조 줄 하네스 글 · 머리 토글 제거 · 메뉴 비활성 고정 · 열기 호출 제거 · 메뉴 이름 바꿈(V7-21a~e) | EP-21 등록 | red 5/5 |
+| 본문 하네스 줄 복원 · 사용자 MCP 머리 토글 · 내장 머리 토글 · 내장 배선 · 사용자 MCP 배선 · 로고 조건 · 내장 본문 상세 · 빈 본문 미렌더 · 로고 렌더(V7-21f~n) | EP-21 등록 + sweep | red 9/9 — 처음 green 4(i·j·k·m) → 배선 테스트·빈 본문 단언 추가 뒤 red |
+| 네이티브 행 `selected` 제거(V7-22a) | EP-22 등록 | red |
+
+- 검산: `선택 증거 16 · 인용 변이 0 · 새 oracle 0 · sweep 1 = 표 행 17`(spec 17 · 기준선 142/142 green 확인 뒤 실행). 원복 확인 · spec·결과 [`impl-r1.5/`](impl-r1.5/).
+
+### Product/UX 파생 검토
+| 질문 | 판정 |
+|---|---|
+| 카드에서 연결 상태가 사라지면 어디서 보나 | 상세 보조 줄(점 + 글)에서 — 카드는 토글만(D-027) |
+| 내장 서비스의 연결 상태(0249 AC1 “trailing 연결됨”) | 카드에서 빠지고 상세 보조 줄에 남는다 — 기존 테스트 4건을 D-027에 맞춰 바꿨다(“점 없음”) |
+| 열 수 없는 네이티브 항목 | 케밥은 있고 ‘폴더에서 보기’가 비활성 |
+| 내장 상세 케밥 | 메뉴 항목이 없어 두지 않는다(D-029 선언 경계 ①) |
+
+### 놓친 잠재 문제 + 대응
+- 없음.
+
+### 구현 보고
+| 항목 | 내용 |
+|---|---|
+| 변경 | `ExtensionChoice.tsx` · `CustomizeList.tsx` · `ExtensionsCatalogView.tsx` · `McpDetail.tsx` · `ProviderDetail.tsx` · 신규 `NativeResourceDetail.tsx` · i18n ko·en(`openLocation` 삭제) · 테스트 4파일 · `docs/arch/frontend/design-components.md`(PluginDetailHeader 행) |
+| gate | 가드 6종 OK · `eslint ./src ./scripts` 0 error·19 warning(변경 파일 0) · typecheck 0 · 필터 없는 vitest 1,202파일 중 실패 1(`claude-input.cli.integration` 8 — root CLI 기준선) · `node --test` 1,269/1,269 · `electron-vite build`·`smoke-preload` OK |
+| AC | ΔV7 AC25·AC26·AC27·AC28 ✅. 시각(선택 배경 대비·두 테마)은 사람 실기 |
+| 합계 검산 | ΔV7 범위 `✅ 4 · ⚠️ 0 · ❌ 0 = 4`. 전체 AC 분모 24 → 26 — AC20 → AC25(1:1) · AC22 → AC26·AC27(+1) · AC28 신규(+1) |
+| 대상 커밋 | `(r1.5 구현 — 검증자 기입)` |
+
+### Review Signals — 사실만
+- 사용자 요구 변경 턴(ΔV7). ΔV6가 만든 카드 점·상세 본문 상태 줄을 사용자가 되돌렸다. 현재 라운드·impl 턴: `r1.5`.
+
+---
+
+## [구현자 기입] r1.6 — ΔV8 (상세 머리 2행 3열 · 점 = 토글 · 본문 세션 줄 제거 · 관리 MCP 토글 1개)
+
+### 설계 리뷰
+- ΔV8 그대로. `strongestConnection`은 소비처 0이라 지우고 `toggleConnection`·`managedConnection`으로 바꿨다. 관리 항목 토글은 `ManagedChoice`(ExtensionChoice.tsx)로 모았다.
+- D-034로 카드·상세의 하네스 로고 경로(`showHarness`·`data-harness-logo`)가 쓰이지 않아 지웠다 — ΔV7 변이 V7-21k·V7-21n의 대상 동작을 plan(D-034)이 없앴다.
+
+### 강제 지점 전수 (§10 대조)
+| EP | §10이 적은 지점 | 닫은 지점 | 자리별 oracle 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| EP-23 | 머리 그리드 1 | 1/1 | `PluginDetailHeader.render.test.ts` 'places icon and controls across both rows…'(보조 줄 있음·없음) · 상세 5종 테스트의 `[data-plugin-detail-icon] svg`·제목 칸 자식 1 | — |
+| EP-24 | ①②③ | 3/3 | ① `connectionTone.test.ts` 'toggleConnection(…)' 8입력 · 'managedConnection …' 5입력 · ② `ExtensionsCatalogView.interaction.test.ts` 네이티브 상세(켜짐 green·활성화 → 머리 토글 끔 → slate·비활성화) · 'keeps the current response…'(끈 뒤 상세 slate) · ③ '%s detail: one global switch…'(사용자 MCP 보조 줄 green) | — |
+| EP-25 | `details` 두 줄 | 2/2 | `mcpDetail.render.test.ts`(사유 + 대기 세션 + 관측 입력 → 본문 = 사유뿐) · 네이티브 상세(대기 세션만 → 본문 없음) | — |
+| EP-26 | ①②③ | 3/3 | `CustomizeList.render.test.ts` 'a user MCP spanning two harnesses has one switch'(모두 켜짐 true · 하나 꺼짐 false · 로고 0) · `ExtensionsCatalogView.interaction.test.ts` '%s detail: one global switch…'(누르면 두 하네스 각 1회 false) · 'the global switch writes only to the harness entries that differ'(opencode에만 true) | — |
+
+### 이번 라운드 수정의 잠금
+| 심은 결함 | 출처 | 결과 |
+|---|---|---|
+| V8-23a~d 머리 칸 병합·자리·제목 칸 아이콘 | EP-23 등록 | red 4/4 |
+| V8-24a~h 점 규칙(꺼짐 분기 · 켜짐 색 · 켜짐 글 · 노랑 분기 · every→some · connected 우선 · 상세가 토글 무시 · 사용자 MCP 점 배선) | EP-24 등록 + sweep | red 8/8 — 처음 green 1(h) → 사용자 MCP 보조 줄 단언 추가 뒤 red |
+| V8-25a·b 본문 대기 세션 줄 복원 · 빈 본문 조건 | EP-25 등록 | red 2/2 — 처음 green 2 → 사유가 있는 입력·대기 세션만 있는 입력 추가 뒤 red |
+| V8-26a~e 전역 토글(켜짐 조건 · 건너뜀 · 바꿀 수 있음 · 카드/상세 항목 수) | EP-26 등록 | red 5/5 — 처음 green 1(b) → 섞인 상태 입력 추가 뒤 red |
+| ΔV7 spec 17행 재실행(④) | 덮개 회귀 | red 13 · SKIP 4 — V7-21k·V7-21n 대상 동작은 D-034가 없앰 · V7-21m → V8-25b로 옮겨 감 · V7-20a → 재앵커 V7-20a-re red |
+
+- 검산: `선택 증거 19 · 인용 변이 0 · 새 oracle 0 · sweep 13 + 재앵커 1 = 표 행 33`. 원복 확인 · spec·결과 [`impl-r1.6/`](impl-r1.6/).
+
+### Product/UX 파생 검토
+| 질문 | 판정 |
+|---|---|
+| 토글을 끄면 | 보조 줄 점이 회색 · ‘비활성화’ — 쓰기가 끝나는 대로(응답의 `selected`) |
+| 사용자 MCP가 한 하네스에서만 켜져 있으면 | 토글은 꺼짐으로 보이고, 누르면 꺼진 하네스만 켠다 |
+| 두 하네스 중 하나의 쓰기만 실패하면 | 토글은 꺼짐(모두 켜짐 아님)으로 돌아오고 본문에 재시도가 남는다(§27 선언 경계) |
+
+### 놓친 잠재 문제 + 대응
+- 없음.
+
+### 구현 보고
+| 항목 | 내용 |
+|---|---|
+| 변경 | `PluginDetailHeader.tsx` · `connectionTone.ts` · `ExtensionChoice.tsx`(`ManagedChoice` · 로고 경로 삭제) · `NativeResourceDetail.tsx` · `CustomizeList.tsx` · `ExtensionsCatalogView.tsx` · 테스트 7파일 · `design-components.md` |
+| gate | 가드 6종 OK · `eslint ./src ./scripts` 0 error·19 warning(변경 파일 0) · typecheck 0 · 필터 없는 vitest 1,202파일 중 실패 1(`claude-input.cli.integration` 8 — root CLI 기준선) · `node --test` 1,269/1,269 · `electron-vite build` OK |
+| AC | ΔV8 AC29·AC30·AC31·AC32 ✅ · 시각(두 테마·그리드 정렬)은 사람 실기 |
+| 합계 검산 | ΔV8 범위 `✅ 4 · ⚠️ 0 · ❌ 0 = 4`. 전체 AC 분모 26 → 30(AC29~AC32 신규 — AC22·AC23 일부 대체) |
+| 대상 커밋 | `(r1.6 구현 — 검증자 기입)` |
+
+### Review Signals — 사실만
+- 사용자 정정 턴(ΔV8). ΔV7이 둔 하네스별 토글·본문 세션 줄을 사용자가 다시 바꿨다. 현재 라운드·impl 턴: `r1.6`.
+
+## [구현자 기입] r1.7 — ΔV9 (노란 점 = 켜졌지만 인증 안 됨)
+
+### 설계 리뷰
+- ΔV9 그대로. `managedConnection`에 `{ needsAuth }` 옵션을 두고 순서는 꺼짐 → 실패(빨강) → 인증 필요(노랑) → 나머지. 내장 서비스는 `providerTone`·`STATUS_KEYS`만 바꿨다.
+
+### 강제 지점 전수 (§10 대조)
+| EP | §10이 적은 지점 | 닫은 지점 | 자리별 oracle 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| EP-27 | ①②③ | 3/3 | ① `connectionTone.test.ts` 'managedConnection marks an on user MCP without its credential as needs-auth'(켜짐+needsAuth amber · needsAuth 없음 green · 꺼짐 slate · 실패 red) ② `ExtensionsCatalogView.interaction.test.ts` 'user MCP detail with hasAuth=%s shows a %s dot'(false amber ‘인증 필요’ · true green ‘활성화’) ③ `providerRows.test.ts` 'providerTone (0332 D-035)' 4입력 · statusKey needsAuth · `ProviderDetail.render.test.ts` 머리 meta amber + ‘인증 필요’ | — |
+
+### 이번 라운드 수정의 잠금
+| 심은 결함 | 출처 | 결과 |
+|---|---|---|
+| V9-27a~d `managedConnection` 인증 분기 제거 · 색 맞바꿈 · 꺼짐 우선 뒤집기 · 실패 우선 뒤집기 | VP-40 등록 + sweep | red 4/4 |
+| V9-27e~g 배선 — `needsAuth` 미전달 · `authEnvKey` 항 제거 · `hasAuth` 항 제거 | VP-40 등록 + sweep(항마다) | red 3/3 |
+| V9-27h~l `providerTone` 로그인 프리 분기 제거 · 회색 맞바꿈 · `none` 색 · `none` 글 키 · 연결 우선 분기 제거 | VP-40 등록 + sweep | red 5/5 |
+
+- 검산: `선택 증거 5 · 인용 변이 0 · 새 oracle 0 · sweep 7 = 표 행 12`(spec 12 · 기준선 162/162 green). 원복 확인 · spec·결과 [`impl-r1.7/`](impl-r1.7/).
+
+### Product/UX 파생 검토
+| 질문 | 판정 |
+|---|---|
+| 인증 변수 없는 사용자 MCP | 인증을 요구하지 않으므로 켜지면 초록 — `authEnvKey`가 있을 때만 노랑 |
+| 내장 서비스 인증 이력 없음 | 노랑 ‘인증 필요’(이전 회색 ‘연결 안 됨’) |
+| 로그인 프리 서비스 | 연결 정보 없으면 초록 ‘연결됨’ — 글과 색이 맞는다 |
+| 세션을 연 적 없는 HTTP MCP의 OAuth 필요 | 알 수 없음 — §28 선언 경계 |
+
+### 놓친 잠재 문제 + 대응
+- 없음.
+
+### 구현 보고
+| 항목 | 내용 |
+|---|---|
+| 변경 | `connectionTone.ts` · `providerRows.ts` · `ExtensionsCatalogView.tsx` · i18n ko/en(`skills.provider.status.needsAuth`) · 테스트 4파일 |
+| gate | 가드 6종 OK · `npm run lint` 0 error·19 warning(변경 파일 0) · typecheck 0 · 필터 없는 vitest 1,202파일 중 실패 1(`claude-input.cli.integration` 8 — root CLI 기준선, 손대지 않은 파일) · `node --test` 1,269/1,269 |
+| AC | ΔV9 AC33 ✅ · 시각은 사람 실기 |
+| 합계 검산 | ΔV9 범위 `✅ 1 · ⚠️ 0 · ❌ 0 = 1`. 전체 AC 분모 30 → 31 |
+| 대상 커밋 | `(r1.7 구현 — 검증자 기입)` |
+
+### Review Signals — 사실만
+- 사용자 요구 변경 턴(ΔV9). 같은 날 상세 머리 아이콘 40px은 `Handoff: none` 커밋. 현재 라운드·impl 턴: `r1.7`.
+
+---
+
 ## [검증자 기입] 파생 이슈
 
 | # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |
 |---|---|---|---|---|---|---|
+| V1-D1 | 토글 닫기 조건의 "맨 위" 항(`rightPanelStack.ts:59` `index === stack.length - 1`)을 지워도 4,522케이스 green — 스택 중간 타일을 토글로 고르면 pop-to 대신 닫힌다 | VP-13 · EP-4″ ② | 토글 + 스택 중간 대상 입력 | 이행 | BLOCKING | 열림(verify 2 재확인) — [verify 1 D-1](verify.md) |
+| V1-D2 | 닫기 초점 원점 순서(`rightPanelStore.ts:104`) 맞바꿈이 green — 깊이 > 1에서 어느 층의 원점인지 규칙 없음 | VP-06 · D-008 · §5 | 채택 또는 경계 | 확장(창 안) | PLAN_GAP | 열림(verify 2 재확인) — [verify 1 D-2](verify.md) |
+| V1-D3 | 세션 교체 감지의 `backend` 항(`rightPanelStore.ts:57`) 제거가 green — 같은 키의 하네스 변경 입력 없음 | VP-03′ · EP-4″ ⑦ | 채택 또는 경계(동치 근거) | 확장(창 안) | PLAN_GAP | 열림(verify 2 재확인) — [verify 1 D-3](verify.md) |
+| V2-D4 | ΔV6 EP-14 ② `RightPanelFrame` 공통 열림 전환 배선 미잠금 — 구현자 “남긴 곳”, `check-right-panel` + ΔV5 판정도 즉시 전환 변이에 `ok:true` | VP-32 / EP-14 ② | 프레임 렌더 좌표 또는 판정에 전환 프레임 측정 · §25-E 선언 경계 ① 정정 | 이행 | BLOCKING | 열림 — [verify 2](verify.md) |
+| V2-D5 | r1.4 sweep spec·결과 미보존(`impl-r1.4/` 없음) | impl | 다음 구현 턴이 ΔV6 spec 보존 | 기록 | NON_BLOCKING | 열림 — [verify 2](verify.md) |

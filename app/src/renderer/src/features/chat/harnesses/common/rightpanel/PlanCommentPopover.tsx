@@ -71,12 +71,14 @@ export function PlanCommentPopover({
     }
     const observer = new ResizeObserver(schedule)
     observer.observe(panel)
-    window.addEventListener('scroll', schedule, true)
+    // 0335 EP-5 ⑥: only the popover's own scroller moves its anchor.
+    const scroller = panel.closest('[data-plan-task-overview]') ?? panel.offsetParent
+    scroller?.addEventListener('scroll', schedule, { passive: true })
     window.addEventListener('resize', schedule)
     schedule()
     return () => {
       observer.disconnect()
-      window.removeEventListener('scroll', schedule, true)
+      scroller?.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', schedule)
       if (frame !== undefined) cancelAnimationFrame(frame)
     }
