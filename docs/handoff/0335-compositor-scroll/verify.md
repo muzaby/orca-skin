@@ -928,3 +928,141 @@
 - 발동 당시 사실: 원장 F 10 → 1, 신규 1(D-30). 새로 실행한 것: `--judge` 1회. 발견 원장은 바뀌지 않아 정정 원장을 두지 않는다.
 - 다음 의무: 설계자가 D-30을 새 ΔV로 정정한다. 재구현 전 review 의무는 없다.
 - 검토할 질문(D-30 좌표가 자리를 실행하지 않음)은 round 56 분류 4에 B로 기록했고, 도구화는 보류했다.
+
+## verify 7 — RETURN_TO_PLAN
+
+**판정: RETURN_TO_PLAN.** r7은 D-30을 닫았다. 기록 2자리는 단위 실행 구간 안으로 옮겨졌고(P1·P2), 등록 변이 `scripts: []`는 단위와 `--frame-canary` 모두에서 red다. 막는 것은 둘이다. ① PLAN_GAP D-31: ΔV11 P4의 “4프레임 대기”로는 `--frame-canary`가 결정적이지 않다. CPU 부하에서 4회 중 3회 exit 1이었다. setTimeout 작업의 LoAF 항목이 4프레임 뒤에 도착하기 때문이다. ② BLOCKING D-32: P6 규칙 칸 “같은 모드”에 입력이 없다.
+
+### 메타
+
+| 항목 | 값 |
+|---|---|
+| 일자 | 2026-12-02 |
+| 대상 커밋/range | ΔV11 `84f86f45` · r7 구현 `bd22cc0b`(판정 2파일 · probe 1 · 테스트 1 · 앱 코드 0). 변이·gate는 브랜치 HEAD `bd22cc0b`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | ΔV11 `84f86f45`. r7 `plan.md` 변경은 `[구현자 기입] r7` 절 추가뿐 — `git diff 84f86f45..bd22cc0b -- plan.md` 삭제 줄 0 |
+| V mode / 유효 V | `Baseline V` + `Delta V` / `V1 + ΔV1 … ΔV11` |
+| 라운드 | 7 → 8 |
+| 상태 | RETURN_TO_PLAN |
+| 확장 창 | verify 7회째 — 창 밖(사용자 요구 변경 ΔV 없음). ΔV11 새 열거 항목(EP-14′ P1~P6 · B8·B9 · MD-14/VP-42)은 출처가 적혀 있다(plan 내부 정합 — D-30) |
+| 독립 축(⑥) | 3축. ① 실행 부하 — CPU 4코어 바쁜 루프 아래 `--frame-canary` 4회(D-31) · 지연 수집 계측 3회(원인). ② P6 모드 교차 — `budget`을 다른 모드 행에서 찾기(D-32). ③ 판정 경계·종료 코드 — `≥` → `>` · `main` 오류 경로 2 · 첫 프레임만 보기 · `?? []` 대체 |
+| 열거 sweep(⑦) | r7 diff + ΔV11 새 열거(P1~P6 규칙 칸 · 선택 적대 증거 6 · P4 “예산 행 뒤”). 구현자 spec 단위 41 + Electron 12를 같은 명세로 다시 돌렸다(기계 절차). 검증자 행 단위 7 + Electron 2를 더했다. **잔여 0** |
+| 발견 분류 | PLAN_GAP 1(D-31 현재 결함 · 계약 정정 필요) · 이행 1(D-32) · 확장 3(창 밖) · 동치 5 · 비귀속 0 |
+| 구현 주체·문맥 | 설계자(ΔV11) = 구현자(r7) = 검증자(Claude) |
+
+### 0. 기준선 / plan validity
+
+- r7 커밋의 plan 변경은 `[구현자 기입] r7`뿐이다. 규범 행 변경 0이라 ΔV11 원문으로 채점한다.
+- §10 자리 재계수: ΔV11 검색 명령에 구현 뒤 술어를 더해 `site_census.mjs`로 돌렸다. 검색 47줄 · 운반 후보 28 · 미분류 0. 제외는 `check-right-panel.mjs:76-99`(판정부) · `probe.tsx:17-19`(import). 구현자 보고(47줄 · 미분류 0)와 같다.
+- **PLAN_GAP D-31** — P4 규칙 칸은 카나리아 수집을 “4프레임 대기 → `take()`”로 고정한다. 운영 gate는 `--frame-canary` exit 0을 “결정적 — 필수”로 요구한다. 두 원문은 함께 성립하지 않는다(§1 D-31 표). 고치려면 대기 방식(두 항목이 모일 때까지 · 상한 시간)을 바꿔야 하는데, 그것은 규칙 칸 변경이다. 구현자가 고를 수 없으므로 PLAN_GAP이다.
+
+### 1. 증거 재측정 — 고장 이력
+
+- 하네스 `mutate.py`. 원복 확인 3회 모두 `모든 파일 원문 그대로`. 임시 계측 2회(지연 수집 · P4-ok 수동)는 `git checkout`으로 원복했다. 끝 `git status` = `verify-r7/` 외 0. spec·결과 [`verify-r7/`](verify-r7/).
+- oracle: 단위 `node --test scripts/check-right-panel.test.mjs`(변이 전 12/12) · Electron `gate:xvfb-run -a node scripts/check-right-panel.mjs --frame-canary`(부하 없이 9/9 exit 0).
+
+| 묶음 | 행 | red | green | 결과 파일 |
+|---|---:|---:|---:|---|
+| 구현자 단위 spec 재실행(⑦ · ② 재앵커 · ④ r6 EP14 5) | 41 | 39 | 2 | `sweep-unit2.rerun.tsv` |
+| 검증자 단위(⑥ ② ③) | 7 | 2 | 5 | `unit.result.tsv` |
+| ③ verify 6 `동치` 행 | 2 | 0 | 2 | `prior.result.tsv` |
+| Electron(구현자 12 + 검증자 2) | 14 | 14 | 0 | `electron.result.tsv` |
+
+- 검산: 64행 = red 55 + green 9.
+- ② D-30 인용 변이: 원래 자리 코드가 `observations.mts`로 옮겨 가서 재앵커해 돌렸다. R1-C(`observe` 제거) · R2-C(`scripts: []`) · R3-C(`sourceURL`↔`sourceFunctionName`) Electron red, R1-U · R2-U · R3-U 단위 red. 그래서 **D-30은 닫혔다.**
+- ④ r6 `잡음` 5행(EP14-judge·tasks·some·array·key) red · `red → green` 0.
+- Electron P4-ok는 하네스 실행에서 red였지만 변이 때문이 아니다. 같은 변이를 손으로 2회 돌리니 exit 0이었다(`p4ok-*.out`). 하네스 실행의 red는 D-31 비결정성이다. 다른 Electron 13행은 변이가 카나리아 속성을 결정적으로 깨뜨려 red다(작업 제거·시각 0·행 제거 등).
+
+green 9:
+
+| ID | 자리 | 바꾼 내용 | 결과 | 분류 |
+|---|---|---|---|---|
+| V7-same-mode | `passesFrameCanary` `budget` | 같은 모드 행 → `result.records.find`(다른 모드 행) | 못 잡음 | **이행 D-32** — 규칙 칸 “`startedAt ≥ capturedAt`(같은 모드)” · “두 모드의 `long-task-observation` 행”. 테스트 입력은 두 모드의 `capturedAt`이 같다 |
+| V7-ge-boundary | `passesFrameCanary` | `>=` → `>` | 못 잡음 | 확장 — 경계 입력은 P6 oracle 칸에 없다(EP-16 `≤`/`<` 경계와 같은 분류) |
+| V7-main-3 | `main` | 바이너리 없음 `return 3` → `1` | 못 잡음 | 확장 — 오류 경로 종료 코드는 열거 밖(규칙은 판정 선택만) |
+| V7-main-err | `main` | 실행 실패 `return 1` → `0` | 못 잡음 | 확장 — 같음 |
+| V7-full-isarray | `passesRightPanel` 카나리아 항 | `Array.isArray && …` → `canaryAttributed(x ?? [])` | 동치 | 배열·`undefined`·`null` 결과가 같다 |
+| P6-full-array | 같은 항(구현자 행) | `?? []` | 동치 | 구현자 분류 그대로 |
+| V6-ep14-dur0 | `hasFrameAttribution` | `> 0` → `>= 0` | 못 잡음 | 확장 — 후보 표 기존 행(verify 6) |
+| D14-gate · v4-R7-variant | `check-compositor-rules.mjs` | ③ | 동치 | verify 4·5 분류 그대로 — r7이 닿지 않은 파일 |
+
+- red로 잡은 검증자 행: V7-flat-first(첫 프레임 스크립트만 → P5 외 fail 5) · V7-full-canary-rm(기본 판정의 카나리아 귀속 제거 → ‘P6 …’) · V7-move(카나리아를 예산 행 앞에도 실행 → `startedAt < capturedAt`) · V7-take-before-wait(대기 전에 `take()`).
+
+**D-31 — `--frame-canary` 비결정**
+
+| 조건 | 실행 | exit 1 | 빠진 항목 | 파일 |
+|---|---:|---:|---|---|
+| 부하 없음(순차) | 12(단독 9 · 하네스 기대 green 1 · 수동 2) | 1 | 하네스 P4-ok 실행 | `canary-1~9.out` · `p4ok-*.out` · `electron.result.tsv` |
+| eslint·typecheck와 동시 | 1(기본 판정) | 1 | 일반 모드 setTimeout | `default.out` |
+| CPU 4코어 바쁜 루프 | 4 | 3 | 8행 중 4행 setTimeout | `load-1~4.out` |
+| 같은 부하 + 계측(4프레임 뒤 60프레임 + 1초 뒤 다시 `take()`) | 3 | 2 | 빠진 3행 모두 늦은 `take()`에서 setTimeout 항목 있음(시작 +135~138ms) | `diag-1~3.out` |
+
+- 결론: 강제 작업은 실행된다. 항목은 귀속까지 맞다(늦은 `take()`에서 `TimerHandler:setTimeout` · `/probe.js`). 4프레임 대기가 항목 전달보다 짧을 뿐이다. ΔV11 설계 실측과 r7 6/6은 부하 없는 실행만 보았다.
+
+### 2. V-pair closeout
+
+| Pair | 결과 | 근거 |
+|---|---|---|
+| VP-42 MD-14 ↔ UT-14 | **PAIR_FAIL**(D-32) | P1 · P2 · P3 · P5 좌표 PASS(‘P1 …’ 2 · ‘P2 …’ · ‘P3 budgetFrames …’ · ‘P5 …’ — 각 sweep 행 red). P6는 “같은 모드” 입력이 없다 |
+| R-13 · AT-13 / VP-13 (EP-14′) | **PLAN_GAP**(D-31) | P3·P4 배선·강제 작업 변이는 red다. gate 자체는 부하에서 비결정이다 |
+| 그 밖 V1~ΔV10 pair | PASS | r7 diff가 닿지 않았다(`git diff --name-only 84f86f45..bd22cc0b -- app/src` 0). verify 6 §2 좌표 그대로 |
+| VP-14 (AC14) | 사람 실기 대기 | Windows 설치본 |
+
+- AC: ✅ 15 · ⚠️ 4(AC11 · AC13 · AC14 · AC15) · ❌ 0 = 19. 커밋 `bd22cc0b` `Criteria-Met: 15/19`와 같다. D-31은 AC가 아니라 VP-13 운영 gate다.
+
+### 3. 현재 변경의 운영 gate
+
+| Gate | 결과 | 관측 |
+|---|---|---|
+| 가드 6종 | PASS | append-only ok since v0.3.1 · doc-inventory ok · product-naming 2979파일·허용 7 · test-budgets 18 ok · ui-thread OK · compositor-rules `발견 4 · 허용 4항목` |
+| `eslint ./src ./scripts`(`--fix` 없이) | PASS | 0 error · 19 warning |
+| `npm run typecheck` | PASS | exit 0 |
+| `node --test scripts/*.test.mjs` | PASS | `# tests 1297 · # pass 1297 · # fail 0` |
+| `vitest run`(필터 없음) | PASS(기준선 분리) | 1,209파일 중 1 failed / 11,471케이스 중 8 failed — 전부 `claude-input.cli.integration.test.ts`(root CLI · 손대지 않은 파일 · verify 4~6과 같은 집합) |
+| Electron `check-right-panel --frame-canary`(필수 · 결정적) | **비결정**(D-31) | 부하 없음 9/9 exit 0 · CPU 부하 1/4 exit 0 |
+| Electron `check-right-panel` 기본(AC13 기록 · 비차단) | exit 1 | 원인은 AC13이 아니라 카나리아다 — 일반 모드 `frame-canary` 행 setTimeout 항목 없음(D-31). 예산 행 `durations []` 두 모드 |
+| 작업 트리 | 변화 없음 | `git status` — `verify-r7/` 외 0 |
+
+- `electron-vite build`·`smoke-*`는 돌리지 않았다. r7 diff에 `app/src` 변경이 0이다.
+
+### 4. Repository operation checks
+
+- INDEX 대상 커밋: ΔV11 `84f86f45` · r7 `bd22cc0b` 기입(`git cat-file -t` commit · `origin/main` 조상 아님 — 이전 좌표와 같은 PR 브랜치 상태).
+- `[구현자 기입] r7` 7필드 모두 있다. 강제 지점 표 6행(P1~P6)은 §10 자리 전부를 담고 `남긴 곳`은 모두 `—`다.
+- trailer: `bd22cc0b` → Agent·Handoff·Status(implemented)·Criteria-Met(15/19)·Criteria-Pending·Verified-By(pending)·Co-Authored-By·Claude-Session 파싱 확인.
+- 구현 보고 사실 불일치 1(NON_BLOCKING). 보고는 Electron P4-ok를 green(동치)으로 적었고, 이번 하네스 실행은 red였다. 수동 2회는 green이었다. 결론(동치)은 같고, 차이는 D-31 비결정성 때문이다.
+
+### 5. Finding disposition
+
+| # | finding | 분류 · 근거 | disposition | 후속 |
+|---|---|---|---|---|
+| D-30 | verify 6 PLAN_GAP | plan 내부 불일치 | 닫힘 | ΔV11 P1~P6 · 인용 변이 재앵커 red(§1) |
+| D-31 | `--frame-canary`가 결정적이지 않다. setTimeout LoAF 항목이 P4의 4프레임 대기 뒤에 도착한다 | 현재 결함(트리에서 재현) — 운영 gate “결정적 — 필수”와 P4 규칙 칸 “4프레임 대기”가 충돌. 계약 정정 필요 | PLAN_GAP | 설계자가 수집 조건(두 항목이 모일 때까지 + 상한)과 결정성 확인 방법(부하 실행 포함)을 정한다 |
+| D-32 | P6 “같은 모드” 입력 없음 — V7-same-mode green | 이행 — 규칙 칸 분기 입력 공백 | BLOCKING | 모드마다 `capturedAt`이 다른 입력(다른 모드 행으로만 통과하는 경우) |
+| — | 확장 3(V7-ge-boundary · V7-main-3 · V7-main-err) | 확장 · 창 밖 | NEXT_HANDOFF(확장) | INDEX 후보 표 1행 |
+| — | 구현 보고 사실 불일치 1 | 기록 | NON_BLOCKING | §4 |
+
+### 발견 원장 — verify 7
+
+| ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
+|---|---|---|---|---|---|
+| D-30 | PLAN_GAP | 열림 | 닫힘 | — | 새 실행(인용 변이 재앵커 6 · sweep) |
+| D-31 | PLAN_GAP | — | 열림 | — | 새 실행(부하 실행 4 · 계측 3 · 부하 없음 12) |
+| D-32 | BLOCKING | — | 열림 | — | 새 실행(V7-same-mode) |
+
+- F(7) = 2(D-31 · D-32). 둘 다 ΔV11이 새로 열거한 항목(P4 · P6)에서 나왔다 — 직전 기록 `—`.
+
+### Review Signals
+
+| 리뷰 필요 여부 | 근거 | 검토할 질문 |
+|---|---|---|
+| 필수 | `review_metrics.py --judge 0335` → `필수 · F 1 → 2 줄지 않음`(exit 3) | ΔV11은 “결정적” gate를 부하 없는 설계 턴 실측 1회로 정했고, r7은 같은 조건에서 6회를 돌려 결정성을 확인했다고 적었다. 시간 의존 oracle의 결정성을 plan self-review와 impl 자기검증이 어떤 조건(부하·반복 수)으로 확인해야 하는가? |
+
+- 사실: D-30(좌표가 자리를 실행하지 않음)은 닫혔다. 새 발견 2건은 ΔV11이 새로 쓴 규칙 칸 P4·P6에서 나왔다.
+- 사실: D-31은 독립 축 ①(실행 부하)에서, D-32는 ②(모드 교차)에서 나왔다. 독립 축 발견은 PLAN_GAP 1 · 이행 1 · 확장 3이다.
+- 사실: 설계자 = 구현자 = 검증자(Claude)다. 부하 조건은 세 단계 모두 처음에 보지 않았고, 검증자도 eslint와 겹친 기본 실행이 우연히 실패하고서야 보았다.
+
+### 결론
+
+- 상태: RETURN_TO_PLAN · verify 7회째. 라운드 7 → 8, 다음 주체 설계자(Claude). 리뷰 필수 — 다음 재구현 전에 `handoff-review`를 1회 수행한다.
+- 다음 단계: 설계자가 D-31을 새 ΔV revision으로 정정한다(출처: 현재 결함). 이어서 구현자가 D-31과 D-32를 닫는다. verify 8의 ⑦ 범위는 그 diff와 P4·P6다.
+- 0331·0332 보류(D-005 “0335 먼저”)는 0335 PASS까지 그대로다.
