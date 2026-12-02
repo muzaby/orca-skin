@@ -11,7 +11,7 @@
 | 작성자 | Claude Code (V1·ΔV3·ΔV4·ΔV6~ΔV11) · Codex (ΔV1·ΔV2·ΔV5) |
 | 일자 | 2026-11-26 · ΔV5·ΔV6 2026-11-27 · ΔV9 2026-11-29 · ΔV10·ΔV11 2026-12-02 |
 | 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0332 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) · 50ms 예산 이연 사용자 결정(2026-11-29, §26) |
-| 상태 | impl/IMPL_DONE (r3 — ΔV11 구현 · 다음 verify 3) · 직전 plan/READY (ΔV11 — §28 · review round 58 뒤 구현) · 직전 verify/RETURN_TO_PLAN (verify 2) · 직전 impl/IMPL_DONE (r2 — ΔV10 구현) · 직전 plan/READY (ΔV10 — §27 · verify 1 PLAN_GAP 정정) · 직전 plan/READY (ΔV6~ΔV9) · ΔV7·ΔV8은 r1.5, ΔV6은 r1.6으로 구현됐다 · ΔV9(§26)는 규범 변경만 — 구현 없음, 다음은 verify · 라운드 1. 자기보고는 이력이며 독립 검증 횟수는 0이다. |
+| 상태 | impl/IMPL_DONE (r4 — verify 3 FAIL 정정 · 다음 verify 4) · 직전 verify/FAIL (verify 3) · 직전 impl/IMPL_DONE (r3 — ΔV11 구현) · 직전 plan/READY (ΔV11 — §28 · review round 58 뒤 구현) · 직전 verify/RETURN_TO_PLAN (verify 2) · 직전 impl/IMPL_DONE (r2 — ΔV10 구현) · 직전 plan/READY (ΔV10 — §27 · verify 1 PLAN_GAP 정정) · 직전 plan/READY (ΔV6~ΔV9) · ΔV7·ΔV8은 r1.5, ΔV6은 r1.6으로 구현됐다 · ΔV9(§26)는 규범 변경만 — 구현 없음, 다음은 verify · 라운드 1. 자기보고는 이력이며 독립 검증 횟수는 0이다. |
 | V mode | `Delta V` |
 | 기준 V | 0331 V1 + ΔV1~ΔV4 · ΔV4 설계 `4fbe492c` · 구현 근거 `98381394` |
 | 이번 V revision | `ΔV11` · verify 2 정정 — 보이는 글 판정의 줄·블록 문맥(§28). 직전 `ΔV10` · verify 1 PLAN_GAP 정정 — EP-1 자리 재열거 · 링크 정의 레이블 규칙 · 레인 로그 키 · P2 기본 스크롤(§27). 직전 `ΔV9` · AC14′의 50ms 예산을 휠 처리·컴포지터 렌더링 전환 뒤로 이연(사용자 결정, §26). 직전 `ΔV8`(§25) · `ΔV7`(§24) · `ΔV6`(§23) · `ΔV5`(§22) |
@@ -2208,7 +2208,7 @@ Electron DOM의 실제 수량 검사를 추가하자 프레임 사이에서 일�
 |---|---|
 | 변경 파일 | 테스트만: `shared/markdown/visibleText.test.ts`(L2 입력 3 · 개수 단언 33). spec·결과 `impl-r4/` |
 | 실행 명령 | 0332 r5와 같은 트리·같은 실행 — `app/`: 가드 6종 · `npm run lint` · `npm run typecheck` · 필터 없는 `./node_modules/.bin/vitest run` · `node --test scripts/*.test.mjs` · `npx electron-vite build && node scripts/smoke-hosts.mjs && node scripts/smoke-preload.mjs out/preload` |
-| 관측한 게이트 산출 | GATE_OBS |
+| 관측한 게이트 산출 | 가드 6종 exit 0(product-naming 2,984파일 · test-budgets 18 real-git · compositor 발견 4 = 허용 4) · lint 0 error · 19 warning(작업 트리 변화 0) · typecheck exit 0(`error TS` 0) · vitest 1,213파일(1 failed · 1,208 passed · 4 skipped) · 13,726케이스(8 failed · 13,706 passed · 1 expected fail · 11 skipped) · unhandled 1 — 전부 `claude-input.cli.integration.test.ts`(root 권한 거부 서명 · verify 4와 같은 집합 · 이번 diff 밖) · `node --test` 1,298/1,298 · build exit 0 · smoke-hosts OK · smoke-preload OK(키 7). 첫 전체 실행에서 `discovery-cache.test.ts` 1 · `test-environment.hostile.test.ts` 1이 더 실패했으나 두 파일 단독 8/8 green · 다시 돈 전체 실행에서 0(r4와 같은 부하 의존 · diff 밖 main 파일). Electron `check-right-panel.mjs`는 제품 코드 변경 0이라 돌리지 않았다(verify 4 기준 실행 exit 0) |
 | 추가·수정 테스트의 subtree 규칙 | 1파일 — `check-test-budgets` OK · unit 풀 가드 위반 0(시간 값 없음) |
 | V-pair 자기확인 | VP-61″ L2 항 `SELF_PASS`(R4-L2-* red) — pair 전체는 r3 L1·L3~L9 좌표와 합쳐 ΔV11 열거 기준 닫힘. ⑦ 잔여가 걸린 pair는 `SELF_BLOCKED` |
 | AC 자기보고와 합계 | AC2⁗ ✅(L2 항 둘 포함) · AC14′ ⚠️(이연). ✅ 20 · ⚠️ 1 · ❌ 0 = 총 21(분모 변경 없음 — r3와 같음) |
