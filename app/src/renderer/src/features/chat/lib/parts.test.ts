@@ -800,6 +800,35 @@ it('EP-1′ ③ invisible text between tools keeps one tool segment', () => {
   ])
 })
 
+it('AC2⁗ block-context text forms a segment only when it renders (D-039)', () => {
+  const text = (text: string): AppMessagePart => ({ type: 'text', text })
+  const tool: AppMessagePart = { type: 'tool_call', toolRunId: 't', toolName: 'Bash', args: {} }
+  for (const visible of [
+    '[\r]: x',
+    '[a]: <x\ry>',
+    '\t&nbsp;',
+    '    &nbsp;',
+    '\ufeff\t&nbsp;',
+    '\u200b\n[a]: x'
+  ]) {
+    expect(messageSegments([text(visible)])).toEqual([{ kind: 'text', text: visible }])
+    expect(messageSegments([tool, text(visible), tool]).map((s) => s.kind)).toEqual([
+      'tools',
+      'text',
+      'tools'
+    ])
+  }
+  for (const hidden of [
+    '[a]: x\r\n[b]: y',
+    '\u200b\n    &nbsp;',
+    '[a]: x\n    &nbsp;',
+    '\ufeff[a]: x'
+  ]) {
+    expect(messageSegments([text(hidden)])).toEqual([])
+    expect(messageSegments([tool, text(hidden), tool]).map((s) => s.kind)).toEqual(['tools'])
+  }
+})
+
 it('AC2‴ a non-definition `[…]:` line forms a text segment', () => {
   const text = (text: string): AppMessagePart => ({ type: 'text', text })
   const tool: AppMessagePart = { type: 'tool_call', toolRunId: 't', toolName: 'Bash', args: {} }

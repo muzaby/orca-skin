@@ -60,28 +60,43 @@ export function hasVisibleChar(text: string): boolean {
   return VISIBLE_CHAR.test(text)
 }
 
-// 정의는 문단을 끊지 못한다 — 보이지 않는 문단 줄(`\u200b`·`&nbsp;`) 바로 뒤의 `[…]:` 줄은 그 문단의
-// 글로 그려진다. 빈 줄(공백·탭뿐)만 문단을 닫는다.
-const BLANK_LINE = /^[ \t\r]*$/u
+// 판정은 CommonMark 줄과 블록 문맥을 따른다(0331 D-039). 줄은 LF·CRLF·CR로 나누고, 글 맨 앞 BOM 하나는
+// 없는 것으로 본다. 문맥은 블록 시작(`start`)·문단·정의·들여쓴 코드 중 하나다.
+// - 빈 줄(공백·탭뿐)은 블록 시작으로 돌린다.
+// - 블록 시작·코드 줄 뒤의 들여쓴 줄(공백 4, 또는 공백 0~3 뒤 탭)은 코드 줄이다 — 엔티티를 풀지 않으므로
+//   원문에 보이는 글자가 있으면 보인다.
+// - 정의는 문단을 끊지 못한다 — 문단 줄 바로 뒤의 `[…]:` 줄은 그 문단의 글이다.
+// - 정의 판정은 엔티티를 풀기 전 원문으로 한다 — 파서는 정의 안의 엔티티를 글자로 읽는다.
+type Block = 'start' | 'paragraph' | 'definition' | 'code'
+const LINE_END = /\r\n|\r|\n/gu
+const BLANK_LINE = /^[ \t]*$/u
+const INDENTED = /^(?: {0,3}\t| {4})/u
+const BOM = '\ufeff'
 
-// 정의 판정은 엔티티를 풀기 전 원문으로 한다 — 파서는 정의 안의 엔티티를 글자로 읽는다.
-function lineVisible(line: string, inParagraph: boolean): boolean {
-  if (!hasVisibleChar(line) || (!inParagraph && isLinkDefinition(line))) return false
+function paragraphLineVisible(line: string): boolean {
+  if (!hasVisibleChar(line)) return false
   const text = line.includes('&') ? line.replace(BLANK_ENTITY, ' ') : line
   return hasVisibleChar(text)
 }
 
-export function hasVisibleText(text: string): boolean {
+export function hasVisibleText(source: string): boolean {
+  const text = source.startsWith(BOM) ? source.slice(BOM.length) : source
+  const lineEnd = new RegExp(LINE_END)
+  let block: Block = 'start'
   let start = 0
-  let inParagraph = false
-  while (start <= text.length) {
-    const newline = text.indexOf('\n', start)
-    const end = newline < 0 ? text.length : newline
-    const line = text.slice(start, end)
-    if (lineVisible(line, inParagraph)) return true
-    if (BLANK_LINE.test(line)) inParagraph = false
-    else if (!isLinkDefinition(line)) inParagraph = true
-    start = end + 1
+  for (;;) {
+    const match = lineEnd.exec(text)
+    const line = text.slice(start, match ? match.index : text.length)
+    if (BLANK_LINE.test(line)) block = 'start'
+    else if ((block === 'start' || block === 'code') && INDENTED.test(line)) {
+      if (hasVisibleChar(line)) return true
+      block = 'code'
+    } else if (block !== 'paragraph' && isLinkDefinition(line)) block = 'definition'
+    else {
+      if (paragraphLineVisible(line)) return true
+      block = 'paragraph'
+    }
+    if (!match) return false
+    start = match.index + match[0].length
   }
-  return false
 }
