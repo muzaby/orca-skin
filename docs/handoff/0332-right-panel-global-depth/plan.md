@@ -11,7 +11,7 @@
 | 작성자 | Claude Code (V1·ΔV2·ΔV3·ΔV4·ΔV5·ΔV6~ΔV10) · Codex (ΔV1 추가 요구·§22 기술 보완) |
 | 일자 | 2026-11-26 · §22 재계획·ΔV4 2026-11-27 · ΔV5 2026-11-29 · ΔV6 2026-11-30 · ΔV10 2026-12-02 |
 | 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0331 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) · 50ms 예산 이연 사용자 결정(2026-11-29, §24) |
-| 상태 | impl/IMPL_DONE (r4 — verify 3 FAIL 정정 · 다음 verify 4) · 직전 verify/FAIL (verify 3) · 직전 impl/IMPL_DONE (r3 — ΔV10 구현) · 직전 plan/READY (ΔV10 — §29 · verify 2 PLAN_GAP 정정) · 직전 impl/IMPL_DONE (ΔV9 — §28 · r1.7) · ΔV8(§27)는 r1.6 · ΔV7(§26)는 r1.5로 구현됐다 · ΔV6(§25)는 r1.4로 구현됐다 · ΔV4는 r1.3으로 구현됐다 · ΔV5(§24)는 규범 변경만 · verify 1 = RETURN_TO_PLAN(보류 — §25-H) · ΔV6는 구현 r1.4(Claude) 대상 |
+| 상태 | impl/IMPL_DONE (r5 — verify 4 FAIL 정정 · 다음 verify 5) · 직전 verify/FAIL (verify 4) · 직전 impl/IMPL_DONE (r4 — verify 3 FAIL 정정) · 직전 verify/FAIL (verify 3) · 직전 impl/IMPL_DONE (r3 — ΔV10 구현) · 직전 plan/READY (ΔV10 — §29 · verify 2 PLAN_GAP 정정) · 직전 impl/IMPL_DONE (ΔV9 — §28 · r1.7) · ΔV8(§27)는 r1.6 · ΔV7(§26)는 r1.5로 구현됐다 · ΔV6(§25)는 r1.4로 구현됐다 · ΔV4는 r1.3으로 구현됐다 · ΔV5(§24)는 규범 변경만 · verify 1 = RETURN_TO_PLAN(보류 — §25-H) · ΔV6는 구현 r1.4(Claude) 대상 |
 | V mode | `Delta V` |
 | 기준 V | 0332 V1 + ΔV1 + ΔV2 (`09d8b2ae`) |
 | 이번 V revision | `ΔV10` — verify 2 PLAN_GAP 정정: 닫기 초점 순서 · 같은 키의 하네스 변경 · 프레임 전환 좌표(§29). 직전 `ΔV9` — 노란 점 = 켜졌지만 인증 안 됨(§28). 직전 `ΔV8` — 상세 머리 2행 3열 · 점 = 토글 상태 · 본문 세션 줄 제거 · 관리 MCP 토글 1개(§27). 직전 `ΔV7` — 플러그인 카드 점 제거 · 상세 머리 [토글][케밥] · 카드 선택 표시(§26). 직전 `ΔV6` — 모든 우측 패널·도구 카드 그룹의 공통 전환 + 플러그인 라우팅 상세 템플릿·카드(사용자 요구 보완, §25). 직전 `ΔV5`(§24) · `ΔV4`(§23) |
@@ -2102,17 +2102,17 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n -H '$
 - 검산: 자리·항 12 · 닫음 12 · 남긴 곳 0(verify 4 D-8~D-12 범위). 그 밖 EP는 verify 4 §2·§7 좌표 유지.
 
 ### 이번 라운드 수정의 잠금
-- 판정: `impl-r5/sweep-r5.jsonl` 19변이 — red 18 · `동치` 1(R5-C17-1m, 기대 green 일치) · 원복 확인 “모든 파일 원문 그대로”. `impl-r5/rerun-r5.jsonl`(verify 4 고장 이력 중 이번 diff가 닿은 oracle 파일의 자리 33행, verify 4 oracle 그대로) RERUN_OBS.
+- 판정: `impl-r5/sweep-r5.jsonl` 19변이 — red 18 · `동치` 1(R5-C17-1m, 기대 green 일치) · 원복 확인 “모든 파일 원문 그대로”. `impl-r5/rerun-r5.jsonl`(verify 4 고장 이력 중 이번 diff가 닿은 oracle 파일의 자리 33행, verify 4 oracle 그대로) 33행 — red 29 · green 4, 행마다 verify 4 결과와 같다(green 4 = C17-1m `동치` · R4-E14-1c `동치` · E5-4 · E10-4 — 둘은 verify 4에서도 vitest green이고 Electron 행이 잡는다). red → green 0.
 
 | 묶음 | 변이 | 결과 |
 |---|---|---|
 | 인용 변이(verify 4) — VP-05b-u · E10-5 · C14-d · C17-1i · C17-3m · C17-4i · C18-1r | 7 | red 7(좁은 oracle) |
 | 인용 변이 C17-1m | 1 | `동치`(171 green — 설계 리뷰) → 재앵커 R5-C17-1m2 · 1m3 red 2 |
 | 새 좌표 민감도 — 고정 폭 432(C14-d432) · 크기 변화 관측 제거(C14-obs) · 첫 측정 제거(C14-init) · 전환 끝 해제 제거(D8-release) · 확대 조건 제거(E10-5c) · `연결 방식` 항 제거(C17-3n) · 아이콘 한쪽 고정(C17-4f) · 노랑↔초록(C18-ag) · 초록↔회색(C18-gs) | 9 | red 9 |
-| verify 4 `잡음` 재실행(④) | 33 | RERUN_ROW |
+| verify 4 `잡음` 재실행(④) | 33 | red 29 · green 4(verify 4와 같음) — red → green 0 |
 
 - 검산: 선택 증거 VP-05 1(등록 “즉시 unmount” = VP-05b-u) · 인용 변이 8(VP-05b-u는 겹침 — E10-5 · C14-d · C17-1i · 1m · 3m · 4i · C18-1r) · 새 oracle 9(위 민감도) · sweep 12(§10 자리·항 — S/N 12/12, 인용·민감도 행과 겹침) + 재앵커 2 + 재실행 33 = 표 행 52(겹침 제외 spec 19 + 33).
-- 덮개 회귀: 장치 교체 없음. `SidePaneSlot.interaction.test.ts` fixture 폭을 360 → 432로 바꿨다 — 그 파일을 oracle로 쓰던 verify 4 C14-a·b·c·e는 재실행에서 RERUN_C14.
+- 덮개 회귀: 장치 교체 없음. `SidePaneSlot.interaction.test.ts` fixture 폭을 360 → 432로 바꿨다 — 그 파일을 oracle로 쓰던 verify 4 C14-a·b·c·e는 재실행에서 red 4(C14-a·b·c·e) · C14-d red(4 failed).
 - 남긴 항목: 없음(verify 4 §7 ⑦ 전수 잔여 0 · 이번 범위 S/N 12/12).
 
 ### Product/UX 파생 검토
@@ -2133,7 +2133,7 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n -H '$
 |---|---|
 | 변경 파일 | 테스트만: 수정 `rightpanel/RightPanelFrame.transition.test.ts`(D-8 · D-9 3케이스) · `shared/ui/SidePaneSlot.interaction.test.ts`(D-10) · `skills/components/customize/SkillDetail.render.test.ts` · `ProviderDetail.render.test.ts`(D-11) · `skills/lib/connectionTone.test.ts`(D-12) · 신규 `skills/components/customize/NativeResourceDetail.render.test.ts`(D-11 ④). spec·결과 `impl-r5/` |
 | 실행 명령 | 0331 r4와 같은 트리·같은 실행 |
-| 관측한 게이트 산출 | GATE_OBS |
+| 관측한 게이트 산출 | 가드 6종 exit 0(product-naming 2,984파일 · test-budgets 18 real-git · compositor 발견 4 = 허용 4) · lint 0 error · 19 warning(작업 트리 변화 0) · typecheck exit 0(`error TS` 0) · vitest 1,213파일(1 failed · 1,208 passed · 4 skipped) · 13,726케이스(8 failed · 13,706 passed · 1 expected fail · 11 skipped) · unhandled 1 — 전부 `claude-input.cli.integration.test.ts`(root 권한 거부 서명 · verify 4와 같은 집합 · 이번 diff 밖) · `node --test` 1,298/1,298 · build exit 0 · smoke-hosts OK · smoke-preload OK(키 7). 첫 전체 실행에서 `discovery-cache.test.ts` 1 · `test-environment.hostile.test.ts` 1이 더 실패했으나 두 파일 단독 8/8 green · 다시 돈 전체 실행에서 0(r4와 같은 부하 의존 · diff 밖 main 파일). Electron `check-right-panel.mjs`는 제품 코드 변경 0이라 돌리지 않았다(verify 4 기준 실행 exit 0) |
 | 추가·수정 테스트의 subtree 규칙 | 6파일 — `check-test-budgets` OK · unit 풀 가드 위반 0 · `dom.advance(200)`은 가짜 시계 · `ResizeObserver`는 `vi.stubGlobal`(파일 `afterEach`의 `vi.unstubAllGlobals`) |
 | V-pair 자기확인 | `SELF_PASS`: VP-05(D-8) · VP-20(D-9) · VP-28(D-10) · VP-35(D-11) · VP-36(D-12) — 위 좌표. VP-14 · VP-10(BLOCKED_BY VP-05)은 root가 닫혀 verify 판정을 따른다 |
 | AC 자기보고와 합계 | AC5 ✅(D-8) · AC14 ✅(D-9) · AC16 ✅(D-10) · AC22 ✅(D-11) · AC23 ✅(D-12). 이번 범위 ✅ 5 · ⚠️ 0 · ❌ 0 = 총 5. 전체 합계는 verify 판정을 따른다 |
