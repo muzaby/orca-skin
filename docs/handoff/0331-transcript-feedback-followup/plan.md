@@ -2205,9 +2205,13 @@ B2의 실제 단일 소스 part는 이미 `li > 텍스트`였다. 추가 part �
 
 | # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |
 |---|---|---|---|---|---|---|
-| V1-D1 | §10 EP-1 ⑧ 2항 `projection.ts:38`은 테스트 전용 `projectTimeline` 안 — production 경로가 아니다(변이 V7-1e 못 잡음) | VP-17 · EP-1 | 자리를 목록에서 빼거나 경계로 선언 | plan 내부 불일치 | PLAN_GAP | 열림 — [verify 1 D-1](verify.md) |
-| V1-D2a | `readCursor` 하한 항 `floor < lower`(`history-page.ts:110`)만 지워도 green — 위조 테스트는 위쪽만 위조 | VP-14 등록 변이 · EP-7 ④ | 하한 아래로 위조한 `withinUnit` 커서 입력 | 이행 | BLOCKING | 열림 — [verify 1 D-2a](verify.md) |
-| V1-D2b | EP-1 ⑧ 1항 OpenCode text 행 판정(`openCodeBlocks.ts:305`)을 `length > 0`로 바꿔도 chat 3,488 green | VP-17 · EP-1 ⑧ | 보이지 않는 text 메시지의 `lastTextOwner`·`copyable` 직접 oracle | 이행 | BLOCKING | 열림 — [verify 1 D-2b](verify.md) |
-| V1-D3 | `LINK_DEFINITION`이 정의가 아닌 `[ ]:`·`[a[b]:`·`[a\]:`·탭 레이블·1,000자 레이블 줄을 정의로 본다 — 렌더되는 글이 세그먼트·메모에서 사라진다 | VP-61 · D-034 ① · EP-24 ① | 레이블 규칙을 CommonMark에 맞추고 그 입력을 `visibleText.test.ts`에 | 현재 | BLOCKING | 열림 — [verify 1 D-3](verify.md) |
-| V1-D4 | 18b5d5f 뒤 추가된 `hasSegmentText` 소비처 4자리 변이 green(`blockKeys.ts:124` · `claudeBlocks.ts:209`·`:287` · `openCodeBlocks.ts:307`) | VP-17 · VP-61 | 자리마다 채택(EP-1 목록) 또는 경계 | 확장(창 안) | PLAN_GAP | 열림 — [verify 1 D-4](verify.md) |
-| V1-D5 | 레인 로그 억제 키의 `kind` 항 제거가 green(`laneRecovery.ts:104`) | VP-55 · D-032 ③ | 채택 또는 경계 | 확장(창 안) | PLAN_GAP | 열림 — [verify 1 D-5](verify.md) |
+| V1-D1 | §10 EP-1 ⑧ 2항 `projection.ts:38`은 테스트 전용 `projectTimeline` 안 — production 경로가 아니다(변이 V7-1e 못 잡음) | VP-17 · EP-1 | 자리를 목록에서 빼거나 경계로 선언 | plan 내부 불일치 | PLAN_GAP | 닫힘 — [verify 2](verify.md) |
+| V1-D2a | `readCursor` 하한 항 `floor < lower`(`history-page.ts:110`)만 지워도 green — 위조 테스트는 위쪽만 위조 | VP-14 등록 변이 · EP-7 ④ | 하한 아래로 위조한 `withinUnit` 커서 입력 | 이행 | BLOCKING | 닫힘 — [verify 2](verify.md) |
+| V1-D2b | EP-1 ⑧ 1항 OpenCode text 행 판정(`openCodeBlocks.ts:305`)을 `length > 0`로 바꿔도 chat 3,488 green | VP-17 · EP-1 ⑧ | 보이지 않는 text 메시지의 `lastTextOwner`·`copyable` 직접 oracle | 이행 | BLOCKING | 닫힘 — [verify 2](verify.md) |
+| V1-D3 | `LINK_DEFINITION`이 정의가 아닌 `[ ]:`·`[a[b]:`·`[a\]:`·탭 레이블·1,000자 레이블 줄을 정의로 본다 — 렌더되는 글이 세그먼트·메모에서 사라진다 | VP-61 · D-034 ① · EP-24 ① | 레이블 규칙을 CommonMark에 맞추고 그 입력을 `visibleText.test.ts`에 | 현재 | BLOCKING | 닫힘 — [verify 2](verify.md) |
+| V1-D4 | 18b5d5f 뒤 추가된 `hasSegmentText` 소비처 4자리 변이 green(`blockKeys.ts:124` · `claudeBlocks.ts:209`·`:287` · `openCodeBlocks.ts:307`) | VP-17 · VP-61 | 자리마다 채택(EP-1 목록) 또는 경계 | 확장(창 안) | PLAN_GAP | 닫힘 — [verify 2](verify.md) |
+| V1-D5 | 레인 로그 억제 키의 `kind` 항 제거가 green(`laneRecovery.ts:104`) | VP-55 · D-032 ③ | 채택 또는 경계 | 확장(창 안) | PLAN_GAP | 닫힘 — [verify 2](verify.md) |
+| V2-D6 | 레이블이 CR(`\r`)뿐인 `[\r]: x`를 정의로 숨긴다 — 렌더러는 글자를 그린다(`visibleText.ts` `/[^ \t\n]/u`) | VP-61′ · EP-24 ①′ (a) “줄바꿈” | 레이블·목적지·제목 검사의 줄바꿈 집합에 `\r` · (a) 입력에 CR | 이행 | BLOCKING | 열림 — [verify 2 D-6](verify.md) |
+| V2-D7 | 꺾쇠 목적지 안의 CR(`[a]: <x\ry>`)을 정의로 숨긴다(`ANGLE_DESTINATION`) | VP-61′ · EP-24 ①′ (f) “줄바꿈” | D-6과 같음 · (f) 입력에 CR | 이행 | BLOCKING | 열림 — [verify 2 D-7](verify.md) |
+| V2-D8 | 보이지 않는 문단 줄 뒤의 정의 줄(문단 이어짐) 분기가 EP-24 ①′ 규칙 칸에 없다 — 구현은 F-1로 선조치 | VP-61′ · D-034 · EP-24 ①′ | 규칙 칸에 문단 이어짐 분기·입력과 “정의 판정은 엔티티를 풀기 전 원문” 순서를 적는다 | plan 내부 불일치 | PLAN_GAP | 열림 — [verify 2 D-8](verify.md) |
+| V2-D9 | 들여쓴 코드 블록의 공백 엔티티(`\t&nbsp;`)는 글자로 렌더되는데 보이지 않는 글로 본다 | VP-61′ · D-034 ① · EP-24 ① 엔티티 분기 | D-034 ① 문장 정정 + 코드 블록 조건·입력, 또는 경계 선언 · 렌더러 대조 oracle에 여러 줄·들여쓰기 입력 | 현재 | PLAN_GAP | 열림 — [verify 2 D-9](verify.md) |
