@@ -424,3 +424,149 @@
 - pair 결과: PASS 4(VP-41 · VP-29 · VP-28 · VP-30) · root PAIR_FAIL 2(VP-03″ · VP-31) · 나머지 미판정(⑦ 잔여).
 - BLOCKING: D-6 · D-7. PLAN_GAP 없음.
 - ⑦ 전수 잔여: 메타 목록 — verify 4의 ⑦ 범위.
+
+## verify 4 — FAIL
+
+**판정: FAIL.** verify 3의 막는 발견 둘(D-6 · D-7)은 닫혔다 — 인용 변이 E15-1·E15-5·I6-kdep·I6-kcur가 `src/renderer` 넓은 oracle에서 red다. ⑦ 전수 잔여를 이번에 돌려(114변이) 이행 결함 둘을 찾았다. VP-05 등록 변이 “닫는 중 상태 없이 즉시 unmount”를 vitest·Electron 모두 잡지 못하고(D-8), EP-10 ⑤ 검색 시 확대 뷰어 닫기를 지워도 판정 행이 실패하지 않는다(D-9). PLAN_GAP은 없다.
+
+### 메타
+
+| 항목 | 값 |
+|---|---|
+| 일자 | 2026-12-02 |
+| 대상 커밋/range | `40bfce69..840efbc6`의 0332 커밋 — r4 구현 `840efbc6`(테스트만). PR 브랜치 해시 — `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | ΔV10 `3b8b879` — r4 구현 커밋의 plan 변경은 메타 `상태` 줄과 `[구현자 기입] r4` 절뿐(규범 행 0) |
+| V mode / 유효 V | `Delta V` / V1 + ΔV1 … ΔV10 |
+| 라운드 | 4 → 5 |
+| 상태 | FAIL |
+| 확장 창 | verify 4회째 — 창 밖. 사용자 요구 ΔV6~ΔV9 노드도 verify 3까지였다 |
+| 독립 축(⑥) | 2축 — ① 닫는 중 내용 유지를 운반하는 자리(나가는 층 보존)를 직접 끊는 변이 VP-05b(등록 변이 문장을 자리로 옮김 — 구현자 보고·spec에 없음) → D-8 ② Electron 실패 행 귀속: 변이 red의 실패 기록 이름을 읽어 판정 밖 `long-task-observation`만 실패한 행을 가름 → D-9 |
+| 열거 sweep(⑦) | 범위: 직전 실패(③) · diff가 닿은 `잡음`(④ — `entrypoints.interaction.test.ts` 변경) · **verify 3 메타의 전수 잔여**. 이번에 돌린 잔여: EP-1′ ②③⑤⑥ · EP-2 17 · EP-3′ ③④⑥ · EP-4″ ①④⑤⑥⑦ · EP-5 ②④ · EP-9 소유자 20 · EP-10 ①③~⑦ · EP-11 A 8 · B 7 · EP-12 필수 이름 · 등록 변이 VP-04·05·17·18·22. **남긴 잔여: ΔV6 EP-14 ③(`SidePaneSlot`) · ΔV7·ΔV8 EP-16~EP-18 항목 단위** |
+| 발견 분류 | 이행 2(D-8 · D-9) · 현재 0 · 확장 0 · 경계 2(E10-6 · EP-12 probe 행) · 비귀속 0 |
+| 리뷰 필요 여부 | §6 |
+| 구현 주체·문맥 | 설계자 = 구현자(r4) = 검증자(Claude) |
+
+### 0. 기준선 / plan validity
+
+- 기준선 성립 — 위 메타. 창 밖 ΔV 없음(r4는 구현만).
+- §10 EP-3′ ②⑤⑦(세션 key · Claude `Panel` · `TilePanel`)은 파일·줄이 삭제돼 자리가 소멸했다 — EP-6′ 음성 검색 0줄(gate)과 P1-02(`key={backend}`) red가 그 계약을 잡는다. EP-3′ ③ 계약 형은 typecheck 대상이라 행동 변이를 심지 않았다.
+
+### 1. 증거 재측정 — 고장 이력
+
+- 하네스 `mutate.py` · spec·결과 [`verify-r4/`](verify-r4/)(`rerun` ②③④ · `e2` · `e11` · `misc` · `e9` · `electron-reg` · `electron-2` · `x3b`). 매 spec `# 원복 확인: 모든 파일 원문 그대로` · 끝에 `git status` 앱 변경 0.
+- oracle: vitest 행 = `features/chat`+`pages`+`app`(+`shared`) 4,9xx~6,868케이스 · ④ 넓은 행 = `src/renderer` 7,420 · Electron 행 = `xvfb-run -a node scripts/check-right-panel.mjs`(기준 실행 exit 0 · 49s). Electron red는 실패 기록 이름을 읽어 변이가 겨눈 행이 실패했을 때만 `잡음`으로 셌다. vitest 행은 failed 수만 관측했다.
+
+| ID | 자리 | 종류 | 바꾼 내용 | 직전 결과 | 이번 결과 | 잡은 테스트 / 실패 행 | 하한 | 분류 |
+|---|---|---|---|---|---|---|---|---|
+| R4-I6-kdep · R4-I6-kcur | `RightPanelFrame.tsx:48`·`:73` | 제거 | `kind` 항 | 못 잡음 | **잡음** 2 | `src/renderer` red | ② D-7 · ③ | — |
+| R4-E15-1 · R4-E15-5 | Claude·OpenCode `ToolGroup.tsx` | 고정값 | `open={true}` | 못 잡음 | **잡음** 2 | `src/renderer` red | ② D-6 · ③ | — |
+| R4-E14-1c | `useSidePaneOpenTransition.ts` | 제거 | `reduced ‖` 항 | 동치 | 동치 | 5,106 green — verify 3 근거 그대로 | ③ | — |
+| R4-r3:* 9 · X-5 · X-2-re · X-9 · S32-08 · P1-* 6 · X-8-re | verify 3 행 | 같음 | 같음 | 잡음 | 잡음 19 | 각 행 red | ④ | — |
+| R4-X-3 → R4-X-3b | `rightPanelStore.ts:107` | 제거 | 뒤로의 `fallbackOrigin` | 잡음(`src/renderer`) | 좁은 oracle green → `src/renderer` 1 failed = **잡음** | ④ | — |
+| E1-2 · E1-3 · E1-5 · E1-5o · E1-6w · E1-6o | 부분 쓰기 스키마 · `Settings` 형 · load 투영 2 · 프레임 쓰기 2 | 제거 · 다른 값 | 키·투영·쓰기 | 잔여 | 잡음 6 | main+shared · typecheck · renderer red | ⑦ EP-1′ ②③⑤⑥ | — |
+| E2-01~E2-17 | §10 EP-2 진입 17(제목 메뉴 · GitRow · 상태 · 셸 승격 · OpenCode 2 · ToolCard · AgentTaskBody · AgentTaskRow · 알림 · 진척 · 작업 2 · 타일 닫기 · 프레임 `close` · 산출물 카드 · 드래그 저장) | 호출 제거 | 진입 동작 비움 | 잔여 | 잡음 17 | 각 1~n failed | ⑦ EP-2 | — |
+| E3-4 · E3-6 · E3-6b | registry OpenCode `screen` · OpenCode 화면 Context 2항 | 맞바꿈 · 빈 값 | | 잔여 | 잡음 3 | red | ⑦ EP-3′ ④⑥ ⑤ | — |
+| E3-4b | registry Claude `screen` | 맞바꿈 | `OpenCodePanelScreen` | 잔여 | 동치 | 6,868 green — 더하는 것은 OpenCode Context뿐이고 소비자는 `opencode/rightpanel/tiles.tsx`·`navigation.ts`뿐 | ⑤ | — |
+| E4-1 · E4-4 · E4-5 · E4-6 · E4-7 | `rightPanelStack.ts` 열기 · push · `back` 깊이 · `close` 비움 · 지원 검사 | 다른 값 · 제거 | | 잔여 | 잡음 5 | red | ⑦ EP-4″ ①④⑤⑥⑦ | — |
+| E4-7b | `rightPanelStack.ts:47` | 제거 | `initialTile ??` 항 | 잔여 | 동치 | 6,868 green — 모든 정책에서 `initialTile`은 `taskTarget`과 같거나 `null`(`claude/rightPanel.ts:10·12·17·19` · `opencode/rightPanel.ts:9·11`) | ⑦ EP-4″ ⑦ 항 | — |
+| E5-4 → E5-4e | `RightPanelFrame.tsx:196` | 고정값 | 드래그 중에도 전환 | 잔여 | vitest green → Electron `native-drag-no-transition`(두 모드) · `native-drag-mode-persistence` 실패 = **잡음** | ⑦ EP-5 ④ | — |
+| VP-05 → **VP-05b** · VP-05b-u | `RightPanelFrame.tsx:116` | 호출 대체 | 닫을 때(`stack` 빔) 나가는 층을 붙이지 않음 — 닫는 즉시 내용 unmount | 잔여 | **못 잡음** | `components/rightpanel` 48 green · Electron 134행 green(`pairedWidth-close`는 폭만 잰다) | ① VP-05 · ⑦ EP-5 ② · ⑥ | **이행 → D-8** |
+| VP-04 · VP-17 · VP-18 | 프레임 전환 클래스 · 최소 폭 고정 · 깊이 모션 | 제거 · 고정값 | | 잔여 | 잡음 3 | `pairedWidth-*`·`mode-width-*` · `pairedWidth-*` · `depth-forward/back/interrupt` | ① | — |
+| E10-1 · E10-3 | 카드 클릭 세션 확인 · 대기 취소 | 제거 | | 잔여 | 잡음 2 | red | ⑦ EP-10 ①③ | — |
+| E10-4 → E10-4e | `RightPanelFrame.tsx:49` | 제거 | 세션 변경 취소 | 잔여 | vitest green → Electron `artifact-A6-session-change`(두 모드) = **잡음** | ⑦ EP-10 ④ | — |
+| E10-5 → E10-5e | `RightPanelFrame.tsx:167` | 제거 | 검색 시 확대 뷰어 pop | 잔여 | **못 잡음** | vitest 6,868 green · Electron 실패 행은 `long-task-observation`뿐(AC13′ 판정 밖 — 기준 실행 0건) | ⑦ EP-10 ⑤ | **이행 → D-9** |
+| E10-6 | `ArtifactViewer.tsx:53` | 제거 | `nav` 없을 때 Escape 닫기 | 잔여 | green | 경계 — §20-G “산출물 카탈로그 화면의 뷰어 열기·닫기” | ⑦ EP-10 ⑥ | 경계 |
+| E10-7 → E10-7e | `ArtifactViewer.tsx:132` | 맞바꿈 | `nav.close` 대신 저장소 닫기 | 잔여 | vitest green → Electron `artifact-A9-close`(두 모드) = **잡음** | ⑦ EP-10 ⑦ | — |
+| E11A-* 8 · E11B-* 7 | `PanelBackButton` 2항 · 머리 뒤로 3 · 독립 상세 뒤로 · 옛 모델·OpenCode 머리 뒤로 되살림(VP-22) · `openSubagentTask` 2 · 목록 push 3 · 사라짐 pop 2 | 다른 값 · 제거 · 맞바꿈 | | 잔여 | 잡음 15 | red | ⑦ EP-11 A·B · ① VP-22 | — |
+| E9-* 19 · E9-search → E9-search-b | §10-A EP-9 소유자 20(진입 속성 `undefined` · 표면 존재 고정 · 알림 클래스 · 전환 0ms) | 빈 값 · 고정값 | | 잔여 | 잡음 20 | 각 `surface-*` 행(경로는 10행) — `search`는 `'open'` 고정이 열림 측정에 무해해 `'closing'`으로 다시 돌림 | ⑦ EP-9 | — |
+| E12-name | `check-right-panel.mjs:28` | 제거 | 필수 측정 `long-task-observation` | 잔여 | 잡음 | `node --test` 2 failed | ⑦ EP-12 | — |
+
+- 검산: 시도 114 = rerun 26 + e2 17 + e11 15 + misc 23 + electron-reg 9 + e9 20 + electron-2 3 + x3b 1. 결과: 잡음 103(재실행·대체로 판정한 E5-4·E10-4·E10-7·X-3·search 포함) · 동치 3(E14-1c · E3-4b · E4-7b) · 경계 1(E10-6) · 못 잡음 2(VP-05b · E10-5) · 판정에 안 쓴 첫 시도 5(VP-05 — 폭 식만 바꿔 CSS 전환이 같음 · E9-search · VP-05b-u는 VP-05b와 같은 판정). 못 잡음 분류: 이행 2.
+- EP-12 probe 행 `ok: longTasks.length === 0`의 고정은 변이하지 않았다 — §24-D 선언 경계 ① “장기 작업 수·길이는 판정하지 않는다”.
+- Electron 실행 중 판정 밖 `long-task-observation` 실패가 변이 13회에서 함께 났다(기준 실행 0) — 각 변이의 겨눈 행 실패와 분리해 읽었다.
+
+### ⑦ 전수 잔여 (verify 5로 넘어감)
+
+ΔV6 EP-14 ③(`SidePaneSlot`) · ΔV7·ΔV8 EP-16~EP-18 항목 단위. verify 1 §4 표의 나머지는 이번에 모두 돌렸다.
+
+### 2. V-pair closeout
+
+| Pair | 결과 | 근거 |
+|---|---|---|
+| VP-31 (EP-15) | PASS | ①⑤ `ToolGroup.collapse.test.ts` 두 좌표 — E15-1·E15-5 red · ②③④⑥ verify 3 red |
+| VP-03″ | PASS | E11 프레임 좌표 `AC3″ E11 a same-key kind change rebuilds the open frame` — I6-kdep·kcur red · R4-r3:R4-01~04 red |
+| VP-05 (R-05 ↔ AT-05) | **PAIR_FAIL** (root) | D-8 — 등록 변이 미검출 |
+| VP-14 (MD-02 ↔ UT-02) · VP-10 (ST-01) | BLOCKED_BY:VP-05 | 같은 닫는 중 상태 |
+| VP-20 (R-14 ↔ AT-14) | **PAIR_FAIL** (root) | D-9 — EP-10 ⑤ |
+| VP-01′ · VP-11 (EP-1′) | PASS | E1-* 6 red · P1-04c·d red |
+| VP-08 · VP-12 (EP-2) | PASS | E2-01~17 red |
+| VP-02′ · VP-21 (EP-3′) | PASS | E3-4·6·6b red · E3-4b 동치 · P1-02 red · 소멸 자리는 EP-6′ 0줄 |
+| VP-13″ · VP-06 (EP-4″) | PASS | E4-* 5 red · E4-7b 동치 · X-5·P1-13 red |
+| VP-04′ · VP-04 · VP-17 · VP-18 | PASS | E5-4e · VP-04 · VP-17 · VP-18 Electron red |
+| VP-22~24 (EP-11) | PASS | E11A·B 15 red |
+| VP-19′ (EP-9 · EP-12) | PASS | E9-* 20 · E12-name red |
+| VP-28 · VP-29 · VP-30 · VP-41 | PASS (verify 3 좌표 유지) | ④ 재실행 red |
+| VP-32~VP-40 (ΔV6~ΔV9) | 미판정 — ⑦ 잔여(EP-14 ③ · EP-16~18) | — |
+
+- AC: AC19 ✅ · AC3″ ✅. AC5(닫는 중 내용 유지) ❌ D-8 · AC14 ❌ D-9(EP-10 ⑤). 전체 합계는 ⑦ 잔여로 다시 세지 않았다.
+
+### 3. 현재 변경의 운영 gate
+
+같은 HEAD `840efbc6`에서 0331 verify 3과 공유한다.
+
+| Gate | 결과 | 관측 |
+|---|---|---|
+| 가드 6종 | PASS | migrations 2,562파일 ok · doc-inventory ok · product-naming 2,983파일 · test-budgets 18 real-git ok · ui-thread OK · compositor 발견 4 = 허용 4 |
+| lint | PASS | 0 error · 19 warning · 작업 트리 변화 0 |
+| typecheck | PASS | exit 0 |
+| vitest(필터 없음) | 기준선 실패만 | 1,212파일(1 failed · 1,207 passed · 4 skipped) · 13,707케이스(8 failed · 13,687 passed · 1 expected fail · 11 skipped) · unhandled 1 — 전부 `claude-input.cli.integration.test.ts`(root 권한 `--dangerously-skip-permissions` 거부 서명 · verify 3과 같은 집합 · 이번 diff 밖) |
+| `node --test scripts/*.test.mjs` | PASS | 1,298/1,298 |
+| build + smoke-hosts + smoke-preload | PASS | build exit 0 · smoke-hosts OK · smoke-preload OK(키 7) |
+| Electron `check-right-panel.mjs` | PASS | exit 0 · 49s |
+| Electron `check-transcript-history.mjs` · `check-transcript-selection.mjs` | PASS | exit 0 · exit 0(verdict true · failures []) |
+
+- 추가 테스트 3파일 — `check-test-budgets` OK · unit 풀 가드 위반 0(vitest 전체 실행 green). `dom.advance(300)`은 가짜 시계.
+
+### 4. Repository operation checks
+
+- INDEX 0332 자리표시자 `r4 (구현 — 검증자 기입)` → `840efbc6`(`git cat-file -t` = commit · `origin/main` 조상 아님 — PR 브랜치).
+- trailer: `840efbc6` Agent·Handoff·Status(implemented)·Criteria-Met(2/2)·Verified-By(pending)·Co-Authored-By·Claude-Session — 파싱 그대로.
+- `[구현자 기입] r4` 7필드: 설계 리뷰 · 강제 지점 전수(남긴 곳 칸) · 잠금(sweep 3/3 · 남긴 항목) · Product/UX(해당 없음) · 놓친 문제 · 설계 대비 차이(없음) · 구현 보고 · Review Signals — 7/7.
+
+### 5. Finding disposition
+
+| # | finding | 분류 · 근거 | disposition | 후속 |
+|---|---|---|---|---|
+| D-6 · D-7 | verify 3 발견 | 닫힘 — R4-E15-1·5 · R4-I6-kdep·kcur red | 닫힘 | — |
+| D-8 | 닫을 때 나가는 층을 버려 내용을 즉시 내려도(VP-05b) vitest·Electron 모두 green — `check-right-panel`의 닫기 행(`pairedWidth-close`)은 폭만 잰다 | 이행 — VP-05 선택 적대 증거 “required — 닫는 중 상태 없이 즉시 unmount 변이” · EP-5 ② “`closing` 동안 내용 유지” | BLOCKING | 구현: 닫는 중 마지막 층이 마운트돼 있고 전환 끝에 빠지는 단언(단위 또는 Electron 행) — VP-05b red |
+| D-9 | 확대 뷰어를 연 채 transcript 검색을 열면 뷰어 층을 pop하는 자리(E10-5)를 지워도 판정 행이 실패하지 않는다 | 이행 — §20-G EP-10 ⑤ “`TilePanel.tsx:65` 검색 시 확대 뷰어 닫기(→ 프레임)” | BLOCKING | 구현: 확대 뷰어 + 검색 열기 → 스택이 뷰어 층 아래로 pop하는 단언 — E10-5 red |
+
+### 발견 원장 — verify 4
+
+| ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
+|---|---|---|---|---|---|
+| D-6 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행 |
+| D-7 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행 |
+| D-8 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+| D-9 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+
+- 직전 기록: VP-05 등록 변이와 EP-10 ⑤는 verify 1 §4 잔여 표에 “미실행”·“잔여”로 적혀 verify 2·3 메타가 이월한 범위다.
+
+### 6. Review Signals
+
+| 리뷰 필요 여부 | 근거 | 검토할 질문 |
+|---|---|---|
+| 필수 | `--judge 0332` exit 3 — `F 2 → 2 줄지 않음` | verify 1이 잔여로 적은 등록 변이(VP-05)와 §10 자리(EP-10 ⑤)가 네 impl 턴과 세 verify를 지나는 동안 한 번도 돌지 않았다. 잔여를 가진 handoff에서 구현 턴이 ⑦ 잔여를 매번 “남긴 항목”으로 넘길 수 있는 구조가 늦은 이행 결함을 만드는가 |
+
+- 이전 라운드와 같은 축: D-8·D-9는 verify 3 D-6과 같은 “잔여로 남긴 열거 자리에 좌표가 없다” 축이다.
+- Electron 판정 도구: `check-right-panel.mjs`는 닫기를 폭으로만 잰다 — 닫는 중 내용 유지(AC5)를 관측하는 행이 없다(D-8 근거).
+- 반복된 환경 한계: root 컨테이너 Claude CLI 8건(같은 서명).
+- 독립 축(⑥) 발견: 2(이행 2).
+
+### 결론
+
+- 리뷰 필요 여부: 리뷰 필수 — F 2 → 2. 다음 재구현 전에 `handoff-review`를 한다.
+- 상태: **FAIL** · verify 4회째(창 밖). 라운드 4 → 5, 다음 주체 Claude(구현 — 테스트·판정 행 보강).
+- pair 결과: root PAIR_FAIL 2(VP-05 · VP-20) · BLOCKED_BY 2(VP-14 · VP-10) · 그 밖 PASS(§2) · ΔV6~ΔV8 일부 미판정(⑦ 잔여).
+- BLOCKING: D-8 · D-9. PLAN_GAP 없음.
+- ⑦ 전수 잔여: EP-14 ③ · EP-16~EP-18 — verify 5의 ⑦ 범위.
