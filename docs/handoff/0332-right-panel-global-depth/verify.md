@@ -570,3 +570,51 @@
 - pair 결과: root PAIR_FAIL 2(VP-05 · VP-20) · BLOCKED_BY 2(VP-14 · VP-10) · 그 밖 PASS(§2) · ΔV6~ΔV8 일부 미판정(⑦ 잔여).
 - BLOCKING: D-8 · D-9. PLAN_GAP 없음.
 - ⑦ 전수 잔여: EP-14 ③ · EP-16~EP-18 — verify 5의 ⑦ 범위.
+
+### 7. ⑦ 잔여 마무리 — round 59 규칙(같은 verify 4)
+
+**판정: FAIL 유지 — 막는 발견 5(D-8 · D-9 · D-10 · D-11 · D-12) · ⑦ 전수 잔여 0.** review round 59(`docs/handoff/AGENTS.md §라운드` · verify §4)는 판정 전에 ⑦ 잔여를 0으로 만들게 했다. verify 4는 위 판정을 잔여(EP-14 ③ · EP-16~18)를 남긴 채 썼으므로, 같은 회차를 이어 잔여 22변이를 돌렸다. 판정과 다음 주체는 같고 발견이 셋 늘었다. 새 verify가 아니다 — verify 횟수·라운드 칸은 그대로다.
+
+| ID | 자리 | 종류 | 바꾼 내용 | 직전 결과 | 이번 결과 | 잡은 테스트 수 | 하한 | 분류 |
+|---|---|---|---|---|---|---|---|---|
+| C14-a · C14-b · C14-c · C14-e | `SidePaneSlot.tsx` 열고 닫는 동안만 전환 · 닫는 중 마지막 내용 유지 · 정체성 변경 등장 전환 · 닫힘 뒤 해제 | 고정값 · 빈 값 · 제거 | | 잔여 | 잡음 4 | `src/renderer` 각 1 failed | ⑦ EP-14 ③ | — |
+| **C14-d** | `SidePaneSlot.tsx:64` | 고정값 | 폭 `measured` → 360 | 잔여 | **못 잡음** | 7,420 green | ⑦ EP-14 ③ 항 | **이행 → D-10** |
+| C16-3 | `CustomizeList.tsx:140` | 다른 값 | 네이티브 플러그인 아이콘 `doc` | 잔여 | 잡음 | 1 failed | ⑦ EP-16 ③ | — |
+| EP-16 ①②④ | 카드 하네스 글·로고 · 카드 상태 점 · 내장 상태 글 | — | — | 잔여 | 대체됨 | D-027(카드 점 — EP-20)·D-034(관리 토글 1개 — EP-26)가 대체 — r1.5·r1.6 spec이 그 자리를 sweep했고 verify 2가 재실행 red | ⑦ EP-16 | — |
+| C17-1c · C17-2i · C17-2c · C17-3c · C17-4c | 스킬 토글 · MCP 아이콘·조작 · 내장 조작 · 네이티브 조작 | 다른 값 · 제거 | | 잔여 | 잡음 5 | 2~7 failed | ⑦ EP-17 ①~④ | — |
+| **C17-1i · C17-1m** | `SkillDetail.tsx:79` · `:102` | 다른 값 · 빈 값 | 머리 아이콘 `doc` → `mcp` · 보조 줄 마지막 수정일 비움 | 잔여 | **못 잡음** | 3,465 green | ⑦ EP-17 ① 항 | **이행 → D-11** |
+| **C17-3m** | `ProviderDetail.tsx` 보조 줄 | 고정값 | `연결 방식?` 항 `false` | 잔여 | **못 잡음** | 3,465 green | ⑦ EP-17 ③ 항 | **이행 → D-11** |
+| **C17-4i** | `NativeResourceDetail.tsx:36` | 맞바꿈 | `mcp` ↔ `electricalServices` | 잔여 | **못 잡음** | 3,465 green | ⑦ EP-17 ④ 항 · ⑤ | **이행 → D-11** |
+| C17-5m · C17-5a · C17-5s | `PluginDetailHeader.tsx` 빈 보조 줄 · 빈 조작 칸 · 구분자 | 고정값 · 제거 | | 잔여 | 잡음 3 | 1~2 failed | ⑦ EP-17 ⑤ | — |
+| C18-1f · C18-1c · C18-2 | `connectionTone.ts` `failed`·`connected` 색 · `ConnectionDot` `data-connection-tone` | 다른 값 · 제거 | | 잔여 | 잡음 3 | 6 · 2 · 7 failed | ⑦ EP-18 ①② | — |
+| **C18-1r** | `connectionTone.ts:17` | 맞바꿈 | `RANK` 빨강 3 ↔ 노랑 2 | 잔여 | **못 잡음** | 3,465 green | ⑦ EP-18 ① | **이행 → D-12** |
+
+- 검산: 시도 22 = 잡음 16 · 못 잡음 6(이행 6 → D-10 1 · D-11 4 · D-12 1). EP-16 ①②④는 대체 자리라 변이를 새로 심지 않았다. oracle: EP-14 = `src/renderer`(7,420) · 나머지 = `features/skills`+`shared`+`pages`+`app`(3,465). spec·결과 [`verify-r4/cont.*`](verify-r4/) · `# 원복 확인: 모든 파일 원문 그대로`.
+- **⑦ 전수 잔여: 0.** verify 1 §4 표와 verify 3 메타의 잔여를 모두 돌렸다.
+
+| # | finding | 분류 · 근거 | disposition | 후속 |
+|---|---|---|---|---|
+| D-10 | 라우팅 페이지 패널 폭을 안쪽 내용 실측과 무관한 360으로 고정해도 green — 폭을 관측하는 좌표가 없다 | 이행 — §25-E EP-14 ③ “폭은 안쪽 내용의 실측 폭” | BLOCKING | 구현: 내용 폭을 주입한 `SidePaneSlot` 단언(가짜 `getBoundingClientRect`·`ResizeObserver`) — C14-d red |
+| D-11 | 상세 머리의 항 넷이 잠기지 않았다 — 스킬 아이콘 · 스킬 보조 줄 날짜 · 내장 보조 줄 `연결 방식` · 네이티브 아이콘 MCP↔플러그인 | 이행 — §25-I EP-17 ① “icon=skill 행 아이콘 … meta=[마지막 수정일]” · ③ “meta=[종류, 상태 점+글, 연결 방식?]” · ④ “icon=mcp\|electricalServices” · D-022 “카드·상세 모두 `electricalServices`” | BLOCKING | 구현: 각 render 테스트에 아이콘 이름·보조 줄 항 단언 — C17-1i·1m·3m·4i red |
+| D-12 | 상태와 관측의 색이 섞일 때 빨강이 노랑을 이기는 순서가 잠기지 않았다 | 이행 — D-024 “우선순위 빨강 > 노랑 > 초록 > 회색” · EP-18 ① “D-024 표” | BLOCKING | 구현: `connectionTone.test.ts`에 `failed` + `needs-auth` 관측(그 역도) 입력 — C18-1r red |
+
+### 발견 원장 — verify 4 정정(round 59)
+
+| ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
+|---|---|---|---|---|---|
+| D-6 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행 |
+| D-7 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행 |
+| D-8 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+| D-9 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+| D-10 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+| D-11 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+| D-12 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+
+- 직전 기록: D-10~D-12의 자리(EP-14 ③ · EP-16~18)는 verify 3 메타가 ⑦ 잔여로 이월한 범위다.
+
+### 결론 (정정)
+
+- 리뷰 필요 여부: 리뷰 필수(`--judge 0332` — `F 2 → 5`) — 같은 verify 4의 원장이라 round 59가 그 리뷰다. 다음 재구현 전에 새 review는 없다.
+- 상태: **FAIL** · verify 4회째. 라운드 4 → 5, 다음 주체 Claude(구현).
+- pair 결과: root PAIR_FAIL 5(VP-05 · VP-20 · VP-28(EP-14 ③ — AC16, §2의 PASS를 대체) · VP-35(EP-17) · VP-36(EP-18)) · BLOCKED_BY 2(VP-14 · VP-10) · 그 밖 PASS(§2).
+- BLOCKING: D-8 · D-9 · D-10 · D-11 · D-12. PLAN_GAP 없음. ⑦ 전수 잔여 0.
