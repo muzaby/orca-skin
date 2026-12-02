@@ -1089,3 +1089,125 @@ green 9:
 | D-32 | NEXT_HANDOFF(확장) | — | 열림 | — | 기존 증거 재분류(round 57) |
 
 - F(7) 정정 = 1(D-31).
+
+## verify 8 — PASS (기계 범위)
+
+**판정: PASS (기계 범위).** r8은 D-31을 닫았다. `--frame-canary` 결정성 gate는 부하 없이 5/5, 부하 아래 5/5다. 인용 변이(대기를 `waitFrames(4)`로 되돌림)는 부하 아래 1/5로 red다. 막는 발견은 0이다. 독립 축에서 나온 잠금 공백 2건은 ΔV12가 처음 쓴 분기라 확장(창 밖)으로 후보 표에 넘긴다. AC14(Windows 설치본 사람 실기)는 사람 몫으로 남는다.
+
+### 메타
+
+| 항목 | 값 |
+|---|---|
+| 일자 | 2026-12-02 |
+| 대상 커밋/range | ΔV12 `17c2fa5b` · r8 구현 `46c86e81`(판정 1파일 · probe 1 · 테스트 1 · 앱 코드 0). 변이·gate는 브랜치 HEAD `46c86e81`에서 실행했다. PR 브랜치 해시이고 `origin/main` 조상은 아니다 |
+| 구현 전 plan 기준 | ΔV12 `17c2fa5b`. r8 `plan.md` 변경은 `[구현자 기입] r8` 절 추가뿐이다 — `git diff 17c2fa5b..46c86e81 -- plan.md` 삭제 줄 0 |
+| V mode / 유효 V | `Baseline V` + `Delta V` / `V1 + ΔV1 … ΔV12` |
+| 라운드 | 8(PASS — 종료) |
+| 상태 | PASS (기계 범위) — AC14 사람 실기 대기 |
+| 확장 창 | verify 8회째 — 창 밖(사용자 요구 변경 ΔV 없음). ΔV12 새 열거 항목(P1′ · P4′ · B10 · B11)의 출처는 D-31(현재 결함)로 적혀 있다. round 57 ②에 따라 ΔV12가 처음 쓴 분기의 ⑦ 공백은 확장이다 |
+| 독립 축(⑥) | 대기 길이·상한 관측 — 실행 시간을 재는 oracle로 변이 6행을 돌렸다(`V8-*`). 구현자 spec은 판정 exit만 보고 대기 시간은 보지 않는다 |
+| 열거 sweep(⑦) | r8 diff + ΔV12 새 열거(P1′ 분기 3 · P4′ 분기 3 · 선택 적대 증거 3 · diff 자리 6). 구현자 spec 단위 49 + Electron 17을 같은 명세로 다시 돌렸다. 검증자 행은 단위 1 + Electron 6이다. **잔여 0** |
+| 발견 분류 | 막는 발견 0 · 확장 2(창 밖) · 동치 5 · 기록 불일치 1(NON_BLOCKING) |
+| 구현 주체·문맥 | 설계자(ΔV12) = 구현자(r8) = 검증자(Claude) |
+
+### 0. 기준선 / plan validity
+
+- r8 커밋의 plan 변경은 `[구현자 기입] r8` 절뿐이다. 규범 행 변경이 0이라 ΔV12 원문으로 채점한다.
+- §10 자리 재계수: ΔV11 검색 명령(구현 뒤 술어)을 `site_census.mjs`로 돌렸다. 목록은 `check-right-panel.mjs:72,105-175` · `observations.mts:85-152` · `probe.tsx:63-95,383,500`, 제외는 `check-right-panel.mjs:76-99` · `probe.tsx:17-19`다. 결과는 **검색 48줄 · 운반 후보 29 · 미분류 0 · 목록만 0**이다. 구현자 보고(48 · 29 · 미분류 0)와 같다. 목록 줄 수 35↔39는 범위를 묶은 방식 차이다.
+- plan validity: P1′·P4′의 규칙 칸 분기(3·3)마다 oracle 칸이 있다. 운영 gate는 `repeat_under_load.sh`로 바뀌었다. PLAN_GAP 0.
+
+### 1. 증거 재측정 — 고장 이력
+
+- 하네스 `mutate.py --cwd app`(저장소 루트에서 실행). 원복 확인 5회 모두 `모든 파일 원문 그대로`. 끝 `git status` = `verify-r8/` 외 0. spec·결과 [`verify-r8/`](verify-r8/).
+- oracle: 단위 `node --test scripts/check-right-panel.test.mjs` · Electron `gate:xvfb-run -a node scripts/check-right-panel.mjs --frame-canary` · 결정성 `gate:repeat_under_load.sh -n 5`.
+
+| 묶음 | 행 | red | green | SKIP | 결과 파일 |
+|---|---:|---:|---:|---:|---|
+| 단위 — 구현자 r8 3 · r7 spec 41(④) · verify 7 잡음 2(④) · ③ 4 | 50 | 43 | 5 | 2 | `unit.result.tsv` · `unit2.result.tsv` |
+| Electron — 구현자 17(① · ⑦ · ④ 재앵커) · 검증자 V8-bound-inf | 18 | 15 | 3 | 0 | `electron.result.tsv` |
+| Electron 검증자(⑥ · ⑦ diff 자리) | 5 | 4 | 1 | 0 | `electron2.result.tsv` · `t-*.ms` |
+| 인용 변이 R-P4′-revert(D-31 · `repeat_under_load.sh -n 5`) | 1 | 1 | 0 | 0 | `revert.result.tsv` · `revert/` |
+
+- 검산: 74행 = red 63 + green 9 + SKIP 2(r7 P1-order·P1-queue — 원문이 없어 재앵커 P1-order′·P1-queue′로 돌렸다). 단위 50 = 49(`unit.jsonl`) + 1(`unit2.jsonl`, V8-ret-empty).
+- ①② 등록·인용 변이: R-P1′ 단위 red · R-P4′-zero Electron red · R-P4′-revert는 **부하 없음 4/5 · 부하 1/5**로 red다(빠진 실행은 모두 한 모드 카나리아에 `TimerHandler:setTimeout` 없음 — `revert/*.out`). 그래서 **D-31은 닫혔다.**
+- ④ r7 단위 잡음 37행과 verify 7 Electron 잡음 11행 모두 red다. `red → green`은 0이다.
+- ⑦ P1′: 보관(P1-queue′) · 순서(P1-order′ — 형제 맞바꿈 ⑤) · 이후 콜백(P1-seen) · diff 자리 `return frameRecords(seen)`(V8-ret-empty) 모두 red다.
+- ⑦ P4′: 기록 = 멈춘 뒤 `take()`(P4′-record) · diff 자리 `tasksDone`(V8-tasksDone-0) · `await frame()`(V8-no-frame — 두 모드 항목 0) 모두 red다. 귀속 멈춤과 상한 값은 아래 확장 2행이다.
+
+green 9:
+
+| ID | 자리 | 바꾼 내용 | 결과 | 분류 |
+|---|---|---|---|---|
+| P4′-break · V8-break-timed | `probe.tsx:84` | `if (canaryAttributed(take())) break` → `take()` | 못 잡음 | **확장 D-33a** — 규칙 칸 “참이면 멈추고”. 판정과 기록(두 모드 항목 2)은 같다. 실행은 49.6s → 53.3s로 늘었다(모드마다 2000ms 대기). 구현자는 `동치`로 적었지만 대기 길이가 달라 동치가 아니다. ΔV12가 처음 쓴 분기라 round 57 ②의 확장이다 |
+| V8-bound-inf | `probe.tsx:82` | `< 2000` → `< 600000` | 못 잡음 | **확장 D-33b** — 규칙 칸 “2000ms가 지나도 참이 아니면 멈춘다”. 정상 실행에서는 귀속이 먼저 참이 된다. 상한 분기 oracle R4는 exit 1만 본다 — R4+상한 20000(V8-R4-bound20s)도 exit 1이고 실행이 52.8s → 89.2s로 늘 뿐이다 |
+| P4-ok | `probe.tsx` `ok` | probe `ok` 고정 | 동치 | verify 7 분류 그대로 — node 판정이 `canaryAttributed`를 다시 계산한다 |
+| P6-full-array · V7-full-isarray | `passesRightPanel` 카나리아 항 | `Array.isArray` 제거 · `?? []` | 동치 | verify 7 분류 그대로(③) |
+| D14-gate · v4-R7-variant | `check-compositor-rules.mjs` | ③ | 동치 | verify 4·5 분류 그대로 — r8이 닿지 않은 파일 |
+| V6-ep14-dur0 | `hasFrameAttribution` | `> 0` → `>= 0` | 못 잡음 | 확장 — 후보 표 기존 행(verify 6). 구현자 spec에 들어 있어 같이 돌렸다 |
+
+### 2. V-pair closeout
+
+| Pair | 결과 | 근거 |
+|---|---|---|
+| VP-42 MD-14 ↔ UT-14 (P1′ · P2 · P3 · P5 · P6) | PASS | ‘P1′ take keeps drained entries across calls’(입력 `[10,20]` → `[10,20]` → `[10,20,30]`) · R-P1′·P1-queue′·P1-order′·V8-ret-empty red · P2·P3·P5·P6 좌표는 r7 sweep 행 red |
+| R-13 · AT-13 / VP-13 (EP-14″ P4′) | PASS | 결정성 gate 부하 없음 5/5 · 부하 5/5 · 상한 분기 R4 red(exit 1 · 52.8s) · 기록 P4′-record red · 선택 적대 증거 3 red. 귀속 멈춤·상한 값 잠금 공백은 확장(D-33) |
+| 그 밖 V1~ΔV11 pair | PASS | r8 diff가 `app/src`에 닿지 않았다(`git diff --name-only 17c2fa5b..46c86e81 -- app/src` 0). verify 6·7 §2 좌표 그대로 |
+| VP-14 (AC14) | 사람 실기 대기 | Windows 설치본 — plan §7의 유일한 사람 실기 항목 |
+
+- AC: ✅ 15 · ⚠️ 4(AC11 · AC13 · AC14 · AC15) · ❌ 0 = 19. 커밋 `46c86e81` `Criteria-Met: 15/19`와 같다. 이번 기본 `check-right-panel`은 exit 0이고 예산 행은 두 모드 모두 `durations []`다. AC13은 D-008에 따라 ⚠️(0건은 완료 조건 아님)로 그대로 둔다.
+
+### 3. 현재 변경의 운영 gate
+
+| Gate | 결과 | 관측 |
+|---|---|---|
+| 가드 6종 | PASS | append-only ok since v0.3.1 · doc-inventory ok · product-naming 2980파일·허용 7 · test-budgets 18 ok · ui-thread OK · compositor-rules `발견 4 · 허용 4항목` |
+| `eslint ./src ./scripts`(`--fix` 없이) | PASS | 0 error · 19 warning |
+| `npm run typecheck` | PASS | exit 0 |
+| `node --test scripts/*.test.mjs` | PASS | `# tests 1298 · # pass 1298 · # fail 0` |
+| `vitest run`(필터 없음) | PASS(기준선 분리) | 1,209파일 중 1 failed / 11,471케이스 중 8 failed — 전부 `claude-input.cli.integration.test.ts`(root CLI · 손대지 않은 파일 · verify 4~7과 같은 집합) |
+| **`repeat_under_load.sh -n 5 -- xvfb-run -a node scripts/check-right-panel.mjs --frame-canary`**(필수 · 결정적) | **PASS** | `결과 idle 5/5 · load 5/5 (바쁜 루프 4개)` · 실행 49~59s |
+| Electron `check-right-panel` 기본(AC13 기록 · 비차단) | exit 0 | 카나리아 두 모드 귀속 참 · 예산 행 `durations []` |
+| 작업 트리 | 변화 없음 | `git status` — `verify-r8/` 외 0 |
+
+- 무거운 gate는 순차로 돌렸다. `electron-vite build`·`smoke-*`는 돌리지 않았다. r8 diff에 `app/src` 변경이 0이다.
+
+### 4. Repository operation checks
+
+- INDEX 대상 커밋: ΔV12 `17c2fa5b` · r8 `46c86e81`을 기입했다(`git cat-file -t` commit · `origin/main` 조상 아님 — 이전 좌표와 같은 PR 브랜치 상태).
+- `[구현자 기입] r8` 7필드가 모두 있다. 강제 지점 표는 P1′ · P4′ · P2/P3/P5/P6 행으로 §10 자리 전부를 담고, `남긴 곳`은 모두 `—`다.
+- trailer: `46c86e81` → Agent·Handoff·Status(implemented)·Criteria-Met(15/19)·Criteria-Pending·Verified-By(pending)·Co-Authored-By·Claude-Session 파싱 확인. `17c2fa5b` → Status(designed) 파싱 확인.
+- 기록 불일치 1(NON_BLOCKING): 구현자는 P4′-break를 `동치`로 적었고, 이번 관측은 대기 길이가 달라 확장(D-33a)이다. 판정에는 영향이 없다.
+
+### 5. Finding disposition
+
+| # | finding | 분류 · 근거 | disposition | 후속 |
+|---|---|---|---|---|
+| D-31 | verify 7 PLAN_GAP — `--frame-canary` 비결정 | 현재 결함 | 닫힘 | 결정성 gate 5/5 · 5/5 · 인용 변이 부하 1/5 red(§1) |
+| D-32 | P6 “같은 모드” 입력 없음 | 확장(round 57 정정) | NEXT_HANDOFF(확장) | 후보 표 기존 행 그대로 |
+| D-33 | P4′ 귀속 멈춤(a) · 상한 2000 값(b)의 잠금 공백 — 판정 exit만 보는 oracle이 대기 길이를 보지 않는다 | 확장 — ΔV12가 처음 쓴 분기(round 57 ②). 코드는 칸을 지킨다(t-r4 52.8s = 모드마다 약 2s에서 멈춤) | NEXT_HANDOFF(확장) | INDEX 후보 표 1행 |
+| — | 기록 불일치 1 | 기록 | NON_BLOCKING | §4 |
+
+### 발견 원장 — verify 8
+
+| ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
+|---|---|---|---|---|---|
+| D-31 | PLAN_GAP | 열림 | 닫힘 | — | 새 실행(결정성 gate 10 · 인용 변이 10) |
+| D-32 | NEXT_HANDOFF(확장) | 열림 | 열림 | — | 기존 증거 재분류(round 57 — 후보 표) |
+| D-33 | NEXT_HANDOFF(확장) | — | 열림 | — | 새 실행(V8-break-timed · V8-bound-inf · V8-R4-bound20s) |
+
+- F(8) = 0.
+
+### Review Signals
+
+| 리뷰 필요 여부 | 근거 | 검토할 질문 |
+|---|---|---|
+| 불필요 | `review_metrics.py --judge 0335` → `불필요 · F(verify 8) = 0`(exit 0) | — |
+
+- 사실: D-31은 round 57 ③(부하 반복 실측)을 설계·구현·검증 세 단계가 같은 도구로 따른 첫 라운드에 닫혔다. 인용 변이는 이번에 부하 없음에서도 4/5로 실패했다.
+- 사실: 독립 축(대기 길이 관측)에서 확장 2건이 나왔다. 둘 다 판정 exit만 보는 oracle이 시간 분기를 보지 못하는 같은 형태다.
+- 사실: 설계자 = 구현자 = 검증자(Claude)다. 첫 실행에서 하네스 작업 디렉토리를 잘못 줘 변이가 돌지 않았고, 저장소 루트에서 다시 돌렸다.
+
+### 결론
+
+- 상태: PASS (기계 범위) · verify 8회째. 다음 주체는 사람이다(AC14 Windows 설치본 실기). 보드 행은 다른 기계 범위 PASS 행처럼 실기 뒤 archive로 옮긴다.
+- 0331·0332 보류(D-005 “0335 먼저”)의 조건은 0335 PASS로 충족됐다. 두 handoff는 설계자(Claude) 차례로 돌아간다.

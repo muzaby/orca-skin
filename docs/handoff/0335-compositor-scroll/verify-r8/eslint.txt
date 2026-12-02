@@ -1,0 +1,67 @@
+
+/home/user/orca-skin/app/scripts/scroll-surfaces/probe.tsx
+  114:10  warning  Fast refresh only works when a file has exports. Move your component(s) to a separate file  react-refresh/only-export-components
+  180:10  warning  Fast refresh only works when a file has exports. Move your component(s) to a separate file  react-refresh/only-export-components
+  208:10  warning  Fast refresh only works when a file has exports. Move your component(s) to a separate file  react-refresh/only-export-components
+  395:10  warning  Fast refresh only works when a file has exports. Move your component(s) to a separate file  react-refresh/only-export-components
+
+/home/user/orca-skin/app/scripts/transcript-layout/probe.tsx
+  207:10  warning  Fast refresh only works when a file has exports. Move your component(s) to a separate file  react-refresh/only-export-components
+
+/home/user/orca-skin/app/scripts/visible-views/probe.tsx
+   99:10  warning  Fast refresh only works when a file has exports. Move your component(s) to a separate file  react-refresh/only-export-components
+  116:10  warning  Fast refresh only works when a file has exports. Move your component(s) to a separate file  react-refresh/only-export-components
+  156:10  warning  Fast refresh only works when a file has exports. Move your component(s) to a separate file  react-refresh/only-export-components
+
+/home/user/orca-skin/app/src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx
+  825:23  warning  Compilation Skipped: Use of incompatible library
+
+This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+
+/home/user/orca-skin/app/src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx:825:23
+  823 |   })
+  824 |   const needsInitialBottom = useRef(startAtEnd)
+> 825 |   const virtualizer = useVirtualizer<HTMLDivElement, Element>({
+      |                       ^^^^^^^^^^^^^^ TanStack Virtual's `useVirtualizer()` API returns functions that cannot be memoized safely
+  826 |     count: virtualized ? snapshot.count : 0,
+  827 |     directDomUpdates: true,
+  828 |     // 0335 D-002: write `top`, not a per-row translate3d layer  react-hooks/incompatible-library
+
+/home/user/orca-skin/app/src/renderer/src/features/chat/harnesses/claude/transcript/tool-bodies/DiffBody.tsx
+  54:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+/home/user/orca-skin/app/src/renderer/src/features/chat/harnesses/common/transcript/DiffTable.tsx
+  340:6  warning  React Hook useEffect has a missing dependency: 'props'. Either include it or remove the dependency array. However, 'props' will change when *any* prop changes, so the preferred fix is to destructure the 'props' object outside of the useEffect call and refer to those specific props inside useEffect  react-hooks/exhaustive-deps
+
+/home/user/orca-skin/app/src/renderer/src/features/chat/lib/bubbleMeasure.ts
+  333:6  warning  React Hook useLayoutEffect has a missing dependency: 'inputs'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/user/orca-skin/app/src/renderer/src/features/sessions/components/SearchModal.tsx
+  50:19  warning  The ref value 'reqSeqRef.current' will likely have changed by the time this effect cleanup function runs. If this ref points to a node rendered by React, copy 'reqSeqRef.current' to a variable inside the effect, and use that variable in the cleanup function  react-hooks/exhaustive-deps
+  75:16  warning  The ref value 'choice.current' will likely have changed by the time this effect cleanup function runs. If this ref points to a node rendered by React, copy 'choice.current' to a variable inside the effect, and use that variable in the cleanup function        react-hooks/exhaustive-deps
+
+/home/user/orca-skin/app/src/renderer/src/shared/theme/TweakProvider.tsx
+  203:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+/home/user/orca-skin/app/src/renderer/src/shared/ui/markdown/markdownComponents.tsx
+   31:14  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  159:14  warning  Fast refresh only works when a file only exports components. Move your React context(s) to a separate file                      react-refresh/only-export-components
+  196:14  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+/home/user/orca-skin/app/src/renderer/src/shared/ui/virtual/useVirtualRows.ts
+  34:16  warning  Compilation Skipped: Use of incompatible library
+
+This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+
+/home/user/orca-skin/app/src/renderer/src/shared/ui/virtual/useVirtualRows.ts:34:16
+  32 |     return () => observer.disconnect()
+  33 |   }, [root, owner, count])
+> 34 |   const list = useVirtualizer<HTMLDivElement, Element>({
+     |                ^^^^^^^^^^^^^^ TanStack Virtual's `useVirtualizer()` API returns functions that cannot be memoized safely
+  35 |     count,
+  36 |     ...(getItemKey && { getItemKey }),
+  37 |     rangeExtractor:  react-hooks/incompatible-library
+
+✖ 19 problems (0 errors, 19 warnings)
+
+exit 0
