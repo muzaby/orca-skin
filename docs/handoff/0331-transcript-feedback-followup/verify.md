@@ -510,3 +510,47 @@ verify 2 §1 목록 그대로 — EP-2·3·4·6·8·9·10·12·13′·14′·15�
 - pair 결과: root PAIR_FAIL 1(VP-61″) · PASS 3(VP-60″ · VP-17′ · VP-63) · 나머지 미판정(⑦ 잔여).
 - BLOCKING: D-10. PLAN_GAP 없음.
 - ⑦ 전수 잔여: §1 목록 — verify 4의 ⑦ 범위.
+
+## verify 4 — 진행 중(판정 없음)
+
+**판정 없음 — ⑦ 전수 잔여가 남았다.** round 59 규칙과 사용자 결정(2026-12-02)에 따라, verify 3이 이월한 ⑦ 잔여를 0으로 만들기 전에는 판정하지 않는다. 이번 턴에 돈 범위와 남은 범위를 적고 다음 턴에 같은 verify 4를 잇는다. INDEX는 `impl/IMPL_DONE`, 다음 주체는 검증자로 그대로 둔다.
+
+### 메타(진행분)
+
+| 항목 | 값 |
+|---|---|
+| 일자 | 2026-12-02 |
+| 대상 커밋/range | `16e66bb1..3e163a48`의 0331 커밋 — r4 `3f2c5666`(0332 r5와 공유 · 진행 중) · `3e163a48`. 앱 diff는 테스트(`visibleText.test.ts`)뿐 — 제품 코드 0. PR 브랜치 해시 — `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | ΔV11 `c46d9255` — r4의 plan 변경은 `[구현자 기입] r4`와 상태 줄뿐 |
+| 확장 창 | verify 4회째 — 창 밖 |
+| 독립 축(⑥) | X4-crlf · X4-tab3 · X4-blank-ws(L1·L6·L3 칸 경계 형태 — 구현자 spec 밖) — red 3 |
+
+### 1. 증거 재측정 — 이번 턴 진행분
+
+- 하네스 `mutate.py` · spec·결과 [`verify-r4/`](verify-r4/). 0331 변이는 별도 worktree(같은 HEAD · `node_modules` 공유)에서 돌렸다 — 0332 verify 5 변이와 같은 트리를 쓰지 않는다. 매 spec `# 원복 확인: 모든 파일 원문 그대로`.
+
+| 묶음 | 범위 | 행 | 결과 |
+|---|---|---|---|
+| `a` ②③④ | 인용 변이(D-10 — X3-bom-all · bom-any · R4-L2 3) · ③ 직전 `동치` 2 · ④ diff가 닿은 `visibleText.test.ts`·`parts.test.ts`·`workActivity.test.ts` oracle의 verify 3 `잡음`(V7-1b~1j · V7-61a·b · V1-17 · R3-L1~L9 · fuzz 4 · def · X3-lastIndex) · ⑥ X4 3 | 42 | 잡음 40 · 동치 2(V7-1a — 빈 text 이어붙임 무변화 `parts.ts` `extendSegment` · V6-45d — 전송층 `session-load.ts`가 같은 식으로 먼저 거부, verify 2·3 근거 그대로) |
+| `r7-e2` ⑦ EP-2 | `claudeBlocks.ts` 도구 블록 병합·키·gap | 9 중 5 완료 | 잡음 4 · **못 잡음 1(R7-E2-4 — 병합한 첫 도구 블록에 뒤 블록의 `gap`을 씀, chat 3,568 green — 분류 대기)** |
+
+- 인용 변이 D-10: X3-bom-all · X3-bom-any · R4-L2-bom-all · bom-any · none 모두 red → **D-10 닫힘(진행 중 관측 — 판정은 잔여 0 뒤)**.
+- R7-E2-4: 문서 맨 앞 도구 묶음(앞 블록 gap 0)에 다음 도구 블록이 합쳐지면 gap이 바뀌는 형태다. EP-2 규칙 칸 원문으로 이행·확장을 가르는 것은 다음 턴에 한다.
+
+### ⑦ 전수 잔여 — 다음 턴
+
+| 상태 | 묶음 |
+|---|---|
+| 실행 중 · 대기열 | `r7-e2` 나머지 4 · `r7-e3`(EP-3 14) · `r7-e45`(EP-4·5 20) · `r7-e6`(EP-6 8) · `r7-e7`(EP-7 나머지 16) · `r7-e8`(EP-8 3 — 나머지 자리는 소멸: 옛 이름 검색 0줄) · `r7-e20`(EP-20 9) · `r7-e23`(EP-23 소비처 14자리 + 두 번째 회복 경로 3 + `useWorkerRetry` 4 = 21) · `r7-e2122`(EP-21 deferredBody·history-page 11 · EP-22 4자리 5 = 16) |
+| spec 미작성 | EP-9 · EP-12 · EP-13′ · EP-14′ · EP-15 · EP-16 · EP-17 · EP-18 · EP-19(153자리 — `evidence/site-inventory.json`) · EP-21 나머지(`session-load.ts` · `chatStore.ts` 3자리) · EP-24 ②~⑥ · EP-25 · EP-26 · EP-10′ 5자리 · 등록 변이 VP-03·06·06″·09′·18·20·28′·30·34·44·47·66 |
+
+- 남은 수: 대기열 9묶음(112변이) + spec 미작성 17범위.
+
+### 3. 운영 gate(공유)
+
+0332 verify 5 §3과 같은 실행(HEAD `18d4c460` — 0331 r4 `3e163a48` 포함): 가드 6종 PASS · lint 0 error · typecheck PASS · vitest 기준선 실패만(`claude-input.cli.integration.test.ts` 8) · `node --test` 1,298/1,298 · build·smoke 2종 PASS. 0331 전용 Electron 도구(`check-transcript-history` · `check-transcript-selection`)는 판정 턴에 돌린다.
+
+### 4. Repository operation checks(진행분)
+
+- INDEX 0331 자리표시자 `(r4 구현 — 검증자 기입)` → `3f2c5666` · `3e163a48`(`git cat-file -t` = commit · `origin/main` 조상 아님).
+- trailer: `3e163a48` Agent·Handoff·Status(implemented)·Criteria-Met(20/21)·Criteria-Pending(AC14′)·Verified-By(pending)·Co-Authored-By·Claude-Session — 파싱 그대로.
