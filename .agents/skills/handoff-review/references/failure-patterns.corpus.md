@@ -1585,6 +1585,8 @@ P52·P58(분모가 좁아 생기는 거짓 PASS)은 유지한다 — 술어·범
 >
 > round 41(2026-11-05, 사용자 결정)이 다시 나눴다 — 목록 밖 잠금 공백(확장 후보)은 verify 1·2회째에만 막고 이후 `NEXT_HANDOFF(확장)`로 후보 표에 가며, 원본 동작 결함(현재 결함)은 창과 무관하게 막는다. round 37의 "원본 동작 결함일 때만 blocking"이 창 밖에서 되살아난 셈이다. 정본: `docs/handoff/AGENTS.md §판정 범위와 운영 gate`.
 
+> round 57(2026-12-02, 사용자 결정 · 0335 verify 7)이 창 밖 반복의 원천 하나를 더 닫았다 — 동결 뒤 PLAN_GAP·현재 결함 정정 ΔV가 처음 쓴 분기·항에서 ⑦이 찾은 잠금 공백은 확장이다. 출처 "plan 내부 정합"으로 동결을 통과한 새 칸이 다음 verify의 이행 결함이 되던 고리(P72)다. 정본: `docs/handoff/AGENTS.md §판정 범위와 운영 gate`.
+
 ---
 
 ## P61 — **경쟁 결함을 지적된 순서 하나로만 고쳐, 형제 순서에서 반대 실패가 열렸다**
@@ -1623,6 +1625,7 @@ verify §6 · `verify.template.md §5`.
 
 > round 47(2026-11-22, 0326 r6)이 diff 자리의 범위를 "이번 diff가 만든 자리"에서 "그 칸·항을 구현한 코드 자리 — 이번 Delta V가 새로 열거하거나 바꿨으면 앞 턴 코드 포함"으로 고쳤다. ΔV2 rev 5가 새로 고정한 S5 자리(`:261-264` — "제스처 `idle` · 억제 해제" 두 항)의 코드는 r4.1에 쓰여 r6 diff 밖이었고, r6 sweep은 S5를 블록 제거 V20 하나로만 심었다. verify 6회째 Review Signals가 0324 r3과 같은 모양이라고 적었다. 정본: `docs/handoff/AGENTS.md §고장 내 보기`·⑦ · impl §3 · verify §4.
 
+> round 57(2026-12-02, 사용자 결정)이 창 밖 정정 ΔV가 처음 쓴 분기·항에 한해 verify의 차단을 거뒀다 — 그 분기의 입력 공백은 확장이고, 구현자 sweep은 그대로 그것을 찾아 닫는다. 그 전부터 있던 규칙 칸의 분기(위 0292 r3 W03·W04)는 이행 그대로다. 정본: `docs/handoff/AGENTS.md §판정 범위와 운영 gate` · impl §7.
 
 ## P63 — **한 게이트의 지적으로 파일을 고친 뒤 이미 통과한 게이트를 다시 돌리지 않아, 오래된 0을 보고했다**
 
@@ -1742,3 +1745,29 @@ verify 3은 같은 검색을 다시 돌려 "계약 값을 운반하는 줄은 �
 → **규칙.** 검색 출력 줄의 운반 여부는 `site_census.mjs`가 AST로 가르고, 운반 줄은 목록에 넣거나 사유와 함께 제외 줄로 적어 미분류를 0으로 만든다. 구현자·검증자는 같은 명령으로 미분류를 다시 센다.
 
 현재 방어: plan §10 자리 목록 bullet · impl §2 · verify §0 · `docs/handoff/AGENTS.md §공통 V`(강제 지점 `N`) · §단계별 절차 2·3 · `plan.template.md` §10 표 열·잠금 절 · `verify.template.md` §0 행 · `.agents/skills/handoff-verify/scripts/site_census.mjs`(+ `site_census.test.mjs`).
+
+---
+
+## P72 — **창 밖 PLAN_GAP 정정 ΔV가 새 메커니즘을 넣어, 그 새 칸의 잠금 공백이 다음 verify의 이행 결함이 됐다**
+
+*출처: 0335 (ΔV10 → verify 6 D-30 · ΔV11 → verify 7 D-31·D-32) — review round 57.*
+
+verify 6은 ΔV10이 새로 쓴 EP-14 좌표가 기록 자리를 실행하지 않는다는 PLAN_GAP(D-30)을 냈다. ΔV11은 그 하나를 닫으려 seam 2(`observeLongFrames`·`frameRecords`)·귀속 카나리아·`--frame-canary` 판정 선택·시각 순서를 새로 넣었고, P1~P6 규칙 칸이 생겼다. verify 7은 그 칸에서 다시 둘을 찾았다 — P6 "같은 모드"에 입력 없음(D-32, 실제 실행 결과는 같음)과 P4 대기 조건의 비결정(D-31, P73).
+동결 규칙은 새 열거 항목에 출처만 요구했고 "plan 내부 정합"은 모든 정정 ΔV가 댈 수 있었다. 확장 창은 열거 밖 공백만 막아, 정정이 만든 칸의 입력 공백은 창 밖에서도 `BLOCKING`이었다 — 정정할 때마다 다음 verify의 분모가 새로 생겼다.
+
+→ **규칙.** 창 밖 정정은 기존 oracle에 좌표·입력을 더하거나 경계를 선언해 닫고, 새 규칙 칸을 낳는 장치는 사용자 확인 뒤에만 넣는다(승인은 창을 다시 열지 않는다). 그 ΔV가 처음 쓴 분기·항에서 ⑦이 찾은 잠금 공백은 확장이고, 코드의 칸 위반 · 그 ΔV의 선택 적대 증거·인용 변이·운영 gate는 이행 그대로다.
+
+현재 방어: plan §verify 뒤 plan 갱신(창 밖 정정) · `docs/handoff/AGENTS.md §판정 범위와 운영 gate`(동결 · 창 밖 정정 ΔV bullet) · impl §7 표 · verify §0·§11 · `plan.template.md` §10 아래 필드 · `verify.template.md §0` · root `AGENTS.md` 협업 흐름.
+
+---
+
+## P73 — **시간에 기대는 oracle을 부하 없는 실측으로 "결정적"이라 정해, 필수 gate가 부하에서 실패했다**
+
+*출처: 0335 (ΔV11 설계 실측 · r7 6/6 · verify 7 D-31) — review round 57.*
+
+ΔV11은 `--frame-canary`를 "결정적 — 필수" gate로 정했다. 근거는 부하 없는 설계 턴 실측이었고, r7도 같은 조건에서 6회 exit 0을 적었다. verify 7은 eslint와 겹친 기본 실행에서 카나리아 실패를 보고 CPU 4코어 바쁜 루프 아래 4회 중 3회 실패를 재현했다. 계측으로 보니 setTimeout 작업의 LoAF 항목이 P4의 "4프레임 대기" 뒤에 도착했다(부하 없음 12회 중 1회도 실패).
+P51(같은 에이전트의 재실행은 독립 재측정이 아니다)이 변이 재실행에서 본 것을 실행 조건에서 다시 봤다 — 같은 조건의 반복은 그 조건이 숨기는 경쟁을 드러내지 못한다.
+
+→ **규칙.** 시간·순서·부하에 기대는 oracle을 결정적이라 하려면 부하 없이와 CPU 부하 아래 반복 통과를 `repeat_under_load.sh`로 실측해 적고, 구현자·검증자도 같은 명령으로 잰다.
+
+현재 방어: `docs/handoff/AGENTS.md §공통 V`(결정적 oracle bullet) · plan §5-A 좌표 bullet · impl §8 · verify §8 · `plan.template.md` §10 아래 필드 · `verify.template.md §9` · `.agents/skills/handoff-verify/scripts/repeat_under_load.sh`.
