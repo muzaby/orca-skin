@@ -11,7 +11,7 @@
 | 작성자 | Claude Code (V1·ΔV2·ΔV3·ΔV4·ΔV5·ΔV6~ΔV10) · Codex (ΔV1 추가 요구·§22 기술 보완) |
 | 일자 | 2026-11-26 · §22 재계획·ΔV4 2026-11-27 · ΔV5 2026-11-29 · ΔV6 2026-11-30 · ΔV10 2026-12-02 |
 | 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0331 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) · 50ms 예산 이연 사용자 결정(2026-11-29, §24) |
-| 상태 | impl/IMPL_DONE (r3 — ΔV10 구현 · 다음 verify 3) · 직전 plan/READY (ΔV10 — §29 · verify 2 PLAN_GAP 정정) · 직전 impl/IMPL_DONE (ΔV9 — §28 · r1.7) · ΔV8(§27)는 r1.6 · ΔV7(§26)는 r1.5로 구현됐다 · ΔV6(§25)는 r1.4로 구현됐다 · ΔV4는 r1.3으로 구현됐다 · ΔV5(§24)는 규범 변경만 · verify 1 = RETURN_TO_PLAN(보류 — §25-H) · ΔV6는 구현 r1.4(Claude) 대상 |
+| 상태 | impl/IMPL_DONE (r4 — verify 3 FAIL 정정 · 다음 verify 4) · 직전 verify/FAIL (verify 3) · 직전 impl/IMPL_DONE (r3 — ΔV10 구현) · 직전 plan/READY (ΔV10 — §29 · verify 2 PLAN_GAP 정정) · 직전 impl/IMPL_DONE (ΔV9 — §28 · r1.7) · ΔV8(§27)는 r1.6 · ΔV7(§26)는 r1.5로 구현됐다 · ΔV6(§25)는 r1.4로 구현됐다 · ΔV4는 r1.3으로 구현됐다 · ΔV5(§24)는 규범 변경만 · verify 1 = RETURN_TO_PLAN(보류 — §25-H) · ΔV6는 구현 r1.4(Claude) 대상 |
 | V mode | `Delta V` |
 | 기준 V | 0332 V1 + ΔV1 + ΔV2 (`09d8b2ae`) |
 | 이번 V revision | `ΔV10` — verify 2 PLAN_GAP 정정: 닫기 초점 순서 · 같은 키의 하네스 변경 · 프레임 전환 좌표(§29). 직전 `ΔV9` — 노란 점 = 켜졌지만 인증 안 됨(§28). 직전 `ΔV8` — 상세 머리 2행 3열 · 점 = 토글 상태 · 본문 세션 줄 제거 · 관리 MCP 토글 1개(§27). 직전 `ΔV7` — 플러그인 카드 점 제거 · 상세 머리 [토글][케밥] · 카드 선택 표시(§26). 직전 `ΔV6` — 모든 우측 패널·도구 카드 그룹의 공통 전환 + 플러그인 라우팅 상세 템플릿·카드(사용자 요구 보완, §25). 직전 `ΔV5`(§24) · `ΔV4`(§23) |
@@ -2022,6 +2022,62 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n -H '$
 - 같은 축 반복: verify 1 D-1·D-3과 이번 1차 `못 잡음` 4건은 모두 “입력이 그 항을 지우거나 고정해도 같은 값을 낸다”는 축이다(기본·형제 값과 구별되지 않는 운반 값 — Claude 기본 `plan` ↔ 고정 `'claude'`, 매번 키도 바뀌는 열림 입력).
 - ⑦ 전수 잔여가 세 회차째 이월됐다(verify 1 · verify 2 · 이번 구현). ΔV6 r1.4 spec은 여전히 원문이 없다.
 - 환경: Electron 바이너리 있음 — `check-right-panel.mjs`를 이 컨테이너에서 실행했다(§29-E 경계 ①′). root 컨테이너 CLI 8건 기준선.
+
+## [구현자 기입] r4 — verify 3 FAIL 정정 (ToolGroup 펼침 좌표 · 같은 키 종류 변경의 프레임 edge) (Claude — 사용자 지시 `/handoff-impl 331 332`)
+
+### 설계 리뷰
+- 판정: verify 3 BLOCKING 둘(V3-D6 · V3-D7)을 좌표로 닫았다 — 제품 코드 변경 0, 테스트 3파일(신규 2 · 수정 1). plan 규범 행 변경 없음.
+- 불변식: "§10이 적은 자리마다 그 자리의 운반 값을 바꾸면 red가 되는 직접 좌표가 있다". D-6은 EP-15 ①⑤(직접 oracle 칸의 `ToolGroup.collapse.test.ts`가 없었다), D-7은 VP-03″ path edge "종류 선택 → `RightPanelFrame` effect"(프레임 좌표가 하네스 변경 E9만 지났다).
+- 같은 불변식의 형제: EP-15 ②③④(WorkActivity · WorkToolTimeline · OpenCode ToolCard)는 verify 3 E15-2~4 red로 이미 좌표가 있다. EP-4‴ ⑦′ 프레임 자리 ③④(의존 배열 · `current`)의 `backend` 항은 E9가, `kind` 항은 이번 E11이 잡는다 — 키 항은 기존 E1~E8 세션 교체 좌표.
+- OpenCode 탐색 그룹의 기존 단언(`ToolCard.interaction.test.ts` `groups contiguous searches …`)은 그룹 안 카드의 닫힌 영역을 찾아 그룹 자신의 영역을 재지 못했다(verify 3 E15-5 green의 원인) — 새 파일은 그룹 자신의 첫 `[data-collapsible]`(문서 순서상 안쪽 카드보다 앞)을 본다.
+
+### 강제 지점 전수 (§10 대조)
+
+| EP | §10이 적은 지점 | 닫은 지점 | 자리별 oracle 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| EP-15 (ΔV6) | ①~⑥ | ① ⑤ 이번 · ②③④⑥ verify 3 확인 | ① `claude/transcript/ToolGroup.collapse.test.ts` `EP-15 ① the group button opens and closes the shared region and releases the cards` ⑤ `opencode/transcript/ToolGroup.collapse.test.ts` `EP-15 ⑤ the exploration group button …` · ②③④⑥ verify 3 E15-2~4·6a~f red 좌표 | — |
+| EP-4‴ ⑦′ (ΔV10) 프레임 자리 ③④의 종류 항 | ③ `RightPanelFrame.tsx:48` · ④ `:73` | 2/2 | `entrypoints.interaction.test.ts` `AC3″ E11 a same-key kind change rebuilds the open frame`(교체 전 렌더에 `claude:task:id` 없음 · 마지막 `claude:plan` · store `kind: 'code'` · 스택 [plan] · 기억 work = task) | — |
+
+### 이번 라운드 수정의 잠금
+- 판정: `impl-r4/sweep-r4.jsonl` 9변이 9 red · 원복 확인 "모든 파일 원문 그대로".
+
+| 묶음 | 변이 | 결과 |
+|---|---|---|
+| 인용 변이 I6-kdep · I6-kcur (verify 3 D-7) | 2 | red 2 |
+| 인용 변이 E15-1 · E15-5 (verify 3 D-6) + 반대 고정(`open={false}`) E15-1b · E15-5b + 버튼 배선 제거 E15-1c | 5 | red 5 |
+| 새 좌표의 `Collapsible` 민감도 E15-6d(`inert`) · E15-6e(해제) | 2 | red 2 |
+
+- 검산: 선택 증거 VP-31 2(등록 "옛 조건부 마운트" 대응 — E15-6e 해제 제거 · E15-1b·5b 닫힘 고정) · 인용 변이 4(E15-1 · E15-5 · I6-kdep · I6-kcur) · 새 oracle 3(두 ToolGroup 파일 · E11 좌표) · sweep 3(EP-15 ①⑤ · ⑦′ 종류 항 — S/N 3/3) = 표 행 9(겹침 포함).
+- **남긴 항목(⑦ 전수 잔여, verify 3 메타 그대로):** verify 1 §4 표 전부(EP-1′ ②③⑤⑥ · EP-2 17 · EP-3′ ②~⑦ · EP-4″ ①④⑤⑥ · EP-5 ②④ · EP-9 · EP-10 ①③~⑦ · EP-11 A 7 · B 13 · EP-12 · 등록 변이 VP-04·05·17·18·22) + ΔV6 EP-14 ③(`SidePaneSlot`) · ΔV7·ΔV8 EP-16~EP-18 항목 단위. 이 항목이 걸린 pair는 `SELF_PASS`로 적지 않는다.
+- 덮개 회귀: 기존 장치 변경 없음(테스트 추가만) — verify 3 `잡음` 행이 쓰던 oracle 파일은 `entrypoints.interaction.test.ts` 한 케이스 추가뿐이고 그 파일 기존 15케이스 green.
+
+### Product/UX 파생 검토
+- 해당 없음 — 제품 코드 변경 0. 도구 그룹 펼침·닫힘과 같은 대화의 종류 변경 동작은 그대로이고 이제 좌표로 잠긴다.
+
+### 놓친 잠재 문제 + 대응
+| 발견 | 분류 | 처리 |
+|---|---|---|
+| OpenCode 기존 그룹 단언이 안쪽 카드의 영역을 그룹의 것으로 읽었다 | 구현 세부(좌표 약함) | 새 파일이 그룹 자신의 영역을 본다 · 기존 단언은 그대로 둠 |
+| E11 좌표가 `settingsApi.set`을 mock한다(E9와 같음) | 구현 세부 | 저장은 VP-03″ path 구성요소가 아니다 |
+
+### 설계 대비 명시적 차이
+- 없음.
+
+### 구현 보고
+| 항목 | 내용 |
+|---|---|
+| 변경 파일 | 테스트만: 신규 `harnesses/claude/transcript/ToolGroup.collapse.test.ts` · `harnesses/opencode/transcript/ToolGroup.collapse.test.ts` · 수정 `components/rightpanel/entrypoints.interaction.test.ts`(E11). spec·결과 `impl-r4/` |
+| 실행 명령 | 0331 r3와 같은 트리·같은 실행(0331 plan `[구현자 기입] 구현 보고` r3 행) |
+| 관측한 게이트 산출 | 가드 6종 exit 0(product-naming 2,981파일 · test-budgets 18 real-git · compositor 발견 4 = 허용 4) · lint 0 error · 19 warning(변경 파일 `eslint --no-fix` 0) · typecheck `error TS` 0 · vitest 1,212파일(1 failed · 1,207 passed · 4 skipped) · 13,707케이스(8 failed · 13,687 passed · 1 expected fail · 11 skipped) · `node --test` 1,298/1,298 · build exit 0 · smoke-hosts OK · smoke-preload OK(키 7). 첫 전체 실행에서 `discovery-cache.test.ts` 2 · `test-environment.hostile.test.ts` 1이 더 실패했으나 단독 8/8 green · 다시 돈 전체 실행에서 0 — 이번 diff가 닿지 않은 main 파일의 부하 의존 실패로 기록 |
+| 추가·수정 테스트의 subtree 규칙 | 3파일 — `check-test-budgets` OK · unit 풀 가드 위반 0 · `dom.advance(300)`은 가짜 시계 |
+| V-pair 자기확인 | `SELF_PASS`: VP-31 EP-15 ①⑤ 좌표(E15-1·5 red) · VP-03″ ⑦′ 종류 edge(I6-* red). `SELF_BLOCKED`(⑦ 잔여): VP-13″ · VP-06 · 그 밖 ⑦ 잔여 pair |
+| AC 자기보고와 합계 | AC19 ✅(EP-15 ①~⑥ 좌표) · AC3″ ✅(E11 프레임 좌표). 전체 합계는 ⑦ 잔여로 다시 세지 않았다 |
+| 대상 커밋 | `(r4 구현 — 좌표는 INDEX)` |
+
+### Review Signals — 사실만
+- 라운드 4 · impl 턴 `r4`(Claude — 비기능 정정). verify 3(FAIL) 뒤.
+- 같은 축: D-6은 verify 2 D-4와 같은 "ΔV6 자리에 직접 좌표 없음" 축이다 — 구현자 ⑦ 잔여로 남긴 범위에서 나왔다.
+- ⑦ 전수 잔여가 네 번째 impl 턴에도 남았다.
 
 ## [검증자 기입] 파생 이슈
 

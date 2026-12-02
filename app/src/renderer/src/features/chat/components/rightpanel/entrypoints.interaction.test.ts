@@ -339,6 +339,30 @@ it('AC3″ E9 a same-key harness change rebuilds the open frame', () => {
   expect(dom.query('[data-right-panel-frame]')!.props['aria-hidden']).toBe(false)
 })
 
+// 0332 AC3″ E11 · VP-03″ — 같은 키에서 종류만 바뀌어도 프레임이 세션 교체를 다시 부른다.
+it('AC3″ E11 a same-key kind change rebuilds the open frame', () => {
+  vi.spyOn(settingsApi, 'set').mockResolvedValue({} as Awaited<ReturnType<typeof settingsApi.set>>)
+  seed({ sessionId: null, backend: 'claude', agentKind: 'work' })
+  dom.render(createElement(RightPanelFrame))
+  panelActions.tile('task')
+  panelActions.navigate({ kind: 'taskDetail', id: 'task', task: 'id' })
+  dom.act(() => {})
+  expect(stack().map((layer) => layer.kind)).toEqual(['tile', 'taskDetail'])
+  const detail = screens.at(-1)!
+  expect(detail).toBe('claude:task:id')
+  screens.length = 0
+  dom.act(() => {
+    chatActions.setAgentKind('code')
+  })
+  // 교체 전 렌더도 Work 스택을 Code 화면으로 그리지 않는다(⑦′ ④ `current`의 종류 항).
+  expect(screens).not.toContain(detail)
+  expect(screens.at(-1)).toBe('claude:plan')
+  expect(session().agentKind).toBe('code')
+  expect(useRightPanelStore.getState().session).toMatchObject({ kind: 'code', backend: 'claude' })
+  expect(stack()).toMatchObject([{ kind: 'tile', id: 'plan' }])
+  expect(useRightPanelStore.getState().memory).toMatchObject({ work: 'task' })
+})
+
 // 0332 AC34 · EP-28 ④⑤ — 프레임이 닫기 초점 쌍을 실제 초점으로 옮긴다.
 it('AC34 closing returns focus to the root origin', () => {
   const tree = (withA: boolean): ReturnType<typeof createElement> =>
