@@ -1,0 +1,2 @@
+id	결과	exit	요약
+V8-ret-empty	red (기대 일치)	1	node --test fail 2 · P1 observeLongFrames registers once when supported and merges callback then queued entries; P1′ take keeps drained entries across calls
