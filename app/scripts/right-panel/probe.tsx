@@ -76,7 +76,13 @@ async function measureFrameCanary(): Promise<Measurement> {
       resolve()
     }, 0)
   )
-  await waitFrames(4)
+  // 0335 EP-14″ P4′: the setTimeout frame can land a frame late under load — wait until both are
+  // attributed, at most 2000ms after the tasks.
+  const tasksDone = performance.now()
+  while (performance.now() - tasksDone < 2000) {
+    await frame()
+    if (canaryAttributed(longFrames.take())) break
+  }
   const frames = longFrames.take()
   longFrames.disconnect()
   return {
