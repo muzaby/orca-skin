@@ -1654,6 +1654,8 @@ r3는 해석 목록(호출 대상·now 식)이 그 주어보다 좁았고, 매 �
 현재 방어: `docs/handoff/AGENTS.md §판정 범위와 운영 gate`·§라운드(확장 창) · plan §5-A(검사기 설계·선언 경계)·verify 뒤 갱신(창 안 채택/경계·동결) ·
 verify §0(창 상태·동결 확인)·§11 · INDEX `## 새 handoff 후보`.
 
+> round 58(2026-12-02, 0331 verify 2)이 위 규칙에 실제 구현을 흉내 내는 판정의 생성 입력 대조를 더했다 — fail-closed는 인식한 형태만 닫는다. 정본: plan §5-A · P74.
+
 ## P65 — **독립 축 하한이 구현자 = 검증자일 때만 걸려, 다른 구현자의 handoff에서는 plan의 사각을 아무도 찌르지 않았다**
 
 *출처: 0275~0293 verify 메타 집계 — review round 41.*
@@ -1771,3 +1773,15 @@ P51(같은 에이전트의 재실행은 독립 재측정이 아니다)이 변이
 → **규칙.** 시간·순서·부하에 기대는 oracle을 결정적이라 하려면 부하 없이와 CPU 부하 아래 반복 통과를 `repeat_under_load.sh`로 실측해 적고, 구현자·검증자도 같은 명령으로 잰다.
 
 현재 방어: `docs/handoff/AGENTS.md §공통 V`(결정적 oracle bullet) · plan §5-A 좌표 bullet · impl §8 · verify §8 · `plan.template.md` §10 아래 필드 · `verify.template.md §9` · `.agents/skills/handoff-verify/scripts/repeat_under_load.sh`.
+
+---
+
+## P74 — **실제 구현을 흉내 내는 판정을 형태로만 fail-closed로 닫아, 판정 자신의 전처리 가정에서 숨김 결함이 남았다**
+
+*출처: 0331 (ΔV7 EP-24 ① · ΔV10 EP-24 ①′ · verify 1 V7-61b 잡음 · verify 2 D-6·D-7·D-9) — review round 58.*
+
+`hasVisibleText`는 Markdown 렌더러가 아무것도 그리지 않는 글을 가린다. ΔV10은 정의 형태를 부분집합으로 좁히고(fail-closed) 렌더러 대조 oracle을 두었지만, 그 입력은 한 줄짜리 레이블·목적지·제목의 곱이었다. 판정의 전처리 — LF로만 줄을 나눔 · 엔티티를 블록 문맥 없이 풂 · 앞 줄 문맥 없음 — 는 부분집합 밖의 가정이라 어느 입력도 바꾸지 않았다. verify 1은 엔티티 분기에 변이를 심고(V7-61b 잡음) 한 줄 탐침을 돌렸지만 들여쓴 코드 블록 `\t&nbsp;`가 렌더되는데 숨는 결함을 못 봤다. verify 2의 시드 고정 무작위 차등 대조가 CR 레이블·들여쓴 코드 엔티티를 찾았고, ΔV11 설계 실측이 BOM을 더 찾았다.
+
+→ **규칙.** 판정이 실제 구현(파서·런타임)의 결과를 흉내 내면 둘을 한 방향으로 대조하는 oracle을 두고, 그 입력에 판정의 전처리 가정(줄 나눔·디코딩 순서·앞 줄 문맥)을 바꾸는 조각을 섞은 시드 고정 생성 입력을 넣는다.
+
+현재 방어: plan §5-A 열린 입력 판정 문단 · `docs/handoff/AGENTS.md §단계별 절차 1` · P64(fail-closed · 노드 종류 표).

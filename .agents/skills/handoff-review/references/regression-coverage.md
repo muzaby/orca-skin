@@ -4266,3 +4266,63 @@ word-diff 지운 단어: review description의 절차 요약(본문 §0~§8에 �
 - "새 메커니즘"의 경계(함수·seam·실행 모드·측정 단계)는 판단이 든다. verify는 확인 기록이 없으면 Review Signals에 적을 뿐 막지 않는다.
 - 부하 조건(코어 수만큼 바쁜 루프 · 기본 5회)은 경험칙이다 — 결정성을 증명하지 않고, I/O·메모리 경합은 재지 않는다.
 - F는 여전히 개수만 센다(round 56 한계).
+
+# review round 58 — 0331 (verify 2 리뷰 필수): 실제 구현을 흉내 내는 판정은 전처리 가정을 바꾸는 생성 입력으로 대조한다
+
+**발동/모드**: 0331 verify 2(`97b19d0d`) `review_metrics.py --judge 0331` → `필수 · F 6 → 4 · 검사 완료 범위의 늦은 발견 D-6, D-7, D-9`(exit 3). 사용자가 `/handoff-impl 331 332` 중 질의에 "리뷰 먼저 수행"(2026-12-02)을 골랐다 → **APPLY**.
+
+**verify 질문에 대한 답**: "verify 1이 같은 판정 함수를 한 줄 탐침으로 검사하고 ΔV10이 한 줄 곱 입력 oracle로 닫았는데, 줄 끝 문자·들여쓰기·여러 줄 문맥 축을 두 단계 모두 만들지 않은 이유는 무엇이며, 그 축을 요구해야 하는가" → **A, 요구한다.** plan §5-A의 열린 입력 규칙(fail-closed · 노드 종류 표)은 판정이 인식한 형태만 닫는다. 판정 자신의 전처리(줄 나눔·디코딩 순서·앞 줄 문맥)는 형태 밖의 가정이라 정상 수행해도 덮이지 않았고, 렌더러 대조 입력을 어떻게 만들지는 지침에 없었다. plan §5-A에 생성 입력 대조 문단을 더했다(분류 1).
+
+**추세**: 0331 F = 6 · 4. verify 2는 종결 6(D-1~D-5 · D-2a/b) · 신규 4(D-6~D-9). 신규 중 D-9만 `검사 완료` 범위다 — verify 1이 엔티티 분기 변이(V7-61b)를 돌렸다. D-6·D-7은 ΔV10이 새로 열거한 규칙 칸 (a)·(f)의 결함이라 원장의 직전 기록은 `—`가 맞다(verify 2 원장 오기 — 판정은 D-9만으로 `필수` 그대로, `--judge` 재실행으로 확인). D-8은 구현자 되먹임이다.
+
+## 분류
+
+| # | 발견 | 사례 | 조치 |
+|---|---|---|---|
+| 1 | 렌더러를 흉내 내는 판정을 형태 부분집합으로 fail-closed 닫고, 대조 oracle 입력을 한 줄 곱으로 골라 전처리 가정(LF 줄 나눔 · 블록 문맥 없는 엔티티 풀기 · BOM)을 아무 입력도 바꾸지 않았다 | 0331 D-9(verify 1 V7-61b 잡음 뒤 늦은 발견) · D-6·D-7 · ΔV11 BOM | **A** — plan §5-A 열린 입력 판정 문단 + `docs/handoff/AGENTS.md §단계별 절차 1` 포인터. 새 P74 · P64 개정 메모 |
+| 2 | r2가 ΔV10 규칙 칸 (a)·(f)의 "줄바꿈"을 LF로만 구현했다 | 0331 D-6·D-7 | **F**(구현) — 칸 문장 "줄바꿈"이 CR을 명시하지 않아 C 성분도 있다. ΔV11이 줄 끝을 LF·CRLF·CR로 고정해 닫았다. 지침 변경 없음 |
+| 3 | 구현자가 문단 이어짐 분기를 선조치하고 되먹였다 | 0331 D-8 | 지침대로 작동(impl §7 선조치 + PLAN_GAP 되먹임). 변경 없음 |
+| 4 | verify 1의 독립 축(⑥)이 같은 함수에 한 줄 형태 변이만 넣었다 | 0331 verify 1 I-3 | **A 성분**이지만 verify 지침은 축 선택을 재량으로 둔다. 분류 1의 plan oracle이 상시 대조를 맡아 verify 문장은 더하지 않았다 |
+
+## Tier
+
+**Tier 1** — plan의 normative 설계 요구(열린 입력 판정 oracle의 입력 생성) 추가.
+
+## 6-A Operational Instruction Delta
+
+기준 `c46d9255`. `instruction_delta.py --prose --pool docs/handoff/AGENTS.md` 후보 3 + `git diff --word-diff` 지운 단어 대조.
+
+| 항목 | 판정 | 근거 |
+|---|---|---|
+| plan `문서에서 Product/UX가 앞에 오지만 …` | REPLACE | "Product/UX가 앞에 오는 것은 순서일 뿐이다 — 조사로 사실을 닫은 뒤 확정한다" — 의미 같음 |
+| plan 문장 규칙 `- 줄이는 대상은 서술이다 …` | MOVE | `docs/handoff/AGENTS.md §산출물 문장 규칙` 5(plan 문장 규칙 절이 그 절을 따르라고 가리킴) |
+| plan 목적 `- 현재 요구를 비판적으로 검토하는 책임은 여기 있다.` | MOVE | plan `# 3. 요구 비판적 검토` · AGENTS §네 skill(handoff-plan) "현재 요구를 비판적으로 검토한다" · review §5 표 |
+| plan §2 `UI가 없는 작업도 관측할 동작·외부 계약·운영 행위를 여기서 정한다` | MOVE | 같은 파일 §2 첫 문장 "renderer가 없어도 CLI·API·저장·운영자·외부 구현자가 관측하는 동작은 제품 계약이다" |
+| plan 하지 않는 일 · §3 이견 · §4 대표 샘플 | KEEP(문구 압축) | 금지 셋 · 질의 조건 · 전수 grep + N 그대로 |
+| AGENTS §단계별 절차 1 `Technical Design은 AS-IS와 TO-BE …` | MOVE | 같은 파일 §네 skill handoff-plan "Technical Design은 **AS-IS → TO-BE → Delta**" · `plan.template.md` |
+| AGENTS §단계별 절차 1 열린 입력 bullet | REPLACE | fail-closed·노드 종류 표 유지(설명은 plan §5-A 정본) + 생성 입력 대조 포인터 |
+
+- 설명 없이 사라진 gate·command·reference·INDEX·trailer 운영 규칙 **0**. reference 이동 없음.
+
+## 6-B Historical Failure Regression
+
+- `--pset`(기준 `c46d9255`): P 73 → 74 · 삭제·중복·번호 변경 없음 · 추가 **P74**.
+- **74 P 전수** · 변경 후 **COVERED 74** / PARTIAL 0 / GAP 0 / OBSOLETE 0.
+- 방어 지점이 바뀐 P: **P64**(열린 입력 판정 — 생성 입력 대조가 더해짐, 개정 메모) · **P74** 신규. 지운·압축한 문장 다섯(6-A)은 corpus `현재 방어`가 인용하지 않는다(`rg` "줄이는 대상"·"비판적으로 검토하는 책임"·"UI가 없는 작업"·"AS-IS와 TO-BE를 같은 축" → 0). 나머지 73 P의 방어 지점 불변.
+- 판정 규약(분류·disposition·창·하한)을 바꾸지 않아 lifecycle replay 대상이 아니다. 0331 verify 2의 판정·다음 주체는 새 지침에서 같다 — §8 정정 대상 없음.
+
+## 6-C Cross-document Consistency
+
+- **PASS.** 열린 입력 판정: plan §5-A(정본) = AGENTS §단계별 절차 1(포인터) = corpus P64·P74. READY self-review 항목("fail-closed 또는 노드 종류 표")은 본문 문단의 첫 규칙을 확인하고, 생성 입력 대조는 같은 절의 "자리별 직접 oracle 좌표" 항목이 확인한다.
+- `node scripts/check-doc-inventory.mjs --check`(app/) links ok · `test_review_scripts.py` OK.
+
+## 효과 지표
+
+- 앞 라운드 변경의 적용 기회: round 57(창 밖 정정 ΔV · 부하 실측) — 0331 ΔV11은 verify 2회째 뒤의 마지막 설계 턴이라 창 밖 정정 규칙의 적용 기회 없음 · 결정적 oracle 규칙은 ΔV11 시드 퍼징이 시간에 기대지 않아 적용 대상 아님 → **적용 기회 없음**. round 56(점수 트리거) — 0331 verify 2 `--judge` 판정 → **앞 단계에서 검출**.
+- 독립 축: verify 2 1축(차등 퍼징) 발견 3 · ⑦ 전수 잔여는 두 회차 연속 남음.
+- 핵심 지침 bytes: 184,254 → 184,228(−26). 이번 이슈 A 1 · F 1(C 성분).
+
+## 남은 한계
+
+- 생성 입력은 조각 목록이 정한 공간만 덮는다 — 조각을 고르는 일은 여전히 설계자의 사각을 공유한다. 전처리 가정을 바꾸는 조각을 넣으라는 요구가 그 사각을 줄일 뿐이다.
+- verify 2 원장의 D-6·D-7 직전 기록 오기는 판정을 바꾸지 않아 정정하지 않았다(사용자 결정 대기).

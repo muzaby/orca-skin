@@ -348,8 +348,7 @@ PR 리뷰·사용자가 붙여넣은 검토 결과·다른 에이전트의 지�
 - 여러 턴 결정을 Decision Ledger로 복원한다.
 - Part I Product & UX Contract → Part II Technical Design 순서로 작성한다.
 - 명시적인 기존 V가 없으면 Baseline V를, 기존 V를 일부 바꾸면 Delta V를 선언하고 `R↔AT`, `SD↔ST`, `AR↔IT`, `MD↔UT` 중 영향 수준을 고른다. 기준 V·이전 라운드 커밋 좌표는 공유 브랜치에서 확인한 해시만 적는다(§INDEX.md 운영).
-- Technical Design은 AS-IS와 TO-BE를 같은 축으로 작성하고 Delta를 구현/AC에 연결한다.
-- §10에 선언 경계를 적고, 규칙 칸의 분기마다 UT 입력을 둔다. 열린 입력 집합을 판정하는 산출물(검사기·게이트·스캐너)은 모르는 형태를 red로 막거나(fail-closed) 식 노드 종류 표로 설계한다.
+- §10에 선언 경계를 적고, 규칙 칸의 분기마다 UT 입력을 둔다. 열린 입력 집합을 판정하는 산출물(검사기·게이트·스캐너)은 fail-closed 또는 식 노드 종류 표로 설계하고, 실제 구현을 흉내 내는 판정이면 시드 고정 생성 입력으로 대조한다(plan §5-A).
 - RETURN_TO_PLAN의 확장 후보는 verify 1·2회째 뒤에만 항목마다 채택하거나 경계로 선언한다. verify 2회째 뒤의 설계 턴이 열거 원문을 늘릴 수 있는 마지막 턴이다(§판정 범위와 운영 gate).
 - READY self-review 후 INDEX를 갱신한다.
 
