@@ -532,19 +532,19 @@ verify 2 §1 목록 그대로 — EP-2·3·4·6·8·9·10·12·13′·14′·15�
 | 묶음 | 범위 | 행 | 결과 |
 |---|---|---|---|
 | `a` ②③④ | 인용 변이(D-10 — X3-bom-all · bom-any · R4-L2 3) · ③ 직전 `동치` 2 · ④ diff가 닿은 `visibleText.test.ts`·`parts.test.ts`·`workActivity.test.ts` oracle의 verify 3 `잡음`(V7-1b~1j · V7-61a·b · V1-17 · R3-L1~L9 · fuzz 4 · def · X3-lastIndex) · ⑥ X4 3 | 42 | 잡음 40 · 동치 2(V7-1a — 빈 text 이어붙임 무변화 `parts.ts` `extendSegment` · V6-45d — 전송층 `session-load.ts`가 같은 식으로 먼저 거부, verify 2·3 근거 그대로) |
-| `r7-e2` ⑦ EP-2 | `claudeBlocks.ts` 도구 블록 병합·키·gap | 9 중 5 완료 | 잡음 4 · **못 잡음 1(R7-E2-4 — 병합한 첫 도구 블록에 뒤 블록의 `gap`을 씀, chat 3,568 green — 분류 대기)** |
+| `r7-e2` ⑦ EP-2 | `claudeBlocks.ts` 도구 블록 병합·키·gap | 9 | 잡음 7 · **못 잡음 2(R7-E2-4 — 병합한 첫 도구 블록에 뒤 블록의 `gap`을 씀 · R7-E2-keys — 병합 키 목록 변이, 둘 다 chat 3,568 green — 분류 대기)** |
 
 - 인용 변이 D-10: X3-bom-all · X3-bom-any · R4-L2-bom-all · bom-any · none 모두 red → **D-10 닫힘(진행 중 관측 — 판정은 잔여 0 뒤)**.
-- R7-E2-4: 문서 맨 앞 도구 묶음(앞 블록 gap 0)에 다음 도구 블록이 합쳐지면 gap이 바뀌는 형태다. EP-2 규칙 칸 원문으로 이행·확장을 가르는 것은 다음 턴에 한다.
+- R7-E2-4 · R7-E2-keys: 앞은 문서 맨 앞 도구 묶음(앞 블록 gap 0)에 다음 도구 블록이 합쳐지면 gap이 바뀌는 형태다. EP-2 규칙 칸 원문으로 이행·확장을 가르는 것은 다음 턴에 한다.
 
 ### ⑦ 전수 잔여 — 다음 턴
 
 | 상태 | 묶음 |
 |---|---|
-| 실행 중 · 대기열 | `r7-e2` 나머지 4 · `r7-e3`(EP-3 14) · `r7-e45`(EP-4·5 20) · `r7-e6`(EP-6 8) · `r7-e7`(EP-7 나머지 16) · `r7-e8`(EP-8 3 — 나머지 자리는 소멸: 옛 이름 검색 0줄) · `r7-e20`(EP-20 9) · `r7-e23`(EP-23 소비처 14자리 + 두 번째 회복 경로 3 + `useWorkerRetry` 4 = 21) · `r7-e2122`(EP-21 deferredBody·history-page 11 · EP-22 4자리 5 = 16) |
+| 실행 중 · 대기열 | `r7-e3`(EP-3 14) · `r7-e45`(EP-4·5 20) · `r7-e6`(EP-6 8) · `r7-e7`(EP-7 나머지 16) · `r7-e8`(EP-8 3 — 나머지 자리는 소멸: 옛 이름 검색 0줄) · `r7-e20`(EP-20 9) · `r7-e23`(EP-23 소비처 14자리 + 두 번째 회복 경로 3 + `useWorkerRetry` 4 = 21) · `r7-e2122`(EP-21 deferredBody·history-page 11 · EP-22 4자리 5 = 16) |
 | spec 미작성 | EP-9 · EP-12 · EP-13′ · EP-14′ · EP-15 · EP-16 · EP-17 · EP-18 · EP-19(153자리 — `evidence/site-inventory.json`) · EP-21 나머지(`session-load.ts` · `chatStore.ts` 3자리) · EP-24 ②~⑥ · EP-25 · EP-26 · EP-10′ 5자리 · 등록 변이 VP-03·06·06″·09′·18·20·28′·30·34·44·47·66 |
 
-- 남은 수: 대기열 9묶음(112변이) + spec 미작성 17범위.
+- 남은 수: 대기열 8묶음(108변이) + spec 미작성 17범위.
 
 ### 3. 운영 gate(공유)
 
