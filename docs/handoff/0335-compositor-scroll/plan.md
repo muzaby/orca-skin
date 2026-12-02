@@ -2036,6 +2036,56 @@ verify가 변이 1행마다 이 파일만 돌리면 된다. 디렉토리 단위 
 
 ---
 
+## [구현자 기입] r8 — verify 7 RETURN_TO_PLAN → ΔV12 (D-31 · EP-14″)
+
+### 설계 리뷰
+- 규범 불변 — ΔV12(§25-K) P1′·P4′를 설계 턴 실측과 같은 코드로 구현했다. 판정 1파일(`right-panel/observations.mts`) · probe 1 · 테스트 1. 앱 코드 0. 새 함수·seam 0(round 57 ① — 대기는 `measureFrameCanary` 안 반복문).
+- 직전 verify 7 리뷰 필수는 review round 57로 수행됐다(정정 `53053a16`).
+
+### 강제 지점 전수 (§10 대조)
+| Pair | §10이 적은 지점 | 닫은 지점 | 자리별 oracle 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| VP-42 P1′ `take()` 보관 (`observations.mts:128-131`) | 보관 · 순서(콜백 → 꺼낸 순) · 이후 콜백 추가 | 3/3 | `check-right-panel.test.mjs` ‘P1′ take keeps drained entries across calls’(`[10,20]` → `[10,20]` → `[10,20,30]`) · P1-queue′·P1-order′·R-P1′ red | — |
+| VP-13 P4′ 대기 단계 (`probe.tsx:81-86`) | 귀속 참 → 멈춤 · 2000ms 경과 → 멈춤 · 기록 = 멈춘 뒤 `take()` | 2/3 + 동치 1 | 결정성 `gate:repeat_under_load.sh -n 5 -- xvfb-run -a node scripts/check-right-panel.mjs --frame-canary` → 부하 없음 5/5 · 부하 5/5 · 상한 분기 R4 red · 기록 P4′-record red · 귀속 멈춤은 동치(P4′-break — 지우면 2000ms까지 돌고 같은 마지막 `take()`) | — |
+| VP-42 · VP-13 P2 · P3 · P5 · P6 | EP-14′ 그대로(REGRESSION) | 유지 | r7 좌표 · r7 단위 spec 재실행 37 red(아래) | — |
+
+- 자리 검색(마지막 수정 뒤): ΔV11 §10 명령(구현 뒤 술어) → `site_census.mjs` 검색 48줄 · 운반 후보 29 · 목록 39 · 제외 9(`check-right-panel.mjs:76-99` 판정부 · `probe.tsx:17-19` import) · **미분류 0** · 목록만 0. r7 47줄 + `probe.tsx:84` 1줄.
+
+### 이번 라운드 수정의 잠금
+| 심은 결함 | 출처 | 결과 |
+|---|---|---|
+| R-P1′ 보관 제거(r7 `take()` 본문) | ΔV12 선택 적대 증거 | red — ‘P1′ …’만 잡음 |
+| R-P4′-revert 대기를 `await waitFrames(4)`로(D-31 재현 · 인용) | ΔV12 선택 적대 증거 | `repeat_under_load.sh -n 5` → 부하 없음 5/5 · **부하 3/5** → exit 1 |
+| R-P4′-zero 상한 0 | ΔV12 선택 적대 증거 | red |
+| sweep P1′ 3 — P1-queue′(꺼낸 항목 보관 제거) · P1-order′(앞에 붙임) · 이후 콜백(r7 P1-seen 재실행) | ΔV12 규칙 칸 | red 3 |
+| sweep P4′ 3 — P4′-break(귀속 멈춤 제거) · R4(상한 분기) · P4′-record(기록 = `[]`) | ΔV12 규칙 칸 | red 2 · 동치 1(P4′-break) |
+| 재앵커 — r7 P1-order·P1-queue → P1-order′·P1-queue′ · verify 7 P4-wait·V7-take-before-wait → P4-wait′·V7-take-before-wait′ | ④ 원문이 바뀜 | red 4 |
+| ④ 재실행 — r7 단위 spec 41(재앵커 2는 SKIP) · verify 7 Electron 12 | 판정·oracle 파일이 바뀜 | 단위 red 37 · green 2(P6-full-array 동치 · V6-ep14-dur0 확장 — 기존 분류) · Electron red 11 · green 1(P4-ok 동치 — verify 7 수동 2/2와 같음) · `red → green` 0 |
+
+- 검산: `선택 증거 3 · 인용 변이 0(D-31 재현 = R-P4′-revert) · 새 oracle 1(P1′ 테스트 — 민감도는 R-P1′·P1-queue′·P1-order′) · sweep 6 · 재앵커 2(P4-wait′·V7-take-before-wait′ — P1 재앵커 2는 sweep 행과 같음) · ④ 53 = 62행`. 결과: red 56 · 동치 3(P4′-break · P6-full-array · P4-ok) · 확장 1(V6-ep14-dur0) · SKIP 2(재앵커됨). `S/N = 6/6`.
+- 결정성 gate(구현 뒤): `repeat_under_load.sh -n 5` → **부하 없음 5/5 · 부하 5/5**. 원복 확인 4회 모두 `모든 파일 원문 그대로` · spec·결과 [`impl-r8/`](impl-r8/).
+
+### Product/UX 파생 검토
+- 해당 없음 — 측정 스크립트만. 카나리아가 귀속을 못 보면 2000ms 뒤 실패로 끝난다(이전에는 4프레임 뒤).
+
+### 놓친 잠재 문제 + 대응
+- 대기 중 `take()`를 프레임마다 부르므로 P1′ 보관이 없으면 앞에서 꺼낸 항목이 사라진다 — 두 자리를 한 커밋으로 넣었고 R-P1′이 단위에서 잡는다.
+- vitest 전체 1회차에서 기준선 밖 2파일(`test-environment.hostile` · `discovery-cache`)이 1건씩 실패했다. 이번 변경과 닿지 않고 단독 8/8 통과다(r7 보고와 같은 쌍) — 비귀속. 2회차 결과는 구현 보고에 적는다.
+
+### 구현 보고
+| 항목 | 내용 |
+|---|---|
+| 변경 | `scripts/right-panel/observations.mts`(P1′ `take()` 보관) · `scripts/right-panel/probe.tsx`(P4′ 귀속될 때까지 대기 · 상한 2000ms) · `scripts/check-right-panel.test.mjs`(P1′ 1케이스) |
+| 테스트 소스 규칙 | 수정 테스트 1파일(`node --test` 스크립트 — vitest 규칙 대상 아님). test-budgets gate ok |
+| gate | 가드 6종 OK(append-only ok since v0.3.1 · doc-inventory · product-naming 2980파일·허용 7 · test-budgets 18 · ui-thread · compositor-rules 발견 4·허용 4) · `eslint ./src ./scripts` 0 error·19 warning · typecheck exit 0 · `node --test` 1,298/1,298 · vitest 필터 없음 2회차 1,209파일 중 1 failed / 11,471케이스 중 8 failed — 전부 `claude-input.cli.integration`(root CLI 기준선 · 1회차는 비귀속 2파일 더) · 결정성 gate 5/5 · 5/5 · 기본 `check-right-panel` exit 1(AC13 예산 행 장기 작업 51ms 1건 — 비차단, 카나리아 두 모드 귀속 참) · `electron-vite build`·smoke는 `app/src` 변경 0이라 돌리지 않음 |
+| AC | ✅ AC1′·AC2′·AC3·AC4·AC5·AC6″·AC7′·AC8′·AC10·AC12·AC16′·AC17″·AC18′·AC19·AC21 · ⚠️ AC11(단위만) · AC13(재측정 안 함 — 이번 기본 실행 장기 작업 1건 51ms) · AC14(Windows 사람 실기) · AC15(스트리밍·Git 기준선 동일 실패) |
+| 합계 검산 | `✅ 15 · ⚠️ 4 · ❌ 0 = 총 19` — 분모 변경 없음 |
+| 대상 커밋 | `(r8 구현 — 좌표는 INDEX)` |
+
+### Review Signals — 사실만
+- D-31은 r7이 같은 조건(부하 없음) 반복으로 결정성을 확인한 경우였다. 이번 턴은 round 57 ③ 도구로 부하 아래까지 재고, D-31 재현 변이가 부하에서 red(3/5)임을 같은 도구로 보였다.
+- 현재 라운드·impl 턴: `r8`.
+
 ## [검증자 기입] 파생 이슈
 
 | # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |

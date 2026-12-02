@@ -1,0 +1,182 @@
+
+ RUN  v4.1.10 /home/user/orca-skin/app
+
+ ❯ |io| src/main/infra/test-environment.hostile.test.ts (1 test | 1 failed) 7009ms
+   × 합성 사내 호스트에서 대표 테스트가 통과하고 홈이 바뀌지 않는다 6872ms
+ ❯ |io| src/main/app/claude-input.cli.integration.test.ts (8 tests | 8 failed) 10626ms
+   × runs command capabilities across ON/OFF/ON on the same native conversation 8617ms
+   × runs hook capabilities across ON/OFF/ON on the same native conversation 304ms
+   × runs mcp capabilities across ON/OFF/ON on the same native conversation 252ms
+   × runs combined capabilities across ON/OFF/ON on the same native conversation 456ms
+   × runs native capabilities across ON/OFF/ON on the same native conversation 276ms
+   × runs external capabilities across ON/OFF/ON on the same native conversation 254ms
+   × runs builtin capabilities across ON/OFF/ON on the same native conversation 239ms
+   × finishes the old responses in A and B and applies the saved choice to an independent A conversation immediately 223ms
+{"scope":"Work incremental block model only; not React commit time","previousExchanges":100,"currentCompletedMessages":100,"updates":100,"repeatedCompletedPartReads":0,"medianMs":0.8830659999948693,"p95Ms":5.6132849999994505}
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |io| src/main/app/claude-input.cli.integration.test.ts > runs command capabilities across ON/OFF/ON on the same native conversation
+Error: {"type":"error","error":{"category":"stream_error","message":"Claude Code process exited with code 1. stderr: --dangerously-skip-permissions cannot be used with root/sudo privileges for security reasons","retryable":true,"provider":"claude","cause":{"name":"Error","message":"Claude Code process exited with code 1. stderr: --dangerously-skip-permissions cannot be used with root/sudo privileges for security reasons"}},"responseInputIds":["a01242ce-49fb-485c-8e93-5cff3338de86"]}
+ ❯ src/main/app/claude-input.cli.integration.test.ts:278:47
+    276|           let finished = false
+    277|           for await (const event of runtime.send(request)) {
+    278|             if (event.type === 'error') throw new Error(JSON.stringify…
+       |                                               ^
+    279|             if (event.type === 'session.updated') {
+    280|               if (nativeId) expect(event.sessionId).toBe(nativeId)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  |io| src/main/app/claude-input.cli.integration.test.ts > runs hook capabilities across ON/OFF/ON on the same native conversation
+Error: {"type":"error","error":{"category":"stream_error","message":"Claude Code process exited with code 1. stderr: --dangerously-skip-permissions cannot be used with root/sudo privileges for security reasons","retryable":true,"provider":"claude","cause":{"name":"Error","message":"Claude Code process exited with code 1. stderr: --dangerously-skip-permissions cannot be used with root/sudo privileges for security reasons"}},"responseInputIds":["89dcb5d6-7db3-4449-bd36-8af012804da1"]}
+ ❯ src/main/app/claude-input.cli.integration.test.ts:278:47
+    276|           let finished = false
+    277|           for await (const event of runtime.send(request)) {
+    278|             if (event.type === 'error') throw new Error(JSON.stringify…
+       |                                               ^
+    279|             if (event.type === 'session.updated') {
+    280|               if (nativeId) expect(event.sessionId).toBe(nativeId)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  |io| src/main/app/claude-input.cli.integration.test.ts > runs mcp capabilities across ON/OFF/ON on the same native conversation
+Error: {"type":"error","error":{"category":"stream_error","message":"Claude Code process exited with code 1. stderr: --dangerously-skip-permissions cannot be used with root/sudo privileges for security reasons","retryable":true,"provider":"claude","cause":{"name":"Error","message":"Claude Code process exited with code 1. stderr: --dangerously-skip-permissions cannot be used with root/sudo privileges for security reasons"}},"responseInputIds":["e1e94949-9ef6-44c9-b2b1-254c6e30477f"]}
+ ❯ src/main/app/claude-input.cli.integration.test.ts:278:47
+    276|           let finished = false
+    277|           for await (const event of runtime.send(request)) {
+    278|             if (event.type === 'error') throw new Error(JSON.stringify…
+       |                                               ^
+    279|             if (event.type === 'session.updated') {
+    280|               if (nativeId) expect(event.sessionId).toBe(nativeId)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  |io| src/main/app/claude-input.cli.integration.test.ts > runs combined capabilities across ON/OFF/ON on the same native conversation
+Error: {"type":"error","error":{"category":"stream_error","message":"Claude Code process exited with code 1. stderr: --dangerously-skip-permissions cannot be used with root/sudo privileges for security reasons","retryable":true,"provider":"claude","cause":{"name":"Error","message":"Claude Code process exited with code 1. stderr: --dangerously-skip-permissions cannot be used with root/sudo privileges for security reasons"}},"responseInputIds":["482d9e95-de0f-4f2a-9b2a-a2034c6c0b19"]}
+ ❯ src/main/app/claude-input.cli.integration.test.ts:278:47
+    276|           let finished = false
+    277|           for await (const event of runtime.send(request)) {
+    278|             if (event.type === 'error') throw new Error(JSON.stringify…
+       |                                               ^
+    279|             if (event.type === 'session.updated') {
+    280|               if (nativeId) expect(event.sessionId).toBe(nativeId)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  |io| src/main/app/claude-input.cli.integration.test.ts > runs native capabilities across ON/OFF/ON on the same native conversation
+Error: {"type":"error","error":{"category":"stream_error","message":"Claude Code process exited with code 1. stderr: --dangerously-skip-permissions cannot be used with root/sudo privileges for security reasons","retryable":true,"provider":"claude","cause":{"name":"Error","message":"Claude Code process exited with code 1. stderr: --dangerously-skip-permissions cannot be used with root/sudo privileges for security reasons"}},"responseInputIds":["7f069047-b0dd-46e3-8dd0-bab99f25edf8"]}
+ ❯ src/main/app/claude-input.cli.integration.test.ts:278:47
+    276|           let finished = false
+    277|           for await (const event of runtime.send(request)) {
+    278|             if (event.type === 'error') throw new Error(JSON.stringify…
+       |                                               ^
+    279|             if (event.type === 'session.updated') {
+    280|               if (nativeId) expect(event.sessionId).toBe(nativeId)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  |io| src/main/app/claude-input.cli.integration.test.ts > runs external capabilities across ON/OFF/ON on the same native conversation
+Error: {"type":"error","error":{"category":"stream_error","message":"Claude Code process exited with code 1. stderr: --dangerously-skip-permissions cannot be used with root/sudo privileges for security reasons","retryable":true,"provider":"claude","cause":{"name":"Error","message":"Claude Code process exited with code 1. stderr: --dangerously-skip-permissions cannot be used with root/sudo privileges for security reasons"}},"responseInputIds":["b4d6466a-7753-4089-a790-36043c488037"]}
+ ❯ src/main/app/claude-input.cli.integration.test.ts:278:47
+    276|           let finished = false
+    277|           for await (const event of runtime.send(request)) {
+    278|             if (event.type === 'error') throw new Error(JSON.stringify…
+       |                                               ^
+    279|             if (event.type === 'session.updated') {
+    280|               if (nativeId) expect(event.sessionId).toBe(nativeId)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  |io| src/main/app/claude-input.cli.integration.test.ts > runs builtin capabilities across ON/OFF/ON on the same native conversation
+Error: {"type":"error","error":{"category":"stream_error","message":"Claude Code process exited with code 1. stderr: --dangerously-skip-permissions cannot be used with root/sudo privileges for security reasons","retryable":true,"provider":"claude","cause":{"name":"Error","message":"Claude Code process exited with code 1. stderr: --dangerously-skip-permissions cannot be used with root/sudo privileges for security reasons"}},"responseInputIds":["b3a8bf06-fe18-47af-a291-66a883b30426"]}
+ ❯ src/main/app/claude-input.cli.integration.test.ts:278:47
+    276|           let finished = false
+    277|           for await (const event of runtime.send(request)) {
+    278|             if (event.type === 'error') throw new Error(JSON.stringify…
+       |                                               ^
+    279|             if (event.type === 'session.updated') {
+    280|               if (nativeId) expect(event.sessionId).toBe(nativeId)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  |io| src/main/app/claude-input.cli.integration.test.ts > finishes the old responses in A and B and applies the saved choice to an independent A conversation immediately
+Error: {"type":"error","error":{"category":"stream_error","message":"Claude Code process exited with code 1. stderr: --dangerously-skip-permissions cannot be used with root/sudo privileges for security reasons","retryable":true,"provider":"claude","cause":{"name":"Error","message":"Claude Code process exited with code 1. stderr: --dangerously-skip-permissions cannot be used with root/sudo privileges for security reasons"}},"responseInputIds":["a103472b-61db-4c2e-8671-42693cc3795f"]}
+ ❯ src/main/app/claude-input.cli.integration.test.ts:403:45
+    401|           permissionMode: 'bypass'
+    402|         })) {
+    403|           if (event.type === 'error') throw new Error(JSON.stringify(e…
+       |                                             ^
+    404|           if (event.type === 'session.updated') {
+    405|             if (nativeIds[index]) expect(event.sessionId).toBe(nativeI…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+ FAIL  |io| src/main/infra/test-environment.hostile.test.ts > 합성 사내 호스트에서 대표 테스트가 통과하고 홈이 바뀌지 않는다
+AssertionError: 
+ RUN  v4.1.10 /home/user/orca-skin/app
+
+················x·············································································
+
+ Test Files  1 failed | 8 passed (9)
+      Tests  1 failed | 93 passed (94)
+   Start at  03:42:37
+   Duration  6.13s (transform 2.17s, setup 504ms, import 7.71s, tests 7.47s, environment 1ms)
+
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/main/adapters/opencode/v1/discovery-cache.test.ts > fences a dirty flight, bounds values and stops polling after its last scope owner
+AssertionError: expected "vi.fn()" to be called once, but got 2 times
+ ❯ src/main/adapters/opencode/v1/discovery-cache.test.ts:243:19
+    241|   expire()
+    242|   await cache.poll()
+    243|   expect(changed).toHaveBeenCalledOnce()
+       |                   ^
+    244|   release()
+    245|   vi.mocked(readFile).mockClear()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+: expected 1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ src/main/infra/test-environment.hostile.test.ts:126:44
+    124|   // 바깥 실행이 색을 켜 두면 자식 출력에 ANSI 코드가 섞인다.
+    125|   const output = result.output.replace(new RegExp(`${String.fromCharCo…
+    126|   expect(result.code, output.slice(-4000)).toBe(0)
+       |                                            ^
+    127|   expect(output).toMatch(new RegExp(`Test Files\\s+${REPRESENTATIVES.l…
+    128|   expect(tree(home)).toEqual(before)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 1 unhandled error during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯
+Error: {"type":"error","error":{"category":"stream_error","message":"Claude Code process exited with code 1. stderr: --dangerously-skip-permissions cannot be used with root/sudo privileges for security reasons","retryable":true,"provider":"claude","cause":{"name":"Error","message":"Claude Code process exited with code 1. stderr: --dangerously-skip-permissions cannot be used with root/sudo privileges for security reasons"}},"responseInputIds":["a103472b-61db-4c2e-8671-42693cc3795f"]}
+ ❯ src/main/app/claude-input.cli.integration.test.ts:403:45
+ ❯ processTicksAndRejections node:internal/process/task_queues:103:5
+
+This error originated in "src/main/app/claude-input.cli.integration.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The latest test that might've caused the error is "finishes the old responses in A and B and applies the saved choice to an independent A conversation immediately". It might mean one of the following:
+- The error was thrown, while Vitest was running this test.
+- If the error occurred after the test had been completed, this was the last documented test before it was thrown.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+ Test Files  2 failed | 1203 passed | 4 skipped (1209)
+      Tests  9 failed | 11450 passed | 1 expected fail | 11 skipped (11471)
+     Errors  1 error
+   Start at  03:42:36
+   Duration  175.38s (transform 32.10s, setup 26.00s, import 163.78s, tests 186.94s, environment 122ms)
+

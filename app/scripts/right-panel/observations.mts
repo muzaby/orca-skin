@@ -124,7 +124,11 @@ export function observeLongFrames(
     : undefined
   observer?.observe({ type: 'long-animation-frame', buffered: false })
   return {
-    take: () => frameRecords([...seen, ...(observer?.takeRecords() ?? [])]),
+    // 0335 EP-14″ P1′: keep what takeRecords() drains, so a later take() still returns it.
+    take: () => {
+      seen.push(...(observer?.takeRecords() ?? []))
+      return frameRecords(seen)
+    },
     disconnect: () => observer?.disconnect()
   }
 }

@@ -209,6 +209,18 @@ test('P1 observeLongFrames registers once when supported and merges callback the
   frames.disconnect()
   assert.equal(calls.disconnect, 1)
 })
+// 0335 EP-14″ P1′: take() keeps what takeRecords() drained — a later take() still returns it, in
+// arrival order (callback, then drained), with later callback entries after it.
+test('P1′ take keeps drained entries across calls', () => {
+  const { Fake, calls } = fakeObserver(['long-animation-frame'], [entry(20)])
+  const frames = observeLongFrames(Fake)
+  calls.callback({ getEntries: () => [entry(10)] })
+  const starts = () => frames.take().map((f) => f.start)
+  assert.deepEqual(starts(), [10, 20])
+  assert.deepEqual(starts(), [10, 20])
+  calls.callback({ getEntries: () => [entry(30)] })
+  assert.deepEqual(starts(), [10, 20, 30])
+})
 test('P1 observeLongFrames creates nothing when the entry type is unsupported', () => {
   const { Fake, calls } = fakeObserver(['longtask'], [entry(20)])
   const frames = observeLongFrames(Fake)
