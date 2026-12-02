@@ -2027,8 +2027,10 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n -H '$
 
 | # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |
 |---|---|---|---|---|---|---|
-| V1-D1 | 토글 닫기 조건의 "맨 위" 항(`rightPanelStack.ts:59` `index === stack.length - 1`)을 지워도 4,522케이스 green — 스택 중간 타일을 토글로 고르면 pop-to 대신 닫힌다 | VP-13 · EP-4″ ② | 토글 + 스택 중간 대상 입력 | 이행 | BLOCKING | 열림(verify 2 재확인) — [verify 1 D-1](verify.md) |
-| V1-D2 | 닫기 초점 원점 순서(`rightPanelStore.ts:104`) 맞바꿈이 green — 깊이 > 1에서 어느 층의 원점인지 규칙 없음 | VP-06 · D-008 · §5 | 채택 또는 경계 | 확장(창 안) | PLAN_GAP | 열림(verify 2 재확인) — [verify 1 D-2](verify.md) |
-| V1-D3 | 세션 교체 감지의 `backend` 항(`rightPanelStore.ts:57`) 제거가 green — 같은 키의 하네스 변경 입력 없음 | VP-03′ · EP-4″ ⑦ | 채택 또는 경계(동치 근거) | 확장(창 안) | PLAN_GAP | 열림(verify 2 재확인) — [verify 1 D-3](verify.md) |
-| V2-D4 | ΔV6 EP-14 ② `RightPanelFrame` 공통 열림 전환 배선 미잠금 — 구현자 “남긴 곳”, `check-right-panel` + ΔV5 판정도 즉시 전환 변이에 `ok:true` | VP-32 / EP-14 ② | 프레임 렌더 좌표 또는 판정에 전환 프레임 측정 · §25-E 선언 경계 ① 정정 | 이행 | BLOCKING | 열림 — [verify 2](verify.md) |
-| V2-D5 | r1.4 sweep spec·결과 미보존(`impl-r1.4/` 없음) | impl | 다음 구현 턴이 ΔV6 spec 보존 | 기록 | NON_BLOCKING | 열림 — [verify 2](verify.md) |
+| V1-D1 | 토글 닫기 조건의 "맨 위" 항(`rightPanelStack.ts:59` `index === stack.length - 1`)을 지워도 4,522케이스 green — 스택 중간 타일을 토글로 고르면 pop-to 대신 닫힌다 | VP-13 · EP-4″ ② | 토글 + 스택 중간 대상 입력 | 이행 | BLOCKING | 닫힘 — [verify 3](verify.md) |
+| V1-D2 | 닫기 초점 원점 순서(`rightPanelStore.ts:104`) 맞바꿈이 green — 깊이 > 1에서 어느 층의 원점인지 규칙 없음 | VP-06 · D-008 · §5 | 채택 또는 경계 | 확장(창 안) | PLAN_GAP | 닫힘 — [verify 3](verify.md)(ΔV10 D-036 채택) |
+| V1-D3 | 세션 교체 감지의 `backend` 항(`rightPanelStore.ts:57`) 제거가 green — 같은 키의 하네스 변경 입력 없음 | VP-03′ · EP-4″ ⑦ | 채택 또는 경계(동치 근거) | 확장(창 안) | PLAN_GAP | 닫힘 — [verify 3](verify.md)(ΔV10 EP-4‴ ⑦′ 채택) |
+| V2-D4 | ΔV6 EP-14 ② `RightPanelFrame` 공통 열림 전환 배선 미잠금 — 구현자 “남긴 곳”, `check-right-panel` + ΔV5 판정도 즉시 전환 변이에 `ok:true` | VP-32 / EP-14 ② | 프레임 렌더 좌표 또는 판정에 전환 프레임 측정 · §25-E 선언 경계 ① 정정 | 이행 | BLOCKING | 닫힘 — [verify 3](verify.md) |
+| V2-D5 | r1.4 sweep spec·결과 미보존(`impl-r1.4/` 없음) | impl | 다음 구현 턴이 ΔV6 spec 보존 | 기록 | NON_BLOCKING | 닫힘 — [verify 3](verify.md)(`impl-r3/`) |
+| V3-D6 | ΔV6 EP-15 ① Claude `ToolGroup.tsx:89` · ⑤ OpenCode `ToolGroup.tsx:93`의 `<Collapsible open>` 배선에 직접 oracle 없음 — `ToolGroup.collapse.test.ts` 두 파일이 트리에 없고 `open={true}` 고정이 4,841케이스 green | VP-31 · §25-E EP-15 ①⑤ | 두 하네스 `ToolGroup.collapse.test.ts` — 열기·닫기·`inert`·닫힌 뒤 해제 단언, E15-1·E15-5와 등록 변이(옛 조건부 마운트) red | 이행 | BLOCKING | 열림 — [verify 3 D-6](verify.md) |
+| V3-D7 | 같은 키의 종류 변경(E11)이 프레임 effect를 다시 돌리는 edge 미잠금 — `RightPanelFrame.tsx:48` 의존 배열 `kind`·`:73` `current`의 `kind` 항 제거가 chat 3,551 green | VP-03″ path “초안 하네스·종류 선택 → `RightPanelFrame` effect” · 분기 (ii) | `entrypoints.interaction.test.ts`에 E11 프레임 좌표 — I6-kdep·I6-kcur red | 이행 | BLOCKING | 열림 — [verify 3 D-7](verify.md) |

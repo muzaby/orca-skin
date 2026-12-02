@@ -287,3 +287,140 @@
 
 - 상태: RETURN_TO_PLAN · verify 2회째. 라운드 2 → 3, 다음 주체 설계자 — 보드의 보류(0335 PASS 뒤)는 그대로 둔다.
 - 다음 단계: 설계자가 D-2·D-3을 채택 또는 경계로 정하고 D-4의 선언 경계 문장을 고친다(별도 설계 커밋) → 구현자는 D-1·D-4 입력 + 채택 항목 + ΔV6 spec 보존.
+
+## verify 3 — FAIL
+
+**판정: FAIL.** verify 1·2 막는 발견 4건(D-1 토글 “맨 위” 항 · D-2 닫기 초점 순서 · D-3 같은 키 하네스 변경 · D-4 프레임 전환 배선)은 모두 닫혔다 — 인용 변이 X-5·X-2·X-9·S32-08이 넓은 oracle(`src/renderer` 7,144케이스)에서 red다. 남은 막는 결함은 둘이다. ΔV6 EP-15 ①·⑤(Claude·OpenCode `ToolGroup`의 `<Collapsible open>`)에는 §10이 적은 직접 oracle `ToolGroup.collapse.test.ts`가 없다. 그래서 그 자리의 열림 값을 `true`로 고정해도 4,841케이스가 green이다(D-6, 이행 — ⑦ 잔여에서). 같은 키의 종류 변경이 프레임 effect를 다시 돌리는 edge도 잠기지 않았다 — `kind` 의존·`current` 항을 지워도 chat 3,551 green(D-7, 이행 — ⑥에서). PLAN_GAP은 없다.
+
+### 메타
+
+| 항목 | 값 |
+|---|---|
+| 일자 | 2026-12-02 |
+| 대상 커밋/range | `7bbde56..4a6091e`의 0332 커밋 — ΔV10 설계 `3b8b879` · r3 구현 `4a6091e`. PR 브랜치 해시 — `origin/main`(`d8684684`) 조상 아님 |
+| 구현 전 plan 기준 | ΔV10 `3b8b879` |
+| V mode / 유효 V | `Delta V` / V1 + ΔV1 … ΔV10 |
+| 라운드 | 3 → 4 |
+| 상태 | FAIL |
+| 확장 창 | verify 3회째 — 창 밖. ΔV6~ΔV9(사용자 요구) 노드는 이번까지 창 안. ΔV10은 설계 정정이라 새 창 없음 |
+| 독립 축(⑥) | 1축 2변이 — 같은 키의 **종류** 변경(E11)이 프레임을 지나는 edge: effect 의존 배열의 `kind` 항 제거(I6-kdep) · 교체 전 렌더 판정 `current`의 `kind` 항 제거(I6-kcur). 구현자 spec은 같은 두 자리의 `backend` 항만 심었다(R4-03 · R4-04). 결과 chat 3,551 green 2/2 → D-7 |
+| 열거 sweep(⑦) | 범위: ΔV10 열거 28(구현자 spec 30변이 재실행) + 직전 실패(③ 4행) + diff가 닿은 `잡음`(④ verify 1 8행 — oracle 파일 `rightPanelStore.test.ts`·`entrypoints.interaction.test.ts`가 바뀌었다) + 전수 잔여 중 ΔV6 EP-13·EP-14 ①·EP-15 18변이. 못 잡음 2(E15-1 · E15-5) · 동치 1(E14-1c). **남긴 전수 잔여: verify 1 §4 표 전부(EP-1′ ②③⑤⑥ · EP-2 17 · EP-3′ ②~⑦ · EP-4″ ①④⑤⑥ · EP-5 ②④ · EP-9 · EP-10 ①③~⑦ · EP-11 A 7 · B 13 · EP-12 · 등록 변이 VP-04·05·17·18·22) + ΔV6 EP-14 ③(`SidePaneSlot`) · ΔV7·ΔV8 EP-16~EP-18 항목 단위** |
+| 발견 분류 | 이행 2(D-6 · D-7) · 현재 0 · 확장 0 · 경계 0 · 비귀속 0 |
+| 리뷰 필요 여부 | 불필요 — `--judge` exit 0(§6) |
+| 구현 주체·문맥 | 설계자(ΔV10) = 구현자(r3) = 검증자(Claude) |
+
+### 0. 기준선 / plan validity
+
+- 구현 커밋 `4a6091e`의 plan 변경은 메타 `상태` 줄과 `[구현자 기입] r3` 절뿐이다. 규범 행 변경 0 — 기준선 성립.
+- 창 밖 ΔV(ΔV10)의 새 열거 항목 출처: EP-4‴ ⑦′·EP-28은 verify 1·2의 창 안 확장 후보(D-2·D-3) 채택 · EP-14 ②′는 이행 결함 D-4의 좌표 — 모두 출처 있음(ΔV10은 verify 2회째 뒤 마지막 설계 턴이다).
+- 구현자의 입력 확장 3건(⑦′ ⑥·⑦·(iv))은 입력 칸이 규칙 칸보다 좁았던 경우의 선조치다. 규칙 칸과 기대가 같아 PLAN_GAP 아님.
+- §10 목록: EP-4‴ ⑦′·EP-28 검색을 r3 트리에서 다시 돌리면 각각 13줄 · 미분류 0(구현자 보고와 같음 — `closeFocus`로 7줄 밀림).
+
+### 1. 증거 재측정 — 고장 이력
+
+- 하네스 `mutate.py` · spec·결과 [`verify-r3/`](verify-r3/)(`v3.*` = 구현자 spec 30 + ③④ 12 · `x3.*` · `dv6.*`). 매회 `# 원복 확인: 모든 파일 원문 그대로` · 끝에 `git status` 앱 변경 0.
+- oracle: 구현자 행은 구현자 oracle 그대로 · ③ = `vitest run src/renderer`(7,144) · ④ = chat `store`·`lib`·`components`·`harnesses/common` + `shared`(5,354) · ΔV6 = `shared` + `features/chat/{harnesses,components}` + `artifacts`·`skills`·`schedules`·`pages`(4,841).
+
+| ID | 자리 | 종류 | 바꾼 내용 | 직전 결과 | 이번 결과 | 잡은 테스트 수 | 하한 | 분류 |
+|---|---|---|---|---|---|---|---|---|
+| r3:* 30 | ΔV10 열거 28 · 등록 변이 · 인용 변이 | 구현자 spec | `impl-r3/sweep-r3.jsonl` | 신규 | 잡음 30 | 각 1~7 failed | ① ② ⑤ ⑦ | — |
+| X-5 | `rightPanelStack.ts:59` | 제거 | `index === stack.length - 1 &&` | 못 잡음 | **잡음** | 1 failed / 7,144 | ② D-1 · ③ | — |
+| X-2-re | `rightPanelStore.ts:55` `closeFocus`(원문 `:104`에서 옮겨 감 — 재앵커) | 맞바꿈 | `[root ?? top, top]` → `[top ?? root, top]` | 못 잡음 | **잡음** | 4 failed | ② D-2 · ③ | — |
+| X-9 | `rightPanelStore.ts:64` | 제거 | `backend` 항 | 못 잡음 | **잡음** | 3 failed | ② D-3 · ③ | — |
+| S32-08 | `RightPanelFrame.tsx:113` | 고정값 | `reduced` → `true` | 못 잡음 | **잡음** | 3 failed(`RightPanelFrame.transition.test.ts`) | ② D-4 · ③ | — |
+| P1-04c · P1-04d | `protocol.ts:805` · `TweakProvider.tsx:41` | 다른 값 | Code 기본 520 → 360 | 잡음 | 잡음 2 | 2 · 1 failed | ④ | — |
+| P1-13 · P1-20p · P1-13p | `rightPanelStack.ts:61`·`:66`·`:67~69` | 호출 대체 · 고정값 | verify 1과 같음 | 잡음 | 잡음 3 | 2 · 5 · 6 failed | ④ | — |
+| P1-20 | `artifactViewerStore.ts:133` | 제거 | 활성 확인 | 잡음 | 잡음 | 1 failed | ④ | — |
+| X-3 | `rightPanelStore.ts:107` | 제거 | 뒤로의 `fallbackOrigin` 인자 | 잡음 | 좁은 oracle green → `src/renderer` 1 failed(`Panel.lifecycle.test.ts` — ④ oracle 밖) = **잡음** | ④ | — |
+| X-8-re | `sidePaneTransition.ts:7`(원문 `rightPanelFrameState.ts:17`에서 옮겨 감) | 제거 | 열기의 `‖ reduced` 항 | 잡음 | 잡음 | 1 failed | ④ 재앵커 | — |
+| E15-1 | Claude `ToolGroup.tsx:89` | 고정값 | `<Collapsible open={open}>` → `open={true}` | 잔여 | **못 잡음** | 4,841 green | ⑦ EP-15 ① · ① VP-31 | **이행 → D-6** |
+| E15-2 · E15-3 · E15-4 | `WorkActivity.tsx:108` · `WorkToolTimeline.tsx:69` · OpenCode `ToolCard.tsx:124` | 고정값 | 같음 | 잔여 | 잡음 3 | 4 · 3 · 3 failed | ⑦ EP-15 ②③④ | — |
+| E15-3id | `WorkToolTimeline.tsx:69` | 제거 | `id={bodyId}` | 잔여 | 잡음 | 1 failed | ⑦ EP-15 ③ 항 | — |
+| E15-5 | OpenCode `ToolGroup.tsx:93` | 고정값 | `open={true}` | 잔여 | **못 잡음** | 4,841 green | ⑦ EP-15 ⑤ · ① VP-31 | **이행 → D-6** |
+| E15-6a~f | `Collapsible.tsx` | 제거 · 고정값 · 빈 값 | 자식 `transitionend` 거름 · 속성 이름 거름 · 일반 모션 닫기 유지 · `inert` · 해제 · 시한 | 잔여 | 잡음 6 | 1 · 1 · 4 · 1 · 14 · 2 failed | ⑦ EP-15 ⑥ · ① VP-31 거름 변이 | — |
+| E14-1a · E14-1b · E14-1d | `useSidePaneOpenTransition.ts:16~18` | 고정값 · 제거 | 준비 프레임 `true`(VP-29 등록) · 역전 항 · `settled: true` | 잔여 | 잡음 3 | 2 · 1 · 6 failed | ⑦ EP-14 ① · ① VP-29 | — |
+| E14-1c | `useSidePaneOpenTransition.ts:34` | 제거 | `displayed`의 `reduced ‖` 항 | 잔여 | 동치 | 4,841 green — 렌더 중 `setState`(`:13`)가 커밋 전에 다시 렌더해 `state.ready = true`(축소)로 같은 값을 낸다 | ⑦ EP-14 ① | — |
+| E13-slot | `SidePaneHost.tsx:31` | 호출 대체 | 슬롯 없이 `{pane}`(옛 조건부 마운트) | 잔여 | 잡음 | 9 failed | ⑦ EP-13 ①~③ · ① VP-28 | — |
+| E13-4 | `ArtifactsView.tsx:96` | 다른 값 | `data-side-pane-host` 하나 더 | 잔여 | 잡음 | 1 failed(`sidePaneHost.guard.test.ts`) | ⑦ EP-13 ④ · ① VP-30 | — |
+| I6-kdep | `RightPanelFrame.tsx:48` | 제거 | 의존 배열 `[sessionKey, kind, backend, t.open]`의 `kind` | 신규 | **못 잡음** | chat 3,551 green | ⑥ | **이행 → D-7** |
+| I6-kcur | `RightPanelFrame.tsx:73` | 제거 | `current`의 `session.kind === kind &&` | 신규 | **못 잡음** | chat 3,551 green | ⑥ | **이행 → D-7** |
+
+- 검산: 시도 63 = 구현자 spec 30(잡음 30) + ③④ 12(잡음 12 — X-3은 넓은 oracle 재실행 포함) + ΔV6 잔여 18(잡음 15 · 못 잡음 2 · 동치 1) + ⑥ 2(못 잡음 2) + X-3 재실행 1(잡음). 못 잡음 4의 분류: 이행 4(E15-1·E15-5 → D-6 · I6-kdep·I6-kcur → D-7).
+- verify 2의 ΔV7~ΔV9 구현자 spec `잡음` 44행은 이번 diff가 그 파일(skills)을 바꾸지 않아 ④ 범위 밖이다.
+
+### 2. V-pair closeout
+
+| Pair | 결과 | 근거 |
+|---|---|---|
+| VP-03″ (EP-4‴ ⑦′ 7 · 분기 5) | **PAIR_FAIL** (root) | 자리 7/7 좌표 실재 · R4-* 12 red · X-9 red. 그러나 path edge “종류 선택 → `RightPanelFrame` effect”(분기 (ii)의 프레임 경로)를 덮는 좌표가 없다 — D-7 |
+| VP-41 (EP-28 6 · 분기 5) | PASS | R28-* 13 red · X-2-re red · 프레임 좌표 `AC34 closing returns focus to the root origin` red(R28-04·05) |
+| VP-29 (EP-14 ②′ · REGRESSION) | PASS | R14-a·b·c·ph red · S32-08 red. 공통 훅 ①은 E14-1a·b·d red · E14-1c 동치 |
+| VP-13″ | D-1 항 PASS(X-5 red) · pair는 미판정 — EP-4″ ①④⑤⑥ ⑦ 잔여 | — |
+| VP-31 (EP-15 ΔV6) | **PAIR_FAIL** (root) | D-6 — ①·⑤ 자리 직접 oracle 없음 |
+| VP-28 · VP-30 (EP-13) | PASS | E13-slot · E13-4 red · AC16 좌표 green |
+| VP-06 (REGRESSION) | 미판정 — ⑦ 잔여 | 기존 `AC6` green |
+| 그 밖 | verify 1·2 판정 유지 / ⑦ 잔여 | — |
+
+- AC(ΔV10 범위): AC3″ ⚠️(E11 프레임 경로 미잠금 — 동작은 정상, 기존 store 좌표 green) · AC34 ✅. AC19(도구 카드·그룹 펼침) ❌ — D-6. 전체 합계는 ⑦ 잔여로 다시 세지 않았다(구현자도 “전체 합계는 다시 세지 않았다”).
+
+### 3. 현재 변경의 운영 gate
+
+| Gate | 결과 | 관측 |
+|---|---|---|
+| 가드 6종 | PASS | migrations 2,560파일 ok · doc-inventory 산문·링크 ok · product-naming 2,981파일 · test-budgets 18 real-git ok · ui-thread OK · compositor 발견 4 = 허용 4 |
+| lint | PASS | 0 error · 19 warning · 작업 트리 변화 0 · 이번 범위 변경 파일 `eslint --no-fix` 0건 |
+| typecheck | PASS | `error TS` 0 |
+| vitest(필터 없음) | 기준선 실패만 | 1,210파일(1 failed · 1,205 passed · 4 skipped) · 13,431케이스(8 failed · 13,411 passed · 1 expected fail · 11 skipped). 실패 8 = 전부 `src/main/app/claude-input.cli.integration.test.ts`(root 컨테이너의 실제 CLI — verify 1과 같은 집합, 이번 범위가 그 파일을 바꾸지 않음) |
+| `node --test scripts/*.test.mjs` | PASS | 1,298/1,298 |
+| build + smoke-hosts + smoke-preload | PASS | build exit 0 · smoke-hosts OK · smoke-preload OK(키 7) |
+| Electron `check-transcript-history.mjs` | PASS | exit 0 · records 390 · searches 6 · failures 0 |
+| Electron `check-right-panel.mjs` | PASS | exit 0 · records 134 · `ok` 134 |
+| Electron `--layout` · `--perf` | 미실행 | OpenCode CLI 미설치(`--layout` 전제) · AC14′ 재측정은 §26 이연 범위 |
+
+- 실행 집합은 `ci.yml` 단계의 로컬 대응 전부다. 같은 HEAD `4a6091e`에서 0331·0332가 같은 실행을 쓴다.
+
+### 4. Repository operation checks
+
+- INDEX 0332: `impl/IMPL_DONE` · 다음 주체 Claude 하나 · 자리표시자 2개 → `3b8b879`(ΔV10) · `4a6091e`(r3) 기입(`git cat-file -t` = commit · `origin/main` 조상 아님 — PR 브랜치). verify 2 검증 커밋 `7bbde56`도 같은 상태다.
+- trailer: `3b8b879` Agent·Handoff·Status(designed)·Co-Authored-By·Claude-Session · `4a6091e` Agent·Handoff·Status(implemented)·Criteria-Met(2/2)·Verified-By(pending)·Co-Authored-By·Claude-Session — 파싱 그대로, 허용값 준수.
+- `[구현자 기입] r3` 7필드: 설계 리뷰 · 강제 지점 전수(4행 · 남긴 곳 칸) · 잠금(sweep 28/28 · 남긴 항목) · Product/UX · 놓친 문제 · 설계 대비 차이(“없음”) · 구현 보고 · Review Signals — 7/7. D-5(spec 보존) 닫힘 — `impl-r3/` 있음.
+
+### 5. Finding disposition
+
+| # | finding | 분류 · 근거 | disposition | 후속 |
+|---|---|---|---|---|
+| D-1 · D-2 · D-3 · D-4 · D-5 | verify 1·2 발견 | 닫힘 — X-5·X-2-re·X-9·S32-08 red · `impl-r3/` 보존 | 닫힘 | — |
+| D-7 | 같은 세션 키에서 종류만 바뀔 때(E11) 프레임이 `switchSession`을 다시 부르는 edge가 잠기지 않았다 — `RightPanelFrame.tsx:48` 의존 배열의 `kind`, `:73` `current`의 `kind` 항을 지워도 chat 3,551 green. 프레임 좌표는 하네스 변경(E9)만 지난다 | 이행 — VP-03″ production path “초안 하네스·**종류** 선택 → `chatReducer` → `RightPanelFrame` effect → `switchSession`” · 분기 (ii) | BLOCKING | 구현: `entrypoints.interaction.test.ts`에 E11 프레임 좌표(같은 활성 키의 Work 초안 [task, 작업 상세] → `SET_AGENT_KIND` code → 스택 [plan] · 교체 전 렌더에 work 층 없음) — I6-kdep·I6-kcur red |
+| D-6 | ΔV6 EP-15 ① Claude `ToolGroup.tsx:89`·⑤ OpenCode `ToolGroup.tsx:93`의 `<Collapsible open>` 배선에 직접 oracle이 없다 — §10이 적은 `ToolGroup.collapse.test.ts`(두 하네스, 신규)가 트리에 없고(`find … -name 'ToolGroup*.test*'` 0), 열림 값을 `true`로 고정해도 4,841케이스 green | 이행 — §25-E EP-15 ①·⑤ 직접 oracle 칸 · VP-31 등록 변이 “컴포넌트 하나를 옛 `{open && …}`로 되돌리면 그 컴포넌트 테스트 red(자리마다)” | BLOCKING | 구현: 두 `ToolGroup.collapse.test.ts` — 열기·닫기 클릭에서 `data-collapsible`·`inert`·닫힌 뒤 본문 해제를 단언하고 E15-1·E15-5와 등록 변이(옛 조건부 마운트)를 red로 |
+
+### 발견 원장 — verify 3
+
+| ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
+|---|---|---|---|---|---|
+| D-1 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행 |
+| D-2 | PLAN_GAP | 열림 | 닫힘 | — | 새 실행 |
+| D-3 | PLAN_GAP | 열림 | 닫힘 | — | 새 실행 |
+| D-4 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행 |
+| D-5 | NON_BLOCKING | 열림 | 닫힘 | — | 기존 증거 재분류 |
+| D-6 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+| D-7 | BLOCKING | — | 열림 | — | 새 실행 |
+
+- 직전 기록: D-7은 ΔV10이 새로 쓴 분기 (ii)의 path edge라 `—`. EP-15는 verify 2 메타가 ⑦ 전수 잔여(ΔV6 EP-13~18)로 명시 이월한 범위다.
+
+### 6. Review Signals
+
+| 리뷰 필요 여부 | 근거 | 검토할 질문 |
+|---|---|---|
+| 불필요 | `--judge 0332` exit 0 — `F 4 → 2` | — |
+
+- 이전 라운드와 같은 축: D-6은 verify 2 D-4와 같은 “구현자가 ⑦ 잔여로 남긴 ΔV6 자리에 좌표가 없다”는 축이다. ⑦ 전수 잔여가 네 번째 회차(verify 1·2 · r3 · verify 3)까지 이월됐고, 이번 verify가 돌린 잔여 18변이 중 2건이 이행 결함이다.
+- 사실: verify 2의 `--judge`를 지금 돌리면 `필수`(F 3 → 4)다. verify 2는 round 56 전 기준으로 “권고”를 적었고, r3 전에 0332 review가 돌지 않았다.
+- 반복된 환경 한계: root 컨테이너 Claude CLI 8건(같은 서명).
+
+### 결론
+
+- 리뷰 필요 여부: 리뷰 불필요 — F 4 → 2.
+- 상태: **FAIL** · verify 3회째(창 밖 — ΔV6~ΔV9 노드는 이번까지 창 안). 라운드 3 → 4, 다음 주체 구현자(Claude — 비기능 정정).
+- pair 결과: PASS 4(VP-41 · VP-29 · VP-28 · VP-30) · root PAIR_FAIL 2(VP-03″ · VP-31) · 나머지 미판정(⑦ 잔여).
+- BLOCKING: D-6 · D-7. PLAN_GAP 없음.
+- ⑦ 전수 잔여: 메타 목록 — verify 4의 ⑦ 범위.
