@@ -450,5 +450,27 @@ describe('allowDangerouslySkipPermissions (0261 AC3 · EP-01)', () => {
   })
 })
 
+it('passes an external MCP selected outside the bundle even without runtime tools (0333 E3 · §9.2-5)', async () => {
+  queryMock.mockClear()
+  const external = { type: 'http' as const, url: 'https://external.test/mcp' }
+  await sendPrepared(new ClaudeAdapter({ global: () => ({ 'managed:user:ext': true }) }), {
+    sessionId: null,
+    text: 'hello',
+    cwd: '/ws/project',
+    extensions: {
+      skills: [],
+      hooks: { normalized: {} },
+      managedMcp: {
+        revision: 1,
+        users: {},
+        definitions: { ext: external },
+        desired: { ext: false },
+        plugins: new Map()
+      }
+    }
+  })
+  expect(optionsOfFirstCall().mcpServers).toMatchObject({ 'plugin:orcinus-orca:ext': external })
+})
+
 // Exercise the warm channel path; sdk.test.ts covers the cold import boundary.
 await loadClaudeSdk()

@@ -418,6 +418,20 @@ D6·AC8의 원래 범위를 유지했다. 이번 턴의 제품 코드·강제 �
 | 구현 보고 | 변경(시험만): `adapters/common/extension-control.test.ts` · 신규 `shared/native-resources.test.ts` · `infra/settings-store.test.ts` · `infra/config/legacy-plugin-copies.test.ts` · `adapters/claude/configured-resources.test.ts` · `adapters/opencode/v1/configured-resources.test.ts` · `adapters/opencode/v1/managed-connections.test.ts`. gate: eslint 0 · prettier · `tsc` node·test 0 · 가드(test-budgets·product-naming·ui-thread) OK · compositor 1 = 추적 밖 `.ko.ts.swp`(환경) · 7파일 66/66. 파일 필터 없는 vitest·build·smoke는 IMPL_DONE 턴에 한다. 자기 판정 `✅ 8 · ⚠️ 1(AC8) · ❌ 0 = 9`(AC2: W2 재현 안 됨). 대상 커밋 `(r1.6 — 좌표는 INDEX)` |
 | Review Signals | 라운드 1, 라벨 r1.6. sweep 분모가 hunk 단위로 해석될 여지가 있고 시간 상한이 없다 — 사용자가 “검증 시간을 짧게”를 지시했다(지침 변경 여부는 review 몫). Windows에서 `site_census.mjs`가 `/bin/bash`·`rg`를 가정한다(후보 표 Windows 도구 행과 같은 축) |
 
+## [구현자 기입] r1.7 — 강제 지점 sweep 잔여 0 · 최종 gate (Claude · IMPL_DONE)
+
+**판정: IMPL_DONE.** r1.6이 남긴 이행 15건 중 14건을 시험으로 잠그고 1건을 동치로 보였다. §10 운반 줄 sweep 잔여 0. AC8은 기계로 돌 수 있는 범위를 마쳤고 NSIS 설치본 GUI 인수는 사람 실기로 남는다(⚠️).
+
+| 필드 | 내용 |
+|---|---|
+| 설계 리뷰 | 동의. 규범 행 변경 없음 |
+| 강제 지점 전수 | §10 운반 줄 277(r1.6) 위의 0333 변이 69 — red 30 · 넓은 oracle red 6 · **새 시험으로 잠금 26** · 동치 3 · 확장 4 = 69. 미분류 0 |
+| 이번 라운드 수정의 잠금 | 새로 잠근 14 — `channel.ts:242-nullish1`·`-nullish2` · claude `adapter.ts:720-or5` · `input-resources.ts:88-and1`·`-spread3` · `ExtensionChoice.tsx:26-nullish1`·`-ternary3`·`:30-nullish1`·`-and6` · `CustomizeList.tsx:71-and1` · `useNativeMcpCatalog.ts:43-or2`·`:134-spread1`·`-ternary2`·`-ternary3`(모두 red 재확인, [`evidence/r1.7/targets.txt`](evidence/r1.7/targets.txt)). 동치 1 — `ExtensionsCatalogView.tsx:69-and1`(카탈로그의 Orca 행 id = `managedChoiceKey(kind, sourceId)`라 `native:` 키와 겹치지 않음). 검산: r1.6 잠금 12 + r1.7 잠금 14 = 26 · 동치 2 + 1 = 3 · 확장 4 · 남김 0 |
+| Product/UX 파생 검토 | 해당 없음 — 시험만 더했다 |
+| 놓친 잠재 문제 + 대응 | 없음. W2는 r1.6에서 16/16 재현 안 됨, 이번 전체 vitest의 실제 OpenCode CLI 시험(PATH 1.19.0)도 통과 |
+| 구현 보고 | 변경(시험만): `opencode/v1/channel.native-resources.test.ts` · `claude/adapter.executable-option.test.ts` · `claude/input-resources.test.ts` · 신규 `customize/ExtensionChoice.render.test.ts` · `customize/CustomizeList.render.test.ts` · `hooks/useNativeMcpCatalog.test.ts`. 최종 gate(마지막 수정 전 트리 — [`evidence/r1.7/final-gate.txt`](evidence/r1.7/final-gate.txt)): 가드 6 OK(compositor 1 = 추적 밖 `.ko.ts.swp`, 환경) · eslint 오류 0·경고 19 · 파일 필터 없는 vitest **1,213파일 통과 · 13,736 통과 · 실패 0** · `node --test` 1,292 중 실패 6 = 전부 `ERR_UNKNOWN_FILE_EXTENSION`(Node 22.15.1, verify 4·6과 같은 서명) · build · smoke-hosts · smoke-preload OK. typecheck가 `useNativeMcpCatalog.test.ts` mock 타입 2건으로 실패 → 고친 뒤 `npm run typecheck` exit 0 · 그 파일 eslint 0 · 11/11 · 변이 4/4 red 재확인. 테스트 파일 규칙: 바뀐 시험 13파일 — 예산 가드 OK(실-git·타이머 없음) · 호스트 격리 setup 그대로 · unit 풀(자식 프로세스·SQLite 없음). 자기 판정 `✅ 8 · ⚠️ 1(AC8 — NSIS 설치본 GUI, 사람 실기) · ❌ 0 = 9`. 대상 커밋 `(r1.7 — 좌표는 INDEX)` |
+| Review Signals | 라운드 1, 라벨 r1.7(verify 없는 impl 턴 r1~r1.7 — review round 62 뒤 r1.5~r1.7). sweep은 사용자 지시로 §10 운반 줄에 한정했다. Windows 도구 우회(`mutate.py` 트리 종료·`site_census.mjs` bash/rg)를 계속 썼다 |
+
 ## [구현자 기입] Review Signals
 
 r1 첫 구현이다. 실제 Claude SDK는 시작 직후 빈 MCP status를 반환할 수 있고, OpenCode SDK의 서버 이름은 서로 다른 프로젝트 선언에서 같을 수 있다. D1·D2·D5·D7에서 정한 실제 상태와 입력 제출 경계에서 두 경우를 재현했다. Linux 실측과 Windows 설치본에서만 재현할 수 있는 작업을 구분했다.

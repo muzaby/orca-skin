@@ -1,7 +1,7 @@
 // 0337 EP-1: every MCP preparation failure becomes an exclusion instead of failing the input.
 import type { McpServerStatus } from '@anthropic-ai/claude-agent-sdk'
 import { expect, it, vi } from 'vitest'
-import { applyClaudeInputResources } from './input-resources'
+import { applyClaudeInputResources, claudeInputResources } from './input-resources'
 
 type Row = McpServerStatus
 type Target = { name: string; enabled: boolean; sources: string[]; expectRegistration: boolean }
@@ -127,4 +127,14 @@ it('excludes an OFF target still pending at the deadline', async () => {
   })
   expect(query.toggleMcpServer).not.toHaveBeenCalled()
   vi.restoreAllMocks()
+})
+
+it('keeps the runtime tool revision and adds no snapshot that was not given (0333 E5)', () => {
+  const plugins = { installations: [] } as unknown as Parameters<typeof claudeInputResources>[2]
+  const runtimeTools = { revision: 7, servers: new Map() }
+  const base = { skills: [], hooks: { normalized: {} } }
+  expect(claudeInputResources({ ...base, runtimeTools }, {}, plugins).runtimeTools).toMatchObject({
+    revision: 7
+  })
+  expect(claudeInputResources(base, {}, plugins).runtimeTools).toBeUndefined()
 })
