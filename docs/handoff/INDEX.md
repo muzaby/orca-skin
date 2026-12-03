@@ -157,6 +157,7 @@
 
 | 출처 | 종류 | 대상 | 요약 | 승격 조건 | 상세 |
 | --- | --- | --- | --- | --- | --- |
+| review round 61 (0330 verify 4·5 · r5 K8) | 도구 결함(비귀속) | `handoff-verify/scripts/mutate.py` · `handoff-review/scripts/review_metrics.py` | Windows에서 `mutate.py`가 oracle 출력을 cp949로 읽다 멈추고 원복 파일을 CRLF로 쓴다 · `review_metrics.py`가 `glob`의 역슬래시 경로를 `/(\d{4})-`로 못 읽어 “발견 원장이 없다”를 낸다 | 사용자 요청 또는 Windows 검증 턴에서 다시 막힐 때(Tier 1 도구 변경) | [round 61](../../.agents/skills/handoff-review/references/regression-coverage.md) |
 | 0335 verify 8 (확장) | 확장 후보(창 밖) | `probe.tsx` `measureFrameCanary` 대기 단계(P4′) | 잠금 공백 2행 — 귀속 참 → 멈춤(`break` 제거해도 판정·기록 같음, 대기만 +3.7s) · 상한 2000 값(`< 600000` green · R4+상한 20000도 exit 1) | 그 형태가 트리·실사용에 나타날 때 · 또는 사용자 요청 | [0335 verify 8 §1](0335-compositor-scroll/verify.md) |
 | 0332 verify 5 (확장) | 확장 후보(창 밖) | `RightPanelFrame.tsx:165` 검색 전이 조건 · `:262` 닫는 중 나가는 층 보임(D-13 — round 60 정정) | `:165` 두 항을 지워 검색이 열린 동안 확대할 때마다 해제·pop해도 green — “검색 시”가 여는 순간인지 열린 동안인지 원문이 가르지 않는다. 닫는 중 나가는 층을 숨기거나 `!exit` 항을 지워도 vitest·Electron green — AC5는 “내용 DOM 유지”만 요구한다 | 그 형태가 트리·실사용에 나타날 때 · 또는 사용자 요청(“나타났다 사라지도록”을 보임으로 정함) | [0332 verify 5 §1·정정](0332-right-panel-global-depth/verify.md) |
 | 0335 verify 7 (확장) | 확장 후보(창 밖) | `check-right-panel.mjs` `passesFrameCanary` · `main` | 잠금 공백 4행 — D-32 P6 “같은 모드” 입력(round 57 정정) · `startedAt ≥ capturedAt` 경계(같은 값) · `main` 오류 경로 종료 코드 2(바이너리 없음 3 · 실행 실패 1) | 그 형태가 트리·실사용에 나타날 때 · 또는 사용자 요청 | [0335 verify 7 §1 · 정정](0335-compositor-scroll/verify.md) |
