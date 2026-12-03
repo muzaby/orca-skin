@@ -5,6 +5,7 @@ import {
   sidePaneBounds,
   startSidePaneDrag
 } from '../hooks/sidePaneResize'
+import { SidePaneBody } from './SidePaneBody'
 
 interface ResizableSidePaneProps {
   children: ReactNode
@@ -120,7 +121,7 @@ export function ResizableSidePane({
             />
           </div>
         )}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
+        <SidePaneBody>{children}</SidePaneBody>
       </div>
     </div>
   )

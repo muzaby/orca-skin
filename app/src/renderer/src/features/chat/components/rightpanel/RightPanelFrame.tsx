@@ -12,6 +12,7 @@ import { rightPanelPolicy } from '../../lib/panelTiles'
 import { layerKey, type PanelEntry } from '../../lib/rightPanelStack'
 import { PANEL_TRANSITION_MS, targetWidth } from '../../lib/rightPanelFrameState'
 import { useSidePaneOpenTransition } from '../../../../shared/hooks/useSidePaneOpenTransition'
+import { SidePaneContentContext } from '../../../../shared/ui/SidePaneBody'
 import { closeArtifactViewer, useArtifactViewerStore } from '../../store/artifactViewerStore'
 import { useChatSession, useChatStore } from '../../store/chatStore'
 import { panelActions, connectPanelSettings, useRightPanelStore } from '../../store/rightPanelStore'
@@ -110,7 +111,7 @@ export function RightPanelFrame({ onExpandedChange, ...header }: Props): React.J
     return () => window.clearTimeout(timer)
   }, [motion, reduced])
   // 열기·닫기 폭 전환은 라우팅 페이지 패널과 같은 공통 훅이 소유한다(0332 D-018).
-  const { displayed, phase } = useSidePaneOpenTransition(t.open, reduced)
+  const { displayed, phase, content } = useSidePaneOpenTransition(t.open, reduced)
   const entries = current ? [...stack] : []
   const outgoing = motion.outgoing && layerKey(motion.outgoing)
   if (current && motion.outgoing && !entries.some((e) => layerKey(e) === outgoing))
@@ -168,18 +169,28 @@ export function RightPanelFrame({ onExpandedChange, ...header }: Props): React.J
     }
     previousSearch.current = search
   }, [search, activeViewer, expanded])
+  const focusLayer = (): void => {
+    if (!top || direction === 'session') return
+    const layer = activeLayer.current
+    const focus =
+      layer?.querySelector<HTMLElement>('[data-panel-back]') ??
+      layer?.querySelector<HTMLElement>('[data-panel-close]') ??
+      layer?.querySelector<HTMLElement>('[data-behavior="viewer:close"]') ??
+      layer
+    focus?.focus({ preventScroll: true })
+  }
   useLayoutEffect(() => {
     if (focusPanelOrigin(returnFocus, fallbackFocus)) return
-    if (top && direction !== 'session') {
-      const layer = activeLayer.current
-      const focus =
-        layer?.querySelector<HTMLElement>('[data-panel-back]') ??
-        layer?.querySelector<HTMLElement>('[data-panel-close]') ??
-        layer?.querySelector<HTMLElement>('[data-behavior="viewer:close"]') ??
-        layer
-      focus?.focus({ preventScroll: true })
-    }
+    focusLayer()
   }, [sessionKey, key, direction, returnFocus, fallbackFocus]) // eslint-disable-line react-hooks/exhaustive-deps
+  // 열기 중 층은 스피너 뒤에 늦게 붙는다(0332 D-038 · EP-29 ⑥) — 층이 붙은 커밋에서 한 번 더
+  // 초점을 준다. 닫힘이 끝나 내용을 놓는 커밋은 초점을 옮기지 않는다.
+  const hadContent = useRef(content)
+  useLayoutEffect(() => {
+    const mounted = content && !hadContent.current
+    hadContent.current = content
+    if (mounted) focusLayer()
+  }, [content]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const module = harnessRightPanel(backend)
   const Screen = module.screen
@@ -252,80 +263,84 @@ export function RightPanelFrame({ onExpandedChange, ...header }: Props): React.J
               }}
             />
           )}
-          <ResizableSidePane expanded={expanded} lifecycleKey={displayKey} className="my-2 mr-2">
-            <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
-              <TranscriptRuntimeProvider value={assistantRuntime(backend)}>
-                {entries.map((entry) => {
-                  const id = layerKey(entry)
-                  const active = id === key
-                  const exit = !active && outgoing === id
-                  const hidden = !active && !exit
-                  const motionClass =
-                    !reduced && !motion.settled && top && direction !== 'session'
-                      ? active
-                        ? direction === 'back'
-                          ? 'panel-enter-back'
-                          : 'panel-enter-forward'
-                        : exit
+          <SidePaneContentContext.Provider value={content}>
+            <ResizableSidePane expanded={expanded} lifecycleKey={displayKey} className="my-2 mr-2">
+              <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
+                <TranscriptRuntimeProvider value={assistantRuntime(backend)}>
+                  {entries.map((entry) => {
+                    const id = layerKey(entry)
+                    const active = id === key
+                    const exit = !active && outgoing === id
+                    const hidden = !active && !exit
+                    const motionClass =
+                      !reduced && !motion.settled && top && direction !== 'session'
+                        ? active
                           ? direction === 'back'
-                            ? 'panel-exit-back'
-                            : 'panel-exit-forward'
-                          : ''
-                      : ''
-                  return (
-                    <div
-                      ref={active ? activeLayer : undefined}
-                      key={JSON.stringify([sessionKey, id])}
-                      data-right-panel-layer={id}
-                      data-work-panel-available={kind === 'work' && id === 'task' ? '' : undefined}
-                      hidden={hidden}
-                      inert={!active}
-                      aria-hidden={!active}
-                      tabIndex={-1}
-                      className={
-                        (hidden ? 'hidden' : 'flex') +
-                        (active && direction === 'session'
-                          ? ' motion-safe:animate-surface-in'
-                          : '') +
-                        ' absolute inset-0 min-h-0 min-w-0 flex-col outline-none [container-type:size] ' +
-                        motionClass
-                      }
-                    >
-                      <PanelNavigationContext.Provider
-                        value={{
-                          layer: entry,
-                          active,
-                          canGoBack: stack.length > 1 && active,
-                          back: panelActions.back,
-                          close: panelActions.close
-                        }}
+                            ? 'panel-enter-back'
+                            : 'panel-enter-forward'
+                          : exit
+                            ? direction === 'back'
+                              ? 'panel-exit-back'
+                              : 'panel-exit-forward'
+                            : ''
+                        : ''
+                    return (
+                      <div
+                        ref={active ? activeLayer : undefined}
+                        key={JSON.stringify([sessionKey, id])}
+                        data-right-panel-layer={id}
+                        data-work-panel-available={
+                          kind === 'work' && id === 'task' ? '' : undefined
+                        }
+                        hidden={hidden}
+                        inert={!active}
+                        aria-hidden={!active}
+                        tabIndex={-1}
+                        className={
+                          (hidden ? 'hidden' : 'flex') +
+                          (active && direction === 'session'
+                            ? ' motion-safe:animate-surface-in'
+                            : '') +
+                          ' absolute inset-0 min-h-0 min-w-0 flex-col outline-none [container-type:size] ' +
+                          motionClass
+                        }
                       >
-                        {entry.kind === 'artifact' ? (
-                          <ArtifactViewer
-                            selection={
-                              selection?.artifact.publicationId ===
-                              entry.viewer.artifact.publicationId
-                                ? selection
-                                : entry.viewer
-                            }
-                          />
-                        ) : (
-                          <Screen
-                            {...header}
-                            layer={entry}
-                            configuration={module.configuration}
-                            panelPolicy={rightPanelPolicy(kind, backend)}
-                            expanded={active && expanded}
-                            onToggleExpand={() => setExpandedKey(expanded ? null : displayKey)}
-                          />
-                        )}
-                      </PanelNavigationContext.Provider>
-                    </div>
-                  )
-                })}
-              </TranscriptRuntimeProvider>
-            </div>
-          </ResizableSidePane>
+                        <PanelNavigationContext.Provider
+                          value={{
+                            layer: entry,
+                            active,
+                            canGoBack: stack.length > 1 && active,
+                            back: panelActions.back,
+                            close: panelActions.close
+                          }}
+                        >
+                          {entry.kind === 'artifact' ? (
+                            <ArtifactViewer
+                              selection={
+                                selection?.artifact.publicationId ===
+                                entry.viewer.artifact.publicationId
+                                  ? selection
+                                  : entry.viewer
+                              }
+                            />
+                          ) : (
+                            <Screen
+                              {...header}
+                              layer={entry}
+                              configuration={module.configuration}
+                              panelPolicy={rightPanelPolicy(kind, backend)}
+                              expanded={active && expanded}
+                              onToggleExpand={() => setExpandedKey(expanded ? null : displayKey)}
+                            />
+                          )}
+                        </PanelNavigationContext.Provider>
+                      </div>
+                    )
+                  })}
+                </TranscriptRuntimeProvider>
+              </div>
+            </ResizableSidePane>
+          </SidePaneContentContext.Provider>
         </>
       )}
     </div>

@@ -474,6 +474,55 @@ Object.assign(window, {
       when: ({ width }) => (reduced ? near(width, 520) : width > 1 && width < 519),
       action: () => panelActions.close()
     })
+    // 0332 EP-29 ⑧ (D-038): the box moves before the content layer mounts. While the layer is
+    // pending the shared spinner sits at the centre of the content area; the layer replaces it.
+    step('open-content-order')
+    type ContentSample = { width: number; spinner: boolean; layers: number; centre?: number }
+    const contentSample = (): ContentSample => {
+      const loading = document.querySelector<HTMLElement>('[data-side-pane-loading]')
+      const body = loading?.parentElement
+      const spinner = loading?.firstElementChild
+      let centre: number | undefined
+      if (body && spinner) {
+        const b = body.getBoundingClientRect()
+        const r = spinner.getBoundingClientRect()
+        if (b.width >= 12)
+          centre = Math.max(
+            Math.abs(r.left + r.width / 2 - (b.left + b.width / 2)),
+            Math.abs(r.top + r.height / 2 - (b.top + b.height / 2))
+          )
+      }
+      return {
+        width: frameNode().getBoundingClientRect().width,
+        spinner: !!loading,
+        layers: document.querySelectorAll('[data-right-panel-layer]').length,
+        centre
+      }
+    }
+    const opening = performance.now()
+    let firstMotionMs: number | undefined
+    const order = await observeFrames(
+      () => chatActions.toggleRightPanelTile('plan'),
+      () => {
+        const row = contentSample()
+        if (firstMotionMs === undefined && row.width > 1)
+          firstMotionMs = performance.now() - opening
+        return row
+      }
+    )
+    const pending = order.samples.filter((row) => row.width > 1 && row.spinner && row.layers === 0)
+    const settled = order.samples.at(-1)!
+    const centreError = Math.max(0, ...order.samples.map((row) => row.centre ?? 0))
+    records.push({
+      name: 'open-content-order',
+      ok: pending.length >= 1 && settled.layers >= 1 && !settled.spinner && centreError <= 1,
+      pending: pending.length,
+      settledLayers: settled.layers,
+      settledSpinner: settled.spinner,
+      centreError,
+      firstMotionMs
+    })
+    await observeFrames(() => panelActions.close())
     await widthCheck('pairedWidth-reopen', () => panelActions.tile('plan'), 520)
     step('resize-persistence')
     const separator = find('[role=separator]')

@@ -1,0 +1,19 @@
+ID	자리	종류	바꾼 것
+TM-RightPanelFrame.tsx:166-if1	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:166	if	previousSearch.current !== search && search !== undefined → false
+TM-RightPanelFrame.tsx:166-and2	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:166	and	previousSearch.current !== search && search !== undefined → search !== undefined
+TM-RightPanelFrame.tsx:166-and3	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:166	and	previousSearch.current !== search && search !== undefined → previousSearch.current !== search
+TM-RightPanelFrame.tsx:168-if1	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:168	if	activeViewer && expanded → false
+TM-RightPanelFrame.tsx:168-and2	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:168	and	activeViewer && expanded → expanded
+TM-RightPanelFrame.tsx:168-and3	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:168	and	activeViewer && expanded → activeViewer
+TM-RightPanelFrame.tsx:116-and1	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:116	and	motion.outgoing && layerKey(motion.outgoing) → layerKey(motion.outgoing)
+TM-RightPanelFrame.tsx:116-and2	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:116	and	motion.outgoing && layerKey(motion.outgoing) → motion.outgoing
+TM-RightPanelFrame.tsx:117-if1	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:117	if	current && motion.outgoing && !entries.some((e) => layerKey( → false
+TM-RightPanelFrame.tsx:117-and2	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:117	and	current && motion.outgoing && !entries.some((e) => layerKey( → motion.outgoing && !entries.some((e) => layerKey(e) === outg
+TM-RightPanelFrame.tsx:117-and3	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:117	and	current && motion.outgoing && !entries.some((e) => layerKey( → current && !entries.some((e) => layerKey(e) === outgoing)
+TM-RightPanelFrame.tsx:117-and4	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:117	and	current && motion.outgoing && !entries.some((e) => layerKey( → current && motion.outgoing
+TM-RightPanelFrame.tsx:273-and1	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:273	and	!active && outgoing === id → outgoing === id
+TM-RightPanelFrame.tsx:273-and2	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:273	and	!active && outgoing === id → !active
+TM-RightPanelFrame.tsx:274-and1	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:274	and	!active && !exit → !exit
+TM-RightPanelFrame.tsx:274-and2	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:274	and	!active && !exit → !active
+
+범위 3 · 변이 16 · 항 없는 범위 0

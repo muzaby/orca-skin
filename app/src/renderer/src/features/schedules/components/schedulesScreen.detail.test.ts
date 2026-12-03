@@ -49,6 +49,10 @@ let props: SchedulesScreenProps
 const flush = async (): Promise<void> => {
   for (let i = 0; i < 10; i++) await Promise.resolve()
   dom.act(() => {})
+  // An opening pane mounts its body two frames after the box starts moving (0332 D-038).
+  for (let i = 0; i < 3; i++) dom.frame()
+  for (let i = 0; i < 10; i++) await Promise.resolve()
+  dom.act(() => {})
 }
 // 0332 AC16: a closing pane keeps its content through the 200ms width transition.
 const settle = async (): Promise<void> => {
@@ -146,6 +150,20 @@ describe('SchedulesScreen — 우측 상세 패널', () => {
     await settle()
     expect(panel()).toBeNull()
     expect(dom.query('[data-schedule-catalog]')!.props['data-state']).toBe('list')
+  })
+
+  // 0332 ΔV11 · EP-29 ④⑦: 상자가 먼저 움직이고 본문은 스피너 뒤에 붙으며, 닫기 버튼 초점은
+  // 셸이 아니라 본문이 붙을 때 간다.
+  it('EP-29 행을 누르면 스피너 뒤 상세가 열리고 닫기 버튼에 초점', async () => {
+    openRow('t2')
+    for (let i = 0; i < 10; i++) await Promise.resolve()
+    dom.act(() => {})
+    expect(dom.query('[data-side-pane-loading]')).not.toBeNull()
+    expect(panel()).toBeNull()
+    for (let i = 0; i < 3; i++) dom.frame()
+    expect(dom.query('[data-side-pane-loading]')).toBeNull()
+    expect(panel()).toBe('t2')
+    expect(dom.activeElement).toBe(dom.query('[data-behavior="schedule-detail:close"]'))
   })
 
   it('닫기 버튼으로 닫힌다', async () => {

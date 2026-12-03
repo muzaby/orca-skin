@@ -11,7 +11,7 @@
 | 작성자 | Claude Code (V1·ΔV2·ΔV3·ΔV4·ΔV5·ΔV6~ΔV11) · Codex (ΔV1 추가 요구·§22 기술 보완) |
 | 일자 | 2026-11-26 · §22 재계획·ΔV4 2026-11-27 · ΔV5 2026-11-29 · ΔV6 2026-11-30 · ΔV10 2026-12-02 · ΔV11 2026-12-03 |
 | 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0331 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) · 50ms 예산 이연 사용자 결정(2026-11-29, §24) · 트랜지션 해석·열기 스피너 사용자 결정(2026-12-03, §30) |
-| 상태 | plan/READY (ΔV11 — §30 · 사용자 결정: 트랜지션 = 상자의 움직임 · 열 때 내용 준비 스피너 · 다음 구현 r6 = verify 5 D-14 + ΔV11) · 직전 verify/FAIL (verify 5 — D-14 · review round 60 정정: D-13 확장 → ΔV11 경계 · ⑦ 잔여 6) · 직전 impl/IMPL_DONE (r5 — verify 4 FAIL 정정) · 직전 verify/FAIL (verify 4) · 직전 impl/IMPL_DONE (r4 — verify 3 FAIL 정정) · 직전 verify/FAIL (verify 3) · 직전 impl/IMPL_DONE (r3 — ΔV10 구현) · 직전 plan/READY (ΔV10 — §29 · verify 2 PLAN_GAP 정정) · 직전 impl/IMPL_DONE (ΔV9 — §28 · r1.7) · ΔV8(§27)는 r1.6 · ΔV7(§26)는 r1.5로 구현됐다 · ΔV6(§25)는 r1.4로 구현됐다 · ΔV4는 r1.3으로 구현됐다 · ΔV5(§24)는 규범 변경만 · verify 1 = RETURN_TO_PLAN(보류 — §25-H) · ΔV6는 구현 r1.4(Claude) 대상 |
+| 상태 | impl/IMPL_DONE (r6 — ΔV11 구현 + verify 5 D-14 + round 60 항 변이 · 다음 verify 6) · 직전 plan/READY (ΔV11 — §30 · 사용자 결정: 트랜지션 = 상자의 움직임 · 열 때 내용 준비 스피너) · 직전 verify/FAIL (verify 5 — D-14 · review round 60 정정: D-13 확장 → ΔV11 경계 · ⑦ 잔여 6) · 직전 impl/IMPL_DONE (r5 — verify 4 FAIL 정정) · 직전 verify/FAIL (verify 4) · 직전 impl/IMPL_DONE (r4 — verify 3 FAIL 정정) · 직전 verify/FAIL (verify 3) · 직전 impl/IMPL_DONE (r3 — ΔV10 구현) · 직전 plan/READY (ΔV10 — §29 · verify 2 PLAN_GAP 정정) · 직전 impl/IMPL_DONE (ΔV9 — §28 · r1.7) · ΔV8(§27)는 r1.6 · ΔV7(§26)는 r1.5로 구현됐다 · ΔV6(§25)는 r1.4로 구현됐다 · ΔV4는 r1.3으로 구현됐다 · ΔV5(§24)는 규범 변경만 · verify 1 = RETURN_TO_PLAN(보류 — §25-H) · ΔV6는 구현 r1.4(Claude) 대상 |
 | V mode | `Delta V` |
 | 기준 V | 0332 V1 + ΔV1 + ΔV2 (`09d8b2ae`) |
 | 이번 V revision | `ΔV11` — 사용자 결정: 열기·닫기 전환 = 상자(레이아웃)의 움직임, 내용 수명은 별도 · 열 때 내용이 준비되는 동안 내용 영역 가운데 스피너(§30). 직전 `ΔV10` — verify 2 PLAN_GAP 정정: 닫기 초점 순서 · 같은 키의 하네스 변경 · 프레임 전환 좌표(§29). 직전 `ΔV9` — 노란 점 = 켜졌지만 인증 안 됨(§28). 직전 `ΔV8` — 상세 머리 2행 3열 · 점 = 토글 상태 · 본문 세션 줄 제거 · 관리 MCP 토글 1개(§27). 직전 `ΔV7` — 플러그인 카드 점 제거 · 상세 머리 [토글][케밥] · 카드 선택 표시(§26). 직전 `ΔV6` — 모든 우측 패널·도구 카드 그룹의 공통 전환 + 플러그인 라우팅 상세 템플릿·카드(사용자 요구 보완, §25). 직전 `ΔV5`(§24) · `ΔV4`(§23) |
@@ -2350,6 +2350,103 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n -H '$
 - 라운드 5 · impl 턴 `r5`(Claude — 비기능 정정). verify 4(FAIL, round 59 정정 포함) 뒤.
 - 같은 축: D-8~D-12는 verify 3 D-6과 같은 “잔여로 남긴 열거 자리에 좌표가 없다” 축이다. D-10은 좌표는 있었으나 입력 값이 변이 상수와 같았다(§2 “운반 값을 구별되게 준다”).
 - 환경: root 컨테이너 Claude CLI 실패(같은 서명) · OpenCode CLI 없음.
+
+## [구현자 기입] r6 — ΔV11 구현(열 때 내용 준비 스피너 · 본문 마운트 초점) + verify 5 D-14 + round 60 항 변이 (Claude — 사용자 지시 `/handoff-impl 331 332`)
+
+### 설계 리뷰
+- 판정: ΔV11 ⓐ ⓑ를 §30-F대로 구현했고 자리 ①~⑧ · 분기 ⓐ 7 · ⓑ 4 · 등록 변이 M1~M11 · D-14 · round 60을 좌표로 닫았다. plan 규범 행 변경 없음.
+- 불변식: “열기는 상자를 먼저 움직이고, 내용과 그 내용에 기대는 초점은 내용이 붙은 커밋에서만 일어난다”. 형제 자리 — 세션 프레임 초점(⑥, 두 번째 layout effect) · 카탈로그 상세 초점(⑦, `FocusOnMount`) · 산출물 뷰어(⑤)를 같은 문맥 하나로 닫았다.
+- 형제 입력: 열기 경로 넷(닫힘→열기 · 축소 · 닫는 중 재열기 · 완전히 닫힌 뒤 재열기) · 기다림 취소 둘(닫고 다시 열기 · 닫기만) · 초점 대상 넷(층 · 닫기 · 뷰어 닫기 · 세션 교체는 옮기지 않음).
+- 확인한 사실: 실제 React는 렌더 중 같은 값 setState를 무한 재렌더로 끊는다(`renderToString` — “Too many re-renders”). 가짜 DOM은 같은 값을 버려 이 형태를 못 본다 — `SidePaneBody.tsx:15` 가드 항은 Electron ⑧이 잡는다(아래 잠금 표).
+
+### 강제 지점 전수 (§10 대조)
+
+자리 검색은 r6 트리에서 다시 돌렸다(`app/`). 검색 A: 18줄(새 주석 `SidePaneBody.tsx:9` 1줄 늘어남) · 운반 후보 8 · 목록 5 · 제외 3(`ArtifactsView.tsx:112` · `DetailSidePane.tsx:80` · `RightPanelFrame.tsx:342` 닫는 태그) · 미분류 0. 검색 B: 4줄 · 목록 2 · 제외 2(`SchedulesScreen.tsx:105·111`) · 미분류 0(`site_census.mjs`가 두 자리를 `comment`로 보지만 코드 줄 — 눈 확인 그대로). 검색 C(새 코드 자리): `rg -n 'SidePaneContentContext|SidePaneBody' src/renderer/src -g '!*.test.*'` → 11줄 — `SidePaneBody.tsx:7·11·12` · `ResizableSidePane.tsx:8·124` · `SidePaneSlot.tsx:4·82·84` · `RightPanelFrame.tsx:15·266·343`.
+
+| EP | §10이 적은 지점 | 닫은 지점 | 자리별 oracle 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| EP-29 ① (VP-45) | `SidePaneSlot.tsx:27` 훅 → `:82` Provider | 1/1 | `SidePaneSlot.interaction.test.ts` `EP-29 slot gates a resizable pane` · `EP-29 (a) mounts open with content` | — |
+| EP-29 ② (VP-45) | `RightPanelFrame.tsx:114` 훅 → `:266` Provider · 초점 effect | 1/1 | `RightPanelFrame.transition.test.ts` `EP-29 (b)`~`(g)` | — |
+| EP-29 ③ (VP-45) | `RightPanelFrame.tsx:267` 본문 셸 | 1/1 | 같은 파일 `EP-29 (b) opens the box before the layer` · `(c)` · `(e)` — 층 수 · 스피너 | — |
+| EP-29 ④ (VP-42) | `DetailSidePane.tsx:40` 본문 셸 | 1/1 | `schedulesScreen.detail.test.ts` `EP-29 행을 누르면 스피너 뒤 상세가 열리고 닫기 버튼에 초점` · `ExtensionsCatalogView.interaction.test.ts` `EP-29 opens the detail after the spinner` | — |
+| EP-29 ⑤ (VP-42) | `ArtifactsView.tsx:101` 본문 셸 | 1/1 | 신규 `ArtifactsView.open.test.ts` `EP-29 shows the spinner before the viewer` | — |
+| EP-29 ⑥ (VP-45) | `RightPanelFrame.tsx:180` 층 초점(`focusLayer`) — 두 번째 effect `:188-193`가 `content` 거짓→참에 부른다 | 1/1 | `EP-29 (g) focuses the layer after it mounts` · `(g) focuses the close control of a single layer` · `(g) focuses the viewer close control of an artifact layer` · `(g) opening by a session switch keeps focus` | — |
+| EP-29 ⑦ (VP-45) | `DetailSidePane.tsx:86` 닫기 버튼 초점 — `:77` `FocusOnMount`가 본문 안에서 마운트될 때 1회 | 1/1 | ④의 두 좌표 초점 단언 | — |
+| EP-29 ⑧ (VP-42) | Electron 세션 프레임 순서 | 1/1(두 모드) | `scripts/check-right-panel.mjs` 행 `open-content-order`(`probe.tsx`) — 일반 `pending 1 · centreError 0 · firstMotionMs 49.7` · 축소 `pending 3 · centreError 0 · firstMotionMs 2.4` · exit 0([원문](impl-r6/panel-r6.log)) | — |
+| EP-29 ⓐ (VP-43) | `useSidePaneOpenTransition.ts:42-55` `content` 규칙 | 7/7 분기 | (a) `SidePaneSlot` `EP-29 (a)` · (b) `EP-29 (b)` · (c) `EP-29 (c)` · (d) `EP-29 (d)` · (e) 기존 EP-5 + 신규 `EP-29 (e) a fully closed panel waits again on reopen` · (f) `EP-29 (f) a pending open restarts the wait` + 신규 `(f) closing a pending open never mounts the layer` · (g) 위 ⑥ | — |
+| EP-29 ⓑ (VP-44) | `SidePaneBody.tsx:11-37` 게이트 | 4/4 분기 | 신규 `SidePaneBody.render.test.ts` `(i)`~`(iv)` — (ii)에 스피너 동안 본문 등장 클래스 없음 단언 | — |
+| EP-10 ⑤ (VP-20) | `RightPanelFrame.tsx:164-171` 검색 시 확대 뷰어 pop | 1/1(조건 2항 + 해제) | 기존 두 좌표 + 신규 `EP-10 search keeps an expanded ordinary layer and clears the expansion`(D-14) | — |
+| EP-5 ② (VP-05) | `RightPanelFrame.tsx:116-117` 나가는 층 유지 · `:273-274` 나가는 층·아래 층 | 2/2 | 기존 `EP-5 keeps the last layer mounted while closing …` + 신규 `EP-5 the outgoing layer exits visibly once while lower layers hide` | — |
+
+- 검산: 자리 8 + 새 자리 2 + EP-10 ⑤ 1 + EP-5 ② 2 = 13 · 닫음 13 · 남긴 곳 0. 그 밖 EP는 verify 5 좌표 유지.
+
+### 이번 라운드 수정의 잠금
+- 판정: 이번 범위의 열거 항목 sweep 79/79 · 남긴 항목 0. `못 잡음`으로 남은 행 0 — 남은 green은 전부 `동치`(코드 근거) 또는 ΔV11 diff 밖 항(아래). 모든 실행 뒤 원복 확인 “모든 파일 원문 그대로”, `git status`의 `app/src` 변경은 이번 구현분뿐이다.
+
+| 묶음 | 변이 | 결과 |
+|---|---|---|
+| 등록 변이 M1~M11(`impl-r6/registered-r6.jsonl`) — M3·M6은 두 자리 | 13 | red 12 · M8 green → `동치`(아래) · M5는 두 군데 편집이라 손으로 심음(`schedules`·`extensions` 초점 단언 red 2) |
+| M8 실현 · 동치 확인(`m8-r6.jsonl`) | 2 | M8-deps(첫 초점 effect 의존에 `content`) red · M8 원문 green(기대 green 일치) |
+| M1 자리별(`m1-sites-r6.jsonl`) | 5 | ① · ③ · ④ 두 파일 · ⑤ 각 파일 단독 oracle에서 red 5 |
+| M1 Electron(⑧) | 1 | exit 1 — `open-content-order` 두 모드만 `ok:false`(`pending 0`) |
+| D-14 인용 변이 X5-viewer(`activeViewer &&` 제거) | 1 | red(신규 좌표) |
+| round 60 항 변이 — EP-10 ⑤ `:164-171` · EP-5 ② `:116-117`·`:273-274`(`term_mutants.mjs` 16 + 손 1 `:167` 해제 제거) | 17 | red 15 · `동치` 2 — 첫 실행 green 8 중 6은 입력을 더해 red(`round60-rerun-r6`) |
+| ΔV11 항 변이 — 훅 `:42-55` · 본문 `:14-23` · 프레임 `:172-193`(`dv11-terms-r6.jsonl` 중 이 범위 41) | 41 | red 35(가짜 DOM) · Electron red 1(`SidePaneBody.tsx:15-and3`) · `동치` 5 |
+| verify 5 `잡음` 재실행(④ — 이번 diff가 닿은 `RightPanelFrame.tsx`·`SidePaneSlot.tsx` 행, verify 5 oracle 그대로) | 28 | red 28 · `red → green` 0(덮개 회귀 없음) · 원복 확인 “모든 파일 원문 그대로”([결과](impl-r6/rerun-v5-r6.result.tsv)) |
+
+- `동치` 근거(코드 · 확인 실행):
+  - M8 · `RightPanelFrame.tsx:190-and1`: `content`가 참→거짓이 되는 커밋은 위상 `closed`이고 그때 `switchSession`(`:48`)이 스택을 비워 `top`이 없다 — `focusLayer`가 `:173`에서 돌아간다. M8-deps(같은 실수를 첫 effect에 심음)는 red.
+  - `:190-and2`(`mounted = content`): 차이는 처음부터 열린 마운트뿐인데, 그 커밋은 첫 effect도 `focusLayer`를 부른다(열기 커밋은 `returnFocus`를 비운다 — `rightPanelStore.ts:47`).
+  - `useSidePaneOpenTransition.ts:44-and2`(`waiting = displayed`): 내용이 이미 참일 때 rAF가 `setContent(true)`를 다시 부를 뿐이다(같은 값).
+  - `SidePaneBody.tsx:15-if1`: 두 호스트가 닫힘에서 본문을 내린다(`RightPanelFrame.tsx` `entries.length > 0` · `SidePaneSlot.tsx:45` `mounted`) — 다시 열면 새 본문이 `content === false`로 시작해 `waited`가 초기값으로 참이다.
+  - `RightPanelFrame.tsx:173-or2`(`!top` 항): `top`이 없으면 활성 층 ref가 비어 초점 대상이 없다.
+  - round 60 `:273-and1`(`!active` 항): `outgoing`은 키가 바뀐 커밋에서만 이전 항목으로 정해져 그 키는 현재 `key`와 다르다 — `outgoing === id`이면 이미 `!active`다.
+  - round 60 `:117-and2`(`current` 항): `current`가 거짓인 커밋은 세션·종류·하네스가 바뀐 커밋이고, 같은 layout 단계의 `switchSession`이 그리기 전에 다시 렌더한다 — 그려지는 프레임은 같다.
+- round 60 경계 ① 분류: `:274` 항 중 닫는 중 보임에만 닿는 효과는 경계 ①(D-037)이다. 같은 항(`:274-and2` = RV-exit-term)의 깊이 이동 효과는 신규 `EP-5 the outgoing layer exits visibly once …`가 red로 잡는다.
+- round 60 `:166` 두 항(검색이 열린 동안 확대 · 검색 닫기)은 INDEX 후보 행 “0332 verify 5 (확장)”의 `:165` 부분이다. 신규 두 좌표(`EP-10 expanding while search stays open keeps the expansion` · `EP-10 closing search keeps the expansion`)는 지금 동작(새 검색을 여는 순간에만 반응)을 잠근 것이고 “검색 시” 해석을 정하지 않는다 — 후보 행은 그대로 둔다.
+- ΔV11 diff 밖 항: 같은 실행의 훅 `:17-40`(EP-14 ②′ 기존 코드 — ΔV11이 열거하거나 바꾸지 않음) 9항도 돌렸다. `동치` 6(`:23-or2` · `:26-or3` · `:29-ternary1` · `:34-ternary1` · `:39-or3` · `:39-and5` — 축소 모션 경로가 같거나 정리 함수가 옛 rAF·타이머를 취소한다). green 3(`:26-if1` · `:26-or2` · `:29-spread3`)은 정착 뒤 200ms 타이머가 같은 값 상태를 계속 다시 쓰는 형태라 관측 출력이 같다 — 확장(창 밖) 보고만.
+- 검산: 선택 증거 13(M1~M11, M3·M6 두 자리) · 인용 변이 1(X5-viewer) · 새 oracle 1(Electron `open-content-order` — M1 red) · sweep 79(§10 자리 10 + 규칙 칸 분기 11 + 항 변이 58 = round 60 17 · ΔV11 41) = 표 행 94(겹침 — 자리·분기의 기본 변이는 등록 변이·항 변이 행이 겸한다: ① M3-slot · ② M3-frame · ③④⑤ M1 자리별 · ⑥ M4 · ⑦ M5 · ⑧ M1 Electron · ⓐ (a) M9 (b)(c) M2 (d) M7 (e) `:43-if1` (f) M10 · `:46-if1` (g) M8-deps · ⓑ (i) M11 (ii) `:20-and3` (iii)(iv) M6). 재실행 28은 표 행 밖(④ 하한).
+- 덮개 회귀: 장치 교체 없음. `RightPanelFrame.transition.test.ts`의 화면 mock이 null 대신 props를 기록하고 선택적으로 닫기 버튼을 그린다 — 기본값(버튼 없음)에서 기존 케이스 입력은 그대로다.
+- 남긴 항목: 없음.
+
+### Product/UX 파생 검토
+- 열기: 상자가 바로 움직이고(첫 움직임 일반 49.7ms · 축소 2.4ms — 기록만, 경계 ⑤) 그동안 내용 영역 정중앙에 `ArcSpinner`(`role="status"` · `common.loading`)가 보인다. 실측 중심 오차 0px.
+- 초점: 열기 초점은 층·닫기 버튼이 실제로 생긴 커밋에서 간다 — 스피너가 초점을 가져가지 않는다. 세션 교체로 열린 패널은 초점을 옮기지 않는다(기존 동작, 이번에 좌표).
+- 닫는 중 다시 열기는 스피너 없이 내용을 그대로 쓴다(D-038). 완전히 닫힌 뒤 다시 열면 다시 스피너 뒤 등장이다.
+- 스크린 리더: 스피너는 `role="status"`라 열 때마다 “불러오는 중”이 한 번 읽힐 수 있다 — 두 프레임 만에 사라지는 상태라 읽기 전에 빠질 수도 있다. 최소 표시 시간 없음은 경계 ⑥ 그대로다.
+
+### 놓친 잠재 문제 + 대응
+| 발견 | 분류 | 처리 |
+|---|---|---|
+| 내용 상태를 전환 상태 객체 안에 두면 내용 갱신이 정착 타이머를 다시 건다(정착이 200ms 넘게 밀림) | 구현 세부 | `content`를 별도 상태로 두고 위상 `closed`에서 렌더 중 내린다 |
+| 프레임 초점 effect는 층이 늦게 붙으면 빈 층에서 돈다 | 구현 세부(§30-F가 전제) | 두 번째 layout effect가 `content` 거짓→참 커밋에서 `focusLayer`를 부른다 |
+| `DetailSidePane`의 셸 마운트 초점은 스피너 동안 닫기 버튼이 없어 실패한다 | 구현 세부(M5가 흉내 내던 지금 코드) | 본문 안 `FocusOnMount` |
+| 렌더 중 같은 값 setState는 실제 React에서 무한 재렌더지만 가짜 DOM은 버린다 | 하네스 한계 | 해당 가드 항(`SidePaneBody.tsx:15` · 훅 `:43`)은 Electron ⑧ · 가짜 DOM 좌표가 잡는다(훅 `:43-and3`는 넓은 oracle에서 red 11) |
+| 열기 뒤 바로 내용을 찾던 기존 테스트 | 구현 세부(§30-F test 행) | 프레임 흘림을 더함 — `backgroundDetail.render` · `schedulesScreen.detail` · `ExtensionsCatalogView.interaction`. 게이트를 끄는 테스트 전용 경로 없음 |
+| `SidePaneBody.tsx`가 문맥과 컴포넌트를 함께 내보내 lint 경고 1(`react-refresh/only-export-components`) | 구현 세부(§30-F가 한 파일로 정함) | 경고로 둔다 — error 0 |
+
+### 설계 대비 명시적 차이
+- ⓐ (g) 좌표를 `entrypoints.interaction.test.ts`가 아니라 `RightPanelFrame.transition.test.ts`에 두었다 — entrypoints 하네스는 열림·축소 모션을 항상 참으로 mock해 닫힘→열기 순서를 만들 수 없다. 프레임 밖 원점 버튼은 같은 파일에서 트리로 만들었다. 만료·공유·재진입·무효화 축: 해당 없음(같은 프레임 · 같은 store · 같은 effect를 실행한다).
+- M8을 원문대로 심으면 `동치`다(위). 같은 실수를 첫 초점 effect에 심은 M8-deps가 (g) 둘째 단언을 red로 만든다.
+- 스피너는 본문 요소를 바꾸지 않고 안정된 본문 `div` 안에 들어간다 — 같은 요소에 등장 클래스가 나중에 붙어야 (iii) 전환이 재생된다. 만료·공유·재진입·무효화 축: 해당 없음(요소 수명 = 본문 수명).
+- M5는 두 군데 편집이라 `mutate.py` 대신 손으로 심고 원복했다(diff 동일 확인).
+
+### 구현 보고
+| 항목 | 내용 |
+|---|---|
+| 변경 파일 | 제품: `shared/hooks/useSidePaneOpenTransition.ts` · 신규 `shared/ui/SidePaneBody.tsx` · `shared/ui/{ResizableSidePane,SidePaneSlot,DetailSidePane}.tsx` · `features/chat/components/rightpanel/RightPanelFrame.tsx`. 테스트: 수정 `RightPanelFrame.transition.test.ts` · `SidePaneSlot.interaction.test.ts` · `backgroundDetail.render.test.ts` · `schedulesScreen.detail.test.ts` · `ExtensionsCatalogView.interaction.test.ts`, 신규 `SidePaneBody.render.test.ts` · `ArtifactsView.open.test.ts`. scripts: `scripts/right-panel/probe.tsx` · `scripts/check-right-panel.mjs`. 문서: `docs/arch/frontend/design-components.md`(`ArcSpinner` · `DetailSidePane` · `SidePaneHost` · `SidePaneSlot` · `ResizableSidePane` 행 + 새 `SidePaneBody` 행). spec·결과 `impl-r6/` |
+| 실행 명령 | `app/AGENTS.md` 로컬 확인 목록 전부 + `xvfb-run -a node scripts/check-right-panel.mjs` · `npm rebuild better-sqlite3`(Node ABI) 뒤 파일 필터 없는 vitest |
+| 관측한 게이트 산출 | 가드 6종 exit 0(product-naming 2,986파일 · test-budgets 18 real-git · compositor 발견 4 = 허용 4 · ui-thread OK · doc-inventory OK · migrations OK) · lint 0 error · 20 warning(r5 19 + `SidePaneBody.tsx:7` 1) · typecheck `error TS` 0 · vitest 1,215파일(1 failed · 1,210 passed · 4 skipped) · 13,749케이스(8 failed · 13,729 passed · 1 expected fail · 11 skipped) · unhandled 1 — 전부 `claude-input.cli.integration.test.ts`(root 권한 거부 서명 · r5와 같은 집합 · 이번 diff 밖) · `node --test` 1,298/1,298 · build exit 0 · smoke-hosts OK · smoke-preload OK(키 7) · Electron `check-right-panel.mjs` exit 0(새 행 포함 전 행 두 모드 `ok:true`) |
+| 추가·수정 테스트의 subtree 규칙 | 7파일 — `check-test-budgets` OK · unit 풀 가드 위반 0(전체 실행) · 시간은 가짜 시계(`dom.frame`·`dom.advance`) · `ResizeObserver`는 `vi.stubGlobal`(파일 `afterEach`의 `vi.unstubAllGlobals`) · 자식 프로세스·git·SQLite 없음 |
+| V-pair 자기확인 | `SELF_PASS`: VP-42(①④⑤⑧) · VP-43(ⓐ 7) · VP-44(ⓑ 4) · VP-45(①②③⑥⑦) · VP-20(D-14) · VP-05(round 60 EP-5 ②) — 위 좌표. REGRESSION VP-29 · VP-41 · VP-10 · VP-17·VP-32는 기존 좌표·Electron 행이 전 행 통과 |
+| AC 자기보고와 합계 | AC35 ✅(⑧ · ⓐ ⓑ · ①~⑦) · AC14 ✅(D-14) · AC5 ✅(round 60 EP-5 ② · 뜻 D-037). 이번 범위 ✅ 3 · ⚠️ 0 · ❌ 0 = 총 3. 분모 변경: AC 34 → 35(ΔV11 AC35). 전체 합계는 verify 판정을 따른다 |
+| 대상 커밋 | `(r6 구현 — 좌표는 INDEX)` |
+
+### Review Signals — 사실만
+- 라운드 6 · impl 턴 `r6`(Claude — 사용자 요구 변경 ΔV11 구현 + verify 5 FAIL 정정).
+- 같은 축: round 60 항 변이 green 8 중 6은 “운반 값·분기 입력이 없다” 축(verify 3~5와 같음)이었고 입력을 더해 닫았다. 2는 `동치`.
+- 하네스 한계: 가짜 DOM의 `useState`는 같은 값을 버려 렌더 중 무한 재렌더를 재현하지 않는다 — 실제 React와 다른 지점이라 그 형태는 Electron만 본다.
+- 환경: root 컨테이너 Claude CLI 실패(같은 서명) · Electron 바이너리 있음.
 
 ## [검증자 기입] 파생 이슈
 

@@ -1,8 +1,9 @@
 // 0332 AC16 · EP-14: the shared right-pane slot opens from zero width, keeps its content while
 // closing, plays an entry for a new item while open, and skips motion when reduced.
-import { createElement } from 'react'
+import { createElement, type ComponentProps } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { installFakeDom, type FakeDom } from './renderHarness.testfixture'
+import { ResizableSidePane } from './ResizableSidePane'
 import { SidePaneHost } from './SidePaneHost'
 
 vi.mock('react', async (original) => ({
@@ -137,4 +138,52 @@ it('follows the measured content width', () => {
   for (const observer of observers) observer()
   dom.frame()
   expect(slot()).toMatchObject({ phase: 'open', width: 512 })
+})
+
+// 0332 ΔV11 · EP-29 ①: the slot hands its `content` signal to the pane body. A real resizable pane
+// shows the shared spinner while the slot opens, then its body two frames after the box moves.
+const renderPane = (open: boolean): void =>
+  dom.render(
+    createElement(
+      SidePaneHost,
+      {
+        pane: open
+          ? createElement(
+              ResizableSidePane,
+              { expanded: false, lifecycleKey: 'a', width: 432 } as ComponentProps<
+                typeof ResizableSidePane
+              >,
+              createElement('p', { 'data-pane-body': '' }, 'body')
+            )
+          : null,
+        paneKey: open ? 'a' : undefined
+      },
+      createElement('main', null, 'list')
+    )
+  )
+const loading = (): number => dom.queryAll('[data-side-pane-loading]').length
+const body = (): number => dom.queryAll('[data-pane-body]').length
+
+it('EP-29 slot gates a resizable pane', () => {
+  renderPane(false)
+  renderPane(true)
+  expect(loading()).toBe(1)
+  expect(body()).toBe(0)
+  dom.frame()
+  expect(slot()).toMatchObject({ phase: 'opening', width: 432 })
+  expect(loading()).toBe(1)
+  expect(body()).toBe(0)
+  dom.frame()
+  expect(body()).toBe(0)
+  dom.frame()
+  expect(body()).toBe(1)
+  expect(loading()).toBe(0)
+  const wrapper = dom.query('[data-pane-body]')!.parent!
+  expect(String(wrapper.props.className)).toContain('motion-safe:animate-surface-in')
+})
+
+it('EP-29 (a) mounts open with content', () => {
+  renderPane(true)
+  expect(body()).toBe(1)
+  expect(loading()).toBe(0)
 })

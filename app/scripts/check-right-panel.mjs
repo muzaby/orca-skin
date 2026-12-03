@@ -10,6 +10,7 @@ export const requiredMeasurements = [
   'pairedWidth-close',
   'pairedWidth-reverse',
   'pairedWidth-reopen',
+  'open-content-order',
   'depth-interrupt',
   'depth-forward',
   'depth-back',

@@ -1,0 +1,7 @@
+id	결과	exit	요약
+M1-①	red (기대 일치)	1	vitest 1 failed | 7 passed (8)
+M1-③	red (기대 일치)	1	vitest 6 failed | 14 passed (20)
+M1-④s	red (기대 일치)	1	vitest 1 failed | 13 passed (14)
+M1-④e	red (기대 일치)	1	vitest 1 failed | 20 passed (21)
+M1-⑤	red (기대 일치)	1	vitest 1 failed (1)
+# 원복 확인: 모든 파일 원문 그대로

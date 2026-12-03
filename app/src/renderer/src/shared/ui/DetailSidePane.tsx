@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { useI18n } from '../i18n'
 import { PanelCloseButton, PanelExpandButton } from './PanelControls'
 import { ResizableSidePane } from './ResizableSidePane'
@@ -20,7 +20,8 @@ interface DetailSidePaneProps {
 }
 
 // 카탈로그 화면의 우측 상세 패널 — 크기 조절·펼치기·닫기·Esc. 가장 가까운
-// `data-side-pane-host` 가 펼침을 받는다. 열리면 닫기 버튼에 초점이 간다.
+// `data-side-pane-host` 가 펼침을 받는다. 열리면 닫기 버튼에 초점이 간다 — 셸이 아니라 본문이
+// 마운트될 때다(열기 중 본문은 스피너 뒤에 늦게 붙는다, 0332 D-038 · EP-29 ⑦).
 export function DetailSidePane({
   lifecycleKey,
   title,
@@ -35,9 +36,6 @@ export function DetailSidePane({
 }: DetailSidePaneProps): React.JSX.Element {
   const { tr } = useI18n()
   const closeRef = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    closeRef.current?.focus({ preventScroll: true })
-  }, [])
   return (
     <ResizableSidePane
       expanded={expanded}
@@ -76,8 +74,16 @@ export function DetailSidePane({
           />
           <PanelCloseButton ref={closeRef} data-behavior={`${behavior}:close`} onClick={onClose} />
         </header>
+        <FocusOnMount target={closeRef} />
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto scroll-surface px-5">{children}</div>
       </section>
     </ResizableSidePane>
   )
+}
+
+function FocusOnMount({ target }: { target: RefObject<HTMLElement | null> }): null {
+  useEffect(() => {
+    target.current?.focus({ preventScroll: true })
+  }, [target])
+  return null
 }

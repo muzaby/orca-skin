@@ -319,6 +319,8 @@ it.each([
   mount('legacy', start)
   const origin = card()
   dom.click(origin)
+  // Opening a closed panel mounts its layer two frames after the box starts moving (0332 D-038).
+  for (let i = 0; i < 3; i += 1) dom.frame()
   expect(stack()).toEqual([underlay, 'detail:subagent'])
   expectBackCount(1)
   dom.key('Escape')

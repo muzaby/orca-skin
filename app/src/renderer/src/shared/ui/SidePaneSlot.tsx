@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { useSidePaneOpenTransition } from '../hooks/useSidePaneOpenTransition'
+import { SidePaneContentContext } from './SidePaneBody'
 
 interface SidePaneSlotProps {
   /** 패널 내용 — `null`이면 닫는다. */
@@ -23,7 +24,7 @@ interface Retained {
 export function SidePaneSlot({ children, contentKey }: SidePaneSlotProps): React.JSX.Element {
   const open = children !== null && children !== undefined
   const reduced = useReducedMotion()
-  const { displayed, phase } = useSidePaneOpenTransition(open, reduced)
+  const { displayed, phase, content } = useSidePaneOpenTransition(open, reduced)
   const [retained, setRetained] = useState<Retained>(() => ({
     open,
     node: open ? children : null,
@@ -78,7 +79,9 @@ export function SidePaneSlot({ children, contentKey }: SidePaneSlotProps): React
               (open && key !== openedKey ? 'motion-safe:animate-surface-in' : '')
             }
           >
-            {node}
+            <SidePaneContentContext.Provider value={content}>
+              {node}
+            </SidePaneContentContext.Provider>
           </div>
         </div>
       )}

@@ -136,6 +136,10 @@ afterEach(async () => {
 const flush = async (): Promise<void> => {
   for (let i = 0; i < 30; i++) await Promise.resolve()
   dom.act(() => {})
+  // An opening detail pane mounts its body two frames after the box starts moving (0332 D-038).
+  for (let i = 0; i < 3; i++) dom.frame()
+  for (let i = 0; i < 30; i++) await Promise.resolve()
+  dom.act(() => {})
 }
 const tab = (index: number): void => {
   dom.click(dom.queryAll('[role="tab"]')[index])
@@ -630,6 +634,22 @@ it.each(['present', 'loading', 'failed'] as const)(
     expect(status[0].textContent).toContain('스킬')
   }
 )
+
+// 0332 ΔV11 · EP-29 ④⑦: the detail body arrives after the spinner and takes focus on its close button.
+it('EP-29 opens the detail after the spinner', async () => {
+  dom.render(createElement(ExtensionsCatalogView))
+  await flush()
+  tab(1)
+  dom.click(dom.query('[data-extensions-row="agents/review"]')!.querySelector('[aria-pressed]')!)
+  for (let i = 0; i < 30; i++) await Promise.resolve()
+  dom.act(() => {})
+  expect(dom.query('[data-side-pane-loading]')).not.toBeNull()
+  expect(dom.query('[data-extension-detail-panel="skills"]')).toBeNull()
+  for (let i = 0; i < 3; i++) dom.frame()
+  expect(dom.query('[data-side-pane-loading]')).toBeNull()
+  expect(dom.query('[data-extension-detail-panel="skills"]')).not.toBeNull()
+  expect(dom.activeElement).toBe(dom.query('[data-behavior="extension-detail:close"]'))
+})
 
 it('opens the selected skill in the shared detail side pane with its tab and item markers', async () => {
   dom.render(createElement(ExtensionsCatalogView))
