@@ -1,0 +1,25 @@
+{"id":"SC-channel.ts:585:18","file":"src/main/adapters/opencode/v1/channel.ts","old":"                  type: 'error',","new":"                  type__oo_mut: 'error',","occ":0,"oracle":"ORACLE"}
+{"id":"SC-adapter.ts:1101:24","file":"src/main/adapters/claude/adapter.ts","old":"          const event = errorEvent(classified, ctx.sessionId)","new":"          const event = (void 0)(classified, ctx.sessionId)","occ":0,"oracle":"ORACLE"}
+{"id":"SC-native-history.ts:80:15","file":"src/main/adapters/opencode/v1/native-history.ts","old":"      return { type: 'error', error: event.error }","new":"      return { type__oo_mut: 'error', error: event.error }","occ":0,"oracle":"ORACLE"}
+{"id":"SC-error-classifier.ts:59:4","file":"src/main/adapters/claude/error-classifier.ts","old":"    type: 'error',","new":"    type__oo_mut: 'error',","occ":0,"oracle":"ORACLE"}
+{"id":"SC-map.ts:124:14","file":"src/main/adapters/opencode/v1/map.ts","old":"              type: 'error',","new":"              type__oo_mut: 'error',","occ":0,"oracle":"ORACLE"}
+{"id":"SC-map.ts:159:12","file":"src/main/adapters/opencode/v1/map.ts","old":"            type: 'error',","new":"            type__oo_mut: 'error',","occ":1,"oracle":"ORACLE"}
+{"id":"SC-map.ts:832:23","file":"src/main/adapters/claude/map.ts","old":"      const terminal = errorEvent(","new":"      const terminal = (void 0)(","occ":0,"oracle":"ORACLE"}
+{"id":"SC-mock-scenarios.ts:652:11","file":"src/main/adapters/claude/mock-scenarios.ts","old":"    emit({ type: 'error', error: mockError('mock stream retryable error') })","new":"    emit({ type__oo_mut: 'error', error: mockError('mock stream retryable error') })","occ":0,"oracle":"ORACLE"}
+{"id":"SC-mock-scenarios.ts:668:11","file":"src/main/adapters/claude/mock-scenarios.ts","old":"    emit({ type: 'error', error: mockError('full scenario tool error jump') })","new":"    emit({ type__oo_mut: 'error', error: mockError('full scenario tool error jump') })","occ":0,"oracle":"ORACLE"}
+{"id":"SC-turn-coordinator.ts:304:22","file":"src/main/features/chat/turn-coordinator.ts","old":"      const clean = { type: 'error' as const, error, ...(sessionId ? { sessionId } : {}) }","new":"      const clean = { type__oo_mut: 'error' as const, error, ...(sessionId ? { sessionId } : {}) }","occ":0,"oracle":"ORACLE"}
+{"id":"SC-turn-coordinator.ts:687:14","file":"src/main/features/chat/turn-coordinator.ts","old":"              type: 'error' as const,","new":"              type__oo_mut: 'error' as const,","occ":0,"oracle":"ORACLE"}
+{"id":"SC-send.ts:79:34","file":"src/main/app/chat-turn/send.ts","old":"    sendChatEvent(event.sender, { type: 'error', error: admission.error })","new":"    sendChatEvent(event.sender, { type__oo_mut: 'error', error: admission.error })","occ":0,"oracle":"ORACLE"}
+{"id":"SC-send.ts:96:6","file":"src/main/app/chat-turn/send.ts","old":"      type: 'error',","new":"      type__oo_mut: 'error',","occ":0,"oracle":"ORACLE"}
+{"id":"SC-send.ts:114:6","file":"src/main/app/chat-turn/send.ts","old":"      type: 'error',","new":"      type__oo_mut: 'error',","occ":1,"oracle":"ORACLE"}
+{"id":"SC-send.ts:126:6","file":"src/main/app/chat-turn/send.ts","old":"      type: 'error',","new":"      type__oo_mut: 'error',","occ":2,"oracle":"ORACLE"}
+{"id":"SC-send.ts:144:6","file":"src/main/app/chat-turn/send.ts","old":"      type: 'error',","new":"      type__oo_mut: 'error',","occ":3,"oracle":"ORACLE"}
+{"id":"SC-send.ts:169:6","file":"src/main/app/chat-turn/send.ts","old":"      type: 'error',","new":"      type__oo_mut: 'error',","occ":4,"oracle":"ORACLE"}
+{"id":"SC-send.ts:189:6","file":"src/main/app/chat-turn/send.ts","old":"      type: 'error',","new":"      type__oo_mut: 'error',","occ":5,"oracle":"ORACLE"}
+{"id":"SC-send.ts:231:36","file":"src/main/app/chat-turn/send.ts","old":"      sendChatEvent(event.sender, { type: 'error', error: foreignPreparingLease() })","new":"      sendChatEvent(event.sender, { type__oo_mut: 'error', error: foreignPreparingLease() })","occ":0,"oracle":"ORACLE"}
+{"id":"SC-send.ts:284:36","file":"src/main/app/chat-turn/send.ts","old":"      sendChatEvent(event.sender, { type: 'error', error: resolution.error })","new":"      sendChatEvent(event.sender, { type__oo_mut: 'error', error: resolution.error })","occ":0,"oracle":"ORACLE"}
+{"id":"SC-send.ts:484:8","file":"src/main/app/chat-turn/send.ts","old":"        type: 'error',","new":"        type__oo_mut: 'error',","occ":0,"oracle":"ORACLE"}
+{"id":"SC-send.ts:772:6","file":"src/main/app/chat-turn/send.ts","old":"      type: 'error',","new":"      type__oo_mut: 'error',","occ":7,"oracle":"ORACLE"}
+{"id":"SC-enqueue.ts:103:6","file":"src/main/app/chat-turn/enqueue.ts","old":"      type: 'error',","new":"      type__oo_mut: 'error',","occ":0,"oracle":"ORACLE"}
+{"id":"SC-bootstrap.ts:240:10","file":"src/main/app/agent-host/bootstrap.ts","old":"          type: 'error',","new":"          type__oo_mut: 'error',","occ":0,"oracle":"ORACLE"}
+{"id":"SC-queries.ts:665:10","file":"src/main/infra/db/queries.ts","old":"          type: 'error',","new":"          type__oo_mut: 'error',","occ":0,"oracle":"ORACLE"}

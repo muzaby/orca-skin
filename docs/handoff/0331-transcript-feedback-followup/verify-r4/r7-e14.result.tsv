@@ -1,0 +1,13 @@
+id	결과	exit	요약
+R7-E14-1	green (기대 red)	0	vitest 789 passed | 3 skipped (792)
+R7-E14-2	red (기대 일치)	1	vitest 1 failed | 788 passed | 3 skipped (792)
+R7-E14-3a	green (기대 red)	0	vitest 789 passed | 3 skipped (792)
+R7-E14-3b	green (기대 red)	0	vitest 789 passed | 3 skipped (792)
+R7-E14-4	green (기대 red)	0	vitest 789 passed | 3 skipped (792)
+R7-E14-5a	red (기대 일치)	1	vitest 1 failed | 788 passed | 3 skipped (792)
+R7-E14-5b	green (기대 red)	0	vitest 789 passed | 3 skipped (792)
+R7-E14-6	red (기대 일치)	1	vitest 2 failed | 787 passed | 3 skipped (792)
+R7-E14-7	red (기대 일치)	1	vitest 3 failed | 786 passed | 3 skipped (792)
+R7-E14-8	red (기대 일치)	1	vitest 3 failed | 786 passed | 3 skipped (792)
+R7-E14-9	green (기대 red)	0	vitest 789 passed | 3 skipped (792)
+R7-E14-10	red (기대 일치)	1	vitest 2 failed | 787 passed | 3 skipped (792)

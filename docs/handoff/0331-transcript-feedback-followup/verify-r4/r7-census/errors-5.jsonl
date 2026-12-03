@@ -1,0 +1,13 @@
+{"id":"SC-native-projection.ts:35:23","file":"src/main/features/history/native-projection.ts","old":"    message.parts.push(partFromRow(row))","new":"    message.parts.push((void 0)(row))","occ":0,"oracle":"ORACLE"}
+{"id":"SC-native-projection.ts:56:17","file":"src/main/features/history/native-projection.ts","old":"    const part = partFromRow(row)","new":"    const part = (void 0)(row)","occ":0,"oracle":"ORACLE"}
+{"id":"SC-native-projection.ts:78:4","file":"src/main/features/history/native-projection.ts","old":"    localMessages(","new":"    (void 0)(","occ":0,"oracle":"ORACLE"}
+{"id":"SC-native-projection.ts:253:17","file":"src/main/features/history/native-projection.ts","old":"    const part = partFromRow(row)","new":"    const part = (void 0)(row)","occ":1,"oracle":"ORACLE"}
+{"id":"SC-native-projection.ts:299:10","file":"src/main/features/history/native-projection.ts","old":"    const isSidecar =","new":"    const (void 0) =","occ":0,"oracle":"ORACLE"}
+{"id":"SC-native-projection.ts:306:9","file":"src/main/features/history/native-projection.ts","old":"    if (!isSidecar) continue","new":"    if (!(void 0)) continue","occ":0,"oracle":"ORACLE"}
+{"id":"SC-native-projection.ts:324:4","file":"src/main/features/history/native-projection.ts","old":"    append(target, part)","new":"    (void 0)(target, part)","occ":0,"oracle":"ORACLE"}
+{"id":"SC-native-projection.ts:334:9","file":"src/main/features/history/native-projection.ts","old":"      ...localMessages(remainingOrphans).map((message) => ({","new":"      ...(void 0)(remainingOrphans).map((message) => ({","occ":0,"oracle":"ORACLE"}
+{"id":"SC-native-projection.ts:338:9","file":"src/main/features/history/native-projection.ts","old":"      ...localMessages(rows.filter(inTail), headers?.filter(inTail))","new":"      ...(void 0)(rows.filter(inTail), headers?.filter(inTail))","occ":0,"oracle":"ORACLE"}
+{"id":"SC-reader.ts:78:12","file":"src/main/features/history/reader.ts","old":"          : localMessages(","new":"          : (void 0)(","occ":0,"oracle":"ORACLE"}
+{"id":"SC-reader.ts:82:25","file":"src/main/features/history/reader.ts","old":"      const projection = projectNativeHistory(","new":"      const projection = (void 0)(","occ":0,"oracle":"ORACLE"}
+{"id":"SC-reader.ts:105:17","file":"src/main/features/history/reader.ts","old":"      messages = localMessages(rows, localHeaders)","new":"      messages = (void 0)(rows, localHeaders)","occ":0,"oracle":"ORACLE"}
+{"id":"SC-reader.ts:111:20","file":"src/main/features/history/reader.ts","old":"  } else messages = localMessages(rows, localHeaders)","new":"  } else messages = (void 0)(rows, localHeaders)","occ":0,"oracle":"ORACLE"}
