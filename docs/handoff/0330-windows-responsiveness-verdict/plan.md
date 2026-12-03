@@ -935,7 +935,51 @@ Windows 디스플레이 설정에서 모니터·해상도·Hz·배율, 한국어
 
 1단계 301 run(W1 재실행 2 · W2′/W2″ OpenCode 18 · W3′ 32 · W3 72 · W4 18 · W4′ 6 · 0326 S1~S9 153) → 1단계 결과표(H6) → verify 5(ΔV3~ΔV7) → 사용자 최종 확정(W-001) → 2단계(0325 AC19 · 0327 · 0328 · 0329 · Node 107행).
 
+## 27. ΔV8 — verify 5 D11 처리 · 추출기 셀 연결 분기 채택 (PLAN_GAP 정정)
+
+**판정: READY.** [verify 5](verify.md)의 확장 후보 D11(창 안 — ΔV5 노드)을 둘로 가른다. 실제 1단계 run이 지나는 셀 연결 분기는 채택하고, trace 형식 변형은 선언 경계로 둔다. 이행 결함 D6~D10은 기존 §24-D 칸 그대로 구현자가 입력을 더해 닫는다 — 규칙 변경 없음. 분모·판독기·잠금 무변경.
+
+### 27-A. 조사
+
+| 대상 | 관측 | 의미 |
+|---|---|---|
+| 잠긴 plan의 셀 side | `lock/plan.json` 836셀 — `pair`·`after` 두 값 | 1단계 run은 `before`·`after` 행으로 `pair` 셀에 붙는다. side 대응 분기가 판정 경로다 |
+| ratio 셀 | 6셀 · `wheel-dropped-frames`/`wheel-presented-frames` | `observe()`가 분자·분모 두 관측을 내야 판독기가 비를 계산한다 |
+| 1단계 원본 | §26-C: 큰 trace가 `Invalid string length`로 저장에 실패한 run이 있었다 · 실행표에는 시나리오별로 다른 셀이 섞인다 | 원본 없음·맞는 셀 없음 분기는 실제로 생길 수 있는 입력이다 |
+| trace 형식 | 1단계 `raw/*.json` 130개 모두 `{"traceEvents"`로 시작(앞 20바이트 검사) · 실제 발췌 `probe-min.json`이 메타·프레임·표식 형식을 고정 | 배열 형식 등 변형은 실제 입력에서 나오지 않았다 |
+
+### 27-B. 결정
+
+| ID | 결정 | 출처 | 상태 |
+|---|---|---|---|
+| W-054 (ΔV8) | **E9 셀 연결 — 채택.** ① `pair` 셀은 `before`·`after` 행 모두에, `after` 셀은 `after` 행에만 붙는다 ② 맞는 셀이 없는 행은 run·관측 0 ③ trace 파일을 못 읽으면 run은 남기고(`runRef.sha256 = ''`) trace 지표는 미생성 ④ `builds`에 sha가 없으면 `binarySha256`·`diffSha256` = `''` ⑤ ratio 셀은 분자·분모 지표를 각각 낸다 ⑥ 같은 run·지표·구간은 관측 1개 ⑦ `EventTiming` 지표의 구간 끝 = 끝 이벤트 ts | verify 5 D11 · 실제 셀·실행표(27-A) | ACTIVE |
+| W-055 (ΔV8) | **trace 형식 변형 — 선언 경계.** 배열 형식·빈 trace, `ph`·이름 메타 변형, `dur`·`frameSeqId` 없음, 같은 seq의 첫 ts, `id2` 키·pid 키, `ph` 없는 끝, 쓴 이벤트 0일 때 구간 대체는 실제 형식(`probe-min.json`·1단계 130개)에 없다. 형식이 달라지면 §24-B 선언 경계(“DevTools 내보내기 형식이 실제로 다르면 … 새 ΔV”)를 따른다 | verify 5 D11 | ACTIVE |
+
+### 27-C. Delta V
+
+| 노드 · pair | provenance | requiredness | 변경 |
+|---|---|---|---|
+| MD-07 ↔ UT-07 / VP-23 | CHANGED(ΔV8) | REQUIRED | E9 ①~⑦ 입력 + D6~D10 입력(기존 칸) |
+| AR-06 ↔ IT-06 / VP-24 | INHERITED | REGRESSION | 같은 시험 + E6 확인 값이 CLI 출력 → 판독기까지 가는 행 1 |
+| SD-03 ↔ ST-03 / VP-25 | INHERITED | NOT_REQUIRED | 무변경(verify 5 PASS) |
+
+| 자리 | 규칙 칸 | 입력 칸(UT-07) |
+|---|---|---|
+| E9 ① | `pair` 셀 ↔ `before`·`after` · `after` 셀 ↔ `after`만 | `before` 행 → `pair` 셀만 · `after` 행 → 두 셀 |
+| E9 ② | 맞는 셀 없음 → 건너뜀 | 다른 시나리오 행 1 → run 0 |
+| E9 ③ | 원본 없음 → run 유지·trace 지표 0 | `readRaw` null → run 1·`sha256 ''`·trace 관측 0 |
+| E9 ④ | builds 없음 → `''` | sha 없는 builds → 두 값 `''` |
+| E9 ⑤ | ratio → 분자·분모 | W-0330 ratio 셀 → 두 관측 |
+| E9 ⑥ | 같은 키 1개 | 같은 지표·구간 셀 둘 → 관측 1 |
+| E9 ⑦ | 타이밍 구간 끝 = 끝 이벤트 ts | keydown b 100·e 300 → 구간 100–300 |
+
+**선택 적대 증거(ΔV8).** A-E9① side 대응을 `[c.side]`로 · A-E9⑤ ratio를 `[c.metric]`로 · A-E9⑥ 중복 가드 제거.
+
+**운영 gate(ΔV8 구현 턴).** §24 운영 gate와 같다 — `node --test scripts/windows-observe.test.mjs` + 가드·lint·typecheck. 앱 소스 변경이 없으면 vitest·build는 실행 집합 대조만 한다.
+
 ## READY self-review
+
+- **ΔV8(verify 5 PLAN_GAP D11)**: W-054(셀 연결 E9 ①~⑦ 채택)·W-055(trace 형식 변형 경계). CHANGED MD-07 REQUIRED(VP-23), VP-24 REGRESSION. E9 분기마다 입력 칸. `ACTIVE 결정 ↔ AC` 대조: W-054 ↔ AC5(원자료 재계산 — 셀 연결이 틀리면 관측이 다른 셀로 간다) 충돌 0.
 
 - **ΔV7(사용자 결정)**: W-053 — 입력 방식만 정한다. 분모·규칙·V 무변경(선언 경계: IME 조합·실제 터치패드 하드웨어 경로는 이 표본으로 관측하지 않는다).
 - **ΔV6(현재 결함 — 파일럿 사전 실측)**: W-050~W-052가 §24-D E1·E3를 대체(SUPERSEDED)하고 W-047 diff를 보완. CHANGED MD-07 REQUIRED(VP-23), VP-24·25 REGRESSION. E1′·E3′ 분기마다 입력 칸. `ACTIVE 결정 ↔ AC` 대조: W-050·051 ↔ AC5(원자료에서 재계산 가능한 지표) 충돌 0.
