@@ -11,7 +11,7 @@
 | 작성자 | Claude Code (V1·ΔV3·ΔV4·ΔV6~ΔV12) · Codex (ΔV1·ΔV2·ΔV5) |
 | 일자 | 2026-11-26 · ΔV5·ΔV6 2026-11-27 · ΔV9 2026-11-29 · ΔV10·ΔV11 2026-12-02 · ΔV12 2026-12-03 |
 | 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0332 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) · 50ms 예산 이연 사용자 결정(2026-11-29, §26) |
-| 상태 | plan/DRAFT (ΔV12 — verify 4 PLAN_GAP 정정 · §29 · 실측 수치 대기) · 직전 verify/RETURN_TO_PLAN (verify 4) · 직전 impl/IMPL_DONE (r4 — verify 3 FAIL 정정 · 다음 verify 4) · 직전 verify/FAIL (verify 3) · 직전 impl/IMPL_DONE (r3 — ΔV11 구현) · 직전 plan/READY (ΔV11 — §28 · review round 58 뒤 구현) · 직전 verify/RETURN_TO_PLAN (verify 2) · 직전 impl/IMPL_DONE (r2 — ΔV10 구현) · 직전 plan/READY (ΔV10 — §27 · verify 1 PLAN_GAP 정정) · 직전 plan/READY (ΔV6~ΔV9) · ΔV7·ΔV8은 r1.5, ΔV6은 r1.6으로 구현됐다 · ΔV9(§26)는 규범 변경만 — 구현 없음, 다음은 verify · 라운드 1. 자기보고는 이력이며 독립 검증 횟수는 0이다. |
+| 상태 | plan/READY (ΔV12 — verify 4 PLAN_GAP 정정 · §29 · 다음 `handoff-review`(verify 4 리뷰 필수) → r5 구현) · 직전 verify/RETURN_TO_PLAN (verify 4) · 직전 impl/IMPL_DONE (r4 — verify 3 FAIL 정정 · 다음 verify 4) · 직전 verify/FAIL (verify 3) · 직전 impl/IMPL_DONE (r3 — ΔV11 구현) · 직전 plan/READY (ΔV11 — §28 · review round 58 뒤 구현) · 직전 verify/RETURN_TO_PLAN (verify 2) · 직전 impl/IMPL_DONE (r2 — ΔV10 구현) · 직전 plan/READY (ΔV10 — §27 · verify 1 PLAN_GAP 정정) · 직전 plan/READY (ΔV6~ΔV9) · ΔV7·ΔV8은 r1.5, ΔV6은 r1.6으로 구현됐다 · ΔV9(§26)는 규범 변경만 — 구현 없음, 다음은 verify · 라운드 1. 자기보고는 이력이며 독립 검증 횟수는 0이다. |
 | V mode | `Delta V` |
 | 기준 V | 0331 V1 + ΔV1~ΔV4 · ΔV4 설계 `4fbe492c` · 구현 근거 `98381394` |
 | 이번 V revision | `ΔV12` · verify 4 정정 — EP-18·19 자리 목록 고정 · 자리별 단일 파일 oracle(§29). 직전 `ΔV11` · verify 2 정정 — 보이는 글 판정의 줄·블록 문맥(§28). 직전 `ΔV10` · verify 1 PLAN_GAP 정정 — EP-1 자리 재열거 · 링크 정의 레이블 규칙 · 레인 로그 키 · P2 기본 스크롤(§27). 직전 `ΔV9` · AC14′의 50ms 예산을 휠 처리·컴포지터 렌더링 전환 뒤로 이연(사용자 결정, §26). 직전 `ΔV8`(§25) · `ΔV7`(§24) · `ΔV6`(§23) · `ΔV5`(§22) |
@@ -1551,18 +1551,53 @@ D-039는 §3 Decision Ledger에 있다. AC 분모 21 그대로(AC2‴ → AC2⁗
 
 ### 29-B. 실측
 
-{{MEASURE}}
+**판정: 옛 목록과 스위트 oracle로는 ⑦이 직렬 46시간을 넘고, 새 목록과 단일 파일 oracle로는 234행이 직렬 11분 8초다.** 수치는 이번 턴에 `b4c23c4d` 트리에서 쟀다.
+
+| 대상 | 측정 | 값 | 의미 |
+|---|---|---|---|
+| 옛 EP-18·19 목록 | `evidence/check-sites.mjs` | G1 미분류 9 · 목록만 20 | 목록이 코드와 어긋났다 |
+| 옛 검색 20개의 운반 줄 | `site_census.mjs --emit-mutants` · 중복 제거 | 1,112행(`src` 683 · `scripts` 429) | 행마다 기본 변이 1개 |
+| 스위트 oracle 한 행 | `src/main` 221파일 150초 · `features/chat`+`shared` 6,669케이스 3.7~5분 | 2.5~5분 | 1,112행이면 직렬 46시간 이상 |
+| `vitest related` 한 행 | `chatReducer.ts` | 57초 · 262파일 | 단일 파일의 약 30배 |
+| Electron `check-transcript-history.mjs` 한 행 | 5회 반복 · 시나리오 선택 없음 | 약 6.5분 | D-041 |
+| 새 검색 EP-18′ · EP-19′ | `site_census.mjs` | 자리 134 · 78, 미분류 0 · 목록만 0 | §29-C·D |
+| 단일 파일 oracle sweep | `mutate.py evidence/dv12/sweep.jsonl --timeout 120`, 직렬 | 234행 668초(116행 165초 · 80행 445초 · 38행 58초) | 잡음 176 · 못 잡음 58 · 원복 확인 |
+
+- 668초 중 240초는 timeout 2행이다(`history-index-queries.ts:219` · `:284` — 본문 조각 끝 `+ HISTORY_BODY_BYTES` 제거). 같은 oracle이 같은 파일의 다른 행(`:218` · `:283`)에서는 수 초 안에 red라서 잡음으로 셌다. 두 행을 빼면 한 행 평균 1.8초다.
+- `mutate.py`는 timeout 때 셸만 끝내고 vitest 워커를 남긴다(`subprocess.run(shell=True, timeout=…)`) — 위 timeout 2행 뒤 고아 워커를 손으로 정리했다. 하네스 결함이라 `handoff-review` 입력이다.
 
 ### 29-C. §10 EP-18′ (EP-18 대체 — D-11)
 
 - **술어**: 실패 발생의 정체 — 발생 ID · 소유 사용자 키 · assistant 키 · 응답 경계 · 발생 시각 — 와 그것을 만들고 나르고 복원하는 함수, 그리고 실패의 소유 입력을 정하는 응답 입력 판정(`ResponseInputs` · `responseInputs`). 범위는 `app/src` 전체(테스트·fixture 제외).
-- **검색**(저장소 루트): `{{Q18}}`
-- **분모**: {{N18}}. 목록·제외는 [`evidence/dv12/site-inventory.json`](evidence/dv12/site-inventory.json) `errors′`, 재검사는 `node docs/handoff/0331-transcript-feedback-followup/evidence/dv12/check-sites.mjs errors`(미분류 0 · 목록만 0 · 종료 0).
+- **검색**(저장소 루트): `rg -n --pcre2 -e '\b(?:failureId|ownerUserMessageKey|assistantMessageKey|responseBoundaryId|responseInputIds|occurredAt|commitTurnFailure|commitFailure|publishFailure|publishedFailure|restoreFailureTurns|restoreTurnFailures|validFailure|receiptEndsTurn|hasFailure|acknowledgedFailures|turn_failures|ResponseInputs|responseInputs|promptKey|lastCommittedKey|receivedInput)\b|turn\.failureEvent|inputs\.owner' app/src -g '!*.test.*' -g '!*.testfixture.*'`
+- **분모**: 검색 165줄 · 운반 후보 140 · 목록 134 · 제외 6 · 미분류 0 · 목록만 0. 목록·제외는 [`evidence/dv12/site-inventory.json`](evidence/dv12/site-inventory.json) `errors′`, 재검사는 `node docs/handoff/0331-transcript-feedback-followup/evidence/dv12/check-sites.mjs errors`(미분류 0 · 목록만 0 · 종료 0).
 - **줄 번호는 `b4c23c4d` 기준이다.** 구현이 줄을 옮기면 같은 검색으로 다시 세어 옮긴 자리를 대응시킨다. 검색에 새로 잡힌 줄은 목록에 더하지 않고 `[구현자 기입]`에 분류해 적는다 — §22-A "위치를 추가" 문장은 이 절이 대체한다.
 
-{{T18}}
+| 파일(`app/src/` 아래) | 자리 줄 | 운반하는 계약 | ⑦ oracle | 실측 행: 잡음 · 못 잡음 줄 |
+|---|---|---|---|---|
+| `main/adapters/claude/adapter.ts` | 996,1002,1004,1104 | Claude 오류 이벤트에 응답 입력 ID를 붙임(직전 응답 · 제출 프롬프트) | `adapter.eventbatches.test.ts` · `turn-failure.integration.test.ts` | 잡음 1 · 못 잡음 996,1002,1004 |
+| `main/adapters/claude/input-receipts.ts` | 41,51,64,165-166 | Claude 응답이 소비한 입력 집합 | `input-receipts.test.ts` · `turn-failure.integration.test.ts` | 잡음 5 · 못 잡음 0 |
+| `main/adapters/claude/map.ts` | 837 | result 오류의 응답 입력 ID | `map.test.ts` · `turn-failure.integration.test.ts` | 잡음 1 · 못 잡음 0 |
+| `main/adapters/opencode/v1/channel.ts` | 53,535 | OpenCode 수락 전후 실패의 입력 ID | `adapter.test.ts` | 잡음 1 · 못 잡음 535 |
+| `main/adapters/opencode/v1/map.ts` | 126 | OpenCode assistant 오류의 부모 입력 | `map.test.ts` · `adapter.test.ts` | 잡음 1 · 못 잡음 0 |
+| `main/app/agent-host/persistence-sender.ts` | 292-294,296,298,303,307,309,319-323 | assistant 키 선택 · `turn.failureEvent` 요청·재시도 · 영수증 필드 대조 | `persistence-sender.test.ts` | 잡음 12 · 못 잡음 293,294,298,309,322 |
+| `main/app/data-host/persistence-receiver.ts` | 125,133 | `turn.failureEvent` → writer | `turn-failure.db.test.ts` · `persistence-receiver.test.ts` | 잡음 2 · 못 잡음 0 |
+| `main/features/chat/turn-coordinator.ts` | 87-88,93-94,110,294-295,298,300,303,307,309,313-315,319-321,323,328,486,541-542,577,691-692 | 소유자 판정(`ResponseInputs`) · 발생 ID·시각 발급 · 한 번만 발행 · 영수증으로 relay | `turn-failure.integration.test.ts` · `turn-coordinator.test.ts` | 잡음 28 · 못 잡음 87,88 |
+| `main/features/history/native-projection.ts` | 57,128,131,136,326 | native 이력 위 실패 복원 · 같은 발생 ID 중복 제거 · 응답 경계 | `native-projection.test.ts` | 잡음 1 · 못 잡음 57,128,131,136 |
+| `main/features/history/writer.ts` | 307-312,317,582 | 정체 검증(`u:`/`i:` · `a:` · 시각) → DB | `writer.test.ts` · `turn-failure.db.test.ts` | 잡음 8 · 못 잡음 0 |
+| `main/infra/db/queries.ts` | 378,586,591,600,602,637-638,644,653,975 | 영수증 조회·충돌·소유 user·assistant 배치 · 보이는 메시지 술어 · native frontier | `turn-failure.db.test.ts` · `message-identity.integration.test.ts` | 잡음 10 · 못 잡음 0 |
+| `renderer/src/features/chat/harnesses/claude/transcript/ErrorCard.tsx` | 32-35 | 카드 DOM 표지 4속성 | `AssistantSegment.render.test.ts` | 잡음 0 · 못 잡음 32,33,34,35 |
+| `renderer/src/features/chat/harnesses/opencode/transcript/AssistantSegment.tsx` | 84-87 | 카드 DOM 표지 4속성 | `AssistantSegment.render.test.ts` | 잡음 0 · 못 잡음 84,85,86,87 |
+| `renderer/src/features/chat/lib/transcript/blockKeys.ts` | 88 | 블록 키 = 발생 ID | `blockKeys.test.ts` · `chatReducer.turnFailure.test.ts` | 잡음 0 · 못 잡음 88 |
+| `renderer/src/features/chat/lib/transcript/mergeKey.ts` | 6 | 병합 키 = 발생 ID | `chatReducer.turnFailure.test.ts` | 잡음 1 · 못 잡음 0 |
+| `renderer/src/features/chat/lib/transcript/turnFailures.ts` | 19-27,32,36,39-40,43,45-46,58-59,63,68,77-78 | 영수증 유효성 · 턴 종료 판정 · 복원 위치 | `chatReducer.turnFailure.test.ts` · `chatStore.commitEcho.test.ts` | 잡음 19 · 못 잡음 39,45,46,58,78 |
+| `renderer/src/features/chat/lib/workActivity.ts` | 313-314,379 | Work 실패 경계와 오류 중복 표시 | `workActivity.test.ts` · `chatReducer.turnFailure.test.ts` | 잡음 3 · 못 잡음 379 |
+| `renderer/src/features/chat/reducer/chatReducer.ts` | 517,1080,1082,1115,1538,1541-1543,1551,1560,1730,1762,1784,1803,1822-1824,1827,1829,1883 | 확인된 실패 보관(`acknowledgedFailures`) · 로드·prepend·본문 교체 뒤 복원 | `chatReducer.turnFailure.test.ts` · `chatStore.commitEcho.test.ts` | 잡음 26 · 못 잡음 1883 |
+| `renderer/src/features/chat/store/chatStore.ts` | 918 | 영수증이 활성 턴을 끝내는지 | `chatStore.commitEcho.test.ts` · `deferredBody.test.ts` | 잡음 1 · 못 잡음 0 |
+| `shared/peer-protocol.ts` | 45 | `turn.failureEvent` 요청 등록 | `peer-protocol.test.ts` · `turn-failure.db.test.ts` | 잡음 1 · 못 잡음 0 |
+| **합계 20파일** | **134** | | | **154행: 잡음 121 · 못 잡음 33** |
 
-- **제외** — `migrations/0040_turn_failures.sql` {{X18}}줄: append-only 마이그레이션이다. 내용을 바꾸면 `migrate.test.ts`의 마이그레이션 가드가 먼저 red가 되어 자리를 재지 못한다. 트리거 의미(소유 user·assistant 대조)는 `turn-failure.db.test.ts`가 실제 SQLite로 본다.
+- **제외** — `migrations/0040_turn_failures.sql` 6줄: append-only 마이그레이션이다. 내용을 바꾸면 `migrate.test.ts`의 마이그레이션 가드가 먼저 red가 되어 자리를 재지 못한다. 트리거 의미(소유 user·assistant 대조)는 `turn-failure.db.test.ts`가 실제 SQLite로 본다.
 - **DOM 표지 자리**(`ErrorCard.tsx` · `AssistantSegment.tsx`의 `data-failure-id` · `data-owner-user-message-key` · `data-assistant-message-key` · `data-occurred-at`): 지금 단위 oracle이 없다(위 실측 green). 구현자가 렌더 테스트를 만든다 — 진입점 `ErrorCard`·`AssistantSegment`, 구별 입력은 네 필드가 서로 다른 영수증, 관측은 네 속성 값. Electron `--layout`(VP-36)은 운영 gate로 남고 ⑦ oracle이 아니다.
 
 옛 그룹의 이관:
@@ -1577,12 +1612,42 @@ D-039는 §3 Decision Ledger에 있다. AC 분모 21 그대로(AC2‴ → AC2⁗
 ### 29-D. §10 EP-19′ (EP-19 대체 — D-11)
 
 - **술어**: 큰 본문을 나르는 단위·상한과 원문 덮기 — 64KiB 본문 조각(`HISTORY_BODY_BYTES` · `readDeferredParts` · `decodeHistoryBody`) · 문서 등록·분할 상한(`openDocument` · `COMPUTE_DOC_MAX_CHARS` · `MARKDOWN_DOC_SEGMENT_MAX_CHARS` · `markdownSegments`) · 워커 프레임(`createCreditWire` · `WIRE_FRAME_*` · `FrameReader`) · 커밋 상한(`MARKDOWN_COMMIT_MAX_NODES` · `markdownFrames` · `MARKDOWN_TABLE_CHUNK_ROWS`) · 원문 위치 표지(`markSourceText` · `sliceSourceParts` · `coveredLength`) · 저장 레이아웃(`rememberHistoryLayout` · `findHistoryLayout`) · 완료 표지(`data-markdown-tail-parsed`) · 검색 이동(`revealSearchRow` · `copyAcrossProseWrap`). 범위는 `app/src` 전체.
-- **검색**(저장소 루트): `{{Q19}}`
-- **분모**: {{N19}}. 목록·제외는 같은 파일 `markdown′`, 재검사는 `… check-sites.mjs markdown`.
+- **검색**(저장소 루트): `rg -n --pcre2 -e '\b(?:HISTORY_BODY_BYTES|readDeferredParts|decodeHistoryBody|openDocument|markdownSegments|MARKDOWN_DOC_SEGMENT_MAX_CHARS|COMPUTE_DOC_MAX_CHARS|MARKDOWN_COMMIT_MAX_NODES|MARKDOWN_TABLE_CHUNK_ROWS|markdownFrames|coveredLength|sliceSourceParts|markSourceText|createCreditWire|WIRE_FRAME_CHARS|WIRE_FRAME_TOKENS|FrameReader|revealSearchRow|copyAcrossProseWrap|rememberHistoryLayout|findHistoryLayout)\b|data-markdown-tail-parsed' app/src -g '!*.test.*' -g '!*.testfixture.*'`
+- **분모**: 검색 127줄 · 운반 후보 79 · 목록 78 · 제외 1 · 미분류 0 · 목록만 0. 목록·제외는 같은 파일 `markdown′`, 재검사는 `… check-sites.mjs markdown`.
 - 줄 번호 규칙은 EP-18′과 같다 — §22-B "새 자리와 제외 사유를 기록" 문장은 이 절이 대체한다.
 - EP-13′ · EP-21 · EP-22 · EP-23 자리와 같은 줄도 이 목록에 둔다. ⑦은 (파일 · 줄 · 바꾼 내용)이 같은 변이를 한 번만 돈다.
 
-{{T19}}
+| 파일(`app/src/` 아래) | 자리 줄 | 운반하는 계약 | ⑦ oracle | 실측 행: 잡음 · 못 잡음 줄 |
+|---|---|---|---|---|
+| `main/features/history/history-page.ts` | 142,160 | 본문 요청 offset·세션 검사 | `turn-page.db.test.ts` · `history-port.integration.test.ts` | 잡음 1 · 못 잡음 142 |
+| `main/infra/db/history-index-queries.ts` | 218-219,283-284 | 본문 64KiB 조각 저장 | `history-port.integration.test.ts` · `turn-page.db.test.ts` | 잡음 4 · 못 잡음 0 |
+| `main/infra/db/history-panel-queries.ts` | 70,77,100 | 본문 64KiB 조각 읽기·offset 검사 | `history-port.integration.test.ts` · `turn-page.db.test.ts` | 잡음 0 · 못 잡음 70,77,100 |
+| `renderer/src/features/chat/components/markdown/MarkdownDocument.tsx` | 125,173,270,330 | 문서 조각 등록 · 원문 위치 · 완료 표지 | `SegmentedFence.test.ts` · `MarkdownHast.fidelity.test.ts` | 잡음 4 · 못 잡음 0 |
+| `renderer/src/features/chat/components/markdown/SegmentedFence.tsx` | 74,77 | 펜스 조각 원문 위치 · 등록 | `SegmentedFence.test.ts` | 잡음 2 · 못 잡음 0 |
+| `renderer/src/features/chat/components/markdown/StreamingMarkdown.tsx` | 66,69,72 | 스트리밍 꼬리 원문 위치 | `StreamingMarkdown.fence.test.ts` · `StreamingMarkdown.cache.test.ts` | 잡음 3 · 못 잡음 0 |
+| `renderer/src/features/chat/components/markdown/WorkerMarkdownTail.tsx` | 33,61,90,150,155 | 꼬리 분할 · 등록 · 완료 표지 | `WorkerMarkdownTail.test.ts` | 잡음 4 · 못 잡음 33 |
+| `renderer/src/features/chat/components/markdown/useMarkdownRows.ts` | 33,64 | 저장 레이아웃 · 분할 | `SegmentedFence.test.ts` | 잡음 2 · 못 잡음 0 |
+| `renderer/src/features/chat/components/transcript/TranscriptViewport.tsx` | 532 | 검색 결과로 이동 | `TranscriptViewport.history-pull.test.ts` · `searchReveal.test.ts` | 잡음 1 · 못 잡음 0 |
+| `renderer/src/features/chat/lib/parts.ts` | 119 | 저장 레이아웃 조각 재사용 | `parts.test.ts` | 잡음 0 · 못 잡음 119 |
+| `renderer/src/features/chat/lib/transcript/deferredBody.ts` | 141,178 | 조각 크기 상한 · 레이아웃 기억 | `deferredBody.test.ts` | 잡음 2 · 못 잡음 0 |
+| `renderer/src/features/chat/store/chatStore.ts` | 2766 | 본문 자동 해소 진입(`readDeferredParts`) | `chatStore.commitEcho.test.ts` · `deferredBody.test.ts` | 잡음 0 · 못 잡음 2766 |
+| `renderer/src/shared/compute/client.ts` | 159,194,587,616 | 문서 등록 · 32M 용량 | `client.documents.test.ts` · `client.test.ts` | 잡음 5 · 못 잡음 0 |
+| `renderer/src/shared/compute/creditWire.ts` | 4-5,26,31-32,129,135,190,261 | 프레임 크기·토큰 상한 · 읽기 | `creditWire.test.ts` | 잡음 7 · 못 잡음 26,129,135 |
+| `renderer/src/shared/compute/creditWorkerPort.ts` | 7-8,13,17 | 프레임 전송이 필요한 메시지 판정 | `creditWire.test.ts` | 잡음 2 · 못 잡음 7,13 |
+| `renderer/src/shared/compute/limits.ts` | 24-25,27,37 | 상한 상수 4개 | `markdownSegments.test.ts` · `MarkdownHast.test.ts` · `client.documents.test.ts` | 잡음 4 · 못 잡음 0 |
+| `renderer/src/shared/compute/worker/compute.worker.ts` | 13 | 계산 워커 wire | `client.lanes.test.ts` | 잡음 1 · 못 잡음 0 |
+| `renderer/src/shared/compute/worker/handler.ts` | 25 | 본문 디코드 레인 | `handler.test.ts` · `historyBody.test.ts` | 잡음 0 · 못 잡음 25 |
+| `renderer/src/shared/compute/worker/historyBody.ts` | 12,41,46,64 | 워커 본문 디코더 상한 | `historyBody.test.ts` | 잡음 2 · 못 잡음 41,46 |
+| `renderer/src/shared/compute/worker/markdown.worker.ts` | 42,45 | Markdown 워커 wire · 큰 응답 프레임 | `creditWire.test.ts` · `client.lanes.test.ts` | 잡음 2 · 못 잡음 0 |
+| `renderer/src/shared/compute/worker/markdownDefinitions.ts` | 24,47 | 분할 문서의 정의·각주 색인 조건 | `markdownDefinitions.test.ts` | 잡음 0 · 못 잡음 24,47 |
+| `renderer/src/shared/markdown/markdownDocumentBlocks.ts` | 48 | 표 행 묶음 상한 | `markdownDocumentBlocks.test.ts` | 잡음 1 · 못 잡음 0 |
+| `renderer/src/shared/markdown/markdownSegments.ts` | 43,49,69,71-72 | 8M 분할 · 펜스 분할 | `markdownSegments.test.ts` | 잡음 3 · 못 잡음 43,49 |
+| `renderer/src/shared/ui/markdown/Markdown.tsx` | 39 | 원문 위치 표지 | `Markdown.render.test.ts` | 잡음 1 · 못 잡음 0 |
+| `renderer/src/shared/ui/markdown/MarkdownHast.tsx` | 61,91,267-268 | 커밋 노드 상한 · 원문 위치 · 프레임 크기 | `MarkdownHast.test.ts` | 잡음 0 · 못 잡음 61,91,267,268 |
+| `renderer/src/shared/ui/markdown/markdownComponents.tsx` | 189 | 코드 블록 원문 위치 표지 | `Markdown.render.test.ts` · `MarkdownHast.test.ts` | 잡음 1 · 못 잡음 0 |
+| `renderer/src/shared/ui/markdown/sourceParts.ts` | 145 | 원문 위치 표지 | `Markdown.render.test.ts` · `MarkdownHast.test.ts` | 잡음 1 · 못 잡음 0 |
+| `shared/history-page.ts` | 11,153,164,177 | 64KiB 상수 · base64 상한 스키마 | `historyBody.test.ts` · `session-load.test.ts` · `turn-page.db.test.ts` | 잡음 2 · 못 잡음 153,164 |
+| **합계 28파일** | **78** | | | **80행: 잡음 55 · 못 잡음 25** |
 
 - **제외** — `useComputeDocument.ts:22`: 우측 패널·코드 보기 문서의 등록이다. transcript 본문 경로가 아니다(0332 범위).
 
@@ -1615,7 +1680,7 @@ D-039는 §3 Decision Ledger에 있다. AC 분모 21 그대로(AC2‴ → AC2⁗
 ### 29-G. 인계
 
 - 다음은 `handoff-review`다(verify 4 리뷰 필수 — F 1 → 8). 그 뒤 r5 구현.
-- r5 범위: V4-D12~D18(이행 22행) · EP-18′·EP-19′ 못 잡음 자리(§29-B) · DOM 표지 렌더 테스트. 제품 코드 변경은 필요할 때만이다 — 대부분 입력·단언 추가다.
+- r5 범위: V4-D12~D18(이행 22행) · EP-18′·EP-19′ 못 잡음 58행(§29-C·D 표의 `못 잡음` 줄) · DOM 표지 렌더 테스트. 제품 코드 변경은 필요할 때만이다 — 대부분 입력·단언 추가다.
 - r5 sweep: `evidence/dv12/sweep.jsonl` 전부(`S/N`) + verify 4 ⑦ 잔여(§29-E 규칙). spec·결과는 `impl-r5/`.
 - 운영 gate: §7-A + §23-F. Electron 실기(`check-transcript-history.mjs` · 선택 · `--layout`)를 적는다.
 
@@ -1624,7 +1689,7 @@ D-039는 §3 Decision Ledger에 있다. AC 분모 21 그대로(AC2‴ → AC2⁗
 - Decision: D-040 신규(사용자 요구 2026-12-03 · 설계자 해법) · D-041 OPEN(Electron 시나리오 선택 실행 모드 — 사용자 결정 대기). 사용자 결정 변경 없음 · `ACTIVE 결정 ↔ AC` 대조는 갱신 메모 ΔV12 줄 — 충돌 0.
 - 조건절 재해석: 사용자 문장 "1시간 안팎도 과하다"를 상한 수치로 바꾸지 않았다 — 수치 상한은 지침 문제라 `handoff-review`에서 사용자에게 묻는다. 이 plan은 실측 시간만 적는다.
 - 동결 뒤 정정: 새 열거 항목의 출처는 verify 4 D-11(plan 내부 정합)이다. 새 장치·실행 모드는 없다 — oracle 좌표(단일 파일)만 바꿨다. Electron 시나리오 선택은 새 실행 모드라 D-041로 묻는다.
-- 실측: {{SELF_MEASURE}}
+- 실측: EP-18′ 154행 잡음 121 · 못 잡음 33, EP-19′ 80행 잡음 55 · 못 잡음 25(직렬 668초 · `git status` `app/` 0줄로 원복 확인). 옛 목록 기준 1,112행 × 스위트 2.5~5분과 대조한 값은 §29-B 표다.
 - §10 분모: EP-18′ · EP-19′ 검색 둘을 `site_census.mjs`로 돌려 미분류 0 · 목록만 0(`evidence/dv12/check-sites.mjs` 종료 0). 술어는 실패 발생의 정체 · 큰 본문 단위·상한 — 해법 이름이 아니라 계약이 쓰는 식별자다. 범위는 `app/src` 전체.
 - 자리별 oracle: 자리마다 단일 파일(최대 3개)이 실재한다(`oracle-map` 생성 때 파일 존재 검사). 못 잡음 자리는 구현 의무로 넘긴다 — 좌표가 닫았다고 세지 않는다.
 - V: 유효 V `V1 + ΔV1 … ΔV12`. 노드·pair 변경 0 — VP-36~42의 §10 자리 목록만 CHANGED.

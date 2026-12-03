@@ -1,0 +1,235 @@
+id	결과	exit	요약	oracle
+E18-map.ts:126:14	red (기대 일치)	1	vitest 1 failed | 37 passed (38)	src/main/adapters/opencode/v1/map.test.ts src/main/adapters/opencode/v1/adapter.test.ts
+E18-channel.ts:53:8	red (기대 일치)	1	vitest 1 failed | 31 passed (32)	src/main/adapters/opencode/v1/adapter.test.ts
+E18-channel.ts:535:24	green (기대 red)	0	vitest 32 passed (32)	src/main/adapters/opencode/v1/adapter.test.ts
+E18-adapter.ts:996:21	green (기대 red)	0	vitest 12 passed (12)	src/main/adapters/claude/adapter.eventbatches.test.ts src/main/app/turn-failure.integration.test.ts
+E18-adapter.ts:1002:38	green (기대 red)	0	vitest 12 passed (12)	src/main/adapters/claude/adapter.eventbatches.test.ts src/main/app/turn-failure.integration.test.ts
+E18-adapter.ts:1004:22	green (기대 red)	0	vitest 12 passed (12)	src/main/adapters/claude/adapter.eventbatches.test.ts src/main/app/turn-failure.integration.test.ts
+E18-adapter.ts:1104:37	red (기대 일치)	1	vitest 2 failed | 10 passed (12)	src/main/adapters/claude/adapter.eventbatches.test.ts src/main/app/turn-failure.integration.test.ts
+E18-queries.ts:378:36	red (기대 일치)	1	vitest 8 failed (8)	src/main/app/data-host/turn-failure.db.test.ts src/main/app/message-identity.integration.test.ts
+E18-queries.ts:586:35	red (기대 일치)	1	vitest 8 failed (8)	src/main/app/data-host/turn-failure.db.test.ts src/main/app/message-identity.integration.test.ts
+E18-queries.ts:591:34	red (기대 일치)	1	vitest 1 failed | 7 passed (8)	src/main/app/data-host/turn-failure.db.test.ts src/main/app/message-identity.integration.test.ts
+E18-queries.ts:600:63	red (기대 일치)	1	vitest 8 failed (8)	src/main/app/data-host/turn-failure.db.test.ts src/main/app/message-identity.integration.test.ts
+E18-queries.ts:602:67	red (기대 일치)	1	vitest 3 failed | 5 passed (8)	src/main/app/data-host/turn-failure.db.test.ts src/main/app/message-identity.integration.test.ts
+E18-queries.ts:637:31	red (기대 일치)	1	vitest 5 failed | 3 passed (8)	src/main/app/data-host/turn-failure.db.test.ts src/main/app/message-identity.integration.test.ts
+E18-queries.ts:638:32	red (기대 일치)	1	vitest 5 failed | 3 passed (8)	src/main/app/data-host/turn-failure.db.test.ts src/main/app/message-identity.integration.test.ts
+E18-queries.ts:644:20	red (기대 일치)	1	vitest 1 failed | 7 passed (8)	src/main/app/data-host/turn-failure.db.test.ts src/main/app/message-identity.integration.test.ts
+E18-queries.ts:653:36	red (기대 일치)	1	vitest 1 failed | 7 passed (8)	src/main/app/data-host/turn-failure.db.test.ts src/main/app/message-identity.integration.test.ts
+E18-queries.ts:975:62	red (기대 일치)	1	vitest 2 failed | 6 passed (8)	src/main/app/data-host/turn-failure.db.test.ts src/main/app/message-identity.integration.test.ts
+E18-input-receipts.ts:41:10	red (기대 일치)	1	vitest 7 failed | 22 passed (29)	src/main/adapters/claude/input-receipts.test.ts src/main/app/turn-failure.integration.test.ts
+E18-input-receipts.ts:51:20	red (기대 일치)	1	vitest 1 failed | 28 passed (29)	src/main/adapters/claude/input-receipts.test.ts src/main/app/turn-failure.integration.test.ts
+E18-input-receipts.ts:64:57	red (기대 일치)	1	vitest 5 failed | 24 passed (29)	src/main/adapters/claude/input-receipts.test.ts src/main/app/turn-failure.integration.test.ts
+E18-input-receipts.ts:165:26	red (기대 일치)	1	vitest 3 failed | 26 passed (29)	src/main/adapters/claude/input-receipts.test.ts src/main/app/turn-failure.integration.test.ts
+E18-input-receipts.ts:166:9	red (기대 일치)	1	vitest 3 failed | 26 passed (29)	src/main/adapters/claude/input-receipts.test.ts src/main/app/turn-failure.integration.test.ts
+E18-map.ts:837:39	red (기대 일치)	1	vitest 2 failed | 117 passed (119)	src/main/adapters/claude/map.test.ts src/main/app/turn-failure.integration.test.ts
+E18-turn-coordinator.ts:87:10	green (기대 red)	0	vitest 99 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:88:2	green (기대 red)	0	vitest 99 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:93:9	red (기대 일치)	1	vitest 1 failed | 98 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:94:61	red (기대 일치)	1	vitest 4 failed | 95 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:110:13	red (기대 일치)	1	vitest 4 failed | 95 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:110:40	red (기대 일치)	1	vitest 4 failed | 95 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:110:64	red (기대 일치)	1	vitest 4 failed | 95 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:294:23	red (기대 일치)	1	vitest 95 failed | 4 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:295:8	red (기대 일치)	1	⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:298:10	red (기대 일치)	1	⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:300:6	red (기대 일치)	1	⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:303:14	red (기대 일치)	1	vitest 5 failed | 94 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:307:12	red (기대 일치)	1	vitest 5 failed | 94 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:307:25	red (기대 일치)	1	vitest 5 failed | 94 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:309:29	red (기대 일치)	1	vitest 5 failed | 94 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:313:10	red (기대 일치)	1	vitest 2 failed | 97 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:314:6	red (기대 일치)	1	⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:315:36	red (기대 일치)	1	vitest 5 failed | 94 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:319:10	red (기대 일치)	1	vitest 5 failed | 94 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:320:10	red (기대 일치)	1	vitest 5 failed | 94 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:321:10	red (기대 일치)	1	vitest 5 failed | 94 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:323:16	red (기대 일치)	1	vitest 1 failed | 98 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:328:56	red (기대 일치)	1	vitest 5 failed | 94 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:486:25	red (기대 일치)	1	vitest 9 failed | 90 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:541:27	red (기대 일치)	1	vitest 1 failed | 98 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:542:46	red (기대 일치)	1	vitest 1 failed | 98 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:577:45	red (기대 일치)	1	vitest 4 failed | 95 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:691:53	red (기대 일치)	1	vitest 1 failed | 98 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:692:20	red (기대 일치)	1	vitest 1 failed | 98 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-turn-coordinator.ts:692:47	red (기대 일치)	1	vitest 1 failed | 98 passed (99)	src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+E18-writer.ts:307:32	red (기대 일치)	1	vitest 9 failed | 32 passed (41)	src/main/features/history/writer.test.ts src/main/app/data-host/turn-failure.db.test.ts
+E18-writer.ts:308:15	red (기대 일치)	1	vitest 9 failed | 32 passed (41)	src/main/features/history/writer.test.ts src/main/app/data-host/turn-failure.db.test.ts
+E18-writer.ts:309:32	red (기대 일치)	1	vitest 9 failed | 32 passed (41)	src/main/features/history/writer.test.ts src/main/app/data-host/turn-failure.db.test.ts
+E18-writer.ts:310:28	red (기대 일치)	1	vitest 9 failed | 32 passed (41)	src/main/features/history/writer.test.ts src/main/app/data-host/turn-failure.db.test.ts
+E18-writer.ts:311:36	red (기대 일치)	1	vitest 9 failed | 32 passed (41)	src/main/features/history/writer.test.ts src/main/app/data-host/turn-failure.db.test.ts
+E18-writer.ts:312:14	red (기대 일치)	1	vitest 1 failed | 40 passed (41)	src/main/features/history/writer.test.ts src/main/app/data-host/turn-failure.db.test.ts
+E18-writer.ts:317:19	red (기대 일치)	1	vitest 9 failed | 32 passed (41)	src/main/features/history/writer.test.ts src/main/app/data-host/turn-failure.db.test.ts
+E18-writer.ts:582:13	red (기대 일치)	1	vitest 2 failed | 39 passed (41)	src/main/features/history/writer.test.ts src/main/app/data-host/turn-failure.db.test.ts
+E18-native-projection.ts:57:79	green (기대 red)	0	vitest 11 passed (11)	src/main/features/history/native-projection.test.ts
+E18-native-projection.ts:128:80	green (기대 red)	0	vitest 11 passed (11)	src/main/features/history/native-projection.test.ts
+E18-native-projection.ts:131:75	green (기대 red)	0	vitest 11 passed (11)	src/main/features/history/native-projection.test.ts
+E18-native-projection.ts:136:41	green (기대 red)	0	vitest 11 passed (11)	src/main/features/history/native-projection.test.ts
+E18-native-projection.ts:326:19	red (기대 일치)	1	vitest 11 failed (11)	src/main/features/history/native-projection.test.ts
+E18-persistence-sender.ts:292:14	red (기대 일치)	1	vitest 2 failed | 45 passed (47)	src/main/app/agent-host/persistence-sender.test.ts
+E18-persistence-sender.ts:293:37	green (기대 red)	0	vitest 47 passed (47)	src/main/app/agent-host/persistence-sender.test.ts
+E18-persistence-sender.ts:294:44	green (기대 red)	0	vitest 47 passed (47)	src/main/app/agent-host/persistence-sender.test.ts
+E18-persistence-sender.ts:296:12	red (기대 일치)	1	⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯	src/main/app/agent-host/persistence-sender.test.ts
+E18-persistence-sender.ts:298:34	green (기대 red)	0	vitest 47 passed (47)	src/main/app/agent-host/persistence-sender.test.ts
+E18-persistence-sender.ts:303:8	red (기대 일치)	1	vitest 4 failed | 43 passed (47)	src/main/app/agent-host/persistence-sender.test.ts
+E18-persistence-sender.ts:307:36	red (기대 일치)	1	vitest 4 failed | 43 passed (47)	src/main/app/agent-host/persistence-sender.test.ts
+E18-persistence-sender.ts:309:65	green (기대 red)	0	vitest 47 passed (47)	src/main/app/agent-host/persistence-sender.test.ts
+E18-persistence-sender.ts:319:18	red (기대 일치)	1	vitest 2 failed | 45 passed (47)	src/main/app/agent-host/persistence-sender.test.ts
+E18-persistence-sender.ts:319:40	red (기대 일치)	1	vitest 2 failed | 45 passed (47)	src/main/app/agent-host/persistence-sender.test.ts
+E18-persistence-sender.ts:320:18	red (기대 일치)	1	vitest 2 failed | 45 passed (47)	src/main/app/agent-host/persistence-sender.test.ts
+E18-persistence-sender.ts:320:41	red (기대 일치)	1	vitest 2 failed | 45 passed (47)	src/main/app/agent-host/persistence-sender.test.ts
+E18-persistence-sender.ts:321:18	red (기대 일치)	1	vitest 2 failed | 45 passed (47)	src/main/app/agent-host/persistence-sender.test.ts
+E18-persistence-sender.ts:321:42	red (기대 일치)	1	vitest 2 failed | 45 passed (47)	src/main/app/agent-host/persistence-sender.test.ts
+E18-persistence-sender.ts:322:18	green (기대 red)	0	vitest 47 passed (47)	src/main/app/agent-host/persistence-sender.test.ts
+E18-persistence-sender.ts:322:49	green (기대 red)	0	vitest 47 passed (47)	src/main/app/agent-host/persistence-sender.test.ts
+E18-persistence-sender.ts:323:18	red (기대 일치)	1	vitest 2 failed | 45 passed (47)	src/main/app/agent-host/persistence-sender.test.ts
+E18-persistence-sender.ts:323:42	red (기대 일치)	1	vitest 2 failed | 45 passed (47)	src/main/app/agent-host/persistence-sender.test.ts
+E18-persistence-receiver.ts:125:14	red (기대 일치)	1	vitest 7 failed | 13 passed (20)	src/main/app/data-host/turn-failure.db.test.ts src/main/app/data-host/persistence-receiver.test.ts
+E18-persistence-receiver.ts:133:26	red (기대 일치)	1	vitest 7 failed | 13 passed (20)	src/main/app/data-host/turn-failure.db.test.ts src/main/app/data-host/persistence-receiver.test.ts
+E18-blockKeys.ts:88:55	green (기대 red)	0	vitest 29 passed (29)	src/renderer/src/features/chat/lib/transcript/blockKeys.test.ts src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts
+E18-mergeKey.ts:6:53	red (기대 일치)	1	vitest 1 failed | 7 passed (8)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts
+E18-turnFailures.ts:19:14	red (기대 일치)	1	vitest 9 failed | 6 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:20:33	red (기대 일치)	1	vitest 9 failed | 6 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:21:12	red (기대 일치)	1	vitest 9 failed | 6 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:22:13	red (기대 일치)	1	vitest 9 failed | 6 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:23:14	red (기대 일치)	1	vitest 3 failed | 12 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:24:12	red (기대 일치)	1	vitest 9 failed | 6 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:25:12	red (기대 일치)	1	vitest 9 failed | 6 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:26:12	red (기대 일치)	1	vitest 9 failed | 6 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:27:12	red (기대 일치)	1	vitest 9 failed | 6 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:32:77	red (기대 일치)	1	vitest 2 failed | 13 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:36:7	red (기대 일치)	1	vitest 9 failed | 6 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:39:10	red (기대 일치)	1	vitest 9 failed | 6 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:39:43	green (기대 red)	0	vitest 15 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:40:42	red (기대 일치)	1	vitest 7 failed | 8 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:43:51	red (기대 일치)	1	vitest 7 failed | 8 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:45:64	green (기대 red)	0	vitest 15 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:46:59	green (기대 red)	0	vitest 15 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:46:89	green (기대 red)	0	vitest 15 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:58:47	green (기대 red)	0	vitest 15 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:59:71	red (기대 일치)	1	vitest 8 failed | 7 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:63:75	red (기대 일치)	1	vitest 2 failed | 13 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:68:8	red (기대 일치)	1	vitest 2 failed | 13 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:68:46	red (기대 일치)	1	vitest 2 failed | 13 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:77:20	red (기대 일치)	1	vitest 6 failed | 9 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-turnFailures.ts:78:27	green (기대 red)	0	vitest 15 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-workActivity.ts:313:18	red (기대 일치)	1	vitest 1 failed | 55 passed (56)	src/renderer/src/features/chat/lib/workActivity.test.ts src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts
+E18-workActivity.ts:313:67	red (기대 일치)	1	vitest 1 failed | 55 passed (56)	src/renderer/src/features/chat/lib/workActivity.test.ts src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts
+E18-workActivity.ts:314:37	red (기대 일치)	1	vitest 2 failed | 54 passed (56)	src/renderer/src/features/chat/lib/workActivity.test.ts src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts
+E18-workActivity.ts:379:36	green (기대 red)	0	vitest 56 passed (56)	src/renderer/src/features/chat/lib/workActivity.test.ts src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts
+E18-chatStore.ts:918:21	red (기대 일치)	1	vitest 5 failed | 20 passed (25)	src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts src/renderer/src/features/chat/lib/transcript/deferredBody.test.ts
+E18-chatReducer.ts:517:2	red (기대 일치)	1	vitest 12 failed | 3 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1080:25	red (기대 일치)	1	vitest 9 failed | 6 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1082:16	red (기대 일치)	1	vitest 9 failed | 6 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1115:10	red (기대 일치)	1	vitest 1 failed | 14 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1115:46	red (기대 일치)	1	vitest 1 failed | 14 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1538:17	red (기대 일치)	1	vitest 9 failed | 6 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1538:50	red (기대 일치)	1	vitest 9 failed | 6 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1538:86	red (기대 일치)	1	vitest 3 failed | 12 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1541:18	red (기대 일치)	1	⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1541:55	red (기대 일치)	1	vitest 2 failed | 13 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1542:12	red (기대 일치)	1	vitest 9 failed | 6 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1542:48	red (기대 일치)	1	vitest 4 failed | 11 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1543:29	red (기대 일치)	1	vitest 9 failed | 6 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1551:18	red (기대 일치)	1	vitest 9 failed | 6 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1560:14	red (기대 일치)	1	vitest 4 failed | 11 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1730:8	red (기대 일치)	1	vitest 1 failed | 14 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1730:44	red (기대 일치)	1	vitest 1 failed | 14 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1762:57	red (기대 일치)	1	vitest 1 failed | 14 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1784:25	red (기대 일치)	1	vitest 2 failed | 13 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1784:68	red (기대 일치)	1	vitest 2 failed | 13 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1803:25	red (기대 일치)	1	vitest 1 failed | 14 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1822:12	red (기대 일치)	1	⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1823:16	red (기대 일치)	1	vitest 1 failed | 14 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1824:27	red (기대 일치)	1	vitest 9 failed | 6 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1827:8	red (기대 일치)	1	vitest 9 failed | 6 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1829:10	red (기대 일치)	1	vitest 9 failed | 6 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-chatReducer.ts:1883:8	green (기대 red)	0	vitest 15 passed (15)	src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+E18-AssistantSegment.tsx:84:32	green (기대 red)	0	vitest 14 passed (14)	src/renderer/src/features/chat/harnesses/opencode/transcript/AssistantSegment.render.test.ts
+E18-AssistantSegment.tsx:85:44	green (기대 red)	0	vitest 14 passed (14)	src/renderer/src/features/chat/harnesses/opencode/transcript/AssistantSegment.render.test.ts
+E18-AssistantSegment.tsx:86:43	green (기대 red)	0	vitest 14 passed (14)	src/renderer/src/features/chat/harnesses/opencode/transcript/AssistantSegment.render.test.ts
+E18-AssistantSegment.tsx:87:33	green (기대 red)	0	vitest 14 passed (14)	src/renderer/src/features/chat/harnesses/opencode/transcript/AssistantSegment.render.test.ts
+E18-peer-protocol.ts:45:3	red (기대 일치)	1	⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯	src/shared/peer-protocol.test.ts src/main/app/data-host/turn-failure.db.test.ts
+E18-ErrorCard.tsx:32:32	green (기대 red)	0	vitest 14 passed (14)	src/renderer/src/features/chat/harnesses/opencode/transcript/AssistantSegment.render.test.ts
+E18-ErrorCard.tsx:33:44	green (기대 red)	0	vitest 14 passed (14)	src/renderer/src/features/chat/harnesses/opencode/transcript/AssistantSegment.render.test.ts
+E18-ErrorCard.tsx:34:43	green (기대 red)	0	vitest 14 passed (14)	src/renderer/src/features/chat/harnesses/opencode/transcript/AssistantSegment.render.test.ts
+E18-ErrorCard.tsx:35:33	green (기대 red)	0	vitest 14 passed (14)	src/renderer/src/features/chat/harnesses/opencode/transcript/AssistantSegment.render.test.ts
+E19-history-panel-queries.ts:70:62	green (기대 red)	0	vitest 26 passed (26)	src/main/app/data-host/history-port.integration.test.ts src/main/features/history/turn-page.db.test.ts
+E19-history-panel-queries.ts:77:44	green (기대 red)	0	vitest 26 passed (26)	src/main/app/data-host/history-port.integration.test.ts src/main/features/history/turn-page.db.test.ts
+E19-history-panel-queries.ts:100:23	green (기대 red)	0	vitest 26 passed (26)	src/main/app/data-host/history-port.integration.test.ts src/main/features/history/turn-page.db.test.ts
+E19-history-index-queries.ts:218:45	red (기대 일치)	1	vitest 1 failed | 25 passed (26)	src/main/app/data-host/history-port.integration.test.ts src/main/features/history/turn-page.db.test.ts
+E19-history-index-queries.ts:219:64	red (기대 일치)	timeout	(출력 없음)	src/main/app/data-host/history-port.integration.test.ts src/main/features/history/turn-page.db.test.ts
+E19-history-index-queries.ts:283:59	red (기대 일치)	1	vitest 4 failed | 22 passed (26)	src/main/app/data-host/history-port.integration.test.ts src/main/features/history/turn-page.db.test.ts
+E19-history-index-queries.ts:284:78	red (기대 일치)	timeout	(출력 없음)	src/main/app/data-host/history-port.integration.test.ts src/main/features/history/turn-page.db.test.ts
+E19-history-page.ts:142:41	green (기대 red)	0	vitest 26 passed (26)	src/main/features/history/turn-page.db.test.ts src/main/app/data-host/history-port.integration.test.ts
+E19-history-page.ts:160:45	red (기대 일치)	1	vitest 4 failed | 22 passed (26)	src/main/features/history/turn-page.db.test.ts src/main/app/data-host/history-port.integration.test.ts
+E19-parts.ts:119:19	green (기대 red)	0	vitest 39 passed (39)	src/renderer/src/features/chat/lib/parts.test.ts
+E19-Markdown.tsx:39:10	red (기대 일치)	1	vitest 2 failed | 2 passed (4)	src/renderer/src/shared/ui/markdown/Markdown.render.test.ts
+E19-MarkdownHast.tsx:61:10	green (기대 red)	0	vitest 2 passed (2)	src/renderer/src/shared/ui/markdown/MarkdownHast.test.ts
+E19-MarkdownHast.tsx:91:22	green (기대 red)	0	vitest 2 passed (2)	src/renderer/src/shared/ui/markdown/MarkdownHast.test.ts
+E19-MarkdownHast.tsx:267:10	green (기대 red)	0	vitest 2 passed (2)	src/renderer/src/shared/ui/markdown/MarkdownHast.test.ts
+E19-MarkdownHast.tsx:268:10	green (기대 red)	0	vitest 2 passed (2)	src/renderer/src/shared/ui/markdown/MarkdownHast.test.ts
+E19-deferredBody.ts:141:18	red (기대 일치)	1	vitest 1 failed | 17 passed (18)	src/renderer/src/features/chat/lib/transcript/deferredBody.test.ts
+E19-deferredBody.ts:178:12	red (기대 일치)	1	vitest 1 failed | 17 passed (18)	src/renderer/src/features/chat/lib/transcript/deferredBody.test.ts
+E19-markdownComponents.tsx:189:18	red (기대 일치)	1	vitest 1 failed | 5 passed (6)	src/renderer/src/shared/ui/markdown/Markdown.render.test.ts src/renderer/src/shared/ui/markdown/MarkdownHast.test.ts
+E19-sourceParts.ts:145:11	red (기대 일치)	1	vitest 1 failed | 5 passed (6)	src/renderer/src/shared/ui/markdown/Markdown.render.test.ts src/renderer/src/shared/ui/markdown/MarkdownHast.test.ts
+E19-markdownDocumentBlocks.ts:48:16	red (기대 일치)	1	vitest 1 failed | 16 passed (17)	src/renderer/src/features/chat/lib/markdownDocumentBlocks.test.ts
+E19-markdownSegments.ts:43:31	green (기대 red)	0	vitest 3 passed (3)	src/renderer/src/features/chat/lib/markdownSegments.test.ts
+E19-markdownSegments.ts:49:32	green (기대 red)	0	vitest 3 passed (3)	src/renderer/src/features/chat/lib/markdownSegments.test.ts
+E19-markdownSegments.ts:69:28	red (기대 일치)	1	vitest 1 failed | 2 passed (3)	src/renderer/src/features/chat/lib/markdownSegments.test.ts
+E19-markdownSegments.ts:71:31	red (기대 일치)	1	vitest 2 failed | 1 passed (3)	src/renderer/src/features/chat/lib/markdownSegments.test.ts
+E19-markdownSegments.ts:72:24	red (기대 일치)	1	vitest 2 failed | 1 passed (3)	src/renderer/src/features/chat/lib/markdownSegments.test.ts
+E19-client.ts:159:4	red (기대 일치)	1	vitest 12 failed | 55 passed (67)	src/renderer/src/shared/compute/client.documents.test.ts src/renderer/src/shared/compute/client.test.ts
+E19-client.ts:159:54	red (기대 일치)	1	vitest 12 failed | 55 passed (67)	src/renderer/src/shared/compute/client.documents.test.ts src/renderer/src/shared/compute/client.test.ts
+E19-client.ts:194:39	red (기대 일치)	1	vitest 1 failed | 66 passed (67)	src/renderer/src/shared/compute/client.documents.test.ts src/renderer/src/shared/compute/client.test.ts
+E19-client.ts:587:21	red (기대 일치)	1	vitest 1 failed | 66 passed (67)	src/renderer/src/shared/compute/client.documents.test.ts src/renderer/src/shared/compute/client.test.ts
+E19-client.ts:616:4	red (기대 일치)	1	vitest 12 failed | 55 passed (67)	src/renderer/src/shared/compute/client.documents.test.ts src/renderer/src/shared/compute/client.test.ts
+E19-creditWire.ts:4:13	red (기대 일치)	1	⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯	src/renderer/src/shared/compute/creditWire.test.ts
+E19-creditWire.ts:5:13	red (기대 일치)	1	⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯	src/renderer/src/shared/compute/creditWire.test.ts
+E19-creditWire.ts:26:21	green (기대 red)	0	vitest 5 passed (5)	src/renderer/src/shared/compute/creditWire.test.ts
+E19-creditWire.ts:31:52	red (기대 일치)	1	vitest 3 failed | 2 passed (5)	src/renderer/src/shared/compute/creditWire.test.ts
+E19-creditWire.ts:32:46	red (기대 일치)	1	vitest 4 failed | 1 passed (5)	src/renderer/src/shared/compute/creditWire.test.ts
+E19-creditWire.ts:129:24	green (기대 red)	0	vitest 5 passed (5)	src/renderer/src/shared/compute/creditWire.test.ts
+E19-creditWire.ts:135:18	green (기대 red)	0	vitest 5 passed (5)	src/renderer/src/shared/compute/creditWire.test.ts
+E19-creditWire.ts:190:26	red (기대 일치)	1	vitest 1 failed | 4 passed (5)	src/renderer/src/shared/compute/creditWire.test.ts
+E19-creditWire.ts:190:63	red (기대 일치)	1	vitest 3 failed | 2 passed (5)	src/renderer/src/shared/compute/creditWire.test.ts
+E19-creditWire.ts:261:53	red (기대 일치)	1	vitest 4 failed | 1 passed (5)	src/renderer/src/shared/compute/creditWire.test.ts
+E19-compute.worker.ts:13:13	red (기대 일치)	1	vitest 1 failed | 8 passed (9)	src/renderer/src/shared/compute/client.lanes.test.ts
+E19-historyBody.ts:12:13	red (기대 일치)	1	⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯	src/renderer/src/shared/compute/worker/historyBody.test.ts
+E19-historyBody.ts:41:45	green (기대 red)	0	vitest 7 passed (7)	src/renderer/src/shared/compute/worker/historyBody.test.ts
+E19-historyBody.ts:46:44	green (기대 red)	0	vitest 7 passed (7)	src/renderer/src/shared/compute/worker/historyBody.test.ts
+E19-historyBody.ts:64:27	red (기대 일치)	1	vitest 1 failed | 6 passed (7)	src/renderer/src/shared/compute/worker/historyBody.test.ts
+E19-handler.ts:25:13	green (기대 red)	0	vitest 23 passed (23)	src/renderer/src/shared/compute/worker/handler.test.ts src/renderer/src/shared/compute/worker/historyBody.test.ts
+E19-markdownDefinitions.ts:24:21	green (기대 red)	0	vitest 1 passed (1)	src/renderer/src/shared/compute/worker/markdownDefinitions.test.ts
+E19-markdownDefinitions.ts:47:20	green (기대 red)	0	vitest 1 passed (1)	src/renderer/src/shared/compute/worker/markdownDefinitions.test.ts
+E19-markdown.worker.ts:42:62	red (기대 일치)	1	vitest 1 failed | 13 passed (14)	src/renderer/src/shared/compute/creditWire.test.ts src/renderer/src/shared/compute/client.lanes.test.ts
+E19-markdown.worker.ts:45:13	red (기대 일치)	1	vitest 3 failed | 11 passed (14)	src/renderer/src/shared/compute/creditWire.test.ts src/renderer/src/shared/compute/client.lanes.test.ts
+E19-limits.ts:24:13	red (기대 일치)	1	⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯	src/renderer/src/features/chat/lib/markdownSegments.test.ts src/renderer/src/shared/ui/markdown/MarkdownHast.test.ts src/renderer/src/shared/compute/client.documents.test.ts
+E19-limits.ts:25:13	red (기대 일치)	1	⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯	src/renderer/src/features/chat/lib/markdownSegments.test.ts src/renderer/src/shared/ui/markdown/MarkdownHast.test.ts src/renderer/src/shared/compute/client.documents.test.ts
+E19-limits.ts:27:13	red (기대 일치)	1	⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯	src/renderer/src/features/chat/lib/markdownSegments.test.ts src/renderer/src/shared/ui/markdown/MarkdownHast.test.ts src/renderer/src/shared/compute/client.documents.test.ts
+E19-limits.ts:37:13	red (기대 일치)	1	⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯	src/renderer/src/features/chat/lib/markdownSegments.test.ts src/renderer/src/shared/ui/markdown/MarkdownHast.test.ts src/renderer/src/shared/compute/client.documents.test.ts
+E19-creditWorkerPort.ts:7:70	green (기대 red)	0	vitest 5 passed (5)	src/renderer/src/shared/compute/creditWire.test.ts
+E19-creditWorkerPort.ts:8:64	red (기대 일치)	1	vitest 1 failed | 4 passed (5)	src/renderer/src/shared/compute/creditWire.test.ts
+E19-creditWorkerPort.ts:13:70	green (기대 red)	0	vitest 5 passed (5)	src/renderer/src/shared/compute/creditWire.test.ts
+E19-creditWorkerPort.ts:17:15	red (기대 일치)	1	vitest 1 failed | 4 passed (5)	src/renderer/src/shared/compute/creditWire.test.ts
+E19-chatStore.ts:2766:17	green (기대 red)	0	vitest 25 passed (25)	src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts src/renderer/src/features/chat/lib/transcript/deferredBody.test.ts
+E19-TranscriptViewport.tsx:532:17	red (기대 일치)	1	vitest 2 failed | 8 passed (10)	src/renderer/src/features/chat/components/transcript/TranscriptViewport.history-pull.test.ts src/renderer/src/features/chat/lib/transcript/viewport/searchReveal.test.ts
+E19-history-page.ts:11:13	red (기대 일치)	1	⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯	src/renderer/src/shared/compute/worker/historyBody.test.ts src/renderer/src/shared/api/transport/session-load.test.ts src/main/features/history/turn-page.db.test.ts
+E19-history-page.ts:153:21	green (기대 red)	0	vitest 62 passed (62)	src/renderer/src/shared/compute/worker/historyBody.test.ts src/renderer/src/shared/api/transport/session-load.test.ts src/main/features/history/turn-page.db.test.ts
+E19-history-page.ts:164:21	green (기대 red)	0	vitest 62 passed (62)	src/renderer/src/shared/compute/worker/historyBody.test.ts src/renderer/src/shared/api/transport/session-load.test.ts src/main/features/history/turn-page.db.test.ts
+E19-history-page.ts:177:21	red (기대 일치)	1	vitest 1 failed | 61 passed (62)	src/renderer/src/shared/compute/worker/historyBody.test.ts src/renderer/src/shared/api/transport/session-load.test.ts src/main/features/history/turn-page.db.test.ts
+E19-WorkerMarkdownTail.tsx:33:27	green (기대 red)	0	vitest 17 passed (17)	src/renderer/src/features/chat/components/markdown/WorkerMarkdownTail.test.ts
+E19-WorkerMarkdownTail.tsx:61:17	red (기대 일치)	1	vitest 1 failed | 16 passed (17)	src/renderer/src/features/chat/components/markdown/WorkerMarkdownTail.test.ts
+E19-WorkerMarkdownTail.tsx:90:23	red (기대 일치)	1	vitest 14 failed | 3 passed (17)	src/renderer/src/features/chat/components/markdown/WorkerMarkdownTail.test.ts
+E19-WorkerMarkdownTail.tsx:150:19	red (기대 일치)	1	vitest 14 failed | 3 passed (17)	src/renderer/src/features/chat/components/markdown/WorkerMarkdownTail.test.ts
+E19-WorkerMarkdownTail.tsx:155:6	red (기대 일치)	1	⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯	src/renderer/src/features/chat/components/markdown/WorkerMarkdownTail.test.ts
+E19-useMarkdownRows.ts:33:35	red (기대 일치)	1	vitest 3 failed | 3 passed (6)	src/renderer/src/features/chat/components/markdown/SegmentedFence.test.ts
+E19-useMarkdownRows.ts:64:21	red (기대 일치)	1	vitest 5 failed | 1 passed (6)	src/renderer/src/features/chat/components/markdown/SegmentedFence.test.ts
+E19-SegmentedFence.tsx:74:27	red (기대 일치)	1	vitest 4 failed | 2 passed (6)	src/renderer/src/features/chat/components/markdown/SegmentedFence.test.ts
+E19-SegmentedFence.tsx:77:23	red (기대 일치)	1	vitest 4 failed | 2 passed (6)	src/renderer/src/features/chat/components/markdown/SegmentedFence.test.ts
+E19-StreamingMarkdown.tsx:66:13	red (기대 일치)	1	vitest 1 failed | 30 passed (31)	src/renderer/src/features/chat/components/markdown/StreamingMarkdown.fence.test.ts src/renderer/src/features/chat/components/markdown/StreamingMarkdown.cache.test.ts
+E19-StreamingMarkdown.tsx:69:20	red (기대 일치)	1	vitest 16 failed | 15 passed (31)	src/renderer/src/features/chat/components/markdown/StreamingMarkdown.fence.test.ts src/renderer/src/features/chat/components/markdown/StreamingMarkdown.cache.test.ts
+E19-StreamingMarkdown.tsx:72:8	red (기대 일치)	1	vitest 4 failed | 27 passed (31)	src/renderer/src/features/chat/components/markdown/StreamingMarkdown.fence.test.ts src/renderer/src/features/chat/components/markdown/StreamingMarkdown.cache.test.ts
+E19-MarkdownDocument.tsx:125:25	red (기대 일치)	1	vitest 5 failed | 15 passed (20)	src/renderer/src/features/chat/components/markdown/SegmentedFence.test.ts src/renderer/src/features/chat/components/markdown/MarkdownHast.fidelity.test.ts
+E19-MarkdownDocument.tsx:173:10	red (기대 일치)	1	vitest 5 failed | 15 passed (20)	src/renderer/src/features/chat/components/markdown/SegmentedFence.test.ts src/renderer/src/features/chat/components/markdown/MarkdownHast.fidelity.test.ts
+E19-MarkdownDocument.tsx:270:34	red (기대 일치)	1	vitest 5 failed | 15 passed (20)	src/renderer/src/features/chat/components/markdown/SegmentedFence.test.ts src/renderer/src/features/chat/components/markdown/MarkdownHast.fidelity.test.ts
+E19-MarkdownDocument.tsx:330:6	red (기대 일치)	1	⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯	src/renderer/src/features/chat/components/markdown/SegmentedFence.test.ts src/renderer/src/features/chat/components/markdown/MarkdownHast.fidelity.test.ts

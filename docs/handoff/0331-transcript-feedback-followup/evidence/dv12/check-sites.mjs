@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 
 const cases = JSON.parse(readFileSync(new URL('./site-inventory.json', import.meta.url), 'utf8'))
-const group = process.argv[2]
+const arg = process.argv[2]
+const group = arg && (Object.hasOwn(cases, arg) ? arg : arg + '′')
 if (group && !Object.hasOwn(cases, group)) {
   throw new Error('Expected errors or markdown')
 }

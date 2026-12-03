@@ -1,0 +1,72 @@
+{
+  "errors′": [
+    {
+      "name": "EP-18′ 실패 발생의 정체·운반·복원",
+      "search": "rg -n --pcre2 -e '\\b(?:failureId|ownerUserMessageKey|assistantMessageKey|responseBoundaryId|responseInputIds|occurredAt|commitTurnFailure|commitFailure|publishFailure|publishedFailure|restoreFailureTurns|restoreTurnFailures|validFailure|receiptEndsTurn|hasFailure|acknowledgedFailures|turn_failures|ResponseInputs|responseInputs|promptKey|lastCommittedKey|receivedInput)\\b|turn\\.failureEvent|inputs\\.owner' app/src -g '!*.test.*' -g '!*.testfixture.*'",
+      "sites": {
+        "app/src/main/adapters/claude/adapter.ts": "996,1002,1004,1104",
+        "app/src/main/adapters/claude/input-receipts.ts": "41,51,64,165-166",
+        "app/src/main/adapters/claude/map.ts": "837",
+        "app/src/main/adapters/opencode/v1/channel.ts": "53,535",
+        "app/src/main/adapters/opencode/v1/map.ts": "126",
+        "app/src/main/app/agent-host/persistence-sender.ts": "292-294,296,298,303,307,309,319-323",
+        "app/src/main/app/data-host/persistence-receiver.ts": "125,133",
+        "app/src/main/features/chat/turn-coordinator.ts": "87-88,93-94,110,294-295,298,300,303,307,309,313-315,319-321,323,328,486,541-542,577,691-692",
+        "app/src/main/features/history/native-projection.ts": "57,128,131,136,326",
+        "app/src/main/features/history/writer.ts": "307-312,317,582",
+        "app/src/main/infra/db/queries.ts": "378,586,591,600,602,637-638,644,653,975",
+        "app/src/renderer/src/features/chat/harnesses/claude/transcript/ErrorCard.tsx": "32-35",
+        "app/src/renderer/src/features/chat/harnesses/opencode/transcript/AssistantSegment.tsx": "84-87",
+        "app/src/renderer/src/features/chat/lib/transcript/blockKeys.ts": "88",
+        "app/src/renderer/src/features/chat/lib/transcript/mergeKey.ts": "6",
+        "app/src/renderer/src/features/chat/lib/transcript/turnFailures.ts": "19-27,32,36,39-40,43,45-46,58-59,63,68,77-78",
+        "app/src/renderer/src/features/chat/lib/workActivity.ts": "313-314,379",
+        "app/src/renderer/src/features/chat/reducer/chatReducer.ts": "517,1080,1082,1115,1538,1541-1543,1551,1560,1730,1762,1784,1803,1822-1824,1827,1829,1883",
+        "app/src/renderer/src/features/chat/store/chatStore.ts": "918",
+        "app/src/shared/peer-protocol.ts": "45"
+      },
+      "excluded": {
+        "app/src/main/infra/db/migrations/0040_turn_failures.sql": "2,10,15,18-19,22"
+      }
+    }
+  ],
+  "markdown′": [
+    {
+      "name": "EP-19′ 큰 본문 단위·상한·원문 덮기",
+      "search": "rg -n --pcre2 -e '\\b(?:HISTORY_BODY_BYTES|readDeferredParts|decodeHistoryBody|openDocument|markdownSegments|MARKDOWN_DOC_SEGMENT_MAX_CHARS|COMPUTE_DOC_MAX_CHARS|MARKDOWN_COMMIT_MAX_NODES|MARKDOWN_TABLE_CHUNK_ROWS|markdownFrames|coveredLength|sliceSourceParts|markSourceText|createCreditWire|WIRE_FRAME_CHARS|WIRE_FRAME_TOKENS|FrameReader|revealSearchRow|copyAcrossProseWrap|rememberHistoryLayout|findHistoryLayout)\\b|data-markdown-tail-parsed' app/src -g '!*.test.*' -g '!*.testfixture.*'",
+      "sites": {
+        "app/src/main/features/history/history-page.ts": "142,160",
+        "app/src/main/infra/db/history-index-queries.ts": "218-219,283-284",
+        "app/src/main/infra/db/history-panel-queries.ts": "70,77,100",
+        "app/src/renderer/src/features/chat/components/markdown/MarkdownDocument.tsx": "125,173,270,330",
+        "app/src/renderer/src/features/chat/components/markdown/SegmentedFence.tsx": "74,77",
+        "app/src/renderer/src/features/chat/components/markdown/StreamingMarkdown.tsx": "66,69,72",
+        "app/src/renderer/src/features/chat/components/markdown/WorkerMarkdownTail.tsx": "33,61,90,150,155",
+        "app/src/renderer/src/features/chat/components/markdown/useMarkdownRows.ts": "33,64",
+        "app/src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx": "532",
+        "app/src/renderer/src/features/chat/lib/parts.ts": "119",
+        "app/src/renderer/src/features/chat/lib/transcript/deferredBody.ts": "141,178",
+        "app/src/renderer/src/features/chat/store/chatStore.ts": "2766",
+        "app/src/renderer/src/shared/compute/client.ts": "159,194,587,616",
+        "app/src/renderer/src/shared/compute/creditWire.ts": "4-5,26,31-32,129,135,190,261",
+        "app/src/renderer/src/shared/compute/creditWorkerPort.ts": "7-8,13,17",
+        "app/src/renderer/src/shared/compute/limits.ts": "24-25,27,37",
+        "app/src/renderer/src/shared/compute/worker/compute.worker.ts": "13",
+        "app/src/renderer/src/shared/compute/worker/handler.ts": "25",
+        "app/src/renderer/src/shared/compute/worker/historyBody.ts": "12,41,46,64",
+        "app/src/renderer/src/shared/compute/worker/markdown.worker.ts": "42,45",
+        "app/src/renderer/src/shared/compute/worker/markdownDefinitions.ts": "24,47",
+        "app/src/renderer/src/shared/markdown/markdownDocumentBlocks.ts": "48",
+        "app/src/renderer/src/shared/markdown/markdownSegments.ts": "43,49,69,71-72",
+        "app/src/renderer/src/shared/ui/markdown/Markdown.tsx": "39",
+        "app/src/renderer/src/shared/ui/markdown/MarkdownHast.tsx": "61,91,267-268",
+        "app/src/renderer/src/shared/ui/markdown/markdownComponents.tsx": "189",
+        "app/src/renderer/src/shared/ui/markdown/sourceParts.ts": "145",
+        "app/src/shared/history-page.ts": "11,153,164,177"
+      },
+      "excluded": {
+        "app/src/renderer/src/shared/compute/useComputeDocument.ts": "22"
+      }
+    }
+  ]
+}
