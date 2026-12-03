@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 | --- | --- |
-| 상태 | impl / **IN_PROGRESS** · r1.3(차단 재확인) · 다음 담당 Codex · V1 + ΔV1 · §19-A Windows 설치본 인수 환경 대기 |
+| 상태 | plan / **READY** · V1 + ΔV1 + ΔV2(§19-B — 경계 선언만) · 다음 r2(V1) · AC8 NSIS 설치본 GUI는 사람 실기 |
 | 설계 | Codex · 사용자 요청에 따른 새 핸드오프 |
 | 기준 트리 | `ccr-59ce68d5-h1xutf`의 `28f79eaf` |
 | 추적 | V1 설계 `8fb06d6d` → ΔV1. PR #656의 0333 리뷰 다섯 항목을 §7·§8–11에 반영했다. [리뷰 원문](https://github.com/muzaby/orca-skin/pull/656#issuecomment-7193458574) |
@@ -247,6 +247,21 @@ nav → **플러그인**의 **플러그인**·**MCP** 탭에서 한 번 바꾼 �
 
 **READY 대조.** 기존 결정 D6↔AC8, D1~5·D7↔§19 설치본 회귀(AC1~3·7~9), AR2↔IT2/E3·E6의 정상·잠금·복구·T5 입력을 확인했다. 이번 추가는 기존 V1+ΔV1의 증거 수집·작업 계획이다. 새 Decision·AC·V-pair와 구조 변경은 없다. 다음 담당은 Codex이며 Windows 설치본 증거가 채워지면 r1 자기보고와 별도로 재판정한다.
 
+### 19-B. ΔV2 — verify 1 PLAN_GAP 처리 (경계 선언 · 규범 변경만)
+
+**판정: READY.** [verify 1](verify.md)의 확장 후보 V2·V3(창 안)를 둘 다 선언 경계로 닫는다. 새 Decision·AC·V node/pair·§10 자리는 없다. 이행 결함 V1은 기존 AC1·§10 E5 그대로 구현자가 입력을 더해 닫는다.
+
+| ID | 결정 | 근거(실측) | 상태 |
+|---|---|---|---|
+| D9 (ΔV2) | **V2 — 관리형 MCP 실패 경고 토스트는 판정 대상 밖.** opencode `adapter.ts:184`의 `failed`·`needs-auth` → `reportMcpFailure` 조건은 이 계약이 잠그지 않는다 | `reportMcpFailure`는 `reportError({ level: 'warn', title: 'engineInternal' })`(`adapter.ts:37-49`)로 띄우는 진단 알림이다. AC7이 요구하는 것은 행의 실패 표시·재시도이고, 그것은 `ExtensionChoice.render.test.ts`(r1.7)가 잠근다 | ACTIVE — 경계 |
+| D10 (ΔV2) | **V3 — `managed-connections.ts:160` 재매핑 필터는 판정 대상 밖.** | OpenCode 어댑터에서 managedSource를 붙이는 곳은 `managed-connections.ts`의 `map` 출력(`:170`)과 `mapManagedMcpResources`뿐이다(`rg -n managedSource src/main/adapters/opencode/v1 -g '!*.test*'`). `map`의 입력은 `lease.mcp`의 원본 목록(`session-context.ts:543` → `adapter.ts:210`)이라 managedSource·`unregistered:` 행이 들어오는 호출자 0 | ACTIVE — 경계 |
+
+**선언 경계(§10 `실패 의미`에 더한다).** E1·E5 — 관리형 MCP 실패의 경고 토스트 발생 여부와 `map` 입력에 이미 매핑된 행이 섞이는 형태는 판정하지 않는다. verify는 그 안의 반례를 `경계`로 처리한다.
+
+`ACTIVE 결정 ↔ AC 대조`: D9 ↔ AC7(행 표시·재시도는 계속 판정 — 토스트만 경계) · D10 ↔ AC4·AC6(출처 판정·세션별 사유는 계속 판정) — 충돌 0.
+
+**Delta V.** node·pair 변경 없음. R1↔AT1·MD1↔UT1의 §10 E1·E5 실패 의미에 위 경계 두 줄만 더한다. 다음 턴은 V1 구현(r2)이다 — 이 ΔV 자체는 새 구현 의무 0.
+
 ### READY 대조
 
 리뷰의 다섯 보완 항목은 §11의 T1–T5에 대응한다. D7의 일반 메시지 보류·재시도·OFF 후 전송은 AC9에 남겼다.
@@ -444,5 +459,5 @@ r1 첫 구현이다. 실제 Claude SDK는 시작 직후 빈 MCP status를 반환
 | # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |
 |---|---|---|---|---|---|---|
 | V1 | 선택 OFF로 지운 내장 런타임 서버 대신 원래 목록을 SDK에 넘겨도 통과 — `input-resources.ts:88-and2`·`-candidate4` green | verify 1 · MD1↔UT1·R1↔AT1 / AC1 “OFF는 스키마 부재” · §10 E5 | `claudeInputResources`에 `managed:builtin:<id>: false` 입력을 주고 반환 `runtimeTools.servers`에서 그 서버 부재를 단언 | 이행 | BLOCKING | 열림 |
-| V2 | 관리형 MCP `failed`·`needs-auth` 보고 조건 5항이 잠기지 않음 — opencode `adapter.ts:184` | verify 1 · 열거 밖 | 채택(보고 조건을 AC7·§10에 넣음) 또는 경계 선언 | 확장(창 안) | PLAN_GAP | 열림 |
-| V3 | 재매핑 필터 2항이 잠기지 않음 — `managed-connections.ts:160` | verify 1 · 열거 밖 | 채택 또는 경계 선언(입력에 managedSource·`unregistered:` id가 함께 오지 않음) | 확장(창 안) | PLAN_GAP | 열림 |
+| V2 | 관리형 MCP `failed`·`needs-auth` 보고 조건 5항이 잠기지 않음 — opencode `adapter.ts:184` | verify 1 · 열거 밖 | 채택(보고 조건을 AC7·§10에 넣음) 또는 경계 선언 | 확장(창 안) | PLAN_GAP | **경계 선언(ΔV2 D9)** |
+| V3 | 재매핑 필터 2항이 잠기지 않음 — `managed-connections.ts:160` | verify 1 · 열거 밖 | 채택 또는 경계 선언(입력에 managedSource·`unregistered:` id가 함께 오지 않음) | 확장(창 안) | PLAN_GAP | **경계 선언(ΔV2 D10)** |
