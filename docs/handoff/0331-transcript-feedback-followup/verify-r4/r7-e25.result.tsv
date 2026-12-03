@@ -1,0 +1,4 @@
+id	결과	exit	요약
+R7-E25-alias	red (기대 일치)	1	node --test fail 2 · D-035 resolves the entity decoder without document (serve); D-035 resolves the entity decoder without document (build); renderer entity decoder (0331 D-035)
+R7-E25-target	red (기대 일치)	1	node --test fail 2 · D-035 resolves the entity decoder without document (serve); D-035 resolves the entity decoder without document (build); renderer entity decoder (0331 D-035)
+R7-E25-plugins	green (기대 일치)	0	node --test fail 0

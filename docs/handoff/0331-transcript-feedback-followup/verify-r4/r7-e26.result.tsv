@@ -1,0 +1,7 @@
+id	결과	exit	요약
+R7-E26-83	red (기대 일치)	1	{"e0":1,"e1":1,"malformed":true}
+R7-E26-82	green (기대 일치)	0	{"e0":26,"e1":1,"malformed":true}
+R7-E26-43	red (기대 일치)	1	{"e0":26,"e1":1,"malformed":false}
+R7-E26-43err	green (기대 일치)	0	{"e0":26,"e1":1,"malformed":true}
+R7-E26-52	red (기대 일치)	1	{"e0":26,"e1":26,"malformed":true}
+R7-E26-52err	green (기대 일치)	0	{"e0":26,"e1":1,"malformed":true}
