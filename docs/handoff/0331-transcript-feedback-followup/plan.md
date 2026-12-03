@@ -8,15 +8,15 @@
 | 항목 | 값 |
 |---|---|
 | slug | `0331-transcript-feedback-followup` |
-| 작성자 | Claude Code (V1·ΔV3·ΔV4·ΔV6~ΔV11) · Codex (ΔV1·ΔV2·ΔV5) |
-| 일자 | 2026-11-26 · ΔV5·ΔV6 2026-11-27 · ΔV9 2026-11-29 · ΔV10·ΔV11 2026-12-02 |
+| 작성자 | Claude Code (V1·ΔV3·ΔV4·ΔV6~ΔV12) · Codex (ΔV1·ΔV2·ΔV5) |
+| 일자 | 2026-11-26 · ΔV5·ΔV6 2026-11-27 · ΔV9 2026-11-29 · ΔV10·ΔV11 2026-12-02 · ΔV12 2026-12-03 |
 | 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0332 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) · 50ms 예산 이연 사용자 결정(2026-11-29, §26) |
-| 상태 | impl/IMPL_DONE (r4 — verify 3 FAIL 정정 · 다음 verify 4) · 직전 verify/FAIL (verify 3) · 직전 impl/IMPL_DONE (r3 — ΔV11 구현) · 직전 plan/READY (ΔV11 — §28 · review round 58 뒤 구현) · 직전 verify/RETURN_TO_PLAN (verify 2) · 직전 impl/IMPL_DONE (r2 — ΔV10 구현) · 직전 plan/READY (ΔV10 — §27 · verify 1 PLAN_GAP 정정) · 직전 plan/READY (ΔV6~ΔV9) · ΔV7·ΔV8은 r1.5, ΔV6은 r1.6으로 구현됐다 · ΔV9(§26)는 규범 변경만 — 구현 없음, 다음은 verify · 라운드 1. 자기보고는 이력이며 독립 검증 횟수는 0이다. |
+| 상태 | plan/DRAFT (ΔV12 — verify 4 PLAN_GAP 정정 · §29 · 실측 수치 대기) · 직전 verify/RETURN_TO_PLAN (verify 4) · 직전 impl/IMPL_DONE (r4 — verify 3 FAIL 정정 · 다음 verify 4) · 직전 verify/FAIL (verify 3) · 직전 impl/IMPL_DONE (r3 — ΔV11 구현) · 직전 plan/READY (ΔV11 — §28 · review round 58 뒤 구현) · 직전 verify/RETURN_TO_PLAN (verify 2) · 직전 impl/IMPL_DONE (r2 — ΔV10 구현) · 직전 plan/READY (ΔV10 — §27 · verify 1 PLAN_GAP 정정) · 직전 plan/READY (ΔV6~ΔV9) · ΔV7·ΔV8은 r1.5, ΔV6은 r1.6으로 구현됐다 · ΔV9(§26)는 규범 변경만 — 구현 없음, 다음은 verify · 라운드 1. 자기보고는 이력이며 독립 검증 횟수는 0이다. |
 | V mode | `Delta V` |
 | 기준 V | 0331 V1 + ΔV1~ΔV4 · ΔV4 설계 `4fbe492c` · 구현 근거 `98381394` |
-| 이번 V revision | `ΔV11` · verify 2 정정 — 보이는 글 판정의 줄·블록 문맥(§28). 직전 `ΔV10` · verify 1 PLAN_GAP 정정 — EP-1 자리 재열거 · 링크 정의 레이블 규칙 · 레인 로그 키 · P2 기본 스크롤(§27). 직전 `ΔV9` · AC14′의 50ms 예산을 휠 처리·컴포지터 렌더링 전환 뒤로 이연(사용자 결정, §26). 직전 `ΔV8`(§25) · `ΔV7`(§24) · `ΔV6`(§23) · `ΔV5`(§22) |
-| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6 + ΔV7 + ΔV8 + ΔV9 + ΔV10 + ΔV11` |
-| 기준 트리 | ΔV11: `40bfce69`(앱 = r2 `adb46e6` + 0332 r3 `4a6091e`). ΔV10: `021653a`(앱 = r1.6 + 0332 r1.7 + 0335). ΔV9: r1.6 구현(좌표 — 검증자 기입). ΔV6: `c052c301`(r1.4 통합 결과). ΔV5: `98381394`. V1의 기준은 `18b5d5f`이다. |
+| 이번 V revision | `ΔV12` · verify 4 정정 — EP-18·19 자리 목록 고정 · 자리별 단일 파일 oracle(§29). 직전 `ΔV11` · verify 2 정정 — 보이는 글 판정의 줄·블록 문맥(§28). 직전 `ΔV10` · verify 1 PLAN_GAP 정정 — EP-1 자리 재열거 · 링크 정의 레이블 규칙 · 레인 로그 키 · P2 기본 스크롤(§27). 직전 `ΔV9` · AC14′의 50ms 예산을 휠 처리·컴포지터 렌더링 전환 뒤로 이연(사용자 결정, §26). 직전 `ΔV8`(§25) · `ΔV7`(§24) · `ΔV6`(§23) · `ΔV5`(§22) |
+| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6 + ΔV7 + ΔV8 + ΔV9 + ΔV10 + ΔV11 + ΔV12` |
+| 기준 트리 | ΔV12: `b4c23c4d`(앱 = r4 `3e163a48` + 0332 진행분 — 0331 제품 코드는 r4와 같다). ΔV11: `40bfce69`(앱 = r2 `adb46e6` + 0332 r3 `4a6091e`). ΔV10: `021653a`(앱 = r1.6 + 0332 r1.7 + 0335). ΔV9: r1.6 구현(좌표 — 검증자 기입). ΔV6: `c052c301`(r1.4 통합 결과). ΔV5: `98381394`. V1의 기준은 `18b5d5f`이다. |
 
 # Part I — Product & UX Contract
 
@@ -93,6 +93,8 @@
 | D-037 | §21-B P2의 당김 열기는 그 휠 입력의 기본 스크롤을 막지 않는다 — 휠 리스너는 passive다. 당김 높이·스피너·P3~P9는 그대로 | 0335 D-001(사용자 1턴 “스크롤이 메인 스레드를 거치게 하는 모든 원인을 제거”)이 취소 가능한 휠 리스너와 `preventDefault`를 없앴고, 0335 D-009가 “0331 P2 ‘기본 스크롤 막음’ 대체(0331 재개 때 반영)”를 적었다. 최상단에서 위쪽 휠은 스크롤할 곳이 없다 | 형제 handoff 결정(0335 D-001·D-009) — 보드 비고 “재개 때 정정” | ACTIVE | §21-B P2 “그 입력의 기본 스크롤 막음” · EP-16 ① |
 | D-038 | 레인 실패 기록의 반복 억제는 직전 기록과 사건·요청 종류·사유가 모두 같고 60초 안일 때만이다 — 셋 중 하나라도 다르면 기록한다 | D-032 ③ “레인·종류·사유로 기록한다(같은 사유 연속은 1분에 1줄)”는 억제 키에 종류가 드는지 적지 않았다(verify 1 D-5). 종류가 다른 실패를 억제하면 다른 기능이 같은 사유로 실패하는 것이 로그에서 사라진다 | 설계자 (verify 1 D-5 채택, §27) | ACTIVE | D-032 ③ 보완 |
 | D-039 | 보이는 글 판정은 CommonMark 줄과 블록 문맥을 따른다 — ① 줄은 LF·CRLF·CR로 나눈다 ② 글 맨 앞 BOM 하나는 없는 것으로 본다 ③ 보이지 않는 문단 줄 뒤에 빈 줄 없이 온 `[…]:` 줄은 문단의 글이다 ④ 블록 시작(글 처음·빈 줄 뒤·코드 줄 뒤)의 들여쓴 줄(공백 4, 또는 공백 0~3 뒤 탭)은 코드 줄이라 엔티티를 풀지 않는다 — 원문에 보이는 글자가 있으면 보이는 글이다. 모르는 형태는 보이는 글이다(D-034 근거 그대로) | D-034 근거 “놓치면 … 보이는 글이 사라지지는 않는다”(§24-B)를 렌더러가 실제로 그리는 글로 맞춘다. verify 2 차등 퍼징에서 CR 레이블·들여쓴 코드 블록 엔티티가 렌더되는데 숨겨졌다(D-6·D-7·D-9). r2가 선조치한 문단 이어짐(F-1)을 규칙으로 옮긴다(D-8) | 설계자 (verify 2 D-6~D-9, §28) | ACTIVE | D-034 ① 보완 |
+| D-040 | ⑦ 변이의 oracle은 그 자리를 지나는 **단일 테스트 파일**(최대 3개)이다. 스위트 전체·`vitest related`는 ⑦ oracle로 쓰지 않는다. 단일 파일이 못 잡은 행만 스위트로 한 번 다시 돌려 "좌표가 좁다"와 "아무도 안 잠근다"를 가른다 | 사용자(2026-12-03): "설계를 어떻게 했길래 테스트를 10시간 넘게 하도록 두나? 이런식의 테스트는 허용할 수 없다" · "1시간 안팎도 과하다 왜 그렇게 오래걸리나". 실측: 스위트 oracle 한 행 3.7~5분 ↔ 단일 파일 0.8~1.9초(§29-B) | 사용자(요구) · 설계자(해법) | ACTIVE | — |
+| D-041 | verify 4 ⑦ 잔여 중 Electron oracle 행(EP-9 `--layout` 10 · 등록 변이 6)을 시나리오 하나만 1회 도는 실행 모드로 돌릴지 | `check-transcript-history.mjs`는 시나리오 선택이 없고 5회 반복이라 한 행 약 6.5분 — 새 실행 모드는 동결 뒤라 사용자 승인이 필요하다(plan SKILL §verify 뒤) | 설계자 질의(2026-12-03) | OPEN | — |
 
 ### 갱신 메모
 
@@ -112,6 +114,7 @@
 - ΔV8 추가 결정: D-035. **ΔV8 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-035↔AC21 · D-032↔AC20(유지). ΔV6 §23-F WU-0의 계기는 §25가 닫는다. AC 분모 20 → 21.
 - ΔV10 추가 결정: D-037(0335 D-001·D-009 반영) · D-038(설계자 — verify 1 D-5 채택). **ΔV10 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-034↔AC2‴(정의가 아닌 줄은 보이는 글 — “렌더되는 글은 사라지지 않는다”를 입력으로 고정) · D-003↔AC2‴(공백 입력 유지) · D-037↔AC5″·AC16(P2 기대값에서 기본 스크롤 막음만 빠짐) · D-038·D-032↔AC20(억제 키). AC 분모 21 그대로.
 - ΔV11 추가 결정: D-039(설계자 — verify 2 D-6~D-9 + 설계 실측 BOM). **ΔV11 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-039·D-034↔AC2⁗(렌더되는 글은 보임 · 정의·공백 엔티티·문단 이어진 들여쓴 엔티티는 숨김) · D-003↔AC2⁗(공백 입력 유지) · D-002↔VP-63(묶음 회귀). AC 분모 21 그대로.
+- ΔV12 추가 결정: D-040(사용자 요구 · 설계자 해법) · D-041(OPEN — 사용자 결정 대기). **ΔV12 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-040은 검증 수단(⑦ oracle)만 정하고 AC 동작 기준을 바꾸지 않는다 · D-027·D-010↔AC9″와 D-025·D-028↔AC14′ 그대로(자리 목록만 대체). AC 분모 21 그대로.
 - ΔV9 추가 결정: D-036(사용자 결정 변경 — 50ms 예산 이연). **ΔV9 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-036↔AC14″ · D-025·D-028↔AC14″(분할·전송 유지 — 판정에서 빠지는 것은 장기 작업 수뿐) · D-009↔AC14″(원문 대체 0 유지). AC 분모 21 그대로.
 
 ## 4. 요구 비판적 검토
@@ -821,6 +824,8 @@ r1의 WU-0가 발견한 §10 밖의 오류 귀속 경로는 EP-18에서 다룬�
 | footer 한 칸 복구, failed Work 상태와 error 양쪽 표시, 구형 part 누락, native frontier 이전 오류 제외, 최신 snapshot으로 ACK 삭제, 중복 ACK로 활성 B reset. | 순서·개수·간격을 유지한 채 2·5번째 카드 **내용/소유**만 교환한다. 검색·native에서 A/B alias만 교환한다. | VP-36/38/39에서 실제 user↔카드, visible detail↔receipt, 선택 locator↔원래 턴, B live 상태가 각각 실패한다. |
 | 기존 gap 1곳에 +8px 혹은 footer 예약 공백 추가, 중단 흐름을 durable error로 승격. | 같은 6행 fixture에서 서로 다른 두 gap 위치를 바꾸고, 기존 서로 다른 8/16/24px 간격을 쓰는 비오류 이웃 fixture에서도 교환한다. 균일한 동일 값 두 개의 교환은 관측 차이가 없어 변이로 집계하지 않는다. | VP-36으로 이관한 VP-09′의 검사가 개수·절대 순서뿐 아니라 이웃별 거리 벡터와 기존 정상/중단 대조를 잡는다. |
 
+> **SUPERSEDED — ΔV12 [§29-C](#29-c-10-ep-18-ep-18-대체--d-11) EP-18′가 아래 자리 목록과 "위치를 추가" 문장을 대체한다(verify 4 D-11).**
+
 **EP-18 자리 전수.** `98381394` 저장소 루트에서 다음 표의 검색을 재실행했다. G1·G2는 기존 EP-9의 동일 술어를 현재 줄에 재매핑한 **21**자리다. 새 P/V/T/L은 각각 생성/오류 소비·표시/host 전달/이력 재조립의 개별 술어다. 서로 다른 술어의 수를 고유 코드 줄 수로 합산하지 않는다. 범위는 주어진 source 디렉터리와 파일에 한정된다. IPC 타입, queue/commit, projection/검색의 오류 이름 없는 일반 분기는 위 경계 표 및 VP-37/38의 실행 oracle로 이어진다. 구현에서 새로 생긴 receipt·키의 쓰기/읽기·전달은 그 **실제 식별자**로 main/shared/renderer 전역 검색 후 위치를 추가하고 같은 도구로 재검사한다.
 
 | 분류 | 검색/AST 운반 후보/목록/제외 | 제외 이유 |
@@ -908,6 +913,8 @@ B1·B2·B4·B5는 첫 body 응답부터 pending/error 없음 + 마지막 서식 
 | 표시·사용 / VP-41·42 | 워커 결과와 실제 표·중첩 목록·인라인·코드·긴 prose의 commit 증가분을 관찰한다. 형제 leaf 여러 개가 함께 증가할 때 창 합과 실제 프레임을 잰다. 4,000/4,001 경계, 새 완료 메시지 첫 표시, 직전 세션의 늦은 응답·현재 세션 재활성·B3 마지막 delta까지 검사한다. | 배치마다 전체 HAST 전달 / 각 leaf 무제한 동시 commit / 마지막 글자 전 parsed 마킹 / 새 완료 메시지에 raw·잘린 DOM / 인라인 코드와 링크 뒤집기 → 포트 최대 크기·커밋 통계·정확한 DOM·50ms 중 대응 단언 red. |
 | 사용 / VP-42 | 브라우저 실제 `Selection` + Electron native copy(시스템 clipboard sentinel을 원문 예상값으로 교체), 범위가 prose·코드/링크·sourcePart 경계를 가로지르게 한다. `search` 문맥 → `revealSearchRow`로 해당 메시지와 하이라이트를 확인한다. Electron `webContents.findInPage`의 실제 `found-in-page` 완료/일치 및 대상까지 이동 후 Range rect를 보조 검사로 쓴다. B5는 고정 fixture 마지막 ‘완료’ 및 별도 변형의 중간 유일 토큰, B2 각주/표·B4 링크를 확인한다. 기존 가상행 교체의 선택 취소 규칙을 보존한다. | 가운데 DOM 삭제 / 원문 없이 placeholder만 / part offset 교환 / 개행 삽입 / 검색 reveal의 실제 대상 교환 → 독립 전체 텍스트·OS clipboard·검색 도착·실제 좌표 red. |
 | 실기 / VP-43 | 정체성 30개, 시작/끝+10 frame, 관측기 양성·원시 events·형상검사·기한·종료 코드. 실제 입력/마지막 marker 위변조를 포함한 행 단위 decoder/집계기를 순수 테스트한다. | observer off / 마지막 프레임 누락 / B5 끝 1문단 누락 / 동일 행 복제해 30개 / 결과 필드 제거 / 시작 전·종료 직전 걸치는 80ms 주입 / timeout을 정상 처리 각각 red. 원본 명령이 0으로 복구되는 것까지 기록한다. |
+
+> **SUPERSEDED — ΔV12 [§29-D](#29-d-10-ep-19-ep-19-대체--d-11) EP-19′가 아래 자리 목록과 "새 자리와 제외 사유를 기록" 문장을 대체한다(verify 4 D-11). 위 자리별 규칙·등록 변이 표는 그대로다.**
 
 `app/src`와 `app/scripts`의 전체 생산·실기 원천에서 읽기·등록량·서식/위치·실기 결과를 운반하는 술어를 사용했다. 아래는 98381394에서 검사한 **AST 운반 발생 자리**다. 같은 줄이 여러 규칙을 운반하면 각 검색에서 센다. 이 수는 서로 다른 메서드 수가 아니다. 자리 목록의 `sites`는 해당 기준의 직접 검사와 연결한다. `excluded`는 다른 시나리오·패널/메타데이터이지 본문 생산 경로에서 제외된다는 뜻이다. 구체적으로 `history-index-queries:218,219`는 메타, `history-page:122`는 메타, 공용 schema 153·164는 panelDetail·metadata, history-panel-*는 패널용이다. ArtifactPreview는 아티팩트 보기, reporter·다른 probe는 자체 observer/표지다. CSS의 fragment wrapper는 실제 선택·글자 경계 규칙이므로 `unparsed` 운반을 포함한다. 계획된 새 begin/chunk/credit·적용 완료·계측 schema는 이 기준에 아직 없다. 구현 후 각 발행·전달·수신·해제·실제 커밋·필수 행 검사 자리를 동일 전수 범위에서 다시 검색해 해당 원천·검증 좌표를 추가한다. 기준선의 숫자에 새 코드까지 소급해 PASS를 매기지 않는다.
 
@@ -1528,6 +1535,101 @@ D-039는 §3 Decision Ledger에 있다. AC 분모 21 그대로(AC2‴ → AC2⁗
 - r3 전에 `handoff-review`(verify 2 `리뷰 필수`)가 먼저다.
 - ⑦ 전수 잔여(verify 2 §1 목록)는 구현자 sweep의 분모다 — `S/N`과 남긴 항목을 적고 spec·결과를 `impl-r3/`에 남긴다.
 - 운영 gate: §7-A + §23-F. Electron 실기(`check-transcript-history.mjs` · 선택 · `--layout`은 OpenCode CLI가 있으면)를 적는다.
+
+## 29. ΔV12 — verify 4 PLAN_GAP 정정: EP-18·19 자리 목록 고정 · 자리별 단일 파일 oracle (설계 정정)
+
+**판정: 규범 정정이다 — EP-18·EP-19의 §10 자리 목록을 실제 식별자 검색 하나씩으로 다시 고정하고(EP-18′ · EP-19′), 자리마다 그 자리를 지나는 단일 테스트 파일을 ⑦ oracle로 붙인다.** Product/UX·AC·V 노드·pair는 그대로다. 새 구현 의무는 아래 실측에서 못 잡음인 자리와 verify 4 D-12~D-18(파생 이슈 V4-D12~D18)이다. 출처: verify 4 D-11(plan 내부 정합 — 목록 미고정) · 사용자 결정 2026-12-03(D-040).
+
+### 29-A. 발견 ↔ 처리
+
+| 발견 | 분류 | 처리 | 귀속 |
+|---|---|---|---|
+| D-11 EP-18·19 자리 목록이 열려 있고(§22-A "위치를 추가" · §22-B "새 자리와 제외 사유를 기록") 낡았으며(G1 미분류 9 · 목록만 20) 1,112행 | plan 내부 정합 | 검색 하나씩으로 다시 고정 · 목록을 늘리는 두 문장 SUPERSEDED · 자리마다 단일 파일 oracle | §29-C · §29-D |
+| 사용자 결정 2026-12-03 — 10시간·1시간 안팎 테스트 불허 | 사용자 결정 | D-040 | §3 |
+| D-12~D-18 이행 22행 | 이행 | plan 변경 없음 — 파생 이슈 V4-D12~D18 | [검증자 기입] |
+| Electron oracle 행이 한 행 약 6.5분 | 사용자 결정 필요 | D-041 OPEN | §29-E |
+
+### 29-B. 실측
+
+{{MEASURE}}
+
+### 29-C. §10 EP-18′ (EP-18 대체 — D-11)
+
+- **술어**: 실패 발생의 정체 — 발생 ID · 소유 사용자 키 · assistant 키 · 응답 경계 · 발생 시각 — 와 그것을 만들고 나르고 복원하는 함수, 그리고 실패의 소유 입력을 정하는 응답 입력 판정(`ResponseInputs` · `responseInputs`). 범위는 `app/src` 전체(테스트·fixture 제외).
+- **검색**(저장소 루트): `{{Q18}}`
+- **분모**: {{N18}}. 목록·제외는 [`evidence/dv12/site-inventory.json`](evidence/dv12/site-inventory.json) `errors′`, 재검사는 `node docs/handoff/0331-transcript-feedback-followup/evidence/dv12/check-sites.mjs errors`(미분류 0 · 목록만 0 · 종료 0).
+- **줄 번호는 `b4c23c4d` 기준이다.** 구현이 줄을 옮기면 같은 검색으로 다시 세어 옮긴 자리를 대응시킨다. 검색에 새로 잡힌 줄은 목록에 더하지 않고 `[구현자 기입]`에 분류해 적는다 — §22-A "위치를 추가" 문장은 이 절이 대체한다.
+
+{{T18}}
+
+- **제외** — `migrations/0040_turn_failures.sql` {{X18}}줄: append-only 마이그레이션이다. 내용을 바꾸면 `migrate.test.ts`의 마이그레이션 가드가 먼저 red가 되어 자리를 재지 못한다. 트리거 의미(소유 user·assistant 대조)는 `turn-failure.db.test.ts`가 실제 SQLite로 본다.
+- **DOM 표지 자리**(`ErrorCard.tsx` · `AssistantSegment.tsx`의 `data-failure-id` · `data-owner-user-message-key` · `data-assistant-message-key` · `data-occurred-at`): 지금 단위 oracle이 없다(위 실측 green). 구현자가 렌더 테스트를 만든다 — 진입점 `ErrorCard`·`AssistantSegment`, 구별 입력은 네 필드가 서로 다른 영수증, 관측은 네 속성 값. Electron `--layout`(VP-36)은 운영 gate로 남고 ⑦ oracle이 아니다.
+
+옛 그룹의 이관:
+
+| 옛 그룹(§22-A) | 갈 곳 | 근거 |
+|---|---|---|
+| G1 블록 간격 · G2 프레임·여백 | EP-9 | §22-A "기존 EP-9는 표시 간격을 계속 소유하고" |
+| P 오류 생성 · V 오류 소비·표시 · T 호스트 전달 · L 이력 재조립 | 일반 오류 경로 — 기존 경계와 VP-37/38 oracle | §22-A "오류 이름 없는 일반 분기는 위 경계 표 및 VP-37/38의 실행 oracle로 이어진다". 실패 영수증을 나르는 줄은 EP-18′ 검색이 같은 식별자로 잡는다 |
+| I · O(`app/src`) | EP-18′ | 같은 식별자. O 중 입력 영수증 확인(`submittedUuids` · `completedInputs`)은 실패 소유자를 정하지 않는다 — 입력 커밋 계약(AC3 계열) |
+| I(`app/scripts`) · E | 운영 gate VP-36(`--layout`) | Electron 계측기 줄 — 제품 자리가 아니다 |
+
+### 29-D. §10 EP-19′ (EP-19 대체 — D-11)
+
+- **술어**: 큰 본문을 나르는 단위·상한과 원문 덮기 — 64KiB 본문 조각(`HISTORY_BODY_BYTES` · `readDeferredParts` · `decodeHistoryBody`) · 문서 등록·분할 상한(`openDocument` · `COMPUTE_DOC_MAX_CHARS` · `MARKDOWN_DOC_SEGMENT_MAX_CHARS` · `markdownSegments`) · 워커 프레임(`createCreditWire` · `WIRE_FRAME_*` · `FrameReader`) · 커밋 상한(`MARKDOWN_COMMIT_MAX_NODES` · `markdownFrames` · `MARKDOWN_TABLE_CHUNK_ROWS`) · 원문 위치 표지(`markSourceText` · `sliceSourceParts` · `coveredLength`) · 저장 레이아웃(`rememberHistoryLayout` · `findHistoryLayout`) · 완료 표지(`data-markdown-tail-parsed`) · 검색 이동(`revealSearchRow` · `copyAcrossProseWrap`). 범위는 `app/src` 전체.
+- **검색**(저장소 루트): `{{Q19}}`
+- **분모**: {{N19}}. 목록·제외는 같은 파일 `markdown′`, 재검사는 `… check-sites.mjs markdown`.
+- 줄 번호 규칙은 EP-18′과 같다 — §22-B "새 자리와 제외 사유를 기록" 문장은 이 절이 대체한다.
+- EP-13′ · EP-21 · EP-22 · EP-23 자리와 같은 줄도 이 목록에 둔다. ⑦은 (파일 · 줄 · 바꾼 내용)이 같은 변이를 한 번만 돈다.
+
+{{T19}}
+
+- **제외** — `useComputeDocument.ts:22`: 우측 패널·코드 보기 문서의 등록이다. transcript 본문 경로가 아니다(0332 범위).
+
+옛 그룹의 이관:
+
+| 옛 그룹(§22-B · ΔV5 구현 추가) | 갈 곳 | 근거 |
+|---|---|---|
+| 실기 · A(필수 좌표·관측 시간) | EP-26 · VP-66(b) | 계측기 줄. AC14′ 50ms 예산은 이연(ΔV9 §26) |
+| 사용 중 앵커 함수(`captureRestingAnchor` · `readingPositionMoved` …) | EP-6 · EP-15 · EP-16 | 앵커·스크롤 쓰기는 그 EP가 소유한다 |
+| C · F · W · D의 일반 낱말(`packet` · `queue` · `active` · `frames` …) | EP-13′ · EP-21 · EP-22 + 이 목록의 프레임·상한 줄 | 낱말 술어는 불변식의 주어가 아니다 — 같은 계약은 상한·프레임 식별자로 잡는다 |
+
+### 29-E. ⑦ oracle 규칙 (D-040)
+
+- EP-18′·EP-19′ 자리의 ⑦ oracle은 §29-C·D 표의 파일이다. 기본 변이 spec은 [`evidence/dv12/sweep.jsonl`](evidence/dv12/sweep.jsonl)(`python3 .agents/skills/handoff-verify/scripts/mutate.py docs/handoff/0331-transcript-feedback-followup/evidence/dv12/sweep.jsonl --cwd app`).
+- 못 잡음이면 구현자는 그 파일에 그 자리로 가는 입력과 단언을 더한다. 다른 파일이 그 자리를 더 직접 지나면 그 파일로 좌표를 바꾸고 `[구현자 기입]`에 적는다(좌표 정정).
+- 스위트 전체·`vitest related`는 ⑦ oracle로 쓰지 않는다. 단일 파일이 못 잡은 행만 `features/chat`+`shared`(또는 `src/main`) 스위트로 한 번 다시 돌려 "좌표가 좁다"(스위트 red)와 "아무도 안 잠근다"(스위트 green)를 가른다.
+- verify 4 ⑦ 잔여(EP-12 · EP-13′ · EP-14′ · EP-16 · EP-17 · 등록 변이 vitest 행)도 같은 규칙으로 돈다 — 자리마다 변이 파일의 직접 테스트 파일을 oracle로 두고 고른 파일을 spec에 남긴다.
+- Electron oracle 행(EP-9 `--layout` 10 · 등록 변이 `VP06pp` · VP-30 · VP-34 ×2 · VP-44 · VP-47)은 D-041이 정해질 때까지 지금 도구(5회 반복 · 한 행 약 6.5분)로 돈다.
+
+### 29-F. V 변경 (ΔV12)
+
+| 대상 | 변경 | 근거 |
+|---|---|---|
+| VP-36 · VP-37 · VP-38 · VP-39 | §10 EP-18 → EP-18′(자리 목록만 CHANGED). 노드·AC·등록 변이 표 그대로 | D-11 |
+| VP-40 · VP-41 · VP-42 | §10 EP-19 → EP-19′(자리 목록만 CHANGED). 자리별 규칙·등록 변이 표 그대로 | D-11 |
+| 그 밖 | 변경 없음 | — |
+
+- 새 노드·pair 0. SUPERSEDED 노드 0 — 이관할 AC·선택 증거가 없다. 옛 자리 목록 [`evidence/site-inventory.json`](evidence/site-inventory.json)은 읽기 전용 기록으로 남는다.
+
+### 29-G. 인계
+
+- 다음은 `handoff-review`다(verify 4 리뷰 필수 — F 1 → 8). 그 뒤 r5 구현.
+- r5 범위: V4-D12~D18(이행 22행) · EP-18′·EP-19′ 못 잡음 자리(§29-B) · DOM 표지 렌더 테스트. 제품 코드 변경은 필요할 때만이다 — 대부분 입력·단언 추가다.
+- r5 sweep: `evidence/dv12/sweep.jsonl` 전부(`S/N`) + verify 4 ⑦ 잔여(§29-E 규칙). spec·결과는 `impl-r5/`.
+- 운영 gate: §7-A + §23-F. Electron 실기(`check-transcript-history.mjs` · 선택 · `--layout`)를 적는다.
+
+## READY self-review (ΔV12)
+
+- Decision: D-040 신규(사용자 요구 2026-12-03 · 설계자 해법) · D-041 OPEN(Electron 시나리오 선택 실행 모드 — 사용자 결정 대기). 사용자 결정 변경 없음 · `ACTIVE 결정 ↔ AC` 대조는 갱신 메모 ΔV12 줄 — 충돌 0.
+- 조건절 재해석: 사용자 문장 "1시간 안팎도 과하다"를 상한 수치로 바꾸지 않았다 — 수치 상한은 지침 문제라 `handoff-review`에서 사용자에게 묻는다. 이 plan은 실측 시간만 적는다.
+- 동결 뒤 정정: 새 열거 항목의 출처는 verify 4 D-11(plan 내부 정합)이다. 새 장치·실행 모드는 없다 — oracle 좌표(단일 파일)만 바꿨다. Electron 시나리오 선택은 새 실행 모드라 D-041로 묻는다.
+- 실측: {{SELF_MEASURE}}
+- §10 분모: EP-18′ · EP-19′ 검색 둘을 `site_census.mjs`로 돌려 미분류 0 · 목록만 0(`evidence/dv12/check-sites.mjs` 종료 0). 술어는 실패 발생의 정체 · 큰 본문 단위·상한 — 해법 이름이 아니라 계약이 쓰는 식별자다. 범위는 `app/src` 전체.
+- 자리별 oracle: 자리마다 단일 파일(최대 3개)이 실재한다(`oracle-map` 생성 때 파일 존재 검사). 못 잡음 자리는 구현 의무로 넘긴다 — 좌표가 닫았다고 세지 않는다.
+- V: 유효 V `V1 + ΔV1 … ΔV12`. 노드·pair 변경 0 — VP-36~42의 §10 자리 목록만 CHANGED.
+- 선언 경계: 새로 선언한 경계 없음. 옛 그룹 이관(§29-C·D 표)은 경계가 아니라 다른 EP·운영 gate로 옮긴 것이다.
+- 운영 gate: §7-A + §23-F 그대로. 관련 없는 기존 실패를 새 blocking 범위로 만들지 않는다.
 
 ## READY self-review (ΔV11)
 
