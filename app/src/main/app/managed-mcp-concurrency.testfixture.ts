@@ -53,7 +53,7 @@ export function sharedMcpResponses(): SharedMcpResponses {
       }
       const actualCalls = (start: number, on: boolean): void => {
         for (const id of ['G', 'http', 'jira']) expect(called.slice(start).includes(id)).toBe(on)
-        expect(called.slice(start)).toContain('sse')
+        expect(called.slice(start)).toContain('ctl')
       }
       select(true)
       const s1 = open(root, '0333-probe-held-A')

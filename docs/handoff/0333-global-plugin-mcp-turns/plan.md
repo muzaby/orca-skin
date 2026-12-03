@@ -390,6 +390,20 @@ D6·AC8의 원래 범위를 유지했다. 이번 턴의 제품 코드·강제 �
 | 구현 보고 | 통과: `node scripts/smoke-claude-extension-restart.mjs out/main` exit 0 — 두 호스트 재기동·SQLite·Claude CLI 8턴(첫 배포 스킬 MCP true → 같은/다른 cwd·재개·새 A/B OFF → 재배포 스킬)이 NTFS에서 돌았다. 미실행: OpenCode 재시작 smoke(W1 해소 뒤), NSIS 설치본(§19-A). 자기 판정 `✅ 8 · ⚠️ 1(AC8) · ❌ 0`을 **유지하지 않는다** — AC1·AC6은 Windows CLI에서 W1로 실패하므로 `✅ 6 · ⚠️ 1(AC8) · ❌ 2(AC1·AC6 Windows) = 9`(AC9는 0337 대체). 대상 커밋 `(r1.4 — 검증자 기입)` |
 | Review Signals | 같은 시험이 Linux에선 통과로 보고됐다(r1). CI(`windows-latest`)에는 OpenCode 설치 단계가 없어(`ci.yml`의 `opencode` 0건) 이 시험이 skip된다 — Windows 경로가 기계 gate에 한 번도 들어간 적이 없다. |
 
+## [구현자 기입] r1.5 — 0338 의존 제거 · 항 sweep 1차 (Claude · 진행 중)
+
+**판정: 진행 중 — IMPL_DONE 아님.** 0338 의존은 끊었다(SSE 시험 서버 → Streamable HTTP 대조군). 남은 것은 항 sweep의 살아남은 변이, Windows CLI 1.19.0의 간헐 실패 W2, AC8 설치본이다.
+
+| 필드 | 내용 |
+|---|---|
+| 설계 리뷰 | 동의. D8(SSE 미지원)로 SSE는 이 handoff의 대상이 아니다 — 시험의 SSE 서버는 대조군 역할만 했으므로 같은 역할의 Streamable HTTP 서버 `ctl`(명시 ON, `X-Secret: ctl-secret`)로 바꿨다. 규범 행 변경 없음(AC1·AC6은 외장 HTTP를 요구, SSE 없음). 착수 전 review round 62(verify 없는 impl 턴 4 > 3) 수행 — 유지 |
+| 강제 지점 전수 | r1 표 유지. §10 E1~E6 검색식(ΔV1 추가식 포함)이 걸리는 production 파일 38개의 `4d16638a..HEAD` diff hunk 400구간에 `term_mutants.mjs` → 항 변이 1,011. 0333 커밋이 쓴 줄(`git blame`) 699 · 다른 handoff가 쓴 줄 312. 결과 표 [`evidence/r1.5/term-sweep.tsv`](evidence/r1.5/term-sweep.tsv) |
+| 이번 라운드 수정의 잠금 | 항 변이 1,007/1,011 실행(oracle 없는 `opencode/v1/managed-mcp.ts` 4 미실행). 0333 줄: **red 246 · green 453**(hang 3 포함 red — `mcp-control.ts:250-if1`·`:250-or2`·`post-turn.ts:251-and5`, 정상 2.45~4s ↔ 10분 `exit 124`·CPU 지속) · 무효 14(`app/managed-mcp.ts` — oracle에 Windows에서 늘 실패하는 CLI 시험 포함). oracle은 파일과 같은 이름의 시험(좁음) — green 453은 넓은 oracle(`vitest related`, 변이당 71~77s) 재실행 전 상한이다. 분류(이행·동치·확장) 0건 완료. **남긴 항목: 453 + 무효 14 + 미실행 4** — 모든 pair `SELF_BLOCKED` 유지 |
+| Product/UX 파생 검토 | W2가 실제라면 OpenCode 1.19 사용자의 진행 중 응답이 기존 도구 일부 없이 끝난다(D2·AC2). 화면에는 도구 결과 누락으로 보인다 |
+| 놓친 잠재 문제 + 대응 | **W1 → 닫힘(0338 경계)**: SSE를 뺀 시험이 Windows·OpenCode 1.18.27에서 3/3 통과 — 미연결은 SSE 서버 하나였다. **W2(현재 결함 후보)**: 같은 시험이 PATH의 OpenCode 1.19.0에서 4회 중 2회 실패 — 540s 시간 초과(오류 이벤트) 1 · `managed-mcp-concurrency.testfixture.ts:56` B의 기존 응답에서 G·http·jira 중 하나 미호출 1. 제품은 CLI 1.x 전체를 지원한다(`server.ts` `CLI_VERSION`). 원인(Orca 연결 조정 ↔ OpenCode 1.19 동작) 미분리 |
+| 구현 보고 | 변경: `managed-mcp.cli.integration.test.ts`(SSE 경로·`SSEServerTransport` 제거, `ctl` 대조군) · `managed-mcp-concurrency.testfixture.ts`(대조군 이름). 제품 코드 0. gate: eslint 0 · `tsc -p tsconfig.test.json` 0 · 가드 4(test-budgets·product-naming·ui-thread·migrations) OK. 자기 판정 `✅ 7 · ⚠️ 1(AC8) · ❌ 1(AC2 — W2, CLI 1.19) = 9`(AC1·AC6 Windows는 1.18.27로 ✅, AC9는 0337 대체 — 분모 9 유지). 대상 커밋 `(r1.5 — 좌표는 INDEX)` |
+| Review Signals | 라운드 1, 라벨 r1.5. 첫 sweep 실행은 Windows `cmd.exe`가 oracle 경로를 못 읽어 1,007건 가짜 red였다 — `node node_modules/vitest/vitest.mjs`로 바꿔 재실행. `mutate.py`의 시간 제한이 Windows에서 자식 `node`를 끝내지 못해 hang 2건을 손으로 끊었다(후보 표 review 61 행과 같은 축) |
+
 ## [구현자 기입] Review Signals
 
 r1 첫 구현이다. 실제 Claude SDK는 시작 직후 빈 MCP status를 반환할 수 있고, OpenCode SDK의 서버 이름은 서로 다른 프로젝트 선언에서 같을 수 있다. D1·D2·D5·D7에서 정한 실제 상태와 입력 제출 경계에서 두 경우를 재현했다. Linux 실측과 Windows 설치본에서만 재현할 수 있는 작업을 구분했다.
