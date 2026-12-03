@@ -1,1 +1,4 @@
 id	결과	exit	요약
+R7-E16-1a	red (기대 일치)	1	vitest 1 failed | 6668 passed (6669)
+R7-E16-1b	red (기대 일치)	1	vitest 1 failed | 6668 passed (6669)
+R7-E16-2a	red (기대 일치)	1	vitest 2 failed | 6667 passed (6669)

@@ -511,7 +511,9 @@ verify 2 §1 목록 그대로 — EP-2·3·4·6·8·9·10·12·13′·14′·15�
 - BLOCKING: D-10. PLAN_GAP 없음.
 - ⑦ 전수 잔여: §1 목록 — verify 4의 ⑦ 범위.
 
-## verify 4 — 진행 중(판정 없음)
+## verify 4 — RETURN_TO_PLAN
+
+> 판정은 아래 [§판정 — verify 4](#판정--verify-4)에 있다. 이 절 앞부분은 진행 턴 기록이다.
 
 **판정 없음 — ⑦ 전수 잔여가 남았다.** round 59 규칙과 사용자 결정(2026-12-02)에 따라, verify 3이 이월한 ⑦ 잔여를 0으로 만들기 전에는 판정하지 않는다. 이번 턴에 돈 범위와 남은 범위를 적고 다음 턴에 같은 verify 4를 잇는다. INDEX는 `impl/IMPL_DONE`, 다음 주체는 검증자로 그대로 둔다.
 
@@ -627,3 +629,142 @@ verify 2 §1 목록 그대로 — EP-2·3·4·6·8·9·10·12·13′·14′·15�
 
 - 남은 수: spec 미작성 12범위(EP 11 + 등록 변이 12 pair). 이번 턴에 닫은 범위: EP-25 · EP-26 · EP-15 · EP-6 Electron 재측정. 동치 8 = 앞 진행분 2(V7-1a · V6-45d) · EP-25 1 · EP-26 3 · EP-15 2.
 - 지금까지 못 잡음 분류(판정 전): 이행 16 + EP-6 Electron green 4(이행 예정) · 확장 8 · 동치 8(①~⑦ 진행분).
+
+### 1‴. 증거 재측정 — 이어서(2026-12-03, 셋째 턴)
+
+| 묶음 | 범위 | 행 | 결과 |
+|---|---|---|---|
+| `r7-b1` | EP-24 ②~⑦ · EP-10′ 5자리 · EP-21 `session-load.ts`·`chatStore.ts` | 21 | 잡음 19 · **못 잡음 2 — 이행**(`R7-E21-sl-a` 세대 항 · `sl-b` `query.offset >= result.bytes` 항. EP-21 자리 문장 "범위·`done`은 응답 `bytes` 기준" · "세대가 다르면 offset 0부터 다시"를 운반) |
+| `r7-e9` | EP-9 21자리 | 21 | 잡음 11 · 못 잡음 10 — **분류 미완**. 정본 oracle `--layout` 재실행(`r7-e9el`)은 돌리지 않았다 |
+| `r7-e14` | EP-14′ 10자리 | 12 | 잡음 6 · 못 잡음 6 — **분류 미완**. `vitest related` 재실행(`r7-e14b`)은 돌리지 않았다 |
+| `r7-e13` | EP-13′ 16행 중 5행 | 5 | 잡음 3 · 못 잡음 2(`R7-E13-3` `deferredBody.ts` `nextOffset` 대조 · `R7-E13-4a` `protocol.ts` 요청 키 offset) — 분류 미완 · 11행 미실행 |
+| `r7-e16` | EP-16 18행 중 2행 | 2 | 잡음 2 · 16행 미실행 |
+| `r7-e17` | EP-17 6행 중 2행 | 2 | 못 잡음 2(`R7-E17-1` 전환 중 `pauseEntryMotion` · `R7-E17-2a` 고정 판정의 `!transitioning` 항) — 분류 미완 · 4행 미실행 |
+| `r7-reg-el` | 등록 변이 Electron 행 | 2 | `VP06-raf-el` 잡음 · `VP06pp-pull-el` **무효**(실행을 중단해 exit 143 — 재실행 필요) |
+
+- `--layout` 전제인 OpenCode CLI 1.18.27을 scratchpad에 다시 설치했다([`layout-oracle.sh`](verify-r4/layout-oracle.sh)). 변이 없는 기준 실행 exit 0([`r7-layout-base.log`](verify-r4/r7-layout-base.log)).
+- EP-18·19 자리 목록은 현재 HEAD와 어긋난다. `node docs/handoff/0331-transcript-feedback-followup/evidence/check-sites.mjs` → `errors / G1 블록 간격` 첫 검색에서 `미분류 9 · 목록만 20`으로 멈춘다. 기록된 검색 20개를 현재 HEAD에서 다시 돌려 운반 줄마다 기본 변이 1개를 뽑으면 중복을 빼고 1,112행이다(`app/src` 683 · `app/scripts` 429 — [`r7-census/`](verify-r4/r7-census/)).
+- 변이 한 행의 실측 비용: oracle이 `features/chat`+`shared` 전체(6,669케이스)라 4묶음 병렬에서 한 행 3.7~5분이다(`r7-e13` 5행 18분 · `r7-e16` 2행 10분). 1,112행이면 직렬 70시간 이상이다.
+- **사용자 결정(2026-12-03)**: "설계를 어떻게 했길래 테스트를 10시간 넘게 하도록 두나? 이런식의 테스트는 허용할 수 없다" · "1시간 안팎도 과하다 왜 그렇게 오래걸리나". 남은 묶음을 모두 멈추고(원복 확인 — worktree 4개 변경 0 뒤 제거) ⑦ 잔여를 남긴 채 판정한다. 잔여를 0으로 만들지 않고 판정하는 근거는 이 결정이다.
+
+## 판정 — verify 4
+
+**판정: RETURN_TO_PLAN.** root PLAN_GAP은 D-11이다. EP-18·19의 §10 자리 목록이 열려 있고(구현이 자리를 더하게 한 문장), 현재 코드와 어긋나며(G1 미분류 9 · 목록만 20), 한 verify에 돌 수 없는 크기다(1,112행 · 직렬 70시간 이상). 이행 결함 7건(D-12~D-18 · 못 잡음 22행)도 BLOCKING이지만, 설계자가 먼저다. D-10은 닫혔다. ⑦ 잔여는 사용자 결정(2026-12-03)에 따라 남긴다 — 아래 목록이 다음 verify의 ③·⑦ 범위다.
+
+### 메타(판정)
+
+| 항목 | 값 |
+|---|---|
+| 일자 | 2026-12-03 |
+| 대상 커밋/range | `16e66bb1..3e163a48`의 0331 커밋(위 메타(진행분)) — 제품 코드는 진행 턴마다 `3e163a48`과 같았다 |
+| 구현 전 plan 기준 | ΔV11 `c46d9255` |
+| V mode / 유효 V | `Delta V` / V1 + ΔV1 … ΔV11 |
+| 라운드 | 4 → 5 |
+| 상태 | RETURN_TO_PLAN |
+| 확장 창 | verify 4회째 — 창 밖. 확장 8은 `NEXT_HANDOFF(확장)` |
+| 독립 축(⑥) | X4-crlf · X4-tab3 · X4-blank-ws — red 3(§1) |
+| 열거 sweep(⑦) | 진행분: §1·1′·1″·1‴의 묶음. **잔여 있음** — 아래 표. 사용자 결정으로 남긴다 |
+| 발견 분류 | 이행 7건(22행) · PLAN_GAP 1 · 현재 0 · 확장 8 · 동치 8 · 분류 미완 20행 · 비귀속 1(N-1 계속) |
+| 구현 주체·문맥 | 설계자(ΔV11) = 구현자(r4) = 검증자(Claude) |
+
+### 0. plan validity — PLAN_GAP D-11
+
+| 근거 | 관측 |
+|---|---|
+| 목록이 열려 있다 | §22-A EP-18 "구현에서 새로 생긴 receipt·키의 쓰기/읽기·전달은 그 **실제 식별자**로 main/shared/renderer 전역 검색 후 위치를 추가하고" · §22-B EP-19 "제품 코드를 재배치하면 검색 결과와 목록의 차이를 확인해 새 자리와 제외 사유를 기록한다" — 분모를 구현자가 늘린다 |
+| 목록이 낡았다 | `check-sites.mjs` → `errors / G1` `미분류 9 · 목록만 20`(`claudeBlocks.ts` 줄 이동 · `deferredBody.ts:33`) |
+| 목록이 너무 크다 | 검색 20개 → 운반 줄 1,112(`app/scripts` 계측기 429 포함). 계측기 줄은 EP-26·VP-66(b)이 따로 잠근다 |
+
+- AGENTS §공통 V "목록을 고정하지 않은 pair에서 … `PLAN_GAP`으로 돌려 설계자가 그 pair의 목록을 한 번에 고정한다"에 해당한다.
+
+### 1. 못 잡음 분류 — 판정 반영
+
+| ID | 분류 | 묶은 행 | 어긴 원문 |
+|---|---|---|---|
+| D-12 | 이행 | `R7-E2-4` | EP-2 ④ "병합 블록 gap = 첫 블록 gap" |
+| D-13 | 이행 | `R7-E3-spinner` · `R7-E3-claude` · `oc` · `user` | EP-3 ③ "표시(스피너·오류·재시도)" · ④⑤⑥ 자리. VP-03 좌표가 `DeferredBody`를 직접 그려 세 배치 자리가 실행 구간 밖이다 |
+| D-14 | 이행 | `R7-E4-height` | EP-4 "고정 높이" |
+| D-15 | 이행 | `R7-E5-head2` · `gate` · `settle1~3` · `commit` · `store-unit` | EP-5 "또는 `scrollHeight ≤ clientHeight`" · ① 관문 · ⑤ "commit 뒤 정착" · EP-5′ ⑥ store 관문 |
+| D-16 | 이행 | EP-6 `viewport-RO` · `anchor-change` · `rendered-anchor` · `layout-microtask`(Electron green — 4회 중 red 1) | EP-6 자리 문장(`:1168` · `:1190` · `:1264` · `flushAnchorRestore`). `:1255` microtask가 같은 복원을 다시 부른다는 동치는 증명하지 못했다 |
+| D-17 | 이행 | `R7-E7-4a` · `4c` · `4d` | EP-7 ④ "`readCursor`(8번째 값·하한 검사)" · ③ "`edge`(하한 → `withinUnit`)" |
+| D-18 | 이행 | `R7-E21-sl-a` · `sl-b` | EP-21 "범위·`done`은 응답 `bytes` 기준" · "세대가 다르면 offset 0부터 다시" |
+| 확장 8 | 확장 | `R7-E2-keys` · `R7-E3-cached` · `leave1` · `failedskip` · `R7-E8-7` · `R7-E2122-S21-4b` · `4f` · `R7-E23-U3` | §1′ 표 근거 그대로 — `NEXT_HANDOFF(확장)` |
+| 분류 미완 20 | — | EP-9 10 · EP-14′ 6 · EP-13′ 2 · EP-17 2 | 정본 oracle 재실행 전이다. 다음 verify ③에서 같은 행을 다시 돌려 분류한다 |
+
+- 검산: 못 잡음 50행 = 이행 22 + 확장 8 + 분류 미완 20. EP-6 `layout-microtask`의 첫 red(출력을 버린 실행)와 무효 행 `VP06pp`는 못 잡음으로 세지 않았다.
+
+### ⑦ 전수 잔여 — 다음 verify로 넘김(사용자 결정)
+
+| 범위 | 남은 것 |
+|---|---|
+| EP-18 · EP-19 | ΔV12가 고정할 새 목록으로 대체한다 — 옛 1,112행은 돌리지 않는다 |
+| EP-9 | Electron `--layout` 재실행 10행(`r7-e9el.jsonl`) |
+| EP-12 · EP-13′ · EP-16 · EP-17 | 9행(`r7-e12.jsonl`) · 11행 · 16행 · 4행 |
+| EP-14′ | `vitest related` 재실행 6행(`r7-e14b.jsonl`) |
+| 등록 변이 | vitest 행(`r7-reg.jsonl`) · Electron `VP06pp`(무효 재실행) · VP-30 · VP-34 ×2 · VP-44 · VP-47 |
+
+- 잔여의 oracle은 변이 자리를 지나는 단일 테스트 파일로 좁혀야 몇 분 안에 돈다. 그 좌표는 ΔV12가 적는다. Electron 행은 시나리오 선택이 없어 한 행 약 6.5분이다 — 시나리오 선택을 더하는 것은 새 실행 모드라 사용자 승인이 필요하다.
+
+### 2. V-pair closeout
+
+| Pair | 결과 | 근거 |
+|---|---|---|
+| VP-61″ | PASS | D-10 인용 변이 5개 red(§1 `a`) |
+| EP-2·3·4·5·6·7·21의 자리를 쓰는 pair(VP-01 · VP-03 · VP-04 · VP-05 · VP-06 · VP-07 · VP-45 · VP-51 등) | PAIR_FAIL (root) | D-12~D-18 |
+| VP-36~39(EP-18) · VP-40~42(EP-19) | BLOCKED_BY: D-11 | 분모가 고정되지 않아 판정할 수 없다 |
+| 그 밖 | 미판정 | ⑦ 잔여 |
+
+### 3. 운영 gate
+
+§3 운영 gate(공유) 그대로 — 0332 verify 5 §3 실행. 0331 Electron 도구는 변이 없는 기준 실행만 돌렸다(`check-transcript-history.mjs` exit 0 · `--layout` exit 0). `check-transcript-selection.mjs`는 돌리지 않았다. PASS 판정이 아니라 판정을 바꾸지 않는다.
+
+### 4. Repository operation checks
+
+- §4(진행분) 그대로. 진행 턴 커밋 `5044777b` · `7d51f7cc` · `b7da1d0c`는 `Agent`·`Handoff`만 달았다(회차·라운드로 세지 않음).
+- INDEX: 이 커밋에서 `verify/RETURN_TO_PLAN` · 라운드 5 · 다음 주체 Claude(설계)로 고친다.
+
+### 5. Finding disposition
+
+| # | finding | 분류 | disposition | 후속 |
+|---|---|---|---|---|
+| D-10 | L2 "하나" 항 입력 | 닫힘 | 닫힘 | — |
+| D-11 | EP-18·19 §10 자리 목록 — 열림 · 낡음 · 과대 | 이행(plan 내부 — 목록 미고정) | PLAN_GAP | ΔV12: 운반 자리를 production 계약 edge로 다시 고정하고 자리마다 단일 테스트 파일 oracle을 적는다. 목록을 늘리는 문장을 지운다 |
+| D-12~D-18 | §1 표 | 이행 | BLOCKING | 다음 구현이 자리마다 입력·단언을 더해 해당 변이를 red로 만든다 |
+| 확장 8 | §1 표 | 확장(창 밖) | NEXT_HANDOFF(확장) | INDEX 후보 표 1행 |
+| N-1 | `hasPartsText` 복사 노출 | 비귀속 | NON_BLOCKING(계속) | — |
+
+### 발견 원장 — verify 4
+
+| ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
+|---|---|---|---|---|---|
+| D-10 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행 |
+| D-11 | PLAN_GAP | — | 열림 | 명시 이월 | 새 실행 |
+| D-12 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+| D-13 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+| D-14 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+| D-15 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+| D-16 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+| D-17 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+| D-18 | BLOCKING | — | 열림 | 명시 이월 | 새 실행 |
+| N-1 | NON_BLOCKING | 열림 | 열림 | — | 새 실행 |
+
+- 직전 기록: D-11~D-18의 범위는 verify 1·2·3이 ⑦ 잔여로 명시 이월했다(verify 3 §⑦).
+
+### 6. Review Signals
+
+| 리뷰 필요 여부 | 근거 | 검토할 질문 |
+|---|---|---|
+| 필수 | `review_metrics.py --judge 0331` exit 3 — `F 1 → 8 줄지 않음` | 이행 결함 22행이 verify 1~3 동안 ⑦ 잔여로 이월된 채 남은 까닭은, plan이 §10 자리 목록을 열어 두고(구현이 더함) 변이마다 스위트 전체를 oracle로 두어 ⑦ 한 회가 수십 시간이 된 데 있다. plan·verify 지침에 §10 자리 수와 ⑦ 실행 시간의 상한, 그리고 자리별 단일 파일 oracle을 요구해야 하는가 |
+
+- 이전 라운드와 같은 축: ⑦ 잔여가 verify 1·2·3·4 네 회차에 걸쳐 남았다. 이번 회차에 잔여 일부를 돌리자 이행 22행이 한꺼번에 나왔다.
+- 반복된 환경 한계: 4 CPU에 부하 13~17. 변이 한 행 3.7~5분(스위트 6,669케이스). Electron oracle은 시나리오 선택이 없어 한 행 약 6.5분이다.
+- 사용자 결정(2026-12-03): 10시간은 물론 1시간 안팎의 테스트도 받아들이지 않는다.
+- 독립 축(⑥) 발견: 0(X4 3행 모두 red).
+
+### 결론
+
+- 리뷰 필요 여부: **필수** — F 1 → 8. 다음 재구현 전에 `handoff-review`를 한다.
+- 상태: **RETURN_TO_PLAN** · verify 4회째(창 밖). 라운드 4 → 5, 다음 주체 Claude(설계 — ΔV12).
+- PLAN_GAP: D-11(EP-18·19 자리 목록). BLOCKING: D-12~D-18(이행 22행 — ΔV12 뒤 구현이 닫는다).
+- pair 결과: PASS 1(VP-61″) · root PAIR_FAIL(EP-2·3·4·5·6·7·21의 자리를 쓰는 pair) · BLOCKED_BY D-11(VP-36~42) · 나머지 미판정.
+- ⑦ 잔여: 위 표 — 사용자 결정으로 남겼다. PASS가 아니다.
