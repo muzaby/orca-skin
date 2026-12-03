@@ -601,3 +601,29 @@ verify 2 §1 목록 그대로 — EP-2·3·4·6·8·9·10·12·13′·14′·15�
 
 - `r7-e6el` 결과(Electron, 2026-12-03): `virtualizer` red · `layout-microtask` red · `viewport-RO` · `anchor-change` · `rendered-anchor` green. red 둘은 출력을 버린 실행이라 아직 `잡음`으로 세지 않는다. green 셋은 판정 때 자리 문장 인용 여부로 분류한다. 기준 실행(변이 없음)은 exit 0이다.
 - 남은 수: spec 미작성 17범위 + Electron 재측정 2행 + EP-6 green 3행 분류.
+
+### 1″. 증거 재측정 — 이어서(2026-12-03, 둘째 턴)
+
+**판정 없음 그대로 — ⑦ 잔여 중 spec 미작성 범위가 남았다.** 이번 턴에 EP-25 · EP-26 · EP-15 · EP-6 Electron 재측정을 닫았다. 하네스·원복은 1절과 같다(HEAD `5a7a9a76` — 0331 제품 코드는 `3e163a48`과 같다). 결과 [`verify-r4/`](verify-r4/).
+
+| 묶음 | 범위 | 행 | 결과 |
+|---|---|---|---|
+| `r7-e25` | EP-25 Markdown 워커 번들의 DOM 없는 디코더 — alias · 해석 대상 · 플러그인 | 3 | 잡음 2 · 동치 1(`R7-E25-plugins` — 플러그인을 빼면 alias가 남아 같은 디코더를 고른다. plan V8-3이 이 자리를 alias 행으로 잠근다) |
+| `r7-e26` | EP-26 성능 판정의 장기 작업 기록 — `perf.mjs:83` · `:82` · `judge-without-budget.mjs:43` · `:52` | 6 | 잡음 3 · 동치 3(`:82` — `:83`이 같은 기록을 먼저 거부 · `:43err` · `:52err` — `row.error`가 있는 행은 앞 검사에서 이미 실패). oracle [`ep26-oracle.mjs`](verify-r4/ep26-oracle.mjs) — `r2-body-abb3b364.ndjson` 기록에서 원래 오류 26 · 도구 오류 1, `start:-1` 기록을 잡는다 |
+| `r7-e15` + `r7-el-batch` | EP-15 단일 `scrollTop` 쓰기 지점 — 모드 선택 · 소유자 | 6 + 2 | 잡음 4 · **동치 2**(아래) |
+| `r7-e6el2` + `r7-el-batch` | EP-6 Electron 재측정 — `virtualizer` · `layout-microtask` | 2 + 2 | `virtualizer` 잡음(두 실행 모두 red) · `layout-microtask` **못 잡음 — 4회 중 red 1**(첫 실행만 red, el2 · el3a · el3b green — 첫 red는 실패 이유를 버린 실행이라 `잡음`으로 세지 않는다) |
+
+- EP-15 동치 2. `R7-E15-virt-owner`(`'virtualizer'` → `'viewport'`) · `R7-E15-pinned`(`'instant'` 제거)는 vitest와 Electron(`check-transcript-history`) 둘 다 green이다. 근거:
+  - renderer 전체에 `scroll-behavior` · `scroll-smooth` · `scrollBehavior`가 0건이다(`rg` · 테스트 제외). 그래서 `scrollTo({ behavior: 'instant' })`와 `scrollTop =`이 같다.
+  - 가상화기 `scrollToFn`은 측정 보정에서 `behavior`를 비워 부른다. 이 transcript는 `scrollToIndex` · `scrollToOffset`을 부르지 않는다(`rg` 0건). 그래서 `'viewport'` 소유자도 `mode`가 비어 `scrollTop =` 경로를 탄다.
+  - `applyScrollWrite`(`scrollCorrection.ts:80-86`)는 보정 중 `anchor`가 아닌 소유자를 모두 막고, `historyReading` 중에는 `claude` · `opencode`만 막는다. 그래서 `virtualizer`와 `viewport`의 차단 결과가 같다.
+- EP-6 green 3행(`viewport-RO` `:1168` · `anchor-change` `:1190` · `rendered-anchor` `:1264`)과 `layout-microtask`(`flushAnchorRestore()` 제거)는 Electron에서도 green이다. 보정 중 `:1255` microtask effect가 매 커밋 앵커 복원을 다시 부르므로 앞 셋이 빠져도 같은 프레임에 복원될 수 있다. 다만 이것은 코드 근거로 증명하지 못했다. 그래서 판정 때 EP-6 자리 문장을 인용해 넷을 이행으로 센다.
+
+### ⑦ 전수 잔여 — 다음 턴(갱신 2)
+
+| 상태 | 범위 |
+|---|---|
+| spec 미작성 | EP-9 · EP-12 · EP-13′ · EP-14′ · EP-16 · EP-17 · EP-18 · EP-19(153자리 — `evidence/site-inventory.json`) · EP-21 나머지(`session-load.ts` · `chatStore.ts` 3자리) · EP-24 ②~⑥ · EP-10′ 5자리 · 등록 변이 VP-03·06·06″·09′·18·20·28′·30·34·44·47·66 |
+
+- 남은 수: spec 미작성 12범위(EP 11 + 등록 변이 12 pair). 이번 턴에 닫은 범위: EP-25 · EP-26 · EP-15 · EP-6 Electron 재측정. 동치 8 = 앞 진행분 2(V7-1a · V6-45d) · EP-25 1 · EP-26 3 · EP-15 2.
+- 지금까지 못 잡음 분류(판정 전): 이행 16 + EP-6 Electron green 4(이행 예정) · 확장 8 · 동치 8(①~⑦ 진행분).
