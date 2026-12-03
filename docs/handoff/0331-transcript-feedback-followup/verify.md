@@ -554,3 +554,50 @@ verify 2 §1 목록 그대로 — EP-2·3·4·6·8·9·10·12·13′·14′·15�
 
 - INDEX 0331 자리표시자 `(r4 구현 — 검증자 기입)` → `3f2c5666` · `3e163a48`(`git cat-file -t` = commit · `origin/main` 조상 아님).
 - trailer: `3e163a48` Agent·Handoff·Status(implemented)·Criteria-Met(20/21)·Criteria-Pending(AC14′)·Verified-By(pending)·Co-Authored-By·Claude-Session — 파싱 그대로.
+
+### 1′. 증거 재측정 — 이어서(2026-12-03)
+
+**판정 없음 그대로 — ⑦ 잔여 중 spec 미작성 17범위가 남았다.** 대기열 8묶음은 모두 돌았다. vitest 못 잡음 29행(EP-6 5행은 Electron 정본 oracle로 다시 재는 중 · 나머지 24행 아래 분류)이 나왔지만 판정은 잔여 0 뒤에 쓴다. 하네스·원복은 1절과 같다(별도 worktree, HEAD `c8c8d66` — 0331 제품 코드는 `3e163a48`과 같다: `git diff 18d4c460..c8c8d66 -- app`은 우측 패널 15파일뿐). 결과 [`verify-r4/`](verify-r4/).
+
+| 묶음 | 범위 | 행 | 결과 |
+|---|---|---|---|
+| `r7-e3` | EP-3′ 10자리 | 14 | 잡음 7 · 못 잡음 7 |
+| `r7-e45` | EP-4 3자리 · EP-5′ 6자리 | 20 | 잡음 12 · 못 잡음 8 |
+| `r7-e6` + `r7-e6el` | EP-6 7자리 — vitest 뒤 green 5행을 VP-06′ 정본 oracle(`check-transcript-history.mjs`)로 다시 | 8 + 5 | vitest 잡음 3 · Electron 진행 중(아래) |
+| `r7-e7` + `r7-e7b` | EP-7 12자리 | 16 | 잡음 13 · 못 잡음 3 |
+| `r7-e8` | EP-8 남은 3자리 | 3 | 잡음 2 · 못 잡음 1 |
+| `r7-e20` | EP-20 | 9 | 잡음 9 |
+| `r7-e2122` | EP-21 deferredBody·history-page 11 · EP-22 5 | 16 | 잡음 14 · 못 잡음 2 |
+| `r7-e23` | EP-23 소비처 14 · 두 번째 회복 경로 3 · `useWorkerRetry` 4 | 21 | 잡음 20 · 못 잡음 1 |
+
+못 잡음 분류(판정 전 — 근거는 자리 문장 인용 여부):
+
+| ID | 자리 · 바꾼 것 | 분류 | 근거 |
+|---|---|---|---|
+| R7-E2-4 | `claudeBlocks.ts` 병합 블록에 뒤 블록 `gap` | 이행 | EP-2 ④ “병합 블록 gap = 첫 블록 gap” |
+| R7-E2-keys | 병합 `partKeys` 누적 제거 | 확장 | `partKeys`는 재사용 판정 키 — ⑤의 소유 키(`registerToolOwners`)와 다르다 |
+| R7-E3-spinner | `DeferredBody.tsx` 스피너 → `null` | 이행 | EP-3 ③ “표시(스피너·오류·재시도)” |
+| R7-E3-claude · oc · user | `Timeline.tsx`(Claude·OpenCode) · `UserMessage.tsx`의 `<DeferredBody>` → `null` | 이행 3 | EP-3 ④⑤⑥ 자리. VP-03 좌표(`TranscriptViewport.body.test.ts`)는 `createElement(DeferredBody)`를 직접 그려 세 자리가 실행 구간 밖이다 |
+| R7-E3-cached · leave1 | `loadSession` 캐시 경로 · `leaveSearch` IPC 없는 복귀의 자동 시작 제거 | 확장 2 | EP-3′ 자리는 “페이지·로드 응답을 반영하는 지점”(`sessionApi.load·page` 5줄) — 둘은 응답 반영이 아니다 |
+| R7-E3-failedskip | 실패한 본문도 다음 커밋에 자동 재요청 | 확장 | “실패만 재시도 버튼”이 자동 재요청 금지를 뜻하는지 해석이 필요하다 |
+| R7-E4-height | `HISTORY_HEAD_HEIGHT = ''` | 이행 | EP-4 “고정 높이” — 좌표 `AC4 keeps one height class`는 상태마다 같은 값인지만 본다 |
+| R7-E5-head2 | `height <= viewport` 항 제거 | 이행 | EP-5 “또는 `scrollHeight ≤ clientHeight`” |
+| R7-E5-gate · settle1~3 · commit | 요청 관문 `headInView` 항 · 정착 뒤 `requestHead` 3곳 · commit 뒤 rAF 판정 | 이행 5 | EP-5 ① 관문 · ⑤ “commit 뒤 정착” · 판정 시점 “commit 뒤 앵커 정착” |
+| R7-E5-store-unit | `automatic !== true ‖ withinHistoryUnit` → `true` | 이행 | EP-5′ ⑥ store 관문의 자동/수동 판정 · EP-7 “창은 `withinTurn`·`withinUnit`만 유휴 채움” |
+| R7-E7-4a · 4c · 4d | `history-page.ts` 커서 값 개수 · 하한 검사 · 하한 아래 `edge` | 이행 3 | EP-7 ④ “`readCursor`(8번째 값·하한 검사)” · ③ “`edge`(하한 → `withinUnit`)”. oracle에 `turn-page.db.test.ts`(24/24 실행 확인)가 들었다 |
+| R7-E8-7 | `WorkerMarkdownTail.tsx:147` `painted === covered` 항 | 확장 | `complete`는 `data-markdown-tail` 표지만 바꾼다 — EP-8 “원문 폴백 0”의 운반 줄이 아니다 |
+| R7-E2122-S21-4b · 4f | `deferredBody.ts` 중간 조각 `bytes` 변화 · `done`↔`nextOffset` 검사 | 확장 2 | VP-51이 열거한 검사는 `bytes ≤ 0`·`nextOffset > bytes`(S21-4g red)다 |
+| R7-E23-U3 | `useWorkerRetry.ts` `starting === serial` 가드 | 확장 | 옛 시작의 지각 응답 가드 — EP-23 규칙 칸이 적지 않은 경쟁 순서 |
+
+- 분류 합계(EP-6 제외 24행): 이행 16 · 확장 8 · 동치 0. verify 4회째라 확장 8은 판정 때 `NEXT_HANDOFF(확장)`이고, 이행 16은 판정 때 `BLOCKING`이다.
+- EP-6 `r7-e6el`(Electron): `virtualizer` red · `viewport-RO` green — 나머지 3행은 실행 중이다. red는 실패 행 이름을 다시 읽어 `잡음`으로 셀 수 있는지 다음 턴에 확인한다(이번 실행은 출력을 버렸다).
+
+### ⑦ 전수 잔여 — 다음 턴(갱신)
+
+| 상태 | 범위 |
+|---|---|
+| 실행 중 | `r7-e6el2` — red 2행(`virtualizer` · `layout-microtask`)을 출력 보존 oracle(`history-oracle.sh`)로 다시 재서 실패 이유를 읽는다 |
+| spec 미작성 | EP-9 · EP-12 · EP-13′ · EP-14′ · EP-15 · EP-16 · EP-17 · EP-18 · EP-19(153자리) · EP-21 나머지(`session-load.ts` · `chatStore.ts` 3자리) · EP-24 ②~⑥ · EP-25 · EP-26 · EP-10′ 5자리 · 등록 변이 VP-03·06·06″·09′·18·20·28′·30·34·44·47·66 |
+
+- `r7-e6el` 결과(Electron, 2026-12-03): `virtualizer` red · `layout-microtask` red · `viewport-RO` · `anchor-change` · `rendered-anchor` green. red 둘은 출력을 버린 실행이라 아직 `잡음`으로 세지 않는다. green 셋은 판정 때 자리 문장 인용 여부로 분류한다. 기준 실행(변이 없음)은 exit 0이다.
+- 남은 수: spec 미작성 17범위 + Electron 재측정 2행 + EP-6 green 3행 분류.

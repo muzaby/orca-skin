@@ -1,0 +1,10 @@
+id	결과	exit	요약
+R7-E20-1a	red (기대 일치)	1	vitest 3 failed | 269 passed (272)
+R7-E20-1b	red (기대 일치)	1	vitest 1 failed | 271 passed (272)
+R7-E20-2w	red (기대 일치)	1	vitest 1 failed | 271 passed (272)
+R7-E20-2c	red (기대 일치)	1	vitest 3 failed | 269 passed (272)
+R7-E20-4	red (기대 일치)	1	vitest 1 failed | 271 passed (272)
+R7-E20-6a	red (기대 일치)	1	vitest 1 failed | 271 passed (272)
+R7-E20-6b	red (기대 일치)	1	vitest 49 failed | 223 passed (272)
+R7-E20-2	red (기대 일치)	1	vitest 3 failed | 3579 passed (3582)
+R7-E20-3	red (기대 일치)	1	vitest 3 failed | 3579 passed (3582)

@@ -1,0 +1,4 @@
+id	결과	exit	요약
+R7-E8-6	red (기대 일치)	1	vitest 1 failed | 75 passed (76)
+R7-E8-7	green (기대 red)	0	vitest 6666 passed (6666)
+R7-E8-7b	red (기대 일치)	1	vitest 2 failed | 74 passed (76)
