@@ -1,3 +1,104 @@
+# verify 6 — ΔV8(W-054·055) · r6 · 기계 범위
+
+**판정: PASS(ΔV5~ΔV8 기계 범위).** 막는 발견 0. REQUIRED VP-23 PASS, REGRESSION VP-24 PASS, VP-25는 verify 5 PASS를 좌표로 유지(ΔV8 NOT_REQUIRED). 확장 창: ΔV5 노드의 두 번째 verify라 창 안 — 확장 후보 0. WU-W(VP-01~07·AC1~AC6)는 1단계 실측 중지 상태라 판정 대상이 아니다(§26).
+
+| 항목 | 관측 |
+|---|---|
+| 기준선 | 설계 `7b2b9258`(ΔV8)와 구현 `96eb8c05`(r6)가 분리됨. r6의 plan 변경은 `[구현자 기입]` r6 블록과 파생 이슈 상태 칸뿐 — Decision·AC·§10·V 행 무변경. 추출기 `windows-observe.mjs` diff 0 |
+| VP-23 UT | `node --test scripts/windows-observe.test.mjs` 15/15. verify 5 spec 147 재실행(격리 worktree, 같은 시험 파일 — `diff -q` 일치) → red 124 · green 22 · SKIP 1. [`mutations.tsv`](evidence/verify6/mutations.tsv) |
+| VP-24 IT | `observe output passes the verdict reader (AR-06)` — W2 확인 값 행 3개가 CLI → 판독기에서 `reading-offset` 셀 n 3·`missing` 아님 |
+| VP-25 ST | verify 5 PASS([`vp25-prerun.txt`](evidence/verify5/vp25-prerun.txt)) — r6가 진단 diff·빌드를 바꾸지 않았다 |
+| ② 닫는 이슈 인용 변이 | D6~D10 인용 18개(`277-if1`·`250-spread1`·`252-if1`·`E6-line`·`192-or3/4/5`·`E7-skip`·`E7-env`·`262-if2/and3/and4`·`29-and1`·`42-and1`·`47-and2`·`135-and2`·`59-or2`·`E4-pd`·`264-nullish1`) 전부 red |
+| ③ 직전 못 잡음 | 53 재실행 → 31 red · 22 green. green 22 = W-055 경계 16 + 동치 6(verify 5 분류) — 이행 0 |
+| ④ 직전 잡음 | oracle 파일이 바뀌어 93행 전부 재실행 — red → green 0(덮개 회귀 없음) |
+| ⑦ sweep | ΔV8 새 항목 E9 ①~⑦과 선택 적대 증거 A-E9①(`196-ternary3`)·A-E9⑤(`256-ternary2`)·A-E9⑥(`259-if1`) — 13/13 red. 전수 잔여 0 |
+| ⑥ 독립 축 | 실제 1단계 W2 실행표(`runs-w2.tsv` — 36 run · before/after · 확인 값 18)를 현재 추출기로 다시 뽑았다 → `observations-w2.jsonl` 180행·`manifest-w2.json`과 **바이트 동일**(`cmp`). E9 ①(pair side)·E6(확인 값 파일)을 실제 입력으로 지난다. [`axis6-reextract.txt`](evidence/verify6/axis6-reextract.txt). 발견 0 |
+
+### §8 gate (app 소스 = `7d7a3991` · scripts = `96eb8c05`)
+
+| gate | 결과 |
+|---|---|
+| 가드 6 | verify 5와 같음 — compositor-rules 1 = 추적 밖 `.ko.ts.swp`(환경) · 나머지 exit 0 · doc-inventory 재확인 exit 0 |
+| lint · typecheck | eslint 오류 0·경고 19 · tsc 3분할 exit 0 · r6 시험 파일 eslint 0 |
+| vitest | 1,213파일 — 통과 1,210 · 실패 1 · skip 2 · 오류 2. 실패 = `managed-mcp.cli.integration.test.ts`(OpenCode 실제 CLI — MCP 2개 `disabled` 대기, 단독 재실행 130s에도 재현). r6 변경과 차집합 ∅(r6는 vitest 집합 밖 파일만 바꿨다). PATH의 CLI는 1.19.0, 0333 실측은 1.18.27 — 0333 소유 시험이라 0333 verify가 판정한다 |
+| `node --test` | 1,292 — 통과 1,286 · 실패 6 = 전부 `ERR_UNKNOWN_FILE_EXTENSION`(`.ts`·`.mts`, Node 22.15.1). verify 4 대비 추가 1(`check-right-panel.test.mjs` — 0332가 더한 `.mts`, 같은 서명) |
+| build · smoke | `electron-vite build` exit 0 · `smoke-hosts` OK · `smoke-preload` OK(다리 키 7) |
+
+### 발견 원장 — verify 6
+
+| ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
+|---|---|---|---|---|---|
+| D6 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행 |
+| D7 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행 |
+| D8 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행 |
+| D9 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행 |
+| D10 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행 |
+| D11 | PLAN_GAP | 열림 | 닫힘 | — | 새 실행 |
+
+### 14. Review Signals
+
+- 사실: round 60 항 변이 규칙의 첫 impl 적용(r6)에서 이행·채택 31건이 모두 잠겼다. 독립 축은 실제 입력 재추출로 발견 0.
+- 반복된 환경 한계: Windows에서 `mutate.py`·`review_metrics.py` 우회(후보 표 — review round 61) · Node 22.15의 `.ts` 미지원.
+- 리뷰 필요 여부: **불필요** — `review_metrics.py --judge 0330` → `불필요 · F(verify 6) = 0`(exit 0, Windows 경로 정규화 래퍼로 실행).
+
+
+# verify 5 — ΔV5(W-046~049) + ΔV6 rev 2(W-050~052) + ΔV7(W-053) · r5 · 기계 범위
+
+**판정: RETURN_TO_PLAN.** 막는 발견 6(이행 D6~D10 · 확장 D11 창 안). VP-25 PASS(이번 턴 Windows 실측), VP-23·VP-24는 항 변이 53건이 살아남아 PAIR_FAIL. 확장 창: verify 5회째지만 ΔV5는 사용자 결정 ΔV라 그 NEW 노드(MD-07·AR-06·SD-03) 범위는 창 안이다 — 확장 후보는 PLAN_GAP. WU-W(VP-01~07·AC1~AC6)는 1단계 실측 중이라 이번 판정 대상이 아니다(§26).
+
+| 항목 | 관측 |
+|---|---|
+| 기준선 | 설계 `cb9d4632`(ΔV6)·`1c4e96dd`(ΔV6 rev 2)와 구현 `07f63472`(r5)가 분리됨. r5는 plan을 바꾸지 않았다. r5 뒤 `windows-observe.mjs`·시험·`cdp.mjs`·`diag-build.mjs` 변경 0(`git log 07f63472..HEAD`) |
+| 열거 원천 | §24-D E1~E8(E1·E3는 §25 E1′·E3′로 대체) · W-046 fail-closed 문장 · §24-C/§25-B pair 3 · 선택 적대 증거 A-E1′·A-E2·A-E3′·A-E3″·A-E4·A-E7 |
+| VP-23 UT | `node --test scripts/windows-observe.test.mjs` 9/9. 항 변이 112(`term_mutants.mjs` 16–292) + 수동 35 → red 93 · green 53 · SKIP 1. **PAIR_FAIL**(D6~D10) |
+| VP-24 IT | 같은 파일 `observe output passes the verdict reader (AR-06)` green. 그러나 E6 확인 값·실행표 건너뛰기 항이 CLI 경로에서도 green(D6·D7) → **PAIR_FAIL**(공유 root D6·D7) |
+| VP-25 ST | **PASS** — v3 진단 빌드 `515ff58d`(exe `8eee1b46…`, diag-log 기록과 일치)를 `OO_MEASURE_USER_DATA`로 기동 → 측정 폴더에 DB·설정 생성, 실제 `%APPDATA%\orcinus-orca\orcinus-orca.db` SHA-256 `4fa1986a…`·수정 시각 불변, DevTools 창 0(W-052). [`evidence/verify5/vp25-prerun.txt`](evidence/verify5/vp25-prerun.txt) |
+| ⑥ 독립 축 | 실제 1단계 trace `w1-515ff58d-claude-code-h1-r1.json`(127MB)을 Python으로 따로 셈([`axis6-recount.py`](evidence/verify5/axis6-recount.py)) — 표식 pid 349732 · 최장 정지 325.158ms · 50ms 이상 1건 · 프레임 2,035 · 누락 52 · 최장 연속 17. 추출기 관측(`observations.jsonl`)과 6지표 모두 일치. 발견 0 |
+| ⑦ sweep | 1회째 전수 — E1′~E8 구현 줄 16–292의 항 112 + 칸·적대 증거 35. 결과 표 [`mutations.tsv`](evidence/verify5/mutations.tsv)(spec [`mutations-spec.jsonl`](evidence/verify5/mutations-spec.jsonl)). 전수 잔여 0 — SKIP 1(`E6-file`, 앵커 중복)은 `277-if1`·`E6-line`이 같은 자리를 덮는다 |
+| 하네스 | `mutate.py`가 Windows에서 cp949 디코딩·CRLF 쓰기로 멈춘다(r5 K8 재현) — 사본에 `newline=""`·`encoding="utf-8"`만 더해 돌렸다. 원복 확인 출력 “모든 파일 원문 그대로” · 격리 worktree에서 실행 |
+| gate | 아래 §8 |
+
+### 못 잡음 분류 (53 + SKIP 1)
+
+| ID | 분류 | 살아남은 변이 | 어긴 원문 |
+|---|---|---|---|
+| D6 | 이행 | `277-if1`(확인 값 관측 0) · `250-spread1`·`252-if1`(`.checks.txt` 미작성) · `E6-line`(행 번호 1 고정) | E6 “실행표 `checks` 칸 … 원본은 추출기가 쓰는 `<runId>.checks.txt`(한 줄 한 지표), `rawRef.range = lines`” — `parseChecks` 단위만 시험, `observe()` 경로 0 |
+| D7 | 이행 | `192-or3/4/5`·`E7-skip`(`startedAt`·`endedAt`·`traceFile` 빈 행을 run으로) · `E7-env`(`tools` 환경값) | E7 “실행표의 `runId`·`startedAt`·`endedAt`·`traceFile`이 비면 그 행은 건너뛴다” · “`tools.chrome-trace{version, environment: win32-electron}` … 필드 전수 단언” |
+| D8 | 이행 | `262-if2`·`262-and3`·`262-and4`(모르는 지표·표식 없는 run에서 trace 유도 시도 → 예외) | W-046 “그 밖 지표는 관측을 만들지 않는다(fail-closed)” · E1′ “표식 없음 → 미생성”(run 단위) |
+| D9 | 이행 | `29-and1`(표식 이름 항) · `42-and1`(주 스레드 pid 항) · `47-and2`(`RunTask` 이름 항) · `135-and2`(`Layout` 이름 항) · `59-or2`(프레임 이름 항) · `E4-pd`(`pointerdown`) | E1′ “`oo-measure-start`…표식이 찍힌 pid의 `CrRendererMain`” · E2 “`RunTask` `dur`” · E5 “주 스레드 `Layout` `dur` 합” · E3′ “`DrawFrame`·`DroppedFrame`” · E4 “`click`·`pointerup`·`pointerdown`” |
+| D10 | 이행 | `264-nullish1`(구간을 쓴 이벤트 대신 주 스레드 작업 전체로) | E8 “`rawRef.range` = 쓴 이벤트 ts 최소·최대” |
+| D11 | 확장(창 안) | 실제 셀 연결: `196-and1/ternary2/ternary3`(pair 셀 side 대응) · `209-if1`(맞는 셀 없는 행) · `221-ternary2`(trace 파일 없음) · `227/228-nullish3`(builds 누락) · `256-ternary2`·`E7-ratio`(ratio 셀 — 잠긴 plan 6셀) · `259-if1`(같은 지표·구간 중복) · `107-nullish1`·`E8-end`(EventTiming 끝 ts) / trace 형식 변형: `18-*`(배열·객체·빈) · `34/35-and1`·`47-and1`·`135-and1`(ph·이름 메타) · `48/138-nullish2`(dur 없음) · `61-if1`(seq 없음) · `66-ternary2`(같은 seq 첫 ts) · `89-nullish2/3`·`E4-pidkey`(id2·pid 키) · `94-and2`(ph 없는 끝) · `264-nullish2/3`(쓴 이벤트 0일 때 구간) | §24-D 입력 칸이 열거하지 않음 |
+| — | 동치 | `29-nullish4`(`String(undefined)`는 `blink.user_timing`을 담지 않음) · `68-and1/and2/or3/or4`(`partial`은 어떤 지표도 읽지 않는다 — `TRACE_METRICS` 참조 0) · `168-nullish2`(`split` 결과 원소는 nullish가 아니다) | — |
+
+### 발견 원장 — verify 5
+
+| ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
+|---|---|---|---|---|---|
+| D6 | BLOCKING | — | 열림 | — | 새 실행 |
+| D7 | BLOCKING | — | 열림 | — | 새 실행 |
+| D8 | BLOCKING | — | 열림 | — | 새 실행 |
+| D9 | BLOCKING | — | 열림 | — | 새 실행 |
+| D10 | BLOCKING | — | 열림 | — | 새 실행 |
+| D11 | PLAN_GAP | — | 열림 | — | 새 실행 |
+| VP25 | BLOCKING | — | 닫힘 | — | 새 실행 |
+
+### §8 gate (트리 `7d7a3991`)
+
+| gate | 결과 |
+|---|---|
+| 가드 6 | migrations·doc-inventory·product-naming(2,986파일)·test-budgets·ui-thread exit 0 · compositor-rules 1 위반 = 추적 밖 vim 스왑 `src/renderer/src/shared/i18n/resources/.ko.ts.swp`(R6 모르는 형식 — `git status` `??`, 커밋 대상 아님 · 환경) |
+| lint | `npx eslint ./src ./scripts`(`--fix` 없이) 오류 0 · 경고 19 |
+| typecheck | node·web·test exit 0 |
+| vitest · `node --test` · build · smoke | RETURN_TO_PLAN이라 마지막 수정 뒤 트리에서 verify 6이 돈다 |
+
+### 14. Review Signals
+
+- 사실: r5 구현자 sweep 20/20은 칸마다 자리 하나를 지우는 변이였다. 항 단위(`term_mutants.mjs`)로 다시 심자 53건이 살아남았다 — 그중 이행 18건은 `observe()` 조립을 지나는 입력이 없는 E6·E7·fail-closed 항에 몰렸다.
+- `mutate.py` Windows 결함은 세 번째 관측이다(verify 4 권고 · r5 K8 · 이번).
+- 설계자 = 검증자(Claude) — plan validity는 자기 설계 감사다.
+- 리뷰 필요 여부: **필수** — `review_metrics.py --judge 0330` → `필수 · F 0 → 6 줄지 않음`(exit 3). 검토할 질문: impl sweep이 항 단위 변이를 돌리지 않아 E6·E7·fail-closed 항 잠금 공백이 verify에서 처음 드러났다 — impl ⑦ 절차가 `term_mutants.mjs`를 강제하는가. → review round 61(유지).
+
+
 # verify 4 — ΔV3(r4) + ΔV4(r4.2)
 
 **판정: PASS.** 막는 발견 0. REQUIRED VP-10·20·21·22 PASS, REGRESSION VP-08·09 PASS. 확장 창: verify 4회째(창 밖)지만 ΔV3·ΔV4는 사용자 결정 ΔV라 그 NEW·CHANGED 노드는 창 안 — 확장 후보 0.
@@ -18,8 +119,8 @@
 
 | ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
 |---|---|---|---|---|---|
-| K1(Node 행 ID 중복) | PLAN_GAP | 열림(r4 구현자) | 닫힘 | — | 새 실행 |
-| K4(제품 이름 가드) | BLOCKING | 열림(r4.2 구현자) | 닫힘 | — | 새 실행 |
+| K1(Node 행 ID 중복) | PLAN_GAP | — | 닫힘 | — | 새 실행 |
+| K4(제품 이름 가드) | BLOCKING | — | 닫힘 | — | 새 실행 |
 
 F(4) = 0. **리뷰 필요 여부: 권고** — `mutate.py`가 Windows에서 oracle을 cmd.exe로 돌려 거짓 red를 내고 출력 디코딩에서 멈춘다(r4 Review Signals). 검증 하네스의 Windows 실행 규약을 지침에 둘지 검토.
 
@@ -249,8 +350,8 @@ AC 합계: AC7·AC8·AC9·AC10·AC11 ✅ · AC1~AC6 미착수 = 11. 구현자 �
 
 | ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
 |---|---|---|---|---|---|
-| F1(D1) | PLAN_GAP | closed 보고 | 닫힘 | — | 새 실행 |
-| F2(D2) | PLAN_GAP | closed 보고 | 닫힘 | — | 새 실행 |
+| F1 | PLAN_GAP | closed 보고 | 닫힘 | — | 새 실행 |
+| F2 | PLAN_GAP | closed 보고 | 닫힘 | — | 새 실행 |
 | F4 | PLAN_GAP | — | 열림 | — | 새 실행 |
 | F5 | PLAN_GAP | — | 열림 | — | 새 실행 |
 

@@ -4525,3 +4525,36 @@ word-diff 지운 단어: review description의 절차 요약(본문 §0~§8에 �
 - 도구는 항을 낼 뿐이다. `못 잡음`의 인용 판정은 여전히 같은 모델이 한다. D-13 같은 다의어 인용은 분류 규칙(해석이 필요하면 확장)에 기댄다.
 - replay green 중 `:116` · `:261` · `:165`의 판정은 이 라운드 밖이다 — r6 sweep과 verify 6이 넓은 oracle로 가른다.
 - “나타났다 사라지도록”이 닫는 중 보임을 포함하는지는 사용자 결정이다. 후보 표 승격 조건으로 남겼다.
+
+# review round 61 — 0330 (verify 5 리뷰 필수): 유지 — 항 변이 규칙이 r5보다 늦게 들어왔다
+
+**발동/모드**: 0330 verify 5 `review_metrics.py --judge 0330` → `필수 · F 0 → 6 줄지 않음`(exit 3). 모드 APPLY — 사용자 “헨드오프 330 333을 기계pass를 목표로 진행하라”(2026-12-03). 검토 결과 지침·도구를 바꾸지 않았다.
+
+**verify 질문에 대한 답**: “impl ⑦ 절차가 `term_mutants.mjs`를 강제하는가” → **강제한다. 이번 결함은 적용 기회 없음이다.**
+- 현재 impl SKILL §3 `:87`과 AGENTS §고장 내 보기 `:152`가 항을 `term_mutants.mjs`로 뽑게 한다(round 60, `38a8d003`, 2026-12-03 00:16 UTC).
+- 0330 r5 구현 `07f63472`은 2026-11-27이다. 그때 지침은 칸마다 자리 변이 하나를 허용했고, r5 sweep 20/20은 그 지침대로였다.
+- verify 5가 round 60 도구로 항 변이 112를 심어 이행 18건(D6~D10)을 찾았다 — round 60이 겨냥한 실패를 같은 단계(verify)에서 처음 적용해 검출했다.
+
+## 분류
+
+| # | 발견 | 사례 | 조치 |
+|---|---|---|---|
+| 1 | r5 sweep이 E6·E7·fail-closed·규칙 주어 항을 자리 단위로 접어 D6~D10이 verify 5에서 처음 열렸다 | 0330 r5 · verify 5 | **유지** — round 60이 같은 causal class(P59·P62)를 도구로 옮겼고, r5는 그 앞이다. 문장 추가 없음 |
+| 2 | D11 — 실제 셀 연결 분기(pair side·ratio·중복·원본 없음)를 §24-D 입력 칸이 열거하지 않았다 | 0330 ΔV5 §24-D | **F(plan)** — 설계 누락은 plan이 ΔV8(W-054)로 채택했다. 지침 공백 아님: plan SKILL은 이미 분기마다 입력 칸을 요구한다 |
+| 3 | `mutate.py`가 Windows에서 cp949 디코딩·CRLF 쓰기로 멈춘다(verify 4 권고 · r5 K8 · verify 5) · `review_metrics.py`가 Windows `glob` 역슬래시 경로를 `/(\d{4})-`로 못 읽어 “원장이 없다”를 낸다 | 0330 verify 4·5 | **E(도구 결함)** — 지침 문장 문제가 아니다. 수정은 Tier 1 도구 변경이라 이번 라운드 밖으로 두고 INDEX `## 새 handoff 후보`에 등록했다. 우회: 사본에 `newline=""`·`encoding="utf-8"`(evidence/verify5 메타) · `glob` 경로 정규화 래퍼 |
+
+**verify 분류 대조(§2)**: D6~D10은 칸 문장(E6 `rawRef.range = lines` · E7 건너뛰기 네 칸 · W-046 fail-closed · E1′~E5 주어 · E8 쓴 이벤트)을 인용할 수 있어 이행이 맞다. D11은 인용할 칸이 없어 확장이 맞고 창 안(ΔV5 사용자 결정 노드)이라 PLAN_GAP이 맞다. 동치 6(`partial` 미소비 · `split` 원소 · `String(undefined)`)은 코드 근거가 있다. 거짓 PASS · FAIL inflation 방향 0.
+
+## Tier
+
+해당 없음 — 지침·template·script를 바꾸지 않았다(6-A·6-B·6-C 대상 없음). §8 정정 대상 없음 — 판정 의미가 바뀌지 않았다.
+
+## 효과 지표
+
+- round 60(`term_mutants.mjs`): 0330에서 첫 적용 기회 = verify 5 → **같은 단계(verify)에서 검출**(impl r5는 적용 기회 없음). 다음 impl(0330 r6)이 첫 impl 적용 기회다.
+- 독립 축: verify 5 수행(실제 trace 127MB Python 재계수 — 6지표 일치).
+- ⑦ 잔여: 0(verify 5).
+- 핵심 지침 bytes: 변경 없음.
+- 이번 이슈 A 0 · B 0 · E 1 · F 1.
+
+**남은 한계**: Windows 실행 환경에서 handoff 도구 둘이 사본·래퍼 없이 돌지 않는다 — 후보 표 행이 정리될 때까지 검증자가 같은 우회를 반복한다.

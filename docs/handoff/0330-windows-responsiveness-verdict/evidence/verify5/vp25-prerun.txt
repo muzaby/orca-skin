@@ -1,0 +1,8 @@
+# VP-25 (SD-03 ↔ ST-03) 사전 실행 — verify 5, 2026-12-03, Windows 11 Home 10.0.22631
+exe: C:\orca-W\run1\diag-515ff58d\app\dist\win-unpacked\orcinus-orca.exe
+exe sha256: 8eee1b464071d79251373a5ec9ec1b11c72e0241bf08f1378459af192b25fca3  (diag-log.txt v3 기록 8eee1b46…와 대조)
+env: OO_MEASURE_USER_DATA=C:\orca-W\work\vp25-verify5 · OO_DIAG_DEVTOOLS 미설정
+실제 프로필 DB 전: 4fa1986a296dc468fff547334f570ee7edf651d298d828d35367eacec4dbfea7 · 수정 시각 2026-10-13 09:47:43.193549600 +0900 · 9162752 B
+기동 20초 → 프로세스 6개, 제목 있는 창 1개("Orcinus orca") — DevTools 창 없음(W-052)
+측정 프로필에 생긴 것: orcinus-orca.db(4096 B)·-wal·-shm·orcinus-orca-settings.json·runtime-plugins/·DB 백업 1
+강제 종료 뒤 실제 프로필 DB 후: 4fa1986a296dc468fff547334f570ee7edf651d298d828d35367eacec4dbfea7 · 수정 시각 2026-10-13 09:47:43.193549600 +0900 · 9162752 B → 불변

@@ -14,7 +14,7 @@
 | 항목 | 값 |
 |---|---|
 | slug · 작성 · 일자 | `0330-windows-responsiveness-verdict` · Codex(V1) → Claude Code(V1 rev 2·rev 3) · 2026-11-20 / 2026-11-26 |
-| 상태 | **impl/IN_PROGRESS — WU-W 1단계 중지(사용자 지시) · 중간 결과 §26.** 130/429 run 기록(유효 128). W1 위반 · W2 충족 11/미판정 1 · W2′ Claude ok · W2″ 강조 없음(결함 후보) · W3′ 방식 재설계 필요. OpenCode는 무료 사용량 한도로 보류. |
+| 상태 | **ΔV5~ΔV8 기계 범위 verify 6 PASS · WU-W 1단계 중지(사용자 지시) · 중간 결과 §26.** 130/429 run 기록(유효 128). W1 위반 · W2 충족 11/미판정 1 · W2′ Claude ok · W2″ 강조 없음(결함 후보) · W3′ 방식 재설계 필요. OpenCode는 무료 사용량 한도로 보류. |
 | 기준 트리 | `ff5c6b02`(PR #655 head). 앱 코드는 `eae9081b`와 같다(`git diff --quiet eae9081b ff5c6b02 -- app` → exit 0). V1의 기준 `62125eaa`는 PR 이력에 없어 rev 2가 대체했다. |
 | V mode · 기준 V · revision | **Delta V** — 기준 `V1 rev 7`(설계 `a8bbe99a`, 구현 r1 `ae27c4f7`·`f5ce4ca9`, verify 1 `b7e59da4` — 모두 PR #655 브랜치, `main` 미병합) · revision **ΔV1**(§20, 설계 `99d4def2` · 구현 r2 `40a545e4`·`8e3384e7` · verify 2 `cd622326`) · revision **ΔV2**(§21, 설계 `d77d3f3c` · 구현 r3 `515ff58d`·`07377db7` · verify 3 `18b5d5fe`) · revision **ΔV3**(§22, 설계 `7d4e6b60` · 구현 r4 `ebb69702`) · 이번 revision **ΔV4**(§23) · 유효 V = `V1 rev 7 + ΔV1 + ΔV2 + ΔV3 + ΔV4`. rev 1~6 = `a680ee0`·`ff5c6b02`·`4eb44249`·`cda149e3`·`13c41374`·`33760ca6` |
 | 작업 단위와 판정 구분 | §7-A “세 구분” 표가 정본이다(W-018) — WU-M 기계(지금) · 참고 기준선(0325 AC19, 지금) · WU-W 실측(W-004 뒤). |
@@ -935,7 +935,51 @@ Windows 디스플레이 설정에서 모니터·해상도·Hz·배율, 한국어
 
 1단계 301 run(W1 재실행 2 · W2′/W2″ OpenCode 18 · W3′ 32 · W3 72 · W4 18 · W4′ 6 · 0326 S1~S9 153) → 1단계 결과표(H6) → verify 5(ΔV3~ΔV7) → 사용자 최종 확정(W-001) → 2단계(0325 AC19 · 0327 · 0328 · 0329 · Node 107행).
 
+## 27. ΔV8 — verify 5 D11 처리 · 추출기 셀 연결 분기 채택 (PLAN_GAP 정정)
+
+**판정: READY.** [verify 5](verify.md)의 확장 후보 D11(창 안 — ΔV5 노드)을 둘로 가른다. 실제 1단계 run이 지나는 셀 연결 분기는 채택하고, trace 형식 변형은 선언 경계로 둔다. 이행 결함 D6~D10은 기존 §24-D 칸 그대로 구현자가 입력을 더해 닫는다 — 규칙 변경 없음. 분모·판독기·잠금 무변경.
+
+### 27-A. 조사
+
+| 대상 | 관측 | 의미 |
+|---|---|---|
+| 잠긴 plan의 셀 side | `lock/plan.json` 836셀 — `pair`·`after` 두 값 | 1단계 run은 `before`·`after` 행으로 `pair` 셀에 붙는다. side 대응 분기가 판정 경로다 |
+| ratio 셀 | 6셀 · `wheel-dropped-frames`/`wheel-presented-frames` | `observe()`가 분자·분모 두 관측을 내야 판독기가 비를 계산한다 |
+| 1단계 원본 | §26-C: 큰 trace가 `Invalid string length`로 저장에 실패한 run이 있었다 · 실행표에는 시나리오별로 다른 셀이 섞인다 | 원본 없음·맞는 셀 없음 분기는 실제로 생길 수 있는 입력이다 |
+| trace 형식 | 1단계 `raw/*.json` 130개 모두 `{"traceEvents"`로 시작(앞 20바이트 검사) · 실제 발췌 `probe-min.json`이 메타·프레임·표식 형식을 고정 | 배열 형식 등 변형은 실제 입력에서 나오지 않았다 |
+
+### 27-B. 결정
+
+| ID | 결정 | 출처 | 상태 |
+|---|---|---|---|
+| W-054 (ΔV8) | **E9 셀 연결 — 채택.** ① `pair` 셀은 `before`·`after` 행 모두에, `after` 셀은 `after` 행에만 붙는다 ② 맞는 셀이 없는 행은 run·관측 0 ③ trace 파일을 못 읽으면 run은 남기고(`runRef.sha256 = ''`) trace 지표는 미생성 ④ `builds`에 sha가 없으면 `binarySha256`·`diffSha256` = `''` ⑤ ratio 셀은 분자·분모 지표를 각각 낸다 ⑥ 같은 run·지표·구간은 관측 1개 ⑦ `EventTiming` 지표의 구간 끝 = 끝 이벤트 ts | verify 5 D11 · 실제 셀·실행표(27-A) | ACTIVE |
+| W-055 (ΔV8) | **trace 형식 변형 — 선언 경계.** 배열 형식·빈 trace, `ph`·이름 메타 변형, `dur`·`frameSeqId` 없음, 같은 seq의 첫 ts, `id2` 키·pid 키, `ph` 없는 끝, 쓴 이벤트 0일 때 구간 대체는 실제 형식(`probe-min.json`·1단계 130개)에 없다. 형식이 달라지면 §24-B 선언 경계(“DevTools 내보내기 형식이 실제로 다르면 … 새 ΔV”)를 따른다 | verify 5 D11 | ACTIVE |
+
+### 27-C. Delta V
+
+| 노드 · pair | provenance | requiredness | 변경 |
+|---|---|---|---|
+| MD-07 ↔ UT-07 / VP-23 | CHANGED(ΔV8) | REQUIRED | E9 ①~⑦ 입력 + D6~D10 입력(기존 칸) |
+| AR-06 ↔ IT-06 / VP-24 | INHERITED | REGRESSION | 같은 시험 + E6 확인 값이 CLI 출력 → 판독기까지 가는 행 1 |
+| SD-03 ↔ ST-03 / VP-25 | INHERITED | NOT_REQUIRED | 무변경(verify 5 PASS) |
+
+| 자리 | 규칙 칸 | 입력 칸(UT-07) |
+|---|---|---|
+| E9 ① | `pair` 셀 ↔ `before`·`after` · `after` 셀 ↔ `after`만 | `before` 행 → `pair` 셀만 · `after` 행 → 두 셀 |
+| E9 ② | 맞는 셀 없음 → 건너뜀 | 다른 시나리오 행 1 → run 0 |
+| E9 ③ | 원본 없음 → run 유지·trace 지표 0 | `readRaw` null → run 1·`sha256 ''`·trace 관측 0 |
+| E9 ④ | builds 없음 → `''` | sha 없는 builds → 두 값 `''` |
+| E9 ⑤ | ratio → 분자·분모 | W-0330 ratio 셀 → 두 관측 |
+| E9 ⑥ | 같은 키 1개 | 같은 지표·구간 셀 둘 → 관측 1 |
+| E9 ⑦ | 타이밍 구간 끝 = 끝 이벤트 ts | keydown b 100·e 300 → 구간 100–300 |
+
+**선택 적대 증거(ΔV8).** A-E9① side 대응을 `[c.side]`로 · A-E9⑤ ratio를 `[c.metric]`로 · A-E9⑥ 중복 가드 제거.
+
+**운영 gate(ΔV8 구현 턴).** §24 운영 gate와 같다 — `node --test scripts/windows-observe.test.mjs` + 가드·lint·typecheck. 앱 소스 변경이 없으면 vitest·build는 실행 집합 대조만 한다.
+
 ## READY self-review
+
+- **ΔV8(verify 5 PLAN_GAP D11)**: W-054(셀 연결 E9 ①~⑦ 채택)·W-055(trace 형식 변형 경계). CHANGED MD-07 REQUIRED(VP-23), VP-24 REGRESSION. E9 분기마다 입력 칸. `ACTIVE 결정 ↔ AC` 대조: W-054 ↔ AC5(원자료 재계산 — 셀 연결이 틀리면 관측이 다른 셀로 간다) 충돌 0.
 
 - **ΔV7(사용자 결정)**: W-053 — 입력 방식만 정한다. 분모·규칙·V 무변경(선언 경계: IME 조합·실제 터치패드 하드웨어 경로는 이 표본으로 관측하지 않는다).
 - **ΔV6(현재 결함 — 파일럿 사전 실측)**: W-050~W-052가 §24-D E1·E3를 대체(SUPERSEDED)하고 W-047 diff를 보완. CHANGED MD-07 REQUIRED(VP-23), VP-24·25 REGRESSION. E1′·E3′ 분기마다 입력 칸. `ACTIVE 결정 ↔ AC` 대조: W-050·051 ↔ AC5(원자료에서 재계산 가능한 지표) 충돌 0.
@@ -1455,6 +1499,52 @@ W-039·W-040의 구현은 §21-C와 일치한다. 별도 캐시·비동기 처�
 - `mutate.py` Windows 결함 두 번째(K8) — verify 4의 리뷰 권고와 같은 축.
 - 라벨 r5.
 
+## [구현자 기입] 설계 리뷰 (r6 — ΔV8)
+
+- **동의.** D6~D10은 기존 §24-D 칸의 입력만 더하고, E9 ①~⑦(W-054)은 셀 연결 입력으로 잠근다. 추출기 코드 변경 0 — 동작은 이미 칸대로였고 잠금만 비어 있었다.
+
+## [구현자 기입] 강제 지점 전수 (§10 대조 · r6)
+
+| pair | §10이 적은 지점 | 닫은 수 | 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| VP-23 MD-07↔UT-07 | E1′·E2·E3′·E4·E5·E6·E7·E8 + E9 ①~⑦ | 15/15 | `windows-observe.test.mjs` 신규 6건 — `E6 checks become observations through observe()…(D6)` · `metrics that are neither traced nor checked…(D8)` · `rows missing startedAt…(D7)` · `rule subjects…(D9)` · `trace ranges cover the events…(D10 · E9 ⑦)` · `E9 cell linking…` | 0 |
+| VP-24 AR-06↔IT-06 | 추출기 CLI → 판독기 CLI(+E6) | 1/1 | `observe output passes the verdict reader (AR-06)` — W2 확인 값 행 3개 → `reading-offset` 셀 n 3·`missing` 아님 | 0 |
+
+## [구현자 기입] 이번 라운드 수정의 잠금 (r6)
+
+| ID | 자리 | 결과 |
+|---|---|---|
+| verify 5 이행 18(D6~D10) | `277-if1`·`250-spread1`·`252-if1`·`E6-line`·`192-or3/4/5`·`E7-skip`·`E7-env`·`262-if2/and3/and4`·`29-and1`·`42-and1`·`47-and2`·`135-and2`·`59-or2`·`E4-pd`·`264-nullish1` | 잡음 18/18 |
+| E9 채택(ΔV8) | `196-and1/ternary2/ternary3`(①) · `209-if1`(②) · `221-ternary2`(③) · `227/228-nullish3`(④) · `256-ternary2`·`E7-ratio`(⑤ · A-E9⑤) · `259-if1`(⑥ · A-E9⑥) · `107-nullish1`·`E8-end`(⑦) | 잡음 13/13 |
+| 남은 green 22 | W-055 경계 16(`18-*`·`34/35-and1`·`47-and1`·`135-and1`·`48/138-nullish2`·`61-if1`·`66-ternary2`·`89-nullish2/3`·`E4-pidkey`·`94-and2`·`264-nullish2/3`) · 동치 6(`29-nullish4`·`68-*`·`168-nullish2`) | verify 5 분류 그대로 |
+
+검산: 같은 spec 147(`evidence/verify5/mutations-spec.jsonl`) → red 124 · green 22 · SKIP 1. 항 변이 112/112 실행.
+
+## [구현자 기입] Product/UX 파생 검토 (r6)
+
+해당 없음 — 측정 도구 시험만 바꿨다.
+
+## [구현자 기입] 놓친 잠재 문제 + 대응 (r6)
+
+| # | 발견 | 처리 |
+|---|---|---|
+| K9 | `review_metrics.py --judge`가 Windows `glob` 역슬래시 경로 때문에 원장을 못 찾는다 | 후보 표 등록(review round 61) — 판정은 경로 정규화 래퍼로 냈다 |
+
+## [구현자 기입] 구현 보고 (r6)
+
+| 항목 | 내용 |
+|---|---|
+| 변경 파일 | `app/scripts/windows-observe.test.mjs`만(+시험 6 · AR-06 W2 행). 추출기·판독기·잠금 무변경 |
+| 관측한 게이트 산출 | `node --test scripts/windows-observe.test.mjs` 15/15 · `npx eslint` 그 파일 0 · prettier 적용 |
+| V-pair 자기확인 | VP-23 SELF_PASS · VP-24 SELF_PASS · VP-25 verify 5 PASS(무변경) |
+| 합계 검산 | pair ✅ 3 · ⚠️ 0 · ❌ 0 = 총 3 |
+| 대상 커밋 | (r6 — 좌표는 INDEX) |
+
+## [구현자 기입] Review Signals — 사실만 (r6)
+
+- round 60 항 변이 규칙의 첫 impl 적용이다. 같은 spec으로 돌려 이행·채택 31건이 모두 red가 됐다.
+- 라벨 r6.
+
 ---
 
 ## [검증자 기입] 파생 이슈
@@ -1469,3 +1559,9 @@ W-039·W-040의 구현은 §21-C와 일치한다. 별도 캐시·비동기 처�
 | D3 | 관측 `values`를 `trace-marker` 표시 시각 차와 다르게 적어도 통과(`valueMismatchMarker`) | verify r1 · VP-09 / §10-C 선언 경계 | — | 경계 | — | 기록만 |
 | D4 | 근거 좌표가 공백·비문자열이면 “없음”으로 읽지만(`textValue`, `windows-verdict.mjs:642`) 잠금이 없다 — truthy 판정으로 바꾼 `V2.textValue-truthy`가 `windows-verdict.test.mjs` 전체에서 green | verify r2 · VP-10 / §10-A P5 ⑧ · W-038 | U39에 공백·비문자열 근거 입력을 채택하거나 경계 선언 | 확장(창 안) | PLAN_GAP | **closed**(verify 3) · W-040 — A-⑧c·`V3.c8-*` 5/5 red(U39) |
 | D5 | owners 행의 `task`·`owner`·`key`가 plan 셀과 맞지 않으면 무시되어 그 행의 `FAIL`이 버려지고 `합격`·exit 0(`evidence/verify2-axes.txt` `keyedUnknownCellFailNoRef`·`unknownTaskFailNoRef`) | verify r2 · VP-10·VP-14 / §10-A P5 · W-038 · R-05 | 맞지 않는 owners 행을 fail-closed(exit 2 또는 `unexpected`+보류)로 채택하거나 경계 선언 | 확장(창 안) | PLAN_GAP | **closed**(verify 3) · W-039 — ⑨ 변이 22/22 red(U40·CLI), 인용 축 2건 exit 2 |
+| D6 | E6 확인 값이 `observe()` 경로에서 잠기지 않는다 — `277-if1`·`250-spread1`·`252-if1`·`E6-line` green | verify 5 · VP-23·24 / §24-D E6 | `observe()`에 확인 값 행을 넣어 관측·`.checks.txt`·행 번호를 단언 | 이행 | BLOCKING | **closed**(verify 6) |
+| D7 | 실행표 건너뛰기 세 칸(`startedAt`·`endedAt`·`traceFile`)과 `tools` 필드가 잠기지 않는다 — `192-or3/4/5`·`E7-env` green | verify 5 · VP-23 / §24-D E7 | 칸마다 빈 행 입력 · `tools` 전수 단언 | 이행 | BLOCKING | **closed**(verify 6) |
+| D8 | 모르는 지표·표식 없는 run의 fail-closed가 `observe()`에서 잠기지 않는다 — `262-if2/and3/and4` green | verify 5 · VP-23 / W-046 · E1′ | 확인 값 없는 W2 행 · 표식 없는 trace 입력 | 이행 | BLOCKING | **closed**(verify 6) |
+| D9 | 규칙 주어 항(표식 이름·주 스레드 pid·`RunTask`·`Layout`·프레임 이름·`pointerdown`)이 잠기지 않는다 | verify 5 · VP-23 / §24-D E1′~E5 | 주어만 다른 대조 입력 | 이행 | BLOCKING | **closed**(verify 6) |
+| D10 | 관측 구간이 쓴 이벤트가 아니라 주 스레드 작업 전체여도 통과 — `264-nullish1` green | verify 5 · VP-23 / §24-D E8 | 프레임 지표 구간 단언 | 이행 | BLOCKING | **closed**(verify 6) |
+| D11 | 실제 셀 연결 분기(pair side·맞는 셀 없음·원본 없음·builds 없음·ratio·중복·타이밍 끝)와 trace 형식 변형이 입력 칸에 없다 | verify 5 · VP-23 / §24-D 입력 칸 | 채택 또는 경계 선언 | 확장(창 안) | PLAN_GAP | **closed**(verify 6) · ΔV8 W-054 채택 13/13 red · W-055 경계 16 |

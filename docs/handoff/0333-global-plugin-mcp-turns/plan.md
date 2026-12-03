@@ -26,6 +26,7 @@ nav → **플러그인**의 **플러그인**·**MCP** 탭에서 한 번 바꾼 �
 | D5 | ACTIVE · ΔV1 | 고정 SDK로 같은 대화·진행 중 작업을 보존하며 다음 입력(새 세션은 첫 입력)에 적용할 수 있어야 토글을 활성화한다. 내장 MCP의 실제 연결에는 인증과 선택이 모두 필요하다. | AC5·6·7 |
 | D6 | ACTIVE · ΔV1 | Claude·OpenCode 양쪽에서 Orca가 하네스 네이티브 플러그인의 **버전 선택·고정·복사·보관·복원**을 하는 경로는 0건이어야 한다. 0278 세대와 cwd 보유를 제거하고 Orca 배포 플러그인·사용자 스킬을 계속 제공한다. | AC8 |
 | D7 | **SUPERSEDED → [0337](../0337-mcp-failure-nonblocking/plan.md) D-001**(사용자 2026-11-30 “mcp 연결 실패이 세션 실패로 이어지면 안된다”) · 설계 선택 | 지원되는 서버의 명시 ON 연결이 지연·실패하면 그 서버를 멘션하지 않은 일반 메시지도 보류한다. 입력·첨부를 보존하고 재시도 또는 해당 서버 OFF 후 전송을 제공한다. | AC9 |
+| D8 | ACTIVE · 사용자(2026-12-03) | “Orcinus orca는 Sse를 지원하지 않도록 결론내겠다.” SSE 방식 MCP 정의는 이 handoff의 연결·토글 대상이 아니다 — 판정·표시·투영 제외는 [0338](../0338-mcp-sse-unsupported/plan.md)이 소유한다. r1.4 W1(Windows에서 `orcinus_orca_u_c573…` = `user:sse` 미연결)은 결함 후보에서 경계로 옮기고, 0338이 시험의 SSE 기대를 바꾼 뒤 Windows CLI를 다시 돌려 AC1·AC6을 판정한다 | AC1·AC6 |
 
 0278의 **명시 선택보다 프로젝트 우선·cwd별 이전 배포 유지**는 D1·D6으로, 0283의 **토글 시 확인 후 모든 Claude 프로세스 종료**는 D2·D4로 대체한다. ACTIVE 결정과 AC를 대조했으며 일곱 결정 모두 위 표의 행동 단언에 대응한다.
 
@@ -374,6 +375,20 @@ D6·AC8의 원래 범위를 유지했다. 이번 턴의 제품 코드·강제 �
 | 놓친 잠재 문제 + 대응 | 없음. |
 | 구현 보고 | 실행 환경: Linux 컨테이너 · 연결된 컴퓨터 0(`list_computer_folders` 빈 목록). 설치본: GitHub release는 `v0.3.1`(2026-07-16, 0333 이전 트리)뿐이고 release workflow 실행 4건은 모두 그 이전 `main` push다 — 0333 트리의 NSIS 산출물 없음. 자기 판정 `✅ 8 · ⚠️ 1(AC8) · ❌ 0 = 9` 유지. 대상 커밋 `(r1.3 — 검증자 기입)` |
 | Review Signals | 같은 환경 한계(Windows 설치본·시험 Jira 부재)로 차단된 세 번째 턴(r1.2 두 번 · r1.3). 재개 조건: 0333 트리의 NSIS 설치본과 Windows 세션(연결된 컴퓨터 또는 Windows GUI runner). |
+
+## [구현자 기입] r1.4 — Windows 기계 증거 수집 (Claude · 차단 유지)
+
+**판정: 차단 — IMPL_DONE 아님.** 제품 코드·테스트 변경 0건. 이 PC(Windows 11 Home 10.0.22631, Node 22.15.1)에서 설치본 없이 돌릴 수 있는 실제 CLI·호스트 증거를 모았다. 하나는 통과, 하나는 Windows에서만 재현되는 실패다.
+
+| 필드 | 내용 |
+|---|---|
+| 설계 리뷰 | 변경 없음. AC8 범위(D6)와 §19-A는 그대로다. |
+| 강제 지점 전수 | r1 표 유지 — §10 E1~E6 항 단위 sweep은 r1 보고대로 **미완**이다(검색 6식 실측: 33·12·19·9·34·12파일, 합 289줄 — ΔV1 추가식 제외). round 60 이후 이 sweep은 `term_mutants.mjs` 항 변이로 해야 한다. |
+| 이번 라운드 수정의 잠금 | 해당 없음 — 변이 0. |
+| Product/UX 파생 검토 | 아래 W1이 사실이면 Windows 사용자의 외장 MCP 1개가 ON인데 연결되지 않는다(AC1·AC6). |
+| 놓친 잠재 문제 + 대응 | **W1(현재 결함 후보)** — `managed-mcp.cli.integration.test.ts`가 Windows에서 실패: 사용자 외장 서버 3개 중 `orcinus_orca_u_c573…` 1개가 끝까지 `disabled`, 그 서버의 connect 응답 기록 0(다른 6개는 `true` 뒤 `connected`). OpenCode 1.19.0(PATH)·1.18.27(npm 캐시, 고정 버전) 둘 다 재현, 단독 실행 130s. 같은 PC에서 OpenCode만 띄운 stdio MCP는 `connected` — 원인은 Orca 관리형 bridge·연결 조정 쪽으로 좁혀진다(어느 정의인지 alias 대조 미완). [evidence/r1.4-windows/](evidence/r1.4-windows/) |
+| 구현 보고 | 통과: `node scripts/smoke-claude-extension-restart.mjs out/main` exit 0 — 두 호스트 재기동·SQLite·Claude CLI 8턴(첫 배포 스킬 MCP true → 같은/다른 cwd·재개·새 A/B OFF → 재배포 스킬)이 NTFS에서 돌았다. 미실행: OpenCode 재시작 smoke(W1 해소 뒤), NSIS 설치본(§19-A). 자기 판정 `✅ 8 · ⚠️ 1(AC8) · ❌ 0`을 **유지하지 않는다** — AC1·AC6은 Windows CLI에서 W1로 실패하므로 `✅ 6 · ⚠️ 1(AC8) · ❌ 2(AC1·AC6 Windows) = 9`(AC9는 0337 대체). 대상 커밋 `(r1.4 — 검증자 기입)` |
+| Review Signals | 같은 시험이 Linux에선 통과로 보고됐다(r1). CI(`windows-latest`)에는 OpenCode 설치 단계가 없어(`ci.yml`의 `opencode` 0건) 이 시험이 skip된다 — Windows 경로가 기계 gate에 한 번도 들어간 적이 없다. |
 
 ## [구현자 기입] Review Signals
 
