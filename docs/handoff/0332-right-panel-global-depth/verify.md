@@ -950,3 +950,131 @@ HEAD `c8c8d662`, 별도 worktree(`node_modules` 공유)에서 돌렸다.
 | D-15 | PLAN_GAP | — | 열림 | — | 기존 증거 재분류(round 61) |
 
 - F(6) 정정 = 1(D-15 PLAN_GAP).
+
+## verify 7 — FAIL
+
+**판정: FAIL.** D-15(PLAN_GAP)는 닫혔다. ΔV12가 재시작을 일반 열기로 고쳤고, ⓡ4 `lifecycle-restart` 재시작 필드가 그 관측을 두 모드에서 단언한다. 등록 변이 WD1 · WD4 · WD5 · M1′ · M9′은 vitest와 Electron 둘 다 red다. EP-30 자리 ①~⑭ · ⓡ1~ⓡ4 변이와 ⑦ 항 변이도 모두 잡혔다. 다만 자리 ⑩ `saveWidth` 규칙 칸의 항 두 개가 잠기지 않았다(D-16 · D-17 — 이행 결함, ΔV12 CHANGED 노드라 창 안). ⑦ 전수 잔여는 0이다. PLAN_GAP은 없다.
+
+### 메타
+
+| 항목 | 값 |
+|---|---|
+| 일자 | 2026-12-03 |
+| 대상 커밋/range | ΔV12 `896162ed`(설계 — 사용자 결정 D-039~D-042) · r7 구현 `5a7a9a76`. PR 브랜치 해시 — `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | ΔV12 `896162ed`. r7 커밋의 plan 변경은 메타 `상태`와 `[구현자 기입] r7` 절(추가 88줄)뿐이다 — 규범 행 0 |
+| V mode / 유효 V | `Delta V` / V1 + ΔV1 … ΔV12 |
+| 라운드 | 7 → 8 |
+| 상태 | FAIL |
+| 확장 창 | verify 7회째 — 창 밖. 단 ΔV12(사용자 요구 변경)의 NEW·CHANGED 노드(R-04′ · MD-02′ · AR-01′ · R-29′ · SD-01′ — EP-30 · EP-31)는 창 안이다(verify 7·8) |
+| 독립 축(⑥) | X7-boot-open(부팅 기본값 `rightPanelOpen: true` — 재시작이 비동기 투영 없이 열린 채 시작) vitest · Electron red · X7-dragcancel-kind(드래그 취소 effect 의존에서 `kind`를 뺌) green |
+| 열거 sweep(⑦) | ① 등록 변이 5(vitest 5 + Electron 5) · ① EP-30 자리 변이 7 + Electron 3(⑧ 선택자 · ⑫ 저장값 읽기 · ⑬ 픽스처) · ⑦ 자리 ② 분기 5의 입력 변이(S2a · S2b · S2cd · S2c · S2d · S2e) · ⑦ diff 줄 범위 항 변이(`:67` 2 · `:70` 3 · `:792` `int` 1 · ⑩ 경계·대상 2) · ③ verify 6 `동치` 12 · ④ verify 6 `잡음` 재실행 101 |
+| 발견 분류 | 이행 2(D-16 · D-17) · 현재 0 · 확장 1(X7-dragcancel-kind — 창 밖 INHERITED) · 경계 0 · 비귀속 0 |
+| 리뷰 필요 여부 | §6 |
+| 구현 주체·문맥 | 설계자 = 구현자(r7) = 검증자(Claude) |
+
+### 0. 기준선 / plan validity
+
+- 기준선 성립 — ΔV12는 사용자 결정 커밋(round 61 정정이 기록한 2026-12-03 결정)이고, r7은 그 위의 구현이다. `git diff 896162ed 5a7a9a76 -- docs/handoff/0332-right-panel-global-depth/plan.md`는 `[구현자 기입] r7` 추가와 상태 줄뿐이다.
+- 창 밖 ΔV 새 열거: ΔV12의 EP-30 · EP-31 · WD1/WD4/WD5 · M1′/M9′은 사용자 결정 D-039~D-041이 출처다(§31-A 인용 행).
+- plan validity: §31-E 검색 W를 다시 돌렸다 — `PanelWidths` 0줄, 운반 줄은 자리 ①~⑭ 목록과 같다. 자리 ② 5분기 · ⑩ 3분기 · ⑪ 4분기 · ⓡ 4자리 모두 입력·좌표가 있다. D-16 · D-17은 ⑩ 규칙 칸 원문(“320 이상” · “저장값과 다르고”)을 인용해 판정할 수 있어 계약을 새로 정할 필요가 없다 — gap이 아니다.
+
+### 1. 증거 재측정 — 고장 이력
+
+- 하네스 `mutate.py` · spec·결과는 [`verify-r7/`](verify-r7/)에 있다(`a` · `el` · `rerun`). 각 spec은 별도 worktree(HEAD `5a7a9a76` · `node_modules` 공유)에서 돌렸고, 매번 `# 원복 확인: 모든 파일 원문 그대로`를 냈다.
+- oracle: `a`는 `settings-store` · renderer `shared` · `rightPanelFrameState` · `rightpanel`(공통 · OpenCode) · Claude 하네스 · 산출물 · 설정 · 예약 작업 · 스킬 · `app` vitest 묶음이다. `el`은 `panel-oracle.sh`(`check-right-panel.mjs` — `long-task-observation` 밖 `ok:false`나 기록 없음이면 red)다. 기준 실행(변이 없음)은 `bad=[]`이다(`long-task-observation`만 exit 1).
+
+| ID | 자리 | 종류 | 바꾼 내용 | 직전 결과 | 이번 결과 | 잡은 테스트 / 근거 | 하한 | 분류 |
+|---|---|---|---|---|---|---|---|---|
+| V7-WD1 · WD4 · WD5 · M1prime · M9prime | ⑪ · ⑨ · ⑩ · ⓑ · ⓐ | 등록 | §31-E 표 그대로 | 구현 보고 | 잡음 5 | vitest 행별 [`a.result.tsv`](verify-r7/a.result.tsv) | ① | — |
+| V7-E-WD1 · WD4 · WD5 · M1prime · M9prime | 같음 | 등록(Electron) | 같음 | 구현 보고 | 잡음 5 | `kindWidth-host-clamp` · `kind-switch-keeps-width-*` · `native-drag-mode-persistence` · `lifecycle-restart` · `reenter-open`([`el.result.tsv`](verify-r7/el.result.tsv)) | ① | — |
+| V7-S2a · S2b · S2cd · S3 · S6 · S7 · S11 | ② · ③ · ⑥ · ⑦ · ⑪ | 다른 값 · 제거 · 고정값 | 기본 361 · 범위 500~ · 범위 없음 · 부분 쓰기 키 제거 · `DEFAULTS` 361 · 투영 고정 360 · `targetWidth` 고정 360 | — | 잡음 7 | 자리 좌표마다 1~6 failed | ① | — |
+| V7-E8 · E12 · E13 | ⑧ · ⑫ · ⑬ | 고정값 | 선택자 360 · 프로브 읽기 · 픽스처 600 | — | 잡음 3(Electron) | 행별 `el.result.tsv` | ① | — |
+| X7-S2c · S2d · S2e | ② (c)(d)(e) | 항 | `min` 제거 · `max` 제거 · 옛 키 허용 | — | 잡음 3 | `settings-store.test.ts` (c)(d)(e) 입력 | ⑦ | — |
+| X7-S2-int | `protocol.ts:792` | 항 | `.int()` 제거 | — | **동치** | 쓰는 쪽이 모두 정수다 — 드래그·키보드는 `clampSidePaneWidth`(`Math.round`)를 지나고, `host.clientWidth`도 정수다. `:792`는 §31-E 검색 W의 제외 줄이다 | ⑦ | — |
+| V7-TM-:67-nullish1 · nullish2 | ⑨ `:67` | 항 | `drag ??` 제거 · `?? targetWidth(…)` 제거 | — | 잡음 2 | `RightPanelFrame` 드래그 좌표 · ⑨ 좌표 | ⑦ | — |
+| V7-TM-:70-if1 · and2 · and3 | ⑩ `:70` | 항 | 조건 `false` · `value >= 320` 제거 · `t.width !== value` 제거 | — | 잡음 3 | ⑩ (a) · (c) · (b) 입력 | ⑦ | — |
+| **X7-b320** | ⑩ `:70` | 경계 | `value >= 320` → `value > 320` | — | **못 잡음** | `a` 묶음 green. ⑩ (a) 입력은 320보다 큰 폭이고 (c) 입력은 320 미만이라, 경계 320(host 560에서 Home)으로 가는 입력이 없다 | ⑦ | **이행 → D-16** |
+| **X7-save-target** | ⑩ `:70` | 다른 값 | `t.width !== value` → `width !== value` | — | **못 잡음** | `a` 묶음 green. (b) 입력은 저장값 = 표시 폭이다. 저장 600 · host 700(표시 460)에서 End → 460이면 원래 코드는 쓰고 변이는 쓰지 않는다 — 그 입력이 없다 | ⑦ | **이행 → D-17** |
+| X7-boot-open | `TweakProvider.tsx:40` | 다른 값 | 부팅 기본 `rightPanelOpen: true` | — | 잡음 2(vitest · Electron) | vitest 1 failed(`TweakProvider` 기본값 좌표) · Electron `lifecycle-restart` 두 모드 | ⑥ | — |
+| X7-dragcancel-kind | `RightPanelFrame.tsx:66` | 제거 | 드래그 취소 effect 의존에서 `kind` 제거 | — | 못 잡음 | `a` 묶음 green. §31-F “드래그 취소 effect … 그대로다” — 코드 불변(INHERITED). ΔV12가 열거한 자리·분기가 아니다 | ⑥ | 확장(창 밖) |
+| V7r-V6-M8 · C17-1m · R4-E14-1c · TM 9 | verify 6 `동치` 12 | 같음 | 같음 | 동치 | 동치 12 | ΔV12가 훅·본문·M8 자리를 바꾸지 않았다 — verify 6 코드 근거 그대로 · 이번 실행 green 12 | ③ | — |
+| V7r-* 101 | verify 6 `잡음` 중 r7 diff·oracle 파일이 닿은 행 | 같음 | 같음 | 잡음 | 잡음 101 | 행별 [`rerun.result.tsv`](verify-r7/rerun.result.tsv) — 덮개 회귀 0 | ④ | — |
+
+- 검산: 시도 = `a` 37 + `el` 9 + `rerun` 101 = 147. 잡음 131(등록 10 · 자리 10 · 항·분기 8 · ⑥ 2 · 재실행 101) · 동치 13(③ 12 · S2-int) · 못 잡음 3(D-16 · D-17 · dragcancel-kind).
+- D-15 종결 근거(ⓡ4, 기준 실행): `lifecycle-restart` 일반 — 닫힌 재시작 `spinner 0 · maxWidth 0`, 열린 재시작 `pending 3 · intermediates 11 · 정착 층 1 · 정착 스피너 false`. 축소 모드 — `pending 2 · intermediates 0`. `reenter-open` 두 모드 `spinner 0 · firstLayers 1`. 같은 행이 M1′ · M9′ Electron 변이에서 red다.
+
+### ⑦ 전수 잔여
+
+0. 범위는 메타의 ①~⑦이고 모두 돌렸다.
+
+### 2. V-pair closeout
+
+| Pair | 결과 | 근거 |
+|---|---|---|
+| VP-04″ (R-04′ ↔ AT-04′) | **PAIR_FAIL** (root) | D-16 · D-17 — 자리 ⑩ 규칙 칸 (a) “저장값과 다르고 320 이상”의 두 항에 구별 입력이 없다. ⑧ · ⑨ 좌표와 WD4 · WD5는 red다 |
+| VP-14′ (MD ↔ UT — `targetWidth`) | PASS | ⑪ 4입력 · WD1 · S11 red |
+| VP-11′ (설정 스키마·투영) | PASS | ① 검색 0줄 · ②~⑦ 변이 red · ② 5분기 입력 변이 red · `int` 동치 |
+| VP-01″ (종류 이동) | PASS | WD4 vitest · Electron red · ⑭ `kind-switch-keeps-width-*` 두 모드 ok |
+| VP-42′ (재진입) | PASS | M9′ red(ⓡ1 · ⓡ2 · ⓡ3) · `reenter-open` 두 모드 ok |
+| VP-10′ (재시작) | PASS | ⓡ4 · M1′ Electron red · X7-boot-open red. D-15 닫힘 |
+| VP-43 · VP-44 · VP-45 · 그 밖 REGRESSION | PASS | ③ 동치 12 그대로 · ④ 재실행 잡음 101 |
+
+- AC: AC4″ ❌((iii) “드래그·키보드로 바꾼 폭은 값 하나로 저장” — D-16 · D-17 입력 부재). AC35 ✅.
+
+### 3. 현재 변경의 운영 gate
+
+HEAD `5a7a9a76`, 별도 worktree(`node_modules` 공유)에서 돌렸다.
+
+| Gate | 결과 | 관측 |
+|---|---|---|
+| 가드 6종 | PASS | migrations ok(40 + 2) · doc-inventory ok(128채널) · product-naming 2,989파일 · test-budgets 18 ok · ui-thread OK · compositor 발견 4 = 허용 4 |
+| lint | PASS | 0 error · 20 warning · 작업 트리 변화 0 |
+| typecheck | PASS | node · web · test 0 error |
+| vitest(필터 없음) | 기준선 실패만 | 1,215파일(1 failed) · 13,755케이스(8 failed) · error 1 — 모두 `claude-input.cli.integration.test.ts`(root `--dangerously-skip-permissions` 거부 서명 · verify 5·6과 같은 수 · 이번 diff 밖) |
+| `node --test scripts/*.test.mjs` | PASS | 1,298/1,298 |
+| build + smoke-hosts + smoke-preload | PASS | build exit 0 · smoke-hosts OK · smoke-preload OK(키 7) |
+| Electron `check-right-panel.mjs` | PASS | `bad=[]` — exit 1은 `long-task-observation`(판정 밖, D-017)뿐 |
+
+### 4. Repository operation checks
+
+- INDEX 0332 자리표시자 `(r7 구현 — 검증자 기입)` → `5a7a9a76`. `896162ed` · `5a7a9a76` 둘 다 `git cat-file -t` = commit이고, `origin/main` 조상이 아니다(PR 브랜치).
+- trailer: `5a7a9a76`의 Agent · Handoff · Status(implemented) · Criteria-Met(2/2) · Verified-By(pending) · Co-Authored-By · Claude-Session이 그대로 파싱된다. `896162ed`은 Agent · Handoff · Status(designed).
+- `[구현자 기입] r7` 7필드 7/7. 강제 지점 표 18/18(①~⑭ · ⓡ1~ⓡ4) · 남긴 곳 0. 구현 보고 대조: 자리 ⑩ 행이 “(a)(b)(c) 3/3”으로 닫았다고 적었지만, D-16 · D-17이 그 칸의 항 두 개에 입력이 없음을 보인다.
+- 이번 턴 잔여물: 별도 worktree 셋은 커밋 전에 지운다.
+
+### 5. Finding disposition
+
+| # | finding | 분류 · 근거 | disposition | 후속 |
+|---|---|---|---|---|
+| D-15 | verify 6 정정 PLAN_GAP | 닫힘 — ΔV12 D-040 · ⓡ4 좌표 · M1′ Electron red | 닫힘 | — |
+| D-16 | ⑩ 경계 320이 잠기지 않았다 | 이행 — §31-E ⑩ (a) “320 이상이면 `setTweak`”. X7-b320(`>=` → `>`) green | BLOCKING | 구현: ⑩ 좌표에 경계 입력을 더한다 — host 560에서 Home(표시 320)이 320을 쓴다 |
+| D-17 | ⑩ 비교 대상이 잠기지 않았다 | 이행 — §31-E ⑩ (a) “놓은 폭이 저장값과 다르고”. X7-save-target(`t.width` → `width`) green | BLOCKING | 구현: 저장값 ≠ 표시 폭 입력을 더한다 — 저장 600 · host 700(표시 460)에서 End → 460을 쓴다 |
+| X7-dragcancel-kind | 드래그 취소 effect의 `kind` 의존이 잠기지 않았다 | 확장 — §31-F가 effect를 그대로 둔다(INHERITED). 열거한 자리·분기가 아니다 | NEXT_HANDOFF(확장) | 후보 표 |
+
+### 발견 원장 — verify 7
+
+| ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
+|---|---|---|---|---|---|
+| D-15 | PLAN_GAP | 열림 | 닫힘 | — | 새 실행 |
+| D-16 | BLOCKING | — | 열림 | — | 새 실행 |
+| D-17 | BLOCKING | — | 열림 | — | 새 실행 |
+
+- D-16 · D-17의 직전 기록은 `—`다. 자리 ⑩은 ΔV12가 새로 열거한 칸이고, 이번이 첫 검증이다.
+
+### 6. Review Signals
+
+| 리뷰 필요 여부 | 근거 | 검토할 질문 |
+|---|---|---|
+| 필수 | `--judge 0332` exit 3 — `F 1 → 2 줄지 않음` | 자리 ⑩ 규칙 칸은 한 분기 (a)에 항 둘(“저장값과 다르고” · “320 이상”)을 담았다. 그런데 ⑦ sweep과 구현자 강제 지점 표는 칸을 분기 3 ↔ 입력 3으로만 대응시켰다. 항 경계(320 자체)와 비교 대상(저장값 ≠ 표시 폭)이 입력 칸으로 내려가지 않는 이유는 무엇인가 — `term_mutants.mjs`가 경계 연산자·비교 대상 바꿈을 내지 않는 것과 같은 사각인가 |
+
+- 이전 라운드와 같은 축인지: D-16 · D-17은 “규칙 칸이 적은 항에 구별 입력이 없다” — verify 5 D-14(대조 입력 부재) · verify 6 D-15(예외 분기의 입력 부재)와 같은 형태다. 구현자의 ⑦ sweep은 칸 단위 분기 3에 입력 3을 대응시켰고, 항 변이(`term_mutants.mjs`)는 경계 연산자 · 비교 대상 바꿈을 내지 않는다.
+- 사용자 결정 변경 근거: D-039~D-042(2026-12-03, ΔV12).
+- 반복된 환경 한계: root 컨테이너 Claude CLI 8건(같은 서명) · Electron `long-task-observation`.
+- 독립 축(⑥) 발견: 1(확장 1 — 창 밖).
+
+### 결론
+
+- 리뷰 필요 여부: 리뷰 필수 — F 1 → 2 줄지 않음. 다음 재구현 전에 `handoff-review`를 한다.
+- 상태: **FAIL** · verify 7회째(창 밖, ΔV12 노드 창 안). 라운드 7 → 8, 다음 주체는 Claude(구현 r8).
+- pair 결과: root PAIR_FAIL 1(VP-04″ — D-16 · D-17). 그 밖은 PASS(§2).
+- BLOCKING: D-16 · D-17. PLAN_GAP 없음. ⑦ 전수 잔여 0. NEXT_HANDOFF(확장) 1(X7-dragcancel-kind).

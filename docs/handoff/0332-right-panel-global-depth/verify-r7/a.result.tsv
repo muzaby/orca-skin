@@ -31,3 +31,8 @@ V7r-TM-useSidePaneOpenTransition.ts:39-or3	green (기대 red)	0	vitest 7466 pass
 V7r-TM-useSidePaneOpenTransition.ts:39-and5	green (기대 red)	0	vitest 7466 passed (7466)
 V7r-TM-useSidePaneOpenTransition.ts:44-and2	green (기대 red)	0	vitest 7466 passed (7466)
 V7r-TM-SidePaneBody.tsx:15-if1	green (기대 red)	0	vitest 7466 passed (7466)
+V7r-TM-RightPanelFrame.tsx:117-and2	green (기대 red)	0	vitest 7466 passed (7466)
+V7r-TM-RightPanelFrame.tsx:173-or2	green (기대 red)	0	vitest 7466 passed (7466)
+V7r-TM-RightPanelFrame.tsx:190-and1	green (기대 red)	0	vitest 7466 passed (7466)
+V7r-TM-RightPanelFrame.tsx:190-and2	green (기대 red)	0	vitest 7466 passed (7466)
+V7r-TM-RightPanelFrame.tsx:273-and1	green (기대 red)	0	vitest 7466 passed (7466)
