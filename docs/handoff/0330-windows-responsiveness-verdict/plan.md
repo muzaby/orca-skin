@@ -14,7 +14,7 @@
 | 항목 | 값 |
 |---|---|
 | slug · 작성 · 일자 | `0330-windows-responsiveness-verdict` · Codex(V1) → Claude Code(V1 rev 2·rev 3) · 2026-11-20 / 2026-11-26 |
-| 상태 | **impl/IN_PROGRESS — WU-W 1단계 중지(사용자 지시) · 중간 결과 §26.** 130/429 run 기록(유효 128). W1 위반 · W2 충족 11/미판정 1 · W2′ Claude ok · W2″ 강조 없음(결함 후보) · W3′ 방식 재설계 필요. OpenCode는 무료 사용량 한도로 보류. |
+| 상태 | **ΔV5~ΔV8 기계 범위 verify 6 PASS · WU-W 1단계 중지(사용자 지시) · 중간 결과 §26.** 130/429 run 기록(유효 128). W1 위반 · W2 충족 11/미판정 1 · W2′ Claude ok · W2″ 강조 없음(결함 후보) · W3′ 방식 재설계 필요. OpenCode는 무료 사용량 한도로 보류. |
 | 기준 트리 | `ff5c6b02`(PR #655 head). 앱 코드는 `eae9081b`와 같다(`git diff --quiet eae9081b ff5c6b02 -- app` → exit 0). V1의 기준 `62125eaa`는 PR 이력에 없어 rev 2가 대체했다. |
 | V mode · 기준 V · revision | **Delta V** — 기준 `V1 rev 7`(설계 `a8bbe99a`, 구현 r1 `ae27c4f7`·`f5ce4ca9`, verify 1 `b7e59da4` — 모두 PR #655 브랜치, `main` 미병합) · revision **ΔV1**(§20, 설계 `99d4def2` · 구현 r2 `40a545e4`·`8e3384e7` · verify 2 `cd622326`) · revision **ΔV2**(§21, 설계 `d77d3f3c` · 구현 r3 `515ff58d`·`07377db7` · verify 3 `18b5d5fe`) · revision **ΔV3**(§22, 설계 `7d4e6b60` · 구현 r4 `ebb69702`) · 이번 revision **ΔV4**(§23) · 유효 V = `V1 rev 7 + ΔV1 + ΔV2 + ΔV3 + ΔV4`. rev 1~6 = `a680ee0`·`ff5c6b02`·`4eb44249`·`cda149e3`·`13c41374`·`33760ca6` |
 | 작업 단위와 판정 구분 | §7-A “세 구분” 표가 정본이다(W-018) — WU-M 기계(지금) · 참고 기준선(0325 AC19, 지금) · WU-W 실측(W-004 뒤). |
@@ -1559,9 +1559,9 @@ W-039·W-040의 구현은 §21-C와 일치한다. 별도 캐시·비동기 처�
 | D3 | 관측 `values`를 `trace-marker` 표시 시각 차와 다르게 적어도 통과(`valueMismatchMarker`) | verify r1 · VP-09 / §10-C 선언 경계 | — | 경계 | — | 기록만 |
 | D4 | 근거 좌표가 공백·비문자열이면 “없음”으로 읽지만(`textValue`, `windows-verdict.mjs:642`) 잠금이 없다 — truthy 판정으로 바꾼 `V2.textValue-truthy`가 `windows-verdict.test.mjs` 전체에서 green | verify r2 · VP-10 / §10-A P5 ⑧ · W-038 | U39에 공백·비문자열 근거 입력을 채택하거나 경계 선언 | 확장(창 안) | PLAN_GAP | **closed**(verify 3) · W-040 — A-⑧c·`V3.c8-*` 5/5 red(U39) |
 | D5 | owners 행의 `task`·`owner`·`key`가 plan 셀과 맞지 않으면 무시되어 그 행의 `FAIL`이 버려지고 `합격`·exit 0(`evidence/verify2-axes.txt` `keyedUnknownCellFailNoRef`·`unknownTaskFailNoRef`) | verify r2 · VP-10·VP-14 / §10-A P5 · W-038 · R-05 | 맞지 않는 owners 행을 fail-closed(exit 2 또는 `unexpected`+보류)로 채택하거나 경계 선언 | 확장(창 안) | PLAN_GAP | **closed**(verify 3) · W-039 — ⑨ 변이 22/22 red(U40·CLI), 인용 축 2건 exit 2 |
-| D6 | E6 확인 값이 `observe()` 경로에서 잠기지 않는다 — `277-if1`·`250-spread1`·`252-if1`·`E6-line` green | verify 5 · VP-23·24 / §24-D E6 | `observe()`에 확인 값 행을 넣어 관측·`.checks.txt`·행 번호를 단언 | 이행 | BLOCKING | closed 보고(r6) |
-| D7 | 실행표 건너뛰기 세 칸(`startedAt`·`endedAt`·`traceFile`)과 `tools` 필드가 잠기지 않는다 — `192-or3/4/5`·`E7-env` green | verify 5 · VP-23 / §24-D E7 | 칸마다 빈 행 입력 · `tools` 전수 단언 | 이행 | BLOCKING | closed 보고(r6) |
-| D8 | 모르는 지표·표식 없는 run의 fail-closed가 `observe()`에서 잠기지 않는다 — `262-if2/and3/and4` green | verify 5 · VP-23 / W-046 · E1′ | 확인 값 없는 W2 행 · 표식 없는 trace 입력 | 이행 | BLOCKING | closed 보고(r6) |
-| D9 | 규칙 주어 항(표식 이름·주 스레드 pid·`RunTask`·`Layout`·프레임 이름·`pointerdown`)이 잠기지 않는다 | verify 5 · VP-23 / §24-D E1′~E5 | 주어만 다른 대조 입력 | 이행 | BLOCKING | closed 보고(r6) |
-| D10 | 관측 구간이 쓴 이벤트가 아니라 주 스레드 작업 전체여도 통과 — `264-nullish1` green | verify 5 · VP-23 / §24-D E8 | 프레임 지표 구간 단언 | 이행 | BLOCKING | closed 보고(r6) |
-| D11 | 실제 셀 연결 분기(pair side·맞는 셀 없음·원본 없음·builds 없음·ratio·중복·타이밍 끝)와 trace 형식 변형이 입력 칸에 없다 | verify 5 · VP-23 / §24-D 입력 칸 | 채택 또는 경계 선언 | 확장(창 안) | PLAN_GAP | 채택·경계(ΔV8 W-054·055) |
+| D6 | E6 확인 값이 `observe()` 경로에서 잠기지 않는다 — `277-if1`·`250-spread1`·`252-if1`·`E6-line` green | verify 5 · VP-23·24 / §24-D E6 | `observe()`에 확인 값 행을 넣어 관측·`.checks.txt`·행 번호를 단언 | 이행 | BLOCKING | **closed**(verify 6) |
+| D7 | 실행표 건너뛰기 세 칸(`startedAt`·`endedAt`·`traceFile`)과 `tools` 필드가 잠기지 않는다 — `192-or3/4/5`·`E7-env` green | verify 5 · VP-23 / §24-D E7 | 칸마다 빈 행 입력 · `tools` 전수 단언 | 이행 | BLOCKING | **closed**(verify 6) |
+| D8 | 모르는 지표·표식 없는 run의 fail-closed가 `observe()`에서 잠기지 않는다 — `262-if2/and3/and4` green | verify 5 · VP-23 / W-046 · E1′ | 확인 값 없는 W2 행 · 표식 없는 trace 입력 | 이행 | BLOCKING | **closed**(verify 6) |
+| D9 | 규칙 주어 항(표식 이름·주 스레드 pid·`RunTask`·`Layout`·프레임 이름·`pointerdown`)이 잠기지 않는다 | verify 5 · VP-23 / §24-D E1′~E5 | 주어만 다른 대조 입력 | 이행 | BLOCKING | **closed**(verify 6) |
+| D10 | 관측 구간이 쓴 이벤트가 아니라 주 스레드 작업 전체여도 통과 — `264-nullish1` green | verify 5 · VP-23 / §24-D E8 | 프레임 지표 구간 단언 | 이행 | BLOCKING | **closed**(verify 6) |
+| D11 | 실제 셀 연결 분기(pair side·맞는 셀 없음·원본 없음·builds 없음·ratio·중복·타이밍 끝)와 trace 형식 변형이 입력 칸에 없다 | verify 5 · VP-23 / §24-D 입력 칸 | 채택 또는 경계 선언 | 확장(창 안) | PLAN_GAP | **closed**(verify 6) · ΔV8 W-054 채택 13/13 red · W-055 경계 16 |
