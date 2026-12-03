@@ -324,3 +324,15 @@ it('AC1 round-trips right panel settings', () => {
     rightPanelWidths: { work: 410, code: 600 }
   })
 })
+
+it('renames an MCP when no native choice was ever saved (0333 §9.1)', () => {
+  const store = new SettingsStore('1.0.0', countingBackend())
+  expect(store.getAll().nativeExtensionChoices).toBeUndefined()
+  expect(() =>
+    store.patch(
+      { mcpEnabled: { next: true } },
+      { from: 'managed:user:old', to: 'managed:user:next' }
+    )
+  ).not.toThrow()
+  expect(store.getAll().mcpEnabled).toMatchObject({ next: true })
+})

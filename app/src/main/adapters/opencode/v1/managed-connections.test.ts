@@ -94,3 +94,121 @@ it.each(['supported', 'unavailable', 'collision'] as const)(
     expect(release).toHaveBeenCalledOnce()
   }
 )
+
+const builtin = (sourceId: string, authorized: boolean, revision = 1): ManagedMcpPlugin => ({
+  identity: { kind: 'builtin', sourceId, name: sourceId, mentionId: sourceId },
+  authorized: () => authorized,
+  credentialRevision: () => revision,
+  server: {
+    descriptor: { id: sourceId, connectorId: sourceId, executionScope: 'application', tools: [] },
+    implementations: []
+  }
+})
+const identitiesOf = (
+  ...ids: string[]
+): ConstructorParameters<typeof OpenCodeManagedConnections>[5] =>
+  ({
+    identities: new Map(
+      ids.map((id) => [
+        managedMcpAlias('builtin', id),
+        { kind: 'builtin' as const, sourceId: id, name: id, mentionId: id }
+      ])
+    ),
+    collisions: new Map()
+  }) as unknown as ConstructorParameters<typeof OpenCodeManagedConnections>[5]
+
+it('connects a built-in only when that same source is authorized and selected (0333 D5 · AC6)', () => {
+  const snapshot: ManagedMcpSnapshot = {
+    revision: 1,
+    users: {},
+    plugins: new Map([
+      ['wiki', builtin('wiki', false)],
+      ['jira', builtin('jira', true)]
+    ])
+  }
+  const runtime = { snapshot: () => snapshot, peek: () => snapshot, acquire: vi.fn() }
+  const context = new OpenCodeManagedConnections(
+    { defaults: {}, restricted: new Set(), nativeIds: [] },
+    {},
+    runtime,
+    { global: () => ({}) },
+    snapshot,
+    identitiesOf('wiki', 'jira')
+  )
+  expect(context.choices()).toEqual({
+    [managedMcpAlias('builtin', 'wiki')]: false,
+    [managedMcpAlias('builtin', 'jira')]: true
+  })
+})
+
+it('tracks the definition revision, not toggle revisions, and survives a revoked built-in (0333 §9.3)', () => {
+  // Revoking auth removes the plugin from the snapshot (createManagedMcpSource) — reading its definition must not throw.
+  const revoked: ManagedMcpSnapshot = {
+    revision: 5,
+    definitionRevision: 3,
+    users: {},
+    plugins: new Map()
+  }
+  let current = revoked
+  const runtime = { snapshot: () => current, peek: () => current, acquire: vi.fn() }
+  const context = new OpenCodeManagedConnections(
+    { defaults: {}, restricted: new Set(), nativeIds: [] },
+    {},
+    runtime,
+    { global: () => ({}) },
+    revoked,
+    identitiesOf('wiki')
+  )
+  expect(context.dirty()).toBe(false)
+  // A selection change bumps the snapshot revision but keeps the definition revision.
+  current = { ...revoked, revision: 6 }
+  expect(context.dirty()).toBe(false)
+  current = { ...revoked, revision: 7, definitionRevision: 4 }
+  expect(context.dirty()).toBe(true)
+})
+
+it('re-registers a built-in whose credential revision changed under the same descriptor (0333 E5)', async () => {
+  const alias = managedMcpAlias('builtin', 'wiki')
+  let revision = 1
+  const plugin = builtin('wiki', true)
+  plugin.credentialRevision = () => revision
+  let current: ManagedMcpSnapshot = {
+    revision: 1,
+    definitionRevision: 1,
+    users: {},
+    plugins: new Map([['wiki', plugin]])
+  }
+  const runtime = {
+    snapshot: () => current,
+    peek: () => current,
+    acquire: async () => ({
+      endpoints: new Map([['wiki', { url: 'http://localhost/wiki', token: 'lease' }]]),
+      release: vi.fn(async () => {})
+    })
+  }
+  const context = new OpenCodeManagedConnections(
+    { defaults: {}, restricted: new Set(), nativeIds: [] },
+    {},
+    runtime,
+    { global: () => ({}) },
+    current,
+    identitiesOf('wiki')
+  )
+  const posts: string[] = []
+  const client = createOpencodeClient({
+    baseUrl: 'http://sdk.test',
+    fetch: async (input, init) => {
+      const request = new Request(input, init)
+      if (request.method === 'POST') posts.push((await request.json()).name)
+      return Response.json({ [alias]: { status: 'disabled' } })
+    }
+  })
+  try {
+    revision = 2
+    current = { ...current, revision: 2, definitionRevision: 2 }
+    await context.refresh(client, '/test', new AbortController().signal)
+    expect(posts).toEqual([alias])
+  } finally {
+    await context.release()
+  }
+})

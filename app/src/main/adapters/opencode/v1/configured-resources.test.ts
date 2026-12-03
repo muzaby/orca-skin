@@ -181,3 +181,35 @@ it('compares global and directory targets before the startup override, including
     await rm(root, { recursive: true, force: true })
   }
 })
+
+it('leaves an unidentifiable global MCP and a same-named plugin fixed (0333 T3)', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'orcinus-orca-open-config-'))
+  try {
+    const global = join(root, 'config', 'opencode')
+    await mkdir(global, { recursive: true })
+    await writeFile(
+      join(global, 'config.json'),
+      JSON.stringify({
+        mcp: {
+          docs: { type: 'remote', url: 'https://docs.test/mcp' },
+          vague: { type: 'remote' }
+        },
+        plugin: ['docs']
+      })
+    )
+    openCodeDiscovery.invalidate()
+    const items = await globalOpenCodeResources({ XDG_CONFIG_HOME: join(root, 'config') }, root)
+    const of = (kind: string, id: string): (typeof items)[number] | undefined =>
+      items.find((item) => item.kind === kind && item.id === id)
+    expect(of('mcp', 'docs')).toMatchObject({ canToggle: true })
+    expect(of('mcp', 'vague')).toMatchObject({
+      canToggle: false,
+      controlReason: '전역 MCP의 실행 대상을 확인할 수 없습니다.'
+    })
+    expect(items.filter((item) => item.kind === 'plugin')).toEqual([
+      expect.objectContaining({ canToggle: false })
+    ])
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})

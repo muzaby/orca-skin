@@ -404,6 +404,20 @@ D6·AC8의 원래 범위를 유지했다. 이번 턴의 제품 코드·강제 �
 | 구현 보고 | 변경: `managed-mcp.cli.integration.test.ts`(SSE 경로·`SSEServerTransport` 제거, `ctl` 대조군) · `managed-mcp-concurrency.testfixture.ts`(대조군 이름). 제품 코드 0. gate: eslint 0 · `tsc -p tsconfig.test.json` 0 · 가드 4(test-budgets·product-naming·ui-thread·migrations) OK. 자기 판정 `✅ 7 · ⚠️ 1(AC8) · ❌ 1(AC2 — W2, CLI 1.19) = 9`(AC1·AC6 Windows는 1.18.27로 ✅, AC9는 0337 대체 — 분모 9 유지). 대상 커밋 `(r1.5 — 좌표는 INDEX)` |
 | Review Signals | 라운드 1, 라벨 r1.5. 첫 sweep 실행은 Windows `cmd.exe`가 oracle 경로를 못 읽어 1,007건 가짜 red였다 — `node node_modules/vitest/vitest.mjs`로 바꿔 재실행. `mutate.py`의 시간 제한이 Windows에서 자식 `node`를 끝내지 못해 hang 2건을 손으로 끊었다(후보 표 review 61 행과 같은 축) |
 
+## [구현자 기입] r1.6 — 항 sweep을 §10 강제 지점 줄로 좁혀 닫는다 (Claude · 진행 중)
+
+**판정: 진행 중 — IMPL_DONE 아님.** 사용자 지시(2026-12-03 “검증 시간은 짧게 구성되도록 범위를 잡아라 실제 필요한 부분만 테스트하라 테스트 설계방법이 잘못됐다”)로 sweep 범위를 diff hunk 전체에서 §10 검색식의 운반 줄로 좁혔다. 남은 33 중 12를 시험으로 닫고 2를 동치로 보였다. W2는 재현되지 않았다.
+
+| 필드 | 내용 |
+|---|---|
+| 설계 리뷰 | 동의. r1.5가 §10 검색식이 걸리는 **파일의 hunk 전체**(400구간)를 넘긴 것은 규칙(“그 칸·자리를 구현한 diff 자리”)보다 넓었다 — 다른 handoff 줄 312개가 섞였다. 이번 분모는 §10 E1~E6 + ΔV1 추가식 8개를 `site_census.mjs`로 돌린 `value` 줄 277개([`evidence/r1.6/site-value-lines.txt`](evidence/r1.6/site-value-lines.txt)) |
+| 강제 지점 전수 | 277줄 위의 항 변이 79(r1.5 결과 재사용) — 0333 줄 69: red 30 · green 39. green 39를 `vitest related`(CLI 통합 시험 제외)로 재실행 → red 6 · **green 33**([`evidence/r1.6/site-broad.tsv`](evidence/r1.6/site-broad.tsv)) |
+| 이번 라운드 수정의 잠금 | 닫음 12 — `extension-control.ts:19-ternary2` · `native-resources.ts:35-nullish1` · `settings-store.ts:115-and3` · `legacy-plugin-copies.ts:13-and2`·`-or4` · claude `configured-resources.ts:153-and2` · opencode `configured-resources.ts:184-and3` · `managed-connections.ts:15-nullish1`·`:58-and1`·`:58-and2`·`:78-and1`·`:78-and2` (모두 새 시험으로 red 재확인). 동치 2 — `native-resources.ts:35-nullish2`(`JSON.stringify([1,undefined])` = `[1,null]`) · `configured-resources.ts:184-and2`(플러그인 id = `openCodePluginId(source)`, MCP 정의 키와 겹치지 않음). 확장 4 — opencode `adapter.ts:184-if1`·`-or4`(실패 보고 로그 — plan 문장 없음) · `managed-connections.ts:160-or1`·`-or2`(재매핑 필터 — 입력에 `unregistered:` id·managedSource가 오지 않음). **남긴 이행 15** — `channel.ts:242-nullish1`·`-nullish2`(멘션 → 별칭, E4·E5 `managedMcpReferences`) · claude `adapter.ts:720-or5`(외장만 있을 때 `mcpServers`, E3) · `input-resources.ts:88-and1`·`-spread3`(E5 `runtimeTools`) · renderer 10(`useNativeMcpCatalog.ts:43-or2`·`:134-spread1`·`-ternary2`·`-ternary3` · `ExtensionChoice.tsx:26-nullish1`·`-ternary3`·`:30-nullish1`·`-and6` · `CustomizeList.tsx:71-and1` · `ExtensionsCatalogView.tsx:69-and1`, AC7). 검산: 닫음 12 + 동치 2 + 확장 4 + 남김 15 = 33 |
+| Product/UX 파생 검토 | 해당 없음 — 시험만 더했다 |
+| 놓친 잠재 문제 + 대응 | **W2 → 재현 안 됨(관찰 유지)**: OpenCode 1.19.0으로 진단판 8/8, `repeat_under_load.sh` 부하 없음 4/4 · CPU 부하 4/4 통과(16/16). r1.5의 실패 2회는 원인을 설명하지 못했다 — 출력은 `evidence/r1.5/rep-1190a.txt`·`cli-nosse-1190.txt` |
+| 구현 보고 | 변경(시험만): `adapters/common/extension-control.test.ts` · 신규 `shared/native-resources.test.ts` · `infra/settings-store.test.ts` · `infra/config/legacy-plugin-copies.test.ts` · `adapters/claude/configured-resources.test.ts` · `adapters/opencode/v1/configured-resources.test.ts` · `adapters/opencode/v1/managed-connections.test.ts`. gate: eslint 0 · prettier · `tsc` node·test 0 · 가드(test-budgets·product-naming·ui-thread) OK · compositor 1 = 추적 밖 `.ko.ts.swp`(환경) · 7파일 66/66. 파일 필터 없는 vitest·build·smoke는 IMPL_DONE 턴에 한다. 자기 판정 `✅ 8 · ⚠️ 1(AC8) · ❌ 0 = 9`(AC2: W2 재현 안 됨). 대상 커밋 `(r1.6 — 좌표는 INDEX)` |
+| Review Signals | 라운드 1, 라벨 r1.6. sweep 분모가 hunk 단위로 해석될 여지가 있고 시간 상한이 없다 — 사용자가 “검증 시간을 짧게”를 지시했다(지침 변경 여부는 review 몫). Windows에서 `site_census.mjs`가 `/bin/bash`·`rg`를 가정한다(후보 표 Windows 도구 행과 같은 축) |
+
 ## [구현자 기입] Review Signals
 
 r1 첫 구현이다. 실제 Claude SDK는 시작 직후 빈 MCP status를 반환할 수 있고, OpenCode SDK의 서버 이름은 서로 다른 프로젝트 선언에서 같을 수 있다. D1·D2·D5·D7에서 정한 실제 상태와 입력 제출 경계에서 두 경우를 재현했다. Linux 실측과 Windows 설치본에서만 재현할 수 있는 작업을 구분했다.

@@ -20,8 +20,11 @@ it('removes only direct legacy generations without following the base or nested 
     await mkdir(join(base, 'generation-old'), { recursive: true })
     await mkdir(join(base, 'other'))
     await symlink(source, join(base, 'generation-old', 'wrapper'), 'junction')
+    // A direct generation link is removed as a link (its target stays); a file of that name is not a copy.
+    await symlink(source, join(base, 'generation-link'), 'junction')
+    await writeFile(join(base, 'generation-note'), 'kept')
     await cleanupLegacyPluginCopies(root)
-    expect(await readdir(base)).toEqual(['other'])
+    expect((await readdir(base)).sort()).toEqual(['generation-note', 'other'])
     expect(await readFile(join(source, 'generation-original', 'sentinel'), 'utf8')).toBe('kept')
   } finally {
     await rm(root, { recursive: true, force: true })
