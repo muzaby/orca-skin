@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 | --- | --- |
-| 상태 | plan / **READY** · V1 + ΔV1 + ΔV2(§19-B — 경계 선언만) · 다음 r2(V1) · AC8 NSIS 설치본 GUI는 사람 실기 |
+| 상태 | plan / **READY** · V1 + ΔV1 + ΔV2 + ΔV3(§19-C — V5 채택 · §10 E7) · 다음 handoff-review(필수) → r3 · AC8 NSIS 설치본 GUI는 사람 실기 |
 | 설계 | Codex · 사용자 요청에 따른 새 핸드오프 |
 | 기준 트리 | `ccr-59ce68d5-h1xutf`의 `28f79eaf` |
 | 추적 | V1 설계 `8fb06d6d` → ΔV1. PR #656의 0333 리뷰 다섯 항목을 §7·§8–11에 반영했다. [리뷰 원문](https://github.com/muzaby/orca-skin/pull/656#issuecomment-7193458574) |
@@ -65,11 +65,11 @@ nav → **플러그인**의 **플러그인**·**MCP** 탭에서 한 번 바꾼 �
 
 | Pair | 제품 경로 | §10 · 직접 증거 |
 | --- | --- | --- |
-| R1 ↔ AT1 | nav → 하네스·출처별 행 → 모델 요청 → 실제 도구 결과/명령 본문 | E1·E3·E4·E5, AC1·5·7. §11 T1·T3·T4와 §19의 모델 요청·명령·훅 실측 |
-| SD1 ↔ ST1 | 저장 완료 → 기존 응답 종료 → 대기 입력·새 입력 → 재개/재시작 | E2–E5, AC2–4·6·9. T2·T4의 A/A/B 순서 로그·실제 세션 이력·PID |
-| AR1 ↔ IT1 | 창 → agent host → data host 영속 쓰기 → 사본/창 통지 → 입력 허가 | E1·E2·E5, AC4·7·9. 실제 peer 처리 및 설정 재개방 |
+| R1 ↔ AT1 | nav → 하네스·출처별 행 → 모델 요청 → 실제 도구 결과/명령 본문 | E1·E3·E4·E5 · E7(ΔV3 C1·C3·C5·A5·A6·O4), AC1·5·7. §11 T1·T3·T4와 §19의 모델 요청·명령·훅 실측 |
+| SD1 ↔ ST1 | 저장 완료 → 기존 응답 종료 → 대기 입력·새 입력 → 재개/재시작 | E2–E5 · E7(ΔV3 A4·A7·O2·O3), AC2–4·6·9. T2·T4의 A/A/B 순서 로그·실제 세션 이력·PID |
+| AR1 ↔ IT1 | 창 → agent host → data host 영속 쓰기 → 사본/창 통지 → 입력 허가 | E1·E2·E5 · E7(ΔV3 P1–P3·C2·C4), AC4·7·9. 실제 peer 처리 및 설정 재개방 |
 | AR2 ↔ IT2 | 부팅·재배포 → dist → SDK local roots 및 runtime MCP → 명령/도구 | E3·E6, AC5·8. T1·T5의 하네스 설치·dist·AppData 및 SDK 옵션·I/O |
-| MD1 ↔ UT1 | 출처별 키·부모/인증·프로젝트 기본값 → 유효 선택 → 모델 제출 허가 | E2–E5, AC1·4–6·9. T1–T4의 식별 가능/불가·미등록·잔여 작업과 AC9의 늦은 성공·실패 |
+| MD1 ↔ UT1 | 출처별 키·부모/인증·프로젝트 기본값 → 유효 선택 → 모델 제출 허가 | E2–E5 · E7(ΔV3 K1·A1–A5·O1–O3), AC1·4–6·9. T1–T4의 식별 가능/불가·미등록·잔여 작업과 AC9의 늦은 성공·실패 |
 
 ## Part II — Technical Design
 
@@ -160,8 +160,9 @@ nav → **플러그인**의 **플러그인**·**MCP** 탭에서 한 번 바꾼 �
 | E2 · `nativeExtensionChoices\|mcpEnabled\|settings.write` | data host 항목 병합 → 저장소 → agent mirror/재접속 → 다음 입력의 선택 | `extension-control.test.ts` 단위와 `data-host/agent-link.test.ts`의 실제 쓰기·사본 통합 확장. 동시 형제 쓰기, legacy false, ENOSPC, 재시작·지연 통지 |
 | E3 · `initialInputs\|pushTurn\|resume:\|toggleMcpServer\|enabledPlugins` | Claude 새/기존 Query의 roots·flags 결정 → 초기/후속 사용자 입력 → SDK 요청·명령/도구 | `adapter.native-plugins.test.ts`·`native-resources.test.ts` + §19 Claude 실환경. 반대 프로젝트 값, 미등록, ON/OFF/ON, 부모 OFF·자식 ON, 중복 설치 이름, 재개 실패. T1·T2에서 init의 설치 경로, 훅 실행 횟수, 잔여 작업의 결과 전달과 입력 UUID를 관측 |
 | E4 · `mcp\.connect\|mcp\.disconnect\|reconcileChoices\|submitPrepared\|definitionRevision` | OpenCode 정의/alias → directory의 활동·연결·status → 첫/후속 prompt 및 command | `mcp-connection.test.ts`·`session-context.test.ts` + §19 실제 CLI. busy·동시 입장, 느린 성공·실패·뒤늦은 연결, cwd A/B, PID·dispose. T3·T4의 유효 선언 출처와 SDK 제어 목적지를 관측 |
-| E5 · `runtimeTools\|credentialRevision\|authorized\(\)\|managedMcpReferences\|configurationPending` | 인증+선택 → 하네스별 도구 등록/연결 → composer·nav의 실제 상태 → 호출 승인·핸들러 | `managed-mcp-projection.test.ts`·`managed-mcp.cli.integration.test.ts`와 Claude `runtime-tools.boundary.test.ts`. 인증×선택 네 칸, 첫 인증·복구, 열린 뒤 외장 추가, 동명 출처, 서버별 호출 표식(T3·T4) |
+| E5 · `runtimeTools\|credentialRevision\|authorized\(\)\|managedMcpReferences\|configurationPending` | 인증+선택 → 하네스별 도구 등록/연결 → composer·nav의 실제 상태 → 호출 승인·핸들러 | `managed-mcp-projection.test.ts`·`managed-mcp.cli.integration.test.ts`와 Claude `runtime-tools.boundary.test.ts`. 인증×선택 네 칸(ΔV3: 선택에 미지정을 더한다 — AC4), 첫 인증·복구, 열린 뒤 외장 추가, 동명 출처, 서버별 호출 표식(T3·T4) |
 | E6 · `pluginRoots\|runtime-plugins\|generation-\|installPath\|ensureDeployed` | 부팅·CRUD 배포 → dist 두 루트/원본 설치 → SDK 경로 → 정리 | `harnesses/claude/extensions.test.ts`·`managed-mcp-claude-regression.test.ts` 확장. 정상·빈 래퍼·잠긴 구 사본·게시 실패·재시작, 파일 생성 이벤트와 실제 스킬/서버 실행. T5에서 하네스별 자체 업데이트·원본 쓰기·과거 버전 복원 시도를 관측 |
+| E7 (ΔV3) · `managedChoiceKey\(\|extensionChoices\(\|extensionChoiceKey\(\|resourceChoiceKey\(\|global\(\|choices\[` | 키 → 영속 저장·이동 → 카탈로그 행 → 하네스별 투영(서버·target·external·spawnKey) → 입력 허가 | 블록 K1·P1–P3·C1–C5·A1–A7·O1–O4와 자리·규칙 칸·좌표·입력 칸은 §19-C |
 
 ΔV1 추가 자리 검색은 E3에서 `observePlugins|backgroundTaskCount|residualCount|responding`, E4·E5에서 `declarations\.set|servers\.set|mcp\.status|projectManagedMcp|authorized\(\)`, E6에서 `installed_plugins|installPath|pluginSpec|openCodePluginInstallation|pluginRoots|runtime-plugins|generation-`를 사용한다. E6은 `app/src`와 `app/scripts`에서 검색해 플러그인 입력이 도달하는 파일/설정 쓰기, 프로세스 실행, SDK 옵션 구성까지 추적한다. 각 경로를 하네스 메타데이터 읽기, Orca 소유 dist 배포, 옛 사본 정리, 네이티브 버전 관리로 분류한다. 마지막 분류 0건과 T5의 새 설치 인식을 함께 판정한다.
 
@@ -261,6 +262,51 @@ nav → **플러그인**의 **플러그인**·**MCP** 탭에서 한 번 바꾼 �
 `ACTIVE 결정 ↔ AC 대조`: D9 ↔ AC7(행 표시·재시도는 계속 판정 — 토스트만 경계) · D10 ↔ AC4·AC6(출처 판정·세션별 사유는 계속 판정) — 충돌 0.
 
 **Delta V.** node·pair 변경 없음. R1↔AT1·MD1↔UT1의 §10 E1·E5 실패 의미에 위 경계 두 줄만 더한다. 다음 턴은 V1 구현(r2)이다 — 이 ΔV 자체는 새 구현 의무 0.
+
+### 19-C. ΔV3 — verify 2 처리: V5 채택 · §10 E7 신설
+
+**판정: READY.** [verify 2](verify.md)의 V5(확장, 창 안)를 채택한다. V4·V5가 §10 밖에 있던 원인은 E5 규칙 "인증+선택 →"의 검색식에 선택 항이 없던 것이라(plan 내부 정합), 선택 주어 검색식 E7로 목록을 한 번에 고정한다. verify 2 뒤 설계 턴이라 열거 원문을 늘릴 수 있는 마지막 턴이다. r3 전에 handoff-review를 한다(verify 2 `--judge` exit 3).
+
+| ID | 결정 | 근거(실측) | 상태 |
+|---|---|---|---|
+| D11 (ΔV3) | **V5 채택.** 인증된 Claude 내장은 선택 true·false일 때 `sdk` target을 만든다. 미지정은 target이 없다 | §8 Claude 내장 행 "등록한 이름을 유휴 경계에서 제어한다"의 자리(`input-resources.ts:39-46`)가 §10에 없었다. 실제 CLI 시험은 이 변이에도 8/8 — 단위 입력으로 잠근다 | ACTIVE |
+| D12 (ΔV3) | **§10 E7 신설.** 선택을 읽고 쓰는 자리를 선택 주어 검색식으로 고정한다 | 아래 검색 40 value 줄 중 기존 목록(E1~E6)에 있던 줄 4(`extension-control.ts:20` · `data-ops.ts:189` · `extension-catalog.ts:29` · `settings-store.ts:76`) | ACTIVE |
+
+**E7 자리 검색.** `rg -n 'managedChoiceKey\(|extensionChoices\(|extensionChoiceKey\(|resourceChoiceKey\(|global\(|choices\[' app/src -g '!*.test*'` → 45줄 · value 40 · type 1(`extension-control.ts:7`) · declaration 4(`:10·14·18·24`). 목록 40 = 아래 블록(B1 경계 4 포함) · 제외 0 · 미분류 0([census](evidence/dv3/e7-census.txt)). `\.global\(`로 쓰면 `site_census.mjs`가 `?.global(` 등 11줄을 comment로 오분류해 `global\(`을 쓴다.
+
+| 블록 | 검색 줄 → 구현 범위 | 규칙 칸 | 직접 oracle · UT 입력 칸 | pair |
+|---|---|---|---|---|
+| K1 | `common/extension-control.ts:20·21` → `:18-22` | managedSource가 있으면 `managed:<kind>:<sourceId>`, 없으면 `<kind>:<name>` | `adapters/common/extension-control.test.ts` 'keys an Orcinus orca item by its source…' — 이름이 같은 관리형·네이티브 | MD1 |
+| P1 | `infra/settings-store.ts:76` → `:70-80` | 같은 하네스의 다른 키·다른 하네스를 보존하고 revision +1 | `infra/settings-store.test.ts` 'merges a partial harness preference without clearing siblings' | AR1 |
+| P2 | `:119·120` → `:114-127` | `from`이 있는 하네스마다 `to`가 있으면 옮기고 없으면 지운다. 어디에도 없으면 revision·변경 키 불변 | 같은 파일 'moves and removes only user source preferences…'·'renames an MCP when no native choice was ever saved…' + 입력: 한 하네스에만 저장 · 아무 데도 없음(revision 관측) | AR1 |
+| P3 | `features/extensions/common/mcp/store.ts:242·268` → `:239-244`·`:266-269` | 이름이 바뀐 수정만 `{from: managed:user:<이전>, to: managed:user:<새>}`. 같은 이름은 이동 없음. 삭제는 `{from: managed:user:<id>}` | **신규** `mcp/store.test.ts` — 이름 변경 · 같은 이름 수정 · 삭제, 저장된 선택(실제 `SettingsStore` 또는 `patch` 둘째 인자) 관측 | AR1 |
+| C1 | `app/handlers/extension-catalog.ts:28·29` → `:24-31` | `canToggle`이 아니면 선택 없음. 그 밖은 저장값(true·false) → `item.selected` → `item.enabled` 순 | `extension-catalog.test.ts` 'stores a preference only after durable write…' + 입력: `canToggle:false` · 저장 false가 `selected:true`를 이김 · 미저장+`selected:false`+`enabled:true` · 미저장+`selected` 없음 | R1 |
+| C2 | `:105·109` → `:96-110` | kind·id·managedSource(kind·sourceId)가 모두 같은 항목만 대상. `canToggle`이 아니면 거부·저장 0. 키는 K1, 응답은 같은 하네스 저장값으로 재투영 | 같은 파일 + 입력: id가 같은 네이티브·관리형 두 항목 · `canToggle:false` 요청 | AR1 |
+| C3 | `:86` → `:84-88` | 목록은 같은 하네스의 저장값으로 투영 | 같은 파일 'retains saved native choices…' | R1 |
+| C4 | `app/data-host/data-ops.ts:189` → `:180-192` | `managed:` 키는 현재 관리형 카탈로그의 토글 가능 항목 키일 때만 저장, 아니면 거부·저장 0. 그 밖 키·카탈로그 미주입은 저장 | **신규**(data host 시험) — 일치 · 불일치 · `canToggle:false` · 네이티브 키 · 카탈로그 미주입, 저장소 값 관측 | AR1 |
+| C5 | `app/managed-mcp.ts:59` → `:50-82` | application 범위 내장: 선택 true, enabled = 인증, 상태 needs-auth/configured. 사용자(`definitions ?? enabledConfig()`의 id): 선택 = `desired[id] ?? true`, 상태 configured/disabled. id는 K1 | `app/managed-mcp.test.ts` 'projects stored MCP and authenticated plugin bindings' + 입력: 미인증 내장 · application 밖 내장(행 없음) · `desired:false` · desired 없는 사용자 | R1 |
+| A1 | `adapters/claude/input-resources.ts:37` → `:36-47` | 인증된 내장마다(target name = 서버 id) — false: 런타임 서버 삭제 + target(enabled false · `['sdk']` · expectRegistration · absentWhenOff). true: 서버 유지 + 같은 target(enabled true). 미지정: 서버 유지 · target 없음 | `input-resources.test.ts` r2 시험 + 입력: 미지정 내장(V4) · `targets` 전체 단언(V5). sourceId ≠ 서버 id | MD1 |
+| A2 | `:49` → `:48-61` | `definitions ?? users`의 id마다 — 미지정은 건너뜀. 번들 = `desired[id] ?? users 소속`. 번들 밖+true만 external 주입. sources = 번들 ? plugin : dynamic, absentWhenOff = 번들 밖 | 같은 파일 **신규** — 미지정 · 번들±선택 · 번들 밖±선택 · desired에 없고 users 소속 · definitions에만 있는 id · definitions 없는 snapshot | MD1 |
+| A3 | `:62·64` → `:62-84` | 켠 설치(enabled ∧ `plugin:<key>` true)의 번들 MCP는 명시 선택이 없을 때만 ON. 부모 설치가 꺼져 있으면 건너뜀. 정의가 있으면 external. sources: `plugin:` → plugin · external → dynamic·user · 그 밖 user. expectRegistration = external ∨ 부모 | 같은 파일 **신규** — 꺼진 설치 · 선택 false/미지정 설치 · 번들 MCP 명시 false · 부모 꺼짐 · 정의 있음/없음 | MD1 |
+| A4 | `:91` → `:85-95` | spawnKey는 플러그인 선택 · 런타임 서버 키 · external 키 중 하나라도 바뀌면 바뀐다 | 같은 파일 **신규** — 성분마다 하나만 바꾼 입력 · 정의 없는 네이티브 선택만 바꾼 입력(불변) | MD1·SD1 |
+| A5 | `claude/adapter.ts:476·477` · `configured-resources.ts:86` → `adapter.ts:474-478` · `configured-resources.ts:82-87` | enabledPlugins = user → project → local → Orca 선택(마지막이 이김) | `configured-resources.test.ts` 'applies Orcinus orca plugin choices over user, project and local selections' · `adapter.native-plugins.test.ts` 'applies current global plugin choices to every new query…' | R1·MD1 |
+| A6 | `plugin-catalog.ts:358` → `:348-361` | 메뉴 명령은 Orca 플러그인 선택을 적용해 읽는다 — OFF 설치의 명령 0 | **신규** `plugin-catalog.test.ts` — 같은 설치를 선택 true/false로 읽어 명령 유무 관측 | R1 |
+| A7 | `adapter.ts:578` · `:858·859` → `:576-579` · `:855-861` | 입력 허가는 그 순간의 전역 선택으로 다시 계산한다. 미등록 + MCP 선택이 시작 때와 다르면 restartBeforeAccept | `adapter.native-plugins.test.ts` 'applies current global plugin choices…' · 'an unregistered ON MCP %s (0337 AC5)' | SD1 |
+| O1 | `opencode/v1/managed-connections.ts:66·69` → `:64-83` | 사용자: 정의 있음 ∧ (선택 ?? users 소속). 내장: 선택 ≠ false ∧ 같은 sourceId의 인증된 플러그인. 사용 불가 alias는 false | `managed-connections.test.ts` 'connects a built-in only when that same source is authorized and selected…' + 입력: 사용자 미지정(소속·비소속) · 사용자 false · 정의 없음 · 내장 미지정 · 다른 sourceId 인증 · unavailable · runtime 없음 | MD1 |
+| O2 | `:89` → `:85-91` | 등록된 alias이고 선택 === true일 때만 required | 같은 파일 **신규** — true · false · 미지정 · 모르는 alias | MD1·SD1 |
+| O3 | `mcp-control.ts:309·322` → `:307-311`·`:321-329` | required = `mcp:<id>` === true ∨ 관리형 required. choices = 기본값 위에 저장값(`??`), 그 위에 관리형 choices | `mcp-control.test.ts` 'applies restored choices once per new directory…' · `mcp-connection.test.ts` 'allows an ordinary message after the bounded wait for an unselected directory default' + 입력: 관리형 required · 기본 true+미지정 · 기본 true+저장 false | MD1·SD1 |
+| O4 | `:348·366·368·369·370` → `:343-374` | 선택이 있는 MCP 행의 selected·enabled = 선택값. ON+연결 대기는 pending, ON+실패는 실패 행. 제한·미등록 alias는 사유. 모든 행 canToggle false | **신규**(`mcp-connection.test.ts` preview) — ON+대기 · ON+실패 · OFF · 선택 없음 · 제한 alias · 미등록 id | R1 |
+| B1 | `app/agent-host/bootstrap.ts:657·668·681·692` | 경계(아래) | — | — |
+
+**등록 변이(①).** A1 — `AX6-undefined-as-off`(`:38` `enabled === false` → `!enabled`, V4) · `TM-input-resources.ts:39-if1`(V5). 둘 다 [verify 2 spec](evidence/verify2/v2.jsonl)에 있다.
+
+**⑦ 범위(사용자 지시 2026-12-03 "실제 필요한 부분만").** 블록 구현 범위를 `term_mutants.mjs`에 넘기고, 변이 줄의 `git blame` 커밋이 0333 handoff 커밋(`Handoff:` trailer)인 것만 심는다. 그 밖 커밋의 줄(0282 `adapter.ts:476-477` · 0337 `:856-861` · 0289 `mcp-control.ts:344-353·357-359·366-367·369-374` 등)은 좌표만 요구한다. 설계 시점 측정: 좁은 oracle로 122변이 중 green 82([표](evidence/dv3/e7-probe.tsv)) — 의무 목록이 아니라 r3 자기 sweep의 출발점이다.
+
+**선언 경계(E7).** B1 — `bootstrap.ts` 메뉴 배선 4줄(0324 소유 조립 루트)은 저장값을 변환 없이 넘긴다. E7은 수신 함수(A5·A6)를 판정하고 배선 줄은 판정하지 않는다. B2 — 사유 문구(`controlReason` 문자열)·표시 이름은 판정하지 않는다. 사유의 존재와 대상 행만 판정한다.
+
+`ACTIVE 결정 ↔ AC 대조`: D11 ↔ AC1·AC7(등록 확인·실패 표시) · D12 ↔ AC1·AC4·AC5·AC6·AC7 · D9·D10 경계와 겹침 0(E7 범위에 `adapter.ts:184`·`managed-connections.ts:160` 없음) — 충돌 0.
+
+**Delta V.** node·pair requiredness 불변. R1·SD1·AR1·MD1의 §10 목록에 E7 블록을 더한다(§7-A 표). 다음 구현(r3) 의무: V4 · E7 블록 전수의 직접 좌표와 입력 칸 · ⑦ 범위 sweep `S/N`.
 
 ### READY 대조
 
@@ -476,4 +522,4 @@ r1 첫 구현이다. 실제 Claude SDK는 시작 직후 빈 MCP status를 반환
 | V2 | 관리형 MCP `failed`·`needs-auth` 보고 조건 5항이 잠기지 않음 — opencode `adapter.ts:184` | verify 1 · 열거 밖 | 채택(보고 조건을 AC7·§10에 넣음) 또는 경계 선언 | 확장(창 안) | PLAN_GAP | **경계 선언(ΔV2 D9)** |
 | V3 | 재매핑 필터 2항이 잠기지 않음 — `managed-connections.ts:160` | verify 1 · 열거 밖 | 채택 또는 경계 선언(입력에 managedSource·`unregistered:` id가 함께 오지 않음) | 확장(창 안) | PLAN_GAP | **경계 선언(ΔV2 D10)** |
 | V4 | 미지정 내장 MCP를 OFF로 취급해 런타임 서버를 지워도 통과 — `input-resources.ts:38` `enabled === false` → `!enabled` green | verify 2 · MD1↔UT1 / AC4 “미지정 항목은 기존 기본값을 따른다” | r2 시험에 `plugins`에 있고 선택 키가 없는 내장을 더해 그 서버가 `runtimeTools.servers`에 남는지 단언 | 이행 | BLOCKING | 열림 |
-| V5 | 선택한 내장 서버를 `targets`에서 빼도(등록·연결 확인 없음) 실제 CLI 시험까지 통과 — `input-resources.ts:39-if1` | verify 2 · 열거 밖 | 채택(내장 ON 미등록 시 제외를 AC·§10에) 또는 경계 선언 | 확장(창 안) | PLAN_GAP | 열림 |
+| V5 | 선택한 내장 서버를 `targets`에서 빼도(등록·연결 확인 없음) 실제 CLI 시험까지 통과 — `input-resources.ts:39-if1` | verify 2 · 열거 밖 | 채택(내장 ON 미등록 시 제외를 AC·§10에) 또는 경계 선언 | 확장(창 안) | PLAN_GAP | **채택(ΔV3 D11 — E7 A1)** |
