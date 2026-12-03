@@ -438,3 +438,11 @@ r1 첫 구현이다. 실제 Claude SDK는 시작 직후 빈 MCP status를 반환
 
 
 **검증자 기록** — 기준 커밋·V pair 판정·실제 CLI/Windows 증거·파생 이슈를 검증 턴에 기입한다.
+
+## [검증자 기입] 파생 이슈
+
+| # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |
+|---|---|---|---|---|---|---|
+| V1 | 선택 OFF로 지운 내장 런타임 서버 대신 원래 목록을 SDK에 넘겨도 통과 — `input-resources.ts:88-and2`·`-candidate4` green | verify 1 · MD1↔UT1·R1↔AT1 / AC1 “OFF는 스키마 부재” · §10 E5 | `claudeInputResources`에 `managed:builtin:<id>: false` 입력을 주고 반환 `runtimeTools.servers`에서 그 서버 부재를 단언 | 이행 | BLOCKING | 열림 |
+| V2 | 관리형 MCP `failed`·`needs-auth` 보고 조건 5항이 잠기지 않음 — opencode `adapter.ts:184` | verify 1 · 열거 밖 | 채택(보고 조건을 AC7·§10에 넣음) 또는 경계 선언 | 확장(창 안) | PLAN_GAP | 열림 |
+| V3 | 재매핑 필터 2항이 잠기지 않음 — `managed-connections.ts:160` | verify 1 · 열거 밖 | 채택 또는 경계 선언(입력에 managedSource·`unregistered:` id가 함께 오지 않음) | 확장(창 안) | PLAN_GAP | 열림 |
