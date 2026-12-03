@@ -138,3 +138,38 @@ it('keeps the runtime tool revision and adds no snapshot that was not given (033
   })
   expect(claudeInputResources(base, {}, plugins).runtimeTools).toBeUndefined()
 })
+
+it('drops an OFF built-in runtime server from the SDK snapshot and keeps the others (0333 AC1 · E5 · verify 1 V1)', () => {
+  const plugins = { installations: [] } as unknown as Parameters<typeof claudeInputResources>[2]
+  const server = (id: string): never => ({ descriptor: { id }, implementations: [] }) as never
+  const builtin = (sourceId: string): never =>
+    ({ identity: { kind: 'builtin', sourceId, name: sourceId, mentionId: sourceId } }) as never
+  const extensions = {
+    skills: [],
+    hooks: { normalized: {} },
+    runtimeTools: {
+      revision: 3,
+      servers: new Map([
+        ['jira-tools', server('jira-tools')],
+        ['wiki-tools', server('wiki-tools')],
+        ['local-tools', server('local-tools')]
+      ])
+    },
+    managedMcp: {
+      revision: 1,
+      users: {},
+      plugins: new Map([
+        ['jira-tools', builtin('jira')],
+        ['wiki-tools', builtin('wiki')]
+      ])
+    }
+  }
+  const result = claudeInputResources(
+    extensions,
+    { 'managed:builtin:jira': false, 'managed:builtin:wiki': true },
+    plugins
+  )
+  expect([...result.runtimeTools!.servers.keys()].sort()).toEqual(['local-tools', 'wiki-tools'])
+  // The unfiltered snapshot the caller passed still holds every server.
+  expect(extensions.runtimeTools.servers.has('jira-tools')).toBe(true)
+})

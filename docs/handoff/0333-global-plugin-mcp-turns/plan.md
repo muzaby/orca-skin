@@ -447,6 +447,20 @@ D6·AC8의 원래 범위를 유지했다. 이번 턴의 제품 코드·강제 �
 | 구현 보고 | 변경(시험만): `opencode/v1/channel.native-resources.test.ts` · `claude/adapter.executable-option.test.ts` · `claude/input-resources.test.ts` · 신규 `customize/ExtensionChoice.render.test.ts` · `customize/CustomizeList.render.test.ts` · `hooks/useNativeMcpCatalog.test.ts`. 최종 gate(마지막 수정 전 트리 — [`evidence/r1.7/final-gate.txt`](evidence/r1.7/final-gate.txt)): 가드 6 OK(compositor 1 = 추적 밖 `.ko.ts.swp`, 환경) · eslint 오류 0·경고 19 · 파일 필터 없는 vitest **1,213파일 통과 · 13,736 통과 · 실패 0** · `node --test` 1,292 중 실패 6 = 전부 `ERR_UNKNOWN_FILE_EXTENSION`(Node 22.15.1, verify 4·6과 같은 서명) · build · smoke-hosts · smoke-preload OK. typecheck가 `useNativeMcpCatalog.test.ts` mock 타입 2건으로 실패 → 고친 뒤 `npm run typecheck` exit 0 · 그 파일 eslint 0 · 11/11 · 변이 4/4 red 재확인. 테스트 파일 규칙: 바뀐 시험 13파일 — 예산 가드 OK(실-git·타이머 없음) · 호스트 격리 setup 그대로 · unit 풀(자식 프로세스·SQLite 없음). 자기 판정 `✅ 8 · ⚠️ 1(AC8 — NSIS 설치본 GUI, 사람 실기) · ❌ 0 = 9`. 대상 커밋 `(r1.7 — 좌표는 INDEX)` |
 | Review Signals | 라운드 1, 라벨 r1.7(verify 없는 impl 턴 r1~r1.7 — review round 62 뒤 r1.5~r1.7). sweep은 사용자 지시로 §10 운반 줄에 한정했다. Windows 도구 우회(`mutate.py` 트리 종료·`site_census.mjs` bash/rg)를 계속 썼다 |
 
+## [구현자 기입] r2 — verify 1 V1 (Claude · IMPL_DONE)
+
+**판정: IMPL_DONE.** V1을 닫았다 — 선택 OFF로 지운 내장 런타임 서버가 SDK 스냅숏에 남으면 시험이 실패한다. ΔV2(V2·V3 경계)는 새 의무 0.
+
+| 필드 | 내용 |
+|---|---|
+| 설계 리뷰 | 동의. 출처 계약 AC1 “OFF는 스키마 부재” · §10 E5. 제품 코드 변경 0 |
+| 강제 지점 전수 | V1 자리 1/1 — `input-resources.ts:88` `runtimeTools: … { ...extensions.runtimeTools, servers }`. 좌표 `input-resources.test.ts:'drops an OFF built-in runtime server from the SDK snapshot and keeps the others …'`(jira OFF · wiki ON · 로컬 서버 — 형제와 구별되는 세 값) |
+| 이번 라운드 수정의 잠금 | 인용 변이 2 — `:88-and2`·`-candidate4` red. 덮개 회귀 확인 2 — r1.7 `:88-and1`·`-spread3` 계속 red. 검산: 선택 증거 0 · 인용 변이 2 · 새 oracle 1 · sweep 0 = 표 행 3(+회귀 2) |
+| Product/UX 파생 검토 | 해당 없음 — 시험만 더했다 |
+| 놓친 잠재 문제 + 대응 | 없음 |
+| 구현 보고 | 변경: `adapters/claude/input-resources.test.ts`(+1 시험). 최종 gate(마지막 수정 뒤 트리 — [`evidence/r2/final-gate.txt`](evidence/r2/final-gate.txt)): 가드 6 OK(compositor 1 = 추적 밖 `.ko.ts.swp`) · eslint 오류 0 · typecheck 0 · vitest **1,213파일 · 13,737 통과 · 실패 0** · `node --test` 실패 6 = 전부 `ERR_UNKNOWN_FILE_EXTENSION`(Node 22.15.1) · build · smoke 2 OK. 테스트 파일 규칙: 1파일 — 실-git·타이머·자식 프로세스 없음(unit 풀). 자기 판정 `✅ 8 · ⚠️ 1(AC8 NSIS 설치본 GUI — 사람 실기) · ❌ 0 = 9`. 대상 커밋 `(r2 — 좌표는 INDEX)` |
+| Review Signals | 라운드 2, 라벨 r2. V1은 r1.6 sweep에서 간헐 실패 시험의 가짜 `잡음`으로 빠졌던 항이다 |
+
 ## [구현자 기입] Review Signals
 
 r1 첫 구현이다. 실제 Claude SDK는 시작 직후 빈 MCP status를 반환할 수 있고, OpenCode SDK의 서버 이름은 서로 다른 프로젝트 선언에서 같을 수 있다. D1·D2·D5·D7에서 정한 실제 상태와 입력 제출 경계에서 두 경우를 재현했다. Linux 실측과 Windows 설치본에서만 재현할 수 있는 작업을 구분했다.
@@ -458,6 +472,6 @@ r1 첫 구현이다. 실제 Claude SDK는 시작 직후 빈 MCP status를 반환
 
 | # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |
 |---|---|---|---|---|---|---|
-| V1 | 선택 OFF로 지운 내장 런타임 서버 대신 원래 목록을 SDK에 넘겨도 통과 — `input-resources.ts:88-and2`·`-candidate4` green | verify 1 · MD1↔UT1·R1↔AT1 / AC1 “OFF는 스키마 부재” · §10 E5 | `claudeInputResources`에 `managed:builtin:<id>: false` 입력을 주고 반환 `runtimeTools.servers`에서 그 서버 부재를 단언 | 이행 | BLOCKING | 열림 |
+| V1 | 선택 OFF로 지운 내장 런타임 서버 대신 원래 목록을 SDK에 넘겨도 통과 — `input-resources.ts:88-and2`·`-candidate4` green | verify 1 · MD1↔UT1·R1↔AT1 / AC1 “OFF는 스키마 부재” · §10 E5 | `claudeInputResources`에 `managed:builtin:<id>: false` 입력을 주고 반환 `runtimeTools.servers`에서 그 서버 부재를 단언 | 이행 | BLOCKING | closed 보고(r2) |
 | V2 | 관리형 MCP `failed`·`needs-auth` 보고 조건 5항이 잠기지 않음 — opencode `adapter.ts:184` | verify 1 · 열거 밖 | 채택(보고 조건을 AC7·§10에 넣음) 또는 경계 선언 | 확장(창 안) | PLAN_GAP | **경계 선언(ΔV2 D9)** |
 | V3 | 재매핑 필터 2항이 잠기지 않음 — `managed-connections.ts:160` | verify 1 · 열거 밖 | 채택 또는 경계 선언(입력에 managedSource·`unregistered:` id가 함께 오지 않음) | 확장(창 안) | PLAN_GAP | **경계 선언(ΔV2 D10)** |
