@@ -37,7 +37,7 @@ export function RightPanelFrame({ onExpandedChange, ...header }: Props): React.J
   const search = useChatStore((s) => s.sessions[sessionKey]?.search?.seq)
   const { t, setTweak } = useTweakContext((t) => ({
     open: t.rightPanelOpen,
-    widths: t.rightPanelWidths
+    width: t.rightPanelWidth
   }))
   const { stack, session, direction, returnFocus, fallbackFocus } = useRightPanelStore()
   useLayoutEffect(
@@ -64,11 +64,10 @@ export function RightPanelFrame({ onExpandedChange, ...header }: Props): React.J
   const [drag, setDrag] = useState<number | null>(null)
   const cancel = useRef<(() => void) | undefined>(undefined)
   useLayoutEffect(() => () => cancel.current?.(), [kind, sessionKey, t.open])
-  const width = drag ?? targetWidth(kind, t.widths, hostWidth)
+  const width = drag ?? targetWidth(t.width, hostWidth)
   const bounds = sidePaneBounds(hostWidth)
   const saveWidth = (value: number): void => {
-    if (value >= 320 && t.widths[kind] !== value)
-      setTweak('rightPanelWidths', { ...t.widths, [kind]: value })
+    if (value >= 320 && t.width !== value) setTweak('rightPanelWidth', value)
   }
 
   const current = session.key === sessionKey && session.kind === kind && session.backend === backend

@@ -66,11 +66,12 @@ app.whenReady().then(async () => {
           ),
           samples: dragSamples
         })
-        const equalWidths = await wc.executeJavaScript('window.checkEqualWidths()')
-        records.push({ ...equalWidths, reduced })
         stage = 'lifecycle restart ' + reduced
         const lifecycle = await wc.executeJavaScript('window.measureLifecycle()')
         records.push({ ...lifecycle, reduced })
+        stage = 'reentry ' + reduced
+        const reentry = await wc.executeJavaScript('window.measureReentry()')
+        records.push({ ...reentry, reduced })
       } catch (error) {
         records.push({ ok: false, reduced, error: String(error) })
       }

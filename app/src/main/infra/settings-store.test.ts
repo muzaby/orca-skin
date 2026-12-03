@@ -304,23 +304,25 @@ it('moves and removes only user source preferences when a server is renamed or d
   })
 })
 
+// 0332 EP-30 ② (D-039): one width — missing, out of range or the old per-kind key fall back to 360.
 it.each([
-  [{}, { work: 360, code: 520 }],
-  [{ rightPanelWidths: { work: 410 } }, { work: 410, code: 520 }],
-  [{ rightPanelWidths: { work: 100, code: 2000 } }, { work: 360, code: 520 }]
-])('AC1 settings defaults and bounds %j', (raw, widths) => {
-  expect(new SettingsStore('1.0.0', countingBackend(raw)).getAll()).toMatchObject({
-    rightPanelOpen: false,
-    rightPanelWidths: widths
-  })
+  [{}, 360],
+  [{ rightPanelWidth: 410 }, 410],
+  [{ rightPanelWidth: 100 }, 360],
+  [{ rightPanelWidth: 2000 }, 360],
+  [{ rightPanelWidths: { work: 410, code: 600 } }, 360]
+])('AC1 settings defaults and bounds %j', (raw, width) => {
+  const all = new SettingsStore('1.0.0', countingBackend(raw)).getAll()
+  expect(all).toMatchObject({ rightPanelOpen: false, rightPanelWidth: width })
+  expect(all).not.toHaveProperty('rightPanelWidths')
 })
 
 it('AC1 round-trips right panel settings', () => {
   const disk = countingBackend()
   const settings = new SettingsStore('1.0.0', disk)
-  settings.patch({ rightPanelOpen: true, rightPanelWidths: { work: 410, code: 600 } })
+  settings.patch({ rightPanelOpen: true, rightPanelWidth: 600 })
   expect(new SettingsStore('1.0.0', disk).getAll()).toMatchObject({
     rightPanelOpen: true,
-    rightPanelWidths: { work: 410, code: 600 }
+    rightPanelWidth: 600
   })
 })

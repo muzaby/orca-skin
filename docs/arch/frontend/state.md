@@ -28,7 +28,7 @@
 
 ### 우측 타일 선택
 
-패널 열림은 `Tweaks.rightPanelOpen`, 폭은 `Tweaks.rightPanelWidths`가 저장한다. 프레임의 드래그는 화면에서 즉시 반영하고 놓을 때 해당 모드의 폭을 저장한다. 저장된 폭은 대화 열이 차지할 공간에 맞춰 표시한다.
+패널 열림은 `Tweaks.rightPanelOpen`, 폭은 `Tweaks.rightPanelWidth` 하나가 저장한다 — 세션 종류(Work/Code)와 무관하다([0332 D-039](../../handoff/0332-right-panel-global-depth/plan.md)). 프레임의 드래그는 화면에서 즉시 반영하고 놓을 때 그 값을 저장한다. 저장된 폭은 대화 열이 차지할 공간에 맞춰 표시한다.
 
 `rightPanelStore`는 활성 세션의 화면 스택과 실행 중 마지막으로 본 Work·Code 타일을 갖는다. 세션을 옮기면 지원되는 기억 타일 또는 해당 하네스의 기본 타일로 시작한다. 대체 표시와 상세·산출물 진입은 기억을 바꾸지 않는다. OpenCode 상세는 선택한 셸·하위 에이전트의 식별자를 층에 보관한다.
 

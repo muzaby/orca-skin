@@ -35,3 +35,12 @@ it('keeps an empty, inert slot when no viewer is open', () => {
   expect($('[data-side-pane-slot]').attr('data-side-pane-slot')).toBe('closed')
   expect($('[data-artifact-catalog-viewer]')).toHaveLength(0)
 })
+
+// 0332 EP-31 ⓡ2 (D-040): a selection kept in the layout across page changes mounts the slot already
+// open — entering the page shows the viewer at once, without the opening spinner.
+it('EP-31 a kept selection shows the viewer on page entry', () => {
+  const $ = render(true)
+  expect($('[data-side-pane-slot]').attr('data-side-pane-slot')).not.toBe('closed')
+  expect($('[data-viewer]')).toHaveLength(1)
+  expect($('[data-side-pane-loading]')).toHaveLength(0)
+})

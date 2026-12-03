@@ -12,7 +12,7 @@ let settings = {
   transcriptTextSize: 'medium',
   transcriptWidth: 'medium',
   rightPanelOpen: false,
-  rightPanelWidths: { work: 360, code: 520 },
+  rightPanelWidth: 520,
   sidebarCollapsed: false,
   sidebarWidth: 248,
   appFont: 'sans',

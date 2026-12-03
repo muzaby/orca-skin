@@ -36,6 +36,7 @@ vi.mock('../../../../shared/i18n', () => ({ useI18n: () => ({ tr: (key: string) 
 
 const view = vi.hoisted(() => ({
   open: false,
+  width: 520,
   reduced: false,
   screen: {} as Record<string, { expanded?: boolean; onToggleExpand?: () => void }>,
   closeButton: false,
@@ -43,7 +44,7 @@ const view = vi.hoisted(() => ({
 }))
 vi.mock('../../../../shared/theme/TweakProvider', () => ({
   useTweakContext: () => ({
-    t: { open: view.open, widths: { code: 520, work: 360 } },
+    t: { open: view.open, width: view.width },
     setTweak: () => {}
   })
 }))
@@ -85,6 +86,7 @@ const original = useChatStore.getInitialState()
 beforeEach(() => {
   vi.useFakeTimers()
   view.open = false
+  view.width = 520
   view.reduced = false
   view.screen = {}
   view.closeButton = false
@@ -524,4 +526,42 @@ it('EP-29 (g) opening by a session switch keeps focus', () => {
   expect(layers()).toHaveLength(1)
   expect(useRightPanelStore.getState().direction).toBe('session')
   expect(dom.activeElement).toBe(dom.body)
+})
+
+// 0332 AC4″ (ii) · EP-30 ⑨ (D-039): a session of the other kind keeps the one width — no
+// width transition and no reopening. 600 differs from both the 360 default and the 520 fixture.
+it('AC4″ (ii) a kind switch keeps the width', () => {
+  view.width = 600
+  render(false)
+  render(true)
+  dom.frame()
+  dom.advance(200)
+  expect(frame()).toMatchObject({ phase: 'open', width: 600 })
+  for (const agentKind of ['work', 'code'] as const) {
+    const key = useChatStore.getState().activeKey
+    useChatStore.setState((state) => ({
+      sessions: {
+        ...state.sessions,
+        [key]: { ...state.sessions[key], session: { ...state.sessions[key].session, agentKind } }
+      }
+    }))
+    render(true)
+    expect(frame()).toMatchObject({ phase: 'open', width: 600, opacity: 1 })
+    dom.frame()
+    expect(frame()).toMatchObject({ phase: 'open', width: 600, opacity: 1 })
+  }
+})
+
+// 0332 EP-31 ⓡ1 (D-040): re-entering the chat screen mounts the frame already open — the layer
+// is there on the first commit, without a spinner or a width motion.
+it('EP-31 the frame mounts open with its layer', () => {
+  render(true)
+  expect(frame()).toMatchObject({ phase: 'open', width: 520 })
+  expect(layers()).toHaveLength(1)
+  expect(spinners()).toBe(0)
+  const layer = layers()[0]
+  dom.frame()
+  dom.frame()
+  expect(layers()).toEqual([layer])
+  expect(spinners()).toBe(0)
 })

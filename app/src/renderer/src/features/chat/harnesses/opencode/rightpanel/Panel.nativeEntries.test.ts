@@ -42,7 +42,7 @@ vi.mock('../../../../../shared/i18n', async (original) => {
 const settings = vi.hoisted(() => ({ open: true }))
 vi.mock('../../../../../shared/theme/TweakProvider', () => ({
   useTweakContext: () => ({
-    t: { open: settings.open, widths: { code: 520, work: 360 } },
+    t: { open: settings.open, width: 520 },
     setTweak: (key: string, value: boolean) => {
       if (key === 'rightPanelOpen') settings.open = value
     }

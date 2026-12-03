@@ -50,7 +50,7 @@ vi.mock('../../harnesses/common/composer/useGitSnapshot', () => ({ useGitSnapsho
 const settings = vi.hoisted(() => ({ setTweak: vi.fn() }))
 vi.mock('../../../../shared/theme/TweakProvider', () => ({
   useTweakContext: () => ({
-    t: { open: true, widths: { code: 520, work: 360 } },
+    t: { open: true, width: 520 },
     setTweak: settings.setTweak
   })
 }))
@@ -280,7 +280,9 @@ it('closes the diff tile from its own close button', () => {
   expect(stack()).toEqual([])
 })
 
-it('persists the final frame width from the pointer release in the active mode', () => {
+// 0332 AC4″ (iii)(a) · EP-30 ⑩ (D-039): a Work session writes the one width, not a per-kind entry.
+it('persists the final frame width from the pointer release', () => {
+  seed({ agentKind: 'work' })
   dom.render(createElement(RightPanelFrame))
   const handle = dom.query('[role="separator"]')!
   const win = new EventTarget()
@@ -312,8 +314,73 @@ it('persists the final frame width from the pointer release in the active mode',
     dom.act(() => {
       win.dispatchEvent(e)
     })
+    // 드래그 중에는 저장 폭(520)이 아니라 포인터가 만든 폭이 보인다.
+    if (type === 'pointermove')
+      expect(dom.query('[data-right-panel-frame]')!.props.style).toMatchObject({ width: 600 })
   }
-  expect(settings.setTweak).toHaveBeenCalledWith('rightPanelWidths', { code: 600, work: 360 })
+  expect(settings.setTweak).toHaveBeenCalledWith('rightPanelWidth', 600)
+})
+
+// 0332 AC4″ (iii)(b)(c) · EP-30 ⑩: releasing at the stored width writes nothing, and neither does a
+// host too narrow for the 320 minimum (Home lands at host − 240 = 260).
+it('AC4″ (iii) an unchanged or too narrow width is not written', () => {
+  dom.render(createElement(RightPanelFrame))
+  const keydown = (key: string): void =>
+    dom.act(() => {
+      ;(dom.query('[role="separator"]')!.props.onKeyDown as (event: object) => void)({
+        key,
+        preventDefault: vi.fn()
+      })
+    })
+  // A pointer press released where it started keeps the stored 520.
+  const win = new EventTarget()
+  dom.act(() => {
+    ;(dom.query('[role="separator"]')!.props.onPointerDown as (event: object) => void)({
+      currentTarget: {
+        ownerDocument: {
+          defaultView: win,
+          body: { append: vi.fn() },
+          createElement: () => ({ setAttribute: vi.fn(), remove: vi.fn() })
+        },
+        setPointerCapture: vi.fn(),
+        releasePointerCapture: vi.fn(),
+        hasPointerCapture: () => true
+      },
+      isPrimary: true,
+      button: 0,
+      clientX: 680,
+      pointerId: 1,
+      preventDefault: vi.fn()
+    })
+  })
+  dom.act(() => {
+    win.dispatchEvent(Object.assign(new Event('pointerup'), { pointerId: 1, clientX: 680 }))
+  })
+  expect(dom.query('[data-right-panel-frame]')!.props.style).toMatchObject({ width: 520 })
+  expect(settings.setTweak).not.toHaveBeenCalledWith('rightPanelWidth', expect.anything())
+  keydown('ArrowLeft')
+  expect(settings.setTweak).toHaveBeenLastCalledWith('rightPanelWidth', 540)
+  settings.setTweak.mockClear()
+  dom.unmount()
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe = vi.fn()
+      disconnect = vi.fn()
+    }
+  )
+  dom = installFakeDom({
+    innerWidth: 1280,
+    innerHeight: 800,
+    layout: (node) =>
+      node.getAttribute('data-side-pane-host') !== null
+        ? { rect: { left: 0, top: 0, width: 500, height: 800 } }
+        : undefined
+  })
+  dom.render(createElement('div', { 'data-side-pane-host': '' }, createElement(RightPanelFrame)))
+  expect(dom.query('[role="separator"]')!.props['aria-valuemax']).toBe(260)
+  keydown('Home')
+  expect(settings.setTweak).not.toHaveBeenCalled()
 })
 
 // 0332 AC3″ · EP-4‴ ⑦′ ①~④ — 같은 활성 키의 초안에서 하네스만 바뀌어도 프레임이 스택을 다시 세운다.

@@ -2638,6 +2638,94 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n -H '$
 - 하네스 한계: 가짜 DOM의 `useState`는 같은 값을 버려 렌더 중 무한 재렌더를 재현하지 않는다 — 실제 React와 다른 지점이라 그 형태는 Electron만 본다.
 - 환경: root 컨테이너 Claude CLI 실패(같은 서명) · Electron 바이너리 있음.
 
+## [구현자 기입] r7 — ΔV12 구현(폭 하나 · 재시작 = 일반 열기 좌표 · 다시 그릴 때 스피너 없음) (Claude — 사용자 지시 `/handoff-impl 332`)
+
+### 설계 리뷰
+- 판정: §31대로 구현했다. EP-30 ①~⑭ · EP-31 ⓡ1~ⓡ4 · 등록 변이 WD1·WD4·WD5·M1′·M9′을 좌표로 닫았다. plan 규범 행 변경 없음.
+- 불변식: “패널 폭은 세션 종류와 무관한 값 하나이고, 열린 채 다시 그려지는 패널은 기다림 없이 내용을 보인다”. 형제 자리는 저장(스키마·부분 쓰기·투영) · 소비(선택자·목표 폭·저장 함수) · 실기 행 · 재시작/재진입 두 경로다.
+- 재시작 경로는 코드 변경이 없다. `TweakProvider` 기본 `rightPanelOpen: false` 뒤 비동기 투영이 거짓→참 열기를 만든다 — D-040의 “일반 열기”가 지금 동작이고, 이번 턴은 그것을 Electron `lifecycle-restart` 재시작 필드로 잠갔다.
+
+### 강제 지점 전수 (§10 대조)
+
+검색 W를 r7 트리에서 다시 돌렸다(저장소 루트): 24줄 · 운반 후보 19 · 목록 14 · 제외 10 · 미분류 0 · 목록만 0(`site_census.mjs` exit 0). plan의 30줄과의 차이는 지운 줄(`PanelWidths` · 종류별 폭 · `checkEqualWidths` 지역 변수)이다. 새 줄 `probe.tsx:347`(재진입 폭 표본)·`:610`(종류 이동 폭 표본)은 목록(ⓡ3 · ⑭)에 넣었다. 제외는 plan과 같다(`protocol.ts:792` · `RightPanelFrame.tsx:13` · 라우팅 페이지 폭 8줄 — 경계 ①).
+
+| EP | §10이 적은 지점 | 닫은 지점 | 자리별 oracle 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| EP-30 ① | `PanelWidths` 삭제 | 1/1 | 검색 W에 `PanelWidths` 0줄(위 실행) | — |
+| EP-30 ② | `protocol.ts:802` `PanelWidth.catch(360)` — 분기 (a)~(e) | 5/5 | `settings-store.test.ts` `AC1 settings defaults and bounds %j` 입력 5 | — |
+| EP-30 ③ | `protocol.ts:875` 부분 쓰기 | 1/1 | `settings-store.test.ts` `AC1 round-trips right panel settings`(600) | — |
+| EP-30 ④⑤ | `ipc.ts:1172` · `TweakProvider.tsx:21` 형 | 2/2 | ⑦ 좌표가 이 형으로 600을 넘긴다 | — |
+| EP-30 ⑥ | `TweakProvider.tsx:41` 기본 360 | 1/1 | `TweakProvider.store.test.ts` `starts with the existing defaults …` | — |
+| EP-30 ⑦ | `TweakProvider.tsx:107` 투영 | 1/1 | `TweakProvider.store.test.ts` `AC1 persists rightPanelOpen and width` | — |
+| EP-30 ⑧ | `RightPanelFrame.tsx:40` 선택자 | 1/1 | Electron `pairedWidth-open`·`-reopen`(520 = ⑬ 저장값) · `kind-switch-keeps-width-*` — 단위 좌표는 이 선택자를 mock한다(아래 차이) | — |
+| EP-30 ⑨ | `RightPanelFrame.tsx:67` 목표 폭 | 1/1 | `RightPanelFrame.transition.test.ts` `AC4″ (ii) a kind switch keeps the width`(600) · `entrypoints.interaction.test.ts` `persists the final frame width …`(드래그 중 600) | — |
+| EP-30 ⑩ | `RightPanelFrame.tsx:69-71` `saveWidth` — (a)(b)(c) | 3/3 | (a) `persists the final frame width from the pointer release` · (b)(c) `AC4″ (iii) an unchanged or too narrow width is not written` | — |
+| EP-30 ⑪ | `rightPanelFrameState.ts:11-13` — 입력 (1)~(4) | 4/4 | `rightPanelFrameState.test.ts` `AC4″ targetWidth clamps the one width` | — |
+| EP-30 ⑫ | `probe.tsx:393` 저장값 읽기 | 1/1 | Electron `native-drag-mode-persistence`(stored 604) | — |
+| EP-30 ⑬ | `fixtures/opencode-ui/native.ts:15` 520 | 1/1 | Electron `pairedWidth-open`·`-reopen` | — |
+| EP-30 ⑭ | 실기 행 교체 | 1/1 | `check-right-panel.mjs:19-21` `requiredMeasurements` · `kind-switch-keeps-width-work`·`-code`(두 모드 `widths [540]`) | — |
+| EP-31 ⓡ1 | 채팅 재진입 — 열린 채 마운트 | 1/1 | `RightPanelFrame.transition.test.ts` `EP-31 the frame mounts open with its layer` | — |
+| EP-31 ⓡ2 | 산출물 선택 진입 | 1/1 | `ArtifactsView.render.test.ts` `EP-31 a kept selection shows the viewer on page entry` | — |
+| EP-31 ⓡ3 | Electron 재진입 | 1/1 | `reenter-open`(두 모드 `rebuilt true · firstLayers 1 · spinner 0 · widths [624]`) | — |
+| EP-31 ⓡ4 | Electron 재시작 | 1/1 | `lifecycle-restart` `closedRestart {spinner 0, maxWidth 0}` · `openRestart` 일반 `pending 3 · intermediates 11` · 축소 `pending 2 · intermediates 0` · 둘 다 `settledLayers 1 · settledSpinner false` | — |
+
+- 검산: 자리 18(①~⑭ + ⓡ1~ⓡ4) · 닫음 18 · 남긴 곳 0. 분기: ② 5 · ⑩ 3 · ⑪ 4 = 12, 모두 입력이 있다.
+
+### 이번 라운드 수정의 잠금
+- 판정: 열거 항목 sweep 40/40 · 남긴 항목 0 · `못 잡음` 0. 모든 실행 뒤 `# 원복 확인: 모든 파일 원문 그대로`, `git status` 앱 변경은 이번 구현분 23파일뿐이다. spec·결과는 [`impl-r7/`](impl-r7/).
+
+| 묶음 | 변이 | 결과 |
+|---|---|---|
+| 항 변이 — `term_mutants.mjs` 범위 8(`RightPanelFrame.tsx:40·67·70` · `rightPanelFrameState.ts:10-13` · `TweakProvider.tsx:41·107` · `protocol.ts:801-802·875`) | 5(항 없는 범위 6 — 속성·형 줄) | 첫 실행 red 4 · `:67-nullish1`(`drag ??` 항) green → 드래그 중 폭 단언을 더해 red([`terms.tsv`](impl-r7/terms.tsv) · [`registered-r7.tsv`](impl-r7/registered-r7.tsv)) · 항 변이 5/5 |
+| 등록 변이 WD1·WD4·WD5·M1′·M9′(vitest) | 5 | red 5 — WD1 ⑪ · WD4 ⑨ 외 8 · WD5 ⑩ (a)(b) · M1′ EP-29 7 · M9′ ⓡ1·ⓡ2 포함 38([이름](impl-r7/registered-r7.names.txt)) |
+| 등록 변이 Electron(`panel-oracle.sh` — JSON 판정) | 5 | WD1 `kindWidth-host-clamp` · WD4 `kind-switch-keeps-width-*` 외 · WD5 `native-drag-mode-persistence`·`lifecycle-restart`·`resize-persistence` · M1′ `lifecycle-restart`·`open-content-order` · M9′ `reenter-open` — 모두 두 모드 `ok:false` |
+| 자리 기본 변이 vitest(`sites-r7`) | 7 | ② (a)(c)(d)(e) `catch(361)` red 4 · (b) 범위 500~ red · (c)(d) 범위 없음 red 2 · ③ red · ⑥ red · ⑦ red · ⑪ (1)(2) `return 360` red 11 |
+| 자리 기본 변이 Electron(`electron-r7`) | 3 | ⑧ `width: 360` · ⑫ `?.rightPanelWidths` · ⑬ 600 — 모두 red(행 목록은 결과 TSV) |
+| verify 6 `잡음` 재실행(④ — 같은 spec·oracle) | 101 | red 101 · `red → green` 0. `V6r-V5r-re:E1-6w`(종류별 폭 쓰기 원문 소멸)는 WD5로 재앵커 — red |
+
+- `동치`: ④⑤ 형 줄 — 형은 지워지면 typecheck만 깨고 실행은 같다. 값이 그 형으로 지나는 것은 ⑦ 좌표(600)가 본다.
+- ① 삭제 자리는 변이를 심을 코드가 없다 — 검색 W 0줄이 관측값이다.
+- ⑭ 실기 행의 민감도는 Electron WD1·WD4·WD5가 각 행을 red로 만든 것으로 본다(장치 교체: 옛 `mode-width-*`·`kindWidth-equal`이 잡던 “종류별 폭 다름”은 D-039로 계약이 반대가 됐다 — 새 행이 WD4로 같은 축을 반대 방향에서 잡는다).
+- 판정기 차이: verify-r6 `panel-oracle.sh`는 `"name"` 바로 뒤 `"ok":false`만 세어 `kindWidth-host-clamp`처럼 `ok`가 뒤에 오는 행을 놓친다. r7 판정기는 JSON을 읽는다.
+- 검산: 선택 증거 5(WD1·WD4·WD5·M1′·M9′ — vitest와 Electron은 같은 변이의 두 oracle) · 인용 변이 0 · 새 oracle 3(`reenter-open` · `lifecycle-restart` 재시작 필드 · `kind-switch-keeps-width-*`) · sweep 40(자리 18 + 분기 12 + 항 변이 5 + 등록 5) = 표 행 40(겹침 — 새 oracle과 등록 변이는 sweep 행이 겸한다: ⓡ3 M9′ · ⓡ4 M1′ · ⑭ WD4. 분기는 자리 기본 변이·항 변이 행이 겸한다: ② sites 3 · ⑩ `:70` 항 3 · ⑪ S11·WD1). 재실행 101은 표 행 밖(④ 하한).
+- 남긴 항목: 없음.
+
+### Product/UX 파생 검토
+- 폭: 첫 실행 360. Work·Code를 오가도 폭이 그대로이고 위상은 `open`이다 — 상자 움직임 0. 드래그·키보드로 바꾼 폭은 값 하나로 저장되고 다음 실행에서도 그 폭이다.
+- 재시작: 닫힌 채 저장된 패널은 시작 중 폭 0·스피너 0. 열린 채 저장된 패널은 일반 열기다 — 폭이 움직이고(축소 모션은 즉시) 스피너 뒤 내용.
+- 재진입: 채팅 화면으로 돌아오거나 산출물 페이지에 선택이 남아 있으면 스피너 없이 내용이 첫 프레임에 있다. 프레임 DOM은 새로 그린다(D-041).
+- 옛 설정 파일의 `rightPanelWidths`는 읽지 않고 360으로 시작한다(경계 ②) — 사용자가 맞춰 둔 Code 폭이 한 번 360으로 돌아갈 수 있다.
+
+### 놓친 잠재 문제 + 대응
+| 발견 | 분류 | 처리 |
+|---|---|---|
+| 드래그 중 미리보기 폭(`drag ??` 항)을 아무 좌표도 보지 않았다 | 구현 세부(⑨ 규칙 칸의 항) | `persists the final frame width …`에 이동 중 프레임 폭 600 단언 추가 — 항 red |
+| 이전 판정기가 `ok`가 뒤에 오는 행을 못 센다 | 하네스 한계 | r7 판정기는 JSON 파싱([`panel-oracle.sh`](impl-r7/panel-oracle.sh)). `check-right-panel.mjs` 자체 판정은 영향 없음 |
+| `long-task-observation` 일반 모드 52~54ms가 실행마다 들쭉날쭉 | 비귀속(D-017 · 후보 행 → 0335) | 판정 밖 행 그대로. 3회 중 2회 이 행만 `ok:false` |
+| 단위 좌표는 `useTweakContext`를 mock해 선택자 ⑧을 지나지 않는다 | 구현 세부 | ⑧은 Electron 좌표로 닫았다(E8 red) |
+
+### 설계 대비 명시적 차이
+- `GitContextBar.actions.test.ts`: plan은 tweak mock을 지운다고 했으나 키만 `rightPanelWidth`로 바꿔 남겼다 — 그 파일이 `setTweak` 호출 없음을 단언한다. 만료·공유·재진입·무효화 축: 해당 없음(테스트 mock 키 이름).
+- ⓡ1 좌표는 같은 노드 대신 같은 층 id(`data-layer`)가 두 프레임 뒤에도 있는지 본다 — 가짜 DOM은 노드 동일성을 노출하지 않는다. 다시 그리기 자체(새 노드)는 ⓡ3 `rebuilt true`가 본다. 축: 해당 없음(관측 표식만 다름).
+- ⑧ 좌표가 plan의 “⑨ 좌표” 대신 Electron 행이다(위 표).
+
+### 구현 보고
+| 항목 | 내용 |
+|---|---|
+| 변경 파일 | 제품: `shared/protocol.ts` · `shared/ipc.ts` · `renderer/.../TweakProvider.tsx` · `features/chat/lib/rightPanelFrameState.ts` · `features/chat/components/rightpanel/RightPanelFrame.tsx`. 테스트 12: `settings-store` · `TweakProvider.store` · `rightPanelFrameState` · `RightPanelFrame.transition` · `entrypoints.interaction` · `ArtifactsView.render` · `tweakConsumers.render` · `generalTab.render` · `GitContextBar.actions` · `Panel.lifecycle` · `Panel.nativeEntries` · `backgroundDetail.render`. scripts: `right-panel/probe.tsx` · `right-panel/electron-main.mjs` · `check-right-panel.mjs` · `fixtures/opencode-ui/native.ts`. 문서: `docs/arch/frontend/state.md` · `docs/generated/inventory.md`(재생성) |
+| 실행 명령 | `app/AGENTS.md` 로컬 확인 목록 전부 + `xvfb-run -a node scripts/check-right-panel.mjs`(r7 판정기) |
+| 관측한 게이트 산출 | 가드 6종 exit 0(migrations 2,566파일 · doc-inventory OK · product-naming 2,989파일 · test-budgets 18 real-git · ui-thread OK · compositor 발견 4 = 허용 4) · lint 0 error · 20 warning(r6과 같은 수 · 쓴 파일 0) · typecheck `error TS` 0 · vitest 1,215파일(1 failed · 1,210 passed · 4 skipped) · 13,755케이스(8 failed · 13,735 passed · 1 expected fail · 11 skipped) · unhandled 1 — 전부 `claude-input.cli.integration.test.ts`(r6과 같은 8케이스 · 이번 diff 밖) · `node --test` 1,298/1,298 · build exit 0 · smoke-hosts OK · smoke-preload OK(키 7) · Electron `check-right-panel.mjs` 최종 트리 exit 1 — `long-task-observation`(판정 밖 · D-017) 외 `ok:false` 0(r7 판정기 `bad=[]`), 구현 중 3회도 같은 서명 |
+| 추가·수정 테스트의 subtree 규칙 | 12파일 — `check-test-budgets` OK · unit 풀 위반 0(전체 실행) · 시간은 가짜 시계 · `ResizeObserver`는 파일 안 stub 클래스(`vi.fn()` 필드) · 자식 프로세스·git·SQLite 없음 |
+| V-pair 자기확인 | `SELF_PASS`: VP-04″(⑧~⑩ · WD4 · WD5) · VP-14′(⑪ · WD1) · VP-11′(①~⑦) · VP-01″(종류 이동 ⑨ · ⑭) · VP-42′(ⓡ1~ⓡ3 · M9′ · M1′) · VP-10′(ⓡ4 · M1′). REGRESSION은 Electron 전 행과 ④ 재실행 101이 통과 |
+| AC 자기보고와 합계 | AC4″ ✅(①~⑭) · AC35′ ✅(ⓡ1~ⓡ4). 이번 범위 ✅ 2 · ⚠️ 0 · ❌ 0 = 총 2. 분모 35 그대로(AC4′ → AC4″ · AC35 분기 행 → AC35′). 전체 합계는 verify 판정을 따른다 |
+| 대상 커밋 | `(r7 구현 — 좌표는 INDEX)` |
+
+### Review Signals — 사실만
+- 라운드 7 · impl 턴 `r7`(Claude — 사용자 요구 변경 ΔV12 구현).
+- 같은 축: 항 변이 green 1(`drag ??`)은 “운반 값이 관측되지 않는다” 축(verify 3~6과 같음) — 입력을 더해 닫았다.
+- 하네스: verify-r6 Electron 판정기의 정규식이 `ok`가 `name` 바로 뒤에 있는 행만 센다 — r7 판정기로 바꿨다.
+- 환경: root 컨테이너 Claude CLI 실패(같은 서명) · Electron 바이너리 있음 · `long-task-observation` 판정 밖 흔들림.
+
 ## [검증자 기입] 파생 이슈
 
 | # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |

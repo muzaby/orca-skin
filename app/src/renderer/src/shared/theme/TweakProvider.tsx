@@ -18,7 +18,7 @@ export interface Tweaks {
   // 대화 기록 너비(0256). TweakProvider 가 --reading-column 으로 적용.
   transcriptWidth: TranscriptWidth
   rightPanelOpen: boolean
-  rightPanelWidths: { work: number; code: number }
+  rightPanelWidth: number
   sidebarCollapsed: boolean
   sidebarWidth: number
   // 앱 전체 폰트(설정 모달). TweakProvider 가 --font-app var 로 적용.
@@ -38,7 +38,7 @@ const DEFAULTS: Tweaks = {
   transcriptTextSize: 'medium',
   transcriptWidth: 'medium',
   rightPanelOpen: false,
-  rightPanelWidths: { work: 360, code: 520 },
+  rightPanelWidth: 360,
   sidebarCollapsed: false,
   sidebarWidth: 248,
   appFont: 'sans',
@@ -104,7 +104,7 @@ export function createTweakStore(): TweakStore {
               transcriptTextSize: s.transcriptTextSize,
               transcriptWidth: s.transcriptWidth,
               rightPanelOpen: s.rightPanelOpen,
-              rightPanelWidths: s.rightPanelWidths,
+              rightPanelWidth: s.rightPanelWidth,
               sidebarCollapsed: s.sidebarCollapsed,
               sidebarWidth: s.sidebarWidth,
               appFont: s.appFont,

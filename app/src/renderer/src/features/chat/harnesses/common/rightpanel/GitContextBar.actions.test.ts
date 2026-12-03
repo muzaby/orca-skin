@@ -24,7 +24,7 @@ const menuItems: Props[] = []
 const toggleExpand = vi.fn()
 const setTweak = vi.fn()
 vi.mock('../../../../../shared/theme/TweakProvider', () => ({
-  useTweakContext: () => ({ t: { rightPanelWidths: { code: colWidth, work: 360 } }, setTweak })
+  useTweakContext: () => ({ t: { rightPanelWidth: colWidth }, setTweak })
 }))
 
 vi.mock('../../../../../shared/ui/Button', () => ({

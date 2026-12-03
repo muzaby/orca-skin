@@ -28,13 +28,13 @@ const style = document.createElement('style')
 style.textContent = css + '\nbody{margin:0}#root{height:100vh;display:flex;flex-direction:column}'
 document.head.append(style)
 const root = createRoot(document.querySelector('#root')!)
-function renderApp(): void {
+function renderApp(tile = true): void {
+  // The provider keeps its place in the tree, so `renderApp(false)` unmounts only the chat tile —
+  // as leaving the chat route does — while the loaded settings stay.
   flushSync(() =>
     root.render(
       <MemoryRouter>
-        <TweakProvider>
-          <ChatTile backendLabel="Claude" canAbort />
-        </TweakProvider>
+        <TweakProvider>{tile ? <ChatTile backendLabel="Claude" canAbort /> : null}</TweakProvider>
       </MemoryRouter>
     )
   )
@@ -215,8 +215,22 @@ async function measureLifecycle(): Promise<Measurement> {
     flushSync(() => root.render(null))
     useRightPanelStore.setState(useRightPanelStore.getInitialState(), true)
     renderApp()
-    await observeFrames(() => {})
+    // 0332 EP-31 ⓡ4 (D-040): a restart is an ordinary opening — the saved open state arrives
+    // asynchronously, so the box moves from zero behind the spinner before the layer mounts.
+    const rows = [restartSample()]
+    await observeFrames(
+      () => {},
+      () => rows.push(restartSample())
+    )
+    restarts.push(rows)
   }
+  type RestartSample = { width: number; spinner: boolean; layers: number }
+  const restartSample = (): RestartSample => ({
+    width: frameNode().getBoundingClientRect().width,
+    spinner: !!document.querySelector('[data-side-pane-loading]'),
+    layers: document.querySelectorAll('[data-right-panel-layer]').length
+  })
+  const restarts: RestartSample[][] = []
 
   await observeFrames(() => resetScenario('session-switch-anchor', 'claude'))
   await observeFrames(() => panelActions.close())
@@ -250,6 +264,18 @@ async function measureLifecycle(): Promise<Measurement> {
   await restartRenderer()
   const restoredOpen = stack()
   const restoredWidth = frameNode().getBoundingClientRect().width
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const [closedRows, openRows] = restarts
+  const closedRestart = {
+    spinner: closedRows.filter((row) => row.spinner).length,
+    maxWidth: Math.max(...closedRows.map((row) => row.width))
+  }
+  const openRestart = {
+    pending: openRows.filter((row) => row.spinner && row.layers === 0).length,
+    intermediates: openRows.filter((row) => row.width > 1 && row.width < restoredWidth - 1).length,
+    settledLayers: openRows.at(-1)!.layers,
+    settledSpinner: openRows.at(-1)!.spinner
+  }
   return {
     name: 'lifecycle-restart',
     ok:
@@ -262,7 +288,13 @@ async function measureLifecycle(): Promise<Measurement> {
       frameNode() !== oldFrame &&
       restoredOpen.join() === 'plan' &&
       savedWidth > originalWidth &&
-      restoredWidth === savedWidth,
+      restoredWidth === savedWidth &&
+      closedRestart.spinner === 0 &&
+      closedRestart.maxWidth === 0 &&
+      openRestart.pending >= 1 &&
+      openRestart.settledLayers >= 1 &&
+      !openRestart.settledSpinner &&
+      (reduced ? openRestart.intermediates === 0 : openRestart.intermediates >= 1),
     pushed,
     popped,
     switched,
@@ -272,7 +304,47 @@ async function measureLifecycle(): Promise<Measurement> {
     restoredOpen,
     originalWidth,
     savedWidth,
-    restoredWidth
+    restoredWidth,
+    closedRestart,
+    openRestart
+  }
+}
+
+// 0332 EP-31 ⓡ3 (D-040 · D-041): re-entering the chat screen with the panel open is not an opening —
+// the frame is drawn anew (no DOM kept), with its layer and full width on the first commit.
+async function measureReentry(): Promise<Measurement> {
+  await observeFrames(() => {})
+  const before = frameNode()
+  const width = before.getBoundingClientRect().width
+  const layersBefore = document.querySelectorAll('[data-right-panel-layer]').length
+  renderApp(false)
+  await observeFrames(() => {})
+  type Row = { width: number; spinner: boolean; layers: number }
+  const sample = (): Row => ({
+    width: frameNode().getBoundingClientRect().width,
+    spinner: !!document.querySelector('[data-side-pane-loading]'),
+    layers: document.querySelectorAll('[data-right-panel-layer]').length
+  })
+  renderApp()
+  const rows = [sample()]
+  const rebuilt = frameNode() !== before
+  await observeFrames(
+    () => {},
+    () => rows.push(sample())
+  )
+  return {
+    name: 'reenter-open',
+    ok:
+      layersBefore >= 1 &&
+      width > 0 &&
+      rebuilt &&
+      rows[0].layers >= 1 &&
+      rows.every((row) => !row.spinner && Math.abs(row.width - width) <= 0.5),
+    width,
+    rebuilt,
+    firstLayers: rows[0].layers,
+    spinner: rows.filter((row) => row.spinner).length,
+    widths: [...new Set(rows.map((row) => row.width))]
   }
 }
 
@@ -282,30 +354,13 @@ Object.assign(window, {
   measureArtifacts,
   measureSurfaces,
   measureLifecycle,
+  measureReentry,
   async checkClampedWidth() {
     await observeFrames(() => {})
     const width = frameNode().getBoundingClientRect().width
     const available = find('[data-side-pane-host]').clientWidth
     const target = Math.min(available - 240, 960)
     return { name: 'kindWidth-host-clamp', width, available, target, ok: width === target }
-  },
-  async checkEqualWidths() {
-    for (const kind of ['work', 'code'] as const) {
-      flushSync(() => setKind(kind))
-      await observeFrames(() => {})
-      flushSync(() =>
-        find('[role=separator]').dispatchEvent(
-          new KeyboardEvent('keydown', { key: 'Home', bubbles: true })
-        )
-      )
-      await observeFrames(() => {})
-    }
-    const panel = frameNode()
-    const { samples: widths } = await observeFrames(
-      () => setKind('work'),
-      () => panel.getBoundingClientRect().width
-    )
-    return { name: 'kindWidth-equal', ok: widths.every((width) => width === 320), widths }
   },
   async preparePanelDrag() {
     flushSync(() => {
@@ -335,10 +390,7 @@ Object.assign(window, {
     const measured = frameNode().getBoundingClientRect().width
     const writes = nativeCalls.slice(dragStart).filter((c) => c.operation === 'settings.set')
     const stored = writes
-      .map(
-        (call) =>
-          (call.args[0] as { rightPanelWidths?: { code: number; work: number } })?.rightPanelWidths
-      )
+      .map((call) => (call.args[0] as { rightPanelWidth?: number })?.rightPanelWidth)
       .filter(Boolean)
       .at(-1)
     flushSync(() => setKind('work'))
@@ -352,8 +404,8 @@ Object.assign(window, {
       ok:
         dragTrust &&
         Math.abs(measured - before - delta) <= 2 &&
-        stored?.code === measured &&
-        stored.work === work &&
+        stored === measured &&
+        work === measured &&
         restored === measured,
       before,
       delta,
@@ -537,8 +589,27 @@ Object.assign(window, {
         nativeCalls.slice(writesBefore).some((c) => c.operation === 'settings.set'),
       codeWidth
     })
-    await widthCheck('mode-width-work', () => setKind('work'), 360)
-    await widthCheck('mode-width-code', () => setKind('code'), codeWidth)
+    // 0332 AC4″ (ii) · EP-30 ⑭ (D-039): a session of the other kind keeps the one width.
+    for (const kind of ['work', 'code'] as const) {
+      step('kind-switch-keeps-width-' + kind)
+      const panel = frameNode()
+      const { samples } = await observeFrames(
+        () => setKind(kind),
+        () => ({
+          width: panel.getBoundingClientRect().width,
+          layers: document.querySelectorAll('[data-right-panel-layer]').length
+        })
+      )
+      records.push({
+        name: 'kind-switch-keeps-width-' + kind,
+        ok:
+          panel === frameNode() &&
+          samples.every((row) => Math.abs(row.width - codeWidth) <= 0.5) &&
+          samples.at(-1)!.layers >= 1,
+        codeWidth,
+        widths: [...new Set(samples.map((row) => row.width))]
+      })
+    }
     records.push(await measureReading(step))
     step('reading-reopen-diff')
     await observeFrames(() => panelActions.tile('diff'))

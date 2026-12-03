@@ -36,7 +36,7 @@
 
 ### settings 키 (27)
 
-`accountInstructions` · `appFont` · `authBypass` · `autoUpdate` · `harnesses` · `language` · `lastAgentKind` · `lastBackend` · `lastCwd` · `lastSessionId` · `mcpEnabled` · `mcpMeta` · `nativeExtensionChoices` · `nativeExtensionRevision` · `notifyOnComplete` · `rightPanelOpen` · `rightPanelWidths` · `scheduler` · `sidebarCollapsed` · `sidebarWidth` · `skillEnabled` · `spendingLimitUsd` · `theme` · `transcriptTextSize` · `transcriptWidth` · `uiLocale` · `windowBounds`
+`accountInstructions` · `appFont` · `authBypass` · `autoUpdate` · `harnesses` · `language` · `lastAgentKind` · `lastBackend` · `lastCwd` · `lastSessionId` · `mcpEnabled` · `mcpMeta` · `nativeExtensionChoices` · `nativeExtensionRevision` · `notifyOnComplete` · `rightPanelOpen` · `rightPanelWidth` · `scheduler` · `sidebarCollapsed` · `sidebarWidth` · `skillEnabled` · `spendingLimitUsd` · `theme` · `transcriptTextSize` · `transcriptWidth` · `uiLocale` · `windowBounds`
 
 ### main 수직 슬라이스 (16)
 

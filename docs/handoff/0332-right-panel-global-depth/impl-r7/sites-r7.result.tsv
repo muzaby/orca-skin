@@ -1,0 +1,8 @@
+id	결과	exit	요약
+S2a-default361	red (기대 일치)	1	vitest 4 failed | 202 passed (206)
+S2b-inrange	red (기대 일치)	1	vitest 1 failed | 205 passed (206)
+S2cd-norange	red (기대 일치)	1	vitest 2 failed | 204 passed (206)
+S3-patch-drop	red (기대 일치)	1	vitest 1 failed | 205 passed (206)
+S6-default361	red (기대 일치)	1	vitest 1 failed | 205 passed (206)
+S7-projection-fixed	red (기대 일치)	1	vitest 1 failed | 205 passed (206)
+S11-fixed360	red (기대 일치)	1	vitest 11 failed | 195 passed (206)

@@ -1,0 +1,14 @@
+ID	자리	종류	바꾼 것
+TM-RightPanelFrame.tsx:67-nullish1	src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:67	nullish	drag ?? targetWidth(t.width, hostWidth) → targetWidth(t.width, hostWidth)
+TM-RightPanelFrame.tsx:67-nullish2	src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:67	nullish	drag ?? targetWidth(t.width, hostWidth) → drag
+TM-RightPanelFrame.tsx:70-if1	src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:70	if	value >= 320 && t.width !== value → false
+TM-RightPanelFrame.tsx:70-and2	src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:70	and	value >= 320 && t.width !== value → t.width !== value
+TM-RightPanelFrame.tsx:70-and3	src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:70	and	value >= 320 && t.width !== value → value >= 320
+항 없음	src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:40	자리 문장의 항이 이 범위에 있는지 대조한다
+항 없음	src/renderer/src/features/chat/lib/rightPanelFrameState.ts:10-13	자리 문장의 항이 이 범위에 있는지 대조한다
+항 없음	src/renderer/src/shared/theme/TweakProvider.tsx:41	자리 문장의 항이 이 범위에 있는지 대조한다
+항 없음	src/renderer/src/shared/theme/TweakProvider.tsx:107	자리 문장의 항이 이 범위에 있는지 대조한다
+항 없음	src/shared/protocol.ts:801-802	자리 문장의 항이 이 범위에 있는지 대조한다
+항 없음	src/shared/protocol.ts:875	자리 문장의 항이 이 범위에 있는지 대조한다
+
+범위 8 · 변이 5 · 항 없는 범위 6

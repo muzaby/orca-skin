@@ -790,7 +790,6 @@ export const SetGlobalNativeResourceSchema = GlobalNativeResourceTargetSchema.ex
 })
 
 const PanelWidth = z.number().int().min(320).max(960)
-const PanelWidths = z.object({ work: PanelWidth, code: PanelWidth })
 
 export const SettingsSchema = z.object({
   harnesses: HarnessSettingsSchema.prefault({}),
@@ -799,12 +798,8 @@ export const SettingsSchema = z.object({
   transcriptTextSize: z.enum(TRANSCRIPT_TEXT_SIZES).catch('medium').default('medium'),
   transcriptWidth: z.enum(TRANSCRIPT_WIDTHS).catch('medium').default('medium'),
   rightPanelOpen: z.boolean().catch(false),
-  rightPanelWidths: z
-    .object({
-      work: PanelWidth.catch(360),
-      code: PanelWidth.catch(520)
-    })
-    .catch({ work: 360, code: 520 }),
+  // 우측 패널 폭은 세션 종류와 무관한 값 하나(0332 D-039). 누락·손상은 첫 실행 기본 360.
+  rightPanelWidth: PanelWidth.catch(360),
   sidebarCollapsed: z.boolean().default(false),
   sidebarWidth: z
     .number()
@@ -877,7 +872,7 @@ export const SettingsPatchSchema = z
     transcriptTextSize: z.enum(TRANSCRIPT_TEXT_SIZES),
     transcriptWidth: z.enum(TRANSCRIPT_WIDTHS),
     rightPanelOpen: z.boolean(),
-    rightPanelWidths: PanelWidths,
+    rightPanelWidth: PanelWidth,
     sidebarCollapsed: z.boolean(),
     sidebarWidth: z.number().int().min(SIDEBAR_WIDTH_MIN).max(SIDEBAR_WIDTH_MAX),
     lastBackend: BackendSchema.nullable(),
