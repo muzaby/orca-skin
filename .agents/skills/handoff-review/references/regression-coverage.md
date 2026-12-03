@@ -4557,3 +4557,103 @@ word-diff 지운 단어: review description의 절차 요약(본문 §0~§8에 �
 ## 남은 한계
 
 - 설계자 = 검증자라 #1의 추론을 #2가 사용자 결정으로 읽었다. 출처가 한 행에 섞이면 검증자는 어느 구절이 사용자 문장인지 가를 수 없다. 같은 꼴(설계자 추론이 사용자 결정 칸에서 판정 근거가 됨)이 다시 나오면 두 번째 B다 — Decision 행을 출처 하나로 나누는 필수 필드로 옮긴다.
+
+# review round 62 — 0331 (verify 4 리뷰 필수): ⑦ 시간 상한 — oracle 한 행 10초 · sweep 직렬 15분 · `mutate.py` 기준 실행과 프로세스 그룹 정리
+
+**발동/모드**: 0331 verify 4(`b4c23c4d`) `review_metrics.py --judge 0331` → `필수 · F 1 → 8`(exit 3). 근거는 사용자의 "제안대로"(2026-12-03)다. 설계자가 "handoff-review에서 지침에 숫자로 넣으려 합니다 … 묶음 전체 직렬 15분 이하, 한 행 10초 이하"와 D-041 "(a)나 (b)가 맞다"를 제안했고, 그 답이다 → **APPLY**. D-041은 한 행 10초 상한과 맞는 (b)로 읽었다 — Electron 창 기동만으로 10초를 넘기 쉽다.
+
+**verify 질문에 대한 답**: "plan·verify 지침에 §10 자리 수와 ⑦ 실행 시간의 상한, 그리고 자리별 단일 파일 oracle을 요구해야 하는가" → **예, A다.**
+- 시간 상한이 지침에 없었다. P70(round 48)은 좌표가 없으면 스위트 전체 oracle을 권했고, round 59는 판정 전 잔여 0을 요구했다. 둘을 그대로 따르면 열린 목록 1,112행 × 스위트 2.5~5분 = 직렬 46시간 이상이다.
+- 자리 수 상한은 따로 두지 않았다. 자리 수 × 한 행 시간이 15분을 넘으면 pair·handoff를 나누게 해, 시간 상한이 자리 수를 묶는다. 자리 수만 세면 oracle 비용 차이(0.8초 ~ 6.5분)가 빠진다.
+- 자리별 단일 파일 oracle은 plan §5-A "자리별 직접 oracle 좌표"에 이미 있었다. 이번에는 그 좌표가 ⑦ oracle이고 10초 안이어야 한다는 연결을 더했다.
+
+**추세**: 0331 F = 6 · 4 · 1 · 8. verify 4의 신규 8은 모두 `직전 기록 = 명시 이월`이다 — verify 1~3(round 59 이전)이 ⑦ 잔여로 넘긴 범위다. `검사 완료` 범위의 늦은 발견은 0이다. F 증가는 round 59가 이월을 막자 밀린 이행 결함이 한 회에 나온 것이고, 그 잔여를 다 돌리지 못한 원인이 시간이다.
+
+## 분류
+
+| # | 발견 | 사례 | 조치 |
+|---|---|---|---|
+| 1 | ⑦ 잔여를 0으로 만들려던 verify 4가 몇 시간 돌았다(스위트 oracle · Electron 한 행 6.5분). 사용자가 10시간도 1시간 안팎도 받지 않았다 | 0331 verify 4 · P70 · P75 | **A** + 사용자 결정. 시간 상한 bullet(AGENTS §고장 내 보기)과 plan §5-A · impl §3 · verify §4 연결. `mutate.py`가 기준 실행으로 강제한다 |
+| 2 | `mutate.py` timeout이 셸만 끝내 vitest 워커가 남았다(부하 13~17) | 0331 verify 4 | **도구 결함.** oracle을 새 세션에서 돌리고 프로세스 그룹째 끝낸다. SIGTERM·SIGHUP에도 원복한다. `mutate.test.mjs` 6 |
+| 3 | EP-18·19 목록이 열려 있었다(ΔV5 "위치를 추가")와 verify 1~3이 §0 census를 그 pair에 돌리지 않았다 | 0331 D-11 · P60 · P71 | **B**(첫 확인). 규칙(목록 고정 · §0 census)은 ΔV5(2026-11-27) 전부터 있었다. 같은 행동의 앞 B를 찾지 못해 문장을 더하지 않았다. 이번 상한이 열린 목록을 실행 전에 `PLAN_GAP`으로 드러낸다 |
+| 4 | D-12~D-18 이행 22행 | 0331 r4 | **F** — plan 칸은 있었고 구현이 입력을 주지 않았다. 늦게 나온 이유는 #1이다 |
+| 5 | 핵심 지침 bytes | — | 사례 서사 3곳을 corpus로 넘기고(0265 r2 · 0198 r4~r5 · 0198 r6), AGENTS 안 중복 2곳(③ 재실행 bullet · 좌표 bullet의 이유 문장)과 verify 재앵커 서술을 줄였다. 남은 +300은 아래 효과 지표 |
+
+**verify 분류 대조(§2)**: D-11 `PLAN_GAP`(plan 내부 정합 — 목록 미고정)은 맞다. D-12~D-18 이행은 칸 원문(EP-2·3·4·5·6·7·21)을 인용한다. 확장 8은 창 밖이라 후보 표로 갔다. 거짓 PASS 방향 0 · inflation 방향 0.
+
+## Tier
+
+**Tier 1** — command·gate 의미(⑦ oracle의 정의, 상한 초과는 `PLAN_GAP`)와 스크립트 동작(기준 실행 · exit 3 · 기본 timeout 900 → 30초)이 바뀐다.
+
+## 6-A Operational Instruction Delta
+
+기준 `57a7d543`. `instruction_delta.py --prose`로 바꾼 지침 4파일 · template 2 · `mutate.py`를 돌렸다. AGENTS를 대상에 넣은 실행에서 후보 4(잃음 2 · 이동? 1 · 문장 1), verify 문장 1, `mutate.py` 문장 3이 나왔다. `git diff --word-diff`로 지운 단어 11곳을 모두 대조했다.
+
+| 항목 | 판정 | 근거 |
+|---|---|---|
+| verify §4 "plan 좌표가 없다는 것은 미룰 이유가 아니다 — oracle은 그 경로를 덮는 스위트 전체로 둔다" | REPLACE | "변이 파일을 직접 부르는 테스트 파일을 oracle로 고른다 — 상한을 넘는 spec은 `PLAN_GAP`". 미루지 않는다는 목적은 유지되고(검증자가 고른다), 스위트 oracle은 사용자 결정으로 버렸다 |
+| verify §4 재앵커 bullet의 "같은 실수를 지금 사는 자리에 심었는지" · 분류 문장 | MOVE | `docs/handoff/AGENTS.md §고장 내 보기` 재앵커 bullet에 "원 변이가 흉내 내던 실수를 그 동작이 지금 사는 자리에 같은 종류로 심고" · "열거 항목을 운반하면 이행, 열거 밖 형태만 운반하면 확장"이 있고 verify가 그곳을 가리킨다 |
+| AGENTS "다음 verify는 ③을 실행해 결과를 나란히 적는다 … 다시 `못 잡음`이면 그대로 `BLOCKING`" | REPLACE | ③ 행(검증자 · 직전 `못 잡음`·`동치` 재실행) · `verify.template.md` "③ … 결과 나란히" · 분류 표 "열린 `BLOCKING` 파생 이슈"가 같은 행동을 정한다 |
+| AGENTS 0265 r2 · 0198 r6 · 0198 r4~r5 서사 | MOVE | corpus P56(1499~1502행 "4,057케이스") · P39 보강(883행) · P45(1172행)에 있다. 지침에는 사례 ID가 남는다 |
+| AGENTS 최소 계약 "분리 환경이라 …" · "좌표 정본은 INDEX 한 곳" | MOVE | §INDEX.md 운영 bullet("두 에이전트는 분리 환경이라 …") · impl §9 마무리 · `plan.template.md` 대상 커밋 행 |
+| `mutate.py` `subprocess.run(shell=True, timeout=…)` · 기본 `--timeout 900` | REPLACE | `run_oracle`(새 세션 · 그룹 kill) · 기본 30초. 상한은 `--row-cap 10` · `--budget 900` |
+| `mutate.py` TSV | 확장 | 끝에 `초` 열을 더했다. 앞 네 열은 그대로다 |
+
+- 설명 없이 사라진 gate·command·reference·INDEX·trailer 운영 규칙은 **0**이다. reference·script 이동은 없다.
+- `mutate.py` inbound는 22줄(11파일, 자기 docstring 포함)이다. 소비자가 기대하는 의미는 셋이다: spec → 고침 → oracle → 원복 · TSV, `--dry-run` 적용 확인, spec 키 형식. **3/3 유지** — `term_mutants.test.mjs`(`--dry-run` 적용 포함)와 `site_census.test.mjs`가 11/11 통과했다.
+- `mutate.test.mjs` 6/6. 옛 `mutate.py`로 같은 timeout 입력을 돌리면 `sleep` 자식 2개가 남고, 새 것은 0이다.
+
+## 6-B Historical Failure Regression
+
+- `--pset`(기준 `57a7d543`): P 74 → 75. 추가 P75 · 삭제·중복·번호 변경 없음.
+- **75 P 전수**를 판정했다. 바뀐 문장(verify §4 ⑦ · 재앵커 bullet · AGENTS ③ bullet · 서사 3곳 · 좌표 bullet · impl §3 · plan §5-A)을 `현재 방어:`로 인용하는 P는 P39 · P45 · P46 · P56 · P66 · P67 · P69 · P70이다. 이들을 다시 읽었고 나머지 67 P는 방어 지점이 바뀌지 않았다. 변경 후 **COVERED 75** / PARTIAL 0 / GAP 0 / OBSOLETE 0.
+- 방어 지점이 바뀐 P:
+  - **P70** — 개정 메모. 좌표 부재 시 스위트 oracle이 직접 테스트 파일 + 상한으로 바뀌었다. 잔여 이월·판정 전 0(round 59)은 그대로다.
+  - **P75** — 신규.
+- 문장을 줄였지만 방어가 그대로인 P: P39 · P45 · P46 · P56(규칙 문장 유지, 서사만 corpus) · P67(AGENTS 재앵커 bullet이 정본) · P66 · P69(⑦ 전수 · `잡음` 이유 읽기 불변. `timeout`은 이유를 읽고 센다).
+
+**historical replay**
+
+| anchor | 변경 전 | 변경 후 |
+|---|---|---|
+| 0331 verify 4(EP-18·19 1,112행 · 스위트 oracle) | 몇 시간 돌다 사용자가 멈춤 → D-11 `PLAN_GAP` | `mutate.py --estimate`가 예산 초과로 거부(exit 3) → 분 단위에 D-11과 같은 `PLAN_GAP`. 돈 행의 D-12~D-18은 단일 파일로도 green이라 같다(실측: ΔV12 sweep). 판정 RETURN_TO_PLAN 그대로 |
+| 0331 ΔV12 sweep(234행) | 직렬 668초 · DB oracle 10.1초 · timeout 2행을 red로 셈 | 기준 실행이 10.1초 oracle을 잡음(exit 3) → `-t`로 좁혀 4.6초 · 예상 480초. timeout 2행은 `timeout`으로 따로 적힌다 |
+| 0327 verify 1~3(P70 — 좌표 부재) | 스위트 oracle로 돌릴 수 있었다 | 변이 파일의 직접 테스트 파일. L2~L4(전체 스위트 green)는 단일 파일에서도 green이라 같다. 스위트 red · 단일 파일 green인 행은 `못 잡음`이 되어 좌표 의무가 된다 — plan §5-A "자리별 직접 oracle"이 원래 요구한 것이다 |
+| 0332 verify 4~6(round 59 · 60) | 잔여를 `--timeout 1200` 스위트 oracle로 돌렸다(`verify-r6/run.sh`) | 다음 verify부터 상한 적용. 마지막 판정은 바뀌지 않는다 |
+
+- 거짓 PASS 0 — 상한은 행을 green으로 바꾸지 않는다. 돌지 않은 행은 잔여이고, 잔여가 있으면 PASS가 아니다.
+- FAIL inflation 0 — 상한 초과는 구현자 FAIL이 아니라 설계자 `PLAN_GAP`이다.
+
+**시나리오 replay**:
+- 구현 중 spec이 예산을 넘음 → `PLAN_GAP` → INDEX `plan/DRAFT` · 설계자. 다음 주체가 있다.
+- 창 밖 상한 정정 — 목록을 나누거나 좁히고 oracle을 바꾸는 것은 좌표·목록 정정이라 동결 규칙 안이다(출처: plan 내부 정합 · 사용자 결정).
+- 기준이 red인 oracle — 행이 SKIP되고 exit 3이다. 망가진 oracle로 `잡음`을 세지 않는다.
+- 실기로만 보이는 자리 — 단위 좌표가 필요하다. 만들 수 없으면 설계자가 측정 근거와 함께 경계로 선언한다. 실기 운영 gate는 1회 돈다.
+- 한 턴에 못 끝냄 — 같은 verify를 다음 턴에 잇는 규칙은 그대로다. spec이 15분 안이라 드물다.
+- 9회째 CLOSED · 후보 표 승격 · §8 정정 — 변경 없음.
+- 다음 주체 없는 상태 0 · 같은 축 무한 반복 0.
+
+## 6-C Cross-document Consistency
+
+- **PASS.** 상한 수치(10초 · 15분 · 900초)가 AGENTS §고장 내 보기 · plan §5-A · `plan.template.md` 잠금 절 · `verify.template.md` 메타 ⑦ · `mutate.py` 머리말에서 같다. impl §3 · verify §4는 AGENTS를 가리킨다.
+- owner는 그대로다 — 구현자가 IMPL_DONE 전에 먼저 돌리고, 검증자가 다시 돈다. 상한 초과 처리(`PLAN_GAP` → 설계자)는 AGENTS · impl · verify에서 같다.
+- 옛 문장 잔존 검색("스위트 전체로 둔다" · "timeout 900")은 지침·template·script에서 0이다.
+- `app/AGENTS.md` 게이트 가이드와 충돌하지 않는다 — DB 테스트는 그대로 `vitest run`으로 돌고(Node ABI), `npm test`를 요구하지 않는다.
+- `node scripts/check-doc-inventory.mjs --check` prose·links ok · `test_review_scripts.py` 51 OK.
+- §8 전환: **대상 없음.** 0331 verify 4 판정(RETURN_TO_PLAN)과 발견 분류는 새 규칙에서도 같다. 다음 주체는 ΔV12 보완(D-041 (b) · D-042) 뒤 r5 구현자다.
+
+## 효과 지표
+
+- round 59(판정 전 ⑦ 잔여 0): 0331 verify 4에 적용했다 → **앞 단계에서 검출**(이월된 이행 22행). 대신 실행 시간이 무한해졌고, 이번 라운드의 발동 원인이 됐다.
+- round 60(`term_mutants.mjs`): 0331 verify 4의 ⑦ 기록에 사용 흔적이 없다 → **증거 부족**.
+- round 58(생성 입력 대조): 0331 ΔV11 설계 실측과 verify 3에 적용 → **앞 단계에서 검출**(BOM · D-9 종결).
+- 독립 축: 0331 verify 4 X4 3행 모두 red · 발견 0.
+- ⑦ 잔여 추이: verify 1~3 이월 → verify 4 일부 실행 · 나머지는 사용자 결정으로 남김 → ΔV12가 EP-18′·19′ 234행을 예상 480초로 고정.
+- 핵심 지침 bytes: 184,120 → 184,420(+300). 새 사용자 결정(시간 상한)은 대체할 기존 규칙이 없다. 947바이트 증가 중 647을 서사 이동·중복 제거로 상쇄했다.
+- 이번 이슈: A 1(#1) · 도구 결함 1(#2) · B 1(#3 첫 확인) · F 1(#4).
+
+## 남은 한계
+
+- 상한은 기준 실행으로만 잰다. 변이 뒤 red·timeout 행은 기준보다 길다(실측: DB 13행 예상 43초 ↔ 실제 139초). 실행 중 예산 초과는 남은 행을 SKIP해 막는다.
+- 실기로만 보이는 자리의 변이 민감도는 단위 대리(클래스·스타일 값)로만 잰다. 실제 화면 간격은 운영 gate 1회가 본다.
+- 10초 상한은 이 저장소의 vitest 단일 파일 실측(0.8~4.6초)에 맞춘 값이다. 다른 subtree·도구에서 맞지 않으면 사용자 결정으로 바꾼다.

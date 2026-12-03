@@ -418,7 +418,7 @@ producer → contract/normalize → state/store → consumer/UI/tool
 ## [구현자 기입] 이번 라운드 수정의 잠금
 
 > **열거 sweep**: 열거 항목(§10 자리·path edge·규칙 칸 분기·등록 변이)마다 그 항목만 지우는 기본 변이 1개(계약이 다른 형제 슬롯이 있으면 맞바꿈을 더함 —
-> 더 넓게 지우는 등록 변이로 갈음하지 않는다)를 심어 red인지 본다(impl §3, 하네스 `.agents/skills/handoff-verify/scripts/mutate.py`).
+> 더 넓게 지우는 등록 변이로 갈음하지 않는다)를 심어 red인지 본다(impl §3, 하네스 `.agents/skills/handoff-verify/scripts/mutate.py` — oracle 한 행 10초 · 직렬 15분 상한).
 > red는 그 좌표가 변이 때문에 실패했을 때만 `잠김`이고, 상태를 공유하는 좌표는 하나씩 돌린다. 그 위에 pair가 선택한 적대 증거·
 > 파생 이슈의 인용 변이·이번 턴에 만든 구조적 proxy·0건/전수·배선 oracle의 민감도를 심는다. 규칙 칸 분기와 여러 항을 적은
 > §10 자리 문장의 항은 그것을 구현한 diff 자리(이번 Delta V가 새로 열거하거나 바꾼 항목이면 앞 턴 코드 포함)의 줄 범위에

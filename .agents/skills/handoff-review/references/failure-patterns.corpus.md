@@ -1742,6 +1742,8 @@ P66은 1회째 전수를 요구했지만 전수가 미완으로 끝난 회차의
 
 > round 59(2026-12-02, 0332 verify 4 리뷰 필수)이 위 규칙의 “다른 막는 발견으로 FAIL·RETURN_TO_PLAN을 낼 때만 넘길 수 있다”를 대체했다 — 잔여는 판정 전에 0으로 만들고, 한 턴에 못 끝내면 판정 없이 같은 verify를 다음 턴에 잇는다(남길 수 있는 것은 환경에서 돌 수 없는 항목뿐). 0332는 verify 1 잔여(VP-05 등록 변이 · EP-10 ⑤)를 RETURN_TO_PLAN 둘 · FAIL 하나로 세 번 넘겨 4회째에야 이행 결함 둘이 나왔다. 정본: verify §4 ⑦ bullet · verify 마무리 · `docs/handoff/AGENTS.md §고장 내 보기` ⑦ · §라운드 · `docs/git-template.md` 검증 진행 커밋.
 
+> round 62(2026-12-03, 0331 verify 4 리뷰 필수 · 사용자 결정)이 위 서술의 “mutation의 oracle은 그 경로를 덮는 스위트 전체로 둘 수 있었다”를 대체했다 — 좌표가 없으면 변이 파일을 직접 부르는 테스트 파일을 oracle로 고르고, 한 행 10초 · sweep 직렬 15분을 넘는 spec은 돌리지 않고 `PLAN_GAP`이다(P75). 정본: `docs/handoff/AGENTS.md §고장 내 보기` · verify §4 ⑦ bullet · `mutate.py`.
+
 ## P71 — **§10 검색 출력에서 운반 줄을 눈으로 골라, 설계자와 검증자가 같은 줄을 같이 놓쳤다**
 
 *출처: 0329 (ΔV5 · verify 3) — review round 49.*
@@ -1791,3 +1793,17 @@ P51(같은 에이전트의 재실행은 독립 재측정이 아니다)이 변이
 → **규칙.** 판정이 실제 구현(파서·런타임)의 결과를 흉내 내면 둘을 한 방향으로 대조하는 oracle을 두고, 그 입력에 판정의 전처리 가정(줄 나눔·디코딩 순서·앞 줄 문맥)을 바꾸는 조각을 섞은 시드 고정 생성 입력을 넣는다.
 
 현재 방어: plan §5-A 열린 입력 판정 문단 · `docs/handoff/AGENTS.md §단계별 절차 1` · P64(fail-closed · 노드 종류 표).
+
+---
+
+## P75 — **⑦ oracle을 스위트 전체로 두고 열린 자리 목록에 걸어, sweep 한 회가 수십 시간이 됐다**
+
+*출처: 0331 (ΔV5 §22 자리 목록 · verify 1~4) — review round 62.*
+
+round 59는 ⑦ 잔여를 판정 전에 0으로 만들게 했고, P70은 좌표가 없으면 oracle을 그 경로의 스위트 전체로 두게 했다. 0331 EP-18·19 목록은 ΔV5가 "위치를 추가"로 열어 두어 옛 검색의 운반 줄이 1,112행이 됐다. 스위트 oracle은 한 행 2.5~5분이라 직렬 46시간을 넘었다. Electron oracle은 시나리오 선택 없이 한 행 약 6.5분이었다.
+verify 4는 이 잔여를 몇 시간 돌렸다. 부하가 13~17이 됐고, `mutate.py`가 timeout 때 셸만 끝내 vitest 워커가 남았다. 사용자는 10시간은 물론 1시간 안팎의 테스트도 받지 않았다. ΔV12가 목록을 식별자 검색으로 고정하고(134 · 78자리) 자리마다 단일 파일 oracle을 붙이자 234행이 직렬 11분이었다. DB oracle 하나는 통째로 10.1초라 `-t`로 좁히자 예상 480초가 됐다.
+지침에는 시간 상한이 없었다. 그래서 지침을 그대로 따르면 sweep이 끝나지 않았다. 같은 지침이 스위트 oracle을 권했다 — A다.
+
+→ **규칙.** ⑦ oracle은 자리를 지나는 단일 테스트 파일(최대 3개 · 길면 `-t`)이고, 기준 실행 한 행 10초 · sweep 한 회 직렬 15분을 넘지 않는다(2026-12-03 사용자 결정). 스위트 전체·`vitest related`·Electron 같은 실기는 oracle이 아니다. 실기로만 보이는 자리도 단위 좌표로 잠그고 실기는 운영 gate로 한 번 돈다. `mutate.py`가 oracle을 변이 없이 먼저 돌려 상한을 넘는 행·spec을 돌리지 않는다. 넘으면 `PLAN_GAP`이다 — 설계자가 목록·oracle을 좁히거나 handoff를 나눈다. oracle은 자기 프로세스 그룹에서 돌고 그룹째 끝난다.
+
+현재 방어: `docs/handoff/AGENTS.md §고장 내 보기`(시간 상한 bullet) · plan §5-A 좌표 bullet · impl §3 하네스 bullet · verify §4 ⑦ bullet · `plan.template.md` 잠금 절 · `verify.template.md` 메타 ⑦ · `.agents/skills/handoff-verify/scripts/mutate.py`(+ `mutate.test.mjs`).
