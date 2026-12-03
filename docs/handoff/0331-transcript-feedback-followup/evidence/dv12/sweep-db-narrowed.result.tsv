@@ -1,0 +1,14 @@
+id	결과	exit	요약	초
+E19-history-panel-queries.ts:70:62	green (기대 red)	0	vitest 7 passed | 19 skipped (26)	3.1
+E19-history-panel-queries.ts:77:44	green (기대 red)	0	vitest 7 passed | 19 skipped (26)	3.3
+E19-history-panel-queries.ts:100:23	green (기대 red)	0	vitest 7 passed | 19 skipped (26)	3.6
+E19-history-index-queries.ts:218:45	red (기대 일치)	1	vitest 1 failed | 6 passed | 19 skipped (26)	3.7
+E19-history-index-queries.ts:219:64	timeout	timeout	RUN  v4.1.10 /home/user/orca-skin/app	30.0
+E19-history-index-queries.ts:283:59	red (기대 일치)	1	vitest 4 failed | 3 passed | 19 skipped (26)	17.2
+E19-history-index-queries.ts:284:78	timeout	timeout	× AC3″ resolves a republished body through the real port and AC19 prepends the five current turns 22ms	30.0
+E19-history-page.ts:142:41	green (기대 red)	0	vitest 7 passed | 19 skipped (26)	3.0
+E19-history-page.ts:160:45	red (기대 일치)	1	vitest 4 failed | 3 passed | 19 skipped (26)	17.2
+E19-history-page.ts:11:13	red (기대 일치)	1	Duration  375ms (transform 268ms, setup 114ms, import 0ms, tests 0ms, environment 0ms)	0.9
+E19-history-page.ts:153:21	green (기대 red)	0	vitest 7 passed | 19 skipped (26)	3.1
+E19-history-page.ts:164:21	green (기대 red)	0	vitest 7 passed | 19 skipped (26)	3.5
+E19-history-page.ts:177:21	red (기대 일치)	1	vitest 2 failed | 5 passed | 19 skipped (26)	17.5

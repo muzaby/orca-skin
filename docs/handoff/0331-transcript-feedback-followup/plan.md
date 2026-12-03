@@ -93,8 +93,9 @@
 | D-037 | §21-B P2의 당김 열기는 그 휠 입력의 기본 스크롤을 막지 않는다 — 휠 리스너는 passive다. 당김 높이·스피너·P3~P9는 그대로 | 0335 D-001(사용자 1턴 “스크롤이 메인 스레드를 거치게 하는 모든 원인을 제거”)이 취소 가능한 휠 리스너와 `preventDefault`를 없앴고, 0335 D-009가 “0331 P2 ‘기본 스크롤 막음’ 대체(0331 재개 때 반영)”를 적었다. 최상단에서 위쪽 휠은 스크롤할 곳이 없다 | 형제 handoff 결정(0335 D-001·D-009) — 보드 비고 “재개 때 정정” | ACTIVE | §21-B P2 “그 입력의 기본 스크롤 막음” · EP-16 ① |
 | D-038 | 레인 실패 기록의 반복 억제는 직전 기록과 사건·요청 종류·사유가 모두 같고 60초 안일 때만이다 — 셋 중 하나라도 다르면 기록한다 | D-032 ③ “레인·종류·사유로 기록한다(같은 사유 연속은 1분에 1줄)”는 억제 키에 종류가 드는지 적지 않았다(verify 1 D-5). 종류가 다른 실패를 억제하면 다른 기능이 같은 사유로 실패하는 것이 로그에서 사라진다 | 설계자 (verify 1 D-5 채택, §27) | ACTIVE | D-032 ③ 보완 |
 | D-039 | 보이는 글 판정은 CommonMark 줄과 블록 문맥을 따른다 — ① 줄은 LF·CRLF·CR로 나눈다 ② 글 맨 앞 BOM 하나는 없는 것으로 본다 ③ 보이지 않는 문단 줄 뒤에 빈 줄 없이 온 `[…]:` 줄은 문단의 글이다 ④ 블록 시작(글 처음·빈 줄 뒤·코드 줄 뒤)의 들여쓴 줄(공백 4, 또는 공백 0~3 뒤 탭)은 코드 줄이라 엔티티를 풀지 않는다 — 원문에 보이는 글자가 있으면 보이는 글이다. 모르는 형태는 보이는 글이다(D-034 근거 그대로) | D-034 근거 “놓치면 … 보이는 글이 사라지지는 않는다”(§24-B)를 렌더러가 실제로 그리는 글로 맞춘다. verify 2 차등 퍼징에서 CR 레이블·들여쓴 코드 블록 엔티티가 렌더되는데 숨겨졌다(D-6·D-7·D-9). r2가 선조치한 문단 이어짐(F-1)을 규칙으로 옮긴다(D-8) | 설계자 (verify 2 D-6~D-9, §28) | ACTIVE | D-034 ① 보완 |
-| D-040 | ⑦ 변이의 oracle은 그 자리를 지나는 **단일 테스트 파일**(최대 3개)이다. 스위트 전체·`vitest related`는 ⑦ oracle로 쓰지 않는다. 단일 파일이 못 잡은 행만 스위트로 한 번 다시 돌려 "좌표가 좁다"와 "아무도 안 잠근다"를 가른다 | 사용자(2026-12-03): "설계를 어떻게 했길래 테스트를 10시간 넘게 하도록 두나? 이런식의 테스트는 허용할 수 없다" · "1시간 안팎도 과하다 왜 그렇게 오래걸리나". 실측: 스위트 oracle 한 행 3.7~5분 ↔ 단일 파일 0.8~1.9초(§29-B) | 사용자(요구) · 설계자(해법) | ACTIVE | — |
-| D-041 | verify 4 ⑦ 잔여 중 Electron oracle 행(EP-9 `--layout` 10 · 등록 변이 6)을 시나리오 하나만 1회 도는 실행 모드로 돌릴지 | `check-transcript-history.mjs`는 시나리오 선택이 없고 5회 반복이라 한 행 약 6.5분 — 새 실행 모드는 동결 뒤라 사용자 승인이 필요하다(plan SKILL §verify 뒤) | 설계자 질의(2026-12-03) | OPEN | — |
+| D-040 | ⑦ 변이의 oracle은 그 자리를 지나는 **단일 테스트 파일**(최대 3개)이다. 스위트 전체·`vitest related`는 ⑦ oracle로 쓰지 않는다. 단일 파일이 못 잡은 행만 스위트로 한 번 다시 돌려 "좌표가 좁다"와 "아무도 안 잠근다"를 가른다 | 사용자(2026-12-03): "설계를 어떻게 했길래 테스트를 10시간 넘게 하도록 두나? 이런식의 테스트는 허용할 수 없다" · "1시간 안팎도 과하다 왜 그렇게 오래걸리나". 실측: 스위트 oracle 한 행 3.7~5분 ↔ 단일 파일 0.8~1.9초(§29-B) | 사용자(요구) · 설계자(해법) | SUPERSEDED | D-042 — 스위트 재실행 문장이 시간 상한과 충돌 |
+| D-041 | verify 4 ⑦ 잔여 중 Electron oracle 행(EP-9 `--layout` 10 · 등록 변이 6)을 시나리오 하나만 1회 도는 실행 모드로 돌릴지 | `check-transcript-history.mjs`는 시나리오 선택이 없고 5회 반복이라 한 행 약 6.5분 — 새 실행 모드는 동결 뒤라 사용자 승인이 필요하다(plan SKILL §verify 뒤) | 설계자 질의 · 사용자 결정(2026-12-03) | ACTIVE — 결정 (b): 새 실행 모드를 넣지 않는다. Electron 실기는 운영 gate로 한 번 돌고, 그 자리는 단위 좌표로 잠근다(§29-E) | 사용자 "제안대로"(2026-12-03 — 설계자 권고 "(a)나 (b)" 중 한 행 10초 상한과 맞는 (b)) |
+| D-042 | ⑦ 변이의 oracle은 자리를 지나는 단일 테스트 파일(최대 3개 · 길면 `-t`)이고, 기준 실행 한 행 10초 이하 · sweep 한 회 직렬 15분 이하다. 스위트 전체·`vitest related`·Electron 실기는 ⑦ oracle이 아니다. 못 잡음은 좌표 파일에 입력·단언을 더하거나 좌표를 정정해 닫는다 — 스위트 재실행으로 가르지 않는다 | 사용자(2026-12-03): "제안대로" — 설계자 제안 "묶음 전체 직렬 15분 이하, 한 행 10초 이하". 지침 정본 `docs/handoff/AGENTS.md §고장 내 보기`, `mutate.py`가 기준 실행으로 강제 | 사용자 | ACTIVE | — |
 
 ### 갱신 메모
 
@@ -114,7 +115,7 @@
 - ΔV8 추가 결정: D-035. **ΔV8 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-035↔AC21 · D-032↔AC20(유지). ΔV6 §23-F WU-0의 계기는 §25가 닫는다. AC 분모 20 → 21.
 - ΔV10 추가 결정: D-037(0335 D-001·D-009 반영) · D-038(설계자 — verify 1 D-5 채택). **ΔV10 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-034↔AC2‴(정의가 아닌 줄은 보이는 글 — “렌더되는 글은 사라지지 않는다”를 입력으로 고정) · D-003↔AC2‴(공백 입력 유지) · D-037↔AC5″·AC16(P2 기대값에서 기본 스크롤 막음만 빠짐) · D-038·D-032↔AC20(억제 키). AC 분모 21 그대로.
 - ΔV11 추가 결정: D-039(설계자 — verify 2 D-6~D-9 + 설계 실측 BOM). **ΔV11 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-039·D-034↔AC2⁗(렌더되는 글은 보임 · 정의·공백 엔티티·문단 이어진 들여쓴 엔티티는 숨김) · D-003↔AC2⁗(공백 입력 유지) · D-002↔VP-63(묶음 회귀). AC 분모 21 그대로.
-- ΔV12 추가 결정: D-040(사용자 요구 · 설계자 해법) · D-041(OPEN — 사용자 결정 대기). **ΔV12 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-040은 검증 수단(⑦ oracle)만 정하고 AC 동작 기준을 바꾸지 않는다 · D-027·D-010↔AC9″와 D-025·D-028↔AC14′ 그대로(자리 목록만 대체). AC 분모 21 그대로.
+- ΔV12 추가 결정: D-040(사용자 요구 · 설계자 해법 — D-042가 대체) · D-041(사용자 결정 (b)) · D-042(사용자 — 시간 상한). **ΔV12 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-040은 검증 수단(⑦ oracle)만 정하고 AC 동작 기준을 바꾸지 않는다 · D-027·D-010↔AC9″와 D-025·D-028↔AC14′ 그대로(자리 목록만 대체). AC 분모 21 그대로.
 - ΔV9 추가 결정: D-036(사용자 결정 변경 — 50ms 예산 이연). **ΔV9 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-036↔AC14″ · D-025·D-028↔AC14″(분할·전송 유지 — 판정에서 빠지는 것은 장기 작업 수뿐) · D-009↔AC14″(원문 대체 0 유지). AC 분모 21 그대로.
 
 ## 4. 요구 비판적 검토
@@ -1547,7 +1548,7 @@ D-039는 §3 Decision Ledger에 있다. AC 분모 21 그대로(AC2‴ → AC2⁗
 | D-11 EP-18·19 자리 목록이 열려 있고(§22-A "위치를 추가" · §22-B "새 자리와 제외 사유를 기록") 낡았으며(G1 미분류 9 · 목록만 20) 1,112행 | plan 내부 정합 | 검색 하나씩으로 다시 고정 · 목록을 늘리는 두 문장 SUPERSEDED · 자리마다 단일 파일 oracle | §29-C · §29-D |
 | 사용자 결정 2026-12-03 — 10시간·1시간 안팎 테스트 불허 | 사용자 결정 | D-040 | §3 |
 | D-12~D-18 이행 22행 | 이행 | plan 변경 없음 — 파생 이슈 V4-D12~D18 | [검증자 기입] |
-| Electron oracle 행이 한 행 약 6.5분 | 사용자 결정 필요 | D-041 OPEN | §29-E |
+| Electron oracle 행이 한 행 약 6.5분 | 사용자 결정 | D-041 (b) · D-042 | §29-E |
 
 ### 29-B. 실측
 
@@ -1559,7 +1560,7 @@ D-039는 §3 Decision Ledger에 있다. AC 분모 21 그대로(AC2‴ → AC2⁗
 | 옛 검색 20개의 운반 줄 | `site_census.mjs --emit-mutants` · 중복 제거 | 1,112행(`src` 683 · `scripts` 429) | 행마다 기본 변이 1개 |
 | 스위트 oracle 한 행 | `src/main` 221파일 150초 · `features/chat`+`shared` 6,669케이스 3.7~5분 | 2.5~5분 | 1,112행이면 직렬 46시간 이상 |
 | `vitest related` 한 행 | `chatReducer.ts` | 57초 · 262파일 | 단일 파일의 약 30배 |
-| Electron `check-transcript-history.mjs` 한 행 | 5회 반복 · 시나리오 선택 없음 | 약 6.5분 | D-041 |
+| Electron `check-transcript-history.mjs` 한 행 | 5회 반복 · 시나리오 선택 없음 | 약 6.5분 | D-041 — ⑦ oracle에서 뺀다 |
 | 새 검색 EP-18′ · EP-19′ | `site_census.mjs` | 자리 134 · 78, 미분류 0 · 목록만 0 | §29-C·D |
 | 단일 파일 oracle sweep | `mutate.py evidence/dv12/sweep.jsonl --timeout 120`, 직렬 | 234행 668초(116행 165초 · 80행 445초 · 38행 58초) | 잡음 176 · 못 잡음 58 · 원복 확인 |
 
@@ -1619,9 +1620,9 @@ D-039는 §3 Decision Ledger에 있다. AC 분모 21 그대로(AC2‴ → AC2⁗
 
 | 파일(`app/src/` 아래) | 자리 줄 | 운반하는 계약 | ⑦ oracle | 실측 행: 잡음 · 못 잡음 줄 |
 |---|---|---|---|---|
-| `main/features/history/history-page.ts` | 142,160 | 본문 요청 offset·세션 검사 | `turn-page.db.test.ts` · `history-port.integration.test.ts` | 잡음 1 · 못 잡음 142 |
-| `main/infra/db/history-index-queries.ts` | 218-219,283-284 | 본문 64KiB 조각 저장 | `history-port.integration.test.ts` · `turn-page.db.test.ts` | 잡음 4 · 못 잡음 0 |
-| `main/infra/db/history-panel-queries.ts` | 70,77,100 | 본문 64KiB 조각 읽기·offset 검사 | `history-port.integration.test.ts` · `turn-page.db.test.ts` | 잡음 0 · 못 잡음 70,77,100 |
+| `main/features/history/history-page.ts` | 142,160 | `turn-page.db.test.ts` · `history-port.integration.test.ts` (`-t 'AC3″|KiB|2,000-part|oversized|large search target'`) | 잡음 1 · 못 잡음 142 |
+| `main/infra/db/history-index-queries.ts` | 218-219,283-284 | `turn-page.db.test.ts` · `history-port.integration.test.ts` (`-t 'AC3″|KiB|2,000-part|oversized|large search target'`) | 잡음 4 · 못 잡음 0 |
+| `main/infra/db/history-panel-queries.ts` | 70,77,100 | `turn-page.db.test.ts` · `history-port.integration.test.ts` (`-t 'AC3″|KiB|2,000-part|oversized|large search target'`) | 잡음 0 · 못 잡음 70,77,100 |
 | `renderer/src/features/chat/components/markdown/MarkdownDocument.tsx` | 125,173,270,330 | 문서 조각 등록 · 원문 위치 · 완료 표지 | `SegmentedFence.test.ts` · `MarkdownHast.fidelity.test.ts` | 잡음 4 · 못 잡음 0 |
 | `renderer/src/features/chat/components/markdown/SegmentedFence.tsx` | 74,77 | 펜스 조각 원문 위치 · 등록 | `SegmentedFence.test.ts` | 잡음 2 · 못 잡음 0 |
 | `renderer/src/features/chat/components/markdown/StreamingMarkdown.tsx` | 66,69,72 | 스트리밍 꼬리 원문 위치 | `StreamingMarkdown.fence.test.ts` · `StreamingMarkdown.cache.test.ts` | 잡음 3 · 못 잡음 0 |
@@ -1646,7 +1647,7 @@ D-039는 §3 Decision Ledger에 있다. AC 분모 21 그대로(AC2‴ → AC2⁗
 | `renderer/src/shared/ui/markdown/MarkdownHast.tsx` | 61,91,267-268 | 커밋 노드 상한 · 원문 위치 · 프레임 크기 | `MarkdownHast.test.ts` | 잡음 0 · 못 잡음 61,91,267,268 |
 | `renderer/src/shared/ui/markdown/markdownComponents.tsx` | 189 | 코드 블록 원문 위치 표지 | `Markdown.render.test.ts` · `MarkdownHast.test.ts` | 잡음 1 · 못 잡음 0 |
 | `renderer/src/shared/ui/markdown/sourceParts.ts` | 145 | 원문 위치 표지 | `Markdown.render.test.ts` · `MarkdownHast.test.ts` | 잡음 1 · 못 잡음 0 |
-| `shared/history-page.ts` | 11,153,164,177 | 64KiB 상수 · base64 상한 스키마 | `historyBody.test.ts` · `session-load.test.ts` · `turn-page.db.test.ts` | 잡음 2 · 못 잡음 153,164 |
+| `shared/history-page.ts` | 11,153,164,177 | 64KiB 상수 · base64 상한 스키마 | `historyBody.test.ts` · `session-load.test.ts`, 이어서 위 `-t`로 좁힌 두 파일 | 잡음 2 · 못 잡음 153,164 |
 | **합계 28파일** | **78** | | | **80행: 잡음 55 · 못 잡음 25** |
 
 - **제외** — `useComputeDocument.ts:22`: 우측 패널·코드 보기 문서의 등록이다. transcript 본문 경로가 아니다(0332 범위).
@@ -1659,13 +1660,25 @@ D-039는 §3 Decision Ledger에 있다. AC 분모 21 그대로(AC2‴ → AC2⁗
 | 사용 중 앵커 함수(`captureRestingAnchor` · `readingPositionMoved` …) | EP-6 · EP-15 · EP-16 | 앵커·스크롤 쓰기는 그 EP가 소유한다 |
 | C · F · W · D의 일반 낱말(`packet` · `queue` · `active` · `frames` …) | EP-13′ · EP-21 · EP-22 + 이 목록의 프레임·상한 줄 | 낱말 술어는 불변식의 주어가 아니다 — 같은 계약은 상한·프레임 식별자로 잡는다 |
 
-### 29-E. ⑦ oracle 규칙 (D-040)
+### 29-E. ⑦ oracle 규칙 (D-042 · D-041)
 
 - EP-18′·EP-19′ 자리의 ⑦ oracle은 §29-C·D 표의 파일이다. 기본 변이 spec은 [`evidence/dv12/sweep.jsonl`](evidence/dv12/sweep.jsonl)(`python3 .agents/skills/handoff-verify/scripts/mutate.py docs/handoff/0331-transcript-feedback-followup/evidence/dv12/sweep.jsonl --cwd app`).
-- 못 잡음이면 구현자는 그 파일에 그 자리로 가는 입력과 단언을 더한다. 다른 파일이 그 자리를 더 직접 지나면 그 파일로 좌표를 바꾸고 `[구현자 기입]`에 적는다(좌표 정정).
-- 스위트 전체·`vitest related`는 ⑦ oracle로 쓰지 않는다. 단일 파일이 못 잡은 행만 `features/chat`+`shared`(또는 `src/main`) 스위트로 한 번 다시 돌려 "좌표가 좁다"(스위트 red)와 "아무도 안 잠근다"(스위트 green)를 가른다.
+- 상한: 기준 실행 한 행 10초 · 직렬 15분(D-042). `mutate.py --estimate` 실측 — 처음 oracle 41개 중 최장 10.1초(`turn-page.db.test.ts` 통째 24케이스)라 DB 행 13개의 oracle을 `-t`로 좁혔다. 좁힌 oracle로 13행을 다시 돌린 결과는 전과 같다(timeout 2행 포함 — [`sweep-db-narrowed.result.tsv`](evidence/dv12/sweep-db-narrowed.result.tsv)). 지금 spec은 oracle 40개 최장 4.6초 · 예상 직렬 480초(기준 실행 포함 · [`estimate.txt`](evidence/dv12/estimate.txt)). red·timeout 행은 기준보다 길어 실제는 이보다 길다.
+- 못 잡음이면 구현자는 그 파일에 그 자리로 가는 입력과 단언을 더한다. 다른 파일이 그 자리를 더 직접 지나면 그 파일로 좌표를 바꾸고 `[구현자 기입]`에 적는다(좌표 정정). 스위트 재실행으로 가르지 않는다.
 - verify 4 ⑦ 잔여(EP-12 · EP-13′ · EP-14′ · EP-16 · EP-17 · 등록 변이 vitest 행)도 같은 규칙으로 돈다 — 자리마다 변이 파일의 직접 테스트 파일을 oracle로 두고 고른 파일을 spec에 남긴다.
-- Electron oracle 행(EP-9 `--layout` 10 · 등록 변이 `VP06pp` · VP-30 · VP-34 ×2 · VP-44 · VP-47)은 D-041이 정해질 때까지 지금 도구(5회 반복 · 한 행 약 6.5분)로 돈다.
+- **Electron oracle 행 17개는 단위 좌표로 옮긴다(D-041 (b) · 출처: 사용자 결정).** Electron 실기(`check-transcript-history.mjs` · `--layout`)는 §7-A·§23-F 운영 gate로 IMPL_DONE·verify에 한 번 돈다.
+
+| verify 4 행 | 자리 | 단위 좌표(r5가 단언을 더함) | 관측 |
+|---|---|---|---|
+| `R7-E9-574` · `-722` | `claudeBlocks.ts` 블록 간격 | `claudeBlocks.test.ts` | 블록 종류별 `gap`(첫 블록 0 · 16 · 24) |
+| `R7-E9-db33` | `deferredBody.ts` 조각 간격 | `deferredBody.test.ts` | 첫 조각 0 · 이후 16 |
+| `R7-E9-tl32` · `-tl101` · `-tl106` · `-tl111` · `-tl161` | claude `Timeline.tsx` 간격 클래스 | `Timeline.viewport.test.ts` | gap 16·24 블록의 `pt-[16px]`·`pt-[24px]` |
+| `R7-E9-tv1224` · `-tv1357` | `TranscriptViewport.tsx` 예약 spacer | `TranscriptViewport.history.test.ts` | 예약 없을 때 spacer 높이 0 |
+| `R7-REG-VP06-raf` · `VP06pp-pull` | `TranscriptViewport.tsx` 측정 기록 · 앞 당김 종료 | `TranscriptViewport.history-pull.test.ts` | 측정 기록 호출 · `pulling` 해제 |
+| `R7-REG-VP30-smooth` | `TranscriptViewport.tsx` 쓰기 모드 | `scrollCorrection.test.ts` | 소유자별 `behavior` — 동치면 근거(verify 4 EP-15 동치와 같은 경로) |
+| `R7-REG-VP34-pause` · `VP34-cancel` | `TranscriptViewport.tsx` 진입 모션 정지·취소 | `TranscriptViewport.transition.test.ts` | `pauseEntryMotion` · 위 휠의 `cancelEntryMotion` |
+| `R7-REG-VP44-ended` | claude `Timeline.tsx` `ended` 결과 | `Timeline.viewport.test.ts` | `ended` 블록 처리 |
+| `R7-REG-VP47-epoch` | `laneRecovery.ts` `recoveryEpoch++` | `client.documents.test.ts` | 기존 좌표(verify 1 V6-47 잡음) — 다시 돌려 확인 |
 
 ### 29-F. V 변경 (ΔV12)
 
@@ -1680,15 +1693,15 @@ D-039는 §3 Decision Ledger에 있다. AC 분모 21 그대로(AC2‴ → AC2⁗
 ### 29-G. 인계
 
 - 다음은 `handoff-review`다(verify 4 리뷰 필수 — F 1 → 8). 그 뒤 r5 구현.
-- r5 범위: V4-D12~D18(이행 22행) · EP-18′·EP-19′ 못 잡음 58행(§29-C·D 표의 `못 잡음` 줄) · DOM 표지 렌더 테스트. 제품 코드 변경은 필요할 때만이다 — 대부분 입력·단언 추가다.
+- r5 범위: V4-D12~D18(이행 22행) · EP-18′·EP-19′ 못 잡음 58행(§29-C·D 표의 `못 잡음` 줄) · DOM 표지 렌더 테스트 · Electron 행 17개의 단위 좌표(§29-E). 제품 코드 변경은 필요할 때만이다 — 대부분 입력·단언 추가다.
 - r5 sweep: `evidence/dv12/sweep.jsonl` 전부(`S/N`) + verify 4 ⑦ 잔여(§29-E 규칙). spec·결과는 `impl-r5/`.
 - 운영 gate: §7-A + §23-F. Electron 실기(`check-transcript-history.mjs` · 선택 · `--layout`)를 적는다.
 
 ## READY self-review (ΔV12)
 
-- Decision: D-040 신규(사용자 요구 2026-12-03 · 설계자 해법) · D-041 OPEN(Electron 시나리오 선택 실행 모드 — 사용자 결정 대기). 사용자 결정 변경 없음 · `ACTIVE 결정 ↔ AC` 대조는 갱신 메모 ΔV12 줄 — 충돌 0.
+- Decision: D-040 신규 뒤 D-042가 대체 · D-041 사용자 결정 (b) · D-042 사용자 결정(시간 상한). 사용자 결정 변경 없음 · `ACTIVE 결정 ↔ AC` 대조는 갱신 메모 ΔV12 줄 — 충돌 0.
 - 조건절 재해석: 사용자 문장 "1시간 안팎도 과하다"를 상한 수치로 바꾸지 않았다 — 수치 상한은 지침 문제라 `handoff-review`에서 사용자에게 묻는다. 이 plan은 실측 시간만 적는다.
-- 동결 뒤 정정: 새 열거 항목의 출처는 verify 4 D-11(plan 내부 정합)이다. 새 장치·실행 모드는 없다 — oracle 좌표(단일 파일)만 바꿨다. Electron 시나리오 선택은 새 실행 모드라 D-041로 묻는다.
+- 동결 뒤 정정: 새 열거 항목의 출처는 verify 4 D-11(plan 내부 정합)과 사용자 결정(D-041 · D-042)이다. 새 장치·실행 모드는 없다 — oracle 좌표(단일 파일 · 단위 좌표)만 바꿨다.
 - 실측: EP-18′ 154행 잡음 121 · 못 잡음 33, EP-19′ 80행 잡음 55 · 못 잡음 25(직렬 668초 · `git status` `app/` 0줄로 원복 확인). 옛 목록 기준 1,112행 × 스위트 2.5~5분과 대조한 값은 §29-B 표다.
 - §10 분모: EP-18′ · EP-19′ 검색 둘을 `site_census.mjs`로 돌려 미분류 0 · 목록만 0(`evidence/dv12/check-sites.mjs` 종료 0). 술어는 실패 발생의 정체 · 큰 본문 단위·상한 — 해법 이름이 아니라 계약이 쓰는 식별자다. 범위는 `app/src` 전체.
 - 자리별 oracle: 자리마다 단일 파일(최대 3개)이 실재한다(`oracle-map` 생성 때 파일 존재 검사). 못 잡음 자리는 구현 의무로 넘긴다 — 좌표가 닫았다고 세지 않는다.

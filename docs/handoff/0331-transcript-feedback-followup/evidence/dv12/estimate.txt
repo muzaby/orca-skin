@@ -1,0 +1,42 @@
+# 기준 1.9초 exit 0 · ./node_modules/.bin/vitest run src/main/adapters/opencode/v1/map.test.ts src/main/adapters/opencode/v1/adapter.test.ts
+# 기준 2.1초 exit 0 · ./node_modules/.bin/vitest run src/main/adapters/opencode/v1/adapter.test.ts
+# 기준 2.2초 exit 0 · ./node_modules/.bin/vitest run src/main/adapters/claude/adapter.eventbatches.test.ts src/main/app/turn-failure.integration.test.ts
+# 기준 2.4초 exit 0 · ./node_modules/.bin/vitest run src/main/app/data-host/turn-failure.db.test.ts src/main/app/message-identity.integration.test.ts
+# 기준 1.7초 exit 0 · ./node_modules/.bin/vitest run src/main/adapters/claude/input-receipts.test.ts src/main/app/turn-failure.integration.test.ts
+# 기준 1.9초 exit 0 · ./node_modules/.bin/vitest run src/main/adapters/claude/map.test.ts src/main/app/turn-failure.integration.test.ts
+# 기준 1.7초 exit 0 · ./node_modules/.bin/vitest run src/main/app/turn-failure.integration.test.ts src/main/features/chat/turn-coordinator.test.ts
+# 기준 1.9초 exit 0 · ./node_modules/.bin/vitest run src/main/features/history/writer.test.ts src/main/app/data-host/turn-failure.db.test.ts
+# 기준 0.8초 exit 0 · ./node_modules/.bin/vitest run src/main/features/history/native-projection.test.ts
+# 기준 0.7초 exit 0 · ./node_modules/.bin/vitest run src/main/app/agent-host/persistence-sender.test.ts
+# 기준 1.8초 exit 0 · ./node_modules/.bin/vitest run src/main/app/data-host/turn-failure.db.test.ts src/main/app/data-host/persistence-receiver.test.ts
+# 기준 1.2초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/features/chat/lib/transcript/blockKeys.test.ts src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts
+# 기준 1.1초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts
+# 기준 1.5초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts
+# 기준 1.0초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/features/chat/lib/workActivity.test.ts src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts
+# 기준 2.0초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts src/renderer/src/features/chat/lib/transcript/deferredBody.test.ts
+# 기준 2.4초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/features/chat/harnesses/opencode/transcript/AssistantSegment.render.test.ts
+# 기준 2.2초 exit 0 · ./node_modules/.bin/vitest run src/shared/peer-protocol.test.ts src/main/app/data-host/turn-failure.db.test.ts
+# 기준 3.3초 exit 0 · ./node_modules/.bin/vitest run src/main/features/history/turn-page.db.test.ts src/main/app/data-host/history-port.integration.test.ts -t 'AC3″|KiB|2,000-part|oversized|large search target'
+# 기준 0.9초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/features/chat/lib/parts.test.ts
+# 기준 1.4초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/shared/ui/markdown/Markdown.render.test.ts
+# 기준 1.8초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/shared/ui/markdown/MarkdownHast.test.ts
+# 기준 2.0초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/features/chat/lib/transcript/deferredBody.test.ts
+# 기준 1.7초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/shared/ui/markdown/Markdown.render.test.ts src/renderer/src/shared/ui/markdown/MarkdownHast.test.ts
+# 기준 0.7초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/features/chat/lib/markdownDocumentBlocks.test.ts
+# 기준 1.2초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/features/chat/lib/markdownSegments.test.ts
+# 기준 2.7초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/shared/compute/client.documents.test.ts src/renderer/src/shared/compute/client.test.ts
+# 기준 1.1초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/shared/compute/creditWire.test.ts
+# 기준 1.2초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/shared/compute/client.lanes.test.ts
+# 기준 1.4초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/shared/compute/worker/historyBody.test.ts
+# 기준 1.8초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/shared/compute/worker/handler.test.ts src/renderer/src/shared/compute/worker/historyBody.test.ts
+# 기준 0.9초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/shared/compute/worker/markdownDefinitions.test.ts
+# 기준 1.2초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/shared/compute/creditWire.test.ts src/renderer/src/shared/compute/client.lanes.test.ts
+# 기준 1.8초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/features/chat/lib/markdownSegments.test.ts src/renderer/src/shared/ui/markdown/MarkdownHast.test.ts src/renderer/src/shared/compute/client.documents.test.ts
+# 기준 1.0초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/features/chat/components/transcript/TranscriptViewport.history-pull.test.ts src/renderer/src/features/chat/lib/transcript/viewport/searchReveal.test.ts
+# 기준 4.6초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/shared/compute/worker/historyBody.test.ts src/renderer/src/shared/api/transport/session-load.test.ts && ./node_modules/.bin/vitest run src/main/features/history/turn-page.db.test.ts src/main/app/data-host/history-port.integration.test.ts -t 'AC3″|KiB|2,000-part|oversized|large search target'
+# 기준 2.1초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/features/chat/components/markdown/WorkerMarkdownTail.test.ts
+# 기준 1.6초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/features/chat/components/markdown/SegmentedFence.test.ts
+# 기준 1.9초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/features/chat/components/markdown/StreamingMarkdown.fence.test.ts src/renderer/src/features/chat/components/markdown/StreamingMarkdown.cache.test.ts
+# 기준 4.3초 exit 0 · ./node_modules/.bin/vitest run src/renderer/src/features/chat/components/markdown/SegmentedFence.test.ts src/renderer/src/features/chat/components/markdown/MarkdownHast.fidelity.test.ts
+# 예상 직렬 480초(기준 실행 포함) · 예산 900초
+exit=0
