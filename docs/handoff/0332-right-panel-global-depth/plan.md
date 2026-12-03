@@ -8,15 +8,15 @@
 | 항목 | 값 |
 |---|---|
 | slug | `0332-right-panel-global-depth` |
-| 작성자 | Claude Code (V1·ΔV2·ΔV3·ΔV4·ΔV5·ΔV6~ΔV10) · Codex (ΔV1 추가 요구·§22 기술 보완) |
-| 일자 | 2026-11-26 · §22 재계획·ΔV4 2026-11-27 · ΔV5 2026-11-29 · ΔV6 2026-11-30 · ΔV10 2026-12-02 |
-| 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0331 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) · 50ms 예산 이연 사용자 결정(2026-11-29, §24) |
-| 상태 | verify/FAIL (verify 5 — D-14 · review round 60 정정: D-13 확장 · ⑦ 잔여 6 · 다음 구현 r6) · 직전 impl/IMPL_DONE (r5 — verify 4 FAIL 정정) · 직전 verify/FAIL (verify 4) · 직전 impl/IMPL_DONE (r4 — verify 3 FAIL 정정) · 직전 verify/FAIL (verify 3) · 직전 impl/IMPL_DONE (r3 — ΔV10 구현) · 직전 plan/READY (ΔV10 — §29 · verify 2 PLAN_GAP 정정) · 직전 impl/IMPL_DONE (ΔV9 — §28 · r1.7) · ΔV8(§27)는 r1.6 · ΔV7(§26)는 r1.5로 구현됐다 · ΔV6(§25)는 r1.4로 구현됐다 · ΔV4는 r1.3으로 구현됐다 · ΔV5(§24)는 규범 변경만 · verify 1 = RETURN_TO_PLAN(보류 — §25-H) · ΔV6는 구현 r1.4(Claude) 대상 |
+| 작성자 | Claude Code (V1·ΔV2·ΔV3·ΔV4·ΔV5·ΔV6~ΔV11) · Codex (ΔV1 추가 요구·§22 기술 보완) |
+| 일자 | 2026-11-26 · §22 재계획·ΔV4 2026-11-27 · ΔV5 2026-11-29 · ΔV6 2026-11-30 · ΔV10 2026-12-02 · ΔV11 2026-12-03 |
+| 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0331 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) · 50ms 예산 이연 사용자 결정(2026-11-29, §24) · 트랜지션 해석·열기 스피너 사용자 결정(2026-12-03, §30) |
+| 상태 | plan/READY (ΔV11 — §30 · 사용자 결정: 트랜지션 = 상자의 움직임 · 열 때 내용 준비 스피너 · 다음 구현 r6 = verify 5 D-14 + ΔV11) · 직전 verify/FAIL (verify 5 — D-14 · review round 60 정정: D-13 확장 → ΔV11 경계 · ⑦ 잔여 6) · 직전 impl/IMPL_DONE (r5 — verify 4 FAIL 정정) · 직전 verify/FAIL (verify 4) · 직전 impl/IMPL_DONE (r4 — verify 3 FAIL 정정) · 직전 verify/FAIL (verify 3) · 직전 impl/IMPL_DONE (r3 — ΔV10 구현) · 직전 plan/READY (ΔV10 — §29 · verify 2 PLAN_GAP 정정) · 직전 impl/IMPL_DONE (ΔV9 — §28 · r1.7) · ΔV8(§27)는 r1.6 · ΔV7(§26)는 r1.5로 구현됐다 · ΔV6(§25)는 r1.4로 구현됐다 · ΔV4는 r1.3으로 구현됐다 · ΔV5(§24)는 규범 변경만 · verify 1 = RETURN_TO_PLAN(보류 — §25-H) · ΔV6는 구현 r1.4(Claude) 대상 |
 | V mode | `Delta V` |
 | 기준 V | 0332 V1 + ΔV1 + ΔV2 (`09d8b2ae`) |
-| 이번 V revision | `ΔV10` — verify 2 PLAN_GAP 정정: 닫기 초점 순서 · 같은 키의 하네스 변경 · 프레임 전환 좌표(§29). 직전 `ΔV9` — 노란 점 = 켜졌지만 인증 안 됨(§28). 직전 `ΔV8` — 상세 머리 2행 3열 · 점 = 토글 상태 · 본문 세션 줄 제거 · 관리 MCP 토글 1개(§27). 직전 `ΔV7` — 플러그인 카드 점 제거 · 상세 머리 [토글][케밥] · 카드 선택 표시(§26). 직전 `ΔV6` — 모든 우측 패널·도구 카드 그룹의 공통 전환 + 플러그인 라우팅 상세 템플릿·카드(사용자 요구 보완, §25). 직전 `ΔV5`(§24) · `ΔV4`(§23) |
-| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6 + ΔV7 + ΔV8 + ΔV9 + ΔV10` |
-| 기준 트리 | `18b5d5f`(0330 verify 3의 앱 코드) · ΔV4 기준 `c052c301` · ΔV5 기준 r1.3 구현(좌표 — 검증자 기입) · ΔV10 기준 `021653a` |
+| 이번 V revision | `ΔV11` — 사용자 결정: 열기·닫기 전환 = 상자(레이아웃)의 움직임, 내용 수명은 별도 · 열 때 내용이 준비되는 동안 내용 영역 가운데 스피너(§30). 직전 `ΔV10` — verify 2 PLAN_GAP 정정: 닫기 초점 순서 · 같은 키의 하네스 변경 · 프레임 전환 좌표(§29). 직전 `ΔV9` — 노란 점 = 켜졌지만 인증 안 됨(§28). 직전 `ΔV8` — 상세 머리 2행 3열 · 점 = 토글 상태 · 본문 세션 줄 제거 · 관리 MCP 토글 1개(§27). 직전 `ΔV7` — 플러그인 카드 점 제거 · 상세 머리 [토글][케밥] · 카드 선택 표시(§26). 직전 `ΔV6` — 모든 우측 패널·도구 카드 그룹의 공통 전환 + 플러그인 라우팅 상세 템플릿·카드(사용자 요구 보완, §25). 직전 `ΔV5`(§24) · `ΔV4`(§23) |
+| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6 + ΔV7 + ΔV8 + ΔV9 + ΔV10 + ΔV11` |
+| 기준 트리 | `18b5d5f`(0330 verify 3의 앱 코드) · ΔV4 기준 `c052c301` · ΔV5 기준 r1.3 구현(좌표 — 검증자 기입) · ΔV10 기준 `021653a` · ΔV11 기준 `18d4c460`(r5 구현 — `18d4c460..a7f0384` 앱 diff 0) |
 
 # Part I — Product & UX Contract
 
@@ -57,7 +57,7 @@
 | D-008 | 확대(expand)·초점 복귀·산출물 뷰어 기능은 유지한다 — 스택의 맨 위 화면에 적용된다 | 피드백 대상 아님 | 설계자 | ACTIVE | — |
 | D-009 | 패널을 열고 닫거나 폭을 바꿀 때 transcript가 같은 프레임·같은 진행률로 남은 폭을 차지한다. 깊이 진입과 뒤로 가기는 패널 안에서 반대 방향으로 전환한다 | 사용자 추가 모션 요구 | 사용자 | ACTIVE | D-002~004 보완 |
 | D-010 | 앱 전체의 가시 상태 전환에는 [디자인 시스템 §7](../../arch/frontend/design-system.md#앱-전체-gui-전환-원칙)을 적용한다. 조립 화면은 영역 간 타이밍, 공통 컴포넌트와 기능 컴포넌트는 각자 소유하는 상태의 전환을 담당한다 | 모든 GUI 상태 변화에 적용 | 사용자 | ACTIVE | 0331 AC12는 transcript 스크롤 담당 |
-| D-011 | 폭은 Work/Code별 전역 값이고 저장값이 없는 첫 실행의 기본은 **Work 360px · Code 520px**다(범위 `sidePaneBounds` — 최소 320 · 최대 min(960, host−240), 좁은 창은 자른다). 폭이 다른 종류의 세션으로 옮기면 200ms 동안 폭이 전환된다. 열기 0→폭, 닫기 폭→0 전환, 닫는 동안 내용 유지, 드래그 중·축소 모션은 전환 없음 | 리뷰 “저장값이 없는 첫 실행에서 사용할 모드별 기본 폭을 확정”. 사용자 원문 “기본 우측 패널의 사이즈가 다름”을 첫 실행에도 유지 | PR #656 리뷰 + 사용자 피드백 | ACTIVE | D-003 대체 |
+| D-011 | 폭은 Work/Code별 전역 값이고 저장값이 없는 첫 실행의 기본은 **Work 360px · Code 520px**다(범위 `sidePaneBounds` — 최소 320 · 최대 min(960, host−240), 좁은 창은 자른다). 폭이 다른 종류의 세션으로 옮기면 200ms 동안 폭이 전환된다. 열기 0→폭, 닫기 폭→0 전환, 닫는 동안 내용 유지, 드래그 중·축소 모션은 전환 없음 | 리뷰 “저장값이 없는 첫 실행에서 사용할 모드별 기본 폭을 확정”. 사용자 원문 “기본 우측 패널의 사이즈가 다름”을 첫 실행에도 유지 | PR #656 리뷰 + 사용자 피드백 | SUPERSEDED | D-003 대체 → D-037 — 열기·닫기 전환의 뜻을 사용자 결정으로 정함. 폭·기본값·200ms·드래그/축소 모션 규칙은 D-037이 그대로 잇는다 |
 | D-012 | 프레임 소유자는 공통 부모 `ChatTile`이다 — `RightPanel` 자리(`ChatTile.tsx:188`)에 `RightPanelFrame`을 세션·하네스 key 없이 둔다. 하네스 registry는 화면 내용(타일 본문·머리·OpenCode 탐색 Context)만 제공하고 프레임 컴포넌트(`Panel`)·`resetBySession`을 갖지 않는다. Claude↔OpenCode 이동은 프레임 안 내용 층만 바꾼다 | 리뷰 “공통 부모가 프레임을 소유하고 하네스별 내용만 교체되는 위치를 지정” | PR #656 리뷰 | ACTIVE | D-002 보완 |
 | D-013 | 화면 기억은 Work/Code별 ‘사용자 조작으로 맨 위 타일 층이 바뀐 마지막 타일 id’다(상세·산출물·작업 상세 층은 기억하지 않는다). 세션을 옮기면 새 스택 = [기억 타일] — 새 세션이 지원하지 않으면 [기본(`initialTile ?? taskTarget`)]이고 이 대체는 기억을 바꾸지 않는다. 예시는 §20-D | 답 “화면 종류 유지” + 리뷰 “A에서 B로 이동한 뒤 … 어떤 타일을 기억하는지, B의 상세에서 바꿀 때 어디까지 복원하는지 예시로 고정” | 질의 + PR #656 리뷰 | ACTIVE | D-006 대체 |
 | D-014 | 산출물 열기: 클릭한 카드의 세션 key가 대상이다. 결과가 열 수 있음이고 그 요청이 최신이며 대상 세션이 여전히 활성일 때만 패널을 열고(닫혀 있으면 열기 전환) 산출물 층을 push한다. 미지원 형식은 탐색기 열기, 그 밖 실패는 기존 실패 안내이고 패널은 그대로다. 결과 전 세션이 바뀌면 열기를 취소하고 늦은 결과는 버린다 | 리뷰 “성공·실패, 파일을 여는 도중 세션이 바뀌거나 응답이 늦게 도착하는 경우의 패널 상태와 대상 세션을 명시” · 0242 D-014(결과 뒤 공간 할당) 유지 | PR #656 리뷰 | ACTIVE | D-004 보완 |
@@ -83,6 +83,8 @@
 | D-034 | Orcinus orca가 관리하는 MCP(사용자 MCP·내장 서비스)는 하네스별 토글 대신 토글 1개로 전역 관리한다 — 켜짐 = 모든 하네스 항목이 켜짐, 누르면 반대 값을 각 하네스 항목에 쓴다(이미 그 값인 항목·바꿀 수 없는 항목은 건너뜀). 카드와 상세 머리 모두 로고 없는 토글 1개 | “mcp 탭의 카드항목에 클로드, 오픈코드 각각 토글 위치를 할당하고 있는데 구분 없애라 1개로 전역 관리다” | 사용자 2026-12-01 + 설계(내장 서비스도 같은 관리 경로라 함께) | ACTIVE | D-021·D-029의 “두 하네스면 로고로 구분” |
 | D-035 | 노란 점 = 켜져 있지만 인증이 안 된 상태(‘인증 필요’). ① 사용자 MCP — 켜짐 + 인증 변수 이름(`authEnvKey`)은 있는데 저장된 값이 없음(`hasAuth=false`) ② 네이티브·관리 MCP — 켜짐 + 하네스가 `needs-auth`를 알림(세션 관측 포함, 기존 D-032) ③ 내장 서비스 — 인증이 필요한데(로그인 프리 아님) 인증 이력이 없음(`none`). 로그인 프리 서비스는 연결 상태를 따르고, 호스트 연결 정보가 없으면 초록 ‘연결됨’(글과 맞춤) | “Mcp의 경우 활성화 하더라도 인증이 안되면 공을 노란색으로 … 노란색 상태에 대해 다른 카드항목들도 적용” | 사용자 2026-12-01 + 설계(③ 내장의 기준 · 로그인 프리 글·색 일치) | ACTIVE | D-024 내장 `none` 회색 · D-032 켜짐 분기 |
 | D-036 | 패널을 닫으면 초점은 ① 뿌리 층(스택 맨 아래)의 진입 원점 ② 그것이 없거나 끊겼거나 `inert`·`hidden` 안이면 맨 위 층의 원점 ③ 둘 다 쓸 수 없으면 옮기지 않는다. 닫기 버튼(`close`)과 토글 닫기(제목 메뉴)가 같은 순서를 쓴다. transcript로 초점을 옮기는 장치는 두지 않는다 | 닫기는 패널 전체를 치우므로 패널을 연 컨트롤로 돌아간다(대화 상자를 닫으면 연 컨트롤로 돌아가는 관례). 맨 위 층 원점은 뿌리를 자동으로 세운 경우(세션 교체·닫힌 패널에서 산출물·상세 열기)의 대체다. §5 “또는 transcript”는 V1 설계자 기본값이었고 구현된 적 없다(§29-B) | 설계자 (verify 1·2 D-2 채택, §29) | ACTIVE | §5 keyboard 줄의 “닫기 뒤 초점은 진입 원점 또는 transcript” |
+| D-037 | 폭은 Work/Code별 전역 값이고 첫 실행 기본은 **Work 360px · Code 520px**(범위 `sidePaneBounds`)이다. 종류가 다른 세션으로 옮기면 200ms 폭 전환, 드래그 중·축소 모션은 전환 없음(D-011 그대로). **열기·닫기 전환은 상자(레이아웃)의 폭·불투명도 움직임이다.** 내용의 마운트·해제·렌더 순서는 별도이고 움직임을 늦추지 않는다. 닫기는 누르는 즉시 W→0·1→0이 시작되고, 마지막 층은 전환 끝까지 DOM에 남은 뒤 해제된다 — 해제 비용을 움직임 밖에 두는 순서다. 닫는 동안 그 층이 보이는지는 계약 밖이다 | “트랜지션 효과로 나타났다가 사라지는 건 레이아웃의 움직임을 가리키는 말이다. 내용의 초기화/종료/렌더링과는 다룬 수순이라거 생각된다. 내용이 반드시 완벽하게 보여야 한다면 움직임 발생이 늦을 수 있기때문이다.” · 선택 “닫을때: c” | 사용자 결정 (2026-12-03) | ACTIVE | D-011 대체 · verify 5 D-13(닫는 중 층의 보임) → 경계(§30-C) |
+| D-038 | 열기의 상자 움직임은 내용 준비를 기다리지 않는다. 닫힌 패널이 열리면 내용 층은 폭이 움직이기 시작한 커밋(`displayed`가 처음 참)에서 애니메이션 프레임 두 번 뒤에 마운트되고, 그동안 내용 영역 정중앙에 공통 로딩 스피너 `ArcSpinner`가 있다. 내용이 스피너를 대신할 때 `motion-safe:animate-surface-in`으로 등장한다. 닫는 중 다시 열어 내용이 남아 있으면 스피너 없이 이어가고, 처음부터 열린 채 마운트되면(앱 시작 복원·페이지 진입 선택) 내용을 바로 보인다. 축소 모션도 같은 순서다(폭은 즉시 W). 세션 프레임과 라우팅 페이지 패널 모두 적용한다(D-018 공통 계층). ‘로딩’은 열기 때 내용 층 마운트만이다 — 타일 안 데이터 불러오기 표시는 바꾸지 않는다. 첫 움직임까지의 시간은 기록만 한다 | “열때: c, 내용을 로딩하는 동안에는 컨텐츠 영역 정중앙에 스피너를 표시한다. 스피너는 orcinus orca가 사용하는 스피너 디자인을 준수한다.” · 스피너 = `ArcSpinner`(카탈로그의 공통 회색 원호), 적용 범위·‘로딩’ 범위·지연 기록은 설계자 기본값(§30-A) | 사용자 결정 (2026-12-03) + 설계 | ACTIVE | D-018 보완 · 직전 대화의 “첫 움직임까지의 지연을 계약에 넣을지” 질의를 기록만으로 닫음 |
 
 ### 갱신 메모
 
@@ -94,6 +96,7 @@
 - **ΔV2 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-011↔AC4′·AC5 · D-012↔AC2′ · D-013↔AC3′ · D-014↔AC14 · D-015↔AC7′ · D-004↔AC6·AC8. D-003·D-006은 SUPERSEDED라 대조 대상 아님.
 - ΔV4 추가 결정: D-016. **ΔV4 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-016↔AC15 · D-004↔AC6(뒤로 버튼은 깊이 > 1에서만 — 회귀) · D-014↔AC15 닫힌 패널 분기(같은 예외 규칙). AC 분모 14 → 15.
 - ΔV5 추가 결정: D-017(사용자 결정 변경 — 50ms 예산 이연). **ΔV5 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-017↔AC13′ · D-009·D-010↔AC13′(동시 재배치·가시 전환 규칙 유지 — 판정에서 빠지는 것은 장기 작업 수뿐). AC 분모 15 그대로.
+- ΔV11 추가 결정: D-037·D-038(사용자 결정 2026-12-03, §30) · 대체: D-011 → D-037. **ΔV11 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-037↔AC5(닫는 중 DOM 유지 = 해제 순서, 문장 그대로)·AC4′(폭·200ms·드래그/축소 규칙 그대로) · D-038↔AC35 · D-018↔AC35·AC16(AC16 열기 문장은 폭만 말한다) · D-036↔AC34(닫기 초점 순서 그대로 — 열기 초점만 내용 마운트 뒤) · D-010↔AC35(스피너 → 내용 교체도 전환) · D-002↔§30-E 경계 ③(열린 채 세션 이동은 열기가 아니라 스피너 없음). AC 분모 34 → 35.
 - ΔV10 추가 결정: D-036(설계자 — verify 1·2 D-2 채택, §29). **ΔV10 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-036↔AC34 · D-013↔AC3″(E10 대체는 기억 불변 · E9·E11 기억 유지) · D-004↔AC34(닫기 = 스택 비움 그대로 — 바뀌는 것은 초점뿐) · D-012↔AC3″(같은 키 하네스 변경에도 프레임 유지, 내용 층만 교체). AC 분모 33 → 34.
 - ΔV9 추가 결정: D-035(사용자 요구 2026-12-01, §28). **ΔV9 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-035↔AC33.
 - ΔV8 추가 결정: D-031~D-034(사용자 정정 2026-12-01, §27) · 대체: D-023 제목 줄 → D-031 · D-024 상세 점의 원천 → D-032 · D-028 본문 항목 → D-033 · D-021·D-029 하네스별 토글 → D-034. **ΔV8 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-031↔AC29 · D-032↔AC30 · D-033↔AC31 · D-034↔AC32.
@@ -127,27 +130,27 @@
 
 | 시작 상태/이벤트 | 시스템 동작 | 사용자에게 보이는 결과 |
 |---|---|---|
-| 닫힘 + 사용자 진입(타일 X) | open=true · 스택 [X] · 폭 0→W 전환 | 패널이 나타나는 동안 transcript 가용 폭이 함께 줄어든다 |
+| 닫힘 + 사용자 진입(타일 X) | open=true · 스택 [X] · 폭 0→W 전환 | 패널이 나타나는 동안 transcript 가용 폭이 함께 줄어든다 → **ΔV11 D-038**: 폭이 움직이는 동안 내용 자리 가운데 스피너, 두 프레임 뒤 내용 등장(§30) |
 | 열림 + 다른 타일 Y 진입 | 스택 push Y | Y 화면으로 전진 전환 · 헤더에 뒤로 |
 | 열림 + 스택에 있는 타일 진입 | 그 층까지 pop | 직전 방향의 역방향 전환으로 목적 화면에 복귀 |
 | 열림 + 맨 위 화면을 메뉴·토글에서 다시 선택 | 닫기 | 폭 W→0 전환 후 사라짐 |
 | 뒤로·Escape(깊이 > 1) | pop | 직전 화면(초점은 진입 원점 복귀) |
-| 닫기 | open=false · 스택 비움 | 패널이 사라지는 동안 transcript가 함께 넓어진다 |
+| 닫기 | open=false · 스택 비움 | 패널이 사라지는 동안 transcript가 함께 넓어진다 → **ΔV11 D-037**: 움직임은 누르는 즉시 시작, 마지막 층은 끝까지 DOM에 남고 그 보임은 계약 밖 |
 | 세션 이동(열림, 같은 종류) | 스택 = [기억 화면 또는 기본] · 프레임 유지 | 프레임은 제자리. 새 세션 내용만 부드럽게 등장 |
 | 세션 이동(열림, 다른 종류) | 위 + 폭 W1→W2 전환 | 폭이 부드럽게 바뀜 |
 | 세션 이동(닫힘) | 변화 없음 | 닫힌 채 |
 | 폭 드래그 | 그 종류의 전역 폭 저장 · 전환 없음 | 손을 따라 폭 변경 |
-| 앱 재시작 | 설정에서 open·폭 복원 · 스택 = 기본 화면 | 직전 열림 상태 |
+| 앱 재시작 | 설정에서 open·폭 복원 · 스택 = 기본 화면 | 직전 열림 상태 → ΔV11: 처음부터 열린 채 마운트되므로 스피너 없이 내용 |
 | 턴 시작·세션 열기 기본 타일 | 열림 불변 | 변화 없음 |
 | 계획 검토 요청(활성·열림) | push `plan` | 계획 화면 |
 
 ### 파생 UX / 엣지케이스
 
 - empty: 열린 패널의 루트 타일에 내용이 없으면 그 타일의 기존 빈 상태를 보인다.
-- cancel / close: 닫는 전환 중 다시 열면 현재 폭에서 열림 방향으로 이어간다.
+- cancel / close: 닫는 전환 중 다시 열면 현재 폭에서 열림 방향으로 이어간다. → ΔV11: 내용이 남아 있으면 스피너 없이 이어가고, 내용이 아직 없던 열기를 닫았다 다시 열면 기다림을 처음부터 다시 한다(§30).
 - concurrency / multi-session: 비활성 세션의 이벤트는 프레임·스택을 바꾸지 않는다.
 - keyboard / a11y: 뒤로 버튼 접근성 이름 ‘뒤로’ · Escape는 깊이 > 1에서 pop · 닫기 뒤 초점은 진입 원점 또는 transcript → **ΔV10 D-036**: 뿌리 층 원점 → 맨 위 층 원점 → 둘 다 쓸 수 없으면 옮기지 않음(§29).
-- theme / motion: `motion-reduce`에서 전환 0.
+- theme / motion: `motion-reduce`에서 전환 0. → ΔV11: 축소 모션도 열기 순서는 같다 — 폭 즉시 W · 스피너 · 두 프레임 뒤 내용(§30).
 - 좁은 창: 폭은 `sidePaneBounds(host)`로 자른다(최소 320 · 최대 min(960, host−240)).
 
 ## 6. 범위 / 비범위
@@ -1054,6 +1057,198 @@ TO-BE  page: <SidePaneHost pane={selected ? <DetailSidePane/> : null} paneKey=�
 - CHANGED R-20·R-22 · NEW R-24 ↔ VP-33′·VP-35′·VP-37 REQUIRED · 영향받은 MD-07·MD-08 REGRESSION.
 - 해석 1건(내장 케밥 생략)은 결정 칸에 근거와 함께 적었다.
 
+## 30. ΔV11 — 트랜지션 = 상자의 움직임 · 열 때 내용 준비 스피너 (사용자 결정)
+
+**판정: 사용자 결정 두 건을 D-037·D-038로 적고, verify 5 D-13(닫는 중 나가는 층의 보임)을 경계로 닫고, 열기 순서를 AC35로 새로 연다.** plan 동결 뒤이지만 출처가 “사용자 결정”이라 열거 원문을 늘린다. 이번 NEW·CHANGED 노드(R-29 · MD-05′ · MD-10 · AR-04)는 다음 verify 2회(verify 6·7) 동안 그 범위에서만 확장 창이 열린다. 기준 트리는 `18d4c460`(r5 구현 — `18d4c460..a7f0384` 앱 diff 0)이고 줄 번호는 그 트리다.
+
+### 30-A. 원문 ↔ 처리
+
+| 사용자 원문 | 처리 | 열거 원문 |
+|---|---|---|
+| “트랜지션 효과로 나타났다가 사라지는 건 레이아웃의 움직임을 가리키는 말이다. 내용의 초기화/종료/렌더링과는 다룬 수순이라거 생각된다. 내용이 반드시 완벽하게 보여야 한다면 움직임 발생이 늦을 수 있기때문이다.” | 전환 = 상자의 폭·불투명도 움직임. 내용 수명은 별도이고 움직임을 늦추지 않는다 | D-037 |
+| “닫을때: c” | 닫기는 지금 코드 그대로다 — 누르는 즉시 움직임, 마지막 층은 DOM에 남았다가 해제. 보임은 계약 밖이라 D-13은 경계 | D-037 · 30-C |
+| “열때: c, 내용을 로딩하는 동안에는 컨텐츠 영역 정중앙에 스피너를 표시한다.” | 상자는 내용을 기다리지 않고 움직인다. 내용 층은 움직임 시작 두 프레임 뒤 마운트되고, 그동안 내용 영역 가운데 스피너 | D-038 · AC35 · EP-29 |
+| “스피너는 orcinus orca가 사용하는 스피너 디자인을 준수한다.” | 공통 `ArcSpinner`를 그대로 쓴다 — 크기·색·회전·축소 모션을 화면별로 복제하지 않는다 | D-038 · EP-29 ⓑ |
+
+설계자 기본값 — 사용자 원문이 정하지 않은 칸이다. 결과가 달라지는 선택이라 최종 답변에서 사용자에게 알린다.
+
+| 칸 | 기본값 | 근거 |
+|---|---|---|
+| 스피너 | `ArcSpinner`(`Icon spinner` 12px · `text-ink3` · `animate-spin` · `motion-reduce:animate-none`) | 카탈로그의 공통 로딩 원호(`design-components.md` `ArcSpinner` 행 — 세션 행·OpenCode 팝업 등 8곳). `SparkSpinner`·`ClaudeSpinner`는 하네스 턴 진행 artwork다 |
+| 적용 범위 | 세션 프레임 + 라우팅 페이지 패널 3곳(산출물·플러그인·예약 작업) | D-018 “공통 항목으로 지정하면 모든 파생 라우팅 페이지(+세션)에서 이런 수고를 할 필요가 없다” |
+| ‘로딩’의 범위 | 열기 때 내용 층 마운트만 | 타일 안 데이터 불러오기 표시(‘불러오는 중…’ 글·빈 상태)는 타일이 소유한다 — 바꾸지 않는다 |
+| 첫 움직임 지연 | 기록만(`firstMotionMs`) | 순서 계약(“폭 > 0 프레임이 내용 없이 그려진다”)이 “움직임이 내용을 기다리지 않음”을 직접 잠근다. 수치 예산은 D-017(장기 작업 이연)과 같은 축이다 |
+
+### 30-B. 실측
+
+| 대상 | 검색 · 명령(`app/`에서) | N | 의미 |
+|---|---|---|---|
+| 열림 전환 훅 | `rg -n 'useSidePaneOpenTransition\(' src/renderer/src -g '!*.test.*'` | 3 — 정의 1 · 호출 2 | `SidePaneSlot.tsx:26` · `RightPanelFrame.tsx:113` — 모든 우측 패널이 이 훅 하나를 지난다 |
+| 패널 본문 셸 | `rg -n '<ResizableSidePane' src/renderer/src -g '!*.test.*'` | 3 | `RightPanelFrame.tsx:255` · `DetailSidePane.tsx:42`(예약 작업·플러그인) · `ArtifactsView.tsx:101`. 본문 자리는 `ResizableSidePane.tsx:123` 하나다 |
+| 라우팅 패널 폭 | 위 3자리 중 라우팅 2자리의 `width` | 명시 2/2 | `DetailSidePane` `width: number` 필수 · `ArtifactsView` `width={viewerWidth}`. 슬롯 실측(`SidePaneSlot.tsx:48`)은 본문이 스피너여도 같은 폭을 읽는다 |
+| 지금 열기 순서 | `useSidePaneOpenTransition.ts` | — | 첫 커밋(폭 0)에서 내용까지 마운트한 뒤 rAF로 폭 W. 내용 마운트 비용이 첫 움직임 앞에 있다 |
+| CSS 전환의 첫 그리기 | — | — | 폭 0→W 커밋 다음 그리기는 시작값(≈0)이다. rAF 한 번 뒤 마운트는 첫 보이는 움직임(폭 > 0) 앞에서 렌더된다 — 두 번 뒤라야 그 프레임이 내용 없이 그려진다(이중 rAF 선례 `chatStore.ts:2156`) |
+| 열 때 초점 | `site_census.mjs` 검색 B(30-E) | 4줄 · 자리 2 · 제외 2 · 미분류 0 | `RightPanelFrame.tsx:180`(층의 뒤로·닫기로) · `DetailSidePane.tsx:39`(셸 마운트에 닫기 버튼). 내용이 늦게 마운트되면 둘 다 초점 대상이 없다 |
+| 닫기 버튼 초점 테스트 | `rg -n 'activeElement' -g '*.test.*' src/renderer/src/features/schedules src/renderer/src/shared/ui \| rg -i 'side\|schedul'` | 0 | `DetailSidePane`의 열기 초점은 지금 어떤 테스트도 잠그지 않는다 |
+| 공통 스피너 쓰임 | `rg -n '<ArcSpinner' src/renderer/src -g '!*.test.*'` | 8 | 회색 원호 하나를 크기 변경 없이 공유한다 |
+| 패널을 그리는 테스트 | `rg -l 'RightPanelFrame\|ChatTile\|SidePaneHost\|SidePaneSlot\|DetailSidePane\|ResizableSidePane\|ArtifactsView\|SchedulesScreen\|ExtensionsCatalogView\|ExtensionDetailPane' src/renderer/src -g '*.test.*'` | 27 | 열고 바로 내용을 찾는 케이스는 프레임을 흘려야 한다 |
+| Electron 열기 판정 | `scripts/right-panel/probe.tsx:425` `pairedWidth-open` | 1 | 폭·경계만 본다 — 내용 층·스피너·첫 움직임 시간은 보지 않는다 |
+| 기준 트리 | `git diff --stat 18d4c460..HEAD -- app` | 0 | r5 구현 그대로 |
+
+### 30-C. AC와 D-13 처분
+
+AC 분모 34 → 35(AC35 신규). AC5는 문장 그대로이고 뜻만 D-037(닫는 중 DOM 유지 = 해제 순서)이다.
+
+| AC | 동작 기준 | 검증 수단 — 무엇을 단언하는가 | 프로덕션 도달 경로 |
+|---|---|---|---|
+| AC35 (NEW) | 닫힌 패널을 열면(세션·산출물·플러그인·예약 작업) 폭은 내용 마운트를 기다리지 않고 움직이고, 폭 > 0 프레임이 내용 층 없이 적어도 하나 그려진다. 그동안 내용 영역 정중앙에 `ArcSpinner`(`role="status"` · 이름 `common.loading`)가 있다. 내용이 마운트되면 스피너가 사라지고 내용이 등장 전환을 받는다 | 훅 규칙 표(EP-29 ⓐ (a)~(g)) · 본문 게이트 표(ⓑ (i)~(iv)) · 진입 4곳 렌더 좌표(자리 ①~⑦) · Electron `open-content-order` 두 모드(자리 ⑧) | 진입(메뉴·카드·행) → store·페이지 상태 → `RightPanelFrame`·`SidePaneSlot` → `useSidePaneOpenTransition` → `SidePaneContentContext` → `ResizableSidePane` 본문 `SidePaneBody` |
+| ″ (분기) | 닫는 중 다시 열어 내용이 남아 있으면 스피너 없음. 처음부터 열린 채 마운트되면 스피너 없이 내용. 축소 모션은 폭 즉시 W + 같은 순서. 열기 초점은 내용 마운트 뒤 — 세션은 층의 뒤로·닫기, 예약 작업·플러그인은 상세 닫기 버튼 | ⓐ (a)·(c)·(d)·(g) · 자리 ④ 초점 | 같음 |
+
+| 대상 | 처분 | 근거 |
+|---|---|---|
+| verify 5 D-13 · X5-exit-hidden(`RightPanelFrame.tsx:262` — 스택이 빈 닫는 중 나가는 층에 `hidden`) | 경계(D-037) — 30-E 경계 ① | 닫는 동안 층의 보임은 계약 밖이다. 남는 계약은 DOM 유지(VP-05 · EP-5 ②)다 |
+| round 60 RV-exit-term(`:262` `!exit` 항 제거) | 닫는 중 효과만 경계 ① | 같은 변이가 깊이 이동 중 나가는 층도 숨긴다. 그 효과는 D-009 범위라 이 결정의 대상이 아니며 verify 6 ⑦ 분류에 남는다 |
+| INDEX 후보 행 “0332 verify 5 (확장)”의 `:262` 부분 | 닫음 | 승격 조건(“보임으로 정함”)과 반대로 정해졌다. `:165` X5-search-cond 부분은 그대로 남는다 |
+
+### 30-D. V 변경 (ΔV11)
+
+- 기준 V: `V1 + ΔV1 … ΔV10`. 변경 수준: R(AC35) — 사용자 결정이라 이번 NEW·CHANGED 노드에 확장 창이 다시 열린다.
+
+| Node | 레벨 | 계약 | provenance | 기준선 출처 / 대체 |
+|---|---|---|---|---|
+| R-29 · AT-29 | R · AT | AC35 열기 순서 — 움직임 먼저 · 가운데 스피너 · 두 프레임 뒤 내용 | NEW (ΔV11) | D-038 |
+| MD-05′ · UT-05′ | MD · UT | 공통 열림 전환 훅 — 위상 + `content`(내용 마운트 시점) | CHANGED (ΔV11) | MD-05 확장 — 위상 규칙은 그대로 |
+| MD-10 · UT-10 | MD · UT | 본문 게이트 `SidePaneBody` — 문맥 없음·거짓·거짓→참·처음부터 참 | NEW (ΔV11) | D-038 |
+| AR-04 · IT-04 | AR · IT | 호스트(프레임·슬롯)가 `content`를 문맥으로 내고 본문 셸이 받는다 — 진입 4곳 | NEW (ΔV11) | D-018 공통 계층 |
+| R-05 · AT-05 | R · AT | AC5 열기·닫기 폭 전환 · 닫는 중 DOM 유지 | INHERITED (V1) | 뜻만 D-037 |
+| R-16 · R-17 · R-28 · R-11 · SD-01 | R · SD | 라우팅 패널 전환 · 프레임 공통 훅 · 닫기 초점 · 동시 재배치 · 프레임 수명 | INHERITED | 열기 경로가 이들을 지난다 |
+
+| Pair | left ↔ right | requiredness | production path | 직접 evidence oracle | 선택적 적대 증거 | §10 |
+|---|---|---|---|---|---|---|
+| VP-42 (NEW) | R-29 ↔ AT-29 | REQUIRED | 진입 → 호스트 → 훅 → 문맥 → 본문 | EP-29 자리 ①~⑦ 렌더 좌표 + 자리 ⑧ Electron `open-content-order`(두 모드) | required — M1 게이트 우회 → 자리 ②~⑤ 좌표·Electron red | EP-29(8) |
+| VP-43 (CHANGED) | MD-05′ ↔ UT-05′ | REQUIRED | `useSidePaneOpenTransition` | EP-29 ⓐ (a)~(g) 입력 | required — M2 · M7 · M9 · M10 | EP-29 ⓐ |
+| VP-44 (NEW) | MD-10 ↔ UT-10 | REQUIRED | `SidePaneBody` | EP-29 ⓑ (i)~(iv) 입력 | required — M6 · M11 | EP-29 ⓑ |
+| VP-45 (NEW) | AR-04 ↔ IT-04 | REQUIRED | `RightPanelFrame`·`SidePaneSlot` → Provider → `ResizableSidePane.tsx:123` | EP-29 자리 ①~⑦ 좌표 | required — M3(호스트마다) · M4 · M5 · M8 | EP-29(7) |
+| VP-05 (INHERITED) | R-05 ↔ AT-05 | REGRESSION | 프레임 닫기 | 기존 `EP-5 keeps the last layer mounted while closing …` + `pairedWidth-close` | — (D-13은 경계) | EP-5 ② |
+| VP-28 (INHERITED) | R-16 ↔ AT-16 | REGRESSION | 라우팅 페이지 → 슬롯 | `SidePaneSlot.interaction.test.ts` 기존 6케이스 + 페이지 3곳 기존 좌표 | — | EP-13 · EP-14 ③ |
+| VP-29 (INHERITED) | R-17 ↔ AT-17 | REGRESSION | 프레임 → 공통 훅 → 폭·`data-phase` | EP-14 ②′ 3입력 | — | EP-14 ②′ |
+| VP-41 (INHERITED) | R-28 ↔ AT-28 | REGRESSION | 닫기 → 초점 | EP-28 좌표 | — | EP-28 |
+| VP-10 (INHERITED) | SD-01 ↔ ST-01 | REGRESSION | 프레임 수명 | `lifecycle-restart`(처음부터 열린 마운트 — 스피너 없음) | — | — |
+| VP-17 · VP-32 (INHERITED) | R-11 ↔ AT-11 | REGRESSION | 프레임과 transcript 동시 재배치 | `pairedWidth-*` | — | EP-7 · EP-14 |
+
+- SUPERSEDED 이관: 없음. MD-05 → MD-05′는 출력 추가(CHANGED)라 VP-29의 MD 쪽 입력은 그대로 유효하고, `content` 입력은 VP-43이 잇는다. 폐기 증거 없음.
+- 규칙 칸 ↔ 입력: ⓐ 7분기 ↔ 입력 7 · ⓑ 4분기 ↔ 입력 4 · 자리 8 ↔ 좌표 8.
+
+### 30-E. §10 EP-29 · 열기 순서 (D-038 · VP-42~VP-45)
+
+자리 검색은 둘이다(`app/`에서). 출력의 운반 줄은 `site_census.mjs`로 분류했다.
+
+- **검색 A**(내용을 마운트하는 훅·본문 셸): `rg -n 'useSidePaneOpenTransition|ResizableSidePane' src/renderer/src -g '!*.test.*' -g '!*.testfixture.*'` → 17줄 · 운반 후보 8 · 자리 5 · 제외 3(닫는 태그 `ArtifactsView.tsx:112` · `DetailSidePane.tsx:81` · `RightPanelFrame.tsx:328`) · 미분류 0.
+- **검색 B**(열 때 초점): `rg -n '\.focus\(' src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx src/renderer/src/shared/ui/{DetailSidePane,SidePaneSlot,SidePaneHost,ResizableSidePane}.tsx src/renderer/src/features/artifacts/components/ArtifactsView.tsx src/renderer/src/features/skills/components/customize/ExtensionDetailPane.tsx src/renderer/src/features/schedules/components/SchedulesScreen.tsx` → 4줄 · 자리 2 · 제외 2(`SchedulesScreen.tsx:105·111` — 닫기·생성 뒤 패널 밖으로 초점 반환, 열기 순서 무관) · 미분류 0. 도구는 두 자리를 `comment`로 분류했지만 코드 줄이다(눈 확인).
+- **새 코드 자리** ⓐ ⓑ는 구현 뒤 검색 C `rg -n 'SidePaneContentContext|SidePaneBody' src/renderer/src -g '!*.test.*'`로 줄 번호를 고정해 `[구현자 기입]`에 적는다.
+
+**ⓐ 훅의 `content` 규칙 (MD-05′).** `useSidePaneOpenTransition(open, reduced)` → `{ displayed, phase, content }`. 기다림 = `open && displayed && !content` 상태가 시작된 커밋의 layout effect에서 rAF → rAF → `content = true`이고, 정리 함수가 두 rAF를 모두 취소한다.
+
+| 분기 | 규칙 | UT 입력 (좌표) |
+|---|---|---|
+| (a) 처음부터 열린 채 마운트 | `content = true` · 스피너 없음 | 신규 `SidePaneSlot.interaction.test.ts` `EP-29 (a) mounts open with content` — 열린 슬롯을 처음 렌더 → 본문 있음 · `[data-side-pane-loading]` 0 |
+| (b) 닫힘 → 열기(일반 모션) | 커밋 1 폭 0 · 스피너 → rAF: 폭 W(`displayed` 처음 참) · 스피너 → rAF 1번: 아직 스피너 → rAF 2번: `content = true` | 신규 `RightPanelFrame.transition.test.ts` `EP-29 (b) opens the box before the layer` — render(true) → 층 0 · 스피너 → frame → 폭 520 · 층 0 · 스피너 → frame → 층 0 → frame → 층 1 · 스피너 0 |
+| (c) 축소 모션 열기 | 커밋 1 폭 W · 스피너 → rAF 두 번 뒤 `content = true` | 같은 파일 `EP-29 (c) reduced motion keeps the order` — render(true) → 폭 520 · 층 0 · 스피너 → frame → 층 0 → frame → 층 1 |
+| (d) 내용이 남은 닫는 중 다시 열기 | `content` 그대로 참 — 스피너 없음 | 같은 파일 `EP-29 (d) reopening while closing keeps the layer` — 열림 정착 → render(false) → advance(100) → render(true) → 층 1 · 스피너 0 |
+| (e) 닫기 | 닫는 동안 `content` 그대로, 위상 `closed`에서 거짓 | 기존 `EP-5 keeps the last layer mounted while closing …`(200ms 동안 층 1 → 0) + (f) |
+| (f) 내용이 아직 없던 열기를 닫고 다시 열기 | 열림이 거짓이 되면 기다림을 버린다. 다시 열면 그 커밋부터 rAF 두 번 | 같은 파일 `EP-29 (f) a pending open restarts the wait` — render(true) → frame(폭 W · 스피너) → frame(rAF 1번 지남) → render(false) → render(true) → frame → 층 0 → frame → 층 1. 옛 rAF 2번이 살아 있으면 첫 frame에 층 1이 된다(M10) |
+| (g) 열기 초점 (세션) | 프레임 초점 effect가 `content` 거짓→참 커밋에서 한 번 더 돈다 — 층의 뒤로·닫기 ∨ 층. 참→거짓 커밋은 초점을 옮기지 않는다 | 신규(EP-28 ④ 하네스 `entrypoints.interaction.test.ts` — 프레임 밖 원점 버튼이 필요하다) `EP-29 (g) focuses the layer after it mounts` — 버튼 A를 원점으로 열기 → (b) 순서 뒤 활성 요소가 활성 층 안 · 닫기 → 활성 A → 버튼 B로 옮김 → advance(200) → 활성 B 그대로 |
+
+**ⓑ 본문 게이트 `SidePaneBody` (MD-10).** `ResizableSidePane.tsx:123`의 본문 `<div className="flex min-h-0 min-w-0 flex-1 flex-col">`를 대신한다.
+
+| 분기 | 규칙 | UT 입력 (좌표) |
+|---|---|---|
+| (i) 문맥 없음 | 자식을 바로 그린다 · 스피너 0 · 등장 클래스 0 | 신규 `SidePaneBody.render.test.ts` `(i) renders children without a provider` — Provider 없이 `<ResizableSidePane>` |
+| (ii) 문맥 거짓 | 자식 대신 `[data-side-pane-loading]` `role="status"` `aria-label=tr('common.loading')` · 클래스 `flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden` · 안에 `ArcSpinner` 하나 | `(ii) shows the centered spinner` — 자식 0 · 스피너 1 · 클래스 |
+| (iii) 거짓 → 참 | 자식 · 본문 요소에 `motion-safe:animate-surface-in` · 스피너 0 | `(iii) enters the content after the spinner` |
+| (iv) 처음부터 참 | 자식 · 등장 클래스 0 | `(iv) shows content at once` |
+
+**자리.**
+
+| 자리 | 운반 | 직접 oracle |
+|---|---|---|
+| ① `SidePaneSlot.tsx:26` | 슬롯 훅 호출 — `content`를 `SidePaneContentContext`로 `{node}`에 낸다 | 신규 `SidePaneSlot.interaction.test.ts` `EP-29 slot gates a resizable pane` — 자식이 실제 `ResizableSidePane`(width 432)인 슬롯을 닫힘 → 열림 → frame: 슬롯 폭 432 · 스피너 · 자식 본문 0 → frame ×2 → 자식 본문 · 스피너 0 · 등장 클래스. 그리고 ⓐ (a) |
+| ② `RightPanelFrame.tsx:113` | 프레임 훅 호출 — `content`를 문맥으로 낸다 · 초점 effect에 넘긴다 | ⓐ (b)~(g) |
+| ③ `RightPanelFrame.tsx:255` | 프레임의 본문 셸 — 층 묶음이 게이트 안에 있다 | ⓐ (b)·(c) — 층 수와 스피너 |
+| ④ `DetailSidePane.tsx:42` | 예약 작업·플러그인 상세의 본문 셸 — 섹션이 게이트 안 | 신규 `schedulesScreen.detail.test.ts` `EP-29 행을 누르면 스피너 뒤 상세가 열리고 닫기 버튼에 초점` — 행 클릭 → 스피너 · 섹션 0 → frame ×3 → 섹션 · 활성 요소 = 닫기 버튼 · 신규 `ExtensionsCatalogView.interaction.test.ts` `EP-29 opens the detail after the spinner` — 스킬 행 클릭 → 스피너 → frame ×3 → 상세 · 닫기 버튼 초점 |
+| ⑤ `ArtifactsView.tsx:101` | 산출물 뷰어의 본문 셸 | 신규(가짜 DOM — 지금 `ArtifactsView.render.test.ts`는 정적 렌더라 (a)만 지난다) `EP-29 shows the spinner before the viewer` — 뷰어 없이 그린 뒤 `viewer`를 넘김 → 스피너 · `[data-viewer]` 0 → frame ×3 → 뷰어 |
+| ⑥ `RightPanelFrame.tsx:180` | 층 초점 — 층이 마운트된 뒤 | ⓐ (g) |
+| ⑦ `DetailSidePane.tsx:39` | 닫기 버튼 초점 — 셸 마운트가 아니라 본문(섹션) 마운트에 1회 | ④의 초점 단언 |
+| ⑧ Electron 세션 프레임 | 실제 Chromium 프레임 순서 | 새 행 `open-content-order`(두 모드) — `probe.tsx` 측정 + `check-right-panel.mjs` `requiredMeasurements`에 이름 추가. 닫힌 패널에서 `toggleRightPanelTile('plan')` → 표본마다 {프레임 폭 · `[data-side-pane-loading]` 유무 · `[data-right-panel-layer]` 수 · 스피너·본문 중심}. ok = (폭 > 1 ∧ 스피너 ∧ 층 0) 표본 ≥ 1 ∧ 마지막 표본 층 ≥ 1 · 스피너 0 ∧ 본문 폭 ≥ 12px 표본의 스피너 중심 오차 ≤ 1px. `firstMotionMs`(조작 → 첫 폭 > 1 표본)는 기록만 |
+| ⓐ 신규 — 훅 `content` 규칙 | 내용 마운트 시점 | ⓐ 표 7입력 |
+| ⓑ 신규 — `SidePaneBody` | 문맥 → 스피너 ∨ 자식 | ⓑ 표 4입력 |
+
+**선택 적대 증거.** oracle이 순서·배선 존재를 단언하므로 방향을 따로 입증한다. 자리마다 하나씩이다.
+
+| ID | 변이 | 심을 자리 | red가 나야 할 좌표 |
+|---|---|---|---|
+| M1 | 본문이 문맥을 무시하고 자식을 그린다 | ⓑ | ⓐ (b)(c) · 자리 ①④⑤ · ⑧ |
+| M2 | rAF 둘 → 하나 | ⓐ | ⓐ (b)(c)(f) |
+| M3 | Provider 제거 | ① · ② 각각 | 그 호스트의 좌표(① 또는 ⓐ (b)) |
+| M4 | 프레임 초점 effect에서 `content` 제거 | ⑥ | ⓐ (g) 첫 단언 |
+| M5 | `DetailSidePane` 초점을 셸 마운트에 둔다(지금 코드) | ⑦ | ④ 초점 단언 |
+| M6 | 등장 클래스 제거 · 항상 붙임 | ⓑ | (iii) · (iv) |
+| M7 | 닫는 중 재열기에서 `content` 초기화 | ⓐ | (d) |
+| M8 | 초점 effect가 `content` 참→거짓에도 돈다 | ⑥ | ⓐ (g) 둘째 단언 |
+| M9 | 처음 열린 마운트에서 `content = false` | ⓐ | (a) |
+| M10 | 닫을 때 기다림을 취소하지 않는다 | ⓐ | (f) |
+| M11 | 문맥 없음에서 스피너 | ⓑ | (i) |
+
+**선언 경계.** 이 계약이 일부러 다루지 않는 형태다.
+
+- ① 닫는 동안 나가는 층의 보임(D-037) — X5-exit-hidden과 RV-exit-term의 닫는 중 효과.
+- ② 타일 안 데이터 불러오기(타일이 그리는 ‘불러오는 중…’ 글·빈 상태)는 이 스피너가 아니다.
+- ③ 열린 채 세션 이동·층 push/pop·라우팅 패널의 항목 교체는 열기가 아니다 — 스피너 없이 기존 전환(D-002 · EP-14 ③ 등장).
+- ④ 가짜 DOM은 그리기를 모른다 — “폭 > 0 프레임이 내용 없이 그려짐”은 자리 ⑧만 직접 본다. M2(rAF 하나)를 ⑧이 가르는지는 측정하지 않았고, 그 변이는 ⓐ 입력이 잠근다.
+- ⑤ 첫 움직임까지의 시간은 판정하지 않는다(`firstMotionMs` 기록). 폭 전환은 메인 스레드 레이아웃이라 내용 렌더가 움직임 도중에 끼면 그 사이 프레임이 늦을 수 있다(D-017과 같은 축).
+- ⑥ 스피너의 최소 표시 시간·깜빡임 억제는 없다 — 내용이 두 프레임 만에 준비되면 스피너는 두 프레임만, 그것도 불투명도가 오르는 중에 보인다.
+
+### 30-F. Technical Design
+
+```text
+AS-IS  열기 → 커밋1(폭 0 · 내용 마운트) → rAF → 폭 W 전환 시작
+TO-BE  열기 → 커밋1(폭 0 · 스피너) → rAF → 폭 W 전환 시작(스피너) → rAF → rAF → content=true → 내용 등장
+       useSidePaneOpenTransition(open, reduced) → { displayed, phase, content }
+       RightPanelFrame ─┐
+       SidePaneSlot  ───┴ <SidePaneContentContext value={content}> … <ResizableSidePane> … <SidePaneBody>{children}
+```
+
+| 파일 | 책임 | 레이어 |
+|---|---|---|
+| `shared/hooks/useSidePaneOpenTransition.ts` | `content` 출력 — ⓐ 규칙. 이중 rAF와 그 취소는 훅 안에만 둔다 | shared |
+| `shared/ui/SidePaneBody.tsx`(신규) | `SidePaneContentContext` · `SidePaneBody` — ⓑ 규칙, `ArcSpinner` · `common.loading` 재사용 | shared |
+| `shared/ui/ResizableSidePane.tsx` | `:123` 본문을 `SidePaneBody`로 바꾼다 | shared |
+| `shared/ui/SidePaneSlot.tsx` | Provider로 `{node}`를 감싼다 | shared |
+| `shared/ui/DetailSidePane.tsx` | 닫기 버튼 초점을 본문 마운트로 옮긴다(섹션 안 자식의 effect 또는 콜백 ref — 다시 그리기마다 초점을 옮기지 않는다) | shared |
+| `features/chat/components/rightpanel/RightPanelFrame.tsx` | Provider · 초점 effect가 `content` 거짓→참에서 한 번 더 돈다 | feature |
+| 위 27파일 중 열고 바로 내용을 찾는 케이스 | 프레임 흘림을 더한다 — 게이트를 끄는 테스트 전용 경로를 두지 않는다 | test |
+| `scripts/right-panel/probe.tsx` · `scripts/check-right-panel.mjs` | `open-content-order` 행 · 열기 뒤 층을 바로 찾는 기존 행에 프레임 대기(판정 기준은 그대로) | scripts |
+| `docs/arch/frontend/design-components.md` | `ArcSpinner`(우측 패널 열기 쓰임) · `ResizableSidePane` · `SidePaneSlot` · `SidePaneHost` · `DetailSidePane`(열기 순서·초점) 행 + 새 `SidePaneBody` 행 | 문서 |
+
+- shared 안 import만 늘어난다 — boundaries 영향 없음. 새 CSS·`@keyframes` 없음(Tailwind 유틸과 기존 `animate-surface-in`·`animate-spin`).
+- 층의 기존 클래스(`panel-enter-forward` · 세션 교체 `animate-surface-in`)는 그대로다. 본문 등장 클래스는 `SidePaneBody`의 본문 요소에 붙는다.
+- 슬롯의 내용 교체 등장(`SidePaneSlot.tsx:78`)과 겹치지 않는다 — 열린 채 바뀐 새 내용은 문맥이 처음부터 참이라 (iv)다.
+
+### 30-G. 운영 gate
+
+| Gate | 이유 | 증거 / 명령 | 실패 범위 |
+|---|---|---|---|
+| app subtree | `app/**` 변경 | `app/AGENTS.md` 로컬 확인 목록 전부 | 이번 변경 유발 실패 |
+| Electron | 자리 ⑧ · 기존 열기 행 회귀 | `xvfb-run -a node scripts/check-right-panel.mjs` — 새 행 포함 전 행 | exit 1만 blocking. `long-task-observation`은 판정 밖(D-017) · exit 3은 미판정 |
+| 합성·경계 | 새 CSS 없음 · renderer 경계 | `node scripts/check-compositor-rules.mjs` · `node scripts/check-ui-thread.mjs` | 이번 변경 유발 실패 |
+| repository | handoff 산출물 | INDEX 행 · trailer 파싱 | 현재 변경만 |
+
+### 30-H. 인계 (구현 r6)
+
+- verify 5 D-14: 일반 타일을 확대한 채 검색을 열면 스택은 그대로이고 확대만 풀린다는 대조 입력(X5-viewer red).
+- round 60: EP-10 ⑤ · EP-5 ② 줄 범위를 `term_mutants.mjs`로 돌리고 `항 변이 K/K`를 적는다. ΔV11이 `RightPanelFrame.tsx`를 바꾸므로 줄 범위는 r6 트리에서 다시 잡는다. `:262` 항 변이 중 닫는 중 보임에만 닿는 것은 경계 ①로 분류한다.
+- ΔV11: ⓐ ⓑ 구현 · 자리 ①~⑧ 좌표 · 등록 변이 M1~M11 · 검색 C로 새 자리 줄 번호 고정 · 카탈로그 행 갱신.
+
 ## 29. ΔV10 — verify 2 PLAN_GAP 정정: 닫기 초점 순서 · 같은 키의 하네스 변경 · 프레임 전환 좌표 (설계 정정)
 
 **판정: verify 2의 PLAN_GAP 두 건을 모두 채택하고(D-2 → D-036·EP-28 · D-3 → EP-4‴ ⑦′), D-4의 선언 경계 문장과 EP-14 ② 좌표를 고친다.** verify 2회째 뒤의 설계 턴이라 열거 원문을 늘릴 수 있는 마지막 턴이다. 사용자 요구 변경이 아니므로 이번 노드에 확장 창이 다시 열리지 않고, ΔV6~ΔV9 노드만 verify 3까지 창 안이다. 기준 트리는 이 설계 커밋의 부모 `021653a`(앱 코드 = r1.7 구현 + 0335)이고 줄 번호는 그 트리다.
@@ -1267,6 +1462,18 @@ D-036은 §3 Decision Ledger에 있다. AC 분모 33 → 34(AC34 신규 · AC3�
 - 원문 4건 → D-031~D-034, 대체 관계를 결정 칸에 적었다. 해석 1건(내장 서비스도 토글 1개)은 같은 관리 경로라 함께 적용한다.
 - `ACTIVE 결정 ↔ AC` 대조: 충돌 0(갱신 메모).
 - CHANGED VP-35″·VP-36″ · NEW VP-38·VP-39 REQUIRED, 자리별 등록 변이를 적었다.
+
+## READY self-review (ΔV11)
+
+- Decision: D-037·D-038 신규(사용자 결정 2026-12-03) · D-011 → SUPERSEDED(D-037). `ACTIVE 결정 ↔ AC` 대조는 갱신 메모 ΔV11 줄 — 충돌 0.
+- 조건절 재해석: 원문 세 문장을 D-037·D-038·30-A에 그대로 인용했다. 원문이 정하지 않은 칸 넷(스피너 종류 · 적용 범위 · ‘로딩’ 범위 · 지연 기록)은 30-A에 설계자 기본값으로 따로 적었다.
+- 실측: 훅 3(정의 1 · 호출 2) · `<ResizableSidePane` 3 · 라우팅 폭 명시 2/2 · 초점 자리 2 · `<ArcSpinner` 8 · 패널 테스트 27 · `DetailSidePane` 초점 테스트 0 · 앱 diff `18d4c460..HEAD` 0. `site_census.mjs` 검색 A(17줄 · 자리 5 · 제외 3) · 검색 B(4줄 · 자리 2 · 제외 2) 미분류 0.
+- V: 유효 V `V1 + ΔV1 … ΔV11`. NEW R-29·MD-10·AR-04 → VP-42·VP-44·VP-45 REQUIRED · CHANGED MD-05′ → VP-43 REQUIRED · 영향받은 INHERITED R-05·R-16·R-17·R-28·SD-01·R-11 → VP-05·VP-28·VP-29·VP-41·VP-10·VP-17/VP-32 REGRESSION.
+- 규칙 칸 ↔ 입력: ⓐ 7분기 ↔ 입력 7 · ⓑ 4분기 ↔ 입력 4 · 자리 8 ↔ 좌표 8. 라우팅 진입 3곳(예약 작업·플러그인·산출물)과 세션 프레임 모두 좌표가 있다.
+- “X가 쓰인다” 방향: 게이트(M1)·호스트별 Provider(M3)·초점 배선(M4·M5)은 지우면 red인 좌표다. 이중 rAF(M2)는 프레임 단위 입력이 가른다 — Electron이 가르는지는 측정하지 않아 경계 ④로 적었다.
+- 선언 경계: 측정·결정한 것만 — 닫는 중 보임(D-037) · 타일 안 로딩 · 열기 아닌 전환 · 가짜 DOM의 그리기 · 지연 수치 · 스피너 최소 시간.
+- SUPERSEDED 이관: D-011 → D-037(규칙 전부 승계). pair 이관 없음 — MD-05′는 출력 추가라 VP-29의 기존 입력이 유효하다.
+- 운영 gate: 30-G. 관련 없는 기존 실패를 새 blocking 범위로 만들지 않는다.
 
 ## READY self-review (ΔV10)
 
