@@ -749,3 +749,47 @@ HEAD `18d4c460`, 별도 worktree(`node_modules` 공유)에서 돌렸다 — 0331
 - 상태: **FAIL** · verify 5회째(창 밖). 라운드 5 → 6, 다음 주체 Claude(구현 — 테스트 보강).
 - pair 결과: root PAIR_FAIL 2(VP-05 · VP-20) · BLOCKED_BY 2(VP-14 · VP-10) · 그 밖 PASS(§2).
 - BLOCKING: D-13 · D-14. PLAN_GAP 없음. ⑦ 전수 잔여 0. NEXT_HANDOFF(확장) 1 — X5-search-cond.
+
+# r5 판정 정정 — review round 60 (2026-12-03)
+
+**판정: FAIL 그대로 · D-13 BLOCKING → NEXT_HANDOFF(확장) · ⑦ 전수 잔여 0 → 6.** round 60의 분류 대조에서 D-13은 해석이 필요한 승격(FAIL inflation)이었다. AC5 · R-05는 닫는 중 계약을 “내용 **DOM** 유지”로 정했고, 변이는 층을 마운트한 채 숨기기만 한다. D-14는 이행 그대로라 판정과 다음 주체(Claude — 구현 r6)가 그대로다. 같은 대조에서 verify 5가 EP-5 ② 자리의 항 변이를 돌리지 않고 잔여 0으로 적은 것도 드러났다. 그 6개는 verify 6이 잇는다.
+
+| 묶음 | 원 판정 | 새 분류 | 근거 | disposition |
+|---|---|---|---|---|
+| D-13 닫는 중 나가는 층 숨김(X5-exit-hidden) | 이행 · BLOCKING | 확장(창 밖) | 규칙 칸 “`closing` 동안 내용 유지”와 실패 의미 “내용이 사라진다”는 DOM 유지로도, 보임으로도 읽힌다. AC5 · R-05는 “W→0 전환 동안 내용 DOM 유지 후 제거 … 프레임별 폭·내용 존재”로 DOM을 골랐다. X5-exit-hidden은 층을 마운트한 채 `hidden`만 붙여 그 문장을 어기지 않는다. 현재 코드는 닫는 중 층을 보인다(`RightPanelFrame.tsx:262` `hidden = !active && !exit`). 재현할 현재 결함은 없다 | NEXT_HANDOFF(확장) — 보임 잠금 · 사용자가 “나타났다 사라지도록”(D-003)을 보임으로 정하면 승격 |
+| D-14 검색 시 확대된 일반 타일 pop(X5-viewer) | 이행 · BLOCKING | 같음 | §20-G EP-10 ⑤ 자리 문장 “확대 **뷰어** 닫기”의 항이다. 일반 타일을 확대한 채 검색이 바뀌는 경로가 실제로 있다 — 전역 검색 `app/OverlayLayer.tsx:75` → `chatActions.openSearchHit`가 세션 `search`를 바꾸고 `RightPanelFrame.tsx:36`이 그것을 읽는다 | BLOCKING |
+| X5-search-cond · `:165` 다른 항 | 확장 | 같음 | “검색 시”의 전이 조건은 원문이 가르지 않는다. round 60 도구가 낸 `:165` `search !== undefined` 항 제거도 같은 축이다 | NEXT_HANDOFF(확장) |
+| ⑦ 전수 잔여 | 0 | 6 | 아래 | verify 6이 판정 전에 0으로 만든다 |
+| D-8~D-12 닫힘 · 동치 3 | — | 같음 | 판정 의미 변경 없음 | — |
+
+- 발동 당시 사실: F 5 → 2(D-13 · D-14 신규). `--judge 0332` exit 3.
+- 기존 증거 재분류: D-13 1건. VP-05의 root `PAIR_FAIL`이 풀린다. 다만 EP-5 ② 잔여가 남아 PASS로 세지 않고 verify 6이 판정한다. VP-14 · VP-10의 `BLOCKED_BY:VP-05`도 같이 verify 6으로 넘긴다. AC5는 ❌에서 판정 보류로 바뀐다.
+- 리뷰 중 새로 실행한 것:
+  1. `RV-exit-term` — `:262` `!exit` 항 제거(`hidden = !active`). `components/rightpanel` + `shared/ui` vitest 235/235 green. Electron `check-right-panel.mjs`는 `long-task-observation`(두 모드, 판정 밖 부하 행)만 실패하고 나머지 행은 통과했다. 보임 축이라 D-13과 같이 확장이다.
+  2. `term_mutants.mjs` replay — r5 트리 `:163-170` · `:261-262` · `:116`에서 변이 14개가 나왔다. `components/rightpanel` 51케이스 oracle로 돌려 red 6 · green 8이었다.
+  3. replay green 중 `:167-and2`는 X5-viewer와 같은 변이다(D-14 재현). `:262-and2`는 RV-exit-term, `:165-and2`는 X5-search-cond다.
+  4. `review_metrics.py --judge 0332`(정정 원장) → `필수 · F 5 → 1 · 검사 완료 범위의 늦은 발견 D-14`(exit 3). 그 리뷰 의무는 이 round 60이 수행했다. 다음 판정은 verify 6의 `--judge`다.
+- **⑦ 잔여 정정**: verify 5는 EP-5 ②(직전 실패 D-8)를 호출 대체(VP-05b-u, `:116`)와 다른 값(X5-exit-hidden, `:262`)으로만 돌렸다. 그 자리의 항 변이 6개를 돌리지 않은 채 잔여 0으로 적었다:
+  - `:116` 사슬의 `current` · `motion.outgoing` · `!entries.some(…)` 항(`TM-…:116-and2·and3·and4`)
+  - `:261` `!active` · `outgoing === id` 항(`TM-…:261-and1·and2`)
+  - `:262` `!active` 항(`TM-…:262-and1`)
+
+  위 replay는 좁은 oracle 하나뿐이라 판정에 쓰지 않는다. `src/renderer` 전체와 Electron으로 다시 재서 분류하는 일은 verify 6의 ⑦이 한다(§8 — 하한 sweep은 새 verify의 몫).
+- 다음 구현(r6, Claude)의 의무:
+  - D-14 — 일반 타일을 확대한 채 검색을 열면 스택은 그대로이고 확대만 풀린다는 대조 입력을 더한다(X5-viewer red).
+  - round 60 규칙대로 EP-10 ⑤(`:163-170`) · EP-5 ②(`:116` · `:261-262`) 줄 범위를 `term_mutants.mjs`로 돌리고 `항 변이 K/K`를 적는다. `못 잡음`은 자리 문장에서 인용할 수 있을 때만 테스트를 더하고, 인용할 수 없으면 확장으로 보고한다.
+  - D-13은 후보 표로 가므로 의무가 없다.
+
+### 발견 원장 — verify 5 정정(round 60)
+
+| ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
+|---|---|---|---|---|---|
+| D-8 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행 |
+| D-9 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행 |
+| D-10 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행 |
+| D-11 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행 |
+| D-12 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행 |
+| D-13 | NEXT_HANDOFF(확장) | — | 열림 | 검사 완료 | 기존 증거 재분류(round 60) |
+| D-14 | BLOCKING | — | 열림 | 검사 완료 | 새 실행 |
+
+- F(5) 정정 = 1(D-14).
