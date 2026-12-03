@@ -1,0 +1,59 @@
+ID	자리	종류	바꾼 것
+TM-useSidePaneOpenTransition.ts:39-and1	app/src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts:39	and	open && (reduced || (state.open && state.ready)) → (reduced || (state.open && state.ready))
+TM-useSidePaneOpenTransition.ts:39-and2	app/src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts:39	and	open && (reduced || (state.open && state.ready)) → open
+TM-useSidePaneOpenTransition.ts:39-or3	app/src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts:39	or	reduced || (state.open && state.ready) → (state.open && state.ready)
+TM-useSidePaneOpenTransition.ts:39-or4	app/src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts:39	or	reduced || (state.open && state.ready) → reduced
+TM-useSidePaneOpenTransition.ts:39-and5	app/src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts:39	and	state.open && state.ready → state.ready
+TM-useSidePaneOpenTransition.ts:39-and6	app/src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts:39	and	state.open && state.ready → state.open
+TM-useSidePaneOpenTransition.ts:40-and1	app/src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts:40	and	state.open === open && state.settled → state.settled
+TM-useSidePaneOpenTransition.ts:40-and2	app/src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts:40	and	state.open === open && state.settled → state.open === open
+TM-useSidePaneOpenTransition.ts:43-if1	app/src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts:43	if	phase === 'closed' && content → false
+TM-useSidePaneOpenTransition.ts:43-and2	app/src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts:43	and	phase === 'closed' && content → content
+TM-useSidePaneOpenTransition.ts:43-and3	app/src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts:43	and	phase === 'closed' && content → phase === 'closed'
+TM-useSidePaneOpenTransition.ts:44-and1	app/src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts:44	and	displayed && !content → !content
+TM-useSidePaneOpenTransition.ts:44-and2	app/src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts:44	and	displayed && !content → displayed
+TM-useSidePaneOpenTransition.ts:46-if1	app/src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts:46	if	!waiting → false
+TM-SidePaneBody.tsx:15-if1	app/src/renderer/src/shared/ui/SidePaneBody.tsx:15	if	content === false && !waited → false
+TM-SidePaneBody.tsx:15-and2	app/src/renderer/src/shared/ui/SidePaneBody.tsx:15	and	content === false && !waited → !waited
+TM-SidePaneBody.tsx:15-and3	app/src/renderer/src/shared/ui/SidePaneBody.tsx:15	and	content === false && !waited → content === false
+TM-SidePaneBody.tsx:20-ternary1	app/src/renderer/src/shared/ui/SidePaneBody.tsx:20	ternary	content !== false && waited ? ' motion-safe:animate-surface- → ' motion-safe:animate-surface-in'
+TM-SidePaneBody.tsx:20-ternary2	app/src/renderer/src/shared/ui/SidePaneBody.tsx:20	ternary	content !== false && waited ? ' motion-safe:animate-surface- → ''
+TM-SidePaneBody.tsx:20-and3	app/src/renderer/src/shared/ui/SidePaneBody.tsx:20	and	content !== false && waited → waited
+TM-SidePaneBody.tsx:20-and4	app/src/renderer/src/shared/ui/SidePaneBody.tsx:20	and	content !== false && waited → content !== false
+TM-SidePaneBody.tsx:23-ternary1	app/src/renderer/src/shared/ui/SidePaneBody.tsx:23	ternary	content === false ? ( <div data-side-pane-loading="" role="s → ( <div data-side-pane-loading="" role="status" aria-label={t
+TM-SidePaneBody.tsx:23-ternary2	app/src/renderer/src/shared/ui/SidePaneBody.tsx:23	ternary	content === false ? ( <div data-side-pane-loading="" role="s → ( children )
+TM-RightPanelFrame.tsx:115-ternary1	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:115	ternary	current ? [...stack] : [] → [...stack]
+TM-RightPanelFrame.tsx:115-ternary2	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:115	ternary	current ? [...stack] : [] → []
+TM-RightPanelFrame.tsx:115-spread3	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:115	spread	...stack → (제거)
+TM-RightPanelFrame.tsx:116-and1	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:116	and	motion.outgoing && layerKey(motion.outgoing) → layerKey(motion.outgoing)
+TM-RightPanelFrame.tsx:116-and2	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:116	and	motion.outgoing && layerKey(motion.outgoing) → motion.outgoing
+TM-RightPanelFrame.tsx:117-if1	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:117	if	current && motion.outgoing && !entries.some((e) => layerKey( → false
+TM-RightPanelFrame.tsx:117-and2	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:117	and	current && motion.outgoing && !entries.some((e) => layerKey( → motion.outgoing && !entries.some((e) => layerKey(e) === outg
+TM-RightPanelFrame.tsx:117-and3	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:117	and	current && motion.outgoing && !entries.some((e) => layerKey( → current && !entries.some((e) => layerKey(e) === outgoing)
+TM-RightPanelFrame.tsx:117-and4	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:117	and	current && motion.outgoing && !entries.some((e) => layerKey( → current && motion.outgoing
+TM-RightPanelFrame.tsx:166-if1	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:166	if	previousSearch.current !== search && search !== undefined → false
+TM-RightPanelFrame.tsx:166-and2	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:166	and	previousSearch.current !== search && search !== undefined → search !== undefined
+TM-RightPanelFrame.tsx:166-and3	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:166	and	previousSearch.current !== search && search !== undefined → previousSearch.current !== search
+TM-RightPanelFrame.tsx:168-if1	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:168	if	activeViewer && expanded → false
+TM-RightPanelFrame.tsx:168-and2	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:168	and	activeViewer && expanded → expanded
+TM-RightPanelFrame.tsx:168-and3	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:168	and	activeViewer && expanded → activeViewer
+TM-RightPanelFrame.tsx:173-if1	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:173	if	!top || direction === 'session' → false
+TM-RightPanelFrame.tsx:173-or2	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:173	or	!top || direction === 'session' → direction === 'session'
+TM-RightPanelFrame.tsx:173-or3	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:173	or	!top || direction === 'session' → !top
+TM-RightPanelFrame.tsx:176-nullish1	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:176	nullish	layer?.querySelector<HTMLElement>('[data-panel-back]') ?? la → layer?.querySelector<HTMLElement>('[data-panel-close]') ?? l
+TM-RightPanelFrame.tsx:177-nullish1	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:177	nullish	layer?.querySelector<HTMLElement>('[data-panel-back]') ?? la → layer?.querySelector<HTMLElement>('[data-panel-back]') ?? la
+TM-RightPanelFrame.tsx:178-nullish1	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:178	nullish	layer?.querySelector<HTMLElement>('[data-panel-back]') ?? la → layer?.querySelector<HTMLElement>('[data-panel-back]') ?? la
+TM-RightPanelFrame.tsx:179-nullish1	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:179	nullish	layer?.querySelector<HTMLElement>('[data-panel-back]') ?? la → layer?.querySelector<HTMLElement>('[data-panel-back]') ?? la
+TM-RightPanelFrame.tsx:183-if1	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:183	if	focusPanelOrigin(returnFocus, fallbackFocus) → false
+TM-RightPanelFrame.tsx:190-and1	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:190	and	content && !hadContent.current → !hadContent.current
+TM-RightPanelFrame.tsx:190-and2	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:190	and	content && !hadContent.current → content
+TM-RightPanelFrame.tsx:192-if1	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:192	if	mounted → false
+TM-RightPanelFrame.tsx:273-and1	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:273	and	!active && outgoing === id → outgoing === id
+TM-RightPanelFrame.tsx:273-and2	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:273	and	!active && outgoing === id → !active
+TM-RightPanelFrame.tsx:274-and1	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:274	and	!active && !exit → !exit
+TM-RightPanelFrame.tsx:274-and2	app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx:274	and	!active && !exit → !active
+항 없음	app/src/renderer/src/shared/ui/SidePaneSlot.tsx:27	자리 문장의 항이 이 범위에 있는지 대조한다
+항 없음	app/src/renderer/src/shared/ui/SidePaneSlot.tsx:82-84	자리 문장의 항이 이 범위에 있는지 대조한다
+항 없음	app/src/renderer/src/shared/ui/DetailSidePane.tsx:77-90	자리 문장의 항이 이 범위에 있는지 대조한다
+
+범위 8 · 변이 53 · 항 없는 범위 3

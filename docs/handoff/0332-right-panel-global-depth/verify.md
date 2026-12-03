@@ -793,3 +793,135 @@ HEAD `18d4c460`, 별도 worktree(`node_modules` 공유)에서 돌렸다 — 0331
 | D-14 | BLOCKING | — | 열림 | 검사 완료 | 새 실행 |
 
 - F(5) 정정 = 1(D-14).
+
+## verify 6 — FAIL
+
+**판정: FAIL.** D-14는 닫혔다 — 인용 변이 X5-viewer가 `src/renderer` 전체 oracle에서 red다. 같은 이행 결함의 형제 자리도 덮였다: round 60이 넘긴 EP-5 ② 항 변이 6 중 red 4, 동치 2다. ⑦ 전수 잔여는 0이다. ΔV11 등록 변이 M1~M11은 M8(동치)을 빼고 전부 red다. 항 변이 53도 동치 9를 빼고 전부 잡았다(Electron red 1 포함). 독립 축(⑥)에서 현재 결함 하나가 나왔다(D-15). 패널이 열린 채 재시작하면 스피너가 2~3프레임 보인다. D-038과 §30 lifecycle 표는 “앱 시작 복원은 내용을 바로 보인다”로 정했다. PLAN_GAP은 없다.
+
+### 메타
+
+| 항목 | 값 |
+|---|---|
+| 일자 | 2026-12-03 |
+| 대상 커밋/range | ΔV11 `67dbb378`(설계 — 사용자 결정) · r6 구현 `c8c8d662`. PR 브랜치 해시 — `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | ΔV11 `67dbb378`. r6 커밋의 plan 변경은 메타 `상태`와 `[구현자 기입] r6` 절뿐이다(규범 행 0) |
+| V mode / 유효 V | `Delta V` / V1 + ΔV1 … ΔV11 |
+| 라운드 | 6 → 7 |
+| 상태 | FAIL |
+| 확장 창 | verify 6회째 — 창 밖. 단 ΔV11(사용자 요구 변경)의 NEW·CHANGED 노드(R-29 · MD-05′ · MD-10 · AR-04 — VP-42~45)는 창 안이다(verify 6·7) |
+| 독립 축(⑥) | X6-restart-spinner — 프로브 `measureLifecycle`의 재시작 흉내에 스피너 관측을 더했다. 구현자 spec·등록 변이·`lifecycle` 판정에 없는 축이다 → D-15 |
+| 열거 sweep(⑦) | ① 등록 변이 M1~M11(+ M1 자리별 5 · M8-deps · M5) · ② D-14 인용 변이 · ③ C17-1m · R4-E14-1c(재앵커) · ④ verify 5 `잡음` 재실행 · ⑦ ΔV11 diff 줄 범위의 `term_mutants.mjs` 항 변이 53(훅 14 · 본문 9 · 프레임 30 — round 60 잔여 EP-5 ② 6 · EP-10 ⑤ 항 포함) |
+| 발견 분류 | 이행 0 · 현재 1(D-15) · 확장 0 · 경계 0 · 비귀속 0 |
+| 리뷰 필요 여부 | §6 |
+| 구현 주체·문맥 | 설계자 = 구현자(r6) = 검증자(Claude) |
+
+### 0. 기준선 / plan validity
+
+- 기준선 성립 — ΔV11은 사용자 결정(D-038 · 2026-12-03) 커밋이고, r6은 그 위의 구현이다. r6이 규범 행을 고치지 않았다.
+- 창 밖 ΔV 새 열거: ΔV11은 사용자 결정이라 출처가 있다(D-038 원문 인용 행 `plan.md` §30-A).
+- plan validity: VP-42~45의 production path · EP-29 자리 ①~⑧ · ⓐ (a)~(g) · ⓑ (i)~(iv) 입력이 있다. D-15는 D-038 원문과 lifecycle 표 “앱 재시작 … 스피너 없이 내용”으로 판정할 수 있어, 계약을 새로 정할 필요가 없다. 다만 VP-10 `lifecycle` 판정이 재시작 행의 스피너를 단언하지 않는다. 이 빈칸은 D-15의 해결 기준(좌표 추가)으로 다루고 gap으로 올리지 않는다.
+
+### 1. 증거 재측정 — 고장 이력
+
+- 하네스 `mutate.py` · spec·결과는 [`verify-r6/`](verify-r6/)에 있다(`registered` · `m5` · `rerun` · `terms` · `terms-el`). 매 spec이 `# 원복 확인: 모든 파일 원문 그대로`를 내고 끝에 `git status` 앱 변경 0을 확인했다.
+- oracle: 좁은 oracle(대상 테스트 파일) `&&` `src/renderer` 전체 vitest. Electron은 `panel-oracle.sh`(`check-right-panel.mjs` — `long-task-observation` 밖 `ok:false` 또는 기록 없음이면 red).
+
+| ID | 자리 | 종류 | 바꾼 내용 | 직전 결과 | 이번 결과 | 잡은 테스트 / 근거 | 하한 | 분류 |
+|---|---|---|---|---|---|---|---|---|
+| V6-M1 · M1-① · ③ · ④s · ④e · ⑤ | 호스트 게이트 · EP-29 자리 ①③④⑤ | 호출 대체 | 게이트 우회(내용 즉시 마운트) | 구현 보고 | 잡음 6 | 자리마다 좌표 1~4 failed | ① | — |
+| V6-M2 · M7 · M9 · M10 | `useSidePaneOpenTransition.ts:39-55` | 고정값 · 제거 | 즉시 `content` · rAF 1번 · 닫힘에서 버리지 않음 · 옛 rAF 미취소 | 구현 보고 | 잡음 4 | `RightPanelFrame.transition` · `SidePaneSlot.interaction` | ① | — |
+| V6-M3-slot · M3-frame · M4 · M5 | Provider 두 곳 · `ResizableSidePane` 본문 | 제거 | Provider 없음 · 본문 직접 | 구현 보고 | 잡음 4 | 1~3 failed | ① | — |
+| V6-M6-drop · M6-always · M11 | `SidePaneBody.tsx` | 고정값 · 제거 | 스피너 없음 · 항상 스피너 · 등장 클래스 없음 | 구현 보고 | 잡음 3 | `SidePaneBody` · 진입 좌표 | ① | — |
+| V6-M8 | `RightPanelFrame.tsx:190` | 다른 값 | 참→거짓 커밋에도 초점 | 구현 보고 `동치` | **동치** | 7,4xx green — 참→거짓 커밋은 위상 `closed`이고 그때 `switchSession`이 스택을 비워 `top`이 없다 → `focusLayer`가 `:173`에서 돌아간다(코드 근거). 같은 실수를 첫 effect에 심은 M8-deps는 red | ① | — |
+| V6r-X5-viewer | `RightPanelFrame.tsx:168` | 제거 | `activeViewer &&` 항 | 못 잡음 | **잡음** | `RightPanelFrame` 검색 대조 입력 1 failed | ② D-14 | — |
+| V6r-V5s-C17-1m | `SkillDetail.tsx` | 빈 값 | `[] && […]` | 동치 | 동치 | `[]`는 truthy(verify 5 근거) | ③ | — |
+| V6r-R4-E14-1c-reanchor | `useSidePaneOpenTransition.ts` `displayed` | 제거 | `reduced ‖` 항 — 원문 줄이 r6에서 `open && state.open && state.ready`로 바뀌어 재앵커 | 동치 | 동치 | 축소 모드에서 `ready`가 렌더 단계에서 참이다 | ③ | — |
+| V6r-* 41 | verify 5 `잡음` 중 diff·oracle 파일이 닿은 행 전부 | 같음 | 같음 | 잡음 | 잡음 41 | 1~8 failed — 덮개 회귀 0 | ④ | — |
+| TM-* 43 | ΔV11 diff 줄 범위(훅 `:39-55` · 본문 `:14-23` · 프레임 `:113-193` · `:266-274`) | 항 | `term_mutants.mjs` 항 변이 | — | 잡음 43 | 행별 [`terms.result.tsv`](verify-r6/terms.result.tsv) | ⑦ | — |
+| TM-SidePaneBody.tsx:15-and3 | `SidePaneBody.tsx:15` | 항 | `!waited` 항 제거 → 렌더마다 `setWaited(true)` | — | vitest green · **Electron 잡음** | 실제 React에서 렌더 루프가 루트를 내려 프레임이 없다 — 두 모드 `Cannot read properties of null (reading 'getBoundingClientRect')`([로그](verify-r6/terms-el-15and3.log)). 하네스 행 `exit 2 no records` | ⑦ | — |
+| TM-…:39-or3 · 39-and5 | 훅 `displayed` | 항 | `reduced ‖` · `state.ready` 항 | — | 동치 2 | 렌더 단계 setState로 커밋된 `state.open === open`이고 축소 모드에서 `ready`가 참이다 | ⑦ | — |
+| TM-…:44-and2 | 훅 `waiting` | 항 | `!content` 항 | — | 동치 | 내용이 이미 참이면 rAF가 같은 값을 다시 쓸 뿐이다 | ⑦ | — |
+| TM-SidePaneBody.tsx:15-if1 (+`-el`) | 본문 `waited` | 분기 | 조건 제거 | — | 동치(vitest · Electron green) | 두 호스트가 닫힘에서 본문을 내린다 — 다시 열면 새 본문이 `content === false`로 시작해 초기값이 참이다 | ⑦ | — |
+| TM-RightPanelFrame.tsx:117-and2 (+`-el`) | EP-5 ② `:117` | 항 | `current` 항 | — | 동치(vitest · Electron green) | `current`가 거짓인 커밋은 세션·종류·하네스 전환이다. 같은 layout 단계의 `switchSession`이 그리기 전에 다시 렌더한다 | ⑦ round 60 잔여 | — |
+| TM-…:173-or2 | `focusLayer` | 항 | `!top` 항 | — | 동치 | `top`이 없으면 활성 층 ref가 비어 초점 대상이 없다 | ⑦ | — |
+| TM-…:190-and1 · 190-and2 | 열기 초점 effect | 항 | `content` · `!hadContent` 항 | — | 동치 2 | and1: `[content]` 변화 커밋에서 `hadContent.current === !content`라 마운트 커밋만 다르고, 그때 첫 effect도 `focusLayer`를 부른다. and2: 차이는 열린 채 마운트뿐이고 그 커밋의 `returnFocus`는 비어 있다(`rightPanelStore.ts:47` `commit`) — 첫 effect가 이미 `focusLayer`를 부른다 | ⑦ | — |
+| TM-…:273-and1 | EP-5 ② `exit` | 항 | `!active` 항 | — | 동치 | `outgoing`은 키가 바뀐 커밋의 이전 항목이라 현재 `key`와 다르다 — `outgoing === id`이면 이미 `!active`다. 또 `exit`은 `active` 삼항의 거짓 가지에서만 읽힌다 | ⑦ round 60 잔여 | — |
+| **X6-restart-spinner** | `useSidePaneOpenTransition.ts` · `TweakProvider.tsx:40` | 입력 | 열린 채 재시작(프로브 재시작 흉내에 스피너 관측 추가 — [diff](verify-r6/x6-restart-spinner.diff)) | — | **스피너 보임** | 재시작 2회(닫힘 · 열림) `restartSpinner` 일반 `[0,3]` · 축소 `[0,2]`([로그](verify-r6/x6-restart-spinner.log)) | ⑥ | **현재 → D-15** |
+
+- 검산: 시도 = 등록 18 + M5 1 + 재실행 43 + 항 53 + Electron 재측정 3 = 118. 결과: 잡음 105(등록 17 · M5 · 재실행 41 · 항 43 · 15-and3 Electron 1 — 같은 변이의 vitest 행은 green으로 남는다) · 동치 12(M8 · C17-1m · R4-E14-1c · 항 9) · Electron 확인 green 2(동치 행의 재확인 15-if1 · 117-and2). 못 잡음 0. 독립 축 1(D-15).
+- round 60 ⑦ 잔여 6(EP-5 ②): `:117-and3` · `:117-and4` · `:273-and2` · `:274-and1` red, `:117-and2` · `:273-and1` 동치. EP-10 ⑤ `:166`·`:168` 항 6은 모두 red다.
+- D-15 근거: 설정 `rightPanelOpen`은 `TweakProvider.tsx:40` 기본값 `false`로 시작한다. 그 뒤 비동기로 받은 값을 `:106`에서 넣는다. 그래서 열린 채 저장된 패널도 첫 커밋은 닫힘이고, 다음 커밋이 거짓→참 열기다. 훅은 이것을 “닫힌 패널 열기”로 보고 두 rAF 동안 스피너를 낸다. 단위 좌표 `EP-29 (a) mounts open with content`는 처음부터 `open = true`로 렌더해 이 경로를 지나지 않는다. Electron `lifecycle` 재시작 행은 열림·폭만 단언한다. 페이지 진입 선택(같은 문장의 둘째 경우)은 재지 않았다.
+
+### ⑦ 전수 잔여
+
+0. 범위는 메타의 ①~⑦이고 모두 돌렸다. verify 5 정정이 넘긴 6도 위 행에서 닫았다.
+
+### 2. V-pair closeout
+
+| Pair | 결과 | 근거 |
+|---|---|---|
+| VP-42 (R-29 ↔ AT-29) | **PAIR_FAIL** (root) | D-15 — D-038 “처음부터 열린 채 마운트되면(앱 시작 복원 …) 내용을 바로 보인다”를 실제 시작 경로가 어긴다. 자리 ①~⑧ 좌표와 M1 자리별 변이는 red다 |
+| VP-10 (SD-01 ↔ ST-01) | **PAIR_FAIL** (같은 root D-15) | lifecycle 표 “앱 재시작 … ΔV11: 스피너 없이 내용” — `lifecycle` 재시작 행이 스피너를 단언하지 않는다 |
+| VP-43 (MD-05′ ↔ UT-05′) | PASS | M2 · M7 · M9 · M10 red · 훅 항 변이 red 11 · 동치 3 |
+| VP-44 (MD-10 ↔ UT-10) | PASS | M6 · M11 red · 본문 항 red 7 · 15-and3 Electron red · 15-if1 동치 |
+| VP-45 (AR-04 ↔ IT-04) | PASS | M3 두 호스트 · M4 · M5 red · M8 동치(M8-deps red) |
+| VP-20 (R-14 ↔ AT-14) | PASS | D-14 닫힘 — X5-viewer red · EP-10 ⑤ 항 6 red |
+| VP-05 · VP-14 | PASS | verify 5 정정이 넘긴 EP-5 ② 잔여 6 — red 4 · 동치 2. D-13은 사용자 결정 D-037로 경계 |
+| 그 밖 REQUIRED·REGRESSION | PASS (verify 5 좌표 유지) | 이번 diff가 닿은 oracle의 ④ 재실행 41행이 red다 — 덮개 회귀 0 |
+
+- AC: AC35 ❌(D-15 — 복원 경로). AC5 ✅ · AC14 ✅.
+
+### 3. 현재 변경의 운영 gate
+
+HEAD `c8c8d662`, 별도 worktree(`node_modules` 공유)에서 돌렸다.
+
+| Gate | 결과 | 관측 |
+|---|---|---|
+| 가드 6종 | PASS | migrations ok · doc-inventory ok · product-naming 2,989파일 · test-budgets ok · ui-thread OK · compositor 발견 4 = 허용 4 |
+| lint | PASS | 0 error · 20 warning · 작업 트리 변화 0 |
+| typecheck | PASS | node · web · test 0 error |
+| vitest(필터 없음) | 기준선 실패만 | 1,215파일(1 failed) · 13,749케이스(8 failed) · unhandled 1 — 모두 `claude-input.cli.integration.test.ts`(root `--dangerously-skip-permissions` 거부 서명 · verify 5와 같은 수 · 이번 diff 밖) |
+| `node --test scripts/*.test.mjs` | PASS | 1,298/1,298 |
+| build + smoke-hosts + smoke-preload | PASS | build exit 0 · smoke-hosts OK · smoke-preload OK(키 7) |
+| Electron `check-right-panel.mjs` | PASS | 유휴 exit 0 · `open-content-order` 두 모드 ok(내용 전 스피너 프레임 일반 1 · 축소 3 · 중앙 오차 0). 변이 동시 실행 중 한 번은 `long-task-observation`만 실패했다(부하) |
+
+### 4. Repository operation checks
+
+- INDEX 0332 자리표시자 `ΔV11 (검증자 기입)` → `67dbb378` · `r6 (검증자 기입)` → `c8c8d662`. 둘 다 `git cat-file -t` = commit이고, `origin/main` 조상이 아니다(PR 브랜치).
+- trailer: `c8c8d662`의 Agent · Handoff · Status(implemented) · Criteria-Met(3/3) · Verified-By(pending) · Co-Authored-By · Claude-Session이 그대로 파싱된다.
+- `[구현자 기입] r6` 7필드 7/7. 구현 보고 대조: 항 변이 41의 red 35 · Electron 1 · 동치 5가 이번 재실행과 같다. 단, 구현자의 동치 목록에 없는 `:190-and1`·`:190-and2`·`:173-or2`·`:273-and1`·`:117-and2`는 구현자 근거를 코드로 다시 확인했다(위 표).
+- 이번 턴 잔여물: 별도 worktree 셋과 그 루트 로그는 커밋 전에 지운다.
+
+### 5. Finding disposition
+
+| # | finding | 분류 · 근거 | disposition | 후속 |
+|---|---|---|---|---|
+| D-14 | verify 5 발견 | 닫힘 — X5-viewer red | 닫힘 | — |
+| D-15 | 열린 채 재시작하면 스피너가 2~3프레임 보인다 | 현재 — D-038 “처음부터 열린 채 마운트되면(앱 시작 복원·페이지 진입 선택) 내용을 바로 보인다” · §30 lifecycle 표 “앱 재시작 … 스피너 없이 내용”. ΔV11 노드(창 안) | BLOCKING | 구현: 설정 복원으로 열린 첫 열림은 열기 순서를 타지 않게 한다. `check-right-panel` `lifecycle` 재시작 행이 스피너 0을 단언한다(X6-restart-spinner와 같은 관측). 페이지 진입 선택도 같은 입력으로 잰다 |
+
+### 발견 원장 — verify 6
+
+| ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
+|---|---|---|---|---|---|
+| D-14 | BLOCKING | 열림 | 닫힘 | — | 새 실행 |
+| D-15 | BLOCKING | — | 열림 | — | 새 실행 |
+
+- D-15의 직전 기록은 `—`다. ΔV11이 새로 열거한 항목(D-038 · 사용자 요구 변경)이고, 이번이 첫 검증이다.
+
+### 6. Review Signals
+
+| 리뷰 필요 여부 | 근거 | 검토할 질문 |
+|---|---|---|
+| 필수 | `--judge 0332` exit 3 — `F 1 → 1 줄지 않음` | ΔV11이 D-038 원문의 “앱 시작 복원·페이지 진입 선택” 경우를 lifecycle 표에 옮겨 적었다. 그런데 그 경우의 oracle은 정하지 않았다. VP-10 `lifecycle` 판정은 열림·폭만 보고, UT 입력 (a)는 실제 시작 경로(설정 비동기 도착)를 흉내 내지 않는다. 결정 원문의 예외 분기가 pair 입력·oracle로 내려가지 않고 산문에만 남는 이유는 무엇인가 |
+
+- 이전 라운드와 같은 축인지: 다르다. D-14(EP-10 ⑤ 항)는 닫혔고, D-15는 ΔV11 새 열거 항목이다. 다만 “열거는 했으나 그 경우로 가는 실제 입력이 없다”는 형태는 verify 5 D-14(대조 입력 부재)와 같다.
+- 사용자 결정 변경 근거: D-038(2026-12-03, ΔV11).
+- 반복된 환경 한계: root 컨테이너 Claude CLI 8건(같은 서명) · Electron `long-task-observation`의 부하 민감도.
+- 독립 축(⑥) 발견: 1(현재 1).
+
+### 결론
+
+- 리뷰 필요 여부: 리뷰 필수 — F 1 → 1 줄지 않음. 다음 재구현 전에 `handoff-review`를 한다.
+- 상태: **FAIL** · verify 6회째(창 밖, ΔV11 노드 창 안). 라운드 6 → 7, 다음 주체는 Claude(구현 r7).
+- pair 결과: root PAIR_FAIL 1(VP-42 — D-15)과 같은 root의 VP-10. 그 밖은 PASS(§2).
+- BLOCKING: D-15. PLAN_GAP 없음. ⑦ 전수 잔여 0. NEXT_HANDOFF 없음.

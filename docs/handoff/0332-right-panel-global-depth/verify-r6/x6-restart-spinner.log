@@ -1,0 +1,4 @@
+"name":"lifecycle-restart","ok":true,"pushed":["plan","diff","subagent"],"popped":["plan","diff"],"switched":["task"],"retainedFrame":true,"restoredClosed":true,"beforeOpenRestart":["diff"],"restoredOpen":["plan"],"originalWidth":320,"savedWidth":340,"restoredWidth":340,"restartSpinner":[0,3],"reduced":false
+"name":"lifecycle-restart","ok":true,"pushed":["plan","diff","subagent"],"popped":["plan","diff"],"switched":["task"],"retainedFrame":true,"restoredClosed":true,"beforeOpenRestart":["diff"],"restoredOpen":["plan"],"originalWidth":320,"savedWidth":340,"restoredWidth":340,"restartSpinner":[0,2],"reduced":true
+"name":"open-content-order","ok":true,"pending":1,"settledLayers":1,"settledSpinner":false,"centreError":0,"firstMotionMs":49.90000000037253,"reduced":false
+"name":"open-content-order","ok":true,"pending":3,"settledLayers":1,"settledSpinner":false,"centreError":0,"firstMotionMs":2.3999999994412065,"reduced":true

@@ -1,0 +1,27 @@
+diff --git a/app/scripts/right-panel/probe.tsx b/app/scripts/right-panel/probe.tsx
+index 8b01799..3950f80 100644
+--- a/app/scripts/right-panel/probe.tsx
++++ b/app/scripts/right-panel/probe.tsx
+@@ -215,8 +215,11 @@ async function measureLifecycle(): Promise<Measurement> {
+     flushSync(() => root.render(null))
+     useRightPanelStore.setState(useRightPanelStore.getInitialState(), true)
+     renderApp()
+-    await observeFrames(() => {})
++    const seen = [!!document.querySelector('[data-side-pane-loading]')]
++    await observeFrames(() => {}, () => seen.push(!!document.querySelector('[data-side-pane-loading]')))
++    restartSpinner.push(seen.filter(Boolean).length)
+   }
++  const restartSpinner: number[] = []
+ 
+   await observeFrames(() => resetScenario('session-switch-anchor', 'claude'))
+   await observeFrames(() => panelActions.close())
+@@ -272,7 +275,8 @@ async function measureLifecycle(): Promise<Measurement> {
+     restoredOpen,
+     originalWidth,
+     savedWidth,
+-    restoredWidth
++    restoredWidth,
++    restartSpinner
+   }
+ }
+ 

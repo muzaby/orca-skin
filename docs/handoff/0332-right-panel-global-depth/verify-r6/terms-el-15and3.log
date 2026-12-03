@@ -1,0 +1,2 @@
+{"records":[{"ok":false,"reduced":false,"error":"Error: Cannot read properties of null (reading 'getBoundingClientRect')"},{"ok":false,"reduced":true,"error":"Error: Cannot read properties of null (reading 'getBoundingClientRect')"}]}
+exit=1
