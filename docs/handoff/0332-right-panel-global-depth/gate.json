@@ -157,7 +157,7 @@
     {
       "id": "K1",
       "file": "src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts",
-      "lines": "11-37",
+      "lines": "11-38",
       "cite": "AC5′ 표 \"(a) 내용 층 opening 동안 0개 → open이 된 커밋에 붙는다 (b) closing 동안 마운트·inert → closed에서 빠진다 (c) 붙은 채 그대로 (d) 붙은 적 없음 — 0개 (e) 첫 커밋부터 붙는다\" · D-037",
       "oracle": [
         "src/renderer/src/shared/hooks/useSidePaneOpenTransition.test.ts"
@@ -167,7 +167,7 @@
     {
       "id": "K2a",
       "file": "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx",
-      "lines": "113-117",
+      "lines": "114-118",
       "cite": "AC5′ \"폭·불투명도는 내용을 기다리지 않고, 내용 층은 열림 움직임 뒤에 붙고 닫힘 움직임 뒤에 떨어진다\" · EP-29 ② 훅의 attached · EP-5 ② 닫는 동안 나가는 층 유지",
       "oracle": [
         "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.attach.test.ts",
@@ -178,7 +178,7 @@
     {
       "id": "K2b",
       "file": "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx",
-      "lines": "170-182",
+      "lines": "172-184",
       "cite": "AC5′ 표 (a) \"붙은 뒤 초점은 맨 위 층의 뒤로·닫기 버튼\" · EP-29 ⑤",
       "oracle": [
         "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.attach.test.ts",
@@ -189,7 +189,7 @@
     {
       "id": "K2c",
       "file": "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx",
-      "lines": "186-196",
+      "lines": "188-198",
       "cite": "AC5′ \"폭·불투명도는 내용을 기다리지 않고, 내용 층은 열림 움직임 뒤에 붙고 닫힘 움직임 뒤에 떨어진다\" · EP-29 ③ 폭·불투명도는 displayed만 읽는다",
       "oracle": [
         "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.attach.test.ts",
@@ -200,7 +200,7 @@
     {
       "id": "K2d",
       "file": "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx",
-      "lines": "209-212",
+      "lines": "211-214",
       "cite": "AC5′ \"폭·불투명도는 내용을 기다리지 않고, 내용 층은 열림 움직임 뒤에 붙고 닫힘 움직임 뒤에 떨어진다\" · EP-29 ④ 층 마운트 조건",
       "oracle": [
         "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.attach.test.ts",
@@ -211,7 +211,7 @@
     {
       "id": "K2e",
       "file": "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx",
-      "lines": "254-283",
+      "lines": "256-286",
       "cite": "D-038 \"내용을 로딩하는 동안에는 컨텐츠 영역 정중앙에 스피너\" · AC35 \"로딩 층 = 공통 PaneLoading 하나\" · EP-29 ④",
       "oracle": [
         "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.attach.test.ts",
@@ -222,7 +222,7 @@
     {
       "id": "K3a",
       "file": "src/renderer/src/shared/ui/SidePaneSlot.tsx",
-      "lines": "23-32",
+      "lines": "24-37",
       "cite": "AC16′ \"라우팅 페이지 3곳의 슬롯이 같은 다섯 경우를 따른다\" · EP-29 ⑥",
       "oracle": [
         "src/renderer/src/shared/ui/SidePaneHost.attach.test.ts",
@@ -233,7 +233,7 @@
     {
       "id": "K3b",
       "file": "src/renderer/src/shared/ui/SidePaneSlot.tsx",
-      "lines": "42-57",
+      "lines": "47-63",
       "cite": "AC16′ \"라우팅 페이지 3곳의 슬롯이 같은 다섯 경우를 따른다\" · EP-29 ⑦ 내용 마운트 = attached",
       "oracle": [
         "src/renderer/src/shared/ui/SidePaneHost.attach.test.ts",
@@ -244,7 +244,7 @@
     {
       "id": "K3c",
       "file": "src/renderer/src/shared/ui/SidePaneSlot.tsx",
-      "lines": "58-87",
+      "lines": "64-96",
       "cite": "AC16′ \"내용이 붙기 전 폭은 페이지가 준 폭(clampSidePaneWidth(paneWidth, sidePaneBounds(host))), 붙은 뒤는 실측 폭\" · EP-29 ⑧⑨",
       "oracle": [
         "src/renderer/src/shared/ui/SidePaneHost.attach.test.ts",
@@ -301,12 +301,12 @@
   ],
   "equivalents": [
     {
-      "mutant": "TM-RightPanelFrame.tsx:116-and2",
-      "reason": "나가는 층 조건의 `current` 항은 그려지는 상태를 바꾸지 않는다 — `current`가 거짓인 렌더는 `switchSession` layout effect(RightPanelFrame.tsx:46-48)가 그리기 전에 바로 다시 그리고, 세션 키가 바뀌면 `motion`을 다시 만들며 `outgoing`이 비어(:85-99) 어느 쪽도 나가는 층을 붙이지 않는다. r5 트리 replay에서 rightpanel 51케이스 green(ΔV12 실측). plan §31-C"
+      "mutant": "TM-RightPanelFrame.tsx:117-and2",
+      "reason": "나가는 층 조건의 `current` 항은 그려지는 상태를 바꾸지 않는다 — `current`가 거짓인 렌더는 `switchSession` layout effect(RightPanelFrame.tsx:47-49)가 그리기 전에 바로 다시 그리고, 세션 키가 바뀌면 `motion`을 다시 만들며 `outgoing`이 비어(:86-100) 어느 쪽도 나가는 층을 붙이지 않는다. r5 트리 replay에서 rightpanel 51케이스 green(ΔV12 실측). plan §31-C"
     },
     {
-      "mutant": "TM-RightPanelFrame.tsx:261-and1",
-      "reason": "`exit = !active && outgoing === id`의 `!active`는 도달 불가 항이다 — `motion`은 맨 위 키가 바뀔 때마다 다시 만들어지고 그때 `outgoing`은 직전 키의 항목이라(RightPanelFrame.tsx:85-99) 맨 위 층 id와 같을 수 없다. r5 트리 replay에서 rightpanel 51케이스 green(ΔV12 실측). plan §31-C"
+      "mutant": "TM-RightPanelFrame.tsx:264-and1",
+      "reason": "`exit = !active && outgoing === id`의 `!active`는 도달 불가 항이다 — `motion`은 맨 위 키가 바뀔 때마다 다시 만들어지고 그때 `outgoing`은 직전 키의 항목이라(RightPanelFrame.tsx:86-100) 맨 위 층 id와 같을 수 없다. r5 트리 replay에서 rightpanel 51케이스 green(ΔV12 실측). plan §31-C"
     }
   ],
   "tasks": [
