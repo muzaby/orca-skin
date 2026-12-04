@@ -212,3 +212,189 @@ it('re-registers a built-in whose credential revision changed under the same des
     await context.release()
   }
 })
+
+it('resolves user and built-in choices across definitions, users, control, runtime, and unavailable aliases (0339 O1)', () => {
+  const userInUsers = managedMcpAlias('user', 'in-users')
+  const userDefOnly = managedMcpAlias('user', 'def-only')
+  const userOff = managedMcpAlias('user', 'off-user')
+  const userMissing = managedMcpAlias('user', 'missing-def')
+  const userUnavailable = managedMcpAlias('user', 'blocked-user')
+  const builtinOk = managedMcpAlias('builtin', 'jira')
+  const builtinOff = managedMcpAlias('builtin', 'wiki')
+  const builtinUnauth = managedMcpAlias('builtin', 'mail')
+  const builtinUnavailable = managedMcpAlias('builtin', 'blocked-builtin')
+
+  const entries: Array<
+    [string, { kind: 'user' | 'builtin'; sourceId: string; name: string; mentionId: string }]
+  > = [
+    [userInUsers, { kind: 'user', sourceId: 'in-users', name: 'in-users', mentionId: 'in-users' }],
+    [userDefOnly, { kind: 'user', sourceId: 'def-only', name: 'def-only', mentionId: 'def-only' }],
+    [userOff, { kind: 'user', sourceId: 'off-user', name: 'off-user', mentionId: 'off-user' }],
+    [
+      userMissing,
+      { kind: 'user', sourceId: 'missing-def', name: 'missing-def', mentionId: 'missing-def' }
+    ],
+    [
+      userUnavailable,
+      { kind: 'user', sourceId: 'blocked-user', name: 'blocked-user', mentionId: 'blocked-user' }
+    ],
+    [builtinOk, { kind: 'builtin', sourceId: 'jira', name: 'jira', mentionId: 'jira' }],
+    [builtinOff, { kind: 'builtin', sourceId: 'wiki', name: 'wiki', mentionId: 'wiki' }],
+    [builtinUnauth, { kind: 'builtin', sourceId: 'mail', name: 'mail', mentionId: 'mail' }],
+    [
+      builtinUnavailable,
+      {
+        kind: 'builtin',
+        sourceId: 'blocked-builtin',
+        name: 'blocked-builtin',
+        mentionId: 'blocked-builtin'
+      }
+    ]
+  ]
+  const initial = {
+    identities: new Map(entries),
+    collisions: new Map([
+      [
+        userUnavailable,
+        {
+          kind: 'user' as const,
+          sourceId: 'blocked-user',
+          name: 'blocked-user',
+          mentionId: 'blocked-user'
+        }
+      ],
+      [
+        builtinUnavailable,
+        {
+          kind: 'builtin' as const,
+          sourceId: 'blocked-builtin',
+          name: 'blocked-builtin',
+          mentionId: 'blocked-builtin'
+        }
+      ]
+    ])
+  } as unknown as ConstructorParameters<typeof OpenCodeManagedConnections>[5]
+
+  const snapshot: ManagedMcpSnapshot = {
+    revision: 1,
+    definitions: {
+      'in-users': { command: 'u1' },
+      'def-only': { command: 'u2' },
+      'off-user': { command: 'u3' },
+      'blocked-user': { command: 'u4' }
+    },
+    users: {
+      'in-users': { command: 'u1' },
+      'off-user': { command: 'u3' },
+      'blocked-user': { command: 'u4' }
+    },
+    plugins: new Map([
+      ['jira', builtin('jira', true)],
+      ['wiki', builtin('wiki', true)],
+      ['mail', builtin('mail', false)],
+      ['blocked-builtin', builtin('blocked-builtin', true)]
+    ])
+  }
+  const runtime = { snapshot: () => snapshot, peek: () => snapshot, acquire: vi.fn() }
+  const saved: Record<string, boolean> = {
+    'managed:user:def-only': true,
+    'managed:user:off-user': false,
+    'managed:user:missing-def': true,
+    'managed:user:blocked-user': true,
+    'managed:builtin:wiki': false,
+    'managed:builtin:blocked-builtin': true
+  }
+  const full = new OpenCodeManagedConnections(
+    { defaults: {}, restricted: new Set(), nativeIds: [] },
+    {},
+    runtime,
+    { global: () => saved },
+    snapshot,
+    initial
+  )
+  expect(full.choices()).toEqual({
+    [userInUsers]: true,
+    [userDefOnly]: true,
+    [userOff]: false,
+    [userMissing]: false,
+    [userUnavailable]: false,
+    [builtinOk]: true,
+    [builtinOff]: false,
+    [builtinUnauth]: false,
+    [builtinUnavailable]: false
+  })
+
+  // Unspecified user absent from users defaults to false even when present in definitions.
+  delete saved['managed:user:def-only']
+  expect(full.choices()[userDefOnly]).toBe(false)
+
+  // Snapshot without definitions falls back to users, and omitted control defaults saved to {}.
+  const usersOnlySnapshot: ManagedMcpSnapshot = {
+    revision: 1,
+    users: { 'in-users': { command: 'u1' } },
+    plugins: new Map([['jira', builtin('jira', true)]])
+  }
+  const noControl = new OpenCodeManagedConnections(
+    { defaults: {}, restricted: new Set(), nativeIds: [] },
+    {},
+    { snapshot: () => usersOnlySnapshot, peek: () => usersOnlySnapshot, acquire: vi.fn() },
+    undefined,
+    usersOnlySnapshot,
+    {
+      identities: new Map([
+        [
+          userInUsers,
+          { kind: 'user', sourceId: 'in-users', name: 'in-users', mentionId: 'in-users' }
+        ],
+        [builtinOk, { kind: 'builtin', sourceId: 'jira', name: 'jira', mentionId: 'jira' }]
+      ]),
+      collisions: new Map()
+    } as unknown as ConstructorParameters<typeof OpenCodeManagedConnections>[5]
+  )
+  expect(noControl.choices()).toEqual({ [userInUsers]: true, [builtinOk]: true })
+
+  // Missing runtime yields false for both user and built-in identities without throwing.
+  const noRuntime = new OpenCodeManagedConnections(
+    { defaults: {}, restricted: new Set(), nativeIds: [] },
+    {},
+    undefined,
+    { global: () => ({ 'managed:user:in-users': true, 'managed:builtin:jira': true }) },
+    undefined,
+    {
+      identities: new Map([
+        [
+          userInUsers,
+          { kind: 'user', sourceId: 'in-users', name: 'in-users', mentionId: 'in-users' }
+        ],
+        [builtinOk, { kind: 'builtin', sourceId: 'jira', name: 'jira', mentionId: 'jira' }]
+      ]),
+      collisions: new Map()
+    } as unknown as ConstructorParameters<typeof OpenCodeManagedConnections>[5]
+  )
+  expect(noRuntime.choices()).toEqual({ [userInUsers]: false, [builtinOk]: false })
+})
+
+it('marks only registered aliases explicitly selected true as required (0339 O2)', () => {
+  const onAlias = managedMcpAlias('builtin', 'jira')
+  const offAlias = managedMcpAlias('builtin', 'wiki')
+  const unsetAlias = managedMcpAlias('user', 'docs')
+  const context = new OpenCodeManagedConnections(
+    { defaults: {}, restricted: new Set(), nativeIds: [] },
+    {},
+    undefined,
+    { global: () => ({ 'managed:builtin:jira': true, 'managed:builtin:wiki': false }) },
+    undefined,
+    {
+      identities: new Map([
+        [onAlias, { kind: 'builtin', sourceId: 'jira', name: 'jira', mentionId: 'jira' }],
+        [offAlias, { kind: 'builtin', sourceId: 'wiki', name: 'wiki', mentionId: 'wiki' }],
+        [unsetAlias, { kind: 'user', sourceId: 'docs', name: 'docs', mentionId: 'docs' }]
+      ]),
+      collisions: new Map()
+    } as unknown as ConstructorParameters<typeof OpenCodeManagedConnections>[5]
+  )
+  expect(context.required(onAlias)).toBe(true)
+  expect(context.required(offAlias)).toBe(false)
+  expect(context.required(unsetAlias)).toBe(false)
+  expect(context.required('unknown-alias')).toBe(false)
+})

@@ -164,13 +164,19 @@
 
 ## [구현자 기입] 구현 보고 (r1)
 
+**판정: IMPL_DONE.** 전체 게이트 PASS(163s/600s) — 보호 시험 1/1 동일 · pair 2/2 통과(실제 OpenCode 1.18.27 CLI 포함) · 핵심 자리 항 변이 36 + 등록 변이 1 = 37/37 전부 red.
+
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | … |
-| 게이트 결과 | `evidence/gate/r1.md` · … |
-| 설계 대비 차이 | … |
-| Product/UX 파생 검토 | … |
-| 발견 | … |
+| 구현 보고 | 시험 3파일(`opencode/v1/managed-connections.test.ts` · `mcp-control.test.ts` · `mcp-connection.test.ts`), 제품 코드 0줄. 보호 시험 `managed-mcp.cli.integration.test.ts` 원본과 바이트 동일(1/1). |
+| 게이트 결과 | [`evidence/gate/r1.md`](evidence/gate/r1.md) · **PASS** · 163s/600s · pair 2/2(UT 21 · AT OpenCode 1.18.27 CLI 1/1 62.9s) · 변이 37/37 red(`O1-swap-kind` + O1 20 · O2 2 · O3a 2 · O3b 4 · O4 8). `Criteria-Met`: `2/2`(R-01 · R-02). |
+| 설계 대비 차이 | 없음 — 제품 코드 무변경. |
+| Product/UX 파생 검토 | 해당 없음 — 시험만 추가했다. |
+| 발견 | 없음(PLAN_GAP 0). 참고: `R1-AT1-opencode`의 `mailTools` 캐시는 `better-sqlite3` Node ABI 바인딩이 필요하다(`app/AGENTS.md` §ABI). |
+
+- 테스트 파일 규칙: `git diff --name-only HEAD`의 테스트 3파일 전부 `unit` 풀(실-git·실제 타이머·자식 프로세스·SQLite 없음 · 호스트 격리 setup 유지) · `check-test-budgets` OK.
+- CI: `npm run typecheck`(node·web·test 0) · `npm run lint`(오류 0 · 기존 경고 19) · 가드 6종(`test-budgets`·`product-naming`·`ui-thread`·`migrations`·`doc-inventory`·`compositor-rules`) 전부 OK. 전체 `ci.yml`은 push 뒤 GitHub Actions 확인.
+- 대상 커밋: `(r1 구현 — 검증자 기입)`
 
 ---
 

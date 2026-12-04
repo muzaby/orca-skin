@@ -157,3 +157,90 @@ it('wakes unsafe admission immediately on activity signals and cleans up aborted
     await rm(root, { recursive: true, force: true })
   }
 })
+
+it('merges unspecified directory defaults, explicit global overrides, and managed choices (0339 O3b)', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'orcinus-orca-mcp-o3b-'))
+  const controller = new AbortController()
+  const states: Record<string, { status: string }> = {
+    fallbackOn: { status: 'disabled' },
+    overrideOff: { status: 'connected' },
+    defaultOff: { status: 'disabled' },
+    managedAlias: { status: 'disabled' }
+  }
+  const connect = vi.fn(async ({ name }: { name: string }) => {
+    states[name] = { status: 'connected' }
+    return {}
+  })
+  const disconnect = vi.fn(async ({ name }: { name: string }) => {
+    states[name] = { status: 'disabled' }
+    return {}
+  })
+  const client = {
+    mcp: {
+      status: vi.fn(async () => ({ data: structuredClone(states) })),
+      connect,
+      disconnect
+    }
+  } as unknown as OpencodeClient
+  const control = new OpenCodeMcpControl(
+    client,
+    root,
+    { global: () => ({ 'mcp:overrideOff': false }) },
+    controller.signal,
+    undefined,
+    { choices: () => ({ managedAlias: true }) },
+    () => true,
+    { fallbackOn: true, overrideOff: true, defaultOff: false }
+  )
+  try {
+    control.activate()
+    await control.pending()
+    await control.reconcileChoices()
+    expect(connect.mock.calls.map(([p]) => p.name).sort()).toEqual(['fallbackOn', 'managedAlias'])
+    expect(disconnect.mock.calls.map(([p]) => p.name)).toEqual(['overrideOff'])
+    const rows = await control.preview([
+      {
+        id: 'fallbackOn',
+        name: 'fallbackOn',
+        kind: 'mcp',
+        enabled: false,
+        canToggle: false,
+        status: 'connected'
+      },
+      {
+        id: 'overrideOff',
+        name: 'overrideOff',
+        kind: 'mcp',
+        enabled: true,
+        canToggle: false,
+        status: 'disabled'
+      },
+      {
+        id: 'defaultOff',
+        name: 'defaultOff',
+        kind: 'mcp',
+        enabled: false,
+        canToggle: false,
+        status: 'disabled'
+      },
+      {
+        id: 'managedAlias',
+        name: 'managedAlias',
+        kind: 'mcp',
+        enabled: false,
+        canToggle: false,
+        status: 'connected'
+      }
+    ])
+    const selectedById = Object.fromEntries(rows.map((r) => [r.id, r.selected]))
+    expect(selectedById).toEqual({
+      fallbackOn: true,
+      overrideOff: false,
+      defaultOff: false,
+      managedAlias: true
+    })
+  } finally {
+    controller.abort()
+    await rm(root, { recursive: true, force: true })
+  }
+})

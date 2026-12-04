@@ -24,7 +24,8 @@ afterEach(async () => {
 function fixture(
   defaults: Record<string, boolean>,
   initialGlobal: Record<string, boolean> = {},
-  managed: Record<string, boolean> = {}
+  managed: Record<string, boolean> = {},
+  extra: { restricted?: Set<string>; required?: (alias: string) => boolean } = {}
 ): {
   control: OpenCodeMcpControl
   states: Record<string, { status: string }>
@@ -69,7 +70,11 @@ function fixture(
     { global: () => global },
     controller.signal,
     cache,
-    { choices: () => managed },
+    {
+      choices: () => managed,
+      ...(extra.required ? { required: extra.required } : {}),
+      ...(extra.restricted ? { restricted: extra.restricted } : {})
+    },
     () => !busy,
     defaults
   )
@@ -256,6 +261,145 @@ it('allows an ordinary message after the bounded wait for an unselected director
       // 0337 D-002: an unselected directory default is not excluded while it connects.
       expect(excluded).toEqual([])
     })
+  } finally {
+    gate.resolve()
+  }
+})
+
+it('treats a managed required alias as a required connection in pending and submit (0339 O3a)', async () => {
+  const f = fixture(
+    {},
+    {},
+    { managed_slow: true },
+    { required: (alias) => alias === 'managed_slow' }
+  )
+  f.states.managed_slow = { status: 'disabled' }
+  const gate = Promise.withResolvers<void>()
+  f.gates.set('managed_slow', gate)
+  try {
+    f.control.activate()
+    await f.control.reconcileChoices()
+    expect(await f.control.pending()).toBe(true)
+    vi.useFakeTimers()
+    const send = vi.fn(async (excluded: readonly string[]) => excluded)
+    const admitted = f.control.submit(controller.signal, send)
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(send).not.toHaveBeenCalled()
+    gate.resolve()
+    await expect(admitted).resolves.toEqual([])
+    expect(send).toHaveBeenCalledOnce()
+  } finally {
+    gate.resolve()
+  }
+})
+
+it('projects preview rows for pending, failed, off, unselected, restricted, and unregistered servers (0339 O4)', async () => {
+  const f = fixture(
+    { pendingSrv: false, failedSrv: false, offSrv: true, unregisteredSrv: false },
+    {
+      'mcp:pendingSrv': true,
+      'mcp:failedSrv': true,
+      'mcp:offSrv': false,
+      'mcp:unregisteredSrv': true
+    },
+    {},
+    { restricted: new Set(['restrictedSrv']) }
+  )
+  f.states.offSrv = { status: 'connected' }
+  delete f.states.unregisteredSrv
+  const gate = Promise.withResolvers<void>()
+  f.gates.set('pendingSrv', gate)
+  f.failures.add('failedSrv')
+  try {
+    f.control.activate()
+    await f.control.reconcileChoices()
+    await vi.waitFor(() => expect(f.requests).toContain('/mcp/failedSrv/connect'))
+    await vi.waitFor(() =>
+      expect(f.control.preview([])).resolves.toEqual(
+        expect.arrayContaining([expect.objectContaining({ id: 'failedSrv', status: 'failed' })])
+      )
+    )
+
+    const rows = await f.control.preview([
+      {
+        id: 'pendingSrv',
+        name: 'pendingSrv',
+        kind: 'mcp',
+        enabled: false,
+        canToggle: true,
+        status: 'disabled'
+      },
+      {
+        id: 'offSrv',
+        name: 'offSrv',
+        kind: 'mcp',
+        enabled: true,
+        canToggle: true,
+        status: 'disabled'
+      },
+      {
+        id: 'normalSrv',
+        name: 'normalSrv',
+        kind: 'mcp',
+        enabled: true,
+        canToggle: true,
+        status: 'connected'
+      },
+      {
+        id: 'restrictedSrv',
+        name: 'restrictedSrv',
+        kind: 'mcp',
+        enabled: true,
+        canToggle: true,
+        status: 'connected'
+      }
+    ])
+    const byId = new Map(rows.map((r) => [r.id, r]))
+    expect(byId.get('pendingSrv')).toMatchObject({
+      selected: true,
+      enabled: true,
+      status: 'pending',
+      canToggle: false
+    })
+    expect(byId.get('pendingSrv')?.controlReason).toBeUndefined()
+
+    expect(byId.get('failedSrv')).toMatchObject({
+      selected: true,
+      enabled: true,
+      status: 'failed',
+      canToggle: false
+    })
+    expect(byId.get('failedSrv')?.controlReason).toBeUndefined()
+
+    expect(byId.get('offSrv')).toMatchObject({
+      selected: false,
+      enabled: false,
+      status: 'disabled',
+      canToggle: false
+    })
+    expect(byId.get('offSrv')?.controlReason).toBeUndefined()
+
+    expect(byId.get('normalSrv')).toMatchObject({
+      enabled: true,
+      status: 'connected',
+      canToggle: false
+    })
+    expect(byId.get('normalSrv')?.selected).toBeUndefined()
+    expect(byId.get('normalSrv')?.controlReason).toBeUndefined()
+
+    expect(byId.get('restrictedSrv')).toMatchObject({
+      canToggle: false
+    })
+    expect(byId.get('restrictedSrv')?.controlReason).toBeTruthy()
+
+    // Unregistered server was omitted from preview() input and must be synthesized with a reason.
+    expect(byId.get('unregisteredSrv')).toMatchObject({
+      selected: true,
+      enabled: true,
+      status: 'disabled',
+      canToggle: false
+    })
+    expect(byId.get('unregisteredSrv')?.controlReason).toBeTruthy()
   } finally {
     gate.resolve()
   }
