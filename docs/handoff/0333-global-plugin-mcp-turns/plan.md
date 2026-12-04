@@ -4,8 +4,8 @@
 | --- | --- |
 | 상태 | plan / **READY** · V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4(§19-D — 새 규칙 전환: `gate.json` · 보호 시험 · 10분 분배 · OpenCode 측 검증은 0339) + ΔV5(§19-E — r3 동치 1건 등록) · 다음 r3.1(게이트 재실행) · AC8 NSIS 설치본 GUI는 사람 실기 |
 | 설계 | Codex · 사용자 요청에 따른 새 핸드오프 |
-| 기준 트리 | `ccr-59ce68d5-h1xutf`의 `28f79eaf` |
-| 추적 | V1 설계 `8fb06d6d` → ΔV1. PR #656의 0333 리뷰 다섯 항목을 §7·§8–11에 반영했다. [리뷰 원문](https://github.com/muzaby/orca-skin/pull/656#issuecomment-7193458574) |
+| 기준 트리 | `ccr-59ce68d5-h1xutf`의 `d4acd234` |
+| 추적 | V1 설계 `534ef35f` → ΔV1. PR #656의 0333 리뷰 다섯 항목을 §7·§8–11에 반영했다. [리뷰 원문](https://github.com/muzaby/orca-skin/pull/656#issuecomment-7193458574) |
 
 ## Part I — Product & UX Contract
 
@@ -483,7 +483,7 @@ D6·AC8의 원래 범위를 유지했다. 이번 턴의 제품 코드·강제 �
 |---|---|
 | 설계 리뷰 | 변경 없음. D7·AC9는 [0337](../0337-mcp-failure-nonblocking/plan.md)이 대체했고 AC8 범위(D6)는 그대로다. |
 | 강제 지점 전수 | 해당 없음 — r1의 §10 E1~E6 구현을 바꾸지 않았다. |
-| 이번 라운드 수정의 잠금 | 해당 없음 — 변이 0. 회귀 재실행: `extension-deployment-service`·Claude `deployer`·`legacy-plugin-copies`·OpenCode `plugin-installation` 4파일 25/25(트리 `43e7abc5`). |
+| 이번 라운드 수정의 잠금 | 해당 없음 — 변이 0. 회귀 재실행: `extension-deployment-service`·Claude `deployer`·`legacy-plugin-copies`·OpenCode `plugin-installation` 4파일 25/25(트리 `3d947848`). |
 | Product/UX 파생 검토 | 해당 없음 — 사용자 관측 변경 0. |
 | 놓친 잠재 문제 + 대응 | 없음. |
 | 구현 보고 | 실행 환경: Linux 컨테이너 · 연결된 컴퓨터 0(`list_computer_folders` 빈 목록). 설치본: GitHub release는 `v0.3.1`(2026-07-16, 0333 이전 트리)뿐이고 release workflow 실행 4건은 모두 그 이전 `main` push다 — 0333 트리의 NSIS 산출물 없음. 자기 판정 `✅ 8 · ⚠️ 1(AC8) · ❌ 0 = 9` 유지. 대상 커밋 `(r1.3 — 검증자 기입)` |

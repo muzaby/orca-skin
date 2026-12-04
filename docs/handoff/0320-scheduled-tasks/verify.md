@@ -9,8 +9,8 @@
 | slug | `0320-scheduled-tasks` |
 | 검증자 | Claude Code |
 | 일자 | 2026-11-16 |
-| 대상 커밋/range | `8c3dbe2^..8eed0a5` — 구현 `3ac26fb`(r1) · `67d2514`(r1.2) · `50a27cd`(r1.3) · `8eed0a5`(r1.4). 코드(`app/`)는 `HEAD`와 `8eed0a5`가 같다(`git diff --stat 8eed0a5 HEAD -- app` 빈 출력) |
-| 구현 전 plan 기준 | 구현 커밋마다 직전 설계 커밋: `d324a9f`(V1) · `9b6685a`(ΔV1) · `9cf2a6c`(ΔV2) · `c7a9b4e`(ΔV3) |
+| 대상 커밋/range | `6fdf053^..aa2d7fc` — 구현 `64b08c4`(r1) · `6c7b400`(r1.2) · `c5cb1a0`(r1.3) · `aa2d7fc`(r1.4). 코드(`app/`)는 `HEAD`와 `aa2d7fc`가 같다(`git diff --stat aa2d7fc HEAD -- app` 빈 출력) |
+| 구현 전 plan 기준 | 구현 커밋마다 직전 설계 커밋: `f69a2bc`(V1) · `2c36949`(ΔV1) · `b52f9d8`(ΔV2) · `2cf354a`(ΔV3) |
 | V mode / 유효 V | `Baseline V: V1` / `V1 + ΔV1 + ΔV2 + ΔV3` |
 | 라운드 | 1 |
 | 상태 | **RETURN_TO_PLAN** |
@@ -22,8 +22,8 @@
 
 ## 0. 기준선 / plan 변경 확인
 
-- 구현 커밋 4개가 `plan.md`를 바꿨다 — 전부 `[구현자 기입]` 추가(`git show --stat`: +138·+92·+91·+86줄). 규범 행(Decision·AC·V node/pair·§10) 변경은 `3ac26fb`의 V1 정정이 아니라 별도 설계 커밋 `d324a9f`에 있다.
-- 기준선이 diff로 성립하는가: **예** — 설계 커밋(`8c3dbe2`·`d324a9f`·`9b6685a`·`9cf2a6c`·`c7a9b4e`)과 구현 커밋이 분리돼 있다.
+- 구현 커밋 4개가 `plan.md`를 바꿨다 — 전부 `[구현자 기입]` 추가(`git show --stat`: +138·+92·+91·+86줄). 규범 행(Decision·AC·V node/pair·§10) 변경은 `64b08c4`의 V1 정정이 아니라 별도 설계 커밋 `f69a2bc`에 있다.
+- 기준선이 diff로 성립하는가: **예** — 설계 커밋(`6fdf053`·`f69a2bc`·`2c36949`·`b52f9d8`·`2cf354a`)과 구현 커밋이 분리돼 있다.
 - Decision Ledger·Product/UX·AC·V·§10: 구현 커밋에서 변경 없음. 채점 기준은 현재 plan의 AC1~AC34.
 - 창 밖 ΔV 새 열거 항목: 해당 없음(1회째).
 
@@ -66,7 +66,7 @@
 
 ## 3. 역방향 탐색
 
-`scan-surface.sh 8c3dbe2^..8eed0a5`:
+`scan-surface.sh 6fdf053^..aa2d7fc`:
 
 | 후보 | 판정 | 귀속 / 근거 |
 |---|---|---|
@@ -166,7 +166,7 @@
 | AC23·AC27·AC31·AC34 | ⚠️ | 사람 실기 |
 
 - **합계 재측정**: `✅ 27 · ⚠️ 4 · ❌ 3 = 총 34` — 자기보고 `30/34`와 불일치(AC14·AC15·AC32가 ❌).
-- **합계 사본 대조**: 커밋 trailer `Criteria-Met: 30/34`(8eed0a5) ↔ 본문 `30/34` 일치, 단 verify가 이를 뒤집는다.
+- **합계 사본 대조**: 커밋 trailer `Criteria-Met: 30/34`(aa2d7fc) ↔ 본문 `30/34` 일치, 단 verify가 이를 뒤집는다.
 
 ### pair별 plan §10 강제 지점 분모
 
@@ -188,10 +188,10 @@
 |---|---|---|
 | 가드 4종 | PASS | migrations(append-only 체크는 `no previous v* tag — skipped`, sync·no-copies ok) · doc-inventory `generated doc ok (9 items, 123 channels)`·prose·links ok · product-naming `OK — 2287파일` · test-budgets `all budget sites scaled` |
 | lint · typecheck | PASS | `eslint .`(`--fix` 없이) `0 errors, 2 warnings`(`Timeline`·`useTranscriptVirtualizer`, 손대지 않은 파일) · `npm run typecheck` 3구성 error 0 |
-| 전체 vitest | PASS(기준선 분리) | 969파일 중 9파일 실패 · 22케이스(전부 `adapters/claude|opencode`·`composer-*`·`session-resources.claude-assembly`). **변경 전 트리 `d324a9f`에서 같은 9파일을 돌려 같은 9파일·22케이스**(차집합 ∅). 환경 원인 = Linux 경로·플랫폼 전용 단언. 이번 변경 파일의 규칙 가드(`[test-pools]`) 실패 0 |
+| 전체 vitest | PASS(기준선 분리) | 969파일 중 9파일 실패 · 22케이스(전부 `adapters/claude|opencode`·`composer-*`·`session-resources.claude-assembly`). **변경 전 트리 `f69a2bc`에서 같은 9파일을 돌려 같은 9파일·22케이스**(차집합 ∅). 환경 원인 = Linux 경로·플랫폼 전용 단언. 이번 변경 파일의 규칙 가드(`[test-pools]`) 실패 0 |
 | 스크립트 테스트 | PASS | `node --test scripts/*.test.mjs` 868/868 |
 | DB 스위트(VP-10) | PASS | `npm rebuild better-sqlite3`로 Node ABI 빌드 후 `scheduled-task-queries.test.ts` 통과(변이 oracle 20케이스 중) |
-| trailer | PASS | `git log -1 --format='%(trailers:only=true)' 8eed0a5` → `Agent·Handoff·Status·Criteria-Met·Criteria-Pending·Verified-By` 파싱 |
+| trailer | PASS | `git log -1 --format='%(trailers:only=true)' aa2d7fc` → `Agent·Handoff·Status·Criteria-Met·Criteria-Pending·Verified-By` 파싱 |
 
 ## 6. 외부 포트 / 문서 계약
 
@@ -231,8 +231,8 @@
 
 - `AGENTS.md`: `app/AGENTS.md`·`app/src/main/AGENTS.md`가 features/infra 행과 "사용자 예약 작업" 절만 추가. 비밀·일회성 정보 없음, 부모-자식 충돌 없음, 새 `AGENTS.md` 없음.
 - INDEX: 이번 턴에 `verify/RETURN_TO_PLAN`·다음 주체 `Claude`(설계)·라운드 2로 갱신한다. 비고 5줄 이내.
-- 대상 커밋 좌표: `git cat-file -t` — `3ac26fb`·`67d2514`·`50a27cd`·`8eed0a5`·`8c3dbe2`·`d324a9f`·`9b6685a`·`9cf2a6c`·`c7a9b4e` 전부 `commit`. **`main` 조상 여부는 확인하지 못했다** — 이 clone에 `origin/main` 참조가 없고(`git branch -a`: `feat/0320-scheduled-tasks`·`ccr-562e99bf-c0gy6r`뿐) 해당 커밋은 두 브랜치에만 있다. 좌표는 브랜치 해시이고 병합(rebase) 뒤 교정이 필요하다.
-- trailer: 4개 구현 커밋 모두 허용값. `8eed0a5`는 파싱 확인. 본문은 `Co-Authored-By: Claude Opus 5.5` 줄을 같은 trailer 블록에 둔다.
+- 대상 커밋 좌표: `git cat-file -t` — `64b08c4`·`6c7b400`·`c5cb1a0`·`aa2d7fc`·`6fdf053`·`f69a2bc`·`2c36949`·`b52f9d8`·`2cf354a` 전부 `commit`. **`main` 조상 여부는 확인하지 못했다** — 이 clone에 `origin/main` 참조가 없고(`git branch -a`: `feat/0320-scheduled-tasks`·`ccr-562e99bf-c0gy6r`뿐) 해당 커밋은 두 브랜치에만 있다. 좌표는 브랜치 해시이고 병합(rebase) 뒤 교정이 필요하다.
+- trailer: 4개 구현 커밋 모두 허용값. `aa2d7fc`는 파싱 확인. 본문은 `Co-Authored-By: Claude Opus 5.5` 줄을 같은 trailer 블록에 둔다.
 - 구현자 `[구현자 기입]` 7필드: r1·r1.2·r1.3·r1.4 각각 설계 리뷰·강제 지점 전수·이번 라운드 수정의 잠금(sweep 포함)·Product/UX 파생 검토·놓친 잠재 문제·구현 보고·Review Signals 존재. 강제 지점 표는 ΔV pair에서 `0`이라 자리 행이 없다(§10이 0자리).
 
 ## 12. 구현자 코멘트 / 선조치 경계
@@ -289,7 +289,7 @@
 | 항목 | 값 |
 |---|---|
 | 상태 | **RETURN_TO_PLAN** — 막는 이행·현재 결함 0, 신규 확장 후보 4건(E4~E7)이 창 안(2회째)이라 `PLAN_GAP` |
-| 대상 | 구현 `81146d7`(r2) — 기준선 `ebfdf37`(ΔV4 설계, 설계·구현 커밋 분리). `git diff --stat 8eed0a5 81146d7` = 12파일. 검증 트리는 `345be89`(0322 트레이, 이 handoff 파일과 교집합 0) |
+| 대상 | 구현 `04d9d69`(r2) — 기준선 `129f0e4`(ΔV4 설계, 설계·구현 커밋 분리). `git diff --stat aa2d7fc 04d9d69` = 12파일. 검증 트리는 `9982b5b`(0322 트레이, 이 handoff 파일과 교집합 0) |
 | 유효 V | `V1 + ΔV1~ΔV4` |
 | 확장 창 | verify 2회째 — 창 안. 이번 설계 턴이 열거를 늘릴 수 있는 **마지막** 턴(plan 동결, `docs/handoff/AGENTS.md` §판정 범위) |
 | 독립 축(⑥) | ① 실제 프로세스 6형태(A1~A6) ② ΔV1·ΔV2 path edge 변이 35(r1 보류분) ③ `shell-runner.ts` diff 자리 변이 18(규칙 칸 분기 sweep) |
@@ -371,20 +371,20 @@
 
 - **합계 재측정**: `✅ 31 · ⚠️ 4 · ❌ 0 = 총 35` — 구현 보고·trailer `31/35`와 일치. ⚠️ = AC23·27·31·34(사람 실기).
 
-## 5. gate (r2) — 검증 트리 `345be89`
+## 5. gate (r2) — 검증 트리 `9982b5b`
 
 | Gate | 결과 | 관측 |
 |---|---|---|
 | 가드 4종 | PASS | migrations(`no previous v* tag` skip) · doc-inventory `9 items, 123 channels`·prose·links ok · product-naming `OK — 2290파일` · test-budgets `18 real-git suites ok` |
 | lint · typecheck | PASS | `eslint .`(`--fix` 없음) 0 errors · 2 warnings(손대지 않은 2파일) · `tsc` 3구성 error TS 0 |
-| 전체 vitest(필터 없음, Node ABI) | PASS(기준선 분리) | 971파일 중 9 fail · 958 pass · 4 skip / 9220케이스 중 22 fail · 9186 pass. 실패 9파일 = r1이 `d324a9f`에서 잰 기준선과 동일(`adapters/claude/*` 3 · `adapters/opencode/v1/*` 3 · `composer-catalog` · `composer-preparation-service` · `session-resources.claude-assembly`), 이번 diff 파일과 교집합 0, 환경 원인 = Linux 경로 전용 단언. `[test-pools]` 0건 |
+| 전체 vitest(필터 없음, Node ABI) | PASS(기준선 분리) | 971파일 중 9 fail · 958 pass · 4 skip / 9220케이스 중 22 fail · 9186 pass. 실패 9파일 = r1이 `f69a2bc`에서 잰 기준선과 동일(`adapters/claude/*` 3 · `adapters/opencode/v1/*` 3 · `composer-catalog` · `composer-preparation-service` · `session-resources.claude-assembly`), 이번 diff 파일과 교집합 0, 환경 원인 = Linux 경로 전용 단언. `[test-pools]` 0건 |
 | `node --test scripts/*.test.mjs` | PASS | 868/868 |
 | io 풀 | PASS | `shell-runner.process.test.ts`(실제 `/bin/sh`) 포함 통과 — `npm ci`+`npm rebuild better-sqlite3`로 Node ABI 빌드 |
-| trailer | PASS | `git log -1 --format='%(trailers:only=true)' 81146d7` → `Agent·Handoff·Status·Criteria-Met·Criteria-Pending·Verified-By` 파싱 |
+| trailer | PASS | `git log -1 --format='%(trailers:only=true)' 04d9d69` → `Agent·Handoff·Status·Criteria-Met·Criteria-Pending·Verified-By` 파싱 |
 
 ## 6. Repository operation checks (r2)
 
-- 대상 커밋: `81146d7` `git cat-file -t` = `commit`. **`main` 조상 여부는 확인하지 못했다** — 이 clone에 `origin/main`이 없다(`git merge-base --is-ancestor`가 `Not a valid object name origin/main`). 좌표는 브랜치 해시(`feat/0320-scheduled-tasks`·`ccr-…`)다.
+- 대상 커밋: `04d9d69` `git cat-file -t` = `commit`. **`main` 조상 여부는 확인하지 못했다** — 이 clone에 `origin/main`이 없다(`git merge-base --is-ancestor`가 `Not a valid object name origin/main`). 좌표는 브랜치 해시(`feat/0320-scheduled-tasks`·`ccr-…`)다.
 - `docs/arch/backend/security.md` 1줄(셸과 자손 종료) 갱신 — 현재 상태 서술, 이력 표기 없음.
 - `[구현자 기입] (r2)` 7필드 존재, 강제 지점 표는 pair별 §10 자리 전부와 `남긴 곳` 포함.
 - INDEX 행 갱신: `verify/RETURN_TO_PLAN`·다음 주체 Claude(설계)·라운드 3. 비고 5줄 이내.
@@ -433,7 +433,7 @@
 | 항목 | 값 |
 |---|---|
 | 상태 | **PASS (기계 범위)** — 이행·현재 결함 0 · 창 밖(3회째)이라 확장 후보는 `NEXT_HANDOFF`. AC23·27·31·34는 사람 실기 |
-| 대상 | 구현 `f9c5ac0`(r3, 테스트 7파일·prod 0) — 기준선 `55a9a0f`(ΔV5 설계, 설계·구현 분리 커밋). `git diff --stat 55a9a0f..f9c5ac0 -- app` = 7파일 |
+| 대상 | 구현 `88b24bd`(r3, 테스트 7파일·prod 0) — 기준선 `57f92ae`(ΔV5 설계, 설계·구현 분리 커밋). `git diff --stat 57f92ae..88b24bd -- app` = 7파일 |
 | 유효 V | `V1 + ΔV1~ΔV5` |
 | 확장 창 | verify 3회째 — **창 밖**. 새 열거 출처 확인: ΔV5는 r2 확장 후보 채택(출처 = 사용자 결정 아님·plan 정합) — 이번 verify가 새 열거를 판정에 쓰지 않는다 |
 | 독립 축(⑥) | 구현자 47행과 다른 형태의 변이 37행(인자 비움 대신 값 대체·`busy` 가드·win32 pid 없음·사전 abort·실제 `Q1b` 조건) |
@@ -441,7 +441,7 @@
 
 ## 1. plan validity · 기준선
 
-- `git diff 55a9a0f..f9c5ac0 -- docs/handoff/0320-scheduled-tasks/plan.md` 변경은 `[구현자 기입] (r3)` 추가뿐 — AC·Decision·§10 규범 행 변경 0.
+- `git diff 57f92ae..88b24bd -- docs/handoff/0320-scheduled-tasks/plan.md` 변경은 `[구현자 기입] (r3)` 추가뿐 — AC·Decision·§10 규범 행 변경 0.
 - EP-10(19자리)·EP-11(5)·EP-12(4+5)·EP-13(8) 자리 검색 재실행 → 22(=19+3)·5·4+5·9(=8+1)줄, 목록과 차집합 ∅. `PLAN_GAP` 0.
 - 구현 보고 "win32 테스트는 unit 풀"(§24와 다름): `app/AGENTS.md` exe 대체 규칙과 맞고 규범 행 영향 0 — 수용.
 
@@ -480,7 +480,7 @@ M3·M4·M5·M8·T1~T4·Q2~Q5·M10·M11·M7·N6·O6·S1(두 자리)·S2·S4·S6·
 
 - 합계 재측정: ✅ 35 · ⚠️ 4 · ❌ 0 = 총 39 — 구현 보고·trailer `35/39`와 일치. ⚠️ = AC23·27·31·34.
 
-## 5. gate (r3) — 검증 트리 `f9c5ac0`
+## 5. gate (r3) — 검증 트리 `88b24bd`
 
 | Gate | 관측 |
 |---|---|
@@ -492,8 +492,8 @@ M3·M4·M5·M8·T1~T4·Q2~Q5·M10·M11·M7·N6·O6·S1(두 자리)·S2·S4·S6·
 
 ## 6. Repository operation checks (r3)
 
-- trailer: `git log -1 --format='%(trailers:only=true)' f9c5ac0` → `Agent·Handoff·Status·Criteria-Met·Criteria-Pending·Verified-By` 파싱.
-- `f9c5ac0` `git cat-file -t` = commit. **`origin/main` 조상 아님**(`merge-base --is-ancestor` 실패) — 브랜치 `ccr-7a11a678-uq140g` 해시, `main` 병합 전.
+- trailer: `git log -1 --format='%(trailers:only=true)' 88b24bd` → `Agent·Handoff·Status·Criteria-Met·Criteria-Pending·Verified-By` 파싱.
+- `88b24bd` `git cat-file -t` = commit. **`origin/main` 조상 아님**(`merge-base --is-ancestor` 실패) — 브랜치 `ccr-7a11a678-uq140g` 해시, `main` 병합 전.
 - `[구현자 기입] (r3)` 7필드 존재, 강제 지점 표는 자리 전부(41/41)와 `남긴 곳` 포함. prod·AGENTS.md 변경 0.
 
 ## 7. Finding disposition (r3)

@@ -13,8 +13,8 @@
 | slug | `0336-auto-update-setting` |
 | 검증자 | Claude Code |
 | 일자 | 2026-11-30 |
-| 대상 커밋/range | `5d1c24ee..0161c300`(r1 구현 1커밋). gate는 브랜치 HEAD `197f02da`(0335·0337 포함)에서 실행 — 모두 PR 브랜치 해시, `origin/main` 조상 아님 |
-| 구현 전 plan 기준 | V1 `7ae1726e` · V1 rev.2 `5d1c24ee` |
+| 대상 커밋/range | `5e8a65a7..b43ffad2`(r1 구현 1커밋). gate는 브랜치 HEAD `2a7f2cd5`(0335·0337 포함)에서 실행 — 모두 PR 브랜치 해시, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | V1 `e7c5e3b1` · V1 rev.2 `5e8a65a7` |
 | V mode / 유효 V | `Baseline V` / `V1`(rev.2) |
 | 라운드 | 1 → 2 |
 | 상태 | RETURN_TO_PLAN |
@@ -27,9 +27,9 @@
 
 ## 0. 기준선 / plan 변경 확인
 
-- 구현 커밋 `0161c300`의 `plan.md` 변경은 `[구현자 기입]` 절뿐이다(`git diff -U0 5d1c24ee 0161c300` 헝크 10개 모두 487행 이후). 기준선 성립.
+- 구현 커밋 `b43ffad2`의 `plan.md` 변경은 `[구현자 기입]` 절뿐이다(`git diff -U0 5e8a65a7 b43ffad2` 헝크 10개 모두 487행 이후). 기준선 성립.
 - Decision·Product/UX·AC·V·§10 변경: 없음. 채점은 rev.2 원문.
-- 설계 커밋 `5d1c24ee`(`Status: designed`)가 `useUpdateCheckSetting.ts → useAutoUpdateSetting.ts` 파일 이동(내용 0줄)을 함께 담았다 — 설계 커밋에 구현 산출을 넣지 않는 규칙(root `AGENTS.md`)과 어긋난다. 이력이라 고칠 수 없다(D-4, 비귀속 기록).
+- 설계 커밋 `5e8a65a7`(`Status: designed`)가 `useUpdateCheckSetting.ts → useAutoUpdateSetting.ts` 파일 이동(내용 0줄)을 함께 담았다 — 설계 커밋에 구현 산출을 넣지 않는 규칙(root `AGENTS.md`)과 어긋난다. 이력이라 고칠 수 없다(D-4, 비귀속 기록).
 
 ### Plan validity
 
@@ -75,7 +75,7 @@
 
 ## 3. 역방향 탐색
 
-`bash .agents/skills/handoff-verify/scripts/scan-surface.sh 5d1c24ee..0161c300`의 후보를 읽었다. 2) 테스트 전용 후보 중 0336 것 `BOOT_UPDATE_DECISION_TIMEOUT_MS`·`UpdateBootGatePort`는 같은 파일 안 production 사용(스캐너는 다른 파일만 센다)이라 오탐이다.
+`bash .agents/skills/handoff-verify/scripts/scan-surface.sh 5e8a65a7..b43ffad2`의 후보를 읽었다. 2) 테스트 전용 후보 중 0336 것 `BOOT_UPDATE_DECISION_TIMEOUT_MS`·`UpdateBootGatePort`는 같은 파일 안 production 사용(스캐너는 다른 파일만 센다)이라 오탐이다.
 
 | 후보 | 판정 | 근거 |
 |---|---|---|
@@ -138,7 +138,7 @@
 
 ### 현재 변경의 운영 gate
 
-브랜치 HEAD `197f02da`에서 실행(0335·0337 변경 포함 — 세 handoff 공용).
+브랜치 HEAD `2a7f2cd5`에서 실행(0335·0337 변경 포함 — 세 handoff 공용).
 
 | Gate | 결과 | 관측 |
 |---|---|---|
@@ -147,7 +147,7 @@
 | `npm run typecheck` | PASS | 3분할 출력 오류 0 |
 | `vitest run`(필터 없음) | PASS(기준선 분리) | 1,200파일 중 1 failed · 1,195 passed · 4 skipped / 11,386케이스 중 8 failed — 전부 `claude-input.cli.integration.test.ts`: `--dangerously-skip-permissions cannot be used with root/sudo privileges`(실행 uid 0). 그 파일은 `17377100..HEAD`에서 바뀌지 않았다(`git log` 0) — 환경 원인 |
 | `node --test scripts/*.test.mjs` · 빌드·스모크 | §9 | 0335 verify와 공용 실행 |
-| message-bus | PASS | `git log -1 --format='%(trailers:only=true)' 0161c300` → Agent·Handoff·Status·Criteria-Met·Criteria-Pending·Verified-By·Co-Authored-By·Claude-Session |
+| message-bus | PASS | `git log -1 --format='%(trailers:only=true)' b43ffad2` → Agent·Handoff·Status·Criteria-Met·Criteria-Pending·Verified-By·Co-Authored-By·Claude-Session |
 
 ## 7. 숫자 재측정
 
@@ -168,7 +168,7 @@
 
 ## 11. Repository operation checks
 
-- INDEX: 상태 `IMPL_DONE` · 다음 주체 `Claude (verify 1)` 하나 · 대상 커밋 자리표시자 → 이번에 `7ae1726e`·`5d1c24ee`(설계) · `0161c300`(r1) 기입(모두 PR 브랜치 해시, `main` 미병합).
+- INDEX: 상태 `IMPL_DONE` · 다음 주체 `Claude (verify 1)` 하나 · 대상 커밋 자리표시자 → 이번에 `e7c5e3b1`·`5e8a65a7`(설계) · `b43ffad2`(r1) 기입(모두 PR 브랜치 해시, `main` 미병합).
 - `[구현자 기입]` 7필드: 설계 리뷰 · 강제 지점 전수 · 잠금(sweep 65행) · Product/UX · 놓친 잠재 문제 · 구현 보고 · Review Signals — 전부 있음.
 - trailer 파싱: 위 표. 인용 해시 `cat-file -t` = commit.
 
@@ -179,7 +179,7 @@
 | D-1 | §10 자리 목록이 검색 출력과 다르다 — EP-01(미분류 6, 운반 `GeneralTab.tsx:276·277` · rollback 술어 밖) · EP-09(검색이 보임 집합 상수를 못 찾음) | plan 내부 불일치(검색 출력↔§10 목록) | PLAN_GAP | 설계자가 EP-01·EP-09 검색·목록 고정(oracle은 V04·V05·H01~H04가 이미 잡는다) |
 | D-2 | 다운로드 중 `hostsFailed()`로 열린 뒤 다운로드가 끝나면 설치를 부르지 않는 가드(`update-boot-gate.ts:127`)가 잠기지 않았다(B08h) | 확장 — B12 칸은 결과 `open`만 적고 "열린 뒤 설치 0"을 적지 않는다 | PLAN_GAP(창 안) | 설계자: B12 칸에 "설치 중 호스트 실패 뒤 다운로드 완료 → 설치 0" 채택 또는 경계 |
 | D-3 | 설치 포트 예외를 `internal-error`로 바꾸는 catch(`:142-147`)가 잠기지 않았다(B11b) — 예외면 게이트가 `installing`에 남는다 | 확장 — 가정 입력(컨트롤러 `quitAndInstall`은 catch 안에서 결과를 돌려준다) | PLAN_GAP(창 안) | 설계자: B11 칸에 "설치 예외" 입력 채택 또는 경계 |
-| D-4 | 설계 커밋 `5d1c24ee`에 파일 이동 1건 | 비귀속(이력) | NON_BLOCKING | 기록 |
+| D-4 | 설계 커밋 `5e8a65a7`에 파일 이동 1건 | 비귀속(이력) | NON_BLOCKING | 기록 |
 
 ### 발견 원장 — verify 1
 
@@ -220,8 +220,8 @@
 | 항목 | 값 |
 |---|---|
 | 일자 | 2026-12-01 |
-| 대상 커밋/range | ΔV1 설계 `3e553783` · r2 구현 `cf5990d7`(테스트 1파일). gate는 브랜치 HEAD `db2ac8cb`(0332·0333·0335·0337 포함)에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
-| 구현 전 plan 기준 | V1 rev.2 `5d1c24ee` + ΔV1 `3e553783` |
+| 대상 커밋/range | ΔV1 설계 `032a2237` · r2 구현 `c84ff871`(테스트 1파일). gate는 브랜치 HEAD `d1b7e193`(0332·0333·0335·0337 포함)에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | V1 rev.2 `5e8a65a7` + ΔV1 `032a2237` |
 | V mode / 유효 V | `Baseline V` + `Delta V` / `V1(rev.2) + ΔV1` |
 | 라운드 | 2 |
 | 상태 | PASS(기계 범위) |
@@ -234,8 +234,8 @@
 
 ### 0. 기준선 / plan validity
 
-- r2 커밋 `cf5990d7`의 `plan.md` 변경은 `[구현자 기입] r2` 절 추가뿐이다(`git diff -U0 3e553783 cf5990d7` 헝크 1개, 637행부터 41줄). Decision·AC·V·§10은 설계 커밋 `3e553783`만 바꿨다 — 기준선 성립.
-- 0336 production 파일(`update-boot-gate.ts`·`updater.ts`·설정 훅·`GeneralTab.tsx`·`protocol.ts`·`settings-store.ts`·호스트 준비 메시지·업데이트 store·`RootGate.tsx`)은 `0161c300..HEAD`에서 바뀌지 않았다(`git diff --stat` 0).
+- r2 커밋 `c84ff871`의 `plan.md` 변경은 `[구현자 기입] r2` 절 추가뿐이다(`git diff -U0 032a2237 c84ff871` 헝크 1개, 637행부터 41줄). Decision·AC·V·§10은 설계 커밋 `032a2237`만 바꿨다 — 기준선 성립.
+- 0336 production 파일(`update-boot-gate.ts`·`updater.ts`·설정 훅·`GeneralTab.tsx`·`protocol.ts`·`settings-store.ts`·호스트 준비 메시지·업데이트 store·`RootGate.tsx`)은 `b43ffad2..HEAD`에서 바뀌지 않았다(`git diff --stat` 0).
 - §10 자리 검색 6종을 `site_census.mjs`로 다시 돌렸다 — EP-01′ 미분류 0(검색 10줄 · 목록 6 · 제외 2) · EP-02′ 0 · EP-03′ 0(제외 `bootstrap.ts:487`·`types.ts:1`) · EP-06′ 0 · EP-08′ 0 · EP-09′ 0. census가 EP-08′ `updater.ts:293`·`RootGate.tsx:44`를 `comment`로 분류해 "참고"로 냈지만 두 줄은 실제 운반 줄(`a.boot === b.boot` · `updateBoot: update.boot`)이고 목록에 있다 — 목록 쪽이 맞다.
 - D-1(검색↔목록)은 위 census로 닫혔다. D-2·D-3은 B12′·B11′로 채택됐다.
 
@@ -266,11 +266,11 @@
 | VP-05 · VP-10 | NOT_REQUIRED(ΔV1) — verify 1 판정 유지 | 이번 gate에서 회귀 없음 |
 | VP-11 (R-19) | 사람 실기 대기 | AC19 |
 
-- AC: `✅ 18 · ⚠️ 1 · ❌ 0 = 19` — 커밋 `cf5990d7` `Criteria-Met: 18/19` · INDEX `✅18·⚠️1` 일치.
+- AC: `✅ 18 · ⚠️ 1 · ❌ 0 = 19` — 커밋 `c84ff871` `Criteria-Met: 18/19` · INDEX `✅18·⚠️1` 일치.
 
 ### 3. 현재 변경의 운영 gate
 
-[0335 verify 2 §gate](../0335-compositor-scroll/verify.md)와 같은 HEAD `db2ac8cb` 실행(네 handoff 공용, 변이 실행과 겹치지 않게 다시 돌림).
+[0335 verify 2 §gate](../0335-compositor-scroll/verify.md)와 같은 HEAD `d1b7e193` 실행(네 handoff 공용, 변이 실행과 겹치지 않게 다시 돌림).
 
 | Gate | 결과 | 관측 |
 |---|---|---|
@@ -285,8 +285,8 @@
 
 ### 4. Repository operation checks
 
-- INDEX 대상 커밋: ΔV1 `3e553783` · r2 `cf5990d7` 기입(PR 브랜치 해시). `[구현자 기입] r2` 7필드 모두 있다.
-- trailer: `git log -1 --format='%(trailers:only=true)' cf5990d7` → Agent·Handoff·Status·Criteria-Met·Criteria-Pending·Verified-By·Co-Authored-By·Claude-Session. `3e553783` → Agent·Handoff·Status(designed)·Co-Authored-By·Claude-Session.
+- INDEX 대상 커밋: ΔV1 `032a2237` · r2 `c84ff871` 기입(PR 브랜치 해시). `[구현자 기입] r2` 7필드 모두 있다.
+- trailer: `git log -1 --format='%(trailers:only=true)' c84ff871` → Agent·Handoff·Status·Criteria-Met·Criteria-Pending·Verified-By·Co-Authored-By·Claude-Session. `032a2237` → Agent·Handoff·Status(designed)·Co-Authored-By·Claude-Session.
 - 이번 verify가 남긴 잔여물: 독립 축 테스트 파일은 실행 뒤 지웠다.
 
 ### 발견 원장 — verify 2

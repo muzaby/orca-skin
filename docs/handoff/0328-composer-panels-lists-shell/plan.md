@@ -11,8 +11,8 @@ rev 4 · PR #640 0328 피드백을 반영했다. 기준 트리를 `c7d2adf2`로 
 | 항목 | 값 |
 |---|---|
 | slug / 날짜 | `0328-composer-panels-lists-shell` / 2026-11-20 |
-| 기준 트리 | `c7d2adf2` — PR #640 head(0326 verify 7 PASS · 0327 verify 5 PASS 기계 범위). rev 1~3의 `62125eaa`는 공유 브랜치에 없어 좌표가 아니다(§8-A A1) |
-| V mode / 기준 V / 이번·유효 revision | Baseline V1 rev 5(`7663064`) + ΔV1 (READY). 0325 A·0326 B·0327 C는 별도 V이고 여기서는 그 AC를 REGRESSION pair(VP-24·VP-26·VP-27)로만 다시 닫는다 |
+| 기준 트리 | `c7d2adf2` — PR #640 head(0326 verify 7 PASS · 0327 verify 5 PASS 기계 범위). rev 1~3의 `0641916a`는 공유 브랜치에 없어 좌표가 아니다(§8-A A1) |
+| V mode / 기준 V / 이번·유효 revision | Baseline V1 rev 5(`2037873`) + ΔV1 (READY). 0325 A·0326 B·0327 C는 별도 V이고 여기서는 그 AC를 REGRESSION pair(VP-24·VP-26·VP-27)로만 다시 닫는다 |
 | 다음 주체 | 사람 · verify 2회째 PASS(기계 범위). Windows 설치본·IME 실측은 0330 인계, `--host` 측정 재생은 Electron 헤더를 받을 수 있는 환경에서. |
 | 입력 | [0325 계획 §6-C·D](../0325-ui-responsiveness-followup/plan.md) · [원 요청서 T20~T33와 셸](../0325-ui-responsiveness-followup/input/0324-agent-requests.ko.md) · [실행 위치 감사](../0325-ui-responsiveness-followup/input/0324-audit.ko.md) · [0327 공통 워커 계약](../0327-worker-protocol-visible-views/plan.md) · [PR #640 0328 피드백](https://github.com/muzaby/orca-skin/pull/640#issuecomment-7122563525) |
 
@@ -182,7 +182,7 @@ R-n/AT-n ↔ VP-n(n = 1·3~12)은 §7 각 행이고 모두 NEW/REQUIRED다. AC2a
 
 | ID | 대상 / 검색 | N | 의미 |
 |---|---|---|---|
-| A1 | `git cat-file -t 62125eaa` (`origin/main` depth 300 · PR 브랜치 depth 451 fetch 후) | fatal | rev 1~3 기준 좌표는 공유 브랜치에 없다. 설계 커밋 `c72bcaf`의 부모는 `3271121` |
+| A1 | `git cat-file -t 0641916a` (`origin/main` depth 300 · PR 브랜치 depth 451 fetch 후) | fatal | rev 1~3 기준 좌표는 공유 브랜치에 없다. 설계 커밋 `c72bcaf`의 부모는 `3271121` |
 | A2 | `git diff --numstat 3271121 HEAD -- <§18 D 영향 파일>` | 43파일 중 0 변경 | 0327 구현은 D 파일을 건드리지 않았다. 0327 변경 106파일은 compute·diff·가상 행이다 |
 | A3 | §8 인용 줄 12곳(`misc.ts:88` · `adapter.ts:410` · `AutoGrowTextarea.tsx:29` · `PlanCommentPopover.tsx:60` · `index.ts:194,244,481` · `file-transport.ts:66` · `customProvider.ts:23` · `ComposerInputController.tsx:230–235` · `ipc.ts:62` · `files.ts:93–96`) | 12/12 일치 | 줄 번호 갱신 불필요 |
 | A4 | `composerSubmit.ts:42-43` | 1 | `await buildAttachmentViews(items)` 뒤에 `onSend` — 썸네일 5장이 끝나야 송신·초안 clear |

@@ -8,8 +8,8 @@
 
 | 항목 | 값 |
 |---|---|
-| 대상 커밋/range | `1a109284..b5101150`. production 1파일(`send.ts` +1/−1 — r4 분류식 제거), 테스트 2파일(`send.busy.test.ts` · `history-search.test.ts` 신규 3사례), plan·INDEX·`evidence/r5-history.json`. r5 구현 커밋 `b5101150` — 브랜치 `ccr-ca3d795a-2t0cmj`, `origin/main` 조상 아님 |
-| 구현 전 plan 기준 | `1a109284`(V1 rev 5 + ΔV1~ΔV7). `b5101150`의 plan diff는 머리말·메타 2행·`[구현자 기입] r5` 7절·G4·D20 상태 칸뿐 — Decision·AC·V·§10 변경 0 |
+| 대상 커밋/range | `19cb7e94..df92cddd`. production 1파일(`send.ts` +1/−1 — r4 분류식 제거), 테스트 2파일(`send.busy.test.ts` · `history-search.test.ts` 신규 3사례), plan·INDEX·`evidence/r5-history.json`. r5 구현 커밋 `df92cddd` — 브랜치 `ccr-ca3d795a-2t0cmj`, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | `19cb7e94`(V1 rev 5 + ΔV1~ΔV7). `df92cddd`의 plan diff는 머리말·메타 2행·`[구현자 기입] r5` 7절·G4·D20 상태 칸뿐 — Decision·AC·V·§10 변경 0 |
 | V mode / 유효 V | Baseline V V1 rev 5 + ΔV1~ΔV7 |
 | 라운드 | 5 |
 | 확장 창 | verify 5회째 — **창 밖**. ΔV7은 verify 4 PLAN_GAP 정정이라 창을 다시 열지 않는다. ΔV7 새 열거 항목(Q15″ · 선택 변이 V7-a)의 출처는 plan 내부 정합(G4) — 출처 없는 항목 0 |
@@ -25,7 +25,7 @@
 
 | 검사 | 판정 | 근거 |
 |---|---|---|
-| 구현 커밋의 plan 변경 | 규범 행 변경 0 | `git diff 1a109284 b5101150 -- …/plan.md` hunk는 머리말·메타·`[구현자 기입] r5`·G4·D20 상태 칸 |
+| 구현 커밋의 plan 변경 | 규범 행 변경 0 | `git diff 19cb7e94 df92cddd -- …/plan.md` hunk는 머리말·메타·`[구현자 기입] r5`·G4·D20 상태 칸 |
 | Q15″ ↔ 규칙 칸 | 일치 | 규칙 “§22-E 형제 그대로” ↔ Q15″ (i) `schema_validation_error` + 문구. `send.ts:192`(뒤 검사)는 같은 분류에 다른 문구 “대화의 작업 종류가 올바르지 않거나…” |
 | EP10″ census(§26-E 명령) | 유효 — 검색 41줄 · 운반 28 · 목록 28 · 제외 1 · 미분류 0 · 목록만 0 | r5는 `send.ts:99`를 제자리에서 바꿔 줄 이동 0. §25-E의 옛 EP10′ 명령은 미분류 6(줄 +3 전 좌표)이라 ΔV7이 대체한 그대로다 |
 | EP6 ⑦″ · EP7 ⑥″ · EP3 ⑤′ census(§25-E) | 유효 — 16줄·운반 11 · 10줄·운반 8 · 5줄·운반 2, 모두 미분류 0 | 렌더러 production 변경 0 |
@@ -54,7 +54,7 @@ production 변경이 1줄이라 직접 봤다. `forkSource` 소비처 1곳(`:84`
 
 ## 4. 증거 재측정 (verify 5)
 
-oracle: main = `adapters/claude`·`app/chat-turn`·`app/native-history.test.ts` 120파일(기준선 red 플러그인 3파일 제외, 무변이 1,352건 green) · 렌더러 = `vitest run src/renderer/src/features/chat src/renderer/src/app`(무변이 426파일·3,496건 green). 줄 번호는 `b5101150` 트리 기준이다.
+oracle: main = `adapters/claude`·`app/chat-turn`·`app/native-history.test.ts` 120파일(기준선 red 플러그인 3파일 제외, 무변이 1,352건 green) · 렌더러 = `vitest run src/renderer/src/features/chat src/renderer/src/app`(무변이 426파일·3,496건 green). 줄 번호는 `df92cddd` 트리 기준이다.
 
 - **이전 실패 먼저**: G4 — V7-a red(1 failed, Q15″ (i)). D20 — B5·B6·B7 각각 1 red(r5 신규 사례 (iii)·(iv)·(v)).
 - **①** ΔV7 등록 변이 V7-a · R5 · R6 · W1 red.
@@ -134,9 +134,9 @@ AC10(Windows 설치본 S-E1~S-E5)만 사람 몫이다(0330). 나머지는 위 �
 
 ## 9. Repository operation checks (verify 5)
 
-- trailer: `git log -1 --format='%(trailers:only=true)' b5101150`가 `Agent: codex`·`Handoff`·`Status: implemented`·`Criteria-Met: 11/12`·`Criteria-Pending: AC10 …`·`Verified-By: pending`을 돌려준다. 본문 ✅ 11 · ⚠️ 1 = 12와 같다.
+- trailer: `git log -1 --format='%(trailers:only=true)' df92cddd`가 `Agent: codex`·`Handoff`·`Status: implemented`·`Criteria-Met: 11/12`·`Criteria-Pending: AC10 …`·`Verified-By: pending`을 돌려준다. 본문 ✅ 11 · ⚠️ 1 = 12와 같다.
 - `[구현자 기입] r5` 일곱 필드: 7/7. 강제 지점 표는 VP-18·VP-13·VP-03을 담았고 `남긴 곳` 0 — 이번 재측정과 같다.
-- 대상 커밋 좌표: `b5101150`·`1a109284`·`4fea120d`는 `git cat-file -t` = commit, `origin/main` 조상 아님(브랜치 미병합). INDEX에 브랜치 해시로 적는다.
+- 대상 커밋 좌표: `df92cddd`·`19cb7e94`·`6fa8f683`는 `git cat-file -t` = commit, `origin/main` 조상 아님(브랜치 미병합). INDEX에 브랜치 해시로 적는다.
 - 테스트 소스 규칙: 수정한 테스트 2파일 — `check-test-budgets` 통과 · `[test-pools]` 가드(전체 Vitest 실행 중) 위반 0.
 - INDEX 행: 구현자가 `impl/IMPL_DONE`·다음 Claude로 바꿨다. 이 커밋에서 `verify/PASS (기계 범위)`·다음 사람(AC10 → 0330)으로 고친다 — 0324~0328의 기계 범위 PASS 행과 같은 방식이다.
 
@@ -190,8 +190,8 @@ PLAN_GAP 1건(G4)과 막는 이행 결함 1건(D20)이 있어 RETURN_TO_PLAN이�
 
 | 항목 | 값 |
 |---|---|
-| 대상 커밋/range | `9cde0d6c..9f8d9806`. production 1파일(`send.ts` +7/−2), 테스트 4파일(신규 1), plan·INDEX·`evidence/r4-history.json`. r4 구현 커밋 `9f8d9806` — 브랜치 `ccr-ca3d795a-2t0cmj`, `origin/main` 조상 아님 |
-| 구현 전 plan 기준 | `9cde0d6c`(V1 rev 5 + ΔV1~ΔV6). `9f8d9806`의 plan diff는 머리말·메타 2행·`[구현자 기입] r4` 7절·D19 상태 칸뿐 — Decision·AC·V·§10 변경 0 |
+| 대상 커밋/range | `e7e18942..6a4baf46`. production 1파일(`send.ts` +7/−2), 테스트 4파일(신규 1), plan·INDEX·`evidence/r4-history.json`. r4 구현 커밋 `6a4baf46` — 브랜치 `ccr-ca3d795a-2t0cmj`, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | `e7e18942`(V1 rev 5 + ΔV1~ΔV6). `6a4baf46`의 plan diff는 머리말·메타 2행·`[구현자 기입] r4` 7절·D19 상태 칸뿐 — Decision·AC·V·§10 변경 0 |
 | V mode / 유효 V | Baseline V V1 rev 5 + ΔV1~ΔV6 |
 | 라운드 | 4 |
 | 확장 창 | verify 4회째 — **창 밖**. ΔV6은 verify 3 정정 PLAN_GAP 정정이라 창을 다시 열지 않는다. ΔV6 새 열거 항목의 출처는 모두 plan 내부 정합(G2·G3 · §25 머리말) — 출처 없는 항목 0 |
@@ -205,12 +205,12 @@ PLAN_GAP 1건(G4)과 막는 이행 결함 1건(D20)이 있어 RETURN_TO_PLAN이�
 
 ## 0. 기준선 / plan validity (verify 4)
 
-- 구현 커밋의 plan 변경: `git diff 9cde0d6c 9f8d9806 -- …/plan.md`의 hunk는 머리말·메타·`[구현자 기입] r4`·D19 상태 칸이다. 규범 행 변경 0.
+- 구현 커밋의 plan 변경: `git diff e7e18942 6a4baf46 -- …/plan.md`의 hunk는 머리말·메타·`[구현자 기입] r4`·D19 상태 칸이다. 규범 행 변경 0.
 
 | 검사 | 판정 | 근거 |
 |---|---|---|
 | §25-E census 4개 | 유효 — 미분류 0 · 목록만 0 | EP6 16줄·운반 11 · EP7 10줄·운반 8 · EP3 5줄·운반 2 · EP10 41줄·운반 28·제외 1. EP10은 r4가 `send.ts:83` 뒤 줄을 3씩 밀어 구현자 명령(`:296-298`·`:623`·`:602`·`:400`·`:122`·`:155`)으로 다시 돌렸다. 이동량 3 = `forkSource` 1줄 + `backendMismatch` 2줄 |
-| Q15′ (i) 기대 ↔ 규칙 칸 | **plan 내부 불일치(G4)** | 규칙 칸은 "§22-E 형제 그대로 — Orca 세션 ID 계보"이고 §25-D는 "계약 행 변경 없음". Q15′ (i) 입력 칸만 `provider_connection_error`를 요구한다. 변경 전 코드는 같은 거절을 `schema_validation_error`로 냈고(`9cde0d6c` `send.ts:96`), 뒤 검사 두 곳도 같다(`send.ts:192` · `resolve-turn.ts:70` 테스트 `{ category: 'schema_validation_error' }`) |
+| Q15′ (i) 기대 ↔ 규칙 칸 | **plan 내부 불일치(G4)** | 규칙 칸은 "§22-E 형제 그대로 — Orca 세션 ID 계보"이고 §25-D는 "계약 행 변경 없음". Q15′ (i) 입력 칸만 `provider_connection_error`를 요구한다. 변경 전 코드는 같은 거절을 `schema_validation_error`로 냈고(`e7e18942` `send.ts:96`), 뒤 검사 두 곳도 같다(`send.ts:192` · `resolve-turn.ts:70` 테스트 `{ category: 'schema_validation_error' }`) |
 | EP6 ⑦″ ⑦ 규칙 칸 ↔ 입력 칸 | 입력 칸이 좁음 — 이행(D20) | 규칙 “하단 고정(또는 앵커 없는) … 그 세션이 활성이고 검색 보기가 있으면 … 아니면 출발 세션을 연다”의 분기 중 입력은 (i) 활성+검색 · (ii) 다른 세션 활성(출발 세션 검색 없음)뿐이다. 규칙 칸만으로 기대가 정해져 구현자가 입력을 더해 닫을 수 있다 |
 | 운영 gate | 유효 | §19-3 열거 |
 
@@ -262,7 +262,7 @@ production 변경이 1파일 9줄이라 직접 봤다.
 
 ### 고장 이력 (verify 4)
 
-열은 ID · `파일:줄` · 종류 · 바꾼 내용 · 결과 · 잡은 테스트(잡음) 또는 근거 · 분류다. 줄 번호는 `9f8d9806` 트리 기준이다. oracle: 렌더러 = `vitest run src/renderer/src/features/chat src/renderer/src/app`(무변이 426파일·3,493건 green) · main = `adapters/claude`·`app/chat-turn`·`native-history` 120파일(기준선 red 플러그인 3파일 제외, 무변이 1,352건 green) · history = `features/history`·`infra/db`·`app/data-host` 등 40파일(무변이 292건 green). 자동 변이는 site_census `--emit-mutants`의 spec 그대로다.
+열은 ID · `파일:줄` · 종류 · 바꾼 내용 · 결과 · 잡은 테스트(잡음) 또는 근거 · 분류다. 줄 번호는 `6a4baf46` 트리 기준이다. oracle: 렌더러 = `vitest run src/renderer/src/features/chat src/renderer/src/app`(무변이 426파일·3,493건 green) · main = `adapters/claude`·`app/chat-turn`·`native-history` 120파일(기준선 red 플러그인 3파일 제외, 무변이 1,352건 green) · history = `features/history`·`infra/db`·`app/data-host` 등 40파일(무변이 292건 green). 자동 변이는 site_census `--emit-mutants`의 spec 그대로다.
 
 | ID | 자리 | 종류 | 바꾼 내용 | 결과 | 잡은 테스트 / 근거 | 분류 |
 |---|---|---|---|---|---|---|
@@ -401,9 +401,9 @@ AC10(Windows 설치본 S-E1~S-E5)만 사람 몫이다(0330). G4는 오류 분류
 
 ## 9. Repository operation checks (verify 4)
 
-- trailer: `git log -1 --format='%(trailers:only=true)' 9f8d9806`가 `Agent: codex`·`Handoff`·`Status: implemented`·`Criteria-Met: 11/12`·`Criteria-Pending: AC10 …`·`Verified-By: pending`을 돌려준다. 본문 ✅ 11 · ⚠️ 1 = 12와 같다.
+- trailer: `git log -1 --format='%(trailers:only=true)' 6a4baf46`가 `Agent: codex`·`Handoff`·`Status: implemented`·`Criteria-Met: 11/12`·`Criteria-Pending: AC10 …`·`Verified-By: pending`을 돌려준다. 본문 ✅ 11 · ⚠️ 1 = 12와 같다.
 - `[구현자 기입] r4` 일곱 필드: 7/7. 강제 지점 표는 다시 연 pair 5개와 census 4개를 담았고 `남긴 곳`은 0으로 보고했다 — 실제로는 EP6 ⑦″ ⑦ 세 분기가 남았다(D20).
-- 대상 커밋 좌표: `9f8d9806`·`9cde0d6c`·`4f5c1620`은 `git cat-file -t` = commit, `origin/main` 조상 아님(브랜치 미병합). INDEX에 브랜치 해시로 적는다.
+- 대상 커밋 좌표: `6a4baf46`·`e7e18942`·`63ed363c`은 `git cat-file -t` = commit, `origin/main` 조상 아님(브랜치 미병합). INDEX에 브랜치 해시로 적는다.
 - 테스트 소스 규칙: 수정한 테스트 4파일에 대해 `check-test-budgets`·`[test-pools]` 가드(전체 Vitest 실행 중) 위반 0.
 - INDEX 행: 구현자가 `impl/IMPL_DONE`·다음 Claude로 바꿨다. 이 커밋에서 `verify/RETURN_TO_PLAN`·라운드 5·다음 Claude(설계 ΔV7)로 고친다.
 
@@ -466,8 +466,8 @@ F(4) = 2(G4 · D20). G4·D20은 ΔV6가 새로 넣은 항목(Q15′ · EP6 ⑦�
 
 | 항목 | 값 |
 |---|---|
-| 대상 커밋/range | `96cff315..077473e3`. production 2파일 +10/−4(`idleSearchDirection.ts` · `chatReducer.ts`), 테스트 20파일, Electron 진단 4파일, plan·INDEX·`evidence/r3-history.json`. r3 구현 커밋 `077473e3` — 브랜치 `ccr-ca3d795a-2t0cmj`, `origin/main` 조상 아님 |
-| 구현 전 plan 기준 | `96cff315`(V1 rev 5 + ΔV1~ΔV5). `077473e3`의 plan diff는 머리말·메타 2행·`[구현자 기입] r3` 7절·파생 이슈 상태 칸(D10~D18 `closed`)뿐 — Decision·AC·V·§10 변경 0 |
+| 대상 커밋/range | `f7f46d0e..efabb95f`. production 2파일 +10/−4(`idleSearchDirection.ts` · `chatReducer.ts`), 테스트 20파일, Electron 진단 4파일, plan·INDEX·`evidence/r3-history.json`. r3 구현 커밋 `efabb95f` — 브랜치 `ccr-ca3d795a-2t0cmj`, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | `f7f46d0e`(V1 rev 5 + ΔV1~ΔV5). `efabb95f`의 plan diff는 머리말·메타 2행·`[구현자 기입] r3` 7절·파생 이슈 상태 칸(D10~D18 `closed`)뿐 — Decision·AC·V·§10 변경 0 |
 | V mode / 유효 V | Baseline V V1 rev 5 + ΔV1~ΔV5 |
 | 라운드 | 3 |
 | 확장 창 | verify 3회째 — **창 밖**. ΔV5는 verify 2 PLAN_GAP 정정(사용자 요구 변경 아님)이라 창을 다시 열지 않는다. ΔV5 새 열거 항목 3묶음의 출처는 §24-B에 있다(G1 plan 내부 정합 · X1 창 안 채택 · D10 현재 결함) |
@@ -480,12 +480,12 @@ F(4) = 2(G4 · D20). G4·D20은 ΔV6가 새로 넣은 항목(Q15′ · EP6 ⑦�
 
 ## 0. 기준선 / plan validity (verify 3)
 
-- 구현 커밋의 plan 변경: `git diff 96cff315 077473e3 -- …/plan.md`의 hunk 4개는 머리말·메타·`[구현자 기입] r3`·파생 이슈 상태 칸이다. 규범 행 변경 0.
+- 구현 커밋의 plan 변경: `git diff f7f46d0e efabb95f -- …/plan.md`의 hunk 4개는 머리말·메타·`[구현자 기입] r3`·파생 이슈 상태 칸이다. 규범 행 변경 0.
 - 창 밖 ΔV의 새 열거 항목: ΔV5 §24-B가 출처를 항목마다 적었다(G1 plan 내부 정합 · X1 verify 2회째 직후 채택 · D10 현재 결함). 출처 없는 항목 0.
 
 | 검사 | 판정 | 근거 |
 |---|---|---|
-| §24-E 자리 검색 3개 | 유효 — 차집합 0 | `rg -n 'idleSearchDirection' app/src -g '!*.test.*' -g '!*.testfixture.*'` 5줄 · EP6 ⑦′ 검색 16줄(`96cff315`의 `git grep`도 16줄, 같은 목록) · `openCodeTodoTurnStartIndex` 9줄. 계약 값을 운반하는 줄은 §24-E 자리 3·4·4개와 같다 |
+| §24-E 자리 검색 3개 | 유효 — 차집합 0 | `rg -n 'idleSearchDirection' app/src -g '!*.test.*' -g '!*.testfixture.*'` 5줄 · EP6 ⑦′ 검색 16줄(`f7f46d0e`의 `git grep`도 16줄, 같은 목록) · `openCodeTodoTurnStartIndex` 9줄. 계약 값을 운반하는 줄은 §24-E 자리 3·4·4개와 같다 |
 | 규칙 칸 ↔ 입력 칸 | 유효 | EP3 ⑤′ 분기 (i)~(vii)이 `useHistoryControls.test.ts` ‘fills both sides…’와 `history-search.test.ts` ‘automatically reads only the healthy side after a %s error’에 모두 있다. EP7 ⑥′ (a)~(d)는 `TodoDock.integration.test.ts` ‘preserves the current TODO boundary…(%s)’ 3사례 + 거부 페이지 |
 | VP-05 path ↔ Q7′ 좌표 | 이행 결함(D19) | §24-C path는 `selectOpenCodeTodos → AboveInput`에서 끝나고 Q7′ 좌표는 `selectOpenCodeTodos`에서 관측한다. 마지막 edge를 덮는 좌표가 없다. 구현자가 계약을 발명하지 않고 그 edge의 입력을 더해 닫을 수 있어 PLAN_GAP이 아니다 |
 | 운영 gate | 유효 | §19-3 열거 |
@@ -547,7 +547,7 @@ production 변경이 2파일 14줄이라 `scan-surface.sh` 대신 직접 봤다.
 
 ### 고장 이력 (verify 3)
 
-열은 ID · `파일:줄` · 종류 · 바꾼 내용 · 직전 결과(verify 2 같은 ID, 없으면 —) · 결과 · 잡은 테스트(잡음) 또는 근거 · 분류다. 줄 번호는 `077473e3` 트리 기준이다. `DB*`·`EC1`은 verify 2와 같은 이름 바꿈이다. `CTRL_*`은 변이 없는 대조 실행이다(oracle 묶음마다 1개, 모두 green). verify 2의 I5·I6·I7·I7b·I13은 r3가 `idleSearchDirection.ts`를 고쳐 원문이 사라져 I5r~I13r로 재앵커했다.
+열은 ID · `파일:줄` · 종류 · 바꾼 내용 · 직전 결과(verify 2 같은 ID, 없으면 —) · 결과 · 잡은 테스트(잡음) 또는 근거 · 분류다. 줄 번호는 `efabb95f` 트리 기준이다. `DB*`·`EC1`은 verify 2와 같은 이름 바꿈이다. `CTRL_*`은 변이 없는 대조 실행이다(oracle 묶음마다 1개, 모두 green). verify 2의 I5·I6·I7·I7b·I13은 r3가 `idleSearchDirection.ts`를 고쳐 원문이 사라져 I5r~I13r로 재앵커했다.
 
 | ID | 자리 | 종류 | 바꾼 내용 | 직전 | 결과 | 잡은 테스트 / 근거 | 분류 |
 |---|---|---|---|---|---|---|---|
@@ -864,7 +864,7 @@ AC10(Windows 설치본 S-E1~S-E5)만 사람 몫이다(0330). D19는 기계 검�
 
 ## 7. 숫자 재측정 (verify 3)
 
-- Vitest 전체: 파일 9 failed / 1,138 passed / 4 skipped(1,151), 케이스 22 failed / 10,886 passed / 1 expected fail / 11 skipped(10,920), 처리되지 않은 오류 1. 구현 보고(1,151파일·10,920건·기존 실패 9파일 22건·거부 1건)와 같다. 실패 9파일은 verify 1·2 기준선과 같은 목록이고 이번 diff(`96cff315..077473e3`)와 교집합 0이다. 처리되지 않은 오류는 `native-resources.test.ts`(`native-resources.ts:152`, 기준선 실패 파일)에서 나며 verify 2 실행에도 있었다.
+- Vitest 전체: 파일 9 failed / 1,138 passed / 4 skipped(1,151), 케이스 22 failed / 10,886 passed / 1 expected fail / 11 skipped(10,920), 처리되지 않은 오류 1. 구현 보고(1,151파일·10,920건·기존 실패 9파일 22건·거부 1건)와 같다. 실패 9파일은 verify 1·2 기준선과 같은 목록이고 이번 diff(`f7f46d0e..efabb95f`)와 교집합 0이다. 처리되지 않은 오류는 `native-resources.test.ts`(`native-resources.ts:152`, 기준선 실패 파일)에서 나며 verify 2 실행에도 있었다.
 - Node 스크립트 테스트: 1,104/1,104(`# fail 0`).
 - Q4b″(`check-transcript-history.mjs`) 대조 실행: exit 0. 위치 보존 사례 최대 이동 0.4375px(`doublePrepend`), 방향 전환·만료 사례는 판정식이 기본 스크롤량과 대조한다.
 - 변이 282 = 잡음 254 + 동치 16 + 못 잡음(단위) 3 + 못 잡음 2 + 대조 green 6 + 무효 1. verify 2 못 잡음 88 → 잡음 88, verify 2 잡음 → green 0.
@@ -885,9 +885,9 @@ AC10(Windows 설치본 S-E1~S-E5)만 사람 몫이다(0330). D19는 기계 검�
 
 ## 9. Repository operation checks (verify 3)
 
-- trailer: `git log -1 --format='%(trailers:only=true)' 077473e3`가 `Agent: codex`·`Handoff`·`Status: implemented`·`Criteria-Met: 11/12`·`Criteria-Pending: AC10 Windows 실기`·`Verified-By: pending`을 돌려준다. 본문의 ✅ 11 · ⚠️ 1 = 12와 같다.
+- trailer: `git log -1 --format='%(trailers:only=true)' efabb95f`가 `Agent: codex`·`Handoff`·`Status: implemented`·`Criteria-Met: 11/12`·`Criteria-Pending: AC10 Windows 실기`·`Verified-By: pending`을 돌려준다. 본문의 ✅ 11 · ⚠️ 1 = 12와 같다.
 - `[구현자 기입] r3` 일곱 필드: 7/7 있다. 강제 지점 표는 verify 2 판정 자리 231개와 §24-F 잔여를 범위별 개수로 적고 상세를 `evidence/r3-history.json`(변이 267개 원문·치환·실패 단언)으로 넘겼다. `남긴 곳` 열은 없고 0으로 보고했다 — 실제로는 VP-05 path edge 1개가 남았다(D19).
-- 대상 커밋 좌표: `077473e3`·`96cff315`는 `git cat-file -t` = commit, `origin/main` 조상 아님(브랜치 미병합). INDEX에 브랜치 해시로 적는다.
+- 대상 커밋 좌표: `efabb95f`·`f7f46d0e`는 `git cat-file -t` = commit, `origin/main` 조상 아님(브랜치 미병합). INDEX에 브랜치 해시로 적는다.
 - 테스트 소스 규칙: 수정한 테스트 20파일에 대해 `check-test-budgets`·`[test-pools]` 가드(전체 Vitest 실행 중)가 위반 0이다.
 - INDEX 행: 구현자가 `impl/IMPL_DONE`·다음 Claude로 바꿨다. 이 커밋에서 `verify/FAIL`·라운드 4·다음 Claude(handoff-review)로 고친다.
 
@@ -964,8 +964,8 @@ PLAN_GAP 2건(G1 · X1)이 있어 설계자가 먼저 정정한다. 검증 1의 
 
 | 항목 | 값 |
 |---|---|
-| 대상 커밋/range | `04958717..4e84dd6b`(app 8파일 +594/−25, 테스트 제외 production 3파일 +19/−7). r2 구현 커밋 `4e84dd6b` — 브랜치 `ccr-ca3d795a-2t0cmj`, `origin/main` 조상 아님 |
-| 구현 전 plan 기준 | `2bc18d63`(V1 rev 5 + ΔV1~ΔV4). `4e84dd6b`의 plan diff는 머리말·메타 상태와 `[구현자 기입] r2` 절뿐 — 규범 행 변경 없음 |
+| 대상 커밋/range | `b0797c7f..c118f8ba`(app 8파일 +594/−25, 테스트 제외 production 3파일 +19/−7). r2 구현 커밋 `c118f8ba` — 브랜치 `ccr-ca3d795a-2t0cmj`, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | `0e69b31c`(V1 rev 5 + ΔV1~ΔV4). `c118f8ba`의 plan diff는 머리말·메타 상태와 `[구현자 기입] r2` 절뿐 — 규범 행 변경 없음 |
 | V mode / 유효 V | Baseline V V1 rev 5 + ΔV1~ΔV4 |
 | 라운드 | 2 |
 | 확장 창 | verify 2회째 — 창 안(마지막). ΔV3(D-023) 노드 R-03·SD-06·AR-05도 창 안(ΔV3 뒤 2회째) |
@@ -977,14 +977,14 @@ PLAN_GAP 2건(G1 · X1)이 있어 설계자가 먼저 정정한다. 검증 1의 
 
 ## 0. 기준선 / plan validity (verify 2)
 
-- 구현 커밋의 plan 변경: `git diff 04958717 4e84dd6b -- docs/handoff/0329-turn-history-paging/plan.md`는 머리말 2줄·메타 2행·`[구현자 기입] r2` 7절이다. Decision·AC·V·§10 변경 0.
+- 구현 커밋의 plan 변경: `git diff b0797c7f c118f8ba -- docs/handoff/0329-turn-history-paging/plan.md`는 머리말 2줄·메타 2행·`[구현자 기입] r2` 7절이다. Decision·AC·V·§10 변경 0.
 - 창 밖 ΔV: 없음(이번은 verify 2회째).
 
 | 검사 | 판정 | 근거 |
 |---|---|---|
 | V mode·상속·pair | 유효 | verify 1 판정 그대로. 이번 변경은 MD-04(VP-16) 안 |
 | §10 자리 목록 | 유효 | 이번 ⑦ 발견은 모두 기존 EP 자리·규칙 칸·Q 입력 칸에서 인용된다 |
-| 규칙 칸 정합 | **PLAN_GAP G1** | §10 ‘한 턴과 조각’은 유휴 채움 조건을 “오류 없음”이라고만 적는다. ‘양방향 커서·끝’은 “한 방향 실패가 다른 방향을 막지 않는다”고 적는다. 검색 보기에서 before가 오류일 때 after 자동 채움을 계속하는지는 두 칸만으로 정할 수 없다. r2는 멈추는 쪽을 골라 테스트로 고정했다(`useHistoryControls.test.ts` ‘fills both sides of a search turn one committed page at a time’ — `beforeState:'error'`에서 예약 0). r2 이전 코드는 after로 넘어갔다(`6b063bb0` `useHistoryControls.ts:43-48`) |
+| 규칙 칸 정합 | **PLAN_GAP G1** | §10 ‘한 턴과 조각’은 유휴 채움 조건을 “오류 없음”이라고만 적는다. ‘양방향 커서·끝’은 “한 방향 실패가 다른 방향을 막지 않는다”고 적는다. 검색 보기에서 before가 오류일 때 after 자동 채움을 계속하는지는 두 칸만으로 정할 수 없다. r2는 멈추는 쪽을 골라 테스트로 고정했다(`useHistoryControls.test.ts` ‘fills both sides of a search turn one committed page at a time’ — `beforeState:'error'`에서 예약 0). r2 이전 코드는 after로 넘어갔다(`03c35441` `useHistoryControls.ts:43-48`) |
 | 운영 gate | 유효 | §19-3 열거 |
 
 ## 1. Product & UX / ACTIVE Decision (verify 2 변경분)
@@ -1005,7 +1005,7 @@ PLAN_GAP 2건(G1 · X1)이 있어 설계자가 먼저 정정한다. 검증 1의 
 
 ## 3. 역방향 탐색 (verify 2)
 
-`bash .agents/skills/handoff-verify/scripts/scan-surface.sh 04958717..4e84dd6b` — 후보 1(형제 비대칭 0).
+`bash .agents/skills/handoff-verify/scripts/scan-surface.sh b0797c7f..c118f8ba` — 후보 1(형제 비대칭 0).
 
 | 후보 | 판정 | 근거 |
 |---|---|---|
@@ -1327,7 +1327,7 @@ AC10(Windows 설치본 S-E1~S-E5)만 사람 몫이다. 위 결함은 모두 기�
 
 ## 7. 숫자 재측정 (verify 2)
 
-- Vitest 전체: 파일 9 failed / 1,137 passed / 4 skipped(1,150), 케이스 22 failed / 10,831 passed / 1 expected fail / 11 skipped(10,865). 구현 보고와 같다. 실패 9파일은 verify 1 기준선과 같은 목록이고 이번 diff(`2d730c29..4e84dd6b`)와 교집합 0이다.
+- Vitest 전체: 파일 9 failed / 1,137 passed / 4 skipped(1,150), 케이스 22 failed / 10,831 passed / 1 expected fail / 11 skipped(10,865). 구현 보고와 같다. 실패 9파일은 verify 1 기준선과 같은 목록이고 이번 diff(`3a94135c..c118f8ba`)와 교집합 0이다.
 - Node 스크립트 테스트: 1,104/1,104(`# fail 0`).
 - Q4b″ 대조 실행(GCTRL): 판정 통과, 사례별 최대 이동은 방향 전환·만료 사례 밖 0.39px 이하.
 
@@ -1347,9 +1347,9 @@ AC10(Windows 설치본 S-E1~S-E5)만 사람 몫이다. 위 결함은 모두 기�
 
 ## 9. Repository operation checks (verify 2)
 
-- trailer: `git log -1 --format='%(trailers:only=true)' 4e84dd6b`가 `Agent: codex`·`Handoff`·`Status: implemented`·`Criteria-Met: 11/12`·`Criteria-Pending`·`Verified-By: pending`을 돌려준다. 본문의 ✅ 11 · ⚠️ 1 = 12와 같다.
+- trailer: `git log -1 --format='%(trailers:only=true)' c118f8ba`가 `Agent: codex`·`Handoff`·`Status: implemented`·`Criteria-Met: 11/12`·`Criteria-Pending`·`Verified-By: pending`을 돌려준다. 본문의 ✅ 11 · ⚠️ 1 = 12와 같다.
 - `[구현자 기입] r2` 일곱 필드: 7/7 있다. 강제 지점 표는 pair마다 `남긴 곳`을 적고 14개 pair를 SELF_BLOCKED로 인계했다.
-- 대상 커밋 좌표: `4e84dd6b`는 `git cat-file -t` = commit, `origin/main` 조상 아님(브랜치 미병합). r1~r1.5 해시 5개도 `origin/main` 조상이 아니다. INDEX에는 브랜치 해시로 적는다.
+- 대상 커밋 좌표: `c118f8ba`는 `git cat-file -t` = commit, `origin/main` 조상 아님(브랜치 미병합). r1~r1.5 해시 5개도 `origin/main` 조상이 아니다. INDEX에는 브랜치 해시로 적는다.
 - INDEX 행: 구현자가 `impl/IMPL_DONE`·다음 Claude로 바꿨다. 이번 커밋에서 `verify/RETURN_TO_PLAN`·다음 Claude(설계)로 고친다.
 
 ## 10. 사람 vs 에이전트 (verify 2)
@@ -1398,8 +1398,8 @@ AC10 Windows 실기만 사람에게 넘긴다. G1·X1은 제품 의미가 걸린
 | slug | `0329-turn-history-paging` |
 | 검증자 | Claude Code |
 | 일자 | 2026-11-25 |
-| 대상 커밋/range | `2d730c29..6b063bb0`(app 129파일 +9,787/−1,652). 구현 커밋 `53c63ce9`·`49643299`·`70d72f5f`·`05f65255`·`6b063bb0` — 모두 브랜치 `ccr-ca3d795a-2t0cmj`, `origin/main`(`d8684684`) 미병합 |
-| 구현 전 plan 기준 | `2d730c29`(V1 rev 5) · ΔV1 `355697de` · ΔV2 `851788f9` · ΔV3 `8769b537` · ΔV4 `2bc18d63` |
+| 대상 커밋/range | `3a94135c..03c35441`(app 129파일 +9,787/−1,652). 구현 커밋 `4412276f`·`8d7afd2e`·`86d97170`·`2046a211`·`03c35441` — 모두 브랜치 `ccr-ca3d795a-2t0cmj`, `origin/main`(`d8684684`) 미병합 |
+| 구현 전 plan 기준 | `3a94135c`(V1 rev 5) · ΔV1 `176303b1` · ΔV2 `faf5543d` · ΔV3 `4e30236a` · ΔV4 `0e69b31c` |
 | V mode / 유효 V | Baseline V V1 rev 5 + ΔV1~ΔV4 |
 | 라운드 | 1 |
 | 상태 | FAIL |
@@ -1411,8 +1411,8 @@ AC10 Windows 실기만 사람에게 넘긴다. G1·X1은 제품 의미가 걸린
 
 ## 0. 기준선 / plan 변경 확인
 
-- 구현 커밋이 plan 규범 행을 바꿨는가: 아니오. `6b063bb0`의 plan diff는 머리말·메타 상태와 `[구현자 기입] r1.5` 절뿐이다(`git diff 2bc18d63 6b063bb0 -- docs/handoff/0329-turn-history-paging/plan.md`).
-- 기준선이 diff로 성립하는가: 예. 설계 커밋(`2d730c29`·`355697de`·`851788f9`·`8769b537`·`2bc18d63`)과 구현 커밋이 분리돼 있다.
+- 구현 커밋이 plan 규범 행을 바꿨는가: 아니오. `03c35441`의 plan diff는 머리말·메타 상태와 `[구현자 기입] r1.5` 절뿐이다(`git diff 0e69b31c 03c35441 -- docs/handoff/0329-turn-history-paging/plan.md`).
+- 기준선이 diff로 성립하는가: 예. 설계 커밋(`3a94135c`·`176303b1`·`faf5543d`·`4e30236a`·`0e69b31c`)과 구현 커밋이 분리돼 있다.
 - Decision·Product/UX·AC·V·§10 변경: ΔV1~ΔV4는 설계 커밋이다. 이 중 사용자 결정에서 나온 것은 ΔV3 D-023·D-024 하나다(§2 원문 인용).
 - 채점 기준: V1 rev 5 + ΔV1~ΔV4의 §10 계약 행, EP1~EP10, Q 좌표, §23 응답 채움 행.
 
@@ -1450,7 +1450,7 @@ root PLAN_GAP 없음.
 
 ## 3. 역방향 탐색
 
-`bash .agents/skills/handoff-verify/scripts/scan-surface.sh 2d730c29..6b063bb0` — 대상 83파일.
+`bash .agents/skills/handoff-verify/scripts/scan-surface.sh 3a94135c..03c35441` — 대상 83파일.
 
 | 후보 | 판정 | 근거 |
 |---|---|---|
@@ -1581,7 +1581,7 @@ AC10(Windows 설치본 S-E1~S-E5)만 사람 몫이다. Linux Electron Q4b″는 
 
 - trailer: 구현 커밋 5개 모두 `git log -1 --format='%(trailers:only=true)'`가 `Agent`·`Handoff`·`Status`·`Criteria-*`·`Verified-By`를 돌려준다.
 - `[구현자 기입] r1.5` 일곱 필드: 7/7 있다. 다만 잠금 표에 `S/N` sweep 행과 검산 줄이 없고, 15개 pair를 `SELF_BLOCKED`로 인계했다(`plan.md` r1.5 강제 지점 표 아래 문단).
-- 대상 커밋 좌표: `6b063bb0`은 `git cat-file -t` = commit이지만 `origin/main`의 조상이 아니다(브랜치 미병합). INDEX에는 브랜치 해시로 적고 병합 뒤 `main` 해시로 고친다.
+- 대상 커밋 좌표: `03c35441`은 `git cat-file -t` = commit이지만 `origin/main`의 조상이 아니다(브랜치 미병합). INDEX에는 브랜치 해시로 적고 병합 뒤 `main` 해시로 고친다.
 
 ## 10. 사람 vs 에이전트
 
@@ -1619,7 +1619,7 @@ AC10 Windows 실기만 사람에게 넘긴다. 위 결함은 전부 기계 검�
 **재구성 기록이다 — 판정은 바뀌지 않는다.** 발견 원장 형식(`handoff-verify` §11)이 생기기 전의 verify 1·2·3과 verify 3 정정을 이 문서의 기존 기록에서 다시 적었다. 증거 칸은 그 회차가 실제로 쓴 증거 종류다. 출처: verify 1 §11·⑦ 잔여 표 · verify 2 §11 · verify 3 §11 · verify 3 판정 정정 · plan `[검증자 기입] 파생 이슈`.
 
 - 직전 기록 근거: D10·D11~D18은 verify 1 ⑦ 잔여 표(VP-05 · EP7 ②~⑦ · VP-08 · EP2·EP3 등)에 있던 범위라 `명시 이월`. G1은 verify 1 plan validity 표가 규칙 칸 정합을 검사했다는 기록이 없어 `확인 불가`. G2·G3은 verify 3 원 판정 §0이 같은 검색을 "운반 줄은 목록과 같다"로 기록해 `검사 완료`. D19는 ΔV5가 VP-05 path에 넣은 edge라 `—`. X1은 창 안 확장이라 `—`.
-- verify 3 종료 보고의 리뷰 필요 여부(재구성): **리뷰 필수 — verify 3회째 비PASS. ΔV5 설계와 verify 3이 같은 검색 결과에서 운반 줄을 누락했다. 두 단계의 대조 절차가 왜 이 누락을 걸러내지 못했는지 검토.** 이 review는 round 49로 수행됐다(`0d7f6ed1`).
+- verify 3 종료 보고의 리뷰 필요 여부(재구성): **리뷰 필수 — verify 3회째 비PASS. ΔV5 설계와 verify 3이 같은 검색 결과에서 운반 줄을 누락했다. 두 단계의 대조 절차가 왜 이 누락을 걸러내지 못했는지 검토.** 이 review는 round 49로 수행됐다(`f27b392c`).
 - 이 원장에서 원인(구현·검증·설계 중 어느 단계의 결함인지)을 정하지 않는다 — 재발·회귀·잠복·정정 유래·신규 열거는 겹칠 수 있고, 판단은 review가 근거를 붙여 한다.
 
 ### 발견 원장 — verify 1

@@ -52,7 +52,7 @@
 | 열거 원천 | §24-D E1~E8(E1·E3는 §25 E1′·E3′로 대체) · W-046 fail-closed 문장 · §24-C/§25-B pair 3 · 선택 적대 증거 A-E1′·A-E2·A-E3′·A-E3″·A-E4·A-E7 |
 | VP-23 UT | `node --test scripts/windows-observe.test.mjs` 9/9. 항 변이 112(`term_mutants.mjs` 16–292) + 수동 35 → red 93 · green 53 · SKIP 1. **PAIR_FAIL**(D6~D10) |
 | VP-24 IT | 같은 파일 `observe output passes the verdict reader (AR-06)` green. 그러나 E6 확인 값·실행표 건너뛰기 항이 CLI 경로에서도 green(D6·D7) → **PAIR_FAIL**(공유 root D6·D7) |
-| VP-25 ST | **PASS** — v3 진단 빌드 `515ff58d`(exe `8eee1b46…`, diag-log 기록과 일치)를 `OO_MEASURE_USER_DATA`로 기동 → 측정 폴더에 DB·설정 생성, 실제 `%APPDATA%\orcinus-orca\orcinus-orca.db` SHA-256 `4fa1986a…`·수정 시각 불변, DevTools 창 0(W-052). [`evidence/verify5/vp25-prerun.txt`](evidence/verify5/vp25-prerun.txt) |
+| VP-25 ST | **PASS** — v3 진단 빌드 `5b6796c7`(exe `8eee1b46…`, diag-log 기록과 일치)를 `OO_MEASURE_USER_DATA`로 기동 → 측정 폴더에 DB·설정 생성, 실제 `%APPDATA%\orcinus-orca\orcinus-orca.db` SHA-256 `4fa1986a…`·수정 시각 불변, DevTools 창 0(W-052). [`evidence/verify5/vp25-prerun.txt`](evidence/verify5/vp25-prerun.txt) |
 | ⑥ 독립 축 | 실제 1단계 trace `w1-515ff58d-claude-code-h1-r1.json`(127MB)을 Python으로 따로 셈([`axis6-recount.py`](evidence/verify5/axis6-recount.py)) — 표식 pid 349732 · 최장 정지 325.158ms · 50ms 이상 1건 · 프레임 2,035 · 누락 52 · 최장 연속 17. 추출기 관측(`observations.jsonl`)과 6지표 모두 일치. 발견 0 |
 | ⑦ sweep | 1회째 전수 — E1′~E8 구현 줄 16–292의 항 112 + 칸·적대 증거 35. 결과 표 [`mutations.tsv`](evidence/verify5/mutations.tsv)(spec [`mutations-spec.jsonl`](evidence/verify5/mutations-spec.jsonl)). 전수 잔여 0 — SKIP 1(`E6-file`, 앵커 중복)은 `277-if1`·`E6-line`이 같은 자리를 덮는다 |
 | 하네스 | `mutate.py`가 Windows에서 cp949 디코딩·CRLF 쓰기로 멈춘다(r5 K8 재현) — 사본에 `newline=""`·`encoding="utf-8"`만 더해 돌렸다. 원복 확인 출력 “모든 파일 원문 그대로” · 격리 worktree에서 실행 |
@@ -105,7 +105,7 @@
 
 | 항목 | 관측 |
 |---|---|
-| 기준선 | 설계 `7d4e6b60`(ΔV3)·`65239f79`(ΔV4)와 구현 `ebb69702`(r4)·`4e5f2453`(r4.2)가 분리됨. 새 열거 출처 = 사용자 결정 W-041~043·045, 정합 W-044 |
+| 기준선 | 설계 `9be2125d`(ΔV3)·`b20332ca`(ΔV4)와 구현 `18b2c170`(r4)·`adb10be0`(r4.2)가 분리됨. 새 열거 출처 = 사용자 결정 W-041~043·045, 정합 W-044 |
 | VP-20 UT | `history-seed.test.mjs` 9/9 · S1~S7 변이 전부 red |
 | VP-21 IT | `history-seed.db.test.ts` 2/2(실제 SQLite → `applyMigrations` → `loadSession`) |
 | VP-22 ST | `vp22.sh` green(시드 → cells 836·Node 107 → 판독기 exit ≠ 2) |
@@ -140,7 +140,7 @@ F(4) = 0. **리뷰 필요 여부: 권고** — `mutate.py`가 Windows에서 orac
 | 항목 | 값 |
 |---|---|
 | 회차 · 확장 창 | verify **3회째** — 창 밖. 사용자 요구 변경 ΔV 없음. ΔV2는 verify 2 뒤 마지막 설계 턴이다. 새 열거 항목(P5 ⑧ c·⑨ a~c)의 출처는 사용자 결정(W-039 — D5 처리안 ①)과 verify 2 PLAN_GAP 채택(W-040)이다 |
-| 대상 | `d77d3f3c..07377db7`. 설계 기준 = V1 rev 7 + ΔV1 + ΔV2(`d77d3f3c`). 구현 r3 = `515ff58d`(partial)·`07377db7`(implemented, `Agent: codex`). PR 브랜치 해시, `main` 미병합(`merge-base --is-ancestor` exit 1) |
+| 대상 | `7954bbc6..d6fc4000`. 설계 기준 = V1 rev 7 + ΔV1 + ΔV2(`7954bbc6`). 구현 r3 = `5b6796c7`(partial)·`d6fc4000`(implemented, `Agent: codex`). PR 브랜치 해시, `main` 미병합(`merge-base --is-ancestor` exit 1) |
 | 범위 | ΔV2 REQUIRED VP-10·VP-14 · REGRESSION VP-08·VP-09. NOT_REQUIRED VP-11~13·15~19·R1은 r3 diff가 닿지 않는다 — app 변경은 `windows-verdict.mjs`·그 시험 2파일뿐이다 |
 | 환경 | Linux x64 · Node 22.23.5 · better-sqlite3 바인딩 없음(verify 1·2와 같은 한계). 판독기는 DB와 무관해 모든 범위를 실측했다 |
 | 독립 축(⑥) | 23건 축 변형([`evidence/verify3-axes.txt`](evidence/verify3-axes.txt)) + 구현자 원장 밖 변이 22건(`V3.*`) |
@@ -148,7 +148,7 @@ F(4) = 0. **리뷰 필요 여부: 권고** — `mutate.py`가 Windows에서 orac
 
 ## 0. 기준선 / plan 변경 확인 (verify 3)
 
-- 구현 커밋의 plan diff는 hunk 3개다. 메타 `상태` 1줄, `[구현자 기입]` r3 절 추가, `[검증자 기입]` D4·D5 `상태` 칸이다(`git diff -U0 d77d3f3c 07377db7 -- plan.md`). Decision·AC·§10·V는 바뀌지 않았다. 채점 기준은 V1 rev 7 + ΔV1 + ΔV2다.
+- 구현 커밋의 plan diff는 hunk 3개다. 메타 `상태` 1줄, `[구현자 기입]` r3 절 추가, `[검증자 기입]` D4·D5 `상태` 칸이다(`git diff -U0 7954bbc6 d6fc4000 -- plan.md`). Decision·AC·§10·V는 바뀌지 않았다. 채점 기준은 V1 rev 7 + ΔV1 + ΔV2다.
 - **plan validity — gap 0**: CHANGED 노드 R-07·MD-02에 같은 레벨 REQUIRED pair(VP-14·VP-10)가 있다. §21-C 자리 검색은 5줄이고 목록 4·제외 1과 차집합 ∅다(`site_census.mjs` 미분류 0). 규칙 칸 ⑧ c·⑨ a·b·c마다 U39·U40 입력이 있다.
 
 ## 1~3. diff 비판 · 역방향 탐색 · end-to-end (verify 3)
@@ -198,7 +198,7 @@ F(4) = 0. **리뷰 필요 여부: 권고** — `mutate.py`가 Windows에서 orac
 
 AC 합계: AC7·AC8·AC9·AC10·AC11 ✅ · AC1~AC6 미착수 = 11. 구현자 합계 `✅ 5 · ⚠️ 6`, trailer `5/11`, INDEX 비고가 같다.
 
-## 8. 게이트 재실행 (마지막 수정 뒤 트리 `07377db7`)
+## 8. 게이트 재실행 (마지막 수정 뒤 트리 `d6fc4000`)
 
 | 단계 | 관측 |
 |---|---|
@@ -210,7 +210,7 @@ AC 합계: AC7·AC8·AC9·AC10·AC11 ✅ · AC1~AC6 미착수 = 11. 구현자 �
 
 ## 9. Repository operation checks (verify 3)
 
-- 구현 커밋 trailer 두 건이 파싱된다(`Agent: codex` · `Status: partial`/`implemented` · `Criteria-Met: 4/11`/`5/11` · `Verified-By: pending`). `git cat-file -t` → commit ×3(`d77d3f3c`·`515ff58d`·`07377db7`).
+- 구현 커밋 trailer 두 건이 파싱된다(`Agent: codex` · `Status: partial`/`implemented` · `Criteria-Met: 4/11`/`5/11` · `Verified-By: pending`). `git cat-file -t` → commit ×3(`7954bbc6`·`5b6796c7`·`d6fc4000`).
 - `[구현자 기입]` r3 일곱 필드가 모두 있다. 강제 지점 표는 ΔV2 pair의 §10 자리 전부(P5 ⑧ c·⑨ a·b·c·호출)를 담는다.
 - INDEX 대상 커밋의 `(ΔV2 설계 — 검증자 기입)`·`(r3 구현 — 검증자 기입)` 자리표시자를 이 커밋에서 채운다.
 
@@ -263,7 +263,7 @@ F(3) = 0.
 | 항목 | 값 |
 |---|---|
 | 회차 · 확장 창 | verify **2회째** — 창 안. 사용자 요구 변경 ΔV 없음. 다음 설계 턴(ΔV2)이 열거 원문을 늘릴 수 있는 마지막 턴이다 |
-| 대상 | `99d4def2..8e3384e7`. 설계 기준 = V1 rev 7 + ΔV1(`99d4def2`). 구현 r2는 `40a545e4`(partial)·`8e3384e7`(implemented, `Agent: codex`). PR 브랜치 해시이며 `main` 미병합(`merge-base --is-ancestor` 실패) |
+| 대상 | `0e393d1e..5a6dc0d2`. 설계 기준 = V1 rev 7 + ΔV1(`0e393d1e`). 구현 r2는 `4553234b`(partial)·`5a6dc0d2`(implemented, `Agent: codex`). PR 브랜치 해시이며 `main` 미병합(`merge-base --is-ancestor` 실패) |
 | 범위 | ΔV1 REQUIRED VP-10·VP-11·VP-14 · REGRESSION VP-08·09·13·15 · AC7·AC8. NOT_REQUIRED VP-12·16·17·18·19·R1은 r2 diff가 닿지 않음을 확인했다(app 변경 5파일: 판독기·그 시험·stage-d 시험·자식 2) |
 | 환경 | Linux x64 · Node 22.23.5 · Electron 39.8.10 바이너리 · Xvfb. better-sqlite3 바인딩 없음(verify 1과 같은 403 한계) — host 시나리오 실측 불가, shell 시나리오는 실측함 |
 | 독립 축(⑥) | 16건 — 예제 변형 11([`evidence/verify2-axes.txt`](evidence/verify2-axes.txt)) + 구현자 원장 밖 변이 5(`V2.ref-swap`·`V2.some-every`·`V2.ref-guard`·`V2.textValue-truthy`·`V2.hold-order`) |
@@ -271,7 +271,7 @@ F(3) = 0.
 
 ## 0. 기준선 / plan 변경 확인 (verify 2)
 
-- 구현 커밋의 plan diff는 메타 `상태` 1줄, `[구현자 기입]` r2 절 추가, `[검증자 기입]` D1·D2 `상태` 칸뿐이다(`git diff 99d4def2 8e3384e7 -- plan.md` hunk 3개). Decision·AC·§10·V는 그대로다. 채점 기준은 V1 rev 7 + ΔV1이다.
+- 구현 커밋의 plan diff는 메타 `상태` 1줄, `[구현자 기입]` r2 절 추가, `[검증자 기입]` D1·D2 `상태` 칸뿐이다(`git diff 0e393d1e 5a6dc0d2 -- plan.md` hunk 3개). Decision·AC·§10·V는 그대로다. 채점 기준은 V1 rev 7 + ΔV1이다.
 - **plan validity — gap 0**: P6′ 자리 검색을 다시 돌리면 28줄이다. 기대 목록(운반 24 + import 4)과 `diff`가 0줄이고, 자식 두 파일은 `environment|measurementEnvironment` 0줄이다. §10-C 환경 한계 문장은 W-037과 맞는다.
 
 ## 1~3. diff 비판 · 역방향 탐색 · end-to-end (verify 2)
@@ -281,7 +281,7 @@ F(3) = 0.
 | 소유 열 판독 `windows-verdict.mjs:640-655` | ✅ `FAIL`이 근거와 무관하게 먼저 `ownerFailures`(참고 셀 제외)에 들어가고, 근거 없는 FAIL 행이 하나라도 있으면 hold 플래그를 세운다. `PASS`·`미완`은 근거 있는 행만 읽는다. 근거 판정은 `textValue`(공백·비문자열 = 없음)로 r1의 truthy 판정보다 좁아졌다 → 동작은 W-038과 맞지만 잠금 없음(F4) |
 | hold 집계 `:672` · 전체 판정 `:676-677` | ✅ `소유 판정 근거 없음`이 `소유 판정 없음` 앞에 한 번 들어가고, `ownerFailures`가 있으면 `불합격`이 hold보다 우선한다(`failNoRefUnconfirmed` → `불합격`, holds 2개) |
 | owners 행 대응 `:636-638` | ⚠️ `task`·`owner`·`key`가 plan 셀과 맞는 행만 읽는다. 맞지 않는 행은 `unexpected` 같은 보고 없이 버려진다 → F5(r1부터 있던 동작, 이번 diff 밖이지만 W-038 “FAIL 보존”의 주어에 닿는다) |
-| 자식 기록 `electron-main.mjs`·`probe.ts` | ✅ `environment` 필드와 import만 지웠다. 러너는 자식 결과를 그대로 넘기고 `main`이 스탬프한다(`measure-stage-d.mjs:37`). `xvfb-run -a node scripts/measure-stage-d.mjs --shell` → exit 0 · `environment: linux-electron` · `tool`=`sha`=`8e3384e7` · `provenanceConflict` 없음 · `verdict: true` |
+| 자식 기록 `electron-main.mjs`·`probe.ts` | ✅ `environment` 필드와 import만 지웠다. 러너는 자식 결과를 그대로 넘기고 `main`이 스탬프한다(`measure-stage-d.mjs:37`). `xvfb-run -a node scripts/measure-stage-d.mjs --shell` → exit 0 · `environment: linux-electron` · `tool`=`sha`=`5a6dc0d2` · `provenanceConflict` 없음 · `verdict: true` |
 | 새 시험 | ✅ `child records carry no provenance of their own`은 production 원문을 직접 읽는다. `report CLI: owner FAIL without evidence still fails`는 실제 CLI 자식 프로세스를 띄운다. 로컬 재구현 0 |
 
 ## 4. 증거 재계수 — 하한 ①~⑦ (verify 2)
@@ -321,7 +321,7 @@ F(3) = 0.
 
 AC 합계: AC7·AC8·AC9·AC10·AC11 ✅ · AC1~AC6 미착수 = 11. 구현자 합계 `✅ 5 · ⚠️ 6`과 같다.
 
-## 8. 게이트 재실행 (마지막 수정 뒤 트리 `8e3384e7`)
+## 8. 게이트 재실행 (마지막 수정 뒤 트리 `5a6dc0d2`)
 
 | 단계 | 관측 |
 |---|---|
@@ -334,7 +334,7 @@ AC 합계: AC7·AC8·AC9·AC10·AC11 ✅ · AC1~AC6 미착수 = 11. 구현자 �
 
 ## 9. Repository operation checks (verify 2)
 
-- 구현 커밋 trailer 두 건이 파싱된다(`Agent: codex` · `Status: partial`/`implemented` · `Criteria-*` · `Verified-By: pending`). `git cat-file -t` → commit ×3(`99d4def2`·`40a545e4`·`8e3384e7`).
+- 구현 커밋 trailer 두 건이 파싱된다(`Agent: codex` · `Status: partial`/`implemented` · `Criteria-*` · `Verified-By: pending`). `git cat-file -t` → commit ×3(`0e393d1e`·`4553234b`·`5a6dc0d2`).
 - `[구현자 기입]` r2 일곱 필드가 모두 있다. 강제 지점 표는 ΔV1 pair의 §10 자리 전부(P5 ⑧·P6′ 24)를 담는다.
 - INDEX 대상 커밋의 `(ΔV1 설계 — 검증자 기입)`·`(r2 구현 — 검증자 기입)` 자리표시자를 이 커밋에서 채운다(PR 브랜치 해시, `main` 미병합).
 
@@ -392,7 +392,7 @@ F(2) = 2.
 | 항목 | 값 |
 |---|---|
 | 회차 · 확장 창 | verify **1회째** — 창 안. 사용자 요구 변경 ΔV 없음 |
-| 대상 | `a8bbe99a..f5ce4ca9`. 설계 기준 = V1 rev 7(`a8bbe99a`). 구현은 `ae27c4f7`(Status partial)과 `f5ce4ca9`(implemented, `Agent: codex`)다. 둘 다 PR #655 브랜치 해시이며 `main` 미병합 |
+| 대상 | `5e1a6a5a..8c8f15d6`. 설계 기준 = V1 rev 7(`5e1a6a5a`). 구현은 `2581475d`(Status partial)과 `8c8f15d6`(implemented, `Agent: codex`)다. 둘 다 PR #655 브랜치 해시이며 `main` 미병합 |
 | 범위 | WU-M 기계 pair VP-08~19·VP-R1, AC7~AC11. WU-W(VP-01~07·AC1~AC6)는 W-018대로 `미착수(WU-W)`이고 pair 결과를 주지 않는다 |
 | 환경 | Linux x64 · Node 22.22.1. node_modules는 `ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --ignore-scripts`로 설치했다. Electron 39.8.10 바이너리는 `install.js`로 설치됐다. better-sqlite3 바인딩은 없다 — Electron 헤더가 `electronjs.org:443` 403으로 막혔다 |
 | 독립 축(⑥) | 23건 — 예제 변형 19([`evidence/verify1-axes.txt`](evidence/verify1-axes.txt)) + 형제 맞바꿈 4 |
@@ -449,14 +449,14 @@ F(2) = 2.
 
 AC 합계: AC7·AC9·AC10·AC11 ✅ · AC8 ⚠️(F1) · AC1~AC6 미착수 = 11. 구현자 합계 `✅ 5`와 AC8 하나가 다르다.
 
-## 9. 게이트 재실행(마지막 수정 뒤 트리 `f5ce4ca9`)
+## 9. 게이트 재실행(마지막 수정 뒤 트리 `8c8f15d6`)
 
 | 단계 | 관측 |
 |---|---|
 | 가드 5종 | migrations·doc-inventory·product-naming(2,801파일)·test-budgets(18 suites)·ui-thread 모두 exit 0 |
 | lint · typecheck | error 0 · warning 12(변경 파일 0건) · `error TS` 0. lint 뒤 트리 변화 0 |
 | `node --test scripts/*.test.mjs` | 1150/1150 |
-| 전체 `vitest run` | 61파일 실패 / 1,088 통과. io 53파일은 better-sqlite3 바인딩 부재 서명(2,828줄). unit 8파일 20건은 변경 전 트리 `a8bbe99a`에서도 같은 20건이다(이름 차집합 ∅). 원인은 Linux의 `win32` 분기(`native-resources.ts:39` 등). 이번 변경은 `src/main`·테스트 설정을 0줄 건드렸다 |
+| 전체 `vitest run` | 61파일 실패 / 1,088 통과. io 53파일은 better-sqlite3 바인딩 부재 서명(2,828줄). unit 8파일 20건은 변경 전 트리 `5e1a6a5a`에서도 같은 20건이다(이름 차집합 ∅). 원인은 Linux의 `win32` 분기(`native-resources.ts:39` 등). 이번 변경은 `src/main`·테스트 설정을 0줄 건드렸다 |
 | `electron-vite build` · `smoke-preload` | 통과 · OK(키 7) |
 | `smoke-hosts` | 14줄 FAIL — 데이터 호스트가 `begin` 뒤 exit 1(SQLite 바인딩 없음). 변경 전 트리 빌드에서 같은 14줄이다(차집합 ∅) → 기준선 |
 

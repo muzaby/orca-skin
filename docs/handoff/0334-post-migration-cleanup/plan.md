@@ -3,7 +3,7 @@
 | 항목 | 값 |
 | --- | --- |
 | 상태 | plan / **DRAFT** · V1 + ΔV1 · 라운드 1 · 2026-11-27 |
-| 대상 브랜치 / 제품 기준 | `ccr-59ce68d5-h1xutf` · `e2de23774057e208630eadd920a9648cf0b7f164` |
+| 대상 브랜치 / 제품 기준 | `ccr-59ce68d5-h1xutf` · `4d16638a59a856d000db85771b59c3ddb1abeb38` |
 | 선행 문서 | `codex-0334-post-migration-cleanup`의 `149c7465`. 기존 D1~D4와 V1의 네 pair를 이어서 구체화한다. |
 | 다음 주체 | 0333 완료 후 설계자와 사용자가 이 브랜치의 최종 호출자·외부 포트 계약을 다시 검토한다. 구현 착수 판단은 그때 한다. |
 
@@ -51,11 +51,11 @@ Claude와 OpenCode 사용자가 예전 대화를 열고 이전 턴을 더 읽을
 
 ## 8. 기준선과 호출 경로 조사
 
-착수 시 `git ls-remote origin refs/heads/{main,ccr-59ce68d5-h1xutf,codex-0334-post-migration-cleanup} refs/pull/656/head`를 확인했다. main은 `d8684684`이고 요청 브랜치와 PR #656은 `e2de2377`이다. 0330 r3 구현 `07377db7`이 이 커밋의 조상이며 두 커밋의 `app` 트리는 모두 `39e318f5`다. `149c7465`는 `e2de2377` 위에 문서만 더한 커밋이다.
+착수 시 `git ls-remote origin refs/heads/{main,ccr-59ce68d5-h1xutf,codex-0334-post-migration-cleanup} refs/pull/656/head`를 확인했다. main은 `d8684684`이고 요청 브랜치와 PR #656은 `4d16638a`이다. 0330 r3 구현 `d6fc4000`이 이 커밋의 조상이며 두 커밋의 `app` 트리는 모두 `39e318f5`다. `149c7465`는 `4d16638a` 위에 문서만 더한 커밋이다.
 
 | 근거 | 재현 방법 / 관찰 |
 | --- | --- |
-| 이주 전후 | `git diff --name-status --find-renames a9ce2426 e2de2377 -- app/src app/scripts`에 1,031행. [도달 검사](evidence/reachability.mjs)는 셸·두 호스트·preload·renderer에서 정적 import·재수출·리터럴 동적 import/require와 Worker URL을 따라간다. 변경 소스 중 비도달은 Claude `Exchange.tsx`·`AssistantTurn.tsx`, OpenCode `projection.ts`, `useDiffLines.ts`다. |
+| 이주 전후 | `git diff --name-status --find-renames a9ce2426 4d16638a -- app/src app/scripts`에 1,031행. [도달 검사](evidence/reachability.mjs)는 셸·두 호스트·preload·renderer에서 정적 import·재수출·리터럴 동적 import/require와 Worker URL을 따라간다. 변경 소스 중 비도달은 Claude `Exchange.tsx`·`AssistantTurn.tsx`, OpenCode `projection.ts`, `useDiffLines.ts`다. |
 | 변경 밖 역추적 | 같은 도구에 `--all`을 주면 미변경 소스도 출력한다. `git grep -n createWorkOutputFiles a9ce2426 -- app/src`에는 구 bootstrap 호출, 현재는 정의만 있다. 같은 스크립트를 이주 전 checkout에서 `--all --before-0324`로 실행하고, 각 출력의 `^app/` 행을 정렬해 `comm -13 이전 현재`로 비교했다. 위 네 경로와 `features/artifacts/output-files.ts`가 두 비도달 목록의 차이다. `useDiffLines`는 0324 도중 생겨 `671ee43d`의 실제 카드 호출까지 확인했다. |
 | 셸·호스트 | `electron.vite.config.ts` → `main/index.ts`의 `createHostBoot`·감독자 → 각 `entry.ts`의 `runHostProcess` → 자기 `bootstrap.ts`. 창 포트는 `host-port-server`, 피어 저장은 `persistence-sender/receiver`. SDK의 실제 동적 로드(예: `adapters/claude/sdk.ts`)와 데이터 전용 설정 import를 별도로 확인했다. |
 | 창·워커 | `preload/index.ts`의 `ooBridge` → `renderer/src/main.tsx`의 API 설치 → `shared/api/transport/oo.ts`가 소유 표를 보고 포트를 택한다. `chat/harnesses/registries/transcript.tsx` → 두 Timeline → 각 증분 모델 → `TranscriptViewport`. `shared/compute/client.ts`의 `new Worker(new URL(...))`에서 compute·markdown·image 세 레인에 도달한다. |
@@ -176,7 +176,7 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs \
 
 ## 19. 정리 전 실행 기준선
 
-2026-11-27, Linux, 제품 `e2de2377`에서 아래를 실행했다. 아래 결과는 0334 구현 후 PASS 판정에 합산하지 않는다.
+2026-11-27, Linux, 제품 `4d16638a`에서 아래를 실행했다. 아래 결과는 0334 구현 후 PASS 판정에 합산하지 않는다.
 
 | 실행 | 관측 |
 | --- | --- |

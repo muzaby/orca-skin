@@ -13,7 +13,7 @@
 | slug | `0332-right-panel-global-depth` |
 | 검증자 | Claude Code |
 | 일자 | 2026-11-29 |
-| 대상 커밋/range | `18b5d5f..c4ad10ec`. r1 `d3d4fa10`~`854bcaa5`(Codex) · r1.3 `8e084a4f`(Codex) + `8bdf106d`(Claude) · ΔV5 `c4ad10ec`. 앱 트리는 0331 verify 1과 같은 HEAD(`3c6bc597`) — PR 브랜치 해시, `origin/main` 조상 아님 |
+| 대상 커밋/range | `e20fe57..c4ad10ec`. r1 `d3d4fa10`~`854bcaa5`(Codex) · r1.3 `8e084a4f`(Codex) + `8bdf106d`(Claude) · ΔV5 `c4ad10ec`. 앱 트리는 0331 verify 1과 같은 HEAD(`3c6bc597`) — PR 브랜치 해시, `origin/main` 조상 아님 |
 | 구현 전 plan 기준 | V1 `1bbd89d0` · ΔV1 `34c92dc6` · ΔV2 `ae401495` · ΔV3 `d4acd234` · §22 `6e523da0` · ΔV4 `5ff7332a` · ΔV5 `c4ad10ec` |
 | V mode / 유효 V | `Delta V` / V1 + ΔV1 … ΔV5 |
 | 라운드 | 1 → 2 |
@@ -191,7 +191,7 @@
 | 항목 | 값 |
 |---|---|
 | 일자 | 2026-12-01 |
-| 대상 커밋/range | `17377100..db2ac8cb`의 0332 커밋 — ΔV6 설계 `f0cc5c8f` · r1.4 `04204785` · ΔV6 정정 `ae75c84f` · r1.4.2 `df6a73b8` · ΔV7 `c923b672` · r1.5 `755fcf90` · ΔV8 `5e96588d` · r1.6 `0774237d` · `Handoff: none` `c75ac87d`(아이콘 40px) · ΔV9 `b80f394a` · r1.7 `43e7abc5`. PR 브랜치 해시, `origin/main` 조상 아님 |
+| 대상 커밋/range | `17377100..d1b7e193`의 0332 커밋 — ΔV6 설계 `3fd7a873` · r1.4 `7fd8af34` · ΔV6 정정 `81920c5c` · r1.4.2 `61ce221b` · ΔV7 `b464b3e5` · r1.5 `6c166d8c` · ΔV8 `d405237a` · r1.6 `9cfbcf7f` · `Handoff: none` `25916e63`(아이콘 40px) · ΔV9 `4f5a2083` · r1.7 `3d947848`. PR 브랜치 해시, `origin/main` 조상 아님 |
 | 구현 전 plan 기준 | verify 1 기준 목록 + 위 설계 커밋 |
 | V mode / 유효 V | `Delta V` / `V1 + ΔV1 … ΔV9` |
 | 라운드 | 2 → 3 |
@@ -205,7 +205,7 @@
 
 ### 0. 기준선 / plan validity
 
-- verify 1 뒤 설계 커밋(ΔV6~ΔV9)과 구현 커밋이 갈려 있다. 구현 커밋의 plan 변경은 `[구현자 기입]`과 메타 상태뿐인지 r1.7 `43e7abc5`로 표본 확인했다.
+- verify 1 뒤 설계 커밋(ΔV6~ΔV9)과 구현 커밋이 갈려 있다. 구현 커밋의 plan 변경은 `[구현자 기입]`과 메타 상태뿐인지 r1.7 `3d947848`로 표본 확인했다.
 - **열린 PLAN_GAP**: verify 1 D-2(VP-06 · D-008 — 깊이 > 1에서 닫기 초점 원점의 층)와 D-3(VP-03′ · EP-4″ ⑦ — 같은 세션 키의 하네스 변경)은 §25-H가 “보류 그대로”로 적었을 뿐 채택·경계 결정이 없다. 이번 재실행에서도 두 변이가 green이다(V1-D2 · V1-D3, 5,152케이스).
 - ΔV6 EP-14 ②: §25-E 원문 “`RightPanelFrame.tsx:113~134` 인라인 상태기계를 ①로 바꾼다 | AC17 · VP-32”. 같은 절의 선언 경계 ①은 “`check-right-panel.mjs`·실제 Chromium 프레임 측정은 이 환경(Electron 바이너리 없음, exit 3)에서 돌리지 못한다”인데, 지금 컨테이너에는 Electron이 있어 이번에 돌렸다 — 경계의 전제가 이 환경에서는 성립하지 않는다.
 
@@ -245,13 +245,13 @@
 
 ### 3. 현재 변경의 운영 gate
 
-[0335 verify 2 §3](../0335-compositor-scroll/verify.md)와 같은 HEAD `db2ac8cb` 실행 — 가드 6종 · lint 0 error · typecheck 0 · vitest 기준선 1파일(root CLI) · `node --test` 1,269/1,269 · 빌드·스모크 PASS. `check-right-panel.mjs` 기준 실행 exit 1(장기 작업 관측 행) · ΔV5 판정 `ok:true`.
+[0335 verify 2 §3](../0335-compositor-scroll/verify.md)와 같은 HEAD `d1b7e193` 실행 — 가드 6종 · lint 0 error · typecheck 0 · vitest 기준선 1파일(root CLI) · `node --test` 1,269/1,269 · 빌드·스모크 PASS. `check-right-panel.mjs` 기준 실행 exit 1(장기 작업 관측 행) · ΔV5 판정 `ok:true`.
 
 ### 4. Repository operation checks
 
-- INDEX 대상 커밋: 위 메타의 해시 기입. trailer: 구현 커밋 `755fcf90`·`0774237d`·`43e7abc5` → Agent·Handoff·Status·Criteria-Met·(Criteria-Pending)·Verified-By·Co-Authored-By·Claude-Session · 설계 `c923b672`·`5e96588d`·`b80f394a` → Agent·Handoff·Status·Co-Authored-By·Claude-Session · `c75ac87d` → `Handoff: none`(한 줄 크기 변경 — 0332 화면이지만 사용자 요청 한 줄이라 카브아웃 범위).
+- INDEX 대상 커밋: 위 메타의 해시 기입. trailer: 구현 커밋 `6c166d8c`·`9cfbcf7f`·`3d947848` → Agent·Handoff·Status·Criteria-Met·(Criteria-Pending)·Verified-By·Co-Authored-By·Claude-Session · 설계 `b464b3e5`·`d405237a`·`4f5a2083` → Agent·Handoff·Status·Co-Authored-By·Claude-Session · `25916e63` → `Handoff: none`(한 줄 크기 변경 — 0332 화면이지만 사용자 요청 한 줄이라 카브아웃 범위).
 - r1.4 sweep spec·결과 파일이 저장되지 않았다(`impl-r1.4/` 없음 — r1.5~r1.7은 있다). 다음 verify가 ΔV6 등록 변이를 다시 돌릴 원문이 plan 표의 서술뿐이다(D-5 기록).
-- `[구현자 기입]` r1.4.2(`df6a73b8`)는 짧은 표 하나로 접혔다 — 정정 턴이라 막지 않고 기록한다.
+- `[구현자 기입]` r1.4.2(`61ce221b`)는 짧은 표 하나로 접혔다 — 정정 턴이라 막지 않고 기록한다.
 
 ### 5. Finding disposition
 
@@ -801,16 +801,16 @@ HEAD `18d4c460`, 별도 worktree(`node_modules` 공유)에서 돌렸다 — 0331
 | 항목 | 값 |
 |---|---|
 | 검증 세션 | 새 세션 · 에이전트 `claude` · 구현 턴(`gemini`)과 다른 에이전트 — 다른 모델: 예 |
-| 대상 | 구현 커밋 `cc0231ee`(r6) · 설계 `17c55401`(ΔV12) · 좌표 정정 `139defa8`(§31-D ④) · 검증한 head `139defa8` |
+| 대상 | 구현 커밋 `cc0231ee`(r6) · 설계 `17c55401`(ΔV12) · 좌표 정정 `9c78a50d`(§31-D ④) · 검증한 head `9c78a50d` |
 | 확장 창 | verify 6회째 — R-05·R-16·R-29·MD-05는 ΔV11(사용자 요구 변경)로 창 안(§31 Delta V “verify 6·7 동안 창 안”), 그 밖은 창 밖 |
 | 기준선 | 구현 커밋이 바꾼 plan 규범 행: 없음(`[구현자 기입]` r6 +36줄만) · 보호 시험·`gate.json` 설계 커밋 밖 변경: 없음 · `Hook-Override` 0건 |
 | 게이트 | [`evidence/gate/verify6.md`](evidence/gate/verify6.md) — **PASS** · 85 s / 600 s · 보호 시험 4/4 · pair 5/5(UT 314 · judge fail 0 · IT 75 · ST 10 · AT 581) · 변이 35(red 35 · green 0 · SKIP 0) · 찾은 것 0 |
-| CI | head 앱 트리 = `cc0231ee` — GitHub Actions `CI`(run 47319576931) 17단계 success · vitest 13,794 passed·1 expected fail·4 skipped · `node --test` 1,304·fail 0 · lint 0 error·19 warning · `Handoff protocol` success. `139defa8`은 `gate.json`만 바꾼다 |
+| CI | head 앱 트리 = `cc0231ee` — GitHub Actions `CI`(run 47319576931) 17단계 success · vitest 13,794 passed·1 expected fail·4 skipped · `node --test` 1,304·fail 0 · lint 0 error·19 warning · `Handoff protocol` success. `9c78a50d`은 `gate.json`만 바꾼다 |
 | review 필요 | 불필요 — 게이트 회귀 0 · 새어 나간 결함 보고 0 · 9회째 아님 |
 
 ### 0. 좌표 정정 — 게이트 전에
 
-§31-D ④가 정한 “r6 구현 커밋 뒤 첫 게이트 전 재앵커 설계 커밋”이 없었다(r6 구현자 = Gemini는 `gate.json`을 바꿀 수 없어 K2d 한 자리만 보고). r6이 줄을 옮겨 9자리 중 K2d(`:209-212` → 항 0)와 K3c(로딩 분기 `SidePaneSlot.tsx:91` 밖) 등이 다른 줄을 가리켰다. 같은 자리(함수·문장)를 새 줄로 옮기는 좌표만 `139defa8`로 정정했다 — 인용·oracle·범위 의미 불변, 이번 라운드 항 변이 31 → 35.
+§31-D ④가 정한 “r6 구현 커밋 뒤 첫 게이트 전 재앵커 설계 커밋”이 없었다(r6 구현자 = Gemini는 `gate.json`을 바꿀 수 없어 K2d 한 자리만 보고). r6이 줄을 옮겨 9자리 중 K2d(`:209-212` → 항 0)와 K3c(로딩 분기 `SidePaneSlot.tsx:91` 밖) 등이 다른 줄을 가리켰다. 같은 자리(함수·문장)를 새 줄로 옮기는 좌표만 `9c78a50d`로 정정했다 — 인용·oracle·범위 의미 불변, 이번 라운드 항 변이 31 → 35.
 
 | 자리 | r5 줄 → r6 줄 | 자리 | r5 줄 → r6 줄 |
 |---|---|---|---|
@@ -849,5 +849,5 @@ HEAD `18d4c460`, 별도 worktree(`node_modules` 공유)에서 돌렸다 — 0331
 ### 갱신한 곳
 
 - plan `[검증자 기입] 파생 이슈`: `V5-D14` → 닫힘(`D14-viewer` red) · `V6-D15` 추가.
-- INDEX: 상태 `FAIL` · 다음 주체 **Gemini** · 라운드 7 · 대상 커밋 좌표(`cc0231ee`·`17c55401`·`139defa8` — `git cat-file -t` = commit · `origin/main` 미포함).
+- INDEX: 상태 `FAIL` · 다음 주체 **Gemini** · 라운드 7 · 대상 커밋 좌표(`cc0231ee`·`17c55401`·`9c78a50d` — `git cat-file -t` = commit · `origin/main` 미포함).
 - 후보 표: 변경 없음.
