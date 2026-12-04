@@ -729,3 +729,29 @@ it('waits for the startup connection to finish before disconnecting a native ser
   expect(query.toggleMcpServer).toHaveBeenCalledExactlyOnceWith('docs', false)
   expect(state).toBe('disabled')
 })
+
+it('treats omitted extensionControl as empty choices across inputResourcesChanged and pushTurn (0333 E7 A7)', async () => {
+  const adapter = new ClaudeAdapter()
+  const controller = new AbortController()
+  const request = {
+    cwd,
+    sessionId: null,
+    text: 'first message',
+    promptUuid: '11111111-1111-4111-8111-111111111111',
+    env: { CLAUDE_CONFIG_DIR: root },
+    extensions: { skills: [], hooks: { normalized: {} } }
+  }
+  const live = await sendPrepared(adapter, request)
+  try {
+    expect(live.inputResourcesChanged!()).toBe(false)
+    await expect(
+      live.pushTurn!({
+        text: 'second message',
+        promptUuid: '22222222-2222-4222-8222-222222222222',
+        signal: controller.signal
+      } as never)
+    ).resolves.toEqual({ kind: 'accepted' })
+  } finally {
+    live.close()
+  }
+})

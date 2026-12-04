@@ -540,6 +540,22 @@ D6·AC8의 원래 범위를 유지했다. 이번 턴의 제품 코드·강제 �
 | 구현 보고 | 변경: `adapters/claude/input-resources.test.ts`(+1 시험). 최종 gate(마지막 수정 뒤 트리 — [`evidence/r2/final-gate.txt`](evidence/r2/final-gate.txt)): 가드 6 OK(compositor 1 = 추적 밖 `.ko.ts.swp`) · eslint 오류 0 · typecheck 0 · vitest **1,213파일 · 13,737 통과 · 실패 0** · `node --test` 실패 6 = 전부 `ERR_UNKNOWN_FILE_EXTENSION`(Node 22.15.1) · build · smoke 2 OK. 테스트 파일 규칙: 1파일 — 실-git·타이머·자식 프로세스 없음(unit 풀). 자기 판정 `✅ 8 · ⚠️ 1(AC8 NSIS 설치본 GUI — 사람 실기) · ❌ 0 = 9`. 대상 커밋 `(r2 — 좌표는 INDEX)` |
 | Review Signals | 라운드 2, 라벨 r2. V1은 r1.6 sweep에서 간헐 실패 시험의 가짜 `잡음`으로 빠졌던 항이다 |
 
+## [구현자 기입] 구현 보고 (r3)
+
+**판정: PLAN_GAP (IMPL_DONE 아님).** 4/4 pair 통과·보호 시험 1/1 동일·97변이 중 96 red(등록 3/3 포함 · 281s/600s)를 달성했으나, `TM-input-resources.ts:51-nullish4` 1건이 동치 변이로 남아 설계자의 `gate.json equivalents` 등록이 필요하다.
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | 시험 8파일(신규 `data-host/data-ops.test.ts` + `settings-store`·`mcp/store`·`extension-catalog`·`managed-mcp`·`claude/input-resources`·`claude/plugin-catalog`·`claude/adapter.native-plugins`), 제품 코드 0줄. 보호 시험 `claude-input.cli.integration.test.ts` 원본과 바이트 동일(1/1). |
+| 게이트 결과 | [`evidence/gate/r3.md`](evidence/gate/r3.md) · **FAIL**(동치 1건) · 281s/600s · pair 4/4(UT 110 · IT 6 · ST 20 · AT Claude CLI 8) · 변이 96/97 red(V4·A1/A2-swap-kind 전부 red · green 1 = `TM-input-resources.ts:51-nullish4`). `Criteria-Met`: `8/9`(AC8 NSIS 실기 + PLAN_GAP). |
+| 설계 대비 차이 | 없음 — 제품 코드 무변경. |
+| Product/UX 파생 검토 | 해당 없음 — 시험만 추가·확장했다. |
+| 발견 | **PLAN_GAP** (`gate.json equivalents` 등록 요청): `TM-input-resources.ts:51-nullish4`(`Object.hasOwn(managed?.users ?? {}, id)` → `Object.hasOwn(managed?.users, id)`). `input-resources.ts:48` 루프 진입 시 `managed`는 항상 정의되고 `ManagedMcpSnapshot.users`는 필수 `OoMcpConfig`(`managed-mcp.ts:23` · `managed-source.ts:24,37,70` · `remote-tools.ts:116,289,327`)라 `?? {}` 분기는 도달 불가. `r3.md`에서 `input-resources.test.ts` 12/12 통과(A2 나머지 12항·`A2-swap-kind` 전부 red) 확인 — `gate.json` `equivalents`에 등록 필요. |
+
+- 테스트 파일 규칙: `git diff --name-only 02f101b`의 테스트 8파일 전부 `unit` 풀(실-git·타이머·자식 프로세스·SQLite 없음 · 호스트 격리 setup 유지) · `check-test-budgets` OK.
+- CI: `npm run typecheck`(node·web·test 0) · `npm run lint`(오류 0 · 기존 경고 19) · 가드 6종(`test-budgets`·`product-naming`·`ui-thread`·`migrations`·`doc-inventory`·`compositor-rules`) 전부 OK. 전체 `ci.yml`은 push 뒤 GitHub Actions 확인.
+- 대상 커밋: `(r3 구현 — 검증자 기입)`
+
 ## [구현자 기입] Review Signals
 
 r1 첫 구현이다. 실제 Claude SDK는 시작 직후 빈 MCP status를 반환할 수 있고, OpenCode SDK의 서버 이름은 서로 다른 프로젝트 선언에서 같을 수 있다. D1·D2·D5·D7에서 정한 실제 상태와 입력 제출 경계에서 두 경우를 재현했다. Linux 실측과 Windows 설치본에서만 재현할 수 있는 작업을 구분했다.

@@ -154,3 +154,200 @@ it('MCP 항목은 설정 파일을 탐색기에서 보여 주고 열지 않는�
   expect(f.reveal).toHaveBeenCalledExactlyOnceWith('/installed/plugin')
   expect(f.open).not.toHaveBeenCalled()
 })
+
+it('projects connection state, selection precedence, and per-harness catalog choices (0333 E7 C1 · C3)', async () => {
+  const disk = { store: {} as Record<string, unknown> }
+  const store = new SettingsStore('test', disk)
+  store.setNativeExtensionChoice('claude', 'managed:user:saved-wins', false)
+  store.setNativeExtensionChoice('claude', 'managed:user:locked', false)
+  store.setNativeExtensionChoice('opencode', 'managed:user:saved-wins', true)
+  const control = extensionControl({
+    get: () => store.getAll().nativeExtensionChoices,
+    setChoice: async (backend, key, enabled) =>
+      store.setNativeExtensionChoice(backend, key, enabled)
+  })
+  let liveSessions: { sessionId: string; items?: NativeResources['items'] }[] = []
+  registerExtensionCatalogHandlers(
+    control,
+    () => undefined,
+    async () => [
+      {
+        id: 'managed:user:locked',
+        name: 'locked',
+        kind: 'mcp',
+        origin: 'orcinus-orca',
+        managedSource: { kind: 'user', sourceId: 'locked' },
+        enabled: true,
+        selected: true,
+        status: 'configured',
+        canToggle: false
+      },
+      {
+        id: 'managed:user:saved-wins',
+        name: 'saved-wins',
+        kind: 'mcp',
+        origin: 'orcinus-orca',
+        managedSource: { kind: 'user', sourceId: 'saved-wins' },
+        enabled: true,
+        selected: true,
+        status: 'configured',
+        canToggle: true
+      },
+      {
+        id: 'managed:user:item-selected',
+        name: 'item-selected',
+        kind: 'mcp',
+        origin: 'orcinus-orca',
+        managedSource: { kind: 'user', sourceId: 'item-selected' },
+        enabled: true,
+        selected: false,
+        status: 'configured',
+        canToggle: true
+      },
+      {
+        id: 'managed:user:fallback-enabled',
+        name: 'fallback-enabled',
+        kind: 'mcp',
+        origin: 'orcinus-orca',
+        managedSource: { kind: 'user', sourceId: 'fallback-enabled' },
+        enabled: true,
+        status: 'configured',
+        canToggle: true
+      }
+    ],
+    async () => liveSessions
+  )
+
+  const disconnected = await invoke(CHANNELS.extensionCatalog, { backend: 'claude' })
+  expect(disconnected.state).toBe('disconnected')
+  const byId = (res: NativeResources, id: string): NativeResources['items'][number] | undefined =>
+    res.items.find((item) => item.id === id)
+  expect(byId(disconnected, 'managed:user:locked')?.selected).toBeUndefined()
+  expect(byId(disconnected, 'managed:user:saved-wins')?.selected).toBe(false)
+  expect(byId(disconnected, 'managed:user:item-selected')?.selected).toBe(false)
+  expect(byId(disconnected, 'managed:user:fallback-enabled')?.selected).toBe(true)
+
+  liveSessions = [{ sessionId: 'S0', items: [] }]
+  const connected = await invoke(CHANNELS.extensionCatalog, { backend: 'opencode' })
+  expect(connected.state).toBe('connected')
+  expect(byId(connected, 'managed:user:saved-wins')?.selected).toBe(true)
+})
+
+it('matches kind, id, managedSource kind, and sourceId before saving a toggle (0333 E7 C2)', async () => {
+  const disk = { store: {} as Record<string, unknown> }
+  const store = new SettingsStore('test', disk)
+  const save = vi.fn(async (backend: 'claude' | 'opencode', key: string, enabled: boolean) =>
+    store.setNativeExtensionChoice(backend, key, enabled)
+  )
+  const control = extensionControl({
+    get: () => store.getAll().nativeExtensionChoices,
+    setChoice: save
+  })
+  registerExtensionCatalogHandlers(
+    control,
+    () => undefined,
+    async () => [
+      {
+        id: 'shared',
+        name: 'shared-plugin',
+        kind: 'plugin',
+        enabled: true,
+        status: 'configured',
+        canToggle: false
+      },
+      {
+        id: 'shared',
+        name: 'shared-mcp',
+        kind: 'mcp',
+        enabled: true,
+        status: 'configured',
+        canToggle: true
+      },
+      {
+        id: 'other-mcp',
+        name: 'other-mcp',
+        kind: 'mcp',
+        enabled: true,
+        status: 'configured',
+        canToggle: true
+      },
+      {
+        id: 'managed-row',
+        name: 'managed-builtin',
+        kind: 'mcp',
+        origin: 'orcinus-orca',
+        managedSource: { kind: 'builtin', sourceId: 'same' },
+        enabled: true,
+        status: 'configured',
+        canToggle: true
+      },
+      {
+        id: 'managed-row',
+        name: 'managed-user-a',
+        kind: 'mcp',
+        origin: 'orcinus-orca',
+        managedSource: { kind: 'user', sourceId: 'same' },
+        enabled: true,
+        status: 'configured',
+        canToggle: true
+      },
+      {
+        id: 'managed-row',
+        name: 'managed-user-b',
+        kind: 'mcp',
+        origin: 'orcinus-orca',
+        managedSource: { kind: 'user', sourceId: 'second' },
+        enabled: true,
+        status: 'configured',
+        canToggle: true
+      }
+    ]
+  )
+
+  // Same id as preceding non-toggleable plugin; must match kind === 'mcp'.
+  await invoke(CHANNELS.extensionSetEnabled, {
+    backend: 'claude',
+    kind: 'mcp',
+    id: 'shared',
+    enabled: false
+  })
+  // Second native mcp item; must match id === 'other-mcp', not first mcp 'shared'.
+  await invoke(CHANNELS.extensionSetEnabled, {
+    backend: 'claude',
+    kind: 'mcp',
+    id: 'other-mcp',
+    enabled: false
+  })
+  // Same kind, id, and sourceId as preceding builtin row; must match managedSource.kind === 'user'.
+  await invoke(CHANNELS.extensionSetEnabled, {
+    backend: 'claude',
+    kind: 'mcp',
+    id: 'managed-row',
+    managedSource: { kind: 'user', sourceId: 'same' },
+    enabled: false
+  })
+  // Same kind, id, and managedSource.kind as preceding user row; must match sourceId === 'second'.
+  await invoke(CHANNELS.extensionSetEnabled, {
+    backend: 'claude',
+    kind: 'mcp',
+    id: 'managed-row',
+    managedSource: { kind: 'user', sourceId: 'second' },
+    enabled: false
+  })
+
+  expect(store.getAll().nativeExtensionChoices?.claude).toEqual({
+    'mcp:shared-mcp': false,
+    'mcp:other-mcp': false,
+    'managed:user:same': false,
+    'managed:user:second': false
+  })
+  await expect(
+    invoke(CHANNELS.extensionSetEnabled, {
+      backend: 'claude',
+      kind: 'plugin',
+      id: 'shared',
+      enabled: false
+    })
+  ).rejects.toThrow('제어')
+  expect(save).toHaveBeenCalledTimes(4)
+})
