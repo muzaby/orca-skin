@@ -851,3 +851,49 @@ HEAD `18d4c460`, 별도 worktree(`node_modules` 공유)에서 돌렸다 — 0331
 - plan `[검증자 기입] 파생 이슈`: `V5-D14` → 닫힘(`D14-viewer` red) · `V6-D15` 추가.
 - INDEX: 상태 `FAIL` · 다음 주체 **Gemini** · 라운드 7 · 대상 커밋 좌표(`cc0231ee`·`17c55401`·`9c78a50d` — `git cat-file -t` = commit · `origin/main` 미포함).
 - 후보 표: 변경 없음.
+
+## 판정 — verify 7회째: **PASS** (기계 범위)
+
+막는 발견 0(고침 구현자 0 · 설계자 0) — D-15가 닫혔다(처음 연 층으로 뒤로 가도 `motion-safe:animate-surface-in`이 다시 붙지 않는다). 다음 주체는 사람(D-042 Electron 운영 gate · §30-E ⑥ 시각 실기)이고, archive 이동은 그 뒤다.
+
+| 항목 | 값 |
+|---|---|
+| 검증 세션 | 새 세션 · 에이전트 `claude` · 구현 턴(`gemini`)과 다른 에이전트 — 다른 모델: 예 |
+| 대상 | 구현 커밋 `2109c76e`(r7) · 설계 `17c55401`(ΔV12) · 좌표 `9c78a50d` · 검증한 head `2109c76e` |
+| 확장 창 | verify 7회째 — R-05·R-16·R-29·MD-05는 ΔV11 창의 마지막 회(§31 Delta V “verify 6·7”), 그 밖은 창 밖 |
+| 기준선 | 구현 커밋이 바꾼 plan 규범 행: 없음(`[구현자 기입]` r7 +19줄만) · 보호 시험·`gate.json` `9c78a50d..2109c76e` 변경 0 · `Hook-Override` 3건(`94423fdb`·`a6b51e8b`·`b38585a6` — 리베이스 해시 정정, 앱·보호 시험 무관) |
+| 게이트 | [`evidence/gate/verify7.md`](evidence/gate/verify7.md) — **PASS** · 85 s / 600 s · 보호 시험 4/4 · pair 5/5(UT 314 · judge fail 0 · IT 75 · ST 10 · AT 583) · 변이 35(red 35 · green 0 · SKIP 0) · 찾은 것 0 |
+| CI | head `2109c76e` — GitHub Actions `CI`(run 47335999453) 18단계 success · vitest 1,218파일 13,796 passed·1 expected fail·4 skipped · `node --test` 1,304·fail 0 · lint 0 error·19 warning · `Handoff protocol`(run 47335998196) success |
+| review 필요 | 불필요 — 게이트 회귀 0 · 새어 나간 결함 보고 0 · 9회째 아님 |
+
+### 체크리스트
+
+| # | 확인 | 결과 · 근거 |
+|---|---|---|
+| 1 | pair 시험이 설계 문장을 검사한다 | ✅ 보호 시험 4파일 그대로(4/4 동일) · r7 UT 2케이스가 AC12 “열림 → push → 뒤로” 슬라이드 중·정착 뒤 모두 surface-in 없음, AC5′ (c) 닫는 중 재열기 미재생 · (a) 완전 닫힘 뒤 재생을 단언(`RightPanelFrame.transition.test.ts:291-342`) |
+| 2 | production 경로 | ✅ 실제 `RightPanelFrame`을 가짜 DOM에 렌더하고 `panelActions` 실제 스토어로 push·back·close |
+| 3 | AC마다 핵심 자리·인용 · 동치 | ✅ 9자리·동치 2 변경 없음 · r7 줄(`RightPanelFrame.tsx:341`)은 핵심 자리 밖(D-15a와 같은 비핵심 자리)이라 게이트가 새로 심지 않는다 → 손 변이로 대신 확인(#5) |
+| 4 | ACTIVE Decision · Product/UX end-to-end | ✅ D-15 재현 입력이 닫힘: 뒤로 → 맨 아래 층 클래스 `panel-enter-back` → 정착 뒤 surface-in 없음(H1 원복 변이로 r6 동작이 red임을 확인). 세션 교체는 `direction === 'session'`이 따로 준다(`:290`) |
+| 5 | diff 실패 모드 | ✅ 빠른 뒤로·pop-to: `attached` 중 `displayKey`가 바뀌면 즉시 `null`이라 같다 · 닫기: `close()`가 스택을 비워(`rightPanelStore.ts:111`) 남는 층은 비활성 exit 층 — r6과 같다 · 손 변이 6건 중 5 red, `H2`(`key !== null` 제거)는 같은 값 `setKey(null)`만 더해 동치 |
+| 6 | 역방향 탐색 | ✅ `scan-surface.sh 9c78a50..2109c76` — 미사용 export 0 · 테스트 전용 0 · 형제 비대칭 0 |
+| 7 | 사람 실기 경계 | ⚠️ Electron `check-right-panel.mjs` 행(D-042)·§30-E ⑥ 시각 실기는 남는다 — 이 컨테이너에 Electron 바이너리 없음. D-15는 가짜 DOM 클래스 순서로 사람 없이 닫았다 |
+| 8 | 운영 산출물 | ✅ `[구현자 기입]` r7 다섯 필드 · trailer 6키 파싱(`git log -1 --format='%(trailers:only=true)' 2109c76`) · 바뀐 `AGENTS.md` 0 |
+
+### 발견
+
+| ID | 발견 | 출처 | 처리 | 근거 |
+|---|---|---|---|---|
+| D-15 | 처음 연 층으로 뒤로 가면 surface-in이 다시 붙던 결함 — 닫힘 | verify 6 D-15 · AC12 · AC5′ (a) | 닫힘 | `RightPanelFrame.tsx:341` · UT 2케이스 green · H1(`:341` 제거) 2 failed |
+| D-16 | 손 변이 `H2` — `attached && key !== null && key !== displayKey` → `attached && key !== displayKey` green(17/17) | 손 변이(`mutate.mjs`, 원복 확인) | 불필요 — 동치 | `key`가 이미 `null`이면 `setKey(null)`은 같은 값이라 React가 상태를 바꾸지 않는다 — 관측 결과 불변 |
+
+손 변이 재현(저장소 루트): `node .agents/skills/handoff-verify/scripts/mutate.mjs <spec> --cwd app` — oracle `RightPanelFrame.transition` + `RightPanelFrame.attach`(17케이스). H1 `:341` 제거 red · H2 동치 green · H3 `attachIn` 참 고정 red · H4 `!attached` 가드 제거 red · H5 반환 키 비교 제거 red · H6 키 비교 없이 초기화 red.
+
+### 사람 vs 에이전트
+
+- Electron `open-content-after-motion`·`close-content-after-motion` 행(D-042 운영 gate)과 §30-E ⑥ 시각 실기 — Electron 바이너리가 있는 사용자 PC에서.
+
+### 갱신한 곳
+
+- plan `[검증자 기입] 파생 이슈`: `V6-D15` → 닫힘.
+- INDEX: 상태 `PASS`(기계 범위) · 다음 주체 **사람** · 라운드 7 · 대상 커밋 좌표 r7 `2109c76e`(`git cat-file -t` = commit · `origin/main` 미포함).
+- 후보 표: 변경 없음.
