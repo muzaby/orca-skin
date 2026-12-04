@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 | --- | --- |
-| 상태 | plan / **READY** · V1 + ΔV1 + ΔV2 + ΔV3(§19-C — V5 채택 · §10 E7) · 다음 handoff-review(필수) → r3 · AC8 NSIS 설치본 GUI는 사람 실기 |
+| 상태 | plan / **READY** · V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4(§19-D — 새 규칙 전환: `gate.json` · 보호 시험 · 10분 분배 · OpenCode 측 검증은 0339) · 다음 r3 · AC8 NSIS 설치본 GUI는 사람 실기 |
 | 설계 | Codex · 사용자 요청에 따른 새 핸드오프 |
 | 기준 트리 | `ccr-59ce68d5-h1xutf`의 `28f79eaf` |
 | 추적 | V1 설계 `8fb06d6d` → ΔV1. PR #656의 0333 리뷰 다섯 항목을 §7·§8–11에 반영했다. [리뷰 원문](https://github.com/muzaby/orca-skin/pull/656#issuecomment-7193458574) |
@@ -307,6 +307,39 @@ nav → **플러그인**의 **플러그인**·**MCP** 탭에서 한 번 바꾼 �
 `ACTIVE 결정 ↔ AC 대조`: D11 ↔ AC1·AC7(등록 확인·실패 표시) · D12 ↔ AC1·AC4·AC5·AC6·AC7 · D9·D10 경계와 겹침 0(E7 범위에 `adapter.ts:184`·`managed-connections.ts:160` 없음) — 충돌 0.
 
 **Delta V.** node·pair requiredness 불변. R1·SD1·AR1·MD1의 §10 목록에 E7 블록을 더한다(§7-A 표). 다음 구현(r3) 의무: V4 · E7 블록 전수의 직접 좌표와 입력 칸 · ⑦ 범위 sweep `S/N`.
+
+### 19-D. ΔV4 — 새 규칙 전환(review round 63): `gate.json` · 보호 시험 · 10분 분배
+
+**판정: READY.** 출처는 사용자 결정(2026-12-04) — 진행 중 handoff는 다음 verify 전에 설계 턴이 `gate.json`·보호 시험·10분 분배를 더한다. 새 계약 항목은 없다: ΔV3 E7과 V4를 게이트 형식으로 옮기고, 이 PC에서 잰 시간이 600초를 넘어 OpenCode 측 검증을 [0339](../0339-opencode-selection-verify/plan.md)로 나눈다.
+
+| ID | 결정 | 근거(실측) | 상태 |
+|---|---|---|---|
+| D13 (ΔV4) | 판정 값은 [`gate.json`](gate.json)의 게이트다. §19-C의 "등록 변이(①)"·"⑦ 범위"와 r3 의무 "⑦ 범위 sweep `S/N`"을 대체한다 — 핵심 자리 = E7 블록의 0333 범위(아래), 등록 변이 = V4 + 형제 맞바꿈 2, 첫 라운드 변경 줄 기준 `base` = 0333 첫 구현 직전 `99048270` | AGENTS §판정 · `gate.mjs` | ACTIVE — §19-C 해당 문장 SUPERSEDED |
+| D14 (ΔV4) | **OpenCode 측(E7 O1~O4 · OpenCode 실제 CLI AT)의 검증을 0339로 나눈다.** AC6과 AC1·AC2·AC9의 OpenCode 행 판정은 0339가 소유한다 | 한 게이트 추정 ≈ 720초 > 600(아래 표). 0333 ≈ 510초 · 0339 ≈ 215초 | ACTIVE |
+| D15 (ΔV4 전환 경계) | 보호 시험은 AT(실제 Claude CLI) 1파일이다. IT·ST 파일(`extension-catalog.test.ts`·`app/extension-control.test.ts`·`adapter.native-plugins.test.ts`)은 ΔV3 입력 칸(C1·C2·A7)을 r3이 더해야 하는 oracle이라 보호하지 않는다 | 진행 중 handoff 전환 — 새 handoff는 AT·ST·IT 모두 설계 턴이 먼저 쓴다 | ACTIVE |
+| D16 (ΔV4 전환 경계) | E1~E6 운반 줄은 핵심 자리로 다시 심지 않는다 — verify 1이 옛 ⑦로 전수 잠금을 확인했고(`evidence/verify1/sweep-*.tsv`) 그 뒤 제품 코드는 바뀌지 않았다. 그 블록의 코드가 바뀌면 핵심 자리로 더한다 | `git diff b1bb4bd5..HEAD -- app/src`의 제품 코드 0 | ACTIVE |
+
+**핵심 자리(`gate.json coreSites`, 0333 범위).** K1 `extension-control.ts:18-22` · P1 `settings-store.ts:70-80` · P2 `:114-127` · P3 `store.ts:239-244`·`:266-269` · C1 `extension-catalog.ts:24-31` · C2 `:96-110` · C3 `:84-88` · C4 `data-ops.ts:180-192` · C5 `managed-mcp.ts:50-76`·`:78-82`(표시 이름 77은 B2 경계라 뺌) · A1~A4 `input-resources.ts:36-47·48-61·62-84·85-95` · A5 `adapter.ts:474-478`·`configured-resources.ts:82-87` · A6 `plugin-catalog.ts:348-361` · A7 `adapter.ts:576-579`(0337 소유 `:856-861`은 0337이 잠갔다). 인용 원문과 oracle은 `gate.json`. 항이 없는 자리(P3b·C3·A6)는 pair 시험이 덮는다.
+
+### 시간 분배 (이 PC 측정, 2026-12-04)
+
+| 묶음 | 측정 | 합 |
+|---|---|---|
+| pair — UT 8파일 한 번에 · IT 2파일 · ST · AT Claude CLI | 9.0 · 6 · 5.3 · 62.5 s | 83 s |
+| 핵심 자리 항 변이 94 + 등록 3 = 97 × oracle | input-resources 3.4 · settings-store 3.8 · store 3.7 · extension-catalog 3.9 · managed-mcp 5.4 · configured-resources 4.7 · native-plugins 5.3 · common 3.4 · data-ops ≈4(신규) | 378 s |
+| oracle 기준 실행(변이 없이 한 번) 9개 | 위 합 | 38 s |
+| 항 변이 생성(`term_mutants.mjs`) 19자리 | ≈0.5 s × 19 | 9 s |
+| **0333 게이트** | | **≈ 508 s / 600** |
+| (나누기 전 한 게이트) | 위 + O1~O4 항 변이 36 × 3.5~5.8 s(≈150) + OpenCode CLI 42.1 s + 기준·UT ≈ 20 | ≈ 720 s — 초과 |
+
+- 측정: 각 시험 파일을 `node node_modules/vitest/vitest.mjs run`으로 한 번씩(이 PC) · `gate.mjs 0333 --dry-run`의 항 변이 수. CLI 시험은 같은 날 실측(OpenCode 42.1 s · Claude 62.5 s).
+- 예산을 넘던 안과 줄인 방법: 한 게이트 ≈ 720 s → OpenCode 측을 0339로 분할(D14). 좁힌 범위: C5에서 표시 이름(B2 경계) 2항을 뺐다.
+
+**r3 의무(구현자).** 게이트 `gate.mjs 0333 --label r3` PASS — V4(등록 변이) · 핵심 자리 항 변이 전부 · `data-ops.test.ts` 신설(C4) · ΔV3 E7 표의 입력 칸(A1~A7·C1~C5·P1~P3·K1). 보호 시험 `claude-input.cli.integration.test.ts`는 바꾸지 않는다. O1~O4는 0339의 의무다.
+
+`ACTIVE 결정 ↔ AC 대조`: D13~D16은 판정 형식·범위 분할만 바꾼다 — D14 ↔ AC6·AC1·AC2·AC9(OpenCode 행은 0339에서 같은 기준으로 판정) · 충돌 0.
+
+**Delta V.** node 불변. pair: R1↔AT1의 OpenCode 행 · MD1↔UT1의 O1~O4 자리 · SD1↔ST1의 OpenCode 경로는 0339로 SUPERSEDED(이관 — 그 pair의 AC·시험·핵심 자리는 0339 `gate.json`). 확장 창은 verify 2회를 소진해 닫혀 있다(0339도 이어받는다).
 
 ### READY 대조
 
