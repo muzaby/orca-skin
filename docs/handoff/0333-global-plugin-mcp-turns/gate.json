@@ -278,7 +278,12 @@
       "task": "T1"
     }
   ],
-  "equivalents": [],
+  "equivalents": [
+    {
+      "mutant": "TM-input-resources.ts:51-nullish4",
+      "reason": "A2 `managed?.users ?? {}`의 `{}`는 도달 불가 — `:48` 루프 본문은 managed가 있을 때만 돌고(없으면 반복 대상 `{}`) ManagedMcpSnapshot.users는 필수(adapters/common/managed-mcp.ts:23), 생산 지점이 모두 객체를 넣는다(managed-source.ts:24·37·70·80 · remote-tools.ts:116·289·327). 항은 타입용 — 변이는 tsc TS2345. 형제 nullish1~3 red. plan §19-E"
+    }
+  ],
   "tasks": [
     {
       "id": "T1",

@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 | --- | --- |
-| 상태 | plan / **READY** · V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4(§19-D — 새 규칙 전환: `gate.json` · 보호 시험 · 10분 분배 · OpenCode 측 검증은 0339) · 다음 r3 · AC8 NSIS 설치본 GUI는 사람 실기 |
+| 상태 | plan / **READY** · V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4(§19-D — 새 규칙 전환: `gate.json` · 보호 시험 · 10분 분배 · OpenCode 측 검증은 0339) + ΔV5(§19-E — r3 동치 1건 등록) · 다음 r3.1(게이트 재실행) · AC8 NSIS 설치본 GUI는 사람 실기 |
 | 설계 | Codex · 사용자 요청에 따른 새 핸드오프 |
 | 기준 트리 | `ccr-59ce68d5-h1xutf`의 `28f79eaf` |
 | 추적 | V1 설계 `8fb06d6d` → ΔV1. PR #656의 0333 리뷰 다섯 항목을 §7·§8–11에 반영했다. [리뷰 원문](https://github.com/muzaby/orca-skin/pull/656#issuecomment-7193458574) |
@@ -334,6 +334,25 @@ nav → **플러그인**의 **플러그인**·**MCP** 탭에서 한 번 바꾼 �
 
 - 측정: 각 시험 파일을 `node node_modules/vitest/vitest.mjs run`으로 한 번씩(이 PC) · `gate.mjs 0333 --dry-run`의 항 변이 수. CLI 시험은 같은 날 실측(OpenCode 42.1 s · Claude 62.5 s).
 - 예산을 넘던 안과 줄인 방법: 한 게이트 ≈ 720 s → OpenCode 측을 0339로 분할(D14). 좁힌 범위: C5에서 표시 이름(B2 경계) 2항을 뺐다.
+
+### 19-E. ΔV5 — r3 PLAN_GAP 처리: 동치 변이 1건 등록
+
+**판정: READY.** r3의 핵심 생존 변이 `TM-input-resources.ts:51-nullish4`는 동치다 — [`gate.json`](gate.json) `equivalents`에 등록한다. Decision·AC·V·보호 시험·핵심 자리·등록 변이·시간 분배는 바뀌지 않는다.
+
+| 항목 | 근거(실측) |
+|---|---|
+| 변이 | A2 `input-resources.ts:51` `Object.hasOwn(managed?.users ?? {}, id)` → `Object.hasOwn(managed?.users, id)`. oracle 12/12 통과([r3.md](evidence/gate/r3.md)) |
+| 도달 불가 | `:48` 반복 대상은 `managed`가 없으면 `{}`라 본문은 `managed`가 있을 때만 돈다. `ManagedMcpSnapshot.users`는 필수(`adapters/common/managed-mcp.ts:23`)다. 생산 지점이 모두 객체를 넣는다 — `managed-source.ts:24·37·70·80` · `remote-tools.ts:116·289·327` |
+| 소비 경로 | `TurnExtensions.managedMcp`를 채우는 곳은 `features/extensions/common/builder.ts:86`(`ManagedMcpSource.snapshot()`) 1곳(`rg 'managedMcp\s*[:=]'` · 단축 속성 0). 데이터 호스트 → agent host 사본은 `data-host/bootstrap.ts:680`의 `serializeManagedMcp` |
+| 항이 있는 이유 | 타입뿐이다. TS는 루프 안에서 `managed`를 좁히지 못해 변이는 `tsc -p tsconfig.node.json`에서 TS2345(`… \| undefined` → `object`)로 실패한다(이 턴 실측). vitest oracle은 타입을 보지 않는다 |
+| 형제 항 | 같은 줄 `nullish1~3`은 r3에서 red — A2 규칙 칸 "번들 = `desired[id] ?? users 소속`"은 잠겨 있다 |
+
+- 출처: plan 내부 정합(핵심 자리 A2 범위에 실행 의미 없는 타입 항이 있다). 열거 확장이 아니며 확장 창은 닫힌 채다.
+- r3.1 의무(구현자): 코드·시험 변경 없이 `gate.mjs 0333 --label r3.1` PASS → `IMPL_DONE`. A2 줄 번호가 바뀌면 등록 ID가 어긋나 다시 핵심 생존 변이로 잡힌다 — 그때는 PLAN_GAP으로 돌린다.
+
+`ACTIVE 결정 ↔ AC 대조`: 충돌 0 — 변이 판정 분류 1건만 바꾼다.
+
+**Delta V.** node·pair·coreSites·mutants·시간 분배 불변. `gate.json equivalents` +1.
 
 **r3 의무(구현자).** 게이트 `gate.mjs 0333 --label r3` PASS — V4(등록 변이) · 핵심 자리 항 변이 전부 · `data-ops.test.ts` 신설(C4) · ΔV3 E7 표의 입력 칸(A1~A7·C1~C5·P1~P3·K1). 보호 시험 `claude-input.cli.integration.test.ts`는 바꾸지 않는다. O1~O4는 0339의 의무다.
 
