@@ -4836,3 +4836,69 @@ round 63의 6-C는 root·`docs/handoff/AGENTS.md`·`app/AGENTS.md` CI 표만 대
 - `check-handoff.mjs --since`에 시각 없는 `YYYY-MM-DD`를 넘기면 UTC 자정(`00:00:00Z`)을 기준으로 쓴다 — 특정 로컬 타임존 경계가 필요하면 호출자가 ISO-8601 오프셋을 명시해야 한다.
 - `ci.yml`이 `.github/workflows/**` 경로를 포함하므로 `handoff.yml` 수정 시 앱 `CI` 워크플로우도 함께 재실행된다.
 
+# review round 65 — scan-surface.sh(0333 verify 3 N3): Windows rg의 역슬래시 경로를 정규화한다
+
+## 발동 · 모드
+
+- 발동: 0333 verify 3(`51080f7f`) 발견 N3 — Windows에서 `scan-surface.sh` §1·§2(미사용 export · 테스트 전용)가 항상 공집합이다. 사용자 요청 `"여기서 고쳐라"`.
+- 모드: **APPLY** — 사용자 문장 `"여기서 고쳐라"`가 수정 적용을 명시했다.
+- 증거:
+  - 원 스크립트를 0333 제품 60파일(export 462)에 돌린 결과 §1·§2 후보 0. 같은 판정을 경로를 맞춘 Node로 다시 센 결과 후보 30(0333 `verify.md` 체크리스트 6).
+  - `rg -c -w --no-messages -- claudeInputResources app/src` → `app/src\main\adapters\claude\adapter.ts:3`. `count_refs`의 `[ "$f" = "$def" ]`(git 경로 — 슬래시)가 맞지 않아 정의 줄이 프로덕션 참조 1로 세진다.
+
+## 분류
+
+| # | 발견 | 사례 | 원인 | 조치 |
+|---|---|---|---|---|
+| 1 | Windows에서 §1·§2 후보가 항상 0 | 0333 verify 3 N3 | **E** — round 63 #6 "도구가 사용자 PC에서 그대로 돌지 않음"과 같은 class. round 63이 `site_census`·`term_mutants` 경로를 고칠 때 `scan-surface.sh`가 빠졌다 | `count_refs`가 rg 경로의 `\`를 `/`로 바꿔 비교 · §3 awk도 같은 정규화(표시 파일명) · `scan-surface.test.mjs` 2건 |
+
+## 조치
+
+- 도구: `.agents/skills/handoff-verify/scripts/scan-surface.sh` — `count_refs`에 `f="${f//\//}"` · §3 awk에 `gsub(/\/, "/", f)`.
+- 시험: `.agents/skills/handoff-verify/scripts/scan-surface.test.mjs`(신규 2건) — 임시 저장소 fixture로 세 후보 절(미사용 export 값·타입 · 테스트 전용 · 형제 비대칭)과 비후보(`usedThing`)를 고정한다. Windows rg처럼 `경로:` 앞의 `/`를 `\`로 바꾸는 rg shim으로 한 번 더 돌아 Linux CI에서도 Windows 형태를 재현한다.
+- 지침: 핵심 지침 5개 · 템플릿 · corpus 변경 없음.
+- 확인 실행:
+  - 수정 전 `scan-surface.test.mjs` **0/2**(Windows — 둘 다 §1a `(없음)`).
+  - 수정 후 `node --test .agents/skills/handoff-verify/scripts/*.test.mjs` **30/30**(Windows · 실제 `rg.exe`를 PATH에). Linux는 push 뒤 `Handoff protocol`의 같은 명령이 돈다.
+  - `test_review_scripts.py` **51/51 OK**.
+  - 실데이터: 고친 스크립트로 0333 제품 60파일을 다시 돌려 §1·§2 후보 **30**(수정 전 0) — Node 재계산 30과 집합이 같다(`diff` 0). §3은 수정 전후 모두 없음.
+
+## Tier · 6-A
+
+- **Tier 1** — 도구의 판정 동작(후보 산출) 변경.
+- 기준 commit `51080f7f`.
+- `instruction_delta.py --base HEAD --prose --pool docs/handoff/AGENTS.md .agents/skills/handoff-verify/scripts/scan-surface.sh`: 후보 **0**. `git diff --word-diff`로 지운 토큰 0 — 바뀐 두 줄은 경로 정규화를 더했을 뿐이다. 범위 파일 선택 · 세 후보 · 오탐 안내 전부 **KEEP**.
+- 경로 이동 없음(inbound N = 0, semantic M = 0).
+
+## 6-B
+
+- `--pset`(기준 `51080f7f`): P 변경 전 74 · 후 74 · 삭제·추가·중복·번호 변경 없음.
+- **74 P 전수** 대조(round 63 방어 매핑 대비): **COVERED 72 · PARTIAL 2(P41·P69) · GAP 0 · OBSOLETE 0** — 회귀 0. round 63 매핑에서 `scan-surface.sh`(verify 체크리스트 6)를 방어 지점으로 둔 P는 0이다.
+- 관련 P:
+  - P23(AC11 — 함수·시험은 있는데 호출 0) · P44(배선 미잠금): §2는 보조 탐지기다. 주 방어(plan §4 행동 단언 · 보호 시험의 production 진입 · verify 체크리스트 2)는 불변 — COVERED. 이번 수정은 Windows에서 보조 탐지기를 되살린다.
+  - P41(도구가 정의한 전수): 이번 사건이 그 모양이다 — 도구의 `(없음)`을 후보 0으로 읽을 뻔했다. shim 시험이 이 도구의 경로 구분자 공집합을 잠근다. 일반 규칙은 round 63과 같은 PARTIAL.
+  - 나머지 71 P: 방어 지점·판정 불변.
+- replay: 판정 규약·상태 머신·게이트 스키마 불변. 발동 anchor 0333 verify 3 — 고친 스크립트가 낸 0333 줄(blame) 후보 2건(`UnregisteredClaudeMcpError` · `sharedMcpResponses`)은 verify 3이 이미 불필요로 판정했다 → PASS 불변.
+- corpus 변경 없음(기존 class E의 도구 이식 누락).
+
+## 6-C
+
+- **PASS.** `docs/handoff/AGENTS.md §디렉토리 구조`(`scan-surface.sh` 등재) · verify SKILL 체크리스트 6 명령 · `verify.template.md` 6행 · `handoff-verify/references/0157-case.md` · `handoff.yml`(`node --test …/*.test.mjs` — rg 설치 단계 뒤라 새 시험이 돈다)을 대조했다. 명령·의미 불변이고 Windows 제약을 적은 문서는 없다.
+
+## 전환(§8)
+
+- 판정 의미 불변 — 0333 verify 3 PASS 그대로(N3는 0333 범위 밖). 그 밖의 진행 중 handoff는 다음 verify부터 고친 도구를 쓴다.
+
+## 효과 지표
+
+- round 63(Windows 도구 이식): `scan-surface.sh`의 첫 적용 기회는 0333 verify 3이었고 `같은 단계에서 재발`(verify가 공집합을 의심해 다시 셌다) → 본 라운드에서 도구·시험으로 닫았다.
+- round 64(CI rg 설치): 새 시험이 그 설치 단계에 기대 Linux CI에서 돈다.
+- 핵심 지침 5개 bytes: **65,839 → 65,839**.
+- 이번 이슈: **E 1**.
+- Hook-Override: `51080f7f~5..HEAD` **0건**.
+
+## 남은 한계
+
+- Windows에서 `scan-surface.sh`는 심볼마다 `rg`를 한 번씩 돌려 느리다(0333 60파일 · export 462에 약 9분). 범위를 그 handoff의 파일로 좁혀 쓴다.
+- Windows Git Bash에서 `rg`가 셸 함수뿐이면 `command -v rg`가 실패해 스크립트가 멈춘다(명시적 실패) — 실제 `rg.exe`를 PATH에 둔다.
+- round 63 전 Windows에서 돈 verify의 §1·§2 결과는 공집합이었을 수 있다 — 소급 재판정하지 않는다(§8).
