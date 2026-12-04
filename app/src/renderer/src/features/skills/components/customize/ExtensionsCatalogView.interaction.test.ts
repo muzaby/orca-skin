@@ -143,7 +143,12 @@ const tab = (index: number): void => {
 const rows = (): unknown[] =>
   dom.queryAll('[data-extensions-row]').map((row) => row.props['data-extensions-row'])
 
-// 0332 D-021: pending/reason/retry live in the detail pane — open the row's detail first.
+const settleOpen = async (): Promise<void> => {
+  dom.frame()
+  dom.advance(200)
+  await flush()
+}
+// 0332 D-021 · AC16′: pending/reason/retry live in the detail pane — open and attach after 200ms.
 const openDetail = async (): Promise<void> => {
   // Native rows are keyed `<backend>:<id>`.
   const row = dom
@@ -151,7 +156,7 @@ const openDetail = async (): Promise<void> => {
     .find((node) => String(node.props['data-extensions-row']).includes(':'))
   const open = row!.querySelectorAll('[type="button"]').find((node) => node.props.role !== 'switch')
   dom.click(open!)
-  await flush()
+  await settleOpen()
 }
 
 const renderWithDialog = (): void => {
@@ -310,7 +315,7 @@ it.each([
     tab(tabIndex)
     await flush()
     dom.click(dom.query(`[data-extensions-row="${id}"]`)!.querySelectorAll('[type="button"]')[0])
-    await flush()
+    await settleOpen()
     // 0332 AC30 · D-032: the representative meta dot follows the global switch (all on → green).
     expect(
       dom.query('[data-plugin-detail-meta]')?.querySelector('[data-connection-tone]')?.props[
@@ -383,7 +388,7 @@ it.each([
   tab(2)
   await flush()
   dom.click(dom.query('[data-extensions-row="github"]')!.querySelectorAll('[type="button"]')[0])
-  await flush()
+  await settleOpen()
   const meta = dom.query('[data-plugin-detail-meta]')!
   expect(meta.querySelector('[data-connection-tone]')!.props['data-connection-tone']).toBe(tone)
   expect(meta.textContent).toContain(label)
@@ -566,7 +571,7 @@ it.each([false, true])(
     await flush()
     const fixedRow = dom.query('[data-extensions-row="opencode:fixed"]')!
     dom.click(fixedRow.querySelectorAll('[aria-pressed]')[0])
-    await flush()
+    await settleOpen()
     expect(dom.query('[data-extension-detail-id="native:opencode:plugin:fixed"]')).not.toBeNull()
     const switches = dom.queryAll('[role="switch"]')
     expect(switches).toHaveLength(2)
@@ -638,7 +643,7 @@ it('opens the selected skill in the shared detail side pane with its tab and ite
   const row = dom.query('[data-extensions-row="agents/review"]')
   expect(row).not.toBeNull()
   dom.click(row!.querySelector('[aria-pressed]')!)
-  await flush()
+  await settleOpen()
   const panel = dom.query('[data-extension-detail-panel="skills"]')
   expect(panel).not.toBeNull()
   expect(panel!.props['data-extension-detail-id']).toBeTruthy()

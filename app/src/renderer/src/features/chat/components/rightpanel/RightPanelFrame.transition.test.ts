@@ -46,11 +46,13 @@ vi.mock('../../../../shared/hooks/useReducedMotion', () => ({
 }))
 vi.mock('../../harnesses/registries/rightpanel', async (original) => {
   const actual = await original<typeof import('../../harnesses/registries/rightpanel')>()
+  const { createElement: h } = await import('react')
   return {
     ...actual,
     harnessRightPanel: (...args: Parameters<typeof actual.harnessRightPanel>) => ({
       ...actual.harnessRightPanel(...args),
-      screen: () => null
+      screen: ({ onToggleExpand }: { onToggleExpand?: () => void }) =>
+        h('button', { type: 'button', 'data-test-toggle-expand': '', onClick: onToggleExpand })
     })
   }
 })
@@ -233,4 +235,55 @@ it('EP-10 search keeps an unexpanded artifact viewer', () => {
     'tile',
     'artifact'
   ])
+})
+
+// 0332 verify 5 D-14 · EP-10 ⑤: opening search while an ordinary tile (not artifact viewer) is
+// expanded clears expansion without popping the tile from the stack.
+it('EP-10 search collapses an expanded ordinary tile without popping the stack (D-14)', () => {
+  const expandedStates: boolean[] = []
+  const renderWithSpy = (open: boolean): void => {
+    view.open = open
+    dom.render(
+      createElement(RightPanelFrame, {
+        onExpandedChange: (_key: string, expanded: boolean) => expandedStates.push(expanded)
+      })
+    )
+  }
+  renderWithSpy(true)
+  panelActions.tile('diff')
+  renderWithSpy(true)
+  dom.advance(200)
+  expect(
+    useRightPanelStore.getState().stack.map((e) => (e.kind === 'tile' ? e.id : e.kind))
+  ).toEqual(['plan', 'diff'])
+  const expandButton = dom.query('[data-test-toggle-expand]')!
+  expect(expandButton).not.toBeNull()
+  dom.click(expandButton)
+  expect(expandedStates.at(-1)).toBe(true)
+  const sessionKey = useChatStore.getState().activeKey
+  const state = useChatStore.getState()
+  useChatStore.setState({
+    sessions: {
+      ...state.sessions,
+      [sessionKey]: { ...state.sessions[sessionKey], search: { seq: 1 } as never }
+    }
+  })
+  renderWithSpy(true)
+  // Stack is preserved (diff was NOT popped), while expansion was cleared.
+  expect(
+    useRightPanelStore.getState().stack.map((e) => (e.kind === 'tile' ? e.id : e.kind))
+  ).toEqual(['plan', 'diff'])
+  expect(expandedStates.at(-1)).toBe(false)
+})
+
+// 0332 D-004: in a settled multi-layer stack [A, B], the covered layer A is hidden while B is visible.
+it('D-004 hides covered layers once a multi-layer stack settles', () => {
+  render(true)
+  panelActions.tile('diff')
+  render(true)
+  dom.advance(200)
+  const all = dom.queryAll('[data-right-panel-layer]')
+  expect(all.map((n) => n.props['data-right-panel-layer'])).toEqual(['plan', 'diff'])
+  expect(all[0].props.hidden).toBe(true)
+  expect(all[1].props.hidden).toBe(false)
 })

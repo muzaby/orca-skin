@@ -2404,6 +2404,42 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n -H '$
 - 같은 축: D-8~D-12는 verify 3 D-6과 같은 “잔여로 남긴 열거 자리에 좌표가 없다” 축이다. D-10은 좌표는 있었으나 입력 값이 변이 상수와 같았다(§2 “운반 값을 구별되게 준다”).
 - 환경: root 컨테이너 Claude CLI 실패(같은 서명) · OpenCode CLI 없음.
 
+### r6 · ΔV11·ΔV12 (Gemini)
+
+- **구현 보고**
+  - 보호 시험 4파일을 원본(`docs/handoff/0332-right-panel-global-depth/tests/`)에서 사본 위치로 바이트 그대로 복사하고 `cmp`로 4/4 일치를 확인했다(`RightPanelFrame.attach.test.ts` · `SidePaneHost.attach.test.ts` · `PaneLoading.render.test.ts` · `sidePaneHost.paneWidth.guard.test.ts`).
+  - 프로덕션·문서 변경(EP-29 13자리 + `PaneLoading` + Electron 행 2):
+    - 신규 [`PaneLoading.tsx`](../../../app/src/renderer/src/shared/ui/PaneLoading.tsx): AC35 — `data-pane-loading` · `role="status"` · `aria-label={tr('common.loading')}` · `ArcSpinner` 정중앙.
+    - [`useSidePaneOpenTransition.ts`](../../../app/src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts): `attached` 상태 추가((a)~(f) 여섯 분기).
+    - [`SidePaneHost.tsx`](../../../app/src/renderer/src/shared/ui/SidePaneHost.tsx) · [`SidePaneSlot.tsx`](../../../app/src/renderer/src/shared/ui/SidePaneSlot.tsx): 필수 `paneWidth` 전달, `useHostWidth` + `clampSidePaneWidth(paneWidth, sidePaneBounds(hostWidth))` 붙기 전 폭, `!attached && phase !== 'closed'` 시 `PaneLoading`, `attached` 시 실측 폭·내용 마운트.
+    - [`RightPanelFrame.tsx`](../../../app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx): `attached` 소비, `phase !== 'closed'` 프레임 마운트, `!attached` 시 `PaneLoading` · `attached` 시 층 렌더 + `useAttachEntry`로 attach 커밋 `motion-safe:animate-surface-in`, 초점 `useLayoutEffect` 의존 배열에 `attached` 추가.
+    - 페이지 3곳([`ArtifactsView.tsx`](../../../app/src/renderer/src/features/artifacts/components/ArtifactsView.tsx) · [`SchedulesScreen.tsx`](../../../app/src/renderer/src/features/schedules/components/SchedulesScreen.tsx) · [`ExtensionsCatalogView.tsx`](../../../app/src/renderer/src/features/skills/components/customize/ExtensionsCatalogView.tsx)): `paneWidth` 전달(`viewerWidth` · `panelWidth` · `panelWidth`).
+    - [`check-right-panel.mjs`](../../../app/scripts/check-right-panel.mjs) · [`probe.tsx`](../../../app/scripts/right-panel/probe.tsx): `open-content-after-motion` · `close-content-after-motion` 행 추가(§30-D).
+    - [`design-components.md`](../../arch/frontend/design-components.md): `PaneLoading` 행 추가 및 `SidePaneHost`·`SidePaneSlot` 계약 갱신.
+  - 추가·수정 테스트와 `app/AGENTS.md` 소스 규칙 점검(9파일 전부 unit 풀 · 실-git/SQLite 미사용 · `check-test-budgets.mjs` OK):
+    - 신규 UT `useSidePaneOpenTransition.test.ts`(가짜 시계 + `afterEach` 복원, EP-29 (a)~(f) + 축소 모션 전환).
+    - 수정 `RightPanelFrame.transition.test.ts`(가짜 시계 + `afterEach` 복원, D-14 일반 타일 확대 검색 유지 · D-004 덮인 층 `hidden` 추가).
+    - 수정 `SidePaneSlot.interaction.test.ts`(가짜 시계 + `afterEach` 복원, ΔV11 대기 폭·클램핑·로딩·opacity·닫기 중 `animate-surface-in` 미적용 반영).
+    - 수정 `schedulesScreen.detail.test.ts` · `ExtensionsCatalogView.interaction.test.ts`(가짜 시계 + `afterEach` 복원, ΔV11 열림 200ms 정착 반영).
+    - 보호 시험 4파일(원본 바이트 동일 · unit 풀 · 가짜 시계/SSR/정적 검사).
+- **게이트 결과**
+  - [`evidence/gate/r6.md`](evidence/gate/r6.md) — **PASS** · 경과 `182s / 600s` · 보호 시험 `4/4` 동일 · pair `5/5` 통과(`UT-rightpanel` 314 · `UT-right-panel-judge` 13 · `IT-rightpanel` 75 · `ST-panel-lifecycle` 10 · `AT-rightpanel` 581) · 변이 `31/31 red` (`D14-viewer` · `G-EP5-retain` · `G-EP5-active` · `D004-covered` 4 + 핵심 항 변이 27, green 0 · SKIP 0) · 찾은 것 `0`.
+  - 보조 확인: `eslint`(non-protected `--fix` 후 전체 `--cache ./src ./scripts`) 0 error(기존 19 warning + 보호 시험 원본 Prettier 3 warning), `npm run typecheck` 0 error, 가드 6종(`check-test-budgets` · `check-product-naming` · `check-ui-thread` · `check-compositor-rules` · `check-doc-inventory --check` · `check-migrations-appendonly`) 전부 OK. 전체 `ci.yml`은 push 뒤 GitHub Actions, Electron `check-right-panel.mjs` 행은 D-042 운영 gate 몫이다.
+  - `Criteria-Met`: `34/35` (`Criteria-Pending`: AC13′ 50ms 예산 이연 D-017 · Electron `check-right-panel.mjs` 행 D-042 운영 gate · 시각 실기 §30-E ⑥).
+- **설계 대비 차이**
+  - `RightPanelFrame.tsx`에서 `<TranscriptRuntimeProvider>` 바깥을 `{attached && (...)}`로 감싸면 Prettier가 기존 70줄 `entries.map` 전체를 재들여쓰기해 무관 줄 diff를 만들므로, 프로바이더는 유지하고 `{(attached ? entries : []).map(...)}`로 마운트를 제어했다(미부착 시 층 0개 · `Screen`/`ArtifactViewer` 미마운트로 동일 동작).
+  - `useSidePaneOpenTransition.ts`의 `setTimeout` 콜백에서 cleanup `clearTimeout`으로 이미 보장되는 `c === state` 중복 분기를 제거했고, `SidePaneSlot.tsx` 측정 effect에서 `<div ref={inner}>`가 `attached`일 때만 마운트되어 `!element`와 동치인 `!attached` 항을 정리했다(의존 배열 `[attached]` 유지).
+  - `RightPanelFrame.tsx` 하단에 `useAttachEntry`를 두어 `!attached` 구간에 `displayKey`를 선기록함으로써 attach 커밋의 2차 재렌더(초점 이탈 유발) 없이 `motion-safe:animate-surface-in`을 켠다.
+  - 축별 실패 모드 검토: 만료(`!attached`일 때만 키를 갱신하고 키가 바뀌면 `attachIn` false — AC5′ (a)(e) 확인) · 공유(`RightPanelFrame` 단일 인스턴스 전용 state — 해당 없음) · 재진입(닫는 중 재열기 (c)는 `attached`가 `true` 유지라 `attachIn` false, 닫힘→열기 (a)만 true — `RightPanelFrame.attach.test.ts` 확인) · 다른 무효화(`attached` 해제 시 `clearTimeout`과 `ResizeObserver.disconnect`가 즉시 실행 — AC5′ (b)(d)·AC16′ (b)(d) 확인).
+- **Product/UX 파생 검토**
+  - 새 사용자 대면 문자열 없음(`common.loading` 기존 i18n 키와 앱 공통 `ArcSpinner`만 사용 — AC35).
+  - Part I 30-C 5개 경우((a)~(e)) 모두 대응: 닫힘→열기 중 로딩 스피너 정중앙 표시 → 200ms `open` 커밋에 내용 마운트(`motion-safe:animate-surface-in`) + 뒤로/닫기 버튼 초점 이동; 여는 중 닫기(d)는 내용 0개·로딩 유지 후 `closed`에서 제거; 닫는 중 재열기(c)는 내용 유지·로딩 0; 축소 모션·초기 열림(e)은 첫 커밋 즉시 내용 표시·로딩 0.
+  - 범위 밖 시각 품질(빈 상자·스피너 체감)은 §30-E ⑥대로 사람 실기 몫이다.
+- **발견**
+  - **선조치 후 보고**: 기존 라우팅 상세 테스트 2파일(`schedulesScreen.detail.test.ts` · `ExtensionsCatalogView.interaction.test.ts`)이 ΔV11 이전의 즉시 마운트를 가정해 실패했다 — 200ms 열림 정착(`dom.frame(); dom.advance(200)`)을 반영해 33/33 통과시켰다.
+  - **별도 발견 (비차단 — K2d 줄 이동)**: `RightPanelFrame.tsx`에 import 1줄·`attachIn` 1줄이 추가되어 `{phase !== 'closed' && (`이 213줄로 밀렸고 `gate.json` `K2d` 범위(`209-212`)보다 1줄 아래다. `gate.json`은 설계 소유라 수정하지 않았으며, 별도 `mutate.mjs`로 213줄 항 변이 2건(`TM-RightPanelFrame.tsx:213-and1` 3 failed · `213-and2` 10 failed) 모두 red임을 직접 확인했다. 추후 설계 턴에서 §31-D대로 `K2d`를 `211-214`로 재앵커할 수 있다.
+  - **별도 발견 (비차단 — 보호 시험 원본 Prettier warning)**: `tests/PaneLoading.render.test.ts:15`와 `tests/sidePaneHost.paneWidth.guard.test.ts:36,52`에 Prettier warning 3건이 있어 `npm run lint`(`eslint --fix`)를 그대로 돌리면 사본이 변형된다. 원본 바이트 동일 유지를 위해 사본을 복원했고 `eslint` exit 0을 확인했다.
+
 ## [검증자 기입] 파생 이슈
 
 | # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |

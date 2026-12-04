@@ -7,15 +7,15 @@ import { framePhase, PANEL_TRANSITION_MS, type FramePhase } from './sidePaneTran
 export function useSidePaneOpenTransition(
   open: boolean,
   reduced: boolean
-): { displayed: boolean; phase: FramePhase } {
-  const [state, setState] = useState({ open, settled: true, ready: true })
+): { displayed: boolean; phase: FramePhase; attached: boolean } {
+  const [state, setState] = useState({ open, settled: true, ready: true, attached: open })
   if (state.open !== open)
     setState({
       open,
       settled: reduced,
-      // Let the first screen mount and the browser finish layout at zero width.
-      // An interrupted closing transition reverses from its actual current size.
-      ready: !open || reduced || !state.settled
+      // Closing→opening reverses immediately; closed→opening waits one frame at zero width.
+      ready: !open || reduced || !state.settled,
+      attached: reduced ? open : state.attached
     })
   useLayoutEffect(() => {
     if (state.settled || reduced) return
@@ -26,12 +26,13 @@ export function useSidePaneOpenTransition(
       return () => window.cancelAnimationFrame(frame)
     }
     const timer = window.setTimeout(
-      () => setState((current) => (current === state ? { ...current, settled: true } : current)),
+      () => setState((c) => ({ ...c, settled: true, attached: c.open })),
       PANEL_TRANSITION_MS
     )
     return () => window.clearTimeout(timer)
   }, [state, reduced])
   return {
+    attached: reduced ? open : state.attached,
     displayed: open && (reduced || (state.open && state.ready)),
     phase: framePhase(open, state.open === open && state.settled, reduced)
   }

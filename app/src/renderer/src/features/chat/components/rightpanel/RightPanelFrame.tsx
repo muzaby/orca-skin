@@ -7,6 +7,7 @@ import {
   startSidePaneDrag
 } from '../../../../shared/hooks/sidePaneResize'
 import { useI18n } from '../../../../shared/i18n'
+import { PaneLoading } from '../../../../shared/ui/PaneLoading'
 import { ResizableSidePane } from '../../../../shared/ui/ResizableSidePane'
 import { rightPanelPolicy } from '../../lib/panelTiles'
 import { layerKey, type PanelEntry } from '../../lib/rightPanelStack'
@@ -110,7 +111,7 @@ export function RightPanelFrame({ onExpandedChange, ...header }: Props): React.J
     return () => window.clearTimeout(timer)
   }, [motion, reduced])
   // 열기·닫기 폭 전환은 라우팅 페이지 패널과 같은 공통 훅이 소유한다(0332 D-018).
-  const { displayed, phase } = useSidePaneOpenTransition(t.open, reduced)
+  const { displayed, phase, attached } = useSidePaneOpenTransition(t.open, reduced)
   const entries = current ? [...stack] : []
   const outgoing = motion.outgoing && layerKey(motion.outgoing)
   if (current && motion.outgoing && !entries.some((e) => layerKey(e) === outgoing))
@@ -151,6 +152,7 @@ export function RightPanelFrame({ onExpandedChange, ...header }: Props): React.J
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   if (!t.open && expandedKey !== null) setExpandedKey(null)
   const displayKey = JSON.stringify([sessionKey, key])
+  const attachIn = useAttachEntry(attached, displayKey)
   const expanded =
     !!top && (top.kind === 'artifact' ? !!selection?.expanded : expandedKey === displayKey)
   useLayoutEffect(() => {
@@ -179,7 +181,7 @@ export function RightPanelFrame({ onExpandedChange, ...header }: Props): React.J
         layer
       focus?.focus({ preventScroll: true })
     }
-  }, [sessionKey, key, direction, returnFocus, fallbackFocus]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sessionKey, key, direction, returnFocus, fallbackFocus, attached]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const module = harnessRightPanel(backend)
   const Screen = module.screen
@@ -208,7 +210,7 @@ export function RightPanelFrame({ onExpandedChange, ...header }: Props): React.J
         panelActions.back()
       }}
     >
-      {entries.length > 0 && (
+      {phase !== 'closed' && (
         <>
           {!expanded && (
             <div
@@ -254,8 +256,9 @@ export function RightPanelFrame({ onExpandedChange, ...header }: Props): React.J
           )}
           <ResizableSidePane expanded={expanded} lifecycleKey={displayKey} className="my-2 mr-2">
             <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
+              {!attached && <PaneLoading />}
               <TranscriptRuntimeProvider value={assistantRuntime(backend)}>
-                {entries.map((entry) => {
+                {(attached ? entries : []).map((entry) => {
                   const id = layerKey(entry)
                   const active = id === key
                   const exit = !active && outgoing === id
@@ -284,7 +287,7 @@ export function RightPanelFrame({ onExpandedChange, ...header }: Props): React.J
                       tabIndex={-1}
                       className={
                         (hidden ? 'hidden' : 'flex') +
-                        (active && direction === 'session'
+                        (active && (direction === 'session' || attachIn)
                           ? ' motion-safe:animate-surface-in'
                           : '') +
                         ' absolute inset-0 min-h-0 min-w-0 flex-col outline-none [container-type:size] ' +
@@ -330,4 +333,10 @@ export function RightPanelFrame({ onExpandedChange, ...header }: Props): React.J
       )}
     </div>
   )
+}
+
+function useAttachEntry(attached: boolean, displayKey: string): boolean {
+  const [key, setKey] = useState<string | null>(null)
+  if (!attached && key !== displayKey) setKey(displayKey)
+  return attached && key === displayKey
 }
