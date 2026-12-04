@@ -8,15 +8,16 @@
 | 항목 | 값 |
 |---|---|
 | slug | `0331-transcript-feedback-followup` |
-| 작성자 | Claude Code (V1·ΔV3·ΔV4·ΔV6~ΔV11) · Codex (ΔV1·ΔV2·ΔV5) |
-| 일자 | 2026-11-26 · ΔV5·ΔV6 2026-11-27 · ΔV9 2026-11-29 · ΔV10·ΔV11 2026-12-02 |
+| 작성자 | Claude Code (V1·ΔV3·ΔV4·ΔV6~ΔV12) · Codex (ΔV1·ΔV2·ΔV5) |
+| 일자 | 2026-11-26 · ΔV5·ΔV6 2026-11-27 · ΔV9 2026-11-29 · ΔV10·ΔV11 2026-12-02 · ΔV12 2026-12-04 |
 | 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0332 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) · 50ms 예산 이연 사용자 결정(2026-11-29, §26) |
-| 상태 | impl/IMPL_DONE (r4 — verify 3 FAIL 정정 · 다음 verify 4) · 직전 verify/FAIL (verify 3) · 직전 impl/IMPL_DONE (r3 — ΔV11 구현) · 직전 plan/READY (ΔV11 — §28 · review round 58 뒤 구현) · 직전 verify/RETURN_TO_PLAN (verify 2) · 직전 impl/IMPL_DONE (r2 — ΔV10 구현) · 직전 plan/READY (ΔV10 — §27 · verify 1 PLAN_GAP 정정) · 직전 plan/READY (ΔV6~ΔV9) · ΔV7·ΔV8은 r1.5, ΔV6은 r1.6으로 구현됐다 · ΔV9(§26)는 규범 변경만 — 구현 없음, 다음은 verify · 라운드 1. 자기보고는 이력이며 독립 검증 횟수는 0이다. |
+| 상태 | plan/READY (ΔV12 — §29 새 규칙 전환: `gate.json` · 보호 시험 · 10분 분배 · 다음 구현 r4.1 = 등록 변이 19 닫기 → verify 4는 게이트로) · 직전 impl/IMPL_DONE (r4 — verify 3 FAIL 정정) · verify 4 진행분(옛 ⑦ · 판정 없음)은 D-040이 대체 · 직전 verify/FAIL (verify 3) · 직전 impl/IMPL_DONE (r3 — ΔV11 구현) · 직전 plan/READY (ΔV11 — §28 · review round 58 뒤 구현) · 직전 verify/RETURN_TO_PLAN (verify 2) · 직전 impl/IMPL_DONE (r2 — ΔV10 구현) · 직전 plan/READY (ΔV10 — §27 · verify 1 PLAN_GAP 정정) · 직전 plan/READY (ΔV6~ΔV9) · ΔV7·ΔV8은 r1.5, ΔV6은 r1.6으로 구현됐다 · ΔV9(§26)는 규범 변경만 — 구현 없음, 다음은 verify · 라운드 1. 자기보고는 이력이며 독립 검증 횟수는 0이다. |
 | V mode | `Delta V` |
 | 기준 V | 0331 V1 + ΔV1~ΔV4 · ΔV4 설계 `4fbe492c` · 구현 근거 `98381394` |
-| 이번 V revision | `ΔV11` · verify 2 정정 — 보이는 글 판정의 줄·블록 문맥(§28). 직전 `ΔV10` · verify 1 PLAN_GAP 정정 — EP-1 자리 재열거 · 링크 정의 레이블 규칙 · 레인 로그 키 · P2 기본 스크롤(§27). 직전 `ΔV9` · AC14′의 50ms 예산을 휠 처리·컴포지터 렌더링 전환 뒤로 이연(사용자 결정, §26). 직전 `ΔV8`(§25) · `ΔV7`(§24) · `ΔV6`(§23) · `ΔV5`(§22) |
-| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6 + ΔV7 + ΔV8 + ΔV9 + ΔV10 + ΔV11` |
-| 기준 트리 | ΔV11: `40bfce69`(앱 = r2 `adb46e6` + 0332 r3 `4a6091e`). ΔV10: `021653a`(앱 = r1.6 + 0332 r1.7 + 0335). ΔV9: r1.6 구현(좌표 — 검증자 기입). ΔV6: `c052c301`(r1.4 통합 결과). ΔV5: `98381394`. V1의 기준은 `18b5d5f`이다. |
+| 이번 V revision | `ΔV12` · 새 규칙 전환(review round 63) — 판정 값 = `gate.json` 게이트 · 등록 변이 25 · 보호 시험 1(§29). 직전 `ΔV11` · verify 2 정정 — 보이는 글 판정의 줄·블록 문맥(§28). 직전 `ΔV10` · verify 1 PLAN_GAP 정정 — EP-1 자리 재열거 · 링크 정의 레이블 규칙 · 레인 로그 키 · P2 기본 스크롤(§27). 직전 `ΔV9` · AC14′의 50ms 예산을 휠 처리·컴포지터 렌더링 전환 뒤로 이연(사용자 결정, §26). 직전 `ΔV8`(§25) · `ΔV7`(§24) · `ΔV6`(§23) · `ΔV5`(§22) |
+| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6 + ΔV7 + ΔV8 + ΔV9 + ΔV10 + ΔV11 + ΔV12` |
+| gate | [`gate.json`](gate.json) · 보호 시험 [`tests/`](tests/) · 시간 예산 600초(사용자 PC) — 분배 실측 §29 |
+| 기준 트리 | ΔV12: `1defd032`(0331 제품 코드는 verify 3 `16e66bb1` 뒤 변경 0 — 바뀐 것은 r4 시험뿐). ΔV11: `40bfce69`(앱 = r2 `adb46e6` + 0332 r3 `4a6091e`). ΔV10: `021653a`(앱 = r1.6 + 0332 r1.7 + 0335). ΔV9: r1.6 구현(좌표 — 검증자 기입). ΔV6: `c052c301`(r1.4 통합 결과). ΔV5: `98381394`. V1의 기준은 `18b5d5f`이다. |
 
 # Part I — Product & UX Contract
 
@@ -93,6 +94,10 @@
 | D-037 | §21-B P2의 당김 열기는 그 휠 입력의 기본 스크롤을 막지 않는다 — 휠 리스너는 passive다. 당김 높이·스피너·P3~P9는 그대로 | 0335 D-001(사용자 1턴 “스크롤이 메인 스레드를 거치게 하는 모든 원인을 제거”)이 취소 가능한 휠 리스너와 `preventDefault`를 없앴고, 0335 D-009가 “0331 P2 ‘기본 스크롤 막음’ 대체(0331 재개 때 반영)”를 적었다. 최상단에서 위쪽 휠은 스크롤할 곳이 없다 | 형제 handoff 결정(0335 D-001·D-009) — 보드 비고 “재개 때 정정” | ACTIVE | §21-B P2 “그 입력의 기본 스크롤 막음” · EP-16 ① |
 | D-038 | 레인 실패 기록의 반복 억제는 직전 기록과 사건·요청 종류·사유가 모두 같고 60초 안일 때만이다 — 셋 중 하나라도 다르면 기록한다 | D-032 ③ “레인·종류·사유로 기록한다(같은 사유 연속은 1분에 1줄)”는 억제 키에 종류가 드는지 적지 않았다(verify 1 D-5). 종류가 다른 실패를 억제하면 다른 기능이 같은 사유로 실패하는 것이 로그에서 사라진다 | 설계자 (verify 1 D-5 채택, §27) | ACTIVE | D-032 ③ 보완 |
 | D-039 | 보이는 글 판정은 CommonMark 줄과 블록 문맥을 따른다 — ① 줄은 LF·CRLF·CR로 나눈다 ② 글 맨 앞 BOM 하나는 없는 것으로 본다 ③ 보이지 않는 문단 줄 뒤에 빈 줄 없이 온 `[…]:` 줄은 문단의 글이다 ④ 블록 시작(글 처음·빈 줄 뒤·코드 줄 뒤)의 들여쓴 줄(공백 4, 또는 공백 0~3 뒤 탭)은 코드 줄이라 엔티티를 풀지 않는다 — 원문에 보이는 글자가 있으면 보이는 글이다. 모르는 형태는 보이는 글이다(D-034 근거 그대로) | D-034 근거 “놓치면 … 보이는 글이 사라지지는 않는다”(§24-B)를 렌더러가 실제로 그리는 글로 맞춘다. verify 2 차등 퍼징에서 CR 레이블·들여쓴 코드 블록 엔티티가 렌더되는데 숨겨졌다(D-6·D-7·D-9). r2가 선조치한 문단 이어짐(F-1)을 규칙으로 옮긴다(D-8) | 설계자 (verify 2 D-6~D-9, §28) | ACTIVE | D-034 ① 보완 |
+| D-040 | 판정 값은 [`gate.json`](gate.json)의 게이트다. 이번 라운드 기준 `base` = verify 3 커밋 `16e66bb1` — 그 뒤 0331 제품 코드 변경이 0이라 verify 4의 변이는 등록 변이(D-041)이고, 핵심 자리(§29-B) 항 변이는 그 뒤 바뀌는 줄에서 생긴다 | 원칙 4 “핵심 자리 ∩ 이번 라운드 변경 줄”. 첫 구현 직전(`f4045e3b`)을 기준으로 두면 항 변이 156 ≈ 860초 > 600(§29 실측) — handoff를 나눠야만 들어간다 | 사용자 결정(2026-12-04 · review round 63) 반영 — 설계자 | ACTIVE | §27-G·§28-G의 “⑦ 전수 잔여 = 구현자 sweep 분모” · verify 4 진행분의 ⑦ 잔여(대기열 8묶음 · spec 미작성 17범위) 대체 |
+| D-041 | 등록 변이 25 = 직전 판정의 막는 발견·결정 수치 회귀 가드 6(지금 red) + verify 4 진행분(옛 ⑦ `verify-r4/r7-*`)이 찾은 생존 변이 중 핵심 자리 19(지금 green — r4.1이 닫는다). 그 밖의 생존 6은 등록하지 않는다(§29-D) | 생존 19는 §10 EP-2~EP-7 열거 자리의 규칙 칸을 인용할 수 있다 — 설계 공백이 아니라 이행 결함이라 창과 무관하게 막는다(AGENTS §판정) | 설계자 | ACTIVE | — |
+| D-042 | 보호 시험은 IT 1파일(`markdown-worker-build.test.mjs` — D-035 · VP-64)이다. 나머지 AT·IT 파일은 보호하지 않는다 | 진행 중 handoff 전환 경계. 그 파일들은 r4.1이 등록 변이를 닫으려 입력을 더할 oracle이거나 다른 handoff(0326·0327·0329·0332·0335)와 같이 쓴다 — 보호하면 훅이 파일 전체를 0331 설계 커밋 밖에서 잠근다(`check-handoff.mjs` `checkProtected`는 트리의 모든 `gate.json`을 본다) | 설계자 | ACTIVE | — |
+| D-043 | Electron 판정 도구(`check-transcript-history.mjs` 기본·`--layout` · `check-transcript-selection.mjs`)는 게이트 밖이다. AC6″·AC9″·AC10″·AC12·AC15′·AC16·AC17·AC18의 프레임·레이아웃 행은 verify가 실행 가능한 환경(xvfb Linux)에서 운영 gate로 돈다 | 이 PC에서 Electron 프로브가 결과 없이 exit 4294967295로 끝난다(전체 실행 14.8초 · `electron.exe` 단독 창은 정상 — 2026-12-04 실측) | 설계자 | ACTIVE | §7-A 운영 gate의 Electron 행 위치만 바뀐다 |
 
 ### 갱신 메모
 
@@ -113,6 +118,7 @@
 - ΔV10 추가 결정: D-037(0335 D-001·D-009 반영) · D-038(설계자 — verify 1 D-5 채택). **ΔV10 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-034↔AC2‴(정의가 아닌 줄은 보이는 글 — “렌더되는 글은 사라지지 않는다”를 입력으로 고정) · D-003↔AC2‴(공백 입력 유지) · D-037↔AC5″·AC16(P2 기대값에서 기본 스크롤 막음만 빠짐) · D-038·D-032↔AC20(억제 키). AC 분모 21 그대로.
 - ΔV11 추가 결정: D-039(설계자 — verify 2 D-6~D-9 + 설계 실측 BOM). **ΔV11 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-039·D-034↔AC2⁗(렌더되는 글은 보임 · 정의·공백 엔티티·문단 이어진 들여쓴 엔티티는 숨김) · D-003↔AC2⁗(공백 입력 유지) · D-002↔VP-63(묶음 회귀). AC 분모 21 그대로.
 - ΔV9 추가 결정: D-036(사용자 결정 변경 — 50ms 예산 이연). **ΔV9 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-036↔AC14″ · D-025·D-028↔AC14″(분할·전송 유지 — 판정에서 빠지는 것은 장기 작업 수뿐) · D-009↔AC14″(원문 대체 0 유지). AC 분모 21 그대로.
+- ΔV12 추가 결정: D-040~D-043(새 규칙 전환, §29). 대체: §27-G·§28-G의 ⑦ sweep 의무와 verify 4 진행분의 ⑦ 잔여 → D-040·D-041. **ΔV12 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-040~D-043은 판정 형식·등록 변이·보호 범위·Electron 위치만 바꾼다. 등록 변이 19의 인용은 각 AC·Decision·EP 원문이다(§29-C). AC 분모 21 그대로.
 
 ## 4. 요구 비판적 검토
 
@@ -1528,6 +1534,120 @@ D-039는 §3 Decision Ledger에 있다. AC 분모 21 그대로(AC2‴ → AC2⁗
 - r3 전에 `handoff-review`(verify 2 `리뷰 필수`)가 먼저다.
 - ⑦ 전수 잔여(verify 2 §1 목록)는 구현자 sweep의 분모다 — `S/N`과 남긴 항목을 적고 spec·결과를 `impl-r3/`에 남긴다.
 - 운영 gate: §7-A + §23-F. Electron 실기(`check-transcript-history.mjs` · 선택 · `--layout`은 OpenCode CLI가 있으면)를 적는다.
+
+## 29. ΔV12 — 새 규칙 전환(review round 63): `gate.json` · 보호 시험 · 10분 분배
+
+**판정: READY.** 출처는 사용자 결정(2026-12-04) — 진행 중 handoff는 다음 verify 전에 설계 턴이 `gate.json`·보호 시험·10분 분배를 더한다. 새 제품 계약은 없다(D-040~D-043). verify 4 진행분(옛 ⑦)이 찾고 분류하지 않은 생존 변이 중 핵심 자리 19를 등록 변이로 옮겼다 — 지금 구현은 게이트를 통과하지 못하므로 다음은 verify 4가 아니라 구현 r4.1이다.
+
+### 29-A. 기준과 범위
+
+| 항목 | 값 | 근거(실측) |
+|---|---|---|
+| 이번 라운드 기준 | `base` = `16e66bb1`(verify 3 커밋) | `git diff --stat 16e66bb1 HEAD -- <0331 제품 경로>` — 시험 2파일만(`visibleText.test.ts` · 0332 `RightPanelFrame.transition.test.ts`) |
+| 버린 안 | `base` = 0331 첫 구현 직전 `f4045e3b` | `gate.mjs 0331 --dry-run` 이번 라운드 항 변이 156 · oracle 3.4~9.2초 → 항 변이만 ≈ 860초 > 600 |
+| 판정 범위 | 보호 시험 1 · pair 5 · 등록 변이 25 · 핵심 자리 21(이번 라운드 항 0) | `gate.mjs 0331 --dry-run` |
+| 게이트 밖 | Electron 판정 도구 행(D-043) · 전체 CI(`ci.yml`) | 이 PC 실측 · AGENTS §게이트와 훅 |
+
+### 29-B. 핵심 자리 (`gate.json coreSites`)
+
+이번 라운드(`16e66bb1` 뒤) 항 변이는 0이다. 아래 줄이 다음 라운드에 바뀌면 그 줄의 항이 변이가 된다. 줄 번호는 HEAD `1defd032` 트리다.
+
+| ID | 자리 | 규칙(인용 — 원문은 `gate.json cite`) | oracle | 항 |
+|---|---|---|---|---:|
+| P1 · P2 | `parts.ts:160-164` · `:117-123` | D-003 공백 text 투명·이어붙임 · D-034 65,536자 초과 같은 글자 규칙 | `parts.test.ts` | 8 · 2 |
+| V1 · V2 | `visibleText.ts:38-55` · `:83-99` | D-034 정의 부분집합 · D-039 ①~④ 줄·블록 문맥 | `visibleText.test.ts` | 15 · 19 |
+| B1 · B2 · B3 | `claudeBlocks.ts:629-650` · `:573-579` · `:714-720` | D-002 턴 안 도구 병합 · D-033 도구 간격 · D-029 빈 행 0 | `claudeBlocks.test.ts` | 13 · 12 · 9 |
+| H1 | `historyPull.ts:5-18` | D-006 머리·짧은 내용 자동 조회 · D-022 당김 열림 | `historyPull.test.ts` | 8 |
+| H2 · H3 · H4 | `TranscriptViewport.tsx:302-305` · `:107-109` · `:1024-1031` | D-016 요청 관문 · D-021 앵커 쓰기 즉시 · D-022·D-037 휠 당김 | `TranscriptViewport.history` · `.prepend` · `.history-pull.test.ts` | 6 · 8 · 3 |
+| E1 | `HistoryEdge.tsx:36-49` | D-023 스피너 하나 · 오류 ‘다시 시도’ | `HistoryEdge.test.ts` | 8 |
+| U1 | `history-page.ts:94-112` | D-008 5턴 단위 · AC7 `withinUnit` | `history-port.integration.test.ts` | 21 |
+| D1 · D2 · D3 | `deferredBody.ts:131-134` · `:160` · `:190` | D-030 세대 재시작 · D-031 워커 교체 재시작 · 재시작 2회 상한 | `deferredBody.test.ts` | 6 · 1 · 1 |
+| L1 · L2 · L3 | `laneRecovery.ts:40-42` · `:73-92` · `:102-108` | D-032 대기·회복 · D-038 억제 키 | `client.test.ts` | 2 · 3 · 5 |
+| S1 · S2 | `chatStore.ts:2735` · `:2907` | D-004·EP-3 실패만 재시도 · D-008 단위 끝 자동 연쇄 정지 | `TranscriptViewport.body` · `history-search.test.ts` | 3 · 3 |
+
+- 빠진 AC: AC14″는 관측만이라 핵심 자리가 없다(D-036). AC8·AC11′·AC13′·AC19·AC21은 이번 라운드 변경이 없고 pair 시험이 덮는다. 0331이 바꾸지 않은 줄(`toolMeta.ts:192-195` · `validation.ts:63-72` — 첫 구현 직전부터 변경 0)은 핵심 자리로 두지 않는다.
+
+### 29-C. 등록 변이 (`gate.json mutants`)
+
+| ID | 자리 · 바꾼 것 | 지금 | oracle = 입력 위치 | 인용 |
+|---|---|---|---|---|
+| G-D10-bom-all | `visibleText.ts` 맨 앞 BOM 전부 뗌 | red | `visibleText.test.ts` | verify 3 D-10 · D-039 ② “BOM 하나” |
+| G-D5-kind | `laneRecovery.ts` 억제 키의 `kind` 항 제거 | red | `client.test.ts` | verify 1 D-5 · D-038 |
+| G-D2-floor | `history-page.ts` `floor < lower` 항 제거 | red | `history-port.integration.test.ts` | verify 1 D-2 · EP-7 ④ |
+| G-D8-unit | `HISTORY_TURN_UNIT` 5 → 1 | red | `history-port.integration.test.ts` | D-008 “로드 단위는 5턴” |
+| G-D32-cooldown | 대기 `[2s, 10s, 60s]` → `[2s, 2s, 60s]` | red | `client.test.ts` | D-032 “2초 → 10초 → 60초” |
+| G-D35-alias | renderer alias 키를 다른 이름으로 | red | `node --test scripts/markdown-worker-build.test.mjs` | D-035 |
+| R7-E2-4 | 병합 블록 gap을 뒤 블록 값으로 | green | `claudeBlocks.test.ts` | EP-2 ④ “병합 블록 gap = 첫 블록 gap” |
+| R7-E3-cached · leave1 | 캐시 재열기 · 검색에서 최신 복귀의 자동 본문 요청 제거 | green | `TranscriptViewport.body` · `history-search.test.ts` | EP-3 ② “페이지 반영 지점마다 자동 시작” |
+| R7-E3-failedskip | 실패한 본문도 자동 재요청 | green | `TranscriptViewport.body.test.ts` | EP-3 “실패만 재시도 버튼” |
+| R7-E3-spinner | 본문 대기 스피너 제거 | green | `TranscriptViewport.body.test.ts` | AC3″ “받는 동안 그 자리에 스피너” |
+| R7-E3-claude · oc · user | Claude·OpenCode 화면·사용자 메시지의 본문 참조 렌더 제거 | green | `claude/…/Timeline.viewport` · `opencode/…/Timeline.render` · `UserMessage.requirements.test.ts` | EP-3 ④⑤⑥ · AC3″ |
+| R7-E4-height | 머리 고정 높이 클래스 제거 | green | `HistoryEdge.test.ts` | D-023 “같은 높이” |
+| R7-E5-head2 | `height <= viewport` 항 제거 | green | `historyPull.test.ts` | D-006 “내용이 뷰포트보다 짧음” |
+| R7-E5-gate · settle1~3 · commit | 요청 관문의 머리 판정 · 정착·commit 뒤 재판정 제거 | green | `TranscriptViewport.history.test.ts` | D-016 “정착하면 다시 판정” · EP-5 ⑤ |
+| R7-E5-store-unit | 자동 조회의 단위 판정을 늘 참으로 | green | `history-search.test.ts` | D-008 “단위가 끝나면 자동 연쇄를 멈춘다” |
+| R7-E7-4a · 4c · 4d | `withinUnit` 커서 길이 · `floor > next.turn` · 단위 끝 `earlierTurn` 경계 | green | `history-port.integration.test.ts` | EP-7 ③④ |
+
+- 원문 앵커(`old`) 25개는 HEAD에서 각각 정확히 1회 나온다(이번 턴 대조). 생존 19의 spec 원문은 [`verify-r4/`](verify-r4/)의 `r7-*.jsonl`이다.
+
+### 29-D. verify 4 진행분 생존 25의 처리
+
+| 묶음 | 수 | 처리 | 근거 |
+|---|---:|---|---|
+| EP-2 ④ · EP-3 · EP-4 · EP-5 · EP-7 자리 | 19 | 등록 변이(29-C) | 열거 자리의 규칙 칸·AC 원문 인용 — 이행 결함 |
+| R7-E6-* (`flushAnchorRestore` 호출 5곳 제거) | 5 | 등록하지 않음 — 게이트 밖 | 프레임 단위 앵커 보정(D-007·D-017)은 jsdom에 레이아웃·프레임이 없어 관측할 수 없다. AC6″ `frames` Electron 행이 잰다(D-043) |
+| R7-E2-keys (병합 블록 `partKeys` 누락) | 1 | 후보 표 | EP-2 규칙 칸은 키 = 첫 도구 블록 키만 정한다 — `partKeys`는 열거 밖이고 verify 3부터 창 밖이다 |
+
+### 29-E. pair ↔ V pair (`gate.json pairs`)
+
+| gate pair | V pair | 시험 |
+|---|---|---|
+| UT-transcript | VP-17′·18·19·20·21·23·35·39·53·54·55′·56·61″·62 | 39파일 — `parts`·`segmentCache`·`visibleText`·`historyPull`·`deferredBody`·reducer·Markdown 블록·가상 행 등 |
+| UT-electron-judges | VP-06″·09′·12·27·44의 판정 함수 | `node --test` 3파일(`check-transcript-*.test.mjs`) — Electron 실행 없이 판정부만 |
+| IT-history-compute | VP-13·14·15·16·31·32·38·40·49·50·51·52·59 · VP-37 경로 | 21파일 — 이력 포트 통합 · 계산 클라이언트·레인 · 오류 영수증(EP-18) · 아티팩트 핸들러 |
+| IT-D035-alias | VP-64 | 보호 시험 `markdown-worker-build.test.mjs`(`node --test`) |
+| AT-transcript | VP-01′·02′·03′·04″·05″·07·08·11′·28′·33·34·36·45·46·47·48·60″·63·65 의 jsdom 좌표 | 24파일 |
+| (게이트 밖 — Electron) | VP-06″·09′·10′·12·27·30′·33·34·36·44·57·66의 프레임·레이아웃 행 | D-043 |
+
+- 0331 구현 커밋이 만진 시험 82파일(지금 있는 것)이 모두 pair에 든다 — 빠진 것 0 · pair 시험 파일 합 88. 대조: `git log --grep='Handoff: docs/handoff/0331' --name-only`의 `*.test.*` − `gate.json pairs[].tests` = ∅(이번 턴 실행).
+
+### 시간 분배 (이 PC 측정, 2026-12-04)
+
+| 묶음 | 측정 | 합 |
+|---|---|---|
+| 보호 시험 대조 | 1/1 동일 | ≈ 0 s |
+| pair — UT 39파일 · judges · IT 21파일 · D-035 · AT 24파일 | 51.1 · 1.2 · 26.4 · 2.0 · 43.6 s | 124 s |
+| 등록 변이 25 × oracle | 2.0~10.1 s(`gate.mjs 0331 --label design-dv12` 실행 — red 6 · green 19) | 162 s |
+| oracle 기준 실행 13개 | 같은 실행 — 찾은 것 19는 모두 `등록 변이 생존`(oracle 기준 실패 0) | 79 s |
+| 항 변이 생성 21자리 · 기타 | 같은 실행 | ≈ 15 s |
+| **0331 게이트** | (pair를 더하기 전 같은 실행 전체 347 s) | **≈ 380 s / 600** |
+
+- 측정: 게이트 전체를 한 번 실행(결과 파일은 설계 커밋에 넣지 않았다) · pair 5개는 최종 목록으로 다시 실행. r4.1이 oracle 파일에 입력을 더해도 파일당 몇 초 안이다.
+- 예산을 넘던 안과 줄인 방법: `base` = `f4045e3b`(항 변이 156 ≈ 860초) → `base` = verify 3 커밋(D-040). handoff 분할 없이 들어간다.
+
+### 29-F. 선언 경계 (ΔV12 추가)
+
+| # | 경계 | 근거 |
+|---|---|---|
+| ① | Electron 판정 도구 행은 게이트 밖이다 — verify가 실행 가능한 환경에서 운영 gate로 돈다 | D-043 실측 |
+| ② | 프레임 단위 앵커 보정 호출(R7-E6-*)은 jsdom 시험이 판정하지 않는다 | 29-D |
+| ③ | 0331 구현이 만진 시험 중 다른 handoff와 공유하는 파일은 보호하지 않는다 | D-042 |
+
+**Delta V.** node·AC·핵심 계약 불변. 판정 형식만 `gate.json`으로 바뀐다 — pair 시험 칸은 29-E, 등록 변이는 29-C. 확장 창은 verify 3회째에 닫혀 있다(사용자 요구 변경 없음).
+
+**r4.1 의무(구현자).** ① 보호 시험 원본이 사본과 같은지 확인(지금 같다 — 바꾸지 않는다). ② 등록 변이 19가 red가 되도록 29-C의 oracle 파일에 입력을 더한다 — 그 파일 밖에 더하면 게이트가 계속 생존으로 낸다. 제품 코드가 틀렸으면 고치고, 그 줄은 다음 라운드 항 변이가 된다. ③ `gate.mjs 0331 --label r4.1` PASS(예산 안) → `IMPL_DONE`. 등록 변이가 동치라고 보면 근거와 확인 실행을 적어 PLAN_GAP으로 설계자에게 돌린다.
+
+`ACTIVE 결정 ↔ AC 대조`: D-040~D-043은 판정 형식·등록 변이·보호 범위·Electron 위치만 바꾼다 — 충돌 0.
+
+## READY self-review (ΔV12)
+
+- Decision: D-040~D-043 신규(사용자 결정 2026-12-04 반영 — 설계자). 기존 ACTIVE 변경 없음 · §27-G·§28-G의 ⑦ 의무만 대체 · `ACTIVE 결정 ↔ AC` 대조 충돌 0(갱신 메모 ΔV12 줄).
+- 보호 시험: 원본 `tests/markdown-worker-build.test.mjs` = 사본 바이트 동일(`cmp`). 구현이 끝난 뒤의 전환이라 “현재 코드에서 실패” 대신 게이트 대조 1/1 동일로 확인했다.
+- 게이트: `gate.mjs 0331 --dry-run` 형식 오류 0 · 실행 1회 347 s(pair 추가 전) · 최종 pair 124 s → ≈ 380 s ≤ 600.
+- 핵심 자리: 21자리 모두 원문 인용·좁은 oracle이 있다. 이번 라운드 항 0 — 원칙 4의 “이번 라운드 변경 줄”이 0이다.
+- 등록 변이: 앵커 25/25 정확히 1회 · 회귀 가드 6 red · 생존 19 green(r4.1 대상).
+- 선언 경계: 측정한 것만 — Electron 실행 불가 실측 · jsdom 프레임 부재 · 공유 파일 목록.
+- INDEX 후보: R7-E2-keys(29-D) · Electron 도구의 Windows 실행 실패(D-043)를 후보 표에 올린다.
 
 ## READY self-review (ΔV11)
 
