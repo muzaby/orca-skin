@@ -287,3 +287,56 @@ it('D-004 hides covered layers once a multi-layer stack settles', () => {
   expect(all[0].props.hidden).toBe(true)
   expect(all[1].props.hidden).toBe(false)
 })
+
+// 0332 verify 6 D-15 · AC12 · AC5′ (a): attach surface-in runs only on the closed→open attach
+// commit — pushing a deeper layer and going back must not replay surface-in on the original layer
+// during or after the back slide, nor on an interrupted close (c).
+it('AC12 · AC5′ (a) does not replay surface-in when navigating back to the first opened layer (D-15)', () => {
+  render(false)
+  panelActions.tile('plan')
+  render(true)
+  dom.frame()
+  dom.advance(200)
+  const plan = (): string => String(dom.query('[data-right-panel-layer="plan"]')!.props.className)
+  expect(plan()).toContain('motion-safe:animate-surface-in')
+  panelActions.tile('diff')
+  render(true)
+  expect(String(dom.query('[data-right-panel-layer="diff"]')!.props.className)).not.toContain(
+    'motion-safe:animate-surface-in'
+  )
+  dom.advance(200)
+  panelActions.back()
+  render(true)
+  expect(plan()).toContain('panel-enter-back')
+  expect(plan()).not.toContain('motion-safe:animate-surface-in')
+  dom.advance(200)
+  expect(plan()).not.toContain('panel-enter-back')
+  expect(plan()).not.toContain('motion-safe:animate-surface-in')
+})
+
+it('AC5′ (c)(a) skips surface-in on reopen-while-closing and plays it again after a full close', () => {
+  render(false)
+  panelActions.tile('plan')
+  render(true)
+  dom.frame()
+  dom.advance(200)
+  const plan = (): string => String(dom.query('[data-right-panel-layer="plan"]')!.props.className)
+  expect(plan()).toContain('motion-safe:animate-surface-in')
+  // Reopening while closing (c) keeps the layer attached without replaying surface-in.
+  panelActions.close()
+  render(false)
+  dom.advance(50)
+  panelActions.tile('plan')
+  render(true)
+  dom.advance(200)
+  expect(plan()).not.toContain('motion-safe:animate-surface-in')
+  // Full close → fresh open attaches with surface-in again.
+  panelActions.close()
+  render(false)
+  dom.advance(200)
+  panelActions.tile('plan')
+  render(true)
+  dom.frame()
+  dom.advance(200)
+  expect(plan()).toContain('motion-safe:animate-surface-in')
+})

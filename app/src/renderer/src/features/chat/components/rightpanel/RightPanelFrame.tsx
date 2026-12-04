@@ -338,5 +338,6 @@ export function RightPanelFrame({ onExpandedChange, ...header }: Props): React.J
 function useAttachEntry(attached: boolean, displayKey: string): boolean {
   const [key, setKey] = useState<string | null>(null)
   if (!attached && key !== displayKey) setKey(displayKey)
+  if (attached && key !== null && key !== displayKey) setKey(null)
   return attached && key === displayKey
 }

@@ -2440,6 +2440,25 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n -H '$
   - **별도 발견 (비차단 — K2d 줄 이동)**: `RightPanelFrame.tsx`에 import 1줄·`attachIn` 1줄이 추가되어 `{phase !== 'closed' && (`이 213줄로 밀렸고 `gate.json` `K2d` 범위(`209-212`)보다 1줄 아래다. `gate.json`은 설계 소유라 수정하지 않았으며, 별도 `mutate.mjs`로 213줄 항 변이 2건(`TM-RightPanelFrame.tsx:213-and1` 3 failed · `213-and2` 10 failed) 모두 red임을 직접 확인했다. 추후 설계 턴에서 §31-D대로 `K2d`를 `211-214`로 재앵커할 수 있다.
   - **별도 발견 (비차단 — 보호 시험 원본 Prettier warning)**: `tests/PaneLoading.render.test.ts:15`와 `tests/sidePaneHost.paneWidth.guard.test.ts:36,52`에 Prettier warning 3건이 있어 `npm run lint`(`eslint --fix`)를 그대로 돌리면 사본이 변형된다. 원본 바이트 동일 유지를 위해 사본을 복원했고 `eslint` exit 0을 확인했다.
 
+### r7 · D-15 (Gemini)
+
+- **구현 보고**
+  - 불변식(§4): 닫힘→열림으로 내용이 처음 붙을 때 주는 `motion-safe:animate-surface-in`은 그 한 번의 표시 수명에만 적용되며, 다른 층으로 이동했다 돌아오거나(push→back · AC12) 닫는 중 재열기(AC5′ (c))에서는 재실행되지 않는다.
+  - 프로덕션 수정: [`RightPanelFrame.tsx`](../../../app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx) `useAttachEntry`에 `if (attached && key !== null && key !== displayKey) setKey(null)`를 추가해 `attached` 상태에서 `displayKey`가 처음 붙은 층을 벗어나면 저장 키를 즉시 비웠다(`K2a`~`K2e` 줄 번호 불변). 형제 `SidePaneSlot.tsx`는 깊이 스택이 없고 항목 교체 시 `key` 변경으로 새 노드를 마운트하며 닫기 중 `open && !initial`로 이미 해제된다.
+  - 테스트 수정([`RightPanelFrame.transition.test.ts`](../../../app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.transition.test.ts) — unit 풀 · 가짜 시계 + `afterEach` 복원 · `check-test-budgets.mjs` OK): D-15(`AC12 · AC5′ (a) does not replay surface-in when navigating back to the first opened layer (D-15)` — 토글 열기 → `diff` push → 뒤로 슬라이드 중·정착 뒤 모두 `motion-safe:animate-surface-in` 없음)와 형제 불변식(`AC5′ (c)(a)` 닫는 중 재열기 미재생 · 완전 닫힘 뒤 재열기 재생) 2케이스 추가.
+  - 보호 시험 4파일 원본 바이트 동일 유지(`gate.mjs` 4/4 동일 확인).
+- **게이트 결과**
+  - [`evidence/gate/r7.md`](evidence/gate/r7.md) — **PASS** · 경과 `258s / 600s` · 보호 시험 `4/4` 동일 · pair `5/5` 통과(`UT-rightpanel` 314 · `UT-right-panel-judge` fail 0 · `IT-rightpanel` 75 · `ST-panel-lifecycle` 10 · `AT-rightpanel` 583) · 변이 `35/35 red` (`D14-viewer` · `G-EP5-retain` · `G-EP5-active` · `D004-covered` 4 + verify 6 회귀 31, green 0 · SKIP 0) · 찾은 것 `0`.
+  - D-15a 손 변이 5건(`attachIn` 참 고정 · `!attached` 가드 제거 · `setKey(null)` 제거 · `key === displayKey` 제거 · 항상 초기화)을 `mutate.mjs`로 실행해 5/5 red 확인(원복 확인).
+  - 보조 확인: `eslint` 0 error · `npm run typecheck` 0 error · 가드 6종(`check-test-budgets` · `check-product-naming` · `check-ui-thread` · `check-compositor-rules` · `check-doc-inventory --check` · `check-migrations-appendonly`) 전부 OK.
+  - `Criteria-Met`: `34/35` (`Criteria-Pending`: AC13′ 50ms 예산 이연 D-017 · Electron `check-right-panel.mjs` 행 D-042 운영 gate · 시각 실기 §30-E ⑥).
+- **설계 대비 차이**
+  - 해당 없음(r6 `useAttachEntry`의 키 만료 조건 1줄 보완).
+- **Product/UX 파생 검토**
+  - 처음 연 층에서 깊은 층을 열었다 뒤로 돌아와도 슬라이드 정착 뒤 불투명도 0에서 다시 나타나는 깜빡임이 사라진다(AC12). 닫는 중 재열기(c)도 이미 붙은 층을 다시 페이드인하지 않고, 완전히 닫힌 뒤 새로 열 때(a)만 등장 전환을 재생한다. 새 문자열·상태 없음.
+- **발견**
+  - 없음(직전 차단 원인이던 `verify6.json` 리베이스 해시는 원격 커밋 `b38585a6`으로 정정됨).
+
 ## [검증자 기입] 파생 이슈
 
 | # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |
