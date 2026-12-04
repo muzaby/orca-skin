@@ -1,5 +1,50 @@
 # Verify — 0333-global-plugin-mcp-turns
 
+## 판정 — verify 3회째: **PASS** (기계 범위)
+
+막는 발견 0 · 다음 주체 사람(AC8 NSIS 설치본 GUI 실기). 게이트 PASS(583 s/600 s)·head CI green이고 체크리스트 8항에서 고침이 나오지 않았다. verify 2의 V4는 등록 변이 `V4` red로 닫혔다.
+
+| 항목 | 값 |
+|---|---|
+| 검증 세션 | 구현 대화(r3·r3.1 — `gemini`)가 아닌 세션 · 에이전트 `claude` — 구현과 다른 에이전트라 다른 모델: 예. 이 세션은 ΔV5(`a857b798`, 동치 1건 등록)를 쓴 설계 세션이라 동치 근거는 자기 산출물이다 — 생산 지점 census를 이번 턴에 다시 돌렸다(체크리스트 3) |
+| 대상 | 구현 r3 `a5bc2e0c`(시험 8파일) · r3.1 `150011b5`(게이트 재실행만) · 설계 ΔV4 `02f101b9` · ΔV5 `a857b798` · 검증한 head `150011b5` |
+| 확장 창 | verify 3회째 — 창 밖. 사용자 요구 변경 ΔV로 다시 열린 노드 없음(ΔV3 설계 공백 채택 · ΔV4 판정 형식·범위 분할 · ΔV5 동치 분류 — 모두 node 불변) |
+| 기준선 | 구현 커밋의 plan diff는 `[구현자 기입]` 추가만(삭제 줄 0). `gate.json`·보호 시험 원본은 설계 커밋 `02f101b9`·`a857b798`(`Status: designed`)만 바꿈 · Hook-Override 0(`99048270..HEAD`) · `check-handoff.mjs --range 4c8b6505..HEAD` 10커밋 위반 0. 0333 제품 코드 diff `b1bb4bd5..HEAD` 0(시험·`AGENTS.md`만) |
+| 게이트 | [`evidence/gate/verify3.md`](evidence/gate/verify3.md) — **PASS** · 583 s / 600 s · 보호 시험 1/1 동일 · pair 4/4(UT 110 · IT 6 · ST 20 · AT Claude CLI 8) · 변이 97(red 96 · green 1 = 동치 `TM-input-resources.ts:51-nullish4` · SKIP 0) · oracle 기준 9/9 통과 · 찾은 것 0 |
+| CI | head `150011b5`(PR #665) GitHub Actions: `CI` [47280015778](https://github.com/muzaby/orca-skin/actions/runs/47280015778) success — 가드 6 · Lint 183 s · Typecheck 73 s · Test 467 s · smoke 2, 15스텝 전부 success. `Handoff protocol` [47280015906](https://github.com/muzaby/orca-skin/actions/runs/47280015906) success. 주석 11 = warning만(Node 20 폐기 1 · eslint 10). 테스트 파일·케이스 수는 로그가 인증 필요(HTTP 403)라 못 봤다 |
+| review 필요 | 불필요 — 회귀·새어 나간 결함·9회째 CLOSED 사건 없음 |
+
+### 체크리스트
+
+| # | 확인 | 결과 · 근거 |
+|---|---|---|
+| 1 | 시험이 설계 문장을 검사한다 | ✅ AT: 7종(명령·훅·번들·복합·native·external·builtin) 같은 대화 ON→OFF→ON의 요청 스키마·호출 결과·명령 본문·훅 1/0/1(AC1·AC5) + A/A/B 동시 응답(AC2). ST `adapter.native-plugins.test.ts`(A5a·A7) · IT 두 파일 · UT는 §19-C 입력 칸과 1:1 — 예: A1 OFF·ON·미지정 + 반대값 user 키, A2 번들±·번들 밖±·users 소속·미지정·definitions 없는 snapshot |
+| 2 | production 경로 진입 | ✅ AT는 실제 `SessionRuntime`+`ClaudeAdapter`·고정 CLI·로컬 endpoint. IT `extension-catalog.test.ts`는 실제 handler를 test transport·실제 `SettingsStore`로, `app/extension-control.test.ts`는 실제 data-host write ops·agent link·settings mirror를 peer loopback으로 잇는다. UT는 실제 함수를 부른다 |
+| 3 | 핵심 자리·인용 · 동치 근거 | ✅ coreSites 19의 인용 24조각이 plan 원문과 일치(스크립트 대조) — A3·A7 인용은 Part I §4–6 문장이고 AC5·AC9 입력이 그 문장을 시험한다. AC2·AC3·AC8 운반 줄(E1~E6)은 ΔV4 D16 경계(제품 코드 diff 0 확인). 동치: `:48` 루프는 `managed`가 있을 때만 돌고 `users`는 필수(`common/managed-mcp.ts:23`), 생산 `managed-source.ts:24·37·70·80`·`remote-tools.ts:116·289·327`, 주입 `builder.ts:86` 1곳 — 반례 0 |
+| 4 | Decision·Product/UX end-to-end | ✅ D1(A5b 순서·AT) · D2(AT A/A/B) · D3(AT 7종 1/0/1) · D4(AT가 `session.updated`의 native ID 동일을 단언) · D5·D11(C5a·A1) · D12·D13(게이트) · D14(0339 verify 1 PASS `b24be7fb`) · D15·D16 경계 |
+| 5 | diff 실패 모드 | 해당 없음(제품 코드 0) — r3·r3.1 diff는 시험 8파일·evidence·plan. AT는 턴마다 `scaleMs(30_000)` 상한이고 이번 부하 실행 55.9 s(8건 · r3.1 29.7 s)에서도 통과 |
+| 6 | 역방향 탐색 | ✅ 0333 커밋이 바꾼 제품 60파일 · export 462. §3 정책 비대칭 없음. §1·§2는 N3 때문에 같은 판정을 Node로 다시 셌다 — 0333 줄(blame) 후보 2: `UnregisteredClaudeMcpError`(`input-resources.ts:160` throw → `:204` catch, export만 불필요) · `sharedMcpResponses`(`.testfixture.ts` — 시험 전용이 의도). 나머지 28은 0333 밖 커밋의 줄 |
+| 7 | 사람 실기 경계 | AC8 NSIS 설치본 GUI(§19-A 실행표)만 남긴다. 기계 범위 증거는 배포·정리 단위 시험과 r1.4 Windows Claude 재시작 smoke(verify 1) |
+| 8 | 운영 산출물 | ✅ INDEX `impl/IMPL_DONE` · 다음 주체 하나(검증자) · `[구현자 기입] 구현 보고 (r3.1)` 다섯 필드 · trailer 파싱(위 기준선) · 0333 커밋이 바꾼 `AGENTS.md` 0 |
+
+### 발견
+
+| ID | 발견 | 출처 | 처리 | 근거 |
+|---|---|---|---|---|
+| N1 | 예산 여유 17 s(583/600) | `verify3.json` `elapsedSeconds` | 불필요 — 예산 안 | CPU 부하 67%에서 변이당 시간이 r3.1의 약 2배(AT 55.9 s · `TM-adapter.ts:578-nullish1` 50.5 s). 조용한 실행 281 s(r3)·302 s(r3.1) |
+| N2 | 동치 등록이 변이 ID로만 맞춰진다 | `gate.mjs` `classifyMutants`(`eq.has(baseId(r.id))`) | 불필요 — 0333 범위 밖(게이트 도구) | 같은 줄이 다른 식으로 바뀌어도 종류·순번이 같으면 동치로 남는다. 이번 head의 spec `new`는 ΔV5 근거와 같다 |
+| N3 | Windows에서 `scan-surface.sh` §1·§2가 항상 공집합이다 | `rg -c -w`가 `app/src\main\…`을 내 `count_refs`의 정의 파일 제외(`[ "$f" = "$def" ]`)가 맞지 않음 — 정의 줄이 프로덕션 참조 1로 세진다 | 불필요 — 0333 범위 밖(검증 도구) | 원 스크립트 60파일 실행: 후보 0. 경로를 맞춘 Node 재계산: 후보 30(체크리스트 6) |
+
+### 사람 vs 에이전트
+
+- AC8 NSIS 설치본 GUI 인수(§19-A 실행표 1~6)만 사람 실기로 남긴다 — 사용자 PC에 설치본을 깔고 두 탭을 실제로 클릭하는 외부 환경 작업이다.
+
+### 갱신한 곳
+
+- plan `[검증자 기입] 파생 이슈`: V4 → 닫힘(verify 3).
+- INDEX: 0333 `verify/PASS`(기계 범위) · 다음 주체 사람(AC8 실기) · 라운드 3 · 대상 커밋 좌표 6개 기입(PR 브랜치 해시 — `git cat-file -t` commit, `origin/main` 미병합). archive 이동은 AC8 실기 뒤.
+- 후보 표: 없음.
+
 ## 판정 — verify 2회째: **RETURN_TO_PLAN** (기계 범위)
 
 **V1 닫힘. 막는 발견 2** — 이행 1(V4 `BLOCKING`) · 확장 1(V5 `PLAN_GAP`, 창 안). 둘 다 ⑥ 독립 축에서 나왔다. 설계자가 V5를 채택하거나 경계로 선언한 뒤 구현자가 V4를 닫는다. AC8 NSIS 설치본 GUI는 사람 실기로 남는다.
