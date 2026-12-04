@@ -88,6 +88,9 @@ it('retries a deferred body from its button and resolves the original message in
     const element = createElement(DeferredBody, { body })
     dom.render(element)
     expect(dom.query('[type="button"]')).toBeNull()
+    const spinner = dom.query('[data-icon="spinner"]')
+    expect(spinner).not.toBeNull()
+    expect(spinner!.closest('[data-history-body="target"]')).not.toBeNull()
     expect(await chatActions.openHistoryBody(body)).toBe(false)
     dom.render(element)
     expect(dom.query('[type="button"]')?.textContent).toBe('chat.transcript.historyRetry')
@@ -427,4 +430,58 @@ it('AC3″ survives a worker replacement when a running diff pair is cancelled',
     right.release()
     body.dom.unmount()
   }
+})
+
+it('AC3″ resolves deferred bodies when reopening a cached session and skips already-failed refs', async () => {
+  const parts = [{ type: 'text', text: 'cached resolved' }]
+  const bytes = Buffer.from(JSON.stringify(parts))
+  const pendingRef: HistoryBodyRef = {
+    kind: 'parts',
+    session: 'cached-s',
+    generation: 'g1',
+    message: 'm:pending',
+    bytes: bytes.length
+  }
+  const failedRef: HistoryBodyRef = {
+    kind: 'parts',
+    session: 'cached-s',
+    generation: 'g1',
+    message: 'm:failed',
+    bytes: bytes.length
+  }
+  installChatStoreHarness({
+    messages: [
+      { id: 'm:pending', role: 'assistant', createdAt: 1, parts: [], deferredBody: pendingRef },
+      { id: 'm:failed', role: 'assistant', createdAt: 2, parts: [], deferredBody: failedRef }
+    ]
+  })
+  const base = useChatStore.getState().sessions.s
+  useChatStore.setState({
+    activeKey: 'cached-s',
+    sessions: {
+      'cached-s': {
+        ...base,
+        history: { generation: 'g1', openGeneration: 5 },
+        session: { ...base.session, sessionId: 'cached-s', loadingSession: false }
+      },
+      other: { ...base, session: { ...base.session, sessionId: 'other', loadingSession: false } }
+    }
+  })
+  const page = vi.spyOn(sessionApi, 'page').mockImplementation(async (q) => {
+    if (q.kind !== 'body') throw Error(q.kind)
+    if (q.ref.message === 'm:failed') throw Error('body failed')
+    return chunk(q, bytes, 'g1')
+  })
+  // First mark failedRef as failed so failedBodies contains it.
+  expect(await chatActions.openHistoryBody(failedRef)).toBe(false)
+  page.mockClear()
+  // Switch away, then reopen the cached session while sessionApi.load stays pending so only
+  // the cached-reopen path (resolveDeferredBodies) can trigger body reads.
+  useChatStore.setState({ activeKey: 'other' })
+  vi.spyOn(sessionApi, 'load').mockReturnValue(new Promise(() => {}))
+  void chatActions.loadSession('cached-s')
+  expect(page.mock.calls.map(([q]) => q.kind === 'body' && q.ref.message)).toEqual(['m:pending'])
+  await vi.waitFor(() => {
+    expect(useChatStore.getState().sessions['cached-s'].session.messages[0].parts).toEqual(parts)
+  })
 })

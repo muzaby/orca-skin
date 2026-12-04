@@ -2322,6 +2322,16 @@ Electron DOM의 실제 수량 검사를 추가하자 프레임 사이에서 일�
 
 ## [구현자 기입] 구현 보고
 
+### r4.1 · ΔV12 (등록 변이 19 닫기)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | 제품 코드 변경 0 · 테스트 10파일에 등록 변이 19 닫는 입력 추가(`claudeBlocks.test.ts` R7-E2-4 · `TranscriptViewport.body.test.ts` R7-E3-cached·failedskip·spinner · `history-search.test.ts` R7-E3-leave1·R7-E5-store-unit · `claude/transcript/Timeline.viewport.test.ts` R7-E3-claude · `opencode/transcript/Timeline.render.test.ts` R7-E3-oc · `UserMessage.requirements.test.ts` R7-E3-user · `HistoryEdge.test.ts` R7-E4-height · `historyPull.test.ts` R7-E5-head2 · `TranscriptViewport.history.test.ts` R7-E5-gate·settle1~3·commit · `history-port.integration.test.ts` R7-E7-4a·4c·4d). 보호 시험 `markdown-worker-build.test.mjs` 원본 = 사본 바이트 동일(`cmp` exit 0 · 미수정). |
+| 게이트 결과 | [r4.1.md](evidence/gate/r4.1.md) — **PASS** · 312s/600s · 보호 1/1 · pair 5/5(UT-transcript 2934 · UT-electron-judges 0 fail · IT-history-compute 405 · IT-D035-alias 0 fail · AT-transcript 354) · 변이 25/25 red(생존 0 · SKIP 0) · 찾은 것 0. `T1` 312s/600s. 보조 확인: `npm run lint` 0 error(19 warning, 변경 파일 0) · `npm run typecheck` 0 error · `check-test-budgets` OK · `check-product-naming` OK · `check-ui-thread` OK · `check-compositor-rules` OK. |
+| 설계 대비 차이 | 해당 없음(제품 코드 무변경 · §29-C 지정 oracle 파일 10곳에 규칙 칸 입력만 추가). |
+| Product/UX 파생 검토 | 해당 없음(사용자 대면 문자열·상태·실패 경로 변경 0 · AC3″ 본문 대기 스피너·D-023 머리 고정 높이·D-016 자동 조회 경계·EP-7 단위 경계를 기존 계약대로 잠금). |
+| 발견 | 해당 없음(PLAN_GAP 0 · 범위 밖 결함 0 · 신규 의존성 0). 테스트 소스 규칙(`git diff --name-only 16e66bb1`): 수정 테스트 10파일 중 9파일은 unit 풀(외부 프로세스·SQLite·실제 홈 접근 0, 가짜 시계/동기 단언만) · `history-port.integration.test.ts`는 기존 io 풀(인메모리 SQLite)이며 `check-test-budgets` exit 0. |
+
 ### r4 · verify 3 FAIL 정정
 
 | 항목 | 내용 |

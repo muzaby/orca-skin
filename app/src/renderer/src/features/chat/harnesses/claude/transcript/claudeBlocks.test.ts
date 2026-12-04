@@ -1234,3 +1234,40 @@ describe('AC18 rows always carry visible content', () => {
     }
   )
 })
+
+describe('EP-2 ④ merged tool block gap', () => {
+  it('preserves the first tool block gap when merging consecutive tool messages', () => {
+    const firstCall = (id: string, runId: string): Message =>
+      assistantMsg(id, [
+        {
+          type: 'tool_call',
+          toolRunId: runId,
+          toolName: 'Read',
+          args: { file_path: `${runId}.ts` }
+        }
+      ])
+    const atDocStart = createClaudeBlockModel({ mode: 'code', sessionKey: 's-gap-start' })
+    const startSnap = atDocStart.advance({
+      messages: [firstCall('a:1', 't1'), firstCall('a:2', 't2')],
+      transcriptChanges: recordChange(newTranscriptChanges(), { kind: 'reset', complete: true })
+    })
+    const startBlocks = snapshotToArray(startSnap).filter(
+      (b): b is ClaudeSegmentBlock => b.kind === 'segment' && b.segment.kind === 'tools'
+    )
+    expect(startBlocks).toHaveLength(1)
+    expect(startBlocks[0].segment.kind === 'tools' && startBlocks[0].segment.calls).toHaveLength(2)
+    expect(startBlocks[0].gap).toBe(0)
+
+    const afterUser = createClaudeBlockModel({ mode: 'code', sessionKey: 's-gap-turn' })
+    const turnSnap = afterUser.advance({
+      messages: [userMsg('u:1', 'check'), firstCall('a:3', 't3'), firstCall('a:4', 't4')],
+      transcriptChanges: recordChange(newTranscriptChanges(), { kind: 'reset', complete: true })
+    })
+    const turnBlocks = snapshotToArray(turnSnap).filter(
+      (b): b is ClaudeSegmentBlock => b.kind === 'segment' && b.segment.kind === 'tools'
+    )
+    expect(turnBlocks).toHaveLength(1)
+    expect(turnBlocks[0].segment.kind === 'tools' && turnBlocks[0].segment.calls).toHaveLength(2)
+    expect(turnBlocks[0].gap).toBe(24)
+  })
+})
