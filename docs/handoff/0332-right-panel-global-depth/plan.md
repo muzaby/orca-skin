@@ -8,15 +8,16 @@
 | 항목 | 값 |
 |---|---|
 | slug | `0332-right-panel-global-depth` |
-| 작성자 | Claude Code (V1·ΔV2·ΔV3·ΔV4·ΔV5·ΔV6~ΔV11) · Codex (ΔV1 추가 요구·§22 기술 보완) |
-| 일자 | 2026-11-26 · §22 재계획·ΔV4 2026-11-27 · ΔV5 2026-11-29 · ΔV6 2026-11-30 · ΔV10 2026-12-02 · ΔV11 2026-12-03 |
+| 작성자 | Claude Code (V1·ΔV2·ΔV3·ΔV4·ΔV5·ΔV6~ΔV12) · Codex (ΔV1 추가 요구·§22 기술 보완) |
+| 일자 | 2026-11-26 · §22 재계획·ΔV4 2026-11-27 · ΔV5 2026-11-29 · ΔV6 2026-11-30 · ΔV10 2026-12-02 · ΔV11 2026-12-03 · ΔV12 2026-12-04 |
 | 매핑 | 0330 사용자 피드백(2026-11-26) · 형제 handoff 0331 · PR #656 소유자 리뷰(2026-11-26 — 1차 기준 `3f3646fb`, 2차 기준 `09d8b2ae`) · 0331~0333 사용자 실측(2026-11-27 — 기준 `c052c301`, §23) · 50ms 예산 이연 사용자 결정(2026-11-29, §24) |
-| 상태 | plan/READY (ΔV11 — §30 사용자 결정: 열기·닫기 = 레이아웃 움직임 · 열 때 로딩 스피너 · 다음 구현 r6 = D-14 + ⑦ 잔여 6 + ΔV11) · 직전 verify/FAIL (verify 5 — D-14 · review round 60 정정: D-13 확장 · ⑦ 잔여 6) · 직전 impl/IMPL_DONE (r5 — verify 4 FAIL 정정) · 직전 verify/FAIL (verify 4) · 직전 impl/IMPL_DONE (r4 — verify 3 FAIL 정정) · 직전 verify/FAIL (verify 3) · 직전 impl/IMPL_DONE (r3 — ΔV10 구현) · 직전 plan/READY (ΔV10 — §29 · verify 2 PLAN_GAP 정정) · 직전 impl/IMPL_DONE (ΔV9 — §28 · r1.7) · ΔV8(§27)는 r1.6 · ΔV7(§26)는 r1.5로 구현됐다 · ΔV6(§25)는 r1.4로 구현됐다 · ΔV4는 r1.3으로 구현됐다 · ΔV5(§24)는 규범 변경만 · verify 1 = RETURN_TO_PLAN(보류 — §25-H) · ΔV6는 구현 r1.4(Claude) 대상 |
+| 상태 | plan/READY (ΔV12 — §31 새 규칙 전환: `gate.json` · 보호 시험 4 · 10분 분배 · 다음 구현 r6 = ΔV11 + D-14 + D-004 덮인 층 입력) · 직전 plan/READY (ΔV11 — §30 사용자 결정: 열기·닫기 = 레이아웃 움직임 · 열 때 로딩 스피너) · 직전 verify/FAIL (verify 5 — D-14 · review round 60 정정: D-13 확장 · ⑦ 잔여 6) · 직전 impl/IMPL_DONE (r5 — verify 4 FAIL 정정) · 직전 verify/FAIL (verify 4) · 직전 impl/IMPL_DONE (r4 — verify 3 FAIL 정정) · 직전 verify/FAIL (verify 3) · 직전 impl/IMPL_DONE (r3 — ΔV10 구현) · 직전 plan/READY (ΔV10 — §29 · verify 2 PLAN_GAP 정정) · 직전 impl/IMPL_DONE (ΔV9 — §28 · r1.7) · ΔV8(§27)는 r1.6 · ΔV7(§26)는 r1.5로 구현됐다 · ΔV6(§25)는 r1.4로 구현됐다 · ΔV4는 r1.3으로 구현됐다 · ΔV5(§24)는 규범 변경만 · verify 1 = RETURN_TO_PLAN(보류 — §25-H) · ΔV6는 구현 r1.4(Claude) 대상 |
 | V mode | `Delta V` |
 | 기준 V | 0332 V1 + ΔV1 + ΔV2 (`09d8b2ae`) |
-| 이번 V revision | `ΔV11` — 사용자 결정: 열기·닫기 = 레이아웃 움직임(내용 수명 별도) · 열 때 내용 로딩 스피너(§30). 직전 `ΔV10` — verify 2 PLAN_GAP 정정: 닫기 초점 순서 · 같은 키의 하네스 변경 · 프레임 전환 좌표(§29). 직전 `ΔV9` — 노란 점 = 켜졌지만 인증 안 됨(§28). 직전 `ΔV8` — 상세 머리 2행 3열 · 점 = 토글 상태 · 본문 세션 줄 제거 · 관리 MCP 토글 1개(§27). 직전 `ΔV7` — 플러그인 카드 점 제거 · 상세 머리 [토글][케밥] · 카드 선택 표시(§26). 직전 `ΔV6` — 모든 우측 패널·도구 카드 그룹의 공통 전환 + 플러그인 라우팅 상세 템플릿·카드(사용자 요구 보완, §25). 직전 `ΔV5`(§24) · `ΔV4`(§23) |
-| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6 + ΔV7 + ΔV8 + ΔV9 + ΔV10 + ΔV11` |
-| 기준 트리 | `18b5d5f`(0330 verify 3의 앱 코드) · ΔV4 기준 `c052c301` · ΔV5 기준 r1.3 구현(좌표 — 검증자 기입) · ΔV10 기준 `021653a` · ΔV11 기준 `3f2c5666`(r5 앱 코드) |
+| 이번 V revision | `ΔV12` — 새 규칙 전환(review round 63): 판정 값 = `gate.json` 게이트 · ΔV11 AT·IT 보호 시험 4 · round 60 잔여 6과 D-14 처리(§31). 직전 `ΔV11` — 사용자 결정: 열기·닫기 = 레이아웃 움직임(내용 수명 별도) · 열 때 내용 로딩 스피너(§30). 직전 `ΔV10` — verify 2 PLAN_GAP 정정: 닫기 초점 순서 · 같은 키의 하네스 변경 · 프레임 전환 좌표(§29). 직전 `ΔV9` — 노란 점 = 켜졌지만 인증 안 됨(§28). 직전 `ΔV8` — 상세 머리 2행 3열 · 점 = 토글 상태 · 본문 세션 줄 제거 · 관리 MCP 토글 1개(§27). 직전 `ΔV7` — 플러그인 카드 점 제거 · 상세 머리 [토글][케밥] · 카드 선택 표시(§26). 직전 `ΔV6` — 모든 우측 패널·도구 카드 그룹의 공통 전환 + 플러그인 라우팅 상세 템플릿·카드(사용자 요구 보완, §25). 직전 `ΔV5`(§24) · `ΔV4`(§23) |
+| 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6 + ΔV7 + ΔV8 + ΔV9 + ΔV10 + ΔV11 + ΔV12` |
+| gate | [`gate.json`](gate.json) · 보호 시험 [`tests/`](tests/) · 시간 예산 600초(사용자 PC) — 분배 §31 |
+| 기준 트리 | ΔV12 기준 `1defd032`(앱 코드 = r5 `18d4c460` — 그 뒤 0332 제품 코드 변경 0) · `18b5d5f`(0330 verify 3의 앱 코드) · ΔV4 기준 `c052c301` · ΔV5 기준 r1.3 구현(좌표 — 검증자 기입) · ΔV10 기준 `021653a` · ΔV11 기준 `3f2c5666`(r5 앱 코드) |
 
 # Part I — Product & UX Contract
 
@@ -86,6 +87,10 @@
 | D-036 | 패널을 닫으면 초점은 ① 뿌리 층(스택 맨 아래)의 진입 원점 ② 그것이 없거나 끊겼거나 `inert`·`hidden` 안이면 맨 위 층의 원점 ③ 둘 다 쓸 수 없으면 옮기지 않는다. 닫기 버튼(`close`)과 토글 닫기(제목 메뉴)가 같은 순서를 쓴다. transcript로 초점을 옮기는 장치는 두지 않는다 | 닫기는 패널 전체를 치우므로 패널을 연 컨트롤로 돌아간다(대화 상자를 닫으면 연 컨트롤로 돌아가는 관례). 맨 위 층 원점은 뿌리를 자동으로 세운 경우(세션 교체·닫힌 패널에서 산출물·상세 열기)의 대체다. §5 “또는 transcript”는 V1 설계자 기본값이었고 구현된 적 없다(§29-B) | 설계자 (verify 1·2 D-2 채택, §29) | ACTIVE | §5 keyboard 줄의 “닫기 뒤 초점은 진입 원점 또는 transcript” |
 | D-037 | 모든 우측 패널(D-018)의 열기·닫기 전환은 프레임(상자)의 폭·불투명도 움직임이다. 내용을 붙이고 떼고 그리는 순서는 별도이고 움직임은 내용을 기다리지 않는다 — 닫기: 누른 다음 프레임부터 접히고 내용은 움직임이 끝난 뒤 뗀다(닫는 동안 보이는지는 계약 밖). 닫힘에서 열기: 내용 없이 펼치기 시작하고 내용은 열림 움직임이 끝난 뒤 붙는다. 닫는 중 다시 열기·축소 모션·첫 렌더가 열림이면 내용을 바로 둔다 | “트랜지션 효과로 나타났다가 사라지는 건 레이아웃의 움직임을 가리키는 말이다. 내용의 초기화/종료/렌더링과는 다룬 수순 … 내용이 반드시 완벽하게 보여야 한다면 움직임 발생이 늦을 수 있기때문이다.” · “닫을때: c / 열때: c” | 사용자 2026-12-03 (§30) | ACTIVE | D-011·D-018의 “닫는 동안 내용 유지” 뜻을 고정(보임 아님 — 떼는 순서) · D-011 “열기 0→폭”에 내용 순서를 더함 |
 | D-038 | 닫힘에서 열 때 내용이 붙기 전까지 패널 내용 영역 정중앙에 Orcinus orca 공통 로딩 스피너(`ArcSpinner`)를 보인다 — 공통 `PaneLoading` 하나를 세션 프레임과 라우팅 슬롯이 같이 쓴다(`role="status"` · 이름 `common.loading`). 화면 자체의 데이터 로딩 글·깊이 이동·세션 교체·열린 채 다른 항목은 바꾸지 않는다 | “내용을 로딩하는 동안에는 컨텐츠 영역 정중앙에 스피너를 표시한다. 스피너는 orcinus orca가 사용하는 스피너 디자인을 준수한다.” 스피너 = 앱 공통 셸의 내용 로딩 표시(`ArcSpinner` — `SparkSpinner`는 Claude 하네스 턴 진행)와 ‘로딩’ 범위는 설계 해석(§30-A·B) | 사용자 2026-12-03 + 설계 | ACTIVE | — |
+| D-039 | 판정 값은 [`gate.json`](gate.json)의 게이트다. 이번 라운드 기준 `base` = verify 5가 판정한 head `18d4c460` — r6의 ΔV11 구현 줄이 핵심 자리(§31-D) ∩ 변경 줄로 항 변이가 된다 | 원칙 4. `git diff --stat 18d4c460 HEAD`의 0332 제품 경로 변경 0(시험 2파일만) | 사용자 결정(2026-12-04 · review round 63) 반영 — 설계자 | ACTIVE | §30-H “⑦ sweep … 항 변이 K/K” · round 60 “⑦ 잔여 6 → verify 6의 ⑦” 대체 |
+| D-040 | ΔV11의 AT·IT를 새 전용 보호 시험 4파일로 쓴다 — `RightPanelFrame.attach`(AC5′) · `SidePaneHost.attach`(AC16′) · `PaneLoading.render`(AC35) · `sidePaneHost.paneWidth.guard`(IT — 페이지 3곳 배선 ⑩~⑬). §30-D가 기존 파일에 두기로 한 AT 좌표는 이 파일들로 옮긴다 | 기존 파일(`RightPanelFrame.transition`·`SidePaneSlot.interaction`·페이지 시험 3)은 다른 EP·handoff 입력을 함께 담아, 보호하면 훅이 파일 전체를 0332 설계 커밋 밖에서 잠근다(`checkProtected`는 트리의 모든 `gate.json`을 본다). 행동 단언이 정본이라 파일 이동은 계약 변경이 아니다 | 설계자 | ACTIVE | §30-D 좌표 칸의 시험 파일 이름 |
+| D-041 | round 60 잔여 6과 verify 5 D-14를 등록 변이 4 · 동치 2 · 경계 1로 닫는다(§31-C). 새 규칙 칸은 없다 — 덮인 층 숨김은 D-004 “정착한 패널은 한 화면만 보인다”를 인용한다 | R-05는 ΔV11로 verify 6·7 동안 창 안이라 잔여를 지금 가른다. 근거는 r5 트리 실측(§31-C) | 설계자 | ACTIVE | — |
+| D-042 | Electron `check-right-panel.mjs`(ΔV11 행 `open-content-after-motion`·`close-content-after-motion` 포함)는 게이트 밖이다 — verify가 실행 가능한 환경(xvfb Linux)에서 운영 gate로 돈다 | 이 PC에서 Node 22.15가 `.mts`를 못 불러오고(`ERR_UNKNOWN_FILE_EXTENSION`), `--experimental-strip-types`로도 Electron 프로브가 결과 없이 exit 4294967295로 끝난다(2026-12-04 실측) | 설계자 | ACTIVE | §29-E·§30-H 운영 gate의 Electron 행 위치 |
 
 ### 갱신 메모
 
@@ -98,6 +103,7 @@
 - ΔV4 추가 결정: D-016. **ΔV4 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-016↔AC15 · D-004↔AC6(뒤로 버튼은 깊이 > 1에서만 — 회귀) · D-014↔AC15 닫힌 패널 분기(같은 예외 규칙). AC 분모 14 → 15.
 - ΔV5 추가 결정: D-017(사용자 결정 변경 — 50ms 예산 이연). **ΔV5 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-017↔AC13′ · D-009·D-010↔AC13′(동시 재배치·가시 전환 규칙 유지 — 판정에서 빠지는 것은 장기 작업 수뿐). AC 분모 15 그대로.
 - ΔV11 추가 결정: D-037·D-038(사용자 결정 2026-12-03, §30). **ΔV11 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-037↔AC5′·AC16′(움직임 먼저 · 내용 붙이기는 열림 뒤 · 떼기는 닫힘 뒤) · D-038↔AC35 · D-018↔AC16′(공통 훅·공통 로딩 — 라우팅 슬롯 포함) · D-011↔AC5′(200ms·모드 폭·드래그·축소 규칙 그대로) · D-036↔VP-41 회귀(초점 effect가 바뀐다). AC 분모 34 → 35.
+- ΔV12 추가 결정: D-039~D-042(새 규칙 전환, §31). 대체: §30-H ⑦ sweep 의무와 round 60 ⑦ 잔여 6 → D-039·D-041 · §30-D 좌표의 시험 파일 이름 → D-040. **ΔV12 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-039·D-040은 판정 형식·시험 파일 위치만 바꾼다 · D-041↔AC5′·D-004(등록 변이·동치 분류만 — 새 계약 없음) · D-042↔AC5′·AC16′·AC35의 Electron 행(운영 gate). AC 분모 35 그대로.
 - ΔV10 추가 결정: D-036(설계자 — verify 1·2 D-2 채택, §29). **ΔV10 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-036↔AC34 · D-013↔AC3″(E10 대체는 기억 불변 · E9·E11 기억 유지) · D-004↔AC34(닫기 = 스택 비움 그대로 — 바뀌는 것은 초점뿐) · D-012↔AC3″(같은 키 하네스 변경에도 프레임 유지, 내용 층만 교체). AC 분모 33 → 34.
 - ΔV9 추가 결정: D-035(사용자 요구 2026-12-01, §28). **ΔV9 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-035↔AC33.
 - ΔV8 추가 결정: D-031~D-034(사용자 정정 2026-12-01, §27) · 대체: D-023 제목 줄 → D-031 · D-024 상세 점의 원천 → D-032 · D-028 본문 항목 → D-033 · D-021·D-029 하네스별 토글 → D-034. **ΔV8 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-031↔AC29 · D-032↔AC30 · D-033↔AC31 · D-034↔AC32.
@@ -1057,6 +1063,100 @@ TO-BE  page: <SidePaneHost pane={selected ? <DetailSidePane/> : null} paneKey=�
 - `ACTIVE 결정 ↔ AC` 대조: 충돌 0(갱신 메모). D-024의 상세 점(AC23)은 유지되고 카드 점만 D-027이 대체한다.
 - CHANGED R-20·R-22 · NEW R-24 ↔ VP-33′·VP-35′·VP-37 REQUIRED · 영향받은 MD-07·MD-08 REGRESSION.
 - 해석 1건(내장 케밥 생략)은 결정 칸에 근거와 함께 적었다.
+
+## 31. ΔV12 — 새 규칙 전환(review round 63): `gate.json` · 보호 시험 · 10분 분배
+
+**판정: READY.** 출처는 사용자 결정(2026-12-04) — 진행 중 handoff는 다음 verify 전에 설계 턴이 `gate.json`·보호 시험·10분 분배를 더한다(D-039~D-042). ΔV11(AC5′·AC16′·AC35)의 AT·IT를 보호 시험 4파일로 먼저 썼고, 현재 코드에서 실패함을 확인했다(31-B). round 60 ⑦ 잔여 6과 verify 5 D-14는 등록 변이 4 · 동치 2 · 경계 1로 나눴다(31-C). 줄 번호는 HEAD `1defd032` 트리다(앱 코드 = r5).
+
+### 31-A. 기준과 범위
+
+| 항목 | 값 | 근거(실측) |
+|---|---|---|
+| 이번 라운드 기준 | `base` = `18d4c460`(verify 5가 판정한 r5 head) | `git diff --stat 18d4c460 HEAD`의 0332 제품 경로 변경 0 — 시험 2파일(0333) |
+| 지금 판정 범위 | 보호 시험 4 · pair 5(94파일) · 등록 변이 4 · 동치 2 · 핵심 자리 9(이번 라운드 항 0) | `gate.mjs 0332 --dry-run` |
+| r6 뒤 판정 범위 | 위 + r6이 바꾼 핵심 자리 줄의 항 변이 | 원칙 4 |
+| 게이트 밖 | Electron `check-right-panel.mjs` 행(D-042) · 전체 CI(`ci.yml`) | 이 PC 실측 |
+
+### 31-B. 보호 시험과 실패 확인
+
+| 원본(`tests/`) → 사본(`app/src/renderer/src/…`) | 계약 | 지금 코드 |
+|---|---|---|
+| `RightPanelFrame.attach.test.ts` → `features/chat/components/rightpanel/` | AC5′ (a) 토글 열기·설정 열기 · (b) · (c) · (d) · (e) 축소·첫 렌더 열림 — 7케이스 | 3 실패 — (a)×2 층 1(기대 0) · (d) 로딩 0(기대 1) |
+| `SidePaneHost.attach.test.ts` → `shared/ui/` | AC16′ (a)~(e) · 호스트 폭 자르기 · 열린 채 교체 — 8케이스 | 3 실패 — (a) 내용 1(기대 0) · 자르기 폭 432(기대 460) · (d) 로딩 0 |
+| `PaneLoading.render.test.ts` → `shared/ui/` | AC35 — `role="status"` · 이름 `common.loading` · `ArcSpinner` 하나 · 정중앙 클래스 | 파일 실패 — 모듈 `PaneLoading` 없음 |
+| `sidePaneHost.paneWidth.guard.test.ts` → `shared/ui/` | AC16′ ⑩~⑬ — 페이지 3곳이 자기 패널 폭 식을 `paneWidth`로 넘김(fail-closed 등록 표) | 3 중 1 실패 — 세 페이지 모두 `paneWidth` 없음 |
+
+- 확인 방법: 사본 위치에 4파일 복사 → `node node_modules/vitest/vitest.mjs run <4파일>` → `Test Files 4 failed · Tests 7 failed | 11 passed` → 사본 삭제(설계 커밋에 사본 없음).
+- 구현이 맞출 진입점: `shared/ui/PaneLoading.tsx`의 `PaneLoading`(props 없음 · `useI18n`은 `../i18n`) · `SidePaneHost` prop `paneWidth: number` · 표지 `[data-pane-loading]`(`role="status"` · `aria-label={tr('common.loading')}`) · 붙은 층·내용에 `motion-safe:animate-surface-in`.
+- UT는 구현자 몫 그대로 — `shared/hooks/useSidePaneOpenTransition.test.ts`(EP-29 (a)~(f) 6입력 · EP-14 ②′ 3입력) · D-14 입력과 D-004 덮인 층 입력은 `RightPanelFrame.transition.test.ts`(등록 변이의 oracle — 31-C).
+
+### 31-C. round 60 잔여 6 · D-14 처리
+
+r5 트리에서 `term_mutants.mjs`(`:116` · `:167` · `:261-262`) → `mutate.mjs`, oracle `components/rightpanel` 51케이스 · 좁은 oracle `RightPanelFrame.transition` 6케이스(이번 턴 실행).
+
+| TM | 바꾼 것 | rightpanel 51 | 처리 |
+|---|---|---|---|
+| `:116-and2` | 나가는 층 조건의 `current` 항 제거 | green | 동치 — `equivalents` 등록. `current`가 거짓인 렌더는 `switchSession` layout effect(`RightPanelFrame.tsx:46-48`)가 그리기 전에 다시 그리고, 세션 키가 바뀌면 `motion`을 다시 만들며 `outgoing`이 빈다(`:85-99`) |
+| `:116-and3` | `motion.outgoing` 항 제거 | red 33 · transition red 6 | 등록 `G-EP5-retain`(회귀 가드) |
+| `:116-and4` | `!entries.some(…)` 항 제거 | green | 경계 — 같은 key 층의 중복 방지다. 층 내용·폭 관측은 같고, 가짜 DOM이 같은 key 자식을 한 경로로 그려(`renderHarness.testfixture.ts:601`) 재현할 수 없다 |
+| `:167-and2` | 검색 pop 조건의 `activeViewer` 항 제거(D-14) | green | 등록 `D14-viewer` — 입력: 일반 타일을 확대한 채 검색을 열면 스택 유지 · 확대만 해제 |
+| `:261-and1` | `exit`의 `!active` 항 제거 | green | 동치 — `equivalents` 등록. `motion`은 맨 위 키가 바뀔 때마다 다시 만들고 `outgoing`은 직전 키의 항목이라(`RightPanelFrame.tsx:85-99`) 맨 위 층 id와 같을 수 없다 |
+| `:261-and2` | `exit`의 `outgoing === id` 항 제거 | green | 등록 `D004-covered` — D-004 “정착한 패널은 한 화면만 보인다”. 입력: 정착한 스택 [A, B]에서 A는 `hidden` |
+| `:262-and1` | `hidden`의 `!active` 항 제거 | red 9 · transition green | 등록 `G-EP5-active`(회귀 가드) — oracle = 보호 시험 `RightPanelFrame.attach`((a) 초점은 숨은 층에 가지 않는다) |
+
+- `:165-and2`(X5-search-cond — 후보 표)와 `:262-and2`(닫는 동안 보임 — §30-E 경계 ①)는 그대로다.
+
+### 31-D. 핵심 자리 (`gate.json coreSites`)
+
+| ID | 자리(HEAD 줄) | 계약(인용 — 원문은 `gate.json cite`) | oracle | 범위 항 |
+|---|---|---|---|---:|
+| K1 | `useSidePaneOpenTransition.ts:11-37` | AC5′ 표 (a)~(e) `attached` · D-037 | `useSidePaneOpenTransition.test.ts`(r6 신설 UT) | 24 |
+| K2a~e | `RightPanelFrame.tsx:113-117` · `:170-182` · `:186-196` · `:209-212` · `:254-283` | EP-29 ② 훅 · ⑤ 초점 · ③ 폭은 `displayed`만 · ④ 층 마운트 · ④ 로딩 층·층 렌더 | `RightPanelFrame.attach` + `.transition` | 9 · 8 · 6 · 2 · 24 |
+| K3a~c | `SidePaneSlot.tsx:23-32` · `:42-57` · `:58-87` | EP-29 ⑥ 훅 · ⑦ 내용 마운트 = `attached` · ⑧⑨ 붙기 전 폭·로딩 | `SidePaneHost.attach` + `SidePaneSlot.interaction` | 6 · 12 · 14 |
+
+- 항이 없는 자리(`SidePaneHost.tsx` ⑩ · `PaneLoading.tsx` · 페이지 ⑪~⑬)는 보호 시험(AT·IT 가드)이 판정한다.
+- **줄 재앵커**: 줄 범위는 HEAD 트리 기준이다. r6 구현 커밋 뒤 첫 게이트 전에, 같은 자리(위 함수·문장)를 새 줄 번호로 옮기는 설계 커밋(`Status: designed` · `gate.json coreSites[].lines`만)을 한다 — r6 구현자 = Claude가 설계 커밋으로 분리한다. 등록 변이는 원문(`old`) 대조라 줄 이동과 무관하고, r6이 그 원문을 바꾸면 같은 설계 커밋에서 다시 앵커한다.
+
+### 시간 분배 (이 PC 측정, 2026-12-04)
+
+| 묶음 | 측정 | 합 |
+|---|---|---|
+| pair — UT 26 · judge 1 · IT 9 · ST 1 · AT 57파일 | 12.9 · 0.4 · 8.2 · 8.7 · 51.7 s(r6 신설 5파일은 아직 없음 — 더해지면 ≈ +4 s 추정) | ≈ 86 s |
+| 등록 변이 4 × oracle | `RightPanelFrame.transition` 7.9 s × 3 · `RightPanelFrame.attach` ≈ 5 s(같은 하네스 추정) | ≈ 29 s |
+| oracle 기준 실행 5개 | 훅 UT ≈ 3.5 · frame ≈ 9 · slot ≈ 4.5 · transition 7.9 · attach ≈ 5 | ≈ 30 s |
+| 항 변이 생성 9자리 | ≈ 0.5 s × 9 | ≈ 5 s |
+| r6 변경 줄의 항 변이(추정) | 범위 항 105 중 r6이 바꿀 줄 ≈ K1 24 × 3.5 · K2 ≈ 15 × 9 · K3 ≈ 13 × 4.5 | ≈ 278 s |
+| **0332 게이트(추정)** | | **≈ 428 s / 600** |
+| (최악 — 범위의 모든 줄이 바뀜) | 항 105 전부 | ≈ 790 s — 초과 |
+
+- 측정: 기존 시험은 `node node_modules/vitest/vitest.mjs run`으로 묶음마다 한 번(이 PC) · 등록 변이 oracle은 `mutate.mjs` 실행 · `gate.mjs 0332 --dry-run`(이번 라운드 변이 4 · 범위 항 105). 신규 파일·r6 diff 크기는 추정이다.
+- pair 범위: 0332 구현 커밋이 만진 시험 84파일(지금 있는 것) 중 83이 pair에 든다 — 빠진 1은 0331 소유 `visibleText.test.ts`(공유 커밋 `3f2c5666`). `check-right-panel.test.mjs`는 Node 22.15에서 `.mts`를 불러오려고 `--experimental-strip-types`로 돈다(13 pass).
+- 예산을 넘던 안과 줄인 방법: 처음 안(K1 `7-38` · K2 `100-333` · K3 `23-87`, 범위 항 192)을 ΔV11이 닿는 하위 범위 9개(105항)로 좁혔다. r6은 이 범위 안에서 ΔV11과 무관한 재정렬을 하지 않는다. r6 게이트가 예산을 넘으면 oracle·시험을 줄이지 말고 PLAN_GAP으로 돌린다(분배는 설계의 일).
+
+### 31-E. 선언 경계 (ΔV12 추가)
+
+| # | 경계 | 근거 |
+|---|---|---|
+| ① | Electron `check-right-panel.mjs` 행은 게이트 밖 — verify가 실행 가능한 환경에서 운영 gate로 돈다 | D-042 실측 |
+| ② | 같은 key 층의 중복 방지(`:116-and4`)는 판정하지 않는다 | 31-C — 관측 결과 불변 · 하네스 경로 규칙 |
+| ③ | 페이지 3곳의 붙기 전 폭 런타임은 호스트 단위(`SidePaneHost.attach`)로 재고, 페이지는 배선(같은 폭 식)만 가드가 본다 | 라우팅 장면 Electron 없음(§30-E ③과 같은 이유) · 폭 의미는 호스트 시험이 잰다 |
+
+**Delta V.** node·규칙 칸 불변(R-05·R-16·R-29·MD-05는 ΔV11 그대로). pair 시험 칸: VP-05′ → `RightPanelFrame.attach`(보호) · VP-28′ → `SidePaneHost.attach` + `paneWidth.guard`(보호) · VP-42 → `PaneLoading.render`(보호) · VP-29′ → `useSidePaneOpenTransition.test.ts`(UT). 확장 창: R-05·R-16·R-29·MD-05는 verify 6·7 동안 창 안, 그 밖은 창 밖.
+
+**r6 의무(구현자).** ① 보호 시험 4파일을 사본 위치에 바이트 그대로 복사한다. ② ΔV11 구현(§30-G)을 31-B 진입점에 맞춘다. ③ UT `useSidePaneOpenTransition.test.ts`를 쓰고, D-14 입력과 D-004 덮인 층 입력을 `RightPanelFrame.transition.test.ts`에 더한다. ④ 구현 커밋 뒤 핵심 자리 줄 재앵커 설계 커밋(31-D). ⑤ `gate.mjs 0332 --label r6` PASS(예산 안) → `IMPL_DONE`. round 60의 “항 변이 K/K” 의무는 D-039가 대체한다.
+
+`ACTIVE 결정 ↔ AC 대조`: D-039·D-040은 판정 형식·시험 파일 위치만 바꾼다 · D-041 ↔ AC5′·D-004(분류만) · D-042 ↔ Electron 행 위치 — 충돌 0.
+
+## READY self-review (ΔV12)
+
+- Decision: D-039~D-042 신규(사용자 결정 2026-12-04 반영 — 설계자). D-037·D-038 그대로 · `ACTIVE 결정 ↔ AC` 대조 충돌 0(갱신 메모 ΔV12 줄).
+- 보호 시험: 4파일 원본이 `tests/`에 있고 현재 코드에서 4파일·7케이스 실패를 확인했다(31-B) — 설계 커밋에 사본 없음.
+- 게이트: `gate.mjs 0332 --dry-run` 형식 오류 0 · 이번 라운드 변이 4 · pair 실측 82 s · 추정 ≈ 428 s ≤ 600(최악 초과 시 PLAN_GAP 규칙).
+- 핵심 자리: 9자리 모두 원문 인용·좁은 oracle · 범위 항 105. 규칙 칸 ↔ 입력: EP-29 훅 6분기 ↔ 6입력 · 프레임 (a)~(e) ↔ 보호 시험 7케이스 · 슬롯 (a)~(e)+자르기 ↔ 8케이스 · D-14 ↔ 1입력 · D-004 덮인 층 ↔ 1입력.
+- 동치 2: 근거가 코드 줄(`RightPanelFrame.tsx:46-48` · `:85-99`)과 r5 replay green이다.
+- 열린 입력 집합: 폭 배선 가드는 fail-closed — 등록되지 않은 `SidePaneHost` 사용 파일은 실패.
+- 선언 경계: 측정한 것만 — Electron 실행 불가 실측 · 하네스 key 경로 규칙 · 라우팅 장면 부재.
+- INDEX 후보: Electron 도구의 Windows 실행 실패(D-042)를 0331 행과 함께 올린다.
 
 ## 30. ΔV11 — 열기·닫기 = 레이아웃 움직임 · 열 때 내용 로딩 스피너 (사용자 결정)
 
