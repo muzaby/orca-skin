@@ -165,10 +165,17 @@ function checkMessageFile(file) {
   return { problems, override: null }
 }
 
+// git rev-list는 시각 없는 YYYY-MM-DD를 현재 시각으로 해석해 당일 앞 커밋을 건너뛴다 — UTC 자정으로 정규화한다.
+export function normalizeSince(since) {
+  if (!since) return null
+  return /^\d{4}-\d{2}-\d{2}$/.test(since) ? `${since}T00:00:00Z` : since
+}
+
 // --since <날짜>는 전환 시점이다 — 이 규칙(round 63) 전의 커밋은 옛 형식(진행 턴 커밋 등)이라 소급하지 않는다.
 function rangeCommits(range, since) {
   const [a, b] = range.split('..')
-  const sinceArgs = since ? [`--since=${since}`] : []
+  const normalized = normalizeSince(since)
+  const sinceArgs = normalized ? [`--since=${normalized}`] : []
   if (!a || /^0+$/.test(a) || git(['cat-file', '-e', `${a}^{commit}`]) === null)
     return (git(['rev-list', '--no-merges', '-1', ...sinceArgs, b || 'HEAD']) ?? '').split('\n').filter(Boolean)
   return (git(['rev-list', '--reverse', '--no-merges', ...sinceArgs, range]) ?? '').split('\n').filter(Boolean)

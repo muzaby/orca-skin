@@ -2,7 +2,7 @@
 // 훅·CI가 막는 규칙이 문장 대신 여기서 산다 — 허용값·역할·보호 시험·보드 판정을 고정한다.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { checkBoard, checkProtected, checkTrailers, parseTrailers, splitRow } from './check-handoff.mjs'
+import { checkBoard, checkProtected, checkTrailers, normalizeSince, parseTrailers, splitRow } from './check-handoff.mjs'
 
 const msg = (trailers) => `feat(x): 요약\n\n본문\n\n${trailers}\n`
 const check = (trailers, opts) => checkTrailers(msg(trailers), parseTrailers(trailers), opts)
@@ -46,4 +46,11 @@ test('보드: 바뀐 행의 다음 주체는 굵은 이름 하나, 비고는 5�
   assert.match(checkBoard([row('**Claude** · **Codex**', 'a')]).join(), /굵은 이름 하나/)
   assert.match(checkBoard([row('**Claude**', 'a<br>b<br>c<br>d<br>e<br>f')]).join(), /5줄/)
   assert.deepEqual(splitRow('| a | b \\| c | d |'), ['a', 'b \\| c', 'd'])
+})
+
+test('시각 없는 --since 날짜는 UTC 자정으로 정규화해 당일 앞 커밋 누락을 막는다', () => {
+  assert.equal(normalizeSince('2026-12-04'), '2026-12-04T00:00:00Z')
+  assert.equal(normalizeSince('2026-12-04T09:00:00+09:00'), '2026-12-04T09:00:00+09:00')
+  assert.equal(normalizeSince(null), null)
+  assert.equal(normalizeSince(''), null)
 })

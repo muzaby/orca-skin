@@ -4764,3 +4764,75 @@ round 63의 6-C는 root·`docs/handoff/AGENTS.md`·`app/AGENTS.md` CI 표만 대
 | `app/src/main/AGENTS.md` · `docs/guides/AGENTS.md` · `chats/` · `docs/spec/` · `project/` | handoff 절차 문장 없음(`git grep` 대조) — 변경 없음 | — |
 
 `instruction_delta.py --prose` 후보 0 · `git diff --word-diff`로 지운 표현 3을 위처럼 판정 · 문서 가드(`check-doc-inventory --check` · `check-product-naming`) 통과.
+
+# review round 64 — handoff.yml · check-handoff.mjs(CI 실패): ubuntu ripgrep 설치와 --since 날짜 정규화
+
+## 발동 · 모드
+
+- 발동: GitHub Actions `Handoff protocol`(`.github/workflows/handoff.yml`) 실패(run `47269533982` · 앞선 `47262665645`·`47241324622` 전부 `Handoff tool tests (node)`에서 `site_census.test.mjs` 6/6 실패) 및 사용자 요청 `"Ci 실패 보완하라"`.
+- 모드: **APPLY** — 사용자 문장 `"Ci 실패 보완하라"`가 수정 적용을 명시했다.
+- 증거:
+  - `Handoff protocol` run `47269533982`(`a4171f7a`, `ubuntu-latest`): `site_census.test.mjs` 6건 전부 `/bin/bash: line 1: rg: command not found`(exit 127).
+  - 같은 실행의 `Handoff commit / protected test / board check`: `--since 2026-12-04`로 호출돼 `커밋 0개 검사 · 위반 0`을 출력, 전환 당일 6커밋(`a520e6bc`..`a4171f7a`)을 모두 건너뛰었다.
+  - 앱 `CI` run `47269533992`(`a4171f7a`, `windows-latest`, 12m1s): 전 단계 통과.
+
+## 분류
+
+| # | 발견 | 사례 | 원인 | 조치 |
+|---|---|---|---|---|
+| 1 | `Handoff tool tests (node)`에서 `site_census.test.mjs` 6/6 실패(`rg: command not found`, exit 127) | `handoff.yml` run `47241324622` · `47262665645` · `47269533982` | **E**(Environment limitation — `ubuntu-latest` 러너에 `ripgrep` 미설치) | `.github/workflows/handoff.yml`에 `ripgrep` 설치 단계 추가(`command -v rg >/dev/null \|\| (sudo apt-get update && sudo apt-get install -y ripgrep)`) |
+| 2 | `Handoff commit / protected test / board check`가 당일 6커밋을 모두 건너뛰어 `커밋 0개 검사 · 위반 0`으로 통과 | `handoff.yml` run `47269533982`(`--since 2026-12-04`) | **A**(Instruction/tool gap — `git rev-list`가 시각 없는 `YYYY-MM-DD`를 현재 시각으로 해석해 당일 앞 커밋을 탈락시킴) | `check-handoff.mjs` `normalizeSince()` 추가(`YYYY-MM-DD` → `YYYY-MM-DDT00:00:00Z`) + `check-handoff.test.mjs` 단위 테스트 + `handoff.yml` `--since 2026-12-04T00:00:00Z` 명시 |
+
+## 조치
+
+- 도구·워크플로우:
+  - `.github/workflows/handoff.yml`: `Install ripgrep (for site_census tests)` 단계 추가(node 도구 시험 직전), `check-handoff.mjs` 호출의 `--since 2026-12-04` → `2026-12-04T00:00:00Z`.
+  - `.agents/skills/handoff-verify/scripts/check-handoff.mjs`: `normalizeSince(since)` 추가 및 `rangeCommits()`에서 호출.
+  - `.agents/skills/handoff-verify/scripts/check-handoff.test.mjs`: `시각 없는 --since 날짜는 UTC 자정으로 정규화해 당일 앞 커밋 누락을 막는다` 단위 테스트 추가(총 6건).
+- 지침: 핵심 지침 5개(plan·impl·verify·review SKILL, `docs/handoff/AGENTS.md`)와 템플릿·corpus 변경 없음.
+- 확인 실행:
+  - `node --test .agents/skills/handoff-verify/scripts/*.test.mjs`: **28/28 통과**(0 실패).
+  - `python3 .agents/skills/handoff-review/scripts/test_review_scripts.py`: **51/51 OK**.
+  - `node .agents/skills/handoff-verify/scripts/check-handoff.mjs --range 40c60ce1df86e6b8ba7c106196dd6016b53b09a7..HEAD --since 2026-12-04`: **커밋 6개 검사 · 위반 0**(수정 전 0개 → 수정 후 당일 6커밋 전부 실검사).
+
+## Tier · 6-A
+
+- **Tier 1** (`check-handoff.mjs`의 `--since` 파싱 변경이 CI 커밋 검사 범위를 바꾸는 도구 판정 동작 변경 — 애매하면 Tier 1).
+- 기준 commit `a4171f7a`.
+- `instruction_delta.py --base HEAD --prose --pool docs/handoff/AGENTS.md .github/workflows/handoff.yml .agents/skills/handoff-verify/scripts/check-handoff.mjs`: 후보 **1**(잃음 1) — `.github/workflows/handoff.yml` 후보 0, `.agents/skills/handoff-verify/scripts/check-handoff.mjs:171` ``const sinceArgs = since ? [`--since=${since}`] : []`` → **REPLACE** (`normalizeSince(since)`가 시각 없는 `YYYY-MM-DD`만 UTC 자정으로 정규화하고 시각 포함 문자열·`null`·빈 문자열은 기존 동작 유지; `check-handoff.test.mjs` 단위 테스트로 고정).
+- `git diff --word-diff` 대조: `handoff.yml`의 `--since 2026-12-04` → `2026-12-04T00:00:00Z` 1건도 같은 **REPLACE**(당일 앞 커밋 누락을 없애고 전환 전 마지막 커밋 `4c8b6505`(`2026-12-03T13:53:58Z`) 배제는 유지).
+- 설명 없이 사라진 규칙 0 · 경로 이동 없음(inbound N = 0, semantic M = 0).
+
+## 6-B
+
+- `--pset`(기준 `a4171f7a`): P 변경 전 74 · 변경 후 74 · 삭제·추가·중복·번호 변경 없음.
+- **74 P 전수** 대조(round 63 방어 매핑 대비): **COVERED 72 · PARTIAL 2(P41·P69) · GAP 0 · OBSOLETE 0** — 회귀 0.
+- 영향 받은 P:
+  - **P46**(보드 두 주체 · `check-handoff.mjs` 훅·CI): `handoff.yml`의 `--since 2026-12-04` 누락으로 전환 당일 커밋이 CI에서 0건 검사되던 빈틈을 닫아 COVERED 실효성을 회복.
+  - **P71**(운반 줄 분류 `site_census.mjs`): `ubuntu-latest`에 `ripgrep`을 설치해 CI에서 `site_census.test.mjs` 6/6이 실제로 돌아 도구 회귀 보호를 회복.
+  - 나머지 72 P(P1~P45 · P47~P70 · P72~P74): 방어 지점과 판정 불변(P41·P69는 round 63과 동일한 PARTIAL).
+- replay: 판정 규약·상태 머신·게이트 스키마 불변(historical/시나리오 전이 불변). PR #665 범위(`40c60ce1..a4171f7a`) 재실행 시 전환 전 마지막 커밋 `4c8b6505`(`2026-12-03T13:53:58Z`)은 제외되고 round 63 이후 6커밋(`a520e6bc`..`a4171f7a`)이 전부 검사돼 거짓 통과(0건 검사) 0 · 소급 오탐 0을 확인.
+- corpus 변경 없음(기존 causal class E·A의 CI 이식·파싱 보완).
+
+## 6-C
+
+- **PASS.** root `AGENTS.md` · `docs/handoff/AGENTS.md` · `docs/git-template.md` · `app/AGENTS.md` CI 표 · 네 SKILL · `.githooks/commit-msg` · `.github/workflows/handoff.yml` · `check-handoff.mjs` 대조 완료 — owner·어휘·검사 규칙 충돌 없음.
+- 문서 가드(`node scripts/check-doc-inventory.mjs --check` · `node scripts/check-product-naming.mjs`) 통과.
+
+## 전환(§8)
+
+- 판정 의미 불변 — 발동 handoff 정정 없음(`0333` `plan/DRAFT`, `0339` `impl/IMPL_DONE` 그대로).
+
+## 효과 지표
+
+- round 63(게이트·자동 검사 개편): `0333` r3 · `0339` r1에 첫 실전 적용 — `gate.mjs`는 `앞 단계에서 검출`(동치 후보 1건·37/37 red 판정), `check-handoff.mjs` 로컬 훅은 정상 작동했으나 `handoff.yml` CI에서 `rg` 부재(E)·`--since` 시각 누락(A)으로 `같은 단계에서 결함 발견` → 본 라운드에서 도구·워크플로우로 닫음.
+- 핵심 지침 5개 bytes: **65,839 → 65,839**(0B 변화; round 63 커밋 `a520e6bc` 트리 기준 동일).
+- 이번 이슈: **E 1 · A 1**.
+- Hook-Override: `40c60ce1..a4171f7a` 범위 **0건**.
+
+## 남은 한계
+
+- `handoff.yml`의 `apt-get install -y ripgrep`은 Ubuntu 패키지 저장소 가용성에 기댄다(러너 이미지에 `rg`가 기본 포함되면 `command -v rg` 분기로 건너뛴다).
+- `check-handoff.mjs --since`에 시각 없는 `YYYY-MM-DD`를 넘기면 UTC 자정(`00:00:00Z`)을 기준으로 쓴다 — 특정 로컬 타임존 경계가 필요하면 호출자가 ISO-8601 오프셋을 명시해야 한다.
+- `ci.yml`이 `.github/workflows/**` 경로를 포함하므로 `handoff.yml` 수정 시 앱 `CI` 워크플로우도 함께 재실행된다.
+

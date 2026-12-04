@@ -47,7 +47,7 @@ jobs:
         run: >
           node .agents/skills/handoff-verify/scripts/check-handoff.mjs
           --range "${{ github.event.pull_request.base.sha || github.event.before }}..${{ github.sha }}"
-          --since 2026-12-04
+          --since 2026-12-04T00:00:00Z
 
       - name: Hook-Override count (reported, not failing)
         run: node .agents/skills/handoff-verify/scripts/check-handoff.mjs --overrides --range "${{ github.event.pull_request.base.sha || github.event.before }}..${{ github.sha }}" || true
@@ -56,6 +56,10 @@ jobs:
       - name: Install app dependencies (scripts off)
         working-directory: app
         run: npm ci --ignore-scripts
+
+      # site_census.test.mjs가 rg 명령을 실행한다 — ubuntu-latest에는 ripgrep이 기본 설치돼 있지 않다.
+      - name: Install ripgrep (for site_census tests)
+        run: command -v rg >/dev/null || (sudo apt-get update && sudo apt-get install -y ripgrep)
 
       - name: Handoff tool tests (node)
         run: node --test .agents/skills/handoff-verify/scripts/*.test.mjs
