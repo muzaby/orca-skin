@@ -793,3 +793,61 @@ HEAD `18d4c460`, 별도 worktree(`node_modules` 공유)에서 돌렸다 — 0331
 | D-14 | BLOCKING | — | 열림 | 검사 완료 | 새 실행 |
 
 - F(5) 정정 = 1(D-14).
+
+## 판정 — verify 6회째: **FAIL**
+
+막는 발견 1(고침 구현자 1 · 설계자 0) — 처음 연 층으로 뒤로 가면 슬라이드가 끝난 뒤 그 층이 불투명도 0에서 다시 나타난다(D-15). 게이트 PASS · head CI green이다. 다음 주체는 구현자(Gemini)다.
+
+| 항목 | 값 |
+|---|---|
+| 검증 세션 | 새 세션 · 에이전트 `claude` · 구현 턴(`gemini`)과 다른 에이전트 — 다른 모델: 예 |
+| 대상 | 구현 커밋 `cc0231ee`(r6) · 설계 `17c55401`(ΔV12) · 좌표 정정 `139defa8`(§31-D ④) · 검증한 head `139defa8` |
+| 확장 창 | verify 6회째 — R-05·R-16·R-29·MD-05는 ΔV11(사용자 요구 변경)로 창 안(§31 Delta V “verify 6·7 동안 창 안”), 그 밖은 창 밖 |
+| 기준선 | 구현 커밋이 바꾼 plan 규범 행: 없음(`[구현자 기입]` r6 +36줄만) · 보호 시험·`gate.json` 설계 커밋 밖 변경: 없음 · `Hook-Override` 0건 |
+| 게이트 | [`evidence/gate/verify6.md`](evidence/gate/verify6.md) — **PASS** · 85 s / 600 s · 보호 시험 4/4 · pair 5/5(UT 314 · judge fail 0 · IT 75 · ST 10 · AT 581) · 변이 35(red 35 · green 0 · SKIP 0) · 찾은 것 0 |
+| CI | head 앱 트리 = `cc0231ee` — GitHub Actions `CI`(run 47319576931) 17단계 success · vitest 13,794 passed·1 expected fail·4 skipped · `node --test` 1,304·fail 0 · lint 0 error·19 warning · `Handoff protocol` success. `139defa8`은 `gate.json`만 바꾼다 |
+| review 필요 | 불필요 — 게이트 회귀 0 · 새어 나간 결함 보고 0 · 9회째 아님 |
+
+### 0. 좌표 정정 — 게이트 전에
+
+§31-D ④가 정한 “r6 구현 커밋 뒤 첫 게이트 전 재앵커 설계 커밋”이 없었다(r6 구현자 = Gemini는 `gate.json`을 바꿀 수 없어 K2d 한 자리만 보고). r6이 줄을 옮겨 9자리 중 K2d(`:209-212` → 항 0)와 K3c(로딩 분기 `SidePaneSlot.tsx:91` 밖) 등이 다른 줄을 가리켰다. 같은 자리(함수·문장)를 새 줄로 옮기는 좌표만 `139defa8`로 정정했다 — 인용·oracle·범위 의미 불변, 이번 라운드 항 변이 31 → 35.
+
+| 자리 | r5 줄 → r6 줄 | 자리 | r5 줄 → r6 줄 |
+|---|---|---|---|
+| K1 | `11-37` → `11-38` | K2e | `254-283` → `256-286` |
+| K2a | `113-117` → `114-118` | K3a | `23-32` → `24-37` |
+| K2b | `170-182` → `172-184` | K3b | `42-57` → `47-63` |
+| K2c | `186-196` → `188-198` | K3c | `58-87` → `64-96` |
+| K2d | `209-212` → `211-214` | 동치 2 | `:116-and2` → `:117-and2` · `:261-and1` → `:264-and1`(근거 줄 `:46-48`→`:47-49` · `:85-99`→`:86-100`) |
+
+### 체크리스트
+
+| # | 확인 | 결과 · 근거 |
+|---|---|---|
+| 1 | pair 시험이 설계 문장을 검사한다 | ✅ 보호 시험 4파일이 AC5′ (a)~(e) 7케이스 · AC16′ (a)~(e)+자르기+교체 8케이스 · AC35 · 배선 ⑩~⑬을 단언 · UT `useSidePaneOpenTransition.test.ts`가 EP-29 (a)~(f) |
+| 2 | production 경로 | ✅ `RightPanelFrame`·`SidePaneHost` 실제 컴포넌트를 가짜 DOM에 렌더 — 화면 모듈·뷰어만 대체(`RightPanelFrame.attach.test.ts:56-68`) |
+| 3 | AC마다 핵심 자리·인용 · 동치 | ✅ 9자리 인용 = AC5′·AC16′·AC35·D-038 원문. 동치 2는 줄 이동 뒤에도 같은 문장(`:117`·`:264`)이고 근거 줄 `:47-49`·`:86-100` 내용 불변 |
+| 4 | ACTIVE Decision · Product/UX end-to-end | ❌ D-15 — 열림·닫힘 다섯 경우는 성립하나, AC5′ (a) 등장 전환이 붙는 커밋 밖(처음 연 층으로 뒤로 가기)에도 남아 AC12 깊이 전환을 깨뜨린다 |
+| 5 | diff 실패 모드 | ❌ D-15(전환 중 클래스 교체가 애니메이션을 다시 시작) · 그 밖: 여는 중 닫기(d) 로딩만 · 닫는 중 재열기(c) 붙은 채 · `!current` 렌더는 `switchSession` layout effect가 즉시 다시 그린다(`:47-49`) — 문제 없음 |
+| 6 | 역방향 탐색 | ✅ `scan-surface.sh 17c5540..cc0231e` — 미사용 값 export 0 · 테스트 전용 1(`SchedulesScreenProps` — 기존 타입 export, r6은 `paneWidth` 한 줄만) · 형제 비대칭 0 |
+| 7 | 사람 실기 경계 | ⚠️ Electron `check-right-panel.mjs` 행(D-042)은 바이너리 없음으로 못 돌렸다 · D-15는 가짜 DOM 클래스 순서 + Chromium CSS 재현으로 사람 없이 확정했다 |
+| 8 | 운영 산출물 | ✅ `[구현자 기입]` r6 다섯 필드 · trailer 7키 · 바뀐 `AGENTS.md` 0 · `design-components.md` `PaneLoading` 행 추가 |
+
+### 발견
+
+| ID | 발견 | 출처 | 처리 | 근거 |
+|---|---|---|---|---|
+| D-15 | 처음 연 층으로 뒤로 가면 슬라이드가 끝난 뒤 그 층이 불투명도 0에서 다시 나타난다(150 ms). `useAttachEntry`(`RightPanelFrame.tsx:338-342`)의 키가 열림 뒤에도 남아 `attachIn`(`:290`)이 그 층에서 계속 참이다 | AC12 “push와 pop이 서로 반대 방향으로 부드럽게 진행된다” · AC5′ (a) 등장 전환은 “`open`이 된 커밋에 붙는다” | 고침(구현자) | 재현 ①(가짜 DOM, 보호 시험 하네스): 열기 → 산출물 push → 뒤로 → 맨 아래 층 클래스 `panel-enter-back,motion-safe:animate-surface-in` → 정착 뒤 `motion-safe:animate-surface-in`(r5는 `panel-enter-back` → 없음) ② Chromium: 같은 클래스 교체에서 `animation-name` `panel-from-left` → `surface-in`, 불투명도 0.00·0.18·0.49·0.74·0.92(r5 1.00 유지) |
+| D-15a | 위 자리는 핵심 자리 밖이라 게이트가 심지 않는다 — 손 변이 `attachIn` 항을 참으로·`useAttachEntry` 키 비교 제거·`!attached` 가드 제거 3건 green(`RightPanelFrame.attach`+`.transition` 15케이스) | 손 변이(`mutate.mjs`, 원복 확인) | 불필요 — 비핵심 자리(D-15와 같은 결함의 모양) | 고칠 때 D-15 입력이 이 3건을 red로 만들어야 한다 |
+
+- D-15 입력(구현자): `RightPanelFrame.transition.test.ts`(UT 소유)에 “열림 → push → 뒤로 정착” 뒤 처음 연 층에 `motion-safe:animate-surface-in`이 없음을 단언한다. `attached`가 참이 된 커밋 한 번만 등장 전환을 주도록 고친다.
+
+### 사람 vs 에이전트
+
+- Electron `open-content-after-motion`·`close-content-after-motion` 행(D-042 운영 gate)과 §30-E ⑥ 시각 실기는 남는다 — 이 컨테이너에 Electron 바이너리가 없다.
+
+### 갱신한 곳
+
+- plan `[검증자 기입] 파생 이슈`: `V5-D14` → 닫힘(`D14-viewer` red) · `V6-D15` 추가.
+- INDEX: 상태 `FAIL` · 다음 주체 **Gemini** · 라운드 7 · 대상 커밋 좌표(`cc0231ee`·`17c55401`·`139defa8` — `git cat-file -t` = commit · `origin/main` 미포함).
+- 후보 표: 변경 없음.
