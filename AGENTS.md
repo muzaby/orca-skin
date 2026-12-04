@@ -14,7 +14,8 @@
 | `docs/arch/execution-model.md` | **실행 모델** — 셸·에이전트 호스트·데이터 호스트·창이 무슨 일을 하고 서로 어떤 경로로 부탁하는가. `app/**` 에 새 코드를 두기 전에 읽는다. 프로세스 경계는 `app/scripts/check-ui-thread.mjs` 가 강제 | [`docs/arch/execution-model.md`](docs/arch/execution-model.md) |
 | `app/src/renderer/` | **Renderer** 레이어·제작 가이드 — [디자인 시스템](docs/arch/frontend/design-system.md)·[컴포넌트 카탈로그](docs/arch/frontend/design-components.md) 필수 참조·준수, 4-layer · 시맨틱 토큰 · 그룹 격리. | `app/src/renderer/AGENTS.md` |
 | `docs/guides/` | 운영 절차서 — 릴리스 · 폐쇄망 확장 · workspace 권한 구성. *구조 서술은 `docs/arch/`, 실행 절차는 여기* | `docs/guides/AGENTS.md` |
-| `docs/handoff/` | Claude Code ↔ 구현 에이전트(Codex·Gemini) 협업 hand-off (plan/verify 문서 + 디스패치 보드) | `docs/handoff/AGENTS.md` |
+| `docs/handoff/` | Claude Code ↔ 구현 에이전트(Codex·Gemini) 협업 hand-off — plan/verify 문서 · 보호 시험(`tests/`) · `gate.json` · 게이트 결과(`evidence/gate/`) + 디스패치 보드 | `docs/handoff/AGENTS.md` |
+| `.githooks/` | commit-msg 훅 — handoff trailer·보호 시험·보드 검사(받은 뒤 한 번 `git config core.hooksPath .githooks`). CI(`handoff.yml`)가 같은 검사를 다시 돈다 | 본 문서 §커밋 프로토콜 |
 
 ## 새 세션 진입 시 읽는 순서
 
@@ -80,7 +81,7 @@
 | `Refs` | `#<이슈번호>` | 둘 다(선택) |
 | `Hook-Override` | 훅을 넘는 사유 | 필요할 때만 — CI가 집계 |
 
-- **설계 커밋(Claude)**: `Agent: claude` + `Status: designed`. `Criteria-*`·`Next-Action` 은 넣지 않는다 — `plan/DRAFT`·`plan/READY` 와 `RETURN_TO_PLAN` 후 **규범 행 정정**(Decision·AC·V node/pair·§10)이 여기다. **구현 산출과 같은 커밋에 담지 않는다** (정본 `.agents/skills/handoff-plan/SKILL.md` 마무리).
+- **설계 커밋(Claude)**: `Agent: claude` + `Status: designed`. `Criteria-*`·`Next-Action` 은 넣지 않는다 — `plan/DRAFT`·`plan/READY` 와 `RETURN_TO_PLAN` 후 **규범 행 정정**(Decision·AC·V node/pair·§10)과 **보호 시험 원본·`gate.json`**이 여기다 — 훅이 다른 Status의 커밋이 이것들을 바꾸면 막는다. **구현 산출과 같은 커밋에 담지 않는다** (정본 `.agents/skills/handoff-plan/SKILL.md` 마무리).
 - **구현 커밋(구현 에이전트)**: `Agent: codex|gemini`(비기능이면 `claude`) + `Status: implemented|partial|blocked` + `Criteria-*` + `Verified-By: pending`.
 - **검증 커밋(새 세션 검증자)**: `Agent: <검증 에이전트>` + `Status: verified` + `Verified-By: <검증 에이전트>:pass|fail` + `Next-Action`. `RETURN_TO_PLAN`은 미검증 통과이므로 `fail` + `Next-Action: claude`(설계자)로 인코딩하고 INDEX/verify 상태가 원인을 구분한다.
 - 필드 의미·예시·파싱 명령 상세는 [`docs/git-template.md`](docs/git-template.md).

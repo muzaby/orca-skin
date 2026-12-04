@@ -4750,3 +4750,17 @@ P 집합: 변경 전 74 · 후 74 · 삭제·추가·중복·번호 변경 없�
 - 보호 시험 메커니즘(원본 `tests/` → 사본)은 실제 handoff에서 아직 쓰이지 않았다 — 첫 적용 handoff에서 확인한다.
 - 훅은 로컬 설치에 기댄다(`core.hooksPath`). 설치하지 않은 환경은 PR의 `handoff.yml`이 잡는다.
 - 시간 예산은 사용자 PC 기준 — 다른 PC·CI 러너의 시간은 판정에 쓰지 않는다.
+
+## 6-C 보완(같은 날, 사용자 지적 "관련된 모든 Agents.md 도 수정해야 한다")
+
+round 63의 6-C는 root·`docs/handoff/AGENTS.md`·`app/AGENTS.md` CI 표만 대조했고 하위 `AGENTS.md`의 절차 문장을 빠뜨렸다 — `app/AGENTS.md`가 "테스트를 추가·수정한 변경은 IMPL_DONE 전에 `ci.yml` 대응 전부"를 요구해 결정 ①(10분 = handoff 고유 게이트, 전체 CI는 GitHub Actions)과 충돌했다.
+
+| 파일 | 고친 것 | 6-A |
+|---|---|---|
+| `app/AGENTS.md` | IMPL_DONE 전 = handoff 게이트 + lint·typecheck, 로컬 `ci.yml` 대응은 CI 결과를 볼 수 없을 때(예산 밖) · 게이트는 ABI 중립(pair `command`로 DB·Electron 실기 도구 등록 가능, 시간은 예산에 듦) · 원칙 4에 보호 시험 | 지운 표현 1 — "로컬 확인: 테스트를 추가·수정한 변경은 IMPL_DONE 전에" → REPLACE(결정 ①). 테스트 소스 규칙 판정은 impl §6에 KEEP |
+| root `AGENTS.md` | 디렉토리 표 `docs/handoff/` 설명 · `.githooks/` 행 · 설계 커밋에 보호 시험·`gate.json` | 지운 표현 2 — 설명 확장(KEEP) |
+| `docs/AGENTS.md` | 문서 위치 표에 handoff 산출(보호 시험·`gate.json`·게이트 결과 — 생성물) | 추가만 |
+| `app/src/renderer/AGENTS.md` | 게이트 줄에 handoff 게이트 포인터 | 추가만 |
+| `app/src/main/AGENTS.md` · `docs/guides/AGENTS.md` · `chats/` · `docs/spec/` · `project/` | handoff 절차 문장 없음(`git grep` 대조) — 변경 없음 | — |
+
+`instruction_delta.py --prose` 후보 0 · `git diff --word-diff`로 지운 표현 3을 위처럼 판정 · 문서 가드(`check-doc-inventory --check` · `check-product-naming`) 통과.
