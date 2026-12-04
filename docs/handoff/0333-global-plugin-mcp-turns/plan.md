@@ -575,6 +575,22 @@ D6·AC8의 원래 범위를 유지했다. 이번 턴의 제품 코드·강제 �
 - CI: `npm run typecheck`(node·web·test 0) · `npm run lint`(오류 0 · 기존 경고 19) · 가드 6종(`test-budgets`·`product-naming`·`ui-thread`·`migrations`·`doc-inventory`·`compositor-rules`) 전부 OK. 전체 `ci.yml`은 push 뒤 GitHub Actions 확인.
 - 대상 커밋: `(r3 구현 — 검증자 기입)`
 
+## [구현자 기입] 구현 보고 (r3.1)
+
+**판정: IMPL_DONE.** ΔV5(`TM-input-resources.ts:51-nullish4` 동치 등록) 반영 트리에서 코드·시험 변경 없이 전체 게이트를 재실행해 **PASS**(302s/600s · 보호 1/1 · pair 4/4 · 변이 96 red + 동치 1 · 찾은 것 0)를 확인했다.
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | 코드·시험 변경 0건(ΔV5 §19-E 의무). 보호 시험 `claude-input.cli.integration.test.ts` 원본과 바이트 동일(1/1). |
+| 게이트 결과 | [`evidence/gate/r3.1.md`](evidence/gate/r3.1.md) · **PASS** · 302s/600s · T1 전체: 보호 1/1 · pair 4/4(MD1-UT1 110 · AR1-IT1 6 · SD1-ST1 20 · R1-AT1-claude 8) · 변이 97개(red 96 · green 1 동치 `TM-input-resources.ts:51-nullish4` · SKIP 0) · 찾은 것 0. `Criteria-Met`: `8/9`(기계 검증 8/8 통과 · AC8 NSIS 설치본 GUI 사람 실기 대기; OpenCode 행은 0339 verify 1 PASS). |
+| 설계 대비 차이 | 해당 없음 — 코드·시험 무변경. |
+| Product/UX 파생 검토 | 해당 없음 — 코드·시험 무변경. |
+| 발견 | 없음 — ΔV5 동치 등록 후 PLAN_GAP 0. |
+
+- 테스트 파일 규칙: 이번 턴 추가·수정 테스트 0파일(r3에서 추가·수정한 8파일은 `unit` 풀·`check-test-budgets` OK 유지).
+- CI: `npm run lint`(오류 0 · 기존 경고 19, 워킹 트리 무변경) · `npm run typecheck`(node·web·test 0) · 가드 6종(`doc-inventory`·`product-naming`·`test-budgets`·`ui-thread`·`migrations-appendonly`·`compositor-rules`) 전부 OK. 전체 `ci.yml`은 push 뒤 GitHub Actions 확인.
+- 대상 커밋: `(r3.1 구현 — 검증자 기입)`
+
 ## [구현자 기입] Review Signals
 
 r1 첫 구현이다. 실제 Claude SDK는 시작 직후 빈 MCP status를 반환할 수 있고, OpenCode SDK의 서버 이름은 서로 다른 프로젝트 선언에서 같을 수 있다. D1·D2·D5·D7에서 정한 실제 상태와 입력 제출 경계에서 두 경우를 재현했다. Linux 실측과 Windows 설치본에서만 재현할 수 있는 작업을 구분했다.
