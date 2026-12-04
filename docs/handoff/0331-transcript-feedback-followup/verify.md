@@ -554,3 +554,44 @@ verify 2 §1 목록 그대로 — EP-2·3·4·6·8·9·10·12·13′·14′·15�
 
 - INDEX 0331 자리표시자 `(r4 구현 — 검증자 기입)` → `3f2c5666` · `3e163a48`(`git cat-file -t` = commit · `origin/main` 조상 아님).
 - trailer: `3e163a48` Agent·Handoff·Status(implemented)·Criteria-Met(20/21)·Criteria-Pending(AC14′)·Verified-By(pending)·Co-Authored-By·Claude-Session — 파싱 그대로.
+
+## 판정 — verify 4회째(새 규칙): **PASS**
+
+게이트 PASS · head CI green · 고침 0(구현자 0 · 설계자 0) — 다음 주체는 Electron 운영 gate(D-043)를 돌릴 사람이다. 위 `verify 4 — 진행 중` 절(옛 ⑦)은 판정 없이 멈춘 기록이고, 이 절이 ΔV12 규칙으로 낸 verify 4의 판정이다.
+
+| 항목 | 값 |
+|---|---|
+| 검증 세션 | 새 세션 · 에이전트 `claude` · 구현 턴(`gemini`)과 다른 에이전트 — 다른 모델: 예 |
+| 대상 | 구현 커밋 `2d40453f`(r4.1) · 설계 `c0214a25`(ΔV12) · 검증한 head `139defa8`(0331 경로는 `cc0231ee`와 같음 — 그 뒤 커밋은 0332 `gate.json` 좌표만) |
+| 확장 창 | verify 4회째 — 창 밖 · 사용자 요구 변경 ΔV로 다시 열린 노드: 없음(§29-F “확장 창은 verify 3회째에 닫혀 있다”) |
+| 기준선 | 구현 커밋이 바꾼 plan 규범 행: 없음(`[구현자 기입] 구현 보고` r4.1 표만 +10줄) · 보호 시험·`gate.json` 설계 커밋 밖 변경: 없음(`git log -- tests gate.json` = `c0214a25`뿐) · `Hook-Override` 0건 |
+| 게이트 | [`evidence/gate/verify4.md`](evidence/gate/verify4.md) — **PASS** · 116 s / 600 s · 보호 시험 1/1 · pair 5/5(UT 2,934 · judges fail 0 · IT 405 · D-035 fail 0 · AT 354) · 변이 25(red 25 · green 0 · SKIP 0) · 찾은 것 0 |
+| CI | head `cc0231ee` GitHub Actions `CI`(run 47319576931) 17단계 success — vitest 1,218파일 통과·3 skipped · 13,794 passed·1 expected fail·4 skipped · `node --test` 1,304 pass·0 fail · lint 0 error·19 warning · `Handoff protocol` success |
+| review 필요 | 불필요 — 게이트 회귀 0 · 새어 나간 결함 보고 0 · 9회째 아님 |
+
+### 체크리스트
+
+| # | 확인 | 결과 · 근거 |
+|---|---|---|
+| 1 | pair 시험이 그 레벨 설계 문장을 검사한다 | ✅ r4.1 추가 입력 19건이 §29-C 인용 문장마다 관측을 단언 — 예: `claudeBlocks.test.ts` `EP-2 ④` 병합 블록 gap 0·24 · `TranscriptViewport.body.test.ts` AC3″ 스피너가 `[data-history-body="target"]` 안 · `history-search.test.ts` D-008 `readPrevious(…, true)` false·`'head'` true |
+| 2 | production 경로 | ✅ 추가 시험은 실제 `chatActions`·`createClaudeBlockModel`·`DeferredBody` 렌더를 부르고 IPC 경계(`sessionApi.page`·`load`)만 대체한다 — 동명 재구현 0 |
+| 3 | AC마다 핵심 자리·인용 | ✅ `gate.json coreSites` 21자리 인용이 D-002~D-039 원문과 일치(§29-B 대조). AC14″는 관측만이라 자리 없음(D-036) · 동치 등록 0 |
+| 4 | ACTIVE Decision · Product/UX end-to-end | ✅ 제품 코드 변경 0(`git show --stat 2d40453f -- app` = `*.test.ts` 10파일뿐) — r3·r4에서 판정한 경로 그대로 |
+| 5 | diff 실패 모드 | ✅ 해당 없음 — diff가 시험 10파일뿐이다. 추가 시험은 가짜 시계 복원·인메모리 SQLite(io 풀)이고 `check-test-budgets` CI 단계 success |
+| 6 | 역방향 탐색 | ✅ r4.1 커밋의 `app/src` 제품 파일 0 — `scan-surface.sh` 대상 없음 |
+| 7 | 사람 실기 경계 | ⚠️ Electron 판정 도구 행(§29-F ① · D-043)은 이 컨테이너에 Electron 바이너리가 없어(`ELECTRON_SKIP_BINARY_DOWNLOAD`) 못 돌렸다 — 운영 gate로 남는다 |
+| 8 | 운영 산출물 | ✅ `[구현자 기입]` r4.1 다섯 필드 · trailer 파싱 6키(`git log -1 --format='%(trailers)' 2d40453f`) · INDEX 자리표시자 → 이번 턴 좌표 · 바뀐 `AGENTS.md` 0 |
+
+### 발견
+
+없음. 직전 열림 `V3-D10`(BOM “하나”)은 등록 변이 `G-D10-bom-all` red(2.0 s · 3 failed)로 닫혔다.
+
+### 사람 vs 에이전트
+
+- Electron 판정 도구 행(D-043): 이 컨테이너에서 실행 불가(바이너리 없음) — Windows PC의 운영 gate로 남긴다. AC14″ 50 ms 예산은 사용자 결정 이연(D-036)이다.
+
+### 갱신한 곳
+
+- plan `[검증자 기입] 파생 이슈`: `V3-D10` 상태 → 닫힘.
+- INDEX: 상태 `PASS`(기계 범위) · 다음 주체 **사람**(D-043 운영 gate) · 대상 커밋 좌표(`2d40453f`·`c0214a25` — `git cat-file -t` = commit · `origin/main` 미포함).
+- 후보 표: 변경 없음.
