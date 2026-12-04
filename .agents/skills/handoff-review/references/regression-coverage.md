@@ -4583,3 +4583,170 @@ word-diff 지운 단어: review description의 절차 요약(본문 §0~§8에 �
 
 - round 60(`term_mutants.mjs`): 0333에서 첫 적용 기회 = r1.5 sweep(이번 턴).
 - 핵심 지침 bytes: 변경 없음 · 이번 이슈 A 0 · B 0 · D 1 · E 1.
+
+# review round 63 — 판정 구조 개편(사용자 요청·결정 2026-12-04): 판정 값은 게이트, 재발 방지는 자동 검사
+
+## 발동 · 모드
+
+- 발동: 사용자 요청 — "일관된 판정을 위해 메트릭을 구축한건데 전혀 일관적으로 운영되지 않고있다", 이어서 "제안내용대로 구조를 변경하겠다 … 이 턴에 모두 개편 예정이다". 모드 **APPLY**.
+- 입력: 0333 verify 2의 `리뷰 필수`가 오기(`직전 기록` V4를 `검사 완료`로 적음 — verify 1은 ⑦을 §10 value 줄로 한정한다고 명시)에서 나온 것을 확인했다. `명시 이월`로 고치면 `--judge`는 `불필요 · F 3 → 2`.
+- 사용자 결정(2026-12-04): ① 10분 = handoff 고유 게이트만(전체 CI는 GitHub Actions) ② 기준 환경 = 사용자 PC ③ 초과 시 작업 분할 — 단 설계 단계에서 시험 범위·시간 분배로 정하고 열린 대안으로 두지 않는다 ④ 병렬은 같은 작업 트리 안(→ 아래 정정) ⑤ 리뷰어 컨텍스트 상한 없음 ⑥ 새 세션 verify는 Claude·Gemini(agy)·Codex, 같은 에이전트면 다른 모델 ⑦ `.githooks` + CI ⑧ `Hook-Override` 허용·집계 ⑨~⑫ 핵심 자리 정의 · 비핵심 생존은 기록만 · 사례는 corpus로 · 체크리스트 200줄 안팎 ⑬ 옛 원장 보존·`--judge` 폐기 ⑭ 진행 중 handoff는 다음 verify부터 ⑮ 이 턴에 전부. 생존 변이는 "라운드마다 발견한 변이를 닫는 방향" — 0335 D-32(창 밖 정정 ΔV의 새 분기·항 공백은 확장)를 이 결정이 대체한다.
+- ④ 정정: 같은 작업 트리에서 고장 둘을 동시에 심으면 한 oracle이 두 고장을 함께 본다 — `mutate.mjs`는 고장을 하나씩 심고, 병렬은 oracle 안의 테스트 병렬로만 얻는다(AGENTS §게이트와 훅).
+
+## 분류
+
+| # | 발견 | 사례 | 원인 | 조치 |
+|---|---|---|---|---|
+| 1 | 손으로 채운 판정 칸(`직전 기록`·F·발견 분류)이 회차마다 다르게 채워져 리뷰 트리거가 흔들림 | 0333 V4 오기 · 0336 v2·0337 v2·v3 원장 `판정 불가`인데 PASS · 리뷰 정정으로 F가 바뀐 회차 4(0329 v3·0332 v4·v5·0335 v7) | A(같은 모델이 쓰고 다시 셈) · B 반복 | 판정 값을 `gate.mjs` 출력으로, 원장·F·`--judge` 폐지(D) |
+| 2 | 문장만 고치는 review 조치의 효과가 작음 | 사용자 경험 · 회고 조치 이행률 낮음(외부 조사) · SRE: 사람 행동보다 시스템 변경 | A | 재발 방지는 시험·훅·스크립트만 인정(review §4) |
+| 3 | 열거 항목의 생존 변이를 모두 막아 라운드가 길어짐 | verify 8회 handoff 4건(0198·0209·0211·0335) | D(사용자 결정) | 의무 = MD↔UT 핵심 자리 ∩ 변경 줄, 비핵심은 기록 |
+| 4 | 설계자 = 검증자 = 원장 기입자 | 0333 · 0332 · 0331 … | A | 새 세션 verify, 같은 에이전트면 다른 모델 |
+| 5 | 커밋 trailer·보드 형식이 관례라 어긋남 | `acf669b2`(chore에 `Status: implemented`·Verified-By 없음) — 새 검사기가 찾음 | B 반복 | `check-handoff.mjs` + `.githooks/commit-msg` + `handoff.yml` |
+| 6 | 도구가 사용자 PC에서 그대로 돌지 않음 | `mutate.py` cp949·트리 종료 · `site_census` `/bin/bash`·경로 · `review_metrics` glob·cp949 · site_census 시험 Windows 0/6 | E | `mutate.mjs`(Node) · 경로·인코딩 수정 · 시험 추가 |
+| 7 | 시험을 구현자가 써 판정 기준을 스스로 정함 | P42 · 0333 verify 1 가짜 `잡음`(간헐 시험) | A | AT·ST·IT 보호 시험(설계 턴 작성·훅/CI 보호) · oracle 기준 실행 |
+| 8 | 지침 분량이 준수를 떨어뜨림 | 핵심 지침 184,120B · 사례 인용 120 · IFScale(지시 수 ↑ → 준수 ↓) | A | 체크리스트형 재작성 → 65,786B |
+
+## 조치
+
+- 도구: `gate.mjs`(+`gate.test.mjs` 7) · `mutate.mjs`(+`mutate.test.mjs` 4, `mutate.py` 삭제) · `check-handoff.mjs`(+`check-handoff.test.mjs` 5) · `term_mutants.mjs` `line` 키·경로 정규화 · `site_census.mjs` 셸·경로 정규화(+시험 Windows 6/6) · `review_metrics.py` glob·인코딩(51 tests OK) · `.githooks/commit-msg` · `.github/workflows/handoff.yml`.
+- 지침: `docs/handoff/AGENTS.md` · plan·impl·verify·review SKILL · plan·verify template · root `AGENTS.md` · `docs/git-template.md` · `app/AGENTS.md` CI 표 · INDEX(범례·0333·0332·0331 전환 비고) · `failure-patterns.md` 개정 메모.
+- 실측: 0333 시범 `gate.json`(UT 1 · 핵심 자리 36-47 · 등록 V4)로 게이트가 23초 만에 verify 2가 손으로 찾은 V4·V5를 그대로 냈다. 깨진 oracle을 넣으면 `oracle 기준 실패`를 내고 그 변이를 건너뛴다(24초).
+
+## Tier · 6-A
+
+- Tier 1(판정 의미·트리거·gate·필수 필드·도구 동작 변경).
+- 기준 commit `4c8b6505`. `instruction_delta.py --prose` 후보 **1,054**(9개 파일) — KEEP 548 · REPLACE 407 · DELETE 59 · MOVE 40 · 미분류 0. 전수 판정: [`round63-instruction-delta.tsv`](round63-instruction-delta.tsv)(보존 사유 첫 줄).
+- 판정 중 되살린 규칙 18(6-B에서 더 보강한 음성 게이트 예외 · 형제 맞바꿈 등록 · oracle 기준 실행은 6-B 표): 하위 가이드 승격 재검증 · 조사 결과 표 · 참조 구현 union/enum 전수 · fixture도 계약 · 기존 메커니즘 형상·시점 · 로딩·빈 상태 확인 · PLAN_GAP 증거 요구 · 범위 밖 변경 직접 확인 · 외부 port shape·semantics · AGENTS 위생 상세·reference 소비처 · gate `--fix`·잔여물 · APPLY 범위 제한 · 작성 원칙(판정 표·굵게·체크리스트 매핑) · 정정의 사후 사실 소급 금지 · Part I/II 중복 금지 · Part II 조정 · 실질 재작성 시 새 구조 · 게이트 명령↔subtree AGENTS(READY).
+- script MOVE: `mutate.py` → `mutate.mjs`. 살아 있는 inbound N = 11파일(SKILL·template·AGENTS·`site_census`·`term_mutants`와 두 시험) → 0(`git grep mutate\.py` 살아 있는 문서 0). 의미 target M = 4(spec 키 · TSV 열 · 원복 확인 · 종료 코드) — `mutate.test.mjs` 3건 + `term_mutants.test.mjs` 'mutate.mjs가 spec을 그대로 적용한다'로 **4/4**.
+
+## 6-B
+
+P 집합: 변경 전 74 · 후 74 · 삭제·추가·중복·번호 변경 없음(`--pset`). 판정 **COVERED 72 · PARTIAL 2 · GAP 0 · OBSOLETE 0**.
+
+| P | 새 방어 | 판정 |
+|---|---|---|
+| P1 seam 미지정 | plan §8 별도 파일 seam | COVERED |
+| P2 AC 측정 불가 | plan §4 실행 가능한 AC + 보호 시험 먼저 | COVERED |
+| P3 숫자 승계 | plan §3 다시 셈 | COVERED |
+| P4 대표 샘플 | plan §3 전수 검색·개수 | COVERED |
+| P5 전제 미실측 | plan §2 요구 비판 · §3 | COVERED |
+| P6 외부 규약 | plan §3 1차 문서 우선 | COVERED |
+| P7 저장소 규칙 | plan §3 설계 입력 | COVERED |
+| P8 단위 모호 | plan §8 단위·범위·union | COVERED |
+| P9 선행 자료 | plan §2 | COVERED |
+| P10 기존 결정 충돌 | plan §2 | COVERED |
+| P11 자가당착 | plan §9 나란히 읽기 | COVERED |
+| P12 조사 가능한 것 불가 | plan §2 코드로 닫을 사실은 조사 | COVERED |
+| P13 lifecycle 파생 UX | plan §2 상태와 전이 | COVERED |
+| P14 참조 구현 커버리지 | plan §8 union/enum 전수(되살림) | COVERED |
+| P15 강제 지점 미지정 | plan §8 지점 전부 · §10 자리 목록 | COVERED |
+| P16 유예 공짜 | template §6 미룬 항목 표 | COVERED |
+| P17 SSOT | plan §8 | COVERED |
+| P18 실기 전 핸들 | verify 체크리스트 7 · plan §4 | COVERED |
+| P19 앵커 미실재 | plan §3 | COVERED |
+| P20 부팅 등록 소비처 | plan §8 | COVERED |
+| P21 증상만 제거 | plan §8 · verify 체크리스트 5 | COVERED |
+| P22 사람 실기 하치장 | plan §4 · verify 7 | COVERED |
+| P23 AC가 파일명 | plan §4 행동 단언이 정본 | COVERED |
+| P24 AC 과다 | plan §4 25건 | COVERED |
+| P25 순서 관측점 | plan §4 | COVERED |
+| P26 renderer 파생 | plan §8 producer/consumer | COVERED |
+| P27 출력 상한 | plan §8 worst-case | COVERED |
+| P28 1차 문서 vs 내부 관찰 | plan §3 | COVERED |
+| P29 seam 파일 경계 | plan §8 | COVERED |
+| P30 음성 grep 이력 | plan §4 음성 게이트 예외·양성 짝(보강) | COVERED |
+| P31 가이드 주장 승격 | plan §3(되살림) | COVERED |
+| P32 구조적 목표치 | template §14 단계 지도 | COVERED |
+| P33 실재하지 않는 시험 | 보호 시험 원본·실패 확인(READY) + gate `보호 시험 원본 없음` | COVERED |
+| P34 제거를 이동으로 | plan §1 조건절 | COVERED |
+| P35 총량 임계 | template §7 허용·제거 분해 | COVERED |
+| P36 배포 포트 문서 | plan §8 shape·semantics | COVERED |
+| P37 structural proxy | plan §4 표 | COVERED |
+| P38 지목 지점만 | impl §4 불변식 전수 | COVERED |
+| P39 닫았다 자기보고 | 판정 값 = 게이트 출력 · impl §7 | COVERED |
+| P40 합계 사본 | Criteria-Met = 게이트 결과 사본 · verify 체크리스트 8 | COVERED |
+| P41 도구가 정의한 전수 | 게이트의 범위 = 핵심 자리 ∩ 변경 줄 · verify 체크리스트 3(AC마다 핵심 자리)이 정의를 대조 | **PARTIAL** — 도구 정의가 판정 정본(사용자 결정). 정의 밖 결함은 새어 나간 결함 사건으로 review |
+| P42 구현자가 기준 작성 | 보호 시험(설계 턴) · verify §0 | COVERED |
+| P43 메커니즘 교체 | impl §5 축별 | COVERED |
+| P44 배선 미잠금 | AT·ST·IT 보호 시험(production 진입) · verify 2 | COVERED |
+| P45 규범 정정 권한 밖 | AGENTS 상태 머신 · impl §5 PLAN_GAP | COVERED |
+| P46 보드 두 주체 | `check-handoff.mjs` checkBoard(훅·CI) | COVERED |
+| P47 로컬 해시 좌표 | AGENTS §INDEX(검증자 기입·merge-base) | COVERED |
+| P48 부재 반응 장치 | plan §4 X 지웠을 때 실패 | COVERED |
+| P49 형제 슬롯 | plan §4 · §5 핵심 자리 형제 맞바꿈 등록(보강) | COVERED |
+| P50 덮개 회귀 | 게이트: 직전 red 재실행 = 회귀(자동) | COVERED |
+| P51 구현자=검증자 재실행 | 새 세션·다른 모델 · 게이트 | COVERED |
+| P52 분모 = §10 항목 | §10 자리 목록 | COVERED |
+| P53 SUPERSEDED 이관 | AGENTS §V 추적 | COVERED |
+| P54 서술 oracle | gate pairs가 실제 시험 실행 | COVERED |
+| P55 한쪽 끝 좌표 | verify 체크리스트 2 | COVERED |
+| P56 기본값 운반 | plan §5 분기 입력 · impl §2 구별 값 · 핵심 자리 항 변이 | COVERED |
+| P57 조립 의존성 제거 | verify 체크리스트 2 | COVERED |
+| P58 범위 축소 | plan §5 범위 = path 소스 전체 | COVERED |
+| P59 호출 변이로 자리 | 게이트 항 변이(자동) | COVERED |
+| P60 열린 분모 | 설계 턴이 자리·핵심 자리 고정 · 게이트는 변경 줄만 | COVERED |
+| P61 경쟁 순서 | impl §4 순서마다 | COVERED |
+| P62 분기 하나만 입력 | plan §5 규칙 칸↔입력 칸 · 항 변이 | COVERED |
+| P63 게이트 재실행 | impl §6 마지막 수정 뒤 | COVERED |
+| P64 열린 입력 집합 | plan §5 fail-closed·노드 표 | COVERED |
+| P65 독립 축 조건부 | 새 세션 verify 항상 | COVERED |
+| P66 재량 표본 | 게이트가 핵심 ∩ 변경 줄 항 변이 전부(의도한 범위 축소 — 결정 2) | COVERED |
+| P67 재앵커 | 바뀐 줄은 새 항 변이 · 등록 변이 SKIP = 찾은 것 | COVERED |
+| P68 관련 스위트·기준선 | AGENTS 기준선 두 조건 · CI 별도 · impl §6 | COVERED |
+| P69 상태 공유 가짜 red | 게이트 oracle 기준 실행(깨진 oracle 찾은 것) | **PARTIAL** — 간헐 oracle은 기준 실행을 통과하고 변이 때만 실패할 수 있다 |
+| P70 부분 전수 | 게이트는 한 번에 끝(예산 초과 = 설계 결함) | COVERED |
+| P71 눈으로 운반 줄 | `site_census.mjs` | COVERED |
+| P72 창 밖 새 메커니즘 | plan §verify 뒤 정정(사용자 확인) | COVERED |
+| P73 무부하 결정성 | template §10 `repeat_under_load.sh` | COVERED |
+| P74 구현 흉내 판정 | plan §5 시드 생성 입력 | COVERED |
+
+### historical replay
+
+| anchor | 변경 전 결과 | 새 구조 결과 | 거짓 PASS · inflation |
+|---|---|---|---|
+| 0333 verify 1·2 | V1 이행 BLOCKING · V2·V3 확장 PLAN_GAP · V4 이행 · V5 확장 · 리뷰 필수(오기) | V1·V4 핵심 생존 → 고침(구현자) · V2·V3·V5 창 안 설계 공백 → 고침(설계자) · 리뷰 불필요(사건 없음). 판정 RETURN_TO_PLAN 그대로 | 0 · 0 |
+| 0335 verify 1~8 | 8회 · 창 밖 확장 후보 반복 · D-31 부하 결정성 | 핵심 자리 ∩ 변경 줄만 막음 · D-31은 시간 oracle → template §10 부하 실측(변경 전과 같음) | 0 · 감소 |
+| 0262 r4~r8 | 열린 분모로 매 회 새 인접 자리 FAIL | 자리·핵심 자리를 설계 턴이 고정, 게이트 범위 고정 | 0 · 감소 |
+| 0198 r4·r6 | PLAN_GAP을 구현자에게 · 보드 칸 두 주체 | 상태 머신이 설계자로 · 훅이 두 주체 칸을 막음 | 0 · 0 |
+| 0331 verify 2(D-6·7·9 늦은 발견) | 리뷰 필수 | 사건 아님 → 불필요. 결함 자체는 계약 위반이면 고침(구현자) | 0 · 0 |
+
+### 시나리오 replay
+
+| 전이 | 다음 주체 | 거짓 PASS·무한 반복 |
+|---|---|---|
+| verify 2 → 3(창 경계) — 설계 공백 | 3회째부터 불필요 + 후보 표 | 없음 |
+| 창 안 사용자 요구 변경 ΔV | 새·바뀐 노드만 2회 창 재개 | 없음 |
+| 외부 피드백(검증자 차례) | red gate면 구현자, 새 결함이면 사용자에게 순서 질의 | 없음 |
+| 9회째 PASS 아님 | CLOSED → 후보 표 · review | 없음 |
+| 게이트 예산 초과 | 고침(설계자) → RETURN_TO_PLAN | 구현자에게 가지 않음 |
+| 보호 시험 수정 필요 | 구현자 PLAN_GAP → 설계자 · 훅이 사본 변경 차단 | 없음 |
+| 게이트 회귀 | 고침(구현자) + review(사건) | 없음 |
+| PASS 뒤 새어 나간 결함 | review(사건) · 고칠 handoff 생성 | 없음 |
+| 라운드마다 새 핵심 생존 변이 | 그 라운드 변경 줄만 새로 심음 → 수렴, 9회 상한 | 상한으로 끝 |
+
+## 6-C
+
+- 어휘: `고침(구현자)/고침(설계자)/불필요` — AGENTS §판정 · verify §4 · plan §verify 뒤 · impl §5 · template 파생 이슈 열이 같다. `PLAN_GAP`은 구현자가 설계 결함을 돌리는 말로만(AGENTS §상태 머신 정의).
+- trailer: root `AGENTS.md` 표 · `docs/git-template.md` 표 · `check-handoff.mjs`(`Verified-By` `<에이전트>:pass|fail` · `Hook-Override` · 역할 조합)가 같다. `check-handoff.test.mjs`가 그 조합을 고정한다.
+- 게이트: AGENTS §게이트와 훅 · impl §2·§6 · verify §1 · plan §7·template §19의 명령·예산(600초)·`gate.json` 형식이 `gate.mjs` 머리말 GATE_SCHEMA와 같다.
+- CI: `ci.yml`(앱 게이트) 불변 · `handoff.yml` 신설 · `app/AGENTS.md` CI 표에 행 추가. 문서 가드(`check-doc-inventory --check` 링크·수치 · `check-product-naming`) 통과.
+- frontmatter: 네 SKILL의 description이 새 발동 조건(review = 사건, verify = 새 세션·게이트)과 맞다.
+- 폐지 어휘(하한 · 발견 원장 · `--judge` · 리뷰 필수 · 이행/확장 · `claude:pass`)는 살아 있는 지침에 이력 언급 외 0(`git grep`). INDEX 옛 행·후보 표의 옛 어휘는 이력이라 그대로 둔다.
+
+## 전환(§8)
+
+0333 verify 2: 새 규칙에서도 판정 RETURN_TO_PLAN · 다음 주체 설계자 그대로(V4 고침(구현자) · V5 창 안 설계 공백 → 고침(설계자)) — 정정 대상 없음. `리뷰 필수` 표시는 이 round로 소진했다. 진행 중 0333·0332·0331은 INDEX 비고대로 설계 턴이 `gate.json`·보호 시험·10분 분배를 더한 뒤 다음 verify부터 새 규칙.
+
+## 효과 지표
+
+- round 62(유지): 적용 기회 없음.
+- 핵심 지침 bytes **184,120 → 65,786**(−64%). 이번 이슈 A 5 · B 2 · D 2 · E 1.
+- 다음 측정: handoff당 라운드 수 · 게이트 PASS율 · 회귀 수 · 새어 나간 결함 수 · Hook-Override 수(`check-handoff.mjs --overrides`).
+
+## 남은 한계
+
+- P41·P69 PARTIAL(위 표). 간헐 oracle은 변이 실행 때만 실패하면 가려진다.
+- 전체 CI 결과는 GitHub Actions에서 본다 — 이 환경은 `gh` 인증이 없어 사용자가 보거나 로컬 대응을 돌린다.
+- 보호 시험 메커니즘(원본 `tests/` → 사본)은 실제 handoff에서 아직 쓰이지 않았다 — 첫 적용 handoff에서 확인한다.
+- 훅은 로컬 설치에 기댄다(`core.hooksPath`). 설치하지 않은 환경은 PR의 `handoff.yml`이 잡는다.
+- 시간 예산은 사용자 PC 기준 — 다른 PC·CI 러너의 시간은 판정에 쓰지 않는다.

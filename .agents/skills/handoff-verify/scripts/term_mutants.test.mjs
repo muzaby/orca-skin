@@ -1,5 +1,5 @@
 // node --test .agents/skills/handoff-verify/scripts/term_mutants.test.mjs (저장소 루트에서)
-// 항 종류가 빠지면 ⑦의 항 단위 변이가 조용히 줄어든다 — 종류마다 한 사례와, 낸 spec이 mutate.py에 그대로 맞는지를 고정한다.
+// 항 종류가 빠지면 ⑦의 항 단위 변이가 조용히 줄어든다 — 종류마다 한 사례와, 낸 spec이 mutate.mjs에 그대로 맞는지를 고정한다.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 
 const ts = createRequire(resolve('app/package.json'))('typescript')
 const script = '.agents/skills/handoff-verify/scripts/term_mutants.mjs'
-const harness = '.agents/skills/handoff-verify/scripts/mutate.py'
+const harness = '.agents/skills/handoff-verify/scripts/mutate.mjs'
 const dir = mkdtempSync(join(tmpdir(), 'term-mutants-'))
 const file = join(dir, 'fixture.tsx')
 const source = [
@@ -76,12 +76,12 @@ test('같은 줄이 여러 번 나오면 occ로 그 자리를 가리킨다', () 
   }
 })
 
-test('mutate.py가 spec을 그대로 적용한다(--cwd 접두 제거 포함)', () => {
+test('mutate.mjs가 spec을 그대로 적용한다(--cwd 접두 제거 포함)', () => {
   const { specs } = run(`${file}:1-12`, ['--cwd', dir])
   assert.ok(specs.every((s) => s.file === 'fixture.tsx'))
   const spec = join(dir, 'terms.jsonl')
   writeFileSync(spec, specs.map((s) => JSON.stringify(s)).join('\n'))
-  const out = execFileSync('python3', [harness, spec, '--cwd', dir, '--dry-run'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  const out = execFileSync('node', [harness, spec, '--cwd', dir, '--dry-run'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
   assert.equal(out.split('\n').filter((row) => row.includes('OK(dry-run)')).length, specs.length)
   assert.equal(readFileSync(file, 'utf8'), source)
 })

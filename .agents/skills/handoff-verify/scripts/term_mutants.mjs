@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-// term_mutants.mjs — 자리(diff 줄 범위) 안의 항마다 그 항 하나만 지우는 변이를 mutate.py spec(JSONL)으로 낸다.
+// term_mutants.mjs — 자리(diff 줄 범위) 안의 항마다 그 항 하나만 지우는 변이를 mutate.mjs spec(JSONL)으로 낸다.
 //
 // ⑦은 규칙 칸 분기와 §10 자리 문장의 항을 그것을 구현한 diff 자리의 항마다 제거 변이를 심어 찾는다. 그 항을 눈으로
 // 고르면 자리를 지우는 변이 하나나 분기 입력 둘로 접힌다 — 0335 r7(P6 `budget`의 같은 모드 항)과 0332 r5
 // (`activeViewer && expanded`의 `activeViewer` 항)가 같은 접힘이었다. 이 스크립트는 그 항을 TypeScript AST로 전부 뽑는다.
-// 판정은 하지 않는다 — red·green은 mutate.py가, `못 잡음`의 분류(이행·동치·확장)는 사람이 자리 문장과 대조해 정한다.
+// 판정은 하지 않는다 — red·green은 mutate.mjs가, `못 잡음`의 분류(이행·동치·확장)는 사람이 자리 문장과 대조해 정한다.
 //
 // 사용(저장소 루트):
 //   node .agents/skills/handoff-verify/scripts/term_mutants.mjs \
 //     --sites app/src/a.tsx:163-170,app/src/b.ts:44 --oracle "<oracle 명령>" [--cwd app] > terms.jsonl
-//   python3 .agents/skills/handoff-verify/scripts/mutate.py terms.jsonl --cwd app
+//   python3 .agents/skills/handoff-verify/scripts/mutate.mjs terms.jsonl --cwd app
 //
 // 항 — 항이 시작하는 줄이 범위 안이면 낸다:
 //   and · or · nullish  `&&`·`||`·`??` 사슬의 피연산자 하나 — 사슬에서 그 피연산자만 뺀다
@@ -38,14 +38,16 @@ function fail(message) {
 const oracle = arg('--oracle')
 const siteArg = arg('--sites')
 if (!oracle || !siteArg) fail('--sites <파일:줄[-줄],…> 와 --oracle "<명령>" 이 필요하다')
-const cwdPrefix = (arg('--cwd', '') || '').replace(/\/?$/, '/')
+// 경로는 슬래시로 맞춘다 — Windows에서 --cwd와 범위 경로의 구분자가 달라 접두 제거가 빠지지 않게.
+const slash = (p) => p.replace(/\\/g, '/')
+const cwdPrefix = slash(arg('--cwd', '') || '').replace(/\/?$/, '/')
 const ranges = siteArg
   .split(',')
   .filter(Boolean)
   .map((entry) => {
     const m = entry.match(/^(.+?):(\d+)(?:-(\d+))?$/)
     if (!m) fail(`범위 형식이 아니다: ${entry} — 파일:줄 또는 파일:줄-줄`)
-    return { file: m[1], from: Number(m[2]), to: Number(m[3] ?? m[2]) }
+    return { file: slash(m[1]), from: Number(m[2]), to: Number(m[3] ?? m[2]) }
   })
 
 const LOGICAL = {
@@ -143,14 +145,14 @@ for (const range of ranges) {
     const lineEnd = lineEndAt < 0 ? text.length : lineEndAt
     const old = text.slice(lineStart, lineEnd)
     const changed = text.slice(lineStart, term.start) + term.replacement + text.slice(term.end, lineEnd)
-    // mutate.py는 occ번째 출현을 index(old, idx + 1)로 찾는다 — 같은 방식(겹침 포함)으로 센다
+    // mutate.mjs는 occ번째 출현을 index(old, idx + 1)로 찾는다 — 같은 방식(겹침 포함)으로 센다
     let occ = 0
     for (let at = text.indexOf(old); at >= 0 && at < lineStart; at = text.indexOf(old, at + 1)) occ++
     const termLine = line(term.at)
     const n = specs.filter((s) => s.id.startsWith(`TM-${basename(range.file)}:${termLine}-`)).length + 1
     const id = `TM-${basename(range.file)}:${termLine}-${term.kind}${n}`
     const file = range.file.startsWith(cwdPrefix) ? range.file.slice(cwdPrefix.length) : range.file
-    specs.push({ id, file, old, new: changed, occ, oracle, expect: 'red' })
+    specs.push({ id, file, line: termLine, old, new: changed, occ, oracle, expect: 'red' })
     table.push(`${id}\t${range.file}:${termLine}\t${term.kind}\t${text.slice(term.start, term.end).replace(/\s+/g, ' ').slice(0, 60)} → ${term.replacement.replace(/\s+/g, ' ').slice(0, 60) || '(제거)'}`)
   }
 }

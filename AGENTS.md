@@ -50,18 +50,18 @@
 
 ## 협업 워크플로우 (Claude Code ↔ 구현 에이전트)
 
-이 저장소는 CLI 에이전트가 분업한다 — **Claude Code = 설계(plan)·검증(verify) 문서**, **구현 에이전트 = 구현** — 구현 에이전트는 Codex 또는 Gemini(Gemini CLI·Antigravity)이고 어느 쪽이든 같은 `handoff-impl` 계약을 따른다. 에이전트들은 *분리된 환경* 에서 **git 공유 브랜치를 메시지 버스 삼아** 통신한다 (라이브 채널 없음).
+이 저장소는 CLI 에이전트가 분업한다 — **Claude Code = 설계(plan)**, **구현 에이전트 = 구현**, **검증 = 구현한 대화가 아닌 새 세션의 Claude·Gemini·Codex**(구현과 같은 에이전트면 다른 모델) — 구현 에이전트는 Codex 또는 Gemini(Gemini CLI·Antigravity)이고 어느 쪽이든 같은 `handoff-impl` 계약을 따른다. 에이전트들은 *분리된 환경* 에서 **git 공유 브랜치를 메시지 버스 삼아** 통신한다 (라이브 채널 없음).
 
 - **구현 주체 분담**: *기능 구현* 은 구현 에이전트(Codex·Gemini), **리팩토링·버그수정 등 비기능 작업은 Claude 가 핸드오프 문서(`<NNNN-slug>/plan.md`)를 만들어 직접 구현까지 수행**한다. 이때도 핸드오프 절차(plan → impl → verify)와 구현 커밋 trailer 형식은 동일하게 따른다.
 - **진입 트리거 (구현 요청 시 find-or-create)**: 사용자 요청이 *자료조사/질문/요약* 이 아니라 **구현·작업 요청**("구현해줘"·"고쳐줘"·"추가해줘"·리팩토링·버그수정 등)이면, `INDEX.md` 에서 해당 핸드오프를 **찾고, 없으면 `max(번호)+1` 로 새로 생성(`<NNNN-slug>/plan.md`, 설계 턴부터)**한다 — 구현 요청이라도 plan(설계)을 건너뛰지 않는다. 자료조사/질문은 핸드오프 없이 바로 답한다. **예외(핸드오프 생략, `Handoff: none` 직접 커밋 허용)**: 트리비얼(오타·주석·한두 줄) 및 *핸드오프 인프라 자체* 메타 수정. **애매하면 핸드오프 생성**(설계-우선 기본값). handoff 인프라의 normative 지침/SKILL/template/AGENTS를 바꾸면 `handoff-review`의 **Tier 1(full: instruction-delta + historical regression + cross-document consistency)** 검증을 수행한다. 실행 의미·owner·gate·policy가 불변인 단순 오탈자·상대경로·링크 정정은 **Tier 2(affected instruction-delta + cross-document consistency)** 로 줄일 수 있다. **tier가 애매하면 Tier 1**이다. (분류·절차 상세는 `docs/handoff/AGENTS.md`.)
 - **착수 전 항상 [`docs/handoff/INDEX.md`](docs/handoff/INDEX.md) 를 먼저 읽는다** — "지금 누구 차례인가" 의 단일 진실원(디스패치 보드).
-- 흐름: Claude `plan.md`(READY, Baseline V 또는 기존 V의 Delta V 확정) → 구현 에이전트 구현 + 게이트 통과(`impl/IMPL_DONE`) → Claude `verify.md`(`PASS`/`FAIL`/`RETURN_TO_PLAN`). `FAIL`은 명시 pair 또는 이번 변경 산출물의 필수 gate 위반이라 구현자가 고치고, `RETURN_TO_PLAN`은 필요한 Decision·AC·V 노드/pair·§10이 누락·모순된 `PLAN_GAP`이라 Claude가 규범 행을 먼저 정정한다. 공통 V 추적 규약과 상태 정본은 [`docs/handoff/AGENTS.md`](docs/handoff/AGENTS.md). 발견은 이행 결함·현재 결함·확장 후보로 가르고, plan에 열거되지 않은 확장 후보(창 밖 정정 ΔV가 처음 쓴 분기·항의 잠금 공백 포함)는 verify 1·2회째에만 판정을 막는다(§판정 범위와 운영 gate).
+- 흐름: Claude `plan.md`(READY — V-모델 pair · AT·ST·IT **보호 시험**(설계 턴이 먼저 씀, 구현자 수정 불가) · `gate.json`(핵심 자리 · 사용자 PC 10분 시간 분배)) → 구현 에이전트 구현 + **게이트 PASS**(`impl/IMPL_DONE`) → 새 세션 검증자 `verify.md`(`PASS`/`FAIL`/`RETURN_TO_PLAN`). **판정 값은 [`gate.mjs`](.agents/skills/handoff-verify/scripts/gate.mjs) 출력**이고, 검증자는 설계↔시험 대응·Product/UX·diff 실패 모드를 체크리스트로 본다. 구현자가 고칠 것은 `FAIL`, 계약(AC·보호 시험·시간 분배)을 고쳐야 하면 `RETURN_TO_PLAN`이며, plan이 열거하지 않은 설계 공백은 verify 1·2회째에만 막는다. 상태·판정 정본은 [`docs/handoff/AGENTS.md`](docs/handoff/AGENTS.md).
 - 규칙·상태 머신·템플릿 정본은 [`docs/handoff/AGENTS.md`](docs/handoff/AGENTS.md).
-- **단계별 스킬 = 절차의 정본**: `plan.md`는 [`.agents/skills/handoff-plan/`](.agents/skills/handoff-plan/), **구현 턴은 [`.agents/skills/handoff-impl/`](.agents/skills/handoff-impl/)**, `verify.md`는 [`.agents/skills/handoff-verify/`](.agents/skills/handoff-verify/), handoff 지침 자체의 개선은 [`.agents/skills/handoff-review/`](.agents/skills/handoff-review/)를 쓴다 (`.claude/skills` 는 `.agents/skills` 를 가리키는 심링크). `plan`/`impl`/`verify`는 정상 작업 중 과거 실패 사례를 읽어 즉석에서 자기 규칙을 만들거나 corpus를 직접 갱신하지 않는다. **역사적 실패 사례는 `handoff-review/references/failure-patterns.md` 진입점을 통해 review가 지침 변경 후 회귀 검증에만 사용**하며, 사례 추가/일반화 여부도 review가 결정한다. `docs/handoff/AGENTS.md` 는 협업 규칙·상태 머신·**게이트 정본**과 skill 을 읽지 못하는 환경을 위한 **구현 턴 최소 계약**을 갖는다.
+- **단계별 스킬 = 절차의 정본**: `plan.md`는 [`.agents/skills/handoff-plan/`](.agents/skills/handoff-plan/), **구현 턴은 [`.agents/skills/handoff-impl/`](.agents/skills/handoff-impl/)**, `verify.md`는 [`.agents/skills/handoff-verify/`](.agents/skills/handoff-verify/), handoff 지침 자체의 개선은 [`.agents/skills/handoff-review/`](.agents/skills/handoff-review/)를 쓴다 (`.claude/skills` 는 `.agents/skills` 를 가리키는 심링크). 기계로 판정되는 규칙은 스크립트가 갖는다 — 판정 값 `gate.mjs`, 커밋·보호 시험·보드 `check-handoff.mjs`. review는 사건(PASS 뒤 새어 나간 결함 · 게이트 회귀 · 9회째 CLOSED)이나 요청이 있을 때만 열고, 재발 방지는 자동 검사로 만든다. `plan`/`impl`/`verify`는 정상 작업 중 과거 실패 사례를 읽어 즉석에서 자기 규칙을 만들거나 corpus를 직접 갱신하지 않는다. **역사적 실패 사례는 `handoff-review/references/failure-patterns.md` 진입점을 통해 review가 지침 변경 후 회귀 검증에만 사용**하며, 사례 추가/일반화 여부도 review가 결정한다. `docs/handoff/AGENTS.md` 는 협업 규칙·상태 머신·**게이트 정본**과 skill 을 읽지 못하는 환경을 위한 **구현 턴 최소 계약**을 갖는다.
 
 ## 커밋 프로토콜 (Commit Protocol)
 
-두 에이전트는 커밋 메시지 **trailer(`Key: value`)** 로 통신한다 (`git interpret-trailers` 파싱). **관례 — 기계적 강제(템플릿·CI·훅) 없음, 두 에이전트가 준수한다.**
+두 에이전트는 커밋 메시지 **trailer(`Key: value`)** 로 통신한다 (`git interpret-trailers` 파싱). **commit-msg 훅([`.githooks/`](.githooks/) — 받은 뒤 한 번 `git config core.hooksPath .githooks`)과 CI([`handoff.yml`](.github/workflows/handoff.yml))가 허용값·역할 조합·파싱·보호 시험·보드 형식을 막는다**([`check-handoff.mjs`](.agents/skills/handoff-verify/scripts/check-handoff.mjs)). 꼭 넘어야 하면 `Hook-Override: <사유>`를 쓰고, CI가 센다.
 
 커밋은 **2층 2독자** 다(우선순위 랭킹 아님): **산문 본문 = 사람용**(왜를 짧은 문장 + 맥락으로, 2~3줄), **trailer 꼬리 + `Handoff:` = 기계(AI)용**(메시지 버스 + 깊이 포인터, 비타협 유지). *무엇* 은 diff 가, *깊이* 는 `Handoff:` 가 가리키는 `plan.md`/`verify.md` 가 주므로 본문에 중복하지 않는다. 같은 원칙이 handoff 산출물 전체(`plan.md`·`verify.md`·`INDEX.md` 비고)에 걸린다 — 정본은 [`docs/handoff/AGENTS.md §산출물 문장 규칙`](docs/handoff/AGENTS.md).
 
@@ -74,14 +74,15 @@
 | `Agent` | `codex` \| `gemini` \| `claude` | 둘 다 |
 | `Handoff` | `docs/handoff/<NNNN-slug>/` \| `none` | 둘 다 |
 | `Status` | `designed` \| `implemented` \| `partial` \| `blocked` \| `verified` | 둘 다 |
-| `Criteria-Met` / `Criteria-Pending` | `3/5` / 미충족 목록 | **구현 커밋(구현 에이전트)만** |
-| `Verified-By` | `pending` \| `claude:pass` \| `claude:fail` | 구현=`pending`, 검증=결과 |
-| `Next-Action` | `codex` \| `gemini` \| `claude` \| `none` | **검증 커밋(Claude)만** |
+| `Criteria-Met` / `Criteria-Pending` | `3/5`(게이트 결과의 통과 AC 시험 / AC 총수) / 미충족 목록 | **구현 커밋(구현 에이전트)만** |
+| `Verified-By` | `pending` \| `<에이전트>:pass` \| `<에이전트>:fail` (에이전트 = `codex`·`gemini`·`claude`) | 구현=`pending`, 검증=결과 |
+| `Next-Action` | `codex` \| `gemini` \| `claude` \| `none` | **검증 커밋만** |
 | `Refs` | `#<이슈번호>` | 둘 다(선택) |
+| `Hook-Override` | 훅을 넘는 사유 | 필요할 때만 — CI가 집계 |
 
 - **설계 커밋(Claude)**: `Agent: claude` + `Status: designed`. `Criteria-*`·`Next-Action` 은 넣지 않는다 — `plan/DRAFT`·`plan/READY` 와 `RETURN_TO_PLAN` 후 **규범 행 정정**(Decision·AC·V node/pair·§10)이 여기다. **구현 산출과 같은 커밋에 담지 않는다** (정본 `.agents/skills/handoff-plan/SKILL.md` 마무리).
 - **구현 커밋(구현 에이전트)**: `Agent: codex|gemini`(비기능이면 `claude`) + `Status: implemented|partial|blocked` + `Criteria-*` + `Verified-By: pending`.
-- **검증 커밋(Claude)**: `Agent: claude` + `Status: verified` + `Verified-By: claude:pass|claude:fail` + `Next-Action`. `RETURN_TO_PLAN`은 미검증 통과이므로 `claude:fail` + `Next-Action: claude`로 인코딩하고 INDEX/verify 상태가 원인을 구분한다.
+- **검증 커밋(새 세션 검증자)**: `Agent: <검증 에이전트>` + `Status: verified` + `Verified-By: <검증 에이전트>:pass|fail` + `Next-Action`. `RETURN_TO_PLAN`은 미검증 통과이므로 `fail` + `Next-Action: claude`(설계자)로 인코딩하고 INDEX/verify 상태가 원인을 구분한다.
 - 필드 의미·예시·파싱 명령 상세는 [`docs/git-template.md`](docs/git-template.md).
 
 ## AGENTS.md / CLAUDE.md 규약
