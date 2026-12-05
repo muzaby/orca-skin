@@ -2,10 +2,10 @@
 
 | 항목 | 값 |
 | --- | --- |
-| 상태 | plan / **DRAFT** · V1 + ΔV1 · 라운드 1 · 2026-11-27 |
-| 대상 브랜치 / 제품 기준 | `ccr-59ce68d5-h1xutf` · `4d16638a59a856d000db85771b59c3ddb1abeb38` |
+| 상태 | plan / **READY** · V1 + ΔV1 + ΔV2(실행 주체 재배치 검토) + ΔV3(단계 1 제거 범위 확정) · 라운드 1 · 2026-12-05 |
+| 대상 브랜치 / 제품 기준 | V1·ΔV1 `ccr-59ce68d5-h1xutf` · `4d16638a59a856d000db85771b59c3ddb1abeb38`. ΔV2 조사 `ccr-8f88c638-8p90zy` · `83dbe1976ee0a1230a5614aaadcebc861c4c85c3`. ΔV3 설계 같은 브랜치 · `gate.json` base `57f9693bcf18ca65123980030ad2b6b1f3717d84` |
 | 선행 문서 | `codex-0334-post-migration-cleanup`의 `149c7465`. 기존 D1~D4와 V1의 네 pair를 이어서 구체화한다. |
-| 다음 주체 | 0333 완료 후 설계자와 사용자가 이 브랜치의 최종 호출자·외부 포트 계약을 다시 검토한다. 구현 착수 판단은 그때 한다. |
+| 다음 주체 | **Claude** — 비기능 구현(`handoff-impl`). 작업 T1 → T2 → T3(§1-C). 단계 2·3은 INDEX 후보 표의 새 handoff다. |
 
 ## 1. 사용자 계약과 결정
 
@@ -17,8 +17,14 @@ Claude와 OpenCode 사용자가 예전 대화를 열고 이전 턴을 더 읽을
 | D2 | ACTIVE · 기존 0334 및 0324 실행 모델 | 한 책임에는 한 실행 소유자를 둔다. 공통 모듈은 두 호스트 bootstrap이나 두 하네스를 함께 import하지 않는다. AC2, AC8~10 |
 | D3 | ACTIVE · 기존 0334 및 0325~0330 | 세션·선택·Work·Code·복사·fork·산출물의 사용자 결과와 크기·가시 범위 상한을 보존한다. AC3, AC5~9 |
 | D4 | ACTIVE · 기존 0334 | 원본·로컬 저장·구 설정과 독립 비교 fixture를 보존한다. AC4, AC9~11 |
-| D5 | ACTIVE · 사용자 “Draft 상태로 생성할것. 333 완료 후 다시 검토한 후 진행 예정.” | 과거 V1의 READY를 이번 DRAFT로 대체한다. §11의 재검토가 다음 작업이다. |
-| D6 | OPEN · `IPC_CONTRACT.md`의 직접 포트 계약 | 지원되는 외부 소비자에 따라 구 채널 제거 또는 호환 경로 유지로 범위가 갈린다. §9의 해소 조건을 적용한다. AC4, AC11 |
+| D5 | ACTIVE · 사용자 “Draft 상태로 생성할것. 333 완료 후 다시 검토한 후 진행 예정.” | 과거 V1의 READY를 이번 DRAFT로 대체한다. 조건 충족 — 2026-12-05 사용자가 주변 handoff 완료를 알렸고 0331~0333은 INDEX에서 verify/PASS(기계 범위)다. 재검토 = ΔV2(§1-B). |
+| D6 | ACTIVE · 사용자 2026-12-05 “D6 외부 소비자 없음” | 구 전체 load·chunk 직접 포트와 번호·세대 없는 갱신을 쓰는 지원 대상이 없다. S2~S4·S7을 제거하고 갱신은 번호·세대가 있는 최신 페이지 하나로 통일한다(§1-C). AC4, AC11 |
+| D7 | ACTIVE · 사용자 2026-12-05 “Main, Agent, data, renderer 를 기준으로 디렉토리를 재편성하고 역할에 맞게 코드를 배치… 새 기준을 추가하는 것” | 소스 위치에 **실행 주체** 기준을 더한다(Main = 셸). D1~D4를 대체하지 않는다. 이름·배치는 D12, 실행 시점은 D11 |
+| D8 | ACTIVE · 사용자 “기존 중복 코드 제거, 사용하지 않는 코드 제거, 옛코드 제거는 기조 유지” | D1~D4의 제거 기조를 유지한다. §8 ΔV2 표의 재확인 결과와 신규 후보 N1~N4가 대상이다 |
+| D9 | ACTIVE · 사용자 “각 역할안에서 test코드 유효성도 검토” | 실행 주체별로 시험이 자기 주체의 제품 코드를 실행해 결과를 관측하는지 판정한다. 결과는 §8 ΔV2 시험 표, 처분은 D10·D11 |
+| D10 | ACTIVE · 사용자 2026-12-05 “D10 권고대로” (질문 “프로세스간 계약에 맞춰 호출할 수 있도록만 설계하면 의존선에 따른 테스트를 없앨 수 있지 않을까?”) | §1-B 처분표대로 대체한 뒤에만 지운다. 프로세스 안 레이어 규칙과 보안·하네스·채널 소유·마이그레이션 가드는 유지. 실행은 단계 2·3 handoff — 0334 AC가 아니다 |
+| D11 | ACTIVE · 사용자 2026-12-05 “D11 3단계” | 0334 = 제거 전용(단계 1). 이동 전용 재배치 + ADR(단계 2)과 시험 재작성(단계 3)은 새 handoff — §1-B 분할표 · INDEX 후보 표 |
+| D12 | ACTIVE · 사용자 2026-12-05 “D12 A안 node” | 단계 2 배치는 `app/src/{main,agent,data,node,preload,renderer,shared}` — `main`은 셸 전용, 노드 호스트 둘 이상이 쓰는 코드는 `node`. 0334는 파일을 옮기지 않는다 |
 
 ### 인수 조건
 
@@ -38,9 +44,116 @@ Claude와 OpenCode 사용자가 예전 대화를 열고 이전 턴을 더 읽을
 | AC10 | 호스트의 정상·실패 기동과 종료를 거친다. 호스트별 ready·오류·종료가 한 번씩 전달되고, 초기 설정 사본이 도착하기 전에 보낸 요청도 올바른 호스트에서 끝난다. | E2 |
 | AC11 | 네이티브 원본이 사라진 구 DB 세션에서 다음 입력을 보낸다. 보관 대화로 복구하고 원래 raw·표시 메시지·순서·중복 방지 정보가 유지된다. 세션을 바꾸면 이전 페이지 요청만 취소되며 취소 통지가 다른 창의 같은 번호에 영향을 주지 않는다. | E5 |
 
+## 1-B. ΔV2 — 실행 주체 기준 재배치 검토 (2026-12-05)
+
+**판정: 분할 진행 권고 · DRAFT 유지.** 실행 주체 기준 배치는 타당하고, 옮길 대상은 `app/src/main/` 501 파일과 `app/src/shared/`의 단일 주체 파일이다. 제거·이동·시험 재작성을 한 diff에 담으면 “이동 전후 같은 시험이 통과한다”는 증거가 사라지므로 단계를 나눈다(D11). 숫자는 [실행 주체 census](evidence/process-map.mjs)의 HEAD `83dbe197` 출력이다(§8 ΔV2 표).
+
+### 요구 해석
+
+| 사용자 문장 | 명시 요구 | 해석·미정 | 결정 |
+| --- | --- | --- | --- |
+| “Main, Agent, data, renderer 를 기준으로 디렉토리를 재편성” | 소스 위치를 실행 주체 넷으로 가른다 | Main = 셸([실행 모델](../../arch/execution-model.md)). preload·워커·여러 호스트가 쓰는 코드의 자리와 이름은 정해지지 않았다 | D7 · D12 |
+| “각 역할안에서 test코드 유효성도 검토” | 실행 주체별 시험 판정 | 유효 = 자기 주체의 제품 코드를 실행해 결과를 관측한다 | D9 |
+| “프로세스간 계약에 맞춰 호출… 의존선에 따른 테스트를 없앨 수 있지 않을까?” | 질문 | ‘의존선 시험’이 그래프 가드·배선 소스 텍스트 시험·교차 import 시험·mock 사슬 중 어디까지인지 갈린다 | D10 |
+| “중복·미사용·옛코드 제거는 기조 유지” | D1~D4 유지 | — | D8 |
+| “제거 후 새 핸드오프로 전개하는게 나을지?” | 질문 | — | D11 |
+
+### 질문별 판정
+
+| 질문 | 판정 | 근거 | 권고 |
+| --- | --- | --- | --- |
+| Q1 실행 주체 기준 재편성 | ✅ 타당 — 노드 쪽만 옮긴다 | 노드 쪽 9개 영역이 단일 호스트 파일을 둘 이상 섞는다(예: `main/infra` 셸 3·에이전트 17·데이터 20). renderer 디렉터리 제품 735 중 도달 722는 모두 renderer 전용이다 | renderer는 현 위치와 `app/src/renderer/AGENTS.md` 규칙 유지. `src/main`을 Main·Agent·Data·노드 공통으로 가른다(D12) |
+| Q1-a 여러 호스트가 쓰는 코드 | ⚠️ 단일 소유자 없는 노드 공통 95 | 노드 호스트 둘 이상이 런타임 import: `main/infra` 37 · `main/adapters` 25 · `main/features` 17 · `main/app` 13 · `src/shared` 3 | 복제하지 않는다. 공통 영역은 실행 주체 디렉터리를 import하지 못하고 DB·SDK 패키지를 쓰지 못하게 한다 |
+| Q2 역할별 시험 유효성 | ⚠️ 결함 네 종류 | 소스 텍스트 판독 54 · 교차 import 60 · 회차·handoff 번호 이름 14 · `vi.mock` 3회 이상 165 파일 | 단계 3에서 행동 시험·AST 규칙·계약 시험으로 바꾼다. 0334 후보·N4가 대상인 시험은 단계 1에서 대상과 함께 처분한다 |
+| Q3 계약 호출만으로 의존선 시험 제거 | ⚠️ 대체한 뒤 일부만 | 계약은 스스로 검증되지 않는다 — 채널 소유 표와 실제 등록·호출의 대조가 없으면 drift가 조용히 지나간다. `data-port.testfixture.ts`를 쓰는 시험 27은 이미 실제 피어 연산 표를 구조화 복제로 부른다 | 아래 처분표 |
+| Q4 제거 기조 | ✅ 유지 — 후보 전부 잔존 | §8 후보 심볼 17종이 HEAD 제품 소스에 남아 있다. 신규 후보 N1~N4 | 단계 1(0334) 범위 |
+| Q5 제거 후 새 handoff | ✅ 그렇다 — 3단계 | 미도달 51 중 삭제 후보 9(0334 후보 5 · N4 3 · N2 1)와 재수출 shim 8(P2~P6 7 · N1)을 먼저 지우면 옮길 대상이 준다. 이동 diff가 시험 의미를 바꾸지 않아야 이동 전후 같은 시험이 증거가 된다 | 아래 분할표 |
+
+### Q3 처분표 — ‘의존선 시험’ 종류별
+
+| 종류 | 현재 장치 · 규모 | 실행 주체 디렉터리 + 계약 호출 뒤 | 처분(권고) |
+| --- | --- | --- | --- |
+| 프로세스 경계 그래프 검사 | `app/scripts/check-ui-thread.mjs` 규칙 (e)(e2·e3) — 셸·두 호스트 진입점마다 전이 import를 따라가 금지 디렉터리·패키지 도달을 판정 | 디렉터리마다 직접 import 허용 디렉터리·패키지를 정하면 전이 경계는 귀납으로 선다 | 대체 — 파일별 규칙이 같은 트리·심은 위반에 옛 검사와 같은 판정을 내는 것을 보인 뒤 그래프 부분을 지운다 |
+| 레이어 규칙 | `eslint.config.mjs` boundaries(main: app → features → contracts → adapters → infra, feature 교차 금지) · `import/no-cycle` | 프로세스 안의 모듈 구조 문제는 그대로 남는다 | 유지 — 실행 주체 디렉터리마다 같은 레이어를 둔다. 하네스 묶음도 주체 디렉터리 안 하위 폴더로 둔다 |
+| 교차 import 시험 | 두 실행 주체 이상의 제품 파일을 직접 import하는 시험 60(에이전트+데이터 47) | 경계 위반이 시험에만 남는다 | 쪽별 계약 적합 시험(생산자는 핸들러 응답이 스키마를 지킴, 소비자는 선언된 채널만 부르고 모든 응답 변형을 처리)으로 바꾼다. 합성 시험은 지정 통합 영역에 소수만 남긴다 |
+| 배선 소스 텍스트 시험 | 소스를 문자열로 읽는 시험 54. 경로를 하드코딩해 이동하면 깨진다 | 어차피 경로를 손봐야 한다 | 행동 시험 또는 AST 구조 규칙으로 바꾼다. 보안 정책(`no-node-fetch`·`no-cookie-token`·`browser-window-devtools`·외부 내비게이션)은 규칙으로 유지 |
+| mock 사슬 | `vi.mock` 1,193회 / 410 파일, 3회 이상 165 | 포트 가짜로 끊을 자리가 생긴다 | 단계 3에서 실행 주체 포트 가짜로 줄인다 |
+| 유지할 장치 | 채널 소유 표↔등록 대조 · 하네스 소유·버전 경계(`scripts/harness-boundary.mjs`) · 마이그레이션 append-only · renderer 그룹 격리 · preload sandbox | 계약 자체를 검증하는 장치다 | 유지. 채널 대조는 소스 텍스트 판독(`channel-registration.test.ts`)에서 실제 등록 대조로 옮긴다 |
+
+### 분할표 (D11 권고)
+
+| 단계 | handoff | 범위 | 비범위 | 완료 증거 |
+| --- | --- | --- | --- | --- |
+| 1 | 0334(이 문서) | §8 후보 T·W·H·S·P·K · N1 · N2 · N4. 미도달 중 포크 확장 40은 유지 | 파일 이동 · 시험 의미 변경 | §10 E1~E7. census 재실행에서 미도달 = 포크 확장 40 + 시험 도구 2(N3) |
+| 2 | 새 handoff(`max+1`) · 실행 주체 배치 | 이동 전용(`git mv` + 경로 갱신) · 새 ADR(ADR-002 최상위 불변식 대체) · 디렉터리 규칙이 규칙 (e)(e2·e3) 그래프 검사 대체 · 미도달 파일 fail-closed 가드(포크 확장 등록 표) · 주체 디렉터리 `AGENTS.md` | 동작·시험 의미 변경 | 이동 전후 같은 시험 집합 통과(경로만 다름) · 빌드와 host/preload smoke · 옛 검사와 새 규칙이 같은 트리·심은 위반에 같은 판정 |
+| 3 | 새 handoff · 시험 재작성 | 소스 텍스트 54 · 교차 import 60 · 회차 이름 14 · mock 사슬 · N3 | 제품 동작 변경 | 계약 적합 시험이 채널 소유 표 전수를 덮는다 · 바꾼 시험마다 원래 잡던 결함을 심어 red |
+
+순서 근거: 지운 뒤 옮기면 죽은 파일의 자리를 정할 일이 없다. 이동 단계가 시험 의미를 바꾸지 않아야 이동이 동작을 바꾸지 않았다는 증거가 남는다. 단계마다 게이트가 10분 예산을 따로 갖는다.
+
+단계 2 착수 조건: 보드의 READY 미구현(0319·0321)·DRAFT(0338)와 경로 충돌을 확인한다. 권고 A에서 옮겨지는 다른 handoff의 보호 시험 대상 2(0333·0339)는 사본이 없으면 `check-handoff.mjs:84-85`가 대조하지 않으므로 같은 커밋에서 `gate.json` 대상 경로를 설계 커밋으로 고친다. `app/AGENTS.md:57`의 “TRD §1.2”는 없는 절이므로 새 ADR로 참조를 바꾼다.
+
+### OPEN 질의
+
+| ID | 질문 | 선택지 | 권고 |
+| --- | --- | --- | --- |
+| D6 | 구 전체 세션 load·chunk 직접 포트(`oo:session:load`·`load-chunk`)를 쓰는 외부 소비자(포크·도구)가 있는가 | 없음 → S2~S4·S7 제거 / 있음 → 호환 유지·종료 시점 별도 | 저장소 안 제품 호출 0(§8 ΔV2 표). 외부 소비자가 없으면 제거 |
+| D10 | 의존선 시험을 어디까지 대체·폐기하는가 | ① 처분표대로(레이어 규칙 유지) ② 레이어 규칙까지 폐기 ③ 현행 유지 | ① |
+| D11 | 단계를 어떻게 나누는가 | ① 3단계(제거 → 이동 → 시험) ② 0334에 제거+이동 ③ 이동 먼저 | ① |
+| D12 | 디렉터리 배치·이름 | A `app/src/{main,agent,data,node,…}` / B `app/src/main/{shell,agent,data,common}` · 노드 공통 이름(`node`·`common`·기타) | A + `node` |
+
+**ΔV3: 네 결정 모두 사용자가 정했다** — §1 Decision Ledger의 D6·D10~D12(ACTIVE)와 §1-C.
+
+## 1-C. ΔV3 — 단계 1(제거) 범위 확정 (2026-12-05)
+
+**판정: READY.** 사용자가 OPEN 결정을 정했다 — “D11 3단계, D12 A안 node, D10 권고대로, D6 외부 소비자 없음”. 0334는 §8 후보 T·W·H·S·P·K와 N1·N2·N4의 제거·공통화만 하고 파일 이동·시험 의미 변경은 하지 않는다(D11). 보호 시험 5개는 현재 코드에서 15건 실패하고(양성 짝 8 통과), 임시 TO-BE에서 26건 통과함을 확인한 뒤 사본과 임시 구현을 지웠다.
+
+### 범위
+
+| 작업 | 후보 | 비범위 |
+| --- | --- | --- |
+| T1 세션 전송 | S2~S4·S7 제거 · S5 승계 자리 정정(§9-3 정정) · S1·S6 유지 | 페이지 질의·취소·archive 의미 변경 |
+| T2 renderer | T1~T7 · W1~W6 · P1~P6 · K1 · N2 · N4 | 하네스별 본문·추론·도구 표현 |
+| T3 main | H1~H7 · N1 · K2·K3 유지 | 호스트 기동 순서·SDK 로드 |
+| 단계 3으로 | N3(`infra/source-scan.ts` · `infra/db/warm-file-sqlite.ts`) | — |
+
+### AC 실행 형태
+
+AC 번호와 시나리오는 §1 표를 잇는다. 아래는 단계 1이 판정 형태를 바꾸는 AC이고, 표에 없는 결과는 회귀다.
+
+| AC | 상태 | 동작 기준 | 검증 시험 · 프로덕션 도달 경로 |
+| --- | --- | --- | --- |
+| AC1 | CHANGED | 구현 뒤 `process-map.mjs --unreached`의 미도달 = 포크 확장 40 + N3 2. 삭제·부분 삭제 심볼의 제품 소스 일치 0, 유지 심볼(T4·W6·H2·H6·S1·S6·K1~K3)은 남는다 | §19 검증자 실행(예산 밖) · 다섯 번들 진입점 → 런타임 import |
+| AC3·AC5 | REGRESSION + T7 | 두 하네스의 compact(trigger·전후 토큰)·fork·subagent_notice(상태·시간·요약) 행이 공통 `BoundarySegment`와 같은 마크업이고, 운반 값을 바꾸면 표시가 바뀐다 | AT-T7 · M5~M8 · R1-AT1 회귀 19파일 · registry → Timeline → `{Claude,OpenCode}AssistantSegment` → `BoundarySegment` |
+| AC4 | CHANGED | 페이지 요청 없이 연 세션의 첫 갱신도 번호와 같은 세대를 싣는다. 데이터 호스트는 원본 동기화 뒤 그 번호의 최신 페이지로 답하고, 번호나 세대가 빠진 요청은 원본을 읽지 않고 `unavailable`(요청 오류)로 답한다 | IT-S1 · IT-S2 · M2~M4 · `oo.session.refresh` → `SessionLoadClient.refresh` → 창 포트 → `sessionRefresh` → `refreshHistory` → `HistoryIndex.prepare` → `readHistoryPage(latest)` |
+| AC8 | CHANGED | `diffLines`·`diffTokens` 요청은 그 요청만 `ok:false`(오류에 kind)이고 같은 워커가 다음 `diffStat`에 답한다. 작은·큰 diff 화면은 그대로다 | IT-W3 · C2 · R1-AT1의 E4 7파일 · compute client → `handleMessage` → `compute` |
+| AC11 | CHANGED | payload 안에 원본 레코드가 있는 구 행은 원본 갱신이 관측 창을 열기 전에 한 번 분리되고 busy 없이 끝난다. 이미 분리된 행은 변경 0, 실행 중·없는 세션은 분리 0이다. 페이지 취소는 보낸 창의 같은 번호만 끊는다 | ST-S5 · C1 · M1 · IT-S2 · `refreshNativeHistory` → `compactLegacyRaw` → `observe` → `readNativeHistoryPrevious` → 에이전트 읽기 → `replace`(CAS) |
+| AC2·AC10 | REGRESSION + H7 | 두 호스트의 ready·오류·종료가 같고 각 진입점은 자기 이름과 조립만 넘긴다 | MD1-UT1-main · smoke-hosts(예산 밖 · CI) · `entry.ts` → `startHostProcess` → `runHostProcess` |
+| AC6·AC7·AC9 | REGRESSION | 선택·복사·산출물·설정 결과가 같다 | R1-AT1(E3) · MD1-UT1-main(E6) |
+
+### Technical Design
+
+| 대상 | AS-IS | TO-BE |
+| --- | --- | --- |
+| 창 전송층 `shared/api/transport/session-load.ts` | `load`(전체·조각 조립), `refresh`는 성공한 페이지가 있을 때만 세대를 싣는다, 조각 구독 | `SessionLoadClientDeps = { invoke, send, channels: { refresh, cancel, page } }` · 표면 `loadLatest·page·refresh·cancelLoad`. 갱신은 언제나 `{ sessionId, requestId, openGeneration: requestId }`(M2 원문)이고 응답을 그대로 돌려준다. `boundedSessions`·`run`·`settle`·조각 구독 삭제, `pending`은 페이지 취소만 |
+| `shared/api/transport/oo.ts` | `load`·`chunk` 채널과 `subscribe`를 넘긴다 | 두 채널과 세션 클라이언트의 `subscribe` 삭제. 공개 `oo.session`은 그대로 |
+| data `app/data-host/session-load.ts` | `sessionLoad`(분리 → 전체 → 조각), 세대 없는 갱신의 전체 fallback, `deliver`·`withActivity`·`yieldTurn` | 갱신은 `SessionRefreshRequestSchema`(번호·세대 필수 — M3·M4 원문)로만 받아 최신 페이지로 답한다. `sending`·페이지·취소·`loadSessionArchive`는 그대로이고, 가드 (c)의 `loadSession` 허용 자리는 archive 때문에 유지한다 |
+| `shared/{ipc,channel-owner,data-host,protocol}.ts` | 구 채널 2 · 조각 한도·타입 · 분할/조립 | 두 채널과 `SESSION_CHUNK_*`·`SessionLoadChunk(Schema)`·`ChunkedSession`·`SessionLoadReply`·`estimateWireChars`·`nextSessionChunkEnd`·`splitSessionMessages`·`isChunkedSession`·`assembleSession` 삭제. `SESSION_LOAD_CANCELLED`·`SessionLoadCancelSchema`는 유지하고 `SessionRefreshReply`에서 `{ cancelled: true }`를 뺀다 |
+| `features/history/native-sync.ts` | `refreshNativeHistory`에 분리 호출 없음(구 `sessionLoad`에만 있다) | busy·missing 판정 뒤, `observe` 바로 앞에서 `compactLegacyRaw(sessionId)` 한 번(C1·M1 원문) |
+| 측정 도구 | `scripts/stage-e/{probe.tsx,host.ts}`가 `CHANNELS.sessionLoad`·`sessionLoadChunk`를 쓰고, `measure-ui-inputs.mjs` I1이 분할/조립을 쓴다 | 기준 트리 재생은 기준 모드 전용 리터럴 상수로 옛 채널을 쓰고 현재 모드는 page·refresh만 쓴다. I1은 현재 트리에서 폐기 사유를 낸다(기존 존재 검사) |
+| 계산 워커 `shared/compute/{protocol,worker/handler}.ts` | `compute`에 `diffLines`·`diffTokens` case, default 없음 | 두 case·요청 타입·결과·`requestKey/requestSize/resultSize` 분기 삭제. `default`는 `Error('Unsupported compute request: ' + kind)`를 던진다(C2) |
+| 경계 행 | 두 `AssistantSegment`에 같은 세 case | `harnesses/common/transcript/BoundarySegment.tsx` — `BoundarySegmentValue`·`isBoundarySegment`·`BoundarySegment({ segment, transcriptPolicy })`. JSX 속성 원문은 지금 case와 같고(M5~M8), 두 하네스는 세 kind를 여기로 넘긴다 |
+| 호스트 진입 | 두 `entry.ts`가 같은 `runHostProcess` 배선을 반복 | `host-process.ts`의 `startHostProcess(name, create)`가 `process.parentPort`·`argv`·`exit`·전역 예외를 배선하고 각 entry는 이름과 조립만 넘긴다 |
+| 문서 | `IPC_CONTRACT.md`의 load·chunk 행, 실행 모델의 조각 설명 | 같은 변경에서 삭제·갱신하고 `docs/generated/inventory.md`를 재생성한다 |
+
+지우는 시험 단언은 §10 “구 단언을 옮길 제품 진입점” 표대로 현행 진입점에 먼저 옮긴다. DB를 여는 기존 시험(`data-host/session-load.test.ts` · `handlers/session.load.test.ts` · `native-history.db.test.ts`)은 조각·전체 응답 케이스를 지우고 구 payload 단언을 갱신 경로로 옮기며, 게이트 밖 CI와 §19 명령에서 돈다.
+
+### §9-3 정정 — 분리 자리
+
+**정정: `readNativeHistoryPrevious` 안이 아니라 `refreshNativeHistory`의 관측 창 앞.** 0037의 `history_snapshot_observed` 트리거가 행이 바뀐 UPDATE마다 원본 시계를 올린다(`0037_turn_history_index.sql:187-189`). `refreshNativeHistory`는 창 전후 버전 비교(`native-sync.ts:100`)와 `replace`의 `expectedVersion`(`native-sync.ts:142`)으로 같은 버전을 요구하므로, 창 안에서 분리하면 구 행의 첫 갱신이 언제나 `busy`다 — M1이 이 맞바꿈을 심는다.
+
 ## 7-A. V 추적
 
-기존 V1(`149c7465`)의 네 경로를 기준으로 한 Delta V다. 왼쪽과 오른쪽 노드의 상태를 함께 표기했다. 사용자 결과는 REGRESSION으로 다시 관찰하고, 변경할 내부 경계는 REQUIRED로 확인한다. 조건부 삭제의 최종 자리 목록은 D6 판정 뒤 고정한다.
+기존 V1(`149c7465`)의 네 경로를 기준으로 한 Delta V다. 왼쪽과 오른쪽 노드의 상태를 함께 표기했다. 사용자 결과는 REGRESSION으로 다시 관찰하고, 변경할 내부 경계는 REQUIRED로 확인한다. 조건부 삭제의 최종 자리 목록은 D6 판정 뒤 고정한다. ΔV2는 V를 바꾸지 않는다 — D11·D12가 정해진 뒤 단계 1 범위로 pair·§10·보호 시험을 고정한다.
 
 | Pair / 노드 | 상태 · 의무 | 제품 경로와 직접 판정 위치 | AC |
 | --- | --- | --- | --- |
@@ -48,6 +161,19 @@ Claude와 OpenCode 사용자가 예전 대화를 열고 이전 턴을 더 읽을
 | VP-02 · SD1 ↔ ST1 | CHANGED · REQUIRED | 호스트 재접속/세션 전환 → 공개 load·refresh·cancel → DB 페이지 → store. 네이티브 소실 → archive → 복원. E2·E5 | 2~5, 10, 11 |
 | VP-03 · AR1 ↔ IT1 | CHANGED · REQUIRED | 셸/다리 → 호스트 포트·피어 → 등록된 작업, renderer → 문서 등록 → 워커 응답 → 가시 행. E2·E4~E7 | 1, 2, 4, 7~11 |
 | VP-04 · MD1 ↔ UT1 | CHANGED · REQUIRED | 증분 블록·선택·상한·설정 파서·구 DB 행 → 현재 소비자. E1·E3~E7의 분기 입력 및 증거 | 1, 3~9, 11 |
+
+**ΔV3 V 등록부 — `gate.json`과 같다.** VP-01~VP-04는 SUPERSEDED이고 각 pair가 들던 AC·시험은 아래 `대체` 칸의 pair로 간다. 보호 시험 원본은 `docs/handoff/0334-post-migration-cleanup/tests/`, 사본 위치는 `gate.json protectedTests`다.
+
+| Pair | 상태 · 의무 | 시험 | 작업 | 대체 |
+| --- | --- | --- | --- | --- |
+| R1-AT1 | CHANGED · REQUIRED(AT-T7) + REGRESSION | AT-T7 `BoundarySegment.render.test.ts` + 회귀 19파일(E1·E3·E4) | T2 | VP-01 |
+| SD1-ST1 | CHANGED · REQUIRED | ST-S5 `native-sync.legacy-raw.test.ts` · `chatStore.native-history.test.ts` | T1 | VP-02 |
+| AR1-IT1-session | CHANGED · REQUIRED | IT-S1 `session-load.bounded.test.ts` · IT-S2 `session-load.refresh.test.ts` | T1 | VP-03(세션) |
+| AR1-IT1-compute | CHANGED · REQUIRED | IT-W3 `handler.removed-kinds.test.ts` · `worker/handler.test.ts` · `compute/client.test.ts` | T2 | VP-03(워커) |
+| MD1-UT1-main | CHANGED · REQUIRED | main 모듈 8파일 + 구현자 UT(`startHostProcess`·`BoundarySegment` 판정 등) | T3 | VP-04(main) |
+| MD1-UT1-scripts | CHANGED · REQUIRED | `node --test` 4파일(`check-ui-thread`·`harness-boundary`·`measure-ui-inputs`·`measure-stage-e`) + `check-ui-thread.mjs` | T3 | VP-04(측정·가드) |
+
+호스트 번들 IT(smoke-hosts·smoke-preload)와 DB를 여는 시험은 ABI가 갈려 게이트 밖이다 — §19 명령과 CI가 돈다. 선언 경계: 0334는 실행 주체 디렉터리 규칙·그래프 가드 대체를 다루지 않는다(D11 단계 2).
 
 ## 8. 기준선과 호출 경로 조사
 
@@ -72,7 +198,7 @@ Claude와 OpenCode 사용자가 예전 대화를 열고 이전 턴을 더 읽을
 | [0328 계획](../0328-composer-panels-lists-shell/plan.md) · [검증](../0328-composer-panels-lists-shell/verify.md) | 패널/목록의 선택 소유자와 셸 작업량. |
 | [0329 계획](../0329-turn-history-paging/plan.md) · [검증](../0329-turn-history-paging/verify.md) | 최신/이전 턴, 표적·지연 본문, 실시간 상태 우선. 첫 페이지에서 전체 native snapshot 읽기·raw 분리 금지. |
 | [0330 계획](../0330-windows-responsiveness-verdict/plan.md) · [검증](../0330-windows-responsiveness-verdict/verify.md) | **WU-M 기계 PASS**(verify 3). **WU-W Windows 실측 대기**. W-004 사전 합의와 H1 필수 셀 고정 뒤 측정한다. 0334의 Linux 검사 결과는 이 칸을 닫지 않는다. |
-| [0331](../0331-transcript-feedback-followup/plan.md) · [0332](../0332-right-panel-global-depth/plan.md) · [0333](../0333-global-plugin-mcp-turns/plan.md) | 0331은 큰 완료 Markdown의 워커 이주·당김·첫 화면, 0332는 패널 폭·스택·복원, 0333은 다음 입력에 적용할 SDK 플러그인/MCP 선택을 소유한다. 현재 INDEX에서 셋은 plan/READY다. 이들이 바꾼 최종 동작을 0334의 회귀 기준으로 삼는다. |
+| [0331](../0331-transcript-feedback-followup/plan.md) · [0332](../0332-right-panel-global-depth/plan.md) · [0333](../0333-global-plugin-mcp-turns/plan.md) | 0331은 큰 완료 Markdown의 워커 이주·당김·첫 화면, 0332는 패널 폭·스택·복원, 0333은 다음 입력에 적용할 SDK 플러그인/MCP 선택을 소유한다. 이들이 바꾼 최종 동작을 0334의 회귀 기준으로 삼는다. ΔV2 시점 INDEX에서 셋은 verify/PASS(기계 범위)이고 사람 실기만 남았다. |
 
 ### 후보별 판정표
 
@@ -117,11 +243,62 @@ Claude와 OpenCode 사용자가 예전 대화를 열고 이전 턴을 더 읽을
 | K2 · `infra/settings-migration.ts:migrateRawSettings`·DB의 기존 마이그레이션 | `settings-store` 재개 및 data-host DB 부팅이 읽음 | data가 저장 형식·설치별 이관을 소유 | 유지 | 옛 설정으로 재시작·DB reopen 후 값, 기존 SQL append-only 가드. E5·E6 |
 | K3 · `host-process.ts:HostProcessDeps`·워커 클라이언트 주입점·`transcriptIndex.legacy.testfixture.ts` | 호스트 오류·worker 실패/취소 제어, `transcriptIndex.test`·store 등 독립 비교 | 실행 주체의 테스트에서 실제 동작을 일으키거나 이전 결과와 대조. 제품에서 fixture를 import하지 않음 | 유지 | E1·E2·E4·E7. `session-load.ts:yieldTurn`은 S4 전용이므로 S4를 없앨 때만 그 전용 seam을 같이 걷고 페이지 지연/취소 시험은 유지 |
 
+### ΔV2 조사 — 실행 주체 지도 (HEAD `83dbe197`)
+
+명령은 저장소 루트 기준이다. `M` = `node docs/handoff/0334-post-migration-cleanup/evidence/process-map.mjs`, `P` = `'src/(main|renderer|shared|preload)/'`. 실행 주체는 다섯 번들 진입점에서 런타임 import(값)로 닿는 집합이고, 해석은 실행 주체 가드의 `collectImports`·`resolveSpecifier`를 그대로 쓴다.
+
+| 대상 | 검색 | N | 의미 |
+| --- | --- | --- | --- |
+| 제품·시험 파일 | `M` | 제품 1,299 · 시험 1,268 | `app/src` 전체 |
+| 단일 실행 주체 | `M` · `production files by role` | renderer 726 · 에이전트 204 · 데이터 127 · 셸 22 · preload 1 | 한 진입점에서만 닿는다 |
+| 노드 공통 | `M` · `process combinations` | 95 = 데이터+에이전트 64 · 셋 모두 27 · 셸+에이전트 3 · 셸+데이터 1 | 단일 소유자가 없다 — 노드 공통 영역 후보 |
+| 노드+renderer | `M` | 43 · preload+renderer 1 | 현행 `src/shared`의 역할 |
+| 미도달 · 타입 전용 | `M` | 미도달 51 · 타입 전용 29 | 미도달은 아래 분류표. 타입 전용은 계약 타입이라 삭제 후보가 아니다 |
+| 디렉터리별 구성 | `M --areas` | `src/main` 501(셸 21 · 에이전트 200 · 데이터 124 · 노드 공통 92 · 타입 전용 21 · 미도달 43) · renderer 735(renderer 722 · 미도달 7 · 타입 전용 6) · `src/shared` 62 | `src/shared`의 단일 주체 파일(에이전트 4 · 데이터 3 · 셸 1 · renderer 4)도 단계 2 이동 후보 |
+| 실행 주체 혼재 영역 | `M --areas` 끝 목록 | 9 | `main/app` · `app/{deployment,handlers}` · `features/{chat,extensions,harnesses,orchestration}` · `main/infra` · `src/shared` |
+
+| 미도달 분류 | 파일 | N | 처분 |
+| --- | --- | --- | --- |
+| 포크 확장 | `features/plugins/**` 34 · `infra/net/pop3-*` 3 · `infra/config/user-data-path` · `features/auth/specs/credential` · `features/harnesses/common/runtime-listing` | 40 | 유지 — 포크가 `app/deployment/plugins.ts`의 `createPluginBindings`(`data-host/bootstrap.ts:353`)로 배선한다. 데이터 호스트 코드이며 단계 2 가드의 등록 표 대상 |
+| 0334 기존 후보 | T1 `Exchange.tsx`·`AssistantTurn.tsx` · T5 `projection.ts` · W1 `useDiffLines.ts` · H1 `output-files.ts` | 5 | 단계 1 삭제. V1 비도달 4 + H1과 같다 |
+| 시험만 import하는 제품 파일 | `chat/components/rightpanel/tileRegistry.ts` · `skills/lib/pluginPresentation.ts` · `src/shared/plugin-catalog.ts` | 3 | N4 |
+| 제품 디렉터리의 시험 도구 | `infra/source-scan.ts` · `infra/db/warm-file-sqlite.ts`(파일 머리에 “테스트 전용 헬퍼”) | 2 | N3 |
+| 무참조 | `renderer/src/shared/ui/mock.ts` | 1 | N2 |
+
+| 시험 대상 | 검색 | N | 의미 |
+| --- | --- | --- | --- |
+| 역할별 시험 | `M --tests` | renderer 638 · 에이전트 309 · 데이터 141 · 노드 공통 84 · 노드+renderer 33 · 셸 21 · 미도달 대상 38 · 기타 4 | 역할 = 같은 이름 줄기 제품 파일의 주체, 없으면 디렉터리 다수결(추정). 미도달 대상은 포크 확장 시험이 대부분이고 `projection.golden.test`는 이름만 붙을 뿐 증분 모델을 시험한다(T5 유지) |
+| 소스 텍스트 판독 | `M --tests` · `source-text tests` | 54 = helper 20 · 리터럴 32 · 순회 2 | 순회 분류 7 중 5(`plugin-state`·`store.fresh-root`·`json-file`·`migrate`·`file-transport`)는 임시 디렉터리·마이그레이션 판독이라 뺐다. 경로를 하드코딩하고 실행 동작을 재지 않는다 |
+| 교차 import | `M --tests` · `two or more single processes` | 60 = 에이전트+데이터 47 · 에이전트+renderer 5 · 에이전트+데이터+renderer 3 · 데이터+renderer 3 · 에이전트+셸 1 · 데이터+셸 1 | 시험 지원 파일 2(`data-port`·`persistence-stream` testfixture) 포함 |
+| mock 사슬 | `M --tests` | `vi.mock` 1,193회 / 410 파일 · 3회 이상 165(renderer 137 · 에이전트 21 · 데이터 4 · 기타 3) | 모듈 연결을 가짜로 끊어 배선을 잠근다 |
+| 회차·handoff 번호 이름 | `M --tests` · `round- or handoff-named` | 14 | 예: `modes.r6`·`modes.r7` · `plan0215` · `permission-mode.r4`·`r8`. 이름이 행동이 아니라 이력을 말한다 |
+
+| 이동 영향 | 검색 | N | 의미 |
+| --- | --- | --- | --- |
+| 스크립트 경로 참조 | `rg -o P app/scripts` | 69 파일 · 422곳(main 223 · renderer 112 · shared 87) | 권고 A에서 renderer 112곳은 바뀌지 않는다 |
+| 설정 | `rg -l P app --max-depth 1` | 5 | `electron.vite.config.ts` · `eslint.config.mjs` · `tsconfig.{node,test,web}.json` |
+| 현재 상태 문서 | `rg -c P docs/{arch,decisions,guides}` · `docs` 최상위 · `AGENTS.md` | arch 17 파일 396줄 · decisions 3/6 · guides 3/40 · 최상위 8/74 · `AGENTS.md` 6/30 | `docs/etc`·`docs/spec`·handoff·archive는 증거라 고치지 않는다. `docs/generated`는 재생성 |
+| 다른 handoff 보호 시험 | `docs/handoff/*/gate.json`의 `protectedTests` | 7 = 0331 1 · 0332 4 · 0333 1 · 0339 1 | 권고 A에서 옮겨지는 대상은 0333·0339의 2. 0332의 `sidePaneHost.paneWidth.guard.test.ts`는 소스 텍스트 시험이라 단계 3에서 바꾸려면 0332 설계 커밋이 필요하다 |
+
+| 재확인 | 검색 | N | 의미 |
+| --- | --- | --- | --- |
+| §8 후보 심볼 | `rg -c '<심볼>' app/src -g '!*.test.*'` — `groupTurns` `exchangeRenderKey` `messageSegments` `OPENCODE_PIN_POLICY` `diffTokensRequest` `charsBefore` `countLines` `diffStatWithinCap` `readClaudePluginManifest` `loadOpenCodeProviderSettings` `openCodeSkillDirectories` `splitSessionMessages` `compactLegacyRaw` `subagent_notice` `useDiffSyntax` `nextSessionChunkEnd` `createWorkOutputFiles` | 17/17 존재 | 후보별 판정표는 HEAD에서도 유효 |
+| 재수출 shim | 파일 본문이 한 줄 재수출 | P2~P6 7 · N1 1 | N1은 별칭 재수출 `resolveMcpConfig as toClaudeConfig` |
+| §10 자리 census | 기존 명령 재실행 | `불일치` — `oo.ts:367`이 `:368`로 밀림 | `oo.ts:368`로 고치면 검색 5줄 · 운반 4 · 목록 4 · 미분류 0(§10 ΔV2 명령) |
+| 구 전체 load 채널 | `rg -n "CHANNELS\.sessionLoad\b\|sessionLoadChunk\|'oo:session:load'" app/src -g '!*.test.*'` | 7줄 | 공개 `oo.session`은 `refresh`·`loadLatest`·`cancelLoad`·`page`만 부른다(`oo.ts:366-370`). 전체 load는 채널 표(`oo.ts:190,193`)·데이터 핸들러(`session-load.ts:91,149`)·정의(`ipc.ts:91,94` · `channel-owner.ts:74`)에만 남는다 |
+
+| 신규 후보 | 위치 · 소비자 | 판정 | 처분 단계 |
+| --- | --- | --- | --- |
+| N1 · `main/features/extensions/claude/mcp/convert.ts` | 별칭 재수출 한 줄. 제품 소비자 `app/harnesses/claude/extensions.ts:5` 1, 시험 1 | 삭제 | 1 — 소비자와 시험을 `common/mcp/resolve`로 |
+| N2 · `renderer/src/shared/ui/mock.ts` | `DISABLED_HATCH_CLASS`. 참조 0 | 삭제 | 1 |
+| N3 · `main/infra/source-scan.ts` · `main/infra/db/warm-file-sqlite.ts` | 제품 진입점에서 닿지 않고 시험만 import | 시험 지원 위치로 이동 또는 AST 규칙 전환 뒤 제거 | 3 |
+| N4 · 시험만 import하는 제품 파일 3 | 미도달 분류표 | 시험의 행동 단언을 제품 진입점으로 옮길 수 있으면 삭제, 아니면 testlib로 | 1 |
+
 ## 9. 구 세션 전송을 제거할 순서
 
 1. **공개 load/refresh의 계약을 먼저 고정한다.** `oo.session.load`의 최신 페이지 반환을 기준으로 한다. 새 renderer 클라이언트의 첫 호출이 refresh여도 고유 `requestId/openGeneration`을 부여한다. data는 native sync의 ready에서만 최신 페이지를 반환한다. 기존의 busy/unchanged, missing/unavailable/error는 각각 원래 상태와 메시지를 돌려준다. `complete/history` 경계와 캐시 우선 규칙을 유지한다.
 2. **재접속은 store가 소유한다.** 기존 `onHostLifecycle → loadSession(..., {revalidate:true})`에서 최신 페이지를 받고 유휴·현재 요청에서만 native refresh한다. A를 열고 B로 바꾸는 도중 A의 갱신이 끝나거나 live delta가 먼저 오면, 늦은 응답을 폐기한다. 에이전트 종료 때 대기 델타를 비운 뒤 각 진행 턴의 오류·입력 가능 상태를 유지한다. 페이지의 `cancel`과 취소 대상이 아닌 refresh를 분리한다.
-3. **구 DB의 raw 분리는 data의 네이티브 이력 판독에 귀속한다.** `readNativeHistoryPrevious`가 해당 세션의 payload를 읽기 직전 `compactLegacyRaw(sessionId)`를 실행하는 설계다. SQL의 `raw_json IS NULL` 조건으로 이미 분리한 행은 변경 0건이다. 최신 페이지·이전 페이지·부팅 때 모든 세션을 훑는 경로에는 넣지 않는다. 기존 inline raw 판독도 호환 증거가 확보될 때까지 보존한다.
+3. **구 DB의 raw 분리는 data의 네이티브 이력 판독에 귀속한다.** `readNativeHistoryPrevious`가 해당 세션의 payload를 읽기 직전 `compactLegacyRaw(sessionId)`를 실행하는 설계다. SQL의 `raw_json IS NULL` 조건으로 이미 분리한 행은 변경 0건이다. 최신 페이지·이전 페이지·부팅 때 모든 세션을 훑는 경로에는 넣지 않는다. 기존 inline raw 판독도 호환 증거가 확보될 때까지 보존한다. **ΔV3 정정** — 자리는 `readNativeHistoryPrevious` 안이 아니라 `refreshNativeHistory`의 관측 창 앞이다(§1-C “§9-3 정정”).
 4. **릴리스 호환 범위를 판정한다.** `IPC_CONTRACT.md`에 전체 `oo:session:load`와 chunk가 기재돼 있고 포트를 직접 호출하면 핸들러가 응답한다. 저장소 검색으로 별도 배포 도구·플러그인의 사용 여부는 알 수 없다. 0333 완료 후 지원 클라이언트와 패키징/측정 도구 소유자가 전체 snapshot, 무번호·무세대 refresh를 사용하는 버전/호출자를 확인한다. 지원 중이면 구 응답을 유지하고 삭제 시점을 별도로 정한다. 해당 계약을 쓰는 지원 대상이 없거나 지원 종료가 확인되면 app 클라이언트는 bounded로 통일하고 구 직접 요청·전체 fallback·chunk를 함께 제거한다. 무세대 전체 응답을 조용히 부분 응답으로 바꾸지 않는다.
 5. **구 DB fixture를 새 경로에 붙인다.** `native-history.db.test.ts`의 `raw_json=NULL` 행과 `handlers/session.load.test.ts`의 과거 payload를 사용한다. 새 DB의 최신 스키마에 구 행을 넣은 경우와 실제 구 스키마에서 정식 마이그레이션 후 reopen한 경우를 각각 검증한다. payload.raw에 객체·배열·문자열·수·false·null이 있는 세션, 이미 분리된 세션, 영향받지 않을 이웃 세션을 준비한다. latest에서 전체 payload 판독·분리 0회 → native refresh 또는 다음 턴에서 한 행 이관 → 같은 세션 재시도·재접속 때 변경 0행을 관측한다. raw, cursor, frontier, 정렬된 메시지와 복원 prompt를 대조하고 원본 소실 때 `loadSessionArchive`를 거쳐 실제 복구되는지 본다.
 6. **측정·등록을 마지막에 정리한다.** 구 직접 호출과 `sessionLoadChunk` 양 끝, `shared/{ipc,channel-owner,data-host,protocol}` 및 해당 가드·테스트·`IPC_CONTRACT.md`·[실행 모델](../../arch/execution-model.md)의 조각 설명을 한 변경으로 갱신한다. `sessionHistoryPage/sessionLoadCancel`은 계속 data 채널이다. 호환 분기를 유지한 경우 삭제한 채널처럼 문서화하지 않는다.
@@ -148,7 +325,42 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs \
   --sites app/src/renderer/src/shared/api/transport/oo.ts:367,app/src/main/app/data-host/session-load.ts:145,app/src/main/app/data-host/session-load.ts:153,app/src/main/app/chat-turn/native-session.ts:62
 ```
 
-기준선에서 위 검색은 5줄(운반 4, 선언 1), 운반 목록 4, 미분류 0이었다. 0333 완료 후 §10의 자리 분모를 최종 커밋으로 다시 고정한다. 정적 import 가드만으로 순서·렌더 비용·외부 소비를 입증할 수 없다. 회귀 검증 때 공개 load를 구 full load로 연결하면 E5의 페이지 메시지 수가, 큰 pair를 renderer diff로 연결하면 E4의 worker 요청·가시 범위 단언이, 양 호스트의 create를 맞바꾸면 E2의 번들/ready가 각각 실패해야 한다.
+기준선에서 위 검색은 5줄(운반 4, 선언 1), 운반 목록 4, 미분류 0이었다. ΔV2(HEAD `83dbe197`)에서 같은 명령은 `oo.ts:367`이 `:368`로 밀려 `불일치`이고, 아래 명령이 미분류 0이다.
+
+```sh
+node .agents/skills/handoff-verify/scripts/site_census.mjs \
+  --search "rg -n 'sessionLoads\.loadLatest|compactLegacyRaw\(|data\.query\.loadSessionArchive\(|sending\.get\(event\.sender\.id\)' app/src -g '!*.test.*'" \
+  --sites app/src/renderer/src/shared/api/transport/oo.ts:368,app/src/main/app/data-host/session-load.ts:145,app/src/main/app/data-host/session-load.ts:153,app/src/main/app/chat-turn/native-session.ts:62
+```
+
+### ΔV3 자리 census와 핵심 자리 (HEAD `57f9693b`)
+
+**판정: 4건 모두 미분류 0.** 아래 명령을 저장소 루트에서 그대로 다시 돌린다. 핵심 자리의 `lines`는 구현 뒤 줄을 추정한 값이라 줄이 옮겨 가면 검증자가 좌표를 맞춘다(검증 커밋 권한). 등록 변이 M1~M8은 줄 대신 원문으로 찾는다.
+
+| 자리 | 결과 | 제외 사유 | 핵심 자리 · 변이 |
+| --- | --- | --- | --- |
+| A 갱신 요청의 번호·세대 | 9줄 · 운반 8 · 목록 6 · 제외 2 · 미분류 0 | `ipc.ts:93` 채널 상수 정의 · `session-load.ts:150` 지울 구 load 등록 | M2(창 세대) · M3·M4(스키마 필수) |
+| B 구 행 분리와 관측 창 | 5줄 · 운반 4 · 목록 3 · 제외 1 · 미분류 0 | `data-ops.ts:109` 에이전트 관측 위임 — 분리 없음 | C1 `native-sync.ts:80-86` · M1 |
+| C 폐기 diff 요청 | 10줄 · 목록 8 · 미분류 0 | — | C2 `worker/handler.ts:70-82` |
+| D 경계 행 | 6줄 · 목록 6(두 하네스 각 3) · 미분류 0 | — | M5~M8 |
+
+```sh
+SC=.agents/skills/handoff-verify/scripts/site_census.mjs; A=app/src
+node $SC --search "rg -n 'sessionRefresh|LoadSessionRequestSchema|bounded && kind === .refresh.' app/src -g '!*.test.*'" \
+  --sites $A/renderer/src/shared/api/transport/session-load.ts:78,$A/renderer/src/shared/api/transport/oo.ts:192,$A/main/app/data-host/session-load.ts:161-162,$A/shared/protocol.ts:376,$A/shared/channel-owner.ts:73 \
+  --excluded $A/shared/ipc.ts:93,$A/main/app/data-host/session-load.ts:150
+node $SC --search "rg -n 'compactLegacyRaw\(|nativeHistory\.observe\(sessionId\)' app/src -g '!*.test.*'" \
+  --sites $A/main/features/history/native-sync.ts:84,$A/main/features/history/native-sync.ts:100,$A/main/app/data-host/session-load.ts:153 \
+  --excluded $A/main/app/data-host/data-ops.ts:109
+node $SC --search "rg -n \"case 'diffLines'|case 'diffTokens'|kind: 'diffLines'|kind: 'diffTokens'\" app/src -g '!*.test.*'" \
+  --sites $A/renderer/src/features/chat/lib/diffSyntax.ts:40,$A/renderer/src/features/chat/hooks/useDiffLines.ts:27,$A/renderer/src/shared/compute/protocol.ts:261,$A/renderer/src/shared/compute/protocol.ts:273,$A/renderer/src/shared/compute/protocol.ts:315,$A/renderer/src/shared/compute/protocol.ts:326,$A/renderer/src/shared/compute/worker/handler.ts:45,$A/renderer/src/shared/compute/worker/handler.ts:77
+node $SC --search "rg -n '<CompactBoundaryMarker|<ForkBoundaryMarker|<SubagentNoticeRow' app/src -g '!*.test.*'" \
+  --sites $A/renderer/src/features/chat/harnesses/opencode/transcript/AssistantSegment.tsx:44-60,$A/renderer/src/features/chat/harnesses/claude/transcript/AssistantSegment.tsx:56-72
+```
+
+구현 뒤 A·C·D의 목록 자리는 대부분 지워진다 — 같은 검색이 남긴 줄은 TO-BE 자리(창 갱신 요청 · 데이터 갱신 등록 · 스키마 · 채널 표)여야 하고, C는 0줄(`default`의 문자열 kind는 일치하지 않는다), D는 `BoundarySegment.tsx` 3줄이어야 한다.
+
+0333 완료 후 §10의 자리 분모를 최종 커밋으로 다시 고정한다. 정적 import 가드만으로 순서·렌더 비용·외부 소비를 입증할 수 없다. 회귀 검증 때 공개 load를 구 full load로 연결하면 E5의 페이지 메시지 수가, 큰 pair를 renderer diff로 연결하면 E4의 worker 요청·가시 범위 단언이, 양 호스트의 create를 맞바꾸면 E2의 번들/ready가 각각 실패해야 한다.
 
 ### 구 단언을 옮길 제품 진입점
 
@@ -172,7 +384,11 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs \
 | 4 | D4·D6 · 먼저 §9의 세대 없는 갱신/재접속·raw 승계를 검증한다. 이후 결정한 범위에서만 S2~S4·S7을 정리 | E5·E7에서 구 DB·동시 취소·직접 호출 결과를 확인하고 IPC 문서와 등록·소유 표를 대조. 지원 중인 포트는 유지 목록에 표시 |
 | 5 | D1~D4 · 동일 표본으로 기준선과 비교하고 저장소 운영 게이트 수행 | §19 기계 결과, 이전 실패와의 차집합, Windows 실측 상태를 verify와 INDEX에 별도 기록 |
 
-**현재 미결정은 D6의 지원 범위다.** 이 결정에 따라 S2~S4 전체 삭제와 호환 경로 유지 중 구현 범위가 달라진다. S5의 소유자와 실행 시점, S6·K1~K3의 보존은 설계에 명시했다. 구 DB에서 새 S5 경로의 정합성은 후속 구현에서 증명해야 하며, 0333으로 생기는 새 소비자는 완료 SHA에서만 확정할 수 있다.
+**현재 미결정은 D6(구 세션 포트 지원 범위)과 ΔV2의 D10~D12다.** 이 결정에 따라 S2~S4 전체 삭제와 호환 경로 유지 중 구현 범위가 달라진다. S5의 소유자와 실행 시점, S6·K1~K3의 보존은 설계에 명시했다. 구 DB에서 새 S5 경로의 정합성은 후속 구현에서 증명해야 하며, 0333으로 생기는 새 소비자는 완료 SHA에서만 확정할 수 있다.
+
+ΔV2에서 0단계 중 0333 완료 확인·후보 재조회·§10 census 재실행을 마쳤다(§8 ΔV2 표). D11이 권고대로 정해지면 1~5단계는 단계 1(제거) 범위로 남고, 실행 주체 배치와 시험 재작성은 새 handoff로 간다.
+
+**ΔV3 — 미결정 없음.** D6·D10~D12가 정해져 위 1~5단계는 단계 1 범위로 확정됐다(§1-C). 구현은 작업 T1(세션 전송) → T2(renderer) → T3(main) 순서로 하고, 작업마다 `node .agents/skills/handoff-verify/scripts/gate.mjs 0334 --label r1 --task Tn`을 PASS로 만든 뒤 IMPL_DONE 전에 전체 게이트를 돈다.
 
 ## 19. 정리 전 실행 기준선
 
@@ -193,6 +409,29 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs \
 후속 구현의 마지막 게이트는 `.github/workflows/ci.yml`와 `app/AGENTS.md`를 따른다. migration append-only·doc inventory·product naming·test budgets·UI thread 가드, lint·typecheck, Node ABI에서 전체 Vitest와 `node --test scripts/*.test.mjs`, 새 번들에서 host/preload smoke를 실행한다. 선택·스트리밍·이력은 해당 Chromium probe와 같은 입력의 이전/이후 가시 행·렌더 수·포트 전송량을 기록한다. Windows 설치본의 시간·IME·터치패드 판정은 0330 WU-W에서 담당한다.
 
 **설계 검토 결과 — DRAFT.** D1~D4의 AC와 §10에서 상충하는 결정을 찾지 못했다. D5에 따라 다음 검토 시점은 0333 완료 뒤다. §9에서 직접 포트 계약을 결정하고 최신 트리에서 §10의 자리와 근거를 다시 고정할 때까지 구현 dispatch를 보류한다.
+
+**ΔV2 검토 결과 — DRAFT 유지.** `ACTIVE 결정 ↔ AC 대조: 충돌 0` — D7·D9의 실행은 D11 권고대로면 새 handoff의 AC가 되므로 0334 AC에 넣지 않았다. OPEN D6·D10~D12가 정해질 때까지 보호 시험·`gate.json`을 쓰지 않는다.
+
+### ΔV3 시간 분배 (§19 · `gate.json tasks`)
+
+**판정: 합 550초 ≤ 600.** 이 컨테이너(Linux)에서 2026-12-05에 쟀고, 사용자 PC는 `test-time.mjs` 기본 배율 3을 곱해 추정했다. 변이 1회 비용 = 그 자리 oracle 1회(보호 시험 1파일, vitest 시작 포함)다.
+
+| 작업 | 구성 | 이 컨테이너 실측 | 사용자 PC 추정 | budgetSeconds |
+| --- | --- | --- | --- | --- |
+| T1 세션 전송 | AR1-IT1-session 2 · SD1-ST1 2파일 · C1 항 · M1~M4 | 보호 시험 5파일 12s(첫 실행) · oracle 1회 3~4s | pair ≈40s + 변이·기준 실행 ≈8회 × 10s → ≈120s | 200 |
+| T2 renderer | R1-AT1 20 · AR1-IT1-compute 3파일 · C2 항 · M5~M8 | 회귀 19파일 18s | pair ≈70s + ≈8회 × 10s → ≈150s | 230 |
+| T3 main | MD1-UT1-main 8파일 · MD1-UT1-scripts | 모듈 11파일 4s · `node --test` 149건 + 가드 19s | ≈70s | 120 |
+
+게이트 밖(검증자·CI) 실행 — ABI·Electron이 필요하다:
+
+| 대상 | 명령(`app/`) |
+| --- | --- |
+| DB 회귀(S2~S5·K2) | `ELECTRON_RUN_AS_NODE=1 ./node_modules/electron/dist/electron node_modules/vitest/vitest.mjs run src/main/app/data-host/session-load.test.ts src/main/app/handlers/session.load.test.ts native-history.db.test.ts history-port.integration.test.ts native-session.restored-history.db.test.ts` (Windows는 `electron.exe`) |
+| 호스트·preload(AC2·AC10) | `npx electron-vite build && node scripts/smoke-hosts.mjs && node scripts/smoke-preload.mjs out/preload` |
+| 미도달 집합(AC1) | 저장소 루트에서 `node docs/handoff/0334-post-migration-cleanup/evidence/process-map.mjs --unreached` — 포크 확장 40 + N3 2 |
+| 전체 CI 대응 | `app/AGENTS.md`의 `ci.yml` 로컬 대응 |
+
+**ΔV3 검토 결과 — READY.** `ACTIVE 결정 ↔ AC 대조: 충돌 0` — D6 ↔ AC4·AC11(구 포트 제거 · 최신 페이지 통일), D10·D12 ↔ 0334 AC 없음(단계 2·3), D11 ↔ §1-C 범위(이동·시험 의미 변경 없음). 보호 시험 5개 현재 코드 실패 확인(15 실패 · 양성 8 통과) · `gate.mjs 0334 --dry-run` 형식 오류 0(pair 6 · 핵심 자리 2 · 등록 변이 8) · 시간 분배 550초 · §10 ΔV3 census 4건 미분류 0.
 
 ## [구현자 기입] 설계 리뷰
 
