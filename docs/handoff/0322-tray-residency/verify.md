@@ -7,10 +7,10 @@
 | slug | `0322-tray-residency` |
 | 검증자 | Claude Code |
 | 일자 | 2026-11-16 |
-| 대상 커밋/range | `847c102..345be89` (구현 r1 = `345be89`) |
-| 구현 전 plan 기준 | `847c102` (ΔV3 설계) — 구현 커밋의 plan diff는 `[구현자 기입]` 추가뿐 |
+| 대상 커밋/range | `5948e3c..9982b5b` (구현 r1 = `9982b5b`) |
+| 구현 전 plan 기준 | `5948e3c` (ΔV3 설계) — 구현 커밋의 plan diff는 `[구현자 기입]` 추가뿐 |
 | V mode / 유효 V | `Baseline V: V1` / `V1 + ΔV1 + ΔV2 + ΔV3` |
-| 검증 기준 plan revision | `847c102:V1+ΔV1~ΔV3` |
+| 검증 기준 plan revision | `5948e3c:V1+ΔV1~ΔV3` |
 | 라운드 | 1 → 2 (RETURN_TO_PLAN) → 2 verify 종결 (PASS, 기계 범위) |
 | 상태 | **PASS(기계 범위)** — r1 판정은 아래 §1~15에 그대로, r2 판정은 「라운드 2」절 |
 | 확장 창 | verify 1회째 — 창 안. 재오픈 노드(ΔV): ΔV1·ΔV2 모두 구현 전 설계라 verify 횟수 불변 |
@@ -21,8 +21,8 @@
 
 ## 0. 기준선 / plan 변경 확인
 
-- 구현 커밋이 `plan.md`를 바꿨는가: `[구현자 기입]` 절 추가만(`git diff 847c102..345be89` 삭제 행 1 = 안내 인용문). AC·Decision·V 변경 없음.
-- 기준선 성립: 예(`847c102`). 채점 원 기준 = D-001~D-009 ACTIVE · AC1~AC11 · §10 EP-01~05.
+- 구현 커밋이 `plan.md`를 바꿨는가: `[구현자 기입]` 절 추가만(`git diff 5948e3c..9982b5b` 삭제 행 1 = 안내 인용문). AC·Decision·V 변경 없음.
+- 기준선 성립: 예(`5948e3c`). 채점 원 기준 = D-001~D-009 ACTIVE · AC1~AC11 · §10 EP-01~05.
 - 창 밖 ΔV 새 열거 항목: 해당 없음.
 
 ### Plan validity
@@ -60,7 +60,7 @@
 
 ## 3. 역방향 탐색
 
-`scan-surface.sh bede719..345be89`: 미사용 값 export 0 · 타입 export `TrayPort`·`TrayResidencyDeps`(시그니처용, 정상) · `TRAY_MENU_LABELS`(production 참조 = 같은 파일 `applyMenu`) · 형제 비대칭 0. `rg new Tray\( app/src/main` → `index.ts` 1건(주입 지점) — 유일한 production 호출자가 `index.ts`다(미배선 아님, EP-03 2자리 존재 확인).
+`scan-surface.sh c2e4789..9982b5b`: 미사용 값 export 0 · 타입 export `TrayPort`·`TrayResidencyDeps`(시그니처용, 정상) · `TRAY_MENU_LABELS`(production 참조 = 같은 파일 `applyMenu`) · 형제 비대칭 0. `rg new Tray\( app/src/main` → `index.ts` 1건(주입 지점) — 유일한 production 호출자가 `index.ts`다(미배선 아님, EP-03 2자리 존재 확인).
 
 ## 4. semantic 검증 / 고장 이력
 
@@ -126,9 +126,9 @@
 | `npm run typecheck` | PASS | node·web·test 3개 tsc 오류 0 |
 | vitest 전체(파일 필터 없음) | 기준선 한계 | 971파일: 69 failed·898 passed·4 skipped / 9096케이스: 330 failed·8635 passed |
 | `node --test scripts/*.test.mjs` | PASS | 868/868 |
-| message-bus | PASS | `git log -1 --format='%(trailers:only=true)' 345be89` → Agent·Handoff·Status·Criteria-Met·Criteria-Pending·Verified-By·Co-Authored-By·Claude-Session 파싱 |
+| message-bus | PASS | `git log -1 --format='%(trailers:only=true)' 9982b5b` → Agent·Handoff·Status·Criteria-Met·Criteria-Pending·Verified-By·Co-Authored-By·Claude-Session 파싱 |
 
-- 기준선 분리: 변경 전 `847c102` worktree에서 같은 명령을 돌려 실패 파일 69·케이스 330의 **차집합 양방향 0**. 실패 330 중 308 = `better_sqlite3`/`NODE_MODULE_VERSION` ABI(환경), 나머지 22는 변경 전과 동일한 Windows 경로·Electron 부재 계열이며 이번 변경 파일(`tray-residency*`·`native-settings-*`)은 실패 0. `[test-pools]` 위반 0.
+- 기준선 분리: 변경 전 `5948e3c` worktree에서 같은 명령을 돌려 실패 파일 69·케이스 330의 **차집합 양방향 0**. 실패 330 중 308 = `better_sqlite3`/`NODE_MODULE_VERSION` ABI(환경), 나머지 22는 변경 전과 동일한 Windows 경로·Electron 부재 계열이며 이번 변경 파일(`tray-residency*`·`native-settings-*`)은 실패 0. `[test-pools]` 위반 0.
 - 돌리지 못한 단계: `npm test`(pretest ABI)·Windows CI·`npm run dev` 실기.
 - 잔여물: `app/node_modules`(`npm ci --ignore-scripts`)는 `.gitignore` 대상이며 검증용 worktree는 제거했다.
 
@@ -146,7 +146,7 @@
 ## 11. Repository operation checks
 
 - INDEX 행: 단계·상태·다음 주체(단일 `Claude`)를 이번 턴에 갱신. 비고 5줄 이내.
-- **대상 커밋 좌표**: `bede719`·`3fc5544`·`d7be2e3`·`847c102`·`345be89` 전부 `git cat-file -t` = commit. 이 체크아웃에는 `origin/main`이 없어(`git branch -a` → `ccr-a3951617-s97a1b`·`feat/0320-scheduled-tasks`) `main` 조상 확인은 **못 했다** — 작업 브랜치 좌표로 기입한다.
+- **대상 커밋 좌표**: `c2e4789`·`30aad2f`·`a9a37d8`·`5948e3c`·`9982b5b` 전부 `git cat-file -t` = commit. 이 체크아웃에는 `origin/main`이 없어(`git branch -a` → `ccr-a3951617-s97a1b`·`feat/0320-scheduled-tasks`) `main` 조상 확인은 **못 했다** — 작업 브랜치 좌표로 기입한다.
 - `[구현자 기입]` 7필드 전부 존재 · 강제 지점 표가 자리 10(검증 8 + 남긴 2) 전부와 `남긴 곳`을 담음 · 잠금 표에 sweep 9행.
 - trailer 허용값 준수. `Co-Authored-By` 이름은 허용값 키 밖 정보라 판정 영향 없음.
 
@@ -191,15 +191,15 @@
 
 | 항목 | 값 |
 |---|---|
-| 대상 range | `9b485d7..72d02ca` (r2 구현 = `72d02ca`) · 설계 기준 `0f32971`(ΔV4)·`9b485d7`(조사 줄 정정) |
+| 대상 range | `a581472..91acb8b` (r2 구현 = `91acb8b`) · 설계 기준 `dbc9005`(ΔV4)·`a581472`(조사 줄 정정) |
 | 유효 V | `V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4` |
 | 확장 창 | verify 2회째 — 창 안. ΔV4 NEW·CHANGED(R-02·R-08·MD-01 EP-02·M16)는 이번이 첫 verify |
 | 구현 주체 | Claude(사용자 지시). 설계자 = 검증자라 plan validity는 자기 설계 감사 |
-| 기준선 | 구현 커밋 diff = `tray-residency.test.ts` +4줄(단언 2 · 주석 2) · `plan.md`는 `[구현자 기입]` r2 절 추가뿐(AC·Decision·V 변경 0) · production 코드 diff 0(`git diff 9b485d7..72d02ca -- app` = 테스트 1파일) |
+| 기준선 | 구현 커밋 diff = `tray-residency.test.ts` +4줄(단언 2 · 주석 2) · `plan.md`는 `[구현자 기입]` r2 절 추가뿐(AC·Decision·V 변경 0) · production 코드 diff 0(`git diff a581472..91acb8b -- app` = 테스트 1파일) |
 | 발견 분류 | 이행 0 · 현재 0 · 확장 0 · 경계 2(X13·X14) · 비귀속 0 |
 
 - Plan validity: 유효. §10 자리 검색 재실행 EP-01·02·03·04·05 = 1·4·2·1·2(목록과 같음, 차집합 0) · ΔV4 조사 줄 `rg -n "click: \(\) => deps\.|\.on\('click'" tray-residency.ts` = 3(`:76`·`:77`·`:83`) 서술과 일치.
-- 대상 커밋 좌표: r1 verify가 적은 `bede719`·`3fc5544`·`d7be2e3`·`847c102`·`345be89`는 이 체크아웃에서 **존재하지 않는다**(`git cat-file -t` = fatal). 같은 변경의 실재 좌표(`c2e4789`·`30aad2f`·`a9a37d8`·`5948e3c`·`9982b5b`, 전부 `origin/main` 조상)로 INDEX를 교정했다. `0f32971`·`9b485d7`·`72d02ca`는 commit이지만 `origin/main` 조상이 아니다(작업 브랜치 `ccr-85de0da8-r931yt`, 미병합).
+- 대상 커밋 좌표: r1 verify가 적은 `c2e4789`·`30aad2f`·`a9a37d8`·`5948e3c`·`9982b5b`는 이 체크아웃에서 **존재하지 않는다**(`git cat-file -t` = fatal). 같은 변경의 실재 좌표(`c2e4789`·`30aad2f`·`a9a37d8`·`5948e3c`·`9982b5b`, 전부 `origin/main` 조상)로 INDEX를 교정했다. `dbc9005`·`a581472`·`91acb8b`는 commit이지만 `origin/main` 조상이 아니다(작업 브랜치 `ccr-85de0da8-r931yt`, 미병합).
 
 ## R2-1. 비판적 검토·역방향 탐색
 
@@ -249,17 +249,17 @@
 | 가드 4종 | PASS | migrations-appendonly · doc-inventory `--check` · product-naming · test-budgets 각 exit 0 |
 | `npm run lint` | PASS | 0 error · 2 warning(renderer 기존 `useVirtualizer`) · `git status` 깨끗(작업 트리 변화 0) |
 | `npm run typecheck` | PASS | node·web·test tsc 3종 exit 0 |
-| vitest 전체(필터 없음) | 기준선 한계 | 이 트리: 파일 69 failed · 케이스 330 failed / 총 9096 · 8636 passed. 변경 전 `9b485d7` worktree 동일 명령: 파일 69 · 케이스 330 — **차집합 양방향 0**(파일·케이스 전체명) |
+| vitest 전체(필터 없음) | 기준선 한계 | 이 트리: 파일 69 failed · 케이스 330 failed / 총 9096 · 8636 passed. 변경 전 `a581472` worktree 동일 명령: 파일 69 · 케이스 330 — **차집합 양방향 0**(파일·케이스 전체명) |
 | 환경 원인 | 확인 | 실패 330 중 308 = `better_sqlite3`/`NODE_MODULE_VERSION`·bindings ABI, 22 = 변경 전과 같은 Windows 경로·Electron 부재 계열. `tray-residency*`·`native-settings-*` 실패 0 |
 | `node --test scripts/*.test.mjs` | PASS | pass 868 · fail 0 |
-| message-bus | PASS | `git log -1 --format='%(trailers:only=true)' 72d02ca` → Agent·Handoff·Status·Criteria-Met·Criteria-Pending·Verified-By·Co-Authored-By·Claude-Session 파싱 |
+| message-bus | PASS | `git log -1 --format='%(trailers:only=true)' 91acb8b` → Agent·Handoff·Status·Criteria-Met·Criteria-Pending·Verified-By·Co-Authored-By·Claude-Session 파싱 |
 
 - 돌리지 못한 단계: `npm test`(pretest ABI 전환)·Windows CI·`npm run dev` 실기. 잔여물: 검증용 worktree 제거 · `git worktree prune` · `git status` 깨끗.
 
 ## R2-5. Repository operation checks
 
 - `[구현자 기입]` r2 7필드 전부 존재 · 강제 지점 표가 자리 10(검증 8 + 남긴 2) 전부와 `남긴 곳`을 담음 · 잠금 표 30행(자기 검산 16+1+13)과 이번 재실행(신규 10 + ④ 28)이 같은 결과.
-- 구현자 코멘트: `toEqual([h.app])`류 대신 `toBe(h.app)`는 같은 계약을 엄격하게 쓴 것 — 타당(`toEqual`은 사본에도 통과). 조사 줄 검색 명령 정정은 별도 설계 커밋 `9b485d7` — 기준선 분리 정상.
+- 구현자 코멘트: `toEqual([h.app])`류 대신 `toBe(h.app)`는 같은 계약을 엄격하게 쓴 것 — 타당(`toEqual`은 사본에도 통과). 조사 줄 검색 명령 정정은 별도 설계 커밋 `a581472` — 기준선 분리 정상.
 - INDEX: 상태·다음 주체(단일)·비고 5줄 이내 갱신, 죽은 해시 교정.
 
 ## R2-6. Finding disposition

@@ -1,0 +1,750 @@
+{
+  "version": 1,
+  "handoff": "0331",
+  "label": "r4.1",
+  "kind": "impl",
+  "task": null,
+  "dryRun": false,
+  "head": "17c55401f9a4e99210dca0aa9145277a3a9a2507",
+  "dirty": true,
+  "roundBase": "16e66bb178e98d3eda189434ff99178a0158e0f5",
+  "previous": null,
+  "startedAt": "2026-12-04T10:00:28.056Z",
+  "finishedAt": "2026-12-04T10:05:39.695Z",
+  "elapsedSeconds": 312,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0331-transcript-feedback-followup/tests/markdown-worker-build.test.mjs",
+      "target": "app/scripts/markdown-worker-build.test.mjs",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "UT-transcript",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/lib/parts.test.ts src/renderer/src/features/chat/lib/segmentCache.test.ts src/renderer/src/features/chat/store/chatStore.liveSelectors.test.ts src/renderer/src/features/chat/lib/transcript/blockKeys.test.ts src/renderer/src/features/chat/harnesses/opencode/transcript/openCodeBlocks.test.ts src/renderer/src/shared/markdown/visibleText.test.ts src/renderer/src/features/chat/lib/transcript/historyPull.test.ts src/renderer/src/features/chat/lib/transcript/deferredBody.test.ts src/renderer/src/features/chat/hooks/useHistoryControls.test.ts src/renderer/src/features/chat/lib/transcript/viewport/scrollCorrection.test.ts src/renderer/src/features/chat/lib/transcript/blockModelCatchup.test.ts src/renderer/src/features/chat/lib/toolMeta.test.ts src/renderer/src/shared/compute/inline.test.ts src/renderer/src/shared/ui/markdown/MarkdownHast.test.ts src/renderer/src/features/chat/lib/markdownSegments.test.ts src/renderer/src/shared/compute/worker/historyBody.test.ts src/renderer/src/features/chat/hooks/useDiffWorkerRecovery.test.ts src/renderer/src/shared/ui/markdown/CodeBlock.compute.test.ts src/renderer/src/shared/compute/chunkedText.test.ts src/renderer/src/features/chat/reducer/chatReducer.messageIdentity.test.ts src/renderer/src/features/chat/reducer/chatReducer.turnFailure.test.ts src/renderer/src/features/chat/store/chatStore.commitEcho.test.ts src/renderer/src/features/chat/lib/markdownBlocks.test.ts src/renderer/src/features/chat/lib/transcript/viewport/virtualizerOptions.test.ts src/renderer/src/features/chat/lib/visibleViews.test.ts src/renderer/src/shared/compute/worker/markdownDefinitions.test.ts src/renderer/src/shared/compute/worker/markdownFootnotes.test.ts src/renderer/src/features/chat/components/markdown/MarkdownHast.fidelity.test.ts src/renderer/src/features/chat/components/markdown/SegmentedFence.test.ts src/renderer/src/features/chat/components/markdown/StreamingMarkdown.cache.test.ts src/renderer/src/features/chat/components/markdown/StreamingMarkdown.fence.test.ts src/renderer/src/features/chat/components/markdown/VirtualMarkdownView.test.ts src/renderer/src/features/chat/components/code/VirtualCodeView.test.ts src/renderer/src/features/chat/harnesses/common/transcript/DiffTable.virtual.test.ts src/renderer/src/features/chat/hooks/useAttachments.views.test.ts src/renderer/src/features/chat/hooks/useDiffCompute.test.ts src/renderer/src/features/chat/hooks/useWindowTokens.test.ts src/renderer/src/features/chat/components/transcript/streamingSessions.test.ts src/renderer/src/shared/errors/reportSites.registry.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 67220,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m2934 passed\u001b[39m\u001b[22m\u001b[90m (2934)\u001b[39m"
+    },
+    {
+      "id": "UT-electron-judges",
+      "level": "UT",
+      "command": "node --test scripts/check-transcript-body.test.mjs scripts/check-transcript-history-entry-window.test.mjs scripts/check-transcript-selection.test.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 1320,
+      "summary": "node --test fail 0"
+    },
+    {
+      "id": "IT-history-compute",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/main/app/data-host/history-port.integration.test.ts src/renderer/src/features/chat/store/history-search.test.ts src/renderer/src/shared/compute/client.test.ts src/main/app/handlers/artifacts.test.ts src/renderer/src/shared/compute/client.documents.test.ts src/main/adapters/claude/adapter.eventbatches.test.ts src/main/adapters/claude/input-receipts.test.ts src/main/adapters/opencode/v1/adapter.test.ts src/main/app/agent-host/persistence-sender.test.ts src/main/app/chat-turn/paged-recovery.integration.test.ts src/main/app/data-host/turn-failure.db.test.ts src/main/app/message-identity.integration.test.ts src/main/app/turn-failure.integration.test.ts src/main/features/history/writer.test.ts src/main/features/history/native-projection.test.ts src/main/infra/db/migrate.test.ts src/renderer/src/shared/api/transport/session-load.test.ts src/renderer/src/shared/compute/client.lanes.test.ts src/renderer/src/shared/compute/client.queue.test.ts src/renderer/src/shared/compute/creditWire.test.ts src/renderer/src/shared/compute/worker/handler.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 33925,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m405 passed\u001b[39m\u001b[22m\u001b[90m (405)\u001b[39m"
+    },
+    {
+      "id": "IT-D035-alias",
+      "level": "IT",
+      "command": "node --test scripts/markdown-worker-build.test.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 905,
+      "summary": "node --test fail 0"
+    },
+    {
+      "id": "AT-transcript",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/harnesses/claude/transcript/claudeBlocks.test.ts src/renderer/src/features/chat/harnesses/claude/transcript/Timeline.viewport.test.ts src/renderer/src/features/chat/lib/workActivity.test.ts src/renderer/src/features/chat/harnesses/claude/transcript/WorkActivity.render.test.ts src/renderer/src/features/chat/components/transcript/TranscriptViewport.body.test.ts src/renderer/src/features/chat/components/transcript/HistoryEdge.test.ts src/renderer/src/features/chat/components/transcript/TranscriptViewport.history.test.ts src/renderer/src/features/chat/components/transcript/TranscriptViewport.history-pull.test.ts src/renderer/src/features/chat/components/transcript/TranscriptViewport.prepend.test.ts src/main/features/history/turn-page.db.test.ts src/renderer/src/shared/compute/worker/markdown.test.ts src/renderer/src/features/chat/lib/markdownDocumentBlocks.test.ts src/renderer/src/features/chat/components/markdown/WorkerMarkdownTail.test.ts src/renderer/src/features/chat/harnesses/common/rightpanel/ArtifactPreviewContent.virtual.test.ts src/renderer/src/features/chat/harnesses/claude/transcript/ToolCard.interaction.test.ts src/renderer/src/features/chat/harnesses/opencode/transcript/filePresentation.test.ts src/main/features/artifacts/service.test.ts src/renderer/src/features/chat/components/transcript/TurnOutputCards.test.ts src/renderer/src/features/chat/harnesses/opencode/transcript/Timeline.render.test.ts src/renderer/src/features/chat/harnesses/common/transcript/UserMessage.requirements.test.ts src/renderer/src/features/chat/components/transcript/TranscriptViewport.harness.test.ts src/renderer/src/features/chat/components/transcript/TranscriptViewport.live.test.ts src/renderer/src/features/chat/harnesses/claude/transcript/WorkActivity.interaction.test.ts src/renderer/src/features/chat/harnesses/registries/transcript.viewport.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 70940,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m354 passed\u001b[39m\u001b[22m\u001b[90m (354)\u001b[39m"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "P1",
+      "file": "src/renderer/src/features/chat/lib/parts.ts",
+      "lines": "160-164",
+      "cite": "D-003 \"공백뿐인 text part는 보이는 내용이 아니다 — 세그먼트·메모·live 표시를 만들지 않는다. 앞 세그먼트가 text면 그 원문에 이어 붙인다\"",
+      "terms": 8,
+      "inRound": 0
+    },
+    {
+      "id": "P2",
+      "file": "src/renderer/src/features/chat/lib/parts.ts",
+      "lines": "117-123",
+      "cite": "D-034 \"65,536자 초과 판정도 같은 글자 규칙\"",
+      "terms": 2,
+      "inRound": 0
+    },
+    {
+      "id": "V1",
+      "file": "src/renderer/src/shared/markdown/visibleText.ts",
+      "lines": "38-55",
+      "cite": "D-034 \"링크 참조 정의만의 글을 빼고\" · D-039 \"모르는 형태는 보이는 글이다\"",
+      "terms": 15,
+      "inRound": 0
+    },
+    {
+      "id": "V2",
+      "file": "src/renderer/src/shared/markdown/visibleText.ts",
+      "lines": "83-99",
+      "cite": "D-039 \"① 줄은 LF·CRLF·CR로 나눈다 ② 글 맨 앞 BOM 하나는 없는 것으로 본다 ③ … 빈 줄 없이 온 […]: 줄은 문단의 글이다 ④ … 들여쓴 줄 … 은 코드 줄이라 엔티티를 풀지 않는다\"",
+      "terms": 19,
+      "inRound": 0
+    },
+    {
+      "id": "B1",
+      "file": "src/renderer/src/features/chat/harnesses/claude/transcript/claudeBlocks.ts",
+      "lines": "629-650",
+      "cite": "D-002 \"보이는 내용 없이 이어지는 도구 호출은 assistant 메시지 경계와 무관하게 한 도구 그룹이다\"",
+      "terms": 13,
+      "inRound": 0
+    },
+    {
+      "id": "B2",
+      "file": "src/renderer/src/features/chat/harnesses/claude/transcript/claudeBlocks.ts",
+      "lines": "573-579",
+      "cite": "D-033 \"도구 간격은 0324 이전 값이다 — Code 도구 블록 위·아래 8px\"",
+      "terms": 12,
+      "inRound": 0
+    },
+    {
+      "id": "B3",
+      "file": "src/renderer/src/features/chat/harnesses/claude/transcript/claudeBlocks.ts",
+      "lines": "714-720",
+      "cite": "D-029 \"Work 응답의 ended·unknown 상태, 아직 답하지 않은 질문 … 블록 모델이 행·간격을 만들지 않는다\"",
+      "terms": 9,
+      "inRound": 0
+    },
+    {
+      "id": "H1",
+      "file": "src/renderer/src/features/chat/lib/transcript/historyPull.ts",
+      "lines": "5-18",
+      "cite": "D-006 \"머리 슬롯이 뷰포트에 닿으면(… 내용이 뷰포트보다 짧음) 이전 대화가 있을 때 자동으로 읽는다\" · D-022 \"조회 중 최상단을 넘는 추가 상향 입력이 오면 … 당김 공간이 열리고\"",
+      "terms": 8,
+      "inRound": 0
+    },
+    {
+      "id": "H2",
+      "file": "src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx",
+      "lines": "302-305",
+      "cite": "D-016 \"머리 슬롯이 뷰포트 안이면 경계 종류대로 1회 요청\"",
+      "terms": 6,
+      "inRound": 0
+    },
+    {
+      "id": "H3",
+      "file": "src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx",
+      "lines": "107-109",
+      "cite": "D-021 \"앵커 보정 쓰기는 항상 즉시다\"",
+      "terms": 8,
+      "inRound": 0
+    },
+    {
+      "id": "H4",
+      "file": "src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx",
+      "lines": "1024-1031",
+      "cite": "D-022 \"추가 상향 입력이 오면 본문이 부드럽게 아래로 밀려 당김 공간이 열리고\" · D-037 \"그 휠 입력의 기본 스크롤을 막지 않는다\"",
+      "terms": 3,
+      "inRound": 0
+    },
+    {
+      "id": "E1",
+      "file": "src/renderer/src/features/chat/components/transcript/HistoryEdge.tsx",
+      "lines": "36-49",
+      "cite": "D-023 \"당기지 않은 로딩은 머리 슬롯 스피너, 당긴 로딩은 당김 공간 스피너(머리 스피너는 숨김) — 스피너는 늘 하나다 … 오류는 머리 ‘다시 시도’\"",
+      "terms": 8,
+      "inRound": 0
+    },
+    {
+      "id": "U1",
+      "file": "src/main/features/history/history-page.ts",
+      "lines": "94-112",
+      "cite": "D-008 \"넘치면 같은 5턴 단위 잔여를 유휴 채움이 이어 읽는다. 단위가 끝나면 자동 연쇄를 멈춘다\" · AC7 \"한도 초과면 한도 직전까지 + before withinUnit\"",
+      "terms": 21,
+      "inRound": 0
+    },
+    {
+      "id": "D1",
+      "file": "src/renderer/src/features/chat/lib/transcript/deferredBody.ts",
+      "lines": "131-134",
+      "cite": "D-030 \"창은 세대가 바뀐 응답을 실패로 보지 않는다 — 본문은 첫 조각부터 현재 세대로 다시 읽고\"",
+      "terms": 6,
+      "inRound": 0
+    },
+    {
+      "id": "D2",
+      "file": "src/renderer/src/features/chat/lib/transcript/deferredBody.ts",
+      "lines": "160-160",
+      "cite": "D-031 \"워커는 조립 상태가 없는 조각을 worker-replaced로 구별해 답하고, 창은 첫 조각부터 새 워커로 다시 읽는다\"",
+      "terms": 1,
+      "inRound": 0
+    },
+    {
+      "id": "D3",
+      "file": "src/renderer/src/features/chat/lib/transcript/deferredBody.ts",
+      "lines": "190-190",
+      "cite": "D-031 \"재시작은 조립 1회당 D-030과 합쳐 2회까지, 넘으면 실패\"",
+      "terms": 1,
+      "inRound": 0
+    },
+    {
+      "id": "L1",
+      "file": "src/renderer/src/shared/compute/laneRecovery.ts",
+      "lines": "40-42",
+      "cite": "D-032 \"연속 실패 한도(3)에 닿은 레인은 대기(2초 → 10초 → 60초 상한) 동안만 요청을 거부하고\"",
+      "terms": 2,
+      "inRound": 0
+    },
+    {
+      "id": "L2",
+      "file": "src/renderer/src/shared/compute/laneRecovery.ts",
+      "lines": "73-92",
+      "cite": "D-032 \"대기 뒤 첫 요청에서 새 워커를 만든다 ② 실패 상태에서 첫 성공이 오면 레인 회복 회차를 올리고\"",
+      "terms": 3,
+      "inRound": 0
+    },
+    {
+      "id": "L3",
+      "file": "src/renderer/src/shared/compute/laneRecovery.ts",
+      "lines": "102-108",
+      "cite": "D-038 \"반복 억제는 직전 기록과 사건·요청 종류·사유가 모두 같고 60초 안일 때만이다\"",
+      "terms": 5,
+      "inRound": 0
+    },
+    {
+      "id": "S1",
+      "file": "src/renderer/src/features/chat/store/chatStore.ts",
+      "lines": "2735-2735",
+      "cite": "D-004 \"실패하면 오류 문구 + 다시 시도\" · §10 EP-3 \"실패만 재시도 버튼\"",
+      "terms": 3,
+      "inRound": 0
+    },
+    {
+      "id": "S2",
+      "file": "src/renderer/src/features/chat/store/chatStore.ts",
+      "lines": "2907-2907",
+      "cite": "D-008 \"단위가 끝나면 자동 연쇄를 멈춘다\"",
+      "terms": 3,
+      "inRound": 0
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/markdown/visibleText.test.ts",
+      "result": "pass",
+      "ms": 3989,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m2226 passed\u001b[39m\u001b[22m\u001b[90m (2226)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/compute/client.test.ts",
+      "result": "pass",
+      "ms": 4415,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m53 passed\u001b[39m\u001b[22m\u001b[90m (53)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/data-host/history-port.integration.test.ts",
+      "result": "pass",
+      "ms": 5515,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m"
+    },
+    {
+      "oracle": "node --test scripts/markdown-worker-build.test.mjs",
+      "result": "pass",
+      "ms": 911,
+      "summary": "node --test fail 0"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/harnesses/claude/transcript/claudeBlocks.test.ts",
+      "result": "pass",
+      "ms": 3095,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m41 passed\u001b[39m\u001b[22m\u001b[90m (41)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/transcript/TranscriptViewport.body.test.ts",
+      "result": "pass",
+      "ms": 3654,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m17 passed\u001b[39m\u001b[22m\u001b[90m (17)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/store/history-search.test.ts",
+      "result": "pass",
+      "ms": 3590,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m51 passed\u001b[39m\u001b[22m\u001b[90m (51)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/harnesses/claude/transcript/Timeline.viewport.test.ts",
+      "result": "pass",
+      "ms": 3466,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/harnesses/opencode/transcript/Timeline.render.test.ts",
+      "result": "pass",
+      "ms": 5133,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/harnesses/common/transcript/UserMessage.requirements.test.ts",
+      "result": "pass",
+      "ms": 4055,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/transcript/HistoryEdge.test.ts",
+      "result": "pass",
+      "ms": 1480,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/lib/transcript/historyPull.test.ts",
+      "result": "pass",
+      "ms": 1293,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/transcript/TranscriptViewport.history.test.ts",
+      "result": "pass",
+      "ms": 1848,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "G-D10-bom-all",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 4169,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m3 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2223 passed\u001b[39m\u001b[22m\u001b[90m (2226)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "G-D10-bom-all",
+        "file": "src/renderer/src/shared/markdown/visibleText.ts",
+        "old": "const text = source.startsWith(BOM) ? source.slice(BOM.length) : source",
+        "new": "const text = source.replace(/^\\ufeff+/u, '')",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/markdown/visibleText.test.ts",
+        "reason": "verify 3 D-10 — 글 맨 앞 BOM \"하나\"(D-039 ②) — r4가 닫음"
+      }
+    },
+    {
+      "id": "G-D5-kind",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 4457,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m52 passed\u001b[39m\u001b[22m\u001b[90m (53)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "G-D5-kind",
+        "file": "src/renderer/src/shared/compute/laneRecovery.ts",
+        "old": "      previous.kind === kind &&\n",
+        "new": "",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/compute/client.test.ts",
+        "reason": "verify 1 D-5 → D-038 — 억제 키의 요청 종류 항"
+      }
+    },
+    {
+      "id": "G-D2-floor",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 4999,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "G-D2-floor",
+        "file": "src/main/features/history/history-page.ts",
+        "old": "if (floor > next.turn || floor < lower || index.header(id, g, floor)?.turn !== floor)",
+        "new": "if (floor > next.turn || index.header(id, g, floor)?.turn !== floor)",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/data-host/history-port.integration.test.ts",
+        "reason": "verify 1 D-2 — withinUnit 커서 하한 위조(EP-7 ④)"
+      }
+    },
+    {
+      "id": "G-D8-unit",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 4381,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m3 failed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "G-D8-unit",
+        "file": "src/shared/history-page.ts",
+        "old": "export const HISTORY_TURN_UNIT = 5",
+        "new": "export const HISTORY_TURN_UNIT = 1",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/data-host/history-port.integration.test.ts",
+        "reason": "D-008 \"로드 단위는 5턴이다\" — 1턴 회귀"
+      }
+    },
+    {
+      "id": "G-D32-cooldown",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 4638,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m52 passed\u001b[39m\u001b[22m\u001b[90m (53)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "G-D32-cooldown",
+        "file": "src/renderer/src/shared/compute/laneRecovery.ts",
+        "old": "const COOLDOWNS_MS = [2_000, 10_000, 60_000]",
+        "new": "const COOLDOWNS_MS = [2_000, 2_000, 60_000]",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/compute/client.test.ts",
+        "reason": "D-032 \"대기(2초 → 10초 → 60초 상한)\""
+      }
+    },
+    {
+      "id": "G-D35-alias",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 910,
+      "summary": "node --test fail 2 · D-035 resolves the entity decoder without document (serve); D-035 resolves the entity decoder without document (build); renderer entity decoder (0331 D-035)",
+      "equivalent": false,
+      "spec": {
+        "id": "G-D35-alias",
+        "file": "electron.vite.config.ts",
+        "old": "'decode-named-character-reference': domFreeEntityDecoder()",
+        "new": "'decode-named-character-reference-off': domFreeEntityDecoder()",
+        "oracle": "node --test scripts/markdown-worker-build.test.mjs",
+        "reason": "D-035 — renderer resolve.alias 하나로 DOM 없는 판"
+      }
+    },
+    {
+      "id": "R7-E2-4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 3079,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m40 passed\u001b[39m\u001b[22m\u001b[90m (41)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "R7-E2-4",
+        "file": "src/renderer/src/features/chat/harnesses/claude/transcript/claudeBlocks.ts",
+        "old": "              ...previous,\n              segment: { kind: 'tools', calls: merged.calls },",
+        "new": "              ...previous,\n              gap: block.gap,\n              segment: { kind: 'tools', calls: merged.calls },",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/harnesses/claude/transcript/claudeBlocks.test.ts",
+        "reason": "EP-2 ④ \"병합 블록 gap = 첫 블록 gap\" — D-033 간격"
+      }
+    },
+    {
+      "id": "R7-E3-cached",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 3571,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m16 passed\u001b[39m\u001b[22m\u001b[90m (17)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "R7-E3-cached",
+        "file": "src/renderer/src/features/chat/store/chatStore.ts",
+        "old": "    resolveDeferredBodies(sessionId, cached.session.messages)\n",
+        "new": "",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/transcript/TranscriptViewport.body.test.ts",
+        "reason": "EP-3 ② 페이지 반영 지점마다 자동 시작 — 캐시로 다시 연 세션(loadSession)"
+      }
+    },
+    {
+      "id": "R7-E3-leave1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 3535,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m50 passed\u001b[39m\u001b[22m\u001b[90m (51)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "R7-E3-leave1",
+        "file": "src/renderer/src/features/chat/store/chatStore.ts",
+        "old": "    resolveDeferredBodies(key, getState().sessions[key].session.messages)\n",
+        "new": "",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/store/history-search.test.ts",
+        "reason": "EP-3 ② 페이지 반영 지점마다 자동 시작 — 검색 보기에서 최신으로 돌아옴"
+      }
+    },
+    {
+      "id": "R7-E3-failedskip",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 3618,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m16 passed\u001b[39m\u001b[22m\u001b[90m (17)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "R7-E3-failedskip",
+        "file": "src/renderer/src/features/chat/store/chatStore.ts",
+        "old": "    if (message.deferredBody && !failedBodies.has(message.deferredBody))",
+        "new": "    if (message.deferredBody)",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/transcript/TranscriptViewport.body.test.ts",
+        "reason": "EP-3 \"실패만 재시도 버튼\" — 실패한 본문은 자동 재요청 0"
+      }
+    },
+    {
+      "id": "R7-E3-spinner",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 3681,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m16 passed\u001b[39m\u001b[22m\u001b[90m (17)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "R7-E3-spinner",
+        "file": "src/renderer/src/features/chat/harnesses/common/transcript/DeferredBody.tsx",
+        "old": "          <ArcSpinner />",
+        "new": "          {null}",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/transcript/TranscriptViewport.body.test.ts",
+        "reason": "AC3″ \"받는 동안 그 자리에 스피너\""
+      }
+    },
+    {
+      "id": "R7-E3-claude",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 3457,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "R7-E3-claude",
+        "file": "src/renderer/src/features/chat/harnesses/claude/transcript/Timeline.tsx",
+        "old": "return <DeferredBody body={block.ref} />",
+        "new": "return null",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/harnesses/claude/transcript/Timeline.viewport.test.ts",
+        "reason": "AC3″ Claude 화면의 본문 참조 자리 렌더(EP-3 ④)"
+      }
+    },
+    {
+      "id": "R7-E3-oc",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 5014,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "R7-E3-oc",
+        "file": "src/renderer/src/features/chat/harnesses/opencode/transcript/Timeline.tsx",
+        "old": "return <DeferredBody body={row.ref} />",
+        "new": "return null",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/harnesses/opencode/transcript/Timeline.render.test.ts",
+        "reason": "AC3″ OpenCode 화면의 본문 참조 자리 렌더(EP-3 ⑤)"
+      }
+    },
+    {
+      "id": "R7-E3-user",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 4278,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "R7-E3-user",
+        "file": "src/renderer/src/features/chat/harnesses/common/transcript/UserMessage.tsx",
+        "old": "{message.deferredBody && <DeferredBody body={message.deferredBody} />}",
+        "new": "{null}",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/harnesses/common/transcript/UserMessage.requirements.test.ts",
+        "reason": "AC3″ 사용자 메시지의 본문 참조 자리 렌더(EP-3 ⑥)"
+      }
+    },
+    {
+      "id": "R7-E4-height",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1472,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "R7-E4-height",
+        "file": "src/renderer/src/features/chat/components/transcript/HistoryEdge.tsx",
+        "old": "const HISTORY_HEAD_HEIGHT = 'h-8'",
+        "new": "const HISTORY_HEAD_HEIGHT = ''",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/transcript/HistoryEdge.test.ts",
+        "reason": "D-023 \"머리 슬롯은 상태와 무관하게 같은 높이다\""
+      }
+    },
+    {
+      "id": "R7-E5-head2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1327,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "R7-E5-head2",
+        "file": "src/renderer/src/features/chat/lib/transcript/historyPull.ts",
+        "old": "return top <= head || height <= viewport",
+        "new": "return top <= head",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/lib/transcript/historyPull.test.ts",
+        "reason": "D-006 \"내용이 뷰포트보다 짧음\" — 스크롤 불가 내용"
+      }
+    },
+    {
+      "id": "R7-E5-gate",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1789,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "R7-E5-gate",
+        "file": "src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx",
+        "old": "        headInView(el.scrollTop, el.scrollHeight, el.clientHeight, height) &&\n",
+        "new": "",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/transcript/TranscriptViewport.history.test.ts",
+        "reason": "D-016 \"머리 슬롯이 뷰포트 안이면\" — 요청 관문의 판정 항"
+      }
+    },
+    {
+      "id": "R7-E5-settle1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1749,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "R7-E5-settle1",
+        "file": "src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx",
+        "old": "            if (requestHead()) return",
+        "new": "            if (false) return",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/transcript/TranscriptViewport.history.test.ts",
+        "reason": "D-016 \"앞삽입·보정이 정착하면 다시 판정해\" — 정착 경로 ①"
+      }
+    },
+    {
+      "id": "R7-E5-settle2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1908,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "R7-E5-settle2",
+        "file": "src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx",
+        "old": "        if (el && !isPinnedRef.current?.()) captureRestingAnchor(el)\n        requestHead()",
+        "new": "        if (el && !isPinnedRef.current?.()) captureRestingAnchor(el)",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/transcript/TranscriptViewport.history.test.ts",
+        "reason": "D-016 정착 재판정 — 쉬는 앵커 기록 뒤"
+      }
+    },
+    {
+      "id": "R7-E5-settle3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1854,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "R7-E5-settle3",
+        "file": "src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx",
+        "old": "        settleInterruptedLayout()\n        requestHead()",
+        "new": "        settleInterruptedLayout()",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/transcript/TranscriptViewport.history.test.ts",
+        "reason": "D-016 정착 재판정 — 끊긴 배치 정착 뒤"
+      }
+    },
+    {
+      "id": "R7-E5-commit",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1777,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "R7-E5-commit",
+        "file": "src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx",
+        "old": "    const frame = requestAnimationFrame(() => requestHead())",
+        "new": "    const frame = requestAnimationFrame(() => undefined)",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/transcript/TranscriptViewport.history.test.ts",
+        "reason": "EP-5 ⑤ commit 뒤 정착 판정"
+      }
+    },
+    {
+      "id": "R7-E5-store-unit",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 3644,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m50 passed\u001b[39m\u001b[22m\u001b[90m (51)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "R7-E5-store-unit",
+        "file": "src/renderer/src/features/chat/store/chatStore.ts",
+        "old": "    (automatic !== true || withinHistoryUnit(history.before))",
+        "new": "    true",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/store/history-search.test.ts",
+        "reason": "D-008 \"단위가 끝나면 자동 연쇄를 멈춘다\" — 자동 조회의 단위 판정"
+      }
+    },
+    {
+      "id": "R7-E7-4a",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 5427,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "R7-E7-4a",
+        "file": "src/main/features/history/history-page.ts",
+        "old": "(req.kind === 'withinUnit' ? values.length !== 8 && values.length !== 9 : values.length !== 7)",
+        "new": "(values.length < 7)",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/data-host/history-port.integration.test.ts",
+        "reason": "EP-7 ④ readCursor 8번째 값 — withinUnit 커서 길이"
+      }
+    },
+    {
+      "id": "R7-E7-4c",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 5130,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "R7-E7-4c",
+        "file": "src/main/features/history/history-page.ts",
+        "old": "    if (floor > next.turn || floor < lower || index.header(id, g, floor)?.turn !== floor)",
+        "new": "    if (floor < lower || index.header(id, g, floor)?.turn !== floor)",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/data-host/history-port.integration.test.ts",
+        "reason": "EP-7 ④ 하한 검사 — floor > next.turn 위조"
+      }
+    },
+    {
+      "id": "R7-E7-4d",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 5544,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "R7-E7-4d",
+        "file": "src/main/features/history/history-page.ts",
+        "old": "      if (next.turn < lower) return { before: edge(id, gen, at, next, true) }\n",
+        "new": "",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/data-host/history-port.integration.test.ts",
+        "reason": "EP-7 ③ 단위 끝 다음은 earlierTurn — next.turn < lower 경계"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

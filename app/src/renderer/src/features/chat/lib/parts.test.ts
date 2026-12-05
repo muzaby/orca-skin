@@ -773,3 +773,77 @@ it('D-034 invisible text is transparent like whitespace', () => {
     'tools'
   ])
 })
+
+it('EP-1′ ② invisible reasoning forms no segment', () => {
+  const reasoning = (text: string): AppMessagePart => ({ type: 'reasoning', text })
+  expect(messageSegments([reasoning('\u200b')])).toEqual([])
+  expect(messageSegments([reasoning('think')]).map((s) => s.kind)).toEqual(['reasoning'])
+})
+
+it('EP-1′ ③ invisible text between tools keeps one tool segment', () => {
+  const tool = (id: string): AppMessagePart => ({
+    type: 'tool_call',
+    toolRunId: id,
+    toolName: 'Bash',
+    args: {}
+  })
+  const segments = messageSegments([
+    { type: 'text', text: 'a' },
+    tool('t1'),
+    { type: 'text', text: '\u200b' },
+    tool('t2')
+  ])
+  expect(segments.map((s) => s.kind)).toEqual(['text', 'tools'])
+  expect(segments[1]?.kind === 'tools' && segments[1].calls.map((c) => c.toolUseId)).toEqual([
+    't1',
+    't2'
+  ])
+})
+
+it('AC2⁗ block-context text forms a segment only when it renders (D-039)', () => {
+  const text = (text: string): AppMessagePart => ({ type: 'text', text })
+  const tool: AppMessagePart = { type: 'tool_call', toolRunId: 't', toolName: 'Bash', args: {} }
+  for (const visible of [
+    '[\r]: x',
+    '[a]: <x\ry>',
+    '\t&nbsp;',
+    '    &nbsp;',
+    '\ufeff\t&nbsp;',
+    '\u200b\n[a]: x'
+  ]) {
+    expect(messageSegments([text(visible)])).toEqual([{ kind: 'text', text: visible }])
+    expect(messageSegments([tool, text(visible), tool]).map((s) => s.kind)).toEqual([
+      'tools',
+      'text',
+      'tools'
+    ])
+  }
+  for (const hidden of [
+    '[a]: x\r\n[b]: y',
+    '\u200b\n    &nbsp;',
+    '[a]: x\n    &nbsp;',
+    '\ufeff[a]: x'
+  ]) {
+    expect(messageSegments([text(hidden)])).toEqual([])
+    expect(messageSegments([tool, text(hidden), tool]).map((s) => s.kind)).toEqual(['tools'])
+  }
+})
+
+it('AC2‴ a non-definition `[…]:` line forms a text segment', () => {
+  const text = (text: string): AppMessagePart => ({ type: 'text', text })
+  const tool: AppMessagePart = { type: 'tool_call', toolRunId: 't', toolName: 'Bash', args: {} }
+  for (const visible of [
+    '[ ]: x',
+    '[a[b]: x',
+    '[a\\]: x',
+    '[\t]: https://x',
+    `[${'a'.repeat(1000)}]: x`
+  ]) {
+    expect(messageSegments([text(visible)])).toEqual([{ kind: 'text', text: visible }])
+    expect(messageSegments([tool, text(visible), tool]).map((s) => s.kind)).toEqual([
+      'tools',
+      'text',
+      'tools'
+    ])
+  }
+})

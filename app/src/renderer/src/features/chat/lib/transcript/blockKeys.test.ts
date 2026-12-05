@@ -70,6 +70,23 @@ describe('blockKeys (EP-7 y1~y20)', () => {
     ])
   })
 
+  it('EP-1′ ⑩ an invisible leading text joins no source group', () => {
+    const entries = (...texts: string[]): Parameters<typeof textPartGroups>[0] =>
+      texts.map((text, partIndex) => ({
+        key: text === '\u200b' ? 'zw' : text,
+        partIndex,
+        kind: 'text',
+        signature: `text:${text}`
+      }))
+    expect(textPartGroups(entries('\u200b', 'Hello'))).toEqual([[{ key: 'Hello', start: 0 }]])
+    expect(textPartGroups(entries('Hello', '\u200b'))).toEqual([
+      [
+        { key: 'Hello', start: 0 },
+        { key: 'zw', start: 5 }
+      ]
+    ])
+  })
+
   it('y8: assertUniqueBlockKeys throws on duplicate keys', () => {
     expect(() =>
       assertUniqueBlockKeys([{ key: 'a:1:text:0' }, { key: 'a:1:text:1' }])

@@ -26,9 +26,9 @@
 //   2  검색 실행 실패(rg 종료 코드 ≥ 2 — 없는 경로·잘못된 정규식·잘못된 인자) · 검색 줄 파일 읽기 실패 ·
 //      명령에서 고른 정규식이 검색 줄과 맞지 않음(값을 받는 옵션을 건너뛰고 첫 위치 인자 또는 -e 값을 정규식으로 본다)
 //   3  검색은 성공했지만 0줄인데 --sites로 예상 자리가 주어짐
-// --emit-mutants: value 일치마다 mutate.py spec(JSONL) 한 줄을 stdout 끝에 낸다 — 속성 이름은
+// --emit-mutants: value 일치마다 mutate.mjs spec(JSONL) 한 줄을 stdout 끝에 낸다 — 속성 이름은
 // `__oo_mut`를 붙여 다른 키로, 단독 식별자는 `(void 0)`으로 바꾼다. 미분류 줄이 실제로 잠겼는지는
-// 이 spec을 mutate.py로 돌려 본다(green이면 운반하지만 아무 좌표도 보지 않는 줄이다). oracle의 종료 코드가
+// 이 spec을 mutate.mjs로 돌려 본다(green이면 운반하지만 아무 좌표도 보지 않는 줄이다). oracle의 종료 코드가
 // 판정이므로 `… | tail`처럼 파이프로 끝내지 않는다 — 파이프의 마지막 명령이 0이면 실패도 green이 된다.
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -51,7 +51,7 @@ const parseRanges = (value) =>
   (value ? value.split(',') : []).filter(Boolean).map((entry) => {
     const [file, span] = entry.split(/:(?=\d)/)
     const [from, to] = span.split('-').map(Number)
-    return { file, from, to: to ?? from }
+    return { file: file.replace(/\\/g, '/'), from, to: to ?? from }
   })
 const sites = parseRanges(arg('--sites'))
 const excluded = parseRanges(arg('--excluded'))
@@ -93,7 +93,8 @@ const rgPattern = (() => {
 })()
 
 // rg는 일치 0을 1로, 실행 오류를 2로 낸다. 오류가 나도 일부 경로의 결과를 찍을 수 있으므로 출력이 있어도 실패로 본다.
-const run = spawnSync('/bin/bash', ['-c', search], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+// Windows의 rg는 경로를 역슬래시로 낸다 — 목록·제외 범위와 같은 꼴로 맞추려고 검색 줄의 경로를 슬래시로 바꾼다.
+const run = spawnSync(process.platform === 'win32' ? 'bash' : '/bin/bash', ['-c', search], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
 if (run.error || run.status === null || run.status >= 2) {
   console.error(`검색 실행 실패(종료 코드 ${run.status ?? run.error?.message}) — 미분류를 셀 수 없다`)
   if (run.stderr) console.error(run.stderr.trim())
@@ -103,7 +104,7 @@ const hits = run.stdout
   .split('\n')
   .map((row) => row.match(/^(.+?):(\d+):(.*)$/))
   .filter(Boolean)
-  .map(([, file, line, text]) => ({ file, line: Number(line), text }))
+  .map(([, file, line, text]) => ({ file: file.replace(/\\/g, '/'), line: Number(line), text }))
 
 const unmatched = hits.filter((hit) => ![...hit.text.matchAll(rgPattern)].length)
 if (unmatched.length) {

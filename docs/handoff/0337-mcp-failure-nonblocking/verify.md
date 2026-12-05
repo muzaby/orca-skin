@@ -13,8 +13,8 @@
 | slug | `0337-mcp-failure-nonblocking` |
 | 검증자 | Claude Code |
 | 일자 | 2026-11-30 |
-| 대상 커밋/range | r1 `dcc4ea91` · r1.2 `93e9a4d5` · r1.3 `d1494f07`(설계 `c743d50d`·`2cda1672`·`495fef97` 사이). gate는 브랜치 HEAD `197f02da`에서 실행 — 모두 PR 브랜치 해시, `origin/main` 조상 아님 |
-| 구현 전 plan 기준 | V1 `c743d50d` · V1 정정 `2cda1672` · ΔV1 `495fef97` |
+| 대상 커밋/range | r1 `02627a4b` · r1.2 `a05ebbbf` · r1.3 `6c041b91`(설계 `0ac9123e`·`0864829d`·`48d88c37` 사이). gate는 브랜치 HEAD `2a7f2cd5`에서 실행 — 모두 PR 브랜치 해시, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | V1 `0ac9123e` · V1 정정 `0864829d` · ΔV1 `48d88c37` |
 | V mode / 유효 V | 메타는 `Baseline V` / `V1` — §20 ΔV1이 실제로 적용돼 있어 유효 V는 `V1 + ΔV1`(D-5) |
 | 라운드 | 1 → 2 |
 | 상태 | RETURN_TO_PLAN |
@@ -28,8 +28,8 @@
 ## 0. 기준선 / plan 변경 확인
 
 - 구현 커밋 3개의 `plan.md` 변경은 `[구현자 기입]` 절뿐이다(헝크 시작 333·340·395·426행 — 모두 READY self-review 뒤).
-- Decision 변경: D-006 ACTIVE → OPEN(`2cda1672`, 설계 커밋) — r1.2가 0224 계약(`chatStore.agentKind.test.ts` "retains the lock after failure")과의 충돌을 드러냈다. **사용자 결정 대기 — 이 verify는 D-006을 판정하지 않는다.** AC11 보류.
-- D-007·AC13~AC17 추가(`495fef97`, 사용자 "1번으로 진행"·"그렇게 진행하라").
+- Decision 변경: D-006 ACTIVE → OPEN(`0864829d`, 설계 커밋) — r1.2가 0224 계약(`chatStore.agentKind.test.ts` "retains the lock after failure")과의 충돌을 드러냈다. **사용자 결정 대기 — 이 verify는 D-006을 판정하지 않는다.** AC11 보류.
+- D-007·AC13~AC17 추가(`48d88c37`, 사용자 "1번으로 진행"·"그렇게 진행하라").
 - 채점 기준: 현재 plan 원문. 단 AC10 "URL 변경 0회"는 AC13과 모순이라(D-5) 채점에서 뺐다.
 
 ### Plan validity
@@ -63,7 +63,7 @@
 
 ## 3. 역방향 탐색
 
-`scan-surface.sh c743d50d..d1494f07` 후보 중 0337 신규 export `claudeMcpServerOf`·`makeMcpExclusionHook`·`openCodeMcpServerOf`·`isExcludedOpenCodeTool`·`activateDraft`·`useFailedNewChatDraftKey`·`knownServers`는 모두 production 호출자가 있다(`adapter.ts:773` · `channel.ts:491` · `useChatRouteSync.ts`). 0332 변경이 같은 범위에 섞여 있어 그 후보는 0332 verify 몫이다.
+`scan-surface.sh 0ac9123e..6c041b91` 후보 중 0337 신규 export `claudeMcpServerOf`·`makeMcpExclusionHook`·`openCodeMcpServerOf`·`isExcludedOpenCodeTool`·`activateDraft`·`useFailedNewChatDraftKey`·`knownServers`는 모두 production 호출자가 있다(`adapter.ts:773` · `channel.ts:491` · `useChatRouteSync.ts`). 0332 변경이 같은 범위에 섞여 있어 그 후보는 0332 verify 몫이다.
 
 ## 4. 증거 재측정 — 고장 이력
 
@@ -115,7 +115,7 @@
 ### AC 세부와 합계
 
 - AC1~AC7 ✅(좌표 green · 자리별 변이 잡음) · AC10 ✅(대화 화면·배너 — URL 조항은 D-5) · AC13~AC17 ✅(`useChatRouteSync.test.ts` 4 · `router.draft.test.ts`) · AC12 ⚠️ 사람 실기 · AC11 보류.
-- 합계 재측정: `✅ 13 · ⚠️ 1 · ❌ 0 = 활성 14`(AC11 보류 · AC8·AC9 이관) · 커밋 `d1494f07` `Criteria-Met: 13/14` · INDEX `AC ✅13·⚠️1` — 일치. 이행 결함 D-1~D-4는 AC 동작이 아니라 §10 자리·규칙 분기의 잠금이라 AC 표를 바꾸지 않는다.
+- 합계 재측정: `✅ 13 · ⚠️ 1 · ❌ 0 = 활성 14`(AC11 보류 · AC8·AC9 이관) · 커밋 `6c041b91` `Criteria-Met: 13/14` · INDEX `AC ✅13·⚠️1` — 일치. 이행 결함 D-1~D-4는 AC 동작이 아니라 §10 자리·규칙 분기의 잠금이라 AC 표를 바꾸지 않는다.
 
 ### 현재 변경의 운영 gate
 
@@ -125,7 +125,7 @@
 | `vitest run`(필터 없음) | PASS(기준선 분리) | 1,200파일 중 실패 1 = `claude-input.cli.integration.test.ts` 8케이스, root 권한 CLI 거부 — 이 파일은 `17377100..HEAD`에서 바뀌지 않음. r1.3 보고의 `navSections.render.test.ts` 실패는 이번 실행에서 green |
 | `node --test scripts/*.test.mjs` | PASS | `# tests 1266 · # pass 1266 · # fail 0` |
 | `electron-vite build` · `smoke-hosts` · `smoke-preload` | PASS | 셋 다 exit 0 · "데이터 → 에이전트 기동 · 피어 · 창 포트 요청 · 에이전트 → 데이터 종료" · "require 는 electron 뿐 · 다리 `ooBridge` 노출(키 7)" |
-| message-bus | PASS | `dcc4ea91`·`93e9a4d5`·`d1494f07`·설계 3커밋 trailer 파싱 = 적힌 키 그대로 |
+| message-bus | PASS | `02627a4b`·`a05ebbbf`·`6c041b91`·설계 3커밋 trailer 파싱 = 적힌 키 그대로 |
 
 ## 8. 사람 실기
 
@@ -202,8 +202,8 @@
 | 항목 | 값 |
 |---|---|
 | 일자 | 2026-12-01 |
-| 대상 커밋/range | ΔV2 설계 `ad493988` · r2 구현 `d93bd427`(테스트 5파일). gate는 브랜치 HEAD `db2ac8cb`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
-| 구현 전 plan 기준 | V1 `c743d50d`·`2cda1672` · ΔV1 `495fef97` · ΔV2 `ad493988` |
+| 대상 커밋/range | ΔV2 설계 `61d75ee5` · r2 구현 `955b42bf`(테스트 5파일). gate는 브랜치 HEAD `d1b7e193`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | V1 `0ac9123e`·`0864829d` · ΔV1 `48d88c37` · ΔV2 `61d75ee5` |
 | V mode / 유효 V | `Baseline V` + `Delta V` / `V1 + ΔV1 + ΔV2`(메타 정정 확인) |
 | 라운드 | 2 → 3 |
 | 상태 | FAIL |
@@ -216,7 +216,7 @@
 
 ### 0. 기준선 / plan validity
 
-- r2 커밋 `d93bd427`의 `plan.md` 변경은 `[구현자 기입] r2` 절 추가뿐이다(헝크 1개, 522행부터 49줄). 규범 행은 `ad493988`만 바꿨다 — 기준선 성립.
+- r2 커밋 `955b42bf`의 `plan.md` 변경은 `[구현자 기입] r2` 절 추가뿐이다(헝크 1개, 522행부터 49줄). 규범 행은 `61d75ee5`만 바꿨다 — 기준선 성립.
 - ΔV2 정정 확인: 메타 `V mode`·`유효 V`가 `V1 + ΔV1 + ΔV2`로 갱신됐고, D-005 URL 조항은 AC10′로 대체(D-5 닫힘). D-008(사용자 “337 실패 잠금 유지”)이 D-006을 대체했다.
 - EP-6′ 자리 검색을 `site_census.mjs`로 다시 돌렸다 — 미분류 0 · 목록만 0(정의 줄 `:1758`·`:3451`·`:3462`는 `declaration` 참고 — 목록 범위가 본문까지 덮는다).
 - §10 좌표 실재: D-1 `excludes an OFF target still pending at the deadline` · D-2 '…mutation scope cannot be resolved (0337 EP-1 ⑦)' · ③′-b · EP-3 ③′ · AC10′·AC11′ 좌표 6개 모두 트리에 있다(`rg -n`).
@@ -264,7 +264,7 @@
 | VP-10′ (R-05 ↔ AT-05) | **PAIR_FAIL** — D-11(⑧) · BLOCKED_BY:VP-11′(⑦·⑨·⑩) | ①~⑥ red |
 | VP-09 (R-04) | NOT_REQUIRED(ΔV2) — 사람 실기 대기 | AC12 |
 
-- AC: `✅ 14 · ⚠️ 1 · ❌ 0 = 활성 15` — 커밋 `d93bd427` `Criteria-Met: 14/15` · INDEX 일치. D-10~D-13은 §10 자리·규칙 칸 항의 잠금이라 AC 동작 판정을 바꾸지 않는다.
+- AC: `✅ 14 · ⚠️ 1 · ❌ 0 = 활성 15` — 커밋 `955b42bf` `Criteria-Met: 14/15` · INDEX 일치. D-10~D-13은 §10 자리·규칙 칸 항의 잠금이라 AC 동작 판정을 바꾸지 않는다.
 
 ### 3. 현재 변경의 운영 gate
 
@@ -282,8 +282,8 @@
 
 ### 4. Repository operation checks
 
-- INDEX 대상 커밋: ΔV2 `ad493988` · r2 `d93bd427` 기입. `[구현자 기입] r2` 7필드 모두 있다(D-9 닫힘).
-- trailer: `d93bd427` → Agent·Handoff·Status·Criteria-Met·Criteria-Pending·Verified-By·Co-Authored-By·Claude-Session · `ad493988` → Agent·Handoff·Status(designed)·Co-Authored-By·Claude-Session.
+- INDEX 대상 커밋: ΔV2 `61d75ee5` · r2 `955b42bf` 기입. `[구현자 기입] r2` 7필드 모두 있다(D-9 닫힘).
+- trailer: `955b42bf` → Agent·Handoff·Status·Criteria-Met·Criteria-Pending·Verified-By·Co-Authored-By·Claude-Session · `61d75ee5` → Agent·Handoff·Status(designed)·Co-Authored-By·Claude-Session.
 - 확인 실행 임시 테스트는 원본 파일로 되돌렸다(`git status` 앱 변경 0).
 
 ### 5. Finding disposition
@@ -339,8 +339,8 @@
 | 항목 | 값 |
 |---|---|
 | 일자 | 2026-12-01 |
-| 대상 커밋/range | r3 구현 `a5e47a4d`(테스트 2파일 · production 변경 0). gate는 브랜치 HEAD `dea56074`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
-| 구현 전 plan 기준 | V1 `c743d50d`·`2cda1672` · ΔV1 `495fef97` · ΔV2 `ad493988`(이번 라운드 규범 변경 없음) |
+| 대상 커밋/range | r3 구현 `426ed4ae`(테스트 2파일 · production 변경 0). gate는 브랜치 HEAD `9ea045c7`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | V1 `0ac9123e`·`0864829d` · ΔV1 `48d88c37` · ΔV2 `61d75ee5`(이번 라운드 규범 변경 없음) |
 | V mode / 유효 V | `Baseline V` + `Delta V` / `V1 + ΔV1 + ΔV2` |
 | 라운드 | 3(PASS로 종료) |
 | 상태 | PASS |
@@ -353,8 +353,8 @@
 
 ### 0. 기준선 / plan validity
 
-- r3 커밋 `a5e47a4d`의 `plan.md` 변경은 `[구현자 기입] r3` 절 추가뿐이다(헝크 1개, 566행 뒤 48줄). 규범 행 변경 0 — 기준선 성립.
-- production 변경 0(`git diff a5e47a4d~1 HEAD -- app/src` = 테스트 2파일) → EP-6′ 자리 검색 출력이 verify 2 census(미분류 0)와 같다.
+- r3 커밋 `426ed4ae`의 `plan.md` 변경은 `[구현자 기입] r3` 절 추가뿐이다(헝크 1개, 566행 뒤 48줄). 규범 행 변경 0 — 기준선 성립.
+- production 변경 0(`git diff 426ed4ae~1 HEAD -- app/src` = 테스트 2파일) → EP-6′ 자리 검색 출력이 verify 2 census(미분류 0)와 같다.
 - D-13 좌표의 `vi.mock('zustand')`는 바인딩 훅의 React 구독만 “현재 상태를 셀렉터로 읽기”로 바꾼다. store·액션·셀렉터·`useFailedNewChatDraftKey` 본문은 production 모듈이 실행된다 — §공통 V의 “react 훅 같은 실행 환경 대체”라 ⑩ 자리는 실행 구간 안이다. N10-hook red가 그 관측이다.
 
 ### 1. 증거 재측정 — 고장 이력
@@ -388,11 +388,11 @@
 | VP-10′ (R-05 ↔ AT-05) | PASS | EP-6′ ①~⑥ red · ⑧ N8-prefix red(D-11) · ⑦⑨⑩은 VP-11′ 좌표와 같은 실행(공유 증거) |
 | VP-09 (R-04) | NOT_REQUIRED(ΔV2) — 사람 실기 대기 | AC12 |
 
-- AC: `✅ 14 · ⚠️ 1 · ❌ 0 = 활성 15` — 커밋 `a5e47a4d` `Criteria-Met: 14/15` · INDEX와 같다.
+- AC: `✅ 14 · ⚠️ 1 · ❌ 0 = 활성 15` — 커밋 `426ed4ae` `Criteria-Met: 14/15` · INDEX와 같다.
 
 ### 3. 현재 변경의 운영 gate
 
-브랜치 HEAD `dea56074`(0335 r3 포함 — 두 handoff 공용 1회, 변이 실행과 겹치지 않게 돌림).
+브랜치 HEAD `9ea045c7`(0335 r3 포함 — 두 handoff 공용 1회, 변이 실행과 겹치지 않게 돌림).
 
 | Gate | 결과 | 관측 |
 |---|---|---|
@@ -407,9 +407,9 @@
 
 ### 4. Repository operation checks
 
-- INDEX 대상 커밋: verify 2 `2b0e4491` 확인 · r3 `a5e47a4d` 기입(`git cat-file -t` commit · `origin/main` 조상 아님 — PR 브랜치 해시).
+- INDEX 대상 커밋: verify 2 `fff6e957` 확인 · r3 `426ed4ae` 기입(`git cat-file -t` commit · `origin/main` 조상 아님 — PR 브랜치 해시).
 - `[구현자 기입] r3` 7필드(설계 리뷰 · 강제 지점 전수 · 이번 라운드 수정의 잠금 · Product/UX 파생 검토 · 놓친 잠재 문제 · 구현 보고 · Review Signals) 모두 있다. 강제 지점 표 EP-6′ 10/10은 §10 자리 전부를 담는다.
-- trailer: `a5e47a4d` → Agent·Handoff·Status(implemented)·Criteria-Met(14/15)·Criteria-Pending·Verified-By(pending)·Co-Authored-By·Claude-Session — 적힌 키 그대로 파싱된다.
+- trailer: `426ed4ae` → Agent·Handoff·Status(implemented)·Criteria-Met(14/15)·Criteria-Pending·Verified-By(pending)·Co-Authored-By·Claude-Session — 적힌 키 그대로 파싱된다.
 
 ### 5. Finding disposition
 

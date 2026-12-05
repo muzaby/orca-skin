@@ -41,7 +41,7 @@
    `닫힘`은 앞 원장에서 verify가 종결을 확인함(이번에 다시 열리면 재개).
 4. 지침 크기 — 핵심 지침 5개의 바이트 합과 사례 인용 수. `--size-at <rev>`에서 잘못된 ref는 실패,
    그 시점에 파일이 없었던 경우는 `없음`으로 따로 낸다.
-5. 리뷰 판정(`--judge NNNN [--at N]`) — 그 handoff 원장의 마지막(또는 N) 회차를 직전 회차와 비교한다. 점수는 F다.
+5. 리뷰 판정(`--judge NNNN [--at N]`) — **round 63(2026-12-04)부터 handoff 절차에서 쓰지 않는다**(review 트리거는 사건 기준). 과거 원장 재계산용으로만 남긴다. 그 handoff 원장의 마지막(또는 N) 회차를 직전 회차와 비교한다. 점수는 F다.
    `필수`(exit 3): F(N) ≥ F(N−1) · 재개 ≥ 1 · `직전 기록 = 검사 완료`인 신규 ≥ 1 중 하나. 뒤의 둘은 앞 점수가 덜 센
    값이었다는 뜻이라 감소를 개선으로 읽지 않는다. `불필요`(exit 0): F(N) = 0 · 원장의 첫 회차(비교할 점수 없음) ·
    위 셋이 모두 아님. `판정 불가`(exit 1): N 또는 N−1 원장이 잘못됐거나, 앞 원장이 있는데 N−1 원장이 빠졌다.
@@ -55,6 +55,7 @@
 """
 import argparse
 import glob
+import os
 import re
 import subprocess
 import sys
@@ -115,8 +116,13 @@ class InputError(Exception):
     pass
 
 
+def globs(pattern: str) -> list:
+    """glob 결과를 슬래시 경로로 낸다 — Windows의 역슬래시 경로는 아래 정규식과 맞지 않아 원장을 못 찾는다."""
+    return [p.replace(os.sep, "/") for p in glob.glob(pattern)]
+
+
 def git(*args: str) -> str:
-    result = subprocess.run(["git", *args], capture_output=True, text=True)
+    result = subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if result.returncode != 0:
         raise InputError(f"git {' '.join(args[:3])} 실패: {result.stderr.strip()}")
     return result.stdout
@@ -185,7 +191,7 @@ def verdict_label(commits) -> str:
 def explicit_rounds(hid: str):
     """verify.md가 명시한 verify 회차의 최댓값(없으면 None)."""
     numbers = []
-    for path in glob.glob(f"docs/handoff/{hid}-*/verify.md"):
+    for path in globs(f"docs/handoff/{hid}-*/verify.md"):
         text = open(path, encoding="utf8").read()
         for pattern in ROUND_ANCHORS + FIX_ANCHORS:  # 회차 절·정정 절과 같은 패턴으로 센다
             numbers += [int(n) for n in pattern.findall(text)]
@@ -201,7 +207,7 @@ def first_verdict(text):
 def doc_verdicts(hid: str):
     """verify.md → {n: {"original": 판정|None, "fixes": [판정|None, …]}}. 회차 절이 여럿이면 판정이 나온 첫 절을 쓴다."""
     out = defaultdict(lambda: {"original": None, "fixes": []})
-    for path in glob.glob(f"docs/handoff/{hid}-*/verify.md"):
+    for path in globs(f"docs/handoff/{hid}-*/verify.md"):
         text = open(path, encoding="utf8").read()
         anchors = []
         for pattern in FIX_ANCHORS:
@@ -378,7 +384,7 @@ def parse_ledgers(path: str):
 
 
 def ledger_summary(handoff_filter=None):
-    files = [p for p in sorted(glob.glob("docs/handoff/*/verify.md"))
+    files = [p for p in sorted(globs("docs/handoff/*/verify.md"))
              if re.search(r"/(\d{4})-", p) and (not handoff_filter or re.search(r"/(\d{4})-", p).group(1) == handoff_filter)]
     per, errors, with_ledger = {}, [], 0
     for path in files:

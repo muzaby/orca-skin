@@ -223,6 +223,42 @@ it('opens and refreshes the latest turn, then reads both sides of a large search
     expect(
       await page({ kind: 'withinUnit', sessionId, openGeneration, cursor: forged })
     ).toMatchObject({ status: 'invalid' })
+    // 0331 R7-E7-4a — non-withinUnit rejects extra fields; withinUnit rejects 7 or 10 fields.
+    const earlierToken = JSON.parse(
+      Buffer.from(found.session.history.before!.cursor, 'base64url').toString()
+    )
+    const extraEarlier = Buffer.from(JSON.stringify([...earlierToken, 0])).toString('base64url')
+    expect(
+      await page({ kind: 'earlierTurn', sessionId, openGeneration, cursor: extraEarlier })
+    ).toMatchObject({ status: 'invalid' })
+    const shortUnit = Buffer.from(JSON.stringify(token.slice(0, 7))).toString('base64url')
+    expect(
+      await page({ kind: 'withinUnit', sessionId, openGeneration, cursor: shortUnit })
+    ).toMatchObject({ status: 'invalid' })
+    const longUnit = Buffer.from(JSON.stringify([...token.slice(0, 9), 'extra'])).toString(
+      'base64url'
+    )
+    expect(
+      await page({ kind: 'withinUnit', sessionId, openGeneration, cursor: longUnit })
+    ).toMatchObject({ status: 'invalid' })
+    // 0331 R7-E7-4c — a real turn start above next.turn passes floor >= lower and header(floor).turn === floor,
+    // so only floor > next.turn rejects it.
+    const turn64Start = db.historyIndex.byKey(sessionId, generation, turnKeys[63][0])!.turn
+    const aboveNext = Buffer.from(
+      JSON.stringify([...token.slice(0, 7), turn64Start, token[8]])
+    ).toString('base64url')
+    expect(
+      await page({ kind: 'withinUnit', sessionId, openGeneration, cursor: aboveNext })
+    ).toMatchObject({ status: 'invalid' })
+    // 0331 D-2a — a floor below the unit floor is forged too. Turn 0 starts at ordinal 0,
+    // so only the lower-bound check rejects it.
+    expect(token[7]).toBeGreaterThan(0)
+    const below = Buffer.from(JSON.stringify([...token.slice(0, 7), 0, token[8]])).toString(
+      'base64url'
+    )
+    expect(
+      await page({ kind: 'withinUnit', sessionId, openGeneration, cursor: below })
+    ).toMatchObject({ status: 'invalid' })
     const more = await page({ kind: 'withinUnit', sessionId, openGeneration, cursor: unit.cursor })
     expect(more.status === 'ok' && more.session.messages.at(-1)?.id).toBe(
       turnKeys[62][turnKeys[62].indexOf(batch.session.messages[0].id) - 1]
@@ -348,5 +384,78 @@ it('AC3″ resolves a republished body through the real port and AC19 prepends t
     sqlite.close()
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
+  }
+})
+
+it('EP-7 ③ converts a republished withinUnit cursor whose next turn falls below the new unit floor into earlierTurn', async () => {
+  const sqlite = new Database(':memory:')
+  sqlite.pragma('foreign_keys=ON')
+  applyMigrations(sqlite)
+  const db = new DbQueries(sqlite)
+  const index = new HistoryIndex(db)
+  const sessionId = 's-repub-unit'
+  const sender = fakeClient()
+  try {
+    db.insertSession({
+      id: sessionId,
+      backend: 'claude',
+      title: 'repub-unit',
+      projectId: null,
+      createdAt: 0
+    })
+    let splitMessageId = 0
+    sqlite.transaction(() => {
+      for (let turn = 1; turn <= 8; turn++) {
+        const count = turn === 4 ? 130 : 2
+        for (let i = 0; i < count; i++) {
+          const id = db.appendMessage({
+            sessionId,
+            role: i === 0 ? 'user' : 'assistant',
+            content: `t${turn}-m${i}`,
+            createdAt: turn
+          })
+          db.appendPart({
+            messageId: id,
+            type: 'text',
+            toolRunId: null,
+            payloadJson: JSON.stringify({ text: `t${turn}-m${i}` })
+          })
+          if (turn === 4 && i === 10) splitMessageId = id
+        }
+      }
+    })()
+    registerSessionLoadHandlers({ db, getCwd: () => '.' }, { historyIndex: index })
+    await index.prepare(sessionId)
+    const latest = (await invokeChannel(
+      CHANNELS.sessionHistoryPage,
+      { kind: 'latest', sessionId, openGeneration: 1, requestId: 1 },
+      sender
+    )) as HistoryPageReply
+    if (latest.status !== 'ok') throw Error(latest.status)
+    const unit = latest.session.history.before
+    expect(unit?.kind).toBe('withinUnit')
+    expect(latest.session.messages[0].id).toBe(`m:${splitMessageId}`)
+    // Promoting the cursor's anchor message to a user turn splits turn 4 so the 5-turn unit
+    // headed at turn 8 now starts at that message, placing the previous message below lower.
+    sqlite.prepare('UPDATE messages SET role = ? WHERE id = ?').run('user', splitMessageId)
+    await index.prepare(sessionId)
+    const next = (await invokeChannel(
+      CHANNELS.sessionHistoryPage,
+      {
+        kind: 'withinUnit',
+        sessionId,
+        openGeneration: 1,
+        requestId: 2,
+        cursor: unit!.cursor
+      },
+      sender
+    )) as HistoryPageReply
+    expect(next.status).toBe('ok')
+    if (next.status !== 'ok') throw Error(next.status)
+    expect(next.session.messages).toEqual([])
+    expect(next.session.history.before?.kind).toBe('earlierTurn')
+  } finally {
+    index.stop()
+    sqlite.close()
   }
 })

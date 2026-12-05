@@ -28,7 +28,12 @@ describe('Work response projection', () => {
     '\u00ad',
     '&nbsp;',
     '&#160; &#xA0;',
-    '&ZeroWidthSpace;'
+    '&ZeroWidthSpace;',
+    // 0331 AC2⁗ (D-039) — 줄·블록 문맥에서도 렌더 출력이 없는 메모
+    '[a]: x\r\n[b]: y',
+    '\u200b\n    &nbsp;',
+    '[a]: x\n    &nbsp;',
+    '\ufeff[a]: x'
   ])('AC2″ invisible note %j forms no note between tools', (note) => {
     const result = createWorkProjector()([
       message(begin('r'), tool, text(note), { ...tool, toolRunId: 't2' }, text('final'), end('r'))
@@ -37,15 +42,31 @@ describe('Work response projection', () => {
     expect(activity.noteCount).toBe(0)
     expect(activity.items.map((item) => item.segment.kind)).toEqual(['tools'])
   })
-  it.each(['visible note', '`&nbsp;`', '&amp;', '[ref]: https://example.com\ntext', '👍'])(
-    'AC2″ visible note %j stays a note',
-    (note) => {
-      const result = createWorkProjector()([
-        message(begin('r'), tool, text(note), { ...tool, toolRunId: 't2' }, text('final'), end('r'))
-      ])!
-      expect(result.find((node) => node.kind === 'activity')).toMatchObject({ noteCount: 1 })
-    }
-  )
+  // 0331 AC2‴ — 정의가 아닌 `[…]:` 줄은 보이는 메모다(D-3).
+  it.each([
+    'visible note',
+    '`&nbsp;`',
+    '&amp;',
+    '[ref]: https://example.com\ntext',
+    '👍',
+    '[ ]: x',
+    '[a[b]: x',
+    '[a\\]: x',
+    '[\t]: https://x',
+    `[${'a'.repeat(1000)}]: x`,
+    // 0331 AC2⁗ (D-039) — 렌더되는 줄 끝·들여쓴 코드·BOM·문단 이어짐
+    '[\r]: x',
+    '[a]: <x\ry>',
+    '\t&nbsp;',
+    '    &nbsp;',
+    '\ufeff\t&nbsp;',
+    '\u200b\n[a]: x'
+  ])('AC2″ visible note %j stays a note', (note) => {
+    const result = createWorkProjector()([
+      message(begin('r'), tool, text(note), { ...tool, toolRunId: 't2' }, text('final'), end('r'))
+    ])!
+    expect(result.find((node) => node.kind === 'activity')).toMatchObject({ noteCount: 1 })
+  })
   it('uses the indexed result for this call without iterating other turns', () => {
     const results = new Map([['t', { output: 'indexed', isError: false }]])
     const iteration = vi.spyOn(results, Symbol.iterator)

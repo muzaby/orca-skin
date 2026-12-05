@@ -252,4 +252,23 @@ describe('OpenCode production Timeline rendering', () => {
     expect(completed('[data-timeline-row="tools"]')).toHaveLength(0)
     expect(completed('[data-timeline-row="meta"]')).toHaveLength(1)
   })
+  it('AC3″ renders DeferredBody for an assistant message with a deferred body ref', () => {
+    live.text = ''
+    const deferred: Message = {
+      id: 'm-oc-deferred',
+      role: 'assistant',
+      createdAt: 20,
+      parts: [],
+      deferredBody: {
+        kind: 'parts',
+        session: 's-oc',
+        generation: 'g1',
+        message: 'm-oc-deferred',
+        bytes: 256
+      }
+    }
+    const $ = render([user, deferred])
+    expect($('[data-history-body="m-oc-deferred"]')).toHaveLength(1)
+    expect($('[data-history-body="m-oc-deferred"] svg[data-icon="spinner"]')).toHaveLength(1)
+  })
 })

@@ -1,0 +1,294 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "990482703ddf0b553035de16173a740963ac255e",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0333-global-plugin-mcp-turns/tests/claude-input.cli.integration.test.ts",
+      "target": "app/src/main/app/claude-input.cli.integration.test.ts"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "MD1-UT1",
+      "level": "UT",
+      "tests": [
+        "src/main/adapters/claude/configured-resources.test.ts",
+        "src/main/adapters/claude/input-resources.test.ts",
+        "src/main/adapters/claude/plugin-catalog.test.ts",
+        "src/main/adapters/common/extension-control.test.ts",
+        "src/main/app/data-host/data-ops.test.ts",
+        "src/main/app/managed-mcp.test.ts",
+        "src/main/features/extensions/common/mcp/store.test.ts",
+        "src/main/infra/settings-store.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "AR1-IT1",
+      "level": "IT",
+      "tests": [
+        "src/main/app/handlers/extension-catalog.test.ts",
+        "src/main/app/extension-control.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "SD1-ST1",
+      "level": "ST",
+      "tests": [
+        "src/main/adapters/claude/adapter.native-plugins.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "R1-AT1-claude",
+      "level": "AT",
+      "tests": [
+        "src/main/app/claude-input.cli.integration.test.ts"
+      ],
+      "task": "T1"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "K1",
+      "file": "src/main/adapters/common/extension-control.ts",
+      "lines": "18-22",
+      "cite": "AC4 \"같은 서버는 양쪽 cwd에 같은 명시값을 적용한다\" · §9.1 출처별 안정 키",
+      "oracle": [
+        "src/main/adapters/common/extension-control.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "P1",
+      "file": "src/main/infra/settings-store.ts",
+      "lines": "70-80",
+      "cite": "AC4 \"형제 항목·하네스와 직접 편집한 무관 키는 보존된다\"",
+      "oracle": [
+        "src/main/infra/settings-store.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "P2",
+      "file": "src/main/infra/settings-store.ts",
+      "lines": "114-127",
+      "cite": "§9.1 \"이름 변경·삭제 시 해당 출처의 선택을 함께 이동·정리한다\"",
+      "oracle": [
+        "src/main/infra/settings-store.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "P3a",
+      "file": "src/main/features/extensions/common/mcp/store.ts",
+      "lines": "239-244",
+      "cite": "§9.1 \"이름 변경·삭제 시 해당 출처의 선택을 함께 이동·정리한다\"",
+      "oracle": [
+        "src/main/features/extensions/common/mcp/store.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "P3b",
+      "file": "src/main/features/extensions/common/mcp/store.ts",
+      "lines": "266-269",
+      "cite": "§9.1 \"이름 변경·삭제 시 해당 출처의 선택을 함께 이동·정리한다\"",
+      "oracle": [
+        "src/main/features/extensions/common/mcp/store.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "C1",
+      "file": "src/main/app/handlers/extension-catalog.ts",
+      "lines": "24-31",
+      "cite": "AC7 \"설정 발견·실패를 연결 성공으로 표시하지 않는다\" · AC4 \"미지정 항목은 기존 기본값을 따른다\"",
+      "oracle": [
+        "src/main/app/handlers/extension-catalog.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "C2",
+      "file": "src/main/app/handlers/extension-catalog.ts",
+      "lines": "96-110",
+      "cite": "AC7 \"조작으로 저장·SDK 변경 0회다\"",
+      "oracle": [
+        "src/main/app/handlers/extension-catalog.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "C3",
+      "file": "src/main/app/handlers/extension-catalog.ts",
+      "lines": "84-88",
+      "cite": "AC4 \"재시작 후 기능 재현과 실제 저장 바이트가 일치한다\"",
+      "oracle": [
+        "src/main/app/handlers/extension-catalog.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "C4",
+      "file": "src/main/app/data-host/data-ops.ts",
+      "lines": "180-192",
+      "cite": "AC7 \"직접 IPC … 조작으로 저장·SDK 변경 0회다\"",
+      "oracle": [
+        "src/main/app/data-host/data-ops.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "C5a",
+      "file": "src/main/app/managed-mcp.ts",
+      "lines": "50-76",
+      "cite": "AC7 \"설치만 발견한 경우와 선택 ON·실제 실패 … 연결 성공으로 표시하지 않는다\" · D5",
+      "oracle": [
+        "src/main/app/managed-mcp.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "C5b",
+      "file": "src/main/app/managed-mcp.ts",
+      "lines": "78-82",
+      "cite": "AC4 \"미지정 항목은 기존 기본값을 따른다\" — 사용자 MCP 선택 기본값",
+      "oracle": [
+        "src/main/app/managed-mcp.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "A1",
+      "file": "src/main/adapters/claude/input-resources.ts",
+      "lines": "36-47",
+      "cite": "AC1 \"둘째는 스키마 부재\" · AC4 \"미지정 항목은 기존 기본값을 따른다\" · D11",
+      "oracle": [
+        "src/main/adapters/claude/input-resources.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "A2",
+      "file": "src/main/adapters/claude/input-resources.ts",
+      "lines": "48-61",
+      "cite": "AC1 \"첫째·셋째 요청의 스키마와 호출 결과\" · AC4 \"미지정 항목은 기존 기본값\"",
+      "oracle": [
+        "src/main/adapters/claude/input-resources.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "A3",
+      "file": "src/main/adapters/claude/input-resources.ts",
+      "lines": "62-84",
+      "cite": "AC5 \"부모 OFF 동안에는 자식의 명령·도구를 실행할 수 없다\" · AC1",
+      "oracle": [
+        "src/main/adapters/claude/input-resources.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "A4",
+      "file": "src/main/adapters/claude/input-resources.ts",
+      "lines": "85-95",
+      "cite": "AC1 \"둘째는 스키마 부재\" — 선택 변경이 새 SDK 옵션(재시작)으로 이어진다",
+      "oracle": [
+        "src/main/adapters/claude/input-resources.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "A5a",
+      "file": "src/main/adapters/claude/adapter.ts",
+      "lines": "474-478",
+      "cite": "AC5 \"OFF에서는 명령 목록·모델 안내·훅·번들 도구가 함께 사라진다\"",
+      "oracle": [
+        "src/main/adapters/claude/adapter.native-plugins.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "A5b",
+      "file": "src/main/adapters/claude/configured-resources.ts",
+      "lines": "82-87",
+      "cite": "D1 \"같은 하네스·같은 항목의 명시 선택이 cwd의 ON/OFF 기본값보다 우선한다\"",
+      "oracle": [
+        "src/main/adapters/claude/configured-resources.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "A6",
+      "file": "src/main/adapters/claude/plugin-catalog.ts",
+      "lines": "348-361",
+      "cite": "AC5 \"OFF에서는 명령 목록 … 함께 사라진다\"",
+      "oracle": [
+        "src/main/adapters/claude/plugin-catalog.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "A7",
+      "file": "src/main/adapters/claude/adapter.ts",
+      "lines": "576-579",
+      "cite": "AC9·D2 \"입력을 SDK에 넘기기 직전 최신 선택을 확인한다\"",
+      "oracle": [
+        "src/main/adapters/claude/adapter.native-plugins.test.ts"
+      ],
+      "task": "T1"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "V4",
+      "file": "src/main/adapters/claude/input-resources.ts",
+      "old": "if (enabled === false) servers.delete(id)",
+      "new": "if (!enabled) servers.delete(id)",
+      "oracle": [
+        "src/main/adapters/claude/input-resources.test.ts"
+      ],
+      "reason": "verify 2 V4 — 미지정 내장을 OFF로 취급(AC4)",
+      "task": "T1"
+    },
+    {
+      "id": "A1-swap-kind",
+      "file": "src/main/adapters/claude/input-resources.ts",
+      "old": "managedChoiceKey('builtin', plugin.identity.sourceId)",
+      "new": "managedChoiceKey('user', plugin.identity.sourceId)",
+      "oracle": [
+        "src/main/adapters/claude/input-resources.test.ts"
+      ],
+      "reason": "형제 슬롯 맞바꿈 — 내장 선택을 사용자 키로 읽음(AC4)",
+      "task": "T1"
+    },
+    {
+      "id": "A2-swap-kind",
+      "file": "src/main/adapters/claude/input-resources.ts",
+      "old": "const selected = choices[managedChoiceKey('user', id)]",
+      "new": "const selected = choices[managedChoiceKey('builtin', id)]",
+      "oracle": [
+        "src/main/adapters/claude/input-resources.test.ts"
+      ],
+      "reason": "형제 슬롯 맞바꿈 — 사용자 선택을 내장 키로 읽음(AC4)",
+      "task": "T1"
+    }
+  ],
+  "equivalents": [
+    {
+      "mutant": "TM-input-resources.ts:51-nullish4",
+      "reason": "A2 `managed?.users ?? {}`의 `{}`는 도달 불가 — `:48` 루프 본문은 managed가 있을 때만 돌고(없으면 반복 대상 `{}`) ManagedMcpSnapshot.users는 필수(adapters/common/managed-mcp.ts:23), 생산 지점이 모두 객체를 넣는다(managed-source.ts:24·37·70·80 · remote-tools.ts:116·289·327). 항은 타입용 — 변이는 tsc TS2345. 형제 nullish1~3 red. plan §19-E"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "0333 — Claude·공통 선택(OpenCode 측은 0339)",
+      "budgetSeconds": 600
+    }
+  ]
+}

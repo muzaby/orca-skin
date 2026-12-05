@@ -102,6 +102,26 @@ describe('plugin catalog list', () => {
       }))
     })
     expect(rows(mcp)).toEqual(['active', 'inactive', 'claude:docs', 'opencode:docs'])
+    // 0333 §9.1 — an Orcinus orca row from the harness catalog is not repeated as a native row.
+    const managed = render({
+      tab: 'mcp',
+      nativeMcp: [
+        {
+          backend: 'opencode',
+          resource: {
+            id: 'managed:user:active',
+            name: 'active',
+            kind: 'mcp',
+            status: 'configured',
+            enabled: true,
+            canToggle: true,
+            origin: 'orcinus-orca',
+            managedSource: { kind: 'user', sourceId: 'active' }
+          }
+        }
+      ]
+    })
+    expect(rows(managed)).toEqual(['active', 'inactive'])
     expect(mcp).toContain('Claude')
     expect(mcp).toContain('OpenCode')
     expect(mcp).toContain('Orcinus orca')

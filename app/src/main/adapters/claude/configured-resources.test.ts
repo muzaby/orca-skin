@@ -31,6 +31,16 @@ afterEach(async () => {
 })
 
 describe('configured Claude resources', () => {
+  it('keeps a managed-scope plugin fixed even when the SDK name resolves (0333 §8)', async () => {
+    const corp = join(temp, 'managed-plugin')
+    await json(join(corp, '.claude-plugin/plugin.json'), { name: 'corp' })
+    await json(join(paths.root, 'plugins/installed_plugins.json'), {
+      plugins: { 'corp@market': [{ scope: 'managed', installPath: corp }] }
+    })
+    const resources = await globalClaudeResources(paths)
+    expect(resources).toEqual([expect.objectContaining({ name: 'corp@market', canToggle: false })])
+  })
+
   it('reads global defaults without project plugin installs or project MCP switches', async () => {
     const plugin = join(temp, 'global-plugin')
     const projectPlugin = join(temp, 'project-plugin')

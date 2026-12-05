@@ -380,3 +380,19 @@ describe('Claude settings read policy at every catalog reader site', () => {
     }
   )
 })
+
+it('applies Orcinus orca plugin choices in configuredClaudeCommands (0333 E7 A6)', async () => {
+  const path = plugin('bundle')
+  write(join(root, 'settings.json'), { enabledPlugins: { 'bundle@market': true } })
+  write(join(root, 'plugins/installed_plugins.json'), {
+    plugins: { 'bundle@market': [{ scope: 'user', installPath: path }] }
+  })
+  vi.stubEnv('CLAUDE_CONFIG_DIR', root)
+  expect(
+    (await configuredClaudeCommands(cwd, { 'plugin:bundle@market': false })).map((c) => c.name)
+  ).toEqual([])
+  write(join(root, 'settings.json'), { enabledPlugins: { 'bundle@market': false } })
+  expect(
+    (await configuredClaudeCommands(cwd, { 'plugin:bundle@market': true })).map((c) => c.name)
+  ).toEqual(['bundle:bundle'])
+})

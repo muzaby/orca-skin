@@ -9,6 +9,7 @@ vi.mock('./file', () => ({
   readMcpFile: (...args: unknown[]) => readMcpFile(...args),
   writeMcpFile: (...args: unknown[]) => writeMcpFile(...args)
 }))
+vi.mock('electron-store', () => ({ default: class MockElectronStore {} }))
 vi.mock('../../../../infra/config/secret-store', () => ({
   SecretStore: class {
     has(): boolean {
@@ -27,7 +28,7 @@ vi.mock('../../../../infra/config/secret-store', () => ({
 }))
 
 import { McpStore } from './store'
-import type { SettingsStore } from '../../../../infra/settings-store'
+import { SettingsStore } from '../../../../infra/settings-store'
 import { memorySecrets } from '../../../../infra/config/memory-secrets.testfixture'
 
 const baseSettings = {
@@ -155,5 +156,57 @@ describe('McpStore 비밀 경로 (0324 EP-18)', () => {
     expect(map.get('SHARED_AUTH')).toBe('shared-token')
     await store.remove('b')
     expect(map.has('SHARED_AUTH')).toBe(false)
+  })
+})
+
+describe('McpStore 선택 이전·정리 (0333 E7 P3)', () => {
+  beforeEach(() => {
+    readMcpFile.mockReset()
+    writeMcpFile.mockReset()
+    readMcpFile.mockReturnValue({ mcpServers: {} })
+  })
+
+  it('이름이 바뀐 수정만 선택을 옮기고 같은 이름 수정은 유지하며 삭제는 제거한다', async () => {
+    const backend = { store: {} as Record<string, unknown> }
+    const settings = new SettingsStore('1.0.0', backend)
+    const store = new McpStore(settings, memorySecrets())
+    await store.add({ name: 'alpha', transport: 'http', url: 'https://alpha.test' })
+    await store.add({ name: 'beta', transport: 'http', url: 'https://beta.test' })
+    settings.setNativeExtensionChoice('claude', 'managed:user:alpha', false)
+    settings.setNativeExtensionChoice('claude', 'managed:user:beta', true)
+    settings.setNativeExtensionChoice('claude', 'managed:builtin:alpha', true)
+    settings.setNativeExtensionChoice('opencode', 'managed:user:alpha', true)
+    const revBeforeSameName = settings.getAll().nativeExtensionRevision
+
+    // Same-name update must not pass movedChoice (which would delete or bump revision).
+    await store.update({ id: 'alpha', name: 'alpha', url: 'https://alpha-v2.test' })
+    expect(settings.getAll().nativeExtensionChoices).toEqual({
+      claude: {
+        'managed:user:alpha': false,
+        'managed:user:beta': true,
+        'managed:builtin:alpha': true
+      },
+      opencode: { 'managed:user:alpha': true }
+    })
+    expect(settings.getAll().nativeExtensionRevision).toBe(revBeforeSameName)
+
+    // Rename moves only managed:user:alpha -> managed:user:alpha-renamed across harnesses.
+    await store.update({ id: 'alpha', name: 'alpha-renamed', url: 'https://alpha-v3.test' })
+    expect(settings.getAll().nativeExtensionChoices).toEqual({
+      claude: {
+        'managed:user:alpha-renamed': false,
+        'managed:user:beta': true,
+        'managed:builtin:alpha': true
+      },
+      opencode: { 'managed:user:alpha-renamed': true }
+    })
+    expect(settings.getAll().nativeExtensionRevision).toBe((revBeforeSameName ?? 0) + 1)
+
+    // Remove deletes only managed:user:alpha-renamed, keeping siblings and builtin.
+    await store.remove('alpha-renamed')
+    expect(settings.getAll().nativeExtensionChoices).toEqual({
+      claude: { 'managed:user:beta': true, 'managed:builtin:alpha': true },
+      opencode: {}
+    })
   })
 })

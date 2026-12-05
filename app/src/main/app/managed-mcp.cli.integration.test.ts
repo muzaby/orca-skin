@@ -1,5 +1,4 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { SSEServerTransport } from '@modelcontextprotocol/sdk/server/sse.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { spawn, type ChildProcess, type SpawnOptions } from 'node:child_process'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
@@ -50,7 +49,6 @@ it.skipIf(!executable)('advertises and calls managed MCP through the supported C
   const diagnostics: string[] = []
   const called: string[] = []
   const servers = new Set<McpServer>()
-  const sse = new Map<string, SSEServerTransport>()
   const serverFor = (kind: string): McpServer => {
     const server = new McpServer({ name: `fixture-${kind}`, version: '1' })
     server.registerTool(
@@ -66,27 +64,9 @@ it.skipIf(!executable)('advertises and calls managed MCP through the supported C
   }
   const http = createServer((request, response) => {
     void (async () => {
-      if (request.url?.startsWith('/sse')) {
-        expect(request.headers['x-secret']).toBe('sse-secret')
-        const transport = new SSEServerTransport('/messages', response)
-        sse.set(transport.sessionId, transport)
-        await serverFor('sse').connect(transport)
-        return
-      }
-      if (request.url?.startsWith('/messages')) {
-        const transport = sse.get(
-          new URL(request.url, 'http://localhost').searchParams.get('sessionId')!
-        )
-        if (!transport) {
-          response.writeHead(404)
-          response.end()
-          return
-        }
-        await transport.handlePostMessage(request, response)
-        return
-      }
-      if (['/http', '/G', '/P', '/late'].includes(request.url ?? '')) {
+      if (['/http', '/ctl', '/G', '/P', '/late'].includes(request.url ?? '')) {
         if (request.url === '/http') expect(request.headers['x-secret']).toBe('http-secret')
+        if (request.url === '/ctl') expect(request.headers['x-secret']).toBe('ctl-secret')
         const server = serverFor(request.url!.slice(1))
         const transport = new StreamableHTTPServerTransport({
           sessionIdGenerator: undefined,
@@ -112,7 +92,7 @@ it.skipIf(!executable)('advertises and calls managed MCP through the supported C
         'docs_lookup',
         managedMcpAlias('user', 'http') + '_lookup',
         managedMcpAlias('builtin', 'jira') + '_jira_getIssue',
-        managedMcpAlias('user', 'sse') + '_lookup',
+        managedMcpAlias('user', 'ctl') + '_lookup',
         managedMcpAlias('user', 'late') + '_lookup',
         managedMcpAlias('builtin', 'late-jira') + '_jira_getIssue'
       ]
@@ -192,7 +172,8 @@ await server.connect(new StdioServerTransport());`
   const users: OoMcpConfig = {
     stdio: { command: process.execPath, args: [script], env: { DISTINCT: 'stdio-secret' } },
     http: { type: 'http', url: `${base}/http`, headers: { 'X-Secret': 'http-secret' } },
-    sse: { type: 'sse', url: `${base}/sse`, headers: { 'X-Secret': 'sse-secret' } }
+    // SSE 방식 MCP는 지원하지 않는다(0333 D8 · 0338). 명시 ON 대조군은 Streamable HTTP 서버다.
+    ctl: { type: 'http', url: `${base}/ctl`, headers: { 'X-Secret': 'ctl-secret' } }
   }
   const authFor = (authId: string, origin: string, body: unknown): PluginAuth => ({
     authId,
@@ -249,7 +230,7 @@ await server.connect(new StdioServerTransport());`
     { enabledConfig: () => users, resolver: () => () => undefined },
     bindings
   )
-  const choices: Record<string, boolean> = { 'managed:user:sse': true }
+  const choices: Record<string, boolean> = { 'managed:user:ctl': true }
   const env = {
     HOME: home,
     USERPROFILE: home,
@@ -403,7 +384,7 @@ await server.connect(new StdioServerTransport());`
           if (batch.events.some((event) => event.type === 'turn.ended')) {
             const live = await turn.nativeResources?.()
             expect(live?.items.filter((item) => item.origin === 'orcinus-orca')).toHaveLength(6)
-            expect(JSON.stringify(live)).not.toMatch(/stdio-secret|http-secret|sse-secret|Bearer /)
+            expect(JSON.stringify(live)).not.toMatch(/stdio-secret|http-secret|ctl-secret|Bearer /)
             break
           }
         }
@@ -430,12 +411,12 @@ await server.connect(new StdioServerTransport());`
           expect.arrayContaining([{ reply: 'reject', status: 200 }])
         )
       } else {
-        for (const kind of ['stdio', 'http', 'sse'])
+        for (const kind of ['stdio', 'http', 'ctl'])
           expect(results).toContain(`${kind}:cli-sentinel`)
         expect(results).toContain('wiki-sentinel')
         expect(results).toContain('jira-sentinel')
         expect(results).toContain('cacheAsOf')
-        expect(called).toEqual(expect.arrayContaining(['wiki', 'jira', 'http', 'sse']))
+        expect(called).toEqual(expect.arrayContaining(['wiki', 'jira', 'http', 'ctl']))
       }
       expect(
         modelRequests
@@ -444,7 +425,7 @@ await server.connect(new StdioServerTransport());`
       ).toBe(true)
       expect(children).toHaveLength(1)
       expect(JSON.stringify(children[0].spawnargs)).not.toMatch(
-        /stdio-secret|http-secret|sse-secret|Bearer /
+        /stdio-secret|http-secret|ctl-secret|Bearer /
       )
       turn.close()
       turn = undefined
@@ -581,7 +562,7 @@ await server.connect(new StdioServerTransport());`
       for (const name of ids) expect(names.includes(name)).toBe(enabled)
       for (const target of ['G', 'http', 'jira'])
         expect(called.slice(callsBefore).includes(target)).toBe(enabled)
-      expect(called.slice(callsBefore)).toContain('sse')
+      expect(called.slice(callsBefore)).toContain('ctl')
       expect(called.slice(callsBefore).includes('late')).toBe(index > 0)
       expect(called.slice(callsBefore).includes('late-jira')).toBe(index === 2)
       sdkPaths

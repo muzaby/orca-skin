@@ -6,8 +6,8 @@
 
 | 항목 | 값 |
 |---|---|
-| 대상 커밋/range | `642017c..dc6f69a` (ΔV1 설계 → r2). PR 브랜치 해시 — `main` 미병합 |
-| 구현 전 plan 기준 | `642017c` (V1 rev 5 + ΔV1). r2 커밋의 plan 변경은 메타 `다음 주체` 상태 줄과 `[구현자 기입]`뿐 — Decision·AC·§10 변경 0 |
+| 대상 커밋/range | `fb39097..498cc3d` (ΔV1 설계 → r2). PR 브랜치 해시 — `main` 미병합 |
+| 구현 전 plan 기준 | `fb39097` (V1 rev 5 + ΔV1). r2 커밋의 plan 변경은 메타 `다음 주체` 상태 줄과 `[구현자 기입]`뿐 — Decision·AC·§10 변경 0 |
 | 라운드 / 확장 창 | 2 / verify 2회째 — 창 안(마지막) |
 | 독립 축(⑥) | 2축 · 시도 2 · 잡음 2 — J4 `useMountedRows` 키를 인덱스로(가상 행 마운트 알림 축 · verify 1은 virtualizer 키만 변이) · J5 세션 키에 묶인 첨부 비움 재도입(구현자의 D013-session-reset은 렌더마다 비우는 넓은 변이라 자리를 특정하지 않음) |
 | 열거 sweep(⑦) | 범위: r2 diff가 닿은 항목 + ΔV1이 새로 열거한 항목(F1·F2·F6 · EP2 ⑥ 세션 분기 · AC15 · VL ③ 좌표) + verify 1 실패·잔여. 구현자 명세 76 + verify 1 실패 재실행 9 + 독립 2 = 87, 기대 일치 87. **남긴 전수 잔여: 0** |
@@ -50,7 +50,7 @@
 
 AC 합계: ✅ 16 · ⚠️ 0 · ❌ 0 = 16(ΔV1에서 AC15 추가로 분모 15→16). AC4·AC6·AC12의 직접 oracle은 vitest(`queries.test`·`scheduled-task-queries`·`SearchModal`·`RunHistoryPanel.interaction`·`measure-stage-d.test.mjs`)이고, 구현자의 `--host` 측정 결과표는 증거 기록이다 — 이 환경에서 그 재생은 못 했다(§9).
 
-### 9. 게이트 재실행 (`dc6f69a`)
+### 9. 게이트 재실행 (`498cc3d`)
 
 | Gate | 결과 |
 |---|---|
@@ -62,7 +62,7 @@ AC 합계: ✅ 16 · ⚠️ 0 · ❌ 0 = 16(ΔV1에서 AC15 추가로 분모 15�
 
 ### 11. Repository checks
 
-`dc6f69a` trailer 파싱(`Agent: codex`·`Status: implemented`·`Criteria-Met: 16/16`·`Verified-By: pending`) · `[구현자 기입]` r2 일곱 필드 존재(강제 지점과 V-pair 자기확인을 한 절로 합침) · INDEX 갱신 전 `impl/IMPL_DONE`·다음 주체 Claude 일치.
+`498cc3d` trailer 파싱(`Agent: codex`·`Status: implemented`·`Criteria-Met: 16/16`·`Verified-By: pending`) · `[구현자 기입]` r2 일곱 필드 존재(강제 지점과 V-pair 자기확인을 한 절로 합침) · INDEX 갱신 전 `impl/IMPL_DONE`·다음 주체 Claude 일치.
 
 ### Review Signals — 사실만
 
@@ -82,8 +82,8 @@ AC 합계: ✅ 16 · ⚠️ 0 · ❌ 0 = 16(ΔV1에서 AC15 추가로 분모 15�
 | slug | `0328-composer-panels-lists-shell` |
 | 검증자 | Claude Code (설계자 = 검증자 — plan validity는 자기 설계 감사다) |
 | 일자 | 2026-11-24 |
-| 대상 커밋/range | `7663064..d46d574` (r1.2 `feaf977` · r1.3 `ce87af7`·`d46d574`) + r1 `bca580a`(rev 5 이전). 전부 PR 브랜치 해시 — `main` 미병합 |
-| 구현 전 plan 기준 | `7663064` (V1 rev 5). r1 `bca580a`는 rev 4 `e673ef2` 위 — rev 5는 r1의 PLAN_GAP 정정이다 |
+| 대상 커밋/range | `2037873..be157f3` (r1.2 `a680ee0` · r1.3 `3cc81c7`·`be157f3`) + r1 `ba68036`(rev 5 이전). 전부 PR 브랜치 해시 — `main` 미병합 |
+| 구현 전 plan 기준 | `2037873` (V1 rev 5). r1 `ba68036`는 rev 4 `530b40d` 위 — rev 5는 r1의 PLAN_GAP 정정이다 |
 | V mode / 유효 V | Baseline V: V1 rev 5 |
 | 라운드 | 1 → 2 |
 | 상태 | RETURN_TO_PLAN |
@@ -97,7 +97,7 @@ AC 합계: ✅ 16 · ⚠️ 0 · ❌ 0 = 16(ΔV1에서 AC15 추가로 분모 15�
 
 | 검사 | 관측 |
 |---|---|
-| 구현 커밋의 plan 변경 | `git diff 7663064 HEAD -- plan.md`에서 설계자 영역은 메타 `다음 주체` 한 줄만 바뀌었다(상태 사본). Decision·AC·§10 변경 0 |
+| 구현 커밋의 plan 변경 | `git diff 2037873 HEAD -- plan.md`에서 설계자 영역은 메타 `다음 주체` 한 줄만 바뀌었다(상태 사본). Decision·AC·§10 변경 0 |
 | 확장 창 | verify 1회째 — 확장 후보는 `PLAN_GAP` |
 
 ### Plan validity
@@ -116,7 +116,7 @@ AC 합계: ✅ 16 · ⚠️ 0 · ❌ 0 = 16(ΔV1에서 AC15 추가로 분모 15�
 |---|---|---|
 | D-009 | 썸네일 대기 없이 원본 송신, 준비된 미리보기만 | `ComposerInputController.submit` → `attachmentSnapshot()` → `submitComposerInput`(await 없음, `composerSubmit.ts:36-45`) → `onSend`. 일치 |
 | D-010 | 레인·픽셀 검사·base64 복제 | `useAttachments.prepareThumbnail` → `computeClient().request({kind:'imageThumb'}, background, cacheable:false)` → `image` 레인 → `imageThumbnail`(헤더 검사 뒤 decode). R-W 판정으로 `image` 레인. 일치 |
-| D-004a | data→창 폴더 통지 | `handlers/files.ts` observation → `folder-observations.ts` → `sender.send(filesFolderChanged)` → `useMentionAutocomplete` refresh. Windows는 메뉴가 열린 동안 경로 ID를 1초마다 stat한다(`d46d574`) — `files.list` 재조회가 아니고 변화 없으면 IPC 0이라 D-004a와 충돌하지 않는다 |
+| D-004a | data→창 폴더 통지 | `handlers/files.ts` observation → `folder-observations.ts` → `sender.send(filesFolderChanged)` → `useMentionAutocomplete` refresh. Windows는 메뉴가 열린 동안 경로 ID를 1초마다 stat한다(`be157f3`) — `files.list` 재조회가 아니고 변화 없으면 IPC 0이라 D-004a와 충돌하지 않는다 |
 | D-011 | 본문/오버레이 ref 분리 · VL | `usePlanCommentGeometry`·`VirtualCatalogList`·`SidebarRows`·`InstallLog`. 행 키 자리는 §4 V-V2 |
 | D-002 | 전송 스냅숏 원본·순서·최근 편집 보존 | 송신 스냅숏은 보존. 세션 전환 시 첨부만 사라짐(§2 F-4) |
 
@@ -168,7 +168,7 @@ AC 합계: ✅ 16 · ⚠️ 0 · ❌ 0 = 16(ΔV1에서 AC15 추가로 분모 15�
 
 ✅ 11 (AC1·2a·2b·3·5·7~12) · ⚠️ 2 (AC4·AC6 — `--host` 재생 미실행) · ❌ 2 (AC13 — V-I8, §14 “칩 표시에도 원본 data URL을 img로 주지 않아 예산 우회를 막는다” · AC14 — V-V2) = 15. 구현자 `Criteria-Met: 15/15`와 다르다.
 
-## 9. 게이트 재실행 (`d46d574` 트리)
+## 9. 게이트 재실행 (`be157f3` 트리)
 
 | Gate | 결과 |
 |---|---|
@@ -184,7 +184,7 @@ AC 합계: ✅ 16 · ⚠️ 0 · ❌ 0 = 16(ΔV1에서 AC15 추가로 분모 15�
 
 | 검사 | 관측 |
 |---|---|
-| trailer | `bca580a`·`feaf977`·`ce87af7`·`d46d574` 모두 `Agent: codex`·`Status`·`Criteria-*`·`Verified-By: pending` 파싱 |
+| trailer | `ba68036`·`a680ee0`·`3cc81c7`·`be157f3` 모두 `Agent: codex`·`Status`·`Criteria-*`·`Verified-By: pending` 파싱 |
 | `[구현자 기입]` 일곱 필드 | r1.3 일곱 필드 존재 |
 | INDEX | 갱신 전 `impl/IMPL_DONE`·다음 주체 Claude — 실제와 일치. 이번 verify 커밋에서 `verify/RETURN_TO_PLAN`·라운드 2·다음 주체 Claude로 바꾼다 |
 | 대상 커밋 좌표 | 전부 PR 브랜치 해시(`git cat-file -t` commit · `origin/main` 조상 아님) — `main` 병합 뒤 교정 |

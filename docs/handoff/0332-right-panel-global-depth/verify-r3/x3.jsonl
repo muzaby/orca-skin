@@ -1,0 +1,1 @@
+{"id": "X-3b", "file": "src/renderer/src/features/chat/store/rightPanelStore.ts", "old": "commit(stack.slice(0, -1), 'back', stack.at(-1)?.origin, stack.at(-1)?.fallbackOrigin)", "new": "commit(stack.slice(0, -1), 'back', stack.at(-1)?.origin)", "oracle": "./node_modules/.bin/vitest run src/renderer"}

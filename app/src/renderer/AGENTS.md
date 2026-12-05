@@ -85,4 +85,4 @@ shared/       → shared 내부만                  (범용 atom. 도메인 로�
 
 - reducer · 순수 변환기 · 파생 셀렉터는 단위 테스트와 함께 작성한다.
 - UI 자체는 시각 검증으로 갈음한다(자동화된 시각 회귀 없음).
-- 게이트: `cd app && npm run lint && npm run typecheck` (ABI 중립 — `../../AGENTS.md` §better-sqlite3 ABI).
+- 게이트: `cd app && npm run lint && npm run typecheck` (ABI 중립 — `../../AGENTS.md` §better-sqlite3 ABI). handoff 작업이면 IMPL_DONE 전에 handoff 게이트(`gate.mjs`)도 돌린다 — [`../../../docs/handoff/AGENTS.md`](../../../docs/handoff/AGENTS.md) §게이트와 훅.

@@ -13,8 +13,8 @@
 | slug | `0335-compositor-scroll` |
 | 검증자 | Claude Code |
 | 일자 | 2026-11-30 |
-| 대상 커밋/range | `17377100..197f02da`의 0335 커밋 42개(설계 18 · 구현 24, `git log … \| grep 0335` 기준 — 주요 구현 r1 `9ab6b2dc`~`7dd375a5` · r1.2 `5114c338`·`25ddb75c` · r1.3 `71a426f6` · r1.4 `197f02da`). 같은 범위에 0332·0336·0337 커밋이 섞여 있다. 모두 PR 브랜치 해시, `origin/main` 조상 아님 |
-| 구현 전 plan 기준 | V1 `7074a645` · ΔV1 `ed0dc39a` · ΔV2 `9d731c40` · ΔV3 `9efbbff3` · ΔV4 `a8b09499` · ΔV5 `005b5feb` · ΔV6 `4a6fc4dd`·`b5a59b35` · ΔV6.2~6.6 `23ffb612`·`a0b01c6c`·`6396cfe0`·`6a1c632a`·`d3516ee6` · ΔV7 `e5f6af9e` · ΔV8 `92ab54db`·`273e2c5e` |
+| 대상 커밋/range | `17377100..2a7f2cd5`의 0335 커밋 42개(설계 18 · 구현 24, `git log … \| grep 0335` 기준 — 주요 구현 r1 `eb78615e`~`098642f5` · r1.2 `a5417c8a`·`bc7bff8e` · r1.3 `df2d1b4d` · r1.4 `2a7f2cd5`). 같은 범위에 0332·0336·0337 커밋이 섞여 있다. 모두 PR 브랜치 해시, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | V1 `11a49a9c` · ΔV1 `97985425` · ΔV2 `ee743921` · ΔV3 `896cbfdc` · ΔV4 `93fc71cc` · ΔV5 `bd00782d` · ΔV6 `0f3908b6`·`120d0557` · ΔV6.2~6.6 `c41b4a2c`·`70095933`·`1eb82811`·`85dc3880`·`083ecfc8` · ΔV7 `c20142fe` · ΔV8 `47d5f5a9`·`a37c9353` |
 | V mode / 유효 V | `Baseline V1 + ΔV1 … ΔV8`(메타는 `V1 + ΔV1`에 멈춰 있다 — D-8) |
 | 라운드 | 1 → 2 |
 | 상태 | RETURN_TO_PLAN |
@@ -27,7 +27,7 @@
 
 ## 0. 기준선 / plan 변경 확인
 
-- 설계(`Status: designed`)와 구현 커밋이 갈려 있어 기준선이 성립한다. 구현 커밋의 plan 변경은 `[구현자 기입]`·메타 상태뿐인지 표본 확인(`1ecc6d93`·`5a9244af`·`197f02da` — 보고 절 추가).
+- 설계(`Status: designed`)와 구현 커밋이 갈려 있어 기준선이 성립한다. 구현 커밋의 plan 변경은 `[구현자 기입]`·메타 상태뿐인지 표본 확인(`4acc43cc`·`32f8b9e3`·`2a7f2cd5` — 보고 절 추가).
 - Decision 변경은 모두 사용자 결정(D-016 갱신·D-018~D-022·D-028·D-031~D-035) 또는 현재 결함 정정(D-029·D-030)이다.
 - 채점 기준: 현재 plan 원문(AC1′·AC2′·AC6′·AC7′·AC8′·AC16′·AC17′ 등 CHANGED 반영).
 
@@ -64,7 +64,7 @@
 ## 3. 역방향 탐색
 
 - `shared/ui/paging/` export 4종은 production 소비자 2(`VirtualCatalogList.tsx:35` · `SidebarRows.tsx:36`)가 있다. `PageSource.async`·`before` 방향은 소비자 0 — §25-F 선언 경계("비동기 원천의 실제 IPC 소비자는 없다 · `before`는 단위로만").
-- 판정 도구가 남긴 git worktree `…/32593559-…/scratchpad/base`(`ed0dc39a`)는 이번 실행이 아니라 앞 세션 잔여다(도구는 `finally`에서 지운다 — `check-indicator-look.mjs:126-131`). 이번 검증은 건드리지 않았다.
+- 판정 도구가 남긴 git worktree `…/32593559-…/scratchpad/base`(`97985425`)는 이번 실행이 아니라 앞 세션 잔여다(도구는 `finally`에서 지운다 — `check-indicator-look.mjs:126-131`). 이번 검증은 건드리지 않았다.
 
 ## 4. 증거 재측정 — 고장 이력
 
@@ -115,7 +115,7 @@
 ### AC 세부와 합계
 
 - 이번 관측: ✅ AC1′·AC2′·AC3·AC4·AC5·AC6′(관측 값)·AC7′·AC8′·AC10·AC12·AC16′·AC18·AC19·AC21 = 14 · ❌ AC17′(1회 red · 스피너 미관측) · ⚠️ AC11(단위만) · AC14(사람) · AC15(이번엔 이력·선택만 — 스트리밍·Git 기준선 실패는 INDEX 후보 행) · 미재측정 AC13.
-- 합계 재측정: `✅ 14 · ⚠️ 3 · ❌ 1 · 미재측정 1 = 19` · 자기보고 `✅16 · ⚠️3` · 커밋 `197f02da` `Criteria-Met: 16/19` · INDEX 비고 `✅16·⚠️3` — **갈림**: AC17′(❌, D-1·D-3) · AC13(이번 미재측정).
+- 합계 재측정: `✅ 14 · ⚠️ 3 · ❌ 1 · 미재측정 1 = 19` · 자기보고 `✅16 · ⚠️3` · 커밋 `2a7f2cd5` `Criteria-Met: 16/19` · INDEX 비고 `✅16·⚠️3` — **갈림**: AC17′(❌, D-1·D-3) · AC13(이번 미재측정).
 
 ### 현재 변경의 운영 gate
 
@@ -127,7 +127,7 @@
 
 ## 11. Repository operation checks
 
-- INDEX 대상 커밋: `ed0dc39`(7자) → `ed0dc39a`로 기입, r1~r1.4 자리표시자 → 위 해시(PR 브랜치, `main` 미병합).
+- INDEX 대상 커밋: `9798542`(7자) → `97985425`로 기입, r1~r1.4 자리표시자 → 위 해시(PR 브랜치, `main` 미병합).
 - `[구현자 기입]`: r1·r1.2·r1.3은 7필드가 있다. r1.4(ΔV8)는 구현 보고 표 하나로 접혔다 — 사용자 결정 ΔV의 한 줄 CSS 턴이라 막지 않고 기록한다(D-9).
 
 ## 13. Finding disposition
@@ -187,8 +187,8 @@
 | 항목 | 값 |
 |---|---|
 | 일자 | 2026-12-01 |
-| 대상 커밋/range | ΔV9 설계 `cf9324f9` · r2 구현 `6133479f`. gate는 브랜치 HEAD `db2ac8cb`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
-| 구현 전 plan 기준 | verify 1 기준 목록 + ΔV9 `cf9324f9` |
+| 대상 커밋/range | ΔV9 설계 `728151ec` · r2 구현 `f399dfa9`. gate는 브랜치 HEAD `d1b7e193`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | verify 1 기준 목록 + ΔV9 `728151ec` |
 | V mode / 유효 V | `Baseline V` + `Delta V` / `V1 + ΔV1 … ΔV9`(메타 정정 확인 — D-8 닫힘) |
 | 라운드 | 2 → 3 |
 | 상태 | FAIL |
@@ -201,7 +201,7 @@
 
 ### 0. 기준선 / plan validity
 
-- r2 커밋 `6133479f`의 `plan.md` 변경은 `[구현자 기입] r2` 절 추가뿐이다(헝크 1개, 1503행부터 54줄). 규범 행은 `cf9324f9`만 바꿨다 — 기준선 성립.
+- r2 커밋 `f399dfa9`의 `plan.md` 변경은 `[구현자 기입] r2` 절 추가뿐이다(헝크 1개, 1503행부터 54줄). 규범 행은 `728151ec`만 바꿨다 — 기준선 성립.
 - D-8 정정 확인: 메타 `유효 V` = `V1 + ΔV1 … ΔV9`, Ledger D-007은 `SUPERSEDED → D-022`. 메타 `상태` 칸은 `READY`로 남아 있다(구현 턴이 `IMPL_DONE`으로 바꾸지 않음 — 보드는 맞다, 기록).
 - ΔV9 자리: MD-33″·MD-34 자리는 ΔV7 검색의 정의 파일 안 분기다(ΔV9 self-review) — 이번 diff의 해당 줄을 읽어 대조했다(`usePagedRows.ts:35-41·72-81·83-101·107` · `pagedRows.ts` 커서·`before` 완료 · `usePagedList.ts:28·36-42·44-59` · `PageEdge.tsx:20-43`).
 
@@ -243,7 +243,7 @@
 
 ### 3. 현재 변경의 운영 gate
 
-브랜치 HEAD `db2ac8cb`. 네 handoff 공용으로 한 번 돌렸다 — 앞선 첫 실행은 다른 handoff 변이 실행과 시간이 겹쳐 버리고 변이 없는 트리에서 다시 돌렸다.
+브랜치 HEAD `d1b7e193`. 네 handoff 공용으로 한 번 돌렸다 — 앞선 첫 실행은 다른 handoff 변이 실행과 시간이 겹쳐 버리고 변이 없는 트리에서 다시 돌렸다.
 
 | Gate | 결과 | 관측 |
 |---|---|---|
@@ -266,8 +266,8 @@
 
 ### 4. Repository operation checks
 
-- INDEX 대상 커밋: ΔV9 `cf9324f9` · r2 `6133479f` 기입. `[구현자 기입] r2` 7필드 모두 있다(D-9 닫힘).
-- trailer: `6133479f` → Agent·Handoff·Status·Criteria-Met(15/19)·Criteria-Pending·Verified-By·Co-Authored-By·Claude-Session · `cf9324f9` → Agent·Handoff·Status(designed)·Co-Authored-By·Claude-Session.
+- INDEX 대상 커밋: ΔV9 `728151ec` · r2 `f399dfa9` 기입. `[구현자 기입] r2` 7필드 모두 있다(D-9 닫힘).
+- trailer: `f399dfa9` → Agent·Handoff·Status·Criteria-Met(15/19)·Criteria-Pending·Verified-By·Co-Authored-By·Claude-Session · `728151ec` → Agent·Handoff·Status(designed)·Co-Authored-By·Claude-Session.
 - 판정 도구 잔여물: `check-indicator-look`의 기준 worktree는 실행마다 정리됐다(`git worktree list` 1행).
 
 ### 5. Finding disposition
@@ -320,7 +320,7 @@
 | 항목 | 값 |
 |---|---|
 | 일자 | 2026-12-01 |
-| 대상 커밋/range | r3 구현 `dea56074`(scripts 3파일 · 앱 코드 변경 0). gate는 브랜치 HEAD `dea56074`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
+| 대상 커밋/range | r3 구현 `9ea045c7`(scripts 3파일 · 앱 코드 변경 0). gate는 브랜치 HEAD `9ea045c7`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
 | 구현 전 plan 기준 | verify 2 기준 그대로 — 이번 라운드 규범 변경 없음 |
 | V mode / 유효 V | `Baseline V` + `Delta V` / `V1 + ΔV1 … ΔV9` |
 | 라운드 | 3 → 4 |
@@ -334,7 +334,7 @@
 
 ### 0. 기준선 / plan validity
 
-- r3 커밋 `dea56074`의 `plan.md` 변경은 `[구현자 기입] r3` 절 추가뿐이다. 같은 커밋이 INDEX의 0337 행도 고쳤다(커밋 본문에 적힘) — 0337 r3 보드 갱신이라 0335 기준선과 무관하다.
+- r3 커밋 `9ea045c7`의 `plan.md` 변경은 `[구현자 기입] r3` 절 추가뿐이다. 같은 커밋이 INDEX의 0337 행도 고쳤다(커밋 본문에 적힘) — 0337 r3 보드 갱신이라 0335 기준선과 무관하다.
 - r3 diff: `judge.mjs`(`BEACON_PHASES` · `beacon-phases` 행) · `check-indicator-look.mjs`(옵션 전달) · 순수부 테스트 3건. MD-09 자리 “`electron-main.mjs:12` 위상 목록”은 이제 판정 쪽 결정 값과 대조된다 — 자리 목록 변경 없음.
 
 ### 1. 증거 재측정 — 고장 이력
@@ -371,11 +371,11 @@
 | 그 밖 V1~ΔV8 pair(INHERITED · REGRESSION) | 미판정 — ⑦ 잔여 | vitest 필터 없음 · `node --test` green. 독립 판정은 ⑦ 전수 뒤 |
 | VP-14 (AC14) | 사람 실기 대기 | Windows 설치본 |
 
-- AC: ✅ AC1′·AC2′·AC3·AC4·AC5·AC6″·AC7′·AC8′·AC10·AC12·AC16′·AC17″·AC18·AC19·AC21 = 15 · ⚠️ AC11 · AC13 · AC14 · AC15 = 4 — 합 19. 커밋 `dea56074` `Criteria-Met: 15/19` · INDEX와 같다. D-12는 판정 도구 순수부의 항 잠금이라 AC6″ 관측 판정을 바꾸지 않는다.
+- AC: ✅ AC1′·AC2′·AC3·AC4·AC5·AC6″·AC7′·AC8′·AC10·AC12·AC16′·AC17″·AC18·AC19·AC21 = 15 · ⚠️ AC11 · AC13 · AC14 · AC15 = 4 — 합 19. 커밋 `9ea045c7` `Criteria-Met: 15/19` · INDEX와 같다. D-12는 판정 도구 순수부의 항 잠금이라 AC6″ 관측 판정을 바꾸지 않는다.
 
 ### 3. 현재 변경의 운영 gate
 
-브랜치 HEAD `dea56074` — 0337 verify 3과 공용 1회(변이 실행과 겹치지 않게). 관측은 [0337 verify 3 §3](../0337-mcp-failure-nonblocking/verify.md)과 같다.
+브랜치 HEAD `9ea045c7` — 0337 verify 3과 공용 1회(변이 실행과 겹치지 않게). 관측은 [0337 verify 3 §3](../0337-mcp-failure-nonblocking/verify.md)과 같다.
 
 | Gate | 결과 | 관측 |
 |---|---|---|
@@ -392,9 +392,9 @@
 
 ### 4. Repository operation checks
 
-- INDEX 대상 커밋: verify 2 `97d7122e` 확인 · r3 `dea56074` 기입(`git cat-file -t` commit · `origin/main` 조상 아님).
+- INDEX 대상 커밋: verify 2 `579a7183` 확인 · r3 `9ea045c7` 기입(`git cat-file -t` commit · `origin/main` 조상 아님).
 - `[구현자 기입] r3` 7필드 모두 있다. 강제 지점 표 UT-09 3/3은 MD-09 자리 전부를 담는다.
-- trailer: `dea56074` → Agent·Handoff·Status(implemented)·Criteria-Met(15/19)·Criteria-Pending·Verified-By(pending)·Co-Authored-By·Claude-Session.
+- trailer: `9ea045c7` → Agent·Handoff·Status(implemented)·Criteria-Met(15/19)·Criteria-Pending·Verified-By(pending)·Co-Authored-By·Claude-Session.
 
 ### 5. Finding disposition
 
@@ -439,7 +439,7 @@
 | 항목 | 값 |
 |---|---|
 | 일자 | 2026-12-01 |
-| 대상 커밋/range | r4 구현 `1c116357`(테스트 1파일 · 앱·판정 코드 변경 0). gate·변이는 브랜치 HEAD `1c116357`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
+| 대상 커밋/range | r4 구현 `08ee9343`(테스트 1파일 · 앱·판정 코드 변경 0). gate·변이는 브랜치 HEAD `08ee9343`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
 | 구현 전 plan 기준 | verify 3 기준 그대로 — r4 `plan.md` 변경은 `[구현자 기입] r4` 절 추가뿐 |
 | V mode / 유효 V | `Baseline V` + `Delta V` / `V1 + ΔV1 … ΔV9` |
 | 라운드 | 4 → 5 |
@@ -453,7 +453,7 @@
 
 ### 0. 기준선 / plan validity
 
-- r4 커밋 `1c116357`은 `check-indicator-look.test.mjs`(위상마다 50ms 옮긴 입력 6) · `impl-r4/` · `plan.md`(`[구현자 기입] r4`) · INDEX만 바꿨다. 규범 행 변경 없음.
+- r4 커밋 `08ee9343`은 `check-indicator-look.test.mjs`(위상마다 50ms 옮긴 입력 6) · `impl-r4/` · `plan.md`(`[구현자 기입] r4`) · INDEX만 바꿨다. 규범 행 변경 없음.
 - plan validity: 이번에 처음 실행한 잔여 항목에서 규칙 칸·oracle 칸 사이 기대 모순은 찾지 못했다. 발견은 모두 입력·관측이 규칙 칸보다 좁은 것(이행)이거나 열거 밖(확장)이다. PLAN_GAP 0.
 - EP-16 분기 입력 칸(50·51·상한·상한+1)은 ΔV7이 VP-33·35·37을 AC17′(300·1,200·상한+1)로 옮긴 뒤에도 표에 남아 있다. 그 칸이 여전히 열거인지는 해석이 필요해 경계 변이 9행을 확장으로 둔다(규칙: 해석이 필요하면 확장).
 
@@ -523,7 +523,7 @@
 | VP-14 (AC14) | 사람 실기 대기 | Windows 설치본 |
 | VP-15 · VP-15′ (REGRESSION) | 미판정 — ⑦ 잔여(EP-13 감사) | 필터 없는 vitest · `node --test` green |
 
-- AC: ✅ 15 · ⚠️ 4(AC11 · AC13 · AC14 · AC15) — 합 19, 커밋 `1c116357` `Criteria-Met: 15/19`와 같다. D-13~D-19는 판정 도구·테스트 잠금 공백이라 AC 관측 판정을 바꾸지 않는다.
+- AC: ✅ 15 · ⚠️ 4(AC11 · AC13 · AC14 · AC15) — 합 19, 커밋 `08ee9343` `Criteria-Met: 15/19`와 같다. D-13~D-19는 판정 도구·테스트 잠금 공백이라 AC 관측 판정을 바꾸지 않는다.
 
 ### 3. 현재 변경의 운영 gate
 
@@ -540,9 +540,9 @@
 
 ### 4. Repository operation checks
 
-- INDEX 대상 커밋: verify 3 `f048cf44`·`a92b6e52` 확인 · r4 `1c116357` 기입(`git cat-file -t` commit · `origin/main` 조상 아님).
+- INDEX 대상 커밋: verify 3 `4a5676ed`·`d7e60e3c` 확인 · r4 `08ee9343` 기입(`git cat-file -t` commit · `origin/main` 조상 아님).
 - `[구현자 기입] r4` 7필드 모두 있다. 강제 지점 표 UT-09 3/3 · VP-06 13/13은 MD-09·AC6″ 자리 전부를 담는다.
-- trailer: `1c116357` → Agent·Handoff·Status(implemented)·Criteria-Met(15/19)·Criteria-Pending·Verified-By(pending)·Co-Authored-By·Claude-Session 파싱 확인.
+- trailer: `08ee9343` → Agent·Handoff·Status(implemented)·Criteria-Met(15/19)·Criteria-Pending·Verified-By(pending)·Co-Authored-By·Claude-Session 파싱 확인.
 
 ### 5. Finding disposition
 
@@ -600,7 +600,7 @@
 | 항목 | 값 |
 |---|---|
 | 일자 | 2026-12-01 |
-| 대상 커밋/range | r5 구현 `3ecd2c91`(판정 1파일 `check-compositor-rules.mjs` · 테스트 7파일 · 앱 코드 0). gate·변이는 브랜치 HEAD `3ecd2c91`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
+| 대상 커밋/range | r5 구현 `8647b043`(판정 1파일 `check-compositor-rules.mjs` · 테스트 7파일 · 앱 코드 0). gate·변이는 브랜치 HEAD `8647b043`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
 | 구현 전 plan 기준 | verify 4 기준 그대로 — r5 `plan.md` 변경은 `[구현자 기입] r5` 절 추가뿐 |
 | V mode / 유효 V | `Baseline V` + `Delta V` / `V1 + ΔV1 … ΔV9` |
 | 라운드 | 5 → 6 |
@@ -614,15 +614,15 @@
 
 ### 0. 기준선 / plan validity
 
-- r5 커밋 `3ecd2c91`의 `plan.md` 변경은 `[구현자 기입] r5`뿐이다. 규범 행 변경 없음.
-- **PLAN_GAP D-28** — EP-13 원문 “이 표 밖의 기존 기대값 변경은 PLAN_GAP이다”. 0335 구현 커밋(`git log ed0dc39a..HEAD --grep=0335`, 얕은 클론을 `--deepen=150`으로 넓혀 확인)이 0335 전부터 있던 테스트의 기대값을 표 밖에서 4파일 바꿨다. r1 `[구현자 기입]` #4가 “EP-13 추가 행 제안”으로 보고했지만 ΔV9까지 채택·기각되지 않았다.
+- r5 커밋 `8647b043`의 `plan.md` 변경은 `[구현자 기입] r5`뿐이다. 규범 행 변경 없음.
+- **PLAN_GAP D-28** — EP-13 원문 “이 표 밖의 기존 기대값 변경은 PLAN_GAP이다”. 0335 구현 커밋(`git log 97985425..HEAD --grep=0335`, 얕은 클론을 `--deepen=150`으로 넓혀 확인)이 0335 전부터 있던 테스트의 기대값을 표 밖에서 4파일 바꿨다. r1 `[구현자 기입]` #4가 “EP-13 추가 행 제안”으로 보고했지만 ΔV9까지 채택·기각되지 않았다.
 
 | 파일 | 커밋 | 바뀐 기대 | 낳은 결정 |
 |---|---|---|---|
-| `scripts/measure-spinner-perf.test.mjs` | `9ab6b2dc` | `<svg>` 1 → 감싸개 1 + 루트 `<svg>` 5 | EP-4 ⑦~⑪ |
-| `TranscriptView.harness.test.ts` | `9ab6b2dc` | `[aria-live] svg` 1 → 스피너 감싸개 또는 OpenCode 스피너 1 | EP-4 ⑦~⑪ |
-| `TurnOutputCards.test.ts` | `9ab6b2dc` | 스피너 표지 `viewBox` → `data-spark-spinner` | EP-4 ⑦~⑪ |
-| `ScrollController.interaction.test.ts` | `9ab6b2dc` | 스크롤 프레임마다 측정 → `scrollend`·언마운트에서만 | EP-5 ③ |
+| `scripts/measure-spinner-perf.test.mjs` | `eb78615e` | `<svg>` 1 → 감싸개 1 + 루트 `<svg>` 5 | EP-4 ⑦~⑪ |
+| `TranscriptView.harness.test.ts` | `eb78615e` | `[aria-live] svg` 1 → 스피너 감싸개 또는 OpenCode 스피너 1 | EP-4 ⑦~⑪ |
+| `TurnOutputCards.test.ts` | `eb78615e` | 스피너 표지 `viewBox` → `data-spark-spinner` | EP-4 ⑦~⑪ |
+| `ScrollController.interaction.test.ts` | `eb78615e` | 스크롤 프레임마다 측정 → `scrollend`·언마운트에서만 | EP-5 ③ |
 
 - 나머지 기존 테스트 변경은 EP-13·EP-13′ 행 안이다(`history-pull` 등록 옵션·`defaultPrevented` · `statusLine`·`sparkCss` · `ComposerDecorationLayer` · 가상 키 4파일 입력 51 → 상한+1). 0335가 만든 테스트(`history-search` EP-7 블록 · `navSections` ΔV2 블록 · paging)의 변경은 EP-13 대상이 아니다.
 - **PLAN_GAP D-29** — VP-30′ 등록 변이 “투명 배경 1개 · RasterTask 11”은 M6 alpha 1 · M7 ≤10 판정을 전제한다. ΔV6(K표 — “이 밖의 측정값은 기록만 한다”, K4 = 대조군 × 3 + 5)와 ΔV6.4(AC16′ 화소 동일성)가 그 판정을 바꿨는데, 두 변이가 어느 pair로 옮겨 가는지도, 폐기 근거도 없다. `check-scroll-surfaces`에 alpha·≤10 판정 자리는 0이다(`rg -n -i alpha scripts/scroll-surfaces scripts/check-scroll-surfaces.mjs` → 0).
@@ -692,7 +692,7 @@
 | VP-03 · VP-04 · VP-31 · VP-10 · VP-11 · VP-26~28 · VP-13 · VP-34 · UT-33″ · UT-34 · IT-33″ · AT-17 | PASS | ④ 재실행 자리별 red(결과 파일) · Electron 판정 행은 verify 4 좌표 — 이번 diff가 닿지 않음 |
 | VP-14 (AC14) | 사람 실기 대기 | Windows 설치본 |
 
-- AC: ✅ 14 · ⚠️ 4(AC11 · AC13 · AC14 · AC15) · ❌ 1(AC18) — 합 19. 커밋 `3ecd2c91` `Criteria-Met: 15/19`와 AC18 하나가 갈린다. AC18 “표면별 스크롤 상자 수가 기대 하한보다 적으면 exit 1”을 판정하는 코드가 없다(`coverageErrors`는 기록·측정 상자·스크롤 여부만 본다 — `check-scroll-surfaces.mjs:50-61`) — D-27.
+- AC: ✅ 14 · ⚠️ 4(AC11 · AC13 · AC14 · AC15) · ❌ 1(AC18) — 합 19. 커밋 `8647b043` `Criteria-Met: 15/19`와 AC18 하나가 갈린다. AC18 “표면별 스크롤 상자 수가 기대 하한보다 적으면 exit 1”을 판정하는 코드가 없다(`coverageErrors`는 기록·측정 상자·스크롤 여부만 본다 — `check-scroll-surfaces.mjs:50-61`) — D-27.
 
 ### 3. 현재 변경의 운영 gate
 
@@ -709,9 +709,9 @@
 
 ### 4. Repository operation checks
 
-- INDEX 대상 커밋: verify 4 `f7a491df` 확인 · r5 `3ecd2c91` 기입(`git cat-file -t` commit · `origin/main` 조상 아님 — 이전 좌표와 같은 PR 브랜치 상태).
+- INDEX 대상 커밋: verify 4 `2f739205` 확인 · r5 `8647b043` 기입(`git cat-file -t` commit · `origin/main` 조상 아님 — 이전 좌표와 같은 PR 브랜치 상태).
 - `[구현자 기입] r5` 7필드 모두 있다. 강제 지점 표 VP-07′·VP-25′ `3/5`가 남긴 곳(당김 시작·배치 측정 직전)을 적었다 — D-22가 그 두 자리다.
-- trailer: `3ecd2c91` → Agent·Handoff·Status(implemented)·Criteria-Met(15/19)·Criteria-Pending·Verified-By(pending)·Co-Authored-By·Claude-Session 파싱 확인.
+- trailer: `8647b043` → Agent·Handoff·Status(implemented)·Criteria-Met(15/19)·Criteria-Pending·Verified-By(pending)·Co-Authored-By·Claude-Session 파싱 확인.
 - r5 구현 보고의 `D14-prefix` red는 다른 변이다(`OVERFLOW_TOKEN` 접두사 캡처 제거 — 이번 `D14-capture`). 이번 `D14-prefix`(`startsWith` 항 제거)는 green — D-20.
 
 ### 5. Finding disposition
@@ -781,8 +781,8 @@
 | 항목 | 값 |
 |---|---|
 | 일자 | 2026-12-01 |
-| 대상 커밋/range | ΔV10 `f4457083` · r6 구현 `379b58fd`(판정 4파일 · 테스트 13 · 앱 코드 0). gate·변이는 브랜치 HEAD `379b58fd`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
-| 구현 전 plan 기준 | ΔV10 `f4457083`. r6 `plan.md` 변경은 `[구현자 기입] r6` 절 추가(54줄)뿐 — `git diff f4457083..379b58fd -- plan.md` 삭제 줄 0 |
+| 대상 커밋/range | ΔV10 `5db2998f` · r6 구현 `57c6b311`(판정 4파일 · 테스트 13 · 앱 코드 0). gate·변이는 브랜치 HEAD `57c6b311`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | ΔV10 `5db2998f`. r6 `plan.md` 변경은 `[구현자 기입] r6` 절 추가(54줄)뿐 — `git diff 5db2998f..57c6b311 -- plan.md` 삭제 줄 0 |
 | V mode / 유효 V | `Baseline V` + `Delta V` / `V1 + ΔV1 … ΔV10` |
 | 라운드 | 6 → 7 |
 | 상태 | RETURN_TO_PLAN |
@@ -848,7 +848,7 @@
 | VP-03 · VP-04 · VP-31 · VP-10 · VP-11 · VP-26~28 · VP-34 · UT-33″ · UT-34 · IT-33″ · AT-17 | PASS | r6 diff가 닿지 않았다. verify 5 §2 좌표 그대로 · EP5-7 · D030-e Electron red(이번) |
 | VP-14 (AC14) | 사람 실기 대기 | Windows 설치본 |
 
-- AC: ✅ 15 · ⚠️ 4(AC11 · AC13 · AC14 · AC15) · ❌ 0 = 19. 커밋 `379b58fd` `Criteria-Met: 15/19`와 같다.
+- AC: ✅ 15 · ⚠️ 4(AC11 · AC13 · AC14 · AC15) · ❌ 0 = 19. 커밋 `57c6b311` `Criteria-Met: 15/19`와 같다.
 
 ### 3. 현재 변경의 운영 gate
 
@@ -862,13 +862,13 @@
 | Electron(ΔV10 목록) | PASS 5 · 기준선 1 | `check-scroll-surface-colors` 0 · `check-transcript-history` 0 · `check-composer-align` 0(13s) · `check-list-attach list-skills-2001` 0(12s) · `check-indicator-look` 0(10s) · `check-right-panel` 1(AC13 ⚠️ — verify 5와 같다) |
 | 작업 트리 | 변화 없음 | `git status` — `verify-r6/` 외 0 |
 
-- `electron-vite build`·`smoke-*`는 돌리지 않았다. r6 diff에 main·preload·renderer production 코드 변경이 0이다(`git diff --name-only f4457083..379b58fd -- app/src` 중 비테스트 0).
+- `electron-vite build`·`smoke-*`는 돌리지 않았다. r6 diff에 main·preload·renderer production 코드 변경이 0이다(`git diff --name-only 5db2998f..57c6b311 -- app/src` 중 비테스트 0).
 
 ### 4. Repository operation checks
 
-- INDEX 대상 커밋: ΔV10 `f4457083` · r6 `379b58fd` 기입(`git cat-file -t` commit · `origin/main` 조상 아님 — 이전 좌표와 같은 PR 브랜치 상태).
+- INDEX 대상 커밋: ΔV10 `5db2998f` · r6 `57c6b311` 기입(`git cat-file -t` commit · `origin/main` 조상 아님 — 이전 좌표와 같은 PR 브랜치 상태).
 - `[구현자 기입] r6` 7필드 모두 있다. 강제 지점 표 8행에 `남긴 곳`이 모두 `—`다. EP-14 행 좌표는 커밋되지 않은 `rpattr.sh`다 — D-30.
-- trailer: `379b58fd` → Agent·Handoff·Status(implemented)·Criteria-Met(15/19)·Criteria-Pending·Verified-By(pending)·Co-Authored-By·Claude-Session 파싱 확인.
+- trailer: `57c6b311` → Agent·Handoff·Status(implemented)·Criteria-Met(15/19)·Criteria-Pending·Verified-By(pending)·Co-Authored-By·Claude-Session 파싱 확인.
 - 구현 보고 사실 불일치 2(NON_BLOCKING). 테스트 소스 규칙 칸의 “가짜 시계 미사용”은 사실과 다르다 — `useBodySearch.test.ts:31`·`AllSessionsView.interaction.test.ts:69`가 `vi.useFakeTimers()`를 쓴다(test-budgets gate는 ok). gate 칸의 “Electron 6종 … exit 0”도 다르다 — 그중 하나는 `check-right-panel`이 아니라 `rpattr.sh`이고, `check-right-panel` 자체는 exit 1이다.
 
 ### 5. Finding disposition
@@ -922,7 +922,7 @@
 
 | 묶음 | 원 판정 | 새 판정 | 근거 |
 |---|---|---|---|
-| 리뷰 필요 여부 | 필수 — verify 6회째 비PASS | 불필요 | `review_metrics.py --judge 0335` → `불필요 · F 10 → 1`(exit 0). 재개 0 · `검사 완료` 범위의 늦은 발견 0. D-30의 `직전 기록`은 `명시 이월`(기존 증거 재분류 — `c42c1756`에서 원장을 ID별 행으로 정정한 결과) |
+| 리뷰 필요 여부 | 필수 — verify 6회째 비PASS | 불필요 | `review_metrics.py --judge 0335` → `불필요 · F 10 → 1`(exit 0). 재개 0 · `검사 완료` 범위의 늦은 발견 0. D-30의 `직전 기록`은 `명시 이월`(기존 증거 재분류 — `00738174`에서 원장을 ID별 행으로 정정한 결과) |
 | 판정 · D-30 | RETURN_TO_PLAN · PLAN_GAP | 같음 | 판정 의미 변경 없음 |
 
 - 발동 당시 사실: 원장 F 10 → 1, 신규 1(D-30). 새로 실행한 것: `--judge` 1회. 발견 원장은 바뀌지 않아 정정 원장을 두지 않는다.
@@ -938,8 +938,8 @@
 | 항목 | 값 |
 |---|---|
 | 일자 | 2026-12-02 |
-| 대상 커밋/range | ΔV11 `84f86f45` · r7 구현 `bd22cc0b`(판정 2파일 · probe 1 · 테스트 1 · 앱 코드 0). 변이·gate는 브랜치 HEAD `bd22cc0b`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
-| 구현 전 plan 기준 | ΔV11 `84f86f45`. r7 `plan.md` 변경은 `[구현자 기입] r7` 절 추가뿐 — `git diff 84f86f45..bd22cc0b -- plan.md` 삭제 줄 0 |
+| 대상 커밋/range | ΔV11 `13888c87` · r7 구현 `60467a53`(판정 2파일 · probe 1 · 테스트 1 · 앱 코드 0). 변이·gate는 브랜치 HEAD `60467a53`에서 실행 — PR 브랜치 해시, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | ΔV11 `13888c87`. r7 `plan.md` 변경은 `[구현자 기입] r7` 절 추가뿐 — `git diff 13888c87..60467a53 -- plan.md` 삭제 줄 0 |
 | V mode / 유효 V | `Baseline V` + `Delta V` / `V1 + ΔV1 … ΔV11` |
 | 라운드 | 7 → 8 |
 | 상태 | RETURN_TO_PLAN |
@@ -1004,10 +1004,10 @@ green 9:
 |---|---|---|
 | VP-42 MD-14 ↔ UT-14 | **PAIR_FAIL**(D-32) | P1 · P2 · P3 · P5 좌표 PASS(‘P1 …’ 2 · ‘P2 …’ · ‘P3 budgetFrames …’ · ‘P5 …’ — 각 sweep 행 red). P6는 “같은 모드” 입력이 없다 |
 | R-13 · AT-13 / VP-13 (EP-14′) | **PLAN_GAP**(D-31) | P3·P4 배선·강제 작업 변이는 red다. gate 자체는 부하에서 비결정이다 |
-| 그 밖 V1~ΔV10 pair | PASS | r7 diff가 닿지 않았다(`git diff --name-only 84f86f45..bd22cc0b -- app/src` 0). verify 6 §2 좌표 그대로 |
+| 그 밖 V1~ΔV10 pair | PASS | r7 diff가 닿지 않았다(`git diff --name-only 13888c87..60467a53 -- app/src` 0). verify 6 §2 좌표 그대로 |
 | VP-14 (AC14) | 사람 실기 대기 | Windows 설치본 |
 
-- AC: ✅ 15 · ⚠️ 4(AC11 · AC13 · AC14 · AC15) · ❌ 0 = 19. 커밋 `bd22cc0b` `Criteria-Met: 15/19`와 같다. D-31은 AC가 아니라 VP-13 운영 gate다.
+- AC: ✅ 15 · ⚠️ 4(AC11 · AC13 · AC14 · AC15) · ❌ 0 = 19. 커밋 `60467a53` `Criteria-Met: 15/19`와 같다. D-31은 AC가 아니라 VP-13 운영 gate다.
 
 ### 3. 현재 변경의 운영 gate
 
@@ -1026,9 +1026,9 @@ green 9:
 
 ### 4. Repository operation checks
 
-- INDEX 대상 커밋: ΔV11 `84f86f45` · r7 `bd22cc0b` 기입(`git cat-file -t` commit · `origin/main` 조상 아님 — 이전 좌표와 같은 PR 브랜치 상태).
+- INDEX 대상 커밋: ΔV11 `13888c87` · r7 `60467a53` 기입(`git cat-file -t` commit · `origin/main` 조상 아님 — 이전 좌표와 같은 PR 브랜치 상태).
 - `[구현자 기입] r7` 7필드 모두 있다. 강제 지점 표 6행(P1~P6)은 §10 자리 전부를 담고 `남긴 곳`은 모두 `—`다.
-- trailer: `bd22cc0b` → Agent·Handoff·Status(implemented)·Criteria-Met(15/19)·Criteria-Pending·Verified-By(pending)·Co-Authored-By·Claude-Session 파싱 확인.
+- trailer: `60467a53` → Agent·Handoff·Status(implemented)·Criteria-Met(15/19)·Criteria-Pending·Verified-By(pending)·Co-Authored-By·Claude-Session 파싱 확인.
 - 구현 보고 사실 불일치 1(NON_BLOCKING). 보고는 Electron P4-ok를 green(동치)으로 적었고, 이번 하네스 실행은 red였다. 수동 2회는 green이었다. 결론(동치)은 같고, 차이는 D-31 비결정성 때문이다.
 
 ### 5. Finding disposition
@@ -1099,8 +1099,8 @@ green 9:
 | 항목 | 값 |
 |---|---|
 | 일자 | 2026-12-02 |
-| 대상 커밋/range | ΔV12 `17c2fa5b` · r8 구현 `46c86e81`(판정 1파일 · probe 1 · 테스트 1 · 앱 코드 0). 변이·gate는 브랜치 HEAD `46c86e81`에서 실행했다. PR 브랜치 해시이고 `origin/main` 조상은 아니다 |
-| 구현 전 plan 기준 | ΔV12 `17c2fa5b`. r8 `plan.md` 변경은 `[구현자 기입] r8` 절 추가뿐이다 — `git diff 17c2fa5b..46c86e81 -- plan.md` 삭제 줄 0 |
+| 대상 커밋/range | ΔV12 `63abfb97` · r8 구현 `d391ac0d`(판정 1파일 · probe 1 · 테스트 1 · 앱 코드 0). 변이·gate는 브랜치 HEAD `d391ac0d`에서 실행했다. PR 브랜치 해시이고 `origin/main` 조상은 아니다 |
+| 구현 전 plan 기준 | ΔV12 `63abfb97`. r8 `plan.md` 변경은 `[구현자 기입] r8` 절 추가뿐이다 — `git diff 63abfb97..d391ac0d -- plan.md` 삭제 줄 0 |
 | V mode / 유효 V | `Baseline V` + `Delta V` / `V1 + ΔV1 … ΔV12` |
 | 라운드 | 8(PASS — 종료) |
 | 상태 | PASS (기계 범위) — AC14 사람 실기 대기 |
@@ -1151,10 +1151,10 @@ green 9:
 |---|---|---|
 | VP-42 MD-14 ↔ UT-14 (P1′ · P2 · P3 · P5 · P6) | PASS | ‘P1′ take keeps drained entries across calls’(입력 `[10,20]` → `[10,20]` → `[10,20,30]`) · R-P1′·P1-queue′·P1-order′·V8-ret-empty red · P2·P3·P5·P6 좌표는 r7 sweep 행 red |
 | R-13 · AT-13 / VP-13 (EP-14″ P4′) | PASS | 결정성 gate 부하 없음 5/5 · 부하 5/5 · 상한 분기 R4 red(exit 1 · 52.8s) · 기록 P4′-record red · 선택 적대 증거 3 red. 귀속 멈춤·상한 값 잠금 공백은 확장(D-33) |
-| 그 밖 V1~ΔV11 pair | PASS | r8 diff가 `app/src`에 닿지 않았다(`git diff --name-only 17c2fa5b..46c86e81 -- app/src` 0). verify 6·7 §2 좌표 그대로 |
+| 그 밖 V1~ΔV11 pair | PASS | r8 diff가 `app/src`에 닿지 않았다(`git diff --name-only 63abfb97..d391ac0d -- app/src` 0). verify 6·7 §2 좌표 그대로 |
 | VP-14 (AC14) | 사람 실기 대기 | Windows 설치본 — plan §7의 유일한 사람 실기 항목 |
 
-- AC: ✅ 15 · ⚠️ 4(AC11 · AC13 · AC14 · AC15) · ❌ 0 = 19. 커밋 `46c86e81` `Criteria-Met: 15/19`와 같다. 이번 기본 `check-right-panel`은 exit 0이고 예산 행은 두 모드 모두 `durations []`다. AC13은 D-008에 따라 ⚠️(0건은 완료 조건 아님)로 그대로 둔다.
+- AC: ✅ 15 · ⚠️ 4(AC11 · AC13 · AC14 · AC15) · ❌ 0 = 19. 커밋 `d391ac0d` `Criteria-Met: 15/19`와 같다. 이번 기본 `check-right-panel`은 exit 0이고 예산 행은 두 모드 모두 `durations []`다. AC13은 D-008에 따라 ⚠️(0건은 완료 조건 아님)로 그대로 둔다.
 
 ### 3. 현재 변경의 운영 gate
 
@@ -1173,9 +1173,9 @@ green 9:
 
 ### 4. Repository operation checks
 
-- INDEX 대상 커밋: ΔV12 `17c2fa5b` · r8 `46c86e81`을 기입했다(`git cat-file -t` commit · `origin/main` 조상 아님 — 이전 좌표와 같은 PR 브랜치 상태).
+- INDEX 대상 커밋: ΔV12 `63abfb97` · r8 `d391ac0d`을 기입했다(`git cat-file -t` commit · `origin/main` 조상 아님 — 이전 좌표와 같은 PR 브랜치 상태).
 - `[구현자 기입] r8` 7필드가 모두 있다. 강제 지점 표는 P1′ · P4′ · P2/P3/P5/P6 행으로 §10 자리 전부를 담고, `남긴 곳`은 모두 `—`다.
-- trailer: `46c86e81` → Agent·Handoff·Status(implemented)·Criteria-Met(15/19)·Criteria-Pending·Verified-By(pending)·Co-Authored-By·Claude-Session 파싱 확인. `17c2fa5b` → Status(designed) 파싱 확인.
+- trailer: `d391ac0d` → Agent·Handoff·Status(implemented)·Criteria-Met(15/19)·Criteria-Pending·Verified-By(pending)·Co-Authored-By·Claude-Session 파싱 확인. `63abfb97` → Status(designed) 파싱 확인.
 - 기록 불일치 1(NON_BLOCKING): 구현자는 P4′-break를 `동치`로 적었고, 이번 관측은 대기 길이가 달라 확장(D-33a)이다. 판정에는 영향이 없다.
 
 ### 5. Finding disposition

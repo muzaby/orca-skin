@@ -324,3 +324,106 @@ it('AC1 round-trips right panel settings', () => {
     rightPanelWidths: { work: 410, code: 600 }
   })
 })
+
+it('renames an MCP when no native choice was ever saved (0333 §9.1)', () => {
+  const store = new SettingsStore('1.0.0', countingBackend())
+  expect(store.getAll().nativeExtensionChoices).toBeUndefined()
+  expect(() =>
+    store.patch(
+      { mcpEnabled: { next: true } },
+      { from: 'managed:user:old', to: 'managed:user:next' }
+    )
+  ).not.toThrow()
+  expect(store.getAll().mcpEnabled).toMatchObject({ next: true })
+})
+
+it('merges per-harness choices, preserves sibling keys and raw fields, and increments revision (0333 E7 P1)', () => {
+  const backend = countingBackend({ language: 'sentinel' })
+  const store = new SettingsStore('1.0.0', backend)
+  store.getAll()
+  backend.store = { ...backend.store, externalRawKey: 'keep-me' }
+  const notifications: string[][] = []
+  store.onPatch((_next, keys) => notifications.push([...keys]))
+
+  expect(store.setNativeExtensionChoice('claude', 'plugin:a', false)).toBe(1)
+  expect(store.getAll()).toMatchObject({
+    language: 'sentinel',
+    nativeExtensionRevision: 1,
+    nativeExtensionChoices: { claude: { 'plugin:a': false } }
+  })
+  expect(backend.store).toMatchObject({
+    language: 'sentinel',
+    externalRawKey: 'keep-me',
+    nativeExtensionRevision: 1,
+    nativeExtensionChoices: { claude: { 'plugin:a': false } }
+  })
+
+  expect(store.setNativeExtensionChoice('claude', 'mcp:b', true)).toBe(2)
+  expect(store.setNativeExtensionChoice('opencode', 'mcp:b', false)).toBe(3)
+  expect(store.getAll()).toMatchObject({
+    language: 'sentinel',
+    nativeExtensionRevision: 3,
+    nativeExtensionChoices: {
+      claude: { 'plugin:a': false, 'mcp:b': true },
+      opencode: { 'mcp:b': false }
+    }
+  })
+  expect(notifications).toEqual([
+    ['nativeExtensionChoices', 'nativeExtensionRevision'],
+    ['nativeExtensionChoices', 'nativeExtensionRevision'],
+    ['nativeExtensionChoices', 'nativeExtensionRevision']
+  ])
+})
+
+it('moves/removes choices only in harnesses that hold the key and keeps revision unchanged when absent (0333 E7 P2)', () => {
+  const backend = countingBackend({
+    nativeExtensionChoices: {
+      claude: { 'managed:user:a': false, 'mcp:keep': true },
+      opencode: { 'mcp:other': true }
+    }
+  })
+  const store = new SettingsStore('1.0.0', backend)
+  const notifications: string[][] = []
+  store.onPatch((_next, keys) => notifications.push([...keys]))
+
+  // Starts without nativeExtensionRevision; moving a key saved in only one harness initializes revision to 1.
+  store.patch({ mcpEnabled: { b: true } }, { from: 'managed:user:a', to: 'managed:user:b' })
+  expect(store.getAll().nativeExtensionRevision).toBe(1)
+  expect(store.getAll().nativeExtensionChoices).toEqual({
+    claude: { 'managed:user:b': false, 'mcp:keep': true },
+    opencode: { 'mcp:other': true }
+  })
+  expect(Object.hasOwn(store.getAll().nativeExtensionChoices!.opencode!, 'managed:user:b')).toBe(
+    false
+  )
+  expect(notifications.at(-1)).toEqual([
+    'mcpEnabled',
+    'nativeExtensionChoices',
+    'nativeExtensionRevision'
+  ])
+
+  // Subsequent deletion increments existing revision (1 -> 2).
+  store.patch({ mcpEnabled: {} }, { from: 'managed:user:b' })
+  expect(store.getAll().nativeExtensionRevision).toBe(2)
+  expect(store.getAll().nativeExtensionChoices).toEqual({
+    claude: { 'mcp:keep': true },
+    opencode: { 'mcp:other': true }
+  })
+
+  // Moving a key absent from every harness leaves revision, choices, and changedKeys untouched.
+  store.patch({ mcpEnabled: { c: true } }, { from: 'managed:user:absent', to: 'managed:user:c' })
+  expect(store.getAll().nativeExtensionRevision).toBe(2)
+  expect(store.getAll().nativeExtensionChoices).toEqual({
+    claude: { 'mcp:keep': true },
+    opencode: { 'mcp:other': true }
+  })
+  expect(Object.hasOwn(store.getAll().nativeExtensionChoices!.claude!, 'managed:user:c')).toBe(
+    false
+  )
+  expect(notifications.at(-1)).toEqual(['mcpEnabled'])
+
+  // Regular patch without movedChoice works when nativeExtensionChoices is populated.
+  store.patch({ language: 'English' })
+  expect(store.getAll().language).toBe('English')
+  expect(store.getAll().nativeExtensionRevision).toBe(2)
+})

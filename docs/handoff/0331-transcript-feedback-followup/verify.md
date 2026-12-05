@@ -13,7 +13,7 @@
 | slug | `0331-transcript-feedback-followup` |
 | 검증자 | Claude Code |
 | 일자 | 2026-11-29 |
-| 대상 커밋/range | `18b5d5f..3c6bc597`(V1 기준 → ΔV9 설계 HEAD). r1.5 `99fb033c` · r1.6 Codex `a9b1f7cd`·`0e8f39d2`·`da382c79`·`fc876608`·`598a4552`·`24335edb` + Claude `bba95fe5`·`05ee196d`. 모두 PR 브랜치 해시 — `origin/main` 조상 아님(미병합) |
+| 대상 커밋/range | `e20fe57..3c6bc597`(V1 기준 → ΔV9 설계 HEAD). r1.5 `99fb033c` · r1.6 Codex `a9b1f7cd`·`0e8f39d2`·`da382c79`·`fc876608`·`598a4552`·`24335edb` + Claude `bba95fe5`·`05ee196d`. 모두 PR 브랜치 해시 — `origin/main` 조상 아님(미병합) |
 | 구현 전 plan 기준 | V1 `80068fe2` · ΔV3 `7283b7b3` · ΔV4 `4fbe492c` · ΔV5 `fb896c16` · ΔV6 `cbf3b820` · ΔV7 `6b395ba5`·`66dc7b41` · ΔV8 `6649040c` · §23-G `0377902e` · ΔV9 `3c6bc597` |
 | V mode / 유효 V | `Delta V` / V1 + ΔV1 … ΔV9 |
 | 라운드 | 1 → 2 |
@@ -40,7 +40,7 @@
 | Delta V mode·상속 기준 | 유효 | 메타 `유효 V` · 각 ΔV 절의 기준 V·트리 |
 | NEW/CHANGED node ↔ 같은 레벨 REQUIRED pair | 유효 | §23-D · §24-C · §25-C · §26-C 표 |
 | 영향받은 INHERITED ↔ REGRESSION pair | 유효 | VP-57·59·63·65 |
-| §10 자리 목록 | **PLAN_GAP 1** | EP-1 ⑧ 2항 `projection.ts:38`은 테스트 전용 함수 `projectTimeline` 안이다 — `rg -n "projectTimeline\b" src/renderer/src`의 production 호출 0(18b5d5f에서도 0). production live 판정은 `chatStore.ts:3589` `useHasLiveText` → OpenCode `Timeline.tsx:76`이 운반한다(D-1) |
+| §10 자리 목록 | **PLAN_GAP 1** | EP-1 ⑧ 2항 `projection.ts:38`은 테스트 전용 함수 `projectTimeline` 안이다 — `rg -n "projectTimeline\b" src/renderer/src`의 production 호출 0(e20fe57에서도 0). production live 판정은 `chatStore.ts:3589` `useHasLiveText` → OpenCode `Timeline.tsx:76`이 운반한다(D-1) |
 | `SUPERSEDED` pair 이관 | 유효 | VP-10→48 · VP-22→54 · VP-29′·43·58→66(§26-C 폐기 근거 포함) |
 | 운영 gate | 유효 | §7-A + §23-F |
 
@@ -74,8 +74,8 @@
 |---|---|---|
 | `createHistoryBodyDecoder` · `ComputeCancelled` | 정상 | 같은 파일 production 사용(`historyBody.ts:12` · `client.ts:452`·`:506`) |
 | 타입 export(`ClaudeActivityBlock` 등 13) | 정상 | 타입 전용 |
-| `projectTimeline`(OpenCode) | 테스트 전용 — 기존 | 18b5d5f부터 production 호출 0. §10 EP-1 ⑧ 2항이 이 안을 가리킨다 → D-1 |
-| `hasSegmentText`의 새 소비처 5줄 | 목록 밖 운반 | 18b5d5f 이후 추가: `blockKeys.ts:124`·`:132` · `claudeBlocks.ts:209`·`:287`·`:288` · `openCodeBlocks.ts:307` · `parts.ts:51`. EP-1 목록(8자리)은 18b5d5f 검색으로 고정됐다 → D-4 |
+| `projectTimeline`(OpenCode) | 테스트 전용 — 기존 | e20fe57부터 production 호출 0. §10 EP-1 ⑧ 2항이 이 안을 가리킨다 → D-1 |
+| `hasSegmentText`의 새 소비처 5줄 | 목록 밖 운반 | e20fe57 이후 추가: `blockKeys.ts:124`·`:132` · `claudeBlocks.ts:209`·`:287`·`:288` · `openCodeBlocks.ts:307` · `parts.ts:51`. EP-1 목록(8자리)은 e20fe57 검색으로 고정됐다 → D-4 |
 
 ## 4. 증거 재계수
 
@@ -94,12 +94,12 @@
 | V7-1c | `parts.ts:51` `hasPartsText` | 다른 값 | `hasSegmentText` → `length > 0` | chat 3,488 | 잡음 | 3 failed(좁은 스위트에선 green) | 재량(목록 밖) | — |
 | V7-1d | `store/chatStore.ts:3589` | 다른 값 | live 판정 → `length > 0` | EP-1 221 | 잡음 | 1 failed(`chatStore.liveSelectors.test.ts`) | ⑦ EP-1 ⑦ | — |
 | V7-1e | `opencode/transcript/projection.ts:38` | 다른 값 | `liveText` → `length > 0` | chat 3,488 | **못 잡음** | 함수가 테스트 전용 — production 무관 | ⑦ EP-1 ⑧ 2항 | plan 내부 불일치(D-1) |
-| V7-1f | `opencode/transcript/openCodeBlocks.ts:305` | 다른 값 | text 행 판정 `hasSegmentText` → `length > 0` | chat 3,488 | **못 잡음** | 공백·보이지 않는 text가 `firstText`(`:386` `lastTextOwner`)와 `firstCopyable`(`:387` `copyable`)을 세운다 | ⑦ EP-1 ⑧ 1항(18b5d5f `:296`) | **이행(D-2)** |
+| V7-1f | `opencode/transcript/openCodeBlocks.ts:305` | 다른 값 | text 행 판정 `hasSegmentText` → `length > 0` | chat 3,488 | **못 잡음** | 공백·보이지 않는 text가 `firstText`(`:386` `lastTextOwner`)와 `firstCopyable`(`:387` `copyable`)을 세운다 | ⑦ EP-1 ⑧ 1항(e20fe57 `:296`) | **이행(D-2)** |
 | V7-1g | `lib/transcript/blockKeys.ts:124` | 다른 값 | 조건을 `if (text)`로 | chat 3,488 | **못 잡음** | — | 재량(목록 밖 운반) | 확장(D-4) |
 | V7-1h | `claude/transcript/claudeBlocks.ts:209` | 다른 값 | `firstText` 판정 → `length > 0` | chat 3,488 | **못 잡음** | — | 재량(목록 밖) | 확장(D-4) |
 | V7-1i | `claudeBlocks.ts:287` | 고정값 | 보이지 않는 text 건너뜀 항 `false` | chat 3,488 | **못 잡음** | — | 재량(목록 밖) | 확장(D-4) |
 | V7-1j | `blockKeys.ts:132` | 고정값 | reasoning 제외 항 `true` | EP-1 221 | 잡음 | 1 failed | 재량(목록 밖) | — |
-| V7-1k | `openCodeBlocks.ts:307` | 제거 | `firstCopyable`의 `hasSegmentText` 항 삭제 | chat 3,488 | **못 잡음** | — | 재량(목록 밖 — 18b5d5f는 `p.text.trim()`) | 확장(D-4) |
+| V7-1k | `openCodeBlocks.ts:307` | 제거 | `firstCopyable`의 `hasSegmentText` 항 삭제 | chat 3,488 | **못 잡음** | — | 재량(목록 밖 — e20fe57는 `p.text.trim()`) | 확장(D-4) |
 | V1-05 | `lib/transcript/historyPull.ts:6` | 뒤집기 | `top <= head` → `<` | `historyPull`·`TranscriptViewport.history` | 잡음 | 1 failed | ① VP-05 | — |
 | V1-07 | `main/infra/db/history-index-queries.ts:136` | 고정값 | 단위 반복 `i < 1`(1턴 회귀) | 이력 72 | 잡음 | 10 failed(`turn-page.db.test.ts`) | ① VP-07 | — |
 | V1-14 | `main/features/history/history-page.ts:110` | 제거 | `floor < lower ‖` 항 삭제 | 이력 806 | **못 잡음** | 위조 커서 테스트(`history-port.integration.test.ts:220`)는 `ordinal + 1`(위쪽)만 위조한다 — 아래쪽 하한 위조 입력 0 | ① VP-14 · ⑦ EP-7 ④ 하한 검사 | **이행(D-2)** |
@@ -174,7 +174,7 @@
 | 가드 5종 | PASS | migrations append-only ok · doc-inventory links ok · product-naming 2,892파일 · test-budgets 18 real-git ok · ui-thread OK |
 | lint | PASS | 0 error · 15 warning · 작업 트리 변화 0 |
 | typecheck | PASS | `error TS` 0 |
-| vitest(필터 없음, Node ABI) | 기준선 실패만 | 1,174파일(1 failed · 1,169 passed · 4 skipped) · 11,210케이스(8 failed · 11,190 passed · 1 expected fail · 11 skipped). 실패 8 = 전부 `src/main/app/claude-input.cli.integration.test.ts`, 서명 `--dangerously-skip-permissions cannot be used with root/sudo privileges`(root 컨테이너의 실제 CLI). 이 파일은 `18b5d5f..HEAD`에서 바뀌지 않았다(`git log` 0) |
+| vitest(필터 없음, Node ABI) | 기준선 실패만 | 1,174파일(1 failed · 1,169 passed · 4 skipped) · 11,210케이스(8 failed · 11,190 passed · 1 expected fail · 11 skipped). 실패 8 = 전부 `src/main/app/claude-input.cli.integration.test.ts`, 서명 `--dangerously-skip-permissions cannot be used with root/sudo privileges`(root 컨테이너의 실제 CLI). 이 파일은 `e20fe57..HEAD`에서 바뀌지 않았다(`git log` 0) |
 | `node --test scripts/*.test.mjs` | PASS | 1,230/1,230 |
 | build + smoke-hosts + smoke-preload | PASS | smoke-hosts OK(남의 채널 거부 포함) · smoke-preload OK(키 7) |
 | Electron 이력 기본 | PASS | exit 0 · records 390 · searches 6 · failures 0 · 앵커·단위 시나리오 최대 이동 0.47px |
@@ -199,9 +199,9 @@
 |---|---|---|---|---|
 | D-1 | §10 EP-1 ⑧ 2항 `projection.ts:38`은 테스트 전용 `projectTimeline` 안이라 production 경로가 아니다. 그 자리의 변이(V7-1e)는 어떤 좌표로도 잡히지 않는다 | plan 내부 불일치 — §10 자리 ↔ pair path. production live 판정의 운반 자리는 `chatStore.ts:3589`(EP-1 ⑦)다 | VP-17 · EP-1 | PLAN_GAP — 자리를 빼거나 그 함수를 경계로 선언 |
 | D-2a | VP-14 등록 변이 "`readCursor`의 하한 검사 제거(위조 하한 입력 red)"에서 하한 항 `floor < lower`만 지우면 806케이스 green(V1-14) | 이행 — §10 EP-7 ④ "`readCursor`(8번째 값·하한 검사)" · VP-14 선택 증거. 위조 테스트는 위쪽(`ordinal + 1`)만 위조한다 | VP-14 · EP-7 | BLOCKING — 하한보다 아래의 `floor`를 위조한 입력을 더한다 |
-| D-2b | EP-1 ⑧ 1항(18b5d5f `openCodeBlocks.ts:296`, 지금 `:305`)의 판정을 `length > 0`로 바꿔도 chat 3,488케이스 green(V7-1f) | 이행 — §10 EP-1 ⑧ "OpenCode text 행". 보이지 않는 text가 `lastTextOwner`·`copyable`(`:386`·`:387`)을 세운다 | VP-17 · EP-1 | BLOCKING — 그 자리의 직접 oracle을 더한다 |
+| D-2b | EP-1 ⑧ 1항(e20fe57 `openCodeBlocks.ts:296`, 지금 `:305`)의 판정을 `length > 0`로 바꿔도 chat 3,488케이스 green(V7-1f) | 이행 — §10 EP-1 ⑧ "OpenCode text 행". 보이지 않는 text가 `lastTextOwner`·`copyable`(`:386`·`:387`)을 세운다 | VP-17 · EP-1 | BLOCKING — 그 자리의 직접 oracle을 더한다 |
 | D-3 | 보이는 글 판정이 CommonMark상 정의가 아닌 줄을 링크 참조 정의로 본다 — `[ ]: x` · `[a[b]: x` · `[a\]: x` · `[\t]: https://x` · 레이블 1,000자. production 렌더러는 모두 글자를 그리지만 `hasVisibleText` false → Code·Work 세그먼트·메모가 생기지 않아 글이 사라진다 | 현재 — D-034 ①("링크 참조 정의 줄로만 되어 있어도 보이지 않는 글") · §24-B "놓치면 … 보이는 글이 사라지지는 않는다". 재현: §4 I-3a·I-3b 3 failed씩 · 렌더러 탐침 5/5 | VP-61 · EP-24 ① | BLOCKING — `LINK_DEFINITION`의 레이블 규칙(공백 아닌 글자 1개 이상 · 이스케이프되지 않은 `[`·`]` 없음 · 999자 이하)을 CommonMark에 맞춘다 |
-| D-4 | 18b5d5f 뒤 추가된 `hasSegmentText` 소비처 4자리의 변이가 green — `blockKeys.ts:124`(V7-1g) · `claudeBlocks.ts:209`(V7-1h) · `:287`(V7-1i) · `openCodeBlocks.ts:307`(V7-1k) | 확장 — EP-1 목록(18b5d5f 검색으로 고정) 밖 운반 자리. 구현자도 `blockKeys.ts:textPartGroups`를 목록 밖 운반으로 보고했다 | VP-17 · VP-61(D-034가 같은 정본을 바꿈) | PLAN_GAP — 창 안. 설계자가 자리마다 채택(EP-1 목록에 넣음) 또는 경계 선언 |
+| D-4 | e20fe57 뒤 추가된 `hasSegmentText` 소비처 4자리의 변이가 green — `blockKeys.ts:124`(V7-1g) · `claudeBlocks.ts:209`(V7-1h) · `:287`(V7-1i) · `openCodeBlocks.ts:307`(V7-1k) | 확장 — EP-1 목록(e20fe57 검색으로 고정) 밖 운반 자리. 구현자도 `blockKeys.ts:textPartGroups`를 목록 밖 운반으로 보고했다 | VP-17 · VP-61(D-034가 같은 정본을 바꿈) | PLAN_GAP — 창 안. 설계자가 자리마다 채택(EP-1 목록에 넣음) 또는 경계 선언 |
 | D-5 | 레인 로그 억제 키에서 `kind` 항을 지워도 green(I-1) — 같은 사유가 다른 요청 종류에서 연속되면 둘째 종류의 로그가 사라진다 | 확장 — D-032 ③ "레인·종류·사유로 기록 · 같은 사유 연속은 1분에 1줄"은 억제 키에 종류가 드는지 적지 않는다 | VP-55 · EP-23 | PLAN_GAP — 창 안. 채택 또는 경계 |
 | N-1 | `hasPartsText`(`parts.ts:51`, 복사 버튼 노출 0325 D-013)도 같은 판정을 쓴다 — 변이 V7-1c는 넓은 스위트에서 잡혔다 | 비귀속 — 0325 계약 | — | NON_BLOCKING · 기록 |
 | N-2 | `--perf` 종료 코드·장기 작업 | 경계 — §26-D 선언 경계 ①③ | VP-66 | 판정 영향 없음 |
@@ -237,3 +237,361 @@
 - BLOCKING: D-2a · D-2b · D-3 → 정정 뒤 구현자가 고친다.
 - ⑦ 전수 잔여: §4 잔여 표 전부가 verify 2의 ⑦ 범위다.
 - 다음 단계: 설계자(Claude) ΔV10 — D-1·D-4·D-5 규범 정정, D-3 규칙 칸 보강 → `plan/READY` → 구현 → verify 2.
+
+## verify 2 — RETURN_TO_PLAN
+
+**판정: RETURN_TO_PLAN.** verify 1의 발견 6건(D-1·D-2a·D-2b·D-3·D-4·D-5)은 모두 닫혔다 — 인용 변이와 직전 `못 잡음` 7행이 전부 red다. 그러나 production 파서와의 차등 퍼징(⑥)이 같은 축의 새 결함 셋을 찾았다: 링크 정의 판정이 CR(`\r`)을 줄바꿈으로 보지 않아 규칙 칸 (a)·(f)를 어기고(D-6·D-7, 이행), 들여쓴 코드 블록 안의 공백 엔티티를 보이지 않는 글로 봐 렌더되는 글을 숨긴다(D-9, 현재 — D-034 ① 문장 정정 필요). 구현자가 선조치한 문단 이어짐 분기(F-1)는 규칙 칸에 없어 설계자 정정이 필요하다(D-8). ⑦ 전수 잔여는 EP-11 ②~⑤만 줄였다.
+
+### 메타
+
+| 항목 | 값 |
+|---|---|
+| 일자 | 2026-12-02 |
+| 대상 커밋/range | `3c6bc597..adb46e6` — ΔV10 설계 `40c60ce` · r2 구현 `adb46e6`. PR 브랜치 해시 — `origin/main`(`d8684684`) 조상 아님 |
+| 구현 전 plan 기준 | ΔV10 `40c60ce` |
+| V mode / 유효 V | `Delta V` / V1 + ΔV1 … ΔV10 |
+| 라운드 | 2 → 3 |
+| 상태 | RETURN_TO_PLAN |
+| 확장 창 | verify 2회째 — 창 안. ΔV10은 설계 정정이라 창을 새로 열지 않는다 |
+| 독립 축(⑥) | 1축 — `hasVisibleText(x) === false ⇒ production 파서 출력에 보이는 글자 없음`을 여러 줄 무작위 입력(원자 32종 · 1~9개 · 시드 고정 3,000,000회 + 원자 38종 200,000회)으로 퍼징. 발견 3(D-6·D-7 이행 · D-9 현재) |
+| 열거 sweep(⑦) | 범위: ΔV10 열거 28(구현자 spec 48변이 재실행) + 직전 실패(③ 9행) + diff가 닿은 `잡음`(④ 12행) + 전수 잔여 일부(EP-11 ②~⑤ 4). 못 잡음 0 · 동치 2(V7-1a · V6-45d 그대로). **남긴 전수 잔여: verify 1 §4 표에서 EP-11 ②~⑤를 뺀 전부**(아래 §1) |
+| 발견 분류 | 이행 2(D-6·D-7) · 현재 1(D-9) · plan 내부 불일치 1(D-8) · 확장 0 · 경계 0 · 비귀속 1(N-1 계속) |
+| 리뷰 필요 여부 | 필수 — `--judge` exit 3(§6) |
+| 구현 주체·문맥 | 설계자(ΔV10) = 구현자(r2) = 검증자(Claude). plan validity는 자기 설계 감사다 |
+
+### 0. 기준선 / plan validity
+
+- 구현 커밋 `adb46e6`의 plan 변경은 메타 `상태` 줄과 `[구현자 기입]` r2뿐이다(`git show adb46e6 -- …/plan.md` hunk 전부 `[구현자 기입]` 절·`:11`). 규범 행 변경 0.
+- 기준선이 diff로 성립한다 — 설계 `40c60ce` ↔ 구현 `adb46e6` 분리.
+- §10 자리 목록: EP-1′ 검색을 r2 트리에서 다시 돌리면 31줄 · 운반 19 · 목록 14 · 제외 7 · 미분류 0(구현자 보고와 같음 — `:307` 항 삭제로 −1줄, `visibleText.ts` 판정 줄 2개). 술어·범위는 ΔV10 그대로 유효.
+- **PLAN_GAP 2(D-8·D-9)**: EP-24 ①′ 규칙 칸은 “부분집합에 맞는 줄 = 정의(숨김)”만 적는다. 코드는 보이지 않는 문단 줄 뒤의 정의 줄을 보이는 글로 보고(F-1 선조치) 이것이 D-034 “보이는 글은 사라지지 않는다”에 맞다 — 규칙 칸이 Decision보다 좁다. D-034 ①은 “글 전체가 공백 엔티티 … 로만 되어 있어도 보이지 않는 글”이라 적는데 들여쓴 코드 블록의 엔티티는 글자로 렌더된다(D-9) — 계약 문장이 렌더러와 어긋난다.
+
+### 1. 증거 재측정 — 고장 이력
+
+- 하네스 `mutate.py` · spec·결과 [`verify-r2/`](verify-r2/)(`impl48.*` 구현자 spec 재실행 · `v2.*` 검증자 spec · `fuzz-probe.test.ts.txt` ⑥ 탐침 원문). 매회 `# 원복 확인: 모든 파일 원문 그대로` · 끝에 `git status` 앱 변경 0.
+- oracle: chat = `vitest run src/renderer/src/features/chat`(3,551케이스) · 이력 = `vitest run src/main/features/history src/main/app/data-host src/main/infra/db`(309) · 판정 = `shared/markdown`+`features/chat/lib`+`WorkActivity.render`(2,794) · 계산 = `shared/compute`(198).
+
+| ID | 자리 | 종류 | 바꾼 내용 | 직전 결과 | 이번 결과 | 잡은 테스트 수 | 하한 | 분류 |
+|---|---|---|---|---|---|---|---|---|
+| impl48 | ΔV10 열거 28 · F-1 · 이관 증거 | 구현자 spec | `impl-r2/sweep-r2-final.jsonl` 47 + `sweep-r2-oracle.jsonl` 1 | 신규 | 잡음 48 | 각 행 1~369 failed | ① ② ⑦ | — |
+| V7-1f | `openCodeBlocks.ts:305` | 다른 값 | `hasSegmentText` → `length > 0` | 못 잡음 | **잡음** | chat 1 failed | ② D-2b · ③ | — |
+| V7-1g | `blockKeys.ts:124` | 다른 값 | `if (text)` | 못 잡음 | **잡음** | chat 1 failed | ③ | — |
+| V7-1h | `claudeBlocks.ts:209` | 다른 값 | `length > 0` | 못 잡음 | **잡음** | chat 1 failed | ③ | — |
+| V7-1i | `claudeBlocks.ts:287` | 고정값 | text 건너뜀 항 `false` | 못 잡음 | **잡음** | chat 1 failed | ③ | — |
+| V7-1k | `openCodeBlocks.ts:307` | — | — | 못 잡음 | 닫힘 | 항이 지워졌다(ΔV10 §27-C 동치 — 구현 삭제) | ③ | — |
+| V7-1e | `projection.ts:38` | — | — | 못 잡음 | 닫힘 | 자리 제외(ΔV10 §27-C D-1) | ③ | — |
+| V1-14 | `history-page.ts:110` | 제거 | `floor < lower ‖` 항 | 못 잡음 | **잡음** | 이력 1 failed | ② D-2a · ③ | — |
+| I-1 | `laneRecovery.ts:104` | 제거 | 억제 키 `kind` 항 | 못 잡음 | **잡음** | 계산 1 failed | ② D-5 · ③ | — |
+| V7-1a | `parts.ts:162` | 제거 | `∧ length > 0` | 동치 | 동치 | chat 3,551 green — 빈 text 이어붙임은 변화 없음(`parts.ts` `extendSegment`) | ③ | — |
+| V6-45d | `deferredBody.ts:145` | 고정값 | `done` 대조 항 `false` | 동치 | 동치 | 3,184 green — 전송층이 같은 식으로 먼저 거부 | ③ | — |
+| V1-17 · V7-1b · V7-1c · V7-1d · V7-1j | `parts.ts`·`segmentCache.ts`·`chatStore.ts`·`blockKeys.ts` | verify 1과 같음 | — | 잡음 | 잡음 5 | 2 · 25 · 3 · 1 · 1 failed | ④ | — |
+| V7-61a · V7-61b | `visibleText.ts:9`·`:70` | 제거 | `Cf` 항 · 엔티티 치환 | 잡음 | 잡음 2 | 14 · 9 failed | ④ | — |
+| V7-61c-re | `visibleText.ts:69` | 고정값 | 정의 줄 항(원문 `LINK_DEFINITION.test` → 지금 `(!inParagraph && isLinkDefinition(line))`) `false` | 잡음 | 잡음 | 16 failed | ④ 재앵커 | — |
+| V6-47 · V6-55 · I-2 | `laneRecovery.ts:90`·`:4`·`:103` | verify 1과 같음 | — | 잡음 | 잡음 3 | 6 · 1 · 1 failed | ④(테스트 파일 변경) | — |
+| V1-14w | `history-page.ts:110~111` | 제거 | 검사 블록 | 잡음 | 잡음 | 1 failed | ④ | — |
+| R11-2 | `toolMeta.ts` Edit | 빈 값 | `before: ''` | 잔여 | 잡음 | 3 failed | ⑦ EP-11 ② | — |
+| R11-3 | `toolMeta.ts` MultiEdit | 빈 값 | `before: ''` | 잔여 | 잡음 | 4 failed | ⑦ EP-11 ③ | — |
+| R11-4 | `filePresentation.ts:23` | 빈 값 | `return null` | 잔여 | 잡음 | 5 failed | ⑦ EP-11 ④ | — |
+| R11-5 | `useDiffStat.ts:23`(EP-11 ⑤ 표시 — `ToolCard.tsx:160`에서 훅으로 옮겨 감, 재앵커) | 빈 값 | `return null` | 잔여 | 잡음 | 1 failed | ⑦ EP-11 ⑤ | — |
+
+- 검산: 시도 72 = 구현자 spec 48(잡음 48) + 검증자 spec 24(잡음 22 · 동치 2) · 닫힘(변이 대상 소멸) 2. 못 잡음 0.
+- `잡음`의 실패 이유: 각 행 첫 실패 케이스가 그 항의 단언(예: V7-1f → `EP-1′ ⑨ invisible text owns no text or copy action`)임을 출력에서 확인. 단위 스위트라 상태 공유 없음.
+- 형제 맞바꿈(⑤): 구현자 spec의 S1-05a/b(⑤ 두 항) · S23-event/kind/reason(억제 키 형제 항) 재실행 red.
+
+**⑥ 퍼징 발견 (행동 탐침 — 변이 아님).** 단언: `!hasVisibleText(x) ⇒ !hasVisibleChar(renderedText(x))`, `renderedText` = `parseMarkdown(x).hast`의 text 노드(`visibleText.test.ts`의 대조 oracle과 같은 함수). 재현 입력:
+
+| 입력 | `hasVisibleText` | 렌더 출력 | 발견 |
+|---|---|---|---|
+| `"[\r]: x"` · `"[ \r ]: x"` | false | `[\r]: x` | D-6 — 레이블이 CR뿐 |
+| `"[a]: <x\ry>"` | false | `[a]: <x\ry>` | D-7 — 꺾쇠 목적지 안 CR |
+| `"\t&nbsp;"` · `"    &nbsp;"` · `"\t​&#x200B;"` · `"​\n\n\t&zwj;"` | false | `&nbsp;` 등 글자 그대로(들여쓴 코드 블록) | D-9 |
+| `'[a]: x "t\rt"'` · `"[a\rb]: x"` | false | 빈 글 | 정상(정의 — 렌더 없음) |
+| `"​\r[a]: x"` | true | 글 | 정상(보수 쪽) |
+
+### ⑦ 전수 잔여 (verify 3으로 넘어감)
+
+verify 1 §4 잔여 표에서 이번에 닫은 것: EP-1 ①②③⑤(→ EP-1′ ①~⑭ — 구현자 spec 재실행 15 red) · EP-11 ②~⑤(R11-2~5) · EP-23 회복 키 3항(S23-*). 나머지는 그대로 남는다 — EP-2·3·4·6·8·9·10·12·13′·14′·15·16·17 전부 · EP-5 4자리 · EP-7 나머지 10 · EP-18·19 적용 줄 · EP-20·EP-10′ · EP-21·22 나머지 · EP-23 나머지 레인 + 소비처 14 · EP-24 ②~⑥ · EP-25·26 · 등록 변이 VP-03·06·06″·09′·18·20·28′·30·34·44·47·52·66.
+
+### 2. V-pair closeout
+
+| Pair | 결과 | 근거 |
+|---|---|---|
+| VP-17′ (EP-1′ 14) | PASS | 자리 14/14 좌표 실재 · S1-01~14 red · V7-1f·g·h·i red. 운반 값 `​` vs 보이는 글이 한 입력에 함께 있다 |
+| VP-61′ (EP-24 ①′) | **PAIR_FAIL** (root) | D-6·D-7 — 분기 (a)·(f)의 “줄바꿈”을 CR에서 어긴다 |
+| VP-60′ (AC2‴) | BLOCKED_BY:VP-61′ | 같은 판정 함수 |
+| VP-55′ (EP-23 대체 행) | 대체 행 5/5 PASS · pair는 미판정(⑦ 잔여 — 나머지 레인·소비처) | S23-* red · I-1·I-2·V6-55 red |
+| VP-14 | 하한 항 PASS(V1-14 red) · pair는 미판정(EP-7 나머지 10 잔여) | — |
+| VP-63 (REGRESSION) | PASS | chat 3,551 green(변이 없는 기준 실행) |
+| 그 밖 | 미판정 — ⑦ 잔여 | verify 1 §5 그대로 |
+
+- AC: AC2‴ ❌(D-6·D-7·D-9 — 렌더되는 글이 사라진다) · AC20 ✅(D-038 입력 — S23-kind red) · 나머지는 verify 1 판정 유지(⚠️ — pair 잠금 미판정). 합계 ✅ 1 · ⚠️ 19 · ❌ 1 = 21. 자기보고 `Criteria-Met: 20/21`과 다르다(pair 잠금 없이 ✅를 주지 않는다).
+
+### 3. 현재 변경의 운영 gate
+
+| Gate | 결과 | 관측 |
+|---|---|---|
+| 가드 6종 | PASS | migrations 2,560파일 ok · doc-inventory 산문·링크 ok · product-naming 2,981파일 · test-budgets 18 real-git ok · ui-thread OK · compositor 발견 4 = 허용 4 |
+| lint | PASS | 0 error · 19 warning · 작업 트리 변화 0 · 이번 범위 변경 파일 `eslint --no-fix` 0건 |
+| typecheck | PASS | `error TS` 0 |
+| vitest(필터 없음) | 기준선 실패만 | 1,210파일(1 failed · 1,205 passed · 4 skipped) · 13,431케이스(8 failed · 13,411 passed · 1 expected fail · 11 skipped). 실패 8 = 전부 `src/main/app/claude-input.cli.integration.test.ts`(root 컨테이너의 실제 CLI — verify 1과 같은 집합, 이번 범위가 그 파일을 바꾸지 않음) |
+| `node --test scripts/*.test.mjs` | PASS | 1,298/1,298 |
+| build + smoke-hosts + smoke-preload | PASS | build exit 0 · smoke-hosts OK · smoke-preload OK(키 7) |
+| Electron `check-transcript-history.mjs` | PASS | exit 0 · records 390 · searches 6 · failures 0 |
+| Electron `check-right-panel.mjs` | PASS | exit 0 · records 134 · `ok` 134 |
+| Electron `--layout` · `--perf` | 미실행 | OpenCode CLI 미설치(`--layout` 전제) · AC14′ 재측정은 §26 이연 범위 |
+
+- 실행 집합은 `ci.yml` 단계의 로컬 대응 전부다. 같은 HEAD `4a6091e`에서 0331·0332가 같은 실행을 쓴다.
+
+### 4. Repository operation checks
+
+- INDEX 0331: `impl/IMPL_DONE` · 다음 주체 Claude 하나 · 대상 커밋 자리표시자 2개 → 이번에 `40c60ce`(ΔV10) · `adb46e6`(r2) 기입(`git cat-file -t` = commit · `origin/main` 조상 아님 — PR 브랜치).
+- trailer: `40c60ce` Agent·Handoff·Status(designed)·Co-Authored-By·Claude-Session · `adb46e6` Agent·Handoff·Status(implemented)·Criteria-Met·Criteria-Pending·Verified-By(pending)·Co-Authored-By·Claude-Session — `%(trailers:only=true)` 그대로 반환, 허용값 준수.
+- `[구현자 기입]` r2 7필드: 설계 리뷰 · 강제 지점 전수(28행 + 남긴 곳 0) · 잠금(sweep 28/28 · 남긴 항목 목록) · Product/UX · 놓친 문제(F-1~F-4) · 구현 보고 · Review Signals — 7/7.
+- 역방향 탐색(`scan-surface.sh 40c60ce..adb46e6`): 테스트 전용 후보 1(`OpenCodeBlockModel` 타입 — 타입 전용, 정상) · 형제 비대칭 0. `isLinkDefinition`은 비공개 — 정의 1 · 호출 2(`visibleText.ts`).
+
+### 5. Finding disposition
+
+| # | finding | 분류 · 근거 | 귀속 | disposition | 후속 |
+|---|---|---|---|---|---|
+| D-1 · D-2a · D-2b · D-3 · D-4 · D-5 | verify 1 발견 | 닫힘 — V7-1e·V7-1k 자리 소멸 · V1-14·V7-1f·V7-1g·h·i·I-1 red · D-3 다섯 입력은 `workActivity.test.ts`·`parts.test.ts` AC2‴ 케이스 green | — | 닫힘 | — |
+| D-6 | 레이블이 CR(`\r`)뿐인 `[\r]: x`를 정의로 숨긴다 — 렌더러는 글자를 그린다 | 이행 — EP-24 ①′ (a) “공백·탭·**줄바꿈**이 아닌 글자가 1개 이상”. CommonMark 줄 끝 = LF·CR·CRLF. `visibleText.ts` `/[^ \t\n]/u`가 CR을 글자로 센다 | VP-61′ · AC2‴ | BLOCKING | 구현: 레이블·목적지·제목 검사의 줄바꿈 집합에 `\r`을 넣고 (a)·(f) 입력에 CR을 더한다 |
+| D-7 | 꺾쇠 목적지 안의 CR(`[a]: <x\ry>`)을 정의로 숨긴다 | 이행 — (f) “`<…>`(안에 `<`·`>`·`\`·**줄바꿈** 없음)”. `ANGLE_DESTINATION` `[^<>\\\n]`이 CR을 받는다 | VP-61′ | BLOCKING | D-6과 같음 |
+| D-8 | 보이지 않는 문단 줄 뒤에 빈 줄 없이 온 정의 줄은 문단의 글로 렌더되는데 EP-24 ①′ 규칙 칸에 그 분기가 없다(구현은 F-1로 선조치) | plan 내부 불일치 — 규칙 칸(부분집합 = 숨김) ↔ D-034 “보이는 글은 사라지지 않는다”. 구현자 되먹임(`[구현자 기입]` r2 놓친 문제 F-1) | VP-61′ · EP-24 ①′ | PLAN_GAP | 설계: 문단 이어짐 분기와 입력(`​\n[a]: x` 보임 · `​\n\n[a]: x` 숨김 · 연속 정의 숨김)을 규칙 칸에 옮기고, 정의 판정은 엔티티를 풀기 전 원문으로 한다(F-2)는 순서도 적는다 |
+| D-9 | 들여쓴 코드 블록(탭 또는 공백 4)의 공백 엔티티 `\t&nbsp;`는 `&nbsp;` 글자로 렌더되는데 보이지 않는 글로 본다 — Code·Work 세그먼트·메모가 생기지 않는다 | 현재 — D-034 “보이는 글은 사라지지 않는다”(§24-B) 위반을 production 파서로 재현(§1 표). r1.5부터 같은 동작. D-034 ① 문장 “글 전체가 공백 엔티티 … 로만 되어 있어도 보이지 않는 글”이 이 형태를 덮어 계약 정정이 필요 | VP-61′ · D-034 ① · EP-24 ① 엔티티 분기 | PLAN_GAP | 설계: 엔티티 분기에 “들여쓴 코드 블록 줄(문단 밖에서 탭 또는 공백 4 이상으로 시작)의 엔티티는 글자” 조건과 입력을 더하거나 경계 선언. 렌더러 대조 oracle에 여러 줄·들여쓰기 입력을 더한다 |
+| N-1 | `hasPartsText` 복사 노출 | 비귀속(0325 D-013) | — | NON_BLOCKING(계속) | V7-1c red |
+
+### 발견 원장 — verify 2
+
+| ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
+|---|---|---|---|---|---|
+| D-1 | PLAN_GAP | 열림 | 닫힘 | — | 새 실행 |
+| D-2a | BLOCKING | closed 보고 | 닫힘 | — | 새 실행 |
+| D-2b | BLOCKING | closed 보고 | 닫힘 | — | 새 실행 |
+| D-3 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행 |
+| D-4 | PLAN_GAP | 열림 | 닫힘 | — | 새 실행 |
+| D-5 | PLAN_GAP | 열림 | 닫힘 | — | 새 실행 |
+| D-6 | BLOCKING | — | 열림 | 검사 완료 | 새 실행 |
+| D-7 | BLOCKING | — | 열림 | 검사 완료 | 새 실행 |
+| D-8 | PLAN_GAP | — | 열림 | — | 기존 증거 재분류 |
+| D-9 | PLAN_GAP | — | 열림 | 검사 완료 | 새 실행 |
+| N-1 | NON_BLOCKING | 열림 | 열림 | — | 새 실행 |
+
+- 직전 기록: D-6·D-7·D-9는 verify 1이 같은 판정 함수(VP-61 · EP-24 ①)를 탐침(I-3)으로 검사한 범위다 — `검사 완료`. D-8은 ΔV10이 처음 쓴 규칙 칸에서 구현자가 찾은 분기라 `—`.
+
+### 6. Review Signals
+
+| 리뷰 필요 여부 | 근거 | 검토할 질문 |
+|---|---|---|
+| 필수 | `--judge 0331` exit 3 — `F 6 → 4 · 검사 완료 범위의 늦은 발견 D-6, D-7, D-9` | verify 1이 같은 판정 함수(VP-61)를 한 줄 탐침으로 검사하고 ΔV10이 한 줄 곱 입력 oracle로 닫았는데, 줄 끝 문자·들여쓰기·여러 줄 문맥 같은 입력 축을 두 단계 모두 만들지 않은 이유는 무엇이며, 열린 입력 집합을 렌더러와 대조하는 oracle에 그 축을 요구해야 하는가 |
+
+- 이전 라운드와 같은 축: D-6·D-7·D-9는 verify 1 D-3과 같은 “숨긴다고 본 줄이 렌더된다” 축이다. ΔV10 렌더러 대조 oracle은 한 줄 곱 입력이라 줄바꿈 문자·들여쓰기·여러 줄 문맥을 만들지 않았다.
+- 반복된 환경 한계: root 컨테이너 Claude CLI 8건(같은 서명) · OpenCode CLI 미설치(`--layout` 미실행).
+- 독립 축(⑥) 발견: 3(이행 2 · 현재 1).
+- ⑦ 전수 잔여가 두 회차 연속 이월됐다 — 구현 r2도 잔여를 돌리지 않았다.
+
+### 결론
+
+- 상태: **RETURN_TO_PLAN** · verify 2회째(창 안). 라운드 2 → 3, 다음 주체 설계자.
+- 리뷰 필요 여부: 리뷰 필수 — F 6 → 4이지만 검사 완료 범위의 늦은 발견 D-6·D-7·D-9. 다음 설계·구현 전에 `handoff-review`를 한다.
+- pair 결과: PASS 2(VP-17′ · VP-63) · root PAIR_FAIL 1(VP-61′) · BLOCKED_BY 1(VP-60′) · 나머지 미판정(⑦ 잔여).
+- PLAN_GAP: D-8 · D-9 → 설계자가 EP-24 ①′ 규칙 칸·D-034 ① 문장을 정정(ΔV11). verify 2회째 뒤의 설계 턴이라 열거 원문을 늘릴 수 있는 마지막 턴이다.
+- BLOCKING: D-6 · D-7 → 구현.
+- ⑦ 전수 잔여: §1 잔여 목록 — verify 3의 ⑦ 범위.
+
+## verify 3 — FAIL
+
+**판정: FAIL.** verify 2의 발견 넷(D-6 · D-7 · D-8 · D-9)은 닫혔다 — 인용 입력과 분기 변이 R3-L1·L4·L6이 red이고, 렌더러와 다른 조각으로 돌린 차등 퍼징 20만 입력에서 숨김 판정 23,045개 중 글이 그려진 것이 0이다. 남은 막는 결함은 하나다. EP-24 ①″ L2 “글 맨 앞 U+FEFF **하나**”의 “하나”를 가르는 입력이 없어, 맨 앞 BOM을 전부 떼는 변이가 5,785케이스 green이다(D-10, 이행). PLAN_GAP은 없다. ⑦ 전수 잔여는 이번에 돌리지 않았다 — FAIL로 이월한다.
+
+### 메타
+
+| 항목 | 값 |
+|---|---|
+| 일자 | 2026-12-02 |
+| 대상 커밋/range | `97b19d0d..ea1e3509`의 0331 커밋 — ΔV11 설계 `c46d9255` · review round 58 `4faf92d7` · r3 구현 `ea1e3509`. PR 브랜치 해시 — `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | ΔV11 `c46d9255` — r3 구현 커밋의 plan 변경은 메타 `상태` 줄과 `[구현자 기입] r3` 절뿐(규범 행 0) |
+| V mode / 유효 V | `Delta V` / V1 + ΔV1 … ΔV11 |
+| 라운드 | 3 → 4 |
+| 상태 | FAIL |
+| 확장 창 | verify 3회째 — 창 밖. ΔV11은 verify 2 뒤의 설계 턴 — 열거 원문을 늘릴 수 있는 마지막 턴(verify 2 결론)이라 그 항목은 열거 원문이다 |
+| 독립 축(⑥) | 3축 — ① 차등 퍼징 두 번째 조각(인용·목록 표지 · 리터럴 NBSP · `&#32;`·`&NonBreakingSpace;` 등 다른 공백 엔티티 · 펜스 · HTML · NUL · U+2028, 시드 `0x7a11` · 200,000입력) → 0 ② 호출 사이 공유 상태 — 줄 끝 정규식 복제를 모듈 상수로(X3-lastIndex) → red ③ L2 항 — 맨 앞 BOM 전부 떼기(X3-bom-all) → **못 잡음** · 첫 BOM을 어디서든 떼기(X3-bom-any) → red |
+| 열거 sweep(⑦) | 범위: ΔV11 열거(L1~L9 · AC2⁗ — 구현자 spec 20 재실행) · 직전 실패(③ 2행) · diff가 닿은 `잡음`(④ — `parts.test.ts`·`workActivity.test.ts`·`visibleText.test.ts` 변경). **verify 2 §1 전수 잔여는 이번에 돌리지 않았다** — 아래 잔여 목록 그대로 |
+| 발견 분류 | 이행 1(D-10) · 현재 0 · 확장 0 · 경계 0 · 비귀속 0(N-1 계속) |
+| 리뷰 필요 여부 | §6 |
+| 구현 주체·문맥 | 설계자(ΔV11) = 구현자(r3) = 검증자(Claude) |
+
+### 0. 기준선 / plan validity
+
+- 기준선 성립 — 위 메타. ΔV11 새 열거 항목(L1~L9 · AC2⁗)의 출처: verify 2 D-6·D-7(이행) · D-8(plan 내부 불일치) · D-9(현재) · BOM(설계 실측 — 현재 결함) — 모두 출처 있음.
+- §28-D L2 규칙 칸 “글 맨 앞 U+FEFF 하나는 없는 것으로 본다”는 항이 둘(맨 앞 · 하나)인데 입력 칸 3개(`﻿\t&nbsp;` · `﻿\n\t&nbsp;` · `﻿[a]: x`)는 모두 BOM 하나다 — 입력 칸이 규칙 칸보다 좁다. 규칙 칸이 기대를 정하므로 PLAN_GAP이 아니라 이행 결함이다(AGENTS §판정 범위).
+
+### 1. 증거 재측정 — 고장 이력
+
+- 하네스 `mutate.py` · spec·결과 [`verify-r3/`](verify-r3/)(`v3.*` 35 · `v3b.*` 1 · `fuzz-probe2.test.ts.txt` ⑥ 탐침 원문). 매 spec `# 원복 확인: 모든 파일 원문 그대로` · 끝에 `git status` 앱 변경 0.
+- oracle: 구현자 행은 구현자 oracle 그대로 · verify 2 행은 verify 2 oracle 그대로 · ⑥ 변이 = `shared/markdown`+`features/chat`(5,785).
+
+| ID | 자리 | 종류 | 바꾼 내용 | 직전 결과 | 이번 결과 | 잡은 테스트 수 | 하한 | 분류 |
+|---|---|---|---|---|---|---|---|---|
+| V3-R3-* 20 | ΔV11 L1~L9 분기·항 15 · 퍼징 단독 4 · 정의 줄 재앵커 1 | 구현자 spec | `impl-r3/sweep-r3.jsonl` | 신규 | 잡음 20 | 각 행 red | ② D-6·7(L1) · D-8(L4) · D-9(L6) · ⑦ | — |
+| V3-V7-1a | `parts.ts:162` | 제거 | `∧ length > 0` | 동치 | 동치 | chat 3,565 green — 빈 text 이어붙임 무변화 | ③ | — |
+| V3-V6-45d | `deferredBody.ts:145` | 고정값 | `done` 대조 항 | 동치 | 동치 | 3,446 green — 전송층이 먼저 거부 | ③ | — |
+| V3-V7-1f·g·h·i · V1-17 · V7-1b·c·d·j | `openCodeBlocks`·`blockKeys`·`claudeBlocks`·`parts`·`segmentCache`·`chatStore` | verify 2와 같음 | — | 잡음 | 잡음 9 | 각 1~25 failed | ④(oracle 파일 변경) | — |
+| V3-V7-61a · V7-61b | `visibleText.ts` `Cf` 항 · 엔티티 치환 | 제거 | — | 잡음 | 잡음 2 | red | ④ | — |
+| X3-lastIndex | `visibleText.ts` `hasVisibleText` | 맞바꿈 | `new RegExp(LINE_END)` → 모듈 상수(호출 사이 `lastIndex` 공유) | 신규 | 잡음 | red | ⑥ | — |
+| X3-bom-any | 같은 함수 입구 | 다른 값 | `startsWith` 검사 없이 첫 BOM을 어디서든 뗌 | 신규 | 잡음 | 1 failed | ⑥ · L2 “맨 앞” 항 | — |
+| **X3-bom-all** | 같은 함수 입구 | 다른 값 | 맨 앞 BOM을 **전부** 뗌(`/^﻿+/u`) | 신규 | **못 잡음** | 5,785 green | ⑥ · L2 “하나” 항 | **이행 → D-10** |
+
+- 검산: 시도 36 = 구현자 spec 20(잡음 20) + verify 2 행 13(잡음 11 · 동치 2) + ⑥ 변이 3(잡음 2 · 못 잡음 1).
+- D-10 재현(production 파서 `parseMarkdown` hast text): `"﻿﻿\t&nbsp;"` 판정 숨김 · 렌더 `"﻿\t "`(보이는 글자 0) — 지금 판정이 맞다. 변이는 이 입력을 보임으로 바꾼다(코드 블록 `&nbsp;`). 보수 쪽 오판이라 렌더러 대조 퍼징(숨김 ⇒ 렌더 없음)이 구조상 잡지 못한다.
+- ⑥ ① 퍼징 탐침: 200,000입력 · 숨김 23,045 · 불일치 0 — 판정 함수 동작 결함 없음.
+
+### ⑦ 전수 잔여 (verify 4로 넘어감)
+
+verify 2 §1 목록 그대로 — EP-2·3·4·6·8·9·10·12·13′·14′·15·16·17 전부 · EP-5 4자리 · EP-7 나머지 10 · EP-18·19 적용 줄 · EP-20·EP-10′ · EP-21·22 나머지 · EP-23 나머지 레인 + 소비처 14 · EP-24 ②~⑥ · EP-25·26 · 등록 변이 VP-03·06·06″·09′·18·20·28′·30·34·44·47·52·66. 이번 verify는 막는 발견(D-10)이 있어 잔여를 넘긴다.
+
+### 2. V-pair closeout
+
+| Pair | 결과 | 근거 |
+|---|---|---|
+| VP-61″ (MD-01′ ↔ UT-01′) | **PAIR_FAIL** (root) | L1·L3~L9 분기 PASS(R3-* red) · 선택 증거 8 red · 퍼징 단독 4 red. L2 “하나” 항 입력 없음 — D-10 |
+| VP-60″ (R-02 ↔ AT-02⁗) | PASS | 28-C 10입력이 `workActivity.test.ts`·`parts.test.ts`에 실재 · R3-* 변이가 같은 oracle에서 red. L2 두-BOM 입력은 AC2⁗ 표 밖(규칙 칸 귀속) |
+| VP-17′ · VP-63 (REGRESSION) | PASS | EP-1′ 소비처 재실행 red(④) · 필터 없는 vitest green |
+| 그 밖 | verify 2 판정 유지 / 미판정 — ⑦ 잔여 | — |
+
+- AC: AC2⁗ ⚠️(D-10 — L2 항 하나 미잠금, 동작은 정상) · AC14′ ⚠️(이연). 전체 합계는 ⑦ 잔여로 다시 세지 않았다.
+
+### 3. 현재 변경의 운영 gate
+
+0332 verify 4 §3과 같은 HEAD `840efbc6`의 실행을 공유한다 — 가드 6종 PASS · lint 0 error · 19 warning · 트리 변화 0 · typecheck exit 0 · vitest 13,707케이스 중 8 failed(전부 `claude-input.cli.integration.test.ts` root 서명 · verify 2와 같은 집합) · `node --test` 1,298/1,298 · build + smoke 2종 PASS · Electron `check-transcript-history.mjs` exit 0 · `check-transcript-selection.mjs` exit 0(verdict true) · `check-right-panel.mjs` exit 0. `--layout`·`--perf` 미실행(OpenCode CLI 없음 · AC14′ 이연).
+
+- 추가·수정 테스트 3파일 — `check-test-budgets` OK · 퍼징은 결정적 시드(시간 값 없음).
+
+### 4. Repository operation checks
+
+- INDEX 0331 자리표시자 `r3 (구현 — 검증자 기입)` → `ea1e3509`(`git cat-file -t` = commit · `origin/main` 조상 아님). ΔV11 `c46d9255` · review `4faf92d7`도 같은 상태.
+- trailer: `c46d9255` Agent·Handoff·Status(designed) · `ea1e3509` Agent·Handoff·Status(implemented)·Criteria-Met(20/21)·Criteria-Pending(AC14′)·Verified-By(pending) — 파싱 그대로.
+- `[구현자 기입] r3` 7필드 7/7(설계 리뷰 · 강제 지점 전수 · 잠금(sweep 10/10 · 남긴 항목) · Product/UX · 놓친 문제 · 설계 대비 차이 · 구현 보고 · Review Signals).
+
+### 5. Finding disposition
+
+| # | finding | 분류 · 근거 | disposition | 후속 |
+|---|---|---|---|---|
+| D-6 · D-7 · D-8 · D-9 | verify 2 발견 | 닫힘 — R3-L1 · R3-L4·L4b · R3-L6 red · ①″ L1·L4·L6 입력 실재 | 닫힘 | — |
+| D-10 | L2 “하나” 항에 입력이 없다 — 맨 앞 BOM을 전부 떼는 변이가 green | 이행 — §28-D EP-24 ①″ L2 규칙 칸 “글 맨 앞 U+FEFF 하나는 없는 것으로 본다” ↔ 입력 칸 BOM 하나뿐 | BLOCKING | 구현: L2 입력에 `﻿﻿\t&nbsp;` 숨김 · `﻿﻿[a]: x` 보임을 더한다 — X3-bom-all red |
+| N-1 | `hasPartsText` 복사 노출 | 비귀속(0325 D-013) | NON_BLOCKING(계속) | V7-1c red |
+
+### 발견 원장 — verify 3
+
+| ID | disposition | 직전 상태 | 이번 결과 | 직전 기록 | 증거 |
+|---|---|---|---|---|---|
+| D-6 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행 |
+| D-7 | BLOCKING | closed 보고 | 닫힘 | — | 새 실행 |
+| D-8 | PLAN_GAP | 열림 | 닫힘 | — | 새 실행 |
+| D-9 | PLAN_GAP | 열림 | 닫힘 | — | 새 실행 |
+| D-10 | BLOCKING | — | 열림 | — | 새 실행 |
+| N-1 | NON_BLOCKING | 열림 | 열림 | — | 새 실행 |
+
+- 직전 기록: D-10은 ΔV11이 처음 쓴 L2 규칙 칸이라 `—`.
+
+### 6. Review Signals
+
+| 리뷰 필요 여부 | 근거 | 검토할 질문 |
+|---|---|---|
+| 불필요 | `--judge 0331` exit 0 — `F 4 → 1` | — |
+
+- 이전 라운드와 같은 축: D-10은 D-6·D-9와 같은 판정 전처리 축이지만 방향이 반대다(보이는 쪽 오판). 렌더러 대조 퍼징은 숨김 ⇒ 렌더 없음 한 방향이라 이 방향의 항을 구조상 잡지 못한다 — 규칙 칸 항마다 양쪽 입력이 필요하다.
+- ⑦ 전수 잔여가 세 회차(verify 1·2·3)와 세 impl 턴(r2·r3 포함)에 걸쳐 그대로다. 잔여 분모(EP-18·19 적용 줄 등)는 한 verify 턴에 돌 수 없는 크기다 — 사용자 결정(2026-12-02): 막는 발견이 없으면 판정 없이 부분 검증으로 기록하고 잔여를 이어 돌린다.
+- 반복된 환경 한계: root 컨테이너 Claude CLI 8건(같은 서명) · OpenCode CLI 미설치.
+- 독립 축(⑥) 발견: 1(이행 D-10).
+
+### 결론
+
+- 리뷰 필요 여부: 리뷰 불필요 — F 4 → 1.
+- 상태: **FAIL** · verify 3회째(창 밖). 라운드 3 → 4, 다음 주체 Claude(구현 — L2 입력 2개).
+- pair 결과: root PAIR_FAIL 1(VP-61″) · PASS 3(VP-60″ · VP-17′ · VP-63) · 나머지 미판정(⑦ 잔여).
+- BLOCKING: D-10. PLAN_GAP 없음.
+- ⑦ 전수 잔여: §1 목록 — verify 4의 ⑦ 범위.
+
+## verify 4 — 진행 중(판정 없음)
+
+**판정 없음 — ⑦ 전수 잔여가 남았다.** round 59 규칙과 사용자 결정(2026-12-02)에 따라, verify 3이 이월한 ⑦ 잔여를 0으로 만들기 전에는 판정하지 않는다. 이번 턴에 돈 범위와 남은 범위를 적고 다음 턴에 같은 verify 4를 잇는다. INDEX는 `impl/IMPL_DONE`, 다음 주체는 검증자로 그대로 둔다.
+
+### 메타(진행분)
+
+| 항목 | 값 |
+|---|---|
+| 일자 | 2026-12-02 |
+| 대상 커밋/range | `16e66bb1..3e163a48`의 0331 커밋 — r4 `3f2c5666`(0332 r5와 공유 · 진행 중) · `3e163a48`. 앱 diff는 테스트(`visibleText.test.ts`)뿐 — 제품 코드 0. PR 브랜치 해시 — `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | ΔV11 `c46d9255` — r4의 plan 변경은 `[구현자 기입] r4`와 상태 줄뿐 |
+| 확장 창 | verify 4회째 — 창 밖 |
+| 독립 축(⑥) | X4-crlf · X4-tab3 · X4-blank-ws(L1·L6·L3 칸 경계 형태 — 구현자 spec 밖) — red 3 |
+
+### 1. 증거 재측정 — 이번 턴 진행분
+
+- 하네스 `mutate.py` · spec·결과 [`verify-r4/`](verify-r4/). 0331 변이는 별도 worktree(같은 HEAD · `node_modules` 공유)에서 돌렸다 — 0332 verify 5 변이와 같은 트리를 쓰지 않는다. 매 spec `# 원복 확인: 모든 파일 원문 그대로`.
+
+| 묶음 | 범위 | 행 | 결과 |
+|---|---|---|---|
+| `a` ②③④ | 인용 변이(D-10 — X3-bom-all · bom-any · R4-L2 3) · ③ 직전 `동치` 2 · ④ diff가 닿은 `visibleText.test.ts`·`parts.test.ts`·`workActivity.test.ts` oracle의 verify 3 `잡음`(V7-1b~1j · V7-61a·b · V1-17 · R3-L1~L9 · fuzz 4 · def · X3-lastIndex) · ⑥ X4 3 | 42 | 잡음 40 · 동치 2(V7-1a — 빈 text 이어붙임 무변화 `parts.ts` `extendSegment` · V6-45d — 전송층 `session-load.ts`가 같은 식으로 먼저 거부, verify 2·3 근거 그대로) |
+| `r7-e2` ⑦ EP-2 | `claudeBlocks.ts` 도구 블록 병합·키·gap | 9 | 잡음 7 · **못 잡음 2(R7-E2-4 — 병합한 첫 도구 블록에 뒤 블록의 `gap`을 씀 · R7-E2-keys — 병합 키 목록 변이, 둘 다 chat 3,568 green — 분류 대기)** |
+
+- 인용 변이 D-10: X3-bom-all · X3-bom-any · R4-L2-bom-all · bom-any · none 모두 red → **D-10 닫힘(진행 중 관측 — 판정은 잔여 0 뒤)**.
+- R7-E2-4 · R7-E2-keys: 앞은 문서 맨 앞 도구 묶음(앞 블록 gap 0)에 다음 도구 블록이 합쳐지면 gap이 바뀌는 형태다. EP-2 규칙 칸 원문으로 이행·확장을 가르는 것은 다음 턴에 한다.
+
+### ⑦ 전수 잔여 — 다음 턴
+
+| 상태 | 묶음 |
+|---|---|
+| 실행 중 · 대기열 | `r7-e3`(EP-3 14) · `r7-e45`(EP-4·5 20) · `r7-e6`(EP-6 8) · `r7-e7`(EP-7 나머지 16) · `r7-e8`(EP-8 3 — 나머지 자리는 소멸: 옛 이름 검색 0줄) · `r7-e20`(EP-20 9) · `r7-e23`(EP-23 소비처 14자리 + 두 번째 회복 경로 3 + `useWorkerRetry` 4 = 21) · `r7-e2122`(EP-21 deferredBody·history-page 11 · EP-22 4자리 5 = 16) |
+| spec 미작성 | EP-9 · EP-12 · EP-13′ · EP-14′ · EP-15 · EP-16 · EP-17 · EP-18 · EP-19(153자리 — `evidence/site-inventory.json`) · EP-21 나머지(`session-load.ts` · `chatStore.ts` 3자리) · EP-24 ②~⑥ · EP-25 · EP-26 · EP-10′ 5자리 · 등록 변이 VP-03·06·06″·09′·18·20·28′·30·34·44·47·66 |
+
+- 남은 수: 대기열 8묶음(108변이) + spec 미작성 17범위.
+
+### 3. 운영 gate(공유)
+
+0332 verify 5 §3과 같은 실행(HEAD `18d4c460` — 0331 r4 `3e163a48` 포함): 가드 6종 PASS · lint 0 error · typecheck PASS · vitest 기준선 실패만(`claude-input.cli.integration.test.ts` 8) · `node --test` 1,298/1,298 · build·smoke 2종 PASS. 0331 전용 Electron 도구(`check-transcript-history` · `check-transcript-selection`)는 판정 턴에 돌린다.
+
+### 4. Repository operation checks(진행분)
+
+- INDEX 0331 자리표시자 `(r4 구현 — 검증자 기입)` → `3f2c5666` · `3e163a48`(`git cat-file -t` = commit · `origin/main` 조상 아님).
+- trailer: `3e163a48` Agent·Handoff·Status(implemented)·Criteria-Met(20/21)·Criteria-Pending(AC14′)·Verified-By(pending)·Co-Authored-By·Claude-Session — 파싱 그대로.
+
+## 판정 — verify 4회째(새 규칙): **PASS**
+
+게이트 PASS · head CI green · 고침 0(구현자 0 · 설계자 0) — 다음 주체는 Electron 운영 gate(D-043)를 돌릴 사람이다. 위 `verify 4 — 진행 중` 절(옛 ⑦)은 판정 없이 멈춘 기록이고, 이 절이 ΔV12 규칙으로 낸 verify 4의 판정이다.
+
+| 항목 | 값 |
+|---|---|
+| 검증 세션 | 새 세션 · 에이전트 `claude` · 구현 턴(`gemini`)과 다른 에이전트 — 다른 모델: 예 |
+| 대상 | 구현 커밋 `2d40453f`(r4.1) · 설계 `c0214a25`(ΔV12) · 검증한 head `9c78a50d`(0331 경로는 `cc0231ee`와 같음 — 그 뒤 커밋은 0332 `gate.json` 좌표만) |
+| 확장 창 | verify 4회째 — 창 밖 · 사용자 요구 변경 ΔV로 다시 열린 노드: 없음(§29-F “확장 창은 verify 3회째에 닫혀 있다”) |
+| 기준선 | 구현 커밋이 바꾼 plan 규범 행: 없음(`[구현자 기입] 구현 보고` r4.1 표만 +10줄) · 보호 시험·`gate.json` 설계 커밋 밖 변경: 없음(`git log -- tests gate.json` = `c0214a25`뿐) · `Hook-Override` 0건 |
+| 게이트 | [`evidence/gate/verify4.md`](evidence/gate/verify4.md) — **PASS** · 116 s / 600 s · 보호 시험 1/1 · pair 5/5(UT 2,934 · judges fail 0 · IT 405 · D-035 fail 0 · AT 354) · 변이 25(red 25 · green 0 · SKIP 0) · 찾은 것 0 |
+| CI | head `cc0231ee` GitHub Actions `CI`(run 47319576931) 17단계 success — vitest 1,218파일 통과·3 skipped · 13,794 passed·1 expected fail·4 skipped · `node --test` 1,304 pass·0 fail · lint 0 error·19 warning · `Handoff protocol` success |
+| review 필요 | 불필요 — 게이트 회귀 0 · 새어 나간 결함 보고 0 · 9회째 아님 |
+
+### 체크리스트
+
+| # | 확인 | 결과 · 근거 |
+|---|---|---|
+| 1 | pair 시험이 그 레벨 설계 문장을 검사한다 | ✅ r4.1 추가 입력 19건이 §29-C 인용 문장마다 관측을 단언 — 예: `claudeBlocks.test.ts` `EP-2 ④` 병합 블록 gap 0·24 · `TranscriptViewport.body.test.ts` AC3″ 스피너가 `[data-history-body="target"]` 안 · `history-search.test.ts` D-008 `readPrevious(…, true)` false·`'head'` true |
+| 2 | production 경로 | ✅ 추가 시험은 실제 `chatActions`·`createClaudeBlockModel`·`DeferredBody` 렌더를 부르고 IPC 경계(`sessionApi.page`·`load`)만 대체한다 — 동명 재구현 0 |
+| 3 | AC마다 핵심 자리·인용 | ✅ `gate.json coreSites` 21자리 인용이 D-002~D-039 원문과 일치(§29-B 대조). AC14″는 관측만이라 자리 없음(D-036) · 동치 등록 0 |
+| 4 | ACTIVE Decision · Product/UX end-to-end | ✅ 제품 코드 변경 0(`git show --stat 2d40453f -- app` = `*.test.ts` 10파일뿐) — r3·r4에서 판정한 경로 그대로 |
+| 5 | diff 실패 모드 | ✅ 해당 없음 — diff가 시험 10파일뿐이다. 추가 시험은 가짜 시계 복원·인메모리 SQLite(io 풀)이고 `check-test-budgets` CI 단계 success |
+| 6 | 역방향 탐색 | ✅ r4.1 커밋의 `app/src` 제품 파일 0 — `scan-surface.sh` 대상 없음 |
+| 7 | 사람 실기 경계 | ⚠️ Electron 판정 도구 행(§29-F ① · D-043)은 이 컨테이너에 Electron 바이너리가 없어(`ELECTRON_SKIP_BINARY_DOWNLOAD`) 못 돌렸다 — 운영 gate로 남는다 |
+| 8 | 운영 산출물 | ✅ `[구현자 기입]` r4.1 다섯 필드 · trailer 파싱 6키(`git log -1 --format='%(trailers)' 2d40453f`) · INDEX 자리표시자 → 이번 턴 좌표 · 바뀐 `AGENTS.md` 0 |
+
+### 발견
+
+없음. 직전 열림 `V3-D10`(BOM “하나”)은 등록 변이 `G-D10-bom-all` red(2.0 s · 3 failed)로 닫혔다.
+
+### 사람 vs 에이전트
+
+- Electron 판정 도구 행(D-043): 이 컨테이너에서 실행 불가(바이너리 없음) — Windows PC의 운영 gate로 남긴다. AC14″ 50 ms 예산은 사용자 결정 이연(D-036)이다.
+
+### 갱신한 곳
+
+- plan `[검증자 기입] 파생 이슈`: `V3-D10` 상태 → 닫힘.
+- INDEX: 상태 `PASS`(기계 범위) · 다음 주체 **사람**(D-043 운영 gate) · 대상 커밋 좌표(`2d40453f`·`c0214a25` — `git cat-file -t` = commit · `origin/main` 미포함).
+- 후보 표: 변경 없음.

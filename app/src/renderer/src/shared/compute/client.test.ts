@@ -759,6 +759,28 @@ describe('AC20 lane lifecycle', () => {
     expect(log).toHaveBeenCalledTimes(3)
   })
 
+  it('AC20 logs the same reason again for another request kind', () => {
+    const warn = vi.spyOn(rendererLog, 'warn')
+    const error = vi.spyOn(rendererLog, 'error')
+    const h = harness()
+    calculationError(h, 'bad')
+    track(h.client.request({ kind: 'diffLines', oldValue: 'a', newValue: 'b' }))
+    h.last().onmessage!({ data: { id: h.last().posted.at(-1)!.id, ok: false, error: 'bad' } })
+    expect(warn.mock.calls.map((call) => (call[2] as { kind: string }).kind)).toEqual([
+      'highlight',
+      'diffLines'
+    ])
+    // 0331 D-038 — 같은 종류·사유라도 사건이 다르면 기록한다.
+    track(h.client.request(hl('crashes'), { cacheable: false }))
+    h.last().onerror!({ message: 'boom' })
+    calculationError(h, 'boom')
+    expect(error).toHaveBeenCalledTimes(1)
+    expect(error.mock.calls[0]?.[0]).toBe('compute.worker.failed')
+    expect(warn).toHaveBeenCalledTimes(3)
+    expect(warn.mock.calls[2]?.[0]).toBe('compute.request.failed')
+    expect(warn.mock.calls[2]?.[2]).toMatchObject({ kind: 'highlight', reason: 'boom' })
+  })
+
   it('AC20 reports a slow job once without dropping it', async () => {
     const log = vi.spyOn(rendererLog, 'warn')
     const h = harness()

@@ -214,6 +214,7 @@ export function ExtensionsCatalogView(): React.JSX.Element {
       paneKey={
         detail && selection.selectedId ? `${selection.tab}:${selection.selectedId}` : undefined
       }
+      paneWidth={panelWidth}
       pane={pane}
     >
       <div

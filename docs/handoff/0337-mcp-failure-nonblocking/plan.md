@@ -14,9 +14,9 @@
 | 상태 | plan/READY (V1 + ΔV1 + ΔV2) |
 | V mode | `Baseline V` + `Delta V` |
 | 기준 V | `none` — 0333의 D7·AC9·"ON 대기·실패" 행을 결정 단위로 대체한다(§16) |
-| 이번 V revision | `ΔV2` — 사용자 결정 D-008 "실패 잠금 유지" + verify 1 RETURN_TO_PLAN 정정(§21). 직전 `ΔV1`(§20, `495fef97`) · `V1`(`c743d50d`·`2cda1672`) |
+| 이번 V revision | `ΔV2` — 사용자 결정 D-008 "실패 잠금 유지" + verify 1 RETURN_TO_PLAN 정정(§21). 직전 `ΔV1`(§20, `48d88c37`) · `V1`(`0ac9123e`·`0864829d`) |
 | 유효 V | `V1 + ΔV1 + ΔV2` |
-| 기준 트리 | `f886fb82` |
+| 기준 트리 | `32401bb9` |
 
 # Part I — Product & UX Contract
 

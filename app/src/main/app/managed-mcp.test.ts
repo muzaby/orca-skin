@@ -137,3 +137,119 @@ it('projects stored MCP and authenticated plugin bindings', async () => {
     await managed.mcpBridge.close()
   }
 })
+
+it('projects catalog rows for application builtins, user definitions, desired flags, and enabledConfig fallback (0333 E7 C5)', async () => {
+  const makeAuth = (authId: string, valid: boolean): PluginAuth => ({
+    authId,
+    origin: `https://${authId}.test`,
+    label: authId,
+    snapshot: () => ({
+      authId,
+      status: valid ? 'valid' : 'none',
+      verified: valid,
+      credentialRevision: 1
+    }),
+    request: vi.fn(),
+    withCredential: vi.fn()
+  })
+  const wiki = makeAuth('wiki', true)
+  const jira = makeAuth('jira', false)
+  const registry = new RuntimeToolRegistry()
+  const bindings = [
+    createPluginBinding({ auth: wiki, server: confluenceTools(wiki), registry }),
+    createPluginBinding({ auth: jira, server: jiraTools(jira), registry }),
+    createPluginBinding({
+      auth: wiki,
+      server: createArtifactToolServer({ publish: vi.fn(), getRef: vi.fn() }),
+      registry
+    })
+  ]
+  const managed = createManagedMcp(
+    {
+      enabledConfig: () => ({ enabledOnly: { command: 'enabled-only' } }),
+      executionDefinitions: () => ({
+        definitions: {
+          disabledSrv: { command: 'disabled-srv' },
+          enabledSrv: { command: 'enabled-srv' },
+          implicitSrv: { command: 'implicit-srv' }
+        },
+        desired: { disabledSrv: false, enabledSrv: true }
+      }),
+      resolver: () => () => undefined
+    },
+    bindings
+  )
+  const fallbackManaged = createManagedMcp(
+    {
+      enabledConfig: () => ({ fallbackSrv: { command: 'fallback-srv' } }),
+      resolver: () => () => undefined
+    },
+    []
+  )
+  try {
+    const rows = managed.catalog()
+    expect(rows.map((r) => r.id)).toEqual([
+      'managed:builtin:wiki',
+      'managed:builtin:jira',
+      'managed:user:disabledSrv',
+      'managed:user:enabledSrv',
+      'managed:user:implicitSrv'
+    ])
+    expect(rows).toMatchObject([
+      {
+        id: 'managed:builtin:wiki',
+        managedSource: { kind: 'builtin', sourceId: 'wiki' },
+        canToggle: true,
+        selected: true,
+        enabled: true,
+        status: 'configured'
+      },
+      {
+        id: 'managed:builtin:jira',
+        managedSource: { kind: 'builtin', sourceId: 'jira' },
+        canToggle: true,
+        selected: true,
+        enabled: false,
+        status: 'needs-auth'
+      },
+      {
+        id: 'managed:user:disabledSrv',
+        managedSource: { kind: 'user', sourceId: 'disabledSrv' },
+        canToggle: true,
+        selected: false,
+        enabled: false,
+        status: 'disabled'
+      },
+      {
+        id: 'managed:user:enabledSrv',
+        managedSource: { kind: 'user', sourceId: 'enabledSrv' },
+        canToggle: true,
+        selected: true,
+        enabled: true,
+        status: 'configured'
+      },
+      {
+        id: 'managed:user:implicitSrv',
+        managedSource: { kind: 'user', sourceId: 'implicitSrv' },
+        canToggle: true,
+        selected: true,
+        enabled: true,
+        status: 'configured'
+      }
+    ])
+
+    expect(fallbackManaged.catalog()).toMatchObject([
+      {
+        id: 'managed:user:fallbackSrv',
+        managedSource: { kind: 'user', sourceId: 'fallbackSrv' },
+        canToggle: true,
+        selected: true,
+        enabled: true,
+        status: 'configured'
+      }
+    ])
+  } finally {
+    await managed.mcpBridge.close()
+    await fallbackManaged.mcpBridge.close()
+  }
+})
