@@ -2,7 +2,7 @@ import type { McpStore } from '../../../features/extensions/common/mcp/store'
 import type { SkillScanRoot } from '../../../features/extensions/common/skills/scan'
 import { ExtensionDeploymentService } from '../../../features/extensions/common/extension-deployment-service'
 import { deploy } from '../../../features/extensions/claude/deployer'
-import { toClaudeConfig } from '../../../features/extensions/claude/mcp/convert'
+import { resolveMcpConfig } from '../../../features/extensions/common/mcp/resolve'
 import { builtInHarnessPluginRoot } from '../../../features/extensions/claude/plugin'
 import { userClaudePluginRoot } from '../../../features/extensions/claude/user-skills'
 import { ooConfigDir } from '../../../infra/config/paths'
@@ -24,7 +24,7 @@ export function createClaudeDeploymentService(
   return new ExtensionDeploymentService({
     standard: 'claude',
     deploy: async () => {
-      const { config, dropped } = toClaudeConfig(mcp.enabledConfig(), mcp.resolver())
+      const { config, dropped } = resolveMcpConfig(mcp.enabledConfig(), mcp.resolver())
       for (const d of dropped)
         reportError({
           event: 'mcp.server.skipped',

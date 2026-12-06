@@ -58,7 +58,7 @@ Electron App
 │   ├── index.ts                # 셸 진입 — 두 호스트 기동(app/shell/) → BrowserWindow → 트레이 상주 조립 → will-quit(shutdownHosts)
 │   ├── app/                    # 컴포지션 루트 (전 레이어 의존 허용 — 유일)
 │   │   ├── shell/              # 셸 — 두 호스트 감독(boot·host-supervisor) · 셸 서비스(비밀 봉인·대화상자·알림·외부 열기)
-│   │   ├── data-host/          # 데이터 호스트 조립 — DB·설정·비밀·인증 · 저장 스트림 수신 · 세션 조각 전송
+│   │   ├── data-host/          # 데이터 호스트 조립 — DB·설정·비밀·인증 · 저장 스트림 수신 · 세션 이력 페이지·갱신
 │   │   ├── agent-host/         # 에이전트 호스트 조립 — 어댑터·턴·버스 구독 순서 SSOT · 저장 스트림 송신
 │   │   ├── host-process.ts     # 두 호스트 공용 시작 순서(환경 → 로그 → 멈춤 계측 → 전송 → 조립)
 │   │   ├── tray-residency.ts   # Windows 트레이 상주 — 창 닫기=숨김 판정 · 트레이 메뉴(열기·종료, uiLocale) · 종료 중 통과

@@ -34,7 +34,8 @@ import type {
   PermissionAction
 } from '../../../../../../shared/ipc'
 import { chatReducer, initialChatState, type ChatState } from '../../reducer/chatReducer'
-import { messageSegments, partsToolCalls } from '../../lib/parts'
+import { partsToolCalls } from '../../lib/parts'
+import { createSegmentCache } from '../../lib/segmentCache'
 import { agentUiPolicy } from '../../lib/agentPresentation'
 import { ToolCard } from '../../harnesses/claude/transcript/ToolCard'
 import { WorkToolBody } from '../../harnesses/claude/transcript/WorkToolBody'
@@ -77,7 +78,9 @@ function expectCards(parts: AppMessagePart[], expected: Record<string, unknown>)
   const calls = partsToolCalls(parts)
   const call = calls.find((item) => item.toolUseId === 'exit')!
   expect(call.input).toEqual(expected)
-  const segment = messageSegments(parts).find((item) => item.kind === 'tools')
+  const segment = createSegmentCache()
+    .segmentsFor({ id: 'plan-msg', role: 'assistant', createdAt: 0, parts })
+    .find((item) => item.kind === 'tools')
   expect(segment?.kind).toBe('tools')
   if (segment?.kind !== 'tools') throw new Error('missing tool segment')
   expect(segment.calls.find((item) => item.toolUseId === 'exit')?.input).toEqual(expected)

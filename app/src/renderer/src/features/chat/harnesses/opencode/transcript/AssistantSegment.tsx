@@ -7,9 +7,7 @@ import type { AgentTranscriptPresentation } from '../../../lib/agentPresentation
 import { errorCategoryKey } from '../../../lib/errorLabels'
 import { stringify } from '../../../format'
 import { OpenCodeAskExchange } from './AskExchange'
-import { CompactBoundaryMarker } from '../../common/transcript/CompactBoundaryMarker'
-import { ForkBoundaryMarker } from '../../common/transcript/ForkBoundaryMarker'
-import { SubagentNoticeRow } from '../../common/transcript/SubagentNoticeRow'
+import { BoundarySegment } from '../../common/transcript/BoundarySegment'
 import { OpenCodeToolGroup } from './ToolGroup'
 import { OpenCodeText } from './Text'
 
@@ -40,25 +38,9 @@ export const OpenCodeAssistantSegment = memo(function OpenCodeAssistantSegment({
     case 'error':
       return <OpenCodeError error={seg.error} failure={seg.failure} />
     case 'compact':
-      return (
-        <CompactBoundaryMarker
-          trigger={seg.trigger}
-          preTokens={seg.preTokens}
-          postTokens={seg.postTokens}
-        />
-      )
     case 'fork':
-      return <ForkBoundaryMarker />
     case 'subagent_notice':
-      return (
-        <SubagentNoticeRow
-          toolRunId={seg.toolRunId}
-          status={seg.status}
-          durationMs={seg.durationMs}
-          summary={seg.summary}
-          transcriptPolicy={transcriptPolicy}
-        />
-      )
+      return <BoundarySegment segment={seg} transcriptPolicy={transcriptPolicy} />
   }
 })
 function OpenCodeError({

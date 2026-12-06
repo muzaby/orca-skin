@@ -118,3 +118,20 @@ export function runHostProcess(deps: HostProcessDeps): HostAssembly {
   )
   return created
 }
+
+export function startHostProcess(
+  name: HostProcessName,
+  create: (context: HostProcessContext) => HostAssembly
+): HostAssembly {
+  return runHostProcess({
+    name,
+    parent: process.parentPort as unknown as ParentPort,
+    argv: process.argv,
+    exit: (code) => process.exit(code),
+    create,
+    onProcessError: (listener) => {
+      process.on('unhandledRejection', (reason) => listener('rejection', reason))
+      process.on('uncaughtException', (error) => listener('exception', error))
+    }
+  })
+}

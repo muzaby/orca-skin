@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import type { ProviderInfo } from '../../../../../shared/ipc'
-import { pluginPresentation, resolveLocalizedPluginText } from './pluginPresentation'
 import { providerPresentation, resolveLocalizedProviderText } from './providerPresentation'
 
 const provider = (catalog?: ProviderInfo['catalog']): ProviderInfo => ({
@@ -18,7 +17,7 @@ const provider = (catalog?: ProviderInfo['catalog']): ProviderInfo => ({
   ...(catalog ? { catalog } : {})
 })
 
-describe('plugin presentation locale fallback', () => {
+describe('provider presentation locale fallback', () => {
   const text = { ko: '한국어', en: 'English', pt: 'Português', 'pt-BR': 'Brasil' }
 
   it.each([
@@ -27,18 +26,11 @@ describe('plugin presentation locale fallback', () => {
     ['fr-FR', '한국어'],
     ['en-US', 'English']
   ])('%s는 exact → base → ko → en 순서다', (locale, expected) => {
-    expect(resolveLocalizedPluginText(text, locale)).toBe(expected)
+    expect(resolveLocalizedProviderText(text, locale)).toBe(expected)
   })
 
-  it('canonical provider resolver와 기존 Plugin alias가 같은 결과를 낸다', () => {
-    expect(resolveLocalizedProviderText(text, 'pt-PT')).toBe(
-      resolveLocalizedPluginText(text, 'pt-PT')
-    )
-    expect(providerPresentation(provider(), 'ko')).toEqual(pluginPresentation(provider(), 'ko'))
-  })
-
-  it('catalog가 없으면 non-Plugin 표시를 유지한다', () => {
-    expect(pluginPresentation(provider(), 'ko')).toEqual({
+  it('catalog가 없으면 기본 Provider 표시를 유지한다', () => {
+    expect(providerPresentation(provider(), 'ko')).toEqual({
       icon: 'power',
       title: 'Jira Auth'
     })
@@ -46,7 +38,7 @@ describe('plugin presentation locale fallback', () => {
 
   it('localized title/body와 attribution을 표시 모델로 만든다', () => {
     expect(
-      pluginPresentation(
+      providerPresentation(
         provider({
           icon: 'electrical_services',
           title: { ko: '지라', en: 'Jira' },

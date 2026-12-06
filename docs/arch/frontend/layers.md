@@ -82,7 +82,7 @@ src/renderer/
     │   ├── theme/                   # TweakProvider(인스턴스별 설정 store·DOM 효과), useTweakContext(필수 selector)
     │   ├── hooks/                   # useSkills (oo:skills:list), useAgents (engine/provider 목록), useDragResize (1D 드래그→숫자 일반 메커니즘)
     │   ├── stores/                  # agentStore (engine/provider 공유 store — 카드·Composer/ModelMenu 싱크)
-    │   ├── api/transport/           # renderer 전송층 — preload 다리 위에 `window.oo` 설치(install) · 채널 소유에 따른 전송 선택(oo) · 호스트 포트 클라이언트 · 세션 조각 조립 (0324 D-058)
+    │   ├── api/transport/           # renderer 전송층 — preload 다리 위에 `window.oo` 설치(install) · 채널 소유에 따른 전송 선택(oo) · 호스트 포트 클라이언트 · 세션 이력 페이지·갱신 클라이언트 (0324 D-058)
     │   ├── api/ipc.ts               # `window.oo.*` 타입드 래퍼 — chatApi/backendApi/installApi/settingsApi/skillApi/fileApi/sessionApi/projectApi/windowApi/costApi/updateApi/debugApi(dev 전용)
     │   ├── config/theme.ts          # ThemeId 타입 + TRANSCRIPT_TEXT_SCALE·TRANSCRIPT_WIDTH_PX
     │   ├── logging.ts               # renderer 로그를 oo:log:emit 으로 중계 (0123/0124)

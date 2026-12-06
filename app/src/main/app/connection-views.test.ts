@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import type { ProviderInfo } from '../../shared/ipc'
 import type { AuthDescriptor, AuthRuntime, AuthSnapshot, BoundAuth } from '../contracts/auth'
 import type { Gate } from '../features/gate'
-import { DEFAULT_PLUGIN_CATALOG_ICON } from '../../shared/plugin-catalog'
+import { DEFAULT_PROVIDER_CATALOG_ICON } from '../../shared/provider-catalog'
 import {
   connectionInfo,
   connectionList,
@@ -75,7 +75,7 @@ const DESCRIPTOR: AuthDescriptor = {
   ]
 }
 
-const DEFAULT_CATALOG = { icon: DEFAULT_PLUGIN_CATALOG_ICON } as const
+const DEFAULT_CATALOG = { icon: DEFAULT_PROVIDER_CATALOG_ICON } as const
 
 describe('connectionInfo — ProviderInfo 전 필드 (AC22)', () => {
   it('descriptor·snapshot·도구 이름을 기존 DTO 형상으로 접는다', () => {

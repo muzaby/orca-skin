@@ -35,9 +35,9 @@ import {
 } from '../../../lib/transcript/changeLog'
 import { messageOrderFor } from '../../../lib/transcript/messageOrder'
 import { createSegmentCache } from '../../../lib/segmentCache'
-import { deepEqual } from '../../../lib/transcript/viewEqual'
+import { deepEqual } from '../../../../../../../shared/history-panels/view-equal'
 import { OrderedToolParts } from '../../../lib/transcript/orderedToolParts'
-import { isTurnStart } from '../../../lib/transcript/turnStart'
+import { isTurnStart } from '../../../../../../../shared/history-turn'
 import {
   assertUniqueBlockKeys,
   carryPartKeys,

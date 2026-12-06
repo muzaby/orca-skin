@@ -106,6 +106,7 @@ function setup(backend: 'claude' | 'opencode'): {
     db: {
       getSessionById: () => meta,
       nativeHistory: {
+        compactLegacyRaw: vi.fn(() => 0),
         observe: () => ({ version: 0, frontier: 0 }),
         get: () => undefined,
         replace

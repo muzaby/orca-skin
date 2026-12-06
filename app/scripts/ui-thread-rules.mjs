@@ -115,7 +115,7 @@ export const SYNC_REGISTRY = [
   },
   {
     file: `${MAIN}adapters/claude/native-settings-file.ts`,
-    count: 5,
+    count: 4,
     class: 'single-file',
     reason: 'native 설정 파일 하나 — `readSync` 는 같은 이름의 로컬 함수'
   },

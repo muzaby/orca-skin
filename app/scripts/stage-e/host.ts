@@ -141,8 +141,7 @@ parent.on('message', ({ data, ports }) => {
           if (
             input.success &&
             input.data.kind === 'invoke' &&
-            (input.data.channel === CHANNELS.sessionLoad ||
-              input.data.channel === CHANNELS.sessionHistoryPage)
+            input.data.channel === CHANNELS.sessionHistoryPage
           ) {
             loadRequest = { id: input.data.id, bytes: Buffer.byteLength(JSON.stringify(message)) }
           }
@@ -154,13 +153,9 @@ parent.on('message', ({ data, ports }) => {
         })
       },
       post(frame) {
-        if (
-          (frame.kind === 'result' && frame.id === loadRequest?.id) ||
-          (frame.kind === 'event' && frame.channel === CHANNELS.sessionLoadChunk)
-        ) {
+        if (frame.kind === 'result' && frame.id === loadRequest?.id) {
           frames.push(frame)
-          if (frame.kind === 'result' && frame.ok)
-            prepared = (frame.value as { prepared?: unknown } | null)?.prepared
+          if (frame.ok) prepared = (frame.value as { prepared?: unknown } | null)?.prepared
         }
         port.post(frame)
       }

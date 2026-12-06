@@ -108,11 +108,6 @@ export async function readClaudeSettingsObjectAsync(
 }
 
 /** A plugin manifest. `undefined` excludes that plugin; an absent manifest is `{}`. */
-export function readClaudePluginManifest(root: string): Record<string, unknown> | undefined {
-  const outcome = readSync(manifestFile(root), 'manifest')
-  return outcome.ok ? outcome.value : undefined
-}
-
 export async function readClaudePluginManifestAsync(
   root: string
 ): Promise<Record<string, unknown> | undefined> {

@@ -1,7 +1,6 @@
 import type { OpenCodeImplementation } from '../implementation'
 import { OpenCodeAdapter } from './adapter'
 import {
-  configuredOpenCodePluginSkillDirectories,
   configuredOpenCodeResources,
   globalOpenCodeMcpFile,
   globalOpenCodeResources
@@ -11,13 +10,7 @@ import { openCodeDiscovery } from './discovery-cache'
 import { openCodeGlobalConfigFiles, openCodeGlobalPluginFingerprint } from './global-plugins'
 import { openCodeProjectResources } from './project-settings'
 import { OpenCodeServerPool } from './server'
-import {
-  loadOpenCodeProviderSettings,
-  parseOpenCodeModels,
-  parseOpenCodeRuntimeModels,
-  readUserOpenCodeSettings
-} from './settings'
-import { openCodeSkillDirectories } from './skill-sources'
+import { readUserOpenCodeSettings } from './settings'
 
 export const implementation: OpenCodeImplementation = {
   invalidateDiscovery: () => openCodeDiscovery.invalidate(),
@@ -33,14 +26,9 @@ export const implementation: OpenCodeImplementation = {
       options.preferences,
       options.managedMcp
     ),
-  loadSettings: loadOpenCodeProviderSettings,
-  parseModels: parseOpenCodeModels,
-  parseRuntimeModels: parseOpenCodeRuntimeModels,
   readUserSettings: readUserOpenCodeSettings,
   configuredResources: configuredOpenCodeResources,
   globalResources: globalOpenCodeResources,
   globalResourcePath: globalOpenCodeMcpFile,
-  skillDirectories: openCodeSkillDirectories,
-  pluginSkillDirectories: configuredOpenCodePluginSkillDirectories,
   contextWindow: openCodeContextWindow
 }

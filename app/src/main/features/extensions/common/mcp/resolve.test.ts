@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { toClaudeConfig } from './convert'
+import { resolveMcpConfig } from './resolve'
 import type { Resolver } from '../../../../infra/vars'
 import type { OoMcpConfig } from '../../../../adapters/common/mcp-config'
 
@@ -8,22 +8,21 @@ const resolver =
   (n) =>
     map[n]
 
-describe('toClaudeConfig', () => {
-  // Orcinus orca 정규형 == Claude 형식이므로 구조는 항등 — ${VAR} 확장만 일어난다.
-  it('stdio 서버를 ${VAR} 확장해 항등 매핑한다', () => {
+describe('resolveMcpConfig', () => {
+  it('stdio 서버를 ${VAR} 확장해 매핑한다', () => {
     const src: OoMcpConfig = {
       gh: { command: 'gh-mcp', args: ['serve'], env: { TOKEN: '${T}' } }
     }
-    const { config, dropped } = toClaudeConfig(src, resolver({ T: 'sec' }))
+    const { config, dropped } = resolveMcpConfig(src, resolver({ T: 'sec' }))
     expect(dropped).toEqual([])
     expect(config.gh).toEqual({ command: 'gh-mcp', args: ['serve'], env: { TOKEN: 'sec' } })
   })
 
-  it('http 서버를 headers 와 함께 항등 매핑한다', () => {
+  it('http 서버를 headers 와 함께 매핑한다', () => {
     const src: OoMcpConfig = {
       api: { type: 'http', url: 'https://x', headers: { Authorization: 'Bearer ${K}' } }
     }
-    const { config } = toClaudeConfig(src, resolver({ K: 'abc' }))
+    const { config } = resolveMcpConfig(src, resolver({ K: 'abc' }))
     expect(config.api).toEqual({
       type: 'http',
       url: 'https://x',
@@ -31,21 +30,21 @@ describe('toClaudeConfig', () => {
     })
   })
 
-  it('sse 는 그대로 보존된다 (SDK 가 sse 트랜스포트를 지원)', () => {
+  it('sse 는 그대로 보존된다', () => {
     const src: OoMcpConfig = { s: { type: 'sse', url: 'https://sse' } }
-    const { config } = toClaudeConfig(src, resolver())
+    const { config } = resolveMcpConfig(src, resolver())
     expect(config.s).toEqual({ type: 'sse', url: 'https://sse' })
   })
 
   it('미해결 변수 서버를 dropped 로 전파한다', () => {
     const src: OoMcpConfig = { bad: { command: 'c', env: { T: '${MISSING}' } } }
-    const { config, dropped } = toClaudeConfig(src, resolver())
+    const { config, dropped } = resolveMcpConfig(src, resolver())
     expect(config).toEqual({})
     expect(dropped[0].name).toBe('bad')
   })
 
   it('빈 소스는 빈 config', () => {
-    expect(toClaudeConfig({}, resolver())).toEqual({ config: {}, dropped: [] })
+    expect(resolveMcpConfig({}, resolver())).toEqual({ config: {}, dropped: [] })
   })
 })
 
@@ -64,7 +63,7 @@ describe('MCP variable expansion', () => {
     })
     const before = structuredClone(src)
 
-    expect(toClaudeConfig(src, resolver({ TOKEN: 'test-token' }))).toEqual({
+    expect(resolveMcpConfig(src, resolver({ TOKEN: 'test-token' }))).toEqual({
       config: {
         good: {
           type: 'http',
@@ -81,7 +80,7 @@ describe('MCP variable expansion', () => {
     const src: OoMcpConfig = {
       gh: { command: 'gh-mcp', env: { TOKEN: '${GH_TOKEN}' } }
     }
-    const { config: servers, dropped } = toClaudeConfig(src, resolver({ GH_TOKEN: 'secret123' }))
+    const { config: servers, dropped } = resolveMcpConfig(src, resolver({ GH_TOKEN: 'secret123' }))
     expect(dropped).toEqual([])
     expect(servers.gh).toMatchObject({ env: { TOKEN: 'secret123' } })
   })
@@ -90,7 +89,7 @@ describe('MCP variable expansion', () => {
     const src: OoMcpConfig = {
       api: { type: 'http', url: 'https://x', headers: { Authorization: 'Bearer ${KEY}' } }
     }
-    const { config: servers, dropped } = toClaudeConfig(src, resolver({ KEY: 'abc' }))
+    const { config: servers, dropped } = resolveMcpConfig(src, resolver({ KEY: 'abc' }))
     expect(dropped).toEqual([])
     expect(servers.api).toMatchObject({ headers: { Authorization: 'Bearer abc' } })
   })
@@ -99,7 +98,7 @@ describe('MCP variable expansion', () => {
     const src: OoMcpConfig = {
       s: { command: 'c', env: { U: '${A}-${B}' } }
     }
-    const { config: servers } = toClaudeConfig(src, resolver({ A: '1', B: '2' }))
+    const { config: servers } = resolveMcpConfig(src, resolver({ A: '1', B: '2' }))
     expect(servers.s).toMatchObject({ env: { U: '1-2' } })
   })
 
@@ -108,7 +107,7 @@ describe('MCP variable expansion', () => {
       bad: { command: 'c', env: { T: '${MISSING}' } },
       good: { command: 'c2' }
     }
-    const { config: servers, dropped } = toClaudeConfig(src, resolver({}))
+    const { config: servers, dropped } = resolveMcpConfig(src, resolver({}))
     expect(servers).toEqual({ good: { command: 'c2', env: undefined } })
     expect(dropped).toHaveLength(1)
     expect(dropped[0].name).toBe('bad')
@@ -117,12 +116,12 @@ describe('MCP variable expansion', () => {
 
   it('변수 없는 서버는 그대로 통과한다', () => {
     const src: OoMcpConfig = { plain: { command: 'c', args: ['x'] } }
-    const { config: servers, dropped } = toClaudeConfig(src, resolver({}))
+    const { config: servers, dropped } = resolveMcpConfig(src, resolver({}))
     expect(dropped).toEqual([])
     expect(servers.plain).toMatchObject({ command: 'c', args: ['x'] })
   })
 
   it('빈 소스는 빈 결과', () => {
-    expect(toClaudeConfig({}, resolver({}))).toEqual({ config: {}, dropped: [] })
+    expect(resolveMcpConfig({}, resolver({}))).toEqual({ config: {}, dropped: [] })
   })
 })

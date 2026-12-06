@@ -39,7 +39,7 @@ const { createRuntimeModelCatalog, createRuntimeModelCatalogBridge } =
 const { HarnessSettingsService } = await import('../../features/harnesses/common/settings')
 const { listedModelsOf, runtimeModelsFromListing } =
   await import('../../features/harnesses/common/runtime-listing')
-const { loadOpenCodeProviderSettings } = await import('../../adapters/opencode')
+const { loadOpenCodeProviderSettings } = await import('../../adapters/opencode/config')
 const { openCodeCatalog } = await import('../../adapters/opencode/v1/catalog')
 const { parseHarnessRuntimeModels, parseHarnessSettingsModels } =
   await import('../harnesses/registry')

@@ -484,8 +484,7 @@ it.each(['summary', 'window'] as const)(
             widthColumns: 12,
             textChars: 100_000
           },
-          rows: [],
-          charsBefore: 0
+          rows: []
         })
         await settle()
       }

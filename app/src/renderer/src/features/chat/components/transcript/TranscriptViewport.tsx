@@ -64,7 +64,7 @@ import {
   type GestureEvent,
   type GestureState,
   type SelectionPlace
-} from '../../lib/transcript/viewport/selectionGuard'
+} from '../../../../shared/ui/virtual/selectionGuard'
 import { reserveGap } from '../../lib/transcript/viewport/reserve'
 import {
   captureAnchor,
