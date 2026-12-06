@@ -473,5 +473,7 @@ node $SC --search "rg -n '<CompactBoundaryMarker|<ForkBoundaryMarker|<SubagentNo
 
 | # | 이슈 | 출처 | 처리 | 상태 |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| D1 | C2 핵심 자리 좌표 `70-82`가 `default` 분기(`handler.ts:62-69`) 밖 | `gate.json coreSites` · 구현자 발견 ④ | 불필요 — 검증 커밋이 좌표만 `62-69`로 정정 | 닫힘 (verify 1) |
+| D2 | C1·C2의 이번 라운드 `term_mutants` 항 0 | `verify1.json coreSites` `inRound: 0` | 불필요 — 등록 M1 + 수동 변이 X1~X6 red([verify 1](verify.md)) | 닫힘 (verify 1) |
+| D3 | `isBoundarySegment` 프로덕션 참조 0 | `scan-surface.sh` §2 | 불필요 — §1-C Technical Design의 TO-BE API | 닫힘 (verify 1) |
 
