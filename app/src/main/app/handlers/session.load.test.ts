@@ -15,7 +15,7 @@ import { refreshNativeHistory } from '../../features/history/native-sync'
 import { applyMigrations } from '../../infra/db/migrate'
 import { DbQueries } from '../../infra/db/queries'
 import { fakeClient } from '../../infra/ipc/client.testfixture'
-import { invokeChannel } from '../../infra/ipc/test-transport.testfixture'
+import { invokeChannel, resetTestTransport } from '../../infra/ipc/test-transport.testfixture'
 import { registerSessionHandlers } from './session'
 
 let db: Database.Database
@@ -37,6 +37,7 @@ function setup(
   getActivity?: (id: string) => ChatActivitySnapshot,
   refreshHistory?: (id: string) => Promise<LoadedSession['nativeSync']>
 ): void {
+  resetTestTransport()
   registerSessionHandlers(
     { db: queries, getCwd: fallback, settings: { getAll: vi.fn(), patch: vi.fn() } },
     { getActivity, refreshHistory }
@@ -293,7 +294,6 @@ describe('session refresh IPC updates native history and serves bounded latest p
     sessionId: string,
     refresh: (id: string) => Promise<LoadedSession['nativeSync']>
   ): Promise<LoadedSession | null> {
-    setup(undefined, refresh)
     const cached = await loadLatest(sessionId, undefined, refresh)
     const id = nextRequest++
     const result = (await invokeChannel(

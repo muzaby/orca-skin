@@ -451,6 +451,20 @@ node $SC --search "rg -n '<CompactBoundaryMarker|<ForkBoundaryMarker|<SubagentNo
 - CI: 로컬 대응(`app/AGENTS.md`) 완료 — `npm run lint` 0 error(기존 20 warning) · `npm run typecheck` 0 error · 가드 6종(`check-migrations-appendonly` · `check-doc-inventory --check` · `check-product-naming` · `check-test-budgets` · `check-ui-thread` · `check-compositor-rules`) OK · `node --test scripts/*.test.mjs` `1,304 passed`(fail 0) · `unit` 풀 전수 `1,131파일 passed` · `npx electron-vite build && node scripts/smoke-preload.mjs out/preload` OK. 컨테이너의 `better_sqlite3.node`가 Electron ABI 140(Node 22는 ABI 127, Electron 바이너리·로컬 Node 헤더 부재)이라 `smoke-hosts.mjs`와 SQLite DB 스위트는 Windows `ci.yml` 실행 대상이다.
 - 대상 커밋: `(r1 구현 — 좌표는 INDEX)`
 
+## [구현자 기입] 구현 보고 (r1.2)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | 완료 — Windows CI(`#47614780617`) 실패 1파일(`session.load.test.ts` 5케이스 `이미 등록된 요청 채널: oo:session:addDirectory`) 보완.<br>`session.load.test.ts:39` `setup()`에 `resetTestTransport()`를 추가하고 `openAndRefresh()`의 중복 `setup()` 호출을 제거했다.<br>보호 시험 5종 원본·사본 변경 없음([`r1.2.md`](evidence/gate/r1.2.md) `5/5` 동일). |
+| 게이트 결과 | **PASS** — [`evidence/gate/r1.2.md`](evidence/gate/r1.2.md) 경과 `161s / 600s`, 보호 시험 `5/5` 동일, pair `6/6` 통과, 등록 변이 `8/8 red`, 찾은 것 `0`.<br>보조 확인: `npm run lint` 0 error · `npm run typecheck` 0 error · `check-test-budgets.mjs` OK.<br>`Criteria-Met`: `11/11`. |
+| 설계 대비 차이 | 해당 없음(테스트 하네스의 테스트 전송 초기화 누락 보완만 수행 — 제품 코드 변경 0). |
+| Product/UX 파생 검토 | 해당 없음(제품 런타임 코드·문구·상태 변경 없음). |
+| 발견 | 선조치 1건(PLAN_GAP 0) — Windows CI `npm test` 결과 1,218파일 `13,735 passed` 중 `session.load.test.ts` 5케이스만 한 케이스 안 다중 `loadLatest`·`openAndRefresh` 호출 시 `resetTestTransport()` 누락으로 실패했다(`app/AGENTS.md:153` 규칙 준수 보완). |
+
+- 테스트 파일 규칙: ✅ 준수 — `session.load.test.ts` 1파일 수정(`check-test-budgets.mjs` OK · `resetTestTransport()` 호스트 전송 격리 보완 · SQLite `io` 풀).
+- CI: 이전 run `#47614780617`(r1) `Test` 단계 1,218 passed / 1 failed(`session.load.test.ts`) 확인 → 보완 커밋 push 후 Windows `ci.yml` 재확인 대상.
+- 대상 커밋: `(r1.2 구현 — 좌표는 INDEX)`
+
 ---
 
 ## [검증자 기입] 파생 이슈
