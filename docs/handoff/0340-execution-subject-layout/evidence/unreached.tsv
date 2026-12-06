@@ -1,0 +1,43 @@
+# 새 자리	kind	reason	옛 자리
+src/data/features/auth/specs/credential.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/auth/specs/credential.ts
+src/data/features/harnesses/common/runtime-listing.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/harnesses/common/runtime-listing.ts
+src/data/features/plugins/attachment-fs.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/attachment-fs.ts
+src/data/features/plugins/confluence/base-path.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/confluence/base-path.ts
+src/data/features/plugins/confluence/connector.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/confluence/connector.ts
+src/data/features/plugins/confluence/download-store.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/confluence/download-store.ts
+src/data/features/plugins/confluence/limit.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/confluence/limit.ts
+src/data/features/plugins/confluence/rest.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/confluence/rest.ts
+src/data/features/plugins/confluence/search-render.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/confluence/search-render.ts
+src/data/features/plugins/confluence/storage-to-markdown.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/confluence/storage-to-markdown.ts
+src/data/features/plugins/confluence/tools.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/confluence/tools.ts
+src/data/features/plugins/jira/attachment-store.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/jira/attachment-store.ts
+src/data/features/plugins/jira/rest.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/jira/rest.ts
+src/data/features/plugins/jira/result.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/jira/result.ts
+src/data/features/plugins/jira/service.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/jira/service.ts
+src/data/features/plugins/jira/source.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/jira/source.ts
+src/data/features/plugins/jira/tools.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/jira/tools.ts
+src/data/features/plugins/mail/attachment-export.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/mail/attachment-export.ts
+src/data/features/plugins/mail/auth.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/mail/auth.ts
+src/data/features/plugins/mail/body-window.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/mail/body-window.ts
+src/data/features/plugins/mail/freshness.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/mail/freshness.ts
+src/data/features/plugins/mail/html-body.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/mail/html-body.ts
+src/data/features/plugins/mail/mime.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/mail/mime.ts
+src/data/features/plugins/mail/normalize.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/mail/normalize.ts
+src/data/features/plugins/mail/pop3/errors.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/mail/pop3/errors.ts
+src/data/features/plugins/mail/pop3/session.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/mail/pop3/session.ts
+src/data/features/plugins/mail/protection.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/mail/protection.ts
+src/data/features/plugins/mail/query-builder.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/mail/query-builder.ts
+src/data/features/plugins/mail/reconcile.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/mail/reconcile.ts
+src/data/features/plugins/mail/retention-window.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/mail/retention-window.ts
+src/data/features/plugins/mail/store/index.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/mail/store/index.ts
+src/data/features/plugins/mail/store/migrate.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/mail/store/migrate.ts
+src/data/features/plugins/mail/sync-manager.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/mail/sync-manager.ts
+src/data/features/plugins/mail/sync-mode.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/mail/sync-mode.ts
+src/data/features/plugins/mail/tools.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/mail/tools.ts
+src/data/features/plugins/mail/types.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/features/plugins/mail/types.ts
+src/data/infra/config/user-data-path.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/infra/config/user-data-path.ts
+src/data/infra/net/pop3-errors.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/infra/net/pop3-errors.ts
+src/data/infra/net/pop3-session.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/infra/net/pop3-session.ts
+src/data/infra/net/pop3-socket.ts	fork-extension	포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다	src/main/infra/net/pop3-socket.ts
+src/node/infra/db/warm-file-sqlite.ts	tooling	시험 전용 헬퍼(파일 머리 주석) — 런타임 경로에서 부르지 않는다	src/main/infra/db/warm-file-sqlite.ts
+src/node/infra/source-scan.ts	tooling	시험 전용 헬퍼(파일 머리 주석) — 런타임 경로에서 부르지 않는다	src/main/infra/source-scan.ts

@@ -6,13 +6,13 @@ import { dirname, join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { appendFile } from 'node:fs/promises'
-import type { RuntimeToolServer } from '../adapters/common/runtime-tools'
+import type { RuntimeToolServer } from '../../data/adapters/common/runtime-tools'
 import { PRODUCT_SLUG } from '../../shared/product'
 import { scaledBudget, scaleMs } from '../../../scripts/test-time.mjs'
-import type { TurnRequest } from '../adapters/common/turn'
-import { ClaudeAdapter } from '../adapters/claude/adapter'
-import { extensionControl } from './extension-control'
-import { SessionRuntime } from '../features/sessions/session-runtime'
+import type { TurnRequest } from '../../agent/adapters/common/turn'
+import { ClaudeAdapter } from '../../agent/adapters/claude/adapter'
+import { extensionControl } from '../../agent/app/extension-control'
+import { SessionRuntime } from '../../agent/features/sessions/session-runtime'
 
 vi.setConfig(scaledBudget({ testTimeout: 180_000, hookTimeout: 30_000 }))
 

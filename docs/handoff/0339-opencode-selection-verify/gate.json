@@ -6,7 +6,7 @@
   "protectedTests": [
     {
       "source": "docs/handoff/0339-opencode-selection-verify/tests/managed-mcp.cli.integration.test.ts",
-      "target": "app/src/main/app/managed-mcp.cli.integration.test.ts"
+      "target": "app/src/data/app/managed-mcp.cli.integration.test.ts"
     }
   ],
   "pairs": [
@@ -14,9 +14,9 @@
       "id": "MD1-UT1",
       "level": "UT",
       "tests": [
-        "src/main/adapters/opencode/v1/managed-connections.test.ts",
-        "src/main/adapters/opencode/v1/mcp-connection.test.ts",
-        "src/main/adapters/opencode/v1/mcp-control.test.ts"
+        "src/agent/adapters/opencode/v1/managed-connections.test.ts",
+        "src/agent/adapters/opencode/v1/mcp-connection.test.ts",
+        "src/agent/adapters/opencode/v1/mcp-control.test.ts"
       ],
       "task": "T1"
     },
@@ -24,7 +24,7 @@
       "id": "R1-AT1-opencode",
       "level": "AT",
       "tests": [
-        "src/main/app/managed-mcp.cli.integration.test.ts"
+        "src/data/app/managed-mcp.cli.integration.test.ts"
       ],
       "task": "T1"
     }
@@ -32,51 +32,51 @@
   "coreSites": [
     {
       "id": "O1",
-      "file": "src/main/adapters/opencode/v1/managed-connections.ts",
+      "file": "src/agent/adapters/opencode/v1/managed-connections.ts",
       "lines": "64-83",
       "cite": "0333 AC6 \"등록된 내장은 valid+ON에서만 호출된다\" · AC4 \"미지정 항목은 기존 기본값을 따른다\"",
       "oracle": [
-        "src/main/adapters/opencode/v1/managed-connections.test.ts"
+        "src/agent/adapters/opencode/v1/managed-connections.test.ts"
       ],
       "task": "T1"
     },
     {
       "id": "O2",
-      "file": "src/main/adapters/opencode/v1/managed-connections.ts",
+      "file": "src/agent/adapters/opencode/v1/managed-connections.ts",
       "lines": "85-91",
       "cite": "0333 AC9 \"명시 ON … 성공 뒤 최신 선택으로 한 번만 전송\" — 선택 ON만 required",
       "oracle": [
-        "src/main/adapters/opencode/v1/managed-connections.test.ts"
+        "src/agent/adapters/opencode/v1/managed-connections.test.ts"
       ],
       "task": "T1"
     },
     {
       "id": "O3a",
-      "file": "src/main/adapters/opencode/v1/mcp-control.ts",
+      "file": "src/agent/adapters/opencode/v1/mcp-control.ts",
       "lines": "307-311",
       "cite": "0333 AC9 \"대기·실패 중 모델 요청 0회\" — 명시 ON만 보류 대상",
       "oracle": [
-        "src/main/adapters/opencode/v1/mcp-connection.test.ts"
+        "src/agent/adapters/opencode/v1/mcp-connection.test.ts"
       ],
       "task": "T1"
     },
     {
       "id": "O3b",
-      "file": "src/main/adapters/opencode/v1/mcp-control.ts",
+      "file": "src/agent/adapters/opencode/v1/mcp-control.ts",
       "lines": "321-329",
       "cite": "0333 D1 \"명시 선택이 cwd의 ON/OFF 기본값보다 우선\" · AC4 \"미지정 항목은 기존 기본값\"",
       "oracle": [
-        "src/main/adapters/opencode/v1/mcp-control.test.ts"
+        "src/agent/adapters/opencode/v1/mcp-control.test.ts"
       ],
       "task": "T1"
     },
     {
       "id": "O4",
-      "file": "src/main/adapters/opencode/v1/mcp-control.ts",
+      "file": "src/agent/adapters/opencode/v1/mcp-control.ts",
       "lines": "343-374",
       "cite": "0333 AC7 \"설정 발견·실패를 연결 성공으로 표시하지 않는다 · 세션별 제한이 보인다\"",
       "oracle": [
-        "src/main/adapters/opencode/v1/mcp-connection.test.ts"
+        "src/agent/adapters/opencode/v1/mcp-connection.test.ts"
       ],
       "task": "T1"
     }
@@ -84,11 +84,11 @@
   "mutants": [
     {
       "id": "O1-swap-kind",
-      "file": "src/main/adapters/opencode/v1/managed-connections.ts",
+      "file": "src/agent/adapters/opencode/v1/managed-connections.ts",
       "old": "identity.kind === 'user'",
       "new": "identity.kind === 'builtin'",
       "oracle": [
-        "src/main/adapters/opencode/v1/managed-connections.test.ts"
+        "src/agent/adapters/opencode/v1/managed-connections.test.ts"
       ],
       "reason": "형제 슬롯 맞바꿈 — 사용자·내장 판정 갈래를 뒤바꿈(AC4·AC6)",
       "task": "T1",

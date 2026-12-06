@@ -4,12 +4,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CHANNEL_OWNER, channelOwner } from '../../../shared/channel-owner'
 import { CHANNELS } from '../../../shared/ipc'
-import { fakeClient } from '../../infra/ipc/client.testfixture'
+import { fakeClient } from '../../../node/infra/ipc/client.testfixture'
 import {
   invokeChannel,
   registeredChannels,
   sendChannel
-} from '../../infra/ipc/test-transport.testfixture'
+} from '../../../node/infra/ipc/test-transport.testfixture'
 import { registerSessionLoadHandlers, type SessionLoadHooks } from './session-load'
 
 const pages = vi.hoisted(() => ({ calls: [] as unknown[][], status: 'ok' as string }))

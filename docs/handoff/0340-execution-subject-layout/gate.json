@@ -1,0 +1,421 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "ebd45d5d7180634139ea36f9c54f552789bab1ee",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0340-execution-subject-layout/tests/execution-layout.test.mjs",
+      "target": "app/scripts/execution-layout.test.mjs"
+    },
+    {
+      "source": "docs/handoff/0340-execution-subject-layout/tests/move-only.mjs",
+      "target": "docs/handoff/0340-execution-subject-layout/tests/move-only.mjs"
+    },
+    {
+      "source": "docs/handoff/0340-execution-subject-layout/tests/layout-references.mjs",
+      "target": "docs/handoff/0340-execution-subject-layout/tests/layout-references.mjs"
+    },
+    {
+      "source": "docs/handoff/0340-execution-subject-layout/tests/execution-boundary.test.mjs",
+      "target": "app/scripts/execution-boundary.test.mjs"
+    },
+    {
+      "source": "docs/handoff/0340-execution-subject-layout/tests/execution-lint.test.mjs",
+      "target": "app/scripts/execution-lint.test.mjs"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-06",
+      "level": "UT",
+      "tests": ["scripts/execution-rules.test.mjs", "scripts/execution-imports.test.mjs"],
+      "command": "node --test scripts/execution-rules.test.mjs scripts/execution-imports.test.mjs",
+      "task": "T1"
+    },
+    {
+      "id": "VP-04",
+      "level": "IT",
+      "tests": ["scripts/execution-boundary.test.mjs"],
+      "command": "node --test scripts/execution-boundary.test.mjs",
+      "task": "T1"
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "tests": ["scripts/execution-lint.test.mjs"],
+      "command": "node --test scripts/execution-lint.test.mjs",
+      "task": "T1"
+    },
+    {
+      "id": "VP-07",
+      "level": "IT",
+      "tests": [
+        "scripts/check-ui-thread.test.mjs",
+        "scripts/harness-boundary.test.mjs",
+        "scripts/git-boundary.test.mjs",
+        "scripts/check-doc-inventory.test.mjs",
+        "scripts/check-migrations-appendonly.test.mjs",
+        "scripts/test-pools.test.mjs",
+        "scripts/check-product-naming.test.mjs",
+        "scripts/measure-ui-inputs.test.mjs",
+        "scripts/history-seed.test.mjs",
+        "scripts/test-spawn-trace.test.mjs",
+        "scripts/smoke-hosts.test.mjs"
+      ],
+      "command": "node --test scripts/check-ui-thread.test.mjs scripts/harness-boundary.test.mjs scripts/git-boundary.test.mjs scripts/check-doc-inventory.test.mjs scripts/check-migrations-appendonly.test.mjs scripts/test-pools.test.mjs scripts/check-product-naming.test.mjs scripts/measure-ui-inputs.test.mjs scripts/history-seed.test.mjs scripts/test-spawn-trace.test.mjs scripts/smoke-hosts.test.mjs",
+      "task": "T2"
+    },
+    {
+      "id": "VP-08",
+      "level": "IT",
+      "command": "node scripts/check-migrations-appendonly.mjs && node scripts/check-product-naming.mjs && node scripts/check-doc-inventory.mjs --check && node scripts/check-test-budgets.mjs",
+      "task": "T2"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "tests": ["scripts/execution-layout.test.mjs"],
+      "command": "node --test scripts/execution-layout.test.mjs",
+      "task": "T2"
+    },
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "tests": ["../docs/handoff/0340-execution-subject-layout/tests/move-only.mjs"],
+      "command": "node ../docs/handoff/0340-execution-subject-layout/tests/move-only.mjs --base ebd45d5d7180634139ea36f9c54f552789bab1ee",
+      "task": "T2"
+    },
+    {
+      "id": "VP-09",
+      "level": "AT",
+      "tests": [
+        "src/agent/adapters/claude/build-turn-content.test.ts",
+        "src/agent/adapters/common/diff-requirements.test.ts",
+        "src/node/app/channel-registration.test.ts",
+        "src/agent/app/chat-turn/continuation.test.ts",
+        "src/agent/app/chat-turn/send.worktree.test.ts",
+        "src/data/app/deployment/mail-extension-cost.test.ts",
+        "src/data/app/error-report.integration.test.ts",
+        "src/node/app/harnesses/opencode/native-storage.integration.test.ts",
+        "src/node/app/managed-mcp-document-contract.test.ts",
+        "src/agent/features/sessions/session-runtime.test.ts",
+        "src/agent/infra/io-git-guard.test.ts",
+        "src/node/infra/test-environment.hostile.test.ts",
+        "src/node/shared/protocol.send.test.ts",
+        "src/main/product-identity.test.ts",
+        "src/renderer/src/features/chat/harnesses/common/rightpanel/diffOpenFile.test.ts",
+        "src/renderer/src/features/chat/harnesses/common/rightpanel/diffSyncState.render.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-10",
+      "level": "AT",
+      "tests": [
+        "src/data/app/data-host/session-load.refresh.test.ts",
+        "src/data/features/history/native-sync.legacy-raw.test.ts",
+        "src/data/app/managed-mcp.cli.integration.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "tests": ["../docs/handoff/0340-execution-subject-layout/tests/layout-references.mjs"],
+      "command": "node ../docs/handoff/0340-execution-subject-layout/tests/layout-references.mjs --base ebd45d5d7180634139ea36f9c54f552789bab1ee",
+      "task": "T3"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "scripts/ui-thread-rules.mjs",
+      "lines": "1-354",
+      "cite": "AC5~AC8 · D-006·D-007 — (e) 값 import 한 줄마다 import 하는 파일의 구역 ⊆ 대상의 구역(위치가 허락하는 호스트 − 금지 칸), 판정할 수 없는 참조는 막는다 · (m) 진입점에서 값으로 닿는 호스트의 결합이 자리를 정하고, 미도달 파일은 등록한 종류로만 자리를 얻는다",
+      "oracleCommand": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+      "task": "T1"
+    },
+    {
+      "id": "C1b",
+      "file": "scripts/check-ui-thread.mjs",
+      "lines": "76-142",
+      "cite": "AC8 — 타입 위치의 `import('…')` 도 배치에 드는 참조이고, `new URL('./…', import.meta.url)` 은 값 참조다",
+      "oracleCommand": "node --test --test-timeout=10000 scripts/execution-imports.test.mjs",
+      "task": "T1"
+    },
+    {
+      "id": "C2",
+      "file": "scripts/check-migrations-appendonly.mjs",
+      "lines": "1-247",
+      "cite": "AC9 · D-010 — 머지된 마이그레이션은 바뀌지 않는다. 옛 자리 → 새 자리의 같은 이름 정확 이동(R100)만 통과하고 내용·이름·쌍이 바뀐 이동과 삭제·수정은 위반",
+      "oracleCommand": "node --test --test-timeout=20000 scripts/check-migrations-appendonly.test.mjs && node --test --test-timeout=20000 --test-name-pattern=\"\\uB9C8\\uC774\\uADF8\\uB808\\uC774\\uC158\" scripts/execution-boundary.test.mjs",
+      "task": "T1"
+    },
+    {
+      "id": "C3",
+      "file": "scripts/harness-boundary.mjs",
+      "lines": "1-143",
+      "cite": "AC10 — 하네스 소유·버전 경계는 실행 주체와 무관하게 같은 엔진 · 같은 버전 단위로 걸린다",
+      "oracleCommand": "node --test --test-timeout=60000 scripts/execution-lint.test.mjs",
+      "task": "T1"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "R1",
+      "file": "scripts/ui-thread-rules.mjs",
+      "old": "agent: 'src/agent/app/agent-host/entry.ts'",
+      "new": "agent: 'src/agent/app/agent-host/entry.mts'",
+      "oracleCommand": "node --test --test-timeout=20000 --test-name-pattern=\"\\uC2E4\\uC81C \\uD30C\\uC77C\\uC744 \\uAC00\\uB9AC\\uD0A8\\uB2E4\" scripts/execution-boundary.test.mjs",
+      "reason": "에이전트 진입점 좌표 — 진입점 표가 실제 파일을 가리키지 않으면 실패해야 한다(AC1·AC8)",
+      "task": "T1"
+    },
+    {
+      "id": "R2",
+      "file": "scripts/ui-thread-rules.mjs",
+      "old": "data: 'src/data/app/data-host/entry.ts'",
+      "new": "data: 'src/data/app/data-host/entry.mts'",
+      "oracleCommand": "node --test --test-timeout=20000 --test-name-pattern=\"\\uC2E4\\uC81C \\uD30C\\uC77C\\uC744 \\uAC00\\uB9AC\\uD0A8\\uB2E4\" scripts/execution-boundary.test.mjs",
+      "reason": "데이터 진입점 좌표(AC1·AC8)",
+      "task": "T1"
+    },
+    {
+      "id": "R3",
+      "file": "scripts/ui-thread-rules.mjs",
+      "old": "'adapters/'",
+      "new": "'adapterz/'",
+      "oracleCommand": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+      "reason": "Z1 셸 금지 칸 adapters/ — 지우면 셸이 하네스 구현을 값으로 import 해도 통과한다(AC5)",
+      "task": "T1"
+    },
+    {
+      "id": "R4",
+      "file": "scripts/ui-thread-rules.mjs",
+      "old": "'infra/db/file-database.ts'",
+      "new": "'infra/db/file-databasz.ts'",
+      "occ": 0,
+      "oracleCommand": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+      "reason": "Z3 예외 — 범용 SQLite 열기를 두 호스트가 함께 쓰는 자리(AC6)",
+      "task": "T1"
+    },
+    {
+      "id": "R4b",
+      "file": "scripts/ui-thread-rules.mjs",
+      "old": "'infra/db/file-database.ts'",
+      "new": "'infra/db/file-databasz.ts'",
+      "occ": 1,
+      "oracleCommand": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+      "reason": "better-sqlite3 허용 칸 — 에이전트 호스트에서 SQLite 를 여는 유일한 파일(AC6)",
+      "task": "T1"
+    },
+    {
+      "id": "R5",
+      "file": "scripts/ui-thread-rules.mjs",
+      "old": "'app/data-host/'",
+      "new": "'app/data-hozt/'",
+      "oracleCommand": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+      "reason": "Z4 에이전트 금지 칸 — 데이터 호스트 조립 폴더(AC6)",
+      "task": "T1"
+    },
+    {
+      "id": "R6",
+      "file": "scripts/ui-thread-rules.mjs",
+      "old": "'infra/config/secret-store.ts'",
+      "new": "'infra/config/secret-storz.ts'",
+      "oracleCommand": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+      "reason": "Z5 에이전트 금지 칸 — 비밀 파일(AC6)",
+      "task": "T1"
+    },
+    {
+      "id": "R7",
+      "file": "scripts/ui-thread-rules.mjs",
+      "old": "'app/agent-host/'",
+      "new": "'app/agent-hozt/'",
+      "oracleCommand": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+      "reason": "Z6 데이터 금지 칸 — 에이전트 호스트 조립 폴더(AC7)",
+      "task": "T1"
+    },
+    {
+      "id": "R8",
+      "file": "scripts/ui-thread-rules.mjs",
+      "old": "'adapters/claude/adapter.ts'",
+      "new": "'adapters/claude/adaptez.ts'",
+      "oracleCommand": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+      "reason": "Z7 데이터 금지 칸 — 하네스 구현(AC7)",
+      "task": "T1"
+    },
+    {
+      "id": "R9",
+      "file": "scripts/ui-thread-rules.mjs",
+      "old": "'infra/shell/shell-runner.ts'",
+      "new": "'infra/shell/shell-runnez.ts'",
+      "oracleCommand": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+      "reason": "Z8 데이터 금지 칸 — 셸 실행(AC7)",
+      "task": "T1"
+    },
+    {
+      "id": "R10",
+      "file": "scripts/ui-thread-rules.mjs",
+      "old": "'src/node/app/host-shell-client.ts'",
+      "new": "'src/node/app/host-shell-clienz.ts'",
+      "oracleCommand": "node --test --test-timeout=20000 --test-name-pattern=\"\\uC2E4\\uC81C \\uD30C\\uC77C\\uC744 \\uAC00\\uB9AC\\uD0A8\\uB2E4\" scripts/execution-boundary.test.mjs",
+      "reason": "셸 사용 등록(T1) — 등록이 실제 파일을 가리키지 않으면 실패해야 한다(AC8)",
+      "task": "T1"
+    },
+    {
+      "id": "R11",
+      "file": "scripts/ui-thread-rules.mjs",
+      "old": "hosts: ['main', 'agent']",
+      "new": "hosts: ['main']",
+      "oracleCommand": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+      "reason": "패키지 금지 better-sqlite3 — 에이전트 호스트 칸(AC6)",
+      "task": "T1"
+    },
+    {
+      "id": "R12",
+      "file": "scripts/ui-thread-rules.mjs",
+      "old": "hosts: ['agent']",
+      "new": "hosts: []",
+      "oracleCommand": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+      "reason": "패키지 금지 electron-store — 에이전트 호스트 칸(AC6·AC8)",
+      "task": "T1"
+    },
+    {
+      "id": "R13",
+      "file": "scripts/ui-thread-rules.mjs",
+      "old": "'@anthropic-ai/claude-agent-sdk'",
+      "new": "'@anthropic-ai/claude-agent-sdz'",
+      "oracleCommand": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+      "reason": "패키지 금지 — 데이터 호스트의 SDK(AC7)",
+      "task": "T1"
+    },
+    {
+      "id": "K1",
+      "file": "scripts/ui-thread-rules.mjs",
+      "old": "tooling: 'node' }",
+      "new": "tooling: 'data' }",
+      "oracleCommand": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+      "reason": "미도달 종류 → 자리 표의 형제 칸 — 도구는 node 자리(P4 · AC2)",
+      "task": "T1"
+    },
+    {
+      "id": "K2",
+      "file": "scripts/ui-thread-rules.mjs",
+      "old": "{ 'fork-extension': 'data',",
+      "new": "{ 'fork-extension': 'node',",
+      "oracleCommand": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+      "reason": "미도달 종류 → 자리 표의 형제 칸 — 포크 확장은 data 자리(P4 · AC2)",
+      "task": "T1"
+    },
+    {
+      "id": "J1",
+      "file": "scripts/ui-thread-rules.mjs",
+      "old": "? 'node' : 'shared')",
+      "new": "? 'shared' : 'node')",
+      "oracleCommand": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+      "reason": "결합 결과의 형제 칸 — node 쪽 두 주체는 node, 창 쪽이 섞이면 shared(P2 · AC2)",
+      "task": "T1"
+    },
+    {
+      "id": "E1",
+      "file": "eslint.config.mjs",
+      "old": "pattern: 'src/*/features/*'",
+      "new": "pattern: 'src/main/features/*'",
+      "oracleCommand": "node --test --test-timeout=60000 scripts/execution-lint.test.mjs",
+      "reason": "L1 feature 요소가 네 주체에 걸린다(AC10)",
+      "task": "T1"
+    },
+    {
+      "id": "E2",
+      "file": "eslint.config.mjs",
+      "old": "pattern: 'src/*/infra'",
+      "new": "pattern: 'src/main/infra'",
+      "oracleCommand": "node --test --test-timeout=60000 scripts/execution-lint.test.mjs",
+      "reason": "L2 infra 요소(AC10)",
+      "task": "T1"
+    },
+    {
+      "id": "E3",
+      "file": "eslint.config.mjs",
+      "old": "pattern: 'src/*/adapters/*'",
+      "new": "pattern: 'src/main/adapters/*'",
+      "oracleCommand": "node --test --test-timeout=60000 scripts/execution-lint.test.mjs",
+      "reason": "L4 하네스 구현 요소(AC10)",
+      "task": "T1"
+    },
+    {
+      "id": "E4",
+      "file": "eslint.config.mjs",
+      "old": "'src/node/infra/shell/shell-runner.ts',",
+      "new": "",
+      "oracleCommand": "node --test --test-timeout=60000 scripts/execution-lint.test.mjs",
+      "reason": "L6 child_process 등록 파일 — 셸 실행(AC10)",
+      "task": "T1"
+    },
+    {
+      "id": "E5",
+      "file": "eslint.config.mjs",
+      "old": "files: ['src/*/infra/log/**/*.ts']",
+      "new": "files: ['src/main/infra/log/**/*.ts']",
+      "oracleCommand": "node --test --test-timeout=60000 scripts/execution-lint.test.mjs",
+      "reason": "L7 콘솔 허용 자리(AC10)",
+      "task": "T1"
+    },
+    {
+      "id": "H1",
+      "file": "scripts/harness-boundary.mjs",
+      "old": "(?:main|agent|data|node)\\/(?:adapters",
+      "new": "main\\/(?:adapters",
+      "oracleCommand": "node --test --test-timeout=60000 scripts/execution-lint.test.mjs",
+      "reason": "하네스 소유 경로의 주체 묶음 — 주체가 달라도 같은 엔진은 한 덩어리(AC10)",
+      "task": "T1"
+    },
+    {
+      "id": "H2",
+      "file": "scripts/harness-boundary.mjs",
+      "old": "const subjectFree = (file) => file.replace(/\\/src\\/(?:main|agent|data|node)\\//, '/src/<node>/')",
+      "new": "const subjectFree = (file) => file",
+      "oracleCommand": "node --test --test-timeout=60000 scripts/execution-lint.test.mjs",
+      "reason": "버전 경계의 주체 접기 — 다른 주체의 같은 엔진 · 같은 버전을 한 버전 트리로 본다(AC10)",
+      "task": "T1"
+    },
+    {
+      "id": "G1",
+      "file": "scripts/check-migrations-appendonly.mjs",
+      "old": "'--relative',",
+      "new": "",
+      "oracleCommand": "node --test --test-timeout=20000 scripts/check-migrations-appendonly.test.mjs && node --test --test-timeout=20000 --test-name-pattern=\"\\uB9C8\\uC774\\uADF8\\uB808\\uC774\\uC158\" scripts/execution-boundary.test.mjs",
+      "reason": "이동 판정은 app 기준 경로로 짝짓는다 — 빠지면 정확 이동도 위반(AC9)",
+      "task": "T1"
+    },
+    {
+      "id": "R14",
+      "file": "scripts/ui-thread-rules.mjs",
+      "old": "kind: 'tooling'",
+      "new": "kind: 'fork-extension'",
+      "occ": 0,
+      "oracleCommand": "node --test --test-timeout=30000 scripts/execution-layout.test.mjs",
+      "reason": "미도달 등록 종류 — 종류가 자리를 정한다(P4 · AC2)",
+      "task": "T2"
+    }
+  ],
+  "equivalents": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "가드·도구 — 순수 판정(구역·배치) · 참조 수집 · 마이그레이션 이동 판정 · 하네스 · ESLint",
+      "budgetSeconds": 300
+    },
+    {
+      "id": "T2",
+      "title": "이동 — git mv · 경로 갱신 · 미도달 등록 · 회귀 시험",
+      "budgetSeconds": 180
+    },
+    {
+      "id": "T3",
+      "title": "문서 — 주체 AGENTS.md · ADR-013 · 현재 상태 문서",
+      "budgetSeconds": 30
+    }
+  ]
+}
