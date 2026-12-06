@@ -44,7 +44,7 @@
     { "id": "C1", "task": "T1", "file": "src/main/features/history/native-sync.ts", "lines": "80-86",
       "cite": "AC11 \"구 DB 행은 원본 갱신이 관측 창을 열기 전에 한 번 분리한다\" · §9-3 ΔV3 · D4",
       "oracle": ["src/main/features/history/native-sync.legacy-raw.test.ts"] },
-    { "id": "C2", "task": "T2", "file": "src/renderer/src/shared/compute/worker/handler.ts", "lines": "70-82",
+    { "id": "C2", "task": "T2", "file": "src/renderer/src/shared/compute/worker/handler.ts", "lines": "62-69",
       "cite": "AC8 \"폐기한 전체 문자열 diff 요청은 그 요청만 실패 응답이 되고 워커는 다음 요청에 답한다\" · D1",
       "oracle": ["src/renderer/src/shared/compute/worker/handler.removed-kinds.test.ts"] }
   ],
