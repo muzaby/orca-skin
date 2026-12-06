@@ -27,7 +27,12 @@ import { hostEnvironment, setHostEnvironment } from '../infra/host-environment'
 import { testHostEnvironment } from '../infra/host-environment.testfixture'
 import { hasIpcTransport, ipcTransport, setIpcTransport } from '../infra/ipc/transport'
 import { setShellServices, shellServices } from '../infra/shell-services'
-import { runHostProcess, type HostAssembly, type HostProcessContext } from './host-process'
+import {
+  runHostProcess,
+  startHostProcess,
+  type HostAssembly,
+  type HostProcessContext
+} from './host-process'
 import { hostEnvironmentArg, type ParentPort } from './host-runtime'
 
 const flush = async (): Promise<void> => {
@@ -219,5 +224,112 @@ describe('호스트 프로세스 시작', () => {
       error
     })
     expect(mocks.flushLogSync).toHaveBeenCalledOnce()
+  })
+})
+
+describe('startHostProcess 진입점 배선', () => {
+  const originalArgv = process.argv
+  const proc = process as unknown as { parentPort?: ParentPort }
+  const originalParentPort = proc.parentPort
+  let baselineRejections: NodeJS.UnhandledRejectionListener[] = []
+  let baselineExceptions: NodeJS.UncaughtExceptionListener[] = []
+
+  const snapshotListeners = (): void => {
+    baselineRejections = process.listeners('unhandledRejection')
+    baselineExceptions = process.listeners('uncaughtException')
+  }
+
+  afterEach(() => {
+    process.argv = originalArgv
+    if (originalParentPort === undefined) {
+      delete proc.parentPort
+    } else {
+      proc.parentPort = originalParentPort
+    }
+    for (const listener of process.listeners('unhandledRejection')) {
+      if (!baselineRejections.includes(listener)) {
+        process.off('unhandledRejection', listener)
+      }
+    }
+    for (const listener of process.listeners('uncaughtException')) {
+      if (!baselineExceptions.includes(listener)) {
+        process.off('uncaughtException', listener)
+      }
+    }
+    vi.restoreAllMocks()
+  })
+
+  it.each(['data-host', 'agent-host'] as const)(
+    '%s — process.parentPort·argv·exit·전역 예외 구독을 runHostProcess 에 연결한다',
+    async (name) => {
+      snapshotListeners()
+      mocks.initLog.mockImplementation(() => log)
+      const posted: unknown[] = []
+      proc.parentPort = { postMessage: (message) => posted.push(message), on: () => {} }
+      const environment = testHostEnvironment()
+      process.argv = ['node', 'entry.js', hostEnvironmentArg(environment)]
+      const exitSpy = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never)
+      const assembly: HostAssembly = {
+        start: async () => ({ type: 'ready' }),
+        attachPeer: vi.fn(),
+        shutdown: vi.fn()
+      }
+
+      const created = startHostProcess(name, () => assembly)
+      expect(created).toBe(assembly)
+      expect(hostEnvironment().userData).toBe(environment.userData)
+      await flush()
+      expect(posted).toEqual([{ type: 'ready' }])
+      expect(exitSpy).not.toHaveBeenCalled()
+
+      const addedRejection = process
+        .listeners('unhandledRejection')
+        .find((listener) => !baselineRejections.includes(listener))
+      const addedException = process
+        .listeners('uncaughtException')
+        .find((listener) => !baselineExceptions.includes(listener))
+      expect(addedRejection).toBeTypeOf('function')
+      expect(addedException).toBeTypeOf('function')
+
+      const reason = new Error('unhandled-reason')
+      addedRejection!(reason, Promise.resolve())
+      expect(mocks.reportError).toHaveBeenCalledWith({
+        event: 'app.unhandled.rejection',
+        scope: 'app',
+        title: 'unexpected',
+        level: 'error',
+        error: reason
+      })
+
+      const boom = new Error('uncaught-boom')
+      addedException!(boom, 'uncaughtException')
+      expect(mocks.reportError).toHaveBeenCalledWith({
+        event: 'app.uncaught.exception',
+        scope: 'app',
+        title: 'unexpected',
+        level: 'error',
+        error: boom
+      })
+      expect(mocks.flushLogSync).toHaveBeenCalledTimes(2)
+    }
+  )
+
+  it('조립 시작 실패 시 process.exit(1) 을 호출한다', async () => {
+    snapshotListeners()
+    mocks.initLog.mockImplementation(() => log)
+    proc.parentPort = { postMessage: () => {}, on: () => {} }
+    process.argv = ['node', 'entry.js', hostEnvironmentArg(testHostEnvironment())]
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never)
+
+    startHostProcess('data-host', () => ({
+      start: async () => {
+        throw new Error('boot failed')
+      },
+      attachPeer: vi.fn(),
+      shutdown: vi.fn()
+    }))
+
+    await flush()
+    expect(exitSpy).toHaveBeenCalledExactlyOnceWith(1)
   })
 })

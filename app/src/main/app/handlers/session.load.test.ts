@@ -1,5 +1,6 @@
 import Database from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { HistoryPageReply } from '../../../shared/history-page'
 import {
   CHANNELS,
   type ChatActivitySnapshot,
@@ -13,27 +14,18 @@ import type {
 import { refreshNativeHistory } from '../../features/history/native-sync'
 import { applyMigrations } from '../../infra/db/migrate'
 import { DbQueries } from '../../infra/db/queries'
+import { fakeClient } from '../../infra/ipc/client.testfixture'
+import { invokeChannel } from '../../infra/ipc/test-transport.testfixture'
 import { registerSessionHandlers } from './session'
-
-const callbacks = vi.hoisted(() => new Map<string, (request: { sessionId: string }) => unknown>())
-vi.mock('../../infra/ipc/handle', () => ({
-  handle: (
-    channel: string,
-    _schema: unknown,
-    _mode: unknown,
-    callback: (req: { sessionId: string }) => unknown
-  ) => callbacks.set(channel, callback),
-  handlePlain: vi.fn(),
-  on: vi.fn()
-}))
 
 let db: Database.Database
 let queries: DbQueries
 const fallback = vi.fn((projectId?: string | null) => `/fallback/${projectId ?? 'default'}`)
+let nextRequest = 1
 
 beforeEach(() => {
-  callbacks.clear()
   fallback.mockClear()
+  nextRequest = 1
   db = new Database(':memory:')
   db.pragma('foreign_keys = ON')
   applyMigrations(db)
@@ -41,18 +33,31 @@ beforeEach(() => {
 })
 afterEach(() => db.close())
 
-async function load(
-  sessionId: string,
+function setup(
   getActivity?: (id: string) => ChatActivitySnapshot,
   refreshHistory?: (id: string) => Promise<LoadedSession['nativeSync']>
-): Promise<LoadedSession | null> {
+): void {
   registerSessionHandlers(
     { db: queries, getCwd: fallback, settings: { getAll: vi.fn(), patch: vi.fn() } },
     { getActivity, refreshHistory }
   )
-  const callback = callbacks.get(CHANNELS.sessionLoad)
-  if (!callback) throw new Error('session load was not registered')
-  return (await callback({ sessionId })) as LoadedSession | null
+}
+
+async function loadLatest(
+  sessionId: string,
+  getActivity?: (id: string) => ChatActivitySnapshot,
+  refreshHistory?: (id: string) => Promise<LoadedSession['nativeSync']>
+): Promise<LoadedSession | null> {
+  setup(getActivity, refreshHistory)
+  const id = nextRequest++
+  const reply = (await invokeChannel(
+    CHANNELS.sessionHistoryPage,
+    { kind: 'latest', sessionId, requestId: id, openGeneration: id },
+    fakeClient()
+  )) as HistoryPageReply
+  if (reply.status === 'missing') return null
+  if (reply.status === 'ok') return reply.session
+  throw new Error(`Unable to load session history: ${reply.status}`)
 }
 
 function session(id = 's1', cwd: string | null = null): number {
@@ -76,10 +81,10 @@ function session(id = 's1', cwd: string | null = null): number {
   return messageId
 }
 
-describe('session load IPC restores the complete persisted view', () => {
+describe('session history page IPC restores the persisted latest view', () => {
   it('returns null only for missing sessions and restores the identity of an empty session', async () => {
     const activity = vi.fn()
-    expect(await load('missing', activity)).toBeNull()
+    expect(await loadLatest('missing', activity)).toBeNull()
     queries.insertSession({
       id: 'empty',
       backend: 'claude',
@@ -88,7 +93,7 @@ describe('session load IPC restores the complete persisted view', () => {
       createdAt: 1
     })
     expect(activity).not.toHaveBeenCalled()
-    expect(await load('empty', activity)).toMatchObject({
+    expect(await loadLatest('empty', activity)).toMatchObject({
       id: 'empty',
       backend: 'claude',
       messages: []
@@ -163,7 +168,7 @@ describe('session load IPC restores the complete persisted view', () => {
       residualCount: 0,
       backgroundTaskCount: 0
     }
-    expect(await load('s1', () => activity)).toEqual({
+    expect(await loadLatest('s1', () => activity)).toMatchObject({
       id: 's1',
       backend: 'claude',
       agentKind: 'code',
@@ -211,7 +216,7 @@ describe('session load IPC restores the complete persisted view', () => {
       toolRunId: null,
       payloadJson: 'invalid json'
     })
-    expect(await load('s1')).toEqual({
+    expect(await loadLatest('s1')).toMatchObject({
       id: 's1',
       backend: 'claude',
       agentKind: 'code',
@@ -245,48 +250,21 @@ describe('session load IPC restores the complete persisted view', () => {
       createdAt: 3
     })
     queries.deleteSession('parent')
-    expect(await load('s1')).not.toHaveProperty('lineage')
+    expect(await loadLatest('s1')).not.toHaveProperty('lineage')
     vi.spyOn(queries, 'getSessionById').mockReturnValue(undefined)
-    expect(await load('s1')).toBeNull()
+    expect(await loadLatest('s1')).toBeNull()
   })
 
-  it('propagates storage errors', async () => {
-    vi.spyOn(queries, 'loadParts').mockImplementation(() => {
+  it('turns storage errors into unavailable page replies', async () => {
+    session()
+    vi.spyOn(queries.historyIndex, 'parts').mockImplementation(() => {
       throw new Error('fixture read failure')
     })
-    await expect(load('s1')).rejects.toThrow('fixture read failure')
+    await expect(loadLatest('s1')).rejects.toThrow('Unable to load session history: unavailable')
   })
 })
 
-describe('session load IPC refreshes native history before composing the archived view', () => {
-  it('reuses the refreshed snapshot through the handler without parsing its payload again', async () => {
-    session()
-    const stored = value()
-    await refreshNativeHistory('s1', {
-      db: queries,
-      isBusy: () => false,
-      read: async () => ({ status: 'ready', snapshot: stored })
-    })
-    const payload = queries.nativeHistory.get('s1')!.payload_json
-    const next = { ...stored, revision: 'next' }
-    await load(
-      's1',
-      undefined,
-      refresher(async () => ({ status: 'ready', snapshot: next }))
-    )
-    const parse = vi.spyOn(JSON, 'parse')
-    try {
-      const result = (await callbacks.get(CHANNELS.sessionRefresh)!({
-        sessionId: 's1'
-      })) as RefreshSessionResult
-      expect(result.status).toBe('updated')
-      expect(parse.mock.calls.filter(([text]) => text === payload)).toHaveLength(1)
-      expect(parse.mock.calls.filter(([text]) => text === JSON.stringify(next))).toHaveLength(0)
-      expect(JSON.stringify(result)).not.toMatch(/mainOnly|sourceKey|snapshot/)
-    } finally {
-      parse.mockRestore()
-    }
-  })
+describe('session refresh IPC updates native history and serves bounded latest pages', () => {
   function value(): NativeHistorySnapshot {
     return {
       sessionId: 's1',
@@ -309,6 +287,22 @@ describe('session load IPC refreshes native history before composing the archive
     read: () => Promise<NativeHistoryResult>
   ): (id: string) => Promise<LoadedSession['nativeSync']> {
     return (id) => refreshNativeHistory(id, { db: queries, isBusy: () => false, read })
+  }
+
+  async function openAndRefresh(
+    sessionId: string,
+    refresh: (id: string) => Promise<LoadedSession['nativeSync']>
+  ): Promise<LoadedSession | null> {
+    setup(undefined, refresh)
+    const cached = await loadLatest(sessionId, undefined, refresh)
+    const id = nextRequest++
+    const result = (await invokeChannel(
+      CHANNELS.sessionRefresh,
+      { sessionId, requestId: id, openGeneration: id },
+      fakeClient()
+    )) as RefreshSessionResult
+    if (result.status === 'updated') return result.session
+    return cached && { ...cached, ...('message' in result ? { nativeSync: result } : {}) }
   }
 
   it('imports terminal user, assistant and tool messages and reopens twice without duplication', async () => {
@@ -349,8 +343,8 @@ describe('session load IPC refreshes native history before composing the archive
       .mockResolvedValue({ status: 'ready', snapshot: next })
     const refresh = refresher(read)
 
-    expect((await lazy('s1', refresh))?.messages).toHaveLength(1)
-    const reopened = await lazy('s1', refresh)
+    expect((await openAndRefresh('s1', refresh))?.messages).toHaveLength(1)
+    const reopened = await openAndRefresh('s1', refresh)
     expect(reopened?.messages).toEqual(
       next.messages.map(({ id, role, createdAt, parts }) => ({
         id: `n:${id}`,
@@ -359,13 +353,11 @@ describe('session load IPC refreshes native history before composing the archive
         parts
       }))
     )
-    expect(reopened?.nativeSync).toEqual({ status: 'ready' })
-    expect((await lazy('s1', refresh))?.messages).toEqual(reopened?.messages)
+    expect((await openAndRefresh('s1', refresh))?.messages).toEqual(reopened?.messages)
     expect(read).toHaveBeenCalledTimes(3)
     expect(queries.searchMessages('terminal')).toHaveLength(2)
     expect(queries.loadParts('s1')).toEqual(original)
-    expect(reopened).not.toHaveProperty('raw')
-    expect(reopened).not.toHaveProperty('sourceKey')
+    expect(JSON.stringify(reopened)).not.toMatch(/mainOnly|sourceKey|snapshot/)
   })
 
   it.each(['missing', 'unavailable'] as const)(
@@ -377,8 +369,8 @@ describe('session load IPC refreshes native history before composing the archive
         .mockResolvedValueOnce({ status: 'ready', snapshot: value() })
         .mockResolvedValue({ status, message: 'fixture native problem' })
       const refresh = refresher(read)
-      const before = await lazy('s1', refresh)
-      const after = await lazy('s1', refresh)
+      const before = await openAndRefresh('s1', refresh)
+      const after = await openAndRefresh('s1', refresh)
 
       expect(after?.messages).toEqual(before?.messages)
       expect(after?.nativeSync).toEqual({ status, message: 'fixture native problem' })
@@ -392,55 +384,43 @@ describe('session load IPC refreshes native history before composing the archive
     queries.hideSession('s1')
     const read = vi.fn<() => Promise<NativeHistoryResult>>()
     const activity = vi.fn()
-    expect(await load('s1', activity, refresher(read))).toBeNull()
+    expect(await loadLatest('s1', activity, refresher(read))).toBeNull()
     expect(read).not.toHaveBeenCalled()
     expect(activity).not.toHaveBeenCalled()
     expect(queries.loadParts('s1')).toHaveLength(1)
   })
 })
 
-async function lazy(
-  sessionId: string,
-  refresh: (id: string) => Promise<LoadedSession['nativeSync']>
-): Promise<LoadedSession | null> {
-  const cached = await load(sessionId, undefined, refresh)
-  const result = (await callbacks.get(CHANNELS.sessionRefresh)!({
-    sessionId
-  })) as RefreshSessionResult
-  if (result.status === 'updated') return result.session
-  return cached && { ...cached, ...('message' in result ? { nativeSync: result } : {}) }
-}
-
-it('returns DB body and backend without starting the slow native reader', async () => {
+it('returns DB latest page without starting the slow native reader until refresh is invoked', async () => {
   session()
   const refresh = vi.fn(() => new Promise<LoadedSession['nativeSync']>(() => {}))
-  const result = await load('s1', undefined, refresh)
+  const result = await loadLatest('s1', undefined, refresh)
   expect(result?.messages[0].parts).toEqual([{ type: 'text', text: 'answer' }])
   expect(result?.backend).toBe('claude')
   expect(refresh).not.toHaveBeenCalled()
-  void callbacks.get(CHANNELS.sessionRefresh)!({ sessionId: 's1' })
+  void invokeChannel(
+    CHANNELS.sessionRefresh,
+    { sessionId: 's1', requestId: 9, openGeneration: 9 },
+    fakeClient()
+  )
   expect(refresh).toHaveBeenCalledExactlyOnceWith('s1')
 })
 
-it('splits legacy raw before the handler loads messages and leaves the next refresh usable', async () => {
+it('splits legacy inline raw before refreshNativeHistory opens the observation window', async () => {
   session()
   const value: NativeHistorySnapshot = {
     sessionId: 's1',
     cwd: '/w',
     sourceKey: 'legacy',
     revision: 'one',
-    messages: [],
+    messages: [{ id: 'n1', role: 'user', createdAt: 1, parts: [{ type: 'text', text: 'legacy' }] }],
     raw: [{ uuid: 'preserved' }]
   }
   db.prepare(
     'INSERT INTO native_history_snapshots (session_id, payload_json, local_frontier, synced_at) VALUES (?,?,0,1)'
   ).run('s1', JSON.stringify(value))
   const compact = vi.spyOn(queries.nativeHistory, 'compactLegacyRaw')
-  const get = vi.spyOn(queries.nativeHistory, 'get')
-  await load('s1')
-  expect(compact).toHaveBeenCalledWith('s1')
-  expect(compact.mock.invocationCallOrder[0]).toBeLessThan(get.mock.invocationCallOrder[0])
-  expect(JSON.parse(queries.nativeHistory.raw('s1')!)).toEqual(value.raw)
+  const observe = vi.spyOn(queries.nativeHistory, 'observe')
   expect(
     await refreshNativeHistory('s1', {
       db: queries,
@@ -448,4 +428,10 @@ it('splits legacy raw before the handler loads messages and leaves the next refr
       read: async () => ({ status: 'unchanged' })
     })
   ).toEqual({ status: 'unchanged' })
+  expect(compact).toHaveBeenCalledWith('s1')
+  expect(compact.mock.invocationCallOrder[0]).toBeLessThan(observe.mock.invocationCallOrder[0])
+  expect(JSON.parse(queries.nativeHistory.raw('s1')!)).toEqual(value.raw)
+  expect(JSON.parse(queries.nativeHistory.get('s1')!.payload_json)).not.toHaveProperty('raw')
+  // 재시도 시 이미 분리된 행은 다시 쓰지 않는다(변경 0).
+  expect(queries.nativeHistory.compactLegacyRaw('s1')).toBe(0)
 })

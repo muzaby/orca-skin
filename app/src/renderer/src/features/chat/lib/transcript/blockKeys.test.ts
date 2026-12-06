@@ -17,7 +17,7 @@ import {
   userBlockKey,
   type MultiPartGroupRef
 } from './blockKeys'
-import { isTurnStart } from './turnStart'
+import { isTurnStart } from '../../../../../../shared/history-turn'
 
 function msg(id: string, role: 'user' | 'assistant', parts: Message['parts']): Message {
   return { id, role, createdAt: 1, parts }

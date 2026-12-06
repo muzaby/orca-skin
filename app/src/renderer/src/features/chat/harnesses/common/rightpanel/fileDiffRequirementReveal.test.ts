@@ -36,10 +36,6 @@ vi.mock('react', async (importOriginal) => {
   }
 })
 vi.mock('../../../lib/diffRequirementScroll', () => ({ revealDiffRequirement: h.reveal }))
-vi.mock('../../../hooks/useDiffSyntax', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../hooks/useDiffSyntax')>()),
-  useDiffSyntax: () => new Map()
-}))
 
 import { FileDiffSection } from './FileDiffSection'
 

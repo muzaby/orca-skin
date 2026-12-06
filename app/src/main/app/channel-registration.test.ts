@@ -73,11 +73,7 @@ export function registrations(files: readonly string[]): Map<string, string[]> {
 function subscribedChannels(): Set<string> {
   const text = readFileSync(join(SRC, 'renderer/src/shared/api/transport/oo.ts'), 'utf8')
   return new Set(
-    [
-      ...text.matchAll(/\bsubscribe\w*\s*(?:<[^()]*?>)?\(\s*CHANNELS\.(\w+)/g),
-      // 세션 본문 조각은 조립 클라이언트가 구독한다 — 채널 이름을 `chunk` 로 넘긴다.
-      ...text.matchAll(/\bchunk:\s*CHANNELS\.(\w+)/g)
-    ].map((m) => m[1]!)
+    [...text.matchAll(/\bsubscribe\w*\s*(?:<[^()]*?>)?\(\s*CHANNELS\.(\w+)/g)].map((m) => m[1]!)
   )
 }
 

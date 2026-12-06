@@ -1,12 +1,8 @@
 import type { OpenCodePreferences } from '../../../shared/harness'
-import type { AgentModelView, EngineUserSettingsResult } from '../../../shared/ipc'
+import type { EngineUserSettingsResult } from '../../../shared/ipc'
 import type { NativeResource } from '../../../shared/native-resources'
 import type { openFileDatabase } from '../../infra/db/file-database'
-import type {
-  HarnessListedModel,
-  HarnessRuntimeConfig,
-  HarnessSettingsLoader
-} from '../common/harness-config'
+import type { HarnessListedModel } from '../common/harness-config'
 import type { SessionAdapter } from '../common/types'
 
 // 앱이 소유하는 수명/전송 포트. SDK client와 버전별 설정 형상은 구현에서만 해석한다.
@@ -62,14 +58,9 @@ export interface OpenCodeImplementation {
   globalPluginFingerprint(): Promise<string>
   projectResources: import('../common/project-resources').ProjectResourcePolicy
   createAdapter: (options: OpenCodeRuntimeOptions) => SessionAdapter
-  loadSettings: HarnessSettingsLoader
-  parseModels: (config: Record<string, unknown>) => AgentModelView[]
-  parseRuntimeModels: (config: HarnessRuntimeConfig) => AgentModelView[]
   readUserSettings: (configRoot?: string) => EngineUserSettingsResult
   configuredResources: (cwd: string) => Promise<NativeResource[]>
   globalResources: () => Promise<NativeResource[]>
   globalResourcePath: (id: string) => Promise<string | undefined>
-  skillDirectories: (home?: string, env?: NodeJS.ProcessEnv) => string[]
-  pluginSkillDirectories: (home?: string, env?: NodeJS.ProcessEnv) => Promise<string[]>
   contextWindow: (config: Record<string, unknown>, model?: string) => number
 }

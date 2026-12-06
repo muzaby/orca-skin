@@ -372,11 +372,11 @@ export const SetSkillEnabledSchema = SkillTargetSchema.extend({
   enabled: z.boolean()
 })
 
-// `requestId` 가 있으면 본문을 조각 통지로 보낸다(0324 EP-4′ — `shared/data-host.ts`).
-export const LoadSessionRequestSchema = z.object({
+// 갱신 요청은 번호와 세대를 함께 실어 최신 페이지 하나로 답한다(0334 D6).
+export const SessionRefreshRequestSchema = z.object({
   sessionId: z.string().min(1),
-  requestId: z.number().int().nonnegative().optional(),
-  openGeneration: z.number().int().nonnegative().optional()
+  requestId: z.number().int().nonnegative(),
+  openGeneration: z.number().int().nonnegative()
 })
 const SessionResourceRequestSchema = z.object({ sessionId: z.string().min(1).max(512) }).strict()
 export const ComposerCatalogReleaseSchema = z.object({ owner: z.uuid() }).strict()

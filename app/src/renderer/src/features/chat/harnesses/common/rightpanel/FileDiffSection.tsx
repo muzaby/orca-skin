@@ -50,12 +50,12 @@ import {
   type DiffHunkLineRow,
   type DiffHunkState,
   type GapDirection
-} from '../../../lib/diffHunks'
+} from '../../../../../shared/compute/diffHunks'
 import {
   changedWordSpan,
   collapseWhitespaceOnlyChanges,
   toSideBySideRows
-} from '../../../lib/diffDisplay'
+} from '../../../../../shared/compute/diffDisplay'
 import { patchLinesToDiffLines } from '../../../lib/diffPatchLines'
 import { planUpwardExpansionCompensation } from '../../../lib/diffViewport'
 import { lineAxisLabel, lineNumberLabel, type DiffLine } from '../../../lib/diffLines'

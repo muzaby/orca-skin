@@ -81,6 +81,7 @@ export async function refreshNativeHistory(
   if (await deps.isBusy()) return busy
   if (!deps.db.getSessionById(sessionId))
     return { status: 'missing', message: '목록에서 제거된 대화입니다.' }
+  deps.db.nativeHistory.compactLegacyRaw(sessionId)
   const before = deps.db.nativeHistory.observe(sessionId)
   let previous: NativeHistoryRequest['previous']
   let result: NativeHistoryResult

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DiffLine } from './diffLines'
-import { buildDiffHunks, expandGap } from './diffHunks'
+import { buildDiffHunks, expandGap } from '../../../shared/compute/diffHunks'
 
 function diffLine(type: DiffLine['type'], line: number, text: string): DiffLine {
   return {

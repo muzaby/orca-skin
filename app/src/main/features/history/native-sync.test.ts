@@ -42,7 +42,12 @@ function fixture(): {
   const get = vi.fn(() => undefined as { payload_json: string } | undefined)
   const db = {
     getSessionById: () => (visible ? { id: 's' } : undefined),
-    nativeHistory: { observe: () => ({ version, frontier: 4 }), get, replace }
+    nativeHistory: {
+      compactLegacyRaw: vi.fn(() => 0),
+      observe: () => ({ version, frontier: 4 }),
+      get,
+      replace
+    }
   } as unknown as DbQueries
   const read = vi.fn<() => Promise<NativeHistoryResult>>(async () => ({
     status: 'ready',

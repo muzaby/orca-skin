@@ -4,7 +4,6 @@ import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reportError } from '../../infra/error-report'
 import {
-  readClaudePluginManifest,
   readClaudePluginManifestAsync,
   readClaudeSettingsObject,
   readClaudeSettingsObjectAsync
@@ -94,26 +93,23 @@ describe.each([
   })
 })
 
-describe.each([
-  ['sync', (root: string) => Promise.resolve(readClaudePluginManifest(root))],
-  ['async', readClaudePluginManifestAsync]
-] as const)('Claude plugin manifest reader (%s)', (_mode, read) => {
+describe('Claude plugin manifest reader (async)', () => {
   const manifest = (root: string): string => join(root, '.claude-plugin', 'plugin.json')
   it('treats an absent manifest as an empty manifest', async () => {
-    expect(await read(join(temp, 'plugin'))).toEqual({})
+    expect(await readClaudePluginManifestAsync(join(temp, 'plugin'))).toEqual({})
     expect(reportError).not.toHaveBeenCalled()
   })
   it('treats an empty manifest as an empty manifest', async () => {
     const root = join(temp, 'plugin')
     write(manifest(root), '')
-    expect(await read(root)).toEqual({})
+    expect(await readClaudePluginManifestAsync(root)).toEqual({})
     expect(reportError).not.toHaveBeenCalled()
   })
   it('excludes a plugin whose manifest is broken, with one warning', async () => {
     const root = join(temp, 'plugin')
     write(manifest(root), '{"name":"p",')
-    expect(await read(root)).toBeUndefined()
-    expect(await read(root)).toBeUndefined()
+    expect(await readClaudePluginManifestAsync(root)).toBeUndefined()
+    expect(await readClaudePluginManifestAsync(root)).toBeUndefined()
     expect(reportError).toHaveBeenCalledOnce()
     expect(vi.mocked(reportError).mock.calls[0][0]).toMatchObject({
       detail: `Claude 플러그인 설정을 읽지 못해 이 플러그인을 제외했습니다: ${manifest(root)}`,

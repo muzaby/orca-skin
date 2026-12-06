@@ -6,7 +6,6 @@ import {
 import { installChatStoreHarness } from '../../../renderer/src/features/chat/store/chatStore.testHarness'
 import { sessionApi } from '../../../renderer/src/shared/api/ipc'
 import { installHistoryWorker } from '../../../renderer/src/shared/compute/historyWorker.testfixture'
-import { EventEmitter } from 'node:events'
 import Database from 'better-sqlite3'
 import { expect, it, vi } from 'vitest'
 import { createSessionLoadClient } from '../../../renderer/src/shared/api/transport/session-load'
@@ -38,18 +37,10 @@ it('opens and refreshes the latest turn, then reads both sides of a large search
   const openGeneration = 9
   const wire: { channel: string; bytes: number }[] = []
   const sender = fakeClient()
-  const notifications = new EventEmitter()
-  const record = sender.send
-  sender.send = (channel, payload) => {
-    record(channel, payload)
-    notifications.emit(channel, payload)
-  }
   const client = createSessionLoadClient({
     channels: {
-      load: CHANNELS.sessionLoad,
       refresh: CHANNELS.sessionRefresh,
       cancel: CHANNELS.sessionLoadCancel,
-      chunk: CHANNELS.sessionLoadChunk,
       page: CHANNELS.sessionHistoryPage
     },
     async invoke(channel, payload) {
@@ -57,13 +48,7 @@ it('opens and refreshes the latest turn, then reads both sides of a large search
       wire.push({ channel, bytes: Buffer.byteLength(JSON.stringify(response)) })
       return response
     },
-    send: (channel, payload) => sendChannel(channel, payload, sender),
-    subscribe(channel, listener) {
-      notifications.on(channel, listener)
-      return () => {
-        notifications.off(channel, listener)
-      }
-    }
+    send: (channel, payload) => sendChannel(channel, payload, sender)
   })
   const turnKeys: string[][] = []
   const text = 'needle ' + '🦦界'.repeat(600000)
@@ -330,10 +315,8 @@ it('AC3″ resolves a republished body through the real port and AC19 prepends t
     registerSessionLoadHandlers({ db, getCwd: () => '.' }, { historyIndex: index })
     const client = createSessionLoadClient({
       channels: {
-        load: CHANNELS.sessionLoad,
         refresh: CHANNELS.sessionRefresh,
         cancel: CHANNELS.sessionLoadCancel,
-        chunk: CHANNELS.sessionLoadChunk,
         page: CHANNELS.sessionHistoryPage
       },
       async invoke(channel, payload) {
@@ -351,8 +334,7 @@ it('AC3″ resolves a republished body through the real port and AC19 prepends t
         }
         return response
       },
-      send: (channel, payload) => sendChannel(channel, payload, sender),
-      subscribe: () => () => {}
+      send: (channel, payload) => sendChannel(channel, payload, sender)
     })
     installChatStoreHarness()
     vi.stubGlobal('requestAnimationFrame', () => 1)

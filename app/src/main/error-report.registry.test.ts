@@ -287,12 +287,12 @@ describe('main report site registry', () => {
     expect(logging).toBeGreaterThan(0)
     expect(logging).toBeLessThan(shell.indexOf("process.on('unhandledRejection'"))
     expect(logging).toBeLessThan(shell.indexOf('function createWindow('))
-    // 두 호스트의 전역 예외는 진입점이 넘긴 구독으로 같은 보고 경로를 탄다.
+    // 두 호스트의 전역 예외는 startHostProcess 가 넘긴 구독으로 같은 보고 경로를 탄다.
     const hostProcess = read('app/host-process.ts')
     expect(hostProcess).toMatch(/deps\.onProcessError\?\.\(\(kind, error\) => \{\s*reportError\(/)
-    for (const entry of ['app/data-host/entry.ts', 'app/agent-host/entry.ts']) {
-      expect(read(entry)).toContain("process.on('unhandledRejection'")
-      expect(read(entry)).toContain("process.on('uncaughtException'")
-    }
+    expect(hostProcess).toContain("process.on('unhandledRejection'")
+    expect(hostProcess).toContain("process.on('uncaughtException'")
+    expect(read('app/data-host/entry.ts')).toContain("startHostProcess('data-host'")
+    expect(read('app/agent-host/entry.ts')).toContain("startHostProcess('agent-host'")
   })
 })

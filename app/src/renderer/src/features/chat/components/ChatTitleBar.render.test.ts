@@ -51,7 +51,7 @@ vi.mock('./CwdButton', () => ({ CwdButton: () => null }))
 
 const { ChatTitleBar } = await import('./ChatTitleBar')
 const { panelActions, useRightPanelStore } = await import('../store/rightPanelStore')
-const { tileById } = await import('./rightpanel/tileRegistry')
+const { harnessRightPanel } = await import('../harnesses/registries/rightpanel')
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -135,7 +135,7 @@ describe('실제 타일 메뉴 — 평면 목록과 토글 (0262 ΔV9 · 0263 Δ
         const id = item.label.slice(
           item.label.indexOf(TILE_LABEL) + TILE_LABEL.length
         ) as RightPanelTileId
-        const tile = tileById(id, backend)
+        const tile = harnessRightPanel(backend).configuration.tileById(id)
         expect(tile.id).toBe(id)
         expect(tile.defaultLabelKey).toBe(item.label.slice(item.label.indexOf(TILE_LABEL)))
         expect(tile.Content).toBeTypeOf('function')

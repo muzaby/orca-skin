@@ -1658,3 +1658,20 @@ provider 선언과 별개로, **배포본 자체를 폐쇄망에서 만들고 �
 - 산출물 업로드는 회사 배포 절차의 몫이다(electron-builder `publish` 를 사내 타깃으로 바꾸거나,
   `--publish never` 빌드 후 수동 업로드). 릴리스 실행·롤백 절차는
   [`release-operations.md`](./release-operations.md).
+
+---
+
+## 11. 외부 포크 이관 — 폐기된 호환 별칭 전환
+
+사내 포크가 과거 카탈로그 표시·우측 패널 타일 호환 별칭을 직접 import하고 있다면 업스트림 동기화 시 아래 정본 모듈과 식별자로 교체한다. 런타임 동작·정규화 규칙·아이콘 집합은 정본 모듈과 동일하다.
+
+| 폐기 경로 | 폐기 심볼 | 정본 경로 | 정본 심볼 |
+|---|---|---|---|
+| `app/src/shared/plugin-catalog.ts` | `PluginCatalogIconName` · `PLUGIN_CATALOG_ICON_NAMES` · `DEFAULT_PLUGIN_CATALOG_ICON` | `app/src/shared/provider-catalog.ts` | `ProviderCatalogIconName` · `PROVIDER_CATALOG_ICON_NAMES` · `DEFAULT_PROVIDER_CATALOG_ICON` |
+| `app/src/shared/plugin-catalog.ts` | `PluginCatalogAttribution` · `PluginCatalogPresentationInput` · `PluginCatalogPresentation` · `normalizePluginCatalogPresentation` | `app/src/shared/provider-catalog.ts` | `ProviderCatalogAttribution` · `ProviderCatalogPresentationInput` · `ProviderCatalogPresentation` · `normalizeProviderCatalogPresentation` |
+| `app/src/renderer/src/features/skills/lib/pluginPresentation.ts` | `PluginCardPresentation` · `pluginPresentation` · `resolveLocalizedPluginText` | `app/src/renderer/src/features/skills/lib/providerPresentation.ts` | `ProviderCardPresentation` · `providerPresentation` · `resolveLocalizedProviderText` |
+| `app/src/renderer/src/features/chat/components/rightpanel/tileRegistry.ts` | `tileById(id, backend)` · `allTileSpecs(backend)` | `app/src/renderer/src/features/chat/harnesses/registries/rightpanel.ts` | `harnessRightPanel(backend).configuration.tileById(id)` · `harnessRightPanel(backend).tiles` |
+
+1. 포크의 `app/src/` 아래에서 `plugin-catalog`·`pluginPresentation`·`components/rightpanel/tileRegistry` import를 검색해 표의 정본 경로와 심볼로 치환한다(Claude 전용 `adapters/claude/plugin-catalog.ts`는 별개 모듈이므로 건드리지 않는다).
+2. `cd app && npm run typecheck`를 실행해 누락된 별칭 참조가 없는지 확인한다.
+

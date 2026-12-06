@@ -308,7 +308,6 @@ export const sites: Site[] = [
     event: 'chat.attachment.pick-failed',
     title: 'attachFailed'
   },
-  { file: 'features/chat/hooks/useDiffSyntax.ts', ordinal: 0, line: 36, disposition: 'EXCLUDE' },
   {
     file: 'features/chat/hooks/useDirectoryPicker.ts',
     ordinal: 0,
@@ -758,7 +757,6 @@ function silentMatches(file: string, text: string): string[] {
 function expectedSilent(): string[] {
   return [
     'features/chat/hooks/useMentionAutocomplete.ts:2',
-    'features/chat/hooks/useDiffSyntax.ts:0',
     'features/chat/lib/nativeResourceState.ts:0',
     'features/chat/lib/nativeResourceState.ts:1',
     'features/chat/harnesses/opencode/composer/composerCatalogState.ts:1',

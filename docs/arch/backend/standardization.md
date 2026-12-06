@@ -31,7 +31,7 @@
 | 축 | 표준 | 거버넌스 | 앱의 처리 |
 |---|---|---|---|
 | instructions | AGENTS.md | AAIF (Linux Foundation) | SSOT 로 공통화 (§5 AGENTS.md 채택) |
-| custom tool | MCP | AAIF (Linux Foundation) | 서버 정의 공통, 설정만 렌더 (현행 `mcp/convert.ts` 선례) |
+| custom tool | MCP | AAIF (Linux Foundation) | 서버 정의 공통, 설정만 렌더 (현행 `common/mcp/resolve.ts` 선례) |
 | skill | Agent Skills / SKILL.md | 개방 표준 + 벤더 확장 | 표준 본체 공통화, 확장은 게이팅 |
 | hook / lifecycle | (표준 부재) | 없음 | **정규화하지 않고 엔진별 분리** (adapters.md §3.2 — 정정됨) |
 
@@ -151,7 +151,7 @@ function deploy(engine: EngineId, opts: DeployOptions): DeployResult {
 
 ### 5.2-a 하네스 공통 MCP 실행
 
-`features/extensions/common/mcp/managed-source.ts`는 활성 사용자 MCP와 인증된 application Plugin을 하나의 revision으로 제공한다. `resolve.ts`가 변수 해석을 소유하며 Claude의 `toClaudeConfig`는 그 결과를 유지한다. source 변경은 저장·인증 성공 뒤 발행하고 같은 실행 값은 같은 revision을 유지한다.
+`features/extensions/common/mcp/managed-source.ts`는 활성 사용자 MCP와 인증된 application Plugin을 하나의 revision으로 제공한다. `resolve.ts`의 `resolveMcpConfig`가 변수 해석을 소유하며 Claude 배포와 managed source가 같은 결과를 사용한다. source 변경은 저장·인증 성공 뒤 발행하고 같은 실행 값은 같은 revision을 유지한다.
 
 `bridge.ts`는 공식 MCP SDK로 application 도구의 schema·annotations·handler 결과를 노출한다. 세대별 lease가 listener를 공유하며 인증 철회·요청 취소·종료 신호를 호출에 결합한다. session 도구는 기본적으로 제외한다.
 
