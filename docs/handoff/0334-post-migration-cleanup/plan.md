@@ -433,125 +433,31 @@ node $SC --search "rg -n '<CompactBoundaryMarker|<ForkBoundaryMarker|<SubagentNo
 
 **ΔV3 검토 결과 — READY.** `ACTIVE 결정 ↔ AC 대조: 충돌 0` — D6 ↔ AC4·AC11(구 포트 제거 · 최신 페이지 통일), D10·D12 ↔ 0334 AC 없음(단계 2·3), D11 ↔ §1-C 범위(이동·시험 의미 변경 없음). 보호 시험 5개 현재 코드 실패 확인(15 실패 · 양성 8 통과) · `gate.mjs 0334 --dry-run` 형식 오류 0(pair 6 · 핵심 자리 2 · 등록 변이 8) · 시간 분배 550초 · §10 ΔV3 census 4건 미분류 0.
 
-## [구현자 기입] 설계 리뷰
+---
 
-- 동의 / 그대로 진행: …
-- 이견 / 현실성 문제: … (Part I/II의 정확한 절 인용)
-- ACTIVE Decision과 충돌하는 설계 발견: …
+> **[구현자 기입]** 이하는 구현 턴에서 채운다. 절차 정본은 [`handoff-impl/SKILL.md`](../../../.agents/skills/handoff-impl/SKILL.md).
 
-## [구현자 기입] 강제 지점 전수 (§10 대조)
+## [구현자 기입] 구현 보고 (r1)
 
-> `§10`의 `언제 강제` 칸은 **하나의 불변식이 성립해야 하는 지점 목록**이다. 한 지점만 닫아도
-> 대표 경로 AC는 통과하므로 게이트 green은 전수를 뜻하지 않는다.
-> **각 행의 `재현 명령 / 관측`은 이번 턴에 실제로 실행한 것만 적는다** — 산출물에서 표식을 다시
-> 찾지 못하면 그 행은 닫힌 것이 아니다.
-> **그 관측이 구조적 proxy·0건/전수 스윕·배선 존재 oracle이고 이번 턴에 장치를 만들거나 고쳤다면,
-> 등록된 결함을 심어 실패하는지 먼저 확인한다** — 눈이 없는 장치의 `0건`은 전수의 증거가 아니다.
-> 열거 항목(§10 자리·path edge·규칙 칸 분기·등록 변이)마다 기본 변이 1개는 oracle 종류와 무관하게 돌린다(impl §3 sweep). 그 밖의 직접 oracle에는 mutation을 더 발명하지 않는다.
-> **`전건`·`미분류 0`·`잔여 0` 행의 관측은 차집합이다** — 총계·합계는 그 주장을 반증할 수 없다(impl §9).
-> **`닫은 지점`은 §10 항목이 아니라 §10이 고정한 자리로 세고, 기록된 자리 검색 명령을 목록·제외 줄과 함께 `site_census.mjs`로 다시 돌린 미분류 수를 적는다** — 목록이 없거나 출력과 갈리거나 술어가 불변식의 주어가 아니거나 범위가 지적이 인용한 파일로 좁으면 `PLAN_GAP`이다(impl §2).
-> **닫은 자리마다 직접 oracle 좌표(`파일:테스트명` / 실패 의미 red를 관측한 `gate:<명령>`)를 적는다** — typecheck·코드 읽기·일회성 실측만 있는 자리는 `남긴 곳`에 적고 세지 않는다(impl §2).
-> **좌표는 그 테스트의 실행 구간(들어간 곳 → 관측한 곳, mock한 path 구성요소 제외) 안의 자리만 닫는다** — 안쪽 export로 들어가거나 한쪽 끝을 mock하거나 내부 상태만 단언하거나 production 조립이 주입하는 의존성을 빼 다른 분기를 탄 테스트가 건너뛴 자리는 `남긴 곳`이다. 운반 값을 기본값·빈 값·형제와 같은 값으로만 준 좌표, 자리 규칙이 적은 분기 중 입력이 없는 분기가 있는 좌표도 그 자리를 닫지 않는다(impl §2).
-> **`§10이 적은 지점`은 그 pair의 §10 자리 전부다** — 재구현 턴에도 지목된 자리만 적지 않고, 닫지 않은 자리는 `남긴 곳`에 남긴다(impl §9).
-> **`운반 항 · 구별 값 · 관측`은 닫힘으로 센 행마다 그 자리가 넘기는 항, 테스트의 구별 입력, 좌표가 관측하는 곳을 적는다** — 셋 중 하나가 빠진 항은 `남긴 곳`이고, 호출·분기를 바꾸거나 블록·여러 항을 함께 지운 변이의 red로 그 안의 항을 채우지 않는다(`docs/handoff/AGENTS.md §공통 V`).
-
-| Pair | 계약/필드 | §10이 적은 지점 | 닫은 지점 | 재현 명령 / 관측 · 자리별 oracle 좌표 | 운반 항 · 구별 값 · 관측 | 남긴 곳 |
-|---|---|---|---|---|---|---|
-| VP-… | … | `commit·revoke·expiry·401` (4) | 4/4 | `rg …` → 4건 · commit → `a.test.ts:'…'` · revoke → … | commit: `key`(형제와 다른 값 → 저장 결과 단언) · … / 운반 항 없음 | — |
-
-- §10 자리 목록 밖에서 본 운반 자리: 없음 / … → 분류(impl §7): 목록 미고정 → PLAN_GAP · 현재 결함 → 선조치 또는 PLAN_GAP · 확장 후보 → 확장 창이 열려 있으면 PLAN_GAP 가능, 닫혔으면 보고 · 비귀속 → 별도 finding
-- 직전 verify 고장 이력의 `못 잡음` 행: 없음 / ID → 잡은 테스트 `파일:테스트명`(재실행 결과) 또는 `동치` 근거·확인 실행 — 분류가 이행·현재 결함이거나 설계자가 채택한 확장 행은 이번 턴에 닫는다. 후보 표로 간 행과 `경계` 행은 제외
-
-**V-pair 자기확인** — 구현자의 `SELF_PASS`는 독립 검증의 `PASS`가 아니다. 이전 라운드 상태를 유지로 옮기는 행도 좌표를 인용하고, 좌표 없이 났던 `SELF_PASS`는 이번 턴에 재판정한다(impl §2).
-
-| Pair | requiredness | 자기 상태 | 직접 oracle 좌표 | 선택된 적대 증거 결과 |
-|---|---|---|---|---|
-| VP-… | REQUIRED / REGRESSION | SELF_PASS / SELF_BLOCKED | `파일:테스트명` … | required — 결과 / not selected — 직접 oracle 근거 |
-
-## [구현자 기입] 이번 라운드 수정의 잠금
-
-> **열거 sweep**: 열거 항목(§10 자리·path edge·규칙 칸 분기·등록 변이)마다 그 항목만 지우는 기본 변이 1개(계약이 다른 형제 슬롯이 있으면 맞바꿈을 더함 —
-> 더 넓게 지우는 등록 변이로 갈음하지 않는다)를 심어 red인지 본다(impl §3, 하네스 `.agents/skills/handoff-verify/scripts/mutate.py`).
-> red는 그 좌표가 변이 때문에 실패했을 때만 `잠김`이고, 상태를 공유하는 좌표는 하나씩 돌린다. 그 위에 pair가 선택한 적대 증거·
-> 파생 이슈의 인용 변이·이번 턴에 만든 구조적 proxy·0건/전수·배선 oracle의 민감도를 심는다. 규칙 칸 분기와 여러 항을 적은
-> §10 자리 문장의 항은 그것을 구현한 diff 자리(조건·조기 반환·후보를 합치는 항 — 이번 Delta V가 새로 열거하거나 바꾼 항목이면 앞 턴 코드 포함)마다
-> 제거 변이를 심어 찾는다. 그 밖의 hunk에는 mutation을
-> 새로 발명하지 않는다. mutation이 없다는 이유만으로 현재 FAIL 범위를 늘리지 않는다.
-
-| 심은 결함 | 출처 | 이전 라운드 결과 | 실패한 테스트 / 케이스 수 | 결과 |
-|---|---|---|---|---|
-| `파일:줄` — 무엇을 어떻게 바꿨는가(제거 / 형제와 맞바꿈) | `sweep — §10 자리 / path edge / 규칙 칸 분기(diff 자리)` / `재앵커 — 원 ID` / `VP-… 선택 증거` / `D<N> 인용 변이` / `구조·전수·배선 oracle 민감도` | red / green / 최초 | `<케이스명>` 외 N건 | 잠김 / **잠금 없음 — 테스트 추가** / 동치 — 근거·확인 실행 |
-
-- **분모 검산**: `선택 증거 N · 인용 변이 M · 새 oracle K · sweep S = 표 행 T` — sweep은 `S/N`(N = 열거 항목 수)으로도 적고 S는 N과 같아야 한다(IMPL_DONE 전 전수). `S < N`이면 돌리지 못한 항목을 적는다. 남긴 항목이 있는 pair와 행이 없는 claim은 `SELF_PASS`·`closed`로 적지 않는다(impl §3·§9).
-- **덮개 회귀**: 이전 라운드에 red였는데 이번에 green인 행 0건 / N건 → 사유와 함께 적는다. 분모는 직전 verify 고장 이력의 `잡음` 행 중 하한 ④와 같은 범위이고, 원문이 옮겨 갔으면 재앵커한 행이다. 장치를 교체·삭제했으면 구 장치가 잡던 자리가 새 장치의 하한이다(impl §3).
-
-## [구현자 기입] Product/UX 파생 검토
-
-| 질문 | 판정 | 후속 |
-|---|---|---|
-| 새로 만든 사용자 대면 문구·상태에 소비자가 있는가 | … | … |
-| seam을 만들려고 production을 재배치했다면 정리 코드가 보던 변수가 여전히 그 스코프에 있는가 | 재배치 없음 / … | … |
-| 이번에 만든 실패 경로가 Part I 상태 전이표의 어느 행인가 | … / **표에 없음** | … |
-| 실패가 화면에서 “아무 일도 안 일어남”으로 보이지 않는가 | … | … |
-| 늦게 도착한 응답이 화면을 되돌리지 않는가 | … | … |
-
-> 범위 밖이라 이번에 고치지 않더라도 **적는다** — 적지 않으면 그 선택지가 존재한 적도 없게 된다.
-
-## [구현자 기입] 놓친 잠재 문제 + 대응
-
-| # | 문제 | 대응 | 근거 |
-|---|---|---|---|
-| 1 | … | ✅ 선조치(구현 세부) / 📝 **plan 수정 제안**(설계가 틀렸다는 증거) / ⚠️ 보고만(제품·AC·Decision·의존성) | … |
-
-> 가운데 갈래가 구현 턴의 핵심 산출이다 — plan을 고치는 것은 설계자 책임이지만, **고쳐야
-> 한다는 증거를 만드는 것은 구현자만 할 수 있다.** 무엇이 틀렸는지·코드에서 무엇을 봤는지·
-> 어느 절을 어떻게 바꿔야 하는지를 함께 적는다.
-
-### 설계 대비 명시적 차이
-
-- plan이 지정한 것과 다르게 구현한 것과 그 이유: 없음 / …
-
-> 차이가 있으면 **대체물이 갖고 원본이 갖지 않던 실패 모드를 축마다 한 줄씩** 적고, 그 축에서 다시 확인한
-> AC·§10 행을 관측과 함께 남긴다. 한 축만 적은 보고는 나머지 축도 조사한 것처럼 보인다(impl §7).
-
-| 축 | 대체물에만 있는 실패 모드 | 재확인한 AC·§10 행 / 관측 |
-|---|---|---|
-| 만료 | … / 해당 없음 + 근거 | … |
-| 공유 (누가 함께 쓰고 누가 비울 수 있는가) | … / 해당 없음 + 근거 | … |
-| 재진입 | … / 해당 없음 + 근거 | … |
-| 다른 무효화 축 | … / 해당 없음 + 근거 | … |
-
-## [구현자 기입] 구현 보고
-
-| 항목 | 내용 |
+| 필드 | 내용 |
 |---|---|
-| 변경 파일 | … |
-| 실행 명령 | … |
-| **관측한 게이트 산출**(exit code 아님 · 마지막 수정 뒤 실행) | `ci.yml` 단계 전부의 로컬 대응(파일 필터 없는 테스트) — 테스트 N파일 / M케이스 · error·warning 수 · 돌리지 못한 단계와 이유 · 기준선 분리 근거(변경 전 실패 집합과 차집합 ∅ + 환경 원인, `docs/handoff/AGENTS.md §판정 범위와 운영 gate`) |
-| **추가·수정 테스트의 subtree 규칙** | `git diff --name-only`로 뽑은 테스트 파일 N · 규칙별 위반 0(app: 시간 예산·호스트 격리·풀 분류) · 그 파일들의 규칙 가드 실패 0 — 테스트를 건드리지 않았으면 `해당 없음` |
-| V-pair 자기확인 | `SELF_PASS N / SELF_BLOCKED M`; pair별 상세는 위 표 |
-| 강제 지점 전수 | N/M |
-| **AC 자기보고**(`Criteria-Met`) | N/M — 각 AC 옆에 **이번 턴에 재현한 관측값**을 적는다. 표식을 다시 찾지 못한 AC는 ✅로 세지 않는다 |
-| **합계 검산** | `✅ N · ⚠️ M · ❌ K = 총 T` — 분모를 다시 세고 **이 줄을 쓴 뒤** 커밋 trailer를 적는다. 분모가 바뀌었으면(AC 분할·추가) 그 사실을 적고 이전 라운드 합계와 직접 비교하지 않는다 |
-| 블로커 / 역질문 | … |
-| 대상 커밋 | `(r<N> 구현 — 좌표는 INDEX)` — 자기 환경의 해시를 적지 않는다. 좌표 정본은 `INDEX.md` 한 곳이고 검증자가 채운다 |
+| 구현 보고 | 완료 — 보호 시험 5종 사본 바이트 동일 복사([`r1.md`](evidence/gate/r1.md) `5/5`) 및 T1·T2·T3·문서 145파일 반영.<br>T1: 구 `oo:session:load`·`load-chunk`·분할 조립 제거(`ipc.ts`·`session-load.ts`·`data-host.ts`), `SessionRefreshRequestSchema` 통합, `native-sync.ts:84` 관측 창 앞 `compactLegacyRaw` 이관.<br>T2·T3: `BoundarySegment.tsx`·`host-process.ts:122` `startHostProcess` 공통화, T1~T6·P1~P6·W1~W5·H1·H3~H5·N1·N2·N4 제거 및 `closed-network-extensions.md` §11·`inventory.md` 갱신. |
+| 게이트 결과 | **PASS** — [`evidence/gate/r1.md`](evidence/gate/r1.md) 경과 `148s / 600s`, 보호 시험 `5/5` 동일, pair `6/6` 통과, 등록 변이 `8/8 red`, 찾은 것 `0`.<br>작업별 게이트: T1 `17s/200s` · T2 `90s/230s` · T3 `60s/120s` 모두 PASS; `process-map.mjs --unreached` 미도달 `42`(포크 40 + N3 2) 및 삭제 심볼 제품 일치 `0`(AC1).<br>`Criteria-Met`: `11/11` (AC1~AC11 게이트 pair 6종 + `process-map.mjs`·심볼 스윕·§10 ΔV3 census A~D 미분류 `0` 확인). |
+| 설계 대비 차이 | 변경 1건(사용자 결정) — 폐쇄망 외부 포크의 N4 별칭 이전을 위해 [`closed-network-extensions.md`](../../guides/closed-network-extensions.md) §11에 마이그레이션 가이드를 추가했다.<br>제품 런타임 메커니즘 차이 없음(만료·공유·재진입·다른 무효화 축 모두 해당 없음 — 추가 산출물은 정적 운영 문서뿐이며 AC1·AC9 재확인). |
+| Product/UX 파생 검토 | 보존 — 신규 사용자 대면 문구·상태 없음(`BoundarySegment`는 기존 마크업·속성 원문 유지, `BoundarySegment.render.test.ts` 및 M5~M8 `red` 확인).<br>실패·지각 응답 경로는 Part I AC4·AC8·AC11 유지: 번호·세대 누락 갱신은 `unavailable`(`session-load.refresh.test.ts`), 폐기 diff 요청은 해당 요청만 `ok:false`(`handler.removed-kinds.test.ts`), 지각 응답·타 창 취소 격리 보존(`chatStore.native-history.test.ts`). |
+| 발견 | 선조치 3건 · 비차단 보고 1건(PLAN_GAP 0) — ① `error-report.registry.test.ts:290` 호스트 진입점 문자열 단언을 `startHostProcess` 배선에 맞게 갱신(`60/60` pass).<br>② `TurnOutputCards.test.ts` 카드/live 순서를 죽은 `Exchange.tsx` 대신 현행 `claudeBlocks.ts:981,996` 순서로 정렬; ③ `N4`·`N1` shim 삭제 시 유일 단위 시험을 정본 이름(`providerPresentation.test.ts`·`provider-catalog.test.ts`·`common/mcp/resolve.test.ts`)으로 이관.<br>④ 비차단 좌표 안내: `worker/handler.ts`(86줄)의 `default:` 분기가 `62-70`줄에 위치하며(`term_mutants.mjs` 항 0), 검증 커밋에서 필요 시 `gate.json` `C2`(`70-82`) 줄 범위를 재앵커할 수 있다. |
 
-## [구현자 기입] Review Signals — 사실만
-
-> 원인 분류(A~F)와 지침 변경은 `handoff-review`가 한다.
-
-- 이번에 닫은 불변식이 이전 라운드와 같은 축인가: 없음 / …
-- 그것을 막았어야 할 plan 지침·AC가 있었는가, 있었다면 왜 안 걸렸는가: …
-- 반복해서 부딪히는 환경 한계: 없음 / …
-- 현재 라운드·impl 턴: `rN` / `rN.k` (verify 3·6회째 FAIL/RETURN_TO_PLAN 또는 verify 없는 impl 턴 3 초과면 — 사용자 요구 변경 턴 제외 — 다음 재구현 전에 `handoff-review`. verify 9회째가 PASS가 아니면 `verify/CLOSED` 종료)
+- 테스트 파일 규칙: ✅ 준수 — `git diff --name-only 57f9693bcf18ca65123980030ad2b6b1f3717d84`의 추가·수정 테스트 66파일 모두 `app/AGENTS.md` 규칙(`check-test-budgets.mjs` OK · 호스트 격리 · `unit`/`io` 풀 가드) 위반 0이며, 비-DB 63파일 `1,029 passed`를 확인했다(나머지 3파일은 SQLite `io` 스위트).
+- CI: 로컬 대응(`app/AGENTS.md`) 완료 — `npm run lint` 0 error(기존 20 warning) · `npm run typecheck` 0 error · 가드 6종(`check-migrations-appendonly` · `check-doc-inventory --check` · `check-product-naming` · `check-test-budgets` · `check-ui-thread` · `check-compositor-rules`) OK · `node --test scripts/*.test.mjs` `1,304 passed`(fail 0) · `unit` 풀 전수 `1,131파일 passed` · `npx electron-vite build && node scripts/smoke-preload.mjs out/preload` OK. 컨테이너의 `better_sqlite3.node`가 Electron ABI 140(Node 22는 ABI 127, Electron 바이너리·로컬 Node 헤더 부재)이라 `smoke-hosts.mjs`와 SQLite DB 스위트는 Windows `ci.yml` 실행 대상이다.
+- 대상 커밋: `(r1 구현 — 좌표는 INDEX)`
 
 ---
 
 ## [검증자 기입] 파생 이슈
 
-> `출처`에는 위반한 **pair·Decision·AC·§10·현재 산출물 gate**를 적는다. `PLAN_GAP`은 구현자 권한 밖의 Decision·AC·V node/pair·§10·oracle 정정 요구이며 하나라도 있으면 다음 주체는 설계자다.
-> `발견 분류`는 이행(열거 원문 위반·plan 내부 불일치) · 현재(원본 동작 결함) · 확장(열거 밖 잠금 공백) · 경계 · 비귀속이다. 확장은 verify 1·2회째에만 `PLAN_GAP`이고 이후에는 `NEXT_HANDOFF(확장)`로 INDEX 후보 표에 간다(`docs/handoff/AGENTS.md §판정 범위와 운영 gate`).
+> `출처`에는 게이트 결과의 찾은 것·AC·Decision·pair를 적는다. `처리`는 고침(구현자) · 고침(설계자) · 불필요(근거)다 — 고침(설계자)가 하나라도 있으면 다음 주체는 설계자다.
 
-| # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |
-|---|---|---|---|---|---|---|
-| D1 | … | verify r<N> · VP-… · AC<N> / §10 <N>행 / gate | … | 이행 / 현재 / 확장 / 경계 / 비귀속 | BLOCKING / PLAN_GAP / NON_BLOCKING / NEXT_HANDOFF | open / 구현중 / 해결 / 후보 표 |
+| # | 이슈 | 출처 | 처리 | 상태 |
+|---|---|---|---|---|
+| — | — | — | — | — |
+
