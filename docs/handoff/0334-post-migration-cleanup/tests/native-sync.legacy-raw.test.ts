@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import type {
   NativeHistoryResult,
   NativeHistorySnapshot
-} from '../../adapters/common/native-history'
+} from '../../../node/adapters/common/native-history'
 import { refreshNativeHistory } from './native-sync'
 
 const RAW = { records: [{ type: 'assistant', id: 'n1' }], tail: 'x'.repeat(64) }

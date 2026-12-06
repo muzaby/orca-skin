@@ -71,22 +71,22 @@
       "id": "IT-history-compute",
       "level": "IT",
       "tests": [
-        "src/main/app/data-host/history-port.integration.test.ts",
+        "src/data/app/data-host/history-port.integration.test.ts",
         "src/renderer/src/features/chat/store/history-search.test.ts",
         "src/renderer/src/shared/compute/client.test.ts",
-        "src/main/app/handlers/artifacts.test.ts",
+        "src/data/app/handlers/artifacts.test.ts",
         "src/renderer/src/shared/compute/client.documents.test.ts",
-        "src/main/adapters/claude/adapter.eventbatches.test.ts",
-        "src/main/adapters/claude/input-receipts.test.ts",
-        "src/main/adapters/opencode/v1/adapter.test.ts",
-        "src/main/app/agent-host/persistence-sender.test.ts",
-        "src/main/app/chat-turn/paged-recovery.integration.test.ts",
-        "src/main/app/data-host/turn-failure.db.test.ts",
-        "src/main/app/message-identity.integration.test.ts",
-        "src/main/app/turn-failure.integration.test.ts",
-        "src/main/features/history/writer.test.ts",
-        "src/main/features/history/native-projection.test.ts",
-        "src/main/infra/db/migrate.test.ts",
+        "src/agent/adapters/claude/adapter.eventbatches.test.ts",
+        "src/agent/adapters/claude/input-receipts.test.ts",
+        "src/agent/adapters/opencode/v1/adapter.test.ts",
+        "src/agent/app/agent-host/persistence-sender.test.ts",
+        "src/agent/app/chat-turn/paged-recovery.integration.test.ts",
+        "src/data/app/data-host/turn-failure.db.test.ts",
+        "src/node/app/message-identity.integration.test.ts",
+        "src/node/app/turn-failure.integration.test.ts",
+        "src/data/features/history/writer.test.ts",
+        "src/data/features/history/native-projection.test.ts",
+        "src/data/infra/db/migrate.test.ts",
         "src/renderer/src/shared/api/transport/session-load.test.ts",
         "src/renderer/src/shared/compute/client.lanes.test.ts",
         "src/renderer/src/shared/compute/client.queue.test.ts",
@@ -117,14 +117,14 @@
         "src/renderer/src/features/chat/components/transcript/TranscriptViewport.history.test.ts",
         "src/renderer/src/features/chat/components/transcript/TranscriptViewport.history-pull.test.ts",
         "src/renderer/src/features/chat/components/transcript/TranscriptViewport.prepend.test.ts",
-        "src/main/features/history/turn-page.db.test.ts",
+        "src/data/features/history/turn-page.db.test.ts",
         "src/renderer/src/shared/compute/worker/markdown.test.ts",
         "src/renderer/src/features/chat/lib/markdownDocumentBlocks.test.ts",
         "src/renderer/src/features/chat/components/markdown/WorkerMarkdownTail.test.ts",
         "src/renderer/src/features/chat/harnesses/common/rightpanel/ArtifactPreviewContent.virtual.test.ts",
         "src/renderer/src/features/chat/harnesses/claude/transcript/ToolCard.interaction.test.ts",
         "src/renderer/src/features/chat/harnesses/opencode/transcript/filePresentation.test.ts",
-        "src/main/features/artifacts/service.test.ts",
+        "src/data/features/artifacts/service.test.ts",
         "src/renderer/src/features/chat/components/transcript/TurnOutputCards.test.ts",
         "src/renderer/src/features/chat/harnesses/opencode/transcript/Timeline.render.test.ts",
         "src/renderer/src/features/chat/harnesses/common/transcript/UserMessage.requirements.test.ts",
@@ -259,11 +259,11 @@
     },
     {
       "id": "U1",
-      "file": "src/main/features/history/history-page.ts",
+      "file": "src/data/features/history/history-page.ts",
       "lines": "94-112",
       "cite": "D-008 \"넘치면 같은 5턴 단위 잔여를 유휴 채움이 이어 읽는다. 단위가 끝나면 자동 연쇄를 멈춘다\" · AC7 \"한도 초과면 한도 직전까지 + before withinUnit\"",
       "oracle": [
-        "src/main/app/data-host/history-port.integration.test.ts"
+        "src/data/app/data-host/history-port.integration.test.ts"
       ],
       "task": "T1"
     },
@@ -373,11 +373,11 @@
     },
     {
       "id": "G-D2-floor",
-      "file": "src/main/features/history/history-page.ts",
+      "file": "src/data/features/history/history-page.ts",
       "old": "if (floor > next.turn || floor < lower || index.header(id, g, floor)?.turn !== floor)",
       "new": "if (floor > next.turn || index.header(id, g, floor)?.turn !== floor)",
       "oracle": [
-        "src/main/app/data-host/history-port.integration.test.ts"
+        "src/data/app/data-host/history-port.integration.test.ts"
       ],
       "reason": "verify 1 D-2 — withinUnit 커서 하한 위조(EP-7 ④)",
       "task": "T1"
@@ -388,7 +388,7 @@
       "old": "export const HISTORY_TURN_UNIT = 5",
       "new": "export const HISTORY_TURN_UNIT = 1",
       "oracle": [
-        "src/main/app/data-host/history-port.integration.test.ts"
+        "src/data/app/data-host/history-port.integration.test.ts"
       ],
       "reason": "D-008 \"로드 단위는 5턴이다\" — 1턴 회귀",
       "task": "T1"
@@ -591,33 +591,33 @@
     },
     {
       "id": "R7-E7-4a",
-      "file": "src/main/features/history/history-page.ts",
+      "file": "src/data/features/history/history-page.ts",
       "old": "(req.kind === 'withinUnit' ? values.length !== 8 && values.length !== 9 : values.length !== 7)",
       "new": "(values.length < 7)",
       "oracle": [
-        "src/main/app/data-host/history-port.integration.test.ts"
+        "src/data/app/data-host/history-port.integration.test.ts"
       ],
       "reason": "EP-7 ④ readCursor 8번째 값 — withinUnit 커서 길이",
       "task": "T1"
     },
     {
       "id": "R7-E7-4c",
-      "file": "src/main/features/history/history-page.ts",
+      "file": "src/data/features/history/history-page.ts",
       "old": "    if (floor > next.turn || floor < lower || index.header(id, g, floor)?.turn !== floor)",
       "new": "    if (floor < lower || index.header(id, g, floor)?.turn !== floor)",
       "oracle": [
-        "src/main/app/data-host/history-port.integration.test.ts"
+        "src/data/app/data-host/history-port.integration.test.ts"
       ],
       "reason": "EP-7 ④ 하한 검사 — floor > next.turn 위조",
       "task": "T1"
     },
     {
       "id": "R7-E7-4d",
-      "file": "src/main/features/history/history-page.ts",
+      "file": "src/data/features/history/history-page.ts",
       "old": "      if (next.turn < lower) return { before: edge(id, gen, at, next, true) }\n",
       "new": "",
       "oracle": [
-        "src/main/app/data-host/history-port.integration.test.ts"
+        "src/data/app/data-host/history-port.integration.test.ts"
       ],
       "reason": "EP-7 ③ 단위 끝 다음은 earlierTurn — next.turn < lower 경계",
       "task": "T1"

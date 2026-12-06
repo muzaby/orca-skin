@@ -76,7 +76,7 @@
         "src/renderer/src/shared/theme/TweakProvider.store.test.ts",
         "src/renderer/src/features/skills/hooks/useNativeMcpCatalog.test.ts",
         "src/renderer/src/shared/i18n/resources/resources.test.ts",
-        "src/main/infra/settings-store.test.ts"
+        "src/data/infra/settings-store.test.ts"
       ],
       "task": "T1"
     },
