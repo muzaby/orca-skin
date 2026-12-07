@@ -17,11 +17,13 @@ import ts from 'typescript'
 import {
   ALLOWED,
   DOC,
+  NODE_SIDE,
   RULES,
   RULE_IDS,
   SYNC_CLASSES,
   SYNC_REGISTRY,
-  TEST_FILE
+  TEST_FILE,
+  judgeExecution
 } from './ui-thread-rules.mjs'
 
 const require = createRequire(import.meta.url)
@@ -114,6 +116,19 @@ export function collectImports(sf) {
       const isImport = node.expression.kind === ts.SyntaxKind.ImportKeyword
       const isRequire = ts.isIdentifier(node.expression) && node.expression.text === 'require'
       if (isImport || isRequire) push(node, node.arguments[0], false, null, true)
+    } else if (ts.isImportTypeNode(node)) {
+      const arg = node.argument
+      if (ts.isLiteralTypeNode(arg)) push(node, arg.literal, true, null)
+    } else if (
+      ts.isNewExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === 'URL' &&
+      node.arguments?.length === 2 &&
+      ts.isStringLiteralLike(node.arguments[0]) &&
+      node.arguments[0].text.startsWith('.') &&
+      node.arguments[1].getText(sf) === 'import.meta.url'
+    ) {
+      push(node, node.arguments[0], false, null)
     }
   })
   return out
@@ -176,8 +191,9 @@ export function check(options = {}) {
       .map((full) => toPosix(relative(root, full)))
       .filter((file) => !TEST_FILE.test(file))
 
-  const mainFiles = listed('src/main')
+  const mainFiles = NODE_SIDE.flatMap((dir) => listed(`src/${dir}`))
   const rendererFiles = listed('src/renderer/src')
+  const allFiles = [...mainFiles, ...listed('src/shared'), ...listed('src/preload'), ...rendererFiles]
 
   // 해석하지 못한 지정자는 어느 규칙에서든 실패다 — 그 import 가 무엇을 가져오는지 모른다.
   const requireLiteral = (rule, file, imp) => {
@@ -400,69 +416,15 @@ export function check(options = {}) {
     return path.join(' → ')
   }
 
-  const shell = reach('e', allowed.e.entry)
-  for (const file of shell.seen.keys()) {
-    const hit = inAny(file, allowed.e.dirs)
-    if (!hit) continue
-    found('e', file, 0, trail(shell.seen, file), false)
-    fail('e', file, 0, `셸에서 닿는다: ${trail(shell.seen, file)}`)
-  }
-  for (const pkg of shell.packages) {
-    if (!allowed.e.packages.some((name) => packageMatches(pkg.name, name))) continue
-    found('e', pkg.file, pkg.line, pkg.name, false)
-    fail(
-      'e',
-      pkg.file,
-      pkg.line,
-      `셸에서 \`${pkg.name}\` 에 닿는다: ${trail(shell.seen, pkg.file)}`
-    )
-  }
-
-  // (e2)(e3) 두 호스트 그래프 — 진입점이 아직 없으면 닿는 파일이 없다.
-  for (const [label, graph] of [
-    ['e2 에이전트 호스트', allowed.e.agent],
-    ['e3 데이터 호스트', allowed.e.data]
-  ]) {
-    if (!graph) continue
-    const host = reach('e', graph.entry)
-    const inZone = (file) =>
-      inAny(file, graph.dirs ?? []) &&
-      !inAny(file, graph.exceptDirs ?? []) &&
-      !(graph.exceptFiles ?? []).includes(file)
-    if (graph.entryFiles) {
-      // 금지 구역에는 등록한 입구 파일로만 들어간다. 구역 안의 import 는 자유다 — 그 모듈들이 끌어오는
-      // 것은 아래 `files`(구현 파일)와 `packages`(SDK·프로세스 기동)가 막는다.
-      for (const edge of host.edges) {
-        if (inZone(edge.from) || !inZone(edge.to) || graph.entryFiles.includes(edge.to)) continue
-        found('e', edge.from, edge.line, `${label}: ${edge.to}`, false)
-        fail(
-          'e',
-          edge.from,
-          edge.line,
-          `(${label})에서 등록 밖 입구로 닿는다: ${trail(host.seen, edge.from)} → ${edge.to}`
-        )
-      }
-    }
-    for (const file of host.seen.keys()) {
-      const banned = graph.entryFiles ? false : inZone(file)
-      if (!banned && !(graph.files ?? []).includes(file)) continue
-      found('e', file, 0, `${label}: ${trail(host.seen, file)}`, false)
-      fail('e', file, 0, `(${label})에서 닿는다: ${trail(host.seen, file)}`)
-    }
-    for (const pkg of host.packages) {
-      const name = graph.packages.find((candidate) => packageMatches(pkg.name, candidate))
-      if (!name) continue
-      // 패키지를 열어도 되는 등록 파일(에이전트 호스트의 범용 SQLite 열기 — 하네스 자체 DB).
-      if ((graph.packageFiles?.[name] ?? []).includes(pkg.file)) continue
-      found('e', pkg.file, pkg.line, `${label}: ${pkg.name}`, false)
-      fail(
-        'e',
-        pkg.file,
-        pkg.line,
-        `(${label})에서 \`${pkg.name}\` 에 닿는다: ${trail(host.seen, pkg.file)}`
-      )
-    }
-  }
+  const judged = judgeExecution({
+    files: allFiles,
+    importsOf: (file) => load(file).imports,
+    resolve: (from, spec) => resolveSpecifier(root, from, spec),
+    exists: (file) => existsSync(join(root, file)),
+    allowed
+  })
+  for (const v of judged.violations) fail(v.rule, v.file, v.line, v.detail)
+  for (const f of judged.findings) found(f.rule, f.file, f.line, f.detail, f.ok)
 
   for (const entry of allowed.f.entries) {
     const host = reach('f', entry)
