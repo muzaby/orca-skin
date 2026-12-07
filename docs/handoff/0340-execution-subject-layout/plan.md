@@ -14,11 +14,11 @@
 | 상태 | READY |
 | V mode | `Baseline V` |
 | 기준 V | `none` — 0334 V는 제거(단계 1) 범위라 이 작업이 상속할 노드가 없다 |
-| 이번 V revision | `V1` |
-| 유효 V | `V1` |
-| gate | `gate.json` · 보호 시험 `tests/` 5개 · 시간 예산 600초(사용자 PC) — 설계 추정 402초(§19) |
+| 이번 V revision | `V1 rev 2` — 구현 전 실무 검토 정정(R12 고유 앵커 · `check-ui-thread.test.mjs` 구 `(e)` 블록 대체 제거 명시 · AT-01 시험 상대/mock 지정자 해석 · §10 `census-fs` 48자리 + VP-09 30파일 + 교차 주체 스윕 변이 S1~S4) |
+| 유효 V | `V1 rev 2` |
+| gate | `gate.json` · 보호 시험 `tests/` 5개 · 시간 예산 600초(사용자 PC) — 설계 추정 420초(§19) |
 
-**판정: READY.** 보호 시험 5개는 기준 커밋 `ebd45d5d`에서 모두 실패한다(AT-01 7건 취소 · IT-01 57/77 실패 · IT-02 11/15 실패 · AT-02·AT-03 종료 1). 임시 TO-BE(스크래치 작업 트리)에서 AT-02는 `짝 1103 · main 이동 1075 · 소스 대조 1120 · 위반 0`을 냈고, 임시 트리와 사본은 지웠다. `gate.mjs 0340 --dry-run`은 형식 오류 없이 읽고(pair 10 · 핵심 자리 4 · 등록 변이 26), §10 census는 미분류 0이다.
+**판정: READY** — 보호 시험 5개는 기준 커밋 `ebd45d5d`(및 V1 설계 뒤 현재 트리)에서 모두 실패한다(AT-01 7건 취소 · IT-01 57/77 실패 · IT-02 11/15 실패 · AT-02·AT-03 종료 1). 임시 TO-BE에서 AT-02는 `짝 1103 · main 이동 1075 · 소스 대조 1120 · 위반 0`을 냈고, 임시 트리와 사본은 지웠다. `gate.mjs 0340 --dry-run`은 형식 오류 없이 읽고(pair 10 · 핵심 자리 4 · 등록 변이 30), §10 두 census(`census` · `census-fs`) 모두 미분류 0이다.
 
 # Part I — Product & UX Contract
 
@@ -61,13 +61,14 @@
 | D-015 | 참조 수집에 타입 위치 `import('…')`(타입 전용)와 `new URL('./…', import.meta.url)`(값)을 더한다 | 배치·구역이 이 두 형태를 빠뜨리면 자리를 잘못 정한다. 기준 트리에 두 형태가 있다(§8) | 설계자 | ACTIVE | — |
 | D-016 | 문서·도구 스크립트·빌드 설정의 경로를 새 자리로 갱신한다(지난 기록 제외). 생성 인벤토리는 네 루트 합집합으로 세고 **수는 이동 전후 같다** | 이동은 아무것도 더하거나 빼지 않는다. 인벤토리 스크립트가 옮긴 자리를 덜 세면 수가 줄어 드러난다 | 설계자 | ACTIVE | — |
 | D-017 | 다른 handoff의 보호 시험 원본·`gate.json` 대상 경로를 이 설계 커밋에서 새 자리로 고친다(0331·0332·0333·0334·0339) | 사본이 없으면 `check-handoff.mjs`가 대조하지 않아 옛 경로가 조용히 남는다(0334 §1-B "단계 2 착수 조건") | 설계자 | ACTIVE | — |
+| D-018 | `check-ui-thread.test.mjs`의 폐기된 옛 `(e)·(e2)(e3)` 그래프 블록(`:249-484`)만 `IT-01`로 대체·제거하고 나머지 규칙 단언은 보존한다. node 쪽 위생·배선 스윕 시험 7종은 네 주체 루트 합집합을 본다 | D-002·D-006이 옛 `(e)` 스키마·진입 규율을 폐기했으므로 구 블록은 성립 불가이며, 단일 루트 스윕은 옮긴 3개 주체를 놓친다 | 설계자(실무 검토 정정) | ACTIVE | — |
 
 ### 갱신 메모
 
-- 이번 턴에서 새로 추가된 결정: D-001~D-004(0334 사용자 결정 승계) · D-005~D-017(설계자 — 바꾸려면 말해 달라).
+- 이번 턴에서 새로 추가된 결정: D-001~D-004(0334 사용자 결정 승계) · D-005~D-018(설계자 — 바꾸려면 말해 달라).
 - 변경된 결정: 없음.
 - 기존 ACTIVE 중 이번 턴에 언급되지 않았지만 유지되는 결정: 0334 D9(역할별 시험 유효성) — 처분은 단계 3이라 이 handoff AC가 아니다.
-- **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-001·D-004 ↔ AC1~AC3 · D-002 ↔ AC5~AC10(대체 + 유지) · D-003 ↔ AC4·AC12(이동 전용 · 동작 불변) · D-005·D-007·D-008 ↔ AC2·AC3·AC8 · D-006 ↔ AC5~AC8 · D-009·D-013·D-016 ↔ AC3·AC11 · D-010 ↔ AC9 · D-011 ↔ AC10 · D-014·D-015 ↔ AC8(VP-06) · D-012 ↔ AC2·AC4 · D-017 ↔ AC12(VP-10).
+- **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-001·D-004 ↔ AC1~AC3 · D-002·D-018 ↔ AC5~AC10·AC12(대체 + 유지 + 4루트 스윕) · D-003 ↔ AC4·AC12(이동 전용 · 동작 불변) · D-005·D-007·D-008 ↔ AC2·AC3·AC8 · D-006 ↔ AC5~AC8 · D-009·D-013·D-016 ↔ AC3·AC11 · D-010 ↔ AC9 · D-011 ↔ AC10 · D-014·D-015 ↔ AC8(VP-06) · D-012 ↔ AC2·AC4 · D-017 ↔ AC12(VP-10).
 
 ## 4. 요구 비판적 검토
 
@@ -127,10 +128,10 @@
 |---|---|---|---|---|
 | R-01 | AT-01 · IT-01 / AC1 | Given 이동 뒤 트리 When 진입점을 찾으면 Then `src/main/index.ts`·`src/agent/app/agent-host/entry.ts`·`src/data/app/data-host/entry.ts`·`src/preload/index.ts`·`src/renderer/src/main.tsx`가 파일로 있고, 가드 `ALLOWED.e.entries`가 같은 다섯을, `shellUsable`이 실제 파일을 가리킨다 | `tests/execution-layout.test.mjs` → `app/scripts/execution-layout.test.mjs` · `tests/execution-boundary.test.mjs` → `app/scripts/execution-boundary.test.mjs`("실제 파일을 가리킨다") | `electron.vite.config.ts` 입력 → `out/main/{index,data-host,agent-host}.js` → `app/shell/host-supervisor.ts` 기동 |
 | R-01 | AT-01 / AC2 | Given 프로덕션 파일 When P1~P5(D-005)와 등록 종류(P4)로 자리를 정하면 Then ① 모든 파일이 판정된 `src/<주체>/`에 있다(어긋남 0) ② 네 주체 디렉토리마다 그 주체로 판정된 파일이 있다 ③ 미도달 파일은 모두 `ALLOWED.m.unreached`에 종류·사유와 함께 있고 등록은 미도달 파일만 가리킨다 ④ node 쪽 상대 참조는 모두 파일로 풀린다 | `tests/execution-layout.test.mjs` 2~5번째 시험 | `check-ui-thread.mjs` (m) → CI "프로세스 경계 가드" 단계 |
-| R-01 | AT-01 · AT-03 / AC3 | Given 시험 지원 파일 When Q1~Q3(D-008)으로 자리를 정하면 Then 판정된 자리에 있다. `src/{main,agent,data,node}/AGENTS.md`가 있고 `CLAUDE.md`는 `@AGENTS.md\n` 한 줄이며, `AGENTS.md`의 경로 표기가 새 트리에서 풀린다 | `tests/execution-layout.test.mjs` 6·7번째 시험 · `tests/layout-references.mjs` ①② | 에이전트가 진입 시 읽는 `AGENTS.md` 체계(root → `app/src/` → 주체) |
+| R-01 | AT-01 · AT-03 / AC3 | Given 시험 지원 파일 When Q1~Q3(D-008)으로 자리를 정하고 상대·`vi.mock` 지정자를 풀면 Then 판정된 자리에 있고 node 쪽·교차 지정자가 모두 실제 대상으로 풀린다. `src/{main,agent,data,node}/AGENTS.md`가 있고 `CLAUDE.md`는 `@AGENTS.md\n` 한 줄이며, `AGENTS.md`의 경로 표기가 새 트리에서 풀린다 | `tests/execution-layout.test.mjs` 6·7번째 시험 · `tests/layout-references.mjs` ①② | 에이전트가 진입 시 읽는 `AGENTS.md` 체계(root → `app/src/` → 주체) |
 | R-02 | AT-02 / AC4 | Given `--base` 이후 이 handoff 구현 커밋과 작업 트리 When 단위마다 `app/src` 변경을 보면 Then ① 지운 경로와 더한 경로가 같은 가족 나머지 경로로 1:1 짝(짝 없는 추가는 이 handoff 보호 시험 사본·`*.md`만) ② 비소스 파일 바이트 동일 ③ 프로덕션 소스는 주석·공백 뺀 토큰열이 같고 다른 토큰은 모듈 지정자뿐이며 모든 상대 지정자가 짝으로 옮긴 대상으로 풀린다 ④ 시험 소스의 describe/it/test 제목 목록(순서 포함)이 같다 ⑤ `src/main` → `src/{agent,data,node}` 이동이 1건 이상 | `tests/move-only.mjs`(사본 = 원본, `--base ebd45d5d…`) | 이동 diff 자체 — 빌드·시험이 같은 코드를 본다 |
 | R-03 | AT-03 / AC11 | Given 문서(모든 `AGENTS.md` · `docs/` 최상위 · `docs/arch/**` · `docs/guides/**`, 지난 기록 제외)와 도구 스크립트·빌드 설정 When 경로 표기를 모으면 Then ① 기준 트리에서 풀리던 표기가 지금 풀리지 않는 일이 0 ② 새 세 주체 자리마다 문서 표기 ≥1, 코드 표기 합 ≥1 ③ 기준에 없던 ADR 하나가 ADR-002를 링크하고 ADR-002가 그것을 링크하며 README에 행이 있다 ④ 실행 모델 경로 표에 (m) 행 ⑤ 생성 인벤토리 수 칸이 기준과 같은 순서로 같다 | `tests/layout-references.mjs`(사본 = 원본, `--base ebd45d5d…`) | 에이전트가 읽는 문서 · CI 문서 인벤토리 가드 |
-| R-04 | VP-07~VP-10 / AC12 | Given 이동 뒤 트리 When 기존 가드·도구 시험(11파일) · 가드 CLI 4개 · 이동한 시험 16파일 · 다른 handoff 보호 시험 3파일을 돌리면 Then 모두 통과한다(이동 전과 같은 제목·같은 결과). CI의 typecheck·lint·`npm test`·빌드 + 호스트·preload 스모크도 green | 기존 시험(보호 아님 — AT-02 ④가 제목 불변을 잠근다) | 실제 빌드 → 두 호스트 기동(smoke-hosts) · preload 산출(smoke-preload) |
+| R-04 | VP-07~VP-10 / AC12 | Given 이동 뒤 트리 When 기존 가드·도구 시험(11파일) · 가드 CLI 4개 · 이동·스윕 시험 30파일 · 다른 handoff 보호 시험 3파일을 돌리면 Then 모두 통과하고 위생 스윕 시험이 형제 주체 위반(S1~S4)을 잡는다(`check-ui-thread.test.mjs`는 IT-01로 대체된 옛 `(e)·(e2)(e3)` 블록만 덜고 나머지 제목·단언 유지, 그 밖은 제목 불변). CI의 typecheck·lint·`npm test`·빌드 + 호스트·preload 스모크도 green | 기존 시험(AT-02 ④가 `app/src` 제목 불변을, 등록 변이 S1~S4가 4주체 스캔을 잠근다) | 실제 빌드 → 두 호스트 기동(smoke-hosts) · preload 산출(smoke-preload) |
 | R-01 | IT-01 / AC5 | 셸 구역(Z1·Z2): Given 셸 파일 When `features/`·`adapters/`·`infra/db/` 아래 파일(어느 주체 자리든)을 값으로 import 하거나 `better-sqlite3`를 import 하면 Then 그 import 줄에서 (e). `import type`만이면 위반 없음, 동적 `import()`는 값, 풀 수 없는 상대 import·리터럴 아닌 동적 import·진입점 부재는 (e) | `tests/execution-boundary.test.mjs` "셸 구역" | `check-ui-thread.mjs` (e) |
 | R-01 | IT-01 / AC6 | 에이전트 구역(Z3~Z5): 에이전트 호스트 쪽 파일이 `infra/db/`(범용 `infra/db/file-database.ts` 제외) · `app/data-host/` · 설정·비밀 파일 모듈 3개를 값으로 import 하거나 `better-sqlite3`(허용 `infra/db/file-database.ts`)·`electron-store`를 import 하면 (e). 타입 전용은 위반 없음 | 같은 파일 "에이전트 구역" | 같음 |
 | R-01 | IT-01 / AC7 | 데이터 구역(Z6~Z8): 데이터 호스트 쪽 파일이 `app/agent-host/` · 어댑터·서버 구현 6파일 · `infra/shell/shell-runner.ts`를 값으로 import 하거나 `child_process`·`node:child_process`·두 하네스 SDK를 import 하면 (e). `adapters/common/`은 허용. 구성 읽기 파일을 지나 어댑터 구현에 닿으면 그 import 줄에서 (e) | 같은 파일 "데이터 구역" | 같음 |
@@ -140,10 +141,10 @@
 
 ### AC 검증 주의사항
 
-- 기존 테스트 재사용: VP-07·VP-09의 기존 시험은 경로 문자열만 바뀌고 제목·단언은 그대로다 — AT-02 ④가 제목 목록을 대조하고 구조 토큰 변화는 검토 목록으로 낸다.
+- 기존 테스트 재사용: VP-07의 10파일은 경로 문자열만 바뀌고 제목·단언은 그대로이며, `check-ui-thread.test.mjs`는 IT-01로 대체된 옛 `(e)·(e2)(e3)` 블록(`:249-484`)만 덜고 5진입점·주체 도달 픽스처 위에서 `(a)~(d)·(f)~(l)·문서 대조·실패 메시지·실제 트리` 제목·단언을 유지한다(D-018). VP-09 30파일은 제목 불변을 AT-02 ④가 잠그고 상대/`__dirname`/4주체 루트 경로만 바뀌며 구조 토큰 변화는 검토 목록으로 낸다.
 - 보호 시험이 현재 코드에서 실패함을 확인한 방법: 사본 위치에 잠시 복사 → 실행 → AT-01 `# cancelled 7`(등록 표 없음) · IT-01 `# fail 57`(양성 짝 20 통과) · IT-02 `# fail 11`(4 통과) · AT-02 종료 1("이동이 없다") · AT-03 종료 1(위반 6) → 사본 삭제.
 - 사람 실기 항목: 없음 — 모두 시험·가드·빌드로 판정한다.
-- 총량/0건 기준: "어긋남 0"·"위반 0"은 양성 단언과 짝이다 — 네 주체 디렉토리마다 판정 파일 ≥1(AT-01), 이동 ≥1(AT-02 ⑤), 새 자리 표기 ≥1(AT-03 ②), 등록 표 비어 있지 않음(AT-01).
+- 총량/0건 기준: "어긋남 0"·"위반 0"은 양성 단언과 짝이다 — 네 주체 디렉토리마다 판정 파일 ≥1(AT-01), 이동 ≥1(AT-02 ⑤), 새 자리 표기 ≥1(AT-03 ②), 등록 표 비어 있지 않음(AT-01), 형제 주체 위반 검출(S1~S4).
 
 ## 7-A. V / Trace Matrix
 
@@ -169,7 +170,7 @@
 
 | Pair | left ↔ right | requiredness | production path `start → edges → end` | 시험 (보호 원본 / UT) | 핵심 자리(§10) | 작업 |
 |---|---|---|---|---|---|---|
-| VP-01 | R-01 ↔ AT-01 | REQUIRED | 진입점 다섯 → 값 참조 → 결합 → 위치 | `tests/execution-layout.test.mjs` | — (등록 변이 R14) | T2 |
+| VP-01 | R-01 ↔ AT-01 | REQUIRED | 진입점 다섯 → 값 참조 → 결합 → 위치 · 시험 참조 해석 | `tests/execution-layout.test.mjs` | — (등록 변이 R14) | T2 |
 | VP-02 | R-02 ↔ AT-02 | REQUIRED | 구현 커밋 → `app/src` diff → 짝·토큰 대조 | `tests/move-only.mjs` | — | T2 |
 | VP-03 | R-03 ↔ AT-03 | REQUIRED | 문서·스크립트 경로 표기 → 기준/현재 트리 해석 | `tests/layout-references.mjs` | — | T3 |
 | VP-04 | AR-01 ↔ IT-01 | REQUIRED | `check-ui-thread.mjs check()` → `judgeExecution` → (e)·(m) · `checkAppendOnly` | `tests/execution-boundary.test.mjs` | C1 · C1b · C2 | T1 |
@@ -177,7 +178,7 @@
 | VP-06 | MD-01·MD-02 ↔ UT-01·UT-02 | REQUIRED | `zoneOf`·`joinSubject`·`judgeExecution` · `collectImports` | 구현자 — `scripts/execution-rules.test.mjs` · `scripts/execution-imports.test.mjs`(§10 입력 칸) | C1 · C1b | T1 |
 | VP-07 | AR-03 ↔ IT-03 | REGRESSION | 기존 가드·도구 스크립트 → 새 경로 | 기존 11파일(§19) | — | T2 |
 | VP-08 | AR-03 ↔ IT-04 | REGRESSION | 가드 CLI 4개 → 실제 트리 | `check-migrations-appendonly` · `check-product-naming` · `check-doc-inventory --check` · `check-test-budgets` | — | T2 |
-| VP-09 | R-04 ↔ AT-04 | REGRESSION | 이동한 제품 코드 → 경로를 문자열로 쓰는 시험 | 경로 문자열 자리가 있는 기존 시험 16파일(§19) | — | T2 |
+| VP-09 | R-04 ↔ AT-04 | REGRESSION | 이동한 제품 코드 → 경로·파일 읽기·주체 루트 스윕을 쓰는 시험 | 기존 시험 30파일(§19 — 문자열 16 + 파일 읽기·4주체 스윕 14) | — (등록 변이 S1~S4) | T2 |
 | VP-10 | R-04 ↔ AT-05 | REGRESSION | 이동한 제품 코드 → 다른 handoff 보호 시험 | 0334 2 · 0339 1(새 대상 경로) | — | T2 |
 
 pair의 시험·핵심 자리·작업은 `gate.json`과 같다(§19).
@@ -191,6 +192,7 @@ pair의 시험·핵심 자리·작업은 `gate.json`과 같다(§19).
 | 발견 / 제약 | 근거 |
 |---|---|
 | (e)(e2·e3)는 진입점마다 값 import 그래프를 따라 금지 디렉토리·패키지 도달을 판정한다 | `app/scripts/check-ui-thread.mjs:365-466` · 규칙 표 `app/scripts/ui-thread-rules.mjs:270-311` |
+| `check-ui-thread.test.mjs:249-484`는 폐기되는 `ALLOWED.e.{agent,data.entryFiles}`·입구 규율을 단언하고, `BASE`(`:31-39`)는 3진입점만 둔다 | `app/scripts/check-ui-thread.test.mjs:31-53` · `:249-484` |
 | 참조 수집은 정적 import·export-from·import-equals·동적 `import()`·`require()`만 본다 — 타입 위치 `import('…')`·`new URL(…, import.meta.url)` 없음 | `app/scripts/check-ui-thread.mjs:76-120` |
 | 가드 대상 파일 = `listed('src/main')` 한 루트 | `app/scripts/check-ui-thread.mjs:179` |
 | 셸 `worker_threads` 금지는 (f)가 node 쪽 모든 파일에서 이미 막는다 | `app/scripts/check-ui-thread.mjs:290-308` |
@@ -198,6 +200,7 @@ pair의 시험·핵심 자리·작업은 `gate.json`과 같다(§19).
 | ESLint 경계 요소는 `src/main/<레이어>` 패턴만 안다 | `app/eslint.config.mjs:115-140` |
 | 마이그레이션 쌍·목록 소유자는 `src/main` 경로를 쓰고 git diff에 이름 변경 감지가 없다 | `app/scripts/check-migrations-appendonly.mjs:20-44` · `:217-220` |
 | 하네스 소유 판정 정규식이 `src/main/` 접두를 박고 있다 | `app/scripts/harness-boundary.mjs:33` |
+| `app/src/{main,shared}` 시험 14파일이 `'main'|'shared'` 리터럴 없이 `__dirname`·`import.meta.url`로 다른 주체 파일을 읽거나 단일 루트만 스캔한다 | `evidence/census-fs/classified.tsv` 30자리(스윕 7 · 상대 읽기 7) |
 | 빌드 입력 키는 그대로 두고 값만 바꾸면 산출 이름이 같다 | `app/electron.vite.config.ts:35-38` |
 | ADR-002 최상위 불변식이 새 배치와 충돌 · ADR-012는 목록에 행이 없다 | `docs/decisions/002-feature-slice-boundaries.md` "생긴 invariant" · `docs/decisions/README.md:29-39` |
 | `app/AGENTS.md:57`의 "TRD §1.2"는 없는 절을 가리킨다 | 0334 §1-B "단계 2 착수 조건" |
@@ -211,16 +214,18 @@ pair의 시험·핵심 자리·작업은 `gate.json`과 같다(§19).
 | 이동 지도 | [`evidence/move-map.tsv`](evidence/move-map.tsv) 행 수 | 1103 | agent 496 · data 371 · node 227 · `main/shared` 2 · `renderer/src/shared` 7 |
 | 이동 지도 출처 내역 | 위 파일 첫 칸 | 1075 + 28 | main → agent 491 · data 371 · node 213 / shared → agent 5 · node 14 · main 2 · renderer 7 |
 | 미도달 등록 | [`evidence/unreached.tsv`](evidence/unreached.tsv) | 42 | `fork-extension` 40(data `features/plugins` 34 · `infra/net` pop3 3 · `infra/config` 1 · `features/auth/specs` 1 · `features/harnesses/common` 1) · `tooling` 2(node) |
-| 경로 운반 줄 | §10 census 명령 | 508 | 운반 후보 368 = 목록 248 + 제외 120 · 나머지 140은 주석·import 줄 |
-| 다른 handoff `gate.json`의 옛 경로 | `rg -l 'src/main/\|src/shared/' docs/handoff/0*/gate.json` 중 진행 중 | 5 | 0331·0332·0333·0334·0339 — D-017로 이번 커밋에서 고침 |
+| 경로 문자열 운반 줄 | §10 `census` 명령 | 508 | 운반 후보 368 = 목록 248 + 제외 120 · 나머지 140은 주석·import 줄 |
+| 시험 파일 읽기·스윕 줄 | §10 `census-fs` 명령 | 49 | 운반 후보 48 = 목록 30(14파일) + 제외 18 · 나머지 1은 함수 선언 |
+| 시험 상대·`vi.mock` 지정자 | `app/src` 시험 지원 1269파일 AST 스캔 | 6019 | `vi.mock` 류 811 포함 — node·교차 참조 미해석 0을 AT-01이 잠근다 |
+| 다른 handoff `gate.json`의 옛 경로 | `rg -l 'src/main/\|src/shared/' docs/handoff/0*/gate.json` 중 진행 중 | 5 | 0331·0332·0333·0334·0339 — D-017로 V1 설계 커밋에서 고침 |
 | 진행 중 handoff 경로 겹침 | 0319·0321·0323·0338 plan의 `src/main` 표기를 이동 지도에 대조 | 4 | 0319 `background-controller.ts` → agent · 0321 없음 · 0323 `hooks.ts` → agent · 0338 12자리(예 `mcp-config.ts` → node · `app/managed-mcp.ts` → data). 재개 시 이동 지도로 읽는다 |
 
 ### 수치 / 전칭 표현 검산
 
-- 재측정 수치: 위 표 전부 HEAD `ebd45d5d`에서 다시 셌다.
-- 내역 합 = 총계: 491 + 371 + 213 = 1075 · 5 + 14 + 2 + 7 = 28 · 1075 + 28 = 1103 · 1120 − 1075 = 45 · 113 − 28 = 85 · 40 + 2 = 42 · 248 + 120 = 368.
-- "유일한/항상/절대" 반례 검색: "셸 잔류 = 셸만 실행"은 AT-01 misplaced 0으로 판정한다(임시 TO-BE에서 0).
-- 문서 앵커 / 기존 테스트 케이스 존재 확인: 인용한 줄 번호는 HEAD에서 확인했다. VP-09·VP-10의 19파일은 기준 트리의 옛 자리에 있다(VP-10 3파일 `ls` 확인).
+- 재측정 수치: 위 표 전부 HEAD `ebd45d5d`(및 V1 설계 커밋 `dcbcb01`)에서 다시 셌다.
+- 내역 합 = 총계: 491 + 371 + 213 = 1075 · 5 + 14 + 2 + 7 = 28 · 1075 + 28 = 1103 · 1120 − 1075 = 45 · 113 − 28 = 85 · 40 + 2 = 42 · 248 + 120 = 368 · 30 + 18 = 48.
+- "유일한/항상/절대" 반례 검색: "셸 잔류 = 셸만 실행"은 AT-01 misplaced 0으로 판정한다(임시 TO-BE에서 0). `features/auth` 프로덕션 파일 전량이 `src/data/features/auth`로 함께 이동함을 확인했다(`no-cookie-token.test.ts` 제외 근거).
+- 문서 앵커 / 기존 테스트 케이스 존재 확인: 인용한 줄 번호는 HEAD에서 확인했다. VP-09 30파일과 VP-10 3파일은 기준 트리의 옛 자리에 모두 존재한다.
 - 인벤토리 기준값: `docs/generated/inventory.md` 표의 수 = `126·29·29·27·16·6·24·40·14`(AT-03 ⑤ 기준).
 
 ## 9. Architecture / Data & Control Flow — AS-IS → TO-BE
@@ -282,24 +287,26 @@ src/{main,agent,data,node}/**  ·  ALLOWED.e{entries, shellUsable, zones Z1·Z3~
 
 | V node / pair | 계약/필드 | SSOT | 누가 | 언제 강제 — 자리 목록 | 자리 검색 명령 · 제외 줄(사유) | 핵심 | 규칙 칸 → UT 입력 칸 | 실패 의미 |
 |---|---|---|---|---|---|---|---|---|
-| AR-01·R-03 / VP-03·VP-04·VP-07 | 이동한 자리를 가리키는 경로 문자열 | 이동 지도 | 구현자(T2·T3) | [`evidence/census/sites.txt`](evidence/census/sites.txt) 248자리 | 아래 census 명령 → 508줄 · 제외 120([`excluded.txt`](evidence/census/excluded.txt) · 사유 [`classified.tsv`](evidence/census/classified.tsv)) | 비핵심 — 값을 바꾸지 않고 넘기는 배선. AT-03 ① · IT-01 실제 트리 · typecheck · VP-07/08이 잡는다 | 해당 없음 | 낡은 경로 → 빌드·가드·문서 불일치 |
+| AR-01·R-03 / VP-03·VP-04·VP-07 | 이동한 자리를 가리키는 경로 문자열 | 이동 지도 | 구현자(T2·T3) | [`evidence/census/sites.txt`](evidence/census/sites.txt) 248자리 | 아래 `census` 명령 → 508줄 · 제외 120([`excluded.txt`](evidence/census/excluded.txt) · 사유 [`classified.tsv`](evidence/census/classified.tsv)) | 비핵심 — 값을 바꾸지 않고 넘기는 배선. AT-03 ① · IT-01 실제 트리 · typecheck · VP-07/08이 잡는다 | 해당 없음 | 낡은 경로 → 빌드·가드·문서 불일치 |
+| R-04 / VP-09 | 파일 읽기 · 4주체 루트 스윕 시험 자리 | 이동 지도 · 네 주체 루트 | 구현자(T2) | [`evidence/census-fs/sites.txt`](evidence/census-fs/sites.txt) 30자리(14파일) | 아래 `census-fs` 명령 → 49줄 · 제외 18([`excluded.txt`](evidence/census-fs/excluded.txt) · 사유 [`classified.tsv`](evidence/census-fs/classified.tsv)) | 비핵심 — VP-09 30파일과 등록 변이 S1~S4(형제 주체 위반)가 잡는다 | 해당 없음 | 이동 뒤 `ENOENT` · 단일 주체 스캔으로 위생 가드 사각 발생 |
 | MD-01 / VP-06·VP-04 | `zoneOf` · `joinSubject` · `KIND_SUBJECT` · `judgeExecution` · `ALLOWED.e` · `ALLOWED.m` | `app/scripts/ui-thread-rules.mjs` | 구현자(T1) | 판정 절 · `ALLOWED.e` · `ALLOWED.m` | 해당 없음(신설) | **C1** — cite "(e) 구역 ⊆ · fail-closed · (m) 결합 · 등록 종류" · oracle `execution-rules.test.mjs` | 아래 MD-01 표 | 경계 위반이 통과하거나 정상 배치가 막힌다 |
 | MD-02 / VP-06 | `collectImports` 참조 형태 | `app/scripts/check-ui-thread.mjs:76-142` | 구현자(T1) | 같은 범위 | 해당 없음 | **C1b** — cite "타입 위치 `import('…')` · `new URL`" · oracle `execution-imports.test.mjs` | 아래 MD-02 표 | 참조를 빠뜨려 자리를 잘못 정한다 |
 | AR-01 / VP-04 | 마이그레이션 이동 판정 | `app/scripts/check-migrations-appendonly.mjs` | 구현자(T1) | `MIGRATION_PAIRS` · `checkAppendOnly` · git diff 인자 | 해당 없음 | **C2** — cite AC9·D-010 · oracle 기존 UT + IT-01 마이그레이션 | 이름 같은 R100 · R100 아닌 이동 · 다른 이름 · 다른 쌍 · 삭제 · 수정 · 추가 | 머지된 마이그레이션 변경이 이동으로 숨는다 |
 | AR-02 / VP-05 | 하네스 소유·버전 경계 | `app/scripts/harness-boundary.mjs` | 구현자(T1) | `owner()` · 버전 판정 · dirname 비교 | 해당 없음 | **C3** — cite AC10 · oracle `execution-lint.test.mjs` | 주체 넷 × 엔진 · 같은 버전 다른 주체 · 입구 아닌 파일 | 엔진·버전 경계가 주체를 건너 새어 나간다 |
 | AR-02 / VP-05 | ESLint 요소·규칙 | `app/eslint.config.mjs` | 구현자(T1) | 요소 패턴 · child_process 허용 · git runner 제한 · SDK 버전 · log 콘솔 | 해당 없음 | 비핵심(등록 변이 E1~E5로 잰다) | 해당 없음 | 레이어 위반이 lint를 통과한다 |
 
-census 명령(저장소 루트, 결과 `검색 508줄 · 운반 후보 368 · 목록 248 · 제외 120 · 미분류 0 · 목록만 0`):
+census 명령 2종(저장소 루트, `census`: `검색 508줄 · 운반 후보 368 · 목록 248 · 제외 120 · 미분류 0` / `census-fs`: `검색 49줄 · 운반 후보 48 · 목록 30 · 제외 18 · 미분류 0`):
 
 ```sh
-E=docs/handoff/0340-execution-subject-layout/evidence/census
-node .agents/skills/handoff-verify/scripts/site_census.mjs --search "$(cat $E/search.txt)" \
-  --sites "$(cat $E/sites.txt)" --excluded "$(cat $E/excluded.txt)"
+for E in docs/handoff/0340-execution-subject-layout/evidence/{census,census-fs}; do
+  node .agents/skills/handoff-verify/scripts/site_census.mjs --search "$(cat $E/search.txt)" \
+    --sites "$(cat $E/sites.txt)" --excluded "$(cat $E/excluded.txt)"
+done
 ```
 
-- 술어 = 불변식의 주어("옮긴 자리를 가리키는 경로"): `src/(main|shared)` 표기 · 따옴표 안 `(main|shared)/` · `'src'|'..', 'main'|'shared'` 마디 결합. 범위 = `app/scripts` · 빌드·lint·tsconfig 설정 · `app/src`(`*.md`·`*.html` 제외).
-- 제외 120의 사유: 합성 트리·임의 문자열 시험 입력 58 · renderer 안 경로 33 · 이동하지 않는 실제 경로를 쓰는 시험 입력 18 · 이동하지 않는 실제 경로 9 · 기준 트리에도 없는 낡은 표기 2(수동 smoke 스크립트, 범위 밖).
-- census가 운반 줄로 세지 않는 import 줄(`app/scripts/**`의 `../../src/main/…` 지정자 등)은 AT-03 ① 코드 스캔이 따옴표 뒤 표기로 잡는다. `app/src` 안 상대 지정자는 AT-02 ③과 typecheck가 잡는다.
+- 술어 = 불변식의 주어: ① `census`("옮긴 자리를 가리키는 경로")는 `src/(main|shared)` 표기 · 따옴표 안 `(main|shared)/` · `'src'|'..', 'main'|'shared'` 마디 결합(`app/scripts` · 설정 · `app/src`). ② `census-fs`("리터럴 없이 상대 경로로 읽거나 주체 루트를 스윕하는 시험")는 `app/src/{main,shared}` 시험 파일의 `import.meta.url` · `__dirname` · `sourceFiles` · `scanOffenders` · `productionFiles`.
+- 제외 사유: `census` 120건 = 합성·임의 문자열 시험 입력 58 · renderer 안 경로 33 · 비이동 실제 경로 시험 입력 18 · 비이동 실제 경로 9 · 기준에도 없던 smoke 표기 2. `census-fs` 18건 = 같은 주체로 함께 이동하거나 잔류해 상대 깊이·대상이 불변인 참조 16 · 인자 전달 내부 헬퍼 2([`census-fs/classified.tsv`](evidence/census-fs/classified.tsv)).
+- census가 운반 줄로 세지 않는 import 줄(`app/scripts/**`의 `../../src/main/…` 지정자 등)은 AT-03 ① 코드 스캔이 따옴표 뒤 표기로 잡는다. `app/src` 프로덕션 상대 지정자는 AT-02 ③과 typecheck가, 시험 상대·`vi.mock` 지정자는 AT-01이 잡는다.
 
 ### MD-01 규칙 칸 → UT 입력 칸 (`app/scripts/execution-rules.test.mjs`)
 
@@ -324,14 +331,14 @@ UT는 TypeScript·`check-ui-thread.mjs`·fs를 import 하지 않는다(목표 0.
 | 타입 위치 `import('…')` | `typeOnly: true` | `type T = import('./a').A` |
 | `new URL` | 호출 대상 `URL` · 인자 정확히 2개 · 첫 인자 `.`로 시작하는 문자열 리터럴 · 둘째 인자 `import.meta.url` → 값 | 통과 1 + 근접 음성 각 1: 대상 `Foo` · 인자 1개 · 인자 3개 · 첫 인자 변수 · 첫 인자 `'a.txt'`·`'https://…'` · 둘째 인자 `location.href` |
 
-임시 TO-BE 측정에서 `new URL` 조건 항 6개 · 창 쪽 판정의 `preload` 항 · 결합의 `!b ? a` 분기가 입력 없이 살아남았다 — 그래서 근접 음성 · preload 입력 · 결합 분기를 입력 칸에 박았다. `term_mutants.mjs`는 `&&`·`||`·`??` 피연산자 · 삼항·`if` 조건 · 스프레드만 항으로 낸다 — 등록 표·문구 같은 자료 줄은 항이 없고, 그 값은 등록 변이(R·K·E·H·G)와 실제 트리 시험이 잰다.
+임시 TO-BE 측정에서 `new URL` 조건 항 6개 · 창 쪽 판정의 `preload` 항 · 결합의 `!b ? a` 분기가 입력 없이 살아남았다 — 그래서 근접 음성 · preload 입력 · 결합 분기를 입력 칸에 박았다. `term_mutants.mjs`는 `&&`·`||`·`??` 피연산자 · 삼항·`if` 조건 · 스프레드만 항으로 낸다 — 등록 표·문구 같은 자료 줄은 항이 없고, 그 값은 등록 변이(R·K·J·E·H·G·S)와 실제 트리 시험이 잰다.
 
 - **선언 경계**:
   - 옛 (e3) 진입 규율(데이터 호스트가 하네스별 폴더에 등록한 구성 읽기 입구로만 들어간다)은 승계하지 않는다. 새 규칙은 대상의 구역으로 판정하므로 입구를 지나 어댑터 구현(Z7)에 닿는 줄은 그 줄에서 걸린다(IT-01 "구성 읽기 파일을 지나…"), 입구 목록 자체만 계약에서 빠진다(D-006).
   - 셸 `worker_threads` 금지는 (e)에서 빼고 (f)가 node 쪽 모든 파일에서 막는다(`check-ui-thread.mjs:290-308`).
   - AT-03 코드 스캔은 따옴표 바로 뒤의 경로만 센다 — 템플릿 조각(`${MAIN}…`)·마디 분할(`join('src','main')`)은 세지 않는다. 등록 규칙의 템플릿 경로는 IT-01 실제 트리 시험이(등록 밖 사용 = 위반), 마디 분할은 census가 센다.
   - 문서의 부분 경로 표기(`app/data-host/session-load.ts`처럼 주체 루트 없는 나머지 경로)는 이동 전후 같다 — 나머지 경로가 주체 사이에서 유일하다(AT-02 ① 가족 1:1 짝).
-  - 시험 파일은 (e)·(m) 판정 대상이 아니다(`TEST_FILE`) — 자리는 AT-01 Q1~Q3가 본다.
+  - 시험 파일은 (e)·(m) 판정 대상이 아니다(`TEST_FILE`) — 자리와 상대·`vi.mock` 지정자 해석은 AT-01이 본다(renderer 내부 가상 모듈 mock은 제외, node·교차 참조는 전수 강제).
 - **열린 입력 집합 판정**: (e)는 판정할 수 없는 참조(리터럴 아닌 지정자 · 파일로 풀 수 없는 상대 지정자 · 진입점 부재)를 위반으로 막고, (m)은 등록 없는 미도달 파일과 잘못된 등록을 막는다(fail-closed). 구현 판정을 기준 구현(옛 (e) 의미 + 새 구역)과 시드 고정 생성 트리 120개로 대조한다 — 같음 ≥ 84 · 같은 실패 ≥ 24 · 같은 통과 ≥ 24 · 강화 ≥ 1이고 강화 종류는 정확히 `T1`·`location`(IT-01 "시드 고정 생성 트리").
 - 같은 규칙이 여러 레이어에 있으면: 배치 규칙은 가드(`judgeExecution`)가 SSOT이고 AT-01은 다른 코드로 다시 세는 대조자다. 결합·kind 표는 두 곳이 같은 값을 써야 한다 — 어긋나면 AT-01이 실제 트리에서 red.
 - 선택적 필드 의미: 등록의 `reason` 미지정·빈 문자열 → 위반. 패키지 칸 `allow` 미지정 → 허용 파일 없음.
@@ -340,24 +347,24 @@ UT는 TypeScript·`check-ui-thread.mjs`·fs를 import 하지 않는다(목표 0.
 
 ## 11. 구현 설계
 
-구현 순서: T2의 `git mv`·경로 갱신 → T1 가드·도구 → T2 등록·회귀 → T3 문서. IT-01·AT-01의 실제 트리 시험이 옮긴 트리를 보므로 작업 게이트는 이동 뒤에 돈다. 커밋은 여러 개여도 되고 `app/src` 변경은 커밋마다 AT-02를 지킨다.
+구현 순서: `0340` 보호 시험 3파일(`app/scripts/execution-{layout,boundary,lint}.test.mjs`) 복사 → T2 원자적 이동(1103 파일 `git mv` + 프로덕션·시험 상대·`vi.mock` 지정자 전수 갱신 + 타 handoff 보호 시험 사본 4파일을 같은 이동 단위의 1:1 삭제·추가 짝으로 동기화) → T1 가드·도구 → T2 등록·회귀 → T3 문서. **AT-02(`move-only.mjs`)는 스쿼시가 아니라 구현 커밋마다 개별 판정**하므로 `git mv`와 상대 지정자 갱신을 다른 커밋으로 쪼개거나 타 handoff 사본을 이동 전에 먼저 추가하지 않는다(`짝 없는 추가`·미해석 지정자로 실패).
 
 | 변경/신규 파일 | 책임 | 변경 내용 | 테스트 seam |
 |---|---|---|---|
-| `app/src/**` 1103 파일 | 이동 | 이동 지도대로 `git mv` · 상대 지정자 갱신(토큰은 모듈 지정자만 바뀐다) | AT-02 · typecheck |
-| `app/scripts/ui-thread-rules.mjs` | 규칙 표 · 판정 순수부 | 아래 "판정 절" · `ALLOWED.e`·`ALLOWED.m` · `RULES.e` 문구와 `RULES.m` 신설 · `RULES` 문구의 옛 경로 3곳(`:31`·`:44`·`:49`) · `MAIN` 접두 66자리를 주체별 접두로 | UT `execution-rules` · IT-01 |
-| `app/scripts/check-ui-thread.mjs` | 수집 · 해석 · 보고 | `collectImports`에 타입 위치 `import('…')`·`new URL` 분기 · 대상 = 네 node 쪽 루트 · (e) 그래프 절 → `judgeExecution` 호출 · (m) 보고 · `reach()`는 (f)용으로 유지 | UT `execution-imports` · IT-01 |
+| `app/src/**` 1103 파일 + 잔류 참조처 | 이동 | 이동 지도대로 `git mv` · 프로덕션·시험 상대 지정자 및 `vi.mock` 류 문자열 갱신(프로덕션은 모듈 지정자 토큰만 변경) | AT-01 · AT-02 · typecheck |
+| `app/scripts/ui-thread-rules.mjs` | 규칙 표 · 판정 순수부 | 아래 "판정 절" · `ALLOWED.e`·`ALLOWED.m` · `RULES.e` 문구와 `RULES.l` 뒤 `RULES.m` 신설(사전순 유지) · 옛 경로 3곳(`:31`·`:44`·`:49`) · `MAIN` 접두 66자리를 주체별 접두로(`R4`·`R4b`·`R14` 위쪽에 동명 리터럴 주석 금지) | UT `execution-rules` · IT-01 |
+| `app/scripts/check-ui-thread.mjs` · `.test.mjs` | 수집 · 해석 · 보고 · 기존 규칙 시험 | `collectImports`에 타입 `import('…')`·`new URL` · 대상 = 네 node 루트 · `judgeExecution` 호출 · `reach()`는 (f)용 유지. `.test.mjs`는 IT-01로 대체된 옛 `(e)·(e2)(e3)` 블록(`:249-484`)만 덜고 `BASE`/`tree`를 5진입점·주체 도달로 맞춰 나머지 규칙 제목·단언 유지(D-018) | UT `execution-imports` · IT-01 · VP-07 |
 | `app/scripts/check-migrations-appendonly.mjs` | 이동 판정 | `MIGRATION_PAIRS`에 `movedFrom` · `LIST_OWNERS` 데이터 자리 · `checkAppendOnly(lines, pairs = MIGRATION_PAIRS)` · git diff `'--relative', '-M100%'` + 쌍의 `dir`·`movedFrom` pathspec | 기존 UT · IT-01 |
 | `app/scripts/harness-boundary.mjs` | 하네스 경계 | 소유 정규식을 주체 넷으로 · 최상위 `subjectFree`로 버전·dirname 비교 | IT-02 |
-| `app/eslint.config.mjs` | 레이어 경계 | 아래 "ESLint" | IT-02 |
-| `app/scripts/check-doc-inventory.mjs` · `.test.mjs` | 인벤토리 | 네 루트 합집합으로 세기 · 원천 경로 갱신 · fixture 경로 · `docs/generated/inventory.md` 재생성(수 동일 — AT-03 ⑤) | 기존 UT · VP-08 |
-| `app/electron.vite.config.ts` · `tsconfig.{node,web,test}.json` | 빌드 | 입력 값(키 유지) · include를 `src/{main,agent,data,node}/**/*`로 | typecheck · CI 빌드 |
-| `app/scripts/{test-pools,check-test-budgets,vitest-setup,smoke-*,stage-*,…}` | 도구 경로 | census 목록(`sites.txt`)의 해당 자리 · `stage-d-shell/probe.ts` import | VP-07·VP-08 · AT-03 ① |
-| 경로 문자열을 쓰는 기존 시험 | 회귀 | 문자열만 새 자리로(제목·단언 불변) | VP-07·VP-09 |
+| `app/eslint.config.mjs` | 레이어 경계 | 아래 "ESLint" (`src/shared` 포함 유지) | IT-02 |
+| `app/scripts/check-doc-inventory.mjs` · `.test.mjs` | 인벤토리 | `protocol.ts` → `src/node/shared/protocol.ts` · 슬라이스·contracts·handlers 네 루트 합집합(중복 제거) · 마이그레이션 `src/data/…` · fixture 경로 · `docs/generated/inventory.md` 재생성(수 동일 — AT-03 ⑤) | 기존 UT · VP-08 |
+| `app/electron.vite.config.ts` · `tsconfig.{node,web,test}.json` | 빌드 | 입력 값(키 유지) · include를 `src/{main,agent,data,node}/**/*` + `src/shared/**/*`로 | typecheck · CI 빌드 |
+| `app/scripts/{test-pools,check-test-budgets,vitest-setup,smoke-*,stage-*,…}` | 도구 경로 | `census/sites.txt` 해당 자리 · `stage-d-shell/probe.ts` import | VP-07·VP-08 · AT-03 ① |
+| 경로·파일 읽기·스윕을 쓰는 기존 시험 | 회귀 | `census/sites.txt`(문자열, `migrate.test.ts`·`io-git-guard.probe.testfixture.ts`·`product-identity.test.ts` 신규 `AGENTS.md` 목록 포함) + `census-fs/sites.txt`(파일 읽기 7파일 상대 경로 + 위생·배선 스윕 7파일 네 주체 루트 합집합). 제목 불변 | VP-07·VP-09 · S1~S4 · CI `npm test` |
 | `app/scripts/execution-{layout,boundary,lint}.test.mjs` | 보호 시험 사본 | 원본 그대로 복사 | — |
 | `app/scripts/execution-{rules,imports}.test.mjs` | UT(신규) | §10 입력 칸 | VP-06 |
-| 다른 handoff 보호 시험 사본 4파일 | 회귀 | 이 커밋에서 고친 원본을 새 대상 자리로 복사(0333 `claude-input.cli.integration` · 0334 2 · 0339 1) | VP-10 · check-handoff 사본 대조 |
-| 문서(T3) | 현재 상태 | 아래 "문서" | AT-01 · AT-03 |
+| 다른 handoff 보호 시험 사본 4파일 | 회귀 | `git mv`와 같은 커밋에서 V1이 고친 원본 바이트 그대로 새 대상 자리에 둔다(0333 · 0334 2 · 0339 1) | VP-10 · check-handoff 사본 대조 |
+| 문서(T3) | 현재 상태 | 아래 "문서" (`src/main/AGENTS.md`도 `execution-model.md`·`check-ui-thread` 언급 유지) | AT-01 · AT-03 · VP-07 |
 
 ### 판정 절 — `ui-thread-rules.mjs` (`RULE_IDS` 바로 뒤)
 
@@ -373,7 +380,7 @@ export const joinSubject = (a, b) => (!a ? b : !b ? a : a === b ? a : mixedSubje
 
 - 네 줄은 prettier 뒤에도 한 줄씩이어야 한다(등록 변이 K1·K2·J1 앵커). 판정 절이 `:354`를 넘기면 C1 범위를 `[구현자 기입]`에 적는다(검증자가 좌표를 고친다).
 - `check()`는 `importsOf: (f) => load(f).imports` · `resolve: (f, s) => resolveSpecifier(root, f, s)` · `exists: (p) => existsSync(join(root, p))`를 넘기고, 결과를 기존 `fail`·`found` 형태로 옮긴다.
-- `RULES.m`: `{ title: '실행 주체 배치', ask: '배치 규칙(값으로 닿는 호스트의 결합)', route: '`src/<주체>/` — 닿지 않는 파일은 `ALLOWED.m.unreached` 에 등록' }`.
+- `RULES.m`(`RULES.l` 바로 뒤): `{ title: '실행 주체 배치', ask: '배치 규칙(값으로 닿는 호스트의 결합)', route: '`src/<주체>/` — 닿지 않는 파일은 `ALLOWED.m.unreached` 에 등록' }`.
 
 ### `ALLOWED.e`·`ALLOWED.m` (prettier 여러 줄 형식으로 쓴다)
 
@@ -404,13 +411,13 @@ m: { unreached: [ /* evidence/unreached.tsv 42행 — { file, kind: 'fork-extens
 ```
 
 - 칸의 `dirs`·`files`·`except`·`allow`는 `src/<주체>/` 아래 나머지 경로다 — 어느 주체 자리에 있든 같은 나머지 경로면 같은 칸이다.
-- Z2(셸 패키지)는 `packages` 첫 행이다.
+- Z2(셸 패키지)는 `packages` 첫 행이다. `packages` 둘째 행은 한 줄(`{ names: ['electron-store'], hosts: ['agent'] }`)로 두어 등록 변이 `R12` 앵커와 일치시킨다.
 
 ### ESLint (`app/eslint.config.mjs`)
 
-- `files`·`include`: `src/{main,agent,data,node}/**`. 요소: `main-root` `src/main/*.ts` · `shared` `src/*/shared` · `app` `src/*/app` · `adapter-common` `src/*/adapters/common` · `adapter-impl` `src/*/adapters/*`(capture `['subject','engine']`) · `adapters` `src/*/adapters` · `features` `src/*/features/*`(capture `['subject','feature']`, 여러 줄 객체) · `contracts` `src/*/contracts` · `infra` `src/*/infra` · `shared` `src/shared`. 규칙은 feature·engine만 비교한다.
+- `files`: `['src/{main,agent,data,node}/**/*.ts', 'src/shared/**/*.ts']`, `boundaries/include`: `['src/{main,agent,data,node}/**/*', 'src/shared/**/*']` (`src/shared` 누락 금지 — L3 `src/agent/shared` → `src/shared` 해석에 필요). 요소: `main-root` `src/main/*.ts` · `shared` `src/*/shared` · `app` `src/*/app` · `adapter-common` `src/*/adapters/common` · `adapter-impl` `src/*/adapters/*`(capture `['subject','engine']`) · `adapters` `src/*/adapters` · `features` `src/*/features/*`(capture `['subject','feature']`, 여러 줄 객체) · `contracts` `src/*/contracts` · `infra` `src/*/infra` · `shared` `src/shared`. 규칙은 feature·engine만 비교한다.
 - `child_process` 허용: `src/agent/infra/git/gateway.ts` · `src/agent/infra/git/runner.ts` · `src/agent/adapters/opencode/v1/server.ts` · `src/*/features/plugins/**` · `src/node/infra/shell/shell-runner.ts` · 시험.
-- Git runner 제한 경로는 루트마다 `./src/agent/infra/git/runner.ts`를 가리킨다. SDK 버전 ignores `src/*/adapters/opencode/v1/**`. 콘솔 허용 `src/*/infra/log/**/*.ts`.
+- Git runner 제한 경로는 네 주체 루트(`./src/main`·`./src/agent`·`./src/data`·`./src/node`)마다 `from: './src/agent/infra/git/runner.ts'` zone을 둔다. SDK 버전 ignores `src/*/adapters/opencode/v1/**`. 콘솔 허용 `src/*/infra/log/**/*.ts`.
 
 ### 하네스 경계 (`app/scripts/harness-boundary.mjs`)
 
@@ -510,7 +517,8 @@ const subjectFree = (file) => file.replace(/\/src\/(?:main|agent|data|node)\//, 
 | ADR-003 원격 요청 Chromium 스택 | `docs/decisions/003-electron-network-stack.md` | §11 `app/src/AGENTS.md` | 유지 — 절만 옮긴다 |
 | 레이어 DAG · feature 교차 금지 · `import/no-cycle` | `app/src/main/AGENTS.md` · `eslint.config.mjs` | §11 ESLint | 유지 — 주체 넷에 같은 규칙(D-011) |
 | (a)~(l) 프로세스 경계 규칙 의미 | `ui-thread-rules.mjs` · `docs/arch/execution-model.md` | §11 등록 경로 | 유지 — 경로만 갱신 |
-| (e)(e2·e3) 그래프 검사 | 0324 · `check-ui-thread.mjs:365-466` | §10 · D-006 | 변경 — 구역 규칙으로 대체(시드 대조) |
+| (e)(e2·e3) 그래프 검사 · 구 블록 시험 | 0324 · `check-ui-thread.mjs:365-466` · `.test.mjs:249-484` | §10 · §11 · D-006·D-018 | 변경 — 구역 규칙·IT-01로 대체(시드 대조) |
+| node 쪽 위생·배선 스윕 시험(전역 fetch·창 생성자·소켓·git·오류 보고·인증 배선) | `app/src/main/**/*.test.ts` 7파일 | §10 `census-fs` · §11 · D-018 | 유지 — 네 주체 루트 합집합을 스캔(S1~S4 잠금) |
 | 마이그레이션 append-only | `app/AGENTS.md` DB 정책 | §11 · D-010 | 유지 — 정확 이동만 허용 |
 | renderer 4-layer · 그룹 격리 | `app/src/renderer/AGENTS.md` | §6 비범위 | 유지 — 옛 `src/shared` 7파일이 `renderer/src/shared`로 들어갈 뿐 |
 | 문서 인벤토리 규칙 | `docs/AGENTS.md` 작성 규칙 2 | §11 · D-016 | 유지 — 수 동일 |
@@ -520,8 +528,9 @@ const subjectFree = (file) => file.replace(/\/src\/(?:main|agent|data|node)\//, 
 | 리스크 | 완화/결정 |
 |---|---|
 | 큰 이동 diff에 동작 변경이 섞인다 | AT-02 ③이 프로덕션 토큰열을 대조한다(다른 토큰은 모듈 지정자뿐) |
-| 진행 중 다른 handoff와 경로 충돌 | 0331~0334·0339 `gate.json`을 이번 커밋에서 갱신(D-017). 0319·0323·0338은 재개 시 이동 지도로 읽는다 |
+| 진행 중 다른 handoff와 경로 충돌 | 0331~0334·0339 `gate.json`을 V1 설계 커밋에서 갱신(D-017). 0319·0323·0338은 재개 시 이동 지도로 읽는다 |
 | 옛 진입 규율을 잃어 하네스 폴더의 새 파일이 데이터 호스트에 새어 든다 | 새 파일이 어댑터 구현을 값으로 끌어오면 Z7에 걸린다. 구현 파일 목록 밖의 새 SDK 사용은 패키지 칸이 막는다 |
+| 단일 디렉토리 위생 스윕이 옮긴 3개 주체를 놓친다 | `census-fs`로 스윕·파일 읽기 시험 전수를 잡고 VP-09 + 형제 주체 위반 변이 S1~S4로 잠근다(D-018) |
 | 폐쇄망 포크의 경로가 깨진다 | `closed-network-extensions.md` 경로 갱신 · 등록 형식 안내 |
 
 - 되돌리기 어려운 결정: 디렉토리 이름(D-004 — 사용자 결정). 나머지는 revert 하나로 되돌린다.
@@ -529,28 +538,28 @@ const subjectFree = (file) => file.replace(/\/src\/(?:main|agent|data|node)\//, 
 
 ## 18. 영향 받는 파일 / 문서
 
-- `app/src/**` — 이동 1103(이동 지도) · 상대 지정자를 고치는 잔류 파일.
-- `app/scripts/` — `ui-thread-rules.mjs` · `check-ui-thread.mjs` · `check-migrations-appendonly.mjs` · `harness-boundary.mjs` · `check-doc-inventory.mjs` · census 목록의 도구 스크립트 · 신규 UT 2 · 보호 시험 사본 3.
+- `app/src/**` — 이동 1103(이동 지도) · 상대·`vi.mock` 지정자와 `census-fs` 자리를 고치는 잔류·이동 파일.
+- `app/scripts/` — `ui-thread-rules.mjs` · `check-ui-thread.mjs` · `check-ui-thread.test.mjs` · `check-migrations-appendonly.mjs` · `harness-boundary.mjs` · `check-doc-inventory.mjs` · `census` 목록의 도구 스크립트 · 신규 UT 2 · 보호 시험 사본 3.
 - `app/eslint.config.mjs` · `app/electron.vite.config.ts` · `app/tsconfig.{node,web,test}.json`.
 - `AGENTS.md` · `app/AGENTS.md` · `app/src/AGENTS.md`(신규) · `app/src/{main,agent,data,node}/{AGENTS,CLAUDE}.md`.
 - `docs/decisions/{002,013,README}` · `docs/arch/execution-model.md` · AT-03이 내는 그 밖 현재 상태 문서 · `docs/generated/inventory.md`(재생성).
-- 이번 설계 커밋: `docs/handoff/0340-execution-subject-layout/**` · `docs/handoff/INDEX.md` · `docs/handoff/{0331,0332,0333,0334,0339}-*/gate.json` · 0333·0334·0339 보호 시험 원본.
+- 설계 커밋(V1 + V1 rev 2): `docs/handoff/0340-execution-subject-layout/**` · `docs/handoff/INDEX.md` · `docs/handoff/{0331,0332,0333,0334,0339}-*/gate.json` · 0333·0334·0339 보호 시험 원본.
 
 ## 19. 게이트와 시간 분배
 
 ### 시간 분배
 
-컨테이너 실측 × 3 = 사용자 PC 추정. 새 시험은 임시 TO-BE에서 쟀고, UT는 같은 종류(순수 Node · TS 파서) 기존 시험으로 추정했다.
+컨테이너 실측 × 3 = 사용자 PC 추정(2-vCPU 개발 컨테이너에서는 V1 16파일 VP-09 30.0s → 30파일 VP-09 42.6s, S1~S4 단독 4건 합 7.7s로 측정되어 기준 컨테이너 환산 VP-09 ≈ 6.8s · S1~S4 기준+변이 ≈ 4.9s).
 
 | 작업 | pair 시험(컨테이너) | 핵심 자리 × 항 변이 수 × oracle 시간 · 등록 변이 | 합(×3 + 멈춤 여유) | 예산 |
 |---|---|---|---|---|
 | T1 — 가드·도구 | VP-06 ~0.8s · VP-04 5.6s · VP-05 2.4s | C1 ~100 × 0.2s · C1b ~13 × 0.6s · C2 8 × 0.7s · C3 1 × 2.4s = 35.8s · 등록 25개 ≈ 28.3s · oracle 기준 실행 ≈ 6.7s | ≈ 260 s | 300 s |
-| T2 — 이동·회귀 | VP-07 ~14s · VP-08 14.8s · VP-01 1.5s · VP-02 7.1s · VP-09 4.8s · VP-10 2.2s | R14 1 × 1.5s | ≈ 142 s | 180 s |
+| T2 — 이동·회귀 | VP-07 ~13s · VP-08 14.8s · VP-01 1.5s · VP-02 7.1s · VP-09 6.8s · VP-10 2.2s | R14 1 × 1.5s · S1~S4 4건(기준+변이 ≈ 4.9s) | ≈ 160 s | 240 s |
 | T3 — 문서 | VP-03 0.1s | — | ≈ 0.3 s | 30 s |
-| 전체 | 컨테이너 ≈ 125.7 s | | **≈ 402 s** | **600 s** |
+| 전체 | 컨테이너 ≈ 131.5 s (2-vCPU 실측 환산 ≤ 235 s) | | **≈ 420 s** | **600 s** |
 
-- 측정 방법: 기존 시험은 실제 실행, 새 시험·변이는 임시 TO-BE에서 `gate.mjs`와 같은 방식(`mutate.mjs` 한 번에 하나)으로 실행, 항 변이 수는 임시 TO-BE 변경 줄에 `term_mutants.mjs`를 적용해 셌다. 멈춤 여유 25초는 변이가 무한 루프를 만들 때 oracle 파일별 `--test-timeout`이 끊는 시간의 여유분이다.
-- 예산을 넘던 안과 줄인 방법: C1 oracle을 IT-01(5.6초)에서 순수 UT(0.2초 목표)로 좁혔다 · `check-test-budgets.test.mjs`(100초 이상)는 CI로만 돈다 · C3 oracle에서 `harness-boundary.test.mjs`(11초)를 빼고 IT-02로 잰다 · 등록 변이 oracle은 IT-01을 `--test-name-pattern`으로 좁혔다.
+- 측정 방법: 기존 시험은 실제 실행(VP-09 16→30파일 증분과 S1~S4 oracle 4건은 현재 트리에서 vitest 실측), 새 시험·변이는 임시 TO-BE에서 `gate.mjs`와 같은 방식(`mutate.mjs` 한 번에 하나)으로 실행, 항 변이 수는 임시 TO-BE 변경 줄에 `term_mutants.mjs`를 적용해 셌다. 멈춤 여유 25초는 변이가 무한 루프를 만들 때 oracle 파일별 `--test-timeout`이 끊는 시간의 여유분이다.
+- 예산을 넘던 안과 줄인 방법: C1 oracle을 IT-01(5.6초)에서 순수 UT(0.2초 목표)로 좁혔다 · `check-test-budgets.test.mjs`(100초 이상)와 DB 네이티브 ABI가 필요한 `migrate.test.ts`는 CI로만 돈다 · C3 oracle에서 `harness-boundary.test.mjs`(11초)를 빼고 IT-02로 잰다 · 등록 변이 oracle은 IT-01·S4를 이름 패턴으로 좁혔다.
 
 ### gate.json
 
@@ -558,14 +567,14 @@ const subjectFree = (file) => file.replace(/\/src\/(?:main|agent|data|node)\//, 
 
 - `base` `ebd45d5d7180634139ea36f9c54f552789bab1ee` · `cwd` `app` · `budgetSeconds` 600.
 - 보호 시험 5: AT-01 → `app/scripts/execution-layout.test.mjs` · AT-02·AT-03 → 원본 자리 그대로 · IT-01 → `app/scripts/execution-boundary.test.mjs` · IT-02 → `app/scripts/execution-lint.test.mjs`.
-- pair 10(§7-A 표와 같다). VP-07: `check-ui-thread` · `harness-boundary` · `git-boundary` · `check-doc-inventory` · `check-migrations-appendonly` · `test-pools` · `check-product-naming` · `measure-ui-inputs` · `history-seed` · `test-spawn-trace` · `smoke-hosts`의 `.test.mjs`. VP-09: agent 6 · node 5 · data 2 · main 1 · renderer 2 = 16파일. VP-10: `src/data/app/data-host/session-load.refresh.test.ts` · `src/data/features/history/native-sync.legacy-raw.test.ts` · `src/data/app/managed-mcp.cli.integration.test.ts`.
+- pair 10(§7-A 표와 같다). VP-07: `check-ui-thread` · `harness-boundary` · `git-boundary` · `check-doc-inventory` · `check-migrations-appendonly` · `test-pools` · `check-product-naming` · `measure-ui-inputs` · `history-seed` · `test-spawn-trace` · `smoke-hosts`의 `.test.mjs`. VP-09: 문자열 자리 16 + 파일 읽기·4주체 스윕 14 = 30파일(agent 7 · node 13 · data 4 · main 4 · renderer 2). VP-10: `src/data/app/data-host/session-load.refresh.test.ts` · `src/data/features/history/native-sync.legacy-raw.test.ts` · `src/data/app/managed-mcp.cli.integration.test.ts`.
 - 핵심 자리 4(전부 T1): C1 `scripts/ui-thread-rules.mjs` 1-354 · C1b `scripts/check-ui-thread.mjs` 76-142 · C2 `scripts/check-migrations-appendonly.mjs` 1-247 · C3 `scripts/harness-boundary.mjs` 1-143. 범위는 기준 좌표다 — 구현으로 줄이 늘면 검증자가 고친다.
-- 등록 변이 26: 구역·진입점·패키지 칸 R1~R13(R4b 포함) · kind·결합 K1·K2·J1 · ESLint E1~E5 · 하네스 H1·H2 · 마이그레이션 G1 · 등록 종류 R14(T2, oracle AT-01). 앵커는 §11의 처방 문자열이다 — 앵커가 없으면 SKIP이고 게이트를 막는다.
+- 등록 변이 30: 구역·진입점·패키지 칸 R1~R13(R4b 포함, R12는 `names: ['electron-store'], hosts: ['agent']` 고유 앵커) · kind·결합 K1·K2·J1 · ESLint E1~E5 · 하네스 H1·H2 · 마이그레이션 G1 · 등록 종류 R14(T2, oracle AT-01) · 위생 스윕 형제 주체 위반 S1~S4(T2, `mode: 'append'`). 앵커는 §11의 처방 문자열이다 — 앵커가 없으면 SKIP이고 게이트를 막는다.
 
 ### 그 밖의 gate
 
 - 적용할 하위 가이드: `app/AGENTS.md §better-sqlite3 ABI · 제약 환경 게이트 가이드` — 게이트는 `node --test`·`node node_modules/vitest/vitest.mjs run`만 쓴다(ABI 중립).
-- 구현 마지막: 전체 게이트 PASS + `npm run lint && npm run typecheck` · CI(`ci.yml` — `npm test`의 `check-test-budgets.test.mjs` · 빌드 + `smoke-hosts`·`smoke-preload` · `check-ui-thread`·`check-compositor-rules` CLI)는 GitHub Actions. 0333 `claude-input.cli.integration.test.ts`는 root 실행에서 실패하는 기준선이라 게이트 밖(CI)에서 본다.
+- 구현 마지막: 전체 게이트 PASS + `npm run lint && npm run typecheck` · CI(`ci.yml` — `npm test`의 `check-test-budgets.test.mjs`·`migrate.test.ts` · 빌드 + `smoke-hosts`·`smoke-preload` · `check-ui-thread`·`check-compositor-rules` CLI)는 GitHub Actions. 0333 `claude-input.cli.integration.test.ts`는 root 실행에서 실패하는 기준선이라 게이트 밖(CI)에서 본다.
 - 사람 실기: 없음.
 
 ## READY self-review
@@ -573,12 +582,12 @@ const subjectFree = (file) => file.replace(/\/src\/(?:main|agent|data|node)\//, 
 - [x] Decision Ledger의 ACTIVE가 0334 사용자 결정 넷을 보존하고, 조건절("새 기준을 추가")을 대체로 재해석하지 않았다(D-001).
 - [x] Part I만 읽어도 완료 상태가 이해되고, 각 동작이 AC와 Technical Design에 연결된다.
 - [x] Technical Design에 AS-IS·TO-BE가 같은 축으로 있고, Delta의 각 변경이 파일·AC에 추적된다.
-- [x] 수치·문서 앵커·기존 시험 인용을 HEAD `ebd45d5d`에서 실측했다(§8).
+- [x] 수치·문서 앵커·기존 시험 인용을 HEAD `ebd45d5d`(및 V1 `dcbcb01`)에서 실측했다(§8).
 - [x] 각 AC가 실행 가능한 동작 기준·보호 시험·프로덕션 도달 경로를 가진다.
 - [x] Baseline V이고 모든 NEW node에 같은 레벨 REQUIRED pair, INHERITED R-04·AR-03에 REGRESSION pair가 있다.
 - [x] 보호 시험 원본이 `tests/`에 있고 현재 코드에서 실패함을 확인했다(설계 커밋에 사본 없음).
-- [x] §10 census 미분류 0 · 핵심 자리마다 원문 인용과 좁은 oracle · 규칙 칸 분기마다 UT 입력.
-- [x] 시간 분배 합 ≈ 402초 ≤ 600초 · `gate.mjs 0340 --dry-run` 형식 오류 0.
+- [x] §10 census 2종(`census` · `census-fs`) 모두 미분류 0 · 핵심 자리마다 원문 인용과 좁은 oracle · 규칙 칸 분기마다 UT 입력.
+- [x] 시간 분배 합 ≈ 420초 ≤ 600초 · `gate.mjs 0340 --dry-run` 형식 오류 0.
 - [x] 선언 경계는 측정한 것만 적었다. 가드는 fail-closed이고 시드 고정 생성 트리 대조가 있다.
 - [x] 부팅·등록 소비처(빌드 입력 키·호스트 기동 경로)를 확인했다. one-way door는 디렉토리 이름(사용자 결정)뿐이다.
 - [x] INDEX 후보 표의 이 행을 승격하고 단계 3 행은 그대로 둔다. 사람 실기로 미룬 순수 로직이 없다.
