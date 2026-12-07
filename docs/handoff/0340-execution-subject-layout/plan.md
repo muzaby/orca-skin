@@ -618,4 +618,5 @@ const subjectFree = (file) => file.replace(/\/src\/(?:main|agent|data|node)\//, 
 
 | # | 이슈 | 출처 | 처리 | 상태 |
 |---|---|---|---|---|
-| — | (검증자 기입) | — | — | — |
+| 1 | `smoke-native-plugin-skills.mjs:177`의 존재하지 않는 경로 표기(기준 트리부터) | verify1 VP-03 정보 행 | 불필요(범위 밖) | 기록 |
+| 2 | AT-01 `isViMock`의 항상 참 항 `callee.arguments === undefined` | verify 1 직접 읽음 | 불필요(판정 불변) | 기록 |
