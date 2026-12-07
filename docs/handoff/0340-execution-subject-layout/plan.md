@@ -602,14 +602,14 @@ const subjectFree = (file) => file.replace(/\/src\/(?:main|agent|data|node)\//, 
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | (구현자 기입) |
-| 게이트 결과 | (구현자 기입) |
-| 설계 대비 차이 | (구현자 기입) |
-| Product/UX 파생 검토 | (구현자 기입) |
-| 발견 | (구현자 기입) |
+| 구현 보고 | 이동 지도 1,103파일 `git mv`·AST 지정자 갱신(1,528건) + 다른 handoff 보호 시험 사본 4건 동기화, T1 가드·규칙·ESLint·하네스 경계·마이그레이션 R100 이동 판정 + UT 2종, T2 설정·스크립트·`census`/`census-fs` 30파일 및 4주체 위생 스윕 갱신, T3 주체별 `AGENTS.md`·ADR-013·현재 상태 문서·인벤토리 재생성까지 완료했다. |
+| 게이트 결과 | [`evidence/gate/r1.md`](evidence/gate/r1.md) — **PASS** (`341s / 600s`, 보호 시험 `5/5` 동일, pair `10/10` 통과, 변이 `126/126` red · `green 0` · `SKIP 0`, 찾은 것 0). |
+| 설계 대비 차이 | 없음 — V1 rev 2 기준선(D-001~D-018)과 처방 앵커·배치 규칙을 그대로 구현했다. `ipc-integration.test.ts:111` `CHILD_PROCESS_IMPORT` 는 side-effect `import 'node:child_process'`(S4)까지 잡도록 `(?:from\|import)` 로 일반화했다(제목 불변). |
+| Product/UX 파생 검토 | 런타임 동작·빌드 산출 이름(`out/main/{index,data-host,agent-host}.js`, `out/preload/index.js`) 불변. 폐쇄망 포크 확장 경로(`src/data/app/deployment/plugins.ts`)와 `ALLOWED.m.unreached` `fork-extension` 등록 절차를 `docs/guides/closed-network-extensions.md` 및 `app/src/data/AGENTS.md` 에 반영했다. |
+| 발견 | `app/src/node/app/managed-mcp-document-contract.test.ts` 의 가상 픽스처 경로가 이동 뒤 `src/node/app/deployment/` 를 가리켜 `src/data/app/deployment/` 로 교정했다. `check-ui-thread.test.mjs:6` 미사용 `existsSync` import 1건을 제거해 ESLint error 0을 맞췄다. |
 
-- 테스트 파일 규칙: (구현자 기입)
-- CI: (구현자 기입)
+- 테스트 파일 규칙: 보호 시험 사본 3파일(`app/scripts/execution-{layout,boundary,lint}.test.mjs`)과 다른 handoff 보호 시험 사본 4파일 바이트 동일 유지 · UT 2파일(`app/scripts/execution-{rules,imports}.test.mjs`) 추가 · `app/src` 테스트 제목 불변(`move-only.mjs` 0 위반).
+- CI: 로컬 ABI-중립 확인 완료 — `npm run typecheck`(node·web·test 0 error) · `npx eslint ./src ./scripts`(0 error) · `check-ui-thread` OK · `check-compositor-rules` OK · `npx electron-vite build` + `smoke-preload` OK. `better-sqlite3` Node ABI 가 필요한 `migrate.test.ts` · `smoke-hosts` 와 전체 `npm test` 는 push 뒤 GitHub Actions(`ci.yml`)에서 확인한다.
 - 대상 커밋: `(r1 구현 — 좌표는 INDEX)`
 
 ---

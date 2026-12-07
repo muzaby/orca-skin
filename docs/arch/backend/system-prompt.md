@@ -15,9 +15,9 @@
 
 | 항목 | Orcinus orca 구현 | 근거 |
 |---|---|---|
-| `claude_code` preset + `append` | `adaptSystemPrompt()` 가 `{type:'preset', preset:'claude_code', append}` 반환 | `app/src/main/adapters/claude/adapt.ts` |
-| `append` 는 **단일 문자열** | 빌더가 구조화 헤더(지침 포함) 단일 string 조립(다중 블록 4-블록 버그 회피) | `app/src/main/features/extensions/common/builder.ts` |
-| 세션 스코프 `query()` + 입력 스트림 | spawn에서 query를 만들고 후속 입력은 같은 LiveTurn으로 전달한다. 재생성이 필요하면 `resume`한다 | `app/src/main/adapters/claude/adapter.ts` · `features/sessions/session-runtime.ts` |
+| `claude_code` preset + `append` | `adaptSystemPrompt()` 가 `{type:'preset', preset:'claude_code', append}` 반환 | `app/src/agent/adapters/claude/adapt.ts` |
+| `append` 는 **단일 문자열** | 빌더가 구조화 헤더(지침 포함) 단일 string 조립(다중 블록 4-블록 버그 회피) | `app/src/agent/features/extensions/common/builder.ts` |
+| 세션 스코프 `query()` + 입력 스트림 | spawn에서 query를 만들고 후속 입력은 같은 LiveTurn으로 전달한다. 재생성이 필요하면 `resume`한다 | `app/src/agent/adapters/claude/adapter.ts` · `features/sessions/session-runtime.ts` |
 | 제품 에이전트 프로필 | Work만 `# Agent` 지침을 추가한다. Code는 기존 append와 동일하다 | `features/agents/profiles.ts` · `system-header.ts` |
 | `excludeDynamicSections` 생략(=false) | 미사용 → cwd/플랫폼/메모리 경로 동적섹션을 시스템 프롬프트에 유지 | grep 0건 |
 | Work 전용 출력 스타일 | 앱 소유 local plugin의 `keep-coding-instructions: false`·`force-for-plugin: true`로 기본 코딩 지침을 제외한다. Work 행동은 `append`가 소유한다 | `resources/claude-plugins/work-profile/output-styles/work.md` |

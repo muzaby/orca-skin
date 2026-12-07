@@ -383,7 +383,7 @@ describe('alignThreadHomedir — 워커 스레드의 os.homedir 를 스레드 en
 })
 
 describe('unit setup 의 훅 배선 — 테스트 밖에서 삼킨 위반도 파일을 red 로 만든다', () => {
-  // afterEach 는 `src/main/infra/test-pools.test.ts` 의 it.fails 가 잠근다. afterAll(파일 정리 훅에서 삼킨
+  // afterEach 는 `src/node/infra/test-pools.test.ts` 의 it.fails 가 잠근다. afterAll(파일 정리 훅에서 삼킨
   // 위반)은 그 파일 안에서 관측할 수 없어 최소 vitest 를 한 번 띄운다 — threads 1스레드, 워커 프로세스 없음.
   test('afterAll 에서 삼킨 자식 프로세스 시도 → vitest 비정상 종료 + [test-pools]', () => {
     const dir = mkdtempSync(join(tmpdir(), 'orcinus-orca-unit-guard-'))
@@ -429,10 +429,10 @@ describe('partitionTestFiles — 실제 트리', () => {
   })
   test('FORCED_IO 는 프로세스 격리가 필요한 파일만 남기고 Git 조회를 대체한 send 검사는 unit 이다', () => {
     assert.deepEqual(Object.keys(FORCED_IO).sort(), [
-      'src/main/app/claude-input.cli.integration.test.ts',
-      'src/main/infra/loopback-callback.test.ts'
+      'src/data/infra/loopback-callback.test.ts',
+      'src/node/app/claude-input.cli.integration.test.ts'
     ])
-    const profile = 'src/main/app/chat-turn/send.agent-profile.test.ts'
+    const profile = 'src/agent/app/chat-turn/send.agent-profile.test.ts'
     assert.equal(classifyTestSource(readFileSync(join(APP, profile), 'utf8'), profile).pool, 'unit')
   })
 })
@@ -456,7 +456,7 @@ describe('저장소별 git 신원·줄바꿈 설정 (0298 — 격리 전역 설�
 
 describe('io git guard — J1~J9', () => {
   const testFile = 'src/main/infra/git/example.test.ts'
-  const fixture = 'src/main/infra/git/temp-repo.testfixture.ts'
+  const fixture = 'src/agent/infra/git/temp-repo.testfixture.ts'
   const frames = [
     { file: fixture, fn: 'execGit' },
     { file: testFile, fn: 'test' }
@@ -466,18 +466,18 @@ describe('io git guard — J1~J9', () => {
   test('git 식별·production·비동기로 끊긴 경로·일반 명령', () => {
     assert.equal(judge({ file: 'node' }).kind, 'ignore')
     assert.equal(
-      judge({ frames: [...frames, { file: 'src/main/infra/git/git-cli.ts', fn: 'resolveDirty' }] })
+      judge({ frames: [...frames, { file: 'src/agent/infra/git/git-cli.ts', fn: 'resolveDirty' }] })
         .kind,
       'pass'
     )
     assert.equal(
-      judge({ frames: [{ file: 'src/main/infra/git/runner.ts', fn: 'runGit' }] }).kind,
+      judge({ frames: [{ file: 'src/agent/infra/git/runner.ts', fn: 'runGit' }] }).kind,
       'pass'
     )
     for (const args of [['status'], ['remote', 'add'], ['worktree', 'add']])
       assert.equal(judge({ args }).kind, 'pass')
     assert.equal(
-      judge({ frames: [...frames, { file: 'src/main/infra/git/runner.ts', fn: 'runGit' }] }).kind,
+      judge({ frames: [...frames, { file: 'src/agent/infra/git/runner.ts', fn: 'runGit' }] }).kind,
       'violation'
     )
   })
@@ -521,7 +521,7 @@ describe('io git guard — J1~J9', () => {
     assert.equal(gitSubcommand([]), undefined)
     assert.deepEqual(
       gitSpawnFrames(
-        'Error\n    at async createRepo (C:\\repo\\app\\src\\main\\infra\\git\\temp-repo.testfixture.ts:88:4)\n    at test (file:///repo/app/src/main/test.test.ts:1:2)\n    at record (/repo/app/scripts/test-pools.mjs:10:2)'
+        'Error\n    at async createRepo (C:\\repo\\app\\src\\agent\\infra\\git\\temp-repo.testfixture.ts:88:4)\n    at test (file:///repo/app/src/main/test.test.ts:1:2)\n    at record (/repo/app/scripts/test-pools.mjs:10:2)'
       ),
       [
         { file: fixture, fn: 'createRepo' },

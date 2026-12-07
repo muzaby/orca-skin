@@ -69,13 +69,13 @@ export const SettingsPatchSchema = z.object({ theme: z.string() })
 function fullFixture(extra = {}) {
   return makeFixture({
     'app/src/shared/ipc.ts': IPC_STUB,
-    'app/src/shared/protocol.ts': PROTOCOL_STUB,
-    'app/src/main/features/chat/index.ts': '',
-    'app/src/main/features/sessions/index.ts': '',
-    'app/src/main/contracts/turn.ts': '',
-    'app/src/main/contracts/turn.test.ts': '',
+    'app/src/node/shared/protocol.ts': PROTOCOL_STUB,
+    'app/src/agent/features/chat/index.ts': '',
+    'app/src/agent/features/sessions/index.ts': '',
+    'app/src/node/contracts/turn.ts': '',
+    'app/src/node/contracts/turn.test.ts': '',
     'app/src/main/app/handlers/boot.ts': '',
-    'app/src/main/infra/db/migrations/0001_initial.sql': '',
+    'app/src/data/infra/db/migrations/0001_initial.sql': '',
     'app/src/renderer/src/features/chat/index.ts': '',
     ...extra
   })

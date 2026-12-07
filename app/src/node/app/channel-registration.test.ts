@@ -10,10 +10,11 @@ import { CHANNEL_OWNER, type ChannelOwner } from '../../shared/channel-owner'
 // 프로세스와 다르거나, 두 프로세스에 걸치거나, 어디서도 등록하지 않는 요청 채널이 있으면 실패한다.
 
 const SRC = resolve(__dirname, '../..')
+const NODE_ROOTS = ['main', 'agent', 'data', 'node'] as const
 const ENTRIES: Record<ChannelOwner, string> = {
   shell: 'main/index.ts',
-  agent: 'main/app/agent-host/entry.ts',
-  data: 'main/app/data-host/entry.ts'
+  agent: 'agent/app/agent-host/entry.ts',
+  data: 'data/app/data-host/entry.ts'
 }
 const TEST_SOURCE = /\.(test|testfixture)\.tsx?$/
 
@@ -80,7 +81,7 @@ function subscribedChannels(): Set<string> {
 const graphs = Object.fromEntries(
   Object.entries(ENTRIES).map(([owner, entry]) => [owner, graph(entry)])
 ) as Record<ChannelOwner, Set<string>>
-const found = registrations(sources(join(SRC, 'main')))
+const found = registrations(NODE_ROOTS.flatMap((root) => sources(join(SRC, root))))
 const label = (file: string): string => relative(SRC, file).replaceAll('\\', '/')
 
 describe('채널 소유 표 ↔ 실제 등록 프로세스', () => {

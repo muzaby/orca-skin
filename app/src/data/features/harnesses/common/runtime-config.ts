@@ -73,7 +73,7 @@ export interface HarnessRuntimeConfigService {
 }
 
 // settings 해석 포트. 구조적으로 받아 `HarnessSettingsService` 와 타입 결합을 만들지 않는다
-// (`src/main/AGENTS.md §해소책 2`).
+// (`src/AGENTS.md §해소책 2`).
 export interface HarnessSettingsPort {
   resolve(entry: HarnessRuntimeConfigTarget): Promise<ResolvedHarnessSettings | undefined>
 }

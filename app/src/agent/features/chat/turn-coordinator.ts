@@ -5,7 +5,7 @@ import { reportError } from '../../../node/infra/error-report'
 // 권한은 canUseTool 재진입 콜백(request.requestApproval)으로 통과시킨다.
 //
 // 레이어: L1 lifecycle. L3(persist·forward·title)를 import 하지 않고 turn-sinks 인터페이스로
-// 주입받아 의존을 하향으로 유지한다(src/main/AGENTS.md). 컴포지션 루트(ipc/chat/send.ts)가
+// 주입받아 의존을 하향으로 유지한다(src/AGENTS.md). 컴포지션 루트(ipc/chat/send.ts)가
 // concrete 를 배선한다. 0050 까지 ipc/chat/send.ts:handleChatSend 에 인라인이던 가로축을 동작
 // 보존(behavior-preserving)으로 추출했다 — 0051 §A staging P1, handoff 0052.
 

@@ -34,8 +34,8 @@ export default defineConfig({
       rollupOptions: {
         input: {
           index: resolve('src/main/index.ts'),
-          'data-host': resolve('src/main/app/data-host/entry.ts'),
-          'agent-host': resolve('src/main/app/agent-host/entry.ts')
+          'data-host': resolve('src/data/app/data-host/entry.ts'),
+          'agent-host': resolve('src/agent/app/agent-host/entry.ts')
         }
       }
     }

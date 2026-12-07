@@ -11,25 +11,29 @@
 
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { sourceFiles, stripCommentsAndStrings, toPosix } from '../../node/infra/source-scan'
 
-const MAIN_ROOT = fileURLToPath(new URL('..', import.meta.url))
+const SRC_ROOT = fileURLToPath(new URL('../..', import.meta.url))
+const NODE_ROOTS = ['main', 'agent', 'data', 'node'].map((dir) => join(SRC_ROOT, dir))
 
 // `(?:function\s+)?` 로 정의를 함께 잡은 뒤 걸러낸다 — 정의 파일을 경로로 면제하면 두 번째
 // 정의가 생겼을 때 스윕이 그것을 못 본다.
 const CALL = /(?:export\s+)?(?:function\s+)?managedWorktreesDir\s*\(([^)]*)\)/g
 
 function callSites(): Array<{ file: string; arg: string }> {
-  return sourceFiles(MAIN_ROOT).flatMap((file) => {
-    const stripped = stripCommentsAndStrings(readFileSync(file, 'utf8'))
-    return [...stripped.matchAll(CALL)]
-      .filter((m) => !/function\s+$/.test(m[0].slice(0, m[0].indexOf('managedWorktreesDir'))))
-      .map((m) => ({
-        file: toPosix(file.slice(MAIN_ROOT.length)),
-        arg: (m[1] ?? '').trim()
-      }))
-  })
+  return NODE_ROOTS.flatMap((root) =>
+    sourceFiles(root).flatMap((file) => {
+      const stripped = stripCommentsAndStrings(readFileSync(file, 'utf8'))
+      return [...stripped.matchAll(CALL)]
+        .filter((m) => !/function\s+$/.test(m[0].slice(0, m[0].indexOf('managedWorktreesDir'))))
+        .map((m) => ({
+          file: toPosix(relative(root, file)),
+          arg: (m[1] ?? '').trim()
+        }))
+    })
+  )
 }
 
 describe('worktree 루트 배선 (AC3 · AC4 · EP-09 · EP-13)', () => {

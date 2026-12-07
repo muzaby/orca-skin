@@ -26,9 +26,9 @@ export const TEST_INCLUDE = 'src/**/*.test.ts'
  * 깨진 것만 올린다(0298 §8).
  */
 export const FORCED_IO = {
-  'src/main/app/claude-input.cli.integration.test.ts':
+  'src/node/app/claude-input.cli.integration.test.ts':
     '실제 SDK가 동봉한 Claude CLI를 자식 프로세스로 기동한다',
-  'src/main/infra/loopback-callback.test.ts':
+  'src/data/infra/loopback-callback.test.ts':
     '빈 포트를 확인한 뒤 다시 잡는다 — 같은 프로세스의 스레드끼리 EADDRINUSE 로 부딪힌다'
 }
 
@@ -202,31 +202,31 @@ export const IO_GUARD_SETUP = './scripts/vitest-io-guard.mjs'
 export const FIXTURE_BUILDERS = ['createRepo', 'appendCommit']
 export const IO_GIT_ALLOWED = [
   {
-    file: 'src/main/infra/git/hermetic-config.test.ts',
+    file: 'src/agent/infra/git/hermetic-config.test.ts',
     subcommand: 'init',
     count: 2,
     reason: '격리 설정·템플릿 동작'
   },
   {
-    file: 'src/main/infra/git/hermetic-config.test.ts',
+    file: 'src/agent/infra/git/hermetic-config.test.ts',
     subcommand: 'add',
     count: 1,
     reason: '실제 commit 서명·maintenance 검사'
   },
   {
-    file: 'src/main/infra/git/hermetic-config.test.ts',
+    file: 'src/agent/infra/git/hermetic-config.test.ts',
     subcommand: 'commit',
     count: 1,
     reason: 'hostile 대표'
   },
   {
-    file: 'src/main/infra/git/temp-repo.test.ts',
+    file: 'src/agent/infra/git/temp-repo.test.ts',
     subcommand: 'add',
     count: 2,
     reason: 'porcelain 동치 비교'
   },
   {
-    file: 'src/main/infra/git/temp-repo.test.ts',
+    file: 'src/agent/infra/git/temp-repo.test.ts',
     subcommand: 'commit',
     count: 2,
     reason: 'porcelain 동치 비교'
@@ -264,7 +264,7 @@ export function judgeGitSpawn({ file, args, frames, allowed = IO_GIT_ALLOWED }) 
   const tests = frames.filter((frame) => isTestFrame(frame.file))
   if (
     frames.some(
-      (frame) => !isTestFrame(frame.file) && frame.file !== 'src/main/infra/git/runner.ts'
+      (frame) => !isTestFrame(frame.file) && frame.file !== 'src/agent/infra/git/runner.ts'
     )
   )
     return { kind: 'pass' }
@@ -276,7 +276,7 @@ export function judgeGitSpawn({ file, args, frames, allowed = IO_GIT_ALLOWED }) 
   if (
     tests.some(
       (frame) =>
-        frame.file === 'src/main/infra/git/temp-repo.testfixture.ts' &&
+        frame.file === 'src/agent/infra/git/temp-repo.testfixture.ts' &&
         FIXTURE_BUILDERS.includes(frame.fn?.split('.').at(-1))
     )
   )

@@ -4,7 +4,12 @@ import { basename, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { scanOffenders, sourceFiles, stripCommentsAndStrings } from '../infra/source-scan'
 
-const MAIN_ROOT = join(__dirname, '..')
+const SRC_ROOT = join(__dirname, '..', '..')
+const MAIN_ROOT: readonly string[] = ['main', 'agent', 'data', 'node'].map((dir) =>
+  join(SRC_ROOT, dir)
+)
+const asRoots = (roots: string | readonly string[]): readonly string[] =>
+  typeof roots === 'string' ? [roots] : roots
 const AUTH_SUBSCRIBE = /\bauth\s*\.\s*subscribe\s*\(/
 const TRANSFORMED_CONTRIBUTIONS = /\bRUNTIME_MODEL_CONTRIBUTIONS\s*\./
 const START_RUNTIME_MODEL_CATALOG = /\bstartRuntimeModelCatalogAfterDeploy\s*\(/
@@ -66,18 +71,20 @@ const INJECTION_RULES: ReadonlyArray<{ key: string; allow: readonly RegExp[] }> 
 ]
 
 // 뒤 60자면 형태를 가르기에 충분하다 — 줄바꿈은 첫 줄만 남겨 보고를 짧게 유지한다.
-function injectionViolations(root: string): string[] {
-  return sourceFiles(root).flatMap((file) => {
-    const source = stripCommentsAndStrings(readFileSync(file, 'utf8'))
-    return INJECTION_RULES.flatMap((rule) =>
-      [...source.matchAll(new RegExp(`\\b${rule.key}\\s*:\\s*`, 'g'))]
-        .map((match) =>
-          source.slice(match.index + match[0].length, match.index + match[0].length + 60).trim()
-        )
-        .filter((tail) => !rule.allow.some((form) => form.test(tail)))
-        .map((tail) => `${basename(file)} :: ${rule.key}: ${tail.split('\n')[0].trim()}`)
-    )
-  })
+function injectionViolations(roots: string | readonly string[]): string[] {
+  return asRoots(roots).flatMap((root) =>
+    sourceFiles(root).flatMap((file) => {
+      const source = stripCommentsAndStrings(readFileSync(file, 'utf8'))
+      return INJECTION_RULES.flatMap((rule) =>
+        [...source.matchAll(new RegExp(`\\b${rule.key}\\s*:\\s*`, 'g'))]
+          .map((match) =>
+            source.slice(match.index + match[0].length, match.index + match[0].length + 60).trim()
+          )
+          .filter((tail) => !rule.allow.some((form) => form.test(tail)))
+          .map((tail) => `${basename(file)} :: ${rule.key}: ${tail.split('\n')[0].trim()}`)
+      )
+    })
+  )
 }
 
 // 정의 파일은 조립 지점이 아니다 — 면제하지 않으면 `export function` 선언이 자기 스윕에 걸린다.
@@ -85,39 +92,47 @@ const AUTH_RESUME_DEFINITION = new Set(['auth-resume.ts'])
 
 // 스윕은 `infra/source-scan.ts` 가 소유한다 (0197 A-5) — 여기서 다시 적으면 같은 경로-구분자
 // 버그를 두 벌 고쳐야 한다. 단언은 파일 이름으로 읽는 편이 좌표로 짧아 basename 으로 되돌린다.
-function matchingFiles(root: string, pattern: RegExp, exempt: ReadonlySet<string>): string[] {
-  return scanOffenders(root, (source) => pattern.test(source), exempt).map((path) => basename(path))
+function matchingFiles(
+  roots: string | readonly string[],
+  pattern: RegExp,
+  exempt: ReadonlySet<string>
+): string[] {
+  return asRoots(roots)
+    .flatMap((root) => scanOffenders(root, (source) => pattern.test(source), exempt))
+    .map((path) => basename(path))
 }
 
-function authSubscribeFiles(root: string): string[] {
-  return matchingFiles(root, AUTH_SUBSCRIBE, new Set())
+function authSubscribeFiles(roots: string | readonly string[]): string[] {
+  return matchingFiles(roots, AUTH_SUBSCRIBE, new Set())
 }
 
 // 호출 형태(`이름(`)만 실재로 센다 — import 절의 식별자 언급은 배선이 아니다.
 // 정의 파일(`runtime-model-startup.ts`)을 제외하므로 production 호출부가 사라지면 빈 배열이 된다.
-function productionCallers(root: string, callPattern: RegExp): string[] {
-  return matchingFiles(root, callPattern, new Set(['runtime-model-startup.ts']))
+function productionCallers(roots: string | readonly string[], callPattern: RegExp): string[] {
+  return matchingFiles(roots, callPattern, new Set(['runtime-model-startup.ts']))
 }
 
-function runtimeModelStartupCallers(root: string): string[] {
-  return productionCallers(root, START_RUNTIME_MODEL_CATALOG)
+function runtimeModelStartupCallers(roots: string | readonly string[]): string[] {
+  return productionCallers(roots, START_RUNTIME_MODEL_CATALOG)
 }
 
-function authResumeInstallers(root: string): string[] {
-  return productionCallers(root, INSTALL_AUTH_RESUME)
+function authResumeInstallers(roots: string | readonly string[]): string[] {
+  return productionCallers(roots, INSTALL_AUTH_RESUME)
 }
 
 // 조립 지점(`assembles`)을 훑고 그중 실배선(`wires`)이 없는 파일만 남긴다 — 분모는 내가 쓴
 // 헬퍼 이름이 아니라 **불변식의 주어**(복원 batch 를 만드는 지점 · 카탈로그를 만드는 지점)다.
 function unwiredSeams(
-  root: string,
+  roots: string | readonly string[],
   assembles: RegExp,
   wires: RegExp,
   exempt: ReadonlySet<string> = new Set()
 ): string[] {
-  return scanOffenders(root, (source) => assembles.test(source) && !wires.test(source), exempt).map(
-    (path) => basename(path)
-  )
+  return asRoots(roots)
+    .flatMap((root) =>
+      scanOffenders(root, (source) => assembles.test(source) && !wires.test(source), exempt)
+    )
+    .map((path) => basename(path))
 }
 
 describe('runtime model Auth composition seam', () => {
@@ -166,7 +181,11 @@ describe('runtime model Auth composition seam', () => {
   })
 
   it('passes runtime model contribution declarations without transforming them', () => {
-    expect(scanOffenders(MAIN_ROOT, (source) => TRANSFORMED_CONTRIBUTIONS.test(source))).toEqual([])
+    expect(
+      MAIN_ROOT.flatMap((root) =>
+        scanOffenders(root, (source) => TRANSFORMED_CONTRIBUTIONS.test(source))
+      )
+    ).toEqual([])
   })
 
   it('target set includes nested production files and excludes tests', () => {

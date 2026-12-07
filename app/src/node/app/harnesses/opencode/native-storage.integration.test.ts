@@ -19,7 +19,7 @@ describe('OpenCode 1.x native CLI interoperability', () => {
         buildSync({
           stdin: {
             contents:
-              "import { runNativeStorageFixture } from './src/main/app/harnesses/opencode/native-storage.testfixture'; runNativeStorageFixture(fetch)",
+              "import { runNativeStorageFixture } from './src/agent/app/harnesses/opencode/native-storage.testfixture'; runNativeStorageFixture(fetch)",
             resolveDir: cwd,
             sourcefile: 'native-storage-runtime.test.ts',
             loader: 'ts'

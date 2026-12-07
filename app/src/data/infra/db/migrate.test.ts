@@ -372,7 +372,7 @@ it('upgrades an existing pre-kind session to Code without changing messages or m
 })
 
 describe('0023_session_agent_kind_code migration', () => {
-  const migrationsDir = join(process.cwd(), 'src', 'main', 'infra', 'db', 'migrations')
+  const migrationsDir = join(process.cwd(), 'src', 'data', 'infra', 'db', 'migrations')
   const migration0023Path = join(migrationsDir, '0023_session_agent_kind_code.sql')
 
   function databaseThrough0022(filename = ':memory:'): Database.Database {
@@ -577,7 +577,7 @@ describe('0023_session_agent_kind_code migration', () => {
 it('w8 upgrades a 0035 database and enforces only non-null keys within each session', () => {
   const db = new Database(':memory:')
   try {
-    const migrationsDir = join(process.cwd(), 'src', 'main', 'infra', 'db', 'migrations')
+    const migrationsDir = join(process.cwd(), 'src', 'data', 'infra', 'db', 'migrations')
     db.exec('CREATE TABLE _migrations (name TEXT PRIMARY KEY, applied_at INTEGER NOT NULL)')
     const record = db.prepare('INSERT INTO _migrations VALUES (?, 1)')
     for (const name of readdirSync(migrationsDir)

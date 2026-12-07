@@ -6,7 +6,7 @@
 //
 // 곁들여 EP-04 의 음성 축을 장치로 만든다 — feature 는 git 명령을 직접 만들지 않는다.
 
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { mkdtemp, realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -108,21 +108,24 @@ describe('renderer payload → schema → service → git (AC1 · AC2 · VP-09)'
 // 프로세스를 여는 축과 infra 의 git 실행기를 부르는 축. 술어는 불변식의 주어다 —
 // "feature 가 git 프로세스를 직접 만든다". `import` 지정자는 문자열이지만 산문이 아니라
 // 코드라 **원문**에서 본다(`stripCommentsAndStrings` 가 문자열을 지운다).
-const CHILD_PROCESS_IMPORT = /from\s*['"]node:child_process['"]/
+const CHILD_PROCESS_IMPORT = /(?:from|import)\s*['"](?:node:)?child_process['"]/
 const CALL_AXIS = /\brunGit\s*\(|\bexecFile\s*\(|\bspawn\s*\(/
 
 describe('feature 는 git 명령을 직접 만들지 않는다 (EP-04)', () => {
-  const featureRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
-  const infraGit = join(featureRoot, '..', 'infra', 'git')
+  const srcRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  const featureRoots = ['main', 'agent', 'data', 'node']
+    .map((dir) => join(srcRoot, dir, 'features'))
+    .filter((dir) => existsSync(dir))
+  const infraGit = join(srcRoot, 'agent', 'infra', 'git')
   const offends = (file: string): boolean =>
     CHILD_PROCESS_IMPORT.test(readFileSync(file, 'utf8')) ||
     CALL_AXIS.test(stripCommentsAndStrings(readFileSync(file, 'utf8')))
 
   it('features/** 어디에서도 git 프로세스를 직접 만들지 않는다', () => {
     // 대상 집합이 비면 아래 0건은 전수가 아니라 아무것도 안 본 결과다.
-    const files = sourceFiles(featureRoot)
+    const files = featureRoots.flatMap((root) => sourceFiles(root))
     expect(files.length).toBeGreaterThan(20)
-    expect(files.filter(offends).map((f) => f.slice(featureRoot.length + 1))).toEqual([])
+    expect(files.filter(offends).map((f) => f.slice(srcRoot.length + 1))).toEqual([])
   })
 
   it('그 술어가 실제로 두 축을 본다 — 눈이 없는 0건은 전수의 증거가 아니다', () => {

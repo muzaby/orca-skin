@@ -10,8 +10,12 @@
 | `docs/` | PRD, TRD, 현재 아키텍처, 결정 근거(ADR), 운영 절차 — *무엇을* / *어떻게* / *왜* 가 산다. **어느 문서를 열지는 [`docs/INDEX.md`](docs/INDEX.md)** | `docs/AGENTS.md` |
 | `project/` | HTML/CSS/JS 디자인 프로토타입 아카이브 — *어떻게 보여야 하는가* | `project/AGENTS.md` |
 | `app/` | Orcinus orca v1 실제 구현체 (electron-vite + React/TypeScript). 빌드·게이트·의존성 정책·보안 베이스라인. | `app/AGENTS.md` |
-| `app/src/main/` | Electron **main 프로세스** 레이어 가이드 — **app 컴포지션 루트 → features 수직 슬라이스 → contracts → adapters → infra → shared** DAG, 하향 의존만 + feature 교차 import 금지 (eslint-plugin-boundaries + import/no-cycle 강제). 원격 요청은 Chromium `net.fetch` 단일 스택. | `app/src/main/AGENTS.md` |
-| `docs/arch/execution-model.md` | **실행 모델** — 셸·에이전트 호스트·데이터 호스트·창이 무슨 일을 하고 서로 어떤 경로로 부탁하는가. `app/**` 에 새 코드를 두기 전에 읽는다. 프로세스 경계는 `app/scripts/check-ui-thread.mjs` 가 강제 | [`docs/arch/execution-model.md`](docs/arch/execution-model.md) |
+| `app/src/` | Node 쪽 실행 주체 공용 가이드 — **app 컴포지션 루트 → features 수직 슬라이스 → contracts → adapters → infra → shared** DAG, 하향 의존만 + 주체 간에도 feature 교차 import 금지 (eslint-plugin-boundaries + import/no-cycle 강제). 원격 요청은 Chromium `net.fetch` 단일 스택. | `app/src/AGENTS.md` |
+| `app/src/main/` | Electron **셸** 전용 가이드 — 창·호스트 감독·셸 서비스·진입점 `src/main/index.ts` · 구역 Z1·Z2 · `shellUsable`(T1). | `app/src/main/AGENTS.md` |
+| `app/src/agent/` | **에이전트 호스트** 전용 가이드 — 어댑터·하네스·Git·턴 오케스트레이션(`app/chat-turn/`)·단일 턴 이벤트 파이프라인 · 구역 Z3~Z5. | `app/src/agent/AGENTS.md` |
+| `app/src/data/` | **데이터 호스트** 전용 가이드 — SQLite·마이그레이션(`movedFrom`)·설정·비밀·인증·플러그인(`fork-extension`)·스케줄러 · 구역 Z6~Z8. | `app/src/data/AGENTS.md` |
+| `app/src/node/` | **Node 공용** 가이드 — 셸·두 호스트 중 둘 이상이 쓰는 코드·위치 구역·T1 · `tooling` 등록. | `app/src/node/AGENTS.md` |
+| `docs/arch/execution-model.md` | **실행 모델** — 셸·에이전트 호스트·데이터 호스트·창이 무슨 일을 하고 서로 어떤 경로로 부탁하는가. `app/**` 에 새 코드를 두기 전에 읽는다. 프로세스 경계·배치는 `app/scripts/check-ui-thread.mjs` 가 강제 | [`docs/arch/execution-model.md`](docs/arch/execution-model.md) |
 | `app/src/renderer/` | **Renderer** 레이어·제작 가이드 — [디자인 시스템](docs/arch/frontend/design-system.md)·[컴포넌트 카탈로그](docs/arch/frontend/design-components.md) 필수 참조·준수, 4-layer · 시맨틱 토큰 · 그룹 격리. | `app/src/renderer/AGENTS.md` |
 | `docs/guides/` | 운영 절차서 — 릴리스 · 폐쇄망 확장 · workspace 권한 구성. *구조 서술은 `docs/arch/`, 실행 절차는 여기* | `docs/guides/AGENTS.md` |
 | `docs/handoff/` | Claude Code ↔ 구현 에이전트(Codex·Gemini) 협업 hand-off — plan/verify 문서 · 보호 시험(`tests/`) · `gate.json` · 게이트 결과(`evidence/gate/`) + 디스패치 보드 | `docs/handoff/AGENTS.md` |
@@ -22,7 +26,7 @@
 ```text
 본 문서(root AGENTS)
    ↓  수정할 영역을 정한다
-그 영역의 AGENTS.md          (app/ · app/src/main/ · app/src/renderer/ · docs/ …)
+그 영역의 AGENTS.md          (app/ · app/src/ · app/src/{main,agent,data,node,renderer}/ · docs/ …)
    ↓
 관련 current-state 문서만     (docs/INDEX.md 의 라우팅 표에서 고른다)
    ↓

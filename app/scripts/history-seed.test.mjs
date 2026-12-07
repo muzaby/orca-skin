@@ -16,7 +16,7 @@ import {
 } from './history-seed.mjs'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
-const migrations = join(here, '../src/main/infra/db/migrations')
+const migrations = join(here, '../src/data/infra/db/migrations')
 const full = seedSpec()
 const session = (harness, variant) =>
   full.sessions.find((s) => s.id === `seed-${harness}-${variant}`)

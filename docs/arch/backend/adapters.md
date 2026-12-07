@@ -18,8 +18,8 @@ OpenCode 웜업·로그인 프리 모델 조회·전역 감시·컴포저 준비
 
 Work와 Code는 실행 backend와 별개인 제품 에이전트 종류다. `features/agents/profiles.ts`의 고정 프로필을 app 컴포지션 루트가 선택하고 `ExtensionBuilder`에 지침·key만 전달한다. 어댑터는 제품 종류를 해석하지 않고 기존 `TurnExtensions`의 prompt·도구·plugin 입력을 실행한다. 별도 플러그인 인터페이스나 에이전트 등록 플랫폼은 없다.
 
-실행 계약 정본은 [adapters/common/types.ts](../../../app/src/main/adapters/common/types.ts)의 `SessionAdapter`·`LiveTurn`·`ProviderMessageBatch`다. `sendMessage(req: TurnRequest)`는 `LiveTurn`을 반환하고 `eventBatches`에 정규화 이벤트 묶음을 제공한다.
-설치 확인/안내 외에 `describe()`·`complete()`·`classifyError()`와 LiveTurn 제어도 어댑터 책임이다. `readHistory()`는 알려진 native 세션의 ID·cwd·실행 설정을 받아 읽기 전용 snapshot 또는 접근 상태를 반환한다. 입력은 [adapters/common/turn.ts](../../../app/src/main/adapters/common/turn.ts), 조회 계약은 [adapters/common/native-history.ts](../../../app/src/main/adapters/common/native-history.ts), 와이어는 [shared/ipc.ts](../../../app/src/shared/ipc.ts)의 `NormalizedEvent`를 참조한다.
+실행 계약 정본은 [adapters/common/types.ts](../../../app/src/node/adapters/common/types.ts)의 `SessionAdapter`·`LiveTurn`·`ProviderMessageBatch`다. `sendMessage(req: TurnRequest)`는 `LiveTurn`을 반환하고 `eventBatches`에 정규화 이벤트 묶음을 제공한다.
+설치 확인/안내 외에 `describe()`·`complete()`·`classifyError()`와 LiveTurn 제어도 어댑터 책임이다. `readHistory()`는 알려진 native 세션의 ID·cwd·실행 설정을 받아 읽기 전용 snapshot 또는 접근 상태를 반환한다. 입력은 [adapters/common/turn.ts](../../../app/src/agent/adapters/common/turn.ts), 조회 계약은 [adapters/common/native-history.ts](../../../app/src/node/adapters/common/native-history.ts), 와이어는 [shared/ipc.ts](../../../app/src/shared/ipc.ts)의 `NormalizedEvent`를 참조한다.
 
 ### 1.2 등록된 백엔드 (현재 — Phase 3 SDK)
 
@@ -103,11 +103,11 @@ Claude는 네이티브 MCP의 최초 OFF를 적용할 때 시작 중인 연결�
 | 인프로세스 도구 | `mcpServers` | `claude/runtime-tools.ts`의 `adaptRuntimeTools` — 대화 query 는 `allowedTools` 를 쓰지 않는다 |
 | 시스템 지침·스킬 선택·hook | 대화 query 옵션 조각 | `adaptSystemPrompt`·`adaptSkills`·`adaptHooks` |
 
-제목용 `complete`는 도구 없는 단발 실행이고, 대화는 plugin·runtime tool·권한 hook을 사용한다. Claude native 루트는 `claude/native-paths.ts`가 `CLAUDE_CONFIG_DIR` 또는 기본 `~/.claude`로 해석하며 설정 불러오기·skills·plan·workspace guard·native 이력 조회가 이를 사용한다. 사용자 skills는 래퍼 plugin으로 전달하고 엔진 설정은 실행 오버라이드로 유지한다. 정확한 호출 옵션은 [claude.ts](../../../app/src/main/adapters/claude/adapter.ts)가 정본이다.
+제목용 `complete`는 도구 없는 단발 실행이고, 대화는 plugin·runtime tool·권한 hook을 사용한다. Claude native 루트는 `claude/native-paths.ts`가 `CLAUDE_CONFIG_DIR` 또는 기본 `~/.claude`로 해석하며 설정 불러오기·skills·plan·workspace guard·native 이력 조회가 이를 사용한다. 사용자 skills는 래퍼 plugin으로 전달하고 엔진 설정은 실행 오버라이드로 유지한다. 정확한 호출 옵션은 [claude.ts](../../../app/src/agent/adapters/claude/adapter.ts)가 정본이다.
 
 #### 컨텍스트 모델과 파일 입력
 
-[claude-context-policy.ts](../../../app/src/main/adapters/claude/context-policy.ts)가 대화 실행 모델의 컨텍스트 정책을 해석한다. 명시 모델이 별칭이면 `ANTHROPIC_DEFAULT_<별칭>_MODEL`을 조회하고, 모델이 없으면 `ANTHROPIC_MODEL` 다음 settings `model`을 조회한다. 준비된 턴 env가 있으면 그 값을 읽고, 없으면 settings env 문자열이 process env보다 우선한다.
+[claude-context-policy.ts](../../../app/src/agent/adapters/claude/context-policy.ts)가 대화 실행 모델의 컨텍스트 정책을 해석한다. 명시 모델이 별칭이면 `ANTHROPIC_DEFAULT_<별칭>_MODEL`을 조회하고, 모델이 없으면 `ANTHROPIC_MODEL` 다음 settings `model`을 조회한다. 준비된 턴 env가 있으면 그 값을 읽고, 없으면 settings env 문자열이 process env보다 우선한다.
 
 | 대상 | 현재 동작 |
 |---|---|
@@ -118,11 +118,11 @@ Claude는 네이티브 MCP의 최초 OFF를 적용할 때 시작 중인 연결�
 | 이미지·도구 결과 | 첨부 이미지 원본 블록들을 먼저 두고 텍스트를 마지막에 둔다. 축소·미디어 제한·도구 결과 처리는 CLI에 맡긴다. |
 | 결과 오류 | 비어 있지 않은 SDK `result` → `errors` 줄바꿈 결합 → `message` → `error` → 합성 문구 순으로 원문을 표시한다. 분류는 `stream_error`다. |
 
-입력 조립은 [buildTurnContent](../../../app/src/main/adapters/claude/adapter.ts)가 소유하고 첫 입력·프렐류드·후속 턴이 공유한다. [첨부 저장](../../../app/src/main/features/chat/attachment-files.ts)은 보관 파일명에서 큰따옴표·`#` 등의 멘션 구분자를 정제하며, 화면에는 원래 첨부 이름을 표시한다. CLI 정책의 버전별 근거는 [컨텍스트·파일 연구](../../etc/study/claude/08-컨텍스트-한도와-파일-정책.md)를 참조한다.
+입력 조립은 [buildTurnContent](../../../app/src/agent/adapters/claude/adapter.ts)가 소유하고 첫 입력·프렐류드·후속 턴이 공유한다. [첨부 저장](../../../app/src/node/features/chat/attachment-files.ts)은 보관 파일명에서 큰따옴표·`#` 등의 멘션 구분자를 정제하며, 화면에는 원래 첨부 이름을 표시한다. CLI 정책의 버전별 근거는 [컨텍스트·파일 연구](../../etc/study/claude/08-컨텍스트-한도와-파일-정책.md)를 참조한다.
 
 ### 1.4 ExtensionBuilder (턴 확장 입력 조립)
 
-`features/extensions/common/builder.ts`의 `ExtensionBuilder`는 프로젝트 지침·앱 설정·스킬·plugin 경로·runtime tool snapshot으로 `TurnExtensions`를 조립한다. 실제 필드는 [adapters/common/turn.ts](../../../app/src/main/adapters/common/turn.ts)가 정본이다.
+`features/extensions/common/builder.ts`의 `ExtensionBuilder`는 프로젝트 지침·앱 설정·스킬·plugin 경로·runtime tool snapshot으로 `TurnExtensions`를 조립한다. 실제 필드는 [adapters/common/turn.ts](../../../app/src/agent/adapters/common/turn.ts)가 정본이다.
 파일 기반 MCP의 설정 조회·변수 해석·배포는 bootstrap의 배포 closure가 소유하며, 턴 builder는 MCP store를 읽지 않는다. 인프로세스 runtime tool snapshot은 별도 입력으로 유지한다.
 
 `build(sessionId, projectId, profile?)`는 resume이면 세션에 연결된 프로젝트를, 새 채팅이면 전달된 프로젝트를 읽는다. 프로젝트 지침은 `# Project`, Work 프로필은 `# Agent` 섹션으로 합성한다([system-prompt.md](./system-prompt.md) §2A). 지침은 매 턴 재조회하지만 SDK append는 query 생성 시 적용된다. `agentProfileKey` 변경은 최초·자동 연속 실행의 공통 respawn 판정을 거치고, 같은 key는 기존 warm 채널을 유지한다. 스킬 목록은 bootstrap의 스캔 캐시를 읽는다.
@@ -174,7 +174,7 @@ opencode 등 다중 어댑터 환경 대비:
 
 ### 1.9 새 백엔드 추가 체크리스트
 
-1. `src/main/adapters/<id>.ts` 생성
+1. `src/agent/adapters/<id>.ts` 생성
 2. 현행 `SessionAdapter`·`LiveTurn` 구현 + 해당 SDK 이벤트를 `NormalizedEvent[]`를 담은 `ProviderMessageBatch`로 변환
 3. `adapters/common/registry.ts` 에 등록
 4. `Backend` union 에 ID 추가 (`src/shared/ipc.ts`)

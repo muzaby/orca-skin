@@ -13,7 +13,8 @@ import { describe, expect, it } from 'vitest'
 import { join } from 'node:path'
 import { scanOffenders, stripCommentsAndStrings } from '../source-scan'
 
-const MAIN_ROOT = join(__dirname, '..', '..')
+const SRC_ROOT = join(__dirname, '..', '..', '..')
+const NODE_ROOTS = ['main', 'agent', 'data', 'node'].map((dir) => join(SRC_ROOT, dir))
 
 // 전송 구현을 소유하는 유일한 파일. 여기서만 electron `net` 을 문다.
 const ALLOWED = new Set(['net-fetch.ts'])
@@ -24,7 +25,9 @@ const GLOBAL_FETCH = /(^|[^.\w$])fetch\s*\(/
 
 describe('main 은 전역 fetch 를 쓰지 않는다 (0173)', () => {
   it('net-fetch.ts 외에 전역 fetch 호출이 없다', () => {
-    const offenders = scanOffenders(MAIN_ROOT, (source) => GLOBAL_FETCH.test(source), ALLOWED)
+    const offenders = NODE_ROOTS.flatMap((root) =>
+      scanOffenders(root, (source) => GLOBAL_FETCH.test(source), ALLOWED)
+    )
 
     // 실패 메시지가 곧 수정 지시가 되게 파일 목록을 싣는다.
     expect(

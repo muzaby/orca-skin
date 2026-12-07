@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os'
 import ts from 'typescript'
 import { sourceFiles, toPosix } from '../../../../../node/infra/source-scan'
 
-const MAIN_ROOT = join(__dirname, '..', '..', '..', '..')
+const SRC_ROOT = join(__dirname, '..', '..', '..', '..', '..')
+const NODE_ROOTS = ['main', 'agent', 'data', 'node'].map((dir) => join(SRC_ROOT, dir))
 const ALLOWED = 'infra/net/pop3-socket.ts'
 const PORT_ALLOCATOR = 'infra/net/loopback-port.ts'
 const NATIVE_MODULES = new Set(['net', 'tls', 'node:net', 'node:tls'])
@@ -14,67 +15,70 @@ afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
 })
 
-function nativeOffenders(root: string): string[] {
-  return sourceFiles(root)
-    .filter((file) => {
-      if (toPosix(relative(root, file)) === ALLOWED) return false
-      const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest)
-      let found = false
-      const native = (node: ts.Node | undefined): boolean =>
-        !!node &&
-        ts.isStringLiteralLike(node) &&
-        NATIVE_MODULES.has(node.text) &&
-        !(
-          toPosix(relative(root, file)) === PORT_ALLOCATOR &&
-          (node.text === 'net' || node.text === 'node:net')
-        )
-      const visit = (node: ts.Node): void => {
-        if (ts.isImportDeclaration(node) && native(node.moduleSpecifier)) {
-          const clause = node.importClause
-          const bindings = clause?.namedBindings
-          const typeOnly =
-            clause?.isTypeOnly ||
-            (!clause?.name &&
-              bindings &&
-              ts.isNamedImports(bindings) &&
-              bindings.elements.length > 0 &&
-              bindings.elements.every((item) => item.isTypeOnly))
-          if (!typeOnly) found = true
-        } else if (ts.isExportDeclaration(node) && native(node.moduleSpecifier)) {
-          const clause = node.exportClause
-          const typeOnly =
-            node.isTypeOnly ||
-            (clause &&
-              ts.isNamedExports(clause) &&
-              clause.elements.length > 0 &&
-              clause.elements.every((item) => item.isTypeOnly))
-          if (!typeOnly) found = true
-        } else if (
-          ts.isImportEqualsDeclaration(node) &&
-          !node.isTypeOnly &&
-          ts.isExternalModuleReference(node.moduleReference) &&
-          native(node.moduleReference.expression)
-        ) {
-          found = true
-        } else if (
-          ts.isCallExpression(node) &&
-          native(node.arguments[0]) &&
-          (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
-            (ts.isIdentifier(node.expression) && node.expression.text === 'require'))
-        ) {
-          found = true
+function nativeOffenders(input: string | readonly string[]): string[] {
+  const dirs = typeof input === 'string' ? [input] : input
+  return dirs.flatMap((root) =>
+    sourceFiles(root)
+      .filter((file) => {
+        if (toPosix(relative(root, file)) === ALLOWED) return false
+        const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest)
+        let found = false
+        const native = (node: ts.Node | undefined): boolean =>
+          !!node &&
+          ts.isStringLiteralLike(node) &&
+          NATIVE_MODULES.has(node.text) &&
+          !(
+            toPosix(relative(root, file)) === PORT_ALLOCATOR &&
+            (node.text === 'net' || node.text === 'node:net')
+          )
+        const visit = (node: ts.Node): void => {
+          if (ts.isImportDeclaration(node) && native(node.moduleSpecifier)) {
+            const clause = node.importClause
+            const bindings = clause?.namedBindings
+            const typeOnly =
+              clause?.isTypeOnly ||
+              (!clause?.name &&
+                bindings &&
+                ts.isNamedImports(bindings) &&
+                bindings.elements.length > 0 &&
+                bindings.elements.every((item) => item.isTypeOnly))
+            if (!typeOnly) found = true
+          } else if (ts.isExportDeclaration(node) && native(node.moduleSpecifier)) {
+            const clause = node.exportClause
+            const typeOnly =
+              node.isTypeOnly ||
+              (clause &&
+                ts.isNamedExports(clause) &&
+                clause.elements.length > 0 &&
+                clause.elements.every((item) => item.isTypeOnly))
+            if (!typeOnly) found = true
+          } else if (
+            ts.isImportEqualsDeclaration(node) &&
+            !node.isTypeOnly &&
+            ts.isExternalModuleReference(node.moduleReference) &&
+            native(node.moduleReference.expression)
+          ) {
+            found = true
+          } else if (
+            ts.isCallExpression(node) &&
+            native(node.arguments[0]) &&
+            (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+              (ts.isIdentifier(node.expression) && node.expression.text === 'require'))
+          ) {
+            found = true
+          }
+          ts.forEachChild(node, visit)
         }
-        ts.forEachChild(node, visit)
-      }
-      visit(source)
-      return found
-    })
-    .map((file) => toPosix(relative(root, file)))
+        visit(source)
+        return found
+      })
+      .map((file) => toPosix(relative(root, file)))
+  )
 }
 
 describe('POP3 native boundary', () => {
   it('native transports stay inside their exact infra socket or port-allocation boundaries', () => {
-    const offenders = nativeOffenders(MAIN_ROOT)
+    const offenders = nativeOffenders(NODE_ROOTS)
     expect(offenders).toEqual([])
   })
 
@@ -123,13 +127,13 @@ describe('POP3 native boundary', () => {
   })
 
   it('the allowed boundary contains both native transports', () => {
-    const source = readFileSync(join(MAIN_ROOT, 'infra/net/pop3-socket.ts'), 'utf8')
+    const source = readFileSync(join(SRC_ROOT, 'data', 'infra/net/pop3-socket.ts'), 'utf8')
     expect(source).toMatch(/node:net/)
     expect(source).toMatch(/node:tls/)
   })
 
   it('the protocol allowlist never admits DELE', () => {
-    const source = readFileSync(join(MAIN_ROOT, 'infra/net/pop3-session.ts'), 'utf8')
+    const source = readFileSync(join(SRC_ROOT, 'data', 'infra/net/pop3-session.ts'), 'utf8')
     const declaration = source.match(/const ALLOWED_COMMANDS = new Set\(\[([^\]]+)\]\)/)?.[1]
     expect(declaration).toBeDefined()
     expect(declaration).not.toMatch(/['"]DELE['"]/)

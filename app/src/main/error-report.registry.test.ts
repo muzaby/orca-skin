@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
@@ -172,8 +173,13 @@ const sites = [
     method: 'reportError'
   }
 ]
-const root = fileURLToPath(new URL('./', import.meta.url))
-const read = (file: string): string => readFileSync(root + file, 'utf8')
+const srcRoot = fileURLToPath(new URL('../', import.meta.url))
+const NODE_ROOTS = ['main', 'agent', 'data', 'node'].map((dir) => join(srcRoot, dir))
+const read = (file: string): string => {
+  const match = NODE_ROOTS.map((dir) => join(dir, file)).find((path) => existsSync(path))
+  if (!match) throw new Error(`missing file: ${file}`)
+  return readFileSync(match, 'utf8')
+}
 // Preserve each call's slot, including same-title siblings whose events could be swapped.
 const slots: Record<string, number> = {
   M1: 0,
@@ -210,10 +216,14 @@ function matchingCalls(site: (typeof sites)[number], text: string): ReturnType<t
   )
 }
 function publishingFiles(extra?: [string, string]): string[] {
-  const files = productionFiles(root).filter((file) => file !== 'infra/error-report/index.ts')
-  const result = files.filter(
-    (file) => calls(sourceTree(read(file)), 'publishErrorReport').length > 0
+  const files = NODE_ROOTS.flatMap((dir) =>
+    productionFiles(dir)
+      .filter((file) => file !== 'infra/error-report/index.ts')
+      .map((file) => ({ dir, file }))
   )
+  const result = files
+    .filter(({ dir, file }) => calls(sourceTree(readFileSync(join(dir, file), 'utf8')), 'publishErrorReport').length > 0)
+    .map(({ file }) => file)
   if (extra && calls(sourceTree(extra[1]), 'publishErrorReport').length) result.push(extra[0])
   return result.sort()
 }

@@ -189,81 +189,81 @@ export function analyze(relPath, source) {
  */
 export const SEMANTIC_DELAYS = [
   {
-    file: 'main/adapters/opencode/v1/adapter.persistent.test.ts',
+    file: 'agent/adapters/opencode/v1/adapter.persistent.test.ts',
     value: '2700',
     count: 1,
     reason: 'SDK transport 의 실제 AbortSignal.timeout(2.5s) 을 넘겨야 하는 대기'
   },
   {
-    file: 'main/features/plugins/mail/sync-manager.test.ts',
+    file: 'data/features/plugins/mail/sync-manager.test.ts',
     value: '25_000',
     count: 1,
     reason: '가짜 타이머 아래의 느린 서버 응답 자극 — 명령 타임아웃보다 늦어야 한다'
   },
   {
-    file: 'main/adapters/opencode/v1/adapter.test.ts',
+    file: 'agent/adapters/opencode/v1/adapter.test.ts',
     value: '5_001',
     count: 1,
     reason: 'vi.setSystemTime 으로 신선도 만료 직후를 만든다'
   },
   {
-    file: 'main/adapters/opencode/v1/adapter.test.ts',
+    file: 'agent/adapters/opencode/v1/adapter.test.ts',
     value: '5000',
     count: 1,
     reason: 'vi.setSystemTime 으로 신선도 만료 경계를 만든다'
   },
   {
-    file: 'main/infra/git/git-snapshot.test.ts',
+    file: 'agent/infra/git/git-snapshot.test.ts',
     value: '60_000',
     count: 1,
     reason: '미래 시각 데이터(bornAt) — 대기가 아니다'
   },
   {
-    file: 'main/app/chat-turn/background.monitor.test.ts',
+    file: 'agent/app/chat-turn/background.monitor.test.ts',
     value: '5000',
     count: 2,
     reason: 'Monitor 도구 입력·출력 데이터 — production 은 이 값으로 타이머를 걸지 않는다'
   },
   {
-    file: 'main/app/chat-turn/background.monitor.test.ts',
+    file: 'agent/app/chat-turn/background.monitor.test.ts',
     value: '9000',
     count: 2,
     reason: '같은 데이터 + 가짜 타이머로 요청 마감 경과를 만드는 값(advanceTimersByTimeAsync(9001))'
   },
   {
-    file: 'main/app/handlers/engine.opencode.integration.test.ts',
+    file: 'agent/app/handlers/engine.opencode.integration.test.ts',
     value: '8000',
     count: 1,
     reason: 'OpenCode provider 설정 문서의 데이터 — 왕복 보존을 시험한다, 대기가 아니다'
   },
   {
-    file: 'main/features/approvals/broker.test.ts',
+    file: 'agent/features/approvals/broker.test.ts',
     value: '1000',
     count: 3,
     reason: '가짜 타이머 아래 승인 만료 계약값 — advanceTimersByTime 과 짝이다'
   },
   {
-    file: 'main/features/plugins/mail/sync-manager.test.ts',
+    file: 'data/features/plugins/mail/sync-manager.test.ts',
     value: '15_000',
     count: 1,
     reason: '가짜 타이머 아래 연결 시간 초과 계약값(파일 전체 useFakeTimers)'
   },
   {
-    file: 'main/features/plugins/mail/sync-manager.test.ts',
+    file: 'data/features/plugins/mail/sync-manager.test.ts',
     value: '30_000',
     count: 1,
     reason:
       "가짜 타이머 아래 명령 시간 초과 계약값 — 'slow' 응답(25_000)은 이보다 짧고 'command-timeout' 은 이것을 넘긴다"
   },
   {
-    file: 'main/infra/shell/shell-runner.test.ts',
+    file: 'node/infra/shell/shell-runner.test.ts',
     value: '600_000',
     count: 1,
     reason:
       '가짜 타이머 아래 shell 제한 시간 계약값 — advanceTimersByTimeAsync 로 그 경계 앞뒤를 본다'
   },
   {
-    file: 'main/infra/test-environment.test.ts',
+    file: 'node/infra/test-environment.test.ts',
     value: '1_500',
     count: 1,
     reason: 'vi.waitFor 가 vitest 기본 1초보다 오래 재시도함을 보이는 하한 — 마감이 아니다'
@@ -288,43 +288,43 @@ export const SEMANTIC_DELAYS = [
   },
   // ΔV2 — now 식 바인딩 해석과 `+=` 형태가 새로 센 자리. 전부 가짜·주입 시계와 데이터다.
   {
-    file: 'main/adapters/opencode/v1/discovery-cache.poll-race.test.ts',
+    file: 'node/adapters/opencode/v1/discovery-cache.poll-race.test.ts',
     value: '1001',
     count: 9,
     reason: '`Date.now` mock 시계(now)를 캐시 신선도 1초 너머로 진행하는 값 — 실시간 대기가 아니다'
   },
   {
-    file: 'main/adapters/opencode/v1/discovery-cache.poll-race.test.ts',
+    file: 'node/adapters/opencode/v1/discovery-cache.poll-race.test.ts',
     value: '5000',
     count: 1,
     reason: '`utimes` 로 쓰는 파일 mtime 데이터 — 대기가 아니다'
   },
   {
-    file: 'main/adapters/opencode/v1/discovery-cache.test.ts',
+    file: 'node/adapters/opencode/v1/discovery-cache.test.ts',
     value: '1001',
     count: 1,
     reason: '`Date.now` mock 시계 진행(캐시 만료)'
   },
   {
-    file: 'main/app/deployment/mail.integration.test.ts',
+    file: 'data/app/deployment/mail.integration.test.ts',
     value: '299_000',
     count: 2,
     reason: '동기화 관리자에 주입한 시계(`now: () => now`)를 신선도 5분 직전까지 진행'
   },
   {
-    file: 'main/app/deployment/mail.integration.test.ts',
+    file: 'data/app/deployment/mail.integration.test.ts',
     value: '2_000',
     count: 1,
     reason: '같은 주입 시계로 신선도 5분 경계를 넘긴다'
   },
   {
-    file: 'main/app/deployment/mail.integration.test.ts',
+    file: 'data/app/deployment/mail.integration.test.ts',
     value: '301_000',
     count: 6,
     reason: '같은 주입 시계로 신선도 5분을 넘긴다'
   },
   {
-    file: 'main/app/deployment/mail.integration.test.ts',
+    file: 'data/app/deployment/mail.integration.test.ts',
     value: '15 * 86400_000',
     count: 1,
     reason: '같은 주입 시계로 보존 기간 경계를 넘긴다'
@@ -789,7 +789,7 @@ export function listTestFiles(dir, base = dir, pattern = TEST_FILE) {
 /** (F)(H′) 대상 — `*.test.ts` · `*.testfixture.ts` · `*.testfixture.tsx`. */
 export const listBudgetFiles = (dir) => listTestFiles(dir, dir, BUDGET_FILE)
 
-const FIXTURE_PATH = 'main/infra/git/temp-repo.testfixture.ts'
+const FIXTURE_PATH = 'agent/infra/git/temp-repo.testfixture.ts'
 
 export function runCli(
   appDir = process.cwd(),

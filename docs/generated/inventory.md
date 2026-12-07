@@ -13,11 +13,11 @@
 | IPC 채널 | **126** | `app/src/shared/ipc.ts` |
 | IPC 도메인 | **29** | `app/src/shared/ipc.ts` |
 | NormalizedEvent variant | **29** | `app/src/shared/ipc.ts` |
-| settings 키 | **27** | `app/src/shared/protocol.ts` |
-| main 수직 슬라이스 | **16** | `app/src/main/features/` |
-| main contracts 모듈 | **6** | `app/src/main/contracts/` |
-| IPC 핸들러 | **24** | `app/src/main/app/handlers/` |
-| DB 마이그레이션 | **40** | `app/src/main/infra/db/migrations/` |
+| settings 키 | **27** | `app/src/node/shared/protocol.ts` |
+| main 수직 슬라이스 | **16** | `app/src/{main,agent,data,node}/features/` |
+| main contracts 모듈 | **6** | `app/src/{main,agent,data,node}/contracts/` |
+| IPC 핸들러 | **24** | `app/src/{main,agent,data,node}/app/handlers/` |
+| DB 마이그레이션 | **40** | `app/src/data/infra/db/migrations/` |
 | renderer feature | **14** | `app/src/renderer/src/features/` |
 
 ## 내역

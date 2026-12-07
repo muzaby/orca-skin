@@ -12,7 +12,7 @@ const trip = (): Promise<unknown> =>
 it('직접 구성 고장 입력', async () => {
   if (process.env.ORCINUS_ORCA_GIT_GUARD_PROBE_MODE === 'allowance')
     IO_GIT_ALLOWED.push({
-      file: 'src/main/infra/io-git-guard.probe.testfixture.ts',
+      file: 'src/node/infra/io-git-guard.probe.testfixture.ts',
       subcommand: 'init',
       count: 1,
       reason: '이 자식에서만 쓰는 고장 입력: 실제 0회와 허용 1회의 불일치'

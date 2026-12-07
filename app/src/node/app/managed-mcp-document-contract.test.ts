@@ -17,6 +17,10 @@ it('matches deployment recipes and secret boundaries', () => {
   expect(blocks).toHaveLength(1)
   const virtual = join(
     dirname(fileURLToPath(import.meta.url)),
+    '..',
+    '..',
+    'data',
+    'app',
     'deployment',
     'document-recipe.testfixture.ts'
   )
@@ -43,7 +47,7 @@ ${recipe}`
       canonical(path) === canonical(virtual)
         ? ts.createSourceFile(path, content, languageVersion, true)
         : read(path, languageVersion, onError, createNew)
-    const program = ts.createProgram([virtual, resolve('src/main/env.d.ts')], options, host)
+    const program = ts.createProgram([virtual, resolve('src/node/env.d.ts')], options, host)
     expect(program.getSourceFile(virtual)).toBeDefined()
     return ts
       .getPreEmitDiagnostics(program)
