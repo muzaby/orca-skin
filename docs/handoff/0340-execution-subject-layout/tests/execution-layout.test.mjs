@@ -25,6 +25,7 @@ const NODE_SIDE = new Set(SUBJECT_ROOTS)
 const WEB = new Set(['renderer', 'preload'])
 const TEST = /\.(test|testfixture|testlib|testHarness)\.[cm]?[jt]sx?$/
 const SOURCE = /\.(ts|tsx|mts)$/
+const MOCKS = new Set(['mock', 'doMock', 'unmock', 'doUnmock', 'importActual', 'importMock'])
 /** 미도달 등록의 종류 → 위치 (P4). */
 const KIND_SUBJECT = { 'fork-extension': 'data', tooling: 'node' }
 
@@ -57,7 +58,7 @@ function join2(a, b) {
 }
 
 /**
- * 모듈 참조 — 정적 import · export-from · import-equals · 동적 `import()` · `require()` ·
+ * 모듈 참조 — 정적 import · export-from · import-equals · 동적 `import()` · `require()` · `vi.mock` 류 ·
  * 타입 위치 `import('…')` · `new URL(상대, import.meta.url)`. 지정자가 리터럴이 아니면 `spec: null`.
  */
 function referencesOf(file, text) {
@@ -91,9 +92,18 @@ function referencesOf(file, text) {
     ) {
       add(node.moduleReference.expression, node.isTypeOnly)
     } else if (ts.isCallExpression(node)) {
-      const isImport = node.expression.kind === ts.SyntaxKind.ImportKeyword
-      const isRequire = ts.isIdentifier(node.expression) && node.expression.text === 'require'
-      if (isImport || isRequire) add(node.arguments[0], false)
+      const callee = node.expression
+      const isImport = callee.kind === ts.SyntaxKind.ImportKeyword
+      const isRequire = ts.isIdentifier(callee) && callee.text === 'require'
+      const isViMock =
+        ts.isPropertyAccessExpression(callee) &&
+        ts.isIdentifier(callee.expression) &&
+        callee.expression.text === 'vi' &&
+        MOCKS.has(callee.name.text) &&
+        callee.arguments === undefined &&
+        node.arguments[0] &&
+        ts.isStringLiteralLike(node.arguments[0])
+      if (isImport || isRequire || isViMock) add(node.arguments[0], false)
     } else if (ts.isImportTypeNode(node)) {
       const arg = node.argument
       if (ts.isLiteralTypeNode(arg)) add(arg.literal, true)
@@ -125,8 +135,9 @@ function resolve(from, spec) {
   if (query >= 0) return isFile(base) ? { asset: base } : { missing: base }
   if (isFile(base))
     return SOURCE.test(base) && !base.endsWith('.d.ts') ? { file: base } : { asset: base }
-  for (const ext of ['.ts', '.tsx', '.mts']) if (isFile(base + ext)) return { file: base + ext }
-  for (const index of ['/index.ts', '/index.tsx'])
+  for (const ext of ['.ts', '.tsx', '.mts', '.js', '.mjs'])
+    if (isFile(base + ext)) return { file: base + ext }
+  for (const index of ['/index.ts', '/index.tsx', '/index.js'])
     if (isFile(base + index)) return { file: base + index }
   if (isFile(`${base}.d.ts`)) return { asset: `${base}.d.ts` }
   return { missing: base }
@@ -263,9 +274,22 @@ function census(registry) {
     .filter((f) => !WEB.has(rootOf(f)) && subject.has(f) && subject.get(f) !== rootOf(f))
     .map((f) => `${f} → ${subject.get(f)}`)
 
-  // Q1~Q3 — 시험 지원 파일의 자리.
+  // Q1~Q3 — 시험 지원 파일의 자리와 상대·vi.mock 참조 해석.
   const testsMisplaced = []
-  for (const t of sources.filter((f) => TEST.test(f) && familyOf(f))) {
+  const unresolvedTests = []
+  for (const t of sources.filter((f) => TEST.test(f))) {
+    const refs = referencesOf(t, texts.get(t))
+    const webTest = WEB.has(rootOf(t))
+    for (const ref of refs) {
+      if (!ref.spec || !ref.spec.startsWith('.')) continue
+      const query = ref.spec.indexOf('?')
+      const bare = query >= 0 ? ref.spec.slice(0, query) : ref.spec
+      const base = posix.normalize(posix.join(posix.dirname(t), bare))
+      if (webTest && base.startsWith('src/renderer/')) continue
+      const res = resolve(t, ref.spec)
+      if (res.missing && !existsSync(join(APP, base))) unresolvedTests.push(`${t}: ${ref.spec}`)
+    }
+    if (!familyOf(t)) continue
     const [family, rest] = familyOf(t)
     const restDir = posix.dirname(rest)
     const parts = posix.basename(t).replace(TEST, '').split('.')
@@ -285,7 +309,7 @@ function census(registry) {
     if (expected === null) {
       const dir = posix.dirname(t)
       if (prod.some((f) => posix.dirname(f) === dir)) continue
-      const roots = referencesOf(t, texts.get(t))
+      const roots = refs
         .map((ref) => (ref.spec === null ? null : resolve(t, ref.spec)))
         .filter((res) => res?.file && prodSet.has(res.file))
         .map((res) => rootOf(res.file))
@@ -296,7 +320,16 @@ function census(registry) {
     }
     if (rootOf(t) !== expected) testsMisplaced.push(`${t} → ${expected}`)
   }
-  return { prod, subject, misplaced, unregistered, badRegistry, unresolved, testsMisplaced }
+  return {
+    prod,
+    subject,
+    misplaced,
+    unregistered,
+    badRegistry,
+    unresolved,
+    testsMisplaced,
+    unresolvedTests
+  }
 }
 
 let result
@@ -334,8 +367,9 @@ describe('AT-01 실행 주체 배치', () => {
     assert.deepEqual(result.unresolved, [])
   })
 
-  it('시험 지원 파일은 대상 프로덕션 파일 · 이웃 · 참조 대상의 실행 주체 자리에 있다', () => {
+  it('시험 지원 파일은 대상 프로덕션 파일 · 이웃 · 참조 대상의 실행 주체 자리에 있고 상대·mock 참조가 풀린다', () => {
     assert.deepEqual(result.testsMisplaced, [])
+    assert.deepEqual(result.unresolvedTests, [])
   })
 
   it('실행 주체마다 작업 가이드가 있고 CLAUDE.md 는 AGENTS.md 를 가져오는 한 줄이다', () => {

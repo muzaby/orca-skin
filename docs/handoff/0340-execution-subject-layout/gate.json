@@ -105,7 +105,21 @@
         "src/node/shared/protocol.send.test.ts",
         "src/main/product-identity.test.ts",
         "src/renderer/src/features/chat/harnesses/common/rightpanel/diffOpenFile.test.ts",
-        "src/renderer/src/features/chat/harnesses/common/rightpanel/diffSyncState.render.test.ts"
+        "src/renderer/src/features/chat/harnesses/common/rightpanel/diffSyncState.render.test.ts",
+        "src/node/shared/git-diff-schema.test.ts",
+        "src/node/app/host-assemblies.order.test.ts",
+        "src/node/app/builtin-resources.test.ts",
+        "src/data/app/daily-gate.wiring.test.ts",
+        "src/node/app/deployment/deployment-wiring.test.ts",
+        "src/node/app/deployment/login-free-deployment.test.ts",
+        "src/node/app/deployment/opencode-connection-deployment.test.ts",
+        "src/main/error-report.registry.test.ts",
+        "src/main/app/worktree-root-wiring.test.ts",
+        "src/node/app/no-stray-auth-subscribe.test.ts",
+        "src/node/infra/net/no-node-fetch.test.ts",
+        "src/main/infra/browser-window-devtools.test.ts",
+        "src/data/features/plugins/mail/pop3/native-boundary.test.ts",
+        "src/agent/features/worktrees/ipc-integration.test.ts"
       ],
       "task": "T2"
     },
@@ -275,8 +289,8 @@
     {
       "id": "R12",
       "file": "scripts/ui-thread-rules.mjs",
-      "old": "hosts: ['agent']",
-      "new": "hosts: []",
+      "old": "names: ['electron-store'], hosts: ['agent']",
+      "new": "names: ['electron-store'], hosts: []",
       "oracleCommand": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
       "reason": "패키지 금지 electron-store — 에이전트 호스트 칸(AC6·AC8)",
       "task": "T1"
@@ -398,6 +412,46 @@
       "oracleCommand": "node --test --test-timeout=30000 scripts/execution-layout.test.mjs",
       "reason": "미도달 등록 종류 — 종류가 자리를 정한다(P4 · AC2)",
       "task": "T2"
+    },
+    {
+      "id": "S1",
+      "file": "src/agent/app/agent-host/entry.ts",
+      "old": "",
+      "new": "void fetch('https://example.invalid')",
+      "mode": "append",
+      "oracle": ["src/node/infra/net/no-node-fetch.test.ts"],
+      "reason": "전역 fetch 금지 위생 가드가 자기 디렉토리(node) 밖 형제 주체(agent)도 스캔한다(D-002·D-018 · AC12)",
+      "task": "T2"
+    },
+    {
+      "id": "S2",
+      "file": "src/node/app/host-runtime.ts",
+      "old": "",
+      "new": "declare const BrowserWindow: new (o: object) => unknown\nvoid new BrowserWindow({})",
+      "mode": "append",
+      "oracle": ["src/main/infra/browser-window-devtools.test.ts"],
+      "reason": "창 생성자 보안 베이스라인 가드가 자기 디렉토리(main) 밖 형제 주체(node)도 스캔한다(D-002·D-018 · AC12)",
+      "task": "T2"
+    },
+    {
+      "id": "S3",
+      "file": "src/node/app/host-runtime.ts",
+      "old": "",
+      "new": "import 'node:tls'",
+      "mode": "append",
+      "oracle": ["src/data/features/plugins/mail/pop3/native-boundary.test.ts"],
+      "reason": "네이티브 소켓 경계 가드가 자기 디렉토리(data) 밖 형제 주체(node)도 스캔한다(D-002·D-018 · AC12)",
+      "task": "T2"
+    },
+    {
+      "id": "S4",
+      "file": "src/data/features/history/reader.ts",
+      "old": "",
+      "new": "import 'node:child_process'",
+      "mode": "append",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run src/agent/features/worktrees/ipc-integration.test.ts -t \"\\uC5B4\\uB514\\uC5D0\\uC11C\\uB3C4\"",
+      "reason": "feature git 프로세스 직접 기동 금지 가드가 자기 디렉토리(agent) 밖 형제 주체(data/features)도 스캔한다(D-002·D-018 · AC12)",
+      "task": "T2"
     }
   ],
   "equivalents": [],
@@ -410,7 +464,7 @@
     {
       "id": "T2",
       "title": "이동 — git mv · 경로 갱신 · 미도달 등록 · 회귀 시험",
-      "budgetSeconds": 180
+      "budgetSeconds": 240
     },
     {
       "id": "T3",
