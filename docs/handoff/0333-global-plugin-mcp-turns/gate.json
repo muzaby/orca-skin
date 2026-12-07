@@ -6,7 +6,7 @@
   "protectedTests": [
     {
       "source": "docs/handoff/0333-global-plugin-mcp-turns/tests/claude-input.cli.integration.test.ts",
-      "target": "app/src/node/app/claude-input.cli.integration.test.ts"
+      "target": "app/src/agent/app/claude-input.cli.integration.test.ts"
     }
   ],
   "pairs": [
@@ -46,7 +46,7 @@
       "id": "R1-AT1-claude",
       "level": "AT",
       "tests": [
-        "src/node/app/claude-input.cli.integration.test.ts"
+        "src/agent/app/claude-input.cli.integration.test.ts"
       ],
       "task": "T1"
     }
