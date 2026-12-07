@@ -1,4 +1,4 @@
-// 실행 위치·경로 규칙의 정본 (handoff 0324 D-008·D-028).
+// 실행 위치·경로 규칙의 정본 (handoff 0324 D-008·D-028 · 0340 D-006·D-007).
 //
 // 판정(`check-ui-thread.mjs`)과 실패 메시지가 이 표 하나를 본다. 같은 표가
 // `docs/arch/execution-model.md` 의 경로 표에 있고, 가드가 두 표의 규칙 id 를 대조한다 —
@@ -28,25 +28,25 @@ export const RULES = {
   },
   d: {
     title: '`ipcMain` 직접 등록',
-    ask: '`src/main/infra/ipc/handle.ts`',
+    ask: '`src/node/infra/ipc/handle.ts`',
     route:
       '`handle` · `handlePlain` · `on` (`ipcMain` 은 `infra/ipc/electron-transport.ts` 와 셸의 호스트 포트 채널 `app/shell/electron-hosts.ts` 만)'
   },
   e: {
-    title: '프로세스별 import 경계 (셸 · 에이전트 호스트 · 데이터 호스트)',
-    ask: '그 일을 소유한 호스트',
+    title: '실행 주체 import 경계 (구역 규칙)',
+    ask: '그 일을 소유한 실행 주체',
     route:
       '셸: 수명 이벤트 → `LifecycleState` · 에이전트: 피어 링크(`data.query`·`data.write`) · 데이터: 피어 링크(`agent.call`)'
   },
   f: {
     title: '호스트의 Electron 값 import · `worker_threads`',
     ask: 'main(셸)',
-    route: '셸 서비스 클라이언트(`src/main/app/host-shell-client.ts` — 두 호스트가 같이 쓴다)'
+    route: '셸 서비스 클라이언트(`src/node/app/host-shell-client.ts` — 두 호스트가 같이 쓴다)'
   },
   g: {
     title: '창 통지 API',
     ask: 'renderer',
-    route: '`src/main/infra/ipc/send.ts` 의 통지 함수'
+    route: '`src/node/infra/ipc/send.ts` 의 통지 함수'
   },
   h: {
     title: '`window.oo` · `window.ooBridge` 접근',
@@ -75,15 +75,245 @@ export const RULES = {
     title: '영속 파일(`electron-store`)',
     ask: '데이터 호스트의 세 스토어(창 상태는 셸의 `ShellState`)',
     route: '주입받은 `userData` 를 `cwd` 로 — `new Store({ …, cwd })`'
+  },
+  m: {
+    title: '실행 주체 배치',
+    ask: '배치 규칙(값으로 닿는 호스트의 결합)',
+    route: '`src/<주체>/` — 닿지 않는 파일은 `ALLOWED.m.unreached` 에 등록'
   }
 }
 
 export const RULE_IDS = Object.keys(RULES)
 
+// ── 실행 주체 구역·결합·배치 순수 판정 (TS·fs 없음, handoff 0340 D-014) ────────────────
+export const NODE_SIDE = ['main', 'agent', 'data', 'node']
+const KIND_SUBJECT = { 'fork-extension': 'data', tooling: 'node' }
+const mixedSubject = (a, b) => (NODE_SIDE.includes(a) && NODE_SIDE.includes(b) ? 'node' : 'shared')
+export const joinSubject = (a, b) => (!a ? b : !b ? a : a === b ? a : mixedSubject(a, b))
+
+const WEB_SIDE = ['renderer', 'preload']
+const packageMatches = (spec, name) => spec === name || spec.startsWith(`${name}/`)
+
+function rootOf(file) {
+  const m = /^src\/(main|agent|data|node|shared)\//.exec(file)
+  if (m) return m[1]
+  if (file.startsWith('src/renderer/')) return 'renderer'
+  if (file.startsWith('src/preload/')) return 'preload'
+  return null
+}
+
+function restOf(file) {
+  const m = /^src\/(?:main|agent|data|node)\/(.*)$/.exec(file)
+  return m ? m[1] : null
+}
+
+export function zoneOf(file, e = ALLOWED.e) {
+  const root = rootOf(file)
+  const zone = new Set(
+    root === 'shared'
+      ? ['main', 'agent', 'data', 'renderer', 'preload']
+      : root === 'node'
+        ? ['main', 'agent', 'data']
+        : root
+          ? [root]
+          : []
+  )
+  const rest = restOf(file)
+  if (rest === null) return zone
+  for (const rule of e.zones) {
+    const dirHit = rule.dirs?.some((dir) => rest.startsWith(dir)) && !rule.except?.includes(rest)
+    const fileHit = rule.files?.includes(rest)
+    if (dirHit || fileHit) for (const host of rule.hosts) zone.delete(host)
+  }
+  if (root === 'node' && rest.startsWith('app/') && !e.shellUsable.includes(file)) {
+    zone.delete('main')
+  }
+  return zone
+}
+
+export function judgeExecution({ files, importsOf, resolve, exists, allowed = ALLOWED }) {
+  const e = allowed.e
+  const unreachedReg = allowed.m.unreached
+  const violations = []
+  const findings = []
+  const fail = (rule, file, line, detail) => {
+    violations.push({ rule, file, line, detail })
+    findings.push({ rule, file, line, detail, ok: false })
+  }
+
+  for (const [host, entry] of Object.entries(e.entries)) {
+    if (!exists(entry)) fail('e', entry, 0, `${host} 진입점 파일이 없다`)
+  }
+
+  const prod = files.filter((f) => rootOf(f) !== null)
+  const prodSet = new Set(prod)
+  const edges = new Map()
+
+  for (const file of prod) {
+    const web = WEB_SIDE.includes(rootOf(file))
+    const zFrom = zoneOf(file, e)
+    const rest = restOf(file)
+    const list = []
+    for (const imp of importsOf(file)) {
+      if (imp.specifier === null) {
+        if (!web) fail('e', file, imp.line, '지정자가 문자열 리터럴이 아닌 import — 판정할 수 없다')
+        continue
+      }
+      const target = resolve(file, imp.specifier)
+      if (target.unresolved) {
+        if (!web) fail('e', file, imp.line, `\`${imp.specifier}\` 를 파일로 풀 수 없다`)
+        continue
+      }
+      if (target.package) {
+        if (!imp.typeOnly) {
+          for (const rule of e.packages) {
+            if (!rule.names.some((name) => packageMatches(target.package, name))) continue
+            for (const host of rule.hosts) {
+              if (!zFrom.has(host)) continue
+              if (rule.allow?.[host]?.includes(rest)) continue
+              fail('e', file, imp.line, `구역(${host})에서 금지 패키지 \`${target.package}\` import`)
+            }
+          }
+        }
+        continue
+      }
+      if (prodSet.has(target.file)) {
+        list.push({ to: target.file, typeOnly: imp.typeOnly })
+        if (!web && !imp.typeOnly) {
+          const zTo = zoneOf(target.file, e)
+          const outside = [...zFrom].filter((host) => !zTo.has(host))
+          if (outside.length > 0) {
+            fail(
+              'e',
+              file,
+              imp.line,
+              `구역(${outside.join('·')})이 대상 \`${target.file}\` 구역 밖이다`
+            )
+          }
+        }
+      }
+    }
+    edges.set(file, list)
+  }
+
+  // (m) P1 — 진입점에서 값 참조로 닿는 실행 주체.
+  const reach = {}
+  for (const [host, entry] of Object.entries(e.entries)) {
+    const seen = new Set()
+    const stack = prodSet.has(entry) ? [entry] : []
+    while (stack.length > 0) {
+      const f = stack.pop()
+      if (seen.has(f)) continue
+      seen.add(f)
+      for (const edge of edges.get(f)) if (!edge.typeOnly) stack.push(edge.to)
+    }
+    reach[host] = seen
+  }
+
+  const importers = new Map(prod.map((f) => [f, []]))
+  for (const f of prod) {
+    for (const edge of edges.get(f)) importers.get(edge.to).push({ from: f, typeOnly: edge.typeOnly })
+  }
+
+  const place = (assigned) => {
+    const subject = new Map()
+    for (const f of prod) {
+      const root = rootOf(f)
+      if (WEB_SIDE.includes(root)) {
+        subject.set(f, root)
+        continue
+      }
+      let base = null
+      for (const host of Object.keys(e.entries)) {
+        if (reach[host].has(f)) base = joinSubject(base, host)
+      }
+      if (base && importers.get(f).some((i) => WEB_SIDE.includes(rootOf(i.from)))) {
+        base = joinSubject(base, 'shared')
+      }
+      if (assigned.has(f)) base = assigned.get(f)
+      if (base) subject.set(f, base)
+    }
+    // P3 — 값 참조를 따라 결합을 내린다.
+    for (let changed = true; changed; ) {
+      changed = false
+      for (const f of prod) {
+        const from = subject.get(f)
+        for (const edge of edges.get(f)) {
+          if (edge.typeOnly || WEB_SIDE.includes(rootOf(edge.to))) continue
+          const before = subject.get(edge.to)
+          const next = joinSubject(from, before)
+          if (next !== before) {
+            subject.set(edge.to, next)
+            changed = true
+          }
+        }
+      }
+    }
+    // P5 — 값으로 닿지 않는 파일은 참조하는 파일들의 결합.
+    const typed = new Map()
+    for (let changed = true; changed; ) {
+      changed = false
+      for (const f of prod) {
+        if (subject.has(f)) continue
+        let next = typed.get(f)
+        for (const i of importers.get(f)) {
+          const v = subject.get(i.from) ?? typed.get(i.from)
+          if (v) next = joinSubject(next, v)
+        }
+        if (next !== typed.get(f)) {
+          typed.set(f, next)
+          changed = true
+        }
+      }
+    }
+    for (const [f, v] of typed) subject.set(f, v)
+    return subject
+  }
+
+  // P4 — 미도달 파일은 등록한 종류로만 자리를 얻는다.
+  const free = place(new Map())
+  const unreachedSet = new Set(prod.filter((f) => !free.has(f)))
+  const assigned = new Map()
+  for (const entry of unreachedReg) {
+    if (!unreachedSet.has(entry.file)) {
+      fail('m', entry.file, 0, '미도달 표의 항목이 미도달 파일이 아니다(닿거나 없는 파일)')
+      continue
+    }
+    const kindSubject = KIND_SUBJECT[entry.kind]
+    if (!kindSubject) {
+      fail('m', entry.file, 0, `알 수 없는 미도달 등록 종류: ${entry.kind}`)
+      continue
+    }
+    if (typeof entry.reason !== 'string' || entry.reason.trim() === '') {
+      fail('m', entry.file, 0, '미도달 등록에 reason 이 비어 있다')
+      continue
+    }
+    assigned.set(entry.file, kindSubject)
+  }
+  for (const f of unreachedSet) {
+    if (!assigned.has(f)) {
+      fail('m', f, 0, '진입점에서 닿지 않고 ALLOWED.m.unreached 에 등록되지 않았다')
+    }
+  }
+
+  const subject = place(assigned)
+  for (const f of prod) {
+    const expected = subject.get(f)
+    if (expected && expected !== rootOf(f)) {
+      fail('m', f, 0, `판정된 실행 주체 자리 \`src/${expected}/\` 와 위치 \`src/${rootOf(f)}/\` 가 다르다`)
+    }
+  }
+
+  return { violations, findings }
+}
+
 /** 테스트 지원 파일 — 프로덕션 경로가 아니라 모든 규칙에서 뺀다. */
 export const TEST_FILE = /\.(test|testfixture|testlib|testHarness)\.[cm]?[jt]sx?$/
 
 const MAIN = 'src/main/'
+const AGENT = 'src/agent/'
+const DATA = 'src/data/'
+const NODE = 'src/node/'
 const RENDERER = 'src/renderer/src/'
 
 /**
@@ -96,67 +326,67 @@ export const SYNC_CLASSES = ['boot', 'single-file', 'capped', 'tooling']
 
 export const SYNC_REGISTRY = [
   {
-    file: `${MAIN}adapters/claude/adapt.ts`,
+    file: `${AGENT}adapters/claude/adapt.ts`,
     count: 2,
     class: 'single-file',
     reason: '경로 하나의 존재 확인'
   },
   {
-    file: `${MAIN}adapters/claude/adapter.ts`,
+    file: `${AGENT}adapters/claude/adapter.ts`,
     count: 2,
     class: 'single-file',
     reason: '설정 파일 하나를 읽는다'
   },
   {
-    file: `${MAIN}adapters/claude/edit-preview.ts`,
+    file: `${AGENT}adapters/claude/edit-preview.ts`,
     count: 4,
     class: 'capped',
     reason: '편집 미리보기 — 1MiB 상한(0229 E-006)'
   },
   {
-    file: `${MAIN}adapters/claude/native-settings-file.ts`,
+    file: `${NODE}adapters/claude/native-settings-file.ts`,
     count: 4,
     class: 'single-file',
     reason: 'native 설정 파일 하나 — `readSync` 는 같은 이름의 로컬 함수'
   },
   {
-    file: `${MAIN}adapters/claude/project-reconciliation.ts`,
+    file: `${AGENT}adapters/claude/project-reconciliation.ts`,
     count: 4,
     class: 'single-file',
     reason: '프로젝트 설정 파일 하나의 존재 확인·읽기'
   },
   {
-    file: `${MAIN}adapters/claude/project-settings.ts`,
+    file: `${AGENT}adapters/claude/project-settings.ts`,
     count: 2,
     class: 'single-file',
     reason: '경로 하나의 stat'
   },
   {
-    file: `${MAIN}adapters/claude/settings.ts`,
+    file: `${NODE}adapters/claude/settings.ts`,
     count: 5,
     class: 'single-file',
     reason: '설정 파일 하나의 존재 확인·읽기'
   },
   {
-    file: `${MAIN}adapters/common/git-root.ts`,
+    file: `${NODE}adapters/common/git-root.ts`,
     count: 2,
     class: 'single-file',
     reason: '경로 하나의 stat'
   },
   {
-    file: `${MAIN}adapters/opencode/v1/server-profile.ts`,
+    file: `${AGENT}adapters/opencode/v1/server-profile.ts`,
     count: 4,
     class: 'single-file',
     reason: '실행 파일 경로 하나의 존재 확인·stat'
   },
   {
-    file: `${MAIN}adapters/opencode/v1/server.ts`,
+    file: `${AGENT}adapters/opencode/v1/server.ts`,
     count: 5,
     class: 'single-file',
     reason: '실행 파일·설정 경로의 존재 확인'
   },
   {
-    file: `${MAIN}adapters/opencode/v1/settings.ts`,
+    file: `${NODE}adapters/opencode/v1/settings.ts`,
     count: 3,
     class: 'single-file',
     reason: '설정 파일 하나를 읽는다'
@@ -168,37 +398,37 @@ export const SYNC_REGISTRY = [
     reason: '셸 상태 파일이 없는 첫 실행에서 기존 설정 파일 하나를 읽는다(창 생성 전)'
   },
   {
-    file: `${MAIN}features/extensions/claude/deployer.ts`,
+    file: `${AGENT}features/extensions/claude/deployer.ts`,
     count: 7,
     class: 'single-file',
     reason: '배포 대상 경로의 존재 확인'
   },
   {
-    file: `${MAIN}features/extensions/claude/scaffold.ts`,
+    file: `${NODE}features/extensions/claude/scaffold.ts`,
     count: 6,
     class: 'single-file',
     reason: '스킬 뼈대 — 디렉토리 하나의 생성·열거(사용자 동작 1회)'
   },
   {
-    file: `${MAIN}features/extensions/common/mcp/file.ts`,
+    file: `${DATA}features/extensions/common/mcp/file.ts`,
     count: 2,
     class: 'single-file',
     reason: 'MCP 설정 파일 하나를 읽는다'
   },
   {
-    file: `${MAIN}features/extensions/common/skills/seed.ts`,
+    file: `${DATA}features/extensions/common/skills/seed.ts`,
     count: 2,
     class: 'boot',
     reason: '부팅 때 스킬 시드의 존재 확인'
   },
   {
-    file: `${MAIN}features/harnesses/common/settings-write.ts`,
+    file: `${AGENT}features/harnesses/common/settings-write.ts`,
     count: 10,
     class: 'single-file',
     reason: '설정 파일 하나의 쓰기·삭제'
   },
   {
-    file: `${MAIN}features/harnesses/common/settings.ts`,
+    file: `${NODE}features/harnesses/common/settings.ts`,
     count: 5,
     class: 'single-file',
     reason: 'settings 디렉토리 하나의 열거와 파일 읽기'
@@ -210,36 +440,40 @@ export const SYNC_REGISTRY = [
     reason: '`app://` 자산 경로 하나의 존재 확인'
   },
   {
-    file: `${MAIN}infra/config/json-file.ts`,
+    file: `${NODE}infra/config/json-file.ts`,
     count: 9,
     class: 'single-file',
     reason: 'JSON 설정 파일 하나의 원자적 읽기·쓰기'
   },
   {
-    file: `${MAIN}infra/config/oo-file.ts`,
+    file: `${NODE}infra/config/oo-file.ts`,
     count: 4,
     class: 'single-file',
     reason: '`orcinus-orca.json` 하나의 존재 확인·읽기'
   },
   {
-    file: `${MAIN}infra/db/migrate.ts`,
+    file: `${DATA}infra/db/migrate.ts`,
     count: 9,
     class: 'boot',
     reason: '부팅 마이그레이션의 백업 판정'
   },
   {
-    file: `${MAIN}infra/log/file-transport.ts`,
+    file: `${NODE}infra/log/file-transport.ts`,
     count: 16,
     class: 'single-file',
     reason: '로그 파일 하나의 추가·회전 — 종료 직전 flush 가 동기여야 한다'
   },
   {
-    file: `${MAIN}infra/source-scan.ts`,
+    file: `${NODE}infra/source-scan.ts`,
     count: 6,
     class: 'tooling',
     reason: '소스 가드 테스트의 트리 스캔 — 프로덕션 경로 아님'
   }
 ]
+
+const FORK_EXTENSION_REASON =
+  '포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다'
+const TOOLING_REASON = '시험 전용 헬퍼(파일 머리 주석) — 런타임 경로에서 부르지 않는다'
 
 export const ALLOWED = {
   // (b) 계산 라이브러리 — 워커 구역은 전부, `inline.ts` 는 `diff` 만.
@@ -250,81 +484,89 @@ export const ALLOWED = {
   },
   // (c) `loadSession` 을 import 해도 되는 자리.
   c: {
-    module: `${MAIN}features/history/reader`,
+    module: `${DATA}features/history/reader`,
     name: 'loadSession',
-    files: [`${MAIN}app/data-host/session-load.ts`, `${MAIN}app/chat-turn/native-session.ts`]
+    files: [`${DATA}app/data-host/session-load.ts`, `${AGENT}app/chat-turn/native-session.ts`]
   },
   // (d) `ipcMain` 을 직접 부르는 유일한 파일 — 등록 API 는 `handle.ts` 의 세 함수다.
   // 셸 ↔ preload 다리의 호스트 포트 채널(`CHANNELS` 밖)은 `app/shell/electron-hosts.ts` 가 듣는다.
   d: { files: [`${MAIN}infra/ipc/electron-transport.ts`, `${MAIN}app/shell/electron-hosts.ts`] },
-  // (e) 프로세스별 import 경계 (0324 EP-1 (e)′ · (e2)′ · (e3)″). 진입점에서 값 import 로 닿으면 안 되는 곳.
-  // (e1) 셸.
-  // (e2)′ 에이전트 호스트(실행) — 앱 DB·설정·비밀 파일이 없다. 범용 SQLite 열기(`file-database.ts`)는
-  //   허용한다: OpenCode 가 자기 저장소(네이티브 DB)를 SQLite 로 두고, 어댑터가 그것을 읽는다. 앱 DB 를
-  //   여는 `infra/db/index.ts` 와 조회 모듈은 그대로 금지다.
-  // (e3)″ 데이터 호스트(상태) — 하네스 구현·프로세스 기동·SDK 가 없다. `adapters/common/` 은 zod·타입·
-  //   순수 함수라 허용한다. 하네스별 폴더에는 등록한 입구(파일만 읽는 구성 읽기 — 설정 트리·스킬·플러그인
-  //   목록)로만 들어가고, 어댑터·서버 구현 파일과 SDK·`child_process` 는 그 안쪽에서 닿아도 실패다.
-  // 두 호스트는 서로의 조립 폴더(`app/agent-host/`·`app/data-host/`)를 값으로 import 하지 않는다 — 둘이
-  //   나누는 계약은 `shared/peer-protocol.ts`, 공용 호스트 인프라는 `app/host-*.ts` 에 있다(0324 rev 4.2).
+  // (e) 실행 주체 구역 규칙 (0340 D-006) — 파일별 구역 = 위치가 허락하는 호스트 − 금지 칸 − T1.
   e: {
-    entry: `${MAIN}index.ts`,
-    dirs: [`${MAIN}features/`, `${MAIN}adapters/`, `${MAIN}infra/db/`],
-    packages: ['better-sqlite3', 'worker_threads', 'node:worker_threads'],
-    agent: {
-      entry: `${MAIN}app/agent-host/entry.ts`,
-      dirs: [`${MAIN}infra/db/`, `${MAIN}app/data-host/`],
-      exceptFiles: [`${MAIN}infra/db/file-database.ts`],
-      files: [
-        `${MAIN}infra/settings-store.ts`,
-        `${MAIN}infra/config/secret-store.ts`,
-        `${MAIN}infra/config/secret-file.ts`
-      ],
-      packages: ['better-sqlite3', 'electron-store'],
-      packageFiles: { 'better-sqlite3': [`${MAIN}infra/db/file-database.ts`] }
+    entries: {
+      main: 'src/main/index.ts',
+      agent: 'src/agent/app/agent-host/entry.ts',
+      data: 'src/data/app/data-host/entry.ts',
+      preload: 'src/preload/index.ts',
+      renderer: 'src/renderer/src/main.tsx'
     },
-    data: {
-      entry: `${MAIN}app/data-host/entry.ts`,
-      dirs: [`${MAIN}adapters/`, `${MAIN}app/agent-host/`],
-      exceptDirs: [`${MAIN}adapters/common/`],
-      entryFiles: [
-        `${MAIN}adapters/claude/settings.ts`,
-        `${MAIN}adapters/claude/native-paths.ts`,
-        `${MAIN}adapters/claude/plugin-catalog.ts`,
-        `${MAIN}adapters/opencode/config.ts`
-      ],
-      files: [
-        `${MAIN}adapters/claude/adapter.ts`,
-        `${MAIN}adapters/claude/mock.ts`,
-        `${MAIN}adapters/opencode/index.ts`,
-        `${MAIN}adapters/opencode/v1/index.ts`,
-        `${MAIN}adapters/opencode/v1/adapter.ts`,
-        `${MAIN}adapters/opencode/v1/server.ts`
-      ],
-      packages: [
-        'child_process',
-        'node:child_process',
-        '@anthropic-ai/claude-agent-sdk',
-        '@opencode-ai/sdk'
-      ]
-    }
+    shellUsable: [
+      'src/node/app/host-runtime.ts',
+      'src/node/app/host-shell-client.ts',
+      'src/node/app/native-settings-lifecycle.ts'
+    ],
+    zones: [
+      { id: 'Z1', hosts: ['main'], dirs: ['features/', 'adapters/', 'infra/db/'] },
+      { id: 'Z3', hosts: ['agent'], dirs: ['infra/db/'], except: ['infra/db/file-database.ts'] },
+      { id: 'Z4', hosts: ['agent'], dirs: ['app/data-host/'] },
+      {
+        id: 'Z5',
+        hosts: ['agent'],
+        files: [
+          'infra/settings-store.ts',
+          'infra/config/secret-store.ts',
+          'infra/config/secret-file.ts'
+        ]
+      },
+      { id: 'Z6', hosts: ['data'], dirs: ['app/agent-host/'] },
+      {
+        id: 'Z7',
+        hosts: ['data'],
+        files: [
+          'adapters/claude/adapter.ts',
+          'adapters/claude/mock.ts',
+          'adapters/opencode/index.ts',
+          'adapters/opencode/v1/index.ts',
+          'adapters/opencode/v1/adapter.ts',
+          'adapters/opencode/v1/server.ts'
+        ]
+      },
+      { id: 'Z8', hosts: ['data'], files: ['infra/shell/shell-runner.ts'] }
+    ],
+    packages: [
+      {
+        names: ['better-sqlite3'],
+        hosts: ['main', 'agent'],
+        allow: { agent: ['infra/db/file-database.ts'] }
+      },
+      { names: ['electron-store'], hosts: ['agent'] },
+      {
+        names: [
+          'child_process',
+          'node:child_process',
+          '@anthropic-ai/claude-agent-sdk',
+          '@opencode-ai/sdk'
+        ],
+        hosts: ['data']
+      }
+    ]
   },
   // (f) 호스트 진입점에서 닿는 모듈 중 `electron` 값을 import 해도 되는 파일.
   f: {
-    entries: [`${MAIN}app/agent-host/entry.ts`, `${MAIN}app/data-host/entry.ts`],
+    entries: [`${AGENT}app/agent-host/entry.ts`, `${DATA}app/data-host/entry.ts`],
     // `net` 은 Main·Utility 둘 다에서 쓴다. `net-fetch` 는 수동 리다이렉트 요청을 `net-request` 로 보낸다(0174).
-    electronFiles: [`${MAIN}infra/net/net-fetch.ts`, `${MAIN}infra/net/net-request.ts`],
+    electronFiles: [`${NODE}infra/net/net-fetch.ts`, `${NODE}infra/net/net-request.ts`],
     threads: ['worker_threads', 'node:worker_threads']
   },
   // (g) 창·포트로 직접 보내도 되는 전송 모듈.
   g: {
     files: [
-      `${MAIN}infra/ipc/send.ts`,
-      `${MAIN}infra/ipc/transport.ts`,
+      `${NODE}infra/ipc/send.ts`,
+      `${NODE}infra/ipc/transport.ts`,
       `${MAIN}infra/ipc/electron-transport.ts`,
       `${MAIN}app/shell/host-supervisor.ts`,
       `${MAIN}app/shell/electron-hosts.ts`,
-      `${MAIN}app/host-runtime.ts`
+      `${NODE}app/host-runtime.ts`
     ]
   },
   // (h)′ `window.oo` · `window.ooBridge` 를 읽는 자리 — 전송층(`transport/`)이 다리 위에 `window.oo` 를 만든다.
@@ -332,23 +574,238 @@ export const ALLOWED = {
   i: { files: [`${RENDERER}shared/compute/client.ts`] },
   j: {
     childProcess: [
-      `${MAIN}infra/git/runner.ts`,
-      `${MAIN}infra/shell/shell-runner.ts`,
-      `${MAIN}adapters/opencode/v1/server.ts`
+      `${AGENT}infra/git/runner.ts`,
+      `${NODE}infra/shell/shell-runner.ts`,
+      `${AGENT}adapters/opencode/v1/server.ts`
     ],
     utilityProcess: [`${MAIN}app/shell/host-supervisor.ts`, `${MAIN}app/shell/electron-hosts.ts`]
   },
   k: {
-    files: [`${MAIN}infra/db/file-database.ts`, `${MAIN}infra/db/warm-file-sqlite.ts`]
+    files: [`${NODE}infra/db/file-database.ts`, `${NODE}infra/db/warm-file-sqlite.ts`]
   },
   // (l) `electron-store` 를 열어도 되는 파일 — 모두 `cwd` 를 주입받아 연다.
   l: {
     module: 'electron-store',
     files: [
-      `${MAIN}infra/settings-store.ts`,
-      `${MAIN}infra/config/secret-file.ts`,
-      `${MAIN}features/auth/store-file.ts`,
+      `${DATA}infra/settings-store.ts`,
+      `${DATA}infra/config/secret-file.ts`,
+      `${DATA}features/auth/store-file.ts`,
       `${MAIN}app/shell/shell-state-file.ts`
+    ]
+  },
+  // (m) 진입점에서 닿지 않는 프로덕션 파일의 등록 표 (0340 D-007).
+  m: {
+    unreached: [
+      {
+        file: 'src/data/features/auth/specs/credential.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/harnesses/common/runtime-listing.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/attachment-fs.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/confluence/base-path.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/confluence/connector.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/confluence/download-store.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/confluence/limit.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/confluence/rest.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/confluence/search-render.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/confluence/storage-to-markdown.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/confluence/tools.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/jira/attachment-store.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/jira/rest.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/jira/result.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/jira/service.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/jira/source.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/jira/tools.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/mail/attachment-export.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/mail/auth.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/mail/body-window.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/mail/freshness.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/mail/html-body.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/mail/mime.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/mail/normalize.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/mail/pop3/errors.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/mail/pop3/session.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/mail/protection.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/mail/query-builder.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/mail/reconcile.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/mail/retention-window.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/mail/store/index.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/mail/store/migrate.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/mail/sync-manager.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/mail/sync-mode.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/mail/tools.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/features/plugins/mail/types.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/infra/config/user-data-path.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/infra/net/pop3-errors.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/infra/net/pop3-session.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/data/infra/net/pop3-socket.ts',
+        kind: 'fork-extension',
+        reason: FORK_EXTENSION_REASON
+      },
+      {
+        file: 'src/node/infra/db/warm-file-sqlite.ts',
+        kind: 'tooling',
+        reason: TOOLING_REASON
+      },
+      {
+        file: 'src/node/infra/source-scan.ts',
+        kind: 'tooling',
+        reason: TOOLING_REASON
+      }
     ]
   }
 }
