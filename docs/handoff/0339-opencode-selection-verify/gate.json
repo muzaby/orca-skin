@@ -6,7 +6,7 @@
   "protectedTests": [
     {
       "source": "docs/handoff/0339-opencode-selection-verify/tests/managed-mcp.cli.integration.test.ts",
-      "target": "app/src/data/app/managed-mcp.cli.integration.test.ts"
+      "target": "app/scripts/e2e/managed-mcp.cli.integration.test.ts"
     }
   ],
   "pairs": [
@@ -24,7 +24,7 @@
       "id": "R1-AT1-opencode",
       "level": "AT",
       "tests": [
-        "src/data/app/managed-mcp.cli.integration.test.ts"
+        "scripts/e2e/managed-mcp.cli.integration.test.ts"
       ],
       "task": "T1"
     }

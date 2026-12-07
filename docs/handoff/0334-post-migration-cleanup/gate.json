@@ -12,9 +12,9 @@
   ],
   "pairs": [
     { "id": "MD1-UT1-main", "level": "UT", "task": "T3", "tests": [
-      "src/node/app/host-process.test.ts", "src/node/app/host-assemblies.order.test.ts",
+      "src/node/app/host-process.test.ts", "scripts/policy/host-assemblies-order.test.ts",
       "src/agent/adapters/claude/output-files.test.ts", "src/node/adapters/claude/native-settings-file.test.ts",
-      "src/node/adapters/claude/plugin-catalog.test.ts", "src/node/app/deployment/opencode-connection-deployment.test.ts",
+      "src/node/adapters/claude/plugin-catalog.test.ts", "src/agent/app/opencode-connection-deployment.test.ts",
       "src/data/infra/settings-migration.test.ts", "src/data/features/history/native-sync.test.ts" ] },
     { "id": "MD1-UT1-scripts", "level": "UT", "task": "T3",
       "command": "node --test scripts/check-ui-thread.test.mjs scripts/harness-boundary.test.mjs scripts/measure-ui-inputs.test.mjs scripts/measure-stage-e.test.mjs && node scripts/check-ui-thread.mjs" },
