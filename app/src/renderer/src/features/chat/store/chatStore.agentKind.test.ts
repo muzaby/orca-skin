@@ -8,7 +8,7 @@ import {
 } from './chatStore'
 import { installChatStoreHarness } from './chatStore.testHarness'
 import { chatReducer, initialChatState } from '../reducer/chatReducer'
-import { SettingsSchema } from '../../../../../shared/protocol'
+import { SettingsSchema } from '../../../../../node/shared/protocol'
 
 describe('product agent kind', () => {
   it('changes only the unsent draft, sends its kind and retains the lock after failure', () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   parseClaudeModels,
   parseRuntimeModels
-} from '../../../../../../../main/features/harnesses/claude/model-parser'
+} from '../../../../../../../node/features/harnesses/claude/model-parser'
 import type { AgentEnvironment } from '../../../../../../../shared/ipc'
 import { modelIdentity } from '../../../../../../../shared/model-identity'
 import { coerceAutoPermissionModeForModelName } from '../../../../../../../shared/permission-mode'

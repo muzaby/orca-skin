@@ -12,7 +12,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { sourceFiles, stripCommentsAndStrings, toPosix } from './source-scan'
+import { sourceFiles, stripCommentsAndStrings, toPosix } from '../../node/infra/source-scan'
 
 const MAIN_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const CTOR = /new\s+(?:[\w$]+\.)?(?:BrowserWindow|BrowserView|WebContentsView)\s*\(/g

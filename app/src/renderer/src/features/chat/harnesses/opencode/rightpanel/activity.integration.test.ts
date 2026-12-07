@@ -3,13 +3,13 @@ import {
   sessionPanelModel
 } from '../../../lib/transcriptIndex.legacy.testfixture'
 import { describe, expect, it } from 'vitest'
-import { OpenCodeActivityMapper } from '../../../../../../../main/adapters/opencode/v1/activity'
+import { OpenCodeActivityMapper } from '../../../../../../../agent/adapters/opencode/v1/activity'
 import {
   assistantMessage,
   editTool,
   openCodeEvent as event,
   textPart
-} from '../../../../../../../main/adapters/opencode/v1/adapter.testfixture'
+} from '../../../../../../../agent/adapters/opencode/v1/adapter.testfixture'
 import {
   applyBackgroundEvent,
   emptyBackgroundState

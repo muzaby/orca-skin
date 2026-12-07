@@ -5,10 +5,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PRODUCT_SLUG } from '../../../shared/product'
-import { FileBackedStore } from '../../infra/electron-store.testfixture'
+import { FileBackedStore } from '../../../node/infra/electron-store.testfixture'
 
 vi.mock('electron-store', async () => ({
-  default: (await import('../../infra/electron-store.testfixture')).FileBackedStore
+  default: (await import('../../../node/infra/electron-store.testfixture')).FileBackedStore
 }))
 
 import { openShellState } from './shell-state-file'

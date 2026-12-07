@@ -1,7 +1,7 @@
 // 0336 AC1 — '자동 업데이트' 스위치는 저장값을 보여 주고, 누르면 반대 값을 저장하며, 저장 실패 시 되돌린다.
 import { createElement } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { SettingsSchema } from '../../../../../shared/protocol'
+import { SettingsSchema } from '../../../../../node/shared/protocol'
 import { installFakeDom } from '../../../shared/ui/renderHarness.testfixture'
 const service = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn(), report: vi.fn() }))
 vi.mock('react', async (original) => ({

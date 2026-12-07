@@ -8,7 +8,7 @@ import { sessionContextPolicy } from '../../../../../shared/agent-session-policy
 import type { ContinuityLang } from '../../../../../shared/continuity-lang'
 import { directoryIdentity } from '../../../../../shared/extra-directories'
 import { HARNESS_CAPABILITIES, isBackend, supportsAgentKind } from '../../../../../shared/harness'
-import { defaultEffortForModel } from '../../../../../shared/harnesses/claude/model-effort'
+import { defaultEffortForModel } from '../../../shared/harnesses/claude/model-effort'
 import type {
   AppMessagePart,
   AskQuestionRequest,
