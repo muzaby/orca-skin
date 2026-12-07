@@ -1,0 +1,110 @@
+# source	kind	targets	surfaces
+src/agent/adapters/opencode/v1/adapter.test.ts	fake	src/agent/adapters/opencode/v1/adapter.test.ts	-
+src/agent/app/agent-host/lifecycle-emitter.test.ts	split	src/agent/app/agent-host/lifecycle-emitter.test.ts src/main/app/shell/lifecycle-state.contract.test.ts	lifecycle
+src/agent/app/chat-turn.runtime-tools.test.ts	fake	src/agent/app/chat-turn.runtime-tools.test.ts	data-port
+src/agent/app/chat-turn/background.integration.test.ts	split	src/agent/app/chat-turn/background.integration.test.ts src/data/features/history/writer.background-turn.test.ts	persistence
+src/agent/app/chat-turn/context-usage.test.ts	split	src/agent/app/chat-turn/context-usage.test.ts src/data/features/usage/tracker.context-usage.test.ts	usage
+src/agent/app/chat-turn/managed-mcp-revision.test.ts	fake	src/agent/app/chat-turn/managed-mcp-revision.test.ts	managed-mcp
+src/agent/app/chat-turn/native-session.claude-transcript.test.ts	fake	src/agent/app/chat-turn/native-session.claude-transcript.test.ts	data-port
+src/agent/app/chat-turn/native-session.restored-history.db.test.ts	split	src/agent/app/chat-turn/native-session.restored-history.test.ts src/data/features/history/native-sync.restored-history.db.test.ts	data-port
+src/agent/app/chat-turn/native-session.test.ts	fake	src/agent/app/chat-turn/native-session.test.ts	data-port
+src/agent/app/chat-turn/paged-recovery.integration.test.ts	move	src/data/features/history/paged-recovery.integration.test.ts	-
+src/agent/app/chat-turn/project-binding.test.ts	fake	src/agent/app/chat-turn/project-binding.test.ts	data-port
+src/agent/app/chat-turn/resolve-turn.agent.test.ts	fake	src/agent/app/chat-turn/resolve-turn.agent.test.ts	data-port
+src/agent/app/chat-turn/resolve-turn.runtime-catalog.test.ts	fake	src/agent/app/chat-turn/resolve-turn.runtime-catalog.test.ts	data-port,runtime-catalog
+src/agent/app/chat-turn/send.agent-profile.test.ts	fake	src/agent/app/chat-turn/send.agent-profile.test.ts	data-port
+src/agent/app/chat-turn/send.busy.test.ts	fake	src/agent/app/chat-turn/send.busy.test.ts	data-port
+src/agent/app/chat-turn/send.harness.test.ts	fake	src/agent/app/chat-turn/send.harness.test.ts	data-port
+src/agent/app/chat-turn/send.permission-mode.test.ts	fake	src/agent/app/chat-turn/send.permission-mode.test.ts	data-port
+src/agent/app/chat-turn/send.sinks.test.ts	fake	src/agent/app/chat-turn/send.sinks.test.ts	data-port
+src/agent/app/chat-turn/send.wait-phase.test.ts	fake	src/agent/app/chat-turn/send.wait-phase.test.ts	data-port
+src/agent/app/chat-turn/send.worktree.test.ts	fake	src/agent/app/chat-turn/send.worktree.test.ts	data-port
+src/agent/app/chat-turn/worktree-bind.test.ts	split	src/agent/app/chat-turn/worktree-bind.test.ts src/data/infra/db/managed-worktrees.reopen.test.ts	data-port
+src/agent/app/chat-turn/worktree-recover.test.ts	fake	src/agent/app/chat-turn/worktree-recover.test.ts	data-port
+src/agent/app/composer-catalog.test.ts	fake	src/agent/app/composer-catalog.test.ts	data-port
+src/agent/app/composer-preparation-service.test.ts	fake	src/agent/app/composer-preparation-service.test.ts	data-port
+src/agent/app/extension-control.test.ts	split	src/agent/app/extension-control.test.ts src/data/app/data-host/agent-link.extension-control.test.ts	data-port
+src/agent/app/handlers/engine.deployment.test.ts	fake	src/agent/app/handlers/engine.deployment.test.ts	data-port,managed-mcp
+src/agent/app/handlers/engine.import.test.ts	fake	src/agent/app/handlers/engine.import.test.ts	data-port
+src/agent/app/handlers/engine.ipc.test.ts	fake	src/agent/app/handlers/engine.ipc.test.ts	data-port,runtime-catalog
+src/agent/app/handlers/engine.opencode.integration.test.ts	fake	src/agent/app/handlers/engine.opencode.integration.test.ts	data-port,runtime-catalog,custom-provider
+src/agent/app/handlers/engine.runtime-catalog.test.ts	fake	src/agent/app/handlers/engine.runtime-catalog.test.ts	data-port,runtime-catalog
+src/agent/app/handlers/extension-catalog.test.ts	fake	src/agent/app/handlers/extension-catalog.test.ts	-
+src/agent/app/handlers/misc.runtime-catalog.test.ts	fake	src/agent/app/handlers/misc.runtime-catalog.test.ts	data-port,runtime-catalog
+src/agent/app/harnesses/claude/extensions.native-paths.test.ts	move	src/data/features/extensions/common/skills/scan.native-paths.test.ts	-
+src/agent/app/harnesses/opencode/mcp-reconcile.test.ts	fake	src/agent/app/harnesses/opencode/mcp-reconcile.test.ts	data-port,managed-mcp
+src/agent/app/harnesses/registry.preferences.test.ts	fake	src/agent/app/harnesses/registry.preferences.test.ts	-
+src/agent/app/harnesses/registry.test.ts	fake	src/agent/app/harnesses/registry.test.ts	runtime-catalog
+src/agent/app/native-history.test.ts	fake	src/agent/app/native-history.test.ts	data-port
+src/agent/features/extensions/common/builder.test.ts	fake	src/agent/features/extensions/common/builder.test.ts	data-port
+src/agent/features/worktrees/ipc-integration.test.ts	policy-split	src/agent/features/worktrees/ipc-integration.test.ts scripts/policy/worktree-ipc-sweep.test.ts	-
+src/data/app/daily-gate.wiring.test.ts	split	src/data/app/daily-gate.wiring.test.ts src/main/index.daily-gate.test.ts	-
+src/data/app/data-host/data-port.testfixture.ts	delete	-	-
+src/data/app/data-host/history-port.integration.test.ts	split	src/data/app/data-host/history-port.integration.test.ts src/renderer/src/features/chat/store/chatStore.historyPort.test.ts	history-parts
+src/data/app/data-host/persistence-receiver.test.ts	fake	src/data/app/data-host/persistence-receiver.test.ts	persistence
+src/data/app/data-host/persistence-stream.testfixture.ts	delete	-	-
+src/data/app/deployment/mail-extension-cost.test.ts	policy-split	src/data/app/deployment/mail-extension-cost.test.ts scripts/policy/mail-extension-cost.test.ts	-
+src/data/app/error-report.integration.test.ts	split	src/data/app/error-report.integration.test.ts src/renderer/src/shared/errors/errorToastStore.report.test.ts	error-report
+src/data/app/handlers/session-directory.test.ts	split	src/data/app/handlers/session-directory.test.ts src/agent/features/sessions/session-directory.contract.test.ts	session-ops
+src/data/app/handlers/session.delete.native-history.test.ts	split	src/data/app/handlers/session.delete.native-history.test.ts src/agent/features/chat/background-controller.session-delete.test.ts	session-ops
+src/data/app/managed-mcp.cli.integration.test.ts	e2e	scripts/e2e/managed-mcp.cli.integration.test.ts	-
+src/data/features/history/history-seed.db.test.ts	keep	src/data/features/history/history-seed.db.test.ts	-
+src/data/features/history/writer.received.test.ts	fake	src/data/features/history/writer.received.test.ts	received-input
+src/data/features/plugins/jira/native-boundary.test.ts	policy	scripts/policy/jira-native-boundary.test.ts	-
+src/data/features/plugins/mail/pop3/native-boundary.test.ts	policy	scripts/policy/pop3-native-boundary.test.ts	-
+src/data/features/usage/tracker.test.ts	fake	src/data/features/usage/tracker.test.ts	usage
+src/main/app/worktree-root-wiring.test.ts	policy	scripts/policy/worktree-root-wiring.test.ts	-
+src/main/error-report.registry.test.ts	policy	scripts/policy/error-report-registry.test.ts	-
+src/main/infra/browser-window-devtools.test.ts	policy	scripts/policy/browser-window-devtools.test.ts	-
+src/main/product-identity.test.ts	policy	scripts/policy/product-identity.test.ts	-
+src/node/adapters/claude/native-paths.test.ts	split	src/node/adapters/claude/native-paths.test.ts src/agent/adapters/claude/workspace-guard.native-paths.test.ts	-
+src/node/adapters/opencode/v1/discovery-cache.test.ts	split	src/node/adapters/opencode/v1/discovery-cache.test.ts src/agent/adapters/opencode/v1/project-settings.discovery-cache.test.ts	-
+src/node/adapters/opencode/v1/plugin-installation.test.ts	move	src/agent/adapters/opencode/v1/native-resources.plugin-installation.test.ts	-
+src/node/adapters/opencode/v1/settings.test.ts	split	src/node/adapters/opencode/v1/settings.test.ts src/agent/adapters/opencode/v1/catalog.settings.test.ts	-
+src/node/app/artifact-sdk-live.test.ts	e2e	scripts/e2e/artifact-sdk-live.test.ts	-
+src/node/app/builtin-resources.test.ts	split	src/node/app/builtin-resources.test.ts src/agent/app/agent-host/bootstrap.builtin-resources.test.ts	-
+src/node/app/channel-registration.test.ts	policy	scripts/policy/channel-registration.test.ts	-
+src/node/app/chat-turn.continuity.test.ts	split	src/agent/features/orchestration/handoff.continuity.test.ts src/data/features/orchestration/fork.continuity.test.ts	continuity,persistence
+src/node/app/chat-turn.execution-config.test.ts	fake	src/agent/app/chat-turn/execution-config.test.ts	data-port,runtime-catalog
+src/node/app/chat-turn.returned-input.test.ts	fake	src/agent/app/chat-turn/returned-input.test.ts	data-port
+src/node/app/claude-input.cli.integration.test.ts	move	src/agent/app/claude-input.cli.integration.test.ts	-
+src/node/app/deployment/deployment-wiring.test.ts	split	src/data/app/deployment/deployment-wiring.test.ts src/agent/adapters/common/harness-config.deployment.test.ts	deployment
+src/node/app/deployment/login-free-deployment.test.ts	split	src/data/app/deployment/login-free-deployment.test.ts src/agent/adapters/common/harness-config.login-free.test.ts	deployment
+src/node/app/deployment/opencode-connection-deployment.test.ts	fake	src/agent/app/opencode-connection-deployment.test.ts	data-port
+src/node/app/git-execution.test.ts	move	src/agent/infra/git/git-execution.test.ts	-
+src/node/app/handlers/misc-split.test.ts	split	src/agent/app/handlers/misc.split.test.ts src/data/app/handlers/settings.misc-split.test.ts	-
+src/node/app/host-assemblies.order.test.ts	policy	scripts/policy/host-assemblies-order.test.ts	-
+src/node/app/managed-mcp-document-contract.test.ts	policy	scripts/policy/managed-mcp-document-contract.test.ts	-
+src/node/app/managed-mcp-lifecycle.test.ts	split	src/agent/adapters/opencode/v1/managed-mcp.lifecycle.test.ts src/data/app/managed-mcp.lifecycle.test.ts	managed-mcp
+src/node/app/message-identity.integration.test.ts	split	src/agent/features/chat/turn-coordinator.message-identity.test.ts src/data/app/data-host/persistence-receiver.message-identity.test.ts	persistence
+src/node/app/no-stray-auth-subscribe.test.ts	policy	scripts/policy/no-stray-auth-subscribe.test.ts	-
+src/node/app/opencode-retention.testfixture.ts	delete	-	-
+src/node/app/response-boundary.integration.test.ts	split	src/agent/features/chat/turn-coordinator.response-boundary.test.ts src/data/app/data-host/persistence-receiver.response-boundary.test.ts	persistence
+src/node/app/turn-failure.integration.test.ts	split	src/agent/features/chat/turn-coordinator.turn-failure.test.ts src/data/app/data-host/persistence-receiver.turn-failure.test.ts	persistence
+src/node/app/work-profile.integration.test.ts	fake	src/agent/app/work-profile.integration.test.ts	data-port
+src/node/app/work-profile.runtime.test.ts	move	src/agent/app/work-profile.runtime.test.ts	-
+src/node/features/chat/attachments.test.ts	move	src/agent/adapters/claude/adapter.attachments.test.ts	-
+src/node/features/harnesses/common/settings.test.ts	split	src/node/features/harnesses/common/settings.test.ts src/agent/features/harnesses/claude/model-policy.settings.test.ts src/data/features/harnesses/common/runtime-config.settings.test.ts	-
+src/node/features/history/native-history.db.test.ts	split	src/agent/adapters/opencode/v1/native-history.contract.test.ts src/data/features/history/native-sync.opencode.db.test.ts	native-history
+src/node/features/history/opencode-history.test.ts	split	src/agent/adapters/opencode/v1/map.history.contract.test.ts src/data/features/history/tool-call-payload.opencode.test.ts	native-history
+src/node/infra/io-git-guard.probe.testfixture.ts	move	src/agent/infra/git/io-git-guard.probe.testfixture.ts	-
+src/node/infra/net/net-request.test.ts	move	src/main/infra/browser-session.net-request.test.ts	-
+src/node/infra/net/no-node-fetch.test.ts	policy	scripts/policy/no-node-fetch.test.ts	-
+src/renderer/src/features/chat/components/statusLine.render.test.ts	keep	src/renderer/src/features/chat/components/statusLine.render.test.ts	-
+src/renderer/src/features/chat/components/transcript/planMode.render.test.ts	fake	src/renderer/src/features/chat/components/transcript/planMode.render.test.ts	turn-events,history-parts
+src/renderer/src/features/chat/harnesses/claude/composer/modes.r7.test.ts	fake	src/renderer/src/features/chat/harnesses/claude/composer/modes.r7.test.ts	model-catalog
+src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.spark.test.ts	fake	src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.spark.test.ts	background-events
+src/renderer/src/features/chat/harnesses/opencode/rightpanel/activity.integration.test.ts	fake	src/renderer/src/features/chat/harnesses/opencode/rightpanel/activity.integration.test.ts	opencode-activity
+src/renderer/src/features/chat/lib/settlement.integration.test.ts	fake	src/renderer/src/features/chat/lib/settlement.integration.test.ts	turn-events,history-parts
+src/renderer/src/features/chat/store/backgroundStore.panel.test.ts	fake	src/renderer/src/features/chat/store/backgroundStore.panel.test.ts	background-events
+src/renderer/src/features/chat/store/chatStore.agentKind.test.ts	fake	src/renderer/src/features/chat/store/chatStore.agentKind.test.ts	settings
+src/renderer/src/features/chat/store/chatStore.planModeIsolation.test.ts	fake	src/renderer/src/features/chat/store/chatStore.planModeIsolation.test.ts	approval-events
+src/renderer/src/features/chat/store/chatStore.planOwner.test.ts	fake	src/renderer/src/features/chat/store/chatStore.planOwner.test.ts	approval-events
+src/renderer/src/features/settings/components/generalTab.autoUpdate.test.ts	fake	src/renderer/src/features/settings/components/generalTab.autoUpdate.test.ts	settings
+src/renderer/src/features/settings/components/generalTab.interaction.test.ts	fake	src/renderer/src/features/settings/components/generalTab.interaction.test.ts	settings
+src/renderer/src/shared/theme/TweakProvider.store.test.ts	fake	src/renderer/src/shared/theme/TweakProvider.store.test.ts	settings
+src/shared/absolute-path.test.ts	split	src/shared/absolute-path.test.ts src/node/shared/protocol.absolute-path.test.ts	-
+src/shared/artifacts.test.ts	move	src/node/shared/protocol.artifacts.test.ts	-
+src/shared/permission-mode.test.ts	move	src/agent/shared/harnesses/claude/permission-mode.test.ts	-
+src/shared/plugin-mention.test.ts	move	src/renderer/src/features/chat/lib/pluginMention.shared.test.ts	-
+src/shared/scheduled-tasks.test.ts	split	src/shared/scheduled-tasks.test.ts src/node/shared/protocol.scheduled-tasks.test.ts	-

@@ -1,0 +1,444 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "6c2c5da7bd97087c70e465db2cec04925134535f",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0341-test-boundary-isolation/tests/test-isolation.acceptance.test.mjs",
+      "target": "docs/handoff/0341-test-boundary-isolation/tests/test-isolation.acceptance.test.mjs"
+    },
+    {
+      "source": "docs/handoff/0341-test-boundary-isolation/tests/test-boundary-runtime.test.mjs",
+      "target": "app/scripts/test-boundary-runtime.test.mjs"
+    },
+    {
+      "source": "docs/handoff/0341-test-boundary-isolation/tests/test-boundary.test.mjs",
+      "target": "app/scripts/test-boundary.test.mjs"
+    },
+    {
+      "source": "docs/handoff/0341-test-boundary-isolation/tests/test-boundary-wiring.test.mjs",
+      "target": "app/scripts/test-boundary-wiring.test.mjs"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-04",
+      "level": "UT",
+      "tests": [
+        "scripts/test-boundary-rules.test.mjs"
+      ],
+      "command": "node --test --test-timeout=30000 scripts/test-boundary-rules.test.mjs",
+      "task": "T1"
+    },
+    {
+      "id": "VP-11",
+      "level": "IT",
+      "tests": [
+        "scripts/check-ui-thread.test.mjs",
+        "scripts/execution-boundary.test.mjs",
+        "scripts/execution-layout.test.mjs",
+        "scripts/execution-lint.test.mjs",
+        "scripts/execution-rules.test.mjs",
+        "scripts/execution-imports.test.mjs"
+      ],
+      "command": "node --test --test-timeout=120000 scripts/check-ui-thread.test.mjs scripts/execution-boundary.test.mjs scripts/execution-layout.test.mjs scripts/execution-lint.test.mjs scripts/execution-rules.test.mjs scripts/execution-imports.test.mjs",
+      "task": "T1"
+    },
+    {
+      "id": "VP-03",
+      "level": "IT",
+      "tests": [
+        "scripts/test-boundary.test.mjs",
+        "scripts/test-boundary-wiring.test.mjs"
+      ],
+      "command": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs",
+      "task": "T1"
+    },
+    {
+      "id": "VP-05",
+      "level": "UT",
+      "tests": [
+        "scripts/test-pools.test.mjs"
+      ],
+      "command": "node --test --test-timeout=120000 scripts/test-pools.test.mjs",
+      "task": "T2"
+    },
+    {
+      "id": "VP-02",
+      "level": "ST",
+      "tests": [
+        "scripts/test-boundary-runtime.test.mjs"
+      ],
+      "command": "node --test --test-timeout=240000 scripts/test-boundary-runtime.test.mjs",
+      "task": "T2"
+    },
+    {
+      "id": "VP-06",
+      "level": "UT",
+      "tests": [
+        "src/agent/app/agent-host/persistence-sender.contract.test.ts",
+        "src/data/app/data-host/persistence-receiver.contract.test.ts",
+        "src/data/app/data-host/data-ops.contract.test.ts",
+        "src/agent/app/chat-turn/native-session.contract.test.ts",
+        "src/agent/adapters/claude/map.usage.contract.test.ts",
+        "src/data/features/usage/tracker.contract.test.ts",
+        "src/node/shared/protocol.settings.contract.test.ts",
+        "src/renderer/src/features/settings/components/generalTab.contract.test.ts",
+        "src/agent/adapters/claude/background.contract.test.ts",
+        "src/renderer/src/features/chat/store/backgroundStore.contract.test.ts"
+      ],
+      "command": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run .contract.test",
+      "task": "T3"
+    },
+    {
+      "id": "VP-07",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/claude/map.usage.contract.test.ts",
+        "src/agent/adapters/common/harness-config.deployment.test.ts",
+        "src/agent/adapters/common/harness-config.login-free.test.ts",
+        "src/agent/adapters/opencode/v1/managed-mcp.lifecycle.test.ts",
+        "src/agent/adapters/opencode/v1/map.history.contract.test.ts",
+        "src/agent/adapters/opencode/v1/native-history.contract.test.ts",
+        "src/agent/app/agent-host/lifecycle-emitter.test.ts",
+        "src/agent/app/agent-host/persistence-sender.contract.test.ts",
+        "src/agent/app/chat-turn.runtime-tools.test.ts",
+        "src/agent/app/chat-turn/background.integration.test.ts",
+        "src/agent/app/chat-turn/context-usage.test.ts",
+        "src/agent/app/chat-turn/execution-config.test.ts",
+        "src/agent/app/chat-turn/managed-mcp-revision.test.ts",
+        "src/agent/app/chat-turn/native-session.claude-transcript.test.ts",
+        "src/agent/app/chat-turn/native-session.contract.test.ts",
+        "src/agent/app/chat-turn/native-session.restored-history.test.ts",
+        "src/agent/app/chat-turn/native-session.test.ts",
+        "src/agent/app/chat-turn/project-binding.test.ts",
+        "src/agent/app/chat-turn/resolve-turn.agent.test.ts",
+        "src/agent/app/chat-turn/resolve-turn.runtime-catalog.test.ts",
+        "src/agent/app/chat-turn/returned-input.test.ts",
+        "src/agent/app/chat-turn/send.agent-profile.test.ts",
+        "src/agent/app/chat-turn/send.busy.test.ts",
+        "src/agent/app/chat-turn/send.harness.test.ts",
+        "src/agent/app/chat-turn/send.permission-mode.test.ts",
+        "src/agent/app/chat-turn/send.sinks.test.ts",
+        "src/agent/app/chat-turn/send.wait-phase.test.ts",
+        "src/agent/app/chat-turn/send.worktree.test.ts",
+        "src/agent/app/chat-turn/worktree-bind.test.ts",
+        "src/agent/app/chat-turn/worktree-recover.test.ts",
+        "src/agent/app/composer-catalog.test.ts",
+        "src/agent/app/composer-preparation-service.test.ts",
+        "src/agent/app/extension-control.test.ts",
+        "src/agent/app/handlers/engine.deployment.test.ts",
+        "src/agent/app/handlers/engine.import.test.ts",
+        "src/agent/app/handlers/engine.ipc.test.ts",
+        "src/agent/app/handlers/engine.opencode.integration.test.ts",
+        "src/agent/app/handlers/engine.runtime-catalog.test.ts",
+        "src/agent/app/handlers/misc.runtime-catalog.test.ts",
+        "src/agent/app/harnesses/opencode/mcp-reconcile.test.ts",
+        "src/agent/app/harnesses/registry.test.ts",
+        "src/agent/app/native-history.test.ts",
+        "src/agent/app/opencode-connection-deployment.test.ts",
+        "src/agent/app/work-profile.integration.test.ts",
+        "src/agent/features/chat/background-controller.session-delete.test.ts",
+        "src/agent/features/chat/turn-coordinator.message-identity.test.ts",
+        "src/agent/features/chat/turn-coordinator.response-boundary.test.ts",
+        "src/agent/features/chat/turn-coordinator.turn-failure.test.ts",
+        "src/agent/features/extensions/common/builder.test.ts",
+        "src/agent/features/orchestration/handoff.continuity.test.ts",
+        "src/agent/features/sessions/session-directory.contract.test.ts",
+        "src/data/app/data-host/agent-link.extension-control.test.ts",
+        "src/data/app/data-host/data-ops.contract.test.ts",
+        "src/data/app/data-host/persistence-receiver.contract.test.ts",
+        "src/data/app/data-host/persistence-receiver.message-identity.test.ts",
+        "src/data/app/data-host/persistence-receiver.response-boundary.test.ts",
+        "src/data/app/data-host/persistence-receiver.test.ts",
+        "src/data/app/data-host/persistence-receiver.turn-failure.test.ts",
+        "src/data/app/deployment/deployment-wiring.test.ts",
+        "src/data/app/deployment/login-free-deployment.test.ts",
+        "src/data/app/handlers/session-directory.test.ts",
+        "src/data/app/handlers/session.delete.native-history.test.ts",
+        "src/data/app/managed-mcp.lifecycle.test.ts",
+        "src/data/features/history/native-sync.opencode.db.test.ts",
+        "src/data/features/history/native-sync.restored-history.db.test.ts",
+        "src/data/features/history/tool-call-payload.opencode.test.ts",
+        "src/data/features/history/writer.background-turn.test.ts",
+        "src/data/features/history/writer.received.test.ts",
+        "src/data/features/orchestration/fork.continuity.test.ts",
+        "src/data/features/usage/tracker.context-usage.test.ts",
+        "src/data/features/usage/tracker.contract.test.ts",
+        "src/data/features/usage/tracker.test.ts",
+        "src/data/infra/db/managed-worktrees.reopen.test.ts",
+        "src/main/app/shell/lifecycle-state.contract.test.ts"
+      ],
+      "command": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/map.usage.contract.test.ts src/agent/adapters/common/harness-config.deployment.test.ts src/agent/adapters/common/harness-config.login-free.test.ts src/agent/adapters/opencode/v1/managed-mcp.lifecycle.test.ts src/agent/adapters/opencode/v1/map.history.contract.test.ts src/agent/adapters/opencode/v1/native-history.contract.test.ts src/agent/app/agent-host/lifecycle-emitter.test.ts src/agent/app/agent-host/persistence-sender.contract.test.ts src/agent/app/chat-turn.runtime-tools.test.ts src/agent/app/chat-turn/background.integration.test.ts src/agent/app/chat-turn/context-usage.test.ts src/agent/app/chat-turn/execution-config.test.ts src/agent/app/chat-turn/managed-mcp-revision.test.ts src/agent/app/chat-turn/native-session.claude-transcript.test.ts src/agent/app/chat-turn/native-session.contract.test.ts src/agent/app/chat-turn/native-session.restored-history.test.ts src/agent/app/chat-turn/native-session.test.ts src/agent/app/chat-turn/project-binding.test.ts src/agent/app/chat-turn/resolve-turn.agent.test.ts src/agent/app/chat-turn/resolve-turn.runtime-catalog.test.ts src/agent/app/chat-turn/returned-input.test.ts src/agent/app/chat-turn/send.agent-profile.test.ts src/agent/app/chat-turn/send.busy.test.ts src/agent/app/chat-turn/send.harness.test.ts src/agent/app/chat-turn/send.permission-mode.test.ts src/agent/app/chat-turn/send.sinks.test.ts src/agent/app/chat-turn/send.wait-phase.test.ts src/agent/app/chat-turn/send.worktree.test.ts src/agent/app/chat-turn/worktree-bind.test.ts src/agent/app/chat-turn/worktree-recover.test.ts src/agent/app/composer-catalog.test.ts src/agent/app/composer-preparation-service.test.ts src/agent/app/extension-control.test.ts src/agent/app/handlers/engine.deployment.test.ts src/agent/app/handlers/engine.import.test.ts src/agent/app/handlers/engine.ipc.test.ts src/agent/app/handlers/engine.opencode.integration.test.ts src/agent/app/handlers/engine.runtime-catalog.test.ts src/agent/app/handlers/misc.runtime-catalog.test.ts src/agent/app/harnesses/opencode/mcp-reconcile.test.ts src/agent/app/harnesses/registry.test.ts src/agent/app/native-history.test.ts src/agent/app/opencode-connection-deployment.test.ts src/agent/app/work-profile.integration.test.ts src/agent/features/chat/background-controller.session-delete.test.ts src/agent/features/chat/turn-coordinator.message-identity.test.ts src/agent/features/chat/turn-coordinator.response-boundary.test.ts src/agent/features/chat/turn-coordinator.turn-failure.test.ts src/agent/features/extensions/common/builder.test.ts src/agent/features/orchestration/handoff.continuity.test.ts src/agent/features/sessions/session-directory.contract.test.ts src/data/app/data-host/agent-link.extension-control.test.ts src/data/app/data-host/data-ops.contract.test.ts src/data/app/data-host/persistence-receiver.contract.test.ts src/data/app/data-host/persistence-receiver.message-identity.test.ts src/data/app/data-host/persistence-receiver.response-boundary.test.ts src/data/app/data-host/persistence-receiver.test.ts src/data/app/data-host/persistence-receiver.turn-failure.test.ts src/data/app/deployment/deployment-wiring.test.ts src/data/app/deployment/login-free-deployment.test.ts src/data/app/handlers/session-directory.test.ts src/data/app/handlers/session.delete.native-history.test.ts src/data/app/managed-mcp.lifecycle.test.ts src/data/features/history/native-sync.opencode.db.test.ts src/data/features/history/native-sync.restored-history.db.test.ts src/data/features/history/tool-call-payload.opencode.test.ts src/data/features/history/writer.background-turn.test.ts src/data/features/history/writer.received.test.ts src/data/features/orchestration/fork.continuity.test.ts src/data/features/usage/tracker.context-usage.test.ts src/data/features/usage/tracker.contract.test.ts src/data/features/usage/tracker.test.ts src/data/infra/db/managed-worktrees.reopen.test.ts src/main/app/shell/lifecycle-state.contract.test.ts",
+      "task": "T3"
+    },
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/claude/adapter.attachments.test.ts",
+        "src/agent/adapters/claude/workspace-guard.native-paths.test.ts",
+        "src/agent/adapters/opencode/v1/adapter.test.ts",
+        "src/agent/adapters/opencode/v1/catalog.settings.test.ts",
+        "src/agent/adapters/opencode/v1/native-resources.plugin-installation.test.ts",
+        "src/agent/adapters/opencode/v1/project-settings.discovery-cache.test.ts",
+        "src/agent/app/agent-host/bootstrap.builtin-resources.test.ts",
+        "src/agent/app/handlers/extension-catalog.test.ts",
+        "src/agent/app/handlers/misc.split.test.ts",
+        "src/agent/app/harnesses/registry.preferences.test.ts",
+        "src/agent/app/work-profile.runtime.test.ts",
+        "src/agent/features/harnesses/claude/model-policy.settings.test.ts",
+        "src/agent/infra/git/git-execution.test.ts",
+        "src/data/app/daily-gate.wiring.test.ts",
+        "src/data/app/handlers/settings.misc-split.test.ts",
+        "src/data/features/extensions/common/skills/scan.native-paths.test.ts",
+        "src/data/features/harnesses/common/runtime-config.settings.test.ts",
+        "src/data/features/history/paged-recovery.integration.test.ts",
+        "src/main/index.daily-gate.test.ts",
+        "src/main/infra/browser-session.net-request.test.ts",
+        "src/node/adapters/claude/native-paths.test.ts",
+        "src/node/adapters/opencode/v1/discovery-cache.test.ts",
+        "src/node/adapters/opencode/v1/settings.test.ts",
+        "src/node/app/builtin-resources.test.ts",
+        "src/node/features/harnesses/common/settings.test.ts"
+      ],
+      "command": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.attachments.test.ts src/agent/adapters/claude/workspace-guard.native-paths.test.ts src/agent/adapters/opencode/v1/adapter.test.ts src/agent/adapters/opencode/v1/catalog.settings.test.ts src/agent/adapters/opencode/v1/native-resources.plugin-installation.test.ts src/agent/adapters/opencode/v1/project-settings.discovery-cache.test.ts src/agent/app/agent-host/bootstrap.builtin-resources.test.ts src/agent/app/handlers/extension-catalog.test.ts src/agent/app/handlers/misc.split.test.ts src/agent/app/harnesses/registry.preferences.test.ts src/agent/app/work-profile.runtime.test.ts src/agent/features/harnesses/claude/model-policy.settings.test.ts src/agent/infra/git/git-execution.test.ts src/data/app/daily-gate.wiring.test.ts src/data/app/handlers/settings.misc-split.test.ts src/data/features/extensions/common/skills/scan.native-paths.test.ts src/data/features/harnesses/common/runtime-config.settings.test.ts src/data/features/history/paged-recovery.integration.test.ts src/main/index.daily-gate.test.ts src/main/infra/browser-session.net-request.test.ts src/node/adapters/claude/native-paths.test.ts src/node/adapters/opencode/v1/discovery-cache.test.ts src/node/adapters/opencode/v1/settings.test.ts src/node/app/builtin-resources.test.ts src/node/features/harnesses/common/settings.test.ts",
+      "task": "T4"
+    },
+    {
+      "id": "VP-09",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/claude/background.contract.test.ts",
+        "src/agent/shared/harnesses/claude/permission-mode.test.ts",
+        "src/data/app/data-host/history-port.integration.test.ts",
+        "src/data/app/error-report.integration.test.ts",
+        "src/node/shared/protocol.absolute-path.test.ts",
+        "src/node/shared/protocol.artifacts.test.ts",
+        "src/node/shared/protocol.scheduled-tasks.test.ts",
+        "src/node/shared/protocol.settings.contract.test.ts",
+        "src/renderer/src/features/chat/components/transcript/planMode.render.test.ts",
+        "src/renderer/src/features/chat/harnesses/claude/composer/modes.r7.test.ts",
+        "src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.spark.test.ts",
+        "src/renderer/src/features/chat/harnesses/opencode/rightpanel/activity.integration.test.ts",
+        "src/renderer/src/features/chat/lib/pluginMention.shared.test.ts",
+        "src/renderer/src/features/chat/lib/settlement.integration.test.ts",
+        "src/renderer/src/features/chat/store/backgroundStore.contract.test.ts",
+        "src/renderer/src/features/chat/store/backgroundStore.panel.test.ts",
+        "src/renderer/src/features/chat/store/chatStore.agentKind.test.ts",
+        "src/renderer/src/features/chat/store/chatStore.historyPort.test.ts",
+        "src/renderer/src/features/chat/store/chatStore.planModeIsolation.test.ts",
+        "src/renderer/src/features/chat/store/chatStore.planOwner.test.ts",
+        "src/renderer/src/features/settings/components/generalTab.autoUpdate.test.ts",
+        "src/renderer/src/features/settings/components/generalTab.contract.test.ts",
+        "src/renderer/src/features/settings/components/generalTab.interaction.test.ts",
+        "src/renderer/src/shared/errors/errorToastStore.report.test.ts",
+        "src/renderer/src/shared/theme/TweakProvider.store.test.ts",
+        "src/shared/absolute-path.test.ts",
+        "src/shared/scheduled-tasks.test.ts"
+      ],
+      "command": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/background.contract.test.ts src/agent/shared/harnesses/claude/permission-mode.test.ts src/data/app/data-host/history-port.integration.test.ts src/data/app/error-report.integration.test.ts src/node/shared/protocol.absolute-path.test.ts src/node/shared/protocol.artifacts.test.ts src/node/shared/protocol.scheduled-tasks.test.ts src/node/shared/protocol.settings.contract.test.ts src/renderer/src/features/chat/components/transcript/planMode.render.test.ts src/renderer/src/features/chat/harnesses/claude/composer/modes.r7.test.ts src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.spark.test.ts src/renderer/src/features/chat/harnesses/opencode/rightpanel/activity.integration.test.ts src/renderer/src/features/chat/lib/pluginMention.shared.test.ts src/renderer/src/features/chat/lib/settlement.integration.test.ts src/renderer/src/features/chat/store/backgroundStore.contract.test.ts src/renderer/src/features/chat/store/backgroundStore.panel.test.ts src/renderer/src/features/chat/store/chatStore.agentKind.test.ts src/renderer/src/features/chat/store/chatStore.historyPort.test.ts src/renderer/src/features/chat/store/chatStore.planModeIsolation.test.ts src/renderer/src/features/chat/store/chatStore.planOwner.test.ts src/renderer/src/features/settings/components/generalTab.autoUpdate.test.ts src/renderer/src/features/settings/components/generalTab.contract.test.ts src/renderer/src/features/settings/components/generalTab.interaction.test.ts src/renderer/src/shared/errors/errorToastStore.report.test.ts src/renderer/src/shared/theme/TweakProvider.store.test.ts src/shared/absolute-path.test.ts src/shared/scheduled-tasks.test.ts",
+      "task": "T5"
+    },
+    {
+      "id": "VP-10",
+      "level": "UT",
+      "tests": [
+        "scripts/policy/browser-window-devtools.test.ts",
+        "scripts/policy/channel-registration.test.ts",
+        "scripts/policy/error-report-registry.test.ts",
+        "scripts/policy/host-assemblies-order.test.ts",
+        "scripts/policy/jira-native-boundary.test.ts",
+        "scripts/policy/mail-extension-cost.test.ts",
+        "scripts/policy/managed-mcp-document-contract.test.ts",
+        "scripts/policy/no-node-fetch.test.ts",
+        "scripts/policy/no-stray-auth-subscribe.test.ts",
+        "scripts/policy/pop3-native-boundary.test.ts",
+        "scripts/policy/product-identity.test.ts",
+        "scripts/policy/worktree-ipc-sweep.test.ts",
+        "scripts/policy/worktree-root-wiring.test.ts",
+        "src/agent/features/worktrees/ipc-integration.test.ts",
+        "src/data/app/deployment/mail-extension-cost.test.ts",
+        "src/data/features/history/history-seed.db.test.ts",
+        "src/renderer/src/features/chat/components/statusLine.render.test.ts"
+      ],
+      "command": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run scripts/policy/browser-window-devtools.test.ts scripts/policy/channel-registration.test.ts scripts/policy/error-report-registry.test.ts scripts/policy/host-assemblies-order.test.ts scripts/policy/jira-native-boundary.test.ts scripts/policy/mail-extension-cost.test.ts scripts/policy/managed-mcp-document-contract.test.ts scripts/policy/no-node-fetch.test.ts scripts/policy/no-stray-auth-subscribe.test.ts scripts/policy/pop3-native-boundary.test.ts scripts/policy/product-identity.test.ts scripts/policy/worktree-ipc-sweep.test.ts scripts/policy/worktree-root-wiring.test.ts src/agent/features/worktrees/ipc-integration.test.ts src/data/app/deployment/mail-extension-cost.test.ts src/data/features/history/history-seed.db.test.ts src/renderer/src/features/chat/components/statusLine.render.test.ts",
+      "task": "T6"
+    },
+    {
+      "id": "VP-12",
+      "level": "IT",
+      "command": "node scripts/check-ui-thread.mjs && node scripts/check-test-budgets.mjs && node scripts/check-doc-inventory.mjs --check && node scripts/check-product-naming.mjs",
+      "task": "T6"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "tests": [
+        "../docs/handoff/0341-test-boundary-isolation/tests/test-isolation.acceptance.test.mjs"
+      ],
+      "command": "node --test --test-timeout=600000 ../docs/handoff/0341-test-boundary-isolation/tests/test-isolation.acceptance.test.mjs",
+      "task": "T6"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "scripts/ui-thread-rules.mjs",
+      "lines": "1-811",
+      "cite": "AC1·AC2·AC3 · D-002 — 시험 소스의 참조와 실행 중 읽기는 TEST_ALLOWED[시험 주체] 안이어야 한다(주체 밖 src 영역·판정 못 하는 참조는 위반). scripts/policy·scripts/e2e 시험은 등록 표 ALLOWED.n(파일·사유)으로만 둔다",
+      "oracleCommand": "node --test --test-timeout=30000 scripts/test-boundary.test.mjs scripts/test-boundary-rules.test.mjs scripts/execution-rules.test.mjs",
+      "task": "T1"
+    },
+    {
+      "id": "C2",
+      "file": "scripts/check-ui-thread.mjs",
+      "lines": "1-566",
+      "cite": "AC1·AC3 — 규칙 (n)은 TEST_FILE마다 import·export-from·import=·동적 import·require·new URL(…, import.meta.url)·vi.mock 류 리터럴을 모은다(형식 전용 면제 · 비리터럴·미해석은 위반). check()가 실제 트리와 등록 표를 판정해 violations·findings.n에 낸다",
+      "oracleCommand": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+      "task": "T1"
+    },
+    {
+      "id": "C3",
+      "file": "scripts/vitest-setup.mjs",
+      "lines": "1-57",
+      "cite": "AC2 — 모든 vitest 프로젝트의 setup이 실행 중 읽기 가드를 설치한다. 위반은 지금 시험(expect.getState().testPath, 수집 중이면 워커 파일)에 귀속하고 afterEach·afterAll에서 배출해 삼킨 위반·훅·최상위 읽기도 red로 만든다",
+      "oracleCommand": "node --test --test-timeout=240000 scripts/test-boundary-runtime.test.mjs",
+      "task": "T2"
+    },
+    {
+      "id": "C4",
+      "file": "scripts/test-pools.mjs",
+      "lines": "1-370",
+      "cite": "AC2·AC7 — installSourceReadGuard는 fs 읽기·목록 API(동기·콜백·promises)를 감싸 judgeSourceRead 위반을 기록하고 그 호출을 막는다. 수집·풀 분류(TEST_INCLUDE·partitionTestFiles)는 scripts/policy·scripts/e2e 시험을 포함한다(e2e는 io)",
+      "oracleCommand": "node --test --test-timeout=240000 scripts/test-pools.test.mjs scripts/test-boundary-runtime.test.mjs",
+      "task": "T2"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "old": "fields: { ...pick(turn, TURN_BEGIN_FIELDS), ...state.live }",
+      "new": "fields: { ...state.live }",
+      "oracleCommand": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/persistence-sender.contract.test.ts",
+      "reason": "에이전트 생산(persistence) — 턴 시작 필드를 저장 스트림 프레임에 싣지 않으면 표본과 달라 생산 측 계약 시험이 red다(AC6)",
+      "task": "T3"
+    },
+    {
+      "id": "M2",
+      "file": "src/data/app/data-host/persistence-receiver.ts",
+      "old": "          if (turn) persistEvent(input.turnKey, turn, input.ev)",
+      "new": "          if (turn && input.ev.type !== 'tool.call.completed') persistEvent(input.turnKey, turn, input.ev)",
+      "oracleCommand": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/data/app/data-host/persistence-receiver.contract.test.ts",
+      "reason": "데이터 소비(persistence) — 표본의 tool.call.completed 프레임을 영속하지 않으면 소비 측 계약 시험이 red다(AC6)",
+      "task": "T3"
+    },
+    {
+      "id": "M3",
+      "file": "src/data/app/data-host/data-ops.ts",
+      "old": "      return previous && { snapshot: previous.snapshot, cursor: previous.cursor }",
+      "new": "      return previous && { snapshot: previous.snapshot, cursor: undefined }",
+      "oracleCommand": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/data/app/data-host/data-ops.contract.test.ts",
+      "reason": "데이터 생산(data-port) — 피어 연산 응답의 cursor를 버리면 표본과 달라 생산 측 계약 시험이 red다(AC6)",
+      "task": "T3"
+    },
+    {
+      "id": "M4",
+      "file": "src/agent/app/chat-turn/native-session.ts",
+      "old": "          cursor: stored.cursor,",
+      "new": "          cursor: undefined,",
+      "oracleCommand": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/agent/app/chat-turn/native-session.contract.test.ts",
+      "reason": "에이전트 소비(data-port) — 표본 응답의 cursor를 버리면 이어 읽기 계약 시험이 red다(AC6)",
+      "task": "T3"
+    },
+    {
+      "id": "M5",
+      "file": "src/agent/adapters/claude/map.ts",
+      "old": "        if (primaryModelScore(snapshot) > 0) (ctx.turnUsage ??= {}).delta = snapshot",
+      "new": "        if (primaryModelScore(snapshot) < 0) (ctx.turnUsage ??= {}).delta = snapshot",
+      "oracleCommand": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/map.usage.contract.test.ts",
+      "reason": "에이전트 생산(usage) — 사용량 스냅샷을 turnUsage에 싣지 않으면 표본과 달라 생산 측 계약 시험이 red다(AC6)",
+      "task": "T3"
+    },
+    {
+      "id": "M6",
+      "file": "src/data/features/usage/tracker.ts",
+      "old": "      createdAt: now,\n      inputTokens: u.inputTokens ?? null,",
+      "new": "      createdAt: now,\n      inputTokens: null,",
+      "oracleCommand": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/data/features/usage/tracker.contract.test.ts",
+      "reason": "데이터 소비(usage) — 표본의 inputTokens를 null로 기록하면 소비 측 계약 시험이 red다(AC6)",
+      "task": "T3"
+    },
+    {
+      "id": "M7",
+      "file": "src/node/shared/protocol.ts",
+      "old": "  autoUpdate: z.boolean().catch(DEFAULT_AUTO_UPDATE).default(DEFAULT_AUTO_UPDATE),",
+      "new": "  autoUpdate: z.boolean().catch(DEFAULT_AUTO_UPDATE).default(!DEFAULT_AUTO_UPDATE),",
+      "oracleCommand": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/node/shared/protocol.settings.contract.test.ts",
+      "reason": "노드 생산(settings) — autoUpdate 기본값이 뒤집히면 표본과 달라 생산 측 계약 시험이 red다(AC6)",
+      "task": "T5"
+    },
+    {
+      "id": "M8",
+      "file": "src/renderer/src/features/settings/components/GeneralTab.tsx",
+      "old": "            on={autoUpdate}",
+      "new": "            on={!autoUpdate}",
+      "oracleCommand": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/renderer/src/features/settings/components/generalTab.contract.test.ts",
+      "reason": "창 소비(settings) — 표본의 autoUpdate를 반대로 그리면 설정 탭 계약 시험이 red다(AC6)",
+      "task": "T5"
+    },
+    {
+      "id": "M9",
+      "file": "src/agent/adapters/claude/background.ts",
+      "old": "          status: asString(value.status) ?? (phase === 'started' ? 'running' : undefined),",
+      "new": "          status: asString(value.status) ?? undefined,",
+      "oracleCommand": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/background.contract.test.ts",
+      "reason": "에이전트 생산(background-events) — started 단계의 running 기본 상태를 잃으면 표본과 달라 red다(AC6)",
+      "task": "T5"
+    },
+    {
+      "id": "M10",
+      "file": "src/renderer/src/features/chat/store/backgroundStore.ts",
+      "old": "        [event.sessionId]: { ...view, state: applyBackgroundEvent(view.state, event) }",
+      "new": "        [event.sessionId]: { ...view, state: event.type === 'background.task' ? view.state : applyBackgroundEvent(view.state, event) }",
+      "oracleCommand": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/store/backgroundStore.contract.test.ts",
+      "reason": "창 소비(background-events) — background.task 이벤트를 무시하면 백그라운드 저장소 계약 시험이 red다(AC6)",
+      "task": "T5"
+    }
+  ],
+  "equivalents": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "정적 규칙 (n) — TEST_ALLOWED·judgeSourceRead·등록 표(ui-thread-rules) · 참조 수집·판정·check 배선(check-ui-thread) · 경로 표 문서",
+      "budgetSeconds": 260
+    },
+    {
+      "id": "T2",
+      "title": "실행 중 읽기 가드(test-pools 설치기·vitest-setup 배선) · vitest 수집·풀·타입 검사·시간 예산 범위에 scripts/policy·scripts/e2e",
+      "budgetSeconds": 90
+    },
+    {
+      "id": "T3",
+      "title": "노드끼리 계약 표본(src/node/shared) · 에이전트↔데이터·에이전트↔셸 계약 시험 · 계약 표면 행 처분(분할·가짜·삭제)",
+      "budgetSeconds": 80
+    },
+    {
+      "id": "T4",
+      "title": "계약 표면 없는 노드 쪽 처분 — 분할·가짜 포트·이동(에이전트·데이터·노드·셸)",
+      "budgetSeconds": 30
+    },
+    {
+      "id": "T5",
+      "title": "창 계약 표본(src/shared) · 창 계약 시험 · renderer·shared 처분",
+      "budgetSeconds": 50
+    },
+    {
+      "id": "T6",
+      "title": "정책·통합 이동(scripts/policy·scripts/e2e)과 등록 · 문서·낡은 경로 · 인수 시험·위생 가드",
+      "budgetSeconds": 90
+    }
+  ]
+}
