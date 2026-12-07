@@ -6,7 +6,7 @@ import { i18n } from '../../../../shared/i18n'
 import { ConfirmDialogHost } from '../../../../shared/ui/ConfirmDialogHost'
 import { useConfirmStore } from '../../../../shared/ui/confirmDialogStore'
 import { installFakeDom, type FakeDom } from '../../../../shared/ui/renderHarness.testfixture'
-import { harnessSourceTitle } from '../../../../../../shared/extension-sources'
+import { harnessSourceTitle } from '../../../../shared/extension-sources'
 import { ExtensionsCatalogView } from './ExtensionsCatalogView'
 
 vi.mock('react', async (original) => ({

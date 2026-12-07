@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TriggerSpecSchema } from './protocol'
+import { TriggerSpecSchema } from '../node/shared/protocol'
 import { isValidTrigger, triggerToCron, type TriggerSpec } from './scheduled-tasks'
 
 describe('triggerToCron', () => {

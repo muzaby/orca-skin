@@ -5,8 +5,8 @@ import type { UpdateState } from '../../shared/ipc'
 
 const sent = vi.hoisted(() => ({ states: [] as UpdateState[] }))
 vi.mock('electron', () => ({ app: { getVersion: () => '1.2.3', isPackaged: true } }))
-vi.mock('../infra/config/oo-config', () => ({ getOoConfig: () => ({}) }))
-vi.mock('../infra/ipc/send', () => ({
+vi.mock('../../node/infra/config/oo-config', () => ({ getOoConfig: () => ({}) }))
+vi.mock('../../node/infra/ipc/send', () => ({
   broadcastUpdateState: (state: UpdateState) => sent.states.push(state),
   broadcastUpdateProgress: () => {}
 }))

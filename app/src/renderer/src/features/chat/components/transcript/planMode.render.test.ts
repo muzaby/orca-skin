@@ -19,14 +19,14 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({
   })
 }))
 
-import { ClaudeAdapter } from '../../../../../../main/adapters/claude/adapter'
-import { sendPrepared } from '../../../../../../main/adapters/claude/prepared.testfixture'
-import type { LiveTurn } from '../../../../../../main/adapters/common/types'
-import { HistoryWriter } from '../../../../../../main/features/history/writer'
-import { partFromRow } from '../../../../../../main/infra/ipc/dto'
-import { agentPermissionRequest } from '../../../../../../main/features/approvals/permission-bridge'
-import type { DbQueries } from '../../../../../../main/infra/db'
-import type { TurnContext } from '../../../../../../main/contracts/turn'
+import { ClaudeAdapter } from '../../../../../../agent/adapters/claude/adapter'
+import { sendPrepared } from '../../../../../../agent/adapters/claude/prepared.testfixture'
+import type { LiveTurn } from '../../../../../../node/adapters/common/types'
+import { HistoryWriter } from '../../../../../../data/features/history/writer'
+import { partFromRow } from '../../../../../../data/infra/ipc/dto'
+import { agentPermissionRequest } from '../../../../../../agent/features/approvals/permission-bridge'
+import type { DbQueries } from '../../../../../../data/infra/db'
+import type { TurnContext } from '../../../../../../node/contracts/turn'
 import type {
   AppMessagePart,
   LoadedSession,

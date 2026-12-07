@@ -1,6 +1,6 @@
 import { createElement } from 'react'
 import { beforeEach, afterEach, expect, it, vi } from 'vitest'
-import { SettingsSchema } from '../../../../../shared/protocol'
+import { SettingsSchema } from '../../../../../node/shared/protocol'
 import { installFakeDom } from '../../../shared/ui/renderHarness.testfixture'
 const service = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn(), report: vi.fn() }))
 vi.mock('react', async (original) => ({

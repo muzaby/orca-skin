@@ -2,7 +2,7 @@ import { errorToastStore } from '../errors/errorToastStore'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTweakStore } from './TweakProvider'
 import { bootApi, settingsApi } from '../api/ipc'
-import { SettingsSchema } from '../../../../shared/protocol'
+import { SettingsSchema } from '../../../../node/shared/protocol'
 
 vi.mock('../api/ipc', () => ({
   settingsApi: { get: vi.fn(), set: vi.fn() },

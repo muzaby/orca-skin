@@ -5,11 +5,11 @@ import { load } from 'cheerio'
 const transport = vi.hoisted(() => ({
   deliver: undefined as undefined | ((event: unknown) => void)
 }))
-vi.mock('../../../../../main/infra/ipc/send', () => ({
+vi.mock('../../../../../node/infra/ipc/send', () => ({
   sendChatEvent: (_owner: unknown, event: unknown) => transport.deliver?.(event)
 }))
-import { createApprovalRequester } from '../../../../../main/app/chat-turn/approval'
-import { ApprovalBroker } from '../../../../../main/features/approvals/broker'
+import { createApprovalRequester } from '../../../../../agent/app/chat-turn/approval'
+import { ApprovalBroker } from '../../../../../agent/features/approvals/broker'
 import { chatActions, ingestChatEvent, useChatStore } from './chatStore'
 import { installChatStoreHarness } from './chatStore.testHarness'
 import { initialChatState, type ChatState } from '../reducer/chatReducer'

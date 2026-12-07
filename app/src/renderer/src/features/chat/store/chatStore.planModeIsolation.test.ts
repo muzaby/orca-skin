@@ -1,24 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ClientRef } from '../../../../../main/contracts/client'
+import type { ClientRef } from '../../../../../node/contracts/client'
 import type {
   ApprovalResolution,
   NormalizedEvent,
   PermissionAction
 } from '../../../../../shared/ipc'
-import type { TurnContext } from '../../../../../main/contracts/turn'
-import type { TurnPersistSink } from '../../../../../main/features/chat/turn-sinks'
-import type { ApprovalCoordinator } from '../../../../../main/features/approvals/coordinator'
-import { makeCanUseTool } from '../../../../../main/adapters/claude/adapter'
-import { createApprovalRequester } from '../../../../../main/app/chat-turn/approval'
-import { ApprovalBroker } from '../../../../../main/features/approvals/broker'
-import { PermissionModeController } from '../../../../../main/features/approvals/permission-mode-controller'
+import type { TurnContext } from '../../../../../node/contracts/turn'
+import type { TurnPersistSink } from '../../../../../agent/features/chat/turn-sinks'
+import type { ApprovalCoordinator } from '../../../../../agent/features/approvals/coordinator'
+import { makeCanUseTool } from '../../../../../agent/adapters/claude/adapter'
+import { createApprovalRequester } from '../../../../../agent/app/chat-turn/approval'
+import { ApprovalBroker } from '../../../../../agent/features/approvals/broker'
+import { PermissionModeController } from '../../../../../agent/features/approvals/permission-mode-controller'
 import { chatActions, ingestChatEvent, useChatStore } from './chatStore'
 import { installChatStoreHarness } from './chatStore.testHarness'
 
 const transport = vi.hoisted(() => ({
   deliver: undefined as undefined | ((event: unknown) => void)
 }))
-vi.mock('../../../../../main/infra/ipc/send', () => ({
+vi.mock('../../../../../node/infra/ipc/send', () => ({
   sendChatEvent: (_owner: unknown, event: unknown) => transport.deliver?.(event)
 }))
 

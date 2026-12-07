@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { isAbsolutePath, isFilesystemRoot } from './absolute-path'
-import { SendChatMessageSchema } from './protocol'
+import { SendChatMessageSchema } from '../node/shared/protocol'
 
 const send = (extraDirs: unknown): { success: boolean } =>
   SendChatMessageSchema.safeParse({

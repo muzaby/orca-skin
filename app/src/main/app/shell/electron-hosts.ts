@@ -16,9 +16,9 @@ import {
   type HostName
 } from '../../../shared/host-protocol'
 import { PRODUCT_DISPLAY_NAME } from '../../../shared/product'
-import type { HostEnvironment } from '../../infra/host-environment'
+import type { HostEnvironment } from '../../../node/infra/host-environment'
 import { isTrustedAppDocument } from '../artifact-sender'
-import { hostEnvironmentArg } from '../host-runtime'
+import { hostEnvironmentArg } from '../../../node/app/host-runtime'
 import type { BootClient, HostBoot, HostKind } from './boot'
 import type { HostProcess, SupervisedClient } from './host-supervisor'
 
