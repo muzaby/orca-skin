@@ -18,7 +18,7 @@
   - Renderer → Main one-way send: `ipcMain.on` + `ipcRenderer.send` (응답 없음 — 현재 `log:emit` 유일, `infra/ipc/handle.ts` 의 `on()` 헬퍼로 zod 검증 경유)
 - renderer 노출: `window.oo.<domain>.<action>(...)` 형태 — renderer 전송층(`app/src/renderer/src/shared/api/transport/oo.ts`)이 preload 다리(`window.ooBridge`, `app/src/preload/index.ts` — 셸 채널만 연다) 위에 만든다
 - 채널 상수: `app/src/shared/ipc.ts` 의 `CHANNELS` 객체. 문자열 리터럴 직접 사용 금지.
-- 입력 검증: 모든 invoke 핸들러는 `app/src/main/infra/ipc/handle.ts` 의 `handle(channel, schema, invalid, fn)` 헬퍼를 경유해 **zod 스키마 (`app/src/shared/protocol.ts`)** 로 safeParse 검증한다. 채널별 실패 정책은 등록부에 명시:
+- 입력 검증: 모든 invoke 핸들러는 `app/src/node/infra/ipc/handle.ts` 의 `handle(channel, schema, invalid, fn)` 헬퍼를 경유해 **zod 스키마 (`app/src/node/shared/protocol.ts`)** 로 safeParse 검증한다. 채널별 실패 정책은 등록부에 명시:
   - `'reject'` — zod 에러로 invoke reject (쓰기·생성류: project create/update/delete/listSessions · mcp delete · install start · chat cancel · debug setMock). 무효 페이로드 = 프로그래머 오류 표면화.
   - `{ fallback }` — 무해 폴백 반환 (조회·무시-안전류: session load(null)/delete/rename(undefined) · files list([]) · search([]) · permission respond/setMode(undefined)).
   - 특례: `chat:send` 는 실패를 `error` 이벤트로 회신(§2.1). 입력이 없거나 store 내부 zod 가 검증하는 채널(settings set · mcp add/update)은 `handlePlain`.
@@ -251,7 +251,7 @@ MCP의 session-native 목록은 선택적인 `managedSource: { kind: 'builtin' |
 
 커밋 선택 패치의 `base`는 `{ kind: 'commit-parent'; oid: string; commitOid: string }`이다. `oid`는 첫 부모 OID(root이면 empty-tree OID), `commitOid`는 선택 커밋의 완전한 OID다. 객체나 부모를 읽을 수 없으면 `unavailable:true`를 반환하며 세션 전체 범위로 폴백하지 않는다. 전체 모드의 `base`는 세션 baseline 해석에 따른 `worktree-base`·`head`·`none`을 사용한다.
 
-패치 실행은 [`git-diff.ts`](../app/src/main/infra/git/git-diff.ts)의 읽기 전용 Git 관문을 사용한다. 전문맥 조회가 실패하면 같은 범위에서 문맥을 줄여 재시도하고, 파일·줄 상한은 [`git-diff-parse.ts`](../app/src/main/infra/git/git-diff-parse.ts)가 적용한다. Renderer의 타일 수명·범위별 요청·응답 폐기와 캐시 재사용은 [상태 관리 문서](arch/frontend/state.md#121-git-패치와-댓글-범위)를 따른다.
+패치 실행은 [`git-diff.ts`](../app/src/agent/infra/git/git-diff.ts)의 읽기 전용 Git 관문을 사용한다. 전문맥 조회가 실패하면 같은 범위에서 문맥을 줄여 재시도하고, 파일·줄 상한은 [`git-diff-parse.ts`](../app/src/agent/infra/git/git-diff-parse.ts)가 적용한다. Renderer의 타일 수명·범위별 요청·응답 폐기와 캐시 재사용은 [상태 관리 문서](arch/frontend/state.md#121-git-패치와-댓글-범위)를 따른다.
 
 `GitDirtyStat` = `{ files: number; insertions: number; deletions: number }`.
 
@@ -300,7 +300,7 @@ Claude의 `commands`는 실행 채널의 실제 목록을 우선하며, 채널 �
 
 ### 2.7-b 예약 작업
 
-사용자가 만든 주기 실행 단위다. 타입 정본은 `app/src/shared/scheduled-tasks.ts`, 요청 스키마는 `app/src/shared/protocol.ts`.
+사용자가 만든 주기 실행 단위다. 타입 정본은 `app/src/shared/scheduled-tasks.ts`, 요청 스키마는 `app/src/node/shared/protocol.ts`.
 
 | 채널 | 방향 | 요청 | 응답 | 설명 |
 |---|---|---|---|---|
@@ -359,7 +359,7 @@ interface SearchHit {
 
 추가:
 
-- **입력어 prefix 매칭**: `toFtsMatch` (`app/src/main/infra/db/queries.ts`) 가 공백 토큰 분리 후 _모든 토큰_ 에 `*` wildcard 부착 (예: `진행 중` → `"진행"* "중"*`). 어느 토큰이든 미완성으로 타이핑 중일 수 있다는 가정. 짧은 토큰의 매치 폭증은 LIMIT + FTS5 rank 정렬로 흡수.
+- **입력어 prefix 매칭**: `toFtsMatch` (`app/src/data/infra/db/queries.ts`) 가 공백 토큰 분리 후 _모든 토큰_ 에 `*` wildcard 부착 (예: `진행 중` → `"진행"* "중"*`). 어느 토큰이든 미완성으로 타이핑 중일 수 있다는 가정. 짧은 토큰의 매치 폭증은 LIMIT + FTS5 rank 정렬로 흡수.
 - **실행 위치**: main thread 직접 (better-sqlite3 sync). FTS5 latency 가 단위 ms 라 worker thread 도입 보류 — 향후 perf 회귀 시 `utilityProcess` 로 위임 검토.
 - **렌더러 debounce**: 150ms + request id supersede 로 stale 응답 폐기.
 
@@ -529,7 +529,7 @@ renderer/preload 발 구조화 로그를 main 의 중앙 LogManager 로 전달�
 
 앱 로그인(게이트)·LLM 자격증명·사내 서비스 연결·로그인 프리 Plugin을 같은 상태 DTO로 표시하는 채널. 자격증명 대상은 같은 인증 lifecycle을 사용하고, 로그인 프리 대상은 인증 lifecycle에 들어가지 않는다. view 분류는 `ProviderInfo.kind`(`gate`·`llm`·`service`), 인증 체계는 필수 `ProviderInfo.authScheme`(`login-required`·`login-free`)이 구분한다. **prod 에서는** 등록된 `kind:'gate'` provider 가 0개(기본 배포)면 게이트가 **자동 통과**되고, **DEV 빌드는 선언이 0개여도 게이트를 세운다**(컴포지션 루트가 `import.meta.env.DEV` 를 `evaluateGate.alwaysRequired` 로 주입 — 로그인 화면 도달성. 탈출구는 `Settings.authBypass` 우회 토글 하나). **핸들러는 데이터 호스트의 `DataBootstrap.start()` 안, DB 초기화보다 앞에서 등록**된다 — 창이 start() 완료 전에 열리므로(0109) renderer 게이트의 첫 invoke 가 부팅 완료를 기다리지 않는다. 게이트 판정에는 DB 가 필요 없다(grant 는 파일+vault).
 
-wire 체계의 정본은 `app/src/shared/ipc.ts`의 `ProviderAuthScheme`이고 main은 `AuthScheme`으로 별칭한다. 인증 계약 정본은 `app/src/main/contracts/auth.ts`(`AuthDefinition`·`LoginFreeDefinition`·`AuthMethod`·`Grant`·`BoundAuth`·`LoginFreePluginAuth`), 배포 선언·배선은 `app/src/main/app/deployment/`(빌드타임 — 런타임 동적 등록 없음), 배포 가이드는 [guides/closed-network-extensions.md](guides/closed-network-extensions.md).
+wire 체계의 정본은 `app/src/shared/ipc.ts`의 `ProviderAuthScheme`이고 main은 `AuthScheme`으로 별칭한다. 인증 계약 정본은 `app/src/data/contracts/auth.ts`(`AuthDefinition`·`LoginFreeDefinition`·`AuthMethod`·`Grant`·`BoundAuth`·`LoginFreePluginAuth`), 배포 선언·배선은 `app/src/data/app/deployment/`·`app/src/agent/app/deployment/`(빌드타임 — 런타임 동적 등록 없음), 배포 가이드는 [guides/closed-network-extensions.md](guides/closed-network-extensions.md).
 
 > **채널·DTO 이름은 compatibility 계약이다** (0188). 내부 소유자는 `AuthRuntime`·`Gate`·`app/connection-views.ts` 로 바뀌었지만 `oo:provider:*` 채널과 `ProviderInfo`·`ProviderPlatformState`·`ProviderKind` 는 별도 UI migration 전까지 그대로다. `ProviderInfo.kind` 는 view category 를 접은 값이다 — `gate→gate`·`harness→llm`·`plugin→service`·`usage→service`.
 
@@ -660,7 +660,7 @@ Work에는 Main이 `{ type: 'response.boundary', sessionId, boundary }`를 발�
 | 파일                         | 역할                                               | import 가능한 곳                                  |
 | ---------------------------- | -------------------------------------------------- | ------------------------------------------------- |
 | `app/src/shared/ipc.ts`      | 순수 TS 타입 + `CHANNELS` 상수. **zod 의존 없음.** | main / preload / renderer 모두                    |
-| `app/src/shared/protocol.ts` | zod 런타임 스키마 (`SendChatMessageSchema` 등)     | **main 전용** (renderer/preload 에서 import 금지) |
+| `app/src/node/shared/protocol.ts` | zod 런타임 스키마 (`SendChatMessageSchema` 등)     | **main 전용** (renderer/preload 에서 import 금지) |
 
 **충돌 시 코드 우선** — 이 문서는 사람과 AI agent 를 위한 요약이며, 타입과 어긋날 경우 코드가 진실의 기준.
 
@@ -669,7 +669,7 @@ Work에는 Main이 `{ type: 'response.boundary', sessionId, boundary }`를 발�
 채널을 추가·변경할 때 다음 순서를 따른다:
 
 1. `app/src/shared/ipc.ts` — 채널 상수 + 타입 정의 추가/변경. **`app/src/shared/channel-owner.ts` 에 처리 프로세스(`shell`·`agent`·`data`)를 함께 적는다** — 빠지면 typecheck 가 실패하고, 표와 실제 등록이 어긋나면 `app/channel-registration.test.ts` 가 실패한다. `NormalizedEvent`/`AppMessagePart` 필드 변경도 이 단계에 포함
-2. `app/src/shared/protocol.ts` — zod 스키마 추가 (요청 검증 필요 시)
+2. `app/src/node/shared/protocol.ts` — zod 스키마 추가 (요청 검증 필요 시)
 3. `app/src/main/app/handlers/<domain>.ts`(또는 chat 계열이면 `app/chat-turn/`) — `handle(channel, schema, invalid, fn)` 또는 `handlePlain` 으로 등록(실패 정책 명시). 새 도메인이면 파일 신설 후 그 채널을 맡는 호스트 조립(`app/{data-host,agent-host}/bootstrap.ts`)의 `register()` 에서 호출
 4. `app/src/renderer/src/shared/api/transport/oo.ts` — `window.oo.<domain>.<action>` 노출 추가(전송은 채널 소유 표가 고른다 — preload 다리는 바꾸지 않는다, 0324 D-058)
 5. Renderer 사용처 (`app/src/renderer/src/shared/api/ipc.ts`, feature provider/hook 또는 컴포넌트)

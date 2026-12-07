@@ -184,11 +184,11 @@ function fixtureEnv(cwd, port, extraEnv) {
 }
 
 try {
-  const { ClaudeAdapter } = await loader.ssrLoadModule('/src/main/adapters/claude/adapter.ts')
+  const { ClaudeAdapter } = await loader.ssrLoadModule('/src/agent/adapters/claude/adapter.ts')
   const { SessionRuntime } = await loader.ssrLoadModule(
-    '/src/main/features/sessions/session-runtime.ts'
+    '/src/agent/features/sessions/session-runtime.ts'
   )
-  const { primaryModelScore } = await loader.ssrLoadModule('/src/shared/usage/primary-model.ts')
+  const { primaryModelScore } = await loader.ssrLoadModule('/src/node/shared/usage/primary-model.ts')
   const cases = [
     { group: 'A', mode: 'delta', window: 200_000 },
     { group: 'B', mode: 'p1', window: 200_000 },

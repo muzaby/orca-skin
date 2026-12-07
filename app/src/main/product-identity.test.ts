@@ -138,26 +138,26 @@ describe('표시명 (EP-04)', () => {
   // 참조하는지를 양성 단언으로 잠근다.
   it('main 의 사용자 대면 문구 7지점이 SSOT 파생이다', () => {
     const sites: [string[], string][] = [
-      [['src', 'main', 'app', 'data-host', 'bootstrap.ts'], '`${PRODUCT_DISPLAY_NAME} 스킬`'],
+      [['src', 'data', 'app', 'data-host', 'bootstrap.ts'], '`${PRODUCT_DISPLAY_NAME} 스킬`'],
       [
-        ['src', 'main', 'app', 'data-host', 'bootstrap.ts'],
+        ['src', 'data', 'app', 'data-host', 'bootstrap.ts'],
         '`${PRODUCT_DISPLAY_NAME} 설정 디렉터리 보장`'
       ],
-      [['src', 'main', 'app', 'data-host', 'bootstrap.ts'], '`${PRODUCT_SLUG}.json 로드`'],
+      [['src', 'data', 'app', 'data-host', 'bootstrap.ts'], '`${PRODUCT_SLUG}.json 로드`'],
       [
-        ['src', 'main', 'features', 'extensions', 'claude', 'deployer.ts'],
+        ['src', 'agent', 'features', 'extensions', 'claude', 'deployer.ts'],
         '`${PRODUCT_DISPLAY_NAME} 스킬`'
       ],
       [
-        ['src', 'main', 'app', 'handlers', 'skills.ts'],
+        ['src', 'data', 'app', 'handlers', 'skills.ts'],
         '`${PRODUCT_DISPLAY_NAME} 스킬만 제거할 수 있습니다.`'
       ],
       [
-        ['src', 'main', 'features', 'extensions', 'common', 'skills', 'sources.ts'],
+        ['src', 'data', 'features', 'extensions', 'common', 'skills', 'sources.ts'],
         '`${PRODUCT_DISPLAY_NAME} 스킬 sources 안의 항목만 제거할 수 있습니다.`'
       ],
       [
-        ['src', 'main', 'features', 'extensions', 'claude', 'plugin.ts'],
+        ['src', 'agent', 'features', 'extensions', 'claude', 'plugin.ts'],
         '`${PRODUCT_DISPLAY_NAME}에서 구성된 skill 및 mcp`'
       ]
     ]
@@ -165,11 +165,11 @@ describe('표시명 (EP-04)', () => {
       const source = read(...parts)
       expect(source, relative(join(APP_ROOT, ...parts))).toContain(expected)
     }
-    expect(read('src', 'main', 'app', 'data-host', 'bootstrap.ts')).not.toContain(`'${OLD_TITLE} `)
-    expect(read('src', 'main', 'features', 'extensions', 'claude', 'deployer.ts')).not.toContain(
+    expect(read('src', 'data', 'app', 'data-host', 'bootstrap.ts')).not.toContain(`'${OLD_TITLE} `)
+    expect(read('src', 'agent', 'features', 'extensions', 'claude', 'deployer.ts')).not.toContain(
       `'${OLD_TITLE} `
     )
-    expect(read('src', 'main', 'app', 'data-host', 'bootstrap.ts')).not.toContain(
+    expect(read('src', 'data', 'app', 'data-host', 'bootstrap.ts')).not.toContain(
       `'${OLD}.json 로드'`
     )
   })
@@ -212,7 +212,7 @@ describe('옛 저장 경로 (0308 EP-01)', () => {
     expect(log).toBeLessThan(index.indexOf('setIpcTransport('))
     expect(log).toBeLessThan(index.indexOf('registerLogHandlers()'))
     // 두 호스트도 같다(0324) — 호스트 환경 다음, 전송·조립보다 앞에서 자기 이름으로 연다.
-    const host = read('src', 'main', 'app', 'host-process.ts')
+    const host = read('src', 'node', 'app', 'host-process.ts')
     const hostLog = host.indexOf('= initLog(deps.name)')
     expect(hostLog).toBeGreaterThan(
       host.indexOf('setHostEnvironment(parseHostEnvironment(deps.argv))')
@@ -222,7 +222,7 @@ describe('옛 저장 경로 (0308 EP-01)', () => {
   })
 
   it('부팅 단계가 DB 초기화 → 미완료 도구 호출 복구 → 핸들러 등록 순서이고 이관 단계가 없다', () => {
-    const bootstrap = read('src', 'main', 'app', 'data-host', 'bootstrap.ts')
+    const bootstrap = read('src', 'data', 'app', 'data-host', 'bootstrap.ts')
     const dbInit = bootstrap.indexOf("'db-init'")
     const recovery = bootstrap.indexOf("'chat-recovery'")
     const handlers = bootstrap.indexOf('registerSessionHandlers(')
@@ -243,56 +243,56 @@ describe('내부 저장 이름 (EP-03)', () => {
   const cases: [string, string[], string, string][] = [
     [
       'settings-store',
-      ['src', 'main', 'infra', 'settings-store.ts'],
+      ['src', 'data', 'infra', 'settings-store.ts'],
       '`${PRODUCT_SLUG}-settings`',
       `'${OLD}-settings'`
     ],
     [
       'secret-store',
-      ['src', 'main', 'infra', 'config', 'secret-file.ts'],
+      ['src', 'data', 'infra', 'config', 'secret-file.ts'],
       '`${PRODUCT_SLUG}-secrets`',
       `'${OLD}-secrets'`
     ],
     [
       'provider grants',
-      ['src', 'main', 'features', 'auth', 'store-file.ts'],
+      ['src', 'data', 'features', 'auth', 'store-file.ts'],
       '`${PRODUCT_SLUG}-provider-grants`',
       `'${OLD}-provider-grants'`
     ],
     [
       'provider oauth',
-      ['src', 'main', 'features', 'auth', 'store-file.ts'],
+      ['src', 'data', 'features', 'auth', 'store-file.ts'],
       '`${PRODUCT_SLUG}-provider-oauth`',
       `'${OLD}-provider-oauth'`
     ],
     [
       'deploy marker',
-      ['src', 'main', 'features', 'extensions', 'claude', 'deployer.ts'],
+      ['src', 'agent', 'features', 'extensions', 'claude', 'deployer.ts'],
       '`.${PRODUCT_SLUG}-deploy.json`',
       `'.${OLD}-deploy.json'`
     ],
     [
       'seed marker',
-      ['src', 'main', 'features', 'extensions', 'common', 'skills', 'seed.ts'],
+      ['src', 'data', 'features', 'extensions', 'common', 'skills', 'seed.ts'],
       '`.${PRODUCT_SLUG}-builtin.json`',
       `'.${OLD}-builtin.json'`
     ],
-    ['db 파일', ['src', 'main', 'infra', 'db', 'index.ts'], '`${PRODUCT_SLUG}.db`', `'${OLD}.db'`],
+    ['db 파일', ['src', 'data', 'infra', 'db', 'index.ts'], '`${PRODUCT_SLUG}.db`', `'${OLD}.db'`],
     [
       'db 백업',
-      ['src', 'main', 'infra', 'db', 'migrate.ts'],
+      ['src', 'data', 'infra', 'db', 'migrate.ts'],
       '`${PRODUCT_SLUG}.db.backup.before-',
       `'${OLD}.db.backup`
     ],
     [
       '로그 디렉토리',
-      ['src', 'main', 'infra', 'log', 'index.ts'],
+      ['src', 'node', 'infra', 'log', 'index.ts'],
       "join(ooConfigDir(), 'logs')",
       `'.config', '${OLD}'`
     ],
     [
       'artifacts 루트',
-      ['src', 'main', 'app', 'data-host', 'bootstrap.ts'],
+      ['src', 'data', 'app', 'data-host', 'bootstrap.ts'],
       "join(ooConfigDir(), 'artifacts'",
       `'.config', '${OLD}'`
     ]
@@ -307,7 +307,7 @@ describe('내부 저장 이름 (EP-03)', () => {
   }
 
   it('플러그인 디렉토리 이름과 스킬 네임스페이스가 슬러그다 (D-015)', () => {
-    const source = read('src', 'main', 'adapters', 'claude', 'plugin.ts')
+    const source = read('src', 'agent', 'adapters', 'claude', 'plugin.ts')
     expect(source).toContain('export const OO_PLUGIN_NAME = PRODUCT_SLUG')
     expect(source).toContain("skill.sourceKind === 'orcinus-orca'")
   })
@@ -360,7 +360,7 @@ describe('이름 규칙 (0306)', () => {
 
   it('출처 값이 슬러그다 — 생산 타입과 스캔 타입이 같은 유니온을 쓴다 (N2)', () => {
     const union = `sourceKind: '${PRODUCT_SLUG}' | 'adapter' | 'workspace'`
-    expect(read('src', 'main', 'features', 'extensions', 'common', 'skills', 'scan.ts')).toContain(
+    expect(read('src', 'data', 'features', 'extensions', 'common', 'skills', 'scan.ts')).toContain(
       union
     )
     expect(ipc).toContain(union)
@@ -370,8 +370,8 @@ describe('이름 규칙 (0306)', () => {
     // `sourceId` 는 `string` 이라 타입 검사가 생산·소비의 어긋남을 못 본다. 설정 `skillEnabled` 의
     // 키 접두사이기도 하다(`skillEnabledKey`).
     for (const parts of [
-      ['src', 'main', 'app', 'data-host', 'bootstrap.ts'],
-      ['src', 'main', 'features', 'extensions', 'claude', 'deployer.ts']
+      ['src', 'data', 'app', 'data-host', 'bootstrap.ts'],
+      ['src', 'agent', 'features', 'extensions', 'claude', 'deployer.ts']
     ]) {
       const source = read(...parts)
       expect(source, parts.at(-1)).toContain(`sourceId: '${PRODUCT_SLUG}',`)
@@ -384,13 +384,13 @@ describe('이름 규칙 (0306)', () => {
 
   it('OpenCode 관리 MCP alias 가 snake 꼴 제품 접두사로 시작한다 (N2)', () => {
     const prefix = PRODUCT_SLUG.replace('-', '_')
-    expect(read('src', 'main', 'adapters', 'opencode', 'v1', 'managed-mcp.ts')).toContain(
+    expect(read('src', 'agent', 'adapters', 'opencode', 'v1', 'managed-mcp.ts')).toContain(
       `return \`${prefix}_\${kind === 'builtin' ? 'b' : 'u'}_`
     )
   })
 
   it('모델에 보내는 시스템 머리글이 표시명 SSOT 파생이다 (N1)', () => {
-    const header = read('src', 'main', 'features', 'extensions', 'common', 'system-header.ts')
+    const header = read('src', 'agent', 'features', 'extensions', 'common', 'system-header.ts')
     expect(header).toContain('`# ${PRODUCT_DISPLAY_NAME}\\n')
     expect(header).toContain('${PRODUCT_DISPLAY_NAME} version: ')
   })
@@ -407,7 +407,11 @@ describe('이름 규칙 (0306)', () => {
     ),
     join(REPO_ROOT, 'AGENTS.md'),
     join(APP_ROOT, 'AGENTS.md'),
+    join(APP_ROOT, 'src', 'AGENTS.md'),
     join(APP_ROOT, 'src', 'main', 'AGENTS.md'),
+    join(APP_ROOT, 'src', 'agent', 'AGENTS.md'),
+    join(APP_ROOT, 'src', 'data', 'AGENTS.md'),
+    join(APP_ROOT, 'src', 'node', 'AGENTS.md'),
     join(APP_ROOT, 'src', 'renderer', 'AGENTS.md')
   ].map((file) => ({ file, text: readFileSync(file, 'utf8') }))
 

@@ -21,7 +21,7 @@ const forbiddenSdk = [
 test('OpenCode SDK imports stay inside v1, including re-exports and dynamic access', async () => {
   for (const source of forbiddenSdk) {
     for (const filePath of [
-      'src/main/adapters/opencode/index.ts',
+      'src/agent/adapters/opencode/index.ts',
       'src/renderer/src/features/engine/harnesses/opencode/index.ts'
     ]) {
       const [result] = await eslint.lintText(source, { filePath })
@@ -31,7 +31,7 @@ test('OpenCode SDK imports stay inside v1, including re-exports and dynamic acce
       )
     }
     const [allowed] = await eslint.lintText(source, {
-      filePath: 'src/main/adapters/opencode/v1/adapter.ts'
+      filePath: 'src/agent/adapters/opencode/v1/adapter.ts'
     })
     assert.equal(allowed.messages.filter((m) => m.ruleId === 'harness/sdk-version').length, 0)
   }
@@ -39,12 +39,12 @@ test('OpenCode SDK imports stay inside v1, including re-exports and dynamic acce
 test('harness implementations cannot import their sibling implementation', async () => {
   const cases = [
     [
-      'src/main/adapters/opencode/v1/adapter.ts',
+      'src/agent/adapters/opencode/v1/adapter.ts',
       "import { ClaudeAdapter } from '../../claude/adapter'; void ClaudeAdapter",
       'boundaries/dependencies'
     ],
     [
-      'src/main/adapters/claude/adapter.ts',
+      'src/agent/adapters/claude/adapter.ts',
       "import { OpenCodeAdapter } from '../opencode/v1/adapter'; void OpenCodeAdapter",
       'boundaries/dependencies'
     ],
@@ -70,11 +70,11 @@ test('harness implementations cannot import their sibling implementation', async
 test('common ports and same-harness version selection remain allowed', async () => {
   for (const [filePath, source] of [
     [
-      'src/main/adapters/opencode/index.ts',
+      'src/agent/adapters/opencode/index.ts',
       "import { implementation } from './v1'; void implementation"
     ],
     [
-      'src/main/adapters/opencode/v1/adapter.ts',
+      'src/agent/adapters/opencode/v1/adapter.ts',
       "import type { SessionAdapter } from '../../common/types'; export type { SessionAdapter }"
     ],
     [
@@ -112,7 +112,7 @@ function forms(target) {
 test('ownership rejects every import form across sibling harnesses including future names', async () => {
   for (const [filePath, target] of [
     ['src/main/adapters/codex/adapter.ts', '../claude/adapter'],
-    ['src/main/adapters/claude/adapter.ts', '../codex'],
+    ['src/agent/adapters/claude/adapter.ts', '../codex'],
     ['src/main/features/harnesses/claude/models.ts', '../opencode/models'],
     ['src/main/features/extensions/codex/deploy.ts', '../claude/deployer'],
     ['src/main/app/harnesses/opencode/index.ts', '../codex'],
@@ -139,8 +139,8 @@ test('ownership rejects every import form across sibling harnesses including fut
 
 test('common modules cannot reach concrete implementations or selection registries', async () => {
   for (const [filePath, target] of [
-    ['src/main/adapters/common/registry.ts', '../claude/adapter'],
-    ['src/main/features/harnesses/common/settings.ts', '../claude/model-parser'],
+    ['src/agent/adapters/common/registry.ts', '../claude/adapter'],
+    ['src/node/features/harnesses/common/settings.ts', '../claude/model-parser'],
     ['src/main/features/extensions/common/deploy.ts', '../claude/deployer'],
     ['src/main/app/harnesses/common/policy.ts', '../registry'],
     ['src/shared/harnesses/common/policy.ts', '../codex/policy'],
@@ -174,11 +174,11 @@ test('common modules cannot reach concrete implementations or selection registri
 
 test('composition, same-harness and neutral contracts remain usable for any harness name', async () => {
   for (const [filePath, target] of [
-    ['src/main/app/harnesses/registry.ts', './codex'],
+    ['src/agent/app/harnesses/registry.ts', './codex'],
     ['src/main/app/harnesses/codex/index.ts', '../../../adapters/codex/adapter'],
     ['src/main/adapters/codex/adapter.ts', '../common/types'],
-    ['src/main/adapters/common/registry.ts', './types'],
-    ['src/main/features/harnesses/common/settings.ts', './models'],
+    ['src/agent/adapters/common/registry.ts', './types'],
+    ['src/node/features/harnesses/common/settings.ts', './models'],
     ['src/main/features/harnesses/codex/models.ts', '../common/models'],
     [
       'src/renderer/src/features/chat/harnesses/registries/transcript.tsx',
@@ -223,9 +223,9 @@ test('renderer aliases cannot bypass the OpenCode version facade', async () => {
 
 test('native version imports require the facade and cannot cross version trees', async () => {
   for (const [filePath, target] of [
-    ['src/main/app/agent-host/bootstrap.ts', '../../adapters/opencode/v1/adapter'],
-    ['src/main/adapters/opencode/implementation.ts', './v1/adapter'],
-    ['src/main/adapters/opencode/v1/adapter.ts', '../v2/adapter'],
+    ['src/agent/app/agent-host/bootstrap.ts', '../../adapters/opencode/v1/adapter'],
+    ['src/agent/adapters/opencode/implementation.ts', './v1/adapter'],
+    ['src/agent/adapters/opencode/v1/adapter.ts', '../v2/adapter'],
     [
       'src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.tsx',
       '../v1/toolPresentation'
@@ -250,15 +250,15 @@ test('native version imports require the facade and cannot cross version trees',
   }
   for (const [filePath, source] of [
     [
-      'src/main/app/agent-host/bootstrap.ts',
+      'src/agent/app/agent-host/bootstrap.ts',
       "import {createOpenCodeAdapter} from '../../adapters/opencode'; void createOpenCodeAdapter"
     ],
     [
-      'src/main/adapters/opencode/index.ts',
+      'src/agent/adapters/opencode/index.ts',
       "import {implementation} from './v1'; void implementation"
     ],
-    ['src/main/adapters/opencode/v1/adapter.ts', "import './map'"],
-    ['src/main/adapters/opencode/config.ts', "export {parseOpenCodeModels} from './v1/settings'"],
+    ['src/agent/adapters/opencode/v1/adapter.ts', "import './map'"],
+    ['src/node/adapters/opencode/config.ts', "export {parseOpenCodeModels} from './v1/settings'"],
     [
       'src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts',
       "export {describeTool} from './v1/toolPresentation'"

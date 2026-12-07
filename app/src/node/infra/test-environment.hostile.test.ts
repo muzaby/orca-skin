@@ -17,15 +17,15 @@ vi.setConfig(scaledBudget({ testTimeout: 180_000 }))
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 /** 원인별 대표 — 격리 없이 합성 호스트에서 실패하던 파일(plan §8). */
 const REPRESENTATIVES = [
-  'src/main/adapters/claude/adapter.context-policy.test.ts', // ANTHROPIC_MODEL · CLAUDE_CODE_DISABLE_1M_CONTEXT
-  'src/main/adapters/claude/workspace-guard.test.ts', // CLAUDE_CONFIG_DIR
-  'src/main/app/handlers/engine.import.test.ts', // CLAUDE_CONFIG_DIR
-  'src/main/adapters/opencode/v1/discovery-cache.test.ts', // OPENCODE_CONFIG_DIR
-  'src/main/app/chat-turn/opencode-runtime.test.ts', // 전역 opencode mcp(disabled)
-  'src/main/app/managed-mcp-lifecycle.test.ts', // OPENCODE_CONFIG
-  'src/main/adapters/opencode/v1/configured-resources.test.ts', // OPENCODE_DISABLE_PROJECT_CONFIG
-  'src/main/infra/git/hermetic-config.test.ts', // ~/.gitconfig · GIT_CONFIG_SYSTEM · GIT_CONFIG_COUNT 서명 강제
-  'src/main/features/plugins/confluence/connector.test.ts' // 실제 홈 쓰기
+  'src/agent/adapters/claude/adapter.context-policy.test.ts', // ANTHROPIC_MODEL · CLAUDE_CODE_DISABLE_1M_CONTEXT
+  'src/agent/adapters/claude/workspace-guard.test.ts', // CLAUDE_CONFIG_DIR
+  'src/agent/app/handlers/engine.import.test.ts', // CLAUDE_CONFIG_DIR
+  'src/node/adapters/opencode/v1/discovery-cache.test.ts', // OPENCODE_CONFIG_DIR
+  'src/agent/app/chat-turn/opencode-runtime.test.ts', // 전역 opencode mcp(disabled)
+  'src/node/app/managed-mcp-lifecycle.test.ts', // OPENCODE_CONFIG
+  'src/node/adapters/opencode/v1/configured-resources.test.ts', // OPENCODE_DISABLE_PROJECT_CONFIG
+  'src/agent/infra/git/hermetic-config.test.ts', // ~/.gitconfig · GIT_CONFIG_SYSTEM · GIT_CONFIG_COUNT 서명 강제
+  'src/data/features/plugins/confluence/connector.test.ts' // 실제 홈 쓰기
 ]
 
 const root = mkdtempSync(join(tmpdir(), 'orcinus-orca-hostile-host-'))

@@ -70,10 +70,10 @@ test('checkAppendOnly passes on additions only and empty diff', () => {
 
 test('checkAppendOnly rejects modify/delete/rename of existing migrations', () => {
   for (const line of [
-    'M\tapp/src/main/infra/db/migrations/0003_messages_fts.sql',
-    'M\tapp/src/main/features/plugins/mail/migrations/0001_mail.sql',
-    'D\tapp/src/main/infra/db/migrations/0002_projects.sql',
-    'R100\tapp/src/main/infra/db/migrations/0001_initial.sql\tapp/src/main/infra/db/migrations/0001_renamed.sql'
+    'M\tapp/src/data/infra/db/migrations/0003_messages_fts.sql',
+    'M\tapp/src/data/features/plugins/mail/migrations/0001_mail.sql',
+    'D\tapp/src/data/infra/db/migrations/0002_projects.sql',
+    'R100\tapp/src/data/infra/db/migrations/0001_initial.sql\tapp/src/main/infra/db/migrations/0001_renamed.sql'
   ]) {
     const result = checkAppendOnly([line])
     assert.equal(result.ok, false, `expected rejection for: ${line}`)
@@ -92,17 +92,17 @@ test('findPreviousTag skips the tag being built and empty lines', () => {
 // 이 검사의 눈은 네 지점에서 각각 멀 수 있다 — 대상 집합(무엇을 훑는가) · 추출(어떤 토큰을
 // 뽑는가) · 허용 판정(무엇을 정본으로 세는가) · 분류(무엇을 error 로 올리는가).
 
-const OWNERS = new Set(['src/main/infra/db/migrate.ts', 'src/main/infra/db/migrate.test.ts'])
+const OWNERS = new Set(['src/data/infra/db/migrate.ts', 'src/data/infra/db/migrate.test.ts'])
 
 test('findMigrationListCopies 는 정본과 골든 목록을 사본으로 세지 않는다', () => {
   const copies = findMigrationListCopies(
     [
       {
-        path: 'src/main/infra/db/migrate.ts',
+        path: 'src/data/infra/db/migrate.ts',
         source: `import m from './migrations/0001_initial.sql?raw'`
       },
       {
-        path: 'src/main/infra/db/migrate.test.ts',
+        path: 'src/data/infra/db/migrate.test.ts',
         source: `import m from './migrations/0006_turn_usage.sql?raw'`
       }
     ],
@@ -115,7 +115,7 @@ test('findMigrationListCopies 는 상대경로 import 도 잡는다 (from 절·�
   const copies = findMigrationListCopies(
     [
       {
-        path: 'src/main/features/orchestration/fork.test.ts',
+        path: 'src/data/features/orchestration/fork.test.ts',
         source: [
           `import a from '../../infra/db/migrations/0001_initial.sql?raw'`,
           `import b from "../../infra/db/migrations/0013_schedules.sql?raw"`
@@ -126,7 +126,7 @@ test('findMigrationListCopies 는 상대경로 import 도 잡는다 (from 절·�
   )
   assert.deepEqual(copies, [
     {
-      path: 'src/main/features/orchestration/fork.test.ts',
+      path: 'src/data/features/orchestration/fork.test.ts',
       names: ['0001_initial', '0013_schedules']
     }
   ])
@@ -150,7 +150,7 @@ test('findMigrationListCopies 는 windows 구분자 경로를 정규화해 비�
   const copies = findMigrationListCopies(
     [
       {
-        path: 'src\\main\\infra\\db\\migrate.ts',
+        path: 'src\\data\\infra\\db\\migrate.ts',
         source: `import m from './migrations/0001_initial.sql?raw'`
       }
     ],
@@ -162,7 +162,7 @@ test('findMigrationListCopies 는 windows 구분자 경로를 정규화해 비�
 test('checkNoListCopies 는 사본 파일명과 인용 개수를 오류에 싣는다', () => {
   const result = checkNoListCopies([
     {
-      path: 'src/main/features/extensions/common/builder.test.ts',
+      path: 'src/agent/features/extensions/common/builder.test.ts',
       names: ['0001_initial', '0002_projects']
     }
   ])

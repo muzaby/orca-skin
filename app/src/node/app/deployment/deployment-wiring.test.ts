@@ -675,7 +675,7 @@ describe('폐쇄망 spawn env 주입점 (0207)', () => {
 //
 // 개수를 `2` 로 박지 않는다. **모든 조립 호출부가 injector 를 넘긴다**가 불변식이므로, 호출부가
 // 늘면 분모도 함께 늘어야 한다 — 상수로 박으면 세 번째 호출부가 조용히 배선 없이 추가된다.
-const TURN_RESOLUTION = join(__dirname, '..', 'chat-turn', 'resolve-turn.ts')
+const TURN_RESOLUTION = join(__dirname, '..', '..', '..', 'agent', 'app', 'chat-turn', 'resolve-turn.ts')
 const PREPARE_CALL = /prepare(?:Unresolved)?HarnessConfig\s*\(/g
 const INJECTOR_ARG = /customEnv:\s*SPAWN_ENV_INJECTOR\b/g
 

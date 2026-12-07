@@ -70,7 +70,12 @@ const imapDefinition: AuthDefinition = {
 
 // (2) — core 가 프로토콜·메커니즘 이름을 갖는가. 대상 집합은 **디렉토리에서 읽는다**:
 // 손으로 적으면 새 core 파일이 조용히 분모 밖에 남는다.
-const CORE_ROOTS = ['src/main/contracts', 'src/main/features/auth']
+const CORE_ROOTS = [
+  'src/agent/contracts',
+  'src/data/contracts',
+  'src/node/contracts',
+  'src/data/features/auth'
+]
 const PROTOCOL_NAMES = /\b(pop3s?|imaps?|smtps?|xoauth2|app-password)\b/i
 
 function coreProductionFiles(): string[] {

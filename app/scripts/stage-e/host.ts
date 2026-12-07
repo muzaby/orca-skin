@@ -1,15 +1,15 @@
 import Database from 'better-sqlite3'
-import { HistoryIndex } from '../../src/main/features/history/turn-index'
+import { HistoryIndex } from '../../src/data/features/history/turn-index'
 import { CHANNELS } from '../../src/shared/ipc'
 import { ClientToHostSchema } from '../../src/shared/host-protocol'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { createPortTransport } from '../../src/main/app/host-port-server'
-import { wrapPort, type ParentPort } from '../../src/main/app/host-runtime'
-import { registerSessionLoadHandlers } from '../../src/main/app/data-host/session-load'
-import { migrationRecorder, readAppliedMigrations } from '../../src/main/infra/db/migration-meta'
-import { DbQueries } from '../../src/main/infra/db/queries'
-import { setIpcTransport } from '../../src/main/infra/ipc/transport'
+import { createPortTransport } from '../../src/node/app/host-port-server'
+import { wrapPort, type ParentPort } from '../../src/node/app/host-runtime'
+import { registerSessionLoadHandlers } from '../../src/data/app/data-host/session-load'
+import { migrationRecorder, readAppliedMigrations } from '../../src/data/infra/db/migration-meta'
+import { DbQueries } from '../../src/data/infra/db/queries'
+import { setIpcTransport } from '../../src/node/infra/ipc/transport'
 
 const [fixture, migrations, size, mode] = process.argv.slice(2)
 const file = join(fixture, 'old.db')

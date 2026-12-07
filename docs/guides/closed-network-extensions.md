@@ -6,7 +6,7 @@
 
 > **구조·설계 근거는 [`arch/backend/auth.md`](../arch/backend/auth.md) 가 정본이다.**
 > 이 문서는 *무엇을 어떤 순서로 하는가* 만 다룬다(구조 서술 = `arch/`, 실행 절차 = `guides/`).
-> 계약의 형상은 `app/src/main/contracts/auth.ts` 가 진실 — 예제와 어긋나면 코드가 이긴다.
+> 계약의 형상은 `app/src/data/contracts/auth.ts` 가 진실 — 예제와 어긋나면 코드가 이긴다.
 >
 > **0180/0181 요약**: 0157 이 세운 4축 구조(`AuthMethod` × `Connector` × `Binding` × `PluginHost`)는
 > 0180 에서 전면 제거됐고, 0181 이 **축 하나**로 다시 세웠다. 구 문서의
@@ -57,19 +57,23 @@ vault 가 유지, §5).
 ### 1.1 고치는 파일은 `app/deployment/` 묶음뿐이다
 
 ```
-app/src/main/app/deployment/
+app/src/data/app/deployment/
 ├── auth-definitions.ts  ← AUTH_DEFINITIONS / LOGIN_FREE_DEFINITIONS (기본값: []) → 레시피 A·B·C
 ├── gate-auth.ts         ← 그중 앱 로그인 게이트 membership   → 레시피 A
 ├── harness-runtime.ts   ← Harness 실행 구성 augmenter        → 레시피 B
-├── spawn-env.ts         ← spawn env 주입점 (기본값: undefined) → 레시피 B-2 (§3-d)
 ├── plugins.ts           ← Plugin 도구 조립·가시성            → 레시피 C
 ├── connections.ts       ← 카탈로그 row 조립(gate·harness·plugin·usage)
 └── usage-fetcher.ts     ← 원격 사용량 concrete               → 레시피 E
+
+app/src/agent/app/deployment/
+└── spawn-env.ts         ← spawn env 주입점 (기본값: undefined) → 레시피 B-2 (§3-d)
 ```
 
 기본 배포는 전부 비어 있다. 그래서 OSS/prod 기본 빌드는 **로그인 화면 없이 열리고** 도구·자격증명
 주입도 일어나지 않는다. (**dev 빌드는 다르다 — §6 을 반드시 읽는다.**)
 
+> **미도달 파일 등록 (`fork-extension`)**: 폐쇄망 포크가 기본 앱 진입점에서 닿지 않는 새 모듈을 `src/data/` 아래에 추가하면 `app/scripts/ui-thread-rules.mjs` 의 `ALLOWED.m.unreached` 에 `{ file, kind: 'fork-extension', reason }` 으로 등록해야 프로세스 경계 가드 `(m)` 를 통과한다([`../arch/execution-model.md`](../arch/execution-model.md)).
+>
 > **레시피 정본은 이 문서다** (0190). `app/deployment/*.ts` 주석은 *틀리면 조용히 실패하는*
 > 불변식만 남기고 여기를 가리킨다 — 같은 예제를 두 곳에 두었더니 실제로 세 군데가 갈렸다.
 
@@ -255,7 +259,7 @@ service : { sessionGroup: 'corp', allowedOrigins: ['https://wiki…'] }
 | 소비자 위치 | 방법 | 선례 |
 |---|---|---|
 | `features/plugins/*` 안 | 직접 받는다 | `ConfluenceContext { request, signal?, logger }` |
-| **다른 feature 슬라이스** | 소비 측이 **필요한 메서드만 담은 구조적 포트**를 선언하고 컴포지션 루트가 어댑터를 주입 (`src/main/AGENTS.md` §해소책 1+3) — 절차·예제는 **§5-b** | `features/usage/fetcher.ts` 의 `UsageFetcher` (0186) — 타입만 있는 파일이고, 주입은 `app/bootstrap.ts` 가 한다 |
+| **다른 feature 슬라이스** | 소비 측이 **필요한 메서드만 담은 구조적 포트**를 선언하고 컴포지션 루트가 어댑터를 주입 (`src/AGENTS.md` §해소책 1+3) — 절차·예제는 **§5-b** | `features/usage/fetcher.ts` 의 `UsageFetcher` (0186) — 타입만 있는 파일이고, 주입은 `app/bootstrap.ts` 가 한다 |
 | **renderer** | 전용 도메인 IPC 채널을 만든다 — 범용 프록시 채널은 **없고, 없는 것이 맞다** | `app/handlers/*` |
 
 포트는 항상 좁혀 받는다. `providerId` 까지 클로저로 굳히면 `materialize`·`token` 같은 **값 표면**이
@@ -286,12 +290,12 @@ origin 밖에서 끝나도** 같다 — §2-c) ·
 
 | # | 하는 일 | 고치는 파일 / 확인 지점 |
 |---|---|---|
-| 1 | `AuthDefinition` 상수를 선언하고 `AUTH_DEFINITIONS` 에 넣는다 | `app/src/main/app/deployment/auth-definitions.ts` |
+| 1 | `AuthDefinition` 상수를 선언하고 `AUTH_DEFINITIONS` 에 넣는다 | `app/src/data/app/deployment/auth-definitions.ts` |
 | 2 | **`origin` 을 정한다** — `exchange.path` 가 붙는 기준이고 등록 검사의 대상이다. 로그인 시작 IdP 가 아니라 **probe·토큰 교환이 사는 호스트**로 잡는다(아래 주의) | 같은 파일 |
 | 3 | `probe.path` 를 정하고 `config` 4필드를 채운다 (`sessionGroup`·`loginUrl`·`doneUrlPrefix`·`allowedOrigins`) | 같은 파일. **파일 헤더 주석에 같은 레시피가 들어 있다** — 거기서 시작하는 편이 빠르다 |
-| 4 | **그 상수를 `GATE_AUTH_DEFINITIONS` 에 객체 참조로 담는다** — 이 단계를 빼면 인증 대상일 뿐 게이트가 아니다 | `app/src/main/app/deployment/gate-auth.ts`. 타입이 `GateAuthDefinition` 이라 `probe` 를 빠뜨리면 **컴파일이 안 된다** |
+| 4 | **그 상수를 `GATE_AUTH_DEFINITIONS` 에 객체 참조로 담는다** — 이 단계를 빼면 인증 대상일 뿐 게이트가 아니다 | `app/src/data/app/deployment/gate-auth.ts`. 타입이 `GateAuthDefinition` 이라 `probe` 를 빠뜨리면 **컴파일이 안 된다** |
 | 5 | 토큰까지 필요하면 `config.exchange` 를 더한다 — `code`·`present` 가 **필수**다. SP 가 인가 코드를 돌려주지 않으면 이 단계를 건너뛴다(세션 grant 로 끝난다) | §2-b |
-| 6 | `npm run typecheck` → `./node_modules/.bin/vitest run src/main/features/auth src/main/features/gate` | 형상·회귀 |
+| 6 | `npm run typecheck` → `./node_modules/.bin/vitest run src/data/features/auth src/data/features/gate` | 형상·회귀 |
 | 7 | 필요하면 gate row에 공용 `ProviderCatalogPresentationInput`을 넣는다 | `connections.ts`의 `gateRows(members, catalog)` — 입력이 없으면 power/Auth fallback |
 | 8 | `npm run dev` 로 로그인 왕복을 실기한다 | **§6** (dev 게이트 동작이 prod 와 다르다) |
 
@@ -469,7 +473,7 @@ subprocess env가 아니라 runtime catalog에 전달된다.
 | 5 | 그 Auth 가 바뀌면 무효화할 key 를 `AUTH_INVALIDATED_HARNESS_KEYS` 에 적는다 | 같은 파일. 안 적으면 재인증 뒤에도 옛 token 이 warm cache 로 남는다 |
 | 6 | **카탈로그 row 를 추가한다** — `{category:'harness', auth, harnessModelProviderKey}`. 필요하면 `catalog` presentation input도 함께 넣는다 | `app/deployment/connections.ts`의 `harnessRows()`. **안 하면 연결 탭에 행이 없어 인증 자체가 불가능하다** |
 | 6-a | 모델 API 응답을 `availableModels`(필요하면 모델별 `modelDetails` 이름·variant)에 넣고 `{authId,key,harnessId,modelProviderId}` contribution을 선언한다. `harnessId`가 `opencode`면 `provider/model` 형식만 카드에 오른다. 로그인 프리 연결 결과로 채우는 경우는 [§4 연결 레시피](#로그인-프리-연결-레시피--호스트-opencode-모델) | Auth 확인·연결 1회당 1회 fetch·프로세스 cache. 새 세션/턴 fetch 금지; 설정 배포로 cache가 무효화되면 자동 항목도 미노출 |
-| 7 | `npm run typecheck` → `./node_modules/.bin/vitest run src/main/features/harnesses src/main/features/auth src/main/app/deployment` | 형상·cache·fence·배선 회귀 |
+| 7 | `npm run typecheck` → `./node_modules/.bin/vitest run src/data/features/harnesses src/agent/features/harnesses src/node/features/harnesses src/data/features/auth src/data/app/deployment src/node/app/deployment` | 형상·cache·fence·배선 회귀 |
 | 8 | 실기: 연결 탭에서 인증 → 새 채팅 전송 → 게이트웨이 로그에 요청이 도달하는지 | 사람 실기 |
 
 ```ts
@@ -698,7 +702,7 @@ augmenter 는 **key 별 등록**이라 운영자가 `sources/settings/` 에 나�
 |---|---|---|
 | 1 | `SPAWN_ENV_INJECTOR` 에 함수를 채운다 | `app/deployment/spawn-env.ts` — 이 파일 하나뿐이다 |
 | 2 | 전역값과 좁힌 값을 함수 안에서 가른다 | `target.resolved`·`target.harnessId`·`target.modelProviderId`·`target.key` |
-| 3 | `npm run typecheck` → `./node_modules/.bin/vitest run src/main/adapters/common/harness-config.test.ts src/main/app/deployment` | 순서·배선·형상 회귀 |
+| 3 | `npm run typecheck` → `./node_modules/.bin/vitest run src/agent/adapters/common/harness-config.test.ts src/data/app/deployment src/node/app/deployment` | 순서·배선·형상 회귀 |
 | 4 | 실기: 새 채팅 전송 → 사내 프록시 로그에 subprocess 요청이 도달하는지 | 사람 실기 |
 
 ```ts
@@ -733,7 +737,7 @@ export const SPAWN_ENV_INJECTOR: SpawnEnvInjector | undefined = ({ target, hostE
 - **동기·순수다.** `AbortSignal`·`Promise`·`AuthBinder`·`AuthSecretReader` 를 받지 않는다. 원격
   왕복이 필요하면 그것은 augmenter 의 일이다.
 
-위 예제는 `app/src/main/app/deployment/deployment-wiring.test.ts` 가 실제 타입에 그대로 대입해
+위 예제는 `app/src/node/app/deployment/deployment-wiring.test.ts` 가 실제 타입에 그대로 대입해
 컴파일한다 — 여기서 예제를 고치면 그 테스트도 함께 고친다.
 
 ---
@@ -772,7 +776,7 @@ Confluence·Jira·Mail factory는 application 범위를 선언하므로 같은 b
 | 3 | 인증 방식을 선언한다(대개 `patSpec` 1종 — 길이 1이면 GUI 선택 단계가 생략된다) | 같은 파일 |
 | 4 | **`probe` 를 선언한다** (§1.4-b). 없으면 값 입력만으로 "연결됨" 이 되고 회수된 PAT 를 못 걸러낸다 | 같은 파일 |
 | 5 | `createPluginBindings()` 에서 tool server 를 **한 번** 만들고 binding 을 돌려준다 | `app/deployment/plugins.ts` |
-| 6 | `npm run typecheck` → `./node_modules/.bin/vitest run src/main/features/plugins src/main/app/deployment` | |
+| 6 | `npm run typecheck` → `./node_modules/.bin/vitest run src/data/features/plugins src/data/app/deployment src/node/app/deployment` | |
 | 7 | 실기: 연결 탭에서 인증 → 상세 패널의 **식별자·노출 도구**가 선언과 같은지 → **새 채팅**에서 도구가 보이는지(등록은 다음 spawn 부터 반영된다). Composer에서 `@<provider id>`를 입력하면 해당 내장 Plugin이 Plugin 그룹에 나타나는지도 확인한다 | 사람 실기 |
 
 ```ts
@@ -837,7 +841,7 @@ Claude에서는 `status`가 `valid`인 binding이 Composer `@` 후보가 되고,
 | 선언 | `LoginFreeDefinition`을 만들고 별도 `LOGIN_FREE_DEFINITIONS`에 담는다. `AUTH_DEFINITIONS`·`GATE_AUTH_DEFINITIONS`에는 넣지 않는다 | id를 자격증명 대상·다른 로그인 프리 대상과 겹치지 않는 케밥 소문자로 정한다 |
 | 도구 | `LoginFreePluginAuth`를 받는 서버를 만든다. HTTP를 사용하면 bare origin을 선언하고 `request()`에 상대 path와 응답 상한을 넘긴다 | 앱이 로컬 키를 관리하게 만들거나 `withCredential`을 요구하지 않는다 |
 | 조립 | `bindLoginFreePlugin(선언.id)`와 같은 `createPluginBinding`을 사용한다. 서버는 부팅에서 만들고 재사용한다 | `PluginDeploymentDeps`의 기존 auth·registry·logger만 사용하고 Bootstrap을 수정하지 않는다 |
-| 검증 | `npm run typecheck`와 `./node_modules/.bin/vitest run src/main/features/auth src/main/app/deployment`를 실행한다 | 같은 예제를 컴파일하는 `app/src/main/app/deployment/login-free-deployment.test.ts`를 함께 갱신한다 |
+| 검증 | `npm run typecheck`와 `./node_modules/.bin/vitest run src/data/features/auth src/data/app/deployment src/node/app/deployment`를 실행한다 | 같은 예제를 컴파일하는 `app/src/node/app/deployment/login-free-deployment.test.ts`를 함께 갱신한다 |
 | 실기 | 앱 인증 전후에 새 채팅에서 도구를 확인하고 연결 탭 목록·상세와 Composer `@public-api`를 확인한다 | `기본 제공`·`연결됨`, 인증 액션 부재, 항상 활성인 도구를 확인한다. origin 생략 배포도 만들어 주소 행이 없는지 본다 |
 
 ```ts
@@ -914,7 +918,7 @@ API(§3-c config API 방식)를 붙일 때 쓴다. 두 factory 의 `deps.auth`(`
 | 조립 | `createUsageFetcher`·`createConfigApiAugmenters` 안에서 `deps.auth.bindLoginFreePlugin(선언.id)`로 포트를 받는다 | `deps.auth.bind(로그인 프리 id)`는 요청이 `unknown_auth`로 거부된다 |
 | 실패 | 401/403·네트워크 실패는 **상태를 바꾸지 않는다** — 재인증 회복 경로가 없다. 배포 매퍼가 `throw`로 낸다 | 카탈로그 행은 `연결됨`으로 남는다. 부분 snapshot·부분 env를 만들지 않는다 |
 | 행 | 카탈로그에 띄우려면 `usageRows([{auth: deps.auth.bindLoginFreePlugin(id)}])`·`harnessRows([...])`를 더한다 | `기본 제공`·`연결됨`, 인증 액션 없음 |
-| 검증 | `npm run typecheck`와 `./node_modules/.bin/vitest run src/main/app/deployment` | 같은 예제를 `app/src/main/app/deployment/login-free-deployment.test.ts`가 컴파일·실행한다 |
+| 검증 | `npm run typecheck`와 `./node_modules/.bin/vitest run src/data/app/deployment src/node/app/deployment` | 같은 예제를 `app/src/node/app/deployment/login-free-deployment.test.ts`가 컴파일·실행한다 |
 
 ```ts
 // app/deployment/auth-definitions.ts
@@ -991,7 +995,7 @@ export function createConfigApiAugmenters(deps: HarnessConfigApiDeps): RuntimeCo
 | 카탈로그 | `RUNTIME_MODEL_CONTRIBUTIONS`에 `{authId: 선언.id, key, harnessId:'opencode', modelProviderId}`를 더한다 | key는 settings 디렉터리와 겹치지 않는 새 key |
 | 보강 | `createConfigApiAugmenters`가 그 key에 `deps.auth.connectionValue(id)` → `listedModelsOf` → `runtimeModelsFromListing`을 돌려준다 | 결과가 없으면 throw — 부분 카드를 만들지 않는다 |
 | 행 | `createConnectionSources`에 `harnessRows([{auth: deps.auth.bindLoginFreePlugin(id), harnessModelProviderKey: key, catalog}])`를 더한다 | 안 하면 연결 버튼이 보이지 않는다 |
-| 검증 | `npm run typecheck`와 `./node_modules/.bin/vitest run src/main/app/deployment src/main/features/auth` | 같은 예제를 `app/src/main/app/deployment/opencode-connection-deployment.test.ts`가 컴파일·실행한다 |
+| 검증 | `npm run typecheck`와 `./node_modules/.bin/vitest run src/data/app/deployment src/node/app/deployment src/data/features/auth` | 같은 예제를 `app/src/node/app/deployment/opencode-connection-deployment.test.ts`가 컴파일·실행한다 |
 | 실기 | 플러그인 탭 `연결` → 초록 `연결됨` → 엔진&모델 카드 → 새 채팅 턴. 미설치·잘못된 provider → 빨강 `연결 실패`와 사유. 재시작 → `확인 중…` → 결과 | 연결 해제 버튼은 없다. 결과는 디스크에 남지 않는다 |
 
 ```ts
@@ -1258,7 +1262,7 @@ return createPluginBinding({
 | 2 | 할 일을 함수로 쓴다 — 그 기능을 **쓰는 feature 안에** 둔다 | `features/<슬라이스>/…` |
 | 3 | 그 함수가 SP 를 부를 통로를 **좁힌 포트로 받는다**(`BoundAuth` 하나 — AuthId 를 다시 적을 자리가 없다) | 같은 파일 |
 | 4 | **컴포지션 루트가** 잡을 등록하고 concrete 를 주입한다 | `app/src/main/app/bootstrap.ts` |
-| 5 | 주기를 정한다 — 코어 고정형(`schedule`) 또는 설정 노출형(`Settings.scheduler`) | `bootstrap.ts` / `src/shared/protocol.ts` |
+| 5 | 주기를 정한다 — 코어 고정형(`schedule`) 또는 설정 노출형(`Settings.scheduler`) | `bootstrap.ts` / `src/node/shared/protocol.ts` |
 
 ### 예제 — 컴포지션 루트에서 등록한다
 
@@ -1288,7 +1292,7 @@ scheduler.schedule('corp-quota-sync', { enabled: true, cron: '*/5 * * * *' })
 | 층 | 어디에 적나 | 언제 쓰나 | 선례 |
 |---|---|---|---|
 | **코어 고정형** | `bootstrap.ts` 의 `scheduler.schedule(key, { cron })` | 배포가 바꿀 일이 없는 주기 | 위 예제 · `update-check`(intervalMs 6시간 고정, 0336) |
-| **설정 노출형** | `src/shared/protocol.ts` 의 `SchedulerSettingsSchema` 에 그룹을 더하고, `Scheduler.applySettings()` 에 한 줄 | 사용자가 켜고 끄거나 주기를 바꿔야 할 때 | `usageRecompute`(cron) |
+| **설정 노출형** | `src/node/shared/protocol.ts` 의 `SchedulerSettingsSchema` 에 그룹을 더하고, `Scheduler.applySettings()` 에 한 줄 | 사용자가 켜고 끄거나 주기를 바꿔야 할 때 | `usageRecompute`(cron) |
 
 설정 노출형은 `settings:set` 이 들어올 때마다 `applySettings` 가 다시 돌아 **즉시 반영**된다
 (`app/handlers/settings.ts`). 스펙이 그대로면 재생성하지 않으므로 interval 잡의 카운트다운이
@@ -1319,7 +1323,7 @@ scheduler.schedule('corp-quota-sync', { enabled: true, cron: '*/5 * * * *' })
 
 `features/*` 는 `features/auth` 를 **직접 import 할 수 없다**(수직 슬라이스 교차 금지).
 그래서 소비 측은 **필요한 메서드만 담은 구조적 포트**를 선언하고, 컴포지션 루트가 concrete 를
-주입한다(`app/src/main/AGENTS.md` §해소책 1+3).
+주입한다(`app/src/AGENTS.md` §해소책 1+3).
 
 ```ts
 // features/<슬라이스>/quota.ts — AuthId 를 클로저로 굳혀 인증 표면 전체가 딸려오지 않게
@@ -1512,11 +1516,11 @@ export function createUsageFetcher(deps: UsageDeploymentDeps): UsageFetcher | un
 
 | 대상 | 파일 |
 |---|---|
-| 판정 규칙 (순수) | `app/src/main/features/gate/index.ts` |
+| 판정 규칙 (순수) | `app/src/data/features/gate/index.ts` |
 | 판정 입력 주입 (`bypass`·`alwaysRequired`) | `app/src/main/app/bootstrap.ts` |
-| **세션 group 부팅 등록** (0182) | `app/src/main/features/auth/session-policies.ts` |
-| **신원 조회** (probe 뒤 whoami) | `app/src/main/features/auth/browser-session/runner.ts` |
-| 상태 push 배선 | `app/src/main/app/handlers/settings.ts` |
+| **세션 group 부팅 등록** (0182) | `app/src/data/features/auth/session-policies.ts` |
+| **신원 조회** (probe 뒤 whoami) | `app/src/data/features/auth/browser-session/runner.ts` |
+| 상태 push 배선 | `app/src/data/app/handlers/settings.ts` |
 | 게이트 셸 (타이틀바·디버그 패널 마운트) | `app/src/renderer/src/app/GateFrame.tsx` |
 | 로그인 랜딩 (Orcinus orca 제목·이미지·입력 카드·버튼) | `app/src/renderer/src/features/providers/components/GateLogin.tsx` |
 | 상태·액션 훅 | `app/src/renderer/src/features/providers/hooks/useProviderGate.ts` |
@@ -1555,12 +1559,12 @@ export function createUsageFetcher(deps: UsageDeploymentDeps): UsageFetcher | un
 |---|---|---|
 | 1 | `npm run typecheck` | exit 0 — 선언이 `AuthDefinition`(게이트면 `GateAuthDefinition`) 형상을 만족 |
 | 2 | `npm run lint` | error 0 (boundaries 위반 0). ⚠️ **작업 트리를 고친다** — 이 스크립트는 `eslint --cache --fix` 라 자동 수정 가능한 위반을 조용히 파일에 쓴다. 실행 후 `git status` 로 자기 변경분과 도구 변경분을 가른다 |
-| 3 | `./node_modules/.bin/vitest run src/main/features/auth src/main/features/gate src/main/features/harnesses src/main/features/plugins src/main/app` | green — 단 아래 예외 |
+| 3 | `./node_modules/.bin/vitest run src/data/features/auth src/data/features/gate src/data/features/harnesses src/agent/features/harnesses src/node/features/harnesses src/data/features/plugins src/data/app src/node/app` | green — 단 아래 예외 |
 
 > **1번이 배포자가 가장 많이 걸리는 곳이다.** `probe` 없는 정의를 `GATE_AUTH_DEFINITIONS` 에 담으면
 > 여기서 막힌다(§1.3·§2). 런타임까지 가지 않는다.
 >
-> **3번의 예외 — 환경 기인 실패를 자기 실수로 오인하지 마라.** `src/main/app/chat-turn.continuity.test.ts`
+> **3번의 예외 — 환경 기인 실패를 자기 실수로 오인하지 마라.** `src/node/app/chat-turn.continuity.test.ts`
 > 는 DB(better-sqlite3 네이티브 바인딩)와 electron 을 실제로 로드한다. egress 가 막혀 electron 바이너리·
 > 네이티브 rebuild 가 안 된 환경에서는 이 **한 파일만** 빨갛고 나머지는 전부 통과한다
 > (실측 2026-08-18: 41파일 중 40 통과 · 506 케이스 전부 통과, 실패 1건은 `Electron failed to install

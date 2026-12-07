@@ -50,8 +50,8 @@ afterAll(() => {
 //    `electron-transport.test.ts` 가 따로 시험한다.
 beforeEach(async () => {
   const [transport, fixture] = await Promise.all([
-    import('../src/main/infra/ipc/transport.ts'),
-    import('../src/main/infra/ipc/test-transport.testfixture.ts')
+    import('../src/node/infra/ipc/transport.ts'),
+    import('../src/node/infra/ipc/test-transport.testfixture.ts')
   ])
   transport.setIpcTransport(fixture.createTestTransport())
 })

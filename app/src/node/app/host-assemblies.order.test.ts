@@ -8,8 +8,8 @@ import { stripCommentsAndStrings } from '../infra/source-scan'
 
 const read = (path: string): string =>
   stripCommentsAndStrings(readFileSync(new URL(path, import.meta.url), 'utf8'))
-const agent = read('./agent-host/bootstrap.ts')
-const data = read('./data-host/bootstrap.ts')
+const agent = read('../../agent/app/agent-host/bootstrap.ts')
+const data = read('../../data/app/data-host/bootstrap.ts')
 
 // `text` 안에서 `needles` 가 이 순서로, 각각 한 번씩만 나온다.
 function expectOrder(text: string, needles: readonly string[]): void {
@@ -147,7 +147,7 @@ describe('데이터 호스트 조립 — 셸 서비스 · 언어 사본 배선',
 
 describe('셸 조립 — 셸 상태 파일 배선(EP-14)', () => {
   it('창 위치는 셸 상태 파일에서 읽고 닫을 때 저장하며, 호스트가 알린 언어를 그 파일에 둔다', () => {
-    const entry = read('../index.ts')
+    const entry = read('../../main/index.ts')
     expect(entry).toContain('const saved = shellState.windowBounds()')
     expect(entry).toContain('shellState.saveWindowBounds(mainWindow.getBounds())')
     expect(entry).toContain('mirrorUiLocale: (uiLocale) => shellState.mirrorUiLocale(uiLocale)')
@@ -163,7 +163,7 @@ describe('셸 조립 — 셸 상태 파일 배선(EP-14)', () => {
 // `shell/lifecycle-state.test.ts`, 게이트 판정은 `shared/update-restart.test.ts` 가 본다.
 describe('셸 조립 — 재시작 게이트 배선', () => {
   it('생성 중 판정은 수명 상태의 활성 턴이고, 수명 상태가 바뀌면 게이트를 다시 계산한다', () => {
-    const entry = read('../index.ts')
+    const entry = read('../../main/index.ts')
     expect(body(entry, 'restartGateState: () => ({')).toContain(
       'isGenerating: lifecycleState.hasActiveTurns()'
     )
@@ -179,7 +179,7 @@ describe('셸 조립 — 재시작 게이트 배선', () => {
 
   // 0336 EP-05 — 부팅 게이트 배선. 결정 규칙은 `update-boot-gate.test.ts` 가 본다.
   it('부팅 게이트는 창보다 먼저 확인을 시작하고, 데이터 호스트 모드·호스트 준비·실패를 받는다', () => {
-    const entry = read('../index.ts')
+    const entry = read('../../main/index.ts')
     expectOrder(entry, ['bootGate.start()', 'const mainWindow = createWindow(shellState)'])
     expect(entry).toContain('onBootUpdateMode: (autoUpdate) => bootGate.mode(autoUpdate)')
     expectOrder(entry, [
@@ -198,7 +198,7 @@ describe('셸 조립 — 재시작 게이트 배선', () => {
 // 순서는 `scripts/smoke-hosts.mjs` 가 본다.
 describe('준비 마감 배선(EP-24)', () => {
   it('셸의 두 감독자는 준비 마감 · 긴 단계 판정 · 만료 로그를 받는다', () => {
-    const entry = read('../index.ts')
+    const entry = read('../../main/index.ts')
     const supervisor = body(entry, 'createHostSupervisor<MessagePortMain>({')
     expect(supervisor).toContain('readyTimeoutMs: HOST_READY_TIMEOUT_MS')
     expect(supervisor).toContain('startStep: hostStartStep')
@@ -221,7 +221,7 @@ describe('준비 마감 배선(EP-24)', () => {
 
 describe('셸 조립 — 창 포트의 신뢰 판정', () => {
   it('호스트에 넘기는 창의 신뢰 판정은 그 창의 최상위 앱 문서 판정이다(EP-9)', () => {
-    const shell = read('./shell/electron-hosts.ts')
+    const shell = read('../../main/app/shell/electron-hosts.ts')
     expect(shell).toContain('trusted: () => isTrustedAppDocument(contents, rendererUrl)')
   })
 })

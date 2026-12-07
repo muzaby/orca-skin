@@ -11,10 +11,12 @@
 
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { sourceFiles, stripCommentsAndStrings, toPosix } from '../../node/infra/source-scan'
 
-const MAIN_ROOT = fileURLToPath(new URL('..', import.meta.url))
+const SRC_ROOT = fileURLToPath(new URL('../..', import.meta.url))
+const NODE_ROOTS = ['main', 'agent', 'data', 'node'].map((dir) => join(SRC_ROOT, dir))
 const CTOR = /new\s+(?:[\w$]+\.)?(?:BrowserWindow|BrowserView|WebContentsView)\s*\(/g
 
 // 키마다 허용하는 값은 하나다. `devTools` 는 상수가 아니라 빌드 상수 식이어야 dev 에서 열린다(R-03).
@@ -46,13 +48,15 @@ interface Site {
 }
 
 function windowSites(): Site[] {
-  return sourceFiles(MAIN_ROOT).flatMap((file) => {
-    const src = stripCommentsAndStrings(readFileSync(file, 'utf8'))
-    return [...src.matchAll(CTOR)].map((m) => ({
-      file: toPosix(file.slice(MAIN_ROOT.length)),
-      args: balanced(src, (m.index ?? 0) + m[0].length - 1)?.body
-    }))
-  })
+  return NODE_ROOTS.flatMap((root) =>
+    sourceFiles(root).flatMap((file) => {
+      const src = stripCommentsAndStrings(readFileSync(file, 'utf8'))
+      return [...src.matchAll(CTOR)].map((m) => ({
+        file: toPosix(relative(root, file)),
+        args: balanced(src, (m.index ?? 0) + m[0].length - 1)?.body
+      }))
+    })
+  )
 }
 
 // 위반 목록을 돌려준다 — 실패 메시지가 무엇이 틀렸는지 그대로 보이게 한다.

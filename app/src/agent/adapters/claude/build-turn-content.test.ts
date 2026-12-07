@@ -26,7 +26,7 @@ const imageAtt = (overrides: Partial<ExtractedAttachmentImage> = {}): ExtractedA
 const requirement = (overrides: Partial<DiffRequirementAnchor> = {}): DiffRequirementAnchor => ({
   sessionId: 'session-1',
   baselineCommit: '3486398aecbc2b97e42d3dba1aae8d13b18d186c',
-  filePath: 'app/src/main/adapters/claude/adapter.ts',
+  filePath: 'app/src/agent/adapters/claude/adapter.ts',
   oldLine: 10,
   newLine: 12,
   hunkHeader: '@@ -10,2 +12,3 @@',
@@ -97,7 +97,7 @@ describe('buildTurnContent', () => {
     expect(typeof content).toBe('string')
     expect(content).toContain('@"C:/tmp/spec with spaces.md"')
     expect(content).toContain('<<<ORCINUS_ORCA_DIFF_REQUIREMENTS_START count="1">>>')
-    expect(content).toContain('filePath="app/src/main/adapters/claude/adapter.ts"')
+    expect(content).toContain('filePath="app/src/agent/adapters/claude/adapter.ts"')
   })
 
   it('이미지 경로에서도 requirements 는 마지막 text 블록에만 실린다', () => {

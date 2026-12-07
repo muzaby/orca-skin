@@ -395,9 +395,15 @@ const AGENT_INSTALLED =
 const AGENT_LIST_MODELS =
   /\bharnessListModels\s*:\s*\(harnessId,\s*provider,\s*env\)\s*=>\s*createHostHarnessPort\s*\(\s*this\.registry\s*\)\.listModels\(/
 const agentBootstrapSource = (): string =>
-  readFileSync(join(__dirname, '..', 'agent-host', 'bootstrap.ts'), 'utf8')
+  readFileSync(
+    join(__dirname, '..', '..', '..', 'agent', 'app', 'agent-host', 'bootstrap.ts'),
+    'utf8'
+  )
 const bootstrapSource = (): string =>
-  readFileSync(join(__dirname, '..', 'data-host', 'bootstrap.ts'), 'utf8')
+  readFileSync(
+    join(__dirname, '..', '..', '..', 'data', 'app', 'data-host', 'bootstrap.ts'),
+    'utf8'
+  )
 
 describe('Bootstrap 로그인 프리 연결 배선 (0291 AC16)', () => {
   it('Bootstrap run 콜백이 리스너 설치 뒤 connectAll을 부른다', () => {

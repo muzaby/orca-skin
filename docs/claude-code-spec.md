@@ -1,6 +1,6 @@
 # Claude Code CLI 실행 스펙 (`spec/claude/` 라우터 + Orcinus orca 채택 표기)
 
-> **역할 변경 (2026-06-04, docs 재구성)**: 본 문서는 1차적으로 **`docs/spec/claude/` 원문 미러로 가는 라우터**다 — 원문은 아래 "1차 원본" 링크가 SSOT. CLI/SDK 권한 매핑·정규화 같은 **Orcinus orca 합성 설계**는 [`arch/backend/provider-runtime.md`](./arch/backend/provider-runtime.md)(권한 정규화)·[`arch/backend/adapters.md`](./arch/backend/adapters.md)(SDK 채택)로 이관됐다. 본 문서의 **§ 번호(§3·§4·§5·§7·§13)는 하위 호환을 위해 보존**한다(PRD/TRD·`app/src/main/features/extensions/common/skills/scan.ts §5.3` 가 인용). 새 인용은 위 arch 문서를 우선한다.
+> **역할 변경 (2026-06-04, docs 재구성)**: 본 문서는 1차적으로 **`docs/spec/claude/` 원문 미러로 가는 라우터**다 — 원문은 아래 "1차 원본" 링크가 SSOT. CLI/SDK 권한 매핑·정규화 같은 **Orcinus orca 합성 설계**는 [`arch/backend/provider-runtime.md`](./arch/backend/provider-runtime.md)(권한 정규화)·[`arch/backend/adapters.md`](./arch/backend/adapters.md)(SDK 채택)로 이관됐다. 본 문서의 **§ 번호(§3·§4·§5·§7·§13)는 하위 호환을 위해 보존**한다(PRD/TRD·`app/src/data/features/extensions/common/skills/scan.ts §5.3` 가 인용). 새 인용은 위 arch 문서를 우선한다.
 
 > **본 문서의 위치**
 > 이 문서는 Claude Code 공식 한국어 문서의 **해설 미러** 이다. 원문은 본 저장소의 `docs/spec/claude/` 에 *원문 그대로* 보관되며, 본 문서는 그 원문을 *Orcinus orca 관점* 으로 정리하고 채택 표기를 덧붙인다. PRD/TRD/architecture 가 Claude Code CLI 의 동작·플래그·이벤트를 인용할 때 본 문서가 단일 출처(SSOT) 역할을 한다.
@@ -55,7 +55,7 @@ claude -p "What does the auth module do?"
 
 `-p` 와 함께 쓰는 모든 플래그의 정식 분류는 `docs/spec/claude/cli-reference.md` 가 SSOT. 본 문서는 *Orcinus orca 관점에서 의미가 있는 플래그* 만 다룬다 (§14 카탈로그 참조).
 
-⛔ **대체됨 (§13)** — Phase 1 은 구 ClaudeCodeAdapter 가 매 턴 `claude -p "<text>" --output-format stream-json --verbose --include-partial-messages [--resume <id>]` 형식으로 `child_process.spawn` 했다. Phase 3 부터는 CLI 를 띄우지 않고 SDK `query()` 를 인프로세스로 부른다 — 현행 어댑터는 `src/main/adapters/claude/adapter.ts` 다.
+⛔ **대체됨 (§13)** — Phase 1 은 구 ClaudeCodeAdapter 가 매 턴 `claude -p "<text>" --output-format stream-json --verbose --include-partial-messages [--resume <id>]` 형식으로 `child_process.spawn` 했다. Phase 3 부터는 CLI 를 띄우지 않고 SDK `query()` 를 인프로세스로 부른다 — 현행 어댑터는 `src/agent/adapters/claude/adapter.ts` 다.
 
 ---
 
@@ -414,7 +414,7 @@ CLI (`claude -p`) 외에 [Python](https://code.claude.com/docs/ko/agent-sdk/pyth
 | 시스템 프롬프트 | ✅ **append 채택** — `systemPrompt: { type:'preset', preset:'claude_code', append }` 로 `# Orcinus orca` 구조화 헤더(+Work `# Agent`)를 덧붙인다([system-prompt.md](./arch/backend/system-prompt.md)). 교체(`--system-prompt`·`--system-prompt-file`)는 미사용 |
 | 구조화 출력 | 미사용 (`--json-schema`) |
 | 모델 선택 | ✅ **채택 (0010)** — SDK `options.model` per-turn 전달 (Composer ModelMenu, `SendChatMessage.modelFamily`). 미지정 시 사용자 `~/.claude` 설정 폴백 |
-| 노력 수준 | ✅ **채택** — 모델 선택 시 [모델별 기본값](../app/src/shared/harnesses/claude/model-effort.ts)을 적용하고 수동 선택은 같은 모델 동안 유지한다. spawn은 `options.effort`, 후속 턴은 `applyFlagSettings({ effortLevel })`로 입력 전송 전에 적용한다. EffortMenu는 모델 기본 수준 옆에 '추천'을 표시한다 |
+| 노력 수준 | ✅ **채택** — 모델 선택 시 [모델별 기본값](../app/src/renderer/src/shared/harnesses/claude/model-effort.ts)을 적용하고 수동 선택은 같은 모델 동안 유지한다. spawn은 `options.effort`, 후속 턴은 `applyFlagSettings({ effortLevel })`로 입력 전송 전에 적용한다. EffortMenu는 모델 기본 수준 옆에 '추천'을 표시한다 |
 | 디버그 출력 | `--debug` / `--debug-file` — Phase 1 미사용, 개발자 빌드에서 옵션화 anchor |
 | 턴/비용 제한 | `--max-turns` / `--max-budget-usd` — Phase 1 미사용, Phase 3 *Skills 안전장치* 후보 |
 | 작업 디렉토리 | ✅ `options.additionalDirectories`(`--add-dir` 대응) — 앱 임시 루트 + 세션 extraDirs(Work 폴더 추가). workspace guard 훅과 같은 배열을 공유한다([workspace 가이드](./guides/workspace-isolation-permissions.md) §5) |

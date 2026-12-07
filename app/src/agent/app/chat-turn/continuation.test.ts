@@ -25,7 +25,7 @@ const continuation = {
 const requirement = (overrides: Partial<DiffRequirementAnchor> = {}): DiffRequirementAnchor => ({
   sessionId: 'session-1',
   baselineCommit: '3486398aecbc2b97e42d3dba1aae8d13b18d186c',
-  filePath: 'app/src/main/adapters/claude/adapter.ts',
+  filePath: 'app/src/agent/adapters/claude/adapter.ts',
   oldLine: 5,
   newLine: 8,
   hunkHeader: '@@ -5,2 +8,3 @@',

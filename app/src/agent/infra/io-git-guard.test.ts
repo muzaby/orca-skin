@@ -57,7 +57,7 @@ it.each(['test', 'afterAll', 'allowance'] as const)(
     const app = process.cwd()
     const config = join(root, 'vitest.config.mjs')
     const report = join(root, 'report.json')
-    const file = 'src/main/infra/io-git-guard.probe.testfixture.ts'
+    const file = 'src/node/infra/io-git-guard.probe.testfixture.ts'
     await writeFile(
       config,
       `
