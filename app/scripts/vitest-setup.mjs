@@ -5,13 +5,19 @@
 // ② `vi.waitFor` 배율: 무옵션 기본 `BASE_WAIT_FOR_MS × 배율`, 명시 timeout 도 × 배율.
 //    가짜 타이머 의미는 그대로다(vitest 는 poll 마다 interval 만큼만 시계를 민다).
 // ③ 파일 종료 시 루트 정리 — 실패는 삼킨다. 남는 것은 OS 임시 폴더뿐이고 실제 홈은 쓰이지 않았다.
+// ⑤ 실행 중 소스 읽기 가드 (0341): 시험이 다른 실행 주체의 소스를 fs 로 읽으면 그 읽기를 막고 기록해, 시험 코드가
+//    오류를 삼켜도 그 시험(수집·훅 안이면 파일)이 red 다. unit·io 두 프로젝트 모두 이 setup 을 쓴다.
 
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import fs, { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterAll, beforeEach, vi } from 'vitest'
+import { fileURLToPath } from 'node:url'
+import { afterAll, afterEach, beforeEach, expect, vi } from 'vitest'
+import { drainGuardViolations, installSourceReadGuard } from './test-pools.mjs'
 import { HERMETIC_GIT_CONFIG, hermeticDirectories, hermeticTestEnv } from './test-host.mjs'
 import { scaledWaitForOptions } from './test-time.mjs'
+import { judgeSourceRead } from './ui-thread-rules.mjs'
 
 const HOST = Symbol.for('orcinus-orca.test.host')
 const WAIT_FOR_SCALED = Symbol.for('orcinus-orca.test.waitFor.scaled')
@@ -55,3 +61,19 @@ beforeEach(async () => {
   ])
   transport.setIpcTransport(fixture.createTestTransport())
 })
+
+// ⑤ 귀속 — 지금 도는 시험의 파일(`expect.getState().testPath`), 수집 중이면 워커가 맡은 파일.
+//    위반은 호출 시점에 기록되고 아래 afterEach·afterAll 이 비우며 throw 한다.
+const sourceReads = installSourceReadGuard({
+  fs,
+  sync: syncBuiltinESMExports,
+  appDir: fileURLToPath(new URL('..', import.meta.url)),
+  judge: judgeSourceRead,
+  testFile: () => expect.getState().testPath ?? globalThis.__vitest_worker__?.filepath
+})
+const drainSourceReads = () => {
+  const error = drainGuardViolations(sourceReads)
+  if (error) throw error
+}
+afterEach(drainSourceReads)
+afterAll(drainSourceReads)

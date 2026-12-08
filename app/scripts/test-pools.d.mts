@@ -1,6 +1,7 @@
 export declare const UNIT_GUARD: unique symbol
 export declare const UNIT_GUARD_SETUP: string
-export declare const TEST_INCLUDE: string
+export declare const TEST_ROOTS: readonly string[]
+export declare const TEST_INCLUDE: readonly string[]
 export declare const FORCED_IO: Readonly<Record<string, string>>
 export declare const IO_RULES: ReadonlyArray<{
   id: string
@@ -78,3 +79,11 @@ export declare function installIoGitGuard(input: {
   proc?: NodeJS.Process
   sync?: () => void
 }): IoGitGuardState
+export declare const SOURCE_READ_GUARD: unique symbol
+export declare function installSourceReadGuard(input: {
+  fs: Record<string | symbol, any>
+  sync?: () => void
+  testFile: () => string | undefined
+  judge: (testFile: string, target: string) => string | null
+  appDir: string
+}): UnitGuardState
