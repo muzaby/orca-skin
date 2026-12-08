@@ -1,4 +1,4 @@
-import { SettingsStore } from '../../../../data/infra/settings-store'
+import { SettingsSchema } from '../../../../node/shared/protocol'
 vi.mock('electron-store', () => ({ default: class {} }))
 import type { Event } from '@opencode-ai/sdk/v2'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -1394,8 +1394,8 @@ it('reads the auto-accept preference per request including child sessions', asyn
 })
 
 it('0293 auto-approves with a fresh settings store and asks after an explicit off', async () => {
-  const store = new SettingsStore('test', { store: {} })
-  const preferences = vi.fn(() => store.getAll().harnesses!.opencode!)
+  let settings = SettingsSchema.parse({})
+  const preferences = vi.fn(() => settings.harnesses!.opencode!)
   const f = fixture(undefined, preferences)
   const permission = (id: string, sessionID = 's1'): void =>
     f.emit(
@@ -1434,7 +1434,10 @@ it('0293 auto-approves with a fresh settings store and asks after an explicit of
     if (path.includes('/root-auto/')) {
       permission('child-auto', 'child')
     } else if (path.includes('/child-auto/')) {
-      store.patch({ harnesses: { opencode: { autoApprovePermissions: false } } })
+      settings = SettingsSchema.parse({
+        ...settings,
+        harnesses: { opencode: { autoApprovePermissions: false } }
+      })
       permission('manual-again')
     } else {
       f.emit(

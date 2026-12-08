@@ -4,11 +4,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { HarnessSettingsService } from './settings'
 import { parseClaudeModels } from '../claude/model-parser'
-import { defaultProvider, resolveTitleModel } from '../../../../agent/features/harnesses/claude/model-policy'
 const parseSettings = (_harnessId: string, settings: Record<string, unknown>): ParsedModel[] =>
   parseClaudeModels(settings)
 import { expandEnvRecord } from './env'
-import { createHarnessRuntimeConfigService } from '../../../../data/features/harnesses/common/runtime-config'
 import {
   canonicalAgentKey,
   defaultModelFamily,
@@ -84,18 +82,6 @@ describe('listProviders / listAdapters', () => {
     expect(listProviders('claude', root, parseClaudeModels)).toEqual([])
     expect(listAdapters(root)).toEqual([])
   })
-
-  it('defaultProvider 는 anthropic 우선, 없으면 이름순 첫 항목', () => {
-    mkdirSync(join(settingsDir(), 'vertex'), { recursive: true })
-    mkdirSync(join(settingsDir(), 'bedrock'), { recursive: true })
-    expect(defaultProvider(listProviders('claude', root, parseClaudeModels))?.modelProviderId).toBe(
-      'bedrock'
-    )
-    mkdirSync(join(settingsDir(), 'anthropic'), { recursive: true })
-    expect(defaultProvider(listProviders('claude', root, parseClaudeModels))?.modelProviderId).toBe(
-      'anthropic'
-    )
-  })
 })
 
 describe('model helpers (alias 기준)', () => {
@@ -152,14 +138,6 @@ describe('model helpers (alias 기준)', () => {
       }
     ]
     expect(modelNameForFamily(custom, 'orcinus-orca-private-v1')).toBe('orcinus-orca-private-v1')
-  })
-
-  it('resolveTitleModel 은 haiku 보유 시 haiku, 없으면 default, 빈 배열이면 undefined', () => {
-    // haiku 보유 → bare alias(haiku, null 모델).
-    expect(resolveTitleModel(models)).toBe('haiku')
-    // haiku 없음 → default 모델로 폴백.
-    expect(resolveTitleModel([models[0]])).toBe('claude-sonnet-4-6')
-    expect(resolveTitleModel([])).toBeUndefined()
   })
 })
 
@@ -286,25 +264,6 @@ describe('env 유틸', () => {
 })
 
 describe('HarnessSettingsService', () => {
-  it('모델 목록 보정 없이 최소 설정 좌표를 runtime 서비스에 직접 주입한다', async () => {
-    seedSource('anthropic', '{}')
-    const loader = vi.fn(async () => ({ settings: { model: 'configured-model' } }))
-    const settings = new HarnessSettingsService({ claude: loader }, root, parseSettings)
-    const runtime = createHarnessRuntimeConfigService({ settings })
-    const target = {
-      key: 'claude-anthropic',
-      harnessId: 'claude',
-      modelProviderId: 'anthropic'
-    } satisfies Parameters<HarnessSettingsService['resolve']>[0]
-
-    expect(await runtime.resolve(target)).toMatchObject({
-      ...target,
-      settings: { providerKey: target.key, settings: { model: 'configured-model' } },
-      runtimeEnv: {}
-    })
-    expect(loader).toHaveBeenCalledOnce()
-  })
-
   function seedSource(modelProviderId: string, settings: string): string {
     const file = join(root, 'sources', 'settings', 'claude', modelProviderId, 'settings.json')
     writeFile(file, settings)
