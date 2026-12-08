@@ -51,15 +51,6 @@ function lines(file, body, registry = NO_REGISTRY, extra = {}) {
 }
 
 const AGENT = 'src/agent/a.test.ts'
-const rel = {
-  main: '../main/p',
-  agent: '../agent/p',
-  data: '../data/p',
-  node: '../node/p',
-  shared: '../shared/p',
-  preload: '../preload/p',
-  renderer: '../renderer/src/p'
-}
 // 시험 주체별 위치 — renderer 는 `src/renderer/src/` 아래다.
 const TEST_AT = (subject) => (subject === 'renderer' ? 'src/renderer/src/a.test.ts' : `src/${subject}/a.test.ts`)
 const SPEC = (subject, target) => {
@@ -158,9 +149,19 @@ describe('규칙 칸 — 참조 형태', () => {
     assert.deepEqual(lines(AGENT, ["vi.fn('../data/p')", "other.mock('../data/p')", "vi.hoisted('../data/p')"]).at, [])
   })
 
+  it('받는 쪽이 식별자 vi 가 아니면 글자가 vi 여도 참조로 세지 않는다', () => {
+    assert.deepEqual(lines(AGENT, ["'vi'.mock('../data/p')", '`vi`.doMock(`../data/p`)']).at, [])
+  })
+
   it('vi.mock(import(…)) 는 동적 import 하나로 센다', () => {
     const { violations } = lines(AGENT, ["vi.mock(import('../data/p'))"])
     assert.equal(violations.filter((v) => v.file === AGENT).length, 1)
+  })
+
+  it('.ts 의 타입 단언(<T>x)과 .tsx 의 JSX 를 각자 문법으로 읽어 뒤의 참조를 놓치지 않는다', () => {
+    assert.deepEqual(lines(AGENT, ['const a = <any>1', "vi.mock('../data/p')"]).at, [2])
+    const tsx = lines('src/agent/a.test.tsx', ["const el = <div>{vi.mock('../data/p')}</div>", "vi.mock('../data/p')"])
+    assert.deepEqual(tsx.at, [1, 2])
   })
 
   it('?query 는 떼고 판정한다', () => {
@@ -186,9 +187,10 @@ describe('규칙 칸 — 판정 못 하는 참조는 위반(fail-closed)', () =>
       'vi.mock(name)',
       'vi.doMock(name)',
       'vi.importActual(name)',
-      'vi.mock()'
+      'vi.mock()',
+      "vi.mock(pick('./own'))"
     ])
-    assert.deepEqual(at, [2, 3, 4, 5, 6, 7])
+    assert.deepEqual(at, [2, 3, 4, 5, 6, 7, 8])
     assert.ok(violations.every((v) => v.detail.includes('리터럴')), JSON.stringify(violations))
   })
 
@@ -205,6 +207,10 @@ describe('규칙 칸 — 시험 파일 자리', () => {
       const { at } = lines(file, ["import { it } from 'vitest'"])
       assert.deepEqual(at, [0], file)
     }
+  })
+
+  it('node_modules 아래는 훑지 않는다', () => {
+    assert.deepEqual(lines('src/agent/node_modules/pkg/dep.test.ts', ["import { p } from '../../../data/p'"]).violations, [])
   })
 
   it('시험 지원 파일 이름 넷과 확장자 여섯을 모두 판정하고 production 파일은 판정하지 않는다', () => {
@@ -245,6 +251,11 @@ describe('규칙 칸 — scripts/policy · scripts/e2e 등록 표', () => {
       const { at } = lines(file, body, { policy: [entry(file, reason)], e2e: [] })
       assert.deepEqual(at, [0], JSON.stringify(reason))
     }
+  })
+
+  it('reason 이 문자열이 아니거나 없으면 오류 없이 위반이다', () => {
+    for (const bad of [{ file }, { file, reason: 5 }, { file, reason: null }])
+      assert.deepEqual(lines(file, body, { policy: [bad], e2e: [] }).at, [0], JSON.stringify(bad))
   })
 
   it('같은 파일의 이중 등록·엉뚱한 칸의 등록은 위반이다', () => {
@@ -294,6 +305,8 @@ describe('judgeSourceRead · testSubjectOf · normalizeTestPath — 순수부', 
     assert.equal(normalizeTestPath('src/..'), '')
     assert.equal(normalizeTestPath('../docs/x.md'), '../docs/x.md')
     assert.equal(normalizeTestPath('src/../../x'), '../x')
+    assert.equal(normalizeTestPath('../../x'), '../../x')
+    assert.equal(normalizeTestPath('a/../../../b'), '../../b')
   })
 
   it('시험 파일의 주체는 src/<주체>/ 일 때만 있다', () => {
@@ -319,6 +332,13 @@ describe('judgeSourceRead · testSubjectOf · normalizeTestPath — 순수부', 
       assert.equal(judgeSourceRead('src/data/x.test.ts', target), null, target)
     assert.equal(typeof judgeSourceRead('src/data/x.test.ts', 'src/agent'), 'string')
     assert.equal(typeof judgeSourceRead('src/data/x.test.ts', 'src/agentic'), 'string')
+  })
+
+  it('대상이 주체면 `실행 주체`, 주체가 아닌 src 영역이면 `주체가 아닌` 으로 말한다', () => {
+    const subject = judgeSourceRead('src/agent/a.test.ts', 'src/data/y.ts')
+    assert.ok(subject.includes('실행 주체 `data`') && !subject.includes('주체가 아닌'), subject)
+    const stray = judgeSourceRead('src/agent/a.test.ts', 'src/agentic/y.ts')
+    assert.ok(stray.includes('주체가 아닌 `src/agentic`') && !stray.includes('실행 주체'), stray)
   })
 
   it('위반 문구는 시험 주체·읽은 경로·허용 목록을 담는다', () => {

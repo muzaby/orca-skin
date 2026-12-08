@@ -1,6 +1,6 @@
 // 위생 가드용 소스 스윕 (0197 A-5). **테스트 전용 헬퍼다** — 런타임 경로에서 부르지 않는다.
 //
-// 두 가드가 같은 스윕을 쓴다: `infra/net/no-node-fetch.test.ts`(전역 `fetch` 금지, 0173)와
+// 두 가드가 같은 스윕을 쓴다: `scripts/policy/no-node-fetch.test.ts`(전역 `fetch` 금지, 0173)와
 // `features/auth/no-cookie-token.test.ts`(cookie jar 읽기 금지, 0195 D-006). 0197 이전에는
 // `sourceFiles`·`stripCommentsAndStrings` 가 **바이트 동일하게 두 벌** 있었고, 커밋 `88f27f0`
 // 이 같은 경로-구분자 버그를 두 사본에서 함께 고쳐야 했다.

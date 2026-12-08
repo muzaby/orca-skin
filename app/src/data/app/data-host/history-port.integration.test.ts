@@ -1,23 +1,20 @@
-import {
-  chatActions,
-  useChatStore,
-  type SessionEntry
-} from '../../../renderer/src/features/chat/store/chatStore'
-import { installChatStoreHarness } from '../../../renderer/src/features/chat/store/chatStore.testHarness'
-import { sessionApi } from '../../../renderer/src/shared/api/ipc'
-import { installHistoryWorker } from '../../../renderer/src/shared/compute/historyWorker.testfixture'
 import Database from 'better-sqlite3'
 import { expect, it, vi } from 'vitest'
-import { createSessionLoadClient } from '../../../renderer/src/shared/api/transport/session-load'
-import { readDeferredParts } from '../../../renderer/src/features/chat/lib/transcript/deferredBody'
-import * as errors from '../../../renderer/src/shared/errors'
 import {
   HISTORY_BODY_BYTES,
   HISTORY_PAGE_BYTES,
   type HistoryPageReply,
-  type HistoryEdge
+  type HistoryEdge,
+  type HistoryQuery
 } from '../../../shared/history-page'
 import { CHANNELS } from '../../../shared/ipc'
+import type { RefreshSessionResult } from '../../../shared/ipc'
+import {
+  deferredMessage,
+  historyBodyReplies,
+  largeBodyText,
+  textParts
+} from '../../../shared/contract-history-parts.testfixture'
 import { HistoryIndex } from '../../features/history/turn-index'
 import { applyMigrations } from '../../infra/db/migrate'
 import { DbQueries } from '../../infra/db/queries'
@@ -25,7 +22,73 @@ import { fakeClient } from '../../../node/infra/ipc/client.testfixture'
 import { invokeChannel, sendChannel } from '../../../node/infra/ipc/test-transport.testfixture'
 import { registerSessionLoadHandlers } from './session-load'
 
-installHistoryWorker()
+type BodyReply = Extract<HistoryPageReply, { status: 'body' }>
+
+// 요청 식별 필드(`sessionId`·`requestId`·`openGeneration`)를 뺀 본문 응답 — 표본(`historyBodyReplies`)과 같은 모양.
+const bodyFields = (
+  reply: BodyReply
+): Omit<BodyReply, 'sessionId' | 'requestId' | 'openGeneration'> => ({
+  status: reply.status,
+  generation: reply.generation,
+  bytes: reply.bytes,
+  base64: reply.base64,
+  offset: reply.offset,
+  nextOffset: reply.nextOffset,
+  done: reply.done
+})
+
+const decodeBody = (replies: readonly BodyReply[]): unknown =>
+  JSON.parse(Buffer.concat(replies.map((r) => Buffer.from(r.base64, 'base64'))).toString())
+
+// 창 전송 계층이 하는 일과 같은 모양의 호출 — 요청마다 새 `requestId` 를 붙여 핸들러를 부르고 응답 크기를 잰다.
+function historyPort(sender: ReturnType<typeof fakeClient>): {
+  wire: { channel: string; bytes: number }[]
+  page(query: HistoryQuery): Promise<HistoryPageReply>
+  refresh(sessionId: string): Promise<RefreshSessionResult>
+  // 본문 조각을 처음부터 끝까지 이어서 읽는다.
+  readBody(
+    ref: Extract<HistoryQuery, { kind: 'body' }>['ref'],
+    openGeneration: number
+  ): Promise<BodyReply[]>
+} {
+  const wire: { channel: string; bytes: number }[] = []
+  let nextId = 0
+  const call = async (channel: string, payload: unknown): Promise<unknown> => {
+    const response = await invokeChannel(channel, payload, sender)
+    wire.push({ channel, bytes: Buffer.byteLength(JSON.stringify(response)) })
+    return response
+  }
+  const page = async (query: HistoryQuery): Promise<HistoryPageReply> =>
+    (await call(CHANNELS.sessionHistoryPage, { ...query, requestId: nextId++ })) as HistoryPageReply
+  return {
+    wire,
+    page,
+    refresh: async (sessionId) => {
+      const requestId = nextId++
+      return (await call(CHANNELS.sessionRefresh, {
+        sessionId,
+        requestId,
+        openGeneration: requestId
+      })) as RefreshSessionResult
+    },
+    readBody: async (ref, openGeneration) => {
+      const replies: BodyReply[] = []
+      for (let offset = 0; ;) {
+        const reply = await page({
+          kind: 'body',
+          sessionId: ref.session,
+          ref,
+          openGeneration,
+          offset
+        })
+        if (reply.status !== 'body') throw Error(reply.status)
+        replies.push(reply)
+        if (reply.done) return replies
+        offset = reply.nextOffset
+      }
+    }
+  }
+}
 
 it('opens and refreshes the latest turn, then reads both sides of a large search target and its body over the history port', async () => {
   const sqlite = new Database(':memory:')
@@ -35,24 +98,10 @@ it('opens and refreshes the latest turn, then reads both sides of a large search
   const index = new HistoryIndex(db)
   const sessionId = 'session'
   const openGeneration = 9
-  const wire: { channel: string; bytes: number }[] = []
   const sender = fakeClient()
-  const client = createSessionLoadClient({
-    channels: {
-      refresh: CHANNELS.sessionRefresh,
-      cancel: CHANNELS.sessionLoadCancel,
-      page: CHANNELS.sessionHistoryPage
-    },
-    async invoke(channel, payload) {
-      const response = await invokeChannel(channel, payload, sender)
-      wire.push({ channel, bytes: Buffer.byteLength(JSON.stringify(response)) })
-      return response
-    },
-    send: (channel, payload) => sendChannel(channel, payload, sender)
-  })
+  const { wire, page, refresh, readBody } = historyPort(sender)
   const turnKeys: string[][] = []
-  const text = 'needle ' + '🦦界'.repeat(600000)
-  const page = client.page
+  const text = largeBodyText()
   try {
     db.insertSession({
       id: sessionId,
@@ -108,9 +157,10 @@ it('opens and refreshes the latest turn, then reads both sides of a large search
         sender
       )
     ).toMatchObject({ status: 'cancelled', requestId: 9123 })
-    const loaded = await client.loadLatest(sessionId)
-    expect(loaded?.messages.map((m) => m.id)).toEqual(turnKeys.slice(-5).flat())
-    const refreshed = await client.refresh(sessionId)
+    const loaded = await page({ kind: 'latest', sessionId, openGeneration })
+    if (loaded.status !== 'ok') throw Error(loaded.status)
+    expect(loaded.session.messages.map((m) => m.id)).toEqual(turnKeys.slice(-5).flat())
+    const refreshed = await refresh(sessionId)
     expect(refreshed.status === 'updated' && refreshed.session.messages.length).toBe(
       turnKeys.slice(-5).flat().length
     )
@@ -141,24 +191,24 @@ it('opens and refreshes the latest turn, then reads both sides of a large search
     expect(
       await page({ ...query, cached: { generation, messageKey: turnKeys[99][0] } })
     ).toMatchObject({ status: 'ok', targetMessage: start })
+    // 본문이 쪽에 들어가지 않아 미뤄지고, 본문 조각은 표본 생성 함수의 출력과 같다(창이 그대로 읽는 계약).
     const ref = target.session.messages[0].deferredBody!
     expect(ref.message).toBe(start)
-    let current = true
-    await expect(
-      readDeferredParts(
-        ref,
-        openGeneration,
-        async (q) => {
-          const chunk = await page(q)
-          current = false
-          return chunk
-        },
-        () => current
-      )
-    ).rejects.toThrow('Stale history body')
-    expect(await readDeferredParts(ref, openGeneration, page, () => true)).toEqual([
-      { type: 'text', text }
-    ])
+    const expectedBody = historyBodyReplies(textParts(text), generation, HISTORY_BODY_BYTES)
+    expect(target.session.messages[0]).toEqual(
+      deferredMessage({
+        session: sessionId,
+        generation,
+        id: start,
+        role: 'assistant',
+        createdAt: 63,
+        bytes: expectedBody[0].bytes
+      })
+    )
+    const body = await readBody(ref, openGeneration)
+    expect(body.length).toBeGreaterThan(1)
+    expect(body.map(bodyFields)).toEqual(expectedBody)
+    expect(decodeBody(body)).toEqual(textParts(text))
     const collected = target.session.messages.map((m) => m.id)
     for (const direction of ['before', 'after'] as const) {
       let edge: HistoryEdge | undefined = target.session.history[direction]
@@ -248,21 +298,6 @@ it('opens and refreshes the latest turn, then reads both sides of a large search
     expect(more.status === 'ok' && more.session.messages.at(-1)?.id).toBe(
       turnKeys[62][turnKeys[62].indexOf(batch.session.messages[0].id) - 1]
     )
-    // AC3: a real target page commits the reference, then the store reads body chunks
-    // through the same transport and replaces the message without a UI gesture.
-    installChatStoreHarness()
-    const requests = vi.spyOn(sessionApi, 'page').mockImplementation(client.page)
-    vi.spyOn(sessionApi, 'cancelLoad').mockImplementation(client.cancelLoad)
-    expect(await chatActions.openSearchHit(locator, false)).toBe(true)
-    await vi.waitFor(() => {
-      expect(
-        useChatStore
-          .getState()
-          .sessions[sessionId].search?.view?.messages.find((message) => message.id === start)
-          ?.parts[0]
-      ).toMatchObject({ type: 'text', text })
-    })
-    expect(requests.mock.calls.filter(([q]) => q.kind === 'body').length).toBeGreaterThan(1)
     expect(collected).toEqual(turnKeys[62])
     expect(all).not.toHaveBeenCalled()
     expect(sender.sent).toHaveLength(0)
@@ -271,7 +306,6 @@ it('opens and refreshes the latest turn, then reads both sides of a large search
     index.stop()
     sqlite.close()
     vi.restoreAllMocks()
-    vi.unstubAllGlobals()
   }
 })
 
@@ -282,10 +316,11 @@ it('AC3″ resolves a republished body through the real port and AC19 prepends t
   const db = new DbQueries(sqlite)
   const index = new HistoryIndex(db)
   const sessionId = 'republished'
+  const openGeneration = 1
   const sender = fakeClient()
+  const { page, readBody } = historyPort(sender)
   const initial = 'old '.repeat(90_000)
   const updated = 'current '.repeat(60_000)
-  const observed: { offset: number; generation: string; bytes: number }[] = []
   try {
     db.insertSession({
       id: sessionId,
@@ -313,59 +348,64 @@ it('AC3″ resolves a republished body through the real port and AC19 prepends t
       turns.push(keys)
     }
     registerSessionLoadHandlers({ db, getCwd: () => '.' }, { historyIndex: index })
-    const client = createSessionLoadClient({
-      channels: {
-        refresh: CHANNELS.sessionRefresh,
-        cancel: CHANNELS.sessionLoadCancel,
-        page: CHANNELS.sessionHistoryPage
-      },
-      async invoke(channel, payload) {
-        const response = (await invokeChannel(channel, payload, sender)) as HistoryPageReply
-        if (response.status === 'body') {
-          observed.push({
-            offset: response.offset,
-            generation: response.generation,
-            bytes: response.bytes
-          })
-          if (observed.length === 1)
-            sqlite
-              .prepare('UPDATE message_parts SET payload_json=? WHERE message_id=?')
-              .run(JSON.stringify({ text: updated }), target)
-        }
-        return response
-      },
-      send: (channel, payload) => sendChannel(channel, payload, sender)
+    const opened = await page({ kind: 'latest', sessionId, openGeneration })
+    if (opened.status !== 'ok') throw Error(opened.status)
+    expect(opened.session.messages.map((m) => m.id)).toEqual(turns.slice(7).flat())
+    const staleGeneration = opened.session.history.generation
+    const ref = opened.session.messages.at(-1)!.deferredBody!
+    const oldBody = historyBodyReplies(textParts(initial), staleGeneration, HISTORY_BODY_BYTES)
+    expect(ref.bytes).toBe(oldBody[0].bytes)
+    const first = await page({ kind: 'body', sessionId, ref, openGeneration, offset: 0 })
+    expect(first.status === 'body' && bodyFields(first)).toEqual(oldBody[0])
+    // 본문 조각을 읽는 사이 같은 메시지의 본문이 바뀌어 새 세대로 다시 만들어진다.
+    sqlite
+      .prepare('UPDATE message_parts SET payload_json=? WHERE message_id=?')
+      .run(JSON.stringify({ text: updated }), target)
+    const second = await page({
+      kind: 'body',
+      sessionId,
+      ref,
+      openGeneration,
+      offset: HISTORY_BODY_BYTES
     })
-    installChatStoreHarness()
-    vi.stubGlobal('requestAnimationFrame', () => 1)
-    vi.spyOn(sessionApi, 'load').mockImplementation(client.loadLatest)
-    vi.spyOn(sessionApi, 'page').mockImplementation(client.page)
-    const report = vi.spyOn(errors, 'reportError').mockImplementation(() => {})
-    await chatActions.loadSession(sessionId)
-    expect(report).not.toHaveBeenCalled()
-    const entry = (): SessionEntry => useChatStore.getState().sessions[sessionId]
-    await vi.waitFor(() =>
-      expect(entry().session.messages.at(-1)?.parts).toEqual([{ type: 'text', text: updated }])
+    if (second.status !== 'body') throw Error(second.status)
+    const currentGeneration = second.generation
+    expect(currentGeneration).not.toBe(staleGeneration)
+    const newBody = historyBodyReplies(textParts(updated), currentGeneration, HISTORY_BODY_BYTES)
+    // 옛 세대를 가리킨 요청도 새 세대의 같은 위치 조각과 새 총 바이트를 받는다 — 읽는 쪽이 처음부터 다시 읽을 근거다.
+    expect(bodyFields(second)).toEqual(newBody[1])
+    const restarted = await readBody(
+      { ...ref, generation: currentGeneration, bytes: second.bytes },
+      openGeneration
     )
-    expect(observed.slice(0, 3).map((r) => r.offset)).toEqual([0, HISTORY_BODY_BYTES, 0])
-    expect(observed[0].generation).not.toBe(observed[1].generation)
-    expect(observed[1].bytes).toBe(
-      Buffer.byteLength(JSON.stringify([{ type: 'text', text: updated }]))
-    )
-    expect(new Set(observed.slice(1).map((r) => r.generation))).toEqual(
-      new Set([observed[1].generation])
-    )
-    expect(entry().history?.generation).toBe(observed[0].generation)
-    expect(chatActions.readPrevious(sessionId)).toBe(true)
-    await vi.waitFor(() => expect(entry().history?.generation).toBe(observed[1].generation))
-    expect(entry().session.messages.map((m) => m.id)).toEqual(turns.slice(2).flat())
-    expect(entry().history?.beforeState).toBeUndefined()
-    expect(report).not.toHaveBeenCalled()
+    expect(restarted.map(bodyFields)).toEqual(newBody)
+    expect(decodeBody(restarted)).toEqual(textParts(updated))
+    // 옛 세대에서 받은 앞쪽 커서도 현재 세대의 같은 앞 다섯 턴을 현재 세대 이름으로 돌려준다 — 창은 이 응답으로 세대를 바꾸며 이어 붙인다.
+    const before = opened.session.history.before!
+    expect(before.kind).toBe('earlierTurn')
+    const prepended = await page({
+      kind: 'earlierTurn',
+      sessionId,
+      openGeneration,
+      cursor: before.cursor
+    })
+    if (prepended.status !== 'ok') throw Error(prepended.status)
+    expect(prepended.session.history.generation).toBe(currentGeneration)
+    expect(prepended.session.messages.map((m) => m.id)).toEqual(turns.slice(2, 7).flat())
+    expect(prepended.session.history.before?.kind).toBe('earlierTurn')
+    expect(prepended.session.history.after?.kind).toBe('laterTurn')
+    // 새 세대의 최신 쪽은 같은 다섯 턴이고 마지막 메시지의 본문 위치가 새 세대·새 바이트 수를 가리킨다.
+    const current = await page({ kind: 'latest', sessionId, openGeneration })
+    if (current.status !== 'ok') throw Error(current.status)
+    expect(current.session.history.generation).toBe(currentGeneration)
+    expect(current.session.messages.map((m) => m.id)).toEqual(turns.slice(7).flat())
+    expect(current.session.messages.at(-1)!.deferredBody).toMatchObject({
+      generation: currentGeneration,
+      bytes: newBody[0].bytes
+    })
   } finally {
     index.stop()
     sqlite.close()
-    vi.restoreAllMocks()
-    vi.unstubAllGlobals()
   }
 })
 
