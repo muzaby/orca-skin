@@ -62,14 +62,14 @@ beforeEach(async () => {
   transport.setIpcTransport(fixture.createTestTransport())
 })
 
-// ⑤ 귀속 — 지금 도는 시험의 파일(`expect.getState().testPath`), 수집 중이면 워커가 맡은 파일.
+// ⑤ 귀속 — 지금 도는 시험 파일 하나(`expect.getState().testPath`): vitest 가 워커에 맡긴 파일이라 수집 중에도 같다.
 //    위반은 호출 시점에 기록되고 아래 afterEach·afterAll 이 비우며 throw 한다.
 const sourceReads = installSourceReadGuard({
   fs,
   sync: syncBuiltinESMExports,
   appDir: fileURLToPath(new URL('..', import.meta.url)),
   judge: judgeSourceRead,
-  testFile: () => expect.getState().testPath ?? globalThis.__vitest_worker__?.filepath
+  testFile: () => expect.getState().testPath
 })
 const drainSourceReads = () => {
   const error = drainGuardViolations(sourceReads)

@@ -41,12 +41,27 @@ export const SYNC_NAMES = new Set(
 const SOURCE = /\.[cm]?tsx?$/
 const toPosix = (path) => path.split(sep).join('/')
 
-function walk(dir, out = []) {
-  if (!existsSync(dir)) return out
-  for (const name of readdirSync(dir).sort()) {
+const REAL_FS = { readdirSync, statSync, readFileSync }
+
+/**
+ * 나열한 뒤 사라진 항목(다른 시험이 만들었다 지우는 임시 파일 — `node --test` 는 파일을 병렬로 돈다)은 없는 것으로 본다.
+ * 그 밖의 오류(권한 등)는 그대로 던진다.
+ */
+export function ifPresent(read) {
+  try {
+    return read()
+  } catch (error) {
+    if (error?.code === 'ENOENT' || error?.code === 'ENOTDIR') return null
+    throw error
+  }
+}
+
+export function walk(dir, out = [], fs = REAL_FS) {
+  for (const name of ifPresent(() => fs.readdirSync(dir).sort()) ?? []) {
     const full = join(dir, name)
-    if (statSync(full).isDirectory()) walk(full, out)
-    else if (SOURCE.test(name) && !name.endsWith('.d.ts')) out.push(full)
+    const stat = ifPresent(() => fs.statSync(full))
+    if (stat?.isDirectory()) walk(full, out, fs)
+    else if (stat && SOURCE.test(name) && !name.endsWith('.d.ts')) out.push(full)
   }
   return out
 }
@@ -174,14 +189,13 @@ const REGISTERED_DIRS = [
 ]
 const RESOLVE_SUFFIXES = ['', '.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '/index.ts', '/index.tsx', '/index.js', '/index.mjs']
 
-function walkTests(root, dir, out = []) {
-  const full = join(root, dir)
-  if (!existsSync(full)) return out
-  for (const name of readdirSync(full).sort()) {
+export function walkTests(root, dir, out = [], fs = REAL_FS) {
+  for (const name of ifPresent(() => fs.readdirSync(join(root, dir)).sort()) ?? []) {
     if (name === 'node_modules') continue
     const child = posix.join(dir, name)
-    if (statSync(join(root, child)).isDirectory()) walkTests(root, child, out)
-    else if (TEST_FILE.test(name)) out.push(child)
+    const stat = ifPresent(() => fs.statSync(join(root, child)))
+    if (stat?.isDirectory()) walkTests(root, child, out, fs)
+    else if (stat && TEST_FILE.test(name)) out.push(child)
   }
   return out
 }
@@ -223,7 +237,7 @@ function resolveTestReference(root, fromFile, specifier) {
  * `scripts/e2e` 의 시험이 등록 표(`registry` = `ALLOWED.n`)와 같은 집합인지 본다. 판정은 `judgeSourceRead` —
  * 실행 중 읽기 가드와 같은 방향표다. 형식 전용 참조는 면제, 리터럴이 아니거나 풀리지 않는 참조는 위반이다.
  */
-export function checkTestBoundary({ root, registry }) {
+export function checkTestBoundary({ root, registry, fs = REAL_FS }) {
   const violations = []
   const findings = []
   const fail = (file, line, detail) => {
@@ -231,13 +245,14 @@ export function checkTestBoundary({ root, registry }) {
     findings.push({ rule: 'n', file, line, detail, ok: false })
   }
 
-  for (const file of walkTests(root, 'src')) {
+  for (const file of walkTests(root, 'src', [], fs)) {
     const subject = testSubjectOf(file)
     if (subject === null) {
       fail(file, 0, '시험 파일이 실행 주체 자리(`src/<주체>/`) 밖에 있다')
       continue
     }
-    const text = readFileSync(join(root, file), 'utf8')
+    const text = ifPresent(() => fs.readFileSync(join(root, file), 'utf8'))
+    if (text === null) continue // 나열한 뒤 사라진 시험 파일은 판정할 것이 없다
     const kind = file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
     const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind)
     for (const ref of collectTestReferences(sf)) {
@@ -273,7 +288,7 @@ export function checkTestBoundary({ root, registry }) {
       if (typeof entry.reason !== 'string' || entry.reason.trim() === '')
         fail(entry.file, 0, `ALLOWED.n.${kind} 등록에 reason 이 비어 있다`)
     }
-    for (const file of walkTests(root, dir.slice(0, -1)))
+    for (const file of walkTests(root, dir.slice(0, -1), [], fs))
       if (!registeredFiles.has(file)) fail(file, 0, `\`${dir}\` 의 시험이 ALLOWED.n.${kind} 에 등록되지 않았다`)
   }
   return { violations, findings }
