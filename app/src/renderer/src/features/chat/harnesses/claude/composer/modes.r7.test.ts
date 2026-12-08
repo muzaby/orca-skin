@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
-  parseClaudeModels,
-  parseRuntimeModels
-} from '../../../../../../../node/features/harnesses/claude/model-parser'
+  MODEL_CATALOG_NAMES,
+  MODEL_CATALOG_SAMPLE
+} from '../../../../../../../shared/contract-model-catalog.testfixture'
 import type { AgentEnvironment } from '../../../../../../../shared/ipc'
 import { modelIdentity } from '../../../../../../../shared/model-identity'
 import { coerceAutoPermissionModeForModelName } from '../../../../../../../shared/permission-mode'
@@ -10,20 +10,11 @@ import { selectedModelShape } from '../../../components/composer/modelSelection'
 import { modeMenuOptions } from './modes'
 
 describe('model variants through discovery, Composer and execution policy', () => {
-  for (const name of [
-    'claudecode-sonnet-5',
-    'claudecode-opus-4.8',
-    'claudecode-opus-4.8[1m]',
-    'claudecode-opus-4-8[1m]',
-    'claudecode-haiku-4.6',
-    'claudecode-fable-4-6'
-  ]) {
+  for (const name of MODEL_CATALOG_NAMES) {
     for (const source of ['settings', 'runtime'] as const) {
       it(`${source}: ${name}`, () => {
-        const models =
-          source === 'settings'
-            ? parseClaudeModels({ env: { ANTHROPIC_MODEL: name } })
-            : parseRuntimeModels({ availableModels: [name] })
+        // 목록은 파서가 낸 계약 표본이다(생산은 model-parser.contract.test 가 본다).
+        const models = MODEL_CATALOG_SAMPLE[name][source]
         const selected = models.find((model) => modelIdentity(model) === name)!
         expect(selected.isCustom).toBe(false)
         const agent: AgentEnvironment = {
