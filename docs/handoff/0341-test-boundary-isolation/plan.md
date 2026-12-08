@@ -493,13 +493,85 @@ src/<주체>/x.test.ts
 
 ## [구현자 기입] 구현 보고 (r1)
 
+> **r1은 미완료(Status partial)다 — 토큰 예산으로 중단했다.** IMPL_DONE이 아니고 INDEX는 `impl/IN_PROGRESS`다. 이어받는 구현자는 아래 「인수 메모」를 먼저 읽는다.
+
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | |
-| 게이트 결과 | |
-| 설계 대비 차이 | |
-| Product/UX 파생 검토 | |
-| 발견 | |
+| 구현 보고 | **부분 완료.** T1·T2 인프라와 노드끼리 계약 표면 12개·창 계약 표면 5개(settings·background-events·model-catalog·opencode-activity·approval-events)·shared 분할 2건을 끝냈다. 보호 시험 사본 4개는 원본과 `cmp` 일치(첫 커밋 `dd7b43b` 시점·마지막 `lint --fix` 전 확인 필요 — 인수 메모 §4). |
+| 게이트 결과 | **미실행** — `gate.mjs`(작업별·전체)를 한 번도 돌리지 않아 `evidence/gate/`에 r1 결과가 없다. 변이 M1~M10은 임시 스크립트로 개별 확인해 모두 killed(clean 통과·mutant red). `Criteria-Met`은 게이트 출력이 없어 0/10으로 적었다. |
+| 설계 대비 차이 | 아래 「설계 대비 차이」 표 참조(Part II 메커니즘 변경 — 실패 모드 축별 기록은 T6에서 마무리). |
+| Product/UX 파생 검토 | 해당 없음 — 시험 소스·정적 규칙만 바꾸고 사용자 대면 문자열·상태를 만들지 않았다(renderer 시험은 표본 입력으로 바꿨을 뿐 제품 소스는 그대로). |
+| 발견 | 아래 「발견」 참조. PLAN_GAP 없음. |
+
+### 인수 메모 (r1 미완료 — 다음 구현자용)
+
+**0. 지금 상태 한눈에**
+
+| 항목 | 상태 |
+|---|---|
+| 브랜치 | `ccr-e291c3b5-2yik1s`(전부 push됨, 모든 커밋 `Status: partial` · `Criteria-Met: 0/10`) |
+| 노드끼리 표면 12(`src/node/shared/contract-*.testfixture.ts`) | ✅ 완료 — lifecycle·persistence·data-port·usage·managed-mcp·runtime-catalog·custom-provider·session-ops·received-input·continuity·deployment·native-history |
+| 창 표면 8(`src/shared/contract-*.testfixture.ts`) | 5 완료(settings·background-events·model-catalog·opencode-activity·approval-events) · **3 남음(turn-events·history-parts·error-report)** |
+| 등록 변이 M1~M10 | ✅ 전부 killed(M1~M6 노드, M7~M10 창) |
+| 규칙 (n) 남은 위반(`node scripts/check-ui-thread.mjs --list 2>&1 \| grep '^\[(n)'`) | 4파일 — `data/app/data-host/history-port.integration.test.ts`(7) · `data/app/error-report.integration.test.ts`(2) · `renderer/.../planMode.render.test.ts`(5) · `renderer/.../settlement.integration.test.ts`(10) |
+| `typecheck:web` | `settlement.integration.test.ts`의 삭제된 픽스처 import 1건만 red(아래 §1-c에서 해소) |
+| lint · `typecheck:test`/`:node` · 노드 쪽 vitest | green. 노드 쪽 전체 vitest는 5805 통과이고 `src/agent/app/claude-input.cli.integration.test.ts` 8건만 red — "--dangerously-skip-permissions cannot be used with root/sudo" 환경 서명(베이스라인, 이번 변경과 무관) |
+
+**1. 남은 구현 — T5 (disposition.tsv·contracts.tsv 기준, 건드리지 않는다)**
+
+각 행의 처분 칸은 `evidence/disposition.tsv`가 정본이다. 공통 패턴은 §3.
+
+- **a. `history-port.integration.test.ts` → split** (표면 `history-parts`, 대상 `src/data/.../history-port.integration.test.ts` + `src/renderer/src/features/chat/store/chatStore.historyPort.test.ts`)
+  - 데이터 쪽(원 파일에 남김): `createSessionLoadClient`·`readDeferredParts`·chatStore를 떼고 `page = (q) => invokeChannel(CHANNELS.sessionHistoryPage, q, sender)`로 직접 부른다. 원 `it` 제목 3개는 이 파일에 그대로 둔다(인수 시험이 제목으로 대응을 본다).
+  - 창 쪽(신규): 데이터 핸들러 응답 표본(`HistoryPageReply` — `ok`/`body`/`useCached`)을 `contract-history-parts.testfixture.ts`에 두고 `sessionApi.page`를 그 표본으로 대체해 `chatActions.openSearchHit`·`loadSession`·`readPrevious`·`readDeferredParts` 흐름을 본다.
+  - 어려운 점: 본문 응답이 64KB(`HISTORY_BODY_BYTES`) 조각 base64라 리터럴로 두면 MB급이다 — 표본은 조각 생성 순수 함수(텍스트·조각 크기 → 응답 열)로 두고 **데이터 쪽 시험이 실제 핸들러 출력 = 생성 함수 출력**을 묶는다.
+- **b. `error-report.integration.test.ts` → split** (표면 `error-report`, 대상 data 원 파일 + `src/renderer/src/shared/errors/errorToastStore.report.test.ts`): 데이터 쪽은 오류 보고 payload를 표본과 같게 내는지, 창 쪽은 표본 payload를 `mainErrorBridge`→`errorToastStore`에 넣어 토스트가 맞는지 본다. `contract-error-report.testfixture.ts` 신설.
+- **c. `settlement.integration.test.ts` → fake 재작성** (표면 turn-events·history-parts). 삭제된 `persistence-stream.testfixture`는 `git show b780c43^:app/src/data/app/data-host/persistence-stream.testfixture.ts`로 볼 수 있다(참고용 — 복원하지 않는다).
+  - 캡처 결과: 5 시나리오(`no_result`·`retracted`·`user-rejected`·`cancelled`·`late-result`) 모두 **에이전트가 화면에 내보낸 이벤트 열 = 저장 쪽이 받은 이벤트 열**이다(같은 배열). 그래서 `contract-turn-events`의 `SETTLEMENT_FLOWS[시나리오] = { sdk 원문 열, events }` 하나로 생산·저장 입력을 겸한다.
+  - 생산(에이전트): `claudeToNormalized` + `TurnCoordinator` + `createPersistenceSender`(가짜 링크는 `src/agent/app/agent-host/persistence-link.testfixture.ts`의 `replayLink`) → `delivered`가 `events`와 같음. 새 시험은 `src/agent/app/agent-host/`(app 계층 — features는 app을 import하지 못한다).
+  - 생산(데이터): `contract-history-parts`에 `SETTLEMENT_LOADED[시나리오] = loadSession 결과`를 두고, 데이터 쪽 시험이 `events`를 `HistoryWriter.persist` → `loadSession`해 같은지 본다(시계 `Date.now`=1000 고정).
+  - 소비(창): `events`를 `RECV_EVENT`로, `loaded`를 `LOAD_SESSION`으로 넣어 원 시험의 단언(결과 분류·렌더 라벨·`delivered` 순서)을 그대로 유지한다.
+- **d. `planMode.render.test.ts` 첫 `it`(VP-35, `started-first`/`approval-first`) → fake 재작성** (표면 turn-events·history-parts). 나머지 두 `it`은 순수 renderer라 그대로 둔다.
+  - 캡처 결과: 순서별 `steps`(이벤트 + `persisted` 여부 — `session.updated`는 화면 전용), `actions[0]`, `canUseTool` 결과, 저장 행 → `partFromRow` 결과(`parts` 2개: neighbor Read, ExitPlanMode `args`가 승인 시점 입력)를 얻었다. 임시 경로는 `ROOT/plans/review.md`로, `providerRequest.generation`(랜덤 UUID)은 `GEN` 같은 상수로 치환해 표본에 둔다.
+  - 생산(에이전트)은 `src/agent/app/chat-turn/`에 새 시험(어댑터+`agentPermissionRequest`는 app 계층에서만 함께 import 가능 — features→app·adapters→features 금지), 데이터 쪽은 `HistoryWriter`+`partFromRow`로 표본 이벤트 → `parts`, 창은 `expectCards`를 표본 `steps`·`parts`로 돌린다.
+
+**2. 남은 구현 — T6 마무리**
+
+1. 낡은 경로 문서 정정: `app/AGENTS.md` · `app/src/AGENTS.md` · `app/src/agent/AGENTS.md` · `app/src/main/AGENTS.md` · `docs/guides/closed-network-extensions.md`(`src/node/app/deployment` 언급 ~476·705·740·779·844·921·998줄, `src/node/app/chat-turn.continuity.test.ts` ~1567줄) · `scripts/test-pools.mjs` · `scripts/test-pools.test.mjs` · `src/agent/infra/git/io-git-guard.test.ts`의 옛 경로. (`test-environment.hostile.test.ts`는 이미 고침.)
+2. `node scripts/check-doc-inventory.mjs`(필요하면 인벤토리 재생성 뒤 `--check`) · `check-product-naming` · `check-test-budgets` · `check-ui-thread` · VP-10/VP-12 정적 확인.
+3. 작업별 게이트 `node .agents/skills/handoff-verify/scripts/gate.mjs 0341 --label r1 --task T1`…`T6` → 전체 게이트(예산 600초) → `npm run lint` · `npm run typecheck`. 게이트 결과 파일이 `Criteria-Met`의 근거다.
+4. **보호 시험 사본 재확인**(`lint --fix` 함정): `npm run lint`가 prettier로 사본을 고쳐 쓴다 — 실행 뒤 `app/scripts/test-boundary*.test.mjs`와 승인 시험 사본 4개를 `docs/handoff/0341-test-boundary-isolation/tests/` 원본과 `cmp`해 다르면 원본으로 덮어쓴다.
+5. 이 표의 5필드·「테스트 파일 규칙」·「CI」를 마무리하고 INDEX를 `impl/IMPL_DONE`·다음 주체 **검증자**로(PLAN_GAP이 남지 않을 때만). 구현 커밋 trailer는 게이트 출력 기준 `Criteria-Met`.
+
+**3. 작업 패턴(재사용)**
+
+- 계약 표본 = 아무것도 import 하지 않는 `*.testfixture.ts`. **생산 쪽 시험이 실제 코드를 돌려 출력 = 표본**을 묶고, **소비 쪽 시험이 표본을 실제 코드에 넣어** 결과를 본다. 두 시험은 서로 다른 실행 주체 디렉터리에 두며 각각 표본을 상대 경로로 import 한다(인수 시험이 이를 확인한다).
+- 표본 만들기 = 임시 `scripts/policy/zz-capture.test.ts`(정책 시험은 주체를 넘어 import 가능)에서 실제 코드를 돌려 JSON을 뽑고 곧바로 지운다 — 정책·e2e 파일은 `disposition.tsv` 목록과 정확히 같아야 하므로(인수 시험) 남기면 red다. 시계(`Date.now`)·UUID(`node:crypto`의 `randomUUID`)는 고정해 결정적으로 만든다.
+- 계층: 어댑터 계층 시험이 features를 import 하면 lint가 막는다(`boundaries/dependencies`) → 해당 시험은 `agent/app/…` 또는 `agent/features/…`로 둔다. features끼리·features→app도 금지다.
+- 임시 도우미(`move.mjs`·`cm.sh`·`mutate.mjs`)는 세션 스크래치패드에 있어 **저장소에 없다** — 변이 확인은 `gate.mjs … --task T5` 가 대신한다.
+
+**4. 이번 턴에 지켜진 것 · 주의**
+
+- ACTIVE Decision·AC·보호 시험·`gate.json`·`evidence/disposition.tsv`·`evidence/contracts.tsv`는 건드리지 않았다.
+- `lint --fix`가 마지막에 사본을 고쳐 썼을 수 있다 — 위 §2-4를 반드시 다시 한다.
+- 노드 쪽 시험은 `better-sqlite3` Node ABI가 필요하다(`node scripts/ensure-sqlite-abi.mjs node`). `npm test`는 ABI를 뒤집으니 `node node_modules/vitest/vitest.mjs run <파일>`를 쓴다.
+
+**설계 대비 차이 (T6에서 축별로 마무리)**
+
+| 차이 | 만료·공유·재진입·다른 무효화 |
+|---|---|
+| 계약 표본을 일부 표면에서 "단계 열(`steps`)"로 확장(background-events 흐름) — 생산은 매퍼 직접 실행, 추적기(`BackgroundTaskTracker`) 수 검증은 features 시험으로 분리 | 표본은 상태 없는 상수라 만료·공유·재진입 해당 없음. 다른 무효화: 매퍼가 `randomUUID`·`Date.now`로 세대·시각을 만들어 시험이 두 값을 고정해야 표본과 같다 — 생산 시험이 고정 방식을 갖는다 |
+| `settings` 표본에 "기본 스냅샷 + 사례별 변경 키" 구조 | 스키마 기본값이 바뀌면 노드 생산 시험이 먼저 red(M7) — 창 시험은 그 표본을 그대로 쓴다 |
+
+**발견**
+
+| 분류 | 내용 | 처리 |
+|---|---|---|
+| 구현 세부 | 죽은 `vi.mock` 제거 · T1 게이트 순서 · 런타임 읽기 가드의 선언 경계 6 fs API · 데이터 쪽 보존 시험 | 선조치 |
+| 구현 세부 | 보호 시험 사본 + `lint --fix` 함정(§2-4) | 선조치(절차화) |
+| 구현 세부 | features→app 경계 lint가 송신기 수준 시험을 `agent/app`로 밀고, infra↛features가 질의 수준 worktree 재오픈 시험을 낳음 · `fakeManagedMcp` trace 흉내 | 선조치 |
+| 구현 세부 | 처분 때문에 제목과 내용이 어긋난 자리(Bootstrap wiring A/B, 데이터 파일의 continuity 제목) — 제목은 인수 시험이 보므로 유지 | 선조치·보고 |
+| 범위 밖 | `claude-input.cli.integration.test.ts` 8건 red = root 권한 환경 서명(`--dangerously-skip-permissions`) | 별도 기록, 멈추지 않음 |
 
 - 테스트 파일 규칙:
 - CI:
