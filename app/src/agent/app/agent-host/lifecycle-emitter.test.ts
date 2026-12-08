@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { HostToShellSchema, type HostToShell } from '../../../shared/host-protocol'
-import { LifecycleState } from '../../../main/app/shell/lifecycle-state'
+import { LIFECYCLE_SAMPLE } from '../../../node/shared/contract-lifecycle.testfixture'
 import { createLifecycleEmitter, type LeaseIdentity } from './lifecycle-emitter'
 
 interface Setup {
@@ -70,20 +70,19 @@ describe('수명 이벤트 방출', () => {
 
   it('승격은 새 식별자의 시작을 먼저, 옛 식별자의 종료를 나중에 보낸다', () => {
     const t = setup()
-    t.set([lease(null, 'client:abc')])
-    t.set([lease('s9', 'session:s9')])
+    const [client, session] = LIFECYCLE_SAMPLE.promotion.leases
+    t.set([{ ...client }])
+    t.set([{ ...session }])
     expect(t.events()).toEqual([
       'turn.started:client:abc',
       'turn.started:s9',
       'turn.ended:client:abc'
     ])
 
-    // 셸의 활성 수가 승격 중에 0 을 지나지 않는다.
-    const state = new LifecycleState()
-    const counts: number[] = []
-    state.onChange(() => counts.push(state.activeTurnCount()))
-    for (const message of t.emitted) if (message.type === 'lifecycle') state.apply(message.event)
-    expect(counts).toEqual([1, 2, 1])
+    // 셸이 받는 이벤트의 모양과 순서는 계약 표본이다 — 셸 쪽 `lifecycle-state.contract.test.ts` 가 같은 표본을 적용한다.
+    expect(
+      t.emitted.flatMap((message) => (message.type === 'lifecycle' ? [message.event] : []))
+    ).toEqual(LIFECYCLE_SAMPLE.promotion.events)
   })
 
   it('승인 등록은 그 세션의 승인 대기 1건이다 — 세션 미확정이면 보내지 않는다', () => {
