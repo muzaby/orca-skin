@@ -1,6 +1,5 @@
-import { loadClaudeSdk } from '../../agent/adapters/claude/sdk'
+import { loadClaudeSdk } from '../adapters/claude/sdk'
 import { expect, it, vi } from 'vitest'
-import Database from 'better-sqlite3'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -23,21 +22,17 @@ vi.mock('@anthropic-ai/claude-agent-sdk', async (importOriginal) => ({
   query: queryMock
 }))
 
-import { ClaudeAdapter } from '../../agent/adapters/claude/adapter'
-import { resolveAgentProfile } from '../features/agents/profiles'
-import { ExtensionBuilder } from '../../agent/features/extensions/common/builder'
-import { applyMigrations } from '../../data/infra/db/migrate'
-import { DbQueries } from '../../data/infra/db/queries'
-import { prepareAgentExtensionProfile } from '../../agent/app/harnesses/registry'
-import { sendPrepared } from '../../agent/adapters/claude/prepared.testfixture'
+import { ClaudeAdapter } from '../adapters/claude/adapter'
+import { resolveAgentProfile } from '../../node/features/agents/profiles'
+import { ExtensionBuilder } from '../features/extensions/common/builder'
+import { prepareAgentExtensionProfile } from './harnesses/registry'
+import { sendPrepared } from '../adapters/claude/prepared.testfixture'
 
 it('composes Work only into the SDK header while retaining Code execution, tools, plugins and approval', async () => {
   const root = mkdtempSync(join(tmpdir(), 'orcinus-orca-profile-query-'))
-  const db = new Database(':memory:')
   try {
     mkdirSync(join(root, '.claude-plugin'))
     writeFileSync(join(root, '.claude-plugin/plugin.json'), JSON.stringify({ name: 'fixture' }))
-    applyMigrations(db)
     const snapshot: RuntimeToolSnapshot = {
       revision: 7,
       servers: new Map([
@@ -63,7 +58,8 @@ it('composes Work only into the SDK header while retaining Code execution, tools
       ])
     }
     const builder = new ExtensionBuilder(
-      new DbQueries(db),
+      // 프로젝트 없는 새 채팅 — 데이터 호스트의 프로젝트 조회에는 부를 일이 없다.
+      { getProjectContextForSession: () => null, getProject: () => null },
       () => [],
       () => ({ language: '한국어', accountInstructions: 'Keep facts' }) as Settings,
       'fixture',
@@ -149,7 +145,6 @@ it('composes Work only into the SDK header while retaining Code execution, tools
       )
     ).not.toContain('# Agent')
   } finally {
-    db.close()
     rmSync(root, { recursive: true, force: true })
   }
 })

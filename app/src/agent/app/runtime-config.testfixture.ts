@@ -14,7 +14,7 @@ export function passthroughRuntimeConfig(settings?: {
   harnessRuntime: {
     resolve: (target: Target) => Promise<object>
     cached: () => undefined
-    invalidate: () => void
+    invalidate: (key?: string, reason?: string) => void
   }
 } {
   return {

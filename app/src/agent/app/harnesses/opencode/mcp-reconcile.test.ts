@@ -19,7 +19,7 @@ import {
   fakeManagedMcp,
   type FakeManagedMcp
 } from '../../../adapters/opencode/v1/managed-mcp.testfixture'
-import { retentionTransport } from '../../../../node/app/opencode-retention.testfixture'
+import { retentionTransport } from '../../../adapters/opencode/v1/opencode-retention.testfixture'
 import { OpenCodeMcpReconcile } from './mcp-reconcile'
 import { OpenCodeWarmup } from './warmup'
 import { invokeChannel } from '../../../../node/infra/ipc/test-transport.testfixture'

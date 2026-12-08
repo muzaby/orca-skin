@@ -10,7 +10,7 @@ import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import type { DbQueries } from '../../../data/infra/db'
 import type { Settings } from '../../../shared/ipc'
 import type { NativeSessionPreparation } from './native-session'
-import { passthroughRuntimeConfig } from '../../../node/app/runtime-config.testfixture'
+import { passthroughRuntimeConfig } from '../runtime-config.testfixture'
 
 const mocks = vi.hoisted(() => ({
   sendChatEvent: vi.fn(),
