@@ -2,8 +2,6 @@
 // (실제 왕복은 `infra/db/queries.test.ts` 가 본다).
 
 import { describe, expect, it, vi } from 'vitest'
-import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk'
-import { claudeToNormalized, type MapContext } from '../../../agent/adapters/claude/map'
 import type { UsageQueries } from '../../infra/db/usage-queries'
 import { usageRowToTelemetry } from '../../infra/ipc/dto'
 import type { NormalizedEvent, ProviderReportedTelemetry } from '../../../shared/ipc'
@@ -16,6 +14,7 @@ import type {
 } from '../../../node/infra/db/types'
 import type { UsageDelta } from '../../../shared/usage/limits'
 import { primaryModelScore } from '../../../node/shared/usage/primary-model'
+import { USAGE_SAMPLE } from '../../../node/shared/contract-usage.testfixture'
 import { UsageTracker } from './tracker'
 import type { UsageFetcher, UsageSnapshot } from './fetcher'
 
@@ -524,53 +523,20 @@ describe('UsageTracker 원장 기록', () => {
   })
 })
 
-// 0247 IT-01 — SDK 정규화의 폴백 값이 기존 원장 게이트·복원까지 같은 값으로 도달한다.
+// 0247 IT-01 — 어댑터 정규화의 폴백 값(계약 표본의 `telemetry.usage`)이 기존 원장 게이트·복원까지 같은 값으로 도달한다.
+// 표본이 어댑터 wire 에서 그 값을 만드는지는 에이전트 쪽 `map.usage.contract.test.ts` 가 본다.
 // fake DB 는 insert 인자를 DB 행 형상으로 옮기기만 하고 컨텍스트 판정을 재구현하지 않는다.
 describe('프록시 컨텍스트 사용량 원장·복원', () => {
-  function mapTurn(messages: unknown[]): Extract<NormalizedEvent, { type: 'telemetry' }> {
-    const ctx: MapContext = { sessionId: 'sess-1', cwd: '/w' }
-    const events = messages.flatMap((message) => claudeToNormalized(message as SDKMessage, ctx))
-    const ev = events.find((event) => event.type === 'telemetry')
-    if (!ev || ev.type !== 'telemetry') throw new Error('Expected mapped turn telemetry')
-    return ev
-  }
-
-  function zeroAssistant(): unknown {
-    return {
-      type: 'assistant',
-      message: {
-        content: [],
-        usage: {
-          input_tokens: 0,
-          output_tokens: 0,
-          cache_read_input_tokens: 0,
-          cache_creation_input_tokens: 0
-        }
-      }
-    }
+  function telemetryOf(
+    usage: ProviderReportedTelemetry
+  ): Extract<NormalizedEvent, { type: 'telemetry' }> {
+    return { type: 'telemetry', sessionId: 'sess-1', usage }
   }
 
   it('AC9 마지막 delta 입력 17,023을 1행 기록하고 같은 컨텍스트로 복원한다', () => {
-    const ev = mapTurn([
-      zeroAssistant(),
-      { type: 'stream_event', event: { type: 'message_delta', usage: { input_tokens: 15432 } } },
-      zeroAssistant(),
-      { type: 'stream_event', event: { type: 'message_delta', usage: { input_tokens: 17023 } } },
-      {
-        type: 'result',
-        subtype: 'success',
-        usage: { input_tokens: 32455, output_tokens: 16 },
-        total_cost_usd: 0.12,
-        modelUsage: {
-          'qwen3.8-27b': {
-            inputTokens: 32455,
-            outputTokens: 16,
-            costUSD: 0.12,
-            contextWindow: 200000
-          }
-        }
-      }
-    ])
+    const ev = telemetryOf(
+      structuredClone(USAGE_SAMPLE.claude.turnUsage) as ProviderReportedTelemetry
+    )
     expect(ev.usage?.inputTokens).toBe(17023)
 
     const { db, insertTurnUsage, insertTurnModelUsage } = fakeDb()
@@ -620,11 +586,8 @@ describe('프록시 컨텍스트 사용량 원장·복원', () => {
   })
 
   it('AC9 usage 미반환 프록시의 output-only delta는 원장을 기록하지 않는다', () => {
-    const ev = mapTurn([
-      zeroAssistant(),
-      { type: 'stream_event', event: { type: 'message_delta', usage: { output_tokens: 16 } } },
-      { type: 'result', subtype: 'success', usage: { input_tokens: 0, output_tokens: 16 } }
-    ])
+    // 어댑터가 output-only delta 를 컨텍스트로 채택하지 않아 입력 0·출력만 있는 사용량이 온다.
+    const ev = telemetryOf({ inputTokens: 0, outputTokens: 16 })
     expect(primaryModelScore(ev.usage ?? {})).toBe(0)
 
     const { db, insertTurnUsage, insertTurnModelUsage } = fakeDb()

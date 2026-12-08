@@ -1,11 +1,13 @@
 import { expect, it, vi } from 'vitest'
 import type { Settings } from '../../../shared/ipc'
-import type { ManagedMcpSnapshot, ManagedMcpSource } from '../../../node/adapters/common/managed-mcp'
-import type { OoMcpConfig } from '../../../node/adapters/common/mcp-config'
+import type {
+  ManagedMcpSnapshot,
+  ManagedMcpSource
+} from '../../../node/adapters/common/managed-mcp'
 import { OpenCodeAdapter } from '../../adapters/opencode/v1/adapter'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { ExtensionBuilder } from '../../features/extensions/common/builder'
-import { createManagedMcpSource } from '../../../data/features/extensions/common/mcp/managed-source'
+import { fakeManagedMcp } from '../../adapters/opencode/v1/managed-mcp.testfixture'
 import { decideRespawn } from '../../features/sessions/respawn-policy'
 import { SessionRuntime } from '../../features/sessions/session-runtime'
 import type { DbQueries } from '../../../data/infra/db'
@@ -150,13 +152,9 @@ it.each(['opencode', 'claude'] as const)(
 )
 
 it('applies new revisions to user and continuation turns', async () => {
-  let changed = false
-  const source = createManagedMcpSource({
-    users: (): OoMcpConfig => (changed ? { next: { command: 'next' } } : {}),
-    resolver: () => () => undefined,
-    plugins: () => []
-  })
-  source.refresh()
+  // 데이터 호스트의 관리 소스 자리 — 저장소가 바뀐 뒤 `refresh()` 를 부르면 새 세대가 선다.
+  const managed = fakeManagedMcp({ plugin: false })
+  const source = managed.source
   const builder = new ExtensionBuilder(
     {} as DbQueries,
     () => [],
@@ -225,7 +223,7 @@ it('applies new revisions to user and continuation turns', async () => {
     expect(runtime.spawnedManagedMcpRevision).toBe(1)
     expect((await acquireTurnRuntime(deps, turn, input)).ok).toBe(true)
     expect(runtime.channelAlive).toBe(true)
-    changed = true
+    managed.define({ next: { command: 'next' } })
     source.refresh()
     const user = await acquireTurnRuntime(deps, turn, input)
     expect(user).toMatchObject({ ok: true, extensions: { managedMcp: { revision: 2 } } })

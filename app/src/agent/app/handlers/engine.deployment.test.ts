@@ -37,7 +37,6 @@ vi.mock('../../../node/infra/log/registry', () => ({
 
 import { registerEngineHandlers } from './engine'
 import { fakeEngineContext } from '../context.testfixture'
-import { registerMcpHandlers } from '../../../data/app/handlers/mcp'
 
 const edits = [
   [CHANNELS.engineAdd, { engine: 'claude', provider: 'corp', settingsJson: '{}' }],
@@ -159,9 +158,10 @@ describe('engine CRUD uses the shared extension deployment queue', () => {
         await service.deployNow(options)
       }
       registerEngine(deployExtensions, order)
-      registerMcpHandlers({
-        deployExtensions,
-        mcp: { list: () => [], add: vi.fn(), update: vi.fn(), remove: vi.fn() }
+      // 데이터 호스트의 MCP 삭제 핸들러 자리 — 삭제를 저장한 뒤 같은 배포 큐에 배포를 요청한다. 그 핸들러가
+      // 삭제 뒤 배포하는지는 데이터 쪽 시험(`managed-mcp.test.ts` 의 삭제 갱신)이 본다.
+      callbacks.set(CHANNELS.mcpDelete, async () => {
+        await deployExtensions()
       })
       const mcp = invoke(CHANNELS.mcpDelete, { id: 'server' })
       const engine = invoke(channel, request)
