@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { resolveTurn } from './resolve-turn'
-import { passthroughRuntimeConfig } from '../../../node/app/runtime-config.testfixture'
+import { passthroughRuntimeConfig } from '../runtime-config.testfixture'
 import { withFakeData } from '../context.testfixture'
 
 // 쉬는 세션의 끊긴 호출 정리는 데이터 호스트에 부탁하는 쓰기다 — 부탁 여부만 본다.

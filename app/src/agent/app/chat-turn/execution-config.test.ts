@@ -2,17 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { CHANNELS } from '../../shared/ipc'
-import type { SteerFlushBatch, TurnRequest } from '../../agent/adapters/common/turn'
-import { OpenCodeAdapter } from '../../agent/adapters/opencode/v1/adapter'
-import { PermissionModeController } from '../../agent/features/approvals/permission-mode-controller'
-import { createHarnessRuntimeConfigService } from '../../data/features/harnesses/common/runtime-config'
-import { createRuntimeModelCatalog } from '../../data/features/harnesses/common/runtime-catalog'
-import { RUNTIME_MODEL_CONTRIBUTIONS } from '../../data/app/deployment/harness-runtime'
-import {
-  createHarnessSettingsService,
-  parseHarnessRuntimeModels
-} from '../../agent/app/harnesses/registry'
+import { CHANNELS } from '../../../shared/ipc'
+import type { SteerFlushBatch, TurnRequest } from '../../adapters/common/turn'
+import { OpenCodeAdapter } from '../../adapters/opencode/v1/adapter'
+import { PermissionModeController } from '../../features/approvals/permission-mode-controller'
+import { createHarnessSettingsService } from '../harnesses/registry'
+import { passthroughRuntimeConfig } from '../runtime-config.testfixture'
 
 const harness = vi.hoisted(() => ({
   runs: [] as Array<{ providerKey: string | null; request: TurnRequest; kind?: string }>,
@@ -23,24 +18,24 @@ const harness = vi.hoisted(() => ({
 
 // 이 suite는 전송 배선을 검사한다. 저장소 판정은 prepare-worktree/probe 테스트가 맡는다.
 // 실제 폴더의 존재 여부와 무관하게 unit에서 git 프로세스를 띄우지 않는다(0298).
-vi.mock('../../agent/infra/git/probe', async (original) => ({
-  ...(await original<typeof import('../../agent/infra/git/probe')>()),
+vi.mock('../../infra/git/probe', async (original) => ({
+  ...(await original<typeof import('../../infra/git/probe')>()),
   probeRepo: vi.fn(async () => ({ kind: 'not-repo' as const }))
 }))
-vi.mock('../features/chat/attachments', () => ({
+vi.mock('../../../node/features/chat/attachments', () => ({
   normalizeAttachments: async () => ({ attachmentTexts: [], attachmentImages: [] })
 }))
-vi.mock('../infra/config/temp-path', () => ({
+vi.mock('../../../node/infra/config/temp-path', () => ({
   prepareTemporaryFilesPath: async () => '/tmp/orcinus-orca'
 }))
-vi.mock('../infra/ipc/send', () => ({
+vi.mock('../../../node/infra/ipc/send', () => ({
   broadcastBackgroundEvent: vi.fn(),
   sendChatEvent: vi.fn((_owner: unknown, event: { type: string; error?: unknown }) => {
     if (event.type === 'error') harness.errors.push(event.error)
   })
 }))
-vi.mock('../../agent/features/chat/post-turn', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../agent/features/chat/post-turn')>()
+vi.mock('../../features/chat/post-turn', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../features/chat/post-turn')>()
   return {
     ...actual,
     decidePostTurnStep: (...args: Parameters<typeof actual.decidePostTurnStep>) =>
@@ -49,7 +44,7 @@ vi.mock('../../agent/features/chat/post-turn', async (importOriginal) => {
 })
 // The coordinator hands each request to the session runtime unchanged, so this is the request
 // the adapter receives. The turn's provider key is what history stores for the conversation.
-vi.mock('../../agent/features/chat/turn-coordinator', () => ({
+vi.mock('../../features/chat/turn-coordinator', () => ({
   TurnCoordinator: class {
     async run(
       turn: { dbSessionId: string | null; providerKey: string | null },
@@ -63,9 +58,12 @@ vi.mock('../../agent/features/chat/turn-coordinator', () => ({
   }
 }))
 
-import { registerChatHandlers } from '../../agent/app/chat-turn'
-import { withFakeData } from '../../agent/app/context.testfixture'
-import { invokeChannel, resetTestTransport } from '../infra/ipc/test-transport.testfixture'
+import { registerChatHandlers } from '.'
+import { withFakeData } from '../context.testfixture'
+import {
+  invokeChannel,
+  resetTestTransport
+} from '../../../node/infra/ipc/test-transport.testfixture'
 
 // Two engines with different documents: a dropped or swapped engine changes what the turn runs.
 const documents = {
@@ -135,18 +133,9 @@ function install(
   )
   // Bootstrap's production services read the engine documents above.
   const harnessSettings = createHarnessSettingsService(root)
-  const harnessRuntime = createHarnessRuntimeConfigService({
-    settings: harnessSettings,
-    augmenters: {}
-  })
-  const runtimeModelCatalog = createRuntimeModelCatalog({
-    parseModels: parseHarnessRuntimeModels,
-    contributions: RUNTIME_MODEL_CONTRIBUTIONS,
-    runtime: harnessRuntime,
-    snapshotOf: () => {
-      throw new Error('the default deployment declares no runtime model contributions')
-    }
-  })
+  // 데이터 호스트의 실행 구성·카탈로그 자리 — 기본 배포는 런타임 모델 기여를 선언하지 않아 settings 를 그대로 통과시킨다.
+  // 실제 서비스가 같은 문서에서 같은 결과를 내는지는 데이터 쪽 `custom-provider.contract.test.ts` 가 본다.
+  const { harnessRuntime, runtimeModelCatalog } = passthroughRuntimeConfig(harnessSettings)
   const runtime = {
     managedMcpRevision: () => undefined,
     channelAlive: true,

@@ -64,7 +64,7 @@ vi.mock('../features/chat/turn-coordinator', () => ({
 }))
 
 import { registerChatHandlers } from './chat-turn'
-import { passthroughRuntimeConfig } from '../../node/app/runtime-config.testfixture'
+import { passthroughRuntimeConfig } from './runtime-config.testfixture'
 import { withFakeData } from './context.testfixture'
 import { invokeChannel, resetTestTransport } from '../../node/infra/ipc/test-transport.testfixture'
 

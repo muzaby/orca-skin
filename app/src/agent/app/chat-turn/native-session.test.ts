@@ -16,7 +16,7 @@ import {
 } from '../context.testfixture'
 import { prepareNativeSession } from './native-session'
 import { resolveTurn } from './resolve-turn'
-import { passthroughRuntimeConfig } from '../../../node/app/runtime-config.testfixture'
+import { passthroughRuntimeConfig } from '../runtime-config.testfixture'
 
 vi.mock('../../../node/infra/ipc/send', () => ({ sendChatEvent: vi.fn() }))
 vi.mock('../../../node/infra/config/oo-config', () => ({ appEnv: () => ({ APP_ENV: 'app' }) }))
