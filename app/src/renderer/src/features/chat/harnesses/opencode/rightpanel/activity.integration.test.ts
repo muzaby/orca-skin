@@ -3,68 +3,29 @@ import {
   sessionPanelModel
 } from '../../../lib/transcriptIndex.legacy.testfixture'
 import { describe, expect, it } from 'vitest'
-import { OpenCodeActivityMapper } from '../../../../../../../agent/adapters/opencode/v1/activity'
-import {
-  assistantMessage,
-  editTool,
-  openCodeEvent as event,
-  textPart
-} from '../../../../../../../agent/adapters/opencode/v1/adapter.testfixture'
 import {
   applyBackgroundEvent,
-  emptyBackgroundState
+  emptyBackgroundState,
+  type BackgroundEvent
 } from '../../../../../../../shared/background-task'
+import type { NormalizedEvent } from '../../../../../../../shared/ipc'
+import { OPENCODE_ACTIVITY_SAMPLE } from '../../../../../../../shared/contract-opencode-activity.testfixture'
 import { chatReducer, initialChatState } from '../../../reducer/chatReducer'
 import { partsText } from '../../../lib/parts'
 
 describe('OpenCode activity to panel projection', () => {
   it('consumes normalized child parts and journal progress through the production reducers', () => {
-    const mapper = new OpenCodeActivityMapper('s1', 'prompt-1')
-    let state = { ...initialChatState, sessionId: 's1' }
+    let state = { ...initialChatState, sessionId: OPENCODE_ACTIVITY_SAMPLE.sessionId }
     let background = emptyBackgroundState()
-    const events = [
-      event('message.updated', { sessionID: 's1', info: assistantMessage() }),
-      event('message.part.updated', {
-        sessionID: 's1',
-        time: 1,
-        part: editTool({
-          tool: 'task',
-          callID: 'task',
-          state: {
-            status: 'running',
-            input: { description: 'Inspect source' },
-            metadata: { sessionId: 'child' },
-            time: { start: 1 }
-          }
-        })
-      }),
-      event('message.updated', { sessionID: 'child', info: assistantMessage('child') }),
-      event('message.part.updated', {
-        sessionID: 'child',
-        time: 2,
-        part: textPart('Found source', { sessionID: 'child', time: { start: 1, end: 2 } })
-      }),
-      event('message.part.updated', {
-        sessionID: 'child',
-        time: 3,
-        part: editTool({
-          sessionID: 'child',
-          tool: 'bash',
-          callID: 'shell',
-          state: {
-            status: 'running',
-            input: { command: 'npm test' },
-            metadata: { output: 'tests running' },
-            time: { start: 3 }
-          }
-        })
-      })
-    ]
-    for (const value of events) {
-      const batch = mapper.map(value)
-      for (const item of batch.events)
-        state = chatReducer(state, { type: 'RECV_EVENT', event: item }) as typeof state
-      for (const item of batch.providerEvents) background = applyBackgroundEvent(background, item)
+    // 이벤트는 에이전트 활동 매퍼가 낸 표본이다(생산은 activity.contract.test 가 본다).
+    for (const step of OPENCODE_ACTIVITY_SAMPLE.steps) {
+      for (const item of step.events)
+        state = chatReducer(state, {
+          type: 'RECV_EVENT',
+          event: item as NormalizedEvent
+        }) as typeof state
+      for (const item of step.providerEvents)
+        background = applyBackgroundEvent(background, item as BackgroundEvent)
     }
     expect(partsText(state.messages.flatMap((message) => message.parts))).not.toContain(
       'Found source'
