@@ -7,7 +7,7 @@ import type { NormalizedEvent } from '../../../shared/ipc'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { fakeClient } from '../../../node/infra/ipc/client.testfixture'
-import { withDataPort } from '../../../data/app/data-host/data-port.testfixture'
+import { withFakeData } from '../context.testfixture'
 
 const captured = vi.hoisted(() => ({
   coordinatorDeps: null as {
@@ -116,7 +116,7 @@ describe('VP-03 k27 send.sinks', () => {
     const sender = fakeClient()
     const controller = new AbortController()
     const deps = {
-      ctx: withDataPort({
+      ctx: withFakeData({
         settings: { getAll: () => ({}) },
         db: {
           updateSessionProviderKey: vi.fn(),

@@ -1,8 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AgentEnvironment } from '../../../shared/ipc'
 import { CHANNELS } from '../../../node/shared/protocol'
-import { createRuntimeModelCatalog } from '../../../data/features/harnesses/common/runtime-catalog'
-import { createHarnessRuntimeConfigService } from '../../../data/features/harnesses/common/runtime-config'
 
 const callbacks = vi.hoisted(() => new Map<string, (...args: never[]) => unknown>())
 
@@ -27,7 +24,7 @@ vi.mock('../../../node/infra/log', () => ({
 }))
 
 const { registerEngineHandlers } = await import('./engine')
-const { engineContext } = await import('../../../data/app/data-host/data-port.testfixture')
+const { fakeEngineContext } = await import('../context.testfixture')
 
 describe('engine runtime catalog invalidation wiring', () => {
   beforeEach(() => callbacks.clear())
@@ -41,7 +38,7 @@ describe('engine runtime catalog invalidation wiring', () => {
     const invalidateRuntime = vi.fn()
     const invalidateCatalog = vi.fn()
     registerEngineHandlers(
-      engineContext({
+      fakeEngineContext({
         deployExtensions: vi.fn(async () => {}),
         harnessSettings: { invalidateAll: invalidateSettings },
         harnessRuntime: { invalidate: invalidateRuntime },
@@ -61,74 +58,25 @@ describe('engine runtime catalog invalidation wiring', () => {
     [CHANNELS.engineUpdate, { key: 'claude-local', settingsJson: '{}' }],
     [CHANNELS.engineDelete, { key: 'claude-local' }]
   ])('preserves a different runtime contribution after %s', async (channel, request) => {
-    const runtime = createHarnessRuntimeConfigService({
-      settings: { resolve: async () => undefined },
-      augmenters: {
-        'claude-corp': {
-          resolve: async () => ({
-            runtimeEnv: {},
-            availableModels: ['corp-model']
-          })
-        }
-      }
-    })
-    const runtimeModelCatalog = createRuntimeModelCatalog({
-      parseModels: parseHarnessRuntimeModels,
-      contributions: [
-        { authId: 'gate', key: 'claude-corp', harnessId: 'claude', modelProviderId: 'corp' }
-      ],
-      snapshotOf: () => ({
-        authId: 'gate',
-        status: 'valid',
-        verified: true,
-        credentialRevision: 1
-      }),
-      runtime
-    })
-    await runtimeModelCatalog.reconcile('gate', {
-      authId: 'gate',
-      status: 'valid',
-      verified: true,
-      credentialRevision: 1
-    })
+    // 선언된 런타임 key(`claude-corp`)는 건드리지 않고 편집한 key 만 무효화한다 — 남는 행의 보존·두 소비처의
+    // 같은 key 집합은 데이터 쪽 시험(runtime-catalog.contract)이 본다.
+    const invalidateRuntime = vi.fn()
+    const invalidateCatalog = vi.fn()
     registerEngineHandlers(
-      engineContext({
+      fakeEngineContext({
         deployExtensions: vi.fn(async () => {}),
         harnessSettings: { invalidateAll: vi.fn() },
-        harnessRuntime: runtime,
-        runtimeModelCatalog
+        harnessRuntime: { invalidate: invalidateRuntime },
+        runtimeModelCatalog: { isReadOnly: () => false, invalidate: invalidateCatalog }
       })
     )
 
     await callbacks.get(channel)?.(request as never)
 
-    expect(runtimeModelCatalog.list().map((entry) => entry.key)).toEqual(['claude-corp'])
-    expect(runtime.cached('claude-corp')).toBeDefined()
-
-    // AC11 — 같은 인스턴스에서 두 소비처 형태를 비교한다. `agent:list`(무필터, misc.ts:43)와
-    // 턴 후보(`adapter` 필터, resolve-turn.ts:54)가 같은 runtime key 집합을 봐야 한다.
-    const settings: AgentEnvironment[] = [
-      { key: 'claude-local', adapter: 'claude', provider: 'local', models: [], supported: true },
-      { key: 'claude-corp', adapter: 'claude', provider: 'corp', models: [], supported: true },
-      { key: 'other-local', adapter: 'other', provider: 'local', models: [], supported: false }
-    ] as AgentEnvironment[]
-    const listed = runtimeModelCatalog.merge(settings)
-    const candidates = runtimeModelCatalog.merge(settings, 'claude')
-    const runtimeKeys = (rows: AgentEnvironment[]): string[] =>
-      rows
-        .filter((row) => row.source === 'runtime')
-        .map((row) => row.key)
-        .sort()
-
-    expect(runtimeKeys(listed)).toEqual(['claude-corp'])
-    expect(runtimeKeys(candidates)).toEqual(runtimeKeys(listed))
-    // adapter 필터는 **양쪽(settings·runtime)에 함께** 걸린다 — 한쪽에만 걸면 두 소비처가 갈린다.
-    expect(listed.map((row) => row.key).sort()).toEqual([
-      'claude-corp',
-      'claude-local',
-      'other-local'
-    ])
-    expect(candidates.map((row) => row.key).sort()).toEqual(['claude-corp', 'claude-local'])
+    expect(invalidateCatalog).toHaveBeenCalledOnce()
+    expect(invalidateCatalog).toHaveBeenCalledWith('claude-local')
+    expect(invalidateRuntime).toHaveBeenCalledOnce()
+    expect(invalidateRuntime).toHaveBeenCalledWith('claude-local', 'harness-settings-crud')
   })
 
   it.each([
@@ -138,7 +86,7 @@ describe('engine runtime catalog invalidation wiring', () => {
   ])('rejects non-canonical runtime-managed keys on %s', async (channel, request) => {
     const isReadOnly = vi.fn((key: string) => key === 'claude-corp')
     registerEngineHandlers(
-      engineContext({
+      fakeEngineContext({
         deployExtensions: vi.fn(async () => {}),
         harnessSettings: { invalidateAll: vi.fn() },
         harnessRuntime: { invalidate: vi.fn() },
@@ -152,5 +100,3 @@ describe('engine runtime catalog invalidation wiring', () => {
     expect(isReadOnly).toHaveBeenCalledWith('claude-corp')
   })
 })
-
-import { parseHarnessRuntimeModels } from '../harnesses/registry'

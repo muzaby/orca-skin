@@ -1,4 +1,4 @@
-import { withDataPort } from '../../../../data/app/data-host/data-port.testfixture'
+import { withFakeData } from '../../context.testfixture'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -194,7 +194,7 @@ beforeEach(async () => {
     runtimeModelCatalog: { merge: (value: unknown) => value, isReadOnly: () => false },
     mcp
   } as unknown as RouterContext
-  preparation = createComposerPreparation(withDataPort(ctx) as unknown as AgentContext)
+  preparation = createComposerPreparation(withFakeData(ctx) as unknown as AgentContext)
   managed.source.subscribe((_revision, kind) => {
     if (kind === 'definitions') {
       f.adapter.extensionsChanged()

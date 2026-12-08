@@ -34,7 +34,6 @@ vi.mock('../../node/features/chat/attachments', () => ({
   normalizeAttachments: async () => ({ attachmentTexts: [], attachmentImages: [] })
 }))
 
-vi.mock('../../data/features/chat/recovery', () => ({ recoverSessionHistory: vi.fn() }))
 vi.mock('../../node/infra/config/temp-path', () => ({
   prepareTemporaryFilesPath: tempPath.prepare
 }))
@@ -66,7 +65,7 @@ vi.mock('../features/chat/turn-coordinator', () => ({
 
 import { registerChatHandlers } from './chat-turn'
 import { passthroughRuntimeConfig } from '../../node/app/runtime-config.testfixture'
-import { withDataPort } from '../../data/app/data-host/data-port.testfixture'
+import { withFakeData } from './context.testfixture'
 import { invokeChannel, resetTestTransport } from '../../node/infra/ipc/test-transport.testfixture'
 
 function runtime(
@@ -229,7 +228,7 @@ function installHarness(options: {
 
   registerChatHandlers({
     onHarnessExited: harnessExited,
-    ctx: withDataPort({
+    ctx: withFakeData({
       ...passthroughRuntimeConfig(),
       mockAdapter: null,
       debugMock: { enabled: false },

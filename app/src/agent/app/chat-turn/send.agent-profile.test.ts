@@ -88,7 +88,7 @@ vi.mock('../../features/chat/turn-coordinator', () => ({
 import { handleChatSend } from './send'
 import { ExtensionBuilder } from '../../features/extensions/common/builder'
 import { resolveAgentProfile } from '../../../node/features/agents/profiles'
-import { withDataPort } from '../../../data/app/data-host/data-port.testfixture'
+import { withFakeData } from '../context.testfixture'
 
 const plugin = resolve('resources/claude-plugins/work-profile')
 
@@ -140,7 +140,7 @@ function harness(cwd: string, pluginPath = plugin) {
   }
   const extensions: TurnExtensions[] = []
   const deps = {
-    ctx: withDataPort({
+    ctx: withFakeData({
       ...passthroughRuntimeConfig(),
       settings: { getAll: () => ({}) },
       db,
