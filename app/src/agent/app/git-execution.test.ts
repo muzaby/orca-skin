@@ -3,20 +3,20 @@ import { writeFile } from 'node:fs/promises'
 
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { DbQueries } from '../../../data/infra/db'
-import { runGit, type GitRunOptions } from './runner'
-import { createGitGateway } from './gateway'
-import { resolveGitCommand } from './git-executable'
-import { gitCheckout } from './git-cli'
-import { gitSnapshot } from './git-snapshot'
-import { removeWorktree, deleteBranch } from './worktree'
-import { WorktreeService } from '../../features/worktrees/service'
+import type { DbQueries } from '../../data/infra/db'
+import { runGit, type GitRunOptions } from '../infra/git/runner'
+import { createGitGateway } from '../infra/git/gateway'
+import { resolveGitCommand } from '../infra/git/git-executable'
+import { gitCheckout } from '../infra/git/git-cli'
+import { gitSnapshot } from '../infra/git/git-snapshot'
+import { removeWorktree, deleteBranch } from '../infra/git/worktree'
+import { WorktreeService } from '../features/worktrees/service'
 import {
   createRepo,
   FIXTURE_GIT_TIMEOUT_MS,
   removeTempRoots
-} from './temp-repo.testfixture'
-import { scaledBudget } from '../../../../scripts/test-time.mjs'
+} from '../infra/git/temp-repo.testfixture'
+import { scaledBudget } from '../../../scripts/test-time.mjs'
 
 vi.setConfig(scaledBudget({ testTimeout: 180_000, hookTimeout: 180_000 }))
 const roots: string[] = []
