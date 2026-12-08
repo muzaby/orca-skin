@@ -38,7 +38,8 @@ vi.mock('../harnesses/registry', () => ({
     globalResourcePath: f.path
   })
 }))
-import { SettingsStore } from '../../../data/infra/settings-store'
+import { fakeNativeChoices } from '../context.testfixture'
+import { createSettingsMirror } from '../agent-host/settings-mirror'
 import { registerExtensionCatalogHandlers } from './extension-catalog'
 import { extensionControl } from '../extension-control'
 import { installFakeShellServices } from '../../../node/infra/shell-services.testfixture'
@@ -61,8 +62,7 @@ const invoke = async (channel: string, payload: unknown): Promise<NativeResource
   (await invokeChannel(channel, payload)) as NativeResources
 
 it('stores a preference only after durable write and keeps observations per session', async () => {
-  const disk = { store: {} as Record<string, unknown> }
-  const store = new SettingsStore('test', disk)
+  const store = fakeNativeChoices()
   const save = vi.fn(async (backend: 'claude' | 'opencode', key: string, enabled: boolean) =>
     store.setNativeExtensionChoice(backend, key, enabled)
   )
@@ -111,7 +111,7 @@ it('stores a preference only after durable write and keeps observations per sess
     }
   })
   expect(changed).toHaveBeenCalledExactlyOnceWith('claude')
-  expect(new SettingsStore('test', disk).getAll().nativeExtensionChoices?.claude).toEqual({
+  expect(store.getAll().nativeExtensionChoices?.claude).toEqual({
     'plugin:superpowers@market': false
   })
   for (const [backend, kind, id] of [
@@ -126,25 +126,33 @@ it('stores a preference only after durable write and keeps observations per sess
   expect(f.open).toHaveBeenCalledWith('/installed/plugin')
 })
 
-it('retains saved native choices, discards project choices and rejects direct settings patches', () => {
-  // `projectMcpChoices` 는 스키마에서 사라진 구 키다 — 남은 바이트가 로드를 막거나 다른 키를
-  // 지우면 안 되고, patch 로 되살아나서도 안 된다.
+it('retains saved native choices, discards project choices and rejects direct settings patches', async () => {
+  // `projectMcpChoices` 는 스키마에서 사라진 구 키다 — 데이터 호스트가 보낸 사본에 남은 바이트가
+  // 확장 선택을 막거나 지우면 안 되고, 에이전트의 직접 patch 로 사본이 바뀌어서도 안 된다
+  // (사본은 쓰기 요청이 아니라 통지로만 바뀐다). 저장소가 구 키를 버리는 쪽은 데이터 시험이 본다.
   const legacy = {
     nativeExtensionChoices: { claude: { 'plugin:old': true } },
     projectMcpChoices: { '/A': { docs: false } },
     language: 'English'
   }
-  const backend = { store: { ...legacy } as Record<string, unknown> }
-  const settings = new SettingsStore('test', backend)
+  const writes: unknown[] = []
+  const settings = createSettingsMirror({ requestWrite: async (patch) => void writes.push(patch) })
+  settings.applySnapshot(legacy)
   expect(settings.getAll().language).toBe('English')
   expect(settings.getAll()).not.toHaveProperty('projectMcpChoices')
-  expect(extensionControl().global('claude')).toEqual({})
-  settings.patch({ nativeExtensionChoices: {} } as never)
-  settings.patch({ projectMcpChoices: { '/B': { docs: true } } } as never)
-  expect(backend.store.nativeExtensionChoices).toEqual(legacy.nativeExtensionChoices)
+  expect(
+    extensionControl({
+      get: () => settings.getAll().nativeExtensionChoices,
+      setChoice: async () => undefined
+    }).global('claude')
+  ).toEqual({ 'plugin:old': true })
+  await settings.patch({ nativeExtensionChoices: {} })
+  await settings.patch({ projectMcpChoices: { '/B': { docs: true } } })
+  expect(writes).toHaveLength(2)
+  expect(settings.getAll().nativeExtensionChoices).toEqual(legacy.nativeExtensionChoices)
   expect(settings.getAll()).not.toHaveProperty('projectMcpChoices')
   expect(settings.getAll().language).toBe('English')
-  expect(JSON.stringify(backend.store)).not.toContain('/B')
+  expect(JSON.stringify(settings.getAll())).not.toContain('/B')
 })
 
 it('MCP 항목은 설정 파일을 탐색기에서 보여 주고 열지 않는다 (0324 EP-10)', async () => {
@@ -156,8 +164,7 @@ it('MCP 항목은 설정 파일을 탐색기에서 보여 주고 열지 않는�
 })
 
 it('projects connection state, selection precedence, and per-harness catalog choices (0333 E7 C1 · C3)', async () => {
-  const disk = { store: {} as Record<string, unknown> }
-  const store = new SettingsStore('test', disk)
+  const store = fakeNativeChoices()
   store.setNativeExtensionChoice('claude', 'managed:user:saved-wins', false)
   store.setNativeExtensionChoice('claude', 'managed:user:locked', false)
   store.setNativeExtensionChoice('opencode', 'managed:user:saved-wins', true)
@@ -234,8 +241,7 @@ it('projects connection state, selection precedence, and per-harness catalog cho
 })
 
 it('matches kind, id, managedSource kind, and sourceId before saving a toggle (0333 E7 C2)', async () => {
-  const disk = { store: {} as Record<string, unknown> }
-  const store = new SettingsStore('test', disk)
+  const store = fakeNativeChoices()
   const save = vi.fn(async (backend: 'claude' | 'opencode', key: string, enabled: boolean) =>
     store.setNativeExtensionChoice(backend, key, enabled)
   )
