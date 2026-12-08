@@ -3,8 +3,8 @@ import { homedir } from 'node:os'
 import path from 'node:path'
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { claudeSkillRoots } from '../../../../node/app/harnesses/claude/config'
-import { scanSkills } from '../../../../data/features/extensions/common/skills/scan'
+import { claudeSkillRoots } from '../../../../../node/app/harnesses/claude/config'
+import { scanSkills } from './scan'
 
 afterEach(() => vi.unstubAllEnvs())
 

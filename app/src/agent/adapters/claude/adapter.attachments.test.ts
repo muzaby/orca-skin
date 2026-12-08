@@ -13,9 +13,9 @@ import { createHash } from 'node:crypto'
 import { homedir, tmpdir } from 'node:os'
 import { afterEach, describe, expect, it } from 'vitest'
 import { PRODUCT_SLUG } from '../../../shared/product'
-import { buildTurnContent } from '../../../agent/adapters/claude/adapter'
-import { bufferToBase64Chunked, normalizeAttachments } from './attachments'
-import { MAX_ATTACHMENT_BYTES, nativeAttachmentDirectory } from './attachment-files'
+import { buildTurnContent } from './adapter'
+import { bufferToBase64Chunked, normalizeAttachments } from '../../../node/features/chat/attachments'
+import { MAX_ATTACHMENT_BYTES, nativeAttachmentDirectory } from '../../../node/features/chat/attachment-files'
 
 const createdDirs: string[] = []
 const copiedFiles: string[] = []
