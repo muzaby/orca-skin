@@ -7,12 +7,12 @@ import {
   PLAN_APPROVED_MODE,
   fromUiPermissionMode,
   type NormalizedPermissionMode
-} from './permission-mode'
+} from '../../../../shared/permission-mode'
 import {
   toClaudePermissionMode,
   fromClaudePermissionMode,
   type ClaudePermissionMode
-} from '../agent/shared/harnesses/claude/permission-mode'
+} from './permission-mode'
 
 describe('permission-mode 정규화', () => {
   it('NORMALIZED_MODES 는 6종이고 중복이 없다', () => {

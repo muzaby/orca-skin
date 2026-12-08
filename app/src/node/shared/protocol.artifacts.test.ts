@@ -5,7 +5,7 @@ import {
   ArtifactSetPinnedRequestSchema,
   ArtifactStatusRequestSchema,
   ArtifactTargetRequestSchema
-} from '../node/shared/protocol'
+} from './protocol'
 
 describe('artifact ID-only IPC contracts', () => {
   const target = { sessionId: 'session', publicationId: 'publication' }

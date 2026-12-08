@@ -1,13 +1,13 @@
 import Database from 'better-sqlite3'
-import { forkNativeSuffix } from '../../../data/features/history/fork-native'
+import { forkNativeSuffix } from './fork-native'
 import { expect, it } from 'vitest'
-import { applyMigrations } from '../../../data/infra/db/migrate'
-import { DbQueries } from '../../../data/infra/db/queries'
-import { copyForkDisplay } from '../../../data/features/history/fork-display'
-import { materializeContinuityArrival } from '../../../data/features/orchestration/fork'
-import { loadSession, readHistorySource } from '../../../data/features/history/reader'
-import { HistoryIndex } from '../../../data/features/history/turn-index'
-import { readHistoryPage } from '../../../data/features/history/history-page'
+import { applyMigrations } from '../../infra/db/migrate'
+import { DbQueries } from '../../infra/db/queries'
+import { copyForkDisplay } from './fork-display'
+import { materializeContinuityArrival } from '../orchestration/fork'
+import { loadSession, readHistorySource } from './reader'
+import { HistoryIndex } from './turn-index'
+import { readHistoryPage } from './history-page'
 
 it('full archive and fork retain the first, middle and last identities when only the latest five of ten turns are open', async () => {
   const sql = new Database(':memory:')
