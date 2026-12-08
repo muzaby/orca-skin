@@ -167,7 +167,6 @@ function inAny(file, prefixes) {
 const packageMatches = (specifier, name) => specifier === name || specifier.startsWith(`${name}/`)
 
 // ── (n) 시험의 실행 주체 경계 (handoff 0341) ───────────────────────────────────────────
-const TEST_SOURCE = /\.[cm]?[jt]sx?$/
 const VI_MODULE_CALLS = new Set(['mock', 'doMock', 'unmock', 'doUnmock', 'importActual', 'importMock'])
 const REGISTERED_DIRS = [
   ['policy', 'scripts/policy/'],
@@ -182,7 +181,7 @@ function walkTests(root, dir, out = []) {
     if (name === 'node_modules') continue
     const child = posix.join(dir, name)
     if (statSync(join(root, child)).isDirectory()) walkTests(root, child, out)
-    else if (TEST_SOURCE.test(name) && TEST_FILE.test(name)) out.push(child)
+    else if (TEST_FILE.test(name)) out.push(child)
   }
   return out
 }

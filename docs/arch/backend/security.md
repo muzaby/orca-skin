@@ -24,7 +24,7 @@ new BrowserWindow({
 })
 ```
 
-로그인 창(`infra/browser-session.ts` `openWindow`)도 같은 3키와 `devTools` 를 명시한다 — 모든 창 생성자 자리는 `infra/browser-window-devtools.test.ts` 가 강제한다.
+로그인 창(`infra/browser-session.ts` `openWindow`)도 같은 3키와 `devTools` 를 명시한다 — 모든 창 생성자 자리는 `app/scripts/policy/browser-window-devtools.test.ts` 가 강제한다.
 
 기타 보안 옵션:
 - `webSecurity: true` (기본값 유지 — CORS, 외부 리소스 제한)
@@ -124,7 +124,7 @@ new BrowserWindow({
 - 외부 링크: `shell.openExternal` 경유, 절대 `webContents` 에서 직접 열지 않음.
 - `will-navigate` / `setWindowOpenHandler` 에서 외부 URL 모두 거부.
 - **의도적 예외 — 통제된 로그인 창**: `infra/browser-session.ts` 의 `openLoginWindow` 는 배포 선언(`app/deployment/`, 컴파일 타임)이 지정한 URL 을 **전용 격리 창**에 로드한다. 앱 본창 정책은 불변이며, 이 창은 (a) `session.fromPartition(partitionFor(sessionGroup))`(`persist:auth.<group>`) 으로 앱 세션과 쿠키 격리, (b) preload 없음 + `contextIsolation`/`sandbox` 강제 + `nodeIntegration:false`, (c) `isDone(url)` 매칭 또는 타임아웃 시 즉시 destroy 로 경계를 좁힌다. 쿠키를 호출자에게 돌려주지 않고 handle 과 최종 URL·probe 판정만 준다.
-- DevTools: **production 빌드에서 막는다.** 두 창(본창 `index.ts` `createWindow` · 로그인 창 `infra/browser-session.ts` `openWindow`)이 `webPreferences.devTools: import.meta.env.DEV` 를 명시해 `electron-vite build` 산출에서 `false` 로 접힌다 — 메뉴·단축키·`openDevTools()` 가 모두 무효다. dev(`npm run dev`)에서만 열린다 — `@electron-toolkit/utils` `optimizer.watchWindowShortcuts`(`browser-window-created`)는 미패키징 실행에서 F12 를 `openDevTools()` 로 잇고(production 번들이면 무효), 패키징 실행에서는 Ctrl+Shift+I·Ctrl+R 을 가로챈다. 새 창이 이 키를 빠뜨리면 `infra/browser-window-devtools.test.ts` 가 실패한다.
+- DevTools: **production 빌드에서 막는다.** 두 창(본창 `index.ts` `createWindow` · 로그인 창 `infra/browser-session.ts` `openWindow`)이 `webPreferences.devTools: import.meta.env.DEV` 를 명시해 `electron-vite build` 산출에서 `false` 로 접힌다 — 메뉴·단축키·`openDevTools()` 가 모두 무효다. dev(`npm run dev`)에서만 열린다 — `@electron-toolkit/utils` `optimizer.watchWindowShortcuts`(`browser-window-created`)는 미패키징 실행에서 F12 를 `openDevTools()` 로 잇고(production 번들이면 무효), 패키징 실행에서는 Ctrl+Shift+I·Ctrl+R 을 가로챈다. 새 창이 이 키를 빠뜨리면 `app/scripts/policy/browser-window-devtools.test.ts` 가 실패한다.
 
 ### 1.6 CSP
 
@@ -159,11 +159,11 @@ main 프로세스의 모든 원격 요청은 **Chromium 네트워크 스택**으
 
 | 규칙 | 구현 | 강제 |
 |---|---|---|
-| **전역 `fetch(` 를 호출할 수 있는 파일은 `infra/net/net-fetch.ts` 하나뿐** | 가드가 `src/main/**` 전 `.ts` 를 훑어 `net-fetch.ts` 밖의 전역 `fetch(` 호출을 0건으로 고정한다. 메서드 호출(`ses.fetch(`·`ctx.fetch(`·`this.deps.fetchImpl(`)과 주석·문자열 안의 `fetch(` 는 위반이 아니다 — 가드가 **자기 정규식의 오탐/미탐을 스스로 고정**한다(측정력 0인 위생 테스트 방지) | `infra/net/no-node-fetch.test.ts` |
-| **Chromium 요청·세션은 infra에서 소유한다** — `net-fetch.ts`·`net-request.ts`·`infra/browser-session.ts` | 판정·변환은 순수 모듈로 분리하고, 요청 수명·수신 제한은 `sendOnce`가 소유한다. Electron을 대체한 emitter 테스트가 실제 배선에 진입한다 | `infra/net/net-request.test.ts`·`net-response.test.ts` |
+| **전역 `fetch(` 를 호출할 수 있는 파일은 `infra/net/net-fetch.ts` 하나뿐** | 가드가 `src/main/**` 전 `.ts` 를 훑어 `net-fetch.ts` 밖의 전역 `fetch(` 호출을 0건으로 고정한다. 메서드 호출(`ses.fetch(`·`ctx.fetch(`·`this.deps.fetchImpl(`)과 주석·문자열 안의 `fetch(` 는 위반이 아니다 — 가드가 **자기 정규식의 오탐/미탐을 스스로 고정**한다(측정력 0인 위생 테스트 방지) | `app/scripts/policy/no-node-fetch.test.ts` |
+| **Chromium 요청·세션은 infra에서 소유한다** — `net-fetch.ts`·`net-request.ts`·`infra/browser-session.ts` | 판정·변환은 순수 모듈로 분리하고, 요청 수명·수신 제한은 `sendOnce`가 소유한다. Electron을 대체한 emitter 테스트가 실제 배선에 진입한다 | `infra/browser-session.net-request.test.ts`·`infra/net/net-response.test.ts` |
 | 소비자는 `typeof fetch` **포트로 주입받는다** — `ProviderApiImpl.fetchImpl`(0181) · `createSender(fetchImpl)` | **기본값을 두지 않는다** — 기본값은 곧 조용한 Node 스택 복귀다 | 위와 동일 |
 | **`redirect:'manual'` 은 Electron 에서 의미가 다르다** — 웹 fetch 는 3xx 를 돌려주지만 Electron 은 **요청을 취소한다**(`followRedirect()` 를 동기 호출해야 이어진다) | 3xx 를 직접 받아야 하면 `infra/net/net-request.ts` 의 `sendOnce`(`net.request` 의 `'redirect'` 이벤트로 3xx 재구성). `netFetch` 가 manual 요청을 그리로 우회한다. **추종은 호출자가** 한다(홉마다 정책을 검사해야 하므로) | `infra/net/net-response.test.ts` |
-| **선택한 `maxBytes`는 수신 중 적용한다** | credential sender는 Main 내부 `RequestInit` 확장으로, cookie sender는 직접 `sendOnce`에 전달한다. 선언 길이 또는 누적 bytes가 상한을 넘으면 초과 chunk를 보관하기 전에 abort한다. 성공·오류·취소 후 signal 리스너를 회수한다 | `infra/net/net-request.test.ts` |
+| **선택한 `maxBytes`는 수신 중 적용한다** | credential sender는 Main 내부 `RequestInit` 확장으로, cookie sender는 직접 `sendOnce`에 전달한다. 선언 길이 또는 누적 bytes가 상한을 넘으면 초과 chunk를 보관하기 전에 abort한다. 성공·오류·취소 후 signal 리스너를 회수한다 | `infra/browser-session.net-request.test.ts` |
 
 > 이 규칙은 보안 경계이자 *동작* 경계다. 위반해도 로컬·개방망에서는 통과하고 **사내망에서만 실패**하므로, 리뷰가 아니라 테스트로 잡는다.
 
