@@ -5,12 +5,13 @@
 // 않았고, 주체 사이 계약은 공용 영역의 계약 표본(evidence/contracts.tsv)을 양쪽 시험이 함께 쓴다.
 // src 밖으로 옮긴 정책·통합 시험도 vitest·타입 검사·시간 예산 가드에서 빠지지 않고, 옮긴 경로를
 // 가리키는 낡은 표기(문서·등록 표·다른 handoff 의 보호 시험 대상)가 남지 않는다.
+// ΔV1: 처분 대상 시험은 시험 한정 예외 없이 ESLint 레이어 규칙(boundaries/dependencies)을 지킨다.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join, posix, relative, sep } from 'node:path'
+import { dirname, extname, join, posix, relative, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { describe, it } from 'node:test'
 
@@ -42,6 +43,14 @@ const contracts = readTsv(join(HANDOFF, 'evidence', 'contracts.tsv')).map(([surf
 const exists = (rel) => existsSync(join(APP, rel))
 const removed = rows.filter((r) => !r.targets.includes(r.source)).map((r) => r.source)
 const allTargets = [...new Set(rows.flatMap((r) => r.targets))]
+// ΔV1(verify 1 D1) — r1 이 ESLint 레이어 규칙을 어기는 자리로 옮겼다가 처분표 재지정으로 app 계층에 다시 옮긴 대상.
+// 이 경로는 남지 않고, 현재 문서·코드·등록 표·워크플로·handoff gate.json 어디도 적지 않는다.
+const RETIRED = [
+  'src/agent/adapters/claude/adapter.attachments.test.ts',
+  'src/agent/infra/git/git-execution.test.ts',
+  'src/data/features/extensions/common/skills/scan.native-paths.test.ts',
+  'src/data/features/history/paged-recovery.integration.test.ts'
+]
 
 function parse(file, text) {
   const kind = /x$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS
@@ -86,6 +95,20 @@ function walk(dir, out = []) {
     else out.push(full)
   }
   return out
+}
+
+// 옛 경로 대조의 범위 — app 텍스트 · .github · 현재 문서(이력인 handoff·archive·decisions·etc·spec 제외) · AGENTS.md
+function currentTextFiles() {
+  const scan = [
+    ...walk(join(APP)).filter((f) => /\.(ts|tsx|mts|mjs|cjs|js|json|md|ya?ml)$/.test(f)),
+    ...walk(join(REPO, '.github')),
+    ...walk(join(REPO, 'docs')).filter((f) => {
+      const rel = toPosix(relative(join(REPO, 'docs'), f))
+      return /\.md$/.test(rel) && !/^(handoff|archive|decisions|etc|spec)\//.test(rel)
+    }),
+    ...walk(REPO).filter((f) => /(^|[\\/])AGENTS\.md$/.test(f) && !/[\\/]docs[\\/](handoff|archive)[\\/]/.test(f))
+  ]
+  return [...new Set(scan)]
 }
 
 describe('처분표 — 109 파일이 정해진 자리로 갔다', () => {
@@ -255,18 +278,44 @@ describe('가드 — 정적 규칙 (n) 과 기존 시험 위생 가드가 옮긴
   })
 })
 
+describe('레이어 규칙 — 처분 대상 시험은 ESLint 레이어 규칙을 예외 없이 지킨다 (ΔV1 · AC11)', () => {
+  const { ESLint } = createRequire(join(APP, 'package.json'))('eslint')
+  const RULE = 'boundaries/dependencies'
+  const srcTargets = allTargets.filter((t) => t.startsWith('src/'))
+  const ruleOf = (config) => config?.rules?.[RULE]
+  const severityOf = (entry) => (Array.isArray(entry) ? entry[0] : entry)
+
+  it('src 안 처분 대상마다 boundaries/dependencies 가 error 이고 같은 폴더 제품 파일과 같은 설정이다 — 시험 한정 override 가 없다', async () => {
+    assert.ok(srcTargets.length > 0, '처분표에 src 안 대상이 없다')
+    const eslint = new ESLint({ cwd: APP })
+    const problems = []
+    for (const target of srcTargets) {
+      const actual = ruleOf(await eslint.calculateConfigForFile(join(APP, target)))
+      // 같은 폴더의 제품 파일 자리(시험 이름이 아닌 경로) — 그 폴더의 제품 코드가 받는 레이어 설정
+      const sibling = join(APP, posix.dirname(target), `__0341_layer_probe__${extname(target)}`)
+      const expected = ruleOf(await eslint.calculateConfigForFile(sibling))
+      if (severityOf(actual) !== 2 && severityOf(actual) !== 'error') problems.push(`${target}: 심각도 ${JSON.stringify(severityOf(actual))}`)
+      else if (JSON.stringify(actual) !== JSON.stringify(expected)) problems.push(`${target}: 같은 폴더 제품 파일과 설정이 다르다`)
+    }
+    assert.deepEqual(problems, [])
+  })
+
+  it('인라인 주석을 무시한 검사에서 src 안 처분 대상의 boundaries/dependencies 위반이 0이다', async () => {
+    const present = srcTargets.filter(exists)
+    const eslint = new ESLint({ cwd: APP, allowInlineConfig: false, ruleFilter: ({ ruleId }) => ruleId === RULE })
+    const results = await eslint.lintFiles(present.map((t) => join(APP, t)))
+    const linted = new Set(results.map((r) => toPosix(relative(APP, r.filePath))))
+    const problems = present.filter((t) => !linted.has(t)).map((t) => `검사되지 않음: ${t}`)
+    for (const r of results)
+      for (const m of r.messages)
+        problems.push(`${toPosix(relative(APP, r.filePath))}:${m.line ?? 0} ${m.ruleId ?? '설정·구문'} — ${m.message}`)
+    assert.deepEqual(problems, [])
+  })
+})
+
 describe('낡은 표기 — 옮긴·지운 경로를 가리키는 곳이 없다', () => {
   it('문서·코드·등록 표·워크플로가 옛 경로를 적지 않는다', () => {
-    const scan = [
-      ...walk(join(APP)).filter((f) => /\.(ts|tsx|mts|mjs|cjs|js|json|md|ya?ml)$/.test(f)),
-      ...walk(join(REPO, '.github')),
-      ...walk(join(REPO, 'docs')).filter((f) => {
-        const rel = toPosix(relative(join(REPO, 'docs'), f))
-        return /\.md$/.test(rel) && !/^(handoff|archive|decisions|etc|spec)\//.test(rel)
-      }),
-      ...walk(REPO).filter((f) => /(^|[\\/])AGENTS\.md$/.test(f) && !/[\\/]docs[\\/](handoff|archive)[\\/]/.test(f))
-    ]
-    const files = [...new Set(scan)]
+    const files = currentTextFiles()
     // 옛 경로의 두 표기: src 기준(`node/app/x.test.ts` — `src/node/app/…`·src 기준 등록 표)과
     // 주체 기준(`app/x.test.ts` — 하위 가이드의 단독 표기). 다른 경로의 일부인 일치는 세지 않는다.
     const forms = removed.map((source) => {
@@ -327,6 +376,21 @@ describe('낡은 표기 — 옮긴·지운 경로를 가리키는 곳이 없다'
           const rel = toPosix(posix.join(cwd, test)).replace(/^app\//, '')
           if (removed.includes(rel)) problems.push(`${name}: pair ${pair.id} 시험이 옛 경로 ${test}`)
         }
+    }
+    assert.deepEqual(problems, [])
+  })
+
+  it('다시 옮긴 r1 대상(RETIRED)은 없고, 현재 문서·코드·등록 표·워크플로·handoff gate.json 이 그 경로를 적지 않는다 (ΔV1)', () => {
+    const problems = RETIRED.filter(exists).map((path) => `남은 파일: ${path}`)
+    const handoffRoot = join(REPO, 'docs', 'handoff')
+    const gates = readdirSync(handoffRoot)
+      .map((name) => join(handoffRoot, name, 'gate.json'))
+      .filter((file) => existsSync(file))
+    for (const file of [...currentTextFiles(), ...gates]) {
+      const text = readFileSync(file, 'utf8')
+      // 주체 기준 표기(`agent/…`) — `src/…`·cwd 기준 pair 시험·명령·설정 파일 목록을 함께 잡는다
+      for (const path of RETIRED)
+        if (text.includes(path.slice('src/'.length))) problems.push(`${toPosix(relative(REPO, file))}: ${path}`)
     }
     assert.deepEqual(problems, [])
   })

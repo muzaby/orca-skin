@@ -8,7 +8,7 @@ src/agent/app/chat-turn/managed-mcp-revision.test.ts	fake	src/agent/app/chat-tur
 src/agent/app/chat-turn/native-session.claude-transcript.test.ts	fake	src/agent/app/chat-turn/native-session.claude-transcript.test.ts	data-port
 src/agent/app/chat-turn/native-session.restored-history.db.test.ts	split	src/agent/app/chat-turn/native-session.restored-history.test.ts src/data/features/history/native-sync.restored-history.db.test.ts	data-port
 src/agent/app/chat-turn/native-session.test.ts	fake	src/agent/app/chat-turn/native-session.test.ts	data-port
-src/agent/app/chat-turn/paged-recovery.integration.test.ts	move	src/data/features/history/paged-recovery.integration.test.ts	-
+src/agent/app/chat-turn/paged-recovery.integration.test.ts	move	src/data/app/paged-recovery.integration.test.ts	-
 src/agent/app/chat-turn/project-binding.test.ts	fake	src/agent/app/chat-turn/project-binding.test.ts	data-port
 src/agent/app/chat-turn/resolve-turn.agent.test.ts	fake	src/agent/app/chat-turn/resolve-turn.agent.test.ts	data-port
 src/agent/app/chat-turn/resolve-turn.runtime-catalog.test.ts	fake	src/agent/app/chat-turn/resolve-turn.runtime-catalog.test.ts	data-port,runtime-catalog
@@ -31,7 +31,7 @@ src/agent/app/handlers/engine.opencode.integration.test.ts	fake	src/agent/app/ha
 src/agent/app/handlers/engine.runtime-catalog.test.ts	fake	src/agent/app/handlers/engine.runtime-catalog.test.ts	data-port,runtime-catalog
 src/agent/app/handlers/extension-catalog.test.ts	fake	src/agent/app/handlers/extension-catalog.test.ts	-
 src/agent/app/handlers/misc.runtime-catalog.test.ts	fake	src/agent/app/handlers/misc.runtime-catalog.test.ts	data-port,runtime-catalog
-src/agent/app/harnesses/claude/extensions.native-paths.test.ts	move	src/data/features/extensions/common/skills/scan.native-paths.test.ts	-
+src/agent/app/harnesses/claude/extensions.native-paths.test.ts	move	src/data/app/skill-catalog.native-paths.test.ts	-
 src/agent/app/harnesses/opencode/mcp-reconcile.test.ts	fake	src/agent/app/harnesses/opencode/mcp-reconcile.test.ts	data-port,managed-mcp
 src/agent/app/harnesses/registry.preferences.test.ts	fake	src/agent/app/harnesses/registry.preferences.test.ts	-
 src/agent/app/harnesses/registry.test.ts	fake	src/agent/app/harnesses/registry.test.ts	runtime-catalog
@@ -71,7 +71,7 @@ src/node/app/claude-input.cli.integration.test.ts	move	src/agent/app/claude-inpu
 src/node/app/deployment/deployment-wiring.test.ts	split	src/data/app/deployment/deployment-wiring.test.ts src/agent/adapters/common/harness-config.deployment.test.ts	deployment
 src/node/app/deployment/login-free-deployment.test.ts	split	src/data/app/deployment/login-free-deployment.test.ts src/agent/adapters/common/harness-config.login-free.test.ts	deployment
 src/node/app/deployment/opencode-connection-deployment.test.ts	fake	src/agent/app/opencode-connection-deployment.test.ts	data-port
-src/node/app/git-execution.test.ts	move	src/agent/infra/git/git-execution.test.ts	-
+src/node/app/git-execution.test.ts	move	src/agent/app/git-execution.test.ts	-
 src/node/app/handlers/misc-split.test.ts	split	src/agent/app/handlers/misc.split.test.ts src/data/app/handlers/settings.misc-split.test.ts	-
 src/node/app/host-assemblies.order.test.ts	policy	scripts/policy/host-assemblies-order.test.ts	-
 src/node/app/managed-mcp-document-contract.test.ts	policy	scripts/policy/managed-mcp-document-contract.test.ts	-
@@ -83,7 +83,7 @@ src/node/app/response-boundary.integration.test.ts	split	src/agent/features/chat
 src/node/app/turn-failure.integration.test.ts	split	src/agent/features/chat/turn-coordinator.turn-failure.test.ts src/data/app/data-host/persistence-receiver.turn-failure.test.ts	persistence
 src/node/app/work-profile.integration.test.ts	fake	src/agent/app/work-profile.integration.test.ts	data-port
 src/node/app/work-profile.runtime.test.ts	move	src/agent/app/work-profile.runtime.test.ts	-
-src/node/features/chat/attachments.test.ts	move	src/agent/adapters/claude/adapter.attachments.test.ts	-
+src/node/features/chat/attachments.test.ts	move	src/agent/app/chat-turn/attachments.test.ts	-
 src/node/features/harnesses/common/settings.test.ts	split	src/node/features/harnesses/common/settings.test.ts src/agent/features/harnesses/claude/model-policy.settings.test.ts src/data/features/harnesses/common/runtime-config.settings.test.ts	-
 src/node/features/history/native-history.db.test.ts	split	src/agent/adapters/opencode/v1/native-history.contract.test.ts src/data/features/history/native-sync.opencode.db.test.ts	native-history
 src/node/features/history/opencode-history.test.ts	split	src/agent/adapters/opencode/v1/map.history.contract.test.ts src/data/features/history/tool-call-payload.opencode.test.ts	native-history
