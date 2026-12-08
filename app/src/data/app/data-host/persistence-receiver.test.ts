@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { BackgroundEvent } from '../../../shared/background-task'
 import type { NormalizedEvent } from '../../../shared/ipc'
-import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { resolveAgentProfile } from '../../../node/features/agents/profiles'
 import { recoverSessionHistory } from '../../features/chat/recovery'
@@ -15,12 +14,14 @@ import { materializeContinuityArrival } from '../../features/orchestration/fork'
 import { applyMigrations } from '../../infra/db/migrate'
 import { DbQueries } from '../../infra/db/queries'
 import { createPeerLink } from '../../../node/infra/ipc/peer-link'
+import { TURN_BEGIN_FIELDS, TURN_LIVE_FIELDS } from '../../../node/shared/peer-protocol'
+import { PERSISTENCE_SCENARIOS } from '../../../node/shared/contract-persistence.testfixture'
+import { replayFrames } from './persistence-replay.testfixture'
 import { createPeerLoopback } from '../../../node/infra/ipc/peer-loopback.testfixture'
 import * as stall from '../../../node/infra/perf/stall-monitor'
-import { createPersistenceSender } from '../../../agent/app/agent-host/persistence-sender'
 import { createPersistenceReceiver } from './persistence-receiver'
 
-type AgentTurn = TurnContext<ClientRef>
+type AgentTurn = TurnContext
 type Usage = { recordTurnUsage: (turn: TurnContext, ev: NormalizedEvent) => void }
 
 const connections: Database.Database[] = []
@@ -137,7 +138,18 @@ function direct(db: DbQueries, usage: Usage, turn = agentTurn()): Driver {
   }
 }
 
-// 저장 스트림 — 송신기 → 피어 링크 → 구조화 복제 포트 → 피어 링크 → 수신기.
+// 저장 스트림 — 가짜 송신기 → 피어 링크 → 구조화 복제 포트 → 피어 링크 → 수신기. 송신기(에이전트 호스트)는
+// 띄우지 않는다: 프레임 모양은 계약 표본이 정하고(`persistence-receiver.contract.test.ts`), 여기서는
+// 같은 모양의 프레임을 직접 보낸다.
+function pick(turn: object, keys: readonly string[]): Record<string, unknown> {
+  const source = turn as Record<string, unknown>
+  return Object.fromEntries(
+    keys
+      .filter((key) => source[key] !== undefined)
+      .map((key) => [key, structuredClone(source[key])])
+  )
+}
+
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function stream(
   db: DbQueries,
@@ -145,8 +157,7 @@ function stream(
   options: { writer?: HistoryWriter; clock?: () => number } = {}
 ) {
   const loop = createPeerLoopback()
-  const sent: Array<[ClientRef, NormalizedEvent]> = []
-  const failTurn = vi.fn()
+  const persistFailed: unknown[] = []
   const notifyAgent = vi.fn((method: 'turn.persistFailed', payload: unknown) => {
     data.notify(method, payload)
   })
@@ -165,36 +176,89 @@ function stream(
   const agent = createPeerLink({
     side: 'agent',
     onRequest: () => undefined,
-    onNotify: (method, payload) => sender.onNotify(method, payload)
+    onNotify: (method, payload) => {
+      if (method === 'turn.persistFailed') persistFailed.push(payload)
+    }
   })
   data.onClosed(() => receiver.peerClosed())
   data.attach(loop.data)
   agent.attach(loop.agent)
-  let nextId = 0
-  const sender = createPersistenceSender({
-    newId: () => String(++nextId),
-    link: agent,
-    send: (owner, ev) => void sent.push([owner, ev]),
-    failTurn
-  })
-  const drive = (turn = agentTurn()): Driver => ({
-    turn,
-    event(ev) {
-      sender.onTurnEvent(turn, ev)
-      sender.relay(turn, ev)
-    },
-    ask: () => sender.flushAskAnswers(turn, turn.owner),
-    commit: (text) =>
-      Promise.resolve(sender.commitUserMessage!(turn, { text, createdAt: Date.now() }) ?? null),
-    end: () => sender.finalizeTurn!(turn),
-    provider: (event, committed) => sender.persistProviderEvent(event, committed),
-    forget: (sessionId) => sender.forgetProviderSession(sessionId),
-    settle: async () => {
-      await tick()
-      await tick()
+  let seq = 0
+  const drive = (turn = agentTurn()): Driver => {
+    const turnKey = `turn_${++seq}`
+    let begun = false
+    const begin = (): void => {
+      if (begun) return
+      begun = true
+      agent.notify('turn.begin', {
+        turnKey,
+        backend: (turn.titleAdapter as { id: string }).id,
+        fields: pick(turn, [...TURN_BEGIN_FIELDS, ...TURN_LIVE_FIELDS])
+      })
     }
-  })
-  return { drive, sent, failTurn, notifyAgent, receiver, close: () => loop.agent.close() }
+    return {
+      turn,
+      event(ev) {
+        // 세션 id 는 같은 이벤트에서 정해진다 — 시작 필드에 실린다.
+        if (ev.type === 'session.updated') turn.dbSessionId = ev.sessionId
+        // 답을 채운 질문 도구에 늦게 온 빈 결과는 보내기 전에 저장된 답으로 바뀐다 — 답은 실행 쪽 턴 상태만
+        // 안다(송신기의 몫, `persistence-sender.test.ts`). 수신기는 바뀐 결과를 받는다.
+        if (ev.type === 'tool.call.completed') {
+          const resolved = turn.askResolved.get(ev.toolRunId)
+          if (resolved) {
+            ev.result = {
+              answers: resolved.answers,
+              ...(resolved.response !== undefined ? { response: resolved.response } : {})
+            }
+          }
+        }
+        begin()
+        agent.notify('turn.event', { turnKey, ev })
+      },
+      ask() {
+        begin()
+        const answers = turn.pendingAskAnswers.splice(0).map((a) => {
+          turn.askPendingIds.splice(turn.askPendingIds.indexOf(a.toolUseId), 1)
+          turn.askResolved.set(a.toolUseId, a)
+          const parentToolRunId = turn.openToolRuns.get(a.toolUseId)?.parentToolRunId
+          turn.openToolRuns.delete(a.toolUseId)
+          return {
+            toolUseId: a.toolUseId,
+            output: {
+              answers: a.answers,
+              ...(a.response !== undefined ? { response: a.response } : {})
+            },
+            ...(parentToolRunId ? { parentToolRunId } : {})
+          }
+        })
+        agent.notify('turn.askAnswers', { turnKey, answers })
+      },
+      async commit(text) {
+        begin()
+        const result = (await agent.request('turn.commitUser', {
+          turnKey,
+          batch: { text, createdAt: Date.now() }
+        })) as { id: number } | null
+        return result?.id ?? null
+      },
+      end() {
+        begin()
+        agent.notify('turn.end', { turnKey })
+      },
+      provider(event, committed) {
+        void agent.request('provider.event', event).then(
+          () => committed(),
+          () => undefined
+        )
+      },
+      forget: (sessionId) => void agent.notify('provider.forget', { sessionId }),
+      settle: async () => {
+        await tick()
+        await tick()
+      }
+    }
+  }
+  return { drive, persistFailed, notifyAgent, receiver, close: () => loop.agent.close() }
 }
 
 const S = 'session-1'
@@ -387,59 +451,43 @@ describe('턴 저장 스트림의 받는 끝', () => {
 
   it('산출물 확인 응답이 원래 메시지 번호로 창에 도착하고 다음 이벤트가 그 뒤에 온다', async () => {
     const { db } = openDb()
-    const connection = stream(db, noUsage)
-    try {
-      const driver = connection.drive()
-      driver.event(session())
-      await driver.settle()
-      db.artifacts.createPublication({
-        publicationId: 'pub-1',
-        artifactFileId: 'file-1',
-        sessionId: S,
-        relativePath: 'file-1/report.md',
-        filename: 'report.md',
-        title: 'report',
-        kind: 'markdown',
-        sizeBytes: 8,
-        hash: 'hash',
-        inputSource: 'report.md',
-        publishedAt: 1
-      })
-      driver.event(started('publisher', 'mcp__orcinus_orca_artifacts__publish_artifact'))
-      const original = connection.sent.at(-1)?.[1]
-      expect(original).toMatchObject({ type: 'tool.call.started', messageKey: expect.any(String) })
-      const key = original?.type === 'tool.call.started' ? original.messageKey : undefined
-      await driver.commit('steer')
-      driver.event(text('next'))
-      const receipt = JSON.stringify({
-        type: 'orcinus-orca.artifact.published',
-        version: 1,
-        publicationId: 'pub-1'
-      })
-      driver.event(completed('publisher', receipt))
-      driver.event(text('after receipt'))
-      await driver.settle()
-      expect(connection.failTurn).not.toHaveBeenCalled()
-      expect(connection.sent.slice(-2).map(([, ev]) => ev)).toEqual([
-        expect.objectContaining({
-          type: 'tool.call.completed',
-          messageKey: key,
-          messageKeySource: 'owner',
-          artifact: expect.objectContaining({ publicationId: 'pub-1', filename: 'report.md' })
-        }),
-        expect.objectContaining({ type: 'message.completed', message: { text: 'after receipt' } })
-      ])
-      const owner = db.findMessageByKey(S, key!)
-      expect(owner).toBeDefined()
-      expect(
-        db
-          .loadParts(S)
-          .filter((p) => p.type === 'artifact')
-          .map((p) => p.message_id)
-      ).toEqual([owner!.id])
-    } finally {
-      connection.close()
-    }
+    const notifyAgent = vi.fn()
+    const receiver = createPersistenceReceiver({ db, usage: () => undefined, notifyAgent })
+    const frames = PERSISTENCE_SCENARIOS.artifact!
+    // 게시 기록은 세션이 생긴 뒤, 도구 호출이 시작되기 전에 생긴다.
+    const startedAt = frames.findIndex(
+      (frame) => (frame.payload as { ev?: { type?: string } }).ev?.type === 'tool.call.started'
+    )
+    await replayFrames(receiver, frames.slice(0, startedAt))
+    db.artifacts.createPublication({
+      publicationId: 'pub-1',
+      artifactFileId: 'file-1',
+      sessionId: S,
+      relativePath: 'file-1/report.md',
+      filename: 'report.md',
+      title: 'report',
+      kind: 'markdown',
+      sizeBytes: 8,
+      hash: 'hash',
+      inputSource: 'report.md',
+      publishedAt: 1
+    })
+    // 확인 응답(`turn.artifactEvent` 의 answer)이 DB 가 확인한 참조와 같다는 것도 재생이 본다.
+    await replayFrames(receiver, frames.slice(startedAt))
+    expect(notifyAgent).not.toHaveBeenCalled()
+    const started = frames
+      .map((frame) => (frame.payload as { ev?: { type?: string; messageKey?: string } }).ev)
+      .find((ev) => ev?.type === 'tool.call.started')
+    const key = started?.messageKey
+    expect(key).toEqual(expect.any(String))
+    const owner = db.findMessageByKey(S, key!)
+    expect(owner).toBeDefined()
+    expect(
+      db
+        .loadParts(S)
+        .filter((p) => p.type === 'artifact')
+        .map((p) => p.message_id)
+    ).toEqual([owner!.id])
   })
 
   it.each(Object.keys(COLUMNS))(
@@ -494,10 +542,21 @@ describe('턴 저장 스트림의 받는 끝', () => {
 
   it('도중 필드가 바뀌면 다음 입력에 실려 저장 쪽 사본이 따라간다 (MD-09)', async () => {
     const { db } = openDb()
-    const d = stream(db, noUsage).drive(agentTurn({ providerKey: 'before' }))
-    d.turn.providerKey = 'after'
-    d.event(session())
-    await d.settle()
+    const { receiver } = stream(db, noUsage)
+    // 시작 때는 `before`, 도중에 바뀐 값은 다음 입력의 `fields` 에 실려 온다.
+    receiver.notify('turn.begin', {
+      turnKey: 'turn_1',
+      backend: 'opencode',
+      fields: {
+        ...pick(agentTurn({ providerKey: 'before' }), TURN_BEGIN_FIELDS),
+        providerKey: 'before'
+      }
+    })
+    receiver.notify('turn.event', {
+      turnKey: 'turn_1',
+      fields: { providerKey: 'after', dbSessionId: S },
+      ev: session()
+    })
     expect(db.getSessionById(S)).toMatchObject({ provider_key: 'after', backend: 'opencode' })
   })
 
@@ -519,7 +578,8 @@ describe('턴 저장 스트림의 받는 끝', () => {
       turnKey: expect.any(String),
       message: 'disk full'
     })
-    expect(h.failTurn).toHaveBeenCalledExactlyOnceWith(bad.turn, 'disk full')
+    // 알림은 에이전트 호스트까지 도착한다 — 그 턴을 오류로 끝내는 것은 송신기의 몫이다.
+    expect(h.persistFailed).toEqual([{ turnKey: expect.any(String), message: 'disk full' }])
     const calls = persist.mock.calls.length
     bad.event(text('after failure'))
     bad.end()
