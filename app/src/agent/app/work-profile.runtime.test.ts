@@ -1,4 +1,4 @@
-import { loadClaudeSdk } from '../../agent/adapters/claude/sdk'
+import { loadClaudeSdk } from '../adapters/claude/sdk'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -8,7 +8,7 @@ import type { ArtifactRef } from '../../shared/artifacts'
 import type { DbQueries } from '../../data/infra/db'
 import type { NormalizedEvent, Settings } from '../../shared/ipc'
 import type { BackgroundEvent, ProviderMessageEvent } from '../../shared/background-task'
-import type { TurnExtensions } from '../../agent/adapters/common/turn'
+import type { TurnExtensions } from '../adapters/common/turn'
 
 const mock = vi.hoisted(() => ({
   messages: [] as unknown[],
@@ -21,10 +21,10 @@ vi.mock('@anthropic-ai/claude-agent-sdk', async (original) => ({
   ...(await original<typeof import('@anthropic-ai/claude-agent-sdk')>()),
   query: mock.query
 }))
-import { ClaudeAdapter } from '../../agent/adapters/claude/adapter'
-import { ExtensionBuilder } from '../../agent/features/extensions/common/builder'
-import { prepareAgentExtensionProfile } from '../../agent/app/harnesses/registry'
-import { sendPrepared } from '../../agent/adapters/claude/prepared.testfixture'
+import { ClaudeAdapter } from '../adapters/claude/adapter'
+import { ExtensionBuilder } from '../features/extensions/common/builder'
+import { prepareAgentExtensionProfile } from './harnesses/registry'
+import { sendPrepared } from '../adapters/claude/prepared.testfixture'
 
 let nativeConfig: string
 beforeEach(async () => {

@@ -13,10 +13,10 @@ vi.mock('electron', () => ({
   BrowserWindow: class {}
 }))
 
-import { sendOnce } from './net-request'
-import { netFetch } from './net-fetch'
-import { createSender, ResponseTooLargeError } from './transport'
-import { BrowserSessionStore } from '../../../main/infra/browser-session'
+import { sendOnce } from '../../node/infra/net/net-request'
+import { netFetch } from '../../node/infra/net/net-fetch'
+import { createSender, ResponseTooLargeError } from '../../node/infra/net/transport'
+import { BrowserSessionStore } from './browser-session'
 
 class FakeRequest extends EventEmitter {
   setHeader = vi.fn()

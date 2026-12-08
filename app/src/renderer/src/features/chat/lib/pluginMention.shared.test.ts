@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import { pluginMentionIds, pluginMentionToken } from './plugin-mention'
-import { pluginMentionToken as rendererToken } from '../renderer/src/features/chat/lib/pluginMention'
+import { pluginMentionIds, pluginMentionToken } from '../../../../../shared/plugin-mention'
+import { pluginMentionToken as rendererToken } from './pluginMention'
 
 it('parses plugin mention tokens identically to the renderer token format', () => {
   const ids = ['native', 'native docs', 'quote"\\name', '한글', 'line\nfeed']

@@ -4,11 +4,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { globalOpenCodeResources } from './configured-resources'
-import { nativeOpenCodeEnvironment } from '../../../../agent/adapters/opencode/v1/native-storage'
-import { openCodeDiscovery } from './discovery-cache'
-import { openCodeNativePlugins } from '../../../../agent/adapters/opencode/v1/native-resources'
-import { openCodePluginId, openCodePluginInstallation } from './plugin-installation'
+import { globalOpenCodeResources } from '../../../../node/adapters/opencode/v1/configured-resources'
+import { nativeOpenCodeEnvironment } from './native-storage'
+import { openCodeDiscovery } from '../../../../node/adapters/opencode/v1/discovery-cache'
+import { openCodeNativePlugins } from './native-resources'
+import { openCodePluginId, openCodePluginInstallation } from '../../../../node/adapters/opencode/v1/plugin-installation'
 
 let root: string
 beforeEach(async () => {
