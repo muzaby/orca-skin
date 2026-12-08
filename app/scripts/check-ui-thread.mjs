@@ -23,7 +23,9 @@ import {
   SYNC_CLASSES,
   SYNC_REGISTRY,
   TEST_FILE,
-  judgeExecution
+  judgeExecution,
+  judgeSourceRead,
+  testSubjectOf
 } from './ui-thread-rules.mjs'
 
 const require = createRequire(import.meta.url)
@@ -164,6 +166,120 @@ function inAny(file, prefixes) {
 
 const packageMatches = (specifier, name) => specifier === name || specifier.startsWith(`${name}/`)
 
+// ── (n) 시험의 실행 주체 경계 (handoff 0341) ───────────────────────────────────────────
+const TEST_SOURCE = /\.[cm]?[jt]sx?$/
+const VI_MODULE_CALLS = new Set(['mock', 'doMock', 'unmock', 'doUnmock', 'importActual', 'importMock'])
+const REGISTERED_DIRS = [
+  ['policy', 'scripts/policy/'],
+  ['e2e', 'scripts/e2e/']
+]
+const RESOLVE_SUFFIXES = ['', '.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '/index.ts', '/index.tsx', '/index.js', '/index.mjs']
+
+function walkTests(root, dir, out = []) {
+  const full = join(root, dir)
+  if (!existsSync(full)) return out
+  for (const name of readdirSync(full).sort()) {
+    if (name === 'node_modules') continue
+    const child = posix.join(dir, name)
+    if (statSync(join(root, child)).isDirectory()) walkTests(root, child, out)
+    else if (TEST_SOURCE.test(name) && TEST_FILE.test(name)) out.push(child)
+  }
+  return out
+}
+
+/** 시험 소스의 모듈 참조 — `collectImports` 에 `vi.mock` 류 호출의 첫 인자를 더한다(리터럴 아니면 `specifier: null`). */
+function collectTestReferences(sf) {
+  const out = collectImports(sf)
+  visit(sf, (node) => {
+    if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) return
+    const { expression: target, name } = node.expression
+    if (!ts.isIdentifier(target) || target.text !== 'vi' || !VI_MODULE_CALLS.has(name.text)) return
+    const arg = node.arguments[0]
+    // `vi.mock(import('./x'))` 의 지정자는 동적 import 로 이미 모았다.
+    if (arg && ts.isCallExpression(arg) && arg.expression.kind === ts.SyntaxKind.ImportKeyword) return
+    out.push({
+      specifier: arg && ts.isStringLiteralLike(arg) ? arg.text : null,
+      typeOnly: false,
+      names: null,
+      dynamic: true,
+      line: lineOf(sf, node)
+    })
+  })
+  return out
+}
+
+/** 지정자를 app 기준 posix 경로로 푼다(`?query` 제거 · 확장자·`index`·디렉터리 · TS 의 `.js` 지정자). 패키지는 `{ package }`. */
+function resolveTestReference(root, fromFile, specifier) {
+  if (!specifier.startsWith('.')) return { package: specifier }
+  const base = posix.join(posix.dirname(fromFile), specifier.replace(/[?#].*$/, ''))
+  const bases = [base, base.replace(/\.[cm]?js$/, '')]
+  for (const candidate of bases)
+    for (const suffix of RESOLVE_SUFFIXES)
+      if (existsSync(join(root, candidate + suffix))) return { path: candidate + suffix }
+  return { unresolved: base }
+}
+
+/**
+ * 규칙 (n) — `src` 아래 시험 소스(`TEST_FILE`)의 참조가 자기 주체와 그 아래 공용 영역 안인지, `scripts/policy`·
+ * `scripts/e2e` 의 시험이 등록 표(`registry` = `ALLOWED.n`)와 같은 집합인지 본다. 판정은 `judgeSourceRead` —
+ * 실행 중 읽기 가드와 같은 방향표다. 형식 전용 참조는 면제, 리터럴이 아니거나 풀리지 않는 참조는 위반이다.
+ */
+export function checkTestBoundary({ root, registry }) {
+  const violations = []
+  const findings = []
+  const fail = (file, line, detail) => {
+    violations.push({ rule: 'n', file, line, detail })
+    findings.push({ rule: 'n', file, line, detail, ok: false })
+  }
+
+  for (const file of walkTests(root, 'src')) {
+    const subject = testSubjectOf(file)
+    if (subject === null) {
+      fail(file, 0, '시험 파일이 실행 주체 자리(`src/<주체>/`) 밖에 있다')
+      continue
+    }
+    const text = readFileSync(join(root, file), 'utf8')
+    const kind = file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+    const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind)
+    for (const ref of collectTestReferences(sf)) {
+      if (ref.specifier === null) {
+        fail(file, ref.line, '지정자가 문자열 리터럴이 아닌 참조 — 판정할 수 없다')
+        continue
+      }
+      const target = resolveTestReference(root, file, ref.specifier)
+      if (target.package) continue
+      if (target.unresolved) {
+        fail(file, ref.line, `\`${ref.specifier}\` 를 파일로 풀 수 없다`)
+        continue
+      }
+      const verdict = judgeSourceRead(file, target.path)
+      if (verdict === null) continue
+      if (ref.typeOnly) {
+        findings.push({ rule: 'n', file, line: ref.line, detail: `형식 전용 참조(면제): ${target.path}`, ok: true })
+      } else fail(file, ref.line, verdict)
+    }
+  }
+
+  for (const [kind, dir] of REGISTERED_DIRS) {
+    const entries = registry?.[kind] ?? []
+    const registeredFiles = new Set()
+    for (const entry of entries) {
+      const duplicate = registeredFiles.has(entry.file)
+      registeredFiles.add(entry.file)
+      if (duplicate) fail(entry.file, 0, `ALLOWED.n.${kind} 에 같은 파일이 두 번 등록되었다`)
+      else if (!entry.file.startsWith(dir) || !TEST_FILE.test(entry.file))
+        fail(entry.file, 0, `ALLOWED.n.${kind} 등록은 \`${dir}\` 아래 시험 파일이어야 한다`)
+      else if (!existsSync(join(root, entry.file))) fail(entry.file, 0, '등록된 시험 파일이 없다(등록을 지운다)')
+      else findings.push({ rule: 'n', file: entry.file, line: 0, detail: `등록(${kind}): ${entry.reason}`, ok: true })
+      if (typeof entry.reason !== 'string' || entry.reason.trim() === '')
+        fail(entry.file, 0, `ALLOWED.n.${kind} 등록에 reason 이 비어 있다`)
+    }
+    for (const file of walkTests(root, dir.slice(0, -1)))
+      if (!registeredFiles.has(file)) fail(file, 0, `\`${dir}\` 의 시험이 ALLOWED.n.${kind} 에 등록되지 않았다`)
+  }
+  return { violations, findings }
+}
+
 /**
  * 트리를 검사한다. `options.registry`·`options.allowed` 는 테스트가 등록 표를 바꿔 넣는 자리다.
  * 반환값의 `violations` 가 비어 있으면 통과다. `findings` 는 규칙별 발견 전부(허용 자리 포함)다.
@@ -190,6 +306,11 @@ export function check(options = {}) {
     walk(join(root, dir))
       .map((full) => toPosix(relative(root, full)))
       .filter((file) => !TEST_FILE.test(file))
+
+  // ── (n) 시험의 실행 주체 경계 ───────────────────────────────────────────────────────
+  const boundary = checkTestBoundary({ root, registry: allowed.n })
+  for (const v of boundary.violations) fail('n', v.file, v.line, v.detail)
+  for (const f of boundary.findings) found('n', f.file, f.line, f.detail, f.ok)
 
   const mainFiles = NODE_SIDE.flatMap((dir) => listed(`src/${dir}`))
   const rendererFiles = listed('src/renderer/src')
