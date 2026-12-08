@@ -1,54 +1,51 @@
 // 0301 ΔV1·ΔV2 VP-16 — 시작 단계에서 보내지 못한 턴 입력의 회수(§10 J′ · J1 · D-017).
 // `chat:send` 실제 핸들러 + 실제 TurnCoordinator·SessionRuntime·PendingMessageQueue 를 잇는다.
 // held 상태가 판정 입력이라 큐는 mock 하지 않는다. SDK 경계(adapter.sendMessage)만 대체한다.
-import type { ClientRef } from '../contracts/client'
+import type { ClientRef } from '../../../node/contracts/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { CHANNELS, type NormalizedEvent } from '../../shared/ipc'
-import type { TurnRequest } from '../../agent/adapters/common/turn'
-import type { LiveTurn, ProviderMessageBatch } from '../adapters/common/types'
-import { OpenCodeAdapter } from '../../agent/adapters/opencode/v1/adapter'
-import { PermissionModeController } from '../../agent/features/approvals/permission-mode-controller'
-import { BackgroundTaskTracker } from '../../agent/features/chat/background-tasks'
-import { PendingMessageQueue } from '../../agent/features/chat/pending-message-queue'
-import { createHarnessRuntimeConfigService } from '../../data/features/harnesses/common/runtime-config'
-import { createRuntimeModelCatalog } from '../../data/features/harnesses/common/runtime-catalog'
-import { SessionRuntime } from '../../agent/features/sessions/session-runtime'
-import { RuntimeSupervisor } from '../../agent/features/sessions/supervisor'
-import { makeClassifiedError } from '../infra/errors'
-import { RUNTIME_MODEL_CONTRIBUTIONS } from '../../data/app/deployment/harness-runtime'
-import {
-  createHarnessSettingsService,
-  parseHarnessRuntimeModels
-} from '../../agent/app/harnesses/registry'
+import { CHANNELS, type NormalizedEvent } from '../../../shared/ipc'
+import type { TurnRequest } from '../../adapters/common/turn'
+import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import { OpenCodeAdapter } from '../../adapters/opencode/v1/adapter'
+import { PermissionModeController } from '../../features/approvals/permission-mode-controller'
+import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
+import { PendingMessageQueue } from '../../features/chat/pending-message-queue'
+import { SessionRuntime } from '../../features/sessions/session-runtime'
+import { RuntimeSupervisor } from '../../features/sessions/supervisor'
+import { makeClassifiedError } from '../../../node/infra/errors'
+import { createHarnessSettingsService } from '../harnesses/registry'
+import { passthroughRuntimeConfig } from '../runtime-config.testfixture'
 
 const harness = vi.hoisted(() => ({
   events: [] as Array<{ type: string; sessionId?: string; ids?: string[]; error?: unknown }>
 }))
 
-vi.mock('../../agent/infra/git/probe', async (original) => ({
-  ...(await original<typeof import('../../agent/infra/git/probe')>()),
+vi.mock('../../infra/git/probe', async (original) => ({
+  ...(await original<typeof import('../../infra/git/probe')>()),
   probeRepo: vi.fn(async () => ({ kind: 'not-repo' as const }))
 }))
-vi.mock('../features/chat/attachments', () => ({
+vi.mock('../../../node/features/chat/attachments', () => ({
   normalizeAttachments: async () => ({ attachmentTexts: [], attachmentImages: [] })
 }))
-vi.mock('../../data/features/chat/recovery', () => ({ recoverSessionHistory: vi.fn() }))
-vi.mock('../infra/config/temp-path', () => ({
+vi.mock('../../../node/infra/config/temp-path', () => ({
   prepareTemporaryFilesPath: async () => '/tmp/orcinus-orca'
 }))
-vi.mock('../infra/ipc/send', () => ({
+vi.mock('../../../node/infra/ipc/send', () => ({
   broadcastBackgroundEvent: vi.fn(),
   sendChatEvent: vi.fn((_owner: unknown, event: (typeof harness.events)[number]) => {
     harness.events.push(event)
   })
 }))
 
-import { registerChatHandlers } from '../../agent/app/chat-turn'
-import { withFakeData } from '../../agent/app/context.testfixture'
-import { invokeChannel, resetTestTransport } from '../infra/ipc/test-transport.testfixture'
+import { registerChatHandlers } from '.'
+import { withFakeData } from '../context.testfixture'
+import {
+  invokeChannel,
+  resetTestTransport
+} from '../../../node/infra/ipc/test-transport.testfixture'
 
 const document = {
   provider: {
@@ -98,18 +95,8 @@ function install() {
     vi.fn()
   )
   const harnessSettings = createHarnessSettingsService(root)
-  const harnessRuntime = createHarnessRuntimeConfigService({
-    settings: harnessSettings,
-    augmenters: {}
-  })
-  const runtimeModelCatalog = createRuntimeModelCatalog({
-    parseModels: parseHarnessRuntimeModels,
-    contributions: RUNTIME_MODEL_CONTRIBUTIONS,
-    runtime: harnessRuntime,
-    snapshotOf: () => {
-      throw new Error('the default deployment declares no runtime model contributions')
-    }
-  })
+  // 데이터 호스트의 실행 구성·카탈로그 자리 — 기본 배포는 런타임 모델 기여를 선언하지 않아 settings 를 그대로 통과시킨다.
+  const { harnessRuntime, runtimeModelCatalog } = passthroughRuntimeConfig(harnessSettings)
   const sendMessage = vi.fn<(request: TurnRequest) => LiveTurn>(() => {
     throw new Error('sendMessage was not scripted')
   })

@@ -12,7 +12,7 @@ import { RuntimeSupervisor } from '../features/sessions/supervisor'
 import { resolveTurn } from './chat-turn/resolve-turn'
 import type { AgentContext } from './context'
 import { createNativeHistoryReader, nativeHistoryBusy } from './native-history'
-import { passthroughRuntimeConfig } from '../../node/app/runtime-config.testfixture'
+import { passthroughRuntimeConfig } from './runtime-config.testfixture'
 import { withFakeData } from './context.testfixture'
 vi.mock('../../node/infra/config/oo-config', () => ({ appEnv: () => ({ APP_ENV: 'app' }) }))
 vi.mock('../../node/infra/ipc/send', () => ({ sendChatEvent: vi.fn() }))
