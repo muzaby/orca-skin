@@ -2,7 +2,12 @@ import { errorToastStore } from '../errors/errorToastStore'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTweakStore } from './TweakProvider'
 import { bootApi, settingsApi } from '../api/ipc'
-import { SettingsSchema } from '../../../../node/shared/protocol'
+import { settingsSnapshot } from '../../../../shared/contract-settings.testfixture'
+
+// 표본이 말하는 저장 스냅샷을 설정 API 가 돌려주는 모양으로 읽는다(값은 노드의 계약 시험이 묶는다).
+type Snapshot = Awaited<ReturnType<typeof settingsApi.get>>
+const snap = (changed: Record<string, unknown> = {}): Snapshot =>
+  settingsSnapshot(changed) as unknown as Snapshot
 
 vi.mock('../api/ipc', () => ({
   settingsApi: { get: vi.fn(), set: vi.fn() },
@@ -27,7 +32,7 @@ beforeEach(() => {
   vi.mocked(settingsApi.get).mockReset()
   vi.mocked(bootApi.whenReady).mockReset().mockResolvedValue(undefined)
   for (const { id } of errorToastStore.getState().toasts) errorToastStore.getState().dismiss(id)
-  vi.mocked(settingsApi.set).mockReset().mockResolvedValue(SettingsSchema.parse({}))
+  vi.mocked(settingsApi.set).mockReset().mockResolvedValue(snap())
 })
 
 describe('provider-owned Tweaks store', () => {
@@ -65,16 +70,17 @@ describe('provider-owned Tweaks store', () => {
     const cleanup = store.load()
     cleanup()
     const cleanupNext = store.load()
-    first.resolve({ ...SettingsSchema.parse({}), ...initial, theme: 'dark' })
+    first.resolve(snap({ ...initial, theme: 'dark' }))
     await first.promise
     expect(store.getState().t).toBe(initial)
-    next.resolve({
-      ...SettingsSchema.parse({}),
-      ...initial,
-      uiLocale: 'en',
-      sidebarWidth: 400,
-      lastSessionId: 'outside-tweaks-projection'
-    })
+    next.resolve(
+      snap({
+        ...initial,
+        uiLocale: 'en',
+        sidebarWidth: 400,
+        lastSessionId: 'outside-tweaks-projection'
+      })
+    )
     await next.promise
     expect(store.getState().t).toEqual({ ...initial, uiLocale: 'en', sidebarWidth: 400 })
     expect(settingsApi.get).toHaveBeenCalledTimes(2)
@@ -111,7 +117,7 @@ describe('provider-owned Tweaks store', () => {
     vi.mocked(bootApi.whenReady).mockReturnValueOnce(ready.promise)
     vi.mocked(settingsApi.get)
       .mockRejectedValueOnce(new Error("No handler registered for 'oo:settings:get'"))
-      .mockResolvedValueOnce({ ...SettingsSchema.parse({}), ...initial, theme: 'dark' })
+      .mockResolvedValueOnce(snap({ ...initial, theme: 'dark' }))
     const cleanup = store.load()
     await Promise.resolve()
     await Promise.resolve()
@@ -168,7 +174,7 @@ describe('provider-owned Tweaks store', () => {
     vi.mocked(bootApi.whenReady).mockReturnValueOnce(ready.promise)
     vi.mocked(settingsApi.get)
       .mockRejectedValueOnce(new Error('first'))
-      .mockResolvedValueOnce({ ...SettingsSchema.parse({}), ...initial, theme: 'dark' })
+      .mockResolvedValueOnce(snap({ ...initial, theme: 'dark' }))
     const cleanup = store.load()
     await vi.waitFor(() => expect(bootApi.whenReady).toHaveBeenCalledOnce())
     cleanup()
@@ -189,7 +195,7 @@ it('AC1 persists rightPanelOpen and widths', async () => {
     { rightPanelOpen: true },
     { rightPanelWidths: { work: 420, code: 600 } }
   ])
-  vi.mocked(settingsApi.get).mockResolvedValue(SettingsSchema.parse({ ...store.getState().t }))
+  vi.mocked(settingsApi.get).mockResolvedValue(snap({ ...store.getState().t }))
   const restarted = createTweakStore()
   const release = restarted.load()
   await vi.waitFor(() =>
