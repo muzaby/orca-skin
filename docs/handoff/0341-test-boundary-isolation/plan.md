@@ -567,41 +567,46 @@ src/<주체>/x.test.ts
 > **[구현자 기입]** 이하는 구현 턴에서 채운다. 절차 정본은 [`handoff-impl/SKILL.md`](../../../.agents/skills/handoff-impl/SKILL.md).
 > **모든 impl 턴이 같은 다섯 필드를 다시 채운다** — 표제(`… (r2)`, `… (r2.2)`)만 바꾸고, 해당 없는 필드는 `해당 없음`으로 남긴다.
 
-## [구현자 기입] 구현 보고 (r1.2)
+## [구현자 기입] 구현 보고 (r2)
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | **완료.** 규칙 (n) 위반 4파일(`history-port`·`error-report`·`settlement`·`planMode.render`)을 데이터/창 split·재작성으로 닫고, 창 표본 3개(`contract-turn-events`·`contract-history-parts`·`contract-error-report`)를 `src/shared/`에 신설했다. 낡은 경로 문서(`app/AGENTS.md`·`app/src/**/AGENTS.md`·`docs/IPC_CONTRACT.md`·`docs/arch/backend/{runtime-ipc,security}.md`·`docs/guides/closed-network-extensions.md`)를 고치고, 규칙 (n) 가드의 UT(`scripts/test-boundary-rules.test.mjs` 87건)를 보강했다. 보호 시험 사본 4개는 원본과 동일하다(게이트 `보호 시험 4/4 동일`). |
-| 게이트 결과 | **PASS** — [`evidence/gate/r1.2.md`](evidence/gate/r1.2.md) · 305s/600s · 보호 시험 4/4 동일 · pair 12/12 · 변이 85/85 red(등록 M1~M10 + 핵심 자리 term 75) · 찾은 것 없음. 전체 게이트를 3회 돌렸다(1회 VP-11 2건·핵심 생존 10, 2회 VP-12 크래시, 3회 PASS). `eslint .`(`--fix` 없음) 오류 0·경고 129, `npm run typecheck`(node·web·test) 통과. |
-| 설계 대비 차이 | 아래 표 6행. 제품 동작 코드는 바꾸지 않았다(`main/index.ts`·`node/infra/source-scan.ts`는 주석만). 시험·정적 규칙·문서·린트 설정을 바꿨다. |
-| Product/UX 파생 검토 | 해당 없음 — 사용자 대면 문자열·상태를 만들지 않았다. 단, 재작성한 `planMode.render` 시험이 **approval-first 라이브 카드의 ExitPlanMode 입력이 승인 전 원본**임을 드러냈다(아래 발견 1, 기존 동작). |
-| 발견 | 아래 표 6행. PLAN_GAP 없음 — 발견 1·2는 설계자·사용자 결정 대상이지만 이번 AC를 막지 않는다. |
+| 구현 보고 | **완료.** ΔV1 r2 의무 5건을 이행했다 — 처분표 `move` 4행을 app 계층으로 `git mv` · `eslint.config.mjs`의 4파일 `boundaries/dependencies: off` override 삭제 · `vitest-setup.mjs` 귀속 식을 `testPath` 하나로. 게이트가 못 본 `npm test` 경합 결함을 찾아 가드 스크립트를 고쳤다(발견 1). 보호 시험 사본 4/4는 원본과 `cmp` 동일하다. |
+| 게이트 결과 | **PASS** — [`evidence/gate/r2.md`](evidence/gate/r2.md) · 352s/600s · 보호 시험 4/4 동일 · pair 12/12 · 변이 109 = red 105 + SKIP 4(green 0) · 찾은 것 없음. 전체 게이트를 2회 돌렸다(312s PASS → 스캐너 수정 → 352s PASS, 증거는 마지막 회). 작업별 `--task`는 돌리지 않았다. |
+| 설계 대비 차이 | 아래 표 2행 — 설계(ΔV1) 밖의 가드 스크립트 내성 1건과 D-015 대체물의 실패 모드. `Criteria-Met`은 AC 11개 전부 통과 pair에 매핑돼 `11/11`이다. |
+| Product/UX 파생 검토 | 해당 없음 — 사용자 대면 문자열·상태를 만들지 않았다(시험 이동·린트 설정·시험 하네스·가드 스크립트만 바꿨다). |
+| 발견 | 아래 표 5행. PLAN_GAP 없음 — 발견 2는 설계자 판단 사항이지만 이번 AC를 막지 않는다. |
+
+**바꾼 것** (제품 소스 변경 없음)
+
+- 이동 4건 — 내용·제목 불변, 상대 지정자만 새 자리 기준으로 다시 썼고 4파일 vitest 25/25다: `adapter.attachments.test.ts` → `src/agent/app/chat-turn/attachments.test.ts` · `src/agent/infra/git/git-execution.test.ts` → `src/agent/app/git-execution.test.ts` · `scan.native-paths.test.ts` → `src/data/app/skill-catalog.native-paths.test.ts` · `src/data/features/history/paged-recovery.integration.test.ts` → `src/data/app/paged-recovery.integration.test.ts`. override 없이 4파일의 `boundaries/dependencies` 위반은 0이다(`eslint --no-inline-config`).
+- `app/eslint.config.mjs` — 0341 override 블록(주석 2줄 포함)을 지웠다. 이 파일에 0341 언급은 더 없다.
+- `app/scripts/vitest-setup.mjs` — `testFile: () => expect.getState().testPath`(79줄 유지), ⑤ 주석을 단일 원천 서술로 고쳤다.
+- `app/scripts/check-ui-thread.mjs` — `ifPresent`(ENOENT·ENOTDIR만 없는 것으로 보고 나머지는 던진다)를 더하고 `walk`·`walkTests`·`checkTestBoundary`가 이를 쓰며 `fs`를 주입받게 했다(기본값은 실제 `fs`라 보호 시험의 `{root, registry}` 호출은 그대로다).
+- `app/scripts/test-boundary-rules.test.mjs` — 사라진 항목 UT 14건을 더해 87 → 101건이고, 이 파일의 prettier 경고는 24 → 0이다.
+
+**로컬 확인** (시간 예산 밖, 최종 트리): `eslint ./src ./scripts`(`--fix` 없음) 오류 0·경고 104(`boundaries` 위반 0) · `npm run typecheck`(node·web·test) 통과 · 전체 vitest 13,902 통과·8 실패(전부 `claude-input.cli.integration.test.ts` — root 환경 기준선) · `node --test "scripts/*.test.mjs"` 1,548/1,548을 연속 3회. `electron-vite build`·smoke는 돌리지 않았다 — 제품 소스가 바뀌지 않았다.
 
 **설계 대비 차이**
 
 | 차이 | 만료 · 공유 · 재진입 · 다른 무효화 (재확인한 AC) |
 |---|---|
-| 표본을 단계 열(`steps`)로 확장(`background-events`·`turn-events`) — 생산은 매퍼·코디네이터 직접 실행 | 표본은 상태 없는 상수라 만료·공유·재진입 해당 없음. 다른 무효화: 매퍼가 `randomUUID`·`Date.now`로 세대·시각을 만들어 생산 시험이 두 값을 고정한다 — 고정이 빠지면 표본과 어긋나 red(AC5·AC6) |
-| `settings` 표본은 "기본 스냅샷 + 사례별 변경 키" 구조 | 스키마 기본값이 바뀌면 노드 생산 시험이 먼저 red(M7)이고 창 시험은 같은 표본을 쓴다 — 두 쪽이 따로 낡지 않는다(AC5·AC6) |
-| 처분표 `move` 대상 4곳이 `boundaries/dependencies`(계층 DAG)와 충돌해 `eslint.config.mjs`에 4파일 한정 `off` override를 두었다 | 만료: 이 4파일 밖에는 적용되지 않고 새 시험은 app 계층에 두라고 주석에 적었다. 다른 무효화: 파일을 옮기면 override가 빗나가 그 파일의 계층 규칙이 되살아나므로 lint가 먼저 red. 규칙 (n)과 무관하다(AC1·AC4) |
-| 새 시험 2건의 이름을 0340 배치 규칙에 맞춰 바꿈(`model-list.contract`·`recovery-receipts.db`) | 재진입: 이름 줄기가 다른 루트의 프로덕션 파일과 같으면 VP-11이 자리를 요구한다 — 바꾼 뒤 VP-11 pass. 제목 대응은 그대로(AC4·AC8·AC10) |
-| `check-test-budgets` `SEMANTIC_DELAYS` 등록(값 `8000`)을 `node/shared/contract-custom-provider.testfixture.ts`로 옮김 | 공유: 시험 코드가 아니라 계약 표본의 데이터 값이다(대기 아님) — 사유를 적었다. 다른 무효화: 값이 바뀌면 등록이 드리프트해 가드가 red(AC7·AC10) |
-| `check-ui-thread.mjs`의 중복 `TEST_SOURCE` 정규식을 지우고 `TEST_FILE`로 일원화 | 동치 변이 원인이었다(두 식이 같은 집합). 지운 뒤 핵심 자리 term 변이 전부 red. 다른 무효화: 시험 파일 판정이 한 식에만 의존해 어긋날 자리가 줄었다(AC1) |
+| 가드 스크립트가 "나열한 뒤 사라진 항목은 없는 것으로" 본다(ΔV1 밖 — 발견 1) | 만료·재진입: 상태 없는 함수라 해당 없음. 공유: `check()` 전체와 IT-01·IT-02·UT가 같은 함수를 쓴다 — 주입 기본값이 실제 `fs`라 호출부는 그대로다. 다른 무효화: 권한 오류 등 ENOENT·ENOTDIR 밖의 오류는 그대로 던진다(UT 4건). 탐침이 잠깐 **보이는** 경우는 IT-02가 `some()` 단언이라 영향이 없다(AC1·AC3) |
+| D-015: 귀속을 `testPath` 하나로 하고 워커 파일 대체를 지웠다(`vitest-setup.mjs:72`) | 만료: vitest 업그레이드로 `testPath` 의미가 바뀌면 M15(귀속 끊김)·ST-01 수집 중 읽기가 red다. 공유: 모든 vitest 프로젝트의 setup이 한 식을 쓴다 — 전체 vitest 13,902 통과로 수집 중 귀속이 유지됨을 확인했다. 재진입 해당 없음. 다른 무효화: `afterEach`·`afterAll` 배출은 M11·M12가 잰다(AC2) |
 
 **발견**
 
 | # | 분류 | 내용 | 처리 |
 |---|---|---|---|
-| 1 | 제품 의도 | **approval-first 라이브 카드의 ExitPlanMode 입력이 승인 전 원본이고 재로드 뒤에만 승인된 입력이다.** 호스트 분리 전에는 `HistoryWriter`가 같은 프로세스에서 `ev.args = resolved.input`로 이벤트를 고쳐 창에도 반영됐지만, 지금은 작성기가 데이터 호스트(사본)에서 돌아 창에 닿지 않는다. 시험은 이 현재 동작을 그대로 단언한다(`planMode.render.test.ts` 주석) | 보고만 — 제품 결정(라이브 입력을 고칠지)·새 handoff 후보 |
-| 2 | 구현 세부 | 처분표 `move` 4대상과 계층 린트의 충돌 → 4파일 한정 override. 설계자가 대상을 app 계층으로 옮기면 override를 지울 수 있다 | 선조치·보고 |
-| 3 | 구현 세부 | 죽은 `vi.mock` 제거 · 런타임 읽기 가드의 6 fs API · 경계 lint가 송신기 수준 시험을 `agent/app`로 밀고 질의 수준 worktree 재오픈 시험을 낳음 · `check-product-naming`은 `git ls-files`와 작업 트리가 어긋나면(지운 파일이 인덱스에 남음) `ENOENT`로 죽는다 — 이름 변경은 스테이징해 둔다 | 선조치 |
-| 4 | 구현 세부 | 처분 때문에 제목과 내용이 어긋난 자리(Bootstrap wiring A/B, 데이터 파일의 continuity 제목)는 인수 시험이 제목을 보므로 유지 | 선조치·보고 |
-| 5 | 범위 밖 | `npm run lint`(`--fix`)가 prettier로 무관한 47파일과 다른 handoff 보호 시험 사본까지 고쳐 쓴다. 되돌렸고(`cmp`로 원본 대조) 커밋하지 않았다. 이번 게이트 뒤에는 `--fix` 없이 `eslint .`만 돌렸다 — HEAD에도 있는 prettier 경고 129건이 남아 있고 오류는 0 | 별도 기록, 멈추지 않음 |
-| 6 | 범위 밖 | `src/agent/app/claude-input.cli.integration.test.ts` 8건 red = root 권한 환경 서명(`--dangerously-skip-permissions` 거부, 베이스라인). `app/AGENTS.md:136`의 `app/chat-turn.continuity` 측정 문구는 낡았으나 이번 범위 밖이라 그대로 둠 | 별도 기록, 멈추지 않음 |
+| 1 | 구현 세부 | **`npm test`의 `node --test scripts/*.test.mjs`가 IT-02 케이스 3에서 연속 4/4 실패했다** — `ENOENT … src/data/__0341_guard_probe_…/after-all.test.ts`. ST-01이 `src/`에 탐침을 만들었다 지우는 동안 IT-02의 `check()`가 트리를 훑다 나열한 파일을 읽지 못했다. 게이트는 pair를 파일별로 돌려 못 잡았고 verify 1회째의 1,534/1,534는 타이밍 덕이었다 | 선조치 — `check-ui-thread.mjs` 내성 + UT 14건. 수정 뒤 3회 연속 1,548/1,548. 항 변이 19개 전부 red |
+| 2 | 설계 환류 | C3 범위 `1-79`는 ST-01 oracle이 잴 수 없는 기존 줄 `:26`(4항)·`:37`(1항)을 포함한다. 직접 변이해 green 5/5였다 — 0294의 격리 홈·`vi.waitFor` 배율 줄로 0341 diff 밖이고 `inRound 0`이라 게이트 의무는 아니다. 또 C2 `1-566`은 `check-ui-thread.mjs`가 15줄 늘어 끝쪽 기존 15줄(규칙 (f)·문서 대조, (n) 아님)이 범위 밖으로 밀렸다 | 보고만 — 설계자가 C3를 `58-79`로 좁히거나 비핵심 등록·C2 범위 갱신을 판단 |
+| 3 | 관측 | `C3 inRound 0` — 이번 라운드 변경 줄 `:72`에서 `??`가 사라져 항 변이가 0이다. D2 닫힘의 근거는 등록 변이 M11~M15 red 5/5와 직접 돌린 `:76-if1`(=M13) red 8/12다 | 기록 |
+| 4 | 관측 | SKIP 4 — 회귀 변이 `TM-check-ui-thread.mjs:179-if1`·`:183-if1`·`:183-if2`·`:184-if1`(`@verify1`)의 대상 원문이 `walkTests` 재작성으로 없어져 "old 원문 없음"이다. 같은 항의 새 코드 변이(`:63`·`:64`·`:198`)는 red다 | 기록 — verify 2회째 게이트에도 같은 SKIP이 보인다 |
+| 5 | 범위 밖 | D3 approval-first 라이브 ExitPlanMode 입력은 INDEX 후보 표로 이관됐다. `npm run lint`(`--fix`)는 무관한 파일까지 고쳐 쓰므로 돌리지 않았다 — 전체 경고는 128 → 104(HEAD에도 있던 prettier 경고) | 별도 기록, 멈추지 않음 |
 
-- 테스트 파일 규칙: 시험·표본 212건(추가 90·수정 70·이름 변경 35·삭제 9·신규 8; `git diff --name-status 6c2c5da7` + 미추적). 시간 예산은 `check-test-budgets`(VP-12 pass), 호스트 격리는 `check-ui-thread` 규칙 (n)(VP-12 pass)과 런타임 읽기 가드(ST-01=VP-02 pass), 풀은 0298 풀 시험(VP-05 pass)에 맞췄다. 이름을 바꾼 DB 시험은 `.db.test.ts` 이름을 유지해 io 풀에 남는다.
-- CI: push 뒤 head의 GitHub Actions(`ci.yml`)로 확인한다 — 이 환경에서는 보이지 않아 로컬 대응(게이트 VP-12 4종·typecheck 3종·`eslint .` 오류 0)을 적었다.
-- 대상 커밋: `(r1 구현 — 검증자 기입)`
+- 테스트 파일 규칙: 이동 4파일은 내용·제목 불변이라 시간 예산·호스트 격리 규칙이 이동 전과 같고 `check-test-budgets`·`check-ui-thread` 규칙 (n)이 VP-12에서 통과했다. UT 파일은 `node:test`라 vitest 풀 분류가 해당 없다(VP-05 통과).
+- CI: push 뒤 head의 GitHub Actions(`ci.yml`)로 확인한다 — 이 환경에서는 보이지 않아 위 「로컬 확인」으로 대응했다.
+- 대상 커밋: `(r2 구현 — 검증자 기입)`
 
 ---
 
