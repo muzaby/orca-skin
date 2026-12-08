@@ -9,29 +9,29 @@ import type {
   GateAuthDefinition,
   LoginFreeDefinition,
   LoginFreePluginAuth
-} from '../../../data/contracts/auth'
-import type { RuntimeToolServer } from '../../../data/adapters/common/runtime-tools'
+} from '../../contracts/auth'
+import type { RuntimeToolServer } from '../../adapters/common/runtime-tools'
 import {
   authToolServerId,
   runtimeApprovalToolNames
-} from '../../adapters/common/runtime-tool-policy'
-import { createAuthRuntime } from '../../../data/features/auth/runtime'
-import { createMemoryGrantPersistence } from '../../../data/features/auth/store'
-import { patSpec } from '../../../data/features/auth/specs/credential'
-import { createGate, selectGateMembers, type Gate } from '../../../data/features/gate'
-import { RuntimeToolRegistry } from '../../../data/features/extensions/common/runtime-tool-registry'
-import { createVault } from '../../../data/infra/vault'
-import { stripCommentsAndStrings } from '../../infra/source-scan'
-import { connectionState } from '../../../data/app/connection-views'
-import { createRuntimeModelAuthChangeHandler } from '../../../data/app/runtime-model-startup'
-import { createHarnessRuntimeConfigService } from '../../../data/features/harnesses/common/runtime-config'
-import type { RuntimeConfigAugmenters } from '../../../data/features/harnesses/common/runtime-config'
-import { prepareHarnessConfig } from '../../../agent/adapters/common/harness-config'
-import type { UsageFetcher } from '../../../data/features/usage/fetcher'
-import { gateRows, harnessRows, pluginRows, usageRows } from '../../../data/app/deployment/connections'
-import { mergeAugmenters, type HarnessConfigApiDeps } from '../../../data/app/deployment/harness-runtime'
-import { createPluginBinding, type PluginBinding, type PluginDeploymentDeps } from '../../../data/app/deployment/plugins'
-import type { UsageDeploymentDeps } from '../../../data/app/deployment/usage-fetcher'
+} from '../../../node/adapters/common/runtime-tool-policy'
+import { createAuthRuntime } from '../../features/auth/runtime'
+import { createMemoryGrantPersistence } from '../../features/auth/store'
+import { patSpec } from '../../features/auth/specs/credential'
+import { createGate, selectGateMembers, type Gate } from '../../features/gate'
+import { RuntimeToolRegistry } from '../../features/extensions/common/runtime-tool-registry'
+import { createVault } from '../../infra/vault'
+import { stripCommentsAndStrings } from '../../../node/infra/source-scan'
+import { connectionState } from '../connection-views'
+import { createRuntimeModelAuthChangeHandler } from '../runtime-model-startup'
+import { createHarnessRuntimeConfigService } from '../../features/harnesses/common/runtime-config'
+import type { RuntimeConfigAugmenters } from '../../features/harnesses/common/runtime-config'
+import { DEPLOYMENT_SAMPLE as SAMPLE } from '../../../node/shared/contract-deployment.testfixture'
+import type { UsageFetcher } from '../../features/usage/fetcher'
+import { gateRows, harnessRows, pluginRows, usageRows } from './connections'
+import { mergeAugmenters, type HarnessConfigApiDeps } from './harness-runtime'
+import { createPluginBinding, type PluginBinding, type PluginDeploymentDeps } from './plugins'
+import type { UsageDeploymentDeps } from './usage-fetcher'
 
 // 가이드 §4 로그인 프리 레시피와 같은 타입·조립·요청 경로다.
 const PUBLIC_API_PLUGIN = {
@@ -505,9 +505,9 @@ describe('로그인 프리 config API — HarnessConfigApiDeps 만으로 조립 
     const before = d.changes.length
 
     const config = await resolveFor(d)
-    const prepared = prepareHarnessConfig({ config, baseEnv: () => ({ PATH: '/usr/bin' }) })
 
-    expect(prepared.env?.CORP_LLM_CONFIG).toBe('result')
+    // 이 구성으로 에이전트가 spawn env 를 만드는 쪽은 `harness-config.login-free.test.ts` 가 같은 표본으로 본다.
+    expect(config).toEqual(SAMPLE.loginFreeConfigApi.config)
     expect(d.fetchImpl.mock.calls.at(-1)?.[0]).toBe('https://llm-config.example.corp/v1/config')
     expect(d.requestHeaders.at(-1)?.has('authorization')).toBe(false)
     expectLoginFreeUntouched(d, CONFIG_API.id, before)
@@ -602,7 +602,7 @@ describe('Bootstrap 로그인 프리 선언 배선 (AC16)', () => {
   const argument = /\bloginFreeDefinitions\s*:\s*LOGIN_FREE_DEFINITIONS\b/
   it('실제 createAuthRuntime 호출마다 production LOGIN_FREE_DEFINITIONS를 넘긴다', () => {
     const calls = runtimeArgs(
-      readFileSync(join(__dirname, '..', '..', '..', 'data', 'app', 'data-host', 'bootstrap.ts'), 'utf8')
+      readFileSync(join(__dirname, '..', 'data-host', 'bootstrap.ts'), 'utf8')
     )
     expect(calls.length).toBeGreaterThan(0)
     for (const call of calls) expect(call).toMatch(argument)
@@ -618,7 +618,7 @@ describe('Bootstrap 로그인 프리 선언 배선 (AC16)', () => {
       'createAuthRuntime({ other: { loginFreeDefinitions: LOGIN_FREE_DEFINITIONS } })',
       'createAuthRuntime({ /* loginFreeDefinitions: LOGIN_FREE_DEFINITIONS */ })',
       "createAuthRuntime({ label: 'loginFreeDefinitions: LOGIN_FREE_DEFINITIONS' })",
-      "import { LOGIN_FREE_DEFINITIONS } from './auth-definitions'"
+      "import { LOGIN_FREE_DEFINITIONS } from '../../../node/app/deployment/auth-definitions'"
     ]) {
       expect(runtimeArgs(source).some((call) => argument.test(call))).toBe(false)
     }
