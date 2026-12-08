@@ -8,22 +8,20 @@ import { CHANNELS } from '../../../../shared/ipc'
 import type { ProviderMessageBatch } from '../../../../node/adapters/common/types'
 import { openCodeDiscovery } from '../../../../node/adapters/opencode/v1/discovery-cache'
 import { managedMcpAlias } from '../../../adapters/opencode/v1/managed-mcp'
-import type { PluginAuth } from '../../../../data/contracts/auth'
 import type { GovernedLiveTurn } from '../../../../node/contracts/ports'
-import { McpStore } from '../../../../data/features/extensions/common/mcp/store'
 import { setRootLogger } from '../../../../node/infra/log/registry'
-import type { SettingsStore } from '../../../../data/infra/settings-store'
 import { createComposerPreparation } from '../../composer-preparation'
 import type { AgentContext, RouterContext } from '../../context'
-import { createPluginBinding } from '../../../../data/app/deployment/plugins'
 import { extensionControl } from '../../extension-control'
 import { registerExtensionCatalogHandlers } from '../../handlers/extension-catalog'
-import { registerMcpHandlers } from '../../../../data/app/handlers/mcp'
-import { createManagedMcp } from '../../../../data/app/managed-mcp'
+import { handlePlain } from '../../../../node/infra/ipc/handle'
+import {
+  fakeManagedMcp,
+  type FakeManagedMcp
+} from '../../../adapters/opencode/v1/managed-mcp.testfixture'
 import { retentionTransport } from '../../../../node/app/opencode-retention.testfixture'
 import { OpenCodeMcpReconcile } from './mcp-reconcile'
 import { OpenCodeWarmup } from './warmup'
-import { memorySecrets } from '../../../../data/infra/config/memory-secrets.testfixture'
 import { invokeChannel } from '../../../../node/infra/ipc/test-transport.testfixture'
 const boundary = vi.hoisted(() => ({
   root: ''
@@ -32,16 +30,6 @@ vi.mock('../../../../node/infra/config/paths', async (original) => ({
   ...(await original<typeof import('../../../../node/infra/config/paths')>()),
   ooConfigDir: () => boundary.root,
   mcpJsonPath: () => `${boundary.root}/mcp.json`
-}))
-vi.mock('../../../../data/infra/config/secret-store', () => ({
-  SecretStore: class {
-    get(): undefined {
-      return undefined
-    }
-    has(): boolean {
-      return false
-    }
-  }
 }))
 vi.mock('../../../../node/infra/config/oo-config', () => ({
   appEnv: () => ({}),
@@ -59,12 +47,9 @@ vi.mock('../registry', async (original) => {
 })
 
 let f: ReturnType<typeof retentionTransport>,
-  managed: ReturnType<typeof createManagedMcp>,
+  managed: FakeManagedMcp,
   reconcile: OpenCodeMcpReconcile
-let preparation: ReturnType<typeof createComposerPreparation>,
-  mcp: McpStore,
-  cwd: string,
-  peerCwd: string
+let preparation: ReturnType<typeof createComposerPreparation>, cwd: string, peerCwd: string
 let activity: ChatActivitySnapshot, saveFails: boolean
 const alias = managedMcpAlias('user', 'user')
 const call = (channel: string, payload: unknown): Promise<unknown> =>
@@ -110,28 +95,11 @@ beforeEach(async () => {
       return (settings = { ...settings, ...patch })
     }
   }
-  mcp = new McpStore(store as unknown as SettingsStore, memorySecrets())
-  await mcp.add({ name: 'user', transport: 'stdio', command: 'fixture-user', enabled: false })
-  const plugin = createPluginBinding({
-    auth: {
-      authId: 'builtin',
-      snapshot: () => ({ status: 'valid', credentialRevision: 11 })
-    } as PluginAuth,
-    server: {
-      descriptor: {
-        id: 'builtin-server',
-        connectorId: 'builtin',
-        executionScope: 'application',
-        tools: []
-      },
-      implementations: []
-    },
-    registry: {
-      add: () => {},
-      remove: () => {}
-    }
+  // 데이터 호스트의 MCP 저장소·관리 소스 자리 — 저장된 사용자 서버 하나(꺼짐)와 애플리케이션 플러그인 하나.
+  managed = fakeManagedMcp({
+    definitions: { user: { command: 'fixture-user' } },
+    desired: { user: false }
   })
-  managed = createManagedMcp(mcp, [plugin])
   const control = extensionControl({
     get: () => settings.nativeExtensionChoices,
     setChoice: (backend, key, value) => {
@@ -141,14 +109,7 @@ beforeEach(async () => {
       })
     }
   })
-  f = retentionTransport(
-    {
-      snapshot: managed.source.snapshot,
-      peek: managed.source.peek,
-      acquire: (snapshot) => managed.mcpBridge.acquire(snapshot)
-    },
-    control
-  )
+  f = retentionTransport(managed.runtime, control)
   activity = {
     type: 'chat.activity',
     sessionId: 'peer',
@@ -192,7 +153,7 @@ beforeEach(async () => {
       })
     },
     runtimeModelCatalog: { merge: (value: unknown) => value, isReadOnly: () => false },
-    mcp
+    mcp: { resolver: () => () => undefined }
   } as unknown as RouterContext
   preparation = createComposerPreparation(withFakeData(ctx) as unknown as AgentContext)
   managed.source.subscribe((_revision, kind) => {
@@ -201,11 +162,13 @@ beforeEach(async () => {
       preparation.service.invalidate()
     } else reconcile.changed()
   })
-  registerMcpHandlers({
-    mcp,
-    deployExtensions: async () => {
-      managed.source.refresh()
-    }
+  // 데이터 호스트의 MCP 갱신 핸들러 자리 — 저장(실패할 수 있다)한 뒤 배포(관리 소스 갱신)한다. 그 핸들러·저장소
+  // 자체는 데이터 쪽 시험(`managed-mcp.test.ts`)이 본다.
+  handlePlain(CHANNELS.mcpUpdate, async (raw) => {
+    const request = raw as { id: string; enabled: boolean }
+    if (saveFails) throw new Error('save failed')
+    managed.select(request.id, request.enabled)
+    managed.source.refresh()
   })
   registerExtensionCatalogHandlers(control, () => reconcile.changed())
 })
@@ -213,7 +176,6 @@ afterEach(async () => {
   reconcile?.close()
   preparation?.close()
   f?.adapter.close()
-  await managed?.mcpBridge.close()
   setRootLogger(null)
   openCodeDiscovery.invalidate()
   vi.unstubAllEnvs()
