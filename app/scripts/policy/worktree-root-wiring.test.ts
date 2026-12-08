@@ -13,9 +13,9 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { sourceFiles, stripCommentsAndStrings, toPosix } from '../../node/infra/source-scan'
+import { sourceFiles, stripCommentsAndStrings, toPosix } from '../../src/node/infra/source-scan'
 
-const SRC_ROOT = fileURLToPath(new URL('../..', import.meta.url))
+const SRC_ROOT = fileURLToPath(new URL('../../src', import.meta.url))
 const NODE_ROOTS = ['main', 'agent', 'data', 'node'].map((dir) => join(SRC_ROOT, dir))
 
 // `(?:function\s+)?` 로 정의를 함께 잡은 뒤 걸러낸다 — 정의 파일을 경로로 면제하면 두 번째

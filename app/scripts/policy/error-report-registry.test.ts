@@ -9,7 +9,7 @@ import {
   sourceTree,
   enclosingFunction,
   logs
-} from '../shared/error-report-scan.testlib'
+} from '../../src/shared/error-report-scan.testlib'
 const sites = [
   {
     id: 'M1',
@@ -173,7 +173,7 @@ const sites = [
     method: 'reportError'
   }
 ]
-const srcRoot = fileURLToPath(new URL('../', import.meta.url))
+const srcRoot = fileURLToPath(new URL('../../src', import.meta.url))
 const NODE_ROOTS = ['main', 'agent', 'data', 'node'].map((dir) => join(srcRoot, dir))
 const read = (file: string): string => {
   const match = NODE_ROOTS.map((dir) => join(dir, file)).find((path) => existsSync(path))
@@ -222,7 +222,10 @@ function publishingFiles(extra?: [string, string]): string[] {
       .map((file) => ({ dir, file }))
   )
   const result = files
-    .filter(({ dir, file }) => calls(sourceTree(readFileSync(join(dir, file), 'utf8')), 'publishErrorReport').length > 0)
+    .filter(
+      ({ dir, file }) =>
+        calls(sourceTree(readFileSync(join(dir, file), 'utf8')), 'publishErrorReport').length > 0
+    )
     .map(({ file }) => file)
   if (extra && calls(sourceTree(extra[1]), 'publishErrorReport').length) result.push(extra[0])
   return result.sort()

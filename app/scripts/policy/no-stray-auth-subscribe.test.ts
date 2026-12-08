@@ -2,9 +2,13 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { scanOffenders, sourceFiles, stripCommentsAndStrings } from '../infra/source-scan'
+import {
+  scanOffenders,
+  sourceFiles,
+  stripCommentsAndStrings
+} from '../../src/node/infra/source-scan'
 
-const SRC_ROOT = join(__dirname, '..', '..')
+const SRC_ROOT = join(__dirname, '..', '..', 'src')
 const MAIN_ROOT: readonly string[] = ['main', 'agent', 'data', 'node'].map((dir) =>
   join(SRC_ROOT, dir)
 )

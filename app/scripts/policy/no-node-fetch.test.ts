@@ -11,9 +11,9 @@
 
 import { describe, expect, it } from 'vitest'
 import { join } from 'node:path'
-import { scanOffenders, stripCommentsAndStrings } from '../source-scan'
+import { scanOffenders, stripCommentsAndStrings } from '../../src/node/infra/source-scan'
 
-const SRC_ROOT = join(__dirname, '..', '..', '..')
+const SRC_ROOT = join(__dirname, '..', '..', 'src')
 const NODE_ROOTS = ['main', 'agent', 'data', 'node'].map((dir) => join(SRC_ROOT, dir))
 
 // 전송 구현을 소유하는 유일한 파일. 여기서만 electron `net` 을 문다.
