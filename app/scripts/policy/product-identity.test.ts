@@ -13,7 +13,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, posix, sep } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { APP_USER_MODEL_ID, PRODUCT_DISPLAY_NAME, PRODUCT_SLUG } from '../shared/product'
+import { APP_USER_MODEL_ID, PRODUCT_DISPLAY_NAME, PRODUCT_SLUG } from '../../src/shared/product'
 
 // vitest cwd = `app/`.
 const APP_ROOT = process.cwd()

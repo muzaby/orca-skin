@@ -8,27 +8,27 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import type { OoMcpConfig } from '../../node/adapters/common/mcp-config'
-import type { ProviderMessageBatch } from '../../node/adapters/common/types'
-import type { TurnRequest } from '../../agent/adapters/common/turn'
-import { managedMcpAlias } from '../../agent/adapters/opencode/v1/managed-mcp'
-import { OpenCodeAdapter } from '../../agent/adapters/opencode/v1/adapter'
+import type { OoMcpConfig } from '../../src/node/adapters/common/mcp-config'
+import type { ProviderMessageBatch } from '../../src/node/adapters/common/types'
+import type { TurnRequest } from '../../src/agent/adapters/common/turn'
+import { managedMcpAlias } from '../../src/agent/adapters/opencode/v1/managed-mcp'
+import { OpenCodeAdapter } from '../../src/agent/adapters/opencode/v1/adapter'
 import {
   OpenCodeServerPool,
   resolveOpenCodeExecutable
-} from '../../agent/adapters/opencode/v1/server'
-import type { PluginAuth } from '../contracts/auth'
-import { confluenceTools } from '../features/plugins/confluence/tools'
-import { jiraTools } from '../features/plugins/jira/tools'
-import { mailTools } from '../features/plugins/mail/tools'
-import { createPluginBinding } from './deployment/plugins'
-import { createManagedMcp } from './managed-mcp'
-import { sharedMcpResponses } from '../../agent/app/managed-mcp-concurrency.testfixture'
-import { scaleMs, scaledBudget } from '../../../scripts/test-time.mjs'
+} from '../../src/agent/adapters/opencode/v1/server'
+import type { PluginAuth } from '../../src/data/contracts/auth'
+import { confluenceTools } from '../../src/data/features/plugins/confluence/tools'
+import { jiraTools } from '../../src/data/features/plugins/jira/tools'
+import { mailTools } from '../../src/data/features/plugins/mail/tools'
+import { createPluginBinding } from '../../src/data/app/deployment/plugins'
+import { createManagedMcp } from '../../src/data/app/managed-mcp'
+import { sharedMcpResponses } from '../../src/agent/app/managed-mcp-concurrency.testfixture'
+import { scaleMs, scaledBudget } from '../test-time.mjs'
 
 vi.setConfig(scaledBudget({ testTimeout: 180_000, hookTimeout: 30_000 }))
 const fixtureData = vi.hoisted(() => ({ root: '' }))
-vi.mock('../infra/config/user-data-path', () => ({ userDataPath: async () => fixtureData.root }))
+vi.mock('../../src/data/infra/config/user-data-path', () => ({ userDataPath: async () => fixtureData.root }))
 let executable: string | undefined
 try {
   executable = resolveOpenCodeExecutable()
