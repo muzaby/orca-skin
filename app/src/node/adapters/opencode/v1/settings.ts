@@ -3,7 +3,10 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { AgentModelView, EngineUserSettingsResult } from '../../../../shared/ipc'
 import { isRecord } from '../../../../shared/obj'
-import type { HarnessRuntimeConfig, HarnessSettingsLoader } from '../../../../agent/adapters/common/harness-config'
+import type {
+  HarnessRuntimeConfig,
+  HarnessSettingsLoader
+} from '../../../../agent/adapters/common/harness-config'
 import { enabledVariantNames } from './model-variants'
 
 // 전역 설정의 원문만 읽는다. 파싱/저장은 엔진 모달의 기존 편집 흐름이 담당한다.
