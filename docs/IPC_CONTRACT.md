@@ -668,7 +668,7 @@ Work에는 Main이 `{ type: 'response.boundary', sessionId, boundary }`를 발�
 
 채널을 추가·변경할 때 다음 순서를 따른다:
 
-1. `app/src/shared/ipc.ts` — 채널 상수 + 타입 정의 추가/변경. **`app/src/shared/channel-owner.ts` 에 처리 프로세스(`shell`·`agent`·`data`)를 함께 적는다** — 빠지면 typecheck 가 실패하고, 표와 실제 등록이 어긋나면 `app/channel-registration.test.ts` 가 실패한다. `NormalizedEvent`/`AppMessagePart` 필드 변경도 이 단계에 포함
+1. `app/src/shared/ipc.ts` — 채널 상수 + 타입 정의 추가/변경. **`app/src/shared/channel-owner.ts` 에 처리 프로세스(`shell`·`agent`·`data`)를 함께 적는다** — 빠지면 typecheck 가 실패하고, 표와 실제 등록이 어긋나면 `app/scripts/policy/channel-registration.test.ts` 가 실패한다. `NormalizedEvent`/`AppMessagePart` 필드 변경도 이 단계에 포함
 2. `app/src/node/shared/protocol.ts` — zod 스키마 추가 (요청 검증 필요 시)
 3. `app/src/main/app/handlers/<domain>.ts`(또는 chat 계열이면 `app/chat-turn/`) — `handle(channel, schema, invalid, fn)` 또는 `handlePlain` 으로 등록(실패 정책 명시). 새 도메인이면 파일 신설 후 그 채널을 맡는 호스트 조립(`app/{data-host,agent-host}/bootstrap.ts`)의 `register()` 에서 호출
 4. `app/src/renderer/src/shared/api/transport/oo.ts` — `window.oo.<domain>.<action>` 노출 추가(전송은 채널 소유 표가 고른다 — preload 다리는 바꾸지 않는다, 0324 D-058)

@@ -81,7 +81,7 @@ export declare function installIoGitGuard(input: {
 }): IoGitGuardState
 export declare const SOURCE_READ_GUARD: unique symbol
 export declare function installSourceReadGuard(input: {
-  fs: Record<string | symbol, any>
+  fs: Record<string | symbol, unknown>
   sync?: () => void
   testFile: () => string | undefined
   judge: (testFile: string, target: string) => string | null

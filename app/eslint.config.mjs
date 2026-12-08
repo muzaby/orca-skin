@@ -245,6 +245,17 @@ export default defineConfig(
       ]
     }
   },
+  // 0341 — 처분표가 정한 자리로 옮긴 시험 4건은 그 계층이 production 에서는 가져오지 못하는 구현을 같은 파일에서 함께 구동한다(원래 제목이 한 파일에 남아야 한다).
+  // 시험 경계 규칙 (n)(`scripts/check-ui-thread.mjs`)은 이 파일들을 그대로 판정한다 — 여기서는 계층 방향만 푼다. 새 시험은 이 목록에 더하지 않고 app 계층에 둔다.
+  {
+    files: [
+      'src/agent/adapters/claude/adapter.attachments.test.ts',
+      'src/agent/infra/git/git-execution.test.ts',
+      'src/data/features/extensions/common/skills/scan.native-paths.test.ts',
+      'src/data/features/history/paged-recovery.integration.test.ts'
+    ],
+    rules: { 'boundaries/dependencies': 'off' }
+  },
   // 호스트 프로그램 실행은 Git runner, Plugin 구현, 소유 로컬 OpenCode 서버로 한정한다.
   {
     files: ['src/{main,agent,data,node}/**/*.ts'],

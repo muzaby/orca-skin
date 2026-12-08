@@ -103,7 +103,7 @@ id 를 `bind`·게이트·MCP `${BINDING:<id>}`에 넣지 않는다(`bind(로그
 `gateRows()`·`pluginRows()` 를 조각으로 노출하므로, 배포는 그 사이에 `{category:'harness', …}`·
 `{category:'usage', …}` 를 직접 끼워 넣는다(§3·§5-b 예제).
 
-동작 확인의 살아 있는 예제는 `app/deployment/deployment-wiring.test.ts` 다 — 비어 있지 않은 가상
+동작 확인의 살아 있는 예제는 `app/src/data/app/deployment/deployment-wiring.test.ts` 다 — 비어 있지 않은 가상
 배포 4종으로 Bootstrap→Plugin/Harness/Usage/카탈로그를 끝까지 태운다. 새 배포를 짜기 전에 이
 파일을 먼저 읽으면 각 factory 가 실제로 무엇을 받아 무엇을 돌려주는지 한눈에 보인다.
 
@@ -473,7 +473,7 @@ subprocess env가 아니라 runtime catalog에 전달된다.
 | 5 | 그 Auth 가 바뀌면 무효화할 key 를 `AUTH_INVALIDATED_HARNESS_KEYS` 에 적는다 | 같은 파일. 안 적으면 재인증 뒤에도 옛 token 이 warm cache 로 남는다 |
 | 6 | **카탈로그 row 를 추가한다** — `{category:'harness', auth, harnessModelProviderKey}`. 필요하면 `catalog` presentation input도 함께 넣는다 | `app/deployment/connections.ts`의 `harnessRows()`. **안 하면 연결 탭에 행이 없어 인증 자체가 불가능하다** |
 | 6-a | 모델 API 응답을 `availableModels`(필요하면 모델별 `modelDetails` 이름·variant)에 넣고 `{authId,key,harnessId,modelProviderId}` contribution을 선언한다. `harnessId`가 `opencode`면 `provider/model` 형식만 카드에 오른다. 로그인 프리 연결 결과로 채우는 경우는 [§4 연결 레시피](#로그인-프리-연결-레시피--호스트-opencode-모델) | Auth 확인·연결 1회당 1회 fetch·프로세스 cache. 새 세션/턴 fetch 금지; 설정 배포로 cache가 무효화되면 자동 항목도 미노출 |
-| 7 | `npm run typecheck` → `./node_modules/.bin/vitest run src/data/features/harnesses src/agent/features/harnesses src/node/features/harnesses src/data/features/auth src/data/app/deployment src/node/app/deployment` | 형상·cache·fence·배선 회귀 |
+| 7 | `npm run typecheck` → `./node_modules/.bin/vitest run src/data/features/harnesses src/agent/features/harnesses src/node/features/harnesses src/data/features/auth src/data/app/deployment src/agent/adapters/common/harness-config` | 형상·cache·fence·배선 회귀 |
 | 8 | 실기: 연결 탭에서 인증 → 새 채팅 전송 → 게이트웨이 로그에 요청이 도달하는지 | 사람 실기 |
 
 ```ts
@@ -702,7 +702,7 @@ augmenter 는 **key 별 등록**이라 운영자가 `sources/settings/` 에 나�
 |---|---|---|
 | 1 | `SPAWN_ENV_INJECTOR` 에 함수를 채운다 | `app/deployment/spawn-env.ts` — 이 파일 하나뿐이다 |
 | 2 | 전역값과 좁힌 값을 함수 안에서 가른다 | `target.resolved`·`target.harnessId`·`target.modelProviderId`·`target.key` |
-| 3 | `npm run typecheck` → `./node_modules/.bin/vitest run src/agent/adapters/common/harness-config.test.ts src/data/app/deployment src/node/app/deployment` | 순서·배선·형상 회귀 |
+| 3 | `npm run typecheck` → `./node_modules/.bin/vitest run src/agent/adapters/common/harness-config.test.ts src/data/app/deployment src/agent/adapters/common/harness-config.deployment.test.ts` | 순서·배선·형상 회귀 |
 | 4 | 실기: 새 채팅 전송 → 사내 프록시 로그에 subprocess 요청이 도달하는지 | 사람 실기 |
 
 ```ts
@@ -737,7 +737,7 @@ export const SPAWN_ENV_INJECTOR: SpawnEnvInjector | undefined = ({ target, hostE
 - **동기·순수다.** `AbortSignal`·`Promise`·`AuthBinder`·`AuthSecretReader` 를 받지 않는다. 원격
   왕복이 필요하면 그것은 augmenter 의 일이다.
 
-위 예제는 `app/src/node/app/deployment/deployment-wiring.test.ts` 가 실제 타입에 그대로 대입해
+위 예제는 `app/src/data/app/deployment/deployment-wiring.test.ts` 가 실제 타입에 그대로 대입해
 컴파일한다 — 여기서 예제를 고치면 그 테스트도 함께 고친다.
 
 ---
@@ -776,7 +776,7 @@ Confluence·Jira·Mail factory는 application 범위를 선언하므로 같은 b
 | 3 | 인증 방식을 선언한다(대개 `patSpec` 1종 — 길이 1이면 GUI 선택 단계가 생략된다) | 같은 파일 |
 | 4 | **`probe` 를 선언한다** (§1.4-b). 없으면 값 입력만으로 "연결됨" 이 되고 회수된 PAT 를 못 걸러낸다 | 같은 파일 |
 | 5 | `createPluginBindings()` 에서 tool server 를 **한 번** 만들고 binding 을 돌려준다 | `app/deployment/plugins.ts` |
-| 6 | `npm run typecheck` → `./node_modules/.bin/vitest run src/data/features/plugins src/data/app/deployment src/node/app/deployment` | |
+| 6 | `npm run typecheck` → `./node_modules/.bin/vitest run src/data/features/plugins src/data/app/deployment src/agent/adapters/common/harness-config` | |
 | 7 | 실기: 연결 탭에서 인증 → 상세 패널의 **식별자·노출 도구**가 선언과 같은지 → **새 채팅**에서 도구가 보이는지(등록은 다음 spawn 부터 반영된다). Composer에서 `@<provider id>`를 입력하면 해당 내장 Plugin이 Plugin 그룹에 나타나는지도 확인한다 | 사람 실기 |
 
 ```ts
@@ -841,7 +841,7 @@ Claude에서는 `status`가 `valid`인 binding이 Composer `@` 후보가 되고,
 | 선언 | `LoginFreeDefinition`을 만들고 별도 `LOGIN_FREE_DEFINITIONS`에 담는다. `AUTH_DEFINITIONS`·`GATE_AUTH_DEFINITIONS`에는 넣지 않는다 | id를 자격증명 대상·다른 로그인 프리 대상과 겹치지 않는 케밥 소문자로 정한다 |
 | 도구 | `LoginFreePluginAuth`를 받는 서버를 만든다. HTTP를 사용하면 bare origin을 선언하고 `request()`에 상대 path와 응답 상한을 넘긴다 | 앱이 로컬 키를 관리하게 만들거나 `withCredential`을 요구하지 않는다 |
 | 조립 | `bindLoginFreePlugin(선언.id)`와 같은 `createPluginBinding`을 사용한다. 서버는 부팅에서 만들고 재사용한다 | `PluginDeploymentDeps`의 기존 auth·registry·logger만 사용하고 Bootstrap을 수정하지 않는다 |
-| 검증 | `npm run typecheck`와 `./node_modules/.bin/vitest run src/data/features/auth src/data/app/deployment src/node/app/deployment`를 실행한다 | 같은 예제를 컴파일하는 `app/src/node/app/deployment/login-free-deployment.test.ts`를 함께 갱신한다 |
+| 검증 | `npm run typecheck`와 `./node_modules/.bin/vitest run src/data/features/auth src/data/app/deployment src/agent/adapters/common/harness-config.login-free.test.ts`를 실행한다 | 같은 예제를 컴파일하는 `app/src/data/app/deployment/login-free-deployment.test.ts`를 함께 갱신한다 |
 | 실기 | 앱 인증 전후에 새 채팅에서 도구를 확인하고 연결 탭 목록·상세와 Composer `@public-api`를 확인한다 | `기본 제공`·`연결됨`, 인증 액션 부재, 항상 활성인 도구를 확인한다. origin 생략 배포도 만들어 주소 행이 없는지 본다 |
 
 ```ts
@@ -918,7 +918,7 @@ API(§3-c config API 방식)를 붙일 때 쓴다. 두 factory 의 `deps.auth`(`
 | 조립 | `createUsageFetcher`·`createConfigApiAugmenters` 안에서 `deps.auth.bindLoginFreePlugin(선언.id)`로 포트를 받는다 | `deps.auth.bind(로그인 프리 id)`는 요청이 `unknown_auth`로 거부된다 |
 | 실패 | 401/403·네트워크 실패는 **상태를 바꾸지 않는다** — 재인증 회복 경로가 없다. 배포 매퍼가 `throw`로 낸다 | 카탈로그 행은 `연결됨`으로 남는다. 부분 snapshot·부분 env를 만들지 않는다 |
 | 행 | 카탈로그에 띄우려면 `usageRows([{auth: deps.auth.bindLoginFreePlugin(id)}])`·`harnessRows([...])`를 더한다 | `기본 제공`·`연결됨`, 인증 액션 없음 |
-| 검증 | `npm run typecheck`와 `./node_modules/.bin/vitest run src/data/app/deployment src/node/app/deployment` | 같은 예제를 `app/src/node/app/deployment/login-free-deployment.test.ts`가 컴파일·실행한다 |
+| 검증 | `npm run typecheck`와 `./node_modules/.bin/vitest run src/data/app/deployment src/agent/adapters/common/harness-config.login-free.test.ts` | 같은 예제를 `app/src/data/app/deployment/login-free-deployment.test.ts`가 컴파일·실행한다 |
 
 ```ts
 // app/deployment/auth-definitions.ts
@@ -995,7 +995,7 @@ export function createConfigApiAugmenters(deps: HarnessConfigApiDeps): RuntimeCo
 | 카탈로그 | `RUNTIME_MODEL_CONTRIBUTIONS`에 `{authId: 선언.id, key, harnessId:'opencode', modelProviderId}`를 더한다 | key는 settings 디렉터리와 겹치지 않는 새 key |
 | 보강 | `createConfigApiAugmenters`가 그 key에 `deps.auth.connectionValue(id)` → `listedModelsOf` → `runtimeModelsFromListing`을 돌려준다 | 결과가 없으면 throw — 부분 카드를 만들지 않는다 |
 | 행 | `createConnectionSources`에 `harnessRows([{auth: deps.auth.bindLoginFreePlugin(id), harnessModelProviderKey: key, catalog}])`를 더한다 | 안 하면 연결 버튼이 보이지 않는다 |
-| 검증 | `npm run typecheck`와 `./node_modules/.bin/vitest run src/data/app/deployment src/node/app/deployment src/data/features/auth` | 같은 예제를 `app/src/node/app/deployment/opencode-connection-deployment.test.ts`가 컴파일·실행한다 |
+| 검증 | `npm run typecheck`와 `./node_modules/.bin/vitest run src/data/app/deployment src/agent/app/opencode-connection-deployment.test.ts src/data/features/auth` | 같은 예제를 `app/src/agent/app/opencode-connection-deployment.test.ts`가 컴파일·실행한다 |
 | 실기 | 플러그인 탭 `연결` → 초록 `연결됨` → 엔진&모델 카드 → 새 채팅 턴. 미설치·잘못된 provider → 빨강 `연결 실패`와 사유. 재시작 → `확인 중…` → 결과 | 연결 해제 버튼은 없다. 결과는 디스크에 남지 않는다 |
 
 ```ts
@@ -1564,7 +1564,7 @@ export function createUsageFetcher(deps: UsageDeploymentDeps): UsageFetcher | un
 > **1번이 배포자가 가장 많이 걸리는 곳이다.** `probe` 없는 정의를 `GATE_AUTH_DEFINITIONS` 에 담으면
 > 여기서 막힌다(§1.3·§2). 런타임까지 가지 않는다.
 >
-> **3번의 예외 — 환경 기인 실패를 자기 실수로 오인하지 마라.** `src/node/app/chat-turn.continuity.test.ts`
+> **3번의 예외 — 환경 기인 실패를 자기 실수로 오인하지 마라.** `src/data/features/orchestration/fork.continuity.test.ts`
 > 는 DB(better-sqlite3 네이티브 바인딩)와 electron 을 실제로 로드한다. egress 가 막혀 electron 바이너리·
 > 네이티브 rebuild 가 안 된 환경에서는 이 **한 파일만** 빨갛고 나머지는 전부 통과한다
 > (실측 2026-08-18: 41파일 중 40 통과 · 506 케이스 전부 통과, 실패 1건은 `Electron failed to install
@@ -1576,7 +1576,7 @@ export function createUsageFetcher(deps: UsageDeploymentDeps): UsageFetcher | un
 
 | 무엇을 고쳤나 | 함께 읽는 테스트 |
 |---|---|
-| 선언 자체 (`auth-definitions.ts`) | `features/auth/registry.test.ts`(중복 id·bare origin) · `app/deployment/deployment-wiring.test.ts`(부팅→소비까지 끝까지) |
+| 선언 자체 (`auth-definitions.ts`) | `features/auth/registry.test.ts`(중복 id·bare origin) · `data/app/deployment/deployment-wiring.test.ts`(부팅→소비까지 끝까지) |
 | 게이트 (`gate-auth.ts`) | `features/gate/gate.test.ts`(진리표·fail-closed) · `app/handlers/providers.test.ts` |
 | 로그인 방식·probe | `features/auth/login.test.ts` · `oauth.test.ts` · `policy.test.ts` · `runtime.test.ts` · `browser-session/runner.test.ts` |
 | grant 저장·만료·vault 키 | `features/auth/store.test.ts` · `store-parse.test.ts` · `store-vault-keys.test.ts` |
