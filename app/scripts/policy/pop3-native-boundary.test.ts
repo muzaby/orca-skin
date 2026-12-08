@@ -3,9 +3,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join, relative } from 'node:path'
 import { tmpdir } from 'node:os'
 import ts from 'typescript'
-import { sourceFiles, toPosix } from '../../../../../node/infra/source-scan'
+import { sourceFiles, toPosix } from '../../src/node/infra/source-scan'
 
-const SRC_ROOT = join(__dirname, '..', '..', '..', '..', '..')
+const SRC_ROOT = join(__dirname, '..', '..', 'src')
 const NODE_ROOTS = ['main', 'agent', 'data', 'node'].map((dir) => join(SRC_ROOT, dir))
 const ALLOWED = 'infra/net/pop3-socket.ts'
 const PORT_ALLOCATOR = 'infra/net/loopback-port.ts'

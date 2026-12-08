@@ -3,12 +3,12 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, it, vi } from 'vitest'
 import ts from 'typescript'
-import { scaledBudget } from '../../../scripts/test-time.mjs'
+import { scaledBudget } from '../test-time.mjs'
 
 vi.setConfig(scaledBudget({ testTimeout: 60_000 }))
 it('matches deployment recipes and secret boundaries', () => {
   const guide = readFileSync(
-    new URL('../../../../docs/guides/closed-network-extensions.md', import.meta.url),
+    new URL('../../../docs/guides/closed-network-extensions.md', import.meta.url),
     'utf8'
   )
   const blocks = [...guide.matchAll(/```ts\r?\n([\s\S]*?)```/g)]
@@ -19,6 +19,7 @@ it('matches deployment recipes and secret boundaries', () => {
     dirname(fileURLToPath(import.meta.url)),
     '..',
     '..',
+    'src',
     'data',
     'app',
     'deployment',

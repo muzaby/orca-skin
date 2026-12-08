@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { CHANNEL_OWNER, type ChannelOwner } from '../../shared/channel-owner'
+import { CHANNEL_OWNER, type ChannelOwner } from '../../src/shared/channel-owner'
 
 // 채널 소유 표 ↔ 실제 등록 프로세스 (0324 EP-8′ · AC24′).
 //
@@ -9,7 +9,7 @@ import { CHANNEL_OWNER, type ChannelOwner } from '../../shared/channel-owner'
 // 그 파일이 어느 프로세스 진입점의 값 import 그래프에 드는지로 "실제 등록 프로세스"를 정한다. 표가 가리킨
 // 프로세스와 다르거나, 두 프로세스에 걸치거나, 어디서도 등록하지 않는 요청 채널이 있으면 실패한다.
 
-const SRC = resolve(__dirname, '../..')
+const SRC = resolve(__dirname, '../../src')
 const NODE_ROOTS = ['main', 'agent', 'data', 'node'] as const
 const ENTRIES: Record<ChannelOwner, string> = {
   shell: 'main/index.ts',
