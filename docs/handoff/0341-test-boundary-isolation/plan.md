@@ -614,6 +614,6 @@ src/<주체>/x.test.ts
 
 | # | 이슈 | 출처 | 처리 | 상태 |
 |---|---|---|---|---|
-| 1 | 처분표 `move` 4행 대상이 ESLint 레이어 DAG와 모순 — override 없으면 error 5 | [verify 1 D1](verify.md) · §9 "유지: ESLint 레이어" | 고침(설계자) — 대상 재지정 또는 예외 Decision | OPEN |
-| 2 | C3 배선 줄(`vitest-setup.mjs:64-79`)이 핵심 자리 범위 밖 — 손 변이 생존 2(`testPath ??` · 워커 파일 대체) | [verify 1 D2](verify.md) · §10 배치 지시 | 고침(구현자) — §10 자리로 이동 후 생존 닫기 | OPEN |
+| 1 | 처분표 `move` 4행 대상이 ESLint 레이어 DAG와 모순 — override 없으면 error 5 | [verify 1 D1](verify.md) · §9 "유지: ESLint 레이어" | 고침(설계자) — 대상 재지정 또는 예외 Decision | 닫힘 — ΔV1 D-014 · r2 · [verify 2 D7](verify.md) |
+| 2 | C3 배선 줄(`vitest-setup.mjs:64-79`)이 핵심 자리 범위 밖 — 손 변이 생존 2(`testPath ??` · 워커 파일 대체) | [verify 1 D2](verify.md) · §10 배치 지시 | 고침(구현자) — §10 자리로 이동 후 생존 닫기 | 닫힘 — ΔV1 D-015 · M11~M15 red · [verify 2 D8](verify.md) |
 | 3 | approval-first 라이브 ExitPlanMode 입력이 승인 전 원본(기준 트리부터의 제품 결함) | [verify 1 D3](verify.md) · 구현자 발견 1 | 불필요(범위 밖) — INDEX 후보 표 | 이관 |
