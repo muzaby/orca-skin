@@ -96,6 +96,7 @@ export function ArtifactsView({
     <SidePaneHost
       markers={{ 'data-artifact-catalog': '' }}
       paneKey={viewerKey}
+      paneWidth={viewerWidth}
       pane={
         viewer ? (
           <ResizableSidePane

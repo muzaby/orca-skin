@@ -1,7 +1,7 @@
 # Backend Architecture — Runtime & IPC (동시성·IPC 핸들러·시스템 통합)
 
 > 이 문서의 독자: AI agent (1순위), 팀 동료 (2순위)
-> 관련 문서: [../../ARCHITECTURE.md](../../ARCHITECTURE.md) (인덱스), [overview.md](./overview.md) §3(프로세스 구조), [provider-runtime.md](./provider-runtime.md), [../../IPC_CONTRACT.md](../../IPC_CONTRACT.md), [`app/src/main/AGENTS.md`](../../../app/src/main/AGENTS.md) (레이어 DAG·버스 파이프라인)
+> 관련 문서: [../../ARCHITECTURE.md](../../ARCHITECTURE.md) (인덱스), [overview.md](./overview.md) §3(프로세스 구조), [provider-runtime.md](./provider-runtime.md), [../../IPC_CONTRACT.md](../../IPC_CONTRACT.md), [`app/src/AGENTS.md`](../../../app/src/AGENTS.md) (레이어 DAG) · [`app/src/agent/AGENTS.md`](../../../app/src/agent/AGENTS.md) (버스 파이프라인)
 > 진실의 기준: **코드와 어긋날 경우 코드 우선** — 발견 시 사용자에게 보고.
 > Decision rationale: [ADR-005](../../decisions/005-runtime-conversation-separation.md) — 왜 대화와 실행 핸들을 갈랐는가.
 
@@ -101,7 +101,7 @@ Decision rationale: [ADR-007](../../decisions/007-queued-input-next-turn.md).
 
 ### 2.1 등록 패턴
 
-핸들러는 컴포지션 루트(`app/handlers/*` · `app/chat-turn/index.ts`)가 등록하고, 모든 invoke 는 `infra/ipc/handle.ts` 의 `handle(channel, schema, policy, fn)` 헬퍼를 경유한다 — **safeParse(zod `app/src/shared/protocol.ts`) + 채널별 실패 정책**(`'reject'` | `{ fallback }`, [IPC_CONTRACT.md](../../IPC_CONTRACT.md) §1)을 단일 경로로 강제한다. 턴 이벤트는 어댑터가 직접 `webContents.send` 하지 않고 **버스 팬아웃**(§2.4)을 통과한 뒤 `infra/ipc/send.ts` 의 push 헬퍼로 나간다:
+핸들러는 컴포지션 루트(`app/handlers/*` · `app/chat-turn/index.ts`)가 등록하고, 모든 invoke 는 `infra/ipc/handle.ts` 의 `handle(channel, schema, policy, fn)` 헬퍼를 경유한다 — **safeParse(zod `app/src/node/shared/protocol.ts`) + 채널별 실패 정책**(`'reject'` | `{ fallback }`, [IPC_CONTRACT.md](../../IPC_CONTRACT.md) §1)을 단일 경로로 강제한다. 턴 이벤트는 어댑터가 직접 `webContents.send` 하지 않고 **버스 팬아웃**(§2.4)을 통과한 뒤 `infra/ipc/send.ts` 의 push 헬퍼로 나간다:
 
 ```typescript
 // app/chat-turn/send.ts (개념) — chat:send 는 모든 프롬프트의 단일 입구
@@ -136,7 +136,7 @@ handle(CHANNELS.chatSend, SendChatMessageSchema, /* 실패=error 이벤트 */, a
 ```
 
 - 저장 송신 = **critical**(throw = 턴 실패 전파), `title`·`relay` = **격리**(구독자 throw 가 파이프라인을 안 죽임). 화면 중계는 저장 응답을 기다리지 않는다 — 저장이 실패하면 데이터 호스트가 알리고 그 턴이 오류로 끝난다. 프로세스 사이 경로는 [실행 모델](../execution-model.md).
-- 순서 근거·회귀 테스트는 [`app/src/main/AGENTS.md`](../../../app/src/main/AGENTS.md)("단일 턴 이벤트 파이프라인") + `features/chat/turn-coordinator.test.ts` · `app/host-assemblies.order.test.ts` · `app/data-host/persistence-receiver.test.ts`. 버스를 타면 안 되는 forward-only 이벤트(합성 error·turn.retrying·`message.committed`)는 coordinator 가 `forward` sink 를 직접 호출한다.
+- 순서 근거·회귀 테스트는 [`app/src/agent/AGENTS.md`](../../../app/src/agent/AGENTS.md)("단일 턴 이벤트 파이프라인") + `features/chat/turn-coordinator.test.ts` · `app/scripts/policy/host-assemblies-order.test.ts` · `app/data-host/persistence-receiver.test.ts`. 버스를 타면 안 되는 forward-only 이벤트(합성 error·turn.retrying·`message.committed`)는 coordinator 가 `forward` sink 를 직접 호출한다.
 
 ---
 

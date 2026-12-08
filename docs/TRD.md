@@ -120,7 +120,7 @@ electron-vite 환경 기준. 표 밖 의존성 추가 시 **사용자 승인 필
 | 차트 (Renderer) | recharts | ^3 | **확정 (0112, 사용자 승인)** | 설정 사용량 요약의 일별 토큰 바 차트. 선언적 React 컴포넌트 + SVG 렌더링이라 `tokens.css` 시맨틱 토큰(CSS 변수)·white/dark 테마와 직결. 색은 `--color-indigo`(사용량 지정색)만 사용. |
 | 영속화 (설정) | `electron-store` | ^8 | **확정 (완료)** | theme·transcriptTextSize·transcriptWidth·sidebar*·lastBackend·lastSessionId·windowBounds·mcp*·skillEnabled·authBypass·language·uiLocale·accountInstructions·appFont·notifyOnComplete·spendingLimitUsd·scheduler). §6.7 참조 |
 | 자동 업데이트 | `electron-updater` | ^6 | **확정 (0084~0086)** | `app/updater.ts` UpdateController — 설정 `autoUpdate` 가 시작 시 자동 설치를 정한다(0336). [arch/backend/runtime-ipc.md](arch/backend/runtime-ipc.md) §3.1 |
-| 로컬 DB (Phase 3+) | better-sqlite3 (raw + prepared statements) | ^12 | **채택 (Phase 3+)** | 메시지·세션 메타 SSOT. 어댑터 외부 저장 (jsonl 등) 은 단방향 동기화 소스로 격하. 마이그레이션 `src/main/infra/db/migrations/NNNN_<name>.sql`(append-only). ORM(Drizzle)은 미도입 — 2026-05-20 에 Phase 4 재검토로 미뤘고 현재까지 채택하지 않았다(도입 시 사용자 승인). 상세 [arch/backend/persistence.md](arch/backend/persistence.md) |
+| 로컬 DB (Phase 3+) | better-sqlite3 (raw + prepared statements) | ^12 | **채택 (Phase 3+)** | 메시지·세션 메타 SSOT. 어댑터 외부 저장 (jsonl 등) 은 단방향 동기화 소스로 격하. 마이그레이션 `src/data/infra/db/migrations/NNNN_<name>.sql`(append-only). ORM(Drizzle)은 미도입 — 2026-05-20 에 Phase 4 재검토로 미뤘고 현재까지 채택하지 않았다(도입 시 사용자 승인). 상세 [arch/backend/persistence.md](arch/backend/persistence.md) |
 | HTML/Markdown 변환 | cheerio · turndown(+`turndown-plugin-gfm`) | ^1 / ^7 | 확정 | HTML 미리보기 정제(`features/artifacts/html-preview.ts`) · Confluence storage → Markdown(`features/plugins/confluence/`) |
 | POP3 메일 수집 | `infra/net/pop3-session.ts` + 격리 소켓 factory | 앱 내부 구현 | **Mail Plugin opt-in** | `UIDL` 증분 수집·`TOP`/`RETR`·TLS. 기본 배포에는 binding을 만들지 않으며, 명령 whitelist와 대량 소실 보호를 적용한다. |
 | MIME 정규화 | `postal-mime` | exact package version in `app/package.json` | **Mail Plugin opt-in** | 헤더·본문·첨부를 `mail.db` 문서로 정규화하고 FTS 검색 문서를 만든다. |
@@ -226,7 +226,7 @@ Renderer 코드는 `window.oo.*` 만으로 통신 (ipcRenderer 직접 접근 금
 
 ## 6. Data Models
 
-TS 타입 정의의 단일 출처. 구현은 `app/src/shared/ipc.ts` (zod-free) + `app/src/shared/protocol.ts` (zod 스키마) + `app/src/main/adapters/common/types.ts`. 용어 정의는 [`GLOSSARY.md`](./GLOSSARY.md), IPC 채널 카탈로그는 [`IPC_CONTRACT.md`](./IPC_CONTRACT.md) §2 가 SSOT.
+TS 타입 정의의 단일 출처. 구현은 `app/src/shared/ipc.ts` (zod-free) + `app/src/node/shared/protocol.ts` (zod 스키마) + `app/src/node/adapters/common/types.ts`. 용어 정의는 [`GLOSSARY.md`](./GLOSSARY.md), IPC 채널 카탈로그는 [`IPC_CONTRACT.md`](./IPC_CONTRACT.md) §2 가 SSOT.
 
 ### 6.1 Backend (백엔드 선택)
 
@@ -236,14 +236,14 @@ type Backend = 'claude';
 
 ### 6.2 NormalizedEvent (어댑터→Renderer 정규화 스트림)
 
-와이어 `oo:chat:event`의 현행 타입은 [shared/ipc.ts](../app/src/shared/ipc.ts)의 `NormalizedEvent`다. Claude 원본은 [claude-map.ts](../app/src/main/adapters/claude/map.ts)가 정규화하며, 원본 SDK 타입을 renderer에 직접 전달하지 않는다.
+와이어 `oo:chat:event`의 현행 타입은 [shared/ipc.ts](../app/src/shared/ipc.ts)의 `NormalizedEvent`다. Claude 원본은 [claude-map.ts](../app/src/agent/adapters/claude/map.ts)가 정규화하며, 원본 SDK 타입을 renderer에 직접 전달하지 않는다.
 멀티세션 이벤트는 `sessionId`로 라우팅한다. 동시성·큐는 [runtime-ipc.md](arch/backend/runtime-ipc.md), renderer 소비는 [state.md](arch/frontend/state.md)가 설명한다.
 
 도구 이름·입력의 백엔드 간 표준화는 PRD OQ10의 미결정이다. OpenCode mapping은 [연구 가이드](etc/study/opencode/orca-migration-guide.md)의 권고이며 아직 이 와이어에 연결하지 않았다.
 
 ### 6.3 SessionAdapter (공통 인터페이스)
 
-계약 정본은 [adapters/common/types.ts](../app/src/main/adapters/common/types.ts)의 `SessionAdapter`·`LiveTurn`·`ProviderMessageBatch`, 입력은 [adapters/common/turn.ts](../app/src/main/adapters/common/turn.ts)의 `TurnRequest`다.
+계약 정본은 [adapters/common/types.ts](../app/src/node/adapters/common/types.ts)의 `SessionAdapter`·`LiveTurn`·`ProviderMessageBatch`, 입력은 [adapters/common/turn.ts](../app/src/agent/adapters/common/turn.ts)의 `TurnRequest`다.
 `sendMessage(req)`는 `LiveTurn`을 반환하고 소비자는 `eventBatches`를 읽는다. `describe`·`complete`·`classifyError`와 제어 메서드도 새 어댑터의 이식 범위이며, 단순 HTTP prompt 연결만으로 구현이 끝나지 않는다.
 현행 책임은 [adapters.md](arch/backend/adapters.md), OpenCode와의 차이는 [연구 가이드](etc/study/opencode/orca-migration-guide.md)를 참조한다.
 
@@ -261,7 +261,7 @@ chat store 외피(`sessions: Record<key, { session, live }>` + `activeKey`)와 �
 
 ### 6.7 Settings 키 카탈로그
 
-`electron-store` 로 영속화 완료. zod 정본은 `app/src/shared/protocol.ts` 의 `SettingsSchema`, 타입 카탈로그는 `IPC_CONTRACT.md` §2.4 와 1:1 (키별 상세는 [arch/backend/persistence.md](arch/backend/persistence.md) §1.2).
+`electron-store` 로 영속화 완료. zod 정본은 `app/src/node/shared/protocol.ts` 의 `SettingsSchema`, 타입 카탈로그는 `IPC_CONTRACT.md` §2.4 와 1:1 (키별 상세는 [arch/backend/persistence.md](arch/backend/persistence.md) §1.2).
 
 | 키 | 타입 | 설명 |
 |---|---|---|
@@ -384,7 +384,7 @@ for await (const msg of q) yield claudeToNormalized(msg); // SDKMessage → Norm
 
 **첫 응답에서 sessionId 추출**:
 - 첫 SDKMessage 가 `SDKSystemMessage(subtype: 'init')` — 그 `session_id` 필드 추출
-- 현행 구현은 `session.updated` 등 `NormalizedEvent`로 정규화한다 ([claude-map.ts](../app/src/main/adapters/claude/map.ts), TRD §6.2).
+- 현행 구현은 `session.updated` 등 `NormalizedEvent`로 정규화한다 ([claude-map.ts](../app/src/agent/adapters/claude/map.ts), TRD §6.2).
 - Renderer 가 받아서 `state.sessionId` 에 저장
 
 **인증 만료 감지**:
@@ -501,12 +501,12 @@ Phase 1 MVP 범위 밖. **anchor 수준만 언급** (자세한 설계는 향후)
 - ~~(anchor) electron-updater + GitHub Releases~~ — **구현 완료 (0084~0089, §9.2)**. 잔여 = 코드 서명/공증/staged rollout.
 - ~~(anchor) Auto-update 채널~~ — stable 단일 채널로 출발 (beta 채널 분리는 Future).
 - **(anchor) 하드웨어 어댑터 (BoardAdapter)** — USB/카메라 제어. `adapters/` 에 board 어댑터를 두는 자리를 예약(파일 미생성), 네이티브 모듈 (`orcinus-orca-board.node`, libusb) Phase 2~3.
-- **(anchor) opencode 어댑터** — SDK는 설치됐으나 어댑터·서버 lifecycle·백엔드 선택·OpenCode MCP 변환기는 미구현이다(`Backend`=`'claude'`). [SDK 해설](opencode-sdk-spec.md)과 [마이그레이션 연구](etc/study/opencode/orca-migration-guide.md)를 후속 설계 입력으로 쓰며, OQ7/OQ10·권한·서버 소유권을 결정한 뒤 활성화한다. 기존 `toClaudeConfig`의 OpenCode 대응 변환기 목표는 유지하되 실제 SDK 설정 형상과 보안 경계는 별도 검증한다.
+- **(anchor) opencode 어댑터** — SDK는 설치됐으나 어댑터·서버 lifecycle·백엔드 선택·OpenCode MCP 변환기는 미구현이다(`Backend`=`'claude'`). [SDK 해설](opencode-sdk-spec.md)과 [마이그레이션 연구](etc/study/opencode/orca-migration-guide.md)를 후속 설계 입력으로 쓰며, OQ7/OQ10·권한·서버 소유권을 결정한 뒤 활성화한다. 기존 `resolveMcpConfig`의 OpenCode 대응 변환기 목표는 유지하되 실제 SDK 설정 형상과 보안 경계는 별도 검증한다.
 - **(anchor) OpenAI Compatible 백엔드** — `SessionAdapter` 인터페이스 재활용 가능. 3번째 어댑터 구현체 추가.
 - ~~(anchor) Agent SDK 고급 기능~~ — **구현됨**: `permissionMode` / `canUseTool` / `hooks` / `createSdkMcpServer`(runtime tool) / `plugins` / `forkSession` / `AsyncIterable<SDKUserMessage>` 스트리밍 입력 — 채택 표는 [arch/backend/adapters.md](arch/backend/adapters.md) §1.7. `startup()` 사전 워밍은 쓰지 않는다. 권한 **기본 정책값**은 OQ9 로 열려 있다.
 - **(anchor) 어댑터 도구명 정규화 (OQ10)** — claude vs opencode 의 `tool_use.name` / `tool_use.input` 차이 해소 정책. PRD §11 OQ10 결정 후 어댑터별 매핑 표 확정.
 - ~~(anchor) ChatEvent sessionId 확장~~ — **구현됨**: 모든 `NormalizedEvent` 가 `sessionId` 를 싣고 renderer store 가 키 라우팅한다(IPC 1채널 유지 — [arch/frontend/state.md](arch/frontend/state.md) §2).
-- **(구현됨) MCP & Skill 통합 레이어** — 정규 소스 = `~/.config/orcinus-orca/sources/mcp/mcp.json`(순정 Claude `mcpServers` 스키마 + `${VAR}`, 평문 비밀 0). 비밀은 secret-store(safeStorage, env-var 이름 키잉), enabled/description 은 settings. `${VAR}` resolver = `${BINDING:<id>}` → secret-store → allowlist env(미해결 시 서버 드롭). **변환기**(`toClaudeConfig`, 순수 — opencode 대칭 짝은 미구현). 배포기가 활성 MCP·skill 을 `dist/<engine>/plugins/orcinus-orca/` plugin 패키지로 렌더하고 query 는 `options.plugins` 로 로드한다(0058). 사용자 `~/.claude/skills` 는 wrapper plugin, 설정 범위는 `settingSources: ['project','local']`(0117). agents·commands 는 engine-specific 이라 배포하지 않는다. 상세 [standardization.md](arch/backend/standardization.md) §5.1 · [security.md](arch/backend/security.md) §1.4.
+- **(구현됨) MCP & Skill 통합 레이어** — 정규 소스 = `~/.config/orcinus-orca/sources/mcp/mcp.json`(순정 Claude `mcpServers` 스키마 + `${VAR}`, 평문 비밀 0). 비밀은 secret-store(safeStorage, env-var 이름 키잉), enabled/description 은 settings. `${VAR}` resolver = `${BINDING:<id>}` → secret-store → allowlist env(미해결 시 서버 드롭). **변환기**(`resolveMcpConfig`, 순수 — opencode 대칭 짝은 미구현). 배포기가 활성 MCP·skill 을 `dist/<engine>/plugins/orcinus-orca/` plugin 패키지로 렌더하고 query 는 `options.plugins` 로 로드한다(0058). 사용자 `~/.claude/skills` 는 wrapper plugin, 설정 범위는 `settingSources: ['project','local']`(0117). agents·commands 는 engine-specific 이라 배포하지 않는다. 상세 [standardization.md](arch/backend/standardization.md) §5.1 · [security.md](arch/backend/security.md) §1.4.
 - **(anchor) Captures 확장** — PRD §9 Future Scope. 별도 IPC 도메인 + 모듈 추가. (Projects 는 구현됨 — §2 F30·IPC_CONTRACT §2.7-b.)
 - ~~(anchor) 멀티 세션 / 과거 대화 목록~~ — **구현 완료** (세션별 SessionRuntime + 사이드바 세션 목록 + FTS 검색 — runtime-ipc.md §1). 비활성 세션 표시는 nav 세션 행 상태 아이콘(0249·0254)으로 구현했고 세션 탭은 두지 않는다.
 - ~~(anchor) 재시작 재개~~ — **구현 완료** (`lastSessionId` 부트 복원 — BootRedirector).
@@ -527,7 +527,7 @@ Phase 1 MVP 범위 밖. **anchor 수준만 언급** (자세한 설계는 향후)
 - **Reducer**: `chatReducer` 액션별 상태 전이 정확성 (parts/ask/permission 계열 스위트)
 - **IPC 검증**: zod 스키마 (SendChatMessage, Settings, InstallStatus 등 — `protocol.*.test.ts`)
 - **런타임/기능 슬라이스**: scheduler(cron 검증·겹침 방지)·usage(집계/한도 파생)·updater(재시작 게이트)·boot-report 등 — 각 슬라이스 동거 `*.test.ts`
-- **(구현됨) MCP 변환 파이프라인**: `infra/vars.ts` `expandVars`(${VAR} 치환) + `mcp/resolver.ts`(BINDING → secret-store → allowlist env) + `toClaudeConfig`(구조 항등·sse 보존·미해결 서버 드롭) — opencode 변환기(stdio→local·http/sse→remote)는 미구현 — `infra/vars.test.ts`·`features/extensions/mcp/{resolver,convert}.test.ts`. electron 비의존 순수 함수.
+- **(구현됨) MCP 변환 파이프라인**: `infra/vars.ts` `expandVars`(${VAR} 치환) + `mcp/resolver.ts`(BINDING → secret-store → allowlist env) + `resolveMcpConfig`(구조 항등·sse 보존·미해결 서버 드롭) — opencode 변환기(stdio→local·http/sse→remote)는 미구현 — `infra/vars.test.ts`·`features/extensions/common/mcp/{resolver,resolve}.test.ts`. electron 비의존 순수 함수.
 - **스크립트 스위트** (`node --test "scripts/*.test.mjs"`, `npm test` 가 자동 실행): `app/scripts/*.test.mjs` 전부 — 목록은 디렉토리가 정본(마이그레이션 append-only·릴리스 버전·dist 검증·문서 인벤토리 등).
 
 ### 통합 테스트

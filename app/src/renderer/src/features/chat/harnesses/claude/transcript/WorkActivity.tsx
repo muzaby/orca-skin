@@ -1,70 +1,13 @@
-import { memo, useRef, useState } from 'react'
+import { useRef } from 'react'
 import { Collapsible } from '../../../../../shared/ui/Collapsible'
-import { AssistantMessage } from '../../common/transcript/AssistantMessage'
 import { ClaudeAssistantSegment as AssistantSegment } from './AssistantSegment'
-import {
-  createWorkProjector,
-  type WorkActivityNode,
-  type WorkToolResultsMap as WorkToolResults
-} from '../../../lib/workActivity'
-import type { Message } from '../../../reducer/chatReducer'
+import type { WorkActivityNode } from '../../../lib/workActivity'
 import { useI18n } from '../../../../../shared/i18n'
 import { Icon } from '../../../../../shared/ui/Icon'
 import type { AgentTranscriptPresentation } from '../../../lib/agentPresentation'
 import { WorkToolTimeline } from './WorkToolTimeline'
 import { toolBlockKey } from '../../../lib/transcript/blockKeys'
 import { useDisclosure, useDisclosureFocus } from '../../../store/disclosureStore'
-
-export const WorkActivity = memo(function WorkActivity({
-  messages,
-  toolResults,
-  transcriptPolicy
-}: {
-  messages: Message[]
-  toolResults?: WorkToolResults
-  transcriptPolicy: AgentTranscriptPresentation
-}): React.JSX.Element {
-  const [project] = useState(createWorkProjector)
-  const { tr } = useI18n()
-  const nodes = project(messages, toolResults)
-  if (!nodes)
-    return (
-      <>
-        {messages.map((message, index) => (
-          <AssistantMessage key={index} message={message} transcriptPolicy={transcriptPolicy} />
-        ))}
-      </>
-    )
-  return (
-    <div
-      className="flex flex-col gap-[var(--chat-item-gap)] text-[calc(14px*var(--transcript-text-scale,1))] leading-[1.7] text-ink"
-      data-agent="work"
-    >
-      {nodes.map((node) =>
-        node.kind === 'segment' ? (
-          <AssistantSegment
-            key={node.key}
-            segment={node.segment}
-            transcriptPolicy={transcriptPolicy}
-          />
-        ) : node.kind === 'activity' ? (
-          <ActivityDisclosure key={node.key} node={node} transcriptPolicy={transcriptPolicy} />
-        ) : node.outcome === 'ended' || node.outcome === 'unknown' ? null : (
-          <span
-            key={node.key}
-            className="text-caption text-ink3"
-            data-response-outcome={node.outcome}
-          >
-            {tr(`chat.agent.${node.outcome}`)}
-          </span>
-        )
-      )}
-      {messages.some((message) => message.incomplete) && (
-        <span className="text-caption text-ink3">{tr('chat.transcript.incompleteResponse')}</span>
-      )}
-    </div>
-  )
-})
 
 export function ActivityDisclosure({
   node,

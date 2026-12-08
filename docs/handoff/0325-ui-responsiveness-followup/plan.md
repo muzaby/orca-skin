@@ -14,7 +14,7 @@
 | 상태 | READY (V1 rev 4 + ΔV1 + ΔV2) |
 | V mode | `Baseline V` + `Delta V`(ΔV1 → ΔV2) |
 | 기준 V | `none` — 0324 의 노드는 INHERITED REGRESSION 으로만 참조한다(`0324:V1 rev 4.9@22a6d06`, `origin/main` 조상 확인) |
-| 이번 V revision | `V1 rev 4` — PR #633 3차 리뷰(사용자 코멘트 "종합 재검토 · 4c7d087", 2026-11-18) 반영. rev 2·3 = 1·2차 리뷰 반영. 구현 전 규범 행 정정이라 Delta V 가 아니다. 설계 커밋 좌표 `(V1 rev 1·2·3·4 — 검증자 기입)` |
+| 이번 V revision | `V1 rev 4` — PR #633 3차 리뷰(사용자 코멘트 "종합 재검토 · 07f9d2c", 2026-11-18) 반영. rev 2·3 = 1·2차 리뷰 반영. 구현 전 규범 행 정정이라 Delta V 가 아니다. 설계 커밋 좌표 `(V1 rev 1·2·3·4 — 검증자 기입)` |
 | 유효 V | `V1 rev 4 + ΔV1 + ΔV2` — ΔV1 = verify 1회째 D1 정정(§10 자리 검색 명령만 · §7-A ΔV1 · §10-A). 설계 커밋 좌표 `(ΔV1 — 검증자 기입)`. ΔV2 = verify 2회째 E1 채택(VP-03 e13 · N2 등록 · 선언 경계 B25 — §7-A ΔV2). 설계 커밋 좌표 `(ΔV2 — 검증자 기입)`. **plan 동결** — ΔV2 가 열거 원문을 늘리는 마지막 턴이다 |
 
 # Part I — Product & UX Contract
@@ -34,8 +34,8 @@
 | 명시 요구 | "핸드오프 324를 통해 main/agent/data/renderer/webworker 형태로 역할과 책임을 분리했다. 각 기능들의 이주작업도 진행했으나 여전히 많은 기능들이 제대로 이주되지 읺았다. 첨부는 진단결과 및 후속대응 요청서이다. 확인 후 대응하라" | 턴 1 |
 | 명시 요구 | "Plan 까지만 진행하라" | 턴 2 |
 | 명시 요구 | "리뷰코멘트 확인하라" — PR #633 리뷰: "단계 분할을 유지하되, **A의 두 반례를 수정하고 후속 후보 사이에 공유할 계약과 완료 기준을 명시한 뒤 READY로 진행**하기를 요청합니다" | 턴 3 · [PR #633 코멘트](https://github.com/muzaby/orca-skin/pull/633#issuecomment-6970300133) |
-| 명시 요구 | 2차 리뷰(`f79a755`): "WU-3에 숨김 → 표시 회귀 케이스를 추가하고, WU-6의 계산 상한을 실제 등록 이름 계약과 맞추며, §1을 단계 A가 검증하는 범위로 좁히는 것" · "단계 A는 수정 후 READY로 판단합니다" | 턴 4(사용자가 대화에 붙인 리뷰) |
-| 명시 요구 | "Pr 633에서 업데이트된 코멘트를 확인하고 반영하라" — 3차 리뷰(`4c7d087`): "단계 A는 아래 계약을 정정한 뒤 READY로 보는 것이 타당합니다" · WU-1~WU-9·AC19 10행 + 후속 후보 문단 | 턴 5 · [PR #633 코멘트](https://github.com/muzaby/orca-skin/pull/633#issuecomment-6970851894) |
+| 명시 요구 | 2차 리뷰(`200295b`): "WU-3에 숨김 → 표시 회귀 케이스를 추가하고, WU-6의 계산 상한을 실제 등록 이름 계약과 맞추며, §1을 단계 A가 검증하는 범위로 좁히는 것" · "단계 A는 수정 후 READY로 판단합니다" | 턴 4(사용자가 대화에 붙인 리뷰) |
+| 명시 요구 | "Pr 633에서 업데이트된 코멘트를 확인하고 반영하라" — 3차 리뷰(`07f9d2c`): "단계 A는 아래 계약을 정정한 뒤 READY로 보는 것이 타당합니다" · WU-1~WU-9·AC19 10행 + 후속 후보 문단 | 턴 5 · [PR #633 코멘트](https://github.com/muzaby/orca-skin/pull/633#issuecomment-6970851894) |
 | 명시 요구(첨부) | "Windows 기준 측정을 먼저 시작하고 세션 조립 실패를 우선 수정한다" · 각 T 행의 요청·완료 기준 | 요청서 **전달 순서** · 각 절 |
 | 추론 의도 | 요청서 전 항목을 현재 코드로 판정하고, 공개 계약·저장 형식·제품 흐름을 바꾸지 않으며 이 환경에서 기계 검증되는 항목을 단계 A 로 구현한다. 나머지는 단계 handoff 로 넘긴다 | 설계자 추론 — D-003 |
 
@@ -95,7 +95,7 @@
 - rev 1(턴 1·2)에서 추가된 결정: D-001~D-020.
 - rev 2(턴 3 — "리뷰코멘트 확인하라", PR #633 리뷰)에서 추가된 결정: D-021~D-029. 리뷰 지적 4건은 실제 함수로 재현한 뒤 반영했다(§8 V1~V4).
 - rev 3(턴 4 — PR #633 2차 리뷰)에서 추가된 결정: D-030~D-032. 지적 3건을 실제 함수·시제작으로 재현한 뒤 반영했다(§8 W1~W4).
-- rev 4(턴 5 — PR #633 3차 리뷰 "종합 재검토 · 4c7d087")에서 추가된 결정: D-033~D-044. 지적 12건을 실제 함수·시제작·코드로 확인한 뒤 반영했다(§8 X1~X12).
+- rev 4(턴 5 — PR #633 3차 리뷰 "종합 재검토 · 07f9d2c")에서 추가된 결정: D-033~D-044. 지적 12건을 실제 함수·시제작·코드로 확인한 뒤 반영했다(§8 X1~X12).
 - ΔV1(verify 1회째 RETURN_TO_PLAN, D1)에서 추가된 결정: D-046(번호 D-045 는 본문이 접두 없이 0324 D-045 를 가리키는 곳이 있어 건너뛴다). 출처는 plan 내부 정합이다(사용자 요구 변경 아님 — 확장 창 재개 노드 없음). D2(VP-03 ⑤ 잠금 공백)는 기존 규칙 칸으로 닫히는 이행 결함이라 plan 을 바꾸지 않는다.
 - **ΔV1 `ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-046 은 §10 검색 명령만 바꾸고 AC1~AC22 · 자리 목록 · oracle 칸을 건드리지 않는다(§7-A ΔV1 표).
 - ΔV2(verify 2회째 RETURN_TO_PLAN, E1)에서 추가된 결정: D-047. 출처는 확장 후보의 창 안 채택이다(사용자 요구 변경 아님 — 다시 열린 노드 없음). verify 2회째 뒤의 설계 턴이라 plan 동결 전 마지막으로 열거 원문을 늘린다.
@@ -437,7 +437,7 @@
 
 ### ΔV1 — verify 1회째 D1 정정 (Delta V · 규범 행만)
 
-- 기준: `V1 rev 4`(`5923d9a`, PR 브랜치) · 적용 순서 `V1 rev 4 → ΔV1` · 출처 [verify.md §0·§13 D1](verify.md) · 결정 D-046.
+- 기준: `V1 rev 4`(`459836a`, PR 브랜치) · 적용 순서 `V1 rev 4 → ΔV1` · 출처 [verify.md §0·§13 D1](verify.md) · 결정 D-046.
 - 변경이 시작되는 수준: `MD`/`AR` 의 §10 자리 검색 명령. 노드 계약·AC·자리 목록·oracle 칸·requiredness 는 그대로다. `SUPERSEDED` 노드 없음 — 증거 이관 해당 없음.
 - 확장 창: 사용자 요구 변경이 아니어서 다시 열린 노드가 없다. verify 2회째는 창 안(1·2회째)이다.
 
@@ -453,7 +453,7 @@
 
 ### ΔV2 — verify 2회째 E1 채택 (Delta V · 규범 행 + UT 의무 1)
 
-- 기준: `V1 rev 4 + ΔV1`(`211afa7`, PR 브랜치) · 적용 순서 `V1 rev 4 → ΔV1 → ΔV2` · 출처 [verify.md R2-2·R2-6 E1](verify.md) · 결정 D-047.
+- 기준: `V1 rev 4 + ΔV1`(`417cf3a`, PR 브랜치) · 적용 순서 `V1 rev 4 → ΔV1 → ΔV2` · 출처 [verify.md R2-2·R2-6 E1](verify.md) · 결정 D-047.
 - 변경이 시작되는 수준: `MD` — VP-03 의 규칙 칸·oracle 입력·선택 적대 증거. 노드 계약(R-01·MD-01)·AC 동작 문장·§10 자리 목록(77)·production 코드는 그대로다. `SUPERSEDED` 노드 없음 — 증거 이관 해당 없음.
 - 확장 창: 사용자 요구 변경이 아니어서 다시 열린 노드가 없다. verify 3회째부터 창 밖이고 **plan 동결** — 이후 새 열거 항목은 출처(현재 결함 · plan 내부 정합 · 사용자 결정)를 적는다.
 
@@ -464,7 +464,7 @@
 | VP-03 선택 적대 증거 | CHANGED | 자리 5 N2 등록 — 자리 1·2·3·9 변이 그대로 | VP-03 | N2 red 확인 |
 | AC2 검증 수단 | CHANGED | `e1~e12` 뒤에 e13 — 동작 기준 문장 불변 | VP-03 | 0(위와 같음) |
 | §10 선언 경계 B25 | NEW | 키 길이로 예산을 넘는 순간의 값 1회 방문 | VP-03 | 0 |
-| §10-A 줄 번호 기준 | 참조 정정 | `1f2a8af`(이 저장소에 없음) → 같은 메시지의 `52b5272`(verify R2-5). `git diff --stat 52b5272 HEAD -- app` = 테스트 1파일이라 줄 번호 불변 | — | 0 |
+| §10-A 줄 번호 기준 | 참조 정정 | `1f2a8af`(이 저장소에 없음) → 같은 메시지의 `f325bfc`(verify R2-5). `git diff --stat f325bfc HEAD -- app` = 테스트 1파일이라 줄 번호 불변 | — | 0 |
 
 **e13 — 좌표·입력·관측 (구현자가 만든다)**
 
@@ -698,7 +698,7 @@ WU-10 node scripts/measure-ui-inputs.mjs --src <트리> → I1~I9 중앙값·최
 
 **§10-A 자리 검색 명령과 줄 ↔ 자리 대응 (ΔV1 · D-046)**
 
-줄 번호는 `52b5272`(r1 구현) 기준이다 — ΔV2 참조 정정: 원문의 `1f2a8af` 는 이 저장소에 없다(verify R2-5)(production 줄이 옮겨 가면 같은 줄 내용으로 대응한다). 칸의 숫자는 그 파일의 줄이다. `R=src/renderer/src` · `C=$R/features/chat`.
+줄 번호는 `f325bfc`(r1 구현) 기준이다 — ΔV2 참조 정정: 원문의 `1f2a8af` 는 이 저장소에 없다(verify R2-5)(production 줄이 옮겨 가면 같은 줄 내용으로 대응한다). 칸의 숫자는 그 파일의 줄이다. `R=src/renderer/src` · `C=$R/features/chat`.
 
 | EP | 검색 명령 (`app/`) | 줄 수 | 자리 ↔ 줄 | 현행 줄 · 음성 자리 |
 |---|---|---|---|---|
@@ -976,7 +976,7 @@ store live → (OpenCode) OpenCodeTextSegment · (Claude) LiveText — 확정 me
 - [x] rev 3 반영 — 2차 리뷰 지적 3건을 재현(§8 W1·W2·W5)하고 시제작(W3)·계약 조사(W4)로 규범 행을 고쳤다: §1 · AC8·AC14 · VP-11(g12)·VP-23(d4~d8) · EP-3 ⑤·EP-6 ④⑤ · §11·§14 · §6-C B 행.
 - [x] rev 4 반영 — 3차 리뷰 지적 12건을 실제 함수·시제작·코드로 확인(§8 X1~X12)한 뒤 규범 행을 고쳤다: §1·§5·§6(런타임 소유자 열·WU-10)·§6-C·§6-D · AC2·AC4·AC7·AC12~AC19 + 신규 AC20~AC22 · VP-02·06·07·11·16·19·20·23·26·28·30·31 + 신규 VP-32·VP-33 · EP-1 ⑦·EP-2 ②·EP-2b(신규)·EP-3 ⑧·EP-4 ⑤⑦·EP-5 ①④⑥·EP-6 ④⑤·EP-8 ⑤⑥·EP-9 ①·EP-10(신규) · B18~B24 · §11~§14·§19.
 - [x] ΔV1 반영(verify 1회째 D1) — §10-A 의 바뀐 명령 7개(EP-1·2b·3A·3B·5·9·10)를 표에서 그대로 꺼내 실행한 줄 수가 줄 수 칸과 같다(39·17·9·25·16·13·22) · 음성 명령 2개 0 · 바뀌지 않은 EP 6개의 줄 수 32+3·13·31·19·5·12 · 줄 ↔ 자리 칸 합 = 줄 수 · 넓힌 술어의 목록 밖 운반 자리 0. AC·자리 목록·oracle·requiredness 불변(§7-A ΔV1 표). D2 는 기존 규칙 칸(EP-1 ⑤)의 입력 공백이라 plan 을 바꾸지 않는다
-- [x] ΔV2 반영(verify 2회째 E1) — D-047 ACTIVE · `ACTIVE 결정 ↔ AC` 충돌 0(§3 갱신 메모). 규칙 칸 e13 의 두 분기(L < 실제 비용 · L = 실제 비용) ↔ UT 입력 두 칸(L 0~full−1 · L = full) 1:1. 등록 변이 N2 는 자리(⑤ `data-host.ts:82` — 이번 턴 `grep -n` 확인)를 적었다. 시제작: 원 코드 위반 0 · N2 측정 9·조각 9(§7-A ΔV2). AC 22 · pair 33 · 자리 77 불변 — §10-A EP-1 명령 재실행 39줄 · `.push(...` 0. B25 측정(반환 14 · getter 1 · 원소 0). `git cat-file -t 52b5272` = commit
+- [x] ΔV2 반영(verify 2회째 E1) — D-047 ACTIVE · `ACTIVE 결정 ↔ AC` 충돌 0(§3 갱신 메모). 규칙 칸 e13 의 두 분기(L < 실제 비용 · L = 실제 비용) ↔ UT 입력 두 칸(L 0~full−1 · L = full) 1:1. 등록 변이 N2 는 자리(⑤ `data-host.ts:82` — 이번 턴 `grep -n` 확인)를 적었다. 시제작: 원 코드 위반 0 · N2 측정 9·조각 9(§7-A ΔV2). AC 22 · pair 33 · 자리 77 불변 — §10-A EP-1 명령 재실행 39줄 · `.push(...` 0. B25 측정(반환 14 · getter 1 · 원소 0). `git cat-file -t f325bfc` = commit
 - [x] Part I 만으로 완료 상태 이해 — §1(보장 범위·상한 안에서 끝나는 것·보장하지 않는 것) · §5 흐름 · §6 범위 표 · §7 AC1~AC22.
 - [x] §1 ↔ AC 범위 — §1 의 보장 문장이 AC1~AC3(지원 사례 조립) · AC4·AC20(유무 불변 delta 0회 · 전이 1회) · AC7(과거 그룹·파생 메시지 참조) · AC11~AC18(상한·복사·썸네일·끌기)의 동작 기준과 같은 범위다(D-032·D-044). 확정 이벤트 전체 순회·단일 메시지 크기·노출 판정 비용·썸네일 픽셀은 §1 "보장하지 않는 것" 과 B3·B17·B24·§6-C B 에만 있다.
 - [x] 조건절 보존 — 턴 1·2 원문 인용(§2), "측정한 뒤 이주 여부를 정한다" 원문(D-019).
@@ -1510,7 +1510,7 @@ store live → (OpenCode) OpenCodeTextSegment · (Claude) LiveText — 확정 me
 | 변경 파일 | `app/src/shared/data-host.test.ts`, `plan.md`, `docs/handoff/INDEX.md` |
 | 실행 명령 | §10-A 검색 · 변이 하네스 · app 로컬 확인 전부 |
 | 관측한 게이트 산출 | 가드 5종 통과 · lint 오류 0/기존 경고 3 · typecheck 통과 · 전체 Vitest 파일 11 failed · 1028 passed · 4 skipped (1043) / 케이스 24 failed · 9925 passed · 1 expected fail · 11 skipped (9961) / 미처리 오류 1 error · 스크립트 1,025/1,025 · 번들·호스트·프리로드 스모크 통과 |
-| 기준선 분리 | 변경 전 앱 트리(`cf42a70f`와 동일)와 실패 이름 집합 양방향 차집합 0. 24건(11파일 · `adapter.instances.test.ts` · `adapter.native-plugins.test.ts` · `adapter.persistent.test.ts` · `adapter.test.ts` · `composer-catalog.test.ts` · `composer-preparation-service.test.ts` · `git-root.test.ts` · `native-resources.test.ts` · `project-reconciliation.test.ts` · `project-resource-sync.test.ts` · `session-resources.claude-assembly.test.ts`). Windows 경로·win32 분기 22건, 샌드박스 `/tmp/.git` 경계 2건, native-resources 미처리 rejection 1건(양쪽 같은 메시지와 위치). |
+| 기준선 분리 | 변경 전 앱 트리(`c23db172`와 동일)와 실패 이름 집합 양방향 차집합 0. 24건(11파일 · `adapter.instances.test.ts` · `adapter.native-plugins.test.ts` · `adapter.persistent.test.ts` · `adapter.test.ts` · `composer-catalog.test.ts` · `composer-preparation-service.test.ts` · `git-root.test.ts` · `native-resources.test.ts` · `project-reconciliation.test.ts` · `project-resource-sync.test.ts` · `session-resources.claude-assembly.test.ts`). Windows 경로·win32 분기 22건, 샌드박스 `/tmp/.git` 경계 2건, native-resources 미처리 rejection 1건(양쪽 같은 메시지와 위치). |
 | 추가·수정 테스트의 subtree 규칙 | 수정 테스트 1개. 시간 예산 위반 0(`check-test-budgets`), 실제 홈·환경 접근 0, I/O 신호 0. 순수 unit 파일 31케이스 통과. |
 | V-pair 자기확인 | VP-03 SELF_PASS · 이전 PASS 근거 유지 31 · VP-31 SELF_BLOCKED |
 | 강제 지점 전수 | 77/77(③·⑤ 추가 관측 · 다른 자리 기존 관측 유지) |

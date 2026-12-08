@@ -1,4 +1,4 @@
-import { harnessSourceTitle } from '../../../../../../../shared/extension-sources'
+import { harnessSourceTitle } from '../../../../../shared/extension-sources'
 import type { ComposerInputPresentation } from '../../contracts'
 import {
   useCallback,

@@ -1,0 +1,11 @@
+id	결과	exit	요약
+I6-kdep	red (기대 일치)	1	vitest 1 failed | 15 passed (16)
+I6-kcur	red (기대 일치)	1	vitest 1 failed | 15 passed (16)
+E15-1	red (기대 일치)	1	vitest 1 failed (1)
+E15-1b	red (기대 일치)	1	vitest 1 failed (1)
+E15-1c	red (기대 일치)	1	vitest 1 failed (1)
+E15-5	red (기대 일치)	1	vitest 1 failed (1)
+E15-5b	red (기대 일치)	1	vitest 1 failed (1)
+E15-6d	red (기대 일치)	1	vitest 2 failed (2)
+E15-6e	red (기대 일치)	1	vitest 2 failed (2)
+# 원복 확인: 모든 파일 원문 그대로

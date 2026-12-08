@@ -13,6 +13,7 @@ import { rendererLog } from '../logging'
 import * as protocol from './protocol'
 import { requestKey, resultSize, type ComputeResult, type WireRequest } from './protocol'
 import { handleMessage } from './worker/handler'
+import { createWorkerState } from './worker/state'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -182,15 +183,13 @@ describe('캐시 (AC14)', () => {
 
   it('종류가 다르면 내용이 같아도 전송된다', () => {
     const h = harness()
-    track(h.client.request({ kind: 'diffLines', oldValue: 'a', newValue: 'b' }))
-    h.last().reply({ lines: [] })
+    track(h.client.request(hl('a')))
+    h.last().reply(html('<a>'))
     track(
       h.client.request({
-        kind: 'diffTokens',
-        oldText: 'a',
-        newText: 'b',
-        lang: 'ts',
-        theme: 'github-light'
+        kind: 'diffStat',
+        sequence: 1,
+        sources: [{ kind: 'pair', before: 'a', after: 'a' }]
       })
     )
     expect(h.last().posted).toHaveLength(2)
@@ -455,26 +454,31 @@ describe('캐시 비용 (0325)', () => {
     expect(h.client.peek(hl('a'))).toBeUndefined()
   })
 
-  it('k5 빈 줄만 내는 서로 다른 거대 diff 요청 40건(실제 `handleMessage`) → 보관 ≤ 1', async () => {
-    const h = harness()
+  it('k5 빈 줄만 내는 서로 다른 코드 창 요청 40건(실제 `createWorkerState`) → 줄당 비용으로 보관 ≤ 1', async () => {
+    const h = harness({ cacheMaxChars: 20_000 })
+    const run = createWorkerState()
+    const doc = { id: 'empty', revision: 1 }
+    const lease = h.client.openDocument(doc, { text: '\n'.repeat(500) }, 'compute')
+    let cursor = 0
     const requests = Array.from({ length: 40 }, (_, index) => ({
-      kind: 'diffLines' as const,
-      oldValue: '\n'.repeat(100_000 + index),
-      newValue: ''
+      kind: 'codeView' as const,
+      source: { doc },
+      start: index,
+      end: index + 400
     }))
     for (const request of requests) {
       track(h.client.request(request))
-      const response = await handleMessage(h.last().posted.at(-1)!)
-      h.last().onmessage?.({ data: response })
+      while (cursor < h.last().posted.length) {
+        const response = await run(h.last().posted[cursor++] as never)
+        if (response) h.last().onmessage?.({ data: response })
+      }
       await flush()
     }
     const kept = requests.filter((request) => h.client.peek(request) !== undefined)
     expect(kept.length).toBeLessThanOrEqual(1)
-    const keptCost = kept.reduce(
-      (sum, request) => sum + cost(request, 36 * request.oldValue.length),
-      0
-    )
-    expect(keptCost).toBeLessThanOrEqual(4_000_000)
+    const keptCost = kept.reduce((sum, request) => sum + cost(request, 36 * 400), 0)
+    expect(keptCost).toBeLessThanOrEqual(20_000)
+    lease.release()
   })
 
   it('k6 서로 다른 작은 요청 1,001건 → 항목 1,000 · 가장 오래된 것부터 버린다', () => {
@@ -500,22 +504,29 @@ describe('캐시 비용 (0325)', () => {
 
   it('caches by the size the worker computed, without measuring on the UI thread', async () => {
     const measure = vi.spyOn(protocol, 'resultSize')
-    const request = { kind: 'diffLines' as const, oldValue: '\n'.repeat(1_000), newValue: '' }
-    const expected = cost(request, 36_000)
+    const doc = { id: 'lines', revision: 1 }
+    const request = { kind: 'codeView' as const, source: { doc }, start: 0, end: 400 }
+    const expected = cost(request, 14_400)
     for (const [cap, kept] of [
       [expected, true],
       [expected - 1, false]
     ] as const) {
-      measure.mockClear()
       const h = harness({ cacheMaxChars: cap })
+      const run = createWorkerState()
+      const lease = h.client.openDocument(doc, { text: '\n'.repeat(399) }, 'compute')
+      measure.mockClear()
       track(h.client.request(request))
-      const response = await handleMessage(h.last().posted.at(-1)!)
-      expect(response).toMatchObject({ ok: true, size: 36_000 })
+      let response: Awaited<ReturnType<typeof run>>
+      for (const message of h.last().posted) {
+        response = await run(message as never)
+      }
+      expect(response).toMatchObject({ ok: true, size: 14_400 })
       h.last().onmessage?.({ data: response })
       await flush()
       // 크기는 워커 처리기에서 한 번만 센다 — 클라이언트는 결과를 순회하지 않는다.
       expect(measure).toHaveBeenCalledTimes(1)
       expect(h.client.peek(request) !== undefined).toBe(kept)
+      lease.release()
     }
   })
 })
@@ -757,6 +768,28 @@ describe('AC20 lane lifecycle', () => {
     expect(log).toHaveBeenCalledTimes(2)
     calculationError(h, 'different')
     expect(log).toHaveBeenCalledTimes(3)
+  })
+
+  it('AC20 logs the same reason again for another request kind', () => {
+    const warn = vi.spyOn(rendererLog, 'warn')
+    const error = vi.spyOn(rendererLog, 'error')
+    const h = harness()
+    calculationError(h, 'bad')
+    track(h.client.request({ kind: 'diffStat', sequence: 1, sources: [] }))
+    h.last().onmessage!({ data: { id: h.last().posted.at(-1)!.id, ok: false, error: 'bad' } })
+    expect(warn.mock.calls.map((call) => (call[2] as { kind: string }).kind)).toEqual([
+      'highlight',
+      'diffStat'
+    ])
+    // 0331 D-038 — 같은 종류·사유라도 사건이 다르면 기록한다.
+    track(h.client.request(hl('crashes'), { cacheable: false }))
+    h.last().onerror!({ message: 'boom' })
+    calculationError(h, 'boom')
+    expect(error).toHaveBeenCalledTimes(1)
+    expect(error.mock.calls[0]?.[0]).toBe('compute.worker.failed')
+    expect(warn).toHaveBeenCalledTimes(3)
+    expect(warn.mock.calls[2]?.[0]).toBe('compute.request.failed')
+    expect(warn.mock.calls[2]?.[2]).toMatchObject({ kind: 'highlight', reason: 'boom' })
   })
 
   it('AC20 reports a slow job once without dropping it', async () => {

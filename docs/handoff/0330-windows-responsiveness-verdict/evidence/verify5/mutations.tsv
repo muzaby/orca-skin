@@ -1,0 +1,148 @@
+id	결과	exit	요약
+TM-windows-observe.mjs:18-ternary1	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:18-ternary2	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:18-nullish3	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:18-nullish4	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:29-and1	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:29-and2	red (기대 일치)	1	node --test fail 1 · E1′ picks the renderer main thread of the measure mark's pid, or none
+TM-windows-observe.mjs:29-nullish3	red (기대 일치)	1	node --test fail 4 · E1′ picks the renderer main thread of the measure mark's pid, or none; E1′/E3′ on a real trace excerpt pick the app renderer and its frames; E7/E8 run fields an
+TM-windows-observe.mjs:29-nullish4	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:31-if1	red (기대 일치)	1	node --test fail 1 · E1′ picks the renderer main thread of the measure mark's pid, or none
+TM-windows-observe.mjs:34-and1	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:35-and1	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:36-and1	red (기대 일치)	1	node --test fail 1 · E1′/E3′ on a real trace excerpt pick the app renderer and its frames
+TM-windows-observe.mjs:37-and1	red (기대 일치)	1	node --test fail 2 · E1′ picks the renderer main thread of the measure mark's pid, or none; E1′/E3′ on a real trace excerpt pick the app renderer and its frames
+TM-windows-observe.mjs:39-ternary1	red (기대 일치)	1	node --test fail 1 · E1′ picks the renderer main thread of the measure mark's pid, or none
+TM-windows-observe.mjs:39-ternary2	red (기대 일치)	1	node --test fail 4 · E1′ picks the renderer main thread of the measure mark's pid, or none; E1′/E3′ on a real trace excerpt pick the app renderer and its frames; E7/E8 run fields an
+TM-windows-observe.mjs:42-and1	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:42-and2	red (기대 일치)	1	node --test fail 2 · E2 task lengths: stall list keeps >=50ms, over-50 count is strict; E5 layout sum on the main thread only
+TM-windows-observe.mjs:47-and1	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:47-and2	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:47-and3	red (기대 일치)	1	node --test fail 2 · E1′/E3′ on a real trace excerpt pick the app renderer and its frames; E2 task lengths: stall list keeps >=50ms, over-50 count is strict
+TM-windows-observe.mjs:48-nullish1	red (기대 일치)	1	node --test fail 3 · E2 task lengths: stall list keeps >=50ms, over-50 count is strict; E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passe
+TM-windows-observe.mjs:48-nullish2	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:59-if1	red (기대 일치)	1	node --test fail 2 · E1′/E3′ on a real trace excerpt pick the app renderer and its frames; E3′ frames: Draw/Dropped by frameSeqId on the main pid, dropped wins a shared seq
+TM-windows-observe.mjs:59-or2	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:59-or3	red (기대 일치)	1	node --test fail 2 · E1′/E3′ on a real trace excerpt pick the app renderer and its frames; E3′ frames: Draw/Dropped by frameSeqId on the main pid, dropped wins a shared seq
+TM-windows-observe.mjs:59-and4	red (기대 일치)	1	node --test fail 2 · E1′/E3′ on a real trace excerpt pick the app renderer and its frames; E3′ frames: Draw/Dropped by frameSeqId on the main pid, dropped wins a shared seq
+TM-windows-observe.mjs:59-and5	red (기대 일치)	1	node --test fail 2 · E1′/E3′ on a real trace excerpt pick the app renderer and its frames; E3′ frames: Draw/Dropped by frameSeqId on the main pid, dropped wins a shared seq
+TM-windows-observe.mjs:61-if1	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:63-or1	red (기대 일치)	1	node --test fail 2 · E1′/E3′ on a real trace excerpt pick the app renderer and its frames; E3′ frames: Draw/Dropped by frameSeqId on the main pid, dropped wins a shared seq
+TM-windows-observe.mjs:63-or2	red (기대 일치)	1	node --test fail 1 · E3′ frames: Draw/Dropped by frameSeqId on the main pid, dropped wins a shared seq
+TM-windows-observe.mjs:66-ternary1	red (기대 일치)	1	node --test fail 4 · E1′/E3′ on a real trace excerpt pick the app renderer and its frames; E3′ frames: Draw/Dropped by frameSeqId on the main pid, dropped wins a shared seq; E7/E8 r
+TM-windows-observe.mjs:66-ternary2	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:68-and1	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:68-and2	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:68-or3	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:68-or4	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:71-spread1	red (기대 일치)	1	node --test fail 2 · E1′/E3′ on a real trace excerpt pick the app renderer and its frames; E3′ frames: Draw/Dropped by frameSeqId on the main pid, dropped wins a shared seq
+TM-windows-observe.mjs:78-ternary1	red (기대 일치)	1	node --test fail 2 · E1′/E3′ on a real trace excerpt pick the app renderer and its frames; E3′ frames: Draw/Dropped by frameSeqId on the main pid, dropped wins a shared seq
+TM-windows-observe.mjs:78-ternary2	red (기대 일치)	1	node --test fail 2 · E1′/E3′ on a real trace excerpt pick the app renderer and its frames; E3′ frames: Draw/Dropped by frameSeqId on the main pid, dropped wins a shared seq
+TM-windows-observe.mjs:89-nullish1	red (기대 일치)	1	node --test fail 1 · E4 event timing pairs split key and click inputs and drop unfinished starts
+TM-windows-observe.mjs:89-nullish2	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:89-nullish3	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:93-if1	red (기대 일치)	1	node --test fail 1 · E4 event timing pairs split key and click inputs and drop unfinished starts
+TM-windows-observe.mjs:93-if2	red (기대 일치)	1	node --test fail 1 · E4 event timing pairs split key and click inputs and drop unfinished starts
+TM-windows-observe.mjs:94-if1	red (기대 일치)	1	node --test fail 1 · E4 event timing pairs split key and click inputs and drop unfinished starts
+TM-windows-observe.mjs:94-and2	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:94-and3	red (기대 일치)	1	node --test fail 1 · E4 event timing pairs split key and click inputs and drop unfinished starts
+TM-windows-observe.mjs:104-ternary1	red (기대 일치)	1	node --test fail 1 · scripts\\windows-observe.test.mjs
+TM-windows-observe.mjs:104-ternary2	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:107-nullish1	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:107-nullish2	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:120-ternary1	red (기대 일치)	1	node --test fail 1 · E2 task lengths: stall list keeps >=50ms, over-50 count is strict
+TM-windows-observe.mjs:120-ternary2	red (기대 일치)	1	node --test fail 3 · E2 task lengths: stall list keeps >=50ms, over-50 count is strict; E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passe
+TM-windows-observe.mjs:135-and1	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:135-and2	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:135-and3	red (기대 일치)	1	node --test fail 1 · E5 layout sum on the main thread only
+TM-windows-observe.mjs:138-nullish1	red (기대 일치)	1	node --test fail 1 · E5 layout sum on the main thread only
+TM-windows-observe.mjs:138-nullish2	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:158-if1	red (기대 일치)	1	node --test fail 1 · E6 checks text parses ok/fail strings and numbers
+TM-windows-observe.mjs:160-ternary1	red (기대 일치)	1	node --test fail 1 · E6 checks text parses ok/fail strings and numbers
+TM-windows-observe.mjs:160-ternary2	red (기대 일치)	1	node --test fail 1 · E6 checks text parses ok/fail strings and numbers
+TM-windows-observe.mjs:168-nullish1	red (기대 일치)	1	node --test fail 1 · observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:168-nullish2	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:192-if1	red (기대 일치)	1	node --test fail 1 · E7/E8 run fields and trace ranges come from the row and the locked cell
+TM-windows-observe.mjs:192-or2	red (기대 일치)	1	node --test fail 1 · E7/E8 run fields and trace ranges come from the row and the locked cell
+TM-windows-observe.mjs:192-or3	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:192-or4	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:192-or5	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:196-and1	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:197-and1	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:196-ternary2	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:196-ternary3	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:209-if1	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:214-candidate1	red (기대 일치)	1	node --test fail 1 · observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:215-candidate1	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:216-candidate1	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:217-candidate1	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:218-candidate1	red (기대 일치)	1	node --test fail 1 · observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:219-candidate1	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:224-candidate1	red (기대 일치)	1	node --test fail 1 · observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:225-candidate1	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:226-candidate1	red (기대 일치)	1	node --test fail 1 · observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:227-candidate1	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:228-candidate1	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:229-spread1	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:230-candidate1	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:231-candidate1	red (기대 일치)	1	node --test fail 1 · observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:232-candidate1	red (기대 일치)	1	node --test fail 1 · observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:233-candidate1	red (기대 일치)	1	node --test fail 1 · observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:215-ternary2	red (기대 일치)	1	node --test fail 1 · E7/E8 run fields and trace ranges come from the row and the locked cell
+TM-windows-observe.mjs:215-ternary3	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:221-ternary1	red (기대 일치)	1	node --test fail 1 · observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:221-ternary2	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:227-nullish2	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:227-nullish3	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:228-nullish2	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:228-nullish3	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:237-if1	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:240-if1	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:250-spread1	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:252-if1	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:256-ternary1	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:256-ternary2	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:259-if1	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:262-if1	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+TM-windows-observe.mjs:262-if2	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:262-and3	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:262-and4	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:264-nullish1	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:264-nullish2	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:264-nullish3	green (기대 red)	0	node --test fail 0
+TM-windows-observe.mjs:277-if1	green (기대 red)	0	node --test fail 0
+A-E1p	red (기대 일치)	1	node --test fail 2 · E1′ picks the renderer main thread of the measure mark's pid, or none; E1′/E3′ on a real trace excerpt pick the app renderer and its frames
+E1-cat	red (기대 일치)	1	node --test fail 1 · E1′ picks the renderer main thread of the measure mark's pid, or none
+E1-tid	red (기대 일치)	1	node --test fail 2 · E2 task lengths: stall list keeps >=50ms, over-50 count is strict; E5 layout sum on the main thread only
+E2-unit	red (기대 일치)	1	node --test fail 6 · E2 task lengths: stall list keeps >=50ms, over-50 count is strict; E3′ frames: Draw/Dropped by frameSeqId on the main pid, dropped wins a shared seq; E4 event t
+A-E2	red (기대 일치)	1	node --test fail 1 · E2 task lengths: stall list keeps >=50ms, over-50 count is strict
+E2-over	red (기대 일치)	1	node --test fail 1 · E2 task lengths: stall list keeps >=50ms, over-50 count is strict
+E2-empty	red (기대 일치)	1	node --test fail 1 · E2 task lengths: stall list keeps >=50ms, over-50 count is strict
+A-E3p	red (기대 일치)	1	node --test fail 2 · E1′/E3′ on a real trace excerpt pick the app renderer and its frames; E3′ frames: Draw/Dropped by frameSeqId on the main pid, dropped wins a shared seq
+A-E3pp	red (기대 일치)	1	node --test fail 1 · E3′ frames: Draw/Dropped by frameSeqId on the main pid, dropped wins a shared seq
+E3-sort	red (기대 일치)	1	node --test fail 2 · E1′/E3′ on a real trace excerpt pick the app renderer and its frames; E3′ frames: Draw/Dropped by frameSeqId on the main pid, dropped wins a shared seq
+E3-seqkey	red (기대 일치)	1	node --test fail 1 · E3′ frames: Draw/Dropped by frameSeqId on the main pid, dropped wins a shared seq
+E3-run	red (기대 일치)	1	node --test fail 2 · E1′/E3′ on a real trace excerpt pick the app renderer and its frames; E3′ frames: Draw/Dropped by frameSeqId on the main pid, dropped wins a shared seq
+A-E4	red (기대 일치)	1	node --test fail 1 · E4 event timing pairs split key and click inputs and drop unfinished starts
+E4-click	red (기대 일치)	1	node --test fail 1 · E4 event timing pairs split key and click inputs and drop unfinished starts
+E4-pd	green (기대 red)	0	node --test fail 0
+E4-kp	red (기대 일치)	1	node --test fail 1 · E4 event timing pairs split key and click inputs and drop unfinished starts
+E4-orphan	red (기대 일치)	1	node --test fail 1 · E4 event timing pairs split key and click inputs and drop unfinished starts
+E4-pidkey	green (기대 red)	0	node --test fail 0
+E4-sortts	red (기대 일치)	1	node --test fail 1 · scripts\\windows-observe.test.mjs
+E5-name	red (기대 일치)	1	node --test fail 1 · E5 layout sum on the main thread only
+E5-sum	red (기대 일치)	1	node --test fail 1 · E5 layout sum on the main thread only
+E6-num	red (기대 일치)	1	node --test fail 1 · E6 checks text parses ok/fail strings and numbers
+E6-line	green (기대 red)	0	node --test fail 0
+E6-file	SKIP	-	old가 2회 나옴 — occ 지정 필요
+A-E7	red (기대 일치)	1	node --test fail 1 · E7/E8 run fields and trace ranges come from the row and the locked cell
+E7-diff	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+E7-bin	red (기대 일치)	1	node --test fail 2 · E7/E8 run fields and trace ranges come from the row and the locked cell; observe output passes the verdict reader (AR-06)
+E7-kind	red (기대 일치)	1	node --test fail 1 · E7/E8 run fields and trace ranges come from the row and the locked cell
+E7-env	green (기대 red)	0	node --test fail 0
+E7-skip	green (기대 red)	0	node --test fail 0
+E7-repeat	red (기대 일치)	1	node --test fail 1 · observe output passes the verdict reader (AR-06)
+E7-profileRef	red (기대 일치)	1	node --test fail 1 · observe output passes the verdict reader (AR-06)
+E8-span	red (기대 일치)	1	node --test fail 1 · E7/E8 run fields and trace ranges come from the row and the locked cell
+E8-end	green (기대 red)	0	node --test fail 0
+E7-ratio	green (기대 red)	0	node --test fail 0

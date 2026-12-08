@@ -117,7 +117,7 @@ function isToolResultPart(
 }
 
 // tool_call 파트 → `ToolCall` view 의 **단일 생성자**. 0229 이전에는 같은 본문이 세 곳
-// (`partsToolCalls`·`messageSegments`·`subagentTasksFromMessages`)에 복사돼 있어, 파트에 필드가
+// (`partsToolCalls`·`segmentForPart`·`subagentTasksFromMessages`)에 복사돼 있어, 파트에 필드가
 // 늘면 세 곳이 갈라졌다 — 실제로 `editPreview` 를 한 곳에만 넣자 트랜스크립트 카드가 그 값을
 // 보지 못했다. `resultMap` 과 같은 이유로 한 곳이 소유한다.
 export function toolCallFromPart(
@@ -139,7 +139,7 @@ export function toolCallFromPart(
 }
 
 // tool_result 파트 → toolRunId 별 ToolCall.result. 0204 이전에는 같은 본문이 세 곳
-// (partsToolCalls·subagentTasksFromMessages·messageSegments)에 복사돼 있었고, 파트에 필드가
+// (partsToolCalls·subagentTasksFromMessages·segmentForPart)에 복사돼 있었고, 파트에 필드가
 // 늘 때마다 세 곳이 갈라질 수 있었다 — 한 곳이 소유한다. 파생을 직접 접는 소비자(taskBoard 의
 // Task 도구 fold)도 자기 사본을 만들지 않고 이것을 부른다.
 export function resultMap(parts: AppMessagePart[]): Map<string, NonNullable<ToolCall['result']>> {

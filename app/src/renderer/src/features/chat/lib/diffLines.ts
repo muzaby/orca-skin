@@ -28,5 +28,5 @@ export function lineNumberLabel(line: LineAxis): string {
 }
 
 // 줄 모델과 줄 계산은 `shared/compute` 가 갖는다(0324) — 상한 이하의 입력은 `inline.ts` 가 UI
-// 스레드에서, 넘는 입력은 계산 워커가 만든다. 소비자는 `hooks/useDiffLines` 를 쓴다.
+// 스레드에서, 넘는 입력은 문서 등록 후 가시 범위 워커 조회가 만든다.
 export type { DiffLine } from '../../../shared/compute/diffModel'

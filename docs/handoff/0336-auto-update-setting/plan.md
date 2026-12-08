@@ -13,7 +13,7 @@
 | 매핑 | 없음 |
 | 상태 | READY (V1 + ΔV1) |
 | V mode | `Baseline V` + `Delta V` |
-| 기준 V | `V1` rev.2 @ `5d1c24ee` |
+| 기준 V | `V1` rev.2 @ `5e8a65a7` |
 | 이번 V revision | `ΔV1` — verify 1 RETURN_TO_PLAN 정정(§20). 직전 `V1` rev.2 — EP-07 음성 검색 명령의 제외 glob 정정 |
 | 유효 V | `V1 + ΔV1` |
 | 구현 주체 | Claude — 구현 에이전트가 없는 세션에서 사용자가 이 세션에 직접 요청(`docs/handoff/AGENTS.md §역할 분담`) |
@@ -682,4 +682,4 @@ UpdateBootGate.publish → UpdateController.setBootGate → broadcastUpdateState
 | D-1 | §10 자리 목록 ↔ 검색 출력 불일치(EP-01 미분류 6 · EP-09 검색이 보임 집합을 못 찾음) | VP-01·VP-09 | 검색·목록 고정 | plan 내부 불일치 | PLAN_GAP | 닫힘 — [verify 2](verify.md) |
 | D-2 | 다운로드 중 호스트 실패로 열린 뒤 설치 0 가드 미잠금(B08h) | VP-04 / B12 | B12 칸 채택 또는 경계 | 확장 | PLAN_GAP | 닫힘 — [verify 2](verify.md) |
 | D-3 | 설치 포트 예외 → `internal-error` catch 미잠금(B11b) | VP-04 / B11 | B11 칸 채택 또는 경계 | 확장 | PLAN_GAP | 닫힘 — [verify 2](verify.md) |
-| D-4 | 설계 커밋 `5d1c24ee`에 파일 이동 1건 | commit | 기록 | 비귀속 | NON_BLOCKING | 닫힘 — [verify 2](verify.md) |
+| D-4 | 설계 커밋 `5e8a65a7`에 파일 이동 1건 | commit | 기록 | 비귀속 | NON_BLOCKING | 닫힘 — [verify 2](verify.md) |

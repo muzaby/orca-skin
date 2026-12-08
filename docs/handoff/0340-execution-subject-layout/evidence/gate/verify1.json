@@ -1,0 +1,2679 @@
+{
+  "version": 1,
+  "handoff": "0340",
+  "label": "verify1",
+  "kind": "verify",
+  "task": null,
+  "dryRun": false,
+  "head": "1d790947ab0a8853b456ba977f9acda8ab0d01c8",
+  "dirty": false,
+  "roundBase": "ebd45d5d7180634139ea36f9c54f552789bab1ee",
+  "previous": null,
+  "startedAt": "2026-12-07T06:16:00.760Z",
+  "finishedAt": "2026-12-07T06:18:21.181Z",
+  "elapsedSeconds": 140,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0340-execution-subject-layout/tests/execution-layout.test.mjs",
+      "target": "app/scripts/execution-layout.test.mjs",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0340-execution-subject-layout/tests/move-only.mjs",
+      "target": "docs/handoff/0340-execution-subject-layout/tests/move-only.mjs",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0340-execution-subject-layout/tests/layout-references.mjs",
+      "target": "docs/handoff/0340-execution-subject-layout/tests/layout-references.mjs",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0340-execution-subject-layout/tests/execution-boundary.test.mjs",
+      "target": "app/scripts/execution-boundary.test.mjs",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0340-execution-subject-layout/tests/execution-lint.test.mjs",
+      "target": "app/scripts/execution-lint.test.mjs",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-06",
+      "level": "UT",
+      "command": "node --test scripts/execution-rules.test.mjs scripts/execution-imports.test.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 456,
+      "summary": "node --test fail 0"
+    },
+    {
+      "id": "VP-04",
+      "level": "IT",
+      "command": "node --test scripts/execution-boundary.test.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 2981,
+      "summary": "node --test fail 0"
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "command": "node --test scripts/execution-lint.test.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 2019,
+      "summary": "node --test fail 0"
+    },
+    {
+      "id": "VP-07",
+      "level": "IT",
+      "command": "node --test scripts/check-ui-thread.test.mjs scripts/harness-boundary.test.mjs scripts/git-boundary.test.mjs scripts/check-doc-inventory.test.mjs scripts/check-migrations-appendonly.test.mjs scripts/test-pools.test.mjs scripts/check-product-naming.test.mjs scripts/measure-ui-inputs.test.mjs scripts/history-seed.test.mjs scripts/test-spawn-trace.test.mjs scripts/smoke-hosts.test.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 12743,
+      "summary": "node --test fail 0"
+    },
+    {
+      "id": "VP-08",
+      "level": "IT",
+      "command": "node scripts/check-migrations-appendonly.mjs && node scripts/check-product-naming.mjs && node scripts/check-doc-inventory.mjs --check && node scripts/check-test-budgets.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 10920,
+      "summary": "[test-budgets] 18 real-git suites ok · all budget sites scaled"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "command": "node --test scripts/execution-layout.test.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 2704,
+      "summary": "node --test fail 0"
+    },
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "command": "node ../docs/handoff/0340-execution-subject-layout/tests/move-only.mjs --base ebd45d5d7180634139ea36f9c54f552789bab1ee",
+      "result": "pass",
+      "code": 0,
+      "ms": 6201,
+      "summary": "move-only: 짝 1103 · main 이동 1075 · 소스 대조 1147 · 위반 0"
+    },
+    {
+      "id": "VP-09",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/build-turn-content.test.ts src/agent/adapters/common/diff-requirements.test.ts src/node/app/channel-registration.test.ts src/agent/app/chat-turn/continuation.test.ts src/agent/app/chat-turn/send.worktree.test.ts src/data/app/deployment/mail-extension-cost.test.ts src/data/app/error-report.integration.test.ts src/node/app/harnesses/opencode/native-storage.integration.test.ts src/node/app/managed-mcp-document-contract.test.ts src/agent/features/sessions/session-runtime.test.ts src/agent/infra/io-git-guard.test.ts src/node/infra/test-environment.hostile.test.ts src/node/shared/protocol.send.test.ts src/main/product-identity.test.ts src/renderer/src/features/chat/harnesses/common/rightpanel/diffOpenFile.test.ts src/renderer/src/features/chat/harnesses/common/rightpanel/diffSyncState.render.test.ts src/node/shared/git-diff-schema.test.ts src/node/app/host-assemblies.order.test.ts src/node/app/builtin-resources.test.ts src/data/app/daily-gate.wiring.test.ts src/node/app/deployment/deployment-wiring.test.ts src/node/app/deployment/login-free-deployment.test.ts src/node/app/deployment/opencode-connection-deployment.test.ts src/main/error-report.registry.test.ts src/main/app/worktree-root-wiring.test.ts src/node/app/no-stray-auth-subscribe.test.ts src/node/infra/net/no-node-fetch.test.ts src/main/infra/browser-window-devtools.test.ts src/data/features/plugins/mail/pop3/native-boundary.test.ts src/agent/features/worktrees/ipc-integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 11965,
+      "summary": "vitest 462 passed | 1 skipped (463)"
+    },
+    {
+      "id": "VP-10",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run src/data/app/data-host/session-load.refresh.test.ts src/data/features/history/native-sync.legacy-raw.test.ts src/data/app/managed-mcp.cli.integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1904,
+      "summary": "vitest 15 passed | 1 skipped (16)"
+    },
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "command": "node ../docs/handoff/0340-execution-subject-layout/tests/layout-references.mjs --base ebd45d5d7180634139ea36f9c54f552789bab1ee",
+      "result": "pass",
+      "code": 0,
+      "ms": 133,
+      "summary": "정보 app/scripts/smoke-native-plugin-skills.mjs:177 기준 트리에서도 풀리지 않는 표기 — /src/main/app/native-resource-sharing.ts"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "scripts/ui-thread-rules.mjs",
+      "lines": "1-354",
+      "cite": "AC5~AC8 · D-006·D-007 — (e) 값 import 한 줄마다 import 하는 파일의 구역 ⊆ 대상의 구역(위치가 허락하는 호스트 − 금지 칸), 판정할 수 없는 참조는 막는다 · (m) 진입점에서 값으로 닿는 호스트의 결합이 자리를 정하고, 미도달 파일은 등록한 종류로만 자리를 얻는다",
+      "terms": 78,
+      "inRound": 78
+    },
+    {
+      "id": "C1b",
+      "file": "scripts/check-ui-thread.mjs",
+      "lines": "76-142",
+      "cite": "AC8 — 타입 위치의 `import('…')` 도 배치에 드는 참조이고, `new URL('./…', import.meta.url)` 은 값 참조다",
+      "terms": 51,
+      "inRound": 11
+    },
+    {
+      "id": "C2",
+      "file": "scripts/check-migrations-appendonly.mjs",
+      "lines": "1-247",
+      "cite": "AC9 · D-010 — 머지된 마이그레이션은 바뀌지 않는다. 옛 자리 → 새 자리의 같은 이름 정확 이동(R100)만 통과하고 내용·이름·쌍이 바뀐 이동과 삭제·수정은 위반",
+      "terms": 34,
+      "inRound": 6
+    },
+    {
+      "id": "C3",
+      "file": "scripts/harness-boundary.mjs",
+      "lines": "1-143",
+      "cite": "AC10 — 하네스 소유·버전 경계는 실행 주체와 무관하게 같은 엔진 · 같은 버전 단위로 걸린다",
+      "terms": 41,
+      "inRound": 1
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node --test --test-timeout=20000 --test-name-pattern=\"\\uC2E4\\uC81C \\uD30C\\uC77C\\uC744 \\uAC00\\uB9AC\\uD0A8\\uB2E4\" scripts/execution-boundary.test.mjs",
+      "result": "pass",
+      "ms": 433,
+      "summary": "node --test fail 0"
+    },
+    {
+      "oracle": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+      "result": "pass",
+      "ms": 696,
+      "summary": "node --test fail 0"
+    },
+    {
+      "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+      "result": "pass",
+      "ms": 92,
+      "summary": "node --test fail 0"
+    },
+    {
+      "oracle": "node --test --test-timeout=60000 scripts/execution-lint.test.mjs",
+      "result": "pass",
+      "ms": 1963,
+      "summary": "node --test fail 0"
+    },
+    {
+      "oracle": "node --test --test-timeout=20000 scripts/check-migrations-appendonly.test.mjs && node --test --test-timeout=20000 --test-name-pattern=\"\\uB9C8\\uC774\\uADF8\\uB808\\uC774\\uC158\" scripts/execution-boundary.test.mjs",
+      "result": "pass",
+      "ms": 680,
+      "summary": "node --test fail 0"
+    },
+    {
+      "oracle": "node --test --test-timeout=30000 scripts/execution-layout.test.mjs",
+      "result": "pass",
+      "ms": 2531,
+      "summary": "node --test fail 0"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/node/infra/net/no-node-fetch.test.ts",
+      "result": "pass",
+      "ms": 694,
+      "summary": "vitest 3 passed (3)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/browser-window-devtools.test.ts",
+      "result": "pass",
+      "ms": 739,
+      "summary": "vitest 3 passed (3)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/data/features/plugins/mail/pop3/native-boundary.test.ts",
+      "result": "pass",
+      "ms": 1657,
+      "summary": "vitest 15 passed (15)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/worktrees/ipc-integration.test.ts -t \"\\uC5B4\\uB514\\uC5D0\\uC11C\\uB3C4\"",
+      "result": "pass",
+      "ms": 902,
+      "summary": "vitest 1 passed | 3 skipped (4)"
+    },
+    {
+      "oracle": "node --test --test-timeout=10000 scripts/execution-imports.test.mjs",
+      "result": "pass",
+      "ms": 506,
+      "summary": "node --test fail 0"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "R1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 418,
+      "summary": "node --test fail 1 · 진입점 · 셸 사용 등록이 실제 파일을 가리킨다; IT-01 실제 트리",
+      "equivalent": false,
+      "spec": {
+        "id": "R1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "old": "agent: 'src/agent/app/agent-host/entry.ts'",
+        "new": "agent: 'src/agent/app/agent-host/entry.mts'",
+        "oracle": "node --test --test-timeout=20000 --test-name-pattern=\"\\uC2E4\\uC81C \\uD30C\\uC77C\\uC744 \\uAC00\\uB9AC\\uD0A8\\uB2E4\" scripts/execution-boundary.test.mjs",
+        "reason": "에이전트 진입점 좌표 — 진입점 표가 실제 파일을 가리키지 않으면 실패해야 한다(AC1·AC8)"
+      }
+    },
+    {
+      "id": "R2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 388,
+      "summary": "node --test fail 1 · 진입점 · 셸 사용 등록이 실제 파일을 가리킨다; IT-01 실제 트리",
+      "equivalent": false,
+      "spec": {
+        "id": "R2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "old": "data: 'src/data/app/data-host/entry.ts'",
+        "new": "data: 'src/data/app/data-host/entry.mts'",
+        "oracle": "node --test --test-timeout=20000 --test-name-pattern=\"\\uC2E4\\uC81C \\uD30C\\uC77C\\uC744 \\uAC00\\uB9AC\\uD0A8\\uB2E4\" scripts/execution-boundary.test.mjs",
+        "reason": "데이터 진입점 좌표(AC1·AC8)"
+      }
+    },
+    {
+      "id": "R3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 773,
+      "summary": "node --test fail 1 · 셸 파일이 `src/main/adapters/claude/x.ts` 를 값으로 import 하면 그 import 줄에서 (e); IT-01 셸 구역 (Z1 · 옛 e1)",
+      "equivalent": false,
+      "spec": {
+        "id": "R3",
+        "file": "scripts/ui-thread-rules.mjs",
+        "old": "'adapters/'",
+        "new": "'adapterz/'",
+        "oracle": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+        "reason": "Z1 셸 금지 칸 adapters/ — 지우면 셸이 하네스 구현을 값으로 import 해도 통과한다(AC5)"
+      }
+    },
+    {
+      "id": "R4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 719,
+      "summary": "node --test fail 1 · 범용 SQLite 열기(`infra/db/file-database.ts`)는 두 호스트가 함께 써도 위반이 없다; IT-01 에이전트 구역 (Z3~Z5 · 옛 e2)",
+      "equivalent": false,
+      "spec": {
+        "id": "R4",
+        "file": "scripts/ui-thread-rules.mjs",
+        "old": "'infra/db/file-database.ts'",
+        "new": "'infra/db/file-databasz.ts'",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+        "reason": "Z3 예외 — 범용 SQLite 열기를 두 호스트가 함께 쓰는 자리(AC6)"
+      }
+    },
+    {
+      "id": "R4b",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 847,
+      "summary": "node --test fail 1 · 범용 SQLite 열기(`infra/db/file-database.ts`)는 두 호스트가 함께 써도 위반이 없다; IT-01 에이전트 구역 (Z3~Z5 · 옛 e2)",
+      "equivalent": false,
+      "spec": {
+        "id": "R4b",
+        "file": "scripts/ui-thread-rules.mjs",
+        "old": "'infra/db/file-database.ts'",
+        "new": "'infra/db/file-databasz.ts'",
+        "occ": 1,
+        "oracle": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+        "reason": "better-sqlite3 허용 칸 — 에이전트 호스트에서 SQLite 를 여는 유일한 파일(AC6)"
+      }
+    },
+    {
+      "id": "R5",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 798,
+      "summary": "node --test fail 1 · 두 호스트가 함께 쓰는 `src/node/app/data-host/receiver.ts` 는 에이전트 호스트 쪽 import 에서만 (e); IT-01 에이전트 구역 (Z3~Z5 · 옛 e2)",
+      "equivalent": false,
+      "spec": {
+        "id": "R5",
+        "file": "scripts/ui-thread-rules.mjs",
+        "old": "'app/data-host/'",
+        "new": "'app/data-hozt/'",
+        "oracle": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+        "reason": "Z4 에이전트 금지 칸 — 데이터 호스트 조립 폴더(AC6)"
+      }
+    },
+    {
+      "id": "R6",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 730,
+      "summary": "node --test fail 1 · 두 호스트가 함께 쓰는 `src/node/infra/config/secret-store.ts` 는 에이전트 호스트 쪽 import 에서만 (e); IT-01 에이전트 구역 (Z3~Z5 · 옛 e2)",
+      "equivalent": false,
+      "spec": {
+        "id": "R6",
+        "file": "scripts/ui-thread-rules.mjs",
+        "old": "'infra/config/secret-store.ts'",
+        "new": "'infra/config/secret-storz.ts'",
+        "oracle": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+        "reason": "Z5 에이전트 금지 칸 — 비밀 파일(AC6)"
+      }
+    },
+    {
+      "id": "R7",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 776,
+      "summary": "node --test fail 1 · 두 호스트가 함께 쓰는 `src/node/app/agent-host/agent-ops.ts` 는 데이터 호스트 쪽 import 에서만 (e); IT-01 데이터 구역 (Z6~Z8 · 옛 e3 — 진입 규율은 승계하지 않는다)",
+      "equivalent": false,
+      "spec": {
+        "id": "R7",
+        "file": "scripts/ui-thread-rules.mjs",
+        "old": "'app/agent-host/'",
+        "new": "'app/agent-hozt/'",
+        "oracle": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+        "reason": "Z6 데이터 금지 칸 — 에이전트 호스트 조립 폴더(AC7)"
+      }
+    },
+    {
+      "id": "R8",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 872,
+      "summary": "node --test fail 2 · 두 호스트가 함께 쓰는 `src/node/adapters/claude/adapter.ts` 는 데이터 호스트 쪽 import 에서만 (e); 구성 읽기 파일을 지나 어댑터 구현에 닿으면 그 import 줄에서 (e); IT-01 데이터 구역 (Z6~Z8 · 옛 e3 — 진입 규율은 승계",
+      "equivalent": false,
+      "spec": {
+        "id": "R8",
+        "file": "scripts/ui-thread-rules.mjs",
+        "old": "'adapters/claude/adapter.ts'",
+        "new": "'adapters/claude/adaptez.ts'",
+        "oracle": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+        "reason": "Z7 데이터 금지 칸 — 하네스 구현(AC7)"
+      }
+    },
+    {
+      "id": "R9",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 879,
+      "summary": "node --test fail 1 · 셸과 에이전트 호스트가 쓰는 `infra/shell/shell-runner.ts` 를 데이터 호스트가 import 하면 (e); IT-01 데이터 구역 (Z6~Z8 · 옛 e3 — 진입 규율은 승계하지 않는다)",
+      "equivalent": false,
+      "spec": {
+        "id": "R9",
+        "file": "scripts/ui-thread-rules.mjs",
+        "old": "'infra/shell/shell-runner.ts'",
+        "new": "'infra/shell/shell-runnez.ts'",
+        "oracle": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+        "reason": "Z8 데이터 금지 칸 — 셸 실행(AC7)"
+      }
+    },
+    {
+      "id": "R10",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 429,
+      "summary": "node --test fail 1 · 진입점 · 셸 사용 등록이 실제 파일을 가리킨다; IT-01 실제 트리",
+      "equivalent": false,
+      "spec": {
+        "id": "R10",
+        "file": "scripts/ui-thread-rules.mjs",
+        "old": "'src/node/app/host-shell-client.ts'",
+        "new": "'src/node/app/host-shell-clienz.ts'",
+        "oracle": "node --test --test-timeout=20000 --test-name-pattern=\"\\uC2E4\\uC81C \\uD30C\\uC77C\\uC744 \\uAC00\\uB9AC\\uD0A8\\uB2E4\" scripts/execution-boundary.test.mjs",
+        "reason": "셸 사용 등록(T1) — 등록이 실제 파일을 가리키지 않으면 실패해야 한다(AC8)"
+      }
+    },
+    {
+      "id": "R11",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 777,
+      "summary": "node --test fail 2 · 에이전트 호스트 파일이 `better-sqlite3` 를 import 하면 (e); 같은 패키지를 다른 파일이 열면 (e); IT-01 에이전트 구역 (Z3~Z5 · 옛 e2)",
+      "equivalent": false,
+      "spec": {
+        "id": "R11",
+        "file": "scripts/ui-thread-rules.mjs",
+        "old": "hosts: ['main', 'agent']",
+        "new": "hosts: ['main']",
+        "oracle": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+        "reason": "패키지 금지 better-sqlite3 — 에이전트 호스트 칸(AC6)"
+      }
+    },
+    {
+      "id": "R12",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 811,
+      "summary": "node --test fail 2 · 에이전트 호스트 파일이 `electron-store` 를 import 하면 (e); IT-01 에이전트 구역 (Z3~Z5 · 옛 e2); 셸 · 데이터 호스트가 쓰는 node 파일은 에이전트 금지 등록 밖이면 `electron-store` 를 열 수 없다",
+      "equivalent": false,
+      "spec": {
+        "id": "R12",
+        "file": "scripts/ui-thread-rules.mjs",
+        "old": "names: ['electron-store'], hosts: ['agent']",
+        "new": "names: ['electron-store'], hosts: []",
+        "oracle": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+        "reason": "패키지 금지 electron-store — 에이전트 호스트 칸(AC6·AC8)"
+      }
+    },
+    {
+      "id": "R13",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1074,
+      "summary": "node --test fail 2 · 데이터 호스트 쪽 파일이 `@anthropic-ai/claude-agent-sdk` 를 import 하면 (e); 구성 읽기 파일을 지나 닿은 node 파일이 `@anthropic-ai/claude-agent-sdk` 를 import 하면 (e); IT-01 데이터 구역 (Z6~Z8 ·",
+      "equivalent": false,
+      "spec": {
+        "id": "R13",
+        "file": "scripts/ui-thread-rules.mjs",
+        "old": "'@anthropic-ai/claude-agent-sdk'",
+        "new": "'@anthropic-ai/claude-agent-sdz'",
+        "oracle": "node --test --test-timeout=20000 --test-name-pattern=\"\\uAD6C\\uC5ED\" scripts/execution-boundary.test.mjs",
+        "reason": "패키지 금지 — 데이터 호스트의 SDK(AC7)"
+      }
+    },
+    {
+      "id": "K1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 132,
+      "summary": "node --test fail 1 · 미도달 등록 — fork-extension → data · tooling → node · 미등록·불일치·오등록 위반; UT-01 judgeExecution (m) 배치 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "K1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "old": "tooling: 'node' }",
+        "new": "tooling: 'data' }",
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "reason": "미도달 종류 → 자리 표의 형제 칸 — 도구는 node 자리(P4 · AC2)"
+      }
+    },
+    {
+      "id": "K2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 106,
+      "summary": "node --test fail 2 · 미도달 등록 — fork-extension → data · tooling → node · 미등록·불일치·오등록 위반; P3 값 전파 · P5 타입 전파 · 순환 그래프 · 창 쪽(renderer·preload) 경계; UT-01 judgeExecution (m) 배치 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "K2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "old": "{ 'fork-extension': 'data',",
+        "new": "{ 'fork-extension': 'node',",
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "reason": "미도달 종류 → 자리 표의 형제 칸 — 포크 확장은 data 자리(P4 · AC2)"
+      }
+    },
+    {
+      "id": "J1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 5045,
+      "summary": "node --test fail 0 · scripts/execution-rules.test.mjs",
+      "equivalent": false,
+      "spec": {
+        "id": "J1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "old": "? 'node' : 'shared')",
+        "new": "? 'shared' : 'node')",
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "reason": "결합 결과의 형제 칸 — node 쪽 두 주체는 node, 창 쪽이 섞이면 shared(P2 · AC2)"
+      }
+    },
+    {
+      "id": "E1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1922,
+      "summary": "node --test fail 2 · L1 다른 feature 는 주체가 달라도 import 할 수 없다; L2 infra 는 features · app 을 import 할 수 없다 (같은 주체 · 다른 주체 모두); IT-02 레이어 경계는 주체와 무관하게 걸린다 (L1~L4)",
+      "equivalent": false,
+      "spec": {
+        "id": "E1",
+        "file": "eslint.config.mjs",
+        "old": "pattern: 'src/*/features/*'",
+        "new": "pattern: 'src/main/features/*'",
+        "oracle": "node --test --test-timeout=60000 scripts/execution-lint.test.mjs",
+        "reason": "L1 feature 요소가 네 주체에 걸린다(AC10)"
+      }
+    },
+    {
+      "id": "E2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1932,
+      "summary": "node --test fail 2 · L2 infra 는 features · app 을 import 할 수 없다 (같은 주체 · 다른 주체 모두); L3 주체 아래 shared 는 shared 만 import 한다; IT-02 레이어 경계는 주체와 무관하게 걸린다 (L1~L4)",
+      "equivalent": false,
+      "spec": {
+        "id": "E2",
+        "file": "eslint.config.mjs",
+        "old": "pattern: 'src/*/infra'",
+        "new": "pattern: 'src/main/infra'",
+        "oracle": "node --test --test-timeout=60000 scripts/execution-lint.test.mjs",
+        "reason": "L2 infra 요소(AC10)"
+      }
+    },
+    {
+      "id": "E3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1957,
+      "summary": "node --test fail 1 · L4 하네스 구현은 주체가 달라도 다른 엔진을 import 할 수 없고, 같은 엔진은 건너 쓴다; IT-02 레이어 경계는 주체와 무관하게 걸린다 (L1~L4)",
+      "equivalent": false,
+      "spec": {
+        "id": "E3",
+        "file": "eslint.config.mjs",
+        "old": "pattern: 'src/*/adapters/*'",
+        "new": "pattern: 'src/main/adapters/*'",
+        "oracle": "node --test --test-timeout=60000 scripts/execution-lint.test.mjs",
+        "reason": "L4 하네스 구현 요소(AC10)"
+      }
+    },
+    {
+      "id": "E4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1902,
+      "summary": "node --test fail 1 · L6 등록 파일(Git runner · gateway · 셸 실행 · OpenCode 서버 · Plugin)은 `child_process` 를 쓴다; IT-02 프로세스 실행 · Git runner · 콘솔 (L6 · L7)",
+      "equivalent": false,
+      "spec": {
+        "id": "E4",
+        "file": "eslint.config.mjs",
+        "old": "'src/node/infra/shell/shell-runner.ts',",
+        "new": "",
+        "oracle": "node --test --test-timeout=60000 scripts/execution-lint.test.mjs",
+        "reason": "L6 child_process 등록 파일 — 셸 실행(AC10)"
+      }
+    },
+    {
+      "id": "E5",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2063,
+      "summary": "node --test fail 1 · L7 콘솔 직접 호출은 로깅 인프라 안에서만 된다; IT-02 프로세스 실행 · Git runner · 콘솔 (L6 · L7)",
+      "equivalent": false,
+      "spec": {
+        "id": "E5",
+        "file": "eslint.config.mjs",
+        "old": "files: ['src/*/infra/log/**/*.ts']",
+        "new": "files: ['src/main/infra/log/**/*.ts']",
+        "oracle": "node --test --test-timeout=60000 scripts/execution-lint.test.mjs",
+        "reason": "L7 콘솔 허용 자리(AC10)"
+      }
+    },
+    {
+      "id": "H1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2064,
+      "summary": "node --test fail 2 · L4 하네스 구현은 주체가 달라도 다른 엔진을 import 할 수 없고, 같은 엔진은 건너 쓴다; L4 하네스 공통 모듈은 다른 주체의 구현도 import 할 수 없다; IT-02 레이어 경계는 주체와 무관하게 걸린다 (L1~L4)",
+      "equivalent": false,
+      "spec": {
+        "id": "H1",
+        "file": "scripts/harness-boundary.mjs",
+        "old": "(?:main|agent|data|node)\\/(?:adapters",
+        "new": "main\\/(?:adapters",
+        "oracle": "node --test --test-timeout=60000 scripts/execution-lint.test.mjs",
+        "reason": "하네스 소유 경로의 주체 묶음 — 주체가 달라도 같은 엔진은 한 덩어리(AC10)"
+      }
+    },
+    {
+      "id": "H2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2141,
+      "summary": "node --test fail 2 · 버전 중립 입구는 다른 주체에 있는 같은 엔진의 버전 구현을 쓴다; 같은 버전 구현은 주체를 건너 서로 쓴다; IT-02 OpenCode 버전 경계 (L5)",
+      "equivalent": false,
+      "spec": {
+        "id": "H2",
+        "file": "scripts/harness-boundary.mjs",
+        "old": "const subjectFree = (file) => file.replace(/\\/src\\/(?:main|agent|data|node)\\//, '/src/<node>/')",
+        "new": "const subjectFree = (file) => file",
+        "oracle": "node --test --test-timeout=60000 scripts/execution-lint.test.mjs",
+        "reason": "버전 경계의 주체 접기 — 다른 주체의 같은 엔진 · 같은 버전을 한 버전 트리로 본다(AC10)"
+      }
+    },
+    {
+      "id": "G1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 618,
+      "summary": "node --test fail 1 · 태그 뒤 옛 자리에서 새 자리로 옮긴 저장소는 통과하고, 옮기며 한 파일을 고치면 실패한다; IT-01 마이그레이션 이동 판정",
+      "equivalent": false,
+      "spec": {
+        "id": "G1",
+        "file": "scripts/check-migrations-appendonly.mjs",
+        "old": "'--relative',",
+        "new": "",
+        "oracle": "node --test --test-timeout=20000 scripts/check-migrations-appendonly.test.mjs && node --test --test-timeout=20000 --test-name-pattern=\"\\uB9C8\\uC774\\uADF8\\uB808\\uC774\\uC158\" scripts/execution-boundary.test.mjs",
+        "reason": "이동 판정은 app 기준 경로로 짝짓는다 — 빠지면 정확 이동도 위반(AC9)"
+      }
+    },
+    {
+      "id": "R14",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2753,
+      "summary": "node --test fail 1 · 프로덕션 파일은 판정된 실행 주체의 디렉토리에 있다; AT-01 실행 주체 배치",
+      "equivalent": false,
+      "spec": {
+        "id": "R14",
+        "file": "scripts/ui-thread-rules.mjs",
+        "old": "kind: 'tooling'",
+        "new": "kind: 'fork-extension'",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=30000 scripts/execution-layout.test.mjs",
+        "reason": "미도달 등록 종류 — 종류가 자리를 정한다(P4 · AC2)"
+      }
+    },
+    {
+      "id": "S1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 789,
+      "summary": "vitest 1 failed | 2 passed (3)",
+      "equivalent": false,
+      "spec": {
+        "id": "S1",
+        "file": "src/agent/app/agent-host/entry.ts",
+        "old": "",
+        "new": "void fetch('https://example.invalid')",
+        "mode": "append",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/node/infra/net/no-node-fetch.test.ts",
+        "reason": "전역 fetch 금지 위생 가드가 자기 디렉토리(node) 밖 형제 주체(agent)도 스캔한다(D-002·D-018 · AC12)"
+      }
+    },
+    {
+      "id": "S2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 863,
+      "summary": "vitest 1 failed | 3 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "S2",
+        "file": "src/node/app/host-runtime.ts",
+        "old": "",
+        "new": "declare const BrowserWindow: new (o: object) => unknown\nvoid new BrowserWindow({})",
+        "mode": "append",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/browser-window-devtools.test.ts",
+        "reason": "창 생성자 보안 베이스라인 가드가 자기 디렉토리(main) 밖 형제 주체(node)도 스캔한다(D-002·D-018 · AC12)"
+      }
+    },
+    {
+      "id": "S3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1838,
+      "summary": "vitest 1 failed | 14 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "S3",
+        "file": "src/node/app/host-runtime.ts",
+        "old": "",
+        "new": "import 'node:tls'",
+        "mode": "append",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/data/features/plugins/mail/pop3/native-boundary.test.ts",
+        "reason": "네이티브 소켓 경계 가드가 자기 디렉토리(data) 밖 형제 주체(node)도 스캔한다(D-002·D-018 · AC12)"
+      }
+    },
+    {
+      "id": "S4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1123,
+      "summary": "vitest 1 failed | 3 skipped (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "S4",
+        "file": "src/data/features/history/reader.ts",
+        "old": "",
+        "new": "import 'node:child_process'",
+        "mode": "append",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/worktrees/ipc-integration.test.ts -t \"\\uC5B4\\uB514\\uC5D0\\uC11C\\uB3C4\"",
+        "reason": "feature git 프로세스 직접 기동 금지 가드가 자기 디렉토리(agent) 밖 형제 주체(data/features)도 스캔한다(D-002·D-018 · AC12)"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:91-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 103,
+      "summary": "node --test fail 2 · 빈 값 · 동일 · node 둘 → node · 창 섞임 → shared; UT-01 joinSubject & NODE_SIDE; P3 값 전파 · P5 타입 전파 · 순환 그래프 · 창 쪽(renderer·preload) 경계",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:91-ternary1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 91,
+        "old": "const mixedSubject = (a, b) => (NODE_SIDE.includes(a) && NODE_SIDE.includes(b) ? 'node' : 'shared')",
+        "new": "const mixedSubject = (a, b) => ('node')",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:91-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 120,
+      "summary": "node --test fail 3 · 빈 값 · 동일 · node 둘 → node · 창 섞임 → shared; UT-01 joinSubject & NODE_SIDE; 패키지 금지 — 호스트별 차단 · allow 예외 · 타입 전용 허용 · 하위 경로 매칭",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:91-ternary2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 91,
+        "old": "const mixedSubject = (a, b) => (NODE_SIDE.includes(a) && NODE_SIDE.includes(b) ? 'node' : 'shared')",
+        "new": "const mixedSubject = (a, b) => ('shared')",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:91-and3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 108,
+      "summary": "node --test fail 1 · 빈 값 · 동일 · node 둘 → node · 창 섞임 → shared; UT-01 joinSubject & NODE_SIDE",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:91-and3",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 91,
+        "old": "const mixedSubject = (a, b) => (NODE_SIDE.includes(a) && NODE_SIDE.includes(b) ? 'node' : 'shared')",
+        "new": "const mixedSubject = (a, b) => (NODE_SIDE.includes(b) ? 'node' : 'shared')",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:91-and4",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 5049,
+      "summary": "node --test fail 0 · scripts/execution-rules.test.mjs",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:91-and4",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 91,
+        "old": "const mixedSubject = (a, b) => (NODE_SIDE.includes(a) && NODE_SIDE.includes(b) ? 'node' : 'shared')",
+        "new": "const mixedSubject = (a, b) => (NODE_SIDE.includes(a) ? 'node' : 'shared')",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:92-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 131,
+      "summary": "node --test fail 3 · 빈 값 · 동일 · node 둘 → node · 창 섞임 → shared; UT-01 joinSubject & NODE_SIDE; 패키지 금지 — 호스트별 차단 · allow 예외 · 타입 전용 허용 · 하위 경로 매칭",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:92-ternary1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 92,
+        "old": "export const joinSubject = (a, b) => (!a ? b : !b ? a : a === b ? a : mixedSubject(a, b))",
+        "new": "export const joinSubject = (a, b) => (b)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:92-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 118,
+      "summary": "node --test fail 8 · 빈 값 · 동일 · node 둘 → node · 창 섞임 → shared; UT-01 joinSubject & NODE_SIDE; 정상 최소 트리는 위반이 없다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:92-ternary2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 92,
+        "old": "export const joinSubject = (a, b) => (!a ? b : !b ? a : a === b ? a : mixedSubject(a, b))",
+        "new": "export const joinSubject = (a, b) => (!b ? a : a === b ? a : mixedSubject(a, b))",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:92-ternary3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 5042,
+      "summary": "node --test fail 0 · scripts/execution-rules.test.mjs",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:92-ternary3",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 92,
+        "old": "export const joinSubject = (a, b) => (!a ? b : !b ? a : a === b ? a : mixedSubject(a, b))",
+        "new": "export const joinSubject = (a, b) => (!a ? b : a)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:92-ternary4",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 109,
+      "summary": "node --test fail 1 · 빈 값 · 동일 · node 둘 → node · 창 섞임 → shared; UT-01 joinSubject & NODE_SIDE",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:92-ternary4",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 92,
+        "old": "export const joinSubject = (a, b) => (!a ? b : !b ? a : a === b ? a : mixedSubject(a, b))",
+        "new": "export const joinSubject = (a, b) => (!a ? b : a === b ? a : mixedSubject(a, b))",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:92-ternary5",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 5046,
+      "summary": "node --test fail 0 · scripts/execution-rules.test.mjs",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:92-ternary5",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 92,
+        "old": "export const joinSubject = (a, b) => (!a ? b : !b ? a : a === b ? a : mixedSubject(a, b))",
+        "new": "export const joinSubject = (a, b) => (!a ? b : !b ? a : a)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:92-ternary6",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 116,
+      "summary": "node --test fail 4 · 빈 값 · 동일 · node 둘 → node · 창 섞임 → shared; UT-01 joinSubject & NODE_SIDE; 값 import 구역 불일치 · 타입 전용 허용 · 자산 무시",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:92-ternary6",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 92,
+        "old": "export const joinSubject = (a, b) => (!a ? b : !b ? a : a === b ? a : mixedSubject(a, b))",
+        "new": "export const joinSubject = (a, b) => (!a ? b : !b ? a : mixedSubject(a, b))",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:95-or1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 116,
+      "summary": "node --test fail 1 · 패키지 금지 — 호스트별 차단 · allow 예외 · 타입 전용 허용 · 하위 경로 매칭; UT-01 judgeExecution (e) 구역 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:95-or1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 95,
+        "old": "const packageMatches = (spec, name) => spec === name || spec.startsWith(`${name}/`)",
+        "new": "const packageMatches = (spec, name) => spec.startsWith(`${name}/`)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:95-or2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 117,
+      "summary": "node --test fail 1 · 패키지 금지 — 호스트별 차단 · allow 예외 · 타입 전용 허용 · 하위 경로 매칭; UT-01 judgeExecution (e) 구역 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:95-or2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 95,
+        "old": "const packageMatches = (spec, name) => spec === name || spec.startsWith(`${name}/`)",
+        "new": "const packageMatches = (spec, name) => spec === name",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:99-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 109,
+      "summary": "node --test fail 9 · 위치별 기본 구역 — shared·node·main·agent·data·renderer·preload·알 수 없는 경로; 금지 칸 Z1·Z3~Z8 및 except 예외; T1 — shellUsable 밖 node app/ 파일은 main 제외, 안이면 유지, app/ 밖이면 유지",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:99-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 99,
+        "old": "  if (m) return m[1]",
+        "new": "  if (false) return m[1]",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:100-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 124,
+      "summary": "node --test fail 2 · 위치별 기본 구역 — shared·node·main·agent·data·renderer·preload·알 수 없는 경로; UT-01 zoneOf; P3 값 전파 · P5 타입 전파 · 순환 그래프 · 창 쪽(renderer·preload) 경계",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:100-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 100,
+        "old": "  if (file.startsWith('src/renderer/')) return 'renderer'",
+        "new": "  if (false) return 'renderer'",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:101-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 96,
+      "summary": "node --test fail 2 · 위치별 기본 구역 — shared·node·main·agent·data·renderer·preload·알 수 없는 경로; UT-01 zoneOf; P3 값 전파 · P5 타입 전파 · 순환 그래프 · 창 쪽(renderer·preload) 경계",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:101-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 101,
+        "old": "  if (file.startsWith('src/preload/')) return 'preload'",
+        "new": "  if (false) return 'preload'",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:107-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 115,
+      "summary": "node --test fail 9 · 위치별 기본 구역 — shared·node·main·agent·data·renderer·preload·알 수 없는 경로; UT-01 zoneOf; 정상 최소 트리는 위반이 없다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:107-ternary1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 107,
+        "old": "  return m ? m[1] : null",
+        "new": "  return m[1]",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:107-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 116,
+      "summary": "node --test fail 4 · 금지 칸 Z1·Z3~Z8 및 except 예외; T1 — shellUsable 밖 node app/ 파일은 main 제외, 안이면 유지, app/ 밖이면 유지; UT-01 zoneOf",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:107-ternary2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 107,
+        "old": "  return m ? m[1] : null",
+        "new": "  return null",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:113-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 113,
+      "summary": "node --test fail 5 · 위치별 기본 구역 — shared·node·main·agent·data·renderer·preload·알 수 없는 경로; 금지 칸 Z1·Z3~Z8 및 except 예외; T1 — shellUsable 밖 node app/ 파일은 main 제외, 안이면 유지, app/ 밖이면 유지",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:113-ternary1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 113,
+        "old": "    root === 'shared'\n      ? ['main', 'agent', 'data', 'renderer', 'preload']\n      : root === 'node'\n        ? ['main', 'agent', 'data']\n        : root\n          ? [root]\n          : []",
+        "new": "    ['main', 'agent', 'data', 'renderer', 'preload']",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:113-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 111,
+      "summary": "node --test fail 2 · 위치별 기본 구역 — shared·node·main·agent·data·renderer·preload·알 수 없는 경로; UT-01 zoneOf; P3 값 전파 · P5 타입 전파 · 순환 그래프 · 창 쪽(renderer·preload) 경계",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:113-ternary2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 113,
+        "old": "    root === 'shared'\n      ? ['main', 'agent', 'data', 'renderer', 'preload']\n      : root === 'node'\n        ? ['main', 'agent', 'data']\n        : root\n          ? [root]\n          : []",
+        "new": "    root === 'node'\n        ? ['main', 'agent', 'data']\n        : root\n          ? [root]\n          : []",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:115-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 120,
+      "summary": "node --test fail 3 · 위치별 기본 구역 — shared·node·main·agent·data·renderer·preload·알 수 없는 경로; UT-01 zoneOf; web 파일의 비리터럴·미해석·패키지는 (e) 대상이 아니다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:115-ternary1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 115,
+        "old": "      : root === 'node'\n        ? ['main', 'agent', 'data']\n        : root\n          ? [root]\n          : []",
+        "new": "      : ['main', 'agent', 'data']",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:115-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 119,
+      "summary": "node --test fail 6 · 위치별 기본 구역 — shared·node·main·agent·data·renderer·preload·알 수 없는 경로; 금지 칸 Z1·Z3~Z8 및 except 예외; T1 — shellUsable 밖 node app/ 파일은 main 제외, 안이면 유지, app/ 밖이면 유지",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:115-ternary2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 115,
+        "old": "      : root === 'node'\n        ? ['main', 'agent', 'data']\n        : root\n          ? [root]\n          : []",
+        "new": "      : root\n          ? [root]\n          : []",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:117-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 111,
+      "summary": "node --test fail 1 · 위치별 기본 구역 — shared·node·main·agent·data·renderer·preload·알 수 없는 경로; UT-01 zoneOf",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:117-ternary1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 117,
+        "old": "        : root\n          ? [root]\n          : []",
+        "new": "        : [root]",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:117-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 113,
+      "summary": "node --test fail 3 · 위치별 기본 구역 — shared·node·main·agent·data·renderer·preload·알 수 없는 경로; UT-01 zoneOf; 값 import 구역 불일치 · 타입 전용 허용 · 자산 무시",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:117-ternary2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 117,
+        "old": "        : root\n          ? [root]\n          : []",
+        "new": "        : []",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:122-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 110,
+      "summary": "node --test fail 9 · 위치별 기본 구역 — shared·node·main·agent·data·renderer·preload·알 수 없는 경로; UT-01 zoneOf; 정상 최소 트리는 위반이 없다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:122-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 122,
+        "old": "  if (rest === null) return zone",
+        "new": "  if (false) return zone",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:124-and1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 105,
+      "summary": "node --test fail 5 · 위치별 기본 구역 — shared·node·main·agent·data·renderer·preload·알 수 없는 경로; 금지 칸 Z1·Z3~Z8 및 except 예외; T1 — shellUsable 밖 node app/ 파일은 main 제외, 안이면 유지, app/ 밖이면 유지",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:124-and1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 124,
+        "old": "    const dirHit = rule.dirs?.some((dir) => rest.startsWith(dir)) && !rule.except?.includes(rest)",
+        "new": "    const dirHit = !rule.except?.includes(rest)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:124-and2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 108,
+      "summary": "node --test fail 2 · 금지 칸 Z1·Z3~Z8 및 except 예외; UT-01 zoneOf; 패키지 금지 — 호스트별 차단 · allow 예외 · 타입 전용 허용 · 하위 경로 매칭",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:124-and2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 124,
+        "old": "    const dirHit = rule.dirs?.some((dir) => rest.startsWith(dir)) && !rule.except?.includes(rest)",
+        "new": "    const dirHit = rule.dirs?.some((dir) => rest.startsWith(dir))",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:126-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 107,
+      "summary": "node --test fail 3 · 금지 칸 Z1·Z3~Z8 및 except 예외; UT-01 zoneOf; 값 import 구역 불일치 · 타입 전용 허용 · 자산 무시",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:126-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 126,
+        "old": "    if (dirHit || fileHit) for (const host of rule.hosts) zone.delete(host)",
+        "new": "    if (false) for (const host of rule.hosts) zone.delete(host)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:126-or2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 118,
+      "summary": "node --test fail 3 · 금지 칸 Z1·Z3~Z8 및 except 예외; UT-01 zoneOf; 값 import 구역 불일치 · 타입 전용 허용 · 자산 무시",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:126-or2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 126,
+        "old": "    if (dirHit || fileHit) for (const host of rule.hosts) zone.delete(host)",
+        "new": "    if (fileHit) for (const host of rule.hosts) zone.delete(host)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:126-or3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 132,
+      "summary": "node --test fail 1 · 금지 칸 Z1·Z3~Z8 및 except 예외; UT-01 zoneOf",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:126-or3",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 126,
+        "old": "    if (dirHit || fileHit) for (const host of rule.hosts) zone.delete(host)",
+        "new": "    if (dirHit) for (const host of rule.hosts) zone.delete(host)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:128-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 110,
+      "summary": "node --test fail 2 · 금지 칸 Z1·Z3~Z8 및 except 예외; T1 — shellUsable 밖 node app/ 파일은 main 제외, 안이면 유지, app/ 밖이면 유지; UT-01 zoneOf",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:128-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 128,
+        "old": "  if (root === 'node' && rest.startsWith('app/') && !e.shellUsable.includes(file)) {",
+        "new": "  if (false) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:128-and2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 127,
+      "summary": "node --test fail 1 · 위치별 기본 구역 — shared·node·main·agent·data·renderer·preload·알 수 없는 경로; UT-01 zoneOf",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:128-and2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 128,
+        "old": "  if (root === 'node' && rest.startsWith('app/') && !e.shellUsable.includes(file)) {",
+        "new": "  if (rest.startsWith('app/') && !e.shellUsable.includes(file)) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:128-and3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 106,
+      "summary": "node --test fail 3 · 위치별 기본 구역 — shared·node·main·agent·data·renderer·preload·알 수 없는 경로; 금지 칸 Z1·Z3~Z8 및 except 예외; T1 — shellUsable 밖 node app/ 파일은 main 제외, 안이면 유지, app/ 밖이면 유지",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:128-and3",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 128,
+        "old": "  if (root === 'node' && rest.startsWith('app/') && !e.shellUsable.includes(file)) {",
+        "new": "  if (root === 'node' && !e.shellUsable.includes(file)) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:128-and4",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 112,
+      "summary": "node --test fail 1 · T1 — shellUsable 밖 node app/ 파일은 main 제외, 안이면 유지, app/ 밖이면 유지; UT-01 zoneOf",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:128-and4",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 128,
+        "old": "  if (root === 'node' && rest.startsWith('app/') && !e.shellUsable.includes(file)) {",
+        "new": "  if (root === 'node' && rest.startsWith('app/')) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:145-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 129,
+      "summary": "node --test fail 1 · fail-closed — 비리터럴 · 미해석 상대 · 진입점 부재; UT-01 judgeExecution (e) 구역 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:145-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 145,
+        "old": "    if (!exists(entry)) fail('e', entry, 0, `${host} 진입점 파일이 없다`)",
+        "new": "    if (false) fail('e', entry, 0, `${host} 진입점 파일이 없다`)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:158-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 128,
+      "summary": "node --test fail 2 · fail-closed — 비리터럴 · 미해석 상대 · 진입점 부재; web 파일의 비리터럴·미해석·패키지는 (e) 대상이 아니다; UT-01 judgeExecution (e) 구역 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:158-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 158,
+        "old": "      if (imp.specifier === null) {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:159-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 101,
+      "summary": "node --test fail 1 · fail-closed — 비리터럴 · 미해석 상대 · 진입점 부재; UT-01 judgeExecution (e) 구역 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:159-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 159,
+        "old": "        if (!web) fail('e', file, imp.line, '지정자가 문자열 리터럴이 아닌 import — 판정할 수 없다')",
+        "new": "        if (false) fail('e', file, imp.line, '지정자가 문자열 리터럴이 아닌 import — 판정할 수 없다')",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:163-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 125,
+      "summary": "node --test fail 1 · fail-closed — 비리터럴 · 미해석 상대 · 진입점 부재; UT-01 judgeExecution (e) 구역 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:163-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 163,
+        "old": "      if (target.unresolved) {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:164-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 98,
+      "summary": "node --test fail 1 · fail-closed — 비리터럴 · 미해석 상대 · 진입점 부재; UT-01 judgeExecution (e) 구역 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:164-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 164,
+        "old": "        if (!web) fail('e', file, imp.line, `\\`${imp.specifier}\\` 를 파일로 풀 수 없다`)",
+        "new": "        if (false) fail('e', file, imp.line, `\\`${imp.specifier}\\` 를 파일로 풀 수 없다`)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:167-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 124,
+      "summary": "node --test fail 1 · 패키지 금지 — 호스트별 차단 · allow 예외 · 타입 전용 허용 · 하위 경로 매칭; UT-01 judgeExecution (e) 구역 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:167-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 167,
+        "old": "      if (target.package) {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:168-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 103,
+      "summary": "node --test fail 1 · 패키지 금지 — 호스트별 차단 · allow 예외 · 타입 전용 허용 · 하위 경로 매칭; UT-01 judgeExecution (e) 구역 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:168-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 168,
+        "old": "        if (!imp.typeOnly) {",
+        "new": "        if (false) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:170-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 107,
+      "summary": "node --test fail 1 · 패키지 금지 — 호스트별 차단 · allow 예외 · 타입 전용 허용 · 하위 경로 매칭; UT-01 judgeExecution (e) 구역 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:170-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 170,
+        "old": "            if (!rule.names.some((name) => packageMatches(target.package, name))) continue",
+        "new": "            if (false) continue",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:172-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 127,
+      "summary": "node --test fail 2 · web 파일의 비리터럴·미해석·패키지는 (e) 대상이 아니다; 패키지 금지 — 호스트별 차단 · allow 예외 · 타입 전용 허용 · 하위 경로 매칭; UT-01 judgeExecution (e) 구역 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:172-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 172,
+        "old": "              if (!zFrom.has(host)) continue",
+        "new": "              if (false) continue",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:173-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 130,
+      "summary": "node --test fail 1 · 패키지 금지 — 호스트별 차단 · allow 예외 · 타입 전용 허용 · 하위 경로 매칭; UT-01 judgeExecution (e) 구역 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:173-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 173,
+        "old": "              if (rule.allow?.[host]?.includes(rest)) continue",
+        "new": "              if (false) continue",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:180-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 106,
+      "summary": "node --test fail 3 · 값 import 구역 불일치 · 타입 전용 허용 · 자산 무시; 패키지 금지 — 호스트별 차단 · allow 예외 · 타입 전용 허용 · 하위 경로 매칭; UT-01 judgeExecution (e) 구역 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:180-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 180,
+        "old": "      if (prodSet.has(target.file)) {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:182-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 127,
+      "summary": "node --test fail 1 · 값 import 구역 불일치 · 타입 전용 허용 · 자산 무시; UT-01 judgeExecution (e) 구역 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:182-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 182,
+        "old": "        if (!web && !imp.typeOnly) {",
+        "new": "        if (false) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:182-and2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 96,
+      "summary": "node --test fail 1 · P3 값 전파 · P5 타입 전파 · 순환 그래프 · 창 쪽(renderer·preload) 경계; UT-01 judgeExecution (m) 배치 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:182-and2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 182,
+        "old": "        if (!web && !imp.typeOnly) {",
+        "new": "        if (!imp.typeOnly) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:182-and3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 115,
+      "summary": "node --test fail 2 · 값 import 구역 불일치 · 타입 전용 허용 · 자산 무시; UT-01 judgeExecution (e) 구역 규칙; P3 값 전파 · P5 타입 전파 · 순환 그래프 · 창 쪽(renderer·preload) 경계",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:182-and3",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 182,
+        "old": "        if (!web && !imp.typeOnly) {",
+        "new": "        if (!web) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:184-spread1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 100,
+      "summary": "node --test fail 1 · 값 import 구역 불일치 · 타입 전용 허용 · 자산 무시; UT-01 judgeExecution (e) 구역 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:184-spread1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 184,
+        "old": "          const outside = [...zFrom].filter((host) => !zTo.has(host))",
+        "new": "          const outside = [].filter((host) => !zTo.has(host))",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:185-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 102,
+      "summary": "node --test fail 1 · 값 import 구역 불일치 · 타입 전용 허용 · 자산 무시; UT-01 judgeExecution (e) 구역 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:185-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 185,
+        "old": "          if (outside.length > 0) {",
+        "new": "          if (false) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:203-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 92,
+      "summary": "node --test fail 1 · fail-closed — 비리터럴 · 미해석 상대 · 진입점 부재; UT-01 judgeExecution (e) 구역 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:203-ternary1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 203,
+        "old": "    const stack = prodSet.has(entry) ? [entry] : []",
+        "new": "    const stack = [entry]",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:203-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 108,
+      "summary": "node --test fail 7 · 정상 최소 트리는 위반이 없다; 값 import 구역 불일치 · 타입 전용 허용 · 자산 무시; web 파일의 비리터럴·미해석·패키지는 (e) 대상이 아니다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:203-ternary2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 203,
+        "old": "    const stack = prodSet.has(entry) ? [entry] : []",
+        "new": "    const stack = []",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:206-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 5061,
+      "summary": "node --test fail 0 · scripts/execution-rules.test.mjs",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:206-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 206,
+        "old": "      if (seen.has(f)) continue",
+        "new": "      if (false) continue",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:208-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 105,
+      "summary": "node --test fail 1 · P3 값 전파 · P5 타입 전파 · 순환 그래프 · 창 쪽(renderer·preload) 경계; UT-01 judgeExecution (m) 배치 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:208-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 208,
+        "old": "      for (const edge of edges.get(f)) if (!edge.typeOnly) stack.push(edge.to)",
+        "new": "      for (const edge of edges.get(f)) if (false) stack.push(edge.to)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:222-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 113,
+      "summary": "node --test fail 1 · P3 값 전파 · P5 타입 전파 · 순환 그래프 · 창 쪽(renderer·preload) 경계; UT-01 judgeExecution (m) 배치 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:222-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 222,
+        "old": "      if (WEB_SIDE.includes(root)) {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:228-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 123,
+      "summary": "node --test fail 7 · 정상 최소 트리는 위반이 없다; 값 import 구역 불일치 · 타입 전용 허용 · 자산 무시; web 파일의 비리터럴·미해석·패키지는 (e) 대상이 아니다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:228-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 228,
+        "old": "        if (reach[host].has(f)) base = joinSubject(base, host)",
+        "new": "        if (false) base = joinSubject(base, host)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:230-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 119,
+      "summary": "node --test fail 1 · P3 값 전파 · P5 타입 전파 · 순환 그래프 · 창 쪽(renderer·preload) 경계; UT-01 judgeExecution (m) 배치 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:230-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 230,
+        "old": "      if (base && importers.get(f).some((i) => WEB_SIDE.includes(rootOf(i.from)))) {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:230-and2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 102,
+      "summary": "node --test fail 1 · P3 값 전파 · P5 타입 전파 · 순환 그래프 · 창 쪽(renderer·preload) 경계; UT-01 judgeExecution (m) 배치 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:230-and2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 230,
+        "old": "      if (base && importers.get(f).some((i) => WEB_SIDE.includes(rootOf(i.from)))) {",
+        "new": "      if (importers.get(f).some((i) => WEB_SIDE.includes(rootOf(i.from)))) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:230-and3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 102,
+      "summary": "node --test fail 7 · 정상 최소 트리는 위반이 없다; 값 import 구역 불일치 · 타입 전용 허용 · 자산 무시; web 파일의 비리터럴·미해석·패키지는 (e) 대상이 아니다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:230-and3",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 230,
+        "old": "      if (base && importers.get(f).some((i) => WEB_SIDE.includes(rootOf(i.from)))) {",
+        "new": "      if (base) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:233-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 112,
+      "summary": "node --test fail 2 · 미도달 등록 — fork-extension → data · tooling → node · 미등록·불일치·오등록 위반; P3 값 전파 · P5 타입 전파 · 순환 그래프 · 창 쪽(renderer·preload) 경계; UT-01 judgeExecution (m) 배치 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:233-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 233,
+        "old": "      if (assigned.has(f)) base = assigned.get(f)",
+        "new": "      if (false) base = assigned.get(f)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:234-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 101,
+      "summary": "node --test fail 7 · 정상 최소 트리는 위반이 없다; 값 import 구역 불일치 · 타입 전용 허용 · 자산 무시; web 파일의 비리터럴·미해석·패키지는 (e) 대상이 아니다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:234-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 234,
+        "old": "      if (base) subject.set(f, base)",
+        "new": "      if (false) subject.set(f, base)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:242-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 115,
+      "summary": "node --test fail 1 · P3 값 전파 · P5 타입 전파 · 순환 그래프 · 창 쪽(renderer·preload) 경계; UT-01 judgeExecution (m) 배치 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:242-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 242,
+        "old": "          if (edge.typeOnly || WEB_SIDE.includes(rootOf(edge.to))) continue",
+        "new": "          if (false) continue",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:242-or2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 112,
+      "summary": "node --test fail 1 · P3 값 전파 · P5 타입 전파 · 순환 그래프 · 창 쪽(renderer·preload) 경계; UT-01 judgeExecution (m) 배치 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:242-or2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 242,
+        "old": "          if (edge.typeOnly || WEB_SIDE.includes(rootOf(edge.to))) continue",
+        "new": "          if (WEB_SIDE.includes(rootOf(edge.to))) continue",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:242-or3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 110,
+      "summary": "node --test fail 1 · P3 값 전파 · P5 타입 전파 · 순환 그래프 · 창 쪽(renderer·preload) 경계; UT-01 judgeExecution (m) 배치 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:242-or3",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 242,
+        "old": "          if (edge.typeOnly || WEB_SIDE.includes(rootOf(edge.to))) continue",
+        "new": "          if (edge.typeOnly) continue",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:245-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 120,
+      "summary": "node --test fail 1 · P3 값 전파 · P5 타입 전파 · 순환 그래프 · 창 쪽(renderer·preload) 경계; UT-01 judgeExecution (m) 배치 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:245-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 245,
+        "old": "          if (next !== before) {",
+        "new": "          if (false) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:257-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 107,
+      "summary": "node --test fail 1 · P3 값 전파 · P5 타입 전파 · 순환 그래프 · 창 쪽(renderer·preload) 경계; UT-01 judgeExecution (m) 배치 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:257-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 257,
+        "old": "        if (subject.has(f)) continue",
+        "new": "        if (false) continue",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:260-nullish1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 118,
+      "summary": "node --test fail 2 · 값 import 구역 불일치 · 타입 전용 허용 · 자산 무시; UT-01 judgeExecution (e) 구역 규칙; P3 값 전파 · P5 타입 전파 · 순환 그래프 · 창 쪽(renderer·preload) 경계",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:260-nullish1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 260,
+        "old": "          const v = subject.get(i.from) ?? typed.get(i.from)",
+        "new": "          const v = typed.get(i.from)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:260-nullish2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 102,
+      "summary": "node --test fail 1 · P3 값 전파 · P5 타입 전파 · 순환 그래프 · 창 쪽(renderer·preload) 경계; UT-01 judgeExecution (m) 배치 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:260-nullish2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 260,
+        "old": "          const v = subject.get(i.from) ?? typed.get(i.from)",
+        "new": "          const v = subject.get(i.from)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:261-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 107,
+      "summary": "node --test fail 2 · 값 import 구역 불일치 · 타입 전용 허용 · 자산 무시; UT-01 judgeExecution (e) 구역 규칙; P3 값 전파 · P5 타입 전파 · 순환 그래프 · 창 쪽(renderer·preload) 경계",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:261-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 261,
+        "old": "          if (v) next = joinSubject(next, v)",
+        "new": "          if (false) next = joinSubject(next, v)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:263-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 127,
+      "summary": "node --test fail 2 · 값 import 구역 불일치 · 타입 전용 허용 · 자산 무시; UT-01 judgeExecution (e) 구역 규칙; P3 값 전파 · P5 타입 전파 · 순환 그래프 · 창 쪽(renderer·preload) 경계",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:263-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 263,
+        "old": "        if (next !== typed.get(f)) {",
+        "new": "        if (false) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:278-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 119,
+      "summary": "node --test fail 1 · 미도달 등록 — fork-extension → data · tooling → node · 미등록·불일치·오등록 위반; UT-01 judgeExecution (m) 배치 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:278-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 278,
+        "old": "    if (!unreachedSet.has(entry.file)) {",
+        "new": "    if (false) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:283-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 120,
+      "summary": "node --test fail 1 · 미도달 등록 — fork-extension → data · tooling → node · 미등록·불일치·오등록 위반; UT-01 judgeExecution (m) 배치 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:283-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 283,
+        "old": "    if (!kindSubject) {",
+        "new": "    if (false) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:287-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 117,
+      "summary": "node --test fail 1 · 미도달 등록 — fork-extension → data · tooling → node · 미등록·불일치·오등록 위반; UT-01 judgeExecution (m) 배치 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:287-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 287,
+        "old": "    if (typeof entry.reason !== 'string' || entry.reason.trim() === '') {",
+        "new": "    if (false) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:287-or2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 117,
+      "summary": "node --test fail 1 · 미도달 등록 — fork-extension → data · tooling → node · 미등록·불일치·오등록 위반; UT-01 judgeExecution (m) 배치 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:287-or2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 287,
+        "old": "    if (typeof entry.reason !== 'string' || entry.reason.trim() === '') {",
+        "new": "    if (entry.reason.trim() === '') {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:287-or3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 105,
+      "summary": "node --test fail 1 · 미도달 등록 — fork-extension → data · tooling → node · 미등록·불일치·오등록 위반; UT-01 judgeExecution (m) 배치 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:287-or3",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 287,
+        "old": "    if (typeof entry.reason !== 'string' || entry.reason.trim() === '') {",
+        "new": "    if (typeof entry.reason !== 'string') {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:294-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 118,
+      "summary": "node --test fail 1 · 미도달 등록 — fork-extension → data · tooling → node · 미등록·불일치·오등록 위반; UT-01 judgeExecution (m) 배치 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:294-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 294,
+        "old": "    if (!assigned.has(f)) {",
+        "new": "    if (false) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:302-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 107,
+      "summary": "node --test fail 3 · 결합 자리 ≠ 위치 → (m); 미도달 등록 — fork-extension → data · tooling → node · 미등록·불일치·오등록 위반; P3 값 전파 · P5 타입 전파 · 순환 그래프 · 창 쪽(renderer·preload) 경계",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:302-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 302,
+        "old": "    if (expected && expected !== rootOf(f)) {",
+        "new": "    if (false) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:302-and2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 83,
+      "summary": "node --test fail 1 · 미도달 등록 — fork-extension → data · tooling → node · 미등록·불일치·오등록 위반; UT-01 judgeExecution (m) 배치 규칙",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:302-and2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 302,
+        "old": "    if (expected && expected !== rootOf(f)) {",
+        "new": "    if (expected !== rootOf(f)) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:302-and3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 92,
+      "summary": "node --test fail 7 · 정상 최소 트리는 위반이 없다; 값 import 구역 불일치 · 타입 전용 허용 · 자산 무시; web 파일의 비리터럴·미해석·패키지는 (e) 대상이 아니다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:302-and3",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 302,
+        "old": "    if (expected && expected !== rootOf(f)) {",
+        "new": "    if (expected) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=5000 scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:119-if1",
+      "origin": "term",
+      "site": "C1b",
+      "result": "red",
+      "code": 1,
+      "ms": 464,
+      "summary": "node --test fail 1 · 타입 위치 import('…') 는 typeOnly: true 로 수집하고 비리터럴 타입 인자는 무시한다; UT-02 collectImports",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:119-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 119,
+        "old": "    } else if (ts.isImportTypeNode(node)) {",
+        "new": "    } else if (false) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=10000 scripts/execution-imports.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:119-if2",
+      "origin": "term",
+      "site": "C1b",
+      "result": "red",
+      "code": 1,
+      "ms": 416,
+      "summary": "node --test fail 4 · 정적 import — 기본 · 이름 · 네임스페이스 · 부작용 · 타입 전용 · 모두 type 이름; export-from · import-equals · require · 동적 import 및 비리터럴; 타입 위치 import('…') 는 typeOnly: true 로 수집하고 비리터",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:119-if2",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 119,
+        "old": "    } else if (ts.isImportTypeNode(node)) {",
+        "new": "    } else if (true) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=10000 scripts/execution-imports.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:121-if1",
+      "origin": "term",
+      "site": "C1b",
+      "result": "red",
+      "code": 1,
+      "ms": 465,
+      "summary": "node --test fail 1 · 타입 위치 import('…') 는 typeOnly: true 로 수집하고 비리터럴 타입 인자는 무시한다; UT-02 collectImports",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:121-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 121,
+        "old": "      if (ts.isLiteralTypeNode(arg)) push(node, arg.literal, true, null)",
+        "new": "      if (false) push(node, arg.literal, true, null)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=10000 scripts/execution-imports.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:123-if1",
+      "origin": "term",
+      "site": "C1b",
+      "result": "red",
+      "code": 1,
+      "ms": 463,
+      "summary": "node --test fail 1 · new URL('./…', import.meta.url) 만 값 참조로 수집하고 근접 음성은 모두 제외한다; UT-02 collectImports",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:123-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 123,
+        "old": "      ts.isNewExpression(node) &&\n      ts.isIdentifier(node.expression) &&\n      node.expression.text === 'URL' &&\n      node.arguments?.length === 2 &&\n      ts.isStringLiteralLike(node.arguments[0]) &&\n      node.arguments[0].text.startsWith('.') &&\n      node.arguments[1].getText(sf) === 'import.meta.url'",
+        "new": "      false",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=10000 scripts/execution-imports.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:123-and2",
+      "origin": "term",
+      "site": "C1b",
+      "result": "red",
+      "code": 1,
+      "ms": 436,
+      "summary": "node --test fail 4 · 정적 import — 기본 · 이름 · 네임스페이스 · 부작용 · 타입 전용 · 모두 type 이름; export-from · import-equals · require · 동적 import 및 비리터럴; 타입 위치 import('…') 는 typeOnly: true 로 수집하고 비리터",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:123-and2",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 123,
+        "old": "      ts.isNewExpression(node) &&\n      ts.isIdentifier(node.expression) &&\n      node.expression.text === 'URL' &&\n      node.arguments?.length === 2 &&\n      ts.isStringLiteralLike(node.arguments[0]) &&\n      node.arguments[0].text.startsWith('.') &&\n      node.arguments[1].getText(sf) === 'import.meta.url'",
+        "new": "      ts.isIdentifier(node.expression) && node.expression.text === 'URL' && node.arguments?.length === 2 && ts.isStringLiteralLike(node.arguments[0]) && node.arguments[0].text.startsWith('.') && node.arguments[1].getText(sf) === 'import.meta.url'",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=10000 scripts/execution-imports.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:124-and1",
+      "origin": "term",
+      "site": "C1b",
+      "result": "red",
+      "code": 1,
+      "ms": 422,
+      "summary": "node --test fail 1 · new URL('./…', import.meta.url) 만 값 참조로 수집하고 근접 음성은 모두 제외한다; UT-02 collectImports",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:124-and1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 124,
+        "old": "      ts.isNewExpression(node) &&\n      ts.isIdentifier(node.expression) &&\n      node.expression.text === 'URL' &&\n      node.arguments?.length === 2 &&\n      ts.isStringLiteralLike(node.arguments[0]) &&\n      node.arguments[0].text.startsWith('.') &&\n      node.arguments[1].getText(sf) === 'import.meta.url'",
+        "new": "      ts.isNewExpression(node) && node.expression.text === 'URL' && node.arguments?.length === 2 && ts.isStringLiteralLike(node.arguments[0]) && node.arguments[0].text.startsWith('.') && node.arguments[1].getText(sf) === 'import.meta.url'",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=10000 scripts/execution-imports.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:125-and1",
+      "origin": "term",
+      "site": "C1b",
+      "result": "red",
+      "code": 1,
+      "ms": 439,
+      "summary": "node --test fail 1 · new URL('./…', import.meta.url) 만 값 참조로 수집하고 근접 음성은 모두 제외한다; UT-02 collectImports",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:125-and1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 125,
+        "old": "      ts.isNewExpression(node) &&\n      ts.isIdentifier(node.expression) &&\n      node.expression.text === 'URL' &&\n      node.arguments?.length === 2 &&\n      ts.isStringLiteralLike(node.arguments[0]) &&\n      node.arguments[0].text.startsWith('.') &&\n      node.arguments[1].getText(sf) === 'import.meta.url'",
+        "new": "      ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.arguments?.length === 2 && ts.isStringLiteralLike(node.arguments[0]) && node.arguments[0].text.startsWith('.') && node.arguments[1].getText(sf) === 'import.meta.url'",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=10000 scripts/execution-imports.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:126-and1",
+      "origin": "term",
+      "site": "C1b",
+      "result": "red",
+      "code": 1,
+      "ms": 386,
+      "summary": "node --test fail 1 · new URL('./…', import.meta.url) 만 값 참조로 수집하고 근접 음성은 모두 제외한다; UT-02 collectImports",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:126-and1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 126,
+        "old": "      ts.isNewExpression(node) &&\n      ts.isIdentifier(node.expression) &&\n      node.expression.text === 'URL' &&\n      node.arguments?.length === 2 &&\n      ts.isStringLiteralLike(node.arguments[0]) &&\n      node.arguments[0].text.startsWith('.') &&\n      node.arguments[1].getText(sf) === 'import.meta.url'",
+        "new": "      ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'URL' && ts.isStringLiteralLike(node.arguments[0]) && node.arguments[0].text.startsWith('.') && node.arguments[1].getText(sf) === 'import.meta.url'",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=10000 scripts/execution-imports.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:127-and1",
+      "origin": "term",
+      "site": "C1b",
+      "result": "red",
+      "code": 1,
+      "ms": 450,
+      "summary": "node --test fail 1 · new URL('./…', import.meta.url) 만 값 참조로 수집하고 근접 음성은 모두 제외한다; UT-02 collectImports",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:127-and1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 127,
+        "old": "      ts.isNewExpression(node) &&\n      ts.isIdentifier(node.expression) &&\n      node.expression.text === 'URL' &&\n      node.arguments?.length === 2 &&\n      ts.isStringLiteralLike(node.arguments[0]) &&\n      node.arguments[0].text.startsWith('.') &&\n      node.arguments[1].getText(sf) === 'import.meta.url'",
+        "new": "      ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'URL' && node.arguments?.length === 2 && node.arguments[0].text.startsWith('.') && node.arguments[1].getText(sf) === 'import.meta.url'",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=10000 scripts/execution-imports.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:128-and1",
+      "origin": "term",
+      "site": "C1b",
+      "result": "red",
+      "code": 1,
+      "ms": 452,
+      "summary": "node --test fail 1 · new URL('./…', import.meta.url) 만 값 참조로 수집하고 근접 음성은 모두 제외한다; UT-02 collectImports",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:128-and1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 128,
+        "old": "      ts.isNewExpression(node) &&\n      ts.isIdentifier(node.expression) &&\n      node.expression.text === 'URL' &&\n      node.arguments?.length === 2 &&\n      ts.isStringLiteralLike(node.arguments[0]) &&\n      node.arguments[0].text.startsWith('.') &&\n      node.arguments[1].getText(sf) === 'import.meta.url'",
+        "new": "      ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'URL' && node.arguments?.length === 2 && ts.isStringLiteralLike(node.arguments[0]) && node.arguments[1].getText(sf) === 'import.meta.url'",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=10000 scripts/execution-imports.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:129-and1",
+      "origin": "term",
+      "site": "C1b",
+      "result": "red",
+      "code": 1,
+      "ms": 448,
+      "summary": "node --test fail 1 · new URL('./…', import.meta.url) 만 값 참조로 수집하고 근접 음성은 모두 제외한다; UT-02 collectImports",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:129-and1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 129,
+        "old": "      ts.isNewExpression(node) &&\n      ts.isIdentifier(node.expression) &&\n      node.expression.text === 'URL' &&\n      node.arguments?.length === 2 &&\n      ts.isStringLiteralLike(node.arguments[0]) &&\n      node.arguments[0].text.startsWith('.') &&\n      node.arguments[1].getText(sf) === 'import.meta.url'",
+        "new": "      ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'URL' && node.arguments?.length === 2 && ts.isStringLiteralLike(node.arguments[0]) && node.arguments[0].text.startsWith('.')",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=10000 scripts/execution-imports.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-migrations-appendonly.mjs:151-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 131,
+      "summary": "node --test fail 1 · checkAppendOnly rejects modify/delete/rename of existing migrations",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-migrations-appendonly.mjs:151-if1",
+        "file": "scripts/check-migrations-appendonly.mjs",
+        "line": 151,
+        "old": "  if (status !== 'R100') return false",
+        "new": "  if (false) return false",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=20000 scripts/check-migrations-appendonly.test.mjs && node --test --test-timeout=20000 --test-name-pattern=\"\\uB9C8\\uC774\\uADF8\\uB808\\uC774\\uC158\" scripts/execution-boundary.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-migrations-appendonly.mjs:156-and1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 653,
+      "summary": "node --test fail 1 · 다른 쌍으로의 이동 → 위반; IT-01 마이그레이션 이동 판정",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-migrations-appendonly.mjs:156-and1",
+        "file": "scripts/check-migrations-appendonly.mjs",
+        "line": 156,
+        "old": "      posix.dirname(from) === toPosix(pair.movedFrom) &&\n      posix.dirname(to) === toPosix(pair.dir) &&\n      posix.basename(from) === posix.basename(to)",
+        "new": "      posix.dirname(to) === toPosix(pair.dir) && posix.basename(from) === posix.basename(to)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=20000 scripts/check-migrations-appendonly.test.mjs && node --test --test-timeout=20000 --test-name-pattern=\"\\uB9C8\\uC774\\uADF8\\uB808\\uC774\\uC158\" scripts/execution-boundary.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-migrations-appendonly.mjs:157-and1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 601,
+      "summary": "node --test fail 1 · 다른 쌍으로의 이동 → 위반; IT-01 마이그레이션 이동 판정",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-migrations-appendonly.mjs:157-and1",
+        "file": "scripts/check-migrations-appendonly.mjs",
+        "line": 157,
+        "old": "      posix.dirname(from) === toPosix(pair.movedFrom) &&\n      posix.dirname(to) === toPosix(pair.dir) &&\n      posix.basename(from) === posix.basename(to)",
+        "new": "      posix.dirname(from) === toPosix(pair.movedFrom) && posix.basename(from) === posix.basename(to)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=20000 scripts/check-migrations-appendonly.test.mjs && node --test --test-timeout=20000 --test-name-pattern=\"\\uB9C8\\uC774\\uADF8\\uB808\\uC774\\uC158\" scripts/execution-boundary.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-migrations-appendonly.mjs:158-and1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 621,
+      "summary": "node --test fail 1 · 이름이 바뀐 이동 → 위반; IT-01 마이그레이션 이동 판정",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-migrations-appendonly.mjs:158-and1",
+        "file": "scripts/check-migrations-appendonly.mjs",
+        "line": 158,
+        "old": "      posix.dirname(from) === toPosix(pair.movedFrom) &&\n      posix.dirname(to) === toPosix(pair.dir) &&\n      posix.basename(from) === posix.basename(to)",
+        "new": "      posix.dirname(from) === toPosix(pair.movedFrom) && posix.dirname(to) === toPosix(pair.dir)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=20000 scripts/check-migrations-appendonly.test.mjs && node --test --test-timeout=20000 --test-name-pattern=\"\\uB9C8\\uC774\\uADF8\\uB808\\uC774\\uC158\" scripts/execution-boundary.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-migrations-appendonly.mjs:168-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 617,
+      "summary": "node --test fail 3 · 같은 이름의 정확 이동(core) → 통과; 같은 이름의 정확 이동(mail) → 통과; 태그 뒤 옛 자리에서 새 자리로 옮긴 저장소는 통과하고, 옮기며 한 파일을 고치면 실패한다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-migrations-appendonly.mjs:168-if1",
+        "file": "scripts/check-migrations-appendonly.mjs",
+        "line": 168,
+        "old": "    if (isExactMigrationMove(status, paths[0], paths[1], pairs)) continue",
+        "new": "    if (false) continue",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=20000 scripts/check-migrations-appendonly.test.mjs && node --test --test-timeout=20000 --test-name-pattern=\"\\uB9C8\\uC774\\uADF8\\uB808\\uC774\\uC158\" scripts/execution-boundary.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-migrations-appendonly.mjs:237-spread1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 658,
+      "summary": "node --test fail 1 · 태그 뒤 옛 자리에서 새 자리로 옮긴 저장소는 통과하고, 옮기며 한 파일을 고치면 실패한다; IT-01 마이그레이션 이동 판정",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-migrations-appendonly.mjs:237-spread1",
+        "file": "scripts/check-migrations-appendonly.mjs",
+        "line": 237,
+        "old": "      '--',\n      ...MIGRATION_PAIRS.flatMap((pair) => [pair.dir, pair.movedFrom])",
+        "new": "      '--'",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=20000 scripts/check-migrations-appendonly.test.mjs && node --test --test-timeout=20000 --test-name-pattern=\"\\uB9C8\\uC774\\uADF8\\uB808\\uC774\\uC158\" scripts/execution-boundary.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-harness-boundary.mjs:113-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 2143,
+      "summary": "node --test fail 3 · OpenCode SDK 는 어느 주체든 v1 안에서만 import 한다; IT-02 OpenCode 버전 경계 (L5); L6 node 쪽 네 자리 어디서든 `child_process` 는 등록 파일 밖에서 막힌다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-harness-boundary.mjs:113-if1",
+        "file": "scripts/harness-boundary.mjs",
+        "line": 113,
+        "old": "          if (!resolved) return",
+        "new": "          if (false) return",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/execution-lint.test.mjs",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

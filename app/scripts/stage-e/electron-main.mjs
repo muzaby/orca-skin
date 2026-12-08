@@ -25,7 +25,7 @@ app.whenReady().then(async () => {
       bundle,
       [
         fixture,
-        join(root, 'src/main/infra/db/migrations'),
+        join(root, 'src/data/infra/db/migrations'),
         size,
         isBaseline ? 'baseline' : 'projection'
       ],

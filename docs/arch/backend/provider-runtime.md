@@ -27,7 +27,7 @@ Phase 3++ 구현은 claude-code SDK 에 강하게 결합돼 있어, 범용(OpenC
 | 괴리 | 정규화 전 코드 | 목표 |
 |---|---|---|
 | 이벤트가 provider-specific | 구 `ChatEvent`(구 `src/shared/ipc.ts`, 9종) 가 Claude SDK 메시지 모양이었다. `sessionId`/`toolRunId` 정규화 축 없음(백엔드는 `session.backend` 로 파생) | `NormalizedEvent` (§2) + `permission.requested` 1급 이벤트 |
-| 일반 권한 승인 UX 부재 | `makeCanUseTool`(`src/main/adapters/claude/adapter.ts`) 가 `AskUserQuestion`/`ExitPlanMode` 만 surface, **그 외 모든 tool 을 무조건 allow** | PermissionBridge + ApprovalResolution 2분기 (§3) |
+| 일반 권한 승인 UX 부재 | `makeCanUseTool`(`src/agent/adapters/claude/adapter.ts`) 가 `AskUserQuestion`/`ExitPlanMode` 만 surface, **그 외 모든 tool 을 무조건 allow** | PermissionBridge + ApprovalResolution 2분기 (§3) |
 | capability/revert/app-command/telemetry/audit/error 계층 부재 | 없음 | §4 ~ §11 |
 
 > **2계층·Hook 연속성**: 본 정규화 계층은 신규 발명이 아니라 [adapters.md](./adapters.md) 의 **2계층 모델**(Tier A `TurnExtensions`(구 `OrcaCapabilities` — 0062 개명) / Tier B 얇은 `SessionAdapter`)과 **Hook 정규화 모델**([adapters.md §3](./adapters.md))의 *다음 단계*다. 그 모델의 `sendMessage(req: TurnRequest)` 객체 시그니처는 **이미 코드에 채택됨**([adapters.md §1.3](./adapters.md)) — 정규화 계층은 그 위에 `NormalizedEvent`(아웃바운드 이벤트)와 권한/세션/revert 정규화를 추가한다. `NormalizedHookSet`·`NormalizedHookDecision`(`adapters/common/hooks.ts`, [adapters.md §3](./adapters.md))은 §3 의 권한 결정 흐름과 의미가 겹치며, 구현 시 단일 결정 모델로 합류 검토.
@@ -121,7 +121,7 @@ Claude의 공급자 origin·synthetic 입력과 OpenCode의 소유 세션 synthe
 
 **② 예시.** 현재 자동 allow 되는 `Bash rm -rf build/` 가 `permission.requested{origin:'agent', action:{kind:'shell', label:'rm -rf build/', risk:'high'}}` 로 surface → 렌더러 ApprovalCard(../frontend/ux-domains.md §1.6) 가 뜨고, 사용자 결정이 콜백으로 회신된다.
 
-**③ 현재 코드 갭.** 스테이지 B2 (`a78a247`) 로 `permission.requested`/`permission.resolved` 가 **1급 `NormalizedEvent`** 가 됨 — router 가 ask/plan/tool 을 `permission.requested`(`approvalId=requestId`)로 emit, reducer 가 `action.kind`(ask_question/plan_review/tool_approval 3종)로 분기. `features/approvals/permission-bridge.ts` 가 합성·`AppCommandPolicy` 3분기 seam 보유. **스테이지 C 마무리로 `tool_approval` 게이트 활성** — `makeCanUseTool`(`src/main/adapters/claude/adapter.ts`)이 `RISKY_TOOLS` 화이트리스트(`Bash`·`PowerShell`·`Write`·`Edit`·`MultiEdit`·`NotebookEdit`, `adapters/common/risky-tools.ts` 의 `isRiskyTool`)에 든 도구를 `tool_approval` 로 surface 하고, 안전 도구(Read/Glob/Grep 등)는 `{behavior:'allow'}` passthrough(Claude Code 웹/CLI 기본 패턴). 권한 응답은 단일 `permissionRespond` 채널 + `ApprovalBroker<ApprovalResolution>` 로 통일됐다(구 askRespond/planRespond 2채널·ask/plan 2브로커 통합). "세션 동안 허용"은 `allow.updatedPermissions{scope:'session'}` → router 의 `sessionAllowedTools: Map<sessionId, Set<toolName>>` 로 앱 레벨 관리(SDK `updatedPermissions` 미사용). **잔여 갭**: `RISKY_TOOLS`·승인 지정 runtime tool(`runtimeApprovalToolNames`) 밖의 도구(파일 기반 MCP 도구 포함)는 승인 카드 없이 통과한다 · 위험 화이트리스트는 정적 상수(per-tool risk 등급·정규식 매칭은 후속).
+**③ 현재 코드 갭.** 스테이지 B2 (`a78a247`) 로 `permission.requested`/`permission.resolved` 가 **1급 `NormalizedEvent`** 가 됨 — router 가 ask/plan/tool 을 `permission.requested`(`approvalId=requestId`)로 emit, reducer 가 `action.kind`(ask_question/plan_review/tool_approval 3종)로 분기. `features/approvals/permission-bridge.ts` 가 합성·`AppCommandPolicy` 3분기 seam 보유. **스테이지 C 마무리로 `tool_approval` 게이트 활성** — `makeCanUseTool`(`src/agent/adapters/claude/adapter.ts`)이 `RISKY_TOOLS` 화이트리스트(`Bash`·`PowerShell`·`Write`·`Edit`·`MultiEdit`·`NotebookEdit`, `adapters/common/risky-tools.ts` 의 `isRiskyTool`)에 든 도구를 `tool_approval` 로 surface 하고, 안전 도구(Read/Glob/Grep 등)는 `{behavior:'allow'}` passthrough(Claude Code 웹/CLI 기본 패턴). 권한 응답은 단일 `permissionRespond` 채널 + `ApprovalBroker<ApprovalResolution>` 로 통일됐다(구 askRespond/planRespond 2채널·ask/plan 2브로커 통합). "세션 동안 허용"은 `allow.updatedPermissions{scope:'session'}` → router 의 `sessionAllowedTools: Map<sessionId, Set<toolName>>` 로 앱 레벨 관리(SDK `updatedPermissions` 미사용). **잔여 갭**: `RISKY_TOOLS`·승인 지정 runtime tool(`runtimeApprovalToolNames`) 밖의 도구(파일 기반 MCP 도구 포함)는 승인 카드 없이 통과한다 · 위험 화이트리스트는 정적 상수(per-tool risk 등급·정규식 매칭은 후속).
 
 **④ 인터페이스 (정본).**
 
@@ -129,7 +129,7 @@ Claude의 공급자 origin·synthetic 입력과 OpenCode의 소유 세션 synthe
 type PermissionAction = { kind: string; label: string; input?: unknown; risk?: 'low' | 'medium' | 'high' }
 ```
 
-- **OpenCode (agent)**: 1.x 구현의 permission 이벤트를 broker에 연결하고 SDK `permission.reply`로 `reply: 'once' | 'always' | 'reject'`를 보낸다. 질문은 `question.reply/reject`로 분리한다. 구현 정본은 [approval.ts](../../../app/src/main/adapters/opencode/v1/approval.ts)이며 SDK의 `/v2` import 경로는 npm 패키지 major와 구별한다([SDK 해설](../../opencode-sdk-spec.md)).
+- **OpenCode (agent)**: 1.x 구현의 permission 이벤트를 broker에 연결하고 SDK `permission.reply`로 `reply: 'once' | 'always' | 'reject'`를 보낸다. 질문은 `question.reply/reject`로 분리한다. 구현 정본은 [approval.ts](../../../app/src/agent/adapters/opencode/v1/approval.ts)이며 SDK의 `/v2` import 경로는 npm 패키지 major와 구별한다([SDK 해설](../../opencode-sdk-spec.md)).
 - **Claude (agent)**: `canUseTool` 콜백 지점에서 합성 `permission.requested` 발행 → UI 결정 후 콜백을 `PermissionResult` 로 resolve. `canUseTool` 은 권한 평가의 마지막 단계 `[검증]`.
 
 #### ApprovalResolution — 2분기 (4값 모델 폐기)
@@ -166,7 +166,7 @@ type PermissionUpdate =
 
 **① 설명.** 콜백형(Claude `canUseTool` Promise)과 이벤트형(OpenCode SSE + response endpoint) 승인을 동일 상태 모델로 처리: `requested → resolving → resolved(allow|deny)`, 이탈 분기 `timed_out`/`aborted`.
 
-**③ 현재 코드 갭.** `src/main/features/approvals/broker.ts` 의 `ApprovalBroker<T>`(register/resolve + abort signal + default-on-cancel)가 이 상태기계를 구현한다. 스테이지 C 마무리로 router 가 ask/plan 2브로커를 단일 `ApprovalBroker<ApprovalResolution>`(`approvals`)로 통합해 **ask·plan·tool 전 종류**의 권한 요청이 하나의 broker 를 거친다. **`timed_out` 분기 구현 완료** — `register(…, opts?: { timeoutMs, timeoutValue, onSettle })` 가 선택적 wall-clock timeout 을 받고, 종료 경로(`resolved`/`timed_out`/`aborted`)를 단일 `settle()` 로 정리하며 `PendingApprovalState`(`'requested'|'resolving'|'resolved'|'timed_out'|'aborted'`)를 `onSettle` 로 통지한다(`opts` 미전달 시 종전 동작 100% 동일). 단 router 는 timeout 을 **와이어링하지 않는다** — 승인 카드 표시 중 벽시계 auto-deny 는 UX 를 해치므로 mechanism 만 준비(OpenCode 이벤트형·서버 permission TTL 도입 시 소비). **잔여: OpenCode 이벤트형 편입**(SSE permission request → broker).
+**③ 현재 코드 갭.** `src/agent/features/approvals/broker.ts` 의 `ApprovalBroker<T>`(register/resolve + abort signal + default-on-cancel)가 이 상태기계를 구현한다. 스테이지 C 마무리로 router 가 ask/plan 2브로커를 단일 `ApprovalBroker<ApprovalResolution>`(`approvals`)로 통합해 **ask·plan·tool 전 종류**의 권한 요청이 하나의 broker 를 거친다. **`timed_out` 분기 구현 완료** — `register(…, opts?: { timeoutMs, timeoutValue, onSettle })` 가 선택적 wall-clock timeout 을 받고, 종료 경로(`resolved`/`timed_out`/`aborted`)를 단일 `settle()` 로 정리하며 `PendingApprovalState`(`'requested'|'resolving'|'resolved'|'timed_out'|'aborted'`)를 `onSettle` 로 통지한다(`opts` 미전달 시 종전 동작 100% 동일). 단 router 는 timeout 을 **와이어링하지 않는다** — 승인 카드 표시 중 벽시계 auto-deny 는 UX 를 해치므로 mechanism 만 준비(OpenCode 이벤트형·서버 permission TTL 도입 시 소비). **잔여: OpenCode 이벤트형 편입**(SSE permission request → broker).
 
 **④ 인터페이스 (정본).**
 
@@ -250,7 +250,7 @@ interface PermissionModeController {
 
 **② 예시.** OpenCode 는 `session.children`/`share`/`init`(AGENTS.md) `[검증]`, Claude 는 `continueConversation`/`resume`/`forkSession` `[검증]`. 서로 대응이 없으므로 사이드바/메뉴가 가용한 액션만 노출.
 
-**③ 현재 코드 갭.** ✅ **해소** — `SessionAdapter.describe(): ProviderDescriptor` 추가(`src/main/adapters/common/types.ts`). claude 는 **정적 서술자** `CLAUDE_DESCRIPTOR`(`src/main/adapters/claude/descriptor.ts`)를 반환한다 — 능력은 세션별이 아니라 backend 별 고정이고, 타입으로 확정되는 능력은 spec 문서로 검증되므로 런타임 introspection 이 불필요하다(`discover()` 가 async 인 건 opencode introspection seam 용). 능력은 `backend:list` 가 `registry.describeAll()` 로 computed-on-the-fly 부착(영속 안 함 — 백엔드의 함수). 순수 DTO 는 `src/shared/ipc.ts`(SSOT), main 재노출 + `CapabilityProbe` 는 `src/main/adapters/claude/descriptor.ts`. UI 는 Composer cancel 게이팅으로 소비. 필드별 출처 태그(`[검증-타입]`/`[검증-런타임]`/`[미확인-런타임]`/`[N/A-claude]`/`[미확인-opencode]`)로 audit trail 보존.
+**③ 현재 코드 갭.** ✅ **해소** — `SessionAdapter.describe(): ProviderDescriptor` 추가(`src/node/adapters/common/types.ts`). claude 는 **정적 서술자** `CLAUDE_DESCRIPTOR`(`src/agent/adapters/claude/descriptor.ts`)를 반환한다 — 능력은 세션별이 아니라 backend 별 고정이고, 타입으로 확정되는 능력은 spec 문서로 검증되므로 런타임 introspection 이 불필요하다(`discover()` 가 async 인 건 opencode introspection seam 용). 능력은 `backend:list` 가 `registry.describeAll()` 로 computed-on-the-fly 부착(영속 안 함 — 백엔드의 함수). 순수 DTO 는 `src/shared/ipc.ts`(SSOT), main 재노출 + `CapabilityProbe` 는 `src/agent/adapters/claude/descriptor.ts`. UI 는 Composer cancel 게이팅으로 소비. 필드별 출처 태그(`[검증-타입]`/`[검증-런타임]`/`[미확인-런타임]`/`[N/A-claude]`/`[미확인-opencode]`)로 audit trail 보존.
 
 **④ 인터페이스 (정본).**
 
@@ -307,7 +307,7 @@ interface CancellationCapability {
 
 **① 설명.** `error` 이벤트는 분류돼야 재시도/표시 정책을 결정할 수 있다. 8 category + retryable 플래그.
 
-**③ 현재 코드 갭.** ✅ **해소** — `ErrorClassifier` 포트와 `makeClassifiedError`(`src/main/infra/errors.ts`)가 8 category + `retryable` 을 정규화한다. category 별 기본값은 `DEFAULT_RETRYABLE` 이고 호출처가 개별 override 할 수 있다. claude 구현체는 `claudeErrorClassifier`(`src/main/adapters/claude/error-classifier.ts`)이며 `src/main/adapters/claude/adapter.ts` 가 턴·스트림 두 경로에서 호출한다. 구 휴리스틱/enum 에서 이 포트로의 매핑은 §12 표에 있다.
+**③ 현재 코드 갭.** ✅ **해소** — `ErrorClassifier` 포트와 `makeClassifiedError`(`src/node/infra/errors.ts`)가 8 category + `retryable` 을 정규화한다. category 별 기본값은 `DEFAULT_RETRYABLE` 이고 호출처가 개별 override 할 수 있다. claude 구현체는 `claudeErrorClassifier`(`src/agent/adapters/claude/error-classifier.ts`)이며 `src/agent/adapters/claude/adapter.ts` 가 턴·스트림 두 경로에서 호출한다. 구 휴리스틱/enum 에서 이 포트로의 매핑은 §12 표에 있다.
 
 **④ 인터페이스 (정본).**
 
@@ -382,7 +382,7 @@ interface AppMeasuredTelemetry { latencyMs?: number; toolDurationMs?: number; st
 
 **① 설명.** provider 별 auth 주입 지점이 다르므로 단일 "키 저장소"가 아니라 **주입 전략**으로 모델링한다. 비밀값은 OS keychain/secret store 에 두고 메모리 노출 최소화.
 
-**③ 현재 코드 갭.** ✅ **부분 해소** — 주입 전략 추상이 코드에 있다. `AuthStore`(`src/main/features/auth/store.ts`)가 grant 수명(커밋·해제·vault 키)을 소유하고, raw 비밀은 `AuthSecretReader` 포트(`src/main/contracts/auth.ts`)를 지나는 두 자리로만 흐른다 — MCP `${BINDING:<id>}` resolver 와 harness direct-credential augmenter(`src/main/features/auth/secret-access.ts`). 일반 소비는 `BoundAuth.request()` 뿐이다. **잔여 갭**: claude 자체 자격증명은 여전히 SDK 가 `~/.claude` 에서 자동으로 읽는다(security.md §1.3) — 이 축은 아직 전략 밖이다.
+**③ 현재 코드 갭.** ✅ **부분 해소** — 주입 전략 추상이 코드에 있다. `AuthStore`(`src/data/features/auth/store.ts`)가 grant 수명(커밋·해제·vault 키)을 소유하고, raw 비밀은 `AuthSecretReader` 포트(`src/data/contracts/auth.ts`)를 지나는 두 자리로만 흐른다 — MCP `${BINDING:<id>}` resolver 와 harness direct-credential augmenter(`src/data/features/auth/secret-access.ts`). 일반 소비는 `BoundAuth.request()` 뿐이다. **잔여 갭**: claude 자체 자격증명은 여전히 SDK 가 `~/.claude` 에서 자동으로 읽는다(security.md §1.3) — 이 축은 아직 전략 밖이다.
 
 **④ 인터페이스 (정본).**
 
@@ -443,9 +443,9 @@ type ModelProviderConfig =
 | `tool_use` / `tool_result` | `src/shared/ipc.ts` | `tool.call.started` / `tool.call.completed` | toolUseId→toolRunId |
 | `ask_question` / `plan_review` | 〃 (`:175`·`:176`) | `permission.requested(origin:'agent')` | 합성 |
 | `AskResult` / `PlanDecision` | 〃 | `ApprovalResolution` 특수형 | ✅ 와이어는 단일 `permissionRespond`(`{approvalId, resolution}`)로 2분기 일반화 완료(스테이지 C). `AskResult`/`PlanDecision` 은 어댑터/router 내부 도메인 표현으로 잔존 |
-| `ApprovalBroker` | `src/main/features/approvals/broker.ts` | `PermissionBridge` + `PendingApprovalStateMachine` | ✅ ask/plan 2브로커 → 단일 `ApprovalBroker<ApprovalResolution>`(전체 tool) 통합 완료(스테이지 C) |
-| `makeCanUseTool` | `src/main/adapters/claude/adapter.ts` | (PermissionBridge 어댑트) | ✅ 위험 도구 게이트(`RISKY_TOOLS`) 활성 — 단일 `requestApproval(action)` 콜백 소비(스테이지 C) |
-| `detectError` | 구 `src/main/adapters/claude/adapter.ts` | `ErrorClassifier.classify` | ✅ 전환 완료 — `claudeErrorClassifier`(`adapters/claude/error-classifier.ts`)로 대체(§6) |
+| `ApprovalBroker` | `src/agent/features/approvals/broker.ts` | `PermissionBridge` + `PendingApprovalStateMachine` | ✅ ask/plan 2브로커 → 단일 `ApprovalBroker<ApprovalResolution>`(전체 tool) 통합 완료(스테이지 C) |
+| `makeCanUseTool` | `src/agent/adapters/claude/adapter.ts` | (PermissionBridge 어댑트) | ✅ 위험 도구 게이트(`RISKY_TOOLS`) 활성 — 단일 `requestApproval(action)` 콜백 소비(스테이지 C) |
+| `detectError` | 구 `src/agent/adapters/claude/adapter.ts` | `ErrorClassifier.classify` | ✅ 전환 완료 — `claudeErrorClassifier`(`adapters/claude/error-classifier.ts`)로 대체(§6) |
 | `permissionMode`(2종) | `src/shared/ipc.ts` | `NormalizedPermissionMode`(6종) | + 런타임 전환 |
 | `usage`(result) | adapters.md §1.5 | `ProviderReportedTelemetry`(구현됨 §8) | + AppMeasured(latency 만, 나머지 후속) |
 
@@ -472,7 +472,7 @@ type ModelProviderConfig =
 
 ## 14. Provider Event Mapping Table
 
-현행 매핑은 [Claude map.ts](../../../app/src/main/adapters/claude/map.ts)와 [OpenCode 1.x map.ts](../../../app/src/main/adapters/opencode/v1/map.ts)가 정본이다. 원본 이벤트의 투영과 중복 제거는 각 mapper가 수행하며, 승인·질문 응답과 스트림 수명은 adapter의 turn 경로가 소유한다.
+현행 매핑은 [Claude map.ts](../../../app/src/agent/adapters/claude/map.ts)와 [OpenCode 1.x map.ts](../../../app/src/agent/adapters/opencode/v1/map.ts)가 정본이다. 원본 이벤트의 투영과 중복 제거는 각 mapper가 수행하며, 승인·질문 응답과 스트림 수명은 adapter의 turn 경로가 소유한다.
 
 | Provider | 원본 | → NormalizedEvent |
 |---|---|---|
@@ -545,7 +545,7 @@ interface DirectBackendCapabilities {
 
 **② 예시.** "이 세션은 `~/proj` 와 그 하위만 접근" → WorkspaceManager 가 allowed dirs 게이트. Electron `sandbox:true`([security.md](./security.md) §1)와 결합해 파일 mutation 범위를 워크스페이스로 제한.
 
-**③ 현재 코드 갭.** ✅ **부분 해소** — allowed-dirs 게이트가 실제로 강제된다. `src/main/adapters/claude/workspace-guard.ts` 의 `resolveGuardRoots`(세션 cwd + `readOnlyExceptionRoots()`)와 `guardToolAccess` 를 `makeWorkspaceGuardHook` 이 SDK hook 으로 싸고, `src/main/adapters/claude/adapter.ts` 가 그 hook 을 주입한다. **잔여 갭**: 이 가드는 claude 어댑터 층에 있고 provider-중립 `WorkspaceManager` 추상은 아직 없다. file-context 도 미도입 — cwd 는 `AppSession.cwd`(§7) + `init` 이벤트(§2)로 흐른다. Electron `sandbox:true`(security.md §1)는 *프로세스 수준* 격리일 뿐 워크스페이스 범위 추상이 아니다.
+**③ 현재 코드 갭.** ✅ **부분 해소** — allowed-dirs 게이트가 실제로 강제된다. `src/agent/adapters/claude/workspace-guard.ts` 의 `resolveGuardRoots`(세션 cwd + `readOnlyExceptionRoots()`)와 `guardToolAccess` 를 `makeWorkspaceGuardHook` 이 SDK hook 으로 싸고, `src/agent/adapters/claude/adapter.ts` 가 그 hook 을 주입한다. **잔여 갭**: 이 가드는 claude 어댑터 층에 있고 provider-중립 `WorkspaceManager` 추상은 아직 없다. file-context 도 미도입 — cwd 는 `AppSession.cwd`(§7) + `init` 이벤트(§2)로 흐른다. Electron `sandbox:true`(security.md §1)는 *프로세스 수준* 격리일 뿐 워크스페이스 범위 추상이 아니다.
 
 **④ 인터페이스 (정본).**
 
@@ -561,7 +561,7 @@ interface WorkspaceManager {
 
 **① 설명.** provider 별 런타임 옵션 표면을 병합한다. Claude 는 `options`(model/permissionMode/cwd/env…), OpenCode 는 서버 `config`(`config.get`/`config.providers`)를 갖는다 `[검증]`. ConfigManager 는 앱 공통 설정 + provider 설정을 merge 해 어댑터에 전달. §11 `ModelProviderConfig` 가 *모델 설정 표면 노출* 이라면, ConfigManager 는 *런타임 옵션 병합* 이다(경계 구분).
 
-**③ 현재 코드 갭.** 현행은 claude `query()` options 를 `SendChatMessage`(`src/shared/ipc.ts`)에서 직접 구성 — OpenCode config merge 표면 없음. electron-store 설정(`src/main/infra/settings-store.ts`)과 provider config 의 병합 추상 미존재.
+**③ 현재 코드 갭.** 현행은 claude `query()` options 를 `SendChatMessage`(`src/shared/ipc.ts`)에서 직접 구성 — OpenCode config merge 표면 없음. electron-store 설정(`src/data/infra/settings-store.ts`)과 provider config 의 병합 추상 미존재.
 
 **④ 인터페이스 (정본).**
 

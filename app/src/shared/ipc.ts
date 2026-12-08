@@ -88,10 +88,8 @@ export const CHANNELS = {
   sessionList: 'oo:session:list',
   // 0335 ΔV2 — 모든 대화 페이지용, 숨기지 않은 대화 전체(LIMIT 없음).
   sessionListAll: 'oo:session:listAll',
-  sessionLoad: 'oo:session:load',
   sessionHistoryPage: 'oo:session:history-page',
   sessionRefresh: 'oo:session:refresh',
-  sessionLoadChunk: 'oo:session:load-chunk',
   sessionLoadCancel: 'oo:session:load-cancel',
   sessionDelete: 'oo:session:delete',
   sessionRename: 'oo:session:rename',

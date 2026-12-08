@@ -106,13 +106,13 @@ export default defineConfig(
       ]
     }
   },
-  // Main 프로세스 레이어 경계 강제 (handoff 0062 재구성 — 아키텍처 스펙).
+  // Node 쪽 네 실행 주체(main·agent·data·node) 공통 레이어 경계 강제 (handoff 0062 · 0340 D-011).
   // DAG: shared → infra → adapters(ports&adapters) → contracts(타입 계약) → features(수직 슬라이스) → app(컴포지션 루트).
-  // 핵심 규칙: **features 는 같은 feature + contracts/adapters/infra/shared 만** — feature↔feature 교차 차단.
-  // contracts = main 내부 타입 계약(TurnContext·bus-events·ports·session-state, 구현 최소). import/no-cycle 로
+  // 핵심 규칙: **features 는 같은 feature + contracts/adapters/infra/shared 만** — feature↔feature 교차 차단(주체 무관).
+  // contracts = node 내부 타입 계약(TurnContext·bus-events·ports·session-state, 구현 최소). import/no-cycle 로
   // 같은-레이어 순환까지 차단(0011 config↔mcp 재발 방지).
   {
-    files: ['src/main/**/*.ts', 'src/shared/**/*.ts'],
+    files: ['src/{main,agent,data,node}/**/*.ts', 'src/shared/**/*.ts'],
     plugins: { boundaries: eslintPluginBoundaries, import: eslintPluginImport },
     settings: {
       'boundaries/root-path': '.',
@@ -120,28 +120,34 @@ export default defineConfig(
       'import/resolver': {
         node: { extensions: ['.ts', '.tsx', '.js', '.jsx', '.json'] }
       },
-      'boundaries/include': ['src/main/**/*', 'src/shared/**/*'],
+      'boundaries/include': ['src/{main,agent,data,node}/**/*', 'src/shared/**/*'],
       // 순서 = specific → catch-all (adapter-impl 가 adapters 보다 먼저).
       'boundaries/elements': [
         { type: 'main-root', pattern: 'src/main/*.ts', mode: 'file' },
-        { type: 'app', pattern: 'src/main/app', mode: 'folder' },
-        { type: 'adapter-common', pattern: 'src/main/adapters/common', mode: 'folder' },
-        // 어댑터 구현체(claude·mock 서브폴더) — engine 별 격리. 루트 adapters 는 ports/registry.
+        { type: 'shared', pattern: 'src/*/shared', mode: 'folder' },
+        { type: 'app', pattern: 'src/*/app', mode: 'folder' },
+        { type: 'adapter-common', pattern: 'src/*/adapters/common', mode: 'folder' },
+        // 어댑터 구현체(claude·opencode 서브폴더) — engine 별 격리(주체 건너도 같은 엔진은 한 덩어리).
         {
           type: 'adapter-impl',
-          pattern: 'src/main/adapters/*',
+          pattern: 'src/*/adapters/*',
           mode: 'folder',
-          capture: ['engine']
+          capture: ['subject', 'engine']
         },
-        { type: 'adapters', pattern: 'src/main/adapters', mode: 'folder' },
-        { type: 'features', pattern: 'src/main/features/*', mode: 'folder', capture: ['feature'] },
-        { type: 'contracts', pattern: 'src/main/contracts', mode: 'folder' },
-        { type: 'infra', pattern: 'src/main/infra', mode: 'folder' },
+        { type: 'adapters', pattern: 'src/*/adapters', mode: 'folder' },
+        {
+          type: 'features',
+          pattern: 'src/*/features/*',
+          mode: 'folder',
+          capture: ['subject', 'feature']
+        },
+        { type: 'contracts', pattern: 'src/*/contracts', mode: 'folder' },
+        { type: 'infra', pattern: 'src/*/infra', mode: 'folder' },
         { type: 'shared', pattern: 'src/shared', mode: 'folder' }
       ]
     },
     rules: {
-      // 0124 AC3 — main/shared 는 console 직접 호출 금지(중앙 로거로만). 예외는 아래
+      // 0124 AC3 — node 쪽·shared 는 console 직접 호출 금지(중앙 로거로만). 예외는 아래
       // infra/log/** override (emergency 경로 + dev 콘솔 미러 구현부) 한정.
       'no-console': 'error',
       'import/no-cycle': ['error', { maxDepth: Infinity }],
@@ -241,15 +247,15 @@ export default defineConfig(
   },
   // 호스트 프로그램 실행은 Git runner, Plugin 구현, 소유 로컬 OpenCode 서버로 한정한다.
   {
-    files: ['src/main/**/*.ts'],
+    files: ['src/{main,agent,data,node}/**/*.ts'],
     ignores: [
-      'src/main/infra/git/gateway.ts',
-      'src/main/infra/git/runner.ts',
-      'src/main/adapters/opencode/v1/server.ts',
-      'src/main/features/plugins/**',
+      'src/agent/infra/git/gateway.ts',
+      'src/agent/infra/git/runner.ts',
+      'src/agent/adapters/opencode/v1/server.ts',
+      'src/*/features/plugins/**',
       // 예약 shell 명령 — 사용자가 적은 명령을 셸로 실행하는 것이 기능 자체다.
       // 경계는 docs/arch/backend/security.md §1.10.
-      'src/main/infra/shell/shell-runner.ts',
+      'src/node/infra/shell/shell-runner.ts',
       '**/*.test.ts',
       '**/*.testfixture.ts'
     ],
@@ -274,17 +280,24 @@ export default defineConfig(
   },
   // Plugin도 Git runner를 직접 가져오지 못한다. 실행 import 예외와 분리한다.
   {
-    files: ['src/main/**/*.ts'],
+    files: ['src/{main,agent,data,node}/**/*.ts'],
     ignores: [
-      'src/main/infra/git/gateway.ts',
-      'src/main/infra/git/runner.ts',
+      'src/agent/infra/git/gateway.ts',
+      'src/agent/infra/git/runner.ts',
       '**/*.test.ts',
       '**/*.testfixture.ts'
     ],
     rules: {
       'import/no-restricted-paths': [
         'error',
-        { zones: [{ target: './src/main', from: './src/main/infra/git/runner.ts' }] }
+        {
+          zones: [
+            { target: './src/main', from: './src/agent/infra/git/runner.ts' },
+            { target: './src/agent', from: './src/agent/infra/git/runner.ts' },
+            { target: './src/data', from: './src/agent/infra/git/runner.ts' },
+            { target: './src/node', from: './src/agent/infra/git/runner.ts' }
+          ]
+        }
       ]
     }
   },
@@ -297,7 +310,7 @@ export default defineConfig(
   },
   {
     files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/main/adapters/opencode/v1/**'],
+    ignores: ['src/*/adapters/opencode/v1/**'],
     plugins: { harness: harnessBoundary },
     rules: {
       'harness/sdk-version': 'error'
@@ -305,7 +318,7 @@ export default defineConfig(
   },
   // no-console 예외(0124 AC3) — 로깅 인프라 내부의 emergency 경로·dev 콘솔 미러 구현부만.
   {
-    files: ['src/main/infra/log/**/*.ts'],
+    files: ['src/*/infra/log/**/*.ts'],
     rules: { 'no-console': 'off' }
   },
   eslintConfigPrettier

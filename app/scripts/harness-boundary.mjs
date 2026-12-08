@@ -30,9 +30,11 @@ function resolveImport(filename, value) {
 }
 
 // 소유권은 이름 목록이 아닌 경로로 판정한다. 새로운 하네스에도 같은 경계가 적용된다.
+const subjectFree = (file) => file.replace(/\/src\/(?:main|agent|data|node)\//, '/src/<node>/')
+
 function owner(file) {
   const match = file.match(
-    /\/src\/(?:main\/adapters|main\/app\/harnesses|main\/features\/(?:harnesses|extensions)|shared\/harnesses|renderer\/src\/features\/[^/]+\/harnesses)\/([^/]+)(?:\/|$)/
+    /\/src\/(?:(?:main|agent|data|node)\/(?:adapters|app\/harnesses|features\/(?:harnesses|extensions)|shared\/harnesses)|shared\/harnesses|renderer\/src\/features\/[^/]+\/harnesses)\/([^/]+)(?:\/|$)/
   )
   if (match) {
     const name = match[1]
@@ -102,13 +104,14 @@ export const harnessBoundary = {
         }
       },
       create(context) {
-        const source = context.filename.replaceAll('\\', '/')
+        const source = subjectFree(context.filename.replaceAll('\\', '/'))
         const version = (file) =>
           file.match(/^(.*\/(?:adapters|harnesses)\/opencode)\/(v\d+)(?:\/|$)/)
         const own = version(source)
         const check = (node) => {
-          const target = resolveImport(context.filename, node?.value)
-          if (!target) return
+          const resolved = resolveImport(context.filename, node?.value)
+          if (!resolved) return
+          const target = subjectFree(resolved)
           const other = version(target)
           if (!other) return
           if (own?.[1] === other[1] && own?.[2] === other[2]) return

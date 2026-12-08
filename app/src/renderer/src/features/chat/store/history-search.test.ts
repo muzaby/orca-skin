@@ -811,3 +811,90 @@ it.each([
   })
   expect(page.mock.calls.filter(([q]) => q.kind === 'body')).toHaveLength(1)
 })
+
+it('AC3′ resolves deferred bodies on cached session messages when leaving search via fast path', async () => {
+  const parts = [{ type: 'text', text: 'cached latest body' }]
+  const data = Buffer.from(JSON.stringify(parts))
+  const ref = {
+    kind: 'parts' as const,
+    session: 'b',
+    generation: 'g',
+    message: 'm:cached',
+    bytes: data.length
+  }
+  const existing = entry('s')
+  useChatStore.setState({
+    activeKey: 'b',
+    sessions: {
+      ...useChatStore.getState().sessions,
+      b: {
+        ...existing,
+        history: { generation: 'g', openGeneration: 3 },
+        session: {
+          ...existing.session,
+          sessionId: 'b',
+          messages: [
+            { id: 'm:cached', role: 'assistant', createdAt: 1, parts: [], deferredBody: ref }
+          ]
+        },
+        search: {
+          seq: 1,
+          target: 'm:hit',
+          restore: false,
+          keyboard: false,
+          view: {
+            messages: [
+              { id: 'm:hit', role: 'user', createdAt: 1, parts: [{ type: 'text', text: 'hit' }] }
+            ],
+            changes: existing.session.transcriptChanges,
+            generation: 'g',
+            before: edge('earlierTurn'),
+            after: edge('laterTurn')
+          }
+        }
+      }
+    }
+  })
+  const page = vi.spyOn(sessionApi, 'page').mockResolvedValueOnce({
+    status: 'body',
+    generation: 'g',
+    bytes: data.length,
+    sessionId: 'b',
+    openGeneration: 3,
+    requestId: 2,
+    offset: 0,
+    nextOffset: data.length,
+    done: true,
+    base64: data.toString('base64')
+  })
+  chatActions.leaveSearch('b', true)
+  expect(page.mock.calls.filter(([q]) => q.kind === 'body')).toHaveLength(1)
+  await vi.waitFor(() => {
+    expect(entry('b').session.messages[0].parts).toEqual(parts)
+  })
+})
+
+it('D-008 stops automatic idle fill at earlierTurn boundary while allowing head-triggered reads', async () => {
+  const existing = entry('s')
+  useChatStore.setState({
+    activeKey: 'b',
+    sessions: {
+      ...useChatStore.getState().sessions,
+      b: {
+        ...existing,
+        session: { ...existing.session, sessionId: 'b' },
+        history: {
+          generation: 'g',
+          openGeneration: 2,
+          before: edge('earlierTurn')
+        }
+      }
+    }
+  })
+  const page = vi.spyOn(sessionApi, 'page').mockResolvedValueOnce(reply('b', ['older']))
+  expect(chatActions.readPrevious('b', true)).toBe(false)
+  expect(page).not.toHaveBeenCalled()
+  expect(chatActions.readPrevious('b', 'head')).toBe(true)
+  expect(page).toHaveBeenCalledTimes(1)
+  await Promise.resolve()
+})

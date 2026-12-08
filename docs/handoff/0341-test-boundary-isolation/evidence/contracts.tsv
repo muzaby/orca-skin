@@ -1,0 +1,21 @@
+# surface	fixture	subjects	mutants	flow(producer → consumer)
+lifecycle	src/node/shared/contract-lifecycle.testfixture.ts	agent,main	-	에이전트 호스트 lifecycle 통지 → 셸 lifecycle-state
+persistence	src/node/shared/contract-persistence.testfixture.ts	agent,data	M1,M2	저장 송신(persistence-sender) → 저장 수신(persistence-receiver)
+data-port	src/node/shared/contract-data-port.testfixture.ts	agent,data	M3,M4	DataPort 연산 응답(data-ops) → 에이전트 소비(native-session 등)
+usage	src/node/shared/contract-usage.testfixture.ts	agent,data	M5,M6	어댑터 turnUsage(claude map) → UsageTracker
+managed-mcp	src/node/shared/contract-managed-mcp.testfixture.ts	agent,data	-	관리 MCP 문서(data) → OpenCode MCP 반영(agent)
+runtime-catalog	src/node/shared/contract-runtime-catalog.testfixture.ts	agent,data	-	런타임 카탈로그·실행 구성(data) → resolve-turn·registry(agent)
+custom-provider	src/node/shared/contract-custom-provider.testfixture.ts	agent,data	-	사용자 provider 설정(data) → OpenCode 엔진(agent)
+session-ops	src/node/shared/contract-session-ops.testfixture.ts	agent,data	-	세션 디렉터리·삭제 핸들러(data) → 에이전트 정리(agent)
+received-input	src/node/shared/contract-received-input.testfixture.ts	agent,data	-	받은 입력 이벤트(agent) → HistoryWriter(data)
+continuity	src/node/shared/contract-continuity.testfixture.ts	agent,data	-	fork 결과(data) ↔ handoff 연속 입력(agent)
+deployment	src/node/shared/contract-deployment.testfixture.ts	agent,data	-	배포 구성(data deployment) → harness-config(agent)
+native-history	src/node/shared/contract-native-history.testfixture.ts	agent,data	-	OpenCode native 이력(agent adapter) → native-sync(data)
+history-parts	src/shared/contract-history-parts.testfixture.ts	data,renderer	-	이력 페이지 parts(data) → chatStore·transcript(renderer)
+error-report	src/shared/contract-error-report.testfixture.ts	data,renderer	-	오류 보고(data) → errorToastStore(renderer)
+turn-events	src/shared/contract-turn-events.testfixture.ts	agent,renderer	-	턴 이벤트(agent) → transcript·settlement(renderer)
+approval-events	src/shared/contract-approval-events.testfixture.ts	agent,renderer	-	계획·승인 이벤트(agent) → chatStore(renderer)
+background-events	src/shared/contract-background-events.testfixture.ts	agent,renderer	M9,M10	백그라운드 작업 이벤트(claude background) → backgroundStore
+model-catalog	src/shared/contract-model-catalog.testfixture.ts	agent,renderer	-	모델 카탈로그(agent) → composer modes(renderer)
+opencode-activity	src/shared/contract-opencode-activity.testfixture.ts	agent,renderer	-	OpenCode 활동 이벤트(agent) → 오른쪽 패널(renderer)
+settings	src/shared/contract-settings.testfixture.ts	node,renderer	M7,M8	설정 스냅샷 스키마(protocol) → 설정 화면·store(renderer)

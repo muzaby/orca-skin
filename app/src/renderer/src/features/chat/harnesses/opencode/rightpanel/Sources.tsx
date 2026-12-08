@@ -1,7 +1,7 @@
 import { useTaskContext } from '../../../hooks/useTaskContext'
 import { useI18n } from '../../../../../shared/i18n'
 import { Icon } from '../../../../../shared/ui/Icon'
-import { basenameForDisplay } from '../../../../../../../shared/path-basename'
+import { basenameForDisplay } from '../../../../../shared/path-basename'
 import { useChatStore } from '../../../store/chatStore'
 import { PanelRow } from './chrome'
 import { hasPanelSources } from './model'

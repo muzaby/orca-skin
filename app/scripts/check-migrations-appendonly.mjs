@@ -13,18 +13,20 @@
 // (1) 은 `migrate.ts` 하나만 읽으므로 둘 다 이 가드 밖이었다.
 import { pathToFileURL } from 'node:url'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, posix } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import process from 'node:process'
 
 export const MIGRATION_PAIRS = [
   {
-    dir: join('src', 'main', 'infra', 'db', 'migrations'),
-    source: join('src', 'main', 'infra', 'db', 'migrate.ts')
+    dir: join('src', 'data', 'infra', 'db', 'migrations'),
+    source: join('src', 'data', 'infra', 'db', 'migrate.ts'),
+    movedFrom: join('src', 'main', 'infra', 'db', 'migrations')
   },
   {
-    dir: join('src', 'main', 'features', 'plugins', 'mail', 'migrations'),
-    source: join('src', 'main', 'features', 'plugins', 'mail', 'store', 'migrate.ts')
+    dir: join('src', 'data', 'features', 'plugins', 'mail', 'migrations'),
+    source: join('src', 'data', 'features', 'plugins', 'mail', 'store', 'migrate.ts'),
+    movedFrom: join('src', 'main', 'features', 'plugins', 'mail', 'migrations')
   }
 ]
 const MIGRATION_FILE_PATTERN = /^(\d{4})_[a-z0-9_]+\.sql$/
@@ -33,15 +35,15 @@ const MIGRATION_FILE_PATTERN = /^(\d{4})_[a-z0-9_]+\.sql$/
 const SOURCE_ROOT = 'src'
 const SOURCE_EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts']
 
-// 목록을 손으로 적어도 되는 두 파일. 경로는 항상 `/` 로 정규화해 비교한다 — CI 는
+// 목록을 손으로 적어도 되는 세 파일. 경로는 항상 `/` 로 정규화해 비교한다 — CI 는
 // windows-latest 라 `path.join` 산출이 `\\` 다.
 const LIST_OWNERS = new Set([
   // 정본.
-  'src/main/infra/db/migrate.ts',
-  'src/main/features/plugins/mail/store/migrate.ts',
+  'src/data/infra/db/migrate.ts',
+  'src/data/features/plugins/mail/store/migrate.ts',
   // 골든 목록(명세) + 마이그레이션 SQL 자체의 동작 테스트. 둘 다 "그 시점" 에 고정된
   // 부분집합이라 정본을 통해 만들 수 없다.
-  'src/main/infra/db/migrate.test.ts'
+  'src/data/infra/db/migrate.test.ts'
 ])
 
 // **인용부호나 `from` 절에 앵커하지 않는다.** 기존 `parseImportedMigrations` 는
@@ -145,12 +147,25 @@ export function checkSync(files, importedNames) {
   return { ok: errors.length === 0, errors }
 }
 
-export function checkAppendOnly(nameStatusLines) {
+function isExactMigrationMove(status, fromPath, toPath, pairs) {
+  if (status !== 'R100') return false
+  const from = toPosix(fromPath)
+  const to = toPosix(toPath)
+  return pairs.some(
+    (pair) =>
+      posix.dirname(from) === toPosix(pair.movedFrom) &&
+      posix.dirname(to) === toPosix(pair.dir) &&
+      posix.basename(from) === posix.basename(to)
+  )
+}
+
+export function checkAppendOnly(nameStatusLines, pairs = MIGRATION_PAIRS) {
   const errors = []
   for (const line of nameStatusLines) {
     if (!line.trim()) continue
     const [status, ...paths] = line.split('\t')
     if (status.startsWith('A')) continue
+    if (isExactMigrationMove(status, paths[0], paths[1], pairs)) continue
     errors.push(
       `append-only violation (merged migrations must never be modified): ${status} ${paths.join(' -> ')}`
     )
@@ -214,10 +229,12 @@ export function runCli(argv = process.argv.slice(2), cwd = process.cwd()) {
   const diff = git(
     [
       'diff',
+      '--relative',
+      '-M100%',
       '--name-status',
       `${previousTag}..HEAD`,
       '--',
-      ...MIGRATION_PAIRS.map((pair) => pair.dir)
+      ...MIGRATION_PAIRS.flatMap((pair) => [pair.dir, pair.movedFrom])
     ],
     cwd
   ).split('\n')

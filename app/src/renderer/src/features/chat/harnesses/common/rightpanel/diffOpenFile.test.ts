@@ -71,11 +71,11 @@ beforeEach(() => {
 
 describe('`↗` 배선', () => {
   it('저장소 상대 경로를 절대 경로로 올려 reveal 모드로 부른다', () => {
-    onOpenFile?.('app/src/main/infra/db/queries.ts')
+    onOpenFile?.('app/src/data/infra/db/queries.ts')
 
     expect(openPath).toHaveBeenCalledTimes(1)
     expect(openPath).toHaveBeenCalledWith({
-      path: 'C:\\repo\\orcinus-orca/app/src/main/infra/db/queries.ts',
+      path: 'C:\\repo\\orcinus-orca/app/src/data/infra/db/queries.ts',
       mode: 'reveal'
     })
   })

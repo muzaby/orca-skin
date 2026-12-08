@@ -2,10 +2,10 @@
 
 | 항목 | 값 |
 | --- | --- |
-| 상태 | impl / **IN_PROGRESS** · r1.3(차단 재확인) · 다음 담당 Codex · V1 + ΔV1 · §19-A Windows 설치본 인수 환경 대기 |
+| 상태 | plan / **READY** · V1 + ΔV1 + ΔV2 + ΔV3 + ΔV4(§19-D — 새 규칙 전환: `gate.json` · 보호 시험 · 10분 분배 · OpenCode 측 검증은 0339) + ΔV5(§19-E — r3 동치 1건 등록) · 다음 r3.1(게이트 재실행) · AC8 NSIS 설치본 GUI는 사람 실기 |
 | 설계 | Codex · 사용자 요청에 따른 새 핸드오프 |
-| 기준 트리 | `ccr-59ce68d5-h1xutf`의 `28f79eaf` |
-| 추적 | V1 설계 `8fb06d6d` → ΔV1. PR #656의 0333 리뷰 다섯 항목을 §7·§8–11에 반영했다. [리뷰 원문](https://github.com/muzaby/orca-skin/pull/656#issuecomment-7193458574) |
+| 기준 트리 | `ccr-59ce68d5-h1xutf`의 `d4acd234` |
+| 추적 | V1 설계 `534ef35f` → ΔV1. PR #656의 0333 리뷰 다섯 항목을 §7·§8–11에 반영했다. [리뷰 원문](https://github.com/muzaby/orca-skin/pull/656#issuecomment-7193458574) |
 
 ## Part I — Product & UX Contract
 
@@ -26,6 +26,7 @@ nav → **플러그인**의 **플러그인**·**MCP** 탭에서 한 번 바꾼 �
 | D5 | ACTIVE · ΔV1 | 고정 SDK로 같은 대화·진행 중 작업을 보존하며 다음 입력(새 세션은 첫 입력)에 적용할 수 있어야 토글을 활성화한다. 내장 MCP의 실제 연결에는 인증과 선택이 모두 필요하다. | AC5·6·7 |
 | D6 | ACTIVE · ΔV1 | Claude·OpenCode 양쪽에서 Orca가 하네스 네이티브 플러그인의 **버전 선택·고정·복사·보관·복원**을 하는 경로는 0건이어야 한다. 0278 세대와 cwd 보유를 제거하고 Orca 배포 플러그인·사용자 스킬을 계속 제공한다. | AC8 |
 | D7 | **SUPERSEDED → [0337](../0337-mcp-failure-nonblocking/plan.md) D-001**(사용자 2026-11-30 “mcp 연결 실패이 세션 실패로 이어지면 안된다”) · 설계 선택 | 지원되는 서버의 명시 ON 연결이 지연·실패하면 그 서버를 멘션하지 않은 일반 메시지도 보류한다. 입력·첨부를 보존하고 재시도 또는 해당 서버 OFF 후 전송을 제공한다. | AC9 |
+| D8 | ACTIVE · 사용자(2026-12-03) | “Orcinus orca는 Sse를 지원하지 않도록 결론내겠다.” SSE 방식 MCP 정의는 이 handoff의 연결·토글 대상이 아니다 — 판정·표시·투영 제외는 [0338](../0338-mcp-sse-unsupported/plan.md)이 소유한다. r1.4 W1(Windows에서 `orcinus_orca_u_c573…` = `user:sse` 미연결)은 결함 후보에서 경계로 옮기고, 0338이 시험의 SSE 기대를 바꾼 뒤 Windows CLI를 다시 돌려 AC1·AC6을 판정한다 | AC1·AC6 |
 
 0278의 **명시 선택보다 프로젝트 우선·cwd별 이전 배포 유지**는 D1·D6으로, 0283의 **토글 시 확인 후 모든 Claude 프로세스 종료**는 D2·D4로 대체한다. ACTIVE 결정과 AC를 대조했으며 일곱 결정 모두 위 표의 행동 단언에 대응한다.
 
@@ -64,11 +65,11 @@ nav → **플러그인**의 **플러그인**·**MCP** 탭에서 한 번 바꾼 �
 
 | Pair | 제품 경로 | §10 · 직접 증거 |
 | --- | --- | --- |
-| R1 ↔ AT1 | nav → 하네스·출처별 행 → 모델 요청 → 실제 도구 결과/명령 본문 | E1·E3·E4·E5, AC1·5·7. §11 T1·T3·T4와 §19의 모델 요청·명령·훅 실측 |
-| SD1 ↔ ST1 | 저장 완료 → 기존 응답 종료 → 대기 입력·새 입력 → 재개/재시작 | E2–E5, AC2–4·6·9. T2·T4의 A/A/B 순서 로그·실제 세션 이력·PID |
-| AR1 ↔ IT1 | 창 → agent host → data host 영속 쓰기 → 사본/창 통지 → 입력 허가 | E1·E2·E5, AC4·7·9. 실제 peer 처리 및 설정 재개방 |
+| R1 ↔ AT1 | nav → 하네스·출처별 행 → 모델 요청 → 실제 도구 결과/명령 본문 | E1·E3·E4·E5 · E7(ΔV3 C1·C3·C5·A5·A6·O4), AC1·5·7. §11 T1·T3·T4와 §19의 모델 요청·명령·훅 실측 |
+| SD1 ↔ ST1 | 저장 완료 → 기존 응답 종료 → 대기 입력·새 입력 → 재개/재시작 | E2–E5 · E7(ΔV3 A4·A7·O2·O3), AC2–4·6·9. T2·T4의 A/A/B 순서 로그·실제 세션 이력·PID |
+| AR1 ↔ IT1 | 창 → agent host → data host 영속 쓰기 → 사본/창 통지 → 입력 허가 | E1·E2·E5 · E7(ΔV3 P1–P3·C2·C4), AC4·7·9. 실제 peer 처리 및 설정 재개방 |
 | AR2 ↔ IT2 | 부팅·재배포 → dist → SDK local roots 및 runtime MCP → 명령/도구 | E3·E6, AC5·8. T1·T5의 하네스 설치·dist·AppData 및 SDK 옵션·I/O |
-| MD1 ↔ UT1 | 출처별 키·부모/인증·프로젝트 기본값 → 유효 선택 → 모델 제출 허가 | E2–E5, AC1·4–6·9. T1–T4의 식별 가능/불가·미등록·잔여 작업과 AC9의 늦은 성공·실패 |
+| MD1 ↔ UT1 | 출처별 키·부모/인증·프로젝트 기본값 → 유효 선택 → 모델 제출 허가 | E2–E5 · E7(ΔV3 K1·A1–A5·O1–O3), AC1·4–6·9. T1–T4의 식별 가능/불가·미등록·잔여 작업과 AC9의 늦은 성공·실패 |
 
 ## Part II — Technical Design
 
@@ -159,8 +160,9 @@ nav → **플러그인**의 **플러그인**·**MCP** 탭에서 한 번 바꾼 �
 | E2 · `nativeExtensionChoices\|mcpEnabled\|settings.write` | data host 항목 병합 → 저장소 → agent mirror/재접속 → 다음 입력의 선택 | `extension-control.test.ts` 단위와 `data-host/agent-link.test.ts`의 실제 쓰기·사본 통합 확장. 동시 형제 쓰기, legacy false, ENOSPC, 재시작·지연 통지 |
 | E3 · `initialInputs\|pushTurn\|resume:\|toggleMcpServer\|enabledPlugins` | Claude 새/기존 Query의 roots·flags 결정 → 초기/후속 사용자 입력 → SDK 요청·명령/도구 | `adapter.native-plugins.test.ts`·`native-resources.test.ts` + §19 Claude 실환경. 반대 프로젝트 값, 미등록, ON/OFF/ON, 부모 OFF·자식 ON, 중복 설치 이름, 재개 실패. T1·T2에서 init의 설치 경로, 훅 실행 횟수, 잔여 작업의 결과 전달과 입력 UUID를 관측 |
 | E4 · `mcp\.connect\|mcp\.disconnect\|reconcileChoices\|submitPrepared\|definitionRevision` | OpenCode 정의/alias → directory의 활동·연결·status → 첫/후속 prompt 및 command | `mcp-connection.test.ts`·`session-context.test.ts` + §19 실제 CLI. busy·동시 입장, 느린 성공·실패·뒤늦은 연결, cwd A/B, PID·dispose. T3·T4의 유효 선언 출처와 SDK 제어 목적지를 관측 |
-| E5 · `runtimeTools\|credentialRevision\|authorized\(\)\|managedMcpReferences\|configurationPending` | 인증+선택 → 하네스별 도구 등록/연결 → composer·nav의 실제 상태 → 호출 승인·핸들러 | `managed-mcp-projection.test.ts`·`managed-mcp.cli.integration.test.ts`와 Claude `runtime-tools.boundary.test.ts`. 인증×선택 네 칸, 첫 인증·복구, 열린 뒤 외장 추가, 동명 출처, 서버별 호출 표식(T3·T4) |
+| E5 · `runtimeTools\|credentialRevision\|authorized\(\)\|managedMcpReferences\|configurationPending` | 인증+선택 → 하네스별 도구 등록/연결 → composer·nav의 실제 상태 → 호출 승인·핸들러 | `managed-mcp-projection.test.ts`·`managed-mcp.cli.integration.test.ts`와 Claude `runtime-tools.boundary.test.ts`. 인증×선택 네 칸(ΔV3: 선택에 미지정을 더한다 — AC4), 첫 인증·복구, 열린 뒤 외장 추가, 동명 출처, 서버별 호출 표식(T3·T4) |
 | E6 · `pluginRoots\|runtime-plugins\|generation-\|installPath\|ensureDeployed` | 부팅·CRUD 배포 → dist 두 루트/원본 설치 → SDK 경로 → 정리 | `harnesses/claude/extensions.test.ts`·`managed-mcp-claude-regression.test.ts` 확장. 정상·빈 래퍼·잠긴 구 사본·게시 실패·재시작, 파일 생성 이벤트와 실제 스킬/서버 실행. T5에서 하네스별 자체 업데이트·원본 쓰기·과거 버전 복원 시도를 관측 |
+| E7 (ΔV3) · `managedChoiceKey\(\|extensionChoices\(\|extensionChoiceKey\(\|resourceChoiceKey\(\|global\(\|choices\[` | 키 → 영속 저장·이동 → 카탈로그 행 → 하네스별 투영(서버·target·external·spawnKey) → 입력 허가 | 블록 K1·P1–P3·C1–C5·A1–A7·O1–O4와 자리·규칙 칸·좌표·입력 칸은 §19-C |
 
 ΔV1 추가 자리 검색은 E3에서 `observePlugins|backgroundTaskCount|residualCount|responding`, E4·E5에서 `declarations\.set|servers\.set|mcp\.status|projectManagedMcp|authorized\(\)`, E6에서 `installed_plugins|installPath|pluginSpec|openCodePluginInstallation|pluginRoots|runtime-plugins|generation-`를 사용한다. E6은 `app/src`와 `app/scripts`에서 검색해 플러그인 입력이 도달하는 파일/설정 쓰기, 프로세스 실행, SDK 옵션 구성까지 추적한다. 각 경로를 하네스 메타데이터 읽기, Orca 소유 dist 배포, 옛 사본 정리, 네이티브 버전 관리로 분류한다. 마지막 분류 0건과 T5의 새 설치 인식을 함께 판정한다.
 
@@ -245,6 +247,118 @@ nav → **플러그인**의 **플러그인**·**MCP** 탭에서 한 번 바꾼 �
 **결과 제출.** 실행자는 설치본 SHA-256와 기준/ref·배포 구성, Windows 버전·실행 파일 경로·실제 CLI 버전, 깨끗한/업그레이드 프로필별 시작·끝 해시와 junction 대상, 파일 이벤트·연속성 대조, GUI 동작 시각·PID/세션별 모델/도구 표식을 한 실행표로 연결한다. 인증 값·원문 설정·토큰은 제거한다. 각 행은 AC8 배포/파일 증거와 §19가 요구한 AC1~3·7~9의 설치 창 회귀를 구분해 판정한다. 일부 설치본 시나리오가 통과해도 실행하지 않은 다른 AC 행은 남는다. 실제 실패는 위반 동작과 원본을, 권한/제품 binding/CLI/설치 장비 부재·테스트 skip·추적 누락은 미실행/미판정과 이유를 남긴다. 다른 프로필에서 통과한 값을 빈 칸에 이식하지 않는다. 기존 `windows-observe.mjs`와 `windows-verdict.mjs`는 0330 렌더 성능 trace 판독기다. 이 절의 Win32 파일 사건이나 Jira·SDK 인수 결과를 생성하지 않는다. [관측기](../../../app/scripts/windows-observe.mjs) · [판독기](../../../app/scripts/windows-verdict.mjs)
 
 **READY 대조.** 기존 결정 D6↔AC8, D1~5·D7↔§19 설치본 회귀(AC1~3·7~9), AR2↔IT2/E3·E6의 정상·잠금·복구·T5 입력을 확인했다. 이번 추가는 기존 V1+ΔV1의 증거 수집·작업 계획이다. 새 Decision·AC·V-pair와 구조 변경은 없다. 다음 담당은 Codex이며 Windows 설치본 증거가 채워지면 r1 자기보고와 별도로 재판정한다.
+
+### 19-B. ΔV2 — verify 1 PLAN_GAP 처리 (경계 선언 · 규범 변경만)
+
+**판정: READY.** [verify 1](verify.md)의 확장 후보 V2·V3(창 안)를 둘 다 선언 경계로 닫는다. 새 Decision·AC·V node/pair·§10 자리는 없다. 이행 결함 V1은 기존 AC1·§10 E5 그대로 구현자가 입력을 더해 닫는다.
+
+| ID | 결정 | 근거(실측) | 상태 |
+|---|---|---|---|
+| D9 (ΔV2) | **V2 — 관리형 MCP 실패 경고 토스트는 판정 대상 밖.** opencode `adapter.ts:184`의 `failed`·`needs-auth` → `reportMcpFailure` 조건은 이 계약이 잠그지 않는다 | `reportMcpFailure`는 `reportError({ level: 'warn', title: 'engineInternal' })`(`adapter.ts:37-49`)로 띄우는 진단 알림이다. AC7이 요구하는 것은 행의 실패 표시·재시도이고, 그것은 `ExtensionChoice.render.test.ts`(r1.7)가 잠근다 | ACTIVE — 경계 |
+| D10 (ΔV2) | **V3 — `managed-connections.ts:160` 재매핑 필터는 판정 대상 밖.** | OpenCode 어댑터에서 managedSource를 붙이는 곳은 `managed-connections.ts`의 `map` 출력(`:170`)과 `mapManagedMcpResources`뿐이다(`rg -n managedSource src/main/adapters/opencode/v1 -g '!*.test*'`). `map`의 입력은 `lease.mcp`의 원본 목록(`session-context.ts:543` → `adapter.ts:210`)이라 managedSource·`unregistered:` 행이 들어오는 호출자 0 | ACTIVE — 경계 |
+
+**선언 경계(§10 `실패 의미`에 더한다).** E1·E5 — 관리형 MCP 실패의 경고 토스트 발생 여부와 `map` 입력에 이미 매핑된 행이 섞이는 형태는 판정하지 않는다. verify는 그 안의 반례를 `경계`로 처리한다.
+
+`ACTIVE 결정 ↔ AC 대조`: D9 ↔ AC7(행 표시·재시도는 계속 판정 — 토스트만 경계) · D10 ↔ AC4·AC6(출처 판정·세션별 사유는 계속 판정) — 충돌 0.
+
+**Delta V.** node·pair 변경 없음. R1↔AT1·MD1↔UT1의 §10 E1·E5 실패 의미에 위 경계 두 줄만 더한다. 다음 턴은 V1 구현(r2)이다 — 이 ΔV 자체는 새 구현 의무 0.
+
+### 19-C. ΔV3 — verify 2 처리: V5 채택 · §10 E7 신설
+
+**판정: READY.** [verify 2](verify.md)의 V5(확장, 창 안)를 채택한다. V4·V5가 §10 밖에 있던 원인은 E5 규칙 "인증+선택 →"의 검색식에 선택 항이 없던 것이라(plan 내부 정합), 선택 주어 검색식 E7로 목록을 한 번에 고정한다. verify 2 뒤 설계 턴이라 열거 원문을 늘릴 수 있는 마지막 턴이다. r3 전에 handoff-review를 한다(verify 2 `--judge` exit 3).
+
+| ID | 결정 | 근거(실측) | 상태 |
+|---|---|---|---|
+| D11 (ΔV3) | **V5 채택.** 인증된 Claude 내장은 선택 true·false일 때 `sdk` target을 만든다. 미지정은 target이 없다 | §8 Claude 내장 행 "등록한 이름을 유휴 경계에서 제어한다"의 자리(`input-resources.ts:39-46`)가 §10에 없었다. 실제 CLI 시험은 이 변이에도 8/8 — 단위 입력으로 잠근다 | ACTIVE |
+| D12 (ΔV3) | **§10 E7 신설.** 선택을 읽고 쓰는 자리를 선택 주어 검색식으로 고정한다 | 아래 검색 40 value 줄 중 기존 목록(E1~E6)에 있던 줄 4(`extension-control.ts:20` · `data-ops.ts:189` · `extension-catalog.ts:29` · `settings-store.ts:76`) | ACTIVE |
+
+**E7 자리 검색.** `rg -n 'managedChoiceKey\(|extensionChoices\(|extensionChoiceKey\(|resourceChoiceKey\(|global\(|choices\[' app/src -g '!*.test*'` → 45줄 · value 40 · type 1(`extension-control.ts:7`) · declaration 4(`:10·14·18·24`). 목록 40 = 아래 블록(B1 경계 4 포함) · 제외 0 · 미분류 0([census](evidence/dv3/e7-census.txt)). `\.global\(`로 쓰면 `site_census.mjs`가 `?.global(` 등 11줄을 comment로 오분류해 `global\(`을 쓴다.
+
+| 블록 | 검색 줄 → 구현 범위 | 규칙 칸 | 직접 oracle · UT 입력 칸 | pair |
+|---|---|---|---|---|
+| K1 | `common/extension-control.ts:20·21` → `:18-22` | managedSource가 있으면 `managed:<kind>:<sourceId>`, 없으면 `<kind>:<name>` | `adapters/common/extension-control.test.ts` 'keys an Orcinus orca item by its source…' — 이름이 같은 관리형·네이티브 | MD1 |
+| P1 | `infra/settings-store.ts:76` → `:70-80` | 같은 하네스의 다른 키·다른 하네스를 보존하고 revision +1 | `infra/settings-store.test.ts` 'merges a partial harness preference without clearing siblings' | AR1 |
+| P2 | `:119·120` → `:114-127` | `from`이 있는 하네스마다 `to`가 있으면 옮기고 없으면 지운다. 어디에도 없으면 revision·변경 키 불변 | 같은 파일 'moves and removes only user source preferences…'·'renames an MCP when no native choice was ever saved…' + 입력: 한 하네스에만 저장 · 아무 데도 없음(revision 관측) | AR1 |
+| P3 | `features/extensions/common/mcp/store.ts:242·268` → `:239-244`·`:266-269` | 이름이 바뀐 수정만 `{from: managed:user:<이전>, to: managed:user:<새>}`. 같은 이름은 이동 없음. 삭제는 `{from: managed:user:<id>}` | **신규** `mcp/store.test.ts` — 이름 변경 · 같은 이름 수정 · 삭제, 저장된 선택(실제 `SettingsStore` 또는 `patch` 둘째 인자) 관측 | AR1 |
+| C1 | `app/handlers/extension-catalog.ts:28·29` → `:24-31` | `canToggle`이 아니면 선택 없음. 그 밖은 저장값(true·false) → `item.selected` → `item.enabled` 순 | `extension-catalog.test.ts` 'stores a preference only after durable write…' + 입력: `canToggle:false` · 저장 false가 `selected:true`를 이김 · 미저장+`selected:false`+`enabled:true` · 미저장+`selected` 없음 | R1 |
+| C2 | `:105·109` → `:96-110` | kind·id·managedSource(kind·sourceId)가 모두 같은 항목만 대상. `canToggle`이 아니면 거부·저장 0. 키는 K1, 응답은 같은 하네스 저장값으로 재투영 | 같은 파일 + 입력: id가 같은 네이티브·관리형 두 항목 · `canToggle:false` 요청 | AR1 |
+| C3 | `:86` → `:84-88` | 목록은 같은 하네스의 저장값으로 투영 | 같은 파일 'retains saved native choices…' | R1 |
+| C4 | `app/data-host/data-ops.ts:189` → `:180-192` | `managed:` 키는 현재 관리형 카탈로그의 토글 가능 항목 키일 때만 저장, 아니면 거부·저장 0. 그 밖 키·카탈로그 미주입은 저장 | **신규**(data host 시험) — 일치 · 불일치 · `canToggle:false` · 네이티브 키 · 카탈로그 미주입, 저장소 값 관측 | AR1 |
+| C5 | `app/managed-mcp.ts:59` → `:50-82` | application 범위 내장: 선택 true, enabled = 인증, 상태 needs-auth/configured. 사용자(`definitions ?? enabledConfig()`의 id): 선택 = `desired[id] ?? true`, 상태 configured/disabled. id는 K1 | `app/managed-mcp.test.ts` 'projects stored MCP and authenticated plugin bindings' + 입력: 미인증 내장 · application 밖 내장(행 없음) · `desired:false` · desired 없는 사용자 | R1 |
+| A1 | `adapters/claude/input-resources.ts:37` → `:36-47` | 인증된 내장마다(target name = 서버 id) — false: 런타임 서버 삭제 + target(enabled false · `['sdk']` · expectRegistration · absentWhenOff). true: 서버 유지 + 같은 target(enabled true). 미지정: 서버 유지 · target 없음 | `input-resources.test.ts` r2 시험 + 입력: 미지정 내장(V4) · `targets` 전체 단언(V5). sourceId ≠ 서버 id | MD1 |
+| A2 | `:49` → `:48-61` | `definitions ?? users`의 id마다 — 미지정은 건너뜀. 번들 = `desired[id] ?? users 소속`. 번들 밖+true만 external 주입. sources = 번들 ? plugin : dynamic, absentWhenOff = 번들 밖 | 같은 파일 **신규** — 미지정 · 번들±선택 · 번들 밖±선택 · desired에 없고 users 소속 · definitions에만 있는 id · definitions 없는 snapshot | MD1 |
+| A3 | `:62·64` → `:62-84` | 켠 설치(enabled ∧ `plugin:<key>` true)의 번들 MCP는 명시 선택이 없을 때만 ON. 부모 설치가 꺼져 있으면 건너뜀. 정의가 있으면 external. sources: `plugin:` → plugin · external → dynamic·user · 그 밖 user. expectRegistration = external ∨ 부모 | 같은 파일 **신규** — 꺼진 설치 · 선택 false/미지정 설치 · 번들 MCP 명시 false · 부모 꺼짐 · 정의 있음/없음 | MD1 |
+| A4 | `:91` → `:85-95` | spawnKey는 플러그인 선택 · 런타임 서버 키 · external 키 중 하나라도 바뀌면 바뀐다 | 같은 파일 **신규** — 성분마다 하나만 바꾼 입력 · 정의 없는 네이티브 선택만 바꾼 입력(불변) | MD1·SD1 |
+| A5 | `claude/adapter.ts:476·477` · `configured-resources.ts:86` → `adapter.ts:474-478` · `configured-resources.ts:82-87` | enabledPlugins = user → project → local → Orca 선택(마지막이 이김) | `configured-resources.test.ts` 'applies Orcinus orca plugin choices over user, project and local selections' · `adapter.native-plugins.test.ts` 'applies current global plugin choices to every new query…' | R1·MD1 |
+| A6 | `plugin-catalog.ts:358` → `:348-361` | 메뉴 명령은 Orca 플러그인 선택을 적용해 읽는다 — OFF 설치의 명령 0 | **신규** `plugin-catalog.test.ts` — 같은 설치를 선택 true/false로 읽어 명령 유무 관측 | R1 |
+| A7 | `adapter.ts:578` · `:858·859` → `:576-579` · `:855-861` | 입력 허가는 그 순간의 전역 선택으로 다시 계산한다. 미등록 + MCP 선택이 시작 때와 다르면 restartBeforeAccept | `adapter.native-plugins.test.ts` 'applies current global plugin choices…' · 'an unregistered ON MCP %s (0337 AC5)' | SD1 |
+| O1 | `opencode/v1/managed-connections.ts:66·69` → `:64-83` | 사용자: 정의 있음 ∧ (선택 ?? users 소속). 내장: 선택 ≠ false ∧ 같은 sourceId의 인증된 플러그인. 사용 불가 alias는 false | `managed-connections.test.ts` 'connects a built-in only when that same source is authorized and selected…' + 입력: 사용자 미지정(소속·비소속) · 사용자 false · 정의 없음 · 내장 미지정 · 다른 sourceId 인증 · unavailable · runtime 없음 | MD1 |
+| O2 | `:89` → `:85-91` | 등록된 alias이고 선택 === true일 때만 required | 같은 파일 **신규** — true · false · 미지정 · 모르는 alias | MD1·SD1 |
+| O3 | `mcp-control.ts:309·322` → `:307-311`·`:321-329` | required = `mcp:<id>` === true ∨ 관리형 required. choices = 기본값 위에 저장값(`??`), 그 위에 관리형 choices | `mcp-control.test.ts` 'applies restored choices once per new directory…' · `mcp-connection.test.ts` 'allows an ordinary message after the bounded wait for an unselected directory default' + 입력: 관리형 required · 기본 true+미지정 · 기본 true+저장 false | MD1·SD1 |
+| O4 | `:348·366·368·369·370` → `:343-374` | 선택이 있는 MCP 행의 selected·enabled = 선택값. ON+연결 대기는 pending, ON+실패는 실패 행. 제한·미등록 alias는 사유. 모든 행 canToggle false | **신규**(`mcp-connection.test.ts` preview) — ON+대기 · ON+실패 · OFF · 선택 없음 · 제한 alias · 미등록 id | R1 |
+| B1 | `app/agent-host/bootstrap.ts:657·668·681·692` | 경계(아래) | — | — |
+
+**등록 변이(①).** A1 — `AX6-undefined-as-off`(`:38` `enabled === false` → `!enabled`, V4) · `TM-input-resources.ts:39-if1`(V5). 둘 다 [verify 2 spec](evidence/verify2/v2.jsonl)에 있다.
+
+**⑦ 범위(사용자 지시 2026-12-03 "실제 필요한 부분만").** 블록 구현 범위를 `term_mutants.mjs`에 넘기고, 변이 줄의 `git blame` 커밋이 0333 handoff 커밋(`Handoff:` trailer)인 것만 심는다. 그 밖 커밋의 줄(0282 `adapter.ts:476-477` · 0337 `:856-861` · 0289 `mcp-control.ts:344-353·357-359·366-367·369-374` 등)은 좌표만 요구한다. 설계 시점 측정: 좁은 oracle로 122변이 중 green 82([표](evidence/dv3/e7-probe.tsv)) — 의무 목록이 아니라 r3 자기 sweep의 출발점이다.
+
+**선언 경계(E7).** B1 — `bootstrap.ts` 메뉴 배선 4줄(0324 소유 조립 루트)은 저장값을 변환 없이 넘긴다. E7은 수신 함수(A5·A6)를 판정하고 배선 줄은 판정하지 않는다. B2 — 사유 문구(`controlReason` 문자열)·표시 이름은 판정하지 않는다. 사유의 존재와 대상 행만 판정한다.
+
+`ACTIVE 결정 ↔ AC 대조`: D11 ↔ AC1·AC7(등록 확인·실패 표시) · D12 ↔ AC1·AC4·AC5·AC6·AC7 · D9·D10 경계와 겹침 0(E7 범위에 `adapter.ts:184`·`managed-connections.ts:160` 없음) — 충돌 0.
+
+**Delta V.** node·pair requiredness 불변. R1·SD1·AR1·MD1의 §10 목록에 E7 블록을 더한다(§7-A 표). 다음 구현(r3) 의무: V4 · E7 블록 전수의 직접 좌표와 입력 칸 · ⑦ 범위 sweep `S/N`.
+
+### 19-D. ΔV4 — 새 규칙 전환(review round 63): `gate.json` · 보호 시험 · 10분 분배
+
+**판정: READY.** 출처는 사용자 결정(2026-12-04) — 진행 중 handoff는 다음 verify 전에 설계 턴이 `gate.json`·보호 시험·10분 분배를 더한다. 새 계약 항목은 없다: ΔV3 E7과 V4를 게이트 형식으로 옮기고, 이 PC에서 잰 시간이 600초를 넘어 OpenCode 측 검증을 [0339](../0339-opencode-selection-verify/plan.md)로 나눈다.
+
+| ID | 결정 | 근거(실측) | 상태 |
+|---|---|---|---|
+| D13 (ΔV4) | 판정 값은 [`gate.json`](gate.json)의 게이트다. §19-C의 "등록 변이(①)"·"⑦ 범위"와 r3 의무 "⑦ 범위 sweep `S/N`"을 대체한다 — 핵심 자리 = E7 블록의 0333 범위(아래), 등록 변이 = V4 + 형제 맞바꿈 2, 첫 라운드 변경 줄 기준 `base` = 0333 첫 구현 직전 `99048270` | AGENTS §판정 · `gate.mjs` | ACTIVE — §19-C 해당 문장 SUPERSEDED |
+| D14 (ΔV4) | **OpenCode 측(E7 O1~O4 · OpenCode 실제 CLI AT)의 검증을 0339로 나눈다.** AC6과 AC1·AC2·AC9의 OpenCode 행 판정은 0339가 소유한다 | 한 게이트 추정 ≈ 720초 > 600(아래 표). 0333 ≈ 510초 · 0339 ≈ 215초 | ACTIVE |
+| D15 (ΔV4 전환 경계) | 보호 시험은 AT(실제 Claude CLI) 1파일이다. IT·ST 파일(`extension-catalog.test.ts`·`app/extension-control.test.ts`·`adapter.native-plugins.test.ts`)은 ΔV3 입력 칸(C1·C2·A7)을 r3이 더해야 하는 oracle이라 보호하지 않는다 | 진행 중 handoff 전환 — 새 handoff는 AT·ST·IT 모두 설계 턴이 먼저 쓴다 | ACTIVE |
+| D16 (ΔV4 전환 경계) | E1~E6 운반 줄은 핵심 자리로 다시 심지 않는다 — verify 1이 옛 ⑦로 전수 잠금을 확인했고(`evidence/verify1/sweep-*.tsv`) 그 뒤 제품 코드는 바뀌지 않았다. 그 블록의 코드가 바뀌면 핵심 자리로 더한다 | `git diff b1bb4bd5..HEAD -- app/src`의 제품 코드 0 | ACTIVE |
+
+**핵심 자리(`gate.json coreSites`, 0333 범위).** K1 `extension-control.ts:18-22` · P1 `settings-store.ts:70-80` · P2 `:114-127` · P3 `store.ts:239-244`·`:266-269` · C1 `extension-catalog.ts:24-31` · C2 `:96-110` · C3 `:84-88` · C4 `data-ops.ts:180-192` · C5 `managed-mcp.ts:50-76`·`:78-82`(표시 이름 77은 B2 경계라 뺌) · A1~A4 `input-resources.ts:36-47·48-61·62-84·85-95` · A5 `adapter.ts:474-478`·`configured-resources.ts:82-87` · A6 `plugin-catalog.ts:348-361` · A7 `adapter.ts:576-579`(0337 소유 `:856-861`은 0337이 잠갔다). 인용 원문과 oracle은 `gate.json`. 항이 없는 자리(P3b·C3·A6)는 pair 시험이 덮는다.
+
+### 시간 분배 (이 PC 측정, 2026-12-04)
+
+| 묶음 | 측정 | 합 |
+|---|---|---|
+| pair — UT 8파일 한 번에 · IT 2파일 · ST · AT Claude CLI | 9.0 · 6 · 5.3 · 62.5 s | 83 s |
+| 핵심 자리 항 변이 94 + 등록 3 = 97 × oracle | input-resources 3.4 · settings-store 3.8 · store 3.7 · extension-catalog 3.9 · managed-mcp 5.4 · configured-resources 4.7 · native-plugins 5.3 · common 3.4 · data-ops ≈4(신규) | 378 s |
+| oracle 기준 실행(변이 없이 한 번) 9개 | 위 합 | 38 s |
+| 항 변이 생성(`term_mutants.mjs`) 19자리 | ≈0.5 s × 19 | 9 s |
+| **0333 게이트** | | **≈ 508 s / 600** |
+| (나누기 전 한 게이트) | 위 + O1~O4 항 변이 36 × 3.5~5.8 s(≈150) + OpenCode CLI 42.1 s + 기준·UT ≈ 20 | ≈ 720 s — 초과 |
+
+- 측정: 각 시험 파일을 `node node_modules/vitest/vitest.mjs run`으로 한 번씩(이 PC) · `gate.mjs 0333 --dry-run`의 항 변이 수. CLI 시험은 같은 날 실측(OpenCode 42.1 s · Claude 62.5 s).
+- 예산을 넘던 안과 줄인 방법: 한 게이트 ≈ 720 s → OpenCode 측을 0339로 분할(D14). 좁힌 범위: C5에서 표시 이름(B2 경계) 2항을 뺐다.
+
+### 19-E. ΔV5 — r3 PLAN_GAP 처리: 동치 변이 1건 등록
+
+**판정: READY.** r3의 핵심 생존 변이 `TM-input-resources.ts:51-nullish4`는 동치다 — [`gate.json`](gate.json) `equivalents`에 등록한다. Decision·AC·V·보호 시험·핵심 자리·등록 변이·시간 분배는 바뀌지 않는다.
+
+| 항목 | 근거(실측) |
+|---|---|
+| 변이 | A2 `input-resources.ts:51` `Object.hasOwn(managed?.users ?? {}, id)` → `Object.hasOwn(managed?.users, id)`. oracle 12/12 통과([r3.md](evidence/gate/r3.md)) |
+| 도달 불가 | `:48` 반복 대상은 `managed`가 없으면 `{}`라 본문은 `managed`가 있을 때만 돈다. `ManagedMcpSnapshot.users`는 필수(`adapters/common/managed-mcp.ts:23`)다. 생산 지점이 모두 객체를 넣는다 — `managed-source.ts:24·37·70·80` · `remote-tools.ts:116·289·327` |
+| 소비 경로 | `TurnExtensions.managedMcp`를 채우는 곳은 `features/extensions/common/builder.ts:86`(`ManagedMcpSource.snapshot()`) 1곳(`rg 'managedMcp\s*[:=]'` · 단축 속성 0). 데이터 호스트 → agent host 사본은 `data-host/bootstrap.ts:680`의 `serializeManagedMcp` |
+| 항이 있는 이유 | 타입뿐이다. TS는 루프 안에서 `managed`를 좁히지 못해 변이는 `tsc -p tsconfig.node.json`에서 TS2345(`… \| undefined` → `object`)로 실패한다(이 턴 실측). vitest oracle은 타입을 보지 않는다 |
+| 형제 항 | 같은 줄 `nullish1~3`은 r3에서 red — A2 규칙 칸 "번들 = `desired[id] ?? users 소속`"은 잠겨 있다 |
+
+- 출처: plan 내부 정합(핵심 자리 A2 범위에 실행 의미 없는 타입 항이 있다). 열거 확장이 아니며 확장 창은 닫힌 채다.
+- r3.1 의무(구현자): 코드·시험 변경 없이 `gate.mjs 0333 --label r3.1` PASS → `IMPL_DONE`. A2 줄 번호가 바뀌면 등록 ID가 어긋나 다시 핵심 생존 변이로 잡힌다 — 그때는 PLAN_GAP으로 돌린다.
+
+`ACTIVE 결정 ↔ AC 대조`: 충돌 0 — 변이 판정 분류 1건만 바꾼다.
+
+**Delta V.** node·pair·coreSites·mutants·시간 분배 불변. `gate.json equivalents` +1.
+
+**r3 의무(구현자).** 게이트 `gate.mjs 0333 --label r3` PASS — V4(등록 변이) · 핵심 자리 항 변이 전부 · `data-ops.test.ts` 신설(C4) · ΔV3 E7 표의 입력 칸(A1~A7·C1~C5·P1~P3·K1). 보호 시험 `claude-input.cli.integration.test.ts`는 바꾸지 않는다. O1~O4는 0339의 의무다.
+
+`ACTIVE 결정 ↔ AC 대조`: D13~D16은 판정 형식·범위 분할만 바꾼다 — D14 ↔ AC6·AC1·AC2·AC9(OpenCode 행은 0339에서 같은 기준으로 판정) · 충돌 0.
+
+**Delta V.** node 불변. pair: R1↔AT1의 OpenCode 행 · MD1↔UT1의 O1~O4 자리 · SD1↔ST1의 OpenCode 경로는 0339로 SUPERSEDED(이관 — 그 pair의 AC·시험·핵심 자리는 0339 `gate.json`). 확장 창은 verify 2회를 소진해 닫혀 있다(0339도 이어받는다).
 
 ### READY 대조
 
@@ -369,11 +483,113 @@ D6·AC8의 원래 범위를 유지했다. 이번 턴의 제품 코드·강제 �
 |---|---|
 | 설계 리뷰 | 변경 없음. D7·AC9는 [0337](../0337-mcp-failure-nonblocking/plan.md)이 대체했고 AC8 범위(D6)는 그대로다. |
 | 강제 지점 전수 | 해당 없음 — r1의 §10 E1~E6 구현을 바꾸지 않았다. |
-| 이번 라운드 수정의 잠금 | 해당 없음 — 변이 0. 회귀 재실행: `extension-deployment-service`·Claude `deployer`·`legacy-plugin-copies`·OpenCode `plugin-installation` 4파일 25/25(트리 `43e7abc5`). |
+| 이번 라운드 수정의 잠금 | 해당 없음 — 변이 0. 회귀 재실행: `extension-deployment-service`·Claude `deployer`·`legacy-plugin-copies`·OpenCode `plugin-installation` 4파일 25/25(트리 `3d947848`). |
 | Product/UX 파생 검토 | 해당 없음 — 사용자 관측 변경 0. |
 | 놓친 잠재 문제 + 대응 | 없음. |
 | 구현 보고 | 실행 환경: Linux 컨테이너 · 연결된 컴퓨터 0(`list_computer_folders` 빈 목록). 설치본: GitHub release는 `v0.3.1`(2026-07-16, 0333 이전 트리)뿐이고 release workflow 실행 4건은 모두 그 이전 `main` push다 — 0333 트리의 NSIS 산출물 없음. 자기 판정 `✅ 8 · ⚠️ 1(AC8) · ❌ 0 = 9` 유지. 대상 커밋 `(r1.3 — 검증자 기입)` |
 | Review Signals | 같은 환경 한계(Windows 설치본·시험 Jira 부재)로 차단된 세 번째 턴(r1.2 두 번 · r1.3). 재개 조건: 0333 트리의 NSIS 설치본과 Windows 세션(연결된 컴퓨터 또는 Windows GUI runner). |
+
+## [구현자 기입] r1.4 — Windows 기계 증거 수집 (Claude · 차단 유지)
+
+**판정: 차단 — IMPL_DONE 아님.** 제품 코드·테스트 변경 0건. 이 PC(Windows 11 Home 10.0.22631, Node 22.15.1)에서 설치본 없이 돌릴 수 있는 실제 CLI·호스트 증거를 모았다. 하나는 통과, 하나는 Windows에서만 재현되는 실패다.
+
+| 필드 | 내용 |
+|---|---|
+| 설계 리뷰 | 변경 없음. AC8 범위(D6)와 §19-A는 그대로다. |
+| 강제 지점 전수 | r1 표 유지 — §10 E1~E6 항 단위 sweep은 r1 보고대로 **미완**이다(검색 6식 실측: 33·12·19·9·34·12파일, 합 289줄 — ΔV1 추가식 제외). round 60 이후 이 sweep은 `term_mutants.mjs` 항 변이로 해야 한다. |
+| 이번 라운드 수정의 잠금 | 해당 없음 — 변이 0. |
+| Product/UX 파생 검토 | 아래 W1이 사실이면 Windows 사용자의 외장 MCP 1개가 ON인데 연결되지 않는다(AC1·AC6). |
+| 놓친 잠재 문제 + 대응 | **W1(현재 결함 후보)** — `managed-mcp.cli.integration.test.ts`가 Windows에서 실패: 사용자 외장 서버 3개 중 `orcinus_orca_u_c573…` 1개가 끝까지 `disabled`, 그 서버의 connect 응답 기록 0(다른 6개는 `true` 뒤 `connected`). OpenCode 1.19.0(PATH)·1.18.27(npm 캐시, 고정 버전) 둘 다 재현, 단독 실행 130s. 같은 PC에서 OpenCode만 띄운 stdio MCP는 `connected` — 원인은 Orca 관리형 bridge·연결 조정 쪽으로 좁혀진다(어느 정의인지 alias 대조 미완). [evidence/r1.4-windows/](evidence/r1.4-windows/) |
+| 구현 보고 | 통과: `node scripts/smoke-claude-extension-restart.mjs out/main` exit 0 — 두 호스트 재기동·SQLite·Claude CLI 8턴(첫 배포 스킬 MCP true → 같은/다른 cwd·재개·새 A/B OFF → 재배포 스킬)이 NTFS에서 돌았다. 미실행: OpenCode 재시작 smoke(W1 해소 뒤), NSIS 설치본(§19-A). 자기 판정 `✅ 8 · ⚠️ 1(AC8) · ❌ 0`을 **유지하지 않는다** — AC1·AC6은 Windows CLI에서 W1로 실패하므로 `✅ 6 · ⚠️ 1(AC8) · ❌ 2(AC1·AC6 Windows) = 9`(AC9는 0337 대체). 대상 커밋 `(r1.4 — 검증자 기입)` |
+| Review Signals | 같은 시험이 Linux에선 통과로 보고됐다(r1). CI(`windows-latest`)에는 OpenCode 설치 단계가 없어(`ci.yml`의 `opencode` 0건) 이 시험이 skip된다 — Windows 경로가 기계 gate에 한 번도 들어간 적이 없다. |
+
+## [구현자 기입] r1.5 — 0338 의존 제거 · 항 sweep 1차 (Claude · 진행 중)
+
+**판정: 진행 중 — IMPL_DONE 아님.** 0338 의존은 끊었다(SSE 시험 서버 → Streamable HTTP 대조군). 남은 것은 항 sweep의 살아남은 변이, Windows CLI 1.19.0의 간헐 실패 W2, AC8 설치본이다.
+
+| 필드 | 내용 |
+|---|---|
+| 설계 리뷰 | 동의. D8(SSE 미지원)로 SSE는 이 handoff의 대상이 아니다 — 시험의 SSE 서버는 대조군 역할만 했으므로 같은 역할의 Streamable HTTP 서버 `ctl`(명시 ON, `X-Secret: ctl-secret`)로 바꿨다. 규범 행 변경 없음(AC1·AC6은 외장 HTTP를 요구, SSE 없음). 착수 전 review round 62(verify 없는 impl 턴 4 > 3) 수행 — 유지 |
+| 강제 지점 전수 | r1 표 유지. §10 E1~E6 검색식(ΔV1 추가식 포함)이 걸리는 production 파일 38개의 `4d16638a..HEAD` diff hunk 400구간에 `term_mutants.mjs` → 항 변이 1,011. 0333 커밋이 쓴 줄(`git blame`) 699 · 다른 handoff가 쓴 줄 312. 결과 표 [`evidence/r1.5/term-sweep.tsv`](evidence/r1.5/term-sweep.tsv) |
+| 이번 라운드 수정의 잠금 | 항 변이 1,007/1,011 실행(oracle 없는 `opencode/v1/managed-mcp.ts` 4 미실행). 0333 줄: **red 246 · green 453**(hang 3 포함 red — `mcp-control.ts:250-if1`·`:250-or2`·`post-turn.ts:251-and5`, 정상 2.45~4s ↔ 10분 `exit 124`·CPU 지속) · 무효 14(`app/managed-mcp.ts` — oracle에 Windows에서 늘 실패하는 CLI 시험 포함). oracle은 파일과 같은 이름의 시험(좁음) — green 453은 넓은 oracle(`vitest related`, 변이당 71~77s) 재실행 전 상한이다. 분류(이행·동치·확장) 0건 완료. **남긴 항목: 453 + 무효 14 + 미실행 4** — 모든 pair `SELF_BLOCKED` 유지 |
+| Product/UX 파생 검토 | W2가 실제라면 OpenCode 1.19 사용자의 진행 중 응답이 기존 도구 일부 없이 끝난다(D2·AC2). 화면에는 도구 결과 누락으로 보인다 |
+| 놓친 잠재 문제 + 대응 | **W1 → 닫힘(0338 경계)**: SSE를 뺀 시험이 Windows·OpenCode 1.18.27에서 3/3 통과 — 미연결은 SSE 서버 하나였다. **W2(현재 결함 후보)**: 같은 시험이 PATH의 OpenCode 1.19.0에서 4회 중 2회 실패 — 540s 시간 초과(오류 이벤트) 1 · `managed-mcp-concurrency.testfixture.ts:56` B의 기존 응답에서 G·http·jira 중 하나 미호출 1. 제품은 CLI 1.x 전체를 지원한다(`server.ts` `CLI_VERSION`). 원인(Orca 연결 조정 ↔ OpenCode 1.19 동작) 미분리 |
+| 구현 보고 | 변경: `managed-mcp.cli.integration.test.ts`(SSE 경로·`SSEServerTransport` 제거, `ctl` 대조군) · `managed-mcp-concurrency.testfixture.ts`(대조군 이름). 제품 코드 0. gate: eslint 0 · `tsc -p tsconfig.test.json` 0 · 가드 4(test-budgets·product-naming·ui-thread·migrations) OK. 자기 판정 `✅ 7 · ⚠️ 1(AC8) · ❌ 1(AC2 — W2, CLI 1.19) = 9`(AC1·AC6 Windows는 1.18.27로 ✅, AC9는 0337 대체 — 분모 9 유지). 대상 커밋 `(r1.5 — 좌표는 INDEX)` |
+| Review Signals | 라운드 1, 라벨 r1.5. 첫 sweep 실행은 Windows `cmd.exe`가 oracle 경로를 못 읽어 1,007건 가짜 red였다 — `node node_modules/vitest/vitest.mjs`로 바꿔 재실행. `mutate.py`의 시간 제한이 Windows에서 자식 `node`를 끝내지 못해 hang 2건을 손으로 끊었다(후보 표 review 61 행과 같은 축) |
+
+## [구현자 기입] r1.6 — 항 sweep을 §10 강제 지점 줄로 좁혀 닫는다 (Claude · 진행 중)
+
+**판정: 진행 중 — IMPL_DONE 아님.** 사용자 지시(2026-12-03 “검증 시간은 짧게 구성되도록 범위를 잡아라 실제 필요한 부분만 테스트하라 테스트 설계방법이 잘못됐다”)로 sweep 범위를 diff hunk 전체에서 §10 검색식의 운반 줄로 좁혔다. 남은 33 중 12를 시험으로 닫고 2를 동치로 보였다. W2는 재현되지 않았다.
+
+| 필드 | 내용 |
+|---|---|
+| 설계 리뷰 | 동의. r1.5가 §10 검색식이 걸리는 **파일의 hunk 전체**(400구간)를 넘긴 것은 규칙(“그 칸·자리를 구현한 diff 자리”)보다 넓었다 — 다른 handoff 줄 312개가 섞였다. 이번 분모는 §10 E1~E6 + ΔV1 추가식 8개를 `site_census.mjs`로 돌린 `value` 줄 277개([`evidence/r1.6/site-value-lines.txt`](evidence/r1.6/site-value-lines.txt)) |
+| 강제 지점 전수 | 277줄 위의 항 변이 79(r1.5 결과 재사용) — 0333 줄 69: red 30 · green 39. green 39를 `vitest related`(CLI 통합 시험 제외)로 재실행 → red 6 · **green 33**([`evidence/r1.6/site-broad.tsv`](evidence/r1.6/site-broad.tsv)) |
+| 이번 라운드 수정의 잠금 | 닫음 12 — `extension-control.ts:19-ternary2` · `native-resources.ts:35-nullish1` · `settings-store.ts:115-and3` · `legacy-plugin-copies.ts:13-and2`·`-or4` · claude `configured-resources.ts:153-and2` · opencode `configured-resources.ts:184-and3` · `managed-connections.ts:15-nullish1`·`:58-and1`·`:58-and2`·`:78-and1`·`:78-and2` (모두 새 시험으로 red 재확인). 동치 2 — `native-resources.ts:35-nullish2`(`JSON.stringify([1,undefined])` = `[1,null]`) · `configured-resources.ts:184-and2`(플러그인 id = `openCodePluginId(source)`, MCP 정의 키와 겹치지 않음). 확장 4 — opencode `adapter.ts:184-if1`·`-or4`(실패 보고 로그 — plan 문장 없음) · `managed-connections.ts:160-or1`·`-or2`(재매핑 필터 — 입력에 `unregistered:` id·managedSource가 오지 않음). **남긴 이행 15** — `channel.ts:242-nullish1`·`-nullish2`(멘션 → 별칭, E4·E5 `managedMcpReferences`) · claude `adapter.ts:720-or5`(외장만 있을 때 `mcpServers`, E3) · `input-resources.ts:88-and1`·`-spread3`(E5 `runtimeTools`) · renderer 10(`useNativeMcpCatalog.ts:43-or2`·`:134-spread1`·`-ternary2`·`-ternary3` · `ExtensionChoice.tsx:26-nullish1`·`-ternary3`·`:30-nullish1`·`-and6` · `CustomizeList.tsx:71-and1` · `ExtensionsCatalogView.tsx:69-and1`, AC7). 검산: 닫음 12 + 동치 2 + 확장 4 + 남김 15 = 33 |
+| Product/UX 파생 검토 | 해당 없음 — 시험만 더했다 |
+| 놓친 잠재 문제 + 대응 | **W2 → 재현 안 됨(관찰 유지)**: OpenCode 1.19.0으로 진단판 8/8, `repeat_under_load.sh` 부하 없음 4/4 · CPU 부하 4/4 통과(16/16). r1.5의 실패 2회는 원인을 설명하지 못했다 — 출력은 `evidence/r1.5/rep-1190a.txt`·`cli-nosse-1190.txt` |
+| 구현 보고 | 변경(시험만): `adapters/common/extension-control.test.ts` · 신규 `shared/native-resources.test.ts` · `infra/settings-store.test.ts` · `infra/config/legacy-plugin-copies.test.ts` · `adapters/claude/configured-resources.test.ts` · `adapters/opencode/v1/configured-resources.test.ts` · `adapters/opencode/v1/managed-connections.test.ts`. gate: eslint 0 · prettier · `tsc` node·test 0 · 가드(test-budgets·product-naming·ui-thread) OK · compositor 1 = 추적 밖 `.ko.ts.swp`(환경) · 7파일 66/66. 파일 필터 없는 vitest·build·smoke는 IMPL_DONE 턴에 한다. 자기 판정 `✅ 8 · ⚠️ 1(AC8) · ❌ 0 = 9`(AC2: W2 재현 안 됨). 대상 커밋 `(r1.6 — 좌표는 INDEX)` |
+| Review Signals | 라운드 1, 라벨 r1.6. sweep 분모가 hunk 단위로 해석될 여지가 있고 시간 상한이 없다 — 사용자가 “검증 시간을 짧게”를 지시했다(지침 변경 여부는 review 몫). Windows에서 `site_census.mjs`가 `/bin/bash`·`rg`를 가정한다(후보 표 Windows 도구 행과 같은 축) |
+
+## [구현자 기입] r1.7 — 강제 지점 sweep 잔여 0 · 최종 gate (Claude · IMPL_DONE)
+
+**판정: IMPL_DONE.** r1.6이 남긴 이행 15건 중 14건을 시험으로 잠그고 1건을 동치로 보였다. §10 운반 줄 sweep 잔여 0. AC8은 기계로 돌 수 있는 범위를 마쳤고 NSIS 설치본 GUI 인수는 사람 실기로 남는다(⚠️).
+
+| 필드 | 내용 |
+|---|---|
+| 설계 리뷰 | 동의. 규범 행 변경 없음 |
+| 강제 지점 전수 | §10 운반 줄 277(r1.6) 위의 0333 변이 69 — red 30 · 넓은 oracle red 6 · **새 시험으로 잠금 26** · 동치 3 · 확장 4 = 69. 미분류 0 |
+| 이번 라운드 수정의 잠금 | 새로 잠근 14 — `channel.ts:242-nullish1`·`-nullish2` · claude `adapter.ts:720-or5` · `input-resources.ts:88-and1`·`-spread3` · `ExtensionChoice.tsx:26-nullish1`·`-ternary3`·`:30-nullish1`·`-and6` · `CustomizeList.tsx:71-and1` · `useNativeMcpCatalog.ts:43-or2`·`:134-spread1`·`-ternary2`·`-ternary3`(모두 red 재확인, [`evidence/r1.7/targets.txt`](evidence/r1.7/targets.txt)). 동치 1 — `ExtensionsCatalogView.tsx:69-and1`(카탈로그의 Orca 행 id = `managedChoiceKey(kind, sourceId)`라 `native:` 키와 겹치지 않음). 검산: r1.6 잠금 12 + r1.7 잠금 14 = 26 · 동치 2 + 1 = 3 · 확장 4 · 남김 0 |
+| Product/UX 파생 검토 | 해당 없음 — 시험만 더했다 |
+| 놓친 잠재 문제 + 대응 | 없음. W2는 r1.6에서 16/16 재현 안 됨, 이번 전체 vitest의 실제 OpenCode CLI 시험(PATH 1.19.0)도 통과 |
+| 구현 보고 | 변경(시험만): `opencode/v1/channel.native-resources.test.ts` · `claude/adapter.executable-option.test.ts` · `claude/input-resources.test.ts` · 신규 `customize/ExtensionChoice.render.test.ts` · `customize/CustomizeList.render.test.ts` · `hooks/useNativeMcpCatalog.test.ts`. 최종 gate(마지막 수정 전 트리 — [`evidence/r1.7/final-gate.txt`](evidence/r1.7/final-gate.txt)): 가드 6 OK(compositor 1 = 추적 밖 `.ko.ts.swp`, 환경) · eslint 오류 0·경고 19 · 파일 필터 없는 vitest **1,213파일 통과 · 13,736 통과 · 실패 0** · `node --test` 1,292 중 실패 6 = 전부 `ERR_UNKNOWN_FILE_EXTENSION`(Node 22.15.1, verify 4·6과 같은 서명) · build · smoke-hosts · smoke-preload OK. typecheck가 `useNativeMcpCatalog.test.ts` mock 타입 2건으로 실패 → 고친 뒤 `npm run typecheck` exit 0 · 그 파일 eslint 0 · 11/11 · 변이 4/4 red 재확인. 테스트 파일 규칙: 바뀐 시험 13파일 — 예산 가드 OK(실-git·타이머 없음) · 호스트 격리 setup 그대로 · unit 풀(자식 프로세스·SQLite 없음). 자기 판정 `✅ 8 · ⚠️ 1(AC8 — NSIS 설치본 GUI, 사람 실기) · ❌ 0 = 9`. 대상 커밋 `(r1.7 — 좌표는 INDEX)` |
+| Review Signals | 라운드 1, 라벨 r1.7(verify 없는 impl 턴 r1~r1.7 — review round 62 뒤 r1.5~r1.7). sweep은 사용자 지시로 §10 운반 줄에 한정했다. Windows 도구 우회(`mutate.py` 트리 종료·`site_census.mjs` bash/rg)를 계속 썼다 |
+
+## [구현자 기입] r2 — verify 1 V1 (Claude · IMPL_DONE)
+
+**판정: IMPL_DONE.** V1을 닫았다 — 선택 OFF로 지운 내장 런타임 서버가 SDK 스냅숏에 남으면 시험이 실패한다. ΔV2(V2·V3 경계)는 새 의무 0.
+
+| 필드 | 내용 |
+|---|---|
+| 설계 리뷰 | 동의. 출처 계약 AC1 “OFF는 스키마 부재” · §10 E5. 제품 코드 변경 0 |
+| 강제 지점 전수 | V1 자리 1/1 — `input-resources.ts:88` `runtimeTools: … { ...extensions.runtimeTools, servers }`. 좌표 `input-resources.test.ts:'drops an OFF built-in runtime server from the SDK snapshot and keeps the others …'`(jira OFF · wiki ON · 로컬 서버 — 형제와 구별되는 세 값) |
+| 이번 라운드 수정의 잠금 | 인용 변이 2 — `:88-and2`·`-candidate4` red. 덮개 회귀 확인 2 — r1.7 `:88-and1`·`-spread3` 계속 red. 검산: 선택 증거 0 · 인용 변이 2 · 새 oracle 1 · sweep 0 = 표 행 3(+회귀 2) |
+| Product/UX 파생 검토 | 해당 없음 — 시험만 더했다 |
+| 놓친 잠재 문제 + 대응 | 없음 |
+| 구현 보고 | 변경: `adapters/claude/input-resources.test.ts`(+1 시험). 최종 gate(마지막 수정 뒤 트리 — [`evidence/r2/final-gate.txt`](evidence/r2/final-gate.txt)): 가드 6 OK(compositor 1 = 추적 밖 `.ko.ts.swp`) · eslint 오류 0 · typecheck 0 · vitest **1,213파일 · 13,737 통과 · 실패 0** · `node --test` 실패 6 = 전부 `ERR_UNKNOWN_FILE_EXTENSION`(Node 22.15.1) · build · smoke 2 OK. 테스트 파일 규칙: 1파일 — 실-git·타이머·자식 프로세스 없음(unit 풀). 자기 판정 `✅ 8 · ⚠️ 1(AC8 NSIS 설치본 GUI — 사람 실기) · ❌ 0 = 9`. 대상 커밋 `(r2 — 좌표는 INDEX)` |
+| Review Signals | 라운드 2, 라벨 r2. V1은 r1.6 sweep에서 간헐 실패 시험의 가짜 `잡음`으로 빠졌던 항이다 |
+
+## [구현자 기입] 구현 보고 (r3)
+
+**판정: PLAN_GAP (IMPL_DONE 아님).** 4/4 pair 통과·보호 시험 1/1 동일·97변이 중 96 red(등록 3/3 포함 · 281s/600s)를 달성했으나, `TM-input-resources.ts:51-nullish4` 1건이 동치 변이로 남아 설계자의 `gate.json equivalents` 등록이 필요하다.
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | 시험 8파일(신규 `data-host/data-ops.test.ts` + `settings-store`·`mcp/store`·`extension-catalog`·`managed-mcp`·`claude/input-resources`·`claude/plugin-catalog`·`claude/adapter.native-plugins`), 제품 코드 0줄. 보호 시험 `claude-input.cli.integration.test.ts` 원본과 바이트 동일(1/1). |
+| 게이트 결과 | [`evidence/gate/r3.md`](evidence/gate/r3.md) · **FAIL**(동치 1건) · 281s/600s · pair 4/4(UT 110 · IT 6 · ST 20 · AT Claude CLI 8) · 변이 96/97 red(V4·A1/A2-swap-kind 전부 red · green 1 = `TM-input-resources.ts:51-nullish4`). `Criteria-Met`: `8/9`(AC8 NSIS 실기 + PLAN_GAP). |
+| 설계 대비 차이 | 없음 — 제품 코드 무변경. |
+| Product/UX 파생 검토 | 해당 없음 — 시험만 추가·확장했다. |
+| 발견 | **PLAN_GAP** (`gate.json equivalents` 등록 요청): `TM-input-resources.ts:51-nullish4`(`Object.hasOwn(managed?.users ?? {}, id)` → `Object.hasOwn(managed?.users, id)`). `input-resources.ts:48` 루프 진입 시 `managed`는 항상 정의되고 `ManagedMcpSnapshot.users`는 필수 `OoMcpConfig`(`managed-mcp.ts:23` · `managed-source.ts:24,37,70` · `remote-tools.ts:116,289,327`)라 `?? {}` 분기는 도달 불가. `r3.md`에서 `input-resources.test.ts` 12/12 통과(A2 나머지 12항·`A2-swap-kind` 전부 red) 확인 — `gate.json` `equivalents`에 등록 필요. |
+
+- 테스트 파일 규칙: `git diff --name-only 02f101b`의 테스트 8파일 전부 `unit` 풀(실-git·타이머·자식 프로세스·SQLite 없음 · 호스트 격리 setup 유지) · `check-test-budgets` OK.
+- CI: `npm run typecheck`(node·web·test 0) · `npm run lint`(오류 0 · 기존 경고 19) · 가드 6종(`test-budgets`·`product-naming`·`ui-thread`·`migrations`·`doc-inventory`·`compositor-rules`) 전부 OK. 전체 `ci.yml`은 push 뒤 GitHub Actions 확인.
+- 대상 커밋: `(r3 구현 — 검증자 기입)`
+
+## [구현자 기입] 구현 보고 (r3.1)
+
+**판정: IMPL_DONE.** ΔV5(`TM-input-resources.ts:51-nullish4` 동치 등록) 반영 트리에서 코드·시험 변경 없이 전체 게이트를 재실행해 **PASS**(302s/600s · 보호 1/1 · pair 4/4 · 변이 96 red + 동치 1 · 찾은 것 0)를 확인했다.
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | 코드·시험 변경 0건(ΔV5 §19-E 의무). 보호 시험 `claude-input.cli.integration.test.ts` 원본과 바이트 동일(1/1). |
+| 게이트 결과 | [`evidence/gate/r3.1.md`](evidence/gate/r3.1.md) · **PASS** · 302s/600s · T1 전체: 보호 1/1 · pair 4/4(MD1-UT1 110 · AR1-IT1 6 · SD1-ST1 20 · R1-AT1-claude 8) · 변이 97개(red 96 · green 1 동치 `TM-input-resources.ts:51-nullish4` · SKIP 0) · 찾은 것 0. `Criteria-Met`: `8/9`(기계 검증 8/8 통과 · AC8 NSIS 설치본 GUI 사람 실기 대기; OpenCode 행은 0339 verify 1 PASS). |
+| 설계 대비 차이 | 해당 없음 — 코드·시험 무변경. |
+| Product/UX 파생 검토 | 해당 없음 — 코드·시험 무변경. |
+| 발견 | 없음 — ΔV5 동치 등록 후 PLAN_GAP 0. |
+
+- 테스트 파일 규칙: 이번 턴 추가·수정 테스트 0파일(r3에서 추가·수정한 8파일은 `unit` 풀·`check-test-budgets` OK 유지).
+- CI: `npm run lint`(오류 0 · 기존 경고 19, 워킹 트리 무변경) · `npm run typecheck`(node·web·test 0) · 가드 6종(`doc-inventory`·`product-naming`·`test-budgets`·`ui-thread`·`migrations-appendonly`·`compositor-rules`) 전부 OK. 전체 `ci.yml`은 push 뒤 GitHub Actions 확인.
+- 대상 커밋: `(r3.1 구현 — 검증자 기입)`
 
 ## [구현자 기입] Review Signals
 
@@ -381,3 +597,13 @@ r1 첫 구현이다. 실제 Claude SDK는 시작 직후 빈 MCP status를 반환
 
 
 **검증자 기록** — 기준 커밋·V pair 판정·실제 CLI/Windows 증거·파생 이슈를 검증 턴에 기입한다.
+
+## [검증자 기입] 파생 이슈
+
+| # | 이슈 | 출처 pair / 계약·gate | 대응 방향 | 발견 분류 | disposition | 상태 |
+|---|---|---|---|---|---|---|
+| V1 | 선택 OFF로 지운 내장 런타임 서버 대신 원래 목록을 SDK에 넘겨도 통과 — `input-resources.ts:88-and2`·`-candidate4` green | verify 1 · MD1↔UT1·R1↔AT1 / AC1 “OFF는 스키마 부재” · §10 E5 | `claudeInputResources`에 `managed:builtin:<id>: false` 입력을 주고 반환 `runtimeTools.servers`에서 그 서버 부재를 단언 | 이행 | BLOCKING | **닫힘(verify 2)** |
+| V2 | 관리형 MCP `failed`·`needs-auth` 보고 조건 5항이 잠기지 않음 — opencode `adapter.ts:184` | verify 1 · 열거 밖 | 채택(보고 조건을 AC7·§10에 넣음) 또는 경계 선언 | 확장(창 안) | PLAN_GAP | **경계 선언(ΔV2 D9)** |
+| V3 | 재매핑 필터 2항이 잠기지 않음 — `managed-connections.ts:160` | verify 1 · 열거 밖 | 채택 또는 경계 선언(입력에 managedSource·`unregistered:` id가 함께 오지 않음) | 확장(창 안) | PLAN_GAP | **경계 선언(ΔV2 D10)** |
+| V4 | 미지정 내장 MCP를 OFF로 취급해 런타임 서버를 지워도 통과 — `input-resources.ts:38` `enabled === false` → `!enabled` green | verify 2 · MD1↔UT1 / AC4 “미지정 항목은 기존 기본값을 따른다” | r2 시험에 `plugins`에 있고 선택 키가 없는 내장을 더해 그 서버가 `runtimeTools.servers`에 남는지 단언 | 이행 | BLOCKING | **닫힘(verify 3 — 등록 변이 `V4` red)** |
+| V5 | 선택한 내장 서버를 `targets`에서 빼도(등록·연결 확인 없음) 실제 CLI 시험까지 통과 — `input-resources.ts:39-if1` | verify 2 · 열거 밖 | 채택(내장 ON 미등록 시 제외를 AC·§10에) 또는 경계 선언 | 확장(창 안) | PLAN_GAP | **채택(ΔV3 D11 — E7 A1)** |

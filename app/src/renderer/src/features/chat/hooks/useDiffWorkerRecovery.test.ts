@@ -1,17 +1,17 @@
 import { createElement } from 'react'
 import { expect, it, vi } from 'vitest'
 import type { DiffOptions, DiffSourceRef } from '../../../shared/compute/diffSource'
+import { buildDiffView, diffViewRows } from '../../../shared/compute/diffView'
+import { hunksToDiffLines } from '../../../shared/compute/diffModel'
 import { dom, fake, settle } from '../../../shared/ui/virtual/virtualView.testfixture'
 import { useDiffAnchor, useDiffContext } from './useDiffAnchor'
-import { useDiffLines } from './useDiffLines'
+import { useDiffRowWindow } from './useDiffViewWindow'
 
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
   ...(await import('../../../shared/ui/renderHarness.testfixture')).fakeHooks
 }))
 
-const oldText = 'old\n'.repeat(5000)
-const newText = 'new\n'.repeat(5000)
 const source: DiffSourceRef = { kind: 'patch', doc: { id: 'recovery-patch', revision: 1 } }
 const options: DiffOptions = {
   layout: 'inline',
@@ -19,18 +19,24 @@ const options: DiffOptions = {
   highlightWords: false,
   expansions: []
 }
+const model = buildDiffView(hunksToDiffLines([{ value: 'new', added: true }]), false)
 
-it('AC20 restores failed diff lines once after compute recovery', async () => {
+it('AC20 restores failed diff window once after compute recovery', async () => {
   function Probe(): React.JSX.Element {
-    const result = useDiffLines(oldText, newText)
-    return createElement(
-      'span',
-      null,
-      result.status === 'ready' ? result.lines[0].text : result.status
-    )
+    const window = useDiffRowWindow(source, options, null, 0, 1, true)
+    const first = window.rowAt(0)
+    const label =
+      window.data === undefined
+        ? 'loading'
+        : window.data === null
+          ? 'failed'
+          : first?.kind === 'line'
+            ? first.line.text
+            : 'empty'
+    return createElement('span', null, label)
   }
   dom.render(createElement(Probe))
-  expect(fake.requests.map((request) => request.kind)).toEqual(['diffLines'])
+  expect(fake.requests.map((request) => request.kind)).toEqual(['diffView'])
   fake.rejectNext()
   await settle()
   expect(dom.body.textContent).toBe('failed')
@@ -40,9 +46,7 @@ it('AC20 restores failed diff lines once after compute recovery', async () => {
   fake.recover('compute')
   await settle()
   expect(fake.requests).toHaveLength(2)
-  fake.resolveNext({
-    lines: [{ oldLine: null, newLine: 1, lineNo: 1, type: 'added', text: 'new' }]
-  })
+  fake.resolveNext(diffViewRows(model, options, 0, 1))
   await settle()
   expect(dom.body.textContent).toBe('new')
   fake.recover('compute')

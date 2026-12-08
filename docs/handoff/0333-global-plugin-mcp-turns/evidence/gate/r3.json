@@ -1,0 +1,2213 @@
+{
+  "version": 1,
+  "handoff": "0333",
+  "label": "r3",
+  "kind": "impl",
+  "task": null,
+  "dryRun": false,
+  "head": "02f101b90d6a9cd0dcbc38a0a1f435a1ce29d7c1",
+  "dirty": true,
+  "roundBase": "990482703ddf0b553035de16173a740963ac255e",
+  "previous": null,
+  "startedAt": "2026-12-04T04:33:07.459Z",
+  "finishedAt": "2026-12-04T04:37:48.735Z",
+  "elapsedSeconds": 281,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0333-global-plugin-mcp-turns/tests/claude-input.cli.integration.test.ts",
+      "target": "app/src/main/app/claude-input.cli.integration.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "MD1-UT1",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/configured-resources.test.ts src/main/adapters/claude/input-resources.test.ts src/main/adapters/claude/plugin-catalog.test.ts src/main/adapters/common/extension-control.test.ts src/main/app/data-host/data-ops.test.ts src/main/app/managed-mcp.test.ts src/main/features/extensions/common/mcp/store.test.ts src/main/infra/settings-store.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 6617,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m110 passed\u001b[39m\u001b[22m\u001b[90m (110)\u001b[39m"
+    },
+    {
+      "id": "AR1-IT1",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/main/app/handlers/extension-catalog.test.ts src/main/app/extension-control.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2669,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (6)\u001b[39m"
+    },
+    {
+      "id": "SD1-ST1",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/adapter.native-plugins.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 3099,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m20 passed\u001b[39m\u001b[22m\u001b[90m (20)\u001b[39m"
+    },
+    {
+      "id": "R1-AT1-claude",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run src/main/app/claude-input.cli.integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 23174,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "K1",
+      "file": "src/main/adapters/common/extension-control.ts",
+      "lines": "18-22",
+      "cite": "AC4 \"같은 서버는 양쪽 cwd에 같은 명시값을 적용한다\" · §9.1 출처별 안정 키",
+      "terms": 2,
+      "inRound": 2
+    },
+    {
+      "id": "P1",
+      "file": "src/main/infra/settings-store.ts",
+      "lines": "70-80",
+      "cite": "AC4 \"형제 항목·하네스와 직접 편집한 무관 키는 보존된다\"",
+      "terms": 12,
+      "inRound": 12
+    },
+    {
+      "id": "P2",
+      "file": "src/main/infra/settings-store.ts",
+      "lines": "114-127",
+      "cite": "§9.1 \"이름 변경·삭제 시 해당 출처의 선택을 함께 이동·정리한다\"",
+      "terms": 8,
+      "inRound": 8
+    },
+    {
+      "id": "P3a",
+      "file": "src/main/features/extensions/common/mcp/store.ts",
+      "lines": "239-244",
+      "cite": "§9.1 \"이름 변경·삭제 시 해당 출처의 선택을 함께 이동·정리한다\"",
+      "terms": 2,
+      "inRound": 2
+    },
+    {
+      "id": "P3b",
+      "file": "src/main/features/extensions/common/mcp/store.ts",
+      "lines": "266-269",
+      "cite": "§9.1 \"이름 변경·삭제 시 해당 출처의 선택을 함께 이동·정리한다\"",
+      "terms": 0,
+      "inRound": 0
+    },
+    {
+      "id": "C1",
+      "file": "src/main/app/handlers/extension-catalog.ts",
+      "lines": "24-31",
+      "cite": "AC7 \"설정 발견·실패를 연결 성공으로 표시하지 않는다\" · AC4 \"미지정 항목은 기존 기본값을 따른다\"",
+      "terms": 7,
+      "inRound": 7
+    },
+    {
+      "id": "C2",
+      "file": "src/main/app/handlers/extension-catalog.ts",
+      "lines": "96-110",
+      "cite": "AC7 \"조작으로 저장·SDK 변경 0회다\"",
+      "terms": 5,
+      "inRound": 4
+    },
+    {
+      "id": "C3",
+      "file": "src/main/app/handlers/extension-catalog.ts",
+      "lines": "84-88",
+      "cite": "AC4 \"재시작 후 기능 재현과 실제 저장 바이트가 일치한다\"",
+      "terms": 0,
+      "inRound": 0
+    },
+    {
+      "id": "C4",
+      "file": "src/main/app/data-host/data-ops.ts",
+      "lines": "180-192",
+      "cite": "AC7 \"직접 IPC … 조작으로 저장·SDK 변경 0회다\"",
+      "terms": 6,
+      "inRound": 6
+    },
+    {
+      "id": "C5a",
+      "file": "src/main/app/managed-mcp.ts",
+      "lines": "50-76",
+      "cite": "AC7 \"설치만 발견한 경우와 선택 ON·실제 실패 … 연결 성공으로 표시하지 않는다\" · D5",
+      "terms": 9,
+      "inRound": 9
+    },
+    {
+      "id": "C5b",
+      "file": "src/main/app/managed-mcp.ts",
+      "lines": "78-82",
+      "cite": "AC4 \"미지정 항목은 기존 기본값을 따른다\" — 사용자 MCP 선택 기본값",
+      "terms": 3,
+      "inRound": 3
+    },
+    {
+      "id": "A1",
+      "file": "src/main/adapters/claude/input-resources.ts",
+      "lines": "36-47",
+      "cite": "AC1 \"둘째는 스키마 부재\" · AC4 \"미지정 항목은 기존 기본값을 따른다\" · D11",
+      "terms": 4,
+      "inRound": 4
+    },
+    {
+      "id": "A2",
+      "file": "src/main/adapters/claude/input-resources.ts",
+      "lines": "48-61",
+      "cite": "AC1 \"첫째·셋째 요청의 스키마와 호출 결과\" · AC4 \"미지정 항목은 기존 기본값\"",
+      "terms": 13,
+      "inRound": 13
+    },
+    {
+      "id": "A3",
+      "file": "src/main/adapters/claude/input-resources.ts",
+      "lines": "62-84",
+      "cite": "AC5 \"부모 OFF 동안에는 자식의 명령·도구를 실행할 수 없다\" · AC1",
+      "terms": 15,
+      "inRound": 15
+    },
+    {
+      "id": "A4",
+      "file": "src/main/adapters/claude/input-resources.ts",
+      "lines": "85-95",
+      "cite": "AC1 \"둘째는 스키마 부재\" — 선택 변경이 새 SDK 옵션(재시작)으로 이어진다",
+      "terms": 5,
+      "inRound": 5
+    },
+    {
+      "id": "A5a",
+      "file": "src/main/adapters/claude/adapter.ts",
+      "lines": "474-478",
+      "cite": "AC5 \"OFF에서는 명령 목록·모델 안내·훅·번들 도구가 함께 사라진다\"",
+      "terms": 2,
+      "inRound": 0
+    },
+    {
+      "id": "A5b",
+      "file": "src/main/adapters/claude/configured-resources.ts",
+      "lines": "82-87",
+      "cite": "D1 \"같은 하네스·같은 항목의 명시 선택이 cwd의 ON/OFF 기본값보다 우선한다\"",
+      "terms": 4,
+      "inRound": 2
+    },
+    {
+      "id": "A6",
+      "file": "src/main/adapters/claude/plugin-catalog.ts",
+      "lines": "348-361",
+      "cite": "AC5 \"OFF에서는 명령 목록 … 함께 사라진다\"",
+      "terms": 0,
+      "inRound": 0
+    },
+    {
+      "id": "A7",
+      "file": "src/main/adapters/claude/adapter.ts",
+      "lines": "576-579",
+      "cite": "AC9·D2 \"입력을 SDK에 넘기기 직전 최신 선택을 확인한다\"",
+      "terms": 2,
+      "inRound": 2
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+      "result": "pass",
+      "ms": 1406,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/common/extension-control.test.ts",
+      "result": "pass",
+      "ms": 1279,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/settings-store.test.ts",
+      "result": "pass",
+      "ms": 1685,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m25 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/main/features/extensions/common/mcp/store.test.ts",
+      "result": "pass",
+      "ms": 1759,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m9 passed\u001b[39m\u001b[22m\u001b[90m (9)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/handlers/extension-catalog.test.ts",
+      "result": "pass",
+      "ms": 1726,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/data-host/data-ops.test.ts",
+      "result": "pass",
+      "ms": 2140,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/managed-mcp.test.ts",
+      "result": "pass",
+      "ms": 2566,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/configured-resources.test.ts",
+      "result": "pass",
+      "ms": 1940,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m28 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/adapter.native-plugins.test.ts",
+      "result": "pass",
+      "ms": 2926,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m20 passed\u001b[39m\u001b[22m\u001b[90m (20)\u001b[39m"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "V4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1480,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m10 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "V4",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "old": "if (enabled === false) servers.delete(id)",
+        "new": "if (!enabled) servers.delete(id)",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "reason": "verify 2 V4 — 미지정 내장을 OFF로 취급(AC4)"
+      }
+    },
+    {
+      "id": "A1-swap-kind",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1537,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m10 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "A1-swap-kind",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "old": "managedChoiceKey('builtin', plugin.identity.sourceId)",
+        "new": "managedChoiceKey('user', plugin.identity.sourceId)",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "reason": "형제 슬롯 맞바꿈 — 내장 선택을 사용자 키로 읽음(AC4)"
+      }
+    },
+    {
+      "id": "A2-swap-kind",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1432,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m10 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "A2-swap-kind",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "old": "const selected = choices[managedChoiceKey('user', id)]",
+        "new": "const selected = choices[managedChoiceKey('builtin', id)]",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "reason": "형제 슬롯 맞바꿈 — 사용자 선택을 내장 키로 읽음(AC4)"
+      }
+    },
+    {
+      "id": "TM-extension-control.ts:19-ternary1",
+      "origin": "term",
+      "site": "K1",
+      "result": "red",
+      "code": 1,
+      "ms": 1285,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-extension-control.ts:19-ternary1",
+        "file": "src/main/adapters/common/extension-control.ts",
+        "line": 19,
+        "old": "  return item.managedSource\n    ? managedChoiceKey(item.managedSource.kind, item.managedSource.sourceId)\n    : extensionChoiceKey(item.kind, item.name)",
+        "new": "  return managedChoiceKey(item.managedSource.kind, item.managedSource.sourceId)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/common/extension-control.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-extension-control.ts:19-ternary2",
+      "origin": "term",
+      "site": "K1",
+      "result": "red",
+      "code": 1,
+      "ms": 1321,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-extension-control.ts:19-ternary2",
+        "file": "src/main/adapters/common/extension-control.ts",
+        "line": 19,
+        "old": "  return item.managedSource\n    ? managedChoiceKey(item.managedSource.kind, item.managedSource.sourceId)\n    : extensionChoiceKey(item.kind, item.name)",
+        "new": "  return extensionChoiceKey(item.kind, item.name)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/common/extension-control.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settings-store.ts:72-nullish1",
+      "origin": "term",
+      "site": "P1",
+      "result": "red",
+      "code": 1,
+      "ms": 1775,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m23 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settings-store.ts:72-nullish1",
+        "file": "src/main/infra/settings-store.ts",
+        "line": 72,
+        "old": "    const choices = current.nativeExtensionChoices ?? {}",
+        "new": "    const choices = {}",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/settings-store.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settings-store.ts:72-nullish2",
+      "origin": "term",
+      "site": "P1",
+      "result": "red",
+      "code": 1,
+      "ms": 1801,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m23 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settings-store.ts:72-nullish2",
+        "file": "src/main/infra/settings-store.ts",
+        "line": 72,
+        "old": "    const choices = current.nativeExtensionChoices ?? {}",
+        "new": "    const choices = current.nativeExtensionChoices",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/settings-store.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settings-store.ts:73-nullish1",
+      "origin": "term",
+      "site": "P1",
+      "result": "red",
+      "code": 1,
+      "ms": 1750,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m24 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settings-store.ts:73-nullish1",
+        "file": "src/main/infra/settings-store.ts",
+        "line": 73,
+        "old": "    const revision = (current.nativeExtensionRevision ?? 0) + 1",
+        "new": "    const revision = (0) + 1",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/settings-store.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settings-store.ts:73-nullish2",
+      "origin": "term",
+      "site": "P1",
+      "result": "red",
+      "code": 1,
+      "ms": 1872,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m23 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settings-store.ts:73-nullish2",
+        "file": "src/main/infra/settings-store.ts",
+        "line": 73,
+        "old": "    const revision = (current.nativeExtensionRevision ?? 0) + 1",
+        "new": "    const revision = (current.nativeExtensionRevision) + 1",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/settings-store.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settings-store.ts:75-spread1",
+      "origin": "term",
+      "site": "P1",
+      "result": "red",
+      "code": 1,
+      "ms": 1731,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m24 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settings-store.ts:75-spread1",
+        "file": "src/main/infra/settings-store.ts",
+        "line": 75,
+        "old": "      ...current,\n      nativeExtensionChoices: { ...choices, [backend]: { ...choices[backend], [key]: enabled } },",
+        "new": "      nativeExtensionChoices: { ...choices, [backend]: { ...choices[backend], [key]: enabled } },",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/settings-store.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settings-store.ts:76-candidate1",
+      "origin": "term",
+      "site": "P1",
+      "result": "red",
+      "code": 1,
+      "ms": 1700,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m23 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settings-store.ts:76-candidate1",
+        "file": "src/main/infra/settings-store.ts",
+        "line": 76,
+        "old": "      nativeExtensionChoices: { ...choices, [backend]: { ...choices[backend], [key]: enabled } },\n      nativeExtensionRevision: revision",
+        "new": "      nativeExtensionRevision: revision",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/settings-store.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settings-store.ts:77-candidate1",
+      "origin": "term",
+      "site": "P1",
+      "result": "red",
+      "code": 1,
+      "ms": 1772,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m24 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settings-store.ts:77-candidate1",
+        "file": "src/main/infra/settings-store.ts",
+        "line": 77,
+        "old": "      nativeExtensionChoices: { ...choices, [backend]: { ...choices[backend], [key]: enabled } },\n      nativeExtensionRevision: revision",
+        "new": "      nativeExtensionChoices: { ...choices, [backend]: { ...choices[backend], [key]: enabled } }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/settings-store.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settings-store.ts:76-spread2",
+      "origin": "term",
+      "site": "P1",
+      "result": "red",
+      "code": 1,
+      "ms": 1901,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m23 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settings-store.ts:76-spread2",
+        "file": "src/main/infra/settings-store.ts",
+        "line": 76,
+        "old": "      nativeExtensionChoices: { ...choices, [backend]: { ...choices[backend], [key]: enabled } },",
+        "new": "      nativeExtensionChoices: { [backend]: { ...choices[backend], [key]: enabled } },",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/settings-store.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settings-store.ts:76-candidate3",
+      "origin": "term",
+      "site": "P1",
+      "result": "red",
+      "code": 1,
+      "ms": 1792,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m23 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settings-store.ts:76-candidate3",
+        "file": "src/main/infra/settings-store.ts",
+        "line": 76,
+        "old": "      nativeExtensionChoices: { ...choices, [backend]: { ...choices[backend], [key]: enabled } },",
+        "new": "      nativeExtensionChoices: { ...choices },",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/settings-store.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settings-store.ts:76-spread4",
+      "origin": "term",
+      "site": "P1",
+      "result": "red",
+      "code": 1,
+      "ms": 1860,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m23 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settings-store.ts:76-spread4",
+        "file": "src/main/infra/settings-store.ts",
+        "line": 76,
+        "old": "      nativeExtensionChoices: { ...choices, [backend]: { ...choices[backend], [key]: enabled } },",
+        "new": "      nativeExtensionChoices: { ...choices, [backend]: { [key]: enabled } },",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/settings-store.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settings-store.ts:76-candidate5",
+      "origin": "term",
+      "site": "P1",
+      "result": "red",
+      "code": 1,
+      "ms": 1750,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m23 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settings-store.ts:76-candidate5",
+        "file": "src/main/infra/settings-store.ts",
+        "line": 76,
+        "old": "      nativeExtensionChoices: { ...choices, [backend]: { ...choices[backend], [key]: enabled } },",
+        "new": "      nativeExtensionChoices: { ...choices, [backend]: { ...choices[backend] } },",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/settings-store.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settings-store.ts:80-spread1",
+      "origin": "term",
+      "site": "P1",
+      "result": "red",
+      "code": 1,
+      "ms": 1710,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m24 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settings-store.ts:80-spread1",
+        "file": "src/main/infra/settings-store.ts",
+        "line": 80,
+        "old": "      ...raw,\n      nativeExtensionChoices: next.nativeExtensionChoices,",
+        "new": "      nativeExtensionChoices: next.nativeExtensionChoices,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/settings-store.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settings-store.ts:115-if1",
+      "origin": "term",
+      "site": "P2",
+      "result": "red",
+      "code": 1,
+      "ms": 1708,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m23 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settings-store.ts:115-if1",
+        "file": "src/main/infra/settings-store.ts",
+        "line": 115,
+        "old": "    if (movedChoice && next.nativeExtensionChoices) {",
+        "new": "    if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/settings-store.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settings-store.ts:115-and2",
+      "origin": "term",
+      "site": "P2",
+      "result": "red",
+      "code": 1,
+      "ms": 1772,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m23 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settings-store.ts:115-and2",
+        "file": "src/main/infra/settings-store.ts",
+        "line": 115,
+        "old": "    if (movedChoice && next.nativeExtensionChoices) {",
+        "new": "    if (next.nativeExtensionChoices) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/settings-store.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settings-store.ts:115-and3",
+      "origin": "term",
+      "site": "P2",
+      "result": "red",
+      "code": 1,
+      "ms": 1841,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m24 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settings-store.ts:115-and3",
+        "file": "src/main/infra/settings-store.ts",
+        "line": 115,
+        "old": "    if (movedChoice && next.nativeExtensionChoices) {",
+        "new": "    if (movedChoice) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/settings-store.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settings-store.ts:118-if1",
+      "origin": "term",
+      "site": "P2",
+      "result": "red",
+      "code": 1,
+      "ms": 1802,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m24 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settings-store.ts:118-if1",
+        "file": "src/main/infra/settings-store.ts",
+        "line": 118,
+        "old": "        if (!Object.hasOwn(choices, movedChoice.from)) continue",
+        "new": "        if (false) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/settings-store.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settings-store.ts:119-if1",
+      "origin": "term",
+      "site": "P2",
+      "result": "red",
+      "code": 1,
+      "ms": 1804,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m23 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settings-store.ts:119-if1",
+        "file": "src/main/infra/settings-store.ts",
+        "line": 119,
+        "old": "        if (movedChoice.to) choices[movedChoice.to] = choices[movedChoice.from]",
+        "new": "        if (false) choices[movedChoice.to] = choices[movedChoice.from]",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/settings-store.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settings-store.ts:123-if1",
+      "origin": "term",
+      "site": "P2",
+      "result": "red",
+      "code": 1,
+      "ms": 1814,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m24 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settings-store.ts:123-if1",
+        "file": "src/main/infra/settings-store.ts",
+        "line": 123,
+        "old": "      if (changed) {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/settings-store.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settings-store.ts:124-nullish1",
+      "origin": "term",
+      "site": "P2",
+      "result": "red",
+      "code": 1,
+      "ms": 1853,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m24 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settings-store.ts:124-nullish1",
+        "file": "src/main/infra/settings-store.ts",
+        "line": 124,
+        "old": "        next.nativeExtensionRevision = (current.nativeExtensionRevision ?? 0) + 1",
+        "new": "        next.nativeExtensionRevision = (0) + 1",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/settings-store.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settings-store.ts:124-nullish2",
+      "origin": "term",
+      "site": "P2",
+      "result": "red",
+      "code": 1,
+      "ms": 1771,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m24 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settings-store.ts:124-nullish2",
+        "file": "src/main/infra/settings-store.ts",
+        "line": 124,
+        "old": "        next.nativeExtensionRevision = (current.nativeExtensionRevision ?? 0) + 1",
+        "new": "        next.nativeExtensionRevision = (current.nativeExtensionRevision) + 1",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/infra/settings-store.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-store.ts:241-ternary1",
+      "origin": "term",
+      "site": "P3a",
+      "result": "red",
+      "code": 1,
+      "ms": 1805,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[90m (9)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-store.ts:241-ternary1",
+        "file": "src/main/features/extensions/common/mcp/store.ts",
+        "line": 241,
+        "old": "      nextName !== prevName\n        ? { from: managedChoiceKey('user', prevName), to: managedChoiceKey('user', nextName) }\n        : undefined",
+        "new": "      { from: managedChoiceKey('user', prevName), to: managedChoiceKey('user', nextName) }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/features/extensions/common/mcp/store.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-store.ts:241-ternary2",
+      "origin": "term",
+      "site": "P3a",
+      "result": "red",
+      "code": 1,
+      "ms": 1869,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[90m (9)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-store.ts:241-ternary2",
+        "file": "src/main/features/extensions/common/mcp/store.ts",
+        "line": 241,
+        "old": "      nextName !== prevName\n        ? { from: managedChoiceKey('user', prevName), to: managedChoiceKey('user', nextName) }\n        : undefined",
+        "new": "      undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/features/extensions/common/mcp/store.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-extension-catalog.ts:26-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1908,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-extension-catalog.ts:26-ternary1",
+        "file": "src/main/app/handlers/extension-catalog.ts",
+        "line": 26,
+        "old": "    state: catalog.live.length ? 'connected' : 'disconnected',",
+        "new": "    state: 'connected',",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/handlers/extension-catalog.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-extension-catalog.ts:26-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1959,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-extension-catalog.ts:26-ternary2",
+        "file": "src/main/app/handlers/extension-catalog.ts",
+        "line": 26,
+        "old": "    state: catalog.live.length ? 'connected' : 'disconnected',",
+        "new": "    state: 'disconnected',",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/handlers/extension-catalog.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-extension-catalog.ts:29-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1753,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-extension-catalog.ts:29-ternary1",
+        "file": "src/main/app/handlers/extension-catalog.ts",
+        "line": 29,
+        "old": "      const selected = item.canToggle ? (choices[key] ?? item.selected ?? item.enabled) : undefined",
+        "new": "      const selected = (choices[key] ?? item.selected ?? item.enabled)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/handlers/extension-catalog.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-extension-catalog.ts:29-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1840,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-extension-catalog.ts:29-ternary2",
+        "file": "src/main/app/handlers/extension-catalog.ts",
+        "line": 29,
+        "old": "      const selected = item.canToggle ? (choices[key] ?? item.selected ?? item.enabled) : undefined",
+        "new": "      const selected = undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/handlers/extension-catalog.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-extension-catalog.ts:29-nullish3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1762,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-extension-catalog.ts:29-nullish3",
+        "file": "src/main/app/handlers/extension-catalog.ts",
+        "line": 29,
+        "old": "      const selected = item.canToggle ? (choices[key] ?? item.selected ?? item.enabled) : undefined",
+        "new": "      const selected = item.canToggle ? (item.selected ?? item.enabled) : undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/handlers/extension-catalog.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-extension-catalog.ts:29-nullish4",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1881,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-extension-catalog.ts:29-nullish4",
+        "file": "src/main/app/handlers/extension-catalog.ts",
+        "line": 29,
+        "old": "      const selected = item.canToggle ? (choices[key] ?? item.selected ?? item.enabled) : undefined",
+        "new": "      const selected = item.canToggle ? (choices[key] ?? item.enabled) : undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/handlers/extension-catalog.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-extension-catalog.ts:29-nullish5",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1809,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-extension-catalog.ts:29-nullish5",
+        "file": "src/main/app/handlers/extension-catalog.ts",
+        "line": 29,
+        "old": "      const selected = item.canToggle ? (choices[key] ?? item.selected ?? item.enabled) : undefined",
+        "new": "      const selected = item.canToggle ? (choices[key] ?? item.selected) : undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/handlers/extension-catalog.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-extension-catalog.ts:98-and1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1807,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-extension-catalog.ts:98-and1",
+        "file": "src/main/app/handlers/extension-catalog.ts",
+        "line": 98,
+        "old": "          item.kind === request.kind &&\n          item.id === request.id &&\n          item.managedSource?.kind === request.managedSource?.kind &&\n          item.managedSource?.sourceId === request.managedSource?.sourceId",
+        "new": "          item.id === request.id && item.managedSource?.kind === request.managedSource?.kind && item.managedSource?.sourceId === request.managedSource?.sourceId",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/handlers/extension-catalog.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-extension-catalog.ts:99-and1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1808,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-extension-catalog.ts:99-and1",
+        "file": "src/main/app/handlers/extension-catalog.ts",
+        "line": 99,
+        "old": "          item.kind === request.kind &&\n          item.id === request.id &&\n          item.managedSource?.kind === request.managedSource?.kind &&\n          item.managedSource?.sourceId === request.managedSource?.sourceId",
+        "new": "          item.kind === request.kind && item.managedSource?.kind === request.managedSource?.kind && item.managedSource?.sourceId === request.managedSource?.sourceId",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/handlers/extension-catalog.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-extension-catalog.ts:100-and1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1825,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-extension-catalog.ts:100-and1",
+        "file": "src/main/app/handlers/extension-catalog.ts",
+        "line": 100,
+        "old": "          item.kind === request.kind &&\n          item.id === request.id &&\n          item.managedSource?.kind === request.managedSource?.kind &&\n          item.managedSource?.sourceId === request.managedSource?.sourceId",
+        "new": "          item.kind === request.kind && item.id === request.id && item.managedSource?.sourceId === request.managedSource?.sourceId",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/handlers/extension-catalog.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-extension-catalog.ts:101-and1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1846,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-extension-catalog.ts:101-and1",
+        "file": "src/main/app/handlers/extension-catalog.ts",
+        "line": 101,
+        "old": "          item.kind === request.kind &&\n          item.id === request.id &&\n          item.managedSource?.kind === request.managedSource?.kind &&\n          item.managedSource?.sourceId === request.managedSource?.sourceId",
+        "new": "          item.kind === request.kind && item.id === request.id && item.managedSource?.kind === request.managedSource?.kind",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/handlers/extension-catalog.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-data-ops.ts:185-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2237,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-data-ops.ts:185-if1",
+        "file": "src/main/app/data-host/data-ops.ts",
+        "line": 185,
+        "old": "        key.startsWith('managed:') &&\n        deps.host?.managedExtensionCatalog &&\n        !deps.host\n          .managedExtensionCatalog()\n          .some((item) => item.canToggle && resourceChoiceKey(item) === key)",
+        "new": "        false",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/data-host/data-ops.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-data-ops.ts:185-and2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2152,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-data-ops.ts:185-and2",
+        "file": "src/main/app/data-host/data-ops.ts",
+        "line": 185,
+        "old": "        key.startsWith('managed:') &&\n        deps.host?.managedExtensionCatalog &&\n        !deps.host\n          .managedExtensionCatalog()\n          .some((item) => item.canToggle && resourceChoiceKey(item) === key)",
+        "new": "        deps.host?.managedExtensionCatalog && !deps.host\n          .managedExtensionCatalog()\n          .some((item) => item.canToggle && resourceChoiceKey(item) === key)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/data-host/data-ops.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-data-ops.ts:186-and1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2179,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-data-ops.ts:186-and1",
+        "file": "src/main/app/data-host/data-ops.ts",
+        "line": 186,
+        "old": "        key.startsWith('managed:') &&\n        deps.host?.managedExtensionCatalog &&\n        !deps.host\n          .managedExtensionCatalog()\n          .some((item) => item.canToggle && resourceChoiceKey(item) === key)",
+        "new": "        key.startsWith('managed:') && !deps.host\n          .managedExtensionCatalog()\n          .some((item) => item.canToggle && resourceChoiceKey(item) === key)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/data-host/data-ops.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-data-ops.ts:187-and1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2247,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-data-ops.ts:187-and1",
+        "file": "src/main/app/data-host/data-ops.ts",
+        "line": 187,
+        "old": "        key.startsWith('managed:') &&\n        deps.host?.managedExtensionCatalog &&\n        !deps.host\n          .managedExtensionCatalog()\n          .some((item) => item.canToggle && resourceChoiceKey(item) === key)",
+        "new": "        key.startsWith('managed:') && deps.host?.managedExtensionCatalog",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/data-host/data-ops.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-data-ops.ts:189-and1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2211,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-data-ops.ts:189-and1",
+        "file": "src/main/app/data-host/data-ops.ts",
+        "line": 189,
+        "old": "          .some((item) => item.canToggle && resourceChoiceKey(item) === key)",
+        "new": "          .some((item) => resourceChoiceKey(item) === key)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/data-host/data-ops.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-data-ops.ts:189-and2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2180,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-data-ops.ts:189-and2",
+        "file": "src/main/app/data-host/data-ops.ts",
+        "line": 189,
+        "old": "          .some((item) => item.canToggle && resourceChoiceKey(item) === key)",
+        "new": "          .some((item) => item.canToggle)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/data-host/data-ops.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:51-nullish1",
+      "origin": "term",
+      "site": "C5a",
+      "result": "red",
+      "code": 1,
+      "ms": 2677,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:51-nullish1",
+        "file": "src/main/app/managed-mcp.ts",
+        "line": 51,
+        "old": "      const users = Object.keys(all?.definitions ?? mcp.enabledConfig())",
+        "new": "      const users = Object.keys(mcp.enabledConfig())",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:51-nullish2",
+      "origin": "term",
+      "site": "C5a",
+      "result": "red",
+      "code": 1,
+      "ms": 2859,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:51-nullish2",
+        "file": "src/main/app/managed-mcp.ts",
+        "line": 51,
+        "old": "      const users = Object.keys(all?.definitions ?? mcp.enabledConfig())",
+        "new": "      const users = Object.keys(all?.definitions)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:66-and1",
+      "origin": "term",
+      "site": "C5a",
+      "result": "red",
+      "code": 1,
+      "ms": 2755,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:66-and1",
+        "file": "src/main/app/managed-mcp.ts",
+        "line": 66,
+        "old": "        enabled: selected && authorized,",
+        "new": "        enabled: authorized,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:66-and2",
+      "origin": "term",
+      "site": "C5a",
+      "result": "red",
+      "code": 1,
+      "ms": 2641,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:66-and2",
+        "file": "src/main/app/managed-mcp.ts",
+        "line": 66,
+        "old": "        enabled: selected && authorized,",
+        "new": "        enabled: selected,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:68-ternary1",
+      "origin": "term",
+      "site": "C5a",
+      "result": "red",
+      "code": 1,
+      "ms": 2676,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:68-ternary1",
+        "file": "src/main/app/managed-mcp.ts",
+        "line": 68,
+        "old": "        status: !authorized ? 'needs-auth' : selected ? 'configured' : 'disabled'",
+        "new": "        status: 'needs-auth'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:68-ternary2",
+      "origin": "term",
+      "site": "C5a",
+      "result": "red",
+      "code": 1,
+      "ms": 2572,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:68-ternary2",
+        "file": "src/main/app/managed-mcp.ts",
+        "line": 68,
+        "old": "        status: !authorized ? 'needs-auth' : selected ? 'configured' : 'disabled'",
+        "new": "        status: selected ? 'configured' : 'disabled'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:68-ternary3",
+      "origin": "term",
+      "site": "C5a",
+      "result": "red",
+      "code": 1,
+      "ms": 2611,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:68-ternary3",
+        "file": "src/main/app/managed-mcp.ts",
+        "line": 68,
+        "old": "        status: !authorized ? 'needs-auth' : selected ? 'configured' : 'disabled'",
+        "new": "        status: !authorized ? 'needs-auth' : 'configured'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:68-ternary4",
+      "origin": "term",
+      "site": "C5a",
+      "result": "red",
+      "code": 1,
+      "ms": 2678,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:68-ternary4",
+        "file": "src/main/app/managed-mcp.ts",
+        "line": 68,
+        "old": "        status: !authorized ? 'needs-auth' : selected ? 'configured' : 'disabled'",
+        "new": "        status: !authorized ? 'needs-auth' : 'disabled'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:71-spread1",
+      "origin": "term",
+      "site": "C5a",
+      "result": "red",
+      "code": 1,
+      "ms": 2650,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:71-spread1",
+        "file": "src/main/app/managed-mcp.ts",
+        "line": 71,
+        "old": "        ...plugins\n          .filter((p) => p.server.descriptor.executionScope === 'application')\n          .map((p) =>\n            item(\n              'builtin',\n              p.auth.authId,\n              p.catalog.title?.ko ?? p.auth.authId,\n              true,\n              p.auth.snapshot().status === 'valid'\n            )\n          ),\n        ...users.map((id) => item('user', id, id, all?.desired[id] ?? true, true))",
+        "new": "        ...users.map((id) => item('user', id, id, all?.desired[id] ?? true, true))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:82-spread1",
+      "origin": "term",
+      "site": "C5b",
+      "result": "red",
+      "code": 1,
+      "ms": 2805,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:82-spread1",
+        "file": "src/main/app/managed-mcp.ts",
+        "line": 82,
+        "old": "          ),\n        ...users.map((id) => item('user', id, id, all?.desired[id] ?? true, true))",
+        "new": "          )",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:82-nullish2",
+      "origin": "term",
+      "site": "C5b",
+      "result": "red",
+      "code": 1,
+      "ms": 2620,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:82-nullish2",
+        "file": "src/main/app/managed-mcp.ts",
+        "line": 82,
+        "old": "        ...users.map((id) => item('user', id, id, all?.desired[id] ?? true, true))",
+        "new": "        ...users.map((id) => item('user', id, id, true, true))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:82-nullish3",
+      "origin": "term",
+      "site": "C5b",
+      "result": "red",
+      "code": 1,
+      "ms": 2569,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:82-nullish3",
+        "file": "src/main/app/managed-mcp.ts",
+        "line": 82,
+        "old": "        ...users.map((id) => item('user', id, id, all?.desired[id] ?? true, true))",
+        "new": "        ...users.map((id) => item('user', id, id, all?.desired[id], true))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/app/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:36-nullish1",
+      "origin": "term",
+      "site": "A1",
+      "result": "red",
+      "code": 1,
+      "ms": 1441,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m10 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:36-nullish1",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 36,
+        "old": "  for (const [id, plugin] of managed?.plugins ?? []) {",
+        "new": "  for (const [id, plugin] of []) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:36-nullish2",
+      "origin": "term",
+      "site": "A1",
+      "result": "red",
+      "code": 1,
+      "ms": 1342,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m10 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:36-nullish2",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 36,
+        "old": "  for (const [id, plugin] of managed?.plugins ?? []) {",
+        "new": "  for (const [id, plugin] of managed?.plugins) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:38-if1",
+      "origin": "term",
+      "site": "A1",
+      "result": "red",
+      "code": 1,
+      "ms": 1418,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m10 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:38-if1",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 38,
+        "old": "    if (enabled === false) servers.delete(id)",
+        "new": "    if (false) servers.delete(id)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:39-if1",
+      "origin": "term",
+      "site": "A1",
+      "result": "red",
+      "code": 1,
+      "ms": 1488,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:39-if1",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 39,
+        "old": "    if (enabled !== undefined)",
+        "new": "    if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:48-nullish1",
+      "origin": "term",
+      "site": "A2",
+      "result": "red",
+      "code": 1,
+      "ms": 1515,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m10 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:48-nullish1",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 48,
+        "old": "  for (const [id, config] of Object.entries(managed?.definitions ?? managed?.users ?? {})) {",
+        "new": "  for (const [id, config] of Object.entries(managed?.users ?? {})) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:48-nullish2",
+      "origin": "term",
+      "site": "A2",
+      "result": "red",
+      "code": 1,
+      "ms": 1412,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:48-nullish2",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 48,
+        "old": "  for (const [id, config] of Object.entries(managed?.definitions ?? managed?.users ?? {})) {",
+        "new": "  for (const [id, config] of Object.entries(managed?.definitions ?? {})) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:48-nullish3",
+      "origin": "term",
+      "site": "A2",
+      "result": "red",
+      "code": 1,
+      "ms": 1456,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m10 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:48-nullish3",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 48,
+        "old": "  for (const [id, config] of Object.entries(managed?.definitions ?? managed?.users ?? {})) {",
+        "new": "  for (const [id, config] of Object.entries(managed?.definitions ?? managed?.users)) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:50-if1",
+      "origin": "term",
+      "site": "A2",
+      "result": "red",
+      "code": 1,
+      "ms": 1463,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:50-if1",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 50,
+        "old": "    if (selected === undefined) continue",
+        "new": "    if (false) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:51-nullish1",
+      "origin": "term",
+      "site": "A2",
+      "result": "red",
+      "code": 1,
+      "ms": 1498,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:51-nullish1",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 51,
+        "old": "    const inBundle = managed?.desired?.[id] ?? Object.hasOwn(managed?.users ?? {}, id)",
+        "new": "    const inBundle = Object.hasOwn(managed?.users ?? {}, id)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:51-nullish2",
+      "origin": "term",
+      "site": "A2",
+      "result": "red",
+      "code": 1,
+      "ms": 1464,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:51-nullish2",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 51,
+        "old": "    const inBundle = managed?.desired?.[id] ?? Object.hasOwn(managed?.users ?? {}, id)",
+        "new": "    const inBundle = managed?.desired?.[id]",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:51-nullish3",
+      "origin": "term",
+      "site": "A2",
+      "result": "red",
+      "code": 1,
+      "ms": 1462,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:51-nullish3",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 51,
+        "old": "    const inBundle = managed?.desired?.[id] ?? Object.hasOwn(managed?.users ?? {}, id)",
+        "new": "    const inBundle = managed?.desired?.[id] ?? Object.hasOwn({}, id)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:51-nullish4",
+      "origin": "term",
+      "site": "A2",
+      "result": "green",
+      "code": 0,
+      "ms": 1459,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:51-nullish4",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 51,
+        "old": "    const inBundle = managed?.desired?.[id] ?? Object.hasOwn(managed?.users ?? {}, id)",
+        "new": "    const inBundle = managed?.desired?.[id] ?? Object.hasOwn(managed?.users, id)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:53-if1",
+      "origin": "term",
+      "site": "A2",
+      "result": "red",
+      "code": 1,
+      "ms": 1397,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m10 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:53-if1",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 53,
+        "old": "    if (!inBundle && selected) external[name] = config",
+        "new": "    if (false) external[name] = config",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:53-and2",
+      "origin": "term",
+      "site": "A2",
+      "result": "red",
+      "code": 1,
+      "ms": 1452,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:53-and2",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 53,
+        "old": "    if (!inBundle && selected) external[name] = config",
+        "new": "    if (selected) external[name] = config",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:53-and3",
+      "origin": "term",
+      "site": "A2",
+      "result": "red",
+      "code": 1,
+      "ms": 1488,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:53-and3",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 53,
+        "old": "    if (!inBundle && selected) external[name] = config",
+        "new": "    if (!inBundle) external[name] = config",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:57-ternary1",
+      "origin": "term",
+      "site": "A2",
+      "result": "red",
+      "code": 1,
+      "ms": 1381,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:57-ternary1",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 57,
+        "old": "      sources: [inBundle ? 'plugin' : 'dynamic'],",
+        "new": "      sources: ['plugin'],",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:57-ternary2",
+      "origin": "term",
+      "site": "A2",
+      "result": "red",
+      "code": 1,
+      "ms": 1505,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:57-ternary2",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 57,
+        "old": "      sources: [inBundle ? 'plugin' : 'dynamic'],",
+        "new": "      sources: ['dynamic'],",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:64-if1",
+      "origin": "term",
+      "site": "A3",
+      "result": "red",
+      "code": 1,
+      "ms": 1536,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:64-if1",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 64,
+        "old": "    if (!plugin.enabled || choices[`plugin:${plugin.key}`] !== true) continue",
+        "new": "    if (false) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:64-or2",
+      "origin": "term",
+      "site": "A3",
+      "result": "red",
+      "code": 1,
+      "ms": 1498,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:64-or2",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 64,
+        "old": "    if (!plugin.enabled || choices[`plugin:${plugin.key}`] !== true) continue",
+        "new": "    if (choices[`plugin:${plugin.key}`] !== true) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:64-or3",
+      "origin": "term",
+      "site": "A3",
+      "result": "red",
+      "code": 1,
+      "ms": 1417,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:64-or3",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 64,
+        "old": "    if (!plugin.enabled || choices[`plugin:${plugin.key}`] !== true) continue",
+        "new": "    if (!plugin.enabled) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:65-nullish1",
+      "origin": "term",
+      "site": "A3",
+      "result": "red",
+      "code": 1,
+      "ms": 1427,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:65-nullish1",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 65,
+        "old": "    for (const name of plugin.bundledMcp ?? []) {",
+        "new": "    for (const name of []) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:65-nullish2",
+      "origin": "term",
+      "site": "A3",
+      "result": "red",
+      "code": 1,
+      "ms": 1501,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:65-nullish2",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 65,
+        "old": "    for (const name of plugin.bundledMcp ?? []) {",
+        "new": "    for (const name of plugin.bundledMcp) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:72-if1",
+      "origin": "term",
+      "site": "A3",
+      "result": "red",
+      "code": 1,
+      "ms": 1400,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:72-if1",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 72,
+        "old": "    if (parent && !parent.enabled) continue",
+        "new": "    if (false) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:72-and2",
+      "origin": "term",
+      "site": "A3",
+      "result": "red",
+      "code": 1,
+      "ms": 1507,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m10 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:72-and2",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 72,
+        "old": "    if (parent && !parent.enabled) continue",
+        "new": "    if (!parent.enabled) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:72-and3",
+      "origin": "term",
+      "site": "A3",
+      "result": "red",
+      "code": 1,
+      "ms": 1438,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:72-and3",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 72,
+        "old": "    if (parent && !parent.enabled) continue",
+        "new": "    if (parent) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:73-if1",
+      "origin": "term",
+      "site": "A3",
+      "result": "red",
+      "code": 1,
+      "ms": 1452,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:73-if1",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 73,
+        "old": "    if (Object.hasOwn(nativeDefinitions, name)) external[name] = nativeDefinitions[name]",
+        "new": "    if (false) external[name] = nativeDefinitions[name]",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:77-ternary1",
+      "origin": "term",
+      "site": "A3",
+      "result": "red",
+      "code": 1,
+      "ms": 1425,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:77-ternary1",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 77,
+        "old": "      sources: name.startsWith('plugin:')\n        ? ['plugin']\n        : external[name]\n          ? ['dynamic', 'user']\n          : ['user'],",
+        "new": "      sources: ['plugin'],",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:77-ternary2",
+      "origin": "term",
+      "site": "A3",
+      "result": "red",
+      "code": 1,
+      "ms": 1425,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:77-ternary2",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 77,
+        "old": "      sources: name.startsWith('plugin:')\n        ? ['plugin']\n        : external[name]\n          ? ['dynamic', 'user']\n          : ['user'],",
+        "new": "      sources: external[name]\n          ? ['dynamic', 'user']\n          : ['user'],",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:79-ternary1",
+      "origin": "term",
+      "site": "A3",
+      "result": "red",
+      "code": 1,
+      "ms": 1397,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:79-ternary1",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 79,
+        "old": "        : external[name]\n          ? ['dynamic', 'user']\n          : ['user'],",
+        "new": "        : ['dynamic', 'user'],",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:79-ternary2",
+      "origin": "term",
+      "site": "A3",
+      "result": "red",
+      "code": 1,
+      "ms": 1402,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:79-ternary2",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 79,
+        "old": "        : external[name]\n          ? ['dynamic', 'user']\n          : ['user'],",
+        "new": "        : ['user'],",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:82-or1",
+      "origin": "term",
+      "site": "A3",
+      "result": "red",
+      "code": 1,
+      "ms": 1401,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:82-or1",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 82,
+        "old": "      expectRegistration: !!external[name] || !!parent",
+        "new": "      expectRegistration: !!parent",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:82-or2",
+      "origin": "term",
+      "site": "A3",
+      "result": "red",
+      "code": 1,
+      "ms": 1404,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:82-or2",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 82,
+        "old": "      expectRegistration: !!external[name] || !!parent",
+        "new": "      expectRegistration: !!external[name]",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:88-and1",
+      "origin": "term",
+      "site": "A4",
+      "result": "red",
+      "code": 1,
+      "ms": 1441,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:88-and1",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 88,
+        "old": "    runtimeTools: extensions.runtimeTools && { ...extensions.runtimeTools, servers },",
+        "new": "    runtimeTools: { ...extensions.runtimeTools, servers },",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:88-and2",
+      "origin": "term",
+      "site": "A4",
+      "result": "red",
+      "code": 1,
+      "ms": 1412,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:88-and2",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 88,
+        "old": "    runtimeTools: extensions.runtimeTools && { ...extensions.runtimeTools, servers },",
+        "new": "    runtimeTools: extensions.runtimeTools,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:88-spread3",
+      "origin": "term",
+      "site": "A4",
+      "result": "red",
+      "code": 1,
+      "ms": 1404,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:88-spread3",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 88,
+        "old": "    runtimeTools: extensions.runtimeTools && { ...extensions.runtimeTools, servers },",
+        "new": "    runtimeTools: extensions.runtimeTools && { servers },",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:88-candidate4",
+      "origin": "term",
+      "site": "A4",
+      "result": "red",
+      "code": 1,
+      "ms": 1489,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:88-candidate4",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 88,
+        "old": "    runtimeTools: extensions.runtimeTools && { ...extensions.runtimeTools, servers },",
+        "new": "    runtimeTools: extensions.runtimeTools && { ...extensions.runtimeTools },",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-input-resources.ts:92-spread1",
+      "origin": "term",
+      "site": "A4",
+      "result": "red",
+      "code": 1,
+      "ms": 1445,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-input-resources.ts:92-spread1",
+        "file": "src/main/adapters/claude/input-resources.ts",
+        "line": 92,
+        "old": "      [...servers.keys()].sort(),",
+        "new": "      [].sort(),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/input-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-configured-resources.ts:85-spread1",
+      "origin": "term",
+      "site": "A5b",
+      "result": "red",
+      "code": 1,
+      "ms": 2022,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m26 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-configured-resources.ts:85-spread1",
+        "file": "src/main/adapters/claude/configured-resources.ts",
+        "line": 85,
+        "old": "    ...record(local.enabledPlugins),\n    ...extensionChoices(choices, 'plugin')",
+        "new": "    ...extensionChoices(choices, 'plugin')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/configured-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-configured-resources.ts:86-spread1",
+      "origin": "term",
+      "site": "A5b",
+      "result": "red",
+      "code": 1,
+      "ms": 2084,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m27 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-configured-resources.ts:86-spread1",
+        "file": "src/main/adapters/claude/configured-resources.ts",
+        "line": 86,
+        "old": "    ...record(local.enabledPlugins),\n    ...extensionChoices(choices, 'plugin')",
+        "new": "    ...record(local.enabledPlugins)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/configured-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:578-nullish1",
+      "origin": "term",
+      "site": "A7",
+      "result": "red",
+      "code": 1,
+      "ms": 47687,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m11 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m9 passed\u001b[39m\u001b[22m\u001b[90m (20)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:578-nullish1",
+        "file": "src/main/adapters/claude/adapter.ts",
+        "line": 578,
+        "old": "      this.extensionControl?.global('claude') ?? {}",
+        "new": "      {}",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/adapter.native-plugins.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:578-nullish2",
+      "origin": "term",
+      "site": "A7",
+      "result": "red",
+      "code": 1,
+      "ms": 2963,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m18 passed\u001b[39m\u001b[22m\u001b[90m (20)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:578-nullish2",
+        "file": "src/main/adapters/claude/adapter.ts",
+        "line": 578,
+        "old": "      this.extensionControl?.global('claude') ?? {}",
+        "new": "      this.extensionControl?.global('claude')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/main/adapters/claude/adapter.native-plugins.test.ts",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [
+    {
+      "type": "핵심 생존 변이",
+      "id": "TM-input-resources.ts:51-nullish4",
+      "detail": "A2 · vitest \u001b[22m \u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m"
+    }
+  ],
+  "verdict": "FAIL"
+}

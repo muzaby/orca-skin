@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "57f9693bcf18ca65123980030ad2b6b1f3717d84",
+  "cwd": "app",
+  "protectedTests": [
+    { "source": "docs/handoff/0334-post-migration-cleanup/tests/session-load.bounded.test.ts", "target": "app/src/renderer/src/shared/api/transport/session-load.bounded.test.ts" },
+    { "source": "docs/handoff/0334-post-migration-cleanup/tests/session-load.refresh.test.ts", "target": "app/src/data/app/data-host/session-load.refresh.test.ts" },
+    { "source": "docs/handoff/0334-post-migration-cleanup/tests/native-sync.legacy-raw.test.ts", "target": "app/src/data/features/history/native-sync.legacy-raw.test.ts" },
+    { "source": "docs/handoff/0334-post-migration-cleanup/tests/handler.removed-kinds.test.ts", "target": "app/src/renderer/src/shared/compute/worker/handler.removed-kinds.test.ts" },
+    { "source": "docs/handoff/0334-post-migration-cleanup/tests/BoundarySegment.render.test.ts", "target": "app/src/renderer/src/features/chat/harnesses/common/transcript/BoundarySegment.render.test.ts" }
+  ],
+  "pairs": [
+    { "id": "MD1-UT1-main", "level": "UT", "task": "T3", "tests": [
+      "src/node/app/host-process.test.ts", "scripts/policy/host-assemblies-order.test.ts",
+      "src/agent/adapters/claude/output-files.test.ts", "src/node/adapters/claude/native-settings-file.test.ts",
+      "src/node/adapters/claude/plugin-catalog.test.ts", "src/agent/app/opencode-connection-deployment.test.ts",
+      "src/data/infra/settings-migration.test.ts", "src/data/features/history/native-sync.test.ts" ] },
+    { "id": "MD1-UT1-scripts", "level": "UT", "task": "T3",
+      "command": "node --test scripts/check-ui-thread.test.mjs scripts/harness-boundary.test.mjs scripts/measure-ui-inputs.test.mjs scripts/measure-stage-e.test.mjs && node scripts/check-ui-thread.mjs" },
+    { "id": "AR1-IT1-session", "level": "IT", "task": "T1", "tests": [
+      "src/renderer/src/shared/api/transport/session-load.bounded.test.ts",
+      "src/data/app/data-host/session-load.refresh.test.ts" ] },
+    { "id": "AR1-IT1-compute", "level": "IT", "task": "T2", "tests": [
+      "src/renderer/src/shared/compute/worker/handler.removed-kinds.test.ts",
+      "src/renderer/src/shared/compute/worker/handler.test.ts",
+      "src/renderer/src/shared/compute/client.test.ts" ] },
+    { "id": "SD1-ST1", "level": "ST", "task": "T1", "tests": [
+      "src/data/features/history/native-sync.legacy-raw.test.ts",
+      "src/renderer/src/features/chat/store/chatStore.native-history.test.ts" ] },
+    { "id": "R1-AT1", "level": "AT", "task": "T2", "tests": [
+      "src/renderer/src/features/chat/harnesses/common/transcript/BoundarySegment.render.test.ts",
+      "src/renderer/src/features/chat/lib/transcript/blockModelCatchup.test.ts", "src/renderer/src/features/chat/lib/transcript/blockUpdateCost.test.ts",
+      "src/renderer/src/features/chat/components/transcript/streamingSessions.test.ts", "src/renderer/src/features/chat/components/transcript/TranscriptViewport.prepend.test.ts",
+      "src/renderer/src/features/chat/components/transcript/TranscriptViewport.disclosure.test.ts", "src/renderer/src/features/chat/harnesses/opencode/transcript/openCodeBlocks.test.ts",
+      "src/renderer/src/features/chat/harnesses/opencode/transcript/projection.golden.test.ts", "src/renderer/src/features/chat/lib/transcript/blockBranchRegressions.test.ts",
+      "src/renderer/src/features/chat/harnesses/opencode/transcript/ScrollController.interaction.test.ts", "src/renderer/src/features/chat/harnesses/opencode/transcript/ScrollController.restore-race.test.ts",
+      "src/renderer/src/features/chat/components/transcript/TranscriptViewport.selection.test.ts", "src/renderer/src/features/chat/harnesses/common/rightpanel/ArtifactViewer.actions.test.ts",
+      "src/renderer/src/features/chat/hooks/useDiffView.test.ts", "src/renderer/src/features/chat/hooks/useDiffRowTokens.test.ts", "src/renderer/src/features/chat/hooks/useWindowTokens.test.ts",
+      "src/renderer/src/features/chat/harnesses/common/transcript/DiffTable.virtual.test.ts", "src/renderer/src/features/chat/harnesses/common/rightpanel/fileDiffVirtual.render.test.ts",
+      "src/renderer/src/features/chat/harnesses/common/rightpanel/diffSyntax.render.test.ts", "src/renderer/src/features/chat/components/code/VirtualCodeView.test.ts" ] }
+  ],
+  "coreSites": [
+    { "id": "C1", "task": "T1", "file": "src/data/features/history/native-sync.ts", "lines": "80-86",
+      "cite": "AC11 \"구 DB 행은 원본 갱신이 관측 창을 열기 전에 한 번 분리한다\" · §9-3 ΔV3 · D4",
+      "oracle": ["src/data/features/history/native-sync.legacy-raw.test.ts"] },
+    { "id": "C2", "task": "T2", "file": "src/renderer/src/shared/compute/worker/handler.ts", "lines": "62-69",
+      "cite": "AC8 \"폐기한 전체 문자열 diff 요청은 그 요청만 실패 응답이 되고 워커는 다음 요청에 답한다\" · D1",
+      "oracle": ["src/renderer/src/shared/compute/worker/handler.removed-kinds.test.ts"] }
+  ],
+  "mutants": [
+    { "id": "M1", "task": "T1", "file": "src/data/features/history/native-sync.ts",
+      "old": "  deps.db.nativeHistory.compactLegacyRaw(sessionId)\n  const before = deps.db.nativeHistory.observe(sessionId)",
+      "new": "  const before = deps.db.nativeHistory.observe(sessionId)\n  deps.db.nativeHistory.compactLegacyRaw(sessionId)",
+      "oracle": ["src/data/features/history/native-sync.legacy-raw.test.ts"],
+      "reason": "형제 순서 맞바꿈 — 관측 창 안 분리는 원본 시계를 올려 첫 갱신이 busy(AC11 · §9-3 ΔV3)" },
+    { "id": "M2", "task": "T1", "file": "src/renderer/src/shared/api/transport/session-load.ts",
+      "old": "openGeneration: requestId", "new": "openGeneration: requestId + 1",
+      "oracle": ["src/renderer/src/shared/api/transport/session-load.bounded.test.ts"],
+      "reason": "갱신 세대가 그 요청 번호와 갈리면 데이터 호스트의 최신 페이지 응답이 창의 현재 요청과 맞지 않는다(AC4 · D6)" },
+    { "id": "M3", "task": "T1", "file": "src/node/shared/protocol.ts",
+      "old": "  requestId: z.number().int().nonnegative(),\n  openGeneration: z.number().int().nonnegative()\n})",
+      "new": "  requestId: z.number().int().nonnegative().optional(),\n  openGeneration: z.number().int().nonnegative()\n})",
+      "oracle": ["src/data/app/data-host/session-load.refresh.test.ts"],
+      "reason": "번호 없는 갱신을 다시 받으면 원본을 읽고 응답 의미가 갈린다 — 요청 오류여야 한다(AC4 · D6)" },
+    { "id": "M4", "task": "T1", "file": "src/node/shared/protocol.ts",
+      "old": "  requestId: z.number().int().nonnegative(),\n  openGeneration: z.number().int().nonnegative()\n})",
+      "new": "  requestId: z.number().int().nonnegative(),\n  openGeneration: z.number().int().nonnegative().optional()\n})",
+      "oracle": ["src/data/app/data-host/session-load.refresh.test.ts"],
+      "reason": "세대 없는 갱신을 다시 받으면 같은 결함(AC4 · D6)" },
+    { "id": "M5", "task": "T2", "file": "src/renderer/src/features/chat/harnesses/common/transcript/BoundarySegment.tsx",
+      "old": "postTokens={seg.postTokens}", "new": "postTokens={seg.preTokens}",
+      "oracle": ["src/renderer/src/features/chat/harnesses/common/transcript/BoundarySegment.render.test.ts"],
+      "reason": "형제 맞바꿈 — 압축 뒤 토큰 자리에 앞 토큰(AC3 · D2)" },
+    { "id": "M6", "task": "T2", "file": "src/renderer/src/features/chat/harnesses/common/transcript/BoundarySegment.tsx",
+      "old": "trigger={seg.trigger}", "new": "trigger=\"manual\"",
+      "oracle": ["src/renderer/src/features/chat/harnesses/common/transcript/BoundarySegment.render.test.ts"],
+      "reason": "자동 압축이 수동으로 보인다(AC3 · D2)" },
+    { "id": "M7", "task": "T2", "file": "src/renderer/src/features/chat/harnesses/common/transcript/BoundarySegment.tsx",
+      "old": "status={seg.status}", "new": "status=\"failed\"",
+      "oracle": ["src/renderer/src/features/chat/harnesses/common/transcript/BoundarySegment.render.test.ts"],
+      "reason": "완료한 서브에이전트가 실패로 보인다(AC5 · D2)" },
+    { "id": "M8", "task": "T2", "file": "src/renderer/src/features/chat/harnesses/common/transcript/BoundarySegment.tsx",
+      "old": "durationMs={seg.durationMs}", "new": "durationMs={undefined}",
+      "oracle": ["src/renderer/src/features/chat/harnesses/common/transcript/BoundarySegment.render.test.ts"],
+      "reason": "서브에이전트 소요 시간이 사라진다(AC5 · D2)" }
+  ],
+  "equivalents": [],
+  "tasks": [
+    { "id": "T1", "title": "0334 단계 1 — 세션 전송 정리(S2~S5·S7)", "budgetSeconds": 200 },
+    { "id": "T2", "title": "0334 단계 1 — renderer transcript·diff 정리(T·W·P·K1·N2·N4)", "budgetSeconds": 230 },
+    { "id": "T3", "title": "0334 단계 1 — main 정리(H·N1·K2·K3)", "budgetSeconds": 120 }
+  ]
+}
