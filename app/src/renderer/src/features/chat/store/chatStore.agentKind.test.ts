@@ -8,7 +8,8 @@ import {
 } from './chatStore'
 import { installChatStoreHarness } from './chatStore.testHarness'
 import { chatReducer, initialChatState } from '../reducer/chatReducer'
-import { SettingsSchema } from '../../../../../node/shared/protocol'
+import type { AgentKind } from '../../../../../shared/agent-kind'
+import { settingsCase } from '../../../../../shared/contract-settings.testfixture'
 
 describe('product agent kind', () => {
   it('changes only the unsent draft, sends its kind and retains the lock after failure', () => {
@@ -86,9 +87,17 @@ describe('product agent kind', () => {
 
   // 0228 D-002 — 저장값이 없거나 손상되면 첫 실행 고정값이다.
   it('설정 기본값과 손상 복구값이 work 다', () => {
-    expect(SettingsSchema.parse({}).lastAgentKind).toBe('work')
-    expect(SettingsSchema.parse({ lastAgentKind: 'bogus' }).lastAgentKind).toBe('work')
-    expect(SettingsSchema.parse({ lastAgentKind: 'code' }).lastAgentKind).toBe('code')
+    // 스키마가 이 값을 내는지는 노드의 계약 시험(protocol.settings.contract)이 본다 — 여기는 받는 쪽이다.
+    const saved = (name: 'defaults' | 'agentKindCorrupt' | 'agentKindCode'): AgentKind =>
+      settingsCase(name).lastAgentKind as AgentKind
+    installChatStoreHarness({ sessionId: null })
+    seedLandingAgentKind(saved('agentKindCode'))
+    expect(getActiveChatSession().agentKind).toBe('code')
+    seedLandingAgentKind(saved('defaults'))
+    expect(getActiveChatSession().agentKind).toBe('work')
+    seedLandingAgentKind(saved('agentKindCode'))
+    seedLandingAgentKind(saved('agentKindCorrupt'))
+    expect(getActiveChatSession().agentKind).toBe('work')
   })
 
   it('routes boundaries only to the owning live session without starting a turn', () => {
