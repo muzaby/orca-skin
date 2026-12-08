@@ -2,6 +2,57 @@
 
 > 절차 정본은 [`handoff-verify/SKILL.md`](../../../.agents/skills/handoff-verify/SKILL.md), 판정 표·확장 창은 [`docs/handoff/AGENTS.md`](../AGENTS.md). 판정 값은 게이트 결과 파일이 정본이다.
 
+## 판정 — verify 2회째: **PASS**
+
+게이트 PASS · head CI green · 고침 0(구현자 0 · 설계자 0) — verify 1의 D1·D2가 닫혔고 사람 실기가 없어 종료한다.
+
+| 항목 | 값 |
+|---|---|
+| 검증 세션 | 새 세션 · 에이전트 `claude` · 구현 턴(r2)과 같은 에이전트, 다른 모델: 예 |
+| 대상 | 구현 커밋 `70540721`(r2) · 설계 `45976494`(ΔV1) · 검증한 head `70540721` |
+| 확장 창 | verify 2회째 — 창 안 · 사용자 요구 변경 ΔV로 다시 열린 노드: 없음 |
+| 기준선 | plan 규범 행 변경: 없음(`git diff -U0 4597649..7054072 -- plan.md` 덩이 `:570~` 전부 `[구현자 기입]`) · 보호 시험·`gate.json` 설계 커밋 밖 변경: 없음(같은 범위 diff 0) · `6c2c5da7..HEAD` Hook-Override 0건(집계 3건은 범위 밖 옛 커밋) |
+| 게이트 | [`evidence/gate/verify2.md`](evidence/gate/verify2.md) — **PASS** · 423 s / 600 s · 보호 시험 4/4 · pair 12/12 · 변이 109(red 105 · green 0 · SKIP 4) · 찾은 것 없음 |
+| CI | head `70540721`의 GitHub Actions(PR #672, `ccr-6d59accc-j79ib8`) 통과 — `CI` 단계 14 전부 success: lint 0 error·20 warning · vitest 1,283파일(1,280 pass · 3 skip) 13,922케이스(13,917 pass · 1 expected fail · 4 skip · fail 0) · `node --test` 1,548/1,548 · `smoke-hosts` OK · `smoke-preload` OK. `Handoff protocol` success |
+| review 필요 | 불필요 — 회귀 0(직전 red 85 = 등록 M1~M10 10 + 항 75 재실행 — 등록 red 10 · 항 red 71 · SKIP 4 · green 0) · 새어 나간 결함 보고 0 |
+
+보호 시험 사본 3개는 `cmp`로 원본과 같고, AT-01은 사본 = 원본이다.
+
+### 체크리스트
+
+| # | 확인 | 결과 · 근거 |
+|---|---|---|
+| 1 | pair 시험이 설계 문장을 검사 | ✅ AT-01 레이어 2시험 ↔ AC11(설정 동일성 + `allowInlineConfig:false` 위반 0) · `RETIRED` ↔ AC8 추가. ST-01 ↔ AC2 귀속·배출 — 등록 변이 M11~M15 red 5/5(`verify2.md`) |
+| 2 | production 경로 | ✅ AT-01은 실제 `eslint.config.mjs`를 `calculateConfigForFile`·`lintFiles`로 읽고, ST-01은 실제 `vitest.config.ts` → `vitest-setup.mjs`로 돈다 |
+| 3 | 핵심 자리·인용 | ✅ C2 inRound 19 전부 red(새 `ifPresent`·`walk`·`walkTests` 줄 포함) · 변경 줄 전부 C2 범위 `1-566` 안(`git diff -U0 0a8f232..7054072` 덩이 `:44~:291`). C3 inRound 0은 ΔV1이 등록 변이로 대체(§19-A). 동치 등록 0 |
+| 4 | ACTIVE Decision · end-to-end | ✅ D-014: 0341 override 삭제(`eslint.config.mjs`) · CI lint 0 error · VP-01 pass. D-015: `vitest-setup.mjs:72` `testFile: () => expect.getState().testPath` · vitest 4.1.10 getter(`test.*.js:4113`) |
+| 5 | diff 실패 모드 | ✅ 경합(나열 뒤 삭제): `ifPresent`가 ENOENT·ENOTDIR만 삼키고 그 밖은 던진다 — UT와 항 변이 `:54-or3` red. 없는 루트는 전과 같이 빈 목록(옛 `existsSync`). `parse()`가 읽는 `listed()`는 `TEST_FILE`을 빼므로 시험 탐침 경합이 production 규칙 판독에 닿지 않는다(`check-ui-thread.mjs:320-322`) |
+| 6 | 역방향 탐색 | ✅ `scan-surface.sh 4597649..7054072` — `app/src` 변경 소스 0(옮긴 4파일은 지정자만, diff 확인). 새 export `ifPresent`·`walk`·`walkTests`는 production 안에서 쓰고 UT가 import(`test-boundary-rules.test.mjs:18`) |
+| 7 | 사람 실기 | 없음 |
+| 8 | 운영 산출물 | ✅ `[구현자 기입] (r2)` 다섯 필드 · trailer 파싱(`Agent: claude`·`Handoff`·`Status: implemented`·`Criteria-Met: 11/11`·`Verified-By: pending`) · r2가 바꾼 `AGENTS.md` 0 |
+
+### 발견
+
+| ID | 발견 | 출처 | 처리 | 근거 |
+|---|---|---|---|---|
+| D7 | verify 1 D1(처분 4행 ↔ ESLint 레이어) 닫힘 | AC11 · D-014 | 불필요(닫힘) | override 블록 삭제 · VP-01 pass(23.7 s) · CI lint 0 error |
+| D8 | verify 1 D2(C3 배선 미측정 · 생존 2) 닫힘 | AC2 · D-015 | 불필요(닫힘) | 귀속 대체 원천 제거로 X4·X5 대상 소멸 · M11 red 5 · M12 red 1 · M13 red 8 · M14 red 9 · M15 red 9 |
+| D9 | 회귀 변이 SKIP 4 — `TM-check-ui-thread.mjs:179-if1`·`:183-if1`·`:183-if2`·`:184-if1`(@verify1) "old 원문 없음" | `verify2.md` 변이 표 | 불필요 | 대상 원문(`existsSync` 조기 반환 · `statSync().isDirectory()` · `TEST_FILE.test`)이 `walkTests` 재작성으로 없어졌고, 같은 조건의 새 줄 항 변이 `:197-if1`·`:197-if2`·`:198-if1`·`:198-and2`·`:198-and3` 모두 red |
+| D10 | 구현자 발견 2 — C3 범위 `1-79`의 기존 줄 `:26`·`:37`(0294) 5항을 ST-01이 못 잰다 · C2 범위 밖으로 밀린 끝 15줄 | plan `[구현자 기입]` 발견 2 | 불필요(비핵심 기존 줄) | 두 경우 모두 이번 라운드 변경 줄이 아니다(`inRound` 의무 밖, `docs/handoff/AGENTS.md` 원칙 4). 0341 diff 줄은 전부 범위 안 |
+| D11 | 로컬 vitest를 따로 돌리지 않았다 | 이번 세션 | 불필요 | head CI가 같은 커밋에서 전체 vitest·`node --test`·smoke를 돌려 fail 0 |
+
+### 사람 vs 에이전트
+
+- 사람 실기로 남긴 것: 없음.
+
+### 갱신한 곳
+
+- plan `[검증자 기입] 파생 이슈`: 1·2 닫힘.
+- INDEX: 0341 행을 archive history로 이동 — 대상 커밋 `70540721`(`git cat-file -t` = commit · `origin/main` 미병합).
+- 후보 표: 변경 없음(D3 · D-006 행 유지).
+
+---
+
 ## 판정 — verify 1회째: **RETURN_TO_PLAN**
 
 게이트는 PASS지만 고침(설계자) 1(D1 처분표 대상 ↔ ESLint 레이어 모순)과 고침(구현자) 1(D2 C3 핵심 자리 미측정·생존 2)이 있어 설계자가 먼저 정정한다 — 다음 주체 Claude(설계).
