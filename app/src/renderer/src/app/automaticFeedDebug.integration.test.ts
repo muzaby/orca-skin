@@ -53,13 +53,6 @@ vi.mock('../shared/ui/ConfirmDialogHost', () => ({ ConfirmDialogHost: () => null
 vi.mock('../shared/theme', () => ({
   useTweakContext: () => ({ t: { theme: 'white', sidebarCollapsed: false }, setTweak: vi.fn() })
 }))
-vi.mock('../features/chat/hooks/useTranscriptVirtualizer', () => ({
-  useTranscriptVirtualizer: (items: unknown[]) => ({
-    getVirtualItems: () => items.map((_, index) => ({ index, start: index * 100 })),
-    getTotalSize: () => items.length * 100,
-    measureElement: vi.fn()
-  })
-}))
 vi.mock('@tanstack/react-virtual', async (original) => {
   const module = await original<typeof import('@tanstack/react-virtual')>()
   return {

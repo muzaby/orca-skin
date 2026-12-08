@@ -11,6 +11,9 @@ import { after, describe, it } from 'node:test'
 import { check, documentedRuleIds, formatViolation, run, SYNC_NAMES } from './check-ui-thread.mjs'
 import { ALLOWED, DOC, RULE_IDS, RULES, SYNC_REGISTRY } from './ui-thread-rules.mjs'
 
+// 임시 트리에는 `scripts/policy`·`scripts/e2e` 시험이 없다 — 실제 등록 표(규칙 (n))와 대조하지 않는다.
+const NO_TEST_REGISTRY = { policy: [], e2e: [] }
+
 const roots = []
 after(() => {
   for (const root of roots) rmSync(root, { recursive: true, force: true })
@@ -97,7 +100,7 @@ function tree(files = {}, { ids = RULE_IDS, registry = [], allowed: allowedOverr
   }
   const docPath = join(base, 'execution-model.md')
   if (ids) writeFileSync(docPath, ROUTE_TABLE(ids))
-  const allowed = allowedOverride ?? { ...ALLOWED, m: { unreached } }
+  const allowed = allowedOverride ?? { ...ALLOWED, m: { unreached }, n: NO_TEST_REGISTRY }
   return { root, docPath, registry, allowed }
 }
 
@@ -267,7 +270,8 @@ describe('(c) `loadSession`', () => {
         allowed: {
           ...ALLOWED,
           c: { ...ALLOWED.c, module: 'src/node/features/history/reader' },
-          m: { unreached: [] }
+          m: { unreached: [] },
+          n: NO_TEST_REGISTRY
         }
       }
     )
