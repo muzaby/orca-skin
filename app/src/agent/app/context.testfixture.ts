@@ -5,7 +5,10 @@
 
 import type { Settings } from '../../node/shared/protocol'
 import { DATA_PORT_SAMPLE } from '../../node/shared/contract-data-port.testfixture'
-import type { DataPort } from './context'
+import { harnessConfigPort, type DataPort, type HarnessConfigPort } from './context'
+import { toAgentEnvironments } from '../../node/features/harnesses/common/models'
+import { expandEnvRecord } from '../../node/features/harnesses/common/env'
+import { appEnv } from '../../node/infra/config/oo-config'
 import { createSettingsMirror, type SettingsMirror } from './agent-host/settings-mirror'
 
 export interface SeededSettings extends SettingsMirror {
@@ -116,4 +119,263 @@ export function sampleDataAnswers(): DataQueryAnswers {
     nativeHistoryPrevious: () => DATA_PORT_SAMPLE.answers.nativeHistoryPrevious,
     nativeHistoryRaw: () => DATA_PORT_SAMPLE.answers.nativeHistoryRaw
   }
+}
+
+// ── 시험이 `ctx.data` 를 채우는 한 줄 ──
+// 시험이 이미 들고 있는 저장소·작업 폴더 가짜(`db`·`getCwd`)가 행 조회 연산에 답한다. 연산 표의 구현은
+// 열리지 않는다 — 이름 그대로 시험의 가짜에 넘길 뿐이고, 답이 없는 연산은 부를 때 던진다. 하네스 실행
+// 구성은 `ctx.harness` 를 시험이 `fakeHarnessPort` 로 직접 준다.
+
+export const FAKE_DEFAULT_CWD = '/fixture/default-cwd'
+
+interface StandInDb {
+  getSessionById?: (id: string) => unknown
+  getProject?: (id: string) => unknown
+  ensurePathProject?: (row: never) => unknown
+  updateSessionProviderKey?: (...args: never[]) => unknown
+  nativeHistory?: {
+    recovery?: (id: string) => unknown
+    recoveryPrompt?: (...args: never[]) => unknown
+  }
+}
+
+// 데이터 호스트의 하네스 서비스 자리에 시험이 두는 가짜(설정 트리·실행 구성·카탈로그·MCP 해석기).
+interface StandInHarness {
+  harnessSettings?: {
+    adapters?: () => string[]
+    list?: (adapterId: string) => unknown[]
+    invalidateAll?: () => void
+  }
+  harnessRuntime?: {
+    resolve?: (target: never) => Promise<unknown>
+    cached?: (key: string) => unknown
+    invalidate?: (key?: string, reason?: string) => void
+  }
+  runtimeModelCatalog?: {
+    merge?: (rows: unknown[], ...adapterIds: string[]) => unknown
+    isReadOnly?: (key: string) => boolean
+    invalidate?: (key?: string) => Promise<void> | void
+  }
+  mcp?: { resolver?: () => (name: string) => string | undefined }
+}
+
+export function withFakeData<T extends object>(
+  ctx: T,
+  extra: { query?: DataQueryAnswers; write?: DataWriteAnswers } = {}
+): T & { data: FakeDataPort; defaultCwd(): string; harness: HarnessConfigPort } {
+  const source = ctx as StandInHarness & {
+    db?: StandInDb
+    getCwd?: (projectId?: string | null) => string
+    recoverSessionHistory?: (sessionId: string) => void
+  }
+  // 가짜는 부를 때 읽는다 — 시험이 나중에 바꿔 끼운 가짜도 그대로 보인다.
+  const db = (): StandInDb => source.db ?? {}
+  const cwd = (projectId?: string | null): string =>
+    source.getCwd ? source.getCwd(projectId) : FAKE_DEFAULT_CWD
+  const catalog = (): NonNullable<StandInHarness['runtimeModelCatalog']> =>
+    source.runtimeModelCatalog ?? {}
+  const runtime = (): NonNullable<StandInHarness['harnessRuntime']> => source.harnessRuntime ?? {}
+  const settings = (): NonNullable<StandInHarness['harnessSettings']> =>
+    source.harnessSettings ?? {}
+  const query = {
+    getSessionById: (id: string) => db().getSessionById?.(id),
+    getProject: (id: string) => db().getProject?.(id),
+    workspacePaths: (ids: Array<string | null>) => ids.map((id) => [id, cwd(id)]),
+    nativeRecovery: (id: string) => db().nativeHistory?.recovery?.(id),
+    harnessEnvironments: (supported: string[], adapterId: string | null) => {
+      const rows = (adapterId ? [adapterId] : (settings().adapters?.() ?? [])).flatMap(
+        (adapter) => settings().list?.(adapter) ?? []
+      )
+      return catalog().merge?.(
+        toAgentEnvironments(rows as never, supported),
+        ...(adapterId ? [adapterId] : [])
+      )
+    },
+    harnessRuntimeConfig: async (target: { key: string }) =>
+      catalog().isReadOnly?.(target.key)
+        ? runtime().cached?.(target.key)
+        : runtime().resolve?.(target as never),
+    harnessIsReadOnly: (key: string) => catalog().isReadOnly?.(key) ?? false,
+    harnessAppEnv: () =>
+      expandEnvRecord(appEnv(), source.mcp?.resolver?.() ?? (() => undefined)).env,
+    ...extra.query
+  } as unknown as DataQueryAnswers
+  const write = {
+    ensurePathProject: (row: never) => db().ensurePathProject?.(row),
+    updateSessionProviderKey: (...args: never[]) => db().updateSessionProviderKey?.(...args),
+    nativeRecoveryPrompt: (...args: never[]) => db().nativeHistory?.recoveryPrompt?.(...args),
+    recoverSessionHistory: (id: string) => source.recoverSessionHistory?.(id),
+    harnessSettingsChanged: async (key: string | null) => {
+      settings().invalidateAll?.()
+      runtime().invalidate?.(key ?? undefined, 'harness-settings-crud')
+      await catalog().invalidate?.(key ?? undefined)
+    },
+    ...extra.write
+  } as unknown as DataWriteAnswers
+  const data = fakeDataPort({ query, write })
+  return Object.assign(ctx, { data, defaultCwd: () => cwd(null), harness: harnessConfigPort(data) })
+}
+
+// 엔진 핸들러 컨텍스트 — 하네스 서비스 가짜를 `harness` 포트로 묶는다.
+export function fakeEngineContext(
+  ctx: {
+    deployExtensions: (options?: { throwOnFailure?: boolean }) => Promise<void>
+  } & StandInHarness
+): {
+  deployExtensions: (options?: { throwOnFailure?: boolean }) => Promise<void>
+  harness: HarnessConfigPort
+} {
+  const { harness } = withFakeData({
+    harnessSettings: ctx.harnessSettings,
+    harnessRuntime: ctx.harnessRuntime,
+    runtimeModelCatalog: ctx.runtimeModelCatalog,
+    mcp: ctx.mcp
+  })
+  return { deployExtensions: ctx.deployExtensions, harness }
+}
+
+// 데이터 호스트가 준 하네스 실행 구성의 응답 — 시험이 정한 값을 그대로 돌려준다.
+export function fakeHarnessPort(answers: Partial<HarnessConfigPort> = {}): HarnessConfigPort {
+  return {
+    environments: async () => [],
+    runtimeConfig: async () => undefined,
+    isReadOnly: async () => false,
+    invalidate: async () => undefined,
+    appEnv: async () => ({}),
+    ...answers
+  }
+}
+
+// ── 하네스 이력 복구의 데이터 쪽 가짜 ──
+// 복구 준비(`prepareNativeSession`)가 데이터 호스트에 묻고 쓰는 것을 메모리에 둔 가짜다. 보관 대화(표시되는
+// 메시지)·이전 스냅샷·복구 행·낙관적 버전만 모델링한다 — 저장소(SQLite)·검색·표시 병합은 데이터 쪽 시험이 본다.
+// 상태는 `state` 로 열려 있어 시험이 "다른 쪽이 먼저 썼다"(`appendArchive`)·"다시 시작했다"(`restart`)를 만든다.
+
+export interface FakeRecoveryRow {
+  native_id: string
+  archive_json: string
+  local_frontier: number
+  fresh_start: number
+  prompt_id: string | null
+  prompt_text: string | null
+  accepted: number
+}
+
+export interface FakeArchiveMessage {
+  id: string
+  role: 'user' | 'assistant'
+  createdAt: number
+  parts: Array<{ type: 'text'; text: string }>
+}
+
+export interface FakeNativeHistoryState {
+  backend: 'claude' | 'opencode'
+  cwd: string
+  archive: FakeArchiveMessage[]
+  snapshot?: {
+    snapshot: import('../../node/adapters/common/native-history').NativeHistorySnapshot
+    cursor?: import('../../node/adapters/common/native-history').NativeHistoryCursor
+    raw?: unknown
+  }
+  recovery?: FakeRecoveryRow
+  version: number
+  frontier: number
+}
+
+export interface FakeNativeHistoryData {
+  sessionId: string
+  state: FakeNativeHistoryState
+  answers: { query: DataQueryAnswers; write: DataWriteAnswers }
+  // 다른 쓰기가 끼어든 것 — 낙관적 버전이 올라가 준비가 거부된다.
+  appendArchive(text: string, role?: 'user' | 'assistant'): void
+  // 보관 대화에 보이는 글.
+  texts(): string[]
+  // 프로세스를 다시 띄웠다 — 저장된 상태만 이어받은 새 가짜.
+  restart(): FakeNativeHistoryData
+}
+
+export function fakeNativeHistoryData(
+  sessionId: string,
+  init: Partial<FakeNativeHistoryState> = {}
+): FakeNativeHistoryData {
+  const state: FakeNativeHistoryState = {
+    backend: 'opencode',
+    cwd: 'C:/work',
+    archive: [],
+    version: 1,
+    frontier: 2,
+    ...init
+  }
+  let nextId = state.archive.length
+  const api: FakeNativeHistoryData = {
+    sessionId,
+    state,
+    answers: {
+      query: {
+        getSessionById: (id: string) =>
+          id === sessionId
+            ? ({
+                id,
+                backend: state.backend,
+                agent_kind: 'code',
+                cwd: state.cwd,
+                project_id: null,
+                provider_key: null,
+                title: 'Archive'
+              } as never)
+            : undefined,
+        workspacePaths: (ids: Array<string | null>) => ids.map((id) => [id, state.cwd]),
+        nativeRecovery: () => state.recovery as never,
+        nativeObserve: () => ({ version: state.version, frontier: state.frontier }),
+        nativeHistoryPrevious: () => state.snapshot as never,
+        nativeHistoryRaw: () => state.snapshot?.raw,
+        loadSessionArchive: () =>
+          ({
+            id: sessionId,
+            backend: state.backend,
+            messages: structuredClone(state.archive)
+          }) as never
+      },
+      write: {
+        nativePrepareRecovery: (input) => {
+          if (input.expectedVersion !== state.version)
+            throw new Error('Conversation changed during native recovery')
+          state.recovery = {
+            native_id: input.nativeId,
+            archive_json: input.archiveJson,
+            local_frontier: input.frontier,
+            fresh_start: Number(input.freshStart),
+            prompt_id: null,
+            prompt_text: null,
+            accepted: 0
+          }
+          state.snapshot = undefined
+        },
+        nativeRecoveryPrompt: (_id: string, nativeMessageId: string, visibleText: string) => {
+          if (state.recovery)
+            state.recovery = {
+              ...state.recovery,
+              prompt_id: nativeMessageId,
+              prompt_text: visibleText
+            }
+        },
+        nativeAcceptRecovery: (_id: string, nativeMessageId: string) => {
+          if (state.recovery?.prompt_id === nativeMessageId)
+            state.recovery = { ...state.recovery, accepted: 1 }
+        }
+      }
+    },
+    appendArchive(text, role = 'user') {
+      state.archive.push({
+        id: `m${nextId++}`,
+        role,
+        createdAt: Date.now(),
+        parts: [{ type: 'text', text }]
+      })
+      state.version++
+    },
+    texts: () => state.archive.flatMap((message) => message.parts.map((part) => part.text)),
+    restart: () => fakeNativeHistoryData(sessionId, structuredClone(state))
+  }
+  return api
 }

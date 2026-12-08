@@ -2,21 +2,16 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
-import {
-  importedProviders,
-  serializeProviderDraft
-} from '../../../renderer/src/features/engine/harnesses/opencode/v1/customProvider'
 import { CHANNELS, type AgentEnvironment } from '../../../shared/ipc'
 import { OpenCodeAdapter } from '../../adapters/opencode/v1/adapter'
-import { createRuntimeModelCatalog } from '../../../data/features/harnesses/common/runtime-catalog'
-import { createHarnessRuntimeConfigService } from '../../../data/features/harnesses/common/runtime-config'
 import type { HarnessSettingsService } from '../../../node/features/harnesses/common/settings'
 import { resolveTurnProvider } from '../chat-turn/resolve-turn'
-import { RUNTIME_MODEL_CONTRIBUTIONS } from '../../../data/app/deployment/harness-runtime'
-import { createHarnessSettingsService, parseHarnessRuntimeModels } from '../harnesses/registry'
+import { createHarnessSettingsService } from '../harnesses/registry'
+import { passthroughRuntimeConfig } from '../../../node/app/runtime-config.testfixture'
+import { CUSTOM_PROVIDER_SAMPLE as SAMPLE } from '../../../node/shared/contract-custom-provider.testfixture'
 import { registerEngineHandlers } from './engine'
 import { registerMiscHandlers } from './misc'
-import { engineContext, withDataPort } from '../../../data/app/data-host/data-port.testfixture'
+import { fakeEngineContext, withFakeData } from '../context.testfixture'
 
 const fixture = vi.hoisted(() => ({
   root: '',
@@ -44,7 +39,10 @@ vi.mock('../../../node/infra/log', () => ({
 vi.mock('../../../node/infra/log/registry', () => ({
   getLogger: () => ({ child: () => ({ warn: vi.fn() }) })
 }))
-vi.mock('../../../node/infra/config/oo-config', () => ({ getOoConfig: () => ({}), appEnv: () => ({}) }))
+vi.mock('../../../node/infra/config/oo-config', () => ({
+  getOoConfig: () => ({}),
+  appEnv: () => ({})
+}))
 vi.mock('../../../node/infra/config/paths', async (original) => ({
   ...(await original<typeof import('../../../node/infra/config/paths')>()),
   ooConfigDir: () => fixture.root
@@ -61,23 +59,7 @@ it('imports fields, saves an independent document and lists/resolves only its mo
   const globalRoot = join(fixture.root, 'global')
   vi.stubEnv('XDG_CONFIG_HOME', globalRoot)
   mkdirSync(join(globalRoot, 'opencode'), { recursive: true })
-  const source = JSON.stringify({
-    model: 'other/extra',
-    instructions: ['global.md'],
-    provider: {
-      local: {
-        npm: '@ai-sdk/openai-compatible',
-        name: 'Local',
-        options: { baseURL: 'https://example.test/v1', timeout: 8000 },
-        models: { first: { name: 'First', limit: { context: 1234 } }, removed: { name: 'Removed' } }
-      },
-      other: {
-        npm: '@ai-sdk/openai-compatible',
-        options: { baseURL: 'https://other.test/v1' },
-        models: { extra: { name: 'Extra' } }
-      }
-    }
-  })
+  const source = JSON.stringify(SAMPLE.globalSettings)
   const globalFile = join(globalRoot, 'opencode', 'opencode.json')
   writeFileSync(globalFile, source)
   const acquire = vi.fn(),
@@ -96,23 +78,12 @@ it('imports fields, saves an independent document and lists/resolves only its mo
   // The production factory registers every harness module's loader and parser, as bootstrap does.
   const makeSettings = (): HarnessSettingsService => createHarnessSettingsService(fixture.root)
   let settings = makeSettings()
-  const register = (): {
-    runtime: ReturnType<typeof createHarnessRuntimeConfigService>
-    runtimeModelCatalog: ReturnType<typeof createRuntimeModelCatalog>
-  } => {
-    const runtime = createHarnessRuntimeConfigService({ settings, augmenters: {} })
-    // Bootstrap injects the runtime catalog into every consumer; without it agent:list and turn
-    // selection skip their merge branch.
-    const runtimeModelCatalog = createRuntimeModelCatalog({
-      parseModels: parseHarnessRuntimeModels,
-      contributions: RUNTIME_MODEL_CONTRIBUTIONS,
-      runtime,
-      snapshotOf: () => {
-        throw new Error('the default deployment declares no runtime model contributions')
-      }
-    })
+  const register = (): ReturnType<typeof passthroughRuntimeConfig> => {
+    // 기본 배포는 런타임 모델 기여를 선언하지 않는다 — 데이터 호스트의 카탈로그·실행 구성은 settings 를 그대로
+    // 통과시킨다(실제 서비스가 같은 문서에서 같은 결과를 내는지는 custom-provider.contract 가 본다).
+    const { harnessRuntime: runtime, runtimeModelCatalog } = passthroughRuntimeConfig(settings)
     registerEngineHandlers(
-      engineContext({
+      fakeEngineContext({
         deployExtensions,
         harnessSettings: settings,
         harnessRuntime: runtime,
@@ -120,7 +91,7 @@ it('imports fields, saves an independent document and lists/resolves only its mo
       })
     )
     registerMiscHandlers(
-      withDataPort({
+      withFakeData({
         registry: {
           list: () => [{ id: 'opencode', installed: true, usable: true }],
           get: () => adapter
@@ -132,21 +103,20 @@ it('imports fields, saves an independent document and lists/resolves only its mo
         mcp: { resolver: () => () => undefined }
       }) as never
     )
-    return { runtime, runtimeModelCatalog }
+    return { harnessRuntime: runtime, runtimeModelCatalog }
   }
-  let { runtime, runtimeModelCatalog } = register()
+  let { harnessRuntime: runtime, runtimeModelCatalog } = register()
   const call = async (channel: string, req?: unknown): Promise<unknown> =>
     fixture.callbacks.get(channel)!(req)
   const imported = (await call(CHANNELS.engineImportUserSettings, { engine: 'opencode' })) as {
     settingsJson: string
   }
-  const drafts = importedProviders(imported.settingsJson)
-  const draft = drafts[0]
-  draft.models = [draft.models[0]]
-  const serialized = serializeProviderDraft(draft)
+  // 가져오기는 사용자 전역 설정을 그대로 돌려준다 — 창이 그중 모델을 골라 독립 문서로 저장한다.
+  expect(JSON.parse(imported.settingsJson)).toEqual(SAMPLE.globalSettings)
+  const serialized = JSON.stringify(SAMPLE.documents.local, null, 2)
   await call(CHANNELS.engineAdd, {
     engine: 'opencode',
-    provider: draft.id,
+    provider: 'local',
     settingsJson: serialized
   })
   const engineDocument = (provider: string): unknown =>
@@ -167,8 +137,8 @@ it('imports fields, saves an independent document and lists/resolves only its mo
   expect(stored.instructions).toBeUndefined()
   await call(CHANNELS.engineAdd, {
     engine: 'opencode',
-    provider: drafts[1].id,
-    settingsJson: serializeProviderDraft(drafts[1])
+    provider: 'other',
+    settingsJson: JSON.stringify(SAMPLE.documents.other, null, 2)
   })
   expect(engineDocument('other')).not.toEqual(engineDocument('local'))
   for (let pass = 0; pass < 2; pass++) {
@@ -198,11 +168,11 @@ it('imports fields, saves an independent document and lists/resolves only its mo
       [{ providerKey: null, sessionId: 'saved-with-other' }, 'other', 'other/extra']
     ] as const) {
       const selected = await resolveTurnProvider(
-        withDataPort({
+        withFakeData({
           harnessSettings: settings,
           harnessRuntime: runtime,
           runtimeModelCatalog,
-          ...withDataPort({
+          ...withFakeData({
             db: {
               getSessionById: (id: string) =>
                 id === 'saved-with-other'
@@ -229,7 +199,7 @@ it('imports fields, saves an independent document and lists/resolves only its mo
       expect(selected.prepared.providerSettings?.settings).toEqual(engineDocument(provider))
     }
     settings = makeSettings()
-    ;({ runtime, runtimeModelCatalog } = register())
+    ;({ harnessRuntime: runtime, runtimeModelCatalog } = register())
   }
   expect(readFileSync(globalFile, 'utf8')).toBe(source)
   expect(acquire).not.toHaveBeenCalled()

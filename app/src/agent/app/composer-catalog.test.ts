@@ -9,9 +9,12 @@ import { OpenCodeAdapter } from '../adapters/opencode/v1/adapter'
 import { resolveComposerPreparation } from './composer-catalog'
 import { createComposerPreparation } from './composer-preparation'
 import type { AgentContext } from './context'
-import { withDataPort } from '../../data/app/data-host/data-port.testfixture'
+import { withFakeData } from './context.testfixture'
 import { fakeClient } from '../../node/infra/ipc/client.testfixture'
-import { createTestTransport, type TestTransport } from '../../node/infra/ipc/test-transport.testfixture'
+import {
+  createTestTransport,
+  type TestTransport
+} from '../../node/infra/ipc/test-transport.testfixture'
 import { setIpcTransport } from '../../node/infra/ipc/transport'
 // 이 채널은 에이전트 호스트가 창 포트로 받는다 — 셸 전송이 아니라 전송 계약(`ClientRef`) 위에서 부른다.
 let transport: TestTransport
@@ -19,7 +22,9 @@ beforeEach(() => {
   transport = createTestTransport()
   setIpcTransport(transport)
 })
-vi.mock('../../node/infra/config/oo-config', () => ({ appEnv: () => ({ PREVIEW_APP_ENV: 'app-value' }) }))
+vi.mock('../../node/infra/config/oo-config', () => ({
+  appEnv: () => ({ PREVIEW_APP_ENV: 'app-value' })
+}))
 
 const cleanups: Array<() => void | Promise<void>> = []
 afterEach(async () => {
@@ -131,7 +136,7 @@ function fixture(): {
       }
     })
   )
-  const ctx = withDataPort({
+  const ctx = withFakeData({
     registry: {
       availability: () => ({ id: 'opencode', installed: true, usable: true }),
       get: () => adapter

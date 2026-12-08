@@ -103,7 +103,7 @@ import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
 import { normalizeAttachments } from '../../../node/features/chat/attachments'
 import { enqueueTurnPrompt } from './enqueue'
 import { PermissionModeController } from '../../features/approvals/permission-mode-controller'
-import { withDataPort } from '../../../data/app/data-host/data-port.testfixture'
+import { withFakeData } from '../context.testfixture'
 
 // `WorktreeService.recoverMissingWorktree` 의 반환 union. 하네스 기본값을 갈아끼우려면 넓은
 // 타입이어야 한다 — `{kind:'none'}` 으로 좁히면 `mockResolvedValue` 가 다른 갈래를 거부한다.
@@ -153,7 +153,7 @@ function makeHarness(sessionId?: string) {
   }
   const sender = fakeClient()
   const deps = {
-    ctx: withDataPort({
+    ctx: withFakeData({
       settings: { getAll: () => ({}) },
       db: {
         updateSessionProviderKey: vi.fn(),

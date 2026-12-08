@@ -19,7 +19,10 @@ import { SessionRuntime } from '../../agent/features/sessions/session-runtime'
 import { RuntimeSupervisor } from '../../agent/features/sessions/supervisor'
 import { makeClassifiedError } from '../infra/errors'
 import { RUNTIME_MODEL_CONTRIBUTIONS } from '../../data/app/deployment/harness-runtime'
-import { createHarnessSettingsService, parseHarnessRuntimeModels } from '../../agent/app/harnesses/registry'
+import {
+  createHarnessSettingsService,
+  parseHarnessRuntimeModels
+} from '../../agent/app/harnesses/registry'
 
 const harness = vi.hoisted(() => ({
   events: [] as Array<{ type: string; sessionId?: string; ids?: string[]; error?: unknown }>
@@ -44,7 +47,7 @@ vi.mock('../infra/ipc/send', () => ({
 }))
 
 import { registerChatHandlers } from '../../agent/app/chat-turn'
-import { withDataPort } from '../../data/app/data-host/data-port.testfixture'
+import { withFakeData } from '../../agent/app/context.testfixture'
 import { invokeChannel, resetTestTransport } from '../infra/ipc/test-transport.testfixture'
 
 const document = {
@@ -131,7 +134,7 @@ function install() {
   const pendingMessages = new PendingMessageQueue()
   const relay = vi.fn()
   registerChatHandlers({
-    ctx: withDataPort({
+    ctx: withFakeData({
       mockAdapter: null,
       debugMock: { enabled: false },
       registry: { getActive: () => adapter, get: () => adapter },

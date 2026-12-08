@@ -12,7 +12,7 @@ import {
 import { PendingMessageQueue } from '../../features/chat/pending-message-queue'
 import type { Backend } from '../../../shared/ipc'
 import { passthroughRuntimeConfig } from '../../../node/app/runtime-config.testfixture'
-import { withDataPort } from '../../../data/app/data-host/data-port.testfixture'
+import { withFakeData } from '../context.testfixture'
 
 vi.mock('../../../node/features/chat/attachments', () => ({
   normalizeAttachments: vi.fn(async () => ({ attachmentTexts: [], attachmentImages: [] }))
@@ -51,7 +51,7 @@ function fixture(stored?: Backend): {
     pendingMessages,
     db,
     deps: {
-      ctx: withDataPort({
+      ctx: withFakeData({
         ...passthroughRuntimeConfig(),
         settings: { getAll: () => ({}) },
         debugMock: { enabled: false },

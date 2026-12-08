@@ -28,13 +28,15 @@ vi.mock('../../../node/adapters/claude/settings', async (original) => ({
   ...(await original<typeof import('../../../node/adapters/claude/settings')>()),
   readUserClaudeSettings: vi.fn()
 }))
-vi.mock('../../../node/infra/log', () => ({ getLogger: () => ({ child: () => ({ warn: vi.fn() }) }) }))
+vi.mock('../../../node/infra/log', () => ({
+  getLogger: () => ({ child: () => ({ warn: vi.fn() }) })
+}))
 vi.mock('../../../node/infra/log/registry', () => ({
   getLogger: () => ({ child: () => ({ warn: vi.fn() }) })
 }))
 
 import { registerEngineHandlers } from './engine'
-import { engineContext } from '../../../data/app/data-host/data-port.testfixture'
+import { fakeEngineContext } from '../context.testfixture'
 import { registerMcpHandlers } from '../../../data/app/handlers/mcp'
 
 const edits = [
@@ -58,7 +60,7 @@ function registerEngine(
   order: string[]
 ): void {
   registerEngineHandlers(
-    engineContext({
+    fakeEngineContext({
       deployExtensions,
       harnessSettings: {
         invalidateAll: () => {
@@ -98,7 +100,7 @@ describe('engine CRUD uses the shared extension deployment queue', () => {
     const invalidateRuntime = vi.fn()
     const invalidateCatalog = vi.fn(async () => {})
     registerEngineHandlers(
-      engineContext({
+      fakeEngineContext({
         deployExtensions,
         harnessSettings: { invalidateAll },
         harnessRuntime: { invalidate: invalidateRuntime },

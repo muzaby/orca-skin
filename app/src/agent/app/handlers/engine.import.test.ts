@@ -21,7 +21,7 @@ vi.mock('../../features/harnesses/common/settings-write', () => ({
   readHarnessSettings: vi.fn()
 }))
 import { registerEngineHandlers } from './engine'
-import { engineContext } from '../../../data/app/data-host/data-port.testfixture'
+import { fakeEngineContext } from '../context.testfixture'
 import { invokeChannel } from '../../../node/infra/ipc/test-transport.testfixture'
 
 let root: string
@@ -36,7 +36,7 @@ beforeEach(() => {
   h.home = root
   vi.stubEnv('XDG_CONFIG_HOME', '')
   registerEngineHandlers(
-    engineContext({
+    fakeEngineContext({
       deployExtensions: vi.fn(),
       harnessSettings: { invalidateAll: vi.fn() },
       harnessRuntime: { invalidate: vi.fn() },

@@ -1,6 +1,6 @@
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { withDataPort } from '../../data/app/data-host/data-port.testfixture'
+import { withFakeData } from './context.testfixture'
 import { afterEach, expect, it, vi } from 'vitest'
 import { CHANNELS } from '../../shared/ipc'
 import { OpenCodeAdapter } from '../adapters/opencode/v1/adapter'
@@ -79,7 +79,7 @@ it('shares targets across catalog resources and warmup through the production as
     runtimeModelCatalog: { merge: (value: unknown) => value, isReadOnly: () => false },
     mcp: { resolver: () => () => undefined }
   } as unknown as RouterContext
-  const assembly = createComposerPreparation(withDataPort(ctx) as unknown as AgentContext)
+  const assembly = createComposerPreparation(withFakeData(ctx) as unknown as AgentContext)
   cleanups.push(() => {
     assembly.close()
     adapter.close()

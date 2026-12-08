@@ -10,7 +10,6 @@ import {
   legacySettingsEnvHoist
 } from './registry'
 import { harnessConfigModules } from '../../../node/app/harnesses/config-registry'
-import { createRuntimeModelCatalog } from '../../../data/features/harnesses/common/runtime-catalog'
 import { prepareHarnessConfig } from '../../adapters/common/harness-config'
 
 const roots: string[] = []
@@ -130,29 +129,11 @@ describe('main harness composition', () => {
       runtimeEnv: { ANTHROPIC_MODEL: 'explicit-model' },
       availableModels: ['listed-model']
     }
-    const catalog = createRuntimeModelCatalog({
-      contributions: [{ ...config, authId: 'fixture' }],
-      runtime: { resolve: vi.fn(async () => config), cached: vi.fn(), invalidate: vi.fn() },
-      snapshotOf: () => ({
-        authId: 'fixture',
-        status: 'valid',
-        verified: true,
-        credentialRevision: 1
-      }),
-      parseModels: parseHarnessRuntimeModels
-    })
-    await catalog.reconcile('fixture', {
-      authId: 'fixture',
-      status: 'valid',
-      verified: true,
-      credentialRevision: 1
-    })
+    // 데이터 호스트의 카탈로그가 인증 뒤 이 조립 파서에 넘기는 실행 구성 — 그 호출을 직접 한다.
+    const models = parseHarnessRuntimeModels(config)
     expect(parse).toHaveBeenCalledExactlyOnceWith(config)
-    expect(catalog.list()[0].models.map((model) => model.model)).toEqual([
-      'listed-model',
-      'explicit-model'
-    ])
-    expect(catalog.list()[0].models.find((model) => model.isDefault)?.model).toBe('explicit-model')
+    expect(models.map((model) => model.model)).toEqual(['listed-model', 'explicit-model'])
+    expect(models.find((model) => model.isDefault)?.model).toBe('explicit-model')
   })
 
   it('parses opencode runtime configs with the OpenCode parser', async () => {
@@ -165,26 +146,9 @@ describe('main harness composition', () => {
       availableModels: ['corp/b', 'not-qualified', 'corp/a'],
       modelDetails: { 'corp/b': { name: 'B 모델', variants: ['high'] } }
     }
-    const catalog = createRuntimeModelCatalog({
-      contributions: [{ ...config, authId: 'opencode-llm' }],
-      runtime: { resolve: vi.fn(async () => config), cached: vi.fn(), invalidate: vi.fn() },
-      snapshotOf: () => ({
-        authId: 'opencode-llm',
-        status: 'valid',
-        verified: true,
-        credentialRevision: 1
-      }),
-      parseModels: parseHarnessRuntimeModels
-    })
-    await catalog.reconcile('opencode-llm', {
-      authId: 'opencode-llm',
-      status: 'valid',
-      verified: true,
-      credentialRevision: 1
-    })
+    const models = parseHarnessRuntimeModels(config)
     expect(claude).not.toHaveBeenCalled()
-    expect(catalog.list()[0]).toMatchObject({ source: 'runtime', readOnly: true })
-    expect(catalog.list()[0].models).toEqual([
+    expect(models).toEqual([
       {
         alias: 'B 모델',
         model: 'corp/b',

@@ -86,7 +86,7 @@ import { enqueueTurnPrompt } from './enqueue'
 import { runTurnWithContinuations } from './post-turn'
 import { PendingMessageQueue } from '../../features/chat/pending-message-queue'
 import type { TurnRequest } from '../../adapters/common/turn'
-import { withDataPort } from '../../../data/app/data-host/data-port.testfixture'
+import { withFakeData } from '../context.testfixture'
 
 const requirement = (overrides: Partial<DiffRequirementAnchor> = {}): DiffRequirementAnchor => ({
   sessionId: 'session-1',
@@ -151,7 +151,7 @@ function makeHarness(sessionId?: string) {
   }
   const sender = fakeClient()
   const deps = {
-    ctx: withDataPort({
+    ctx: withFakeData({
       settings: { getAll: () => ({}) },
       db: {
         updateSessionProviderKey: vi.fn(),

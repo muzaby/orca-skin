@@ -10,36 +10,38 @@ import type { RuntimeSessionAdapter } from '../../node/contracts/ports'
 import { SessionRuntime } from '../features/sessions/session-runtime'
 import { RuntimeSupervisor } from '../features/sessions/supervisor'
 import { resolveTurn } from './chat-turn/resolve-turn'
-import { refreshNativeHistory, type NativeSyncResult } from '../../data/features/history/native-sync'
-import type { AgentContext, RouterContext } from './context'
+import type { AgentContext } from './context'
 import { createNativeHistoryReader, nativeHistoryBusy } from './native-history'
 import { passthroughRuntimeConfig } from '../../node/app/runtime-config.testfixture'
-import { withDataPort } from '../../data/app/data-host/data-port.testfixture'
+import { withFakeData } from './context.testfixture'
 vi.mock('../../node/infra/config/oo-config', () => ({ appEnv: () => ({ APP_ENV: 'app' }) }))
 vi.mock('../../node/infra/ipc/send', () => ({ sendChatEvent: vi.fn() }))
-vi.mock('../../data/features/chat/recovery', () => ({ recoverSessionHistory: vi.fn() }))
 
-type FixtureContext = AgentContext & Pick<RouterContext, 'db'>
+type FixtureContext = AgentContext & {
+  db: { nativeHistory: { recovery?: (id: string) => unknown } }
+}
 
-// 운영 조립과 같은 모양 — 기록은 데이터 쪽(`refreshNativeHistory`), 원본 읽기와 바쁨 판정은 실행 쪽이다.
-function createNativeHistoryRefresh(
+// 운영 조립과 같은 모양 — 기록은 데이터 쪽(`refreshNativeHistory`)이 하고, 에이전트 쪽은 원본 읽기와 바쁨 판정을
+// 준다. 데이터 쪽 갱신은 바쁘지 않을 때만 읽으며 그 판정은 데이터 시험(native-sync)이 갖는다 — 여기서는 에이전트가
+// 데이터 호스트에 주는 두 값(읽기 결과·바쁨 판정)을 본다.
+function createAgentRefresh(
   ctx: FixtureContext,
   runtime: {
     hasSession(id: string): boolean
     hasRuntime(id: string): boolean
     activity(id: string): ChatActivitySnapshot
   }
-): (sessionId: string) => Promise<NativeSyncResult> {
-  const read = createNativeHistoryReader(ctx)
-  return (sessionId) =>
-    refreshNativeHistory(sessionId, {
-      db: ctx.db,
-      isBusy: () =>
-        runtime.hasSession(sessionId) ||
-        runtime.hasRuntime(sessionId) ||
-        nativeHistoryBusy(runtime.activity(sessionId)),
-      read: () => read(sessionId)
-    })
+): {
+  read: (sessionId: string) => Promise<NativeHistoryResult>
+  isBusy: (sessionId: string) => boolean
+} {
+  return {
+    read: createNativeHistoryReader(ctx),
+    isBusy: (sessionId) =>
+      runtime.hasSession(sessionId) ||
+      runtime.hasRuntime(sessionId) ||
+      nativeHistoryBusy(runtime.activity(sessionId))
+  }
 }
 
 const idle: ChatActivitySnapshot = {
@@ -64,7 +66,6 @@ function setup(backend: 'claude' | 'opencode'): {
   adapter: SessionAdapter
   read: Mock<() => Promise<NativeHistoryResult>>
   unused: SessionAdapter
-  replace: Mock<() => boolean>
   settings: ResolvedHarnessSettings
 } {
   const read = vi.fn<() => Promise<NativeHistoryResult>>(async () => ({
@@ -100,42 +101,36 @@ function setup(backend: 'claude' | 'opencode'): {
     sourceRevision: 'revision',
     settings: { model: 'custom-model' }
   }
-  const replace = vi.fn(() => true)
-  const ctx = withDataPort({
-    ...passthroughRuntimeConfig(),
-    db: {
-      getSessionById: () => meta,
-      nativeHistory: {
-        compactLegacyRaw: vi.fn(() => 0),
-        observe: () => ({ version: 0, frontier: 0 }),
-        get: () => undefined,
-        replace
-      }
+  const ctx = withFakeData(
+    {
+      ...passthroughRuntimeConfig(),
+      db: { getSessionById: () => meta, nativeHistory: {} },
+      registry: new AdapterRegistry([adapter, unused], unused.id),
+      harnessSettings: {
+        list: () => [
+          { key: meta.provider_key, harnessId: backend, modelProviderId: 'custom', models: [] }
+        ]
+      },
+      harnessRuntime: {
+        resolve: async () => ({
+          key: meta.provider_key,
+          harnessId: backend,
+          modelProviderId: 'custom',
+          settings,
+          runtimeEnv: { PROVIDER_ENV: 'override' }
+        })
+      },
+      getCwd: () => '/wrong-default',
+      mcp: { resolver: () => () => undefined }
     },
-    registry: new AdapterRegistry([adapter, unused], unused.id),
-    harnessSettings: {
-      list: () => [
-        { key: meta.provider_key, harnessId: backend, modelProviderId: 'custom', models: [] }
-      ]
-    },
-    harnessRuntime: {
-      resolve: async () => ({
-        key: meta.provider_key,
-        harnessId: backend,
-        modelProviderId: 'custom',
-        settings,
-        runtimeEnv: { PROVIDER_ENV: 'override' }
-      })
-    },
-    getCwd: () => '/wrong-default',
-    mcp: { resolver: () => () => undefined }
-  }) as unknown as FixtureContext
+    { query: { nativeHistoryPrevious: () => undefined } }
+  ) as unknown as FixtureContext
   const runtime = {
     hasSession: vi.fn(() => false),
     hasRuntime: vi.fn(() => false),
     activity: () => idle
   }
-  return { ctx, runtime, adapter, read, unused, replace, settings }
+  return { ctx, runtime, adapter, read, unused, settings }
 }
 
 describe('native history composition', () => {
@@ -167,15 +162,14 @@ describe('native history composition', () => {
         ]
       }
     })
-    expect(await createNativeHistoryRefresh(f.ctx, f.runtime)('s')).toMatchObject({
-      status: 'ready'
+    expect(await createAgentRefresh(f.ctx, f.runtime).read('s')).toMatchObject({
+      status: 'ready',
+      snapshot: {
+        sessionId: 's',
+        messages: [{ id: 'first', parts: [{ type: 'text', text: 'visible' }] }]
+      }
     })
     expect(f.read).toHaveBeenCalledWith(expect.objectContaining({ sessionId: 'replacement' }))
-    const replacement = (f.replace.mock.calls as unknown[][])[0][0] as { payloadJson: string }
-    expect(JSON.parse(replacement.payloadJson)).toMatchObject({
-      sessionId: 's',
-      messages: [{ id: 'first', parts: [{ type: 'text', text: 'visible' }] }]
-    })
   })
   it.each(['claude', 'opencode'] as const)(
     'preserves the real idle %s runtime across navigation and uses the same channel',
@@ -252,13 +246,13 @@ describe('native history composition', () => {
       for await (const event of previous.send(request)) expect(event.type).toBe('telemetry')
       supervisor.releaseRuntime('s', previous)
       expect(supervisor.peekRuntime('s')).toBe(previous)
-      const refresh = createNativeHistoryRefresh(f.ctx, {
+      const refresh = createAgentRefresh(f.ctx, {
         hasSession: (id) => supervisor.hasSession(id),
         hasRuntime: (id) => !!supervisor.peekRuntime(id)?.providerGeneration,
         activity: () => idle
       })
       for (let visit = 0; visit < 3; visit++) {
-        expect(await refresh('s')).toEqual({ status: 'busy' })
+        expect(refresh.isBusy('s')).toBe(true)
         expect(previous.providerGeneration).toBe(`${backend}-live`)
         expect(await previous.nativeResources()).toEqual(resources)
       }
@@ -288,7 +282,8 @@ describe('native history composition', () => {
       expect(await next.nativeResources()).toEqual(resources)
       expect(f.read).not.toHaveBeenCalled()
       next.close()
-      expect(await refresh('s')).toMatchObject({ status: 'ready' })
+      expect(refresh.isBusy('s')).toBe(false)
+      expect(await refresh.read('s')).toMatchObject({ status: 'ready' })
       expect(f.read).toHaveBeenCalledOnce()
     }
   )
@@ -297,9 +292,9 @@ describe('native history composition', () => {
     'uses stored %s backend, actual cwd and the execution configuration',
     async (backend) => {
       const f = setup(backend)
-      expect(await createNativeHistoryRefresh(f.ctx, f.runtime)('s')).toMatchObject({
-        status: 'ready'
-      })
+      const refresh = createAgentRefresh(f.ctx, f.runtime)
+      expect(refresh.isBusy('s')).toBe(false)
+      expect(await refresh.read('s')).toMatchObject({ status: 'ready' })
       expect(f.read).toHaveBeenCalledWith({
         sessionId: 's',
         cwd: '/actual/worktree',
@@ -312,7 +307,6 @@ describe('native history composition', () => {
       })
       expect(f.unused.readHistory).not.toHaveBeenCalled()
       expect(f.runtime.hasRuntime).toHaveBeenCalledWith('s')
-      expect(f.replace).toHaveBeenCalledOnce()
     }
   )
   it.each([
@@ -329,15 +323,14 @@ describe('native history composition', () => {
     const f = setup('claude')
     f.runtime.activity = () => ({ ...idle, ...patch }) as ChatActivitySnapshot
     expect(nativeHistoryBusy(f.runtime.activity())).toBe(true)
-    expect(await createNativeHistoryRefresh(f.ctx, f.runtime)('s')).toEqual({ status: 'busy' })
-    expect(f.replace).not.toHaveBeenCalled()
+    expect(createAgentRefresh(f.ctx, f.runtime).isBusy('s')).toBe(true)
     expect(f.read).not.toHaveBeenCalled()
   })
   it('protects a lease even if the projected activity is idle', async () => {
     const f = setup('claude')
     f.runtime.hasSession.mockReturnValue(true)
-    expect(await createNativeHistoryRefresh(f.ctx, f.runtime)('s')).toEqual({ status: 'busy' })
-    expect(f.replace).not.toHaveBeenCalled()
+    expect(createAgentRefresh(f.ctx, f.runtime).isBusy('s')).toBe(true)
+    expect(f.read).not.toHaveBeenCalled()
   })
   it.each(['missing', 'unavailable', 'migration-required', 'busy'] as const)(
     'checks native %s before cold resume with the same prepared input',
