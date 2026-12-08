@@ -1,0 +1,13 @@
+check-migrations-appendonly: [migrations] append-only ok since v0.3.1
+check-product-naming: [product-naming] OK — 2988파일 · 허용 7항목
+check-test-budgets: [test-budgets] 18 real-git suites ok · all budget sites scaled
+check-ui-thread: check-ui-thread: OK
+check-compositor-rules:   src/renderer/src/shared/i18n/resources/.ko.ts.swp:0 R6 unknown file type
+inv: [doc-inventory] links ok: every relative markdown link resolves
+lint exit 0 ✖ 19 problems (0 errors, 19 warnings)  
+tc exit 0
+vitest exit 0  Test Files 1213 passed | 2 skipped (1215)  Tests 13737 passed | 1 expected fail | 3 skipped (13741) 
+nodetest exit 1 # tests 1292 # pass 1286 # fail 6  unknown-ext=6
+build exit 0
+smoke-hosts exit 0 [smoke-hosts] OK — 데이터 → 에이전트 기동 · 피어 · 창 포트 요청 · 에이전트 → 데이터 종료
+smoke-preload exit 0 smoke-preload: OK — require 는 electron 뿐 · 다리 `ooBridge` 노출(키 7)

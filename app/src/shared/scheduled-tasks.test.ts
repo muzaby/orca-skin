@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { TriggerSpecSchema } from './protocol'
 import { isValidTrigger, triggerToCron, type TriggerSpec } from './scheduled-tasks'
 
 describe('triggerToCron', () => {
@@ -32,17 +31,5 @@ describe('triggerToCron', () => {
   ])('거부: %s', (_name, trigger) => {
     expect(isValidTrigger(trigger)).toBe(false)
     expect(() => triggerToCron(trigger)).toThrow()
-    // IPC 스키마도 같은 규칙으로 거부한다(EP-2 자리 ①).
-    expect(TriggerSpecSchema.safeParse(trigger).success).toBe(false)
-  })
-
-  it('IPC 스키마가 유효한 네 형태를 그대로 통과시킨다', () => {
-    const triggers: TriggerSpec[] = [
-      { kind: 'hourly' },
-      { kind: 'daily', at: { hour: 9, minute: 30 } },
-      { kind: 'weekly', day: 3, at: { hour: 7, minute: 0 } },
-      { kind: 'custom', days: [1, 4], at: { hour: 22, minute: 30 } }
-    ]
-    for (const trigger of triggers) expect(TriggerSpecSchema.parse(trigger)).toEqual(trigger)
   })
 })

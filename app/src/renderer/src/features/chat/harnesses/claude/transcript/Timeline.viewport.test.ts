@@ -36,6 +36,8 @@ vi.mock('../../../store/chatStore', () => ({
   useLiveReasoning: () => '',
   useChatActivity: () => ({ foreground: null, background: [] }),
   useTranscriptView: () => ({}),
+  useHistoryBodyFailed: () => false,
+  chatActions: { openHistoryBody: vi.fn() },
   useChatSession: (sel: (s: unknown) => unknown) =>
     sel({
       activity: { foreground: null },
@@ -238,5 +240,59 @@ describe('AC18 Claude Timeline rows', () => {
       kinds: ['user', 'segment:text', 'meta'],
       empty: 0
     })
+  })
+
+  it('AC3″ renders DeferredBody for an assistant message with a deferred body ref', () => {
+    dom = installFakeDom({ innerWidth: 1200, innerHeight: 900 })
+    const deferredMessage: Message = {
+      id: 'a:def',
+      role: 'assistant',
+      createdAt: 2,
+      parts: [],
+      deferredBody: {
+        kind: 'parts',
+        session: 's1',
+        generation: 'g1',
+        message: 'a:def',
+        bytes: 256
+      }
+    }
+    dom.render(
+      createElement(ClaudeTranscriptView, {
+        agentKind: 'code',
+        backend: 'claude',
+        messages: [
+          { id: 'u', role: 'user', createdAt: 1, parts: [{ type: 'text', text: 'q' }] },
+          deferredMessage
+        ],
+        pendingSteer: [],
+        onRestoreSteerDraft: () => {},
+        inflight: false,
+        loadingSession: false,
+        error: undefined,
+        anchored: false,
+        textScaleClassName: '',
+        showAutomaticFeeds: false,
+        scrollRef: { current: null },
+        contentRef: { current: null },
+        onScroll: () => {}
+      })
+    )
+    const props = viewportPropsLog.last as unknown as Rendered & {
+      renderBlock: (block: unknown, index: number) => React.ReactNode
+    }
+    const blocks = Array.from({ length: props.snapshot.count }, (_, i) => props.snapshot.blockAt(i))
+    const idx = blocks.findIndex((b) => b.kind === 'deferred')
+    expect(idx).toBeGreaterThanOrEqual(0)
+    const row = installFakeDom({ innerWidth: 1200, innerHeight: 900 })
+    try {
+      row.render(props.renderBlock(blocks[idx], idx) as React.ReactElement)
+      expect(row.query('[data-history-body="a:def"]')).not.toBeNull()
+      const spinner = row.query('[data-icon="spinner"]')
+      expect(spinner).not.toBeNull()
+      expect(spinner!.closest('[data-history-body="a:def"]')).not.toBeNull()
+    } finally {
+      row.unmount()
+    }
   })
 })

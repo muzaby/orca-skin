@@ -195,6 +195,36 @@ it('renders the shared plugin detail header for a built-in provider', async () =
   expect($('[data-plugin-detail-meta]').text()).toContain('인증 필요')
 })
 
+// 0332 EP-17 ③ (verify 4 D-11): the meta line is [kind, status dot + label, auth method?] — the
+// auth method item appears only once an auth method is active.
+it('adds the active auth method as the last meta item', async () => {
+  const { load } = await import('cheerio')
+  const meta = (value: ProviderInfo): string[] => {
+    const $ = load(
+      renderToStaticMarkup(
+        createElement(ProviderDetail, {
+          provider: value,
+          step: null,
+          onLogin: vi.fn(),
+          onSubmit: vi.fn(),
+          onReauth: vi.fn(),
+          onRevoke: vi.fn(),
+          onConnect: vi.fn()
+        })
+      )
+    )
+    return $('[data-plugin-detail-meta]')
+      .children()
+      .toArray()
+      .filter((node) => $(node).attr('aria-hidden') === undefined)
+      .map((node) => $(node).text())
+  }
+  const granted = meta({ ...provider, status: 'valid', activeAuthKind: 'pat' })
+  expect(granted).toHaveLength(3)
+  expect(granted[2]).toBe('PAT(으)로 연결됨')
+  expect(meta(provider)).toHaveLength(2)
+})
+
 // 0332 AC27 · D-029: the harness toggles of the provider's MCP sit first in the header actions
 // (left of the auth control); their next-input/reason details sit in the body.
 it('puts the managed MCP toggles first in the header actions and their details in the body', async () => {

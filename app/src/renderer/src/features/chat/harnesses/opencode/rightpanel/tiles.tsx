@@ -1,4 +1,4 @@
-import { basenameForDisplay } from '../../../../../../../shared/path-basename'
+import { basenameForDisplay } from '../../../../../shared/path-basename'
 import { useI18n } from '../../../../../shared/i18n'
 import { useDismissMissingSubagent } from '../../common/rightpanel/panelNavigation'
 import { useBackgroundStore } from '../../../store/backgroundStore'

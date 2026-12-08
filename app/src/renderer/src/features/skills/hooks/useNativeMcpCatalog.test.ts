@@ -589,3 +589,60 @@ it('toasts a list failure once when a harness enters the failed state, again onl
   expect(loadFailures()).toBe(2)
   expect(claudeReads).toBe(4)
 })
+
+it('keeps Orcinus orca rows that carry their source and sends that source only for them (0333 §9.1)', async () => {
+  vi.useFakeTimers()
+  dom = installFakeDom({ innerWidth: 1280, innerHeight: 800 })
+  const items: NativeResources['items'] = [
+    { id: 'docs', name: 'docs', kind: 'mcp', status: 'configured', enabled: true, canToggle: true },
+    {
+      id: 'managed:user:docs',
+      name: 'docs',
+      kind: 'mcp',
+      status: 'configured',
+      enabled: true,
+      canToggle: true,
+      origin: 'orcinus-orca',
+      managedSource: { kind: 'user', sourceId: 'docs' }
+    },
+    // An Orcinus orca observation without a source is a session alias, not a catalog row.
+    {
+      id: 'alias',
+      name: 'alias',
+      kind: 'mcp',
+      status: 'connected',
+      enabled: true,
+      canToggle: false,
+      origin: 'orcinus-orca'
+    }
+  ]
+  const write = vi.fn<(request: Record<string, unknown>) => Promise<SetGlobalNativeResourceResult>>(
+    async () => applied({ state: 'disconnected', items })
+  )
+  Object.assign(window, {
+    oo: {
+      session: {
+        globalExtensions: async (backend: string) =>
+          backend === 'opencode'
+            ? { state: 'disconnected', items }
+            : { state: 'disconnected', items: [] },
+        setGlobalExtension: write
+      }
+    }
+  })
+  let native: ReturnType<typeof useNativeMcpCatalog> | undefined
+  function Probe(): null {
+    native = useNativeMcpCatalog()
+    return null
+  }
+  dom.render(createElement(Probe))
+  await flush()
+  expect(native!.list.map(({ resource }) => resource.id)).toEqual(['docs', 'managed:user:docs'])
+  await native!.toggle('opencode', native!.list[1].resource)
+  await flush()
+  await native!.toggle('opencode', native!.list[0].resource)
+  await flush()
+  const [managed, plain] = write.mock.calls.map(([request]) => request)
+  expect(managed.managedSource).toEqual({ kind: 'user', sourceId: 'docs' })
+  expect(Object.hasOwn(plain, 'managedSource')).toBe(false)
+})

@@ -1,7 +1,7 @@
-import { reportError } from '../infra/error-report'
+import { reportError } from '../../node/infra/error-report'
 import { createRequire } from 'node:module'
 import { app } from 'electron'
-import { canRestartForUpdate, type RestartGateState } from '../../shared/update-restart'
+import { canRestartForUpdate, type RestartGateState } from '../shared/update-restart'
 import type {
   UpdateBootGate,
   UpdateCheckResult,
@@ -9,11 +9,11 @@ import type {
   UpdateProgress,
   UpdateState
 } from '../../shared/ipc'
-import { getOoConfig } from '../infra/config/oo-config'
+import { getOoConfig } from '../../node/infra/config/oo-config'
 import { resolveUpdateFeed } from './updater-feed'
-import { broadcastUpdateProgress, broadcastUpdateState } from '../infra/ipc/send'
-import { errorMessage } from '../infra/errors'
-import { getLogger } from '../infra/log'
+import { broadcastUpdateProgress, broadcastUpdateState } from '../../node/infra/ipc/send'
+import { errorMessage } from '../../node/infra/errors'
+import { getLogger } from '../../node/infra/log'
 
 const INSTALL_BLOCK_REASON = '작업이 진행 중입니다 — 끝난 뒤 다시 시도하세요.'
 

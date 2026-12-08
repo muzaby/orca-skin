@@ -15,7 +15,7 @@ import {
   harnessSourceTitle,
   isNativePluginSkillSource,
   skillSourceAllowed
-} from '../../../../../../shared/extension-sources'
+} from '../../../../shared/extension-sources'
 import { SourceHeading } from './SourceHeading'
 import type { NativeResource } from '../../../../../../shared/native-resources'
 import type { Backend } from '../../../../../../shared/ipc'

@@ -1,6 +1,6 @@
 import { createElement } from 'react'
 import { beforeEach, afterEach, expect, it, vi } from 'vitest'
-import { SettingsSchema } from '../../../../../shared/protocol'
+import { settingsCase, settingsSnapshot } from '../../../../../shared/contract-settings.testfixture'
 import { installFakeDom } from '../../../shared/ui/renderHarness.testfixture'
 const service = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn(), report: vi.fn() }))
 vi.mock('react', async (original) => ({
@@ -42,21 +42,19 @@ const settle = async (): Promise<void> => {
   }
 }
 it('saves only the chosen harness field', async () => {
-  let saved = SettingsSchema.parse({
-    harnesses: {
-      claude: { instructions: 'keep', outputStyle: 'Learning' },
-      opencode: { instructions: 'other' }
-    }
-  })
+  // 받는 쪽이 다루는 모양만 좁힌다 — 값은 계약 표본이 말하는 저장 스냅샷이다.
+  let saved = settingsCase('harnessesSaved') as Record<string, unknown> & {
+    harnesses?: Record<string, Record<string, unknown>>
+  }
   service.get.mockResolvedValue(saved)
   service.set.mockImplementation(async (patch) => {
-    saved = SettingsSchema.parse({
+    saved = {
       ...saved,
       harnesses: {
         claude: { ...saved.harnesses?.claude, ...patch.harnesses?.claude },
         opencode: { ...saved.harnesses?.opencode, ...patch.harnesses?.opencode }
       }
-    })
+    }
     return saved
   })
   dom = installFakeDom({ innerWidth: 1000, innerHeight: 800 })
@@ -84,20 +82,18 @@ it('saves only the chosen harness field', async () => {
 })
 
 it('0293 shows a saved off choice and falls back to the default without OpenCode preferences', async () => {
-  service.get.mockResolvedValue(
-    SettingsSchema.parse({ harnesses: { opencode: { autoApprovePermissions: false } } })
-  )
+  service.get.mockResolvedValue(settingsCase('opencodeApproveOff'))
   dom = installFakeDom({ innerWidth: 1000, innerHeight: 800 })
   dom.render(createElement(GeneralTab))
   expect(dom.query('[aria-label="권한 자동 수락"]')!.props['aria-checked']).toBe(true)
   await settle()
   expect(dom.query('[aria-label="권한 자동 수락"]')!.props['aria-checked']).toBe(false)
-  service.set.mockResolvedValue({ ...SettingsSchema.parse({}), harnesses: {} })
+  service.set.mockResolvedValue(settingsSnapshot({ harnesses: {} }))
   dom.click(dom.query('[aria-label="권한 자동 수락"]')!)
   await settle()
   expect(dom.query('[aria-label="권한 자동 수락"]')!.props['aria-checked']).toBe(true)
   dom.unmount()
-  service.get.mockResolvedValue({ ...SettingsSchema.parse({}), harnesses: {} })
+  service.get.mockResolvedValue(settingsSnapshot({ harnesses: {} }))
   dom = installFakeDom({ innerWidth: 1000, innerHeight: 800 })
   dom.render(createElement(GeneralTab))
   await settle()

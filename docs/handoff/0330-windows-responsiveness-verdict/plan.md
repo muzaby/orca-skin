@@ -1,11 +1,11 @@
 # Plan — 0330 Windows 실창 반응성 통합 판정
 
 > 입력(V1 rev 2): [PR #640 코멘트 — 0330 Windows 통합 판정 · 구현 전 plan 보완 요청](https://github.com/muzaby/orca-skin/pull/640#issuecomment-7179699819)(2026-11-26, 검토 기준 `eae9081b`). 지적별 코드 대조는 §0.
-> 입력(V1 rev 3): [PR #655 코멘트 — V1 rev 2 재검토 · WU-M 착수 전 보완 요청](https://github.com/muzaby/orca-skin/pull/655#issuecomment-7181076179)(2026-11-26, 검토 기준 `ff5c6b02`). 지적별 대조는 §0-B.
-> 입력(V1 rev 4): [PR #655 코멘트 2 — V1 rev 3 재검토 · 판독기와 Windows 실측 절차 보완 요청](https://github.com/muzaby/orca-skin/pull/655#issuecomment-7181696158)(2026-11-26, 검토 기준 `4eb44249`). 지적별 대조는 §0-C.
-> 입력(V1 rev 5): [PR #655 코멘트 2 갱신 — V1 rev 4 재검토 · 남은 보완 요청](https://github.com/muzaby/orca-skin/pull/655#issuecomment-7181696158)(2026-11-26 03:40 갱신, 검토 기준 `cda149e3`). 지적별 대조는 §0-D.
-> 입력(V1 rev 6): [PR #655 코멘트 2 재갱신 — rev 5 검토 · 구현에 반영할 보완점](https://github.com/muzaby/orca-skin/pull/655#issuecomment-7181696158)(2026-11-26 04:30 갱신, 검토 기준 `13c41374`). 지적별 대조는 §0-E.
-> 입력(V1 rev 7): [PR #655 코멘트 2 — rev 6 검토 · K2 완료 조건](https://github.com/muzaby/orca-skin/pull/655#issuecomment-7181696158)(2026-11-26 04:48 갱신, 검토 기준 `33760ca6`). 지적별 대조는 §0-F.
+> 입력(V1 rev 3): [PR #655 코멘트 — V1 rev 2 재검토 · WU-M 착수 전 보완 요청](https://github.com/muzaby/orca-skin/pull/655#issuecomment-7181076179)(2026-11-26, 검토 기준 `bec7042f`). 지적별 대조는 §0-B.
+> 입력(V1 rev 4): [PR #655 코멘트 2 — V1 rev 3 재검토 · 판독기와 Windows 실측 절차 보완 요청](https://github.com/muzaby/orca-skin/pull/655#issuecomment-7181696158)(2026-11-26, 검토 기준 `f4a8540f`). 지적별 대조는 §0-C.
+> 입력(V1 rev 5): [PR #655 코멘트 2 갱신 — V1 rev 4 재검토 · 남은 보완 요청](https://github.com/muzaby/orca-skin/pull/655#issuecomment-7181696158)(2026-11-26 03:40 갱신, 검토 기준 `399ec2a5`). 지적별 대조는 §0-D.
+> 입력(V1 rev 6): [PR #655 코멘트 2 재갱신 — rev 5 검토 · 구현에 반영할 보완점](https://github.com/muzaby/orca-skin/pull/655#issuecomment-7181696158)(2026-11-26 04:30 갱신, 검토 기준 `7e5780a3`). 지적별 대조는 §0-E.
+> 입력(V1 rev 7): [PR #655 코멘트 2 — rev 6 검토 · K2 완료 조건](https://github.com/muzaby/orca-skin/pull/655#issuecomment-7181696158)(2026-11-26 04:48 갱신, 검토 기준 `33ce6ba1`). 지적별 대조는 §0-F.
 > 입력(ΔV1): [verify 1회째 — RETURN_TO_PLAN](verify.md)의 PLAN_GAP D1·D2 · 사용자 지시 “330 D1·D2 정정하라”(2026-11-26). 정정 내용은 §20.
 > 입력(ΔV2): [verify 2회째 — RETURN_TO_PLAN](verify.md)의 확장 PLAN_GAP D4·D5 · 사용자 결정 “너가 제안하는대로 handoff-plan 진행할것”(2026-11-26 — D5 처리안 ① 입력 오류 exit 2 채택). 정정 내용은 §21.
 
@@ -14,9 +14,9 @@
 | 항목 | 값 |
 |---|---|
 | slug · 작성 · 일자 | `0330-windows-responsiveness-verdict` · Codex(V1) → Claude Code(V1 rev 2·rev 3) · 2026-11-20 / 2026-11-26 |
-| 상태 | **impl/IN_PROGRESS — WU-W 1단계 중지(사용자 지시) · 중간 결과 §26.** 130/429 run 기록(유효 128). W1 위반 · W2 충족 11/미판정 1 · W2′ Claude ok · W2″ 강조 없음(결함 후보) · W3′ 방식 재설계 필요. OpenCode는 무료 사용량 한도로 보류. |
-| 기준 트리 | `ff5c6b02`(PR #655 head). 앱 코드는 `eae9081b`와 같다(`git diff --quiet eae9081b ff5c6b02 -- app` → exit 0). V1의 기준 `62125eaa`는 PR 이력에 없어 rev 2가 대체했다. |
-| V mode · 기준 V · revision | **Delta V** — 기준 `V1 rev 7`(설계 `a8bbe99a`, 구현 r1 `ae27c4f7`·`f5ce4ca9`, verify 1 `b7e59da4` — 모두 PR #655 브랜치, `main` 미병합) · revision **ΔV1**(§20, 설계 `99d4def2` · 구현 r2 `40a545e4`·`8e3384e7` · verify 2 `cd622326`) · revision **ΔV2**(§21, 설계 `d77d3f3c` · 구현 r3 `515ff58d`·`07377db7` · verify 3 `18b5d5fe`) · revision **ΔV3**(§22, 설계 `7d4e6b60` · 구현 r4 `ebb69702`) · 이번 revision **ΔV4**(§23) · 유효 V = `V1 rev 7 + ΔV1 + ΔV2 + ΔV3 + ΔV4`. rev 1~6 = `a680ee0`·`ff5c6b02`·`4eb44249`·`cda149e3`·`13c41374`·`33760ca6` |
+| 상태 | **ΔV5~ΔV8 기계 범위 verify 6 PASS · WU-W 1단계 중지(사용자 지시) · 중간 결과 §26.** 130/429 run 기록(유효 128). W1 위반 · W2 충족 11/미판정 1 · W2′ Claude ok · W2″ 강조 없음(결함 후보) · W3′ 방식 재설계 필요. OpenCode는 무료 사용량 한도로 보류. |
+| 기준 트리 | `bec7042f`(PR #655 head). 앱 코드는 `eae9081b`와 같다(`git diff --quiet eae9081b bec7042f -- app` → exit 0). V1의 기준 `0641916a`는 PR 이력에 없어 rev 2가 대체했다. |
+| V mode · 기준 V · revision | **Delta V** — 기준 `V1 rev 7`(설계 `5e1a6a5a`, 구현 r1 `2581475d`·`8c8f15d6`, verify 1 `90eadf24` — 모두 PR #655 브랜치, `main` 미병합) · revision **ΔV1**(§20, 설계 `0e393d1e` · 구현 r2 `4553234b`·`5a6dc0d2` · verify 2 `15324cdf`) · revision **ΔV2**(§21, 설계 `7954bbc6` · 구현 r3 `5b6796c7`·`d6fc4000` · verify 3 `e20fe573`) · revision **ΔV3**(§22, 설계 `9be2125d` · 구현 r4 `18b2c170`) · 이번 revision **ΔV4**(§23) · 유효 V = `V1 rev 7 + ΔV1 + ΔV2 + ΔV3 + ΔV4`. rev 1~6 = `a680ee0`·`bec7042f`·`f4a8540f`·`399ec2a5`·`7e5780a3`·`33ce6ba1` |
 | 작업 단위와 판정 구분 | §7-A “세 구분” 표가 정본이다(W-018) — WU-M 기계(지금) · 참고 기준선(0325 AC19, 지금) · WU-W 실측(W-004 뒤). |
 
 ## 0. PR #640 피드백 대조 — 지적 9건 모두 재현, 수용
@@ -25,12 +25,12 @@
 
 | # | 지적 | 재현 명령 → 관측 | 판정 · 반영 |
 |---|---|---|---|
-| F1 | 소유 유효 계약·PASS 커밋 | `git merge-base --is-ancestor <h> eae9081b` → `d8684684`·`7c241d19`·`c7d2adf2`·`7db1c7ce`·`eae9081b` 5/5 성공. 원 브랜치 사본 `d3033986`(0327, `origin/ccr-4767226e-xqwgpk`)·`421d2393`(0329, `origin/ccr-ca3d795a-2t0cmj`)은 tree가 PR 쪽과 같다(`93ac467a`·`646de0b9`) | 수용 → W-007 · §6 · H1 표 |
+| F1 | 소유 유효 계약·PASS 커밋 | `git merge-base --is-ancestor <h> eae9081b` → `d8684684`·`7c241d19`·`c7d2adf2`·`7db1c7ce`·`eae9081b` 5/5 성공. 원 브랜치 사본 `c7d2adf2`(0327, `origin/ccr-4767226e-xqwgpk`)·`eae9081b`(0329, `origin/ccr-ca3d795a-2t0cmj`)은 tree가 PR 쪽과 같다(`93ac467a`·`646de0b9`) | 수용 → W-007 · §6 · H1 표 |
 | F2 | §8 “진단 등록 호출 0”·“J3/J8 불일치” | `main.tsx:23-26`이 `VITE_OO_DIAGNOSTIC === '1'`일 때 `installTranscriptDevTools()` 호출. J3 `measure-ui-inputs.mjs:825` “index 1 산출물” ↔ 0326 §19 J3 “index 1 산출물 교체”, J8 `:873` “앞삽입 1턴 · 기존 1/100턴” ↔ J8 “읽은 1·100 턴” | 수용 — V1 §8 두 행이 낡았다 → §8 |
 | F3 | H1에 F9 누락 | V1 H1 “C의 파일 F6~F8”. `writeInputs`(`measure-ui-inputs.mjs:919-923`)가 `visibleInputs()`(`visible-views/measure.mjs:27-41` — F9 = `table-1600.md`·`table-2001.md`·`footnote-60k.md`·`single-line-1mb.json`)까지 쓴다 | 수용 → H1-0 |
 | F3′ | (설계자 추가) 0327 §19 진단 다리 이름 | 0327 plan §19가 `__ooDev.computeTimings()`·`setVirtualRows(false)`를 적지만 실제 API는 `startComputeTimings()`·`finishComputeTimings()`(`transcriptFixtures.ts:243-244`)이고 `setVirtualRows`는 `rg -n setVirtualRows app/src` 0건 | 사전 실행은 실제 이름으로 한다 → H1-0. 0327 문서 정정은 비귀속(INDEX 후보 아님 — 0330 H1이 실행 정본) |
 | F4 | `measure-stage-d.mjs` 환경 고정 | `rg -n linux-electron app/scripts -g '!*.test.*'` → 생산 5자리(`measure-stage-d.mjs:51`·`:114`·`:128`·`stage-d-host/electron-main.mjs:86`·`stage-d-shell/probe.ts:281`) + 소비 1(`stage-d/measurement.mjs:63` — `compatibleRun`이 `linux-electron`만 받음). geometry·overlap·interactions·installer 기록은 환경·SHA가 아예 없다(`stage-d/electron-main.mjs:40-138`) | 수용 + 소비 자리 추가 → W-012 · AC8 · VP-11·13 |
-| F5 | `measure-stage-e.mjs --baseline`의 `3d8e1d90` | `3d8e1d90`은 `origin/ccr-ca3d795a-2t0cmj`에만 있고 PR head의 조상이 아니다. 같은 blob `1c4bcb1a`가 PR 조상 `4412276f`에 있다(`git rev-parse 4412276f:app/scripts/stage-e/host.ts`). 0329 plan:1068의 재현 문장 “이 커밋의 …”은 커밋을 특정하지 않는다 | 수용 → W-012 · AC9 · VP-12 · H1 |
+| F5 | `measure-stage-e.mjs --baseline`의 `eae811ce` | `eae811ce`은 `origin/ccr-ca3d795a-2t0cmj`에만 있고 PR head의 조상이 아니다. 같은 blob `1c4bcb1a`가 PR 조상 `4412276f`에 있다(`git rev-parse 4412276f:app/scripts/stage-e/host.ts`). 0329 plan:1068의 재현 문장 “이 커밋의 …”은 커밋을 특정하지 않는다 | 수용 → W-012 · AC9 · VP-12 · H1 |
 | F6 | T09 일반 열기 주 경로 | `session-load.ts:91-119` `page()` — `HistoryPageReplySchema.safeParse` + 세션·요청·세대 대조. V1 §12 T09 행은 조각 경로(`:54` `SessionLoadChunkSchema` · `:63` `assembleSession`)만 적었다 | 수용 → W-009 · §12 |
 | F7 | H3·H4 사용자 동작·기대 결과 | 원표 좌표 실재 확인: 0326 D-109(plan:165 · §19:1705-1725) · 0327 ΔV1 적용표(:21-32) · 0327 실행표(:1994-2005) · 0328(:437-456) · 0329 AC10(:524-533) | 수용 → W-008 · H3 · H4 |
 | F8 | W-004·판독기·H6 | V1 W-004에 IME·터치패드·필수/기록 전용 칸이 없고, 판독기 시험에 재제출·상충·기능 부재/위반·장비 누락이 없으며, H6에 열 분리가 없다 | 수용 → W-004 · W-011 · AC7 · H6 |
@@ -46,7 +46,7 @@
 | G4 | 통합 SHA 검사 범위 | rev 2 P4 ⑧이 모든 통과 셀에 `integrationSha`를 요구 → 정상 이전 빌드·소유자 표본이 불일치가 된다 | 수용 → W-016 · P4 ④ |
 | G5 | `count/ratio/equal`·세 반복 집계 미정 | rev 2 `rule`에 피연산자·`combine` 없음 | 수용 → §10-A `rule` 표 |
 | G6 | 합의·확정 구분, 같은 시각, 실물 없는 원본, T33 | rev 2 P4가 `decision.confirmed`만 본다. P1 ①은 `startedAt < lockedAt`만 정의, P2는 `rawRef` 형식만 본다 | 수용 → W-015 · P1 · P2 · P5 ⑤ |
-| G7 | 0329 기준선 절차 | 깨끗한 worktree(`ff5c6b02`)에서 `git checkout 7db1c7ce -- app/src` → 추가 파일 48개 잔존, `git diff --quiet 7db1c7ce -- src` exit 1. `git restore --source=7db1c7ce --staged --worktree -- app/src` → exit 0 · 미추적 0 · `git write-tree --prefix=app/src/` = `9235fa7c…` = `git rev-parse 7db1c7ce:app/src` | 수용 → W-014 · H1-0 3 · P7 |
+| G7 | 0329 기준선 절차 | 깨끗한 worktree(`bec7042f`)에서 `git checkout 7db1c7ce -- app/src` → 추가 파일 48개 잔존, `git diff --quiet 7db1c7ce -- src` exit 1. `git restore --source=7db1c7ce --staged --worktree -- app/src` → exit 0 · 미추적 0 · `git write-tree --prefix=app/src/` = `9235fa7c…` = `git rev-parse 7db1c7ce:app/src` | 수용 → W-014 · H1-0 3 · P7 |
 | G8 | 0329 Windows 종료 코드 | `measure-stage-e.mjs:98` `verdict`에 `latencyGate.pass`가 들어가고 `:109` `selectionExitCode`(`check-transcript-selection.mjs:95-99`)가 exit 1 | 수용 → W-017 · AC10 · P8 |
 | G9 | 0328 기준선 도구 배치 | `git ls-tree -r --name-only c7d2adf2 -- app/scripts \| grep -c stage-d` → 0. `measure-stage-d.mjs:49` · `host-runner.mjs:12` · `shell-runner.mjs:29`가 HEAD `c7d2adf2`를 요구 | 수용 → W-014 · P6 S10 |
 | G10 | 출처 충돌·환경 부재 표본 | rev 2 P6 S8은 `provenanceConflict`를 만들지만 소비하지 않는다 | 수용 → P6 S8 · 판독기 P2 ④ |
@@ -63,7 +63,7 @@
 | K1 | 셀 목표와 실제 런타임·수집 성공 대조 | rev 3 P2 ④는 `MEASUREMENT_ENVIRONMENTS`(`linux-electron`·`win32-electron`) 안이면 통과 → Windows 실창 셀에 Linux 자료가 들어간다. Node 함수 측정의 런타임 값과 `env:false` 전달 칸이 없다 | 수용 → W-020 · P2 ④⑦ · P4 ③ · U25~U27 |
 | K2 | 원본 구간 실재 · T33 규칙 모순 | rev 3 P2 ③은 `range` 빈 값만 본다. P5 ⑤는 “셀 **또는** owners 행”인데 U17은 owners 행 누락을 `missing`으로 요구 — plan 내부 불일치 | 수용 → W-021 · P2 ③ · P5 ⑤ · U17 · U28 |
 | K3 | 입력·필터·결과 단위 | rev 3 `rule.unit` 하나뿐이고 대조 단계가 없다. 집계 표에 `bytes` 없음 | 수용 → W-022 · 집계 표 · P3 ⑮ · U29 |
-| K4 | 0327 대체 조회 오류 | `git log -1 --grep="Handoff: docs/handoff/0327" --grep="Status: implemented" --all-match c7d2adf2` → `3550306f`, 앱 diff 65파일. 실제 대응 `7ab3f912`는 `Status: partial`. 판정 구현 `a1d1b49c`·`b5101150`은 PR 이력 밖(`git merge-base --is-ancestor … eae9081b` 실패) | 수용 → H1 (a) 표에 대체 SHA 5개 명시, 조회 규칙 삭제 |
+| K4 | 0327 대체 조회 오류 | `git log -1 --grep="Handoff: docs/handoff/0327" --grep="Status: implemented" --all-match c7d2adf2` → `3550306f`, 앱 diff 65파일. 실제 대응 `7ab3f912`는 `Status: partial`. 판정 구현 `7ab3f912`·`df92cddd`은 PR 이력 밖(`git merge-base --is-ancestor … eae9081b` 실패) | 수용 → H1 (a) 표에 대체 SHA 5개 명시, 조회 규칙 삭제 |
 | K5 | 도구 사전 점검 ↔ 소유자 후속 실행 | rev 3 H1-0 3·4의 후속 실행은 HEAD(WU-M) 앱이라 `appSource.commit` = WU-M → 소유자 셀의 `pair.afterSha`(`7db1c7ce`·`eae9081b`)와 P4 ④에서 어긋난다 | 수용 → W-023 · `--app-source` · H1-0 3·4 용도 분리 |
 
 코멘트가 확인했다고 적은 항목(기준선 복원 diff 0·미추적 0·tree 일치, 입력 216개 해시 일치, 기존 0328 `--compare` exit 0, 예제 판정 정리, 합의·확정 분리, SHA 범위, 0329 Linux 전용 기준, T09 경계)은 바꾸지 않았다.
@@ -130,7 +130,7 @@ WU-M이 끝나면 테스터는 같은 명령으로 빌드·입력·측정 도구
 | W-004 | 목표 프로필(Windows 버전·CPU/GPU·RAM·디스플레이 Hz·배율·전원 모드)과 **한국어 IME·정밀 터치패드 사용 가능 여부**, 시나리오별 **지표·단위·집계·연산자·허용값·필수/기록 전용**을 판정 실측 전에 사용자가 확정한다. 구 빌드에 없던 동작은 이전 셀의 사유와 신 빌드의 기능·절대 기준을 미리 정한다. 0326 자체 50/160ms와 0329 기계 기준선 3,729ms는 해당 소유 행에서만 쓴다. | 0325 D-025 OPEN · PR #640 코멘트 §3. 서식은 §14 | ACTIVE (ΔV3 — 합의값 W-041) |
 | W-005 | 비교 단위는 같은 프로필·빌드 종류·하네스·입력·동작의 교차 실행 세 쌍이다. 기존 소유자 표본·집계 규칙이 다르면 해당 행은 그 규칙으로 읽는다. | 0325 D-042, 0326 D-063·D-090, 0327 D-025 | ACTIVE |
 | W-006 | 진단 경로는 로컬 계측 빌드로 한정한다. 설치본에서 production의 DevTools 차단·정상 preload와 저장 동작을 유지하고 진단 기능이 노출되지 않음을 따로 확인한다. | 앱 빌드·보안 계약, 0325 §19, 0326 §7-A “개발 메뉴 제외” | ACTIVE |
-| W-007 | 소유 유효 계약과 PASS 커밋을 아래로 고정하고 모든 절·INDEX가 이 표를 가리킨다: 0325 `V1 rev 4 + ΔV1 + ΔV2` @ `d8684684` · 0326 `V1 rev 7 + ΔV1 rev 2 + ΔV2 rev 5 + ΔV3`(실기 판정 D-109) @ `7c241d19` · 0327 `V1 rev 3 + ΔV1~ΔV8` @ `c7d2adf2`(원 브랜치 `d3033986`) · 0328 `V1 rev 5 + ΔV1` @ `7db1c7ce` · 0329 `V1 rev 5 + ΔV1~ΔV7` @ `eae9081b`(원 브랜치 `421d2393`). 0326 S8/T17·S9/T18은 W의 별도 관측 행이다. | PR #640 코멘트 §1 · F1 | ACTIVE |
+| W-007 | 소유 유효 계약과 PASS 커밋을 아래로 고정하고 모든 절·INDEX가 이 표를 가리킨다: 0325 `V1 rev 4 + ΔV1 + ΔV2` @ `d8684684` · 0326 `V1 rev 7 + ΔV1 rev 2 + ΔV2 rev 5 + ΔV3`(실기 판정 D-109) @ `7c241d19` · 0327 `V1 rev 3 + ΔV1~ΔV8` @ `c7d2adf2`(원 브랜치 `c7d2adf2`) · 0328 `V1 rev 5 + ΔV1` @ `7db1c7ce` · 0329 `V1 rev 5 + ΔV1~ΔV7` @ `eae9081b`(원 브랜치 `eae9081b`). 0326 S8/T17·S9/T18은 W의 별도 관측 행이다. | PR #640 코멘트 §1 · F1 | ACTIVE |
 | W-008 | 선택·복사는 **정상 복사**와 **선택 취소** 두 결과로 판정한다. 폐기한 J9·K12와 복사 전용 50ms 기준은 필수 셀에서 제외한다. 규칙 문장은 H4 W3 행. | 0326 D-102·D-109 ⑤ · 0327 ΔV1 적용표 · PR #640 코멘트 §2 | ACTIVE |
 | W-009 | 일반 열기의 주 측정 경로는 **제한 페이지 조회 → IPC 응답 → 창의 `HistoryPageReplySchema` 검증 → 상태 반영 → 첫 실제 본문 paint**다. 구 빌드의 조각 조립과 전체 archive가 필요한 실행 복구·분기는 별도 행이다. | PR #640 코멘트 §1 · F6 | SUPERSEDED → W-019 |
 | W-010 | 판독기는 `app/scripts/windows-verdict.mjs`·`windows-verdict.test.mjs`에 둔다 — `npm test`의 `node --test "scripts/*.test.mjs"`를 통해 `ci.yml` test 단계가 그대로 실행하므로 CI 파일을 바꾸지 않는다. V1의 handoff 폴더 위치를 대체한다. | 설계 판단(되돌리기 쉬움) · PR #640 코멘트 §3 “PR 자동 게이트로 운영할 경우 CI에 해당 명령을 연결” | ACTIVE |
@@ -286,15 +286,15 @@ VP-16의 좌표는 현 트리의 앱 소스가 `7db1c7ce`와 다르다는 사실
 | 재현 입력 | `rg -n 'function writeInputs' -A3 app/scripts/measure-ui-inputs.mjs` | `inputFiles()` + `visibleInputs()` + `git-50000/`(F5) + `git-200-files/`(F8). F6 `artifact-1mb.md` · F7 `generated-5mib.ts` · F9 4파일 · `work-5mb.json`. 이 환경은 node_modules가 없어 해시를 재지 않았다 → H1-0이 기록 |
 | J3/J8 | `rg -n "'J3'|J8" app/scripts/measure-ui-inputs.mjs` | 2 — `:825` index 1 산출물 · `:873` 앞삽입 1턴 / 기존 1·100턴. 0326 §19 J3·J8과 같다 |
 | stage-d 환경 스탬프 | `rg -n 'linux-electron|environment' app/scripts/measure-stage-d.mjs app/scripts/stage-d app/scripts/stage-d-host app/scripts/stage-d-shell -g '!*.test.*'` | 생산 5 · 소비 2줄(`measurement.mjs:63-64`). SHA 생산 3(`measure-stage-d.mjs:48` · `host-runner.mjs:11` · `shell-runner.mjs:28`). → §10 P6 |
-| stage-e 기준선 소스 | `rg -n "7db1c7ce|3d8e1d90|'show'" app/scripts/measure-stage-e.mjs` | 3 — `:14` 기준 앱 · `:28` src 대조 · `:48` `git show 3d8e1d90:…`. `3d8e1d90` PR 미도달, 같은 blob이 `4412276f`에 있음 → §10 P7 |
+| stage-e 기준선 소스 | `rg -n "7db1c7ce|eae811ce|'show'" app/scripts/measure-stage-e.mjs` | 3 — `:14` 기준 앱 · `:28` src 대조 · `:48` `git show eae811ce:…`. `eae811ce` PR 미도달, 같은 blob이 `4412276f`에 있음 → §10 P7 |
 | 일반 열기 경로 | `rg -n 'HistoryPageReplySchema|SessionLoadChunkSchema|assembleSession' app/src/renderer/src/shared/api/transport/session-load.ts` | 페이지 `:91-119`(현행 주 경로) · 조각 `:54`·`:63`(구 빌드·복구) → §12 |
 | T 분모 | `rg -c '^\| T[0-9]{2} \|' docs/handoff/0325-ui-responsiveness-followup/plan.md` | T01~T33. 0325 §6-D 단계분담과 함께 읽어 복수 소유(T01, T33 등)의 잔여를 가르지 않는다 |
 | CI 실행 | `.github/workflows/ci.yml:36-40`·`:83` | `fetch-depth: 0`(전체 이력) · test = `npm test`(vitest + `node --test "scripts/*.test.mjs"`) → W-010 |
-| 기준선 앱 소스 복원(rev 3) | `git worktree add --detach <w> ff5c6b02` → `git -C <w> checkout 7db1c7ce -- app/src` / `git -C <w> restore --source=7db1c7ce --staged --worktree -- app/src` → `git diff --quiet 7db1c7ce -- src` | checkout: 추가 파일 48 잔존 · exit 1 / restore: exit 0 · 미추적 0 · `git write-tree --prefix=app/src/` = `9235fa7c` → W-014 |
+| 기준선 앱 소스 복원(rev 3) | `git worktree add --detach <w> bec7042f` → `git -C <w> checkout 7db1c7ce -- app/src` / `git -C <w> restore --source=7db1c7ce --staged --worktree -- app/src` → `git diff --quiet 7db1c7ce -- src` | checkout: 추가 파일 48 잔존 · exit 1 / restore: exit 0 · 미추적 0 · `git write-tree --prefix=app/src/` = `9235fa7c` → W-014 |
 | 0328 기준 트리의 도구(rev 3) | `git ls-tree -r --name-only c7d2adf2 -- app/scripts \| grep -c stage-d` | 0 — 기준 트리에 도구가 없다 → W-014 |
 | node 테스트 범위(rev 3) | `grep -n '"test"' app/package.json` | `:14` `node --test scripts/*.test.mjs` — 하위 폴더 시험은 실행되지 않는다 → 새 시험은 `scripts/` 최상위 |
 | stage-e 실행 방식(rev 3) | `sed -n 106,113p app/scripts/measure-stage-e.mjs` | import 시 `measure()`를 실행한다 → 순수부는 별도 seam 파일 |
-| 재현 입력 고정 목록(rev 3) | §19 H1-0 1번 명령 2회(`ff5c6b02`) | 216줄 · 두 번 동일 → `evidence/inputs-sha256.txt` |
+| 재현 입력 고정 목록(rev 3) | §19 H1-0 1번 명령 2회(`bec7042f`) | 216줄 · 두 번 동일 → `evidence/inputs-sha256.txt` |
 | 후보 표 | INDEX `## 새 handoff 후보` | 0330 파일과 겹치는 행 없음. 0329 NX1~NX3는 유지 |
 
 ## 9. 구조와 책임 변화
@@ -371,8 +371,8 @@ VP-16의 좌표는 현 트리의 앱 소스가 `7db1c7ce`와 다르다는 사실
 
 **자리 검색 명령 · rev 3 출력.**
 - P6: `rg -n "linux-electron|win32-electron|environment|rev-parse|startsWith\('c7d2adf2'\)|'--porcelain'|stampProvenance|compatibleRun|appSourceIdentity|app-source|parseMeasureArgs" app/scripts/measure-stage-d.mjs app/scripts/stage-d app/scripts/stage-d-host app/scripts/stage-d-shell -g '!*.test.*'` → 17줄. 분류: S1 `:51` · S2 `:114` · S3 `:128` · S4 `electron-main.mjs:86` · S5 `probe.ts:281` · S7 `:48`·`host-runner.mjs:11`·`shell-runner.mjs:28` · S8 `measurement.mjs:61`·`:63`·`:64` · S9 `:188` · S10 `:49`·`host-runner.mjs:12`·`:15`·`shell-runner.mjs:29`. 제외 1: `measure-stage-d.mjs:4`(import — 값 운반 없음). S6(`:174-178`)과 `host-runner.mjs:21`은 술어 밖이지만 path edge라 목록에 넣었다.
-- P7·P8: `rg -n "7db1c7ce|3d8e1d90|4412276f|'show'|'--quiet'|ls-files|resolveElectron|latencyGate|verdict|exitCode|app-source|parseMeasureArgs" app/scripts/measure-stage-e.mjs app/scripts/stage-e -g '!*.test.*'` → 13줄(rev 3 본문의 “15줄”은 오기 — rev 4 재계수). 분류: E0 `:14`·`:28`·`:30` · E4 `:48` · E5 `:22`·`:24` · V1 `:71` · V3 `:87`·`:97` · V4 `:98` · V5 `:109`·`:112`. 제외 1: `:7`(import).
-- 구현 뒤 같은 명령을 다시 돌려 리터럴 `linux-electron`이 `MEASUREMENT_ENVIRONMENTS` 한 곳(테스트 fixture 제외)에만, `3d8e1d90`이 0곳에 남는지 확인한다.
+- P7·P8: `rg -n "7db1c7ce|eae811ce|4412276f|'show'|'--quiet'|ls-files|resolveElectron|latencyGate|verdict|exitCode|app-source|parseMeasureArgs" app/scripts/measure-stage-e.mjs app/scripts/stage-e -g '!*.test.*'` → 13줄(rev 3 본문의 “15줄”은 오기 — rev 4 재계수). 분류: E0 `:14`·`:28`·`:30` · E4 `:48` · E5 `:22`·`:24` · V1 `:71` · V3 `:87`·`:97` · V4 `:98` · V5 `:109`·`:112`. 제외 1: `:7`(import).
+- 구현 뒤 같은 명령을 다시 돌려 리터럴 `linux-electron`이 `MEASUREMENT_ENVIRONMENTS` 한 곳(테스트 fixture 제외)에만, `eae811ce`이 0곳에 남는지 확인한다.
 
 ### 10-C. 선택 적대 증거 · 선언 경계
 
@@ -465,7 +465,7 @@ VP-16의 좌표는 현 트리의 앱 소스가 `7db1c7ce`와 다르다는 사실
 
 | # | 명령 | 기대 · 기록 |
 |---|---|---|
-| 1 | `node scripts/measure-ui-inputs.mjs --write-inputs <dir>` → `(cd <dir> && find . -type f -not -path '*/.git/*' \| LC_ALL=C sort \| sed 's\|^\./\|\|' \| xargs sha256sum) > inputs.sha256` → `cmp inputs.sha256 ../docs/handoff/0330-windows-responsiveness-verdict/evidence/inputs-sha256.txt` | 216줄(F8 `git-200-files/` 200 + 나머지 16, F5 `git-50000/generated.ts` 포함 · `.git/` 내부 제외)이 고정 목록과 같다. 고정 목록은 rev 3 설계 턴에 `ff5c6b02` 도구로 두 번 생성해 같음을 확인한 값이다(목록 파일 SHA-256 `07b4cfc85c5e522b11c5de73611bceaba2665b12e4bf6e50e8e6e5c8488631aa`). |
+| 1 | `node scripts/measure-ui-inputs.mjs --write-inputs <dir>` → `(cd <dir> && find . -type f -not -path '*/.git/*' \| LC_ALL=C sort \| sed 's\|^\./\|\|' \| xargs sha256sum) > inputs.sha256` → `cmp inputs.sha256 ../docs/handoff/0330-windows-responsiveness-verdict/evidence/inputs-sha256.txt` | 216줄(F8 `git-200-files/` 200 + 나머지 16, F5 `git-50000/generated.ts` 포함 · `.git/` 내부 제외)이 고정 목록과 같다. 고정 목록은 rev 3 설계 턴에 `bec7042f` 도구로 두 번 생성해 같음을 확인한 값이다(목록 파일 SHA-256 `07b4cfc85c5e522b11c5de73611bceaba2665b12e4bf6e50e8e6e5c8488631aa`). |
 | 2 | `npx electron-vite build && rg -c "__ooDev" out/renderer` / `VITE_OO_DIAGNOSTIC=1 npx electron-vite build && rg -c "__ooDev" out/renderer` | 0 / ≥ 1(W-006) |
 | 3 | stage-e — 용도 셋을 나눈다(W-023). (i) **도구 사전 점검**: worktree `<p>`(WU-M 커밋 그대로)에서 `xvfb-run -a node scripts/measure-stage-e.mjs --old-db small` · `… long` (ii) **소유자 기준**: `<m>`에서 `git -C <m> restore --source=7db1c7cefcdd3ef6d7f44cadbb9e6dc10fde76e6 --staged --worktree -- app/src` → `… --baseline --old-db small` · `long` (iii) **소유자 후속**: `<f>`에서 `restore --source=eae9081b5536232da98ab918ed9f0c1b525660f6 …` → `… --app-source eae9081b5536232da98ab918ed9f0c1b525660f6 --old-db small` · `long`. (ii)·(iii) 전에 `git -C <w>/app diff --quiet <SHA> -- src`(exit 0)·`ls-files --others --exclude-standard -- src`(0줄) | (i) `tool` = `appSource.commit` = WU-M — 도구 점검 전용이며 소유자 셀에 쓰지 않는다. (ii) `tool` = WU-M · `appSource.commit` = `7db1c7ce…` · tree `9235fa7cb7ea2506abd5a6b38bda665ded21882b`. (iii) `tool` = WU-M · `appSource.commit` = `eae9081b…` · tree `6d2962222fe8c1629a937c1b10cabd5839bc1a07`. (ii)·(iii)의 `appSource.commit`이 0329 셀의 `pair.beforeSha`·`afterSha`와 같다. 모두 `environment: linux-electron`. Electron 부재면 exit 3 → `환경 없음`(통과로 세지 않음) |
 | 4 | stage-d — 같은 셋. (i) `<p>`에서 `--host` · `--geometry` (ii) `<d>`에서 `restore --source=c7d2adf2ddb548a2ce897cfc4f19173a2879b77f …` → `--host --baseline` (iii) `<g>`에서 `restore --source=7db1c7cefcdd3ef6d7f44cadbb9e6dc10fde76e6 …` → `--host --app-source 7db1c7cefcdd3ef6d7f44cadbb9e6dc10fde76e6`. 그다음 `--compare <(ii) 출력> <(iii) 출력>` · `--compare ../docs/handoff/0328-composer-panels-lists-shell/evidence/r1.2-host-baseline.json ../docs/handoff/0328-composer-panels-lists-shell/evidence/r1.2-host-applied.json` | (i) 도구 점검 전용. (ii) `appSource.commit` = `c7d2adf2…` · tree `cd989a2f9b8c2689fcb467d3fa2e655d66228cc5`. (iii) `appSource.commit` = `7db1c7ce…` · tree `9235fa7c…`. (ii)·(iii)이 0328 셀의 짝과 같다. 두 `--compare` 모두 exit 0. `--host`가 egress로 막히면 서명과 함께 기록(0328 verify:61 선례) |
@@ -479,11 +479,11 @@ VP-16의 좌표는 현 트리의 앱 소스가 `7db1c7ce`와 다르다는 사실
 
 | 소유 | (a) 판정 구현 커밋(소유 verify 메타 · 원 브랜치) | PR 이력의 대체 SHA — **이 값을 쓴다** | (a) 확인 `git diff --quiet <대체> <빌드> -- app` |
 |---|---|---|---|
-| 0325 | `3867427`(verify 3 — r3 · 가져온 ref에 없음) | `a2ad3a5397bc6479edf9c0914bce6bb121cd7fea` | ↔ `d8684684` exit 0 · `app` tree 같음 |
-| 0326 | `7244c0c`(verify 7 — r7 · 없음) | `98ec1b1d06ca780d2d0013e2e0c119b44950a88d` | ↔ `7c241d19` exit 0 · tree 같음 |
-| 0327 | `a1d1b49c`(verify 5 — r5 · `origin/ccr-4767226e-xqwgpk`에만) | `7ab3f9125a92315c5d4c08511b2127483f259996`(trailer `Status: partial`) | ↔ `c7d2adf2` exit 0 · tree 같음 |
-| 0328 | `dc6f69a`(verify 2 — r2 · 없음) | `498cc3d356dd9ea683a5ac80be7618c5942de448` | ↔ `7db1c7ce` exit 0 · tree 같음 |
-| 0329 | `b5101150`(verify 5 — r5 · `origin/ccr-ca3d795a-2t0cmj`에만) | `df92cddd0662fe6e76d337a52c0377623c3c563b` | ↔ `eae9081b` exit 0 · tree 같음 |
+| 0325 | `a2ad3a5`(verify 3 — r3 · 가져온 ref에 없음) | `a2ad3a5397bc6479edf9c0914bce6bb121cd7fea` | ↔ `d8684684` exit 0 · `app` tree 같음 |
+| 0326 | `98ec1b1`(verify 7 — r7 · 없음) | `98ec1b1d06ca780d2d0013e2e0c119b44950a88d` | ↔ `7c241d19` exit 0 · tree 같음 |
+| 0327 | `7ab3f912`(verify 5 — r5 · `origin/ccr-4767226e-xqwgpk`에만) | `7ab3f9125a92315c5d4c08511b2127483f259996`(trailer `Status: partial`) | ↔ `c7d2adf2` exit 0 · tree 같음 |
+| 0328 | `498cc3d`(verify 2 — r2 · 없음) | `498cc3d356dd9ea683a5ac80be7618c5942de448` | ↔ `7db1c7ce` exit 0 · tree 같음 |
+| 0329 | `df92cddd`(verify 5 — r5 · `origin/ccr-ca3d795a-2t0cmj`에만) | `df92cddd0662fe6e76d337a52c0377623c3c563b` | ↔ `eae9081b` exit 0 · tree 같음 |
 
 대체 SHA는 rev 4 설계 턴에 고정한 값이며 trailer 조회로 다시 고르지 않는다 — `Status: implemented` 조회는 0327에서 `3550306f`(앱 diff 65파일)를 고른다(K4). 원 브랜치 ref가 있는 체크아웃은 판정 구현 커밋으로도 같은 diff 0을 확인할 수 있다(0327·0329 — rev 3 턴 실행).
 
@@ -709,7 +709,7 @@ Windows 디스플레이 설정에서 모니터·해상도·Hz·배율, 한국어
 | 대상 | 검색 · 관측 | N · 의미 |
 |---|---|---|
 | 기존 DB 합성 | `app/scripts/stage-e/host.ts:16-56` — 마이그레이션 `< 0037`을 적용한 DB에 `sessions`·`native_history_snapshots`·`native_history_messages`를 raw SQL로 쓴다. backend `claude` 한 종류 | 세 하네스·대상 ID·63턴 검색어가 없다. 재사용할 수 있는 것은 표 구조와 마이그레이션 적용 방식 |
-| 빌드별 마지막 마이그레이션 | `git ls-tree` — `ee8ac817`·`d8684684` `0035_scheduled_tasks` · `7db1c7ce` `0036_message_key` · `515ff58d` `0039_history_fork_prefix` | 시드 스키마는 가장 오래된 빌드(≤0035)에 맞춘다. 뒤 빌드는 부팅 시 앞으로 마이그레이션한다(0329 구 DB 경로) |
+| 빌드별 마지막 마이그레이션 | `git ls-tree` — `ee8ac817`·`d8684684` `0035_scheduled_tasks` · `7db1c7ce` `0036_message_key` · `5b6796c7` `0039_history_fork_prefix` | 시드 스키마는 가장 오래된 빌드(≤0035)에 맞춘다. 뒤 빌드는 부팅 시 앞으로 마이그레이션한다(0329 구 DB 경로) |
 | 하네스 식별 | `migrations/0001`(`backend TEXT NOT NULL`) · `0022`·이름 바꿈 뒤 `agent_kind IN ('code','work')` | Claude Code = `claude`/`code` · Claude Work = `claude`/`work` · OpenCode = `opencode`/`code` |
 | 표시 메시지 ID | `src/shared/message-id.ts:38` `nativeOnlyMessageId(id) = 'n:' + encodeURIComponent(id)` · `native-projection.ts:50`(로컬 행 없는 원본 메시지) | 시드는 로컬 행을 쓰지 않으므로 대상 `messageId`는 이 규칙으로 정해진다 |
 | 열기 경로 | `features/history/reader.ts:38-95` `readHistorySource` — 저장 snapshot을 투영한다. 원본 갱신은 에이전트 호스트 훅(`session-load.ts` `refreshHistory`) | DB만으로 첫 본문이 그려진다. 원본 파일이 없으면 갱신 결과만 다르다(선언 경계) |
@@ -803,7 +803,7 @@ Windows 디스플레이 설정에서 모니터·해상도·Hz·배율, 한국어
 
 ## 24. ΔV5 — 측정값 추출기 · 측정 프로필 · 파일럿 (사용자 결정)
 
-**판정: READY.** H1 잠금(`61fe6398`) 뒤 1단계 429회를 사람이 trace에서 수치를 옮겨 manifest·관측을 쓰면 원본 대조(W-015)·H5가 오류를 낸다. 사용자가 추출기(W-046)·진단 빌드 측정 프로필(W-047)·1슬롯 파일럿(W-048)·에이전트 앱 실행(W-049)을 모두 허용했다(“모두 허용”). 분모(`lock/plan.json`)·판정 규칙·판독기는 바뀌지 않는다 — 잠금은 유지된다.
+**판정: READY.** H1 잠금(`6d53a7f9`) 뒤 1단계 429회를 사람이 trace에서 수치를 옮겨 manifest·관측을 쓰면 원본 대조(W-015)·H5가 오류를 낸다. 사용자가 추출기(W-046)·진단 빌드 측정 프로필(W-047)·1슬롯 파일럿(W-048)·에이전트 앱 실행(W-049)을 모두 허용했다(“모두 허용”). 분모(`lock/plan.json`)·판정 규칙·판독기는 바뀌지 않는다 — 잠금은 유지된다.
 
 ### 24-A. 조사
 
@@ -820,7 +820,7 @@ Windows 디스플레이 설정에서 모니터·해상도·Hz·배율, 한국어
 |---|---|---|---|
 | W-046 (ΔV5) | **추출기** `app/scripts/windows-observe.mjs`(측정 전용). 잠긴 plan · 측정자 실행표(TSV) · 원본 폴더를 읽어 판독기 입력 `manifest.json`·`observations.jsonl`을 쓴다. trace 유도 지표는 §24-D 표만, 측정자 확인 값은 실행표 `checks` 칸만에서 만들고, 그 밖 지표는 관측을 만들지 않는다(fail-closed — 판독기가 `missing`으로 보인다) | 사용자 “모두 허용”(추천 ①) | ACTIVE |
 | W-047 (ΔV5) | **측정 프로필.** 진단 diff에 `OO_MEASURE_USER_DATA`가 있으면 `app.setPath('userData', 그 값)`을 더한다(진단 빌드만 — 설치본 무변경). 프로필은 `seed`(S-E — `C:\orca-W\profiles\seed`) · `real-copy`(실제 프로필 사본) · `fixture`(빈 폴더) 셋이고 실행마다 템플릿에서 복원한다. 실제 `%APPDATA%\orcinus-orca`는 읽기(사본)만 한다 | 사용자 “모두 허용”(추천 ②) | ACTIVE |
-| W-048 (ΔV5) | **파일럿.** 1단계 대량 실측 전에 W1 · `515ff58d` · claude-code · `history-1` · 반복 1을 저장 → 추출 → 판독기로 한 번 끝까지 돌린다. 파일럿 run도 `lockedAt` 뒤라 정식 표본이다 | 사용자 “모두 허용”(추천 ③) | ACTIVE |
+| W-048 (ΔV5) | **파일럿.** 1단계 대량 실측 전에 W1 · `5b6796c7` · claude-code · `history-1` · 반복 1을 저장 → 추출 → 판독기로 한 번 끝까지 돌린다. 파일럿 run도 `lockedAt` 뒤라 정식 표본이다 | 사용자 “모두 허용”(추천 ③) | ACTIVE |
 | W-049 (ΔV5) | 에이전트가 진단·설치 빌드를 실행·종료하고 사전 실행(H1 ③④)·프로필 준비·로그 수집을 한다. IME·터치패드·드래그·실제 전송은 사람이 한다 | 사용자 “모두 허용”(추천 ④) | ACTIVE |
 
 ### 24-C. Delta V
@@ -855,7 +855,7 @@ Windows 디스플레이 설정에서 모니터·해상도·Hz·배율, 한국어
 
 ## 25. ΔV6 — 파일럿 사전 실측의 trace 형식 정정 (현재 결함)
 
-**판정: READY.** W-048 파일럿 준비 중 진단 빌드 `515ff58d`에서 CDP로 실제 trace 2개(`C:\orca-W\pilot\raw\probe.json`·`probe2.json`)를 기록했다. §24-D 규칙 셋이 실제 형식과 어긋난다 — 출처는 현재 결함(실제 입력으로 재현)이다. §24-B 선언 경계 “DevTools 내보내기 형식이 실제로 다르면 … 새 ΔV”에 따른다.
+**판정: READY.** W-048 파일럿 준비 중 진단 빌드 `5b6796c7`에서 CDP로 실제 trace 2개(`C:\orca-W\pilot\raw\probe.json`·`probe2.json`)를 기록했다. §24-D 규칙 셋이 실제 형식과 어긋난다 — 출처는 현재 결함(실제 입력으로 재현)이다. §24-B 선언 경계 “DevTools 내보내기 형식이 실제로 다르면 … 새 ΔV”에 따른다.
 
 | 관측(probe2 — 26만 이벤트) | 어긋난 규칙 | 영향 |
 |---|---|---|
@@ -889,7 +889,7 @@ Windows 디스플레이 설정에서 모니터·해상도·Hz·배율, 한국어
 
 ## 26. WU-W 진행 경과 — 중간 결과 (2026-11-27 · 사용자 지시로 중지)
 
-**판정: 진행 중 · 전체 판정 보류.** H1 잠금(`61fe6398`, `lockedAt 2026-11-26T11:11:41.678Z`) 뒤 1단계(W-042) 429 run 중 **130 run을 기록**했다(유효 128 — W1 2 run 재실행 필요). 입력은 W-053(CDP 합성 입력)이다. 원본 trace는 저장소 밖 `C:\orca-W\phase1\raw`(약 6GB)이고 SHA-256·실행표·관측은 [`evidence/wu-w/phase1/`](evidence/wu-w/phase1/README.md)에 있다.
+**판정: 진행 중 · 전체 판정 보류.** H1 잠금(`6d53a7f9`, `lockedAt 2026-11-26T11:11:41.678Z`) 뒤 1단계(W-042) 429 run 중 **130 run을 기록**했다(유효 128 — W1 2 run 재실행 필요). 입력은 W-053(CDP 합성 입력)이다. 원본 trace는 저장소 밖 `C:\orca-W\phase1\raw`(약 6GB)이고 SHA-256·실행표·관측은 [`evidence/wu-w/phase1/`](evidence/wu-w/phase1/README.md)에 있다.
 
 ### 26-A. 시나리오별 상태
 
@@ -935,7 +935,51 @@ Windows 디스플레이 설정에서 모니터·해상도·Hz·배율, 한국어
 
 1단계 301 run(W1 재실행 2 · W2′/W2″ OpenCode 18 · W3′ 32 · W3 72 · W4 18 · W4′ 6 · 0326 S1~S9 153) → 1단계 결과표(H6) → verify 5(ΔV3~ΔV7) → 사용자 최종 확정(W-001) → 2단계(0325 AC19 · 0327 · 0328 · 0329 · Node 107행).
 
+## 27. ΔV8 — verify 5 D11 처리 · 추출기 셀 연결 분기 채택 (PLAN_GAP 정정)
+
+**판정: READY.** [verify 5](verify.md)의 확장 후보 D11(창 안 — ΔV5 노드)을 둘로 가른다. 실제 1단계 run이 지나는 셀 연결 분기는 채택하고, trace 형식 변형은 선언 경계로 둔다. 이행 결함 D6~D10은 기존 §24-D 칸 그대로 구현자가 입력을 더해 닫는다 — 규칙 변경 없음. 분모·판독기·잠금 무변경.
+
+### 27-A. 조사
+
+| 대상 | 관측 | 의미 |
+|---|---|---|
+| 잠긴 plan의 셀 side | `lock/plan.json` 836셀 — `pair`·`after` 두 값 | 1단계 run은 `before`·`after` 행으로 `pair` 셀에 붙는다. side 대응 분기가 판정 경로다 |
+| ratio 셀 | 6셀 · `wheel-dropped-frames`/`wheel-presented-frames` | `observe()`가 분자·분모 두 관측을 내야 판독기가 비를 계산한다 |
+| 1단계 원본 | §26-C: 큰 trace가 `Invalid string length`로 저장에 실패한 run이 있었다 · 실행표에는 시나리오별로 다른 셀이 섞인다 | 원본 없음·맞는 셀 없음 분기는 실제로 생길 수 있는 입력이다 |
+| trace 형식 | 1단계 `raw/*.json` 130개 모두 `{"traceEvents"`로 시작(앞 20바이트 검사) · 실제 발췌 `probe-min.json`이 메타·프레임·표식 형식을 고정 | 배열 형식 등 변형은 실제 입력에서 나오지 않았다 |
+
+### 27-B. 결정
+
+| ID | 결정 | 출처 | 상태 |
+|---|---|---|---|
+| W-054 (ΔV8) | **E9 셀 연결 — 채택.** ① `pair` 셀은 `before`·`after` 행 모두에, `after` 셀은 `after` 행에만 붙는다 ② 맞는 셀이 없는 행은 run·관측 0 ③ trace 파일을 못 읽으면 run은 남기고(`runRef.sha256 = ''`) trace 지표는 미생성 ④ `builds`에 sha가 없으면 `binarySha256`·`diffSha256` = `''` ⑤ ratio 셀은 분자·분모 지표를 각각 낸다 ⑥ 같은 run·지표·구간은 관측 1개 ⑦ `EventTiming` 지표의 구간 끝 = 끝 이벤트 ts | verify 5 D11 · 실제 셀·실행표(27-A) | ACTIVE |
+| W-055 (ΔV8) | **trace 형식 변형 — 선언 경계.** 배열 형식·빈 trace, `ph`·이름 메타 변형, `dur`·`frameSeqId` 없음, 같은 seq의 첫 ts, `id2` 키·pid 키, `ph` 없는 끝, 쓴 이벤트 0일 때 구간 대체는 실제 형식(`probe-min.json`·1단계 130개)에 없다. 형식이 달라지면 §24-B 선언 경계(“DevTools 내보내기 형식이 실제로 다르면 … 새 ΔV”)를 따른다 | verify 5 D11 | ACTIVE |
+
+### 27-C. Delta V
+
+| 노드 · pair | provenance | requiredness | 변경 |
+|---|---|---|---|
+| MD-07 ↔ UT-07 / VP-23 | CHANGED(ΔV8) | REQUIRED | E9 ①~⑦ 입력 + D6~D10 입력(기존 칸) |
+| AR-06 ↔ IT-06 / VP-24 | INHERITED | REGRESSION | 같은 시험 + E6 확인 값이 CLI 출력 → 판독기까지 가는 행 1 |
+| SD-03 ↔ ST-03 / VP-25 | INHERITED | NOT_REQUIRED | 무변경(verify 5 PASS) |
+
+| 자리 | 규칙 칸 | 입력 칸(UT-07) |
+|---|---|---|
+| E9 ① | `pair` 셀 ↔ `before`·`after` · `after` 셀 ↔ `after`만 | `before` 행 → `pair` 셀만 · `after` 행 → 두 셀 |
+| E9 ② | 맞는 셀 없음 → 건너뜀 | 다른 시나리오 행 1 → run 0 |
+| E9 ③ | 원본 없음 → run 유지·trace 지표 0 | `readRaw` null → run 1·`sha256 ''`·trace 관측 0 |
+| E9 ④ | builds 없음 → `''` | sha 없는 builds → 두 값 `''` |
+| E9 ⑤ | ratio → 분자·분모 | W-0330 ratio 셀 → 두 관측 |
+| E9 ⑥ | 같은 키 1개 | 같은 지표·구간 셀 둘 → 관측 1 |
+| E9 ⑦ | 타이밍 구간 끝 = 끝 이벤트 ts | keydown b 100·e 300 → 구간 100–300 |
+
+**선택 적대 증거(ΔV8).** A-E9① side 대응을 `[c.side]`로 · A-E9⑤ ratio를 `[c.metric]`로 · A-E9⑥ 중복 가드 제거.
+
+**운영 gate(ΔV8 구현 턴).** §24 운영 gate와 같다 — `node --test scripts/windows-observe.test.mjs` + 가드·lint·typecheck. 앱 소스 변경이 없으면 vitest·build는 실행 집합 대조만 한다.
+
 ## READY self-review
+
+- **ΔV8(verify 5 PLAN_GAP D11)**: W-054(셀 연결 E9 ①~⑦ 채택)·W-055(trace 형식 변형 경계). CHANGED MD-07 REQUIRED(VP-23), VP-24 REGRESSION. E9 분기마다 입력 칸. `ACTIVE 결정 ↔ AC` 대조: W-054 ↔ AC5(원자료 재계산 — 셀 연결이 틀리면 관측이 다른 셀로 간다) 충돌 0.
 
 - **ΔV7(사용자 결정)**: W-053 — 입력 방식만 정한다. 분모·규칙·V 무변경(선언 경계: IME 조합·실제 터치패드 하드웨어 경로는 이 표본으로 관측하지 않는다).
 - **ΔV6(현재 결함 — 파일럿 사전 실측)**: W-050~W-052가 §24-D E1·E3를 대체(SUPERSEDED)하고 W-047 diff를 보완. CHANGED MD-07 REQUIRED(VP-23), VP-24·25 REGRESSION. E1′·E3′ 분기마다 입력 칸. `ACTIVE 결정 ↔ AC` 대조: W-050·051 ↔ AC5(원자료에서 재계산 가능한 지표) 충돌 0.
@@ -955,7 +999,7 @@ Windows 디스플레이 설정에서 모니터·해상도·Hz·배율, 한국어
 - §10: 규칙 칸 분기마다 입력 칸 입력이 있다 — P1 5/5 · P2 10/10 · P3 17/17 · P4 9/9 · P5 8/8(①~⑦, ⑥ a·b) · C 4/4 · P6 S1~S11 · P7 E0~E7 · P8 V1~V5 · P9 M1~M7 · P10 R1~R3. 판독기는 모르는 형태 fail-closed. 자리 검색 명령과 rev 3 출력(P6 17줄 · P7·P8 13줄, 제외 각 1 — rev 4 술어 추가 뒤에도 같음)은 §10-B 끝. P9는 신규 파일이라 0줄, P10은 `rg -n 'data-behavior="virtualizable"' app/src/renderer/src -g '*.tsx' -g '!*.test.*'` → 2줄(R1·R2). WU-M verify가 닫는 시험은 `windows-verdict.test.mjs`·`measure-stage-d.test.mjs`·`measure-stage-e.test.mjs`·`diagnostic-overlay.test.mjs`와 P10 renderer vitest 1파일이다.
 - 예제 정합: 실패 예제는 확정 전후 모두 `불합격`·exit 1, 충족 예제만 확정으로 exit 0이 된다 — P4 ⑤·⑧과 C4가 같은 문장을 쓴다(G1 해소).
 - 인용 실측(rev 3 턴): `checkout` vs `restore` 재현(48 · exit 1 / exit 0 · tree `9235fa7c`), `c7d2adf2`의 stage-d 도구 0개, 판정 구현 ↔ 빌드 앱 diff 5/5 exit 0, 기존 Linux 증거 `--compare` exit 0, 입력 216줄 두 번 생성 동일, `node --test` glob이 `scripts/*.test.mjs` 최상위만 읽음(`package.json:14`), `measure-stage-e.mjs`가 import 시 측정을 실행(`:106-113`).
-- 인용 실측(rev 4 턴): 0327 trailer 조회 `3550306f`·앱 diff 65 / `7ab3f912` `Status: partial`, 대체 SHA 5개 ↔ 빌드 `app` tree 5/5 같음, `a1d1b49c`·`b5101150` PR 이력 밖, `app/src` tree `c7d2adf2`=`cd989a2f`·`7db1c7ce`=`9235fa7c`·`eae9081b`=`6d296222`.
+- 인용 실측(rev 4 턴): 0327 trailer 조회 `3550306f`·앱 diff 65 / `7ab3f912` `Status: partial`, 대체 SHA 5개 ↔ 빌드 `app` tree 5/5 같음, `7ab3f912`·`df92cddd` PR 이력 밖, `app/src` tree `c7d2adf2`=`cd989a2f`·`7db1c7ce`=`9235fa7c`·`eae9081b`=`6d296222`.
 - 인용 실측(rev 5 턴): `measure-ui-inputs.mjs:914-916` 출력 형식(`Node <버전> · <platform>/<arch>` + 표, `env` 없음), renderer `performance.mark|measure` 1건(`TranscriptViewport.tsx:671`), `data-message-id` 보유 파일 0325 0 · 0326~0329 3, `data-history-highlight` 0329만 3, 대상 술어 `stage-e/probe.tsx:121-131`.
 - 인용 실측(rev 6 턴): `measureCase`·`formatCell`(`measure-ui-inputs.mjs:202-222`)의 세 출력 형태, `boot.sequence.completed` 필드(`boot-report.ts:64-69` — 플랫폼 없음), 본문 확인 술어 `stage-e/probe.tsx:125-129`.
 - 인용 실측(rev 7 턴): 세션마다 같은 `native-<j>`·본문(`stage-e/host.ts:42-54`), `data-session-id` 사이드바 3곳만, `remountTranscriptBySession` 정책 의존(`ChatTile.tsx:147`), `messages`·`sessionId` 같은 슬롯(`chatStore.ts:3119-3121`·`ChatTile.tsx:58`·`:62`), transcript 경로 `useDeferredValue`·`startTransition` 0건, 스크롤 루트 2곳(`Timeline.tsx:121` ×2).
@@ -1434,7 +1478,7 @@ W-039·W-040의 구현은 §21-C와 일치한다. 별도 캐시·비동기 처�
 
 | # | 발견 | 관측 | 처리 |
 |---|---|---|---|
-| K6 | 실제 trace 형식이 §24-D와 달랐다(`frame_reporter` 키 · 한 seq 보고자 둘 · DevTools 렌더러가 주 스레드로 뽑힘 · 프로세스 이름표 없음) | `probe2.json`·`probe3.json`(진단 `515ff58d`) | PLAN_GAP → ΔV6 rev 2로 설계 정정 뒤 구현 |
+| K6 | 실제 trace 형식이 §24-D와 달랐다(`frame_reporter` 키 · 한 seq 보고자 둘 · DevTools 렌더러가 주 스레드로 뽑힘 · 프로세스 이름표 없음) | `probe2.json`·`probe3.json`(진단 `5b6796c7`) | PLAN_GAP → ΔV6 rev 2로 설계 정정 뒤 구현 |
 | K7 | 시험 fixture의 원본 경로 메타데이터가 제품 이름 가드에 걸렸다 | `check-product-naming` 위반 1 | 선조치 — 설명 문구로 교체, OK 2,809파일 |
 | K8 | `mutate.py`가 Windows에서 여러 줄 앵커를 CRLF로 놓치고, 비ASCII 출력에서 cp949 인코딩 오류로 멈춘다 | SKIP·`UnicodeEncodeError` | 우회 — LF 복원 · `PYTHONIOENCODING=utf-8` |
 
@@ -1444,7 +1488,7 @@ W-039·W-040의 구현은 §21-C와 일치한다. 별도 캐시·비동기 처�
 |---|---|
 | 변경 파일 | 신규 `app/scripts/windows-observe.mjs` · `windows-observe.test.mjs` · `windows-observe/fixtures/probe-min.json` · `evidence/wu-w/cdp.mjs` · `evidence/wu-w/diag-build.mjs` |
 | 관측한 게이트 산출 | 마지막 수정(K7) 앞 트리에서 가드 4 exit 0 · lint 오류 0·경고 12 · typecheck 0 · vitest 1,152파일 실패 0 · `node --test` 1,169 통과·5 실패(Node 22.15 `.ts` — r4와 이름 차집합 ∅) · build·smoke 2 exit 0. K7 뒤 `check-product-naming` OK · 추출기 9/9 재실행 |
-| 진단 빌드 v3 | diff SHA-256 `d8684684`·`7c241d19` = `d1d61e66…`, `515ff58d` = `b66ed092…` · exe SHA-256 `5b157ac5…`·`81327dd6…`·`8eee1b46…`(`C:\orca-W\run1\diag-log.txt`) |
+| 진단 빌드 v3 | diff SHA-256 `d8684684`·`7c241d19` = `d1d61e66…`, `5b6796c7` = `b66ed092…` · exe SHA-256 `5b157ac5…`·`81327dd6…`·`8eee1b46…`(`C:\orca-W\run1\diag-log.txt`) |
 | V-pair 자기확인 | SELF_PASS 2 · SELF_BLOCKED 1(VP-25 v3 재확인) |
 | 합계 검산 | pair ✅ 2 · ⚠️ 1 · ❌ 0 = 총 3 |
 | 대상 커밋 | (r5 구현 — 좌표는 INDEX) |
@@ -1454,6 +1498,52 @@ W-039·W-040의 구현은 §21-C와 일치한다. 별도 캐시·비동기 처�
 - 계약 fixture를 합성 이벤트로만 만들면 실제 형식 차이(K6)를 못 본다 — 실제 발췌 fixture를 넣은 뒤에야 잠겼다.
 - `mutate.py` Windows 결함 두 번째(K8) — verify 4의 리뷰 권고와 같은 축.
 - 라벨 r5.
+
+## [구현자 기입] 설계 리뷰 (r6 — ΔV8)
+
+- **동의.** D6~D10은 기존 §24-D 칸의 입력만 더하고, E9 ①~⑦(W-054)은 셀 연결 입력으로 잠근다. 추출기 코드 변경 0 — 동작은 이미 칸대로였고 잠금만 비어 있었다.
+
+## [구현자 기입] 강제 지점 전수 (§10 대조 · r6)
+
+| pair | §10이 적은 지점 | 닫은 수 | 좌표 | 남긴 곳 |
+|---|---|---|---|---|
+| VP-23 MD-07↔UT-07 | E1′·E2·E3′·E4·E5·E6·E7·E8 + E9 ①~⑦ | 15/15 | `windows-observe.test.mjs` 신규 6건 — `E6 checks become observations through observe()…(D6)` · `metrics that are neither traced nor checked…(D8)` · `rows missing startedAt…(D7)` · `rule subjects…(D9)` · `trace ranges cover the events…(D10 · E9 ⑦)` · `E9 cell linking…` | 0 |
+| VP-24 AR-06↔IT-06 | 추출기 CLI → 판독기 CLI(+E6) | 1/1 | `observe output passes the verdict reader (AR-06)` — W2 확인 값 행 3개 → `reading-offset` 셀 n 3·`missing` 아님 | 0 |
+
+## [구현자 기입] 이번 라운드 수정의 잠금 (r6)
+
+| ID | 자리 | 결과 |
+|---|---|---|
+| verify 5 이행 18(D6~D10) | `277-if1`·`250-spread1`·`252-if1`·`E6-line`·`192-or3/4/5`·`E7-skip`·`E7-env`·`262-if2/and3/and4`·`29-and1`·`42-and1`·`47-and2`·`135-and2`·`59-or2`·`E4-pd`·`264-nullish1` | 잡음 18/18 |
+| E9 채택(ΔV8) | `196-and1/ternary2/ternary3`(①) · `209-if1`(②) · `221-ternary2`(③) · `227/228-nullish3`(④) · `256-ternary2`·`E7-ratio`(⑤ · A-E9⑤) · `259-if1`(⑥ · A-E9⑥) · `107-nullish1`·`E8-end`(⑦) | 잡음 13/13 |
+| 남은 green 22 | W-055 경계 16(`18-*`·`34/35-and1`·`47-and1`·`135-and1`·`48/138-nullish2`·`61-if1`·`66-ternary2`·`89-nullish2/3`·`E4-pidkey`·`94-and2`·`264-nullish2/3`) · 동치 6(`29-nullish4`·`68-*`·`168-nullish2`) | verify 5 분류 그대로 |
+
+검산: 같은 spec 147(`evidence/verify5/mutations-spec.jsonl`) → red 124 · green 22 · SKIP 1. 항 변이 112/112 실행.
+
+## [구현자 기입] Product/UX 파생 검토 (r6)
+
+해당 없음 — 측정 도구 시험만 바꿨다.
+
+## [구현자 기입] 놓친 잠재 문제 + 대응 (r6)
+
+| # | 발견 | 처리 |
+|---|---|---|
+| K9 | `review_metrics.py --judge`가 Windows `glob` 역슬래시 경로 때문에 원장을 못 찾는다 | 후보 표 등록(review round 61) — 판정은 경로 정규화 래퍼로 냈다 |
+
+## [구현자 기입] 구현 보고 (r6)
+
+| 항목 | 내용 |
+|---|---|
+| 변경 파일 | `app/scripts/windows-observe.test.mjs`만(+시험 6 · AR-06 W2 행). 추출기·판독기·잠금 무변경 |
+| 관측한 게이트 산출 | `node --test scripts/windows-observe.test.mjs` 15/15 · `npx eslint` 그 파일 0 · prettier 적용 |
+| V-pair 자기확인 | VP-23 SELF_PASS · VP-24 SELF_PASS · VP-25 verify 5 PASS(무변경) |
+| 합계 검산 | pair ✅ 3 · ⚠️ 0 · ❌ 0 = 총 3 |
+| 대상 커밋 | (r6 — 좌표는 INDEX) |
+
+## [구현자 기입] Review Signals — 사실만 (r6)
+
+- round 60 항 변이 규칙의 첫 impl 적용이다. 같은 spec으로 돌려 이행·채택 31건이 모두 red가 됐다.
+- 라벨 r6.
 
 ---
 
@@ -1469,3 +1559,9 @@ W-039·W-040의 구현은 §21-C와 일치한다. 별도 캐시·비동기 처�
 | D3 | 관측 `values`를 `trace-marker` 표시 시각 차와 다르게 적어도 통과(`valueMismatchMarker`) | verify r1 · VP-09 / §10-C 선언 경계 | — | 경계 | — | 기록만 |
 | D4 | 근거 좌표가 공백·비문자열이면 “없음”으로 읽지만(`textValue`, `windows-verdict.mjs:642`) 잠금이 없다 — truthy 판정으로 바꾼 `V2.textValue-truthy`가 `windows-verdict.test.mjs` 전체에서 green | verify r2 · VP-10 / §10-A P5 ⑧ · W-038 | U39에 공백·비문자열 근거 입력을 채택하거나 경계 선언 | 확장(창 안) | PLAN_GAP | **closed**(verify 3) · W-040 — A-⑧c·`V3.c8-*` 5/5 red(U39) |
 | D5 | owners 행의 `task`·`owner`·`key`가 plan 셀과 맞지 않으면 무시되어 그 행의 `FAIL`이 버려지고 `합격`·exit 0(`evidence/verify2-axes.txt` `keyedUnknownCellFailNoRef`·`unknownTaskFailNoRef`) | verify r2 · VP-10·VP-14 / §10-A P5 · W-038 · R-05 | 맞지 않는 owners 행을 fail-closed(exit 2 또는 `unexpected`+보류)로 채택하거나 경계 선언 | 확장(창 안) | PLAN_GAP | **closed**(verify 3) · W-039 — ⑨ 변이 22/22 red(U40·CLI), 인용 축 2건 exit 2 |
+| D6 | E6 확인 값이 `observe()` 경로에서 잠기지 않는다 — `277-if1`·`250-spread1`·`252-if1`·`E6-line` green | verify 5 · VP-23·24 / §24-D E6 | `observe()`에 확인 값 행을 넣어 관측·`.checks.txt`·행 번호를 단언 | 이행 | BLOCKING | **closed**(verify 6) |
+| D7 | 실행표 건너뛰기 세 칸(`startedAt`·`endedAt`·`traceFile`)과 `tools` 필드가 잠기지 않는다 — `192-or3/4/5`·`E7-env` green | verify 5 · VP-23 / §24-D E7 | 칸마다 빈 행 입력 · `tools` 전수 단언 | 이행 | BLOCKING | **closed**(verify 6) |
+| D8 | 모르는 지표·표식 없는 run의 fail-closed가 `observe()`에서 잠기지 않는다 — `262-if2/and3/and4` green | verify 5 · VP-23 / W-046 · E1′ | 확인 값 없는 W2 행 · 표식 없는 trace 입력 | 이행 | BLOCKING | **closed**(verify 6) |
+| D9 | 규칙 주어 항(표식 이름·주 스레드 pid·`RunTask`·`Layout`·프레임 이름·`pointerdown`)이 잠기지 않는다 | verify 5 · VP-23 / §24-D E1′~E5 | 주어만 다른 대조 입력 | 이행 | BLOCKING | **closed**(verify 6) |
+| D10 | 관측 구간이 쓴 이벤트가 아니라 주 스레드 작업 전체여도 통과 — `264-nullish1` green | verify 5 · VP-23 / §24-D E8 | 프레임 지표 구간 단언 | 이행 | BLOCKING | **closed**(verify 6) |
+| D11 | 실제 셀 연결 분기(pair side·맞는 셀 없음·원본 없음·builds 없음·ratio·중복·타이밍 끝)와 trace 형식 변형이 입력 칸에 없다 | verify 5 · VP-23 / §24-D 입력 칸 | 채택 또는 경계 선언 | 확장(창 안) | PLAN_GAP | **closed**(verify 6) · ΔV8 W-054 채택 13/13 red · W-055 경계 16 |

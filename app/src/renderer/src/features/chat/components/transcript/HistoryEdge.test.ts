@@ -60,6 +60,7 @@ it('AC4 four states have one height and only failure offers retry', () => {
         )
         const edge = dom.query('[data-history-edge="before"]')!
         heights.add(edge.props.className)
+        expect(String(edge.props.className).split(/\s+/)).toContain('h-8')
         expect(edge.textContent).toBe(before === 'error' ? 'chat.transcript.historyRetry' : '')
         const button = dom.query('[type="button"]')
         expect(Boolean(button)).toBe(before === 'error')

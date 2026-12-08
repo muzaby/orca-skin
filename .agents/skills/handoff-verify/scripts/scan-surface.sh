@@ -40,10 +40,12 @@ is_test() { [[ "$1" =~ \.(test|spec)\.(ts|tsx)$ ]]; }
 
 # 심볼의 참조를 세되, 정의 파일 자신은 빼고 센다.
 # $1=심볼  $2=정의파일 → "외부프로덕션참조 테스트참조" 출력
+# Windows의 rg는 `app/src\…`처럼 역슬래시 경로를 낸다 — git 경로(슬래시)와 맞춰야 정의 파일이 빠진다.
 count_refs() {
   local sym="$1" def="$2" prod=0 test=0 f n
   while IFS=: read -r f n; do
     [ -z "$f" ] && continue
+    f="${f//\\//}"
     [ "$f" = "$def" ] && continue
     if is_test "$f"; then test=$((test + n)); else prod=$((prod + n)); fi
   done < <(rg -c -w --no-messages -- "$sym" "$ROOT" 2>/dev/null)
@@ -113,7 +115,7 @@ for dir in "${DIRS[@]}"; do
     rg -oN --no-heading --with-filename --max-depth 1 --glob '!*.test.*' --glob '!*.spec.*' \
        -r '$1@@$2' \
        "\\b($KEYS)\\s*:\\s*('[^']*'|\"[^\"]*\"|[A-Za-z0-9_.]+)" "$dir" 2>/dev/null \
-    | awk -F: '{ f=$1; r=$2; for (i=3; i<=NF; i++) r=r":"$i;
+    | awk -F: '{ f=$1; gsub(/\\/, "/", f); r=$2; for (i=3; i<=NF; i++) r=r":"$i;
                  n=index(r,"@@"); if (n==0) next;
                  k=substr(r,1,n-1); v=substr(r,n+2);
                  # PascalCase 값은 타입 주석(`mode: SomeType`)이므로 정책 값이 아니다

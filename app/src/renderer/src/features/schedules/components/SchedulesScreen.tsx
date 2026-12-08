@@ -159,6 +159,7 @@ export function SchedulesScreen({
     <SidePaneHost
       markers={{ 'data-schedule-catalog': '', 'data-state': selected ? 'detail' : 'list' }}
       paneKey={selected ? `schedule:${selected.id}` : undefined}
+      paneWidth={panelWidth}
       pane={pane}
     >
       <div

@@ -6,9 +6,7 @@ import { ReasoningBlock } from './ReasoningBlock'
 import { ErrorCard } from './ErrorCard'
 import { WorkToolTimeline } from './WorkToolTimeline'
 import { AskExchange } from './AskExchange'
-import { CompactBoundaryMarker } from '../../common/transcript/CompactBoundaryMarker'
-import { ForkBoundaryMarker } from '../../common/transcript/ForkBoundaryMarker'
-import { SubagentNoticeRow } from '../../common/transcript/SubagentNoticeRow'
+import { BoundarySegment } from '../../common/transcript/BoundarySegment'
 import type { MessageSegment } from '../../../lib/parts'
 import type { AgentTranscriptPresentation } from '../../../lib/agentPresentation'
 // Work의 도구 행만 전용 표현을 사용한다. 질문·오류·서브에이전트 계약은 함께 유지한다.
@@ -52,24 +50,8 @@ export const ClaudeAssistantSegment = memo(function ClaudeAssistantSegment({
     case 'error':
       return <ErrorCard error={seg.error} failure={seg.failure} />
     case 'compact':
-      return (
-        <CompactBoundaryMarker
-          trigger={seg.trigger}
-          preTokens={seg.preTokens}
-          postTokens={seg.postTokens}
-        />
-      )
     case 'fork':
-      return <ForkBoundaryMarker />
     case 'subagent_notice':
-      return (
-        <SubagentNoticeRow
-          toolRunId={seg.toolRunId}
-          status={seg.status}
-          durationMs={seg.durationMs}
-          summary={seg.summary}
-          transcriptPolicy={transcriptPolicy}
-        />
-      )
+      return <BoundarySegment segment={seg} transcriptPolicy={transcriptPolicy} />
   }
 })

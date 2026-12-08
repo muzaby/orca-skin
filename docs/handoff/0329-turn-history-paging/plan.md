@@ -17,7 +17,7 @@ r2 기록: 검색 유휴 읽기의 동시 요청을 고쳤고 검증 1의 D1~D9�
 | slug / 작성 | `0329-turn-history-paging` · Codex(설계 역할) 2026-11-20 rev 1~4 · Claude Code rev 5 2026-11-24 |
 | 입력 | [0325 §6-C·D](../0325-ui-responsiveness-followup/plan.md) · [T01 요청 원문](../0325-ui-responsiveness-followup/input/0324-agent-requests.ko.md) · [0326 V1 rev 7 §6-E](../0326-transcript-incremental-model/plan.md) · PR #640 코멘트 “0329 이력 페이징 · 구현 전 plan 보완 요청”(2026-11-24, 기준 `7db1c7ce`) |
 | 상태 / V | impl/IMPL_DONE (r5, 다음 Claude 독립 검증 5) · Baseline V V1 rev 5 + Delta V ΔV1(§20 — r1 WU-0) + ΔV2(§21 — r1.2 Q4b′) + ΔV3(§22 — r1.3 복구 키, 사용자 제안) + ΔV4(§23 — r1.4 묶음 수) + ΔV5(§24 — verify 2 PLAN_GAP) + ΔV6(§25 — verify 3 정정 PLAN_GAP) + ΔV7(§26 — verify 4 PLAN_GAP) · 기준 V 없음 · 유효 V = V1 rev 5 + ΔV1~ΔV7 |
-| 조사 기준 | rev 5: `codex-handoff-0326-plan-gap`의 `7db1c7ce`(PR #640 head) — 0326 verify 7 PASS · 0327 verify 5 PASS · 0328 verify 2 PASS(모두 기계 범위). rev 1~4의 `62125eaa` 관측은 §8 rev 5 표로 재대조했다. |
+| 조사 기준 | rev 5: `codex-handoff-0326-plan-gap`의 `7db1c7ce`(PR #640 head) — 0326 verify 7 PASS · 0327 verify 5 PASS · 0328 verify 2 PASS(모두 기계 범위). rev 1~4의 `0641916a` 관측은 §8 rev 5 표로 재대조했다. |
 | 착수 | 0326~0328이 기계 PASS라 E의 선행 계약은 확정됐다. r1(WU-0)·r1.2(Q4b′)·r1.3(복구 키)·r1.4(묶음 수)가 차례로 PLAN_GAP을 반송했고 ΔV1~ΔV4가 닫았다. r1.5는 제한 조회와 세션 패널을 구현했다. 검증 1의 D1~D9를 r2에서 수정·재현했다. 검증 2가 G1·X1로 반송했고 ΔV5가 닫았다. r3에서 D10~D18을 닫았다. 검증 3이 D19로 FAIL, review round 49가 G2·G3로 RETURN_TO_PLAN 정정했고 ΔV6가 닫았다. r4에서 D19·ΔV6의 새 자리를 확인했다. 검증 4가 G4·D20으로 반송했고 ΔV7이 G4를 닫았다. r5에서 Q15″를 적용하고 D20 세 입력을 검증했다. 다음 단계는 Claude 독립 검증 5다. |
 
 # Part I — 제품과 사용자 동작
@@ -533,7 +533,7 @@ S-E1~S-E5 원시 기록과 각 AC 결과를 0330 W에 연결한다. E의 확정�
 
 ## 20. ΔV1 — r1 WU-0 PLAN_GAP 정정 (2026-11-24)
 
-**판정: PLAN_GAP 타당 → 정정 뒤 READY.** r1(`53c63ce9`, `Status: blocked`)이 §19 1에 따라 기능 구현 전에 반송했다. 원인은 plan이다 — §10 rev 5가 상단의 머리 높이 변화 보정을 기존 ResizeObserver(`TranscriptViewport.tsx:597`)에 맡겼고, §8 rev 5가 기존 footer·위 wheel 처리기를 없다고 적었다. 기능 코드는 아직 없어 ΔV1은 설계 행만 바꾼다.
+**판정: PLAN_GAP 타당 → 정정 뒤 READY.** r1(`4412276f`, `Status: blocked`)이 §19 1에 따라 기능 구현 전에 반송했다. 원인은 plan이다 — §10 rev 5가 상단의 머리 높이 변화 보정을 기존 ResizeObserver(`TranscriptViewport.tsx:597`)에 맡겼고, §8 rev 5가 기존 footer·위 wheel 처리기를 없다고 적었다. 기능 코드는 아직 없어 ΔV1은 설계 행만 바꾼다.
 
 ### 20-A. 반송 근거 대조
 
@@ -596,13 +596,13 @@ r1.2는 기능 구현부터 이어 간다. WU-0의 측정 장치(`measure-stage-
 
 ## 21. ΔV2 — r1.2 Q4b′ PLAN_GAP 정정 (2026-11-24)
 
-**판정: PLAN_GAP 타당 → 정정 뒤 READY.** r1.2(`49643299`·`3d8e1d90`, `Status: blocked`)가 Q4b′ 18개 중 12개 실패(앞삽입 1px 초과)로 반송했다. 원인은 EP4′ ④가 앵커의 기준 좌표를 정하지 않은 것이다 — 캐럿이 part 밖이면 캡처는 part 상자 top(`anchor.ts:101` `let anchorScreenTop = targetTop`), 복원은 글자 top(`anchor.ts:193` `measureCharTop`)을 쓴다. 같은 축(상단 앵커)의 두 번째 반송이며 둘 다 plan 전제의 결함이었다.
+**판정: PLAN_GAP 타당 → 정정 뒤 READY.** r1.2(`8d7afd2e`·`eae811ce`, `Status: blocked`)가 Q4b′ 18개 중 12개 실패(앞삽입 1px 초과)로 반송했다. 원인은 EP4′ ④가 앵커의 기준 좌표를 정하지 않은 것이다 — 캐럿이 part 밖이면 캡처는 part 상자 top(`anchor.ts:101` `let anchorScreenTop = targetTop`), 복원은 글자 top(`anchor.ts:193` `measureCharTop`)을 쓴다. 같은 축(상단 앵커)의 두 번째 반송이며 둘 다 plan 전제의 결함이었다.
 
 ### 21-A. 반송 근거 대조 (이 턴 실측)
 
 | 지적 | 판정 | 관측 |
 |---|---|---|
-| 상단·같은 플릭·관성·중간 앞삽입 1px 초과 | 재현 | `3d8e1d90` 트리, Linux Electron 39.8.10 xvfb에서 `check-transcript-history.mjs` 실패 12/18. claude-code 상단·같은 플릭·관성 −11.27 · 중간 −27.27, opencode 상단 −10.39 · 중간 −19.39px(`evidence/dv2-q4b-base.json`). r1.2의 −9.27과의 차이는 글꼴 환경 차이다. |
+| 상단·같은 플릭·관성·중간 앞삽입 1px 초과 | 재현 | `eae811ce` 트리, Linux Electron 39.8.10 xvfb에서 `check-transcript-history.mjs` 실패 12/18. claude-code 상단·같은 플릭·관성 −11.27 · 중간 −27.27, opencode 상단 −10.39 · 중간 −19.39px(`evidence/dv2-q4b-base.json`). r1.2의 −9.27과의 차이는 글꼴 환경 차이다. |
 | 캡처·복원 좌표 불일치 | 원인 확정 | `anchor.ts:101` 한 줄을 `measureCharTop(targetEl, 0)`으로 바꾼 임시 트리에서 18/18 통과, 방향 전환 사례 밖 최대 0.39px. 순차 6회 + 3개 동시 실행 한 묶음(3회) + 6개 동시 실행 한 묶음(6회) = 15회 모두 실패 0(`evidence/dv2-q4b-capture-fix.json`은 그중 1회). 시험 뒤 원복했다. |
 | 비동기 행 높이 확정 뒤 쓰기 소유 | 계약 누락 — 정정 | 0326 단일 쓰기 주체(`TranscriptViewport.tsx:7` · `writeScrollTop` `:79`)는 있으나 보정 창의 끝과 다른 쓰기 주체(Claude `useScrollAnchor.ts:94,105,138,148` · OpenCode `ScrollController.tsx:57`)를 plan이 정하지 않았다. |
 | r1.2 대조 실험의 OpenCode +94.61px | 이 턴 미재현 | 위 15회에서 방향 전환 사례 밖 >1px 0건. 원인 미확정이라 Q4b″가 반복 실행과 쓰기 주체 기록으로 판정한다. |
@@ -651,7 +651,7 @@ r1.3은 r1.2 코드에서 이어 간다. 이 턴 실측상 (i)만으로 Q4b′ (
 
 ## 22. ΔV3 — r1.3 복구 키 PLAN_GAP 정정 (2026-11-25, 사용자 제안)
 
-**판정: PLAN_GAP 타당 → 원인 제거로 정정 뒤 READY.** r1.3(`70d72f5f`, `Status: blocked`)은 Claude 복구 뒤 옛 원본 파일이 돌아오면 보관 행과 원본 행이 같은 키 `n:<uuid>`를 받는다고 반송했다. 원인은 Claude 복구가 **같은 세션 ID로 새 원본 세션**을 시작하는 계약이다 — 옛 파일이 같은 파일 이름으로 돌아오면 새 원본을 덮어쓰고 옛 UUID가 다시 읽힌다. 사용자 제안(D-023)으로 복구 원본에 새 ID를 주어 충돌 경로를 없앤다.
+**판정: PLAN_GAP 타당 → 원인 제거로 정정 뒤 READY.** r1.3(`86d97170`, `Status: blocked`)은 Claude 복구 뒤 옛 원본 파일이 돌아오면 보관 행과 원본 행이 같은 키 `n:<uuid>`를 받는다고 반송했다. 원인은 Claude 복구가 **같은 세션 ID로 새 원본 세션**을 시작하는 계약이다 — 옛 파일이 같은 파일 이름으로 돌아오면 새 원본을 덮어쓰고 옛 UUID가 다시 읽힌다. 사용자 제안(D-023)으로 복구 원본에 새 ID를 주어 충돌 경로를 없앤다.
 
 ### 22-A. 반송·제안 근거 대조 (이 턴 조사)
 
@@ -722,7 +722,7 @@ r1.4는 r1.3 코드에서 이어 가며 ΔV3을 먼저 한다(사용자 요구 �
 
 ## 23. ΔV4 — r1.4 묶음 수 PLAN_GAP 정정 (2026-11-25)
 
-**판정: PLAN_GAP 타당 → plan 내부 결함 정정 뒤 READY.** r1.4(`05f65255`, `Status: blocked`)가 §14 ‘유휴 채움’ 행의 “묶음 수 = max(⌈메시지/128⌉, ⌈part/256⌉, ⌈bytes/256 KiB⌉) … 600메시지·900part 턴은 5묶음”이 성립하지 않는다고 반송했다. 메시지를 쪼개지 않고 순서를 지키는 연속 분할에서는 part 분포에 따라 최소 묶음 수가 달라지므로 그 식은 하한일 뿐이다. 사용자 결정이 필요한 갈림길은 아니다 — D-009의 순서·유휴 1묶음과 D-007의 세 상한은 그대로 두고 판정 기준만 고친다.
+**판정: PLAN_GAP 타당 → plan 내부 결함 정정 뒤 READY.** r1.4(`2046a211`, `Status: blocked`)가 §14 ‘유휴 채움’ 행의 “묶음 수 = max(⌈메시지/128⌉, ⌈part/256⌉, ⌈bytes/256 KiB⌉) … 600메시지·900part 턴은 5묶음”이 성립하지 않는다고 반송했다. 메시지를 쪼개지 않고 순서를 지키는 연속 분할에서는 part 분포에 따라 최소 묶음 수가 달라지므로 그 식은 하한일 뿐이다. 사용자 결정이 필요한 갈림길은 아니다 — D-009의 순서·유휴 1묶음과 D-007의 세 상한은 그대로 두고 판정 기준만 고친다.
 
 ### 23-A. 반송 근거 대조 (이 턴 독립 계산)
 
@@ -767,13 +767,13 @@ r1.4는 r1.3 코드에서 이어 가며 ΔV3을 먼저 한다(사용자 요구 �
 
 ## 24. ΔV5 — verify 2 PLAN_GAP 정정 (2026-11-25)
 
-**판정: PLAN_GAP 2건 타당 → 정정 뒤 READY.** verify 2(`a36d40b9`)가 G1(규칙 칸 불일치)·X1(확장 후보)로 반송했다. 같은 턴에서 현재 결함 D10의 기대를 입력 칸에 적는다. verify 2회째 뒤의 설계 턴이라 **열거 원문을 늘릴 수 있는 마지막 턴**이다. 이후 새 열거 항목은 출처(현재 결함·plan 내부 정합·사용자 결정)를 적어야 한다(`docs/handoff/AGENTS.md §판정 범위와 운영 gate`).
+**판정: PLAN_GAP 2건 타당 → 정정 뒤 READY.** verify 2(`e80a0c74`)가 G1(규칙 칸 불일치)·X1(확장 후보)로 반송했다. 같은 턴에서 현재 결함 D10의 기대를 입력 칸에 적는다. verify 2회째 뒤의 설계 턴이라 **열거 원문을 늘릴 수 있는 마지막 턴**이다. 이후 새 열거 항목은 출처(현재 결함·plan 내부 정합·사용자 결정)를 적어야 한다(`docs/handoff/AGENTS.md §판정 범위와 운영 gate`).
 
 ### 24-A. 반송 근거 대조 (이 턴 조사)
 
 | 지적 | 판정 | 관측 |
 |---|---|---|
-| G1 검색 보기 한쪽 오류 시 반대쪽 유휴 채움 | 타당 — plan 내부 불일치 | §10 ‘한 턴과 조각’ “오류 없음”은 범위를 정하지 않는다. ‘양방향 커서·끝’은 “방향마다 단일 flight·오류·재시도를 따로 갖고 한 방향 실패가 다른 방향을 막지 않는다”고 적는다. r2 `idleSearchDirection.ts:11`은 어느 쪽이든 오류면 예약 0이다. r2 이전 `6b063bb0` `useHistoryControls.ts:43-48`은 오류 난 쪽만 건너뛰었다 |
+| G1 검색 보기 한쪽 오류 시 반대쪽 유휴 채움 | 타당 — plan 내부 불일치 | §10 ‘한 턴과 조각’ “오류 없음”은 범위를 정하지 않는다. ‘양방향 커서·끝’은 “방향마다 단일 flight·오류·재시도를 따로 갖고 한 방향 실패가 다른 방향을 막지 않는다”고 적는다. r2 `idleSearchDirection.ts:11`은 어느 쪽이든 오류면 예약 0이다. r2 이전 `03c35441` `useHistoryControls.ts:43-48`은 오류 난 쪽만 건너뛰었다 |
 | X1 ‘최신 대화로’ 반복 입력 | 타당 — 확장 후보, 채택 | `chatStore.ts:2724` `if (entry.search.returning) return`이 중복 요청을 막는다. 이를 지운 변이 L3이 렌더러 1,078건에서 green이었다(verify 2) |
 | D10 현재 턴 TODO 경계 | 현재 결함 — 계약은 있고 입력 칸이 없다 | EP7 ⑥ “현재 턴 TODO 위치” · §5-C 표 “어느 안이든 항상 보인다”. `chatReducer.ts:1043`이 경계를 배열 위치로 고정하고 PREPEND_HISTORY(`:1701-1743`)는 옮기지 않는다. verify 2 재현에서 `[]`가 `[{old, in_progress}]`로 바뀌었다 |
 
@@ -836,7 +836,7 @@ r3(라운드 3 첫 구현 턴)는 r2 코드에서 이어 간다. ΔV5 세 자리
 
 **판정: PLAN_GAP 2건(G2·G3) 타당 → 줄 단위 자리 목록 넷을 다시 고정한 뒤 READY.** review round 49가 verify 3을 RETURN_TO_PLAN으로 정정했다(검색 출력 ↔ §10 목록 불일치). verify 2회째 뒤라 plan은 동결 상태이고, 이 턴에 새로 넣는 자리의 출처는 모두 **plan 내부 정합**(자리 검색 출력 ↔ 목록)이다. 계약 규칙(§10 규칙 칸)·Decision·AC는 바꾸지 않는다 — D-026 하나만 더한다.
 
-### 25-A. 반송 근거 대조 (이 턴 실측, 트리 `69c068fa`)
+### 25-A. 반송 근거 대조 (이 턴 실측, 트리 `b0083ec6`)
 
 | 지적 | 판정 | 관측 |
 |---|---|---|
@@ -950,11 +950,11 @@ r4(라운드 4 첫 구현 턴)는 r3 코드에서 이어 간다. D19(EP7 ⑥″ 
 
 **판정: PLAN_GAP 1건(G4) 타당 → Q15′ (i)의 기대 분류를 기존 동작으로 되돌린 뒤 READY.** verify 4가 RETURN_TO_PLAN으로 반송했다. Q15′ (i)이 요구한 `provider_connection_error`는 규칙 칸(“§22-E 형제 그대로”)·§25-D(“변경 없음”)·기존 분류와 모순이었고, r4가 그 기대에 맞춰 production 분류를 바꿨다. 동결 뒤라 이 턴의 새 열거 항목 출처는 plan 내부 정합(G4)이며 Decision·AC·§10 규칙 칸은 바꾸지 않는다.
 
-### 26-A. 반송 근거 대조 (이 턴 실측, 트리 `4fea120d`)
+### 26-A. 반송 근거 대조 (이 턴 실측, 트리 `6fa8f683`)
 
 | 지적 | 판정 | 관측 |
 |---|---|---|
-| G4 Q15′ (i) 기대 분류 | 타당 | r4 전 `9cde0d6c` `send.ts:96` = `'schema_validation_error'`. 같은 거절의 뒤 검사 `send.ts:192`도 같은 분류이고, `resolve-turn.agent.test.ts` ‘rejects a changed source harness after provider preparation (forkFrom)’의 기대도 `{ category: 'schema_validation_error' }`다 |
+| G4 Q15′ (i) 기대 분류 | 타당 | r4 전 `e7e18942` `send.ts:96` = `'schema_validation_error'`. 같은 거절의 뒤 검사 `send.ts:192`도 같은 분류이고, `resolve-turn.agent.test.ts` ‘rejects a changed source harness after provider preparation (forkFrom)’의 기대도 `{ category: 'schema_validation_error' }`다 |
 | r4 분류의 화면 결과 | 회귀 | `provider_connection_error`는 기본 `retryable: true`(`infra/errors.ts:33`)라 `TurnErrorBanner.tsx:15-27`이 “재시도 가능 · 일시적 오류일 수 있습니다. 다시 보내보세요.”를 붙인다. 같은 입력은 다시 보내도 거절된다 |
 | 분류를 바꾸지 않고 잠기는가 | 잠긴다 | 별도 worktree: `send.ts:99` → `'schema_validation_error'`, Q15′ (i)에 문구 단언을 더하면 무변이 15/15 green. 아래 등록 변이 4개 red · 대조 green(`mutate.py` 원복 확인) |
 | 구별 값 | 분류가 아니라 문구 | `send.ts:83` `forkFrom` 항을 지우면 거절이 뒤 검사 `send.ts:179-196`으로 넘어가 분류는 같고 문구가 “대화의 작업 종류가 올바르지 않거나 시작 후 변경되었습니다…”로 바뀐다(opencode 사례 실패 메시지로 관측) |
@@ -1032,9 +1032,9 @@ r5(라운드 5 첫 구현 턴)는 r4 코드에서 이어 간다.
 | ΔV2 | r1.2 반송 근거 5건을 §21 A에서 이 턴 Electron 실측(기준 실패 12/18 → 좌표 한 줄 수정 시 15회 실패 0)으로 대조했다. NEW MD-05 → VP-17(Q12), CHANGED MD-04 → VP-16, 경로가 바뀐 R-02 → VP-02 REQUIRED 재닫힘. EP4″ ④ 분기 입력 (i) 3 · (ii) 3 · (iii) 1, ⑤ 5, 선택 변이 4, 선언 경계 1(폴백). |
 | ΔV3 | r1.3 반송을 원인(같은 ID 복구 계약)에서 닫았다. SDK·CLI 지원은 설치 패키지 타입과 번들 CLI 검사 문자열로 확인했다(§22 A). NEW SD-06·AR-05 → VP-19·VP-18, CHANGED R-03 → VP-03. EP10 자리 8개와 Orca 계보 형제 1묶음을 검색 명령(36줄)으로 고정, 분기 입력 ③ 4 · ④ 3 · ⑥ 2, 선택 변이 6(형제 맞바꿈 포함), 선언 경계 3. 현재 상태 문서 1곳과 기대가 바뀌는 기존 테스트 1건을 적었다. |
 | ΔV4 | r1.4 반송을 이 턴 독립 계산(탐욕 = 동적 계획법 최소: 균등 5 · 편중 6)으로 확인하고 §14 등식을 하한 + 탐욕 채움 계약으로 바꿨다. CHANGED MD-01 → VP-11(Q3′), 선택 변이 3, 선언 경계 1, §17 게이트 측정 조건 명시. 사용자 결정 불필요(plan 내부 결함). |
-| ΔV5 | verify 2 반송 2건을 규칙 칸 원문(§10 ‘한 턴과 조각’ ↔ ‘양방향 커서·끝’)과 r2·r2 이전 코드(`idleSearchDirection.ts:11` · `6b063bb0` `useHistoryControls.ts:43-48`)로 대조했다. D-025 신설, CHANGED MD-04·SD-04·SD-02 → VP-16·13·05 REQUIRED, VP-02·03 REGRESSION. 자리 검색 3개(5·16·9줄)로 EP3 ⑤′ 3자리·EP6 ⑦′ 4자리·EP7 ⑥′ 4자리를 고정하고 분기 입력 7·4·4, 선택 변이 4, 선언 경계 2를 적었다. 새 열거 항목의 출처: G1 plan 내부 정합 · X1 확장 채택(verify 2회째 직후 — 마지막 창) · D10 현재 결함. 이 턴 뒤 plan 동결. 사용자 결정 불필요(D-025는 기존 §10 문장이 정한 방향 독립의 적용). |
-| ΔV6 | verify 3 정정의 G2·G3를 이 턴 `site_census` 재측정(트리 `69c068fa`, 도구 정정 뒤)으로 대조했다. 줄 단위 목록 넷 — EP6 ⑦″ 검색 16줄·운반 11 → 자리 7 · EP7 ⑥″ 10줄·운반 8 → 자리 6 · EP3 ⑤′ 5줄·운반 2(변경 없음) · EP10′ 41줄·운반 28 → 자리 9 + 형제 6줄 + 제외 1 — 모두 미분류 0·목록만 0(§25-E 명령). 새로 자리에 넣은 운반 줄 19개(EP6 4·EP7 4·EP10 11). 자동 변이: EP6·EP7 9개는 round 49 결과(잡음 2·못 잡음 7 → Q6e″·Q7″ 입력, 동치 예상 2는 근거 인용), EP10′ 35개는 이 턴(잡음 33·못 잡음 2 → Q15′). 분기 입력: EP6 ⑦″ ⑤ 4 · ⑥ 2 · ⑦ 2, EP7 ⑥″ ⑥ Q7′ (a)~(d), Q15′ 2. 선택 변이 5, 선언 경계 3. D-026(단계 목록은 줄 분류 밖) 신설. 새 열거 항목의 출처: 모두 plan 내부 정합. 사용자 결정 불필요(규칙·AC 불변). |
-| ΔV7 | verify 4 반송 G4를 r4 전 코드(`9cde0d6c` `send.ts:96`)·뒤 검사(`send.ts:192`)·`resolve-turn.agent.test.ts` 기대와 대조했다. 이 턴 worktree에서 `:99` 되돌림 + 문구 단언으로 무변이 15/15 green, 등록 변이 4(V7-a · `:83` 제거 · `:122` 분기 항 제거 · `:83` 맞바꿈) red, 대조 green. EP10″ census(r4 줄) 미분류 0 · 목록만 0 — 이 턴 트리와 되돌림 트리 둘 다. CHANGED AR-05 → VP-18 REQUIRED. D20은 규칙 칸이 기대를 정하므로 규범 행 변경 없이 r5 의무로 넘겼다. 새 열거 항목의 출처: plan 내부 정합(G4). 선언 경계 1(분류 변경은 범위 밖). 사용자 결정 불필요(기존 동작 유지). |
+| ΔV5 | verify 2 반송 2건을 규칙 칸 원문(§10 ‘한 턴과 조각’ ↔ ‘양방향 커서·끝’)과 r2·r2 이전 코드(`idleSearchDirection.ts:11` · `03c35441` `useHistoryControls.ts:43-48`)로 대조했다. D-025 신설, CHANGED MD-04·SD-04·SD-02 → VP-16·13·05 REQUIRED, VP-02·03 REGRESSION. 자리 검색 3개(5·16·9줄)로 EP3 ⑤′ 3자리·EP6 ⑦′ 4자리·EP7 ⑥′ 4자리를 고정하고 분기 입력 7·4·4, 선택 변이 4, 선언 경계 2를 적었다. 새 열거 항목의 출처: G1 plan 내부 정합 · X1 확장 채택(verify 2회째 직후 — 마지막 창) · D10 현재 결함. 이 턴 뒤 plan 동결. 사용자 결정 불필요(D-025는 기존 §10 문장이 정한 방향 독립의 적용). |
+| ΔV6 | verify 3 정정의 G2·G3를 이 턴 `site_census` 재측정(트리 `b0083ec6`, 도구 정정 뒤)으로 대조했다. 줄 단위 목록 넷 — EP6 ⑦″ 검색 16줄·운반 11 → 자리 7 · EP7 ⑥″ 10줄·운반 8 → 자리 6 · EP3 ⑤′ 5줄·운반 2(변경 없음) · EP10′ 41줄·운반 28 → 자리 9 + 형제 6줄 + 제외 1 — 모두 미분류 0·목록만 0(§25-E 명령). 새로 자리에 넣은 운반 줄 19개(EP6 4·EP7 4·EP10 11). 자동 변이: EP6·EP7 9개는 round 49 결과(잡음 2·못 잡음 7 → Q6e″·Q7″ 입력, 동치 예상 2는 근거 인용), EP10′ 35개는 이 턴(잡음 33·못 잡음 2 → Q15′). 분기 입력: EP6 ⑦″ ⑤ 4 · ⑥ 2 · ⑦ 2, EP7 ⑥″ ⑥ Q7′ (a)~(d), Q15′ 2. 선택 변이 5, 선언 경계 3. D-026(단계 목록은 줄 분류 밖) 신설. 새 열거 항목의 출처: 모두 plan 내부 정합. 사용자 결정 불필요(규칙·AC 불변). |
+| ΔV7 | verify 4 반송 G4를 r4 전 코드(`e7e18942` `send.ts:96`)·뒤 검사(`send.ts:192`)·`resolve-turn.agent.test.ts` 기대와 대조했다. 이 턴 worktree에서 `:99` 되돌림 + 문구 단언으로 무변이 15/15 green, 등록 변이 4(V7-a · `:83` 제거 · `:122` 분기 항 제거 · `:83` 맞바꿈) red, 대조 green. EP10″ census(r4 줄) 미분류 0 · 목록만 0 — 이 턴 트리와 되돌림 트리 둘 다. CHANGED AR-05 → VP-18 REQUIRED. D20은 규칙 칸이 기대를 정하므로 규범 행 변경 없이 r5 의무로 넘겼다. 새 열거 항목의 출처: plan 내부 정합(G4). 선언 경계 1(분류 변경은 범위 밖). 사용자 결정 불필요(기존 동작 유지). |
 
 ---
 
@@ -1242,7 +1242,7 @@ r5(라운드 5 첫 구현 턴)는 r4 코드에서 이어 간다.
 | 실제 경로 | 관측 |
 |---|---|
 | Claude JSONL 기록 → 원본 경로에서 파일 이동 → 복구 → 같은 UUID의 수정본 복귀 | 실제 Claude 어댑터와 `prepareNativeSession`이 `missing`에서 같은 세션의 `freshStart`로 전환했다. 수정본 동기화가 `ready`였다. |
-| DB의 보관·현행 검색과 전체 복구 reader | FTS 행 −3은 `archiveterm`, −5는 `currentterm`. 두 사용자 메시지의 키는 모두 `n:8ab5ea0b-7ad2-424a-875c-e218a9e4d419`다. 두 assistant 행도 같은 키다. 원격 기준 `851788f9`에서 같은 입력으로 재현했다. |
+| DB의 보관·현행 검색과 전체 복구 reader | FTS 행 −3은 `archiveterm`, −5는 `currentterm`. 두 사용자 메시지의 키는 모두 `n:8ab5ea0b-7ad2-424a-875c-e218a9e4d419`다. 두 assistant 행도 같은 키다. 원격 기준 `faf5543d`에서 같은 입력으로 재현했다. |
 | 같은 세대의 두 턴을 기존 reducer에 제공 | 최신 사용자·assistant 두 행을 LOAD하고 보관 사용자·assistant 두 행을 PREPEND하자 메시지는 두 행으로 남고 `historyComplete=true`였다. 보관 본문은 보이지 않는다. |
 | 직전 세대를 출판한 뒤 원본 복귀, 투영 재구축 | 메시지 키 고유 색인이 충돌한다. 새 세대를 출판하지 않고 보관 세대의 포인터와 본문이 유지됐다. 원본 검색 두 건도 유지된다. |
 
@@ -1322,7 +1322,7 @@ D-002·§11 2·Q9는 저장된 메시지의 기존 키와 전체 reader 결과�
 |---|---|
 | 변경 파일 | 공통 viewport·두 하네스의 scroll writer, 앵커 진단·테스트, SQLite 0037·투영·페이지 서비스·창 transport, Q10·복구 재현·INDEX |
 | 실행 명령 | `app/`에서 `xvfb-run -a node scripts/check-transcript-history.mjs`, `xvfb-run -a node scripts/measure-stage-e.mjs --old-db small`과 `--old-db long`, Vitest·CI 가드·빌드·smoke |
-| 관측한 게이트 산출 | Q4b″ 150/150, Q10 두 DB에서 통과. CI 정적 검사 5개, ESLint(오류 0·경고 12), 세 타입 검사와 진단 코드 타입 검사, 빌드, host·preload 스모크 통과. Node 스크립트 1,104건 통과. Linux 전체 Vitest 1,140파일 중 1,127 통과·9 실패·4 건너뜀. 10,807건 중 통과 10,773·실패 22·예상 실패 1·건너뜀 11. 리베이스 기준 851788f9에서 실패 파일을 재실행해 실패 테스트 이름 22개의 양방향 차집합이 0이며 Claude 플러그인의 미처리 rejection도 같은 1건임을 확인했다. |
+| 관측한 게이트 산출 | Q4b″ 150/150, Q10 두 DB에서 통과. CI 정적 검사 5개, ESLint(오류 0·경고 12), 세 타입 검사와 진단 코드 타입 검사, 빌드, host·preload 스모크 통과. Node 스크립트 1,104건 통과. Linux 전체 Vitest 1,140파일 중 1,127 통과·9 실패·4 건너뜀. 10,807건 중 통과 10,773·실패 22·예상 실패 1·건너뜀 11. 리베이스 기준 faf5543d에서 실패 파일을 재실행해 실패 테스트 이름 22개의 양방향 차집합이 0이며 Claude 플러그인의 미처리 rejection도 같은 1건임을 확인했다. |
 | 추가·수정 테스트의 subtree 규칙 | 수정·추가 9파일. io 4개(원본 복구, 턴 페이지, 저장 수신기, 마이그레이션)는 격리된 SQLite/파일을 닫고 정리한다. unit 5개(wheel, 보정 창, 앵커, 세션 transport, 오류 등록)는 외부 프로세스를 띄우지 않는다. 예산·호스트 격리·풀 분류 위반 각 0. 저장 경로 대조는 복합 기본키 테이블도 전 열을 비교한다. |
 | V-pair 자기확인 | SELF_PASS 0 / SELF_BLOCKED 17 |
 | 강제 지점 전수 | 완전 closed 0/54. 부분 관측은 위 표에 기입 |
@@ -1423,7 +1423,7 @@ D-002·§11 2·Q9는 저장된 메시지의 기존 키와 전체 reader 결과�
 |---|---|
 | 변경 파일 | Claude adapter/hook·chat-turn, 검색 modal/route/store, 지연 본문·뷰포트·두 하네스, 회귀 테스트·진단·현재 상태 문서 |
 | 실행 명령 | Vitest 전체·Node 스크립트, CI 정적 검사 5개, lint·타입검사·빌드·host/preload smoke, Electron check-transcript-history와 measure-stage-e |
-| 관측한 게이트 산출 | Linux Electron 앞삽입 150/150(최대 0.391px), 실제 검색 6/6. Q10 단독 첫 열기 작은 DB 89ms·긴 DB 2058ms(한도 3,729ms), 재열기 원본 읽기 0 bytes. 전체 테스트/빌드와 동시 측정한 긴 DB는 5,805ms로 한도를 초과했다. CI 정적 검사 5개·ESLint(오류 0, 기존 경고 12)·세 타입 검사·진단 타입 검사·빌드·두 smoke 통과. Node 테스트 1,104건 통과. Vitest 1,143파일 중 1,130 통과·9 실패·4 건너뜀. 10,834건 중 10,800 통과·22 실패·예상 실패 1·건너뜀 11. 리베이스 기준 8769b537에서 해당 테스트를 별도로 돌려 실패 목록의 양방향 차집합이 0이고 Claude 플러그인의 미처리 rejection이 동일한 1건임을 확인했다. |
+| 관측한 게이트 산출 | Linux Electron 앞삽입 150/150(최대 0.391px), 실제 검색 6/6. Q10 단독 첫 열기 작은 DB 89ms·긴 DB 2058ms(한도 3,729ms), 재열기 원본 읽기 0 bytes. 전체 테스트/빌드와 동시 측정한 긴 DB는 5,805ms로 한도를 초과했다. CI 정적 검사 5개·ESLint(오류 0, 기존 경고 12)·세 타입 검사·진단 타입 검사·빌드·두 smoke 통과. Node 테스트 1,104건 통과. Vitest 1,143파일 중 1,130 통과·9 실패·4 건너뜀. 10,834건 중 10,800 통과·22 실패·예상 실패 1·건너뜀 11. 리베이스 기준 4e30236a에서 해당 테스트를 별도로 돌려 실패 목록의 양방향 차집합이 0이고 Claude 플러그인의 미처리 rejection이 동일한 1건임을 확인했다. |
 | 추가·수정 테스트의 subtree 규칙 | 수정·추가 12파일. 실제 파일·SQLite 2파일은 io, 나머지 10파일은 unit 풀이다. test-budgets의 실 Git 스위트 18개와 시간 예산 전체를 통과했다. SDK는 대체했다. 브라우저 위치는 독립 Electron 진단에서 측정했다. |
 | V-pair 자기확인 | SELF_PASS 2 / SELF_BLOCKED 17 |
 | 강제 지점 전수 | EP10 8/8 + 계보 형제. EP1~9의 54자리 전체는 미완 |

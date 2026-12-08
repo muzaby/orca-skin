@@ -5,9 +5,9 @@
 
 import { CHANNELS } from '../../../shared/ipc'
 import { LOG_IPC_PAYLOAD_MAX_BYTES } from '../../../shared/logging'
-import { LogInputSchema } from '../../../shared/protocol'
-import { on } from '../../infra/ipc/handle'
-import { emitIngestedLog, getLogger } from '../../infra/log'
+import { LogInputSchema } from '../../../node/shared/protocol'
+import { on } from '../../../node/infra/ipc/handle'
+import { emitIngestedLog, getLogger } from '../../../node/infra/log'
 
 export function registerLogHandlers(): void {
   const log = getLogger().child('ipc')

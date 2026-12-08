@@ -2923,7 +2923,7 @@ AC 자기보고(검증 증거 아님, 분모 38): r1.4 와 같다 — `✅ 12 ·
 
 | gate | 관측 |
 |---|---|
-| 밀린 대조(r1.4 트리 ↔ 0324 이전 커밋 `bbb3953~1`, CI 흉내 방식) | 992파일 9 fail / 22케이스 ↔ 974파일 9 fail / 22케이스. 실패 파일 집합의 차집합 0줄(양방향 `comm`) — r1~r1.4 가 만든 실패는 없다 |
+| 밀린 대조(r1.4 트리 ↔ 0324 이전 커밋 `671ee43~1`, CI 흉내 방식) | 992파일 9 fail / 22케이스 ↔ 974파일 9 fail / 22케이스. 실패 파일 집합의 차집합 0줄(양방향 `comm`) — r1~r1.4 가 만든 실패는 없다 |
 | 첫 실행의 red | `npm run lint` error 5(추가한 테스트 4파일의 반환 타입·`require-yield`) · `typecheck` 1(`chat-turn.runtime-tools.test.ts` 대역 타입) · CI 흉내 vitest 의 새 `FAIL` 1(`product-identity.test.ts` — 진입점 생성자 형태를 글자로 단언). 셋 다 고쳤다 |
 | 가드 4종 | 전부 exit 0 |
 | `npm run lint` | 0 error · 3 warning(기존) |
@@ -4192,7 +4192,7 @@ V-pair 자기 상태: `SELF_PASS` — VP-01″ · VP-05‴ · VP-16″ · VP-48(
 | `vitest run`(필터 없음) | 1029파일 · 9786케이스 — 실패 22(9파일) · 처리 안 된 오류 1(`native-resources.ts:152` win32 전용). 변경 전 트리(rev 4.7 설계 커밋 worktree) 실패 23(10파일)과 `FAIL` 줄 차집합: 새 실패 ∅ · 변경 전에만 1(`CanonicalBackgroundContent.wiring.test.ts` — 이번 diff 미접촉, 변경 전 한 번만 실패). 남은 9파일은 verify 2 기준선과 같은 win32 전용 경로(`C:/` — `expected '/home/user/orca-skin/app/C:/two' to be 'C:/two'`). `[test-pools]` 0 |
 | `npx electron-vite build` · `smoke-hosts.mjs out/main` · `smoke-preload.mjs out/preload` | `✓ built` 3 · `out/preload/index.js 15.35 kB` · smoke-hosts `OK — 데이터 → 에이전트 기동 · 피어 · 창 포트 요청 · 에이전트 → 데이터 종료`(남의 채널 거부 1) · smoke-preload `OK — require 는 electron 뿐 · 다리 \`ooBridge\` 노출(키 7)` · `grep -oE 'require\("[^"]+"\)'` → `require("electron")` 1 |
 
-테스트 소스 규칙: 추가·수정 12파일(`git diff --name-only --diff-filter=AMR 49d6bbad -- 'app/**/*.test.*'`) — vitest 10(`channel-registration` · `product-identity` · `preload/index` · `BridgeMissingScreen.render` · `rootElement` · `transport/{host-port,install,oo,session-load}` · `shared/data-host`) 은 `classifyTestSource` 전부 `unit`(io 신호 0) · `check-test-budgets` 위반 0(시간 값 · `vi.setConfig` 없음 — 필터 테스트의 대기는 순서 표지로 바꿨다) · 전체 실행 `[test-pools]` 0. `node --test` 2(`check-ui-thread.test.mjs` · `smoke-preload.test.mjs`)는 vitest 풀·예산 규칙 대상이 아니다. 지운 파일 1(`preload/harness.test.ts` → `transport/oo.test.ts` 로 옮김).
+테스트 소스 규칙: 추가·수정 12파일(`git diff --name-only --diff-filter=AMR 71e2edb9 -- 'app/**/*.test.*'`) — vitest 10(`channel-registration` · `product-identity` · `preload/index` · `BridgeMissingScreen.render` · `rootElement` · `transport/{host-port,install,oo,session-load}` · `shared/data-host`) 은 `classifyTestSource` 전부 `unit`(io 신호 0) · `check-test-budgets` 위반 0(시간 값 · `vi.setConfig` 없음 — 필터 테스트의 대기는 순서 표지로 바꿨다) · 전체 실행 `[test-pools]` 0. `node --test` 2(`check-ui-thread.test.mjs` · `smoke-preload.test.mjs`)는 vitest 풀·예산 규칙 대상이 아니다. 지운 파일 1(`preload/harness.test.ts` → `transport/oo.test.ts` 로 옮김).
 
 **AC 자기보고**: ✅ 50 · ⚠️ 3 · ❌ 0 = 총 53. 새 AC52 ⚠️(기계 범위 ✅ — `smoke-preload` gate · EP-26·EP-27·EP-28 좌표. 동작 기준의 "sandbox 창에서 … 화면이 뜬다"는 Electron 바이너리가 없어 AC23 실기로 남는다) · AC53 ✅(EP-29 좌표 4 · typecheck). 바뀐 AC16″ ✅(EP-6″ 좌표 · 옮긴 조립 좌표 2) · AC51′ ✅(EP-25′ ⑥ 케이스) · AC24″ ✅(`transport/oo.test.ts` · `preload/index.test.ts` ② · `channel-registration.test.ts`). 좌표만 옮긴 AC17 · AC29′ · AC33′ ✅(같은 케이스 이름, 이번 전체 vitest green). ⚠️ 나머지 둘은 AC22 · AC23(사람 실기). 그 밖 43 은 이번 턴 전체 vitest · `node --test` 에서 좌표 파일이 통과한 것으로 셌다. 분모가 rev 4.7 에서 51 → 53 으로 바뀌어 r2(49/51)와 직접 비교하지 않는다.
 
@@ -4288,10 +4288,10 @@ V-pair 자기 상태: `SELF_PASS` — VP-48′(기계 범위 — 실창은 AC23 
 | `npm run lint` | 오류 0 · 경고 3(기존 React Compiler 2 · react-refresh 1). 자동 수정은 이번 턴 테스트 2파일의 줄 감싸기뿐 — 두 번째 실행 뒤 트리 변화 0 |
 | `npm run typecheck` | node · web · test exit 0(lint 수정 뒤 다시 실행) |
 | `node --test scripts/*.test.mjs` | 74 suites · 1020 / 1020 |
-| `vitest run`(필터 없음) | 1029파일 · 9791케이스 — 실패 22(9파일) · 처리 안 된 오류 1(`native-resources.ts:152`). 변경 전 트리(`49d6bba` worktree, verify 3 측정) 실패 집합과 `×` 줄 차집합 양방향 ∅ · 9파일 모두 `src/main` win32 전용 경로 · 이번 diff 파일과 교집합 0 · `[test-pools]` 0. lint 수정 뒤 `src/renderer/src/app` 24파일 · 157케이스 green |
+| `vitest run`(필터 없음) | 1029파일 · 9791케이스 — 실패 22(9파일) · 처리 안 된 오류 1(`native-resources.ts:152`). 변경 전 트리(`71e2edb` worktree, verify 3 측정) 실패 집합과 `×` 줄 차집합 양방향 ∅ · 9파일 모두 `src/main` win32 전용 경로 · 이번 diff 파일과 교집합 0 · `[test-pools]` 0. lint 수정 뒤 `src/renderer/src/app` 24파일 · 157케이스 green |
 | `npx electron-vite build` · `smoke-hosts.mjs out/main` · `smoke-preload.mjs out/preload` | `✓ built` 3 · `out/preload/index.js 15.35 kB` · smoke-hosts `OK — 데이터 → 에이전트 기동 · 피어 · 창 포트 요청 · 에이전트 → 데이터 종료` · smoke-preload `OK — require 는 electron 뿐 · 다리 \`ooBridge\` 노출(키 7)` · `grep -oE 'require\("[^"]+"\)'` → `require("electron")` 1 |
 
-테스트 소스 규칙: 추가·수정 6파일(`git diff --name-only --diff-filter=AMR 5969e7cb -- '*.test.*'`) — vitest 5(`preload/index` · `BridgeMissingScreen.render` · `rootElement` · `transport/install` · `errors/mainErrorBridge`)는 `classifyTestSource` 전부 `unit`(io 신호 0) · `check-test-budgets` 위반 0(시간 값 없음 — 닫힘 대기는 옵션 없는 `vi.waitFor`) · 전체 실행 `[test-pools]` 0. `node --test` 1(`smoke-preload.test.mjs`)은 vitest 풀·예산 규칙 대상이 아니다.
+테스트 소스 규칙: 추가·수정 6파일(`git diff --name-only --diff-filter=AMR 9ea8ab96 -- '*.test.*'`) — vitest 5(`preload/index` · `BridgeMissingScreen.render` · `rootElement` · `transport/install` · `errors/mainErrorBridge`)는 `classifyTestSource` 전부 `unit`(io 신호 0) · `check-test-budgets` 위반 0(시간 값 없음 — 닫힘 대기는 옵션 없는 `vi.waitFor`) · 전체 실행 `[test-pools]` 0. `node --test` 1(`smoke-preload.test.mjs`)은 vitest 풀·예산 규칙 대상이 아니다.
 
 **AC 자기보고**: ✅ 50 · ⚠️ 3 · ❌ 0 = 총 53. 바뀐 AC52′ ⚠️(기계 범위 ✅ — EP-30 좌표 · EP-26′ · EP-27′ · EP-28′ 의 새 입력 · `smoke-preload` gate. "sandbox 창에서 … 화면이 뜬다"는 AC23 실기) · AC53′ ✅(EP-29′ ③ 끌기 스타일 단언 · Y9 잡음 — verify 3 의 ❌ 해소) · AC33′ ✅(좌표 추가 — ⑥ 닫기 케이스). ⚠️ 나머지 둘은 AC22 · AC23(사람 실기). 그 밖 47 은 이번 턴 전체 vitest · `node --test` 에서 좌표 파일이 통과한 것으로 셌다. 분모는 rev 4.8 에서도 53 이다.
 

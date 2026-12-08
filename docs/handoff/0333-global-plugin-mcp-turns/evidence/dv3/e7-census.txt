@@ -1,0 +1,49 @@
+줄	분류	목록	본문
+app/src\main\infra\settings-store.ts:76	value	site	nativeExtensionChoices: { ...choices, [backend]: { ...choices[backend], [key]: enabled } },
+app/src\main\infra\settings-store.ts:119	value	site	if (movedChoice.to) choices[movedChoice.to] = choices[movedChoice.from]
+app/src\main\infra\settings-store.ts:120	value	site	delete choices[movedChoice.from]
+app/src\main\app\managed-mcp.ts:59	value	site	id: managedChoiceKey(kind, sourceId),
+app/src\main\features\extensions\common\mcp\store.ts:242	value	site	? { from: managedChoiceKey('user', prevName), to: managedChoiceKey('user', nextName) }
+app/src\main\features\extensions\common\mcp\store.ts:268	value	site	{ from: managedChoiceKey('user', id) }
+app/src\main\app\handlers\extension-catalog.ts:28	value	site	const key = resourceChoiceKey(item)
+app/src\main\app\handlers\extension-catalog.ts:29	value	site	const selected = item.canToggle ? (choices[key] ?? item.selected ?? item.enabled) : undefined
+app/src\main\app\handlers\extension-catalog.ts:86	value	site	projectCatalog(await discover(backend), control.global(backend))
+app/src\main\app\handlers\extension-catalog.ts:105	value	site	await control.setGlobal(request.backend, resourceChoiceKey(item), request.enabled)
+app/src\main\app\handlers\extension-catalog.ts:109	value	site	resources: projectCatalog(catalog, control.global(request.backend))
+app/src\main\app\data-host\data-ops.ts:189	value	site	.some((item) => item.canToggle && resourceChoiceKey(item) === key)
+app/src\main\app\agent-host\bootstrap.ts:657	value	site	this.extensionChoices.global(found.row.backend)
+app/src\main\app\agent-host\bootstrap.ts:668	value	site	this.extensionChoices.global(found.row.backend)
+app/src\main\app\agent-host\bootstrap.ts:681	value	site	this.extensionChoices.global(backend)
+app/src\main\app\agent-host\bootstrap.ts:692	value	site	this.extensionChoices.global(backend)
+app/src\main\adapters\common\extension-control.ts:7	type	-	global(backend: Backend): Record<string, boolean>
+app/src\main\adapters\common\extension-control.ts:10	declaration	-	export function extensionChoiceKey(kind: NativeResource['kind'], id: string): string {
+app/src\main\adapters\common\extension-control.ts:14	declaration	-	export function managedChoiceKey(kind: 'builtin' | 'user', sourceId: string): string {
+app/src\main\adapters\common\extension-control.ts:18	declaration	-	export function resourceChoiceKey(item: NativeResource): string {
+app/src\main\adapters\common\extension-control.ts:20	value	site	? managedChoiceKey(item.managedSource.kind, item.managedSource.sourceId)
+app/src\main\adapters\common\extension-control.ts:21	value	site	: extensionChoiceKey(item.kind, item.name)
+app/src\main\adapters\common\extension-control.ts:24	declaration	-	export function extensionChoices(
+app/src\main\adapters\opencode\v1\mcp-control.ts:309	value	site	this.control.global('opencode')[`mcp:${id}`] === true || this.managed?.required?.(id) === true
+app/src\main\adapters\opencode\v1\mcp-control.ts:322	value	site	const global = this.control.global('opencode')
+app/src\main\adapters\opencode\v1\mcp-control.ts:348	value	site	choices[id] &&
+app/src\main\adapters\opencode\v1\mcp-control.ts:366	value	site	...(item.kind === 'mcp' && choices[item.id] !== undefined
+app/src\main\adapters\opencode\v1\mcp-control.ts:368	value	site	selected: choices[item.id],
+app/src\main\adapters\opencode\v1\mcp-control.ts:369	value	site	enabled: choices[item.id],
+app/src\main\adapters\opencode\v1\mcp-control.ts:370	value	site	...(choices[item.id] &&
+app/src\main\adapters\opencode\v1\managed-connections.ts:66	value	site	const saved = this.control?.global('opencode') ?? {}
+app/src\main\adapters\opencode\v1\managed-connections.ts:69	value	site	const selected = saved[managedChoiceKey(identity.kind, identity.sourceId)]
+app/src\main\adapters\opencode\v1\managed-connections.ts:89	value	site	this.control?.global('opencode')[managedChoiceKey(identity.kind, identity.sourceId)] === true
+app/src\main\adapters\claude\plugin-catalog.ts:358	value	site	extensionChoices(choices, 'plugin')
+app/src\main\adapters\claude\input-resources.ts:37	value	site	const enabled = choices[managedChoiceKey('builtin', plugin.identity.sourceId)]
+app/src\main\adapters\claude\input-resources.ts:49	value	site	const selected = choices[managedChoiceKey('user', id)]
+app/src\main\adapters\claude\input-resources.ts:62	value	site	const nativeMcp = extensionChoices(choices, 'mcp')
+app/src\main\adapters\claude\input-resources.ts:64	value	site	if (!plugin.enabled || choices[`plugin:${plugin.key}`] !== true) continue
+app/src\main\adapters\claude\input-resources.ts:91	value	site	extensionChoices(choices, 'plugin'),
+app/src\main\adapters\claude\configured-resources.ts:86	value	site	...extensionChoices(choices, 'plugin')
+app/src\main\adapters\claude\adapter.ts:476	value	site	const choices = this.extensionControl?.global('claude') ?? {}
+app/src\main\adapters\claude\adapter.ts:477	value	site	const flags = extensionChoices(choices, 'plugin')
+app/src\main\adapters\claude\adapter.ts:578	value	site	this.extensionControl?.global('claude') ?? {}
+app/src\main\adapters\claude\adapter.ts:858	value	site	canonicalJson(extensionChoices(choices, 'mcp')) !==
+app/src\main\adapters\claude\adapter.ts:859	value	site	canonicalJson(extensionChoices(prepared.choices, 'mcp'))
+
+검색 45줄 · 운반 후보 40 · 목록 40 · 제외 0 · 미분류 0 · 목록만 0
+상태: 정상 — 미분류 0

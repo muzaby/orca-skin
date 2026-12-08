@@ -32,3 +32,5 @@
 1. Operational Instruction Delta — 기존 책임/명령/게이트의 KEEP·MOVE·REPLACE·DELETE 승계와 inbound semantic expectation 확인. 후보 줄은 `../scripts/instruction_delta.py`로 뽑되 이 corpus를 대조 pool에 넣지 않는다 — corpus의 `→ 규칙.` 문장이 지침에서 지운 규칙을 가린다.
 2. Historical Failure Regression — Tier 1에서 먼저 `../scripts/instruction_delta.py --pset`으로 변경 전후 P 집합(삭제·추가·중복·번호 변경)을 대조하고, 이 corpus의 P 패턴을 전수 대조.
 3. Cross-document Consistency — root/handoff AGENTS, SKILL, template, references/scripts, 하위 AGENTS/관련 CI 간 충돌 및 reference semantic integrity 검사.
+
+> round 63(2026-12-04, 사용자 결정): 판정 구조를 바꿨다 — 판정 값은 `gate.mjs`, 커밋·보호 시험·보드 규칙은 `check-handoff.mjs`(훅·CI)가 갖고, 하한 ①~⑦·열거 sweep·발견 원장(F)·`--judge`·verify 진행 커밋은 폐지됐다. P의 `현재 방어`에 적힌 그 항목들은 regression-coverage.md round 63의 6-B 표가 새 방어(게이트 단계·훅 검사·SKILL 절)로 대응시킨다.

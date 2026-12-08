@@ -41,6 +41,18 @@ describe('openCodeBlocks (EP-7 · EP-8 · y10~y20 · z1~z9)', () => {
       expect(text.sourceParts?.map((part) => part.start)).toEqual([0, 5, 6, 7])
   })
 
+  // 0331 EP-1′ ⑨ — 보이지 않는 text는 text 소유(`firstText`)·복사 가능(`firstCopyable`)을 세우지 않는다.
+  it('EP-1′ ⑨ invisible text owns no text or copy action', () => {
+    const tool: AppMessagePart = { type: 'tool_call', toolRunId: 't', toolName: 'Bash', args: {} }
+    const meta = (text: string): ReturnType<typeof buildOpenCodeBlocksOracle>[number] | undefined =>
+      buildOpenCodeBlocksOracle([
+        userMsg('u', 'request'),
+        assistantMsg('a', [{ type: 'text', text }, tool])
+      ]).find((block) => block.kind === 'meta')
+    expect(meta('\u200b')).toMatchObject({ copyable: false })
+    expect(meta('visible')).toMatchObject({ copyable: true })
+  })
+
   it.each(['append', 'replace'] as const)(
     'z1/z2: same assistant turn %s reads only changed parts and keeps earlier block objects',
     (edit) => {

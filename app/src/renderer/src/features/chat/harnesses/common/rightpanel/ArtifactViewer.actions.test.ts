@@ -11,7 +11,7 @@ const h = vi.hoisted(() => ({
   save: vi.fn()
 }))
 vi.mock('./panelNavigation', () => ({ useRightPanelNav: () => null }))
-vi.mock('../../../hooks/usePanelSelection', () => ({
+vi.mock('../../../../../shared/ui/virtual/usePanelSelection', () => ({
   usePanelSelection: () => ({ notify: () => {}, suppressed: false, onPointerDown: () => {} })
 }))
 

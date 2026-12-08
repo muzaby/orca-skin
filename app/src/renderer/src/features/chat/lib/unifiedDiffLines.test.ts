@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { unifiedDiffLines } from './unifiedDiffLines'
+import { unifiedDiffLines } from '../../../shared/compute/unifiedDiffLines'
 
 describe('unified patch coordinates', () => {
   it('uses hunk offsets and preserves context/add/delete axes', () => {

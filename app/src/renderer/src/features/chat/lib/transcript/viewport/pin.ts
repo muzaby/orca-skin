@@ -14,11 +14,6 @@ export const CLAUDE_PIN_POLICY: PinPolicyConfig = {
   followOnlyWhileGenerating: true
 }
 
-export const OPENCODE_PIN_POLICY: PinPolicyConfig = {
-  bottomThresholdPx: 40,
-  followOnlyWhileGenerating: false
-}
-
 export interface PinState {
   readonly pinned: boolean
 }

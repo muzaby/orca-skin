@@ -1,0 +1,804 @@
+{
+  "version": 1,
+  "handoff": "0332",
+  "label": "r6",
+  "kind": "impl",
+  "task": null,
+  "dryRun": false,
+  "head": "2d40453f7b7620948e315ef2b669edddfb6516e8",
+  "dirty": true,
+  "roundBase": "18d4c460f390d92c13c2053f7e31503e70fec9ee",
+  "previous": null,
+  "startedAt": "2026-12-04T10:42:42.131Z",
+  "finishedAt": "2026-12-04T10:45:43.669Z",
+  "elapsedSeconds": 182,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0332-right-panel-global-depth/tests/RightPanelFrame.attach.test.ts",
+      "target": "app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.attach.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0332-right-panel-global-depth/tests/SidePaneHost.attach.test.ts",
+      "target": "app/src/renderer/src/shared/ui/SidePaneHost.attach.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0332-right-panel-global-depth/tests/PaneLoading.render.test.ts",
+      "target": "app/src/renderer/src/shared/ui/PaneLoading.render.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0332-right-panel-global-depth/tests/sidePaneHost.paneWidth.guard.test.ts",
+      "target": "app/src/renderer/src/shared/ui/sidePaneHost.paneWidth.guard.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "UT-rightpanel",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/hooks/useSidePaneOpenTransition.test.ts src/renderer/src/features/chat/store/rightPanelStore.test.ts src/renderer/src/features/chat/lib/rightPanelFrameState.test.ts src/renderer/src/features/chat/lib/rightPanelStack.test.ts src/renderer/src/features/chat/harnesses/common/rightpanel/panelFocus.test.ts src/renderer/src/features/chat/store/artifactViewerStore.test.ts src/renderer/src/features/skills/lib/connectionTone.test.ts src/renderer/src/features/skills/lib/providerRows.test.ts src/renderer/src/features/chat/harnesses/common/composer/gitRowIdentityGeneration.test.ts src/renderer/src/features/chat/harnesses/common/transcript/MessageMeta.time.test.ts src/renderer/src/features/chat/harnesses/opencode/rightpanel/navigation.test.ts src/renderer/src/features/chat/lib/rightPanelTiles.harness.test.ts src/renderer/src/features/chat/lib/rightPanelTiles.test.ts src/renderer/src/features/chat/lib/transcript/viewport/selectionGuard.test.ts src/renderer/src/features/chat/reducer/chatReducer.harness.test.ts src/renderer/src/features/chat/reducer/chatReducer.panelPolicy.test.ts src/renderer/src/features/chat/reducer/chatReducer.plan.test.ts src/renderer/src/features/chat/reducer/chatReducer.task.test.ts src/renderer/src/features/chat/store/chatStore.agentKind.test.ts src/renderer/src/features/chat/store/chatStore.artifacts.test.ts src/renderer/src/features/chat/store/chatStore.background-open.test.ts src/renderer/src/features/chat/store/chatStore.deltaBatch.test.ts src/renderer/src/features/chat/store/chatStore.native-history.test.ts src/renderer/src/features/chat/store/chatStore.test.ts src/renderer/src/shared/i18n/useI18n.test.ts src/renderer/src/shared/ui/depthCss.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 12997,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m314 passed\u001b[39m\u001b[22m\u001b[90m (314)\u001b[39m"
+    },
+    {
+      "id": "UT-right-panel-judge",
+      "level": "UT",
+      "command": "node --experimental-strip-types --test scripts/check-right-panel.test.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 250,
+      "summary": "node --test fail 0"
+    },
+    {
+      "id": "IT-rightpanel",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/ui/sidePaneHost.paneWidth.guard.test.ts src/renderer/src/features/chat/components/rightpanel/panelConsumers.test.ts src/renderer/src/shared/ui/sidePaneHost.guard.test.ts src/renderer/src/features/chat/store/chatStore.panelTiles.test.ts src/renderer/src/features/chat/store/chatStore.harness.test.ts src/renderer/src/shared/theme/TweakProvider.store.test.ts src/renderer/src/features/skills/hooks/useNativeMcpCatalog.test.ts src/renderer/src/shared/i18n/resources/resources.test.ts src/main/infra/settings-store.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 7433,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m75 passed\u001b[39m\u001b[22m\u001b[90m (75)\u001b[39m"
+    },
+    {
+      "id": "ST-panel-lifecycle",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/harnesses/opencode/rightpanel/Panel.lifecycle.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 5086,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m10 passed\u001b[39m\u001b[22m\u001b[90m (10)\u001b[39m"
+    },
+    {
+      "id": "AT-rightpanel",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.attach.test.ts src/renderer/src/shared/ui/SidePaneHost.attach.test.ts src/renderer/src/shared/ui/PaneLoading.render.test.ts src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.transition.test.ts src/renderer/src/features/chat/components/rightpanel/entrypoints.interaction.test.ts src/renderer/src/features/chat/components/rightpanel/backgroundDetail.render.test.ts src/renderer/src/shared/ui/SidePaneSlot.interaction.test.ts src/renderer/src/features/artifacts/components/ArtifactsView.render.test.ts src/renderer/src/pages/SchedulesPage.render.test.ts src/renderer/src/features/schedules/components/schedulesScreen.detail.test.ts src/renderer/src/features/skills/components/customize/ExtensionsCatalogView.interaction.test.ts src/renderer/src/features/skills/components/customize/CustomizeList.render.test.ts src/renderer/src/features/skills/components/customize/ProviderDetail.render.test.ts src/renderer/src/features/skills/components/customize/mcpDetail.render.test.ts src/renderer/src/features/skills/components/customize/PluginDetailHeader.render.test.ts src/renderer/src/features/skills/components/customize/SkillDetail.render.test.ts src/renderer/src/features/skills/components/customize/NativeResourceDetail.render.test.ts src/renderer/src/features/chat/harnesses/claude/transcript/ToolGroup.collapse.test.ts src/renderer/src/features/chat/harnesses/opencode/transcript/ToolGroup.collapse.test.ts src/renderer/src/shared/ui/Collapsible.interaction.test.ts src/renderer/src/features/chat/harnesses/claude/transcript/WorkActivity.interaction.test.ts src/renderer/src/features/chat/harnesses/claude/transcript/WorkToolBody.render.test.ts src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.interaction.test.ts src/renderer/src/features/chat/harnesses/common/rightpanel/ArtifactViewer.actions.test.ts src/renderer/src/features/chat/harnesses/common/rightpanel/RightPanelTile.actions.test.ts src/renderer/src/features/chat/harnesses/opencode/rightpanel/Panel.interaction.test.ts src/renderer/src/features/chat/harnesses/opencode/rightpanel/Panel.nativeEntries.test.ts src/renderer/src/features/chat/harnesses/opencode/rightpanel/Panel.render.test.ts src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.render.test.ts src/renderer/src/features/chat/components/ChatTitleBar.render.test.ts src/renderer/src/features/chat/components/statusLine.background.test.ts src/renderer/src/features/sessions/components/navSections.render.test.ts src/renderer/src/features/chat/harnesses/common/transcript/ArtifactCards.lifecycle.test.ts src/renderer/src/features/chat/harnesses/common/transcript/ForegroundShellActions.interaction.test.ts src/renderer/src/app/OverlayLayer.search.test.ts src/renderer/src/app/tweakConsumers.render.test.ts src/renderer/src/features/chat/components/ChatTile.composerLifetime.test.ts src/renderer/src/features/chat/components/ChatTile.harness.test.ts src/renderer/src/features/chat/components/ChatTile.transcriptSession.test.ts src/renderer/src/features/chat/components/ChatTile.workLifetime.test.ts src/renderer/src/features/chat/components/ChatTitleBar.layout.test.ts src/renderer/src/features/chat/components/ChatTitleBar.native-resources.test.ts src/renderer/src/features/chat/components/transcript/TranscriptViewport.prepend.test.ts src/renderer/src/features/chat/components/transcript/TranscriptViewport.selection.screens.test.ts src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.wiring.test.ts src/renderer/src/features/chat/harnesses/claude/transcript/WorkActivity.render.test.ts src/renderer/src/features/chat/harnesses/common/composer/gitRow.availability.test.ts src/renderer/src/features/chat/harnesses/common/rightpanel/GitContextBar.actions.test.ts src/renderer/src/features/chat/harnesses/common/rightpanel/GitContextBar.render.test.ts src/renderer/src/features/chat/harnesses/common/rightpanel/TaskPanelContent.r5.test.ts src/renderer/src/features/chat/harnesses/common/rightpanel/backgroundCard.interaction.test.ts src/renderer/src/features/chat/harnesses/common/rightpanel/diffPanel0211dv6.render.test.ts src/renderer/src/features/chat/harnesses/common/rightpanel/subagentWiring.render.test.ts src/renderer/src/features/chat/harnesses/common/rightpanel/taskSurface0212.render.test.ts src/renderer/src/features/chat/harnesses/common/rightpanel/taskTile0213.render.test.ts src/renderer/src/features/settings/components/generalTab.render.test.ts src/renderer/src/features/skills/components/customize/providerAuthWiring.render.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 52629,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m581 passed\u001b[39m\u001b[22m\u001b[90m (581)\u001b[39m"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "K1",
+      "file": "src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts",
+      "lines": "11-37",
+      "cite": "AC5′ 표 \"(a) 내용 층 opening 동안 0개 → open이 된 커밋에 붙는다 (b) closing 동안 마운트·inert → closed에서 빠진다 (c) 붙은 채 그대로 (d) 붙은 적 없음 — 0개 (e) 첫 커밋부터 붙는다\" · D-037",
+      "terms": 27,
+      "inRound": 10
+    },
+    {
+      "id": "K2a",
+      "file": "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx",
+      "lines": "113-117",
+      "cite": "AC5′ \"폭·불투명도는 내용을 기다리지 않고, 내용 층은 열림 움직임 뒤에 붙고 닫힘 움직임 뒤에 떨어진다\" · EP-29 ② 훅의 attached · EP-5 ② 닫는 동안 나가는 층 유지",
+      "terms": 9,
+      "inRound": 0
+    },
+    {
+      "id": "K2b",
+      "file": "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx",
+      "lines": "170-182",
+      "cite": "AC5′ 표 (a) \"붙은 뒤 초점은 맨 위 층의 뒤로·닫기 버튼\" · EP-29 ⑤",
+      "terms": 8,
+      "inRound": 0
+    },
+    {
+      "id": "K2c",
+      "file": "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx",
+      "lines": "186-196",
+      "cite": "AC5′ \"폭·불투명도는 내용을 기다리지 않고, 내용 층은 열림 움직임 뒤에 붙고 닫힘 움직임 뒤에 떨어진다\" · EP-29 ③ 폭·불투명도는 displayed만 읽는다",
+      "terms": 4,
+      "inRound": 0
+    },
+    {
+      "id": "K2d",
+      "file": "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx",
+      "lines": "209-212",
+      "cite": "AC5′ \"폭·불투명도는 내용을 기다리지 않고, 내용 층은 열림 움직임 뒤에 붙고 닫힘 움직임 뒤에 떨어진다\" · EP-29 ④ 층 마운트 조건",
+      "terms": 0,
+      "inRound": 0
+    },
+    {
+      "id": "K2e",
+      "file": "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx",
+      "lines": "254-283",
+      "cite": "D-038 \"내용을 로딩하는 동안에는 컨텐츠 영역 정중앙에 스피너\" · AC35 \"로딩 층 = 공통 PaneLoading 하나\" · EP-29 ④",
+      "terms": 28,
+      "inRound": 4
+    },
+    {
+      "id": "K3a",
+      "file": "src/renderer/src/shared/ui/SidePaneSlot.tsx",
+      "lines": "23-32",
+      "cite": "AC16′ \"라우팅 페이지 3곳의 슬롯이 같은 다섯 경우를 따른다\" · EP-29 ⑥",
+      "terms": 2,
+      "inRound": 0
+    },
+    {
+      "id": "K3b",
+      "file": "src/renderer/src/shared/ui/SidePaneSlot.tsx",
+      "lines": "42-57",
+      "cite": "AC16′ \"라우팅 페이지 3곳의 슬롯이 같은 다섯 경우를 따른다\" · EP-29 ⑦ 내용 마운트 = attached",
+      "terms": 6,
+      "inRound": 1
+    },
+    {
+      "id": "K3c",
+      "file": "src/renderer/src/shared/ui/SidePaneSlot.tsx",
+      "lines": "58-87",
+      "cite": "AC16′ \"내용이 붙기 전 폭은 페이지가 준 폭(clampSidePaneWidth(paneWidth, sidePaneBounds(host))), 붙은 뒤는 실측 폭\" · EP-29 ⑧⑨",
+      "terms": 22,
+      "inRound": 12
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.transition.test.ts",
+      "result": "pass",
+      "ms": 4418,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.attach.test.ts",
+      "result": "pass",
+      "ms": 5057,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/hooks/useSidePaneOpenTransition.test.ts",
+      "result": "pass",
+      "ms": 1456,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.attach.test.ts src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.transition.test.ts",
+      "result": "pass",
+      "ms": 5560,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m15 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/ui/SidePaneHost.attach.test.ts src/renderer/src/shared/ui/SidePaneSlot.interaction.test.ts",
+      "result": "pass",
+      "ms": 1908,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m15 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "D14-viewer",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 4525,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "D14-viewer",
+        "file": "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx",
+        "old": "      if (activeViewer && expanded) panelActions.back()",
+        "new": "      if (expanded) panelActions.back()",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.transition.test.ts",
+        "reason": "verify 5 D-14 — §20-G EP-10 ⑤ \"검색 시 확대 뷰어 닫기\"의 \"뷰어\" 항(TM :167-and2). r6이 닫는다"
+      }
+    },
+    {
+      "id": "G-EP5-retain",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 4409,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m8 failed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "G-EP5-retain",
+        "file": "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx",
+        "old": "  if (current && motion.outgoing && !entries.some((e) => layerKey(e) === outgoing))",
+        "new": "  if (current && !entries.some((e) => layerKey(e) === outgoing))",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.transition.test.ts",
+        "reason": "EP-5 ② 닫는 동안 나가는 층 유지(TM :116-and3) — 회귀 가드, 지금 red"
+      }
+    },
+    {
+      "id": "G-EP5-active",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 4615,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "G-EP5-active",
+        "file": "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx",
+        "old": "const hidden = !active && !exit",
+        "new": "const hidden = !exit",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.attach.test.ts",
+        "reason": "EP-5 ② 맨 위 층은 숨기지 않는다(TM :262-and1) — 회귀 가드, 보호 시험(AC5′ (a) 초점)이 red"
+      }
+    },
+    {
+      "id": "D004-covered",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 4569,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "D004-covered",
+        "file": "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx",
+        "old": "const exit = !active && outgoing === id",
+        "new": "const exit = !active",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.transition.test.ts",
+        "reason": "D-004 \"정착한 패널은 한 화면만 보인다\" — 덮인 층은 숨긴다(TM :261-and2). r6이 닫는다"
+      }
+    },
+    {
+      "id": "TM-useSidePaneOpenTransition.ts:17-or1",
+      "origin": "term",
+      "site": "K1",
+      "result": "red",
+      "code": 1,
+      "ms": 1505,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-useSidePaneOpenTransition.ts:17-or1",
+        "file": "src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts",
+        "line": 17,
+        "old": "      ready: !open || reduced || !state.settled,",
+        "new": "      ready: reduced || !state.settled,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/hooks/useSidePaneOpenTransition.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-useSidePaneOpenTransition.ts:17-or2",
+      "origin": "term",
+      "site": "K1",
+      "result": "red",
+      "code": 1,
+      "ms": 1410,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-useSidePaneOpenTransition.ts:17-or2",
+        "file": "src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts",
+        "line": 17,
+        "old": "      ready: !open || reduced || !state.settled,",
+        "new": "      ready: !open || !state.settled,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/hooks/useSidePaneOpenTransition.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-useSidePaneOpenTransition.ts:17-or3",
+      "origin": "term",
+      "site": "K1",
+      "result": "red",
+      "code": 1,
+      "ms": 1370,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-useSidePaneOpenTransition.ts:17-or3",
+        "file": "src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts",
+        "line": 17,
+        "old": "      ready: !open || reduced || !state.settled,",
+        "new": "      ready: !open || reduced,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/hooks/useSidePaneOpenTransition.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-useSidePaneOpenTransition.ts:18-ternary1",
+      "origin": "term",
+      "site": "K1",
+      "result": "red",
+      "code": 1,
+      "ms": 1437,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m4 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-useSidePaneOpenTransition.ts:18-ternary1",
+        "file": "src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts",
+        "line": 18,
+        "old": "      attached: reduced ? open : state.attached",
+        "new": "      attached: open",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/hooks/useSidePaneOpenTransition.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-useSidePaneOpenTransition.ts:18-ternary2",
+      "origin": "term",
+      "site": "K1",
+      "result": "red",
+      "code": 1,
+      "ms": 1376,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-useSidePaneOpenTransition.ts:18-ternary2",
+        "file": "src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts",
+        "line": 18,
+        "old": "      attached: reduced ? open : state.attached",
+        "new": "      attached: state.attached",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/hooks/useSidePaneOpenTransition.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-useSidePaneOpenTransition.ts:29-spread1",
+      "origin": "term",
+      "site": "K1",
+      "result": "red",
+      "code": 1,
+      "ms": 1373,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m5 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-useSidePaneOpenTransition.ts:29-spread1",
+        "file": "src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts",
+        "line": 29,
+        "old": "      () => setState((c) => ({ ...c, settled: true, attached: c.open })),",
+        "new": "      () => setState((c) => ({ settled: true, attached: c.open })),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/hooks/useSidePaneOpenTransition.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-useSidePaneOpenTransition.ts:29-candidate2",
+      "origin": "term",
+      "site": "K1",
+      "result": "red",
+      "code": 1,
+      "ms": 1422,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m5 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-useSidePaneOpenTransition.ts:29-candidate2",
+        "file": "src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts",
+        "line": 29,
+        "old": "      () => setState((c) => ({ ...c, settled: true, attached: c.open })),",
+        "new": "      () => setState((c) => ({ ...c, attached: c.open })),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/hooks/useSidePaneOpenTransition.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-useSidePaneOpenTransition.ts:29-candidate3",
+      "origin": "term",
+      "site": "K1",
+      "result": "red",
+      "code": 1,
+      "ms": 1356,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-useSidePaneOpenTransition.ts:29-candidate3",
+        "file": "src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts",
+        "line": 29,
+        "old": "      () => setState((c) => ({ ...c, settled: true, attached: c.open })),",
+        "new": "      () => setState((c) => ({ ...c, settled: true })),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/hooks/useSidePaneOpenTransition.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-useSidePaneOpenTransition.ts:35-ternary1",
+      "origin": "term",
+      "site": "K1",
+      "result": "red",
+      "code": 1,
+      "ms": 1417,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m4 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-useSidePaneOpenTransition.ts:35-ternary1",
+        "file": "src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts",
+        "line": 35,
+        "old": "    attached: reduced ? open : state.attached,",
+        "new": "    attached: open,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/hooks/useSidePaneOpenTransition.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-useSidePaneOpenTransition.ts:35-ternary2",
+      "origin": "term",
+      "site": "K1",
+      "result": "red",
+      "code": 1,
+      "ms": 1362,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-useSidePaneOpenTransition.ts:35-ternary2",
+        "file": "src/renderer/src/shared/hooks/useSidePaneOpenTransition.ts",
+        "line": 35,
+        "old": "    attached: reduced ? open : state.attached,",
+        "new": "    attached: state.attached,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/hooks/useSidePaneOpenTransition.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-RightPanelFrame.tsx:259-and1",
+      "origin": "term",
+      "site": "K2e",
+      "result": "red",
+      "code": 1,
+      "ms": 5811,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m6 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m9 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-RightPanelFrame.tsx:259-and1",
+        "file": "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx",
+        "line": 259,
+        "old": "              {!attached && <PaneLoading />}",
+        "new": "              {<PaneLoading />}",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.attach.test.ts src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.transition.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-RightPanelFrame.tsx:259-and2",
+      "origin": "term",
+      "site": "K2e",
+      "result": "red",
+      "code": 1,
+      "ms": 5427,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m3 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-RightPanelFrame.tsx:259-and2",
+        "file": "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx",
+        "line": 259,
+        "old": "              {!attached && <PaneLoading />}",
+        "new": "              {!attached}",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.attach.test.ts src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.transition.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-RightPanelFrame.tsx:261-ternary1",
+      "origin": "term",
+      "site": "K2e",
+      "result": "red",
+      "code": 1,
+      "ms": 5365,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m3 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-RightPanelFrame.tsx:261-ternary1",
+        "file": "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx",
+        "line": 261,
+        "old": "                {(attached ? entries : []).map((entry) => {",
+        "new": "                {(entries).map((entry) => {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.attach.test.ts src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.transition.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-RightPanelFrame.tsx:261-ternary2",
+      "origin": "term",
+      "site": "K2e",
+      "result": "red",
+      "code": 1,
+      "ms": 5606,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m9 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-RightPanelFrame.tsx:261-ternary2",
+        "file": "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx",
+        "line": 261,
+        "old": "                {(attached ? entries : []).map((entry) => {",
+        "new": "                {([]).map((entry) => {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.attach.test.ts src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.transition.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-SidePaneSlot.tsx:53-if1",
+      "origin": "term",
+      "site": "K3b",
+      "result": "red",
+      "code": 1,
+      "ms": 1988,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m9 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-SidePaneSlot.tsx:53-if1",
+        "file": "src/renderer/src/shared/ui/SidePaneSlot.tsx",
+        "line": 53,
+        "old": "    if (!element) return",
+        "new": "    if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/ui/SidePaneHost.attach.test.ts src/renderer/src/shared/ui/SidePaneSlot.interaction.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-SidePaneSlot.tsx:64-ternary1",
+      "origin": "term",
+      "site": "K3c",
+      "result": "red",
+      "code": 1,
+      "ms": 2006,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m4 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-SidePaneSlot.tsx:64-ternary1",
+        "file": "src/renderer/src/shared/ui/SidePaneSlot.tsx",
+        "line": 64,
+        "old": "  const width = attached ? measured : clampSidePaneWidth(paneWidth, sidePaneBounds(hostWidth))",
+        "new": "  const width = measured",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/ui/SidePaneHost.attach.test.ts src/renderer/src/shared/ui/SidePaneSlot.interaction.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-SidePaneSlot.tsx:64-ternary2",
+      "origin": "term",
+      "site": "K3c",
+      "result": "red",
+      "code": 1,
+      "ms": 2059,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m7 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-SidePaneSlot.tsx:64-ternary2",
+        "file": "src/renderer/src/shared/ui/SidePaneSlot.tsx",
+        "line": 64,
+        "old": "  const width = attached ? measured : clampSidePaneWidth(paneWidth, sidePaneBounds(hostWidth))",
+        "new": "  const width = clampSidePaneWidth(paneWidth, sidePaneBounds(hostWidth))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/ui/SidePaneHost.attach.test.ts src/renderer/src/shared/ui/SidePaneSlot.interaction.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-SidePaneSlot.tsx:71-ternary1",
+      "origin": "term",
+      "site": "K3c",
+      "result": "red",
+      "code": 1,
+      "ms": 1972,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m5 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m10 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-SidePaneSlot.tsx:71-ternary1",
+        "file": "src/renderer/src/shared/ui/SidePaneSlot.tsx",
+        "line": 71,
+        "old": "      style={{ width: displayed ? width : 0, opacity: displayed ? 1 : 0 }}",
+        "new": "      style={{ width: width, opacity: displayed ? 1 : 0 }}",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/ui/SidePaneHost.attach.test.ts src/renderer/src/shared/ui/SidePaneSlot.interaction.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-SidePaneSlot.tsx:71-ternary2",
+      "origin": "term",
+      "site": "K3c",
+      "result": "red",
+      "code": 1,
+      "ms": 2099,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m9 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-SidePaneSlot.tsx:71-ternary2",
+        "file": "src/renderer/src/shared/ui/SidePaneSlot.tsx",
+        "line": 71,
+        "old": "      style={{ width: displayed ? width : 0, opacity: displayed ? 1 : 0 }}",
+        "new": "      style={{ width: 0, opacity: displayed ? 1 : 0 }}",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/ui/SidePaneHost.attach.test.ts src/renderer/src/shared/ui/SidePaneSlot.interaction.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-SidePaneSlot.tsx:71-ternary3",
+      "origin": "term",
+      "site": "K3c",
+      "result": "red",
+      "code": 1,
+      "ms": 2081,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m13 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-SidePaneSlot.tsx:71-ternary3",
+        "file": "src/renderer/src/shared/ui/SidePaneSlot.tsx",
+        "line": 71,
+        "old": "      style={{ width: displayed ? width : 0, opacity: displayed ? 1 : 0 }}",
+        "new": "      style={{ width: displayed ? width : 0, opacity: 1 }}",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/ui/SidePaneHost.attach.test.ts src/renderer/src/shared/ui/SidePaneSlot.interaction.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-SidePaneSlot.tsx:71-ternary4",
+      "origin": "term",
+      "site": "K3c",
+      "result": "red",
+      "code": 1,
+      "ms": 2078,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m13 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-SidePaneSlot.tsx:71-ternary4",
+        "file": "src/renderer/src/shared/ui/SidePaneSlot.tsx",
+        "line": 71,
+        "old": "      style={{ width: displayed ? width : 0, opacity: displayed ? 1 : 0 }}",
+        "new": "      style={{ width: displayed ? width : 0, opacity: 0 }}",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/ui/SidePaneHost.attach.test.ts src/renderer/src/shared/ui/SidePaneSlot.interaction.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-SidePaneSlot.tsx:79-ternary1",
+      "origin": "term",
+      "site": "K3c",
+      "result": "red",
+      "code": 1,
+      "ms": 2023,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m9 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-SidePaneSlot.tsx:79-ternary1",
+        "file": "src/renderer/src/shared/ui/SidePaneSlot.tsx",
+        "line": 79,
+        "old": "      {attached ? (\n        <div ref={inner} className=\"flex min-h-0 w-max min-w-0 shrink-0\">\n          <div\n            key={key}\n            data-side-pane-content={key}\n            className={\n              'flex min-h-0 min-w-0 ' + (open && !initial ? 'motion-safe:animate-surface-in' : '')\n            }\n          >\n            {node}\n          </div>\n        </div>\n      ) : phase !== 'closed' ? (\n        <PaneLoading />\n      ) : null}",
+        "new": "      {(\n        <div ref={inner} className=\"flex min-h-0 w-max min-w-0 shrink-0\">\n          <div\n            key={key}\n            data-side-pane-content={key}\n            className={\n              'flex min-h-0 min-w-0 ' + (open && !initial ? 'motion-safe:animate-surface-in' : '')\n            }\n          >\n            {node}\n          </div>\n        </div>\n      )}",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/ui/SidePaneHost.attach.test.ts src/renderer/src/shared/ui/SidePaneSlot.interaction.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-SidePaneSlot.tsx:79-ternary2",
+      "origin": "term",
+      "site": "K3c",
+      "result": "red",
+      "code": 1,
+      "ms": 2118,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m12 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-SidePaneSlot.tsx:79-ternary2",
+        "file": "src/renderer/src/shared/ui/SidePaneSlot.tsx",
+        "line": 79,
+        "old": "      {attached ? (\n        <div ref={inner} className=\"flex min-h-0 w-max min-w-0 shrink-0\">\n          <div\n            key={key}\n            data-side-pane-content={key}\n            className={\n              'flex min-h-0 min-w-0 ' + (open && !initial ? 'motion-safe:animate-surface-in' : '')\n            }\n          >\n            {node}\n          </div>\n        </div>\n      ) : phase !== 'closed' ? (\n        <PaneLoading />\n      ) : null}",
+        "new": "      {phase !== 'closed' ? (\n        <PaneLoading />\n      ) : null}",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/ui/SidePaneHost.attach.test.ts src/renderer/src/shared/ui/SidePaneSlot.interaction.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-SidePaneSlot.tsx:85-ternary1",
+      "origin": "term",
+      "site": "K3c",
+      "result": "red",
+      "code": 1,
+      "ms": 2066,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m13 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-SidePaneSlot.tsx:85-ternary1",
+        "file": "src/renderer/src/shared/ui/SidePaneSlot.tsx",
+        "line": 85,
+        "old": "              'flex min-h-0 min-w-0 ' + (open && !initial ? 'motion-safe:animate-surface-in' : '')",
+        "new": "              'flex min-h-0 min-w-0 ' + ('motion-safe:animate-surface-in')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/ui/SidePaneHost.attach.test.ts src/renderer/src/shared/ui/SidePaneSlot.interaction.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-SidePaneSlot.tsx:85-ternary2",
+      "origin": "term",
+      "site": "K3c",
+      "result": "red",
+      "code": 1,
+      "ms": 2043,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m4 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-SidePaneSlot.tsx:85-ternary2",
+        "file": "src/renderer/src/shared/ui/SidePaneSlot.tsx",
+        "line": 85,
+        "old": "              'flex min-h-0 min-w-0 ' + (open && !initial ? 'motion-safe:animate-surface-in' : '')",
+        "new": "              'flex min-h-0 min-w-0 ' + ('')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/ui/SidePaneHost.attach.test.ts src/renderer/src/shared/ui/SidePaneSlot.interaction.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-SidePaneSlot.tsx:85-and3",
+      "origin": "term",
+      "site": "K3c",
+      "result": "red",
+      "code": 1,
+      "ms": 2189,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m14 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-SidePaneSlot.tsx:85-and3",
+        "file": "src/renderer/src/shared/ui/SidePaneSlot.tsx",
+        "line": 85,
+        "old": "              'flex min-h-0 min-w-0 ' + (open && !initial ? 'motion-safe:animate-surface-in' : '')",
+        "new": "              'flex min-h-0 min-w-0 ' + (!initial ? 'motion-safe:animate-surface-in' : '')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/ui/SidePaneHost.attach.test.ts src/renderer/src/shared/ui/SidePaneSlot.interaction.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-SidePaneSlot.tsx:85-and4",
+      "origin": "term",
+      "site": "K3c",
+      "result": "red",
+      "code": 1,
+      "ms": 2181,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m14 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-SidePaneSlot.tsx:85-and4",
+        "file": "src/renderer/src/shared/ui/SidePaneSlot.tsx",
+        "line": 85,
+        "old": "              'flex min-h-0 min-w-0 ' + (open && !initial ? 'motion-safe:animate-surface-in' : '')",
+        "new": "              'flex min-h-0 min-w-0 ' + (open ? 'motion-safe:animate-surface-in' : '')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/ui/SidePaneHost.attach.test.ts src/renderer/src/shared/ui/SidePaneSlot.interaction.test.ts",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

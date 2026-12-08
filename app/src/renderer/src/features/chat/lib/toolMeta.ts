@@ -8,7 +8,7 @@
 import type { TFunction } from 'i18next'
 import type { ToolCall } from '../reducer/chatReducer'
 import { diffStatsWithinBudget, type DiffStatSource } from '../../../shared/compute/inline'
-import { basenameForDisplay } from '../../../../../shared/path-basename'
+import { basenameForDisplay } from '../../../shared/path-basename'
 import { FILE_EDIT_TOOL_NAME_SET } from '../../../../../shared/file-edit-tool'
 import type { MessageKey } from '../../../shared/i18n'
 import { isAgentTaskName, toolRunOutcome } from './parts'

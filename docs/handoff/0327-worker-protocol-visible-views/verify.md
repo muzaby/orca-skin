@@ -14,8 +14,8 @@
 
 | 항목 | 값 |
 |---|---|
-| 대상 커밋/range | `f0e5f1ad..a1d1b49c` — 구현 `a1d1b49c`(r5). 생산 코드 0파일 · 테스트 6파일(신설 1) · evidence 2 · plan `[구현자 기입] r5` |
-| 구현 전 plan 기준 | `6a3574d4`(ΔV8) — 이후 규범 행 변경 0 |
+| 대상 커밋/range | `c372987f..7ab3f912` — 구현 `7ab3f912`(r5). 생산 코드 0파일 · 테스트 6파일(신설 1) · evidence 2 · plan `[구현자 기입] r5` |
+| 구현 전 plan 기준 | `6ac5d800`(ΔV8) — 이후 규범 행 변경 0 |
 | 유효 V | `V1 rev 3 + ΔV1 + … + ΔV8`(verify 4 와 같음) |
 | 라운드 | 5 — PASS 로 종료 |
 | 확장 창 | verify 5회째 — 창 밖. 새 ΔV 없음 · 사용자 요구 변경 없음 |
@@ -34,7 +34,7 @@
 
 | 질문 | 판정 | 근거 |
 |---|---|---|
-| 생산 코드 변경 | 없음 | `git diff --stat f0e5f1ad..a1d1b49c -- app/src` 의 비테스트 파일 0 |
+| 생산 코드 변경 | 없음 | `git diff --stat c372987f..7ab3f912 -- app/src` 의 비테스트 파일 0 |
 | 바꾼 테스트가 옛 단언을 잃었는가 | 없음 | wk3 의 Fixture 순서 단언 · wk4 의 10회 재렌더 동일성 유지. 이 파일을 oracle 로 쓰는 r4 원장 행 62/62 red |
 | r5 fixture 가 `isError: true` → `false` 로 바뀜 | 덮개 회귀 없음 | 오류 색은 lb4(`longToolBody.render.test.ts`)가 잡는다. details 분기 오류 색 공백은 X5(Y10) |
 | 산출물 테스트가 production 조립을 지나는가 | 지남 | `ArtifactViewer` 를 마운트 → `ArtifactPreviewContent` → `VirtualCodeView`/`VirtualMarkdownView` → `fake.client.openDocument` |
@@ -83,9 +83,9 @@
 | ✅ 39 | AC33 · AC22 는 M1~M3 닫힘으로 ✅ · 나머지 verify 4 판정 유지 |
 | ⚠️ 1 | AC30(Windows 사람 실기 — 사용자가 verify 단계로 지정, 이 환경 불가) |
 
-- 합계 `39 + 1 + 0 = 40`. 자기보고 `39/40`(trailer `a1d1b49c` · r5 구현 보고) — 일치.
+- 합계 `39 + 1 + 0 = 40`. 자기보고 `39/40`(trailer `7ab3f912` · r5 구현 보고) — 일치.
 
-### V5-9. 게이트 재실행 (검증 트리 `a1d1b49c`)
+### V5-9. 게이트 재실행 (검증 트리 `7ab3f912`)
 
 | Gate | 결과 | 관측 |
 |---|---|---|
@@ -104,10 +104,10 @@
 
 | 검사 | 판정 | 근거 |
 |---|---|---|
-| trailer 파싱 | PASS | `a1d1b49c` 6키 반환 |
+| trailer 파싱 | PASS | `7ab3f912` 6키 반환 |
 | `[구현자 기입] r5` 일곱 필드 | PASS | 설계 리뷰 · 강제 지점 전수 · 이번 라운드 수정의 잠금(검산 `9 + 3 + 34 + 34 + 31 = 111`) · Product/UX · 놓친 잠재 문제 · 구현 보고 · Review Signals |
 | 테스트 소스 규칙 | PASS | 변경 6파일 `classifyTestSource` → unit · test-budgets 가드 exit 0 |
-| 대상 커밋 좌표 | 기입 | INDEX `(r5 구현 — 검증자 기입)` → `a1d1b49c`(`git cat-file -t` commit). PR 브랜치 해시 — `origin/main` 조상 아님(미병합) |
+| 대상 커밋 좌표 | 기입 | INDEX `(r5 구현 — 검증자 기입)` → `7ab3f912`(`git cat-file -t` commit). PR 브랜치 해시 — `origin/main` 조상 아님(미병합) |
 
 ### V5-11. 발견 분류
 
@@ -143,8 +143,8 @@
 
 | 항목 | 값 |
 |---|---|
-| 대상 커밋/range | `6a3574d4..f92d624a` — 구현 `f92d624a`(r4). 생산 코드 4파일(`protocol.ts` · `client.ts` · `limits.ts` · `FileDiffSection.tsx`) · 테스트 16파일 · evidence 5파일 |
-| 구현 전 plan 기준 | `6a3574d4`(ΔV8) |
+| 대상 커밋/range | `6ac5d800..55ad1787` — 구현 `55ad1787`(r4). 생산 코드 4파일(`protocol.ts` · `client.ts` · `limits.ts` · `FileDiffSection.tsx`) · 테스트 16파일 · evidence 5파일 |
+| 구현 전 plan 기준 | `6ac5d800`(ΔV8) |
 | 유효 V | `V1 rev 3 + ΔV1 + … + ΔV7 + ΔV8` |
 | 라운드 | 4 → 판정 뒤 5 |
 | 확장 창 | verify 4회째 — 창 밖. ΔV8 새 열거 항목(①a·①b·①c · pk7·pk7b·pk7c · q14·q14b · d11 · 등록 변이 · B35)의 출처는 plan 내부 정합(L1) — 출처 없는 항목 0. 사용자 요구 변경 ΔV 없음 |
@@ -157,7 +157,7 @@
 ### V4-0. 기준선 · plan validity
 
 - 구현 커밋이 바꾼 `plan.md` hunk: `:11`(상태 줄) · 파생 이슈 표 L1~L4 상태 칸 · `[구현자 기입] r4` 추가. AC·Decision·V 행 변경 0 → 원 기준으로 채점. 상태 칸 `closed (r4 자기확인)`은 이번 판정으로 바꿨다.
-- ΔV8 자리 검색 ⑴ → 46줄(`dd0528ae` 44 + import `:21` + 표본 `:152`) · ⑵ → 2줄(`protocol.ts:225` · `limits.ts:26`). ①a·①b·①c 각 1, 차집합 0.
+- ΔV8 자리 검색 ⑴ → 46줄(`cd3fea26` 44 + import `:21` + 표본 `:152`) · ⑵ → 2줄(`protocol.ts:225` · `limits.ts:26`). ①a·①b·①c 각 1, 차집합 0.
 - q14b 의 기대 문장 "markdown 이 먼저"는 레인이 달라(D-034) 순서로 관측되지 않는다. 테스트는 크기 값 `[200_000, 50_000, 5_000, 3_000]`을 직접 단언해 규칙 칸(①a markdown = `end − start`)을 잠근다(V4-A1 red) — 판정 영향 없음.
 
 ### V4-1. 구현 결과 비판적 검토
@@ -223,9 +223,9 @@
 | ⚠️ 1 | AC30(Windows 사람 실기 — 사용자가 verify 단계로 지정, 이 환경 불가) |
 | ✅ 37 | 나머지 — AC5·AC8·AC17 은 L1~L4 닫힘, AC10·AC18~21·AC32·AC34 는 원장 재실행으로 자리 전수 확인 |
 
-- 합계 `37 + 1 + 2 = 40`. 자기보고 `39/40`(trailer `f92d624a` · r4 구현 보고) — 불일치.
+- 합계 `37 + 1 + 2 = 40`. 자기보고 `39/40`(trailer `55ad1787` · r4 구현 보고) — 불일치.
 
-### V4-9. 게이트 재실행 (검증 트리 `f92d624a`)
+### V4-9. 게이트 재실행 (검증 트리 `55ad1787`)
 
 | Gate | 결과 | 관측 |
 |---|---|---|
@@ -244,10 +244,10 @@
 
 | 검사 | 판정 | 근거 |
 |---|---|---|
-| trailer 파싱 | PASS | `f92d624a` 6키 · `6a3574d4` 5키 반환 |
+| trailer 파싱 | PASS | `55ad1787` 6키 · `6ac5d800` 5키 반환 |
 | `[구현자 기입] r4` 일곱 필드 | PASS | 설계 리뷰 · 강제 지점 전수 · 이번 라운드 수정의 잠금(검산 `158 + 8 + 4 + 49 + 22 = 241`) · Product/UX · 놓친 잠재 문제 · 구현 보고 · Review Signals |
 | 강제 지점 표 | 불일치 | VP-15·VP-21 을 `SELF_PASS` 로 적었지만 EP-22 ②③ · EP-5 ⑨⑮ 의 details·코드 모드 줄은 원장에 없다 |
-| 대상 커밋 좌표 | 기입 | INDEX `(ΔV8 설계 — 검증자 기입)` → `6a3574d4` · `(r4 구현 — 검증자 기입)` → `f92d624a`(`git cat-file -t` commit). `origin/main` 조상 아님(PR 미병합) |
+| 대상 커밋 좌표 | 기입 | INDEX `(ΔV8 설계 — 검증자 기입)` → `6ac5d800` · `(r4 구현 — 검증자 기입)` → `55ad1787`(`git cat-file -t` commit). `origin/main` 조상 아님(PR 미병합) |
 
 ### V4-11. 발견 분류
 
@@ -287,8 +287,8 @@
 
 | 항목 | 값 |
 |---|---|
-| 대상 커밋/range | `4c72441f..dd0528ae` — 구현 `dd0528ae`(r3). 생산 코드 2파일(`usePanelSelection.ts` · `WorkToolBody.tsx`) · 도구 3파일(`measure-ui-inputs.mjs` · `visible-views/electron-main.mjs` · `probe.tsx`) · 테스트 18파일 |
-| 구현 전 plan 기준 | `4c72441f`(ΔV7) |
+| 대상 커밋/range | `76199c10..cd3fea26` — 구현 `cd3fea26`(r3). 생산 코드 2파일(`usePanelSelection.ts` · `WorkToolBody.tsx`) · 도구 3파일(`measure-ui-inputs.mjs` · `visible-views/electron-main.mjs` · `probe.tsx`) · 테스트 18파일 |
+| 구현 전 plan 기준 | `76199c10`(ΔV7) |
 | 유효 V | `V1 rev 3 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6 + ΔV7` |
 | 라운드 | 3 → 판정 뒤 4 |
 | 확장 창 | verify 3회째 — **창 밖**. ΔV7이 새로 넣은 열거 항목은 출처(확장 채택 · 현재 결함 K5 · plan 내부 정합)가 ΔV7 표에 있다. 사용자 요구 변경 ΔV 없음 |
@@ -316,7 +316,7 @@
 
 ### V3-2. 역방향 탐색
 
-`scan-surface.sh 4c72441f..dd0528ae` — 생산 코드 hunk 2파일, 새 export 0. 결함 0.
+`scan-surface.sh 76199c10..cd3fea26` — 생산 코드 hunk 2파일, 새 export 0. 결함 0.
 
 - `charsBefore`·`textChars`(diffView 응답) 생산자만 있고 소비처 0(`rg charsBefore src --glob '!*.test.*'` → `diffView.ts`·`codeView.ts`·`protocol.ts`뿐) — D-064로 복사 직렬화가 빠진 뒤 남은 필드다. 이번 diff 밖이라 확장 후보(Y5)로 둔다.
 
@@ -378,9 +378,9 @@
 | ⚠️ 10 | AC30(Windows 사람 실기) · AC10·AC18~AC22·AC32~AC34(EP-8·11·15·16·19·21·22·24 자리 전수 미수행 — 못 본 것) |
 | ✅ 27 | 나머지 |
 
-- 합계 `27 + 10 + 3 = 40`. 자기보고 `39/40`(trailer `dd0528ae` · plan r3 구현 보고) — 불일치. L4(증감 수)는 OpenCode 머리 증감 표시(`ToolBody.tsx:94` ← `DiffTable.tsx:337` 요약)로 가지만 그 동작을 적은 AC가 없어 VP-31 에만 귀속했다.
+- 합계 `27 + 10 + 3 = 40`. 자기보고 `39/40`(trailer `cd3fea26` · plan r3 구현 보고) — 불일치. L4(증감 수)는 OpenCode 머리 증감 표시(`ToolBody.tsx:94` ← `DiffTable.tsx:337` 요약)로 가지만 그 동작을 적은 AC가 없어 VP-31 에만 귀속했다.
 
-### V3-9. 게이트 재실행 (검증 트리 `dd0528ae`)
+### V3-9. 게이트 재실행 (검증 트리 `cd3fea26`)
 
 | Gate | 결과 | 관측 |
 |---|---|---|
@@ -401,9 +401,9 @@
 
 | 검사 | 판정 | 근거 |
 |---|---|---|
-| trailer 파싱 | PASS | `dd0528ae` 6키 · `4c72441f` 5키 반환 |
+| trailer 파싱 | PASS | `cd3fea26` 6키 · `76199c10` 5키 반환 |
 | `[구현자 기입] r3` 일곱 필드 | PASS | 설계 리뷰 · 강제 지점 전수 · 이번 라운드 수정의 잠금(검산 줄 `87 · 11 · 12 · 34 = 144`) · Product/UX · 놓친 잠재 문제 · 구현 보고 · Review Signals |
-| 대상 커밋 좌표 | 기입 | INDEX `(r3 구현 — 검증자 기입)` → `dd0528ae`(`git cat-file -t` commit). `origin/main` 조상 아님(PR 미병합) |
+| 대상 커밋 좌표 | 기입 | INDEX `(r3 구현 — 검증자 기입)` → `cd3fea26`(`git cat-file -t` commit). `origin/main` 조상 아님(PR 미병합) |
 | 원장 형식 | PASS | `r3-mutations.jsonl` 144행 — `replace`·`with`·`occurrence`(1부터)를 `mutate.py` 형식으로 옮겨 그대로 적용됨 |
 
 ### V3-11. 발견 분류
@@ -444,8 +444,8 @@
 
 | 항목 | 값 |
 |---|---|
-| 대상 커밋/range | `1e9f5524..56f0ca03` — 구현 `56f0ca03`(r2). app 57파일 +4,849 / −1,069 (`git diff --stat 1e9f5524..56f0ca03 -- app`) |
-| 구현 전 plan 기준 | `1e9f5524`(ΔV6) · `a6ee4d52`(verify 1 정정) |
+| 대상 커밋/range | `8bf4aaef..78d85730` — 구현 `78d85730`(r2). app 57파일 +4,849 / −1,069 (`git diff --stat 8bf4aaef..78d85730 -- app`) |
+| 구현 전 plan 기준 | `8bf4aaef`(ΔV6) · `50286baf`(verify 1 정정) |
 | 유효 V | `V1 rev 3 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6` |
 | 라운드 | 2 → 판정 뒤 3 |
 | 확장 창 | verify 2회째 — 창 안(마지막). 이 뒤 설계 턴이 plan 동결 전 마지막 확장 턴 |
@@ -471,7 +471,7 @@
 
 ### V2-2. 역방향 탐색
 
-`scan-surface.sh 1e9f5524..56f0ca03` 후보 14 — 결함 0.
+`scan-surface.sh 8bf4aaef..78d85730` 후보 14 — 결함 0.
 
 | 후보 | 판정 | 근거 |
 |---|---|---|
@@ -540,16 +540,16 @@
 | ❌ 3 | AC15 · AC35(K1~K3) · AC40(K4) |
 | ⚠️ 31 | 나머지 — 자기보고 ⚠️ 15(AC3·9·12·13·14·16·17·19·20·22·24·30·31·32·34) + 자기보고 ✅ 이지만 pair 가 `SELF_BLOCKED`·등록 변이 미실행인 16(AC1·2·5~8·10·11·18·21·23·26·27·29·33·36) |
 
-- 합계 `6 + 3 + 31 = 40`. 자기보고 `25/40`(trailer `56f0ca03` · plan `:2369`) — 불일치. trailer `Criteria-Pending` 15개는 plan ⚠️ 15 행과 같다.
+- 합계 `6 + 3 + 31 = 40`. 자기보고 `25/40`(trailer `78d85730` · plan `:2369`) — 불일치. trailer `Criteria-Pending` 15개는 plan ⚠️ 15 행과 같다.
 
-### V2-9. 게이트 재실행 (검증 트리 `56f0ca03`)
+### V2-9. 게이트 재실행 (검증 트리 `78d85730`)
 
 | Gate | 결과 | 관측 |
 |---|---|---|
 | `npm run typecheck` | PASS | exit 0 |
 | `npm run lint` | PASS | 오류 0 · 경고 12 · 실행 뒤 `git status` 변화 0 |
 | 가드 5종 | PASS | append-only · doc-inventory `--check` · product-naming 2,627파일 · test-budgets 실-git 18 · ui-thread — 전부 exit 0 |
-| `vitest run`(필터 없음) | 기준선 | 2,842 스위트 · 10,696 테스트 · 통과 10,173 · 실패 393 · skip 130. 371 = `NODE_MODULE_VERSION`(Electron ABI · 환경) · 22 = `src/main` 9파일 Windows 경로. `1e9f5524` 워크트리 같은 파일 실행의 실패 27(=22 + settlement SQLite 5)과 양방향 차집합 ∅ · r2 변경 파일 ∩ 실패 파일 = ∅ |
+| `vitest run`(필터 없음) | 기준선 | 2,842 스위트 · 10,696 테스트 · 통과 10,173 · 실패 393 · skip 130. 371 = `NODE_MODULE_VERSION`(Electron ABI · 환경) · 22 = `src/main` 9파일 Windows 경로. `8bf4aaef` 워크트리 같은 파일 실행의 실패 27(=22 + settlement SQLite 5)과 양방향 차집합 ∅ · r2 변경 파일 ∩ 실패 파일 = ∅ |
 | `node --test scripts/*.test.mjs` | PASS | 1,078 통과 · 실패 0 |
 | `electron-vite build` · `smoke-preload` | PASS | exit 0 · `require 는 electron 뿐 · ooBridge 키 7` |
 | `smoke-hosts` | 환경 | 데이터 호스트 종료 코드 1 — verify 1 과 같은 SQLite ABI 서명. r2 는 `src/main` 0파일 |
@@ -562,9 +562,9 @@
 
 | 검사 | 판정 | 근거 |
 |---|---|---|
-| trailer 파싱 | PASS | `56f0ca03` 6키 · `1e9f5524` 5키 반환 |
+| trailer 파싱 | PASS | `78d85730` 6키 · `8bf4aaef` 5키 반환 |
 | `[구현자 기입] r2` 일곱 필드 | PASS | 설계 리뷰 · 강제 지점 전수 · 이번 라운드 수정의 잠금(검산 줄 `14 · 4 · 3 · 4 = 25` = 표 21+4행) · Product/UX · 놓친 잠재 문제 · 구현 보고 · Review Signals |
-| 대상 커밋 좌표 | 기입 | INDEX `(r2 구현 — 검증자 기입)` → `56f0ca03`. `origin/main` 조상 아님(PR 미병합) |
+| 대상 커밋 좌표 | 기입 | INDEX `(r2 구현 — 검증자 기입)` → `78d85730`. `origin/main` 조상 아님(PR 미병합) |
 | `app/AGENTS.md` 변경 | PASS | `check-visible-views.mjs` 한 줄 · 비밀·변동성 정보 없음 |
 
 ### V2-11. 발견 분류
@@ -608,8 +608,8 @@
 | slug | `0327-worker-protocol-visible-views` |
 | 검증자 | Claude Code |
 | 일자 | 2026-11-23 |
-| 대상 커밋/range | `322b19bd..0bb0783e` — 구현 `66d8191d`(r1) · `56042bc1`(r1.2) · `747ecb85`(r1.3) · `d87ae98e`(r1.4) · `0bb0783e`(r1.5). app 95파일 +7,149 / −1,002 |
-| 구현 전 plan 기준 | `32711212`(V1 rev 3) → `322b19bd`(ΔV1) · `2f7eb731`(ΔV2) · `c0b367eb`(ΔV3) · `3b5a7421`(ΔV4) · `d2ed3db0`(ΔV5) |
+| 대상 커밋/range | `322b19bd..3550306f` — 구현 `afc32585`(r1) · `4c55d8da`(r1.2) · `8fba799a`(r1.3) · `656a68ce`(r1.4) · `3550306f`(r1.5). app 95파일 +7,149 / −1,002 |
+| 구현 전 plan 기준 | `32711212`(V1 rev 3) → `322b19bd`(ΔV1) · `f6a6fc51`(ΔV2) · `2838d9d9`(ΔV3) · `5814e484`(ΔV4) · `fc4f3ec2`(ΔV5) |
 | V mode / 유효 V | `Baseline V: V1 rev 3` / `V1 rev 3 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5` |
 | 라운드 | 1 → 판정 뒤 2 |
 | 상태 | RETURN_TO_PLAN |
@@ -705,7 +705,7 @@
 | ❌ 3 | AC15·AC35(취소 판정이 새 행 키를 관측하지 않음 · W1e~W3e) · AC39(V57-1) |
 | ⚠️ 31 | AC1~3 · 5~14 · 16~24 · 26 · 27 · 29~34 · 36 — plan 좌표 파일·케이스 부재 또는 자기보고 ⚠️(I1). AC30 은 사람 실기(Windows) |
 
-- 합계 재측정 `5 + 3 + 31 = 39`. 자기보고 `24/39`(trailer `0bb0783e` · plan `:2045`) — 불일치.
+- 합계 재측정 `5 + 3 + 31 = 39`. 자기보고 `24/39`(trailer `3550306f` · plan `:2045`) — 불일치.
 - INDEX 비고의 합계 사본 없음 — 대조 해당 없음.
 
 ### I1 — plan 지정 oracle 좌표 부재 (AC별)
@@ -736,7 +736,7 @@
 |---|---|---|
 | AC30 Windows S-C0~S-C9 | Linux Electron 실측 3종(아래) | 같은 Windows 장비에서 0326 PASS 빌드 ↔ 0327 빌드 — plan §19 규약 |
 
-## 9. 게이트 재실행 (마지막 수정 없음 — 검증 트리 `0bb0783e`)
+## 9. 게이트 재실행 (마지막 수정 없음 — 검증 트리 `3550306f`)
 
 | Gate | 결과 | 관측 |
 |---|---|---|

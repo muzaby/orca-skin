@@ -29,7 +29,7 @@ vi.mock('../../store/chatStore', async (original) => {
 })
 
 // SSR에도 실제 virtualizer가 이전 교환을 그릴 수 있게 viewport 측정값만 제공한다.
-// TranscriptView, Exchange, UserTurn, UserMessage, UserBubbleText는 실제 구현을 실행한다.
+// TranscriptView, UserTurn, UserMessage, UserBubbleText는 실제 구현을 실행한다.
 vi.mock('@tanstack/react-virtual', async (original) => {
   const module = await original<typeof import('@tanstack/react-virtual')>()
   return {

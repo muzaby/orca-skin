@@ -576,8 +576,8 @@
 | 항목 | 값 |
 |---|---|
 | 일자 | 2026-11-22 |
-| 대상 커밋/range | `f06d15b..731d607` — 설계 `1489b55`(ΔV1) · `a185d00`(ΔV1 rev 2) · `115dcec`(ΔV2) · `0ccdfeb`(ΔV2 rev 2) · `988e2c2`(ΔV3) · 구현 `31ca8dd`(r4 — 이전 구현 기록) · `21f7c42`(r4.1) · `731d607`(r4.2). 브랜치 `ccr-dbca39e6-oo7imc` — 8개 모두 `origin/main` 조상 아님(PR 미병합) |
-| 구현 전 plan 기준 | `988e2c2`(ΔV3) — 구현 커밋 `21f7c42`·`731d607` 의 plan diff 는 메타 `상태` 1줄 + `[구현자 기입]` 절 추가뿐(hunk 2개씩) |
+| 대상 커밋/range | `d837ebe..d45e8ba` — 설계 `3b6ec14`(ΔV1) · `8e8bf1c`(ΔV1 rev 2) · `de8019c`(ΔV2) · `a1d9672`(ΔV2 rev 2) · `49f006e`(ΔV3) · 구현 `ba69a39`(r4 — 이전 구현 기록) · `18a8b98`(r4.1) · `d45e8ba`(r4.2). 브랜치 `ccr-dbca39e6-oo7imc` — 8개 모두 `origin/main` 조상 아님(PR 미병합) |
+| 구현 전 plan 기준 | `49f006e`(ΔV3) — 구현 커밋 `18a8b98`·`d45e8ba` 의 plan diff 는 메타 `상태` 1줄 + `[구현자 기입]` 절 추가뿐(hunk 2개씩) |
 | V mode / 유효 V | `V1 rev 7 + ΔV1 rev 2 + ΔV2 rev 2 + ΔV3` |
 | 라운드 | 4 |
 | 상태 | **RETURN_TO_PLAN** |
@@ -589,8 +589,8 @@
 
 ## 0. 기준선 / plan validity
 
-- Decision · AC · V node/pair · §10 변경을 구현 커밋이 하지 않았다(위 hunk). 채점 기준은 `988e2c2` 원문.
-- ΔV2 rev 2 의 PLAN_GAP 정정 3건(`0ccdfeb`)은 설계 커밋으로 분리됐고 출처가 "plan 내부 정합"이다.
+- Decision · AC · V node/pair · §10 변경을 구현 커밋이 하지 않았다(위 hunk). 채점 기준은 `49f006e` 원문.
+- ΔV2 rev 2 의 PLAN_GAP 정정 3건(`a1d9672`)은 설계 커밋으로 분리됐고 출처가 "plan 내부 정합"이다.
 - §10 자리 검색 재실행(`app/`): VP-29 양성 22줄(①~⑤ 각 ≥ 1) · ⑥ 음성 **0** · `addEventListener('copy'` 0 · `selectionGuard` 1 · VP-42 export 3 · VP-41 자리 14줄 · 판정기 `UI_TASK_BUDGET_MS|perf-budget` 0(남은 `longTask` 1줄은 주석) · `ci.yml` 0 · `launchFailure` 2 · `playwright` 0. 목록과 차집합 ∅.
 - 삭제 대상 실재 0: `copy.ts` · `CopySerializationHost.tsx` · `measure-copy-chromium.mjs` · `scripts/copy-timing/` 없음 · `measure-ui-inputs.mjs:390` J9 폐지 주석만.
 
@@ -658,7 +658,7 @@
 
 - `4 + 1 + 1 + 29 = 35` ↔ trailer `Criteria-Met: 34/35` — ❌ 1 은 반증, ⚠️ 29 는 미재측정이다.
 
-### 운영 gate (`731d607` 트리)
+### 운영 gate (`d45e8ba` 트리)
 
 | Gate | 결과 | 증거 |
 |---|---|---|
@@ -672,7 +672,7 @@
 
 ## 4. Repository operation checks
 
-- INDEX 자리표시자 6개를 PR 브랜치 해시로 채운다(ΔV1 `1489b55` · ΔV1 rev 2 `a185d00` · ΔV2 `115dcec` · ΔV2 rev 2 `0ccdfeb` · r4.1 `21f7c42` · ΔV3 `988e2c2` · r4.2 `731d607`). `git cat-file -t` 전부 commit · `origin/main` 조상은 0(PR 미병합) — 병합 뒤 `main` 해시로 교정해야 한다.
+- INDEX 자리표시자 6개를 PR 브랜치 해시로 채운다(ΔV1 `3b6ec14` · ΔV1 rev 2 `8e8bf1c` · ΔV2 `de8019c` · ΔV2 rev 2 `a1d9672` · r4.1 `18a8b98` · ΔV3 `49f006e` · r4.2 `d45e8ba`). `git cat-file -t` 전부 commit · `origin/main` 조상은 0(PR 미병합) — 병합 뒤 `main` 해시로 교정해야 한다.
 - `[구현자 기입]` r4.1·r4.2: 7필드 모두 있음. 강제 지점 표는 VP-29 6 · VP-42 3 · VP-41 6 자리 전부(남긴 곳 0).
 - `app/AGENTS.md` 변경: 위생(비밀·IP·일회성) 위반 0 · CI 표에서 단계 제거와 "verify 실행 도구" 문장이 D-107 과 같다.
 - r4.2 INDEX 비고는 5줄을 넘는다(한 칸 1,600자) — 이번 커밋에서 줄인다.
@@ -713,8 +713,8 @@
 | 항목 | 값 |
 |---|---|
 | 일자 | 2026-11-22 |
-| 대상 커밋/range | `d774465..ed6dcfe` — 설계 `a4c7cc9`(ΔV2 rev 3) · `cedcec5`(ΔV2 rev 4) · 구현 `ed6dcfe`(r5). 브랜치 `ccr-dbca39e6-oo7imc` — 3개 모두 `origin/main` 조상 아님(PR 미병합) |
-| 구현 전 plan 기준 | `cedcec5`(ΔV2 rev 4) — 구현 커밋의 plan diff 는 메타 `상태` 1줄 · 파생 이슈 상태 칸 7 · `[구현자 기입]` r5 절 추가뿐 |
+| 대상 커밋/range | `a393ed5..47ffe45` — 설계 `e9f438e`(ΔV2 rev 3) · `83f2f62`(ΔV2 rev 4) · 구현 `47ffe45`(r5). 브랜치 `ccr-dbca39e6-oo7imc` — 3개 모두 `origin/main` 조상 아님(PR 미병합) |
+| 구현 전 plan 기준 | `83f2f62`(ΔV2 rev 4) — 구현 커밋의 plan diff 는 메타 `상태` 1줄 · 파생 이슈 상태 칸 7 · `[구현자 기입]` r5 절 추가뿐 |
 | V mode / 유효 V | `V1 rev 7 + ΔV1 rev 2 + ΔV2 rev 4 + ΔV3` |
 | 라운드 | 5 |
 | 상태 | **RETURN_TO_PLAN** |
@@ -726,7 +726,7 @@
 
 ## 0. 기준선 / plan validity
 
-- Decision · AC · V node/pair · §10 변경을 구현 커밋이 하지 않았다. ΔV2 rev 4(s10 관측을 `selected` 전달로)는 별도 설계 커밋 `cedcec5` · 출처 "plan 내부 정합"(턴 끝 meta 행 마운트가 선택을 취소). 채점 기준은 `cedcec5` 원문.
+- Decision · AC · V node/pair · §10 변경을 구현 커밋이 하지 않았다. ΔV2 rev 4(s10 관측을 `selected` 전달로)는 별도 설계 커밋 `83f2f62` · 출처 "plan 내부 정합"(턴 끝 meta 행 마운트가 선택을 취소). 채점 기준은 `83f2f62` 원문.
 - §10 자리 검색 재실행(`app/`): rev 3 양성 `button: event\.button|sessionKey !== sessionKey|gestureRef\.current = 'idle'` → 3(`:261` · `:683` · `:699`) · `selected=\{selected\}` → 1(`opencode Timeline.tsx:151`). 목록과 차집합 ∅.
 - **VP-41 ⑤′ 목록 술어가 해법 이름이다**(D27): `rg -n "launchFailure"` 는 정의·사용 2줄만 세고, 같은 규칙 칸("바이너리는 있는데 실행 실패 → `env: true`")을 운반하는 바깥 catch `check-transcript-selection.mjs:173` 을 빠뜨린다 → `PLAN_GAP`.
 
@@ -783,7 +783,7 @@
 
 - `4 + 1 + 1 + 29 = 35` ↔ trailer `Criteria-Met: 34/35` — ❌ 1 은 반증, ⚠️ 29 는 미재측정이다.
 
-### 운영 gate (`ed6dcfe` 트리)
+### 운영 gate (`47ffe45` 트리)
 
 | Gate | 결과 | 증거 |
 |---|---|---|
@@ -797,7 +797,7 @@
 
 ## 4. Repository operation checks
 
-- INDEX 자리표시자 4개를 PR 브랜치 해시로 채운다 — verify r4 `d774465` · ΔV2 rev 3 `a4c7cc9` · ΔV2 rev 4 `cedcec5` · r5 `ed6dcfe`. `git cat-file -t` 전부 commit · `origin/main` 조상 0(PR 미병합).
+- INDEX 자리표시자 4개를 PR 브랜치 해시로 채운다 — verify r4 `a393ed5` · ΔV2 rev 3 `e9f438e` · ΔV2 rev 4 `83f2f62` · r5 `47ffe45`. `git cat-file -t` 전부 commit · `origin/main` 조상 0(PR 미병합).
 - `[구현자 기입]` r5: 7필드 모두 있음. 강제 지점 표는 VP-29 ①~⑥ + AT · VP-41 ③ · VP-36(남긴 곳 0).
 - `docs/arch/frontend/design-components.md` 1줄 정정(D23): `check-doc-inventory` links·prose ok.
 
@@ -838,8 +838,8 @@
 | 항목 | 값 |
 |---|---|
 | 일자 | 2026-11-22 |
-| 대상 커밋/range | `2b89697..5ca47cc` — 설계 `6984e60`(ΔV2 rev 5) · 구현 `5ca47cc`(r6). 브랜치 `ccr-dbca39e6-oo7imc` — 둘 다 `origin/main` 조상 아님(PR 미병합) |
-| 구현 전 plan 기준 | `6984e60`(ΔV2 rev 5) — 구현 커밋의 plan diff 는 메타 `상태` 1줄 · 파생 이슈 상태 칸 4(D18·D25~D27) · `[구현자 기입]` r6 절 추가뿐 |
+| 대상 커밋/range | `2bada33..fbaade1` — 설계 `39fe799`(ΔV2 rev 5) · 구현 `fbaade1`(r6). 브랜치 `ccr-dbca39e6-oo7imc` — 둘 다 `origin/main` 조상 아님(PR 미병합) |
+| 구현 전 plan 기준 | `39fe799`(ΔV2 rev 5) — 구현 커밋의 plan diff 는 메타 `상태` 1줄 · 파생 이슈 상태 칸 4(D18·D25~D27) · `[구현자 기입]` r6 절 추가뿐 |
 | V mode / 유효 V | `V1 rev 7 + ΔV1 rev 2 + ΔV2 rev 5 + ΔV3` |
 | 라운드 | 6 |
 | 상태 | **FAIL** |
@@ -851,7 +851,7 @@
 
 ## 0. 기준선 / plan validity
 
-- Decision · AC · V node/pair · §10 변경을 구현 커밋이 하지 않았다. 채점 기준은 `6984e60` 원문.
+- Decision · AC · V node/pair · §10 변경을 구현 커밋이 하지 않았다. 채점 기준은 `39fe799` 원문.
 - §10 자리 검색 3종 재실행(`app/`): Timeline 술어 → 4(`claude :50`·`:132` · `opencode :50`·`:129`) · 뷰포트 5술어 → 5(`:264`·`:487`·`:491`·`:683`·`:688`) · `return \{ env:|return launchFailure\(` → 6(`:90` 정의 · `main()` 안 `:183`·`:192`·`:194`·`:195`·`:197`). 목록과 차집합 ∅. 술어는 운반 자리(불변식의 주어)다.
 - 창 밖 ΔV(rev 5)의 새 열거 항목 출처: D18 C3·실행 단위 = plan 내부 정합 · S1~S9 = verify 5회째 창 안 채택(D25·D26) · E1~E5 = plan 내부 정합(D27). 출처 없는 항목 0.
 - PLAN_GAP 0.
@@ -906,7 +906,7 @@
 
 - `4 + 1 + 1 + 29 = 35` ↔ trailer `Criteria-Met: 34/35` — ❌ 1 은 반증, ⚠️ 29 는 미재측정.
 
-### 운영 gate (`5ca47cc` 트리)
+### 운영 gate (`fbaade1` 트리)
 
 | Gate | 결과 | 증거 |
 |---|---|---|
@@ -921,7 +921,7 @@
 
 ## 4. Repository operation checks
 
-- INDEX 자리표시자 2개를 PR 브랜치 해시로 채운다 — ΔV2 rev 5 `6984e60` · r6 `5ca47cc` · verify r5 `2b89697`. `git cat-file -t` 전부 commit · `origin/main` 조상 아님(PR 미병합).
+- INDEX 자리표시자 2개를 PR 브랜치 해시로 채운다 — ΔV2 rev 5 `39fe799` · r6 `fbaade1` · verify r5 `2bada33`. `git cat-file -t` 전부 commit · `origin/main` 조상 아님(PR 미병합).
 - `[구현자 기입]` r6: 7필드 모두 있음. 강제 지점 표 16자리(AT 2 · S1~S9 · E1~E5) · 남긴 곳 0.
 
 ## 5. Finding disposition
@@ -959,8 +959,8 @@
 | 항목 | 값 |
 |---|---|
 | 일자 | 2026-11-22 |
-| 대상 커밋/range | `5baf3f1..7244c0c` — review round 47 `74fe677`(지침 · `Handoff: none`) · 구현 `7244c0c`(r7 · `Agent: gemini` — Antigravity). 브랜치 `ccr-07b46a07-h1d635` — `origin/main` 조상 아님(PR 미병합) |
-| 구현 전 plan 기준 | `6984e60`(ΔV2 rev 5) — 구현 커밋의 plan diff 는 메타 `상태` 1줄 + `[구현자 기입]` r7 절 추가뿐 |
+| 대상 커밋/range | `cd236bc..98ec1b1` — review round 47 `f289b27`(지침 · `Handoff: none`) · 구현 `98ec1b1`(r7 · `Agent: gemini` — Antigravity). 브랜치 `ccr-07b46a07-h1d635` — `origin/main` 조상 아님(PR 미병합) |
+| 구현 전 plan 기준 | `39fe799`(ΔV2 rev 5) — 구현 커밋의 plan diff 는 메타 `상태` 1줄 + `[구현자 기입]` r7 절 추가뿐 |
 | V mode / 유효 V | `V1 rev 7 + ΔV1 rev 2 + ΔV2 rev 5 + ΔV3` |
 | 라운드 | 7 |
 | 상태 | **PASS** (기계 범위 — AC33 Windows 실기는 사람) |
@@ -972,7 +972,7 @@
 
 ## 0. 기준선 / plan validity
 
-- Decision · AC · V node/pair · §10 변경을 구현 커밋이 하지 않았다. 채점 기준은 `6984e60` 원문. review round 47 은 지침만 바꿨고 0326 판정을 정정하지 않았다(regression-coverage round 47 §전환).
+- Decision · AC · V node/pair · §10 변경을 구현 커밋이 하지 않았다. 채점 기준은 `39fe799` 원문. review round 47 은 지침만 바꿨고 0326 판정을 정정하지 않았다(regression-coverage round 47 §전환).
 - §10 자리 검색 3종 재실행(`app/`): Timeline 술어 → 4 · 뷰포트 5술어 → 5(`:264`·`:487`·`:491`·`:683`·`:688`) · `return \{ env:|return launchFailure\(` → 6. 목록과 차집합 ∅ — production 코드 변경 0이라 r6 과 같다.
 - 창 밖 새 열거 항목 0 · PLAN_GAP 0.
 
@@ -1024,7 +1024,7 @@
 
 - `34 + 1 = 35` ↔ trailer `Criteria-Met: 34/35` 일치.
 
-### 운영 gate (`7244c0c` 트리)
+### 운영 gate (`98ec1b1` 트리)
 
 | Gate | 결과 | 증거 |
 |---|---|---|
@@ -1035,11 +1035,11 @@
 | 빌드 + 두 스모크 · `__ooDev` | PASS | `electron-vite build` exit 0 · smoke-hosts OK · smoke-preload OK(키 7) · `out/renderer` `__ooDev` 0(exit 1) |
 | Electron 선택·복사(D-107) | PASS | `xvfb-run -a node scripts/check-transcript-selection.mjs` exit 0 · Electron 39.8.10 · linux · 기록 90 · verdict true · `failures: []` · `endsMounted: true` 36/36 · [원자료](evidence/v7-selection.json) |
 | 테스트 파일 규칙 | PASS | 수정 2파일 — test-budgets 통과 · 자식 프로세스·SQLite 신호 0 |
-| trailer 파싱 | PASS | `7244c0c` 6줄 반환 · `Agent: gemini` 는 round 47 이후 허용값 |
+| trailer 파싱 | PASS | `98ec1b1` 6줄 반환 · `Agent: gemini` 는 round 47 이후 허용값 |
 
 ## 4. Repository operation checks
 
-- INDEX 자리표시자를 PR 브랜치 해시로 채운다 — verify r6 `5baf3f1` · r7 `7244c0c` · verify r7(이 커밋). `git cat-file -t` 전부 commit · `origin/main` 조상 아님(PR 미병합) — 병합 뒤 `main` 해시로 교정해야 한다.
+- INDEX 자리표시자를 PR 브랜치 해시로 채운다 — verify r6 `cd236bc` · r7 `98ec1b1` · verify r7(이 커밋). `git cat-file -t` 전부 commit · `origin/main` 조상 아님(PR 미병합) — 병합 뒤 `main` 해시로 교정해야 한다.
 - `[구현자 기입]` r7: 7필드 모두 있음. 강제 지점 표는 VP-29 S1~S9 · ①~⑥ · AT · VP-41 E1~E5(남긴 곳 0).
 - 구현자 보고의 sweep 은 S5 항별(Y6·Y7)과 등록 변이를 돌렸으나 round 47 의 "구현자는 IMPL_DONE 전 전수(항목 하나만 지우는 기본 변이)"를 VP-29 ③ 취소 블록 줄 단위까지 펴지는 않았다 — 검증자 ⑥ Z1~Z4 가 그 축을 돌렸고 열거 항목의 `못 잡음`은 0이라 판정 영향 없음(기록만).
 

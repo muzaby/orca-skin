@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Message } from '../../../reducer/chatReducer'
-import { projectTimeline } from './projection'
+import { newTranscriptChanges, recordChange } from '../../../lib/transcript/changeLog'
+import { createOpenCodeBlockModel, type OpenCodeBlock } from './openCodeBlocks'
 
 const user: Message = {
   id: 'u:10',
@@ -8,7 +9,15 @@ const user: Message = {
   createdAt: 10,
   parts: [{ type: 'text', text: 'prompt' }]
 }
-const idle = { text: '', reasoning: '', pending: false }
+
+function blocksFrom(
+  messages: readonly Message[],
+  options?: Parameters<ReturnType<typeof createOpenCodeBlockModel>['advance']>[1]
+): OpenCodeBlock[] {
+  const model = createOpenCodeBlockModel()
+  const snapshot = model.advance({ messages, transcriptChanges: newTranscriptChanges() }, options)
+  return Array.from({ length: snapshot.count }, (_, index) => snapshot.blockAt(index)!)
+}
 
 describe('OpenCode timeline projection', () => {
   it('hides automatic feeds by default and reveals them when showAutomaticFeeds is enabled', () => {
@@ -31,8 +40,8 @@ describe('OpenCode timeline projection', () => {
       parts: [{ type: 'text', text: 'answer' }]
     }
     const source = [reminder, user, answer]
-    const hidden = projectTimeline(source, idle, { showAutomaticFeeds: false })
-    const revealed = projectTimeline(source, idle, { showAutomaticFeeds: true })
+    const hidden = blocksFrom(source, { showAutomaticFeeds: false })
+    const revealed = blocksFrom(source, { showAutomaticFeeds: true })
     expect(hidden.map((r) => r.kind)).toEqual(['user', 'segment', 'meta'])
     const hiddenUser = hidden.find((r) => r.kind === 'user')
     const revealedUser = revealed.find((r) => r.kind === 'user')
@@ -53,7 +62,10 @@ describe('OpenCode timeline projection', () => {
       createdAt: 10,
       parts: [{ type: 'text', text: 'reply' }]
     }
-    const base = projectTimeline([m1, a1], idle)
+    const model = createOpenCodeBlockModel()
+    let changes = newTranscriptChanges()
+    const baseSnap = model.advance({ messages: [m1, a1], transcriptChanges: changes })
+    const baseKeys = Array.from({ length: baseSnap.count }, (_, i) => baseSnap.blockAt(i)!.key)
     const olderUser: Message = {
       id: 'u:older',
       role: 'user',
@@ -66,24 +78,28 @@ describe('OpenCode timeline projection', () => {
       createdAt: 2,
       parts: [{ type: 'text', text: 'older reply' }]
     }
-    const prepended = projectTimeline([olderUser, olderAssistant, m1, a1], idle)
-    expect(prepended.slice(-base.length).map((r) => r.key)).toEqual(base.map((r) => r.key))
+    changes = recordChange(changes, { kind: 'prepend', ids: [olderUser.id, olderAssistant.id] })
+    const prependedSnap = model.advance({
+      messages: [olderUser, olderAssistant, m1, a1],
+      transcriptChanges: changes
+    })
+    const prependedKeys = Array.from(
+      { length: prependedSnap.count },
+      (_, i) => prependedSnap.blockAt(i)!.key
+    )
+    expect(prependedKeys.slice(-baseKeys.length)).toEqual(baseKeys)
   })
 
-  it('projectTimeline emits live text row without reasoning prose when presence is active', () => {
-    const rows = projectTimeline([user], {
-      text: 'streaming',
-      reasoning: 'thinking',
+  it('emits live text block without reasoning prose when live presence is active', () => {
+    const rows = blocksFrom([user], {
+      liveText: true,
+      liveReasoning: true,
       pending: true
     })
     expect(rows.some((r) => r.kind === 'segment' && r.segment.kind === 'reasoning')).toBe(false)
     expect(
       rows.some(
-        (r) =>
-          r.kind === 'segment' &&
-          r.segment.kind === 'text' &&
-          r.streaming &&
-          r.segment.text === 'streaming'
+        (r) => r.kind === 'segment' && r.segment.kind === 'text' && r.streaming && r.live === true
       )
     ).toBe(true)
   })

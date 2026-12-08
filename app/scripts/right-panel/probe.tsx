@@ -391,7 +391,43 @@ Object.assign(window, {
       const panel = frameNode()
       const pane = find('[data-chat-pane-content]')
       const host = find('[data-side-pane-host]')
-      const m = await observeFrames(action, () => pairedBounds(pane, panel, host), reverse)
+      const attach: {
+        width: number
+        layers: number
+        loading: number
+        centerDelta: number | null
+      }[] = []
+      const m = await observeFrames(
+        action,
+        () => {
+          const bounds = pairedBounds(pane, panel, host)
+          if (name === 'pairedWidth-open' || name === 'pairedWidth-close') {
+            const loadingNodes = panel.querySelectorAll('[data-pane-loading]')
+            let centerDelta: number | null = null
+            if (loadingNodes.length === 1) {
+              const loadingRect = loadingNodes[0].getBoundingClientRect()
+              const area = loadingNodes[0].parentElement?.getBoundingClientRect()
+              if (area) {
+                const dx = Math.abs(
+                  loadingRect.left + loadingRect.width / 2 - (area.left + area.width / 2)
+                )
+                const dy = Math.abs(
+                  loadingRect.top + loadingRect.height / 2 - (area.top + area.height / 2)
+                )
+                centerDelta = Math.max(dx, dy)
+              }
+            }
+            attach.push({
+              width: bounds.width,
+              layers: panel.querySelectorAll('[data-right-panel-layer]').length,
+              loading: loadingNodes.length,
+              centerDelta
+            })
+          }
+          return bounds
+        },
+        reverse
+      )
       const first = m.samples[0].width
       const last = m.samples.at(-1)!.width
       const seam = Math.max(...m.samples.map((row) => Math.abs(row.seam)))
@@ -416,6 +452,32 @@ Object.assign(window, {
         hostError,
         seam
       })
+      if (name === 'pairedWidth-open') {
+        const mid = attach.filter(
+          ({ width }) => Math.min(first, target) + 1 < width && width < Math.max(first, target) - 1
+        )
+        const end = attach.at(-1)
+        const ok = reduced
+          ? attach.every((s) => s.loading === 0) && (end?.layers ?? 0) >= 1
+          : mid.length > 0 &&
+            mid.every(
+              (s) =>
+                s.layers === 0 && s.loading === 1 && s.centerDelta !== null && s.centerDelta <= 1
+            ) &&
+            (end?.layers ?? 0) >= 1 &&
+            end?.loading === 0
+        records.push({ name: 'open-content-after-motion', ok, mid: mid.length, end })
+      }
+      if (name === 'pairedWidth-close') {
+        const mid = attach.filter(
+          ({ width }) => Math.min(first, target) + 1 < width && width < Math.max(first, target) - 1
+        )
+        const end = attach.at(-1)
+        const ok = reduced
+          ? end?.layers === 0
+          : mid.length > 0 && mid.every((s) => s.layers >= 1) && end?.layers === 0
+        records.push({ name: 'close-content-after-motion', ok, mid: mid.length, end })
+      }
     }
     const bottom = scroller()
     bottom.scrollTop = bottom.scrollHeight

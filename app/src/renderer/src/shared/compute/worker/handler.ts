@@ -4,12 +4,10 @@
 import { TOKENIZE_MAX_LINE_CHARS, TOKENIZE_LINE_TIME_LIMIT_MS } from '../limits'
 import { diffLines, lineDiff, parsePatch } from 'diff'
 import { countDiffStats } from '../diffStats'
-import { hunksToDiffLines } from '../diffModel'
 import {
   resultSize,
   type ComputeRequest,
   type ComputeResult,
-  type TokenRows,
   type WireRequest,
   type WireResponse
 } from '../protocol'
@@ -42,19 +40,6 @@ export async function compute(request: ComputeRequest): Promise<ComputeResult> {
         })
       }
     }
-    case 'diffTokens': {
-      const highlighter = await getHighlighter()
-      const rows = (text: string | null): TokenRows | null =>
-        text === null
-          ? null
-          : highlighter.codeToTokens(text, {
-              lang: request.lang,
-              theme: request.theme,
-              tokenizeMaxLineLength: TOKENIZE_MAX_LINE_CHARS,
-              tokenizeTimeLimit: TOKENIZE_LINE_TIME_LIMIT_MS
-            }).tokens
-      return { old: rows(request.oldText), new: rows(request.newText) }
-    }
     case 'diffStat':
       return countDiffStats(
         request.sources,
@@ -74,8 +59,14 @@ export async function compute(request: ComputeRequest): Promise<ComputeResult> {
         },
         parsePatch
       )
-    case 'diffLines':
-      return { lines: hunksToDiffLines(diffLines(request.oldValue, request.newValue)) }
+    default: {
+      // 전체 문자열 diff(`diffLines`·`diffTokens`) 등 폐기·미지원 요청은 이 요청만 실패 응답으로
+      // 마감하고 워커 상태와 다음 요청 처리는 그대로 유지한다(0334 D1 · AC8).
+      // 문서 등록 기반 가시 범위 요청(`diffView`·`tokens`)은 `worker/state.ts`가 앞단에서 처리한다.
+      const unknown: never = request
+      const kind = (unknown as { kind?: unknown }).kind
+      throw new Error('Unsupported compute request: ' + String(kind))
+    }
   }
 }
 

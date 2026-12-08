@@ -1,0 +1,5 @@
+ RUN  v4.1.10 <scratch>/w1/app
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  17:28:55
+   Duration  46.42s (transform 1.60s, setup 155ms, import 3.18s, tests 42.73s, environment 0ms)

@@ -18,7 +18,7 @@
   - Renderer → Main one-way send: `ipcMain.on` + `ipcRenderer.send` (응답 없음 — 현재 `log:emit` 유일, `infra/ipc/handle.ts` 의 `on()` 헬퍼로 zod 검증 경유)
 - renderer 노출: `window.oo.<domain>.<action>(...)` 형태 — renderer 전송층(`app/src/renderer/src/shared/api/transport/oo.ts`)이 preload 다리(`window.ooBridge`, `app/src/preload/index.ts` — 셸 채널만 연다) 위에 만든다
 - 채널 상수: `app/src/shared/ipc.ts` 의 `CHANNELS` 객체. 문자열 리터럴 직접 사용 금지.
-- 입력 검증: 모든 invoke 핸들러는 `app/src/main/infra/ipc/handle.ts` 의 `handle(channel, schema, invalid, fn)` 헬퍼를 경유해 **zod 스키마 (`app/src/shared/protocol.ts`)** 로 safeParse 검증한다. 채널별 실패 정책은 등록부에 명시:
+- 입력 검증: 모든 invoke 핸들러는 `app/src/node/infra/ipc/handle.ts` 의 `handle(channel, schema, invalid, fn)` 헬퍼를 경유해 **zod 스키마 (`app/src/node/shared/protocol.ts`)** 로 safeParse 검증한다. 채널별 실패 정책은 등록부에 명시:
   - `'reject'` — zod 에러로 invoke reject (쓰기·생성류: project create/update/delete/listSessions · mcp delete · install start · chat cancel · debug setMock). 무효 페이로드 = 프로그래머 오류 표면화.
   - `{ fallback }` — 무해 폴백 반환 (조회·무시-안전류: session load(null)/delete/rename(undefined) · files list([]) · search([]) · permission respond/setMode(undefined)).
   - 특례: `chat:send` 는 실패를 `error` 이벤트로 회신(§2.1). 입력이 없거나 store 내부 zod 가 검증하는 채널(settings set · mcp add/update)은 `handlePlain`.
@@ -251,7 +251,7 @@ MCP의 session-native 목록은 선택적인 `managedSource: { kind: 'builtin' |
 
 커밋 선택 패치의 `base`는 `{ kind: 'commit-parent'; oid: string; commitOid: string }`이다. `oid`는 첫 부모 OID(root이면 empty-tree OID), `commitOid`는 선택 커밋의 완전한 OID다. 객체나 부모를 읽을 수 없으면 `unavailable:true`를 반환하며 세션 전체 범위로 폴백하지 않는다. 전체 모드의 `base`는 세션 baseline 해석에 따른 `worktree-base`·`head`·`none`을 사용한다.
 
-패치 실행은 [`git-diff.ts`](../app/src/main/infra/git/git-diff.ts)의 읽기 전용 Git 관문을 사용한다. 전문맥 조회가 실패하면 같은 범위에서 문맥을 줄여 재시도하고, 파일·줄 상한은 [`git-diff-parse.ts`](../app/src/main/infra/git/git-diff-parse.ts)가 적용한다. Renderer의 타일 수명·범위별 요청·응답 폐기와 캐시 재사용은 [상태 관리 문서](arch/frontend/state.md#121-git-패치와-댓글-범위)를 따른다.
+패치 실행은 [`git-diff.ts`](../app/src/agent/infra/git/git-diff.ts)의 읽기 전용 Git 관문을 사용한다. 전문맥 조회가 실패하면 같은 범위에서 문맥을 줄여 재시도하고, 파일·줄 상한은 [`git-diff-parse.ts`](../app/src/agent/infra/git/git-diff-parse.ts)가 적용한다. Renderer의 타일 수명·범위별 요청·응답 폐기와 캐시 재사용은 [상태 관리 문서](arch/frontend/state.md#121-git-패치와-댓글-범위)를 따른다.
 
 `GitDirtyStat` = `{ files: number; insertions: number; deletions: number }`.
 
@@ -264,11 +264,9 @@ MCP의 session-native 목록은 선택적인 `managedSource: { kind: 'builtin' |
 | `oo:session:cwd`        | R→M (invoke) | —                                                               | `Promise<string>`       | 새 대화의 기본 작업 디렉토리(OS Desktop). 프로젝트 landing은 Project.cwd를 우선한다.                                                                                                                                                                                                                                                                                                                                                                                          |
 | `oo:session:list` | R→M (invoke) | — | `SessionListItem[]` | Orcinus orca에서 숨기지 않은 대화 메타 목록(`cwd` 포함), `updatedAt` 내림차순, 최근 창(기본 상한 50). |
 | `oo:session:listAll` | R→M (invoke) | — | `SessionListItem[]` | 숨기지 않은 대화 **전체**(최근 창 상한 없음), `updatedAt` 내림차순. ‘모든 대화’ 페이지가 쓴다. |
-| `oo:session:load` | R→M (invoke) | `LoadSessionRequest` = `{ sessionId: string; requestId: number }`(번호는 renderer 전송층이 붙인다) | `Promise<LoadedSession \| null>` | Orcinus orca DB의 본문·저장 backend·cwd·사용량·activity를 먼저 반환한다. 유효한 빈 세션도 정체성을 반환하고 없는/숨긴 세션만 null이다. native 조회나 모델 호출을 기다리지 않는다. |
-| `oo:session:refresh` | R→M (invoke) | `LoadSessionRequest` | `Promise<RefreshSessionResult>` | 첫 DB 표시 후 lazy native 조회. `updated + session` / `unchanged` / `busy` / `missing\|unavailable\|migration-required + message`. snapshot·검색·커서를 함께 확정한 결과만 반환하며 raw/sourceKey/cursor는 main에 보관한다. live/삭제/새 조회보다 늦은 응답은 화면에 적용하지 않는다. |
+| `oo:session:refresh` | R→data (invoke) | `SessionRefreshRequest` = `{ sessionId: string; requestId: number; openGeneration: number }` | `Promise<RefreshSessionResult>` | 첫 DB 페이지 표시 또는 호스트 재접속 후 lazy native 동기화를 수행하고 그 요청 번호·열기 세대의 최신 페이지(`updated + page`) 또는 `unchanged` / `busy` / `missing\|unavailable\|migration-required + message`를 반환한다. 번호나 세대가 빠진 요청은 원본을 읽지 않고 `unavailable`로 거절한다. snapshot·검색·커서를 함께 확정한 결과만 반환하며 구 inline raw 행은 관측 창을 열기 전에 분리한다. live/삭제/새 조회보다 늦은 응답은 화면에 적용하지 않는다. |
 | `oo:session:history-page` | R→data (invoke) | `HistoryPageRequest`는 세션, 창별 요청 번호, 열기 세대와 조회 종류를 받는다. | `HistoryPageReply` | `latest`와 `earlierTurn`은 출판 세대에서 최대 5턴을 반환한다. 응답 한도에서 잘리면 `withinUnit` 커서가 단위 첫 턴까지 이어진다. `laterTurn`과 방향별 `withinTurn`은 한 턴 범위다. `target`은 FTS 출처와 캐시 후보를 검증한다. `visit`은 일반 대화의 저장된 읽기 위치를 같은 세션·출판 세대에서 다시 찾는다. `body`는 메시지 키로 현재 출판 세대에서 최대 64 KiB를 읽고, 실제 `generation`·총 `bytes`·`offset`·`nextOffset`·`done`을 돌려준다. 이전 세대의 offset이 축소된 본문의 끝을 넘으면 현재 첫 조각을 반환한다. 조립 중 세대가 바뀌면 창은 첫 조각부터 다시 읽는다. 이전·이후 커서는 같은 메시지 키로 현재 세대의 이웃을 찾고 키가 사라지면 `stale`을 반환한다. 요청 번호·열기 세대를 응답에 돌려준다. 일반 열기는 `latest`로 시작한다. `panelSummary`는 종류별 목록과 출판 기준점, 다음 커서를 반환하고 `panelDetail`과 `metadata`는 요청한 상세 또는 축약한 세션 메타 원문을 64 KiB씩 반환한다. 세대가 바뀌면 `stale`로 응답한다. |
-| `oo:session:load-chunk` | M→R (send) | — | `SessionLoadChunk` = `{ requestId: number; seq: number; messages: AppMessage[] }` (`shared/data-host.ts`) | `load`·`refresh` 응답보다 먼저 오는 본문 조각. renderer 전송층(`renderer/src/shared/api/transport/session-load.ts`)이 요청 번호로 모아 응답과 합친다 — `window.oo.session.load`·`refresh` 의 반환 형상은 그대로이고 화면 코드는 조각을 보지 않는다. 조각 상한(메시지·part·직렬화 근사 문자)과 단독 조각 규칙의 정본은 `shared/data-host.ts` 다(0325). |
-| `oo:session:load-cancel` | R→M (send) | `{ requestId: number }` | — | 진행 중인 첫 본문 로드를 취소한다(`window.oo.session.cancelLoad(sessionId)`). 데이터 호스트는 남은 조각을 보내지 않고 그 호출은 거부로 끝난다. 갱신은 취소하지 않는다. |
+| `oo:session:load-cancel` | R→data (send) | `{ requestId: number }` | — | 진행 중인 이력 페이지 조회를 요청 창·번호 단위로 취소한다(`window.oo.session.cancelLoad(sessionId)`). 다른 창의 같은 번호와 `oo:session:refresh`는 취소하지 않는다. |
 | `oo:session:delete` | R→M (invoke) | `DeleteSessionRequest` = `{ sessionId: string }` | `Promise<DeleteSessionResult>` | 실행·승인·대기 입력을 정리하고 Orcinus orca 목록에서만 숨긴다. native 세션·작업 폴더·보관 DB 행·게시 참조는 보존한다. 선택 중인 세션이면 lastSessionId를 해제한다. |
 | `oo:session:rename`     | R→M (invoke) | `RenameSessionRequest` = `{ sessionId: string; title: string }` | `Promise<void>`         | title 덮어쓰기 + `updatedAt` 갱신. title 길이 1–120 자. 사용자 rename 으로 간주해 DB `title_source='user'` 로 표기한다.                                                                                                                                                                                                                                                                                                                                  |
 | `oo:session:setPinned`  | R→M (invoke) | `SetSessionPinnedSchema` = `{ sessionId: string; pinned: boolean }` | `Promise<void>`    | 0129 — 세션 고정 토글. `pinned=true` 면 `pinned_at=Date.now()`(정렬 키 겸용), false 면 `null`. 좌측 nav "고정됨" 섹션이 `SessionListItem.pinnedAt` 로 파생.                                                                                                                                                                                                                                                                                            |
@@ -302,7 +300,7 @@ Claude의 `commands`는 실행 채널의 실제 목록을 우선하며, 채널 �
 
 ### 2.7-b 예약 작업
 
-사용자가 만든 주기 실행 단위다. 타입 정본은 `app/src/shared/scheduled-tasks.ts`, 요청 스키마는 `app/src/shared/protocol.ts`.
+사용자가 만든 주기 실행 단위다. 타입 정본은 `app/src/shared/scheduled-tasks.ts`, 요청 스키마는 `app/src/node/shared/protocol.ts`.
 
 | 채널 | 방향 | 요청 | 응답 | 설명 |
 |---|---|---|---|---|
@@ -361,13 +359,13 @@ interface SearchHit {
 
 추가:
 
-- **입력어 prefix 매칭**: `toFtsMatch` (`app/src/main/infra/db/queries.ts`) 가 공백 토큰 분리 후 _모든 토큰_ 에 `*` wildcard 부착 (예: `진행 중` → `"진행"* "중"*`). 어느 토큰이든 미완성으로 타이핑 중일 수 있다는 가정. 짧은 토큰의 매치 폭증은 LIMIT + FTS5 rank 정렬로 흡수.
+- **입력어 prefix 매칭**: `toFtsMatch` (`app/src/data/infra/db/queries.ts`) 가 공백 토큰 분리 후 _모든 토큰_ 에 `*` wildcard 부착 (예: `진행 중` → `"진행"* "중"*`). 어느 토큰이든 미완성으로 타이핑 중일 수 있다는 가정. 짧은 토큰의 매치 폭증은 LIMIT + FTS5 rank 정렬로 흡수.
 - **실행 위치**: main thread 직접 (better-sqlite3 sync). FTS5 latency 가 단위 ms 라 worker thread 도입 보류 — 향후 perf 회귀 시 `utilityProcess` 로 위임 검토.
 - **렌더러 debounce**: 150ms + request id supersede 로 stale 응답 폐기.
 
 ### 2.10 MCP (Phase 3++)
 
-전역 MCP 서버 설정 CRUD. 플러그인 카탈로그(`/plugins` → `ExtensionsCatalogView` 의 MCP 탭, `useMcpServers` 훅)가 단일 호출자. **영속화는 파일-백드 모델** — 정의의 진실은 `~/.config/orcinus-orca/sources/mcp/mcp.json`(순정 Claude `mcpServers` 스키마 + `${VAR}`), **인증 비밀은 secret-store(`orcinus-orca-secrets` + `safeStorage`)에 env-var 이름으로 암호화 저장**(mcp.json 엔 `${VAR}` 만, renderer 엔 `hasAuth` boolean 만), enabled/description 은 settings(`mcpEnabled`/`mcpMeta`). add·update·delete 는 저장 뒤 확장을 재배포한다(`deployExtensions`) — 배포기가 활성 서버를 resolver 로 해석·`toClaudeConfig` 로 변환해 `dist/claude/plugins/orcinus-orca/.mcp.json` 에 렌더하고, 대화 query 는 그 plugin 을 `options.plugins` 로 로드한다. 상세 = [arch/backend/security.md](arch/backend/security.md) §1.4 · [standardization.md §5.1](arch/backend/standardization.md).
+전역 MCP 서버 설정 CRUD. 플러그인 카탈로그(`/plugins` → `ExtensionsCatalogView` 의 MCP 탭, `useMcpServers` 훅)가 단일 호출자. **영속화는 파일-백드 모델** — 정의의 진실은 `~/.config/orcinus-orca/sources/mcp/mcp.json`(순정 Claude `mcpServers` 스키마 + `${VAR}`), **인증 비밀은 secret-store(`orcinus-orca-secrets` + `safeStorage`)에 env-var 이름으로 암호화 저장**(mcp.json 엔 `${VAR}` 만, renderer 엔 `hasAuth` boolean 만), enabled/description 은 settings(`mcpEnabled`/`mcpMeta`). add·update·delete 는 저장 뒤 확장을 재배포한다(`deployExtensions`) — 배포기가 활성 서버를 resolver 와 `resolveMcpConfig` 로 해석해 `dist/claude/plugins/orcinus-orca/.mcp.json` 에 렌더하고, 대화 query 는 그 plugin 을 `options.plugins` 로 로드한다. 상세 = [arch/backend/security.md](arch/backend/security.md) §1.4 · [standardization.md §5.1](arch/backend/standardization.md).
 
 > IPC DTO 표면(`McpServer` + 4채널)은 파일-백드 재설계 전후로 **불변**이다(preload/renderer 무영향). `id` = 서버 `name`(고유 키), `authEnvKey` 는 stdio·http 양쪽에서 비밀을 주입할 env-var 이름.
 
@@ -395,7 +393,7 @@ interface McpServer {
 }
 ```
 
-소스(mcp.json)→SDK 매핑(`toClaudeConfig`, 구조 항등): stdio → `{ command, args, env: { [authEnvKey]: '${authEnvKey}' } }`, http → `{ type:'http', url, headers: { Authorization: 'Bearer ${authEnvKey}' } }`, sse → 그대로 보존(SDK 가 sse 트랜스포트 지원). `${VAR}` 는 배포 시 resolver(`${BINDING:<id>}` → secret-store → `secrets.envAllowlist` 에 적힌 process.env 만)로 확장되며, 미해결 시 해당 서버는 드롭된다(security.md §1.4).
+소스(mcp.json)→SDK 매핑(`resolveMcpConfig`, 구조 항등): stdio → `{ command, args, env: { [authEnvKey]: '${authEnvKey}' } }`, http → `{ type:'http', url, headers: { Authorization: 'Bearer ${authEnvKey}' } }`, sse → 그대로 보존(SDK 가 sse 트랜스포트 지원). `${VAR}` 는 배포 시 resolver(`${BINDING:<id>}` → secret-store → `secrets.envAllowlist` 에 적힌 process.env 만)로 확장되며, 미해결 시 해당 서버는 드롭된다(security.md §1.4).
 
 ### 2.11 Runtime — **제거됨 (handoff 0012)**
 
@@ -531,7 +529,7 @@ renderer/preload 발 구조화 로그를 main 의 중앙 LogManager 로 전달�
 
 앱 로그인(게이트)·LLM 자격증명·사내 서비스 연결·로그인 프리 Plugin을 같은 상태 DTO로 표시하는 채널. 자격증명 대상은 같은 인증 lifecycle을 사용하고, 로그인 프리 대상은 인증 lifecycle에 들어가지 않는다. view 분류는 `ProviderInfo.kind`(`gate`·`llm`·`service`), 인증 체계는 필수 `ProviderInfo.authScheme`(`login-required`·`login-free`)이 구분한다. **prod 에서는** 등록된 `kind:'gate'` provider 가 0개(기본 배포)면 게이트가 **자동 통과**되고, **DEV 빌드는 선언이 0개여도 게이트를 세운다**(컴포지션 루트가 `import.meta.env.DEV` 를 `evaluateGate.alwaysRequired` 로 주입 — 로그인 화면 도달성. 탈출구는 `Settings.authBypass` 우회 토글 하나). **핸들러는 데이터 호스트의 `DataBootstrap.start()` 안, DB 초기화보다 앞에서 등록**된다 — 창이 start() 완료 전에 열리므로(0109) renderer 게이트의 첫 invoke 가 부팅 완료를 기다리지 않는다. 게이트 판정에는 DB 가 필요 없다(grant 는 파일+vault).
 
-wire 체계의 정본은 `app/src/shared/ipc.ts`의 `ProviderAuthScheme`이고 main은 `AuthScheme`으로 별칭한다. 인증 계약 정본은 `app/src/main/contracts/auth.ts`(`AuthDefinition`·`LoginFreeDefinition`·`AuthMethod`·`Grant`·`BoundAuth`·`LoginFreePluginAuth`), 배포 선언·배선은 `app/src/main/app/deployment/`(빌드타임 — 런타임 동적 등록 없음), 배포 가이드는 [guides/closed-network-extensions.md](guides/closed-network-extensions.md).
+wire 체계의 정본은 `app/src/shared/ipc.ts`의 `ProviderAuthScheme`이고 main은 `AuthScheme`으로 별칭한다. 인증 계약 정본은 `app/src/data/contracts/auth.ts`(`AuthDefinition`·`LoginFreeDefinition`·`AuthMethod`·`Grant`·`BoundAuth`·`LoginFreePluginAuth`), 배포 선언·배선은 `app/src/data/app/deployment/`·`app/src/agent/app/deployment/`(빌드타임 — 런타임 동적 등록 없음), 배포 가이드는 [guides/closed-network-extensions.md](guides/closed-network-extensions.md).
 
 > **채널·DTO 이름은 compatibility 계약이다** (0188). 내부 소유자는 `AuthRuntime`·`Gate`·`app/connection-views.ts` 로 바뀌었지만 `oo:provider:*` 채널과 `ProviderInfo`·`ProviderPlatformState`·`ProviderKind` 는 별도 UI migration 전까지 그대로다. `ProviderInfo.kind` 는 view category 를 접은 값이다 — `gate→gate`·`harness→llm`·`plugin→service`·`usage→service`.
 
@@ -662,7 +660,7 @@ Work에는 Main이 `{ type: 'response.boundary', sessionId, boundary }`를 발�
 | 파일                         | 역할                                               | import 가능한 곳                                  |
 | ---------------------------- | -------------------------------------------------- | ------------------------------------------------- |
 | `app/src/shared/ipc.ts`      | 순수 TS 타입 + `CHANNELS` 상수. **zod 의존 없음.** | main / preload / renderer 모두                    |
-| `app/src/shared/protocol.ts` | zod 런타임 스키마 (`SendChatMessageSchema` 등)     | **main 전용** (renderer/preload 에서 import 금지) |
+| `app/src/node/shared/protocol.ts` | zod 런타임 스키마 (`SendChatMessageSchema` 등)     | **main 전용** (renderer/preload 에서 import 금지) |
 
 **충돌 시 코드 우선** — 이 문서는 사람과 AI agent 를 위한 요약이며, 타입과 어긋날 경우 코드가 진실의 기준.
 
@@ -670,8 +668,8 @@ Work에는 Main이 `{ type: 'response.boundary', sessionId, boundary }`를 발�
 
 채널을 추가·변경할 때 다음 순서를 따른다:
 
-1. `app/src/shared/ipc.ts` — 채널 상수 + 타입 정의 추가/변경. **`app/src/shared/channel-owner.ts` 에 처리 프로세스(`shell`·`agent`·`data`)를 함께 적는다** — 빠지면 typecheck 가 실패하고, 표와 실제 등록이 어긋나면 `app/channel-registration.test.ts` 가 실패한다. `NormalizedEvent`/`AppMessagePart` 필드 변경도 이 단계에 포함
-2. `app/src/shared/protocol.ts` — zod 스키마 추가 (요청 검증 필요 시)
+1. `app/src/shared/ipc.ts` — 채널 상수 + 타입 정의 추가/변경. **`app/src/shared/channel-owner.ts` 에 처리 프로세스(`shell`·`agent`·`data`)를 함께 적는다** — 빠지면 typecheck 가 실패하고, 표와 실제 등록이 어긋나면 `app/scripts/policy/channel-registration.test.ts` 가 실패한다. `NormalizedEvent`/`AppMessagePart` 필드 변경도 이 단계에 포함
+2. `app/src/node/shared/protocol.ts` — zod 스키마 추가 (요청 검증 필요 시)
 3. `app/src/main/app/handlers/<domain>.ts`(또는 chat 계열이면 `app/chat-turn/`) — `handle(channel, schema, invalid, fn)` 또는 `handlePlain` 으로 등록(실패 정책 명시). 새 도메인이면 파일 신설 후 그 채널을 맡는 호스트 조립(`app/{data-host,agent-host}/bootstrap.ts`)의 `register()` 에서 호출
 4. `app/src/renderer/src/shared/api/transport/oo.ts` — `window.oo.<domain>.<action>` 노출 추가(전송은 채널 소유 표가 고른다 — preload 다리는 바꾸지 않는다, 0324 D-058)
 5. Renderer 사용처 (`app/src/renderer/src/shared/api/ipc.ts`, feature provider/hook 또는 컴포넌트)

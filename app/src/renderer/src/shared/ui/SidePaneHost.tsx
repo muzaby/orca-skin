@@ -8,6 +8,8 @@ interface SidePaneHostProps {
   pane: ReactNode | null
   /** 패널 내용 정체성(`<종류>:<항목 id>`). 열린 채 바뀌면 새 내용이 등장한다. */
   paneKey?: string
+  /** 내용이 붙기 전 열림 움직임에 쓸 패널 폭(px). */
+  paneWidth: number
   /** 페이지 표식(`data-*`). */
   markers?: Record<`data-${string}`, string | undefined>
 }
@@ -19,6 +21,7 @@ export function SidePaneHost({
   children,
   pane,
   paneKey,
+  paneWidth,
   markers
 }: SidePaneHostProps): React.JSX.Element {
   return (
@@ -28,7 +31,9 @@ export function SidePaneHost({
       className="relative flex min-h-0 min-w-0 flex-1 pb-2 pr-2"
     >
       {children}
-      <SidePaneSlot contentKey={paneKey}>{pane}</SidePaneSlot>
+      <SidePaneSlot contentKey={paneKey} paneWidth={paneWidth}>
+        {pane}
+      </SidePaneSlot>
     </section>
   )
 }

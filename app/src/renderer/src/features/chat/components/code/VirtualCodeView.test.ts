@@ -54,13 +54,13 @@ it('x7 worker reports offsets and empty beyond-end windows', async () => {
   const run = createWorkerState(),
     doc = { id: 'code', revision: 1 }
   await run({ type: 'doc.open', ref: doc, text: 'abc\nxy' })
-  for (const [start, lines, charsBefore] of [
-    [1, ['xy'], 3],
-    [2, [], 5]
+  for (const [start, lines] of [
+    [1, ['xy']],
+    [2, []]
   ] as const)
     expect(
       await run({ id: start, kind: 'codeView', source: { doc }, start, end: start + 10 })
-    ).toMatchObject({ ok: true, result: { lines, charsBefore, textChars: 5 } })
+    ).toMatchObject({ ok: true, result: { lines, textChars: 5 } })
 })
 
 it('x5 a 5 MiB artifact reopens the same document and mounts only its requested rows after remount', async () => {

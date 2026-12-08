@@ -1,0 +1,14 @@
+id	결과	exit	요약
+TM-input-resources.ts:36-nullish1	red (기대 일치)	1	vitest 1 failed | 8 passed (9)
+TM-input-resources.ts:36-nullish2	red (기대 일치)	1	vitest 1 failed | 8 passed (9)
+TM-input-resources.ts:38-if1	red (기대 일치)	1	vitest 1 failed | 8 passed (9)
+TM-input-resources.ts:39-if1	green (기대 red)	0	vitest 9 passed (9)
+TM-input-resources.ts:88-and1	red (기대 일치)	1	vitest 1 failed | 8 passed (9)
+TM-input-resources.ts:88-and2	red (기대 일치)	1	vitest 1 failed | 8 passed (9)
+TM-input-resources.ts:88-spread3	red (기대 일치)	1	vitest 1 failed | 8 passed (9)
+TM-input-resources.ts:88-candidate4	red (기대 일치)	1	vitest 1 failed | 8 passed (9)
+AX6-key-swap	red (기대 일치)	1	vitest 1 failed | 8 passed (9)
+AX6-delete-wrong	red (기대 일치)	1	vitest 1 failed | 8 passed (9)
+AX6-undefined-as-off	green (기대 red)	0	vitest 9 passed (9)
+AX6-delete-on-true	red (기대 일치)	1	vitest 1 failed | 8 passed (9)
+# 원복 확인: 모든 파일 원문 그대로

@@ -58,7 +58,6 @@ export function codeWindow(
     lineCount,
     widthColumns,
     textChars: chars[lineCount],
-    charsBefore: chars[Math.min(start, lineCount)],
     lines
   }
 }

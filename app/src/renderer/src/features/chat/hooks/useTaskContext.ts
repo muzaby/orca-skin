@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { i18n } from '../../../shared/i18n'
 import { reportError } from '../../../shared/errors'
-import { basenameForDisplay } from '../../../../../shared/path-basename'
+import { basenameForDisplay } from '../../../shared/path-basename'
 import { fileApi } from '../../../shared/api/ipc'
 import { useChatBusy, useChatSession, useChatStore, useTranscriptView } from '../store/chatStore'
 import { useDirectoryPicker } from './useDirectoryPicker'

@@ -690,7 +690,7 @@ sessionApi.page 성공 → chatStore readPrevious/readSearchEdge → await idle 
 
 ## 20. ΔV1 — Nav·라우팅 페이지 스크롤 상자의 재래스터와 목록 행 마운트 (사용자 지적)
 
-**판정: V1의 계약 누락을 바로잡는 사용자 요구 보완이다.** V1은 원인 두 가지를 빠뜨렸다. 하나는 투명 배경 스크롤 상자가 매 프레임 내용을 다시 래스터하는 것이고, 하나는 50개 기준 가상 목록이 스크롤 중 행을 마운트하는 것이다. ΔV1은 원인 ⑥·⑦을 더하고, 표면 판정을 실제 셸 컨테이너와 9개 라우트 안에서 하도록 고친다. 기준 V는 0335 V1(`7074a645`)이고 구현 전이라 새 구현 의무가 생긴다.
+**판정: V1의 계약 누락을 바로잡는 사용자 요구 보완이다.** V1은 원인 두 가지를 빠뜨렸다. 하나는 투명 배경 스크롤 상자가 매 프레임 내용을 다시 래스터하는 것이고, 하나는 50개 기준 가상 목록이 스크롤 중 행을 마운트하는 것이다. ΔV1은 원인 ⑥·⑦을 더하고, 표면 판정을 실제 셸 컨테이너와 9개 라우트 안에서 하도록 고친다. 기준 V는 0335 V1(`11a49a9c`)이고 구현 전이라 새 구현 의무가 생긴다.
 
 ### 20-A. 요구 원문 ↔ 실측
 
@@ -748,7 +748,7 @@ AC 분모는 15 → 20이다(AC1·AC8 대체 + 신규 5).
 
 ### 20-D. V 변경 (ΔV1)
 
-- 기준 V: 0335 V1 @ `7074a645`(`git cat-file -t` = commit, 브랜치 `ccr-6a3609ac-ci2zkc`, `main` 미병합). 변경 수준: R — 이후 verify 2회 동안 아래 NEW·CHANGED 노드 범위에서 확장 창이 열린다.
+- 기준 V: 0335 V1 @ `11a49a9c`(`git cat-file -t` = commit, 브랜치 `ccr-6a3609ac-ci2zkc`, `main` 미병합). 변경 수준: R — 이후 verify 2회 동안 아래 NEW·CHANGED 노드 범위에서 확장 창이 열린다.
 - `SUPERSEDED` 분해: 없음 — VP-01·VP-08·VP-30은 같은 ID로 CHANGED이고 V1의 oracle·등록 변이를 그대로 품는다.
 
 | Node | 레벨 | 계약 | provenance | 기준선 출처 |
@@ -1067,11 +1067,11 @@ H 표 변경: H3′ = 성공 응답 도착 → 휠 중이어도 즉시 P6, 스�
 
 - **표면 추가**: S6 `artifactCode` · S7 `artifactMarkdown` · S8 `gitInline`·`gitSplit` · S9 `composer`(`ChatTile` + 네이티브 IPC 픽스처, 측정 상자 = 입력란) · S10 `plan` · S11 `settings`. `NOT_COVERED` 는 비게 된다. 측정 상자가 둘 이상인 표면은 선택자로 지정한다.
 - **D-024 (현재 결함 · 0335 범위)**: `scrollbar-gutter: stable` 은 불투명 스크롤 상자도 휠 한 칸마다 보이는 영역 전체를 다시 래스터한다(실측: 같은 대조 상자 0.5 → 32.6/step, 양방향, 메인 스레드 Paint 없음). 계획 패널은 `overflow-y: scroll`(투명 트랙 — 같은 폭 예약, 보이는 차이 없음)로 바꾼다. 정적 게이트 **R9**: renderer 의 `scrollbar-gutter`(클래스·스타일 객체 키·CSS)는 red, 예외는 `ALLOWED` — 컴포저 입력란 2자리(실측 3.7/step, K4 한도 안).
-- **선언 경계**: 5,001줄 워커 가상화 diff 본문은 프로브 페이지에서 그려지지 않는다 — `check-visible-views.mjs` 도 0335 전(`ed0dc39`)과 후에 같은 자리(`git-inline first`)에서 시간 초과다. 0335 무관이라 후보 표로 보내고, S8 은 600줄 diff(가상화 문턱 400 초과)로 잰다.
+- **선언 경계**: 5,001줄 워커 가상화 diff 본문은 프로브 페이지에서 그려지지 않는다 — `check-visible-views.mjs` 도 0335 전(`9798542`)과 후에 같은 자리(`git-inline first`)에서 시간 초과다. 0335 무관이라 후보 표로 보내고, S8 은 600줄 diff(가상화 문턱 400 초과)로 잰다.
 
 ### 25-B. ΔV6.3 — `look` 판정 도구와 그것이 찾은 모양 차이 (사용자 “계속”)
 
-- **도구**: `scripts/check-indicator-look.mjs` — 0335 전(`ed0dc39`, git worktree)과 현재 트리에서 같은 마크업의 진행 표시를 띄워, 모든 애니메이션을 같은 시각에 멈추고 화소로 비교한다. 판정은 `indicator-look/judge.mjs`(순수, `check-indicator-look.test.mjs`).
+- **도구**: `scripts/check-indicator-look.mjs` — 0335 전(`9798542`, git worktree)과 현재 트리에서 같은 마크업의 진행 표시를 띄워, 모든 애니메이션을 같은 시각에 멈추고 화소로 비교한다. 판정은 `indicator-look/judge.mjs`(순수, `check-indicator-look.test.mjs`).
 - **R-06′ (CHANGED — 판정식 정정, 실측 근거)**:
   - 광택: 띠 화소 = 정지 글자와 차이 > 40(글자 안티에일리어싱 차이 ≤32 실측). 띠 중심 ±8%(상자 폭), 두 쪽 모두 띠가 화면 밖이면 일치.
   - 스피너: 3×3 블러 뒤 휘도 차 ≤8 인 화소 ≥ 97.5% — 벡터 재그리기와 합성 래스터의 가장자리 안티에일리어싱만 다른 프레임 ≥98.69%, 같은 프레임 1px 이동 ≤96.25% 실측으로 둘을 가르는 선.
@@ -1233,7 +1233,7 @@ H 표 변경: H3′ = 성공 응답 도착 → 휠 중이어도 즉시 P6, 스�
 
 #### EP-13″ — 기대값을 바꿀 수 있는 기존 oracle (추가 행 · D-28)
 
-설계 턴 재감사: `git log --reverse --format=%h ed0dc39a..HEAD --grep=0335`(얕은 클론 `--deepen=150` 뒤 20커밋) → 커밋마다 `M` 상태 테스트 파일 중 `ed0dc39a`에 있던 파일 → 지운 줄이 있는 hunk 전수(37 파일·커밋 쌍). EP-13·EP-13′ 행 · 0335가 만든 블록(`history-search` EP-7 · `navSections` D-016·D-017·ΔV2) · 픽스처 추가만(`viewportMount.testfixture` · `diffScrollCoordinator` `owner`) · lint·따옴표 변경(`7dd375a5` · `0d1ded27`) · 리팩터(`useSidebarSlots` 렌더 헬퍼)를 뺀 나머지가 아래 5행이다.
+설계 턴 재감사: `git log --reverse --format=%h 97985425..HEAD --grep=0335`(얕은 클론 `--deepen=150` 뒤 20커밋) → 커밋마다 `M` 상태 테스트 파일 중 `97985425`에 있던 파일 → 지운 줄이 있는 hunk 전수(37 파일·커밋 쌍). EP-13·EP-13′ 행 · 0335가 만든 블록(`history-search` EP-7 · `navSections` D-016·D-017·ΔV2) · 픽스처 추가만(`viewportMount.testfixture` · `diffScrollCoordinator` `owner`) · lint·따옴표 변경(`098642f5` · `1410d67f`) · 리팩터(`useSidebarSlots` 렌더 헬퍼)를 뺀 나머지가 아래 5행이다.
 
 | 위치 | 바뀌는 기대 | 근거 |
 |---|---|---|
@@ -1516,11 +1516,11 @@ verify가 변이 1행마다 이 파일만 돌리면 된다. 디렉토리 단위 
 | 4 | 기존 oracle 기대값을 EP-13 표 밖에서 바꿨다: `ScrollController.interaction.test.ts`(행 앵커 측정 시점) · `TurnOutputCards.test.ts`·`TranscriptView.harness.test.ts`(스피너 표지) · 가상 키 테스트 4파일(입력 51 → 상한+1) · `measure-spinner-perf.test.mjs` | 📝 EP-13 추가 행 제안 — 각각 D-014·EP-4·EP-5 ③의 직접 결과 | 각 테스트 주석 `0335` |
 
 | 5 | **사용자 실측(2026-11-30)**: 앱 전체 화면에 main-thread scroll repaint 표시. `body { overflow: hidden }`이 뷰포트로 전파돼 뷰포트가 스크롤 상자가 됐다 | ✅ 선조치(사용자 검증 변경 반영) — `body`의 `overflow` 제거 · `#root { overflow: clip }` 추가(`app.css`). 정적 게이트 R8(`html`·`body`의 `overflow` 금지) 추가 · 이전 `app.css:19` red 확인 | Electron 39 실측: 이전 문서 스크롤 높이 3000/창 573·프로그램 스크롤 100px 이동 → 변경 후 573/573·이동 0. body 직속 포털 3곳은 `fixed` |
-| 6 | **ΔV3 D-020 구현(2026-11-30)** — 휠 도중 도착한 이전 대화를 바로 붙임 | ✅ `historyWheelGate`(+test) 삭제 · `chatStore.ts` `readPrevious`/`readSearchEdge`·`useHistoryControls.ts` 를 관문 이전(`ed0dc39`) 코드로 복원 · `history-search.test.ts` ‘0335 D-020’ 3케이스(H3′ 즉시 반영 · H7 실패 즉시 · H8′ 지각 응답 폐기) | Electron `check-transcript-history.mjs` `inertia` 3화면×5: 붙는 프레임 글줄 −0.27~−0.39px, 이후 프레임마다 글줄 이동 = 스크롤 이동(불일치 0.00px), 남은 관성 224px 이어짐, 요청 1·스피너 0 → R-02′ 충족. 같은 스크립트를 직전 커밋(`a44ff15`)에서 돌린 값과 전 시나리오 비교 — 변화는 1px 미만 잡음뿐. 실패 180 은 두 빌드 동일(스크립트의 `prevented` 술어가 D-001 passive 이전 계약 — r1.2 도구 갱신 몫). 이 하네스는 `useHistoryControls` 를 띄우지 않아 직전 빌드에서도 보관이 걸리지 않았다(`inertia` 동일 223.7) — 보관 제거 자체는 store 테스트가 잠근다 |
+| 6 | **ΔV3 D-020 구현(2026-11-30)** — 휠 도중 도착한 이전 대화를 바로 붙임 | ✅ `historyWheelGate`(+test) 삭제 · `chatStore.ts` `readPrevious`/`readSearchEdge`·`useHistoryControls.ts` 를 관문 이전(`9798542`) 코드로 복원 · `history-search.test.ts` ‘0335 D-020’ 3케이스(H3′ 즉시 반영 · H7 실패 즉시 · H8′ 지각 응답 폐기) | Electron `check-transcript-history.mjs` `inertia` 3화면×5: 붙는 프레임 글줄 −0.27~−0.39px, 이후 프레임마다 글줄 이동 = 스크롤 이동(불일치 0.00px), 남은 관성 224px 이어짐, 요청 1·스피너 0 → R-02′ 충족. 같은 스크립트를 직전 커밋(`7c5fddd`)에서 돌린 값과 전 시나리오 비교 — 변화는 1px 미만 잡음뿐. 실패 180 은 두 빌드 동일(스크립트의 `prevented` 술어가 D-001 passive 이전 계약 — r1.2 도구 갱신 몫). 이 하네스는 `useHistoryControls` 를 띄우지 않아 직전 빌드에서도 보관이 걸리지 않았다(`inertia` 동일 223.7) — 보관 제거 자체는 store 테스트가 잠근다 |
 | 7 | **ΔV4 D-021 구현(2026-11-30)** — EP-5 ① (a) | ✅ `TranscriptViewport.tsx` 스크롤 핸들러 → `captureRestingAnchor(el, 'light')`(`captureAnchor(el, null)` — hit test 없음) · 신규 `scrollend` 핸들러 → 정밀 기준점 · 기존 정밀 자리(검색 진입·당김·배치 측정) 유지. 테스트: `TranscriptViewport.anchorCost.test.ts`(스크롤 = 가벼움, `scrollend` = 정밀, 다음 스크롤 = 가벼움) · `anchor.test.ts` ‘0335 D-021’(null → hit test 0 · 생략 → hit test) · `viewportMount.testfixture.ts` 에 `scrollEnd()` 추가 · `TranscriptViewport.prepend.test.ts` 공통 준비에 `scrollend` 1회 추가(쉬는 독자는 브라우저가 `scrollend` 를 보낸다 — 기대값 불변) | 지난번(r1 `scrollend` 전용 캡처) 25 red → 이번 1 red(`character` — 선언 경계: 조각 안 글자 이동) → 실제 순서(`scroll`→`scrollend`)로 입력을 맞춰 0. Electron `check-transcript-history.mjs` 직전 커밋 대비 변화 3항목 모두 ≤0.2px · `inertia` 프레임 불일치 0 · 실패 180 동일(구 술어). 스크롤 중 hit test 횟수 Electron 실측은 r1.2 M4 |
-| 8 | **ΔV5 D-022 구현(2026-11-30)** — 휠 중 hover 복원 | ✅ `AppLayout.tsx` 를 설치 이전(`ed0dc39`) 코드로 복원 · `app.css` `[data-scroll-active] > *` 규칙 삭제 · `shared/ui/scroll/scrollHoverPause.ts`(+test) 삭제 | `rg "scrollHoverPause|data-scroll-active" app/src app/scripts` 0 · typecheck·lint·renderer vitest 5,013·정적 게이트·빌드 통과. 휠 중 hover Paint 증가(조사 실측 8회 6 → 16)는 R-08′ 허용 귀속으로 이동 |
+| 8 | **ΔV5 D-022 구현(2026-11-30)** — 휠 중 hover 복원 | ✅ `AppLayout.tsx` 를 설치 이전(`9798542`) 코드로 복원 · `app.css` `[data-scroll-active] > *` 규칙 삭제 · `shared/ui/scroll/scrollHoverPause.ts`(+test) 삭제 | `rg "scrollHoverPause|data-scroll-active" app/src app/scripts` 0 · typecheck·lint·renderer vitest 5,013·정적 게이트·빌드 통과. 휠 중 hover Paint 증가(조사 실측 8회 6 → 16)는 R-08′ 허용 귀속으로 이동 |
 | 9 | **ΔV6 r1.2 구현(2026-11-30)** — 표면 판정 도구 · 이력 검사 갱신 | ✅ 신규 `scripts/check-scroll-surfaces.mjs` · `scroll-surfaces/{probe.tsx, electron-main.mjs, judge.mjs, expected.mjs}` · `check-scroll-surfaces.test.mjs`(K1~K5 분기·자동 귀속·대조군 바닥·등록 일치/불일치/낡은 등록·커버리지 9건). `check-transcript-history.mjs` 술어 갱신(§25) · `transcript-history/probe.tsx` 중첩 상자 생성 뒤 2프레임 대기(passive 휠은 컴포지터 레이어 트리로 hit test — 막 만든 상자는 한 커밋 늦을 수 있다; 15회 중 1~2회 바깥 상자로 가던 것) | 표면 13개 전부 `violation` 0 — transcript 3종은 행 마운트만 `expected-main`, 나머지 `compositor`, `EXPECTED_MAIN` 비어 있음 · canary K1~K5 전부 검출 · 이력 검사 180 → 0 실패(2회 연속) · 트리아지 중 찾은 측정 결함 2건(프레임 이벤트 이름 `BeginMainThreadFrame` 누락으로 Paint 가 한 칸에 몰림 · 이전 표면 커서 위치의 hover 전환이 trace 에 섞임)은 도구에서 고쳤다 · 미측정 S6~S11(워커·IPC 픽스처 필요) |
-| 10 | **ΔV6.2 구현(2026-11-30)** — 남은 표면 6개 · D-024 | ✅ `scroll-surfaces/probe.tsx` 에 S6~S11(7표면) · 측정 상자 선택자 · 워커 내용 대기 · 페이지 오류 기록(`consoleErrors`) · 반복 패스 래스터 · 래스터한 레이어 이름(`paintedLayers`) · `OO_PROBE_EVAL` 반환값(`evalResult`). `PlanTileContent.tsx` `[scrollbar-gutter:stable]`·`overflow-y-auto` → `overflow-y-scroll`. `check-compositor-rules.mjs` R9 + 테스트 | 20표면 전부 violation 0(7 = 행 마운트만 `expected-main`) · canary 7 검출 · 계획 패널 32.8 → 정상(트리아지: 내용 교체·크기·배경·링크·패딩·래퍼 무관, 대조 상자에 `scrollbar-gutter` 만 더해 0.5 → 32.6 재현, `overflow-y: scroll` 0.5) · `check-visible-views.mjs` 의 Git 시간 초과는 `ed0dc39` 에서도 같아 후보 표로 이관 |
+| 10 | **ΔV6.2 구현(2026-11-30)** — 남은 표면 6개 · D-024 | ✅ `scroll-surfaces/probe.tsx` 에 S6~S11(7표면) · 측정 상자 선택자 · 워커 내용 대기 · 페이지 오류 기록(`consoleErrors`) · 반복 패스 래스터 · 래스터한 레이어 이름(`paintedLayers`) · `OO_PROBE_EVAL` 반환값(`evalResult`). `PlanTileContent.tsx` `[scrollbar-gutter:stable]`·`overflow-y-auto` → `overflow-y-scroll`. `check-compositor-rules.mjs` R9 + 테스트 | 20표면 전부 violation 0(7 = 행 마운트만 `expected-main`) · canary 7 검출 · 계획 패널 32.8 → 정상(트리아지: 내용 교체·크기·배경·링크·패딩·래퍼 무관, 대조 상자에 `scrollbar-gutter` 만 더해 0.5 → 32.6 재현, `overflow-y: scroll` 0.5) · `check-visible-views.mjs` 의 Git 시간 초과는 `9798542` 에서도 같아 후보 표로 이관 |
 | 11 | **ΔV6.3 구현(2026-11-30)** — `look` · D-025 · D-026 | ✅ 신규 `scripts/check-indicator-look.mjs` · `indicator-look/{fixture.mjs, electron-main.mjs, judge.mjs}` · `check-indicator-look.test.mjs`(4). `app.css` 광택 창 4×·반복 마스크·0.8초 · `ShimmerText.tsx` `inset-y-0` · `SparkSpinner.tsx` 감싸개 `block` | 판정 16행 전부 통과: 광택 띠 중심 249.3/249.6px(4위상) · 경고등 7/7px(6위상) · 스피너 98.69~100%(5위상) · 감속 모션 100%. 고치기 전: 광택 띠 중심 39.5~458px vs 246~249(주기 1.6s vs 0.8s) · 스피너 92~96%(약 2px 위). 트리아지 중 도구 결함 2건(첫 CDP 에뮬레이션이 빈 페이지에서 멈춤 · 남은 Xvfb 잠금)은 도구에서 고쳤다 |
 | 12 | **ΔV6.4 구현(2026-11-30)** — AC16 | ✅ 신규 `scripts/check-scroll-surface-colors.mjs` · `scroll-surfaces/colors-main.mjs` · `check-scroll-surface-colors.test.mjs`(4). `scroll-surfaces/probe.tsx` 에 `chatTile`·`chatTile-{plan,subagent,task,diff,process,source}` 표면 · `__surfaceBoxes`·`__transparent` · 전사 화면 이름 판정 정정(`chatTile-plan` 을 전사로 읽던 결함) | 22표면 중 21표면 · 상자 60개 · light·dark: 동일 36 · 가장자리 안티에일리어싱만 24(≤55px·≤6단계) · 차이 0 · 감도: 표면 색 2% 어둡게 → 상자 4개 전부 red(74~99% 화소). `installLog` 는 원래 `bg-bg` 라 대상 상자 없음 |
 
@@ -1613,7 +1613,7 @@ verify가 변이 1행마다 이 파일만 돌리면 된다. 디렉토리 단위 
 | 13 | 점진 렌더가 한 커밋에 전 행을 붙임 · 커밋마다 전 행 재렌더 | ✅ 선조치(D-029) — 조각마다 덩어리 1개, 크기는 직전 render+commit 실측(예산 12ms · 5~100행), 50행 memo 블록, 첫 커밋 30행 | `check-list-attach` 2,000행 장기 작업 최대 1,014ms → 0~65ms |
 | 14 | 가상 목록이 소유자 ref 지연 시 행 0개 | ✅ 선조치(D-030) | `list-skills-2001` 첫 행 0 → 34 |
 | 15 | AC17 ② — 2,000행 점진 중 산발 50~65ms(실행마다 0~10건, 300행 0) | ⚠️ 보고 — 덩어리 비용은 12ms 안이고 같은 행에서 재현되지 않는다. 원인(GC·래스터 추정) 미확인 | 위 측정 3회 |
-| 16 | 스트리밍 50,001자 워커 결과 없음(42건) · Git 5,001줄 첫 행 없음 | 비귀속 — `ed0dc39` 동일 실패. INDEX 후보 2행 | 기준 트리 실행 |
+| 16 | 스트리밍 50,001자 워커 결과 없음(42건) · Git 5,001줄 첫 행 없음 | 비귀속 — `9798542` 동일 실패. INDEX 후보 2행 | 기준 트리 실행 |
 | 17 | 리베이스로 들어온 0332 ΔV6 r1.4 위 우측 패널: 1회 287ms(`reading-position`, 워커 `MessagePort.onmessage`) | 비귀속 — 재실행 2회 재현 안 됨(66·56ms / 54ms) | `check-right-panel` 3회 |
 
 ### 설계 대비 명시적 차이
@@ -1961,7 +1961,7 @@ verify가 변이 1행마다 이 파일만 돌리면 된다. 디렉토리 단위 
 - 해당 없음 — 앱 코드 0. 정적 게이트는 더 엄격해졌지만(판정 불가 overflow 토큰 red) 현재 트리 발견 4·허용 4 그대로.
 
 ### 놓친 잠재 문제 + 대응
-- **CI 실패(사용자 요청 “ci 실패 보완”)는 0335 변경과 무관한 시간 초과다.** run `46668461989`(커밋 `f4457083`, Windows): `history-seed.db.test.ts` ‘S-E1 …’과 `turn-page.db.test.ts` ‘AC7 … 10000 …’이 60s 초과. 직전 green run `46617019460`(`1c116357`)에서 각각 4.1s·6.4s였고, 그 사이 0335 diff는 scripts 테스트·renderer 테스트 3파일뿐(DB 경로 0). 로컬 Linux 두 파일 26/26 green. 비귀속 — 재실행 근거는 이 커밋의 push가 새 CI run을 만든다.
+- **CI 실패(사용자 요청 “ci 실패 보완”)는 0335 변경과 무관한 시간 초과다.** run `46668461989`(커밋 `5db2998f`, Windows): `history-seed.db.test.ts` ‘S-E1 …’과 `turn-page.db.test.ts` ‘AC7 … 10000 …’이 60s 초과. 직전 green run `46617019460`(`08ee9343`)에서 각각 4.1s·6.4s였고, 그 사이 0335 diff는 scripts 테스트·renderer 테스트 3파일뿐(DB 경로 0). 로컬 Linux 두 파일 26/26 green. 비귀속 — 재실행 근거는 이 커밋의 push가 새 CI run을 만든다.
 - `check-right-panel.test.mjs`의 공용 픽스처 `complete`에 `longAnimationFrame: []`을 더했다 — EP-14 판정이 그 필드를 요구하기 때문이고 기존 단언의 기대(`true`)는 그대로다. 0332가 만든 테스트의 입력 변경이라 적어 둔다(EP-13″ 밖이지만 기대값 변경 아님).
 - `check-scroll-surfaces --surfaces <부분>`은 대상 밖 등록(`chatTile-*` K1)을 낡은 등록으로 세어 exit 1이다 — 부분 실행을 oracle로 쓰면 red가 잠금이 아니다(EP4-14e가 그 이유로 red였다). 확장 후보로 보고(창 밖).
 - EP-14 판정에 “장기 작업이 있으면 LoAF 항목이 있고 그중 하나는 스크립트를 이름한다”를 넣었다 — `scripts: []` 변이(ΔV10 등록)를 모양 검사만으로는 구별할 수 없어서다. 장기 작업이 스타일·레이아웃만인 프레임에서는 거짓 red가 날 수 있다 — 이번 실측 2행 모두 스크립트 있음.
@@ -2040,7 +2040,7 @@ verify가 변이 1행마다 이 파일만 돌리면 된다. 디렉토리 단위 
 
 ### 설계 리뷰
 - 규범 불변 — ΔV12(§25-K) P1′·P4′를 설계 턴 실측과 같은 코드로 구현했다. 판정 1파일(`right-panel/observations.mts`) · probe 1 · 테스트 1. 앱 코드 0. 새 함수·seam 0(round 57 ① — 대기는 `measureFrameCanary` 안 반복문).
-- 직전 verify 7 리뷰 필수는 review round 57로 수행됐다(정정 `53053a16`).
+- 직전 verify 7 리뷰 필수는 review round 57로 수행됐다(정정 `00929d0c`).
 
 ### 강제 지점 전수 (§10 대조)
 | Pair | §10이 적은 지점 | 닫은 지점 | 자리별 oracle 좌표 | 남긴 곳 |

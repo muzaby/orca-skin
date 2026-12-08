@@ -1,6 +1,6 @@
 import type { Backend } from '../../../../../../shared/ipc'
 import type { NativeResource } from '../../../../../../shared/native-resources'
-import { harnessSourceTitle } from '../../../../../../shared/extension-sources'
+import { harnessSourceTitle } from '../../../../shared/extension-sources'
 import { useI18n } from '../../../../shared/i18n'
 import { CatalogToggle } from './CatalogToggle'
 

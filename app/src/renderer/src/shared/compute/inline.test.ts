@@ -3,8 +3,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as diff from 'diff'
 import * as diffModel from './diffModel'
-import { countLines, countLinesUpTo } from './diffModel'
-import { diffLinesWithinCap, diffStatWithinCap, parsePatchWithinCap, withinDiffCap } from './inline'
+import { countLinesUpTo } from './diffModel'
+import {
+  diffLinesWithinCap,
+  diffStatsWithinBudget,
+  parsePatchWithinCap,
+  withinDiffCap
+} from './inline'
 import { DIFF_INLINE_MAX_CHARS, DIFF_INLINE_MAX_LINES, PATCH_INLINE_MAX_CHARS } from './limits'
 
 // 동작은 원본 그대로 두고 호출만 센다(0325 VP-15).
@@ -18,7 +23,7 @@ afterEach(() => vi.restoreAllMocks())
 const linesOf = (count: number, prefix = 'l'): string =>
   Array.from({ length: count }, (_, i) => `${prefix}${i}`).join('\n')
 
-describe('countLines', () => {
+describe('countLinesUpTo', () => {
   it.each([
     ['', 0],
     ['a', 1],
@@ -26,7 +31,7 @@ describe('countLines', () => {
     ['a\nb', 2],
     ['a\n\nb\n', 3],
     ['\n', 1]
-  ])('%j → %d', (text, count) => expect(countLines(text)).toBe(count))
+  ])('%j → %d', (text, count) => expect(countLinesUpTo(text, 10)).toBe(count))
 })
 
 describe('diffLinesWithinCap', () => {
@@ -59,17 +64,24 @@ describe('diffLinesWithinCap', () => {
   })
 })
 
-describe('diffStatWithinCap', () => {
+describe('diffStatsWithinBudget 단일·합산 판정', () => {
   it('상한 이하는 추가·삭제 줄 수를 센다', () => {
-    expect(diffStatWithinCap('a\nb', 'a\nB\nc')).toEqual({ added: 2, removed: 1 })
+    expect(diffStatsWithinBudget([{ kind: 'pair', before: 'a\nb', after: 'a\nB\nc' }])).toEqual({
+      added: 2,
+      removed: 1
+    })
   })
 
   it('400 은 세고 401 은 null 이다', () => {
-    expect(diffStatWithinCap(linesOf(200, 'a'), linesOf(200, 'b'))).toEqual({
+    expect(
+      diffStatsWithinBudget([{ kind: 'pair', before: linesOf(200, 'a'), after: linesOf(200, 'b') }])
+    ).toEqual({
       added: 200,
       removed: 200
     })
-    expect(diffStatWithinCap(linesOf(200, 'a'), linesOf(201, 'b'))).toBeNull()
+    expect(
+      diffStatsWithinBudget([{ kind: 'pair', before: linesOf(200, 'a'), after: linesOf(201, 'b') }])
+    ).toBeNull()
   })
 })
 
@@ -112,7 +124,7 @@ describe('withinDiffCap 문자 우선 상한 (0325)', () => {
     let after = lines(200, 159, 'b')
     after += 'b'.repeat(64_000 - before.length - after.length)
     expect(before.length + after.length).toBe(64_000)
-    expect(countLines(before) + countLines(after)).toBe(400)
+    expect(countLinesUpTo(before, 500) + countLinesUpTo(after, 500)).toBe(400)
     expect(withinDiffCap(before, after)).toBe(true)
   })
 
