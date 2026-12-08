@@ -1,38 +1,19 @@
+// OpenCode 어댑터가 관리 MCP 를 받는 쪽 — 스냅샷·임대는 데이터 호스트가 만든다. 같은 표본을 데이터 쪽
+// `src/data/app/managed-mcp.lifecycle.test.ts` 가 실제 `createManagedMcp` 로 생산한다. 여기서는 그 모양을 주는
+// 가짜 런타임(`managed-mcp.testfixture` — 세대별 임대 수를 센다)으로 어댑터가 프로필을 만들고 자기 임대만 푸는지 본다.
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
-import type { OoMcpConfig } from '../adapters/common/mcp-config'
-import type { OpenCodeServer } from '../../agent/adapters/opencode/implementation'
-import { OpenCodeAdapter } from '../../agent/adapters/opencode/v1/adapter'
-import { openCodeDiscovery } from '../adapters/opencode/v1/discovery-cache'
-import { managedMcpAlias } from '../../agent/adapters/opencode/v1/managed-mcp'
-import type { PluginAuth } from '../../data/contracts/auth'
-import { createPluginBinding } from '../../data/app/deployment/plugins'
-import { createManagedMcp } from '../../data/app/managed-mcp'
+import type { OpenCodeServer } from '../implementation'
+import { OpenCodeAdapter } from './adapter'
+import { openCodeDiscovery } from '../../../../node/adapters/opencode/v1/discovery-cache'
+import { managedMcpAlias } from './managed-mcp'
+import { fakeManagedMcp } from './managed-mcp.testfixture'
+import { MANAGED_MCP_SAMPLE as SAMPLE } from '../../../../node/shared/contract-managed-mcp.testfixture'
 
 it('shares generations and releases only owned resources', async () => {
-  let users: OoMcpConfig = { user: { command: 'distinct command', env: { TOKEN: '${TOKEN}' } } }
-  const plugin = createPluginBinding({
-    auth: {
-      authId: 'docs',
-      snapshot: () => ({ status: 'valid', credentialRevision: 1 })
-    } as PluginAuth,
-    server: {
-      descriptor: {
-        id: 'docs-server',
-        connectorId: 'docs',
-        executionScope: 'application',
-        tools: []
-      },
-      implementations: []
-    },
-    registry: { add: () => {}, remove: () => {} }
-  })
-  const managed = createManagedMcp(
-    { enabledConfig: () => users, resolver: () => () => 'secret-0288-lifecycle' },
-    [plugin]
-  )
+  const managed = fakeManagedMcp({ definitions: SAMPLE.resolved })
   const profiles = new Map<string, { port: number; mcp: Record<string, unknown>; owners: number }>()
   const inputs: { config: Record<string, unknown>; env?: Record<string, string> }[] = []
   let fail = false
@@ -118,11 +99,14 @@ it('shares generations and releases only owned resources', async () => {
         : {}
     return new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } })
   }
-  const adapter = new OpenCodeAdapter(server, fetchImpl, undefined, undefined, undefined, {
-    snapshot: () => managed.source.snapshot(),
-    peek: () => managed.source.peek(),
-    acquire: (snapshot) => managed.mcpBridge.acquire(snapshot)
-  })
+  const adapter = new OpenCodeAdapter(
+    server,
+    fetchImpl,
+    undefined,
+    undefined,
+    undefined,
+    managed.runtime
+  )
   const env = { XDG_CONFIG_HOME: 'C:/orcinus-orca-managed-mcp-lifecycle-empty' }
   let a: Awaited<ReturnType<typeof adapter.client>> | undefined, b: typeof a, c: typeof a
   try {
@@ -132,15 +116,17 @@ it('shares generations and releases only owned resources', async () => {
     expect([...profiles.values()][0].owners).toBe(1)
     expect(inputs[0].config).toHaveProperty('mcp')
     expect(Object.keys(inputs[0].config.mcp as object)).toHaveLength(2)
-    expect(Object.values(inputs[0].env!)).toContain('secret-0288-lifecycle')
-    expect(JSON.stringify(inputs[0].config)).not.toContain('secret-0288-lifecycle')
-    const endpoint = Object.values(inputs[0].env!).find((value) =>
-      value.startsWith('http://127.0.0.1:')
-    )!
+    expect(Object.values(inputs[0].env!)).toContain(SAMPLE.secret)
+    expect(Object.values(inputs[0].env!)).toContain(SAMPLE.lease.url)
+    expect(Object.values(inputs[0].env!)).toContain(`Bearer ${SAMPLE.lease.token}`)
+    expect(JSON.stringify(inputs[0].config)).not.toContain(SAMPLE.secret)
+    expect(JSON.stringify(inputs[0].config)).not.toContain(SAMPLE.lease.token)
+    const firstGeneration = managed.generation()
     await a.release()
     await a.release()
     expect([...profiles.values()][0].owners).toBe(1)
-    expect((await fetch(endpoint)).status).toBe(401)
+    // 임대는 세대마다 하나씩 센다 — 같은 클라이언트의 이중 해제가 남의 임대를 풀지 못한다.
+    expect(managed.alive(firstGeneration)).toBe(true)
     b.activate?.()
     const connected = await b.mcp(new AbortController().signal)
     expect(
@@ -149,8 +135,8 @@ it('shares generations and releases only owned resources', async () => {
         .map((item) => item.managedSource?.kind)
         .sort()
     ).toEqual(['builtin', 'user'])
-    expect(JSON.stringify(connected)).not.toContain('secret-0288-lifecycle')
-    users = {}
+    expect(JSON.stringify(connected)).not.toContain(SAMPLE.secret)
+    managed.define({})
     managed.source.refresh()
     const observed = await b.mcp(new AbortController().signal)
     expect(observed.find((item) => item.managedSource?.kind === 'user')).toMatchObject({
@@ -169,8 +155,8 @@ it('shares generations and releases only owned resources', async () => {
     await b.release()
     b = undefined
     adapter.extensionsChanged()
-    await vi.waitFor(async () => {
-      await expect(fetch(endpoint)).rejects.toThrow()
+    await vi.waitFor(() => {
+      expect(managed.alive(firstGeneration)).toBe(false)
     })
     const turn = adapter.sendMessage({
       sessionId: 'existing',
@@ -199,19 +185,18 @@ it('shares generations and releases only owned resources', async () => {
       await iterator.return?.()
     }
     fail = true
+    const before = managed.acquired()
     await expect(adapter.client({}, env, 'C:/orcinus-orca-managed-mcp-failure')).rejects.toThrow(
       'fixture acquisition'
     )
-    const failedEndpoint = Object.values(inputs.at(-1)!.env!).find((value) =>
-      value.startsWith('http://127.0.0.1:')
-    )!
-    await expect(fetch(failedEndpoint)).rejects.toThrow()
+    // 서버 확보가 실패해도 이미 받은 임대는 돌려준다.
+    expect(managed.acquired()).toBe(before + 1)
+    expect(managed.alive(managed.generation())).toBe(false)
   } finally {
     await a?.release()
     await b?.release()
     await c?.release()
     adapter.close()
-    await managed.mcpBridge.close()
   }
 })
 
@@ -221,10 +206,7 @@ it('checks native identity collisions in each actual adapter environment before 
     first = join(root, 'one'),
     second = join(root, 'two')
   const alias = managedMcpAlias('user', 'stored')
-  const managed = createManagedMcp(
-    { enabledConfig: () => ({ stored: { command: 'managed' } }), resolver: () => () => undefined },
-    []
-  )
+  const managed = fakeManagedMcp({ definitions: { stored: { command: 'managed' } }, plugin: false })
   const acquire = vi.fn<OpenCodeServer['acquire']>(async () => ({
     url: 'http://fixture.test',
     headers: {},
@@ -242,11 +224,7 @@ it('checks native identity collisions in each actual adapter environment before 
     undefined,
     undefined,
     undefined,
-    {
-      snapshot: managed.source.snapshot,
-      peek: managed.source.peek,
-      acquire: (snapshot) => managed.mcpBridge.acquire(snapshot)
-    }
+    managed.runtime
   )
   try {
     await mkdir(join(cwd, '.git'), { recursive: true })
@@ -268,7 +246,6 @@ it('checks native identity collisions in each actual adapter environment before 
     await Promise.all([a.release(), b.release(), c.release()])
   } finally {
     adapter.close()
-    await managed.mcpBridge.close()
     openCodeDiscovery.invalidate()
     await rm(root, { recursive: true, force: true })
   }

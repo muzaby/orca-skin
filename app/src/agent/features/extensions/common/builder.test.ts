@@ -1,8 +1,5 @@
-import Database from 'better-sqlite3'
 import { describe, expect, it } from 'vitest'
-import { DbQueries } from '../../../../data/infra/db/queries'
-import { applyMigrations } from '../../../../data/infra/db/migrate'
-import { ExtensionBuilder } from './builder'
+import { ExtensionBuilder, type ProjectContextStore } from './builder'
 import type { Settings, SkillInfo } from '../../../../shared/ipc'
 import type { RuntimeToolSource } from '../../../../data/adapters/common/runtime-tools'
 
@@ -10,13 +7,28 @@ function makeSettings(over: Partial<Settings> = {}): Settings {
   return { language: '한국어', accountInstructions: '', ...over } as Settings
 }
 
-// 0001~0011 전체를 순서대로 적용 — DbQueries 생성자가 준비하는 statement 가 후기 마이그레이션
-// 컬럼(provider_key=0008·cwd=0010 등)을 참조하므로 전부 필요하다.
-function seedDb(): DbQueries {
-  const db = new Database(':memory:')
-  db.pragma('foreign_keys = ON')
-  applyMigrations(db)
-  return new DbQueries(db)
+// 데이터 호스트의 프로젝트 조회 자리 — 세션 → 프로젝트 이름·지침. 세션이 프로젝트에 묶이는 조회(SQL 조인)는
+// 데이터 쪽 `src/data/infra/db/ensure-path-project.test.ts` 가 실제 저장소로 본다.
+interface FakeStore extends ProjectContextStore {
+  insertProject(row: { id: string; name: string; instructions: string; createdAt: number }): void
+  insertSession(row: { id: string; projectId: string | null }): void
+}
+function seedDb(): FakeStore {
+  const projects = new Map<string, { name: string; instructions: string }>()
+  const sessions = new Map<string, string | null>()
+  return {
+    insertProject: (row) => {
+      projects.set(row.id, { name: row.name, instructions: row.instructions })
+    },
+    insertSession: (row) => {
+      sessions.set(row.id, row.projectId)
+    },
+    getProjectContextForSession: (sessionId) => {
+      const projectId = sessions.get(sessionId)
+      return (projectId && projects.get(projectId)) || null
+    },
+    getProject: (projectId) => projects.get(projectId) ?? null
+  }
 }
 
 describe('ExtensionBuilder.systemPromptAppend', () => {
@@ -28,7 +40,7 @@ describe('ExtensionBuilder.systemPromptAppend', () => {
       instructions: '항상 근거를 붙여라',
       createdAt: 1
     })
-    db.insertSession({ id: 's1', backend: 'claude', title: null, projectId: 'p1', createdAt: 1 })
+    db.insertSession({ id: 's1', projectId: 'p1' })
 
     const builder = new ExtensionBuilder(
       db,
@@ -68,7 +80,7 @@ describe('ExtensionBuilder.systemPromptAppend', () => {
 
   it('프로젝트 없는 세션: 헤더만(# Project 섹션·지침 없음)', async () => {
     const db = seedDb()
-    db.insertSession({ id: 's2', backend: 'claude', title: null, projectId: null, createdAt: 1 })
+    db.insertSession({ id: 's2', projectId: null })
 
     const builder = new ExtensionBuilder(
       db,
