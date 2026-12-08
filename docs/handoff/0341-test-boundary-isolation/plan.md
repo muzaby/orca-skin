@@ -11,14 +11,16 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-07 |
 | 매핑 | [0334 §1-B 분할표](../0334-post-migration-cleanup/plan.md) 단계 3 · INDEX 후보 "0334 ΔV3 · D11 단계 3" 승격(사용자 요청 2026-12-07) |
-| 상태 | READY |
-| V mode | `Baseline V` |
+| 상태 | READY — V1 + ΔV1([§19-A](#19-a-δv1--verify-1-return_to_plan-정정), verify 1 RETURN_TO_PLAN 정정 · 2026-12-08) |
+| V mode | `Baseline V`(V1) + `Delta V`(ΔV1) |
 | 기준 V | `none` — 0334 V는 제거(단계 1), 0340 V는 이동 전용(단계 2)이라 상속할 노드가 없다. 0340 경계 가드는 INHERITED 회귀 pair로만 잇는다 |
-| 이번 V revision | `V1` |
-| 유효 V | `V1` |
-| gate | [`gate.json`](gate.json) · 보호 시험 [`tests/`](tests/) 4개 · 시간 예산 600초(사용자 PC) — 설계 추정 약 380초(§19) |
+| 이번 V revision | `ΔV1` — 처분표 `move` 4행 대상 재지정(D-014) · 귀속 단일 원천과 C3 배선 등록 변이(D-015) · AC8 추가 · AC11 신설 |
+| 유효 V | `V1 + ΔV1` |
+| gate | [`gate.json`](gate.json) · 보호 시험 [`tests/`](tests/) 4개 · 시간 예산 600초(사용자 PC) — 설계 추정 약 380초(§19) · ΔV1 정정 모사 실측 314초(§19-A) |
 
 **판정: READY** — 보호 시험 4개가 기준 커밋 `6c2c5da7`에서 모두 실패한다(AT-01 11/12 · ST-01 11/12 · IT-01 import 실패 · IT-02 3/3). 사본은 지웠다. `gate.mjs 0341 --dry-run`은 형식 오류 없이 pair 12 · 핵심 자리 4 · 등록 변이 10을 읽는다. §10 census 6건은 미분류 0이다.
+
+**판정(ΔV1): READY** — verify 1의 D1·D2를 닫는다(§19-A). 바뀐 AT-01 원본은 현재 head `3a54a498`에 새 처분표를 얹으면 15 중 4가 실패하고, 정정을 모사한 사본 트리에서 15/15다. 같은 모사 트리의 전체 게이트는 PASS(314 s / 600 s · pair 12/12 · 변이 90/90 red)다. `gate.mjs 0341 --dry-run`은 pair 12 · 핵심 자리 4 · 등록 변이 15를 읽는다.
 
 # Part I — Product & UX Contract
 
@@ -54,6 +56,8 @@
 | D-011 | 결함 검출 보존은 등록 변이 10(표면 5 × 생산·소비)과 처분 109 전부의 시험 제목 보존으로 잰다 | 0334 §1-B 분할표 완료 증거 "바꾼 시험마다 결함 심기"를 600초 원칙(`docs/handoff/AGENTS.md` 원칙 5) 안의 표본으로 좁힌다 | 설계자 | ACTIVE | — |
 | D-012 | 시험·표본 자리는 0340 배치 Q 규칙(시험 이름 줄기 → 제품 모듈의 주체)을 따른다. 계약 표본은 `contract-<surface>.testfixture.ts` 평면 이름이다 | `app/scripts/execution-layout.test.mjs`가 강제(VP-11) | 설계자 | ACTIVE | — |
 | D-013 | 실행 중 가드는 기존 unit 가드와 같은 3단이다 — 판정 `judgeSourceRead`(`ui-thread-rules.mjs`, 순수) · 설치기 `installSourceReadGuard`(`test-pools.mjs`, `installUnitGuard` 옆) · 배선(`vitest-setup.mjs`) | 판정을 import graph가 끊긴 순수 파일에 두면 UT로 잰다 | 설계자 | ACTIVE | — |
+| D-014 | 처분 대상 시험은 ESLint 레이어 규칙(`boundaries/dependencies`)을 시험 한정 예외 없이 지킨다. 여러 계층을 함께 구동하는 시험은 그 주체의 app 계층(조립 루트)에 둔다 — 처분표 `move` 4행을 app 계층으로 재지정한다(ΔV1) | §9 TO-BE "유지: … ESLint 레이어"와 r1 처분표 대상이 모순이었다 — r1은 4파일 `off` override로 우회했고 override 없이 error 5(verify 1 D1) | 설계자(verify 1 D1) | ACTIVE | — |
+| D-015 | 실행 중 가드의 귀속은 `expect.getState().testPath` 하나다. C3 배선(배출 훅·판정·귀속)은 자리와 무관한 등록 변이 M11~M15로 잰다(ΔV1) | vitest 4.1.10의 `testPath`는 워커가 맡은 파일을 돌려주는 getter라 워커 파일 대체는 같은 값의 중복이다 — 그 두 항이 verify 1 손 변이 생존 2였다(D2, §19-A) | 설계자(verify 1 D2) | ACTIVE | — |
 
 ### 갱신 메모
 
@@ -61,6 +65,7 @@
 - 변경된 결정: 없음.
 - 기존 ACTIVE 중 이번 턴에 언급되지 않았지만 유지되는 결정: D-001~D-004(0334 D9~D12).
 - **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-005 ↔ AC1·AC2 · D-006 ↔ §6 비범위 · D-007 ↔ AC5·AC6 · D-008 ↔ §6 비범위·AC3(src 한정) · D-010 ↔ AC3 · D-011 ↔ AC4·AC6 · D-012 ↔ AC10(VP-11).
+- **ΔV1(2026-12-08, verify 1 RETURN_TO_PLAN)**: 추가 D-014·D-015 · 변경·SUPERSEDED 0(D-013은 그대로 — 바뀐 귀속 식은 §9 표의 구현 서술이었다). 대조: D-014 ↔ AC4(대상)·AC8(재지정 전 대상)·AC11 · D-015 ↔ AC2 — 충돌 0. D-002 "프로세스 안 레이어 규칙 유지"와 AC11이 같은 방향이다.
 
 ## 4. 요구 비판적 검토
 
@@ -131,6 +136,8 @@
 | R-01 | AT-01 / AC8 | Then 옮긴·지운 경로(src 기준·주체 기준 두 표기)가 app 텍스트·`.github`·현재 문서(`docs/` 중 handoff·archive·decisions·etc·spec 제외)·`AGENTS.md`에 없고, 모든 handoff `gate.json`의 보호 시험 대상·pair 시험이 옛 경로가 아니며, 옮긴 사본은 원본과 같다 | AT-01 | 문서·등록 표·다른 handoff 게이트 |
 | R-01 | IT-02·AT-01 / AC9 | Then 실행 모델 경로 표(`docs/arch/execution-model.md`)가 규칙 (n) 행을 적고, `check()`의 문서 대조가 통과한다 | IT-02 · AT-01(`check-ui-thread` 통과) | `documentedRuleIds` |
 | R-01 | VP-05·VP-11·VP-12 / AC10 | Then 0324·0340 경계 가드 시험, 0298 풀 시험, 경계·시간 예산·문서 인벤토리·제품 이름 가드가 통과한다 | 회귀 pair(기존 시험) | `ci.yml` 가드 단계 |
+| R-01 | AT-01 / AC8 추가(ΔV1) | Then ΔV1이 재지정한 처분 4행의 재지정 전 대상(AT-01 `RETIRED`)도 없고, AC8 범위의 문서·코드·등록 표·워크플로와 모든 handoff `gate.json`이 그 경로(주체 기준 표기)를 적지 않는다 | AT-01 | 문서·`eslint.config.mjs`·다른 handoff 게이트 |
+| R-01 | AT-01 / AC11(ΔV1) | Given 처분표의 src 안 대상. Then 대상마다 ESLint `boundaries/dependencies`가 error이고 같은 폴더 제품 파일 자리와 같은 설정이며(시험 한정 override·옵션 약화 없음), 인라인 주석을 무시하고 그 규칙만 검사하면 위반이 0이다 | AT-01 | `eslint.config.mjs` → `npm run lint`(CI lint 단계) |
 
 ### AC 검증 주의사항
 
@@ -158,6 +165,8 @@
 | AR-02 | AR | 0324·0340 프로세스 경계 가드(규칙 (a)~(m) · 배치 Q 규칙) | INHERITED | `6c2c5da7` |
 | AR-03 | AR | 저장소 위생 가드(경계 실행 · 시간 예산 · 문서 인벤토리 · 제품 이름) | INHERITED | `6c2c5da7` |
 | MD-04 | MD | 옮긴·분할·가짜로 바꾼 시험이 덮는 제품 모듈 동작 | INHERITED | `6c2c5da7` |
+| R-01 (ΔV1) | R | §7 AC8 추가 · AC11 — 처분 대상의 레이어 규칙 · 재지정 전 대상 퇴역 | CHANGED | V1 R-01 |
+| SD-01 (ΔV1) | SD | §19-A — 귀속 단일 원천(D-015) · 배선을 등록 변이로 잰다 | CHANGED | V1 SD-01 |
 
 ### Pair registry
 
@@ -175,6 +184,9 @@
 | VP-10 | MD-04 ↔ 기존 시험 | REGRESSION | 정책·통합·유지 행(T6) | 처분 대상 17파일 | — | T6 |
 | VP-11 | AR-02 ↔ 기존 시험 | REGRESSION | `check-ui-thread`·배치 Q 규칙·0340 판정 | `check-ui-thread.test.mjs` · `execution-*.test.mjs` 5 | — | T1 |
 | VP-12 | AR-03 ↔ 가드 실행 | REGRESSION | CI 가드 단계 | `check-ui-thread` · `check-test-budgets` · `check-doc-inventory --check` · `check-product-naming` | — | T6 |
+| VP-01 (ΔV1) | R-01 ↔ AT-01 | REQUIRED | 처분 대상 → ESLint flat config(`calculateConfigForFile`·`lintFiles`) · 재지정 전 경로 대조 | `tests/test-isolation.acceptance.test.mjs` 원본 변경(레이어 규칙 2 · `RETIRED` 1) | — | T6 |
+| VP-02 (ΔV1) | SD-01 ↔ ST-01 | REQUIRED | `vitest-setup.mjs` 귀속(`testPath`) · 판정 · 배출 훅 → ST-01 | `tests/test-boundary-runtime.test.mjs`(원본 불변) + 등록 변이 M11~M15 | C3 | T2 |
+| VP-08 (ΔV1) | MD-04 ↔ 기존 시험 | REGRESSION | 재지정 4행 포함 T4 행 | 처분 대상 25파일 — 시험 경로 4를 ΔV1 대상으로 | — | T4 |
 
 VP-07~VP-10은 처분 대상 시험 136 중 claude-input CLI 통합(0333 보호 시험, 0333 게이트 몫)과 `scripts/e2e/` 2(실제 CLI·SDK 필요)를 뺀 133과 지정 계약 시험 10(처분표 밖 신규 파일)을 나눠 든다 — 겹침 0. pair의 시험·핵심 자리·작업은 [`gate.json`](gate.json)과 같다(§19).
 
@@ -282,7 +294,7 @@ src/<주체>/x.test.ts
 | `ui-thread-rules.mjs` | `TEST_ALLOWED` · `subjectOf` · `judgeSourceRead(testFile, target)` · `RULES.n` · `ALLOWED.n` (import 없음) | app 기준 posix 경로 → 위반 문구 \| `null` | `check-ui-thread.mjs` · `test-pools.mjs` · `vitest-setup.mjs` · 시험 |
 | `check-ui-thread.mjs` | `checkTestBoundary({ root, registry })` — 시험 파일 열거 · 참조 수집 · 해석 · 판정 · 등록 표 대조. `check()` 배선 | 트리 → `{ violations, findings }` | CLI · `check()` · IT-01·IT-02 |
 | `test-pools.mjs` | `installSourceReadGuard({ fs, sync, testFile, judge, appDir })` · 배출 · 수집 루트 `TEST_INCLUDE` · 풀 분류 | fs 모듈 → 상태(`violations`) | `vitest-setup.mjs` · `vitest.config.ts` · UT |
-| `vitest-setup.mjs` | 설치 · 귀속 함수(`expect.getState().testPath ?? globalThis.__vitest_worker__?.filepath`) · afterEach·afterAll 배출 | — | vitest(모든 프로젝트) |
+| `vitest-setup.mjs` | 설치 · 귀속 함수(`expect.getState().testPath ?? globalThis.__vitest_worker__?.filepath`) · afterEach·afterAll 배출 — **ΔV1(D-015): 귀속은 `expect.getState().testPath` 하나**(§19-A) | — | vitest(모든 프로젝트) |
 | `contract-<surface>.testfixture.ts` | 계약 표본(순수 데이터) | — | 양쪽 주체의 계약 시험 |
 
 ## 10. 계약 / 타입 / 강제 지점
@@ -298,7 +310,7 @@ src/<주체>/x.test.ts
 | MD-03 / VP-06 · background-events | 백그라운드 작업 상태 | `contract-background-events` | 어댑터 생산 · 창 저장소 소비 | 14줄: `background.ts:191,212,343,350,352,354,356,359,372,397,401,403` · `backgroundStore.ts:125,163` | C-5: `rg -n 'status\|applyBackgroundEvent' app/src/agent/adapters/claude/background.ts app/src/renderer/src/features/chat/store/backgroundStore.ts` → 검색 16줄 · 운반 후보 15 · 목록 14 · 제외 1: `backgroundStore.ts:97`(옛 형식 작업 닫힘 표시 — 패널 상태) | `M9`(`background.ts:191`) · `M10`(`backgroundStore.ts:125`) | started·progress·completed·task | 진행 표시 상실 |
 
 - 자리 목록은 검색 출력과 차집합 0이다 — 6건 모두 `site_census.mjs` "정상 — 미분류 0"(B는 "검색 0줄(예상 자리 없음)"). 등록 변이의 앵커·oracle·사유는 `gate.json mutants`가 정본이다.
-- C1~C4 범위는 설계 시점 파일 길이다(`term_mutants.mjs`가 파일 끝을 넘는 범위를 거부한다). **새 판정·설치 줄은 범위 안에 둔다**: `ui-thread-rules.mjs`는 `TEST_FILE`(`:311`) 바로 뒤, `check-ui-thread.mjs`는 `resolveSpecifier` 뒤·`check()`(`:171`) 앞 + `check()` 첫머리 배선, `test-pools.mjs`는 `drainGuardViolations`(`:193`) 바로 뒤, `vitest-setup.mjs`는 기존 `afterAll`(`:38`) 앞뒤(`beforeEach` `:51` 앞). 데이터 행(`ALLOWED.n`)은 범위 밖이어도 항이 없다.
+- C1~C4 범위는 설계 시점 파일 길이다(`term_mutants.mjs`가 파일 끝을 넘는 범위를 거부한다). **새 판정·설치 줄은 범위 안에 둔다**: `ui-thread-rules.mjs`는 `TEST_FILE`(`:311`) 바로 뒤, `check-ui-thread.mjs`는 `resolveSpecifier` 뒤·`check()`(`:171`) 앞 + `check()` 첫머리 배선, `test-pools.mjs`는 `drainGuardViolations`(`:193`) 바로 뒤, `vitest-setup.mjs`는 기존 `afterAll`(`:38`) 앞뒤(`beforeEach` `:51` 앞). 데이터 행(`ALLOWED.n`)은 범위 밖이어도 항이 없다. **ΔV1: C3은 범위 `1-79`와 등록 변이 M11~M15로 대체한다 — `vitest-setup.mjs` 배치 지시는 철회(§19-A).**
 
 **규칙 칸 → UT 입력 칸 (MD-01 · VP-04)** — 분기마다 입력을 둔다. IT-01의 판정표가 같은 칸의 보호 시험이다.
 
@@ -439,6 +451,7 @@ src/<주체>/x.test.ts
 - 처분 대상(`evidence/disposition.tsv`) · 계약 표본 20 · `app/src/agent/app/context.testfixture.ts` · 계약 시험
 - `docs/arch/execution-model.md` · `app/AGENTS.md` · `app/src/AGENTS.md` · `app/src/agent/AGENTS.md` · `app/src/main/AGENTS.md` · `docs/guides/closed-network-extensions.md` · `docs/generated/inventory.md`(필요 시)
 - 이 설계 커밋: `docs/handoff/{0331-transcript-feedback-followup,0333-global-plugin-mcp-turns,0334-post-migration-cleanup,0340-execution-subject-layout}/gate.json`(pair 시험 0331 3 · 0333 1 · 0334 2 · 0340 14 · 0340 변이 oracle S1~S3 · 0333 보호 시험 대상 claude-input) · `docs/handoff/0339-opencode-selection-verify/{gate.json, tests/managed-mcp.cli.integration.test.ts}`(대상 `app/scripts/e2e/` 기준 상대 import로 정정 — 14개 지정자 모두 해석 확인). 0333 보호 시험 원본은 바꾸지 않는다 — `src/node/app/`과 `src/agent/app/`의 깊이가 같아 상대 import가 그대로 풀린다
+- ΔV1(§19-A): 구현 — 재지정 4파일(`git mv`) · `app/eslint.config.mjs`(0341 override 삭제) · `app/scripts/vitest-setup.mjs`(귀속 식). 설계 커밋 — `plan.md` · `gate.json`(VP-08 경로 · C3 · M11~M15) · `tests/test-isolation.acceptance.test.mjs` · `evidence/disposition.tsv` 4행 · `docs/handoff/0331-transcript-feedback-followup/gate.json`(IT-history-compute 경로 1) · `INDEX.md`
 
 ## 19. 게이트와 시간 분배
 
@@ -469,6 +482,68 @@ src/<주체>/x.test.ts
 - 구현 마지막: 전체 게이트 PASS + `npm run lint && npm run typecheck` · CI는 GitHub Actions.
 - 사람 실기: 없음.
 
+### 19-A. ΔV1 — verify 1 RETURN_TO_PLAN 정정
+
+**판정: READY.** [verify 1](verify.md) D1(고침 설계자)은 처분표 `move` 4행을 app 계층으로 재지정하고(D-014) AC11로 잠근다. D2(고침 구현자)의 생존 2는 보호 시험 ST-01로만 닫히는 자리라 설계가 받는다 — 귀속을 단일 원천으로 정하고(D-015) C3 배선을 등록 변이 M11~M15로 잰다. 확장 창: verify 1 뒤 설계 턴이라 열거를 늘릴 수 있다(창 안).
+
+**처분표 재지정 (D-014 · AC4 · AC8 추가 · AC11)** — 처분 종류는 그대로 `move`(내용 유지, 경로와 상대 지정자만)다.
+
+| 원본(기준 `6c2c5da7`) | 재지정 전(r1) 대상 → `RETIRED` | ΔV1 대상 | r1 위반(override 없을 때) | 자리 근거 |
+|---|---|---|---|---|
+| `src/node/features/chat/attachments.test.ts` | `src/agent/adapters/claude/adapter.attachments.test.ts` | `src/agent/app/chat-turn/attachments.test.ts` | adapter-impl → node features(`:17`·`:18`) | 첨부 정규화를 턴에 싣는 조립 `agent/app/chat-turn/send.ts`·`deps.ts` |
+| `src/node/app/git-execution.test.ts` | `src/agent/infra/git/git-execution.test.ts` | `src/agent/app/git-execution.test.ts` | infra → features(`:13`) | gateway·`WorktreeService` 조립 `agent/app/agent-host/bootstrap.ts` — 원본과 같은 주체 기준 자리 |
+| `src/agent/app/harnesses/claude/extensions.native-paths.test.ts` | `src/data/features/extensions/common/skills/scan.native-paths.test.ts` | `src/data/app/skill-catalog.native-paths.test.ts` | features → app(`:6`) | `claudeSkillRoots`·`scanSkills` 조립 `data/app/skill-catalog.ts`(Q 줄기 → data) |
+| `src/agent/app/chat-turn/paged-recovery.integration.test.ts` | `src/data/features/history/paged-recovery.integration.test.ts` | `src/data/app/paged-recovery.integration.test.ts` | history → orchestration 교차 feature(`:7`) | history·orchestration을 함께 쓰는 조립 계층 |
+
+- 모사(사본 트리, 이번 턴): 4파일을 옮겨 상대 지정자만 다시 쓰고 override를 지웠다 → 4파일 `eslint` error 0(경고 2 = r1부터 있던 prettier 줄바꿈) · `check-ui-thread` OK · `execution-{layout,boundary,lint}.test.mjs` 99/99 · vitest 4파일 25/25 · `check-test-budgets`·`check-doc-inventory --check` 통과 · `test-pools.test.mjs` 67/67 · `check-product-naming`은 이름 변경을 스테이징한 뒤 OK.
+- r1 대상을 적는 곳은 `app/eslint.config.mjs` override 하나(`git grep`, handoff·archive 제외)였다. 0331 `gate.json` IT-history-compute의 `paged-recovery` 경로는 이 설계 커밋에서 ΔV1 대상으로 고쳤다(r1 설계 커밋 `ddcf754`이 고친 같은 줄).
+
+**AT-01 원본 변경.** `RETIRED` 4 시험(파일 없음 · AC8 범위와 모든 handoff `gate.json`이 주체 기준 표기를 적지 않음)과 레이어 규칙 2시험을 더했다 — (1) src 안 처분 대상 122마다 `calculateConfigForFile`의 `boundaries/dependencies`가 error이고 같은 폴더 제품 파일 자리(`__0341_layer_probe__.<ext>`)와 같은 설정, (2) `allowInlineConfig: false` · `ruleFilter`로 그 규칙만 검사해 위반 0. 둘이 짝이라 override(설정)와 실제 위반(검사)을 따로 잡는다.
+
+| 실패 확인(이번 턴) | 결과 |
+|---|---|
+| 현재 head `3a54a498` + 새 처분표 | 4/15 실패 — 대상 없음 · 제목 · vitest 수집 · `RETIRED` |
+| r1 처분표 + r1 override | 레이어 (1) 실패 — 4대상 심각도 0 |
+| override를 `['error', { default: 'allow' }]`로 약화 | 레이어 (1) 실패 — "같은 폴더 제품 파일과 설정이 다르다" 4 |
+| override 제거 + 대상에 인라인 `eslint-disable-next-line boundaries/dependencies` | 레이어 (2) 실패 — 위반 5 |
+| 정정 모사 트리 | 15/15 통과(23.9 s) |
+
+**C3 정정 (D-015 · AC2).** vitest 4.1.10의 `testPath`는 `getWorkerState().filepath`를 돌려주는 getter고(`node_modules/vitest/dist/chunks/test.DNmyFkvJ.js:4113`), `setState`가 getter를 보존하며(`@vitest/expect/dist/index.js:752-760`), 워커는 파일마다 setup·수집 전에 `filepath`를 정한다(`base.B6Opl8PE.js:87`). 그래서 `?? globalThis.__vitest_worker__?.filepath`는 같은 값의 중복이고, verify 1 손 변이 X4·X5(`TM-vitest-setup.mjs:72-nullish1·2`)는 이 이유로 동치였다. 귀속 식은 `testFile: () => expect.getState().testPath` 하나로 하고, 배선은 항이 `if (error)` 하나뿐이라 문자열 앵커 등록 변이로 잰다.
+
+| 등록 변이 | 바꾸는 것 | ST-01 결과 — 정정 모사(게이트 실행) |
+|---|---|---|
+| M11 | `afterEach(drainSourceReads)` 삭제 | red 5/12 |
+| M12 | `afterAll(drainSourceReads)` 삭제 | red 1/12 |
+| M13 | `if (error) throw error` → `if (false) throw error` | red 8/12 |
+| M14 | `judge: judgeSourceRead,` → `judge: () => null,` | red 9/12 |
+| M15 | `testFile: () => expect.getState().testPath` → `testFile: () => undefined` | red 9/12 · 정정 전 식(`?? …filepath` 남음)이면 green — 대체 원천이 귀속을 잇는다 |
+
+- C3 좌표: `lines` `1-57` → `1-79`(정정 시점 파일 길이) · `cite`의 귀속 문구 정정. `vitest-setup.mjs`는 귀속 식 한 줄과 ⑤ 주석만 고치고 줄 수를 유지한다 — 범위가 파일 끝을 넘으면 게이트 입력 오류다.
+- §10 자리 census(C3 배선): `rg -n -H 'sourceReads|drainSourceReads|installSourceReadGuard|judgeSourceRead|drainGuardViolations|testPath' app/scripts/vitest-setup.mjs` → 10줄 · 운반 후보 7 · 목록 7(`:67-79`) · 제외 1(`:65` 주석) · import 2 · 미분류 0(`site_census.mjs` 정상). 운반 7 ↔ 변이: `:67`·`:71` M14 · `:72` M15 · `:74`·`:75` M13 · `:78` M11 · `:79` M12.
+
+**Delta V.** Node R-01 · SD-01 CHANGED, 그 밖 INHERITED. Pair VP-01 REQUIRED(AT-01 원본 변경) · VP-02 REQUIRED(ST-01 불변 + M11~M15) · VP-08 REGRESSION(시험 경로 4 갱신) — 나머지 pair·핵심 자리 C1·C2·C4·등록 변이 M1~M10은 그대로다. `ACTIVE 결정 ↔ AC` 대조는 §3 갱신 메모(충돌 0).
+
+**시간 분배(ΔV1, 이 PC).** verify 2 게이트는 직전 verify의 red 85를 회귀로 다시 돌리고 등록 변이 15를 돌린다(`gate.mjs` `previousSpecs` · `mergeSpecs`). 정정 모사 트리의 전체 게이트 실측(라벨 `design-sim`, 사본 트리라 저장소에 남기지 않음)으로 분배한다.
+
+| 작업 | verify1 실측 | ΔV1 모사 실측 | 예산 |
+|---|---|---|---|
+| T1 | 181.8 s | 170.6 s | 260 s |
+| T2 | 28.2 s | 33.4 s(M11~M15 각 1.2~1.3 s) | 90 s |
+| T3 | 25.3 s | 27.1 s | 80 s |
+| T4 | 4.8 s | 5.6 s | 30 s |
+| T5 | 9.7 s | 10.7 s | 50 s |
+| T6 | 41.1 s | 43.8 s(VP-01 22.6 s) | 90 s |
+| oracle 기준 실행 | 20.0 s | 21.5 s | — |
+| 전체 | 312 s | **314 s** | **600 s** |
+
+**r2 의무(구현자).**
+
+1. 처분표 `move` 4행을 위 표의 ΔV1 대상으로 `git mv` 하고 상대 지정자만 고친다(내용·제목 그대로). `check-product-naming`은 이름 변경이 스테이징돼야 돈다.
+2. `app/eslint.config.mjs`의 0341 4파일 `boundaries/dependencies: off` 블록(주석 포함)을 지운다.
+3. `app/scripts/vitest-setup.mjs`의 귀속 식을 `testFile: () => expect.getState().testPath`로 바꾸고 ⑤ 귀속 주석의 "수집 중이면 워커가 맡은 파일"을 단일 원천 서술로 고친다(줄 수 유지).
+4. AT-01은 사본 = 원본이라 복사가 없다. ST-01·IT-01·IT-02 사본은 그대로다.
+5. `gate.mjs 0341 --label r2` PASS → `npm run lint`(오류 0) · `npm run typecheck` → `[구현자 기입] (r2)` · `Criteria-Met: N/11`.
+
 ## READY self-review
 
 - [x] Decision Ledger의 ACTIVE/SUPERSEDED/OPEN이 여러 턴의 결정을 보존하고, 조건절·이유절을 재해석하지 않았다.
@@ -485,6 +560,7 @@ src/<주체>/x.test.ts
 - [x] INDEX `## 새 handoff 후보`에서 겹치는 행을 확인했다. 사람 실기로 미룬 순수 로직이 없다.
 - [x] 게이트 명령이 대상 subtree의 현재 `AGENTS.md`와 충돌하지 않는다.
 - [x] `ACTIVE 결정 ↔ AC` 대조 결과를 §3 갱신 메모에 적었고, 산출물 문장 규칙을 지켰다.
+- [x] ΔV1(§19-A): 바뀐 AT-01 원본이 현재 head에서 실패(4/15)하고 정정 모사에서 통과(15/15) · `gate.mjs 0341 --dry-run` 형식 오류 없음(등록 변이 15) · 모사 전체 게이트 314 s ≤ 600 s · C3 배선 census 미분류 0 · `ACTIVE 결정 ↔ AC` 충돌 0 · 구 행은 덮어쓰지 않고 ΔV1 표지만 더했다.
 
 ---
 

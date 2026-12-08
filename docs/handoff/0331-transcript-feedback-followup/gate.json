@@ -80,7 +80,7 @@
         "src/agent/adapters/claude/input-receipts.test.ts",
         "src/agent/adapters/opencode/v1/adapter.test.ts",
         "src/agent/app/agent-host/persistence-sender.test.ts",
-        "src/data/features/history/paged-recovery.integration.test.ts",
+        "src/data/app/paged-recovery.integration.test.ts",
         "src/data/app/data-host/turn-failure.db.test.ts",
         "src/agent/features/chat/turn-coordinator.message-identity.test.ts",
         "src/data/app/data-host/persistence-receiver.message-identity.test.ts",
