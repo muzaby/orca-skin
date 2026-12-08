@@ -51,7 +51,7 @@
 //     ΔV4 EP-12d: 해석기의 KV/KD/KM/KF/KC/KN 표와 이 파일의 KE(상한 matcher·not),
 //     KO(timeouts 소유), KP(매개변수), KA(허용 목록)가 정본이다(plan §7-E).
 //     값 자리의 red/표 밖 종류는 판정 불가 위반이다. UNRESOLVED_ALLOWED 는 파일·칸·수·사유를 대조한다.
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
@@ -63,6 +63,15 @@ import { isRealGitSuite, stripComments } from './test-source.mjs'
 export { isRealGitSuite, stripComments }
 
 const TEST_ROOT = 'src'
+/**
+ * 시험 소스 루트 (0341). `src` 의 등록 키(`SEMANTIC_DELAYS`·`UNRESOLVED_ALLOWED` 의 `file`)는 `src` 기준
+ * (`agent/…`)이고, 그 밖의 루트는 app 기준(`scripts/policy/…`)이다.
+ */
+const TEST_ROOTS = [
+  { dir: TEST_ROOT, prefix: '' },
+  { dir: 'scripts/policy', prefix: 'scripts/policy/' },
+  { dir: 'scripts/e2e', prefix: 'scripts/e2e/' }
+]
 /** (E) 가 요구하는 픽스처 상수 이름. 값이 아니라 **이름** 으로 받는다 — 숫자를 직접 적으면
  *  그 자리마다 다시 작아질 수 있고, 상한의 근거는 픽스처 한 곳이 갖는다. */
 const FIXTURE_CAP = 'FIXTURE_GIT_TIMEOUT_MS'
@@ -801,33 +810,39 @@ export function runCli(
   const results = []
   const scaleErrors = []
   const report = []
-  for (const rel of listTestFiles(root)) {
-    const source = readFileSync(join(root, rel), 'utf8')
-    const verdict = analyze(rel, source)
+  // 파일마다 { key: 등록 키, abs: 절대 경로, label: 보고 경로(app 기준) } — 루트가 없으면 건너뛴다.
+  const collect = (list) =>
+    TEST_ROOTS.flatMap(({ dir, prefix }) => {
+      const base = join(appDir, dir)
+      return existsSync(base)
+        ? list(base).map((rel) => ({ key: prefix + rel, abs: join(base, rel), label: `${dir}/${rel}` }))
+        : []
+    })
+  const labelOf = (key) => (key.startsWith('scripts/') ? key : `${TEST_ROOT}/${key}`)
+  for (const file of collect(listTestFiles)) {
+    const source = readFileSync(file.abs, 'utf8')
+    const verdict = analyze(file.key, source)
     if (verdict) results.push({ ...verdict, budget: parseBudget(stripComments(source)) })
   }
-  const budgetFiles = listBudgetFiles(root)
-  for (const rel of budgetFiles) {
-    const source = readFileSync(join(root, rel), 'utf8')
-    for (const error of analyzeScale(rel, source, entries, allowed))
-      scaleErrors.push(`${TEST_ROOT}/${rel}${error}`)
+  const budgetFiles = collect(listBudgetFiles)
+  for (const file of budgetFiles) {
+    const source = readFileSync(file.abs, 'utf8')
+    for (const error of analyzeScale(file.key, source, entries, allowed))
+      scaleErrors.push(`${file.label}${error}`)
     if (argv.includes('--report'))
-      for (const site of scanBudgetSites(rel, source, entries, allowed))
+      for (const site of scanBudgetSites(file.key, source, entries, allowed))
         report.push(
-          `${site.kind}\t${TEST_ROOT}/${rel}:${site.line}\t${site.unresolved ? (site.ok ? 'allowed' : 'UNRESOLVED') : site.ok ? (site.reason ? 'semantic' : 'scaled') : 'LITERAL'}\t${site.form ?? '-'}\t${site.unresolved ? site.reason : site.kind === 'deadline' ? (site.value ?? 'scaleMs') : '-'}\t${site.text}`
+          `${site.kind}\t${file.label}:${site.line}\t${site.unresolved ? (site.ok ? 'allowed' : 'UNRESOLVED') : site.ok ? (site.reason ? 'semantic' : 'scaled') : 'LITERAL'}\t${site.form ?? '-'}\t${site.unresolved ? site.reason : site.kind === 'deadline' ? (site.value ?? 'scaleMs') : '-'}\t${site.text}`
         )
   }
   // 대상 파일이 사라진 의미 값 항목 — 낡은 허용은 다음 예산 자리의 우회로가 된다.
+  const budgetKeys = new Set(budgetFiles.map((file) => file.key))
   for (const entry of entries)
-    if (!budgetFiles.includes(entry.file))
-      scaleErrors.push(
-        `${TEST_ROOT}/${entry.file} SEMANTIC_DELAYS { value: ${entry.value} } — 대상 파일이 없다`
-      )
+    if (!budgetKeys.has(entry.file))
+      scaleErrors.push(`${labelOf(entry.file)} SEMANTIC_DELAYS { value: ${entry.value} } — 대상 파일이 없다`)
   for (const entry of allowed)
-    if (!budgetFiles.includes(entry.file))
-      scaleErrors.push(
-        `${TEST_ROOT}/${entry.file} UNRESOLVED_ALLOWED { reason: ${entry.reason} } — 대상 파일이 없다`
-      )
+    if (!budgetKeys.has(entry.file))
+      scaleErrors.push(`${labelOf(entry.file)} UNRESOLVED_ALLOWED { reason: ${entry.reason} } — 대상 파일이 없다`)
   if (argv.includes('--report')) for (const line of report) console.log(line)
   let fixtureError = null
   let fixtureSource = null
@@ -843,7 +858,7 @@ export function runCli(
     )
   const failed = results.filter((r) => r.errors.length > 0)
   for (const { path, errors } of failed) {
-    for (const error of errors) console.error(`[test-budgets] ${TEST_ROOT}/${path}: ${error}`)
+    for (const error of errors) console.error(`[test-budgets] ${labelOf(path)}: ${error}`)
   }
   for (const error of scaleErrors) console.error(`[test-budgets] ${error}`)
   if (fixtureError) console.error(`[test-budgets] ${TEST_ROOT}/${FIXTURE_PATH}: ${fixtureError}`)

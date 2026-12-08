@@ -80,6 +80,12 @@ export const RULES = {
     title: '실행 주체 배치',
     ask: '배치 규칙(값으로 닿는 호스트의 결합)',
     route: '`src/<주체>/` — 닿지 않는 파일은 `ALLOWED.m.unreached` 에 등록'
+  },
+  n: {
+    title: '시험의 실행 주체 경계',
+    ask: '시험이 사는 실행 주체 안의 협력자(주체 사이 계약은 공용 영역의 계약 표본)',
+    route:
+      '자기 주체 · `src/node` · `src/shared` 만 참조·읽기 — 교차 스윕·실제 CLI 통합은 `scripts/policy/`·`scripts/e2e/` 에 `ALLOWED.n` 등록'
   }
 }
 
@@ -309,6 +315,52 @@ export function judgeExecution({ files, importsOf, resolve, exists, allowed = AL
 
 /** 테스트 지원 파일 — 프로덕션 경로가 아니라 모든 규칙에서 뺀다. */
 export const TEST_FILE = /\.(test|testfixture|testlib|testHarness)\.[cm]?[jt]sx?$/
+
+// ── (n) 시험의 실행 주체 경계 — 방향표와 순수 판정 (handoff 0341 D-009·D-013) ─────────────
+/** 시험 소스가 참조·읽을 수 있는 실행 주체 — production 방향(규칙 (e))과 같다: 자기 주체 + 그 아래 공용. */
+export const TEST_ALLOWED = {
+  main: ['main', 'node', 'shared'],
+  agent: ['agent', 'node', 'shared'],
+  data: ['data', 'node', 'shared'],
+  node: ['node', 'shared'],
+  preload: ['preload', 'shared'],
+  renderer: ['renderer', 'shared'],
+  shared: ['shared']
+}
+
+/** 경로를 `/` 구분·`.`·`..` 정리한 posix 형태로 맞춘다(Windows 구분자 포함). */
+export function normalizeTestPath(path) {
+  const out = []
+  for (const part of path.replaceAll('\\', '/').split('/')) {
+    if (part === '' || part === '.') continue
+    if (part === '..' && out.length > 0 && out.at(-1) !== '..') out.pop()
+    else out.push(part)
+  }
+  return out.join('/')
+}
+
+/** 시험 파일(app 기준 posix)이 사는 실행 주체. `src/<주체>/…` 밖이면 `null`. */
+export function testSubjectOf(testFile) {
+  const m = /^src\/([^/]+)\//.exec(normalizeTestPath(testFile))
+  return m && Object.hasOwn(TEST_ALLOWED, m[1]) ? m[1] : null
+}
+
+/**
+ * 시험 `testFile` 이 `target`(app 기준 경로)을 참조·읽는 것을 판정한다 — 위반이면 사유 문구(대상 경로 포함),
+ * 허용이면 `null`. 정적 규칙과 실행 중 읽기 가드가 같은 방향표 `TEST_ALLOWED` 를 쓴다.
+ * `src` 자체·그 조상·`src` 밖(`scripts/`·`../docs`)은 허용이고, 주체가 없는 시험 파일은 판정하지 않는다
+ * (`scripts/policy`·`scripts/e2e` 는 등록 표 몫).
+ */
+export function judgeSourceRead(testFile, target) {
+  const subject = testSubjectOf(testFile)
+  if (subject === null) return null
+  const area = /^src\/([^/]+)/.exec(normalizeTestPath(target))?.[1]
+  if (area === undefined || TEST_ALLOWED[subject].includes(area)) return null
+  const what = Object.hasOwn(TEST_ALLOWED, area)
+    ? `실행 주체 \`${area}\``
+    : `주체가 아닌 \`src/${area}\``
+  return `\`${subject}\` 시험이 \`${target}\` 를 참조·읽는다 — ${what} 는 허용 밖(허용: ${TEST_ALLOWED[subject].join('·')})`
+}
 
 const MAIN = 'src/main/'
 const AGENT = 'src/agent/'
@@ -805,6 +857,76 @@ export const ALLOWED = {
         file: 'src/node/infra/source-scan.ts',
         kind: 'tooling',
         reason: TOOLING_REASON
+      }
+    ]
+  },
+  // (n) 시험의 실행 주체 경계 (0341 D-010) — 교차가 본질인 시험은 `src` 밖 두 자리에 파일·사유로만 둔다.
+  // 등록 표 = 실제 파일 집합이어야 하고, 등록된 시험은 실행 중 읽기 가드에서 빠진다.
+  n: {
+    // 저장소 규칙 스윕 — 여러 실행 주체의 소스를 읽어 규칙 하나를 대조한다.
+    policy: [
+      {
+        file: 'scripts/policy/browser-window-devtools.test.ts',
+        reason: '모든 창 생성자 소스의 webPreferences 보안 베이스라인 스윕'
+      },
+      {
+        file: 'scripts/policy/channel-registration.test.ts',
+        reason: '채널 소유 표 ↔ 네 실행 주체의 실제 핸들러 등록 대조'
+      },
+      {
+        file: 'scripts/policy/error-report-registry.test.ts',
+        reason: '오류 보고 등록 표 ↔ 셸 소스의 보고 자리 대조'
+      },
+      {
+        file: 'scripts/policy/host-assemblies-order.test.ts',
+        reason: '두 호스트 조립 소스의 순서 불변식'
+      },
+      {
+        file: 'scripts/policy/jira-native-boundary.test.ts',
+        reason: '전 주체 제품 소스의 Jira 네이티브 패키지 import 경계 스윕'
+      },
+      {
+        file: 'scripts/policy/mail-extension-cost.test.ts',
+        reason: '메일 확장 비용 게이트 — 배포 소스·문서 전수 스윕'
+      },
+      {
+        file: 'scripts/policy/managed-mcp-document-contract.test.ts',
+        reason: '폐쇄망 확장 문서의 배포 recipe ↔ 두 호스트 소스 대조'
+      },
+      {
+        file: 'scripts/policy/no-node-fetch.test.ts',
+        reason: '네 실행 주체 소스의 Node 전역 fetch 사용 스윕'
+      },
+      {
+        file: 'scripts/policy/no-stray-auth-subscribe.test.ts',
+        reason: '네 실행 주체 소스의 auth.subscribe 호출 스윕'
+      },
+      {
+        file: 'scripts/policy/pop3-native-boundary.test.ts',
+        reason: '네 실행 주체 소스의 네이티브 소켓 모듈 import 스윕'
+      },
+      {
+        file: 'scripts/policy/product-identity.test.ts',
+        reason: '제품 식별자 SSOT ↔ 빌드 설정·전 주체 소스의 사본 대조'
+      },
+      {
+        file: 'scripts/policy/worktree-ipc-sweep.test.ts',
+        reason: 'worktree IPC 경로의 renderer·셸·에이전트 소스 스윕'
+      },
+      {
+        file: 'scripts/policy/worktree-root-wiring.test.ts',
+        reason: 'worktree 루트를 파생하는 모든 호출 자리의 컴포지션 소스 스윕'
+      }
+    ],
+    // 실제 CLI·SDK 통합 — 에이전트와 데이터가 한 프로세스 안에서 실제로 맞물려야 성립한다.
+    e2e: [
+      {
+        file: 'scripts/e2e/artifact-sdk-live.test.ts',
+        reason: '실제 SDK·CLI 평가(opt-in) — 에이전트 발행기·어댑터와 데이터 기록기를 함께 조립'
+      },
+      {
+        file: 'scripts/e2e/managed-mcp.cli.integration.test.ts',
+        reason: '실제 OpenCode CLI 가 데이터 쪽 관리 MCP 문서를 읽는 통합'
       }
     ]
   }
