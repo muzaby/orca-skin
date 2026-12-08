@@ -6,18 +6,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AppMessagePart, LoadedSession } from '../../../shared/ipc'
 import type {
   NativeHistoryMessage,
+  NativeHistoryRequest,
   NativeHistoryResult,
   NativeHistorySnapshot
-} from '../../adapters/common/native-history'
-import {
-  readOpenCodeHistory,
-  type NativeReadDependencies
-} from '../../../agent/adapters/opencode/v1/native-history'
-import { openFileDatabase } from '../../infra/db/file-database'
-import { applyMigrations } from '../../../data/infra/db/migrate'
-import { DbQueries } from '../../../data/infra/db/queries'
-import { refreshNativeHistory } from '../../../data/features/history/native-sync'
-import { loadSession } from '../../../data/features/history/reader'
+} from '../../../node/adapters/common/native-history'
+import { NATIVE_HISTORY_SAMPLE } from '../../../node/shared/contract-native-history.testfixture'
+import { openFileDatabase } from '../../../node/infra/db/file-database'
+import { applyMigrations } from '../../infra/db/migrate'
+import { DbQueries } from '../../infra/db/queries'
+import { refreshNativeHistory } from './native-sync'
+import { loadSession } from './reader'
 
 let db: Database.Database
 let queries: DbQueries
@@ -570,74 +568,28 @@ it('persists the committed cursor after closing and reopening a file database', 
 })
 
 it('commits the OpenCode reader result and checkpoint through the common transaction', async () => {
-  const source = { id: 'session', directory: 'C:/fixture/worktree' }
-  const body = [
-    {
-      info: { id: 'native-u', role: 'user', time: { created: 1 } },
-      parts: [
-        {
-          id: 'u-part',
-          messageID: 'native-u',
-          sessionID: 'session',
-          type: 'text',
-          text: 'external question'
-        }
-      ]
-    },
-    {
-      info: {
-        id: 'native-a',
-        role: 'assistant',
-        parentID: 'native-u',
-        cost: 0,
-        tokens: { input: 1, output: 1, reasoning: 0, cache: { read: 0, write: 0 } },
-        time: { created: 2, completed: 3 },
-        finish: 'stop'
-      },
-      parts: [
-        {
-          id: 'a-part',
-          messageID: 'native-a',
-          sessionID: 'session',
-          type: 'text',
-          text: 'external answer'
-        }
-      ]
-    }
-  ]
-  const request = { sessionId: 'session', cwd: source.directory }
-  const client = {
-    session: {
-      get: async () => ({ data: source, response: new Response() }),
-      messages: async () => ({ data: body, response: new Response() })
-    }
-  } as unknown as Awaited<ReturnType<NativeReadDependencies['client']>>
-  const read = async (
-    previous?: import('../../adapters/common/native-history').NativeHistoryRequest['previous']
-  ): Promise<NativeHistoryResult> =>
-    readOpenCodeHistory(
-      { ...request, previous },
-      {
-        client: async () => client,
-        sourceKey: async () => 'native-db',
-        probe: async () => ({ kind: 'opencode-sqlite', sequence: 4, digest: 'native-projection' })
-      }
-    )
+  // 에이전트 어댑터가 읽어 낸 결과는 계약 표본이다 — 읽기 쪽은 `native-history.contract.test.ts` 가 본다.
+  const sample = NATIVE_HISTORY_SAMPLE.opencode
+  const previous: unknown[] = []
+  const read = async (request?: NativeHistoryRequest['previous']): Promise<NativeHistoryResult> => {
+    previous.push(request ?? null)
+    return structuredClone(request ? sample.unchanged : sample.result) as NativeHistoryResult
+  }
   expect(
     await refreshNativeHistory('session', { db: queries, isBusy: () => false, read })
   ).toMatchObject({ status: 'ready' })
-  expect(transcriptText()).toEqual(['external question', 'external answer'])
-  expect(JSON.parse(queries.nativeHistory.raw('session')!)).toEqual({
-    session: source,
-    messages: body
-  })
-  expect(JSON.parse(queries.nativeHistory.get('session')!.cursor_json!).checkpoint).toMatchObject({
-    sequence: 4,
-    digest: 'native-projection'
-  })
+  expect(transcriptText()).toEqual(sample.transcript)
+  expect(JSON.parse(queries.nativeHistory.raw('session')!)).toEqual(sample.result.snapshot.raw)
+  expect(JSON.parse(queries.nativeHistory.get('session')!.cursor_json!).checkpoint).toMatchObject(
+    sample.probe
+  )
   expect(await refreshNativeHistory('session', { db: queries, isBusy: () => false, read })).toEqual(
     { status: 'unchanged' }
   )
+  // 두 번째 읽기에 에이전트가 받는 이전 스냅샷·커서가 표본이 말한 모양이고, 원본(`raw`)은 지연 읽기 함수다.
+  expect(previous[0]).toBeNull()
+  expect(previous[1]).toMatchObject(sample.previous)
+  expect(typeof (previous[1] as { raw?: unknown }).raw).toBe('function')
 })
 
 it.each(

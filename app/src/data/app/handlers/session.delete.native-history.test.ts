@@ -4,11 +4,9 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import Database from 'better-sqlite3'
 import { CHANNELS } from '../../../shared/ipc'
-import { BackgroundController } from '../../../agent/features/chat/background-controller'
-import { BackgroundTaskTracker } from '../../../agent/features/chat/background-tasks'
+import { SESSION_OPS_SAMPLE } from '../../../node/shared/contract-session-ops.testfixture'
 import { applyMigrations } from '../../infra/db/migrate'
 import { DbQueries } from '../../infra/db/queries'
-import type { RouterContext } from '../../../agent/app/context'
 
 const callbacks = vi.hoisted(
   () => new Map<string, (request: { sessionId: string }) => Promise<unknown>>()
@@ -89,33 +87,18 @@ describe('session removal preserves native and archived files through the real h
         toolRunId: null,
         payloadJson: '{"text":"archived answer"}'
       })
-      const source = { generation: 'g', sequence: 1, receivedAt: 1, replay: false }
-      queries.background.append({
-        type: 'background.task',
-        sessionId: 's1',
-        source,
-        taskId: 'task',
-        phase: 'notification',
-        patch: { status: 'completed' }
-      })
+      // 에이전트가 보관시킨 백그라운드 저널 한 건 — 폐기 뒤에도 남아야 한다(계약 표본).
+      queries.background.append(structuredClone(SESSION_OPS_SAMPLE.discard.journalEvent) as never)
       const journal = queries.background.list('s1')
       const parts = queries.loadParts('s1')
       const binding = queries.getManagedWorktreeBySession('s1')
       expect(journal).toHaveLength(1)
       expect(parts).toHaveLength(1)
       expect(binding).toMatchObject({ id: 'worktree', worktree_root: worktree })
-      const controller = new BackgroundController({
-        tracker: new BackgroundTaskTracker(),
-        load: (id) => queries.background.list(id),
-        persist: (event, done) => {
-          queries.background.append(event)
-          done()
-        },
-        publish: vi.fn(),
-        runtime: () => undefined
-      })
       const patch = vi.fn()
-      const runtimeCleanup = vi.fn(() => {
+      // 에이전트 호스트가 런타임을 폐기하는 요청(`discardSession`) — 폐기 쪽은 `background-controller.session-delete.test.ts`.
+      const runtimeCleanup = vi.fn((sessionId: string) => {
+        void sessionId
         if (failCleanup) throw new Error('fixture cleanup failure')
       })
       registerSessionHandlers(
@@ -123,13 +106,8 @@ describe('session removal preserves native and archived files through the real h
           db: queries,
           getCwd: () => worktree,
           settings: { getAll: () => ({ lastSessionId: 's1' }), patch }
-        } as unknown as RouterContext,
-        {
-          onSessionDisposed: (id) => {
-            controller.dispose(id)
-            runtimeCleanup()
-          }
-        }
+        } as unknown as Parameters<typeof registerSessionHandlers>[0],
+        { onSessionDisposed: (id) => runtimeCleanup(id) }
       )
 
       const remove = callbacks.get(CHANNELS.sessionDelete)
@@ -146,6 +124,7 @@ describe('session removal preserves native and archived files through the real h
         expect(patch).toHaveBeenCalledWith({ lastSessionId: null })
       }
       expect(runtimeCleanup).toHaveBeenCalledOnce()
+      expect(runtimeCleanup).toHaveBeenCalledWith('s1')
       expect(queries.background.list('s1')).toEqual(journal)
       expect(queries.loadParts('s1')).toEqual(parts)
       expect(queries.getManagedWorktreeBySession('s1')).toEqual(binding)
