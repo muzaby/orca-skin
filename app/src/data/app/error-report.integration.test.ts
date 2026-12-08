@@ -1,12 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { AppErrorReport } from '../../shared/app-error'
+import { AppErrorReportSchema, type AppErrorReport } from '../../shared/app-error'
 import { CHANNELS } from '../../shared/ipc'
+import { ERROR_REPORT_SAMPLE } from '../../shared/contract-error-report.testfixture'
 import { errorReportHub, reportError } from '../../node/infra/error-report'
 import { setRootLogger } from '../../node/infra/log/registry'
 import { fakeClient } from '../../node/infra/ipc/client.testfixture'
-import { setIpcTransport, type IpcTransport, type InvokeListener } from '../../node/infra/ipc/transport'
-import { errorToastStore } from '../../renderer/src/shared/errors/errorToastStore'
-import { connectMainErrorReports } from '../../renderer/src/shared/errors/mainErrorBridge'
+import {
+  setIpcTransport,
+  type IpcTransport,
+  type InvokeListener
+} from '../../node/infra/ipc/transport'
 import { installErrorReportSink } from './error-report-sink'
 import { registerErrorHandlers } from './handlers/error'
 
@@ -22,83 +25,52 @@ const transport: IpcTransport = {
   primaryClient: () => sender
 }
 
+// `id` 는 보고마다 새로 만드는 UUID — 표본과는 나머지 필드로 맞춘다.
+const wire = (
+  report: (typeof ERROR_REPORT_SAMPLE)[keyof typeof ERROR_REPORT_SAMPLE]['report']
+): Record<string, unknown> => ({
+  ...report,
+  id: expect.any(String)
+})
+
 afterEach(() => {
   errorReportHub.forget(42)
   errorReportHub.markReady(99)
   errorReportHub.forget(99)
   setRootLogger(null)
   setIpcTransport(null)
-  vi.unstubAllGlobals()
-  for (const { id } of errorToastStore.getState().toasts) errorToastStore.getState().dismiss(id)
 })
 
 describe('main → IPC → renderer reporting', () => {
-  it('drains an early report through the registered handler, delivers live reports, and forgets destroyed senders', async () => {
+  it('drains an early report through the registered handler, delivers live reports, and forgets destroyed senders', () => {
+    const { early, live, afterDestroyed } = ERROR_REPORT_SAMPLE
     const error = vi.fn()
     const log = { error, warn: vi.fn(), info: vi.fn(), debug: vi.fn(), child: () => log }
     setRootLogger(log)
-    const rendererLog = vi.fn()
-    vi.stubGlobal('window', { oo: { log: { error: rendererLog } } })
-    reportError({
-      event: 'app.uncaught.exception',
-      scope: 'app',
-      title: 'unexpected',
-      error: new Error('before ready'),
-      target: { kind: 'page', path: '/plugins' }
-    })
-    expect(errorToastStore.getState().toasts).toEqual([])
+    reportError({ ...early.input, error: new Error(early.input.message) })
+    expect(sender.sent).toEqual([])
     setIpcTransport(transport)
     installErrorReportSink()
     registerErrorHandlers()
-    const handle = (event: { sender: typeof sender }): AppErrorReport[] =>
-      handlers.get(CHANNELS.errorDrain)!(
-        { sender: event.sender, trusted: true },
-        undefined
-      ) as AppErrorReport[]
-    let onReport: ((r: AppErrorReport) => void) | undefined
-    const send = vi.fn((report: AppErrorReport) => onReport?.(report))
-    const original = sender.send
-    sender.send = (channel, payload) => {
-      expect(channel).toBe(CHANNELS.errorReportEvent)
-      original(channel, payload)
-      send(payload as AppErrorReport)
-    }
-    const disconnect = await connectMainErrorReports({
-      onReport: (fn) => {
-        onReport = fn
-        return () => {
-          onReport = undefined
-        }
-      },
-      drain: async () => handle({ sender })
-    })
-    expect(errorToastStore.getState().toasts).toHaveLength(1)
-    expect(errorToastStore.getState().toasts[0].detail).toBe('before ready')
-    expect(errorToastStore.getState().toasts[0].target).toEqual({ kind: 'page', path: '/plugins' })
-    expect(handle({ sender })).toEqual([])
+    const handle = (): AppErrorReport[] =>
+      handlers.get(CHANNELS.errorDrain)!({ sender, trusted: true }, undefined) as AppErrorReport[]
+
+    const drained = handle()
+    expect(drained).toEqual([wire(early.report)])
+    expect(AppErrorReportSchema.safeParse(drained[0]).success).toBe(true)
+    expect(handle()).toEqual([])
     expect(sender.watchers()).toBe(1)
-    reportError({
-      event: 'app.unhandled.rejection',
-      scope: 'app',
-      title: 'unexpected',
-      error: 'after ready',
-      target: { kind: 'settings', tab: 'usage' }
-    })
-    expect(send).toHaveBeenCalledTimes(1)
-    expect(errorToastStore.getState().toasts).toHaveLength(2)
-    expect(send.mock.calls[0][0].target).toEqual({ kind: 'settings', tab: 'usage' })
-    expect(errorToastStore.getState().toasts[0].target).toEqual({ kind: 'settings', tab: 'usage' })
+
+    reportError({ ...live.input, error: live.input.message })
+    expect(sender.sent).toEqual([
+      { channel: CHANNELS.errorReportEvent, payload: wire(live.report) }
+    ])
+    expect(AppErrorReportSchema.safeParse(sender.sent[0].payload).success).toBe(true)
     expect(error).toHaveBeenCalledTimes(2)
-    expect(rendererLog).not.toHaveBeenCalled()
+
     sender.close()
-    reportError({
-      event: 'app.unhandled.rejection',
-      scope: 'app',
-      title: 'unexpected',
-      error: 'after destroyed'
-    })
-    expect(send).toHaveBeenCalledTimes(1)
-    expect(handle({ sender })[0].detail).toBe('after destroyed')
-    disconnect()
+    reportError({ ...afterDestroyed.input, error: afterDestroyed.input.message })
+    expect(sender.sent).toHaveLength(1)
+    expect(handle()).toEqual([wire(afterDestroyed.report)])
   })
 })

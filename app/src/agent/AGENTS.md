@@ -13,6 +13,7 @@ Electron **에이전트 호스트(`agent-host` utilityProcess)** 전용 코드�
 - **Z5 (설정·비밀 파일 모듈 금지)**: `infra/settings-store.ts` · `infra/config/secret-store.ts` · `infra/vault.ts` 값 import 금지.
 - **금지 패키지**: `better-sqlite3`(`infra/db/file-database.ts` 외 금지) · `electron-store`.
 - **데이터 접근**: 실행 쪽 코드는 DB·설정 파일·비밀 저장소를 직접 열지 않는다. 턴 저장 입력은 `TurnPersistence`(`src/agent/app/chat-turn/deps.ts`)로, 조회·쓰기는 `ctx.data`(`DataPort`)로, 설정은 사본(`ctx.settings`)으로 간다.
+- **시험 경계**: 이 주체의 시험은 `src/agent` + `src/node` + `src/shared` 만 참조한다 — 데이터 호스트와의 계약은 `src/node/shared/contract-*.testfixture.ts` 표본으로 맞춘다(규칙 (n), [실행 모델](../../../docs/arch/execution-model.md)).
 
 ## `app/chat-turn/` 분해
 
@@ -50,5 +51,5 @@ Electron **에이전트 호스트(`agent-host` utilityProcess)** 전용 코드�
 ```
 
 - 저장 송신은 **critical**(throw = 턴 실패 전파), `title` · `relay` 는 **격리**(구독자 throw 가 파이프라인을 안 죽임). **화면 중계는 저장 응답을 기다리지 않는다** — 저장 실패는 데이터 호스트가 알리고 송신기가 그 턴을 오류로 끝낸다.
-- 순서 근거: 데이터 호스트에서 usage 가 history 의 `currentAssistantMessageId` reset *전* 에 그 id 를 읽고, 에이전트 호스트에서 title 이 relay 전에 트리거돼야 한다. 회귀 테스트는 `src/agent/features/chat/turn-coordinator.test.ts` · `src/node/app/host-assemblies.order.test.ts` · `src/data/app/data-host/persistence-receiver.test.ts`.
+- 순서 근거: 데이터 호스트에서 usage 가 history 의 `currentAssistantMessageId` reset *전* 에 그 id 를 읽고, 에이전트 호스트에서 title 이 relay 전에 트리거돼야 한다. 회귀 테스트는 `src/agent/features/chat/turn-coordinator.test.ts` · `scripts/policy/host-assemblies-order.test.ts` · `src/data/app/data-host/persistence-receiver.test.ts`.
 - 버스를 타면 안 되는 forward-only 이벤트(합성 error · turn.retrying · message.committed)는 coordinator 가 `forward` sink 로 보낸다. `message.committed` 는 sink 의 `relay` 로 보내 산출물 확인 대기 중에도 앞뒤 메시지 순서를 지킨다. 사용자 행은 `commitUserMessage` 에서만 기록한다.

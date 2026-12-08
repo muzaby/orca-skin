@@ -240,10 +240,10 @@ export const SEMANTIC_DELAYS = [
     reason: '같은 데이터 + 가짜 타이머로 요청 마감 경과를 만드는 값(advanceTimersByTimeAsync(9001))'
   },
   {
-    file: 'agent/app/handlers/engine.opencode.integration.test.ts',
+    file: 'node/shared/contract-custom-provider.testfixture.ts',
     value: '8000',
     count: 1,
-    reason: 'OpenCode provider 설정 문서의 데이터 — 왕복 보존을 시험한다, 대기가 아니다'
+    reason: 'OpenCode provider 설정 문서의 데이터(계약 표본) — 왕복 보존을 시험한다, 대기가 아니다'
   },
   {
     file: 'agent/features/approvals/broker.test.ts',
