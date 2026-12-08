@@ -1,16 +1,6 @@
-import { expect, it } from 'vitest'
-import Database from 'better-sqlite3'
-import { mkdtemp, writeFile, rm } from 'node:fs/promises'
-import { join } from 'node:path'
-import { tmpdir } from 'node:os'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ClaudeBackgroundMapper } from '../../adapters/claude/background'
-import { BackgroundController } from '../../features/chat/background-controller'
-import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
-import { HistoryWriter } from '../../../data/features/history/writer'
-import { DbQueries } from '../../../data/infra/db/queries'
-import { applyMigrations } from '../../../data/infra/db/migrate'
-import type { TurnContext } from '../../../node/contracts/turn'
-import type { BackgroundEvent } from '../../../shared/background-task'
+import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
 import {
   applyBackgroundEvent,
   backgroundKey,
@@ -18,6 +8,38 @@ import {
   emptyBackgroundState
 } from '../../../shared/background-task'
 import type { SDKTaskStartedMessage } from '@anthropic-ai/claude-agent-sdk'
+import { PERSISTENCE_SCENARIOS } from '../../../node/shared/contract-persistence.testfixture'
+import { BackgroundController } from '../../features/chat/background-controller'
+import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
+import { replayLink } from '../agent-host/persistence-link.testfixture'
+import {
+  BACKGROUND_OUTPUT_FILE,
+  runBackgroundScenario
+} from '../agent-host/persistence-scenarios.testfixture'
+import { createPersistenceSender } from '../agent-host/persistence-sender'
+
+// 표본 프레임은 고정된 시각·식별자로 만들어졌다 — 같은 값으로 돌려야 같은 프레임이 나온다.
+const ids = vi.hoisted(() => ({ next: 0 }))
+vi.mock('node:crypto', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('node:crypto')>()),
+  randomUUID: () => `uuid-${++ids.next}`
+}))
+
+beforeEach(() => {
+  ids.next = 0
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-01-02T03:04:05Z'))
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+const tick = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
+const settle = async (): Promise<void> => {
+  await tick()
+  await tick()
+}
 
 it('observes an actual status-less SDK start after a failed Workflow receipt until the next snapshot', () => {
   const mapper = new ClaudeBackgroundMapper()
@@ -87,79 +109,43 @@ it('observes an actual status-less SDK start after a failed Workflow receipt unt
 })
 
 it('journals before relay, captures late terminal output, and reloads without raw/currentness leakage', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'orcinus-orca-background-it-'))
-  const connection = new Database(':memory:')
-  try {
-    applyMigrations(connection)
-    const db = new DbQueries(connection)
-    const writer = new HistoryWriter(db, () => false)
-    const published: BackgroundEvent[] = []
-    const deps = {
-      tracker: new BackgroundTaskTracker(),
-      persist: writer.persistProviderEvent.bind(writer),
-      load: (sid: string) => db.background.list(sid),
-      publish: (event: BackgroundEvent) => {
-        expect(db.background.list(event.sessionId).length).toBeGreaterThan(0)
-        published.push(event)
-      },
-      runtime: () => undefined
-    }
-    const controller = new BackgroundController(deps)
-    const mapper = new ClaudeBackgroundMapper({ sdkVersion: '0.3.267' })
-    const receive = (raw: unknown): void => {
-      for (const event of mapper.map(raw, 's')?.events ?? []) controller.observe(event)
-    }
-    receive({
-      type: 'system',
-      subtype: 'init',
-      session_id: 's',
-      uuid: 'init',
-      private_field: 'RAW_ONLY'
-    })
-    expect(published).toHaveLength(0)
-    writer.persist(
-      {
-        titleAdapter: { id: 'claude' },
-        agentKind: 'code',
-        providerKey: 'p',
-        isNewSession: false
-      } as TurnContext,
-      { type: 'session.updated', sessionId: 's', patch: {} }
+  const sample = PERSISTENCE_SCENARIOS.background!
+  const replay = replayLink(sample)
+  const sender = createPersistenceSender({
+    newId: () => 'unused',
+    link: replay.link as never,
+    send: () => {},
+    failTurn: () => {}
+  })
+  const published: BackgroundEvent[] = []
+  // 공개된 이벤트마다 그 저장 요청이 먼저 나가 있었다 — 저장이 확인된 뒤에만 공개한다.
+  const journaled = (event: BackgroundEvent): boolean =>
+    replay.frames.some(
+      (frame) =>
+        frame.method === 'provider.event' && JSON.stringify(frame.payload) === JSON.stringify(event)
     )
-    expect(controller.state('s').generation).toBe(mapper.generation)
-    receive({
-      type: 'system',
-      subtype: 'background_tasks_changed',
-      session_id: 's',
-      uuid: 'snap',
-      tasks: [{ task_id: 't', task_type: 'local_bash', description: 'test' }]
-    })
-    const path = join(directory, 'out.txt')
-    await writeFile(path, '<script>unsafe()</script>\noutput')
-    receive({
-      type: 'system',
-      subtype: 'task_notification',
-      session_id: 's',
-      uuid: 'done',
-      task_id: 't',
-      status: 'completed',
-      output_file: path
-    })
-    const task = Object.values(controller.state('s').tasks)[0]
-    expect(task.outputRefs![0]).toMatchObject({ field: 'output_file', value: path, kind: 'file' })
-    expect(db.background.list('s').map((event) => event.type)).not.toContain('background.output')
-    expect(JSON.stringify(published)).not.toContain('RAW_ONLY')
-    expect(JSON.stringify(db.background.list('s', true))).toContain('RAW_ONLY')
-    expect(db.loadParts('s')).toEqual([])
-    const reloaded = new BackgroundController({
-      ...deps,
-      tracker: new BackgroundTaskTracker()
-    }).state('s')
-    expect(reloaded.connection).toBe('disconnected')
-    expect(reloaded.liveKnown).toBe(false)
-    expect(Object.values(reloaded.tasks)[0].status).toBe('completed')
-  } finally {
-    connection.close()
-    await rm(directory, { recursive: true, force: true })
-  }
+  const { controller } = await runBackgroundScenario(sender, published, settle, journaled)
+  expect(replay.frames).toEqual(sample)
+  const task = Object.values(controller.state('s').tasks)[0]
+  expect(task.outputRefs![0]).toMatchObject({
+    field: 'output_file',
+    value: BACKGROUND_OUTPUT_FILE,
+    kind: 'file'
+  })
+  expect(JSON.stringify(published)).not.toContain('RAW_ONLY')
+  // 저장 쪽이 남긴 기록(raw 없는 현재 사실)에서 다시 읽으면 연결은 끊긴 상태이고 작업 결과는 남는다.
+  const journal = sample
+    .filter((frame) => frame.method === 'provider.event')
+    .map((frame) => frame.payload as BackgroundEvent | ProviderMessageEvent)
+    .filter((event): event is BackgroundEvent => event.type !== 'provider.message')
+  const reloaded = new BackgroundController({
+    tracker: new BackgroundTaskTracker(),
+    persist: () => {},
+    load: () => journal,
+    publish: () => {},
+    runtime: () => undefined
+  }).state('s')
+  expect(reloaded.connection).toBe('disconnected')
+  expect(reloaded.liveKnown).toBe(false)
+  expect(Object.values(reloaded.tasks)[0].status).toBe('completed')
 })

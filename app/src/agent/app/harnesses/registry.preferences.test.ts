@@ -61,6 +61,6 @@ it('0293 passes the default OpenCode auto-approve before any preference is saved
     fetchImpl: vi.fn()
   })
   expect(captured.opencode!()).toMatchObject({ autoApprovePermissions: true })
-  settings.publish({ harnesses: { opencode: { autoApprovePermissions: false } } })
+  settings.publish({ harnesses: { opencode: { instructions: '', autoApprovePermissions: false } } })
   expect(captured.opencode!()).toMatchObject({ autoApprovePermissions: false })
 })
