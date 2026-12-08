@@ -10,23 +10,31 @@
 // 자식 프로세스·네이티브 SQLite 를 쓰는 순간 red 로 막는다 — 놓친 형태가 조용한 통과가 아니라
 // 보이는 실패가 된다(fail-closed). 순수 Node — vitest 설정 로드에서 읽힌다.
 
-import { readdirSync, readFileSync } from 'node:fs'
-import { join, sep } from 'node:path'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join, relative, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { FIXTURE, INJECTS_RUNNER, RUN_GIT, stripComments } from './test-source.mjs'
 
 /** unit 가드 상태(`{ violations }`)가 붙는 `process` 키 — 배선 테스트가 읽는다. */
 export const UNIT_GUARD = Symbol.for('orcinus-orca.test.unitGuard')
 /** unit 프로젝트에만 붙는 setup 파일. */
 export const UNIT_GUARD_SETUP = './scripts/vitest-unit-guard.mjs'
+/**
+ * vitest 가 시험을 모으는 루트 (0341) — 제품 시험(`src`)과 `src` 밖 두 자리(저장소 규칙 스윕 · 실제 CLI 통합,
+ * 등록 표 `ALLOWED.n`). 풀 분류·`include`·타입 검사·시간 예산이 같은 세 루트를 본다.
+ */
+export const TEST_ROOTS = ['src', 'scripts/policy', 'scripts/e2e']
 /** vitest `include` 와 같은 대상. */
-export const TEST_INCLUDE = 'src/**/*.test.ts'
+export const TEST_INCLUDE = TEST_ROOTS.map((root) => `${root}/**/*.test.ts`)
 
 /**
  * 신호로는 보이지 않지만 프로세스 단위 실행이 필요한 파일 — 경로 → 사유. threads 실행에서 실제로
  * 깨진 것만 올린다(0298 §8).
  */
 export const FORCED_IO = {
-  'src/main/infra/loopback-callback.test.ts':
+  'src/agent/app/claude-input.cli.integration.test.ts':
+    '실제 SDK가 동봉한 Claude CLI를 자식 프로세스로 기동한다',
+  'src/data/infra/loopback-callback.test.ts':
     '빈 포트를 확인한 뒤 다시 잡는다 — 같은 프로세스의 스레드끼리 EADDRINUSE 로 부딪힌다'
 }
 
@@ -47,7 +55,9 @@ export const IO_RULES = [
   { id: 'run-git', test: (text) => RUN_GIT.test(text) && !INJECTS_RUNNER.test(text) },
   { id: 'sqlite', test: (text) => SQLITE.test(text) },
   { id: 'timezone', test: (text) => TIMEZONE.test(text) },
-  { id: 'forced', test: (_text, relPath) => Object.hasOwn(FORCED_IO, relPath) }
+  { id: 'forced', test: (_text, relPath) => Object.hasOwn(FORCED_IO, relPath) },
+  // 실제 CLI·SDK 통합(0341 D-010) — 파일마다 프로세스로 돈다.
+  { id: 'e2e', test: (_text, relPath) => relPath.startsWith('scripts/e2e/') }
 ]
 
 /** 소스 하나의 풀. `reasons` 는 맞은 규칙 id. */
@@ -58,16 +68,20 @@ export function classifyTestSource(source, relPath = '') {
 }
 
 /**
- * `appDir/src` 아래 `*.test.ts` 를 풀별로 가른다. 경로는 `src/…` posix, 정렬.
+ * `appDir` 의 세 시험 루트(`TEST_ROOTS`) 아래 `*.test.ts` 를 풀별로 가른다. 경로는 app 기준 posix(`src/…`·
+ * `scripts/policy/…`), 정렬. 없는 루트는 건너뛴다.
  * `ioSqlite` 는 io 중 `sqlite` 신호가 있는 파일 — `sqlite-serial` 모드가 따로 직렬로 둔다.
  */
 export function partitionTestFiles(appDir) {
   const io = []
   const unit = []
   const ioSqlite = []
-  const files = readdirSync(join(appDir, 'src'), { recursive: true, encoding: 'utf8' })
-    .filter((entry) => entry.endsWith('.test.ts'))
-    .map((entry) => `src/${entry.split(sep).join('/')}`)
+  const files = TEST_ROOTS.filter((root) => existsSync(join(appDir, root)))
+    .flatMap((root) =>
+      readdirSync(join(appDir, root), { recursive: true, encoding: 'utf8' })
+        .filter((entry) => entry.endsWith('.test.ts'))
+        .map((entry) => `${root}/${entry.split(sep).join('/')}`)
+    )
     .sort()
   for (const relPath of files) {
     const { pool, reasons } = classifyTestSource(
@@ -111,7 +125,7 @@ export function buildProjects({ io, ioSqlite = [], base, exclude, mode }) {
     test: {
       ...base,
       name: 'unit',
-      include: [TEST_INCLUDE],
+      include: TEST_INCLUDE,
       exclude: [...exclude, ...io],
       pool: 'threads',
       setupFiles: [...base.setupFiles, UNIT_GUARD_SETUP],
@@ -195,36 +209,86 @@ export function drainGuardViolations(state) {
   return new Error(`${violations[0]}${more}`)
 }
 
+/** 실행 중 소스 읽기 가드 상태(`{ violations }`)가 붙는 `fs` 키. */
+export const SOURCE_READ_GUARD = Symbol.for('orcinus-orca.test.sourceReadGuard')
+
+/**
+ * 실행 중 소스 읽기 가드 (0341 D-009·D-013). 시험이 `fs` 의 읽기·목록 API 로 다른 실행 주체의 소스를 읽으면
+ * 그 호출을 throw(promise API 는 reject)로 막고 **위반을 기록한다** — 시험 코드가 오류를 삼켜도 호출 시점의
+ * 시험에 귀속된 기록이 남고, setup 의 afterEach·afterAll 이 비우며 red 로 만든다(`drainGuardViolations`).
+ * 판정은 `judge(시험 파일, 읽은 경로)`(`ui-thread-rules.mjs` 의 `judgeSourceRead` — 정적 규칙 (n) 과 같은 방향표)이고
+ * 경로는 둘 다 app 기준 posix 다. 감싸는 API 는 `readFileSync`·`readdirSync`·`readFile`·`readdir` 와 `promises` 의
+ * `readFile`·`readdir` 여섯이고, 파일 기술자(number)·`fs.open`/`read`·스트림·메타데이터 호출은 판정하지 않는다.
+ * `testFile()` 이 `undefined`(귀속할 시험 없음)이면 읽기는 판정하지 않는다.
+ *
+ * @param {{ fs: any, sync?: () => void, testFile: () => string | undefined, judge: (testFile: string, target: string) => string | null, appDir: string }} input
+ */
+export function installSourceReadGuard({ fs, sync = () => {}, testFile, judge, appDir }) {
+  if (fs[SOURCE_READ_GUARD]) return fs[SOURCE_READ_GUARD]
+  const state = { violations: [] }
+  const base = resolve(appDir)
+  const appRelative = (path) => relative(base, resolve(path)).split(sep).join('/')
+  const pathOf = (arg) => {
+    if (typeof arg === 'string') return arg
+    if (arg instanceof URL) return arg.protocol === 'file:' ? fileURLToPath(arg) : undefined
+    if (Buffer.isBuffer(arg)) return arg.toString()
+    return undefined
+  }
+  const verdictOf = (arg) => {
+    const target = pathOf(arg)
+    const current = testFile()
+    if (target === undefined || !current) return null
+    return judge(appRelative(current), appRelative(target))
+  }
+  const wrap = (owner, name, rejects) => {
+    const original = owner[name]
+    owner[name] = function (...args) {
+      const verdict = verdictOf(args[0])
+      if (verdict === null) return original.apply(this, args)
+      const message = `[test-boundary] ${verdict}`
+      state.violations.push(message)
+      const error = new Error(message)
+      if (rejects) return Promise.reject(error)
+      throw error
+    }
+  }
+  for (const name of ['readFileSync', 'readdirSync', 'readFile', 'readdir']) wrap(fs, name, false)
+  for (const name of ['readFile', 'readdir']) wrap(fs.promises, name, true)
+  fs[SOURCE_READ_GUARD] = state
+  sync()
+  return state
+}
+
 export const IO_GUARD = Symbol.for('orcinus-orca.test.ioGitGuard')
 export const IO_GUARD_SETUP = './scripts/vitest-io-guard.mjs'
 export const FIXTURE_BUILDERS = ['createRepo', 'appendCommit']
 export const IO_GIT_ALLOWED = [
   {
-    file: 'src/main/infra/git/hermetic-config.test.ts',
+    file: 'src/agent/infra/git/hermetic-config.test.ts',
     subcommand: 'init',
     count: 2,
     reason: '격리 설정·템플릿 동작'
   },
   {
-    file: 'src/main/infra/git/hermetic-config.test.ts',
+    file: 'src/agent/infra/git/hermetic-config.test.ts',
     subcommand: 'add',
     count: 1,
     reason: '실제 commit 서명·maintenance 검사'
   },
   {
-    file: 'src/main/infra/git/hermetic-config.test.ts',
+    file: 'src/agent/infra/git/hermetic-config.test.ts',
     subcommand: 'commit',
     count: 1,
     reason: 'hostile 대표'
   },
   {
-    file: 'src/main/infra/git/temp-repo.test.ts',
+    file: 'src/agent/infra/git/temp-repo.test.ts',
     subcommand: 'add',
     count: 2,
     reason: 'porcelain 동치 비교'
   },
   {
-    file: 'src/main/infra/git/temp-repo.test.ts',
+    file: 'src/agent/infra/git/temp-repo.test.ts',
     subcommand: 'commit',
     count: 2,
     reason: 'porcelain 동치 비교'
@@ -262,7 +326,7 @@ export function judgeGitSpawn({ file, args, frames, allowed = IO_GIT_ALLOWED }) 
   const tests = frames.filter((frame) => isTestFrame(frame.file))
   if (
     frames.some(
-      (frame) => !isTestFrame(frame.file) && frame.file !== 'src/main/infra/git/runner.ts'
+      (frame) => !isTestFrame(frame.file) && frame.file !== 'src/agent/infra/git/runner.ts'
     )
   )
     return { kind: 'pass' }
@@ -274,7 +338,7 @@ export function judgeGitSpawn({ file, args, frames, allowed = IO_GIT_ALLOWED }) 
   if (
     tests.some(
       (frame) =>
-        frame.file === 'src/main/infra/git/temp-repo.testfixture.ts' &&
+        frame.file === 'src/agent/infra/git/temp-repo.testfixture.ts' &&
         FIXTURE_BUILDERS.includes(frame.fn?.split('.').at(-1))
     )
   )

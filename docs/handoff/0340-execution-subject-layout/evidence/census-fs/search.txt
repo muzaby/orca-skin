@@ -1,0 +1,1 @@
+rg -n -P 'meta(?=\.url)|__dirname|\b(sourceFiles|scanOffenders|productionFiles)\s*\(' app/src/main app/src/shared -g '*.test.*' -g '*.testfixture.*' -g '*.testlib.*'

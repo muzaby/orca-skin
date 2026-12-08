@@ -28,19 +28,11 @@
 
 ### 우측 타일 선택
 
-OpenCode의 `rightPanelTiles`는 작업 요약과 계획·하위 에이전트·변경 사항·프로세스·소스를 독립적으로 보관한다. 타이틀 메뉴는 작업을 토글하며, 메뉴 노출 정책은 기존 타일 지원·저장 상태와 분리한다. transcript Task 카드는 기존 직접 타일 열기 경로를 사용한다.
+패널 열림은 `Tweaks.rightPanelOpen`, 폭은 `Tweaks.rightPanelWidths`가 저장한다. 프레임의 드래그는 화면에서 즉시 반영하고 놓을 때 해당 모드의 폭을 저장한다. 저장된 폭은 대화 열이 차지할 공간에 맞춰 표시한다.
 
-`chatActions.openProcessTool`은 활성 세션의 `selectedProcessToolId`를 설정하고 `process` 타일을 열어 `panelReveal`로 해당 열을 드러낸다. 이미 열린 프로세스 타일에서는 선택만 바꾸고 다른 열린 타일과 `selectedSubagentTaskId`를 보존한다.
+`rightPanelStore`는 활성 세션의 화면 스택과 실행 중 마지막으로 본 Work·Code 타일을 갖는다. 세션을 옮기면 지원되는 기억 타일 또는 해당 하네스의 기본 타일로 시작한다. 대체 표시와 상세·산출물 진입은 기억을 바꾸지 않는다. OpenCode 상세는 선택한 셸·하위 에이전트의 식별자를 층에 보관한다.
 
-프로세스 타일을 토글·비활성화·닫기로 제거하면 `removeTile`이 해당 선택만 비운다. 하위 에이전트 타일을 닫으면 그 선택만 비우며, 타일을 다시 열 때는 목록에서 시작한다. 셸 명령·상태·로그는 세션 메시지와 해당 sessionId의 background 상태에서 파생한다.
-
-직접 타일의 선택과 닫힌 배치는 `sessions[key].session`의 메모리 상태다. 캐시 세션으로 돌아오거나 같은 OpenCode 세션을 다시 `LOAD_SESSION`하면 보존하며, 다른 세션의 첫 로드는 기본 타일과 빈 선택으로 시작한다.
-
-작업 요약에서 여는 상세는 `harnesses/opencode/rightpanel/Panel.tsx`의 로컬 UI 상태다. navigation Context가 `diff | subagent(selectedId) | process(selectedId) | source` 선택을 전달하며, 상세 안의 agent/process 선택은 뒤에 열린 타일의 ChatState 선택과 분리한다. 요약 진입은 `rightPanelTiles`나 `panelReveal`을 바꾸지 않는다. 상세의 폭·확대와 진입 버튼도 별도로 보관하며, 닫기 또는 내부 팝업이 처리하지 않은 Escape는 상세만 정리하고 원래 타일·스크롤·연결된 진입 버튼의 초점으로 복귀한다. 명시적인 직접 타일 활성화는 상세를 해제해 요청한 타일을 드러낸다.
-
-활성 셸 요약은 전체 기록에서 파생하며 종료 시 요약에서만 행을 제거한다. 종료로 진입 행이 사라진 경우를 위해 OpenCode는 변경 사항 버튼을 대체 초점으로 보관해 공통 상세 호스트에 전달한다. 상세를 닫으면 연결되고 표시된 원래 버튼을 우선하며, 사용할 수 없으면 같은 요약의 대체 버튼으로 복귀한다.
-
-artifact의 선택·요청 세대는 `artifactViewerStore`가 계속 소유한다. artifact를 여닫아도 그 아래 상세의 선택·폭·확대를 유지하며, 각 층의 초점 복귀는 현재 표시되는 층에만 적용한다. OpenCode 패널은 `activeKey`로 재마운트되어 임시 상세와 로컬 확대 상태를 다른 세션이나 캐시 복귀에 옮기지 않는다. 타일·상세의 표시 우선순위와 헤더·소스 그룹 조건은 [렌더링](rendering.md#하네스-전용-표시)을 따른다.
+뒤로 가면 아래 층의 스크롤과 원래 버튼의 초점을 복원한다. OpenCode의 종료된 셸 행처럼 버튼이 사라졌으면 요약의 변경 사항 버튼으로 돌아간다. 닫기는 스택을 비우며 세션 이동은 대기 중인 미리보기를 취소한다. 산출물 카탈로그의 뷰어는 카탈로그 화면에서 별도로 관리한다.
 
 > **현재**: chat은 `features/chat/store/chatStore.ts`의 `sessions: Record<key, { session, live }>` + `activeKey` 외피를 갖는다(키 = sessionId, 새 채팅 = `NEW_CHAT_KEY` 슬롯 → `session.updated` 시 승격). Backend/Sessions/Projects/Cost는 feature별 Zustand store가 소유하고, projects 초기 조회는 `app/boot/steps`가 수행한다. Tweaks는 `TweakProvider` 인스턴스의 store와 필드 selector로 연결하며 Skills/Agents는 기존 hook 진입점을 유지한다.
 > **채택된 결정(이행 완료)**: 단일 root 대신 **feature 별 store + chat 의 sessions Record** 로 수렴 — `chatReducer` 는 세션-단위 순수 함수로 유지하고 **store 가 `ev.sessionId` 키 라우팅을 담당**한다(reducer 테스트·불변식 보존, "액션에 sessionId 인자" 안의 대체 — 사용자 결정 2026-06-11, handoff 0013). 세션 완료의 미확인 표시는 아래의 transient 상태로 관리한다.
@@ -55,7 +47,7 @@ artifact의 선택·요청 세대는 `artifactViewerStore`가 계속 소유한�
 | 백엔드 설치 상태 | `features/backend/store/backendStore`(Zustand, 0013) | — | list, active, installerOpen |
 | 세션/프로젝트 목록 | `features/{sessions,projects}/store/*Store`(Zustand, 0013) | — | list, loading |
 | 사용량 미러 | `shared/stores/usageStore`(Zustand, 0186) | — | Main 이 완성한 `UsageLimitsView` 의 사본 — `global` + `providers[key]` + `providerUpdatedAt[key]` (전역 쪽 타임스탬프는 두지 않는다 — 전역 화면에 "마지막 업데이트" 표시가 없다). **주/월을 여기서 파생하지 않는다**(계산은 main 소유). 갱신은 `oo:cost:usageEvent` delta push 뿐이고, `boundary` scope 가 오면 provider 사본을 통째로 버린다(기간이 넘어가 전부 어제 기준이므로). `features/chat`(도넛)·`features/settings`(사용량 탭) 둘이 읽으므로 어느 feature 에도 둘 수 없다 — renderer boundaries 가 feature 교차를 막는다 |
-| 업데이트 상태 | `features/update/store/updateStore`(Zustand, 0085/0086) | — | state(UpdateState), dialogOpen, actionError, dummyMode(dev) |
+| 업데이트 상태 | `features/update/store/updateStore`(Zustand, 0085/0086) | — | state(UpdateState — `boot` 부팅 게이트 포함, 초기 `pending`·조회 실패 시 `open`), dialogOpen, actionError, dummyMode(dev) |
 | 설정 모달 상태 | `features/settings/store/settingsModalStore`(Zustand, 0079~0081) | — | open, tab(`'general' \| 'usage' \| 'provider:<key>'` — 도넛 `>` → provider 탭 라우팅) |
 | Skills 카탈로그 | `shared/hooks/useSkills` useState 캐시 | — | SkillInfo[] (부팅 1회 스캔) |
 | Agents/provider 목록 | `shared/stores/agentStore`(Zustand, 0021) | — | agents, refresh — EngineCard·Composer/ModelMenu 싱크. 첫 읽기 때 provider 상태 push 구독을 앱 수명으로 1회 설치하고(화면 마운트와 무관) 늦게 도착한 이전 `agent:list` 응답은 버린다 |
@@ -67,6 +59,8 @@ artifact의 선택·요청 세대는 `artifactViewerStore`가 계속 소유한�
 세션 주의 표시는 `sessionsStore.unseenAttention`이 목록 엔티티와 분리해 세션별 마지막 사유(`completed`·`awaiting-response`)를 보관한다. `chatStore`가 정확히 라우팅한 `turn.ended`와 `permission.requested`를 각각 `subscribeTurnEnd`·`subscribeResponseRequest`로 알리며, app의 `subscribeSessionAttention`이 sessions 액션에 연결한다. 항상 마운트되는 `RootGate`의 `useSessionAttentionSubscription`이 구독 수명을 소유하므로 로그인 게이트 동안에도 주의 표시와 생성 중 집합이 갱신된다. `useSessionCompletion`은 실제 라우트와 draft 상태에서 계산한 열람 세션만 전달하고, 메인 셸 정리 때 `null`로 비운다. 게이트 동안 완료·응답 요청은 열람 없음으로 처리하며 재통과 뒤 현재 경로 세션을 열면 확인 처리한다. 생성 중 집합(`generatingSessionIds`)은 chat 엔트리의 `inflight`·응답 요청에서 파생해 app이 투영하며 행 오른쪽 상태 칸에서 주의 표시보다 앞선다. 주의 표시는 현재 열린 세션에 만들지 않으며, 열기에서 확인 처리하고 목록 재조회에 유지한다. 삭제는 표시를 정리하며 앱 재시작 후에는 복원하지 않는다. 중간 메시지·오류·중단·삭제된 세션의 늦은 신호는 새 완료 표시를 만들지 않고, 세션 ID가 없거나 미확정 draft로 폴백한 요청은 새 응답 대기 표시를 만들지 않는다.
 
 ### 1.2 chat store 구조 (실제 정의 요약)
+
+대화 이력의 위쪽 커서와 조회 상태는 세션 또는 검색 보기별로 보관한다. 진행 중이거나 마지막 성공 커서와 같으면 중복 조회를 막는다. 실패한 커서는 명시적으로 다시 시도할 때 열고, 세션이나 보기의 세대가 바뀌면 늦게 도착한 응답을 폐기한다.
 
 `app/src/renderer/src/features/chat/store/chatStore.ts` + `reducer/chatReducer.ts` (필드 전수는 코드가 정본):
 

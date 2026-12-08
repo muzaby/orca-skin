@@ -1,6 +1,6 @@
 // 0259 AC1~AC5 · VP-08 — '+' 메뉴 트리.
 import { describe, expect, it } from 'vitest'
-import { sourceSkills } from '../../../../../shared/extension-sources'
+import { sourceSkills } from '../../../shared/extension-sources'
 import type { SkillInfo } from '../../../../../shared/ipc'
 import {
   attachMenuToken,

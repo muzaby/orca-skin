@@ -56,6 +56,8 @@ function recordFailures(record) {
     const mountsExpected = record.scenario === 'C5'
     if (mountsExpected ? !(record.mountedKeys >= 1) : record.mountedKeys !== 0)
       reasons.push(mountsExpected ? 'no row mounted' : 'control mounted a row')
+    // The scroll control must actually move the transcript, or it proves nothing (0331 D-033).
+    if (record.scenario === 'B2' && !(record.scrolled > 0)) reasons.push('control did not scroll')
     if (texts.length < 2 || !texts[0] || texts.some((text) => text !== texts[0]))
       reasons.push('selection changed')
   }
@@ -103,20 +105,21 @@ export function runElectron(
   origin,
   probeDirectory = 'transcript-selection',
   screens = SCREENS,
-  runs = RUNS
+  runs = RUNS,
+  spawnProcess = spawn
 ) {
   return new Promise((resolve, reject) => {
     const args = [fileURLToPath(new URL(`./${probeDirectory}/electron-main.mjs`, import.meta.url))]
     // Root containers cannot use the setuid sandbox helper.
     if (process.platform === 'linux' && process.getuid?.() === 0) args.unshift('--no-sandbox')
-    const child = spawn(binary, [...args, origin, screens.join(','), String(runs)], {
+    const child = spawnProcess(binary, [...args, origin, screens.join(','), String(runs)], {
       stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, ELECTRON_ENABLE_LOGGING: '0' }
     })
     let out = ''
     let err = ''
-    child.stdout.on('data', (chunk) => (out += chunk))
-    child.stderr.on('data', (chunk) => (err += chunk))
+    child.stdout.setEncoding('utf8').on('data', (chunk) => (out += chunk))
+    child.stderr.setEncoding('utf8').on('data', (chunk) => (err += chunk))
     child.on('error', reject)
     child.on('close', (code) => {
       const line = out.split('\n').find((l) => l.startsWith('OO_RESULT '))

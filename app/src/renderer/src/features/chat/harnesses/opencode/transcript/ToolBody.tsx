@@ -36,7 +36,7 @@ export function OutputPanel({
         tabIndex={0}
         data-scrollable=""
         aria-label={label}
-        className="max-h-[240px] overflow-auto outline-none ring-focus [scrollbar-width:none]"
+        className="max-h-[240px] overflow-auto scroll-surface outline-none ring-focus [scrollbar-width:none]"
       >
         {shell && (
           <pre
@@ -172,7 +172,7 @@ function FilePanel({
         />
       ) : lines && lines.length > 0 ? (
         <div
-          className="max-h-[384px] overflow-auto border-t border-oc-border"
+          className="max-h-[384px] overflow-auto scroll-surface border-t border-oc-border"
           tabIndex={0}
           data-scrollable=""
           aria-label={tr('chat.opencode.fileDiff')}
@@ -250,7 +250,7 @@ export function ToolBody({
           <summary className="cursor-pointer">{tr('chat.opencode.originalTool')}</summary>
           <pre
             data-scrollable=""
-            className="mt-[8px] max-h-[240px] overflow-auto whitespace-pre-wrap break-words font-mono"
+            className="mt-[8px] max-h-[240px] overflow-auto scroll-surface whitespace-pre-wrap break-words font-mono"
           >
             {stringify(view.original)}
           </pre>

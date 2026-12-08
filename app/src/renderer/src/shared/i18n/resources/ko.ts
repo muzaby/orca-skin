@@ -101,6 +101,7 @@ export const ko = {
     create: '만들기',
     count: '{{count}}개',
     loading: '불러오는 중…',
+    retry: '다시 시도',
     description: '설명',
     noDescription: '설명이 없습니다.',
     menu: '메뉴'
@@ -110,6 +111,7 @@ export const ko = {
     preparingSr: '앱을 준비 중입니다',
     resumingLabel: '연결 복원',
     resumingSr: '사내 연결을 복원하는 중입니다',
+    updatingLabel: '업데이트 중',
     errorTitle: '앱 준비 중 문제가 발생했습니다.',
     retry: '부트 다시 시도',
     // preload 다리가 없을 때의 고정 실패 화면(0324 D-059 · AC53).
@@ -134,7 +136,9 @@ export const ko = {
     plugins: '04 플러그인',
     pluginsBreadcrumb: '설정 · 플러그인',
     captures: '05 캡처 히스토리',
-    capturesBreadcrumb: '캡처 히스토리'
+    capturesBreadcrumb: '캡처 히스토리',
+    sessions: '모든 대화',
+    sessionsBreadcrumb: '모든 대화'
   },
   search: {
     locationMissing: '메시지 위치를 찾을 수 없습니다. 검색 결과를 다시 선택해 주세요.',
@@ -172,7 +176,11 @@ export const ko = {
     menuAria: '세션 메뉴',
     renameAria: '세션 제목 편집',
     empty: '아직 저장된 대화가 없습니다.',
-    projectEmpty: '아직 이 프로젝트에 속한 대화가 없습니다. 위 입력창에서 첫 메시지를 보내보세요.'
+    projectEmpty: '아직 이 프로젝트에 속한 대화가 없습니다. 위 입력창에서 첫 메시지를 보내보세요.',
+    search: '대화 검색',
+    searchPlaceholder: '제목 또는 본문 검색…',
+    emptyPinned: '고정한 대화가 없습니다.',
+    noMatches: '검색 결과가 없습니다.'
   },
   window: {
     minimize: '최소화',
@@ -214,6 +222,7 @@ export const ko = {
     // provider 플랫폼 (0181) — 앱 로그인·모델 자격증명·사내 서비스 연결이 같은 화면을 쓴다.
     provider: {
       status: {
+        needsAuth: '인증 필요',
         none: '연결 안 됨',
         valid: '연결됨',
         expired: '만료됨',
@@ -663,6 +672,7 @@ export const ko = {
       openFailed: '파일을 열지 못했습니다',
       attachFailed: '파일을 첨부하지 못했습니다',
       sendFailed: '메시지를 전송하지 못했습니다',
+      historyLoadFailed: '이전 대화를 불러오지 못했습니다.',
       sessionOpenFailed: '대화를 열지 못했습니다',
       bootStepDegraded: '앱의 일부 기능을 준비하지 못했습니다',
       mcpServerSkipped: 'MCP 서버를 준비하지 못했습니다',
@@ -707,15 +717,12 @@ export const ko = {
       more: '더 보기'
     },
     nativeResources: {
-      claudeCloseTitle: 'Claude 세션 종료',
-      claudeCloseBody_one:
-        '응답 중이거나 작업이 진행 중인 Claude 세션이 {{count}}개 있습니다. 플러그인 변경을 적용하려면 실행 중인 Claude 세션을 모두 종료합니다. 진행 중인 응답과 백그라운드 작업은 중단됩니다.',
-      claudeCloseBody_other:
-        '응답 중이거나 작업이 진행 중인 Claude 세션이 {{count}}개 있습니다. 플러그인 변경을 적용하려면 실행 중인 Claude 세션을 모두 종료합니다. 진행 중인 응답과 백그라운드 작업은 중단됩니다.',
-      claudeCloseConfirm: '변경',
+      nextInput: '다음 입력에 적용 ({{count}}개 세션)',
+      saveFailed: '설정을 저장하지 못했습니다',
+      readOnlyReason: '하네스에서 변경할 수 없는 항목입니다',
       retry: '다시 시도',
       useMcp: '{{name}} MCP 도구를 사용해 ',
-      configured: '설정에서 활성화',
+      configured: '설정됨 · 실행 미확인',
       installed: '설치됨',
       error: '목록을 갱신하지 못했습니다. 메뉴를 다시 열어 주세요.',
       connected: '연결됨',
@@ -907,12 +914,10 @@ export const ko = {
     },
     transcript: {
       historyEnd: '대화 끝',
-      historyStart: '대화 시작',
       historyPull: '이전 부분 불러오기',
-      historyBody: '메시지 본문 열기',
+      historyBodyFailed: '메시지 본문을 불러오지 못했습니다.',
       historyBodyLoading: '본문을 불러오는 중…',
       historyRetry: '다시 시도',
-      historyBefore: '이전 부분 보기',
       historyAfter: '다음 부분 보기',
       historyRetryLatest: '최신 대화 열기 다시 시도',
       historyLatest: '최신 대화로',
@@ -1357,6 +1362,7 @@ export const ko = {
       plugins: '플러그인'
     },
     recents: '최근 대화',
+    recentsMore: '더 보기',
     pinnedProjects: '프로젝트',
     pinned: '고정됨',
     resizeAria: '사이드바 폭 조절'
@@ -1425,15 +1431,10 @@ export const ko = {
       notifyCompleteDesc: 'Agent가 응답을 완료하면 알림을 받습니다. (앱 창이 비활성일 때만 표시)',
       notifyCompleteToggle: '응답 완료 알림',
       updates: '업데이트',
-      updateAuto: '자동 확인',
-      updateAutoDesc:
-        '앱을 켜 둔 동안 주기적으로 새 버전을 확인합니다. (앱 시작 시 확인은 항상 수행)',
-      updateAutoToggle: '자동 업데이트 확인',
-      updateInterval: '확인 주기',
-      updateIntervalDesc: '앱 시작 시각을 기준으로 이 간격마다 확인합니다.',
-      // 한국어는 복수 구분이 없어 실제로는 _other 만 쓰이지만, 카탈로그 키 패리티를 위해 둘 다 둔다.
-      updateIntervalEvery_one: '1시간마다',
-      updateIntervalEvery_other: '{{count}}시간마다'
+      autoUpdate: '자동 업데이트',
+      autoUpdateDesc:
+        '켜면 앱을 시작할 때 찾은 새 버전을 앱을 열기 전에 내려받아 설치하고 다시 시작합니다. 끄면 상단의 업데이트를 눌러 직접 설치합니다. 새 버전은 앱 시작 시와 {{hours}}시간마다 확인합니다.',
+      autoUpdateToggle: '자동 업데이트'
     },
     usage: {
       title: '사용량 요약',

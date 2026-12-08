@@ -113,9 +113,9 @@ export function TaskProgressList({
                 data-task-detail-trigger={item.key}
                 aria-label={`${item.subject}: ${tr(STATUS_KEY[item.status])}`}
                 title={`${item.title} · ${tr(STATUS_KEY[item.status])}`}
-                onClick={() => {
+                onClick={(event) => {
                   closeTooltip()
-                  chatActions.selectTask(item.key)
+                  chatActions.selectTask(item.key, event.currentTarget)
                 }}
                 className="flex min-w-0 flex-1 items-start gap-3 rounded-r3 text-left outline-none ring-focus hover:bg-bg2"
               >
@@ -180,7 +180,7 @@ export function TaskProgressList({
 export function TaskDetail({ item }: { item: TaskBoardItem }): React.JSX.Element {
   const { tr } = useI18n()
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-g4 overflow-auto px-p5 py-p4">
+    <div className="flex min-h-0 flex-1 flex-col gap-g4 overflow-auto scroll-surface px-p5 py-p4">
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-footnote">
         {taskDetailRows(item).map((row) => (
           <div key={row.labelKey} className="contents">

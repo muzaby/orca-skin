@@ -5,11 +5,9 @@ import {
   useRef,
   type ChangeEvent,
   type CompositionEvent,
-  type KeyboardEvent,
-  type UIEvent
+  type KeyboardEvent
 } from 'react'
 import { ComposerDecorationLayer } from './ComposerDecorationLayer'
-import { composerDecorationTransform } from './composerScrollProjection'
 import type { DraftSnapshot } from './draftSnapshot'
 
 interface ComposerInputSurfaceProps {
@@ -81,20 +79,8 @@ export const ComposerInputSurface = forwardRef<
     const target = event.currentTarget
     onCompositionChange(composing, target.value, target.selectionStart, target.selectionEnd)
   }
-  const scroll = (event: UIEvent<HTMLTextAreaElement>): void => {
-    const projection = decorationProjectionRef.current
-    if (!projection) return
-
-    // textarea만 scroll authority를 가진다. decoration은 독립 scrollTop을 복사하지 않고
-    // native viewport 좌표를 그대로 투영하므로 deferred content가 짧아도 offset이 clamp되지 않는다.
-    projection.style.transform = composerDecorationTransform(
-      event.currentTarget.scrollLeft,
-      event.currentTarget.scrollTop
-    )
-  }
-
   return (
-    <div className="relative">
+    <div className="relative [timeline-scope:--composer-y]">
       <ComposerDecorationLayer
         ref={decorationProjectionRef}
         snapshot={snapshot}
@@ -111,13 +97,12 @@ export const ComposerInputSurface = forwardRef<
         onKeyUp={(event) => selection(event.currentTarget)}
         onMouseUp={(event) => selection(event.currentTarget)}
         onSelect={(event) => selection(event.currentTarget)}
-        onScroll={scroll}
         onCompositionStart={(event) => composition(event, true)}
         onCompositionEnd={(event) => composition(event, false)}
         placeholder={placeholder}
         rows={1}
         aria-label={ariaLabel}
-        className={`${typography} relative ${appearance.textarea} resize-none overflow-y-auto border-0 bg-transparent outline-none [field-sizing:content]`}
+        className={`${typography} relative ${appearance.textarea} resize-none overflow-y-auto border-0 bg-transparent outline-none [field-sizing:content] [scroll-timeline:--composer-y_y]`}
       />
     </div>
   )

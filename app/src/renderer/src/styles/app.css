@@ -19,7 +19,6 @@
   body {
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
-    overflow: hidden;
     background: var(--color-bg);
     color: var(--color-ink);
   }
@@ -29,10 +28,16 @@
   svg {
     display: block;
   }
+  /* 0335: the app frame never scrolls. `body { overflow: hidden }` propagated to the viewport
+     and made it a (non-user) scroll container that Chromium marked as a main-thread repaint
+     region over the whole window. `clip` cuts overflow without creating a scroll container,
+     and clipped overflow does not enlarge the document, so the viewport has nothing to scroll.
+     Body-level portals are `position: fixed` and do not add scrollable overflow. */
   #root {
     width: 100vw;
     height: 100vh;
     display: flex;
+    overflow: clip;
   }
 
   /* 얇은 인셋 스크롤바 — Electron(Chromium) ::-webkit-scrollbar.
@@ -150,57 +155,73 @@
     0 6px 16px rgba(0, 0, 0, 0.06);
 }
 
-/* Shimmer text for in-progress tool/plan rows. */
-@keyframes epitaxy-shine {
+/* Shimmer text for in-progress tool/plan rows (0335 D-006 · EP-4).
+   Same look as the old background-position sweep, drawn by the compositor only: the base glyphs
+   stay ink3, an aria-hidden ink copy sits inside a window that moves left→right while the copy
+   moves the opposite way, so the bright band slides over fixed glyphs. Both animations share one
+   start and one timeline; the window's soft edges are a static mask that moves with it. */
+/* Same geometry as the pre-0335 background-position shimmer (0335 `look`): that gradient tile
+   was 2× the text wide with the band at 35%→50%→65% and moved 4× the text per 1.6s, so a band
+   crosses every 0.8s. The window is 4× the text (left -200%) with that tile repeated as a mask;
+   moving it 2× the text (50% of itself) per 0.8s loops seamlessly. The copy cancels the move. */
+@keyframes epitaxy-shine-window {
   0% {
-    background-position: 200% 0;
+    transform: translateX(0);
   }
   100% {
-    background-position: -200% 0;
+    transform: translateX(50%);
   }
 }
-@utility epitaxy-text-shine {
-  background-image: linear-gradient(
-    100deg,
-    var(--color-ink3) 35%,
-    var(--color-ink) 50%,
-    var(--color-ink3) 65%
-  );
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: epitaxy-shine 1.6s linear infinite;
+@keyframes epitaxy-shine-copy {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-200%);
+  }
+}
+@utility epitaxy-shine-base {
+  color: var(--color-ink3);
+}
+@utility epitaxy-shine-window {
+  left: -200%;
+  width: 400%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 35%, #000 50%, transparent 65%);
+  mask-image: linear-gradient(90deg, transparent 35%, #000 50%, transparent 65%);
+  -webkit-mask-size: 50% 100%;
+  mask-size: 50% 100%;
+  -webkit-mask-repeat: repeat-x;
+  mask-repeat: repeat-x;
+  animation: epitaxy-shine-window 0.8s linear infinite;
+}
+@utility epitaxy-shine-copy {
+  left: 50%;
+  width: 25%;
+  color: var(--color-ink);
+  animation: epitaxy-shine-copy 0.8s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .epitaxy-text-shine {
-    animation: none;
+  .epitaxy-shine-base {
     color: var(--color-ink2);
-    -webkit-text-fill-color: var(--color-ink2);
+  }
+  .epitaxy-shine-window {
+    display: none;
+  }
+}
+
+/* Composer decoration follows the textarea scroll on the compositor (0335 EP-3 ③). Not motion:
+   it is a scroll-linked projection, so reduced motion keeps it. */
+@keyframes composer-scroll-projection {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc(100cqh - 100%));
   }
 }
 
 /* 우측 패널 타일 마운트 연출 — 위치(상/하단) 무관 단일 애니메이션. 형제 제거로 인덱스가
    바뀌어도 재실행되지 않도록 인덱스별 클래스 대신 하나만 쓴다(grow 는 transition-[flex-basis]). */
-@keyframes tile-in {
-  0% {
-    opacity: 0;
-    transform: translateY(8px) scale(0.99);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-@utility animate-tile-in {
-  animation: tile-in 180ms ease-out both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .animate-tile-in {
-    animation: none;
-  }
-}
-
 /* 변경사항 패널의 **depth 전환**(0211 D-065) — 목록 ↔ peek 은 같은 타일 안의 두 화면이라,
    방향이 있어야 "들어갔다/나왔다" 로 읽힌다. 두 연출이 **서로 다른 것**이 계약이다: 한
    클래스를 양쪽에 붙이면 뒤로 갈 때도 앞으로 가는 것처럼 보인다.
@@ -244,29 +265,52 @@
    톤(warn=노랑/danger=빨강)은 부모의 text-warn/text-bad 가 currentColor 로 전파. */
 /* box-shadow 애니메이션이 ring 유틸(box-shadow 기반)을 대체하므로, 정적 halo(ring-4
    ring-current/15 상당)를 각 키프레임에 첫 레이어로 유지하고 그 위에 펄스를 얹는다. */
+/* 0335 EP-4 ⑥: the static halo stays a box-shadow ring (no animation); the pulse is a
+   pseudo-element ring that scales and fades — transform·opacity only. */
+/* 0335 D-035: size and spread unchanged (scale 1→3 by 70%, ease-out); the fade is its own
+   animation so the ring stays visible after it leaves the halo — still transform·opacity only. */
 @keyframes status-beacon {
   0% {
-    box-shadow:
-      0 0 0 4px color-mix(in srgb, currentcolor 15%, transparent),
-      0 0 0 0 color-mix(in srgb, currentcolor 45%, transparent);
+    transform: scale(1);
   }
   70% {
-    box-shadow:
-      0 0 0 4px color-mix(in srgb, currentcolor 15%, transparent),
-      0 0 0 8px color-mix(in srgb, currentcolor 0%, transparent);
+    transform: scale(3);
   }
   100% {
-    box-shadow:
-      0 0 0 4px color-mix(in srgb, currentcolor 15%, transparent),
-      0 0 0 0 color-mix(in srgb, currentcolor 0%, transparent);
+    transform: scale(3);
+  }
+}
+@keyframes status-beacon-fade {
+  0% {
+    opacity: 0.7;
+  }
+  40% {
+    opacity: 0.55;
+  }
+  70% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
   }
 }
 @utility animate-status-beacon {
-  animation: status-beacon 1.6s ease-out infinite;
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: currentcolor;
+    animation:
+      status-beacon 1.6s ease-out infinite,
+      status-beacon-fade 1.6s linear infinite;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .animate-status-beacon {
+  .animate-status-beacon::after {
     animation: none;
+    opacity: 0;
   }
 }
 
@@ -309,8 +353,7 @@
   }
 }
 @utility animate-spark-a {
-  transform-box: view-box;
-  transform-origin: 50px 50px;
+  transform-origin: 50% 50%;
   opacity: 0;
   animation: spark-a 4800ms cubic-bezier(0.35, 0, 0.25, 1) infinite;
 }
@@ -394,8 +437,7 @@
   }
 }
 @utility animate-spark-b {
-  transform-box: view-box;
-  transform-origin: 50px 50px;
+  transform-origin: 50% 50%;
   opacity: 0;
   animation: spark-b 4800ms cubic-bezier(0.35, 0, 0.25, 1) infinite;
 }
@@ -429,8 +471,7 @@
   }
 }
 @utility animate-spark-c {
-  transform-box: view-box;
-  transform-origin: 50px 50px;
+  transform-origin: 50% 50%;
   opacity: 0;
   animation: spark-c 4800ms cubic-bezier(0.35, 0, 0.25, 1) infinite;
 }
@@ -464,8 +505,7 @@
   }
 }
 @utility animate-spark-d {
-  transform-box: view-box;
-  transform-origin: 50px 50px;
+  transform-origin: 50% 50%;
   opacity: 0;
   animation: spark-d 4800ms cubic-bezier(0.35, 0, 0.25, 1) infinite;
 }
@@ -499,8 +539,7 @@
   }
 }
 @utility animate-spark-e {
-  transform-box: view-box;
-  transform-origin: 50px 50px;
+  transform-origin: 50% 50%;
   opacity: 0;
   animation: spark-e 4800ms cubic-bezier(0.35, 0, 0.25, 1) infinite;
 }
@@ -520,6 +559,54 @@
   }
 }
 
+/* 0335 D-013 · EP-15: every scroll box paints an opaque background so Chromium scrolls it as a
+   composited layer (a transparent scroller re-rasters its content every frame, and inside a
+   rounded clip it becomes a RepaintsOnScroll region). The colour is the nearest surface the box
+   sits on: each opaque surface class publishes itself as --scroll-surface. Look is unchanged. */
+:root {
+  --scroll-surface: var(--color-bg);
+}
+.bg-bg {
+  --scroll-surface: var(--color-bg);
+}
+.bg-bg2 {
+  --scroll-surface: var(--color-bg2);
+}
+.bg-panel,
+.bg-t1,
+.bg-surface-primary-elevated,
+.bg-toast-bg {
+  --scroll-surface: var(--color-panel);
+}
+.bg-sidebar,
+.bg-t2 {
+  --scroll-surface: var(--color-sidebar);
+}
+.bg-t3 {
+  --scroll-surface: var(--color-t3);
+}
+.bg-oc-surface {
+  --scroll-surface: var(--color-oc-surface);
+}
+.bg-oc-layer-1 {
+  --scroll-surface: var(--color-oc-layer-1);
+}
+.bg-oc-layer-2 {
+  --scroll-surface: var(--color-oc-layer-2);
+}
+.bg-oc-composer {
+  --scroll-surface: var(--color-oc-composer);
+}
+@utility scroll-surface {
+  background-color: var(--scroll-surface);
+}
+/* A translucent tint over the surface, flattened into one opaque background. */
+@utility scroll-surface-tint {
+  background:
+    linear-gradient(var(--color-fill-uncontained-hover), var(--color-fill-uncontained-hover))
+    var(--scroll-surface);
+}
+
 [data-selection-suppressed],
 [data-selection-suppressed] * {
   user-select: none !important;
@@ -528,4 +615,64 @@
 [data-history-highlight] {
   outline: 2px solid var(--color-rust);
   outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel-enter-forward {
+    animation: panel-from-right 200ms ease-out both;
+  }
+  .panel-enter-back {
+    animation: panel-from-left 200ms ease-out both;
+  }
+  .panel-exit-forward {
+    animation: panel-from-left 200ms ease-in reverse both;
+  }
+  .panel-exit-back {
+    animation: panel-from-right 200ms ease-in reverse both;
+  }
+}
+@keyframes panel-from-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes panel-from-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@utility animate-surface-in {
+  animation: surface-in 150ms ease-out both;
+}
+@keyframes surface-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-surface-entry] {
+    animation: surface-in 150ms ease-out both;
+  }
+  [data-surface-presence] {
+    transition: opacity 150ms ease-out;
+  }
+  [data-surface-presence='closing'] {
+    opacity: 0;
+    pointer-events: none;
+  }
+  @starting-style {
+    [data-surface-presence='open'] {
+      opacity: 0;
+    }
+  }
 }

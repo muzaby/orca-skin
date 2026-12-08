@@ -20,6 +20,8 @@ interface SessionsStoreState {
   recentIds: string[]
   // 값이 없으면 "아직 조회 안 함" — 로딩 판정이 이 한 축에서 나온다(별도 플래그 없음).
   projectSessionIds: Record<string, string[]>
+  // 0335 ΔV2 '모든 대화' membership — null 이면 아직 조회 안 함.
+  allIds: string[] | null
   loading: boolean
 }
 
@@ -30,6 +32,7 @@ export const useSessionsStore = create<SessionsStoreState>()(() => ({
   viewedSessionId: null,
   recentIds: [],
   projectSessionIds: {},
+  allIds: null,
   loading: true
 }))
 
@@ -120,6 +123,7 @@ export async function initSessions(): Promise<void> {
         }
       }
       for (const id of ids) retainedIds.add(id)
+      for (const id of state.allIds ?? []) if (merged[id]) retainedIds.add(id)
       const byId = mergeItems(merged, [], retainedIds)
       const recentIds = sameIds(state.recentIds, ids) ? state.recentIds : ids
       if (
@@ -164,6 +168,9 @@ async function remove(sessionId: string): Promise<boolean> {
       unseenAttention: new Map([...state.unseenAttention].filter(([id]) => id !== sessionId)),
       viewedSessionId: state.viewedSessionId === sessionId ? null : state.viewedSessionId,
       recentIds: state.recentIds.filter((candidate) => candidate !== sessionId),
+      allIds: state.allIds?.includes(sessionId)
+        ? state.allIds.filter((candidate) => candidate !== sessionId)
+        : state.allIds,
       projectSessionIds: touchedProject ? projectSessionIds : state.projectSessionIds
     }
   })
@@ -222,6 +229,30 @@ async function loadProject(projectId: string): Promise<void> {
         ? { projectSessionIds: { ...state.projectSessionIds, [projectId]: [] } }
         : state
     )
+    throw error
+  }
+}
+
+// 0335 ΔV2 '모든 대화' 조회 — 엔티티는 공용 풀에 병합하고 전체 순서만 따로 기록한다.
+// 요청 뒤 도착한 recent 는 이 응답보다 최신이라 그 ID 의 엔티티를 덮지 않는다.
+async function loadAll(): Promise<void> {
+  const requestedRecentRevision = recentRevision
+  try {
+    const items = withoutDeletedProjects(await sessionApi.listAll())
+    setState((state) => {
+      const ids = items.map((item) => item.id)
+      const protectedIds =
+        requestedRecentRevision === recentRevision ? new Set<string>() : new Set(state.recentIds)
+      const byId = mergeItems(
+        state.byId,
+        items.filter((item) => !protectedIds.has(item.id))
+      )
+      const allIds = sameIds(state.allIds ?? undefined, ids) ? state.allIds : ids
+      if (byId === state.byId && allIds === state.allIds) return state
+      return { byId, allIds }
+    })
+  } catch (error) {
+    setState((state) => (state.allIds == null ? { allIds: [] } : state))
     throw error
   }
 }
@@ -286,6 +317,7 @@ function setGeneratingSessions(ids: ReadonlySet<string>): void {
 export const sessionsActions = {
   refresh: initSessions,
   loadProject,
+  loadAll,
   detachProject,
   remove,
   rename,

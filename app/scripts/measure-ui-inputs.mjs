@@ -227,7 +227,7 @@ export function formatCell(result) {
 export const SOURCE_MODULES = {
   dataHost: 'src/shared/data-host.ts',
   patchLines: 'src/renderer/src/features/chat/lib/diffPatchLines.ts',
-  diffHunks: 'src/renderer/src/features/chat/lib/diffHunks.ts',
+  diffHunks: 'src/renderer/src/shared/compute/diffHunks.ts',
   decoration: 'src/renderer/src/features/chat/harnesses/common/composer/composerDecoration.ts',
   toolMeta: 'src/renderer/src/features/chat/lib/toolMeta.ts',
   inline: 'src/renderer/src/shared/compute/inline.ts',
@@ -242,7 +242,13 @@ export const SOURCE_MODULES = {
   openCodeBlocks: 'src/renderer/src/features/chat/harnesses/opencode/transcript/openCodeBlocks.ts',
   segmentCache: 'src/renderer/src/features/chat/lib/segmentCache.ts',
   transcriptIndex: 'src/renderer/src/features/chat/lib/transcriptIndex.ts',
-  markdownBlocks: 'src/renderer/src/features/chat/lib/markdownBlocks.ts'
+  markdownBlocks: 'src/renderer/src/shared/markdown/markdownBlocks.ts'
+}
+
+// 0324 이전 Git 트리에는 `shared/compute/{diffHunks,unifiedDiffLines}.ts` 가 없고 구 `chat/lib` 경로가 있다.
+const LEGACY_SOURCE_FALLBACKS = {
+  diffHunks: 'src/renderer/src/features/chat/lib/diffHunks.ts',
+  patch: 'src/renderer/src/features/chat/lib/unifiedDiffLines.ts'
 }
 
 // 0326 이전 Timeline과 패널이 사용하던 함수. 옛 트리를 측정할 때만 번들한다.
@@ -366,9 +372,12 @@ export async function loadTree(tree, selected) {
         : { ...SOURCE_MODULES, ...priorTranscriptModules })
     const entry = Object.entries(sources)
       .map(([name, file]) => {
-        const path = join(tree, file)
-        return existsSync(path)
-          ? `export * as ${name} from ${JSON.stringify(path)}`
+        let resolvedPath = join(tree, file)
+        if (!existsSync(resolvedPath) && LEGACY_SOURCE_FALLBACKS[name]) {
+          resolvedPath = join(tree, LEGACY_SOURCE_FALLBACKS[name])
+        }
+        return existsSync(resolvedPath)
+          ? `export * as ${name} from ${JSON.stringify(resolvedPath)}`
           : `export const ${name} = {}`
       })
       .join('\n')

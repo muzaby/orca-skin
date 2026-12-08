@@ -1,4 +1,5 @@
-import { memo, useEffect, useRef, useState, type TransitionEvent } from 'react'
+import { memo, useMemo, useEffect, useRef, useState, type TransitionEvent } from 'react'
+import { ShimmerText } from '../../../../../shared/ui/ShimmerText'
 import { Icon } from '../../../../../shared/ui/Icon'
 import { CopyIconButton } from '../../../../../shared/ui/CopyIconButton'
 import { useI18n, type MessageKey } from '../../../../../shared/i18n'
@@ -8,9 +9,10 @@ import {
   VERB_KEY_ABORTED,
   VERB_KEY_ACTIVE,
   toolDescription,
-  toolDiffStat,
+  toolDiffSources,
   toolVerbCategory
 } from '../../../lib/toolMeta'
+import { useDiffStat } from '../../../hooks/useDiffStat'
 import { isNonExecutionOutcome, toolRunOutcome, type ToolRunOutcome } from '../../../lib/parts'
 import { toolRendererRegistry } from './registry'
 import { copyText } from './toolCopyText'
@@ -75,6 +77,8 @@ export const ToolCard = memo(function ToolCard({
   partKey?: string
 }): React.JSX.Element {
   const { tr } = useI18n()
+  const sources = useMemo(() => toolDiffSources(call), [call])
+  const stat = useDiffStat(sources)
   const detailBody = presentation === 'detail-body'
   const resolvedBlockKey = blockKey ?? partKey ?? `tool:${call.toolUseId}`
   const [storedOpen, setStoredOpen] = useDisclosure(resolvedBlockKey, detailBody)
@@ -157,7 +161,6 @@ export const ToolCard = memo(function ToolCard({
   // 진행 시제(읽는 중…), 완료되면 완료 시제(읽음).
   const verb = tr(OUTCOME_VERB[outcome] ?? (done ? VERB_KEY[cat] : VERB_KEY_ACTIVE[cat]))
   const description = toolDescription(call, tr('chat.toolMeta.planDescription'))
-  const stat = toolDiffStat(call)
   return (
     <div
       ref={containerRef}
@@ -183,19 +186,14 @@ export const ToolCard = memo(function ToolCard({
           }}
           className="group/tool flex max-w-full cursor-pointer items-center gap-g2 self-start text-left text-body text-t6 outline-none hide-focus-ring ring-focus"
         >
-          <span
+          <ShimmerText
+            active={!neutral && !isError && !done}
             className={`shrink-0 ${
-              neutral
-                ? 'text-ink3'
-                : isError
-                  ? 'text-bad'
-                  : done
-                    ? 'group-hover/tool:text-t9'
-                    : 'epitaxy-text-shine'
+              neutral ? 'text-ink3' : isError ? 'text-bad' : done ? 'group-hover/tool:text-t9' : ''
             }`}
           >
             {verb}
-          </span>
+          </ShimmerText>
           {!done && <span className="sr-only">{tr('common.running')}</span>}
           <span className="min-w-0 truncate group-hover/tool:text-t9">{description}</span>
           {stat && (stat.added > 0 || stat.removed > 0) && (

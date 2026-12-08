@@ -53,7 +53,7 @@ export const SubAgentTaskDetail = memo(function SubAgentTaskDetail({
   const childHasText = childMessage?.parts.some((p) => p.type === 'text') ?? false
   const answerFallback = childHasText ? null : answerTextFromCall(selected.call)
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-[var(--chat-turn-gap)] overflow-auto px-p5 py-p4">
+    <div className="flex min-h-0 flex-1 flex-col gap-[var(--chat-turn-gap)] overflow-auto scroll-surface px-p5 py-p4">
       {prompt && (
         <div className="flex justify-end">
           <UserBubbleText

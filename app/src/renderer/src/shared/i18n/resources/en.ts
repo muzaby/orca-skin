@@ -101,6 +101,7 @@ export const en: typeof ko = {
     create: 'Create',
     count: '{{count}}',
     loading: 'Loading…',
+    retry: 'Try again',
     description: 'Description',
     noDescription: 'No description.',
     menu: 'Menu'
@@ -110,6 +111,7 @@ export const en: typeof ko = {
     preparingSr: 'Preparing the app',
     resumingLabel: 'Restoring connections',
     resumingSr: 'Restoring your connections',
+    updatingLabel: 'Updating',
     errorTitle: 'A problem occurred while preparing the app.',
     retry: 'Retry boot',
     bridgeMissingTitle: "Couldn't connect the app window.",
@@ -133,7 +135,9 @@ export const en: typeof ko = {
     plugins: '04 Plugins',
     pluginsBreadcrumb: 'Settings · Plugins',
     captures: '05 Capture History',
-    capturesBreadcrumb: 'Capture History'
+    capturesBreadcrumb: 'Capture History',
+    sessions: 'All conversations',
+    sessionsBreadcrumb: 'All conversations'
   },
   search: {
     locationMissing: 'The message could not be located. Select a search result to try again.',
@@ -172,7 +176,11 @@ export const en: typeof ko = {
     renameAria: 'Edit session title',
     empty: 'No saved conversations yet.',
     projectEmpty:
-      'No conversations in this project yet. Send your first message from the input above.'
+      'No conversations in this project yet. Send your first message from the input above.',
+    search: 'Search conversations',
+    searchPlaceholder: 'Search titles or messages…',
+    emptyPinned: 'No pinned conversations.',
+    noMatches: 'No results.'
   },
   window: {
     minimize: 'Minimize',
@@ -213,6 +221,7 @@ export const en: typeof ko = {
     },
     provider: {
       status: {
+        needsAuth: 'Sign-in needed',
         none: 'Not connected',
         valid: 'Connected',
         expired: 'Expired',
@@ -658,6 +667,7 @@ export const en: typeof ko = {
       openFailed: 'Could not open the file',
       attachFailed: 'Could not attach the file',
       sendFailed: 'Could not send the message',
+      historyLoadFailed: 'Could not load earlier messages.',
       sessionOpenFailed: 'Could not open the conversation',
       bootStepDegraded: 'Some app features could not be prepared',
       mcpServerSkipped: 'Could not prepare an MCP server',
@@ -703,15 +713,12 @@ export const en: typeof ko = {
       more: 'Show more'
     },
     nativeResources: {
-      claudeCloseTitle: 'Close Claude sessions',
-      claudeCloseBody_one:
-        '{{count}} Claude session is responding or running work. Applying this plugin change closes every running Claude session, and responses and background work in progress will stop.',
-      claudeCloseBody_other:
-        '{{count}} Claude sessions are responding or running work. Applying this plugin change closes every running Claude session, and responses and background work in progress will stop.',
-      claudeCloseConfirm: 'Change',
+      nextInput: 'Applies on the next input ({{count}} sessions)',
+      saveFailed: 'Could not save this choice',
+      readOnlyReason: 'This harness cannot change this item',
       retry: 'Retry',
       useMcp: 'Use the {{name}} MCP tools to ',
-      configured: 'Enabled in configuration',
+      configured: 'Configured · runtime unconfirmed',
       installed: 'Installed',
       error: 'Unable to refresh resources. Reopen the menu to try again.',
       connected: 'Connected',
@@ -900,12 +907,10 @@ export const en: typeof ko = {
     },
     transcript: {
       historyEnd: 'End of conversation',
-      historyStart: 'Start of conversation',
       historyPull: 'Loading previous messages',
-      historyBody: 'Load message',
+      historyBodyFailed: 'Could not load the message.',
       historyBodyLoading: 'Loading message…',
       historyRetry: 'Retry',
-      historyBefore: 'Show previous messages',
       historyAfter: 'Show next messages',
       historyRetryLatest: 'Retry opening latest',
       historyLatest: 'Back to latest',
@@ -1351,6 +1356,7 @@ export const en: typeof ko = {
       plugins: 'Plugins'
     },
     recents: 'Recents',
+    recentsMore: 'Show all',
     pinnedProjects: 'Projects',
     pinned: 'Pinned',
     resizeAria: 'Resize sidebar'
@@ -1366,7 +1372,7 @@ export const en: typeof ko = {
     search: 'Search',
     back: 'Back',
     forward: 'Forward',
-    update: 'Update',
+    update: 'UPDATE',
     version: 'Version',
     quit: 'Quit',
     versionModalAria: `${PRODUCT_DISPLAY_NAME} version`
@@ -1420,14 +1426,10 @@ export const en: typeof ko = {
         'Get notified when the agent completes a response. (Shown only while the app window is inactive)',
       notifyCompleteToggle: 'Response complete notification',
       updates: 'Updates',
-      updateAuto: 'Automatic check',
-      updateAutoDesc:
-        'Periodically check for new versions while the app is running. (The check on app start always runs)',
-      updateAutoToggle: 'Automatic update check',
-      updateInterval: 'Check interval',
-      updateIntervalDesc: 'Checks run at this interval, measured from when the app started.',
-      updateIntervalEvery_one: 'Every hour',
-      updateIntervalEvery_other: 'Every {{count}} hours'
+      autoUpdate: 'Automatic updates',
+      autoUpdateDesc:
+        'When on, a new version found at startup is downloaded and installed before the app opens, then the app restarts. When off, select UPDATE at the top to install it yourself. New versions are checked at startup and every {{hours}} hours.',
+      autoUpdateToggle: 'Automatic updates'
     },
     usage: {
       title: 'Usage summary',

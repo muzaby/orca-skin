@@ -55,7 +55,29 @@ vi.mock('../../features/chat', async () => {
     getActiveChatSession: store.getActiveChatSession,
     useChatSession: (select: (state: ChatState) => unknown) => select(store.getActiveChatSession()),
     useChatBusy: () => store.getActiveChatSession().inflight,
-    useChatRecentsEpoch: () => store.useChatStore.getState().recentsEpoch
+    useChatRecentsEpoch: () => store.useChatStore.getState().recentsEpoch,
+    // 0337 EP-6′ ⑩: the production hook itself — only zustand's React subscription is replaced
+    // below, so the hook's selector (`useChatStore(failedNewChatDraftKey)`) runs as shipped.
+    useFailedNewChatDraftKey: store.useFailedNewChatDraftKey
+  }
+})
+// React runtime boundary: a bound store hook reads the current state through its selector. The
+// store, its actions and selectors are the real modules.
+vi.mock('zustand', async (original) => {
+  const actual = await original<typeof import('zustand')>()
+  const bind = <T>(
+    init: import('zustand').StateCreator<T>
+  ): (<U>(select?: (state: T) => U) => U) & import('zustand').StoreApi<T> => {
+    const api = actual.createStore<T>()(init)
+    return Object.assign(
+      <U>(select: (state: T) => U = (state) => state as unknown as U): U => select(api.getState()),
+      api
+    )
+  }
+  return {
+    ...actual,
+    create: <T>(init?: import('zustand').StateCreator<T>) =>
+      init ? bind(init) : (later: import('zustand').StateCreator<T>) => bind(later)
   }
 })
 vi.mock('../../features/projects', async () => {
@@ -260,6 +282,30 @@ describe('useChatRouteSync — 프로젝트 진입과 대화 승격', () => {
     }
   )
 
+  // 0337 EP-5 ②: a draft whose first send failed (sendCount 1, no bubble) stays on `/new`
+  // while the route is unchanged, and a fresh entry into `/new` replaces it.
+  it('/new 실패한 첫 전송 초안은 머무는 동안 유지하고 /new 재진입 때 지운다', () => {
+    h.pathname = '/new'
+    render()
+    render()
+    const state = useChatStore.getState()
+    const entry = state.sessions[state.activeKey]
+    useChatStore.setState({
+      sessions: {
+        ...state.sessions,
+        [state.activeKey]: { ...entry, session: { ...entry.session, sendCount: 1 } }
+      }
+    })
+    render()
+    expect(getActiveChatSession().sendCount).toBe(1)
+    h.pathname = '/agent'
+    render()
+    h.pathname = '/new'
+    render()
+    expect(getActiveChatSession().sendCount).toBe(0)
+    expect(h.navigate).not.toHaveBeenCalled()
+  })
+
   it('/new 첫 전송도 draft를 보존한 채 확정 ID로 한 번 이동한다', () => {
     h.pathname = '/new'
     render()
@@ -356,4 +402,128 @@ it('returns to latest only on a new visit to the open search session, coalescing
   render()
   expect(leave).not.toHaveBeenCalled()
   expect(page).toHaveBeenCalledTimes(3)
+})
+
+// 0337 D-007 · AC13~AC17: a new-chat draft whose first send failed before a session gets its
+// own `/new/<draft key>` URL, re-sends with the same key, and becomes `/chat/<id>` on success.
+describe('useChatRouteSync — 세션 전 실패 초안의 전용 URL', () => {
+  const failure = (sessionId: string): void => {
+    ingestChatEvent({
+      type: 'error',
+      sessionId,
+      error: { category: 'stream_error', message: 'failed', retryable: false }
+    })
+  }
+  const failFirstSend = (): string => {
+    h.pathname = '/new'
+    render()
+    render()
+    expect(chatActions.send('첫 메시지')).toBe(true)
+    const key = useChatStore.getState().activeKey
+    expect(key.startsWith('draft:')).toBe(true)
+    render()
+    expect(h.navigate).not.toHaveBeenCalled()
+    failure(key)
+    render()
+    return key
+  }
+
+  it('AC13 실패하면 /new/<draft 키>로 바꾼다', () => {
+    const key = failFirstSend()
+    expect(h.navigate.mock.calls).toEqual([[`/new/${key}`, { replace: true }]])
+  })
+
+  it('AC14 /new/<draft 키> 진입은 그 초안을 활성화하고, 없는 키는 /new로 보낸다', () => {
+    const key = failFirstSend()
+    h.pathname = '/agent'
+    render()
+    chatActions.newChat()
+    h.pathname = `/new/${key}`
+    render()
+    expect(useChatStore.getState().activeKey).toBe(key)
+    // 0337 D-008 AC11′ — 다시 활성화된 실패 초안도 하네스·모드 잠금을 유지한다.
+    expect(getActiveChatSession().agentKindLocked).toBe(true)
+    h.navigate.mockClear()
+    h.pathname = '/new/draft:missing'
+    render()
+    expect(h.navigate.mock.calls).toEqual([['/new', { replace: true }]])
+  })
+
+  it('AC15·AC16 같은 키로 다시 보내고 성공하면 /chat/<세션 ID>로 바꾼다', () => {
+    const key = failFirstSend()
+    h.pathname = `/new/${key}`
+    render()
+    h.navigate.mockClear()
+    const send = (window as unknown as { oo: { chat: { send: ReturnType<typeof vi.fn> } } }).oo.chat
+      .send
+    send.mockClear()
+    expect(chatActions.send('다시 보냄')).toBe(true)
+    expect(send.mock.calls[0][0]).toMatchObject({ clientKey: key })
+    expect(useChatStore.getState().activeKey).toBe(key)
+    render()
+    ingestChatEvent({ type: 'session.updated', sessionId: 'new', patch: {} })
+    render()
+    expect(getActiveChatSession().sessionId).toBe('new')
+    expect(h.navigate.mock.calls).toEqual([['/chat/new', { replace: true }]])
+  })
+
+  const markEntry = (key: string, patch: Partial<ChatState>): void => {
+    const state = useChatStore.getState()
+    const entry = state.sessions[key]
+    useChatStore.setState({
+      sessions: { ...state.sessions, [key]: { ...entry, session: { ...entry.session, ...patch } } }
+    })
+  }
+
+  it.each([
+    ['세션이 생긴 키', { sessionId: 'born' }],
+    ['이어가기 초안 키', { forkFrom: 's' }]
+  ] as const)('EP-6 ⑥ %s로 /new/<키>에 들어오면 활성화하지 않고 /new로 보낸다', (_, patch) => {
+    const key = failFirstSend()
+    markEntry(key, patch)
+    h.pathname = '/agent'
+    render()
+    chatActions.newChat()
+    const fresh = useChatStore.getState().activeKey
+    h.navigate.mockClear()
+    h.pathname = `/new/${key}`
+    render()
+    expect(useChatStore.getState().activeKey).toBe(fresh)
+    expect(h.navigate.mock.calls).toEqual([['/new', { replace: true }]])
+  })
+
+  it('AC13 이어가기 초안이 세션 없이 실패하면 전용 URL로 바꾸지 않는다', () => {
+    h.pathname = '/new'
+    render()
+    render()
+    expect(chatActions.send('첫 메시지')).toBe(true)
+    const key = useChatStore.getState().activeKey
+    markEntry(key, { forkFrom: 's' })
+    render()
+    failure(key)
+    render()
+    expect(getActiveChatSession().sendCount).toBe(1)
+    expect(h.navigate).not.toHaveBeenCalled()
+  })
+
+  it('EP-6 ⑧ draft: 접두가 없는 키(/new/__new__)는 활성화하지 않고 /new로 보낸다 (0337 D-11)', () => {
+    h.pathname = '/new'
+    render()
+    const before = useChatStore.getState().activeKey
+    h.navigate.mockClear()
+    h.pathname = '/new/__new__'
+    render()
+    expect(useChatStore.getState().activeKey).toBe(before)
+    expect(h.navigate.mock.calls).toEqual([['/new', { replace: true }]])
+  })
+
+  it('AC17 /new/<draft 키>에서 /new로 가면 새 초안이 활성이다', () => {
+    const key = failFirstSend()
+    h.pathname = `/new/${key}`
+    render()
+    h.pathname = '/new'
+    render()
+    expect(useChatStore.getState().activeKey).not.toBe(key)
+    expect(getActiveChatSession().sendCount).toBe(0)
+  })
 })

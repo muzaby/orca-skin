@@ -39,7 +39,7 @@ export function ModelMenu({
     )
   }
   return (
-    <div role="none" className="flex max-h-[320px] w-[300px] flex-col overflow-auto">
+    <div role="none" className="flex max-h-[320px] w-[300px] flex-col overflow-auto scroll-surface">
       <MenuTitle>{tr('chat.composer.modelMenuTitle')}</MenuTitle>
       {visible.map((agent) => (
         <div key={agent.key} className="pt-1">

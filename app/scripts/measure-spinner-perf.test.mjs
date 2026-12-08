@@ -72,7 +72,9 @@ test('구 fixture 가 새 트랙을 갖지 않는다 — 두 조건이 섞이면
 
 test('원본 SVG 에서 신 마크업을 파생한다', () => {
   const svg = buildSpinnerMarkup(REFERENCE)
-  assert.ok(svg.startsWith('<svg width="14" height="14" viewBox="0 0 100 100"'))
+  // 0335 EP-4: one spinner box, one root <svg> per mark.
+  assert.ok(svg.startsWith('<span aria-hidden="true" data-spark-spinner=""'))
+  assert.equal((svg.match(/<svg width="14" height="14" viewBox="0 0 100 100"/g) ?? []).length, 5)
   assert.ok(svg.includes('fill="currentColor" stroke="currentColor"'), '색은 상속한다')
   assert.equal((svg.match(/animate-spark-[a-e]/g) ?? []).length, 5)
   // 내역 합 = 총계. 하나라도 어긋나면 원본과 다른 그림을 재고 있다.
@@ -92,7 +94,9 @@ test('세 조건 페이지가 각각 스피너 3개(또는 0개)를 담는다', 
   assert.deepEqual(Object.keys(pages).sort(), [...MODES].sort())
   assert.equal((pages.none.match(/<svg/g) ?? []).length, 0, 'none 은 스피너가 없다')
   assert.equal((pages.old.match(/<svg/g) ?? []).length, INSTANCES)
-  assert.equal((pages.new.match(/<svg/g) ?? []).length, INSTANCES)
+  // 0335 EP-4: the new spinner is one box with 5 root <svg> marks.
+  assert.equal((pages.new.match(/data-spark-spinner/g) ?? []).length, INSTANCES)
+  assert.equal((pages.new.match(/<svg/g) ?? []).length, INSTANCES * 5)
   // rAF 카운터가 빠지면 측정 유효성 전제를 잴 수 없다.
   for (const html of Object.values(pages)) assert.ok(html.includes('window.__frames'))
 })

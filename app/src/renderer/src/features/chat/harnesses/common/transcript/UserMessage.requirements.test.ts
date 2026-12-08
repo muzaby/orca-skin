@@ -75,4 +75,26 @@ describe('sent diff requirement attachments', () => {
     expect(html).toContain('ordinary')
     expect(html).not.toContain('data-sent-diff-requirement')
   })
+
+  it('AC3″ renders DeferredBody when a user message carries a deferred body ref', () => {
+    const html = renderToStaticMarkup(
+      createElement(UserMessage, {
+        message: {
+          id: 'm-deferred-user',
+          role: 'user',
+          createdAt: 1,
+          parts: [],
+          deferredBody: {
+            kind: 'parts',
+            session: 's1',
+            generation: 'g1',
+            message: 'm-deferred-user',
+            bytes: 128
+          }
+        }
+      })
+    )
+    expect(html).toContain('data-history-body="m-deferred-user"')
+    expect(html).toContain('data-icon="spinner"')
+  })
 })

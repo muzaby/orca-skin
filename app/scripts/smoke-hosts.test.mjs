@@ -102,7 +102,7 @@ describe('smoke-hosts 판정', () => {
   }
 
   it('진입점 인자 이름이 호스트 런타임과 같다', () => {
-    const source = readFileSync(new URL('../src/main/app/host-runtime.ts', import.meta.url), 'utf8')
+    const source = readFileSync(new URL('../src/node/app/host-runtime.ts', import.meta.url), 'utf8')
     assert.ok(source.includes(`HOST_ENVIRONMENT_ARG = '${HOST_ENVIRONMENT_ARG}'`))
   })
 })

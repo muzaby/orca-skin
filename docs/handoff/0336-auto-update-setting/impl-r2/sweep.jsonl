@@ -1,0 +1,2 @@
+{"id":"R2-B08h","file":"src/main/app/update-boot-gate.ts","old":"    if (this.gate !== 'installing') return\n    if (downloaded","new":"    if (downloaded","oracle":"./node_modules/.bin/vitest run src/main/app/update-boot-gate.test.ts","expect":"red"}
+{"id":"R2-B11b","file":"src/main/app/update-boot-gate.ts","old":"    } catch (error) {\n      result = { ok: false, reason: 'internal-error', message: String(error) }\n    }","new":"    } finally {\n    }","oracle":"./node_modules/.bin/vitest run src/main/app/update-boot-gate.test.ts","expect":"red"}

@@ -1,3 +1,5 @@
+import { catalogResourceKey } from '../../../../../../shared/native-resources'
+import { managedConnection } from '../../lib/connectionTone'
 import { useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../../../../shared/ui/Button'
@@ -14,10 +16,13 @@ import {
   type CatalogSelection
 } from '../../lib/catalogSelection'
 import { ExtensionDetailPane } from './ExtensionDetailPane'
+import { SidePaneHost } from '../../../../shared/ui/SidePaneHost'
 import { CustomizeTabs } from './CustomizeTabs'
 import { CustomizeList } from './CustomizeList'
 import { SkillDetail } from './SkillDetail'
+import { ExtensionChoice, ManagedChoice, type CatalogEntry } from './ExtensionChoice'
 import { McpDetail } from './McpDetail'
+import { NativeResourceDetail } from './NativeResourceDetail'
 import { ProviderDetail } from './ProviderDetail'
 import { SkillAddMenu } from './SkillAddMenu'
 import { SkillAuthorModal } from './SkillAuthorModal'
@@ -59,7 +64,41 @@ export function ExtensionsCatalogView(): React.JSX.Element {
     selection.tab === 'providers'
       ? providers.list.find((item) => item.id === selection.selectedId)
       : undefined
-  const detail = selectedSkill ?? selectedMcp ?? selectedProvider
+  const selectedNative = nativeMcp.list.find(
+    ({ backend, resource }) =>
+      !resource.managedSource &&
+      `native:${backend}:${resource.kind}:${resource.id}` === selection.selectedId
+  )
+  const renderChoice = (entry: CatalogEntry): React.JSX.Element => (
+    <ExtensionChoice
+      key={entry.backend}
+      entry={entry}
+      details
+      failedTarget={nativeMcp.failedWrites?.get(catalogResourceKey(entry.backend, entry.resource))}
+      onToggle={nativeMcp.toggle}
+    />
+  )
+  const managedEntries = (kind: 'builtin' | 'user', id: string): CatalogEntry[] =>
+    nativeMcp.list.filter(
+      ({ resource }) =>
+        resource.managedSource?.kind === kind && resource.managedSource.sourceId === id
+    )
+  // 관리 항목의 토글은 상세 머리 오른쪽에(0332 D-029 — 두 하네스면 로고로 구분), 다음 입력 적용·
+  // 제한 사유·재시도는 본문에 둔다(D-028).
+  const managedToggles = (kind: 'builtin' | 'user', id: string): React.JSX.Element | undefined => {
+    const entries = managedEntries(kind, id)
+    if (!entries.length) return undefined
+    return (
+      <ManagedChoice
+        entries={entries}
+        name={entries[0].resource.name}
+        onToggle={nativeMcp.toggle}
+      />
+    )
+  }
+  const managedChoices = (kind: 'builtin' | 'user', id: string): React.JSX.Element[] =>
+    managedEntries(kind, id).map(renderChoice)
+  const detail = selectedSkill ?? selectedMcp ?? selectedProvider ?? selectedNative
   const title = tr(
     selection.tab === 'skills'
       ? 'skills.rail.skills'
@@ -87,18 +126,102 @@ export function ExtensionsCatalogView(): React.JSX.Element {
     await remove()
     if (selectionEpoch.current === epoch) closeDetail()
   }
+  const pane =
+    detail && selection.selectedId ? (
+      <ExtensionDetailPane
+        key={`${selection.tab}:${selection.selectedId}`}
+        tab={selection.tab}
+        itemId={selection.selectedId}
+        title={title}
+        width={panelWidth}
+        expanded={expanded}
+        onWidthChange={setPanelWidth}
+        onExpandedChange={setExpanded}
+        onClose={closeDetail}
+      >
+        {selectedSkill ? (
+          <SkillDetail
+            skill={selectedSkill}
+            onToggle={() => {
+              if (!selectedSkill.canToggle) return
+              return skills.setEnabled({
+                name: selectedSkill.name,
+                sourceId: selectedSkill.sourceId,
+                enabled: !selectedSkill.enabled
+              })
+            }}
+            onTryInChat={() =>
+              navigate('/new', { state: { composerDraft: `/${selectedSkill.name} ` } })
+            }
+            onOpenDefault={() =>
+              void skills.open({ name: selectedSkill.name, sourceId: selectedSkill.sourceId })
+            }
+            onShowInFolder={() =>
+              void skills.showInFolder({
+                name: selectedSkill.name,
+                sourceId: selectedSkill.sourceId
+              })
+            }
+            onRemove={() =>
+              removeDetail(() =>
+                skills.remove({ name: selectedSkill.name, sourceId: selectedSkill.sourceId })
+              )
+            }
+          />
+        ) : selectedMcp ? (
+          <McpDetail
+            server={selectedMcp}
+            controls={managedToggles('user', selectedMcp.id)}
+            choices={managedChoices('user', selectedMcp.id)}
+            connection={managedConnection(
+              managedEntries('user', selectedMcp.id).map(({ resource }) => resource),
+              { needsAuth: !!selectedMcp.authEnvKey && !selectedMcp.hasAuth }
+            )}
+            onEdit={() => setMcpEditId(selectedMcp.id)}
+            onRemove={() => removeDetail(() => mcp.remove(selectedMcp.id))}
+          />
+        ) : selectedProvider ? (
+          <>
+            <ProviderDetail
+              // provider 를 갈아타면 방식 선택·입력값이 남지 않도록 리마운트한다.
+              key={selectedProvider.id}
+              provider={selectedProvider}
+              toggles={managedToggles('builtin', selectedProvider.id)}
+              choices={managedChoices('builtin', selectedProvider.id)}
+              step={providers.step}
+              onLogin={(authKind) => void providers.login(selectedProvider.id, authKind)}
+              onSubmit={(input) => void providers.submit(selectedProvider.id, input)}
+              onReauth={(authKind) => void providers.reauth(selectedProvider.id, authKind)}
+              onRevoke={() => void providers.revoke(selectedProvider.id)}
+              onConnect={() => void providers.connect(selectedProvider.id)}
+            />
+          </>
+        ) : selectedNative ? (
+          <NativeResourceDetail
+            entry={selectedNative}
+            failedTarget={nativeMcp.failedWrites?.get(
+              catalogResourceKey(selectedNative.backend, selectedNative.resource)
+            )}
+            onToggle={nativeMcp.toggle}
+            onOpen={() => void nativeMcp.open(selectedNative.backend, selectedNative.resource)}
+          />
+        ) : null}
+      </ExtensionDetailPane>
+    ) : null
   return (
-    <section
-      className="relative flex min-h-0 min-w-0 flex-1 pb-2 pr-2"
-      data-side-pane-host=""
-      data-context="extensions-catalog"
-      data-state={detail ? 'detail' : 'list'}
+    <SidePaneHost
+      markers={{ 'data-context': 'extensions-catalog', 'data-state': detail ? 'detail' : 'list' }}
+      paneKey={
+        detail && selection.selectedId ? `${selection.tab}:${selection.selectedId}` : undefined
+      }
+      paneWidth={panelWidth}
+      pane={pane}
     >
       <div
         ref={listRef}
         data-extensions-catalog-list=""
         inert={!!detail && expanded}
-        className="@container/catalog min-h-0 min-w-0 flex-1 overflow-y-auto"
+        className="@container/catalog min-h-0 min-w-0 flex-1 overflow-y-auto scroll-surface"
       >
         <div className={`mx-auto w-full max-w-[960px] pb-10 pt-10 ${detail ? 'px-4' : 'px-8'}`}>
           <h1 className="m-0 font-serif text-[30px] font-medium tracking-[-0.02em] text-ink">
@@ -136,7 +259,13 @@ export function ExtensionsCatalogView(): React.JSX.Element {
               </Button>
             )}
           </div>
-          <div role="tabpanel" id={`${id}-items`} aria-labelledby={`${id}-${selection.tab}`}>
+          <div
+            key={selection.tab}
+            role="tabpanel"
+            data-surface-entry=""
+            id={`${id}-items`}
+            aria-labelledby={`${id}-${selection.tab}`}
+          >
             {skills.loading ||
             mcp.loading ||
             providers.loading ||
@@ -152,9 +281,8 @@ export function ExtensionsCatalogView(): React.JSX.Element {
                 mcpServers={mcp.list}
                 providers={providers.list}
                 nativeMcp={nativeMcp.list}
-                nativeLocked={nativeMcp.locked}
                 suppressEmpty={selection.tab !== 'skills' && nativeMcp.failed}
-                onNativeMcp={(backend, resource) => void nativeMcp.open(backend, resource)}
+                failedWrites={nativeMcp.failedWrites}
                 onNativeToggle={nativeMcp.toggle}
                 onSkillToggle={(skill) =>
                   skills.setEnabled({
@@ -163,7 +291,6 @@ export function ExtensionsCatalogView(): React.JSX.Element {
                     enabled: !skill.enabled
                   })
                 }
-                onMcpToggle={(server) => mcp.toggle(server.id, !server.enabled)}
                 selectedId={selection.selectedId}
                 onSelect={(id, origin) => {
                   selectionEpoch.current += 1
@@ -177,69 +304,6 @@ export function ExtensionsCatalogView(): React.JSX.Element {
           </div>
         </div>
       </div>
-      {detail && selection.selectedId && (
-        <ExtensionDetailPane
-          key={`${selection.tab}:${selection.selectedId}`}
-          tab={selection.tab}
-          itemId={selection.selectedId}
-          title={title}
-          width={panelWidth}
-          expanded={expanded}
-          onWidthChange={setPanelWidth}
-          onExpandedChange={setExpanded}
-          onClose={closeDetail}
-        >
-          {selectedSkill ? (
-            <SkillDetail
-              skill={selectedSkill}
-              onToggle={() => {
-                if (!selectedSkill.canToggle) return
-                return skills.setEnabled({
-                  name: selectedSkill.name,
-                  sourceId: selectedSkill.sourceId,
-                  enabled: !selectedSkill.enabled
-                })
-              }}
-              onTryInChat={() =>
-                navigate('/new', { state: { composerDraft: `/${selectedSkill.name} ` } })
-              }
-              onOpenDefault={() =>
-                void skills.open({ name: selectedSkill.name, sourceId: selectedSkill.sourceId })
-              }
-              onShowInFolder={() =>
-                void skills.showInFolder({
-                  name: selectedSkill.name,
-                  sourceId: selectedSkill.sourceId
-                })
-              }
-              onRemove={() =>
-                removeDetail(() =>
-                  skills.remove({ name: selectedSkill.name, sourceId: selectedSkill.sourceId })
-                )
-              }
-            />
-          ) : selectedMcp ? (
-            <McpDetail
-              server={selectedMcp}
-              onToggle={() => void mcp.toggle(selectedMcp.id, !selectedMcp.enabled)}
-              onEdit={() => setMcpEditId(selectedMcp.id)}
-              onRemove={() => removeDetail(() => mcp.remove(selectedMcp.id))}
-            />
-          ) : selectedProvider ? (
-            <ProviderDetail
-              // provider 를 갈아타면 방식 선택·입력값이 남지 않도록 리마운트한다.
-              key={selectedProvider.id}
-              provider={selectedProvider}
-              step={providers.step}
-              onLogin={(authKind) => void providers.login(selectedProvider.id, authKind)}
-              onSubmit={(input) => void providers.submit(selectedProvider.id, input)}
-              onReauth={(authKind) => void providers.reauth(selectedProvider.id, authKind)}
-              onRevoke={() => void providers.revoke(selectedProvider.id)}
-              onConnect={() => void providers.connect(selectedProvider.id)}
-            />
-          ) : null}
-        </ExtensionDetailPane>
-      )}
       <SkillAddMenu
         open={menuOpen}
         anchorRef={addRef}
@@ -289,6 +353,6 @@ export function ExtensionsCatalogView(): React.JSX.Element {
           }}
         />
       )}
-    </section>
+    </SidePaneHost>
   )
 }

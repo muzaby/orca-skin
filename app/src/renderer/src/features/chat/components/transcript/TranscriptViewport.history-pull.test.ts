@@ -24,7 +24,7 @@ afterEach(() => {
 
 describe('common wheel listener for the three harnesses', () => {
   it.each([true, false])(
-    'reserves the browser default only for a consumed partial-history pull (partial=%s)',
+    'never cancels the browser default and requests at the edge (partial=%s) — 0335 EP-1·EP-2',
     (partial) => {
       vi.useFakeTimers()
       dom = installFakeDom({ innerWidth: 800, innerHeight: 600 })
@@ -78,11 +78,20 @@ describe('common wheel listener for the three harnesses', () => {
         })
       )
       expect(reveal).toHaveBeenCalledOnce()
+      const announce = reveal.mock.calls[0][4]
+      // A target starts at the old scrollTop. Only its positioned head can request a page.
+      scroller.dispatchEvent(new Event('scroll'))
+      expect(request).not.toHaveBeenCalled()
+      announce()
+      scroller.dispatchEvent(new Event('scroll'))
+      expect(request).toHaveBeenCalledTimes(partial ? 1 : 0)
+      request.mockClear()
       reveal.mockRestore()
       expect(Boolean(dom.query('[data-history-edge="after"]'))).toBe(partial)
       expect(Boolean(dom.query('[data-live-footer="active"]'))).toBe(!partial)
+      // 0335 EP-1 ①: passive in every history state.
       expect(register.mock.calls.find(([type]) => type === 'wheel')?.[2]).toEqual({
-        passive: !partial
+        passive: true
       })
       function wheel(deltaY: number, timeStamp: number, target?: Nested): boolean {
         const event = new Event('wheel', { cancelable: true })
@@ -94,9 +103,9 @@ describe('common wheel listener for the three harnesses', () => {
         scroller.dispatchEvent(event)
         return event.defaultPrevented
       }
-      expect(wheel(-5, 10)).toBe(partial)
+      expect(wheel(-5, 10)).toBe(false)
       scroller.scrollTop = 80
-      expect(wheel(-5, 45)).toBe(partial)
+      expect(wheel(-5, 45)).toBe(false)
       expect(wheel(-5, 255)).toBe(false)
       expect(wheel(10, 265)).toBe(false)
       expect(request.mock.calls.length).toBe(partial ? 1 : 0)
@@ -107,7 +116,7 @@ describe('common wheel listener for the three harnesses', () => {
         expect(wheel(-5, 510, nested)).toBe(false)
         expect(request).toHaveBeenCalledTimes(1)
         nested.scrollTop = 0
-        expect(wheel(-5, 810, nested)).toBe(true)
+        expect(wheel(-5, 810, nested)).toBe(false)
         expect(request).toHaveBeenCalledTimes(2)
         request.mockReturnValueOnce(false)
         expect(wheel(-5, 1110)).toBe(false)
@@ -125,4 +134,50 @@ describe('common wheel listener for the three harnesses', () => {
       }
     }
   )
+})
+
+describe('pull opening on an upward wheel at the top — 0335 EP-2 ① (verify 4 D-17)', () => {
+  it.each([
+    { name: 'loading · top · up', before: 'loading', top: 0, deltaY: -5, pull: true },
+    { name: 'loading · not top · up', before: 'loading', top: 40, deltaY: -5, pull: false },
+    { name: 'loading · top · down', before: 'loading', top: 0, deltaY: 5, pull: false },
+    { name: 'ready · top · up', before: 'ready', top: 0, deltaY: -5, pull: false }
+  ] as const)('$name → pull $pull, default never cancelled', ({ before, top, deltaY, pull }) => {
+    vi.useFakeTimers()
+    dom = installFakeDom({ innerWidth: 800, innerHeight: 600 })
+    vi.stubGlobal('Element', class {})
+    vi.stubGlobal('getComputedStyle', () => ({ overflowY: 'visible' }))
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+      setTimeout(() => callback(performance.now()), 16)
+    )
+    vi.stubGlobal('cancelAnimationFrame', clearTimeout)
+    const scroller = Object.assign(new EventTarget(), {
+      scrollTop: top,
+      clientHeight: 200,
+      scrollHeight: 600,
+      clientWidth: 400,
+      querySelectorAll: () => [],
+      getBoundingClientRect: () => ({ top: 0, height: 200, width: 400 })
+    })
+    const snapshot = createBlockList([{ key: 'a', partKeys: ['a:text'] }]).snapshot()
+    dom.render(
+      createElement(TranscriptViewport, {
+        snapshot,
+        sessionKey: 's',
+        scrollRef: { current: scroller as unknown as HTMLDivElement },
+        history: { before, after: 'end', request: vi.fn(() => true) },
+        renderBlock: () => null
+      })
+    )
+    const state = (): string | null | undefined =>
+      dom?.query('[data-history-edge="before"]')?.getAttribute('data-history-state')
+    expect(state()).toBe(before)
+    const event = Object.defineProperties(new Event('wheel', { cancelable: true }), {
+      deltaY: { value: deltaY },
+      timeStamp: { value: 10 }
+    })
+    dom.act(() => scroller.dispatchEvent(event))
+    expect(event.defaultPrevented).toBe(false)
+    expect(state()).toBe(pull ? 'pull' : before)
+  })
 })

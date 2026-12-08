@@ -37,7 +37,7 @@ export function MentionAutocomplete({
       itemCount={suggestions.length}
       ariaLabel={tr('chat.composer.mentionAutocompleteAria')}
     >
-      <div className="max-h-[280px] overflow-y-auto">
+      <div className="max-h-[280px] overflow-y-auto scroll-surface">
         {groups.map((group, groupIndex) => {
           const start = groups
             .slice(0, groupIndex)

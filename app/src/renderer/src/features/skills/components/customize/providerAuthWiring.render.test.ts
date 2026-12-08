@@ -47,6 +47,8 @@ function collect(tree: unknown, type: unknown): ReactElement<Props>[] {
     const element = node as ReactElement<Props>
     if (element.type === type) found.push(element)
     walk(element.props?.children)
+    walk(element.props?.pane)
+    walk(element.props?.control)
   }
   walk(tree)
   return found

@@ -75,10 +75,13 @@ import { ArtifactCards } from './ArtifactCards'
 import { Children, isValidElement, type ReactElement, type ReactNode } from 'react'
 import type { ArtifactRef } from '../../../../../../../shared/artifacts'
 import { useConfirmStore } from '../../../../../shared/ui/confirmDialogStore'
+import { panelActions, useRightPanelStore } from '../../../store/rightPanelStore'
 import { closeArtifactViewer, useArtifactViewerStore } from '../../../store/artifactViewerStore'
-import { AssistantTurn } from '../../claude/transcript/AssistantTurn'
-import { agentUiPolicy } from '../../../lib/agentPresentation'
-import type { Turn } from '../../../lib/turns'
+import {
+  createClaudeBlockModel,
+  type ClaudeArtifactsBlock
+} from '../../claude/transcript/claudeBlocks'
+import { newTranscriptChanges } from '../../../lib/transcript/changeLog'
 const ref = {
   publicationId: 'p',
   artifactFileId: 'f',
@@ -106,10 +109,11 @@ beforeEach(() => {
   h.sessionId = 's'
   vi.clearAllMocks()
   closeArtifactViewer()
+  useRightPanelStore.setState(useRightPanelStore.getInitialState())
 })
 afterEach(() => vi.unstubAllGlobals())
 
-it('saves exactly the latest cards projected by the real AssistantTurn (0249 AC16)', () => {
+it('saves exactly the latest cards projected by the real Claude block model (0249 AC16)', () => {
   const first: ArtifactRef = { ...ref, category: 'file' }
   const other: ArtifactRef = {
     ...first,
@@ -124,32 +128,28 @@ it('saves exactly the latest cards projected by the real AssistantTurn (0249 AC1
     publishedAt: 2
   }
   const published: ArtifactRef = { ...first, publicationId: 'published', category: 'artifact' }
-  const turn: Turn = {
-    role: 'assistant',
-    startIndex: 0,
-    messages: [
-      {
-        id: 'm-131',
-        role: 'assistant',
-        createdAt: 1,
-        parts: [first, other, latest, published].map((artifact) => ({ type: 'artifact', artifact }))
-      }
-    ]
-  }
-  // memo가 감싼 production 컴포넌트의 함수로 props를 투영하고 실제 카드 동작을 누른다.
-  const component = AssistantTurn as unknown as {
-    type: (props: {
-      turn: Turn
-      transcriptPolicy: ReturnType<typeof agentUiPolicy>['transcript']
-    }) => ReactElement<{ children: ReactNode[] }>
-  }
-  const assistant = component.type({ turn, transcriptPolicy: agentUiPolicy('work').transcript })
-  const element = assistant.props.children.find(
-    (child): child is ReactElement<Parameters<typeof ArtifactCards>[0]> =>
-      isValidElement(child) && child.type === ArtifactCards
+  const snapshot = createClaudeBlockModel({ mode: 'work', sessionKey: 's' }).advance(
+    {
+      messages: [
+        {
+          id: 'm-131',
+          role: 'assistant',
+          createdAt: 1,
+          parts: [first, other, latest, published].map((artifact) => ({
+            type: 'artifact',
+            artifact
+          }))
+        }
+      ],
+      transcriptChanges: newTranscriptChanges()
+    },
+    { hasSession: true }
   )
-  expect(element).toBeDefined()
-  const tree = render(element!.props.artifacts, 'transcript', element!.props) as ReactElement<{
+  const block = Array.from({ length: snapshot.count }, (_, i) => snapshot.blockAt(i)!).find(
+    (item): item is ClaudeArtifactsBlock => item.kind === 'artifacts'
+  )
+  expect(block).toBeDefined()
+  const tree = render(block!.artifacts, 'transcript') as ReactElement<{
     children: ReactNode[]
   }>
   const cards = tree.props.children[1] as ReactElement<Parameters<typeof ArtifactCard>[0]>[]
@@ -197,6 +197,7 @@ it.each(['transcript', 'list'] as const)(
         }
       }
     })
+    panelActions.switchSession({ key: 's', kind: 'code', backend: 'claude' }, false)
     const tree = render([ref], variant) as ReactElement<{ children: unknown[] }>
     const cards = tree.props.children[1] as ReactElement<Parameters<typeof ArtifactCard>[0]>[]
     h.stateIndex = h.refIndex = 0
@@ -223,6 +224,10 @@ it.each(['transcript', 'list'] as const)(
       loading: false,
       result: { state: 'ready', content: '# actual preview' }
     })
+    expect(useRightPanelStore.getState().stack).toMatchObject([
+      { kind: 'tile', id: 'plan' },
+      { kind: 'artifact', viewer: { artifact: ref }, origin }
+    ])
     expect(useArtifactViewerStore.getState().opening).toBeNull()
   }
 )

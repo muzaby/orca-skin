@@ -1,0 +1,23 @@
+## check-migrations-appendonly.mjs
+[migrations] sync ok: src/main/infra/db/migrations — 40 migrations
+[migrations] sync ok: src/main/features/plugins/mail/migrations — 2 migrations
+[migrations] no-copies ok: scanned 2559 source files, 3 list owners
+[migrations] append-only ok since v0.3.1
+exit 0
+## check-doc-inventory.mjs --check
+[doc-inventory] generated doc ok (9 items, 128 channels)
+[doc-inventory] prose ok: no inventory counts restated in current-state docs
+[doc-inventory] links ok: every relative markdown link resolves
+exit 0
+## check-product-naming.mjs
+[product-naming] OK — 2980파일 · 허용 7항목
+exit 0
+## check-test-budgets.mjs
+[test-budgets] 18 real-git suites ok · all budget sites scaled
+exit 0
+## check-ui-thread.mjs
+check-ui-thread: OK
+exit 0
+## check-compositor-rules.mjs
+[compositor-rules] OK — 발견 4 · 허용 4항목
+exit 0

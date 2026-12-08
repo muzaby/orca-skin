@@ -1,12 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AppMessagePart } from '../../../../../shared/ipc'
 import type { Message } from '../reducer/chatReducer'
-import { messageSegments } from './parts'
+import type { MessageSegment } from './parts'
 import { createSegmentCache, previousMessageEditOffset, rememberMessageEdit } from './segmentCache'
 
 function message(parts: AppMessagePart[]): Message {
   return { id: 'a:1', role: 'assistant', createdAt: 0, parts }
 }
+const coldSegments = (parts: AppMessagePart[]): MessageSegment[] =>
+  createSegmentCache().segmentsFor(message(parts))
 const text = (text: string): AppMessagePart => ({ type: 'text', text })
 const tool = (toolRunId: string): AppMessagePart => ({
   type: 'tool_call',
@@ -71,12 +73,12 @@ describe('incremental message segments', () => {
     const first = cache.segmentsFor(message(parts))
     const withResult = [...parts, outcome('a', 'read')]
     const second = cache.segmentsFor(message(withResult), parts.length)
-    expect(second).toEqual(messageSegments(withResult))
+    expect(second).toEqual(coldSegments(withResult))
     expect(second[1]).toBe(first[1])
     if (first[0].kind !== 'tools' || second[0].kind !== 'tools') throw new Error('expected tools')
     expect(second[0].calls[0]).not.toBe(first[0].calls[0])
     expect(second[0].calls[1]).toBe(first[0].calls[1])
-    expect(cache.segmentsFor(message(parts), parts.length)).toEqual(messageSegments(parts))
+    expect(cache.segmentsFor(message(parts), parts.length)).toEqual(coldSegments(parts))
     expect(second[0].calls[0].result?.output).toBe('read')
   })
 
@@ -87,7 +89,7 @@ describe('incremental message segments', () => {
     const second = [compact, text('one'), outcome('missing', 'updated'), tool('new'), text('two')]
     const before = cache.segmentsFor(message(first))
     const after = cache.segmentsFor(message(second), 2)
-    expect(after).toEqual(messageSegments(second))
+    expect(after).toEqual(coldSegments(second))
     expect(after[0]).toBe(before[0])
   })
 
@@ -112,21 +114,21 @@ describe('incremental message segments', () => {
     expect(r3[1]).not.toBe(r2[1])
     const m3Rewound = message([text('hello'), tool('t1'), text('world')])
     const r3Rewound = cache.segmentsFor(m3Rewound, 3)
-    expect(r3Rewound).toEqual(messageSegments(m3Rewound.parts))
+    expect(r3Rewound).toEqual(coldSegments(m3Rewound.parts))
 
     // s4: earlier part edit rebuilds from affected segment only
     const m4 = message([text('hello'), tool('t1'), text('edited')])
     const r4 = cache.segmentsFor(m4, 2)
     expect(r4[0]).toBe(r3Rewound[0])
     expect(r4[1]).toBe(r3Rewound[1])
-    expect(r4).toEqual(messageSegments(m4.parts))
+    expect(r4).toEqual(coldSegments(m4.parts))
 
     // s5: parented parts are skipped
     const withParented = message([
       text('root'),
       { type: 'text', text: 'child', parentToolRunId: 'p1' }
     ])
-    expect(cache.segmentsFor(withParented)).toEqual(messageSegments(withParented.parts))
+    expect(cache.segmentsFor(withParented)).toEqual(coldSegments(withParented.parts))
 
     // s6: different message ids do not collide in cache
     const otherMsg: Message = {
@@ -161,13 +163,13 @@ describe('incremental message segments', () => {
       const initial = cache.segmentsFor(message(parts))
       const updated = [...parts, { ...result, ...patch }]
       const after = cache.segmentsFor(message(updated), parts.length)
-      expect(after).toEqual(messageSegments(updated))
+      expect(after).toEqual(coldSegments(updated))
       expect(after[1]).toBe(initial[1])
       if (initial[0].kind !== 'tools' || after[0].kind !== 'tools') throw Error('missing calls')
       expect(after[0].calls[0]).toBe(initial[0].calls[0])
       expect(after[0].calls[1]).not.toBe(initial[0].calls[1])
       const fallback = cache.segmentsFor(message(parts), parts.length)
-      expect(fallback).toEqual(messageSegments(parts))
+      expect(fallback).toEqual(coldSegments(parts))
       expect(fallback[1]).toBe(initial[1])
     }
   )
@@ -219,10 +221,10 @@ describe('incremental message segments', () => {
     const first = message([text('first'), tool('t'), outcome('t', 'old')])
     cache.segmentsFor(first)
     const next = { ...first, id: 'other', parts: [text('second'), tool('t'), text('tail')] }
-    expect(cache.segmentsFor(next, 2)).toEqual(messageSegments(next.parts))
+    expect(cache.segmentsFor(next, 2)).toEqual(coldSegments(next.parts))
   })
 
-  it('property (2,000 seeded sequences): incremental segmentsFor always equals messageSegments', () => {
+  it('property (2,000 seeded sequences): incremental segmentsFor always equals coldSegments', () => {
     let seed = 0x51a7
     const next = (): number => {
       seed = (seed * 1664525 + 1013904223) >>> 0
@@ -252,7 +254,7 @@ describe('incremental message segments', () => {
           parts[idx] = text(`rep${step}`)
         }
         const m: Message = { id, role: 'assistant', createdAt: 0, parts }
-        expect(cache.segmentsFor(m, partsFrom)).toEqual(messageSegments(parts))
+        expect(cache.segmentsFor(m, partsFrom)).toEqual(coldSegments(parts))
       }
     }
   })
@@ -287,8 +289,8 @@ it('s2 preserves earlier tool and reasoning arrays when a matching tail grows', 
     const before = cache.segmentsFor(first)
     const next = message(parts)
     const after = cache.segmentsFor(next, 1)
-    expect(before).toEqual(messageSegments(first.parts))
-    expect(after).toEqual(messageSegments(next.parts))
+    expect(before).toEqual(coldSegments(first.parts))
+    expect(after).toEqual(coldSegments(next.parts))
     expect(before[0]).not.toBe(after[0])
   }
 })
@@ -302,7 +304,7 @@ it('s4/s6 edit hints apply only to the exact previous input', () => {
   expect(previousMessageEditOffset(next, valid)).toBe(2)
   expect(previousMessageEditOffset(next, stale)).toBeUndefined()
   cache.segmentsFor(stale)
-  expect(cache.segmentsFor(next)).toEqual(messageSegments(next.parts))
+  expect(cache.segmentsFor(next)).toEqual(coldSegments(next.parts))
 })
 
 it('s3/s8 tracks only surviving calls when external and local result sources change', () => {
@@ -351,7 +353,7 @@ it('s3/s8 clears detached external-only results and keeps local or still-attache
     cache.segmentsFor(middle, retained.length, external)
     const next = message([...retained, tool(id)])
     const result = cache.segmentsFor(next, retained.length, undefined)
-    expect(result).toEqual(messageSegments(next.parts))
+    expect(result).toEqual(coldSegments(next.parts))
   }
 })
 
@@ -376,7 +378,7 @@ it('s4 uses absolute positions across two edits to the same later segment', () =
   cache.segmentsFor(message([...prefix, text('old')]))
   for (const value of ['second', 'third']) {
     const next = message([...prefix, text(value)])
-    expect(cache.segmentsFor(next, prefix.length)).toEqual(messageSegments(next.parts))
+    expect(cache.segmentsFor(next, prefix.length)).toEqual(coldSegments(next.parts))
   }
 })
 
@@ -385,7 +387,7 @@ it('s8 rebuilds the changed tool at the first nonretained span when its result c
   const initial = message([tool('a'), outcome('a', 'old')])
   cache.segmentsFor(initial)
   const after = message([tool('b'), outcome('b', 'new')])
-  expect(cache.segmentsFor(after, 0)).toEqual(messageSegments(after.parts))
+  expect(cache.segmentsFor(after, 0)).toEqual(coldSegments(after.parts))
 })
 
 it('s8 releases an external-only result when its last call is detached', () => {
@@ -407,4 +409,17 @@ it('s8 releases an external-only result when its last call is detached', () => {
   expect(resultMaps).toHaveLength(1)
   cache.segmentsFor(message([]), 0, external)
   expect(resultMaps[0].has(id)).toBe(false)
+})
+
+it('D-003 incremental equals coldSegments through 200 mixed whitespace edits', () => {
+  let seed = 123
+  const next = (n: number): number => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) % n
+  const cache = createSegmentCache()
+  let parts: AppMessagePart[] = []
+  for (let i = 0; i < 200; i++) {
+    const from = next(4) ? parts.length : next(parts.length + 1)
+    const candidates = [tool('t' + i), text(' '), text('hello'), text('\n\n'), text('world')]
+    parts = [...parts.slice(0, from), candidates[next(candidates.length)]]
+    expect(cache.segmentsFor(message(parts), from)).toEqual(coldSegments(parts))
+  }
 })

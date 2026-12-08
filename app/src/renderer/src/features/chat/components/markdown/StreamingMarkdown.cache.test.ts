@@ -1,14 +1,14 @@
 import { createElement } from 'react'
 import { expect, it, vi } from 'vitest'
 import { installFakeDom } from '../../../../shared/ui/renderHarness.testfixture'
-import { advanceStableBlocks } from '../../lib/markdownBlocks'
+import { advanceStableBlocks } from '../../../../shared/markdown/markdownBlocks'
 import { StreamingMarkdown } from './StreamingMarkdown'
 
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
   ...(await import('../../../../shared/ui/renderHarness.testfixture')).fakeHooks
 }))
-vi.mock('../../lib/markdownBlocks', { spy: true })
+vi.mock('../../../../shared/markdown/markdownBlocks', { spy: true })
 vi.mock('../../../../shared/ui/markdown/CodeBlock', () => ({
   CodeBlock: ({ code }: { code: string }) => createElement('code', { 'data-fence': 'true' }, code)
 }))

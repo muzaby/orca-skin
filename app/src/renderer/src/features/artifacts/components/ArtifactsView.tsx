@@ -7,6 +7,7 @@ import { CatalogTabs } from '../../../shared/ui/CatalogTabs'
 import { CatalogSearch } from '../../../shared/ui/CatalogSearch'
 import { useCatalogSearch } from '../../../shared/hooks/useCatalogSearch'
 import { ResizableSidePane } from '../../../shared/ui/ResizableSidePane'
+import { SidePaneHost } from '../../../shared/ui/SidePaneHost'
 import { openConfirmDialog } from '../../../shared/ui/confirmDialogStore'
 import {
   filterArtifactCatalog,
@@ -92,16 +93,32 @@ export function ArtifactsView({
     />
   )
   return (
-    <section
-      data-artifact-catalog=""
-      data-side-pane-host=""
-      className="relative flex min-h-0 min-w-0 flex-1 pb-2 pr-2"
+    <SidePaneHost
+      markers={{ 'data-artifact-catalog': '' }}
+      paneKey={viewerKey}
+      paneWidth={viewerWidth}
+      pane={
+        viewer ? (
+          <ResizableSidePane
+            expanded={viewerExpanded}
+            lifecycleKey={viewerKey}
+            width={viewerWidth}
+            onWidthChange={onViewerWidthChange}
+            label={tr('chat.rightpanel.panelResizeAria')}
+            className="pt-2"
+          >
+            <div data-artifact-catalog-viewer="" className="flex min-h-0 flex-1 flex-col">
+              {viewer}
+            </div>
+          </ResizableSidePane>
+        ) : null
+      }
     >
       <div
         ref={setScroller}
         inert={viewerExpanded}
         data-artifact-catalog-list=""
-        className="@container/catalog min-h-0 min-w-0 flex-1 overflow-y-auto"
+        className="@container/catalog min-h-0 min-w-0 flex-1 overflow-y-auto scroll-surface"
       >
         <div className={`mx-auto w-full max-w-[960px] pb-10 pt-10 ${viewer ? 'px-4' : 'px-8'}`}>
           <h1 className="m-0 font-serif text-[30px] font-medium tracking-[-0.02em] text-ink">
@@ -153,7 +170,9 @@ export function ArtifactsView({
             </div>
           )}
           <div
+            key={tab}
             role="tabpanel"
+            data-surface-entry=""
             id={`${id}-items`}
             aria-labelledby={`${id}-${tab}`}
             aria-busy={loading}
@@ -191,21 +210,7 @@ export function ArtifactsView({
           </div>
         </div>
       </div>
-      {viewer && (
-        <ResizableSidePane
-          expanded={viewerExpanded}
-          lifecycleKey={viewerKey}
-          width={viewerWidth}
-          onWidthChange={onViewerWidthChange}
-          label={tr('chat.rightpanel.panelResizeAria')}
-          className="pt-2"
-        >
-          <div data-artifact-catalog-viewer="" className="flex min-h-0 flex-1 flex-col">
-            {viewer}
-          </div>
-        </ResizableSidePane>
-      )}
-    </section>
+    </SidePaneHost>
   )
 }
 

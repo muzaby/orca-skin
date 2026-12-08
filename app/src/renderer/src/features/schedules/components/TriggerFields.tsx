@@ -47,7 +47,10 @@ function ChoiceChip<T>({
     <span data-schedule-choice={marker} className="inline-flex">
       <MenuChip title={title} label={labelOf(value)}>
         {(close) => (
-          <div role="none" className="flex max-h-[260px] min-w-[132px] flex-col overflow-y-auto">
+          <div
+            role="none"
+            className="flex max-h-[260px] min-w-[132px] flex-col overflow-y-auto scroll-surface"
+          >
             {options.map((option) => {
               const active = keyOf(option) === keyOf(value)
               return (

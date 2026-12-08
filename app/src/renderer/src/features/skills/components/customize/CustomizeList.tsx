@@ -1,3 +1,4 @@
+import { catalogResourceKey } from '../../../../../../shared/native-resources'
 import type { McpServer, ProviderInfo, SkillInfo } from '../../../../../../shared/ipc'
 import { useI18n } from '../../../../shared/i18n'
 import { CatalogListRow } from '../../../../shared/ui/CatalogListRow'
@@ -14,11 +15,11 @@ import {
   harnessSourceTitle,
   isNativePluginSkillSource,
   skillSourceAllowed
-} from '../../../../../../shared/extension-sources'
+} from '../../../../shared/extension-sources'
 import { SourceHeading } from './SourceHeading'
 import type { NativeResource } from '../../../../../../shared/native-resources'
 import type { Backend } from '../../../../../../shared/ipc'
-import { CatalogToggle } from './CatalogToggle'
+import { ExtensionChoice, ManagedChoice, type CatalogEntry } from './ExtensionChoice'
 
 export function CustomizeList({
   tab,
@@ -28,11 +29,10 @@ export function CustomizeList({
   providers,
   selectedId,
   nativeMcp = [],
-  nativeLocked,
-  onNativeMcp,
+  failedWrites,
   onNativeToggle,
   onSkillToggle,
-  onMcpToggle,
+
   suppressEmpty = false,
   onSelect
 }: {
@@ -43,12 +43,13 @@ export function CustomizeList({
   providers: ProviderInfo[]
   selectedId?: string | null
   nativeMcp?: { backend: Backend; resource: NativeResource }[]
-  /** Harnesses whose native toggle is in flight. */
-  nativeLocked?: ReadonlySet<Backend>
-  onNativeMcp?: (backend: Backend, resource: NativeResource) => void
-  onNativeToggle?: (backend: Backend, resource: NativeResource) => void | Promise<void>
+  failedWrites?: ReadonlyMap<string, boolean>
+  onNativeToggle?: (
+    backend: Backend,
+    resource: NativeResource,
+    desired?: boolean
+  ) => void | Promise<void>
   onSkillToggle?: (skill: SkillInfo) => void | Promise<void>
-  onMcpToggle?: (server: McpServer) => void | Promise<void>
   suppressEmpty?: boolean
   onSelect: (id: string, origin: HTMLButtonElement) => void
 }): React.JSX.Element {
@@ -67,7 +68,9 @@ export function CustomizeList({
   const nativeRows = nativeMcp
     .filter(
       ({ resource }) =>
-        tab !== 'skills' && resource.kind === (tab === 'providers' ? 'plugin' : 'mcp')
+        !resource.managedSource &&
+        tab !== 'skills' &&
+        resource.kind === (tab === 'providers' ? 'plugin' : 'mcp')
     )
     .sort((a, b) => Number(a.backend === 'opencode') - Number(b.backend === 'opencode'))
   const emptyKey =
@@ -97,6 +100,25 @@ export function CustomizeList({
       />
     )
 
+  const choice = (entry: CatalogEntry): React.JSX.Element => (
+    <ExtensionChoice
+      key={`${entry.backend}:${entry.resource.kind}:${entry.resource.id}`}
+      entry={entry}
+      failedTarget={failedWrites?.get(catalogResourceKey(entry.backend, entry.resource))}
+      onToggle={onNativeToggle}
+    />
+  )
+  // Orcinus orca가 관리하는 MCP는 하네스 항목이 여럿이어도 토글 1개로 전역 관리한다(0332 D-034).
+  const managed = (kind: 'builtin' | 'user', id: string): React.JSX.Element | null => {
+    const entries = nativeMcp.filter(
+      ({ resource }) =>
+        resource.managedSource?.kind === kind && resource.managedSource.sourceId === id
+    )
+    if (!entries.length) return null
+    return (
+      <ManagedChoice entries={entries} name={entries[0].resource.name} onToggle={onNativeToggle} />
+    )
+  }
   const nativeList = nativeRows.map(({ backend, resource }, index) => (
     <Fragment key={`${backend}:${resource.id}`}>
       {nativeRows[index - 1]?.backend !== backend && (
@@ -108,12 +130,17 @@ export function CustomizeList({
       )}
       <CatalogListRow
         data-extensions-row={`${backend}:${resource.id}`}
+        selected={selectedId === `native:${backend}:${resource.kind}:${resource.id}`}
         openProps={{
-          disabled: resource.canOpen === false,
-          onClick: () => onNativeMcp?.(backend, resource)
+          onClick: (event) =>
+            onSelect(`native:${backend}:${resource.kind}:${resource.id}`, event.currentTarget)
         }}
         icon={
-          <Icon name={resource.kind === 'mcp' ? 'mcp' : 'doc'} size={20} className="text-ink3" />
+          <Icon
+            name={resource.kind === 'mcp' ? 'mcp' : 'electricalServices'}
+            size={20}
+            className="text-ink3"
+          />
         }
         title={
           <span
@@ -123,20 +150,7 @@ export function CustomizeList({
             {resource.name}
           </span>
         }
-        trailing={
-          <span className="text-caption text-ink3">
-            {tr(`chat.nativeResources.${resource.status}`)}
-          </span>
-        }
-        actions={
-          <CatalogToggle
-            name={resource.name}
-            enabled={resource.enabled}
-            canToggle={resource.canToggle}
-            locked={nativeLocked?.has(backend) ?? false}
-            onToggle={() => onNativeToggle?.(backend, resource)}
-          />
-        }
+        actions={choice({ backend, resource })}
       />
     </Fragment>
   ))
@@ -164,17 +178,7 @@ export function CustomizeList({
               detail={
                 <span className="truncate text-caption uppercase text-ink3">{meta.transport}</span>
               }
-              trailing={
-                <span className="shrink-0 text-caption text-ink3">{tr(meta.statusKey)}</span>
-              }
-              actions={
-                <CatalogToggle
-                  name={server.name}
-                  enabled={server.enabled}
-                  canToggle
-                  onToggle={() => onMcpToggle?.(server)}
-                />
-              }
+              actions={managed('user', server.id)}
             />
           )
         })}
@@ -206,9 +210,7 @@ export function CustomizeList({
                   {detail}
                 </span>
               }
-              trailing={
-                <span className="shrink-0 text-caption text-ink3">{tr(meta.statusKey)}</span>
-              }
+              actions={managed('builtin', provider.id)}
             />
           )
         })}

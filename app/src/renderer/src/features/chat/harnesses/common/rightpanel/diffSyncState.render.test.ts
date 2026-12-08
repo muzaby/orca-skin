@@ -17,7 +17,7 @@ const patch: GitDiffPatch = {
   base: { kind: 'worktree-base', oid: 'base-oid', ref: 'main' },
   files: [
     {
-      path: 'app/src/main/infra/db/queries.ts',
+      path: 'app/src/data/infra/db/queries.ts',
       status: 'modified',
       added: 21,
       removed: 6,
@@ -117,12 +117,12 @@ describe('파일은 기본 접힘이고 헤더에서 펼친다 (AT-66 · ΔV7 D-
 
     expect(html).not.toContain('const alpha = 1')
     expect(html).not.toContain('대량 diff의 경우 파일이 축소되어 있습니다')
-    expect(html).toContain('data-diff-file="app/src/main/infra/db/queries.ts"')
+    expect(html).toContain('data-diff-file="app/src/data/infra/db/queries.ts"')
     expect(html).toContain('aria-expanded="false"')
   })
 
   it('펼친 집합에 넣은 파일만 본문을 낸다', () => {
-    const html = render({ expandedFiles: new Set(['app/src/main/infra/db/queries.ts']) })
+    const html = render({ expandedFiles: new Set(['app/src/data/infra/db/queries.ts']) })
 
     expect(html).toContain('const alpha = 1')
     expect(html).toContain('aria-expanded="true"')
@@ -135,10 +135,10 @@ describe('파일 헤더가 한 줄이다 (AT-68 · D-108)', () => {
 
     // 이름과 부모 경로가 **형제**다 — 두 줄 배치면 이름 쪽이 블록으로 감싸여 있었다.
     expect(html).toContain('queries.ts')
-    expect(html).toContain('app/src/main/infra/db')
+    expect(html).toContain('app/src/data/infra/db')
     expect(html).toContain('+21')
     expect(html).toContain('−6')
-    expect(html).toContain('data-diff-file-open="app/src/main/infra/db/queries.ts"')
+    expect(html).toContain('data-diff-file-open="app/src/data/infra/db/queries.ts"')
   })
 
   it('열기 버튼과 접기 버튼이 형제다 — 버튼 안에 버튼을 넣지 않는다', () => {

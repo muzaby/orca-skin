@@ -5,7 +5,7 @@ import { ChatTitleBar } from './ChatTitleBar'
 import { LineageBanner } from './transcript/LineageBanner'
 import { TranscriptView } from './transcript/TranscriptView'
 import { Composer } from './Composer'
-import { RightPanel } from './rightpanel/RightPanel'
+import { RightPanelFrame } from './rightpanel/RightPanelFrame'
 import { HarnessScrollController, type ScrollControls } from './transcript/HarnessScrollController'
 import {
   chatActions,
@@ -84,14 +84,16 @@ export function ChatTile({
   )
   const onScrollControls = useCallback(
     (controls: ScrollControls): void => {
-      setScrollControls({ ...controls, key: activeKey })
+      // Hidden jump controls carry no user action. Preserve null across session
+      // switches so a layout effect doesn't rerender the newly mounted transcript.
+      setScrollControls(controls.showJump ? { ...controls, key: activeKey } : null)
     },
     [activeKey]
   )
   const [panelExpansion, setPanelExpansion] = useState<{ key: string; expanded: boolean } | null>(
     null
   )
-  // 같은 세션 키 동안 같은 참조 — TranscriptView·Exchange 얕은 비교가 맞고, 키가 바뀌면 새 함수가
+  // 같은 세션 키 동안 같은 참조 — TranscriptView 얕은 비교가 맞고, 키가 바뀌면 새 함수가
   // 새 세션의 초안으로 복원한다(0325 D-017 · EP-3b ①).
   const restoreSteerDraft = useCallback(
     (text: string): void => chatActions.restoreComposerDraft(activeKey, text),
@@ -103,7 +105,12 @@ export function ChatTile({
   const panelExpanded = panelExpansion?.key === activeKey && panelExpansion.expanded
   const storeRestore =
     draftRestore && draftRestore.key === activeKey
-      ? { id: draftRestore.seq, text: draftRestore.text, mode: draftRestore.mode }
+      ? {
+          id: draftRestore.seq,
+          text: draftRestore.text,
+          mode: draftRestore.mode,
+          attachments: draftRestore.attachments
+        }
       : undefined
 
   return (
@@ -185,7 +192,7 @@ export function ChatTile({
           )}
         </div>
 
-        <RightPanel
+        <RightPanelFrame
           projectName={projectName}
           projectPath={projectPath}
           onExpandedChange={onPanelExpandedChange}

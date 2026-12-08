@@ -51,8 +51,9 @@ describe('providerRows (AC5)', () => {
   })
 
   it('행 메타는 상태 키와 활성 방식 라벨을 준다', () => {
+    // 0332 D-035: an auth-required service without a grant reads '인증 필요'.
     expect(providerRowMeta(provider())).toEqual({
-      statusKey: 'skills.provider.status.none',
+      statusKey: 'skills.provider.status.needsAuth',
       activeLabel: null,
       kindKey: 'skills.provider.kind.llm',
       showsAuthMethod: true
@@ -115,5 +116,24 @@ describe('host connection rows (0291)', () => {
     expect(providerRowMeta(plain).statusKey).toBe('skills.provider.status.loginFree')
     expect(providerTone(plain)).toBe('green')
     expect(providerTone(provider({ status: 'expired' }))).toBe('amber')
+  })
+})
+
+// 0332 AC33 · D-035: yellow = needs sign-in; login-free without a host connection is green.
+describe('providerTone (0332 D-035)', () => {
+  it.each([
+    [{ status: 'none' as const }, 'amber'],
+    [{ status: 'valid' as const }, 'green'],
+    [{ authScheme: 'login-free' as const, status: 'none' as const }, 'green'],
+    [
+      {
+        authScheme: 'login-free' as const,
+        status: 'none' as const,
+        connection: { state: 'idle' as const, message: null }
+      },
+      'slate'
+    ]
+  ])('%j → %s', (over, tone) => {
+    expect(providerTone(provider(over))).toBe(tone)
   })
 })

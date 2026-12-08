@@ -2,7 +2,6 @@ import {
   createDiffRequirementItem,
   diffRequirementMatchesLine
 } from '../harnesses/common/rightpanel/diffRequirements'
-import { diffTokensRequest } from './diffSyntax'
 import { describe, expect, it } from 'vitest'
 import { buildCodeIndex, codeWindow } from '../../../shared/compute/codeView'
 import { hunksToDiffLines } from '../../../shared/compute/diffModel'
@@ -13,7 +12,7 @@ import {
   diffViewLocate,
   diffViewRows
 } from '../../../shared/compute/diffView'
-import { markdownDocumentBlocks } from './markdownDocumentBlocks'
+import { markdownDocumentBlocks } from '../../../shared/markdown/markdownDocumentBlocks'
 
 describe('visible document windows', () => {
   it('preserves trailing empty lines, CRLF offsets and tab width', () => {
@@ -22,8 +21,7 @@ describe('visible document windows', () => {
       lines: ['\t한', ''],
       lineCount: 3,
       widthColumns: 10,
-      textChars: 3,
-      charsBefore: 1
+      textChars: 3
     })
     expect(codeWindow(source, 300, 400).lines).toEqual([])
   })
@@ -235,10 +233,17 @@ it('ri1–ri4/lc1/ax1–ax3 compare indexed positions and both token axes with t
     )
     expect(diffViewLocate(model, options, anchors)).toEqual({ lineIndex, rowIndex })
   }
-  const legacy = diffTokensRequest(lines, 'a.ts', 'github-light')!
+  const expectedOld = lines
+    .filter((line) => line.type !== 'added')
+    .map((line) => line.text)
+    .join('\n')
+  const expectedNew = lines
+    .filter((line) => line.type !== 'removed')
+    .map((line) => line.text)
+    .join('\n')
   for (const [axis, text] of [
-    [model.oldAxis, legacy.oldText],
-    [model.newAxis, legacy.newText]
+    [model.oldAxis, expectedOld],
+    [model.newAxis, expectedNew]
   ] as const) {
     const mapped: string[] = []
     lines.forEach((line, i) => {

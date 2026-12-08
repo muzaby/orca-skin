@@ -21,7 +21,7 @@ src/renderer/
     │
     ├── app/                         ✅ 셸 — 고정 골격. cross-feature wiring 권한.
     │   ├── AppLayout.tsx            # Header + Sidebar (슬롯) + main + OverlayLayer 조립. 본체는 wiring hook 호출 + JSX 만
-    │   ├── Header.tsx               # `app-frame-header` — 브랜드 + breadcrumb + WinControls + drag 2-layer + 조건부 업데이트 버튼/파란 뱃지(0085/0086) + 햄버거 메뉴(버전 → HeaderVersionModal, 0083)
+    │   ├── Header.tsx               # `app-frame-header` — 브랜드 + breadcrumb + WinControls + drag 2-layer + 조건부 업데이트 글자 진입점 `UpdateHeaderEntry`(0085/0086 · 0336) + 햄버거 메뉴(버전 → HeaderVersionModal, 0083)
     │   ├── Sidebar.tsx              # `app-frame-sidebar` — NAV(새 대화·프로젝트·예약됨·아티팩트·엔진&모델·플러그인) + collapsible/resizable + 슬롯 (pinned/projects/sessions/footer). React.memo + 도메인 특정 설정값 (SIDEBAR_MIN/MAX/DEFAULT_WIDTH) 유지
     │   ├── SidebarUserButton.tsx    # 사이드바 하단 사용자 버튼 (언어 플라이아웃 포함)
     │   ├── OverlayLayer.tsx         # `#app-frame-overlay` + `#app-frame-modal` + `#app-frame-debug` 3슬롯 통합 — SearchModal·ConfirmDialogHost·UpdateDialog(0085)·(dev) DebugPanel+UpdateDebugSection 호스트
@@ -82,7 +82,7 @@ src/renderer/
     │   ├── theme/                   # TweakProvider(인스턴스별 설정 store·DOM 효과), useTweakContext(필수 selector)
     │   ├── hooks/                   # useSkills (oo:skills:list), useAgents (engine/provider 목록), useDragResize (1D 드래그→숫자 일반 메커니즘)
     │   ├── stores/                  # agentStore (engine/provider 공유 store — 카드·Composer/ModelMenu 싱크)
-    │   ├── api/transport/           # renderer 전송층 — preload 다리 위에 `window.oo` 설치(install) · 채널 소유에 따른 전송 선택(oo) · 호스트 포트 클라이언트 · 세션 조각 조립 (0324 D-058)
+    │   ├── api/transport/           # renderer 전송층 — preload 다리 위에 `window.oo` 설치(install) · 채널 소유에 따른 전송 선택(oo) · 호스트 포트 클라이언트 · 세션 이력 페이지·갱신 클라이언트 (0324 D-058)
     │   ├── api/ipc.ts               # `window.oo.*` 타입드 래퍼 — chatApi/backendApi/installApi/settingsApi/skillApi/fileApi/sessionApi/projectApi/windowApi/costApi/updateApi/debugApi(dev 전용)
     │   ├── config/theme.ts          # ThemeId 타입 + TRANSCRIPT_TEXT_SCALE·TRANSCRIPT_WIDTH_PX
     │   ├── logging.ts               # renderer 로그를 oo:log:emit 으로 중계 (0123/0124)

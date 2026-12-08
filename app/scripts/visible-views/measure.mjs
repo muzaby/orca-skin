@@ -8,9 +8,9 @@ export const visibleModules = Object.fromEntries(
     worker: 'shared/compute/worker/state.ts',
     handler: 'shared/compute/worker/handler.ts',
     markdown: 'shared/compute/worker/markdown.ts',
-    blocks: 'features/chat/lib/markdownDocumentBlocks.ts',
+    blocks: 'shared/markdown/markdownDocumentBlocks.ts',
     tree: 'features/chat/lib/changedFileTree.ts',
-    patch: 'features/chat/lib/unifiedDiffLines.ts',
+    patch: 'shared/compute/unifiedDiffLines.ts',
     work: 'features/chat/lib/workToolPresentation.ts'
   }).map(([name, path]) => [name, sourceRoot + path])
 )

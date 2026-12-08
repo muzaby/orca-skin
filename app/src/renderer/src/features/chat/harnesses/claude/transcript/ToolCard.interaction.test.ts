@@ -2,7 +2,7 @@
 // 연 카드는 렌더 중 복사 문자열을 만들지 않고, 복사 버튼을 누를 때 한 번 만든다.
 import { createElement } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { installFakeDom } from '../../../../../shared/ui/renderHarness.testfixture'
+import { installFakeDom, type FakeNode } from '../../../../../shared/ui/renderHarness.testfixture'
 import type { ToolCall } from '../../../reducer/chatReducer'
 import { agentUiPolicy } from '../../../lib/agentPresentation'
 import * as toolCopy from './toolCopyText'
@@ -257,5 +257,92 @@ it('e3/e4/e5/e6/e8: timeout fallback (e3), reduced motion immediate unmount (e4)
     expect(dom.query('[aria-label="common.copy"]')).toBeNull()
   } finally {
     dom.unmount()
+  }
+})
+
+it('AC11 displays the worker stat on closed oversized Write, Edit and MultiEdit cards', async () => {
+  const { fakeComputeClient } = await import('../../../../../shared/compute/fakeClient.testfixture')
+  const { setComputeClient } = await import('../../../../../shared/compute/client')
+  const { compute } = await import('../../../../../shared/compute/worker/handler')
+  const dom = installFakeDom({ innerWidth: 1200, innerHeight: 900 })
+  const fake = fakeComputeClient()
+  setComputeClient(fake.client)
+  const large = Array.from({ length: 654 }, (_, i) => 'line ' + i).join('\n')
+  try {
+    for (const [name, input, added, removed] of [
+      ['Write', { content: large }, 654, 0],
+      ['Edit', { old_string: 'old', new_string: large }, 654, 1],
+      [
+        'MultiEdit',
+        {
+          edits: [
+            { old_string: 'old', new_string: large },
+            { old_string: 'del', new_string: '' }
+          ]
+        },
+        654,
+        2
+      ]
+    ] as const) {
+      const call: ToolCall = { toolUseId: 'fixture', name, input }
+      const render = (): void =>
+        dom.render(
+          createElement(ToolCard, { call, transcriptPolicy: agentUiPolicy('code').transcript })
+        )
+      render()
+      const toggle = (): FakeNode => dom.query('[data-focus-id="toggle"]')!
+      expect(toggle().textContent).not.toContain('+654')
+      const request = fake.requests.at(-1)!
+      expect(request.kind).toBe('diffStat')
+      const result = await compute(request)
+      expect(result).toEqual({ added, removed })
+      fake.resolveNext(result)
+      await Promise.resolve()
+      render()
+      expect(toggle().textContent).toContain('+' + added)
+      if (removed) expect(toggle().textContent).toContain('-' + removed)
+    }
+  } finally {
+    dom.unmount()
+    setComputeClient(null)
+  }
+})
+
+it('AC20 restores header stats on an existing closed card after worker recovery', async () => {
+  const { fakeComputeClient } = await import('../../../../../shared/compute/fakeClient.testfixture')
+  const { setComputeClient } = await import('../../../../../shared/compute/client')
+  const dom = installFakeDom({ innerWidth: 1200, innerHeight: 900 })
+  const fake = fakeComputeClient()
+  setComputeClient(fake.client)
+  const content = Array.from({ length: 654 }, (_, i) => 'line ' + i).join('\n')
+  try {
+    dom.render(
+      createElement(ToolCard, {
+        call: { toolUseId: 'write', name: 'Write', input: { content } },
+        transcriptPolicy: agentUiPolicy('code').transcript
+      })
+    )
+    const toggle = (): FakeNode => dom.query('[data-focus-id="toggle"]')!
+    expect(fake.requests.map((request) => request.kind)).toEqual(['diffStat'])
+    fake.rejectNext()
+    await Promise.resolve()
+    expect(toggle().textContent).not.toContain('+654')
+    expect(fake.requests).toHaveLength(1)
+    fake.recover('compute')
+    await Promise.resolve()
+    dom.act(() => {})
+    expect(fake.requests).toHaveLength(2)
+    fake.resolveNext({ added: 654, removed: 0 })
+    await Promise.resolve()
+    dom.act(() => {})
+    expect(toggle().textContent).toContain('+654')
+    expect(toggle().props['aria-expanded']).toBe(false)
+    fake.recover('compute')
+    await Promise.resolve()
+    dom.act(() => {})
+    expect(fake.requests).toHaveLength(2)
+  } finally {
+    dom.unmount()
+    setComputeClient(null)
   }
 })

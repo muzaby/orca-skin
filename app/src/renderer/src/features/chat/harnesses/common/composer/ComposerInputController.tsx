@@ -1,4 +1,4 @@
-import { harnessSourceTitle } from '../../../../../../../shared/extension-sources'
+import { harnessSourceTitle } from '../../../../../shared/extension-sources'
 import type { ComposerInputPresentation } from '../../contracts'
 import {
   useCallback,
@@ -138,6 +138,7 @@ export function ComposerInputController({
     setDraggingAttachment,
     pickAttachments,
     removeAttachment,
+    addAttachments,
     addDroppedFiles,
     onPaste,
     resetIfUnchanged: resetAttachmentsIfUnchanged
@@ -205,9 +206,18 @@ export function ComposerInputController({
     if (!restoredDraft || restoredRef.current === restoredDraft.id) return
     if (restoredDraft.mode === 'append' && !active) return
     restoredRef.current = restoredDraft.id
+    if (restoredDraft.attachments) addAttachments(restoredDraft.attachments)
     updateSnapshot((current) => applyDraftUpdate(current, restoredDraft))
     if (active) focus(snapshotRef.current.text.length)
-  }, [active, compositionActive, focus, restoredDraft, snapshot.composing, updateSnapshot])
+  }, [
+    active,
+    compositionActive,
+    focus,
+    restoredDraft,
+    snapshot.composing,
+    updateSnapshot,
+    addAttachments
+  ])
 
   useEffect(() => {
     if (active || !compositionActive()) return
@@ -443,7 +453,7 @@ export function ComposerInputController({
             </div>
             {controlsPlacement === 'end' ? (
               <div
-                className="ml-[4px] h-full min-w-0 flex-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
+                className="ml-[4px] h-full min-w-0 flex-1 overflow-x-auto scroll-surface overscroll-x-contain [scrollbar-width:none]"
                 data-slot="composer-controls"
               >
                 <span className={appearance.controlsEnd}>

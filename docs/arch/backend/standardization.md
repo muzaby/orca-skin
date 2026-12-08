@@ -4,7 +4,7 @@
 > 관련 문서: [../../ARCHITECTURE.md](../../ARCHITECTURE.md) (인덱스), [provider-runtime.md](./provider-runtime.md) (런타임 정규화 — *짝 문서*), [adapters.md](./adapters.md) (자산 변환 매트릭스), [security.md](./security.md) (비밀·MCP credential), [terms.md](./terms.md) (사람용 용어)
 > 진실의 기준: **코드와 어긋날 경우 코드 우선** — 발견 시 사용자에게 보고.
 
-> **상태**: 🛠 *§5.1 배포 계층 구현 완료 (스테이지 A, PR #47) · 잔여 표준(agents/commands 변환·hook full-plugin) 설계 대기*. 코드에 반영된 것은 **`sources/dist` 분리와 배포기**뿐이다 — 배포기의 실체는 [`features/extensions/claude/deployer.ts`](../../../app/src/main/features/extensions/claude/deployer.ts) 의 `deploy()`/`DeployResult` 이고 `ExtensionDeployer` 는 그 모듈을 가리키는 **설계 이름**(코드에는 헤더 주석으로만 있다). `StandardConformance` 와 `migrate-sources` 는 **아직 구현체가 없다**(§5.3 · `:146` 주석과 같은 판정). 신규 배포 타입(`ExtensionDeployer`·`StandardConformance`)은 본 문서가 **정본(SSOT)** 이고, 런타임 타입(`PermissionBridge`·`RevertManager`·`NormalizedEvent`)은 [provider-runtime.md](./provider-runtime.md) 가 정본 — 본 문서는 *참조만* 한다(중복 정의 금지).
+> **상태**: 🛠 *§5.1 배포 계층 구현 완료 (스테이지 A, PR #47) · 잔여 표준(agents/commands 변환·hook full-plugin) 설계 대기*. 코드에 반영된 것은 **`sources/dist` 분리와 배포기**뿐이다 — 배포기의 실체는 [`features/extensions/claude/deployer.ts`](../../../app/src/agent/features/extensions/claude/deployer.ts) 의 `deploy()`/`DeployResult` 이고 `ExtensionDeployer` 는 그 모듈을 가리키는 **설계 이름**(코드에는 헤더 주석으로만 있다). `StandardConformance` 와 `migrate-sources` 는 **아직 구현체가 없다**(§5.3 · `:146` 주석과 같은 판정). 신규 배포 타입(`ExtensionDeployer`·`StandardConformance`)은 본 문서가 **정본(SSOT)** 이고, 런타임 타입(`PermissionBridge`·`RevertManager`·`NormalizedEvent`)은 [provider-runtime.md](./provider-runtime.md) 가 정본 — 본 문서는 *참조만* 한다(중복 정의 금지).
 >
 > **출처 신뢰 원칙**: 각 사실 옆에 `[검증]`(SDK 1차 출처/현재 코드 확인) / `[미확인]`(구현 전 실제 SDK 타입 확정 필요)을 표기한다. 두 SDK 는 설치돼 있다(`app/package.json` — claude 어댑터 활성, opencode 는 조사·계약 검증용) — `[미확인]` 은 OpenCode 런타임 배선 전 항목에 남는다.
 >
@@ -31,7 +31,7 @@
 | 축 | 표준 | 거버넌스 | 앱의 처리 |
 |---|---|---|---|
 | instructions | AGENTS.md | AAIF (Linux Foundation) | SSOT 로 공통화 (§5 AGENTS.md 채택) |
-| custom tool | MCP | AAIF (Linux Foundation) | 서버 정의 공통, 설정만 렌더 (현행 `mcp/convert.ts` 선례) |
+| custom tool | MCP | AAIF (Linux Foundation) | 서버 정의 공통, 설정만 렌더 (현행 `common/mcp/resolve.ts` 선례) |
 | skill | Agent Skills / SKILL.md | 개방 표준 + 벤더 확장 | 표준 본체 공통화, 확장은 게이팅 |
 | hook / lifecycle | (표준 부재) | 없음 | **정규화하지 않고 엔진별 분리** (adapters.md §3.2 — 정정됨) |
 
@@ -84,7 +84,7 @@ class OpenCodeEngine {
 
 위 `OpenCodeEngine`은 미구현 설계 예시다. 설치 SDK의 import별 호출·SSE 전송·권한 reply 차이는 [SDK 해설](../../opencode-sdk-spec.md)에 있으며, SDK 설치만으로 Engine 배선이나 배포 정책을 채택하지 않는다.
 
-> **현행 코드와의 관계**: `app/src/main/adapters/common/types.ts` 의 `SessionAdapter`(`isInstalled`·`install`·`describe`·`complete`·`sendMessage`·`classifyError`·`agentSpawnEnv`)는 **이미 존재하는 인터페이스**지만 현재 **claude 단일 구체** 구현뿐이다([adapters.md §1.1](./adapters.md)). 본 설계는 이를 부정하지 않는다 — `SessionAdapter` 는 세션 실행의 얇은 계약으로 두고, *엔진 전체*(인증·되돌리기·직접 API 등)를 묶는 범용 `BackendAdapter` 추출은 **3번째 엔진까지 미룬다**([adapters.md §1.9](./adapters.md) 새 백엔드 체크리스트와 연계).
+> **현행 코드와의 관계**: `app/src/node/adapters/common/types.ts` 의 `SessionAdapter`(`isInstalled`·`install`·`describe`·`complete`·`sendMessage`·`classifyError`·`agentSpawnEnv`)는 **이미 존재하는 인터페이스**지만 현재 **claude 단일 구체** 구현뿐이다([adapters.md §1.1](./adapters.md)). 본 설계는 이를 부정하지 않는다 — `SessionAdapter` 는 세션 실행의 얇은 계약으로 두고, *엔진 전체*(인증·되돌리기·직접 API 등)를 묶는 범용 `BackendAdapter` 추출은 **3번째 엔진까지 미룬다**([adapters.md §1.9](./adapters.md) 새 백엔드 체크리스트와 연계).
 
 ## 5. 표준 계층
 
@@ -145,13 +145,13 @@ function deploy(engine: EngineId, opts: DeployOptions): DeployResult {
 
 `dist/<engine>` 산출물은 편집 대상이 아니다. 기존 파일이 마지막 배포와 다르면(사용자가 손댄 경우) 무단 덮어쓰기를 막기 위해 **항상 백업 후 기록**한다.
 
-> **구현 상태 (0058 레이아웃)**: [`features/extensions/claude/deployer.ts`](../../../app/src/main/features/extensions/claude/deployer.ts) 는 §5.1 의 plugin 패키지 레이아웃을 렌더하고 `deployer.test.ts` 가 같은 레이아웃을 검증한다. (⚠️ `conformance.ts` 는 **코드에 존재하지 않는다** — `StandardConformance` 는 설계 단계이고 구현체가 없다. 아래 §5.3 을 구현 완료로 읽지 말 것.) 최초 부팅 스캐폴드 [`features/extensions/claude/scaffold.ts`](../../../app/src/main/features/extensions/claude/scaffold.ts) 는 provider settings 만 시드하고, 번들 first-party 콘텐츠는 skill 시딩(`skills/seed.ts`, 0078)이 따로 맡는다 — agents·commands·hooks 번들은 없다. **claude-only — `engine` 파라미터가 OpenCode seam.**
+> **구현 상태 (0058 레이아웃)**: [`features/extensions/claude/deployer.ts`](../../../app/src/agent/features/extensions/claude/deployer.ts) 는 §5.1 의 plugin 패키지 레이아웃을 렌더하고 `deployer.test.ts` 가 같은 레이아웃을 검증한다. (⚠️ `conformance.ts` 는 **코드에 존재하지 않는다** — `StandardConformance` 는 설계 단계이고 구현체가 없다. 아래 §5.3 을 구현 완료로 읽지 말 것.) 최초 부팅 스캐폴드 [`features/extensions/claude/scaffold.ts`](../../../app/src/node/features/extensions/claude/scaffold.ts) 는 provider settings 만 시드하고, 번들 first-party 콘텐츠는 skill 시딩(`skills/seed.ts`, 0078)이 따로 맡는다 — agents·commands·hooks 번들은 없다. **claude-only — `engine` 파라미터가 OpenCode seam.**
 
 > **현행 선례 재사용**: MCP 소스의 `${VAR}` 확장과 서버별 미해결 제외는 공통 `mcp/resolve.ts`가 소유한다. 문자열 치환은 `infra/vars.ts`, 토큰·비밀·허용된 환경변수 해석은 `mcp/resolver.ts`가 맡는다. Claude wrapper와 managed source가 같은 해석을 사용한다([security.md §1.4](./security.md)).
 
 ### 5.2-a 하네스 공통 MCP 실행
 
-`features/extensions/common/mcp/managed-source.ts`는 활성 사용자 MCP와 인증된 application Plugin을 하나의 revision으로 제공한다. `resolve.ts`가 변수 해석을 소유하며 Claude의 `toClaudeConfig`는 그 결과를 유지한다. source 변경은 저장·인증 성공 뒤 발행하고 같은 실행 값은 같은 revision을 유지한다.
+`features/extensions/common/mcp/managed-source.ts`는 활성 사용자 MCP와 인증된 application Plugin을 하나의 revision으로 제공한다. `resolve.ts`의 `resolveMcpConfig`가 변수 해석을 소유하며 Claude 배포와 managed source가 같은 결과를 사용한다. source 변경은 저장·인증 성공 뒤 발행하고 같은 실행 값은 같은 revision을 유지한다.
 
 `bridge.ts`는 공식 MCP SDK로 application 도구의 schema·annotations·handler 결과를 노출한다. 세대별 lease가 listener를 공유하며 인증 철회·요청 취소·종료 신호를 호출에 결합한다. session 도구는 기본적으로 제외한다.
 

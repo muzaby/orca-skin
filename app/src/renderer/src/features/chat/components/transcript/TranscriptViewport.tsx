@@ -14,7 +14,7 @@ import {
   noteCorrectionLayout,
   traceAnchorMeasurement,
   applyScrollWrite,
-  hasWrittenCorrection,
+  isCorrecting,
   type ScrollOwner
 } from '../../lib/transcript/viewport/scrollCorrection'
 import {
@@ -29,6 +29,14 @@ import {
 import { registerSearchOrigin, saveSearchPosition } from '../../lib/transcript/viewport/searchVisit'
 import { revealSearchRow, type SearchReveal } from '../../lib/transcript/viewport/searchReveal'
 import { useI18n } from '../../../../shared/i18n'
+import { headInView, historyPull, HISTORY_PULL_HEIGHT_PX } from '../../lib/transcript/historyPull'
+import {
+  entryMoving,
+  pauseEntryMotion,
+  resumeEntryMotion,
+  cancelEntryMotion
+} from '../../lib/transcript/viewport/entryMotion'
+import { ArcSpinner } from '../../../../shared/ui/ArcSpinner'
 import { HistoryEdge } from './HistoryEdge'
 import { VirtualRowMountContext } from '../../../../shared/ui/virtual/rowMount'
 import {
@@ -44,7 +52,8 @@ import {
   type ReactNode,
   type RefObject
 } from 'react'
-import { useVirtualizer, type VirtualItem } from '@tanstack/react-virtual'
+import { useVirtualizer, type VirtualItem, type Virtualizer } from '@tanstack/react-virtual'
+import { observeElementOffset } from '@tanstack/virtual-core'
 import type { BlockSnapshot } from '../../lib/transcript/blockList'
 import { shouldScrollAfterCollapse } from '../../lib/bubbleCollapse'
 import { viewportMountSet } from '../../lib/transcript/viewport/range'
@@ -55,7 +64,7 @@ import {
   type GestureEvent,
   type GestureState,
   type SelectionPlace
-} from '../../lib/transcript/viewport/selectionGuard'
+} from '../../../../shared/ui/virtual/selectionGuard'
 import { reserveGap } from '../../lib/transcript/viewport/reserve'
 import {
   captureAnchor,
@@ -95,7 +104,8 @@ export function writeScrollTop(
   owner: ScrollOwner = 'viewport'
 ): void {
   applyScrollWrite(element, owner, () => {
-    if (behavior === 'smooth') element.scrollTo({ top, behavior })
+    const mode = owner === 'anchor' || owner === 'virtualizer' ? 'instant' : behavior
+    if (mode && typeof element.scrollTo === 'function') element.scrollTo({ top, behavior: mode })
     else element.scrollTop = top
   })
 }
@@ -140,6 +150,7 @@ export interface TranscriptViewportProps<Block extends ViewportBlockBase> {
   readonly renderBlock: (block: Block, index: number, selected: boolean) => ReactNode
   readonly overscan?: number
   readonly estimateSizePx?: number
+  readonly startAtEnd?: boolean
   readonly initialOffset?: number
   readonly sizeCache?: Map<string, number>
   /** When true, computes Claude 0008 reserveGap from the last block with `reserveTarget: true`. */
@@ -198,6 +209,7 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
   overscan = 6,
   estimateSizePx = 120,
   initialOffset,
+  startAtEnd = false,
   sizeCache: externalSizeCache,
   enableReserveGap = false,
   header,
@@ -218,10 +230,12 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
   const historyRef = useRef(history)
   historyRef.current = history
   const [pulling, setPulling] = useState<HistoryDirection | null>(null)
+  const showPull = historyPull(pulling === 'before', history?.before, false, 0)
   const internalSizes = useRef(new Map<string, number>())
   const sizeCache = externalSizeCache ?? internalSizes.current
   const prevSnapshotRef = useRef(snapshot)
   const prevSessionKeyRef = useRef(sessionKey)
+  const prevSearchRef = useRef(search?.seq)
   const snapshotRef = useRef(snapshot)
   snapshotRef.current = snapshot
   const isPinnedRef = useRef(isPinned)
@@ -230,15 +244,69 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
   const anchorController = useMemo(() => createAnchorController(), [])
   const activeAnchorRef = useRef<AnchorTarget | null>(null)
   const restingAnchorRef = useRef<AnchorTarget | null>(null)
+  const anchorScrollTop = useRef<number | null>(null)
+  // 0335 D-021: `light` skips the caret hit test (scroll frames anchor on the top part's first
+  // glyph); the precise glyph anchor is taken at scrollend and before known layout changes.
+  const captureRestingAnchor = useCallback(
+    (element: HTMLElement, mode: 'precise' | 'light' = 'precise'): void => {
+      restingAnchorRef.current = captureAnchor(element, mode === 'light' ? null : undefined)
+      anchorScrollTop.current = restingAnchorRef.current ? element.scrollTop : null
+    },
+    []
+  )
+  const readingPositionMoved = useCallback((el: HTMLElement): boolean => {
+    const expected = anchorScrollTop.current
+    const actual = el.scrollTop
+    if (
+      expected === null ||
+      Math.abs(actual - expected) <= 0.5 ||
+      isCorrecting(el) ||
+      entryMoving(el)
+    )
+      return false
+    // A smaller layout can clamp our last position without a scroll notification.
+    const clamped = Math.min(expected, Math.max(0, el.scrollHeight - el.clientHeight))
+    if (Math.abs(actual - clamped) > 0.5) return true
+    anchorScrollTop.current = actual
+    return false
+  }, [])
   const interruptedAnchorLayout = useRef(false)
   const pinnedPrepend = useRef(false)
   const selfWritingScrollRef = useRef(false)
   const adjustedScrollTopRef = useRef<number | null>(null)
-  const pendingRestoreRafRef = useRef<number | null>(null)
+  const pullSpace = useRef<HTMLDivElement | null>(null)
+  const pullSettling = useRef(false)
   const viewportRef = useRef<HTMLDivElement | null>(null)
   const headerRef = useRef<HTMLDivElement | null>(null)
   const footerRef = useRef<HTMLDivElement | null>(null)
   const lastHeaderHeightRef = useRef<number | null>(null)
+
+  const positioningSearch = useRef(false)
+  const requestHead = useCallback(
+    (userInput = false): boolean => {
+      const el = scrollRef.current
+      const controls = historyRef.current
+      if (
+        !el ||
+        !el.clientHeight ||
+        controls?.before !== 'ready' ||
+        (!userInput && positioningSearch.current) ||
+        isCorrecting(el) ||
+        interruptedAnchorLayout.current ||
+        entryMoving(el)
+      )
+        return false
+      const height =
+        headerRef.current?.querySelector('[data-history-edge="before"]')?.getBoundingClientRect()
+          .height ?? 0
+      return (
+        (userInput || !isPinnedRef.current?.() || el.scrollHeight - el.clientHeight <= height) &&
+        headInView(el.scrollTop, el.scrollHeight, el.clientHeight, height) &&
+        controls.request('before')
+      )
+    },
+    [scrollRef]
+  )
 
   // ΔV2 (D-103): rows rendered by the previous commit, the drag gesture and the
   // rendered rows the native selection spans (display only — never restored).
@@ -255,7 +323,16 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
     focus: string
   } | null>(null)
 
-  if (prevSessionKeyRef.current !== sessionKey) {
+  const viewChanged =
+    prevSessionKeyRef.current !== sessionKey || prevSearchRef.current !== search?.seq
+  if (viewChanged) {
+    prevSearchRef.current = search?.seq
+    pullSettling.current = false
+    if (pullSpace.current) {
+      pullSpace.current.style.minHeight = ''
+      pullSpace.current.getAnimations?.().forEach((animation) => animation.cancel())
+    }
+    cancelEntryMotion(scrollRef.current)
     interruptedAnchorLayout.current = false
     pinnedPrepend.current = false
     cancelCorrection(scrollRef.current)
@@ -263,12 +340,20 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
     prevSnapshotRef.current = snapshot
     activeAnchorRef.current = null
     restingAnchorRef.current = null
+    anchorScrollTop.current = null
     adjustedScrollTopRef.current = null
     anchorController.cancelAnchor()
   }
 
   // Capture anchor BEFORE commit when snapshot head/keys change while unpinned (EP-12 ① · D1)
-  if (prevSnapshotRef.current !== snapshot) {
+  const previousBefore = useRef(history?.before)
+  const releasedPull =
+    !viewChanged &&
+    pulling === 'before' &&
+    previousBefore.current === 'loading' &&
+    (history?.before === 'ready' || history?.before === 'end')
+  previousBefore.current = history?.before
+  if (prevSnapshotRef.current !== snapshot || releasedPull) {
     interruptedAnchorLayout.current = false
     const prev = prevSnapshotRef.current
     const headChanged =
@@ -277,26 +362,62 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
       (prev.keyAt(0) !== snapshot.keyAt(0) ||
         prev.keyRevision !== snapshot.keyRevision ||
         prev.blockAt(0).partKeys?.[0] !== snapshot.blockAt(0).partKeys?.[0])
-    if (headChanged && isPinned?.() && snapshot.count >= prev.count) {
+    const transitioning = entryMoving(scrollRef.current)
+    if (headChanged && !transitioning && isPinned?.() && snapshot.count >= prev.count) {
       const first = prev.keyAt(0)
       pinnedPrepend.current =
         first === snapshot.keyAt(0)
           ? prev.blockAt(0).partKeys?.[0] !== snapshot.blockAt(0).partKeys?.[0]
           : snapshot.indexOf(first) > 0
     }
-    if (headChanged && !isPinned?.()) {
+    if (releasedPull || (headChanged && (!isPinned?.() || transitioning))) {
       const el = scrollRef.current
-      const captured = activeAnchorRef.current ?? (el ? captureAnchor(el) : null)
-      const nextAnchor = captured ?? restingAnchorRef.current
+      let nextAnchor: AnchorTarget | null
+      if (el && readingPositionMoved(el)) {
+        // A prepend can arrive before the native scroll notification or the new
+        // rows. If the viewports overlap, preserve the measured glyph at its shifted offset.
+        const previous = activeAnchorRef.current ?? restingAnchorRef.current
+        const delta = el.scrollTop - anchorScrollTop.current!
+        const shifted =
+          previous && Math.abs(delta) < el.clientHeight
+            ? { ...previous, viewportOffsetPx: previous.viewportOffsetPx - delta }
+            : null
+        nextAnchor = captureAnchor(el) ?? shifted
+        restingAnchorRef.current = null
+        activeAnchorRef.current = null
+        anchorController.cancelAnchor()
+        anchorScrollTop.current = nextAnchor ? el.scrollTop : null
+      } else {
+        nextAnchor =
+          activeAnchorRef.current ?? (el ? captureAnchor(el) : null) ?? restingAnchorRef.current
+      }
       if (nextAnchor) {
         activeAnchorRef.current = nextAnchor
         anchorController.setActiveAnchor(nextAnchor)
-        if (el)
+        if (el) {
+          if (transitioning) pauseEntryMotion(el)
+          pullSettling.current =
+            releasedPull || Boolean(Number.parseFloat(pullSpace.current?.style.minHeight ?? ''))
           beginCorrection(el, () => {
             restingAnchorRef.current = activeAnchorRef.current
+            anchorScrollTop.current = el.scrollTop
             activeAnchorRef.current = null
             anchorController.cancelAnchor()
+            pullSettling.current = false
+            resumeEntryMotion(el)
+            if (requestHead()) return
+            const space = pullSpace.current
+            const residual = Number.parseFloat(space?.style.minHeight ?? '')
+            if (space && residual > 0) {
+              if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+                space.animate?.([{ minHeight: residual + 'px' }, { minHeight: '0px' }], {
+                  duration: 200,
+                  easing: 'ease-out'
+                })
+              space.style.removeProperty('min-height')
+            }
           })
+        }
       }
     }
     prevSnapshotRef.current = snapshot
@@ -309,7 +430,7 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
       setSuppressed(false)
       setPulling(null)
     }
-  }, [sessionKey])
+  }, [sessionKey, search?.seq])
 
   // Stable getItemKey identity pinned to snapshot.keyRevision (EP-10 ① · D-073 · v1 · v2)
   const getItemKey = useMemo(
@@ -391,14 +512,24 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
       const anchor = captureAnchor(root)
       if (anchor) saveSearchPosition(visit, visitSession, visitGeneration, anchor)
     }
-    root.addEventListener('scroll', record, { passive: true })
-    return () => root.removeEventListener('scroll', record)
+    // 0335 EP-5 ②: one capture when scrolling settles instead of one per frame.
+    root.addEventListener('scrollend', record, { passive: true })
+    return () => root.removeEventListener('scrollend', record)
   }, [scrollRef, visit, visitSession, visitGeneration])
   useLayoutEffect(() => {
     const root = scrollRef.current
     if (!root || !target || selectionSequence === undefined || !revealKey) return
     cancelCorrection(root)
-    return revealSearchRow(
+    // The geometry before the target is positioned belongs to the old reading position.
+    positioningSearch.current = true
+    const positioned = (): void => {
+      if (!positioningSearch.current) return
+      positioningSearch.current = false
+      activeAnchorRef.current = null
+      anchorController.cancelAnchor()
+      captureRestingAnchor(root)
+    }
+    const stop = revealSearchRow(
       root,
       { seq: selectionSequence, target, keyboard, restore: restoring },
       () => {
@@ -414,11 +545,31 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
         )
       },
       (top) => writeScrollTop(root, top),
-      () => setAnnounced(selectionSequence),
-      () => setReleasedSequence(selectionSequence),
+      () => {
+        positioned()
+        setAnnounced(selectionSequence)
+      },
+      () => {
+        positioned()
+        setReleasedSequence(selectionSequence)
+      },
       storedAnchor ? () => restoreAnchor(root, storedAnchor) : undefined
     )
-  }, [scrollRef, target, selectionSequence, revealKey, keyboard, restoring, storedAnchor])
+    return () => {
+      positioningSearch.current = false
+      stop()
+    }
+  }, [
+    scrollRef,
+    target,
+    selectionSequence,
+    revealKey,
+    keyboard,
+    restoring,
+    storedAnchor,
+    captureRestingAnchor,
+    anchorController
+  ])
   const rangeExtractor = useCallback(
     (range: {
       startIndex: number
@@ -442,45 +593,6 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
     [anchorKey, displacedAnchorIndex, targetBlock, selectionSequence, releasedSequence]
   )
 
-  const flushAnchorRestore = useCallback((): void => {
-    const el = scrollRef.current
-    const anchor = activeAnchorRef.current
-    if (!el || !anchor || isPinnedRef.current?.()) return
-    const snap = snapshotRef.current
-    const nextTop = restoreAnchor(el, anchor, () => {
-      const blocks = el.querySelectorAll<HTMLElement>('[data-block-key]')
-      return Array.from(blocks, (element) => {
-        const block = snap.blockAt(Number(element.getAttribute('data-index')))
-        return {
-          blockKey: block.key,
-          messageId: block.messageId,
-          partKeys: block.partKeys ?? [block.key]
-        }
-      })
-    })
-    if (nextTop !== null && Math.abs(nextTop - el.scrollTop) > 0.5) {
-      selfWritingScrollRef.current = true
-      try {
-        writeScrollTop(el, nextTop, undefined, 'anchor')
-        adjustedScrollTopRef.current = el.scrollTop
-      } finally {
-        selfWritingScrollRef.current = false
-      }
-    }
-  }, [scrollRef])
-
-  const scheduleAnchorRestore = useCallback((): void => {
-    if (isPinnedRef.current?.() || pendingRestoreRafRef.current !== null) return
-    if (typeof requestAnimationFrame !== 'function') {
-      flushAnchorRestore()
-      return
-    }
-    pendingRestoreRafRef.current = requestAnimationFrame(() => {
-      pendingRestoreRafRef.current = null
-      flushAnchorRestore()
-    })
-  }, [flushAnchorRestore])
-
   const settleFrame = useRef<number | null>(null)
   const settleInterruptedLayout = useCallback(() => {
     if (!interruptedAnchorLayout.current || typeof requestAnimationFrame !== 'function') return
@@ -493,17 +605,125 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
         if (!interruptedAnchorLayout.current) return
         interruptedAnchorLayout.current = false
         const el = scrollRef.current
-        if (el && !isPinnedRef.current?.()) restingAnchorRef.current = captureAnchor(el)
+        if (el && !isPinnedRef.current?.()) captureRestingAnchor(el)
+        requestHead()
       })
     })
-  }, [scrollRef])
+  }, [captureRestingAnchor, scrollRef, requestHead])
 
+  const interruptReadingAnchor = useCallback(
+    (el: HTMLElement): void => {
+      cancelCorrection(el)
+      adjustedScrollTopRef.current = null
+      if (activeAnchorRef.current) {
+        // Later measurements of the same snapshot belong to the interrupted correction.
+        interruptedAnchorLayout.current = true
+        restingAnchorRef.current = null
+        anchorScrollTop.current = null
+        settleInterruptedLayout()
+      }
+      anchorController.cancelAnchor()
+      activeAnchorRef.current = null
+    },
+    [anchorController, settleInterruptedLayout]
+  )
+
+  const flushAnchorRestore = useCallback((): void => {
+    const el = scrollRef.current
+    const anchor = activeAnchorRef.current
+    if (
+      !el ||
+      !anchor ||
+      positioningSearch.current ||
+      (isPinnedRef.current?.() && !isCorrecting(el))
+    )
+      return
+    // Chromium may move to a find match before delivering its scroll event. A
+    // ResizeObserver arriving first must not restore the previous reading position.
+    if (readingPositionMoved(el)) {
+      interruptReadingAnchor(el)
+      return
+    }
+    const snap = snapshotRef.current
+    let nextTop = restoreAnchor(el, anchor, () => {
+      const blocks = el.querySelectorAll<HTMLElement>('[data-block-key]')
+      return Array.from(blocks, (element) => {
+        const block = snap.blockAt(Number(element.getAttribute('data-index')))
+        return {
+          blockKey: block.key,
+          messageId: block.messageId,
+          partKeys: block.partKeys ?? [block.key]
+        }
+      })
+    })
+    if (nextTop !== null && pullSettling.current && pullSpace.current) {
+      // Compute the residual against the *new* layout on every measurement.
+      // An early virtual estimate may require a gap that the measured rows fill.
+      const space = pullSpace.current
+      const current = Number.parseFloat(space.style.minHeight) || 0
+      const withoutGap = nextTop - current
+      const required = Math.min(HISTORY_PULL_HEIGHT_PX, Math.max(0, -withoutGap))
+      if (required !== current) space.style.minHeight = required + 'px'
+      nextTop = withoutGap + required
+    }
+    if (nextTop !== null && Math.abs(nextTop - el.scrollTop) > 0.5) {
+      selfWritingScrollRef.current = true
+      try {
+        writeScrollTop(el, nextTop, undefined, 'anchor')
+        adjustedScrollTopRef.current = el.scrollTop
+        anchorScrollTop.current = el.scrollTop
+      } finally {
+        selfWritingScrollRef.current = false
+      }
+    }
+  }, [interruptReadingAnchor, readingPositionMoved, scrollRef])
+
+  // Child refs arrive together in a commit. Measure their actual boxes before
+  // resizeItem writes any sibling transforms or the container's total height.
+  const attachingRows = useRef(new Set<Element>())
+  const attachedHeights = useRef(new Map<Element, number>())
+  const awaitingFirstObservation = useRef(new WeakSet<Element>())
   const measureElement = useCallback(
-    (element: Element, entry?: ResizeObserverEntry) => {
-      const height = entry?.borderBoxSize?.[0]?.blockSize ?? element.getBoundingClientRect().height
+    (
+      element: Element,
+      entry: ResizeObserverEntry | undefined,
+      instance: Virtualizer<HTMLDivElement, Element>
+    ) => {
       const key = element.getAttribute('data-block-key')
+      const prevHeight = key ? sizeCache.get(key) : undefined
+      const observedNode = key === null ? undefined : instance.elementsCache.get(key)
+      if (entry) {
+        awaitingFirstObservation.current.delete(element)
+        const index = instance.indexFromElement(element)
+        if (index < 0 || index >= instance.options.count) return 0
+        const currentKey = instance.options.getItemKey(index)
+        if (currentKey !== key || (observedNode && observedNode !== element)) {
+          // A queued entry from a replaced or moved node cannot size its successor.
+          return instance.itemSizeCache.get(currentKey) ?? instance.options.estimateSize(index)
+        }
+      } else if (awaitingFirstObservation.current.has(element) && observedNode === element) {
+        return instance.options.estimateSize(instance.indexFromElement(element))
+      }
+      // Only a row registered with this virtualizer's observer will receive a fresh
+      // border-box measurement after this ref callback.
+      if (
+        !entry &&
+        !attachedHeights.current.has(element) &&
+        key !== null &&
+        prevHeight !== undefined &&
+        instance.targetWindow?.ResizeObserver &&
+        observedNode === element &&
+        !activeAnchorRef.current &&
+        !isCorrecting(scrollRef.current)
+      )
+        return prevHeight
+      let rect: DOMRect | undefined
+      let height = entry?.borderBoxSize?.[0]?.blockSize ?? attachedHeights.current.get(element)
+      if (height === undefined) {
+        rect = element.getBoundingClientRect()
+        height = rect.height
+      }
       if (key && height > 0) {
-        const prevHeight = sizeCache.get(key)
         sizeCache.set(key, height)
         const changed = prevHeight !== height
         const correcting = changed && noteCorrectionLayout(scrollRef.current)
@@ -512,7 +732,7 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
           !interruptedAnchorLayout.current &&
           (prevHeight !== undefined || correcting) &&
           Math.abs((prevHeight ?? estimateSizePx) - height) > 0.5 &&
-          !isPinnedRef.current?.()
+          (!isPinnedRef.current?.() || correcting)
         ) {
           const snap = snapshotRef.current
           const itemIdx = snap.indexOf(key)
@@ -521,7 +741,8 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
           const isAbove =
             (anchorIdx >= 0 && itemIdx >= 0 && itemIdx < anchorIdx) ||
             (scrollRef.current !== null &&
-              element.getBoundingClientRect().top < scrollRef.current.getBoundingClientRect().top)
+              (rect ?? element.getBoundingClientRect()).top <
+                scrollRef.current.getBoundingClientRect().top)
           if (isAbove) {
             if (!activeAnchorRef.current) {
               const target =
@@ -534,7 +755,7 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
             }
             if (activeAnchorRef.current) {
               traceAnchorMeasurement(scrollRef.current, prevHeight === undefined)
-              scheduleAnchorRestore()
+              flushAnchorRestore()
             }
           }
         }
@@ -544,15 +765,71 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
     [
       anchorController,
       estimateSizePx,
-      scheduleAnchorRestore,
+      flushAnchorRestore,
       scrollRef,
       settleInterruptedLayout,
       sizeCache
     ]
   )
 
-  const virtualizer = useVirtualizer({
+  // Register the collected refs before the virtualizer's own layout effects
+  // position the rows. No paint, microtask or ResizeObserver can intervene.
+  useLayoutEffect(() => {
+    const rows = attachingRows.current
+    if (!rows.size) return
+    const measured = attachedHeights.current
+    const range = virtualizer.range
+    const reading = !isPinnedRef.current?.()
+    try {
+      for (const row of rows) {
+        if (!row.isConnected) {
+          rows.delete(row)
+          continue
+        }
+        const index = virtualizer.indexFromElement(row)
+        const key = row.getAttribute('data-block-key')
+        if (!key || index < 0 || index >= snapshot.count || snapshot.keyAt(index) !== key) {
+          rows.delete(row)
+          continue
+        }
+        const previous = virtualizer.elementsCache.get(key)
+        if ((previous !== undefined && previous !== row) || !sizeCache.has(key)) {
+          if (
+            reading &&
+            range &&
+            index > range.endIndex &&
+            (!previous || (previous === row && awaitingFirstObservation.current.has(row))) &&
+            !activeAnchorRef.current &&
+            !isCorrecting(scrollRef.current) &&
+            (selectionSequence === undefined || selectionSequence === releasedSequence) &&
+            !anchorKey &&
+            !entryMoving(scrollRef.current)
+          ) {
+            // New registration guarantees a first RO delivery for this offscreen row.
+            awaitingFirstObservation.current.add(row)
+          } else {
+            awaitingFirstObservation.current.delete(row)
+            measured.set(row, row.getBoundingClientRect().height)
+          }
+        }
+      }
+      for (const row of rows) {
+        if (row.isConnected) virtualizer.measureElement(row)
+      }
+    } finally {
+      measured.clear()
+      rows.clear()
+    }
+  })
+  const needsInitialBottom = useRef(startAtEnd)
+  const virtualizer = useVirtualizer<HTMLDivElement, Element>({
     count: virtualized ? snapshot.count : 0,
+    directDomUpdates: true,
+    // 0335 D-002: write `top`, not a per-row translate3d layer.
+    directDomUpdatesMode: 'position',
+    onChange: () => {
+      if (isCorrecting(scrollRef.current)) flushAnchorRestore()
+    },
     // On the first commit the child layout effect runs before React attaches the
     // ancestor ref. The viewport node already belongs to the mounted scroller.
     getScrollElement: () =>
@@ -562,7 +839,19 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
     getItemKey,
     estimateSize,
     overscan,
-    initialOffset,
+    initialOffset: startAtEnd ? 0 : initialOffset,
+    // Chromium emits no scroll event when a short list clamps to its existing
+    // offset of zero. Seed the range after TanStack observes the mounted viewport.
+    ...(startAtEnd && {
+      observeElementOffset: (instance, notify) => {
+        if (needsInitialBottom.current) {
+          needsInitialBottom.current = false
+          const viewportHeight = instance.scrollRect?.height || instance.scrollElement!.clientHeight
+          notify(Math.max(0, instance.getTotalSize() - viewportHeight), false)
+        }
+        return observeElementOffset(instance, notify)
+      }
+    }),
     rangeExtractor,
     scrollToFn: (offset, { adjustments = 0, behavior }, instance) => {
       const el = instance.scrollElement
@@ -571,6 +860,25 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
     },
     measureElement
   })
+
+  const attachRow = useCallback(
+    (row: Element | null): void => {
+      // Active restoration needs live top coordinates after each scroll write.
+      if (
+        !row ||
+        !virtualizer.targetWindow?.ResizeObserver ||
+        virtualizer.isScrolling ||
+        activeAnchorRef.current ||
+        isCorrecting(scrollRef.current)
+      ) {
+        if (row) awaitingFirstObservation.current.delete(row)
+        virtualizer.measureElement(row)
+      } else {
+        attachingRows.current.add(row)
+      }
+    },
+    [virtualizer, scrollRef]
+  )
 
   // EP-10 ③ (v3): Disable TanStack internal scroll adjustment — TranscriptViewport owns all scrollTop writes.
   virtualizer.shouldAdjustScrollPositionOnItemSizeChange = () => false
@@ -582,7 +890,8 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
     // runs. The selection the user made still existed when the commit started.
     if (selectionInsideRef.current) return 'inside'
     const sel = typeof document !== 'undefined' ? document.getSelection?.() : null
-    if (!sel || sel.isCollapsed || !sel.anchorNode || !sel.focusNode) return 'none'
+    if (!sel || sel.rangeCount === 0 || sel.isCollapsed || !sel.anchorNode || !sel.focusNode)
+      return 'none'
     const root = viewportRef.current
     if (!root) return 'outside'
     return root.contains(sel.anchorNode) || root.contains(sel.focusNode) ? 'inside' : 'outside'
@@ -661,7 +970,7 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
     const nextKeys = renderedKeysRef.current
     committedKeysRef.current = new Set(nextKeys)
     if (!virtualized) return
-    if (!shouldCancelSelection({ previousKeys, nextKeys, selection: selectionPlace() })) return
+    if (!shouldCancelSelection({ previousKeys, nextKeys, selection: selectionPlace })) return
     const start = typeof performance !== 'undefined' ? performance.now() : 0
     document.getSelection?.()?.removeAllRanges()
     selectionInsideRef.current = false
@@ -681,63 +990,54 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
   useEffect(() => {
     const el = scrollRef.current
     if (!el || typeof el.addEventListener !== 'function') return
-    const cancel = (): void => {
-      cancelCorrection(el)
-      adjustedScrollTopRef.current = null
-      if (activeAnchorRef.current) {
-        // Later measurements of the same snapshot belong to the interrupted correction.
-        interruptedAnchorLayout.current = true
-        restingAnchorRef.current = null
-        settleInterruptedLayout()
-      }
-      anchorController.cancelAnchor()
-      activeAnchorRef.current = null
-      if (pendingRestoreRafRef.current !== null && typeof cancelAnimationFrame === 'function') {
-        cancelAnimationFrame(pendingRestoreRafRef.current)
-        pendingRestoreRafRef.current = null
-      }
-    }
+    const cancel = (): void => interruptReadingAnchor(el)
     const gesture = new HistoryGesture()
-    let pullFrame: number | undefined
+    let afterFrame: number | undefined
     const request = (direction: HistoryDirection, target: EventTarget | null): boolean => {
       const controls = historyRef.current
-      if (
-        !controls ||
-        !controls[direction] ||
-        controls[direction] === 'end' ||
-        controls[direction] === 'loading'
-      )
-        return false
+      if (!controls || controls[direction] !== 'ready') return false
       const delta = direction === 'before' ? -1 : 1
-      if (
-        canConsumeScroll(
-          { top: el.scrollTop, height: el.scrollHeight, viewport: el.clientHeight },
-          delta
-        ) ||
-        nestedScrollConsumes(target, el, delta)
+      // 0335 EP-6 ②: the ancestor style walk runs only when the viewport is at that edge.
+      const atEdge = !canConsumeScroll(
+        { top: el.scrollTop, height: el.scrollHeight, viewport: el.clientHeight },
+        delta
       )
+      if (direction === 'before') {
+        const head = headerRef.current?.offsetHeight ?? 0
+        if (el.scrollTop > head && !atEdge) return false
+        if (nestedScrollConsumes(target, el, delta)) return false
+        return requestHead(true)
+      }
+      if (!atEdge || nestedScrollConsumes(target, el, delta) || !controls.request(direction))
         return false
-      if (!controls.request(direction)) return false
-      if (pullFrame !== undefined) cancelAnimationFrame(pullFrame)
-      setPulling(direction)
-      pullFrame = requestAnimationFrame(() => {
-        pullFrame = requestAnimationFrame(() => {
-          pullFrame = undefined
-          setPulling(null)
-        })
+      if (afterFrame !== undefined) cancelAnimationFrame(afterFrame)
+      setPulling('after')
+      afterFrame = requestAnimationFrame(() => {
+        afterFrame = requestAnimationFrame(() => setPulling(null))
       })
       return true
     }
+    // 0335 D-001: passive. An earlier page joins as soon as it arrives and the remaining
+    // momentum keeps scrolling into it (D-020).
     const onWheel = (event: WheelEvent): void => {
+      if (event.deltaY < 0) {
+        cancelEntryMotion(el)
+        if (
+          historyPull(false, historyRef.current?.before, el.scrollTop <= 0, event.deltaY) &&
+          !nestedScrollConsumes(event.target, el, event.deltaY)
+        ) {
+          gesture.consumePendingPull(event.timeStamp)
+          setPulling('before')
+          return
+        }
+      }
       const input = gesture.wheel(event.deltaY, event.timeStamp, (direction) =>
         request(direction, event.target)
       )
       if (input !== 'consumedPull') cancel()
-      // After a prepend the same finger motion could now scroll into the new rows.
-      // Keep propagation for the harness's independent unpin listener.
-      if (input !== 'userInput') event.preventDefault()
     }
     const interrupt = (): void => {
+      cancelEntryMotion(el)
       gesture.interrupt()
       cancel()
     }
@@ -756,6 +1056,12 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
     }
     const onScroll = (): void => {
       if (selfWritingScrollRef.current) return
+      if (entryMoving(el)) {
+        // Chromium can deliver the final compositor scroll of an interrupted smooth
+        // movement before this frame. A paused entry already belongs to the glyph anchor.
+        if (isCorrecting(el)) flushAnchorRestore()
+        return
+      }
       // Chromium can deliver multiple scroll notifications for the same rounded position.
       // A changed position or an explicit input clears the correction in cancel().
       const adjustedTop = adjustedScrollTopRef.current
@@ -763,31 +1069,52 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
       gesture.userScroll()
       cancel()
       if (!interruptedAnchorLayout.current && !isPinnedRef.current?.()) {
-        restingAnchorRef.current = captureAnchor(el)
+        captureRestingAnchor(el, 'light')
+      }
+      if (
+        !requestHead() &&
+        isPinnedRef.current?.() &&
+        el.scrollTop <= (headerRef.current?.offsetHeight ?? 0)
+      ) {
+        // The harness updates pin state after the native scroll listener on a scrollbar drag.
+        requestAnimationFrame(() => requestHead())
       }
     }
-    const wheelListener = historyEnabled ? onWheel : cancel
-    el.addEventListener('wheel', wheelListener, { passive: !historyEnabled })
+    // 0335 D-021: the precise glyph anchor once the scroll settles.
+    const onScrollEnd = (): void => {
+      if (selfWritingScrollRef.current || entryMoving(el) || isCorrecting(el)) return
+      if (!interruptedAnchorLayout.current && !isPinnedRef.current?.()) captureRestingAnchor(el)
+    }
+    const wheelListener = historyEnabled ? onWheel : interrupt
+    el.addEventListener('wheel', wheelListener, { passive: true })
+    el.addEventListener('touchstart', interrupt, { passive: true })
     el.addEventListener('pointerdown', interrupt, { passive: true })
     el.addEventListener('keydown', onKeyDownCancel)
     el.addEventListener('scroll', onScroll, { passive: true })
+    el.addEventListener('scrollend', onScrollEnd, { passive: true })
     return () => {
       if (settleFrame.current !== null) {
         cancelAnimationFrame(settleFrame.current)
         settleFrame.current = null
       }
       cancelCorrection(el)
-      if (pullFrame !== undefined) cancelAnimationFrame(pullFrame)
+      if (afterFrame !== undefined) cancelAnimationFrame(afterFrame)
       el.removeEventListener('wheel', wheelListener)
+      el.removeEventListener('touchstart', interrupt)
       el.removeEventListener('pointerdown', interrupt)
       el.removeEventListener('keydown', onKeyDownCancel)
       el.removeEventListener('scroll', onScroll)
-      if (pendingRestoreRafRef.current !== null && typeof cancelAnimationFrame === 'function') {
-        cancelAnimationFrame(pendingRestoreRafRef.current)
-        pendingRestoreRafRef.current = null
-      }
+      el.removeEventListener('scrollend', onScrollEnd)
     }
-  }, [anchorController, historyEnabled, scrollRef, sessionKey, settleInterruptedLayout])
+  }, [
+    captureRestingAnchor,
+    interruptReadingAnchor,
+    historyEnabled,
+    scrollRef,
+    sessionKey,
+    requestHead,
+    flushAnchorRestore
+  ])
 
   // Observe header slot height changes for top-displacement anchor restoration (EP-12 ① · a9 · a10)
   useEffect(() => {
@@ -802,9 +1129,11 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
       if (prevHeight !== nextHeight) {
         noteCorrectionLayout(scrollRef.current)
         settleInterruptedLayout()
+        requestHead()
       }
       if (
         !interruptedAnchorLayout.current &&
+        !pulling &&
         prevHeight !== null &&
         Math.abs(prevHeight - nextHeight) > 0.5 &&
         !isPinnedRef.current?.()
@@ -818,50 +1147,60 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
             anchorController.setActiveAnchor(target)
           }
         }
-        if (activeAnchorRef.current) scheduleAnchorRestore()
+        if (activeAnchorRef.current) flushAnchorRestore()
       }
     })
     ro.observe(headerEl)
     return () => ro.disconnect()
-  }, [anchorController, scheduleAnchorRestore, scrollRef, settleInterruptedLayout])
+  }, [
+    anchorController,
+    flushAnchorRestore,
+    scrollRef,
+    settleInterruptedLayout,
+    pulling,
+    requestHead
+  ])
 
   useEffect(() => {
     const el = scrollRef.current
     if (!el || typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(() => {
-      if (noteCorrectionLayout(el)) scheduleAnchorRestore()
+      if (noteCorrectionLayout(el)) flushAnchorRestore()
     })
     observer.observe(el)
     if (footerRef.current) observer.observe(footerRef.current)
     return () => observer.disconnect()
-  }, [scrollRef, sessionKey, scheduleAnchorRestore])
+  }, [scrollRef, sessionKey, flushAnchorRestore])
 
   // Restore anchor after top-displacement commits when active, and refresh resting baseline (EP-12 ①②③ · D1)
   useLayoutEffect(() => {
     const el = scrollRef.current
     const anchor = activeAnchorRef.current
-    if (isPinned?.()) {
+    if (isPinned?.() && !isCorrecting(el)) {
       cancelCorrection(el)
       if (el && pinnedPrepend.current) {
         const bottom = Math.max(0, el.scrollHeight - el.clientHeight)
-        if (bottom - el.scrollTop > 0.5) writeScrollTop(el, bottom)
+        if (bottom - el.scrollTop > 0.5) writeScrollTop(el, bottom, 'instant')
       }
       activeAnchorRef.current = null
       restingAnchorRef.current = null
+      anchorScrollTop.current = null
       anchorController.cancelAnchor()
     } else if (el && anchor) {
-      scheduleAnchorRestore()
+      flushAnchorRestore()
     } else if (el && snapshot.count > 0) {
-      restingAnchorRef.current = captureAnchor(el)
+      captureRestingAnchor(el)
     }
     pinnedPrepend.current = false
   }, [
     anchorController,
+    captureRestingAnchor,
     isPinned,
-    scheduleAnchorRestore,
+    flushAnchorRestore,
     scrollRef,
     snapshot.count,
-    snapshot.revision
+    snapshot.revision,
+    releasedPull
   ])
 
   const reveal = useCallback(
@@ -908,17 +1247,30 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
   }, [selectedKeys, sessionKey, snapshot])
 
   const virtualItems: VirtualItem[] = virtualized ? virtualizer.getVirtualItems() : []
-  // The size observer can run a frame before React commits the new row transform.
-  // Restore against that committed position as well as the measurement notification.
   const renderedAnchorStart = readingAnchor
     ? virtualItems.find((item) => item.key === readingAnchor.blockKey)?.start
     : undefined
+  // Nested blocks can commit after their containing row's position is unchanged.
+  // Recheck the actual glyph once all layout effects for this commit have run.
   useLayoutEffect(() => {
-    if (renderedAnchorStart !== undefined && noteCorrectionLayout(scrollRef.current)) {
-      if (hasWrittenCorrection(scrollRef.current)) flushAnchorRestore()
-      else scheduleAnchorRestore()
-    }
-  }, [renderedAnchorStart, scrollRef, flushAnchorRestore, scheduleAnchorRestore])
+    const el = scrollRef.current
+    if (el && isCorrecting(el))
+      queueMicrotask(() => {
+        if (isCorrecting(el)) flushAnchorRestore()
+      })
+  })
+  useLayoutEffect(() => {
+    if (renderedAnchorStart !== undefined && noteCorrectionLayout(scrollRef.current))
+      flushAnchorRestore()
+  }, [renderedAnchorStart, scrollRef, flushAnchorRestore])
+  useLayoutEffect(() => {
+    if (pulling === 'before' && history?.before !== 'loading') setPulling(null)
+    // Entry placement runs in the harness's parent layout effect. Check the
+    // actual first painted location, not the ancestor's pre-placement offset.
+    if (!history || typeof requestAnimationFrame !== 'function') return
+    const frame = requestAnimationFrame(() => requestHead())
+    return () => cancelAnimationFrame(frame)
+  }, [history, snapshot.revision, requestHead, pulling, announced, releasedSequence])
   renderedKeysRef.current = virtualItems.map((vi) => snapshot.keyAt(vi.index))
 
   return (
@@ -932,6 +1284,21 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
           className={suppressed ? 'w-full select-none' : 'w-full'}
         >
           {search && <SearchAnnouncement key={search.seq} found={announced === search.seq} />}
+          {history && (
+            <div
+              ref={pullSpace}
+              data-history-pull=""
+              className="flex items-center justify-center overflow-hidden motion-safe:duration-200 motion-safe:ease-out motion-reduce:duration-0"
+              style={{
+                height: showPull ? HISTORY_PULL_HEIGHT_PX : 0,
+                transitionProperty: 'height, min-height',
+                transitionDuration:
+                  history.before !== 'error' && history.before !== 'loading' ? '0ms' : undefined
+              }}
+            >
+              {showPull && <ArcSpinner />}
+            </div>
+          )}
           <div ref={headerRef} data-transcript-header="">
             {header}
             {history && (
@@ -939,7 +1306,7 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
             )}
           </div>
           {virtualized ? (
-            <div className="relative w-full" style={{ height: blocksTotalHeight }}>
+            <div ref={virtualizer.containerRef} className="relative w-full">
               {virtualItems.map((vi) => {
                 const block = snapshot.blockAt(vi.index)
                 const selected =
@@ -950,7 +1317,7 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
                 return (
                   <div
                     key={block.key}
-                    ref={virtualizer.measureElement}
+                    ref={attachRow}
                     data-index={vi.index}
                     data-block-key={block.key}
                     data-message-id={block.messageId}
@@ -958,7 +1325,6 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
                       hasPartMarkers?.(block) ? undefined : (block.partKeys?.[0] ?? block.key)
                     }
                     className={`absolute top-0 left-0 w-full ${extraClass}`}
-                    style={{ transform: `translateY(${vi.start}px)` }}
                   >
                     {renderBlock(block, vi.index, selected)}
                   </div>

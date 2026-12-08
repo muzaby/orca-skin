@@ -1,4 +1,6 @@
 import { memo, useId } from 'react'
+import { Collapsible } from '../../../../../shared/ui/Collapsible'
+import { ShimmerText } from '../../../../../shared/ui/ShimmerText'
 import { useDisclosure } from '../../../store/disclosureStore'
 import { useI18n } from '../../../../../shared/i18n'
 import { Icon } from '../../../../../shared/ui/Icon'
@@ -34,7 +36,7 @@ export const WorkToolRow = memo(function WorkToolRow({
     >
       <span
         aria-hidden
-        className={`absolute top-2.5 left-0 flex h-5 w-5 items-center justify-center bg-bg ${failed ? 'text-bad' : 'text-ink3'}`}
+        className={`absolute top-1.5 left-0 flex h-5 w-5 items-center justify-center bg-bg ${failed ? 'text-bad' : 'text-ink3'}`}
       >
         {view.icon ? (
           <Icon name={view.icon} size={16} />
@@ -50,11 +52,9 @@ export const WorkToolRow = memo(function WorkToolRow({
         onClick={() => setOpen(!open)}
         className={`group/work-tool flex max-w-full items-center gap-1.5 rounded-r4 py-0.5 text-left text-body outline-none ring-focus ${failed ? 'text-bad' : 'text-ink3 hover:text-ink2'}`}
       >
-        <span
-          className={`min-w-0 truncate ${view.status === 'running' ? 'epitaxy-text-shine' : ''}`}
-        >
+        <ShimmerText active={view.status === 'running'} className="min-w-0 truncate">
           {label}
-        </span>
+        </ShimmerText>
         <Icon
           name="chevR"
           size={12}
@@ -66,11 +66,11 @@ export const WorkToolRow = memo(function WorkToolRow({
         )}
         {failed && <span className="sr-only">{tr('chat.workTool.error')}</span>}
       </button>
-      {open && (
-        <div id={bodyId} className="mt-2">
+      <Collapsible open={open} id={bodyId}>
+        <div className="mt-2">
           <WorkToolBody call={call} />
         </div>
-      )}
+      </Collapsible>
     </div>
   )
 })
@@ -102,7 +102,7 @@ export const WorkToolTimeline = memo(function WorkToolTimeline({
           >
             <span
               aria-hidden
-              className="absolute top-2.5 left-0 flex h-5 w-5 items-center justify-center bg-bg text-ink3"
+              className="absolute top-1.5 left-0 flex h-5 w-5 items-center justify-center bg-bg text-ink3"
             >
               <Icon name="cpu" size={16} />
             </span>

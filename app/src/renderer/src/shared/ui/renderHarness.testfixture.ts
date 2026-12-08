@@ -102,6 +102,19 @@ export class FakeNode {
     return this.getBoundingClientRect().width
   }
 
+  /** Element listeners a test can inspect or fire (`listenerTypes`, `fire`). */
+  readonly listeners = new Map<string, Set<(event: unknown) => void>>()
+  addEventListener(type: string, fn: (event: unknown) => void): void {
+    if (!this.listeners.has(type)) this.listeners.set(type, new Set())
+    this.listeners.get(type)!.add(fn)
+  }
+  removeEventListener(type: string, fn: (event: unknown) => void): void {
+    this.listeners.get(type)?.delete(fn)
+  }
+  fire(type: string, event: unknown = { type, target: this }): void {
+    for (const fn of this.listeners.get(type) ?? []) fn(event)
+  }
+
   scrollTo(position: { top?: number; left?: number }): void {
     if (position.top !== undefined) this.scrollTop = position.top
     if (position.left !== undefined) this.scrollLeft = position.left
@@ -739,14 +752,21 @@ export function installFakeDom(options: {
       listeners.get(type)?.delete(fn)
     }
   })
+  // A store harness may already own the frame queue. Window and global callers must share it.
+  const requestFrame =
+    globalThis.requestAnimationFrame ??
+    ((fn: FrameRequestCallback) => setTimeout(() => fn(performance.now()), FRAME_MS))
+  const cancelFrame =
+    globalThis.cancelAnimationFrame ?? ((id: ReturnType<typeof setTimeout>) => clearTimeout(id))
+  vi.stubGlobal('requestAnimationFrame', requestFrame)
+  vi.stubGlobal('cancelAnimationFrame', cancelFrame)
   vi.stubGlobal('window', {
     innerWidth: options.innerWidth,
     innerHeight: options.innerHeight,
     setTimeout: (fn: () => void, ms?: number) => setTimeout(fn, ms),
     clearTimeout: (id: ReturnType<typeof setTimeout>) => clearTimeout(id),
-    requestAnimationFrame: (fn: (time: number) => void) =>
-      setTimeout(() => fn(Date.now()), FRAME_MS),
-    cancelAnimationFrame: (id: ReturnType<typeof setTimeout>) => clearTimeout(id),
+    requestAnimationFrame: requestFrame,
+    cancelAnimationFrame: cancelFrame,
     addEventListener: vi.fn(),
     removeEventListener: vi.fn()
   })

@@ -13,6 +13,7 @@ import type { MarkdownSourcePart } from '../../../../../shared/ui/markdown/sourc
 import type { AppMessagePart } from '../../../../../../../shared/ipc'
 import type { Message, ToolCall } from '../../../reducer/chatReducer'
 import {
+  hasSegmentText,
   isMainTextPart,
   partsArtifacts,
   partsAttachments,
@@ -22,6 +23,7 @@ import {
   type MessageSegment
 } from '../../../lib/parts'
 import { createSegmentCache } from '../../../lib/segmentCache'
+import { askHasExchange } from '../../../lib/ask'
 import { createWorkProjector, type WorkActivityNode } from '../../../lib/workActivity'
 import {
   createBlockList,
@@ -37,10 +39,11 @@ import {
 } from '../../../lib/transcript/changeLog'
 import { OrderedToolParts } from '../../../lib/transcript/orderedToolParts'
 import { messageOrderFor } from '../../../lib/transcript/messageOrder'
-import { isTurnStart } from '../../../lib/transcript/turnStart'
+import { isTurnStart } from '../../../../../../../shared/history-turn'
 import {
   assertUniqueBlockKeys,
   carryPartKeys,
+  partEntryText,
   liveBlockKey,
   partKeyKind,
   PartKeyTracker,
@@ -56,7 +59,7 @@ import {
 import { discardDisclosures, getDisclosure, setDisclosure } from '../../../store/disclosureStore'
 import type { Turn } from '../../../lib/turns'
 
-export type ClaudeBlockGap = 0 | 8 | 16 | 24
+export type ClaudeBlockGap = 0 | 8 | 12 | 16 | 24
 
 export interface ClaudeUserBlock {
   readonly kind: 'user'
@@ -149,6 +152,9 @@ export interface ClaudeAdvanceOptions {
   readonly inflight?: boolean
   readonly reserve?: boolean
   readonly forkable?: boolean
+  // 산출물 카드는 세션 ID가 있어야 그린다(ArtifactCards) — 없으면 산출물 블록을 만들지 않는다
+  // (0331 D-029 · EP-20 ⑥). 생략하면 있음으로 본다.
+  readonly hasSession?: boolean
 }
 
 export interface ClaudeBlockModel {
@@ -163,7 +169,6 @@ interface TurnGroup {
   role: 'user' | 'assistant'
   messageIds: string[]
   blockKeys: string[]
-  messageBlockKeys: Map<string, string[]>
   artifactsKey?: string
   metaKey?: string
 }
@@ -201,7 +206,8 @@ function scanMessage(message: Message, previous?: Message, partsFrom = 0): Messa
     const part = parts[index]
     if (part.type === 'response_boundary') firstBoundary = Math.min(firstBoundary, index)
     else if (part.type === 'artifact') artifactParts.push({ index, part })
-    else if (firstText === Infinity && isMainTextPart(part) && part.text.trim()) firstText = index
+    else if (firstText === Infinity && isMainTextPart(part) && hasSegmentText(part.text))
+      firstText = index
   }
   const entry = { firstBoundary, firstText, artifactParts }
   messageScanCache.set(message, entry)
@@ -255,20 +261,16 @@ function segmentPartKeys(
   cursor: { index: number },
   tracker: PartKeyTracker
 ): { blockKey: string; partKeys: string[] } {
-  if (segment.kind === 'tools' && segment.calls.length > 0) {
-    const pks = segment.calls.map((c) => toolBlockKey(messageId, c.toolUseId))
-    // Advance cursor past matching tool entries
-    while (cursor.index < entries.length && entries[cursor.index].kind === 'tool') {
-      cursor.index++
+  if (segment.kind === 'tools' || segment.kind === 'ask') {
+    const calls = segment.kind === 'tools' ? segment.calls : [segment.call]
+    const keys = calls.map((call) => toolBlockKey(messageId, call.toolUseId))
+    const last = calls.at(-1)!.toolUseId
+    // A tool run may span invisible parts. Stop at its last call, leaving
+    // adjacent AskUserQuestion and other visible part keys for their owners.
+    while (cursor.index < entries.length) {
+      if (entries[cursor.index++].toolRunId === last) break
     }
-    return { blockKey: pks[0], partKeys: pks }
-  }
-  if (segment.kind === 'ask') {
-    const pk = toolBlockKey(messageId, segment.call.toolUseId)
-    while (cursor.index < entries.length && entries[cursor.index].kind === 'tool') {
-      cursor.index++
-    }
-    return { blockKey: pk, partKeys: [pk] }
+    return { blockKey: keys[0], partKeys: keys }
   }
   const targetKind = segment.kind
   const matched: string[] = []
@@ -281,7 +283,9 @@ function segmentPartKeys(
     } else if (
       entry.kind === 'boundary' ||
       entry.kind === 'artifact' ||
-      entry.kind === 'attachment'
+      entry.kind === 'attachment' ||
+      (entry.kind === 'text' && !hasSegmentText(partEntryText(entry))) ||
+      (entry.kind === 'reasoning' && !hasSegmentText(partEntryText(entry)))
     ) {
       cursor.index++
     } else {
@@ -345,6 +349,10 @@ export function createClaudeBlockModel(
     { messageId: string; blockKey: string; itemIndex?: number }
   >()
   const toolInputs = new OrderedToolParts<Record<string, unknown>>()
+  // 0331 D-029 · EP-20 ②③ — 질문 행은 답이 있어야 보인다. 빌드가 내린 판정과 그때의 call 을
+  // 기억해, 늦은 결과·입력이 판정을 바꾸면 소유 턴을 다시 투영한다(제자리 갱신은 행을 만들거나 지우지 못한다).
+  const askVisibility = new Map<string, { messageId: string; call: ToolCall; shown: boolean }>()
+  let hasSession = true
 
   // Turn tracking
   let turns: TurnGroup[] = []
@@ -474,6 +482,7 @@ export function createClaudeBlockModel(
           partIndex: i,
           kind,
           key,
+          ...((part.type === 'text' || part.type === 'reasoning') && { sourceText: part.text }),
           signature:
             part.type === 'text'
               ? `text:${part.text}`
@@ -488,11 +497,17 @@ export function createClaudeBlockModel(
     return kept
   }
 
+  function askShown(messageId: string, call: ToolCall): boolean {
+    const shown = askHasExchange(call)
+    askVisibility.set(call.toolUseId, { messageId, call, shown })
+    return shown
+  }
+
   function buildCodeMessageBlocks(
     message: Message,
     partsFrom: number | undefined,
     isFirstInDocument: boolean,
-    isFirstInTurn: boolean,
+    previousBlock: ClaudeSegmentBlock | DeferredBlock | undefined,
     seenToolCalls: Set<string>
   ): (ClaudeSegmentBlock | DeferredBlock)[] {
     if (message.deferredBody) return [deferredBlock(message.deferredBody, isFirstInDocument)]
@@ -545,6 +560,7 @@ export function createClaudeBlockModel(
       }
 
       const matched = segmentPartKeys(message.id, seg, entries, entryCursor, tracker)
+      if (seg.kind === 'ask' && !askShown(message.id, seg.call)) continue
       const sourceParts = seg.kind === 'text' ? textGroups[textIndex++] : undefined
       const partKeys = sourceParts?.map((part) => part.key) ?? matched.partKeys
       const blockKey = sourceParts
@@ -554,16 +570,14 @@ export function createClaudeBlockModel(
         nextTextRefs.push({ key: blockKey, repPartKey: blockKey, partKeys: new Set(partKeys) })
       }
 
-      registerToolOwners(seg, message.id, blockKey)
-
-      const gap: ClaudeBlockGap =
-        blocks.length === 0 && isFirstInTurn
-          ? isFirstInDocument
-            ? 0
-            : 24
-          : seg.kind === 'tools'
-            ? 8
-            : 16
+      const previous = blocks.at(-1) ?? previousBlock
+      const gap: ClaudeBlockGap = !previous
+        ? isFirstInDocument
+          ? 0
+          : 24
+        : seg.kind === 'tools' || (previous.kind === 'segment' && previous.segment.kind === 'tools')
+          ? 8
+          : 16
 
       const prior = blockBySegment.get(seg)
       if (
@@ -593,6 +607,50 @@ export function createClaudeBlockModel(
     }
     textRefsByMessage.set(message.id, nextTextRefs)
     return blocks
+  }
+
+  function buildCodeTurnBlocks(
+    messages: readonly Message[],
+    firstInDocument: boolean,
+    seenTools: Set<string>,
+    offsets?: ReadonlyMap<string, number>
+  ): (ClaudeSegmentBlock | DeferredBlock)[] {
+    const output: (ClaudeSegmentBlock | DeferredBlock)[] = []
+    let merged: { calls: ToolCall[]; keys: string[] } | undefined
+    for (const message of messages) {
+      for (const block of buildCodeMessageBlocks(
+        message,
+        offsets ? offsets.get(message.id) : 0,
+        firstInDocument && !output.length,
+        output.at(-1),
+        seenTools
+      )) {
+        const previous = output.at(-1)
+        if (
+          block.kind === 'segment' &&
+          block.segment.kind === 'tools' &&
+          previous?.kind === 'segment' &&
+          previous.segment.kind === 'tools'
+        ) {
+          if (!merged) {
+            merged = { calls: [...previous.segment.calls], keys: [...previous.partKeys] }
+            output[output.length - 1] = allocated({
+              ...previous,
+              segment: { kind: 'tools', calls: merged.calls },
+              partKeys: merged.keys
+            })
+          }
+          for (const call of block.segment.calls) merged.calls.push(call)
+          for (const key of block.partKeys) merged.keys.push(key)
+          registerToolOwners(block.segment, message.id, previous.key)
+        } else {
+          merged = undefined
+          output.push(block)
+          if (block.kind === 'segment') registerToolOwners(block.segment, message.id, block.key)
+        }
+      }
+    }
+    return output
   }
 
   function registerToolOwners(
@@ -651,7 +709,17 @@ export function createClaudeBlockModel(
     const blocks: ClaudeBlock[] = []
     for (let i = 0; i < nodes.length; i++) {
       const node = nodes[i]
-      const gap: ClaudeBlockGap = i === 0 ? (isFirstInDocument ? 0 : 24) : 16
+      // 렌더가 비는 노드는 행을 만들지 않는다(0331 D-029 · EP-20 ①②③) — 다음 행의 간격은
+      // 건너뛴 노드가 없었던 것처럼 이미 만든 행 수로 정한다.
+      if (node.kind === 'status' && (node.outcome === 'ended' || node.outcome === 'unknown'))
+        continue
+      if (
+        node.kind === 'segment' &&
+        node.segment.kind === 'ask' &&
+        !askShown(node.messageId, node.segment.call)
+      )
+        continue
+      const gap: ClaudeBlockGap = blocks.length === 0 ? (isFirstInDocument ? 0 : 24) : 16
       if (node.kind === 'activity') {
         const itemPartKeys = node.items.flatMap((item) =>
           item.segment.kind === 'tools'
@@ -672,7 +740,7 @@ export function createClaudeBlockModel(
         node.items.forEach((item, index) =>
           registerToolOwners(item.segment, item.messageId, actKey, index)
         )
-        const prior = previousBlock?.(i, actKey)
+        const prior = previousBlock?.(blocks.length, actKey)
         if (
           prior?.kind === 'activity' &&
           prior.gap === gap &&
@@ -698,7 +766,7 @@ export function createClaudeBlockModel(
         )
       } else if (node.kind === 'status') {
         const key = `${turnId}:${node.key}`
-        const prior = previousBlock?.(i, key)
+        const prior = previousBlock?.(blocks.length, key)
         if (prior?.kind === 'status' && prior.gap === gap && prior.outcome === node.outcome) {
           blocks.push(prior)
           continue
@@ -714,7 +782,7 @@ export function createClaudeBlockModel(
         )
       } else {
         registerToolOwners(node.segment, node.messageId, node.key)
-        const prior = previousBlock?.(i, node.key)
+        const prior = previousBlock?.(blocks.length, node.key)
         if (
           prior?.kind === 'segment' &&
           prior.gap === gap &&
@@ -756,7 +824,7 @@ export function createClaudeBlockModel(
       if (scanned.firstText !== Infinity) copyable = true
     }
     let artifactsBlock: ClaudeArtifactsBlock | undefined
-    if (artifactParts.length) {
+    if (artifactParts.length && hasSession) {
       const gap = hasPriorBlocks ? 16 : 0
       const prior = artifactBlocks.get(artifactParts[0])
       if (
@@ -817,6 +885,7 @@ export function createClaudeBlockModel(
     toolResultsByMessage.clear()
     toolResultStacks.clear()
     toolOwnerBlockKey.clear()
+    askVisibility.clear()
     toolInputs.clear()
     msgToTurn.clear()
     turns = []
@@ -861,8 +930,7 @@ export function createClaudeBlockModel(
         id: firstId,
         role: g.role,
         messageIds: g.messages.map((m) => m.id),
-        blockKeys: [],
-        messageBlockKeys: new Map()
+        blockKeys: []
       }
       for (const m of g.messages) msgToTurn.set(m.id, turnRecord)
 
@@ -881,7 +949,6 @@ export function createClaudeBlockModel(
         })
         allBlocks.push(block)
         turnRecord.blockKeys.push(key)
-        turnRecord.messageBlockKeys.set(firstId, [key])
       } else {
         const turnBlocks: ClaudeBlock[] = []
         if (mode === 'work' && hasResponseBoundary(g.messages)) {
@@ -896,23 +963,9 @@ export function createClaudeBlockModel(
             turnRecord.blockKeys.push(b.key)
           }
         } else {
-          for (let mIdx = 0; mIdx < g.messages.length; mIdx++) {
-            const m = g.messages[mIdx]
-            const msgBlocks = buildCodeMessageBlocks(
-              m,
-              0,
-              isFirstInDoc && mIdx === 0,
-              mIdx === 0,
-              seenToolCalls
-            )
-            turnRecord.messageBlockKeys.set(
-              m.id,
-              msgBlocks.map((b) => b.key)
-            )
-            for (const b of msgBlocks) {
-              turnBlocks.push(b)
-              turnRecord.blockKeys.push(b.key)
-            }
+          for (const block of buildCodeTurnBlocks(g.messages, isFirstInDoc, seenToolCalls)) {
+            turnBlocks.push(block)
+            turnRecord.blockKeys.push(block.key)
           }
         }
         const isLastAssistant = tIdx === lastAssistantTurnIdx
@@ -1106,7 +1159,6 @@ export function createClaudeBlockModel(
     if (turnMessages.length === 0) {
       if (oldCount > 0) list.splice(startIdx, oldCount, [])
       turn.blockKeys = []
-      turn.messageBlockKeys.clear()
       turn.artifactsKey = undefined
       turn.metaKey = undefined
       return
@@ -1120,7 +1172,6 @@ export function createClaudeBlockModel(
 
     const newBlocks: ClaudeBlock[] = []
     turn.blockKeys = []
-    turn.messageBlockKeys.clear()
     turn.artifactsKey = undefined
     turn.metaKey = undefined
 
@@ -1148,7 +1199,6 @@ export function createClaudeBlockModel(
       })
       newBlocks.push(block)
       turn.blockKeys.push(key)
-      turn.messageBlockKeys.set(turn.id, [key])
     } else if (mode === 'work' && hasResponseBoundary(turnMessages)) {
       const previousActivities = affectedActivities ?? extractActivityRefs(snap, startIdx, oldCount)
       const workBlocks = buildWorkTurnBlocks(
@@ -1192,24 +1242,14 @@ export function createClaudeBlockModel(
       }
     } else {
       const seenTools = new Set<string>()
-      for (let mIdx = 0; mIdx < turnMessages.length; mIdx++) {
-        const m = turnMessages[mIdx]
-        const pf = partsFromByMsg?.get(m.id)
-        const msgBlocks = buildCodeMessageBlocks(
-          m,
-          pf,
-          isFirstInDoc && mIdx === 0,
-          mIdx === 0,
-          seenTools
-        )
-        turn.messageBlockKeys.set(
-          m.id,
-          msgBlocks.map((b) => b.key)
-        )
-        for (const b of msgBlocks) {
-          newBlocks.push(b)
-          turn.blockKeys.push(b.key)
-        }
+      for (const block of buildCodeTurnBlocks(
+        turnMessages,
+        isFirstInDoc,
+        seenTools,
+        partsFromByMsg
+      )) {
+        newBlocks.push(block)
+        turn.blockKeys.push(block.key)
       }
       const { artifactsBlock, metaBlock } = buildTurnArtifactsAndMeta(
         turnMessages,
@@ -1242,7 +1282,8 @@ export function createClaudeBlockModel(
         hasLive: rawOptions.hasLive ?? false,
         inflight: rawOptions.inflight ?? false,
         reserve: rawOptions.reserve ?? false,
-        forkable: rawOptions.forkable ?? false
+        forkable: rawOptions.forkable ?? false,
+        hasSession: rawOptions.hasSession ?? true
       }
 
       const { messages, transcriptChanges } = state
@@ -1252,7 +1293,8 @@ export function createClaudeBlockModel(
         opts.hasLive !== prevHasLive ||
         opts.inflight !== prevInflight ||
         opts.reserve !== prevReserve ||
-        opts.forkable !== prevForkable
+        opts.forkable !== prevForkable ||
+        opts.hasSession !== hasSession
 
       if (changes !== 'reset' && changes.length === 0 && !optionsChanged && cursor !== undefined) {
         return list.snapshot()
@@ -1261,7 +1303,9 @@ export function createClaudeBlockModel(
       const mustRebuild =
         changes === 'reset' ||
         changes.some((c) => c.kind === 'reset') ||
-        opts.showAutomaticFeeds !== prevShowAutomaticFeeds
+        opts.showAutomaticFeeds !== prevShowAutomaticFeeds ||
+        opts.hasSession !== hasSession
+      hasSession = opts.hasSession
 
       if (mustRebuild) {
         messageOrderFor(state, true)
@@ -1336,8 +1380,7 @@ export function createClaudeBlockModel(
                 id: firstId,
                 role: g.role,
                 messageIds: g.messages.map((m) => m.id),
-                blockKeys: [],
-                messageBlockKeys: new Map()
+                blockKeys: []
               }
               for (const m of g.messages) msgToTurn.set(m.id, tr)
               const isFirst = prefixBlocks.length === 0
@@ -1356,7 +1399,6 @@ export function createClaudeBlockModel(
                   })
                 )
                 tr.blockKeys.push(key)
-                tr.messageBlockKeys.set(firstId, [key])
               } else if (mode === 'work' && hasResponseBoundary(g.messages)) {
                 const wb = buildWorkTurnBlocks(g.messages, firstId, isFirst, [])
                 for (const b of wb) {
@@ -1382,23 +1424,9 @@ export function createClaudeBlockModel(
                   tr.metaKey = metaBlock.key
                 }
               } else {
-                for (let mIdx = 0; mIdx < g.messages.length; mIdx++) {
-                  const m = g.messages[mIdx]
-                  const mb = buildCodeMessageBlocks(
-                    m,
-                    0,
-                    isFirst && mIdx === 0,
-                    mIdx === 0,
-                    seenTools
-                  )
-                  tr.messageBlockKeys.set(
-                    m.id,
-                    mb.map((b) => b.key)
-                  )
-                  for (const b of mb) {
-                    prefixBlocks.push(b)
-                    tr.blockKeys.push(b.key)
-                  }
+                for (const block of buildCodeTurnBlocks(g.messages, isFirst, seenTools)) {
+                  prefixBlocks.push(block)
+                  tr.blockKeys.push(block.key)
                 }
                 const { artifactsBlock, metaBlock } = buildTurnArtifactsAndMeta(
                   g.messages,
@@ -1504,8 +1532,7 @@ export function createClaudeBlockModel(
                 id: vis.id,
                 role: vis.role,
                 messageIds: [vis.id],
-                blockKeys: [],
-                messageBlockKeys: new Map()
+                blockKeys: []
               }
               msgToTurn.set(vis.id, newTurn)
               turns.push(newTurn)
@@ -1523,6 +1550,15 @@ export function createClaudeBlockModel(
           const newTurn = next === undefined ? undefined : msgToTurn.get(next)
           if (oldTurn) affectedTurns.add(oldTurn)
           if (newTurn) affectedTurns.add(newTurn)
+        }
+        // A late answer can show a hidden question row, and a retracted one can hide it.
+        for (const toolId of lateResultTools) {
+          const ask = askVisibility.get(toolId)
+          if (!ask) continue
+          const call = withToolState(ask.call, toolResults.get(toolId), toolInputs.latest(toolId))
+          if (askHasExchange(call) === ask.shown) continue
+          const owner = msgToTurn.get(ask.messageId)
+          if (owner) affectedTurns.add(owner)
         }
 
         // Empty turns can expose two adjacent fragments of one role. Rebuild the

@@ -7,7 +7,7 @@ import { ModeMenu } from './ModeMenu'
 import { EffortMenu } from './EffortMenu'
 import { EFFORT_LABEL_KEYS } from './effort'
 import { permissionModeLabelKey, modeMenuOptions } from './modes'
-import { defaultEffortForModel } from '../../../../../../../shared/harnesses/claude/model-effort'
+import { defaultEffortForModel } from '../../../../../shared/harnesses/claude/model-effort'
 
 export function ClaudeModeControl({
   model

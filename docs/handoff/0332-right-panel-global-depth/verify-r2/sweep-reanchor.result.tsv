@@ -1,0 +1,4 @@
+id	결과	exit	요약
+V8-24h-re	red (기대 일치)	1	vitest 3 failed | 159 passed (162)
+V8-24h-re2	red (기대 일치)	1	vitest 3 failed | 159 passed (162)
+# 원복 확인: 모든 파일 원문 그대로

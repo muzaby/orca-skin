@@ -7,7 +7,7 @@
 // `${endpoint}/${bucket}` 이 되어 사내 MinIO/S3-호환 서버를 가리킨다(미지정 시 AWS S3).
 // github provider 는 host 로 GitHub Enterprise 를 지원한다.
 
-import type { UpdateConfig } from '../infra/config/oo-file'
+import type { UpdateConfig } from '../../node/infra/config/oo-file'
 
 type UpdateFeedOptions =
   | {

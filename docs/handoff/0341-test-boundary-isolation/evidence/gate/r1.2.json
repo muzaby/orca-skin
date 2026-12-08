@@ -1,0 +1,1937 @@
+{
+  "version": 1,
+  "handoff": "0341",
+  "label": "r1.2",
+  "kind": "impl",
+  "task": null,
+  "dryRun": false,
+  "head": "866dc707fe782f116245a074ed77ed9b400619c4",
+  "dirty": true,
+  "roundBase": "6c2c5da7bd97087c70e465db2cec04925134535f",
+  "previous": null,
+  "startedAt": "2026-12-08T03:44:46.118Z",
+  "finishedAt": "2026-12-08T03:49:50.936Z",
+  "elapsedSeconds": 305,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0341-test-boundary-isolation/tests/test-isolation.acceptance.test.mjs",
+      "target": "docs/handoff/0341-test-boundary-isolation/tests/test-isolation.acceptance.test.mjs",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0341-test-boundary-isolation/tests/test-boundary-runtime.test.mjs",
+      "target": "app/scripts/test-boundary-runtime.test.mjs",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0341-test-boundary-isolation/tests/test-boundary.test.mjs",
+      "target": "app/scripts/test-boundary.test.mjs",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0341-test-boundary-isolation/tests/test-boundary-wiring.test.mjs",
+      "target": "app/scripts/test-boundary-wiring.test.mjs",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-04",
+      "level": "UT",
+      "command": "node --test --test-timeout=30000 scripts/test-boundary-rules.test.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 1047,
+      "summary": "node --test fail 0"
+    },
+    {
+      "id": "VP-05",
+      "level": "UT",
+      "command": "node --test --test-timeout=120000 scripts/test-pools.test.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 1746,
+      "summary": "node --test fail 0"
+    },
+    {
+      "id": "VP-06",
+      "level": "UT",
+      "command": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run .contract.test",
+      "result": "pass",
+      "code": 0,
+      "ms": 4279,
+      "summary": "vitest 113 passed (113)"
+    },
+    {
+      "id": "VP-07",
+      "level": "UT",
+      "command": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/map.usage.contract.test.ts src/agent/adapters/common/harness-config.deployment.test.ts src/agent/adapters/common/harness-config.login-free.test.ts src/agent/adapters/opencode/v1/managed-mcp.lifecycle.test.ts src/agent/adapters/opencode/v1/map.history.contract.test.ts src/agent/adapters/opencode/v1/native-history.contract.test.ts src/agent/app/agent-host/lifecycle-emitter.test.ts src/agent/app/agent-host/persistence-sender.contract.test.ts src/agent/app/chat-turn.runtime-tools.test.ts src/agent/app/chat-turn/background.integration.test.ts src/agent/app/chat-turn/context-usage.test.ts src/agent/app/chat-turn/execution-config.test.ts src/agent/app/chat-turn/managed-mcp-revision.test.ts src/agent/app/chat-turn/native-session.claude-transcript.test.ts src/agent/app/chat-turn/native-session.contract.test.ts src/agent/app/chat-turn/native-session.restored-history.test.ts src/agent/app/chat-turn/native-session.test.ts src/agent/app/chat-turn/project-binding.test.ts src/agent/app/chat-turn/resolve-turn.agent.test.ts src/agent/app/chat-turn/resolve-turn.runtime-catalog.test.ts src/agent/app/chat-turn/returned-input.test.ts src/agent/app/chat-turn/send.agent-profile.test.ts src/agent/app/chat-turn/send.busy.test.ts src/agent/app/chat-turn/send.harness.test.ts src/agent/app/chat-turn/send.permission-mode.test.ts src/agent/app/chat-turn/send.sinks.test.ts src/agent/app/chat-turn/send.wait-phase.test.ts src/agent/app/chat-turn/send.worktree.test.ts src/agent/app/chat-turn/worktree-bind.test.ts src/agent/app/chat-turn/worktree-recover.test.ts src/agent/app/composer-catalog.test.ts src/agent/app/composer-preparation-service.test.ts src/agent/app/extension-control.test.ts src/agent/app/handlers/engine.deployment.test.ts src/agent/app/handlers/engine.import.test.ts src/agent/app/handlers/engine.ipc.test.ts src/agent/app/handlers/engine.opencode.integration.test.ts src/agent/app/handlers/engine.runtime-catalog.test.ts src/agent/app/handlers/misc.runtime-catalog.test.ts src/agent/app/harnesses/opencode/mcp-reconcile.test.ts src/agent/app/harnesses/registry.test.ts src/agent/app/native-history.test.ts src/agent/app/opencode-connection-deployment.test.ts src/agent/app/work-profile.integration.test.ts src/agent/features/chat/background-controller.session-delete.test.ts src/agent/features/chat/turn-coordinator.message-identity.test.ts src/agent/features/chat/turn-coordinator.response-boundary.test.ts src/agent/features/chat/turn-coordinator.turn-failure.test.ts src/agent/features/extensions/common/builder.test.ts src/agent/features/orchestration/handoff.continuity.test.ts src/agent/features/sessions/session-directory.contract.test.ts src/data/app/data-host/agent-link.extension-control.test.ts src/data/app/data-host/data-ops.contract.test.ts src/data/app/data-host/persistence-receiver.contract.test.ts src/data/app/data-host/persistence-receiver.message-identity.test.ts src/data/app/data-host/persistence-receiver.response-boundary.test.ts src/data/app/data-host/persistence-receiver.test.ts src/data/app/data-host/persistence-receiver.turn-failure.test.ts src/data/app/deployment/deployment-wiring.test.ts src/data/app/deployment/login-free-deployment.test.ts src/data/app/handlers/session-directory.test.ts src/data/app/handlers/session.delete.native-history.test.ts src/data/app/managed-mcp.lifecycle.test.ts src/data/features/history/native-sync.opencode.db.test.ts src/data/features/history/native-sync.restored-history.db.test.ts src/data/features/history/tool-call-payload.opencode.test.ts src/data/features/history/writer.background-turn.test.ts src/data/features/history/writer.received.test.ts src/data/features/orchestration/fork.continuity.test.ts src/data/features/usage/tracker.context-usage.test.ts src/data/features/usage/tracker.contract.test.ts src/data/features/usage/tracker.test.ts src/data/infra/db/managed-worktrees.reopen.test.ts src/main/app/shell/lifecycle-state.contract.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 12770,
+      "summary": "vitest 484 passed (484)"
+    },
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "command": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.attachments.test.ts src/agent/adapters/claude/workspace-guard.native-paths.test.ts src/agent/adapters/opencode/v1/adapter.test.ts src/agent/adapters/opencode/v1/catalog.settings.test.ts src/agent/adapters/opencode/v1/native-resources.plugin-installation.test.ts src/agent/adapters/opencode/v1/project-settings.discovery-cache.test.ts src/agent/app/agent-host/bootstrap.builtin-resources.test.ts src/agent/app/handlers/extension-catalog.test.ts src/agent/app/handlers/misc.split.test.ts src/agent/app/harnesses/registry.preferences.test.ts src/agent/app/work-profile.runtime.test.ts src/agent/features/harnesses/claude/model-policy.settings.test.ts src/agent/infra/git/git-execution.test.ts src/data/app/daily-gate.wiring.test.ts src/data/app/handlers/settings.misc-split.test.ts src/data/features/extensions/common/skills/scan.native-paths.test.ts src/data/features/harnesses/common/runtime-config.settings.test.ts src/data/features/history/paged-recovery.integration.test.ts src/main/index.daily-gate.test.ts src/main/infra/browser-session.net-request.test.ts src/node/adapters/claude/native-paths.test.ts src/node/adapters/opencode/v1/discovery-cache.test.ts src/node/adapters/opencode/v1/settings.test.ts src/node/app/builtin-resources.test.ts src/node/features/harnesses/common/settings.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 4719,
+      "summary": "vitest 137 passed (137)"
+    },
+    {
+      "id": "VP-09",
+      "level": "UT",
+      "command": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/background.contract.test.ts src/agent/shared/harnesses/claude/permission-mode.test.ts src/data/app/data-host/history-port.integration.test.ts src/data/app/error-report.integration.test.ts src/node/shared/protocol.absolute-path.test.ts src/node/shared/protocol.artifacts.test.ts src/node/shared/protocol.scheduled-tasks.test.ts src/node/shared/protocol.settings.contract.test.ts src/renderer/src/features/chat/components/transcript/planMode.render.test.ts src/renderer/src/features/chat/harnesses/claude/composer/modes.r7.test.ts src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.spark.test.ts src/renderer/src/features/chat/harnesses/opencode/rightpanel/activity.integration.test.ts src/renderer/src/features/chat/lib/pluginMention.shared.test.ts src/renderer/src/features/chat/lib/settlement.integration.test.ts src/renderer/src/features/chat/store/backgroundStore.contract.test.ts src/renderer/src/features/chat/store/backgroundStore.panel.test.ts src/renderer/src/features/chat/store/chatStore.agentKind.test.ts src/renderer/src/features/chat/store/chatStore.historyPort.test.ts src/renderer/src/features/chat/store/chatStore.planModeIsolation.test.ts src/renderer/src/features/chat/store/chatStore.planOwner.test.ts src/renderer/src/features/settings/components/generalTab.autoUpdate.test.ts src/renderer/src/features/settings/components/generalTab.contract.test.ts src/renderer/src/features/settings/components/generalTab.interaction.test.ts src/renderer/src/shared/errors/errorToastStore.report.test.ts src/renderer/src/shared/theme/TweakProvider.store.test.ts src/shared/absolute-path.test.ts src/shared/scheduled-tasks.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 5097,
+      "summary": "vitest 199 passed (199)"
+    },
+    {
+      "id": "VP-10",
+      "level": "UT",
+      "command": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run scripts/policy/browser-window-devtools.test.ts scripts/policy/channel-registration.test.ts scripts/policy/error-report-registry.test.ts scripts/policy/host-assemblies-order.test.ts scripts/policy/jira-native-boundary.test.ts scripts/policy/mail-extension-cost.test.ts scripts/policy/managed-mcp-document-contract.test.ts scripts/policy/no-node-fetch.test.ts scripts/policy/no-stray-auth-subscribe.test.ts scripts/policy/pop3-native-boundary.test.ts scripts/policy/product-identity.test.ts scripts/policy/worktree-ipc-sweep.test.ts scripts/policy/worktree-root-wiring.test.ts src/agent/features/worktrees/ipc-integration.test.ts src/data/app/deployment/mail-extension-cost.test.ts src/data/features/history/history-seed.db.test.ts src/renderer/src/features/chat/components/statusLine.render.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 6268,
+      "summary": "vitest 191 passed (191)"
+    },
+    {
+      "id": "VP-11",
+      "level": "IT",
+      "command": "node --test --test-timeout=120000 scripts/check-ui-thread.test.mjs scripts/execution-boundary.test.mjs scripts/execution-layout.test.mjs scripts/execution-lint.test.mjs scripts/execution-rules.test.mjs scripts/execution-imports.test.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 8666,
+      "summary": "node --test fail 0"
+    },
+    {
+      "id": "VP-03",
+      "level": "IT",
+      "command": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 3780,
+      "summary": "node --test fail 0"
+    },
+    {
+      "id": "VP-12",
+      "level": "IT",
+      "command": "node scripts/check-ui-thread.mjs && node scripts/check-test-budgets.mjs && node scripts/check-doc-inventory.mjs --check && node scripts/check-product-naming.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 14595,
+      "summary": "[product-naming] OK — 3082파일 · 허용 7항목"
+    },
+    {
+      "id": "VP-02",
+      "level": "ST",
+      "command": "node --test --test-timeout=240000 scripts/test-boundary-runtime.test.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 1253,
+      "summary": "node --test fail 0"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "command": "node --test --test-timeout=600000 ../docs/handoff/0341-test-boundary-isolation/tests/test-isolation.acceptance.test.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 18376,
+      "summary": "node --test fail 0"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "scripts/ui-thread-rules.mjs",
+      "lines": "1-811",
+      "cite": "AC1·AC2·AC3 · D-002 — 시험 소스의 참조와 실행 중 읽기는 TEST_ALLOWED[시험 주체] 안이어야 한다(주체 밖 src 영역·판정 못 하는 참조는 위반). scripts/policy·scripts/e2e 시험은 등록 표 ALLOWED.n(파일·사유)으로만 둔다",
+      "terms": 96,
+      "inRound": 18
+    },
+    {
+      "id": "C2",
+      "file": "scripts/check-ui-thread.mjs",
+      "lines": "1-566",
+      "cite": "AC1·AC3 — 규칙 (n)은 TEST_FILE마다 import·export-from·import=·동적 import·require·new URL(…, import.meta.url)·vi.mock 류 리터럴을 모은다(형식 전용 면제 · 비리터럴·미해석은 위반). check()가 실제 트리와 등록 표를 판정해 violations·findings.n에 낸다",
+      "terms": 232,
+      "inRound": 45
+    },
+    {
+      "id": "C3",
+      "file": "scripts/vitest-setup.mjs",
+      "lines": "1-57",
+      "cite": "AC2 — 모든 vitest 프로젝트의 setup이 실행 중 읽기 가드를 설치한다. 위반은 지금 시험(expect.getState().testPath, 수집 중이면 워커 파일)에 귀속하고 afterEach·afterAll에서 배출해 삼킨 위반·훅·최상위 읽기도 red로 만든다",
+      "terms": 5,
+      "inRound": 0
+    },
+    {
+      "id": "C4",
+      "file": "scripts/test-pools.mjs",
+      "lines": "1-370",
+      "cite": "AC2·AC7 — installSourceReadGuard는 fs 읽기·목록 API(동기·콜백·promises)를 감싸 judgeSourceRead 위반을 기록하고 그 호출을 막는다. 수집·풀 분류(TEST_INCLUDE·partitionTestFiles)는 scripts/policy·scripts/e2e 시험을 포함한다(e2e는 io)",
+      "terms": 85,
+      "inRound": 12
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/persistence-sender.contract.test.ts",
+      "result": "pass",
+      "ms": 831,
+      "summary": "vitest 1 passed (1)"
+    },
+    {
+      "oracle": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/data/app/data-host/persistence-receiver.contract.test.ts",
+      "result": "pass",
+      "ms": 1519,
+      "summary": "vitest 1 passed (1)"
+    },
+    {
+      "oracle": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/data/app/data-host/data-ops.contract.test.ts",
+      "result": "pass",
+      "ms": 1666,
+      "summary": "vitest 3 passed (3)"
+    },
+    {
+      "oracle": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/agent/app/chat-turn/native-session.contract.test.ts",
+      "result": "pass",
+      "ms": 1070,
+      "summary": "vitest 2 passed (2)"
+    },
+    {
+      "oracle": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/map.usage.contract.test.ts",
+      "result": "pass",
+      "ms": 903,
+      "summary": "vitest 1 passed (1)"
+    },
+    {
+      "oracle": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/data/features/usage/tracker.contract.test.ts",
+      "result": "pass",
+      "ms": 1250,
+      "summary": "vitest 1 passed (1)"
+    },
+    {
+      "oracle": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/node/shared/protocol.settings.contract.test.ts",
+      "result": "pass",
+      "ms": 929,
+      "summary": "vitest 11 passed (11)"
+    },
+    {
+      "oracle": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/renderer/src/features/settings/components/generalTab.contract.test.ts",
+      "result": "pass",
+      "ms": 1005,
+      "summary": "vitest 4 passed (4)"
+    },
+    {
+      "oracle": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/background.contract.test.ts",
+      "result": "pass",
+      "ms": 865,
+      "summary": "vitest 9 passed (9)"
+    },
+    {
+      "oracle": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/store/backgroundStore.contract.test.ts",
+      "result": "pass",
+      "ms": 983,
+      "summary": "vitest 10 passed (10)"
+    },
+    {
+      "oracle": "node --test --test-timeout=30000 scripts/test-boundary.test.mjs scripts/test-boundary-rules.test.mjs scripts/execution-rules.test.mjs",
+      "result": "pass",
+      "ms": 1004,
+      "summary": "node --test fail 0"
+    },
+    {
+      "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+      "result": "pass",
+      "ms": 3839,
+      "summary": "node --test fail 0"
+    },
+    {
+      "oracle": "node --test --test-timeout=240000 scripts/test-pools.test.mjs scripts/test-boundary-runtime.test.mjs",
+      "result": "pass",
+      "ms": 2037,
+      "summary": "node --test fail 0"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1006,
+      "summary": "vitest 1 failed (1)",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "old": "fields: { ...pick(turn, TURN_BEGIN_FIELDS), ...state.live }",
+        "new": "fields: { ...state.live }",
+        "oracle": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/persistence-sender.contract.test.ts",
+        "reason": "에이전트 생산(persistence) — 턴 시작 필드를 저장 스트림 프레임에 싣지 않으면 표본과 달라 생산 측 계약 시험이 red다(AC6)"
+      }
+    },
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1433,
+      "summary": "vitest 1 failed (1)",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/data/app/data-host/persistence-receiver.ts",
+        "old": "          if (turn) persistEvent(input.turnKey, turn, input.ev)",
+        "new": "          if (turn && input.ev.type !== 'tool.call.completed') persistEvent(input.turnKey, turn, input.ev)",
+        "oracle": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/data/app/data-host/persistence-receiver.contract.test.ts",
+        "reason": "데이터 소비(persistence) — 표본의 tool.call.completed 프레임을 영속하지 않으면 소비 측 계약 시험이 red다(AC6)"
+      }
+    },
+    {
+      "id": "M3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1697,
+      "summary": "vitest 1 failed | 2 passed (3)",
+      "equivalent": false,
+      "spec": {
+        "id": "M3",
+        "file": "src/data/app/data-host/data-ops.ts",
+        "old": "      return previous && { snapshot: previous.snapshot, cursor: previous.cursor }",
+        "new": "      return previous && { snapshot: previous.snapshot, cursor: undefined }",
+        "oracle": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/data/app/data-host/data-ops.contract.test.ts",
+        "reason": "데이터 생산(data-port) — 피어 연산 응답의 cursor를 버리면 표본과 달라 생산 측 계약 시험이 red다(AC6)"
+      }
+    },
+    {
+      "id": "M4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1051,
+      "summary": "vitest 1 failed | 1 passed (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "M4",
+        "file": "src/agent/app/chat-turn/native-session.ts",
+        "old": "          cursor: stored.cursor,",
+        "new": "          cursor: undefined,",
+        "oracle": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/agent/app/chat-turn/native-session.contract.test.ts",
+        "reason": "에이전트 소비(data-port) — 표본 응답의 cursor를 버리면 이어 읽기 계약 시험이 red다(AC6)"
+      }
+    },
+    {
+      "id": "M5",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 909,
+      "summary": "vitest 1 failed (1)",
+      "equivalent": false,
+      "spec": {
+        "id": "M5",
+        "file": "src/agent/adapters/claude/map.ts",
+        "old": "        if (primaryModelScore(snapshot) > 0) (ctx.turnUsage ??= {}).delta = snapshot",
+        "new": "        if (primaryModelScore(snapshot) < 0) (ctx.turnUsage ??= {}).delta = snapshot",
+        "oracle": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/map.usage.contract.test.ts",
+        "reason": "에이전트 생산(usage) — 사용량 스냅샷을 turnUsage에 싣지 않으면 표본과 달라 생산 측 계약 시험이 red다(AC6)"
+      }
+    },
+    {
+      "id": "M6",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1308,
+      "summary": "vitest 1 failed (1)",
+      "equivalent": false,
+      "spec": {
+        "id": "M6",
+        "file": "src/data/features/usage/tracker.ts",
+        "old": "      createdAt: now,\n      inputTokens: u.inputTokens ?? null,",
+        "new": "      createdAt: now,\n      inputTokens: null,",
+        "oracle": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/data/features/usage/tracker.contract.test.ts",
+        "reason": "데이터 소비(usage) — 표본의 inputTokens를 null로 기록하면 소비 측 계약 시험이 red다(AC6)"
+      }
+    },
+    {
+      "id": "M7",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 980,
+      "summary": "vitest 7 failed | 4 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "M7",
+        "file": "src/node/shared/protocol.ts",
+        "old": "  autoUpdate: z.boolean().catch(DEFAULT_AUTO_UPDATE).default(DEFAULT_AUTO_UPDATE),",
+        "new": "  autoUpdate: z.boolean().catch(DEFAULT_AUTO_UPDATE).default(!DEFAULT_AUTO_UPDATE),",
+        "oracle": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/node/shared/protocol.settings.contract.test.ts",
+        "reason": "노드 생산(settings) — autoUpdate 기본값이 뒤집히면 표본과 달라 생산 측 계약 시험이 red다(AC6)"
+      }
+    },
+    {
+      "id": "M8",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1020,
+      "summary": "vitest 4 failed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "M8",
+        "file": "src/renderer/src/features/settings/components/GeneralTab.tsx",
+        "old": "            on={autoUpdate}",
+        "new": "            on={!autoUpdate}",
+        "oracle": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/renderer/src/features/settings/components/generalTab.contract.test.ts",
+        "reason": "창 소비(settings) — 표본의 autoUpdate를 반대로 그리면 설정 탭 계약 시험이 red다(AC6)"
+      }
+    },
+    {
+      "id": "M9",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 950,
+      "summary": "vitest 8 failed | 1 passed (9)",
+      "equivalent": false,
+      "spec": {
+        "id": "M9",
+        "file": "src/agent/adapters/claude/background.ts",
+        "old": "          status: asString(value.status) ?? (phase === 'started' ? 'running' : undefined),",
+        "new": "          status: asString(value.status) ?? undefined,",
+        "oracle": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/background.contract.test.ts",
+        "reason": "에이전트 생산(background-events) — started 단계의 running 기본 상태를 잃으면 표본과 달라 red다(AC6)"
+      }
+    },
+    {
+      "id": "M10",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 930,
+      "summary": "vitest 9 failed | 1 passed (10)",
+      "equivalent": false,
+      "spec": {
+        "id": "M10",
+        "file": "src/renderer/src/features/chat/store/backgroundStore.ts",
+        "old": "        [event.sessionId]: { ...view, state: applyBackgroundEvent(view.state, event) }",
+        "new": "        [event.sessionId]: { ...view, state: event.type === 'background.task' ? view.state : applyBackgroundEvent(view.state, event) }",
+        "oracle": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/store/backgroundStore.contract.test.ts",
+        "reason": "창 소비(background-events) — background.task 이벤트를 무시하면 백그라운드 저장소 계약 시험이 red다(AC6)"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:335-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1054,
+      "summary": "node --test fail 1 · Windows 구분자와 ./ ../ 를 정리한다; judgeSourceRead · testSubjectOf · normalizeTestPath — 순수부",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:335-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 335,
+        "old": "    if (part === '' || part === '.') continue",
+        "new": "    if (false) continue",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=30000 scripts/test-boundary.test.mjs scripts/test-boundary-rules.test.mjs scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:335-or2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1123,
+      "summary": "node --test fail 1 · Windows 구분자와 ./ ../ 를 정리한다; judgeSourceRead · testSubjectOf · normalizeTestPath — 순수부",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:335-or2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 335,
+        "old": "    if (part === '' || part === '.') continue",
+        "new": "    if (part === '.') continue",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=30000 scripts/test-boundary.test.mjs scripts/test-boundary-rules.test.mjs scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:335-or3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 997,
+      "summary": "node --test fail 1 · Windows 구분자와 ./ ../ 를 정리한다; judgeSourceRead · testSubjectOf · normalizeTestPath — 순수부",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:335-or3",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 335,
+        "old": "    if (part === '' || part === '.') continue",
+        "new": "    if (part === '') continue",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=30000 scripts/test-boundary.test.mjs scripts/test-boundary-rules.test.mjs scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:336-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1001,
+      "summary": "node --test fail 2 · Windows 구분자와 ./ ../ 를 정리한다; 읽은 경로는 Windows 구분자·../ 로 와도 같은 판정이다; judgeSourceRead · testSubjectOf · normalizeTestPath — 순수부",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:336-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 336,
+        "old": "    if (part === '..' && out.length > 0 && out.at(-1) !== '..') out.pop()",
+        "new": "    if (false) out.pop()",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=30000 scripts/test-boundary.test.mjs scripts/test-boundary-rules.test.mjs scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:336-if2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 919,
+      "summary": "node --test fail 85 · main 시험이 main 를 import → 허용; main 시험이 agent 를 import → 위반; main 시험이 data 를 import → 위반",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:336-if2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 336,
+        "old": "    if (part === '..' && out.length > 0 && out.at(-1) !== '..') out.pop()",
+        "new": "    if (true) out.pop()",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=30000 scripts/test-boundary.test.mjs scripts/test-boundary-rules.test.mjs scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:336-and3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 976,
+      "summary": "node --test fail 85 · main 시험이 main 를 import → 허용; main 시험이 agent 를 import → 위반; main 시험이 data 를 import → 위반",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:336-and3",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 336,
+        "old": "    if (part === '..' && out.length > 0 && out.at(-1) !== '..') out.pop()",
+        "new": "    if (out.length > 0 && out.at(-1) !== '..') out.pop()",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=30000 scripts/test-boundary.test.mjs scripts/test-boundary-rules.test.mjs scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:336-and4",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1101,
+      "summary": "node --test fail 1 · Windows 구분자와 ./ ../ 를 정리한다; judgeSourceRead · testSubjectOf · normalizeTestPath — 순수부",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:336-and4",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 336,
+        "old": "    if (part === '..' && out.length > 0 && out.at(-1) !== '..') out.pop()",
+        "new": "    if (part === '..' && out.at(-1) !== '..') out.pop()",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=30000 scripts/test-boundary.test.mjs scripts/test-boundary-rules.test.mjs scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:336-and5",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1036,
+      "summary": "node --test fail 1 · Windows 구분자와 ./ ../ 를 정리한다; judgeSourceRead · testSubjectOf · normalizeTestPath — 순수부",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:336-and5",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 336,
+        "old": "    if (part === '..' && out.length > 0 && out.at(-1) !== '..') out.pop()",
+        "new": "    if (part === '..' && out.length > 0) out.pop()",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=30000 scripts/test-boundary.test.mjs scripts/test-boundary-rules.test.mjs scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:345-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 970,
+      "summary": "node --test fail 9 · 실행 주체 자리 밖의 시험 파일은 파일 위반(줄 0)이다; 규칙 칸 — 시험 파일 자리; 시험 파일의 주체는 src/<주체>/ 일 때만 있다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:345-ternary1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 345,
+        "old": "  return m && Object.hasOwn(TEST_ALLOWED, m[1]) ? m[1] : null",
+        "new": "  return m[1]",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=30000 scripts/test-boundary.test.mjs scripts/test-boundary-rules.test.mjs scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:345-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 793,
+      "summary": "node --test fail 84 · main 시험이 main 를 import → 허용; main 시험이 agent 를 import → 위반; main 시험이 data 를 import → 위반",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:345-ternary2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 345,
+        "old": "  return m && Object.hasOwn(TEST_ALLOWED, m[1]) ? m[1] : null",
+        "new": "  return null",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=30000 scripts/test-boundary.test.mjs scripts/test-boundary-rules.test.mjs scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:345-and3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 957,
+      "summary": "node --test fail 9 · 실행 주체 자리 밖의 시험 파일은 파일 위반(줄 0)이다; 규칙 칸 — 시험 파일 자리; 시험 파일의 주체는 src/<주체>/ 일 때만 있다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:345-and3",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 345,
+        "old": "  return m && Object.hasOwn(TEST_ALLOWED, m[1]) ? m[1] : null",
+        "new": "  return Object.hasOwn(TEST_ALLOWED, m[1]) ? m[1] : null",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=30000 scripts/test-boundary.test.mjs scripts/test-boundary-rules.test.mjs scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:345-and4",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 979,
+      "summary": "node --test fail 2 · 실행 주체 자리 밖의 시험 파일은 파일 위반(줄 0)이다; 규칙 칸 — 시험 파일 자리; 시험 파일의 주체는 src/<주체>/ 일 때만 있다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:345-and4",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 345,
+        "old": "  return m && Object.hasOwn(TEST_ALLOWED, m[1]) ? m[1] : null",
+        "new": "  return m ? m[1] : null",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=30000 scripts/test-boundary.test.mjs scripts/test-boundary-rules.test.mjs scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:356-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1187,
+      "summary": "node --test fail 3 · 주체가 없는 시험 파일(정책·통합·scripts)은 무엇을 읽어도 판정하지 않는다; judgeSourceRead · testSubjectOf · normalizeTestPath — 순수부; scripts/policy/p.test.ts 가 src/agent/app/context.ts 를 ",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:356-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 356,
+        "old": "  if (subject === null) return null",
+        "new": "  if (false) return null",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=30000 scripts/test-boundary.test.mjs scripts/test-boundary-rules.test.mjs scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:358-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1200,
+      "summary": "node --test fail 27 · main 시험이 node 를 import → 허용; main 시험이 shared 를 import → 허용; agent 시험이 node 를 import → 허용",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:358-if1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 358,
+        "old": "  if (area === undefined || TEST_ALLOWED[subject].includes(area)) return null",
+        "new": "  if (false) return null",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=30000 scripts/test-boundary.test.mjs scripts/test-boundary-rules.test.mjs scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:358-or2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 986,
+      "summary": "node --test fail 7 · src 자체와 앱 루트를 가리키는 new URL 은 판정하지 않는다; src 밖(scripts · 앱 루트 파일 · 패키지 · node:)은 허용이다; 규칙 칸 — src 자체·그 조상·src 밖은 허용",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:358-or2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 358,
+        "old": "  if (area === undefined || TEST_ALLOWED[subject].includes(area)) return null",
+        "new": "  if (TEST_ALLOWED[subject].includes(area)) return null",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=30000 scripts/test-boundary.test.mjs scripts/test-boundary-rules.test.mjs scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:358-or3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 935,
+      "summary": "node --test fail 21 · main 시험이 node 를 import → 허용; main 시험이 shared 를 import → 허용; agent 시험이 node 를 import → 허용",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:358-or3",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 358,
+        "old": "  if (area === undefined || TEST_ALLOWED[subject].includes(area)) return null",
+        "new": "  if (area === undefined) return null",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=30000 scripts/test-boundary.test.mjs scripts/test-boundary-rules.test.mjs scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:359-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 965,
+      "summary": "node --test fail 1 · 대상이 주체면 `실행 주체`, 주체가 아닌 src 영역이면 `주체가 아닌` 으로 말한다; judgeSourceRead · testSubjectOf · normalizeTestPath — 순수부",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:359-ternary1",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 359,
+        "old": "  const what = Object.hasOwn(TEST_ALLOWED, area)\n    ? `실행 주체 \\`${area}\\``\n    : `주체가 아닌 \\`src/${area}\\``",
+        "new": "  const what = `실행 주체 \\`${area}\\``",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=30000 scripts/test-boundary.test.mjs scripts/test-boundary-rules.test.mjs scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-ui-thread-rules.mjs:359-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1006,
+      "summary": "node --test fail 1 · 대상이 주체면 `실행 주체`, 주체가 아닌 src 영역이면 `주체가 아닌` 으로 말한다; judgeSourceRead · testSubjectOf · normalizeTestPath — 순수부",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-ui-thread-rules.mjs:359-ternary2",
+        "file": "scripts/ui-thread-rules.mjs",
+        "line": 359,
+        "old": "  const what = Object.hasOwn(TEST_ALLOWED, area)\n    ? `실행 주체 \\`${area}\\``\n    : `주체가 아닌 \\`src/${area}\\``",
+        "new": "  const what = `주체가 아닌 \\`src/${area}\\``",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=30000 scripts/test-boundary.test.mjs scripts/test-boundary-rules.test.mjs scripts/execution-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:179-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3677,
+      "summary": "node --test fail 78 · main 시험이 main 를 import → 허용; main 시험이 agent 를 import → 위반; main 시험이 data 를 import → 위반",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:179-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 179,
+        "old": "  if (!existsSync(full)) return out",
+        "new": "  if (false) return out",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:181-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3874,
+      "summary": "node --test fail 1 · node_modules 아래는 훑지 않는다; 규칙 칸 — 시험 파일 자리",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:181-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 181,
+        "old": "    if (name === 'node_modules') continue",
+        "new": "    if (false) continue",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:183-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 2139,
+      "summary": "node --test fail 49 · main 시험이 agent 를 import → 위반; main 시험이 data 를 import → 위반; main 시험이 preload 를 import → 위반",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:183-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 183,
+        "old": "    if (statSync(join(root, child)).isDirectory()) walkTests(root, child, out)",
+        "new": "    if (false) walkTests(root, child, out)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:183-if2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1071,
+      "summary": "node --test fail 84 · main 시험이 main 를 import → 허용; main 시험이 agent 를 import → 위반; main 시험이 data 를 import → 위반",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:183-if2",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 183,
+        "old": "    if (statSync(join(root, child)).isDirectory()) walkTests(root, child, out)",
+        "new": "    if (true) walkTests(root, child, out)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:184-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1983,
+      "summary": "node --test fail 54 · main 시험이 agent 를 import → 위반; main 시험이 data 를 import → 위반; main 시험이 preload 를 import → 위반",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:184-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 184,
+        "old": "    else if (TEST_FILE.test(name)) out.push(child)",
+        "new": "    else if (false) out.push(child)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:193-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1052,
+      "summary": "node --test fail 73 · main 시험이 main 를 import → 허용; main 시험이 agent 를 import → 위반; main 시험이 data 를 import → 위반",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:193-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 193,
+        "old": "    if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) return",
+        "new": "    if (false) return",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:193-or2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1128,
+      "summary": "node --test fail 73 · main 시험이 main 를 import → 허용; main 시험이 agent 를 import → 위반; main 시험이 data 를 import → 위반",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:193-or2",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 193,
+        "old": "    if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) return",
+        "new": "    if (!ts.isPropertyAccessExpression(node.expression)) return",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:193-or3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1262,
+      "summary": "node --test fail 8 · 동적 import·require 는 값 참조다; vi.mock(import(…)) 는 동적 import 하나로 센다; 규칙 칸 — 참조 형태",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:193-or3",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 193,
+        "old": "    if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) return",
+        "new": "    if (!ts.isCallExpression(node)) return",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:195-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1140,
+      "summary": "node --test fail 3 · vi 가 아닌 호출·다른 vi 메서드는 참조로 세지 않는다; 받는 쪽이 식별자 vi 가 아니면 글자가 vi 여도 참조로 세지 않는다; 규칙 칸 — 참조 형태",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:195-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 195,
+        "old": "    if (!ts.isIdentifier(target) || target.text !== 'vi' || !VI_MODULE_CALLS.has(name.text)) return",
+        "new": "    if (false) return",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:195-or2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 4233,
+      "summary": "node --test fail 1 · 받는 쪽이 식별자 vi 가 아니면 글자가 vi 여도 참조로 세지 않는다; 규칙 칸 — 참조 형태",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:195-or2",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 195,
+        "old": "    if (!ts.isIdentifier(target) || target.text !== 'vi' || !VI_MODULE_CALLS.has(name.text)) return",
+        "new": "    if (target.text !== 'vi' || !VI_MODULE_CALLS.has(name.text)) return",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:195-or3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 4108,
+      "summary": "node --test fail 1 · vi 가 아닌 호출·다른 vi 메서드는 참조로 세지 않는다; 규칙 칸 — 참조 형태",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:195-or3",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 195,
+        "old": "    if (!ts.isIdentifier(target) || target.text !== 'vi' || !VI_MODULE_CALLS.has(name.text)) return",
+        "new": "    if (!ts.isIdentifier(target) || !VI_MODULE_CALLS.has(name.text)) return",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:195-or4",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3665,
+      "summary": "node --test fail 1 · vi 가 아닌 호출·다른 vi 메서드는 참조로 세지 않는다; 규칙 칸 — 참조 형태",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:195-or4",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 195,
+        "old": "    if (!ts.isIdentifier(target) || target.text !== 'vi' || !VI_MODULE_CALLS.has(name.text)) return",
+        "new": "    if (!ts.isIdentifier(target) || target.text !== 'vi') return",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:198-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3649,
+      "summary": "node --test fail 1 · vi.mock(import(…)) 는 동적 import 하나로 센다; 규칙 칸 — 참조 형태",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:198-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 198,
+        "old": "    if (arg && ts.isCallExpression(arg) && arg.expression.kind === ts.SyntaxKind.ImportKeyword) return",
+        "new": "    if (false) return",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:198-and2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3675,
+      "summary": "node --test fail 1 · 리터럴이 아닌 지정자는 import()·require()·vi.* 마다 위반이다; 규칙 칸 — 판정 못 하는 참조는 위반(fail-closed)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:198-and2",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 198,
+        "old": "    if (arg && ts.isCallExpression(arg) && arg.expression.kind === ts.SyntaxKind.ImportKeyword) return",
+        "new": "    if (ts.isCallExpression(arg) && arg.expression.kind === ts.SyntaxKind.ImportKeyword) return",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:198-and3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1206,
+      "summary": "node --test fail 10 · vi.mock 류 여섯 호출의 리터럴 지정자를 모두 판정한다; vi.mock 의 자기 주체·공용·패키지 대상은 허용이다; .ts 의 타입 단언(<T>x)과 .tsx 의 JSX 를 각자 문법으로 읽어 뒤의 참조를 놓치지 않는다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:198-and3",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 198,
+        "old": "    if (arg && ts.isCallExpression(arg) && arg.expression.kind === ts.SyntaxKind.ImportKeyword) return",
+        "new": "    if (arg && arg.expression.kind === ts.SyntaxKind.ImportKeyword) return",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:198-and4",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3873,
+      "summary": "node --test fail 1 · 리터럴이 아닌 지정자는 import()·require()·vi.* 마다 위반이다; 규칙 칸 — 판정 못 하는 참조는 위반(fail-closed)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:198-and4",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 198,
+        "old": "    if (arg && ts.isCallExpression(arg) && arg.expression.kind === ts.SyntaxKind.ImportKeyword) return",
+        "new": "    if (arg && ts.isCallExpression(arg)) return",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:200-ternary1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3749,
+      "summary": "node --test fail 2 · 리터럴이 아닌 지정자는 import()·require()·vi.* 마다 위반이다; 규칙 칸 — 판정 못 하는 참조는 위반(fail-closed); 위반 집합이 정확히 기대와 같다 — 빠짐도 남음도 없다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:200-ternary1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 200,
+        "old": "      specifier: arg && ts.isStringLiteralLike(arg) ? arg.text : null,",
+        "new": "      specifier: arg.text,",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:200-ternary2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3700,
+      "summary": "node --test fail 2 · vi.mock 의 자기 주체·공용·패키지 대상은 허용이다; 규칙 칸 — 참조 형태; 위반 집합이 정확히 기대와 같다 — 빠짐도 남음도 없다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:200-ternary2",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 200,
+        "old": "      specifier: arg && ts.isStringLiteralLike(arg) ? arg.text : null,",
+        "new": "      specifier: null,",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:200-and3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3697,
+      "summary": "node --test fail 1 · 리터럴이 아닌 지정자는 import()·require()·vi.* 마다 위반이다; 규칙 칸 — 판정 못 하는 참조는 위반(fail-closed)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:200-and3",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 200,
+        "old": "      specifier: arg && ts.isStringLiteralLike(arg) ? arg.text : null,",
+        "new": "      specifier: ts.isStringLiteralLike(arg) ? arg.text : null,",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:200-and4",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3697,
+      "summary": "node --test fail 2 · 리터럴이 아닌 지정자는 import()·require()·vi.* 마다 위반이다; 규칙 칸 — 판정 못 하는 참조는 위반(fail-closed); 위반 집합이 정확히 기대와 같다 — 빠짐도 남음도 없다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:200-and4",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 200,
+        "old": "      specifier: arg && ts.isStringLiteralLike(arg) ? arg.text : null,",
+        "new": "      specifier: arg ? arg.text : null,",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:212-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3942,
+      "summary": "node --test fail 3 · src 밖(scripts · 앱 루트 파일 · 패키지 · node:)은 허용이다; 규칙 칸 — src 자체·그 조상·src 밖은 허용; vi.mock 의 자기 주체·공용·패키지 대상은 허용이다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:212-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 212,
+        "old": "  if (!specifier.startsWith('.')) return { package: specifier }",
+        "new": "  if (false) return { package: specifier }",
+        "occ": 1,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:217-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3521,
+      "summary": "node --test fail 51 · main 시험이 agent 를 import → 위반; main 시험이 data 를 import → 위반; main 시험이 node 를 import → 허용",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:217-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 217,
+        "old": "      if (existsSync(join(root, candidate + suffix))) return { path: candidate + suffix }",
+        "new": "      if (false) return { path: candidate + suffix }",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:236-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3717,
+      "summary": "node --test fail 2 · 실행 주체 자리 밖의 시험 파일은 파일 위반(줄 0)이다; 규칙 칸 — 시험 파일 자리; 위반 집합이 정확히 기대와 같다 — 빠짐도 남음도 없다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:236-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 236,
+        "old": "    if (subject === null) {",
+        "new": "    if (false) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:241-ternary1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3526,
+      "summary": "node --test fail 1 · .ts 의 타입 단언(<T>x)과 .tsx 의 JSX 를 각자 문법으로 읽어 뒤의 참조를 놓치지 않는다; 규칙 칸 — 참조 형태",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:241-ternary1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 241,
+        "old": "    const kind = file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS",
+        "new": "    const kind = ts.ScriptKind.TSX",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:241-ternary2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3569,
+      "summary": "node --test fail 1 · .ts 의 타입 단언(<T>x)과 .tsx 의 JSX 를 각자 문법으로 읽어 뒤의 참조를 놓치지 않는다; 규칙 칸 — 참조 형태",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:241-ternary2",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 241,
+        "old": "    const kind = file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS",
+        "new": "    const kind = ts.ScriptKind.TS",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:244-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3736,
+      "summary": "node --test fail 5 · 리터럴이 아닌 지정자는 import()·require()·vi.* 마다 위반이다; 규칙 칸 — 판정 못 하는 참조는 위반(fail-closed); 위반 집합이 정확히 기대와 같다 — 빠짐도 남음도 없다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:244-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 244,
+        "old": "      if (ref.specifier === null) {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:249-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1078,
+      "summary": "node --test fail 14 · main 시험이 main 를 import → 허용; agent 시험이 agent 를 import → 허용; data 시험이 data 를 import → 허용",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:249-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 249,
+        "old": "      if (target.package) continue",
+        "new": "      if (false) continue",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:250-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3665,
+      "summary": "node --test fail 5 · 풀리지 않는 경로는 import·vi.mock 모두 위반이고 사유에 지정자가 있다; 규칙 칸 — 판정 못 하는 참조는 위반(fail-closed); 위반 집합이 정확히 기대와 같다 — 빠짐도 남음도 없다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:250-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 250,
+        "old": "      if (target.unresolved) {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:255-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3627,
+      "summary": "node --test fail 16 · main 시험이 node 를 import → 허용; main 시험이 shared 를 import → 허용; agent 시험이 node 를 import → 허용",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:255-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 255,
+        "old": "      if (verdict === null) continue",
+        "new": "      if (false) continue",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:256-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3597,
+      "summary": "node --test fail 2 · 형식 전용 import·export-from 은 면제이고 값이 섞이면 위반이다; 규칙 칸 — 참조 형태; 위반 집합이 정확히 기대와 같다 — 빠짐도 남음도 없다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:256-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 256,
+        "old": "      if (ref.typeOnly) {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:256-if2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3805,
+      "summary": "node --test fail 46 · main 시험이 agent 를 import → 위반; main 시험이 data 를 import → 위반; main 시험이 preload 를 import → 위반",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:256-if2",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 256,
+        "old": "      if (ref.typeOnly) {",
+        "new": "      if (true) {",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:263-nullish1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3454,
+      "summary": "node --test fail 6 · 등록된 시험은 주체를 가로질러 참조해도 통과한다; 없는 파일의 등록은 위반(줄 0)이다; 같은 파일의 이중 등록·엉뚱한 칸의 등록은 위반이다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:263-nullish1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 263,
+        "old": "    const entries = registry?.[kind] ?? []",
+        "new": "    const entries = []",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:263-nullish2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3704,
+      "summary": "node --test fail 1 · 등록 표가 없으면(undefined) 두 자리의 모든 시험이 위반이다; 규칙 칸 — scripts/policy · scripts/e2e 등록 표",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:263-nullish2",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 263,
+        "old": "    const entries = registry?.[kind] ?? []",
+        "new": "    const entries = registry?.[kind]",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:268-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3655,
+      "summary": "node --test fail 1 · 같은 파일의 이중 등록·엉뚱한 칸의 등록은 위반이다; 규칙 칸 — scripts/policy · scripts/e2e 등록 표",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:268-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 268,
+        "old": "      if (duplicate) fail(entry.file, 0, `ALLOWED.n.${kind} 에 같은 파일이 두 번 등록되었다`)",
+        "new": "      if (false) fail(entry.file, 0, `ALLOWED.n.${kind} 에 같은 파일이 두 번 등록되었다`)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:268-if2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3570,
+      "summary": "node --test fail 6 · 등록된 시험은 주체를 가로질러 참조해도 통과한다; 없는 파일의 등록은 위반(줄 0)이다; 사유가 비었거나 공백뿐인 등록은 위반이다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:268-if2",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 268,
+        "old": "      if (duplicate) fail(entry.file, 0, `ALLOWED.n.${kind} 에 같은 파일이 두 번 등록되었다`)",
+        "new": "      if (true) fail(entry.file, 0, `ALLOWED.n.${kind} 에 같은 파일이 두 번 등록되었다`)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:269-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3643,
+      "summary": "node --test fail 2 · 같은 파일의 이중 등록·엉뚱한 칸의 등록은 위반이다; 시험 파일 이름이 아닌 등록은 위반이다; 규칙 칸 — scripts/policy · scripts/e2e 등록 표",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:269-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 269,
+        "old": "      else if (!entry.file.startsWith(dir) || !TEST_FILE.test(entry.file))",
+        "new": "      else if (false)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:269-if2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3824,
+      "summary": "node --test fail 6 · 등록된 시험은 주체를 가로질러 참조해도 통과한다; 없는 파일의 등록은 위반(줄 0)이다; 사유가 비었거나 공백뿐인 등록은 위반이다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:269-if2",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 269,
+        "old": "      else if (!entry.file.startsWith(dir) || !TEST_FILE.test(entry.file))",
+        "new": "      else if (true)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:269-or3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3985,
+      "summary": "node --test fail 1 · 같은 파일의 이중 등록·엉뚱한 칸의 등록은 위반이다; 규칙 칸 — scripts/policy · scripts/e2e 등록 표",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:269-or3",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 269,
+        "old": "      else if (!entry.file.startsWith(dir) || !TEST_FILE.test(entry.file))",
+        "new": "      else if (!TEST_FILE.test(entry.file))",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:269-or4",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3610,
+      "summary": "node --test fail 1 · 시험 파일 이름이 아닌 등록은 위반이다; 규칙 칸 — scripts/policy · scripts/e2e 등록 표",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:269-or4",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 269,
+        "old": "      else if (!entry.file.startsWith(dir) || !TEST_FILE.test(entry.file))",
+        "new": "      else if (!entry.file.startsWith(dir))",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:271-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3698,
+      "summary": "node --test fail 3 · 없는 파일의 등록은 위반(줄 0)이다; 규칙 칸 — scripts/policy · scripts/e2e 등록 표; check() 가 등록 표를 실제 트리와 대조한다 — 없는 파일 등록과 빠진 등록이 (n) 위반이다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:271-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 271,
+        "old": "      else if (!existsSync(join(root, entry.file))) fail(entry.file, 0, '등록된 시험 파일이 없다(등록을 지운다)')",
+        "new": "      else if (false) fail(entry.file, 0, '등록된 시험 파일이 없다(등록을 지운다)')",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:271-if2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 4153,
+      "summary": "node --test fail 6 · 등록된 시험은 주체를 가로질러 참조해도 통과한다; 없는 파일의 등록은 위반(줄 0)이다; 사유가 비었거나 공백뿐인 등록은 위반이다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:271-if2",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 271,
+        "old": "      else if (!existsSync(join(root, entry.file))) fail(entry.file, 0, '등록된 시험 파일이 없다(등록을 지운다)')",
+        "new": "      else if (true) fail(entry.file, 0, '등록된 시험 파일이 없다(등록을 지운다)')",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:273-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 4059,
+      "summary": "node --test fail 3 · 사유가 비었거나 공백뿐인 등록은 위반이다; reason 이 문자열이 아니거나 없으면 오류 없이 위반이다; 규칙 칸 — scripts/policy · scripts/e2e 등록 표",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:273-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 273,
+        "old": "      if (typeof entry.reason !== 'string' || entry.reason.trim() === '')",
+        "new": "      if (false)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:273-or2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 4228,
+      "summary": "node --test fail 1 · reason 이 문자열이 아니거나 없으면 오류 없이 위반이다; 규칙 칸 — scripts/policy · scripts/e2e 등록 표",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:273-or2",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 273,
+        "old": "      if (typeof entry.reason !== 'string' || entry.reason.trim() === '')",
+        "new": "      if (entry.reason.trim() === '')",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:273-or3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 4039,
+      "summary": "node --test fail 2 · 사유가 비었거나 공백뿐인 등록은 위반이다; 규칙 칸 — scripts/policy · scripts/e2e 등록 표; 위반 집합이 정확히 기대와 같다 — 빠짐도 남음도 없다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:273-or3",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 273,
+        "old": "      if (typeof entry.reason !== 'string' || entry.reason.trim() === '')",
+        "new": "      if (typeof entry.reason !== 'string')",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-check-ui-thread.mjs:277-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 4245,
+      "summary": "node --test fail 6 · 등록되지 않은 시험은 파일 위반(줄 0)이다 — policy·e2e 각각; 같은 파일의 이중 등록·엉뚱한 칸의 등록은 위반이다; 등록 표가 없으면(undefined) 두 자리의 모든 시험이 위반이다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-check-ui-thread.mjs:277-if1",
+        "file": "scripts/check-ui-thread.mjs",
+        "line": 277,
+        "old": "      if (!registeredFiles.has(file)) fail(file, 0, `\\`${dir}\\` 의 시험이 ALLOWED.n.${kind} 에 등록되지 않았다`)",
+        "new": "      if (false) fail(file, 0, `\\`${dir}\\` 의 시험이 ALLOWED.n.${kind} 에 등록되지 않았다`)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=60000 scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs scripts/test-boundary-rules.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:128-candidate1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1988,
+      "summary": "node --test fail 2 · unit 은 전체에서 io 를 빼고, io 는 io 목록만; buildProjects — 환경별 필드; buildProjects 의 unit 은 세 루트를 모두 모으고 io 목록만 뺀다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:128-candidate1",
+        "file": "scripts/test-pools.mjs",
+        "line": 128,
+        "old": "      include: TEST_INCLUDE,\n      exclude: [...exclude, ...io],",
+        "new": "      exclude: [...exclude, ...io],",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=240000 scripts/test-pools.test.mjs scripts/test-boundary-runtime.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:227-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2157,
+      "summary": "node --test fail 1 · 두 번 설치해도 한 번만 감싸고 같은 상태를 돌려준다; installSourceReadGuard — 실행 중 소스 읽기 (0341 AC2)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:227-if1",
+        "file": "scripts/test-pools.mjs",
+        "line": 227,
+        "old": "  if (fs[SOURCE_READ_GUARD]) return fs[SOURCE_READ_GUARD]",
+        "new": "  if (false) return fs[SOURCE_READ_GUARD]",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=240000 scripts/test-pools.test.mjs scripts/test-boundary-runtime.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:232-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2144,
+      "summary": "node --test fail 16 · 시험 본문의 교차 읽기(named readFileSync)는 red 이고 실패 문구에 src/agent/app/agent-host/entry.ts 가 있다; 시험 본문의 교차 읽기(swallowed readFileSync)는 red 이고 실패 문구에 src/agent/app/agent-",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:232-if1",
+        "file": "scripts/test-pools.mjs",
+        "line": 232,
+        "old": "    if (typeof arg === 'string') return arg",
+        "new": "    if (false) return arg",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=240000 scripts/test-pools.test.mjs scripts/test-boundary-runtime.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:233-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2112,
+      "summary": "node --test fail 1 · 경로 형태: string · Buffer · file URL 은 판정하고 파일 기술자(number)는 판정하지 않는다; installSourceReadGuard — 실행 중 소스 읽기 (0341 AC2)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:233-if1",
+        "file": "scripts/test-pools.mjs",
+        "line": 233,
+        "old": "    if (arg instanceof URL) return arg.protocol === 'file:' ? fileURLToPath(arg) : undefined",
+        "new": "    if (false) return arg.protocol === 'file:' ? fileURLToPath(arg) : undefined",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=240000 scripts/test-pools.test.mjs scripts/test-boundary-runtime.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:233-ternary2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2087,
+      "summary": "node --test fail 1 · 경로 형태: string · Buffer · file URL 은 판정하고 파일 기술자(number)는 판정하지 않는다; installSourceReadGuard — 실행 중 소스 읽기 (0341 AC2)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:233-ternary2",
+        "file": "scripts/test-pools.mjs",
+        "line": 233,
+        "old": "    if (arg instanceof URL) return arg.protocol === 'file:' ? fileURLToPath(arg) : undefined",
+        "new": "    if (arg instanceof URL) return fileURLToPath(arg)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=240000 scripts/test-pools.test.mjs scripts/test-boundary-runtime.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:233-ternary3",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2117,
+      "summary": "node --test fail 1 · 경로 형태: string · Buffer · file URL 은 판정하고 파일 기술자(number)는 판정하지 않는다; installSourceReadGuard — 실행 중 소스 읽기 (0341 AC2)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:233-ternary3",
+        "file": "scripts/test-pools.mjs",
+        "line": 233,
+        "old": "    if (arg instanceof URL) return arg.protocol === 'file:' ? fileURLToPath(arg) : undefined",
+        "new": "    if (arg instanceof URL) return undefined",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=240000 scripts/test-pools.test.mjs scripts/test-boundary-runtime.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:234-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2152,
+      "summary": "node --test fail 1 · 경로 형태: string · Buffer · file URL 은 판정하고 파일 기술자(number)는 판정하지 않는다; installSourceReadGuard — 실행 중 소스 읽기 (0341 AC2)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:234-if1",
+        "file": "scripts/test-pools.mjs",
+        "line": 234,
+        "old": "    if (Buffer.isBuffer(arg)) return arg.toString()",
+        "new": "    if (false) return arg.toString()",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=240000 scripts/test-pools.test.mjs scripts/test-boundary-runtime.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:240-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2147,
+      "summary": "node --test fail 2 · 경로 형태: string · Buffer · file URL 은 판정하고 파일 기술자(number)는 판정하지 않는다; 귀속할 시험이 없으면(testFile() 이 undefined) 판정하지 않는다; installSourceReadGuard — 실행 중 소스 읽기 (0341 AC2)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:240-if1",
+        "file": "scripts/test-pools.mjs",
+        "line": 240,
+        "old": "    if (target === undefined || !current) return null",
+        "new": "    if (false) return null",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=240000 scripts/test-pools.test.mjs scripts/test-boundary-runtime.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:240-or2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2088,
+      "summary": "node --test fail 1 · 경로 형태: string · Buffer · file URL 은 판정하고 파일 기술자(number)는 판정하지 않는다; installSourceReadGuard — 실행 중 소스 읽기 (0341 AC2)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:240-or2",
+        "file": "scripts/test-pools.mjs",
+        "line": 240,
+        "old": "    if (target === undefined || !current) return null",
+        "new": "    if (!current) return null",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=240000 scripts/test-pools.test.mjs scripts/test-boundary-runtime.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:240-or3",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2115,
+      "summary": "node --test fail 1 · 귀속할 시험이 없으면(testFile() 이 undefined) 판정하지 않는다; installSourceReadGuard — 실행 중 소스 읽기 (0341 AC2)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:240-or3",
+        "file": "scripts/test-pools.mjs",
+        "line": 240,
+        "old": "    if (target === undefined || !current) return null",
+        "new": "    if (target === undefined) return null",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=240000 scripts/test-pools.test.mjs scripts/test-boundary-runtime.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:247-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2214,
+      "summary": "node --test fail 8 · 허용 주체·src 밖·src 목록 읽기는 통과한다; 정책 스윕 자리(scripts/policy/)의 시험은 모든 주체의 소스를 읽어도 통과한다; 실행 중 소스 읽기 가드 — 실제 vitest 설정",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:247-if1",
+        "file": "scripts/test-pools.mjs",
+        "line": 247,
+        "old": "      if (verdict === null) return original.apply(this, args)",
+        "new": "      if (false) return original.apply(this, args)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=240000 scripts/test-pools.test.mjs scripts/test-boundary-runtime.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:251-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2051,
+      "summary": "node --test fail 1 · 감싼 여섯 API 는 교차 경로를 막고 기록한다 — 원 함수는 불리지 않는다; installSourceReadGuard — 실행 중 소스 읽기 (0341 AC2)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:251-if1",
+        "file": "scripts/test-pools.mjs",
+        "line": 251,
+        "old": "      if (rejects) return Promise.reject(error)",
+        "new": "      if (false) return Promise.reject(error)",
+        "occ": 0,
+        "oracle": "node --test --test-timeout=240000 scripts/test-pools.test.mjs scripts/test-boundary-runtime.test.mjs",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

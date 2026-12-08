@@ -1,7 +1,7 @@
 import { Button } from '../../../../../shared/ui/Button'
 import { Icon } from '../../../../../shared/ui/Icon'
 import { useI18n } from '../../../../../shared/i18n'
-import { basenameForDisplay } from '../../../../../../../shared/path-basename'
+import { basenameForDisplay } from '../../../../../shared/path-basename'
 import { useChatStore } from '../../../store/chatStore'
 import { useTaskContext } from '../../../hooks/useTaskContext'
 import { SectionPlaceholder, TileSection } from './TaskTileSections'

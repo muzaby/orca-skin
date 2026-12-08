@@ -1,5 +1,7 @@
 // 계산 레인은 강조와 diff를 처리하고, Markdown 레인은 임차한 문서 범위를 파싱한다.
 
+import type { MarkdownSegmentRange } from '../markdown/markdownSegments'
+import type { AppMessagePart } from '../../../../shared/ipc'
 import type { Root } from 'hast'
 import type { ThemedToken } from 'shiki'
 import {
@@ -11,7 +13,7 @@ import {
   type DiffOptions
 } from './diffSource'
 import type { diffViewRows, diffViewContext, diffViewLocate } from './diffView'
-import type { DiffLine } from './diffModel'
+import type { DiffStat, DiffStatSource } from './diffStats'
 import { COMPUTE_RESULT_ELEMENT_CHARS } from './limits'
 
 export type ComputeTheme = 'github-light' | 'github-dark'
@@ -23,22 +25,6 @@ export interface HighlightRequest {
   theme: ComputeTheme
 }
 
-// 삭제된 주석·문자열이 새 파일의 문법 상태를 오염시키지 않도록 두 축을 따로 읽는다.
-// 축에 줄이 없으면 `null` 이다(빈 줄 하나인 축 `''` 과 구별한다).
-export interface DiffTokensRequest {
-  kind: 'diffTokens'
-  oldText: string | null
-  newText: string | null
-  lang: string
-  theme: ComputeTheme
-}
-
-export interface DiffLinesRequest {
-  kind: 'diffLines'
-  oldValue: string
-  newValue: string
-}
-
 export interface DocRef {
   id: string
   revision: number
@@ -48,7 +34,22 @@ export interface TableChunk {
   headerEnd: number
   rows: readonly [number, number]
 }
+export type MarkdownDefinition = [identifier: string, markdown: string]
+declare module 'hast' {
+  interface TextData {
+    partKey?: string
+  }
+}
+
+export interface FootnoteBlock {
+  lines: string[]
+  refs: [offset: number, id: string, number: string][]
+}
+
 export interface MarkdownRequest {
+  footnotes?: FootnoteBlock
+  definitions?: MarkdownDefinition[]
+  fence?: { indent: number; lineStart: boolean; parts?: readonly { key: string; start: number }[] }
   table?: TableChunk
   kind: 'markdown'
   doc: DocRef
@@ -75,7 +76,9 @@ export type TokensRequest = TokenSource & {
   end: number
 }
 export type WireControl =
+  | { type: 'health'; id: number }
   | { type: 'doc.open'; ref: DocRef; text: string; lines?: LineNumbers }
+  | { type: 'doc.extend'; ref: DocRef; from: DocRef; offset: number; suffix: string }
   | { type: 'doc.close'; ref: DocRef }
 export const docKey = (ref: DocRef): string => `${ref.id}@${ref.revision}`
 export function laneOf(kind: ComputeRequest['kind']): Lane {
@@ -91,11 +94,19 @@ export interface ImageThumbRequest {
   pixels: number
 }
 
+export interface HistoryBodyRequest {
+  kind: 'historyBody'
+  sequence: number
+  packet: { offset: number; base64: string } | null
+  bytes: number
+}
+
 export type ComputeRequest =
+  | { kind: 'markdownLayout'; sequence: number; source: string }
+  | HistoryBodyRequest
   | ImageThumbRequest
   | HighlightRequest
-  | DiffTokensRequest
-  | DiffLinesRequest
+  | { kind: 'diffStat'; sequence: number; sources: readonly DiffStatSource[] }
   | MarkdownRequest
   | TokensRequest
   | CodeViewRequest
@@ -143,14 +154,18 @@ export interface ComputeResults {
     lineCount: number
     widthColumns: number
     textChars: number
-    charsBefore: number
     lines: string[]
   }
   tokens: { rows: TokenRows }
-  markdown: { hast: Root } | { tooLarge: true }
+  markdown: { hast: Root }
+  markdownLayout: { segments: MarkdownSegmentRange[] }
+  historyBody: {
+    parts: AppMessagePart[]
+    nextOffset: number
+    layouts?: { index: number; segments: MarkdownSegmentRange[] }[]
+  }
   highlight: { html: string }
-  diffTokens: { old: TokenRows | null; new: TokenRows | null }
-  diffLines: { lines: DiffLine[] }
+  diffStat: DiffStat
 }
 
 export type ComputeResult = ComputeResults[ComputeRequest['kind']]
@@ -159,6 +174,7 @@ export type WireRequest = ComputeRequest & { id: number; resumeFrom?: number; di
 // 성공 응답의 `size` 는 워커가 센 결과 크기(`resultSize`)다 — UI 스레드는 결과를 순회해 크기를 세지 않는다
 // (0325 D-011 · EP-5 ①). 숫자가 아니면 캐시에 넣지 않는다(결과는 전달).
 export type WireResponse =
+  | { id: number; ok: 'ready' }
   | { id: number; ok: true; result: ComputeResult; size: number }
   | { id: number; ok: 'continue' }
   | { id: number; ok: false; error: string }
@@ -168,6 +184,10 @@ const SEP = '\u0000'
 // 같은 `(종류, 언어, 테마, 내용)` 은 같은 키다.
 export function requestKey(request: ComputeRequest): string {
   switch (request.kind) {
+    case 'markdownLayout':
+      return [request.kind, request.sequence].join(SEP)
+    case 'historyBody':
+      return [request.kind, request.sequence, request.packet?.offset ?? 'close'].join(SEP)
     case 'imageThumb':
       return ['imageThumb', request.attachmentId].join(SEP)
     case 'tokens':
@@ -211,22 +231,13 @@ export function requestKey(request: ComputeRequest): string {
         docKey(request.doc),
         request.start,
         request.end,
-        ...(request.table ? [request.table.headerEnd, ...request.table.rows] : [])
+        ...(request.table ? [request.table.headerEnd, ...request.table.rows] : []),
+        ...(request.fence ? [JSON.stringify(request.fence)] : [])
       ].join(SEP)
     case 'highlight':
       return ['highlight', request.lang, request.theme, request.code].join(SEP)
-    case 'diffTokens':
-      return [
-        'diffTokens',
-        request.lang,
-        request.theme,
-        request.oldText === null ? 'n' : 's',
-        request.oldText ?? '',
-        request.newText === null ? 'n' : 's',
-        request.newText ?? ''
-      ].join(SEP)
-    case 'diffLines':
-      return ['diffLines', request.oldValue.length, request.oldValue, request.newValue].join(SEP)
+    case 'diffStat':
+      return 'diffStat:' + request.sequence
   }
 }
 
@@ -241,6 +252,10 @@ export function requestSize(
   lengthOf: (ref: DocRef) => DocumentSample
 ): number {
   switch (request.kind) {
+    case 'markdownLayout':
+      return request.source.length
+    case 'historyBody':
+      return request.packet?.base64.length ?? 0
     case 'imageThumb':
       return request.pixels
     case 'diffContext':
@@ -263,40 +278,44 @@ export function requestSize(
       return request.end - request.start
     case 'highlight':
       return request.code.length
-    case 'diffTokens':
-      return (request.oldText?.length ?? 0) + (request.newText?.length ?? 0)
-    case 'diffLines':
-      return request.oldValue.length + request.newValue.length
+    case 'diffStat':
+      return request.sources.reduce(
+        (sum, source) =>
+          sum +
+          (source.kind === 'patch'
+            ? source.patch.length
+            : source.before.length + source.after.length),
+        0
+      )
   }
 }
 
-const rowsSize = (rows: TokenRows | null): number =>
-  rows?.reduce(
+const rowsSize = (rows: TokenRows): number =>
+  rows.reduce(
     (sum, row) =>
       sum +
       COMPUTE_RESULT_ELEMENT_CHARS +
       row.reduce((n, token) => n + COMPUTE_RESULT_ELEMENT_CHARS + token.content.length, 0),
     0
-  ) ?? 0
+  )
 
 // 캐시 상한에 세는 결과 크기(문자 수) — 결과 문자 + 줄·행·토큰 객체마다 `COMPUTE_RESULT_ELEMENT_CHARS`
 // (html 은 문자만). 빈 줄만 내는 거대 결과도 비용이 0 이 아니다(0325 D-038 · §8 X5). 워커가 센다.
 export function resultSize(result: ComputeResult): number {
+  if ('added' in result) return 2 * COMPUTE_RESULT_ELEMENT_CHARS
   if ('thumbnail' in result) return result.thumbnail?.length ?? 0
   if ('summary' in result) return JSON.stringify(result).length
   if ('rowIndex' in result) return result.rowIndex.length * 8
   if ('lineCount' in result)
     return result.lines.reduce((sum, line) => sum + COMPUTE_RESULT_ELEMENT_CHARS + line.length, 0)
   if ('rows' in result) return rowsSize(result.rows)
-  if ('tooLarge' in result) return 1
+  if ('segments' in result || 'parts' in result) return 0 // Body assembly requests are never cached.
   if ('hast' in result) return JSON.stringify(result.hast).length
   if ('html' in result) return result.html.length
-  if ('lines' in result)
-    return result.lines.reduce(
-      (sum, line) => sum + COMPUTE_RESULT_ELEMENT_CHARS + line.text.length,
-      0
-    )
-  return rowsSize(result.old) + rowsSize(result.new)
+  return result.lines.reduce(
+    (sum, line) => sum + COMPUTE_RESULT_ELEMENT_CHARS + line.text.length,
+    0
+  )
 }
 
 // 워커가 보낸 값을 응답으로 읽는다. 형식이 아니면 `null`.
@@ -312,6 +331,7 @@ export function parseResponse(raw: unknown): WireResponse | null {
       size: typeof message.size === 'number' ? message.size : Number.NaN
     }
   }
+  if (message.ok === 'ready') return { id: message.id, ok: 'ready' }
   if (message.ok === 'continue') return { id: message.id, ok: 'continue' }
   if (message.ok === false && typeof message.error === 'string') {
     return { id: message.id, ok: false, error: message.error }

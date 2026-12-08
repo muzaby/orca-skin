@@ -1,0 +1,2 @@
+{"id": "X3f-no600", "file": "scripts/indicator-look/electron-main.mjs", "old": "beacon: [0, 300, 600, 900, 1120, 1400]", "new": "beacon: [0, 300, 900, 1120, 1400]", "oracle": "xvfb-run -a node scripts/check-indicator-look.mjs"}
+{"id": "X3g-no1400", "file": "scripts/indicator-look/electron-main.mjs", "old": "beacon: [0, 300, 600, 900, 1120, 1400]", "new": "beacon: [0, 300, 600, 900, 1120]", "oracle": "xvfb-run -a node scripts/check-indicator-look.mjs"}

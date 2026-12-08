@@ -6,7 +6,7 @@
 // 언어 전환 시 리렌더에 편승한다.
 
 import i18next from 'i18next'
-import { relativeTime } from '../../../../shared/time/relative'
+import { relativeTime } from '../time/relative'
 
 export type UiLocale = 'ko' | 'en'
 

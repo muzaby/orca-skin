@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import type { LoadedSession, RefreshSessionResult } from '../../../../../shared/ipc'
 import * as errors from '../../../shared/errors'
 import { chatActions, ingestChatEvent, useChatStore } from './chatStore'
+import { panelActions, useRightPanelStore } from './rightPanelStore'
 import { flushRaf, installChatStoreHarness } from './chatStore.testHarness'
 
 function deferred<T>(): {
@@ -52,10 +53,7 @@ beforeEach(() => {
     ],
     permissionMode: 'accept_edits',
     modelFamily: 'selected-model',
-    agentPanelInitialized: true,
-    rightPanelTiles: [{ id: 'custom', tiles: ['process'] }],
-    selectedProcessToolId: 'shell',
-    rightPanelColWidths: [420]
+    selectedProcessToolId: 'shell'
   })
   const original = useChatStore.getState().sessions.s
   useChatStore.setState({
@@ -77,6 +75,13 @@ afterEach(() => {
 })
 
 describe('native history refresh on cached session reopen', () => {
+  it('AC9 loading session history keeps a closed frame closed', async () => {
+    panelActions.switchSession({ key: 's', kind: 'code', backend: 'opencode' }, false)
+    await chatActions.loadSession('s')
+    expect(useChatStore.getState().sessions.s.session.messages).toEqual(snapshot().messages)
+    expect(useRightPanelStore.getState().stack).toEqual([])
+  })
+
   it('keeps the cached screen during IPC and refreshes history without resetting model or panel state', async () => {
     const pending = deferred<LoadedSession>()
     load.mockReturnValueOnce(pending.promise)
@@ -96,8 +101,6 @@ describe('native history refresh on cached session reopen', () => {
       modelFamily: 'selected-model',
       selectedProcessToolId: 'shell'
     })
-    expect(after.session.rightPanelTiles).toBe(before.session.rightPanelTiles)
-    expect(after.session.rightPanelColWidths).toBe(before.session.rightPanelColWidths)
     expect(after.live).toBe(before.live)
     expect(report).not.toHaveBeenCalled()
   })

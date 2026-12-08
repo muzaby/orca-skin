@@ -24,7 +24,7 @@ type SegmentNode = {
   segment: MessageSegment
   sourceParts?: readonly MarkdownSourcePart[]
 }
-type BoundaryNode = { kind: 'boundary'; key: string; boundary: ResponseBoundary }
+type BoundaryNode = { kind: 'boundary'; key: string; messageId: string; boundary: ResponseBoundary }
 type Atom = SegmentNode | BoundaryNode
 export type WorkActivityNode =
   | SegmentNode
@@ -223,6 +223,7 @@ export function createWorkProjector(
         atoms.push({
           kind: 'boundary',
           key: partBlockKey(identity, 'boundary', boundarySeq++),
+          messageId: identity,
           boundary: section.boundary
         })
     }
@@ -296,7 +297,26 @@ export function createWorkProjector(
     if (!atoms.some((atom) => atom.kind === 'boundary')) return null
     const output: WorkActivityNode[] = []
     let active: { id: string; start: ResponseBoundary; items: SegmentNode[] } | undefined
-    function finish(outcome: 'ended' | 'aborted' | 'failed' | 'unknown'): void {
+    const failedBoundaries = new Set<string>()
+    const unboundErrors = new Set<string>()
+    const endCounts = new Map<string, number>()
+    for (const atom of atoms) {
+      if (
+        atom.kind === 'boundary' &&
+        atom.boundary.phase === 'end' &&
+        atom.boundary.outcome === 'failed'
+      )
+        endCounts.set(atom.messageId, (endCounts.get(atom.messageId) ?? 0) + 1)
+      if (atom.kind !== 'segment' || atom.segment.kind !== 'error' || !atom.segment.failure)
+        continue
+      const receipt = atom.segment.failure
+      if (receipt.responseBoundaryId) failedBoundaries.add(receipt.responseBoundaryId)
+      else unboundErrors.add(receipt.assistantMessageKey)
+    }
+    function finish(
+      outcome: 'ended' | 'aborted' | 'failed' | 'unknown',
+      endMessageId?: string
+    ): void {
       if (!active) return
       const { id, items, start } = active
       let activity: SegmentNode[] = []
@@ -348,6 +368,20 @@ export function createWorkProjector(
       flushActivity()
       // The final text, including an interrupted partial answer, stays outside the disclosure.
       output.push(...trailingText)
+      if (
+        outcome === 'failed' &&
+        (failedBoundaries.has(id) ||
+          (endMessageId && unboundErrors.has(endMessageId) && endCounts.get(endMessageId) === 1) ||
+          items.some(
+            (item) =>
+              item.segment.kind === 'error' &&
+              item.segment.failure &&
+              !item.segment.failure.responseBoundaryId
+          ))
+      ) {
+        active = undefined
+        return
+      }
       const previous = statusRows.get(start)
       if (previous?.outcome === outcome) output.push(previous)
       else {
@@ -363,7 +397,7 @@ export function createWorkProjector(
           if (active?.id === atom.boundary.id) continue
           finish('unknown')
           active = { id: atom.boundary.id, start: atom.boundary, items: [] }
-        } else if (active?.id === atom.boundary.id) finish(atom.boundary.outcome)
+        } else if (active?.id === atom.boundary.id) finish(atom.boundary.outcome, atom.messageId)
       } else if (active) active.items.push(atom)
       else output.push(atom)
     }

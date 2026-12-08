@@ -1563,6 +1563,8 @@ P55(관측하지 않은 출력·mock 가정)·P56(운반 값 비퇴화)은 유�
 
 > round 47(2026-11-22, 0326 r5·r6)이 위 규칙을 "바꾼 항이 하나일 때만 그 항을 잠근다"로 일반화했다 — 블록을 통째로 지우거나 항 여럿을 함께 바꾼 변이도 호출·분기 변이처럼 그 안의 항을 잠그지 않는다. 0326은 세션 정리 블록 `TranscriptViewport.tsx:261-264`를 통째로 지운 등록 변이 V20의 red로 그 안의 §10 자리 `gestureRef.current = 'idle'`을 r5·r6 두 라운드 닫힘으로 셌고, 그 줄만 지운 Y6는 IT 24/24 green이었다(D28). 같은 라운드가 ⑦ 기본 변이를 "그 항목만 지우는 변이 — 더 넓은 등록 변이로 갈음하지 않는다"로 고정했다. 정본: `docs/handoff/AGENTS.md §공통 V`·§고장 내 보기 ⑦ · impl §2·§3 · verify §4·§6 · plan §5-A.
 
+> round 60(2026-12-03)이 자리 안의 항을 하나씩 지우는 변이를 `term_mutants.mjs`로 뽑게 했다 — 상세는 P62 round 60 메모.
+
 ---
 
 ## P60 — **분모가 열려 있어 매 검증이 새 인접 자리의 잠금 부재를 구현자 FAIL로 올렸다**
@@ -1584,6 +1586,8 @@ P52·P58(분모가 좁아 생기는 거짓 PASS)은 유지한다 — 술어·범
 > round 38(2026-10-19, 사용자 결정)이 위 규칙의 목록 밖 분기를 대체했다 — verify가 시도해 테스트가 잡지 못한 고장은 목록 안팎 모두 다음 구현이 고치고, 대신 verify는 handoff당 9회가 상한이며 handoff-review는 3·6회째에 돈다. 현재 규칙의 정본은 `docs/handoff/AGENTS.md §판정 범위와 운영 gate`·§라운드다.
 >
 > round 41(2026-11-05, 사용자 결정)이 다시 나눴다 — 목록 밖 잠금 공백(확장 후보)은 verify 1·2회째에만 막고 이후 `NEXT_HANDOFF(확장)`로 후보 표에 가며, 원본 동작 결함(현재 결함)은 창과 무관하게 막는다. round 37의 "원본 동작 결함일 때만 blocking"이 창 밖에서 되살아난 셈이다. 정본: `docs/handoff/AGENTS.md §판정 범위와 운영 gate`.
+
+> round 57(2026-12-02, 사용자 결정 · 0335 verify 7)이 창 밖 반복의 원천 하나를 더 닫았다 — 동결 뒤 PLAN_GAP·현재 결함 정정 ΔV가 처음 쓴 분기·항에서 ⑦이 찾은 잠금 공백은 확장이다. 출처 "plan 내부 정합"으로 동결을 통과한 새 칸이 다음 verify의 이행 결함이 되던 고리(P72)다. 정본: `docs/handoff/AGENTS.md §판정 범위와 운영 gate`.
 
 ---
 
@@ -1623,6 +1627,9 @@ verify §6 · `verify.template.md §5`.
 
 > round 47(2026-11-22, 0326 r6)이 diff 자리의 범위를 "이번 diff가 만든 자리"에서 "그 칸·항을 구현한 코드 자리 — 이번 Delta V가 새로 열거하거나 바꿨으면 앞 턴 코드 포함"으로 고쳤다. ΔV2 rev 5가 새로 고정한 S5 자리(`:261-264` — "제스처 `idle` · 억제 해제" 두 항)의 코드는 r4.1에 쓰여 r6 diff 밖이었고, r6 sweep은 S5를 블록 제거 V20 하나로만 심었다. verify 6회째 Review Signals가 0324 r3과 같은 모양이라고 적었다. 정본: `docs/handoff/AGENTS.md §고장 내 보기`·⑦ · impl §3 · verify §4.
 
+> round 57(2026-12-02, 사용자 결정)이 창 밖 정정 ΔV가 처음 쓴 분기·항에 한해 verify의 차단을 거뒀다 — 그 분기의 입력 공백은 확장이고, 구현자 sweep은 그대로 그것을 찾아 닫는다. 그 전부터 있던 규칙 칸의 분기(위 0292 r3 W03·W04)는 이행 그대로다. 정본: `docs/handoff/AGENTS.md §판정 범위와 운영 gate` · impl §7.
+
+> round 60(2026-12-03, 0332 r5·verify 5)이 diff 자리의 항 찾기를 문장에서 도구로 옮겼다 — `term_mutants.mjs`가 자리 줄 범위의 조건·조기 반환·`&&`·`||`·`??`·삼항·스프레드·후보 속성마다 그 항 하나만 지운 spec을 내고, 구현자는 `항 변이 K/K`로 적는다. 0335 r7(P6 `budget`의 같은 모드 항 — round 57 #4)에 이어 0332 r5가 같은 규칙의 두 번째 수행 누락이었다: EP-10 ⑤ `if (activeViewer && expanded)`를 sweep이 `1/1(조건 2분기)`로 세어 `activeViewer` 항이 green(D-14). 두 항이 함께 읽는 입력(0335 형태)은 도구 밖이라 손으로 더한다. 정본: `docs/handoff/AGENTS.md §고장 내 보기` · impl §3 · verify §4 · `term_mutants.mjs`.
 
 ## P63 — **한 게이트의 지적으로 파일을 고친 뒤 이미 통과한 게이트를 다시 돌리지 않아, 오래된 0을 보고했다**
 
@@ -1650,6 +1657,8 @@ r3는 해석 목록(호출 대상·now 식)이 그 주어보다 좁았고, 매 �
 
 현재 방어: `docs/handoff/AGENTS.md §판정 범위와 운영 gate`·§라운드(확장 창) · plan §5-A(검사기 설계·선언 경계)·verify 뒤 갱신(창 안 채택/경계·동결) ·
 verify §0(창 상태·동결 확인)·§11 · INDEX `## 새 handoff 후보`.
+
+> round 58(2026-12-02, 0331 verify 2)이 위 규칙에 실제 구현을 흉내 내는 판정의 생성 입력 대조를 더했다 — fail-closed는 인식한 형태만 닫는다. 정본: plan §5-A · P74.
 
 ## P65 — **독립 축 하한이 구현자 = 검증자일 때만 걸려, 다른 구현자의 handoff에서는 plan의 사각을 아무도 찌르지 않았다**
 
@@ -1731,6 +1740,8 @@ P66은 1회째 전수를 요구했지만 전수가 미완으로 끝난 회차의
 
 현재 방어: verify §4 ⑦ 행·bullet · verify §4 "다시 센다"(`S/N`) · impl §3 sweep 결과 · impl §9 검산 · `docs/handoff/AGENTS.md §고장 내 보기` ⑦ · §단계별 절차 2·3 · `verify.template.md` 메타 ⑦ 행·§4 · `plan.template.md` 잠금 절 분모 검산.
 
+> round 59(2026-12-02, 0332 verify 4 리뷰 필수)이 위 규칙의 “다른 막는 발견으로 FAIL·RETURN_TO_PLAN을 낼 때만 넘길 수 있다”를 대체했다 — 잔여는 판정 전에 0으로 만들고, 한 턴에 못 끝내면 판정 없이 같은 verify를 다음 턴에 잇는다(남길 수 있는 것은 환경에서 돌 수 없는 항목뿐). 0332는 verify 1 잔여(VP-05 등록 변이 · EP-10 ⑤)를 RETURN_TO_PLAN 둘 · FAIL 하나로 세 번 넘겨 4회째에야 이행 결함 둘이 나왔다. 정본: verify §4 ⑦ bullet · verify 마무리 · `docs/handoff/AGENTS.md §고장 내 보기` ⑦ · §라운드 · `docs/git-template.md` 검증 진행 커밋.
+
 ## P71 — **§10 검색 출력에서 운반 줄을 눈으로 골라, 설계자와 검증자가 같은 줄을 같이 놓쳤다**
 
 *출처: 0329 (ΔV5 · verify 3) — review round 49.*
@@ -1742,3 +1753,41 @@ verify 3은 같은 검색을 다시 돌려 "계약 값을 운반하는 줄은 �
 → **규칙.** 검색 출력 줄의 운반 여부는 `site_census.mjs`가 AST로 가르고, 운반 줄은 목록에 넣거나 사유와 함께 제외 줄로 적어 미분류를 0으로 만든다. 구현자·검증자는 같은 명령으로 미분류를 다시 센다.
 
 현재 방어: plan §10 자리 목록 bullet · impl §2 · verify §0 · `docs/handoff/AGENTS.md §공통 V`(강제 지점 `N`) · §단계별 절차 2·3 · `plan.template.md` §10 표 열·잠금 절 · `verify.template.md` §0 행 · `.agents/skills/handoff-verify/scripts/site_census.mjs`(+ `site_census.test.mjs`).
+
+---
+
+## P72 — **창 밖 PLAN_GAP 정정 ΔV가 새 메커니즘을 넣어, 그 새 칸의 잠금 공백이 다음 verify의 이행 결함이 됐다**
+
+*출처: 0335 (ΔV10 → verify 6 D-30 · ΔV11 → verify 7 D-31·D-32) — review round 57.*
+
+verify 6은 ΔV10이 새로 쓴 EP-14 좌표가 기록 자리를 실행하지 않는다는 PLAN_GAP(D-30)을 냈다. ΔV11은 그 하나를 닫으려 seam 2(`observeLongFrames`·`frameRecords`)·귀속 카나리아·`--frame-canary` 판정 선택·시각 순서를 새로 넣었고, P1~P6 규칙 칸이 생겼다. verify 7은 그 칸에서 다시 둘을 찾았다 — P6 "같은 모드"에 입력 없음(D-32, 실제 실행 결과는 같음)과 P4 대기 조건의 비결정(D-31, P73).
+동결 규칙은 새 열거 항목에 출처만 요구했고 "plan 내부 정합"은 모든 정정 ΔV가 댈 수 있었다. 확장 창은 열거 밖 공백만 막아, 정정이 만든 칸의 입력 공백은 창 밖에서도 `BLOCKING`이었다 — 정정할 때마다 다음 verify의 분모가 새로 생겼다.
+
+→ **규칙.** 창 밖 정정은 기존 oracle에 좌표·입력을 더하거나 경계를 선언해 닫고, 새 규칙 칸을 낳는 장치는 사용자 확인 뒤에만 넣는다(승인은 창을 다시 열지 않는다). 그 ΔV가 처음 쓴 분기·항에서 ⑦이 찾은 잠금 공백은 확장이고, 코드의 칸 위반 · 그 ΔV의 선택 적대 증거·인용 변이·운영 gate는 이행 그대로다.
+
+현재 방어: plan §verify 뒤 plan 갱신(창 밖 정정) · `docs/handoff/AGENTS.md §판정 범위와 운영 gate`(동결 · 창 밖 정정 ΔV bullet) · impl §7 표 · verify §0·§11 · `plan.template.md` §10 아래 필드 · `verify.template.md §0` · root `AGENTS.md` 협업 흐름.
+
+---
+
+## P73 — **시간에 기대는 oracle을 부하 없는 실측으로 "결정적"이라 정해, 필수 gate가 부하에서 실패했다**
+
+*출처: 0335 (ΔV11 설계 실측 · r7 6/6 · verify 7 D-31) — review round 57.*
+
+ΔV11은 `--frame-canary`를 "결정적 — 필수" gate로 정했다. 근거는 부하 없는 설계 턴 실측이었고, r7도 같은 조건에서 6회 exit 0을 적었다. verify 7은 eslint와 겹친 기본 실행에서 카나리아 실패를 보고 CPU 4코어 바쁜 루프 아래 4회 중 3회 실패를 재현했다. 계측으로 보니 setTimeout 작업의 LoAF 항목이 P4의 "4프레임 대기" 뒤에 도착했다(부하 없음 12회 중 1회도 실패).
+P51(같은 에이전트의 재실행은 독립 재측정이 아니다)이 변이 재실행에서 본 것을 실행 조건에서 다시 봤다 — 같은 조건의 반복은 그 조건이 숨기는 경쟁을 드러내지 못한다.
+
+→ **규칙.** 시간·순서·부하에 기대는 oracle을 결정적이라 하려면 부하 없이와 CPU 부하 아래 반복 통과를 `repeat_under_load.sh`로 실측해 적고, 구현자·검증자도 같은 명령으로 잰다.
+
+현재 방어: `docs/handoff/AGENTS.md §공통 V`(결정적 oracle bullet) · plan §5-A 좌표 bullet · impl §8 · verify §8 · `plan.template.md` §10 아래 필드 · `verify.template.md §9` · `.agents/skills/handoff-verify/scripts/repeat_under_load.sh`.
+
+---
+
+## P74 — **실제 구현을 흉내 내는 판정을 형태로만 fail-closed로 닫아, 판정 자신의 전처리 가정에서 숨김 결함이 남았다**
+
+*출처: 0331 (ΔV7 EP-24 ① · ΔV10 EP-24 ①′ · verify 1 V7-61b 잡음 · verify 2 D-6·D-7·D-9) — review round 58.*
+
+`hasVisibleText`는 Markdown 렌더러가 아무것도 그리지 않는 글을 가린다. ΔV10은 정의 형태를 부분집합으로 좁히고(fail-closed) 렌더러 대조 oracle을 두었지만, 그 입력은 한 줄짜리 레이블·목적지·제목의 곱이었다. 판정의 전처리 — LF로만 줄을 나눔 · 엔티티를 블록 문맥 없이 풂 · 앞 줄 문맥 없음 — 는 부분집합 밖의 가정이라 어느 입력도 바꾸지 않았다. verify 1은 엔티티 분기에 변이를 심고(V7-61b 잡음) 한 줄 탐침을 돌렸지만 들여쓴 코드 블록 `\t&nbsp;`가 렌더되는데 숨는 결함을 못 봤다. verify 2의 시드 고정 무작위 차등 대조가 CR 레이블·들여쓴 코드 엔티티를 찾았고, ΔV11 설계 실측이 BOM을 더 찾았다.
+
+→ **규칙.** 판정이 실제 구현(파서·런타임)의 결과를 흉내 내면 둘을 한 방향으로 대조하는 oracle을 두고, 그 입력에 판정의 전처리 가정(줄 나눔·디코딩 순서·앞 줄 문맥)을 바꾸는 조각을 섞은 시드 고정 생성 입력을 넣는다.
+
+현재 방어: plan §5-A 열린 입력 판정 문단 · `docs/handoff/AGENTS.md §단계별 절차 1` · P64(fail-closed · 노드 종류 표).

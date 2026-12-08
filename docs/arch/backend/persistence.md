@@ -19,7 +19,7 @@
 
 ### 1.2 electron-store 키 카탈로그
 
-`app/src/main/infra/settings-store.ts` + `src/shared/protocol.ts` 의 `SettingsSchema` (zod 가 SSOT):
+`app/src/data/infra/settings-store.ts` + `src/node/shared/protocol.ts` 의 `SettingsSchema` (zod 가 SSOT):
 
 | 키 | 타입 | 기본값 | 용도 |
 |---|---|---|---|
@@ -41,7 +41,8 @@
 | `appFont` | `'sans' \| 'serif' \| 'mono'` | `'sans'` | 앱 전체 폰트 (`--font-app` 매핑). |
 | `notifyOnComplete` | `boolean` | `false` | 턴 완료 시(창 비활성 한정) OS 네이티브 알림. |
 | `spendingLimitUsd` | `number \| null` | `90` | 월간 지출 한도(USD) — 사용량 한도 바의 기준, null=무제한 (0079). |
-| `scheduler` | `{ usageRecompute: { enabled, cron }; updateCheck: { enabled, intervalHours } }` | `usageRecompute.enabled: false` · `updateCheck: { true, 6 }` | 주기 실행 설정 — 사용량 recompute job (0091) + 자동 업데이트 확인 주기 (0156, 앱 시작 시각 anchor 간격이라 cron 이 아니다). 두 그룹은 각자 default 를 들고 그룹 단위로 병합된다(`settings-store.ts` `mergeGroup`). |
+| `autoUpdate` | `boolean` | `true` | 자동 업데이트 (0336) — 켜면 앱 시작 확인에서 찾은 새 버전을 앱을 열기 전에 설치. 손상 값은 `true` 로 복구. 데이터 호스트가 준비 메시지(`ready.autoUpdate`)로 셸에 알린다. |
+| `scheduler` | `{ usageRecompute: { enabled, cron } }` | `usageRecompute.enabled: false` | 주기 실행 설정 — 사용량 recompute job (0091). 그룹은 default 를 들고 그룹 단위로 병합된다(`settings-store.ts` `mergeGroup`). 업데이트 확인 주기는 설정이 아니다(6시간 고정, 0336). |
 
 **검증 전략**:
 - Read: `SettingsSchema.safeParse()` → 실패 시 `{}` fallback (깨진 디스크 데이터 복원). read 는 순수 — 마이그레이션·디스크 쓰기는 lazy 1회 + patch 시(0092, write-on-read 제거).
@@ -94,7 +95,7 @@
 | `0036_message_key.sql` | `messages.message_key`를 추가한다. 번호가 있는 행은 세션 안에서 유일하며 기존 행은 NULL을 유지한다. |
 
 **마이그레이션 규칙**:
-- `src/main/infra/db/migrations/NNNN_<name>.sql` (NNNN = 0으로 패딩된 일련번호)
+- `src/data/infra/db/migrations/NNNN_<name>.sql` (NNNN = 0으로 패딩된 일련번호)
 - 한 번 머지된 마이그레이션은 절대 수정하지 않는다 (스키마 변경은 새 마이그레이션으로) — `app/scripts/check-migrations-appendonly.mjs` 가 CI·release 게이트에서 **기계 강제** (0087)
 - 앱 시작 시 `infra/db/migrate.ts` 가 자동 실행. `_migrations` 메타 테이블로 실행 이력 추적.
 
@@ -114,6 +115,7 @@ Work의 표시 경계는 `message_parts`에 `response_boundary` JSON으로 저�
 | `background_task_events` | 백그라운드 작업 원본 journal — [background-tasks.md](./background-tasks.md) |
 | `messages` | sessionId FK, role, content(text — FTS5 text-cache), complete, createdAt, `message_key`, metadata(JSON) |
 | `message_parts` | messageId FK, 순서 보존 parts (text/tool/reasoning …, provider-runtime.md §7) |
+| `turn_failures` | 세션의 실패 발생 ID에 원래 user 행과 오류 part를 연결한다. 데이터 호스트는 part와 영수증을 한 트랜잭션으로 저장하고, 동일 요청이 재전달되면 최초 영수증을 반환한다. |
 | `projects` | id, name, instructions, cwd, cwd_key, pinned_at, createdAt, updatedAt |
 | `turn_usage` / `turn_model_usage` | per-turn 사용량 원장 + 모델별 분해 (토큰·cost_usd·context_window) |
 | `provider_limits` | provider별 월간 지출 한도 (0080) |
@@ -181,7 +183,7 @@ POP3 Mail Plugin은 Core `orcinus-orca.db`와 분리된 계정별 `mail.db`를 `
 #### 어댑터 외부 저장과의 관계
 
 - 하네스의 native 저장소가 세션·실행 컨텍스트의 원본이다. Claude는 `CLAUDE_CONFIG_DIR` 또는 기본 루트, OpenCode는 native 환경의 DB·리소스를 사용한다. Orcinus orca 엔진 설정은 실행 오버라이드다.
-- 일반 대화 열기는 `session.load`에서 `oo:session:history-page`의 `latest`를 요청한다. 데이터 호스트는 SQLite에 출판한 세대에서 최신 턴 한 묶음과 backend를 반환한다. renderer는 첫 paint 기회를 준 뒤 `session.refresh`를 호출하고, 요청 번호와 세대로 늦은 응답을 거른다. 미준비 세션은 색인을 우선 준비한다. 복구와 분기에는 전체 보관 이력을 사용한다.
+- 일반 대화 열기는 `session.load`에서 `oo:session:history-page`의 `latest`를 요청한다. 데이터 호스트는 SQLite에 출판한 세대에서 최신 5턴과 backend를 반환한다. 응답 상한에 닿으면 창은 유휴 시간에 `withinUnit` 커서로 같은 단위를 마저 읽는다. renderer는 첫 paint 기회를 준 뒤 `session.refresh`를 호출하고, 요청 번호와 세대로 늦은 응답을 거른다. 미준비 세션은 색인을 우선 준비한다. 복구와 분기에는 전체 보관 이력을 사용한다.
 - 작업·에이전트·프로세스·컨텍스트 소스 목록은 같은 세대에 저장한다. 패널을 열면 해당 목록을 커서로 읽고, 항목을 선택하면 필요한 상세를 64 KiB씩 읽는다.
 - `native_history_snapshots.cursor_json`은 마지막 성공한 source/revision/checkpoint를 영속한다. null은 아직 커서를 확정하지 않은 자료다. Claude는 UTF-8 byte offset·파일 identity·prefix digest, OpenCode 1.x는 session별 sequence·projection digest를 사용한다. 실패/경합에서는 커서를 앞당기지 않는다.
 

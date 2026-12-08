@@ -72,6 +72,27 @@ describe('호스트 → 셸 메시지 수신', () => {
     expect(order).toEqual(['mirror', 'ready'])
   })
 
+  // 0336 EP-06 — 준비 메시지의 자동 업데이트 모드는 부팅 게이트 콜백으로만 간다.
+  it('준비 메시지의 autoUpdate 는 모드 콜백으로 1회 가고, 없거나 다른 메시지면 부르지 않는다', () => {
+    const onBootUpdateMode = vi.fn()
+    const sink = createHostMessageSink({
+      lifecycle: new LifecycleState(),
+      mirrorUiLocale: vi.fn(),
+      onServiceCall: vi.fn(),
+      onBootUpdateMode
+    })
+    sink({ type: 'ready', mirror: { uiLocale: 'ko' }, autoUpdate: false })
+    expect(onBootUpdateMode.mock.calls).toEqual([[false]])
+    sink({ type: 'ready' })
+    sink({ type: 'ready', mirror: { uiLocale: 'en' } })
+    sink({ type: 'shell.mirror', mirror: { uiLocale: 'en' } })
+    expect(onBootUpdateMode.mock.calls).toEqual([[false]])
+    sink({ type: 'ready', autoUpdate: true })
+    expect(onBootUpdateMode.mock.calls).toEqual([[false], [true]])
+    sink({ type: 'ready', autoUpdate: 'yes' })
+    expect(onBootUpdateMode.mock.calls).toEqual([[false], [true]])
+  })
+
   it('형식이 틀린 메시지는 버린다', () => {
     const t = setup()
     t.sink({ type: 'lifecycle', event: { type: 'turn.started', sessionId: '' } })

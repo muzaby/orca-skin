@@ -181,7 +181,7 @@ class MetricsLedger(unittest.TestCase):
     def test_correction_keeps_history_and_stops_at_table_end(self):
         row = rows_of(self.out, "0005")[1]
         self.assertEqual((row[2], row[3], row[4]), ("정정 7", "2", "원 F 1 → 정정 7 F 2"))
-        self.assertIn("권고 신호\tG1", self.out)
+        self.assertIn("필수 신호\tG1", self.out)
 
     def test_errors_are_not_zero_counts(self):
         self.assertIn("D1 값 오류 — disposition `BLOCKNG`", self.out)
@@ -207,6 +207,68 @@ class MetricsLedger(unittest.TestCase):
         self.assertIn(CORE[0], line.split("\t")[3])
         base_line = next(l for l in out.splitlines() if l.startswith(self.base + "\t"))
         self.assertEqual(base_line.split("\t")[3], "-")
+
+
+class MetricsJudge(unittest.TestCase):
+    """`--judge`: 점수 F가 줄었고 앞 점수가 덜 센 값이 아닐 때만 `불필요`."""
+
+    @classmethod
+    def setUpClass(cls):
+        r = cls.repo = Repo()
+        for path in CORE:
+            r.write(path, "x\n")
+        r.commit("base")
+        B = lambda i, p="—", n="열림", c="—": (i, "BLOCKING", p, n, c, "새 실행")
+        docs = {
+            # 2 → 2 같음 · 2 → 1 감소 · 1 → 2 증가
+            "0101": ledger(1, [B("D1"), B("D2")]) + ledger(2, [B("D1", p="closed 보고", n="닫힘"), B("D2", p="열림"), B("D3")])
+            + ledger(3, [B("D2", p="closed 보고", n="닫힘"), B("D3", p="열림")]) + ledger(4, [B("D3", p="열림"), B("D4")]),
+            # 재개: 3 → 2로 줄었지만 verify가 닫은 D1이 다시 열림
+            "0102": ledger(1, [B("D1"), B("D2"), B("D3")])
+            + ledger(2, [B("D1", p="closed 보고", n="닫힘"), B("D2", p="열림"), B("D3", p="열림"), B("D4")])
+            + ledger(3, [B("D1", p="닫힘"), B("D2", p="closed 보고", n="닫힘"), B("D3", p="closed 보고", n="닫힘"),
+                         B("D4", p="closed 보고", n="닫힘"), B("D5")]),
+            # 검사 완료 범위의 늦은 발견: 2 → 1이지만 앞 점수가 덜 셌다 · 명시 이월이면 불필요
+            "0103": ledger(1, [B("D1"), B("D2")]) + ledger(2, [B("D1", p="closed 보고", n="닫힘"), B("D2", p="closed 보고", n="닫힘"), B("D3", c="검사 완료")]),
+            "0104": ledger(1, [B("D1"), B("D2")]) + ledger(2, [B("D1", p="closed 보고", n="닫힘"), B("D2", p="closed 보고", n="닫힘"), B("D3", c="명시 이월")]),
+            # F = 0 · 회차 누락 · 오타
+            "0105": ledger(1, [B("D1")]) + ledger(2, [B("D1", p="closed 보고", n="닫힘")]),
+            "0106": ledger(1, [B("D1")]) + ledger(3, [B("D1", p="열림")]),
+            "0107": ledger(1, [B("D1")]) + ledger(2, [("D1", "BLOCKNG", "열림", "열림", "—", "새 실행")]),
+            # 0 → 0: 줄지 않았지만 막는 발견이 없다
+            "0108": ledger(1, []) + ledger(2, []),
+        }
+        for hid, text in docs.items():
+            r.write(f"docs/handoff/{hid}-x/verify.md", "# Verify\n" + text)
+        r.commit("ledgers")
+
+    def verdict(self, hid, at=None):
+        code, out, err = self.repo.run(METRICS, "--judge", hid, *(["--at", str(at)] if at else []))
+        return code, (out.split("\t")[2] if out else err)
+
+    def test_first_round_and_decrease_are_not_required(self):
+        self.assertEqual(self.verdict("0101", 1), (0, "불필요"))
+        self.assertEqual(self.verdict("0101", 3), (0, "불필요"))
+
+    def test_same_or_higher_score_is_required(self):
+        self.assertEqual(self.verdict("0101", 2), (3, "필수"))  # 2 → 2
+        self.assertEqual(self.verdict("0101"), (3, "필수"))  # 마지막 회차 4: 1 → 2
+
+    def test_reopen_and_late_finding_override_a_decrease(self):
+        self.assertEqual(self.verdict("0102"), (3, "필수"))
+        self.assertEqual(self.verdict("0103"), (3, "필수"))
+        self.assertEqual(self.verdict("0104"), (0, "불필요"))
+
+    def test_zero_score_gap_and_invalid_ledger(self):
+        self.assertEqual(self.verdict("0105"), (0, "불필요"))
+        self.assertEqual(self.verdict("0108"), (0, "불필요"))
+        self.assertEqual(self.verdict("0106"), (1, "판정 불가"))
+        self.assertEqual(self.verdict("0107"), (1, "판정 불가"))
+        self.assertIn("원장 오류를 고친 뒤", self.repo.run(METRICS, "--judge", "0107")[1])
+
+    def test_input_errors(self):
+        self.assertEqual(self.repo.run(METRICS, "--at", "2")[0], 2)
+        self.assertEqual(self.repo.run(METRICS, "--judge", "0999")[0], 2)
 
 
 class InstructionDelta(unittest.TestCase):

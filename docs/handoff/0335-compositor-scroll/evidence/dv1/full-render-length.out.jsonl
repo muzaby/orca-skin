@@ -1,0 +1,4 @@
+chrome 142.0.7444.265 electron 39.8.10 dpr 1
+{"name":"rows100","scrollRects":[],"reasons":["OverflowScrolling","Overlap","RootScroller+OverflowScrolling","Scrollbar","Viewport"],"idlePaint700ms":0,"wheel":{"hitTest":10,"paint":0,"layout":0,"style":0,"eventDispatch":0,"scrollTop":[2400,3000]}}
+{"name":"rows300","scrollRects":[],"reasons":["OverflowScrolling","Overlap","RootScroller+OverflowScrolling","Scrollbar","Viewport"],"idlePaint700ms":0,"wheel":{"hitTest":10,"paint":16,"layout":0,"style":0,"eventDispatch":0,"scrollTop":[8400,9000]}}
+{"name":"rows1000","scrollRects":[],"reasons":["OverflowScrolling","Overlap","RootScroller+OverflowScrolling","Scrollbar","Viewport"],"idlePaint700ms":0,"wheel":{"hitTest":9,"paint":86,"layout":0,"style":0,"eventDispatch":0,"scrollTop":[29400,30000]}}

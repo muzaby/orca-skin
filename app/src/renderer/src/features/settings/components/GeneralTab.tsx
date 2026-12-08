@@ -23,7 +23,7 @@ import {
   type TranscriptTextSize,
   type TranscriptWidth
 } from '../../../../../shared/ipc'
-import { useUpdateCheckSetting } from '../hooks/useUpdateCheckSetting'
+import { useAutoUpdateSetting } from '../hooks/useAutoUpdateSetting'
 import { SettingsGroup, SettingsRow, SettingsSelect } from './parts'
 
 // 옵션 라벨은 언어 전환 시 stale 해지지 않도록 모듈 상수에 키만 두고 컴포넌트 안에서 t() 해석.
@@ -58,10 +58,10 @@ const LOCALE_OPTIONS: { value: UiLocale; label: string }[] = [
 ]
 
 // 설정 모달 '일반' 탭 — 프로필(계정 지침) / 환경설정(모양·폰트·언어) / 알림(응답완료) /
-// 업데이트(자동 확인 주기).
+// 업데이트(자동 업데이트 스위치, 0336).
 // theme·appFont·uiLocale·notifyOnComplete 는 Tweak 컨텍스트(영속 자동). accountInstructions 는
-// 대용량 텍스트라, scheduler.updateCheck 는 중첩 키라 컨텍스트에 두지 않고 settingsApi 로 직접
-// 로드/저장한다(Tweaks의 flat 패치로는 중첩 키를 표현할 수 없다).
+// 대용량 텍스트라, autoUpdate 는 렌더러의 다른 곳이 읽지 않아 컨텍스트에 두지 않고 settingsApi 로 직접
+// 로드/저장한다.
 export function GeneralTab({
   harnessBrand
 }: {
@@ -76,8 +76,8 @@ export function GeneralTab({
     notifyOnComplete: t.notifyOnComplete
   }))
   const { tr } = useI18n()
-  // 자동 업데이트 확인 주기 — 중첩 설정이라 Tweaks 가 아니라 전용 훅으로 바인딩(0156).
-  const [updateCheck, setUpdateCheck] = useUpdateCheckSetting()
+  // 자동 업데이트 스위치 — 전용 훅으로 바인딩(0336).
+  const [autoUpdate, setAutoUpdate] = useAutoUpdateSetting()
 
   // 계정 지침 — 저장값(saved) vs 편집 중(draft). draft≠saved 면 저장 버튼 노출.
   const [outputStyle, setOutputStyle] = useState<ClaudeOutputStyle>(DEFAULT_CLAUDE_OUTPUT_STYLE)
@@ -267,28 +267,15 @@ export function GeneralTab({
 
       <SettingsGroup title={tr('settings.general.updates')}>
         <SettingsRow
-          label={tr('settings.general.updateAuto')}
-          description={tr('settings.general.updateAutoDesc')}
+          label={tr('settings.general.autoUpdate')}
+          description={tr('settings.general.autoUpdateDesc', {
+            hours: UPDATE_CHECK_INTERVAL_HOURS
+          })}
         >
           <Toggle
-            on={updateCheck.enabled}
-            onClick={() => setUpdateCheck({ enabled: !updateCheck.enabled })}
-            label={tr('settings.general.updateAutoToggle')}
-          />
-        </SettingsRow>
-
-        <SettingsRow
-          label={tr('settings.general.updateInterval')}
-          description={tr('settings.general.updateIntervalDesc')}
-        >
-          <SettingsSelect
-            value={updateCheck.intervalHours}
-            disabled={!updateCheck.enabled}
-            options={UPDATE_CHECK_INTERVAL_HOURS.map((hours) => ({
-              value: hours,
-              label: tr('settings.general.updateIntervalEvery', { count: hours })
-            }))}
-            onChange={(v) => setUpdateCheck({ intervalHours: v })}
+            on={autoUpdate}
+            onClick={() => setAutoUpdate(!autoUpdate)}
+            label={tr('settings.general.autoUpdateToggle')}
           />
         </SettingsRow>
       </SettingsGroup>

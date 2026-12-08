@@ -31,7 +31,13 @@ export type ShellMirror = z.infer<typeof ShellMirrorSchema>
 // 호스트 → 셸 메시지.
 export const HostToShellSchema = z.discriminatedUnion('type', [
   // 요청을 받을 수 있다(데이터 호스트: 마이그레이션·복구 뒤). 언어 사본은 데이터 호스트만 싣는다.
-  z.object({ type: z.literal('ready'), mirror: ShellMirrorSchema.optional() }),
+  // `autoUpdate` 는 데이터 호스트만 싣는다(0336) — 셸 부팅 게이트가 첫 준비에서 한 번 읽는다. 없으면 셸은
+  // 호스트 준비 때 기본값으로 정한다.
+  z.object({
+    type: z.literal('ready'),
+    mirror: ShellMirrorSchema.optional(),
+    autoUpdate: z.boolean().optional()
+  }),
   z.object({ type: z.literal('lifecycle'), event: LifecycleEventSchema }),
   z.object({ type: z.literal('shell.mirror'), mirror: ShellMirrorSchema }),
   // 셸 서비스 요청(EP-10). 이름·인자는 `shell-services.ts` 가 검증한다.

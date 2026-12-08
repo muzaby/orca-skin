@@ -3,7 +3,7 @@ import { it, expect, vi, afterEach } from 'vitest'
 import { installFakeDom, type FakeDom } from '../../../shared/ui/renderHarness.testfixture'
 import { VirtualRowMountContext, useMountedRows } from '../../../shared/ui/virtual/rowMount'
 import { installViewportSelection } from '../components/transcript/viewportSelection.testfixture'
-import { usePanelSelection } from './usePanelSelection'
+import { usePanelSelection } from '../../../shared/ui/virtual/usePanelSelection'
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
   ...(await import('../../../shared/ui/renderHarness.testfixture')).fakeHooks

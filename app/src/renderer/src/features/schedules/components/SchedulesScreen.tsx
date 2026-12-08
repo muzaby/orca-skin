@@ -12,6 +12,7 @@ import type {
 } from '../../../../../shared/scheduled-tasks'
 import type { ScheduleProject } from '../lib/scheduleForm'
 import { DetailSidePane } from '../../../shared/ui/DetailSidePane'
+import { SidePaneHost } from '../../../shared/ui/SidePaneHost'
 import { CATALOG_VIRTUALIZE_AFTER } from '../../../shared/ui/virtual/limits'
 import {
   VirtualCatalogList,
@@ -128,17 +129,43 @@ export function SchedulesScreen({
     />
   )
 
+  const pane = selected ? (
+    <DetailSidePane
+      key={selected.id}
+      lifecycleKey={`schedule:${selected.id}`}
+      title={tr('schedules.title')}
+      width={panelWidth}
+      expanded={expanded}
+      onWidthChange={setPanelWidth}
+      onExpandedChange={setExpanded}
+      onClose={closeDetail}
+      markers={{ 'data-schedule-detail-panel': selected.id }}
+      behavior="schedule-detail"
+    >
+      <ScheduleDetail
+        task={selected}
+        projectName={projectNameOf(selected)}
+        revision={revision}
+        loadRuns={loadRuns}
+        onSetEnabled={(enabled) => onSetEnabled(selected.id, enabled)}
+        onRunNow={() => onRunNow(selected.id)}
+        onEdit={() => setEditing(selected)}
+        onDelete={() => onDelete(selected)}
+        onOpenSession={onOpenSession}
+      />
+    </DetailSidePane>
+  ) : null
   return (
-    <section
-      data-schedule-catalog=""
-      data-side-pane-host=""
-      data-state={selected ? 'detail' : 'list'}
-      className="relative flex min-h-0 min-w-0 flex-1 pb-2 pr-2"
+    <SidePaneHost
+      markers={{ 'data-schedule-catalog': '', 'data-state': selected ? 'detail' : 'list' }}
+      paneKey={selected ? `schedule:${selected.id}` : undefined}
+      paneWidth={panelWidth}
+      pane={pane}
     >
       <div
         ref={setScroller}
         inert={!!selected && expanded}
-        className="@container/catalog min-h-0 min-w-0 flex-1 overflow-y-auto"
+        className="@container/catalog min-h-0 min-w-0 flex-1 overflow-y-auto scroll-surface"
       >
         <div className={`mx-auto w-full max-w-[960px] pb-10 pt-10 ${selected ? 'px-4' : 'px-8'}`}>
           <div className="flex items-center gap-3">
@@ -181,7 +208,9 @@ export function SchedulesScreen({
             />
           </CatalogSearch>
           <div
+            key={tab}
             role="tabpanel"
+            data-surface-entry=""
             id={`${id}-items`}
             aria-labelledby={`${id}-${tab}`}
             aria-busy={loading}
@@ -224,32 +253,6 @@ export function SchedulesScreen({
           </div>
         </div>
       </div>
-      {selected && (
-        <DetailSidePane
-          key={selected.id}
-          lifecycleKey={`schedule:${selected.id}`}
-          title={tr('schedules.title')}
-          width={panelWidth}
-          expanded={expanded}
-          onWidthChange={setPanelWidth}
-          onExpandedChange={setExpanded}
-          onClose={closeDetail}
-          markers={{ 'data-schedule-detail-panel': selected.id }}
-          behavior="schedule-detail"
-        >
-          <ScheduleDetail
-            task={selected}
-            projectName={projectNameOf(selected)}
-            revision={revision}
-            loadRuns={loadRuns}
-            onSetEnabled={(enabled) => onSetEnabled(selected.id, enabled)}
-            onRunNow={() => onRunNow(selected.id)}
-            onEdit={() => setEditing(selected)}
-            onDelete={() => onDelete(selected)}
-            onOpenSession={onOpenSession}
-          />
-        </DetailSidePane>
-      )}
       <ScheduleTaskModal
         open={editing != null}
         initial={editing != null && editing !== 'new' ? editing : undefined}
@@ -266,6 +269,6 @@ export function SchedulesScreen({
           search.reset()
         }}
       />
-    </section>
+    </SidePaneHost>
   )
 }

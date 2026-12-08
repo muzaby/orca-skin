@@ -169,3 +169,84 @@ describe('ProviderDetail plugin presentation', () => {
     expect(failed).toContain('>다시 연결<')
   })
 })
+
+// 0332 AC22 · EP-17 ③: the built-in provider detail uses the plugin detail header with its
+// catalog icon, the auth buttons on the right and kind · status dot on the meta line.
+it('renders the shared plugin detail header for a built-in provider', async () => {
+  const { load } = await import('cheerio')
+  const $ = load(
+    renderToStaticMarkup(
+      createElement(ProviderDetail, {
+        provider,
+        step: null,
+        onLogin: vi.fn(),
+        onSubmit: vi.fn(),
+        onReauth: vi.fn(),
+        onRevoke: vi.fn(),
+        onConnect: vi.fn()
+      })
+    )
+  )
+  expect($('[data-plugin-detail-title]').children()).toHaveLength(1)
+  expect($('[data-plugin-detail-icon] svg').attr('data-icon')).toBe('electricalServices')
+  expect($('[data-plugin-detail-actions] button').length).toBeGreaterThan(0)
+  // 0332 D-035: an auth-required service without a grant is yellow '인증 필요'.
+  expect($('[data-plugin-detail-meta] [data-connection-tone="amber"]')).toHaveLength(1)
+  expect($('[data-plugin-detail-meta]').text()).toContain('인증 필요')
+})
+
+// 0332 EP-17 ③ (verify 4 D-11): the meta line is [kind, status dot + label, auth method?] — the
+// auth method item appears only once an auth method is active.
+it('adds the active auth method as the last meta item', async () => {
+  const { load } = await import('cheerio')
+  const meta = (value: ProviderInfo): string[] => {
+    const $ = load(
+      renderToStaticMarkup(
+        createElement(ProviderDetail, {
+          provider: value,
+          step: null,
+          onLogin: vi.fn(),
+          onSubmit: vi.fn(),
+          onReauth: vi.fn(),
+          onRevoke: vi.fn(),
+          onConnect: vi.fn()
+        })
+      )
+    )
+    return $('[data-plugin-detail-meta]')
+      .children()
+      .toArray()
+      .filter((node) => $(node).attr('aria-hidden') === undefined)
+      .map((node) => $(node).text())
+  }
+  const granted = meta({ ...provider, status: 'valid', activeAuthKind: 'pat' })
+  expect(granted).toHaveLength(3)
+  expect(granted[2]).toBe('PAT(으)로 연결됨')
+  expect(meta(provider)).toHaveLength(2)
+})
+
+// 0332 AC27 · D-029: the harness toggles of the provider's MCP sit first in the header actions
+// (left of the auth control); their next-input/reason details sit in the body.
+it('puts the managed MCP toggles first in the header actions and their details in the body', async () => {
+  const { load } = await import('cheerio')
+  const $ = load(
+    renderToStaticMarkup(
+      createElement(ProviderDetail, {
+        provider,
+        toggles: createElement('span', { 'data-fixture-toggles': '' }),
+        choices: createElement('p', { 'data-fixture-details': '' }),
+        step: null,
+        onLogin: vi.fn(),
+        onSubmit: vi.fn(),
+        onReauth: vi.fn(),
+        onRevoke: vi.fn(),
+        onConnect: vi.fn()
+      })
+    )
+  )
+  const actions = $('[data-plugin-detail-actions]').children()
+  expect(actions.first().is('[data-fixture-toggles]')).toBe(true)
+  expect(actions.length).toBeGreaterThan(1)
+  expect($('[data-plugin-detail-header] [data-fixture-details]')).toHaveLength(0)
+  expect($('[data-fixture-details]')).toHaveLength(1)
+})

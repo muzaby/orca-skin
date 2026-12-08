@@ -1,8 +1,10 @@
 import { expect, it, vi } from 'vitest'
 import { portHarness as harness } from './clientPort.testfixture'
 import * as protocol from './protocol'
+import { readWireText } from './chunkedText'
+import { createCreditWire, WIRE_FRAME_CHARS } from './creditWire'
 import { revisionOf } from './documents'
-import type { MarkdownRequest, DocRef } from './protocol'
+import type { MarkdownRequest, DocRef, WireResponse } from './protocol'
 
 const ref = (id: string): DocRef => ({ id, revision: 1 })
 const markdown = (doc: DocRef, end = 3): MarkdownRequest => ({
@@ -67,7 +69,7 @@ it('d8 문서 용량 회복은 구독마다 한 번 알리고 이미 해제한 �
   const work = client.request(markdown(b.ref))
   ports.get('markdown')!.reply()
   await work.promise
-  expect(client.peek(markdown(b.ref))).toEqual({ tooLarge: true })
+  expect(client.peek(markdown(b.ref))).toEqual({ hast: { type: 'root', children: [] } })
   b.release()
 })
 it('d3/d9 unknown-doc은 한 번만 다시 열고 레인 오류 뒤에는 새 워커에 원문을 다시 보낸다', async () => {
@@ -116,8 +118,10 @@ it('opens both sides once, replaces cancelled pair computation and reopens on th
     'doc.open',
     'diffView'
   ])
+  expect(client.workerEpoch('compute')).toBe(0)
   running.cancel()
   await reject
+  expect(client.workerEpoch('compute')).toBe(1)
   const second = ports.get('compute')!
   expect(first.terminate).toHaveBeenCalledTimes(1)
   expect(second.messages.map((m) => ('type' in m ? m.type : m.kind))).toEqual([
@@ -126,6 +130,51 @@ it('opens both sides once, replaces cancelled pair computation and reopens on th
     'diffLocate'
   ])
   second.reply()
+  await queued.promise
+  expect(client.recoveryEpoch('compute')).toBe(0)
+  left.release()
+  right.release()
+})
+
+// EP-22 client 취소 교체 — 교체는 워커 회차를 올리지만 레인 실패 수에는 들지 않는다(EP-23).
+it('AC20 does not count a cancelled pair replacement as a lane failure', async () => {
+  const { client, ports } = harness()
+  for (let i = 0; i < 2; i++) {
+    const crash = client.request(
+      { kind: 'highlight', code: 'crash ' + i, lang: 'ts', theme: 'github-light' },
+      { cacheable: false }
+    )
+    ports.get('compute')!.onerror?.(Error('startup'))
+    await expect(crash.promise).rejects.toThrow()
+  }
+  const left = client.openDocument(ref('left'), { text: 'a' }, 'compute')
+  const right = client.openDocument(ref('right'), { text: 'b' }, 'compute')
+  const source = { kind: 'pair' as const, old: left.ref, new: right.ref }
+  const options = {
+    layout: 'inline' as const,
+    ignoreWhitespace: false,
+    highlightWords: false,
+    expansions: []
+  }
+  const running = client.request({ kind: 'diffView', source, options, start: 0, end: 1 })
+  const reject = expect(running.promise).rejects.toThrow()
+  const queued = client.request({
+    kind: 'diffLocate',
+    source,
+    options,
+    anchors: [{ oldLine: 1, newLine: null }]
+  })
+  const third = ports.get('compute')!
+  running.cancel()
+  await reject
+  const fourth = ports.get('compute')!
+  expect(fourth).not.toBe(third)
+  expect(fourth.messages.map((m) => ('type' in m ? m.type : m.kind))).toEqual([
+    'doc.open',
+    'doc.open',
+    'diffLocate'
+  ])
+  fourth.reply()
   await queued.promise
   left.release()
   right.release()
@@ -206,7 +255,7 @@ it('d4 routes real worker token continuations through the client and preserves t
   let tick = 0
   const run = createWorkerState(() => (tick += 51))
   const port = ports.get('compute')!
-  const replies: (boolean | 'continue')[] = []
+  const replies: WireResponse['ok'][] = []
   for (let i = 0; i < port.messages.length; i++) {
     const result = await run(structuredClone(port.messages[i]))
     if (result) {
@@ -259,5 +308,80 @@ it('d11 uses the registered prefix sample for dispatch, including empty document
   } finally {
     sizing.mockRestore()
     for (const lease of [duplicate, empty, y, x]) lease.release()
+  }
+})
+
+it('VP-40 transfers a live revision in one lease, sends only the suffix and resets replaced text', async () => {
+  const { client, ports } = harness(16)
+  const first = { id: 'tail', revision: 1 }
+  const second = { id: 'tail', revision: 2 }
+  const reset = { id: 'tail', revision: 3 }
+  const once = client.openDocument(first, { text: 'old prefix' }, 'markdown')
+  const initial = client.request(markdown(first), { cacheable: false })
+  const port = ports.get('markdown')!
+  port.reply()
+  await initial.promise
+
+  const extended = once.replace!(second, 'old prefix +')
+  expect(once.available).toBe(false)
+  expect(extended.available).toBe(true)
+  const next = client.request(markdown(second), { cacheable: false })
+  expect(port.messages.at(-2)).toEqual({
+    type: 'doc.extend',
+    ref: second,
+    from: first,
+    offset: 10,
+    suffix: ' +'
+  })
+  port.reply()
+  await next.promise
+
+  const replaced = extended.replace!(reset, 'new prefix')
+  expect(extended.available).toBe(false)
+  const last = client.request(markdown(reset), { cacheable: false })
+  expect(port.messages.slice(-3, -1)).toEqual([
+    { type: 'doc.close', ref: second },
+    { type: 'doc.open', ref: reset, text: 'new prefix' }
+  ])
+  port.reply()
+  await last.promise
+  replaced.release()
+  expect(port.messages.at(-1)).toEqual({ type: 'doc.close', ref: reset })
+})
+
+it('VP-41 a pre-indexed Markdown document is opened from bounded ranges without sampling the entire string', async () => {
+  const part = 'x'.repeat(WIRE_FRAME_CHARS)
+  const text = part.repeat(8)
+  const { client, ports } = harness(text.length)
+  const doc = ref('large')
+  const read = vi.fn((start: number, end: number) => part.slice(0, end - start))
+  const original = String.prototype.charCodeAt
+  let scans = 0
+  try {
+    String.prototype.charCodeAt = function (index: number) {
+      if (this.length === text.length) scans++
+      return original.call(this, index)
+    }
+    const lease = client.openDocument(doc, { text, read }, 'markdown')
+    const job = client.request(markdown(doc))
+    const port = ports.get('markdown')!
+    const opening = port.messages[0]
+    expect(readWireText.get(opening)).toBe(read)
+    const queue: (() => void)[] = []
+    const received = vi.fn()
+    const up = createCreditWire((frame) => queue.push(() => down.receive(frame)), vi.fn())
+    const down = createCreditWire((ack) => queue.push(() => up.receive(ack)), received)
+    up.send(opening, true)
+    while (queue.length) queue.shift()!()
+    expect(received).toHaveBeenCalledWith({ type: 'doc.open', ref: doc, text })
+    expect(read.mock.calls).toEqual(
+      Array.from({ length: 8 }, (_, i) => [i * WIRE_FRAME_CHARS, (i + 1) * WIRE_FRAME_CHARS])
+    )
+    expect(scans).toBe(0)
+    port.reply()
+    await job.promise
+    lease.release()
+  } finally {
+    String.prototype.charCodeAt = original
   }
 })

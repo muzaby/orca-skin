@@ -1,8 +1,9 @@
+import type { LoadedMessage, NormalizedEvent } from '../../../../../shared/ipc'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { userMessageId } from '../../../../../shared/message-id'
 import { chatReducer, initialChatState } from '../reducer/chatReducer'
 import { ingestChatEvent, useChatStore } from './chatStore'
-import { installChatStoreHarness } from './chatStore.testHarness'
+import { flushRaf, installChatStoreHarness } from './chatStore.testHarness'
 
 describe('VP-07 chatStore commit echo (r12)', () => {
   beforeEach(() => {
@@ -92,4 +93,173 @@ describe('VP-07 chatStore commit echo (r12)', () => {
       unsub()
     }
   })
+})
+
+it('keeps the live stream of B on a late first receipt for A and on redelivery, then resets it on B’s own terminal', () => {
+  installChatStoreHarness()
+  const user = (id: string): LoadedMessage => ({
+    id,
+    role: 'user' as const,
+    parts: [],
+    createdAt: 1
+  })
+  let session = chatReducer(initialChatState, {
+    type: 'LOAD_SESSION',
+    session: { id: 's', agentKind: 'code', backend: 'claude', title: null, messages: [user('u:a')] }
+  })
+  session = chatReducer(chatReducer(session, { type: 'BEGIN_TURN' }), {
+    type: 'APPEND_COMMITTED_USER_MESSAGE',
+    messageKey: 'u:b',
+    text: 'B'
+  })
+  const live = { text: 'stream B', reasoning: 'detail', reasoningVisible: true }
+  useChatStore.setState({ activeKey: 's', sessions: { s: { session, live, subagentMeta: {} } } })
+  const event = (id: string): NormalizedEvent => ({
+    type: 'error' as const,
+    sessionId: 's',
+    messageKey: 'a:' + id,
+    error: { category: 'stream_error' as const, message: 'fail', retryable: true },
+    failure: {
+      failureId: id,
+      assistantMessageKey: 'a:' + id,
+      ownerUserMessageKey: 'u:' + id,
+      occurredAt: 7
+    }
+  })
+  ingestChatEvent(event('a'))
+  ingestChatEvent(event('a'))
+  expect(useChatStore.getState().sessions.s.live).toBe(live)
+  expect(useChatStore.getState().sessions.s.session.inflight).toBe(true)
+  ingestChatEvent(event('b'))
+  expect(useChatStore.getState().sessions.s.live.text).toBe('')
+  expect(useChatStore.getState().sessions.s.session.inflight).toBe(false)
+})
+
+it.each(['late insertions', 'automatic completion', 'automatic delta'] as const)(
+  'settles only the original input even when %s move the live turn boundary',
+  (scenario) => {
+    installChatStoreHarness()
+    const users = ['first', 'second', 'third'].map((id): LoadedMessage => ({
+      id: 'u:' + id,
+      role: 'user',
+      parts: [],
+      createdAt: 1
+    }))
+    let session = chatReducer(initialChatState, {
+      type: 'LOAD_SESSION',
+      session: { id: 's', agentKind: 'code', backend: 'claude', title: null, messages: users }
+    })
+    if (scenario === 'late insertions') session = chatReducer(session, { type: 'BEGIN_TURN' })
+    useChatStore.setState({
+      activeKey: 's',
+      sessions: {
+        s: { session, live: { text: '', reasoning: '', reasoningVisible: false }, subagentMeta: {} }
+      }
+    })
+    const receive = (id: string): void =>
+      ingestChatEvent({
+        type: 'error',
+        sessionId: 's',
+        messageKey: 'a:' + id,
+        error: { category: 'stream_error', message: 'fault', retryable: true },
+        failure: {
+          failureId: id,
+          ownerUserMessageKey: id,
+          assistantMessageKey: 'a:' + id,
+          occurredAt: 10
+        }
+      })
+    const current = scenario === 'late insertions' ? 'u:active' : 'i:scheduled'
+    ingestChatEvent({
+      type: 'message.committed',
+      sessionId: 's',
+      messageKey: current,
+      messageId: 100,
+      ids: scenario === 'late insertions' ? ['active'] : [],
+      text: 'input',
+      createdAt: 10
+    })
+    if (scenario === 'automatic completion') {
+      ingestChatEvent({
+        type: 'message.completed',
+        sessionId: 's',
+        message: { text: 'working' },
+        messageKey: 'a:partial'
+      })
+    } else {
+      ingestChatEvent({
+        type: 'message.delta',
+        sessionId: 's',
+        delta: { text: 'working' },
+        messageKey: 'a:partial'
+      })
+      flushRaf()
+    }
+    const state = (): typeof session => useChatStore.getState().sessions.s.session
+    expect(state().inflight).toBe(true)
+    const expectCurrentBoundary = (): void => {
+      expect(state().openCodeTodoTurnStartIndex).toBe(
+        state().messages.findIndex((message) => message.id === current)
+      )
+    }
+    expectCurrentBoundary()
+    if (scenario === 'late insertions') {
+      // Each previously unseen receipt inserts one assistant before the active input.
+      for (const owner of ['u:second', 'u:first', 'u:third']) {
+        receive(owner)
+        expect(state().inflight, owner).toBe(true)
+        expect(useChatStore.getState().sessions.s.live.text).toBe('working')
+        expectCurrentBoundary()
+      }
+    }
+    receive(current)
+    expect(state().inflight).toBe(false)
+    expect(state().messages.find((m) => m.id === 'a:' + current)?.parts).toHaveLength(1)
+  }
+)
+
+it('publishes a receipt and its live reset atomically when a subscriber starts the next input', () => {
+  installChatStoreHarness()
+  const commit = (id: string): void =>
+    ingestChatEvent({
+      type: 'message.committed',
+      sessionId: 's',
+      messageKey: 'u:' + id,
+      messageId: 100,
+      ids: [id],
+      text: 'input',
+      createdAt: 10
+    })
+  const stream = (id: string): void => {
+    commit(id)
+    ingestChatEvent({
+      type: 'message.delta',
+      sessionId: 's',
+      delta: { text: id },
+      messageKey: 'a:' + id
+    })
+    flushRaf()
+  }
+  stream('first')
+  const unsubscribe = useChatStore.subscribe((next, previous) => {
+    if (previous.sessions.s.session.inflight && !next.sessions.s.session.inflight) stream('next')
+  })
+  try {
+    ingestChatEvent({
+      type: 'error',
+      sessionId: 's',
+      messageKey: 'a:first',
+      error: { category: 'stream_error', message: 'fault', retryable: true },
+      failure: {
+        failureId: 'failure',
+        ownerUserMessageKey: 'u:first',
+        assistantMessageKey: 'a:first',
+        occurredAt: 10
+      }
+    })
+    expect(useChatStore.getState().sessions.s.session.inflight).toBe(true)
+    expect(useChatStore.getState().sessions.s.live.text).toBe('next')
+  } finally {
+    unsubscribe()
+  }
 })

@@ -166,7 +166,7 @@ describe('CI 워크플로 (0294 AC9)', () => {
 describe('실-git 픽스처 상수 (0294 AC8 · EP-06)', () => {
   test('상한·kill 유예·rm 재시도 간격이 기준값 × 배율이다', async () => {
     const fixture = await import(
-      pathToFileURL(join(APP_DIR, 'src', 'main', 'infra', 'git', 'temp-repo.testfixture.ts')).href
+      pathToFileURL(join(APP_DIR, 'src', 'agent', 'infra', 'git', 'temp-repo.testfixture.ts')).href
     )
     assert.equal(fixture.FIXTURE_GIT_TIMEOUT_MS, scaleMs(600_000))
     assert.equal(fixture.KILL_GRACE_MS, scaleMs(5_000))

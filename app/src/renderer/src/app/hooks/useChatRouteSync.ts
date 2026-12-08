@@ -1,7 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { HistoryLocatorSchema } from '../../../../shared/history-page'
 import { matchPath, useLocation, useNavigate } from 'react-router-dom'
-import { chatActions, getActiveChatSession, useChatSession } from '../../features/chat'
+import {
+  chatActions,
+  getActiveChatSession,
+  useChatSession,
+  useFailedNewChatDraftKey
+} from '../../features/chat'
 import { useSessionsState } from '../../features/sessions'
 import { useProjectsState } from '../../features/projects'
 
@@ -29,6 +34,8 @@ export function useChatRouteSync(): void {
   const navigate = useNavigate()
 
   const onNew = pathname === '/new'
+  // 세션 전에 실패한 새 대화 초안의 전용 경로(0337 D-007).
+  const urlDraftKey = matchPath('/new/:draftKey', pathname)?.params.draftKey ?? null
   const chatMatch = matchPath('/chat/:sessionId', pathname)
   const projectMatch = matchPath('/projects/:projectId', pathname)
   const urlSessionId = chatMatch?.params.sessionId ?? null
@@ -59,8 +66,18 @@ export function useChatRouteSync(): void {
       // `/new` 는 깨끗한 새 대화. 직전에 프로젝트 랜딩에서 `pendingProjectId` 가
       // 묶여 있던 경우도 함께 해제한다. 단 `/new` 로 진입한 순간에만 — 머무는 중의
       // sessions 갱신/승격 재실행에서는 wipe 하지 않는다.
-      const dirty = cur.sessionId != null || cur.pendingProjectId != null || cur.messages.length > 0
+      // 실패한 첫 전송 초안(sendCount > 0)도 새로 들어올 때는 지운다(0337 EP-5 ②).
+      const dirty =
+        cur.sessionId != null ||
+        cur.pendingProjectId != null ||
+        cur.messages.length > 0 ||
+        !!cur.sendCount
       if (entered && dirty) chatActions.newChat()
+      return
+    }
+    if (urlDraftKey != null) {
+      // 그 초안을 활성화한다. 없으면(앱 재시작 등) 새 대화로 간다.
+      if (entered && !chatActions.activateDraft(urlDraftKey)) navigate('/new', { replace: true })
       return
     }
     if (urlSessionId != null) {
@@ -105,6 +122,8 @@ export function useChatRouteSync(): void {
     // chat 라우트(비채팅, 예: /projects, /agent 등) → no-op.
   }, [
     onNew,
+    urlDraftKey,
+    navigate,
     urlSessionId,
     urlProjectId,
     urlSessionMeta,
@@ -126,6 +145,7 @@ export function useChatRouteSync(): void {
     const cur = getActiveChatSession()
     const upgradable =
       onNew ||
+      urlDraftKey != null ||
       urlProjectId != null ||
       (urlSessionId != null && urlSessionId === (cur.forkFrom ?? cur.handoffFrom))
     if (!upgradable) {
@@ -144,5 +164,22 @@ export function useChatRouteSync(): void {
       armedRef.current = null
       navigate(`/chat/${sessionId}`, { replace: true })
     }
-  }, [onNew, urlProjectId, urlSessionId, continuityMarker, sessionId, navigate, pathname])
+  }, [
+    onNew,
+    urlDraftKey,
+    urlProjectId,
+    urlSessionId,
+    continuityMarker,
+    sessionId,
+    navigate,
+    pathname
+  ])
+
+  // `/new`에서 보낸 첫 전송이 세션 없이 끝나면 그 초안의 전용 URL로 옮긴다(0337 D-007).
+  const failedDraftKey = useFailedNewChatDraftKey()
+  useEffect(() => {
+    if (!onNew || failedDraftKey == null) return
+    // draft 키는 `draft:<uuid>`라 경로 조각에 그대로 쓸 수 있다(matchPath는 값을 디코딩하지 않는다).
+    navigate(`/new/${failedDraftKey}`, { replace: true })
+  }, [onNew, failedDraftKey, navigate])
 }

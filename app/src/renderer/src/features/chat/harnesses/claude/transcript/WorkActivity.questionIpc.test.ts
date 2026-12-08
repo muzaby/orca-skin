@@ -1,16 +1,12 @@
 import { createElement, Fragment } from 'react'
 import { renderWithTranscript as renderToStaticMarkup } from '../../registries/transcript.testfixture'
 import { expect, it, vi } from 'vitest'
-import { WorkActivity } from './WorkActivity'
+import { TranscriptView } from '../../../components/transcript/TranscriptView'
 import { Composer } from '../../../components/Composer'
-import { getActiveChatSession, ingestChatEvent } from '../../../store/chatStore'
+import { getActiveChatSession, ingestChatEvent, useChatStore } from '../../../store/chatStore'
 import { installChatStoreHarness } from '../../../store/chatStore.testHarness'
-import { agentUiPolicy } from '../../../lib/agentPresentation'
 
-const transcriptPolicy = agentUiPolicy('work').transcript
-
-// 실제 컴포넌트 callback/재렌더와 기존 preload facade까지 관측한다.
-// React DOM 이벤트/포커스 또는 Electron permission handler 실행 시험은 아니다.
+// 실제 컴포넌트 callback/재렌더와 기존 preload facade까지 현행 TranscriptView + Composer로 관측한다.
 const h = vi.hoisted(() => ({
   arrays: [] as unknown[][],
   index: 0,
@@ -36,6 +32,14 @@ vi.mock('react', async (original) => {
     }
   }
 })
+vi.mock('@tanstack/react-virtual', () => ({
+  useVirtualizer: (options: { count: number }) => ({
+    getVirtualItems: () =>
+      Array.from({ length: options.count }, (_, index) => ({ index, start: index * 40 })),
+    getTotalSize: () => options.count * 40,
+    measureElement: vi.fn()
+  })
+}))
 vi.mock('react/jsx-dev-runtime', async (original) => {
   const actual = await original<typeof import('react/jsx-dev-runtime')>()
   return {
@@ -106,13 +110,22 @@ it('keeps the pending Work ask in Composer, sends its actual answer callback to 
     h.index = 0
     h.option = undefined
     h.submit = undefined
+    Object.assign(useChatStore.getInitialState(), useChatStore.getState())
+    const session = getActiveChatSession()
     return renderToStaticMarkup(
       createElement(
         Fragment,
         null,
-        createElement(WorkActivity, {
-          messages: getActiveChatSession().messages,
-          transcriptPolicy
+        createElement(TranscriptView, {
+          agentKind: 'work',
+          messages: session.messages,
+          pendingSteer: [],
+          inflight: session.inflight,
+          loadingSession: false,
+          anchored: false,
+          scrollRef: { current: null },
+          contentRef: { current: null },
+          onScroll: vi.fn()
         }),
         createElement(Composer, { backendLabel: 'Claude', canAbort: true })
       )

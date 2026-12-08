@@ -7,6 +7,8 @@ import { type ChatState, type Message } from '../../reducer/chatReducer'
 import { createClaudeBlockModel } from '../../harnesses/claude/transcript/claudeBlocks'
 import { createOpenCodeBlockModel } from '../../harnesses/opencode/transcript/openCodeBlocks'
 import * as viewportAnchor from '../../lib/transcript/viewport/anchor'
+import { startEntryMotion } from '../../lib/transcript/viewport/entryMotion'
+import { isCorrecting } from '../../lib/transcript/viewport/scrollCorrection'
 import { messageOrderFor } from '../../lib/transcript/messageOrder'
 import { createBlockList } from '../../lib/transcript/blockList'
 import { chatActions } from '../../store/chatStore'
@@ -15,11 +17,13 @@ import { clearDisclosures, getDisclosure, setDisclosure } from '../../store/disc
 import { installViewportSelection } from './viewportSelection.testfixture'
 import { TranscriptViewport, writeScrollTop, type ViewportBlockBase } from './TranscriptViewport'
 
+vi.mock('../../../../shared/i18n', () => ({ useI18n: () => ({ tr: (key: string) => key }) }))
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
   ...(await import('../../../../shared/ui/renderHarness.testfixture')).fakeHooks
 }))
 let virtualizer: Virtualizer<HTMLDivElement, HTMLElement>
+let waitForNativeScrollEvent = false
 const measureVirtualKeys = { enabled: false, calls: 0 }
 vi.mock('@tanstack/react-virtual', async () => {
   const { useRealVirtualizerWithFakeHooks } = await import('./viewportTestBridge.testfixture')
@@ -40,11 +44,32 @@ vi.mock('@tanstack/react-virtual', async () => {
         }
         options = { ...options, getItemKey: measured }
       }
+      if (waitForNativeScrollEvent && !options.observeElementOffset) {
+        // Chromium's offset observer subscribes without emitting a synthetic 0
+        // before the virtualizer applies the requested initial position.
+        options = { ...options, observeElementOffset: () => undefined }
+      }
       virtualizer = useVirtualizer(options)
       return virtualizer
     }
   }
 })
+
+// 0335 ΔV4 §10 (verify 5 D-22): the anchors taken at a pull release / prepend (`TranscriptViewport`
+// head-change capture) and right before a batch measurement (row and header resize fallbacks) are
+// precise — `captureAnchor`'s caret argument omitted (hit test), never `null` (light).
+function expectPreciseCaptures(action: () => void): void {
+  const capture = vi.spyOn(viewportAnchor, 'captureAnchor')
+  try {
+    action()
+    expect(capture.mock.calls.length).toBeGreaterThan(0)
+    expect(capture.mock.calls.map((call) => call[1])).toEqual(
+      capture.mock.calls.map(() => undefined)
+    )
+  } finally {
+    capture.mockRestore()
+  }
+}
 
 function makeTurn(turnNum: number): [Message, Message] {
   const base = turnNum * 100
@@ -145,6 +170,7 @@ function makeScroller(
 let dom: FakeDom | undefined
 afterEach(() => {
   measureVirtualKeys.enabled = false
+  waitForNativeScrollEvent = false
   dom?.unmount()
   clearDisclosures('s')
   dom = undefined
@@ -154,12 +180,284 @@ afterEach(() => {
 })
 
 describe('TranscriptViewport.prepend (VP-27 · SD-03 ↔ ST-03 · EP-12 ⑤⑥)', () => {
+  it('reuses a measured row on ref attach and accepts its next observed height', () => {
+    dom = installFakeDom({ innerWidth: 1200, innerHeight: 900 })
+    const observers = new Map<Element, ResizeObserverCallback>()
+    class RowObserver {
+      constructor(private readonly callback: ResizeObserverCallback) {}
+      observe(element: Element): void {
+        observers.set(element, this.callback)
+      }
+      unobserve(element: Element): void {
+        observers.delete(element)
+      }
+      disconnect = vi.fn()
+    }
+    const scroller = Object.assign(makeScroller(), {
+      ownerDocument: { defaultView: Object.assign(window, { ResizeObserver: RowObserver }) }
+    })
+    const sizes = new Map([['known', 52]])
+    const blocks = createBlockList([{ key: 'known' }])
+    dom.render(
+      createElement(TranscriptViewport<{ key: string }>, {
+        snapshot: blocks.snapshot(),
+        scrollRef: { current: scroller },
+        sizeCache: sizes,
+        isPinned: () => true,
+        renderBlock: (block) => createElement('p', null, block.key)
+      })
+    )
+    const rect = vi.fn(() => ({ height: 71 }))
+    const row = {
+      isConnected: true,
+      getAttribute: (name: string) => (name === 'data-index' ? '0' : 'known'),
+      getBoundingClientRect: rect
+    } as unknown as HTMLElement
+
+    virtualizer.measureElement(row)
+    expect(observers.has(row)).toBe(true)
+    expect(virtualizer.measurementsCache[0].size).toBe(52)
+    expect(rect).not.toHaveBeenCalled()
+    const observed = {
+      target: row,
+      borderBoxSize: [{ blockSize: 69 }]
+    } as unknown as ResizeObserverEntry
+    observers.get(row)!([observed], {} as ResizeObserver)
+    expect(sizes.get('known')).toBe(69)
+    expect(virtualizer.getVirtualItems()[0].size).toBe(69)
+    expect(rect).not.toHaveBeenCalled()
+
+    sizes.delete('known')
+    virtualizer.measureElement(row)
+    expect(sizes.get('known')).toBe(71)
+    expect(rect).toHaveBeenCalledTimes(1)
+
+    const late = observers.get(row)!
+    const replacement = {
+      ...row,
+      getBoundingClientRect: () => ({ height: 93 })
+    } as unknown as HTMLElement
+    virtualizer.measureElement(replacement)
+    observers.get(replacement)!(
+      [
+        {
+          target: replacement,
+          borderBoxSize: [{ blockSize: 93 }]
+        } as unknown as ResizeObserverEntry
+      ],
+      {} as ResizeObserver
+    )
+    late([observed], {} as ResizeObserver)
+    expect(sizes.get('known')).toBe(93)
+    expect(virtualizer.getVirtualItems()[0].size).toBe(93)
+  })
+
+  it('measures the actual row when a saved height has no observer to refresh it', () => {
+    dom = installFakeDom({ innerWidth: 1200, innerHeight: 900 })
+    const sizes = new Map([['old', 46]])
+    dom.render(
+      createElement(TranscriptViewport<{ key: string }>, {
+        snapshot: createBlockList([{ key: 'old' }]).snapshot(),
+        sizeCache: sizes,
+        scrollRef: { current: makeScroller() },
+        isPinned: () => true,
+        renderBlock: () => null
+      })
+    )
+    const rect = vi.fn(() => ({ height: 81 }))
+    const row = {
+      isConnected: true,
+      getBoundingClientRect: rect,
+      getAttribute: (name: string) => (name === 'data-index' ? '0' : 'old')
+    } as unknown as HTMLElement
+    virtualizer.measureElement(row)
+    expect(sizes.get('old')).toBe(81)
+    expect(virtualizer.getVirtualItems()[0].size).toBe(81)
+    expect(rect).toHaveBeenCalledOnce()
+  })
+
+  it.each([false, true])('measures cold mounted rows before positioning, pinned=%s', (pinned) => {
+    const calls: string[] = []
+    let height = 99
+    dom = installFakeDom({
+      innerWidth: 1200,
+      innerHeight: 900,
+      layout: (node) => {
+        const key = node.getAttribute('data-block-key')
+        if (key !== null) {
+          calls.push('read:' + key)
+          return {
+            rect: {
+              top: 100 * Number(node.getAttribute('data-index')),
+              left: 0,
+              width: 600,
+              height
+            }
+          }
+        }
+        return undefined
+      }
+    })
+    const observers = new Map<Element, ResizeObserverCallback>()
+    class RowObserver {
+      constructor(private readonly callback: ResizeObserverCallback) {}
+      observe(row: Element): void {
+        const key = row.getAttribute?.('data-block-key')
+        if (key) calls.push('observe:' + key)
+        observers.set(row, this.callback)
+      }
+      unobserve(row: Element): void {
+        observers.delete(row)
+      }
+      disconnect = vi.fn()
+    }
+    const scroller = Object.assign(makeScroller(200, 0), {
+      ownerDocument: { defaultView: Object.assign(window, { ResizeObserver: RowObserver }) },
+      querySelectorAll: (selector: string) => dom!.queryAll(selector)
+    })
+    const sizes = new Map<string, number>()
+    const blocks = createBlockList(Array.from({ length: 20 }, (_, index) => ({ key: 'r' + index })))
+    dom.render(
+      createElement(TranscriptViewport<{ key: string }>, {
+        snapshot: blocks.snapshot(),
+        scrollRef: { current: scroller },
+        isPinned: () => pinned,
+        estimateSizePx: 100,
+        overscan: 6,
+        sizeCache: sizes,
+        renderBlock: (block) => createElement('p', null, block.key)
+      })
+    )
+    const below = dom.query('[data-block-key="r6"]') as unknown as HTMLElement
+    const firstRegistration = calls.indexOf('observe:r0')
+    expect(firstRegistration).toBeGreaterThan(0)
+    expect(calls.slice(0, firstRegistration)).toContain('read:r1')
+    expect(calls.slice(0, firstRegistration).includes('read:r6')).toBe(pinned)
+    expect(sizes.get('r0')).toBe(99)
+    expect(sizes.get('r6')).toBe(pinned ? 99 : undefined)
+    expect(observers.has(below)).toBe(true)
+    const resize = (row: HTMLElement, actual?: number): void => {
+      const entry = {
+        target: row,
+        borderBoxSize: actual === undefined ? [] : [{ blockSize: actual }]
+      }
+      observers.get(row)!([entry as unknown as ResizeObserverEntry], {} as ResizeObserver)
+    }
+    resize(below, 137)
+    expect(sizes.get('r6')).toBe(137)
+    expect(virtualizer.getVirtualItems().find((item) => item.key === 'r6')?.size).toBe(137)
+    height = 148
+    resize(below)
+    expect(sizes.get('r6')).toBe(148)
+  })
+
+  it.each([true, false])(
+    'mounts the requested range on the first commit, bottom=%s',
+    (startAtEnd) => {
+      waitForNativeScrollEvent = true
+      dom = installFakeDom({ innerWidth: 1200, innerHeight: 900 })
+      const scroller = makeScroller(200, 0)
+      const blocks = createBlockList(Array.from({ length: 50 }, (_, i) => ({ key: String(i) })))
+      const rendered: number[] = []
+      dom.render(
+        createElement(TranscriptViewport<{ key: string }>, {
+          snapshot: blocks.snapshot(),
+          scrollRef: { current: scroller },
+          startAtEnd,
+          initialOffset: 600,
+          estimateSizePx: 100,
+          overscan: 0,
+          isPinned: () => startAtEnd,
+          renderBlock: (block) => {
+            rendered.push(Number(block.key))
+            return null
+          }
+        })
+      )
+      const indices = [...new Set(rendered)]
+      expect(indices).toEqual(startAtEnd ? [48, 49] : [6, 7])
+      expect(scroller.scrollTop).toBe(startAtEnd ? 4800 : 600)
+    }
+  )
+
+  it('mounts the head when the pinned transcript fits a newly attached scroller', () => {
+    waitForNativeScrollEvent = true
+    dom = installFakeDom({ innerWidth: 1200, innerHeight: 1200 })
+    const scroller = makeScroller(1200, 0)
+    Object.defineProperty(scroller, 'scrollHeight', { value: scroller.clientHeight })
+    // Chromium clamps a write to 0 without emitting a scroll event.
+    Object.defineProperty(scroller, 'scrollTop', { get: () => 0, set: () => {} })
+    const scrollRef = { current: null as HTMLDivElement | null }
+    const blocks = createBlockList(
+      Array.from({ length: 9 }, (_, index) => ({ key: String(index) }))
+    )
+    const rendered = new Set<string>()
+    const props = {
+      snapshot: blocks.snapshot(),
+      scrollRef,
+      startAtEnd: true,
+      isPinned: () => true,
+      estimateSizePx: 60,
+      overscan: 6,
+      renderBlock: (block: { key: string }) => {
+        rendered.add(block.key)
+        return null
+      }
+    }
+    dom.render(createElement(TranscriptViewport<{ key: string }>, props))
+    rendered.clear()
+    scrollRef.current = scroller
+    dom.render(createElement(TranscriptViewport<{ key: string }>, props))
+    expect([...rendered]).toEqual(Array.from({ length: 9 }, (_, index) => String(index)))
+  })
+
+  it('AC5 requests once when the head enters and additional loading pulls never request again', () => {
+    dom = installFakeDom({ innerWidth: 1200, innerHeight: 900 })
+    vi.stubGlobal('Element', dom.body.constructor)
+    vi.stubGlobal('requestAnimationFrame', () => 1)
+    vi.stubGlobal('cancelAnimationFrame', () => {})
+    const scroller = makeScroller(400, 120)
+    const blocks = createBlockList([{ key: 'visible' }])
+    const scrollRef = { current: scroller }
+    const request = vi.fn(() => true)
+    let pinned = true
+    const render = (before: 'ready' | 'loading' | 'error' | 'end'): void =>
+      dom!.render(
+        createElement(TranscriptViewport<{ key: string }>, {
+          snapshot: blocks.snapshot(),
+          scrollRef,
+          history: { before, request },
+          isPinned: () => pinned,
+          renderBlock: (block) => createElement('p', null, block.key)
+        })
+      )
+    const pull = (): void => {
+      const event = new Event('wheel', { cancelable: true })
+      Object.assign(event, { deltaY: -12 })
+      scroller.dispatchEvent(event)
+    }
+    render('ready')
+    expect(request).not.toHaveBeenCalled()
+    scroller.scrollTop = 0
+    scroller.dispatchEvent(new Event('scroll'))
+    expect(request).not.toHaveBeenCalled()
+    pinned = false
+    scroller.dispatchEvent(new Event('scroll'))
+    expect(request.mock.calls).toEqual([['before']])
+    render('loading')
+    pull()
+    pull()
+    expect(request.mock.calls).toEqual([['before']])
+    for (const state of ['end', 'error'] as const) {
+      render(state)
+      pull()
+      scroller.dispatchEvent(new Event('scroll'))
+    }
+    expect(request.mock.calls).toEqual([['before']])
+  })
+
   it('replays latest turn, bottom placement and three single-turn prepends (turns 9, 8, 7) on each screen', () => {
     vi.useFakeTimers()
-    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
-      setTimeout(() => callback(performance.now()), 0)
-    )
-    vi.stubGlobal('cancelAnimationFrame', clearTimeout)
     dom = installFakeDom({ innerWidth: 1200, innerHeight: 900 })
     const { select, selection } = installViewportSelection(dom)
 
@@ -269,6 +567,9 @@ describe('TranscriptViewport.prepend (VP-27 · SD-03 ↔ ST-03 · EP-12 ⑤⑥)'
         'u:fx-10',
         'a:fx-10'
       ])
+      // The next scenario starts pinned, after the previous prepend's two quiet frames.
+      dom.frame()
+      expect(isCorrecting(scroller)).toBe(false)
       pinned = true
       scroller.scrollTop = scroller.scrollHeight - scroller.clientHeight
       const oldBottom = scroller.scrollTop
@@ -566,10 +867,16 @@ describe('TranscriptViewport anchor corrections (VP-26 · EP-12 ①⑥⑦)', () 
     'measurement',
     'async-own-scroll',
     'async-user-scroll',
+    'native-before-row-resize',
+    'native-before-header-resize',
+    'passive-range-clamp',
+    'clamp-without-write',
+    'native-before-prepend',
     'header',
     'header-toggle',
     'mixed-prepend-live',
     'active-anchor-across-prepends',
+    'entry-compositor-scroll',
     'footer-resize',
     'character',
     'pinned',
@@ -577,6 +884,7 @@ describe('TranscriptViewport anchor corrections (VP-26 · EP-12 ①⑥⑦)', () 
     'wheel',
     'pointer',
     'header-wheel',
+    'header-after-pin',
     'scroll'
   ] as const)('coalesces above-viewport changes and respects %s', (cause) => {
     vi.useFakeTimers()
@@ -599,7 +907,7 @@ describe('TranscriptViewport anchor corrections (VP-26 · EP-12 ①⑥⑦)', () 
 
     let shift = 0
     let reflow = 0
-    let pinned = false
+    let pinned = cause === 'header-after-pin'
     const isPinned = (): boolean => pinned
     let showHeader = cause !== 'header-toggle'
     const scroller = makeScroller(400, 250, (index) => (index === 0 ? 0 : shift))
@@ -609,7 +917,10 @@ describe('TranscriptViewport anchor corrections (VP-26 · EP-12 ①⑥⑦)', () 
     Object.defineProperty(scroller, 'scrollTop', {
       get: () => scrollTop,
       set: (top: number) => {
-        scrollTop = top
+        scrollTop =
+          cause === 'passive-range-clamp'
+            ? Math.min(top, scroller.scrollHeight - scroller.clientHeight)
+            : top
         writes.push(top)
         scroller.dispatchEvent(new Event('scroll'))
       }
@@ -634,6 +945,22 @@ describe('TranscriptViewport anchor corrections (VP-26 · EP-12 ①⑥⑦)', () 
         })
       )
     render()
+    if (cause === 'header-after-pin') {
+      // D-22 `:1144`: a pinned commit keeps no resting anchor; when the reader leaves the bottom and
+      // the header then grows, the batch-measurement fallback captures its anchor precisely.
+      pinned = false
+      const header = dom.query('[data-transcript-header]') as unknown as Element
+      const notify = observers.get(header)
+      expect(notify).toBeDefined()
+      shift = 20
+      expectPreciseCaptures(() =>
+        notify!(
+          [{ borderBoxSize: [{ blockSize: 20 }] } as unknown as ResizeObserverEntry],
+          {} as ResizeObserver
+        )
+      )
+      return
+    }
     if (cause === 'character') {
       const part = dom.query('[data-part-key="visible"]')!
       const text = part.children[0].children[0]
@@ -656,6 +983,8 @@ describe('TranscriptViewport anchor corrections (VP-26 · EP-12 ①⑥⑦)', () 
       })
     }
     scroller.dispatchEvent(new Event('scroll'))
+    // A resting reader: Chromium settles the scroll with scrollend (0335 D-021 precise anchor).
+    scroller.dispatchEvent(new Event('scrollend'))
     writes.length = 0
     queries.mockClear()
 
@@ -664,7 +993,11 @@ describe('TranscriptViewport anchor corrections (VP-26 · EP-12 ①⑥⑦)', () 
       const entry = {
         borderBoxSize: [{ blockSize: 80 + size }]
       } as unknown as ResizeObserverEntry
-      if (cause === 'header' || cause === 'header-wheel') {
+      if (
+        cause === 'header' ||
+        cause === 'header-wheel' ||
+        cause === 'native-before-header-resize'
+      ) {
         const header = dom!.query('[data-transcript-header]') as unknown as Element
         const callback = observers.get(header)!
         expect(callback).toBeDefined()
@@ -678,11 +1011,75 @@ describe('TranscriptViewport anchor corrections (VP-26 · EP-12 ①⑥⑦)', () 
       }
     }
 
+    if (cause === 'native-before-row-resize' || cause === 'native-before-header-resize') {
+      // Chromium reveals a find match before it delivers the corresponding scroll event.
+      scrollTop += 35
+      resize(15)
+      expect(writes).toEqual([])
+      expect(scrollTop).toBe(285)
+      scroller.dispatchEvent(new Event('scroll'))
+      vi.runAllTimers()
+      resize(24)
+      expect(writes).toEqual([294])
+      return
+    }
+
+    if (cause === 'native-before-prepend') {
+      resize(15)
+      expect(writes).toEqual([265])
+      scrollTop += 35
+      const reading = dom!.query('[data-block-key="visible"]')!
+      const before = reading.getBoundingClientRect().top
+      blocks.splice(0, 0, [{ key: 'older' }])
+      // D-22 `:385` — the reading position moved before the prepend: precise re-capture.
+      expectPreciseCaptures(render)
+      expect(reading.getBoundingClientRect().top).toBe(before)
+      return
+    }
+
+    if (cause === 'clamp-without-write') {
+      Object.defineProperty(scroller, 'scrollHeight', { configurable: true, value: 630 })
+      scrollTop = 230
+      resize(-20)
+      expect(writes).toEqual([])
+      Object.defineProperty(scroller, 'scrollHeight', { configurable: true, value: 2000 })
+      resize(24)
+      expect(writes).toEqual([274])
+      return
+    }
+
+    if (cause === 'passive-range-clamp') {
+      // A smaller layout may clamp the same reading position before its resize is observed.
+      Object.defineProperty(scroller, 'scrollHeight', { configurable: true, value: 630 })
+      scrollTop = 230
+      resize(15)
+      expect(writes).toEqual([265])
+      expect(scrollTop).toBe(230)
+      Object.defineProperty(scroller, 'scrollHeight', { configurable: true, value: 2000 })
+      resize(24)
+      expect(writes).toEqual([265, 274])
+      expect(scrollTop).toBe(274)
+      return
+    }
+
+    if (cause === 'entry-compositor-scroll') {
+      const reading = dom!.query('[data-block-key="visible"]')!
+      const before = reading.getBoundingClientRect().top
+      startEntryMotion(scroller, () => {}, true)
+      blocks.splice(0, 0, [{ key: 'older' }])
+      render()
+      scrollTop += 100
+      scroller.dispatchEvent(new Event('scroll'))
+      expect(reading.getBoundingClientRect().top).toBe(before)
+      return
+    }
+
     if (cause === 'active-anchor-across-prepends' || cause === 'footer-resize') {
       const reading = dom!.query('[data-block-key="visible"]')!
       const before = reading.getBoundingClientRect().top
       blocks.splice(0, 0, [{ key: 'older' }])
-      render()
+      // D-22 `:392` — a prepend with no active anchor captures one precisely.
+      expectPreciseCaptures(render)
       if (cause === 'active-anchor-across-prepends') {
         scrollTop += 22
         const recapture = vi.spyOn(viewportAnchor, 'captureAnchor')
@@ -734,9 +1131,9 @@ describe('TranscriptViewport anchor corrections (VP-26 · EP-12 ①⑥⑦)', () 
         notifyHeader(20)
         blocks.splice(blocks.snapshot().count, 0, [{ key: 'live' }])
         render()
-        expect(writes).toEqual([])
+        expect(writes.at(-1)).toBe(365)
         vi.runOnlyPendingTimers()
-        expect(writes).toEqual([365])
+        expect(writes.at(-1)).toBe(365)
         expect(reading.getBoundingClientRect().top).toBe(before)
       }
       return
@@ -744,10 +1141,10 @@ describe('TranscriptViewport anchor corrections (VP-26 · EP-12 ①⑥⑦)', () 
 
     const framesBeforeResize = vi.getTimerCount()
     resize(15)
-    resize(35)
-    expect(vi.getTimerCount() - framesBeforeResize).toBe(1)
     if (cause === 'character') reflow = 18
-    expect(writes).toEqual([])
+    resize(35)
+    expect(vi.getTimerCount() - framesBeforeResize).toBe(0)
+    expect(writes).toEqual([265, cause === 'character' ? 303 : 285])
     if (cause === 'pinned') pinned = true
     if (cause === 'key')
       scroller.dispatchEvent(Object.assign(new Event('keydown'), { key: 'PageDown' }))
@@ -760,24 +1157,24 @@ describe('TranscriptViewport anchor corrections (VP-26 · EP-12 ①⑥⑦)', () 
     vi.runOnlyPendingTimers()
 
     if (cause === 'async-own-scroll' || cause === 'async-user-scroll') {
-      expect(writes).toEqual([285])
+      expect(writes).toEqual([265, 285])
       // A delayed DOM scroll can acknowledge our own write or report a newer reader position.
       if (cause === 'async-user-scroll') scrollTop += 11
       scroller.dispatchEvent(new Event('scroll'))
       if (cause === 'async-own-scroll') scroller.dispatchEvent(new Event('scroll'))
       resize(48)
       vi.runOnlyPendingTimers()
-      expect(writes).toEqual(cause === 'async-own-scroll' ? [285, 298] : [285])
+      expect(writes).toEqual(cause === 'async-own-scroll' ? [265, 285, 298] : [265, 285])
       expect(scrollTop).toBe(cause === 'async-own-scroll' ? 298 : 296)
       return
     }
 
     if (cause === 'measurement' || cause === 'header' || cause === 'character') {
-      expect(writes).toEqual([cause === 'character' ? 303 : 285])
+      expect(writes).toEqual([265, cause === 'character' ? 303 : 285])
       // The writer synchronously emits scroll here. The viewport must skip recapturing its own scroll.
       expect(
         queries.mock.calls.filter(([selector]) => selector === '[data-part-key]')
-      ).toHaveLength(1)
+      ).toHaveLength(2)
       for (const shift of [48, 12, 0]) {
         const before = writes.length
         resize(shift)
@@ -785,8 +1182,13 @@ describe('TranscriptViewport anchor corrections (VP-26 · EP-12 ①⑥⑦)', () 
         expect(writes.slice(before)).toEqual([250 + shift + (cause === 'character' ? 18 : 0)])
       }
     } else {
-      expect(writes).toEqual([])
+      expect(writes).toEqual([265, 285])
+      writes.length = 0
       if (cause !== 'pinned') {
+        // D-22 `:750`: after key · pointer · scroll released the anchor, the next row measurement
+        // captures its anchor precisely.
+        const precise = cause === 'key' || cause === 'pointer' || cause === 'scroll'
+        const capture = precise ? vi.spyOn(viewportAnchor, 'captureAnchor') : undefined
         // Late ResizeObserver deliveries from the cancelled displacement span separate frames.
         for (const size of [46, 59]) {
           resize(size)
@@ -806,6 +1208,13 @@ describe('TranscriptViewport anchor corrections (VP-26 · EP-12 ①⑥⑦)', () 
         resize(78)
         vi.runOnlyPendingTimers()
         expect(writes).toEqual([before + 19])
+        if (capture) {
+          expect(capture.mock.calls.length).toBeGreaterThan(0)
+          expect(capture.mock.calls.map((call) => call[1])).toEqual(
+            capture.mock.calls.map(() => undefined)
+          )
+          capture.mockRestore()
+        }
       }
     }
   })

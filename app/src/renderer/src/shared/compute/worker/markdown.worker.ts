@@ -1,3 +1,4 @@
+import { createCreditWire, WIRE_FRAME_CHARS } from '../creditWire'
 import {
   docKey,
   resultSize,
@@ -8,11 +9,20 @@ import {
 import { markdownBlock, type MarkdownDocument } from './markdown'
 
 const documents = new Map<string, MarkdownDocument>()
-self.onmessage = ({ data }: MessageEvent<WireRequest | WireControl>) => {
+function processMessage(data: WireRequest | WireControl): void {
   if ('type' in data) {
+    if (data.type === 'health') {
+      wire.send({ id: data.id, ok: 'ready' }, false)
+      return
+    }
     const key = docKey(data.ref)
     if (data.type === 'doc.open') documents.set(key, { text: data.text })
-    else documents.delete(key)
+    else if (data.type === 'doc.extend') {
+      const previous = documents.get(docKey(data.from))
+      documents.delete(docKey(data.from))
+      if (data.ref.id === data.from.id && previous?.text.length === data.offset)
+        documents.set(key, { text: previous.text + data.suffix })
+    } else documents.delete(key)
     return
   }
   let response: WireResponse
@@ -29,5 +39,11 @@ self.onmessage = ({ data }: MessageEvent<WireRequest | WireControl>) => {
       error: error instanceof Error ? error.message : String(error)
     }
   }
-  self.postMessage(response)
+  wire.send(response, response.ok === true && response.size > WIRE_FRAME_CHARS)
 }
+
+const wire = createCreditWire(
+  (frame) => self.postMessage(frame),
+  (decoded) => processMessage(decoded as WireRequest | WireControl)
+)
+self.onmessage = ({ data }: MessageEvent<unknown>) => wire.receive(data)

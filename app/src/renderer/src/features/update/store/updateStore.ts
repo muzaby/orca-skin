@@ -3,11 +3,16 @@ import type { UpdateProgress, UpdateState } from '../../../../../shared/ipc'
 import { bootApi, updateApi } from '../../../shared/api/ipc'
 import type { UiMessage } from '../../../shared/i18n'
 
+// `boot: 'pending'` — 셸의 부팅 게이트 판정을 받기 전에는 앱을 열지 않는다(0336). 셸은 판정을 언제나
+// 종착값(`open`)으로 끝내므로, 조회·구독이 그 값을 가져온다.
 const initialState: UpdateState = {
   status: 'idle',
   currentVersion: __APP_VERSION__,
+  boot: 'pending',
   canInstall: true
 }
+// 앱이 이미 열린 뒤의 초기 상태(더미 토글 리셋 등) — 부팅 게이트를 다시 닫지 않는다.
+const openState: UpdateState = { ...initialState, boot: 'open' }
 
 interface UpdateStoreState {
   state: UpdateState
@@ -36,6 +41,7 @@ const DUMMY_AVAILABLE: UpdateState = {
   currentVersion: __APP_VERSION__,
   availableVersion: '9.9.9-dummy',
   releaseNotes: '더미 업데이트(디버그) — 실제 다운로드/설치는 수행하지 않습니다.',
+  boot: 'open',
   canInstall: true
 }
 let dummyTimer: ReturnType<typeof setInterval> | null = null
@@ -67,7 +73,7 @@ export const updateActions = {
     } else {
       useUpdateStore.setState({
         dummyMode: false,
-        state: initialState,
+        state: openState,
         dialogOpen: false,
         actionError: null
       })
@@ -162,7 +168,11 @@ export async function initUpdate(): Promise<void> {
     if (useUpdateStore.getState().dummyMode) return
     useUpdateStore.setState({ state: next })
   } catch (err) {
-    useUpdateStore.setState({ actionError: messageFromError(err) })
+    // 셸 판정을 읽지 못했다 — 앱을 막지 않도록 부팅 게이트는 연다(0336 AC15).
+    useUpdateStore.setState((prev) => ({
+      actionError: messageFromError(err),
+      state: { ...prev.state, boot: 'open' }
+    }))
   }
 }
 export function subscribeUpdate(): () => void {

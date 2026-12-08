@@ -1,0 +1,1 @@
+rg -nP "(?<!renderer/)src/(main|shared)\b|['\"\`](main|shared)/[a-z]|['\"](src|\.\.)['\"]\s*,\s*['\"](main|shared)['\"]" app/scripts app/electron.vite.config.ts app/vitest.config.ts app/eslint.config.mjs app/tsconfig.node.json app/tsconfig.web.json app/tsconfig.test.json app/src -g '!*.md' -g '!*.html'
