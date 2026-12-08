@@ -8,7 +8,7 @@
 
 ΔV2는 ΔV1 적용표 바로 아래 절에 있고 V1 rev 3·ΔV1의 해당 행에 더한다(대체 아님). ΔV3는 ΔV2 바로 아래 절에 있고 그 절의 대체표에 적은 ΔV2 행만 대체한다. ΔV4는 ΔV3 바로 아래 절에 있고 그 절의 대체표에 적은 행만 대체한다. ΔV5는 ΔV4 바로 아래 절에 있고 AC4·D-031·EP-3 ③의 마지막 작업 규칙만 대체한다. ΔV6는 ΔV5 바로 아래 절에 있고 그 절의 대체표에 적은 행(VP-09·14·26·34 · EP-10·EP-20 · AC15·AC35 · ΔV1 VP-50 행의 AT 도구 문장)만 대체한다. ΔV7은 ΔV6 바로 아래 절에 있고 그 절의 대체표에 적은 행(EP-30 ⑤·⑫·⑮ · 신설 ⑯ · EP-31 ②③④ · AC15·AC40 · VP-26·14·59)만 대체한다. ΔV8은 ΔV7 바로 아래 절에 있고 그 절의 대체표에 적은 행(EP-4 ① · EP-4 검색 명령 · AC5 · VP-36)만 대체한다.
 
-현재 상태는 verify/PASS(ΔV8 · 라운드 5 · 기계 범위)이며 남은 것은 AC30 Windows 사람 실기다([verify.md §V5](verify.md)). r5는 verify 4의 M1~M3을 보완했다([r5 구현 보고](#구현자-기입-r5)). r4는 L1~L4와 Git 모델 대기·실패 표시를 보완했다. verify 3이 K1~K5·I1을 닫고 V1 rev 3 자리 sweep에서 이행 결함 L1~L4를 열었다([verify.md §V3-11](verify.md)). r3에서 K1~K5·I1을 구현했다([r3 구현 보고](#구현자-기입-r3)). r2에서 H1·I3의 선택 취소 경로와 판정기를 구현했다. r1.4에서 ΔV5의 마지막 작업 완료와 양보 뒤 재개를 구현했다. r1.3(부분 구현)이 올린 PLAN_GAP G3(AC4 t5 양보 횟수 ↔ EP-3 ③)를 ΔV5로 정정했다. r1.2(부분 구현)가 올린 PLAN_GAP G2를 PR #652 소유자 댓글에 따라 ΔV4로 정정했다. r1이 올린 G1은 ΔV3가 정정했다. 기준은 PR #640의 `13502bc6`, 0326 verify r7의 기계 PASS 구현은 `7244c0c`다. 0326 AC33 Windows 실기는 별도로 남아 있다.
+현재 상태는 verify/PASS(ΔV8 · 라운드 5 · 기계 범위)이며 남은 것은 AC30 Windows 사람 실기다([verify.md §V5](verify.md)). r5는 verify 4의 M1~M3을 보완했다([r5 구현 보고](#구현자-기입-r5)). r4는 L1~L4와 Git 모델 대기·실패 표시를 보완했다. verify 3이 K1~K5·I1을 닫고 V1 rev 3 자리 sweep에서 이행 결함 L1~L4를 열었다([verify.md §V3-11](verify.md)). r3에서 K1~K5·I1을 구현했다([r3 구현 보고](#구현자-기입-r3)). r2에서 H1·I3의 선택 취소 경로와 판정기를 구현했다. r1.4에서 ΔV5의 마지막 작업 완료와 양보 뒤 재개를 구현했다. r1.3(부분 구현)이 올린 PLAN_GAP G3(AC4 t5 양보 횟수 ↔ EP-3 ③)를 ΔV5로 정정했다. r1.2(부분 구현)가 올린 PLAN_GAP G2를 PR #652 소유자 댓글에 따라 ΔV4로 정정했다. r1이 올린 G1은 ΔV3가 정정했다. 기준은 PR #640의 `13502bc6`, 0326 verify r7의 기계 PASS 구현은 `98ec1b1`다. 0326 AC33 Windows 실기는 별도로 남아 있다.
 
 ### D-052 · 선택과 복사의 소유자
 
@@ -238,7 +238,7 @@ EP-13 검색 명령은 V1 rev 3 명령의 술어에 `|data-markdown-tail` 을 �
 
 | 항목 | 값 |
 |---|---|
-| 입력 | r1 `[구현자 기입] 설계 리뷰` G1(`66d8191d`) · PR #652 소유자 댓글 "0327 구현 재개 전 plan 보완 요청 · `66d8191d`"(2026-11-23) |
+| 입력 | r1 `[구현자 기입] 설계 리뷰` G1(`afc32585`) · PR #652 소유자 댓글 "0327 구현 재개 전 plan 보완 요청 · `afc32585`"(2026-11-23) |
 | V mode | `Delta V` — 기준 `V1 rev 3 + ΔV1 + ΔV2` |
 | 이번 V revision | `ΔV3` — 설계 커밋 `(ΔV3 설계 — 검증자 기입)` |
 | 유효 V | `V1 rev 3 + ΔV1 + ΔV2 + ΔV3` |
@@ -361,7 +361,7 @@ EP-13 검색 명령은 V1 rev 3 명령의 술어에 `|data-markdown-tail` 을 �
 
 | 항목 | 값 |
 |---|---|
-| 입력 | r1.2 `[구현자 기입] 설계 리뷰` G2(`56042bc1`) · PR #652 소유자 댓글 "0327 r1.2 검토 · G2 설계 보완 요청 (`56042bc1`)"(2026-11-23) |
+| 입력 | r1.2 `[구현자 기입] 설계 리뷰` G2(`4c55d8da`) · PR #652 소유자 댓글 "0327 r1.2 검토 · G2 설계 보완 요청 (`4c55d8da`)"(2026-11-23) |
 | V mode | `Delta V` — 기준 `V1 rev 3 + ΔV1 + ΔV2 + ΔV3` |
 | 이번 V revision | `ΔV4` — 설계 커밋 `(ΔV4 설계 — 검증자 기입)` |
 | 유효 V | `V1 rev 3 + ΔV1 + ΔV2 + ΔV3 + ΔV4` |
@@ -418,7 +418,7 @@ EP-13 검색 명령은 V1 rev 3 명령의 술어에 `|data-markdown-tail` 을 �
 | ③ | `openCodeBlocks.ts:897` 첫 live 행 교체(`liveTextKey` 바뀜) | 같음 | ob6(첫 live 중 `liveTextKey` 바뀜 → 교체 행 참) |
 | ④ | `openCodeBlocks.ts:913` 첫 live 행 삽입(증분) | 같음 | ob5 증분 경로(`advance` 로 live 시작) |
 
-- 자리 검색 명령(`app/`): `rg -n "^\s+appendSegment\($|^\s+streaming: true,$" src/renderer/src/features/chat/harnesses/opencode/transcript/openCodeBlocks.ts` → `56042bc1` 7줄 = 자리 4(`:526`·`:736`·`:897`·`:913`) + 뺀 3(`:482` 도구 · `:567` ask · `:579` 그 밖 — `streaming` 상수 거짓이고 표시는 text segment 만 `streaming` 을 쓴다 `Timeline.tsx:174-182`).
+- 자리 검색 명령(`app/`): `rg -n "^\s+appendSegment\($|^\s+streaming: true,$" src/renderer/src/features/chat/harnesses/opencode/transcript/openCodeBlocks.ts` → `4c55d8da` 7줄 = 자리 4(`:526`·`:736`·`:897`·`:913`) + 뺀 3(`:482` 도구 · `:567` ask · `:579` 그 밖 — `streaming` 상수 거짓이고 표시는 text segment 만 `streaming` 을 쓴다 `Timeline.tsx:174-182`).
 - 등록 변이(VP-57): ① 을 이전 식 `active && index === segments.length - 1` 로 되돌림(뒤집기) → ob1 · bg4a·bg4b ③ OpenCode red · ② 의 `streaming: true` → `false`(빈 값) → ob5 red.
 - 실패 의미: ① 이 위치·턴 상태로 분류하면 메시지 완료 뒤에도 마지막 본문이 원문·워커 꼬리로 남고(G2), 턴 종료에서야 완료 경로로 바뀐다.
 
@@ -439,7 +439,7 @@ EP-13 검색 명령은 V1 rev 3 명령의 술어에 `|data-markdown-tail` 을 �
 | R-05 / AT-05 · VP-05 | CHANGED(ΔV4) · REQUIRED | AC26 완료 조항 · AC39 bg4a·bg4b |
 | SD-07 / ST-07 · VP-52 | CHANGED(ΔV4) · REQUIRED | 수명에 "메시지 완료(턴 진행) → 후속 live → 턴 종료" 를 더한다 · EP-26 ⑨⑩ 좌표 bg4a·bg4b |
 | MD-16 / UT-16 · VP-57 | NEW · REQUIRED | OpenCode text 행 분류 — production path `projectTimeline`·`advance` → `buildAssistantTurnBlocks` → text `appendSegment(streaming)` → 행 `streaming` · EP-28 (4) · 좌표 ob1~ob6 |
-| R-0326-OCLIVE | INHERITED · VP-58 REGRESSION | 0326 OpenCode live 행 — key 인계(y10/y20) · 이어 붙는 live(b9) · 선택 중 유지 · live 리프만 재렌더. 좌표 `openCodeBlocks.test.ts` y10/y20·b9 · `Timeline.selection.test.ts` 2건 · `projection.test.ts:'projectTimeline emits live text row without reasoning prose when presence is active'` · `Timeline.memo.test.ts` live 리프 케이스(`322b19bd`·`56042bc1` 트리) |
+| R-0326-OCLIVE | INHERITED · VP-58 REGRESSION | 0326 OpenCode live 행 — key 인계(y10/y20) · 이어 붙는 live(b9) · 선택 중 유지 · live 리프만 재렌더. 좌표 `openCodeBlocks.test.ts` y10/y20·b9 · `Timeline.selection.test.ts` 2건 · `projection.test.ts:'projectTimeline emits live text row without reasoning prose when presence is active'` · `Timeline.memo.test.ts` live 리프 케이스(`322b19bd`·`4c55d8da` 트리) |
 
 #### ΔV4 구현 설계 · 파일
 
@@ -467,7 +467,7 @@ EP-13 검색 명령은 V1 rev 3 명령의 술어에 `|data-markdown-tail` 을 �
 
 | 항목 | 값 |
 |---|---|
-| 입력 | r1.3 `[구현자 기입] 설계 리뷰` G3(`747ecb85`) — "설계자가 마지막 짧은 구간의 완료 응답과 양보 응답을 구분해 t5 식과 정확히 50줄인 경계의 기대를 정해야 한다" |
+| 입력 | r1.3 `[구현자 기입] 설계 리뷰` G3(`8fba799a`) — "설계자가 마지막 짧은 구간의 완료 응답과 양보 응답을 구분해 t5 식과 정확히 50줄인 경계의 기대를 정해야 한다" |
 | 출처 | plan 내부 정합 — 사용자 결정 아님. 제품 결과(색·범위 응답)는 같고 끝난 작업의 왕복 1회와 재대기만 없어진다 |
 | V mode | `Delta V` — 기준 `V1 rev 3 + ΔV1 + ΔV2 + ΔV3 + ΔV4` |
 | 이번 V revision | `ΔV5` — 설계 커밋 `(ΔV5 설계 — 검증자 기입)` |
@@ -543,7 +543,7 @@ EP-13 검색 명령은 V1 rev 3 명령의 술어에 `|data-markdown-tail` 을 �
 | 유효 V | `V1 rev 3 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6` |
 | 라운드 | 2 — verify 1회. 다음 impl 턴은 `r2`. 다음 verify 는 2회째(창 안)이고, 그 뒤 설계 턴이 열거 원문을 늘릴 수 있는 마지막 턴이다 |
 | 변경이 시작되는 수준 | R-09 CHANGED(AT 판정 도구 · 취소 증거) → SD-05 · AR-07 · MD-05 CHANGED · MD-17 NEW |
-| 줄 참조 트리 | `0bb0783e` app 트리(이번 세션 `rg` 실측) |
+| 줄 참조 트리 | `3550306f` app 트리(이번 세션 `rg` 실측) |
 | r2 가 함께 닫는 것 | verify 1 I1(plan oracle 좌표 부재)·I4(`[구현자 기입]` 필드) — plan 변경 없음. plan 좌표 파일과 다른 곳에 같은 단언을 두었으면 강제 지점 표에 자리별 `파일:테스트명` 으로 대응시킨다 |
 
 #### ΔV6 Decision Ledger
@@ -620,7 +620,7 @@ AC 검증 주의(ΔV6):
 | ⑭ | `usePanelSelection.ts:48-50` 제스처 끝 | `pointerup` · `pointercancel` · 창 `blur` → idle(새 드래그 가능) — 세 항 | ps6(pointerup) · ps7(pointercancel) · ps8(blur) — 각각 뒤 새 pointerdown·선택 → 해제 0 |
 | ⑮ | `usePanelSelection.ts:20-27` 문서 전환 | 문서 키가 바뀌면 억제 해제 · 제스처 idle · 안쪽 기록 초기화 — 세 항 | ps9(억제 중 문서 키 변경 → 억제 0 · 새 키 없이 선택 변경 → 해제 0) |
 
-- 자리 검색 명령(`app/`): `rg -n "keys\.some\(\(key\) => !previous\.current\.has\(key\)\)|previous\.current = new Set\(keys\)|if \(added\) notify\?\.\(\)|^\s+useMountedRows\(|VirtualRowMountContext\.Provider value=|const cancelNestedSelection = useCallback|const notify = useCallback|if \(inside\.current && isSuppressed\(gesture\.current\)\)|document\.addEventListener\('pointerup'|if \(key !== documentKey\)|onPointerDown=\{nativeSelection\.onPointerDown\}" src/renderer/src/shared/ui/virtual src/renderer/src/features/chat/hooks/usePanelSelection.ts src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx src/renderer/src/features/chat/harnesses/common/rightpanel --glob '!*.test.*'` → `0bb0783e` 16줄 = 자리 15 + 뺀 1(`TranscriptViewport.tsx:509` — 0326 바깥 목록 제스처 끝, VP-47·VP-50 회귀).
+- 자리 검색 명령(`app/`): `rg -n "keys\.some\(\(key\) => !previous\.current\.has\(key\)\)|previous\.current = new Set\(keys\)|if \(added\) notify\?\.\(\)|^\s+useMountedRows\(|VirtualRowMountContext\.Provider value=|const cancelNestedSelection = useCallback|const notify = useCallback|if \(inside\.current && isSuppressed\(gesture\.current\)\)|document\.addEventListener\('pointerup'|if \(key !== documentKey\)|onPointerDown=\{nativeSelection\.onPointerDown\}" src/renderer/src/shared/ui/virtual src/renderer/src/features/chat/hooks/usePanelSelection.ts src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx src/renderer/src/features/chat/harnesses/common/rightpanel --glob '!*.test.*'` → `3550306f` 16줄 = 자리 15 + 뺀 1(`TranscriptViewport.tsx:509` — 0326 바깥 목록 제스처 끝, VP-47·VP-50 회귀).
 - 등록 변이: ① W1 추가 판정 → 크기 비교(rm5 red) · W2 제거만도 참(rm3·ps11 red) · ② 기준 갱신 제거(rm8 red) · ③ W3 알림 제거(rm1·ps2·tn1·po1·po4·AT c2 red) · ⑥⑧⑩ 공급 값 → `null` 각각(tn1 · po1 · po4 · 그 화면 AT c2 red) · ⑦ 조기 반환 제거(tn2 red) · ⑫ `contains` 의 `focusNode` 항 제거(ps4 red) · ⑬ 재해제 제거(ps5 red) · ⑭ 세 항 각각 제거(ps6 · ps7 · ps8 red) · ⑮ 억제 해제 제거(ps9 red).
 - IT seam: 선택은 `components/transcript/viewportSelection.testfixture.ts` 의 가짜 선택을 쓴다. tn 은 `TranscriptViewport.harness.test.ts` 의 production 조립에서 `renderBlock` 이 production `useMountedRows` 를 부르는 자식을 그린다. po 는 production `DiffReview`(접힌 파일 → 펼침)·`ArtifactViewer`(loading → ready 코드 결과)를 렌더한다. ps 는 production `usePanelSelection` 과 공급자·자식(production `useMountedRows`)으로 조립한다.
 - 실패 의미: ①②가 틀리면 스크롤마다 과취소되거나(제거만도 참) 같은 크기의 교체를 놓친다. ⑥⑧⑩이 빠지면 그 화면에서 새 행이 들어와도 선택이 남아, 마운트된 적 없는 행을 포함한 선택을 복사한다. ⑫ 가 밖도 지우면 다른 패널 스크롤로 선택이 사라진다.
@@ -684,7 +684,7 @@ AC 검증 주의(ΔV6):
 - Decision: D-062~D-064 ACTIVE · SUPERSEDED(결정) 0 · OPEN 0. D-052 문장 변경 0.
 - 확장 창: H1 은 verify 1회째 뒤 채택(창 안). 다음 verify 2회째 뒤 설계 턴이 열거 원문을 늘릴 수 있는 마지막 턴이다.
 - V: NEW·CHANGED 왼쪽 노드 MD-05·AR-07·SD-05·R-09·MD-17 ↔ REQUIRED VP-34·VP-26·VP-14·VP-09·VP-59 · VP-50 REGRESSION 그대로 · SUPERSEDED 자리(EP-10·EP-20)의 증거 이관은 D-064(폐기 근거).
-- 분모: EP-30 검색 `0bb0783e` 16줄 실측 − 뺀 1 = 15 · EP-31 구현 뒤 9줄(자리 6).
+- 분모: EP-30 검색 `3550306f` 16줄 실측 − 뺀 1 = 15 · EP-31 구현 뒤 9줄(자리 6).
 - 규칙 칸 ↔ 입력 칸: EP-30 ①(추가 · 제거만 · 같은 집합 · 순서 · 같은 크기 교체) ↔ rm1~rm5·rm7 · ⑦(없음 · 밖 · 안 · 드래그) ↔ tn1~tn4 · ⑫(없음 · 안 · 밖 · 한 끝 · 오른쪽 버튼 · 제거만 · 같은 키) ↔ ps1~ps4·ps10~ps12 · ⑭ 세 항 ↔ ps6~ps8 · ⑮ 세 항 ↔ ps9 · EP-31 ②(네 항) ↔ vv4~vv7.
 - 방향: "취소한다" 자리는 알림·공급 제거 변이(W3 · `null`)가, "취소하지 않는다" 자리는 과취소 변이(W2 · 조기 반환 제거)가 red 여야 한다. AT c2 는 D-063 의 끝 노드 연결 항으로 저절로 비는 선택(W3e 형태)을 가른다.
 - 수치 계약 런타임: 마운트 행 < 150 · 클립보드 문자열은 실제 Electron 에서 잰다 · 사람 실기로 미룬 것 0.
@@ -702,7 +702,7 @@ AC 검증 주의(ΔV6):
 | 이번 V revision | `ΔV7` — 설계 커밋 `(ΔV7 설계 — 검증자 기입)` |
 | 유효 V | `V1 rev 3 + ΔV1 + ΔV2 + ΔV3 + ΔV4 + ΔV5 + ΔV6 + ΔV7` |
 | 라운드 | 3 — verify 2회. 다음 impl 턴은 `r3`. 다음 verify 는 3회째(창 밖) — 이후 확장 후보는 후보 표로 간다 |
-| 줄 참조 트리 | `56f0ca03` app 트리(이번 세션 `rg` 실측) |
+| 줄 참조 트리 | `78d85730` app 트리(이번 세션 `rg` 실측) |
 | r3 가 함께 닫는 것 | verify 2 K1~K4 · I1 잔여(V1 rev 3 pair `SELF_BLOCKED` · 자기보고 ⚠️ 15 · `handler.test.ts` h10·h11) — plan 변경 없음 |
 
 #### ΔV7 실측 (이 턴 · Electron 39.8.10 · 실제 react-dom · 저장소 밖 일회성 프로브)
@@ -771,7 +771,7 @@ AC 검증 주의(ΔV6):
 | ⑮ | `usePanelSelection.ts:19-27` 문서 전환 | 문서 키가 바뀌는 커밋에서 그 커밋의 자식 마운트 알림보다 먼저 — 억제 해제 · 제스처 idle · 안쪽 기록 초기화(세 항 · D-065) | ps9(억제 중 문서 키만 변경 → 억제 0 · 새 선택 → 해제 0) · **ps9b**(억제 중 문서 키 변경과 새 키 `[5,6,7]` 를 같은 커밋 → 억제 0 · 이어 새 선택 → 해제 0) · **ps9c**(두 끝 안 선택 기록 → 같은 키로 문서 키만 변경 → `selectionchange` 없이 선택을 접힌 선택으로 바꿈 → 새 키 → 해제 0) |
 | ⑯ | `usePanelSelection.ts:28-35` 이 화면 선택 판정(`contains`) | 비어 있지 않은 선택 **그리고**(anchor 가 이 화면 안 **또는** focus 가 이 화면 안) — 접힌 선택 · 선택 없음 · 두 끝 밖은 거짓 | ps2(두 끝 안) · ps4(anchor 밖 · focus 안 → 1) · **ps17**(anchor 안 · focus 형제 패널 → 1) · **ps14**(기록 없이 이 화면 안 캐럿만 · `selectionchange` 를 낸 뒤 · idle → 새 키 → 해제 0) · ps3(두 끝 밖 → 0) |
 
-- 자리 검색 명령(`app/`): `rg -n "keys\.some\(\(key\) => !previous\.current\.has\(key\)\)|previous\.current = new Set\(keys\)|if \(added\) notify\?\.\(\)|^\s+useMountedRows\(|VirtualRowMountContext\.Provider value=|const cancelNestedSelection = useCallback|const notify = useCallback|if \(inside\.current && isSuppressed\(gesture\.current\)\)|document\.addEventListener\('pointerup'|\}, \[documentKey\]\)|onPointerDown=\{nativeSelection\.onPointerDown\}|const contains = useCallback" src/renderer/src/shared/ui/virtual src/renderer/src/features/chat/hooks/usePanelSelection.ts src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx src/renderer/src/features/chat/harnesses/common/rightpanel --glob '!*.test.*'` → `56f0ca03` 17줄 = 자리 16 + 뺀 1(`TranscriptViewport.tsx:509`). ΔV6 술어의 `if \(key !== documentKey\)` 는 `\}, \[documentKey\]\)` 로 바꿨다 — K5 를 고치며 렌더 단계 검사가 사라져도 ⑮ 자리가 남는다.
+- 자리 검색 명령(`app/`): `rg -n "keys\.some\(\(key\) => !previous\.current\.has\(key\)\)|previous\.current = new Set\(keys\)|if \(added\) notify\?\.\(\)|^\s+useMountedRows\(|VirtualRowMountContext\.Provider value=|const cancelNestedSelection = useCallback|const notify = useCallback|if \(inside\.current && isSuppressed\(gesture\.current\)\)|document\.addEventListener\('pointerup'|\}, \[documentKey\]\)|onPointerDown=\{nativeSelection\.onPointerDown\}|const contains = useCallback" src/renderer/src/shared/ui/virtual src/renderer/src/features/chat/hooks/usePanelSelection.ts src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx src/renderer/src/features/chat/harnesses/common/rightpanel --glob '!*.test.*'` → `78d85730` 17줄 = 자리 16 + 뺀 1(`TranscriptViewport.tsx:509`). ΔV6 술어의 `if \(key !== documentKey\)` 는 `\}, \[documentKey\]\)` 로 바꿨다 — K5 를 고치며 렌더 단계 검사가 사라져도 ⑮ 자리가 남는다.
 - 등록 변이(ΔV7 추가): ⑤ 생산자 제거(po6 red) · ⑮ 정리를 자식 알림 뒤로 되돌림 — 현재 형태(레이아웃 효과 본문)(ps9b red) · ⑫ `!inside.current` 항 제거(ps13 red) · ⑯ `anchorNode` 항 제거(ps17 red). ΔV6 등록 변이는 그대로이고, ΔV6 의 "⑫ `contains` 의 `focusNode` 항 제거(ps4 red)" 는 자리만 ⑯ 으로 옮긴다.
 - IT seam(po6): `panelSelectionOwners.test.ts` 의 조립에 `useComputeDocument` 준비 완료와 `shared/compute/fakeClient.testfixture.ts` 를 더한다(`fileDiffVirtual.render.test.ts` v11 이 같은 5,001행 워커 경로 seam 을 쓴다). `useVirtualRows` 는 mock 하지 않는다 — ④ 가 같은 실행에서 돌아야 ⑤ 만의 알림을 가른다.
 - ST seam(ps13·ps16·ps9c): `selectionchange` 없이 선택을 바꾸는 입력은 가짜 선택 `viewportSelection.testfixture.ts` 의 `setBaseAndExtent` 를 리스너 호출 없이 쓴다(P4 의 Chromium 동작을 흉내 낸다).
@@ -819,7 +819,7 @@ AC 검증 주의(ΔV6):
 - Decision: D-065~D-067 ACTIVE · SUPERSEDED 0 · OPEN 0. D-052 문장 변경 0.
 - 확장 창: X1~X5 를 이 턴에 전부 판정(채택 5 · 경계 2 — X1 은 세 항으로 나눴다). 다음 verify 는 3회째(창 밖)이고 이 턴 뒤 새 열거 항목은 출처(현재 결함 · plan 내부 정합 · 사용자 결정)가 있어야 한다.
 - V: CHANGED 왼쪽 노드 AR-07 · SD-05 · MD-17 ↔ REQUIRED VP-26 · VP-14 · VP-59. SUPERSEDED 0.
-- 분모: EP-30 검색 `56f0ca03` 17줄 실측 − 뺀 1 = 16 · EP-31 9줄(자리 6) 그대로.
+- 분모: EP-30 검색 `78d85730` 17줄 실측 − 뺀 1 = 16 · EP-31 9줄(자리 6) 그대로.
 - 규칙 칸 ↔ 입력 칸: ⑫(기록 없음·선택 없음·idle → 유지 · 기록 있음 → 진행 · 드래그 → 억제 · 이 화면 선택 → 해제 · 접힌 선택 → 해제) ↔ ps1·ps13·ps15·ps16·ps2 · ⑮ 세 항 + 같은 커밋 ↔ ps9·ps9b·ps9c · ⑯(비어 있지 않음 · anchor · focus · 둘 다 밖) ↔ ps14·ps17·ps4·ps3 · ⑤(늦은 행 도착) ↔ po6 · EP-31 ② 항 ↔ vv4·vv4b·vv5·vv6·vv6b·vv7·vv12·vv12b(바깥 키 없는 화면 → vv1) · ③ 항 ↔ vv8·vv8b·vv9·vv9b·vv9c·vv13·vv13b·vv15·vv15b(교차 없는 화면 → vv1) · ④ 항 ↔ vv10·vv10b·vv14·vv16.
 - 방향: "해제한다" 자리는 항 제거 변이(ps13·ps16·ps17·po6)가, "유지한다" 자리는 과해제 변이(ps14 — `isCollapsed` 항 제거 · ps9c — 기록 리셋 제거)가 red 여야 한다.
 - 수치 계약 런타임: 새 수치 0. P1·P3·P4 는 실제 Chromium 관측이다 — 사람 실기로 미룬 것 0.
@@ -837,7 +837,7 @@ AC 검증 주의(ΔV6):
 | 이번 V revision | `ΔV8` — 설계 커밋 `(ΔV8 설계 — 검증자 기입)` |
 | 유효 V | `V1 rev 3 + ΔV1 + … + ΔV7 + ΔV8` |
 | 라운드 | 4 — verify 3회. 다음 impl 턴은 `r4`. 다음 verify는 4회째(창 밖) |
-| 줄 참조 트리 | `dd0528ae` app 트리 |
+| 줄 참조 트리 | `cd3fea26` app 트리 |
 | r4가 함께 닫는 것 | verify 3 L2~L4 — 규칙이 이미 명확해 plan 변경 없음(입력만 더함). review round 48에 따라 V1 rev 3 §10 자리 sweep을 `S/N`으로 적는다 |
 
 #### ΔV8 실측 (이 턴 · Electron 39.8.10 Chromium · 5회 중앙값 · 저장소 밖 일회성 페이지)
@@ -919,7 +919,7 @@ AC 검증 주의(ΔV6):
 - Decision: D-068 ACTIVE · SUPERSEDED 0 · OPEN 0. D-030 문장 변경 0.
 - 확장 창: 창 밖(verify 3회 뒤). 새 열거 항목(①a·①b·①c · pk7·pk7b·pk7c · q14·q14b · d11 · 등록 변이 · B35)의 출처는 전부 plan 내부 정합(L1 — 산식 항 미정의 · 정의 자리가 검색 범위 밖)이다. 확장 후보 채택 0.
 - V: CHANGED 왼쪽 노드 MD-08 ↔ REQUIRED VP-36 · 영향받은 INHERITED SD-02·R-06 ↔ REGRESSION VP-11·VP-06. SUPERSEDED 0.
-- 분모: EP-4 자리 8 → 10. `dd0528ae` 실측 — ⑴ `client.ts` 44줄(V1 rev 3 명령과 같은 출력 · ①c 는 `:509`) · ⑵ 1줄(①a `protocol.ts:220`). ①b 는 구현 전이라 없다 — 구현 뒤 ⑴에 표본 계산 줄 1과 상수 import 줄 1, ⑵에 상수 정의 줄 1이 더해져야 한다.
+- 분모: EP-4 자리 8 → 10. `cd3fea26` 실측 — ⑴ `client.ts` 44줄(V1 rev 3 명령과 같은 출력 · ①c 는 `:509`) · ⑵ 1줄(①a `protocol.ts:220`). ①b 는 구현 전이라 없다 — 구현 뒤 ⑴에 표본 계산 줄 1과 상수 import 줄 1, ⑵에 상수 정의 줄 1이 더해져야 한다.
 - 규칙 칸 ↔ 입력 칸: ①a 종류 7 + 여러 문서 합 + 파생 원천 ↔ pk7(7종 서로 다른 값) · pk7b · pk7c · ①b 표본 상한 · 줄 수 · 빈 문서 ↔ d11 · d11 의 빈 문서 단언(구현자가 더함 — 규칙 칸을 따른다) · ①c 등록부 읽기 ↔ q14·q14b.
 - 방향: "곱한다" 자리는 곱 제거 변이(pk7·q14), "표본만 센다" 자리는 상한 제거 변이(d11)가 red 여야 한다.
 - 수치 계약 런타임: 표본 비용·전체 세기 비용은 Electron Chromium 실측(P5)이다. 사람 실기로 미룬 것 0.
@@ -940,7 +940,7 @@ AC 검증 주의(ΔV6):
 | 기준 V | `none` — 0324·0325·0326 노드는 INHERITED REGRESSION 으로만 참조한다(`0325:V1 rev 4 + ΔV1 + ΔV2@d868468` — `origin/main` 조상 확인 · `0326:V1 rev 7` — 설계 `5b489f8`, 작업 브랜치, `main` 미병합) |
 | 이번 V revision | `V1 rev 3` — 설계 커밋 좌표 `(V1 rev 3 설계 — 검증자 기입)`. V1(rev 1)·rev 2 설계 좌표는 `(V1 설계 — 검증자 기입)`·`(V1 rev 2 설계 — 검증자 기입)`(PR #643 브랜치, `main` 미병합) |
 | 유효 V | `V1 rev 3` |
-| AS-IS 트리 | V1 줄 참조 = `de270fe`. rev 2 가 더한 줄 참조(F19~F30 · M13b~M21) = `2707d71` 트리 — app 트리는 0326 r2 `b46ddc9` 와 같다(`git diff 2707d71 62125ea -- app` 0줄 · PR #640 브랜치, `main` 미병합). `de270fe..2707d71` 사이 §18 production 파일 중 바뀐 것은 `TranscriptViewport.tsx` 하나(`git diff --name-only de270fe 2707d71 -- app/src` 비테스트 · §18 교집합). rev 3 이 더한 줄 참조(F31~F36 · M22~M25)도 같은 app 트리다(`git diff 2707d71 371437e -- app` 0줄) |
+| AS-IS 트리 | V1 줄 참조 = `de270fe`. rev 2 가 더한 줄 참조(F19~F30 · M13b~M21) = `2707d71` 트리 — app 트리는 0326 r2 `b46ddc9` 와 같다(`git diff 2707d71 0641916 -- app` 0줄 · PR #640 브랜치, `main` 미병합). `de270fe..2707d71` 사이 §18 production 파일 중 바뀐 것은 `TranscriptViewport.tsx` 하나(`git diff --name-only de270fe 2707d71 -- app/src` 비테스트 · §18 교집합). rev 3 이 더한 줄 참조(F31~F36 · M22~M25)도 같은 app 트리다(`git diff 2707d71 5b6a67f -- app` 0줄) |
 | 구현 착수 조건 | 0326 기계 verify PASS 뒤(D-003). 착수 턴은 §18 파일과 §8 줄 참조를 0326 PASS 커밋과 다시 대조해 `[구현자 기입] 설계 리뷰`에 차이를 적는다 — 0327 은 0326 이 고치는 `CodeBlock.tsx`·`StreamingMarkdown.tsx` 를 고치고, 0326 의 `TranscriptViewport.tsx`·`CopySerializationHost.tsx`·`textOffset.ts`·`copy.ts` 계약을 넓힌다(D-040 · §8 F1 분류) |
 
 # Part I — Product & UX Contract
@@ -2373,7 +2373,7 @@ D-061의 완료 우선을 적용했다. 계산 워커가 문서와 토큰화 위
 
 ### 설계 리뷰
 
-기준은 ΔV5 설계 커밋 `d2ed3db0`과 r1.4 구현이다. 코드·Markdown·diff 본문이 원천 revision을 임차하고 현재 화면의 행 범위를 계산 레인 또는 Markdown 레인에 요청한다. Windows 실측은 사용자가 verify 단계에서 검토하기로 했다.
+기준은 ΔV5 설계 커밋 `fc4f3ec2`과 r1.4 구현이다. 코드·Markdown·diff 본문이 원천 revision을 임차하고 현재 화면의 행 범위를 계산 레인 또는 Markdown 레인에 요청한다. Windows 실측은 사용자가 verify 단계에서 검토하기로 했다.
 
 ### 생산 경로와 자기확인
 
@@ -2473,7 +2473,7 @@ K2의 마지막 실행에서 49,800번째 줄에 도달한 토큰 작업은 73�
 
 ### [구현자 기입] 설계 리뷰
 
-기준은 ΔV6 설계 커밋 `1e9f5524`와 verify 1 정정 `a6ee4d52`이다. I2 철회를 반영했다. I3의 실패는 선택 양끝이 DOM에서 사라지는 것만으로도 c2가 성공할 수 있었다는 점이다. H1에 따라 실제 일곱 화면에서 새 키의 차집합, 같은 두 텍스트 노드의 연결, 선택 문자열, 시스템 클립보드를 함께 기록했다.
+기준은 ΔV6 설계 커밋 `8bf4aaef`와 verify 1 정정 `50286baf`이다. I2 철회를 반영했다. I3의 실패는 선택 양끝이 DOM에서 사라지는 것만으로도 c2가 성공할 수 있었다는 점이다. H1에 따라 실제 일곱 화면에서 새 키의 차집합, 같은 두 텍스트 노드의 연결, 선택 문자열, 시스템 클립보드를 함께 기록했다.
 
 OpenCode의 문자열 패치는 AC9·EP-18 ①의 200,000자 기준을 적용했다. D-027의 일반적인 줄 상한 설명과 달랐던 기존 동작은 `dv1`에서 짧은 줄 100,000개로 구분한다. Git과 구조화 패치의 줄 배열은 원문 5,000줄과 200,000자를 함께 적용한다. Windows AC30은 사용자 결정에 따라 verify에서 검토한다.
 

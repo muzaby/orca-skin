@@ -1,9 +1,9 @@
-import { ClaudeAdapter } from '../../src/main/adapters/claude/adapter'
-import { AdapterRegistry } from '../../src/main/adapters/common/registry'
-import { registerMiscHandlers } from '../../src/main/app/handlers/misc'
-import { createPortTransport } from '../../src/main/app/host-port-server'
-import { wrapPort, type ParentPort } from '../../src/main/app/host-runtime'
-import { setIpcTransport } from '../../src/main/infra/ipc/transport'
+import { ClaudeAdapter } from '../../src/agent/adapters/claude/adapter'
+import { AdapterRegistry } from '../../src/agent/adapters/common/registry'
+import { registerMiscHandlers } from '../../src/agent/app/handlers/misc'
+import { createPortTransport } from '../../src/node/app/host-port-server'
+import { wrapPort, type ParentPort } from '../../src/node/app/host-runtime'
+import { setIpcTransport } from '../../src/node/infra/ipc/transport'
 import type { InstallStatus } from '../../src/shared/ipc'
 
 const parent = (process as typeof process & { parentPort: ParentPort }).parentPort

@@ -12,14 +12,18 @@ import {
   isAbortedResult,
   isAsyncLaunchedResult,
   deriveSubagentTaskStatus,
-  messageSegments,
   modelDisplayLabel,
   hasSegmentReasoning,
-  hasSegmentText
+  hasSegmentText,
+  type MessageSegment
 } from './parts'
+import { createSegmentCache } from './segmentCache'
 import type { ToolCall } from '../reducer/chatReducer'
 import type { AppMessagePart } from '../../../../../shared/ipc'
 import type { ArtifactRef } from '../../../../../shared/artifacts'
+
+const segmentsForParts = (parts: AppMessagePart[]): MessageSegment[] =>
+  createSegmentCache().segmentsFor({ id: 'm', role: 'assistant', createdAt: 0, parts })
 
 const outputFile = (patch: Partial<ArtifactRef> = {}): ArtifactRef => ({
   publicationId: 'first',
@@ -164,7 +168,7 @@ describe('parts selectors', () => {
       }
     ]
 
-    expect(messageSegments(messages[0].parts)).toEqual([
+    expect(segmentsForParts(messages[0].parts)).toEqual([
       {
         kind: 'tools',
         calls: [
@@ -182,7 +186,7 @@ describe('parts selectors', () => {
       }
     ])
     // child message 의 파트는 parentToolRunId 가 벗겨져(undefined) 반환된다 — 그래야
-    // messageSegments/partsToolCalls 가 우측 패널 child 트랜스크립트에서 최상위 도구로 렌더한다.
+    // segmentsForParts/partsToolCalls 가 우측 패널 child 트랜스크립트에서 최상위 도구로 렌더한다.
     expect(childMessageForParentToolRunId(messages, 'parent-task')?.parts).toEqual([
       {
         type: 'tool_call',
@@ -254,7 +258,7 @@ describe('parts selectors', () => {
     ]
     // 메인: child 텍스트 제외 — 최상위 텍스트만.
     expect(partsText(messages[0].parts)).toBe('서브에이전트를 호출합니다.')
-    expect(messageSegments(messages[0].parts)).toEqual([
+    expect(segmentsForParts(messages[0].parts)).toEqual([
       { kind: 'text', text: '서브에이전트를 호출합니다.' },
       {
         kind: 'tools',
@@ -635,7 +639,7 @@ describe('parts selectors', () => {
   })
 })
 
-// 0325 EP-2 ① — segment 유무 판정은 한 정본이다(`messageSegments` 건너뛰기 · store live 유무).
+// 0325 EP-2 ① — segment 유무 판정은 한 정본이다(`segmentsForParts` 건너뛰기 · store live 유무).
 describe('segment presence predicates', () => {
   it('segment text/reasoning visibility is the single rule', () => {
     expect(['', ' ', 'x'].map(hasSegmentText)).toEqual([false, false, true])
@@ -646,9 +650,9 @@ describe('segment presence predicates', () => {
       true,
       true
     ])
-    // messageSegments 는 같은 판정으로 건너뛴다 — 보이는 내용이 없는 text와 reasoning을 건너뛴다.
+    // segmentsForParts 는 같은 판정으로 건너뛴다 — 보이는 내용이 없는 text와 reasoning을 건너뛴다.
     expect(
-      messageSegments([
+      segmentsForParts([
         { type: 'text', text: ' ' },
         { type: 'reasoning', text: '  ' },
         { type: 'text', text: '' }
@@ -657,7 +661,7 @@ describe('segment presence predicates', () => {
   })
 })
 
-describe('messageSegments', () => {
+describe('segmentsForParts', () => {
   it('"텍스트 → 도구 → 텍스트" 순서를 분절 보존한다', () => {
     const parts: AppMessagePart[] = [
       { type: 'text', text: '확인할게요' },
@@ -665,7 +669,7 @@ describe('messageSegments', () => {
       { type: 'tool_result', toolRunId: 't1', result: 'ok', isError: false },
       { type: 'text', text: '완료' }
     ]
-    expect(messageSegments(parts)).toEqual([
+    expect(segmentsForParts(parts)).toEqual([
       { kind: 'text', text: '확인할게요' },
       {
         kind: 'tools',
@@ -689,7 +693,7 @@ describe('messageSegments', () => {
       { type: 'tool_call', toolRunId: 't2', toolName: 'Read', args: {} },
       { type: 'tool_result', toolRunId: 't2', result: 'b', isError: false }
     ]
-    const segs = messageSegments(parts)
+    const segs = segmentsForParts(parts)
     expect(segs).toHaveLength(1)
     expect(segs[0]).toMatchObject({ kind: 'tools' })
     expect((segs[0] as { calls: unknown[] }).calls).toHaveLength(2)
@@ -700,7 +704,7 @@ describe('messageSegments', () => {
       { type: 'tool_call', toolRunId: 't1', toolName: 'Bash', args: {} },
       { type: 'tool_call', toolRunId: 't2', toolName: 'AskUserQuestion', args: { q: '?' } }
     ]
-    const segs = messageSegments(parts)
+    const segs = segmentsForParts(parts)
     expect(segs.map((s) => s.kind)).toEqual(['tools', 'ask'])
   })
 
@@ -710,7 +714,7 @@ describe('messageSegments', () => {
       { type: 'reasoning', text: 'r2' },
       { type: 'text', text: 'x' }
     ]
-    expect(messageSegments(parts)).toEqual([
+    expect(segmentsForParts(parts)).toEqual([
       { kind: 'reasoning', items: [{ text: 'r1', signature: 's1' }, { text: 'r2' }] },
       { kind: 'text', text: 'x' }
     ])
@@ -721,7 +725,7 @@ describe('messageSegments', () => {
       { type: 'text', text: '' },
       { type: 'error', error: { message: 'boom' } }
     ]
-    expect(messageSegments(parts)).toEqual([{ kind: 'error', error: { message: 'boom' } }])
+    expect(segmentsForParts(parts)).toEqual([{ kind: 'error', error: { message: 'boom' } }])
   })
 
   it('빈/공백 reasoning 파트는 스킵한다(빈 사고 카드 방지)', () => {
@@ -730,7 +734,7 @@ describe('messageSegments', () => {
       { type: 'reasoning', text: '  \n  ' },
       { type: 'text', text: 'hello' }
     ]
-    expect(messageSegments(parts)).toEqual([{ kind: 'text', text: 'hello' }])
+    expect(segmentsForParts(parts)).toEqual([{ kind: 'text', text: 'hello' }])
   })
 
   it('compact_boundary / fork_boundary 는 구분선 세그먼트로 투영한다 (0064)', () => {
@@ -739,7 +743,7 @@ describe('messageSegments', () => {
       { type: 'fork_boundary' },
       { type: 'text', text: '이후 대화' }
     ]
-    expect(messageSegments(parts)).toEqual([
+    expect(segmentsForParts(parts)).toEqual([
       { kind: 'compact', trigger: 'manual', preTokens: 155_000 },
       { kind: 'fork' },
       { kind: 'text', text: '이후 대화' }
@@ -750,10 +754,10 @@ describe('messageSegments', () => {
 it('D-003 whitespace text is transparent except after a visible text contribution', () => {
   const text = (text: string): AppMessagePart => ({ type: 'text', text })
   const tool: AppMessagePart = { type: 'tool_call', toolRunId: 't', toolName: 'Bash', args: {} }
-  expect(messageSegments([text('  '), text('Hello'), text('\n\n'), text('World')])).toEqual([
+  expect(segmentsForParts([text('  '), text('Hello'), text('\n\n'), text('World')])).toEqual([
     { kind: 'text', text: 'Hello\n\nWorld' }
   ])
-  expect(messageSegments([tool, text(' '), tool]).map((s) => s.kind)).toEqual(['tools'])
+  expect(segmentsForParts([tool, text(' '), tool]).map((s) => s.kind)).toEqual(['tools'])
 })
 
 it('D-034 invisible text is transparent like whitespace', () => {
@@ -761,15 +765,89 @@ it('D-034 invisible text is transparent like whitespace', () => {
   const tool: AppMessagePart = { type: 'tool_call', toolRunId: 't', toolName: 'Bash', args: {} }
   for (const invisible of ['\u200b', '&nbsp;', '[ref]: https://example.com']) {
     // 앞 세그먼트가 text면 원문에 이어 붙는다(D-003 규칙 유지).
-    expect(messageSegments([text('Hello'), text(invisible)])).toEqual([
+    expect(segmentsForParts([text('Hello'), text(invisible)])).toEqual([
       { kind: 'text', text: 'Hello' + invisible }
     ])
     // 앞이 도구면 세그먼트를 만들지 않는다.
-    expect(messageSegments([tool, text(invisible), tool]).map((s) => s.kind)).toEqual(['tools'])
+    expect(segmentsForParts([tool, text(invisible), tool]).map((s) => s.kind)).toEqual(['tools'])
   }
-  expect(messageSegments([tool, text('visible'), tool]).map((s) => s.kind)).toEqual([
+  expect(segmentsForParts([tool, text('visible'), tool]).map((s) => s.kind)).toEqual([
     'tools',
     'text',
     'tools'
   ])
+})
+
+it('EP-1′ ② invisible reasoning forms no segment', () => {
+  const reasoning = (text: string): AppMessagePart => ({ type: 'reasoning', text })
+  expect(segmentsForParts([reasoning('\u200b')])).toEqual([])
+  expect(segmentsForParts([reasoning('think')]).map((s) => s.kind)).toEqual(['reasoning'])
+})
+
+it('EP-1′ ③ invisible text between tools keeps one tool segment', () => {
+  const tool = (id: string): AppMessagePart => ({
+    type: 'tool_call',
+    toolRunId: id,
+    toolName: 'Bash',
+    args: {}
+  })
+  const segments = segmentsForParts([
+    { type: 'text', text: 'a' },
+    tool('t1'),
+    { type: 'text', text: '\u200b' },
+    tool('t2')
+  ])
+  expect(segments.map((s) => s.kind)).toEqual(['text', 'tools'])
+  expect(segments[1]?.kind === 'tools' && segments[1].calls.map((c) => c.toolUseId)).toEqual([
+    't1',
+    't2'
+  ])
+})
+
+it('AC2⁗ block-context text forms a segment only when it renders (D-039)', () => {
+  const text = (text: string): AppMessagePart => ({ type: 'text', text })
+  const tool: AppMessagePart = { type: 'tool_call', toolRunId: 't', toolName: 'Bash', args: {} }
+  for (const visible of [
+    '[\r]: x',
+    '[a]: <x\ry>',
+    '\t&nbsp;',
+    '    &nbsp;',
+    '\ufeff\t&nbsp;',
+    '\u200b\n[a]: x'
+  ]) {
+    expect(segmentsForParts([text(visible)])).toEqual([{ kind: 'text', text: visible }])
+    expect(segmentsForParts([tool, text(visible), tool]).map((s) => s.kind)).toEqual([
+      'tools',
+      'text',
+      'tools'
+    ])
+  }
+  for (const hidden of [
+    '[a]: x\r\n[b]: y',
+    '\u200b\n    &nbsp;',
+    '[a]: x\n    &nbsp;',
+    '\ufeff[a]: x'
+  ]) {
+    expect(segmentsForParts([text(hidden)])).toEqual([])
+    expect(segmentsForParts([tool, text(hidden), tool]).map((s) => s.kind)).toEqual(['tools'])
+  }
+})
+
+it('AC2‴ a non-definition `[…]:` line forms a text segment', () => {
+  const text = (text: string): AppMessagePart => ({ type: 'text', text })
+  const tool: AppMessagePart = { type: 'tool_call', toolRunId: 't', toolName: 'Bash', args: {} }
+  for (const visible of [
+    '[ ]: x',
+    '[a[b]: x',
+    '[a\\]: x',
+    '[\t]: https://x',
+    `[${'a'.repeat(1000)}]: x`
+  ]) {
+    expect(segmentsForParts([text(visible)])).toEqual([{ kind: 'text', text: visible }])
+    expect(segmentsForParts([tool, text(visible), tool]).map((s) => s.kind)).toEqual([
+      'tools',
+      'text',
+      'tools'
+    ])
+  }
 })

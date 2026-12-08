@@ -27,7 +27,7 @@ ADR 이 없으면 architecture 본문이 그 역할을 대신한다 — 실제�
 | ADR | 결정 | 관련 |
 |---|---|---|
 | [001](001-orca-db-session-ssot.md) | 과거 DB 단독 원본 정책 — ADR-009로 대체 | `arch/backend/persistence.md` |
-| [002](002-feature-slice-boundaries.md) | main 은 feature 수직 슬라이스, 교차 import 금지 | `app/src/main/AGENTS.md` |
+| [002](002-feature-slice-boundaries.md) | main 은 feature 수직 슬라이스, 교차 import 금지 | `app/src/AGENTS.md` |
 | [003](003-electron-network-stack.md) | main 의 원격 요청은 Chromium `net` 스택만 | `arch/backend/security.md` §1.8 |
 | [004](004-provider-single-axis.md) | 인증은 `Provider` 단일 축 — 프로토콜이 아니라 관계로 가른다 | `arch/backend/auth.md` |
 | [005](005-runtime-conversation-separation.md) | Session(기록)과 SessionRuntime(실행)을 가른다 | `GLOSSARY.md` |
@@ -37,6 +37,8 @@ ADR 이 없으면 architecture 본문이 그 역할을 대신한다 — 실제�
 | [009](009-harness-native-storage-authority.md) | native 저장 원본·Orca 보관·실행 오버라이드, CLI 왕복 이어보기 | `handoff/0265-harness-native-storage/plan.md` · `handoff/0262-opencode-harness/plan.md` |
 | [010](010-login-free-host-connection.md) | 로그인 프리 대상의 선택적 호스트 연결 상태 — 결과는 메모리, 호스트 능력은 고정 질의 포트 | `arch/backend/auth.md` §4.7 |
 | [011](011-login-free-deployment-binders.md) | Usage 및 Harness config API 배포 factory의 로그인 프리 binder 확장 | `arch/backend/auth.md` · `guides/closed-network-extensions.md` |
+| [012](012-execution-contexts.md) | 실행과 상태를 셸 밖 두 호스트로 나눈다 | `arch/execution-model.md` |
+| [013](013-execution-subject-layout.md) | 실행 주체별로 `app/src/{main,agent,data,node}/` 를 나눈다 | `app/src/AGENTS.md` · `arch/execution-model.md` |
 
 ## 새 ADR 을 쓸 때
 

@@ -1,6 +1,6 @@
 import { useMemo, type RefObject } from 'react'
 import type { SkillInfo } from '../../../../../../shared/ipc'
-import { extensionSourceLabels } from '../../../../../../shared/extension-sources'
+import { extensionSourceLabels } from '../../../../shared/extension-sources'
 import { formatDateMedium, useI18n } from '../../../../shared/i18n'
 import { CatalogListRow } from '../../../../shared/ui/CatalogListRow'
 import { Icon } from '../../../../shared/ui/Icon'

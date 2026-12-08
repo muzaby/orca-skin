@@ -2,15 +2,13 @@ import { createElement } from 'react'
 import { renderWithTranscript as renderToStaticMarkup } from '../../registries/transcript.testfixture'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { load } from 'cheerio'
-import { WorkActivity } from './WorkActivity'
+import { TranscriptView } from '../../../components/transcript/TranscriptView'
 import { WorkToolRow } from './WorkToolTimeline'
 import type { Message } from '../../../reducer/chatReducer'
-import { agentUiPolicy } from '../../../lib/agentPresentation'
+import { installChatStoreHarness } from '../../../store/chatStore.testHarness'
+import { clearDisclosures, setDisclosureActiveSession } from '../../../store/disclosureStore'
 
-const transcriptPolicy = agentUiPolicy('work').transcript
-
-// 기존 React fixture 방식: 실제 disclosure callback과 재렌더 산출을 관측한다.
-// DOM focus/native 이벤트 dispatch 검증은 앱 브라우저 게이트가 담당한다.
+// 실제 disclosure callback과 재렌더 산출을 현행 TranscriptView(Work Timeline)로 관측한다.
 const harness = vi.hoisted(() => ({
   open: false,
   calls: 0,
@@ -32,6 +30,14 @@ vi.mock('react', async (original) => {
     }
   }
 })
+vi.mock('@tanstack/react-virtual', () => ({
+  useVirtualizer: (options: { count: number }) => ({
+    getVirtualItems: () =>
+      Array.from({ length: options.count }, (_, index) => ({ index, start: index * 40 })),
+    getTotalSize: () => options.count * 40,
+    measureElement: vi.fn()
+  })
+}))
 vi.mock('react/jsx-runtime', async (original) => {
   const actual = await original<typeof import('react/jsx-runtime')>()
   const capture = (type: unknown, props: Record<string, unknown>): void => {
@@ -95,24 +101,39 @@ const messages: Message[] = [
     ]
   }
 ]
-function render(): string {
+function renderWork(input: Message[] = messages): string {
   harness.calls = 0
   harness.toggle = undefined
-  return renderToStaticMarkup(createElement(WorkActivity, { messages, transcriptPolicy }))
+  return renderToStaticMarkup(
+    createElement(TranscriptView, {
+      agentKind: 'work',
+      messages: input,
+      pendingSteer: [],
+      inflight: false,
+      loadingSession: false,
+      anchored: false,
+      scrollRef: { current: null },
+      contentRef: { current: null },
+      onScroll: vi.fn()
+    })
+  )
 }
 describe('Work activity disclosure lifecycle', () => {
   beforeEach(() => {
     harness.open = false
+    installChatStoreHarness({ agentKind: 'work', inflight: false })
+    setDisclosureActiveSession('s')
+    clearDisclosures('s')
   })
   it('opens notes and their surrounding tools together in one ordered timeline', () => {
-    const closed = render()
+    const closed = renderWork()
     expect(closed).not.toContain('middle-note')
     expect(closed).toContain('final-answer')
     expect(closed).toContain('1 노트')
     expect(closed).not.toContain('activity-first')
     expect(closed).not.toContain('activity-second')
     harness.toggle!()
-    const opened = render()
+    const opened = renderWork()
     expect(opened).toContain('aria-expanded="true"')
     expect(opened.indexOf('activity-first')).toBeLessThan(opened.indexOf('middle-note'))
     expect(opened.indexOf('middle-note')).toBeLessThan(opened.indexOf('activity-second'))
@@ -129,7 +150,7 @@ describe('Work activity disclosure lifecycle', () => {
         .get()
     ).toEqual(['tools', 'note', 'tools'])
     harness.toggle!()
-    const collapsed = render()
+    const collapsed = renderWork()
     expect(collapsed).not.toContain('activity-first')
     expect(collapsed).not.toContain('activity-second')
     expect(collapsed).not.toContain('middle-note')
@@ -166,6 +187,12 @@ describe('Work activity disclosure lifecycle', () => {
 
 // 0331 AC2″ (ΔV7) — 메모 점은 보이는 메모 글이 있을 때만 있다.
 describe('Work notes without visible text (0331 D-034)', () => {
+  beforeEach(() => {
+    harness.open = false
+    installChatStoreHarness({ agentKind: 'work', inflight: false })
+    setDisclosureActiveSession('s')
+    clearDisclosures('s')
+  })
   let sequence = 0
   const noteMessages = (note: string, final = 'final-answer'): Message[] => [
     {
@@ -184,16 +211,9 @@ describe('Work notes without visible text (0331 D-034)', () => {
   ]
   // 실제 disclosure 토글 콜백으로 펼친다 — 메시지 ID가 테스트마다 달라 store 상태가 섞이지 않는다.
   const renderOpen = (input: Message[]): ReturnType<typeof load> => {
-    const once = (): string => {
-      harness.calls = 0
-      harness.toggle = undefined
-      return renderToStaticMarkup(
-        createElement(WorkActivity, { messages: input, transcriptPolicy })
-      )
-    }
-    expect(once()).toContain('aria-expanded="false"')
+    expect(renderWork(input)).toContain('aria-expanded="false"')
     harness.toggle!()
-    const opened = once()
+    const opened = renderWork(input)
     expect(opened).toContain('aria-expanded="true"')
     return load(opened)
   }

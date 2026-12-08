@@ -35,9 +35,9 @@ import {
 } from '../../../lib/transcript/changeLog'
 import { messageOrderFor } from '../../../lib/transcript/messageOrder'
 import { createSegmentCache } from '../../../lib/segmentCache'
-import { deepEqual } from '../../../lib/transcript/viewEqual'
+import { deepEqual } from '../../../../../../../shared/history-panels/view-equal'
 import { OrderedToolParts } from '../../../lib/transcript/orderedToolParts'
-import { isTurnStart } from '../../../lib/transcript/turnStart'
+import { isTurnStart } from '../../../../../../../shared/history-turn'
 import {
   assertUniqueBlockKeys,
   carryPartKeys,
@@ -304,7 +304,7 @@ export function createOpenCodeBlockModel(
       if (p.type === 'artifact') artifacts.push({ index: from + i, part: p })
       if (p.type === 'text' && p.parentToolRunId === undefined && hasSegmentText(p.text)) {
         firstText = Math.min(firstText, from + i)
-        if (firstCopyable === Infinity && hasSegmentText(p.text)) firstCopyable = from + i
+        if (firstCopyable === Infinity) firstCopyable = from + i
       }
     }
     const cache = previous?.cache ?? createSegmentCache()

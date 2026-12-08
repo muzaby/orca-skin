@@ -22,7 +22,7 @@ vi.mock('electron', () => ({
 }))
 
 import { clientOf, createElectronTransport } from './electron-transport'
-import type { ClientRef } from './transport'
+import type { ClientRef } from '../../../node/infra/ipc/transport'
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- 반환 형상은 구현이 정본이다
 function fakeContents(id: number) {

@@ -4,6 +4,9 @@
     "electron.vite.config.*",
     "scripts/fixtures/opencode-ui/vite.config.ts",
     "src/main/**/*",
+    "src/agent/**/*",
+    "src/data/**/*",
+    "src/node/**/*",
     "src/preload/**/*",
     "src/shared/**/*"
   ],

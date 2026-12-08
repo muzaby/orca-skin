@@ -1,0 +1,3 @@
+id	결과	exit	요약
+X3-bom-any	red (기대 일치)	1	vitest 1 failed | 5784 passed (5785)
+# 원복 확인: 모든 파일 원문 그대로

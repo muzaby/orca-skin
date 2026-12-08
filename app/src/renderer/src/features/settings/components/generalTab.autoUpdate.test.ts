@@ -1,7 +1,7 @@
 // 0336 AC1 — '자동 업데이트' 스위치는 저장값을 보여 주고, 누르면 반대 값을 저장하며, 저장 실패 시 되돌린다.
 import { createElement } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { SettingsSchema } from '../../../../../shared/protocol'
+import { settingsCase } from '../../../../../shared/contract-settings.testfixture'
 import { installFakeDom } from '../../../shared/ui/renderHarness.testfixture'
 const service = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn(), report: vi.fn() }))
 vi.mock('react', async (original) => ({
@@ -46,8 +46,8 @@ const toggle = (): { props: Record<string, unknown> } =>
   dom.query('[aria-label="자동 업데이트"]')! as unknown as { props: Record<string, unknown> }
 
 it('저장된 꺼짐을 보여 주고, 누르면 켜짐을 저장한다', async () => {
-  service.get.mockResolvedValue(SettingsSchema.parse({ autoUpdate: false }))
-  service.set.mockResolvedValue(SettingsSchema.parse({ autoUpdate: true }))
+  service.get.mockResolvedValue(settingsCase('autoUpdateOff'))
+  service.set.mockResolvedValue(settingsCase('autoUpdateOn'))
   dom = installFakeDom({ innerWidth: 1000, innerHeight: 800 })
   dom.render(createElement(GeneralTab))
   // 저장값을 받기 전에는 기본값(켜짐)이다.
@@ -61,7 +61,7 @@ it('저장된 꺼짐을 보여 주고, 누르면 켜짐을 저장한다', async 
 })
 
 it('켜짐에서 누르면 꺼짐을 저장하고, 저장이 실패하면 되돌리고 알린다', async () => {
-  service.get.mockResolvedValue(SettingsSchema.parse({}))
+  service.get.mockResolvedValue(settingsCase('defaults'))
   dom = installFakeDom({ innerWidth: 1000, innerHeight: 800 })
   dom.render(createElement(GeneralTab))
   await settle()

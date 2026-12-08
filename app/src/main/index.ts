@@ -1,4 +1,4 @@
-import { registerNativeSettingsQuit } from './app/native-settings-lifecycle'
+import { registerNativeSettingsQuit } from '../node/app/native-settings-lifecycle'
 import { installTrayResidency } from './app/tray-residency'
 import {
   app,
@@ -21,17 +21,17 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import logo from '../../resources/logo.png?asset'
 import { registerLogHandlers } from './app/handlers/log'
 import { registerUpdateHandlers } from './app/handlers/update'
-import { reportError } from './infra/error-report'
+import { reportError } from '../node/infra/error-report'
 import { createArtifactSenderCheck } from './app/artifact-sender'
-import { closeLog, flushLogSync, getLogger, initLog } from './infra/log'
-import { handle, handlePlain } from './infra/ipc/handle'
+import { closeLog, flushLogSync, getLogger, initLog } from '../node/infra/log'
+import { handle, handlePlain } from '../node/infra/ipc/handle'
 import { createElectronTransport } from './infra/ipc/electron-transport'
-import { setIpcTransport } from './infra/ipc/transport'
-import { startLoopStallMonitor } from './infra/perf/stall-monitor'
-import { devUserDataDir } from './infra/config/paths'
-import { killPidTree, listProcesses } from './infra/shell/shell-runner'
+import { setIpcTransport } from '../node/infra/ipc/transport'
+import { startLoopStallMonitor } from '../node/infra/perf/stall-monitor'
+import { devUserDataDir } from '../node/infra/config/paths'
+import { killPidTree, listProcesses } from '../node/infra/shell/shell-runner'
 import { CHANNELS } from '../shared/ipc'
-import { NotifyShowSchema } from '../shared/protocol'
+import { NotifyShowSchema } from '../node/shared/protocol'
 import { APP_USER_MODEL_ID, PRODUCT_DISPLAY_NAME } from '../shared/product'
 import type { ShellState } from './app/shell/shell-state'
 import { createElectronShellServices } from './app/shell/electron-services'
@@ -44,7 +44,7 @@ import {
   createHostSupervisor,
   type HostSupervisor
 } from './app/shell/host-supervisor'
-import { setHostEnvironment, type HostEnvironment } from './infra/host-environment'
+import { setHostEnvironment, type HostEnvironment } from '../node/infra/host-environment'
 import { LifecycleState } from './app/shell/lifecycle-state'
 import { openShellState } from './app/shell/shell-state-file'
 import { createNoopUpdater, loadElectronAutoUpdater, UpdateController } from './app/updater'
@@ -224,7 +224,7 @@ function createWindow(shellState: ShellState): BrowserWindow {
       nodeIntegration: false,
       sandbox: true,
       // production 빌드에서는 상수 false 로 접혀 메뉴·단축키·openDevTools 가 모두 무효다(0261 D-002·D-003).
-      // 모든 창 생성자가 이 키를 갖는지는 infra/browser-window-devtools.test.ts 가 강제한다.
+      // 모든 창 생성자가 이 키를 갖는지는 scripts/policy/browser-window-devtools.test.ts 가 강제한다.
       devTools: import.meta.env.DEV
     }
   })

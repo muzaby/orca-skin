@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildDiffHunks, revealDiffHunkLine } from './diffHunks'
+import { buildDiffHunks, revealDiffHunkLine } from '../../../shared/compute/diffHunks'
 import type { DiffLine } from './diffLines'
 
 const lines: DiffLine[] = Array.from({ length: 100 }, (_, index) => ({

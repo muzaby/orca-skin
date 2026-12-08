@@ -1,5 +1,5 @@
 import { VirtualRowMountContext } from '../../../../../shared/ui/virtual/rowMount'
-import { usePanelSelection } from '../../../hooks/usePanelSelection'
+import { usePanelSelection } from '../../../../../shared/ui/virtual/usePanelSelection'
 import { useEffect, useRef } from 'react'
 import { PanelBackButton } from './PanelBackButton'
 import { useRightPanelNav } from './panelNavigation'

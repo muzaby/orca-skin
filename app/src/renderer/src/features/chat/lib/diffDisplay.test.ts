@@ -4,7 +4,11 @@
 
 import { describe, expect, it } from 'vitest'
 import type { DiffLine } from './diffLines'
-import { changedWordSpan, collapseWhitespaceOnlyChanges, toSideBySideRows } from './diffDisplay'
+import {
+  changedWordSpan,
+  collapseWhitespaceOnlyChanges,
+  toSideBySideRows
+} from '../../../shared/compute/diffDisplay'
 
 const line = (
   type: DiffLine['type'],

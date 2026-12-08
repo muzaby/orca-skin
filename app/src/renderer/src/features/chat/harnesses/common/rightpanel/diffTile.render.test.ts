@@ -17,7 +17,7 @@ import type {
 import { DEFAULT_DIFF_VIEW } from '../../../reducer/chatReducer'
 import { DiffReview } from './DiffReview'
 import { buildDiffRequirementSubmission, shouldCancelDiffRequirementDraft } from './FileDiffSection'
-import { tileById } from '../../../components/rightpanel/tileRegistry'
+import { harnessRightPanel } from '../../registries/rightpanel'
 
 function textFile(path: string, texts: readonly string[]): GitDiffPatchFile {
   return {
@@ -381,7 +381,7 @@ describe('표시 옵션 넷이 화면을 바꾼다 (AT-51 · D-088)', () => {
 
 describe('타일 registry — 헤더는 컨텍스트 바다', () => {
   it('diff 타일이 헤더 콘텐츠와 본문을 모두 해석한다', () => {
-    const tile = tileById('diff')
+    const tile = harnessRightPanel('claude').configuration.tileById('diff')
 
     expect(tile.HeaderContent).toBeDefined()
     expect(tile.Content).toBeDefined()

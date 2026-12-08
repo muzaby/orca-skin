@@ -2,7 +2,7 @@ import {
   DiffScrollAnchorContext,
   useDiffScrollCoordinator
 } from '../../../hooks/useDiffScrollCoordinator'
-import { usePanelSelection } from '../../../hooks/usePanelSelection'
+import { usePanelSelection } from '../../../../../shared/ui/virtual/usePanelSelection'
 import { VirtualRowMountContext } from '../../../../../shared/ui/virtual/rowMount'
 import { useCallback, useMemo, useRef } from 'react'
 import type {

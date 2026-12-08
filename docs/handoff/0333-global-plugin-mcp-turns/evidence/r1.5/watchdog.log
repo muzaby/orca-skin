@@ -1,0 +1,3 @@
+오후 3:30:27 kill 233384 age 317s node  node_modules/vitest/vitest.mjs run --reporter=dot src/main/adapters/opencode/v1/mcp-control.test.ts
+오후 4:10:03 kill 317308 age 308s "C:\Program Files\nodejs\node.exe" node_modules/vitest/vitest.mjs run --reporter=verbose src/main/adapters/opencode/v1/mcp-control.test.ts
+오후 4:22:15 no mutate workers - exit

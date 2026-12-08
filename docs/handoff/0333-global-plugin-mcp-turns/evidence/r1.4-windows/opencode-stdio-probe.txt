@@ -1,0 +1,9 @@
+# OpenCode 단독 stdio MCP 탐침 — Windows 11 Home 10.0.22631, 2026-12-03
+# 실행 파일: npm 캐시의 opencode-windows-x64@1.18.27 (--offline 설치) · 격리 HOME/USERPROFILE/XDG_CONFIG_HOME
+# 설정: {"mcp":{"s":{"type":"local","command":["C:/Program Files/nodejs/node.exe","<scratch>/stdio.mjs"],"enabled":true}}}
+# stdio.mjs = managed-mcp.cli.integration.test.ts의 stdio fixture와 같은 McpServer·StdioServerTransport·`lookup` 도구
+$ opencode mcp list
+●  ✓ s connected
+      C:/Program Files/nodejs/node.exe <scratch>/stdio.mjs
+└  1 server(s)
+# 대조: command[0]을 빈 문자열로 준 오기 실행은 `MCP error -32000: Connection closed`(설정 오류 재현 — 판정에 쓰지 않음)

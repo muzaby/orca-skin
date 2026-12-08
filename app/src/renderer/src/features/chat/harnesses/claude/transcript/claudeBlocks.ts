@@ -39,7 +39,7 @@ import {
 } from '../../../lib/transcript/changeLog'
 import { OrderedToolParts } from '../../../lib/transcript/orderedToolParts'
 import { messageOrderFor } from '../../../lib/transcript/messageOrder'
-import { isTurnStart } from '../../../lib/transcript/turnStart'
+import { isTurnStart } from '../../../../../../../shared/history-turn'
 import {
   assertUniqueBlockKeys,
   carryPartKeys,

@@ -5,9 +5,11 @@ import { pathToFileURL } from 'node:url'
 
 export const requiredMeasurements = [
   'pairedWidth-open',
+  'open-content-after-motion',
   'pairedWidth-bottom',
   'pairedWidth-reading',
   'pairedWidth-close',
+  'close-content-after-motion',
   'pairedWidth-reverse',
   'pairedWidth-reopen',
   'depth-interrupt',

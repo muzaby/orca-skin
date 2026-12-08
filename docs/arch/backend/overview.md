@@ -1,7 +1,7 @@
 # Backend Architecture — Overview (범위·스택·프로세스)
 
 > 이 문서의 독자: AI agent (1순위), 팀 동료 (2순위)
-> 관련 문서: [../../ARCHITECTURE.md](../../ARCHITECTURE.md) (인덱스), [adapters.md](./adapters.md), [provider-runtime.md](./provider-runtime.md), [standardization.md](./standardization.md), [persistence.md](./persistence.md), [security.md](./security.md), [runtime-ipc.md](./runtime-ipc.md), [terms.md](./terms.md) (사람용 용어 해설), [`app/src/main/AGENTS.md`](../../../app/src/main/AGENTS.md) (레이어 DAG 정본)
+> 관련 문서: [../../ARCHITECTURE.md](../../ARCHITECTURE.md) (인덱스), [adapters.md](./adapters.md), [provider-runtime.md](./provider-runtime.md), [standardization.md](./standardization.md), [persistence.md](./persistence.md), [security.md](./security.md), [runtime-ipc.md](./runtime-ipc.md), [terms.md](./terms.md) (사람용 용어 해설), [`app/src/AGENTS.md`](../../../app/src/AGENTS.md) (레이어 DAG 정본)
 > 진실의 기준: **코드와 어긋날 경우 코드 우선** — 발견 시 사용자에게 보고.
 > Decision rationale: [ADR-002](../../decisions/002-feature-slice-boundaries.md) — 왜 feature 수직 슬라이스인가.
 
@@ -33,7 +33,7 @@
 | 빌드 도구 | electron-vite | ^5.0.0 | main + preload sub-config |
 | LLM SDK (claude-code) | @anthropic-ai/claude-agent-sdk | **exact pin** (`package.json` — 모델 세대 추가 시 갱신, 0246·0258) | `query()` 장수명 채널(`pushTurn`) + `complete()` 단발 |
 | LLM SDK (opencode) | @opencode-ai/sdk | 1.18.27 (exact) | 앱 소유 로컬 CLI 서버의 HTTP/SSE 어댑터; Code 모드 지원 ([SDK 해설](../../opencode-sdk-spec.md)) |
-| 입력 검증 | zod | ^4.4.3 | `src/shared/protocol.ts` 스키마 |
+| 입력 검증 | zod | ^4.4.3 | `src/node/shared/protocol.ts` 스키마 |
 | 설정 저장 | electron-store | ^8.2.0 | 단일 객체 스토어 (`orcinus-orca-settings`) |
 | 로컬 DB | **better-sqlite3** | ^12.x | ✅ Phase 3 도입 완료. 동기 API, Electron 호환. 직접 마이그레이션 (`db/migrations/`). WAL + foreign_keys pragma. |
 | HTTP 클라이언트 | (SDK 내부) | — | 별도 채택 없음 |
@@ -50,7 +50,7 @@
 
 ## 3. 프로세스 구조
 
-main 은 **feature 수직 슬라이스 + adapters 한정 ports&adapters + 얇은 infra + app 컴포지션 루트**(handoff 0062)로 구성된다. 하향 의존만 + feature 교차 import 금지를 `eslint-plugin-boundaries` + `import/no-cycle` 로 강제한다. **레이어 DAG·슬라이스 매핑·작업 규칙의 정본은 [`app/src/main/AGENTS.md`](../../../app/src/main/AGENTS.md)** — 아래는 슬라이스 대표 모듈만(드리프트 방지, 사본 아님).
+main 은 **feature 수직 슬라이스 + adapters 한정 ports&adapters + 얇은 infra + app 컴포지션 루트**(handoff 0062)로 구성된다. 하향 의존만 + feature 교차 import 금지를 `eslint-plugin-boundaries` + `import/no-cycle` 로 강제한다. **레이어 DAG·슬라이스 매핑·작업 규칙의 정본은 [`app/src/AGENTS.md`](../../../app/src/AGENTS.md)** — 아래는 슬라이스 대표 모듈만(드리프트 방지, 사본 아님).
 
 ```
 Electron App
@@ -58,7 +58,7 @@ Electron App
 │   ├── index.ts                # 셸 진입 — 두 호스트 기동(app/shell/) → BrowserWindow → 트레이 상주 조립 → will-quit(shutdownHosts)
 │   ├── app/                    # 컴포지션 루트 (전 레이어 의존 허용 — 유일)
 │   │   ├── shell/              # 셸 — 두 호스트 감독(boot·host-supervisor) · 셸 서비스(비밀 봉인·대화상자·알림·외부 열기)
-│   │   ├── data-host/          # 데이터 호스트 조립 — DB·설정·비밀·인증 · 저장 스트림 수신 · 세션 조각 전송
+│   │   ├── data-host/          # 데이터 호스트 조립 — DB·설정·비밀·인증 · 저장 스트림 수신 · 세션 이력 페이지·갱신
 │   │   ├── agent-host/         # 에이전트 호스트 조립 — 어댑터·턴·버스 구독 순서 SSOT · 저장 스트림 송신
 │   │   ├── host-process.ts     # 두 호스트 공용 시작 순서(환경 → 로그 → 멈춤 계측 → 전송 → 조립)
 │   │   ├── tray-residency.ts   # Windows 트레이 상주 — 창 닫기=숨김 판정 · 트레이 메뉴(열기·종료, uiLocale) · 종료 중 통과

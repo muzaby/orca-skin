@@ -1,0 +1,49 @@
+# 위치	분류	사유
+app/src/shared/git-diff-schema.test.ts:44	site	자리 — src/shared → src/node/shared 이동으로 폴더 깊이가 +1 늘어 ../../../../docs/IPC_CONTRACT.md 로 갱신
+app/src/main/features/worktrees/ipc-integration.test.ts:115	site	자리 — 단일 주체 featureRoot 대신 네 주체 src/{main,agent,data,node}/features 합집합을 잡는다
+app/src/main/features/worktrees/ipc-integration.test.ts:123	site	자리 — 네 주체 features 디렉토리 전부를 sourceFiles 로 스캔한다(S4 잠금)
+app/src/main/features/plugins/mail/pop3/native-boundary.test.ts:8	site	자리 — 단일 MAIN_ROOT 대신 네 주체 루트 목록을 잡고 loopback-port(agent)·pop3-*(data) 위치를 맞춘다
+app/src/main/features/plugins/mail/pop3/native-boundary.test.ts:18	site	자리 — nativeOffenders 가 단일 합성 루트와 네 주체 루트 목록을 모두 스캔한다(S3 잠금)
+app/src/main/app/daily-gate.wiring.test.ts:28	site	자리 — src/data/app 이동 뒤 셸 진입점 ../../main/index.ts 를 읽는다
+app/src/main/app/daily-gate.wiring.test.ts:34	site	자리 — src/data/app 이동 뒤 공용 호스트 시작 ../../node/app/host-process.ts 를 읽는다
+app/src/main/app/worktree-root-wiring.test.ts:17	site	자리 — src/main 단일 루트 대신 네 주체 루트 목록을 잡는다(호출부 agent/app/agent-host/bootstrap.ts)
+app/src/main/app/worktree-root-wiring.test.ts:24	site	자리 — 네 주체 루트 합집합을 sourceFiles 로 스캔하고 주체 접두를 뺀 나머지 경로로 대조한다
+app/src/main/app/builtin-resources.test.ts:33	site	자리 — src/node/app 이동 뒤 에이전트 조립 ../../agent/app/agent-host/bootstrap.ts 를 읽는다
+app/src/main/app/host-assemblies.order.test.ts:10	site	자리 — src/node/app 이동 뒤 agent(../../agent/app/…)와 data(../../data/app/…) 조립 파일을 읽는다
+app/src/main/app/host-assemblies.order.test.ts:123	site	자리 — src/node/app 이동 뒤 ../../agent/app/agent-host/bootstrap.ts 를 읽는다
+app/src/main/app/host-assemblies.order.test.ts:130	site	자리 — src/node/app 이동 뒤 ../../data/app/data-host/bootstrap.ts 를 읽는다
+app/src/main/app/host-assemblies.order.test.ts:137	site	자리 — src/node/app 이동 뒤 ../../data/app/data-host/bootstrap.ts 를 읽는다
+app/src/main/app/host-assemblies.order.test.ts:210	site	자리 — src/node/app 이동 뒤 ../../data/app/data-host/bootstrap.ts 를 읽는다
+app/src/main/app/no-stray-auth-subscribe.test.ts:7	site	자리 — src/node 단일 루트 대신 네 주체 루트 목록을 잡는다(대상 파일은 src/data 소재)
+app/src/main/app/no-stray-auth-subscribe.test.ts:70	site	자리 — injectionViolations 가 단일 합성 루트와 네 주체 루트 목록을 모두 스캔한다
+app/src/main/app/no-stray-auth-subscribe.test.ts:89	site	자리 — matchingFiles 가 단일 합성 루트와 네 주체 루트 목록을 모두 스캔한다
+app/src/main/app/no-stray-auth-subscribe.test.ts:118	site	자리 — unwiredSeams 가 단일 합성 루트와 네 주체 루트 목록을 모두 스캔한다
+app/src/main/app/no-stray-auth-subscribe.test.ts:169	site	자리 — 네 주체 루트 전체에서 TRANSFORMED_CONTRIBUTIONS 위반을 스캔한다
+app/src/main/app/deployment/login-free-deployment.test.ts:605	site	자리 — src/node/app/deployment 이동 뒤 ../../../data/app/data-host/bootstrap.ts 를 읽는다
+app/src/main/app/deployment/opencode-connection-deployment.test.ts:398	site	자리 — src/node/app/deployment 이동 뒤 ../../../agent/app/agent-host/bootstrap.ts 를 읽는다
+app/src/main/app/deployment/opencode-connection-deployment.test.ts:400	site	자리 — src/node/app/deployment 이동 뒤 ../../../data/app/data-host/bootstrap.ts 를 읽는다
+app/src/main/app/deployment/deployment-wiring.test.ts:678	site	자리 — src/node/app/deployment 이동 뒤 ../../../agent/app/chat-turn/resolve-turn.ts 를 읽는다
+app/src/main/infra/net/no-node-fetch.test.ts:16	site	자리 — src/node 단일 루트 대신 네 주체 루트 목록을 잡는다
+app/src/main/infra/net/no-node-fetch.test.ts:27	site	자리 — 네 주체 루트 전체에서 전역 fetch 호출을 스캔한다(S1 잠금)
+app/src/main/infra/browser-window-devtools.test.ts:17	site	자리 — src/main 단일 루트 대신 네 주체 루트 목록을 잡는다
+app/src/main/infra/browser-window-devtools.test.ts:49	site	자리 — 네 주체 루트 전체에서 창 생성자 호출을 스캔한다(S2 잠금)
+app/src/main/error-report.registry.test.ts:175	site	자리 — src/main 단일 루트 대신 네 주체 루트에서 대상 파일을 찾는다
+app/src/main/error-report.registry.test.ts:213	site	자리 — 네 주체 루트의 productionFiles 합집합을 스캔한다
+app/src/shared/ipc-documentation.test.ts:6	excluded	제외 — 파일이 src/shared 에 그대로 남고 대상 ../../../docs/ 깊이 불변
+app/src/main/features/auth/no-cookie-token.test.ts:22	excluded	제외 — features/auth 프로덕션 전량이 src/data/features/auth 로 함께 이동해 __dirname 스캔 범위 동일
+app/src/main/features/auth/no-cookie-token.test.ts:31	excluded	제외 — 인자로 받은 root 를 그대로 scanOffenders 에 넘기는 내부 헬퍼
+app/src/main/features/auth/login-free-connection.test.ts:269	excluded	제외 — 시험과 ./login-free-connection.ts 둘 다 src/data/features/auth 로 함께 이동
+app/src/main/features/history/history-seed.db.test.ts:13	excluded	제외 — 시험과 ../../infra/db/migrations 둘 다 src/data 로 함께 이동
+app/src/main/app/daily-gate.wiring.test.ts:5	excluded	제외 — 시험과 ./data-host/bootstrap.ts 둘 다 src/data/app 으로 함께 이동
+app/src/main/app/managed-mcp-document-contract.test.ts:11	excluded	제외 — src/main/app → src/node/app 깊이 동일해 ../../../../docs/… 불변(:46 은 기존 census 목록)
+app/src/main/app/managed-mcp-document-contract.test.ts:19	excluded	제외 — src/main/app → src/node/app 깊이 동일해 ../../(=app/src) 불변
+app/src/main/app/handlers/git.test.ts:31	excluded	제외 — src/main/app/handlers → src/agent/app/handlers 깊이 동일해 ../../../../../docs/… 불변
+app/src/main/app/handlers/git.test.ts:32	excluded	제외 — 시험과 ./git.ts 둘 다 src/agent/app/handlers 로 함께 이동
+app/src/main/app/channel-registration.test.ts:12	excluded	제외 — resolve(__dirname, '../..') 는 app/src 로 불변(:15-16 은 기존 census 목록)
+app/src/main/infra/test-environment.hostile.test.ts:17	excluded	제외 — src/main/infra → src/node/infra 깊이 동일해 APP 루트 불변(:20-28 은 기존 census 목록)
+app/src/main/infra/external-navigation.wiring.test.ts:10	excluded	제외 — 시험과 ../index.ts 둘 다 src/main 에 잔류
+app/src/main/infra/db/artifact-formats-migration.test.ts:16	excluded	제외 — 시험과 ./migrations/*.sql 둘 다 src/data/infra/db 로 함께 이동
+app/src/main/infra/net/pop3-tls.test.ts:10	excluded	제외 — 시험과 fixtures/pop3-test-cert.pem 둘 다 src/data/infra/net 으로 함께 이동
+app/src/main/infra/net/pop3-tls.test.ts:11	excluded	제외 — 시험과 fixtures/pop3-test-key.pem 둘 다 src/data/infra/net 으로 함께 이동
+app/src/main/adapters/claude/adapter.edit-preview-wiring.test.ts:14	excluded	제외 — 시험과 adapter.ts 둘 다 src/agent/adapters/claude 로 함께 이동
+app/src/main/adapters/common/diff-requirements.test.ts:69	excluded	제외 — 상대 경로 인자를 받는 실행부(:9 의 문자열은 기존 census 목록)

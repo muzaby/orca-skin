@@ -16,6 +16,7 @@
 | 채널 계약 · 용어 | `IPC_CONTRACT.md` · `GLOSSARY.md` | SSOT — 다른 문서는 인용만 |
 | 전략 논거 · 외부 사례 연구 | `etc/` | evidence — 현재 규칙 아님 |
 | 외부 공식 문서 원문 | `spec/<vendor>/` | **편집 금지**, 통째로 덮어쓰기만 |
+| 진행 중 handoff 산출(plan·verify·보호 시험·`gate.json`·게이트 결과) | `handoff/<NNNN-slug>/` | 규칙은 [`handoff/AGENTS.md`](handoff/AGENTS.md). `evidence/gate/`는 `gate.mjs` 생성물 — 사람이 편집하지 않는다 |
 | 완료된 페이즈·핸드오프 이력 | `archive/` | 과거 사실 — 현재 규칙 아님 |
 | 코드를 세어 만든 수치 | `generated/` | **생성물** — 사람이 편집하지 않는다 |
 

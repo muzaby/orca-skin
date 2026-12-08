@@ -65,8 +65,7 @@ it('dt4 remote pair returns the row window without parsing the whole source on t
       widthColumns: 3,
       textChars: 300000
     },
-    rows: [],
-    charsBefore: 0
+    rows: []
   })
   await settle()
   expect(fake.requests.at(-1)).toMatchObject({ kind: 'diffView', start: 0, end: 4 })
@@ -129,8 +128,7 @@ it('dt3 OpenCode 50000-row patch uses one vertically bounded scroll owner', asyn
       widthColumns: 5,
       textChars: 250000
     },
-    rows: [],
-    charsBefore: 0
+    rows: []
   })
   await settle()
   const body = dom.query('[data-virtual-diff]')!

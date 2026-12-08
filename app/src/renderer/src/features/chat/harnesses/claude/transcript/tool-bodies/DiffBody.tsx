@@ -21,7 +21,7 @@ import type { ToolCall } from '../../../../reducer/chatReducer'
 // 셋 다 없는 경우(`Write`·`MultiEdit`·구버전·오류 결과)는 입력 쌍 폴백이다(D-009·D-010).
 
 // 줄 묶음 하나의 원천 — 구조화 패치는 이미 줄이고, 입력 쌍은 줄 계산이 필요하다. 쌍의 계산은
-// `useDiffLines` 가 상한에 따라 UI 스레드 또는 계산 워커에서 한다(0324 D-014).
+// 상한에 따라 `diffLinesWithinCap`(UI 스레드) 또는 문서 등록 기반 계산 워커가 맡는다(0324·0327).
 type DiffBlock =
   | { raw: ReturnType<typeof fileEditPatchLines> }
   | { lines: DiffLine[] }

@@ -1,0 +1,43 @@
+// verify 3 ⑥ 탐침 — 구현자 퍼징과 다른 조각(컨테이너 표지·리터럴 NBSP·다른 공백 엔티티·펜스·HTML·NUL·줄 구분자).
+// 단언은 같은 한 방향: 숨김 판정 ⇒ production 파서 출력에 보이는 글자 없음.
+import { expect, it } from 'vitest'
+import { parseMarkdown } from '../compute/worker/markdown'
+import { hasVisibleChar, hasVisibleText } from './visibleText'
+
+function renderedText(source: string): string {
+  const parts: string[] = []
+  const visit = (node: { type: string; value?: string; children?: unknown[] }): void => {
+    if (node.type === 'text' && node.value) parts.push(node.value)
+    for (const child of node.children ?? []) visit(child as typeof node)
+  }
+  visit(parseMarkdown(source).hast)
+  return parts.join('')
+}
+const ATOMS = [
+  ' ', '&#32;', '&#160;', '&#xA0;', '&#x00a0;', '&NonBreakingSpace;', '&nbsp', '&NBSP;', '&ZeroWidthSpace;',
+  '> ', '>', '- ', '* ', '+ ', '1. ', '1) ', '# ', '#', '```', '~~~', '<!-- -->', '<br>', '\u0000', ' ',
+  '　', '\t', '    ', '   ', ' ', '\n', '\n', '\r', '\r\n', '[a]: x', '[a]: <x>', '[A]: x', ' "t"', '&nbsp;',
+  '&zwj;', '​', '﻿', '|', '---', '===', '\\', '`', '[a]', 'x', '&#8203;', '&#x200b;', '&#0160;', '&lrm;'
+]
+const SEED = 0x7a11
+const INPUTS = 200_000
+it('verify-3 probe: hidden text renders nothing (second alphabet)', () => {
+  let state = SEED
+  const next = (n: number): number => {
+    state = (state + 0x6d2b79f5) | 0
+    let t = Math.imul(state ^ (state >>> 15), 1 | state)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) % n
+  }
+  const mismatches: string[] = []
+  let hidden = 0
+  for (let i = 0; i < INPUTS; i++) {
+    let text = ''
+    for (let k = 1 + next(8); k > 0; k--) text += ATOMS[next(ATOMS.length)]
+    if (hasVisibleText(text)) continue
+    hidden++
+    if (hasVisibleChar(renderedText(text)) && mismatches.length < 20) mismatches.push(JSON.stringify(text) + ' => ' + JSON.stringify(renderedText(text)))
+  }
+  console.log('hidden', hidden)
+  expect(mismatches).toEqual([])
+})

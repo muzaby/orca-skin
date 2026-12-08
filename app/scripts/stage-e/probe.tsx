@@ -29,18 +29,31 @@ const connected = new Promise<void>((resolve) => {
   }
   window.addEventListener('message', receive)
 })
-const session = createSessionLoadClient({
-  invoke: data.invoke,
-  send: data.send,
-  subscribe: data.on,
-  channels: {
-    load: CHANNELS.sessionLoad,
-    page: isBaseline ? undefined : CHANNELS.sessionHistoryPage,
-    refresh: CHANNELS.sessionRefresh,
-    chunk: CHANNELS.sessionLoadChunk,
-    cancel: CHANNELS.sessionLoadCancel
-  }
-})
+const BASELINE_LOAD = 'oo:session:load'
+const BASELINE_CHUNK = 'oo:session:load-chunk'
+const session = createSessionLoadClient(
+  isBaseline
+    ? ({
+        invoke: data.invoke,
+        send: data.send,
+        subscribe: data.on,
+        channels: {
+          load: BASELINE_LOAD,
+          refresh: CHANNELS.sessionRefresh,
+          chunk: BASELINE_CHUNK,
+          cancel: CHANNELS.sessionLoadCancel
+        }
+      } as never)
+    : {
+        invoke: data.invoke,
+        send: data.send,
+        channels: {
+          page: CHANNELS.sessionHistoryPage,
+          refresh: CHANNELS.sessionRefresh,
+          cancel: CHANNELS.sessionLoadCancel
+        }
+      }
+)
 Object.assign(window, {
   oo: {
     session: isBaseline ? session : { ...session, load: session.loadLatest },

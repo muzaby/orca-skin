@@ -19,7 +19,7 @@
 
 ### 1.2 electron-store 키 카탈로그
 
-`app/src/main/infra/settings-store.ts` + `src/shared/protocol.ts` 의 `SettingsSchema` (zod 가 SSOT):
+`app/src/data/infra/settings-store.ts` + `src/node/shared/protocol.ts` 의 `SettingsSchema` (zod 가 SSOT):
 
 | 키 | 타입 | 기본값 | 용도 |
 |---|---|---|---|
@@ -95,7 +95,7 @@
 | `0036_message_key.sql` | `messages.message_key`를 추가한다. 번호가 있는 행은 세션 안에서 유일하며 기존 행은 NULL을 유지한다. |
 
 **마이그레이션 규칙**:
-- `src/main/infra/db/migrations/NNNN_<name>.sql` (NNNN = 0으로 패딩된 일련번호)
+- `src/data/infra/db/migrations/NNNN_<name>.sql` (NNNN = 0으로 패딩된 일련번호)
 - 한 번 머지된 마이그레이션은 절대 수정하지 않는다 (스키마 변경은 새 마이그레이션으로) — `app/scripts/check-migrations-appendonly.mjs` 가 CI·release 게이트에서 **기계 강제** (0087)
 - 앱 시작 시 `infra/db/migrate.ts` 가 자동 실행. `_migrations` 메타 테이블로 실행 이력 추적.
 

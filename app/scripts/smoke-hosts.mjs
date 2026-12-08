@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url'
 import { MessageChannel, Worker } from 'node:worker_threads'
 import { scaleMs } from './test-time.mjs'
 
-// `src/main/app/host-runtime.ts` 의 `HOST_ENVIRONMENT_ARG` 와 같아야 한다(테스트가 대조한다).
+// `src/node/app/host-runtime.ts` 의 `HOST_ENVIRONMENT_ARG` 와 같아야 한다(테스트가 대조한다).
 export const HOST_ENVIRONMENT_ARG = '--oo-host-environment='
 const WORKER = fileURLToPath(new URL('./smoke-host-worker.mjs', import.meta.url))
 const BASE_TIMEOUT_MS = 60_000
