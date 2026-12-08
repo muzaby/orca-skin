@@ -177,7 +177,7 @@
       "id": "VP-08",
       "level": "UT",
       "tests": [
-        "src/agent/adapters/claude/adapter.attachments.test.ts",
+        "src/agent/app/chat-turn/attachments.test.ts",
         "src/agent/adapters/claude/workspace-guard.native-paths.test.ts",
         "src/agent/adapters/opencode/v1/adapter.test.ts",
         "src/agent/adapters/opencode/v1/catalog.settings.test.ts",
@@ -189,12 +189,12 @@
         "src/agent/app/harnesses/registry.preferences.test.ts",
         "src/agent/app/work-profile.runtime.test.ts",
         "src/agent/features/harnesses/claude/model-policy.settings.test.ts",
-        "src/agent/infra/git/git-execution.test.ts",
+        "src/agent/app/git-execution.test.ts",
         "src/data/app/daily-gate.wiring.test.ts",
         "src/data/app/handlers/settings.misc-split.test.ts",
-        "src/data/features/extensions/common/skills/scan.native-paths.test.ts",
+        "src/data/app/skill-catalog.native-paths.test.ts",
         "src/data/features/harnesses/common/runtime-config.settings.test.ts",
-        "src/data/features/history/paged-recovery.integration.test.ts",
+        "src/data/app/paged-recovery.integration.test.ts",
         "src/main/index.daily-gate.test.ts",
         "src/main/infra/browser-session.net-request.test.ts",
         "src/node/adapters/claude/native-paths.test.ts",
@@ -203,7 +203,7 @@
         "src/node/app/builtin-resources.test.ts",
         "src/node/features/harnesses/common/settings.test.ts"
       ],
-      "command": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.attachments.test.ts src/agent/adapters/claude/workspace-guard.native-paths.test.ts src/agent/adapters/opencode/v1/adapter.test.ts src/agent/adapters/opencode/v1/catalog.settings.test.ts src/agent/adapters/opencode/v1/native-resources.plugin-installation.test.ts src/agent/adapters/opencode/v1/project-settings.discovery-cache.test.ts src/agent/app/agent-host/bootstrap.builtin-resources.test.ts src/agent/app/handlers/extension-catalog.test.ts src/agent/app/handlers/misc.split.test.ts src/agent/app/harnesses/registry.preferences.test.ts src/agent/app/work-profile.runtime.test.ts src/agent/features/harnesses/claude/model-policy.settings.test.ts src/agent/infra/git/git-execution.test.ts src/data/app/daily-gate.wiring.test.ts src/data/app/handlers/settings.misc-split.test.ts src/data/features/extensions/common/skills/scan.native-paths.test.ts src/data/features/harnesses/common/runtime-config.settings.test.ts src/data/features/history/paged-recovery.integration.test.ts src/main/index.daily-gate.test.ts src/main/infra/browser-session.net-request.test.ts src/node/adapters/claude/native-paths.test.ts src/node/adapters/opencode/v1/discovery-cache.test.ts src/node/adapters/opencode/v1/settings.test.ts src/node/app/builtin-resources.test.ts src/node/features/harnesses/common/settings.test.ts",
+      "command": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/agent/app/chat-turn/attachments.test.ts src/agent/adapters/claude/workspace-guard.native-paths.test.ts src/agent/adapters/opencode/v1/adapter.test.ts src/agent/adapters/opencode/v1/catalog.settings.test.ts src/agent/adapters/opencode/v1/native-resources.plugin-installation.test.ts src/agent/adapters/opencode/v1/project-settings.discovery-cache.test.ts src/agent/app/agent-host/bootstrap.builtin-resources.test.ts src/agent/app/handlers/extension-catalog.test.ts src/agent/app/handlers/misc.split.test.ts src/agent/app/harnesses/registry.preferences.test.ts src/agent/app/work-profile.runtime.test.ts src/agent/features/harnesses/claude/model-policy.settings.test.ts src/agent/app/git-execution.test.ts src/data/app/daily-gate.wiring.test.ts src/data/app/handlers/settings.misc-split.test.ts src/data/app/skill-catalog.native-paths.test.ts src/data/features/harnesses/common/runtime-config.settings.test.ts src/data/app/paged-recovery.integration.test.ts src/main/index.daily-gate.test.ts src/main/infra/browser-session.net-request.test.ts src/node/adapters/claude/native-paths.test.ts src/node/adapters/opencode/v1/discovery-cache.test.ts src/node/adapters/opencode/v1/settings.test.ts src/node/app/builtin-resources.test.ts src/node/features/harnesses/common/settings.test.ts",
       "task": "T4"
     },
     {
@@ -302,8 +302,8 @@
     {
       "id": "C3",
       "file": "scripts/vitest-setup.mjs",
-      "lines": "1-57",
-      "cite": "AC2 — 모든 vitest 프로젝트의 setup이 실행 중 읽기 가드를 설치한다. 위반은 지금 시험(expect.getState().testPath, 수집 중이면 워커 파일)에 귀속하고 afterEach·afterAll에서 배출해 삼킨 위반·훅·최상위 읽기도 red로 만든다",
+      "lines": "1-79",
+      "cite": "AC2 — 모든 vitest 프로젝트의 setup이 실행 중 읽기 가드를 설치한다. 위반은 지금 시험 파일(expect.getState().testPath 하나 — vitest 4.1.10에서 워커가 맡은 파일)에 귀속하고 afterEach·afterAll에서 배출해 삼킨 위반·훅·최상위 읽기도 red로 만든다(ΔV1 — 배선은 등록 변이 M11~M15가 잰다)",
       "oracleCommand": "node --test --test-timeout=240000 scripts/test-boundary-runtime.test.mjs",
       "task": "T2"
     },
@@ -406,6 +406,51 @@
       "oracleCommand": "node scripts/ensure-sqlite-abi.mjs node && node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/store/backgroundStore.contract.test.ts",
       "reason": "창 소비(background-events) — background.task 이벤트를 무시하면 백그라운드 저장소 계약 시험이 red다(AC6)",
       "task": "T5"
+    },
+    {
+      "id": "M11",
+      "file": "scripts/vitest-setup.mjs",
+      "old": "afterEach(drainSourceReads)",
+      "new": "",
+      "oracleCommand": "node --test --test-timeout=240000 scripts/test-boundary-runtime.test.mjs",
+      "reason": "C3 배선(AC2) — 시험마다 배출하지 않으면 본문의 교차 읽기·삼킨 위반이 그 시험을 red로 만들지 못해 ST-01이 red다(verify 1 D2)",
+      "task": "T2"
+    },
+    {
+      "id": "M12",
+      "file": "scripts/vitest-setup.mjs",
+      "old": "afterAll(drainSourceReads)",
+      "new": "",
+      "oracleCommand": "node --test --test-timeout=240000 scripts/test-boundary-runtime.test.mjs",
+      "reason": "C3 배선(AC2) — 파일 끝 배출이 없으면 afterAll·마지막 시험 뒤 읽기가 파일을 red로 만들지 못해 ST-01이 red다(verify 1 D2)",
+      "task": "T2"
+    },
+    {
+      "id": "M13",
+      "file": "scripts/vitest-setup.mjs",
+      "old": "if (error) throw error",
+      "new": "if (false) throw error",
+      "oracleCommand": "node --test --test-timeout=240000 scripts/test-boundary-runtime.test.mjs",
+      "reason": "C3 배선(AC2) — 배출이 오류를 던지지 않으면 위반이 기록만 되고 시험이 통과해 ST-01이 red다(verify 1 D2)",
+      "task": "T2"
+    },
+    {
+      "id": "M14",
+      "file": "scripts/vitest-setup.mjs",
+      "old": "judge: judgeSourceRead,",
+      "new": "judge: () => null,",
+      "oracleCommand": "node --test --test-timeout=240000 scripts/test-boundary-runtime.test.mjs",
+      "reason": "C3 배선(AC2·D-009) — 설치가 방향표 판정(judgeSourceRead)을 쓰지 않으면 교차 읽기를 막지 못해 ST-01이 red다(verify 1 D2)",
+      "task": "T2"
+    },
+    {
+      "id": "M15",
+      "file": "scripts/vitest-setup.mjs",
+      "old": "testFile: () => expect.getState().testPath",
+      "new": "testFile: () => undefined",
+      "oracleCommand": "node --test --test-timeout=240000 scripts/test-boundary-runtime.test.mjs",
+      "reason": "C3 귀속(AC2) — 귀속이 끊기면 판정하지 않아 교차 읽기가 통과해 ST-01이 red다. 귀속은 단일 원천(testPath)이어야 이 변이가 귀속을 끊는다 — 같은 값을 주는 워커 파일 대체를 덧붙이면 생존한다(verify 1 D2 · ΔV1)",
+      "task": "T2"
     }
   ],
   "equivalents": [],
