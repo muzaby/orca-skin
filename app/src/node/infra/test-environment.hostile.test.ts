@@ -22,7 +22,7 @@ const REPRESENTATIVES = [
   'src/agent/app/handlers/engine.import.test.ts', // CLAUDE_CONFIG_DIR
   'src/node/adapters/opencode/v1/discovery-cache.test.ts', // OPENCODE_CONFIG_DIR
   'src/agent/app/chat-turn/opencode-runtime.test.ts', // 전역 opencode mcp(disabled)
-  'src/node/app/managed-mcp-lifecycle.test.ts', // OPENCODE_CONFIG
+  'src/agent/adapters/opencode/v1/managed-mcp.lifecycle.test.ts', // OPENCODE_CONFIG
   'src/node/adapters/opencode/v1/configured-resources.test.ts', // OPENCODE_DISABLE_PROJECT_CONFIG
   'src/agent/infra/git/hermetic-config.test.ts', // ~/.gitconfig · GIT_CONFIG_SYSTEM · GIT_CONFIG_COUNT 서명 강제
   'src/data/features/plugins/confluence/connector.test.ts' // 실제 홈 쓰기

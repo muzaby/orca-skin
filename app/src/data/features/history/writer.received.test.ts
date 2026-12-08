@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { DbQueries } from '../../infra/db/queries'
 import type { LoadedPartRow } from '../../../node/infra/db/types'
 import type { ReceivedMessageOrigin } from '../../../shared/session-schedules'
-import { withReceivedInputFormat } from '../../../agent/shared/received-input'
+import { RECEIVED_INPUT_SAMPLE } from '../../../node/shared/contract-received-input.testfixture'
 
 import { HistoryWriter } from './writer'
 import { loadSession } from './reader'
@@ -41,21 +41,11 @@ describe('received input format history', () => {
         usage: { getLatestTurnUsage: () => undefined, sumSessionCostUsd: () => 0 }
       } as unknown as DbQueries
       const writer = new HistoryWriter(db, () => false)
-      const input: { text: string; origin?: ReceivedMessageOrigin }[] = [
-        {
-          text: '\n<system-reminder>  계속  </system-reminder>\n',
-          origin: withReceivedInputFormat('<system-reminder>  계속  </system-reminder>', {
-            kind: 'automatic'
-          })
-        },
-        {
-          text: '<task id="t">done</task>',
-          origin: withReceivedInputFormat('<task id="t">done</task>', { kind: 'task', label: 't' })
-        },
-        { text: 'Continue.', origin: { kind: 'automatic', format: 'plain' } },
-        { text: '<task>legacy</task>', origin: { kind: 'task' } },
-        { text: '<system-reminder>user-authored example</system-reminder>' }
-      ]
+      // 에이전트가 형식 표지를 붙여 보내는 입력 — 계약 표본이다(분류는 `received-input.contract.test.ts`).
+      const input = structuredClone(RECEIVED_INPUT_SAMPLE.inputs).map((item) => ({
+        text: item.text,
+        ...(item.origin ? { origin: item.origin as ReceivedMessageOrigin } : {})
+      })) as { text: string; origin?: ReceivedMessageOrigin }[]
       const original = structuredClone(input)
       for (const [index, item] of input.entries()) {
         writer.persistUserMessage('s', item.text, 100 + index, undefined, undefined, item.origin)
