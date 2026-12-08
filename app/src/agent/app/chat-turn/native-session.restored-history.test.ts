@@ -1,4 +1,3 @@
-import Database from 'better-sqlite3'
 import { rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { expect, it, vi } from 'vitest'
@@ -8,56 +7,37 @@ import {
   historyEntry,
   nativeHistoryFixture
 } from '../../adapters/claude/native-history.testfixture'
-import { HistoryIndex } from '../../../data/features/history/turn-index'
-import { readHistoryPage } from '../../../data/features/history/history-page'
 import type { AgentContext } from '../context'
+import { fakeDataPort, fakeNativeHistoryData } from '../context.testfixture'
 import { createNativeHistoryReader } from '../native-history'
-import { loadSession } from '../../../data/features/history/reader'
-import { refreshNativeHistory } from '../../../data/features/history/native-sync'
-import { applyMigrations } from '../../../data/infra/db/migrate'
-import { DbQueries } from '../../../data/infra/db/queries'
-import { directDataPort } from '../../../data/app/data-host/data-port.testfixture'
 import { prepareNativeSession } from './native-session'
 
 const settings = vi.hoisted(() => ({ env: {} as Record<string, string> }))
 vi.mock('./resolve-turn', () => ({ resolveTurnProvider: async () => ({ prepared: settings }) }))
 
+// 보관 대화·검색·쪽 읽기는 데이터 호스트 몫이다(`native-sync.restored-history.db.test.ts`). 여기서는 실제 Claude
+// 원본 파일을 읽는 에이전트가 사라진 원본 → 대체 파일 → 옛 UUID 복귀를 어떻게 따라가는지만 본다.
 it('keeps the archive searchable and follows only the replacement Claude file after the old UUID returns', async () => {
   const fixture = await nativeHistoryFixture()
-  const sqlite = new Database(':memory:')
   try {
-    sqlite.pragma('foreign_keys = ON')
-    applyMigrations(sqlite)
-    const db = new DbQueries(sqlite)
-    db.insertSession({
-      id,
-      backend: 'claude',
-      createdAt: 1,
-      title: null,
-      projectId: null,
-      cwd: fixture.cwd
-    })
+    const peer = fakeNativeHistoryData(id, { backend: 'claude', cwd: fixture.cwd })
+    peer.appendArchive('archiveterm')
+    peer.appendArchive('answer', 'assistant')
+    const data = fakeDataPort(peer.answers)
     const adapter = new ClaudeAdapter()
     const request = { sessionId: id, cwd: fixture.cwd, env: { CLAUDE_CONFIG_DIR: fixture.config } }
     settings.env = request.env
-    const data = directDataPort(db, { getCwd: () => fixture.cwd })
     const read = createNativeHistoryReader({
       data,
       registry: { get: () => adapter }
     } as unknown as AgentContext)
-    const sync = (): ReturnType<typeof refreshNativeHistory> =>
-      refreshNativeHistory(id, {
-        db,
-        isBusy: () => false,
-        read: () => read(id)
-      })
     const uuid = '8ab5ea0b-7ad2-424a-875c-e218a9e4d419'
     const before = historyEntry(uuid, null, 'user', 'archiveterm')
     const answer = historyEntry('e914fc58-b3be-4c9c-96e6-7cf5ebd0cb70', uuid, 'assistant', [
       { type: 'text', text: 'answer' }
     ])
     await fixture.write([before, answer])
-    expect((await sync()).status).toBe('ready')
+    expect((await read(id)).status).toBe('ready')
     await rename(fixture.file, fixture.file + '.saved')
     expect((await adapter.readHistory(request)).status).toBe('missing')
     const recovered = await prepareNativeSession(adapter, request, data)
@@ -84,55 +64,25 @@ it('keeps the archive searchable and follows only the replacement Claude file af
     )
     await rename(fixture.file + '.saved', fixture.file)
     await fixture.write([historyEntry(uuid, null, 'user', 'returnedterm'), answer])
-    expect((await sync()).status).toBe('ready')
+    // 옛 UUID 가 돌아와도 대체 파일만 따르고, 복구 접두는 가려서 현재 입력만 돌려준다.
+    const reloaded = await read(id)
+    expect(reloaded).toMatchObject({
+      status: 'ready',
+      snapshot: {
+        sessionId: id,
+        messages: [
+          { id: prompt, parts: [{ type: 'text', text: 'currentterm' }] },
+          { id: reply, parts: [{ type: 'text', text: 'replacement answer' }] }
+        ]
+      }
+    })
+    expect(JSON.stringify(reloaded)).not.toContain('returnedterm')
     expect(await prepareNativeSession(adapter, request, data)).toEqual({
       ok: true,
       value: { nativeSessionId: nativeId }
     })
-    const full = loadSession(db, id, () => fixture.cwd)!
-    expect(full.id).toBe(id)
-    expect(full.messages.map((m) => m.id)).toEqual(
-      [uuid, answer.uuid, prompt, reply].map((key) => 'n:' + key)
-    )
-    expect(db.searchMessages('returnedterm')).toEqual([])
-    const index = new HistoryIndex(db)
-    const published = await index.prepare(id)
-    expect(published?.generation).toBeTruthy()
-    for (const [term, source, key] of [
-      ['archiveterm', 'archive', uuid],
-      ['currentterm', 'native', prompt]
-    ]) {
-      const hits = db.searchMessages(term)
-      expect(hits).toHaveLength(1)
-      expect(hits[0].locator).toMatchObject({ source, session: id })
-      const page = readHistoryPage(
-        { db, getCwd: () => fixture.cwd },
-        {
-          sessionId: id,
-          requestId: 1,
-          openGeneration: 2,
-          kind: 'target',
-          locator: hits[0].locator!
-        },
-        published!.generation
-      )
-      expect(page).toMatchObject({
-        status: 'ok',
-        targetMessage: 'n:' + key,
-        session: {
-          id,
-          messages: expect.arrayContaining([
-            {
-              ...full.messages.find((m) => m.id === 'n:' + key),
-              parts: [{ type: 'text', text: term }]
-            }
-          ])
-        }
-      })
-    }
-    index.stop()
+    expect(peer.state.recovery?.accepted).toBe(1)
   } finally {
-    sqlite.close()
     await rm(fixture.root, { recursive: true, force: true })
   }
 })

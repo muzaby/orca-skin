@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createHarnessRuntimeConfigService } from '../../../data/features/harnesses/common/runtime-config'
-import { createRuntimeModelCatalog } from '../../../data/features/harnesses/common/runtime-catalog'
 import { resolveTurnProvider } from './resolve-turn'
 import type { AgentKind } from '../../../shared/agent-kind'
 import type { AdapterSpawnEnvPatch } from '../../adapters/common/harness-config'
 import { passthroughRuntimeConfig } from '../../../node/app/runtime-config.testfixture'
+import { RUNTIME_CATALOG_SAMPLE as SAMPLE } from '../../../node/shared/contract-runtime-catalog.testfixture'
+import { openCodeCatalog } from '../../adapters/opencode/v1/catalog'
+import { withFakeData } from '../context.testfixture'
 
 vi.mock('../../../node/infra/ipc/send', () => ({ sendChatEvent: vi.fn() }))
 vi.mock('../../../node/infra/log', () => ({
@@ -12,11 +13,37 @@ vi.mock('../../../node/infra/log', () => ({
 }))
 vi.mock('../../../node/infra/config/oo-config', () => ({ appEnv: () => ({}) }))
 
-const contribution = {
-  authId: 'gate',
-  key: 'claude-corp',
-  harnessId: 'claude',
-  modelProviderId: 'corp'
+const contribution = SAMPLE.claude.contribution
+
+// 데이터 호스트가 표본대로 답하는 하네스 서비스 — 합치기·캐시·세대는 데이터 시험이 본다(runtime-catalog.contract).
+// `rows` 로 그 호스트가 이번 병합에서 내놓는 런타임 행을 정한다(무효화 직후엔 비어 있다).
+function dataHost(
+  sample: (typeof SAMPLE)['claude' | 'opencode'],
+  rows: unknown[] = [sample.environment]
+): {
+  runtimeModelCatalog: {
+    merge: () => unknown[]
+    isReadOnly: (key: string) => boolean
+    invalidate: () => Promise<void>
+  }
+  harnessRuntime: {
+    resolve: ReturnType<typeof vi.fn>
+    cached: ReturnType<typeof vi.fn>
+    invalidate: () => void
+  }
+} {
+  return {
+    runtimeModelCatalog: {
+      merge: () => structuredClone(rows),
+      isReadOnly: (key) => key === sample.contribution.key,
+      invalidate: async () => {}
+    },
+    harnessRuntime: {
+      resolve: vi.fn(async () => structuredClone(sample.config)),
+      cached: vi.fn(() => structuredClone(sample.config)),
+      invalidate: () => {}
+    }
+  }
 }
 
 function adapter(
@@ -29,7 +56,7 @@ describe('turn setup with the runtime model catalog', () => {
   it('passes the prepared native environment to catalog and execution unchanged', async () => {
     const catalog = vi.fn(async (entry) => ({ ...entry, models: [] }))
     const resolved = await resolveTurnProvider(
-      withDataPort({
+      withFakeData({
         ...passthroughRuntimeConfig(),
         harnessSettings: {
           list: () => [
@@ -66,102 +93,40 @@ describe('turn setup with the runtime model catalog', () => {
   })
 
   it('uses the Gate-warmed cache without another augmenter fetch', async () => {
-    let now = 0
-    const fetchContribution = vi.fn(async () => ({
-      runtimeEnv: { ANTHROPIC_DEFAULT_HAIKU_MODEL: 'claude-haiku-5-5' },
-      availableModels: ['haiku'],
-      validUntil: 60_000
-    }))
-    const runtime = createHarnessRuntimeConfigService({
-      settings: { resolve: async () => undefined },
-      augmenters: { [contribution.key]: { resolve: fetchContribution } },
-      clock: () => now
-    })
-    const catalog = createRuntimeModelCatalog({
-      parseModels: parseHarnessRuntimeModels,
-      contributions: [contribution],
-      snapshotOf: () =>
-        ({ authId: 'gate', status: 'valid', verified: true, credentialRevision: 1 }) as never,
-      runtime
-    })
-    await catalog.reconcile('gate', {
-      authId: 'gate',
-      status: 'valid',
-      verified: true,
-      credentialRevision: 1
-    })
-
-    const resolved = await resolveTurnProvider(
-      withDataPort({
+    const host = dataHost(SAMPLE.claude)
+    const target = {
+      adapter: adapter(),
+      agentKind: 'code' as const,
+      sessionId: null,
+      providerKey: contribution.key,
+      modelFamily: 'haiku'
+    }
+    const ctx = (): never =>
+      withFakeData({
         ...passthroughRuntimeConfig(),
         harnessSettings: { list: () => [] },
-        runtimeModelCatalog: catalog,
-        harnessRuntime: runtime,
+        ...host,
         db: { getSessionById: () => undefined },
         mcp: { resolver: () => () => undefined }
-      }) as never,
-      {
-        adapter: adapter(),
-        agentKind: 'code',
-        sessionId: null,
-        providerKey: contribution.key,
-        modelFamily: 'haiku'
-      }
-    )
+      }) as never
 
-    expect(resolved).toMatchObject({
+    expect(await resolveTurnProvider(ctx(), target)).toMatchObject({
       providerKey: contribution.key,
       model: 'haiku',
       permissionModel: 'claude-haiku-5-5'
     })
-    expect(fetchContribution).toHaveBeenCalledTimes(1)
-
-    now = 120_000
-    await resolveTurnProvider(
-      withDataPort({
-        ...passthroughRuntimeConfig(),
-        harnessSettings: { list: () => [] },
-        runtimeModelCatalog: catalog,
-        harnessRuntime: runtime,
-        db: { getSessionById: () => undefined },
-        mcp: { resolver: () => () => undefined }
-      }) as never,
-      {
-        adapter: adapter(),
-        agentKind: 'code',
-        sessionId: null,
-        providerKey: contribution.key,
-        modelFamily: 'haiku'
-      }
-    )
-    expect(fetchContribution).toHaveBeenCalledTimes(1)
+    // 런타임 관리 key 는 Gate 인증 때 받은 캐시만 읽는다 — 에이전트는 그 key 로 묻고 따로 가져오지 않는다.
+    expect(host.harnessRuntime.cached).toHaveBeenCalledTimes(1)
+    expect(host.harnessRuntime.cached).toHaveBeenCalledWith(contribution.key)
+    expect(host.harnessRuntime.resolve).not.toHaveBeenCalled()
+    expect(await resolveTurnProvider(ctx(), target)).toMatchObject({ model: 'haiku' })
+    expect(host.harnessRuntime.resolve).not.toHaveBeenCalled()
   })
 
   it('uses the runtime row for execution when a settings key collides', async () => {
-    const runtime = createHarnessRuntimeConfigService({
-      settings: { resolve: async () => undefined },
-      augmenters: {
-        [contribution.key]: {
-          resolve: async () => ({ runtimeEnv: {}, availableModels: ['runtime-model'] })
-        }
-      }
-    })
-    const catalog = createRuntimeModelCatalog({
-      parseModels: parseHarnessRuntimeModels,
-      contributions: [contribution],
-      snapshotOf: () =>
-        ({ authId: 'gate', status: 'valid', verified: true, credentialRevision: 1 }) as never,
-      runtime
-    })
-    await catalog.reconcile('gate', {
-      authId: 'gate',
-      status: 'valid',
-      verified: true,
-      credentialRevision: 1
-    })
-
+    // 같은 key 의 settings 행이 있어도 데이터 호스트는 런타임 행만 내놓는다.
     const resolved = await resolveTurnProvider(
-      withDataPort({
+      withFakeData({
         ...passthroughRuntimeConfig(),
         harnessSettings: {
           list: () => [
@@ -181,8 +146,7 @@ describe('turn setup with the runtime model catalog', () => {
             }
           ]
         },
-        runtimeModelCatalog: catalog,
-        harnessRuntime: runtime,
+        ...dataHost(SAMPLE.claude),
         db: { getSessionById: () => undefined },
         mcp: { resolver: () => () => undefined }
       }) as never,
@@ -191,28 +155,17 @@ describe('turn setup with the runtime model catalog', () => {
         agentKind: 'code',
         sessionId: null,
         providerKey: contribution.key,
-        modelFamily: 'runtime-model'
+        modelFamily: 'haiku'
       }
     )
 
-    expect(resolved.model).toBe('runtime-model')
+    expect(resolved.model).toBe('haiku')
   })
 
   it('does not execute a colliding settings row after runtime invalidation', async () => {
-    const runtime = createHarnessRuntimeConfigService({
-      settings: { resolve: async () => undefined },
-      augmenters: { [contribution.key]: { resolve: async () => ({ runtimeEnv: {} }) } }
-    })
-    const catalog = createRuntimeModelCatalog({
-      parseModels: parseHarnessRuntimeModels,
-      contributions: [contribution],
-      snapshotOf: () =>
-        ({ authId: 'gate', status: 'valid', verified: true, credentialRevision: 1 }) as never,
-      runtime
-    })
-
+    // 무효화 직후 데이터 호스트는 소유한 key 의 행을 내놓지 않는다(fail-closed).
     const resolved = await resolveTurnProvider(
-      withDataPort({
+      withFakeData({
         ...passthroughRuntimeConfig(),
         harnessSettings: {
           list: () => [
@@ -224,8 +177,7 @@ describe('turn setup with the runtime model catalog', () => {
             }
           ]
         },
-        runtimeModelCatalog: catalog,
-        harnessRuntime: runtime,
+        ...dataHost(SAMPLE.claude, []),
         db: { getSessionById: () => undefined },
         mcp: { resolver: () => () => undefined }
       }) as never,
@@ -246,7 +198,7 @@ describe('turn setup with the runtime model catalog', () => {
     const cached = vi.fn(() => undefined)
     await expect(
       resolveTurnProvider(
-        withDataPort({
+        withFakeData({
           ...passthroughRuntimeConfig(),
           harnessSettings: { list: () => [] },
           runtimeModelCatalog: {
@@ -285,7 +237,7 @@ describe('turn setup with the runtime model catalog', () => {
   ] as const)('applies one adapter policy snapshot to the %s branch', async (_branch, resolved) => {
     const agentSpawnEnv = vi.fn((agentKind: 'code' | 'work') => ({ SESSION_KIND: agentKind }))
     const result = await resolveTurnProvider(
-      withDataPort({
+      withFakeData({
         ...passthroughRuntimeConfig(),
         harnessSettings: {
           list: () =>
@@ -319,64 +271,17 @@ describe('turn setup with the runtime model catalog', () => {
   })
 })
 
-import { parseHarnessRuntimeModels } from '../harnesses/registry'
-import { openCodeCatalog } from '../../adapters/opencode/v1/catalog'
-import { withDataPort } from '../../../data/app/data-host/data-port.testfixture'
-
 // 0291 — OpenCode runtime 키(호스트 설정 그대로)의 턴은 merged runtime 행을 catalog 에 넘겨
 // 선택 runtime 모델로 실행한다. settings.json 이 없으므로 settings 는 `{}` 이다.
 describe('OpenCode runtime catalog turns (0291 EP-06)', () => {
   it('OpenCode runtime key runs the selected runtime model with host settings', async () => {
-    const opencode = {
-      authId: 'opencode-llm',
-      key: 'opencode-corp',
-      harnessId: 'opencode',
-      modelProviderId: 'corp'
-    }
-    const runtime = createHarnessRuntimeConfigService({
-      settings: {
-        resolve: async () => ({
-          providerKey: 'opencode-corp',
-          provider: 'corp',
-          settings: {},
-          sourceRevision: 'missing'
-        })
-      },
-      augmenters: {
-        [opencode.key]: {
-          resolve: async () => ({
-            runtimeEnv: {},
-            availableModels: ['corp/a', 'corp/b'],
-            modelDetails: { 'corp/b': { name: 'B 모델', variants: ['high'] } }
-          })
-        }
-      }
-    })
-    const catalog = createRuntimeModelCatalog({
-      parseModels: parseHarnessRuntimeModels,
-      contributions: [opencode],
-      snapshotOf: () =>
-        ({
-          authId: 'opencode-llm',
-          status: 'valid',
-          verified: true,
-          credentialRevision: 1
-        }) as never,
-      runtime
-    })
-    await catalog.reconcile('opencode-llm', {
-      authId: 'opencode-llm',
-      status: 'valid',
-      verified: true,
-      credentialRevision: 1
-    })
+    const opencode = SAMPLE.opencode.contribution
     const adapterCatalog = vi.fn(async (entry, config) => openCodeCatalog(entry, config))
     const resolved = await resolveTurnProvider(
-      withDataPort({
+      withFakeData({
         ...passthroughRuntimeConfig(),
         harnessSettings: { list: () => [] },
-        runtimeModelCatalog: catalog,
-        harnessRuntime: runtime,
+        ...dataHost(SAMPLE.opencode),
         db: { getSessionById: () => undefined },
         mcp: { resolver: () => () => undefined }
       }) as never,

@@ -6,19 +6,14 @@ import { CHANNELS, type AgentEnvironment, type Backend } from '../../../shared/i
 import { ClaudeAdapter } from '../../adapters/claude/adapter'
 import { OpenCodeAdapter } from '../../adapters/opencode/v1/adapter'
 import type { BoundAuth } from '../../../data/contracts/auth'
-import { createRuntimeModelCatalog } from '../../../data/features/harnesses/common/runtime-catalog'
-import { createHarnessRuntimeConfigService } from '../../../data/features/harnesses/common/runtime-config'
 import { ooConfigDir } from '../../../node/infra/config/paths'
-import {
-  createRuntimeConfigAugmenters,
-  RUNTIME_MODEL_CONTRIBUTIONS,
-  type HarnessConfigApiDeps
-} from '../../../data/app/deployment/harness-runtime'
-import { createHarnessSettingsService, parseHarnessRuntimeModels } from '../harnesses/registry'
+import type { HarnessConfigApiDeps } from '../../../data/app/deployment/harness-runtime'
+import { createHarnessSettingsService } from '../harnesses/registry'
+import { passthroughRuntimeConfig } from '../../../node/app/runtime-config.testfixture'
 import { registerEngineHandlers } from './engine'
-import { engineContext } from '../../../data/app/data-host/data-port.testfixture'
+import { fakeEngineContext } from '../context.testfixture'
 import { registerMiscHandlers } from './misc'
-import { withDataPort } from '../../../data/app/data-host/data-port.testfixture'
+import { withFakeData } from '../context.testfixture'
 import { invokeChannel } from '../../../node/infra/ipc/test-transport.testfixture'
 
 const fixture = vi.hoisted(() => ({
@@ -38,7 +33,10 @@ vi.mock('../../../node/infra/log', () => ({
 }))
 vi.mock('../../../node/infra/ipc/send', () => ({ sendInstallStatus: vi.fn(), setWireLog: vi.fn() }))
 vi.mock('../../../node/infra/ipc/wire-log', () => ({ setWireSink: vi.fn() }))
-vi.mock('../../../node/infra/config/oo-config', () => ({ getOoConfig: () => ({}), appEnv: () => ({}) }))
+vi.mock('../../../node/infra/config/oo-config', () => ({
+  getOoConfig: () => ({}),
+  appEnv: () => ({})
+}))
 
 const invoke = async (channel: string, raw?: unknown): Promise<unknown> =>
   invokeChannel(channel, raw)
@@ -92,21 +90,10 @@ const nativeCatalog = {
 beforeEach(() => {
   fixture.home = mkdtempSync(join(tmpdir(), 'orcinus-orca-engine-ipc-'))
   vi.clearAllMocks()
-  // Assemble the runtime services the way bootstrap does: production always injects them, and
-  // omitting them would run agent:list's fallback branch instead of the production one.
+  // 기본 배포는 런타임 모델 기여를 선언하지 않는다 — 데이터 호스트의 카탈로그는 settings 행을 그대로 통과시키고
+  // 실행 구성은 settings 서비스가 준 값을 싣는다(런타임 카탈로그 쪽은 runtime-catalog.contract 가 본다).
   const settings = createHarnessSettingsService()
-  const harnessRuntime = createHarnessRuntimeConfigService({
-    settings,
-    augmenters: createRuntimeConfigAugmenters({ auth: authStub, secrets: {} })
-  })
-  const runtimeModelCatalog = createRuntimeModelCatalog({
-    parseModels: parseHarnessRuntimeModels,
-    contributions: RUNTIME_MODEL_CONTRIBUTIONS,
-    runtime: harnessRuntime,
-    snapshotOf: () => {
-      throw new Error('the default deployment declares no runtime model contributions')
-    }
-  })
+  const { harnessRuntime, runtimeModelCatalog } = passthroughRuntimeConfig(settings)
   const claude = new ClaudeAdapter()
   const opencode = new OpenCodeAdapter(
     {
@@ -119,7 +106,7 @@ beforeEach(() => {
     fetchImpl
   )
   registerEngineHandlers(
-    engineContext({
+    fakeEngineContext({
       deployExtensions: deploy,
       harnessSettings: settings,
       harnessRuntime,
@@ -127,7 +114,7 @@ beforeEach(() => {
     })
   )
   registerMiscHandlers(
-    withDataPort({
+    withFakeData({
       registry: {
         list: () => [
           { id: 'claude', installed: true, usable: true },

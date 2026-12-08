@@ -9,7 +9,10 @@ import { PermissionModeController } from '../../agent/features/approvals/permiss
 import { createHarnessRuntimeConfigService } from '../../data/features/harnesses/common/runtime-config'
 import { createRuntimeModelCatalog } from '../../data/features/harnesses/common/runtime-catalog'
 import { RUNTIME_MODEL_CONTRIBUTIONS } from '../../data/app/deployment/harness-runtime'
-import { createHarnessSettingsService, parseHarnessRuntimeModels } from '../../agent/app/harnesses/registry'
+import {
+  createHarnessSettingsService,
+  parseHarnessRuntimeModels
+} from '../../agent/app/harnesses/registry'
 
 const harness = vi.hoisted(() => ({
   runs: [] as Array<{ providerKey: string | null; request: TurnRequest; kind?: string }>,
@@ -27,7 +30,6 @@ vi.mock('../../agent/infra/git/probe', async (original) => ({
 vi.mock('../features/chat/attachments', () => ({
   normalizeAttachments: async () => ({ attachmentTexts: [], attachmentImages: [] })
 }))
-vi.mock('../../data/features/chat/recovery', () => ({ recoverSessionHistory: vi.fn() }))
 vi.mock('../infra/config/temp-path', () => ({
   prepareTemporaryFilesPath: async () => '/tmp/orcinus-orca'
 }))
@@ -62,7 +64,7 @@ vi.mock('../../agent/features/chat/turn-coordinator', () => ({
 }))
 
 import { registerChatHandlers } from '../../agent/app/chat-turn'
-import { withDataPort } from '../../data/app/data-host/data-port.testfixture'
+import { withFakeData } from '../../agent/app/context.testfixture'
 import { invokeChannel, resetTestTransport } from '../infra/ipc/test-transport.testfixture'
 
 // Two engines with different documents: a dropped or swapped engine changes what the turn runs.
@@ -164,7 +166,7 @@ function install(
   const pending = vi.fn((): Array<typeof batch> => [])
   const takeForRespawn = vi.fn((): Array<typeof batch> => [])
   registerChatHandlers({
-    ctx: withDataPort({
+    ctx: withFakeData({
       mockAdapter: null,
       debugMock: { enabled: false },
       registry: { getActive: () => adapter, get: () => adapter },

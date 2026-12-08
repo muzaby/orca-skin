@@ -64,7 +64,7 @@ vi.mock('../../features/chat/turn-coordinator', () => ({
 }))
 
 import { handleChatSend } from './send'
-import { withDataPort } from '../../../data/app/data-host/data-port.testfixture'
+import { withFakeData } from '../context.testfixture'
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function makeHarness(options: { reportsWaitPhases?: true; sessionId?: string } = {}) {
@@ -105,7 +105,7 @@ function makeHarness(options: { reportsWaitPhases?: true; sessionId?: string } =
   }
   const sender = fakeClient()
   const deps = {
-    ctx: withDataPort({
+    ctx: withFakeData({
       settings: { getAll: () => ({}) },
       db: {
         updateSessionProviderKey: vi.fn(),

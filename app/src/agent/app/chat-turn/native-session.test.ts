@@ -1,24 +1,19 @@
-import Database from 'better-sqlite3'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NativeHistoryResult } from '../../../node/adapters/common/native-history'
 import { recoveredPrompt } from '../../../node/adapters/common/recovery'
-import type { TurnContext } from '../../../node/contracts/turn'
 import {
   archivePrompt,
   recoveryFitsContext,
   restoreRecoveryResult
 } from '../../../node/features/history/native-recovery'
-import { refreshNativeHistory } from '../../../data/features/history/native-sync'
-import { loadSession } from '../../../data/features/history/reader'
-import { HistoryWriter } from '../../../data/features/history/writer'
-import { openFileDatabase } from '../../../node/infra/db/file-database'
-import { applyMigrations } from '../../../data/infra/db/migrate'
-import { DbQueries } from '../../../data/infra/db/queries'
 import type { AgentContext } from '../context'
-import { directDataPort, withDataPort } from '../../../data/app/data-host/data-port.testfixture'
+import {
+  fakeDataPort,
+  fakeNativeHistoryData,
+  withFakeData,
+  type FakeDataPort,
+  type FakeNativeHistoryData
+} from '../context.testfixture'
 import { prepareNativeSession } from './native-session'
 import { resolveTurn } from './resolve-turn'
 import { passthroughRuntimeConfig } from '../../../node/app/runtime-config.testfixture'
@@ -26,30 +21,13 @@ import { passthroughRuntimeConfig } from '../../../node/app/runtime-config.testf
 vi.mock('../../../node/infra/ipc/send', () => ({ sendChatEvent: vi.fn() }))
 vi.mock('../../../node/infra/config/oo-config', () => ({ appEnv: () => ({ APP_ENV: 'app' }) }))
 
-let db: Database.Database
-let queries: DbQueries
+// 데이터 호스트 쪽(저장소·검색·표시 병합)은 가짜다 — 그쪽은 데이터 시험이 본다. 여기서는 에이전트가 묻고 쓰는 것만 본다.
+let peer: FakeNativeHistoryData
 const request = { sessionId: 'orcinus-orca-session', cwd: 'C:/work' }
 const missing = { status: 'missing', message: 'Expired' } as const
 const cwd = (): string => 'C:/work'
-function append(text: string, role: 'user' | 'assistant' = 'user'): void {
-  const id = queries.appendMessage({
-    sessionId: request.sessionId,
-    role,
-    content: text,
-    createdAt: Date.now()
-  })
-  queries.appendPart({
-    messageId: id,
-    type: 'text',
-    toolRunId: null,
-    payloadJson: JSON.stringify({ text })
-  })
-}
-function texts(): string[] {
-  return loadSession(queries, request.sessionId, cwd)!.messages.flatMap((message) =>
-    message.parts.flatMap((part) => (part.type === 'text' ? [part.text] : []))
-  )
-}
+const portOf = (data: FakeNativeHistoryData): FakeDataPort => fakeDataPort(data.answers)
+const texts = (): string[] => peer.texts()
 function native(messages: Array<{ id: string; text: string }>): NativeHistoryResult {
   return {
     status: 'ready',
@@ -68,55 +46,31 @@ function native(messages: Array<{ id: string; text: string }>): NativeHistoryRes
   }
 }
 beforeEach(() => {
-  db = new Database(':memory:')
-  db.pragma('foreign_keys = ON')
-  applyMigrations(db)
-  queries = new DbQueries(db)
-  queries.insertSession({
-    id: request.sessionId,
-    backend: 'opencode',
-    title: 'Archive',
-    projectId: null,
-    cwd: cwd(),
-    createdAt: 1
-  })
-  append('archivedquestion')
-  append('archivedanswer', 'assistant')
+  peer = fakeNativeHistoryData(request.sessionId, { cwd: cwd() })
+  peer.appendArchive('archivedquestion')
+  peer.appendArchive('archivedanswer', 'assistant')
 })
-afterEach(() => db.close())
 
 describe('native retention recovery through the migrated archive', () => {
   it('displays and recovers a separated snapshot after the native source is deleted without reading raw', async () => {
+    // 데이터 호스트가 분리해 둔 스냅샷(원본 레코드는 따로) — 보관 대화에는 그 메시지가 이미 보인다.
+    peer.appendArchive('retained source question')
     const value = native([{ id: 'retained', text: 'retained source question' }])
     if (value.status !== 'ready') throw new Error('snapshot required')
-    await refreshNativeHistory(request.sessionId, {
-      db: queries,
-      isBusy: () => false,
-      read: async () => ({
-        ...value,
-        snapshot: {
-          ...value.snapshot,
-          sessionId: request.sessionId,
-          raw: [{ original: 'retained raw' }]
-        }
-      })
-    })
-    expect(
-      JSON.parse(queries.nativeHistory.get(request.sessionId)!.payload_json)
-    ).not.toHaveProperty('raw')
-    expect(JSON.parse(queries.nativeHistory.raw(request.sessionId)!)).toEqual([
-      { original: 'retained raw' }
-    ])
+    peer.state.snapshot = {
+      snapshot: { ...value.snapshot, sessionId: request.sessionId },
+      raw: [{ original: 'retained raw' }]
+    }
     const displayed = texts()
     expect(displayed).toContain('retained source question')
-    const raw = vi.spyOn(queries.nativeHistory, 'raw')
+    const data = portOf(peer)
     const result = await prepareNativeSession(
       {
         readHistory: async () => missing,
         recoverSession: async () => ({ sessionId: 'replacement', freshStart: false })
       },
       request,
-      directDataPort(queries, { getCwd: cwd })
+      data
     )
     expect(result).toMatchObject({
       ok: true,
@@ -126,7 +80,7 @@ describe('native retention recovery through the migrated archive', () => {
       }
     })
     expect(texts()).toEqual(displayed)
-    expect(raw).not.toHaveBeenCalled()
+    expect(data.calls.map((call) => call.op)).not.toContain('nativeHistoryRaw')
   })
   it('passes a stored snapshot and matching cursor on cold resume, but bypasses them for unsettled recovery', async () => {
     const value = native([{ id: 'existing', text: 'archive' }])
@@ -138,29 +92,23 @@ describe('native retention recovery through the migrated archive', () => {
       revision: snapshot.revision,
       checkpoint: { sequence: 1 }
     }
-    await refreshNativeHistory(request.sessionId, {
-      db: queries,
-      isBusy: () => false,
-      read: async () => ({ status: 'ready', snapshot, cursor })
-    })
+    peer.state.snapshot = { snapshot, cursor }
     const readHistory = vi.fn(async (): Promise<NativeHistoryResult> => ({ status: 'unchanged' }))
-    expect(
-      (
-        await prepareNativeSession(
-          { readHistory },
-          request,
-          directDataPort(queries, { getCwd: cwd })
-        )
-      ).ok
-    ).toBe(true)
+    expect((await prepareNativeSession({ readHistory }, request, portOf(peer))).ok).toBe(true)
     expect(readHistory).toHaveBeenLastCalledWith({
       ...request,
-      previous: { snapshot: { ...snapshot, raw: undefined }, cursor, raw: expect.any(Function) }
+      previous: { snapshot, cursor, raw: expect.any(Function) }
     })
-    db.prepare(
-      `INSERT INTO native_session_recovery (session_id,native_id,archive_json,local_frontier,fresh_start) VALUES (?,?,'[]',0,0)`
-    ).run(request.sessionId, 'replacement')
-    await prepareNativeSession({ readHistory }, request, directDataPort(queries, { getCwd: cwd }))
+    peer.state.recovery = {
+      native_id: 'replacement',
+      archive_json: '[]',
+      local_frontier: 0,
+      fresh_start: 0,
+      prompt_id: null,
+      prompt_text: null,
+      accepted: 0
+    }
+    await prepareNativeSession({ readHistory }, request, portOf(peer))
     expect(readHistory).toHaveBeenLastCalledWith({
       ...request,
       sessionId: 'replacement',
@@ -175,38 +123,39 @@ describe('native retention recovery through the migrated archive', () => {
       recoverSession: vi.fn(async () => ({ sessionId: 'replacement', freshStart: false }))
     }
     const entry = { key: 'opencode-local', harnessId: 'opencode', modelProviderId: 'local' }
-    const ctx = withDataPort({
-      ...passthroughRuntimeConfig(),
-      db: queries,
-      getCwd: cwd,
-      mcp: { resolver: () => () => undefined },
-      harnessSettings: {
-        list: () => [
-          {
+    const ctx = withFakeData(
+      {
+        ...passthroughRuntimeConfig(),
+        mcp: { resolver: () => () => undefined },
+        harnessSettings: {
+          list: () => [
+            {
+              ...entry,
+              models: [{ model: 'local/large', isDefault: true }, { model: 'local/small' }]
+            }
+          ]
+        },
+        harnessRuntime: {
+          resolve: async () => ({
             ...entry,
-            models: [{ model: 'local/large', isDefault: true }, { model: 'local/small' }]
-          }
-        ]
-      },
-      harnessRuntime: {
-        resolve: async () => ({
-          ...entry,
-          runtimeEnv: {},
-          settings: {
+            runtimeEnv: {},
             settings: {
-              provider: {
-                local: {
-                  models: {
-                    large: { limit: { context: 200000 } },
-                    small: { limit: { context: 100 } }
+              settings: {
+                provider: {
+                  local: {
+                    models: {
+                      large: { limit: { context: 200000 } },
+                      small: { limit: { context: 100 } }
+                    }
                   }
                 }
               }
             }
-          }
-        })
-      }
-    }) as unknown as AgentContext
+          })
+        }
+      },
+      peer.answers
+    ) as unknown as AgentContext
     const payload = {
       sessionId: request.sessionId,
       text: 'new request',
@@ -218,7 +167,7 @@ describe('native retention recovery through the migrated archive', () => {
     const supervisor = { hasSession: () => false, peekRuntime: () => undefined } as never
     expect(await resolveTurn(ctx, supervisor, adapter, payload)).toMatchObject({ ok: false })
     expect(adapter.recoverSession).not.toHaveBeenCalled()
-    expect(queries.nativeHistory.recovery(request.sessionId)).toBeUndefined()
+    expect(peer.state.recovery).toBeUndefined()
     expect(texts()).toEqual(['archivedquestion', 'archivedanswer'])
     expect(
       await resolveTurn(ctx, supervisor, adapter, {
@@ -229,7 +178,7 @@ describe('native retention recovery through the migrated archive', () => {
     expect(adapter.recoverSession).toHaveBeenCalledOnce()
   })
   it('bounds the complete UTF-8 recovery prompt including new text and attachments', () => {
-    const history = archivePrompt(loadSession(queries, request.sessionId, cwd)!.messages)
+    const history = archivePrompt(peer.state.archive)
     const text = '한글 입력'
     const bytes = Buffer.byteLength(recoveredPrompt(history, text))
     expect(recoveryFitsContext(history, text, bytes / 0.8)).toBe(true)
@@ -244,42 +193,28 @@ describe('native retention recovery through the migrated archive', () => {
     }
     const original = texts()
     const input = { text: 'new input', contextWindow: 100 }
-    const blocked = await prepareNativeSession(
-      adapter,
-      request,
-      directDataPort(queries, { getCwd: cwd }),
-      input
-    )
+    const blocked = await prepareNativeSession(adapter, request, portOf(peer), input)
     expect(blocked).toMatchObject({
       ok: false,
       error: { message: expect.stringContaining('입력 한도') }
     })
     expect(adapter.recoverSession).not.toHaveBeenCalled()
-    expect(queries.nativeHistory.recovery(request.sessionId)).toBeUndefined()
+    expect(peer.state.recovery).toBeUndefined()
     expect(texts()).toEqual(original)
     expect(
       (
-        await prepareNativeSession(adapter, request, directDataPort(queries, { getCwd: cwd }), {
+        await prepareNativeSession(adapter, request, portOf(peer), {
           ...input,
           contextWindow: 200000
         })
       ).ok
     ).toBe(true)
-    const before = queries.nativeHistory.recovery(request.sessionId)
+    const before = peer.state.recovery
     adapter.readHistory.mockResolvedValue(native([]))
     adapter.recoverSession.mockClear()
-    expect(
-      (
-        await prepareNativeSession(
-          adapter,
-          request,
-          directDataPort(queries, { getCwd: cwd }),
-          input
-        )
-      ).ok
-    ).toBe(false)
+    expect((await prepareNativeSession(adapter, request, portOf(peer), input)).ok).toBe(false)
     expect(adapter.recoverSession).not.toHaveBeenCalled()
-    expect(queries.nativeHistory.recovery(request.sessionId)).toEqual(before)
+    expect(peer.state.recovery).toEqual(before)
     expect(texts()).toEqual(original)
   })
 
@@ -290,13 +225,14 @@ describe('native retention recovery through the migrated archive', () => {
       readHistory: vi.fn(async () => missing),
       recoverSession: vi.fn(async () => ({ sessionId: 'replacement', freshStart: false }))
     }
-    const ctx = withDataPort({
-      ...passthroughRuntimeConfig(),
-      db: queries,
-      getCwd: cwd,
-      harnessSettings: { list: () => [] },
-      mcp: { resolver: () => () => undefined }
-    }) as unknown as AgentContext
+    const ctx = withFakeData(
+      {
+        ...passthroughRuntimeConfig(),
+        harnessSettings: { list: () => [] },
+        mcp: { resolver: () => () => undefined }
+      },
+      peer.answers
+    ) as unknown as AgentContext
     const payload = {
       sessionId: request.sessionId,
       text: 'x'.repeat(80000),
@@ -317,13 +253,14 @@ describe('native retention recovery through the migrated archive', () => {
       readHistory: vi.fn(async () => missing),
       recoverSession: vi.fn(async () => ({ sessionId: 'native-new', freshStart: false }))
     }
-    const ctx = withDataPort({
-      ...passthroughRuntimeConfig(),
-      db: queries,
-      getCwd: cwd,
-      harnessSettings: { list: () => [] },
-      mcp: { resolver: () => () => undefined }
-    }) as unknown as AgentContext
+    const ctx = withFakeData(
+      {
+        ...passthroughRuntimeConfig(),
+        harnessSettings: { list: () => [] },
+        mcp: { resolver: () => () => undefined }
+      },
+      peer.answers
+    ) as unknown as AgentContext
     const result = await resolveTurn(
       ctx,
       { hasSession: () => false, peekRuntime: () => undefined } as never,
@@ -350,76 +287,39 @@ describe('native retention recovery through the migrated archive', () => {
     expect(adapter.recoverSession).toHaveBeenCalledOnce()
   })
   it('persists a replacement across restart and settles its receipt through the real history writer', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'orcinus-orca-recovery-'))
-    const file = join(root, 'recovery.db')
-    // The fixture is replaced with a file database; no user history is used.
-    db.close()
-    db = openFileDatabase(file)
-    applyMigrations(db)
-    queries = new DbQueries(db)
-    queries.insertSession({
-      id: request.sessionId,
-      backend: 'opencode',
-      title: 'Archive',
-      projectId: null,
-      cwd: cwd(),
-      createdAt: 1
-    })
-    append('archivedquestion')
     const adapter = {
       readHistory: vi.fn(async (): Promise<NativeHistoryResult> => missing),
       recoverSession: vi.fn(async () => ({ sessionId: 'native-new', freshStart: false }))
     }
-    try {
-      await prepareNativeSession(adapter, request, directDataPort(queries, { getCwd: cwd }))
-      queries.nativeHistory.recoveryPrompt(request.sessionId, 'receipt', 'only new input')
-      db.close()
-      db = openFileDatabase(file)
-      queries = new DbQueries(db)
-      expect(queries.nativeHistory.recovery(request.sessionId)).toMatchObject({
-        native_id: 'native-new',
-        prompt_id: 'receipt',
-        accepted: 0
-      })
-      expect(texts()).toEqual(['archivedquestion'])
-      const turn = {
-        dbSessionId: request.sessionId,
-        currentAssistantMessageId: null,
-        pendingAskAnswers: [],
-        askPendingIds: [],
-        askResolved: new Map(),
-        providerKey: null
-      } as unknown as TurnContext
-      new HistoryWriter(queries, () => false).commitUserMessage(turn, {
-        text: 'only new input',
-        nativeMessageId: 'receipt',
-        createdAt: 2
-      })
-      expect(queries.nativeHistory.recovery(request.sessionId)?.accepted).toBe(1)
-      expect(texts()).toEqual(['archivedquestion', 'only new input'])
-      adapter.readHistory.mockResolvedValue(native([]))
-      expect(
-        await prepareNativeSession(adapter, request, directDataPort(queries, { getCwd: cwd }))
-      ).toEqual({
-        ok: true,
-        value: { nativeSessionId: 'native-new' }
-      })
-      expect(adapter.readHistory).toHaveBeenLastCalledWith(
-        expect.objectContaining({ sessionId: 'native-new' })
-      )
-      expect(adapter.recoverSession).toHaveBeenCalledOnce()
-    } finally {
-      db.close()
-      db = new Database(':memory:') // afterEach retains a single owner for the open fixture.
-      rmSync(root, { recursive: true, force: true })
-    }
+    const data = portOf(peer)
+    await prepareNativeSession(adapter, request, data)
+    await data.write.nativeRecoveryPrompt(request.sessionId, 'receipt', 'only new input')
+    // 다시 시작한 뒤에도 저장된 대체 identity 와 영수증이 이어진다 — 저장 자체는 데이터 시험(recovery-receipt)이 본다.
+    const restarted = peer.restart()
+    expect(restarted.state.recovery).toMatchObject({
+      native_id: 'native-new',
+      prompt_id: 'receipt',
+      accepted: 0
+    })
+    expect(restarted.texts()).toEqual(['archivedquestion', 'archivedanswer'])
+    // 기록기가 그 메시지 번호로 사용자 행을 기록하면 데이터 호스트가 영수증을 정산한다.
+    restarted.state.recovery = { ...restarted.state.recovery!, accepted: 1 }
+    adapter.readHistory.mockResolvedValue(native([]))
+    expect(await prepareNativeSession(adapter, request, portOf(restarted))).toEqual({
+      ok: true,
+      value: { nativeSessionId: 'native-new' }
+    })
+    expect(adapter.readHistory).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sessionId: 'native-new' })
+    )
+    expect(adapter.recoverSession).toHaveBeenCalledOnce()
   })
   it('replaces only a confirmed missing native identity and retains the transcript and search once', async () => {
     const recoverSession = vi.fn(async () => ({ sessionId: 'native-new', freshStart: false }))
     const result = await prepareNativeSession(
       { readHistory: async () => missing, recoverSession },
       request,
-      directDataPort(queries, { getCwd: cwd })
+      portOf(peer)
     )
     expect(result).toEqual({
       ok: true,
@@ -430,17 +330,12 @@ describe('native retention recovery through the migrated archive', () => {
       }
     })
     expect(texts()).toEqual(['archivedquestion', 'archivedanswer'])
-    expect(queries.getSessionById(request.sessionId)?.backend).toBe('opencode')
-    expect(queries.nativeHistory.recovery(request.sessionId)?.native_id).toBe('native-new')
-    expect(queries.nativeHistory.get(request.sessionId)).toBeUndefined()
-    expect(queries.searchMessages('archivedanswer')).toHaveLength(1)
+    expect(peer.state.backend).toBe('opencode')
+    expect(peer.state.recovery?.native_id).toBe('native-new')
+    expect(peer.state.snapshot).toBeUndefined()
     const readHistory = vi.fn(async () => native([]))
     expect(
-      await prepareNativeSession(
-        { readHistory, recoverSession },
-        request,
-        directDataPort(queries, { getCwd: cwd })
-      )
+      await prepareNativeSession({ readHistory, recoverSession }, request, portOf(peer))
     ).toMatchObject({
       ok: true,
       value: {
@@ -457,39 +352,36 @@ describe('native retention recovery through the migrated archive', () => {
       readHistory: vi.fn(async (): Promise<NativeHistoryResult> => missing),
       recoverSession: vi.fn(async () => ({ sessionId: 'native-new', freshStart: false }))
     }
-    await prepareNativeSession(adapter, request, directDataPort(queries, { getCwd: cwd }))
-    queries.nativeHistory.recoveryPrompt(request.sessionId, 'first-prompt', 'new request')
+    const data = portOf(peer)
+    await prepareNativeSession(adapter, request, data)
+    await data.write.nativeRecoveryPrompt(request.sessionId, 'first-prompt', 'new request')
     const restored = restoreRecoveryResult(
       native([{ id: 'first-prompt', text: 'ARCHIVE PREFIX + new request' }]),
       request.sessionId,
-      queries.nativeHistory.recovery(request.sessionId)
+      peer.state.recovery
     )
-    expect(
-      await refreshNativeHistory(request.sessionId, {
-        db: queries,
-        isBusy: () => false,
-        read: async () => restored
-      })
-    ).toMatchObject({ status: 'ready' })
+    // 데이터 쪽 갱신이 이 결과를 저장하면 보관 대화에는 가려진 입력만 보인다.
+    expect(restored).toMatchObject({
+      status: 'ready',
+      snapshot: {
+        sessionId: request.sessionId,
+        messages: [{ id: 'first-prompt', parts: [{ type: 'text', text: 'new request' }] }]
+      }
+    })
+    peer.appendArchive('new request')
     expect(texts()).toEqual(['archivedquestion', 'archivedanswer', 'new request'])
     adapter.readHistory.mockResolvedValue(
       native([{ id: 'first-prompt', text: 'ARCHIVE PREFIX + new request' }])
     )
-    expect(
-      await prepareNativeSession(adapter, request, directDataPort(queries, { getCwd: cwd }))
-    ).toEqual({
+    expect(await prepareNativeSession(adapter, request, portOf(peer))).toEqual({
       ok: true,
       value: { nativeSessionId: 'native-new' }
     })
-    expect(queries.nativeHistory.recovery(request.sessionId)?.accepted).toBe(1)
+    expect(peer.state.recovery?.accepted).toBe(1)
     // A second expiry archives both generations, with no duplicated first-generation rows.
     adapter.readHistory.mockResolvedValue(missing)
     adapter.recoverSession.mockResolvedValue({ sessionId: 'native-newer', freshStart: false })
-    const again = await prepareNativeSession(
-      adapter,
-      request,
-      directDataPort(queries, { getCwd: cwd })
-    )
+    const again = await prepareNativeSession(adapter, request, portOf(peer))
     expect(again).toMatchObject({
       ok: true,
       value: {
@@ -498,8 +390,7 @@ describe('native retention recovery through the migrated archive', () => {
       }
     })
     expect(texts()).toEqual(['archivedquestion', 'archivedanswer', 'new request'])
-    expect(queries.nativeHistory.get(request.sessionId)).toBeUndefined()
-    expect(db.pragma('foreign_key_check')).toEqual([])
+    expect(peer.state.snapshot).toBeUndefined()
   })
 
   it.each(['unavailable', 'migration-required'] as const)(
@@ -509,7 +400,7 @@ describe('native retention recovery through the migrated archive', () => {
       const result = await prepareNativeSession(
         { readHistory: async () => ({ status, message: 'Unavailable' }), recoverSession },
         request,
-        directDataPort(queries, { getCwd: cwd })
+        portOf(peer)
       )
       expect(result.ok).toBe(false)
       expect(recoverSession).not.toHaveBeenCalled()
@@ -524,23 +415,21 @@ describe('native retention recovery through the migrated archive', () => {
         throw new Error('offline')
       })
     }
-    expect(
-      (await prepareNativeSession(adapter, request, directDataPort(queries, { getCwd: cwd }))).ok
-    ).toBe(false)
-    expect(queries.nativeHistory.recovery(request.sessionId)).toBeUndefined()
+    expect((await prepareNativeSession(adapter, request, portOf(peer))).ok).toBe(false)
+    expect(peer.state.recovery).toBeUndefined()
     const result = await prepareNativeSession(
       {
         readHistory: async () => missing,
         recoverSession: async () => {
-          append('concurrent message')
+          peer.appendArchive('concurrent message')
           return { sessionId: 'unused-native', freshStart: false }
         }
       },
       request,
-      directDataPort(queries, { getCwd: cwd })
+      portOf(peer)
     )
     expect(result.ok).toBe(false)
-    expect(queries.nativeHistory.recovery(request.sessionId)).toBeUndefined()
+    expect(peer.state.recovery).toBeUndefined()
     expect(texts()).toEqual(['archivedquestion', 'archivedanswer', 'concurrent message'])
   })
 
@@ -555,13 +444,14 @@ describe('native retention recovery through the migrated archive', () => {
       }),
       recoverSession: vi.fn()
     }
-    const ctx = withDataPort({
-      ...passthroughRuntimeConfig(),
-      db: queries,
-      getCwd: cwd,
-      mcp: { resolver: () => () => undefined },
-      harnessSettings: { list: () => [] }
-    }) as unknown as AgentContext
+    const ctx = withFakeData(
+      {
+        ...passthroughRuntimeConfig(),
+        mcp: { resolver: () => () => undefined },
+        harnessSettings: { list: () => [] }
+      },
+      peer.answers
+    ) as unknown as AgentContext
     const payload = {
       sessionId: request.sessionId,
       text: 'resume prompt',
@@ -592,13 +482,14 @@ describe('native retention recovery through the migrated archive', () => {
       }),
       recoverSession: vi.fn()
     }
-    const ctx = withDataPort({
-      ...passthroughRuntimeConfig(),
-      db: queries,
-      getCwd: cwd,
-      mcp: { resolver: () => () => undefined },
-      harnessSettings: { list: () => [] }
-    }) as unknown as AgentContext
+    const ctx = withFakeData(
+      {
+        ...passthroughRuntimeConfig(),
+        mcp: { resolver: () => () => undefined },
+        harnessSettings: { list: () => [] }
+      },
+      peer.answers
+    ) as unknown as AgentContext
     const payload = {
       sessionId: request.sessionId,
       text: 'resume prompt',
@@ -622,13 +513,14 @@ describe('native retention recovery through the migrated archive', () => {
       readHistory: vi.fn(async (): Promise<NativeHistoryResult> => ({ status: 'unchanged' })),
       recoverSession: vi.fn()
     }
-    const ctx = withDataPort({
-      ...passthroughRuntimeConfig(),
-      db: queries,
-      getCwd: cwd,
-      mcp: { resolver: () => () => undefined },
-      harnessSettings: { list: () => [] }
-    }) as unknown as AgentContext
+    const ctx = withFakeData(
+      {
+        ...passthroughRuntimeConfig(),
+        mcp: { resolver: () => () => undefined },
+        harnessSettings: { list: () => [] }
+      },
+      peer.answers
+    ) as unknown as AgentContext
     const payload = {
       sessionId: request.sessionId,
       text: 'warm resume prompt',

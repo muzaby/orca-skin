@@ -1,10 +1,13 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { resolveTurn } from './resolve-turn'
-import { recoverSessionHistory } from '../../../data/features/chat/recovery'
 import { passthroughRuntimeConfig } from '../../../node/app/runtime-config.testfixture'
-import { withDataPort } from '../../../data/app/data-host/data-port.testfixture'
+import { withFakeData } from '../context.testfixture'
 
-vi.mock('../../../data/features/chat/recovery', () => ({ recoverSessionHistory: vi.fn() }))
+// 쉬는 세션의 끊긴 호출 정리는 데이터 호스트에 부탁하는 쓰기다 — 부탁 여부만 본다.
+const recoverSessionHistory = vi.fn()
+const withData = (ctx: object): ReturnType<typeof withFakeData<object>> =>
+  withFakeData({ ...ctx, recoverSessionHistory })
+
 vi.mock('../../../node/infra/config/oo-config', () => ({ appEnv: () => ({}) }))
 afterEach(() => vi.clearAllMocks())
 
@@ -12,7 +15,7 @@ it.each(['sessionId', 'forkFrom', 'handoffFrom'] as const)(
   'rejects a changed source harness after provider preparation (%s)',
   async (sourceField) => {
     let source = { agent_kind: 'code', backend: 'opencode', project_id: null, cwd: '/workspace' }
-    const ctx = withDataPort({
+    const ctx = withData({
       ...passthroughRuntimeConfig(),
       db: { getSessionById: () => source },
       harnessSettings: { list: () => [] },
@@ -50,7 +53,7 @@ it.each(['sessionId', 'forkFrom', 'handoffFrom'] as const)(
       project_id: null,
       cwd: '/workspace'
     }
-    const ctx = withDataPort({
+    const ctx = withData({
       ...passthroughRuntimeConfig(),
       db: { getSessionById: () => source },
       harnessSettings: { list: () => [] },
@@ -85,7 +88,7 @@ it.each(['code', 'corrupt'])(
   async (agentKind) => {
     const agentSpawnEnv = vi.fn(() => ({}))
     let source = { agent_kind: 'work', backend: 'claude', project_id: null, cwd: '/workspace' }
-    const ctx = withDataPort({
+    const ctx = withData({
       ...passthroughRuntimeConfig(),
       db: { getSessionById: () => source },
       harnessSettings: { list: () => [] },
@@ -122,7 +125,7 @@ it.each([
       project_id: null,
       cwd: '/workspace'
     }
-    const ctx = withDataPort({
+    const ctx = withData({
       ...passthroughRuntimeConfig(),
       db: { getSessionById: () => source },
       harnessSettings: { list: () => [] },
@@ -154,7 +157,7 @@ it('resumes a warm runtime using the recovered native ID of the displayed sessio
     title: 'source'
   }
   const recovery = vi.fn(() => ({ native_id: 'replacement' }))
-  const ctx = withDataPort({
+  const ctx = withData({
     ...passthroughRuntimeConfig(),
     db: { getSessionById: () => source, nativeHistory: { recovery } },
     settings: { get: () => ({}) },

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CHANNELS } from '../../../node/shared/protocol'
-import { createRuntimeModelCatalog } from '../../../data/features/harnesses/common/runtime-catalog'
+import { RUNTIME_CATALOG_SAMPLE } from '../../../node/shared/contract-runtime-catalog.testfixture'
 import { passthroughRuntimeConfig } from '../../../node/app/runtime-config.testfixture'
 
 const callbacks = vi.hoisted(() => new Map<string, () => unknown>())
@@ -21,14 +21,14 @@ vi.mock('../../../node/infra/config/oo-config', () => ({
 }))
 
 const { registerMiscHandlers } = await import('./misc')
-const { withDataPort } = await import('../../../data/app/data-host/data-port.testfixture')
+const { withFakeData } = await import('../context.testfixture')
 
 describe('agent:list runtime catalog wiring', () => {
   beforeEach(() => callbacks.clear())
 
   it('uses the runtime catalog to hide a colliding settings row', async () => {
     registerMiscHandlers(
-      withDataPort({
+      withFakeData({
         ...passthroughRuntimeConfig(),
         registry: {
           list: () => [{ id: 'claude', installed: true, usable: true }],
@@ -43,15 +43,14 @@ describe('agent:list runtime catalog wiring', () => {
             { key: 'local', harness: 'claude', name: 'Local', models: [] }
           ]
         },
-        runtimeModelCatalog: createRuntimeModelCatalog({
-          parseModels: parseHarnessRuntimeModels,
-          contributions: [
-            { authId: 'claude', key: 'shared', harnessId: 'claude', modelProviderId: 'claude' }
-          ],
-          snapshotOf: () =>
-            ({ authId: 'claude', status: 'valid', verified: true, credentialRevision: 1 }) as never,
-          runtime: { resolve: vi.fn() } as never
-        }),
+        // 데이터 호스트의 카탈로그는 배포가 선언한 key(`shared`)의 settings 행을 대소문자·공백과 무관하게 숨긴다
+        // (runtime-catalog.test.ts). 에이전트는 그 답을 받아 목록으로 낸다.
+        runtimeModelCatalog: {
+          merge: (rows: Array<{ key: string }>) =>
+            rows.filter((row) => row.key.trim().toLowerCase() !== 'shared'),
+          isReadOnly: (key: string) => key.trim().toLowerCase() === 'shared',
+          invalidate: async () => {}
+        },
         debugMock: { log: false }
       }) as never
     )
@@ -76,7 +75,7 @@ describe('agent:list runtime catalog wiring', () => {
     }))
     const resolve = vi.fn(async () => ({ settings: { model: 'native/model' } }))
     registerMiscHandlers(
-      withDataPort({
+      withFakeData({
         ...passthroughRuntimeConfig({ resolve }),
         registry: {
           list: () => [
@@ -124,7 +123,6 @@ describe('agent:list runtime catalog wiring', () => {
   })
 })
 
-import { parseHarnessRuntimeModels } from '../harnesses/registry'
 import { openCodeCatalog } from '../../adapters/opencode/v1/catalog'
 
 // 0291 EP-06 ③ — OpenCode runtime 행은 runtime 모델과 primary agents 를 함께 유지한다.
@@ -132,51 +130,20 @@ describe('agent:list OpenCode runtime rows (0291)', () => {
   beforeEach(() => callbacks.clear())
 
   it('agent:list keeps OpenCode runtime models and primary agents', async () => {
-    const contribution = {
-      authId: 'opencode-llm',
-      key: 'opencode-corp',
-      harnessId: 'opencode',
-      modelProviderId: 'corp'
-    }
-    const config = {
-      key: 'opencode-corp',
-      harnessId: 'opencode',
-      modelProviderId: 'corp',
-      runtimeEnv: {},
-      settings: {
-        providerKey: 'opencode-corp',
-        provider: 'corp',
-        settings: {},
-        sourceRevision: 'x'
-      },
-      availableModels: ['corp/a'],
-      modelDetails: { 'corp/a': { name: 'A 모델', variants: ['high'] } }
-    }
+    // 데이터 호스트가 표본대로 내는 합친 런타임 행과 캐시된 실행 구성.
+    const sample = RUNTIME_CATALOG_SAMPLE.opencode
     const runtime = {
-      resolve: vi.fn(async () => config),
-      cached: vi.fn(() => config),
+      resolve: vi.fn(async () => structuredClone(sample.config)),
+      cached: vi.fn(() => structuredClone(sample.config)),
       invalidate: vi.fn()
     }
-    const catalog = createRuntimeModelCatalog({
-      parseModels: parseHarnessRuntimeModels,
-      contributions: [contribution],
-      snapshotOf: () =>
-        ({
-          authId: 'opencode-llm',
-          status: 'valid',
-          verified: true,
-          credentialRevision: 1
-        }) as never,
-      runtime: runtime as never
-    })
-    await catalog.reconcile('opencode-llm', {
-      authId: 'opencode-llm',
-      status: 'valid',
-      verified: true,
-      credentialRevision: 1
-    })
+    const catalog = {
+      merge: () => [structuredClone(sample.environment)],
+      isReadOnly: (key: string) => key === sample.contribution.key,
+      invalidate: async () => {}
+    }
     registerMiscHandlers(
-      withDataPort({
+      withFakeData({
         ...passthroughRuntimeConfig(),
         registry: {
           list: () => [
@@ -209,10 +176,13 @@ describe('agent:list OpenCode runtime rows (0291)', () => {
       agents: [{ name: 'build' }, { name: 'plan' }]
     })
     expect(rows[0]!.models).toEqual([
-      expect.objectContaining({ model: 'corp/a', alias: 'A 모델', variants: ['high'] })
+      expect.objectContaining({ model: 'corp/a', alias: 'a' }),
+      expect.objectContaining({ model: 'corp/b', alias: 'B 모델', variants: ['high'] })
     ])
     expect(rows[0]).not.toHaveProperty('catalogError')
-    expect(runtime.resolve).toHaveBeenCalledTimes(1)
+    // 런타임 관리 key 는 Gate 인증 때 받은 캐시만 읽는다.
+    expect(runtime.cached).toHaveBeenCalledWith(sample.contribution.key)
+    expect(runtime.resolve).not.toHaveBeenCalled()
   })
 })
 
@@ -222,7 +192,7 @@ it.each(['missing', 'unsupported', 'failed'] as const)(
     const catalog = vi.fn(),
       state = { usable: false }
     registerMiscHandlers(
-      withDataPort({
+      withFakeData({
         ...passthroughRuntimeConfig(),
         registry: {
           list: () => [
