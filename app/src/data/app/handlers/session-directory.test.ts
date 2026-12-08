@@ -12,11 +12,10 @@ import {
 import { MAX_SESSION_EXTRA_DIRECTORIES } from '../../../shared/extra-directories'
 import { applyMigrations } from '../../infra/db/migrate'
 import { DbQueries } from '../../infra/db/queries'
-import { RuntimeSupervisor } from '../../../agent/features/sessions/supervisor'
-import { sessionLeaseKey } from '../../../agent/features/sessions/session-chain-lease'
+import { SESSION_OPS_SAMPLE } from '../../../node/shared/contract-session-ops.testfixture'
+import { createSessionHooks } from '../data-host/session-hooks'
 import { addSessionDirectory } from './session-directory'
 import { loadSession } from '../../features/history/reader'
-import { resolveTurnExtraDirs } from '../../../agent/app/chat-turn/turn-context'
 
 const registrations = vi.hoisted(
   () =>
@@ -125,8 +124,8 @@ describe('Work session:addDirectory — production registration, filesystem and 
       ok: true,
       extraDirs: [await realpath(directory)]
     })
-    const meta = queries.getSessionById('opencode')!
-    expect(resolveTurnExtraDirs({ sessionId: 'opencode' }, meta)).toEqual([
+    // 에이전트는 resume 에서 이 열만 읽는다(`turn-context.extra-dirs.contract.test.ts`).
+    expect(JSON.parse(queries.getSessionById('opencode')!.extra_dirs!)).toEqual([
       await realpath(directory)
     ])
   })
@@ -135,9 +134,7 @@ describe('Work session:addDirectory — production registration, filesystem and 
     const meta = queries.getSessionById('work')!
     expect(meta.cwd).toBe(root)
     expect(loadSession(queries, 'work', () => root)?.extraDirs).toEqual([await realpath(directory)])
-    expect(resolveTurnExtraDirs({ sessionId: 'work', extraDirs: ['C:/forged'] }, meta)).toEqual([
-      await realpath(directory)
-    ])
+    expect(JSON.parse(meta.extra_dirs!)).toEqual([await realpath(directory)])
   })
   it('keeps an already added directory idempotent without a DB write', async () => {
     await invoke(request())
@@ -154,9 +151,7 @@ describe('Work session:addDirectory — production registration, filesystem and 
     const meta = queries.getSessionById('work')!
     expect(meta.cwd).toBe(root)
     expect(loadSession(queries, 'work', () => root)?.extraDirs).toEqual([await realpath(root)])
-    expect(resolveTurnExtraDirs({ sessionId: 'work', extraDirs: ['C:/forged'] }, meta)).toEqual([
-      await realpath(root)
-    ])
+    expect(JSON.parse(meta.extra_dirs!)).toEqual([await realpath(root)])
     const update = vi.spyOn(queries, 'updateSessionExtraDirs')
     expect(await invoke({ ...request(), directory: root })).toEqual({
       ok: true,
@@ -254,20 +249,25 @@ describe('Work session:addDirectory — production registration, filesystem and 
     expect(resolver).not.toHaveBeenCalled()
   })
   it('treats preparing leases as busy before an active child exists', async () => {
-    const supervisor = new RuntimeSupervisor()
-    supervisor.acquireChain({
-      logicalKey: sessionLeaseKey('work'),
-      owner: {},
-      sessionId: 'work',
-      requestedProviderKey: null,
-      agentKind: 'work'
+    // 에이전트 호스트가 대화 락(준비 중 포함)을 바쁘다고 답하는 것은 계약 표본이다(`session-directory.contract.test.ts`).
+    const ask = vi.fn(async (method: string) =>
+      method === SESSION_OPS_SAMPLE.requests.busy
+        ? SESSION_OPS_SAMPLE.busy.whilePreparing
+        : undefined
+    )
+    const hooks = createSessionHooks({
+      link: { request: ask, requestEnsured: vi.fn() } as never,
+      db: queries,
+      forgetSession: vi.fn()
     })
     expect(
-      await addSessionDirectory(
-        { db: queries, isSessionBusy: (id) => supervisor.hasSession(id) },
-        request()
-      )
+      await addSessionDirectory({ db: queries, isSessionBusy: hooks.isSessionBusy }, request())
     ).toEqual({ ok: false, reason: 'busy' })
+    expect(ask).toHaveBeenCalledWith(SESSION_OPS_SAMPLE.requests.busy, 'work')
+  })
+  it('stores the extra directory column in the shape the agent reads on resume', () => {
+    queries.updateSessionExtraDirs('work', SESSION_OPS_SAMPLE.extraDirs.resolved)
+    expect(queries.getSessionById('work')!.extra_dirs).toBe(SESSION_OPS_SAMPLE.extraDirs.stored)
   })
   it('rechecks busy after filesystem awaits and preserves the database', async () => {
     const gate = deferred<string>()
