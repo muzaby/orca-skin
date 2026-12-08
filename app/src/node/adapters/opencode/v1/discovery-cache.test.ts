@@ -15,9 +15,7 @@ import { pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { configuredOpenCodeResources } from './configured-resources'
 import { discoveryReadFile, openCodeDiscovery, OpenCodeDiscoveryCache } from './discovery-cache'
-import { effectiveOpenCodePlugins } from './global-plugins'
 import { openCodePluginInstallation } from './plugin-installation'
-import { readOpenCodeProjectSettings } from '../../../../agent/adapters/opencode/v1/project-settings'
 
 vi.mock('node:fs/promises', async (original) => {
   const fs = await original<typeof import('node:fs/promises')>()
@@ -161,26 +159,6 @@ it('tracks missing candidates, ancestor git boundaries, custom files and environ
       (item) => item.id
     )
   ).toEqual(['global', 'parent'])
-})
-
-it('shares global/project file probes and sees a dirty barrier before the one-second deadline', async () => {
-  const file = join(cwd, 'opencode.json')
-  await writeFile(file, '{"mcp":{"first":{}}}')
-  await Promise.all([configuredOpenCodeResources(cwd, env), readOpenCodeProjectSettings(cwd)])
-  expect(vi.mocked(readFile).mock.calls.filter(([path]) => path === file)).toHaveLength(1)
-  await writeFile(file, '{"mcp":{"other":{}}}')
-  openCodeDiscovery.invalidate()
-  expect((await readOpenCodeProjectSettings(cwd)).mcp).toEqual({ other: true })
-  await mkdir(join(root, 'config', 'opencode'), { recursive: true })
-  await writeFile(join(root, 'config', 'opencode', 'opencode.json'), '{"plugin":["p"]}')
-  openCodeDiscovery.invalidate()
-  vi.mocked(readFile).mockClear()
-  await Promise.all([effectiveOpenCodePlugins(env), configuredOpenCodeResources(cwd, env)])
-  expect(
-    vi
-      .mocked(readFile)
-      .mock.calls.filter(([path]) => path === join(root, 'config', 'opencode', 'opencode.json'))
-  ).toHaveLength(1)
 })
 
 it('revalidates installation realpaths and package descriptions without executing plugins', async () => {

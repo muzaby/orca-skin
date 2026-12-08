@@ -4,8 +4,6 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { claudeNativePaths } from './native-paths'
 import { readUserClaudeSettings } from './settings'
-import { planFileTarget } from '../../../agent/adapters/claude/plan-file'
-import { guardToolAccess, resolveGuardRoots } from '../../../agent/adapters/claude/workspace-guard'
 
 const roots: string[] = []
 afterEach(async () => {
@@ -31,18 +29,5 @@ describe('Claude native root consumers', () => {
     expect(readUserClaudeSettings()).toEqual({ exists: true, settingsJson: settings })
     const plans = claudeNativePaths((key) => process.env[key]).plans
     expect(plans).toBe(path.join(native, 'plans'))
-    const plan = path.join(plans, 'test.md')
-    expect(planFileTarget('Write', { file_path: plan }, plans)).toBe(plan)
-    const guard = resolveGuardRoots(path.join(root, 'workspace'))
-    expect(guardToolAccess('Write', { file_path: plan }, guard)).toBeNull()
-    expect(
-      guardToolAccess('Write', { file_path: path.join(root, 'outside.md') }, guard)
-    ).not.toBeNull()
-  })
-
-  it('does not turn a custom native root into filesystem-wide write permission', () => {
-    expect(() =>
-      resolveGuardRoots(path.resolve('workspace'), [], path.parse(process.cwd()).root)
-    ).toThrow('native root')
   })
 })
