@@ -7,8 +7,7 @@ import {
   historyEntry,
   nativeHistoryFixture
 } from '../../adapters/claude/native-history.testfixture'
-import type { DbQueries } from '../../../data/infra/db'
-import { directDataPort } from '../../../data/app/data-host/data-port.testfixture'
+import { fakeDataPort } from '../context.testfixture'
 import { prepareNativeSession } from './native-session'
 import { sendPrepared } from '../../adapters/claude/prepared.testfixture'
 
@@ -25,9 +24,10 @@ afterEach(async () => {
 })
 
 // No recovery row and no previous snapshot: the first send after an app restart.
-const db = {
-  nativeHistory: { recovery: () => undefined, get: () => undefined }
-} as unknown as DbQueries
+const firstSendAfterRestart = (): ReturnType<typeof fakeDataPort> =>
+  fakeDataPort({
+    query: { nativeRecovery: () => undefined, nativeHistoryPrevious: () => undefined }
+  })
 
 type Shape = 'subfolder' | 'deleted-subfolder' | 'relocated-elsewhere' | 'relocated-missing'
 
@@ -65,7 +65,7 @@ async function prepare(shape: Shape): Promise<{
   const result = await prepareNativeSession(
     adapter,
     { sessionId, cwd: f.cwd, env },
-    directDataPort(db, { getCwd: () => f.cwd })
+    firstSendAfterRestart()
   )
   return { adapter, recover, result, cwd: f.cwd, env }
 }

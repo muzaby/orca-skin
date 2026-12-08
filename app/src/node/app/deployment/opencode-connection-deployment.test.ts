@@ -6,7 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { HostHarnessPort, HarnessListedModel } from '../../../agent/adapters/common/harness-config'
+import type {
+  HostHarnessPort,
+  HarnessListedModel
+} from '../../../agent/adapters/common/harness-config'
 import type { LoginFreeDefinition } from '../../../data/contracts/auth'
 import type { RuntimeConfigAugmenters } from '../../../data/features/harnesses/common/runtime-config'
 import type { RuntimeModelContribution } from '../../../data/features/harnesses/common/runtime-catalog'
@@ -29,7 +32,7 @@ vi.mock('../../infra/error-report', () => ({ reportError: reported }))
 vi.mock('../../infra/config/oo-config', () => ({ getOoConfig: () => ({}), appEnv: () => ({}) }))
 
 const { createAuthRuntime } = await import('../../../data/features/auth/runtime')
-const { withDataPort } = await import('../../../data/app/data-host/data-port.testfixture')
+const { withFakeData } = await import('../../../agent/app/context.testfixture')
 const { createMemoryGrantPersistence } = await import('../../../data/features/auth/store')
 const { createVault } = await import('../../../data/infra/vault')
 const { createHarnessRuntimeConfigService } =
@@ -49,8 +52,10 @@ const { resolveTurnProvider } = await import('../../../agent/app/chat-turn/resol
 const { connectionList } = await import('../../../data/app/connection-views')
 const { harnessRows } = await import('../../../data/app/deployment/connections')
 const { stripCommentsAndStrings } = await import('../../infra/source-scan')
-type HarnessConfigApiDeps = import('../../../data/app/deployment/harness-runtime').HarnessConfigApiDeps
-type ConnectionDeploymentDeps = import('../../../data/app/deployment/connections').ConnectionDeploymentDeps
+type HarnessConfigApiDeps =
+  import('../../../data/app/deployment/harness-runtime').HarnessConfigApiDeps
+type ConnectionDeploymentDeps =
+  import('../../../data/app/deployment/connections').ConnectionDeploymentDeps
 type ConnectionViewSource = import('../../../data/app/connection-views').ConnectionViewSource
 
 // ── 가이드 §4 레시피 (문서 예제와 같은 코드) ─────────────────────────────────────
@@ -173,7 +178,7 @@ function boot(host: HostHarnessPort): BootedApp {
     agentSpawnEnv: () => ({})
   }
   registerMiscHandlers(
-    withDataPort({
+    withFakeData({
       registry: {
         list: () => [
           { id: 'claude', installed: true, usable: true },
@@ -213,7 +218,7 @@ function boot(host: HostHarnessPort): BootedApp {
     connectionList(auth, connections)[0]!
   const turn = (modelFamily: string): ReturnType<typeof resolveTurnProvider> =>
     resolveTurnProvider(
-      withDataPort({
+      withFakeData({
         harnessSettings: settings,
         runtimeModelCatalog: catalog,
         harnessRuntime,

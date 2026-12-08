@@ -11,7 +11,7 @@ import { normalizeAttachments } from '../../../node/features/chat/attachments'
 import { sendChatEvent } from '../../../node/infra/ipc/send'
 import { handleChatSend } from './send'
 import type { ChatRuntimeDeps, NormalizedAttachments } from './deps'
-import { withDataPort } from '../../../data/app/data-host/data-port.testfixture'
+import { withFakeData } from '../context.testfixture'
 
 vi.mock('../../../node/features/chat/attachments', () => ({ normalizeAttachments: vi.fn() }))
 vi.mock('../../../node/infra/ipc/send', () => ({ sendChatEvent: vi.fn() }))
@@ -80,7 +80,7 @@ describe('handleChatSend busy submission', () => {
         attachmentImages: []
       })
       const deps = {
-        ctx: withDataPort({
+        ctx: withFakeData({
           mockAdapter: null,
           debugMock: { enabled: false },
           registry: { getActive: () => ({ id: 'claude' }) },
@@ -132,7 +132,7 @@ describe('handleChatSend busy submission', () => {
         attachmentImages: []
       })
       const deps = {
-        ctx: withDataPort({
+        ctx: withFakeData({
           mockAdapter: null,
           debugMock: { enabled: false },
           registry: { getActive: () => ({ id: 'claude' }) },
@@ -183,7 +183,7 @@ describe('handleChatSend busy submission', () => {
         attachmentImages: []
       })
       const deps = {
-        ctx: withDataPort({
+        ctx: withFakeData({
           mockAdapter: null,
           debugMock: { enabled: false },
           registry: { getActive: () => ({ id: 'claude' }) },
@@ -244,7 +244,7 @@ describe('handleChatSend busy submission', () => {
       updateSessionProviderKey: vi.fn()
     }
     const deps = {
-      ctx: withDataPort({
+      ctx: withFakeData({
         mockAdapter: null,
         debugMock: { enabled: false },
         registry: { getActive: () => ({ id: 'claude' }) },
@@ -364,7 +364,7 @@ describe('fork admission before runtime and queue allocation', () => {
         sendMessage
       }
       const deps = {
-        ctx: withDataPort({
+        ctx: withFakeData({
           mockAdapter: null,
           debugMock: { enabled: false },
           registry: {
