@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CHANNELS } from '../../../node/shared/protocol'
 import { RUNTIME_CATALOG_SAMPLE } from '../../../node/shared/contract-runtime-catalog.testfixture'
-import { passthroughRuntimeConfig } from '../../../node/app/runtime-config.testfixture'
+import { passthroughRuntimeConfig } from '../runtime-config.testfixture'
 
 const callbacks = vi.hoisted(() => new Map<string, () => unknown>())
 

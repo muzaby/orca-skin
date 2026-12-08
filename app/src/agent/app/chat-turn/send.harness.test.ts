@@ -11,7 +11,7 @@ import {
 } from '../../features/sessions/session-chain-lease'
 import { PendingMessageQueue } from '../../features/chat/pending-message-queue'
 import type { Backend } from '../../../shared/ipc'
-import { passthroughRuntimeConfig } from '../../../node/app/runtime-config.testfixture'
+import { passthroughRuntimeConfig } from '../runtime-config.testfixture'
 import { withFakeData } from '../context.testfixture'
 
 vi.mock('../../../node/features/chat/attachments', () => ({
