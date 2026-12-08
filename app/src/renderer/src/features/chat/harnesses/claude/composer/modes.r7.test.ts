@@ -13,7 +13,7 @@ describe('model variants through discovery, Composer and execution policy', () =
   for (const name of MODEL_CATALOG_NAMES) {
     for (const source of ['settings', 'runtime'] as const) {
       it(`${source}: ${name}`, () => {
-        // 목록은 파서가 낸 계약 표본이다(생산은 model-parser.contract.test 가 본다).
+        // 목록은 파서가 낸 계약 표본이다(생산은 model-list.contract.test 가 본다).
         const models = MODEL_CATALOG_SAMPLE[name][source]
         const selected = models.find((model) => modelIdentity(model) === name)!
         expect(selected.isCustom).toBe(false)

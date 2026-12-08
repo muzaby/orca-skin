@@ -67,7 +67,7 @@ shared        → shared                                               (순수 �
 
 Node 쪽 프로세스는 **Node 전역 `fetch` 를 쓰지 않는다.** Node(undici) 스택은 OS 프록시·PAC 와 OS 인증서 저장소를 보지 않아 사내 프록시 뒤의 사설 CA 서버로 나가지 못한다.
 
-- **전역 `fetch(` 를 부를 수 있는 파일은 `src/node/infra/net/net-fetch.ts` 하나뿐이다.** 위반은 `src/node/infra/net/no-node-fetch.test.ts` 가 네 주체 루트 전체에서 잡는다(메서드 호출 `ses.fetch(` · `ctx.fetch(` · `this.deps.fetchImpl(` 은 제외).
+- **전역 `fetch(` 를 부를 수 있는 파일은 `src/node/infra/net/net-fetch.ts` 하나뿐이다.** 위반은 `scripts/policy/no-node-fetch.test.ts` 가 네 주체 루트 전체에서 잡는다(메서드 호출 `ses.fetch(` · `ctx.fetch(` · `this.deps.fetchImpl(` 은 제외).
 - **Chromium 스택을 직접 무는 파일은 셋이다** — `src/node/infra/net/net-fetch.ts`(`net.fetch`) · `src/node/infra/net/net-request.ts`(`net.request`) · `src/main/infra/browser-session.ts`(`Session` · `BrowserWindow`). 판정·변환은 순수 모듈(`src/node/infra/net/net-response.ts`)로 떼고 여기서는 배선만 한다.
 - 소비자는 `typeof fetch` 포트로 **주입받는다** — 기본값 금지.
 - 브라우저 세션(cookie jar)이 필요한 요청은 `BrowserSessionStore.send` 를 쓰며, feature 는 `BrowserSessionPort` 로 주입받는다.
@@ -84,3 +84,4 @@ Node 쪽 프로세스는 **Node 전역 `fetch` 를 쓰지 않는다.** Node(undi
 - **구체 Harness/ModelProvider 정책**은 하네스별 구현 디렉터리와 앱 조립부(`app/harnesses` · `app/deployment` · 두 호스트의 `bootstrap` · `index`)가 소유한다.
 - **네이밍**: 컴포지션 루트=`DataBootstrap` · `AgentBootstrap`, 영속=`HistoryWriter`, 사용량=`UsageTracker`, 승인 broker=`ApprovalBroker`, 턴 상태=`TurnContext`. `SessionAdapter` · `NormalizedEvent` · `adapters/` 이름은 유지.
 - 모듈이 4책임 이상으로 비대해지면 slice 내부에서 응집 단위로 분해한다.
+- **시험 소스는 자기 주체 + `src/node` + `src/shared` 만 참조한다**(창 시험은 renderer·shared). 주체 사이 계약은 생산·소비 양쪽 시험이 같은 import 없는 표본(`src/shared/contract-*.testfixture.ts` · `src/node/shared/contract-*.testfixture.ts`)을 쓰고, 저장소 규칙 스윕·실제 CLI 통합은 `scripts/policy/` · `scripts/e2e/` 에 둔다. 판정은 [실행 모델](../../docs/arch/execution-model.md)의 시험 경계 규칙 (n) 이 한다.
