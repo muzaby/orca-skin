@@ -1,5 +1,7 @@
 # ADR-002 — main 은 feature 수직 슬라이스로 가르고, 교차 import 를 금지한다
 
+> superseded by [ADR-013](013-execution-subject-layout.md) — 최상위 불변식만, 레이어 DAG·슬라이스 규칙 유지
+
 ## 문제
 
 Electron main 프로세스는 SDK 호출·IPC·DB·보안이 한곳에 모이는 자리다. 레이어를 기술 종류로만

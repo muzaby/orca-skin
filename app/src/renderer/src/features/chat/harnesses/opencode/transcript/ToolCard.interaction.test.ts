@@ -88,6 +88,10 @@ describe('OpenCode tool interaction', () => {
     await Promise.resolve()
     expect(copy).toHaveBeenCalledWith('$ echo hello\n\nhello')
     dom.click(trigger)
+    // 0332 AC19: the body stays (inert) while it collapses, then is released.
+    expect(dom.body.querySelector('[data-collapsible="closing"]')).not.toBeNull()
+    dom.advance(300)
+    expect(dom.body.querySelector('[data-collapsible="closed"]')).not.toBeNull()
     expect(nodes(dom.body).filter((node) => node.tag === 'pre')).toHaveLength(0)
   })
   it('groups contiguous searches without moving tools and does not call a failed group complete', () => {
@@ -114,7 +118,10 @@ describe('OpenCode tool interaction', () => {
     expect(groups).toHaveLength(2)
     expect(groups[0].textContent).toContain('chat.opencode.explorationIncomplete')
     expect(groups[0].textContent).not.toContain('chat.opencode.explorationDone')
+    // 0332 AC19 · EP-15 ⑤: the exploration group body goes through the shared region.
+    expect(groups[0].querySelector('[data-collapsible="closed"]')).not.toBeNull()
     dom.click(nodes(groups[0]).find((node) => node.tag === 'button')!)
+    expect(groups[0].querySelector('[data-collapsible="open"]')).not.toBeNull()
     expect(dom.body.querySelector('[data-outcome="failed"]')).not.toBeNull()
   })
   it('starts file tools collapsed, opens the diff and retains a user collapse after completion', () => {

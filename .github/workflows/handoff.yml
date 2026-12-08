@@ -1,0 +1,68 @@
+# handoff 운영 규칙 — commit-msg 훅(.githooks)과 같은 검사를 PR/CI에서 다시 돈다(review round 63, 2026-12-04).
+# 훅은 로컬 설치(`git config core.hooksPath .githooks`)에 기대므로, 설치하지 않은 에이전트 환경(Codex·Gemini 포함)도
+# 여기서 같은 규칙에 걸린다. 앱 게이트(ci.yml)와 따로 두어 docs만 바뀐 커밋에 무거운 앱 게이트를 돌리지 않는다.
+name: Handoff protocol
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/handoff/**'
+      - '.agents/**'
+      - '.githooks/**'
+      - 'AGENTS.md'
+      - 'app/**'
+      - '.github/workflows/handoff.yml'
+  pull_request:
+    paths:
+      - 'docs/handoff/**'
+      - '.agents/**'
+      - '.githooks/**'
+      - 'AGENTS.md'
+      - 'app/**'
+      - '.github/workflows/handoff.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: handoff-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  protocol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      # trailer 허용값·역할 조합, 보호 시험(원본 ↔ 사본), 보드 행 형식. 전환(round 63) 전 커밋은 옛 형식이라 --since로 뺀다.
+      - name: Handoff commit / protected test / board check
+        run: >
+          node .agents/skills/handoff-verify/scripts/check-handoff.mjs
+          --range "${{ github.event.pull_request.base.sha || github.event.before }}..${{ github.sha }}"
+          --since 2026-12-04T00:00:00Z
+
+      - name: Hook-Override count (reported, not failing)
+        run: node .agents/skills/handoff-verify/scripts/check-handoff.mjs --overrides --range "${{ github.event.pull_request.base.sha || github.event.before }}..${{ github.sha }}" || true
+
+      # term_mutants·site_census가 app의 typescript를 읽는다 — 앱 빌드 스크립트(electron 다운로드)는 돌리지 않는다.
+      - name: Install app dependencies (scripts off)
+        working-directory: app
+        run: npm ci --ignore-scripts
+
+      # site_census.test.mjs가 rg 명령을 실행한다 — ubuntu-latest에는 ripgrep이 기본 설치돼 있지 않다.
+      - name: Install ripgrep (for site_census tests)
+        run: command -v rg >/dev/null || (sudo apt-get update && sudo apt-get install -y ripgrep)
+
+      - name: Handoff tool tests (node)
+        run: node --test .agents/skills/handoff-verify/scripts/*.test.mjs
+
+      - name: Handoff review script tests (python)
+        run: python3 .agents/skills/handoff-review/scripts/test_review_scripts.py

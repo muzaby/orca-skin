@@ -1,5 +1,5 @@
 import { VirtualRowMountContext } from '../../../../../shared/ui/virtual/rowMount'
-import { usePanelSelection } from '../../../hooks/usePanelSelection'
+import { usePanelSelection } from '../../../../../shared/ui/virtual/usePanelSelection'
 import { useEffect, useRef } from 'react'
 import { PanelBackButton } from './PanelBackButton'
 import { useRightPanelNav } from './panelNavigation'
@@ -140,7 +140,7 @@ export function ArtifactViewer({
           style={{ userSelect: nativeSelection.suppressed ? 'none' : undefined }}
           ref={bodyRef}
           data-artifact-viewer-body=""
-          className={`min-h-0 flex-1 ${ready?.format === 'html' && mode === 'preview' ? 'overflow-hidden' : 'overflow-auto'}`}
+          className={`min-h-0 flex-1 ${ready?.format === 'html' && mode === 'preview' ? 'overflow-hidden' : 'overflow-auto scroll-surface'}`}
         >
           {loading ? (
             <div

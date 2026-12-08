@@ -1,10 +1,10 @@
-# W-048 파일럿 — W1 · `515ff58d` · Claude Code · history-1 · 반복 1
+# W-048 파일럿 — W1 · `5b6796c7` · Claude Code · history-1 · 반복 1
 
 **판정: 파이프라인 통과.** CDP 기록 → 추출기(`windows-observe.mjs`) → 판독기(`windows-verdict.mjs`)가 끝까지 돌고, 판독기가 원본 해시·런타임(`profile.txt` Caption)·SHA·출처를 받아 표본을 셌다. 셀은 반복 1·짝 없음이라 `미판정(반복 부족)`·`기록 전용(짝 없음)`이다(정상).
 
 | 항목 | 값 |
 |---|---|
-| 빌드 | 진단 v3 `515ff58d` · exe SHA-256 `8eee1b46…` · diff `b66ed092…`(`builds.json`) |
+| 빌드 | 진단 v3 `5b6796c7` · exe SHA-256 `8eee1b46…` · diff `b66ed092…`(`builds.json`) |
 | 프로필 | 실제 프로필 사본(`real-copy`) + 측정 프로젝트 `measure-scratch`(빈 폴더) · `OO_MEASURE_USER_DATA` — 실제 `%APPDATA%\orcinus-orca` 불변(SHA-256 대조) |
 | 입력 | **CDP 합성 입력**(`pilot-w1.mjs`) — P1 전송 → `keyDown(text)` 200회(IME 조합 아님) → 휠 10초 → 사이드바 경계 드래그 10초. 사용자가 컴퓨터 유즈 대신 CDP를 골랐다 |
 | 기록 | `startedAt 2026-11-26T14:29:03.625Z`(`lockedAt` 뒤) · 86초 · 이벤트 1,790,199 · trace SHA-256 `trace-sha256.txt`(파일은 저장소 밖, 360MB) |

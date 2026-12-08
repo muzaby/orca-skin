@@ -45,8 +45,7 @@ it('lb1 Claude pair edit mounts a window of a 401-line diff', async () => {
       widthColumns: 10,
       textChars: source.length
     },
-    rows: [],
-    charsBefore: 0
+    rows: []
   })
   await settle()
   expect(dom.query('[data-virtual-diff]')).not.toBeNull()

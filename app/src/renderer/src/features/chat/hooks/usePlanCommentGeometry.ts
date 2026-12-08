@@ -135,7 +135,8 @@ export function usePlanCommentGeometry(
     mutations.observe(content, { childList: true, characterData: true, subtree: true })
     layout.observe(content)
     if (scroller) layout.observe(scroller)
-    window.addEventListener('scroll', schedule, true)
+    // 0335 EP-5 ⑤: no window scroll listener — the overlay sits inside the scrolled content, so
+    // rects relative to it do not change on scroll; visibility changes arrive via the observer.
     window.addEventListener('resize', schedule)
     scheduleRef.current = schedule
     scrollRef.current = () => {
@@ -146,7 +147,6 @@ export function usePlanCommentGeometry(
       mutations.disconnect()
       visibility.disconnect()
       layout.disconnect()
-      window.removeEventListener('scroll', schedule, true)
       window.removeEventListener('resize', schedule)
       if (frame !== undefined) cancelAnimationFrame(frame)
       indexRef.current = null

@@ -101,6 +101,7 @@ export const ko = {
     create: '만들기',
     count: '{{count}}개',
     loading: '불러오는 중…',
+    retry: '다시 시도',
     description: '설명',
     noDescription: '설명이 없습니다.',
     menu: '메뉴'
@@ -110,6 +111,7 @@ export const ko = {
     preparingSr: '앱을 준비 중입니다',
     resumingLabel: '연결 복원',
     resumingSr: '사내 연결을 복원하는 중입니다',
+    updatingLabel: '업데이트 중',
     errorTitle: '앱 준비 중 문제가 발생했습니다.',
     retry: '부트 다시 시도',
     // preload 다리가 없을 때의 고정 실패 화면(0324 D-059 · AC53).
@@ -134,7 +136,9 @@ export const ko = {
     plugins: '04 플러그인',
     pluginsBreadcrumb: '설정 · 플러그인',
     captures: '05 캡처 히스토리',
-    capturesBreadcrumb: '캡처 히스토리'
+    capturesBreadcrumb: '캡처 히스토리',
+    sessions: '모든 대화',
+    sessionsBreadcrumb: '모든 대화'
   },
   search: {
     locationMissing: '메시지 위치를 찾을 수 없습니다. 검색 결과를 다시 선택해 주세요.',
@@ -172,7 +176,11 @@ export const ko = {
     menuAria: '세션 메뉴',
     renameAria: '세션 제목 편집',
     empty: '아직 저장된 대화가 없습니다.',
-    projectEmpty: '아직 이 프로젝트에 속한 대화가 없습니다. 위 입력창에서 첫 메시지를 보내보세요.'
+    projectEmpty: '아직 이 프로젝트에 속한 대화가 없습니다. 위 입력창에서 첫 메시지를 보내보세요.',
+    search: '대화 검색',
+    searchPlaceholder: '제목 또는 본문 검색…',
+    emptyPinned: '고정한 대화가 없습니다.',
+    noMatches: '검색 결과가 없습니다.'
   },
   window: {
     minimize: '최소화',
@@ -214,6 +222,7 @@ export const ko = {
     // provider 플랫폼 (0181) — 앱 로그인·모델 자격증명·사내 서비스 연결이 같은 화면을 쓴다.
     provider: {
       status: {
+        needsAuth: '인증 필요',
         none: '연결 안 됨',
         valid: '연결됨',
         expired: '만료됨',
@@ -710,7 +719,6 @@ export const ko = {
     nativeResources: {
       nextInput: '다음 입력에 적용 ({{count}}개 세션)',
       saveFailed: '설정을 저장하지 못했습니다',
-      openLocation: '설정 위치 열기',
       readOnlyReason: '하네스에서 변경할 수 없는 항목입니다',
       retry: '다시 시도',
       useMcp: '{{name}} MCP 도구를 사용해 ',
@@ -1354,6 +1362,7 @@ export const ko = {
       plugins: '플러그인'
     },
     recents: '최근 대화',
+    recentsMore: '더 보기',
     pinnedProjects: '프로젝트',
     pinned: '고정됨',
     resizeAria: '사이드바 폭 조절'
@@ -1422,15 +1431,10 @@ export const ko = {
       notifyCompleteDesc: 'Agent가 응답을 완료하면 알림을 받습니다. (앱 창이 비활성일 때만 표시)',
       notifyCompleteToggle: '응답 완료 알림',
       updates: '업데이트',
-      updateAuto: '자동 확인',
-      updateAutoDesc:
-        '앱을 켜 둔 동안 주기적으로 새 버전을 확인합니다. (앱 시작 시 확인은 항상 수행)',
-      updateAutoToggle: '자동 업데이트 확인',
-      updateInterval: '확인 주기',
-      updateIntervalDesc: '앱 시작 시각을 기준으로 이 간격마다 확인합니다.',
-      // 한국어는 복수 구분이 없어 실제로는 _other 만 쓰이지만, 카탈로그 키 패리티를 위해 둘 다 둔다.
-      updateIntervalEvery_one: '1시간마다',
-      updateIntervalEvery_other: '{{count}}시간마다'
+      autoUpdate: '자동 업데이트',
+      autoUpdateDesc:
+        '켜면 앱을 시작할 때 찾은 새 버전을 앱을 열기 전에 내려받아 설치하고 다시 시작합니다. 끄면 상단의 업데이트를 눌러 직접 설치합니다. 새 버전은 앱 시작 시와 {{hours}}시간마다 확인합니다.',
+      autoUpdateToggle: '자동 업데이트'
     },
     usage: {
       title: '사용량 요약',

@@ -1,0 +1,4 @@
+#!/bin/sh
+# handoff 운영 규칙(trailer·보호 시험·보드)을 커밋 시점에 검사한다 — 설치: git config core.hooksPath .githooks
+# 규칙 정본: root AGENTS.md §커밋 프로토콜 · docs/handoff/AGENTS.md. 우회는 trailer `Hook-Override: <사유>`(집계된다).
+exec node .agents/skills/handoff-verify/scripts/check-handoff.mjs --commit-msg "$1"

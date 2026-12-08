@@ -75,7 +75,10 @@ export function ProjectsScreen({
   )
   return (
     <section data-project-catalog="" className="flex min-h-0 min-w-0 flex-1 pb-2 pr-2">
-      <div ref={setScroller} className="@container/catalog min-h-0 min-w-0 flex-1 overflow-y-auto">
+      <div
+        ref={setScroller}
+        className="@container/catalog min-h-0 min-w-0 flex-1 overflow-y-auto scroll-surface"
+      >
         <div className="mx-auto w-full max-w-[960px] px-8 pb-10 pt-10">
           <div className="flex items-center gap-3">
             <h1 className="m-0 font-serif text-[30px] font-medium tracking-[-0.02em] text-ink">

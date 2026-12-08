@@ -114,7 +114,7 @@ function OpenCodeSelect({
           tabIndex={-1}
           aria-label={label}
           aria-busy={loading}
-          className={`flex max-h-[320px] flex-col overflow-auto ${compact ? 'w-max max-w-[calc(100vw-24px)]' : 'w-[300px]'}`}
+          className={`flex max-h-[320px] flex-col overflow-auto scroll-surface ${compact ? 'w-max max-w-[calc(100vw-24px)]' : 'w-[300px]'}`}
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
               event.preventDefault()

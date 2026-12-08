@@ -28,7 +28,7 @@ export function VirtualMarkdownView({
       </pre>
     )
   return (
-    <div ref={own} className={scrollElement ? undefined : 'h-full overflow-auto'}>
+    <div ref={own} className={scrollElement ? undefined : 'h-full overflow-auto scroll-surface'}>
       <div
         ref={root}
         className={MARKDOWN_TYPOGRAPHY + ' relative text-ink'}

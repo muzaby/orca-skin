@@ -182,7 +182,7 @@ it('rt7 requests only the visible and pinned windows of a 50000-line worker axis
         { axis: { axis: 'new' }, start: 40000, end: 40200 }
       ])
     }
-    expect(fake.requests.some((r) => r.kind === 'diffTokens')).toBe(false)
+    expect(fake.requests.some((r) => (r as { kind: string }).kind === 'diffTokens')).toBe(false)
     expect(open.mock.calls.map(([ref]) => ref.id)).toEqual(['git:code.ts'])
   } finally {
     open.mockRestore()

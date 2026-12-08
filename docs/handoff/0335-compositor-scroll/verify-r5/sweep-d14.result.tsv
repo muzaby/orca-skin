@@ -1,0 +1,15 @@
+id	결과	exit	요약
+D14-prefix	green (기대 red)	0	node --test fail 0
+D14-slice	red (기대 일치)	1	node --test fail 1 · R7 scroll boxes need an opaque background in the same class string
+D14-capture	red (기대 일치)	1	node --test fail 1 · R7 scroll boxes need an opaque background in the same class string
+D14-anchor	green (기대 red)	0	node --test fail 0
+D14-split-q	red (기대 일치)	1	node --test fail 0
+D14-split-dq	red (기대 일치)	1	node --test fail 1 · R7 scroll boxes need an opaque background in the same class string
+D14-split-bt	green (기대 red)	0	node --test fail 0
+D14-split-br	green (기대 red)	0	node --test fail 0
+D14-some	red (기대 일치)	1	node --test fail 1 · R7 scroll boxes need an opaque background in the same class string
+D14-nomatch	red (기대 일치)	1	node --test fail 3 · R7 scroll boxes need an opaque background in the same class string; R9 scrollbar-gutter is red in classes, styles and CSS; R10 overflow scroll is red in classes
+D14-tint	red (기대 일치)	1	node --test fail 0
+D14-tokanchor	red (기대 일치)	1	node --test fail 1 · R7 scroll boxes need an opaque background in the same class string
+D14-call	red (기대 일치)	1	node --test fail 1 · R7 scroll boxes need an opaque background in the same class string
+D14-gate	green (기대 red)	0	node --test fail 0

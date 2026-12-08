@@ -7,10 +7,12 @@ import { bootActions, useBootStore } from './boot/bootStore'
 import { useProviderGate } from '../features/providers/hooks/useProviderGate'
 import { rootFrame } from './rootFrame'
 import { useSessionAttentionSubscription } from './hooks/useSessionCompletion'
+import { useUpdateState } from '../features/update'
 
 // 앱 최상위 게이트. renderer 부트 오케스트레이터를 실행하고 그 단계에 따라 화면을 고른다.
 //
 // 0181 에서 **로그인 게이트가 부팅 위에 한 층 얹혔다**. 순서가 중요하다:
+//   0. 업데이트 설치 — 시작 때 찾은 새 버전을 앱을 열기 전에 설치하는 중(0336)
 //   1. 부팅 실패    — 게이트보다 먼저다(main 이 죽었으면 로그인할 상대가 없다)
 //   2. 부팅 미완료  — 부팅 화면
 //   3. 게이트 미판정/미통과 — 로그인 화면. **판정 전(gate=null)에는 통과시키지 않는다**(fail-closed):
@@ -28,13 +30,28 @@ export function RootGate(): React.JSX.Element {
   const bootPhase = useBootStore((s) => s.phase)
   const bootError = useBootStore((s) => s.errorMessage)
   const gate = useProviderGate()
+  const update = useUpdateState()
 
   useEffect(() => {
     if (bootPhase === 'idle') void bootActions.runBoot()
   }, [bootPhase])
 
   // 판정은 순수 셀렉터가 갖는다 — 여기는 고른 프레임을 그리기만 한다.
-  const frame = rootFrame({ bootPhase, gate: gate.gate, resuming: gate.resuming })
+  const frame = rootFrame({
+    bootPhase,
+    gate: gate.gate,
+    resuming: gate.resuming,
+    updateBoot: update.boot
+  })
+  // 시작 때 찾은 새 버전을 설치하는 중 — 앱을 열지 않는다(0336 D-004).
+  if (frame === 'updating') {
+    return (
+      <BootScreen
+        variant="updating"
+        update={{ status: update.status, percent: update.progress?.percent }}
+      />
+    )
+  }
   if (frame === 'boot-failure') {
     return <BootFailureFrame bootError={bootError} onRetryBoot={() => void bootActions.runBoot()} />
   }

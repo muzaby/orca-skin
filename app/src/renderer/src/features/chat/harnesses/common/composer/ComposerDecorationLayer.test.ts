@@ -4,7 +4,6 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { ComposerDecorationLayer } from './ComposerDecorationLayer'
 import { ComposerInputSurface } from './ComposerInputSurface'
-import { composerDecorationTransform } from './composerScrollProjection'
 import { createDraftSnapshot, setDraftComposition } from './draftSnapshot'
 
 describe('ComposerDecorationLayer', () => {
@@ -81,7 +80,9 @@ describe('ComposerDecorationLayer', () => {
 
     expect(html).toContain('data-composer-decoration-viewport')
     expect(html).toContain('data-composer-decoration-projection')
-    expect(composerDecorationTransform(12, 240)).toBe('translate3d(-12px, -240px, 0)')
-    expect(composerDecorationTransform(0, 0)).toBe('translate3d(0px, 0px, 0)')
+    // 0335 EP-3 ②③: no forced layer; the textarea scroll timeline drives the projection.
+    expect(html).not.toContain('will-change')
+    expect(html).toContain('[animation-timeline:--composer-y]')
+    expect(html).toContain('[container-type:size]')
   })
 })

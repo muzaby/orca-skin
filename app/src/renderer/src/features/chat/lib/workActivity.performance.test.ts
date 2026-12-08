@@ -1,7 +1,7 @@
 import { performance } from 'node:perf_hooks'
 import { expect, it } from 'vitest'
 import { createClaudeBlockModel } from '../harnesses/claude/transcript/claudeBlocks'
-import { newTranscriptChanges, recordChange } from '../lib/transcript/changeLog'
+import { newTranscriptChanges, recordChange } from './transcript/changeLog'
 import type { Message } from '../reducer/chatReducer'
 
 it('measures 100 old exchanges plus 100 completed current messages over 100 tail updates', () => {

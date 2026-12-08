@@ -1,0 +1,2 @@
+{"id": "EP14-judge", "file": "scripts/check-right-panel.mjs", "old": "row.name === 'long-task-observation' && !hasFrameAttribution(row)", "new": "row.name === 'long-task-observation' && false", "oracle": "node --test scripts/check-right-panel.test.mjs", "expect": "red"}
+{"id": "EP14-tasks", "file": "scripts/check-right-panel.mjs", "old": "  if (longTasks && !(Array", "new": "  if (false && !(Array", "oracle": "node --test scripts/check-right-panel.test.mjs", "expect": "red"}

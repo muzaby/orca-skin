@@ -33,7 +33,7 @@ export function SkillAutocomplete({
       itemCount={suggestions.length}
       ariaLabel={tr('chat.composer.skillAutocompleteAria')}
     >
-      <div className="max-h-[280px] overflow-y-auto">
+      <div className="max-h-[280px] overflow-y-auto scroll-surface">
         {groupSkillSuggestions(suggestions).map((section) => (
           <div key={section.key}>
             <AutocompleteSectionHeader label={section.label} />

@@ -1,5 +1,5 @@
 import { useMountedRows } from './rowMount'
-import { useLayoutEffect, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useState, type RefObject } from 'react'
 import { useVirtualizer, defaultRangeExtractor, type Virtualizer } from '@tanstack/react-virtual'
 import { VIRTUAL_OVERSCAN, VIRTUAL_ROW_ESTIMATE_PX } from './limits'
 
@@ -45,6 +45,14 @@ export function useVirtualRows(
     overscan: VIRTUAL_OVERSCAN,
     scrollMargin: margin
   })
+  // An ancestor's ref (the owner scroller) attaches after this component's layout effects, where
+  // the virtualizer looks up its scroll element. Without a later render it would keep `null` and
+  // mount no rows — re-render once when the owner exists but is not attached yet.
+  const [, attachOwner] = useState(0)
+  const scrollElement = list.scrollElement
+  useEffect(() => {
+    if (owner.current && scrollElement !== owner.current) attachOwner((n) => n + 1)
+  }, [owner, scrollElement])
   useMountedRows(list.getVirtualItems().map((item) => item.key))
   return list
 }

@@ -126,8 +126,12 @@ describe('spark CSS — 원본 kA~kE 가 CSS 트랙에 그대로 있다', () => 
       const block = utility(cls)
       expect(block, cls).toContain(`${REF.periodMs}ms`)
       expect(normalizeTimingFunction(block), cls).toContain(REF.timingFunction)
-      expect(block, cls).toContain(`transform-box: ${REF.transformBox}`)
-      expect(block, cls).toContain(`transform-origin: ${REF.transformOrigin}`)
+      // 0335 EP-4: the track sits on a root <svg> (a CSS box), so the original
+      // view-box origin (50px 50px of a 100-unit viewBox) is the box centre.
+      expect(REF.transformBox).toBe('view-box')
+      expect(REF.transformOrigin).toBe('50px 50px')
+      expect(block, cls).toContain('transform-origin: 50% 50%')
+      expect(block, cls).not.toContain('transform-box')
       expect(block, cls).toContain(`opacity: ${REF.baseOpacity}`)
       // 음수 delay 로 주기를 접으면 마크끼리 위상이 어긋난다.
       expect(block, cls).not.toMatch(/-\d+ms/)

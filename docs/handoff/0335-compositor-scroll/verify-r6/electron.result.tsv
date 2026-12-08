@@ -1,0 +1,8 @@
+id	결과	exit	요약
+EP5-7	red (기대 일치)	1	FAIL ime        frames 190 · moved false · max |dev| 1047.69px (≤ 1)
+D030-e	red (기대 일치)	1	FAIL list-skills-2001       first 0 · page virtual in 0.2s · wheel mounts 0 · pages [] (edge loads 0) · final virtual/end · max long task 0ms · (theme switch 0ms, info) · ✗ firstFrameRows
+EP14-scripts	green (기대 red)	0	long-task rows 2 frames [2,0] ATTR OK
+EP14-observe	green (기대 red)	0	long-task rows 2 frames [0,0] ATTR OK
+EP14-url	red (기대 일치)	1	long-task rows 2 frames [1,0] ATTR FAIL
+D27-floor	red (기대 일치)	1	✗ claude-code dark — 상자 3개 < 하한 4(AC18′)
+EP4-14-in	red (기대 일치)	1	vitest 1 failed | 14 passed (15)

@@ -1,0 +1,28 @@
+import { randomUUID } from 'node:crypto'
+import type { DataPort } from '../context'
+import { projectPath } from '../../../node/infra/config/project-path'
+
+/** Called only after execution preparation, with the selected source path (before isolation). */
+export async function bindStartingProject(
+  data: DataPort,
+  sourceCwd: string,
+  preferredProjectId: string | null,
+  defaultCwd: string
+): Promise<{ projectId: string; created: boolean }> {
+  const path = projectPath(sourceCwd)
+  const preferred = preferredProjectId ? await data.query.getProject(preferredProjectId) : null
+  // An explicitly opened legacy project retains its instructions and identity at its default.
+  if (preferred && projectPath(preferred.cwd ?? defaultCwd).key === path.key)
+    return { projectId: preferred.id, created: false }
+  const candidateId = randomUUID()
+  const project = await data.write.ensurePathProject({
+    id: candidateId,
+    name: path.name,
+    instructions: '',
+    cwd: path.cwd,
+    cwdKey: path.key,
+    createdAt: Date.now()
+  })
+  // The transaction returns the pre-existing row or the row inserted with this candidate ID.
+  return { projectId: project.id, created: project.id === candidateId }
+}

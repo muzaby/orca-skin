@@ -183,7 +183,7 @@ describe('허용 목록의 파일 집합은 고정이다 (0306 AC4)', () => {
   test('마이그레이션 SQL 1 + 지난 증거 스크립트의 입력 1 + 과거 이름을 서술하는 문서 4', () => {
     assert.deepEqual([...new Set(ALLOWED.map((entry) => entry.file))].sort(), [
       'app/scripts/test-spawn-trace.test.mjs',
-      'app/src/main/infra/db/migrations/0032_native_session_recovery.sql',
+      'app/src/data/infra/db/migrations/0032_native_session_recovery.sql',
       'docs/arch/backend/overview.md',
       'docs/arch/backend/provider-runtime.md',
       'docs/arch/backend/security.md',

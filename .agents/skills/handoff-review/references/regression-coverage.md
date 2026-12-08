@@ -4105,3 +4105,800 @@ word-diff 지운 단어: review description의 절차 요약(본문 §0~§8에 �
 ## 효과 지표
 
 - 앞 라운드 변경(round 49 도구 도입)의 적용 기회 1(0329 verify 3 정정) — 그때 쓴 명령은 정규식이 앞이라 영향이 없었다. 이번 이슈 A 1 · B 0.
+
+# review round 56 — 사용자 요청: review 트리거를 verify의 점수 판정으로(3·6회째 조건 폐기)
+
+**발동/모드**: 사용자 요청(2026-12-01) "트리거 규칙을 엄격화하라. Verify의 판단에 따라 review 수행을 요구하라. 라운드 3, 6회 수행 조건은 폐기다. Verify 수행 결과를 점수화 하고 개선되지 않을 때 review를 요구하라 … 도구를 먼저 검토할 것" → **APPLY**. 기준 `c42c1756`.
+
+## 도구 검토
+
+- `review_metrics.py`(round 49~54)는 점수를 이미 낸다 — 원장 F(N) · 신규/계속/재개/종결/분류 이동 · `직전 기록`별 늦은 발견. 판정은 하지 않았다(머리말 "판정은 하지 않는다", review SKILL §1 "증감 자체는 review 발동 근거가 아니다").
+- 그래서 비교와 판정만 더했다: `--judge NNNN [--at N]` — exit 0 불필요 · 3 필수 · 1 판정 불가 · 2 입력 오류. 집계 출력의 `권고 신호` 라벨은 `필수 신호`로 바꿨다.
+
+## 분류
+
+| # | 발견 | 사례 | 조치 |
+|---|---|---|---|
+| 1 | 3·6회째 의무 트리거가 점수와 무관하게 열고 닫았다 | 0335 verify 4: F 1 → 7인데 "불필요"(의무 아님 · 명시 이월만) · verify 6: F 10 → 1인데 "필수" | **D**(사용자 결정 변경) — 회차 조건 삭제, 점수 판정으로 교체 |
+| 2 | 점수 도구에 판정이 없어 verify가 손으로 필수·권고·불필요를 골랐다 | 0335 verify 3 커밋 `a92b6e52`가 리뷰 필요 여부를 다시 고쳤다 · 0332 verify 2 F 3 → 4를 `권고`로 둠 | **A**(도구) — `--judge` 규칙: F(N) ≥ F(N−1) · 재개 · `검사 완료` 범위의 늦은 발견이면 필수 |
+| 3 | 원장 형식 오류로 F가 판정 불가 — verify가 도구를 돌리지 않아 몰랐다 | 0335 verify 5·6(범위 ID 행 — `c42c1756`에서 정정) · 0330 verify 2~4 · 0336 verify 2 · 0337 verify 2·3 | **B, 두 번째 이상** → 도구로: verify가 매 회차 `--judge`를 돌리고 `판정 불가`면 원장을 고친다. 복원할 수 없으면 `필수` |
+| 4 | (0335 verify 6의 검토할 질문) ΔV10이 Electron 기록 자리의 좌표를 그 자리를 실행하지 않는 단위 테스트로 정했다 | 0335 D-30 | **B** — `docs/handoff/AGENTS.md §공통 V` 실행 구간 문장이 이미 덮는다. 같은 계약 위반의 앞 사례는 P55(edge) · P57(조립 의존성). 도구화(좌표 테스트가 자리 줄을 실행하는지 coverage로 확인)는 이번 요청 범위 밖이라 **보류** — 판정 근거를 다음 review에 넘긴다 |
+
+## Tier
+
+**Tier 1** — review 트리거·owner, verify 산출 필드 값(`권고` 폐지), 도구 판정 의미.
+
+## 6-A Operational Instruction Delta
+
+`instruction_delta.py --base c42c1756 --prose`(바꾼 지침 6파일 상호 대조): 후보 14(잃음 3 · 문장 11). `--word-diff`로 impl SKILL · plan.template · review SKILL 지운 단어 확인.
+
+| 후보 | 판정 | 근거 |
+|---|---|---|
+| AGENTS 트리거 "3회째·6회째 … FAIL·RETURN_TO_PLAN" | DELETE | 사용자 결정. 9회째 CLOSED는 표 2행으로 MOVE |
+| AGENTS "같은/유사 실패가 라운드에서 반복" | REPLACE | 같은 handoff 안의 반복은 F 줄지 않음 · 재개로 `--judge`가 잡는다 |
+| AGENTS "여러 handoff 재발" · "결정 drift" · "같은 검증 한계 반복" | DELETE(자동 트리거) · KEEP(사실) | 주체·조건 없는 트리거 — Review Signals 사실 줄에 남고 사용자 요청으로 연다. review SKILL §9 drift 절차는 그대로 |
+| AGENTS "impl 턴 3 초과" | MOVE | 표 3행, 의미 같음 |
+| AGENTS "skill 신설·정본 이동 포함" | DELETE | "SKILL/template/script/AGENTS 자체 변경"이 덮는다 |
+| AGENTS `권고` 처리 문단 | REPLACE | 필수·불필요 두 값, 근거는 도구 출력 |
+| AGENTS §라운드 "1→2→3→review→…" | REPLACE | "verify가 `리뷰 필수`를 내면 다음 라운드 착수 전에 1회" — 착수 전 1회는 유지 |
+| verify SKILL 264(질문을 남겨야 review가 열림) | REPLACE | 매 회차 `--judge` 실행 의무로 강화. 필수면 질문 한 문장 유지 |
+| verify SKILL 269 `권고` 행 · 270 `불필요` 행 | REPLACE | 권고의 예(검사 완료 범위의 늦은 발견)는 필수 조건으로 승격. "F 증가만으로는 권고하지 않는다"는 사용자 결정으로 뒤집힘 |
+| review SKILL 23 · §1 끝 문장 · 6-C 어휘 | REPLACE | 발동은 `--judge`, 원인 귀속은 여전히 증감만으로 하지 않는다 |
+| verify.template 25 · 281 · 293 | REPLACE | 값 `필수 / 불필요` · 근거 = 도구 출력 |
+| impl SKILL 51 · plan.template 491 | REPLACE | "3·6회째 비PASS" → "직전 verify `리뷰 필수`" |
+
+설명 없이 사라진 gate·command·reference·INDEX·trailer 규칙 0. 이동한 reference·script 없음(`review_metrics.py` 경로 불변 — inbound 그대로).
+
+## 6-B Historical Failure Regression
+
+- `--pset`(기준 `c42c1756`): P 71 → 71, 삭제·중복·번호 변경 없음. **COVERED 71** — corpus에서 review 발동 시점을 방어로 쓰는 P는 0건이다(`handoff-review|3회째|6회째|트리거` 검색: P39·P60·P62·P70의 개정 메모만, 모두 impl·verify 규칙).
+- historical replay(원장이 있는 handoff, `--judge --at N`):
+
+| handoff verify | F 전이 | 옛 기록 | 새 판정 |
+|---|---|---|---|
+| 0329 v2 · v3 · v4 | 9→11 · 11→3(늦은 발견 G2·G3) · 3→2 | — · 3회째 필수 · — | 필수 · 필수 · 불필요 |
+| 0332 v2 | 3→4 | 권고 | 필수 |
+| 0335 v2 · v3 · v4 · v5 · v6 | 7→2 · 2→1 · 1→7 · 7→10(늦은 발견 D-26) · 10→1 | 불필요 · 권고(`a92b6e52`) · 불필요 · 권고 · 필수 | 불필요 · 불필요 · **필수** · 필수 · **불필요** |
+| 0331 v1 | 첫 회차 F 6 | 권고 | 불필요 |
+| 0330 v4 · 0336 v2 · 0337 v3 | 원장 오류 | — | 판정 불가 → 원장 정정 의무 |
+
+- verify 판정(PASS·FAIL·RETURN_TO_PLAN)은 바뀌지 않는다 — 거짓 PASS 0 · FAIL inflation 0. 원장이 없는 옛 발동(round 45~48: 0324·0326·0327 3회째)은 F를 복원할 수 없어 replay하지 못했다.
+- 시나리오: verify 1(기준점 → 불필요) · F 같음(필수) · 재개만(필수) · 명시 이월 범위의 신규로 F 증가(필수 — 이월 잔여가 남은 것 자체가 미개선) · 원장 오류(판정 불가 → 정정, 복원 불가면 필수) · PASS(F 0 → 불필요) · 9회째 CLOSED(필수) · verify 없는 impl 턴 3 초과(review) · 판정 정정 원장(가장 큰 K). 다음 주체 없는 상태 0 — review는 메타 경로라 INDEX 다음 주체를 바꾸지 않는다. 매 회차 F가 같으면 매번 review가 열리지만 9회 상한이 끝을 정한다.
+
+## 6-C Cross-document Consistency
+
+- `docs/handoff/AGENTS.md` 트리거 표 = verify SKILL §Review Signals(조건 정본을 AGENTS로 가리킴) = verify.template §메타·§14·§15 = review SKILL description·§언제·§1·6-C 어휘 = impl SKILL §0 = plan.template `[구현자 기입]` = `review_metrics.py` 머리말 5 · `--judge` 동작.
+- `rg "권고|3·6|3회째·6회째"` (지침·template, references·tests 제외) 0건. root `AGENTS.md`에 트리거 문장 없음 — 변경 없음.
+- `test_review_scripts.py` 51/51(신규 `MetricsJudge` 5). `--judge` 변이 6(≥ → > · 재개 항 · 늦은 발견 항 · F 0 분기 · 앞 원장 있음 분기 · 현재 원장 오류 분기) 모두 red — 첫 실행에서 3개 green(픽스처에 같은 점수 · 0 → 0 입력 없음, 오류 분기 메시지 미단언)을 고친 뒤 다시 돌렸다.
+
+## 효과 지표
+
+- 앞 라운드 변경의 적용 기회: round 50(verify가 리뷰 필요 여부·원장 보고) — 0329·0330·0331·0332·0335·0336·0337에 적용. 원장 형식 오류가 4 handoff에서 **같은 단계에서 재발** → 이번에 도구 실행 의무로 옮겼다. round 55(site_census) — 이 구간 verify가 §10 재검색을 기록하지 않아 **증거 부족**.
+- 핵심 지침 bytes: 184,264 → 184,255(−9). 독립 축·⑦ 잔여 추이는 이번 변경과 무관. 이번 이슈 A 1 · B 2 · D 1.
+
+## 남은 한계
+
+- 점수 F는 막는 발견의 개수라 무게(이행 1건 vs PLAN_GAP 1건)를 구별하지 않는다. 사용자가 정한 "개선되지 않을 때"를 개수로만 판정한다.
+- 원장이 없는 진행 중 handoff는 첫 원장 회차가 기준점이라, 그 회차에는 미개선을 잡지 못한다.
+- 분류 4(좌표 실행 구간 도구화)는 보류했다.
+
+---
+
+# review round 57 — 0335 (verify 7 리뷰 필수) + 사용자 결정: 창 밖 정정의 표면 줄이기 · 정정 ΔV가 처음 쓴 분기·항의 잠금 공백은 확장 · 결정적 oracle은 부하 실측
+
+**발동/모드**: 0335 verify 7(`21ac9cd0`) `review_metrics.py --judge 0335` → `필수 · F 1 → 2 줄지 않음`(exit 3). 같은 대화에서 사용자가 대비책 셋을 고르고 "그렇게 진행해 1·2·3 모두 반영해서 review 해줘"(2026-12-02) → **APPLY**.
+
+**verify 질문에 대한 답**: "시간 의존 oracle의 결정성을 plan self-review와 impl 자기검증이 어떤 조건(부하·반복 수)으로 확인해야 하는가?" → **A**. 결정성을 확인하는 조건이 지침에 없었다. 부하 없이와 CPU 부하 아래 각각 반복 통과를 `repeat_under_load.sh`로 재게 했다(분류 3).
+
+**추세**: 0335 F = 7 · 2 · 1 · 7 · 10 · 1 · 2. verify 7은 신규 2 · 종결 1(D-30) · 재개 0 · `검사 완료` 범위의 늦은 발견 0이다. 신규 둘은 모두 ΔV11이 처음 쓴 칸(P4 · P6)에서 나왔고, 앞 회차 D-30도 ΔV10이 새로 쓴 좌표에서 나왔다. 마지막 두 증가는 창 밖 정정 ΔV가 만든 표면에서 왔다.
+
+## 분류
+
+| # | 발견 | 사례 | 조치 |
+|---|---|---|---|
+| 1 | 정정 ΔV가 출처 "plan 내부 정합"으로 동결을 통과해 새 칸을 만들고, 그 칸의 입력 공백이 창 밖에서도 `BLOCKING`이었다 — ΔV → 공백 → ΔV | 0335 ΔV10 → D-30 · ΔV11 → D-32 · P60 · P64 | **A + D** — 확장 창은 열거 밖 공백만 다뤘다. 동결 뒤 정정 ΔV가 처음 쓴 분기·항에서 ⑦이 찾은 잠금 공백은 확장(코드의 칸 위반 · 선택 적대 증거 · 인용 변이 · 운영 gate는 이행). 새 P72 · P60·P62 개정 메모 |
+| 2 | PLAN_GAP 하나(D-30)를 닫으려 장치 4개(seam 2 · 카나리아 · 판정 선택)를 넣어 새 규칙 칸 P1~P6이 생겼다 | 0335 ΔV11 | **A + D** — 창 밖 정정을 줄이는 기준이 없었다. 좌표·입력·경계로 닫고 새 장치는 사용자 확인 뒤(승인은 창을 다시 열지 않음). P72 |
+| 3 | "결정적 — 필수" gate를 부하 없는 실측 1회로 정했고 r7도 같은 조건 6회로 확인했다. 부하 아래 1/4 | 0335 D-31 · P51 | **A** — 지침 없음. AGENTS §공통 V bullet · `repeat_under_load.sh` · plan·verify template 필드. 새 P73 |
+| 4 | r7 sweep이 P6 `budget`의 같은 모드 항만 바꾸는 변이를 심지 않았다 — 필터 제거(P6-modes)의 red가 카나리아 항으로 났다 | 0335 D-32 · round 47 규칙("바꾼 항이 하나일 때만") | **B**(규칙 뒤 첫 확인 사례 — round 47의 0326 r5·r6은 규칙의 출처라 두 번째로 세지 않는다). 문장 추가 없음. 분류 1로 이 범위에서는 막지 않는다 |
+| 5 | 핵심 지침 bytes 증가 상쇄 | — | `docs/handoff/AGENTS.md §단계별 절차 2`의 sweep·§10 bullet을 같은 파일 §고장 내 보기·§공통 V 포인터로 통합 · 같은 파일 중복 bullet 1 삭제 · 사례 인용 2개 corpus로 |
+
+## Tier
+
+**Tier 1** — failure semantics(창 밖 정정 ΔV 분기·항의 disposition) · plan 정정 정책 · evidence 요구(결정적 oracle) · template 필드 · 새 script.
+
+## 6-A Operational Instruction Delta
+
+기준 `21ac9cd0`. `instruction_delta.py --prose` 후보 6(impl 잃음 1 · AGENTS 잃음 2 · 이동? 1 · 문장 2) + `git diff --word-diff` 지운 단어 대조.
+
+| 항목 | 판정 | 근거 |
+|---|---|---|
+| impl §3 `(§2 · 0326 r5·r6: 블록을 통째로 지운 V20 …)` | MOVE | 서사가 corpus P59 round 47 메모에 있다. 규칙 문장 불변 |
+| AGENTS `> 사례(0190)` · `> 사례(0188)` | MOVE | corpus P40(0190 verify r1 D4) · P38(0188 10라운드). inbound 0 |
+| AGENTS §단계별 절차 2 sweep bullet | REPLACE(같은 파일 포인터) | 지운 절 7개 → 기본 변이·맞바꿈·갈음 금지·분기 입력(§고장 내 보기 ⑦ 행) · `잡음`·하나씩(잡음 bullet) · diff 자리·앞 턴 코드(규칙 칸 분기 bullet) · 입력 칸(§판정 범위 bullet) · 하네스(하네스 bullet) · `못 잡음`·`S/N`·`SELF_PASS`(남김) — **7/7** |
+| AGENTS §단계별 절차 2 §10 bullet | REPLACE(같은 파일 포인터) | 단위 = 자리(§공통 V N bullet) · 좌표 3조건(§공통 V 실행 구간·운반 값·분기 bullet) · 술어·범위 `PLAN_GAP`(남김) · `N/N` 근거 문장 → 짧은 이유("해법 이름·인용 파일로 세면 이미 고친 지점만 분모에 오른다") |
+| AGENTS §판정 범위 "목록을 고정하지 않은 pair …" | MOVE | 같은 규칙이 §공통 V N bullet과 분류 표 이행 행("목록 미고정")에 있다 |
+| AGENTS §판정 범위 "이 규칙은 2026-10-19 …" | DELETE | 근거가 표 위 문장(2026-11-05 결정)과 P60 메모에 있다 — 규칙 내용 없음 |
+| plan §6 "에이전트가 그 런타임(… 등)" | KEEP | 주어 생략만 — 의미 불변 |
+| verify Review Signals 종료 보고 예 | KEEP | 형식 예시만 줄였다(근거 + 질문) |
+| AGENTS plan 동결 · 새 bullet 2 · 디렉토리 트리 / plan §5-A 좌표·§verify 뒤 / impl §7 표·§8 / verify §0·§8·§11 / review §3 / root `AGENTS.md` / 두 template | 신규·확장 | 분류 1~3 |
+
+- 설명 없이 사라진 gate·command·reference·INDEX·trailer 운영 규칙 **0**. reference 이동 없음(새 script 1 — 소비처: AGENTS §공통 V · plan §5-A · impl §8 · verify §8 · 두 template · AGENTS 트리).
+- `repeat_under_load.sh` 확인 실행: `-- true` → `idle 2/2 · load 2/2` exit 0 · `-- sh -c 'exit 3'` → `0/2 · 0/2` exit 1 · `-o` 산출 8파일 · 인자 없음 exit 2 · 0.45초 시간 검사 → `idle 2/2 · load 0/2`(부하가 실제로 걸림) · 끝난 뒤 바쁜 루프 잔여 0.
+
+## 6-B Historical Failure Regression
+
+- `--pset`(기준 `21ac9cd0`): P 71 → 73 · 삭제·중복·번호 변경 없음 · 추가 **P72 · P73**.
+- **73 P 전수** · 변경 후 **COVERED 73** / PARTIAL 0 / GAP 0 / OBSOLETE 0.
+- 방어 지점이 바뀐 P: **P38 · P40**(사례 인용만 corpus로 — impl §8·template 방어 불변) · **P52 · P54~P58 · P71**(§단계별 절차 2 §10 bullet이 §공통 V를 가리킴 — 조건 문장은 §공통 V·impl §2에 그대로) · **P66 · P69 · P70**(sweep bullet이 §고장 내 보기 ⑦을 가리킴 — `S/N`·`SELF_PASS` 문장 남김) · **P59**(서사만 이동) · **P60**(중복 bullet 삭제 · 고리 원천 하나를 더 닫음 — 메모) · **P62**(창 밖 정정 ΔV가 처음 쓴 분기에 한해 verify 차단을 거둠 — 사용자 결정(D). plan 1:1 · impl sweep의 사전 방어는 그대로라 COVERED, 메모) · **P72 · P73** 신규.
+- P1~P37 · P39 · P41~P51 · P53 · P61 · P63~P65 · P67 · P68: 방어 지점 불변.
+
+### V/lifecycle replay
+
+| anchor | round 56 | round 57 | 방향 |
+|---|---|---|---|
+| 0335 verify 7 D-32(ΔV11 P6 "같은 모드" 입력 없음 · 실제 결과 같음) | 이행 `BLOCKING` | 동결 뒤 정정 ΔV가 처음 쓴 분기의 ⑦ 공백 → 확장 `NEXT_HANDOFF` | 의도한 교환 — 동작 결함 0 |
+| 0335 verify 7 D-31(카나리아 비결정 · 부하 3/4 실패) | `PLAN_GAP` | 같음 — 운영 gate 위반 · 현재 결함 | 거짓 PASS 0 |
+| 0335 verify 6 D-30(ΔV10 좌표가 자리를 실행하지 않음 · 등록 변이 `scripts: []` oracle 없음) | `PLAN_GAP` | 같음 — 그 ΔV의 선택 적대 증거 예외 | 거짓 PASS 0 |
+| 0335 verify 5 D-20~D-27(ΔV1~ΔV8 칸 — verify 1 전 설계) | `BLOCKING` | 같음 — 동결 뒤 정정 ΔV가 아님 | 불변 |
+| 0326 verify 6·7 D28(ΔV2 rev 5 S5 자리 항 · 변이 시 선택 지워짐) | 이행 `BLOCKING` | 같음 — rev 5는 사용자 요구 변경 노드 창의 마지막 확장 턴이라 동결 뒤 정정이 아님 | 불변 |
+| 0292 r3 W03·W04(r2부터 있던 규칙 칸 분기 · ΔV4는 입력 칸만 고침) | `PAIR_FAIL` | 같음 — 처음 쓴 분기가 아님 | 불변 |
+| 0329 verify 3 G2·G3(ΔV5 목록 누락 — plan 내부 불일치) | `PLAN_GAP` | 같음 — ⑦ 잠금 공백이 아님 | 불변 |
+
+- **시나리오 replay**: 창 경계(verify 2 → 그 뒤 설계 턴이 채택한 칸) → 동결 턴 자체라 이행 그대로 / 동결 뒤 정정 ΔV가 새 분기를 씀 → 코드가 칸을 어기면 이행 · 입력 공백만 확장 · 그 ΔV가 등록한 적대 증거 미검출은 이행(정정이 원 gap을 닫았는지는 계속 막는다) / 사용자가 새 장치를 승인 → 창 재개 없음, 같은 분류 / 설계자가 확인 없이 장치를 넣음 → verify가 Review Signals에 적고 분류는 같음(inflation 0 · 다음 주체 있음) / 창 안 사용자 요구 변경 ΔV 노드 → 2회 동안 창 안 그대로 / "결정적" 주장인데 부하 실측 없음 → verify가 도구로 재측정, 실패면 운영 gate 위반 / 9회째 CLOSED · 후보 표 승격 → 불변 / 0335 판정 정정 → D-32만 후보 표, RETURN_TO_PLAN·다음 주체(설계자) 그대로. 같은 축 무한 반복: 정정이 만드는 막는 발견은 코드의 칸 위반 · 설계자가 등록한 유한한 적대 증거 · 운영 gate · 현재 결함뿐이다.
+
+## 6-C Cross-document Consistency
+
+- **PASS.** 창 밖 정정 ΔV 분류: AGENTS §판정 범위(정본) = verify §11 = impl §7 = review §3 = root `AGENTS.md` 협업 흐름 = `verify.template.md §0`. 창 밖 정정 방식: plan §verify 뒤(정본) = AGENTS 동결 bullet 포인터 = `plan.template.md` §10 아래 필드 = verify §0. 결정적 oracle: AGENTS §공통 V(정본) = plan §5-A 좌표 = impl §8 = verify §8 = 두 template = AGENTS 디렉토리 트리.
+- "동결 뒤"는 plan §verify 뒤의 동결 정의(verify 2회째 뒤 설계 턴 이후, 사용자 요구 변경 노드는 그 창 뒤)를 그대로 쓴다.
+- `app/AGENTS.md`와 충돌 없음 — 도구는 받은 명령을 그대로 돌리고 ABI 규칙은 그 명령에 적용된다.
+- `node scripts/check-doc-inventory.mjs --check`(app/) links ok · `git diff --check` 0 · `test_review_scripts.py` 51 OK · `site_census.test.mjs` 6/6.
+
+## 효과 지표
+
+- 앞 라운드 변경의 적용 기회: round 56(점수 판정 트리거) — 0335 verify 7이 `--judge`를 돌려 `필수`를 냈다(판정 불가 0) → **앞 단계에서 검출**(트리거 작동). round 55(site_census `-g` 판독) — verify 7 재계수에서 검색 줄이 없는 목록 범위를 `불일치`(exit 1)로 냈다 → **앞 단계에서 검출**. round 56 분류 4(좌표 실행 구간 도구화)는 보류 그대로 — D-30은 ΔV11 seam으로 닫혔다.
+- 독립 축: verify 7 3축(부하 · 모드 교차 · 경계·종료 코드) · ⑦ 잔여 0.
+- 핵심 지침 bytes: 184,255 → 184,254(−1). 이번 이슈 A 3 · B 1 · D 2(분류 1·2는 A + D).
+- `review_metrics.py --handoff 0335`의 "커밋 7회 ↔ verify.md 명시 6회"는 verify 6 판정 정정 표제 `# r6 판정 정정`이 명시 회차로 읽힌 결과다. verify 7 정정은 `# r7 판정 정정`으로 적어 맞춘다.
+
+## 남은 한계
+
+- 분류 1은 정정이 만든 분기의 잠금 공백을 남긴다 — 그 분기가 나중에 깨지면 현재 결함으로 재현될 때만 막힌다. 사용자가 택한 교환이다.
+- "새 메커니즘"의 경계(함수·seam·실행 모드·측정 단계)는 판단이 든다. verify는 확인 기록이 없으면 Review Signals에 적을 뿐 막지 않는다.
+- 부하 조건(코어 수만큼 바쁜 루프 · 기본 5회)은 경험칙이다 — 결정성을 증명하지 않고, I/O·메모리 경합은 재지 않는다.
+- F는 여전히 개수만 센다(round 56 한계).
+
+# review round 58 — 0331 (verify 2 리뷰 필수): 실제 구현을 흉내 내는 판정은 전처리 가정을 바꾸는 생성 입력으로 대조한다
+
+**발동/모드**: 0331 verify 2(`97b19d0d`) `review_metrics.py --judge 0331` → `필수 · F 6 → 4 · 검사 완료 범위의 늦은 발견 D-6, D-7, D-9`(exit 3). 사용자가 `/handoff-impl 331 332` 중 질의에 "리뷰 먼저 수행"(2026-12-02)을 골랐다 → **APPLY**.
+
+**verify 질문에 대한 답**: "verify 1이 같은 판정 함수를 한 줄 탐침으로 검사하고 ΔV10이 한 줄 곱 입력 oracle로 닫았는데, 줄 끝 문자·들여쓰기·여러 줄 문맥 축을 두 단계 모두 만들지 않은 이유는 무엇이며, 그 축을 요구해야 하는가" → **A, 요구한다.** plan §5-A의 열린 입력 규칙(fail-closed · 노드 종류 표)은 판정이 인식한 형태만 닫는다. 판정 자신의 전처리(줄 나눔·디코딩 순서·앞 줄 문맥)는 형태 밖의 가정이라 정상 수행해도 덮이지 않았고, 렌더러 대조 입력을 어떻게 만들지는 지침에 없었다. plan §5-A에 생성 입력 대조 문단을 더했다(분류 1).
+
+**추세**: 0331 F = 6 · 4. verify 2는 종결 6(D-1~D-5 · D-2a/b) · 신규 4(D-6~D-9). 신규 중 D-9만 `검사 완료` 범위다 — verify 1이 엔티티 분기 변이(V7-61b)를 돌렸다. D-6·D-7은 ΔV10이 새로 열거한 규칙 칸 (a)·(f)의 결함이라 원장의 직전 기록은 `—`가 맞다(verify 2 원장 오기 — 판정은 D-9만으로 `필수` 그대로, `--judge` 재실행으로 확인). D-8은 구현자 되먹임이다.
+
+## 분류
+
+| # | 발견 | 사례 | 조치 |
+|---|---|---|---|
+| 1 | 렌더러를 흉내 내는 판정을 형태 부분집합으로 fail-closed 닫고, 대조 oracle 입력을 한 줄 곱으로 골라 전처리 가정(LF 줄 나눔 · 블록 문맥 없는 엔티티 풀기 · BOM)을 아무 입력도 바꾸지 않았다 | 0331 D-9(verify 1 V7-61b 잡음 뒤 늦은 발견) · D-6·D-7 · ΔV11 BOM | **A** — plan §5-A 열린 입력 판정 문단 + `docs/handoff/AGENTS.md §단계별 절차 1` 포인터. 새 P74 · P64 개정 메모 |
+| 2 | r2가 ΔV10 규칙 칸 (a)·(f)의 "줄바꿈"을 LF로만 구현했다 | 0331 D-6·D-7 | **F**(구현) — 칸 문장 "줄바꿈"이 CR을 명시하지 않아 C 성분도 있다. ΔV11이 줄 끝을 LF·CRLF·CR로 고정해 닫았다. 지침 변경 없음 |
+| 3 | 구현자가 문단 이어짐 분기를 선조치하고 되먹였다 | 0331 D-8 | 지침대로 작동(impl §7 선조치 + PLAN_GAP 되먹임). 변경 없음 |
+| 4 | verify 1의 독립 축(⑥)이 같은 함수에 한 줄 형태 변이만 넣었다 | 0331 verify 1 I-3 | **A 성분**이지만 verify 지침은 축 선택을 재량으로 둔다. 분류 1의 plan oracle이 상시 대조를 맡아 verify 문장은 더하지 않았다 |
+
+## Tier
+
+**Tier 1** — plan의 normative 설계 요구(열린 입력 판정 oracle의 입력 생성) 추가.
+
+## 6-A Operational Instruction Delta
+
+기준 `c46d9255`. `instruction_delta.py --prose --pool docs/handoff/AGENTS.md` 후보 3 + `git diff --word-diff` 지운 단어 대조.
+
+| 항목 | 판정 | 근거 |
+|---|---|---|
+| plan `문서에서 Product/UX가 앞에 오지만 …` | REPLACE | "Product/UX가 앞에 오는 것은 순서일 뿐이다 — 조사로 사실을 닫은 뒤 확정한다" — 의미 같음 |
+| plan 문장 규칙 `- 줄이는 대상은 서술이다 …` | MOVE | `docs/handoff/AGENTS.md §산출물 문장 규칙` 5(plan 문장 규칙 절이 그 절을 따르라고 가리킴) |
+| plan 목적 `- 현재 요구를 비판적으로 검토하는 책임은 여기 있다.` | MOVE | plan `# 3. 요구 비판적 검토` · AGENTS §네 skill(handoff-plan) "현재 요구를 비판적으로 검토한다" · review §5 표 |
+| plan §2 `UI가 없는 작업도 관측할 동작·외부 계약·운영 행위를 여기서 정한다` | MOVE | 같은 파일 §2 첫 문장 "renderer가 없어도 CLI·API·저장·운영자·외부 구현자가 관측하는 동작은 제품 계약이다" |
+| plan 하지 않는 일 · §3 이견 · §4 대표 샘플 | KEEP(문구 압축) | 금지 셋 · 질의 조건 · 전수 grep + N 그대로 |
+| AGENTS §단계별 절차 1 `Technical Design은 AS-IS와 TO-BE …` | MOVE | 같은 파일 §네 skill handoff-plan "Technical Design은 **AS-IS → TO-BE → Delta**" · `plan.template.md` |
+| AGENTS §단계별 절차 1 열린 입력 bullet | REPLACE | fail-closed·노드 종류 표 유지(설명은 plan §5-A 정본) + 생성 입력 대조 포인터 |
+
+- 설명 없이 사라진 gate·command·reference·INDEX·trailer 운영 규칙 **0**. reference 이동 없음.
+
+## 6-B Historical Failure Regression
+
+- `--pset`(기준 `c46d9255`): P 73 → 74 · 삭제·중복·번호 변경 없음 · 추가 **P74**.
+- **74 P 전수** · 변경 후 **COVERED 74** / PARTIAL 0 / GAP 0 / OBSOLETE 0.
+- 방어 지점이 바뀐 P: **P64**(열린 입력 판정 — 생성 입력 대조가 더해짐, 개정 메모) · **P74** 신규. 지운·압축한 문장 다섯(6-A)은 corpus `현재 방어`가 인용하지 않는다(`rg` "줄이는 대상"·"비판적으로 검토하는 책임"·"UI가 없는 작업"·"AS-IS와 TO-BE를 같은 축" → 0). 나머지 73 P의 방어 지점 불변.
+- 판정 규약(분류·disposition·창·하한)을 바꾸지 않아 lifecycle replay 대상이 아니다. 0331 verify 2의 판정·다음 주체는 새 지침에서 같다 — §8 정정 대상 없음.
+
+## 6-C Cross-document Consistency
+
+- **PASS.** 열린 입력 판정: plan §5-A(정본) = AGENTS §단계별 절차 1(포인터) = corpus P64·P74. READY self-review 항목("fail-closed 또는 노드 종류 표")은 본문 문단의 첫 규칙을 확인하고, 생성 입력 대조는 같은 절의 "자리별 직접 oracle 좌표" 항목이 확인한다.
+- `node scripts/check-doc-inventory.mjs --check`(app/) links ok · `test_review_scripts.py` OK.
+
+## 효과 지표
+
+- 앞 라운드 변경의 적용 기회: round 57(창 밖 정정 ΔV · 부하 실측) — 0331 ΔV11은 verify 2회째 뒤의 마지막 설계 턴이라 창 밖 정정 규칙의 적용 기회 없음 · 결정적 oracle 규칙은 ΔV11 시드 퍼징이 시간에 기대지 않아 적용 대상 아님 → **적용 기회 없음**. round 56(점수 트리거) — 0331 verify 2 `--judge` 판정 → **앞 단계에서 검출**.
+- 독립 축: verify 2 1축(차등 퍼징) 발견 3 · ⑦ 전수 잔여는 두 회차 연속 남음.
+- 핵심 지침 bytes: 184,254 → 184,228(−26). 이번 이슈 A 1 · F 1(C 성분).
+
+## 남은 한계
+
+- 생성 입력은 조각 목록이 정한 공간만 덮는다 — 조각을 고르는 일은 여전히 설계자의 사각을 공유한다. 전처리 가정을 바꾸는 조각을 넣으라는 요구가 그 사각을 줄일 뿐이다.
+- verify 2 원장의 D-6·D-7 직전 기록 오기는 판정을 바꾸지 않아 정정하지 않았다(사용자 결정 대기).
+
+# review round 59 — 0332 (verify 4 리뷰 필수): ⑦ 전수 잔여는 판정 전에 0으로 — FAIL로 넘기지 않는다
+
+**발동/모드**: 0332 verify 4(`28e5a498`) `review_metrics.py --judge 0332` → `필수 · F 2 → 2 줄지 않음`(exit 3). 검증자가 종료 보고에 "다음 재구현 전에 `handoff-review`를 먼저"라고 적은 뒤 사용자가 `/handoff-review`를 실행 → **APPLY**(round 48과 같은 근거, 2026-12-02).
+
+**verify 질문에 대한 답**: "verify 1이 잔여로 적은 등록 변이(VP-05)와 §10 자리(EP-10 ⑤)가 네 impl 턴과 세 verify를 지나는 동안 한 번도 돌지 않았다. 잔여를 가진 handoff에서 구현 턴이 ⑦ 잔여를 매번 '남긴 항목'으로 넘길 수 있는 구조가 늦은 이행 결함을 만드는가" → **그렇다, A — 다만 결정적인 허용은 verify 쪽에 있었다.** round 48 규칙은 "다른 막는 발견으로 FAIL·RETURN_TO_PLAN을 내는 verify만 잔여를 넘길 수 있다"였고, 0332 verify 1(RTP)·2(RTP)·3(FAIL)은 그 문장대로 잔여를 넘겼다. 막는 발견이 늘 있는 라운드에서는 이 예외가 기본 경로라 잔여가 줄지 않는다. 구현자의 "남긴 항목"은 `S/N` 보고와 `SELF_PASS` 금지로 이미 드러나 있었고 검증자가 다시 세는 구조다 — 검증자가 판정 전에 잔여를 끝내면 늦은 발견은 생기지 않는다.
+
+**추세**: 0332 F = 3 · 4 · 2 · 2. verify 3·4의 신규(D-6 · D-8 · D-9)는 모두 `명시 이월` — verify 1 §4 잔여 표에서 왔다. 종결은 verify 3 4건 · verify 4 2건으로 실제 확인(인용 변이 red)이고 분류 이동 0. F가 줄지 않은 원인은 같은 잔여에서 회차마다 새 이행 결함이 나온 것이다. 0331도 잔여가 verify 1·2·3 세 회차 그대로다(verify 3 FAIL로 넘김).
+
+## 분류
+
+| # | 발견 | 사례 | 조치 |
+|---|---|---|---|
+| 1 | FAIL·RETURN_TO_PLAN verify가 ⑦ 잔여를 넘길 수 있어, 잔여 속 이행 결함이 막는 발견이 이어지는 동안 라운드마다 미뤄졌다 | 0332 verify 1~4(D-6 · D-8 · D-9) · 0331 verify 1~3 · P70 | **A** — 같은 축의 두 번째 실패(round 48 문장 변경 뒤 같은 단계에서 재발)라 순서로 옮겼다: 판정은 잔여 0 뒤, 한 턴에 못 끝내면 판정 없이 같은 verify를 다음 턴에 잇는다(2026-12-02 사용자 결정 — 0331 verify 3 질의). 진행 커밋은 `Agent`·`Handoff`만이라 `review_metrics.py`가 회차로 세지 않는다(코드 확인 — `Status` 없는 커밋은 `other`). P70 개정 메모 |
+| 2 | VP-05 등록 변이(닫는 중 즉시 unmount)를 Electron 판정 도구가 관측하지 못한다 | 0332 D-8 | **F** — VP-05 oracle 칸은 `openClose`(닫기 중 내용 유지)를 요구했다. 늦게 나온 이유는 #1 |
+| 3 | EP-10 ⑤에 직접 oracle이 없다 | 0332 D-9 | **F** — 같음 |
+| 4 | L2 “맨 앞 BOM **하나**”의 수량 항에 입력이 없다 | 0331 D-10 | 관찰 — 제거 변이로는 수량 항을 바꿀 수 없어 ⑦ 기본 변이가 닿지 않고, ⑥(다른 값)이 찾았다. 한 사례라 지침을 바꾸지 않았다(남은 한계) |
+
+**verify 분류 대조(§2)**: D-8은 VP-05 선택 적대 증거 문장 인용, D-9는 §20-G EP-10 ⑤ 자리 문장 인용 — 이행 `BLOCKING`이 맞다. D-10은 L2 규칙 칸 "하나" 인용 · ΔV11이 동결 전 마지막 설계 턴(verify 2 결론)이라 창 밖 정정 ΔV 예외 대상이 아니다 — 이행이 맞다. E3-4b · E4-7b · E14-1c 동치(코드 근거 + green 실행) · E10-6 경계(§20-G 카탈로그 인용)도 맞다. 거짓 PASS 방향 0 · FAIL inflation 0.
+
+## Tier
+
+**Tier 1** — 하한 ⑦의 실행 범위·판정 전제와 lifecycle(여러 턴 verify · 진행 커밋)이 바뀐다.
+
+## 6-A Operational Instruction Delta
+
+기준 `16e66bb1`. `instruction_delta.py --prose --pool docs/handoff/AGENTS.md`(바꾼 verify SKILL · template) 후보 2 + `git diff --word-diff` 지운 단어 대조.
+
+| 항목 | 판정 | 근거 |
+|---|---|---|
+| verify §4 ⑦ bullet "⑦ 전수를 다 돌리지 못하면 … FAIL·RETURN_TO_PLAN을 내는 verify만 잔여를 넘길 수 있다 …" | REPLACE | 판정 전 잔여 0 ⊇ 잔여 남은 PASS 금지 · 이월 범위 문장은 넘김이 없어 불필요 · "plan 좌표 부재는 미룰 이유가 아니다" KEEP · `(0327 …)` KEEP |
+| verify §9 "대상 커밋 좌표는 검증자가 기입한다 …" | MOVE | `docs/handoff/AGENTS.md §INDEX.md 운영` 3줄(자리표시자 · `cat-file` · `--is-ancestor origin/main`과 rebase 이유 · 좌표 정본 INDEX/plan 자리표시자 — impl 최소 계약 줄)로 4/4 — verify §9에는 명령 둘과 정본 포인터를 남겼다 |
+| AGENTS ⑦ 행 "(잔여가 남은 verify는 PASS하지 않는다)" | REPLACE | "(판정은 잔여 0 뒤 — §라운드)" — §라운드 새 bullet이 여러 턴 verify를 정한다 |
+| AGENTS §단계별 절차 3 순서 문장(기준선 잠금 → … → 발견 원장·리뷰 필요 여부) | MOVE | verify SKILL `검증 순서` 블록 0~11(같은 단계 · `site_census` 미분류는 §0 · 좌표 기입은 §9). "구현 보고는 증거가 아니다" KEEP |
+| verify template 메타 ⑦ "(0이 아니면 PASS 불가 — 다음 verify로 넘어감)" | REPLACE | 판정 없이 다음 턴 · 환경 불가 항목만 남기고 PASS 불가 |
+
+- 설명 없이 사라진 gate·command·reference·INDEX·trailer 운영 규칙 **0**. reference 이동 없음. 추가: verify 마무리 "진행 중" · AGENTS §라운드 여러 턴 verify · `docs/git-template.md` 검증 진행 커밋.
+
+## 6-B Historical Failure Regression
+
+- `--pset`(기준 `16e66bb1`): P 74 → 74 · 삭제·추가·중복·번호 변경 없음.
+- **74 P 전수** · 변경 후 **COVERED 74** / PARTIAL 0 / GAP 0 / OBSOLETE 0.
+- 방어 지점이 바뀐 P: **P70**(규칙 대체 — 개정 메모). P65·P66·P70의 `현재 방어`가 인용한 AGENTS §단계별 절차 3은 남았고 순서 문장만 verify `검증 순서`로 갔다 — 세 P의 실행 방어(§고장 내 보기 ⑥⑦ · verify §4)는 그대로다. 좌표 P(`현재 방어: §INDEX.md 운영`)는 불변. 나머지 71 P의 방어 지점 불변.
+
+**historical replay**
+
+| anchor | 변경 전 | 변경 후 |
+|---|---|---|
+| 0327 verify 1~3 | v1 부분 sweep → v2 넘김 → v3에서 L1~L4 | v1이 여러 턴으로 잔여 0 뒤 판정 → L1~L4가 v1의 `PAIR_FAIL` |
+| 0332 verify 1~4 | v1 RTP(D-1~D-3) · v2 RTP · v3 FAIL(D-6) · v4 FAIL(D-8·D-9) — 잔여 세 번 넘김 | v1이 잔여를 끝낸 뒤 RTP(D-1~D-3 + 잔여의 이행 결함) — D-8·D-9는 v1의 `BLOCKING` |
+| 0331 verify 1~3 | 잔여를 세 번 넘김 | v1 판정이 잔여(EP-18·19 적용 줄 포함) 뒤로 — 여러 턴. 발견은 같은 회차에 모인다 |
+
+- 거짓 PASS 0(판정을 늦출 뿐 PASS 조건은 그대로) · FAIL inflation 0(새로 막는 것은 열거 원문 이행 결함뿐).
+
+**시나리오 replay**: 창 경계 — 진행 턴은 회차를 늘리지 않아 창(1·2회째)이 그대로 · 9회째 — 잔여를 끝낸 뒤 PASS 아니면 CLOSED, 환경 불가 항목만 종료 이관 · 진행 중 외부 피드백 — 다음 주체가 검증자라 AGENTS §외부 리뷰 "밀린 verify" 규칙이 그대로 적용 · 환경에서 돌 수 없는 항목 — 남기되 PASS 불가(전과 같음, 무한 진행 없음) · §8 정정 — 아래. 다음 주체 없는 상태 0 · 같은 축 무한 반복 0(⑦은 유한).
+
+## 6-C Cross-document Consistency
+
+- **PASS.** 판정 전 잔여 0: verify §4 bullet(정본) = verify 마무리 = AGENTS ⑦ 행·§라운드 = `verify.template.md` 메타 ⑦ 행 = corpus P70 메모. 진행 커밋: AGENTS §라운드 = `docs/git-template.md` 검증 진행 커밋 = `review_metrics.py` 분류(`Status` 없음 → `other`). verify frontmatter의 발동 조건(`impl/IMPL_DONE` · 다음 주체 검증자)이 진행 중 상태와 맞는다.
+- 옛 문장 잔존 검색(`잔여가 남은 verify는 PASS` · `FAIL·RETURN_TO_PLAN을 내는 verify만`) — 지침·template 0(corpus 본문은 당시 증거).
+- `node scripts/check-doc-inventory.mjs --check`(app/) links ok · `test_review_scripts.py` OK.
+
+## 효과 지표
+
+- round 58(생성 입력 대조): 0331 ΔV11·r3에 적용(시드 퍼징 50,000 — 네 규칙 단독 red) · verify 3 ⑥ 두 번째 조각 20만 불일치 0 → **앞 단계에서 검출**(숨김 방향 재발 없음). D-10은 반대 방향(보임 쪽) 잠금 공백이라 그 규칙의 대상 밖.
+- round 48(잔여 이월): 0332·0331 → **같은 단계에서 재발** → 이번 변경은 문장이 아니라 순서(판정 전 0)로 갔다.
+- 독립 축: 0332 verify 4 2축 발견 2 · 0331 verify 3 3축 발견 1.
+- ⑦ 잔여 추이: 0332 verify 1 표 전부 → verify 3 18변이만 줄임 → verify 4 EP-14 ③·EP-16~18만 남음 · 0331 세 회차 그대로.
+- 핵심 지침 bytes: 184,228 → 184,134(−94). 이번 이슈 A 1 · F 2 · 관찰 1.
+
+## 남은 한계
+
+- 잔여 분모가 큰 plan(0331 EP-18·19 적용 줄)은 verify 한 회차를 여러 턴으로 늘린다. 분모 크기 자체는 plan §10 설계의 문제이고 이번 변경 밖이다.
+- 렌더러 대조 같은 한 방향 oracle은 반대 방향 항(0331 D-10 수량 항)을 구조상 잡지 못하고, ⑦ 기본 변이(제거)는 수량 항을 바꾸지 못한다 — 한 사례라 지침을 바꾸지 않았다.
+- `review_metrics.py`는 0332 verify 1 커밋이 0335 커밋(`4acc43cc`)에 섞여 0332 커밋 회차를 3으로 센다(원장 4) — 기존 기록 문제, 판정(`--judge`)은 원장으로 한다.
+
+# review round 60 — 0332 (verify 5 리뷰 필수): 자리 안의 항 찾기를 도구로 — `term_mutants.mjs` · D-13 분류 정정
+
+**발동/모드**: 0332 verify 5(`12ac46df`) `review_metrics.py --judge 0332` → `필수 · F 5 → 2 · 검사 완료 범위의 늦은 발견 D-13, D-14`(exit 3). 검증자가 종료 보고에 "다음 재구현 전에 `handoff-review`"를 적었고, 사용자가 `/handoff-review 332`를 실행했다 → **APPLY**(round 59와 같은 근거, 2026-12-03).
+
+**verify 질문에 대한 답**: "⑦의 '자리 문장의 항마다' 요구가 verify·impl 양쪽에서 자리 단위로 접히는 이유는 무엇인가" → **B, 같은 규칙의 두 번째.**
+- 규칙은 있었다 — impl §2·§3, verify ⑦, AGENTS §고장 내 보기(round 43·45·47).
+- 그 규칙은 항을 사람이 읽어 고르게 했고, 같은 모델이 고르면 자리 변이 하나나 분기 입력 둘로 접힌다.
+- impl r5는 EP-10 ⑤를 `1/1(조건 2분기)`로, EP-5 ②를 `2/2`(마운트·해제)로 셌다.
+- verify 4는 EP-10 ⑤를 자리 제거 하나로 "검사 완료"라 적었다. verify 5는 EP-5 ② `:116`을 호출 대체 하나로 같은 기록을 남겼다.
+- 첫 번째 B는 0335 r7이다(round 57 #4). 두 번째라 스크립트로 옮겼다.
+
+**두 번째 B의 연결**:
+- 앞 사례: 0335 r7 `60467a53`. sweep이 P6 `budget`의 같은 모드 항만 바꾸는 변이를 심지 않았다.
+- 당시 문장: 두 커밋(`60467a53` · 0332 r5 `3f2c5666`)의 impl SKILL에 "변이의 red는 바꾼 항이 하나일 때만"(§2)과 "자리에 변이 하나는 한 항만 잠근다(0324 r3)"(§3)가 모두 있다.
+- 해야 했던 행동: `if (activeViewer && expanded)`의 두 항을 하나씩 지우는 변이를 각각 심는 것.
+- 이번 증거: X5-viewer(`activeViewer` 항 제거)가 vitest 7,439와 Electron 134행에서 green이었다. 도구 replay `TM-RightPanelFrame.tsx:167-and2`도 green이다.
+- 두 사례 모두 더 넓은 변이로 항 하나를 갈음했다. 같은 계약(round 47 "그 항목 하나만 지운다")을 어겼다.
+
+**추세**: 0332 F = 3 · 4 · 2 · 2 · 2(정정 1). verify 5는 종결 5(D-8~D-12, 인용 변이 red)와 신규 2를 냈다. 신규 둘의 `직전 기록`이 `검사 완료`였다 — verify 4가 그 자리를 자리 단위 변이로만 쟀다. 정정 뒤 신규는 D-14 하나다. F가 줄지 않은 원인은 자리 단위로 접힌 항이 회차마다 하나씩 드러난 것이다. 범위 밖 발견은 없다.
+
+## 분류
+
+| # | 발견 | 사례 | 조치 |
+|---|---|---|---|
+| 1 | impl r5 · verify 4 · verify 5가 자리 문장·규칙 칸의 항을 자리 단위 변이·분기 입력으로 접었다. D-14(`activeViewer` 항)와 EP-5 ② `:116`·`:261-262` 항이 열려 있었다 | 0332 r5 · verify 4~5 · 0335 r7 · P59 · P62 | **B 두 번째 → 도구.** `term_mutants.mjs`(+ 테스트 5)를 더하고 impl §3 · verify ⑦ · AGENTS §고장 내 보기 문장을 바꿨다. plan·verify template에 `항 변이 K/K` 필수 필드를 넣었다. P62에 round 60 메모, P59에 포인터 메모를 달았다 |
+| 2 | verify 5가 D-13을 이행으로 올렸다. “내용 유지”를 보임으로 읽었지만 AC5 · R-05는 “내용 **DOM** 유지”다 | 0332 verify 5 D-13 | **B**(첫 확인). 분류 규칙 “덮는다고 보려면 해석이 필요하면 확장”을 잘못 적용했다 — 앞 기록에서 같은 규칙의 오적용 사례를 찾지 못했다. **C** 후보도 있다 — 사용자 문장 “나타났다 사라지도록”이 보임을 뜻하는지는 사용자가 정한다(후보 표 승격 조건). 문장은 더하지 않고 §8로 정정했다 |
+| 3 | verify 5가 ⑦ 잔여를 0으로 적었지만 EP-5 ② 항 변이 6개를 돌리지 않았다 | 0332 verify 5 | #1과 같은 원인이고 도구가 막는다. §8 정정으로 잔여 6을 verify 6에 넘겼다 |
+| 4 | D-14 — 일반 타일을 확대한 채 검색하는 대조 입력이 없다 | 0332 D-14 | **F** — 자리 문장이 “뷰어”를 적었다. 늦게 나온 이유는 #1이다 |
+| 5 | 핵심 지침 bytes 상쇄 | — | 항 종류를 도구 머리말로 옮기고, 사례 인용과 `언제 강제` 한정어를 줄이고, 최소 계약 포인터를 줄였다 |
+
+**verify 분류 대조(§2)**:
+- D-14는 이행이 맞다. EP-10 ⑤ 자리 문장의 “뷰어” 항을 인용할 수 있다. 실제 경로(`OverlayLayer.tsx:75` → `openSearchHit` → 세션 `search`)에서 일반 타일을 확대한 채 검색이 바뀐다.
+- D-13은 해석이 필요한 승격이다(FAIL inflation 1) — §8로 정정했다.
+- X5-search-cond 확장, D-8~D-12 닫힘(인용 변이 red), 동치 3은 맞다. 거짓 PASS 방향 0.
+
+## Tier
+
+**Tier 1** — evidence 요구(template 필수 필드), 실행 절차(새 script), ⑦에서 무엇을 sweep으로 세는지가 바뀐다.
+
+## 6-A Operational Instruction Delta
+
+기준 `94a47bbb`. `instruction_delta.py --prose --pool handoff-plan/SKILL.md`로 바꾼 5파일(impl·verify SKILL · AGENTS · 두 template)을 돌려 후보 3(impl 잃음 1 · verify 문장 1 · AGENTS 잃음 1)이 나왔다. `git diff --word-diff`로 지운 단어도 대조했다.
+
+| 항목 | 판정 | 근거 |
+|---|---|---|
+| impl §3 “규칙 칸 분기는 칸 문장을 읽어 뽑은 목록만으로 세지 않는다 …” | REPLACE | 항 찾기를 도구 출력으로 바꿨다. 종류(조건·조기 반환·`&&`·`||`·`??`·삼항·스프레드·후보 속성)는 옛 “조건·조기 반환·후보를 합치는 항(스프레드·`??`·`||` 후보)”을 포함한다. `못 잡음` 처리는 KEEP. “규칙 칸을 따라 입력”은 `(§2)` 포인터로 갔다(§2 “plan oracle 칸이 규칙 칸보다 좁아도 규칙 칸을 따른다”). 하위 분기 형태 목록은 AGENTS 정본에 KEEP. 0324 r3 · 0326 r6은 KEEP(“심는다” → “넘긴다”). 새로 더한 것: 도구 밖 항은 손으로 · `항 변이 K/K` |
+| verify ⑦ “⑦의 규칙 칸 분기는 … 제거 변이를 심어 찾는다 …” | REPLACE | 위와 같은 대응. 0294 r6 · 0324 r3 인용과 인용 → 이행/동치/확장 판정은 KEEP |
+| AGENTS §고장 내 보기 규칙 칸 분기 bullet | REPLACE | 0292·0294 하위 분기 형태는 KEEP. 0324 r3 “자리 문장에만 있고 규칙 칸에 없는 항은 칸 단위 sweep에서 빠진다”는 주어에 “§10 자리 문장의 항”을 직접 두어 이유 문장이 필요 없어졌다. 0262 분모 문장과 0326 r6 diff 자리 정의는 KEEP. “`언제 강제`” 한정어를 지웠다 — “§10 자리 문장”은 같은 열을 가리킨다(§공통 V) |
+| AGENTS ⑦ 행 “diff 자리마다 심어 찾는다(아래)” · 최소 계약 “diff 자리 심기” | REPLACE | “diff 자리의 항 변이로 찾는다(아래)” · “항 변이”. 포인터 대상 bullet이 도구를 정한다 |
+| plan.template 잠금 인용 문단 · 분모 검산 · verify.template ⑦ 메타 | REPLACE + 필드 | `항 변이 K/K`(K = 도구가 낸 변이 수 · 넘긴 `--sites`) |
+| impl · verify · AGENTS 하네스 bullet · AGENTS 디렉토리 트리 | 확장 | 새 script 소비처 |
+
+- 설명 없이 사라진 gate·command·reference·INDEX·trailer 운영 규칙은 **0**이다. reference 이동은 없다. 새 script 1의 소비처는 AGENTS 트리·하네스·§고장 내 보기 · impl §3 · verify §4 · 두 template이다.
+- `term_mutants.mjs` 확인 실행:
+  - `term_mutants.test.mjs` 5/5 — 종류별 사례 · 변이 뒤 파싱 0 오류 · 같은 줄 `occ` · `mutate.py --dry-run` 적용 · 종료 코드 0/1/2.
+  - `site_census.test.mjs` 6/6.
+  - 0332 r5 트리 replay — 아래.
+
+## 6-B Historical Failure Regression
+
+- `--pset`(기준 `94a47bbb`): P 74 → 74. 삭제·추가·중복·번호 변경 없음.
+- **74 P 전수**를 판정했다. 변경 후 **COVERED 74** / PARTIAL 0 / GAP 0 / OBSOLETE 0.
+- 방어 지점이 바뀐 P:
+  - **P62** — 개정 메모. 항 찾기가 문장에서 도구와 필드로 옮겨졌다.
+  - **P59** — 포인터 메모.
+- 그대로인 방어 지점:
+  - P56 · P60 — 운반 값 bullet은 불변이고 “인용을 요구하므로 일반 hunk가 분모로 열리지 않는다”는 KEEP.
+  - P66 · P69 · P70 · P71 · P72 — ⑦ 전수 · `잡음` 판정 · 판정 전 잔여 0 · `site_census` · 창 밖 정정 ΔV 첫 항 확장.
+  - 나머지 65 P도 방어 지점이 바뀌지 않았다.
+
+**historical replay**
+
+| anchor | 변경 전 | 변경 후 |
+|---|---|---|
+| 0332 r5 · verify 4~5(EP-10 ⑤ · EP-5 ②) | r5 sweep `1/1(조건 2분기)` · `2/2` → verify 5 ⑥이 D-13 · D-14 | r5가 `term_mutants` 14변이를 돈다. `components/rightpanel` 51케이스로 red 6 · green 8. `:167-and2` green → D-14가 r5 안에서 `못 잡음` → 테스트 추가(“뷰어” 인용). `:262-and2`는 확장으로 보고. `:116` · `:261` · `:165` 항은 r5가 분류한다 |
+| 0335 r7(P6 `budget`) | 필터 제거 red가 카나리아 항으로 남 → D-32 | 도구 밖 형태(두 항이 함께 읽는 입력)라 “손으로 더한다” 문장만 적용 — 변경 전과 같다. round 57 정정(확장) 그대로 |
+| 0326 r5·r6(S5 `gestureRef.current = 'idle'`) | 블록 제거 V20으로 갈음 → D28 | 문장 자리는 ⑦ 기본 변이(항목 하나 제거)가 맡는다 — 변경 없음 |
+
+- 거짓 PASS 0 — 도구는 변이를 더할 뿐 PASS 조건을 바꾸지 않는다.
+- FAIL inflation 0 — 분모는 §10 자리 줄 범위 안의 항이다. `못 잡음`은 인용할 수 있을 때만 이행이다.
+
+**시나리오 replay**:
+- 도구 변이의 `못 잡음` — 자리 문장에서 인용할 수 있으면 창과 무관하게 이행이다. 인용할 수 없으면 창 안 `PLAN_GAP`, 창 밖 후보 표로 간다.
+- 항 없는 범위 — `항 없음`으로 알린다. ⑦ 기본 변이는 그대로다.
+- 범위가 낡음(전부 0) — exit 1로 알린다.
+- 도구 밖 항 — 손으로 더한다.
+- 창 밖 정정 ΔV가 처음 쓴 항이 green — round 57대로 확장이다.
+- `항 변이 K/K` 없이 IMPL_DONE — 검증자가 ⑦에서 같은 도구로 다시 돌린다.
+- 9회째 CLOSED · 후보 표 승격 — 변경 없음.
+- §8 정정(0332) — FAIL과 다음 주체(Claude r6)는 그대로다. D-13만 후보 표로 가고, ⑦ 잔여 6은 verify 6이 판정 전에 0으로 만든다.
+- 다음 주체 없는 상태 0 · 같은 축 무한 반복 0 — 항은 유한하다.
+
+## 6-C Cross-document Consistency
+
+- **PASS.** 항 변이 도구를 가리키는 문서가 모두 같은 말을 한다:
+  - AGENTS §고장 내 보기 bullet(정본)
+  - AGENTS ⑦ 행 · 최소 계약 포인터 · 하네스 bullet · 트리
+  - impl §3 · verify §4
+  - plan.template 잠금 문단 · 분모 검산
+  - verify.template ⑦ 메타
+  - corpus P62 메모
+- owner(구현자가 IMPL_DONE 전에 먼저 돌리고 검증자가 다시 돌린다)는 불변이다.
+- 옛 문장 잔존 검색(“조건·조기 반환·후보를 합치는 항” · “diff 자리마다”) — 지침·template에서 0이다.
+- `node scripts/check-doc-inventory.mjs --check` links ok · `test_review_scripts.py` 51 OK.
+
+## 효과 지표
+
+- round 59(판정 전 ⑦ 잔여 0): 0332 verify 5에 적용했다. 넘김 0으로 한 턴에 마쳤다. 다만 항 단위 접힘으로 잔여를 과소 계수했다 — 다른 축(#3)이다.
+- round 43·45·47(항 단위 규칙): 0332 r5 · verify 4~5 → **같은 단계에서 재발**. 이번 변경은 문장이 아니라 도구와 필드로 갔다.
+- 독립 축: 0332 verify 5 3축에서 발견 3(정정 후 이행 1 · 확장 2).
+- ⑦ 잔여 추이: verify 4 EP-14 ③ · EP-16~18 → verify 5 보고 0 → 정정 6.
+- 핵심 지침 bytes: 184,134 → 184,120(−14).
+- 이번 이슈: B 2(#1 두 번째 · #2 첫 번째) · F 1 · C 후보 1.
+
+## 남은 한계
+
+- 도구 밖 항이 셋 있고, 손으로 더한다는 문장만 있다:
+  - 두 항이 함께 읽는 입력(0335 형태)
+  - 수량 항(0331 D-10 “하나”)
+  - 문장 자리 — 블록 안 대입문은 ⑦ 기본 변이가 맡는다
+- 도구는 항을 낼 뿐이다. `못 잡음`의 인용 판정은 여전히 같은 모델이 한다. D-13 같은 다의어 인용은 분류 규칙(해석이 필요하면 확장)에 기댄다.
+- replay green 중 `:116` · `:261` · `:165`의 판정은 이 라운드 밖이다 — r6 sweep과 verify 6이 넓은 oracle로 가른다.
+- “나타났다 사라지도록”이 닫는 중 보임을 포함하는지는 사용자 결정이다. 후보 표 승격 조건으로 남겼다.
+
+# review round 61 — 0330 (verify 5 리뷰 필수): 유지 — 항 변이 규칙이 r5보다 늦게 들어왔다
+
+**발동/모드**: 0330 verify 5 `review_metrics.py --judge 0330` → `필수 · F 0 → 6 줄지 않음`(exit 3). 모드 APPLY — 사용자 “헨드오프 330 333을 기계pass를 목표로 진행하라”(2026-12-03). 검토 결과 지침·도구를 바꾸지 않았다.
+
+**verify 질문에 대한 답**: “impl ⑦ 절차가 `term_mutants.mjs`를 강제하는가” → **강제한다. 이번 결함은 적용 기회 없음이다.**
+- 현재 impl SKILL §3 `:87`과 AGENTS §고장 내 보기 `:152`가 항을 `term_mutants.mjs`로 뽑게 한다(round 60, `38a8d003`, 2026-12-03 00:16 UTC).
+- 0330 r5 구현 `07f63472`은 2026-11-27이다. 그때 지침은 칸마다 자리 변이 하나를 허용했고, r5 sweep 20/20은 그 지침대로였다.
+- verify 5가 round 60 도구로 항 변이 112를 심어 이행 18건(D6~D10)을 찾았다 — round 60이 겨냥한 실패를 같은 단계(verify)에서 처음 적용해 검출했다.
+
+## 분류
+
+| # | 발견 | 사례 | 조치 |
+|---|---|---|---|
+| 1 | r5 sweep이 E6·E7·fail-closed·규칙 주어 항을 자리 단위로 접어 D6~D10이 verify 5에서 처음 열렸다 | 0330 r5 · verify 5 | **유지** — round 60이 같은 causal class(P59·P62)를 도구로 옮겼고, r5는 그 앞이다. 문장 추가 없음 |
+| 2 | D11 — 실제 셀 연결 분기(pair side·ratio·중복·원본 없음)를 §24-D 입력 칸이 열거하지 않았다 | 0330 ΔV5 §24-D | **F(plan)** — 설계 누락은 plan이 ΔV8(W-054)로 채택했다. 지침 공백 아님: plan SKILL은 이미 분기마다 입력 칸을 요구한다 |
+| 3 | `mutate.py`가 Windows에서 cp949 디코딩·CRLF 쓰기로 멈춘다(verify 4 권고 · r5 K8 · verify 5) · `review_metrics.py`가 Windows `glob` 역슬래시 경로를 `/(\d{4})-`로 못 읽어 “원장이 없다”를 낸다 | 0330 verify 4·5 | **E(도구 결함)** — 지침 문장 문제가 아니다. 수정은 Tier 1 도구 변경이라 이번 라운드 밖으로 두고 INDEX `## 새 handoff 후보`에 등록했다. 우회: 사본에 `newline=""`·`encoding="utf-8"`(evidence/verify5 메타) · `glob` 경로 정규화 래퍼 |
+
+**verify 분류 대조(§2)**: D6~D10은 칸 문장(E6 `rawRef.range = lines` · E7 건너뛰기 네 칸 · W-046 fail-closed · E1′~E5 주어 · E8 쓴 이벤트)을 인용할 수 있어 이행이 맞다. D11은 인용할 칸이 없어 확장이 맞고 창 안(ΔV5 사용자 결정 노드)이라 PLAN_GAP이 맞다. 동치 6(`partial` 미소비 · `split` 원소 · `String(undefined)`)은 코드 근거가 있다. 거짓 PASS · FAIL inflation 방향 0.
+
+## Tier
+
+해당 없음 — 지침·template·script를 바꾸지 않았다(6-A·6-B·6-C 대상 없음). §8 정정 대상 없음 — 판정 의미가 바뀌지 않았다.
+
+## 효과 지표
+
+- round 60(`term_mutants.mjs`): 0330에서 첫 적용 기회 = verify 5 → **같은 단계(verify)에서 검출**(impl r5는 적용 기회 없음). 다음 impl(0330 r6)이 첫 impl 적용 기회다.
+- 독립 축: verify 5 수행(실제 trace 127MB Python 재계수 — 6지표 일치).
+- ⑦ 잔여: 0(verify 5).
+- 핵심 지침 bytes: 변경 없음.
+- 이번 이슈 A 0 · B 0 · E 1 · F 1.
+
+**남은 한계**: Windows 실행 환경에서 handoff 도구 둘이 사본·래퍼 없이 돌지 않는다 — 후보 표 행이 정리될 때까지 검증자가 같은 우회를 반복한다.
+
+# review round 62 — 0333 (verify 없는 impl 턴 4 > 3): 유지 — 차단 턴은 환경 한계, 남은 일은 구현자 sweep
+
+**발동/모드**: 0333 라운드 1에서 verify 없이 impl 턴이 r1 · r1.2(두 커밋 `04bb0096`·`2f258d1f`) · r1.3(`d1b7e193`) · r1.4(`97f4862a`)로 4회 — `docs/handoff/AGENTS.md §handoff-review 트리거` “verify 없는 impl 턴 3 초과”. 모드 APPLY — 사용자 `/handoff-impl 333`(2026-12-03). 검토 결과 지침·도구를 바꾸지 않았다.
+
+## 분류
+
+| # | 발견 | 사례 | 조치 |
+|---|---|---|---|
+| 1 | r1.2~r1.4가 제품 코드 변경 0으로 같은 차단(Windows 설치본·시험 Jira·연결 컴퓨터 부재)을 다시 확인했다 | 0333 r1.2~r1.4 | **E** — 실행 환경이 실제로 없었다. r1.4가 이 Windows PC에서 설치본 없이 돌 수 있는 증거(Claude 재시작 smoke 통과 · W1 재현)를 처음 모았다. 문장 추가 없음 |
+| 2 | r1이 §10 항 단위 sweep을 “미완”으로 적고 IMPL_DONE으로 넘기지 않았다 | 0333 r1 `[구현자 기입]` 잠금 절 | **지침 수행됨** — impl §3 “남긴 항목이 있는 pair는 `SELF_PASS`로 적지 않는다”를 지켰다(5 pair 모두 `SELF_BLOCKED`). 남은 일은 r1.5의 sweep이다 |
+| 3 | W1(Windows SSE 미연결)이 결함 후보로 올라왔다가 사용자 결정(SSE 미지원)으로 0338에 넘어갔다 | 0333 D8 · 0338 | **D** — 사용자 결정. 실패로 학습하지 않는다 |
+
+**verify 분류 대조**: 해당 없음 — 이 라운드에 verify가 없다.
+
+**사실(Review Signals)**: 트리거는 verify를 낼 수 없는 상태(IMPL_DONE 전)에서 환경 재확인 턴이 쌓여 발동했다. 코드 변경 0인 환경 재확인 턴을 트리거 계수에서 뺄지는 이번에 판단하지 않는다 — 같은 형태가 다른 handoff에서 다시 나올 때 볼 신호로 남긴다.
+
+## Tier
+
+해당 없음 — 지침·template·script를 바꾸지 않았다. §8 정정 대상 없음.
+
+## 효과 지표
+
+- round 60(`term_mutants.mjs`): 0333에서 첫 적용 기회 = r1.5 sweep(이번 턴).
+- 핵심 지침 bytes: 변경 없음 · 이번 이슈 A 0 · B 0 · D 1 · E 1.
+
+# review round 63 — 판정 구조 개편(사용자 요청·결정 2026-12-04): 판정 값은 게이트, 재발 방지는 자동 검사
+
+## 발동 · 모드
+
+- 발동: 사용자 요청 — "일관된 판정을 위해 메트릭을 구축한건데 전혀 일관적으로 운영되지 않고있다", 이어서 "제안내용대로 구조를 변경하겠다 … 이 턴에 모두 개편 예정이다". 모드 **APPLY**.
+- 입력: 0333 verify 2의 `리뷰 필수`가 오기(`직전 기록` V4를 `검사 완료`로 적음 — verify 1은 ⑦을 §10 value 줄로 한정한다고 명시)에서 나온 것을 확인했다. `명시 이월`로 고치면 `--judge`는 `불필요 · F 3 → 2`.
+- 사용자 결정(2026-12-04): ① 10분 = handoff 고유 게이트만(전체 CI는 GitHub Actions) ② 기준 환경 = 사용자 PC ③ 초과 시 작업 분할 — 단 설계 단계에서 시험 범위·시간 분배로 정하고 열린 대안으로 두지 않는다 ④ 병렬은 같은 작업 트리 안(→ 아래 정정) ⑤ 리뷰어 컨텍스트 상한 없음 ⑥ 새 세션 verify는 Claude·Gemini(agy)·Codex, 같은 에이전트면 다른 모델 ⑦ `.githooks` + CI ⑧ `Hook-Override` 허용·집계 ⑨~⑫ 핵심 자리 정의 · 비핵심 생존은 기록만 · 사례는 corpus로 · 체크리스트 200줄 안팎 ⑬ 옛 원장 보존·`--judge` 폐기 ⑭ 진행 중 handoff는 다음 verify부터 ⑮ 이 턴에 전부. 생존 변이는 "라운드마다 발견한 변이를 닫는 방향" — 0335 D-32(창 밖 정정 ΔV의 새 분기·항 공백은 확장)를 이 결정이 대체한다.
+- ④ 정정: 같은 작업 트리에서 고장 둘을 동시에 심으면 한 oracle이 두 고장을 함께 본다 — `mutate.mjs`는 고장을 하나씩 심고, 병렬은 oracle 안의 테스트 병렬로만 얻는다(AGENTS §게이트와 훅).
+
+## 분류
+
+| # | 발견 | 사례 | 원인 | 조치 |
+|---|---|---|---|---|
+| 1 | 손으로 채운 판정 칸(`직전 기록`·F·발견 분류)이 회차마다 다르게 채워져 리뷰 트리거가 흔들림 | 0333 V4 오기 · 0336 v2·0337 v2·v3 원장 `판정 불가`인데 PASS · 리뷰 정정으로 F가 바뀐 회차 4(0329 v3·0332 v4·v5·0335 v7) | A(같은 모델이 쓰고 다시 셈) · B 반복 | 판정 값을 `gate.mjs` 출력으로, 원장·F·`--judge` 폐지(D) |
+| 2 | 문장만 고치는 review 조치의 효과가 작음 | 사용자 경험 · 회고 조치 이행률 낮음(외부 조사) · SRE: 사람 행동보다 시스템 변경 | A | 재발 방지는 시험·훅·스크립트만 인정(review §4) |
+| 3 | 열거 항목의 생존 변이를 모두 막아 라운드가 길어짐 | verify 8회 handoff 4건(0198·0209·0211·0335) | D(사용자 결정) | 의무 = MD↔UT 핵심 자리 ∩ 변경 줄, 비핵심은 기록 |
+| 4 | 설계자 = 검증자 = 원장 기입자 | 0333 · 0332 · 0331 … | A | 새 세션 verify, 같은 에이전트면 다른 모델 |
+| 5 | 커밋 trailer·보드 형식이 관례라 어긋남 | `acf669b2`(chore에 `Status: implemented`·Verified-By 없음) — 새 검사기가 찾음 | B 반복 | `check-handoff.mjs` + `.githooks/commit-msg` + `handoff.yml` |
+| 6 | 도구가 사용자 PC에서 그대로 돌지 않음 | `mutate.py` cp949·트리 종료 · `site_census` `/bin/bash`·경로 · `review_metrics` glob·cp949 · site_census 시험 Windows 0/6 | E | `mutate.mjs`(Node) · 경로·인코딩 수정 · 시험 추가 |
+| 7 | 시험을 구현자가 써 판정 기준을 스스로 정함 | P42 · 0333 verify 1 가짜 `잡음`(간헐 시험) | A | AT·ST·IT 보호 시험(설계 턴 작성·훅/CI 보호) · oracle 기준 실행 |
+| 8 | 지침 분량이 준수를 떨어뜨림 | 핵심 지침 184,120B · 사례 인용 120 · IFScale(지시 수 ↑ → 준수 ↓) | A | 체크리스트형 재작성 → 65,786B |
+
+## 조치
+
+- 도구: `gate.mjs`(+`gate.test.mjs` 7) · `mutate.mjs`(+`mutate.test.mjs` 4, `mutate.py` 삭제) · `check-handoff.mjs`(+`check-handoff.test.mjs` 5) · `term_mutants.mjs` `line` 키·경로 정규화 · `site_census.mjs` 셸·경로 정규화(+시험 Windows 6/6) · `review_metrics.py` glob·인코딩(51 tests OK) · `.githooks/commit-msg` · `.github/workflows/handoff.yml`.
+- 지침: `docs/handoff/AGENTS.md` · plan·impl·verify·review SKILL · plan·verify template · root `AGENTS.md` · `docs/git-template.md` · `app/AGENTS.md` CI 표 · INDEX(범례·0333·0332·0331 전환 비고) · `failure-patterns.md` 개정 메모.
+- 실측: 0333 시범 `gate.json`(UT 1 · 핵심 자리 36-47 · 등록 V4)로 게이트가 23초 만에 verify 2가 손으로 찾은 V4·V5를 그대로 냈다. 깨진 oracle을 넣으면 `oracle 기준 실패`를 내고 그 변이를 건너뛴다(24초).
+
+## Tier · 6-A
+
+- Tier 1(판정 의미·트리거·gate·필수 필드·도구 동작 변경).
+- 기준 commit `4c8b6505`. `instruction_delta.py --prose` 후보 **1,054**(9개 파일) — KEEP 548 · REPLACE 407 · DELETE 59 · MOVE 40 · 미분류 0. 전수 판정: [`round63-instruction-delta.tsv`](round63-instruction-delta.tsv)(보존 사유 첫 줄).
+- 판정 중 되살린 규칙 18(6-B에서 더 보강한 음성 게이트 예외 · 형제 맞바꿈 등록 · oracle 기준 실행은 6-B 표): 하위 가이드 승격 재검증 · 조사 결과 표 · 참조 구현 union/enum 전수 · fixture도 계약 · 기존 메커니즘 형상·시점 · 로딩·빈 상태 확인 · PLAN_GAP 증거 요구 · 범위 밖 변경 직접 확인 · 외부 port shape·semantics · AGENTS 위생 상세·reference 소비처 · gate `--fix`·잔여물 · APPLY 범위 제한 · 작성 원칙(판정 표·굵게·체크리스트 매핑) · 정정의 사후 사실 소급 금지 · Part I/II 중복 금지 · Part II 조정 · 실질 재작성 시 새 구조 · 게이트 명령↔subtree AGENTS(READY).
+- script MOVE: `mutate.py` → `mutate.mjs`. 살아 있는 inbound N = 11파일(SKILL·template·AGENTS·`site_census`·`term_mutants`와 두 시험) → 0(`git grep mutate\.py` 살아 있는 문서 0). 의미 target M = 4(spec 키 · TSV 열 · 원복 확인 · 종료 코드) — `mutate.test.mjs` 3건 + `term_mutants.test.mjs` 'mutate.mjs가 spec을 그대로 적용한다'로 **4/4**.
+
+## 6-B
+
+P 집합: 변경 전 74 · 후 74 · 삭제·추가·중복·번호 변경 없음(`--pset`). 판정 **COVERED 72 · PARTIAL 2 · GAP 0 · OBSOLETE 0**.
+
+| P | 새 방어 | 판정 |
+|---|---|---|
+| P1 seam 미지정 | plan §8 별도 파일 seam | COVERED |
+| P2 AC 측정 불가 | plan §4 실행 가능한 AC + 보호 시험 먼저 | COVERED |
+| P3 숫자 승계 | plan §3 다시 셈 | COVERED |
+| P4 대표 샘플 | plan §3 전수 검색·개수 | COVERED |
+| P5 전제 미실측 | plan §2 요구 비판 · §3 | COVERED |
+| P6 외부 규약 | plan §3 1차 문서 우선 | COVERED |
+| P7 저장소 규칙 | plan §3 설계 입력 | COVERED |
+| P8 단위 모호 | plan §8 단위·범위·union | COVERED |
+| P9 선행 자료 | plan §2 | COVERED |
+| P10 기존 결정 충돌 | plan §2 | COVERED |
+| P11 자가당착 | plan §9 나란히 읽기 | COVERED |
+| P12 조사 가능한 것 불가 | plan §2 코드로 닫을 사실은 조사 | COVERED |
+| P13 lifecycle 파생 UX | plan §2 상태와 전이 | COVERED |
+| P14 참조 구현 커버리지 | plan §8 union/enum 전수(되살림) | COVERED |
+| P15 강제 지점 미지정 | plan §8 지점 전부 · §10 자리 목록 | COVERED |
+| P16 유예 공짜 | template §6 미룬 항목 표 | COVERED |
+| P17 SSOT | plan §8 | COVERED |
+| P18 실기 전 핸들 | verify 체크리스트 7 · plan §4 | COVERED |
+| P19 앵커 미실재 | plan §3 | COVERED |
+| P20 부팅 등록 소비처 | plan §8 | COVERED |
+| P21 증상만 제거 | plan §8 · verify 체크리스트 5 | COVERED |
+| P22 사람 실기 하치장 | plan §4 · verify 7 | COVERED |
+| P23 AC가 파일명 | plan §4 행동 단언이 정본 | COVERED |
+| P24 AC 과다 | plan §4 25건 | COVERED |
+| P25 순서 관측점 | plan §4 | COVERED |
+| P26 renderer 파생 | plan §8 producer/consumer | COVERED |
+| P27 출력 상한 | plan §8 worst-case | COVERED |
+| P28 1차 문서 vs 내부 관찰 | plan §3 | COVERED |
+| P29 seam 파일 경계 | plan §8 | COVERED |
+| P30 음성 grep 이력 | plan §4 음성 게이트 예외·양성 짝(보강) | COVERED |
+| P31 가이드 주장 승격 | plan §3(되살림) | COVERED |
+| P32 구조적 목표치 | template §14 단계 지도 | COVERED |
+| P33 실재하지 않는 시험 | 보호 시험 원본·실패 확인(READY) + gate `보호 시험 원본 없음` | COVERED |
+| P34 제거를 이동으로 | plan §1 조건절 | COVERED |
+| P35 총량 임계 | template §7 허용·제거 분해 | COVERED |
+| P36 배포 포트 문서 | plan §8 shape·semantics | COVERED |
+| P37 structural proxy | plan §4 표 | COVERED |
+| P38 지목 지점만 | impl §4 불변식 전수 | COVERED |
+| P39 닫았다 자기보고 | 판정 값 = 게이트 출력 · impl §7 | COVERED |
+| P40 합계 사본 | Criteria-Met = 게이트 결과 사본 · verify 체크리스트 8 | COVERED |
+| P41 도구가 정의한 전수 | 게이트의 범위 = 핵심 자리 ∩ 변경 줄 · verify 체크리스트 3(AC마다 핵심 자리)이 정의를 대조 | **PARTIAL** — 도구 정의가 판정 정본(사용자 결정). 정의 밖 결함은 새어 나간 결함 사건으로 review |
+| P42 구현자가 기준 작성 | 보호 시험(설계 턴) · verify §0 | COVERED |
+| P43 메커니즘 교체 | impl §5 축별 | COVERED |
+| P44 배선 미잠금 | AT·ST·IT 보호 시험(production 진입) · verify 2 | COVERED |
+| P45 규범 정정 권한 밖 | AGENTS 상태 머신 · impl §5 PLAN_GAP | COVERED |
+| P46 보드 두 주체 | `check-handoff.mjs` checkBoard(훅·CI) | COVERED |
+| P47 로컬 해시 좌표 | AGENTS §INDEX(검증자 기입·merge-base) | COVERED |
+| P48 부재 반응 장치 | plan §4 X 지웠을 때 실패 | COVERED |
+| P49 형제 슬롯 | plan §4 · §5 핵심 자리 형제 맞바꿈 등록(보강) | COVERED |
+| P50 덮개 회귀 | 게이트: 직전 red 재실행 = 회귀(자동) | COVERED |
+| P51 구현자=검증자 재실행 | 새 세션·다른 모델 · 게이트 | COVERED |
+| P52 분모 = §10 항목 | §10 자리 목록 | COVERED |
+| P53 SUPERSEDED 이관 | AGENTS §V 추적 | COVERED |
+| P54 서술 oracle | gate pairs가 실제 시험 실행 | COVERED |
+| P55 한쪽 끝 좌표 | verify 체크리스트 2 | COVERED |
+| P56 기본값 운반 | plan §5 분기 입력 · impl §2 구별 값 · 핵심 자리 항 변이 | COVERED |
+| P57 조립 의존성 제거 | verify 체크리스트 2 | COVERED |
+| P58 범위 축소 | plan §5 범위 = path 소스 전체 | COVERED |
+| P59 호출 변이로 자리 | 게이트 항 변이(자동) | COVERED |
+| P60 열린 분모 | 설계 턴이 자리·핵심 자리 고정 · 게이트는 변경 줄만 | COVERED |
+| P61 경쟁 순서 | impl §4 순서마다 | COVERED |
+| P62 분기 하나만 입력 | plan §5 규칙 칸↔입력 칸 · 항 변이 | COVERED |
+| P63 게이트 재실행 | impl §6 마지막 수정 뒤 | COVERED |
+| P64 열린 입력 집합 | plan §5 fail-closed·노드 표 | COVERED |
+| P65 독립 축 조건부 | 새 세션 verify 항상 | COVERED |
+| P66 재량 표본 | 게이트가 핵심 ∩ 변경 줄 항 변이 전부(의도한 범위 축소 — 결정 2) | COVERED |
+| P67 재앵커 | 바뀐 줄은 새 항 변이 · 등록 변이 SKIP = 찾은 것 | COVERED |
+| P68 관련 스위트·기준선 | AGENTS 기준선 두 조건 · CI 별도 · impl §6 | COVERED |
+| P69 상태 공유 가짜 red | 게이트 oracle 기준 실행(깨진 oracle 찾은 것) | **PARTIAL** — 간헐 oracle은 기준 실행을 통과하고 변이 때만 실패할 수 있다 |
+| P70 부분 전수 | 게이트는 한 번에 끝(예산 초과 = 설계 결함) | COVERED |
+| P71 눈으로 운반 줄 | `site_census.mjs` | COVERED |
+| P72 창 밖 새 메커니즘 | plan §verify 뒤 정정(사용자 확인) | COVERED |
+| P73 무부하 결정성 | template §10 `repeat_under_load.sh` | COVERED |
+| P74 구현 흉내 판정 | plan §5 시드 생성 입력 | COVERED |
+
+### historical replay
+
+| anchor | 변경 전 결과 | 새 구조 결과 | 거짓 PASS · inflation |
+|---|---|---|---|
+| 0333 verify 1·2 | V1 이행 BLOCKING · V2·V3 확장 PLAN_GAP · V4 이행 · V5 확장 · 리뷰 필수(오기) | V1·V4 핵심 생존 → 고침(구현자) · V2·V3·V5 창 안 설계 공백 → 고침(설계자) · 리뷰 불필요(사건 없음). 판정 RETURN_TO_PLAN 그대로 | 0 · 0 |
+| 0335 verify 1~8 | 8회 · 창 밖 확장 후보 반복 · D-31 부하 결정성 | 핵심 자리 ∩ 변경 줄만 막음 · D-31은 시간 oracle → template §10 부하 실측(변경 전과 같음) | 0 · 감소 |
+| 0262 r4~r8 | 열린 분모로 매 회 새 인접 자리 FAIL | 자리·핵심 자리를 설계 턴이 고정, 게이트 범위 고정 | 0 · 감소 |
+| 0198 r4·r6 | PLAN_GAP을 구현자에게 · 보드 칸 두 주체 | 상태 머신이 설계자로 · 훅이 두 주체 칸을 막음 | 0 · 0 |
+| 0331 verify 2(D-6·7·9 늦은 발견) | 리뷰 필수 | 사건 아님 → 불필요. 결함 자체는 계약 위반이면 고침(구현자) | 0 · 0 |
+
+### 시나리오 replay
+
+| 전이 | 다음 주체 | 거짓 PASS·무한 반복 |
+|---|---|---|
+| verify 2 → 3(창 경계) — 설계 공백 | 3회째부터 불필요 + 후보 표 | 없음 |
+| 창 안 사용자 요구 변경 ΔV | 새·바뀐 노드만 2회 창 재개 | 없음 |
+| 외부 피드백(검증자 차례) | red gate면 구현자, 새 결함이면 사용자에게 순서 질의 | 없음 |
+| 9회째 PASS 아님 | CLOSED → 후보 표 · review | 없음 |
+| 게이트 예산 초과 | 고침(설계자) → RETURN_TO_PLAN | 구현자에게 가지 않음 |
+| 보호 시험 수정 필요 | 구현자 PLAN_GAP → 설계자 · 훅이 사본 변경 차단 | 없음 |
+| 게이트 회귀 | 고침(구현자) + review(사건) | 없음 |
+| PASS 뒤 새어 나간 결함 | review(사건) · 고칠 handoff 생성 | 없음 |
+| 라운드마다 새 핵심 생존 변이 | 그 라운드 변경 줄만 새로 심음 → 수렴, 9회 상한 | 상한으로 끝 |
+
+## 6-C
+
+- 어휘: `고침(구현자)/고침(설계자)/불필요` — AGENTS §판정 · verify §4 · plan §verify 뒤 · impl §5 · template 파생 이슈 열이 같다. `PLAN_GAP`은 구현자가 설계 결함을 돌리는 말로만(AGENTS §상태 머신 정의).
+- trailer: root `AGENTS.md` 표 · `docs/git-template.md` 표 · `check-handoff.mjs`(`Verified-By` `<에이전트>:pass|fail` · `Hook-Override` · 역할 조합)가 같다. `check-handoff.test.mjs`가 그 조합을 고정한다.
+- 게이트: AGENTS §게이트와 훅 · impl §2·§6 · verify §1 · plan §7·template §19의 명령·예산(600초)·`gate.json` 형식이 `gate.mjs` 머리말 GATE_SCHEMA와 같다.
+- CI: `ci.yml`(앱 게이트) 불변 · `handoff.yml` 신설 · `app/AGENTS.md` CI 표에 행 추가. 문서 가드(`check-doc-inventory --check` 링크·수치 · `check-product-naming`) 통과.
+- frontmatter: 네 SKILL의 description이 새 발동 조건(review = 사건, verify = 새 세션·게이트)과 맞다.
+- 폐지 어휘(하한 · 발견 원장 · `--judge` · 리뷰 필수 · 이행/확장 · `claude:pass`)는 살아 있는 지침에 이력 언급 외 0(`git grep`). INDEX 옛 행·후보 표의 옛 어휘는 이력이라 그대로 둔다.
+
+## 전환(§8)
+
+0333 verify 2: 새 규칙에서도 판정 RETURN_TO_PLAN · 다음 주체 설계자 그대로(V4 고침(구현자) · V5 창 안 설계 공백 → 고침(설계자)) — 정정 대상 없음. `리뷰 필수` 표시는 이 round로 소진했다. 진행 중 0333·0332·0331은 INDEX 비고대로 설계 턴이 `gate.json`·보호 시험·10분 분배를 더한 뒤 다음 verify부터 새 규칙.
+
+## 효과 지표
+
+- round 62(유지): 적용 기회 없음.
+- 핵심 지침 bytes **184,120 → 65,786**(−64%). 이번 이슈 A 5 · B 2 · D 2 · E 1.
+- 다음 측정: handoff당 라운드 수 · 게이트 PASS율 · 회귀 수 · 새어 나간 결함 수 · Hook-Override 수(`check-handoff.mjs --overrides`).
+
+## 남은 한계
+
+- P41·P69 PARTIAL(위 표). 간헐 oracle은 변이 실행 때만 실패하면 가려진다.
+- 전체 CI 결과는 GitHub Actions에서 본다 — 이 환경은 `gh` 인증이 없어 사용자가 보거나 로컬 대응을 돌린다.
+- 보호 시험 메커니즘(원본 `tests/` → 사본)은 실제 handoff에서 아직 쓰이지 않았다 — 첫 적용 handoff에서 확인한다.
+- 훅은 로컬 설치에 기댄다(`core.hooksPath`). 설치하지 않은 환경은 PR의 `handoff.yml`이 잡는다.
+- 시간 예산은 사용자 PC 기준 — 다른 PC·CI 러너의 시간은 판정에 쓰지 않는다.
+
+## 6-C 보완(같은 날, 사용자 지적 "관련된 모든 Agents.md 도 수정해야 한다")
+
+round 63의 6-C는 root·`docs/handoff/AGENTS.md`·`app/AGENTS.md` CI 표만 대조했고 하위 `AGENTS.md`의 절차 문장을 빠뜨렸다 — `app/AGENTS.md`가 "테스트를 추가·수정한 변경은 IMPL_DONE 전에 `ci.yml` 대응 전부"를 요구해 결정 ①(10분 = handoff 고유 게이트, 전체 CI는 GitHub Actions)과 충돌했다.
+
+| 파일 | 고친 것 | 6-A |
+|---|---|---|
+| `app/AGENTS.md` | IMPL_DONE 전 = handoff 게이트 + lint·typecheck, 로컬 `ci.yml` 대응은 CI 결과를 볼 수 없을 때(예산 밖) · 게이트는 ABI 중립(pair `command`로 DB·Electron 실기 도구 등록 가능, 시간은 예산에 듦) · 원칙 4에 보호 시험 | 지운 표현 1 — "로컬 확인: 테스트를 추가·수정한 변경은 IMPL_DONE 전에" → REPLACE(결정 ①). 테스트 소스 규칙 판정은 impl §6에 KEEP |
+| root `AGENTS.md` | 디렉토리 표 `docs/handoff/` 설명 · `.githooks/` 행 · 설계 커밋에 보호 시험·`gate.json` | 지운 표현 2 — 설명 확장(KEEP) |
+| `docs/AGENTS.md` | 문서 위치 표에 handoff 산출(보호 시험·`gate.json`·게이트 결과 — 생성물) | 추가만 |
+| `app/src/renderer/AGENTS.md` | 게이트 줄에 handoff 게이트 포인터 | 추가만 |
+| `app/src/main/AGENTS.md` · `docs/guides/AGENTS.md` · `chats/` · `docs/spec/` · `project/` | handoff 절차 문장 없음(`git grep` 대조) — 변경 없음 | — |
+
+`instruction_delta.py --prose` 후보 0 · `git diff --word-diff`로 지운 표현 3을 위처럼 판정 · 문서 가드(`check-doc-inventory --check` · `check-product-naming`) 통과.
+
+# review round 64 — handoff.yml · check-handoff.mjs(CI 실패): ubuntu ripgrep 설치와 --since 날짜 정규화
+
+## 발동 · 모드
+
+- 발동: GitHub Actions `Handoff protocol`(`.github/workflows/handoff.yml`) 실패(run `47269533982` · 앞선 `47262665645`·`47241324622` 전부 `Handoff tool tests (node)`에서 `site_census.test.mjs` 6/6 실패) 및 사용자 요청 `"Ci 실패 보완하라"`.
+- 모드: **APPLY** — 사용자 문장 `"Ci 실패 보완하라"`가 수정 적용을 명시했다.
+- 증거:
+  - `Handoff protocol` run `47269533982`(`a4171f7a`, `ubuntu-latest`): `site_census.test.mjs` 6건 전부 `/bin/bash: line 1: rg: command not found`(exit 127).
+  - 같은 실행의 `Handoff commit / protected test / board check`: `--since 2026-12-04`로 호출돼 `커밋 0개 검사 · 위반 0`을 출력, 전환 당일 6커밋(`a520e6bc`..`a4171f7a`)을 모두 건너뛰었다.
+  - 앱 `CI` run `47269533992`(`a4171f7a`, `windows-latest`, 12m1s): 전 단계 통과.
+
+## 분류
+
+| # | 발견 | 사례 | 원인 | 조치 |
+|---|---|---|---|---|
+| 1 | `Handoff tool tests (node)`에서 `site_census.test.mjs` 6/6 실패(`rg: command not found`, exit 127) | `handoff.yml` run `47241324622` · `47262665645` · `47269533982` | **E**(Environment limitation — `ubuntu-latest` 러너에 `ripgrep` 미설치) | `.github/workflows/handoff.yml`에 `ripgrep` 설치 단계 추가(`command -v rg >/dev/null \|\| (sudo apt-get update && sudo apt-get install -y ripgrep)`) |
+| 2 | `Handoff commit / protected test / board check`가 당일 6커밋을 모두 건너뛰어 `커밋 0개 검사 · 위반 0`으로 통과 | `handoff.yml` run `47269533982`(`--since 2026-12-04`) | **A**(Instruction/tool gap — `git rev-list`가 시각 없는 `YYYY-MM-DD`를 현재 시각으로 해석해 당일 앞 커밋을 탈락시킴) | `check-handoff.mjs` `normalizeSince()` 추가(`YYYY-MM-DD` → `YYYY-MM-DDT00:00:00Z`) + `check-handoff.test.mjs` 단위 테스트 + `handoff.yml` `--since 2026-12-04T00:00:00Z` 명시 |
+
+## 조치
+
+- 도구·워크플로우:
+  - `.github/workflows/handoff.yml`: `Install ripgrep (for site_census tests)` 단계 추가(node 도구 시험 직전), `check-handoff.mjs` 호출의 `--since 2026-12-04` → `2026-12-04T00:00:00Z`.
+  - `.agents/skills/handoff-verify/scripts/check-handoff.mjs`: `normalizeSince(since)` 추가 및 `rangeCommits()`에서 호출.
+  - `.agents/skills/handoff-verify/scripts/check-handoff.test.mjs`: `시각 없는 --since 날짜는 UTC 자정으로 정규화해 당일 앞 커밋 누락을 막는다` 단위 테스트 추가(총 6건).
+- 지침: 핵심 지침 5개(plan·impl·verify·review SKILL, `docs/handoff/AGENTS.md`)와 템플릿·corpus 변경 없음.
+- 확인 실행:
+  - `node --test .agents/skills/handoff-verify/scripts/*.test.mjs`: **28/28 통과**(0 실패).
+  - `python3 .agents/skills/handoff-review/scripts/test_review_scripts.py`: **51/51 OK**.
+  - `node .agents/skills/handoff-verify/scripts/check-handoff.mjs --range 40c60ce1df86e6b8ba7c106196dd6016b53b09a7..HEAD --since 2026-12-04`: **커밋 6개 검사 · 위반 0**(수정 전 0개 → 수정 후 당일 6커밋 전부 실검사).
+
+## Tier · 6-A
+
+- **Tier 1** (`check-handoff.mjs`의 `--since` 파싱 변경이 CI 커밋 검사 범위를 바꾸는 도구 판정 동작 변경 — 애매하면 Tier 1).
+- 기준 commit `a4171f7a`.
+- `instruction_delta.py --base HEAD --prose --pool docs/handoff/AGENTS.md .github/workflows/handoff.yml .agents/skills/handoff-verify/scripts/check-handoff.mjs`: 후보 **1**(잃음 1) — `.github/workflows/handoff.yml` 후보 0, `.agents/skills/handoff-verify/scripts/check-handoff.mjs:171` ``const sinceArgs = since ? [`--since=${since}`] : []`` → **REPLACE** (`normalizeSince(since)`가 시각 없는 `YYYY-MM-DD`만 UTC 자정으로 정규화하고 시각 포함 문자열·`null`·빈 문자열은 기존 동작 유지; `check-handoff.test.mjs` 단위 테스트로 고정).
+- `git diff --word-diff` 대조: `handoff.yml`의 `--since 2026-12-04` → `2026-12-04T00:00:00Z` 1건도 같은 **REPLACE**(당일 앞 커밋 누락을 없애고 전환 전 마지막 커밋 `4c8b6505`(`2026-12-03T13:53:58Z`) 배제는 유지).
+- 설명 없이 사라진 규칙 0 · 경로 이동 없음(inbound N = 0, semantic M = 0).
+
+## 6-B
+
+- `--pset`(기준 `a4171f7a`): P 변경 전 74 · 변경 후 74 · 삭제·추가·중복·번호 변경 없음.
+- **74 P 전수** 대조(round 63 방어 매핑 대비): **COVERED 72 · PARTIAL 2(P41·P69) · GAP 0 · OBSOLETE 0** — 회귀 0.
+- 영향 받은 P:
+  - **P46**(보드 두 주체 · `check-handoff.mjs` 훅·CI): `handoff.yml`의 `--since 2026-12-04` 누락으로 전환 당일 커밋이 CI에서 0건 검사되던 빈틈을 닫아 COVERED 실효성을 회복.
+  - **P71**(운반 줄 분류 `site_census.mjs`): `ubuntu-latest`에 `ripgrep`을 설치해 CI에서 `site_census.test.mjs` 6/6이 실제로 돌아 도구 회귀 보호를 회복.
+  - 나머지 72 P(P1~P45 · P47~P70 · P72~P74): 방어 지점과 판정 불변(P41·P69는 round 63과 동일한 PARTIAL).
+- replay: 판정 규약·상태 머신·게이트 스키마 불변(historical/시나리오 전이 불변). PR #665 범위(`40c60ce1..a4171f7a`) 재실행 시 전환 전 마지막 커밋 `4c8b6505`(`2026-12-03T13:53:58Z`)은 제외되고 round 63 이후 6커밋(`a520e6bc`..`a4171f7a`)이 전부 검사돼 거짓 통과(0건 검사) 0 · 소급 오탐 0을 확인.
+- corpus 변경 없음(기존 causal class E·A의 CI 이식·파싱 보완).
+
+## 6-C
+
+- **PASS.** root `AGENTS.md` · `docs/handoff/AGENTS.md` · `docs/git-template.md` · `app/AGENTS.md` CI 표 · 네 SKILL · `.githooks/commit-msg` · `.github/workflows/handoff.yml` · `check-handoff.mjs` 대조 완료 — owner·어휘·검사 규칙 충돌 없음.
+- 문서 가드(`node scripts/check-doc-inventory.mjs --check` · `node scripts/check-product-naming.mjs`) 통과.
+
+## 전환(§8)
+
+- 판정 의미 불변 — 발동 handoff 정정 없음(`0333` `plan/DRAFT`, `0339` `impl/IMPL_DONE` 그대로).
+
+## 효과 지표
+
+- round 63(게이트·자동 검사 개편): `0333` r3 · `0339` r1에 첫 실전 적용 — `gate.mjs`는 `앞 단계에서 검출`(동치 후보 1건·37/37 red 판정), `check-handoff.mjs` 로컬 훅은 정상 작동했으나 `handoff.yml` CI에서 `rg` 부재(E)·`--since` 시각 누락(A)으로 `같은 단계에서 결함 발견` → 본 라운드에서 도구·워크플로우로 닫음.
+- 핵심 지침 5개 bytes: **65,839 → 65,839**(0B 변화; round 63 커밋 `a520e6bc` 트리 기준 동일).
+- 이번 이슈: **E 1 · A 1**.
+- Hook-Override: `40c60ce1..a4171f7a` 범위 **0건**.
+
+## 남은 한계
+
+- `handoff.yml`의 `apt-get install -y ripgrep`은 Ubuntu 패키지 저장소 가용성에 기댄다(러너 이미지에 `rg`가 기본 포함되면 `command -v rg` 분기로 건너뛴다).
+- `check-handoff.mjs --since`에 시각 없는 `YYYY-MM-DD`를 넘기면 UTC 자정(`00:00:00Z`)을 기준으로 쓴다 — 특정 로컬 타임존 경계가 필요하면 호출자가 ISO-8601 오프셋을 명시해야 한다.
+- `ci.yml`이 `.github/workflows/**` 경로를 포함하므로 `handoff.yml` 수정 시 앱 `CI` 워크플로우도 함께 재실행된다.
+
+# review round 65 — scan-surface.sh(0333 verify 3 N3): Windows rg의 역슬래시 경로를 정규화한다
+
+## 발동 · 모드
+
+- 발동: 0333 verify 3(`51080f7f`) 발견 N3 — Windows에서 `scan-surface.sh` §1·§2(미사용 export · 테스트 전용)가 항상 공집합이다. 사용자 요청 `"여기서 고쳐라"`.
+- 모드: **APPLY** — 사용자 문장 `"여기서 고쳐라"`가 수정 적용을 명시했다.
+- 증거:
+  - 원 스크립트를 0333 제품 60파일(export 462)에 돌린 결과 §1·§2 후보 0. 같은 판정을 경로를 맞춘 Node로 다시 센 결과 후보 30(0333 `verify.md` 체크리스트 6).
+  - `rg -c -w --no-messages -- claudeInputResources app/src` → `app/src\main\adapters\claude\adapter.ts:3`. `count_refs`의 `[ "$f" = "$def" ]`(git 경로 — 슬래시)가 맞지 않아 정의 줄이 프로덕션 참조 1로 세진다.
+
+## 분류
+
+| # | 발견 | 사례 | 원인 | 조치 |
+|---|---|---|---|---|
+| 1 | Windows에서 §1·§2 후보가 항상 0 | 0333 verify 3 N3 | **E** — round 63 #6 "도구가 사용자 PC에서 그대로 돌지 않음"과 같은 class. round 63이 `site_census`·`term_mutants` 경로를 고칠 때 `scan-surface.sh`가 빠졌다 | `count_refs`가 rg 경로의 `\`를 `/`로 바꿔 비교 · §3 awk도 같은 정규화(표시 파일명) · `scan-surface.test.mjs` 2건 |
+
+## 조치
+
+- 도구: `.agents/skills/handoff-verify/scripts/scan-surface.sh` — `count_refs`에 `f="${f//\//}"` · §3 awk에 `gsub(/\/, "/", f)`.
+- 시험: `.agents/skills/handoff-verify/scripts/scan-surface.test.mjs`(신규 2건) — 임시 저장소 fixture로 세 후보 절(미사용 export 값·타입 · 테스트 전용 · 형제 비대칭)과 비후보(`usedThing`)를 고정한다. Windows rg처럼 `경로:` 앞의 `/`를 `\`로 바꾸는 rg shim으로 한 번 더 돌아 Linux CI에서도 Windows 형태를 재현한다.
+- 지침: 핵심 지침 5개 · 템플릿 · corpus 변경 없음.
+- 확인 실행:
+  - 수정 전 `scan-surface.test.mjs` **0/2**(Windows — 둘 다 §1a `(없음)`).
+  - 수정 후 `node --test .agents/skills/handoff-verify/scripts/*.test.mjs` **30/30**(Windows · 실제 `rg.exe`를 PATH에). Linux는 push 뒤 `Handoff protocol`의 같은 명령이 돈다.
+  - `test_review_scripts.py` **51/51 OK**.
+  - 실데이터: 고친 스크립트로 0333 제품 60파일을 다시 돌려 §1·§2 후보 **30**(수정 전 0) — Node 재계산 30과 집합이 같다(`diff` 0). §3은 수정 전후 모두 없음.
+
+## Tier · 6-A
+
+- **Tier 1** — 도구의 판정 동작(후보 산출) 변경.
+- 기준 commit `51080f7f`.
+- `instruction_delta.py --base HEAD --prose --pool docs/handoff/AGENTS.md .agents/skills/handoff-verify/scripts/scan-surface.sh`: 후보 **0**. `git diff --word-diff`로 지운 토큰 0 — 바뀐 두 줄은 경로 정규화를 더했을 뿐이다. 범위 파일 선택 · 세 후보 · 오탐 안내 전부 **KEEP**.
+- 경로 이동 없음(inbound N = 0, semantic M = 0).
+
+## 6-B
+
+- `--pset`(기준 `51080f7f`): P 변경 전 74 · 후 74 · 삭제·추가·중복·번호 변경 없음.
+- **74 P 전수** 대조(round 63 방어 매핑 대비): **COVERED 72 · PARTIAL 2(P41·P69) · GAP 0 · OBSOLETE 0** — 회귀 0. round 63 매핑에서 `scan-surface.sh`(verify 체크리스트 6)를 방어 지점으로 둔 P는 0이다.
+- 관련 P:
+  - P23(AC11 — 함수·시험은 있는데 호출 0) · P44(배선 미잠금): §2는 보조 탐지기다. 주 방어(plan §4 행동 단언 · 보호 시험의 production 진입 · verify 체크리스트 2)는 불변 — COVERED. 이번 수정은 Windows에서 보조 탐지기를 되살린다.
+  - P41(도구가 정의한 전수): 이번 사건이 그 모양이다 — 도구의 `(없음)`을 후보 0으로 읽을 뻔했다. shim 시험이 이 도구의 경로 구분자 공집합을 잠근다. 일반 규칙은 round 63과 같은 PARTIAL.
+  - 나머지 71 P: 방어 지점·판정 불변.
+- replay: 판정 규약·상태 머신·게이트 스키마 불변. 발동 anchor 0333 verify 3 — 고친 스크립트가 낸 0333 줄(blame) 후보 2건(`UnregisteredClaudeMcpError` · `sharedMcpResponses`)은 verify 3이 이미 불필요로 판정했다 → PASS 불변.
+- corpus 변경 없음(기존 class E의 도구 이식 누락).
+
+## 6-C
+
+- **PASS.** `docs/handoff/AGENTS.md §디렉토리 구조`(`scan-surface.sh` 등재) · verify SKILL 체크리스트 6 명령 · `verify.template.md` 6행 · `handoff-verify/references/0157-case.md` · `handoff.yml`(`node --test …/*.test.mjs` — rg 설치 단계 뒤라 새 시험이 돈다)을 대조했다. 명령·의미 불변이고 Windows 제약을 적은 문서는 없다.
+
+## 전환(§8)
+
+- 판정 의미 불변 — 0333 verify 3 PASS 그대로(N3는 0333 범위 밖). 그 밖의 진행 중 handoff는 다음 verify부터 고친 도구를 쓴다.
+
+## 효과 지표
+
+- round 63(Windows 도구 이식): `scan-surface.sh`의 첫 적용 기회는 0333 verify 3이었고 `같은 단계에서 재발`(verify가 공집합을 의심해 다시 셌다) → 본 라운드에서 도구·시험으로 닫았다.
+- round 64(CI rg 설치): 새 시험이 그 설치 단계에 기대 Linux CI에서 돈다.
+- 핵심 지침 5개 bytes: **65,839 → 65,839**.
+- 이번 이슈: **E 1**.
+- Hook-Override: `51080f7f~5..HEAD` **0건**.
+
+## 남은 한계
+
+- Windows에서 `scan-surface.sh`는 심볼마다 `rg`를 한 번씩 돌려 느리다(0333 60파일 · export 462에 약 9분). 범위를 그 handoff의 파일로 좁혀 쓴다.
+- Windows Git Bash에서 `rg`가 셸 함수뿐이면 `command -v rg`가 실패해 스크립트가 멈춘다(명시적 실패) — 실제 `rg.exe`를 PATH에 둔다.
+- round 63 전 Windows에서 돈 verify의 §1·§2 결과는 공집합이었을 수 있다 — 소급 재판정하지 않는다(§8).

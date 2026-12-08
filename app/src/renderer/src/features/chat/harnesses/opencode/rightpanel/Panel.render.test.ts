@@ -5,7 +5,6 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { load } from 'cheerio'
 import { harnessRightPanel } from '../../registries/rightpanel'
 import { rightPanelPolicy, type RightPanelTileId } from '../../../lib/panelTiles'
-import { tileById } from '../../../components/rightpanel/tileRegistry'
 import { useChatStore } from '../../../store/chatStore'
 import { AgentDetail, AgentList } from './AgentViews'
 
@@ -72,7 +71,9 @@ function renderSelectionLayers(
     selectedSubagentTaskId: 'base-subagent',
     selectedProcessToolId: 'base-process'
   }
-  const { Content, HeaderContent } = tileById(selection.id, 'opencode')
+  const { Content, HeaderContent } = harnessRightPanel('opencode').configuration.tileById(
+    selection.id
+  )
   const content = (layer: string): React.ReactElement =>
     createElement(
       'section',
@@ -201,7 +202,7 @@ describe('OpenCode panel rendering', () => {
       extraDirs: ['C:/refs'],
       messages
     }
-    const { Content } = tileById('process', 'opencode')
+    const { Content } = harnessRightPanel('opencode').configuration.tileById('process')
     const render = (): ReturnType<typeof load> =>
       load(
         renderToStaticMarkup(

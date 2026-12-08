@@ -215,6 +215,24 @@ const rowFor = (extra = {}) => ({
   ...extra
 })
 const builds = { [INT]: { binarySha256: 'a'.repeat(64), diffSha256: 'b'.repeat(64) } }
+const w2Row = (extra = {}) =>
+  rowFor({
+    scenario: 'W2',
+    operation: 'open-pull',
+    runId: 'w2-r1',
+    checks: 'requests-per-gesture-is-1=ok;reading-offset=0.2',
+    ...extra
+  })
+const run = (rows, files = { 'w1-r1.json': traceFor(170) }, b = builds) =>
+  observe({
+    plan,
+    rows,
+    readRaw: (p) => files[p] ?? null,
+    builds: b,
+    profileRef: { path: 'p.txt', sha256: 'c' },
+    tool: 'd'.repeat(40)
+  })
+const metricsOf = (out) => out.observations.map((o) => o.metric).sort()
 
 test('E7/E8 run fields and trace ranges come from the row and the locked cell', () => {
   const files = { 'w1-r1.json': traceFor(170) }
@@ -306,10 +324,12 @@ test('observe output passes the verdict reader (AR-06)', () => {
         'Caption : Microsoft Windows 11 Home\nVersion : 10.0.22631\n'
       )
       const cols = Object.keys(rowFor())
-      const rows = [1, 2, 3].map((r) => {
+      const rows = [1, 2, 3].flatMap((r) => {
         writeFileSync(join(raw, `w1-r${r}.json`), traceFor(stall))
         const row = rowFor({ repeat: String(r), runId: `w1-r${r}`, traceFile: `w1-r${r}.json` })
-        return cols.map((k) => row[k]).join('\t')
+        // E6(ΔV8 VP-24) — 측정자 확인 값도 CLI 출력 → 판독기까지 간다.
+        const w2 = w2Row({ repeat: String(r), runId: `w2-r${r}`, traceFile: `w1-r${r}.json` })
+        return [row, w2].map((x) => cols.map((k) => x[k]).join('\t'))
       })
       writeFileSync(join(dir, 'runs.tsv'), cols.join('\t') + '\n' + rows.join('\n') + '\n')
       writeFileSync(join(dir, 'builds.json'), JSON.stringify(builds))
@@ -367,6 +387,11 @@ test('observe output passes the verdict reader (AR-06)', () => {
       // 반복 3 · 원본 해시·런타임(profileRef Caption) 통과 → D-109 ② 160ms 정지 규칙으로 판정된다.
       assert.equal(cell.status, expected, JSON.stringify(cell))
       assert.equal(cell.n, 3)
+      const offset = report.cells.find((c) =>
+        c.key.startsWith('0330|W2|open-pull|history-1|claude-code|diagnostic|after|reading-offset|')
+      )
+      assert.equal(offset.n, 3, JSON.stringify(offset))
+      assert.notEqual(offset.status, 'missing', JSON.stringify(offset))
       const one = JSON.parse(readFileSync(join(dir, 'o.jsonl'), 'utf8').split('\n')[0])
       assert.equal(
         one.rawRef.sha256,
@@ -378,4 +403,156 @@ test('observe output passes the verdict reader (AR-06)', () => {
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+test('E6 checks become observations through observe() with their own lines file (D6)', () => {
+  const out = run([w2Row()])
+  const text = 'requests-per-gesture-is-1=ok\nreading-offset=0.2\n'
+  assert.deepEqual(out.writes, [{ path: 'w2-r1.checks.txt', text }])
+  const byMetric = Object.fromEntries(out.observations.map((o) => [o.metric, o]))
+  assert.deepEqual(byMetric['requests-per-gesture-is-1'].values, ['ok'])
+  assert.deepEqual(byMetric['reading-offset'].values, [0.2])
+  assert.equal(byMetric['reading-offset'].unit, 'px')
+  for (const [metric, line] of [
+    ['requests-per-gesture-is-1', 1],
+    ['reading-offset', 2]
+  ])
+    assert.deepEqual(byMetric[metric].rawRef, {
+      path: 'w2-r1.checks.txt',
+      sha256: createHash('sha256').update(text).digest('hex'),
+      range: { kind: 'lines', start: line, end: line }
+    })
+})
+
+test('metrics that are neither traced nor checked, and runs without a mark, make no observation (D8)', () => {
+  // 확인 값 칸이 빈 W2 — reading-offset 은 trace 유도 지표가 아니다(fail-closed).
+  const bare = run([w2Row({ checks: '' })])
+  assert.equal(bare.manifest.runs.length, 1)
+  assert.deepEqual(bare.writes, [])
+  assert.deepEqual(metricsOf(bare), [
+    'dropped-frames',
+    'input-to-paint',
+    'input-to-paint-max',
+    'tasks-over-50ms'
+  ])
+  // 표식 없는 trace — run 은 남고 trace 지표는 하나도 없다(E1′).
+  const noMark = JSON.stringify({ traceEvents: [M(1, 1), task(1, 1, 1000, 170)] })
+  const out = run([rowFor()], { 'w1-r1.json': noMark })
+  assert.equal(out.manifest.runs.length, 1)
+  assert.deepEqual(out.observations, [])
+})
+
+test('rows missing startedAt, endedAt or traceFile are skipped; tools are recorded (D7)', () => {
+  const out = run([
+    rowFor({ runId: 'a', startedAt: '' }),
+    rowFor({ runId: 'b', endedAt: '' }),
+    rowFor({ runId: 'c', traceFile: '' }),
+    rowFor({ runId: 'ok' })
+  ])
+  assert.deepEqual(
+    out.manifest.runs.map((r) => r.runId),
+    ['ok']
+  )
+  assert.deepEqual(out.manifest.runs[0].tools, {
+    'chrome-trace': { version: 'devtools-performance', environment: 'win32-electron' }
+  })
+})
+
+test('rule subjects: mark name, main-thread pid, RunTask, Layout, frame names, pointerdown (D9)', () => {
+  // 다른 이름의 user timing 이 먼저 와도 표식은 oo-measure-start 다.
+  assert.deepEqual(mainThread([M(1, 1), M(2, 1), { ...mark(2), name: 'oo-other' }, mark(1)]), {
+    pid: 1,
+    tid: 1
+  })
+  const thread = { pid: 1, tid: 1 }
+  const layout = (pid, ts, durMs) => ({
+    ph: 'X',
+    name: 'Layout',
+    pid,
+    tid: 1,
+    ts,
+    dur: durMs * 1000
+  })
+  const events = [
+    task(1, 1, 0, 60),
+    task(2, 1, 0, 90),
+    layout(1, 5, 2),
+    layout(1, 9, 3),
+    layout(2, 9, 40)
+  ]
+  // 같은 tid 다른 pid 의 작업, 주 스레드의 RunTask 아닌 X 이벤트는 작업이 아니다.
+  assert.deepEqual(
+    taskDurations(events, thread).map((t) => t.ms),
+    [60]
+  )
+  assert.deepEqual(TRACE_METRICS['layout-sum-ms']({ events, thread }).values, [5])
+  // frameSeqId 가 있어도 DrawFrame·DroppedFrame 이 아니면 프레임이 아니다.
+  assert.deepEqual(
+    frameStates([{ ph: 'X', name: 'PipelineReporter', pid: 1, ts: 1, args: { frameSeqId: 5 } }], 1),
+    []
+  )
+  const timings = eventTimings(timing('p', 'pointerdown', 0, 7))
+  assert.deepEqual(TRACE_METRICS['click-to-paint']({ timings }).values, [7])
+})
+
+test('trace ranges cover the events each metric used (D10 · E9 ⑦)', () => {
+  const out = run([rowFor()])
+  const range = (m) => out.observations.find((o) => o.metric === m).rawRef.range
+  // 프레임 지표 = 프레임 ts(2000·18000·34000), 작업 전체(1000–3000)가 아니다.
+  assert.deepEqual(range('longest-consecutive-dropped'), {
+    kind: 'trace-ts',
+    start: 2000,
+    end: 34000
+  })
+})
+
+test('E9 cell linking — pair/after sides, unmatched rows, missing raw and builds, ratio, duplicates', () => {
+  // ① before 행은 pair 셀에만, after 행은 pair·after 셀 둘 다에 붙는다.
+  const before = run([rowFor({ side: 'before', sha: plan.wBaselineSha })], undefined, {
+    [plan.wBaselineSha]: builds[INT]
+  })
+  assert.deepEqual(metricsOf(before), [
+    'dropped-frames',
+    'input-to-paint',
+    'input-to-paint-max',
+    'tasks-over-50ms'
+  ])
+  assert.deepEqual(metricsOf(run([rowFor()])), [
+    'dropped-frames',
+    'input-to-paint',
+    'input-to-paint-max',
+    'longest-consecutive-dropped',
+    'longest-stall-ms',
+    'tasks-over-50ms'
+  ])
+  // ② 맞는 셀이 없는 행은 run 도 관측도 없다.
+  const none = run([rowFor({ scenario: 'W9' })])
+  assert.deepEqual([none.manifest.runs.length, none.observations.length], [0, 0])
+  // ③ 원본을 못 읽으면 run 은 남고 trace 지표는 없다. ④ builds 에 없는 sha 는 빈 값이다.
+  const missing = run([rowFor()], {}, {})
+  assert.equal(missing.manifest.runs.length, 1)
+  const r = missing.manifest.runs[0]
+  assert.deepEqual([r.runRef.sha256, r.binarySha256, r.appSource.diffSha256], ['', '', ''])
+  assert.deepEqual(missing.observations, [])
+  // ⑤ ratio 셀은 분자·분모를 내고 ⑥ 같은 지표·구간(key-to-paint 셀 셋)은 관측 하나다. ⑦ 타이밍 구간 끝 = 끝 이벤트.
+  const after0326 = '7c241d191438e7aa9625a2914c38fe0a1b3d1bdd'
+  const owner = run(
+    [
+      rowFor({
+        owner: '0326',
+        scenario: 'S1',
+        operation: 'stream-type-wheel',
+        load: 'default',
+        sha: after0326
+      })
+    ],
+    undefined,
+    { [after0326]: builds[INT] }
+  )
+  const names = metricsOf(owner)
+  for (const m of ['wheel-dropped-frames', 'wheel-presented-frames'])
+    assert.ok(names.includes(m), m)
+  assert.equal(names.filter((m) => m === 'key-to-paint').length, 1)
+  const key = owner.observations.find((o) => o.metric === 'key-to-paint')
+  assert.deepEqual(key.rawRef.range, { kind: 'trace-ts', start: 2500, end: 14500 })
 })

@@ -1,4 +1,4 @@
-import { basenameForDisplay } from '../../../../../../../shared/path-basename'
+import { basenameForDisplay } from '../../../../../shared/path-basename'
 import { useI18n } from '../../../../../shared/i18n'
 import { useDismissMissingSubagent } from '../../common/rightpanel/panelNavigation'
 import { useBackgroundStore } from '../../../store/backgroundStore'
@@ -44,7 +44,10 @@ export function OpenCodeTaskContent(): React.JSX.Element {
   const active = model.agents.filter((agent) => agent.status === 'running').length
   const processes = activePanelProcesses(model)
   return (
-    <div data-component="opencode-session-panel" className="overflow-y-auto px-6 py-4">
+    <div
+      data-component="opencode-session-panel"
+      className="overflow-y-auto scroll-surface px-6 py-4"
+    >
       <div
         data-component="opencode-summary-title"
         className="truncate pb-2 text-footnote text-oc-muted"
@@ -108,7 +111,7 @@ export function OpenCodeAgentContent(): React.JSX.Element {
   const { model, selected, agent } = useSelectedOpenCodeAgent()
   useDismissMissingSubagent(!!agent)
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
+    <div className="min-h-0 flex-1 overflow-y-auto scroll-surface">
       {agent ? (
         <AgentDetail agent={agent} />
       ) : selected ? (
@@ -153,7 +156,7 @@ export function OpenCodeProcessContent(): React.JSX.Element {
   useSelectedPanelDetail('processes', selected)
   const process = model.processes.find((item) => item.id === selected)
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto p-4">
+    <div className="min-h-0 flex-1 overflow-y-auto scroll-surface p-4">
       {process ? (
         <>
           <p className="mb-3 text-caption text-oc-muted">
@@ -198,7 +201,7 @@ export function OpenCodeProcessContent(): React.JSX.Element {
 
 export function OpenCodeSourceContent(): React.JSX.Element {
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto p-5">
+    <div className="min-h-0 flex-1 overflow-y-auto scroll-surface p-5">
       <OpenCodeSources full />
     </div>
   )

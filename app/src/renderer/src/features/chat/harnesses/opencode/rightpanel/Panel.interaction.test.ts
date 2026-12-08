@@ -36,7 +36,6 @@ vi.mock('../../../store/chatStore', async (original) => {
   }
 })
 vi.mock('../../../../../shared/i18n', () => ({ useI18n: () => ({ tr: (key: string) => key }) }))
-vi.mock('../../../hooks/useDiffSyntax', () => ({ useDiffSyntax: () => new Map() }))
 
 let dom: FakeDom
 const initial = useChatStore.getState()

@@ -6,7 +6,7 @@
 import { useEffect } from 'react'
 import type { AgentKind } from '../../../../../shared/agent-kind'
 import { HARNESS_CAPABILITIES } from '../../../../../shared/harness'
-import { defaultEffortForModel } from '../../../../../shared/harnesses/claude/model-effort'
+import { defaultEffortForModel } from '../../../shared/harnesses/claude/model-effort'
 import type { PromptExecution } from '../../../../../shared/scheduled-tasks'
 import { useAgents } from '../../../shared/hooks/useAgents'
 import { useI18n } from '../../../shared/i18n'

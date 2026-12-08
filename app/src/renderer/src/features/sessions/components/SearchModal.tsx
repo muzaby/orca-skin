@@ -1,15 +1,8 @@
-import {
-  Fragment,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode
-} from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Icon } from '../../../shared/ui/Icon'
 import { searchApi } from '../../../shared/api/ipc'
 import { useI18n } from '../../../shared/i18n'
+import { renderSnippet } from '../lib/searchSnippet'
 import type { SearchHit } from '../../../../../shared/ipc'
 
 interface SearchModalProps {
@@ -209,7 +202,7 @@ function SearchResults({
     )
   }
   return (
-    <div data-surface-entry="" className="overflow-y-auto p-2.5">
+    <div data-surface-entry="" className="overflow-y-auto scroll-surface p-2.5">
       <div id="search-modal-results" role="listbox">
         {hits.map((hit, idx) => (
           <button
@@ -236,31 +229,6 @@ function SearchResults({
       </div>
     </div>
   )
-}
-
-// SQLite snippet() 출력에서 `<mark>…</mark>` 만 강조로 변환. innerHTML 우회 — 임의의
-// HTML 태그가 메시지 본문에 섞여 있어도 그대로 텍스트로 보여 XSS 방어.
-function renderSnippet(snippet: string): ReactNode[] {
-  const parts: ReactNode[] = []
-  const re = /<mark>([\s\S]*?)<\/mark>/g
-  let lastIdx = 0
-  let m: RegExpExecArray | null
-  let key = 0
-  while ((m = re.exec(snippet)) !== null) {
-    if (m.index > lastIdx) {
-      parts.push(<Fragment key={key++}>{snippet.slice(lastIdx, m.index)}</Fragment>)
-    }
-    parts.push(
-      <mark key={key++} className="bg-rust-soft text-rust">
-        {m[1]}
-      </mark>
-    )
-    lastIdx = re.lastIndex
-  }
-  if (lastIdx < snippet.length) {
-    parts.push(<Fragment key={key++}>{snippet.slice(lastIdx)}</Fragment>)
-  }
-  return parts
 }
 
 function formatHitTime(ts: number): string {

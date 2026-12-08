@@ -1,15 +1,15 @@
 import Database from 'better-sqlite3'
-import { HistoryIndex } from '../../src/main/features/history/turn-index'
+import { HistoryIndex } from '../../src/data/features/history/turn-index'
 import { CHANNELS } from '../../src/shared/ipc'
 import { ClientToHostSchema } from '../../src/shared/host-protocol'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { createPortTransport } from '../../src/main/app/host-port-server'
-import { wrapPort, type ParentPort } from '../../src/main/app/host-runtime'
-import { registerSessionLoadHandlers } from '../../src/main/app/data-host/session-load'
-import { migrationRecorder, readAppliedMigrations } from '../../src/main/infra/db/migration-meta'
-import { DbQueries } from '../../src/main/infra/db/queries'
-import { setIpcTransport } from '../../src/main/infra/ipc/transport'
+import { createPortTransport } from '../../src/node/app/host-port-server'
+import { wrapPort, type ParentPort } from '../../src/node/app/host-runtime'
+import { registerSessionLoadHandlers } from '../../src/data/app/data-host/session-load'
+import { migrationRecorder, readAppliedMigrations } from '../../src/data/infra/db/migration-meta'
+import { DbQueries } from '../../src/data/infra/db/queries'
+import { setIpcTransport } from '../../src/node/infra/ipc/transport'
 
 const [fixture, migrations, size, mode] = process.argv.slice(2)
 const file = join(fixture, 'old.db')
@@ -141,8 +141,7 @@ parent.on('message', ({ data, ports }) => {
           if (
             input.success &&
             input.data.kind === 'invoke' &&
-            (input.data.channel === CHANNELS.sessionLoad ||
-              input.data.channel === CHANNELS.sessionHistoryPage)
+            input.data.channel === CHANNELS.sessionHistoryPage
           ) {
             loadRequest = { id: input.data.id, bytes: Buffer.byteLength(JSON.stringify(message)) }
           }
@@ -154,13 +153,9 @@ parent.on('message', ({ data, ports }) => {
         })
       },
       post(frame) {
-        if (
-          (frame.kind === 'result' && frame.id === loadRequest?.id) ||
-          (frame.kind === 'event' && frame.channel === CHANNELS.sessionLoadChunk)
-        ) {
+        if (frame.kind === 'result' && frame.id === loadRequest?.id) {
           frames.push(frame)
-          if (frame.kind === 'result' && frame.ok)
-            prepared = (frame.value as { prepared?: unknown } | null)?.prepared
+          if (frame.ok) prepared = (frame.value as { prepared?: unknown } | null)?.prepared
         }
         port.post(frame)
       }

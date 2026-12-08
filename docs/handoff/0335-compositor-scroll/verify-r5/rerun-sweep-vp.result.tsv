@@ -1,0 +1,13 @@
+id	결과	exit	요약
+VP36	red (기대 일치)	1	node --test fail 1 · R7 scroll boxes need an opaque background in the same class string
+VP30-unknown	red (기대 일치)	1	node --test fail 1 · K2 allows only the EP-3 set: unknown or forcing reasons are red (VP-30)
+VP34-record	red (기대 일치)	1	node --test fail 1 · coverage: missing record, scroller or movement is a run failure; idle-only surfaces need no scroller
+VP34-mount	green (기대 red)	0	node --test fail 0
+VP34-scroller	red (기대 일치)	1	node --test fail 1 · coverage: missing record, scroller or movement is a run failure; idle-only surfaces need no scroller
+VP34-scrolled	red (기대 일치)	1	node --test fail 1 · coverage: missing record, scroller or movement is a run failure; idle-only surfaces need no scroller
+VP34-idle	green (기대 red)	0	node --test fail 0
+VP13-cond	red (기대 일치)	1	node --test fail 1 · VP-13: deleting one attribution row makes the rate < 1
+VP13-start	red (기대 일치)	1	node --test fail 1 · VP-13: deleting one attribution row makes the rate < 1
+VP13-empty	green (기대 red)	0	node --test fail 0
+VP13-top	green (기대 red)	0	node --test fail 0
+EP14-perf	green (기대 red)	0	node --test fail 0

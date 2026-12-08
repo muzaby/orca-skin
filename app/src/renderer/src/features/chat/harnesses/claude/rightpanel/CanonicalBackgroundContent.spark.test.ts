@@ -2,15 +2,19 @@ import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { load } from 'cheerio'
-import { ClaudeBackgroundMapper } from '../../../../../../../main/adapters/claude/background'
-import { BackgroundTaskTracker } from '../../../../../../../main/features/chat/background-tasks'
 import {
   applyBackgroundEvent,
   backgroundKey,
   countedBackgroundTaskIds,
   emptyBackgroundState,
+  type BackgroundEvent,
   type BackgroundSessionState
 } from '../../../../../../../shared/background-task'
+import {
+  BACKGROUND_FLOWS,
+  backgroundGeneration,
+  type BackgroundFlowName
+} from '../../../../../../../shared/contract-background-events.testfixture'
 import { backgroundTaskDisplay, projectBackgroundPanel } from '../../../lib/canonicalBackground'
 import {
   dismissCompletedBackgroundItems,
@@ -42,44 +46,28 @@ function renderState(state: BackgroundSessionState, panel?: BackgroundPanelState
   }
 }
 
-function providerFlow(): {
-  emit: (mapper: ClaudeBackgroundMapper, raw: unknown) => BackgroundSessionState
-  tracker: BackgroundTaskTracker
+// 에이전트 매퍼가 낸 이벤트 표본을 순서대로 적용한다(생산은 background.contract.test 가 본다). 시계는 단계마다 표본의 값이다.
+function replayFlow(name: BackgroundFlowName): {
+  state: BackgroundSessionState
+  clock: MockInstance<typeof Date.now>
 } {
+  const clock = vi.spyOn(Date, 'now')
   let state = emptyBackgroundState()
-  const tracker = new BackgroundTaskTracker()
-  const emit = (mapper: ClaudeBackgroundMapper, raw: unknown): BackgroundSessionState => {
-    const batch = mapper.map(raw, 's')
-    expect(batch).toBeDefined()
-    for (const event of batch!.events) {
-      if (event.type === 'provider.message') {
-        expect(event.interpretationErrors).toBeUndefined()
-      } else {
-        state = applyBackgroundEvent(state, event)
-        tracker.observe(event)
-      }
-    }
-    return state
+  for (const step of BACKGROUND_FLOWS[name].steps) {
+    clock.mockReturnValue(step.now)
+    for (const event of step.events as BackgroundEvent[]) state = applyBackgroundEvent(state, event)
+    if (step.spark) assertSpark(state)
   }
-  return { emit, tracker }
+  return { state, clock }
 }
 
-function live(taskIds: string[]): unknown {
-  return {
-    type: 'system',
-    subtype: 'background_tasks_changed',
-    tasks: taskIds.map((task_id) => ({ task_id }))
-  }
-}
-
-function assertSpark(state: BackgroundSessionState, tracker: BackgroundTaskTracker): void {
+function assertSpark(state: BackgroundSessionState): void {
   const actual = projectBackgroundPanel(state)
     .tasks.filter((task) => !backgroundTaskDisplay(state, task).settled)
     .map((task) => task.taskId)
     .sort()
   const counted = countedBackgroundTaskIds(state).sort()
   expect(actual).toEqual(counted)
-  expect(tracker.count('s')).toBe(counted.length)
   const $ = load(renderState(state))
   expect(
     $('[data-background-group="running"] [data-background-task]')
@@ -104,34 +92,9 @@ afterEach(() => {
 })
 
 describe('0249 ΔV2 actual provider → Spark → background panel', () => {
-  function excludedTask(): ReturnType<typeof providerFlow> & {
-    mapper: ClaudeBackgroundMapper
-    state: BackgroundSessionState
-    clock: MockInstance<typeof Date.now>
-  } {
-    const clock = vi.spyOn(Date, 'now').mockReturnValue(1000)
-    const mapper = new ClaudeBackgroundMapper()
-    const flow = providerFlow()
-    flow.emit(mapper, { type: 'system', subtype: 'init' })
-    for (const task_id of ['a', 'b'])
-      flow.emit(mapper, {
-        type: 'system',
-        subtype: 'task_started',
-        task_id,
-        tool_use_id: `call-${task_id}`,
-        task_type: 'local_agent',
-        is_backgrounded: true
-      })
-    assertSpark(flow.emit(mapper, live(['a', 'b'])), flow.tracker)
-    clock.mockReturnValue(7000)
-    flow.emit(mapper, { type: 'system', subtype: 'task_progress', task_id: 'a' })
-    const state = flow.emit(mapper, live(['b']))
-    return { ...flow, mapper, state, clock }
-  }
-
   it('settles a live-excluded task in the completed group without inventing terminal evidence', () => {
-    const { state, tracker, mapper, clock } = excludedTask()
-    const key = backgroundKey(mapper.generation, 'a')
+    const { state, clock } = replayFlow('excluded')
+    const key = backgroundKey(backgroundGeneration(0), 'a')
     const task = state.tasks[key]
     expect(task.status).toBe('running')
     expect(task.terminalEvidence).toEqual([])
@@ -141,7 +104,7 @@ describe('0249 ΔV2 actual provider → Spark → background panel', () => {
       settled: true,
       endedAt: task.lastSeenAt
     })
-    assertSpark(state, tracker)
+    assertSpark(state)
     const $ = load(renderState(state))
     const card = $('[data-background-group="completed"] [data-background-task="a"]')
     expect(card).toHaveLength(1)
@@ -153,7 +116,7 @@ describe('0249 ΔV2 actual provider → Spark → background panel', () => {
     expect(load(renderState(state))('[data-background-task="a"]').text()).toContain('6s')
     const panel = clearCompleted(state)
     expect(panel.dismissedTasks).toContain(key)
-    expect(panel.dismissedTasks).not.toContain(backgroundKey(mapper.generation, 'b'))
+    expect(panel.dismissedTasks).not.toContain(backgroundKey(backgroundGeneration(0), 'b'))
     const cleared = load(renderState(state, panel))
     expect(cleared('[data-background-task="a"]')).toHaveLength(0)
     expect(cleared('[data-background-task="b"]')).toHaveLength(1)
@@ -162,19 +125,14 @@ describe('0249 ΔV2 actual provider → Spark → background panel', () => {
   it.each(['completed', 'failed', 'stopped'] as const)(
     'replaces unconfirmed with a later real %s notification in the same completed group',
     (status) => {
-      const { state: before, emit, mapper, tracker, clock } = excludedTask()
-      const key = backgroundKey(mapper.generation, 'a')
-      clock.mockReturnValue(8000)
-      const state = emit(mapper, {
-        type: 'system',
-        subtype: 'task_notification',
-        task_id: 'a',
-        status
-      })
+      const before = replayFlow('excluded').state
+      const name = `excluded${status[0].toUpperCase()}${status.slice(1)}` as BackgroundFlowName
+      const { state } = replayFlow(name)
+      const key = backgroundKey(backgroundGeneration(0), 'a')
       expect(before.tasks[key].status).toBe('running')
       expect(state.tasks[key].status).toBe(status)
       expect(backgroundTaskDisplay(state, state.tasks[key]).status).toBe(status)
-      assertSpark(state, tracker)
+      assertSpark(state)
       const $ = load(renderState(state))
       expect($('[data-background-group="completed"] [data-background-task="a"]')).toHaveLength(1)
       expect($('[data-background-task="a"]').text()).not.toContain('종료 확인 불가')
@@ -182,38 +140,11 @@ describe('0249 ΔV2 actual provider → Spark → background panel', () => {
   )
 
   it('settles an old-generation remote task after a new provider live snapshot', () => {
-    const clock = vi.spyOn(Date, 'now').mockReturnValue(1000)
-    const mapper = new ClaudeBackgroundMapper()
-    const flow = providerFlow()
-    flow.emit(mapper, {
-      type: 'assistant',
-      message: { content: [{ type: 'tool_use', id: 'remote-call', name: 'Agent', input: {} }] }
-    })
-    flow.emit(mapper, {
-      type: 'user',
-      message: {
-        content: [{ type: 'tool_result', tool_use_id: 'remote-call', content: 'remote launched' }]
-      },
-      tool_use_result: { status: 'remote_launched', taskId: 'remote-task' }
-    })
-    flow.emit(mapper, {
-      type: 'system',
-      subtype: 'task_started',
-      task_id: 'remote-task',
-      tool_use_id: 'remote-call',
-      task_type: 'remote_agent',
-      is_backgrounded: true
-    })
-    clock.mockReturnValue(7000)
-    flow.emit(mapper, { type: 'system', subtype: 'task_progress', task_id: 'remote-task' })
-    assertSpark(flow.emit(mapper, live(['remote-task'])), flow.tracker)
-    const nextMapper = new ClaudeBackgroundMapper()
-    clock.mockReturnValue(9000)
-    const state = flow.emit(nextMapper, live([]))
-    const key = backgroundKey(mapper.generation, 'remote-task')
+    const { state } = replayFlow('remoteTask')
+    const key = backgroundKey(backgroundGeneration(0), 'remote-task')
     expect(state.tasks[key].status).toBe('running')
     expect(state.tasks[key].terminalEvidence).toEqual([])
-    assertSpark(state, flow.tracker)
+    assertSpark(state)
     const $ = load(renderState(state))
     const card = $('[data-background-group="completed"] [data-background-task="remote-task"]')
     expect(card).toHaveLength(1)
@@ -226,21 +157,7 @@ describe('0249 ΔV2 actual provider → Spark → background panel', () => {
   })
 
   it('settles and clears an old-generation remote call without fabricating a task', () => {
-    vi.spyOn(Date, 'now').mockReturnValue(1000)
-    const mapper = new ClaudeBackgroundMapper()
-    const flow = providerFlow()
-    flow.emit(mapper, {
-      type: 'assistant',
-      message: { content: [{ type: 'tool_use', id: 'remote-call', name: 'Agent', input: {} }] }
-    })
-    flow.emit(mapper, {
-      type: 'user',
-      message: {
-        content: [{ type: 'tool_result', tool_use_id: 'remote-call', content: 'remote launched' }]
-      },
-      tool_use_result: { status: 'remote_launched' }
-    })
-    const state = flow.emit(new ClaudeBackgroundMapper(), live([]))
+    const { state } = replayFlow('remoteCall')
     expect(Object.keys(state.tasks)).toEqual([])
     const $ = load(renderState(state))
     expect($('[data-background-group="running"]')).toHaveLength(0)

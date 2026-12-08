@@ -144,7 +144,10 @@ export function OpenCodeTodoDock({
           />
         </button>
         {!collapsed && (
-          <ul data-slot="todo-list" className="max-h-[168px] overflow-y-auto px-[16px] pb-[12px]">
+          <ul
+            data-slot="todo-list"
+            className="max-h-[168px] overflow-y-auto scroll-surface px-[16px] pb-[12px]"
+          >
             {current.snapshot.map((todo, index) => {
               const done = todo.status === 'completed' || todo.status === 'cancelled'
               return (

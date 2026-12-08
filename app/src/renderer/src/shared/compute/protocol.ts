@@ -14,7 +14,6 @@ import {
 } from './diffSource'
 import type { diffViewRows, diffViewContext, diffViewLocate } from './diffView'
 import type { DiffStat, DiffStatSource } from './diffStats'
-import type { DiffLine } from './diffModel'
 import { COMPUTE_RESULT_ELEMENT_CHARS } from './limits'
 
 export type ComputeTheme = 'github-light' | 'github-dark'
@@ -24,22 +23,6 @@ export interface HighlightRequest {
   code: string
   lang: string
   theme: ComputeTheme
-}
-
-// 삭제된 주석·문자열이 새 파일의 문법 상태를 오염시키지 않도록 두 축을 따로 읽는다.
-// 축에 줄이 없으면 `null` 이다(빈 줄 하나인 축 `''` 과 구별한다).
-export interface DiffTokensRequest {
-  kind: 'diffTokens'
-  oldText: string | null
-  newText: string | null
-  lang: string
-  theme: ComputeTheme
-}
-
-export interface DiffLinesRequest {
-  kind: 'diffLines'
-  oldValue: string
-  newValue: string
 }
 
 export interface DocRef {
@@ -123,9 +106,7 @@ export type ComputeRequest =
   | HistoryBodyRequest
   | ImageThumbRequest
   | HighlightRequest
-  | DiffTokensRequest
   | { kind: 'diffStat'; sequence: number; sources: readonly DiffStatSource[] }
-  | DiffLinesRequest
   | MarkdownRequest
   | TokensRequest
   | CodeViewRequest
@@ -173,7 +154,6 @@ export interface ComputeResults {
     lineCount: number
     widthColumns: number
     textChars: number
-    charsBefore: number
     lines: string[]
   }
   tokens: { rows: TokenRows }
@@ -185,8 +165,6 @@ export interface ComputeResults {
     layouts?: { index: number; segments: MarkdownSegmentRange[] }[]
   }
   highlight: { html: string }
-  diffTokens: { old: TokenRows | null; new: TokenRows | null }
-  diffLines: { lines: DiffLine[] }
   diffStat: DiffStat
 }
 
@@ -258,20 +236,8 @@ export function requestKey(request: ComputeRequest): string {
       ].join(SEP)
     case 'highlight':
       return ['highlight', request.lang, request.theme, request.code].join(SEP)
-    case 'diffTokens':
-      return [
-        'diffTokens',
-        request.lang,
-        request.theme,
-        request.oldText === null ? 'n' : 's',
-        request.oldText ?? '',
-        request.newText === null ? 'n' : 's',
-        request.newText ?? ''
-      ].join(SEP)
     case 'diffStat':
       return 'diffStat:' + request.sequence
-    case 'diffLines':
-      return ['diffLines', request.oldValue.length, request.oldValue, request.newValue].join(SEP)
   }
 }
 
@@ -312,8 +278,6 @@ export function requestSize(
       return request.end - request.start
     case 'highlight':
       return request.code.length
-    case 'diffTokens':
-      return (request.oldText?.length ?? 0) + (request.newText?.length ?? 0)
     case 'diffStat':
       return request.sources.reduce(
         (sum, source) =>
@@ -323,19 +287,17 @@ export function requestSize(
             : source.before.length + source.after.length),
         0
       )
-    case 'diffLines':
-      return request.oldValue.length + request.newValue.length
   }
 }
 
-const rowsSize = (rows: TokenRows | null): number =>
-  rows?.reduce(
+const rowsSize = (rows: TokenRows): number =>
+  rows.reduce(
     (sum, row) =>
       sum +
       COMPUTE_RESULT_ELEMENT_CHARS +
       row.reduce((n, token) => n + COMPUTE_RESULT_ELEMENT_CHARS + token.content.length, 0),
     0
-  ) ?? 0
+  )
 
 // 캐시 상한에 세는 결과 크기(문자 수) — 결과 문자 + 줄·행·토큰 객체마다 `COMPUTE_RESULT_ELEMENT_CHARS`
 // (html 은 문자만). 빈 줄만 내는 거대 결과도 비용이 0 이 아니다(0325 D-038 · §8 X5). 워커가 센다.
@@ -350,12 +312,10 @@ export function resultSize(result: ComputeResult): number {
   if ('segments' in result || 'parts' in result) return 0 // Body assembly requests are never cached.
   if ('hast' in result) return JSON.stringify(result.hast).length
   if ('html' in result) return result.html.length
-  if ('lines' in result)
-    return result.lines.reduce(
-      (sum, line) => sum + COMPUTE_RESULT_ELEMENT_CHARS + line.text.length,
-      0
-    )
-  return rowsSize(result.old) + rowsSize(result.new)
+  return result.lines.reduce(
+    (sum, line) => sum + COMPUTE_RESULT_ELEMENT_CHARS + line.text.length,
+    0
+  )
 }
 
 // 워커가 보낸 값을 응답으로 읽는다. 형식이 아니면 `null`.

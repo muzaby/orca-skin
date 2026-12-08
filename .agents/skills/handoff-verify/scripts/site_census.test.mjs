@@ -8,8 +8,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 const script = '.agents/skills/handoff-verify/scripts/site_census.mjs'
-const dir = mkdtempSync(join(tmpdir(), 'site-census-'))
-const file = join(dir, 'fixture.tsx')
+// rg 명령은 bash -c로 돈다 — Windows 경로의 역슬래시가 이스케이프로 먹히지 않게 슬래시로 쓴다.
+const dir = mkdtempSync(join(tmpdir(), 'site-census-')).replace(/\\/g, '/')
+const file = `${dir}/fixture.tsx`
 writeFileSync(
   file,
   [
@@ -63,7 +64,7 @@ test('fails while a value line is neither a site nor excluded', () => {
   assert.match(closed.out, /미분류 0/)
 })
 
-test('emits one mutate.py spec per value occurrence that changes only that occurrence', () => {
+test('emits one mutate.mjs spec per value occurrence that changes only that occurrence', () => {
   const specs = run('--emit-mutants', 'true')
     .out.split('\n')
     .filter((row) => row.startsWith('{'))

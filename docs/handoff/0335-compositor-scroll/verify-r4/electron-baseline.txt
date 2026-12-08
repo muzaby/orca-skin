@@ -1,0 +1,12 @@
+## check-scroll-surfaces.mjs
+exit 0
+real	3m21.208s
+## check-list-attach.mjs --surfaces list-pinned-300,list-pinned-1200
+exit 0
+real	0m20.796s
+## check-composer-align.mjs
+exit 0
+real	0m15.699s
+## check-indicator-look.mjs
+exit 0
+real	0m9.532s

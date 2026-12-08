@@ -187,7 +187,6 @@ export function diffViewRows(
     widthColumns: number
     textChars: number
   }
-  charsBefore: number
   rows: DiffViewRow[]
 } {
   const { slots, chars } = layoutFor(model, options)
@@ -221,7 +220,6 @@ export function diffViewRows(
       widthColumns: model.widthColumns,
       textChars: chars[slots.length]
     },
-    charsBefore: chars[Math.min(start, slots.length)],
     rows
   }
 }
