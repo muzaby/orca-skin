@@ -1,0 +1,17 @@
+// verify 0337 ⑥ — 도구 이름 → 서버 판정의 형제 이름 충돌(가정 입력).
+import { describe, expect, it } from 'vitest'
+import { claudeMcpServerOf } from './mcp-exclusion'
+import { isExcludedOpenCodeTool } from '../opencode/v1/mcp-exclusion'
+
+describe('verify 0337 ⑥', () => {
+  it('Claude: 제외 a 는 연결된 형제 a__b 의 도구를 거부하지 않아야 한다', () => {
+    // 연결된 서버 `a__b` 의 도구 이름은 `mcp__a__b__search` 다.
+    expect(claudeMcpServerOf('mcp__a__b__search', ['a'])).toBeUndefined()
+  })
+  it('Claude: 제외 a.b 는 이름이 정규화와 같은 연결 서버 a_b 의 도구를 거부하지 않아야 한다', () => {
+    expect(claudeMcpServerOf('mcp__a_b__search', ['a.b'])).toBeUndefined()
+  })
+  it('OpenCode: 제외 a 는 연결된 형제 a_b 의 도구를 거부하지 않는다(최장 별칭)', () => {
+    expect(isExcludedOpenCodeTool('a_b_search', new Set(['a']), ['a', 'a_b'])).toBe(false)
+  })
+})

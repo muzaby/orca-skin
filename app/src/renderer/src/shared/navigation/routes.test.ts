@@ -16,6 +16,11 @@ const resolve = (catalog: object, key: string): unknown =>
 describe('route catalog', () => {
   it('플러그인 카탈로그는 별도 페이지 경로를 갖는다', () =>
     expect(ROUTES.map((route) => String(route.pattern))).toContain('/plugins'))
+  it('0335 AC19: ‘모든 대화’ 는 /sessions 경로와 ko·en 제목을 갖는다', () => {
+    const route = ROUTES.find((r) => String(r.pattern) === '/sessions')
+    expect(route?.labelKey).toBe('nav.sessions')
+    expect(resolve(ko, 'nav.sessions')).toBe('모든 대화')
+  })
   it('ROUTES 의 모든 labelKey·breadcrumbKey 가 ko·en 에서 해석된다', () => {
     for (const route of ROUTES)
       for (const key of [route.labelKey, route.breadcrumbKey])

@@ -215,7 +215,7 @@ export function OpenCodeQuestionDock({
           <div
             role={q.multiSelect ? 'group' : 'radiogroup'}
             aria-label={q.question}
-            className="flex max-h-[min(320px,40vh)] min-h-0 flex-col gap-[6px] overflow-y-auto [scrollbar-width:none]"
+            className="flex max-h-[min(320px,40vh)] min-h-0 flex-col gap-[6px] overflow-y-auto scroll-surface [scrollbar-width:none]"
           >
             {q.options.map((option) => (
               <QuestionOption

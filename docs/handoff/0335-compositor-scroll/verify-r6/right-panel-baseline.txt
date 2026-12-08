@@ -1,0 +1,8 @@
+## xvfb-run -a node scripts/check-right-panel.mjs (verify 6 첫 단독 실행 · 변경 없는 트리)
+exit 1 — ok:false 행 = long-task-observation/false · long-task-observation/true (AC13 ⚠️)
+reduced=false durations [89,60,54] · LoAF 6 · scripts [0,1,1,1,1,0]
+reduced=true  durations [75,64,61] · LoAF 5 · scripts [1,1,1,1,1]
+hasFrameAttribution [true, true] · passesRightPanel false
+## 이후 rp-attr.sh 실행(electron.result.tsv · electron-gates.txt)
+변경 없는 트리 frames [2,0] ATTR OK · scripts:[] 변이 frames [2,0] ATTR OK · 관찰자 제거 변이 frames [0,0] ATTR OK
+→ ATTR OK인 scripts:[] 실행은 두 행 모두 durations 0(장기 작업 없음)이어야만 가능하다(hasFrameAttribution 식)

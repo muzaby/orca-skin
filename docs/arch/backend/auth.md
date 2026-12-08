@@ -5,7 +5,7 @@
 >
 > - **구조 서술은 여기, 실행 절차는 [`guides/closed-network-extensions.md`](../../guides/closed-network-extensions.md)** (폐쇄망 배포자용 단계별 안내).
 > - 채널 계약은 [`IPC_CONTRACT.md`](../../IPC_CONTRACT.md), 자격증명 경계는 [`security.md`](./security.md), 용어는 [`GLOSSARY.md`](../../GLOSSARY.md).
-> - **계약 정본은 코드다** — `app/src/main/contracts/auth.ts`. 이 문서와 어긋나면 코드가 진실이다.
+> - **계약 정본은 코드다** — `app/src/data/contracts/auth.ts`. 이 문서와 어긋나면 코드가 진실이다.
 > - Decision rationale: [ADR-004](../../decisions/004-provider-single-axis.md) — 왜 프로토콜이 아니라 관계를 축으로 삼았는가.
 > - Decision rationale: [ADR-006](../../decisions/006-login-free-auth-scheme.md) — 로그인 프리 대상이 같은 Plugin 소비 포트를 쓰면서 자격증명 lifecycle에서 분리되는 이유.
 > - Decision rationale: [ADR-010](../../decisions/010-login-free-host-connection.md) — 로그인 프리 대상이 선택적으로 호스트 PC 연결 상태를 갖고, 그 결과가 메모리에만 있는 이유.
@@ -944,4 +944,4 @@ LLM request broker(subprocess env secret 비노출은 별도 설계).
 - 자격증명 경계: [`security.md`](./security.md)
 - 채널 계약: [`IPC_CONTRACT.md`](../../IPC_CONTRACT.md)
 - 용어: [`GLOSSARY.md`](../../GLOSSARY.md)
-- 레이어 규칙: [`app/src/main/AGENTS.md`](../../../app/src/main/AGENTS.md)
+- 레이어 규칙: [`app/src/AGENTS.md`](../../../app/src/AGENTS.md)

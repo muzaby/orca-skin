@@ -1,0 +1,1 @@
+{"id":"R2-E01-26","file":"src/renderer/src/features/settings/hooks/useAutoUpdateSetting.ts","old":"      previous = prev\n      return next","new":"      previous = prev\n      return prev","oracle":"./node_modules/.bin/vitest run src/renderer/src/features/settings/components","expect":"red"}

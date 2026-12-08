@@ -60,6 +60,8 @@ export const OpenCodeTimeline = memo(function OpenCodeTimeline({
   const hasLiveText = useHasLiveText()
   const hasLiveReasoning = useHasLiveReasoning()
   const liveTextKey = useLiveTextKey()
+  // 산출물 카드와 같은 원천 — 카드가 그리지 않는 동안 블록도 만들지 않는다(0331 EP-20 ⑥).
+  const hasSession = useChatSession((session) => Boolean(session.sessionId))
   const scroll = useTimelineScroll()
   const fallbackState = useMemo(() => new TimelineViewState(), [])
   const state = scroll?.state ?? fallbackState
@@ -74,7 +76,8 @@ export const OpenCodeTimeline = memo(function OpenCodeTimeline({
           liveText: inflight && hasLiveText,
           liveReasoning: inflight && hasLiveReasoning,
           liveTextKey,
-          pending: inflight
+          pending: inflight,
+          hasSession
         }
       ),
     [
@@ -85,7 +88,8 @@ export const OpenCodeTimeline = memo(function OpenCodeTimeline({
       inflight,
       hasLiveText,
       hasLiveReasoning,
-      liveTextKey
+      liveTextKey,
+      hasSession
     ]
   )
 
@@ -124,7 +128,7 @@ export const OpenCodeTimeline = memo(function OpenCodeTimeline({
         data-behavior="virtualizable"
         data-transcript-session={sessionId ?? undefined}
         data-timeline-scroll=""
-        className={`app-frame-transcript flex-1 overflow-auto bg-bg py-5 outline-none [overflow-anchor:none] [--oc-sticky-top:0px] ${textScaleClassName}`}
+        className={`app-frame-transcript flex-1 overflow-auto overscroll-y-contain bg-bg py-5 outline-none [overflow-anchor:none] [--oc-sticky-top:0px] ${textScaleClassName}`}
       >
         <ReadingColumn ref={contentRef} className="flex min-h-full flex-col pb-[64px]">
           {(loadingSession || empty) && (

@@ -116,7 +116,7 @@ export const COMPONENTS: Components = {
   },
   hr: () => <hr className="my-3 border-border" />,
   table: ({ children }) => (
-    <div className="my-2 overflow-x-auto">
+    <div className="my-2 overflow-x-auto scroll-surface">
       <table className="w-full border-collapse text-[calc(12.5px*var(--transcript-text-scale,1))]">
         {children}
       </table>

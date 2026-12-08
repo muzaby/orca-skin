@@ -89,6 +89,24 @@ it('shows Claude and OpenCode groups after updates with defaults', () => {
   expect(html).toContain('aria-checked="true" aria-label="권한 자동 수락"')
 })
 
+// 0336 AC1 — 업데이트 그룹에는 '자동 업데이트' 행 하나와 스위치만 있다(옛 '자동 확인'·'확인 주기' 행 없음).
+it('업데이트 그룹은 자동 업데이트 행 하나다', () => {
+  const html = renderToStaticMarkup(createElement(GeneralTab))
+  const start = html.indexOf('>업데이트</h3>') + 1
+  const group = html.slice(start, html.lastIndexOf('<h3', html.indexOf('>Claude</h3>')))
+  const rows = text(group).split('\n').filter(Boolean)
+  expect(rows).toEqual([
+    '업데이트',
+    '자동 업데이트',
+    '켜면 앱을 시작할 때 찾은 새 버전을 앱을 열기 전에 내려받아 설치하고 다시 시작합니다. 끄면 상단의 업데이트를 눌러 직접 설치합니다. 새 버전은 앱 시작 시와 6시간마다 확인합니다.'
+  ])
+  expect(group).toContain('role="switch"')
+  expect(group).toContain('aria-checked="true" aria-label="자동 업데이트"')
+  expect(group).not.toContain('<select')
+  expect(html).not.toContain('자동 확인')
+  expect(html).not.toContain('확인 주기')
+})
+
 import { i18n } from '../../../shared/i18n'
 it('renders the English harness descriptions', async () => {
   await i18n.changeLanguage('en')

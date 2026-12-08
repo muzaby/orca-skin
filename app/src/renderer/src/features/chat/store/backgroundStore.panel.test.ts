@@ -9,7 +9,10 @@ import {
 } from '../../../../../shared/background-task'
 import { chatApi } from '../../../shared/api/ipc'
 import { projectBackgroundPanel } from '../lib/canonicalBackground'
-import { ClaudeBackgroundMapper } from '../../../../../main/adapters/claude/background'
+import {
+  BACKGROUND_FLOWS,
+  backgroundGeneration
+} from '../../../../../shared/contract-background-events.testfixture'
 import {
   dismissCompletedBackgroundItems,
   forgetBackgroundState,
@@ -59,71 +62,35 @@ describe('session background panel visibility', () => {
   it.each(['running', 'paused'])(
     'excludes a failed launch from dismissal and shows later background %s execution',
     (status) => {
-      const mapper = new ClaudeBackgroundMapper()
-      const emit = (raw: unknown): void => {
-        for (const event of mapper.map(raw, 's')!.events) {
-          if (event.type !== 'provider.message') ingestBackgroundEvent(event)
-        }
+      // 이벤트는 에이전트 매퍼가 낸 표본이다(생산은 background.contract.test 가 본다).
+      const steps =
+        BACKGROUND_FLOWS[status === 'running' ? 'workflowRunning' : 'workflowPaused'].steps
+      let next = 0
+      const emit = (): void => {
+        for (const event of steps[next++].events as BackgroundEvent[]) ingestBackgroundEvent(event)
       }
       seed(emptyBackgroundState())
-      emit({
-        type: 'assistant',
-        message: { content: [{ type: 'tool_use', id: 'workflow', name: 'Workflow', input: {} }] }
-      })
-      emit({
-        type: 'user',
-        message: {
-          content: [{ type: 'tool_result', tool_use_id: 'workflow', content: 'syntax error' }]
-        },
-        tool_use_result: {
-          status: 'async_launched',
-          taskId: 'never-started',
-          runId: 'run1',
-          error: 'syntax error'
-        }
-      })
+      emit() // 워크플로 호출
+      emit() // 시작 실패 — 작업 ID 만 받았다
       dismissCompletedBackgroundItems('s')
       expect(useBackgroundStore.getState().panels.s.dismissedCalls).toEqual([])
       expect(visible().calls).toHaveLength(0)
       expect(visible().tasks).toHaveLength(0)
       // Merely linking an ID does not establish that execution began.
-      emit({
-        type: 'system',
-        subtype: 'task_updated',
-        task_id: 'never-started',
-        tool_use_id: 'workflow',
-        patch: { description: 'linked only' }
-      })
+      emit()
       expect(visible().tasks).toHaveLength(0)
       // task_started can omit status; the real SDK mapper supplies running.
-      emit({
-        type: 'system',
-        subtype: 'task_started',
-        task_id: 'never-started',
-        tool_use_id: 'workflow',
-        is_backgrounded: true
-      })
-      if (status === 'paused')
-        emit({
-          type: 'system',
-          subtype: 'task_updated',
-          task_id: 'never-started',
-          patch: { status: 'paused' }
-        })
+      emit()
+      if (status === 'paused') emit()
       expect(visible().tasks).toHaveLength(1)
       expect(visible().tasks[0].status).toBe(status)
       expect(
         useBackgroundStore.getState().sessions.s.state.calls[
-          backgroundKey(mapper.generation, 'workflow')
+          backgroundKey(backgroundGeneration(0), 'workflow')
         ].launchFailure
       ).toBeDefined()
       // Completion is now visible and can be dismissed after it actually ran.
-      emit({
-        type: 'system',
-        subtype: 'task_notification',
-        task_id: 'never-started',
-        status: 'completed'
-      })
+      emit()
       expect(visible().tasks).toHaveLength(1)
       dismissCompletedBackgroundItems('s')
       expect(visible().tasks).toHaveLength(0)

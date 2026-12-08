@@ -1,0 +1,19 @@
+id	결과	exit	요약
+V7-20a	SKIP	-	old 원문 없음
+V7-20b	red (기대 일치)	1	vitest 7 failed | 147 passed (154)
+V7-21a	red (기대 일치)	1	vitest 2 failed | 152 passed (154)
+V7-21b	red (기대 일치)	1	vitest 4 failed | 150 passed (154)
+V7-21c	red (기대 일치)	1	vitest 1 failed | 153 passed (154)
+V7-21d	red (기대 일치)	1	vitest 1 failed | 153 passed (154)
+V7-21e	red (기대 일치)	1	vitest 2 failed | 152 passed (154)
+V7-21f	red (기대 일치)	1	vitest 1 failed | 153 passed (154)
+V7-21g	red (기대 일치)	1	vitest 3 failed | 151 passed (154)
+V7-21h	red (기대 일치)	1	vitest 2 failed | 152 passed (154)
+V7-21i	red (기대 일치)	1	vitest 1 failed | 153 passed (154)
+V7-21j	red (기대 일치)	1	vitest 1 failed | 153 passed (154)
+V7-21k	SKIP	-	old 원문 없음
+V7-21l	red (기대 일치)	1	vitest 1 failed | 153 passed (154)
+V7-21m	SKIP	-	old 원문 없음
+V7-22a	red (기대 일치)	1	vitest 4 failed | 150 passed (154)
+V7-21n	SKIP	-	old 원문 없음
+# 원복 확인: 모든 파일 원문 그대로

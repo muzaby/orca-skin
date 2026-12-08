@@ -1,0 +1,40 @@
+[indicator-look] base tree ready
+[indicator-look] base served
+[indicator-look] current served
+[look-driver] ready
+[look-driver] base loaded
+[look-driver] base animations ["epitaxy-shine@SPAN","status-beacon@SPAN","spark-a@g","spark-b@g","spark-c@g","spark-d@g","spark-e@g"]
+[look-driver] base reduced loaded
+[look-driver] current loaded
+[look-driver] current animations ["epitaxy-shine-window@SPAN","epitaxy-shine-copy@SPAN","status-beacon@SPAN","status-beacon-fade@SPAN","spark-a@svg","spark-b@svg","spark-c@svg","spark-d@svg","spark-e@svg"]
+[look-driver] current reduced loaded
+FAIL beacon-phases           all   base 6.0 · current 6.0 (±0.0)
+ok   shimmer                 200   base null · current null (±48.0)
+ok   shimmer                 600   base 249.3 · current 249.6 (±48.0)
+ok   shimmer                 1000  base null · current null (±48.0)
+ok   shimmer                 1400  base 249.4 · current 249.6 (±48.0)
+ok   beacon                  0     base 7.0 · current 7.0 (±13.0)
+ok   beacon                  300   base 7.0 · current 7.0 (±13.0)
+ok   beacon                  600   base 7.0 · current 7.0 (±13.0)
+ok   beacon                  900   base 7.0 · current 9.0 (±13.0)
+ok   beacon                  1000  base 7.0 · current 9.0 (±13.0)
+ok   beacon                  1400  base 7.0 · current 7.0 (±13.0)
+ok   beacon-ring             all   base 0.3 · current 56.3 (±1.2)
+ok   beacon-scale            0     base 1.0 · current 1.0 (±0.0)
+ok   beacon-opacity          0     base 0.7 · current 0.7 (±0.0)
+ok   beacon-scale            300   base 1.8 · current 1.8 (±0.0)
+ok   beacon-opacity          300   base 0.6 · current 0.6 (±0.0)
+ok   beacon-scale            600   base 2.4 · current 2.4 (±0.0)
+ok   beacon-opacity          600   base 0.6 · current 0.6 (±0.0)
+ok   beacon-scale            900   base 2.9 · current 2.9 (±0.0)
+ok   beacon-opacity          900   base 0.3 · current 0.3 (±0.0)
+ok   beacon-scale            1000  base 3.0 · current 3.0 (±0.0)
+ok   beacon-opacity          1000  base 0.1 · current 0.1 (±0.0)
+ok   beacon-scale            1400  base 3.0 · current 3.0 (±0.0)
+ok   beacon-opacity          1400  base 0.0 · current 0.0 (±0.0)
+ok   spark                   0     same 100.00% (≥ 97.5%)
+ok   spark                   960   same 99.94% (≥ 97.5%)
+ok   spark                   1920  same 99.94% (≥ 97.5%)
+ok   spark                   2880  same 99.88% (≥ 97.5%)
+ok   spark                   3840  same 98.69% (≥ 97.5%)
+ok   shimmer reduced-motion        same 100.00% (≥ 99%)

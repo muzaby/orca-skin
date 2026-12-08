@@ -1,5 +1,5 @@
 import type { Backend, SkillInfo } from '../../../../../shared/ipc'
-import { extensionSourceLabels, sourceSkills } from '../../../../../shared/extension-sources'
+import { extensionSourceLabels, sourceSkills } from '../../../shared/extension-sources'
 import type { NativeResourcesView } from './nativeResourceState'
 
 export type SkillSuggestion = Pick<

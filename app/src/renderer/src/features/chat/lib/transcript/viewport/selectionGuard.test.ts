@@ -6,7 +6,7 @@ import {
   type GestureEvent,
   type GestureState,
   type SelectionPlace
-} from './selectionGuard'
+} from '../../../../../shared/ui/virtual/selectionGuard'
 
 const places: SelectionPlace[] = ['none', 'outside', 'inside', 'dragging']
 

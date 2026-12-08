@@ -1,0 +1,1 @@
+{"id": "R4-X-3b", "file": "src/renderer/src/features/chat/store/rightPanelStore.ts", "old": "stack.at(-1)?.origin, stack.at(-1)?.fallbackOrigin)", "new": "stack.at(-1)?.origin)", "oracle": "./node_modules/.bin/vitest run src/renderer", "expect": "red"}

@@ -81,7 +81,7 @@ export interface MarkdownProps {
 const DEFAULT_WRAPPER = `${MARKDOWN_TYPOGRAPHY} text-ink`
 
 // memo: source 는 string(값 비교)이라 기본 shallow 비교로 동일 본문의 unified 재파싱을
-// 건너뛴다 — 부모(messageSegments)가 세그먼트 객체를 재생성해도 안전 (0007-transcript-render-memo).
+// 건너뛴다 — 부모 세그먼트 투영이 세그먼트 객체를 재생성해도 안전 (0007-transcript-render-memo).
 export const Markdown = memo(function Markdown({
   source,
   className,

@@ -6,6 +6,7 @@ import { SchedulesPage } from '../pages/SchedulesPage'
 import { ProjectLandingPage } from '../pages/ProjectLandingPage'
 import { AgentPage } from '../pages/AgentPage'
 import { CapturesPage } from '../pages/CapturesPage'
+import { SessionsPage } from '../pages/SessionsPage'
 import { ArtifactsPage } from '../pages/ArtifactsPage'
 import { PluginsPage } from '../pages/PluginsPage'
 import type { ArtifactsViewProps } from '../features/artifacts'
@@ -31,6 +32,8 @@ export function AppRouter({
     <Routes>
       <Route path="/" element={<BootRedirector />} />
       <Route path="/new" element={<NewChatLandingPage />} />
+      {/* 세션 생성 전 실패한 새 대화 초안(0337 D-007). */}
+      <Route path="/new/:draftKey" element={<NewChatLandingPage />} />
       <Route path="/chat" element={<Navigate to="/new" replace />} />
       <Route path="/chat/:sessionId" element={<ChatPage />} />
       <Route path="/projects" element={<ProjectsPage />} />
@@ -43,6 +46,7 @@ export function AppRouter({
       />
       <Route path="/agent" element={<AgentPage />} />
       <Route path="/captures" element={<CapturesPage />} />
+      <Route path="/sessions" element={<SessionsPage />} />
       <Route path="*" element={<Navigate to="/new" replace />} />
     </Routes>
   )

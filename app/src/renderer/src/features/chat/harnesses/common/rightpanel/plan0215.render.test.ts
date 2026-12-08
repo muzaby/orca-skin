@@ -46,7 +46,7 @@ vi.mock('../../../store/chatStore', async () => {
   }
 })
 
-const { tileById } = await import('../../../components/rightpanel/tileRegistry')
+const { harnessRightPanel } = await import('../../registries/rightpanel')
 const { i18n } = await import('../../../../../shared/i18n')
 
 afterEach(async () => {
@@ -66,7 +66,9 @@ const render = (state: Partial<(typeof planState)['value']>): string => {
     cliVersion: null,
     ...state
   }
-  return renderToStaticMarkup(createElement(tileById('plan', planState.value.backend).Content))
+  return renderToStaticMarkup(
+    createElement(harnessRightPanel(planState.value.backend).configuration.tileById('plan').Content)
+  )
 }
 
 const EMPTY = '아직 플랜이 없습니다'

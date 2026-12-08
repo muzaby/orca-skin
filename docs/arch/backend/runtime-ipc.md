@@ -1,7 +1,7 @@
 # Backend Architecture — Runtime & IPC (동시성·IPC 핸들러·시스템 통합)
 
 > 이 문서의 독자: AI agent (1순위), 팀 동료 (2순위)
-> 관련 문서: [../../ARCHITECTURE.md](../../ARCHITECTURE.md) (인덱스), [overview.md](./overview.md) §3(프로세스 구조), [provider-runtime.md](./provider-runtime.md), [../../IPC_CONTRACT.md](../../IPC_CONTRACT.md), [`app/src/main/AGENTS.md`](../../../app/src/main/AGENTS.md) (레이어 DAG·버스 파이프라인)
+> 관련 문서: [../../ARCHITECTURE.md](../../ARCHITECTURE.md) (인덱스), [overview.md](./overview.md) §3(프로세스 구조), [provider-runtime.md](./provider-runtime.md), [../../IPC_CONTRACT.md](../../IPC_CONTRACT.md), [`app/src/AGENTS.md`](../../../app/src/AGENTS.md) (레이어 DAG) · [`app/src/agent/AGENTS.md`](../../../app/src/agent/AGENTS.md) (버스 파이프라인)
 > 진실의 기준: **코드와 어긋날 경우 코드 우선** — 발견 시 사용자에게 보고.
 > Decision rationale: [ADR-005](../../decisions/005-runtime-conversation-separation.md) — 왜 대화와 실행 핸들을 갈랐는가.
 
@@ -101,7 +101,7 @@ Decision rationale: [ADR-007](../../decisions/007-queued-input-next-turn.md).
 
 ### 2.1 등록 패턴
 
-핸들러는 컴포지션 루트(`app/handlers/*` · `app/chat-turn/index.ts`)가 등록하고, 모든 invoke 는 `infra/ipc/handle.ts` 의 `handle(channel, schema, policy, fn)` 헬퍼를 경유한다 — **safeParse(zod `app/src/shared/protocol.ts`) + 채널별 실패 정책**(`'reject'` | `{ fallback }`, [IPC_CONTRACT.md](../../IPC_CONTRACT.md) §1)을 단일 경로로 강제한다. 턴 이벤트는 어댑터가 직접 `webContents.send` 하지 않고 **버스 팬아웃**(§2.4)을 통과한 뒤 `infra/ipc/send.ts` 의 push 헬퍼로 나간다:
+핸들러는 컴포지션 루트(`app/handlers/*` · `app/chat-turn/index.ts`)가 등록하고, 모든 invoke 는 `infra/ipc/handle.ts` 의 `handle(channel, schema, policy, fn)` 헬퍼를 경유한다 — **safeParse(zod `app/src/node/shared/protocol.ts`) + 채널별 실패 정책**(`'reject'` | `{ fallback }`, [IPC_CONTRACT.md](../../IPC_CONTRACT.md) §1)을 단일 경로로 강제한다. 턴 이벤트는 어댑터가 직접 `webContents.send` 하지 않고 **버스 팬아웃**(§2.4)을 통과한 뒤 `infra/ipc/send.ts` 의 push 헬퍼로 나간다:
 
 ```typescript
 // app/chat-turn/send.ts (개념) — chat:send 는 모든 프롬프트의 단일 입구
@@ -136,7 +136,7 @@ handle(CHANNELS.chatSend, SendChatMessageSchema, /* 실패=error 이벤트 */, a
 ```
 
 - 저장 송신 = **critical**(throw = 턴 실패 전파), `title`·`relay` = **격리**(구독자 throw 가 파이프라인을 안 죽임). 화면 중계는 저장 응답을 기다리지 않는다 — 저장이 실패하면 데이터 호스트가 알리고 그 턴이 오류로 끝난다. 프로세스 사이 경로는 [실행 모델](../execution-model.md).
-- 순서 근거·회귀 테스트는 [`app/src/main/AGENTS.md`](../../../app/src/main/AGENTS.md)("단일 턴 이벤트 파이프라인") + `features/chat/turn-coordinator.test.ts` · `app/host-assemblies.order.test.ts` · `app/data-host/persistence-receiver.test.ts`. 버스를 타면 안 되는 forward-only 이벤트(합성 error·turn.retrying·`message.committed`)는 coordinator 가 `forward` sink 를 직접 호출한다.
+- 순서 근거·회귀 테스트는 [`app/src/agent/AGENTS.md`](../../../app/src/agent/AGENTS.md)("단일 턴 이벤트 파이프라인") + `features/chat/turn-coordinator.test.ts` · `app/scripts/policy/host-assemblies-order.test.ts` · `app/data-host/persistence-receiver.test.ts`. 버스를 타면 안 되는 forward-only 이벤트(합성 error·turn.retrying·`message.committed`)는 coordinator 가 `forward` sink 를 직접 호출한다.
 
 ---
 
@@ -145,9 +145,11 @@ handle(CHANNELS.chatSend, SendChatMessageSchema, /* 실패=error 이벤트 */, a
 ### 3.1 자동 업데이트 (✅ 구현 완료 — 0084~0086)
 
 - **electron-updater 채택** (`app/updater.ts` 의 `UpdateController`). 피드 = GitHub Releases(`latest.yml`/blockmap, 릴리스 파이프라인은 `docs/guides/release-operations.md`).
-- 정책: **`autoDownload=false`** — 다운로드·설치 모두 사용자 명시 액션으로만 진입(다운로드 → `quitAndInstall`). 앱 시작 시 1회 자동 체크(`UpdateController.checkForUpdates`, `app/updater.ts`), 상태/진행은 `update` 도메인 6채널로 브로드캐스트(`UpdateState.status = idle|checking|available|downloading|ready|installing|error`, IPC_CONTRACT §2 참조).
+- 확인 일정: 앱 시작 1회(셸이 호스트 기동과 병렬로 시작) + 데이터 호스트 스케줄러의 `update-check` 6시간 고정 주기(`UPDATE_CHECK_INTERVAL_HOURS`, `shared/ipc.ts`). 사용자 설정이 아니다.
+- 정책: 설정 `autoUpdate`(기본 켜짐)로 나뉜다. 켜짐이면 셸 부팅 게이트(`app/update-boot-gate.ts`)가 시작 확인에서 찾은 새 버전을 **앱을 열기 전에** 내려받아 설치한다(`quitAndInstall(false, true)`). 결정은 확인 시작 후 5초(`BOOT_UPDATE_DECISION_TIMEOUT_MS`) 안에 나야 하고, 그 밖(없음·실패·시간 초과·다운로드 실패·호스트 실패)이면 앱을 연다. 사용 중 발견과 꺼짐 모드는 헤더 '업데이트' → 대화상자의 사용자 명시 다운로드·설치다. electron-updater `autoDownload` 속성은 언제나 `false`다.
+- 부팅 게이트는 `UpdateState.boot`(`pending | installing | open`)로 렌더러에 간다 — 렌더러 최상위 화면(`app/rootFrame.ts`)은 `installing` 이면 업데이트 화면, `pending` 이면 대기 화면을 그린다. 모드는 데이터 호스트 준비 메시지(`ready.autoUpdate`)가 알린다(첫 값만). 상태/진행은 `update` 도메인 6채널로 브로드캐스트(`UpdateState.status = idle|checking|available|downloading|ready|installing|error`, IPC_CONTRACT §2 참조).
 - **재시작 게이트**: `shared/update-restart.ts` 가 진행 중 턴/세션 상태로 설치 가능 여부를 재계산(0086 에서 브로드캐스트 중복·게이트 재계산 정리). 설치 진입 시 `prepareForUpdateInstall` 이 idle 런타임을 close.
-- dev 검증용 더미 업데이트 토글이 디버그 패널에 있다(0086 — 헤더 파란 뱃지 포함, prod 미노출).
+- dev 검증용 더미 업데이트 토글이 디버그 패널에 있다(0086 — 헤더 '업데이트' 진입점 포함, prod 미노출).
 - 빌드 채널(stable/beta) 분리·코드 서명은 미정(현재 unsigned NSIS — security.md §1.7).
 
 ### 3.1-b 스케줄러 (주기 실행 — 0091)

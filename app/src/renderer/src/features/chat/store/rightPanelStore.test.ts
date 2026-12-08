@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { layerKey } from '../lib/rightPanelStack'
 import { connectPanelSettings, panelActions as panel, useRightPanelStore } from './rightPanelStore'
 import type { ArtifactViewerSelection } from './artifactViewerStore'
@@ -124,4 +124,124 @@ it('returns focus to the control that opened a tile or a closed-panel artifact',
   } finally {
     vi.unstubAllGlobals()
   }
+})
+
+// 0332 EP-4″ ② (verify 2 D-1) — 토글로 스택 중간 타일을 고르면 닫지 않고 그 층까지 pop한다.
+it('AC6 a toggle on a covered tile pops to it instead of closing', () => {
+  panel.switchSession(code, true)
+  panel.tile('diff')
+  expect(stack()).toEqual(['plan', 'diff'])
+  panel.tile('plan', true)
+  expect(stack()).toEqual(['plan'])
+})
+
+// 0332 AC3″ · EP-4‴ ⑦′ — 같은 세션 키에서 하네스·종류가 바뀌어도 세션 교체다.
+it('AC3″ E9 a same-key harness change rebuilds the stack', () => {
+  panel.switchSession(code, true)
+  panel.tile('plan')
+  panel.navigate({ kind: 'detail', selection: { id: 'subagent', selectedId: 'child' } })
+  expect(stack()).toEqual(['plan', 'detail:subagent'])
+  panel.switchSession({ ...code, backend: 'opencode' }, true)
+  expect(stack()).toEqual(['plan'])
+  expect(useRightPanelStore.getState()).toMatchObject({
+    session: { key: 'a', kind: 'code', backend: 'opencode' },
+    direction: 'session',
+    memory: { code: 'plan' }
+  })
+})
+it('AC3″ E10 an unsupported remembered tile falls back without changing memory', () => {
+  panel.switchSession({ ...oc, key: 'k' }, true)
+  // OpenCode 기본은 task(Claude Code 기본 plan과 다르다 — `initialLayer`의 하네스 정책).
+  expect(stack()).toEqual(['task'])
+  panel.tile('task')
+  panel.switchSession({ ...code, key: 'k' }, true)
+  expect(stack()).toEqual(['plan'])
+  expect(useRightPanelStore.getState()).toMatchObject({
+    session: { key: 'k', kind: 'code', backend: 'claude' },
+    memory: { code: 'task' }
+  })
+})
+it('AC3″ E11 a same-key kind change rebuilds the stack', () => {
+  panel.switchSession(work, true)
+  panel.tile('task')
+  panel.navigate({ kind: 'taskDetail', id: 'task', task: 'id' })
+  panel.switchSession({ ...work, kind: 'code' }, true)
+  expect(stack()).toEqual(['plan'])
+  expect(useRightPanelStore.getState()).toMatchObject({
+    session: { key: 'w', kind: 'code', backend: 'claude' },
+    memory: { work: 'task' }
+  })
+})
+it('AC3″ same session keeps the stack', () => {
+  const origin = {} as HTMLElement
+  panel.switchSession(code, true)
+  panel.tile('diff', false, origin)
+  const before = useRightPanelStore.getState()
+  panel.switchSession(code, true)
+  expect(stack()).toEqual(['plan', 'diff'])
+  expect(useRightPanelStore.getState()).toBe(before)
+})
+
+// 0332 AC34 · D-036 · EP-28 — 닫기 초점 = 뿌리 층 원점 → 맨 위 층 원점 → 옮기지 않음.
+describe('AC34 close focus order', () => {
+  const A = { name: 'A' } as unknown as HTMLElement
+  const B = { name: 'B' } as unknown as HTMLElement
+  const focus = (): [HTMLElement | undefined, HTMLElement | undefined] => {
+    const { returnFocus, fallbackFocus } = useRightPanelStore.getState()
+    return [returnFocus, fallbackFocus]
+  }
+  function rootAndTop(): void {
+    panel.switchSession(code, false)
+    panel.tile('plan', false, A)
+    panel.tile('diff', false, B)
+    expect(stack()).toEqual(['plan', 'diff'])
+  }
+  it('AC34 (a) returns to the root origin', () => {
+    rootAndTop()
+    panel.close()
+    expect(focus()[0]).toBe(A)
+  })
+  it('AC34 (b) uses the top origin when the root has none', () => {
+    panel.switchSession(code, false)
+    panel.navigate({ kind: 'artifact', viewer, origin: B })
+    expect(stack()).toEqual(['plan', 'artifact:p'])
+    panel.close()
+    expect(focus()).toEqual([B, B])
+  })
+  it('AC34 (c) keeps the top origin as the fallback', () => {
+    rootAndTop()
+    panel.close()
+    expect(focus()).toEqual([A, B])
+  })
+  it('AC34 (d) moves no focus without origins', () => {
+    panel.switchSession(code, true)
+    panel.close()
+    expect(stack()).toEqual([])
+    expect(focus()).toEqual([undefined, undefined])
+  })
+  it('AC34 (e) the toggle close uses the same order', () => {
+    rootAndTop()
+    panel.tile('diff', true)
+    expect(stack()).toEqual([])
+    expect(focus()).toEqual([A, B])
+  })
+})
+
+// EP-4‴ ⑦′ ⑦ — 기억 지원 검사는 새 하네스로 한다: OpenCode 전용 타일은 OpenCode 세션에서 살아난다.
+it('AC3″ a remembered OpenCode-only tile survives an OpenCode session switch', () => {
+  panel.switchSession(oc, true)
+  panel.tile('source')
+  expect(stack()).toEqual(['task', 'source'])
+  panel.switchSession({ ...oc, key: 'oc2' }, true)
+  expect(stack()).toEqual(['source'])
+})
+
+// EP-4‴ ⑦′ (iv) — 같은 세션에서 열림만 바뀌면 [기억 ∨ 기본] 또는 [].
+it('AC3″ (iv) an open change on the same session opens or clears the stack', () => {
+  panel.switchSession(code, true)
+  panel.tile('diff')
+  panel.switchSession(code, false)
+  expect(stack()).toEqual([])
+  panel.switchSession(code, true)
+  expect(stack()).toEqual(['diff'])
 })

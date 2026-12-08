@@ -50,12 +50,12 @@ import {
   type DiffHunkLineRow,
   type DiffHunkState,
   type GapDirection
-} from '../../../lib/diffHunks'
+} from '../../../../../shared/compute/diffHunks'
 import {
   changedWordSpan,
   collapseWhitespaceOnlyChanges,
   toSideBySideRows
-} from '../../../lib/diffDisplay'
+} from '../../../../../shared/compute/diffDisplay'
 import { patchLinesToDiffLines } from '../../../lib/diffPatchLines'
 import { planUpwardExpansionCompensation } from '../../../lib/diffViewport'
 import { lineAxisLabel, lineNumberLabel, type DiffLine } from '../../../lib/diffLines'
@@ -527,7 +527,7 @@ function WindowedGitBody(props: GitBodyProps): React.JSX.Element {
   return (
     <div
       data-diff-file-body={filePath}
-      className={view.wrapLines ? 'pb-p2' : 'overflow-x-auto pb-p2'}
+      className={view.wrapLines ? 'pb-p2' : 'overflow-x-auto scroll-surface pb-p2'}
     >
       <div
         ref={root}
@@ -835,7 +835,7 @@ function FileDiffBody({
   return (
     <div
       data-diff-file-body={filePath}
-      className={view.wrapLines ? 'pb-p2' : 'overflow-x-auto pb-p2'}
+      className={view.wrapLines ? 'pb-p2' : 'overflow-x-auto scroll-surface pb-p2'}
     >
       {hunks.rows.length === 0 ? (
         <p className="px-p5 pb-p3 text-footnote text-ink3">{tr('chat.rightpanel.diffEmpty')}</p>

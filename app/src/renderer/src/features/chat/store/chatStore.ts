@@ -1,5 +1,5 @@
 import { receiptEndsTurn } from '../lib/transcript/turnFailures'
-import { readDeferredParts } from '../lib/transcript/deferredBody'
+import { HistoryBodyFailure, readDeferredParts } from '../lib/transcript/deferredBody'
 import type {
   HistoryWindow,
   HistoryPageReply,
@@ -22,7 +22,7 @@ import {
   rememberSearchOrigin,
   searchPosition
 } from '../lib/transcript/viewport/searchVisit'
-import { useMemo, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { isPublishedMessage, hasHandoffHistory } from '../reducer/chatReducer'
 import { TranscriptPanelProjection } from '../../../../../shared/history-panels/projection'
 import type { PanelKind } from '../../../../../shared/history-panels/rows'
@@ -69,6 +69,8 @@ import {
   type HostLifecycleEvent
 } from '../../../shared/api/ipc'
 import { i18n } from '../../../shared/i18n'
+import { computeClient } from '../../../shared/compute/client'
+import { rendererLog } from '../../../shared/logging'
 import { reportError } from '../../../shared/errors'
 import type { BranchSnapshot } from '../harnesses/common/composer/branchChipState'
 import type { DiffComparison } from '../harnesses/common/rightpanel/diffComparison'
@@ -107,7 +109,6 @@ import {
   forgetBackgroundState,
   ingestBackgroundEvent,
   refreshBackgroundState,
-  selectBackgroundItem,
   useBackgroundStore
 } from './backgroundStore'
 
@@ -1203,7 +1204,10 @@ function receive(ev: NormalizedEvent): void {
       // 폴백 라우팅(승격 실패)으로 끝난 턴도 새-채팅 게이트를 해제한다(r2).
       dispatchTo(key, { type: 'RECV_EVENT', event: ev })
       resetLive(key)
-      if (!evSessionId || pendingFallback) releaseNewChatGate(key)
+      // 세션 생성 전에 그 초안 키로 끝난 턴도 게이트를 푼다 — 같은 초안의 재전송이 큐에 묶이지
+      // 않게(0337 D-007). releaseNewChatGate는 대기 키가 이 키일 때만 동작한다.
+      if (!evSessionId || pendingFallback || getState().sessions[key]?.session.sessionId == null)
+        releaseNewChatGate(key)
       return
 
     case 'session.updated':
@@ -1299,7 +1303,12 @@ function send(
     // 새 세션 첫 턴 진행 중(id 미발급)엔 예약 큐 키가 없다 — main 가드와 대칭으로 거부.
     if (cur.inflight) return false
     const activeKey = getState().activeKey
-    const draftKey = `draft:${crypto.randomUUID()}`
+    // 세션 전에 실패한 초안의 재전송은 같은 draft 키를 쓴다 — `/new/<draft 키>` URL이 그 키를
+    // 가리킨다(0337 D-007). 첫 전송(`__new__`)과 이어가기 초안은 새 키를 받는다.
+    const draftKey =
+      activeKey.startsWith('draft:') && getState().sessions[activeKey]?.clientKey === activeKey
+        ? activeKey
+        : `draft:${crypto.randomUUID()}`
     const requestId = crypto.randomUUID()
     const payload: SendChatMessage = {
       agentKind: cur.agentKind,
@@ -1745,6 +1754,16 @@ const isContinuityDraft = (e: SessionEntry): boolean =>
 // nav(최근 대화)에서 draft 행을 클릭해 활성화한다(0064 r4). 반환값 = 부모 세션 id —
 // 호출자(app 셸)가 /chat/<부모> 로 navigate 해 라우트 싱크의 draft 가드(소스-URL 한정)와
 // 정합을 맞춘다. draft 가 아니거나 없으면 null.
+// `/new/<draft 키>` 진입 — 세션 없는 새 대화 초안(이어가기 아님)이 있으면 활성화한다(0337 D-007).
+function activateDraft(key: string): boolean {
+  const s = getState()
+  const e = s.sessions[key]
+  if (!e || !key.startsWith('draft:') || e.session.sessionId != null || isContinuityDraft(e))
+    return false
+  if (s.activeKey !== key) setState({ activeKey: key })
+  return true
+}
+
 function activateContinuityDraft(key: string): string | null {
   const s = getState()
   const e = s.sessions[key]
@@ -2688,10 +2707,23 @@ const readingBodies = new WeakMap<
   HistoryBodyRef,
   { promise: Promise<boolean>; abort: AbortController }
 >()
-const failedBodies = new WeakSet<HistoryBodyRef>()
+const failedBodies = new WeakMap<HistoryBodyRef, HistoryBodyFailure>()
 export function useHistoryBodyFailed(ref: HistoryBodyRef): boolean {
-  const failed = (): boolean => failedBodies.has(ref)
-  return useSyncExternalStore(useChatStore.subscribe, failed, failed)
+  const snapshot = (): HistoryBodyFailure | undefined => failedBodies.get(ref)
+  const failed = useSyncExternalStore(useChatStore.subscribe, snapshot, snapshot)
+  useEffect(() => {
+    const epoch = failed?.recoveryEpoch
+    if (epoch === undefined) return
+    const client = computeClient()
+    const retry = (): void => {
+      if (failedBodies.get(ref) === failed && client.recoveryEpoch('compute') > epoch)
+        void openHistoryBody(ref)
+    }
+    const unsubscribe = client.subscribeRecovery('compute', retry)
+    retry()
+    return unsubscribe
+  }, [ref, failed])
+  return !!failed
 }
 
 function resolveDeferredBodies(
@@ -2723,7 +2755,6 @@ function openHistoryBody(ref: HistoryBodyRef): Promise<boolean> {
       !!entry &&
       entry.search?.seq === seq &&
       (view ? seq : entry.history?.openGeneration) === generation &&
-      (view?.generation ?? entry.history?.generation) === ref.generation &&
       (view?.messages ?? entry.session.messages).some((message) => message.deferredBody === ref)
     )
   }
@@ -2777,9 +2808,21 @@ function openHistoryBody(ref: HistoryBodyRef): Promise<boolean> {
       }
       return true
     })
-    .catch(() => {
+    .catch((error: unknown) => {
+      const failure =
+        error instanceof HistoryBodyFailure
+          ? error
+          : new HistoryBodyFailure('transport', String(error))
+      rendererLog.warn('history.body.failed', 'chat', {
+        sessionId: ref.session,
+        messageKey: ref.message,
+        kind: 'historyBody',
+        lane: 'compute',
+        reason: failure.reason
+      })
       if (current()) {
-        failedBodies.add(ref)
+        if (readingBodies.get(ref)?.promise === result) readingBodies.delete(ref)
+        failedBodies.set(ref, failure)
         patchEntry(key, (entry) => ({ ...entry }))
       }
       return false
@@ -2912,7 +2955,7 @@ function readSearchEdge(
   void sessionApi
     .page({ ...query, sessionId: key, openGeneration: seq, cursor: edge.cursor })
     .then((reply) => {
-      if (reply.status !== 'ok' || reply.session.history.generation !== view.generation) {
+      if (reply.status !== 'ok') {
         failed()
         return
       }
@@ -2925,6 +2968,7 @@ function readSearchEdge(
         const next = {
           ...v,
           messages,
+          generation: reply.session.history.generation,
           [direction]: reply.session.history[direction],
           ...(direction === 'before' ? { lastBeforeCursor: edge.cursor } : {}),
           [stateKey]: undefined,
@@ -2968,8 +3012,7 @@ function readPrevious(key: string, automatic: HistoryTrigger = false): boolean {
       let committed = false
       patchEntry(key, (entry) => {
         if (entry.history !== loading || getState().activeKey !== key) return entry
-        if (reply.status !== 'ok' || reply.session.history.generation !== history.generation)
-          return failed(entry)
+        if (reply.status !== 'ok') return failed(entry)
         let rejected = false
         const session = chatReducer(entry.session, {
           type: 'PREPEND_HISTORY',
@@ -2987,6 +3030,7 @@ function readPrevious(key: string, automatic: HistoryTrigger = false): boolean {
           session,
           history: {
             ...history,
+            generation: reply.session.history.generation,
             before: reply.session.history.before,
             lastBeforeCursor: edge.cursor,
             beforeState: undefined
@@ -3029,6 +3073,7 @@ export const chatActions = {
   startDetachedChat,
   activateContinuityDraft,
   discardContinuityDraft,
+  activateDraft,
   setPendingCwd,
   capturePendingProjectTarget,
   selectPendingProject,
@@ -3148,27 +3193,19 @@ export const chatActions = {
     panelActions.tile('process')
   },
   openSubagentTask: (toolRunId: string, origin?: HTMLElement): void => {
-    if (
-      HARNESS_CAPABILITIES[getState().sessions[getState().activeKey]?.session.backend ?? 'claude']
-        .subagentTile === 'task'
-    ) {
-      dispatchActive({ type: 'OPEN_SUBAGENT_TASK', toolRunId })
-      panelActions.tile('task')
-      panelActions.navigate({
-        kind: 'detail',
-        selection: { id: 'subagent', selectedId: toolRunId },
-        origin
-      })
-    } else {
-      dispatchActive({ type: 'OPEN_SUBAGENT_TASK', toolRunId })
-      panelActions.tile('subagent', false, origin)
-    }
-    const sessionId = getState().sessions[getState().activeKey]?.session.sessionId
-    const background = sessionId
-      ? useBackgroundStore.getState().sessions[sessionId]?.state
-      : undefined
+    const session = getState().sessions[getState().activeKey]?.session
+    const background =
+      session?.backend !== 'opencode' && session?.sessionId
+        ? useBackgroundStore.getState().sessions[session.sessionId]?.state
+        : undefined
     const key = background ? backgroundCallKeyForToolUse(background, toolRunId) : undefined
-    if (sessionId && key) selectBackgroundItem(sessionId, { kind: 'call', key })
+    panelActions.navigate({
+      kind: 'detail',
+      selection: key
+        ? { id: 'subagent', selectedId: key, backgroundKind: 'call' }
+        : { id: 'subagent', selectedId: toolRunId },
+      origin
+    })
   },
   acknowledgeSettledTasks: (): void => dispatchActive({ type: 'ACKNOWLEDGE_SETTLED_TASKS' }),
   stopTask,
@@ -3410,6 +3447,22 @@ export function useDraftSessionRows(): DraftRow[] {
 
 // 활성 엔트리가 draft 행(continuity draft 또는 전송 중 '새 대화' 슬롯)이면 그 키 — nav 활성
 // 강조가 URL(부모 세션) 행이 아니라 draft 행에 붙도록 셸이 참조한다.
+// 세션 생성 전에 첫 전송이 실패해 남은 활성 새 대화 초안의 키(0337 D-007). 없으면 null.
+export function failedNewChatDraftKey(
+  s: Pick<ChatStoreState, 'activeKey' | 'sessions'>
+): string | null {
+  const e = s.sessions[s.activeKey]
+  if (!s.activeKey.startsWith('draft:') || !e || isContinuityDraft(e)) return null
+  const session = e.session
+  return session.sessionId == null && !session.inflight && session.sendCount > 0
+    ? s.activeKey
+    : null
+}
+
+export function useFailedNewChatDraftKey(): string | null {
+  return useChatStore(failedNewChatDraftKey)
+}
+
 export function useActiveDraftKey(): string | null {
   return useChatStore((s) => {
     if (s.activeKey === NEW_CHAT_KEY) return isNewChatRowVisible(s) ? NEW_CHAT_KEY : null
@@ -3465,7 +3518,8 @@ export function useTranscriptView(
 ): ReturnType<ReturnType<typeof transcriptIndexFor>['taskContextSources']>
 export function useTranscriptView(
   domain: 'subagentTasks',
-  includeNested?: boolean
+  includeNested?: boolean,
+  selectedId?: string | null
 ): ReturnType<ReturnType<typeof transcriptIndexFor>['subagentTasks']>
 export function useTranscriptView(
   domain: 'subagentTaskDescription',
@@ -3485,14 +3539,18 @@ export function useTranscriptView(
   domain: 'sessionPanelModel',
   background?: BackgroundSessionState
 ): ReturnType<ReturnType<typeof transcriptIndexFor>['openCodePanelModel']>
-export function useTranscriptView(domain: string, arg?: unknown): unknown {
+export function useTranscriptView(
+  domain: string,
+  arg?: unknown,
+  selectedId?: string | null
+): unknown {
   const scope = usePanelScope()
   const selected = useChatStore((state) => {
     if (!scope) return null
     const session = state.sessions[state.activeKey].session
     if (domain === 'taskBoard') return session.selectedTaskKey
     if (domain === 'childMessage') return typeof arg === 'string' ? arg : null
-    if (domain === 'subagentTasks') return session.selectedSubagentTaskId
+    if (domain === 'subagentTasks') return selectedId ?? null
     return null
   })
   const kinds = domainPanels(domain)

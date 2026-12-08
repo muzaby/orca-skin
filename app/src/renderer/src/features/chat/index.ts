@@ -28,6 +28,7 @@ export {
   subscribeResponseRequest,
   subscribeTurnEnd,
   useActiveDraftKey,
+  useFailedNewChatDraftKey,
   useChatBusy,
   useChatRecentsEpoch,
   useChatSession,

@@ -72,6 +72,11 @@ jobs:
       - name: Process boundary guard (shell / agent host / data host)
         run: node scripts/check-ui-thread.mjs
 
+      # 스크롤·합성 규칙(0335) — 휠 입력 대기 · 강제 레이어 · 재도색 키프레임 · 투명 스크롤 상자가
+      # renderer 에 다시 들어오면 실패한다(fail-closed · 예외는 개수까지 등록). 순수 Node.
+      - name: Compositor scroll guard (renderer)
+        run: node scripts/check-compositor-rules.mjs
+
       - name: Lint
         run: npm run lint
 

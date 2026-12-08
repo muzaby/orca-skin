@@ -1,0 +1,40 @@
+ RUN  v4.1.10 <repo>/app
+ ❯ |io| src/main/app/managed-mcp.cli.integration.test.ts (1 test | 1 failed) 540093ms
+   × advertises and calls managed MCP through the supported CLI 540054ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |io| src/main/app/managed-mcp.cli.integration.test.ts > advertises and calls managed MCP through the supported CLI
+Error: Test timed out in 540000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/main/app/managed-mcp.cli.integration.test.ts:41:22
+     39| }
+     40|
+     41| it.skipIf(!executable)('advertises and calls managed MCP through the s…
+       |                      ^
+     42|   const root = await mkdtemp(join(tmpdir(), 'orcinus-orca-managed-mcp-…
+     43|   fixtureData.root = root
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+Vitest caught 2 unhandled errors during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯
+AssertionError: expected [ { type: 'error', …(2) } ] to deeply equal []
+ ❯ ended src/main/app/managed-mcp-concurrency.testfixture.ts:44:68
+ ❯ processTicksAndRejections node:internal/process/task_queues:105:5
+This error originated in "src/main/app/managed-mcp.cli.integration.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The latest test that might've caused the error is "advertises and calls managed MCP through the supported CLI". It might mean one of the following:
+- The error was thrown, while Vitest was running this test.
+- If the error occurred after the test had been completed, this was the last documented test before it was thrown.
+⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯
+AssertionError: expected [ { type: 'error', …(2) } ] to deeply equal []
+ ❯ ended src/main/app/managed-mcp-concurrency.testfixture.ts:44:68
+ ❯ processTicksAndRejections node:internal/process/task_queues:105:5
+This error originated in "src/main/app/managed-mcp.cli.integration.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The latest test that might've caused the error is "advertises and calls managed MCP through the supported CLI". It might mean one of the following:
+- The error was thrown, while Vitest was running this test.
+- If the error occurred after the test had been completed, this was the last documented test before it was thrown.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+     Errors  2 errors
+   Start at  17:10:55
+   Duration  543.88s (transform 1.54s, setup 159ms, import 3.12s, tests 540.09s, environment 0ms)

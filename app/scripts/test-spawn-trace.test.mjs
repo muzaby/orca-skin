@@ -36,7 +36,7 @@ test('git census는 감시기를 빼고 테스트 측·production을 구분하�
       intercepted
     })
     const production = new Script('(function production() { cp.spawnSync("git", ["status"]) })', {
-      filename: source('src/main/infra/git/repository.ts')
+      filename: source('src/agent/infra/git/repository.ts')
     }).runInNewContext({ cp })
     new Script('production()', { filename: source('src/probe.test.ts') }).runInNewContext({
       production
@@ -48,7 +48,7 @@ test('git census는 감시기를 빼고 테스트 측·production을 구분하�
     )
     assert.deepEqual(
       records[1].frames.map(({ file }) => file),
-      ['src/main/infra/git/repository.ts', 'src/probe.test.ts']
+      ['src/agent/infra/git/repository.ts', 'src/probe.test.ts']
     )
     const census = fileURLToPath(
       new URL(

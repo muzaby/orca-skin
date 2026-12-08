@@ -21,6 +21,8 @@ const GENERATED_DOC = join('docs', 'generated', 'inventory.md')
 
 // ── 인벤토리 정의 ────────────────────────────────────────────────────────────
 // 각 항목은 "무엇을 세는가" 와 "정본 코드 경로" 를 함께 갖는다. 문서는 이 표만 인용한다.
+const NODE_ROOTS = ['main', 'agent', 'data', 'node']
+
 const INVENTORY = [
   { id: 'ipcChannels', label: 'IPC 채널', source: 'app/src/shared/ipc.ts' },
   { id: 'ipcDomains', label: 'IPC 도메인', source: 'app/src/shared/ipc.ts' },
@@ -29,11 +31,11 @@ const INVENTORY = [
     label: 'NormalizedEvent variant',
     source: 'app/src/shared/ipc.ts'
   },
-  { id: 'settingsKeys', label: 'settings 키', source: 'app/src/shared/protocol.ts' },
-  { id: 'mainSlices', label: 'main 수직 슬라이스', source: 'app/src/main/features/' },
-  { id: 'contractModules', label: 'main contracts 모듈', source: 'app/src/main/contracts/' },
-  { id: 'ipcHandlers', label: 'IPC 핸들러', source: 'app/src/main/app/handlers/' },
-  { id: 'migrations', label: 'DB 마이그레이션', source: 'app/src/main/infra/db/migrations/' },
+  { id: 'settingsKeys', label: 'settings 키', source: 'app/src/node/shared/protocol.ts' },
+  { id: 'mainSlices', label: 'main 수직 슬라이스', source: 'app/src/{main,agent,data,node}/features/' },
+  { id: 'contractModules', label: 'main contracts 모듈', source: 'app/src/{main,agent,data,node}/contracts/' },
+  { id: 'ipcHandlers', label: 'IPC 핸들러', source: 'app/src/{main,agent,data,node}/app/handlers/' },
+  { id: 'migrations', label: 'DB 마이그레이션', source: 'app/src/data/infra/db/migrations/' },
   { id: 'rendererFeatures', label: 'renderer feature', source: 'app/src/renderer/src/features/' }
 ]
 
@@ -153,10 +155,14 @@ function listModules(path, extension = '.ts') {
     .sort()
 }
 
+function unionSorted(lists) {
+  return [...new Set(lists.flat())].sort()
+}
+
 /** 코드에서 인벤토리 전량을 센다. appDir = 저장소의 `app/` 절대경로. */
 export function countInventory(appDir) {
   const ipcSource = readFileSync(join(appDir, 'src', 'shared', 'ipc.ts'), 'utf8')
-  const protocolSource = readFileSync(join(appDir, 'src', 'shared', 'protocol.ts'), 'utf8')
+  const protocolSource = readFileSync(join(appDir, 'src', 'node', 'shared', 'protocol.ts'), 'utf8')
 
   const { channels, domains } = parseChannels(ipcSource)
   const variants = parseUnionMembers(ipcSource, 'export type NormalizedEvent =')
@@ -171,19 +177,23 @@ export function countInventory(appDir) {
     },
     settingsKeys: { count: settingsKeys.length, items: settingsKeys.slice().sort() },
     mainSlices: (() => {
-      const items = listDirs(join(appDir, 'src', 'main', 'features'))
+      const items = unionSorted(NODE_ROOTS.map((r) => listDirs(join(appDir, 'src', r, 'features'))))
       return { count: items.length, items }
     })(),
     contractModules: (() => {
-      const items = listModules(join(appDir, 'src', 'main', 'contracts'))
+      const items = unionSorted(
+        NODE_ROOTS.map((r) => listModules(join(appDir, 'src', r, 'contracts')))
+      )
       return { count: items.length, items }
     })(),
     ipcHandlers: (() => {
-      const items = listModules(join(appDir, 'src', 'main', 'app', 'handlers'))
+      const items = unionSorted(
+        NODE_ROOTS.map((r) => listModules(join(appDir, 'src', r, 'app', 'handlers')))
+      )
       return { count: items.length, items }
     })(),
     migrations: (() => {
-      const items = listModules(join(appDir, 'src', 'main', 'infra', 'db', 'migrations'), '.sql')
+      const items = listModules(join(appDir, 'src', 'data', 'infra', 'db', 'migrations'), '.sql')
       return { count: items.length, items }
     })(),
     rendererFeatures: (() => {

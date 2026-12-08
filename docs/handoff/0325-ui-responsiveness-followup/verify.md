@@ -9,10 +9,10 @@
 | slug | `0325-ui-responsiveness-followup` |
 | 검증자 | Claude Code |
 | 일자 | 2026-11-18 |
-| 대상 커밋/range | `5923d9a..1f2a8af` (r1 구현 1커밋) |
-| 구현 전 plan 기준 | `5923d9a` (V1 rev 4) |
+| 대상 커밋/range | `459836a..1f2a8af` (r1 구현 1커밋) |
+| 구현 전 plan 기준 | `459836a` (V1 rev 4) |
 | V mode / 유효 V | `Baseline V: V1 rev 4` |
-| 검증 기준 plan revision | `5923d9a:V1 rev 4` |
+| 검증 기준 plan revision | `459836a:V1 rev 4` |
 | 라운드 | 1 |
 | 상태 | **RETURN_TO_PLAN** — PLAN_GAP 1(D1) · 이행 결함 1(D2, BLOCKING) (라운드 1 — 라운드 2 는 문서 끝 `# 라운드 2`) |
 | 확장 창 | verify 1회째 — 창 안 · 다시 열린 노드 없음 |
@@ -23,7 +23,7 @@
 
 ## 0. 기준선 / plan 변경 확인
 
-- ✅ 구현 커밋의 `plan.md` diff 는 941행 이후(`[구현자 기입]`)만이다 — `git diff 5923d9a 1f2a8af -U0 -- plan.md | grep '^@@'` 첫 hunk `-941`. Decision·AC·§10·V 는 구현 전 그대로라 원문으로 채점한다.
+- ✅ 구현 커밋의 `plan.md` diff 는 941행 이후(`[구현자 기입]`)만이다 — `git diff 459836a 1f2a8af -U0 -- plan.md | grep '^@@'` 첫 hunk `-941`. Decision·AC·§10·V 는 구현 전 그대로라 원문으로 채점한다.
 - 착수 근거: D-002("Plan 까지만")는 설계 세션 범위이고 구현은 사용자의 `/handoff-impl 325` 지시라고 구현자가 적었다(plan 943행). 검증 대상 아님.
 
 ### Plan validity
@@ -266,9 +266,9 @@ oracle 은 EP 마다 그 EP 의 테스트 묶음(spec 의 `oracle` 열)이고 �
 | Gate | 결과 | 증거 / 범위 판정 |
 |---|---|---|
 | 가드 5종 | PASS | `check-migrations-appendonly`·`check-doc-inventory --check`·`check-product-naming`·`check-test-budgets`·`check-ui-thread` 전부 exit 0 |
-| lint | PASS | error 0 · warning 3(`DiffBody.tsx`·OpenCode `Timeline.tsx:57`·`useTranscriptVirtualizer.ts:22`) — `5923d9a` worktree 의 `eslint` 도 같은 3건 |
+| lint | PASS | error 0 · warning 3(`DiffBody.tsx`·OpenCode `Timeline.tsx:57`·`useTranscriptVirtualizer.ts:22`) — `459836a` worktree 의 `eslint` 도 같은 3건 |
 | typecheck | PASS | node·web·test exit 0 |
-| vitest(필터 없음) | 기준선 한계 | 1,043파일(9 fail · 1,030 pass · 4 skip) / 9,958케이스(22 fail · 9,924 pass · 1 expected fail · 11 skip) · unhandled 1. `src/main` 실패 22 의 이름 집합이 `5923d9a` worktree 실행과 같다(`diff` → SAME) · 원인은 Windows 경로·`win32` 분기(`expected '…/app/C:/work' to be 'C:/work'`) · 이번 변경이 그 9파일을 건드리지 않았다 |
+| vitest(필터 없음) | 기준선 한계 | 1,043파일(9 fail · 1,030 pass · 4 skip) / 9,958케이스(22 fail · 9,924 pass · 1 expected fail · 11 skip) · unhandled 1. `src/main` 실패 22 의 이름 집합이 `459836a` worktree 실행과 같다(`diff` → SAME) · 원인은 Windows 경로·`win32` 분기(`expected '…/app/C:/work' to be 'C:/work'`) · 이번 변경이 그 9파일을 건드리지 않았다 |
 | `node --test scripts/*.test.mjs` | PASS | 1,025/1,025 |
 | 빌드 + 스모크 | PASS | `electron-vite build` exit 0 · `smoke-hosts` OK · `smoke-preload` OK(키 7) |
 | trailer 파싱 | PASS | `git log -1 --format='%(trailers:only=true)' 1f2a8af` → 6키 + 공동 저자·세션 |
@@ -289,12 +289,12 @@ oracle 은 EP 마다 그 EP 의 테스트 묶음(spec 의 `oracle` 열)이고 �
 
 - 실행 집합은 `app/AGENTS.md` "로컬 확인" 목록 전부(§5 표). `npm test` 는 쓰지 않았다.
 - lint(`--fix`)·빌드는 `1f2a8af` 의 별도 worktree 에서 돌려 작업 트리를 바꾸지 않았다(그 worktree `git status` → 로그 파일 1개만).
-- 잔여물: 검증용 worktree 둘(`5923d9a`·`1f2a8af`, scratchpad)은 커밋 전에 지운다 · fuzz 임시 파일은 실행 뒤 삭제했다(`git status` 깨끗).
+- 잔여물: 검증용 worktree 둘(`459836a`·`1f2a8af`, scratchpad)은 커밋 전에 지운다 · fuzz 임시 파일은 실행 뒤 삭제했다(`git status` 깨끗).
 
 ## 11. Repository operation checks
 
 - INDEX: 이번 턴에 `verify/RETURN_TO_PLAN` · 라운드 2 · 다음 주체 Claude(설계)로 갱신 · 비고 5줄 이내.
-- 대상 커밋 좌표: `363b877`·`f79a755`·`4c7d087`·`5923d9a`(설계) · `1f2a8af`(r1) — 모두 `git cat-file -t` = commit, `origin/ccr-ab974d11-oi6kar` 에 있다. `origin/main` 조상은 아니다(PR #633 미병합) — 병합 뒤 다음 verify 가 `main` 해시로 교정한다.
+- 대상 커밋 좌표: `7939808`·`200295b`·`07f9d2c`·`459836a`(설계) · `1f2a8af`(r1) — 모두 `git cat-file -t` = commit, `origin/ccr-ab974d11-oi6kar` 에 있다. `origin/main` 조상은 아니다(PR #633 미병합) — 병합 뒤 다음 verify 가 `main` 해시로 교정한다.
 - `[구현자 기입]` 7필드 전부 존재 · 강제 지점 표는 pair 별 §10 자리 전부와 `남긴 곳` 열을 담는다.
 - AGENTS.md 변경 없음.
 
@@ -343,21 +343,21 @@ oracle 은 EP 마다 그 EP 의 테스트 묶음(spec 의 `oracle` 열)이고 �
 | 항목 | 값 |
 |---|---|
 | 일자 | 2026-11-19 |
-| 대상 커밋/range | `7309197..cf42a70` — `211afa7`(ΔV1 설계) · `cf42a70`(r2 구현, `Agent: codex`). 사이의 `3796aec`~`d69bd5c` 는 0326 설계 |
-| 구현 전 plan 기준 | `211afa7` (V1 rev 4 + ΔV1) |
+| 대상 커밋/range | `acae784..c23db17` — `417cf3a`(ΔV1 설계) · `c23db17`(r2 구현, `Agent: codex`). 사이의 `79cb9ff`~`f0e7bfb` 는 0326 설계 |
+| 구현 전 plan 기준 | `417cf3a` (V1 rev 4 + ΔV1) |
 | V mode / 유효 V | `Baseline V: V1 rev 4` + `Delta V: ΔV1` |
 | 상태 | **RETURN_TO_PLAN** — 확장 후보 1(E1 → PLAN_GAP) · 이행·현재 결함 0 |
 | 확장 창 | verify 2회째 — 창 안(마지막). ΔV1 은 plan 내부 정합 정정이라 다시 열린 노드 없음. 다음 설계 턴이 열거 원문을 늘릴 수 있는 마지막 턴이다(plan 동결) |
 | 독립 축(⑥) | X6 `estimateWireChars` ≡ 참조 DFS 모델(합·자식 읽기 수, 600 seed × 예산 8표본) · X7 `nextSessionChunkEnd` 후보 뒤 미접근·후보 읽기 = 남은 예산 참조(400 seed). 2/2 green · 민감도 6/7 red · 발견 1(E1) |
 | 열거 sweep(⑦) | diff 가 닿은 EP-1 전 행 + 직전 실패(V1.5b) — 아래 R2-2 |
 
-- ✅ 기준선: `cf42a70` 의 plan diff 는 `[구현자 기입]` r2 절 추가(1274행 뒤)뿐이다(`git diff 211afa7 cf42a70 -U0 -- plan.md` 의 다른 hunk 261행은 `3796aec` 0326 설계 커밋이 §6-C B 행 상태를 바꾼 것 — 규범 행 아님). 원문으로 채점한다.
+- ✅ 기준선: `c23db17` 의 plan diff 는 `[구현자 기입]` r2 절 추가(1274행 뒤)뿐이다(`git diff 417cf3a c23db17 -U0 -- plan.md` 의 다른 hunk 261행은 `79cb9ff` 0326 설계 커밋이 §6-C B 행 상태를 바꾼 것 — 규범 행 아님). 원문으로 채점한다.
 - ✅ ΔV1 validity(D1): §10-A 의 바뀐 명령 7개를 `app/` 에서 다시 돌렸다 — EP-1 39 · EP-2b 17 · EP-3 A 9 / B 25 · EP-5 16 · EP-9 13 · EP-10 22 줄, 줄 번호 집합이 자리 ↔ 줄 칸과 같다. 음성 EP-5 ⑤ · EP-10 ② 0건, `.push(...` 0. 바뀌지 않은 EP 6개는 32+3 · 13 · 31 · 19 · 5 · 12 줄로 줄 수 칸과 같다. D1 닫힘.
 - `SUPERSEDED` 없음 · 운영 gate 열거 그대로.
 
 ## R2-1. 비판적 검토·역방향 탐색
 
-- ✅ production 변경 0 — `git diff 211afa7 cf42a70 --stat -- app` → `data-host.test.ts` +15 하나. 역방향 탐색 대상 없음.
+- ✅ production 변경 0 — `git diff 417cf3a c23db17 --stat -- app` → `data-host.test.ts` +15 하나. 역방향 탐색 대상 없음.
 - ✅ 새 테스트(`data-host.test.ts:251` `it.each([0, 1])`)는 production `estimateWireChars` 를 직접 부르고, getter 로 자식 읽기를 센다 — `Object.keys` 는 getter 를 부르지 않아 루트 방문만 관측된다. 로컬 재구현 없음.
 - 구현 보고 "다음 주체 Claude(구현 r2)" 칸과 달리 r2 는 Codex 가 했다 — 역할 규칙 위반 아님(사실 기록).
 
@@ -407,14 +407,14 @@ oracle 은 R1 과 같다(EP-1: `data-host.test.ts` · `main/app/data-host/` · `
 
 AC: ✅ 21 · ⚠️ 1(AC19 사람) · ❌ 0 = 22 — 구현 자기보고 21/22 와 같다. AC2 동작은 열거 범위에서 닫혔고 E1 은 잠금 공백(확장)이다.
 
-## R2-4. 운영 gate (HEAD `cf42a70` worktree, node_modules 공유 · Node ABI 재빌드 뒤)
+## R2-4. 운영 gate (HEAD `c23db17` worktree, node_modules 공유 · Node ABI 재빌드 뒤)
 
 | Gate | 결과 | 관측 |
 |---|---|---|
 | 가드 5종 | PASS | 마이그레이션(35+2) · 인벤토리(9항목 125채널) · 제품 이름(2464파일) · 테스트 예산(18 suite) · UI 스레드 — 전부 exit 0 |
 | lint | PASS | error 0 · warning 3(R1 과 같은 3건) — worktree 에서 실행해 작업 트리 무변경 |
 | typecheck | PASS | node·web·test exit 0 |
-| vitest(필터 없음) | 기준선 한계 | 1,043파일(9 fail · 1,030 pass · 4 skip) / 9,960케이스(22 fail · 9,926 pass · 1 expected fail · 11 skip) · unhandled 1. `211afa7` worktree 실행과 실패 이름 집합 `diff` → SAME(22 = 22, 9파일 R1 과 같음) · 케이스 +2 = 새 두 케이스 pass · 원인 Windows 경로·`win32` 분기(`expected 'restart-required' to be 'applied'` 7건 등). 구현 보고의 24/11파일은 그 환경의 `/tmp/.git` 2건 — 이 환경에선 재현 안 됨 |
+| vitest(필터 없음) | 기준선 한계 | 1,043파일(9 fail · 1,030 pass · 4 skip) / 9,960케이스(22 fail · 9,926 pass · 1 expected fail · 11 skip) · unhandled 1. `417cf3a` worktree 실행과 실패 이름 집합 `diff` → SAME(22 = 22, 9파일 R1 과 같음) · 케이스 +2 = 새 두 케이스 pass · 원인 Windows 경로·`win32` 분기(`expected 'restart-required' to be 'applied'` 7건 등). 구현 보고의 24/11파일은 그 환경의 `/tmp/.git` 2건 — 이 환경에선 재현 안 됨 |
 | `node --test scripts/*.test.mjs` | PASS | 1,025/1,025 |
 | 빌드 + 스모크 | PASS | `electron-vite build` exit 0 · `smoke-hosts` OK · `smoke-preload` OK(키 7) |
 | 추가 테스트 subtree 규칙 | PASS | 수정 1파일(`data-host.test.ts`, `|unit|`) — `[test-pools]` 위반 0(전체 실행 실패 목록에 없음) · 예산 가드 exit 0 |
@@ -423,8 +423,8 @@ AC: ✅ 21 · ⚠️ 1(AC19 사람) · ❌ 0 = 22 — 구현 자기보고 21/22 
 
 ## R2-5. Repository operation checks
 
-- 대상 커밋 좌표: INDEX 의 `1f2a8af`(r1)·`e8886ed`(verify 1)는 이 저장소에 없다(`git cat-file -t` → fatal). 같은 메시지의 `52b5272`(r1)·`7309197`(verify 1)로 교정했다. `211afa7`(ΔV1)·`cf42a70`(r2) 기입. 모두 `git cat-file -t` = commit · `origin/main` 조상 아님(PR 브랜치 미병합) — 병합 뒤 다음 verify 가 `main` 해시로 교정한다.
-- trailer: `211afa7` → Agent·Handoff·Status 3키 + 공동 저자·세션 · `cf42a70` → 6키(`Criteria-Met: 21/22`) — 파싱 OK. 합계 사본 plan·INDEX·trailer 모두 21/22.
+- 대상 커밋 좌표: INDEX 의 `1f2a8af`(r1)·`e8886ed`(verify 1)는 이 저장소에 없다(`git cat-file -t` → fatal). 같은 메시지의 `f325bfc`(r1)·`acae784`(verify 1)로 교정했다. `417cf3a`(ΔV1)·`c23db17`(r2) 기입. 모두 `git cat-file -t` = commit · `origin/main` 조상 아님(PR 브랜치 미병합) — 병합 뒤 다음 verify 가 `main` 해시로 교정한다.
+- trailer: `417cf3a` → Agent·Handoff·Status 3키 + 공동 저자·세션 · `c23db17` → 6키(`Criteria-Met: 21/22`) — 파싱 OK. 합계 사본 plan·INDEX·trailer 모두 21/22.
 - `[구현자 기입]` r2: 7필드 존재. 강제 지점 표는 VP-03 7 · VP-02 3 자리를 행으로, 나머지 67 을 EP 별 줄 수 표로 담았다.
 - AGENTS.md 변경 없음.
 
@@ -462,20 +462,20 @@ AC: ✅ 21 · ⚠️ 1(AC19 사람) · ❌ 0 = 22 — 구현 자기보고 21/22 
 | 항목 | 값 |
 |---|---|
 | 일자 | 2026-11-19 |
-| 대상 커밋/range | `79b5591..3867427` — `6508237`(ΔV2 설계, `Agent: claude`) · `3867427`(r3 구현, `Agent: codex`) |
-| 구현 전 plan 기준 | `6508237` (V1 rev 4 + ΔV1 + ΔV2) |
+| 대상 커밋/range | `8f2390d..a2ad3a5` — `ad427e7`(ΔV2 설계, `Agent: claude`) · `a2ad3a5`(r3 구현, `Agent: codex`) |
+| 구현 전 plan 기준 | `ad427e7` (V1 rev 4 + ΔV1 + ΔV2) |
 | V mode / 유효 V | `Baseline V: V1 rev 4` + `Delta V: ΔV1 → ΔV2` |
 | 상태 | **PASS(기계 범위)** — 이행·현재 결함 0 · PLAN_GAP 0 · 확장 후보 0. 남은 것: VP-31/AC19 Windows 실기(사람) |
-| 확장 창 | verify 3회째 — 창 밖. ΔV2 는 확장 후보 채택이라 다시 열린 노드 없음. plan 동결 뒤 새 열거 항목 0(`3867427` plan diff = `[구현자 기입]` r3 추가 109줄뿐, 삭제 0) |
+| 확장 창 | verify 3회째 — 창 밖. ΔV2 는 확장 후보 채택이라 다시 열린 노드 없음. plan 동결 뒤 새 열거 항목 0(`a2ad3a5` plan diff = `[구현자 기입]` r3 추가 109줄뿐, 삭제 0) |
 | 독립 축(⑥) | X8 남은 예산 +1 · X9 문자 누계 제거 · X10 part 누계 제거 · X11 측정 한도 +1 · X12 노드 비용 2 → 1 — 구현 보고 25행·등록 변이 밖. 5/5 잡음 · 발견 0 |
 | 열거 sweep(⑦) | diff 가 닿은 EP-1 ③·⑤ — N2(⑤ 등록) · S3(③ `cost > remaining` → `>=`) + 직전 실패 행 N2 |
 
-- ✅ 기준선: `3867427` 의 plan diff 는 추가만(109줄, `[구현자 기입]` r3 7필드)이다 — 규범 행 변경 0. ΔV2 원문(§7-A ΔV2 · D-047 · B25)으로 채점한다.
-- ✅ plan validity: §10-A EP-1 명령을 다시 돌렸다 — 39줄, 줄 집합이 자리 ↔ 줄 칸과 같다(차집합 0) · `.push(...` 0. `git diff --stat 52b5272 HEAD -- app/src` = 테스트 1파일(+35)이라 production 줄 번호 불변. ΔV2 규칙 칸 e13 의 두 분기(L < 실제 비용 · L = 실제 비용) ↔ UT 입력 두 칸 1:1.
+- ✅ 기준선: `a2ad3a5` 의 plan diff 는 추가만(109줄, `[구현자 기입]` r3 7필드)이다 — 규범 행 변경 0. ΔV2 원문(§7-A ΔV2 · D-047 · B25)으로 채점한다.
+- ✅ plan validity: §10-A EP-1 명령을 다시 돌렸다 — 39줄, 줄 집합이 자리 ↔ 줄 칸과 같다(차집합 0) · `.push(...` 0. `git diff --stat f325bfc HEAD -- app/src` = 테스트 1파일(+35)이라 production 줄 번호 불변. ΔV2 규칙 칸 e13 의 두 분기(L < 실제 비용 · L = 실제 비용) ↔ UT 입력 두 칸 1:1.
 
 ## R3-1. 비판적 검토·역방향 탐색
 
-- ✅ production 변경 0 — `git diff 6508237 3867427 --stat -- app` → `data-host.test.ts` +20 하나. 역방향 탐색 대상 없음.
+- ✅ production 변경 0 — `git diff ad427e7 a2ad3a5 --stat -- app` → `data-host.test.ts` +20 하나. 역방향 탐색 대상 없음.
 - ✅ e13(`data-host.test.ts:244`)은 production `estimateWireChars`·`nextSessionChunkEnd` 를 직접 부른다. 비용은 `estimateWireChars` 실제 값(full 77 · base 77)에서 얻고 L 0~76 전부 + L = 77 을 돈다 — 노드 합 규칙의 로컬 재구현 없음. `expect.soft` 라 위반 지점 수가 실패 메시지에 남는다.
 
 ## R3-2. 고장 이력 (`mutate.py`, 원복 "모든 파일 원문 그대로", `git status` 깨끗)
@@ -531,22 +531,22 @@ oracle 은 R2 와 같다(EP-1: `data-host.test.ts` · `main/app/data-host/` · `
 
 AC: ✅ 21 · ⚠️ 1(AC19 사람) · ❌ 0 = 22 — plan 구현 보고·trailer `Criteria-Met: 21/22`·INDEX 비고와 같다.
 
-## R3-4. 운영 gate (HEAD `3867427`, `npm ci --ignore-scripts` + `npm rebuild better-sqlite3 esbuild` — Node ABI)
+## R3-4. 운영 gate (HEAD `a2ad3a5`, `npm ci --ignore-scripts` + `npm rebuild better-sqlite3 esbuild` — Node ABI)
 
 | Gate | 결과 | 관측 |
 |---|---|---|
 | 가드 5종 | PASS | migrations-appendonly · doc-inventory `--check` · product-naming · test-budgets · ui-thread — 전부 exit 0 |
 | lint | PASS | error 0 · warning 3(R1·R2 와 같은 "Compilation Skipped") · `--fix` 뒤 작업 트리 변경 0(`git status` = `verify-r3/` 만) |
 | typecheck | PASS | exit 0 |
-| vitest(필터 없음) | 기준선 한계 | 1,043파일(9 fail · 1,030 pass · 4 skip) / 9,961케이스(22 fail · 9,927 pass · 1 expected fail · 11 skip) · unhandled 1(`native-resources.ts:152` "프로젝트별 제어를 지원하지 않습니다"). `cf42a70` worktree 실행과 `FAIL` 이름 집합 `diff` → SAME(22 = 22, 9파일) · 케이스 +1 = e13 pass. 원인 Windows 경로·`win32` 분기(R2 와 같은 서명). 구현 보고 24/11파일의 `/tmp/.git` 2건은 이 환경에서 재현 안 됨 |
+| vitest(필터 없음) | 기준선 한계 | 1,043파일(9 fail · 1,030 pass · 4 skip) / 9,961케이스(22 fail · 9,927 pass · 1 expected fail · 11 skip) · unhandled 1(`native-resources.ts:152` "프로젝트별 제어를 지원하지 않습니다"). `c23db17` worktree 실행과 `FAIL` 이름 집합 `diff` → SAME(22 = 22, 9파일) · 케이스 +1 = e13 pass. 원인 Windows 경로·`win32` 분기(R2 와 같은 서명). 구현 보고 24/11파일의 `/tmp/.git` 2건은 이 환경에서 재현 안 됨 |
 | `node --test scripts/*.test.mjs` | PASS | 1,025/1,025 |
 | 빌드 + 스모크 | PASS | `electron-vite build` exit 0 · `smoke-hosts` OK · `smoke-preload` OK(키 7) |
 | 추가 테스트 subtree 규칙 | PASS | 수정 1파일(`data-host.test.ts`, `|unit|`) — 전체 실행 실패 목록에 없음(`[test-pools]` 0) · 예산 가드 exit 0 |
 
 ## R3-5. Repository operation checks
 
-- 대상 커밋 좌표: `6508237`(ΔV2)·`3867427`(r3) 기입 — `git cat-file -t` = commit · `origin/main` 조상 아님(PR 브랜치 미병합). 병합 뒤 다음 손이 `main` 해시로 교정한다.
-- trailer: `6508237` → Agent·Handoff·Status + 공동 저자·세션 · `3867427` → 6키(`Criteria-Met: 21/22`) — 파싱 OK. 합계 사본 plan·INDEX·trailer 모두 21/22.
+- 대상 커밋 좌표: `ad427e7`(ΔV2)·`a2ad3a5`(r3) 기입 — `git cat-file -t` = commit · `origin/main` 조상 아님(PR 브랜치 미병합). 병합 뒤 다음 손이 `main` 해시로 교정한다.
+- trailer: `ad427e7` → Agent·Handoff·Status + 공동 저자·세션 · `a2ad3a5` → 6키(`Criteria-Met: 21/22`) — 파싱 OK. 합계 사본 plan·INDEX·trailer 모두 21/22.
 - `[구현자 기입]` r3: 7필드 존재. 강제 지점 표는 VP-03 7 · VP-02 3 자리를 행으로, 나머지 67 을 EP 별 줄 수로 담았다. 검산 줄 "선택 증거 5 · 인용 1(중복) · 새 oracle 0 · sweep 20 = 25" — 표 행 25와 같다.
 - INDEX 이번 턴 비고 3줄(≤ 5) · AGENTS.md 변경 없음.
 

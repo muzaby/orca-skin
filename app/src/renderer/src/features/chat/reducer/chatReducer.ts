@@ -8,7 +8,7 @@ import { sessionContextPolicy } from '../../../../../shared/agent-session-policy
 import type { ContinuityLang } from '../../../../../shared/continuity-lang'
 import { directoryIdentity } from '../../../../../shared/extra-directories'
 import { HARNESS_CAPABILITIES, isBackend, supportsAgentKind } from '../../../../../shared/harness'
-import { defaultEffortForModel } from '../../../../../shared/harnesses/claude/model-effort'
+import { defaultEffortForModel } from '../../../shared/harnesses/claude/model-effort'
 import type {
   AppMessagePart,
   AskQuestionRequest,
@@ -87,7 +87,7 @@ import {
   validFailure,
   type SavedFailure
 } from '../lib/transcript/turnFailures'
-import { isTurnStart } from '../lib/transcript/turnStart'
+import { isTurnStart } from '../../../../../shared/history-turn'
 import { contextTokens } from '../lib/telemetry'
 
 // transcript 렌더가 쓰는 도구 호출 view — parts 의 tool_call+tool_result 를 toolRunId 로

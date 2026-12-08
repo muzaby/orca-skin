@@ -13,7 +13,7 @@ Orcinus orca 의 사내용 릴리스 절차 정본. 파이프라인 구성은 �
 | 버전 진실원 | `app/package.json` `version` (렌더러 `__APP_VERSION__` · main `app.getVersion()` 모두 파생) |
 | 서명 | **없음** (사내용) — 무결성은 HTTPS + `latest.yml` sha512 로 보장 (아래 §unsigned) |
 | 앱 식별자 | `appId` = `com.orcinus-orca.app` · 설치 디렉토리 `%LOCALAPPDATA%\Programs\orcinus-orca` · 업데이트 캐시 `%LOCALAPPDATA%\orcinus-orca-updater` (전부 `app/package.json` `name` 파생 — 0225) |
-| 업데이트 클라이언트 | electron-updater (0085 배선: `autoDownload=false` · idle-gated 설치 · published release 만 감지) |
+| 업데이트 클라이언트 | electron-updater (0085 배선: idle-gated 설치 · published release 만 감지. 설정 `autoUpdate` 가 켜져 있으면 앱 시작 확인에서 찾은 새 버전을 앱을 열기 전에 설치 — 0336) |
 
 ## 릴리스 절차
 
@@ -54,8 +54,9 @@ Orcinus orca 의 사내용 릴리스 절차 정본. 파이프라인 구성은 �
 
 - [ ] **구버전 설치**: 직전 릴리스의 `orcinus-orca-<old>-setup.exe` 설치 → 앱 실행 → 세션 생성·메시지 송수신으로 DB 데이터 생성.
 - [ ] **신버전 공개**: 검증된 `v*` 태그를 push하여 release workflow가 published release를 생성하도록 한다.
-- [ ] **감지**: 구버전 앱 재시작 → 헤더에 업데이트 버튼 노출 (0085 UX — 시작 시 1회 확인).
-- [ ] **다운로드**: 버튼 클릭 → 안내 다이얼로그 → 다운로드 진행률 표시.
+- [ ] **시작 자동 설치(자동 업데이트 켜짐 — 기본)**: 구버전 앱 재시작 → 메인 화면 대신 부팅 화면에 "업데이트 다운로드 중… N%" → 설치 → 신버전으로 재실행 (0336).
+- [ ] **감지(자동 업데이트 꺼짐)**: 설정 > 일반 > 업데이트의 '자동 업데이트'를 끄고 재시작 → 헤더에 파란 글자 '업데이트' 노출 (시작 시 1회 확인).
+- [ ] **다운로드**: '업데이트' 클릭 → 안내 다이얼로그 → 다운로드 진행률 표시.
 - [ ] **idle-gate 설치**: 턴 진행 중에는 설치가 거부되는지 확인 → idle 상태에서 설치 → 앱 재시작.
 - [ ] **버전 확인**: 헤더에 `v<new>` 표시.
 - [ ] **DB 마이그레이션**: 신버전에 새 마이그레이션이 있으면 `%APPDATA%/orcinus-orca/orcinus-orca.db.backup.before-<old>.<timestamp>` 백업 파일 생성 확인.

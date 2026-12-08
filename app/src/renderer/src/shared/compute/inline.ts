@@ -50,14 +50,6 @@ export function diffStatsWithinBudget(
   return countDiffStats(sources, diffLines, parsePatch)
 }
 
-// 추가·삭제 줄 수. 상한을 넘으면 세지 않는다(`null`) — 도구 카드 머리는 증감 수를 그리지 않는다.
-export function diffStatWithinCap(
-  oldValue: string,
-  newValue: string
-): { added: number; removed: number } | null {
-  return diffStatsWithinBudget([{ kind: 'pair', before: oldValue, after: newValue }])
-}
-
 // unified patch 파싱. 상한을 넘거나 형식이 틀리면 `null` — 소비자는 원문 표시로 폴백한다.
 export function parsePatchWithinCap(patch: string): StructuredPatch[] | null {
   if (patch.length > PATCH_INLINE_MAX_CHARS) return null

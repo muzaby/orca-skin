@@ -7,7 +7,7 @@
 // 이 파일은 electron·electron-store 를 물지 않는다 — 파일 배선은 `shell-state-file.ts`.
 
 import { z } from 'zod'
-import { WindowBoundsSchema } from '../../../shared/protocol'
+import { WindowBoundsSchema } from '../../../node/shared/protocol'
 import type { WindowBounds } from '../../../shared/ipc'
 
 export type ShellLocale = 'ko' | 'en'

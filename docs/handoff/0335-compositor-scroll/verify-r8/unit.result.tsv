@@ -1,0 +1,50 @@
+id	결과	exit	요약
+P1-order′	red (기대 일치)	1	node --test fail 2 · P1 observeLongFrames registers once when supported and merges callback then queued entries; P1′ take keeps drained entries across calls
+P1-queue′	red (기대 일치)	1	node --test fail 2 · P1 observeLongFrames registers once when supported and merges callback then queued entries; P1′ take keeps drained entries across calls
+R-P1′	red (기대 일치)	1	node --test fail 1 · P1′ take keeps drained entries across calls
+P1-supp	red (기대 일치)	1	node --test fail 1 · P1 observeLongFrames creates nothing when the entry type is unsupported
+P1-type	red (기대 일치)	1	node --test fail 1 · P1 observeLongFrames registers once when supported and merges callback then queued entries
+P1-buf	red (기대 일치)	1	node --test fail 1 · P1 observeLongFrames registers once when supported and merges callback then queued entries
+R1-U	red (기대 일치)	1	node --test fail 1 · P1 observeLongFrames registers once when supported and merges callback then queued entries
+P1-order	SKIP	-	old 원문 없음
+P1-queue	SKIP	-	old 원문 없음
+P1-seen	red (기대 일치)	1	node --test fail 2 · P1 observeLongFrames registers once when supported and merges callback then queued entries; P1′ take keeps drained entries across calls
+P1-disc	red (기대 일치)	1	node --test fail 1 · P1 observeLongFrames registers once when supported and merges callback then queued entries
+P2-f1	red (기대 일치)	1	node --test fail 3 · P1 observeLongFrames registers once when supported and merges callback then queued entries; P1′ take keeps drained entries across calls; P2 frameRecords maps th
+P2-f2	red (기대 일치)	1	node --test fail 1 · P2 frameRecords maps the eight fields from their sources
+P2-f3	red (기대 일치)	1	node --test fail 1 · P2 frameRecords maps the eight fields from their sources
+P2-f4	red (기대 일치)	1	node --test fail 1 · P2 frameRecords maps the eight fields from their sources
+P2-f5	red (기대 일치)	1	node --test fail 1 · P2 frameRecords maps the eight fields from their sources
+P2-f6	red (기대 일치)	1	node --test fail 1 · P2 frameRecords maps the eight fields from their sources
+P2-f7	red (기대 일치)	1	node --test fail 1 · P2 frameRecords maps the eight fields from their sources
+P2-f8	red (기대 일치)	1	node --test fail 1 · P2 frameRecords maps the eight fields from their sources
+R2-U	red (기대 일치)	1	node --test fail 1 · P2 frameRecords maps the eight fields from their sources
+R3-U	red (기대 일치)	1	node --test fail 1 · P2 frameRecords maps the eight fields from their sources
+P3-take	red (기대 일치)	1	node --test fail 1 · P3 budgetFrames takes the observer frames and the capture time
+P3-time	red (기대 일치)	1	node --test fail 1 · P3 budgetFrames takes the observer frames and the capture time
+P5-timer	red (기대 일치)	1	node --test fail 1 · P5 canaryAttributed needs a setTimeout and a rAF script from probe.js, each at least 100ms
+P5-raf	red (기대 일치)	1	node --test fail 1 · P5 canaryAttributed needs a setTimeout and a rAF script from probe.js, each at least 100ms
+P5-invoker	red (기대 일치)	1	node --test fail 1 · P5 canaryAttributed needs a setTimeout and a rAF script from probe.js, each at least 100ms
+R5	red (기대 일치)	1	node --test fail 1 · P5 canaryAttributed needs a setTimeout and a rAF script from probe.js, each at least 100ms
+P5-ge	red (기대 일치)	1	node --test fail 1 · P5 canaryAttributed needs a setTimeout and a rAF script from probe.js, each at least 100ms
+P5-dur	red (기대 일치)	1	node --test fail 1 · P5 canaryAttributed needs a setTimeout and a rAF script from probe.js, each at least 100ms
+P6-modes	red (기대 일치)	1	node --test fail 1 · P6 passesFrameCanary and judgeFor
+P6-attr	red (기대 일치)	1	node --test fail 1 · P6 passesFrameCanary and judgeFor
+P6-budget	red (기대 일치)	1	node --test fail 1 · P6 passesFrameCanary and judgeFor
+P6-order	red (기대 일치)	1	node --test fail 1 · P6 passesFrameCanary and judgeFor
+R6	red (기대 일치)	1	node --test fail 2 · P6 passesFrameCanary and judgeFor; P6 main exits by the judge its arguments select
+P6-required	red (기대 일치)	1	node --test fail 1 · P6 passesFrameCanary and judgeFor
+P6-main	red (기대 일치)	1	node --test fail 1 · P6 main exits by the judge its arguments select
+P6-full-canary	red (기대 일치)	1	node --test fail 1 · P6 passesFrameCanary and judgeFor
+P6-full-array	green (기대 red)	0	node --test fail 0
+EP14-judge	red (기대 일치)	1	node --test fail 1 · the long-task row names the scripts of each long animation frame
+EP14-tasks	red (기대 일치)	1	node --test fail 1 · the long-task row names the scripts of each long animation frame
+EP14-some	red (기대 일치)	1	node --test fail 1 · the long-task row names the scripts of each long animation frame
+EP14-array	red (기대 일치)	1	node --test fail 1 · the long-task row names the scripts of each long animation frame
+EP14-key	red (기대 일치)	1	node --test fail 1 · the long-task row names the scripts of each long animation frame
+V6-ep14-dur0	green (기대 red)	0	node --test fail 0
+V7-flat-first	red (기대 일치)	1	node --test fail 5 · requires every measurement in both motion modes; the long-task row names the scripts of each long animation frame; P5 canaryAttributed needs a setTimeout and a 
+V7-full-canary-rm	red (기대 일치)	1	node --test fail 1 · P6 passesFrameCanary and judgeFor
+V7-full-isarray	green (기대 red)	0	node --test fail 0
+D14-gate	green (기대 red)	0	node --test fail 0
+v4-R7-variant	green (기대 red)	0	node --test fail 0

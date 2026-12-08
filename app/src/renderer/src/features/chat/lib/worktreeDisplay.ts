@@ -10,7 +10,7 @@
 // 우회하는 합성값이다. row 가 없으면(비격리·0210 D-107 폴백 후) 실행 경로가 곧 원본이라
 // 폴백 파생이 정답을 준다(D-020).
 
-import { basenameForDisplay } from '../../../../../shared/path-basename'
+import { basenameForDisplay } from '../../../shared/path-basename'
 import type { WorktreeDisplay } from '../../../../../shared/ipc'
 
 /**

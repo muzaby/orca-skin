@@ -14,6 +14,9 @@ import {
   layerOffset,
   firstVisibleParagraph,
   readingDelta,
+  observeLongFrames,
+  budgetFrames,
+  canaryAttributed,
   type PairedBounds
 } from './observations.mjs'
 import { measureSurfaces } from './surfaces'
@@ -49,6 +52,45 @@ const active = (): HTMLElement | null => find('[data-right-panel-layer]:not([ine
 const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1
 const waitFrames = async (n: number): Promise<void> => {
   for (let i = 0; i < n; i++) await frame()
+}
+const busy = (ms: number): void => {
+  const end = performance.now() + ms
+  while (performance.now() < end) {
+    /* a forced long task */
+  }
+}
+// 0335 EP-14′: forced long tasks the long-animation-frame record must attribute (invoker · URL).
+// Runs after the budget row, so AC13's long-task observation never sees it.
+async function measureFrameCanary(): Promise<Measurement> {
+  const longFrames = observeLongFrames()
+  const startedAt = performance.now()
+  await new Promise<void>((resolve) =>
+    requestAnimationFrame(() => {
+      busy(120)
+      resolve()
+    })
+  )
+  await new Promise<void>((resolve) =>
+    setTimeout(() => {
+      busy(120)
+      resolve()
+    }, 0)
+  )
+  // 0335 EP-14″ P4′: the setTimeout frame can land a frame late under load — wait until both are
+  // attributed, at most 2000ms after the tasks.
+  const tasksDone = performance.now()
+  while (performance.now() - tasksDone < 2000) {
+    await frame()
+    if (canaryAttributed(longFrames.take())) break
+  }
+  const frames = longFrames.take()
+  longFrames.disconnect()
+  return {
+    name: 'frame-canary',
+    startedAt,
+    longAnimationFrame: frames,
+    ok: canaryAttributed(frames)
+  }
 }
 function setKind(agentKind: 'code' | 'work'): void {
   useChatStore.setState((state) => {
@@ -337,6 +379,8 @@ Object.assign(window, {
       longTasks.push(...list.getEntries())
     })
     observer.observe({ type: 'longtask', buffered: false })
+    // 0335 EP-14′: long animation frames name the scripts (invoker · URL) behind a long task.
+    const longFrames = observeLongFrames()
     const widthCheck = async (
       name: string,
       action: () => void,
@@ -347,7 +391,43 @@ Object.assign(window, {
       const panel = frameNode()
       const pane = find('[data-chat-pane-content]')
       const host = find('[data-side-pane-host]')
-      const m = await observeFrames(action, () => pairedBounds(pane, panel, host), reverse)
+      const attach: {
+        width: number
+        layers: number
+        loading: number
+        centerDelta: number | null
+      }[] = []
+      const m = await observeFrames(
+        action,
+        () => {
+          const bounds = pairedBounds(pane, panel, host)
+          if (name === 'pairedWidth-open' || name === 'pairedWidth-close') {
+            const loadingNodes = panel.querySelectorAll('[data-pane-loading]')
+            let centerDelta: number | null = null
+            if (loadingNodes.length === 1) {
+              const loadingRect = loadingNodes[0].getBoundingClientRect()
+              const area = loadingNodes[0].parentElement?.getBoundingClientRect()
+              if (area) {
+                const dx = Math.abs(
+                  loadingRect.left + loadingRect.width / 2 - (area.left + area.width / 2)
+                )
+                const dy = Math.abs(
+                  loadingRect.top + loadingRect.height / 2 - (area.top + area.height / 2)
+                )
+                centerDelta = Math.max(dx, dy)
+              }
+            }
+            attach.push({
+              width: bounds.width,
+              layers: panel.querySelectorAll('[data-right-panel-layer]').length,
+              loading: loadingNodes.length,
+              centerDelta
+            })
+          }
+          return bounds
+        },
+        reverse
+      )
       const first = m.samples[0].width
       const last = m.samples.at(-1)!.width
       const seam = Math.max(...m.samples.map((row) => Math.abs(row.seam)))
@@ -372,6 +452,32 @@ Object.assign(window, {
         hostError,
         seam
       })
+      if (name === 'pairedWidth-open') {
+        const mid = attach.filter(
+          ({ width }) => Math.min(first, target) + 1 < width && width < Math.max(first, target) - 1
+        )
+        const end = attach.at(-1)
+        const ok = reduced
+          ? attach.every((s) => s.loading === 0) && (end?.layers ?? 0) >= 1
+          : mid.length > 0 &&
+            mid.every(
+              (s) =>
+                s.layers === 0 && s.loading === 1 && s.centerDelta !== null && s.centerDelta <= 1
+            ) &&
+            (end?.layers ?? 0) >= 1 &&
+            end?.loading === 0
+        records.push({ name: 'open-content-after-motion', ok, mid: mid.length, end })
+      }
+      if (name === 'pairedWidth-close') {
+        const mid = attach.filter(
+          ({ width }) => Math.min(first, target) + 1 < width && width < Math.max(first, target) - 1
+        )
+        const end = attach.at(-1)
+        const ok = reduced
+          ? end?.layers === 0
+          : mid.length > 0 && mid.every((s) => s.layers >= 1) && end?.layers === 0
+        records.push({ name: 'close-content-after-motion', ok, mid: mid.length, end })
+      }
     }
     const bottom = scroller()
     bottom.scrollTop = bottom.scrollHeight
@@ -453,6 +559,8 @@ Object.assign(window, {
     longTasks.push(...observer.takeRecords())
     records.push({
       name: 'long-task-observation',
+      ...budgetFrames(longFrames, () => performance.now()),
+      starts: longTasks.map((e) => e.startTime),
       ok: longTasks.length === 0,
       durations: longTasks.map((e) => e.duration),
       operations: longTasks.map(
@@ -469,6 +577,7 @@ Object.assign(window, {
       )
     })
     observer.disconnect()
+    longFrames.disconnect()
     for (const [group, measure] of [
       ['artifacts', measureArtifacts],
       ['surfaces', measureSurfaces]
@@ -479,6 +588,7 @@ Object.assign(window, {
         records.push({ name: group, ok: false, error: String(error) })
       }
     }
+    records.push(await measureFrameCanary())
     return records
   }
 })

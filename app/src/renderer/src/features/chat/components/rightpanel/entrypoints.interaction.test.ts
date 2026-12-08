@@ -2,16 +2,19 @@ import { createElement, type ComponentProps } from 'react'
 import type { StateCreator } from 'zustand/vanilla'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { installFakeDom, type FakeDom } from '../../../../shared/ui/renderHarness.testfixture'
+import { OpenCodeToolCard } from '../../harnesses/opencode/transcript/ToolCard'
 import { AgentTaskBody } from '../../harnesses/claude/transcript/tool-bodies/AgentTaskBody'
 import { AgentTaskRow } from '../../harnesses/common/transcript/AgentTaskRow'
 import { SubagentNoticeRow } from '../../harnesses/common/transcript/SubagentNoticeRow'
 import { RightPanelTile } from '../../harnesses/common/rightpanel/RightPanelTile'
 import { harnessRightPanel } from '../../harnesses/registries/rightpanel'
 import { TaskPanelContent } from '../../harnesses/common/rightpanel/TaskPanelContent'
+import { PanelNavigationContext } from '../../harnesses/common/rightpanel/panelNavigation'
 import { TaskProgressList } from '../../harnesses/common/rightpanel/TaskProgressList'
 import { agentUiPolicy } from '../../lib/agentPresentation'
 import type { TaskBoardItem } from '../../lib/taskBoard'
 import { chatActions, useChatStore } from '../../store/chatStore'
+import { settingsApi } from '../../../../shared/api/ipc'
 import { panelActions, useRightPanelStore } from '../../store/rightPanelStore'
 import { RightPanelFrame } from './RightPanelFrame'
 import { GitRow } from '../composer/GitRow'
@@ -52,13 +55,19 @@ vi.mock('../../../../shared/theme/TweakProvider', () => ({
   })
 }))
 vi.mock('../../../../shared/hooks/useReducedMotion', () => ({ useReducedMotion: () => true }))
+// 프레임이 그린 화면을 `하네스:층` 으로 기록한다 — 하네스와 맞지 않는 스택을 그린 렌더를 잡는다.
+const screens = vi.hoisted((): string[] => [])
 vi.mock('../../harnesses/registries/rightpanel', async (original) => {
   const actual = await original<typeof import('../../harnesses/registries/rightpanel')>()
+  const { layerKey } = await import('../../lib/rightPanelStack')
   return {
     ...actual,
     harnessRightPanel: (...args: Parameters<typeof actual.harnessRightPanel>) => ({
       ...actual.harnessRightPanel(...args),
-      screen: () => null
+      screen: ({ layer }: { layer: Parameters<typeof layerKey>[0] }) => {
+        screens.push(`${args[0]}:${layerKey(layer)}`)
+        return null
+      }
     })
   }
 })
@@ -97,6 +106,7 @@ function seed(change: Partial<ChatState> = {}): void {
 }
 beforeEach(() => {
   vi.useFakeTimers()
+  screens.length = 0
   settings.setTweak.mockClear()
   dom = installFakeDom({ innerWidth: 1280, innerHeight: 800 })
   seed()
@@ -140,12 +150,22 @@ it('toggles the diff stack from the active Git row', () => {
   expect(stack()).toEqual([])
 })
 
-it.each(['agent body', 'agent row', 'completion notice'] as const)(
-  'opens the exact Claude subagent from the %s',
+it.each(['agent body', 'agent row', 'completion notice', 'OpenCode tool card'] as const)(
+  'AC15 pushes a detail over plan from the %s',
   (source) => {
     const call = { toolUseId: 'inspect-1', name: 'Agent', input: { description: 'inspect' } }
     const transcriptPolicy = agentUiPolicy('code').transcript
-    if (source === 'agent body')
+    if (source === 'OpenCode tool card') {
+      seed({ backend: 'opencode' })
+      panelActions.switchSession(
+        { key: original.activeKey, kind: 'code', backend: 'opencode' },
+        false
+      )
+    }
+    panelActions.navigate({ kind: 'tile', id: 'plan' })
+    if (source === 'OpenCode tool card')
+      dom.render(createElement(OpenCodeToolCard, { call: { ...call, name: 'Task' } }))
+    else if (source === 'agent body')
       dom.render(createElement(AgentTaskBody, { call, transcriptPolicy }))
     else if (source === 'agent row')
       dom.render(createElement(AgentTaskRow, { call, transcriptPolicy }))
@@ -158,11 +178,42 @@ it.each(['agent body', 'agent row', 'completion notice'] as const)(
         })
       )
     const trigger =
-      source === 'agent body' ? dom.query('[type="button"]') : dom.query('[role="button"]')
+      source === 'OpenCode tool card'
+        ? dom.query('[data-slot="collapsible-trigger"]')
+        : source === 'agent body'
+          ? dom.query('[type="button"]')
+          : dom.query('[role="button"]')
     expect(trigger).not.toBeNull()
     dom.click(trigger!)
-    expect(session().selectedSubagentTaskId).toBe(call.toolUseId)
-    expect(stack()).toMatchObject([{ kind: 'tile', id: 'subagent' }])
+    expect(stack()).toMatchObject([
+      { kind: 'tile', id: 'plan' },
+      { kind: 'detail', selection: { id: 'subagent', selectedId: call.toolUseId }, origin: trigger }
+    ])
+  }
+)
+
+it.each(['agent row', 'completion notice'] as const)(
+  'AC15 keeps the keyboard origin of the %s on the detail layer',
+  (source) => {
+    const transcriptPolicy = agentUiPolicy('code').transcript
+    const call = { toolUseId: 'inspect-1', name: 'Agent', input: { description: 'inspect' } }
+    panelActions.navigate({ kind: 'tile', id: 'plan' })
+    dom.render(
+      source === 'agent row'
+        ? createElement(AgentTaskRow, { call, transcriptPolicy })
+        : createElement(SubagentNoticeRow, {
+            toolRunId: call.toolUseId,
+            status: 'completed',
+            transcriptPolicy
+          })
+    )
+    const trigger = dom.query('[role="button"]')!
+    dom.act(() => trigger.focus())
+    dom.key('Enter')
+    expect(stack()).toMatchObject([
+      { kind: 'tile', id: 'plan' },
+      { kind: 'detail', selection: { id: 'subagent', selectedId: call.toolUseId }, origin: trigger }
+    ])
   }
 )
 
@@ -192,6 +243,27 @@ it('returns to the overview from the standalone task detail back button', () => 
   dom.click(trigger)
   expect(session().selectedTaskKey).toBeNull()
   expect(stack()).toMatchObject([{ kind: 'tile', id: 'plan' }])
+})
+
+// EP-11 A `TaskPanelContent.tsx:104` — 프레임 안(nav 있음)에서는 자체 뒤로가 없다(뒤로는 프레임 하나).
+it('AC15 renders no own back button for a task detail inside the panel frame', () => {
+  chatActions.selectTask(item.key)
+  const nav = {
+    layer: { kind: 'taskDetail' as const, id: 'plan' as const, task: item.key },
+    active: true,
+    canGoBack: true,
+    back: () => {},
+    close: () => {}
+  }
+  dom.render(
+    createElement(
+      PanelNavigationContext.Provider,
+      { value: nav },
+      createElement(TaskPanelContent, { ...overview, items: [item] })
+    )
+  )
+  expect(dom.body.textContent).toContain('Read the change')
+  expect(dom.query('[data-behavior="action:back-to-plan-overview"]')).toBeNull()
 })
 
 it('closes the diff tile from its own close button', () => {
@@ -242,4 +314,84 @@ it('persists the final frame width from the pointer release in the active mode',
     })
   }
   expect(settings.setTweak).toHaveBeenCalledWith('rightPanelWidths', { code: 600, work: 360 })
+})
+
+// 0332 AC3″ · EP-4‴ ⑦′ ①~④ — 같은 활성 키의 초안에서 하네스만 바뀌어도 프레임이 스택을 다시 세운다.
+it('AC3″ E9 a same-key harness change rebuilds the open frame', () => {
+  vi.spyOn(settingsApi, 'set').mockResolvedValue({} as Awaited<ReturnType<typeof settingsApi.set>>)
+  seed({ sessionId: null, backend: 'claude', agentKind: 'code' })
+  dom.render(createElement(RightPanelFrame))
+  panelActions.tile('plan')
+  panelActions.navigate({ kind: 'detail', selection: { id: 'subagent', selectedId: 'child' } })
+  dom.act(() => {})
+  expect(stack().map((layer) => layer.kind)).toEqual(['tile', 'detail'])
+  expect(screens).toContain('claude:detail:subagent')
+  screens.length = 0
+  dom.act(() => {
+    chatActions.setModel(null, null, null, 'opencode', { explicitHarness: true })
+  })
+  // 교체 전 렌더도 Claude 스택을 OpenCode 화면으로 그리지 않는다(⑦′ ④ `current`).
+  expect(screens).not.toContain('opencode:detail:subagent')
+  expect(screens.at(-1)).toBe('opencode:plan')
+  expect(session().backend).toBe('opencode')
+  expect(useRightPanelStore.getState().session).toMatchObject({ backend: 'opencode' })
+  expect(stack()).toMatchObject([{ kind: 'tile', id: 'plan' }])
+  expect(dom.query('[data-right-panel-frame]')!.props['aria-hidden']).toBe(false)
+})
+
+// 0332 AC3″ E11 · VP-03″ — 같은 키에서 종류만 바뀌어도 프레임이 세션 교체를 다시 부른다.
+it('AC3″ E11 a same-key kind change rebuilds the open frame', () => {
+  vi.spyOn(settingsApi, 'set').mockResolvedValue({} as Awaited<ReturnType<typeof settingsApi.set>>)
+  seed({ sessionId: null, backend: 'claude', agentKind: 'work' })
+  dom.render(createElement(RightPanelFrame))
+  panelActions.tile('task')
+  panelActions.navigate({ kind: 'taskDetail', id: 'task', task: 'id' })
+  dom.act(() => {})
+  expect(stack().map((layer) => layer.kind)).toEqual(['tile', 'taskDetail'])
+  const detail = screens.at(-1)!
+  expect(detail).toBe('claude:task:id')
+  screens.length = 0
+  dom.act(() => {
+    chatActions.setAgentKind('code')
+  })
+  // 교체 전 렌더도 Work 스택을 Code 화면으로 그리지 않는다(⑦′ ④ `current`의 종류 항).
+  expect(screens).not.toContain(detail)
+  expect(screens.at(-1)).toBe('claude:plan')
+  expect(session().agentKind).toBe('code')
+  expect(useRightPanelStore.getState().session).toMatchObject({ kind: 'code', backend: 'claude' })
+  expect(stack()).toMatchObject([{ kind: 'tile', id: 'plan' }])
+  expect(useRightPanelStore.getState().memory).toMatchObject({ work: 'task' })
+})
+
+// 0332 AC34 · EP-28 ④⑤ — 프레임이 닫기 초점 쌍을 실제 초점으로 옮긴다.
+it('AC34 closing returns focus to the root origin', () => {
+  const tree = (withA: boolean): ReturnType<typeof createElement> =>
+    createElement(
+      'div',
+      null,
+      withA ? createElement('button', { key: 'a', 'data-origin': 'a' }, 'A') : null,
+      createElement('button', { key: 'b', 'data-origin': 'b' }, 'B'),
+      createElement(RightPanelFrame, { key: 'frame' })
+    )
+  dom.render(tree(true))
+  const a = dom.query('[data-origin="a"]')!
+  const b = dom.query('[data-origin="b"]')!
+  const open = (): void =>
+    dom.act(() => {
+      panelActions.switchSession(
+        { key: original.activeKey, kind: 'code', backend: 'claude' },
+        false
+      )
+      panelActions.tile('plan', false, a as unknown as HTMLElement)
+      panelActions.tile('diff', false, b as unknown as HTMLElement)
+    })
+  open()
+  dom.act(() => panelActions.close())
+  expect(dom.activeElement).toBe(a)
+  open()
+  // 뿌리 층 원점이 떨어져 나가면 맨 위 층 원점으로 간다.
+  dom.render(tree(false))
+  expect(a.isConnected).toBe(false)
+  dom.act(() => panelActions.close())
+  expect(dom.activeElement).toBe(b)
 })

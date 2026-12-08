@@ -9,6 +9,9 @@ it('includes the exact head boundary and an unscrollable viewport', () => {
     false
   ])
   expect(headInView(0, 200, 300, 32)).toBe(true)
+  expect(headInView(50, 200, 300, 32)).toBe(true)
+  expect(headInView(50, 300, 300, 32)).toBe(true)
+  expect(headInView(50, 301, 300, 32)).toBe(false)
 })
 
 it('opens on additional upward input while loading and holds until settlement', () => {

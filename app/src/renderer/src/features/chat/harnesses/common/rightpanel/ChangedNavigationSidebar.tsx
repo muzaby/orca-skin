@@ -61,7 +61,7 @@ export function ChangedNavigationSidebar({
       data-diff-sidebar
       className="flex w-[240px] min-w-0 max-w-[50%] shrink-0 animate-depth-in flex-col border-r border-border font-sans text-footnote font-normal"
     >
-      <div data-diff-file-tree className="min-h-0 flex-1 overflow-y-auto p-[8px]">
+      <div data-diff-file-tree className="min-h-0 flex-1 overflow-y-auto scroll-surface p-[8px]">
         {rows.map(({ node, depth }) => (
           <TreeRow
             key={`${node.kind}:${node.path}`}
@@ -75,7 +75,7 @@ export function ChangedNavigationSidebar({
       </div>
       <div
         data-diff-commit-list
-        className="flex max-h-[40%] shrink-0 flex-col gap-[2px] overflow-y-auto border-t border-border p-[8px]"
+        className="flex max-h-[40%] shrink-0 flex-col gap-[2px] overflow-y-auto scroll-surface border-t border-border p-[8px]"
       >
         {/* 0211 ΔV5 D-107 — `미커밋 변경` 행은 참조 배치에 없어 사라졌고, ΔV6 D-111 이후
             미커밋 파일 자체가 어느 목록에도 오지 않는다. `모든 변경사항` = 커밋된 것 전부. */}

@@ -6,67 +6,67 @@ const eslint = new ESLint({ cache: false })
 const cases = [
   [
     'external relative runner',
-    'src/main/features/worktrees/service.ts',
+    'src/agent/features/worktrees/service.ts',
     "import { runGit } from '../../infra/git/runner'; void runGit",
     'import/no-restricted-paths'
   ],
   [
     'internal relative runner',
-    'src/main/infra/git/repository.ts',
+    'src/agent/infra/git/repository.ts',
     "import { runGit } from './runner'; void runGit",
     'import/no-restricted-paths'
   ],
   [
     'runner re-export',
-    'src/main/infra/git/repository.ts',
+    'src/agent/infra/git/repository.ts',
     "export { runGit } from './runner'",
     'import/no-restricted-paths'
   ],
   [
     'dynamic runner',
-    'src/main/infra/git/repository.ts',
+    'src/agent/infra/git/repository.ts',
     "void import('./runner')",
     'import/no-restricted-paths'
   ],
   [
     'plugin relative runner',
-    'src/main/features/plugins/confluence/tools.ts',
-    "import { runGit } from '../../../infra/git/runner'; void runGit",
+    'src/data/features/plugins/confluence/tools.ts',
+    "import { runGit } from '../../../../agent/infra/git/runner'; void runGit",
     'import/no-restricted-paths'
   ],
   [
     'plugin dynamic runner',
-    'src/main/features/plugins/confluence/tools.ts',
-    "void import('../../../infra/git/runner')",
+    'src/data/features/plugins/confluence/tools.ts',
+    "void import('../../../../agent/infra/git/runner')",
     'import/no-restricted-paths'
   ],
   [
     'child_process',
-    'src/main/features/worktrees/service.ts',
+    'src/agent/features/worktrees/service.ts',
     "import { execFile } from 'child_process'; void execFile",
     'no-restricted-imports'
   ],
   [
     'node:child_process',
-    'src/main/features/worktrees/service.ts',
+    'src/agent/features/worktrees/service.ts',
     "import { execFile } from 'node:child_process'; void execFile",
     'no-restricted-imports'
   ],
   [
     'arbitrary adapter child_process',
-    'src/main/adapters/opencode/v1/adapter.ts',
+    'src/agent/adapters/opencode/v1/adapter.ts',
     "import { spawn } from 'node:child_process'; void spawn",
     'no-restricted-imports'
   ],
   [
     'dynamic child_process',
-    'src/main/features/worktrees/service.ts',
+    'src/agent/features/worktrees/service.ts',
     "void import('node:child_process')",
     'no-restricted-syntax'
   ],
   [
     'dynamic bare child_process',
-    'src/main/features/worktrees/service.ts',
+    'src/agent/features/worktrees/service.ts',
     "void import('child_process')",
     'no-restricted-syntax'
   ]
@@ -83,8 +83,8 @@ for (const [name, filePath, source, ruleId] of cases) {
 
 test('Git gateway and runner are the permitted execution boundary', async () => {
   for (const [filePath, source] of [
-    ['src/main/infra/git/gateway.ts', "import { runGit } from './runner'; void runGit"],
-    ['src/main/infra/git/runner.ts', "import { execFile } from 'node:child_process'; void execFile"]
+    ['src/agent/infra/git/gateway.ts', "import { runGit } from './runner'; void runGit"],
+    ['src/agent/infra/git/runner.ts', "import { execFile } from 'node:child_process'; void execFile"]
   ]) {
     const [result] = await eslint.lintText(source, { filePath })
     assert.deepEqual(
@@ -105,7 +105,7 @@ test('Plugin implementations may directly execute host programs', async () => {
       `void import('${moduleName}')`
     ]) {
       const [result] = await eslint.lintText(source, {
-        filePath: 'src/main/features/plugins/confluence/tools.ts'
+        filePath: 'src/data/features/plugins/confluence/tools.ts'
       })
       assert.deepEqual(
         result.messages.filter((message) =>
@@ -121,7 +121,7 @@ test('Plugin implementations may directly execute host programs', async () => {
 
 test('Only the OpenCode server owner may spawn its managed process', async () => {
   const [result] = await eslint.lintText("import { spawn } from 'node:child_process'; void spawn", {
-    filePath: 'src/main/adapters/opencode/v1/server.ts'
+    filePath: 'src/agent/adapters/opencode/v1/server.ts'
   })
   assert.deepEqual(
     result.messages.filter((message) =>

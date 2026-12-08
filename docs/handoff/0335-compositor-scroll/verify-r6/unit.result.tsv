@@ -1,0 +1,127 @@
+id	결과	exit	요약
+D14-prefix	red (기대 일치)	1	node --test fail 1 · R7 scroll boxes need an opaque background in the same class string
+D14-slice	red (기대 일치)	1	node --test fail 1 · R7 scroll boxes need an opaque background in the same class string
+D14-capture	red (기대 일치)	1	node --test fail 1 · R7 scroll boxes need an opaque background in the same class string
+D14-anchor	red (기대 일치)	1	node --test fail 1 · R7 scroll boxes need an opaque background in the same class string
+D14-split-q	red (기대 일치)	1	node --test fail 0
+D14-split-dq	red (기대 일치)	1	node --test fail 3 · R7 scroll boxes need an opaque background in the same class string; R9 scrollbar-gutter is red in classes, styles and CSS; R10 overflow scroll is red in classes
+D14-split-bt	red (기대 일치)	1	node --test fail 1 · R7 scroll boxes need an opaque background in the same class string
+D14-split-br	red (기대 일치)	1	node --test fail 1 · R7 scroll boxes need an opaque background in the same class string
+D14-some	red (기대 일치)	1	node --test fail 1 · R7 scroll boxes need an opaque background in the same class string
+D14-nomatch	SKIP	-	old 원문 없음
+D14-tint	red (기대 일치)	1	node --test fail 0
+D14-tokanchor	red (기대 일치)	1	node --test fail 1 · R7 scroll boxes need an opaque background in the same class string
+D14-call	red (기대 일치)	1	node --test fail 1 · R7 scroll boxes need an opaque background in the same class string
+D14-gate	green (기대 red)	0	node --test fail 0
+v4-R2-tok0	red (기대 일치)	1	node --test fail 1 · R2 layer-forcing tokens in strings and CSS are red
+v4-R2-tok1	red (기대 일치)	1	node --test fail 1 · R2 layer-forcing tokens in strings and CSS are red
+v4-R2-tok2	red (기대 일치)	1	node --test fail 1 · R2 layer-forcing tokens in strings and CSS are red
+v4-R2-tok3	red (기대 일치)	1	node --test fail 1 · R2 layer-forcing tokens in strings and CSS are red
+v4-R2-tok4	red (기대 일치)	1	node --test fail 1 · R2 layer-forcing tokens in strings and CSS are red
+v4-R2-tok5	red (기대 일치)	1	node --test fail 1 · R2 layer-forcing tokens in strings and CSS are red
+v4-R2-tok6	red (기대 일치)	1	node --test fail 1 · R2 layer-forcing tokens in strings and CSS are red
+v4-R2-tok7	red (기대 일치)	1	node --test fail 1 · R2 layer-forcing tokens in strings and CSS are red
+v4-R3-set	red (기대 일치)	1	node --test fail 1 · R3 keyframes may animate only compositor properties
+v4-R3-push	red (기대 일치)	1	node --test fail 1 · R3 keyframes may animate only compositor properties
+v4-R8-css	red (기대 일치)	1	node --test fail 1 · R8 the document root may not set overflow
+v4-R8-visible	green (기대 red)	0	node --test fail 0
+v4-R10-css	red (기대 일치)	1	node --test fail 1 · R10 overflow scroll is red in classes and CSS
+v4-R9-css	red (기대 일치)	1	node --test fail 1 · R9 scrollbar-gutter is red in classes, styles and CSS
+v4-R5-css	red (기대 일치)	1	node --test fail 1 · R5 fixed backgrounds are red
+v4-R2-css	red (기대 일치)	1	node --test fail 1 · R2 layer-forcing tokens in strings and CSS are red
+v4-R2-cssComment	red (기대 일치)	1	node --test fail 1 · R2 layer-forcing tokens in strings and CSS are red
+v4-R1-ident	red (기대 일치)	1	node --test fail 1 · R1 passive wheel/touch listeners pass; non-passive, variable options and JSX props are red
+v4-R1-true	red (기대 일치)	1	node --test fail 1 · R1 passive wheel/touch listeners pass; non-passive, variable options and JSX props are red
+v4-R1-name	red (기대 일치)	1	node --test fail 1 · R1 passive wheel/touch listeners pass; non-passive, variable options and JSX props are red
+v4-R1-nonlit	red (기대 일치)	1	node --test fail 1 · R1 passive wheel/touch listeners pass; non-passive, variable options and JSX props are red
+v4-R1-ev0	red (기대 일치)	1	node --test fail 1 · R1 passive wheel/touch listeners pass; non-passive, variable options and JSX props are red
+v4-R1-ev1	red (기대 일치)	1	node --test fail 1 · R1 passive wheel/touch listeners pass; non-passive, variable options and JSX props are red
+v4-R1-ev2	red (기대 일치)	1	node --test fail 1 · R1 passive wheel/touch listeners pass; non-passive, variable options and JSX props are red
+v4-R1-ev3	red (기대 일치)	1	node --test fail 1 · R1 passive wheel/touch listeners pass; non-passive, variable options and JSX props are red
+v4-R1-jsx	red (기대 일치)	1	node --test fail 1 · R1 passive wheel/touch listeners pass; non-passive, variable options and JSX props are red
+v4-R1-jsxTouch	red (기대 일치)	1	node --test fail 1 · R1 passive wheel/touch listeners pass; non-passive, variable options and JSX props are red
+v4-R9-key	red (기대 일치)	1	node --test fail 1 · R9 scrollbar-gutter is red in classes, styles and CSS
+v4-R4-mode	red (기대 일치)	1	node --test fail 1 · R4 directDomUpdates needs the position mode
+v4-R4-false	green (기대 red)	0	node --test fail 0
+v4-R2-src	red (기대 일치)	1	node --test fail 1 · R2 layer-forcing tokens in strings and CSS are red
+v4-R10-src	red (기대 일치)	1	node --test fail 1 · R10 overflow scroll is red in classes and CSS
+v4-R9-src	red (기대 일치)	1	node --test fail 1 · R9 scrollbar-gutter is red in classes, styles and CSS
+v4-R7-src	SKIP	-	old 원문 없음
+v4-R7-translucent	green (기대 red)	0	node --test fail 0
+v4-R7-prefix	SKIP	-	old 원문 없음
+v4-R7-variant	green (기대 red)	0	node --test fail 0
+v4-R6-unknown	red (기대 일치)	1	node --test fail 1 · R6 an unknown file type inside the renderer is red
+v4-R6-html	red (기대 일치)	1	node --test fail 0
+v4-ALW-count	red (기대 일치)	1	node --test fail 1 · ALLOWED entries must match their count exactly
+v4-ALW-unused	red (기대 일치)	1	node --test fail 1 · ALLOWED entries must match their count exactly
+v4-COL-share	red (기대 일치)	1	node --test fail 1 · AC16′ boundaries are the decided values: 0.1% of the box and 8 levels (verify 4 D-16)
+v4-COL-levels	red (기대 일치)	1	node --test fail 1 · AC16′ boundaries are the decided values: 0.1% of the box and 8 levels (verify 4 D-16)
+v4-COL-max	red (기대 일치)	1	node --test fail 2 · any pixel beyond the level limit fails; AC16′ boundaries are the decided values: 0.1% of the box and 8 levels (verify 4 D-16)
+v4-COL-empty	red (기대 일치)	1	node --test fail 1 · no boxes at all is not a pass
+D21-failopen	red (기대 일치)	1	node --test fail 1 · R7 scroll boxes need an opaque background in the same class string
+D27-short	red (기대 일치)	1	node --test fail 1 · AC18′ floor: the floor passes, one box short fails, in either theme
+D27-theme	red (기대 일치)	1	node --test fail 1 · AC18′ floor: the floor passes, one box short fails, in either theme
+D27-pass	red (기대 일치)	1	node --test fail 1 · AC18′ floor: the floor passes, one box short fails, in either theme
+D27-dup	red (기대 일치)	1	node --test fail 1 · AC18′ floor table: the decided values, one entry per measured surface, no duplicates
+EP14-judge	SKIP	-	old 원문 없음
+EP14-tasks	SKIP	-	old 원문 없음
+EP14-some	red (기대 일치)	1	node --test fail 1 · the long-task row names the scripts of each long animation frame
+EP14-array	red (기대 일치)	1	node --test fail 1 · the long-task row names the scripts of each long animation frame
+EP14-key	red (기대 일치)	1	node --test fail 1 · the long-task row names the scripts of each long animation frame
+DV4-pull-a	red (기대 일치)	1	vitest 1 failed | 41 passed (42)
+DV4-pull-b	red (기대 일치)	1	vitest 5 failed | 37 passed (42)
+DV4-batch-a	red (기대 일치)	1	vitest 3 failed | 39 passed (42)
+DV4-batch-b	red (기대 일치)	1	vitest 1 failed | 41 passed (42)
+DV2-count	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+DV2-tabs	red (기대 일치)	1	vitest 3 failed | 46 passed (49)
+DV2-title	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+DV2-body	red (기대 일치)	1	vitest 3 failed | 46 passed (49)
+DV2-tabfilter	red (기대 일치)	1	vitest 4 failed | 45 passed (49)
+DV2-snippet	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+DV2-mark	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+DV2-cwd	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+DV2-date	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+DV2-datehide	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+DV2-empty-search	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+DV2-empty-pinned	red (기대 일치)	1	vitest 2 failed | 47 passed (49)
+DV2-empty-icon	green (기대 red)	0	vitest 49 passed (49)
+DV2-loading	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+DV2-virt	red (기대 일치)	1	vitest 2 failed | 47 passed (49)
+DV2-focus	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+DV2-unpinmark	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+DV2-pinmark	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+DV2-position	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+DV2-divide	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+DV2-debounce	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+DV2-late	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+DV2-stale	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+DV2-channel	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+DV2-first	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+VP39-recent	red (기대 일치)	1	vitest 2 failed | 47 passed (49)
+VP39-refetch	red (기대 일치)	1	vitest 1 failed | 48 passed (49)
+H-prevented	red (기대 일치)	1	node --test fail 1 · prevented: one cancelled wheel fails
+H-join	red (기대 일치)	1	node --test fail 1 · join frame: ≤1px passes, more fails
+H-step	red (기대 일치)	1	node --test fail 1 · frame-to-frame movement: one step + 1px passes, more fails
+H-total	red (기대 일치)	1	node --test fail 1 · total movement: wheel input ± (step + 1px) passes, more fails
+H-prior	red (기대 일치)	1	node --test fail 2 · expired: the pre-wheel position is the last frame sample, not the event scrollTop; reverse: needs a downward second wheel and the same pre-wheel sample rule
+H-prior-rm	red (기대 일치)	1	node --test fail 2 · expired: the pre-wheel position is the last frame sample, not the event scrollTop; reverse: needs a downward second wheel and the same pre-wheel sample rule
+H-follow	red (기대 일치)	1	node --test fail 5 · a followup record that scrolls with the joined page passes; join frame: ≤1px passes, more fails; frame-to-frame movement: one step + 1px passes, more fails
+H-expired-gap	red (기대 일치)	1	node --test fail 1 · expired: the pre-wheel position is the last frame sample, not the event scrollTop
+H-reverse-dir	red (기대 일치)	1	node --test fail 1 · reverse: needs a downward second wheel and the same pre-wheel sample rule
+EP2-osC	red (기대 일치)	1	vitest 1 failed | 18 passed (19)
+EP2-osO	red (기대 일치)	1	vitest 1 failed | 18 passed (19)
+EP4-1	red (기대 일치)	1	vitest 1 failed | 18 passed (19)
+EP4-2	red (기대 일치)	1	vitest 1 failed | 18 passed (19)
+EP4-3	red (기대 일치)	1	vitest 1 failed | 18 passed (19)
+EP4-4	red (기대 일치)	1	vitest 1 failed | 18 passed (19)
+EP4-5	red (기대 일치)	1	vitest 1 failed | 18 passed (19)
+EP4-copyCls	red (기대 일치)	1	vitest 1 failed | 18 passed (19)
+EP4-aria	red (기대 일치)	1	vitest 1 failed | 18 passed (19)
+EP4-6	red (기대 일치)	1	vitest 1 failed | 18 passed (19)
+EP14-judge	red (기대 일치)	1	node --test fail 1 · the long-task row names the scripts of each long animation frame
+EP14-tasks	red (기대 일치)	1	node --test fail 1 · the long-task row names the scripts of each long animation frame
+V6-floor-surf	red (기대 일치)	1	node --test fail 1 · AC18′ floor: the floor passes, one box short fails, in either theme
+V6-floor-theme	red (기대 일치)	1	node --test fail 1 · AC18′ floor: the floor passes, one box short fails, in either theme
+V6-shim-inactive	red (기대 일치)	1	vitest 1 failed | 1 passed (2)
+V6-ep14-dur0	green (기대 red)	0	node --test fail 0
+V6-R7-swap	red (기대 일치)	1	node --test fail 3 · R7 scroll boxes need an opaque background in the same class string; R9 scrollbar-gutter is red in classes, styles and CSS; R10 overflow scroll is red in classes

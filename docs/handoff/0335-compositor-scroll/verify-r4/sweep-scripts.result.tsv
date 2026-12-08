@@ -1,0 +1,75 @@
+id	결과	exit	요약
+R2-tok0	red (기대 일치)	1	node --test fail 1 · R2 layer-forcing tokens in strings and CSS are red
+R2-tok1	green (기대 red)	0	node --test fail 0
+R2-tok2	red (기대 일치)	1	node --test fail 1 · R2 layer-forcing tokens in strings and CSS are red
+R2-tok3	red (기대 일치)	1	node --test fail 1 · R2 layer-forcing tokens in strings and CSS are red
+R2-tok4	green (기대 red)	0	node --test fail 0
+R2-tok5	green (기대 red)	0	node --test fail 0
+R2-tok6	green (기대 red)	0	node --test fail 0
+R2-tok7	green (기대 red)	0	node --test fail 0
+R3-set	red (기대 일치)	1	node --test fail 1 · R3 keyframes may animate only compositor properties
+R3-push	red (기대 일치)	1	node --test fail 1 · R3 keyframes may animate only compositor properties
+R8-css	red (기대 일치)	1	node --test fail 1 · R8 the document root may not set overflow
+R8-visible	green (기대 red)	0	node --test fail 0
+R10-css	red (기대 일치)	1	node --test fail 1 · R10 overflow scroll is red in classes and CSS
+R9-css	red (기대 일치)	1	node --test fail 1 · R9 scrollbar-gutter is red in classes, styles and CSS
+R5-css	red (기대 일치)	1	node --test fail 1 · R5 fixed backgrounds are red
+R2-css	red (기대 일치)	1	node --test fail 1 · R2 layer-forcing tokens in strings and CSS are red
+R2-cssComment	red (기대 일치)	1	node --test fail 1 · R2 layer-forcing tokens in strings and CSS are red
+R1-ident	red (기대 일치)	1	node --test fail 1 · R1 passive wheel/touch listeners pass; non-passive, variable options and JSX props are red
+R1-true	red (기대 일치)	1	node --test fail 1 · R1 passive wheel/touch listeners pass; non-passive, variable options and JSX props are red
+R1-name	green (기대 red)	0	node --test fail 0
+R1-nonlit	red (기대 일치)	1	node --test fail 1 · R1 passive wheel/touch listeners pass; non-passive, variable options and JSX props are red
+R1-ev0	red (기대 일치)	1	node --test fail 1 · R1 passive wheel/touch listeners pass; non-passive, variable options and JSX props are red
+R1-ev1	green (기대 red)	0	node --test fail 0
+R1-ev2	green (기대 red)	0	node --test fail 0
+R1-ev3	red (기대 일치)	1	node --test fail 1 · R1 passive wheel/touch listeners pass; non-passive, variable options and JSX props are red
+R1-jsx	red (기대 일치)	1	node --test fail 1 · R1 passive wheel/touch listeners pass; non-passive, variable options and JSX props are red
+R1-jsxTouch	green (기대 red)	0	node --test fail 0
+R9-key	red (기대 일치)	1	node --test fail 1 · R9 scrollbar-gutter is red in classes, styles and CSS
+R4-mode	red (기대 일치)	1	node --test fail 1 · R4 directDomUpdates needs the position mode
+R4-false	green (기대 red)	0	node --test fail 0
+R2-src	red (기대 일치)	1	node --test fail 1 · R2 layer-forcing tokens in strings and CSS are red
+R10-src	red (기대 일치)	1	node --test fail 1 · R10 overflow scroll is red in classes and CSS
+R9-src	red (기대 일치)	1	node --test fail 1 · R9 scrollbar-gutter is red in classes, styles and CSS
+R7-src	red (기대 일치)	1	node --test fail 1 · R7 scroll boxes need an opaque background in the same class string
+R7-translucent	green (기대 red)	0	node --test fail 0
+R7-prefix	green (기대 red)	0	node --test fail 0
+R7-variant	green (기대 red)	0	node --test fail 0
+R6-unknown	green (기대 red)	0	node --test fail 0
+R6-html	red (기대 일치)	1	node --test fail 0
+ALW-count	red (기대 일치)	1	node --test fail 1 · ALLOWED entries must match their count exactly
+ALW-unused	red (기대 일치)	1	node --test fail 1 · ALLOWED entries must match their count exactly
+K1	red (기대 일치)	1	node --test fail 3 · K1 scroll rect and K2 forced layer are violations unless registered; registry: match must hit surface, kind and text; unused entries are stale violations; regis
+K2-allow	red (기대 일치)	1	node --test fail 2 · K1 scroll rect and K2 forced layer are violations unless registered; K2 allows only the EP-3 set: unknown or forcing reasons are red (VP-30)
+K2-push	red (기대 일치)	1	node --test fail 2 · K1 scroll rect and K2 forced layer are violations unless registered; K2 allows only the EP-3 set: unknown or forcing reasons are red (VP-30)
+K2-sticky	red (기대 일치)	1	node --test fail 1 · K2 allows only the EP-3 set: unknown or forcing reasons are red (VP-30)
+K2-backdrop	green (기대 red)	0	node --test fail 0
+K3-rows	red (기대 일치)	1	node --test fail 1 · K3 row mount and hover frames are attributed automatically
+K3-hover	red (기대 일치)	1	node --test fail 1 · K3 row mount and hover frames are attributed automatically
+K3-unattr	green (기대 red)	0	node --test fail 0
+K3-floor	red (기대 일치)	1	node --test fail 2 · K3 unattributed frames up to the control floor pass; above it is a violation naming nodes; K3 layout frames use their own floor
+K3-ctrl	red (기대 일치)	1	node --test fail 2 · K3 unattributed frames up to the control floor pass; above it is a violation naming nodes; K3 layout frames use their own floor
+K3-empty	red (기대 일치)	1	node --test fail 1 · an empty wheel trace is red, not a silent pass (VP-30)
+K4-limit	red (기대 일치)	1	node --test fail 1 · K4 raster outside row mounts above control × 3 + 5 is a violation
+K4-mult	red (기대 일치)	1	node --test fail 1 · K4 raster outside row mounts above control × 3 + 5 is a violation
+K4-outside	red (기대 일치)	1	node --test fail 1 · K4 raster outside row mounts above control × 3 + 5 is a violation
+K4-push	red (기대 일치)	1	node --test fail 1 · K4 raster outside row mounts above control × 3 + 5 is a violation
+K5	green (기대 red)	0	node --test fail 0
+REG-match	green (기대 red)	0	node --test fail 0
+REG-kind	red (기대 일치)	1	node --test fail 1 · registry: match must hit surface, kind and text; unused entries are stale violations
+REG-star	red (기대 일치)	1	node --test fail 1 · registry surface patterns ending in * cover a family
+REG-stale	red (기대 일치)	1	node --test fail 1 · registry: match must hit surface, kind and text; unused entries are stale violations
+REG-auto	red (기대 일치)	1	node --test fail 1 · K3 row mount and hover frames are attributed automatically
+MOUNT	green (기대 red)	0	node --test fail 0
+COL-share	green (기대 red)	0	node --test fail 0
+COL-levels	green (기대 red)	0	node --test fail 0
+COL-max	red (기대 일치)	1	node --test fail 1 · any pixel beyond the level limit fails
+COL-empty	red (기대 일치)	1	node --test fail 1 · no boxes at all is not a pass
+LK-band	green (기대 red)	0	node --test fail 0
+LK-band8	green (기대 red)	0	node --test fail 0
+LK-bandNull	red (기대 일치)	1	node --test fail 1 · judgeLook: band absent in both is a match; a band in only one fails
+LK-spark	green (기대 red)	0	node --test fail 0
+LK-blur	green (기대 red)	0	node --test fail 0
+LK-reduced	green (기대 red)	0	node --test fail 0
+LK-radius	green (기대 red)	0	node --test fail 0

@@ -16,7 +16,7 @@ const loader = await createServer({
   server: { middlewareMode: true }
 })
 const { OpenCodeServerPool } = await loader.ssrLoadModule(
-  '/src/main/adapters/opencode/v1/server.ts'
+  '/src/agent/adapters/opencode/v1/server.ts'
 )
 const env = {
   HOME: join(root, 'home'),

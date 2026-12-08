@@ -1,14 +1,14 @@
 {
   "handoff": "0329",
   "round": "r2",
-  "base": "04958717",
+  "base": "b0797c7f",
   "design": "V1 rev 5 + ΔV1–ΔV4",
   "gates": {
     "vitest": {
       "files": "9 failed | 1137 passed | 4 skipped (1150)",
       "cases": "22 failed | 10831 passed | 1 expected fail | 11 skipped (10865)",
       "baselineCommit": "6b063bb0",
-      "independentBaseline": "04958717",
+      "independentBaseline": "b0797c7f",
       "failedCases": [
         {
           "file": "src/main/adapters/claude/adapter.native-plugins.test.ts",

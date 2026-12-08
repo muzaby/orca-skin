@@ -54,13 +54,13 @@ vi.mock('../../features/chat', async () => ({
 }))
 
 let handlers: SessionHandlers
+const seen: { slots?: ReturnType<typeof useSidebarSlots> } = {}
 function Probe({ observe }: { observe: (handlers: SessionHandlers) => void }): React.JSX.Element {
   const current = useSessionHandlers()
   observe(current)
-  return createElement(
-    Sidebar,
-    useSidebarSlots(current, () => {})
-  )
+  const slots = useSidebarSlots(current, () => {})
+  Object.assign(seen, { slots })
+  return createElement(Sidebar, slots)
 }
 const snapshot = useSessionsStore.getInitialState()
 const original = { ...snapshot }
@@ -201,6 +201,19 @@ describe('actual sidebar project and recent composition', () => {
       ['a', true],
       ['a', false]
     ])
+  })
+
+  // 0335 AC19 · D-016: recents end with one native “더 보기” button that routes to `/sessions`.
+  it('recents end with a native show-all button wired to the /sessions route', () => {
+    const $ = render()
+    const more = $('[data-context="recents"] [data-behavior="recents:show-all"]')
+    expect(more).toHaveLength(1)
+    expect(more.prop('tagName')).toBe('BUTTON')
+    expect(more.attr('type')).toBe('button')
+    expect(more.text()).toBe('더 보기')
+    const list = (seen.slots!.sessionsSlot as { props: { onShowAll?: () => void } }).props
+    list.onShowAll?.()
+    expect(h.navigate).toHaveBeenCalledWith('/sessions')
   })
 
   it('restored recent actions reopen existing sessions and continuity drafts without reassignment', () => {

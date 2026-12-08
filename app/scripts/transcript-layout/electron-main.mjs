@@ -22,12 +22,22 @@ app.whenReady().then(async () => {
           'errorLive',
           'acceptedFailures',
           'reopenedFailures',
-          'editStat'
+          'workerRecovery',
+          'editStat',
+          'pendingAsk'
         ]
       ],
       [
         'claude-work',
-        ['workDot', 'workNote', 'matrix-w3', 'errorRun', 'acceptedFailures', 'reopenedFailures']
+        [
+          'workDot',
+          'workNote',
+          'matrix-w3',
+          'errorRun',
+          'errorRunMixed',
+          'acceptedFailures',
+          'reopenedFailures'
+        ]
       ],
       [
         'opencode-code',
