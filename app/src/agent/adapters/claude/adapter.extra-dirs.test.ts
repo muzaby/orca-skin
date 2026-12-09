@@ -52,7 +52,7 @@ const baseReq = (): TurnRequest => ({
   sessionId: null,
   text: 'hello',
   cwd: '/tmp/work',
-  extensions: { skills: [], hooks: { normalized: {} } }
+  extensions: { skills: [] }
 })
 
 async function capture(

@@ -415,15 +415,33 @@ adapter 내부 조각 7 → mergeHooks → withPostCompactHook → SDK query(opt
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | |
-| 게이트 결과 | |
-| 설계 대비 차이 | |
-| Product/UX 파생 검토 | |
-| 발견 | |
+| 구현 보고 | **PLAN_GAP 2건 — IMPL_DONE 아님.** 구현(어댑터 · 배포기 · 문서 · ADR-014)은 끝났다. 0343 자기 보호 사본 3개는 원본과 `cmp` 동일. 이전 handoff 보호 사본 4개는 원본(HEAD)으로 되돌렸고, 그 결과 발견 2가 남았다. |
+| 게이트 결과 | T1 exit 2(발견 1 — 좌표). T2 exit 0 PASS(VP-03 17/17 · M4 red). T3 exit 1(VP-01 — R-01 스윕 1건, 발견 2). `evidence/gate/r1.md`는 마지막 실행 T3만 남는다. |
+| 설계 대비 차이 | 단언 예외 2건 · §3.2.6 삭제 · 축별 실패 모드 아래. |
+| Product/UX 파생 검토 | 해당 없음 — 사용자 대면 문자열·상태·실패 경로 0, 화면 변화 0(§5). |
+| 발견 | PLAN_GAP 2 · 선조치 1 · 구현자 실수 1 · 범위 밖 1 · 환경 1. 아래. |
 
-- 테스트 파일 규칙:
-- CI:
-- 대상 커밋: `(r1 구현 — 좌표는 INDEX)`
+- 바뀐 파일: `adapt.ts`(결정형 계약·변환기·`adaptHooks` 삭제, `ClaudeHookFragment` 도입, `mergeHooks`·`withPostCompactHook` 타입화) · `adapter.ts`(`adaptHooks` 호출 삭제) · `common/hooks.ts`·`hooks.test.ts` 삭제 · `turn.ts`·`builder.ts`(`hooks` 필드 삭제) · `mcp-exclusion.ts`·`workspace-guard.ts`·`output-files.ts`(반환 타입) · `plugin.ts`(hooks 스캐폴드 삭제) · `deployer.ts`·`paths.ts`(주석) · 시험·픽스처·스모크 파일(`hooks: { normalized: {} }` 줄 삭제, 보호 사본 4개 제외) · `adapt.test.ts`(묶음 삭제 + 같은 이벤트 PreToolUse·Stop 순서 UT 1건) · `scripts/ui-thread-rules.mjs`(발견 3 선조치) · 문서 8파일 + `decisions/014-hooks-observe-only.md`(신규).
+- 게이트 원문: T1 — `gate.mjs 0343 --label r1 --task T1` → `coreSite C2: term_mutants 오류 — 범위가 파일 끝(260줄)을 넘는다: app/src/agent/adapters/claude/adapt.ts:150-320` (exit 2). T2 — 경과 3s/90s · 보호 3/3 · pair 1/1(VP-03) · 변이 1 red(M4) (exit 0). T3 — 경과 0.9s/60s · pair 0/1(VP-01: `vitest 1 failed | 4 passed (5)`) (exit 1).
+- 타입 검사: `npm run typecheck` exit 2 — 보호 사본 복원 뒤 TS2353 9건(`scripts/e2e/{claude-context-window,claude-live-channel,managed-mcp}.cli.integration.test.ts` 5파일 중 9행 · `src/agent/app/claude-input.cli.integration.test.ts` 2행 — `TurnExtensions`에 `hooks` 없음). 복원 전에는 exit 0이었다.
+- 게이트 밖 확인: 복원 뒤 `src/agent`·`scripts/policy` 전체 vitest는 다시 돌리지 않았다. 보호 시험 3파일 중 `adapter.sdk-hooks`·`deployer.plugin-layout`은 pass, `legacy-hook-contract`는 R-02(AC5) 3건과 측정력 1건 pass · R-01 1건 fail.
+- Criteria: 게이트 기준 2/5 — AC4(VP-03 pass) · AC5(R-02 시험 pass, pair는 R-01 red로 실패). AC1 미충족(VP-01 R-01). AC2·AC3(VP-02)은 T1 차단으로 게이트 미실행 — 직접 실행 `adapter.sdk-hooks` pass.
+- 설계 대비 차이:
+  1. `adapter.fork.test.ts`: 정규 `on-prompt` 핸들러의 세션 ID 라우팅 단언(`for rawId` 블록)을 계약과 함께 지웠다. plan §11의 "단언 불변"과 다르다. resume·sessionId·session.updated·권한 모드 라우팅 단언은 그대로.
+  2. `builder.test.ts`: `hooks` 단언 2건을 지우고 `not.toHaveProperty('hooks')` 1건으로 바꿨다.
+  3. `adapters.md` §3.2.6(정규 hook 소스의 신뢰 모델)은 대상이 없어져 삭제. 관찰 hook 노출·신뢰 축은 후속 에이전트 hook 설계가 다룬다.
+  4. `standardization.md:176-183`(`hook` 적합성 축 예시)은 계약을 서술하지 않아 두었다.
+  5. 축별 실패 모드: 대체 메커니즘 없음(삭제·타입 좁힘뿐) — 만료·공유·재진입 해당 없음. 조각 순서는 M3·IT-01이 잠근다.
+- 발견 (분류):
+  - **PLAN_GAP 1 (차단)** — `gate.json` `coreSites` C2 `lines: "150-320"`은 base(406줄) 좌표다. TO-BE `adapt.ts`는 259줄이라 `term_mutants.mjs:135`가 실패한다. 구현자는 `gate.json`을 바꿀 수 없다. 설계자는 설계 커밋에서 C2 `lines`를 TO-BE 좌표로 정정한다(`mergeHooks` 207행 · `withPostCompactHook` 240행, 예: `150-259`).
+  - **PLAN_GAP 2 (차단)** — AC1(R-01)의 스윕 `app/src·app/scripts`에 이전 handoff 보호 사본 4개가 걸린다: 0333 `claude-input.cli.integration.test.ts`(2행) · 0339 `managed-mcp.cli.integration.test.ts`(5행) · 0342 `claude-context-window.cli.integration.test.ts`·`claude-live-channel.cli.integration.test.ts`(각 1행). 보호 사본이라 구현자가 고칠 수 없고, 지우면 `protected_check`가 막는다. 설계자가 택할 길: (a) AT-01 스윕 범위를 이 handoff가 바꾼 파일로 좁히고 이전 사본을 개수 고정 예외로 등록(AC1 정정, 권고) · (b) 이전 handoff 원본을 설계 커밋으로 고친다 — 다른 handoff의 보호 시험 변경이라 사용자 확인이 필요하다.
+  - **구현자 실수 (기록)** — 픽스처 정리 중 보호 사본 4개를 수정해 커밋 훅이 막았다. 그 상태에서 얻은 이전 T3 PASS와 typecheck exit 0은 무효다. 사본은 HEAD(원본과 동일)로 되돌렸다. `protected_check`: 28개 중 불일치 0.
+  - 선조치 — `scripts/ui-thread-rules.mjs`: 보호 시험 `scripts/policy/legacy-hook-contract.test.ts`가 `ALLOWED.n.policy`에 없어 `check-ui-thread`가 실패했다(HEAD에서 재현). 항목 1건 추가로 닫았다.
+  - 범위 밖 — `npm run lint`(`eslint --fix`)가 HEAD에도 남은 prettier 경고 파일 121개의 포맷을 바꾼다. 되돌리고 `--fix` 없이 검사했다. 기존 상태라 후보 표 승격 대상이 아니다.
+  - 환경 — `claude-input.cli.integration.test.ts`의 Claude CLI root 거부 · `opencode/v1/native-cursor.test.ts`의 better-sqlite3 바인딩 없음. 변경과 무관한 환경 서명으로 판정(HEAD 재실행은 안 했다).
+- 테스트 파일 규칙: 변경 시험은 줄 삭제와 순수 단언 1건뿐 — 시간 예산·호스트 격리 대상 신규 호출 없음. `check-test-budgets.mjs` 0.
+- CI: 전체 `ci.yml`은 push 뒤 GitHub Actions 확인 대상이라 이 환경에서 돌리지 않았다. 로컬 대응: `check-migrations-appendonly` · `check-test-budgets` · `check-product-naming` · `check-doc-inventory --check` · `check-ui-thread` 전부 0. `typecheck`는 발견 2로 exit 2.
+- 대상 커밋: `(r1 구현 — 검증자 기입)`
 
 ---
 

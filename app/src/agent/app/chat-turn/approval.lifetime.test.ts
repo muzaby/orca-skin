@@ -105,7 +105,7 @@ function req(sessionId: string, requestApproval: TurnRequest['requestApproval'])
     sessionId,
     text: 'lifetime fixture',
     cwd: '/workspace',
-    extensions: { skills: [], hooks: { normalized: {} } },
+    extensions: { skills: [] },
     requestApproval
   }
 }

@@ -106,7 +106,7 @@ describe('계획 승인 턴 계약 — 생산(에이전트)', () => {
         text: 'submit plan',
         cwd: root,
         env: { CLAUDE_CONFIG_DIR: root },
-        extensions: { skills: [], hooks: { normalized: {} } },
+        extensions: { skills: [] },
         // 모드 변경 통지는 화면에만 가고 저장되지 않는다.
         onPermissionModeChanged: (sessionId, mode) => {
           steps.push({

@@ -179,7 +179,7 @@ function install(
       },
       settings: { getAll: () => ({}) },
       mcp: { resolver: () => () => undefined },
-      extensions: { build: vi.fn(() => ({ skills: [], hooks: { normalized: {} } })) },
+      extensions: { build: vi.fn(() => ({ skills: [] })) },
       workProfilePluginPath: '/unused',
       ensureExtensionsDeployedForTurn: async () => {},
       getCwd: () => '/workspace'

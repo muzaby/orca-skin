@@ -96,7 +96,7 @@ async function setup(
     text: 'plan',
     cwd: root,
     env: { CLAUDE_CONFIG_DIR: root },
-    extensions: { skills: [], hooks: { normalized: {} } },
+    extensions: { skills: [] },
     requestApproval: async (action, approvalSignal) => {
       actions.push(action)
       approvalSignals.push(approvalSignal)

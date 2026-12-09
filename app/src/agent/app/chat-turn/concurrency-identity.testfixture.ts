@@ -194,7 +194,7 @@ export function concurrencyFixture(
       text: options.initial ?? 'initial',
       ...(initialBatches[0] ? { promptUuid: initialBatches[0].uuid } : {}),
       cwd: '/w',
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     }
   )
   let beforePrepare: (() => Promise<void>) | undefined

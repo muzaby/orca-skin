@@ -916,6 +916,10 @@ export const ALLOWED = {
       {
         file: 'scripts/policy/worktree-root-wiring.test.ts',
         reason: 'worktree 루트를 파생하는 모든 호출 자리의 컴포지션 소스 스윕'
+      },
+      {
+        file: 'scripts/policy/legacy-hook-contract.test.ts',
+        reason: '결정형 hook 계약 잔재 스윕(ADR-014) — 소스·현재 상태 문서를 문자열로 읽는다'
       }
     ],
     // 실제 CLI·SDK 통합 — 에이전트와 데이터가 한 프로세스 안에서 실제로 맞물려야 성립한다.

@@ -75,7 +75,7 @@ vi.mock('./runtime-entry', () => ({
       markAborted: vi.fn(),
       complete: vi.fn()
     },
-    extensions: { skills: [], hooks: { normalized: {} } }
+    extensions: { skills: [] }
   }))
 }))
 vi.mock('../../../node/infra/ipc/send', () => ({
@@ -141,7 +141,7 @@ describe('VP-03 k27 send.sinks', () => {
         },
         getCwd: () => '/source/repo',
         ensureExtensionsDeployedForTurn: vi.fn(async () => undefined),
-        extensions: { build: vi.fn(() => ({ skills: [], hooks: { normalized: {} } })) }
+        extensions: { build: vi.fn(() => ({ skills: [] })) }
       }),
       supervisor: {
         getChainByKey: vi.fn(),

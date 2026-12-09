@@ -144,7 +144,6 @@ function installHarness(options: {
               }
             : {}),
           skills: [],
-          hooks: { normalized: {} },
           runtimeTools: { revision, servers: new Map() }
         }
         built.push(snapshot)

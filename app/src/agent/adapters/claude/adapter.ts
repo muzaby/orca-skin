@@ -72,7 +72,6 @@ import type {
 } from '../../../node/adapters/common/types'
 import {
   adaptExecutionConfig,
-  adaptHooks,
   adaptPlugins,
   adaptSkills,
   adaptSystemPrompt,
@@ -729,11 +728,10 @@ export class ClaudeAdapter implements SessionAdapter {
                 }
               }
             : {}),
-          // hooks = 중립 정규화 훅 + 어댑터 내부 훅 병합 위에
-          // 어댑터 내부 PostCompact(압축 요약 수집, manual 만·0064) 를 덧씌운다.
+          // hooks = 어댑터 내부 정책 조각(계획 파일·출력 파일·입력 수신·턴 종료·작업 폴더 가드·MCP 제외)을
+          // 병합한 위에 어댑터 내부 PostCompact(압축 요약 수집, manual 만·0064) 를 덧씌운다.
           ...withPostCompactHook(
             mergeHooks(
-              adaptHooks(extensions.hooks, routeSessionId),
               makePlanFileHook(planFileCell, plansDir),
               makeOutputFilesHook(
                 extensions.outputFiles,

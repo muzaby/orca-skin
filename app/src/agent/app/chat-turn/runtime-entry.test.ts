@@ -96,7 +96,6 @@ describe('acquireTurnRuntime — worktree 소실 폴백은 살아 있는 채널�
       const deps = makeDeps(runtime)
       deps.buildExtensions.mockReturnValue({
         skills: [],
-        hooks: { normalized: {} },
         runtimeTools: { revision: TOOLS_REVISION, servers: new Map() },
         agentProfileKey: key
       })

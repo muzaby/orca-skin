@@ -132,8 +132,7 @@ it('applies current global plugin choices to every new query while live queries 
           sourceId: 'adapter:claude',
           sourceKind: 'adapter' as const
         }
-      ],
-      hooks: { normalized: {} }
+      ]
     }
   }
   const flag = (): boolean =>
@@ -229,8 +228,7 @@ it.each([null, 'resume-native-B'])(
       model: 'chosen-model',
       extensions: {
         pluginRoots: [injected],
-        skills: [skill('enabled', true), skill('disabled', false)],
-        hooks: { normalized: {} }
+        skills: [skill('enabled', true), skill('disabled', false)]
       }
     }
     const adapter = new ClaudeAdapter()
@@ -284,7 +282,7 @@ it('reconciles plugin choices through the actual adapter while preserving provid
       sourceRevision: 'r',
       settings: { enabledPlugins: { 'provider-only@inline': true } }
     },
-    extensions: { skills: [], hooks: { normalized: {} } }
+    extensions: { skills: [] }
   })
   const options = (fixture.query.mock.calls[0][0] as { options: Options }).options
   expect(JSON.parse(String(options.settings)).enabledPlugins).toEqual({
@@ -314,7 +312,7 @@ it('exposes runtime-native watch files and applies external project choices only
     cwd,
     text: 'Hello',
     env: { CLAUDE_CONFIG_DIR: root },
-    extensions: { skills: [], hooks: { normalized: {} } }
+    extensions: { skills: [] }
   })
   try {
     const policy = live.projectResourcePolicy!()!
@@ -355,7 +353,7 @@ it('preserves externally selected plugin states across follow-up turns, new adap
       sourceRevision: 'r',
       settings: { enabledPlugins: { 'frontend@market': false } }
     },
-    extensions: { skills: [], hooks: { normalized: {} } }
+    extensions: { skills: [] }
   }
   const first = await sendPrepared(new ClaudeAdapter(), request)
   const sdk = fixture.query.mock.results[0].value
@@ -406,7 +404,7 @@ it('reads the published dist and the current harness installation for every new 
     cwd,
     text: 'hello',
     env: { CLAUDE_CONFIG_DIR: root },
-    extensions: { pluginRoots: [dist], skills: [skill('active', true)], hooks: { normalized: {} } }
+    extensions: { pluginRoots: [dist], skills: [skill('active', true)] }
   }
   let revision = 1
   const adapter = new ClaudeAdapter({ global: () => ({}), deploymentRevision: () => revision })
@@ -445,7 +443,7 @@ it('reports a reconciled plugin revision as applied but not a later external edi
     cwd,
     text: 'Hello',
     env: { CLAUDE_CONFIG_DIR: root },
-    extensions: { skills: [], hooks: { normalized: {} } }
+    extensions: { skills: [] }
   })
   try {
     const policy = live.projectResourcePolicy!()!
@@ -479,7 +477,7 @@ it('refuses to spawn a turn that was not prepared', () => {
       cwd,
       text: 'unprepared',
       env: { CLAUDE_CONFIG_DIR: root },
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
   ).toThrow('Claude turn was not prepared')
   expect(fixture.query).not.toHaveBeenCalled()
@@ -495,7 +493,7 @@ it('does not read the plugin catalog for a turn cancelled before preparation', a
         cwd,
         text: 'cancelled',
         env: { CLAUDE_CONFIG_DIR: root },
-        extensions: { skills: [], hooks: { normalized: {} } }
+        extensions: { skills: [] }
       },
       controller.signal
     )
@@ -512,7 +510,7 @@ it('carries the prepared global plugin defaults into the spawned query settings'
     cwd,
     text: 'hello',
     env: { CLAUDE_CONFIG_DIR: root },
-    extensions: { skills: [], hooks: { normalized: {} } }
+    extensions: { skills: [] }
   })
   const settings = JSON.parse(
     String((fixture.query.mock.calls.at(-1)![0] as { options: Options }).options.settings)
@@ -536,7 +534,7 @@ it.each(['off', 'cancel', 'fail'] as const)(
       text: 'ordinary message',
       promptUuid: '2129a9eb-d199-49b8-8c1b-84fa41fc7db1',
       env: { CLAUDE_CONFIG_DIR: root },
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     }
     const prepared = await adapter.prepareTurn(request, controller.signal)
     const live = adapter.sendMessage({ ...request, prepared })
@@ -598,7 +596,7 @@ it('sends the input when a selected MCP refuses the connection and denies only i
     text: 'ordinary message',
     promptUuid: '7f2b4f46-3f6a-4a1e-9d2b-6d1c0c7e8a11',
     env: { CLAUDE_CONFIG_DIR: root },
-    extensions: { skills: [], hooks: { normalized: {} } }
+    extensions: { skills: [] }
   }
   const prepared = await adapter.prepareTurn(request, controller.signal)
   const live = adapter.sendMessage({ ...request, prepared })
@@ -642,7 +640,7 @@ it('sends the input and denies every target MCP when the mutation scope cannot b
     text: 'ordinary message',
     promptUuid: '5a0c8e1d-2b7f-4c33-8e0a-9d4b6f2e1c77',
     env: { CLAUDE_CONFIG_DIR: root },
-    extensions: { skills: [], hooks: { normalized: {} } }
+    extensions: { skills: [] }
   }
   const prepared = await adapter.prepareTurn(request, controller.signal)
   const live = adapter.sendMessage({ ...request, prepared })
@@ -677,7 +675,7 @@ it.each([
     text: 'ordinary message',
     promptUuid: '3c1f3a1d-8a5e-4f0e-9a52-1f7c5b9d2e33',
     env: { CLAUDE_CONFIG_DIR: root },
-    extensions: { skills: [], hooks: { normalized: {} } }
+    extensions: { skills: [] }
   }
   const prepared = await adapter.prepareTurn(request, controller.signal)
   const live = adapter.sendMessage({ ...request, prepared })
@@ -739,7 +737,7 @@ it('treats omitted extensionControl as empty choices across inputResourcesChange
     text: 'first message',
     promptUuid: '11111111-1111-4111-8111-111111111111',
     env: { CLAUDE_CONFIG_DIR: root },
-    extensions: { skills: [], hooks: { normalized: {} } }
+    extensions: { skills: [] }
   }
   const live = await sendPrepared(adapter, request)
   try {

@@ -132,7 +132,7 @@ it('excludes an OFF target still pending at the deadline', async () => {
 it('keeps the runtime tool revision and adds no snapshot that was not given (0333 E5)', () => {
   const plugins = { installations: [] } as unknown as Parameters<typeof claudeInputResources>[2]
   const runtimeTools = { revision: 7, servers: new Map() }
-  const base = { skills: [], hooks: { normalized: {} } }
+  const base = { skills: [] }
   expect(claudeInputResources({ ...base, runtimeTools }, {}, plugins).runtimeTools).toMatchObject({
     revision: 7
   })
@@ -146,7 +146,6 @@ it('drops an OFF built-in runtime server, keeps ON and unspecified built-ins, an
     ({ identity: { kind: 'builtin', sourceId, name: sourceId, mentionId: sourceId } }) as never
   const extensions = {
     skills: [],
-    hooks: { normalized: {} },
     runtimeTools: {
       revision: 3,
       servers: new Map([
@@ -205,7 +204,7 @@ it('drops an OFF built-in runtime server, keeps ON and unspecified built-ins, an
 it('projects managed user MCP targets and external injections from definitions, desired, and users fallback (0333 E7 A2)', () => {
   const plugins = { installations: [] } as unknown as Parameters<typeof claudeInputResources>[2]
   const cfg = (tag: string): { command: string } => ({ command: tag })
-  const base = { skills: [], hooks: { normalized: {} } }
+  const base = { skills: [] }
 
   const withDefinitions = claudeInputResources(
     {
@@ -321,7 +320,7 @@ it('resolves bundled plugin MCP defaults, disabled parent filtering, and native 
       { key: 'dup-off@m', name: 'dup', enabled: false, bundledMcp: ['leak'] }
     ]
   } as unknown as Parameters<typeof claudeInputResources>[2]
-  const base = { skills: [], hooks: { normalized: {} } }
+  const base = { skills: [] }
   const nativeDef = { command: 'docs-bin' }
   const result = claudeInputResources(
     base,
@@ -373,7 +372,6 @@ it('changes spawnKey on plugin choice, runtime server, or external server change
     ({ identity: { kind: 'builtin', sourceId, name: sourceId, mentionId: sourceId } }) as never
   const extensions = {
     skills: [],
-    hooks: { normalized: {} },
     runtimeTools: {
       revision: 1,
       servers: new Map([['jira-tools', server('jira-tools')]])

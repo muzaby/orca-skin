@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "handoff": "0343",
+  "label": "r1",
+  "kind": "impl",
+  "task": "T3",
+  "dryRun": false,
+  "head": "58b18feb16297884fce21bdad4a85a9646872188",
+  "dirty": true,
+  "roundBase": "4c5f9ba22fd035fb202c5bf62e918b1085de34d5",
+  "previous": null,
+  "startedAt": "2026-12-09T22:22:36.691Z",
+  "finishedAt": "2026-12-09T22:22:37.605Z",
+  "elapsedSeconds": 1,
+  "budgetSeconds": 60,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0343-hook-legacy-removal/tests/adapter.sdk-hooks.test.ts",
+      "target": "app/src/agent/adapters/claude/adapter.sdk-hooks.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0343-hook-legacy-removal/tests/deployer.plugin-layout.test.ts",
+      "target": "app/src/agent/features/extensions/claude/deployer.plugin-layout.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0343-hook-legacy-removal/tests/legacy-hook-contract.test.ts",
+      "target": "app/scripts/policy/legacy-hook-contract.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/legacy-hook-contract.test.ts",
+      "result": "fail",
+      "code": 1,
+      "ms": 883,
+      "summary": "vitest 1 failed | 4 passed (5)"
+    }
+  ],
+  "coreSites": [],
+  "oracles": [],
+  "mutants": [],
+  "findings": [
+    {
+      "type": "pair 실패",
+      "id": "VP-01",
+      "detail": "AT · vitest 1 failed | 4 passed (5)"
+    }
+  ],
+  "verdict": "FAIL"
+}

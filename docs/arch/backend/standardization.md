@@ -4,7 +4,7 @@
 > 관련 문서: [../../ARCHITECTURE.md](../../ARCHITECTURE.md) (인덱스), [provider-runtime.md](./provider-runtime.md) (런타임 정규화 — *짝 문서*), [adapters.md](./adapters.md) (자산 변환 매트릭스), [security.md](./security.md) (비밀·MCP credential), [terms.md](./terms.md) (사람용 용어)
 > 진실의 기준: **코드와 어긋날 경우 코드 우선** — 발견 시 사용자에게 보고.
 
-> **상태**: 🛠 *§5.1 배포 계층 구현 완료 (스테이지 A, PR #47) · 잔여 표준(agents/commands 변환·hook full-plugin) 설계 대기*. 코드에 반영된 것은 **`sources/dist` 분리와 배포기**뿐이다 — 배포기의 실체는 [`features/extensions/claude/deployer.ts`](../../../app/src/agent/features/extensions/claude/deployer.ts) 의 `deploy()`/`DeployResult` 이고 `ExtensionDeployer` 는 그 모듈을 가리키는 **설계 이름**(코드에는 헤더 주석으로만 있다). `StandardConformance` 와 `migrate-sources` 는 **아직 구현체가 없다**(§5.3 · `:146` 주석과 같은 판정). 신규 배포 타입(`ExtensionDeployer`·`StandardConformance`)은 본 문서가 **정본(SSOT)** 이고, 런타임 타입(`PermissionBridge`·`RevertManager`·`NormalizedEvent`)은 [provider-runtime.md](./provider-runtime.md) 가 정본 — 본 문서는 *참조만* 한다(중복 정의 금지).
+> **상태**: 🛠 *§5.1 배포 계층 구현 완료 (스테이지 A, PR #47) · 잔여 표준(agents/commands 변환) 설계 대기* · hook 자산은 배포 대상이 아니다(ADR-014). 코드에 반영된 것은 **`sources/dist` 분리와 배포기**뿐이다 — 배포기의 실체는 [`features/extensions/claude/deployer.ts`](../../../app/src/agent/features/extensions/claude/deployer.ts) 의 `deploy()`/`DeployResult` 이고 `ExtensionDeployer` 는 그 모듈을 가리키는 **설계 이름**(코드에는 헤더 주석으로만 있다). `StandardConformance` 와 `migrate-sources` 는 **아직 구현체가 없다**(§5.3 · `:146` 주석과 같은 판정). 신규 배포 타입(`ExtensionDeployer`·`StandardConformance`)은 본 문서가 **정본(SSOT)** 이고, 런타임 타입(`PermissionBridge`·`RevertManager`·`NormalizedEvent`)은 [provider-runtime.md](./provider-runtime.md) 가 정본 — 본 문서는 *참조만* 한다(중복 정의 금지).
 >
 > **출처 신뢰 원칙**: 각 사실 옆에 `[검증]`(SDK 1차 출처/현재 코드 확인) / `[미확인]`(구현 전 실제 SDK 타입 확정 필요)을 표기한다. 두 SDK 는 설치돼 있다(`app/package.json` — claude 어댑터 활성, opencode 는 조사·계약 검증용) — `[미확인]` 은 OpenCode 런타임 배선 전 항목에 남는다.
 >
@@ -33,13 +33,13 @@
 | instructions | AGENTS.md | AAIF (Linux Foundation) | SSOT 로 공통화 (§5 AGENTS.md 채택) |
 | custom tool | MCP | AAIF (Linux Foundation) | 서버 정의 공통, 설정만 렌더 (현행 `common/mcp/resolve.ts` 선례) |
 | skill | Agent Skills / SKILL.md | 개방 표준 + 벤더 확장 | 표준 본체 공통화, 확장은 게이팅 |
-| hook / lifecycle | (표준 부재) | 없음 | **정규화하지 않고 엔진별 분리** (adapters.md §3.2 — 정정됨) |
+| hook / lifecycle | (표준 부재) | 없음 | **정규화하지 않고 엔진별 분리 — 배포하지 않는다** (adapters.md §3.2, ADR-014) |
 
 AGENTS.md 와 MCP 는 같은 재단(AAIF) 거버넌스로 수렴했으므로 공통화의 1차 후보다. Agent Skills 는 개방 표준이되 Claude 가 주도·확장하고 OpenCode 가 네이티브 지원하는 형태라, 표준 본체는 공통화하고 벤더 확장만 게이트한다. hook 은 cross-tool 표준이 없고 엔진별 실행 모델(shell exit code, in-process throw, config matcher 등)이 근본적으로 달라 통합하지 않는다 — 이 입장은 [adapters.md §3.2](./adapters.md) 의 hook 정규화 분석을 *근거*로 채택됐다(분석이 "교차-엔진 정규화는 비용·표현력 손실이 크다"를 입증).
 
 `commands` 는 독립 축이 아니다. Claude 가 custom commands 를 skills 로 병합했으므로, commands 는 skill 의 invocation surface 로 본다(adapters.md §3.1 Command 행).
 
-**호환성 기준 소유 모델**: 위 표의 처리는 "엔진 밖에서도 표준인가"(=cross-engine 호환)로 갈린다. Orcinus orca SSOT 가 관리·배포하는 **호환 자산은 AGENTS.md·MCP·SKILL.md** 셋이다. 반면 **agents·commands·hooks·full-plugin 번들**은 엔진 고유(엔진 *안에서만* 표준)라 **engine-specific 으로 분류**하고 Orcinus orca SSOT 에서 제외한다 — 각 엔진이 SSOT 이며 Orcinus orca 는 배포하지 않는다. Claude 네이티브 플러그인은 설치 registry와 활성 설정을 읽어 기존 설치 경로에서 SDK로 로드한다. Orcinus orca 자산으로 재배포하지 않으며 로딩·스킬 목록 계약은 [adapters.md](./adapters.md)를 따른다. 단 **런타임 hook**(`options.hooks` in-process 콜백)은 배포 자산이 아니라 어댑터 구현 디테일로 유지된다(adapters.md §3.2.5).
+**호환성 기준 소유 모델**: 위 표의 처리는 "엔진 밖에서도 표준인가"(=cross-engine 호환)로 갈린다. Orcinus orca SSOT 가 관리·배포하는 **호환 자산은 AGENTS.md·MCP·SKILL.md** 셋이다. 반면 **agents·commands·hooks·full-plugin 번들**은 엔진 고유(엔진 *안에서만* 표준)라 **engine-specific 으로 분류**하고 Orcinus orca SSOT 에서 제외한다 — 각 엔진이 SSOT 이며 Orcinus orca 는 배포하지 않는다. Claude 네이티브 플러그인은 설치 registry와 활성 설정을 읽어 기존 설치 경로에서 SDK로 로드한다. Orcinus orca 자산으로 재배포하지 않으며 로딩·스킬 목록 계약은 [adapters.md](./adapters.md)를 따른다. 단 **런타임 hook**(`options.hooks` in-process 콜백)은 배포 자산이 아니라 어댑터 구현 디테일로 유지된다(adapters.md §3.2, ADR-014).
 
 ## 3. 시스템 구조
 
@@ -105,12 +105,11 @@ class OpenCodeEngine {
         ├── .claude-plugin/plugin.json  # name=orcinus-orca, description/version 고정
         ├── skills/                     # sources/skills projection (SDK plugin skill)
         ├── agents/                     # 후속 자산용 빈 스캐폴드
-        ├── hooks/                      # 후속 자산용 빈 스캐폴드
         └── .mcp.json                   # query 전 확장된 활성 MCP (Claude plugin loader 입력)
     # settings.json 은 dist 에 두지 않음 — query flag(options.settings)로 주입(아래)
 ```
 
-> **소유 모델 (plugin 패키지 기준)**: Orcinus orca 가 관리하는 skill·mcp 는 `plugins/orcinus-orca` 라는 단일 Claude Code plugin 패키지로 projection 한다. agents·hooks 는 구조만 스캐폴드하고 실제 자산 변환은 후속으로 남긴다. commands 는 레거시라 배포하지 않는다.
+> **소유 모델 (plugin 패키지 기준)**: Orcinus orca 가 관리하는 skill·mcp 는 `plugins/orcinus-orca` 라는 단일 Claude Code plugin 패키지로 projection 한다. agents 는 구조만 스캐폴드하고 실제 자산 변환은 후속으로 남긴다. hooks 는 스캐폴드도 두지 않는다(ADR-014). commands 는 레거시라 배포하지 않는다.
 >
 > **외부 사용량 리포트는 배포 계층에 없다**: 사용량 전용 확장점은 **제거됐다** — 구 `static/modules/` 레지스트리도, 그것을 선언으로 옮긴 필드도 없다(0183 r2). 앱이 집계하는 사용량은 **로컬 턴 집계**(`UsageTracker`)뿐이고, `sources/settings/<adapter>/<provider>/settings.json` 은 bedrock/vertex/custom 을 선생성하지 않는다. 사내 사용량 endpoint 가 필요한 배포는 **확장점이 아니라 코드**로 붙인다 — 그 기능을 쓰는 feature 가 `BoundAuth.request` 로 부르고, 주기 실행이 필요하면 컴포지션 루트가 `Scheduler` 에 action 을 등록한다(절차: [`../../guides/closed-network-extensions.md`](../../guides/closed-network-extensions.md) §5-b).
 

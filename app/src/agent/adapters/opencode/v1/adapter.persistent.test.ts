@@ -155,7 +155,7 @@ function fixture(overrides: Partial<TurnRequest> = {}): {
       cwd: 'C:/work',
       text: 'First',
       promptUuid: 'first',
-      extensions: { skills: [], hooks: { normalized: {} } },
+      extensions: { skills: [] },
       ...overrides
     }),
     requests,
@@ -400,7 +400,7 @@ describe('OpenCode persistent SDK channel', () => {
       sessionId: 's1',
       cwd: 'C:/work',
       text: 'Explicit retry',
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
     const iterator = retry.eventBatches[Symbol.asyncIterator]()
     try {
@@ -570,7 +570,7 @@ describe('OpenCode persistent SDK channel', () => {
       harnessAgent: 'reviewer',
       modelVariant: 'deep',
       requestApproval: approve,
-      extensions: { skills: [], hooks: { normalized: {} }, systemPromptAppend: 'session policy B' },
+      extensions: { skills: [], systemPromptAppend: 'session policy B' },
       attachmentTexts: [
         {
           id: 'file-B',

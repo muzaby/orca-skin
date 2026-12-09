@@ -116,7 +116,7 @@ const req = (turn: ReturnType<typeof owner>, delegate = turn.request): TurnReque
   text: 'interrupt owner probe',
   cwd: '/workspace',
   signal: turn.turn.controller.signal,
-  extensions: { skills: [], hooks: { normalized: {} } },
+  extensions: { skills: [] },
   requestApproval: delegate
 })
 

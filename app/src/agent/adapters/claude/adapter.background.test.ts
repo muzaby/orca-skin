@@ -36,7 +36,7 @@ async function collect(): Promise<{
     sessionId: 's1',
     text: 'hello',
     cwd: '/tmp',
-    extensions: { skills: [], hooks: { normalized: {} } }
+    extensions: { skills: [] }
   })
   const batches: ProviderMessageBatch[] = []
   for await (const batch of live.eventBatches) batches.push(batch)

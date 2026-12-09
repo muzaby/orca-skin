@@ -118,7 +118,6 @@ describe('ExtensionBuilder.runtimeTools', () => {
     expect(work.runtimeTools).toBe(snapshot)
     expect(work.skills).toBe(skills)
     expect(work.pluginRoots).toEqual(code.pluginRoots)
-    expect(work.hooks).toEqual(code.hooks)
     expect(work.systemPromptAppend?.replace('# Agent\nWork fixture\n\n', '')).toBe(
       code.systemPromptAppend
     )
@@ -147,7 +146,7 @@ describe('ExtensionBuilder.runtimeTools', () => {
     expect(extensions).not.toHaveProperty('mcp')
     expect(extensions.pluginRoots).toEqual(['/plugins/orcinus-orca', '/plugins/user'])
     expect(extensions.skills).toEqual([skill])
-    expect(extensions.hooks).toEqual({ normalized: {} })
+    expect(extensions).not.toHaveProperty('hooks')
     expect(extensions.systemPromptAppend).toContain('Orcinus orca version: 1.0.0')
   })
 

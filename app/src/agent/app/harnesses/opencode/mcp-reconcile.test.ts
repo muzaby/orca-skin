@@ -245,7 +245,7 @@ it('defers busy/background peers and admits queued input only after successful d
     sessionId: 's1',
     cwd,
     text: 'first',
-    extensions: { skills: [], hooks: { normalized: {} }, managedMcp: managed.source.snapshot() }
+    extensions: { skills: [], managedMcp: managed.source.snapshot() }
   })
   const iterator = live.eventBatches[Symbol.asyncIterator]()
   const first = nextTurn(iterator)
@@ -358,7 +358,7 @@ it('traces warmup navigation two sends toggle expiry and quit through the real a
     sessionId: 's1',
     cwd,
     text: 'first',
-    extensions: { skills: [], hooks: { normalized: {} }, managedMcp: managed.source.snapshot() }
+    extensions: { skills: [], managedMcp: managed.source.snapshot() }
   })
   const iterator = live.eventBatches[Symbol.asyncIterator](),
     first = nextTurn(iterator)
@@ -436,7 +436,7 @@ it('holds the first ordinary prompt until explicit global ON succeeds', async ()
     sessionId: 's1',
     cwd,
     text: 'first without mention',
-    extensions: { skills: [], hooks: { normalized: {} }, managedMcp: managed.source.snapshot() }
+    extensions: { skills: [], managedMcp: managed.source.snapshot() }
   })
   const iterator = live.eventBatches[Symbol.asyncIterator]()
   const completed = nextTurn(iterator)
@@ -467,7 +467,7 @@ it.each(['failed', 'cancelled'] as const)(
       sessionId: 's1',
       cwd,
       text: 'use @"native" now',
-      extensions: { skills: [], hooks: { normalized: {} }, managedMcp: managed.source.snapshot() }
+      extensions: { skills: [], managedMcp: managed.source.snapshot() }
     })
     const iterator = live.eventBatches[Symbol.asyncIterator]()
     const completed = nextTurn(iterator)
