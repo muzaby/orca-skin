@@ -594,4 +594,5 @@ CLI result.modelUsage[model].contextWindow → map.ts:935-936 telemetry.contextW
 
 | # | 이슈 | 출처 | 처리 | 상태 |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| N1 | §10-A TO-BE 좌표가 head보다 한 줄 뒤(head census 34줄·운반 30·미분류 0) | verify 1 census A | 불필요 — 좌표 메모, C1 `1-61`이 파일 전체를 덮음 | 닫힘 |
+| N2 | 구현 보고 ② prettier 드리프트 | `[구현자 기입]` 발견 | 불필요(범위 밖) — head CI eslint 0 errors · 20 warnings | 닫힘 |
