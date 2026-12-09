@@ -9,8 +9,8 @@
 | slug | `0324-execution-contexts-ui-responsiveness` |
 | 검증자 | Claude Code |
 | 일자 | 2026-11-17 |
-| 대상 커밋/range | `9692a27..f721452` (브랜치 `ccr-0a6bce24-ydkmn4`, 53커밋 · `app/` 427파일 +24,041 −6,904) |
-| 구현 전 plan 기준 | `57dc0f8`(첫 plan) · 채점 기준 revision `a352543`(rev 4.5) |
+| 대상 커밋/range | `9692a27..1c5de5c` (브랜치 `ccr-0a6bce24-ydkmn4`, 53커밋 · `app/` 427파일 +24,041 −6,904) |
+| 구현 전 plan 기준 | `57dc0f8`(첫 plan) · 채점 기준 revision `9155ff2`(rev 4.5) |
 | V mode / 유효 V | `Baseline V: V1` rev 4.5(rev 3 ~ 4.5 정정은 같은 V1 의 revision) |
 | 라운드 | 1 |
 | 상태 | **RETURN_TO_PLAN** — 이행 결함 0 · 현재 결함 0 · `PLAN_GAP` 2(확장 1 · plan 내부 정합 1) |
@@ -22,10 +22,10 @@
 
 ## 0. 기준선 / plan 변경 확인
 
-- 구현 커밋(`Status: implemented|partial|blocked`) 21개의 `plan.md` hunk 를 전부 봤다 — 20개는 `[구현자 기입]` 절 추가뿐이다. 예외 `e0db58b` 은 Ledger 에 D-033 을 **OPEN** 으로 추가했다(사용자 턴 12 의 질문 기록). 다음 설계 커밋 `0177ca7` 이 확정했다. AC·완화는 없다.
-- 기준선이 diff 로 성립한다 — 설계 정정은 모두 `Status: designed` 커밋(`aba5b2a`·`c07bc73`·`60b62fc`·`0e8894e`·`940742f`·`9bca8ac`·`5070995`·`3bba4c1`·`326731c`·`a352543`)이고 구현과 분리돼 있다.
+- 구현 커밋(`Status: implemented|partial|blocked`) 21개의 `plan.md` hunk 를 전부 봤다 — 20개는 `[구현자 기입]` 절 추가뿐이다. 예외 `d56d71d` 은 Ledger 에 D-033 을 **OPEN** 으로 추가했다(사용자 턴 12 의 질문 기록). 다음 설계 커밋 `e5c65db` 이 확정했다. AC·완화는 없다.
+- 기준선이 diff 로 성립한다 — 설계 정정은 모두 `Status: designed` 커밋(`ecd2190`·`7399f8b`·`e5c5813`·`8014ebd`·`00505e0`·`6d957ac`·`db43777`·`6b62264`·`60337b6`·`9155ff2`)이고 구현과 분리돼 있다.
 - Decision Ledger: rev 4.5 의 D-049·D-055·D-056 은 사용자 승인(2026-11-17 "3건 승인")이다. 무단 변경 없음.
-- 채점 기준: `a352543` 의 AC 50 · 유효 pair · §10(EP-1~EP-24, 각 rev 의 ′·″ 판).
+- 채점 기준: `9155ff2` 의 AC 50 · 유효 pair · §10(EP-1~EP-24, 각 rev 의 ′·″ 판).
 
 ### Plan validity
 
@@ -119,7 +119,7 @@
 ### AC 합계
 
 - `✅ 48 · ⚠️ 2 · ❌ 0 = 총 50` — ⚠️ 는 AC22·AC23(사람 실기). AC50 은 E24 sweep 28/28(동치 3 포함) + 스모크 `begin → end → ready` 판정.
-- 사본 대조: plan r1.18 `48/50` = 커밋 `f721452` `Criteria-Met: 48/50` = INDEX 비고 `AC 48/50` — 일치.
+- 사본 대조: plan r1.18 `48/50` = 커밋 `1c5de5c` `Criteria-Met: 48/50` = INDEX 비고 `AC 48/50` — 일치.
 
 ### 현재 변경의 운영 gate
 
@@ -131,7 +131,7 @@
 | `node --test scripts/*.test.mjs` | PASS | 72 suites · 1000 pass · 0 fail |
 | 가드 5종 | PASS | migrations OK · doc-inventory prose·links OK · product-naming `2433파일` · test-budgets `18 real-git suites ok` · `check-ui-thread: OK` |
 | `npx electron-vite build && node scripts/smoke-hosts.mjs` | PASS | 빌드 `✓ built` · 스모크 OK(피어 전 조기 요청 · 소유 채널 4 · 남의 채널 거부 1) |
-| message-bus | PASS | 구현 커밋 trailer 파싱 확인(`f721452`·`07ea496`·`656662a`) |
+| message-bus | PASS | 구현 커밋 trailer 파싱 확인(`1c5de5c`·`bed5633`·`23d5626`) |
 
 ## 7. 숫자 / 상한
 
@@ -152,19 +152,19 @@
 
 | 라벨 | 브랜치 해시 |
 |---|---|
-| r1 · r1.2 | `bbb3953` · `4df2836` |
-| rev 3 · r1.3 · D-033 | `aba5b2a` · `e0db58b` · `0177ca7` |
-| r1.4 · rev 3.1 | `09408c0` `f7fc1bb` `ed7d762` `ef09352` · `c07bc73` |
-| rev 3.2 · r1.5 | `60b62fc` · `42a354f` `e173861` |
-| r1.6 · rev 3.3 | `a2621b3` `0a44431` · `0e8894e` |
-| r1.7 · r1.8 | `c96c464` `ea9b4ab` `fcf0a33` · `a48df96` `612bf21` `35e3441` |
-| rev 4 · rev 4.1 | `aaefa73` `940742f` · `9bca8ac` `f71c866` |
-| r1.9~r1.13 | `d7cd39f` `0ed491c` `ce164c6` · `3b069d9` `4ff94bf` · `016823f` `25ddb92` `707dbb8` `6a76c61` `db1cbe4` · `e827005` · `6c2f01c` `91e24da` |
-| rev 4.2 · r1.14 · rev 4.3 · r1.15 | `5070995` · `aab8008` `0a7aa83` · `3bba4c1` · `d0f7dda` `eba031a` `7090791` |
-| r1.16 · rev 4.4 · r1.17 · rev 4.5 · r1.18 | `4de8784` `711797f` `656662a` · `326731c` · `07ea496` · `a352543` · `f721452` |
+| r1 · r1.2 | `671ee43` · `3547f32` |
+| rev 3 · r1.3 · D-033 | `ecd2190` · `d56d71d` · `e5c65db` |
+| r1.4 · rev 3.1 | `81ec552` `6be16c4` `9f42888` `5de6226` · `7399f8b` |
+| rev 3.2 · r1.5 | `e5c5813` · `8748e4a` `9cc5a8c` |
+| r1.6 · rev 3.3 | `c1ec578` `27c9d7c` · `8014ebd` |
+| r1.7 · r1.8 | `b30fbd2` `82f71f0` `54b9efb` · `1f398c6` `d295e0d` `970bfd3` |
+| rev 4 · rev 4.1 | `f9ee2d1` `00505e0` · `6d957ac` `a880003` |
+| r1.9~r1.13 | `f4834ae` `d6458c3` `fa4c108` · `b0a31af` `6c71cb2` · `63c89d5` `8e71569` `238570d` `6993ff7` `7d25da6` · `5f31834` · `eb2653d` `cc37d70` |
+| rev 4.2 · r1.14 · rev 4.3 · r1.15 | `db43777` · `44a4ead` `db3b6d1` · `6b62264` · `c9aa465` `75dd57d` `12ca3c1` |
+| r1.16 · rev 4.4 · r1.17 · rev 4.5 · r1.18 | `8aa547b` `ed77d45` `23d5626` · `60337b6` · `bed5633` · `9155ff2` · `1c5de5c` |
 
 - `[구현자 기입]` r1.17·r1.18 7필드 전부 있음. r1.18 강제 지점 표는 EP-24 12자리 전부를 담는다.
-- trailer: 허용값 · 파싱 OK. `e0db58b` 은 `Co-Authored-By` 모델명이 다른 세션이지만 형식 위반은 아니다.
+- trailer: 허용값 · 파싱 OK. `d56d71d` 은 `Co-Authored-By` 모델명이 다른 세션이지만 형식 위반은 아니다.
 
 ## 13. Finding disposition / 파생 이슈
 
@@ -203,8 +203,8 @@
 | 항목 | 값 |
 |---|---|
 | 검증자 · 일자 | Claude Code · 2026-11-17 |
-| 대상 커밋/range | `1c28e1f..c7a35d2` — `b5428c1`(rev 4.6 설계) · `c7a35d2`(r2 구현). 브랜치 `ccr-e635f216-7pe888`, `origin/main` 조상 아님 |
-| 구현 전 plan 기준 | `b5428c1`(rev 4.6) — 구현 커밋의 `plan.md` hunk 는 `[구현자 기입] r2` 절 추가뿐(AC·Decision 변경 0) |
+| 대상 커밋/range | `9685b9b..c987821` — `c1c331b`(rev 4.6 설계) · `c987821`(r2 구현). 브랜치 `ccr-e635f216-7pe888`, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | `c1c331b`(rev 4.6) — 구현 커밋의 `plan.md` hunk 는 `[구현자 기입] r2` 절 추가뿐(AC·Decision 변경 0) |
 | V mode / 유효 V | `Baseline V: V1` rev 4.6 |
 | 라운드 | 2 |
 | 확장 창 | verify 2회째 — 창 안. 이번 판정 뒤의 설계 턴이 열거 원문을 늘릴 수 있는 마지막 턴이다 |
@@ -227,7 +227,7 @@
 
 | 질문 | 판정 | 근거 |
 |---|---|---|
-| production 동작 변경 | 없음 | `c7a35d2` 의 `app/src` prod diff 는 `perf-budget.ts` 주석 3줄 |
+| production 동작 변경 | 없음 | `c987821` 의 `app/src` prod diff 는 `perf-budget.ts` 주석 3줄 |
 | 문서 규칙(`docs/AGENTS.md` 작성 규칙 2·4) | 지킴 | 값·개수 없음 — `check-doc-inventory --check` prose ok. `0324 D-057` 은 출처 표기 |
 | 테스트가 production 을 읽는가 | 예 | EP-25 케이스는 `perf-budget.ts` · `execution-model.md` 실제 파일을 읽는다(합성 입력은 절 경계 1건만) |
 | 새 export · 미배선 | 없음 | 새 export 0. `UI_YIELD_INTERVAL_MS` 참조 0 은 D-057 이 정한 상태(B37) |
@@ -278,9 +278,9 @@
 | VP-07 (AC22·AC23) | AT | 사람 실기 대기 | Electron 바이너리 없음 |
 
 - root `PAIR_FAIL` 0 · `BLOCKED_BY` 0.
-- AC: ✅ 49 · ⚠️ 2(AC22·AC23) · ❌ 0 = 51. 사본 대조 — plan r2 `49/51` = `c7a35d2` `Criteria-Met: 49/51` = INDEX 비고 `✅49·⚠️2/51` 일치.
+- AC: ✅ 49 · ⚠️ 2(AC22·AC23) · ❌ 0 = 51. 사본 대조 — plan r2 `49/51` = `c987821` `Criteria-Met: 49/51` = INDEX 비고 `✅49·⚠️2/51` 일치.
 
-## R2-4. 운영 gate (마지막 트리 `c7a35d2`)
+## R2-4. 운영 gate (마지막 트리 `c987821`)
 
 | Gate | 결과 | 증거 |
 |---|---|---|
@@ -288,14 +288,14 @@
 | `npm run lint` | PASS | 0 error · 3 warning(기존 React Compiler) · 트리 변화 0 |
 | `npm run typecheck` | PASS | exit 0 |
 | `node --test scripts/*.test.mjs` | PASS | 72 suites · 1001 pass · 0 fail |
-| `vitest run`(필터 없음) | PASS(기준선 분리) | 1026파일 · 9750케이스 — 실패 22(9파일) · 오류 1(`native-resources.ts:152`). 같은 9파일을 `b5428c1` worktree 에서 돌려 실패 22 · `FAIL` 줄 차집합 양방향 ∅. 원인은 라운드 1 과 같은 win32 전용 경로. 이번 변경 파일과 교집합 0 |
+| `vitest run`(필터 없음) | PASS(기준선 분리) | 1026파일 · 9750케이스 — 실패 22(9파일) · 오류 1(`native-resources.ts:152`). 같은 9파일을 `c1c331b` worktree 에서 돌려 실패 22 · `FAIL` 줄 차집합 양방향 ∅. 원인은 라운드 1 과 같은 win32 전용 경로. 이번 변경 파일과 교집합 0 |
 | `electron-vite build` + `smoke-hosts.mjs out/main` | PASS | `built in` 3 · `OK — 데이터 → 에이전트 기동 · 피어 · 창 포트 요청 · 에이전트 → 데이터 종료` |
 
 ## R2-5. Repository operation checks
 
 - `[구현자 기입] r2` 7필드 전부 있음 — 강제 지점 표는 EP-6′ 2 · EP-25 5 · EP-22′ 3 을 담는다.
-- trailer: `c7a35d2` · `b5428c1` 파싱 OK(`git log -1 --format='%(trailers:only=true)'` 가 적힌 키를 그대로 돌려준다).
-- 대상 커밋: `1c28e1f`(verify 1) · `b5428c1`(rev 4.6) · `c7a35d2`(r2) — `git cat-file -t` commit · 브랜치 `ccr-e635f216-7pe888` 조상 · `origin/main` 조상 아님(미병합). INDEX 자리표시자를 이 해시로 채우고 미병합을 표기한다.
+- trailer: `c987821` · `c1c331b` 파싱 OK(`git log -1 --format='%(trailers:only=true)'` 가 적힌 키를 그대로 돌려준다).
+- 대상 커밋: `9685b9b`(verify 1) · `c1c331b`(rev 4.6) · `c987821`(r2) — `git cat-file -t` commit · 브랜치 `ccr-e635f216-7pe888` 조상 · `origin/main` 조상 아님(미병합). INDEX 자리표시자를 이 해시로 채우고 미병합을 표기한다.
 - 구현자의 s1 `경계` 판정이 인용한 실패 의미 칸은 "문단의 나머지 표현(React 지연 렌더 설명)" 이다 — 기준 문단까지 덮는다고 읽으려면 해석이 필요해 확장으로 바꿨다(F3).
 
 ## R2-13. Finding disposition
@@ -333,8 +333,8 @@
 | 항목 | 값 |
 |---|---|
 | 검증자 · 일자 | Claude Code · 2026-11-17 |
-| 대상 커밋/range | `e412f5f..7374af8` — `49d6bba`(rev 4.7 설계) · `2e5aee4`·`ccac6bd`·`9be2707`·`19297f4`·`6eb3bd3`·`7374af8`(r3 구현). 브랜치 `ccr-529aa736-wcu5s4`, `origin/main` 조상 아님 |
-| 구현 전 plan 기준 | `49d6bba`(rev 4.7) — 구현 커밋의 `plan.md` hunk 는 `[구현자 기입] r3` 절 추가뿐(`git diff 49d6bba..7374af8 -- plan.md` 의 Part I/II 변경 0) |
+| 대상 커밋/range | `862c152..d3cd7de` — `71e2edb`(rev 4.7 설계) · `f8e1489`·`1054b7f`·`d456b23`·`37ffe5e`·`9043182`·`d3cd7de`(r3 구현). 브랜치 `ccr-529aa736-wcu5s4`, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | `71e2edb`(rev 4.7) — 구현 커밋의 `plan.md` hunk 는 `[구현자 기입] r3` 절 추가뿐(`git diff 71e2edb..d3cd7de -- plan.md` 의 Part I/II 변경 0) |
 | V mode / 유효 V | `Baseline V: V1` rev 4.7(§7-L · §7-M) |
 | 라운드 | 3 |
 | 확장 창 | verify 3회째 — §7-L 노드(AT-16″·AT-51′·MD-02″·UT-02″, 출처 verify 2 발견)는 **창 밖**. §7-M 은 사용자 결정 ΔV(얇은 preload · 실패 화면)라 NEW·CHANGED 노드(R-14·AT-52·R-15·AT-53·AR-17·IT-17·MD-12·UT-12·AR-06″·AT-24″) 범위는 그 ΔV 뒤 첫 verify — **창 안** |
@@ -413,9 +413,9 @@
 | VP-07 (AC22·AC23·AC52 실창) | AT | 사람 실기 대기 | Electron 바이너리 없음 |
 
 - root `PAIR_FAIL` 1(VP-51) · `BLOCKED_BY` 0.
-- AC: ✅ 49 · ⚠️ 3(AC22·AC23·AC52 실창) · ❌ 1(AC53 — VP-51) = 53. 구현자 사본 `50/53`(plan r3 · `7374af8` trailer · INDEX)과 다른 1 은 AC53 이다.
+- AC: ✅ 49 · ⚠️ 3(AC22·AC23·AC52 실창) · ❌ 1(AC53 — VP-51) = 53. 구현자 사본 `50/53`(plan r3 · `d3cd7de` trailer · INDEX)과 다른 1 은 AC53 이다.
 
-## R3-4. 운영 gate (마지막 트리 `7374af8`)
+## R3-4. 운영 gate (마지막 트리 `d3cd7de`)
 
 | Gate | 결과 | 증거 |
 |---|---|---|
@@ -423,14 +423,14 @@
 | `npm run lint` | PASS | 0 error · 3 warning(기존 React Compiler 2 · react-refresh 1) · 트리 변화 0 |
 | `npm run typecheck` | PASS | node · web · test exit 0 |
 | `node --test scripts/*.test.mjs` | PASS | 74 suites · 1019 pass · 0 fail |
-| `vitest run`(필터 없음) | PASS(기준선 분리) | 1029파일 · 9786케이스 — 실패 22(9파일) · 오류 1. 같은 9파일을 `49d6bba` worktree 에서 돌려 실패 22 — `×` 케이스 줄 차집합 양방향 ∅. 원인은 라운드 1·2 와 같은 win32 전용 경로(`C:/` 절대 경로). 이번 diff 파일과 교집합 0 · `[test-pools]` 0 |
+| `vitest run`(필터 없음) | PASS(기준선 분리) | 1029파일 · 9786케이스 — 실패 22(9파일) · 오류 1. 같은 9파일을 `71e2edb` worktree 에서 돌려 실패 22 — `×` 케이스 줄 차집합 양방향 ∅. 원인은 라운드 1·2 와 같은 win32 전용 경로(`C:/` 절대 경로). 이번 diff 파일과 교집합 0 · `[test-pools]` 0 |
 | `electron-vite build` · `smoke-hosts` · `smoke-preload` | PASS | `✓ built` 3 · `out/preload/index.js 15.35 kB` · smoke-hosts `OK — 데이터 → 에이전트 기동 · 피어 · 창 포트 요청 · 에이전트 → 데이터 종료` · smoke-preload `OK — require 는 electron 뿐 · 다리 \`ooBridge\` 노출(키 7)` |
 
 ## R3-5. Repository operation checks
 
 - `[구현자 기입] r3` 7필드 전부 있음 — 강제 지점 표는 EP-6″ 2 · EP-25′ 6 · EP-26 7 · EP-27 5 · EP-28 5 · EP-29 4 · EP-8″ 5 · (h)′ 를 담는다.
-- trailer: r3 6커밋 · `49d6bba` 파싱 OK(`git log -1 --format='%(trailers:only=true)'`). 구현 커밋 `Agent: claude` — 사용자 지시 구현(허용값).
-- 대상 커밋: `e412f5f`(verify 2) · `49d6bba`(rev 4.7) · `7374af8`(r3 마지막) — `git cat-file -t` commit · 브랜치 `ccr-529aa736-wcu5s4` 조상 · `origin/main` 조상 아님(미병합). INDEX 자리표시자를 채운다.
+- trailer: r3 6커밋 · `71e2edb` 파싱 OK(`git log -1 --format='%(trailers:only=true)'`). 구현 커밋 `Agent: claude` — 사용자 지시 구현(허용값).
+- 대상 커밋: `862c152`(verify 2) · `71e2edb`(rev 4.7) · `d3cd7de`(r3 마지막) — `git cat-file -t` commit · 브랜치 `ccr-529aa736-wcu5s4` 조상 · `origin/main` 조상 아님(미병합). INDEX 자리표시자를 채운다.
 - `[검증자 기입]` V2-F1~F3 상태가 `open` 으로 남아 있었다 — 이번 턴에 닫는다(F1·F2 잠김 확인 · F3 경계 B38).
 - `app/AGENTS.md` 변경(스크립트·로컬 확인·CI 표): 비밀·개인정보·변동성 정보 0, 부모 규칙과 충돌 0.
 
@@ -473,8 +473,8 @@
 | 항목 | 값 |
 |---|---|
 | 검증자 · 일자 | Claude Code · 2026-11-18 |
-| 대상 커밋/range | `4398a44..7f88f84` — `655341f`(review round 45) · `5969e7c`(rev 4.8 설계) · `63c1e95`·`7f88f84`(r4 구현). 브랜치 `ccr-529aa736-wcu5s4`, `origin/main` 조상 아님 |
-| 구현 전 plan 기준 | `5969e7c`(rev 4.8) — `git diff 5969e7c..7f88f84 -- plan.md` 의 삭제 줄 0 · 추가는 `[구현자 기입] r4` 절뿐 |
+| 대상 커밋/range | `1cea2d3..5c1f6dd` — `3e901ef`(review round 45) · `9ea8ab9`(rev 4.8 설계) · `451f0ca`·`5c1f6dd`(r4 구현). 브랜치 `ccr-529aa736-wcu5s4`, `origin/main` 조상 아님 |
+| 구현 전 plan 기준 | `9ea8ab9`(rev 4.8) — `git diff 9ea8ab9..5c1f6dd -- plan.md` 의 삭제 줄 0 · 추가는 `[구현자 기입] r4` 절뿐 |
 | V mode / 유효 V | `Baseline V: V1` rev 4.8(§7-N) |
 | 라운드 | 4 |
 | 확장 창 | verify 4회째 — §7-L 노드는 창 밖. §7-M NEW·CHANGED 노드(R-14·R-15·AR-17·MD-12 와 rev 4.8 의 ′ 노드) 범위는 그 ΔV 뒤 2회째라 **창 안(마지막)** |
@@ -497,7 +497,7 @@
 
 | 질문 | 판정 | 근거 |
 |---|---|---|
-| production 동작 변경 | 없음 | `git diff 5969e7c..7f88f84 -- app/src` 의 비테스트 파일은 `main.tsx` 주석 1줄뿐 · `4398a44..7f88f84` 의 `app/src/main`·`app/src/shared`·설정 변경 0 |
+| production 동작 변경 | 없음 | `git diff 9ea8ab9..5c1f6dd -- app/src` 의 비테스트 파일은 `main.tsx` 주석 1줄뿐 · `1cea2d3..5c1f6dd` 의 `app/src/main`·`app/src/shared`·설정 변경 0 |
 | 새 테스트의 실행 구간 | 실제 경로 | ⑥ 닫기는 Node `MessageChannel` 짝 끝의 `close` 이벤트로 본다(`hostPort().closed()`) — 흉내 `ClientPort` 가 아니다 · EP-30 ③ 은 인자 생략 호출로 production 기본 인자 `errorBridge()` 를 지난다 |
 | 전역 오염 | 없음 | `mainErrorBridge.test.ts:6-8` `afterEach` 의 `vi.unstubAllGlobals()` · `install.test.ts:47` `afterEach` 가 열린 포트를 닫는다 |
 | 새 export · 미배선 | 없음 | 새 production 심볼 0 |
@@ -546,9 +546,9 @@
 | VP-07 (AC22·AC23·AC52′ 실창) | AT | 사람 실기 대기 | Electron 바이너리 없음 |
 
 - root `PAIR_FAIL` 0 · `BLOCKED_BY` 0.
-- AC: ✅ 50 · ⚠️ 3(AC22 · AC23 · AC52′ 실창) · ❌ 0 = 53. 구현자 사본(plan r4 · `7f88f84` trailer `50/53` · INDEX)과 같다.
+- AC: ✅ 50 · ⚠️ 3(AC22 · AC23 · AC52′ 실창) · ❌ 0 = 53. 구현자 사본(plan r4 · `5c1f6dd` trailer `50/53` · INDEX)과 같다.
 
-## R4-4. 운영 gate (마지막 트리 `7f88f84`)
+## R4-4. 운영 gate (마지막 트리 `5c1f6dd`)
 
 | Gate | 결과 | 증거 |
 |---|---|---|
@@ -556,15 +556,15 @@
 | `npm run lint` | PASS | 0 error · 3 warning(기존) · 실행 뒤 `git status` 에 `app/` 변경 0 |
 | `npm run typecheck` | PASS | node · web · test exit 0 |
 | `node --test scripts/*.test.mjs` | PASS | 74 suites · 1020 pass · 0 fail |
-| `vitest run`(필터 없음) | PASS(기준선 분리) | 1029파일 · 9791케이스 — 실패 22(9파일, 전부 `src/main`) · 처리 안 된 오류 1. verify 3 과 같은 22/9 이고, verify 3 이 `49d6bba` 와 대조한 트리 이후 `app/src/main`·`app/src/shared`·설정 변경 0(`git diff --stat 4398a44..7f88f84`) · win32 경로 서명 21줄 · `[test-pools]` 0 · 목록 `evidence/verify4/vitest-failures.txt` |
+| `vitest run`(필터 없음) | PASS(기준선 분리) | 1029파일 · 9791케이스 — 실패 22(9파일, 전부 `src/main`) · 처리 안 된 오류 1. verify 3 과 같은 22/9 이고, verify 3 이 `71e2edb` 와 대조한 트리 이후 `app/src/main`·`app/src/shared`·설정 변경 0(`git diff --stat 1cea2d3..5c1f6dd`) · win32 경로 서명 21줄 · `[test-pools]` 0 · 목록 `evidence/verify4/vitest-failures.txt` |
 | `electron-vite build` · `smoke-hosts` · `smoke-preload` | PASS | `✓ built` 3 · `out/preload/index.js 15.35 kB` · smoke-hosts `OK — 데이터 → 에이전트 기동 · 피어 · 창 포트 요청 · 에이전트 → 데이터 종료` · smoke-preload `OK — require 는 electron 뿐 · 다리 \`ooBridge\` 노출(키 7)` |
 
 ## R4-5. Repository operation checks
 
 - `[구현자 기입] r4` 7필드 전부 있음 — 강제 지점 표는 EP-30 5 · EP-27′ 6 · EP-26′ 7 · EP-28′ 5 · EP-29′ 4 전부를 담는다.
-- trailer: `5969e7c`(designed) · `63c1e95`(partial) · `7f88f84`(implemented · `50/53`) — `git log -1 --format='%(trailers:only=true)'` 파싱 OK. 구현 커밋 `Agent: claude`(비기능 · 사용자 지시 구현).
-- 대상 커밋: `655341f` · `5969e7c` · `63c1e95` · `7f88f84` — `git cat-file -t` commit · 브랜치 조상 · `origin/main` 조상 아님(미병합). INDEX 자리표시자를 채운다.
-- `[검증자 기입]` V3-F1~F5 를 이번 턴에 닫는다(인용 변이 6/6 red). `655341f`(review round 45)의 지침 변경은 이 verify 의 대상이 아니다 — review 가 Tier 판정을 갖는다.
+- trailer: `9ea8ab9`(designed) · `451f0ca`(partial) · `5c1f6dd`(implemented · `50/53`) — `git log -1 --format='%(trailers:only=true)'` 파싱 OK. 구현 커밋 `Agent: claude`(비기능 · 사용자 지시 구현).
+- 대상 커밋: `3e901ef` · `9ea8ab9` · `451f0ca` · `5c1f6dd` — `git cat-file -t` commit · 브랜치 조상 · `origin/main` 조상 아님(미병합). INDEX 자리표시자를 채운다.
+- `[검증자 기입]` V3-F1~F5 를 이번 턴에 닫는다(인용 변이 6/6 red). `3e901ef`(review round 45)의 지침 변경은 이 verify 의 대상이 아니다 — review 가 Tier 판정을 갖는다.
 
 ## R4-13. Finding disposition
 
@@ -593,15 +593,15 @@
 
 # 라운드 5 — verify 5회째 (rev 4.9 · 구현 없음)
 
-**판정: PASS(기계 범위)** — 이행 결함 0 · 현재 결함 0 · `PLAN_GAP` 0. rev 4.9 는 V4-F1 을 경계 B48 로 돌린 규범 변경뿐이고 `app/` 변경이 0 이라, 대상 트리 `7f88f84` 에서 gate 전부가 verify 4 와 같은 결과다. 독립 축 1건(V5-Z2)이 못 잡음이지만 창 밖 확장 후보라 후보 표로 간다. 남은 사람 확인: AC22 · AC23 · AC52′ 실창.
+**판정: PASS(기계 범위)** — 이행 결함 0 · 현재 결함 0 · `PLAN_GAP` 0. rev 4.9 는 V4-F1 을 경계 B48 로 돌린 규범 변경뿐이고 `app/` 변경이 0 이라, 대상 트리 `5c1f6dd` 에서 gate 전부가 verify 4 와 같은 결과다. 독립 축 1건(V5-Z2)이 못 잡음이지만 창 밖 확장 후보라 후보 표로 간다. 남은 사람 확인: AC22 · AC23 · AC52′ 실창.
 
 ## R5-메타
 
 | 항목 | 값 |
 |---|---|
 | 검증자 · 일자 | Claude Code · 2026-11-18 |
-| 대상 커밋/range | 코드 `7f88f84`(r4) — `cf84d27`(verify 4) · `7b1f2aa`(rev 4.9 설계) · `0a29adb`(verify 5 변이 spec). 브랜치 `ccr-757e4c58-xj3fnt`. `git diff cf84d27..7b1f2aa -- app` 0줄 |
-| 구현 전 plan 기준 | `cf84d27` → `7b1f2aa` — plan 삭제 1줄(메타 revision 줄 교체) · 추가는 §7-O · §3 메모 2줄 · 메타. 구현 턴 없음(`[구현자 기입]` 변경 0) |
+| 대상 커밋/range | 코드 `5c1f6dd`(r4) — `8dc3cd2`(verify 4) · `22a6d06`(rev 4.9 설계) · `0353e93`(verify 5 변이 spec). 브랜치 `ccr-757e4c58-xj3fnt`. `git diff 8dc3cd2..22a6d06 -- app` 0줄 |
+| 구현 전 plan 기준 | `8dc3cd2` → `22a6d06` — plan 삭제 1줄(메타 revision 줄 교체) · 추가는 §7-O · §3 메모 2줄 · 메타. 구현 턴 없음(`[구현자 기입]` 변경 0) |
 | V mode / 유효 V | `Baseline V: V1` rev 4.9(§7-O) |
 | 라운드 | 5 |
 | 확장 창 | verify 5회째 — 전 범위 창 밖(§7-M ΔV 노드도 verify 3·4 로 창을 썼다). 확장 후보는 후보 표로 |
@@ -623,7 +623,7 @@
 
 | 질문 | 판정 | 근거 |
 |---|---|---|
-| production·테스트 변경 | 없음 | `git diff cf84d27..7b1f2aa --numstat` → `plan.md` 64/1 · `INDEX.md` 1/1 뿐 |
+| production·테스트 변경 | 없음 | `git diff 8dc3cd2..22a6d06 --numstat` → `plan.md` 64/1 · `INDEX.md` 1/1 뿐 |
 | 경계가 현재 결함을 덮는가 | 아니다 | 지금 트리의 끌기 영역은 머리말 하나(B48 이 잠그지 않는 형태는 트리에 0) — 문구 선택 요구는 D-059·AC53 에 0 |
 | B45 의 사실 문장 | 비귀속 메모 | B45 "시각 픽스처 3 이 쓴다" — `rg -n "installOo\|rootElement" app/scripts/fixtures` 0: 픽스처는 `window.oo` 를 두고 `main.tsx`·`installOo` 를 부르지 않는다. 동작 영향 없음 |
 
@@ -667,7 +667,7 @@
 - root `PAIR_FAIL` 0 · `BLOCKED_BY` 0.
 - AC: ✅ 50 · ⚠️ 3(AC22 · AC23 · AC52′ 실창) · ❌ 0 = 53 — rev 4.9 는 AC 를 바꾸지 않았다.
 
-## R5-4. 운영 gate (트리 `7f88f84` = 현재 `app/`)
+## R5-4. 운영 gate (트리 `5c1f6dd` = 현재 `app/`)
 
 | Gate | 결과 | 증거 |
 |---|---|---|
@@ -681,7 +681,7 @@
 ## R5-5. Repository operation checks
 
 - 구현 턴 없음 — `[구현자 기입]` 대상 아님(INDEX "규범 변경만 — 구현 없음").
-- trailer: `7b1f2aa`(designed) 파싱 OK. 좌표: `cf84d27`(verify 4) · `7b1f2aa`(rev 4.9 설계) — `git cat-file -t` commit · `origin/ccr-757e4c58-xj3fnt` 조상 · `origin/main` 은 이 환경에 없어 조상 확인 불가(미병합).
+- trailer: `22a6d06`(designed) 파싱 OK. 좌표: `8dc3cd2`(verify 4) · `22a6d06`(rev 4.9 설계) — `git cat-file -t` commit · `origin/ccr-757e4c58-xj3fnt` 조상 · `origin/main` 은 이 환경에 없어 조상 확인 불가(미병합).
 - `[검증자 기입]` V4-F1 을 닫고(경계 B48) V5-F1 을 더한다.
 
 ## R5-13. Finding disposition

@@ -17,5 +17,27 @@ export const COMPUTE_CACHE_MAX_ENTRIES = 1_000
 export const COMPUTE_RESULT_ELEMENT_CHARS = 36
 // 컴포저 초안이 이 글자 수를 넘으면 장식(chip 배경)을 만들지 않는다(0325 D-010).
 export const COMPOSER_DECORATION_MAX_CHARS = 20_000
-// 워커가 연속으로 이만큼 실패하면 창이 닫힐 때까지 워커를 만들지 않는다.
+// 워커가 연속으로 이만큼 실패하면 해당 레인의 다음 생성까지 대기한다.
 export const COMPUTE_FAILURE_LIMIT = 3
+
+export const MARKDOWN_WORKER_MIN_CHARS = 4_000
+export const MARKDOWN_DOC_SEGMENT_MAX_CHARS = 8_000_000
+export const MARKDOWN_COMMIT_MAX_NODES = 20_000
+export const COMPUTE_SIZE_SAMPLE_CHARS = 65_536
+export const COMPUTE_DOC_MAX_CHARS = 32_000_000
+export const TOKENIZE_MAX_LINE_CHARS = 20_000
+export const TOKENIZE_LINE_TIME_LIMIT_MS = 50
+export const TOKENS_JOB_BUDGET_MS = 50
+export const TOKENS_CHECKPOINT_LINES = 200
+export const TOKENS_RANGE_MAX_LINES = 200
+export const TOKENS_THEME_CHAINS = 2
+
+export const BODY_SYNC_MAX_CHARS = PATCH_INLINE_MAX_CHARS
+export const CODE_VIEW_WINDOW_MAX_LINES = 400
+export const MARKDOWN_TABLE_CHUNK_ROWS = 200
+export const MARKDOWN_TABLE_CHUNK_MAX_CELLS = 1000
+export const MARKDOWN_TABLE_CHUNK_MAX_CHARS = 50000
+export const DIFF_MODEL_SYNC_MAX_LINES = 5000
+export const DIFF_MODEL_SYNC_MAX_CHARS = 200000
+export const DIFF_VIEW_WINDOW_MAX_ROWS = 400
+export const DIFF_MODEL_CACHE_ENTRIES = 8

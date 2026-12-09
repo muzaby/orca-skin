@@ -14,6 +14,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { McpServer } from '../../../../../../shared/ipc'
 import { ko } from '../../../../shared/i18n/resources/ko'
+import { ExtensionChoice } from './ExtensionChoice'
 import { McpDetail } from './McpDetail'
 import { load } from 'cheerio'
 import { Icon } from '../../../../shared/ui/Icon'
@@ -32,11 +33,30 @@ const server = (over: Partial<McpServer> = {}): McpServer => ({
   ...over
 })
 
+// 0332 D-029: the harness toggle sits in the header (card form, left of the kebab); the body
+// keeps only next-input / reason / retry details (D-028).
+const entry = (over: Partial<McpServer> = {}): Parameters<typeof ExtensionChoice>[0]['entry'] => ({
+  backend: 'claude',
+  resource: {
+    id: 'managed:user:github',
+    name: 'github',
+    kind: 'mcp',
+    enabled: false,
+    selected: server(over).enabled,
+    canToggle: true,
+    status: 'configured',
+    pendingSessions: 1,
+    controlReason: '제한 사유',
+    observations: [{ sessionId: 'session-1', status: 'disabled' }]
+  }
+})
 const render = (over: Partial<McpServer> = {}): string =>
   renderToStaticMarkup(
     createElement(McpDetail, {
       server: server(over),
-      onToggle: () => {},
+      controls: createElement(ExtensionChoice, { entry: entry(over) }),
+      choices: createElement(ExtensionChoice, { details: true, entry: entry(over) }),
+      connection: { tone: 'slate', status: 'configured' },
       onEdit: () => {},
       onRemove: async () => {}
     })
@@ -46,11 +66,15 @@ it.each(['http', 'stdio'] as const)(
   'uses the MCP icon in the header for both transports (%s)',
   (transport) => {
     const $ = load(render({ transport }))
-    const expected = load(renderToStaticMarkup(createElement(Icon, { name: 'mcp', size: 18 })))(
-      'svg'
-    ).toString()
-    expect($('svg').first().toString()).toBe(expected)
-    expect($('h2').parent().text()).toContain(transport)
+    // 0332 D-023: the shared plugin detail header — title line is icon + title only.
+    const expected = load(
+      renderToStaticMarkup(
+        createElement(Icon, { name: 'mcp', size: 40, className: 'shrink-0 text-ink2' })
+      )
+    )('svg').toString()
+    expect($('[data-plugin-detail-icon] svg').first().toString()).toBe(expected)
+    expect($('[data-plugin-detail-title]').children()).toHaveLength(1)
+    expect($('[data-plugin-detail-meta]').text()).toContain(transport)
   }
 )
 
@@ -69,9 +93,25 @@ describe('McpDetail — 활성 상태는 토글이 갖는다', () => {
       expect(html, `enabled=${enabled}`).not.toContain('>활성화<')
       expect(html, `enabled=${enabled}`).not.toContain('>비활성화<')
     }
-    // 양성 짝 — 상태 문구(활성/비활성) 자체는 여전히 헤더에 남는다.
-    expect(render({ enabled: true })).toContain(ko.skills.mcpDetail.active)
-    expect(render({ enabled: false })).toContain(ko.skills.mcpDetail.inactive)
+    // 양성 짝 — 상태 문구는 보조 줄에 한 번만 남는다(0332 D-028 — 본문 하단 중복 없음).
+    for (const enabled of [true, false]) {
+      const $ = load(render({ enabled }))
+      expect($('[data-plugin-detail-meta]').text()).toContain(ko.chat.nativeResources.configured)
+      expect($.text().split(ko.chat.nativeResources.configured)).toHaveLength(2)
+    }
+  })
+
+  // 0332 AC27 · D-029: [toggle][kebab] on the right of the header; the body has no harness name.
+  it('토글은 머리 오른쪽 케밥 왼쪽에 서고 본문에는 하네스 이름이 없다', () => {
+    const $ = load(render())
+    const actions = $('[data-plugin-detail-actions]').children()
+    expect(actions).toHaveLength(2)
+    expect(actions.first().find('[role="switch"]')).toHaveLength(1)
+    expect(actions.last().attr('aria-haspopup')).toBe('menu')
+    // 0332 AC31 · D-033: no next-input or session lines in the body even with pending sessions.
+    expect($.text()).not.toContain('다음 입력')
+    expect($.text()).not.toContain('session-1')
+    expect($('[data-extension-details]').text()).toBe('제한 사유')
   })
 })
 
@@ -87,4 +127,21 @@ describe('McpDetail — 그 밖의 동작은 케밥이 갖는다', () => {
   it('제거 확인 모달은 닫힌 채로 시작한다', () => {
     expect(render()).not.toContain(ko.skills.mcpDetail.removeTitle)
   })
+})
+
+// 0332 AC23 · EP-17 ②: the representative connection state is a dot + label on the meta line.
+it('shows the representative connection state on the meta line', () => {
+  const $ = load(
+    renderToStaticMarkup(
+      createElement(McpDetail, {
+        server: server(),
+        choices: null,
+        connection: { tone: 'red', status: 'failed' },
+        onEdit: () => {},
+        onRemove: async () => {}
+      })
+    )
+  )
+  expect($('[data-plugin-detail-meta] [data-connection-tone="red"]')).toHaveLength(1)
+  expect($('[data-plugin-detail-meta]').text()).toContain(ko.chat.nativeResources.failed)
 })

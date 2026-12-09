@@ -84,7 +84,7 @@ export function ProjectMenuPanel({
           className="min-w-0 flex-1 border-0 bg-transparent text-body text-ink outline-none placeholder:text-ink3"
         />
       </label>
-      <div className="max-h-[240px] overflow-y-auto py-1" aria-busy={loading}>
+      <div className="max-h-[240px] overflow-y-auto scroll-surface py-1" aria-busy={loading}>
         {items.map((item) => {
           const selected = isSelected(item)
           return (

@@ -4,7 +4,7 @@
 
 import { create } from 'zustand'
 import type { Project } from '../../../../../shared/ipc'
-import { basenameForDisplay } from '../../../../../shared/path-basename'
+import { basenameForDisplay } from '../../../shared/path-basename'
 import { fileApi, projectApi } from '../../../shared/api/ipc'
 
 interface ProjectsStoreState {

@@ -1,5 +1,6 @@
 import { agentUiPolicy } from '../../features/chat/lib/agentPresentation'
 import { useMemo, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { PinnedProjectsSection, PinnedSection, SessionList } from '../../features/sessions'
 import { SidebarUserButton } from '../SidebarUserButton'
 import type { SessionHandlers } from './useSessionHandlers'
@@ -18,6 +19,7 @@ export function useSidebarSlots(
   handlers: SessionHandlers,
   onDeleteProject: (projectId: string) => void
 ): SidebarSlots {
+  const navigate = useNavigate()
   // footer = 사용자 버튼(이메일/developer + 팝오버 메뉴 + 설정 모달). 안정 identity 로
   // 두어 Sidebar memo 를 유지한다(자체 상태는 컴포넌트 내부 useState 로 격리).
   const footerSlot = useMemo(() => <SidebarUserButton />, [])
@@ -105,6 +107,7 @@ export function useSidebarSlots(
         activeDraftKey={handlers.activeDraftKey}
         onSelectDraft={handlers.handleSelectDraft}
         onDeleteDraft={handlers.handleDeleteDraft}
+        onShowAll={() => navigate('/sessions')}
       />
     ),
     [
@@ -117,7 +120,8 @@ export function useSidebarSlots(
       handlers.draftSessions,
       handlers.activeDraftKey,
       handlers.handleSelectDraft,
-      handlers.handleDeleteDraft
+      handlers.handleDeleteDraft,
+      navigate
     ]
   )
   return { projectsSlot, pinnedSlot, sessionsSlot, footerSlot }

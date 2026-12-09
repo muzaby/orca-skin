@@ -1,0 +1,6 @@
+id	결과	exit	요약
+H-prevented	green (기대 red)	0	{"scope":"Q4b-anchor","electron":"39.8.10","platform":"linux","records":[{"run":0,"screen":"claude-code","scenario":"unitOpen","first":["u:6","a:6","u:7","a:7","u:8","a:8","u:9","a:9","u:10","a:10"],"
+H-join	green (기대 red)	0	{"scope":"Q4b-anchor","electron":"39.8.10","platform":"linux","records":[{"run":0,"screen":"claude-code","scenario":"unitOpen","first":["u:6","a:6","u:7","a:7","u:8","a:8","u:9","a:9","u:10","a:10"],"
+H-step	green (기대 red)	0	{"scope":"Q4b-anchor","electron":"39.8.10","platform":"linux","records":[{"run":0,"screen":"claude-code","scenario":"unitOpen","first":["u:6","a:6","u:7","a:7","u:8","a:8","u:9","a:9","u:10","a:10"],"
+H-total	green (기대 red)	0	{"scope":"Q4b-anchor","electron":"39.8.10","platform":"linux","records":[{"run":0,"screen":"claude-code","scenario":"unitOpen","first":["u:6","a:6","u:7","a:7","u:8","a:8","u:9","a:9","u:10","a:10"],"
+H-prior	red (기대 일치)	1	{"scope":"Q4b-anchor","electron":"39.8.10","platform":"linux","records":[{"run":0,"screen":"claude-code","scenario":"unitOpen","first":["u:6","a:6","u:7","a:7","u:8","a:8","u:9","a:9","u:10","a:10"],"

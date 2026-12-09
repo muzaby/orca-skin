@@ -22,7 +22,7 @@ export function ProjectInstructionsCard({
       title={tr('projects.instructionsCard.title')}
       onAdd={onEdit}
       addTitle={tr('projects.instructionsCard.editTitle')}
-      bodyClassName="min-h-[280px] overflow-y-auto"
+      bodyClassName="min-h-[280px] overflow-y-auto scroll-surface"
     >
       {instructions.trim() ? (
         <div className="whitespace-pre-wrap break-words font-sans text-[12px] leading-[1.6] text-ink2">

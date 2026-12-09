@@ -6,10 +6,12 @@ const sessionList = vi.hoisted(() => vi.fn())
 const sessionRename = vi.hoisted(() => vi.fn())
 const sessionDelete = vi.hoisted(() => vi.fn())
 const projectListSessions = vi.hoisted(() => vi.fn())
+const sessionListAll = vi.hoisted(() => vi.fn())
 
 vi.mock('../../../shared/api/ipc', () => ({
   sessionApi: {
     list: sessionList,
+    listAll: sessionListAll,
     delete: sessionDelete,
     rename: sessionRename,
     setPinned: vi.fn(),
@@ -40,9 +42,11 @@ describe('sessionsStore single entity source', () => {
       byId: {},
       recentIds: [],
       projectSessionIds: {},
+      allIds: null,
       loading: true
     })
     sessionList.mockReset()
+    sessionListAll.mockReset()
     sessionRename.mockReset().mockResolvedValue(undefined)
     sessionDelete.mockReset()
     projectListSessions.mockReset()
@@ -208,5 +212,53 @@ describe('sessionsStore.remove — 보존 결과를 화면이 소비한다 (AC15
     expect(state.recentIds).toEqual([])
     expect(state.projectSessionIds.p1).toEqual([])
     expect(alert).not.toHaveBeenCalled()
+  })
+})
+
+describe('sessionsStore.loadAll — 모든 대화 (0335 ΔV2)', () => {
+  beforeEach(() => {
+    useSessionsStore.setState({
+      byId: {},
+      recentIds: [],
+      projectSessionIds: {},
+      allIds: null,
+      loading: true
+    })
+    sessionList.mockReset()
+    sessionListAll.mockReset()
+    sessionDelete.mockReset()
+  })
+
+  it('DB 전체 순서를 membership 으로 두고 엔티티는 공용 풀에 합친다', async () => {
+    sessionList.mockResolvedValue([session('s1', 'recent')])
+    sessionListAll.mockResolvedValue([session('s1', 'recent'), session('old', 'old')])
+    await initSessions()
+    await sessionsActions.loadAll()
+    const state = useSessionsStore.getState()
+    expect(state.allIds).toEqual(['s1', 'old'])
+    expect(state.byId.old?.title).toBe('old')
+    expect(state.recentIds).toEqual(['s1'])
+  })
+
+  it('최근 재조회가 최근 창 밖의 대화를 지우지 않는다 (GC 루트)', async () => {
+    sessionListAll.mockResolvedValue([session('s1', 'one'), session('old', 'old')])
+    await sessionsActions.loadAll()
+    sessionList.mockResolvedValue([session('s1', 'one')])
+    await initSessions()
+    expect(useSessionsStore.getState().byId.old).toBeDefined()
+  })
+
+  it('삭제는 모든 대화 membership 에서도 뺀다', async () => {
+    sessionListAll.mockResolvedValue([session('s1', 'one'), session('old', 'old')])
+    await sessionsActions.loadAll()
+    sessionDelete.mockResolvedValue({ ok: true })
+    await sessionsActions.remove('old')
+    expect(useSessionsStore.getState().allIds).toEqual(['s1'])
+  })
+
+  it('첫 조회가 실패하면 빈 목록으로 확정해 로딩이 걸리지 않는다', async () => {
+    sessionListAll.mockRejectedValue(new Error('down'))
+    await expect(sessionsActions.loadAll()).rejects.toThrow('down')
+    expect(useSessionsStore.getState().allIds).toEqual([])
   })
 })

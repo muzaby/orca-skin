@@ -5,7 +5,7 @@ import type {
   SetGlobalNativeResourceResult
 } from '../../../../../shared/native-resources'
 import { errorToastStore } from '../../../shared/errors/errorToastStore'
-import { openConfirmDialog, useConfirmStore } from '../../../shared/ui/confirmDialogStore'
+import { useConfirmStore } from '../../../shared/ui/confirmDialogStore'
 import { installFakeDom } from '../../../shared/ui/renderHarness.testfixture'
 import { CustomizeList } from '../components/customize/CustomizeList'
 import { useNativeMcpCatalog } from './useNativeMcpCatalog'
@@ -284,8 +284,7 @@ it('reports a choice write failure once and releases the queue for a retry', asy
     { title: 'saveFailed', detail: 'disk locked' }
   ])
   expect(result.list[0].resource.enabled).toBe(true)
-  // The failed write released the harness lock, so the retry is sent.
-  expect([...result.locked]).toEqual([])
+  // The failed write leaves no in-flight write behind, so the retry is sent.
   await result.toggle('claude', resource)
   await flush()
   expect(result.list[0].resource.enabled).toBe(false)
@@ -361,50 +360,6 @@ it('applies a Claude plugin change without a dialog when no Claude session is bu
   expect(result().list.find((item) => item.backend === 'claude')!.resource.enabled).toBe(false)
 })
 
-it('confirms before closing busy Claude sessions and applies only after the change is confirmed', async () => {
-  vi.useFakeTimers()
-  dom = installFakeDom({ innerWidth: 1280, innerHeight: 800 })
-  const confirm: SetGlobalNativeResourceResult = {
-    status: 'confirm',
-    reason: 'claude-processes',
-    sessions: 2
-  }
-  const { write, result } = claudePluginHarness([confirm, confirm])
-  await flush()
-  const claude = (): NonNullable<ReturnType<typeof useNativeMcpCatalog>['list'][number]> =>
-    result().list.find((item) => item.backend === 'claude')!
-  const request = { backend: 'claude', id: 'superpowers', kind: 'plugin', enabled: false }
-
-  // The toggle stays pending while the dialog is open.
-  void result().toggle('claude', claude().resource)
-  await flush()
-  expect(write).toHaveBeenCalledExactlyOnceWith(request)
-  expect(useConfirmStore.getState().request).toMatchObject({
-    title: 'chat.nativeResources.claudeCloseTitle',
-    message: 'chat.nativeResources.claudeCloseBody(2)',
-    confirmLabel: 'chat.nativeResources.claudeCloseConfirm',
-    cancelLabel: 'common.cancel'
-  })
-  expect(claude().resource.enabled).toBe(true)
-  expect([...result().locked]).toEqual(['claude'])
-  // [취소] — the host cancels the store; no second request, the row stays and the lock lifts.
-  useConfirmStore.getState().cancel()
-  await flush()
-  expect(write).toHaveBeenCalledTimes(1)
-  expect(claude().resource.enabled).toBe(true)
-  expect([...result().locked]).toEqual([])
-
-  void result().toggle('claude', claude().resource)
-  await flush()
-  expect(write).toHaveBeenCalledTimes(2)
-  useConfirmStore.getState().request!.onConfirm()
-  useConfirmStore.getState().close()
-  await flush()
-  expect(write).toHaveBeenCalledTimes(3)
-  expect(write).toHaveBeenLastCalledWith({ ...request, confirmed: true })
-  expect(claude().resource.enabled).toBe(false)
-})
-
 it('never opens the Claude dialog for OpenCode MCP toggles', async () => {
   vi.useFakeTimers()
   dom = installFakeDom({ innerWidth: 1280, innerHeight: 800 })
@@ -423,8 +378,8 @@ it('never opens the Claude dialog for OpenCode MCP toggles', async () => {
   expect(result().list.find((item) => item.backend === 'opencode')!.resource.enabled).toBe(false)
 })
 
-/** Stateful main: global choices per harness, busy Claude sessions that a confirmed change closes. */
-function nativeMain(sessions = 0): {
+/** Persist choices per harness after its save completes. */
+function nativeMain(): {
   read: ReturnType<typeof vi.fn>
   write: ReturnType<typeof vi.fn>
   choices: Record<string, boolean>
@@ -436,7 +391,6 @@ function nativeMain(sessions = 0): {
     'claude:b': true,
     'opencode:c': true
   }
-  let busy = sessions
   let holding = false
   const held: (() => void)[] = []
   const rows = (backend: string): NativeResources => ({
@@ -453,16 +407,11 @@ function nativeMain(sessions = 0): {
       }))
   })
   const read = vi.fn(async (backend: string) => rows(backend))
-  const write = vi.fn(
-    async (request: { backend: string; id: string; enabled: boolean; confirmed?: true }) => {
-      if (holding) await new Promise<void>((resolve) => held.push(resolve))
-      if (request.backend === 'claude' && busy > 0 && !request.confirmed)
-        return { status: 'confirm', reason: 'claude-processes', sessions: busy }
-      choices[`${request.backend}:${request.id}`] = request.enabled
-      if (request.backend === 'claude') busy = 0
-      return applied(rows(request.backend))
-    }
-  )
+  const write = vi.fn(async (request: { backend: string; id: string; enabled: boolean }) => {
+    if (holding) await new Promise<void>((resolve) => held.push(resolve))
+    choices[`${request.backend}:${request.id}`] = request.enabled
+    return applied(rows(request.backend))
+  })
   Object.assign(window, {
     oo: { session: { globalExtensions: read, setGlobalExtension: write } }
   })
@@ -493,7 +442,6 @@ function renderCatalog(): { result: () => Catalog; renders: Catalog['list'][] } 
       mcpServers: [],
       providers: [],
       nativeMcp: native.list,
-      nativeLocked: native.locked,
       onNativeToggle: native.toggle,
       onSelect: vi.fn()
     })
@@ -509,7 +457,9 @@ const switches = (): { disabled: boolean; checked: boolean }[] =>
     checked: Boolean(node.props['aria-checked'])
   }))
 
-it('ignores toggles for a locked harness and keeps the other harness available', async () => {
+// 0332 D-026: the 0284 harness lock is withdrawn — another row of the same harness can be
+// toggled while a write is in flight. List reads still wait for in-flight writes.
+it('sends a toggle for another row of the same harness while a write is in flight', async () => {
   vi.useFakeTimers()
   dom = installFakeDom({ innerWidth: 1280, innerHeight: 800 })
   const main = nativeMain()
@@ -517,13 +467,13 @@ it('ignores toggles for a locked harness and keeps the other harness available',
   await flush()
   main.hold(true)
   void result().toggle('claude', row(result(), 'a'))
-  await flush()
-  expect([...result().locked]).toEqual(['claude'])
   void result().toggle('claude', row(result(), 'b'))
-  void result().toggle('claude', row(result(), 'a'))
   await flush()
-  expect(main.write).toHaveBeenCalledTimes(1)
-  // Focus refresh waits for the locked harness and refreshes its unlocked peer.
+  expect(main.write.mock.calls.map(([request]) => `${request.backend}:${request.id}`)).toEqual([
+    'claude:a',
+    'claude:b'
+  ])
+  // Focus refresh waits for the writing harness and refreshes the other one.
   const reads = (backend: string): number =>
     main.read.mock.calls.filter(([value]) => value === backend).length
   const before = { claude: reads('claude'), opencode: reads('opencode') }
@@ -533,66 +483,14 @@ it('ignores toggles for a locked harness and keeps the other harness available',
     claude: before.claude,
     opencode: before.opencode + 1
   })
-  void result().toggle('opencode', row(result(), 'c'))
-  await flush()
-  expect(main.write.mock.calls.map(([request]) => `${request.backend}:${request.id}`)).toEqual([
-    'claude:a',
-    'opencode:c'
-  ])
   main.hold(false)
   main.release()
   await flush()
-  expect([...result().locked]).toEqual([])
-  expect(main.choices).toEqual({ 'claude:a': false, 'claude:b': true, 'opencode:c': false })
-  await result().toggle('claude', row(result(), 'b'))
-  await flush()
-  expect(main.choices['claude:b']).toBe(false)
+  expect(main.choices).toEqual({ 'claude:a': false, 'claude:b': false, 'opencode:c': true })
+  expect(reads('claude')).toBe(before.claude + 1)
 })
 
-it('keeps the harness locked through the Claude confirmation and releases it on every resolution', async () => {
-  vi.useFakeTimers()
-  dom = installFakeDom({ innerWidth: 1280, innerHeight: 800 })
-  const main = nativeMain(2)
-  const { result } = renderCatalog()
-  await flush()
-  const requests = (): string[] =>
-    main.write.mock.calls.map(([request]) => `${request.id}${request.confirmed ? '!' : ''}`)
-
-  void result().toggle('claude', row(result(), 'a'))
-  await flush()
-  expect(useConfirmStore.getState().request).not.toBeNull()
-  expect([...result().locked]).toEqual(['claude'])
-  useConfirmStore.getState().cancel()
-  await flush()
-  expect([...result().locked]).toEqual([])
-
-  void result().toggle('claude', row(result(), 'a'))
-  await flush()
-  expect([...result().locked]).toEqual(['claude'])
-  // Another feature's dialog replaces this one: the replaced request counts as cancelled.
-  openConfirmDialog({ title: 'other', message: 'other', onConfirm: vi.fn() })
-  await flush()
-  expect([...result().locked]).toEqual([])
-  useConfirmStore.getState().close()
-
-  void result().toggle('claude', row(result(), 'a'))
-  await flush()
-  main.hold(true)
-  useConfirmStore.getState().request!.onConfirm()
-  useConfirmStore.getState().close()
-  await flush()
-  // The confirmed request runs under the same lock.
-  expect([...result().locked]).toEqual(['claude'])
-  main.hold(false)
-  main.release()
-  await flush()
-  expect([...result().locked]).toEqual([])
-  expect(requests()).toEqual(['a', 'a', 'a', 'a!'])
-  expect(main.choices['claude:a']).toBe(false)
-  expect(row(result(), 'a').enabled).toBe(false)
-})
-
-it('disables every native switch of the toggling harness until the write settles', async () => {
+it('disables only the pressed switch until its write settles (0332 D-026)', async () => {
   vi.useFakeTimers()
   dom = installFakeDom({ innerWidth: 1280, innerHeight: 800 })
   const main = nativeMain()
@@ -607,7 +505,7 @@ it('disables every native switch of the toggling harness until the write settles
   dom.click(dom.queryAll('[role="switch"]')[0])
   await flush()
   // Claude a, Claude b, OpenCode c.
-  expect(switches().map(({ disabled }) => disabled)).toEqual([true, true, false])
+  expect(switches().map(({ disabled }) => disabled)).toEqual([true, false, false])
   main.hold(false)
   main.release()
   await flush()
@@ -621,27 +519,17 @@ it('disables every native switch of the toggling harness until the write settles
 it('applies consecutive Claude plugin toggles one at a time without disturbing other rows', async () => {
   vi.useFakeTimers()
   dom = installFakeDom({ innerWidth: 1280, innerHeight: 800 })
-  const main = nativeMain(2)
+  const main = nativeMain()
   const { renders } = renderCatalog()
   await flush()
   const click = (index: number): void => dom.click(dom.queryAll('[role="switch"]')[index])
 
   click(0)
   await flush()
-  expect(useConfirmStore.getState().request).not.toBeNull()
-  // B is locked while A's dialog is open: no second request, no second dialog.
-  click(1)
-  await flush()
-  expect(main.write).toHaveBeenCalledTimes(1)
-  useConfirmStore.getState().request!.onConfirm()
-  useConfirmStore.getState().close()
-  await flush()
   click(1)
   await flush()
   expect(useConfirmStore.getState().request).toBeNull()
-  expect(
-    main.write.mock.calls.map(([request]) => `${request.id}${request.confirmed ? '!' : ''}`)
-  ).toEqual(['a', 'a!', 'b'])
+  expect(main.write.mock.calls.map(([request]) => request.id)).toEqual(['a', 'b'])
   expect(main.choices).toEqual({ 'claude:a': false, 'claude:b': false, 'opencode:c': true })
   // Every rendered list: OpenCode untouched, and B never changes before A.
   const states = renders
@@ -700,4 +588,61 @@ it('toasts a list failure once when a harness enters the failed state, again onl
   expect(result().failed).toBe(true)
   expect(loadFailures()).toBe(2)
   expect(claudeReads).toBe(4)
+})
+
+it('keeps Orcinus orca rows that carry their source and sends that source only for them (0333 §9.1)', async () => {
+  vi.useFakeTimers()
+  dom = installFakeDom({ innerWidth: 1280, innerHeight: 800 })
+  const items: NativeResources['items'] = [
+    { id: 'docs', name: 'docs', kind: 'mcp', status: 'configured', enabled: true, canToggle: true },
+    {
+      id: 'managed:user:docs',
+      name: 'docs',
+      kind: 'mcp',
+      status: 'configured',
+      enabled: true,
+      canToggle: true,
+      origin: 'orcinus-orca',
+      managedSource: { kind: 'user', sourceId: 'docs' }
+    },
+    // An Orcinus orca observation without a source is a session alias, not a catalog row.
+    {
+      id: 'alias',
+      name: 'alias',
+      kind: 'mcp',
+      status: 'connected',
+      enabled: true,
+      canToggle: false,
+      origin: 'orcinus-orca'
+    }
+  ]
+  const write = vi.fn<(request: Record<string, unknown>) => Promise<SetGlobalNativeResourceResult>>(
+    async () => applied({ state: 'disconnected', items })
+  )
+  Object.assign(window, {
+    oo: {
+      session: {
+        globalExtensions: async (backend: string) =>
+          backend === 'opencode'
+            ? { state: 'disconnected', items }
+            : { state: 'disconnected', items: [] },
+        setGlobalExtension: write
+      }
+    }
+  })
+  let native: ReturnType<typeof useNativeMcpCatalog> | undefined
+  function Probe(): null {
+    native = useNativeMcpCatalog()
+    return null
+  }
+  dom.render(createElement(Probe))
+  await flush()
+  expect(native!.list.map(({ resource }) => resource.id)).toEqual(['docs', 'managed:user:docs'])
+  await native!.toggle('opencode', native!.list[1].resource)
+  await flush()
+  await native!.toggle('opencode', native!.list[0].resource)
+  await flush()
+  const [managed, plain] = write.mock.calls.map(([request]) => request)
+  expect(managed.managedSource).toEqual({ kind: 'user', sourceId: 'docs' })
+  expect(Object.hasOwn(plain, 'managedSource')).toBe(false)
 })

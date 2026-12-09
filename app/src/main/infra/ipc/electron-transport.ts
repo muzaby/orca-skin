@@ -9,7 +9,7 @@ import {
   type IpcMainInvokeEvent
 } from 'electron'
 import type { WebContents } from 'electron'
-import { CloseSignal, type ClientRef, type IpcTransport, type RequestEvent } from './transport'
+import { CloseSignal, type ClientRef, type IpcTransport, type RequestEvent } from '../../../node/infra/ipc/transport'
 
 interface WindowClient extends ClientRef {
   readonly contents: WebContents

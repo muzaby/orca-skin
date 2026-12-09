@@ -29,7 +29,7 @@ export function BranchMenu({
 
   return (
     <div role="none" className="flex w-[280px] flex-col">
-      <div className="max-h-[260px] min-h-[2rem] overflow-y-auto">
+      <div className="max-h-[260px] min-h-[2rem] overflow-y-auto scroll-surface">
         {loading && branches.length === 0 && (
           <div className="px-2.5 py-2 text-footnote text-t5">
             {tr('chat.composer.loadingShort')}

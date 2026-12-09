@@ -1,66 +1,76 @@
+import { catalogResourceKey } from '../../../../../../shared/native-resources'
 import type { McpServer, ProviderInfo, SkillInfo } from '../../../../../../shared/ipc'
-import { formatDateMedium, useI18n } from '../../../../shared/i18n'
+import { useI18n } from '../../../../shared/i18n'
 import { CatalogListRow } from '../../../../shared/ui/CatalogListRow'
 import { Icon } from '../../../../shared/ui/Icon'
 import type { CatalogTab } from '../../lib/catalogSelection'
-import { mcpRowMeta, skillRowMeta } from '../../lib/catalogRows'
+import { mcpRowMeta } from '../../lib/catalogRows'
 import { providerRowMeta } from '../../lib/providerRows'
-import { orderMcpServers, orderProviders, orderSkills } from '../../lib/catalogOrder'
+import { orderMcpServers, orderProviders } from '../../lib/catalogOrder'
 import { providerPresentation } from '../../lib/providerPresentation'
-import { Fragment } from 'react'
+import { Fragment, useMemo, type RefObject } from 'react'
+import { SkillCatalogList } from './SkillCatalogList'
 import {
   extensionSourceLabels,
   harnessSourceTitle,
   isNativePluginSkillSource,
   skillSourceAllowed
-} from '../../../../../../shared/extension-sources'
+} from '../../../../shared/extension-sources'
 import { SourceHeading } from './SourceHeading'
 import type { NativeResource } from '../../../../../../shared/native-resources'
 import type { Backend } from '../../../../../../shared/ipc'
-import { CatalogToggle } from './CatalogToggle'
+import { ExtensionChoice, ManagedChoice, type CatalogEntry } from './ExtensionChoice'
 
 export function CustomizeList({
   tab,
+  owner,
   skills,
   mcpServers,
   providers,
   selectedId,
   nativeMcp = [],
-  nativeLocked,
-  onNativeMcp,
+  failedWrites,
   onNativeToggle,
   onSkillToggle,
-  onMcpToggle,
+
   suppressEmpty = false,
   onSelect
 }: {
   tab: CatalogTab
+  owner?: RefObject<HTMLDivElement | null>
   skills: SkillInfo[]
   mcpServers: McpServer[]
   providers: ProviderInfo[]
   selectedId?: string | null
   nativeMcp?: { backend: Backend; resource: NativeResource }[]
-  /** Harnesses whose native toggle is in flight. */
-  nativeLocked?: ReadonlySet<Backend>
-  onNativeMcp?: (backend: Backend, resource: NativeResource) => void
-  onNativeToggle?: (backend: Backend, resource: NativeResource) => void | Promise<void>
+  failedWrites?: ReadonlyMap<string, boolean>
+  onNativeToggle?: (
+    backend: Backend,
+    resource: NativeResource,
+    desired?: boolean
+  ) => void | Promise<void>
   onSkillToggle?: (skill: SkillInfo) => void | Promise<void>
-  onMcpToggle?: (server: McpServer) => void | Promise<void>
   suppressEmpty?: boolean
   onSelect: (id: string, origin: HTMLButtonElement) => void
 }): React.JSX.Element {
   const { tr, locale } = useI18n()
-  const visibleSkills = skills.filter(
-    (skill) =>
-      !isNativePluginSkillSource(skill.sourceId) &&
-      (skillSourceAllowed(skill.sourceId, 'claude') ||
-        skillSourceAllowed(skill.sourceId, 'opencode'))
+  const visibleSkills = useMemo(
+    () =>
+      skills.filter(
+        (skill) =>
+          !isNativePluginSkillSource(skill.sourceId) &&
+          (skillSourceAllowed(skill.sourceId, 'claude') ||
+            skillSourceAllowed(skill.sourceId, 'opencode'))
+      ),
+    [skills]
   )
   const rows = tab === 'skills' ? visibleSkills : tab === 'mcp' ? mcpServers : providers
   const nativeRows = nativeMcp
     .filter(
       ({ resource }) =>
-        tab !== 'skills' && resource.kind === (tab === 'providers' ? 'plugin' : 'mcp')
+        !resource.managedSource &&
+        tab !== 'skills' &&
+        resource.kind === (tab === 'providers' ? 'plugin' : 'mcp')
     )
     .sort((a, b) => Number(a.backend === 'opencode') - Number(b.backend === 'opencode'))
   const emptyKey =
@@ -79,99 +89,74 @@ export function CustomizeList({
       </div>
     )
 
-  const nativeList =
-    tab !== 'skills' &&
-    nativeRows.map(({ backend, resource }, index) => (
-      <Fragment key={`${backend}:${resource.id}`}>
-        {nativeRows[index - 1]?.backend !== backend && (
-          <SourceHeading
-            spaced={index > 0 || rows.length > 0}
-            source={backend}
-            label={harnessSourceTitle(backend)}
-          />
-        )}
-        <CatalogListRow
-          data-extensions-row={`${backend}:${resource.id}`}
-          openProps={{
-            disabled: resource.canOpen === false,
-            onClick: () => onNativeMcp?.(backend, resource)
-          }}
-          icon={
-            <Icon name={resource.kind === 'mcp' ? 'mcp' : 'doc'} size={20} className="text-ink3" />
-          }
-          title={
-            <span
-              className={`truncate ${resource.canToggle ? '' : 'text-ink3'}`}
-              title={resource.name}
-            >
-              {resource.name}
-            </span>
-          }
-          trailing={
-            <span className="text-caption text-ink3">
-              {tr(`chat.nativeResources.${resource.status}`)}
-            </span>
-          }
-          actions={
-            <CatalogToggle
-              name={resource.name}
-              enabled={resource.enabled}
-              canToggle={resource.canToggle}
-              locked={nativeLocked?.has(backend) ?? false}
-              onToggle={() => onNativeToggle?.(backend, resource)}
-            />
-          }
+  if (tab === 'skills')
+    return (
+      <SkillCatalogList
+        owner={owner}
+        skills={visibleSkills}
+        selectedId={selectedId}
+        onSelect={onSelect}
+        onSkillToggle={onSkillToggle}
+      />
+    )
+
+  const choice = (entry: CatalogEntry): React.JSX.Element => (
+    <ExtensionChoice
+      key={`${entry.backend}:${entry.resource.kind}:${entry.resource.id}`}
+      entry={entry}
+      failedTarget={failedWrites?.get(catalogResourceKey(entry.backend, entry.resource))}
+      onToggle={onNativeToggle}
+    />
+  )
+  // Orcinus orca가 관리하는 MCP는 하네스 항목이 여럿이어도 토글 1개로 전역 관리한다(0332 D-034).
+  const managed = (kind: 'builtin' | 'user', id: string): React.JSX.Element | null => {
+    const entries = nativeMcp.filter(
+      ({ resource }) =>
+        resource.managedSource?.kind === kind && resource.managedSource.sourceId === id
+    )
+    if (!entries.length) return null
+    return (
+      <ManagedChoice entries={entries} name={entries[0].resource.name} onToggle={onNativeToggle} />
+    )
+  }
+  const nativeList = nativeRows.map(({ backend, resource }, index) => (
+    <Fragment key={`${backend}:${resource.id}`}>
+      {nativeRows[index - 1]?.backend !== backend && (
+        <SourceHeading
+          spaced={index > 0 || rows.length > 0}
+          source={backend}
+          label={harnessSourceTitle(backend)}
         />
-      </Fragment>
-    ))
+      )}
+      <CatalogListRow
+        data-extensions-row={`${backend}:${resource.id}`}
+        selected={selectedId === `native:${backend}:${resource.kind}:${resource.id}`}
+        openProps={{
+          onClick: (event) =>
+            onSelect(`native:${backend}:${resource.kind}:${resource.id}`, event.currentTarget)
+        }}
+        icon={
+          <Icon
+            name={resource.kind === 'mcp' ? 'mcp' : 'electricalServices'}
+            size={20}
+            className="text-ink3"
+          />
+        }
+        title={
+          <span
+            className={`truncate ${resource.canToggle ? '' : 'text-ink3'}`}
+            title={resource.name}
+          >
+            {resource.name}
+          </span>
+        }
+        actions={choice({ backend, resource })}
+      />
+    </Fragment>
+  ))
 
   return (
     <ul className="@container/catalog m-0 list-none divide-y divide-border p-0">
-      {tab === 'skills' &&
-        orderSkills(visibleSkills).map((skill, index, ordered) => {
-          const meta = skillRowMeta(skill)
-          const id = `${skill.sourceId}/${skill.name}`
-          return (
-            <Fragment key={id}>
-              {ordered[index - 1]?.sourceId !== skill.sourceId && (
-                <SourceHeading
-                  spaced={index > 0}
-                  source={skill.sourceId}
-                  label={extensionSourceLabels[skill.sourceId]}
-                />
-              )}
-              <CatalogListRow
-                key={id}
-                data-extensions-row={id}
-                selected={selectedId === id}
-                openProps={{ onClick: (event) => onSelect(id, event.currentTarget) }}
-                icon={<Icon name="doc" size={20} className="shrink-0 text-ink3" />}
-                title={
-                  <span className="truncate" title={skill.name}>
-                    {skill.name}
-                  </span>
-                }
-                trailing={
-                  <span className="hidden shrink-0 text-caption text-ink3 @[560px]/catalog:block">
-                    {meta.updatedAtMs === null
-                      ? tr('common.unknown')
-                      : formatDateMedium(meta.updatedAtMs, locale)}
-                  </span>
-                }
-                actions={
-                  skill.canToggle ? (
-                    <CatalogToggle
-                      name={skill.name}
-                      enabled={skill.enabled}
-                      canToggle={skill.canToggle}
-                      onToggle={() => onSkillToggle?.(skill)}
-                    />
-                  ) : undefined
-                }
-              />
-            </Fragment>
-          )
-        })}
       {tab === 'mcp' && mcpServers.length > 0 && (
         <SourceHeading source="orcinus-orca" label={extensionSourceLabels['orcinus-orca']} />
       )}
@@ -193,17 +178,7 @@ export function CustomizeList({
               detail={
                 <span className="truncate text-caption uppercase text-ink3">{meta.transport}</span>
               }
-              trailing={
-                <span className="shrink-0 text-caption text-ink3">{tr(meta.statusKey)}</span>
-              }
-              actions={
-                <CatalogToggle
-                  name={server.name}
-                  enabled={server.enabled}
-                  canToggle
-                  onToggle={() => onMcpToggle?.(server)}
-                />
-              }
+              actions={managed('user', server.id)}
             />
           )
         })}
@@ -235,9 +210,7 @@ export function CustomizeList({
                   {detail}
                 </span>
               }
-              trailing={
-                <span className="shrink-0 text-caption text-ink3">{tr(meta.statusKey)}</span>
-              }
+              actions={managed('builtin', provider.id)}
             />
           )
         })}

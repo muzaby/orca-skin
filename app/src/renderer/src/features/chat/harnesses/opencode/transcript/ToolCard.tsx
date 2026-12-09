@@ -1,4 +1,5 @@
 import { memo, useMemo } from 'react'
+import { Collapsible } from '../../../../../shared/ui/Collapsible'
 import { OpenCodeIcon } from '../Icon'
 import { useI18n } from '../../../../../shared/i18n'
 import type { ToolCall } from '../../../reducer/chatReducer'
@@ -7,16 +8,20 @@ import { OpenCodeSpinner } from '../Spinner'
 import { ToolBody } from './ToolBody'
 import { chatActions } from '../../../store/chatStore'
 import { useToolDisclosure } from './viewState'
-import { fileChanges, fileName } from './filePresentation'
+import { useDiffStat } from '../../../hooks/useDiffStat'
+import { fileDiffSources, fileName } from './filePresentation'
 
 export const OpenCodeToolCard = memo(function OpenCodeToolCard({
-  call
+  call,
+  partKey
 }: {
   call: ToolCall
+  partKey?: string
 }): React.JSX.Element {
   const { tr } = useI18n()
   const view = useMemo(() => describeTool(call), [call])
-  const changes = useMemo(() => fileChanges(view.files), [view.files])
+  const sources = useMemo(() => fileDiffSources(view.files), [view.files])
+  const changes = useDiffStat(sources)
   const [open, setOpen] = useToolDisclosure(`tool:${call.toolUseId}`, false)
   const running = view.outcome === 'running'
   const failed = view.outcome === 'failed'
@@ -39,6 +44,7 @@ export const OpenCodeToolCard = memo(function OpenCodeToolCard({
   return (
     <div
       data-component="opencode-tool"
+      data-part-key={partKey}
       data-tool-kind={view.kind}
       data-outcome={view.outcome}
       className="min-w-0 text-[calc(13px*var(--transcript-text-scale,1))] font-[440] leading-[20px] tracking-[-0.04px] text-oc-muted"
@@ -60,6 +66,7 @@ export const OpenCodeToolCard = memo(function OpenCodeToolCard({
         <button
           type="button"
           data-slot="collapsible-trigger"
+          data-focus-id="toggle"
           aria-expanded={task ? undefined : open}
           onClick={(event) =>
             task
@@ -113,10 +120,12 @@ export const OpenCodeToolCard = memo(function OpenCodeToolCard({
           )}
         </button>
       )}
-      {!webLink && !task && open && (
-        <div className="mt-[8px]">
-          <ToolBody view={view} disclosureKey={call.toolUseId} />
-        </div>
+      {!webLink && !task && (
+        <Collapsible open={open}>
+          <div className="mt-[8px]">
+            <ToolBody view={view} disclosureKey={call.toolUseId} />
+          </div>
+        </Collapsible>
       )}
     </div>
   )

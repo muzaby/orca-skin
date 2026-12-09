@@ -1,3 +1,4 @@
+import type { TranscriptHistoryControls } from '../lib/transcript/historyGesture'
 import type { ComponentType, ForwardRefExoticComponent, ReactNode, RefAttributes } from 'react'
 import type { AgentKind } from '../../../../../shared/agent-kind'
 import type { AgentEnvironment, Backend, ClassifiedError } from '../../../../../shared/ipc'
@@ -32,6 +33,15 @@ export interface AgentPresentation {
 }
 
 export interface TranscriptViewProps {
+  sessionId?: string | null
+  search?: {
+    seq: number
+    target: string
+    keyboard: boolean
+    restore: boolean
+    view?: { changes: import('../lib/transcript/changeLog').TranscriptChanges }
+  }
+  history?: TranscriptHistoryControls
   backend?: Backend | null
   agentKind: AgentKind
   messages: Message[]
@@ -42,6 +52,7 @@ export interface TranscriptViewProps {
   error?: ClassifiedError
   // 마지막 교환에 예약공간(min-h-[50cqh])을 적용할지 — useScrollAnchor 가 결정.
   anchored: boolean
+  isPinned?: () => boolean
   scrollRef: React.RefObject<HTMLDivElement | null>
   contentRef: React.RefObject<HTMLDivElement | null>
   onScroll: () => void
@@ -129,34 +140,33 @@ export interface ComposerModule extends ComposerInputPresentation {
 }
 
 export interface RightPanelTileRegistration {
-  id: import('../lib/rightPanelTiles').RightPanelTileId
+  id: import('../lib/panelTiles').RightPanelTileId
   defaultLabelKey: MessageKey
   Content: ComponentType
   HeaderActions?: ComponentType
-  HeaderContent?: ComponentType<import('../lib/rightPanelTiles').RightPanelHeaderProps>
+  HeaderContent?: ComponentType<import('../lib/panelTiles').RightPanelHeaderProps>
 }
 
 export interface RightPanelHostConfiguration {
   backend: Backend
   appearance: RightPanelAppearance
-  tileById: (id: import('../lib/rightPanelTiles').RightPanelTileId) => RightPanelTileRegistration
+  tileById: (id: import('../lib/panelTiles').RightPanelTileId) => RightPanelTileRegistration
 }
 
-export interface RightPanelHostProps {
+export interface PanelScreenProps {
+  layer: Exclude<import('../lib/rightPanelStack').PanelEntry, { kind: 'artifact' }>
+  configuration: RightPanelHostConfiguration
+  panelPolicy: import('../lib/panelTiles').RightPanelAgentPolicy
   projectName?: string | null
   projectPath?: string | null
-  className?: string
-  onExpandedChange?: (sessionKey: string, expanded: boolean) => void
-  configuration: RightPanelHostConfiguration
-  panelPolicy: import('../lib/rightPanelTiles').RightPanelAgentPolicy
-  layout: import('../lib/rightPanelLayout').RightPanelLayout
+  expanded: boolean
+  onToggleExpand: () => void
 }
 
 export interface RightPanelModule {
-  Panel: ComponentType<RightPanelHostProps>
+  screen: ComponentType<PanelScreenProps>
   configuration: RightPanelHostConfiguration
   tiles: readonly RightPanelTileRegistration[]
-  resetBySession: boolean
 }
 
 export interface ComposerChipProps {

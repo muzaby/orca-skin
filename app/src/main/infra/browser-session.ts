@@ -15,18 +15,18 @@
 // 레이어: infra → infra·shared 만.
 
 import { BrowserWindow, session, type Session } from 'electron'
-import { getLogger } from './log/registry'
+import { getLogger } from '../../node/infra/log/registry'
 // 판정 로직은 electron 비의존 모듈에 있다(테스트 가능) — 0157 verify r1 / D1·D7.
 import {
   isAbortedNavigationError,
   isAllowedOrigin,
   partitionFor,
   type SessionGroupPolicy
-} from './browser-session-policy'
-import { sendOnce } from './net/net-request'
-import type { PreparedRequest, SendOptions, SendResult } from './net/transport'
+} from '../../node/infra/browser-session-policy'
+import { sendOnce } from '../../node/infra/net/net-request'
+import type { PreparedRequest, SendOptions, SendResult } from '../../node/infra/net/transport'
 
-export { isAllowedOrigin, partitionFor, type SessionGroupPolicy } from './browser-session-policy'
+export { isAllowedOrigin, partitionFor, type SessionGroupPolicy } from '../../node/infra/browser-session-policy'
 
 const DEFAULT_TIMEOUT_MS = 300_000
 

@@ -1,6 +1,6 @@
 # Observability — 로깅 정본 (0123/0124)
 
-> Orcinus orca 의 구조화 로깅 시스템 SSOT. 코드 정본: `app/src/shared/logging.ts`(계약) · `app/src/main/infra/log/`(구현) · `app/src/main/app/handlers/log.ts`(인제스트). IPC 채널은 [IPC_CONTRACT.md §2.13-b](../../IPC_CONTRACT.md), 보안 근거(마스킹 의무·DEV 가드)는 [security.md](security.md) §1.4/§1.7. 설계 이력: `docs/handoff/0123-logging-system/` · `0124-log-wiring/`.
+> Orcinus orca 의 구조화 로깅 시스템 SSOT. 코드 정본: `app/src/shared/logging.ts`(계약) · `app/src/node/infra/log/`(구현) · `app/src/main/app/handlers/log.ts`(인제스트). IPC 채널은 [IPC_CONTRACT.md §2.13-b](../../IPC_CONTRACT.md), 보안 근거(마스킹 의무·DEV 가드)는 [security.md](security.md) §1.4/§1.7. 설계 이력: `docs/handoff/0123-logging-system/` · `0124-log-wiring/`.
 
 ## 1. 목표와 원칙
 

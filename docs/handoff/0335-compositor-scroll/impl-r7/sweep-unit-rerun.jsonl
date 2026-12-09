@@ -1,0 +1,1 @@
+{"id": "P6-modes", "file": "scripts/check-right-panel.mjs", "old": "  return [false, true].every((reduced) => {\n    const rows = result", "new": "  return [false].every((reduced) => {\n    const rows = result", "oracle": "node --test scripts/check-right-panel.test.mjs", "expect": "red"}

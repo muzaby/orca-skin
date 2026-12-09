@@ -1,4 +1,4 @@
-import { harnessSourceTitle } from '../../../../../../../shared/extension-sources'
+import { harnessSourceTitle } from '../../../../../shared/extension-sources'
 import type { ComposerInputPresentation } from '../../contracts'
 import {
   useCallback,
@@ -132,15 +132,15 @@ export function ComposerInputController({
   }, [])
 
   const {
-    attachments,
-    attachmentPreviews,
+    chips: draftAttachments,
+    snapshot: attachmentSnapshot,
     draggingAttachment,
     setDraggingAttachment,
     pickAttachments,
     removeAttachment,
+    addAttachments,
     addDroppedFiles,
     onPaste,
-    buildAttachmentViews,
     resetIfUnchanged: resetAttachmentsIfUnchanged
   } = useAttachments()
   const availableSkills = useSkills()
@@ -206,9 +206,18 @@ export function ComposerInputController({
     if (!restoredDraft || restoredRef.current === restoredDraft.id) return
     if (restoredDraft.mode === 'append' && !active) return
     restoredRef.current = restoredDraft.id
+    if (restoredDraft.attachments) addAttachments(restoredDraft.attachments)
     updateSnapshot((current) => applyDraftUpdate(current, restoredDraft))
     if (active) focus(snapshotRef.current.text.length)
-  }, [active, compositionActive, focus, restoredDraft, snapshot.composing, updateSnapshot])
+  }, [
+    active,
+    compositionActive,
+    focus,
+    restoredDraft,
+    snapshot.composing,
+    updateSnapshot,
+    addAttachments
+  ])
 
   useEffect(() => {
     if (active || !compositionActive()) return
@@ -233,7 +242,8 @@ export function ComposerInputController({
     active ? cwd : null,
     active,
     includeManagedMcp && managedMcpAvailability === 'bindings',
-    observedPlugins
+    observedPlugins,
+    sessionId
   )
   const skillOpen = active && derivedCurrent && autocomplete.open
   const mentionOpen = active && derivedCurrent && mentionAutocomplete.open
@@ -303,12 +313,12 @@ export function ComposerInputController({
     const submittedRequirements = diffRequirementSnapshot
     if (compositionActive() || submitted.text.trim() === '' || steerBlocked) return
     presentation.onInputIntent?.()
-    const items = attachments
-    void submitComposerInput({
+    const { items, views } = attachmentSnapshot()
+    submitComposerInput({
       submitted,
       submittedRequirements,
       items,
-      buildAttachmentViews,
+      views,
       onSend,
       compositionActive,
       currentDraft: () => snapshotRef.current,
@@ -362,7 +372,7 @@ export function ComposerInputController({
             event.preventDefault()
             setDraggingAttachment(false)
             presentation.onInputIntent?.()
-            void addDroppedFiles(event.dataTransfer.files)
+            addDroppedFiles(event.dataTransfer.files)
           }}
         >
           <div
@@ -371,11 +381,7 @@ export function ComposerInputController({
             data-state={draggingAttachment ? 'drag-over' : undefined}
             title={tr('chat.composer.backendTitle', { label: backendLabel })}
           >
-            <AttachmentTray
-              attachments={attachments}
-              previews={attachmentPreviews}
-              onRemove={removeAttachment}
-            />
+            <AttachmentTray attachments={draftAttachments} onRemove={removeAttachment} />
             {requirementTray}
             <div className="flex items-end gap-2">
               <div
@@ -447,7 +453,7 @@ export function ComposerInputController({
             </div>
             {controlsPlacement === 'end' ? (
               <div
-                className="ml-[4px] h-full min-w-0 flex-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
+                className="ml-[4px] h-full min-w-0 flex-1 overflow-x-auto scroll-surface overscroll-x-contain [scrollbar-width:none]"
                 data-slot="composer-controls"
               >
                 <span className={appearance.controlsEnd}>

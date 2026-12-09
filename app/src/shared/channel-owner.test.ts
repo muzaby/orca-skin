@@ -54,8 +54,9 @@ describe('channelOwner', () => {
       CHANNELS.concurrencyEvent
     ]
     const data = [
-      CHANNELS.sessionLoad,
+      CHANNELS.sessionHistoryPage,
       CHANNELS.sessionRefresh,
+      CHANNELS.sessionLoadCancel,
       CHANNELS.projectList,
       CHANNELS.searchMessages,
       CHANNELS.filesReadAttachment,

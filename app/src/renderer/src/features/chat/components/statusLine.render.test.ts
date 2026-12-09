@@ -46,7 +46,10 @@ function attrsOf(tag: string): Record<string, string> {
 
 /** 렌더 출력에서 트랙 클래스 하나가 감싼 마크 자식 전수. */
 function renderedMark(cls: string): { tag: string; attrs: Record<string, string> }[] {
-  const group = new RegExp(`<g class="${cls}">([\\s\\S]*?)</g>`).exec(HTML)?.[1]
+  // 0335 EP-4: a mark is its own root <svg> carrying the track class.
+  const group = new RegExp(`<svg[^>]*class="absolute inset-0 ${cls}">([\\s\\S]*?)</svg>`).exec(
+    HTML
+  )?.[1]
   expect(group, `${cls} 그룹이 렌더 출력에 없다`).toBeDefined()
   return [...(group ?? '').matchAll(/<(line|circle|path)\b([^>]*?)\/?>/g)].map((m) => ({
     tag: m[1],
@@ -56,7 +59,7 @@ function renderedMark(cls: string): { tag: string; attrs: Record<string, string>
 
 /** 마크업 → `[태그, 속성맵]` 목록. 속성 순서·자기닫기 표기에 좌우되지 않게 만든다. */
 function shapeOf(markup: string): [string, Record<string, string>][] {
-  return [...markup.matchAll(/<(svg|g|line|circle|path)\b([^>]*?)\/?>/g)].map((m) => [
+  return [...markup.matchAll(/<(span|svg|g|line|circle|path)\b([^>]*?)\/?>/g)].map((m) => [
     m[1],
     attrsOf(m[0])
   ])
@@ -86,7 +89,9 @@ describe('StatusLine — 스피너가 원본 아트워크다', () => {
     expect(html).not.toContain('마무리가 예상보다 오래')
   })
   it('턴 진행 중 SVG 스피너 하나가 서고 옛 글리프는 없다', () => {
-    expect(count(HTML, 'svg')).toBe(1)
+    // 0335 EP-4: one spinner box with one root <svg> per mark.
+    expect(HTML.match(/data-spark-spinner/g) ?? []).toHaveLength(1)
+    expect(count(HTML, 'svg')).toBe(5)
     for (const glyph of ['✢', '✳︎', '✶', '✻', '✽']) {
       expect(HTML, glyph).not.toContain(glyph)
     }
@@ -200,9 +205,11 @@ describe('StatusLine — 실시간 출력 경로를 건드리지 않는다', () 
     expect(tracks).toContain(SPARK_TRACK_CLASS.a)
   })
 
-  it('인스턴스당 SVG 노드가 38개다', () => {
+  it('인스턴스당 SVG 노드가 37개다', () => {
+    // 0335 EP-4: 5 root <svg> replace 1 <svg> + 5 <g> (38 → 37).
     const nodes = ['svg', 'g', 'line', 'circle', 'path'].reduce((a, t) => a + count(HTML, t), 0)
-    expect(nodes).toBe(38)
+    expect(nodes).toBe(37)
+    expect(count(HTML, 'g')).toBe(0)
   })
 
   it('프레임 진행에 React 상태·타이머가 없다', () => {

@@ -1,0 +1,90 @@
+// verify 0336 ⑥ — 실제 UpdateController + UpdateBootGateMachine 조립(index.ts 배선과 같은 포트).
+import { describe, expect, it, vi } from 'vitest'
+import type { UpdateState } from '../../shared/ipc'
+
+const sent = vi.hoisted(() => ({ states: [] as UpdateState[] }))
+vi.mock('electron', () => ({ app: { getVersion: () => '1.2.3', isPackaged: true } }))
+vi.mock('../infra/config/oo-config', () => ({ getOoConfig: () => ({}) }))
+vi.mock('../infra/ipc/send', () => ({
+  broadcastUpdateState: (state: UpdateState) => sent.states.push(state),
+  broadcastUpdateProgress: () => {}
+}))
+import { UpdateController } from './updater'
+import { UpdateBootGateMachine } from './update-boot-gate'
+
+type L = (...a: unknown[]) => void
+function assemble(opts: { dataReady: { v: boolean }; downloadFails?: boolean }) {
+  const listeners = new Map<string, L>()
+  const updater = {
+    autoDownload: true,
+    autoInstallOnAppQuit: true,
+    on(e: string, l: L) { listeners.set(e, l); return this },
+    checkForUpdates: vi.fn(async () => { listeners.get('update-available')?.({ version: '2.0.0' }) }),
+    downloadUpdate: vi.fn(async () => {
+      if (opts.downloadFails) { listeners.get('error')?.(new Error('net down')); throw new Error('net down') }
+      listeners.get('update-downloaded')?.({ version: '2.0.0' })
+    }),
+    quitAndInstall: vi.fn()
+  }
+  const updates = new UpdateController({
+    updater,
+    restartGateState: () => ({ isGenerating: false, activeToolCallCount: 0, activeDbWriteCount: opts.dataReady.v ? 0 : 1, isIndexing: false }),
+    prepareForUpdateInstall: () => {}
+  })
+  const timers: Array<() => void> = []
+  const gate = new UpdateBootGateMachine(
+    {
+      check: () => updates.check(true),
+      download: () => updates.download(),
+      install: () => updates.quitAndInstall(),
+      canInstall: () => updates.getState().canInstall,
+      publish: (g) => updates.setBootGate(g),
+      restoreAvailable: (m) => updates.restoreAvailable(m)
+    },
+    { setTimeout: (cb) => { timers.push(cb); return timers.length }, clearTimeout: () => {} }
+  )
+  const refresh = (): void => { updates.refreshGate(); gate.gateRefreshed() }
+  return { updates, updater, gate, refresh }
+}
+const flush = async (): Promise<void> => { for (let i = 0; i < 20; i++) await Promise.resolve() }
+
+describe('verify 0336 ⑥ 조립', () => {
+  it('켜짐 + 시작 확인 available → 실제 컨트롤러로 내려받고 quitAndInstall(false, true) 1회', async () => {
+    const dataReady = { v: false }
+    const { updates, updater, gate, refresh } = assemble({ dataReady })
+    gate.start()
+    await flush()
+    // 데이터 호스트 ready 메시지(모드) → 그 뒤 감독자 onReady(dataReady=true + 게이트 재계산) 순서
+    gate.mode(true)
+    dataReady.v = true
+    refresh()
+    await flush()
+    expect(updater.downloadUpdate).toHaveBeenCalledTimes(1)
+    expect(updater.quitAndInstall).toHaveBeenCalledTimes(1)
+    expect(updater.quitAndInstall).toHaveBeenCalledWith(false, true)
+    expect(updates.getState().boot).toBe('installing')
+  })
+  it('다운로드 실패 → status available · lastError · boot open · 설치 0', async () => {
+    const dataReady = { v: true }
+    const { updates, updater, gate } = assemble({ dataReady, downloadFails: true })
+    gate.start(); gate.mode(true)
+    await flush()
+    const s = updates.getState()
+    expect(updater.quitAndInstall).not.toHaveBeenCalled()
+    expect(s.status).toBe('available')
+    expect(s.lastError).toBe('net down')
+    expect(s.error).toBeUndefined()
+    expect(s.boot).toBe('open')
+  })
+  it('설치 시점에 데이터 호스트 미준비면 기다렸다가 재계산 뒤 설치한다', async () => {
+    const dataReady = { v: false }
+    const { updater, gate, refresh } = assemble({ dataReady })
+    gate.start(); gate.mode(true)
+    await flush()
+    expect(updater.quitAndInstall).not.toHaveBeenCalled()
+    dataReady.v = true
+    refresh()
+    await flush()
+    expect(updater.quitAndInstall).toHaveBeenCalledTimes(1)
+  })
+})

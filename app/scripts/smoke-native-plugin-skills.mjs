@@ -172,7 +172,7 @@ let peerIterator
 let projectShared = false
 const deadline = setTimeout(() => live?.close(), 90000)
 try {
-  const { ClaudeAdapter } = await loader.ssrLoadModule('/src/main/adapters/claude/adapter.ts')
+  const { ClaudeAdapter } = await loader.ssrLoadModule('/src/agent/adapters/claude/adapter.ts')
   const { shareNativeResource } = await loader.ssrLoadModule(
     '/src/main/app/native-resource-sharing.ts'
   )

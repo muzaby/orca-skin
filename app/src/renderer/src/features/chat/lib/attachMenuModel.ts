@@ -5,7 +5,7 @@ import {
   extensionSourceLabels,
   harnessSourceTitle,
   sourceSkills
-} from '../../../../../shared/extension-sources'
+} from '../../../shared/extension-sources'
 import type { SkillInfo } from '../../../../../shared/ipc'
 import type { NativeResource } from '../../../../../shared/native-resources'
 import type { CascadeItem } from '../../../shared/ui/cascadeMenuState'

@@ -1,0 +1,8 @@
+id	결과	exit	요약
+E-K2bd	red (기대 일치)	1	✗ settingsRail K2 div[data-context=overlay][data-surface-presence=open].fixed.inset-0.z-50.grid — BackdropFilter
+E-EP9-minh	green (기대 red)	0	ok   tabShowsLast
+E-EP9-ovf	red (기대 일치)	1	at main (file:///home/user/orca-skin/app/scripts/check-settings-rail.mjs:47:40)
+E-EP16-1c	red (기대 일치)	1	FAIL list-pinned-1200       first 66 · page virtual in 0.2s · wheel mounts 44 · pages [] (edge loads 0) · final virtual/end · max long task 0ms · (theme switch 0ms, info) · ✗ firstPage,noRowMountOnWhe
+E-VP04	red (기대 일치)	1	FAIL ime        frames 195 · moved false · max |dev| 7.69px (≤ 1)
+E-VP04b	red (기대 일치)	1	FAIL ime        frames 190 · moved false · max |dev| 1048.00px (≤ 1)
+E-VP06	red (기대 일치)	1	ok   shimmer reduced-motion        same 100.00% (≥ 99%)

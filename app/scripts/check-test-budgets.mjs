@@ -51,7 +51,7 @@
 //     ΔV4 EP-12d: 해석기의 KV/KD/KM/KF/KC/KN 표와 이 파일의 KE(상한 matcher·not),
 //     KO(timeouts 소유), KP(매개변수), KA(허용 목록)가 정본이다(plan §7-E).
 //     값 자리의 red/표 밖 종류는 판정 불가 위반이다. UNRESOLVED_ALLOWED 는 파일·칸·수·사유를 대조한다.
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
@@ -63,6 +63,15 @@ import { isRealGitSuite, stripComments } from './test-source.mjs'
 export { isRealGitSuite, stripComments }
 
 const TEST_ROOT = 'src'
+/**
+ * 시험 소스 루트 (0341). `src` 의 등록 키(`SEMANTIC_DELAYS`·`UNRESOLVED_ALLOWED` 의 `file`)는 `src` 기준
+ * (`agent/…`)이고, 그 밖의 루트는 app 기준(`scripts/policy/…`)이다.
+ */
+const TEST_ROOTS = [
+  { dir: TEST_ROOT, prefix: '' },
+  { dir: 'scripts/policy', prefix: 'scripts/policy/' },
+  { dir: 'scripts/e2e', prefix: 'scripts/e2e/' }
+]
 /** (E) 가 요구하는 픽스처 상수 이름. 값이 아니라 **이름** 으로 받는다 — 숫자를 직접 적으면
  *  그 자리마다 다시 작아질 수 있고, 상한의 근거는 픽스처 한 곳이 갖는다. */
 const FIXTURE_CAP = 'FIXTURE_GIT_TIMEOUT_MS'
@@ -189,87 +198,81 @@ export function analyze(relPath, source) {
  */
 export const SEMANTIC_DELAYS = [
   {
-    file: 'main/adapters/opencode/v1/adapter.persistent.test.ts',
+    file: 'agent/adapters/opencode/v1/adapter.persistent.test.ts',
     value: '2700',
     count: 1,
     reason: 'SDK transport 의 실제 AbortSignal.timeout(2.5s) 을 넘겨야 하는 대기'
   },
   {
-    file: 'main/app/handlers/session-resources.claude-assembly.test.ts',
-    value: '1000',
-    count: 1,
-    reason: '설정 파일 mtime 을 구별하기 위한 1초 간격'
-  },
-  {
-    file: 'main/features/plugins/mail/sync-manager.test.ts',
+    file: 'data/features/plugins/mail/sync-manager.test.ts',
     value: '25_000',
     count: 1,
     reason: '가짜 타이머 아래의 느린 서버 응답 자극 — 명령 타임아웃보다 늦어야 한다'
   },
   {
-    file: 'main/adapters/opencode/v1/adapter.test.ts',
+    file: 'agent/adapters/opencode/v1/adapter.test.ts',
     value: '5_001',
     count: 1,
     reason: 'vi.setSystemTime 으로 신선도 만료 직후를 만든다'
   },
   {
-    file: 'main/adapters/opencode/v1/adapter.test.ts',
+    file: 'agent/adapters/opencode/v1/adapter.test.ts',
     value: '5000',
     count: 1,
     reason: 'vi.setSystemTime 으로 신선도 만료 경계를 만든다'
   },
   {
-    file: 'main/infra/git/git-snapshot.test.ts',
+    file: 'agent/infra/git/git-snapshot.test.ts',
     value: '60_000',
     count: 1,
     reason: '미래 시각 데이터(bornAt) — 대기가 아니다'
   },
   {
-    file: 'main/app/chat-turn/background.monitor.test.ts',
+    file: 'agent/app/chat-turn/background.monitor.test.ts',
     value: '5000',
     count: 2,
     reason: 'Monitor 도구 입력·출력 데이터 — production 은 이 값으로 타이머를 걸지 않는다'
   },
   {
-    file: 'main/app/chat-turn/background.monitor.test.ts',
+    file: 'agent/app/chat-turn/background.monitor.test.ts',
     value: '9000',
     count: 2,
     reason: '같은 데이터 + 가짜 타이머로 요청 마감 경과를 만드는 값(advanceTimersByTimeAsync(9001))'
   },
   {
-    file: 'main/app/handlers/engine.opencode.integration.test.ts',
+    file: 'node/shared/contract-custom-provider.testfixture.ts',
     value: '8000',
     count: 1,
-    reason: 'OpenCode provider 설정 문서의 데이터 — 왕복 보존을 시험한다, 대기가 아니다'
+    reason: 'OpenCode provider 설정 문서의 데이터(계약 표본) — 왕복 보존을 시험한다, 대기가 아니다'
   },
   {
-    file: 'main/features/approvals/broker.test.ts',
+    file: 'agent/features/approvals/broker.test.ts',
     value: '1000',
     count: 3,
     reason: '가짜 타이머 아래 승인 만료 계약값 — advanceTimersByTime 과 짝이다'
   },
   {
-    file: 'main/features/plugins/mail/sync-manager.test.ts',
+    file: 'data/features/plugins/mail/sync-manager.test.ts',
     value: '15_000',
     count: 1,
     reason: '가짜 타이머 아래 연결 시간 초과 계약값(파일 전체 useFakeTimers)'
   },
   {
-    file: 'main/features/plugins/mail/sync-manager.test.ts',
+    file: 'data/features/plugins/mail/sync-manager.test.ts',
     value: '30_000',
     count: 1,
     reason:
       "가짜 타이머 아래 명령 시간 초과 계약값 — 'slow' 응답(25_000)은 이보다 짧고 'command-timeout' 은 이것을 넘긴다"
   },
   {
-    file: 'main/infra/shell/shell-runner.test.ts',
+    file: 'node/infra/shell/shell-runner.test.ts',
     value: '600_000',
     count: 1,
     reason:
       '가짜 타이머 아래 shell 제한 시간 계약값 — advanceTimersByTimeAsync 로 그 경계 앞뒤를 본다'
   },
   {
-    file: 'main/infra/test-environment.test.ts',
+    file: 'node/infra/test-environment.test.ts',
     value: '1_500',
     count: 1,
     reason: 'vi.waitFor 가 vitest 기본 1초보다 오래 재시도함을 보이는 하한 — 마감이 아니다'
@@ -294,43 +297,43 @@ export const SEMANTIC_DELAYS = [
   },
   // ΔV2 — now 식 바인딩 해석과 `+=` 형태가 새로 센 자리. 전부 가짜·주입 시계와 데이터다.
   {
-    file: 'main/adapters/opencode/v1/discovery-cache.poll-race.test.ts',
+    file: 'node/adapters/opencode/v1/discovery-cache.poll-race.test.ts',
     value: '1001',
     count: 9,
     reason: '`Date.now` mock 시계(now)를 캐시 신선도 1초 너머로 진행하는 값 — 실시간 대기가 아니다'
   },
   {
-    file: 'main/adapters/opencode/v1/discovery-cache.poll-race.test.ts',
+    file: 'node/adapters/opencode/v1/discovery-cache.poll-race.test.ts',
     value: '5000',
     count: 1,
     reason: '`utimes` 로 쓰는 파일 mtime 데이터 — 대기가 아니다'
   },
   {
-    file: 'main/adapters/opencode/v1/discovery-cache.test.ts',
+    file: 'node/adapters/opencode/v1/discovery-cache.test.ts',
     value: '1001',
     count: 1,
     reason: '`Date.now` mock 시계 진행(캐시 만료)'
   },
   {
-    file: 'main/app/deployment/mail.integration.test.ts',
+    file: 'data/app/deployment/mail.integration.test.ts',
     value: '299_000',
     count: 2,
     reason: '동기화 관리자에 주입한 시계(`now: () => now`)를 신선도 5분 직전까지 진행'
   },
   {
-    file: 'main/app/deployment/mail.integration.test.ts',
+    file: 'data/app/deployment/mail.integration.test.ts',
     value: '2_000',
     count: 1,
     reason: '같은 주입 시계로 신선도 5분 경계를 넘긴다'
   },
   {
-    file: 'main/app/deployment/mail.integration.test.ts',
+    file: 'data/app/deployment/mail.integration.test.ts',
     value: '301_000',
     count: 6,
     reason: '같은 주입 시계로 신선도 5분을 넘긴다'
   },
   {
-    file: 'main/app/deployment/mail.integration.test.ts',
+    file: 'data/app/deployment/mail.integration.test.ts',
     value: '15 * 86400_000',
     count: 1,
     reason: '같은 주입 시계로 보존 기간 경계를 넘긴다'
@@ -795,7 +798,7 @@ export function listTestFiles(dir, base = dir, pattern = TEST_FILE) {
 /** (F)(H′) 대상 — `*.test.ts` · `*.testfixture.ts` · `*.testfixture.tsx`. */
 export const listBudgetFiles = (dir) => listTestFiles(dir, dir, BUDGET_FILE)
 
-const FIXTURE_PATH = 'main/infra/git/temp-repo.testfixture.ts'
+const FIXTURE_PATH = 'agent/infra/git/temp-repo.testfixture.ts'
 
 export function runCli(
   appDir = process.cwd(),
@@ -807,33 +810,39 @@ export function runCli(
   const results = []
   const scaleErrors = []
   const report = []
-  for (const rel of listTestFiles(root)) {
-    const source = readFileSync(join(root, rel), 'utf8')
-    const verdict = analyze(rel, source)
+  // 파일마다 { key: 등록 키, abs: 절대 경로, label: 보고 경로(app 기준) } — 루트가 없으면 건너뛴다.
+  const collect = (list) =>
+    TEST_ROOTS.flatMap(({ dir, prefix }) => {
+      const base = join(appDir, dir)
+      return existsSync(base)
+        ? list(base).map((rel) => ({ key: prefix + rel, abs: join(base, rel), label: `${dir}/${rel}` }))
+        : []
+    })
+  const labelOf = (key) => (key.startsWith('scripts/') ? key : `${TEST_ROOT}/${key}`)
+  for (const file of collect(listTestFiles)) {
+    const source = readFileSync(file.abs, 'utf8')
+    const verdict = analyze(file.key, source)
     if (verdict) results.push({ ...verdict, budget: parseBudget(stripComments(source)) })
   }
-  const budgetFiles = listBudgetFiles(root)
-  for (const rel of budgetFiles) {
-    const source = readFileSync(join(root, rel), 'utf8')
-    for (const error of analyzeScale(rel, source, entries, allowed))
-      scaleErrors.push(`${TEST_ROOT}/${rel}${error}`)
+  const budgetFiles = collect(listBudgetFiles)
+  for (const file of budgetFiles) {
+    const source = readFileSync(file.abs, 'utf8')
+    for (const error of analyzeScale(file.key, source, entries, allowed))
+      scaleErrors.push(`${file.label}${error}`)
     if (argv.includes('--report'))
-      for (const site of scanBudgetSites(rel, source, entries, allowed))
+      for (const site of scanBudgetSites(file.key, source, entries, allowed))
         report.push(
-          `${site.kind}\t${TEST_ROOT}/${rel}:${site.line}\t${site.unresolved ? (site.ok ? 'allowed' : 'UNRESOLVED') : site.ok ? (site.reason ? 'semantic' : 'scaled') : 'LITERAL'}\t${site.form ?? '-'}\t${site.unresolved ? site.reason : site.kind === 'deadline' ? (site.value ?? 'scaleMs') : '-'}\t${site.text}`
+          `${site.kind}\t${file.label}:${site.line}\t${site.unresolved ? (site.ok ? 'allowed' : 'UNRESOLVED') : site.ok ? (site.reason ? 'semantic' : 'scaled') : 'LITERAL'}\t${site.form ?? '-'}\t${site.unresolved ? site.reason : site.kind === 'deadline' ? (site.value ?? 'scaleMs') : '-'}\t${site.text}`
         )
   }
   // 대상 파일이 사라진 의미 값 항목 — 낡은 허용은 다음 예산 자리의 우회로가 된다.
+  const budgetKeys = new Set(budgetFiles.map((file) => file.key))
   for (const entry of entries)
-    if (!budgetFiles.includes(entry.file))
-      scaleErrors.push(
-        `${TEST_ROOT}/${entry.file} SEMANTIC_DELAYS { value: ${entry.value} } — 대상 파일이 없다`
-      )
+    if (!budgetKeys.has(entry.file))
+      scaleErrors.push(`${labelOf(entry.file)} SEMANTIC_DELAYS { value: ${entry.value} } — 대상 파일이 없다`)
   for (const entry of allowed)
-    if (!budgetFiles.includes(entry.file))
-      scaleErrors.push(
-        `${TEST_ROOT}/${entry.file} UNRESOLVED_ALLOWED { reason: ${entry.reason} } — 대상 파일이 없다`
-      )
+    if (!budgetKeys.has(entry.file))
+      scaleErrors.push(`${labelOf(entry.file)} UNRESOLVED_ALLOWED { reason: ${entry.reason} } — 대상 파일이 없다`)
   if (argv.includes('--report')) for (const line of report) console.log(line)
   let fixtureError = null
   let fixtureSource = null
@@ -849,7 +858,7 @@ export function runCli(
     )
   const failed = results.filter((r) => r.errors.length > 0)
   for (const { path, errors } of failed) {
-    for (const error of errors) console.error(`[test-budgets] ${TEST_ROOT}/${path}: ${error}`)
+    for (const error of errors) console.error(`[test-budgets] ${labelOf(path)}: ${error}`)
   }
   for (const error of scaleErrors) console.error(`[test-budgets] ${error}`)
   if (fixtureError) console.error(`[test-budgets] ${TEST_ROOT}/${FIXTURE_PATH}: ${fixtureError}`)

@@ -7,6 +7,10 @@ import type { PinnedSessions, ProjectChildSessions, RecentSessions } from '../li
 import { PinnedSectionView } from './PinnedSection'
 import { PinnedProjectChildren, PinnedProjectsSectionView } from './PinnedProjectsSection'
 import { SessionListView } from './SessionList'
+import { AllSessionsScreen } from './AllSessionsView'
+import { RECENT_NAV_LIMIT } from '../lib/recentNavLimit'
+import { PROGRESSIVE_INITIAL_ROWS } from '../../../shared/ui/virtual/limits'
+import { formatRelativeDay } from '../../../shared/i18n'
 import { ProjectSessionsPanel } from './ProjectSessionsPanel'
 import { ArcSpinner } from '../../../shared/ui/ArcSpinner'
 import { SessionRow, type AgentAppearanceResolver } from './SessionRow'
@@ -450,5 +454,97 @@ describe('어댑터가 파티션의 다른 칸을 넘기면 컴파일되지 않�
 
     // 올바른 칸은 통과한다 — 브랜드가 모든 대입을 막는 것이 아니라 **혼동만** 막는다.
     expect(renderPinned([GIVEN])).toContain('준-대화')
+  })
+})
+
+describe('0335 D-016 · EP-17 — Nav recents cap and the all-conversations page', () => {
+  const many = (n: number): SessionListItem[] =>
+    Array.from({ length: n }, (_, i) => session('s' + i, 'title-' + i))
+  it.each([
+    [0, 0, false],
+    [1, 1, true],
+    [50, 50, true],
+    [51, 50, true],
+    [300, 50, true]
+  ])('renders %i recents as %i rows, show-all=%s', (n, rows, more) => {
+    expect(RECENT_NAV_LIMIT).toBe(50)
+    const html = renderToStaticMarkup(
+      createElement(SessionListView, {
+        agentAppearance: resolveAppearance,
+        sessions: asRecent(many(n)),
+        currentSessionId: null,
+        onSelect: noop,
+        onDelete: noop,
+        onRename: noop,
+        onTogglePin: noop,
+        onShowAll: noop
+      })
+    )
+    const $ = load(html)
+    const titles = (html.match(/title-\d+/g) ?? []).filter((t, i, a) => a.indexOf(t) === i)
+    expect(titles).toHaveLength(rows)
+    if (rows) expect(titles.at(-1)).toBe('title-' + (rows - 1))
+    // D-016: "더 보기" is always shown under the recents (0 recents → empty state only).
+    expect($('[data-behavior="recents:show-all"]')).toHaveLength(more ? 1 : 0)
+  })
+})
+
+describe('0335 ΔV2 — all-conversations page', () => {
+  const screen = (sessions: SessionListItem[], loading = false): ReturnType<typeof load> =>
+    load(
+      renderToStaticMarkup(
+        createElement(AllSessionsScreen, {
+          sessions,
+          loading,
+          agentAppearance: resolveAppearance,
+          currentSessionId: null,
+          onSelect: noop,
+          onDelete: noop,
+          onRename: noop,
+          onTogglePin: noop
+        })
+      )
+    )
+
+  it('uses the projects page template: title, count, 전체/고정됨 tabs and a search button', () => {
+    const $ = screen([session('a', 'alpha'), session('b', 'beta', { pinnedAt: 5 })])
+    expect($('[data-all-sessions] h1').text()).toContain('모든 대화')
+    expect($('[data-all-sessions] h1').text()).toContain('2')
+    expect(
+      $('[data-sessions-tab]')
+        .map((_, el) => $(el).text())
+        .get()
+    ).toEqual(['전체', '고정됨'])
+    expect($('[data-all-sessions] button[aria-label="대화 검색"]')).toHaveLength(1)
+    expect($('[data-all-sessions] .scroll-surface')).toHaveLength(1)
+  })
+
+  it('전체 shows every stored conversation, pinned ones included, past the Nav cap', () => {
+    const all = Array.from({ length: RECENT_NAV_LIMIT + 10 }, (_, i) =>
+      session('s' + i, 'title-' + i, i === 3 ? { pinnedAt: 1 } : {})
+    )
+    const $ = screen(all)
+    const titles = ($.html().match(/title-\d+/g) ?? []).filter((t, i, a) => a.indexOf(t) === i)
+    // 0335 D-029·D-031: the first commit renders the visible part of the first page; the rest
+    // of the page attaches in idle time and the edge row shows loading until it has (Electron
+    // AC17′ `check-list-attach.mjs`).
+    expect(titles).toHaveLength(PROGRESSIVE_INITIAL_ROWS)
+    expect(titles[3]).toBe('title-3')
+    expect($('[data-progressive-rows]').attr('data-progressive-rows')).toBe(
+      String(PROGRESSIVE_INITIAL_ROWS)
+    )
+    expect($('[data-page-edge]').attr('data-page-edge')).toBe('loading')
+  })
+
+  it("shows each row's date on the right like the artifacts catalog", () => {
+    const $ = screen([session('a', 'alpha', { updatedAt: Date.UTC(2024, 0, 2) })])
+    const date = $('[data-context="project-session"] button > span').last()
+    expect(date.attr('class')).toContain('@[560px]/catalog:block')
+    expect(date.text()).toBe(formatRelativeDay(Date.UTC(2024, 0, 2), 'ko'))
+  })
+
+  it('renders loading, then the empty state', () => {
+    expect(screen([], true)('[role="status"]').text()).toBe('불러오는 중…')
+    expect(screen([])('[role="status"]').text()).toBe('아직 저장된 대화가 없습니다.')
   })
 })

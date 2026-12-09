@@ -8,7 +8,7 @@ import { sessionContextPolicy } from '../../../../../shared/agent-session-policy
 import type { ContinuityLang } from '../../../../../shared/continuity-lang'
 import { directoryIdentity } from '../../../../../shared/extra-directories'
 import { HARNESS_CAPABILITIES, isBackend, supportsAgentKind } from '../../../../../shared/harness'
-import { defaultEffortForModel } from '../../../../../shared/harnesses/claude/model-effort'
+import { defaultEffortForModel } from '../../../shared/harnesses/claude/model-effort'
 import type {
   AppMessagePart,
   AskQuestionRequest,
@@ -21,12 +21,12 @@ import type {
   EffortLevel,
   GitDiffPatch,
   GitDiffSummary,
+  LoadedMessage,
   LoadedSession,
   NormalizedEvent,
   PlanReviewRequest,
   ProviderApprovalRequest,
   ProviderReportedTelemetry,
-  SubagentTaskMeta,
   WorktreeDisplay,
   WorktreePrepareStep
 } from '../../../../../shared/ipc'
@@ -37,6 +37,7 @@ import {
   DEFAULT_PERMISSION_MODE,
   permissionModeForAgent
 } from '../../../../../shared/permission-mode'
+import { rendererMessageId, userMessageId } from '../../../../../shared/message-id'
 import { planReviewToolInput } from '../../../../../shared/plan-review-input'
 import { responseBoundaryPart } from '../../../../../shared/response-boundary'
 import type {
@@ -44,7 +45,6 @@ import type {
   SessionSchedule
 } from '../../../../../shared/session-schedules'
 import { readTaskToolObservation } from '../../../../../shared/task-tool'
-import type { NonExecution } from '../../../../../shared/tool-outcome'
 import type { MessageKey } from '../../../shared/i18n'
 import type { BranchSnapshot } from '../harnesses/common/composer/branchChipState'
 import {
@@ -61,41 +61,38 @@ import {
 import { patchLinesToDiffLines } from '../lib/diffPatchLines'
 import { readGitPatchCache, writeGitPatchCache, type GitPatchCache } from '../lib/gitPatchCache'
 import { settleOrphanToolParts, settleStaleAsyncLaunchParts } from '../lib/parts'
-import {
-  addTileColumnMajor,
-  columnsContain,
-  removeTileFromColumns,
-  rightPanelColumnsForAgent,
-  type RightPanelColumns
-} from '../lib/rightPanelLayout'
-import { rightPanelPolicy, rightPanelTarget, type RightPanelTileId } from '../lib/rightPanelTiles'
+import { rightPanelTarget, type RightPanelTileId } from '../lib/panelTiles'
+import { rememberMessageEdit } from '../lib/segmentCache'
 import { agentTaskKey, backgroundTaskKey } from '../lib/taskBoard'
+import {
+  newTranscriptChanges,
+  recordChange,
+  type TranscriptChange,
+  type TranscriptChanges
+} from '../lib/transcript/changeLog'
+import {
+  emptyHeldParts,
+  finishHeldParts,
+  holdPart,
+  mergeHeldParts,
+  outputOwnerReference,
+  type HeldParts,
+  type TranscriptDiagnostic
+} from '../lib/transcript/heldParts'
+import { messageOrderFor } from '../lib/transcript/messageOrder'
+import { partMergeKey } from '../lib/transcript/mergeKey'
+import {
+  receiptEndsTurn,
+  restoreTurnFailures,
+  validFailure,
+  type SavedFailure
+} from '../lib/transcript/turnFailures'
+import { isTurnStart } from '../../../../../shared/history-turn'
 import { contextTokens } from '../lib/telemetry'
 
 // transcript 렌더가 쓰는 도구 호출 view — parts 의 tool_call+tool_result 를 toolRunId 로
 // 페어링한 결과(lib/parts.ts partsToolCalls). 더 이상 Message 의 필드가 아니다.
-export interface ToolCall {
-  providerTool?: { name: string; input: unknown }
-  toolUseId: string
-  name: string
-  input: unknown
-  result?: {
-    output: unknown
-    isError: boolean
-    durationMs?: number
-    nonExecution?: NonExecution
-    parentToolRunId?: string
-    // 부모 Task tool_result 면 서브에이전트 영속 메타(모델·시간·도구수) — 재로드 후 카드/행 복원.
-    subagentMeta?: SubagentTaskMeta
-    // TaskXXX 도구의 SDK 구조화 출력(0204) — 작업 타일 목록 파생의 유일한 권위 입력.
-    // `output` 은 모델용 wire content 라 task.id 같은 필드를 담지 않는다.
-    structuredOutput?: unknown
-  }
-  parentToolRunId?: string
-  // 실행 전 편집 미리보기(0229) — `result` 가 없는 동안 diff 카드가 읽는 값. 결과가 오면
-  // `result.structuredOutput` 이 이긴다(§10 EP-Δ4).
-  editPreview?: unknown
-}
+export type { ToolCall } from '../../../../../shared/history-panels/types'
 
 // 계획 패널 인라인 코멘트 1건(휘발성 — 세션 상태). quote=선택 본문 스냅샷, start/end=계획
 // 본문 textContent 기준 오프셋(하이라이트 매핑·문서 순서), body=사용자 의견. 전송 시 IPC
@@ -225,6 +222,8 @@ function reanchoredRequirements(
 // 메시지 = 순서 보존 parts 목록(provider-runtime.md §7). text 는 lib/parts.ts 셀렉터로 합치고,
 // tool_call/tool_result 는 toolRunId 로 페어링해 렌더한다.
 export interface Message {
+  deferredBody?: LoadedMessage['deferredBody']
+  id: string
   role: 'user' | 'assistant'
   createdAt: number
   parts: AppMessagePart[]
@@ -267,10 +266,12 @@ function resetGitReview(
   }
 }
 
-export interface ChatState {
+export interface ChatState extends HeldParts {
+  acknowledgedFailures: ReadonlyMap<string, SavedFailure>
+  // Input identities admitted since this response opened, including commits before auto activity.
+  turnInputKeys: readonly string[]
   agentKind: import('../../../../../shared/agent-kind').AgentKind
   agentKindLocked: boolean
-  agentPanelInitialized: boolean
   sessionId: string | null
   // 사이드바 메타 (또는 LoadedSession.title) 에서 즉시 채워지는 세션 제목. 사용자가
   // 세션을 클릭한 순간부터 헤더에 표시되며, 메시지 도착 시점에 한 번 더 reconcile.
@@ -327,6 +328,9 @@ export interface ChatState {
   // 커밋된 transcript 메시지(SSOT 는 DB, 이 배열은 그 미러). 스트리밍 라이브 텍스트/사고는
   // 여기 없다 — chatStore 의 live 슬라이스(transient)가 담당하고, 완성 시 parts 로 커밋된다.
   messages: Message[]
+  publishedUserCount?: number
+  historyComplete: boolean
+  transcriptChanges: TranscriptChanges
   // 채널 점유 스냅샷. ready와 listening 모두 입력 예약·세션 변경 가드를 유지하고(`sessionListening`),
   // 답변 표면은 유휴 수신(ready)을 제외한다(`sessionResponding`).
   activity: ChatActivityState
@@ -385,15 +389,8 @@ export interface ChatState {
   // 승인/수정/거부 시 null. (백엔드 중립 — SDK 를 모름.) 우측 계획 타일의 액션바
   // (승인/수정/거부) 노출 여부 + requestId 의 소스.
   pendingPlanReview: (PlanReviewRequest & { providerRequest?: ProviderApprovalRequest }) | null
-  // 우측 패널 안의 활성 타일. 열 구조(열당 최대 ROWS_PER_COL)를 직접 들고 있어 제거 시
-  // 다른 열로 리플로우되지 않는다(rightPanelLayout 참고). 추가는 column-major 로 채운다.
-  rightPanelTiles: RightPanelColumns
   // 우측 패널 타일별 사용자 라벨 오버라이드. 값이 없으면 tile registry 의 기본 라벨을 쓴다.
   rightPanelTileLabels: Partial<Record<RightPanelTileId, string>>
-  // 우측 패널 열별 폭(px). 분리선 드래그로 조절, clamp 280–640.
-  rightPanelColWidths: number[]
-  // 우측 패널 열 내부의 상단 행 비율. 행 분리선 드래그로 조절, clamp 0.2–0.8.
-  rightPanelRowSplits: number[]
   // 작업 경로의 git 스냅샷 — **어느 cwd 의 값인지와 함께** 들고 있다(`statusForCwd`).
   // 컴포저 git 행과 diff 타일 헤더 둘이 읽으므로 세션 상태가 소유한다(0206 D-020).
   // null = 아직 조회 전. `useGitRowStatus` 만 채운다.
@@ -517,9 +514,10 @@ function activityOf(snapshot: ChatActivityState): ChatActivityState {
 }
 
 export const initialChatState: ChatState = {
+  acknowledgedFailures: new Map(),
+  turnInputKeys: [],
   agentKind: DEFAULT_AGENT_KIND,
   agentKindLocked: false,
-  agentPanelInitialized: false,
   sessionId: null,
   title: null,
   pendingProjectId: null,
@@ -540,6 +538,9 @@ export const initialChatState: ChatState = {
   worktreeBaseRef: null,
   extraDirRejection: null,
   messages: [],
+  historyComplete: true,
+  transcriptChanges: newTranscriptChanges(),
+  ...emptyHeldParts(),
   sendCount: 0,
   inflight: false,
   activity: IDLE_ACTIVITY,
@@ -556,10 +557,7 @@ export const initialChatState: ChatState = {
   permissionModeError: false,
   permissionModeExplicit: false,
   pendingPlanReview: null,
-  rightPanelTiles: [],
   rightPanelTileLabels: {},
-  rightPanelColWidths: [],
-  rightPanelRowSplits: [],
   gitStatus: null,
   gitSnapshot: {
     summary: null,
@@ -598,21 +596,21 @@ export const initialChatState: ChatState = {
 }
 
 // 우측 패널 열 폭/행 분할 clamp 범위.
-export const PANEL_MIN_WIDTH = 280
-export const PANEL_MAX_WIDTH = 640
-export const PANEL_DEFAULT_WIDTH = 360
-export const PANEL_MIN_ROW_SPLIT = 0.2
-export const PANEL_MAX_ROW_SPLIT = 0.8
-export const PANEL_DEFAULT_ROW_SPLIT = 0.5
 
 // 턴 종료 공통 리셋 — inflight 와 턴 스냅샷(turnProviderKey 0119 · turnStartedAt)·재시도 배너를
 // 한 곳에서 내린다. 종료 경로(telemetry/turn.aborted/error/CANCEL_CHAT)가 늘거나 per-turn 필드가
 // 추가되면 여기만 갱신한다 — 경로별 개별 나열은 스냅샷 초기화 누락(스티어 영구 차단)을 부른다.
 const TURN_END_RESET: Pick<
   ChatState,
-  'inflight' | 'turnProviderKey' | 'turnStartedAt' | 'retry' | 'worktreePrepareStep'
+  | 'inflight'
+  | 'turnProviderKey'
+  | 'turnStartedAt'
+  | 'retry'
+  | 'worktreePrepareStep'
+  | 'turnInputKeys'
 > = {
   inflight: false,
+  turnInputKeys: [],
   turnProviderKey: null,
   turnStartedAt: null,
   retry: undefined,
@@ -658,13 +656,15 @@ export interface TaskStopError {
 export type ChatAction =
   // 턴 시작 전이 — user 버블은 붙이지 않는다(버블은 낙관 커밋 또는 echo 커밋이 별도로).
   // 자동 연속 턴(send 없는 턴)도 store 가 활동 이벤트에서 같은 액션으로 전이시킨다.
-  | { type: 'BEGIN_TURN' }
+  | { type: 'BEGIN_TURN'; fromActivity?: boolean }
   | { type: 'SET_AGENT_KIND'; kind: import('../../../../../shared/agent-kind').AgentKind }
   // 사용자 메시지 커밋 버블. 턴-시작 send 는 낙관 커밋(clientId=clientRequestId, 0068)으로
   // 즉시 붙고, steer 예약·핸드오프 자동 메시지는 echo 커밋(message.committed)으로 붙는다 —
   // clientId 멱등 가드가 두 경로의 이중 append 를 차단한다.
   | {
       type: 'APPEND_COMMITTED_USER_MESSAGE'
+      messageKey?: string
+      ids?: readonly string[]
       text: string
       createdAt?: number
       attachmentViews?: AttachmentView[]
@@ -686,10 +686,16 @@ export type ChatAction =
     }
   | { type: 'SET_EFFORT'; effort: EffortLevel }
   | { type: 'SET_HARNESS_OPTIONS'; agent?: string; variant?: string }
+  | {
+      type: 'RESOLVE_HISTORY_BODY'
+      ref: NonNullable<LoadedMessage['deferredBody']>
+      parts: AppMessagePart[]
+      diagnostic?: TranscriptDiagnostic
+    }
   | { type: 'RECV_EVENT'; event: NormalizedEvent }
   // 턴이 message.completed 없이 끝났을 때(telemetry 도착 시점) live 버퍼의 잔여 텍스트를
   // text 파트로 굳힌다. 버퍼 소유자는 chatStore — reducer 는 텍스트만 받는다.
-  | { type: 'COMMIT_PENDING_TEXT'; text: string }
+  | { type: 'COMMIT_PENDING_TEXT'; text: string; messageKey?: string }
   | { type: 'NEW_CHAT'; projectId?: string | null }
   | { type: 'CANCEL_CHAT' }
   // 실행 프로세스(에이전트 호스트)가 죽었다(0324 AC29′). 진행 중이던 턴은 오류로 끝나고 입력을 다시
@@ -712,7 +718,19 @@ export type ChatAction =
   | { type: 'SYNC_SESSION_EXTRA_DIRS'; sessionId: string; extraDirs: string[] }
   | { type: 'REMOVE_EXTRA_DIR'; dir: string }
   | { type: 'START_LOAD_SESSION'; sessionId: string; title: string | null }
-  | { type: 'LOAD_SESSION'; session: LoadedSession; preserveLocalState?: boolean }
+  | {
+      type: 'LOAD_SESSION'
+      session: LoadedSession
+      complete?: boolean
+      preserveLocalState?: boolean
+      diagnostic?: TranscriptDiagnostic
+    }
+  | {
+      type: 'PREPEND_HISTORY'
+      messages: readonly LoadedMessage[]
+      reachedStart: boolean
+      diagnostic?: TranscriptDiagnostic
+    }
   | { type: 'RENAME_SESSION'; sessionId: string; title: string }
   // 사용자가 질문에 답하거나 건너뛰어 해당 requestId 의 카드를 큐에서 제거.
   | { type: 'RESOLVE_ASK'; requestId: string }
@@ -731,10 +749,7 @@ export type ChatAction =
   // 위험 도구 승인 카드 응답(허용/세션허용/거부) 후 게이트 제거.
   | { type: 'RESOLVE_TOOL_APPROVAL'; approvalId: string }
   // 우측 패널 타일 활성 상태/라벨/레이아웃 조작.
-  | { type: 'TOGGLE_RIGHT_PANEL_TILE'; id: RightPanelTileId }
-  | { type: 'SET_RIGHT_PANEL_TILE_ACTIVE'; id: RightPanelTileId; active: boolean }
   | { type: 'RENAME_RIGHT_PANEL_TILE'; id: RightPanelTileId; label: string }
-  | { type: 'REMOVE_RIGHT_PANEL_TILE'; id: RightPanelTileId }
   | { type: 'SET_GIT_STATUS'; snapshot: BranchSnapshot }
   | {
       type: 'RECEIVE_GIT_PATCH'
@@ -784,27 +799,94 @@ export type ChatAction =
   | { type: 'TASK_STOP_REQUESTED'; toolUseId: string }
   | { type: 'TASK_STOP_FAILED'; toolUseId: string; detail?: string }
   | { type: 'ACKNOWLEDGE_SETTLED_TASKS' }
-  | { type: 'SET_RIGHT_PANEL_COL_WIDTH'; col: number; width: number }
-  | { type: 'SET_RIGHT_PANEL_ROW_SPLIT'; col: number; frac: number }
 
 // 현재 assistant 메시지에 파트를 누적한다. 마지막 메시지가 user 면(턴 시작) 새 assistant
 // 메시지를 만들고, assistant 면 그 parts 끝에 붙인다 — 한 턴의 reasoning/text/tool_*/error
 // 가 같은 메시지로 묶인다(main persist 와 동형).
-function appendAssistantPart(messages: Message[], part: AppMessagePart): Message[] {
-  const last = messages[messages.length - 1]
-  if (!last || last.role === 'user') {
-    return [...messages, { role: 'assistant', createdAt: Date.now(), parts: [part] }]
+type TranscriptState = Pick<ChatState, 'messages' | 'transcriptChanges' | 'historyComplete'> &
+  HeldParts
+
+function writeMessages(
+  state: TranscriptState,
+  messages: Message[],
+  change: TranscriptChange
+): TranscriptState {
+  return {
+    messages,
+    historyComplete: state.historyComplete,
+    heldPatches: state.heldPatches,
+    heldOutputs: state.heldOutputs,
+    heldSequence: state.heldSequence,
+    transcriptChanges: recordChange(state.transcriptChanges, change)
   }
-  const next = messages.slice()
-  next[next.length - 1] = { ...last, parts: [...last.parts, part] }
-  return next
+}
+
+function replaceMessageParts(
+  state: TranscriptState,
+  position: number,
+  parts: AppMessagePart[],
+  partsFrom: number
+): TranscriptState {
+  const owner = state.messages[position]
+  const messages = state.messages.slice()
+  messages[position] = { ...owner, parts }
+  rememberMessageEdit(messages[position], owner, partsFrom)
+  return writeMessages(
+    state,
+    messages,
+    owner.id === undefined
+      ? { kind: 'reset', complete: state.historyComplete }
+      : { kind: 'replace', id: owner.id, partsFrom }
+  )
+}
+
+function appendAssistantPart(
+  state: TranscriptState,
+  part: AppMessagePart,
+  messageKey?: string,
+  messageKeySource?: 'owner'
+): TranscriptState {
+  const { messages } = state
+  const lastIndex = messages.length - 1
+  const index =
+    messageKey === undefined ? lastIndex : messageOrderFor(state).messagePosition(messageKey)
+  const owner = messages[index]
+  if (
+    (!owner || owner.deferredBody) &&
+    messageKey !== undefined &&
+    messageKeySource === 'owner' &&
+    (!state.historyComplete || !!owner?.deferredBody)
+  ) {
+    return {
+      messages: state.messages,
+      transcriptChanges: state.transcriptChanges,
+      historyComplete: state.historyComplete,
+      ...holdPart(state, 'heldPatches', messageKey, part)
+    }
+  }
+  if (owner?.role === 'user' && messageKey !== undefined) return state
+  if (!owner || owner.role === 'user') {
+    const id = messageKey ?? rendererMessageId(crypto.randomUUID())
+    const appended: Message = { id, role: 'assistant', createdAt: Date.now(), parts: [part] }
+    return writeMessages(state, [...messages, appended], { kind: 'append', ids: [id] })
+  }
+  const key = messageKey === undefined ? undefined : partMergeKey(part)
+  const slot =
+    key === undefined || owner.id === undefined
+      ? -1
+      : (messageOrderFor(state, true).partSlot(owner.id, key) ?? -1)
+  const parts = owner.parts.slice()
+  if (slot < 0) parts.push(part)
+  else parts[slot] = part
+  return replaceMessageParts(state, index, parts, slot < 0 ? owner.parts.length : slot)
 }
 
 function correctPlanToolInput(
-  messages: Message[],
+  state: TranscriptState,
   correction: { toolUseId: string; input: unknown } | undefined
-): Message[] {
-  if (!correction) return messages
+): TranscriptState {
+  const { messages } = state
+  if (!correction) return state
   for (let messageIndex = messages.length - 1; messageIndex >= 0; messageIndex--) {
     const message = messages[messageIndex]
     if (message.role === 'user') break
@@ -817,40 +899,87 @@ function correctPlanToolInput(
         part.parentToolRunId !== undefined
       )
         continue
-      if (part.args === correction.input) return messages
+      if (part.args === correction.input) return state
       const parts = message.parts.slice()
       parts[partIndex] = { ...part, args: correction.input }
-      const next = messages.slice()
-      next[messageIndex] = { ...message, parts }
-      return next
+      return replaceMessageParts(state, messageIndex, parts, partIndex)
     }
   }
-  return messages
+  return state
 }
 
 function appendOwnedArtifact(
-  messages: Message[],
+  state: TranscriptState,
   owner: number,
   part: Extract<AppMessagePart, { type: 'artifact' }>
-): Message[] {
-  if (owner < 0) return messages
+): TranscriptState {
+  const { messages } = state
+  if (messages[owner]?.role !== 'assistant') return state
   let first = owner
   let last = owner
   while (first > 0 && messages[first - 1].role === 'assistant') first -= 1
   while (last + 1 < messages.length && messages[last + 1].role === 'assistant') last += 1
+  const order = messageOrderFor(state, true)
+  const key = partMergeKey(part)!
   for (let index = first; index <= last; index += 1) {
+    const message = messages[index]
+    const id = message.id
     if (
-      messages[index].parts.some(
-        (existing) =>
-          existing.type === 'artifact' &&
-          existing.artifact.publicationId === part.artifact.publicationId
-      )
+      id !== undefined
+        ? order.partSlot(id, key) !== undefined
+        : message.parts.some((existing) => partMergeKey(existing) === key)
     )
-      return messages
+      return state
   }
-  return messages.map((message, index) =>
-    index === owner ? { ...message, parts: [...message.parts, part] } : message
-  )
+  const { parts } = messages[owner]
+  return replaceMessageParts(state, owner, [...parts, part], parts.length)
+}
+
+const publishedParts = new WeakSet<Message['parts']>()
+export function isPublishedMessage(message: Message): boolean {
+  return publishedParts.has(message.parts)
+}
+
+export function hasHandoffHistory(
+  state: Pick<ChatState, 'publishedUserCount' | 'messages'>
+): boolean {
+  let count = state.publishedUserCount ?? 0
+  if (count >= 2) return true
+  for (const message of state.messages) {
+    if (
+      message.role === 'user' &&
+      (state.publishedUserCount === undefined || !isPublishedMessage(message))
+    )
+      count++
+    if (count >= 2) return true
+  }
+  return false
+}
+
+// Failure replay can insert assistant rows before the OpenCode Todo window; its first row keeps its ID.
+function todoStartAfterFailureReplay(before: Message[], start: number, after: Message[]): number {
+  if (after.length === before.length) return start
+  const first = before[start]
+  return first ? after.findIndex((message) => message.id === first.id) : after.length
+}
+
+export function fromLoadedMessage(message: LoadedMessage): Message {
+  const result: Message = {
+    ...(message.deferredBody ? { deferredBody: message.deferredBody } : {}),
+    id: message.id,
+    role: message.role,
+    createdAt: message.createdAt,
+    // 미완료(crash/quit)로 남은 메시지의 열린 도구는 'aborted' 로 정착해 "실행 중" 잔재를
+    // 막는다. 라이브 경로(RECV_EVENT)는 미경유 — incomplete 한정이라 스트리밍 무영향.
+    // 0143: settled 로 덮이지 않은 async_launched 영수증(재시작 = 태스크 소멸이라 '실행 중'
+    // 표시는 항상 거짓)은 완료 여부와 무관하게 aborted 로 정착한다(로드 경로 전용).
+    parts: settleStaleAsyncLaunchParts(
+      message.incomplete ? settleOrphanToolParts(message.parts) : message.parts
+    ),
+    ...(message.incomplete ? { incomplete: true } : {})
+  }
+  publishedParts.add(result.parts)
+  return result
 }
 
 function diffRequirementDraftsEqual(
@@ -885,27 +1014,19 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           },
           action.kind
         ),
-        permissionModeError: false,
-        rightPanelTiles: rightPanelColumnsForAgent(
-          state.rightPanelTiles,
-          action.kind,
-          state.backend
-        ),
-        rightPanelColWidths: [],
-        rightPanelRowSplits: []
+        permissionModeError: false
       }
-    case 'BEGIN_TURN':
+    case 'BEGIN_TURN': {
+      const turnInputKeys = action.fromActivity ? state.turnInputKeys : []
+      const first = turnInputKeys.length
+        ? messageOrderFor(state).messagePosition(turnInputKeys[0])
+        : -1
       return {
         ...state,
+        turnInputKeys,
         agentKindLocked: true,
-        agentPanelInitialized: true,
-        rightPanelTiles:
-          rightPanelPolicy(state.agentKind, state.backend).initialTile &&
-          !state.agentPanelInitialized
-            ? activateTile(state, rightPanelPolicy(state.agentKind, state.backend).initialTile!)
-            : rightPanelColumnsForAgent(state.rightPanelTiles, state.agentKind, state.backend),
         sendCount: state.sendCount + 1,
-        openCodeTodoTurnStartIndex: state.messages.length,
+        openCodeTodoTurnStartIndex: first < 0 ? state.messages.length : first,
         inflight: true,
         // 0119: 이 턴이 쓰는 provider 고정 — 이후 SET_MODEL 이 providerKey 를 바꿔도
         // steer 게이트가 진행 턴의 provider 를 기억한다.
@@ -917,16 +1038,14 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         error: undefined,
         retry: undefined
       }
+    }
 
     case 'APPEND_COMMITTED_USER_MESSAGE': {
-      // 멱등(0068) — 같은 clientId 의 user 버블이 이미 있으면 no-op: 낙관 커밋 후 도착하는
-      // message.committed(echo)가 이중 버블을 만들지 않는다.
-      if (
-        action.clientId !== undefined &&
-        state.messages.some((m) => m.role === 'user' && m.clientId === action.clientId)
-      ) {
-        return state
-      }
+      const id =
+        action.messageKey ??
+        (action.clientId !== undefined ? userMessageId([action.clientId]) : undefined)
+      const order = messageOrderFor(state)
+      if (id !== undefined && order.messagePosition(id) >= 0) return state
       const userParts: AppMessagePart[] = [
         { type: 'text', text: action.text, ...(action.origin ? { origin: action.origin } : {}) }
       ]
@@ -939,27 +1058,82 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           requirements: action.requirements.map(wireDiffRequirementAnchor)
         })
       }
+      const committedId = id ?? rendererMessageId(crypto.randomUUID())
+      const committed: Message = {
+        id: committedId,
+        role: 'user',
+        createdAt: action.createdAt ?? Date.now(),
+        parts: userParts,
+        ...(action.clientId !== undefined ? { clientId: action.clientId } : {})
+      }
+      const optimistic = new Set<number>()
+      for (const clientId of action.ids ?? []) {
+        const position = order.messagePosition(userMessageId([clientId]))
+        if (position >= 0 && state.messages[position].role === 'user') optimistic.add(position)
+      }
+      const retainedKeys = optimistic.size
+        ? state.turnInputKeys.filter((key) => !optimistic.has(order.messagePosition(key)))
+        : state.turnInputKeys
+      const turnInputKeys = [...retainedKeys, committedId]
+      if (optimistic.size === 0) {
+        const appended = [...state.messages, committed]
+        const messages = restoreTurnFailures(
+          appended,
+          state.acknowledgedFailures.values(),
+          committedId
+        )
+        return {
+          ...state,
+          turnInputKeys,
+          ...writeMessages(
+            state,
+            messages,
+            messages === appended
+              ? { kind: 'append', ids: [committedId] }
+              : { kind: 'reset', complete: state.historyComplete }
+          )
+        }
+      }
+      const messages: Message[] = []
+      let replaced = false
+      for (const [position, message] of state.messages.entries()) {
+        if (optimistic.has(position)) {
+          if (!replaced) messages.push(committed)
+          replaced = true
+        } else {
+          messages.push(message)
+        }
+      }
+      const change: TranscriptChange = replaced
+        ? { kind: 'reset', complete: state.historyComplete }
+        : { kind: 'append', ids: [committedId] }
       return {
         ...state,
-        messages: [
-          ...state.messages,
-          {
-            role: 'user',
-            createdAt: action.createdAt ?? Date.now(),
-            parts: userParts,
-            ...(action.clientId !== undefined ? { clientId: action.clientId } : {})
-          }
-        ]
+        turnInputKeys,
+        ...writeMessages(
+          state,
+          restoreTurnFailures(messages, state.acknowledgedFailures.values(), committedId),
+          change
+        )
       }
     }
 
-    case 'DROP_UNCOMMITTED_USER':
+    case 'DROP_UNCOMMITTED_USER': {
+      const removed = messageOrderFor(state).messagePosition(userMessageId([action.clientId]))
+      if (removed < 0 || state.messages[removed].role !== 'user') return state
+      const id = state.messages[removed].id
+      const messages = state.messages.slice()
+      messages.splice(removed, 1)
+      const change: TranscriptChange =
+        id === undefined
+          ? { kind: 'reset', complete: state.historyComplete }
+          : { kind: 'remove', ids: [id] }
       return {
         ...state,
-        messages: state.messages.filter(
-          (m) => !(m.role === 'user' && m.clientId === action.clientId)
-        )
+        turnInputKeys: state.turnInputKeys.filter((key) => key !== id),
+        ...writeMessages(state, messages, change)
       }
+    }
 
     case 'RECV_EVENT': {
       const ev = action.event
@@ -1023,39 +1197,56 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           return {
             ...state,
             retry: undefined,
-            messages: appendAssistantPart(state.messages, {
-              type: 'reasoning',
-              text: ev.text,
-              ...(ev.parentToolRunId !== undefined ? { parentToolRunId: ev.parentToolRunId } : {}),
-              ...(ev.signature !== undefined ? { signature: ev.signature } : {})
-            })
+            ...appendAssistantPart(
+              state,
+              {
+                type: 'reasoning',
+                text: ev.text,
+                ...(ev.parentToolRunId !== undefined
+                  ? { parentToolRunId: ev.parentToolRunId }
+                  : {}),
+                ...(ev.signature !== undefined ? { signature: ev.signature } : {})
+              },
+              ev.messageKey,
+              ev.messageKeySource
+            )
           }
 
         case 'response.boundary':
           return {
             ...state,
-            messages: appendAssistantPart(state.messages, responseBoundaryPart(ev.boundary))
+            ...appendAssistantPart(
+              state,
+              responseBoundaryPart(ev.boundary),
+              ev.messageKey,
+              ev.messageKeySource
+            )
           }
 
         case 'output.captured': {
           if (!ev.artifact) return state
           // Main이 검증한 소유권만 연결한다. 도구 ID가 있으면 응답 경계로 대체하지 않는다.
-          const owner = state.messages.findIndex(
-            (message) =>
-              message.role === 'assistant' &&
-              message.parts.some((part) =>
-                ev.toolRunId !== undefined
-                  ? part.type === 'tool_call' && part.toolRunId === ev.toolRunId
-                  : ev.responseId !== undefined &&
-                    part.type === 'response_boundary' &&
-                    part.boundary.id === ev.responseId
-              )
-          )
-          const messages = appendOwnedArtifact(state.messages, owner, {
-            type: 'artifact',
-            artifact: ev.artifact
-          })
-          return messages === state.messages ? state : { ...state, messages }
+          const order = messageOrderFor(state, true)
+          const ownerId =
+            ev.toolRunId !== undefined
+              ? order.toolCallOwner(ev.toolRunId)
+              : ev.responseId === undefined
+                ? undefined
+                : order.responseOwner(ev.responseId)
+          const owner = ownerId === undefined ? -1 : order.messagePosition(ownerId)
+          const part = { type: 'artifact' as const, artifact: ev.artifact }
+          if (
+            owner < 0 &&
+            (!state.historyComplete || state.messages.some((message) => message.deferredBody))
+          ) {
+            const ref = outputOwnerReference(ev.toolRunId, ev.responseId)
+            if (ref !== undefined) {
+              const held = holdPart(state, 'heldOutputs', ref, part)
+              return held === state ? state : { ...state, ...held }
+            }
+          }
+          const next = appendOwnedArtifact(state, owner, part)
+          return next === state ? state : { ...state, ...next }
         }
 
         case 'message.completed':
@@ -1064,58 +1255,80 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           return {
             ...state,
             retry: undefined,
-            messages: appendAssistantPart(state.messages, {
-              type: 'text',
-              text: ev.message.text,
-              ...(ev.parentToolRunId !== undefined ? { parentToolRunId: ev.parentToolRunId } : {})
-            })
+            ...appendAssistantPart(
+              state,
+              {
+                type: 'text',
+                text: ev.message.text,
+                ...(ev.parentToolRunId !== undefined ? { parentToolRunId: ev.parentToolRunId } : {})
+              },
+              ev.messageKey,
+              ev.messageKeySource
+            )
           }
 
         case 'tool.call.started':
           return {
             ...state,
             retry: undefined,
-            messages: appendAssistantPart(state.messages, {
-              type: 'tool_call',
-              toolRunId: ev.toolRunId,
-              toolName: ev.toolName,
-              args: ev.args,
-              ...(ev.providerTool ? { providerTool: ev.providerTool } : {}),
-              ...(ev.parentToolRunId !== undefined ? { parentToolRunId: ev.parentToolRunId } : {}),
-              // 실행 전 편집 미리보기(0229) — 결과가 오기 전까지 카드가 실제 줄번호를 그리는
-              // 유일한 입력이다. 영속되지 않으므로 재로드 후에는 결과 패치가 같은 자리를 채운다.
-              ...(ev.editPreview !== undefined ? { editPreview: ev.editPreview } : {})
-            })
+            ...appendAssistantPart(
+              state,
+              {
+                type: 'tool_call',
+                toolRunId: ev.toolRunId,
+                toolName: ev.toolName,
+                args: ev.args,
+                ...(ev.providerTool ? { providerTool: ev.providerTool } : {}),
+                ...(ev.parentToolRunId !== undefined
+                  ? { parentToolRunId: ev.parentToolRunId }
+                  : {}),
+                // 실행 전 편집 미리보기(0229) — 결과가 오기 전까지 카드가 실제 줄번호를 그리는
+                // 유일한 입력이다. 영속되지 않으므로 재로드 후에는 결과 패치가 같은 자리를 채운다.
+                ...(ev.editPreview !== undefined ? { editPreview: ev.editPreview } : {})
+              },
+              ev.messageKey,
+              ev.messageKeySource
+            )
           }
 
         case 'tool.call.completed': {
-          let messages = appendAssistantPart(state.messages, {
-            type: 'tool_result',
-            toolRunId: ev.toolRunId,
-            result: ev.result,
-            isError: ev.isError,
-            ...(ev.nonExecution ? { nonExecution: ev.nonExecution } : {}),
-            ...(ev.durationMs !== undefined ? { durationMs: ev.durationMs } : {}),
-            ...(ev.parentToolRunId !== undefined ? { parentToolRunId: ev.parentToolRunId } : {}),
-            // TaskXXX 구조화 출력(0204) — 라이브 파트가 이것을 빠뜨리면 작업 타일이 재로드
-            // 전까지 비어 보인다(writer 영속과 같은 필드를 실어야 한다).
-            ...(ev.structuredOutput !== undefined ? { structuredOutput: ev.structuredOutput } : {})
-          })
+          let next = appendAssistantPart(
+            state,
+            {
+              type: 'tool_result',
+              toolRunId: ev.toolRunId,
+              result: ev.result,
+              isError: ev.isError,
+              ...(ev.nonExecution ? { nonExecution: ev.nonExecution } : {}),
+              ...(ev.durationMs !== undefined ? { durationMs: ev.durationMs } : {}),
+              ...(ev.parentToolRunId !== undefined ? { parentToolRunId: ev.parentToolRunId } : {}),
+              // TaskXXX 구조화 출력(0204) — 라이브 파트가 이것을 빠뜨리면 작업 타일이 재로드
+              // 전까지 비어 보인다(writer 영속과 같은 필드를 실어야 한다).
+              ...(ev.structuredOutput !== undefined
+                ? { structuredOutput: ev.structuredOutput }
+                : {})
+            },
+            ev.messageKey,
+            ev.messageKeySource
+          )
           // 게시 성공은 원래 호출 메시지에만 연결한다. 늦은 결과를 마지막 턴으로 추정하지 않는다.
           const artifact = ev.isError ? undefined : ev.artifact
           if (artifact) {
-            const owner = messages.findIndex(
-              (message) =>
-                message.role === 'assistant' &&
-                message.parts.some(
-                  (part) => part.type === 'tool_call' && part.toolRunId === ev.toolRunId
-                )
-            )
-            messages = appendOwnedArtifact(messages, owner, {
-              type: 'artifact',
+            const order = messageOrderFor(next, ev.messageKey === undefined)
+            const ownerId = ev.messageKey ?? order.toolCallOwner(ev.toolRunId)
+            const owner = ownerId === undefined ? -1 : order.messagePosition(ownerId)
+            const part = {
+              type: 'artifact' as const,
               artifact,
               ...(ev.parentToolRunId ? { parentToolRunId: ev.parentToolRunId } : {})
-            })
+            }
+            next =
+              (owner < 0 || !!state.messages[owner]?.deferredBody) &&
+              ev.messageKey !== undefined &&
+              ev.messageKeySource === 'owner' &&
+              (!state.historyComplete || !!state.messages[owner]?.deferredBody)
+                ? { ...next, ...holdPart(next, 'heldPatches', ev.messageKey, part) }
+                : appendOwnedArtifact(next, owner, part)
           }
           // 부모 Task 의 권위 결과 도착 = 중단 대기 종료(확정·watchdog·채널 사망 공통 경로).
           const stoppingTaskIds = withoutId(state.stoppingTaskIds, ev.toolRunId)
@@ -1125,12 +1338,12 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           const backgroundingTaskIds = withoutId(state.backgroundingTaskIds, ev.toolRunId)
           return {
             ...state,
+            ...next,
             retry: undefined,
-            messages,
             stoppingTaskIds,
             pausedTaskIds,
             backgroundingTaskIds,
-            unseenSettledTaskKeys: markCompletedAgentTask(state, ev)
+            unseenSettledTaskKeys: markCompletedAgentTask({ ...state, ...next }, ev)
           }
         }
 
@@ -1149,12 +1362,17 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
             ...state,
             retry: undefined,
             lastTelemetry: undefined,
-            messages: appendAssistantPart(state.messages, {
-              type: 'compact_boundary',
-              ...(ev.trigger !== undefined ? { trigger: ev.trigger } : {}),
-              ...(ev.preTokens !== undefined ? { preTokens: ev.preTokens } : {}),
-              ...(ev.postTokens !== undefined ? { postTokens: ev.postTokens } : {})
-            })
+            ...appendAssistantPart(
+              state,
+              {
+                type: 'compact_boundary',
+                ...(ev.trigger !== undefined ? { trigger: ev.trigger } : {}),
+                ...(ev.preTokens !== undefined ? { preTokens: ev.preTokens } : {}),
+                ...(ev.postTokens !== undefined ? { postTokens: ev.postTokens } : {})
+              },
+              ev.messageKey,
+              ev.messageKeySource
+            )
           }
 
         case 'telemetry': {
@@ -1212,14 +1430,13 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
                 : planReviewToolInput(ev.action)
             return {
               ...state,
-              messages: correctPlanToolInput(state.messages, correction),
+              ...correctPlanToolInput(state, correction),
               retry: undefined,
               pendingPlanReview: {
                 ...ev.action.request,
                 ...(ev.action.providerRequest ? { providerRequest: ev.action.providerRequest } : {})
               },
-              planContent: ev.action.request.plan,
-              rightPanelTiles: activateTile(state, 'plan')
+              planContent: ev.action.request.plan
             }
           }
           // tool_approval — 위험 도구 실행 승인 게이트. approvalId 로 응답을 라우팅한다.
@@ -1289,16 +1506,18 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           // 완료 통지**(settled + background, main 권위 게이팅)만 도달해 subagent_notice 파트로
           // 물질화한다(writer 영속과 동형 — 재로드와 동일 위치·내용). toolRunId 멱등.
           if (ev.phase !== 'settled' || ev.background !== true) return state
-          const exists = state.messages.some((m) =>
-            m.parts.some((p) => p.type === 'subagent_notice' && p.toolRunId === ev.toolUseId)
-          )
-          if (exists) return state
+          if (messageOrderFor(state, true).noticeOwner(ev.toolUseId) !== undefined) return state
           // **배지는 켜지 않는다**(0215 D-016). `작업` 타일은 이제 `TaskCreate` 할 일만 보여주므로
           // 서브에이전트 정착으로 배지를 켜면 눌러도 그 항목이 없다. 완료 통지 파트는 그대로
           // 남으므로 알림 경로가 0이 되지는 않는다(0204 D-004 의 통지 절반은 유지).
           return {
             ...state,
-            messages: appendAssistantPart(state.messages, subagentNoticePart(ev))
+            ...appendAssistantPart(
+              state,
+              subagentNoticePart(ev),
+              ev.messageKey,
+              ev.messageKeySource
+            )
           }
         }
 
@@ -1315,6 +1534,32 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           }
 
         case 'error':
+          if (ev.failure) {
+            if (!validFailure(state, ev) || state.acknowledgedFailures.has(ev.failure.failureId))
+              return state
+            const part: SavedFailure = { type: 'error', error: ev.error, failure: ev.failure }
+            const acknowledgedFailures = new Map(state.acknowledgedFailures)
+            acknowledgedFailures.set(ev.failure.failureId, part)
+            const messages = restoreTurnFailures(state.messages, [part])
+            return {
+              ...state,
+              openCodeTodoTurnStartIndex: todoStartAfterFailureReplay(
+                state.messages,
+                state.openCodeTodoTurnStartIndex,
+                messages
+              ),
+              ...(receiptEndsTurn(state, ev)
+                ? { ...TURN_END_RESET, ...childApprovalState(state) }
+                : {}),
+              ...(messages === state.messages
+                ? {}
+                : writeMessages(state, messages, {
+                    kind: 'reset',
+                    complete: state.historyComplete
+                  })),
+              acknowledgedFailures
+            }
+          }
           // main 요청은 broker abort 와 함께 비우되 SDK signal 로 계속 살아 있는 child 요청은 남긴다.
           return {
             ...state,
@@ -1331,7 +1576,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       if (action.text === '') return state
       return {
         ...state,
-        messages: appendAssistantPart(state.messages, { type: 'text', text: action.text })
+        ...appendAssistantPart(state, { type: 'text', text: action.text }, action.messageKey)
       }
 
     case 'NEW_CHAT':
@@ -1340,6 +1585,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       // projectId 가 명시되면 새 세션이 해당 프로젝트에 binding 될 준비.
       return {
         ...initialChatState,
+        transcriptChanges: newTranscriptChanges(),
         cwd: state.cwd,
         pendingProjectId: action.projectId ?? null,
         projectId: action.projectId ?? null
@@ -1460,6 +1706,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
     case 'START_LOAD_SESSION':
       return {
         ...initialChatState,
+        transcriptChanges: newTranscriptChanges(),
         cwd: state.cwd,
         sessionId: action.sessionId,
         title: action.title,
@@ -1468,18 +1715,129 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
 
     // 사이드바에서 과거 대화를 선택했을 때 IPC 응답 (LoadedSession) 으로 state 를 통째로 교체.
     // cwd 는 세션 영속값이 있으면 우선하고, 레거시 세션은 현재 baseline 을 보존한다.
+    case 'RESOLVE_HISTORY_BODY': {
+      const index = messageOrderFor(state).messagePosition(action.ref.message)
+      const owner = state.messages[index]
+      if (!owner || owner.deferredBody !== action.ref) return state
+      const messages = state.messages.slice()
+      messages[index] = fromLoadedMessage({
+        ...owner,
+        deferredBody: undefined,
+        parts: action.parts
+      })
+      const merged = mergeHeldParts(
+        state,
+        restoreTurnFailures(messages, state.acknowledgedFailures.values())
+      )
+      const change = writeMessages(state, merged.messages, {
+        kind: 'reset',
+        complete: state.historyComplete
+      })
+      const held =
+        state.historyComplete && !merged.messages.some((message) => message.deferredBody)
+          ? finishHeldParts(merged, action.diagnostic)
+          : merged
+      return { ...state, ...change, ...held }
+    }
+    case 'PREPEND_HISTORY': {
+      const order = messageOrderFor(state)
+      const page: LoadedMessage[] = []
+      const seen = new Set<string>()
+      for (const message of action.messages) {
+        if (seen.has(message.id)) continue
+        seen.add(message.id)
+        page.push(message)
+      }
+      const overlappingFailures: SavedFailure[] = []
+      const overlap = page.findIndex((message) => order.messagePosition(message.id) >= 0)
+      if (overlap >= 0) {
+        for (let index = overlap; index < page.length; index++) {
+          if (order.messagePosition(page[index].id) !== index - overlap) {
+            action.diagnostic?.('prependRejected', 1)
+            return state
+          }
+          const message = page[index]
+          if (message.role === 'assistant') {
+            for (const part of message.parts) {
+              if (part.type === 'error' && part.failure?.assistantMessageKey === message.id)
+                overlappingFailures.push({ ...part, failure: part.failure })
+            }
+          }
+        }
+        page.length = overlap
+      }
+
+      let next = state
+      if (page.length > 0) {
+        const first = state.messages[0]
+        const last = page[page.length - 1]
+        const change: TranscriptChange =
+          !first || isTurnStart(last, first)
+            ? { kind: 'prepend', ids: page.map(({ id }) => id) }
+            : { kind: 'reset', complete: false }
+        const merged = mergeHeldParts(
+          state,
+          [...page.map(fromLoadedMessage), ...state.messages],
+          page.length,
+          (toolRunId) => messageOrderFor(state, true).noticeOwner(toolRunId) !== undefined
+        )
+        const messages = restoreTurnFailures(merged.messages, state.acknowledgedFailures.values())
+        next = {
+          ...state,
+          ...merged,
+          ...writeMessages(
+            { ...state, ...merged },
+            messages,
+            messages === merged.messages
+              ? change
+              : { kind: 'reset', complete: state.historyComplete }
+          ),
+          openCodeTodoTurnStartIndex: todoStartAfterFailureReplay(
+            merged.messages,
+            state.openCodeTodoTurnStartIndex + page.length,
+            messages
+          )
+        }
+      }
+      if (overlappingFailures.length) {
+        const messages = restoreTurnFailures(next.messages, overlappingFailures)
+        if (messages !== next.messages)
+          next = {
+            ...next,
+            ...writeMessages(next, messages, { kind: 'reset', complete: next.historyComplete })
+          }
+      }
+      if (!action.reachedStart) return next
+      if (next.historyComplete && next.heldPatches.size === 0 && next.heldOutputs.size === 0)
+        return next
+      if (next.messages.some((message) => message.deferredBody))
+        return { ...next, historyComplete: true }
+      return { ...next, ...finishHeldParts(next, action.diagnostic), historyComplete: true }
+    }
+
     case 'LOAD_SESSION': {
       const agentKind = readLegacyAgentKind(action.session.agentKind)
-      const messages: Message[] = action.session.messages.map((m) => ({
-        role: m.role,
-        createdAt: m.createdAt,
-        // 미완료(crash/quit)로 남은 메시지의 열린 도구는 'aborted' 로 정착해 "실행 중" 잔재를
-        // 막는다. 라이브 경로(RECV_EVENT)는 미경유 — incomplete 한정이라 스트리밍 무영향.
-        // 0143: settled 로 덮이지 않은 async_launched 영수증(재시작 = 태스크 소멸이라 '실행 중'
-        // 표시는 항상 거짓)은 완료 여부와 무관하게 aborted 로 정착한다(로드 경로 전용).
-        parts: settleStaleAsyncLaunchParts(m.incomplete ? settleOrphanToolParts(m.parts) : m.parts),
-        ...(m.incomplete ? { incomplete: true } : {})
-      }))
+      const sameSession = state.sessionId === action.session.id
+      const complete = action.complete ?? true
+      const acknowledgedFailures = sameSession
+        ? state.acknowledgedFailures
+        : initialChatState.acknowledgedFailures
+      const { messages, ...held } = mergeHeldParts(
+        sameSession ? state : emptyHeldParts(),
+        restoreTurnFailures(
+          action.session.messages.map(fromLoadedMessage),
+          acknowledgedFailures.values()
+        )
+      )
+      const remaining =
+        complete && !messages.some((message) => message.deferredBody)
+          ? finishHeldParts(held, action.diagnostic)
+          : held
+      const transcriptChanges = recordChange(
+        state.sessionId === action.session.id ? state.transcriptChanges : newTranscriptChanges(),
+        { kind: 'reset', complete }
+      )
+      messageOrderFor({ messages, transcriptChanges }, true)
       const activity = action.session.activity
       const preserveNewerLiveActivity =
         state.sessionId === action.session.id && state.activity.revision > (activity?.revision ?? 0)
@@ -1488,6 +1846,10 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         return {
           ...state,
           messages,
+          publishedUserCount: action.session.userMessageCount,
+          historyComplete: complete,
+          transcriptChanges,
+          ...remaining,
           backend: action.session.backend,
           agentKind,
           agentKindLocked: true,
@@ -1498,8 +1860,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
                 modelAlias: null,
                 modelResolved: null,
                 harnessAgent: undefined,
-                modelVariant: undefined,
-                rightPanelTiles: rightPanelColumnsForAgent([], agentKind, action.session.backend)
+                modelVariant: undefined
               }
             : {}),
           loadingSession: false,
@@ -1519,6 +1880,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       }
       return {
         ...initialChatState,
+        acknowledgedFailures,
         openCodeTodoCollapsed:
           state.sessionId === action.session.id ? state.openCodeTodoCollapsed : false,
         openCodeTodoTurnStartIndex: messages.length,
@@ -1529,19 +1891,6 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           agentKind
         ),
         agentKindLocked: true,
-        agentPanelInitialized: true,
-        rightPanelTiles: rightPanelColumnsForAgent(
-          state.agentPanelInitialized && state.sessionId === action.session.id
-            ? state.rightPanelTiles
-            : rightPanelPolicy(agentKind, action.session.backend).initialTile
-              ? activateTile(
-                  { ...state, agentKind, backend: action.session.backend, rightPanelTiles: [] },
-                  rightPanelPolicy(agentKind, action.session.backend).initialTile!
-                )
-              : [],
-          agentKind,
-          action.session.backend
-        ),
         ...(action.session.backend === 'opencode' && state.sessionId === action.session.id
           ? {
               selectedSubagentTaskId: state.selectedSubagentTaskId,
@@ -1569,6 +1918,10 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         providerKey: action.session.providerKey ?? null,
         modelFamily: action.session.modelFamily ?? null,
         messages,
+        publishedUserCount: action.session.userMessageCount,
+        historyComplete: complete,
+        transcriptChanges,
+        ...remaining,
         ...(preserveNewerLiveActivity
           ? {
               activity: state.activity,
@@ -1674,7 +2027,6 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         harnessExplicitlySelected:
           state.harnessExplicitlySelected || action.explicitHarness === true,
         agentKind: kind,
-        rightPanelTiles: rightPanelColumnsForAgent(state.rightPanelTiles, kind, backend),
         harnessAgent: backend !== state.backend ? undefined : state.harnessAgent,
         modelVariant: selectionChanged ? undefined : state.modelVariant,
         providerKey: action.providerKey,
@@ -1756,42 +2108,12 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         )
       }
 
-    case 'TOGGLE_RIGHT_PANEL_TILE': {
-      const target = rightPanelTarget(action.id, state.agentKind, state.backend)
-      if (!target) return state
-      return columnsContain(state.rightPanelTiles, target)
-        ? removeTile(state, target)
-        : { ...state, rightPanelTiles: activateTile(state, target) }
-    }
-
-    case 'SET_RIGHT_PANEL_TILE_ACTIVE':
-      return action.active
-        ? { ...state, rightPanelTiles: activateTile(state, action.id) }
-        : removeTile(
-            state,
-            rightPanelTarget(action.id, state.agentKind, state.backend) ?? action.id
-          )
-
     case 'RENAME_RIGHT_PANEL_TILE': {
       const label = action.label.trim()
       const nextLabels = { ...state.rightPanelTileLabels }
       if (label) nextLabels[action.id] = label
       else delete nextLabels[action.id]
       return { ...state, rightPanelTileLabels: nextLabels }
-    }
-
-    case 'REMOVE_RIGHT_PANEL_TILE': {
-      const nextLabels = { ...state.rightPanelTileLabels }
-      delete nextLabels[action.id]
-      const removed = removeTile(state, action.id)
-      // 타일마다 자기 선택만 비운다(0204 §10 EP-12) — 한 분기로 합치면 한 타일을 닫을 때
-      // 다른 타일의 상세까지 접힌다.
-      return {
-        ...removed,
-        rightPanelTileLabels: nextLabels,
-        ...(['task', 'plan'].includes(action.id) ? { selectedTaskKey: null } : {}),
-        ...(action.id === 'subagent' ? { selectedSubagentTaskId: null } : {})
-      }
     }
 
     case 'SET_GIT_STATUS':
@@ -1856,7 +2178,6 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         ...next,
         activeDiffRequirementId: item.id,
         diffRequirementSelectionVersion: state.diffRequirementSelectionVersion + 1,
-        rightPanelTiles: activateTile(state, 'diff'),
         gitSnapshot: {
           ...next.gitSnapshot,
           expandedFiles: expandedFiles.includes(item.anchor.filePath)
@@ -2016,8 +2337,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return {
         ...state,
         selectedTaskKey: action.key,
-        unseenSettledTaskKeys: [],
-        rightPanelTiles: activateTile(state, 'task')
+        unseenSettledTaskKeys: []
       }
 
     // 백그라운드 작업 타일의 선택 — `selectedTaskKey` 를 건드리지 않는다(EP-12).
@@ -2027,11 +2347,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
     case 'OPEN_SUBAGENT_TASK':
       return {
         ...state,
-        selectedSubagentTaskId: action.toolRunId,
-        rightPanelTiles: activateTile(
-          state,
-          HARNESS_CAPABILITIES[state.backend ?? 'claude'].subagentTile
-        )
+        selectedSubagentTaskId: action.toolRunId
       }
 
     case 'SELECT_PROCESS_TOOL':
@@ -2043,8 +2359,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return rightPanelTarget('process', state.agentKind, state.backend)
         ? {
             ...state,
-            selectedProcessToolId: action.toolRunId,
-            rightPanelTiles: activateTile(state, 'process')
+            selectedProcessToolId: action.toolRunId
           }
         : state
 
@@ -2128,20 +2443,6 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return state.unseenSettledTaskKeys.length === 0
         ? state
         : { ...state, unseenSettledTaskKeys: [] }
-
-    case 'SET_RIGHT_PANEL_COL_WIDTH': {
-      if (action.col < 0) return state
-      const nextWidths = state.rightPanelColWidths.slice()
-      nextWidths[action.col] = clampPanelWidth(action.width)
-      return { ...state, rightPanelColWidths: nextWidths }
-    }
-
-    case 'SET_RIGHT_PANEL_ROW_SPLIT': {
-      if (action.col < 0) return state
-      const nextSplits = state.rightPanelRowSplits.slice()
-      nextSplits[action.col] = clampPanelRowSplit(action.frac)
-      return { ...state, rightPanelRowSplits: nextSplits }
-    }
   }
 }
 
@@ -2156,7 +2457,13 @@ function markCompletedAgentTask(
   ev: Extract<NormalizedEvent, { type: 'tool.call.completed' }>
 ): string[] {
   if (ev.structuredOutput === undefined || ev.isError) return state.unseenSettledTaskKeys
-  const call = findToolCallPart(state.messages, ev.toolRunId)
+  const order = messageOrderFor(state, true)
+  const owner = order.toolCallOwner(ev.toolRunId)
+  const message = owner === undefined ? undefined : state.messages[order.messagePosition(owner)]
+  const call = message?.parts.findLast(
+    (part): part is Extract<AppMessagePart, { type: 'tool_call' }> =>
+      part.type === 'tool_call' && part.toolRunId === ev.toolRunId
+  )
   if (!call || call.toolName !== 'TaskUpdate') return state.unseenSettledTaskKeys
   const observation = readTaskToolObservation({
     toolName: call.toolName,
@@ -2171,59 +2478,3 @@ function markCompletedAgentTask(
     ? state.unseenSettledTaskKeys
     : [...state.unseenSettledTaskKeys, key]
 }
-
-// toolRunId 의 tool_call 파트를 뒤에서부터 찾는다 — 결과는 대개 방금 커밋된 호출의 것이라
-// 역방향이 첫 몇 파트에서 끝난다.
-function findToolCallPart(
-  messages: Message[],
-  toolRunId: string
-): Extract<AppMessagePart, { type: 'tool_call' }> | undefined {
-  for (let m = messages.length - 1; m >= 0; m -= 1) {
-    const parts = messages[m].parts
-    for (let i = parts.length - 1; i >= 0; i -= 1) {
-      const part = parts[i]
-      if (part.type === 'tool_call' && part.toolRunId === toolRunId) return part
-    }
-  }
-  return undefined
-}
-
-// 타일 제거 — 열 구조에서 해당 타일만 떼어낸다. 그 결과 열이 비면 열을 드롭하면서, 열 인덱스를
-// 키로 쓰는 폭(rightPanelColWidths)·행분할(rightPanelRowSplits) 도 같은 인덱스에서 splice 해
-// 정합을 맞춘다(열이 2→1 로 줄 때는 열이 유지되므로 그대로).
-// 타일 활성화의 유일한 통로 (0205 §10 EP-01). 정지된 타일은 어느 경로로도 열에 들어가지
-// 않는다 — 무변경은 참조를 그대로 돌려주므로 `addTileColumnMajor` 의 중복 처리와 동형이다.
-//
-// **reducer 가 `addTileColumnMajor` 를 직접 부르지 않는다**: 지점이 5곳이라 한 곳만 막으면
-// 나머지로 정지가 뚫리고, 대표 경로 테스트는 그대로 통과한다. 게이트는 여기 하나다.
-function activateTile(state: ChatState, id: RightPanelTileId): RightPanelColumns {
-  const cols = rightPanelColumnsForAgent(state.rightPanelTiles, state.agentKind, state.backend)
-  const target = rightPanelTarget(id, state.agentKind, state.backend)
-  return target ? addTileColumnMajor(cols, target) : cols
-}
-
-function removeTile(state: ChatState, id: RightPanelTileId): ChatState {
-  const { columns, removedCol } = removeTileFromColumns(state.rightPanelTiles, id)
-  const clearedSelection =
-    state.backend === 'opencode'
-      ? {
-          ...(id === 'process' ? { selectedProcessToolId: null } : {}),
-          ...(id === 'subagent' ? { selectedSubagentTaskId: null } : {})
-        }
-      : {}
-  if (columns === state.rightPanelTiles && Object.keys(clearedSelection).length === 0) return state
-  if (removedCol === null) return { ...state, ...clearedSelection, rightPanelTiles: columns }
-  return {
-    ...state,
-    ...clearedSelection,
-    rightPanelTiles: columns,
-    rightPanelColWidths: state.rightPanelColWidths.filter((_, i) => i !== removedCol),
-    rightPanelRowSplits: state.rightPanelRowSplits.filter((_, i) => i !== removedCol)
-  }
-}
-
-const clampPanelWidth = (n: number): number =>
-  Math.max(PANEL_MIN_WIDTH, Math.min(PANEL_MAX_WIDTH, Math.round(n)))
-
-const clampPanelRowSplit = (n: number): number =>
-  Math.max(PANEL_MIN_ROW_SPLIT, Math.min(PANEL_MAX_ROW_SPLIT, n))

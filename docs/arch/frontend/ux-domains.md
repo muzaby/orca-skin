@@ -41,7 +41,7 @@
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
 | 요청 대기                  | StatusLine — Claude 무작위 동사 `"Thinking... (Ns · ~Mtokens)"`, OpenCode 세부 대기 단계(`waitPhase`: `"OpenCode 서버를 시작하는 중…"` → `"모델 응답을 기다리는 중…"` 등) 후 첫 출력 도착 시 `"생각 중"` | `features/chat/components/StatusLine.tsx` (0093 에서 shared/ui 로부터 이동) |
 | 스트리밍 중                | StatusLine + 응답 메시지에 누적 텍스트                                                                                              | `features/chat/components/ChatTile.tsx`                 |
-| 에러 (`retryable: true`)   | 메시지 영역에 에러 카드                                                                                                             | `features/chat/reducer/chatReducer.ts` 의 `state.error` |
+| 에러 (`retryable: true`) | 실패한 입력의 카드에 분류·본문·재시도 안내를 표시한다. 입력과 연결되지 않은 오류는 현재 대화의 배너에 표시한다. | `features/chat/reducer/chatReducer.ts`와 각 하네스의 트랜스크립트 |
 | 에러 (`auth.expired`)      | AuthExpiredModal (`claude /login` 안내) — `#app-frame-modal` 슬롯, backdrop 은 `#app-frame-overlay` 가 담당 (dom-architecture.md.5) | `features/backend/harnesses/claude/components/AuthExpiredModal.tsx`      |
 | CLI 설치 진행              | InstallerDialog (라인별 로그 + 수동 명령 복사) — 동일하게 `#app-frame-modal` + `#app-frame-overlay` backdrop                        | `features/backend/harnesses/claude/components/InstallerDialog.tsx`       |
 | 네트워크 단절              | TBD (전역 배너 미구현)                                                                                                              | —                                                       |
@@ -54,7 +54,7 @@
 | 프로젝트 삭제 | Nav 프로젝트 행·개별 프로젝트 페이지의 kebab에서 공용 확인을 거쳐 삭제. 대화·파일은 유지하고 세션의 프로젝트 연결만 해제 | `app/hooks/useProjectDeletion.ts` + `features/{projects,sessions,chat}` store |
 | 대화 삭제 확인 | 전역 확인 다이얼로그 — `confirm()` 호출 → `#app-frame-modal` 슬롯에 렌더 | `shared/ui/ConfirmDialogHost.tsx` + `confirmDialogStore.ts` (0083) |
 | 헤더 버전 모달 | 햄버거 메뉴 `버전` 항목 → 앱 버전/메타 모달 | `app/Header.tsx` 의 `HeaderVersionModal` (0083) |
-| 인앱 업데이트 | 업데이트 가용 시 헤더 버튼 + 파란 뱃지 → `UpdateDialog`(다운로드/재시작 사용자 게이트). dev 는 디버그 패널 더미 토글 | `features/update/` (0085/0086) |
+| 인앱 업데이트 | 업데이트 가용 시 헤더 파란 글자 '업데이트'/'UPDATE' → `UpdateDialog`(다운로드/재시작 사용자 게이트). 설정 '자동 업데이트'가 켜져 있으면 앱 시작 때 찾은 새 버전은 앱을 열기 전에 설치한다(부팅 화면에 진행 문구, 0336). dev 는 디버그 패널 더미 토글 | `features/update/` (0085/0086) |
 | 사용량 한도 | Composer 도넛 클릭 → `UsagePanel`(rendering.md §1.9) → `>` 로 설정 사용량 탭(provider 탭 포함) 이동, 월간 한도 편집 | `features/chat/components/UsagePanel.tsx` + `features/settings/` (0079~0082) |
 | 툴팁 | 모든 `title` 툴팁은 앱 루트 `TooltipHost` 가 hover 500ms 뒤 검은 배경·흰 글자 툴팁으로 그린다(OS 툴팁 대신, 두 테마 동일). 표면 클래스 SSOT = `shared/ui/tooltipStyle.ts` | `shared/ui/{TooltipHost.tsx,tooltipController.ts,tooltipTarget.ts}` (0257) |
 | 사용자 버블 접기 | 본문이 10줄을 넘으면 접고 마지막 줄을 흐린 뒤 버블 안 '더 보기'/'간략히 보기'로 오간다. 펼침 상태는 키별 메모리(가상화 재마운트에도 유지) | `features/chat/harnesses/common/transcript/UserBubbleText.tsx` + `store/bubbleExpansionStore.ts` (0257) |

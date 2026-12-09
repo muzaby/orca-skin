@@ -1,3 +1,4 @@
+import type { PanelDetailSelection } from './rightPanelStack'
 import { chatApi } from '../../../shared/api/ipc'
 import {
   backgroundKey,
@@ -8,11 +9,10 @@ import {
   type BackgroundSessionState,
   type BackgroundTaskRecord
 } from '../../../../../shared/background-task'
-import type { Message, ToolCall } from '../reducer/chatReducer'
+import type { ToolCall } from '../reducer/chatReducer'
 import type { BackgroundPanelState, BackgroundSelection } from '../store/backgroundStore'
 import {
   isAgentTaskName,
-  resultMap,
   toolRunOutcome,
   type SubagentTaskSummary,
   type ToolRunOutcome
@@ -31,10 +31,6 @@ export interface BackgroundDisplay {
   status: BackgroundDisplayStatus
   settled: boolean
   endedAt?: number
-}
-
-export function transcriptResultsByToolUseId(messages: readonly Message[]): TranscriptResults {
-  return resultMap(messages.flatMap((message) => message.parts))
 }
 
 function callNonExecution(
@@ -193,6 +189,16 @@ export function backgroundCallKeyForToolUse(
     .sort(([, a], [, b]) => b.lastSeenAt - a.lastSeenAt)[0]?.[0]
 }
 
+export function backgroundPanelSelection(
+  state: BackgroundSessionState,
+  detail: Extract<PanelDetailSelection, { id: 'subagent' }> | undefined
+): BackgroundSelection | undefined {
+  if (!detail?.selectedId) return undefined
+  if (detail.backgroundKind) return { kind: detail.backgroundKind, key: detail.selectedId }
+  const key = backgroundCallKeyForToolUse(state, detail.selectedId)
+  return key ? { kind: 'call', key } : undefined
+}
+
 export function projectBackgroundPanel(
   state: BackgroundSessionState,
   selection?: BackgroundSelection,
@@ -252,16 +258,6 @@ export function projectBackgroundPanel(
     }
   }
   return { tasks, calls, selectedTask, selectedCall }
-}
-
-export function persistedBackgroundModels(messages: readonly Message[]): Map<string, string> {
-  const models = new Map<string, string>()
-  for (const message of messages)
-    for (const part of message.parts) {
-      if (part.type === 'tool_result' && part.subagentMeta?.model)
-        models.set(part.toolRunId, part.subagentMeta.model)
-    }
-  return models
 }
 
 export function hasCanonicalBackground(state: BackgroundSessionState): boolean {

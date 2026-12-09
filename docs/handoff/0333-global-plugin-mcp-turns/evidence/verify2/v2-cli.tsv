@@ -1,0 +1,4 @@
+id	결과	exit	요약
+TM-input-resources.ts:39-if1	green (기대 red)	0	vitest 8 passed (8)
+AX6-undefined-as-off	green (기대 red)	0	vitest 8 passed (8)
+# 원복 확인: 모든 파일 원문 그대로

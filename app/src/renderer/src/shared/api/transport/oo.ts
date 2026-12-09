@@ -65,6 +65,8 @@ import {
   type EngineUserSettingsResult,
   type EngineWriteResult,
   type FileEntry,
+  type FileFolderChanged,
+  type FileFolderObservation,
   type GitBranchList,
   type GitCheckoutRequest,
   type GitCheckoutResult,
@@ -183,11 +185,9 @@ export function createOo({ bridge, hosts, onHostLifecycle }: OoTransport) {
   const sessionLoads = createSessionLoadClient({
     invoke: (channel, payload) => invoke(channel, payload),
     send: (channel, payload) => route(channel).send(channel, payload),
-    subscribe: (channel, handler) => subscribe(channel, handler),
     channels: {
-      load: CHANNELS.sessionLoad,
+      page: CHANNELS.sessionHistoryPage,
       refresh: CHANNELS.sessionRefresh,
-      chunk: CHANNELS.sessionLoadChunk,
       cancel: CHANNELS.sessionLoadCancel
     }
   })
@@ -296,8 +296,14 @@ export function createOo({ bridge, hosts, onHostLifecycle }: OoTransport) {
         invoke(CHANNELS.artifactTrash, req)
     },
     files: {
-      list: (cwd: string, relDir: string): Promise<FileEntry[]> =>
-        invoke(CHANNELS.filesList, { cwd, relDir }),
+      list: (
+        cwd: string,
+        relDir: string,
+        observation?: FileFolderObservation
+      ): Promise<FileEntry[]> =>
+        invoke(CHANNELS.filesList, { cwd, relDir, ...(observation && { observation }) }),
+      onFolderChanged: (handler: (change: FileFolderChanged) => void): (() => void) =>
+        subscribe(CHANNELS.filesFolderChanged, handler),
       pickAttachments: (): Promise<PickedAttachment[]> => invoke(CHANNELS.filesPickAttachments),
       pickDirectory: (): Promise<string | null> => invoke(CHANNELS.filesPickDirectory),
       openPath: (req: OpenPathRequest): Promise<void> => invoke(CHANNELS.filesOpenPath, req),
@@ -351,11 +357,14 @@ export function createOo({ bridge, hosts, onHostLifecycle }: OoTransport) {
         invoke(CHANNELS.sessionAddDirectory, request),
       cwd: (): Promise<string> => invoke(CHANNELS.sessionCwd),
       list: (): Promise<SessionListItem[]> => invoke(CHANNELS.sessionList),
-      // 본문은 데이터 호스트가 조각으로 보내고 여기서 한 벌로 조립한다(0324 EP-4′).
+      listAll: (): Promise<SessionListItem[]> => invoke(CHANNELS.sessionListAll),
+      // 최신 페이지 조회·이력 페이지·갱신·취소는 세션 전송 클라이언트가 맡는다(0329 · 0334).
       refresh: (sessionId: string): Promise<RefreshSessionResult> =>
         sessionLoads.refresh(sessionId),
-      load: (sessionId: string): Promise<LoadedSession | null> => sessionLoads.load(sessionId),
-      cancelLoad: (sessionId: string): void => sessionLoads.cancelLoad(sessionId),
+      load: (sessionId: string): Promise<LoadedSession | null> =>
+        sessionLoads.loadLatest(sessionId),
+      cancelLoad: sessionLoads.cancelLoad,
+      page: sessionLoads.page,
       delete: (sessionId: string): Promise<DeleteSessionResult> =>
         invoke(CHANNELS.sessionDelete, { sessionId }),
       rename: (sessionId: string, title: string): Promise<void> =>

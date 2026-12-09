@@ -1,6 +1,35 @@
+import { receiptEndsTurn } from '../lib/transcript/turnFailures'
+import { HistoryBodyFailure, readDeferredParts } from '../lib/transcript/deferredBody'
+import type {
+  HistoryWindow,
+  HistoryPageReply,
+  HistoryLocator,
+  HistoryBodyRef
+} from '../../../../../shared/history-page'
+import { clearDisclosures, setDisclosureActiveSession } from './disclosureStore'
+import { transcriptIndexFor } from '../lib/transcriptIndex'
+import type { BackgroundSessionState } from '../../../../../shared/background-task'
+import type { LoadedMessage } from '../../../../../shared/ipc'
+import type { TranscriptDiagnostic } from '../lib/transcript/heldParts'
+import { idleSearchDirection, withinHistoryUnit } from '../lib/idleSearchDirection'
+import { messageOrderFor } from '../lib/transcript/messageOrder'
+import { newTranscriptChanges, recordChange } from '../lib/transcript/changeLog'
+import { rendererMessageId, userMessageId } from '../../../../../shared/message-id'
 import { useHarnessAvailabilityStore } from '../../../shared/stores/harnessAvailabilityStore'
-import { useMemo } from 'react'
+import { readHistoryMetadata, restoreMetadata } from './historyMetadata'
+import {
+  forgetSearchPositions,
+  rememberSearchOrigin,
+  searchPosition
+} from '../lib/transcript/viewport/searchVisit'
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import { isPublishedMessage, hasHandoffHistory } from '../reducer/chatReducer'
+import { TranscriptPanelProjection } from '../../../../../shared/history-panels/projection'
+import type { PanelKind } from '../../../../../shared/history-panels/rows'
+import { usePanelPages, domainPanels, mergePanelView, type PanelScope } from './historyPanels'
 import { create } from 'zustand'
+import type { EntryIntent } from '../lib/transcript/viewport/entry'
+import type { TranscriptChanges } from '../lib/transcript/changeLog'
 import { useShallow } from 'zustand/react/shallow'
 import { isFilesystemRoot } from '../../../../../shared/absolute-path'
 import {
@@ -40,6 +69,8 @@ import {
   type HostLifecycleEvent
 } from '../../../shared/api/ipc'
 import { i18n } from '../../../shared/i18n'
+import { computeClient } from '../../../shared/compute/client'
+import { rendererLog } from '../../../shared/logging'
 import { reportError } from '../../../shared/errors'
 import type { BranchSnapshot } from '../harnesses/common/composer/branchChipState'
 import type { DiffComparison } from '../harnesses/common/rightpanel/diffComparison'
@@ -57,11 +88,13 @@ import { createEventCoalescer, type DeltaEvent } from '../lib/eventCoalescer'
 import { hasSegmentReasoning, hasSegmentText } from '../lib/parts'
 import { toPlanFeedback } from '../lib/planComments'
 import { generatingSessionKeys, sameKeys } from '../lib/responseProgress'
-import { rightPanelTarget, type RightPanelTileId } from '../lib/rightPanelTiles'
+import { panelActions, useRightPanelStore } from './rightPanelStore'
+import { rightPanelTarget, type RightPanelTileId } from '../lib/panelTiles'
 import { shouldQueueAsPending, steerBlockedByProviderBoundary } from '../lib/sendAdmission'
 import {
   chatReducer,
   initialChatState,
+  fromLoadedMessage,
   type ChatAction,
   type ChatActivityState,
   type ChatState,
@@ -76,7 +109,6 @@ import {
   forgetBackgroundState,
   ingestBackgroundEvent,
   refreshBackgroundState,
-  selectBackgroundItem,
   useBackgroundStore
 } from './backgroundStore'
 
@@ -98,6 +130,8 @@ import {
 export interface LiveTurnState {
   // 스트리밍 중 누적 텍스트(구 ChatState.pendingDelta).
   text: string
+  textKey?: string
+  reasoningKey?: string
   // 라이브 확장사고 누적. 완성 시 message.reasoning 이 영속 reasoning 파트로 굳히며 비운다.
   reasoning: string
   // `hasSegmentReasoning(reasoning)` 과 언제나 같은 값 — 조각마다 OR 로 켜고 reasoning 을 비우는 자리에서
@@ -132,7 +166,39 @@ export interface SubagentMetaState {
   startedAtMs?: number
 }
 
+interface SessionPaging extends HistoryWindow {
+  sourceSessionId?: string
+  openGeneration: number
+  lastBeforeCursor?: string
+  beforeState?: 'loading' | 'error'
+}
+let historyOpenGeneration = 0
+
+interface SearchWindow extends HistoryWindow {
+  messages: Message[]
+  changes: TranscriptChanges
+  lastBeforeCursor?: string
+  beforeState?: 'loading' | 'error'
+  afterState?: 'loading' | 'error'
+}
+interface HistorySelection {
+  visit?: number
+  generation?: string
+  sessionId?: string
+  anchor?: import('../lib/transcript/viewport/anchor').AnchorTarget
+  returning?: boolean
+  returnFailed?: boolean
+  seq: number
+  locator?: HistoryLocator
+  target: string
+  keyboard: boolean
+  restore: boolean
+  view?: SearchWindow
+}
 export interface SessionEntry {
+  unsubmittedAttachments?: Record<string, ComposerAttachment[]>
+  search?: HistorySelection
+  history?: SessionPaging
   clientKey?: string
   draftGeneration?: number
   cwdSelected?: boolean
@@ -141,11 +207,6 @@ export interface SessionEntry {
   live: LiveTurnState
   subagentMeta: Record<string, SubagentMetaState>
   pendingSteer?: PendingSteerState[]
-  panelReveal?: {
-    id: RightPanelTileId
-    detail?: { id: 'subagent'; selectedId: string }
-    origin?: HTMLElement
-  }
 }
 
 interface QueuedNewChat {
@@ -175,7 +236,10 @@ export interface ChatStoreState {
     seq: number
     text: string
     mode?: ComposerDraftUpdate['mode']
+    attachments?: ComposerAttachment[]
   } | null
+  // 세션 열기 진입 의도(EP-11 ⑧ · D-074) — loadSession 으로 활성 세션이 바뀔 때만 기록하고 뷰포트가 한 번 소비.
+  entryIntent: EntryIntent | null
 }
 
 // 새-채팅(아직 sessionId 미발급) 엔트리의 예약 키. 창당 1개 — main 의 pending 슬롯과 대칭.
@@ -307,6 +371,7 @@ function freshEntry(projectId: string | null = null, cwd?: string | null): Sessi
     draftGeneration: ++draftGeneration,
     session: withoutDeletedProject({
       ...withLandingAgentKind(initialChatState, landingAgentKind),
+      transcriptChanges: newTranscriptChanges(),
       backend: landingBackend,
       ...(!supportsAgentKind(landingBackend, landingAgentKind)
         ? { agentKind: HARNESS_CAPABILITIES[landingBackend].agentKinds[0] }
@@ -328,10 +393,15 @@ export const useChatStore = create<ChatStoreState>()(() => ({
   newChatQueue: [],
   recentsEpoch: 0,
   concurrencyByProjectId: {},
-  draftRestore: null
+  draftRestore: null,
+  entryIntent: null
 }))
 
 const { setState, getState } = useChatStore
+setDisclosureActiveSession(NEW_CHAT_KEY)
+useChatStore.subscribe((state) => {
+  setDisclosureActiveSession(state.activeKey)
+})
 
 // 활성 엔트리의 커밋 상태 imperative read — effect(useChatRouteSync 등)가 상태 변화에
 // 재실행되지 않으면서 현재 값을 읽을 때 사용한다.
@@ -353,6 +423,39 @@ function patchEntry(key: string, update: (entry: SessionEntry) => SessionEntry):
 const permissionUpdates = new Map<string, { request: number; settlement: number }>()
 let permissionUpdateSequence = 0
 const sessionLoads = new Map<string, { entry: SessionEntry; liveChanged: boolean }>()
+
+function scheduleHistoryMetadata(
+  key: string,
+  ref: NonNullable<import('../../../../../shared/ipc').LoadedSession['metadataRef']>
+): void {
+  const entry = getState().sessions[key]
+  const version = entry.search?.seq ?? entry.history?.openGeneration
+  if (version === undefined) return
+  const current = (): boolean => {
+    const now = getState().sessions[key]
+    return (
+      !!now &&
+      now.session.sessionId === ref.session &&
+      (now.search?.seq ?? now.history?.openGeneration) === version
+    )
+  }
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      void readHistoryMetadata(ref, version, current).then(
+        (meta) => {
+          if (meta && current())
+            patchEntry(key, (e) => ({
+              ...e,
+              session: restoreMetadata(e.session, entry.session, meta)
+            }))
+        },
+        () => {
+          /* The bounded preview remains readable and reopening retries the metadata. */
+        }
+      )
+    })
+  )
+}
 
 function dispatchTo(key: string, action: ChatAction): void {
   if (
@@ -381,22 +484,39 @@ function dispatchTo(key: string, action: ChatAction): void {
     })
   }
   patchEntry(key, (entry) => {
-    const session = withoutDeletedProject(chatReducer(entry.session, action))
+    let session = withoutDeletedProject(chatReducer(entry.session, action))
+    if (action.type === 'LOAD_SESSION') {
+      const window = action.session.history
+      if (window && !window.before)
+        session = chatReducer(session, {
+          type: 'PREPEND_HISTORY',
+          messages: [],
+          reachedStart: true,
+          diagnostic: action.diagnostic
+        })
+      return {
+        ...entry,
+        session,
+        history: window ? { ...window, openGeneration: ++historyOpenGeneration } : undefined
+      }
+    }
     return session === entry.session ? entry : { ...entry, session }
   })
+  if (action.type === 'LOAD_SESSION') resolveDeferredBodies(key, action.session.messages)
+  if (action.type === 'LOAD_SESSION' && action.session.metadataRef)
+    scheduleHistoryMetadata(key, action.session.metadataRef)
 }
 
 function dispatchActive(action: ChatAction): void {
   dispatchTo(getState().activeKey, action)
 }
 
-function revealRightPanelTile(id: RightPanelTileId): void {
-  patchEntry(getState().activeKey, (entry) => {
-    const target = rightPanelTarget(id, entry.session.agentKind, entry.session.backend)
-    return target && entry.session.rightPanelTiles.some((column) => column.tiles.includes(target))
-      ? { ...entry, panelReveal: { id: target } }
-      : entry
-  })
+function showTaskDetail(key: string, origin?: HTMLElement): void {
+  const { session } = useRightPanelStore.getState()
+  const id = rightPanelTarget('task', session.kind, session.backend)
+  if (!id) return
+  panelActions.tile(id)
+  panelActions.navigate({ kind: 'taskDetail', id, task: key, origin })
 }
 
 function captureDiffRequirementSnapshot(): DiffRequirementSubmitSnapshot {
@@ -482,7 +602,7 @@ function userBubbleText(message: Message): string {
 function hasCommittedClientId(key: string, id: string): boolean {
   const entry = getState().sessions[key]
   if (!entry) return false
-  return entry.session.messages.some((m) => m.role === 'user' && m.clientId === id)
+  return messageOrderFor(entry.session).messagePosition(userMessageId([id])) >= 0
 }
 
 function isTerminalWithoutSession(ev: NormalizedEvent): boolean {
@@ -552,26 +672,60 @@ function receiveDeltaBatch(events: readonly DeltaEvent[]): void {
   if (events.length === 0) return
   setState((state) => {
     let sessions = state.sessions
-    for (const event of events) {
-      // Child partials never belong to the main composer; completed child blocks own their transcript.
+    for (let index = 0; index < events.length;) {
+      const event = events[index++]
       if (event.parentToolRunId) continue
-      // 라우팅·턴 시작 판정은 receive 와 같은 술어를 쓴다(0149) — 두 경로가 갈라지지 않는다.
+      const fragments = [event.delta.text]
+      while (index < events.length) {
+        const next = events[index]
+        if (next.parentToolRunId) {
+          index++
+          continue
+        }
+        if (
+          next.sessionId !== event.sessionId ||
+          next.type !== event.type ||
+          next.messageKey !== event.messageKey
+        ) {
+          break
+        }
+        fragments.push(next.delta.text)
+        index++
+      }
       const { key } = resolveSessionKey(sessions, state.pendingNewChatKey, event.sessionId)
       if (!key) continue
       const entry = sessions[key]
       if (!entry) continue
 
-      const session = shouldBeginTurn(event, entry.session)
-        ? chatReducer(entry.session, { type: 'BEGIN_TURN' })
+      const text = fragments.join('')
+      let session = shouldBeginTurn(event, entry.session)
+        ? chatReducer(entry.session, { type: 'BEGIN_TURN', fromActivity: true })
         : entry.session
-      const live =
-        event.type === 'message.delta'
-          ? { ...entry.live, text: entry.live.text + event.delta.text }
-          : {
-              ...entry.live,
-              reasoning: entry.live.reasoning + event.delta.text,
-              reasoningVisible: entry.live.reasoningVisible || hasSegmentReasoning(event.delta.text)
-            }
+      const previous = entry.live
+      let live: LiveTurnState
+      if (event.type === 'message.delta') {
+        const sameMessage = event.messageKey === previous.textKey
+        if (!sameMessage && previous.text !== '') {
+          session = chatReducer(session, {
+            type: 'COMMIT_PENDING_TEXT',
+            text: previous.text,
+            messageKey: previous.textKey
+          })
+        }
+        live = {
+          ...previous,
+          text: sameMessage ? previous.text + text : text,
+          textKey: event.messageKey
+        }
+      } else {
+        const sameMessage = event.messageKey === previous.reasoningKey
+        live = {
+          ...previous,
+          reasoning: sameMessage ? previous.reasoning + text : text,
+          reasoningKey: event.messageKey,
+          reasoningVisible: (sameMessage && previous.reasoningVisible) || hasSegmentReasoning(text)
+        }
+      }
 
       if (sessions === state.sessions) sessions = { ...sessions }
       sessions[key] = { ...entry, session, live }
@@ -580,15 +734,30 @@ function receiveDeltaBatch(events: readonly DeltaEvent[]): void {
   })
 }
 
+function takeUnsubmittedAttachments(key: string, ids: string[]): ComposerAttachment[] {
+  const all = getState().sessions[key]?.unsubmittedAttachments
+  if (!all) return []
+  const items = ids.flatMap((id) => all[id] ?? [])
+  if (!items.length) return []
+  const remaining = { ...all }
+  for (const id of ids) delete remaining[id]
+  patchEntry(key, (entry) => ({ ...entry, unsubmittedAttachments: remaining }))
+  return items
+}
+
 function sendNewChatPayload(payload: SendChatMessage): void {
-  void chatApi.send(payload).catch((err) =>
-    reportError({
-      event: 'chat.new-send.rejected',
-      scope: 'chat',
-      title: 'sendFailed',
-      error: err
-    })
-  )
+  void chatApi.send(payload).catch((error) => {
+    if (payload.clientKey && payload.clientRequestId) {
+      ingestChatEvent({
+        type: 'message.cancelled',
+        sessionId: payload.clientKey,
+        ids: [payload.clientRequestId]
+      })
+      dispatchTo(payload.clientKey, { type: 'CANCEL_CHAT' })
+      releaseNewChatGate(payload.clientKey)
+    }
+    reportError({ event: 'chat.new-send.rejected', scope: 'chat', title: 'sendFailed', error })
+  })
 }
 
 // 새 대화 전송의 직렬화 판정 — 준비 중인 새 대화가 없으면 바로 보내고, 있으면 큐에 선다.
@@ -655,7 +824,19 @@ function promotePendingNewChat(
         after: chatReducer(entry.session, { type: 'RECV_EVENT', event })
       })
     return {
-      sessions: { ...rest, [sessionId]: entry },
+      sessions: {
+        ...rest,
+        [sessionId]: entry.history?.sourceSessionId
+          ? {
+              ...entry,
+              history: {
+                ...entry.history,
+                beforeState: undefined,
+                openGeneration: ++historyOpenGeneration
+              }
+            }
+          : entry
+      },
       pendingNewChatKey: next?.key ?? null,
       newChatQueue: restQueue,
       recentsEpoch: s.recentsEpoch + 1,
@@ -670,10 +851,14 @@ function promotePendingNewChat(
 
 // 엔트리 제거. 활성 엔트리였다면 깨끗한 새 채팅으로 전환한다.
 function dropSession(sessionId: string, fallbackProjectId: string | null = null): void {
+  forgetSearchPositions(sessionId)
+  if (resolvingSearch?.session === sessionId || resolvingSearch?.origin === sessionId)
+    cancelSearchRequest()
   sessionLoads.delete(sessionId)
   forgetBackgroundState(sessionId)
   permissionUpdates.delete(sessionId)
   forgetArtifacts(sessionId)
+  clearDisclosures(sessionId)
   setState((s) => {
     if (!s.sessions[sessionId]) return s
     const rest = { ...s.sessions }
@@ -723,6 +908,18 @@ export function subscribeGeneratingSessions(
 }
 
 function receive(ev: NormalizedEvent): void {
+  if (ev.type === 'error' && ev.failure) {
+    if (ev.sessionId)
+      patchEntry(ev.sessionId, (entry) => {
+        const session = withoutDeletedProject(
+          chatReducer(entry.session, { type: 'RECV_EVENT', event: ev })
+        )
+        if (session === entry.session) return entry
+        const live = receiptEndsTurn(entry.session, ev) ? EMPTY_LIVE : entry.live
+        return { ...entry, session, live }
+      })
+    return
+  }
   if (ev.type === 'response.boundary' || ev.type === 'output.captured') {
     // 소유권 이벤트는 세션이 일치할 때만 반영하고 새 턴/활성 draft를 만들지 않는다.
     if (getState().sessions[ev.sessionId])
@@ -773,7 +970,7 @@ function receive(ev: NormalizedEvent): void {
 
   const entrySession = getState().sessions[key]?.session
   if (entrySession && shouldBeginTurn(ev, entrySession)) {
-    dispatchTo(key, { type: 'BEGIN_TURN' })
+    dispatchTo(key, { type: 'BEGIN_TURN', fromActivity: true })
   }
 
   // 델타(message.delta·message.reasoning.delta)는 여기 오지 않는다 — 코얼레서가 전량
@@ -786,8 +983,10 @@ function receive(ev: NormalizedEvent): void {
       patchEntry(key, (entry) => {
         const session = chatReducer(entry.session, { type: 'RECV_EVENT', event: ev })
         const live =
-          ev.parentToolRunId === undefined && entry.live.text !== ''
-            ? { ...entry.live, text: '' }
+          ev.parentToolRunId === undefined &&
+          (entry.live.text !== '' || entry.live.textKey !== undefined) &&
+          ev.messageKey === entry.live.textKey
+            ? { ...entry.live, text: '', textKey: undefined }
             : entry.live
         return session === entry.session && live === entry.live
           ? entry
@@ -798,7 +997,11 @@ function receive(ev: NormalizedEvent): void {
     case 'message.reasoning':
       dispatchTo(key, { type: 'RECV_EVENT', event: ev })
       patchLive(key, (live) =>
-        live.reasoning !== '' ? { ...live, reasoning: '', reasoningVisible: false } : live
+        ev.parentToolRunId === undefined &&
+        (live.reasoning !== '' || live.reasoningKey !== undefined) &&
+        ev.messageKey === live.reasoningKey
+          ? { ...live, reasoning: '', reasoningKey: undefined, reasoningVisible: false }
+          : live
       )
       return
 
@@ -860,20 +1063,26 @@ function receive(ev: NormalizedEvent): void {
       return
 
     case 'message.committed':
-      // 소비 확정(echo 관측) — pending 항목(steer 등)은 일반 커밋 사용자 메시지로 승격하고,
-      // 턴-시작 낙관 커밋 분(0068)은 clientId 멱등(reducer 가드 + ids 스킵)으로 화해만 한다.
-      // echo 없이 남은 pending 은 큐(held/CLI 큐)에 살아있는 진행 상태 그대로다 — 자동 연속
-      // 턴이나 respawn 재전달로 커밋된다.
-      patchPendingSteer(key, (pending) => pending.filter((item) => !ev.ids.includes(item.id)))
-      if (ev.ids.some((id) => hasCommittedClientId(key, id))) return
-      dispatchTo(key, {
-        type: 'APPEND_COMMITTED_USER_MESSAGE',
-        text: ev.text,
-        createdAt: ev.createdAt,
-        clientId: ev.ids[0],
-        requirements: ev.requirements,
-        ...(ev.origin ? { origin: ev.origin } : {}),
-        ...(ev.attachmentViews ? { attachmentViews: ev.attachmentViews } : {})
+      takeUnsubmittedAttachments(key, ev.ids)
+      patchEntry(key, (entry) => {
+        const session = chatReducer(entry.session, {
+          type: 'APPEND_COMMITTED_USER_MESSAGE',
+          messageKey: ev.messageKey,
+          ids: ev.ids,
+          text: ev.text,
+          createdAt: ev.createdAt,
+          clientId: ev.ids[0],
+          requirements: ev.requirements,
+          origin: ev.origin,
+          attachmentViews: ev.attachmentViews
+        })
+        const pending = entry.pendingSteer ?? EMPTY_PENDING_STEER
+        const pendingSteer = pending.some((item) => ev.ids.includes(item.id))
+          ? pending.filter((item) => !ev.ids.includes(item.id))
+          : pending
+        return session === entry.session && pendingSteer === pending
+          ? entry
+          : { ...entry, session, pendingSteer }
       })
       return
 
@@ -905,24 +1114,33 @@ function receive(ev: NormalizedEvent): void {
       const entry = getState().sessions[key]
       const present = (entry?.pendingSteer ?? []).filter((item) => ev.ids.includes(item.id))
       const presentIds = new Set(present.map((item) => item.id))
-      const bubbles = (entry?.session.messages ?? []).filter(
-        (m) =>
-          m.role === 'user' &&
-          m.clientId !== undefined &&
-          ev.ids.includes(m.clientId) &&
-          !presentIds.has(m.clientId)
-      )
+      const bubbles: Message[] = []
+      if (entry) {
+        const order = messageOrderFor(entry.session)
+        const positions = new Set<number>()
+        for (const id of ev.ids) {
+          if (presentIds.has(id)) continue
+          const position = order.messagePosition(userMessageId([id]))
+          if (position >= 0) positions.add(position)
+        }
+        for (const position of [...positions].sort((a, b) => a - b)) {
+          const message = entry.session.messages[position]
+          if (message.role === 'user' && message.clientId !== undefined) bubbles.push(message)
+        }
+      }
       patchPendingSteer(key, (pending) => pending.filter((item) => !ev.ids.includes(item.id)))
       for (const bubble of bubbles) {
         dispatchTo(key, { type: 'DROP_UNCOMMITTED_USER', clientId: bubble.clientId! })
       }
       const texts = [...bubbles.map(userBubbleText), ...present.map((item) => item.text)]
-      if (texts.length > 0) {
+      const attachments = takeUnsubmittedAttachments(key, ev.ids)
+      if (texts.length > 0 || attachments.length > 0) {
         setState({
           draftRestore: {
             key,
             seq: nextComposerDraftSequence(),
-            text: texts.join('\n\n')
+            text: texts.join('\n\n'),
+            ...(attachments.length ? { attachments } : {})
           }
         })
       }
@@ -934,10 +1152,20 @@ function receive(ev: NormalizedEvent): void {
       patchEntry(key, (entry) => {
         const committed =
           entry.live.text !== ''
-            ? chatReducer(entry.session, { type: 'COMMIT_PENDING_TEXT', text: entry.live.text })
+            ? chatReducer(entry.session, {
+                type: 'COMMIT_PENDING_TEXT',
+                text: entry.live.text,
+                messageKey: entry.live.textKey
+              })
             : entry.session
         const session = chatReducer(committed, { type: 'RECV_EVENT', event: ev })
-        const live = entry.live.text !== '' || entry.live.reasoning !== '' ? EMPTY_LIVE : entry.live
+        const live =
+          entry.live.text !== '' ||
+          entry.live.reasoning !== '' ||
+          entry.live.textKey !== undefined ||
+          entry.live.reasoningKey !== undefined
+            ? EMPTY_LIVE
+            : entry.live
         return session === entry.session && live === entry.live
           ? entry
           : { ...entry, session, live }
@@ -957,6 +1185,13 @@ function receive(ev: NormalizedEvent): void {
       return
 
     case 'permission.requested':
+      if (
+        ev.action.kind === 'plan_review' &&
+        key === getState().activeKey &&
+        key === useRightPanelStore.getState().session.key &&
+        useRightPanelStore.getState().stack.length
+      )
+        panelActions.tile('plan')
       dispatchTo(key, { type: 'RECV_EVENT', event: ev })
       if (ev.sessionId && key === ev.sessionId && entrySession?.sessionId === ev.sessionId) {
         for (const listener of responseRequestListeners) listener(ev.sessionId)
@@ -969,7 +1204,10 @@ function receive(ev: NormalizedEvent): void {
       // 폴백 라우팅(승격 실패)으로 끝난 턴도 새-채팅 게이트를 해제한다(r2).
       dispatchTo(key, { type: 'RECV_EVENT', event: ev })
       resetLive(key)
-      if (!evSessionId || pendingFallback) releaseNewChatGate(key)
+      // 세션 생성 전에 그 초안 키로 끝난 턴도 게이트를 푼다 — 같은 초안의 재전송이 큐에 묶이지
+      // 않게(0337 D-007). releaseNewChatGate는 대기 키가 이 키일 때만 동작한다.
+      if (!evSessionId || pendingFallback || getState().sessions[key]?.session.sessionId == null)
+        releaseNewChatGate(key)
       return
 
     case 'session.updated':
@@ -1065,7 +1303,12 @@ function send(
     // 새 세션 첫 턴 진행 중(id 미발급)엔 예약 큐 키가 없다 — main 가드와 대칭으로 거부.
     if (cur.inflight) return false
     const activeKey = getState().activeKey
-    const draftKey = `draft:${crypto.randomUUID()}`
+    // 세션 전에 실패한 초안의 재전송은 같은 draft 키를 쓴다 — `/new/<draft 키>` URL이 그 키를
+    // 가리킨다(0337 D-007). 첫 전송(`__new__`)과 이어가기 초안은 새 키를 받는다.
+    const draftKey =
+      activeKey.startsWith('draft:') && getState().sessions[activeKey]?.clientKey === activeKey
+        ? activeKey
+        : `draft:${crypto.randomUUID()}`
     const requestId = crypto.randomUUID()
     const payload: SendChatMessage = {
       agentKind: cur.agentKind,
@@ -1109,6 +1352,7 @@ function send(
       const nextEntry: SessionEntry = {
         ...entry,
         clientKey: draftKey,
+        ...(attachments.length ? { unsubmittedAttachments: { [requestId]: attachments } } : {}),
         // 낙관 커밋(0068) — 첫 메시지가 즉시 정식 버블로 서고 랜딩→transcript 전환을
         // 트리거한다. echo 커밋(message.committed)은 clientId 멱등으로 합류만 한다.
         session: chatReducer(chatReducer(entry.session, { type: 'BEGIN_TURN' }), {
@@ -1165,6 +1409,11 @@ function send(
   ) {
     return false
   }
+  if (attachments.length)
+    patchEntry(sendKey, (entry) => ({
+      ...entry,
+      unsubmittedAttachments: { ...entry.unsubmittedAttachments, [requestId]: attachments }
+    }))
   if (!queueAsPending) {
     // 턴을 여는 send — 잔여 라이브 버퍼 제거 + inflight 전이 + **낙관 커밋**(0068): 정식
     // user 버블이 즉시 서서 다음 어시스턴트 스트림이 올바른 턴 경계 아래로 흐른다. echo
@@ -1212,11 +1461,8 @@ function send(
       clientRequestId: requestId
     })
     .catch((err) => {
-      if (busy) {
-        patchPendingSteer(sendKey, (pending) => pending.filter((item) => item.id !== requestId))
-      } else {
-        dispatchTo(sendKey, { type: 'DROP_UNCOMMITTED_USER', clientId: requestId })
-      }
+      ingestChatEvent({ type: 'message.cancelled', sessionId: sendKey, ids: [requestId] })
+      if (!busy) dispatchTo(sendKey, { type: 'CANCEL_CHAT' })
       reportError({ event: 'chat.send.rejected', scope: 'chat', title: 'sendFailed', error: err })
     })
   return true
@@ -1492,6 +1738,7 @@ function setAgentKind(kind: AgentKind): void {
 }
 
 function newChat(projectId: string | null = null, cwd?: string | null): void {
+  cancelSearchRequest()
   setState((s) => ({
     sessions: { ...s.sessions, [NEW_CHAT_KEY]: freshEntry(projectId, cwd) },
     activeKey: NEW_CHAT_KEY
@@ -1507,6 +1754,16 @@ const isContinuityDraft = (e: SessionEntry): boolean =>
 // nav(최근 대화)에서 draft 행을 클릭해 활성화한다(0064 r4). 반환값 = 부모 세션 id —
 // 호출자(app 셸)가 /chat/<부모> 로 navigate 해 라우트 싱크의 draft 가드(소스-URL 한정)와
 // 정합을 맞춘다. draft 가 아니거나 없으면 null.
+// `/new/<draft 키>` 진입 — 세션 없는 새 대화 초안(이어가기 아님)이 있으면 활성화한다(0337 D-007).
+function activateDraft(key: string): boolean {
+  const s = getState()
+  const e = s.sessions[key]
+  if (!e || !key.startsWith('draft:') || e.session.sessionId != null || isContinuityDraft(e))
+    return false
+  if (s.activeKey !== key) setState({ activeKey: key })
+  return true
+}
+
 function activateContinuityDraft(key: string): string | null {
   const s = getState()
   const e = s.sessions[key]
@@ -1573,6 +1830,7 @@ function continuityDraftSession(src: ChatState, kind: 'fork' | 'handoff'): ChatS
   const lang = continuityLangFor(languageCache ?? undefined)
   return {
     ...initialChatState,
+    transcriptChanges: newTranscriptChanges(),
     agentKind: src.agentKind,
     agentKindLocked: true,
     title: continuityTitle(kind, lang, src.title?.trim() || src.sessionId!.slice(0, 8)),
@@ -1604,9 +1862,21 @@ function startForkDraft(): boolean {
     return false
   pruneUnsentContinuityDrafts(src.sessionId)
   const draftKey = `draft:${crypto.randomUUID()}`
+  const parentPage = s.sessions[s.activeKey].history
   const draft: SessionEntry = {
+    ...(parentPage
+      ? {
+          history: {
+            ...parentPage,
+            sourceSessionId: src.sessionId,
+            openGeneration: ++historyOpenGeneration,
+            beforeState: undefined
+          }
+        }
+      : {}),
     session: {
       ...continuityDraftSession(src, 'fork'),
+      historyComplete: src.historyComplete,
       // fork 는 원본 컨텍스트를 그대로 갖고 시작하므로 도넛(lastTelemetry)도 승계한다.
       // 사용량 기준 provider(0186)도 같은 이유로 함께 승계한다 — 안 하면 fork 직후 주/월 바가
       // 사라졌다가 첫 턴이 끝나야 돌아온다.
@@ -1620,6 +1890,7 @@ function startForkDraft(): boolean {
         ...(src.messages.length > 0
           ? [
               {
+                id: rendererMessageId(crypto.randomUUID()),
                 role: 'assistant' as const,
                 createdAt: Date.now(),
                 parts: [{ type: 'fork_boundary' as const }]
@@ -1734,7 +2005,7 @@ function startHandoff(): boolean {
     !HARNESS_CAPABILITIES[src.backend ?? 'claude'].continuity
   )
     return false
-  if (src.messages.filter((m) => m.role === 'user').length < 2) return false
+  if (!hasHandoffHistory(src)) return false
   // 다른 새-채팅 전송이 pending 이면 조용한 큐 대기 대신 거부 — silent stuck 방지(r2).
   if (s.pendingNewChatKey != null) return false
   pruneUnsentContinuityDrafts(src.sessionId)
@@ -1789,7 +2060,12 @@ async function loadSession(
   title: string | null = null,
   options: { revalidate?: boolean } = {}
 ): Promise<void> {
+  cancelSearchRequest()
   let s = getState()
+  if (s.activeKey !== sessionId && s.sessions[s.activeKey]?.search) {
+    leaveSearch(s.activeKey)
+    s = getState()
+  }
   const existing = s.sessions[sessionId]
   if (
     !options.revalidate &&
@@ -1799,14 +2075,25 @@ async function loadSession(
   )
     return
   coalescer.flush()
+  if (s.activeKey !== sessionId && s.sessions[s.activeKey]?.history) {
+    sessionApi.cancelLoad(s.sessions[s.activeKey]?.history?.sourceSessionId ?? s.activeKey)
+    patchEntry(s.activeKey, (entry) =>
+      entry.history ? { ...entry, history: { ...entry.history, beforeState: undefined } } : entry
+    )
+  }
   s = getState()
+  const switchingActive = !options.revalidate && s.activeKey !== sessionId
+  const nextIntent: EntryIntent | null = switchingActive
+    ? { sessionKey: sessionId, cause: 'open', seq: (s.entryIntent?.seq ?? 0) + 1 }
+    : s.entryIntent
   const cached = s.sessions[sessionId]
   const hasCachedHistory = cached && !cached.session.loadingSession
   if (hasCachedHistory) {
-    setState({ activeKey: sessionId })
+    setState({ activeKey: sessionId, ...(switchingActive ? { entryIntent: nextIntent } : {}) })
+    resolveDeferredBodies(sessionId, cached.session.messages)
     void settingsApi.set({ lastSessionId: sessionId })
   } else if (cached) {
-    setState({ activeKey: sessionId })
+    setState({ activeKey: sessionId, ...(switchingActive ? { entryIntent: nextIntent } : {}) })
   } else {
     const loadingSession = chatReducer(
       { ...initialChatState, cwd: cwdCache },
@@ -1821,7 +2108,8 @@ async function loadSession(
           subagentMeta: EMPTY_SUBAGENT_META
         }
       },
-      activeKey: sessionId
+      activeKey: sessionId,
+      ...(switchingActive ? { entryIntent: nextIntent } : {})
     }))
   }
   // 다른 세션의 첫 본문 로드가 아직 진행 중이면 취소한다(0324 AC17) — 데이터 호스트가 남은 조각을
@@ -1856,7 +2144,13 @@ async function loadSession(
     }
     // Cached live state is authoritative even when its next event has not arrived yet.
     if (hasCachedHistory && sessionBusy(request.entry.session)) return
-    dispatchTo(sessionId, { type: 'LOAD_SESSION', session, preserveLocalState: !!hasCachedHistory })
+    dispatchTo(sessionId, {
+      type: 'LOAD_SESSION',
+      session,
+      complete: session.complete ?? true,
+      preserveLocalState: !!hasCachedHistory,
+      diagnostic: transcriptDiagnostic
+    })
     request.entry = getState().sessions[sessionId]
     refreshScheduled = true
     // Two frame callbacks give React a paint opportunity before native I/O starts.
@@ -1900,6 +2194,8 @@ async function loadSession(
         dispatchTo(sessionId, {
           type: 'LOAD_SESSION',
           session: result.session,
+          complete: result.session.complete ?? true,
+          diagnostic: transcriptDiagnostic,
           preserveLocalState: true
         })
       }
@@ -2171,7 +2467,597 @@ function denyTool(approvalId: string): void {
 
 // 안정 액션 묶음 — 모듈 상수라 컴포넌트가 deps/메모 걱정 없이 직접 import 하거나 props 로
 // 전달할 수 있다(컴포넌트는 selector / action 만 사용, state.md §1.3).
+const transcriptDiagnostic: TranscriptDiagnostic = (event, count) => {
+  console.warn('[chat transcript]', event, count)
+}
+
+function prependHistory(
+  sessionKey: string,
+  messages: readonly LoadedMessage[],
+  options: { reachedStart: boolean }
+): void {
+  dispatchTo(sessionKey, {
+    type: 'PREPEND_HISTORY',
+    messages,
+    reachedStart: options.reachedStart,
+    diagnostic: transcriptDiagnostic
+  })
+}
+
+let searchSequence = 0
+let resolvingSearch: { origin: string; session: string; seq: number } | undefined
+
+function cancelSearchRequest(): void {
+  if (resolvingSearch) sessionApi.cancelLoad(resolvingSearch.session, resolvingSearch.seq)
+  resolvingSearch = undefined
+}
+
+async function openSearchHit(
+  locator:
+    | HistoryLocator
+    | {
+        kind: 'visit'
+        session: string
+        generation: string
+        messageKey: string
+        anchor: NonNullable<HistorySelection['anchor']>
+      },
+  keyboard: boolean,
+  restore = false,
+  visit?: number
+): Promise<boolean> {
+  cancelSearchRequest()
+  const origin = getState().activeKey
+  const id = locator.session
+  const originEntry = getState().sessions[origin]
+  if (!restore && !originEntry?.search?.locator)
+    rememberSearchOrigin(
+      origin,
+      originEntry?.search?.view?.generation ?? originEntry?.history?.generation
+    )
+  const seq = ++searchSequence
+  const flight = { origin, session: id, seq }
+  resolvingSearch = flight
+  const current = (): boolean => resolvingSearch === flight && getState().activeKey === origin
+  const cached = getState().sessions[id]
+  const position = visit === undefined ? undefined : searchPosition(visit, id)
+  const resume = position?.anchor.messageId
+    ? { generation: position.generation, messageKey: position.anchor.messageId }
+    : undefined
+  const projected =
+    'kind' in locator ? locator.messageKey : (resume?.messageKey ?? locator.projectedKey)
+  const candidate =
+    projected && cached?.history && messageOrderFor(cached.session).messagePosition(projected) >= 0
+      ? { generation: cached.history.generation, messageKey: projected }
+      : undefined
+  try {
+    const reply = await sessionApi.page({
+      ...('kind' in locator
+        ? { kind: 'visit' as const, generation: locator.generation, messageKey: locator.messageKey }
+        : { kind: 'target' as const, locator }),
+      sessionId: id,
+      openGeneration: seq,
+      ...(candidate ? { cached: candidate } : {}),
+      ...(resume ? { resume } : {})
+    })
+    if (!current()) return false
+    if (reply.status !== 'ok' && reply.status !== 'useCached') return false
+    const target = reply.status === 'ok' ? reply.targetMessage : reply.messageKey
+    if (!target) return false
+    const entry = getState().sessions[id]
+    if (
+      reply.status === 'useCached' &&
+      (!entry ||
+        entry.history?.generation !== reply.generation ||
+        messageOrderFor(entry.session).messagePosition(target) < 0)
+    )
+      return false
+    if (reply.status === 'ok' && !reply.session.messages.some((m) => m.id === target)) return false
+    const history = reply.status === 'ok' ? reply.session.history : entry!.history!
+    const gap =
+      reply.status === 'ok'
+        ? {
+            messages: reply.session.messages.map(fromLoadedMessage),
+            ...history,
+            changes: newTranscriptChanges()
+          }
+        : undefined
+    let next = entry ?? freshEntry()
+    if ((!next.session.sessionId || next.session.loadingSession) && reply.status === 'ok') {
+      next = {
+        ...next,
+        session: chatReducer(next.session, {
+          type: 'LOAD_SESSION',
+          session: { ...reply.session, messages: [] },
+          complete: false,
+          diagnostic: transcriptDiagnostic
+        })
+      }
+    }
+    sessionLoads.delete(id)
+    if (id !== origin) {
+      const previous = getState().sessions[origin]
+      sessionApi.cancelLoad(previous?.history?.sourceSessionId ?? origin)
+      if (previous?.history?.beforeState || previous?.search)
+        patchEntry(origin, (e) => ({
+          ...e,
+          search: undefined,
+          history: e.history && { ...e.history, beforeState: undefined }
+        }))
+    }
+    const selection: HistorySelection = {
+      seq,
+      ...('kind' in locator ? { anchor: locator.anchor } : { locator }),
+      target,
+      keyboard,
+      restore,
+      view: gap,
+      visit: visit ?? seq,
+      sessionId: id,
+      generation: history.generation,
+      ...(resume &&
+      position &&
+      resume.generation === history.generation &&
+      resume.messageKey === target
+        ? { anchor: position.anchor }
+        : {})
+    }
+    next = joinSearchAtLatest({ ...next, search: selection })
+    resolvingSearch = undefined
+    setState((st) => ({
+      activeKey: id,
+      entryIntent: null,
+      sessions: { ...st.sessions, [id]: next }
+    }))
+    resolveDeferredBodies(id, next.search?.view?.messages ?? next.session.messages)
+    if (reply.status === 'ok' && reply.session.metadataRef)
+      scheduleHistoryMetadata(id, reply.session.metadataRef)
+    void settingsApi.set({ lastSessionId: id })
+    return true
+  } catch {
+    return false
+  } finally {
+    if (resolvingSearch === flight) resolvingSearch = undefined
+  }
+}
+
+function joinSearchAtLatest(entry: SessionEntry): SessionEntry {
+  const selection = entry.search
+  const view = selection?.view
+  if (
+    !selection ||
+    !view ||
+    view.after ||
+    (entry.history && entry.history.generation !== view.generation)
+  )
+    return entry
+  let rejected = false
+  const session = chatReducer(entry.session, {
+    type: 'PREPEND_HISTORY',
+    messages: view.messages,
+    reachedStart: !view.before,
+    diagnostic: (event, n) => {
+      if (event === 'prependRejected') rejected = true
+      transcriptDiagnostic(event, n)
+    }
+  })
+  if (rejected) return entry
+  return {
+    ...entry,
+    session,
+    history: {
+      generation: view.generation,
+      before: view.before,
+      openGeneration: ++historyOpenGeneration
+    },
+    search: { ...selection, view: undefined }
+  }
+}
+
+// A navigation from the search modal already resolved its locator. Back/forward
+// can refer to a different visit of the same session and must resolve it again.
+function restoreOriginVisit(
+  origin: {
+    session: string
+    generation?: string
+    anchor?: HistorySelection['anchor']
+    pinned: boolean
+  },
+  routeKey: string
+): void {
+  if (origin.pinned || !origin.anchor?.messageId || !origin.generation) {
+    if (getState().activeKey === origin.session && getState().sessions[origin.session]?.search)
+      leaveSearch(origin.session, true)
+    else void loadSession(origin.session)
+    return
+  }
+  void openSearchHit(
+    {
+      kind: 'visit',
+      session: origin.session,
+      generation: origin.generation,
+      messageKey: origin.anchor.messageId,
+      anchor: origin.anchor
+    },
+    false,
+    true
+  ).then((opened) => {
+    if (!opened && (globalThis.window?.history?.state?.key ?? 'default') === routeKey)
+      void loadSession(origin.session)
+  })
+}
+
+function restoreSearchVisit(locator: HistoryLocator, visitSequence: number): void {
+  const state = getState()
+  if (
+    state.activeKey === locator.session &&
+    (state.sessions[locator.session]?.search?.visit ??
+      state.sessions[locator.session]?.search?.seq) === visitSequence
+  )
+    return
+  void openSearchHit(locator, false, true, visitSequence)
+}
+
+function currentSearchSequence(): number | undefined {
+  const state = getState()
+  return state.sessions[state.activeKey]?.search?.seq
+}
+
+const readingBodies = new WeakMap<
+  HistoryBodyRef,
+  { promise: Promise<boolean>; abort: AbortController }
+>()
+const failedBodies = new WeakMap<HistoryBodyRef, HistoryBodyFailure>()
+export function useHistoryBodyFailed(ref: HistoryBodyRef): boolean {
+  const snapshot = (): HistoryBodyFailure | undefined => failedBodies.get(ref)
+  const failed = useSyncExternalStore(useChatStore.subscribe, snapshot, snapshot)
+  useEffect(() => {
+    const epoch = failed?.recoveryEpoch
+    if (epoch === undefined) return
+    const client = computeClient()
+    const retry = (): void => {
+      if (failedBodies.get(ref) === failed && client.recoveryEpoch('compute') > epoch)
+        void openHistoryBody(ref)
+    }
+    const unsubscribe = client.subscribeRecovery('compute', retry)
+    retry()
+    return unsubscribe
+  }, [ref, failed])
+  return !!failed
+}
+
+function resolveDeferredBodies(
+  key: string,
+  messages: readonly { deferredBody?: HistoryBodyRef }[]
+): void {
+  if (getState().activeKey !== key) return
+  for (const message of messages) {
+    if (message.deferredBody && !failedBodies.has(message.deferredBody))
+      void openHistoryBody(message.deferredBody)
+  }
+}
+
+function openHistoryBody(ref: HistoryBodyRef): Promise<boolean> {
+  const prior = readingBodies.get(ref)
+  if (prior && !prior.abort.signal.aborted) return prior.promise
+  const key = getState().activeKey
+  const initial = getState().sessions[key]
+  const seq = initial?.search?.seq
+  const generation = initial?.search?.view ? seq : initial?.history?.openGeneration
+  const abort = new AbortController()
+  const current = (): boolean => {
+    if (abort.signal.aborted) return false
+    const state = getState()
+    const entry = state.sessions[key]
+    const view = entry?.search?.view
+    return (
+      state.activeKey === key &&
+      !!entry &&
+      entry.search?.seq === seq &&
+      (view ? seq : entry.history?.openGeneration) === generation &&
+      (view?.messages ?? entry.session.messages).some((message) => message.deferredBody === ref)
+    )
+  }
+  if (generation === undefined || !current()) return Promise.resolve(false)
+  if (failedBodies.delete(ref)) patchEntry(key, (e) => ({ ...e }))
+  const unsubscribe = useChatStore.subscribe(() => {
+    if (!current()) abort.abort()
+  })
+  const result = readDeferredParts(ref, generation, sessionApi.page, current, abort.signal)
+    .then((parts) => {
+      if (!current()) return false
+      const load = sessionLoads.get(key)
+      const previous = getState().sessions[key]
+      patchEntry(key, (entry) => {
+        const selection = entry.search
+        const view = selection?.view
+        if (selection && view) {
+          const messages = view.messages.map((message) =>
+            message.deferredBody === ref
+              ? fromLoadedMessage({ ...message, deferredBody: undefined, parts })
+              : message
+          )
+          return {
+            ...entry,
+            search: {
+              ...selection,
+              view: {
+                ...view,
+                messages,
+                changes: recordChange(view.changes, { kind: 'reset', complete: false })
+              }
+            }
+          }
+        }
+        return {
+          ...entry,
+          session: chatReducer(entry.session, {
+            type: 'RESOLVE_HISTORY_BODY',
+            ref,
+            parts,
+            diagnostic: transcriptDiagnostic
+          })
+        }
+      })
+      if (
+        load &&
+        load.entry.session.messages === previous.session.messages &&
+        load.entry.live === previous.live
+      ) {
+        load.entry = getState().sessions[key]
+      }
+      return true
+    })
+    .catch((error: unknown) => {
+      const failure =
+        error instanceof HistoryBodyFailure
+          ? error
+          : new HistoryBodyFailure('transport', String(error))
+      rendererLog.warn('history.body.failed', 'chat', {
+        sessionId: ref.session,
+        messageKey: ref.message,
+        kind: 'historyBody',
+        lane: 'compute',
+        reason: failure.reason
+      })
+      if (current()) {
+        if (readingBodies.get(ref)?.promise === result) readingBodies.delete(ref)
+        failedBodies.set(ref, failure)
+        patchEntry(key, (entry) => ({ ...entry }))
+      }
+      return false
+    })
+    .finally(() => {
+      unsubscribe()
+      if (readingBodies.get(ref)?.promise === result) readingBodies.delete(ref)
+    })
+  readingBodies.set(ref, { promise: result, abort })
+  return result
+}
+
+function leaveSearch(key: string, latest = false): void {
+  const entry = getState().sessions[key]
+  if (!entry?.search) return
+  const sequence = entry.search.seq
+  const leave = (): void => {
+    patchEntry(key, (e) => ({ ...e, search: undefined }))
+    if (latest)
+      setState((s) => ({
+        entryIntent: { cause: 'open', sessionKey: key, seq: (s.entryIntent?.seq ?? 0) + 1 }
+      }))
+  }
+  if (!latest || entry.history || entry.session.historyComplete) {
+    sessionApi.cancelLoad(key)
+    leave()
+    resolveDeferredBodies(key, getState().sessions[key].session.messages)
+    return
+  }
+  if (entry.search.returning) return
+  patchEntry(key, (e) => ({ ...e, search: e.search && { ...e.search, returning: true } }))
+  const current = (): boolean =>
+    getState().activeKey === key && getState().sessions[key]?.search?.seq === sequence
+  void sessionApi
+    .page({ kind: 'latest', sessionId: key, openGeneration: sequence })
+    .then((reply) => {
+      if (!current()) return
+      if (reply.status !== 'ok') throw Error(reply.status)
+      patchEntry(key, (e) => {
+        let rejected = false
+        const session = chatReducer(e.session, {
+          type: 'PREPEND_HISTORY',
+          messages: reply.session.messages,
+          reachedStart: !reply.session.history.before,
+          diagnostic: (event, count) => {
+            if (event === 'prependRejected') rejected = true
+            transcriptDiagnostic(event, count)
+          }
+        })
+        return rejected
+          ? e
+          : {
+              ...e,
+              session,
+              history: { ...reply.session.history, openGeneration: ++historyOpenGeneration }
+            }
+      })
+      if (!getState().sessions[key]?.history) throw Error('History overlap rejected')
+      leave()
+      resolveDeferredBodies(key, reply.session.messages)
+    })
+    .catch(() => {
+      if (current())
+        patchEntry(key, (e) => ({
+          ...e,
+          search: e.search && { ...e.search, returning: false, returnFailed: true }
+        }))
+    })
+}
+
+// true is an idle unit fill; a visible head can also admit an earlier unit.
+// Only the retry control may reopen an errored cursor.
+type HistoryTrigger = boolean | 'head'
+function canRequestBefore(
+  history: SessionPaging | SearchWindow,
+  automatic: HistoryTrigger
+): boolean {
+  if (!history.before || history.beforeState === 'loading') return false
+  if (history.beforeState === 'error') return !automatic
+  return (
+    history.before.cursor !== history.lastBeforeCursor &&
+    (automatic !== true || withinHistoryUnit(history.before))
+  )
+}
+
+function reportHistoryFailure(): void {
+  reportError({ event: 'history.page.failed', scope: 'chat', title: 'historyLoadFailed' })
+}
+
+function readSearchEdge(
+  key: string,
+  direction: 'before' | 'after',
+  automatic: HistoryTrigger = false
+): boolean {
+  const entry = getState().sessions[key]
+  const search = entry?.search
+  const view = search?.view
+  const edge = view?.[direction]
+  const stateKey = direction === 'before' ? 'beforeState' : 'afterState'
+  if (
+    !search ||
+    !view ||
+    !edge ||
+    getState().activeKey !== key ||
+    (direction === 'before' ? !canRequestBefore(view, automatic) : view.afterState === 'loading') ||
+    (automatic === true && idleSearchDirection(view) !== direction)
+  )
+    return false
+  const seq = search.seq
+  const patch = (
+    update: (s: HistorySelection, v: SearchWindow, e: SessionEntry) => SessionEntry
+  ): void =>
+    patchEntry(key, (e) => {
+      const s = e.search
+      return s?.seq === seq &&
+        s.view &&
+        s.view[direction]?.cursor === edge.cursor &&
+        getState().activeKey === key
+        ? update(s, s.view, e)
+        : e
+    })
+  patch((s, v, e) => ({ ...e, search: { ...s, view: { ...v, [stateKey]: 'loading' } } }))
+  const query = edge.kind === 'withinTurn' ? { kind: edge.kind, direction } : { kind: edge.kind }
+  const failed = (): void =>
+    patch((s, v, e) => {
+      if (v[stateKey] !== 'loading') return e
+      if (direction === 'before') reportHistoryFailure()
+      return { ...e, search: { ...s, view: { ...v, [stateKey]: 'error' } } }
+    })
+  void sessionApi
+    .page({ ...query, sessionId: key, openGeneration: seq, cursor: edge.cursor })
+    .then((reply) => {
+      if (reply.status !== 'ok') {
+        failed()
+        return
+      }
+      let committed = false
+      patch((s, v, e) => {
+        committed = true
+        const part = reply.session.messages.map(fromLoadedMessage)
+        const messages =
+          direction === 'before' ? [...part, ...v.messages] : [...v.messages, ...part]
+        const next = {
+          ...v,
+          messages,
+          generation: reply.session.history.generation,
+          [direction]: reply.session.history[direction],
+          ...(direction === 'before' ? { lastBeforeCursor: edge.cursor } : {}),
+          [stateKey]: undefined,
+          changes: recordChange(v.changes, { kind: 'reset', complete: false })
+        }
+        const updated = { ...e, search: { ...s, view: next } }
+        return direction === 'after' ? joinSearchAtLatest(updated) : updated
+      })
+      const current = getState().sessions[key]
+      if (committed && current)
+        resolveDeferredBodies(key, current.search?.view?.messages ?? current.session.messages)
+    }, failed)
+  return true
+}
+
+function readPrevious(key: string, automatic: HistoryTrigger = false): boolean {
+  const state = getState()
+  const history = state.sessions[key]?.history
+  const edge = history?.before
+  if (!history || !edge || key !== state.activeKey || !canRequestBefore(history, automatic))
+    return false
+  const beforeState = 'loading' as const
+  const loading = { ...history, beforeState }
+  patchEntry(key, (entry) => ({ ...entry, history: loading }))
+  const query =
+    edge.kind === 'withinTurn'
+      ? { kind: 'withinTurn' as const, direction: 'before' as const }
+      : { kind: edge.kind === 'withinUnit' ? ('withinUnit' as const) : ('earlierTurn' as const) }
+  const failed = (entry: SessionEntry): SessionEntry => {
+    reportHistoryFailure()
+    return { ...entry, history: { ...history, beforeState: 'error' } }
+  }
+  void sessionApi
+    .page({
+      ...query,
+      sessionId: history.sourceSessionId ?? key,
+      openGeneration: history.openGeneration,
+      cursor: edge.cursor
+    })
+    .then((reply: HistoryPageReply) => {
+      let committed = false
+      patchEntry(key, (entry) => {
+        if (entry.history !== loading || getState().activeKey !== key) return entry
+        if (reply.status !== 'ok') return failed(entry)
+        let rejected = false
+        const session = chatReducer(entry.session, {
+          type: 'PREPEND_HISTORY',
+          messages: reply.session.messages,
+          reachedStart: !reply.session.history.before,
+          diagnostic: (event, count) => {
+            if (event === 'prependRejected') rejected = true
+            transcriptDiagnostic(event, count)
+          }
+        })
+        if (rejected) return failed(entry)
+        committed = true
+        return {
+          ...entry,
+          session,
+          history: {
+            ...history,
+            generation: reply.session.history.generation,
+            before: reply.session.history.before,
+            lastBeforeCursor: edge.cursor,
+            beforeState: undefined
+          }
+        }
+      })
+      if (committed && reply.status === 'ok') resolveDeferredBodies(key, reply.session.messages)
+    })
+    .catch(() =>
+      patchEntry(key, (entry) =>
+        entry.history === loading && getState().activeKey === key ? failed(entry) : entry
+      )
+    )
+  return true
+}
+
 export const chatActions = {
+  openHistoryBody,
+  openSearchHit,
+  cancelSearchRequest,
+  leaveSearch,
+  readSearchEdge,
+  restoreSearchVisit,
+  restoreOriginVisit,
+  currentSearchSequence,
+  readPrevious,
+  prependHistory,
   setOpenCodeTodoCollapsed: (collapsed: boolean): void =>
     dispatchActive({ type: 'SET_OPENCODE_TODO_COLLAPSED', collapsed }),
   setAgentKind,
@@ -2187,6 +3073,7 @@ export const chatActions = {
   startDetachedChat,
   activateContinuityDraft,
   discardContinuityDraft,
+  activateDraft,
   setPendingCwd,
   capturePendingProjectTarget,
   selectPendingProject,
@@ -2222,19 +3109,20 @@ export const chatActions = {
   approveTool,
   approveToolForSession,
   denyTool,
-  toggleRightPanelTile: (id: RightPanelTileId): void => {
-    dispatchActive({ type: 'TOGGLE_RIGHT_PANEL_TILE', id })
-    revealRightPanelTile(id)
-  },
+  toggleRightPanelTile: (id: RightPanelTileId, origin?: HTMLElement): void =>
+    panelActions.tile(id, true, origin),
   setRightPanelTileActive: (id: RightPanelTileId, active: boolean): void => {
-    dispatchActive({ type: 'SET_RIGHT_PANEL_TILE_ACTIVE', id, active })
-    if (active) revealRightPanelTile(id)
+    if (active) panelActions.tile(id)
+    else {
+      const { session, stack } = useRightPanelStore.getState()
+      const top = stack.at(-1)
+      if (top?.kind === 'tile' && top.id === rightPanelTarget(id, session.kind, session.backend))
+        panelActions.close()
+    }
   },
   renameRightPanelTile: (id: RightPanelTileId, label: string): void =>
     dispatchActive({ type: 'RENAME_RIGHT_PANEL_TILE', id, label }),
-  removeRightPanelTile: (id: RightPanelTileId): void => {
-    dispatchActive({ type: 'REMOVE_RIGHT_PANEL_TILE', id })
-  },
+  removeRightPanelTile: panelActions.close,
   setGitStatus: (snapshot: BranchSnapshot): void =>
     dispatchActive({ type: 'SET_GIT_STATUS', snapshot }),
   receiveGitPatch: (
@@ -2244,8 +3132,11 @@ export const chatActions = {
   ): void => dispatchActive({ type: 'RECEIVE_GIT_PATCH', request, patch, comparison }),
   setDiffComparison: (comparison: DiffComparison): void =>
     dispatchActive({ type: 'SET_DIFF_COMPARISON', comparison }),
-  selectDiffRequirement: (id: string | null): void =>
-    dispatchActive({ type: 'SELECT_DIFF_REQUIREMENT', id }),
+  selectDiffRequirement: (id: string | null): void => {
+    dispatchActive({ type: 'SELECT_DIFF_REQUIREMENT', id })
+    if (id && getState().sessions[getState().activeKey]?.session.activeDiffRequirementId === id)
+      panelActions.tile('diff')
+  },
   refreshGitSnapshot: (): void => dispatchActive({ type: 'REFRESH_GIT_SNAPSHOT' }),
   failGitSnapshotQuery: (
     request: GitSnapshotRequest,
@@ -2275,7 +3166,11 @@ export const chatActions = {
     dispatchActive({ type: 'SET_DIFF_REQUIREMENT_DRAFT', draft }),
   captureDiffRequirementSnapshot,
   clearDiffRequirementsIfUnchanged,
-  selectTask: (key: string | null): void => dispatchActive({ type: 'SELECT_TASK', key }),
+  selectTask: (key: string | null, origin?: HTMLElement): void => {
+    dispatchActive({ type: 'SELECT_TASK', key })
+    if (key) showTaskDetail(key, origin)
+    else if (useRightPanelStore.getState().stack.at(-1)?.kind === 'taskDetail') panelActions.back()
+  },
   restoreComposerDraft: (
     key: string,
     text: string,
@@ -2287,7 +3182,7 @@ export const chatActions = {
   },
   openTask: (key: string): void => {
     dispatchActive({ type: 'OPEN_TASK', key })
-    revealRightPanelTile('task')
+    showTaskDetail(key)
   },
   selectSubagentTask: (toolRunId: string | null): void =>
     dispatchActive({ type: 'SELECT_SUBAGENT_TASK', toolRunId }),
@@ -2295,41 +3190,26 @@ export const chatActions = {
     dispatchActive({ type: 'SELECT_PROCESS_TOOL', toolRunId }),
   openProcessTool: (toolRunId: string): void => {
     dispatchActive({ type: 'OPEN_PROCESS_TOOL', toolRunId })
-    revealRightPanelTile('process')
-  },
-  closePanelDetail: (): void => {
-    patchEntry(getState().activeKey, (entry) =>
-      entry.panelReveal?.detail ? { ...entry, panelReveal: undefined } : entry
-    )
+    panelActions.tile('process')
   },
   openSubagentTask: (toolRunId: string, origin?: HTMLElement): void => {
-    if (
-      HARNESS_CAPABILITIES[getState().sessions[getState().activeKey]?.session.backend ?? 'claude']
-        .subagentTile === 'task'
-    ) {
-      dispatchActive({ type: 'OPEN_SUBAGENT_TASK', toolRunId })
-      patchEntry(getState().activeKey, (entry) => ({
-        ...entry,
-        panelReveal: { id: 'task', detail: { id: 'subagent', selectedId: toolRunId }, origin }
-      }))
-    } else {
-      dispatchActive({ type: 'OPEN_SUBAGENT_TASK', toolRunId })
-      revealRightPanelTile('subagent')
-    }
-    const sessionId = getState().sessions[getState().activeKey]?.session.sessionId
-    const background = sessionId
-      ? useBackgroundStore.getState().sessions[sessionId]?.state
-      : undefined
+    const session = getState().sessions[getState().activeKey]?.session
+    const background =
+      session?.backend !== 'opencode' && session?.sessionId
+        ? useBackgroundStore.getState().sessions[session.sessionId]?.state
+        : undefined
     const key = background ? backgroundCallKeyForToolUse(background, toolRunId) : undefined
-    if (sessionId && key) selectBackgroundItem(sessionId, { kind: 'call', key })
+    panelActions.navigate({
+      kind: 'detail',
+      selection: key
+        ? { id: 'subagent', selectedId: key, backgroundKind: 'call' }
+        : { id: 'subagent', selectedId: toolRunId },
+      origin
+    })
   },
   acknowledgeSettledTasks: (): void => dispatchActive({ type: 'ACKNOWLEDGE_SETTLED_TASKS' }),
   stopTask,
-  backgroundTask,
-  setRightPanelColWidth: (col: number, width: number): void =>
-    dispatchActive({ type: 'SET_RIGHT_PANEL_COL_WIDTH', col, width }),
-  setRightPanelRowSplit: (col: number, frac: number): void =>
-    dispatchActive({ type: 'SET_RIGHT_PANEL_ROW_SPLIT', col, frac })
+  backgroundTask
 }
 
 // IPC 구독·cwd 1회 조회를 연결하는 부트스트랩 — ChatProvider 의 effect 가 1회 호출한다.
@@ -2567,6 +3447,22 @@ export function useDraftSessionRows(): DraftRow[] {
 
 // 활성 엔트리가 draft 행(continuity draft 또는 전송 중 '새 대화' 슬롯)이면 그 키 — nav 활성
 // 강조가 URL(부모 세션) 행이 아니라 draft 행에 붙도록 셸이 참조한다.
+// 세션 생성 전에 첫 전송이 실패해 남은 활성 새 대화 초안의 키(0337 D-007). 없으면 null.
+export function failedNewChatDraftKey(
+  s: Pick<ChatStoreState, 'activeKey' | 'sessions'>
+): string | null {
+  const e = s.sessions[s.activeKey]
+  if (!s.activeKey.startsWith('draft:') || !e || isContinuityDraft(e)) return null
+  const session = e.session
+  return session.sessionId == null && !session.inflight && session.sendCount > 0
+    ? s.activeKey
+    : null
+}
+
+export function useFailedNewChatDraftKey(): string | null {
+  return useChatStore(failedNewChatDraftKey)
+}
+
 export function useActiveDraftKey(): string | null {
   return useChatStore((s) => {
     if (s.activeKey === NEW_CHAT_KEY) return isNewChatRowVisible(s) ? NEW_CHAT_KEY : null
@@ -2579,6 +3475,138 @@ export function useNewChatPending(key?: string): boolean {
   return useChatStore((s) => {
     const target = key ?? s.activeKey
     return s.newChatQueue.some((item) => item.key === target)
+  })
+}
+
+function usePanelScope(): PanelScope | undefined {
+  const sessionId = useChatStore(
+    (s) => s.sessions[s.activeKey].history?.sourceSessionId ?? s.activeKey
+  )
+  const generation = useChatStore(
+    (s) =>
+      s.sessions[s.activeKey].search?.view?.generation ??
+      s.sessions[s.activeKey].history?.generation
+  )
+  const openGeneration = useChatStore((s) => {
+    const entry = s.sessions[s.activeKey]
+    return entry.search?.view ? entry.search.seq : entry.history?.openGeneration
+  })
+  return useMemo(
+    () =>
+      generation && openGeneration !== undefined
+        ? { sessionId, generation, openGeneration }
+        : undefined,
+    [sessionId, generation, openGeneration]
+  )
+}
+
+export function useTileHistoryPages(kinds: PanelKind[]): ReturnType<typeof usePanelPages> {
+  return usePanelPages(usePanelScope(), kinds)
+}
+
+export function useSelectedPanelDetail(kind: PanelKind, key: string | null | undefined): void {
+  usePanelPages(usePanelScope(), [kind], key ? { kind, key } : undefined)
+}
+
+const noPanelMessages: readonly Message[] = []
+const noPanelPatches = new Map() as ChatState['heldPatches']
+export function useTranscriptView(
+  domain: 'taskBoard'
+): ReturnType<ReturnType<typeof transcriptIndexFor>['taskBoard']>
+export function useTranscriptView(
+  domain: 'taskContextSources'
+): ReturnType<ReturnType<typeof transcriptIndexFor>['taskContextSources']>
+export function useTranscriptView(
+  domain: 'subagentTasks',
+  includeNested?: boolean,
+  selectedId?: string | null
+): ReturnType<ReturnType<typeof transcriptIndexFor>['subagentTasks']>
+export function useTranscriptView(
+  domain: 'subagentTaskDescription',
+  toolUseId: string
+): ReturnType<ReturnType<typeof transcriptIndexFor>['taskDescription']>
+export function useTranscriptView(
+  domain: 'childMessage',
+  parentToolRunId: string | null | undefined
+): ReturnType<ReturnType<typeof transcriptIndexFor>['childMessage']>
+export function useTranscriptView(
+  domain: 'transcriptResults'
+): ReturnType<ReturnType<typeof transcriptIndexFor>['transcriptResults']>
+export function useTranscriptView(
+  domain: 'persistedBackgroundModels'
+): ReturnType<ReturnType<typeof transcriptIndexFor>['backgroundModels']>
+export function useTranscriptView(
+  domain: 'sessionPanelModel',
+  background?: BackgroundSessionState
+): ReturnType<ReturnType<typeof transcriptIndexFor>['openCodePanelModel']>
+export function useTranscriptView(
+  domain: string,
+  arg?: unknown,
+  selectedId?: string | null
+): unknown {
+  const scope = usePanelScope()
+  const selected = useChatStore((state) => {
+    if (!scope) return null
+    const session = state.sessions[state.activeKey].session
+    if (domain === 'taskBoard') return session.selectedTaskKey
+    if (domain === 'childMessage') return typeof arg === 'string' ? arg : null
+    if (domain === 'subagentTasks') return selectedId ?? null
+    return null
+  })
+  const kinds = domainPanels(domain)
+  const { pages } = usePanelPages(
+    scope,
+    kinds,
+    selected ? { kind: kinds[0], key: selected } : undefined
+  )
+  const messages = useChatStore((state) =>
+    scope ? state.sessions[state.activeKey].session.messages : noPanelMessages
+  )
+  const patches = useChatStore((s) =>
+    scope ? s.sessions[s.activeKey].session.heldPatches : noPanelPatches
+  )
+  const live = useMemo(() => {
+    const index = new TranscriptPanelProjection()
+    const recent = messages.filter((m) => !isPublishedMessage(m))
+    const held = [...patches.values()].flat().sort((a, b) => a.sequence - b.sequence)
+    if (held.length)
+      recent.push({
+        id: 'panel:held',
+        role: 'assistant',
+        createdAt: 0,
+        parts: held.map((entry) => entry.part)
+      })
+    if (recent.length) index.reset(recent)
+    return { index, recent }
+  }, [messages, patches])
+  const overlay = useMemo(
+    () => scope && mergePanelView(domain, arg, pages, live.index, live.recent),
+    [scope, domain, arg, pages, live]
+  )
+  return useChatStore((state) => {
+    if (scope) return overlay
+    const session = state.sessions[state.activeKey].session
+    const index = transcriptIndexFor(session)
+    switch (domain) {
+      case 'taskBoard':
+        return index.taskBoard()
+      case 'taskContextSources':
+        return index.taskContextSources()
+      case 'subagentTasks':
+        return index.subagentTasks(Boolean(arg))
+      case 'subagentTaskDescription':
+        return typeof arg === 'string' ? index.taskDescription(arg) : undefined
+      case 'childMessage':
+        return typeof arg === 'string' ? index.childMessage(arg) : null
+      case 'transcriptResults':
+        return index.transcriptResults()
+      case 'persistedBackgroundModels':
+        return index.backgroundModels()
+      case 'sessionPanelModel':
+        return index.openCodePanelModel(arg as BackgroundSessionState | undefined)
+      default:
+        return undefined
+    }
   })
 }
 
@@ -2617,4 +3645,23 @@ export function otherProjectTurnCount(state: ChatStoreState, projectId: string |
 
 export function useOtherProjectTurnCount(projectId: string | null): number {
   return useChatStore((state) => otherProjectTurnCount(state, projectId))
+}
+
+export function consumeEntryIntent(sessionKey: string): EntryIntent | null {
+  const intent = getState().entryIntent
+  if (!intent || intent.sessionKey !== sessionKey) return null
+  setState({ entryIntent: null })
+  return intent
+}
+
+export function useTranscriptChanges(): TranscriptChanges {
+  return useChatStore((s) => s.sessions[s.activeKey].session.transcriptChanges)
+}
+
+export function useLiveTextKey(): string | undefined {
+  return useChatStore((s) => s.sessions[s.activeKey].live.textKey)
+}
+
+export function useActiveSessionKey(): string {
+  return useChatStore((s) => s.activeKey)
 }

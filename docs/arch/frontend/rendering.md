@@ -20,7 +20,7 @@ OpenCode native metadata는 `harnesses/opencode/v1/toolPresentation.ts`에서 �
 
 목록은 왼쪽 접기 버튼이 있는 실행 중/완료 그룹으로 나뉜다. 성공·실패·중단·거부·취소·미실행과 종료 확인 불가 작업이 완료 그룹에 들어간다. 종료 확인 불가 카드는 마지막 관측 시각에서 경과를 멈추고 중단 버튼을 숨긴다. 이후 실제 종료 통지가 오면 같은 그룹에서 결과를 갱신하며 원본 상태에는 표시상 종료를 합성하지 않는다. 포그라운드 Agent는 인라인 행의 '열기'로 대화록 상세를 볼 수 있으며 목록으로 돌아가면 카드가 없다. 오른쪽 휴지통은 클릭 시점에 표시상 정착한 카드만 지운다. 제거한 표시 상태는 세션 왕복과 패널 재열기 동안 유지하고 앱 재시작 시 복원되는 원본 이력은 삭제하지 않는다. 클릭 뒤 새로 완료된 작업은 남긴다.
 
-도구 결과의 `nonExecution`은 shared 분류와 renderer의 `toolRunOutcome`을 통해 표시한다. 거부·취소·미실행은 중단과 같은 중립 톤이며 실제 실패만 오류 톤이다. 라이브·재로드·Work·Code가 같은 사유를 사용하고 `reconcileSegments`는 본문이 같아도 사유 값이 바뀌면 결과 view를 교체한다. 정본 반환이 없는 패널 호출은 transcript 결과를 조인하며 목록·상세·완료 지우기·dismiss 가드에 같은 입력을 전달한다.
+도구 결과의 `nonExecution`은 shared 분류와 renderer의 `toolRunOutcome`을 통해 표시한다. 거부·취소·미실행은 중단과 같은 중립 톤이며 실제 실패만 오류 톤이다. 라이브·재로드·Work·Code가 같은 사유를 사용하고 분절 캐시는 본문이 같아도 사유 값이 바뀌면 결과 view를 교체한다. 정본 반환이 없는 패널 호출은 transcript 결과를 조인하며 목록·상세·완료 지우기·dismiss 가드에 같은 입력을 전달한다.
 
 카드를 열면 상단 제목·뒤로가기 아래에 상세를 표시한다. Explorer/Agent는 부모 Agent 카드와 대화록 외곽 테두리 없이 대화록만 표시하고, 셸 등 다른 작업은 도구 본문을 표시한다. 다른 인라인 대화록 사용처는 기본 프레임을 유지한다. 호출 제목 행, 새로고침·일괄 중단·결과 대기 버튼은 표시하지 않는다.
 
@@ -40,13 +40,13 @@ Work의 예정 영역은 공급자 Stop 훅과 성공 영수증으로 마지막 
 
 DEV DebugPanel의 별도 `자동 피드 표시` 버튼은 `system-reminder`를 포함한 모든 자동 입력을 기존 사용자 버블로 표시한다. format이 없는 과거 자동 입력도 같은 방식으로 표시한다. 토글은 기본 꺼짐인 앱 메모리 상태로 세션 이동 동안 유지하며 재시작 시 초기화한다. app의 OverlayLayer가 chat의 제어 섹션을 debug 슬롯에 주입하고 production에서는 제어와 활성화 경로를 차단한다. 표시 변경은 모델 요청이나 원본 이력 변경을 일으키지 않는다.
 
-제품 종류별 표시 값은 chat의 순수 agentPresentation 정의가 소유한다. Composer·트랜스크립트는 선택한 정책을 사용하고, 하위 도구 카드는 상세 표시 속성을 전달받는다. 우측 패널의 허용 타일·진입/배지 대상·배치는 rightPanelTiles의 명시적 정의에서 선택한다. app/page는 세션 목록에 아이콘·라벨 해석기를 주입하며 sessions는 chat을 직접 import하지 않는다.
+제품 종류별 표시 값은 chat의 순수 agentPresentation 정의가 소유한다. Composer·트랜스크립트는 선택한 정책을 사용하고, 하위 도구 카드는 상세 표시 속성을 전달받는다. 우측 패널의 허용 타일·진입·배지 대상은 panelTiles의 하네스 정책이 정한다. app/page는 세션 목록에 아이콘·라벨 해석기를 주입하며 sessions는 chat을 직접 import하지 않는다.
 
 새 대화와 프로젝트 랜딩의 `AgentModeToggle`은 양끝 꺾쇠 안에 왼쪽 Todo(작업), 슬래시, 오른쪽 Terminal(코드)을 표시한다. 회색 컨테이너 배경 없이 확대된 꺾쇠·슬래시·아이콘과 보통 두께의 큰 Hero를 사용한다. 꺾쇠와 슬래시는 같은 폰트·크기·굵기의 문자다. 모드 tooltip은 없으며 접근성 이름과 선택 상태는 Button에 제공한다. 활성 아이콘과 배경은 기존 selected 계열 파랑이며 Button·Icon·시맨틱 토큰을 사용한다. 토글 아래에 Work는 “어떤 작업을 시작할까요?”, Code는 “개발, 디버깅을 시작하세요.”를 표시한다. `agentPresentation`이 인사말과 Composer 안내 문구를 제공하며 토글로 Composer 인스턴스를 교체하지 않는다. 프로젝트 랜딩은 제목과 메뉴, 해당 경로의 Composer, 대화 목록 순서로 배치한다. 대화 행은 아티팩트 목록과 공통 `CatalogListRow`를 사용하되 제목 아래 메타를 표시하지 않는다. 지침은 상단 메뉴의 편집 대화상자에서 저장한다.
 
 Work Composer는 GitRow를 mount하지 않아 Git 스택과 그 조회를 실행하지 않는다. 랜딩 CwdPanel의 BranchChip은 두 모드에서 유지하고 조회는 Code에서 시작한다. 조회 중 브랜치는 비활성 `-`로 표시하며 Work에서는 그룹만 숨긴다. Work 전환 중 도착한 결과와 같은 cwd의 snapshot을 유지해 Code 복귀 때 즉시 표시하고, 폴더 추가 버튼은 빈자리 없이 당겨진다. 보유 Git 선택과 폴더·첨부·입력은 유지한다. Work 권한 메뉴는 수동 승인·자동 승인·모든 승인 건너뛰기 순이고 칩도 메뉴와 동일한 수동 승인·자동 승인·모든 승인 건너뛰기 라벨을 사용한다. Code 메뉴는 기존 구성을 사용한다. 자동 승인 메뉴는 선택 카탈로그에서 확인된 비커스텀 Claude 4.6 이상에만 제공한다. settings env·runtimeEnv로 버전이 확인된 bare alias도 포함하며, 권한 증거는 `resolvedModel`을 우선한다. claude/claudecode 접두사, Haiku·Sonnet·Opus·Fable 계열과 점/하이픈 버전 표기 및 `[1m]` 접미사를 공용 판정으로 인식하며, 미확정 카탈로그·버전 불명·커스텀 모델은 제외한다. 위험 모드의 기존 확인 절차는 유지한다.
 
-ChatTile은 표시 정책에서 transcript의 세션별 재마운트 여부를 선택한다. TranscriptView가 같은 정의에서 선택한 정적 `transcriptPolicy`는 Exchange→AssistantTurn으로 전달되고 memo 비교에도 포함된다. 공통 본문과 도구 카드는 종류를 다시 해석하지 않고 투영·상세 표시 정책을 사용한다. Code는 기존 AssistantMessage를 사용한다. Work는 `createWorkProjector`로 원문 parts를 보존한 채 같은 응답의 도구와 그 사이 텍스트를 접을 수 있는 그룹으로 조립한다. 중간 텍스트는 노트로 세어 도구 수와 함께 헤더에 표시하고, 펼치면 도구와 같은 세로 타임라인에서 원래 순서대로 읽는다. 도입·마지막 본문은 그룹 밖에 항상 표시한다. reasoning·질문·오류·구조화 결과 등 전용 구간은 그룹을 나누며 기존 표현을 유지하고 ArtifactCards도 공통 경로를 사용한다. 표시 경계가 없는 이력은 기존 메시지 구조에 Work 도구 표시 정책을 전달한다.
+ChatTile은 표시 정책에서 transcript의 세션별 재마운트 여부를 선택한다. TranscriptView가 선택한 하네스 `Timeline`이 같은 정의에서 정적 `transcriptPolicy`를 구해 세그먼트·본문 행들로 전달한다. 공통 본문과 도구 카드는 종류를 다시 해석하지 않고 투영·상세 표시 정책을 사용한다. Code는 기존 AssistantMessage를 사용한다. Work는 `createWorkProjector`로 원문 parts를 보존한 채 같은 응답의 도구와 그 사이 텍스트를 접을 수 있는 그룹으로 조립한다. 공백뿐인 text는 앞 본문에 이어 붙이고 독립 행을 만들지 않는다. 보이는 중간 텍스트는 노트로 세어 도구 수와 함께 헤더에 표시하고, 펼치면 도구와 같은 세로 타임라인에서 원래 순서대로 읽는다. 도입·마지막 본문은 그룹 밖에 항상 표시한다. reasoning·질문·오류·구조화 결과 등 전용 구간은 그룹을 나누며 기존 표현을 유지하고 ArtifactCards도 공통 경로를 사용한다. 표시 경계가 없는 Work 이력과 Code에서는 같은 턴에 연속된 도구를 첫 호출의 키로 묶는다. 뒤늦게 도착한 결과도 이 그룹에서 갱신한다. OpenCode는 숨은 reasoning을 사이에 둔 탐색 도구도 함께 접는다. 수정 카드 머리는 작은 입력의 줄 수를 즉시 표시하고, 큰 입력은 계산 워커 결과가 도착하면 표시한다.
 
 Work 활동은 무테 요약에 실제 도구 호출 수를 표시한다. 펼치면 `WorkToolTimeline`이 순서대로 아이콘·세로선·접을 수 있는 행을 배치하고 `WorkToolBody`는 요청·응답·오류를 하나의 높이 제한 카드 안에 표시한다. 긴 본문은 내부 스크롤, JSON은 구문 강조, 실제 검색 결과는 제목·도메인·개수로 읽으며 원문 응답도 펼쳐 볼 수 있다. 같은 도구의 반복 호출을 합쳐 세지 않으며 미지 도구도 안전한 텍스트 상세를 제공한다.
 
@@ -72,14 +72,17 @@ Composer에서 전송한 첨부 파일과 이미지는 컨텍스트에 원래 �
 
 ### 1.1 메시지 리스트 가상화
 
-- **현재: 사용.** `features/chat/hooks/useTranscriptVirtualizer.ts` 가 `@tanstack/react-virtual` 로 transcript 를 가상화한다(0102). 스크롤 컨테이너는 `.app-frame-transcript[data-behavior="virtualizable"]`(dom-architecture.md §1.2).
-- 교환(Exchange) 단위 wrapper 와 50% 미드라인 예약(§1.8)은 가상화 위에서 유지된다. 사용자 버블 접기 상태는 키별 메모리로 재마운트에도 보존된다(ux-domains.md §1.3-b).
+- **현재: 사용.** 공통 `TranscriptViewport`가 `@tanstack/react-virtual`을 사용한다. Claude와 OpenCode 모두 블록 목록의 가시 범위를 가상화한다. 스크롤 컨테이너는 `.app-frame-transcript[data-behavior="virtualizable"]`(dom-architecture.md §1.2).
+- 선택·복사는 브라우저 기본이다. 뷰포트는 copy·키를 가로채지 않고 선택을 복원하지 않으며, 선택이 마운트 범위를 늘리지 않는다. transcript 선택이 있는 동안 가상화 행이 새로 마운트되면 선택을 취소하고, 드래그 중 취소면 버튼을 놓을 때까지 선택을 다시 만들지 않는다(`harnesses/common/transcript/viewport/selectionGuard.ts` · 0326). 실제 Electron 판정은 `app/scripts/check-transcript-selection.mjs`(verify 실행 도구)다.
+- 블록 단위 행과 50% 미드라인 예약(§1.8)은 가상화 위에서 유지된다. 사용자 버블 접기 상태는 키별 메모리로 재마운트에도 보존된다(ux-domains.md §1.3-b).
+
+머리 슬롯이 화면에 들어오면 이전 5턴을 요청한다. 요청 중 최상단에서 휠을 더 올리면 48px 공간에 스피너가 나타난다. 앞삽입과 동시에 공통 뷰포트가 이를 제거하고 읽던 글자 위치를 즉시 복원한다. 실패하면 공간이 닫히고 머리에서 다시 시도할 수 있다. 세션을 열면 첫 본문을 하단에서 드러내고, 이미 표시된 본문에 높이가 더해지면 현재 위치부터 새 하단까지 이동한다.
 
 ### 1.2 스트리밍 렌더링 최적화 (0008 재설계)
 
-- **델타 경로는 reducer 를 우회한다.** `features/chat/lib/eventCoalescer.ts` 가 델타(message.delta·message.reasoning.delta)를 rAF 한 틱마다 `DeltaEvent[]` 하나로 넘긴다(비-델타는 버퍼 선-flush 로 순서 보존, §1.7 Option B). `chatStore.receiveDeltaBatch` 는 배열을 event 순서대로 session별 `live`(`{text, reasoning, reasoningVisible}`)에 연결하고 **flush당 단일 Zustand `setState` transaction**으로 반영한다. `BEGIN_TURN`이 필요한 첫 활동 외에는 커밋 슬라이스(`session`) identity도 불변이다. 결과: selector 팬아웃·store notification은 프레임당 1회이고, 실제 재렌더는 live 구독 리프뿐이다 — text 델타 → `PendingAssistant` 의 `LiveText`(+ `StatusLine` 출력 토큰 근사), reasoning 델타 → `LiveReasoning`(`ReasoningBlock streaming` → `StreamingMarkdown` 경유 — 델타 프레임당 전문 재파스 없이 꼬리만 재파스, 0093). OpenCode 는 live text 를 행 리프 `OpenCodeTextSegment`(`useLiveTextFor`)가 구독하고, Timeline 은 live 의 유무(`useHasLiveText`·`useHasLiveReasoning` — reasoning 유무는 조각마다 갱신하는 `live.reasoningVisible`)만 구독해 유무가 바뀔 때만 현재 exchange 행을 다시 투영한다(0325). transcript(커밋 메시지)·Composer shell·호스트는 깨어나지 않는다(state.md §1.2).
-- **라이브 마크다운은 꼬리 블록만 재파스** — `StreamingMarkdown` 이 누적 소스를 `lib/markdownBlocks.ts` 의 `splitStableBlocks` 로 "확정 블록들 + 꼬리"로 분할, 확정 블록은 memo 된 `<Markdown>`(string shallow)으로 고정하고 꼬리만 매 델타 unified 재파스한다(프레임당 O(전문)→O(꼬리)). 분할 경계는 보수적(펜스/loose list/들여쓰기 코드 비분할, 완결 줄 뒤만 확정 = append-stable). 코드 블록 하이라이팅(shiki)은 ToolCard 첫 오픈까지 지연(비용 회피).
-- **커밋 경로는 카드 단위로 격리** — `message.completed`(완성본 text 파트 커밋)·`tool.call.*` 는 reducer 커밋으로 마지막 message identity 만 교체하고, `AssistantMessage` 가 `reconcileSegments`(lib/parts.ts) 로 직전 렌더와 대조해 내용 미변경 세그먼트/ToolCall view 의 identity 를 재사용한다 → memo 된 `ToolGroup`/`ToolCard`/`ReasoningBlock`/`Markdown` 이 shallow 로 bail — **tool.call.completed 1건 = 결과가 도착한 ToolCard 1개 재렌더**. `message.completed` 없이 끝난 턴의 잔여 live.text 는 telemetry 시점에 `COMMIT_PENDING_TEXT` 폴백으로 굳힌다(error/cancel 은 폐기 — 기존 동작 동형).
+- **델타 경로는 reducer 를 우회한다.** `features/chat/lib/eventCoalescer.ts` 가 델타(message.delta·message.reasoning.delta)를 rAF 한 틱마다 `DeltaEvent[]` 하나로 넘긴다(비-델타는 버퍼 선-flush 로 순서 보존, §1.7 Option B). `chatStore.receiveDeltaBatch` 는 같은 세션·종류·메시지 번호의 연속 델타를 묶어 session별 `live`에 연결하고 **flush당 단일 Zustand `setState` transaction**으로 반영한다. 첫 활동으로 턴을 시작하거나 번호가 바뀐 텍스트를 확정할 때 커밋 슬라이스(`session`)가 바뀐다. 결과: selector 팬아웃·store notification은 프레임당 1회이고, 실제 재렌더는 live 구독 리프뿐이다 — text 델타 → `PendingAssistant` 의 `LiveText`(+ `StatusLine` 출력 토큰 근사), reasoning 델타 → `LiveReasoning`(`ReasoningBlock streaming` → `StreamingMarkdown` 경유 — 델타 프레임당 전문 재파스 없이 꼬리만 재파스, 0093). OpenCode 는 live text 를 행 리프 `OpenCodeTextSegment`(`useLiveTextFor`)가 구독하고, Timeline 은 live 의 유무(`useHasLiveText`·`useHasLiveReasoning` — reasoning 유무는 조각마다 갱신하는 `live.reasoningVisible`)만 구독해 유무가 바뀔 때만 현재 블록 행을 다시 투영한다(0325). transcript(커밋 메시지)·Composer shell·호스트는 깨어나지 않는다(state.md §1.2).
+- **라이브 마크다운은 꼬리 블록만 재파스** — `StreamingMarkdown` 이 누적 소스를 `lib/markdownBlocks.ts` 의 `splitStableBlocks` 로 "확정 블록들 + 꼬리"로 분할, 확정 블록은 재사용하고 꼬리가 바뀔 때만 파싱한다(프레임당 O(전문)→O(꼬리)). 분할 경계는 보수적(펜스/loose list/들여쓰기 코드 비분할, 완결 줄 뒤만 확정 = append-stable). 코드 블록 하이라이팅(shiki)은 ToolCard 첫 오픈까지 지연(비용 회피).
+- **커밋 경로는 카드 단위로 격리** — `message.completed`(완성본 text 파트 커밋)·`tool.call.*` 는 reducer 커밋으로 마지막 message identity 만 교체하고, `AssistantMessage`·블록 모델이 `createSegmentCache`(`lib/segmentCache.ts`)로 변경된 part부터만 다시 읽어 내용 미변경 세그먼트/ToolCall view 의 identity 를 재사용한다 → memo 된 `ToolGroup`/`ToolCard`/`ReasoningBlock`/`Markdown` 이 shallow 로 bail — **tool.call.completed 1건 = 결과가 도착한 ToolCard 1개 재렌더**. `message.completed` 없이 끝난 턴의 잔여 live.text 는 telemetry 시점에 `COMMIT_PENDING_TEXT` 폴백으로 굳힌다(error/cancel 은 폐기 — 기존 동작 동형).
 
 ### 1.2.1 Composer 입력 긴급도 분리 (0145)
 
@@ -91,7 +94,7 @@ Composer에서 전송한 첨부 파일과 이미지는 컨텍스트에 원래 �
 
 | 항목 | 구현 |
 |---|---|
-| Markdown 렌더러 | `shared/ui/markdown/Markdown.tsx` — react-markdown + remarkGfm. h1~h4, p, a, ul/ol, blockquote, table, code 각각 커스터마이즈. (`features/chat/components/markdown/` 에는 `StreamingMarkdown` 만 잔류) |
+| Markdown 렌더러 | `shared/ui/markdown/Markdown.tsx` — react-markdown + remarkGfm. h1~h4, p, a, ul/ol, blockquote, table, code 각각 커스터마이즈. 긴 대화 본문은 `TranscriptMarkdown`이 워커 문서를 분할 등록한다. `MarkdownHast`는 파싱된 표·목록·인라인 자식을 프레임별로 이어 그린다. |
 | 이미지 정책 | **data-uri 만 허용** (보안). 외부 URL 차단. |
 | 링크 정책 | 외부 링크 클릭은 `shell.openExternal` 경유 (Main 측에서 처리). target=_blank rel=noopener noreferrer 표시. |
 | 코드 블록 | `shared/ui/markdown/CodeBlock.tsx` — shiki 싱글톤 비동기 로드. 지원 언어 11종 (typescript / tsx / javascript / jsx / python / bash / json / yaml / html / css / markdown). shiki 테마 3종 (github-light / github-dark / one-light — 앱 테마 2종(white/dark)과 별개). |
@@ -124,7 +127,7 @@ Composer에서 전송한 첨부 파일과 이미지는 컨텍스트에 원래 �
 
 **③ 현재 코드.** ✅ **표준화 완료** — `features/chat/harnesses/claude/transcript/registry.ts` 의 `RenderableKind` 가 정본 taxonomy(`terminal·file_preview·diff·search·approval·agent_task·task_list·session_graph·context_injection·error·telemetry`) + 실용 fallback `generic` + AskUserQuestion 컴팩트 본문용 `ask`(비정본)로 정렬됐다. `match`/`resolve` 는 도구 이름이 아니라 **`ToolCall`(= tool_call+tool_result 파트 페어의 렌더 view)** 를 받아 result shape 까지 검사 가능(§1.6 "의미로 분류"). 본 레지스트리는 *도구 본문* 만 다루므로 `terminal`(Bash/PowerShell)·`file_preview`(Read)·`diff`(Write/Edit/MultiEdit)·`agent_task`(Task/Agent)·`task_list`(TaskCreate/TaskGet/TaskUpdate/TaskList — 0212)·`ask`·`generic` 만 등록한다. `search`·`agent_task`·`session_graph`·`context_injection`·`approval`(별도 `ApprovalCard`)·`telemetry`(§1.9)는 OpenCode/별도 표면 전용이라 미등록 seam. 매칭은 순수 함수라 단위 테스트 대상.
 
-**③′ 콘텐츠 순서 보존 렌더 (AssistantMessage).** `AssistantMessage` 는 더 이상 파트를 타입별로 뭉쳐(reasoning→도구그룹→텍스트…) 고정 순서로 렌더하지 않는다. `lib/parts.ts` 의 `messageSegments(parts)` 가 parts 를 **만나는 순서대로** "연속 동종" 으로 묶은 `MessageSegment[]`(`reasoning`/`tools`/`ask`/`text`/`error`)로 투영하고, `AssistantMessage` 는 그 배열을 순서대로 기존 컴포넌트(`ReasoningBlock`/`ToolGroup`/`AskExchange`/`Markdown`/`ErrorCard`)에 1:1 매핑한다 → 모델이 말한 "텍스트 → 도구 → 텍스트" 흐름이 화면에 그대로 보인다. 단일 도구는 `ToolGroup` 이 헤더 없이 `ToolCard` 만, 연속 병렬 도구만 그룹으로 묶는다. **sub-agent(Task/Agent)는 별도 처리 없이 `tools` 세그먼트의 일반 도구 카드로 순서 안에 끼어 렌더된다(자동 충족).** 영속된 `error`/`structured_output` 파트가 로드 세션에서 안 보이던 갭도 이 디스패치로 메웠다. 이 순서 보존의 백엔드 짝은 `claude-map` 이 assistant content 블록을 **순서 그대로 emit**(텍스트 말미 합치기 폐기, provider-runtime.md §2)하는 것이다.
+**③′ 콘텐츠 순서 보존 렌더 (AssistantMessage).** `AssistantMessage` 는 더 이상 파트를 타입별로 뭉쳐(reasoning→도구그룹→텍스트…) 고정 순서로 렌더하지 않는다. `lib/parts.ts` 의 `segmentForPart`·`extendSegment` 와 `lib/segmentCache.ts` 의 `createSegmentCache` 가 parts 를 **만나는 순서대로** "연속 동종" 으로 묶은 `MessageSegment[]`(`reasoning`/`tools`/`ask`/`text`/`error`)로 투영하고, `AssistantMessage` 는 그 배열을 순서대로 기존 컴포넌트(`ReasoningBlock`/`ToolGroup`/`AskExchange`/`Markdown`/`ErrorCard`·`BoundarySegment`)에 1:1 매핑한다 → 모델이 말한 "텍스트 → 도구 → 텍스트" 흐름이 화면에 그대로 보인다. 단일 도구는 `ToolGroup` 이 헤더 없이 `ToolCard` 만, 연속 병렬 도구만 그룹으로 묶는다. **sub-agent(Task/Agent)는 별도 처리 없이 `tools` 세그먼트의 일반 도구 카드로 순서 안에 끼어 렌더된다(자동 충족).** 영속된 `error`/`structured_output` 파트가 로드 세션에서 안 보이던 갭도 이 디스패치로 메웠다. 이 순서 보존의 백엔드 짝은 `claude-map` 이 assistant content 블록을 **순서 그대로 emit**(텍스트 말미 합치기 폐기, provider-runtime.md §2)하는 것이다.
 
 **④ 인터페이스 (렌더링 계약).**
 
@@ -153,7 +156,7 @@ interface ToolRendererRegistry { register(r: ToolRenderer): void; resolve(input:
 | `TaskToolBody`(`task_list`) | 세션 **할 일 목록** 도구 4종 (TaskCreate/TaskGet/TaskUpdate/TaskList) | ✅ `TaskToolBody`(0212) — `agent_task`(서브에이전트 **실행**)와 다른 의미다: 저것은 프로세스를 띄우고 이것은 목록을 바꾼다. 이름 배열의 소유자는 `shared/task-tool.ts` 의 4종 부분집합 하나다(D-025 — 6종 전량을 쓰면 구조화 출력이 없는 `TaskOutput`·`TaskStop` 이 빈 본문을 받는다) |
 | `SessionGraphCard` / `ContextInjectionCard` | `children`·`fork`·`revert` / `noReply` | 🔴 seam (OpenCode 전용) |
 | `StructuredOutputCard`(`structured_output`) | `format:json_schema` 결과 | 코드에 없음 — 이 파트를 내는 하네스가 없다(§1.7) |
-| `ErrorCard`(`error`) | error 파트 | ✅ `ErrorCard`(트랜스크립트 인라인) + `state.error` 배너(라이브 턴) |
+| `ErrorCard`(`error`) | error 파트 | 입력의 영수증이 있는 실시간·저장 실패는 하네스별 인라인 카드에 표시한다. 입력과 연결되지 않은 실시간 오류는 `state.error` 배너에 표시한다. |
 | `UsagePanel`(`telemetry`) | usage·한도 | ✅ `UsagePanel`(컨텍스트 프로그레스바 + 주간/월간 한도 바, 0079~0082) — Composer usage 도넛 트리거 Popover, §1.9 |
 
 ### 1.7 StructuredOutput · reasoning 렌더링 (부분 구현)
@@ -190,11 +193,11 @@ interface ReconnectPolicy { maxRetries: number; backoffMs: (attempt: number) => 
 - (설계) `TerminalCard` stdout/stderr 를 위 `StreamBufferPolicy.maxBytesPerToolRun` 으로 캡 → 초과 시 `truncated` props 로 "잘림" 표시. **미구현** — 현재 코드에 버퍼 상한이 없다.
 - SSE 재연결 시 마지막 `seq` 까지 dedup. Claude iterator 는 재연결 개념 없음 → `resumeFrom:'restart'` + 쿼리 재실행 정책 별도.
 - auto-scroll pin **구현 완료** (`hooks/useScrollAnchor.ts`, 0008 이전): 스크롤 컨테이너가 맨 아래(`scrollHeight-scrollTop-clientHeight < 24px`)에 붙어 있을 때만 스트리밍을 따라 내려간다(로그 뷰어 패턴). 사용자가 위로 스크롤하면 `pinnedRef` 해제 → 과거 대화 고정. pin 해제 상태에선 컴포저 기준 상단·가로 중앙(`Composer.tsx` 의 `absolute bottom-full left-1/2`)에 **"맨 아래로" 버튼**(`chevD` 아이콘)을 띄워 클릭 시 재-pin. 버튼 props 는 optional — transcript 가 없는 랜딩(NewChat/Project)엔 미전달. 바닥 추적은 콘텐츠 wrapper(ReadingColumn) **ResizeObserver**(`pinned && inflight` 게이트)가 수행 — idle 중 성장(ToolCard 펼침·shiki 교체)엔 no-op 으로 네이티브 scroll anchoring 과 싸우지 않는다(컨테이너는 `[overflow-anchor:none]` 으로 자체 제어).
-- **새 user 메시지 50% 미드라인 앵커 — CSS 예약공간 방식 (0008 재설계, 구 JS spacer 폐기)**: transcript 를 **교환(Exchange — user 턴 + 후속 assistant 턴들, `lib/turns.ts groupExchanges`)** 단위 wrapper 로 렌더하고(Claude transcript 는 `createExchangeGrouper` 로 증분 그룹화한다 — 확정 메시지가 바뀐 지점부터만 다시 묶고 내용이 같은 교환·턴은 이전 객체를 돌려준다, 0325), 스크롤 컨테이너를 `[container-type:size]` size container 로 둔 뒤 **라이브 전송으로 생긴 마지막 교환에만 `min-h-[50cqh]`** 를 준다. 스크롤 바닥 = 교환 top 이 정확히 미드라인(cqh 는 content-box 기준이라 py-5 패딩과 수학이 맞음). 전송 시 `useScrollAnchor` 가 `scrollTo({top: scrollHeight, behavior:'smooth'})` 1회 — min-height 가 같은 커밋의 레이아웃에 이미 반영돼 측정/2단 rAF 핵이 불필요하다.
-  - **fill 단계 레이아웃 JS = 0**: 답변이 예약공간 내부를 채우는 동안 `scrollHeight` 불변 → 스크롤 이벤트/측정/보정 전무, 버블은 미드라인에 정지. 예약을 초과하면 scrollHeight 가 자라며 pin-follow(RO)가 이어받는다. Composer 성장/윈도 리사이즈는 cqh 가 CSS 로 자동 추종.
+- **새 user 메시지 50% 미드라인 앵커 — CSS 예약공간 방식**: transcript 블록 모델(`claudeBlocks.ts` `createClaudeBlockModel` · `opencodeBlocks.ts` `createOpenCodeBlockModel`)이 확정 메시지가 바뀐 지점부터만 다시 투영해 내용이 같은 블록은 이전 객체를 재사용하고, `TranscriptViewport` 가 스크롤 컨테이너 기준 **라이브 전송으로 생긴 마지막 사용자 턴 이후 구간의 예약 높이(50% 미드라인)** 를 유지한다. 전송 시 `useScrollAnchor` 가 바닥으로 스크롤해 마지막 user 블록 상단이 미드라인에 정렬된다.
+  - **fill 단계 레이아웃 JS = 0**: 답변이 예약공간 내부를 채우는 동안 `scrollHeight` 불변 → 스크롤 이벤트/측정/보정 전무, 버블은 미드라인에 정지. 예약을 초과하면 scrollHeight 가 자라며 pin-follow(RO)가 이어받는다. Composer 성장/윈도 리사이즈는 CSS/뷰포트 예약이 자동 추종.
   - **회수 정책 = 다음 메시지까지 유지 (사용자 결정 2026-06-11)**: 턴 완료 후 짧은 답변의 잔여 여백은 회수하지 않는다(보이는 중 제거 = 콘텐츠가 여백만큼 내려오는 움직임이 기하학적으로 불가피). 다음 전송에서 이전 교환이 "마지막"에서 벗어나며 같은 레이아웃 flush 의 새 예약+앵커 스크롤에 가려 **무점프 해제**된다.
   - **앵커 트리거 = reducer `sendCount`**(SEND 마다 단조 증가): 메시지 배열 휴리스틱(로드된 세션의 마지막 user 메시지 오탐) 없이 라이브 전송만 정확히 감지. **세션 전환 판정 = sessionId 변화 ∧ messages 교체 동시** — `session.updated` 의 null→id 발급은 messages 를 안 건드리므로 턴 중 예약이 풀리지 않고, 로드/캐시 복원/NEW_CHAT 은 예약 해제 + 즉시 바닥 점프(옛 세션 하단에 여백이 남지 않음).
-  - smooth 앵커 진행 중 "맨 아래로" 버튼 깜빡임은 프로그래매틱 플래그 + `scrollend` 로 억제. 교환 wrapper 는 재부모화가 없어(경계 영원 안정) ToolCard 열림·shiki 상태가 보존된다.
+  - smooth 앵커 진행 중 "맨 아래로" 버튼 깜빡임은 프로그래매틱 플래그 + `scrollend` 로 억제. 블록 행 key 는 안정적으로 유지되어 ToolCard 열림·shiki 상태가 보존된다.
 
 ### 1.9 컨텍스트 사용량 도넛/패널 (구현 완료)
 
@@ -208,7 +211,7 @@ interface ReconnectPolicy { maxRetries: number; backoffMs: (attempt: number) => 
 
 **③ 세션 영속 + 비용 원장.** 턴 종료마다 `turn_usage`와 `turn_model_usage`에 사용량을 적재한다(`features/usage/tracker.ts`의 `recordTurnUsage`). 대화 목록에서 제거해도 비용 원장과 세션 연결은 보존한다. native 이력을 재조회할 때 과거 사용량을 새 과금으로 기록하지 않는다([persistence.md](../backend/persistence.md)). 세션 로드 시 최신 원장에서 `lastTelemetry`를 재구성하고(`DbQueries.usage.getLatestTurnUsage` → `usageRowToTelemetry` → `features/history/reader.ts`) `LoadedSession.lastTelemetry`로 복원한다. `BEGIN_TURN`은 이를 비우지 않아 턴 진행 중에도 컨텍스트 표시를 유지한다. 패널은 비용/지연/모델 행을 두지 않는다. 비용 원장으로 일·주·월 사용량을 집계하며 세션 비용 합계 `sessionCostUsd`는 Composer 상태 팝오버가 표시한다.
 
-**⑤ 빈 reasoning 카드 스킵 (구현 완료).** 빈/공백 "사고 과정" 카드가 뜨던 문제 해소 — `claude-map`(빈 `thinking` emit 안 함)·`messageSegments`(빈 reasoning 파트 스킵)·`ReasoningBlock`(합친 텍스트 공백이면 `null`) 3층 가드. 라이브 경로 `PendingAssistant` 는 기존 `{pendingReasoning && …}` 로 이미 가드됨.
+**⑤ 빈 reasoning 카드 스킵 (구현 완료).** 빈/공백 "사고 과정" 카드가 뜨던 문제 해소 — `claude-map`(빈 `thinking` emit 안 함)·`segmentForPart`(빈 reasoning 파트 스킵)·`ReasoningBlock`(합친 텍스트 공백이면 `null`) 3층 가드. 라이브 경로 `PendingAssistant` 는 기존 `{pendingReasoning && …}` 로 이미 가드됨.
 
 ---
 
@@ -224,7 +227,7 @@ interface ReconnectPolicy { maxRetries: number; backoffMs: (attempt: number) => 
 
 제품 미리보기에서 지원하지 않는 형식은 뷰어를 만들지 않고 검증된 게시 파일의 위치를 탐색기로 연다. 다른 파일의 기존 뷰어는 유지한다. 컨텍스트 파일도 지원 형식·안전한 확장자에 해당할 때만 기본 앱으로 열고, 미지원 형식은 탐색기에서 선택한다. Transcript의 HTTP(S) 링크는 새 창과 같은 창 탐색 모두 OS 기본 브라우저로 전달한다.
 
-`RightPanel`은 하네스별 진입점을 통해 공통 `harnesses/common/rightpanel/TilePanel.tsx`를 렌더한다. `TilePanel`은 타일 registry·행/열 배치와 범용 상세 슬롯을 제공하고 세션·뷰어·확대 수명을 조립한다. `RightPanelColumn`은 타일과 행 애니메이션, `PanelResizeSeparators`는 행/열 조절을 담당한다. overview viewport 폭은 가용 영역의 절반 이내이며 넘치는 열은 가로 스크롤한다. 뷰어는 별도 저장한 폭을 사용한다. 직접 타일을 열면 이미 열린 화면 밖 열도 보여 주고, 열 리사이즈는 스크롤된 실제 DOM 좌표를 기준으로 계산한다. 카드와 액션은 기존 시맨틱 토큰·Button·DropdownMenu·확인창·번역 리소스를 공유한다.
+`ChatTile`의 `RightPanelFrame`은 대화와 같은 flex 행에서 폭을 전환한다. 세션·하네스를 옮겨도 프레임은 유지하고 안의 화면만 교체한다. 스택은 도착 층에 입력과 초점을 주며, 퇴장 애니메이션이 끝나면 뒤의 층은 숨긴다. 축소 모션은 즉시 정착한다.
 
 `useArtifactViewerActions`는 복사와 저장의 중복 실행 잠금·피드백·요청 소유권을 관리한다. 오류 문구는 `artifactFeedback`에서 해석하고 선택 전환·닫기 이후의 완료는 이전 화면을 갱신하지 않는다. 패널 펼치기·복원·닫기는 공통 `PanelControls`와 Material SVG를 사용한다. 같은 역할의 툴팁은 공통 번역을 사용하며 타일을 식별해야 하는 접근성 이름에는 대상명을 포함한다.
 
@@ -244,7 +247,7 @@ OpenCode가 실행된 뒤에는 같은 세션의 native resource cache에 있는
 
 OpenCode의 질문과 도구 승인은 도착 순서대로 같은 입력 자리를 대체한다. 현재 요청만 mount하고 해소되면 다음 요청을 표시한다. 입력 controller는 비활성 상태로 인스턴스를 유지하므로 마지막 요청 후 초안·첨부가 복원된다. Todo 진행 카드는 현재 root 턴의 성공 결과에서 파생해 composer 바로 위에 펼친 목록 또는 한 줄 요약으로 표시한다. 요청 카드가 있으면 가리고, 전체 완료나 실행 종료 시 마지막 내용을 유지한 채 아래로 퇴장한다. 일반 OpenCode transcript에서는 Todo 행을 중복 표시하지 않으며 원본 이력은 보존한다.
 
-`components/rightpanel/tileRegistry.ts`는 하네스별 타일 본문과 헤더를 선택한다. `rightPanelTiles`의 하네스 정책은 reducer 활성화·패널 렌더링의 지원 범위를 정의하고, 선택적 `menuIds`로 타이틀 메뉴의 노출 범위를 좁힌다. 메뉴 비노출은 저장된 타일·직접 활성화·상세 패널의 지원을 변경하지 않는다.
+`harnessRightPanel(backend).screen`이 `panelTiles`의 가시성 정책과 하네스별 registry에서 화면 본문·머리를 선택한다. 타이틀 메뉴는 현재 맨 위에 있는 타일을 표시한다.
 
 타이틀 메뉴는 `타일 표시` 아래에 노출 항목을 정의 순서로 표시하며 범주 제목을 넣지 않는다. Claude Code는 계획·백그라운드 작업·변경사항, Claude Work와 OpenCode의 Code·Work는 작업을 표시한다. OpenCode의 전용 외형은 해당 하네스의 composer·transcript·패널에만 적용한다.
 
@@ -253,10 +256,10 @@ OpenCode의 질문과 도구 승인은 도착 순서대로 같은 입력 자리�
 | OpenCode 타일 | 표시와 진입 |
 |---|---|
 | `task` | 기본 `작업` 요약 카드. 폴더 제목과 변경 사항 진입을 표시하고, 하위 에이전트·소스는 실제 자료가 있을 때, 셸 그룹은 활성 실행이 있을 때 표시한다. 카드 자체의 메뉴 버튼·별도 헤더는 없다. |
-| `plan` | 지원되는 독립 타일이며 저장된 배치·기존 활성화 경로를 유지한다. 공통 계획 본문·복사와 기존 타일 헤더를 사용한다. |
+| `plan` | 지원되는 독립 타일이며 타이틀 메뉴나 명시적인 진입에서 열린다. 공통 계획 본문·복사와 기존 타일 헤더를 사용한다. |
 | `diff`·`subagent`·`process`·`source` | 작업 요약에서 기존 패널 위의 상세로 연다. 기존 독립 타일과 같은 registry의 본문·헤더를 사용하며 diff는 Git 컨텍스트 헤더, 하위 에이전트는 목록 복귀 버튼을 유지한다. 셸 로그와 소스는 본문 안에서 스크롤한다. |
 
-작업 요약의 변경 사항·하위 에이전트·셸 행·소스 모두 보기는 OpenCode navigation Context를 통해 상세를 연다. 공통 호스트의 표시 우선순위는 artifact 뷰어 → 상세 → 기존 타일이며 가려진 층은 mounted·hidden·inert로 유지한다. artifact를 닫으면 상세로, 상세를 닫으면 원래 타일로 돌아간다. 상세에는 추가 제목·뒤로 행 없이 기존 헤더를 사용하고, `RightPanelTile`의 닫기 override가 상세만 닫아 뒤의 같은 종류 타일을 보존한다. 타이틀 메뉴와 transcript Task 카드는 직접 타일 열기 경로를 사용한다.
+작업 요약의 변경 사항·하위 에이전트·셸 행·소스는 OpenCode navigation Context를 통해 상세 층을 연다. 뒤로와 Escape는 아래 층을 드러내고 원래 버튼으로 초점을 돌린다. 닫기는 패널 전체를 닫는다. 열기 가능한 산출물은 현재 화면 위에 표시하고, 실패하면 패널 상태를 보존한다.
 
 소스 그룹의 활성 조건은 추가 폴더·전송된 첨부·참조 자료이며 작업 디렉터리만 있으면 그룹을 표시하지 않는다. 자료가 생긴 뒤 요약의 소스 그룹에서 폴더 추가·모두 보기를 사용한다. 소스 파일·URL 열기와 폴더 추가는 기존 컨텍스트 액션을 사용한다.
 

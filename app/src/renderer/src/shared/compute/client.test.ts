@@ -1,16 +1,19 @@
 // 계산 클라이언트의 대기열·캐시·취소·실패 (0324 AC11~AC14 · MD-01 · SD-01).
 // 가짜 워커를 주입한다 — 무엇이 워커에 나갔고 언제 끝났는지를 기록으로 본다.
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   ComputeCancelled,
+  isComputeWorkerFailure,
   createComputeClient,
   type ComputeClient,
   type WorkerLike
 } from './client'
+import { rendererLog } from '../logging'
 import * as protocol from './protocol'
 import { requestKey, resultSize, type ComputeResult, type WireRequest } from './protocol'
 import { handleMessage } from './worker/handler'
+import { createWorkerState } from './worker/state'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -180,15 +183,13 @@ describe('캐시 (AC14)', () => {
 
   it('종류가 다르면 내용이 같아도 전송된다', () => {
     const h = harness()
-    track(h.client.request({ kind: 'diffLines', oldValue: 'a', newValue: 'b' }))
-    h.last().reply({ lines: [] })
+    track(h.client.request(hl('a')))
+    h.last().reply(html('<a>'))
     track(
       h.client.request({
-        kind: 'diffTokens',
-        oldText: 'a',
-        newText: 'b',
-        lang: 'ts',
-        theme: 'github-light'
+        kind: 'diffStat',
+        sequence: 1,
+        sources: [{ kind: 'pair', before: 'a', after: 'a' }]
       })
     )
     expect(h.last().posted).toHaveLength(2)
@@ -266,23 +267,18 @@ describe('취소 (AC11)', () => {
     expect(queued.state.error).toBeInstanceOf(ComputeCancelled)
   })
 
-  it('실행 중 요청이 취소되고 대기 요청이 있으면 워커를 끝내고 새 워커에 대기 요청을 보낸다', async () => {
+  it('실행 중 highlight 취소는 문서와 워커를 보존하고 다음 작업을 이어 간다', async () => {
     const h = harness()
     const run = track(h.client.request(hl('run')))
     const queued = track(h.client.request(hl('queued')))
-    const first = h.last()
     run.cancel()
-    expect(first.terminated).toBe(1)
-    expect(h.workers).toHaveLength(2)
-    expect(h.last().posted.map(codeOf)).toEqual(['queued'])
-    // 끝낸 워커의 늦은 응답은 어디에도 반영되지 않는다.
-    first.onmessage?.({ data: { id: first.posted[0].id, ok: true, result: html('<late>') } })
+    expect(h.workers).toHaveLength(1)
+    h.last().reply(html('<late>'))
+    expect(h.last().posted.map(codeOf)).toEqual(['run', 'queued'])
     h.last().reply(html('<q>'))
     await flush()
     expect(run.state.error).toBeInstanceOf(ComputeCancelled)
-    expect(run.state.value).toBeUndefined()
     expect(queued.state.value).toEqual({ html: '<q>' })
-    expect(h.client.peek(hl('run'))).toBeUndefined()
   })
 
   it('실행 중 요청이 취소돼도 대기 요청이 없으면 워커를 두고, 늦은 응답은 캐시에만 들어간다', async () => {
@@ -304,7 +300,7 @@ describe('취소 (AC11)', () => {
     track(h.client.request(hl('queued')))
     run.cancel()
     run.cancel()
-    expect(h.workers).toHaveLength(2)
+    expect(h.workers).toHaveLength(1)
   })
 })
 
@@ -458,26 +454,31 @@ describe('캐시 비용 (0325)', () => {
     expect(h.client.peek(hl('a'))).toBeUndefined()
   })
 
-  it('k5 빈 줄만 내는 서로 다른 거대 diff 요청 40건(실제 `handleMessage`) → 보관 ≤ 1', async () => {
-    const h = harness()
+  it('k5 빈 줄만 내는 서로 다른 코드 창 요청 40건(실제 `createWorkerState`) → 줄당 비용으로 보관 ≤ 1', async () => {
+    const h = harness({ cacheMaxChars: 20_000 })
+    const run = createWorkerState()
+    const doc = { id: 'empty', revision: 1 }
+    const lease = h.client.openDocument(doc, { text: '\n'.repeat(500) }, 'compute')
+    let cursor = 0
     const requests = Array.from({ length: 40 }, (_, index) => ({
-      kind: 'diffLines' as const,
-      oldValue: '\n'.repeat(100_000 + index),
-      newValue: ''
+      kind: 'codeView' as const,
+      source: { doc },
+      start: index,
+      end: index + 400
     }))
     for (const request of requests) {
       track(h.client.request(request))
-      const response = await handleMessage(h.last().posted.at(-1)!)
-      h.last().onmessage?.({ data: response })
+      while (cursor < h.last().posted.length) {
+        const response = await run(h.last().posted[cursor++] as never)
+        if (response) h.last().onmessage?.({ data: response })
+      }
       await flush()
     }
     const kept = requests.filter((request) => h.client.peek(request) !== undefined)
     expect(kept.length).toBeLessThanOrEqual(1)
-    const keptCost = kept.reduce(
-      (sum, request) => sum + cost(request, 36 * request.oldValue.length),
-      0
-    )
-    expect(keptCost).toBeLessThanOrEqual(4_000_000)
+    const keptCost = kept.reduce((sum, request) => sum + cost(request, 36 * 400), 0)
+    expect(keptCost).toBeLessThanOrEqual(20_000)
+    lease.release()
   })
 
   it('k6 서로 다른 작은 요청 1,001건 → 항목 1,000 · 가장 오래된 것부터 버린다', () => {
@@ -503,22 +504,330 @@ describe('캐시 비용 (0325)', () => {
 
   it('caches by the size the worker computed, without measuring on the UI thread', async () => {
     const measure = vi.spyOn(protocol, 'resultSize')
-    const request = { kind: 'diffLines' as const, oldValue: '\n'.repeat(1_000), newValue: '' }
-    const expected = cost(request, 36_000)
+    const doc = { id: 'lines', revision: 1 }
+    const request = { kind: 'codeView' as const, source: { doc }, start: 0, end: 400 }
+    const expected = cost(request, 14_400)
     for (const [cap, kept] of [
       [expected, true],
       [expected - 1, false]
     ] as const) {
-      measure.mockClear()
       const h = harness({ cacheMaxChars: cap })
+      const run = createWorkerState()
+      const lease = h.client.openDocument(doc, { text: '\n'.repeat(399) }, 'compute')
+      measure.mockClear()
       track(h.client.request(request))
-      const response = await handleMessage(h.last().posted.at(-1)!)
-      expect(response).toMatchObject({ ok: true, size: 36_000 })
+      let response: Awaited<ReturnType<typeof run>>
+      for (const message of h.last().posted) {
+        response = await run(message as never)
+      }
+      expect(response).toMatchObject({ ok: true, size: 14_400 })
       h.last().onmessage?.({ data: response })
       await flush()
       // 크기는 워커 처리기에서 한 번만 센다 — 클라이언트는 결과를 순회하지 않는다.
       expect(measure).toHaveBeenCalledTimes(1)
       expect(h.client.peek(request) !== undefined).toBe(kept)
+      lease.release()
     }
+  })
+})
+
+it('AC14 historyBody round trip uses the worker result and rejects a cancelled generation', async () => {
+  const { client, last } = harness()
+  const bytes = Buffer.from(JSON.stringify([{ type: 'text', text: '본문' }]))
+  const input = {
+    kind: 'historyBody' as const,
+    sequence: 1,
+    packet: { offset: 0, base64: bytes.toString('base64') },
+    bytes: bytes.length
+  }
+  const first = client.request(input, { cacheable: false })
+  const ran = await handleMessage(last().posted[0])
+  if (ran.ok !== true) throw Error('history worker failed')
+  last().onmessage?.({ data: ran })
+  await expect(first.promise).resolves.toEqual({
+    parts: [{ type: 'text', text: '본문' }],
+    nextOffset: bytes.length
+  })
+  const second = client.request({ ...input, sequence: 2 }, { cacheable: false })
+  second.cancel()
+  last().onmessage?.({ data: { ...ran, id: last().posted[1].id } })
+  await expect(second.promise).rejects.toThrow('cancelled')
+})
+
+it('AC8 worker result for an oversized markdown block carries a size and formatted tree', async () => {
+  const { markdownBlock } = await import('./worker/markdown')
+  const { client, last } = harness()
+  const text = '한'.repeat(50001) + ' **끝**'
+  const doc = { id: 'oversize', revision: 1 }
+  const lease = client.openDocument(doc, { text }, 'markdown')
+  const request = { kind: 'markdown' as const, doc, start: 0, end: text.length }
+  const job = client.request(request)
+  const parsed = markdownBlock({ text }, request)
+  expect(resultSize(parsed)).toBeGreaterThan(text.length)
+  last().reply(parsed)
+  await expect(job.promise).resolves.toMatchObject({
+    hast: { children: [{ tagName: 'p', children: [{ type: 'text' }, { tagName: 'strong' }] }] }
+  })
+  lease.release()
+})
+
+describe('AC20 lane lifecycle', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  function crash(h: Harness, count = 1): void {
+    for (let i = 0; i < count; i++) {
+      track(h.client.request(hl('crashes'), { cacheable: false }))
+      h.last().onerror!({ message: 'startup' })
+    }
+  }
+  function succeed(h: Harness): void {
+    track(h.client.request(hl('succeeds'), { cacheable: false }))
+    h.last().reply(html('ok'))
+  }
+  function calculationError(h: Harness, reason: string): void {
+    track(h.client.request(hl('bad input')))
+    const id = h.last().posted.at(-1)!.id
+    h.last().onmessage!({ data: { id, ok: false, error: reason } })
+  }
+
+  it.each([1, 2])('AC20 recreates below the limit (%i)', (count) => {
+    const h = harness()
+    crash(h, count)
+    expect(h.client.workerEpoch('compute')).toBe(count)
+    expect(h.client.workerEpoch('image')).toBe(0)
+    succeed(h)
+    expect(h.workers.length).toBe(count + 1)
+    expect(h.client.recoveryEpoch('compute')).toBe(1)
+  })
+
+  it('AC20 waits 2s after the limit', async () => {
+    const h = harness()
+    crash(h, 3)
+    vi.advanceTimersByTime(1_999)
+    const denied = await h.client.request(hl('blocked')).promise.catch((error: unknown) => error)
+    expect(isComputeWorkerFailure(denied)).toBe(true)
+    expect(h.workers).toHaveLength(3)
+    vi.advanceTimersByTime(1)
+    expect(h.workers).toHaveLength(3)
+    succeed(h)
+    expect(h.workers).toHaveLength(4)
+    expect(h.client.recoveryEpoch('compute')).toBe(1)
+  })
+
+  it('AC20 grows the wait to 10s and caps at 60s', async () => {
+    const h = harness()
+    for (const delay of [2_000, 10_000, 60_000, 60_000]) {
+      crash(h, 3)
+      const workers = h.workers.length
+      vi.advanceTimersByTime(delay - 1)
+      const denied = track(h.client.request(hl('blocked')))
+      expect(h.workers).toHaveLength(workers)
+      await flush()
+      expect(isComputeWorkerFailure(denied.state.error)).toBe(true)
+      vi.advanceTimersByTime(1)
+      succeed(h)
+      expect(h.workers).toHaveLength(workers + 1)
+    }
+    expect(h.client.recoveryEpoch('compute')).toBe(4)
+  })
+
+  it('AC20 announces recovery once and ignores stale worker replies', () => {
+    const h = harness()
+    const notify = vi.fn()
+    const other = vi.fn()
+    h.client.subscribeRecovery('compute', notify)
+    h.client.subscribeRecovery('image', other)
+    succeed(h)
+    const old = h.last().onerror!
+    expect(notify).not.toHaveBeenCalled()
+    crash(h)
+    succeed(h)
+    expect(notify).toHaveBeenCalledTimes(1)
+    expect(other).not.toHaveBeenCalled()
+    old('stale event')
+    succeed(h)
+    expect(h.client.recoveryEpoch('compute')).toBe(1)
+    expect(h.client.workerEpoch('compute')).toBe(1)
+    expect(notify).toHaveBeenCalledTimes(1)
+  })
+
+  it('AC20 recovers after the cool-down and announces recovery to remaining consumers', () => {
+    const h = harness()
+    crash(h, 3)
+    const left = vi.fn()
+    const keep = vi.fn()
+    h.client.subscribeRecovery('compute', left)()
+    vi.advanceTimersByTime(2_000)
+    expect(h.workers).toHaveLength(3)
+    h.client.subscribeRecovery('compute', keep)
+    vi.advanceTimersByTime(0)
+    expect(h.workers).toHaveLength(4)
+    const check = h.last().posted.at(-1)!
+    expect(check).toMatchObject({ type: 'health' })
+    expect(keep).not.toHaveBeenCalled()
+    h.last().onmessage!({ data: { ok: 'ready', id: check.id + 1 } })
+    expect(keep).not.toHaveBeenCalled()
+    h.last().onmessage!({ data: { ok: 'ready', id: check.id } })
+    h.last().onmessage!({ data: { ok: 'ready', id: check.id } })
+    expect(keep).toHaveBeenCalledTimes(1)
+    expect(left).not.toHaveBeenCalled()
+    expect(h.client.recoveryEpoch('compute')).toBe(1)
+  })
+
+  it('AC20 reschedules the recovery check when the timer wakes before the cool-down ends', () => {
+    let lag = 0
+    const workers: FakeWorker[] = []
+    const client = createComputeClient({
+      createWorker: () => {
+        const worker = new FakeWorker()
+        workers.push(worker)
+        return worker
+      },
+      // 레인 시계가 타이머보다 0.5ms 늦다 — Chromium의 `performance.now()` 거칠기와 같은 꼴.
+      now: () => Date.now() - lag
+    })
+    for (let i = 0; i < 3; i++) {
+      track(client.request(hl('crash ' + i), { cacheable: false }))
+      workers.at(-1)!.onerror!({ message: 'startup' })
+    }
+    const notify = vi.fn()
+    client.subscribeRecovery('compute', notify)
+    lag = 0.5
+    vi.advanceTimersByTime(2_000)
+    expect(workers).toHaveLength(3)
+    vi.advanceTimersByTime(1)
+    expect(workers).toHaveLength(4)
+    const check = workers.at(-1)!.posted.at(-1)!
+    expect(check).toMatchObject({ type: 'health' })
+    workers.at(-1)!.onmessage!({ data: { ok: 'ready', id: check.id } })
+    expect(notify).toHaveBeenCalledTimes(1)
+  })
+
+  // EP-23 레인 — 계산 오류는 실패 수에 들지 않으므로 두 번 실패한 레인도 열려 있다.
+  it('AC20 keeps the lane open after a calculation error that follows two crashes', async () => {
+    const h = harness()
+    crash(h, 2)
+    calculationError(h, 'bad input')
+    const next = track(h.client.request(hl('after the error'), { cacheable: false }))
+    expect(h.workers).toHaveLength(3)
+    h.last().reply(html('ok'))
+    await flush()
+    expect(next.state.value).toEqual(html('ok'))
+  })
+
+  // EP-23 레인 — 확인 요청이 실행 중 작업 때문에 미뤄졌으면 그 작업이 끝날 때 다시 예약한다.
+  it('AC20 checks the lane again after a running job ends with a calculation error', () => {
+    const h = harness()
+    crash(h, 1)
+    const notify = vi.fn()
+    h.client.subscribeRecovery('compute', notify)
+    const running = track(h.client.request(hl('running'), { cacheable: false }))
+    vi.advanceTimersByTime(0)
+    expect(h.last().posted.some((message) => 'type' in message && message.type === 'health')).toBe(
+      false
+    )
+    const id = h.last().posted.at(-1)!.id
+    h.last().onmessage!({ data: { id, ok: false, error: 'bad input' } })
+    vi.advanceTimersByTime(0)
+    const check = h.last().posted.at(-1)!
+    expect(check).toMatchObject({ type: 'health' })
+    h.last().onmessage!({ data: { ok: 'ready', id: check.id } })
+    expect(notify).toHaveBeenCalledTimes(1)
+    running.cancel()
+  })
+
+  it('AC20 logs request errors without failing the lane', async () => {
+    const log = vi.spyOn(rendererLog, 'warn')
+    const h = harness()
+    crash(h, 2)
+    calculationError(h, 'bad input')
+    expect(log.mock.calls.filter(([event]) => event === 'compute.request.failed')).toEqual([
+      [
+        'compute.request.failed',
+        'compute',
+        { lane: 'compute', kind: 'highlight', reason: 'bad input' }
+      ]
+    ])
+    expect(h.workers).toHaveLength(3)
+    expect(h.client.recoveryEpoch('compute')).toBe(0)
+    crash(h)
+    await expect(h.client.request(hl('blocked')).promise).rejects.toThrow()
+    expect(h.workers).toHaveLength(3)
+  })
+
+  it('AC20 throttles repeated reasons', () => {
+    const log = vi.spyOn(rendererLog, 'warn')
+    const h = harness()
+    calculationError(h, 'bad')
+    vi.advanceTimersByTime(59_999)
+    calculationError(h, 'bad')
+    expect(log).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(1)
+    calculationError(h, 'bad')
+    expect(log).toHaveBeenCalledTimes(2)
+    calculationError(h, 'different')
+    expect(log).toHaveBeenCalledTimes(3)
+  })
+
+  it('AC20 logs the same reason again for another request kind', () => {
+    const warn = vi.spyOn(rendererLog, 'warn')
+    const error = vi.spyOn(rendererLog, 'error')
+    const h = harness()
+    calculationError(h, 'bad')
+    track(h.client.request({ kind: 'diffStat', sequence: 1, sources: [] }))
+    h.last().onmessage!({ data: { id: h.last().posted.at(-1)!.id, ok: false, error: 'bad' } })
+    expect(warn.mock.calls.map((call) => (call[2] as { kind: string }).kind)).toEqual([
+      'highlight',
+      'diffStat'
+    ])
+    // 0331 D-038 — 같은 종류·사유라도 사건이 다르면 기록한다.
+    track(h.client.request(hl('crashes'), { cacheable: false }))
+    h.last().onerror!({ message: 'boom' })
+    calculationError(h, 'boom')
+    expect(error).toHaveBeenCalledTimes(1)
+    expect(error.mock.calls[0]?.[0]).toBe('compute.worker.failed')
+    expect(warn).toHaveBeenCalledTimes(3)
+    expect(warn.mock.calls[2]?.[0]).toBe('compute.request.failed')
+    expect(warn.mock.calls[2]?.[2]).toMatchObject({ kind: 'highlight', reason: 'boom' })
+  })
+
+  it('AC20 reports a slow job once without dropping it', async () => {
+    const log = vi.spyOn(rendererLog, 'warn')
+    const h = harness()
+    const job = h.client.request(hl('slow'))
+    vi.advanceTimersByTime(9_999)
+    expect(log).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(log).toHaveBeenCalledWith('compute.request.slow', 'compute', {
+      lane: 'compute',
+      kind: 'highlight',
+      reason: 'no-response',
+      elapsedMs: 10_000
+    })
+    vi.advanceTimersByTime(60_000)
+    expect(log).toHaveBeenCalledTimes(1)
+    h.last().reply(html('late'))
+    await expect(job.promise).resolves.toEqual(html('late'))
+    succeed(h)
+    vi.advanceTimersByTime(60_000)
+    expect(log).toHaveBeenCalledTimes(1)
+  })
+
+  it('marks a running historyBody on a lost worker separately from a worker that fails to start', async () => {
+    const req = {
+      kind: 'historyBody',
+      sequence: 1,
+      bytes: 2,
+      packet: { offset: 0, base64: 'YQ==' }
+    } as const
+    const h = harness()
+    const first = h.client.request(req)
+    h.last().onerror!('lost')
+    await expect(first.promise).rejects.toThrow('worker-replaced')
+    expect(h.client.workerEpoch('compute')).toBe(1)
+    const cold = harness({ failCreate: () => true })
+    await expect(cold.client.request(req).promise).rejects.toThrow('compute worker failed')
+    expect(cold.client.workerEpoch('compute')).toBe(0)
   })
 })

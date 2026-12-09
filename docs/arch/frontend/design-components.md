@@ -29,13 +29,13 @@ app 또는 pages 조립은 하향 의존만 허용한다. 페이지는 feature U
 | [app/ErrorToastLayer.tsx](../../../app/src/renderer/src/app/ErrorToastLayer.tsx) — `ErrorToastLayer` | 전역 오류 host 조립. 토스트 외형은 ErrorToastHost에 맡긴다. |
 | [app/FullFrameShell.tsx](../../../app/src/renderer/src/app/FullFrameShell.tsx) — `FullFrameShell` | 전체 프레임·titlebar·본문 슬롯을 보존하고 페이지별 배경을 강제하지 않는다. |
 | [app/GateFrame.tsx](../../../app/src/renderer/src/app/GateFrame.tsx) — `GateFrame` | 로그인·window control·개발 패널 배치. 창 드래그와 입력 클릭 영역을 분리한다. |
-| [app/Header.tsx](../../../app/src/renderer/src/app/Header.tsx) — `Header` | 작은 툴바·버전/업데이트 동작. 메뉴는 Popover·MenuItem을 재사용한다. |
+| [app/Header.tsx](../../../app/src/renderer/src/app/Header.tsx) — `Header` | 작은 툴바·버전 동작. 메뉴는 Popover·MenuItem을 재사용하고 업데이트 진입점은 `UpdateHeaderEntry`가 갖는다. |
 | [app/OverlayLayer.tsx](../../../app/src/renderer/src/app/OverlayLayer.tsx) — `OverlayLayer` | 전역 overlay·modal 슬롯의 배경·상태 책임. backdrop을 중첩하지 않는다. |
-| [app/RootGate.tsx](../../../app/src/renderer/src/app/RootGate.tsx) — `RootGate` | 부팅·인증·앱 진입 분기. 각 상태의 셸을 재사용한다. |
+| [app/RootGate.tsx](../../../app/src/renderer/src/app/RootGate.tsx) — `RootGate` | 업데이트 부팅 게이트·부팅·인증·앱 진입 분기. 각 상태의 셸을 재사용한다. |
 | [app/Sidebar.tsx](../../../app/src/renderer/src/app/Sidebar.tsx) — `SIDEBAR_MIN_WIDTH`, `SIDEBAR_MAX_WIDTH`, `Sidebar` | sidebar 표면·접힘·리사이즈·nav 선택 위계를 유지한다. |
 | [app/SidebarUserButton.tsx](../../../app/src/renderer/src/app/SidebarUserButton.tsx) — `SidebarUserButton` | 프로필·보조 라벨·사용자 메뉴의 밀도를 sidebar에 맞춘다. |
 | [app/WinControls.tsx](../../../app/src/renderer/src/app/WinControls.tsx) — `WinControls` | 플랫폼별 창 제어·no-drag 클릭 영역·닫기 hover를 보존한다. |
-| [app/boot/BootScreen.tsx](../../../app/src/renderer/src/app/boot/BootScreen.tsx) — `BootScreen` | 부팅 단계·브랜드·실패 안내를 구별하고 의미 없는 무한 진행을 추가하지 않는다. |
+| [app/boot/BootScreen.tsx](../../../app/src/renderer/src/app/boot/BootScreen.tsx) — `BootScreen` | 부팅 단계·브랜드·실패 안내를 구별하고 의미 없는 무한 진행을 추가하지 않는다. 시작 자동 업데이트(`updating`)는 스피너 아래에 보이는 진행 문구(대화상자 상태 문구 재사용)를 둔다. |
 | [app/hooks/useArtifactCatalogViewer.tsx](../../../app/src/renderer/src/app/hooks/useArtifactCatalogViewer.tsx) | 카탈로그 뷰어 조립 슬롯. 공통 ArtifactViewer의 chrome을 재사용한다. |
 | [app/hooks/useSidebarSlots.tsx](../../../app/src/renderer/src/app/hooks/useSidebarSlots.tsx) | sidebar feature 슬롯 연결. 시각 변형은 각 슬롯의 소유 feature에서 한다. |
 | [app/router.tsx](../../../app/src/renderer/src/app/router.tsx) — `AppRouter` | 페이지 진입·레이아웃 조립. 도메인별 UI를 라우터에 구현하지 않는다. |
@@ -62,6 +62,8 @@ Orcinus orca 공통 토큰이 기본이다. stage·개발 전용 표면은 아�
 | [shared/ui/Button.tsx](../../../app/src/renderer/src/shared/ui/Button.tsx) — `Button` | variant·size·busy·pressed·dropdown props 사용. primary=중립 반전, danger=rust; 배경 span·isolate 유지. |
 | [shared/ui/CascadeMenu.tsx](../../../app/src/renderer/src/shared/ui/CascadeMenu.tsx) — `CascadeMenu`, `CascadeBody` | MenuItem 표면·계단식 submenu·키보드·초점·viewport 배치를 재사용한다. heading은 MenuTitle로 렌더하며 키보드 탐색에서 건너뛴다. disabled submenu는 회색이며 확장하지 않는다. 선택적 status 공은 제목 왼쪽의 수동 상태 표시다. 오른쪽 secondary는 주 액션과 독립된 클릭/Enter/Space 스위치이며 처리 중에는 원형 손잡이 내부 spinner와 해당 제어의 중복 입력 방지를 적용한다. 다른 항목은 계속 사용한다. |
 | [shared/ui/CatalogListRow.tsx](../../../app/src/renderer/src/shared/ui/CatalogListRow.tsx) — `CatalogListRow` | 아이콘→제목·메타→행 동작 위계. 선택/hover를 구별하고 제목과 동작 버튼을 중첩하지 않는다. |
+| [shared/ui/virtual/VirtualCatalogList.tsx](../../../app/src/renderer/src/shared/ui/virtual/VirtualCatalogList.tsx) — `VirtualCatalogList` | 큰 프로젝트·산출물·예약 목록의 가시 행을 표시한다. 스크롤 위치와 가시 행의 측정값은 항목 ID를 기준으로 연결한다. |
+| [features/sessions/components/SidebarRows.tsx](../../../app/src/renderer/src/features/sessions/components/SidebarRows.tsx) — `SidebarRows` | 큰 사이드바 목록은 사이드바의 공용 스크롤 위치를 기준으로 가시 행을 그린다. 행 ID로 위치를 연결하고 같은 목록의 선택을 관리한다. |
 | [shared/ui/CatalogSearch.tsx](../../../app/src/renderer/src/shared/ui/CatalogSearch.tsx) — `CatalogSearch` | 검색 열기·입력·닫기·초점 복귀를 공통 형태로 유지한다. |
 | [shared/ui/CatalogTabs.tsx](../../../app/src/renderer/src/shared/ui/CatalogTabs.tsx) — `CatalogTabs` | 선택 탭 표면·방향키·Home/End·ARIA 연결을 유지한다. |
 | [shared/ui/ConfirmDialogHost.tsx](../../../app/src/renderer/src/shared/ui/ConfirmDialogHost.tsx) — `ConfirmDialogHost` | 전역 확인 요청을 Modal·ModalActions로 표시한다. feature별 확인창 복제를 피한다. 취소 버튼·Esc·배경 클릭과 다른 요청에 의한 교체는 요청의 선택 `onCancel`로 알린다. |
@@ -75,6 +77,11 @@ Orcinus orca 공통 토큰이 기본이다. stage·개발 전용 표면은 아�
 | [shared/ui/Meter.tsx](../../../app/src/renderer/src/shared/ui/Meter.tsx) — `Meter` | ratio·tone API와 공통 의미색을 사용한다. 수치와 함께 표시한다. |
 | [shared/ui/Modal.tsx](../../../app/src/renderer/src/shared/ui/Modal.tsx) — `MODAL_BACKDROP_CLASS`, `Modal`, `MODAL_LABEL`, `MODAL_INPUT`, `MODAL_SECTION_LABEL`, `MODAL_CARD`, `ModalActions` | Modal·ModalActions·MODAL_LABEL·MODAL_INPUT 재사용. 섹션으로 나뉜 폼은 MODAL_SECTION_LABEL·MODAL_CARD, 한 줄 선택은 MenuChip. busy 닫기 정책·크롬리스 ariaLabel 확인. |
 | [shared/ui/DetailSidePane.tsx](../../../app/src/renderer/src/shared/ui/DetailSidePane.tsx) — `DetailSidePane` | 카탈로그 화면의 우측 상세 패널 셸 — 크기 조절·펼치기·닫기·Esc, 열리면 닫기 버튼에 초점. 가장 가까운 `data-side-pane-host`가 펼침을 받는다. 플러그인 카탈로그(`ExtensionDetailPane`)와 예약 작업이 함께 쓴다. |
+| [features/skills/components/customize/PluginDetailHeader.tsx](../../../app/src/renderer/src/features/skills/components/customize/PluginDetailHeader.tsx) — `PluginDetailHeader` | 플러그인 라우팅 상세 패널 상단 템플릿 — 2행 3열: 1열 아이콘·3열 조작([토글][케밥])은 두 행을 합친 칸의 세로 가운데, 2열은 1행 제목 · 2행 보조 줄(설명·메타·연결 상태). 연결 상태 점은 보조 줄에만 두고 토글과 같은 상태를 말한다(`toggleConnection` — 꺼짐 회색). 카드에는 점이 없다. Orcinus orca 관리 MCP(사용자 MCP·내장 서비스)는 하네스가 여럿이어도 토글 1개(`ManagedChoice`). 네이티브 상세의 설정 위치는 케밥 ‘폴더에서 보기’(`NativeResourceDetail`). transcript는 쓰지 않는다. (0332) |
+| [shared/ui/SidePaneHost.tsx](../../../app/src/renderer/src/shared/ui/SidePaneHost.tsx) — `SidePaneHost` | 라우팅 페이지(플러그인·산출물·예약 작업) 우측 패널의 공통 호스트. 페이지는 본문·`pane`(없으면 `null`)·`paneWidth`(붙기 전 폭)만 넘기고 열기·닫기·내용 교체 전환은 여기서 받는다. `data-side-pane-host`는 이 컴포넌트와 세션 `ChatTile`만 쓴다(`sidePaneHost.guard.test.ts` · `sidePaneHost.paneWidth.guard.test.ts`). (0332) |
+| [shared/ui/SidePaneSlot.tsx](../../../app/src/renderer/src/shared/ui/SidePaneSlot.tsx) — `SidePaneSlot` | 폭 0↔W 열림 전환(`useSidePaneOpenTransition` — 세션 `RightPanelFrame`과 같은 훅). 닫힘→열기 움직임 동안 `paneWidth`(호스트 범위 자름)와 `PaneLoading`을 두고 열림 뒤 내용을 붙인다(실측 폭). 닫는 동안 내용 마운트(`inert`) 후 해제, 열린 채 새 항목 등장 전환. (0332) |
+| [shared/ui/PaneLoading.tsx](../../../app/src/renderer/src/shared/ui/PaneLoading.tsx) — `PaneLoading` | 닫힘에서 열릴 때 내용이 붙기 전까지 패널 내용 영역 정중앙에 앱 공통 `ArcSpinner` 하나를 표시한다(`role="status"` · `common.loading`). 세션 프레임과 라우팅 슬롯이 함께 쓴다. (0332) |
+| [shared/ui/Collapsible.tsx](../../../app/src/renderer/src/shared/ui/Collapsible.tsx) — `Collapsible` | 접고 펴는 본문의 높이·투명도 200ms 전환과 닫힌 뒤 본문 해제. transcript 도구 카드·그룹(Claude Code 그룹·Work 활동/도구 행·OpenCode 도구 카드/탐색 그룹)이 쓴다. (0332) |
 | [shared/ui/MenuChip.tsx](../../../app/src/renderer/src/shared/ui/MenuChip.tsx) — `MenuChip`, `MENU_CHIP_GROUP` | 현재 값 + 펼침 화살표를 내용 너비로 보이고 누르면 Popover 메뉴를 연다. `MENU_CHIP_GROUP` 안에서는 테두리 하나를 나눠 쓴다. Esc는 메뉴만 닫아 모달 안에서도 쓴다. |
 | [shared/ui/OoLogo.tsx](../../../app/src/renderer/src/shared/ui/OoLogo.tsx) — `OoLogo` | 승인된 Orcinus orca artwork의 비율·색 경계를 보존한다. 새 whale 그림으로 교체하지 않는다. |
 | [shared/ui/PanelControls.tsx](../../../app/src/renderer/src/shared/ui/PanelControls.tsx) — `PanelExpandButton`, `PanelCloseButton` | PanelExpandButton·PanelCloseButton의 아이콘·공통 번역·상태·대상 접근성 이름을 재사용한다. |
@@ -120,13 +127,13 @@ Orcinus orca 공통 토큰이 기본이다. stage·개발 전용 표면은 아�
 | [features/chat/components/UsagePanel.tsx](../../../app/src/renderer/src/features/chat/components/UsagePanel.tsx) — `UsagePanel` | 기간·비용·컨텍스트·설정 진입을 같은 공통 meter·숫자 표기로 표시한다. |
 | [features/chat/components/composer/GitRow.tsx](../../../app/src/renderer/src/features/chat/components/composer/GitRow.tsx) — `GitRowView`, `GitRow` | composer 상단 Git 문맥. branch·변경량·worktree 조작을 같은 작은 행에 정렬한다. |
 | [features/chat/components/composer/ModelMenu.tsx](../../../app/src/renderer/src/features/chat/components/composer/ModelMenu.tsx) — `ModelMenu` | 모델·provider 선택은 하네스 정책과 MenuItem 위계를 따르고 긴 이름을 처리한다. Claude/OpenCode 그룹 제목 왼쪽에 명시 브랜드 색의 HarnessLogo를 표시한다. 플러그인 런타임 행을 포함해 Claude → OpenCode → 그 밖 순서(`app/src/shared/harness.ts`의 `orderAgentEnvironments`)이며 같은 하네스 안 입력 순서를 유지한다. |
-| [features/chat/components/markdown/StreamingMarkdown.tsx](../../../app/src/renderer/src/features/chat/components/markdown/StreamingMarkdown.tsx) — `StreamingMarkdown` | 완료 Markdown과 같은 폭·활자·코드 스타일. 토큰 도착 때 전체 본문을 불필요하게 재배치하지 않는다. |
-| [features/chat/components/rightpanel/RightPanel.tsx](../../../app/src/renderer/src/features/chat/components/rightpanel/RightPanel.tsx) — `RightPanel` | 하네스별 패널 진입 조립. 상세·확대·숨김 상태에서 수명과 초점을 유지하며 주입된 프로젝트 이름을 타일 헤더로 전달한다. |
+| [features/chat/components/markdown/StreamingMarkdown.tsx](../../../app/src/renderer/src/features/chat/components/markdown/StreamingMarkdown.tsx) — `StreamingMarkdown` | 완료 Markdown과 같은 폭·활자·코드 스타일. 긴 미확정 문단은 워커 결과가 올 때까지 원문을 표시하고, 결과가 현재 문단의 접두와 일치하면 뒤에 새로 받은 원문을 이어 표시한다. 열린 코드 펜스는 전용 뷰가 그린다. |
 | [features/chat/components/transcript/AssistantMessage.tsx](../../../app/src/renderer/src/features/chat/components/transcript/AssistantMessage.tsx) — `AssistantMessage`, `AssistantSegment` | 응답의 본문·메타·액션과 하네스별 renderer 선택을 유지한다. |
 | [features/chat/components/transcript/HarnessScrollController.tsx](../../../app/src/renderer/src/features/chat/components/transcript/HarnessScrollController.tsx) — `HarnessScrollController` | 하네스의 스크롤 controller만 선택한다. 공통 선택·읽기 정책을 임의로 강제하지 않는다. |
 | [features/chat/components/transcript/LineageBanner.tsx](../../../app/src/renderer/src/features/chat/components/transcript/LineageBanner.tsx) — `LineageBanner` | 세션 계보·이동 동작을 낮은 강조 행으로 표시하고 원문과 구별한다. |
 | [features/chat/components/transcript/PendingAssistantStatus.tsx](../../../app/src/renderer/src/features/chat/components/transcript/PendingAssistantStatus.tsx) — `PendingAssistantStatus` | 응답 대기 상태의 하네스 표시를 선택한다. 별도 spinner·문구를 중복 표시하지 않는다. |
-| [features/chat/components/transcript/TranscriptView.tsx](../../../app/src/renderer/src/features/chat/components/transcript/TranscriptView.tsx) — `TranscriptView` | 하네스 viewport·본문 배율·가상화 경계 유지. 읽는 위치와 선택 영역을 보존한다. |
+| [features/chat/components/transcript/TranscriptView.tsx](../../../app/src/renderer/src/features/chat/components/transcript/TranscriptView.tsx) — `TranscriptView` | 하네스 viewport·본문 배율·가상화 경계 유지. 읽는 위치를 보존한다(선택은 브라우저 기본 — 복원하지 않는다). |
+| [features/chat/components/transcript/TranscriptViewport.tsx](../../../app/src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx) — `TranscriptViewport` | 세 화면의 가상화된 행을 측정하고 배치한다. 이력 머리의 조회·당김 상태와 앞삽입 직후 읽던 글줄의 복원을 맡는다. 스크롤 제어기가 적용할 위치는 같은 모듈의 쓰기 함수로 전달한다. 선택·복사는 브라우저 기본이고 선택 중 새 행이 마운트되면 선택을 취소한다. |
 
 ## 공유 composer
 
@@ -180,6 +187,7 @@ Orcinus orca 본문·버블·의미 상태 토큰을 사용한다. 메시지별 
 | [features/chat/harnesses/common/transcript/UserBubbleText.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/transcript/UserBubbleText.tsx) — `UserBubbleText` | 긴 메시지 접기·더 보기·키별 펼침 상태를 보존하고 전체 원문 복사를 유지한다. |
 | [features/chat/harnesses/common/transcript/UserDiffRequirements.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/transcript/UserDiffRequirements.tsx) — `UserDiffRequirements` | 사용자 diff 요구를 일반 메시지와 구별하고 파일·행·내용의 대응을 유지한다. |
 | [features/chat/harnesses/common/transcript/UserMessage.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/transcript/UserMessage.tsx) — `UserMessage` | 사용자 버블·첨부·메타·액션과 공통 bubble-user 표면을 유지한다. |
+| [features/chat/harnesses/common/transcript/BoundarySegment.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/transcript/BoundarySegment.tsx) — `BoundarySegment`, `isBoundarySegment` | 압축·분기·서브에이전트 통지 경계 행을 두 하네스에서 같은 마크업과 밀도로 표시한다. |
 | [features/chat/harnesses/common/transcript/UserTurn.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/transcript/UserTurn.tsx) — `UserTurn` | 사용자 turn의 메시지·요구·첨부 배치. assistant 출력과 같은 카드로 합치지 않는다. |
 | [features/chat/harnesses/common/transcript/diffSyntaxText.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/transcript/diffSyntaxText.tsx) | diff 구문 강조의 언어·토큰 스타일을 공통 syntax와 맞추고 의미색을 가리지 않는다. |
 
@@ -199,11 +207,9 @@ Orcinus orca 본문·버블·의미 상태 토큰을 사용한다. 메시지별 
 | [features/chat/harnesses/common/rightpanel/DiffTileContent.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/rightpanel/DiffTileContent.tsx) — `DiffTileContent` | diff 타일 조립. 목록·상세의 제목·상태·읽기 폭을 유지한다. |
 | [features/chat/harnesses/common/rightpanel/FileDiffSection.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/rightpanel/FileDiffSection.tsx) — `CONTEXT_EXPAND_STEP`, `FileDiffSection` | 파일 header·행 번호·추가/삭제 tint·코드 강조를 DiffTable과 일치시킨다. |
 | [features/chat/harnesses/common/rightpanel/GitContextBar.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/rightpanel/GitContextBar.tsx) — `GitContextBar` | 브랜치·변경량·보기 전환·확대 상태를 같은 header 밀도로 배치한다. |
-| [features/chat/harnesses/common/rightpanel/PanelResizeSeparators.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/rightpanel/PanelResizeSeparators.tsx) — `ColumnResizeSeparator`, `RowSeparator` | 열/행 구분자의 drag 영역·cursor·접힘 상태와 실제 DOM 좌표를 유지한다. 뷰어 pane 리사이즈는 ResizableSidePane 규칙을 따른다. |
 | [features/chat/harnesses/common/rightpanel/PlanCommentOverlay.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/rightpanel/PlanCommentOverlay.tsx) — `PlanCommentOverlay` | 계획 주석 선택 영역과 본문 위치를 정렬하고 스크롤·리사이즈에도 위치를 맞춘다. |
 | [features/chat/harnesses/common/rightpanel/PlanCommentPopover.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/rightpanel/PlanCommentPopover.tsx) — `PlanCommentPopover` | 주석 입력·취소·확정의 작은 부유 폼. anchor·초점·닫기와 오류 피드백을 유지한다. |
 | [features/chat/harnesses/common/rightpanel/PlanTileContent.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/rightpanel/PlanTileContent.tsx) — `PlanTileHeaderActions`, `PlanTileContent` | 계획 제목·Markdown·검토·주석 동작을 같은 타일 안에 배치한다. |
-| [features/chat/harnesses/common/rightpanel/RightPanelColumn.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/rightpanel/RightPanelColumn.tsx) — `RightPanelColumn` | 타일 열·크기·스크롤·진입 모션. 형제 타일 변경으로 기존 본문을 remount하지 않는다. |
 | [features/chat/harnesses/common/rightpanel/RightPanelTile.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/rightpanel/RightPanelTile.tsx) — `RightPanelTile` | 타일 제목·본문·확대/닫기 버튼의 공통 chrome을 사용한다. |
 | [features/chat/harnesses/common/rightpanel/SubAgentTaskDetail.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/rightpanel/SubAgentTaskDetail.tsx) — `SubAgentTaskDetail` | 하위 작업 상세에서 상태·진행·출력·돌아가기의 위계를 유지한다. |
 | [features/chat/harnesses/common/rightpanel/TaskContextContent.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/rightpanel/TaskContextContent.tsx) — `TaskContextContent` | 경로·소스·첨부를 라벨/값으로 구분하고 긴 경로는 읽을 수 있게 처리한다. |
@@ -213,7 +219,9 @@ Orcinus orca 본문·버블·의미 상태 토큰을 사용한다. 메시지별 
 | [features/chat/harnesses/common/rightpanel/TaskScheduleContent.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/rightpanel/TaskScheduleContent.tsx) — `TaskScheduleContent` | 실행 일정·상태·사용 가능한 동작을 본문/메타로 구별한다. |
 | [features/chat/harnesses/common/rightpanel/TaskStatusIcon.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/rightpanel/TaskStatusIcon.tsx) — `TaskStatusIcon` | 작업 상태를 아이콘·색·애니메이션으로 통일하고 주변 라벨을 함께 제공한다. |
 | [features/chat/harnesses/common/rightpanel/TaskTileSections.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/rightpanel/TaskTileSections.tsx) — `TileSection`, `SectionPlaceholder` | 작업의 진행·출력·컨텍스트 구획 header와 접힘·개수를 일치시킨다. |
-| [features/chat/harnesses/common/rightpanel/TilePanel.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/rightpanel/TilePanel.tsx) — `TilePanel` | registry 타일·행/열·상세·확대 조립. panel 폭·상태·focus 수명 계약을 유지한다. |
+| [features/chat/harnesses/common/rightpanel/PanelScreen.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/rightpanel/PanelScreen.tsx) — `PanelScreen` | 타일·상세 층의 본문과 머리를 같은 하네스 registry에서 조립한다. |
+| [features/chat/harnesses/common/rightpanel/PanelBackButton.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/rightpanel/PanelBackButton.tsx) — `PanelBackButton` | 이전 층이 있으면 뒤로 버튼을 제공한다. |
+| [features/chat/components/rightpanel/RightPanelFrame.tsx](../../../app/src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.tsx) — `RightPanelFrame` | 대화 옆의 폭과 한 화면 스택을 소유한다. 층이 바뀌면 도착 층만 조작할 수 있다. |
 | [features/chat/harnesses/common/rightpanel/WorkTaskProgress.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/rightpanel/WorkTaskProgress.tsx) — `WorkTaskProgress` | Work 진행 단계를 같은 상태 아이콘·읽기 순서로 표시한다. |
 
 ## Claude 전용 표면
@@ -236,21 +244,18 @@ Orcinus orca 공통 팔레트와 기존 Claude 활자·카드·메뉴를 따른�
 | [features/chat/harnesses/claude/composer/ToolApproval.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/composer/ToolApproval.tsx) — `ToolApprovalBody` | 도구명·입력·승인/거부·세션 정책·진행 상태를 명확히 구별한다. |
 | [features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.tsx) — `CanonicalBackgroundContent`, `BackgroundTaskCard` | 백그라운드 작업의 원본 상태·목록·출력을 공통 타일 chrome에 표시한다. |
 | [features/chat/harnesses/claude/rightpanel/LegacySubAgentTile.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/rightpanel/LegacySubAgentTile.tsx) — `LegacySubAgentHeader`, `LegacySubAgentContent`, `SubAgentTaskList` | 원본 상태가 없는 세션의 하위 에이전트 목록·상세·상태를 같은 작업 타일 밀도로 표시한다. |
-| [features/chat/harnesses/claude/rightpanel/Panel.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/rightpanel/Panel.tsx) — `ClaudeRightPanel` | 하네스별 타일 registry·헤더와 공통 TilePanel을 연결한다. |
 | [features/chat/harnesses/claude/rightpanel/SubAgentTileContent.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/rightpanel/SubAgentTileContent.tsx) — `SubAgentTileHeader`, `SubAgentTileContent` | 백그라운드 타일을 원본 상태 표시와 transcript 기반 표시 중 어느 쪽으로 그릴지 고른다. |
 | [features/chat/harnesses/claude/rightpanel/TaskTileContent.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/rightpanel/TaskTileContent.tsx) — `TaskTileHeader`, `TaskTileContent` | 작업 목록·선택·진행·출력을 공통 타일 구획에 배치한다. |
 | [features/chat/harnesses/claude/transcript/AskExchange.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/AskExchange.tsx) — `AskExchange` | 질문과 답변의 연결·순서·메타를 유지하며 일반 도구 로그와 구별한다. |
 | [features/chat/harnesses/claude/transcript/AssistantSegment.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/AssistantSegment.tsx) — `ClaudeAssistantSegment` | 텍스트·추론·도구 segment를 하네스 transcript 위계에 맞게 분리한다. |
-| [features/chat/harnesses/claude/transcript/AssistantTurn.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/AssistantTurn.tsx) — `AssistantTurn` | 응답 segment·상태·메타의 순서와 메시지별 동작 범위를 유지한다. |
 | [features/chat/harnesses/claude/transcript/ErrorCard.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/ErrorCard.tsx) — `ErrorCard` | 실패 설명·원인·재시도를 읽기 열 안에서 표시한다. |
-| [features/chat/harnesses/claude/transcript/Exchange.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/Exchange.tsx) — `Exchange` | 사용자·assistant 교환 경계·간격·가상화 key를 유지한다. |
 | [features/chat/harnesses/claude/transcript/PendingAssistant.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/PendingAssistant.tsx) — `PendingAssistant` | 대기 spinner·문구를 하네스 기본 상태 행과 일치시킨다. |
 | [features/chat/harnesses/claude/transcript/ReasoningBlock.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/ReasoningBlock.tsx) — `ReasoningBlock` | 추론 제목·상태·접힘·본문을 낮은 강조 표면으로 구별한다. |
 | [features/chat/harnesses/claude/transcript/ScrollController.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/ScrollController.tsx) — `ClaudeScrollController` | 읽기/선택 중 자동 추종 해제·최신 이동·세션별 복원을 유지한다. 색상/장식 책임을 넣지 않는다. |
 | [features/chat/harnesses/claude/transcript/Timeline.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/Timeline.tsx) — `ClaudeTranscriptView` | 하네스별 가상화·행/교환 key·읽기 열·스크롤과 선택을 보존한다. |
 | [features/chat/harnesses/claude/transcript/ToolCard.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/ToolCard.tsx) — `ToolCard` | 도구 아이콘·제목·상태·펼침·본문의 위계를 유지하고 실행과 완료를 구별한다. |
 | [features/chat/harnesses/claude/transcript/ToolGroup.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/ToolGroup.tsx) — `ClaudeToolGroup` | 같은 목적의 도구를 요약 행과 펼침으로 묶고 상태·개수를 표시한다. |
-| [features/chat/harnesses/claude/transcript/WorkActivity.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/WorkActivity.tsx) — `WorkActivity` | Work 활동 요약·진행·완료를 읽기 흐름을 방해하지 않는 행으로 표시한다. |
+| [features/chat/harnesses/claude/transcript/WorkActivity.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/WorkActivity.tsx) — `ActivityDisclosure` | Work 활동 요약·진행·완료를 읽기 흐름을 방해하지 않는 접이식 행으로 표시한다. |
 | [features/chat/harnesses/claude/transcript/WorkToolBody.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/WorkToolBody.tsx) — `WorkToolBody` | Work 출력 종류별 body를 선택하고 긴 로그/코드를 접을 수 있게 유지한다. |
 | [features/chat/harnesses/claude/transcript/WorkToolTimeline.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/WorkToolTimeline.tsx) — `WorkToolRow`, `WorkToolTimeline` | Work 도구 흐름의 시간·상태·요약·상세 연결을 유지한다. |
 | [features/chat/harnesses/claude/transcript/tool-bodies/AgentTaskBody.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/tool-bodies/AgentTaskBody.tsx) — `AgentTaskBody` | 에이전트 작업명·상태·입력/결과·상세 진입을 도구 body 위계로 표시한다. |
@@ -284,7 +289,7 @@ Orcinus orca 공통 팔레트와 기존 Claude 활자·카드·메뉴를 따른�
 | [features/chat/harnesses/opencode/composer/ToolApproval.tsx](../../../app/src/renderer/src/features/chat/harnesses/opencode/composer/ToolApproval.tsx) — `ToolApprovalBody` | 도구명·입력·승인/거부·세션 정책·진행 상태를 명확히 구별한다. |
 | [features/chat/harnesses/opencode/landing/Brand.tsx](../../../app/src/renderer/src/features/chat/harnesses/opencode/landing/Brand.tsx) — `LandingBrand` | OpenCode landing 브랜드의 wordmark·간격·하네스 스코프를 유지한다. |
 | [features/chat/harnesses/opencode/rightpanel/AgentViews.tsx](../../../app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentViews.tsx) — `AgentList`, `AgentDetail` | agent 목록·avatar·진행·상세를 OpenCode 패널 행으로 표시한다. |
-| [features/chat/harnesses/opencode/rightpanel/Panel.tsx](../../../app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/Panel.tsx) — `OpenCodeRightPanel` | 하네스별 타일 registry·헤더와 공통 TilePanel을 연결한다. |
+| [features/chat/harnesses/opencode/rightpanel/OpenCodePanelScreen.tsx](../../../app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/OpenCodePanelScreen.tsx) — `OpenCodePanelScreen` | OpenCode의 요약과 상세에 해당 층의 선택·탐색을 제공한다. |
 | [features/chat/harnesses/opencode/rightpanel/Sources.tsx](../../../app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/Sources.tsx) — `OpenCodeSources` | 소스 종류·이름·경로·진입 동작을 동일한 패널 행으로 표시한다. |
 | [features/chat/harnesses/opencode/rightpanel/chrome.tsx](../../../app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/chrome.tsx) — `PanelRow`, `AgentAvatar` | PanelRow·AgentAvatar의 oc 계열 톤·행 인셋·상태·접근성 이름을 공유한다. |
 | [features/chat/harnesses/opencode/rightpanel/tiles.tsx](../../../app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/tiles.tsx) — `OpenCodeTaskContent`, `OpenCodeAgentContent`, `OpenCodeAgentHeader`, `OpenCodeProcessContent`, `OpenCodeSourceContent` | OpenCode 타일의 헤더·본문 슬롯을 registry에 제공하고 공통 패널 수명을 보존한다. |
@@ -317,6 +322,7 @@ Provider와 registry는 시각 컴포넌트 선택/수명 책임만 갖는다. �
 
 | 소스 / 표시 단위 | 적용 규칙 |
 |---|---|
+| [features/skills/components/customize/ExtensionChoice.tsx](../../../app/src/renderer/src/features/skills/components/customize/ExtensionChoice.tsx) — `ExtensionChoice` | 플러그인·MCP 목록과 상세가 하네스별 선택, 관측 상태, 저장 실패 재시도를 공유한다. |
 | [features/artifacts/components/ArtifactCatalogRow.tsx](../../../app/src/renderer/src/features/artifacts/components/ArtifactCatalogRow.tsx) — `ArtifactCatalogRow` | CatalogListRow에 파일 종류·제목·위치·시각·상태·메뉴를 같은 슬롯으로 제공한다. |
 | [features/artifacts/components/ArtifactsView.tsx](../../../app/src/renderer/src/features/artifacts/components/ArtifactsView.tsx) — `ArtifactsView` | CatalogTabs·CatalogSearch·행·뷰어 pane. 목록/상세 폭과 빈/로딩 상태를 유지한다. |
 | [features/captures/components/CapturesView.tsx](../../../app/src/renderer/src/features/captures/components/CapturesView.tsx) — `CapturesView` | Future Scope 안내 화면. 중앙 아이콘·serif 제목·설명·참조 메타의 위계를 유지하고 미구현 목록·미리보기를 동작하는 UI처럼 제시하지 않는다. |
@@ -330,6 +336,7 @@ Provider와 registry는 시각 컴포넌트 선택/수명 책임만 갖는다. �
 |---|---|
 | [features/backend/harnesses/claude/components/AuthExpiredModal.tsx](../../../app/src/renderer/src/features/backend/harnesses/claude/components/AuthExpiredModal.tsx) — `AuthExpiredModal` | 인증 만료 안내·재로그인 다음 동작을 전역 modal 슬롯 규약에 맞춘다. |
 | [features/backend/harnesses/claude/components/InstallerDialog.tsx](../../../app/src/renderer/src/features/backend/harnesses/claude/components/InstallerDialog.tsx) — `InstallerDialog` | 설치 진행·로그·명령 복사·실패 복구를 같은 dialog 안에 배치한다. |
+| [features/backend/harnesses/claude/components/InstallLog.tsx](../../../app/src/renderer/src/features/backend/harnesses/claude/components/InstallLog.tsx) — `InstallLog` | 설치 출력은 읽는 위치 주변에 표시한다. 로그의 끝에서 읽을 때 새 출력을 따른다. |
 | [features/engine/common/components/AgentEnvironmentView.tsx](../../../app/src/renderer/src/features/engine/common/components/AgentEnvironmentView.tsx) — `AgentEnvironmentView` | 엔진/모델 목록·추가·설정 진입을 카탈로그/상세 위계로 표시한다. 카드는 Claude → OpenCode → 그 밖 순서(`app/src/shared/harness.ts`의 `orderAgentEnvironments`, 같은 하네스 안은 입력 순서)다. 추가 메뉴의 Claude/OpenCode 라벨 왼쪽에는 각 공식 컬러 마크를 정렬한다. |
 | [features/engine/common/components/EngineCard.tsx](../../../app/src/renderer/src/features/engine/common/components/EngineCard.tsx) — `EngineCard` | 제목 왼쪽에 지원 하네스의 공식 컬러 로고를 배치하며 엔진명·하네스·연결 상태·모델·동작의 위계를 유지한다. |
 | [features/engine/common/components/EngineFormModal.tsx](../../../app/src/renderer/src/features/engine/common/components/EngineFormModal.tsx) — `EngineFormModal` | 단일 화면 엔진 폼. Modal 입력·label·인증/불러오기·저장 상태를 재사용한다. |
@@ -408,6 +415,7 @@ Provider와 registry는 시각 컴포넌트 선택/수명 책임만 갖는다. �
 | [features/skills/components/customize/SkillUploadModal.tsx](../../../app/src/renderer/src/features/skills/components/customize/SkillUploadModal.tsx) — `SkillUploadModal` | 드롭 영역·선택 파일·지원 형식·업로드 오류와 drag 상태를 구별한다. |
 | [features/update/components/UpdateDebugSection.tsx](../../../app/src/renderer/src/features/update/components/UpdateDebugSection.tsx) — `UpdateDebugSection` | 업데이트 개발 제어는 debug control 외형으로 표시한다. |
 | [features/update/components/UpdateDialog.tsx](../../../app/src/renderer/src/features/update/components/UpdateDialog.tsx) — `UpdateDialog` | 버전·진행률·릴리스 정보·다운로드/재시작·오류를 같은 Modal 흐름으로 표시한다. |
+| [features/update/components/UpdateHeaderEntry.tsx](../../../app/src/renderer/src/features/update/components/UpdateHeaderEntry.tsx) — `UpdateHeaderEntry` | 헤더의 업데이트 진입점은 보이는 글자('업데이트'/'UPDATE')에 `text-selected` 파란 글자 액션 형태(hover `bg-selected-soft` · focus `ring-selected`)로 둔다. 새 버전·진행 중일 때만 보이고 누르면 UpdateDialog를 연다. |
 
 ## 하네스 진입·네이티브 상태
 

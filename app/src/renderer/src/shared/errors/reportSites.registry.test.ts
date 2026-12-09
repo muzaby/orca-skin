@@ -21,8 +21,8 @@ interface Site {
 export const sites: Site[] = [
   {
     file: 'features/chat/store/chatStore.ts',
-    ordinal: 13,
-    line: 2240,
+    ordinal: 17,
+    line: 2930,
     disposition: 'TOAST',
     id: 'T-boot-cwd',
     event: 'chat.cwd.load-failed',
@@ -297,20 +297,17 @@ export const sites: Site[] = [
     event: 'chat.native-resources.load-failed',
     title: 'loadFailed'
   },
-  { file: 'features/chat/hooks/useAttachments.ts', ordinal: 0, line: 59, disposition: 'EXCLUDE' },
+  { file: 'features/chat/hooks/useAttachments.ts', ordinal: 0, line: 100, disposition: 'EXCLUDE' },
+  { file: 'features/chat/hooks/useAttachments.ts', ordinal: 1, line: 111, disposition: 'EXCLUDE' },
   {
     file: 'features/chat/hooks/useAttachments.ts',
-    ordinal: 1,
-    line: 70,
+    ordinal: 2,
+    line: 135,
     disposition: 'TOAST',
     id: 'T14',
     event: 'chat.attachment.pick-failed',
     title: 'attachFailed'
   },
-  // 0325 EP-9 — 전송 첨부 뷰의 경로 읽기 실패·썸네일 실패는 미리보기 없이 보낸다(보고하지 않는다).
-  { file: 'features/chat/lib/attachmentViews.ts', ordinal: 0, line: 23, disposition: 'EXCLUDE' },
-  { file: 'features/chat/lib/attachmentViews.ts', ordinal: 1, line: 44, disposition: 'EXCLUDE' },
-  { file: 'features/chat/hooks/useDiffSyntax.ts', ordinal: 0, line: 36, disposition: 'EXCLUDE' },
   {
     file: 'features/chat/hooks/useDirectoryPicker.ts',
     ordinal: 0,
@@ -336,28 +333,21 @@ export const sites: Site[] = [
     event: 'chat.mention.entries-failed',
     title: 'loadFailed'
   },
-  { file: 'features/chat/lib/imageThumb.ts', ordinal: 0, line: 32, disposition: 'EXCLUDE' },
-  { file: 'features/chat/lib/planCommentDom.ts', ordinal: 0, line: 67, disposition: 'EXCLUDE' },
-  { file: 'features/chat/lib/planCommentDom.ts', ordinal: 1, line: 94, disposition: 'EXCLUDE' },
-  { file: 'features/chat/lib/taskContext.ts', ordinal: 0, line: 44, disposition: 'EXCLUDE' },
+  {
+    file: 'features/chat/hooks/useMentionAutocomplete.ts',
+    ordinal: 2,
+    line: 211,
+    disposition: 'EXCLUDE'
+  },
+  { file: 'shared/compute/imageHeader.ts', ordinal: 0, line: 172, disposition: 'EXCLUDE' },
   {
     file: 'features/chat/lib/workToolPresentation.ts',
     ordinal: 0,
-    line: 35,
+    line: 145,
     disposition: 'EXCLUDE'
   },
-  {
-    file: 'features/chat/lib/workToolPresentation.ts',
-    ordinal: 1,
-    line: 172,
-    disposition: 'EXCLUDE'
-  },
-  {
-    file: 'features/chat/lib/workToolPresentation.ts',
-    ordinal: 2,
-    line: 229,
-    disposition: 'EXCLUDE'
-  },
+  { file: 'features/chat/store/historyPanels.ts', ordinal: 0, line: 52, disposition: 'CONSUMED' },
+  { file: 'features/chat/store/historyPanels.ts', ordinal: 1, line: 88, disposition: 'CONSUMED' },
   { file: 'features/chat/store/artifactStore.ts', ordinal: 0, line: 139, disposition: 'CONSUMED' },
   { file: 'features/chat/store/artifactStore.ts', ordinal: 1, line: 183, disposition: 'CONSUMED' },
   { file: 'features/chat/store/artifactStore.ts', ordinal: 2, line: 257, disposition: 'CONSUMED' },
@@ -442,6 +432,11 @@ export const sites: Site[] = [
     line: 1652,
     disposition: 'CONSUMED'
   },
+  // The modal, body button, return-to-latest button and before edge each own a retry or failure state.
+  { file: 'features/chat/store/chatStore.ts', ordinal: 13, line: 2464, disposition: 'CONSUMED' },
+  { file: 'features/chat/store/chatStore.ts', ordinal: 14, line: 2579, disposition: 'CONSUMED' },
+  { file: 'features/chat/store/chatStore.ts', ordinal: 15, line: 2614, disposition: 'CONSUMED' },
+  { file: 'features/chat/store/chatStore.ts', ordinal: 16, line: 2726, disposition: 'CONSUMED' },
   { file: 'features/chat/store/chatStore.ts', ordinal: 11, line: 1767, disposition: 'CONSUMED' },
   {
     file: 'features/chat/store/chatStore.ts',
@@ -608,7 +603,13 @@ export const sites: Site[] = [
   {
     file: 'features/sessions/store/sessionsStore.ts',
     ordinal: 1,
-    line: 213,
+    line: 224,
+    disposition: 'EXCLUDE'
+  },
+  {
+    file: 'features/sessions/store/sessionsStore.ts',
+    ordinal: 2,
+    line: 254,
     disposition: 'EXCLUDE'
   },
   {
@@ -618,12 +619,12 @@ export const sites: Site[] = [
     disposition: 'CONSUMED'
   },
   {
-    file: 'features/settings/hooks/useUpdateCheckSetting.ts',
+    file: 'features/settings/hooks/useAutoUpdateSetting.ts',
     ordinal: 0,
-    line: 37,
+    line: 32,
     disposition: 'TOAST',
     id: 'T31',
-    event: 'settings.update-check.save-failed',
+    event: 'settings.auto-update.save-failed',
     title: 'saveFailed'
   },
   {
@@ -755,9 +756,7 @@ function silentMatches(file: string, text: string): string[] {
 }
 function expectedSilent(): string[] {
   return [
-    'features/chat/hooks/useAttachments.ts:0',
-    'features/chat/lib/attachmentViews.ts:0',
-    'features/chat/hooks/useDiffSyntax.ts:0',
+    'features/chat/hooks/useMentionAutocomplete.ts:2',
     'features/chat/lib/nativeResourceState.ts:0',
     'features/chat/lib/nativeResourceState.ts:1',
     'features/chat/harnesses/opencode/composer/composerCatalogState.ts:1',

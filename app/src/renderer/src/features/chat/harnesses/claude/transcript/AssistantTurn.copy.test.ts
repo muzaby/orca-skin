@@ -4,10 +4,10 @@ import { createElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { installFakeDom, type FakeDom } from '../../../../../shared/ui/renderHarness.testfixture'
 import { initialChatState, type Message } from '../../../reducer/chatReducer'
+import { newTranscriptChanges } from '../../../lib/transcript/changeLog'
 import * as turns from '../../../lib/turns'
-import { agentUiPolicy } from '../../../lib/agentPresentation'
 import { withTranscript } from '../../registries/transcript.testfixture'
-import { AssistantTurn } from './AssistantTurn'
+import { ClaudeTranscriptView } from './Timeline'
 
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
@@ -18,12 +18,25 @@ vi.mock('../../../../../shared/i18n', () => ({
   formatTimeFull: () => 'time',
   formatTimeShort: () => 'time'
 }))
+vi.mock('@tanstack/react-virtual', () => ({
+  useVirtualizer: (options: { count: number }) => ({
+    getVirtualItems: () =>
+      Array.from({ length: options.count }, (_, index) => ({ index, start: index * 40 })),
+    getTotalSize: () => options.count * 40,
+    measureElement: vi.fn()
+  })
+}))
 vi.mock('../../../store/chatStore', () => ({
-  useChatSession: (select: (state: typeof initialChatState) => unknown) => select(initialChatState),
+  useActiveSessionKey: () => 's',
+  useTranscriptChanges: () => newTranscriptChanges(),
+  useHasLiveText: () => false,
+  useHasLiveReasoning: () => false,
+  useChatSession: (select: (state: typeof initialChatState) => unknown) =>
+    select({ ...initialChatState, sessionId: 's' }),
   chatActions: {}
 }))
 // 본문 렌더는 이 oracle 밖이다 — 메타의 복사 버튼만 본다.
-vi.mock('../../common/transcript/AssistantMessage', () => ({ AssistantMessage: () => null }))
+vi.mock('./AssistantSegment', () => ({ ClaudeAssistantSegment: () => null }))
 
 let dom: FakeDom | undefined
 afterEach(() => {
@@ -34,11 +47,15 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-const transcriptPolicy = agentUiPolicy('code').transcript
 const turn = (parts: Message['parts'][]): turns.Turn => ({
   role: 'assistant',
   startIndex: 0,
-  messages: parts.map((p, index) => ({ role: 'assistant', createdAt: index + 1, parts: p }))
+  messages: parts.map((p, index) => ({
+    id: `m-${index + 1}`,
+    role: 'assistant',
+    createdAt: index + 1,
+    parts: p
+  }))
 })
 const copyButtons = (): ReturnType<FakeDom['queryAll']> =>
   dom!.queryAll('[aria-label="common.copyMessage"]')
@@ -46,11 +63,26 @@ const render = (value: turns.Turn): void => {
   if (!dom) vi.useFakeTimers()
   dom ??= installFakeDom({ innerWidth: 1200, innerHeight: 900 })
   dom.render(
-    withTranscript(createElement(AssistantTurn, { turn: value, pending: false, transcriptPolicy }))
+    withTranscript(
+      createElement(ClaudeTranscriptView, {
+        agentKind: 'code',
+        backend: 'claude',
+        messages: value.messages,
+        pendingSteer: [],
+        inflight: false,
+        loadingSession: false,
+        anchored: false,
+        scrollRef: { current: null },
+        contentRef: { current: null },
+        onScroll: vi.fn(),
+        textScaleClassName: '',
+        showAutomaticFeeds: false
+      })
+    )
   )
 }
 
-describe('AssistantTurn 지연 복사', () => {
+describe('ClaudeTranscriptView 지연 복사', () => {
   it('y1 텍스트 턴 — 렌더 중 0회 · 클릭 때 1회 · 문자열은 기존 계산과 같다', async () => {
     const writeText = vi.fn(async () => {})
     const copy = vi.spyOn(turns, 'turnCopyText')

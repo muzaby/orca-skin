@@ -1,0 +1,369 @@
+# 위치	분류	사유	경로 표기
+app/tsconfig.node.json:6	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/**/*
+app/tsconfig.node.json:8	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/shared/**/*
+app/tsconfig.web.json:8	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/shared/**/*
+app/electron.vite.config.ts:37	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/data-host/entry.ts
+app/electron.vite.config.ts:38	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/agent-host/entry.ts
+app/tsconfig.test.json:5	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/**/* src/shared/**/*
+app/eslint.config.mjs:115	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/**/*.ts src/shared/**/*.ts
+app/eslint.config.mjs:123	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/**/* src/shared/**/*
+app/eslint.config.mjs:126	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/*.ts
+app/eslint.config.mjs:127	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app
+app/eslint.config.mjs:128	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/common
+app/eslint.config.mjs:132	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/*
+app/eslint.config.mjs:136	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters
+app/eslint.config.mjs:137	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/*
+app/eslint.config.mjs:138	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/contracts
+app/eslint.config.mjs:139	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra
+app/eslint.config.mjs:140	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/shared
+app/eslint.config.mjs:244	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/**/*.ts
+app/eslint.config.mjs:246	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/gateway.ts
+app/eslint.config.mjs:247	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/runner.ts
+app/eslint.config.mjs:248	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/v1/server.ts
+app/eslint.config.mjs:249	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/plugins/**
+app/eslint.config.mjs:252	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/shell/shell-runner.ts
+app/eslint.config.mjs:277	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/**/*.ts
+app/eslint.config.mjs:279	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/gateway.ts
+app/eslint.config.mjs:280	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/runner.ts
+app/eslint.config.mjs:287	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main src/main/infra/git/runner.ts
+app/eslint.config.mjs:300	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/v1/**
+app/eslint.config.mjs:308	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/log/**/*.ts
+app/scripts/harness-boundary.test.mjs:24	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/index.ts
+app/scripts/harness-boundary.test.mjs:34	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/v1/adapter.ts
+app/scripts/harness-boundary.test.mjs:42	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/v1/adapter.ts
+app/scripts/harness-boundary.test.mjs:47	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/claude/adapter.ts
+app/scripts/harness-boundary.test.mjs:73	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/index.ts
+app/scripts/harness-boundary.test.mjs:77	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/v1/adapter.ts
+app/scripts/harness-boundary.test.mjs:115	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/claude/adapter.ts
+app/scripts/harness-boundary.test.mjs:142	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/common/registry.ts
+app/scripts/harness-boundary.test.mjs:143	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/harnesses/common/settings.ts
+app/scripts/harness-boundary.test.mjs:177	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/harnesses/registry.ts
+app/scripts/harness-boundary.test.mjs:180	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/common/registry.ts
+app/scripts/harness-boundary.test.mjs:181	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/harnesses/common/settings.ts
+app/scripts/harness-boundary.test.mjs:226	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/agent-host/bootstrap.ts
+app/scripts/harness-boundary.test.mjs:227	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/implementation.ts
+app/scripts/harness-boundary.test.mjs:228	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/v1/adapter.ts
+app/scripts/harness-boundary.test.mjs:253	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/agent-host/bootstrap.ts
+app/scripts/harness-boundary.test.mjs:257	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/index.ts
+app/scripts/harness-boundary.test.mjs:260	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/v1/adapter.ts
+app/scripts/harness-boundary.test.mjs:261	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/config.ts
+app/scripts/measure-ui-inputs.test.mjs:157	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/shared
+app/scripts/stage-e/electron-main.mjs:28	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/migrations
+app/scripts/smoke-work-profile.mjs:281	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/builtin-resources.ts
+app/scripts/smoke-work-profile.mjs:282	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/harnesses/claude/extension-profile.ts
+app/scripts/smoke-work-profile.mjs:283	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/extensions/common/builder.ts
+app/scripts/smoke-work-profile.mjs:284	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/claude/adapt.ts
+app/scripts/smoke-effort-sdk.mjs:161	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/shared/harnesses/claude/model-effort.ts
+app/scripts/smoke-effort-sdk.mjs:164	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/claude/adapter.ts
+app/scripts/smoke-effort-sdk.mjs:166	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/sessions/session-runtime.ts
+app/scripts/check-ui-thread.mjs:179	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main
+app/src/main/adapters/claude/build-turn-content.test.ts:29	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/claude/adapter.ts
+app/src/main/adapters/claude/build-turn-content.test.ts:100	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/claude/adapter.ts
+app/scripts/check-doc-inventory.mjs:32	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/shared/protocol.ts
+app/scripts/check-doc-inventory.mjs:33	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features
+app/scripts/check-doc-inventory.mjs:34	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/contracts
+app/scripts/check-doc-inventory.mjs:35	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/handlers
+app/scripts/check-doc-inventory.mjs:36	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/migrations
+app/scripts/check-doc-inventory.mjs:159	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/shared/protocol.ts
+app/scripts/check-doc-inventory.mjs:174	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features
+app/scripts/check-doc-inventory.mjs:178	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/contracts
+app/scripts/check-doc-inventory.mjs:182	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/handlers
+app/scripts/check-doc-inventory.mjs:186	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/migrations
+app/scripts/check-test-budgets.mjs:192	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/v1/adapter.persistent.test.ts
+app/scripts/check-test-budgets.mjs:198	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/plugins/mail/sync-manager.test.ts
+app/scripts/check-test-budgets.mjs:204	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/v1/adapter.test.ts
+app/scripts/check-test-budgets.mjs:210	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/v1/adapter.test.ts
+app/scripts/check-test-budgets.mjs:216	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/git-snapshot.test.ts
+app/scripts/check-test-budgets.mjs:222	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/chat-turn/background.monitor.test.ts
+app/scripts/check-test-budgets.mjs:228	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/chat-turn/background.monitor.test.ts
+app/scripts/check-test-budgets.mjs:234	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/handlers/engine.opencode.integration.test.ts
+app/scripts/check-test-budgets.mjs:240	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/approvals/broker.test.ts
+app/scripts/check-test-budgets.mjs:246	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/plugins/mail/sync-manager.test.ts
+app/scripts/check-test-budgets.mjs:252	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/plugins/mail/sync-manager.test.ts
+app/scripts/check-test-budgets.mjs:259	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/shell/shell-runner.test.ts
+app/scripts/check-test-budgets.mjs:266	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/test-environment.test.ts
+app/scripts/check-test-budgets.mjs:291	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/v1/discovery-cache.poll-race.test.ts
+app/scripts/check-test-budgets.mjs:297	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/v1/discovery-cache.poll-race.test.ts
+app/scripts/check-test-budgets.mjs:303	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/v1/discovery-cache.test.ts
+app/scripts/check-test-budgets.mjs:309	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/deployment/mail.integration.test.ts
+app/scripts/check-test-budgets.mjs:315	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/deployment/mail.integration.test.ts
+app/scripts/check-test-budgets.mjs:321	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/deployment/mail.integration.test.ts
+app/scripts/check-test-budgets.mjs:327	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/deployment/mail.integration.test.ts
+app/scripts/check-test-budgets.mjs:792	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/temp-repo.testfixture.ts
+app/scripts/smoke-background-sdk.mjs:33	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/claude/background.ts
+app/scripts/test-pools.test.mjs:432	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/claude-input.cli.integration.test.ts
+app/scripts/test-pools.test.mjs:433	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/loopback-callback.test.ts
+app/scripts/test-pools.test.mjs:435	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/chat-turn/send.agent-profile.test.ts
+app/scripts/test-pools.test.mjs:459	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/temp-repo.testfixture.ts
+app/scripts/test-pools.test.mjs:469	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/git-cli.ts
+app/scripts/test-pools.test.mjs:474	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/runner.ts
+app/scripts/test-pools.test.mjs:480	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/runner.ts
+app/scripts/check-doc-inventory.test.mjs:72	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/shared/protocol.ts
+app/scripts/check-doc-inventory.test.mjs:75	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/contracts/turn.ts
+app/scripts/check-doc-inventory.test.mjs:77	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/handlers/boot.ts
+app/scripts/check-doc-inventory.test.mjs:78	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/migrations/0001_initial.sql
+app/scripts/history-seed.test.mjs:19	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/migrations
+app/scripts/ui-thread-rules.mjs:31	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/ipc/handle.ts
+app/scripts/ui-thread-rules.mjs:44	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/host-shell-client.ts
+app/scripts/ui-thread-rules.mjs:49	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/ipc/send.ts
+app/scripts/ui-thread-rules.mjs:86	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main
+app/scripts/test-spawn-trace.test.mjs:39	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/repository.ts
+app/scripts/test-spawn-trace.test.mjs:51	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/repository.ts
+app/scripts/test-time.test.mjs:169	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/temp-repo.testfixture.ts
+app/scripts/smoke-hosts.test.mjs:105	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/host-runtime.ts
+app/scripts/check-product-naming.test.mjs:186	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/migrations/0032_native_session_recovery.sql
+app/scripts/git-boundary.test.mjs:9	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/worktrees/service.ts
+app/scripts/git-boundary.test.mjs:15	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/repository.ts
+app/scripts/git-boundary.test.mjs:21	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/repository.ts
+app/scripts/git-boundary.test.mjs:27	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/repository.ts
+app/scripts/git-boundary.test.mjs:33	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/plugins/confluence/tools.ts
+app/scripts/git-boundary.test.mjs:39	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/plugins/confluence/tools.ts
+app/scripts/git-boundary.test.mjs:45	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/worktrees/service.ts
+app/scripts/git-boundary.test.mjs:51	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/worktrees/service.ts
+app/scripts/git-boundary.test.mjs:57	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/v1/adapter.ts
+app/scripts/git-boundary.test.mjs:63	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/worktrees/service.ts
+app/scripts/git-boundary.test.mjs:69	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/worktrees/service.ts
+app/scripts/git-boundary.test.mjs:86	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/gateway.ts
+app/scripts/git-boundary.test.mjs:87	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/runner.ts
+app/scripts/git-boundary.test.mjs:108	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/plugins/confluence/tools.ts
+app/scripts/git-boundary.test.mjs:124	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/v1/server.ts
+app/scripts/smoke-native-plugin-skills.mjs:175	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/claude/adapter.ts
+app/scripts/check-migrations-appendonly.test.mjs:73	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/migrations/0003_messages_fts.sql
+app/scripts/check-migrations-appendonly.test.mjs:74	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/plugins/mail/migrations/0001_mail.sql
+app/scripts/check-migrations-appendonly.test.mjs:75	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/migrations/0002_projects.sql
+app/scripts/check-migrations-appendonly.test.mjs:76	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/migrations/0001_initial.sql src/main/infra/db/migrations/0001_renamed.sql
+app/scripts/check-migrations-appendonly.test.mjs:95	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/migrate.ts src/main/infra/db/migrate.test.ts
+app/scripts/check-migrations-appendonly.test.mjs:101	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/migrate.ts
+app/scripts/check-migrations-appendonly.test.mjs:105	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/migrate.test.ts
+app/scripts/check-migrations-appendonly.test.mjs:118	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/orchestration/fork.test.ts
+app/scripts/check-migrations-appendonly.test.mjs:129	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/orchestration/fork.test.ts
+app/scripts/check-migrations-appendonly.test.mjs:165	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/extensions/common/builder.test.ts
+app/scripts/smoke-opencode-startup.mjs:19	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/v1/server.ts
+app/scripts/smoke-context-usage-sdk.mjs:187	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/claude/adapter.ts
+app/scripts/smoke-context-usage-sdk.mjs:189	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/sessions/session-runtime.ts
+app/scripts/smoke-context-usage-sdk.mjs:191	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/shared/usage/primary-model.ts
+app/scripts/check-product-naming.mjs:54	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/migrations/0032_native_session_recovery.sql
+app/scripts/check-migrations-appendonly.mjs:22	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/migrations
+app/scripts/check-migrations-appendonly.mjs:23	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/migrate.ts
+app/scripts/check-migrations-appendonly.mjs:26	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/plugins/mail/migrations
+app/scripts/check-migrations-appendonly.mjs:27	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/plugins/mail/store/migrate.ts
+app/scripts/check-migrations-appendonly.mjs:40	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/migrate.ts
+app/scripts/check-migrations-appendonly.mjs:41	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/plugins/mail/store/migrate.ts
+app/scripts/check-migrations-appendonly.mjs:44	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/migrate.test.ts
+app/scripts/test-pools.mjs:29	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/claude-input.cli.integration.test.ts
+app/scripts/test-pools.mjs:31	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/loopback-callback.test.ts
+app/scripts/test-pools.mjs:205	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/hermetic-config.test.ts
+app/scripts/test-pools.mjs:211	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/hermetic-config.test.ts
+app/scripts/test-pools.mjs:217	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/hermetic-config.test.ts
+app/scripts/test-pools.mjs:223	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/temp-repo.test.ts
+app/scripts/test-pools.mjs:229	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/temp-repo.test.ts
+app/scripts/test-pools.mjs:267	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/runner.ts
+app/scripts/test-pools.mjs:279	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/temp-repo.testfixture.ts
+app/scripts/vitest-setup.mjs:53	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/ipc/transport.ts
+app/scripts/vitest-setup.mjs:54	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/ipc/test-transport.testfixture.ts
+app/src/main/adapters/common/diff-requirements.test.ts:9	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/claude/adapter.ts
+app/scripts/check-ui-thread.test.mjs:34	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/agent-host/entry.ts
+app/scripts/check-ui-thread.test.mjs:35	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/data-host/entry.ts
+app/scripts/check-ui-thread.test.mjs:36	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/net/net-fetch.ts
+app/scripts/check-ui-thread.test.mjs:37	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/history/reader.ts
+app/scripts/check-ui-thread.test.mjs:201	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/handlers/session.ts
+app/scripts/check-ui-thread.test.mjs:206	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/data-host/session-load.ts
+app/scripts/check-ui-thread.test.mjs:207	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/chat-turn/native-session.ts
+app/scripts/check-ui-thread.test.mjs:213	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/handlers/session.ts
+app/scripts/check-ui-thread.test.mjs:220	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/handlers/session.ts
+app/scripts/check-ui-thread.test.mjs:237	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/ipc/handle.ts
+app/scripts/check-ui-thread.test.mjs:261	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main
+app/scripts/check-ui-thread.test.mjs:314	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/settings-store.ts
+app/scripts/check-ui-thread.test.mjs:315	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/config/secret-store.ts
+app/scripts/check-ui-thread.test.mjs:319	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main
+app/scripts/check-ui-thread.test.mjs:339	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/claude/adapter.ts
+app/scripts/check-ui-thread.test.mjs:347	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/common/mcp-config.ts
+app/scripts/check-ui-thread.test.mjs:378	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main
+app/scripts/check-ui-thread.test.mjs:384	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/claude/native-settings-file.ts
+app/scripts/check-ui-thread.test.mjs:391	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/claude/native-settings-file.ts
+app/scripts/check-ui-thread.test.mjs:404	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/claude/adapter.ts
+app/scripts/check-ui-thread.test.mjs:440	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/agent-host/agent-ops.ts
+app/scripts/check-ui-thread.test.mjs:451	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/data-host/data-ops.ts
+app/scripts/check-ui-thread.test.mjs:452	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/agent-host/agent-ops.ts
+app/scripts/check-ui-thread.test.mjs:453	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/host-runtime.ts
+app/scripts/check-ui-thread.test.mjs:463	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main
+app/scripts/check-ui-thread.test.mjs:480	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/index.ts
+app/scripts/check-ui-thread.test.mjs:500	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/agent-host/entry.ts
+app/scripts/check-ui-thread.test.mjs:522	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/agent-host/bootstrap.ts
+app/src/main/infra/test-environment.hostile.test.ts:20	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/claude/adapter.context-policy.test.ts
+app/src/main/infra/test-environment.hostile.test.ts:21	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/claude/workspace-guard.test.ts
+app/src/main/infra/test-environment.hostile.test.ts:22	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/handlers/engine.import.test.ts
+app/src/main/infra/test-environment.hostile.test.ts:23	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/v1/discovery-cache.test.ts
+app/src/main/infra/test-environment.hostile.test.ts:24	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/chat-turn/opencode-runtime.test.ts
+app/src/main/infra/test-environment.hostile.test.ts:25	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/managed-mcp-lifecycle.test.ts
+app/src/main/infra/test-environment.hostile.test.ts:26	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/v1/configured-resources.test.ts
+app/src/main/infra/test-environment.hostile.test.ts:27	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/git/hermetic-config.test.ts
+app/src/main/infra/test-environment.hostile.test.ts:28	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/plugins/confluence/connector.test.ts
+app/src/main/infra/io-git-guard.probe.testfixture.ts:15	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/io-git-guard.probe.testfixture.ts
+app/src/main/infra/db/migrate.test.ts:375	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/migrations
+app/src/main/infra/db/migrate.test.ts:580	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/migrations
+app/src/main/features/sessions/session-runtime.test.ts:43	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/claude/adapter.ts
+app/src/main/infra/io-git-guard.test.ts:60	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/io-git-guard.probe.testfixture.ts
+app/src/main/product-identity.test.ts:141	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/data-host/bootstrap.ts
+app/src/main/product-identity.test.ts:143	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/data-host/bootstrap.ts
+app/src/main/product-identity.test.ts:146	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/data-host/bootstrap.ts
+app/src/main/product-identity.test.ts:148	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/extensions/claude/deployer.ts
+app/src/main/product-identity.test.ts:152	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/handlers/skills.ts
+app/src/main/product-identity.test.ts:156	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/extensions/common/skills/sources.ts
+app/src/main/product-identity.test.ts:160	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/extensions/claude/plugin.ts
+app/src/main/product-identity.test.ts:168	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/data-host/bootstrap.ts
+app/src/main/product-identity.test.ts:169	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/extensions/claude/deployer.ts
+app/src/main/product-identity.test.ts:172	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/data-host/bootstrap.ts
+app/src/main/product-identity.test.ts:215	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/host-process.ts
+app/src/main/product-identity.test.ts:225	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/data-host/bootstrap.ts
+app/src/main/product-identity.test.ts:246	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/settings-store.ts
+app/src/main/product-identity.test.ts:252	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/config/secret-file.ts
+app/src/main/product-identity.test.ts:258	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/auth/store-file.ts
+app/src/main/product-identity.test.ts:264	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/auth/store-file.ts
+app/src/main/product-identity.test.ts:270	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/extensions/claude/deployer.ts
+app/src/main/product-identity.test.ts:276	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/extensions/common/skills/seed.ts
+app/src/main/product-identity.test.ts:280	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/index.ts
+app/src/main/product-identity.test.ts:283	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/migrate.ts
+app/src/main/product-identity.test.ts:289	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/log/index.ts
+app/src/main/product-identity.test.ts:295	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/data-host/bootstrap.ts
+app/src/main/product-identity.test.ts:310	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/claude/plugin.ts
+app/src/main/product-identity.test.ts:363	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/extensions/common/skills/scan.ts
+app/src/main/product-identity.test.ts:373	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/data-host/bootstrap.ts
+app/src/main/product-identity.test.ts:374	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/extensions/claude/deployer.ts
+app/src/main/product-identity.test.ts:387	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/opencode/v1/managed-mcp.ts
+app/src/main/product-identity.test.ts:393	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/features/extensions/common/system-header.ts
+app/src/main/app/managed-mcp-document-contract.test.ts:46	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/env.d.ts
+app/src/main/app/deployment/mail-extension-cost.test.ts:73	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/contracts src/main/features/auth
+app/src/main/app/channel-registration.test.ts:15	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/agent-host/entry.ts
+app/src/main/app/channel-registration.test.ts:16	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/data-host/entry.ts
+app/src/main/app/chat-turn/continuation.test.ts:28	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/claude/adapter.ts
+app/src/main/app/chat-turn/send.worktree.test.ts:94	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/claude/adapter.ts
+app/src/main/app/harnesses/opencode/native-storage.integration.test.ts:22	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/app/harnesses/opencode/native-storage.testfixture
+app/src/renderer/src/features/chat/harnesses/common/rightpanel/diffSyncState.render.test.ts:20	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/queries.ts
+app/src/renderer/src/features/chat/harnesses/common/rightpanel/diffSyncState.render.test.ts:120	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/queries.ts
+app/src/renderer/src/features/chat/harnesses/common/rightpanel/diffSyncState.render.test.ts:125	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/queries.ts
+app/src/renderer/src/features/chat/harnesses/common/rightpanel/diffSyncState.render.test.ts:138	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db
+app/src/renderer/src/features/chat/harnesses/common/rightpanel/diffSyncState.render.test.ts:141	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/queries.ts
+app/src/renderer/src/features/chat/harnesses/common/rightpanel/diffOpenFile.test.ts:74	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/queries.ts
+app/src/renderer/src/features/chat/harnesses/common/rightpanel/diffOpenFile.test.ts:78	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/infra/db/queries.ts
+app/src/shared/protocol.send.test.ts:60	site	자리 — 이동하는 경로(fullmap)·주체 루트 패턴을 가리킨다. 구현자가 새 자리로 고친다	src/main/adapters/claude/adapter.ts
+app/electron.vite.config.ts:36	unmoved/real	제외 — 이동하지 않는 실제 경로(진입점 src/main/index.ts · 셸 app/shell · src/shared 잔류 · src/main/AGENTS.md)	src/main/index.ts
+app/scripts/harness-boundary.test.mjs:114	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/adapters/codex/adapter.ts
+app/scripts/harness-boundary.test.mjs:116	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/features/harnesses/claude/models.ts
+app/scripts/harness-boundary.test.mjs:117	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/features/extensions/codex/deploy.ts
+app/scripts/harness-boundary.test.mjs:118	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/app/harnesses/opencode/index.ts
+app/scripts/harness-boundary.test.mjs:119	test/real	제외 — 시험 입력이지만 이동하지 않는 실제 경로	src/shared/harnesses/claude/model-policy.ts
+app/scripts/harness-boundary.test.mjs:144	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/features/extensions/common/deploy.ts
+app/scripts/harness-boundary.test.mjs:145	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/app/harnesses/common/policy.ts
+app/scripts/harness-boundary.test.mjs:146	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/shared/harnesses/common/policy.ts
+app/scripts/harness-boundary.test.mjs:178	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/app/harnesses/codex/index.ts
+app/scripts/harness-boundary.test.mjs:179	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/adapters/codex/adapter.ts
+app/scripts/harness-boundary.test.mjs:182	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/features/harnesses/codex/models.ts
+app/scripts/visible-views/measure.mjs:4	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/compute/diffView.ts
+app/scripts/visible-views/measure.mjs:5	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/compute/diffSource.ts
+app/scripts/visible-views/measure.mjs:6	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/compute/codeView.ts
+app/scripts/visible-views/measure.mjs:7	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/compute/gutter.ts
+app/scripts/visible-views/measure.mjs:8	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/compute/worker/state.ts
+app/scripts/visible-views/measure.mjs:9	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/compute/worker/handler.ts
+app/scripts/visible-views/measure.mjs:10	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/compute/worker/markdown.ts
+app/scripts/visible-views/measure.mjs:11	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/markdown/markdownDocumentBlocks.ts
+app/scripts/visible-views/measure.mjs:13	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/compute/unifiedDiffLines.ts
+app/scripts/measure-ui-inputs.test.mjs:160	test/real	제외 — 시험 입력이지만 이동하지 않는 실제 경로	src/shared/data-host.ts
+app/scripts/smoke-effort-sdk.mjs:163	unmoved/real	제외 — 이동하지 않는 실제 경로(진입점 src/main/index.ts · 셸 app/shell · src/shared 잔류 · src/main/AGENTS.md)	src/shared/model-identity.ts
+app/scripts/check-doc-inventory.mjs:25	unmoved/real	제외 — 이동하지 않는 실제 경로(진입점 src/main/index.ts · 셸 app/shell · src/shared 잔류 · src/main/AGENTS.md)	src/shared/ipc.ts
+app/scripts/check-doc-inventory.mjs:26	unmoved/real	제외 — 이동하지 않는 실제 경로(진입점 src/main/index.ts · 셸 app/shell · src/shared 잔류 · src/main/AGENTS.md)	src/shared/ipc.ts
+app/scripts/check-doc-inventory.mjs:30	unmoved/real	제외 — 이동하지 않는 실제 경로(진입점 src/main/index.ts · 셸 app/shell · src/shared 잔류 · src/main/AGENTS.md)	src/shared/ipc.ts
+app/scripts/check-doc-inventory.mjs:158	unmoved/real	제외 — 이동하지 않는 실제 경로(진입점 src/main/index.ts · 셸 app/shell · src/shared 잔류 · src/main/AGENTS.md)	src/shared/ipc.ts
+app/scripts/smoke-background-sdk.mjs:31	unmoved/stale	제외 — 기준 트리에도 없는 경로(수동 smoke 스크립트의 낡은 표기) — 이동과 무관, 범위 밖	src/main/infra/background-output.ts
+app/scripts/smoke-background-sdk.mjs:36	unmoved/real	제외 — 이동하지 않는 실제 경로(진입점 src/main/index.ts · 셸 app/shell · src/shared 잔류 · src/main/AGENTS.md)	src/shared/background-task.ts
+app/scripts/test-pools.test.mjs:458	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/infra/git/example.test.ts
+app/scripts/test-pools.test.mjs:524	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/test.test.ts
+app/scripts/test-pools.test.mjs:528	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/test.test.ts
+app/scripts/check-doc-inventory.test.mjs:71	test/real	제외 — 시험 입력이지만 이동하지 않는 실제 경로	src/shared/ipc.ts
+app/scripts/check-doc-inventory.test.mjs:73	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/features/chat/index.ts
+app/scripts/check-doc-inventory.test.mjs:74	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/features/sessions/index.ts
+app/scripts/check-doc-inventory.test.mjs:76	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/contracts/turn.test.ts
+app/scripts/check-doc-inventory.test.mjs:149	test/real	제외 — 시험 입력이지만 이동하지 않는 실제 경로	src/shared/ipc.ts
+app/scripts/check-doc-inventory.test.mjs:191	test/real	제외 — 시험 입력이지만 이동하지 않는 실제 경로	src/shared/ipc.ts
+app/scripts/check-doc-inventory.test.mjs:192	test/real	제외 — 시험 입력이지만 이동하지 않는 실제 경로	src/main/AGENTS.md
+app/scripts/check-doc-inventory.test.mjs:295	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/features/newslice
+app/scripts/check-test-budgets.test.mjs:295	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/other.test.ts
+app/scripts/check-product-naming.test.mjs:16	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/x.ts
+app/scripts/measure-ui-inputs.mjs:228	unmoved/real	제외 — 이동하지 않는 실제 경로(진입점 src/main/index.ts · 셸 app/shell · src/shared 잔류 · src/main/AGENTS.md)	src/shared/data-host.ts
+app/scripts/smoke-native-plugin-skills.mjs:177	unmoved/stale	제외 — 기준 트리에도 없는 경로(수동 smoke 스크립트의 낡은 표기) — 이동과 무관, 범위 밖	src/main/app/native-resource-sharing.ts
+app/scripts/check-migrations-appendonly.test.mjs:67	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/infra/db/migrations/0013_new.sql
+app/scripts/check-migrations-appendonly.test.mjs:139	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/features/x/migrate.ts
+app/scripts/check-migrations-appendonly.test.mjs:146	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/features/x/migrate.ts
+app/scripts/stage-d/shell-runner.mjs:28	unmoved/real	제외 — 이동하지 않는 실제 경로(진입점 src/main/index.ts · 셸 app/shell · src/shared 잔류 · src/main/AGENTS.md)	src/main/index.ts
+app/scripts/check-ui-thread.test.mjs:32	test/real	제외 — 시험 입력이지만 이동하지 않는 실제 경로	src/main/index.ts
+app/scripts/check-ui-thread.test.mjs:33	test/real	제외 — 시험 입력이지만 이동하지 않는 실제 경로	src/main/app/shell/boot.ts
+app/scripts/check-ui-thread.test.mjs:78	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/infra/a.ts
+app/scripts/check-ui-thread.test.mjs:126	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/infra/a.test.ts
+app/scripts/check-ui-thread.test.mjs:127	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/infra/a.testfixture.ts
+app/scripts/check-ui-thread.test.mjs:230	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/app/shell/extra.ts
+app/scripts/check-ui-thread.test.mjs:251	test/real	제외 — 시험 입력이지만 이동하지 않는 실제 경로	src/main/app/shell/boot.ts
+app/scripts/check-ui-thread.test.mjs:255	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/features/chat/x.ts
+app/scripts/check-ui-thread.test.mjs:256	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/adapters/claude/x.ts
+app/scripts/check-ui-thread.test.mjs:257	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/infra/db/x.ts
+app/scripts/check-ui-thread.test.mjs:282	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/features/chat/x.ts
+app/scripts/check-ui-thread.test.mjs:289	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/features/chat/x.ts
+app/scripts/check-ui-thread.test.mjs:294	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/features/chat/x.ts
+app/scripts/check-ui-thread.test.mjs:303	test/real	제외 — 시험 입력이지만 이동하지 않는 실제 경로	src/main/index.ts
+app/scripts/check-ui-thread.test.mjs:313	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/infra/db/x.ts
+app/scripts/check-ui-thread.test.mjs:355	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/adapters/common/spawn.ts
+app/scripts/check-ui-thread.test.mjs:372	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/infra/db/x.ts
+app/scripts/check-ui-thread.test.mjs:414	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/adapters/claude/inner.ts
+app/scripts/check-ui-thread.test.mjs:432	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/app/data-host/receiver.ts
+app/scripts/check-ui-thread.test.mjs:471	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/infra/other-db.ts
+app/scripts/check-ui-thread.test.mjs:491	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/infra/dialog.ts
+app/scripts/check-ui-thread.test.mjs:501	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/infra/dialog.ts
+app/scripts/check-ui-thread.test.mjs:508	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/app/shell/win.ts
+app/scripts/check-ui-thread.test.mjs:515	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/infra/pool.ts
+app/scripts/check-ui-thread.test.mjs:546	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/shared/api
+app/scripts/check-ui-thread.test.mjs:551	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/shared/api
+app/scripts/check-ui-thread.test.mjs:560	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/shared/api
+app/scripts/check-ui-thread.test.mjs:573	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/shared/api
+app/scripts/check-ui-thread.test.mjs:606	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/features/chat/run.ts
+app/scripts/check-ui-thread.test.mjs:613	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/app/shell/extra.ts
+app/scripts/check-ui-thread.test.mjs:622	test/real	제외 — 시험 입력이지만 이동하지 않는 실제 경로	src/main/app/shell/host-supervisor.ts
+app/scripts/check-ui-thread.test.mjs:629	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/features/chat/run.ts
+app/scripts/check-ui-thread.test.mjs:638	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/features/history/db.ts
+app/scripts/check-ui-thread.test.mjs:650	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/features/history/db.ts
+app/scripts/check-ui-thread.test.mjs:662	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/features/history/prefs.ts
+app/scripts/check-ui-thread.test.mjs:667	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/features/history/prefs.ts
+app/scripts/check-ui-thread.test.mjs:817	test/real	제외 — 시험 입력이지만 이동하지 않는 실제 경로	src/shared/perf-budget.ts
+app/scripts/check-ui-thread.test.mjs:859	test/real	제외 — 시험 입력이지만 이동하지 않는 실제 경로	src/main/AGENTS.md
+app/scripts/check-ui-thread.test.mjs:872	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/infra/a.ts
+app/scripts/check-ui-thread.test.mjs:877	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/infra/a.ts
+app/src/main/product-identity.test.ts:84	test/real	제외 — 시험 입력이지만 이동하지 않는 실제 경로	src/main/index.ts
+app/src/main/product-identity.test.ts:123	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	
+app/src/main/product-identity.test.ts:124	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	
+app/src/main/product-identity.test.ts:125	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	
+app/src/main/product-identity.test.ts:208	test/real	제외 — 시험 입력이지만 이동하지 않는 실제 경로	src/main/index.ts
+app/src/main/product-identity.test.ts:321	test/real	제외 — 시험 입력이지만 이동하지 않는 실제 경로	src/shared/ipc.ts
+app/src/main/product-identity.test.ts:328	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	
+app/src/main/product-identity.test.ts:410	test/real	제외 — 시험 입력이지만 이동하지 않는 실제 경로	src/main/AGENTS.md
+app/src/renderer/src/styles/tooltipCss.test.ts:31	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/ui/Popover.tsx
+app/src/renderer/src/styles/typeScale.test.ts:74	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/ui/markdown/Markdown.tsx
+app/src/renderer/src/styles/typeScale.test.ts:126	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/ui/ReadingColumn.tsx
+app/src/renderer/src/styles/app.css:317	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/ui/SparkSpinner.tsx
+app/src/main/app/handlers/engine.ipc.test.ts:231	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/shared/open-original
+app/src/main/app/handlers/engine.ipc.test.ts:245	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/shared/opencode-changed
+app/src/renderer/src/features/settings/components/usageTooltip.render.test.ts:169	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/ui/Meter.tsx
+app/src/main/app/channel-registration.test.ts:14	test/real	제외 — 시험 입력이지만 이동하지 않는 실제 경로	src/main/index.ts
+app/src/main/app/chat-turn/continuation.test.ts:97	test/synthetic	제외 — 합성 트리·임의 문자열 시험 입력(기준 트리에 없는 경로) — 위치가 계약이 아니라 그 시험이 VP-07·VP-09에서, 그 밖(check-test-budgets.test.mjs · engine.ipc.test.ts)은 CI `npm test` 에서 판정한다	src/main/adapters/diff-requirements.ts
+app/src/renderer/src/shared/errors/reportSites.registry.test.ts:342	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/compute/imageHeader.ts
+app/src/renderer/src/shared/errors/reportSites.registry.test.ts:689	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/hooks/useSkills.ts
+app/src/renderer/src/shared/errors/reportSites.registry.test.ts:698	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/stores/agentStore.ts
+app/src/renderer/src/shared/errors/reportSites.registry.test.ts:707	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/theme/TweakProvider.tsx
+app/src/renderer/src/shared/errors/reportSites.registry.test.ts:717	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/theme/TweakProvider.tsx
+app/src/renderer/src/shared/errors/reportSites.registry.test.ts:719	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/theme/TweakProvider.tsx
+app/src/renderer/src/shared/errors/reportSites.registry.test.ts:728	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/ui/CopyIconButton.tsx
+app/src/renderer/src/shared/errors/reportSites.registry.test.ts:737	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/compute/useHighlightedHtml.ts
+app/src/renderer/src/shared/errors/reportSites.registry.test.ts:765	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/compute/useHighlightedHtml.ts
+app/src/renderer/src/shared/ui/sparkCss.test.ts:37	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/ui/sparkTracks.ts
+app/src/renderer/src/shared/ui/sparkCss.test.ts:185	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/ui/SparkSpinner.tsx
+app/src/renderer/src/shared/ui/sparkCss.test.ts:259	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/ui/SparkSpinner.tsx
+app/src/renderer/src/shared/ui/sidePaneHost.guard.test.ts:10	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/ui/SidePaneHost.tsx
+app/src/renderer/src/shared/ui/sidePaneHost.guard.test.ts:49	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/ui/SidePaneHost.tsx
+app/src/renderer/src/shared/ui/sidePaneHost.paneWidth.guard.test.ts:32	renderer-relative	제외 — renderer 안 경로(src/renderer/src/ 기준)라 이동 대상이 아니다	src/shared/ui/SidePaneHost.tsx

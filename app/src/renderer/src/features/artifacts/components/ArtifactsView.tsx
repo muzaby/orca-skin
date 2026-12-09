@@ -7,6 +7,7 @@ import { CatalogTabs } from '../../../shared/ui/CatalogTabs'
 import { CatalogSearch } from '../../../shared/ui/CatalogSearch'
 import { useCatalogSearch } from '../../../shared/hooks/useCatalogSearch'
 import { ResizableSidePane } from '../../../shared/ui/ResizableSidePane'
+import { SidePaneHost } from '../../../shared/ui/SidePaneHost'
 import { openConfirmDialog } from '../../../shared/ui/confirmDialogStore'
 import {
   filterArtifactCatalog,
@@ -16,6 +17,11 @@ import {
   useArtifactCatalogStore,
   type ArtifactCatalogTab
 } from '../store/artifactCatalogStore'
+import { CATALOG_VIRTUALIZE_AFTER } from '../../../shared/ui/virtual/limits'
+import {
+  VirtualCatalogList,
+  type CatalogRowPosition
+} from '../../../shared/ui/virtual/VirtualCatalogList'
 import { ArtifactCatalogRow } from './ArtifactCatalogRow'
 
 export interface ArtifactsViewProps {
@@ -45,6 +51,8 @@ export function ArtifactsView({
   const [query, setQuery] = useState('')
   const search = useCatalogSearch(() => setQuery(''))
   const id = useId()
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
+  const listScroller = useMemo(() => ({ current: scroller }), [scroller])
   const visible = useMemo(() => filterArtifactCatalog(items, tab, query), [items, tab, query])
   useEffect(() => {
     void refreshArtifactCatalog()
@@ -67,16 +75,50 @@ export function ArtifactsView({
       }
     })
   }
+  const renderRow = (
+    item: ArtifactCatalogItem,
+    position?: CatalogRowPosition
+  ): React.JSX.Element => (
+    <ArtifactCatalogRow
+      key={item.artifactFileId}
+      position={position}
+      item={item}
+      busy={!!busy[item.artifactFileId]}
+      selected={selectedFileId === item.artifactFileId}
+      onOpen={onOpen}
+      onPin={(entry) => {
+        void setCatalogArtifactPinned(entry, !entry.pinned)
+      }}
+      onDelete={deleteItem}
+    />
+  )
   return (
-    <section
-      data-artifact-catalog=""
-      data-side-pane-host=""
-      className="relative flex min-h-0 min-w-0 flex-1 pb-2 pr-2"
+    <SidePaneHost
+      markers={{ 'data-artifact-catalog': '' }}
+      paneKey={viewerKey}
+      paneWidth={viewerWidth}
+      pane={
+        viewer ? (
+          <ResizableSidePane
+            expanded={viewerExpanded}
+            lifecycleKey={viewerKey}
+            width={viewerWidth}
+            onWidthChange={onViewerWidthChange}
+            label={tr('chat.rightpanel.panelResizeAria')}
+            className="pt-2"
+          >
+            <div data-artifact-catalog-viewer="" className="flex min-h-0 flex-1 flex-col">
+              {viewer}
+            </div>
+          </ResizableSidePane>
+        ) : null
+      }
     >
       <div
+        ref={setScroller}
         inert={viewerExpanded}
         data-artifact-catalog-list=""
-        className="@container/catalog min-h-0 min-w-0 flex-1 overflow-y-auto"
+        className="@container/catalog min-h-0 min-w-0 flex-1 overflow-y-auto scroll-surface"
       >
         <div className={`mx-auto w-full max-w-[960px] pb-10 pt-10 ${viewer ? 'px-4' : 'px-8'}`}>
           <h1 className="m-0 font-serif text-[30px] font-medium tracking-[-0.02em] text-ink">
@@ -128,7 +170,9 @@ export function ArtifactsView({
             </div>
           )}
           <div
+            key={tab}
             role="tabpanel"
+            data-surface-entry=""
             id={`${id}-items`}
             aria-labelledby={`${id}-${tab}`}
             aria-busy={loading}
@@ -150,40 +194,26 @@ export function ArtifactsView({
                   )}
                 </p>
               </div>
+            ) : visible.length > CATALOG_VIRTUALIZE_AFTER ? (
+              <VirtualCatalogList
+                items={visible}
+                owner={listScroller}
+                documentKey={JSON.stringify([tab, query])}
+                keyOf={artifactRowKey}
+                renderRow={renderRow}
+              />
             ) : (
               <ul className="m-0 list-none divide-y divide-border p-0">
-                {visible.map((item) => (
-                  <ArtifactCatalogRow
-                    key={item.artifactFileId}
-                    item={item}
-                    busy={!!busy[item.artifactFileId]}
-                    selected={selectedFileId === item.artifactFileId}
-                    onOpen={onOpen}
-                    onPin={(entry) => {
-                      void setCatalogArtifactPinned(entry, !entry.pinned)
-                    }}
-                    onDelete={deleteItem}
-                  />
-                ))}
+                {visible.map((item) => renderRow(item))}
               </ul>
             )}
           </div>
         </div>
       </div>
-      {viewer && (
-        <ResizableSidePane
-          expanded={viewerExpanded}
-          lifecycleKey={viewerKey}
-          width={viewerWidth}
-          onWidthChange={onViewerWidthChange}
-          label={tr('chat.rightpanel.panelResizeAria')}
-          className="pt-2"
-        >
-          <div data-artifact-catalog-viewer="" className="flex min-h-0 flex-1 flex-col">
-            {viewer}
-          </div>
-        </ResizableSidePane>
-      )}
-    </section>
+    </SidePaneHost>
   )
+}
+
+function artifactRowKey(item: ArtifactCatalogItem): string {
+  return item.artifactFileId
 }

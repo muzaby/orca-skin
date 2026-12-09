@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { installFakeDom, type FakeDom } from '../../../../../shared/ui/renderHarness.testfixture'
 import { OpenCodeTimelineRow } from './Timeline'
-import type { TimelineRow } from './projection'
+import type { OpenCodeBlock } from './openCodeBlocks'
 
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
@@ -32,9 +32,11 @@ afterEach(() => {
 describe('OpenCode selected row renderer continuity', () => {
   it('keeps selected live content on completion, then resolves complete Markdown when selection clears', () => {
     dom = installFakeDom({ innerWidth: 1200, innerHeight: 900 })
-    const row: TimelineRow = {
+    const row: OpenCodeBlock = {
       key: 'text',
       kind: 'segment',
+      messageId: 'a:1',
+      partKeys: ['a:1:text:0'],
       segment: { kind: 'text', text: '[link][reference]' },
       gap: 0,
       streaming: true
@@ -60,9 +62,11 @@ describe('OpenCode selected row renderer continuity', () => {
   // 0325 VP-07 자리 6·7 — live 행과 같은 key 의 확정 행은 같은 행 컴포넌트라 완료 전환에서 DOM 이 남는다.
   it('keeps the same row component when a live row becomes the committed row of the same key', () => {
     dom = installFakeDom({ innerWidth: 1200, innerHeight: 900 })
-    const base: TimelineRow = {
+    const base: OpenCodeBlock = {
       key: 'user:1:0:text',
       kind: 'segment',
+      messageId: 'a:1',
+      partKeys: ['a:1:text:0'],
       segment: { kind: 'text', text: '확정 ' },
       gap: 0,
       streaming: true,
@@ -74,9 +78,11 @@ describe('OpenCode selected row renderer continuity', () => {
     expect(liveNode.textContent).toBe('확정 스트리밍')
     // 완료 — live 가 비고 같은 key 의 확정 행이 온다.
     live.text = ''
-    const committed: TimelineRow = {
+    const committed: OpenCodeBlock = {
       key: base.key,
       kind: 'segment',
+      messageId: 'a:1',
+      partKeys: ['a:1:text:0'],
       segment: { kind: 'text', text: '확정 스트리밍' },
       gap: 0,
       streaming: false

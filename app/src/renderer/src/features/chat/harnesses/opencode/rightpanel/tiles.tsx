@@ -1,67 +1,53 @@
-import { basenameForDisplay } from '../../../../../../../shared/path-basename'
+import { basenameForDisplay } from '../../../../../shared/path-basename'
 import { useI18n } from '../../../../../shared/i18n'
-import { Button } from '../../../../../shared/ui/Button'
-import type { Message } from '../../../reducer/chatReducer'
+import { useDismissMissingSubagent } from '../../common/rightpanel/panelNavigation'
 import { useBackgroundStore } from '../../../store/backgroundStore'
-import { chatActions, useChatSession } from '../../../store/chatStore'
+import {
+  chatActions,
+  useChatSession,
+  useTranscriptView,
+  useSelectedPanelDetail
+} from '../../../store/chatStore'
 import { AgentDetail, AgentList } from './AgentViews'
 import { AgentAvatar, PanelRow } from './chrome'
-import { activePanelProcesses, sessionPanelModel } from './model'
+import { activePanelProcesses, type SessionPanelModel } from './model'
 import { useOpenCodePanelNavigation } from './navigation'
 import { OpenCodeSources } from './Sources'
 
-const panelModels = new WeakMap<Message[], WeakMap<object, ReturnType<typeof sessionPanelModel>>>()
-const emptyBackground = {}
-
-function usePanelData(): {
-  messages: Message[]
-  model: ReturnType<typeof sessionPanelModel>
-} {
+function usePanelModel(): SessionPanelModel {
   const sessionId = useChatSession((state) => state.sessionId)
-  const messages = useChatSession((state) => state.messages)
   const background = useBackgroundStore((state) =>
     sessionId ? state.sessions[sessionId]?.state : undefined
   )
-  let inputs = panelModels.get(messages)
-  if (!inputs) panelModels.set(messages, (inputs = new WeakMap()))
-  const backgroundKey = background ?? emptyBackground
-  let model = inputs.get(backgroundKey)
-  if (!model) {
-    model = sessionPanelModel(messages, background)
-    inputs.set(backgroundKey, model)
-  }
-  return { messages, model }
+  return useTranscriptView('sessionPanelModel', background)
 }
 
-function useSelectedOpenCodeAgent(): ReturnType<typeof usePanelData> & {
-  navigation: ReturnType<typeof useOpenCodePanelNavigation>
-  detail:
-    | Extract<
-        NonNullable<ReturnType<typeof useOpenCodePanelNavigation>>['selection'],
-        { id: 'subagent' | 'process' }
-      >
-    | undefined
+function useSelectedOpenCodeAgent(): {
+  model: SessionPanelModel
   selected: string | null
-  agent: ReturnType<typeof sessionPanelModel>['agents'][number] | undefined
+  agent: SessionPanelModel['agents'][number] | undefined
 } {
-  const { messages, model } = usePanelData()
-  const baseSelected = useChatSession((state) => state.selectedSubagentTaskId)
+  const model = usePanelModel()
   const navigation = useOpenCodePanelNavigation()
   const detail = navigation?.selection?.id === 'subagent' ? navigation.selection : undefined
-  const selected = detail ? detail.selectedId : baseSelected
+  const selected = detail?.selectedId ?? null
+  useSelectedPanelDetail('agents', selected)
   const agent = model.agents.find((item) => item.toolUseId === selected)
-  return { messages, model, navigation, detail, selected, agent }
+  return { model, selected, agent }
 }
 
 export function OpenCodeTaskContent(): React.JSX.Element {
   const { tr } = useI18n()
   const cwd = useChatSession((state) => state.cwd)
   const navigation = useOpenCodePanelNavigation()
-  const { model } = usePanelData()
+  const model = usePanelModel()
   const active = model.agents.filter((agent) => agent.status === 'running').length
   const processes = activePanelProcesses(model)
   return (
-    <div data-component="opencode-session-panel" className="overflow-y-auto px-6 py-4">
+    <div
+      data-component="opencode-session-panel"
+      className="overflow-y-auto scroll-surface px-6 py-4"
+    >
       <div
         data-component="opencode-summary-title"
         className="truncate pb-2 text-footnote text-oc-muted"
@@ -122,46 +108,29 @@ export function OpenCodeTaskContent(): React.JSX.Element {
 
 export function OpenCodeAgentContent(): React.JSX.Element {
   const { tr } = useI18n()
-  const { messages, model, navigation, detail, selected, agent } = useSelectedOpenCodeAgent()
+  const { model, selected, agent } = useSelectedOpenCodeAgent()
+  useDismissMissingSubagent(!!agent)
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
+    <div className="min-h-0 flex-1 overflow-y-auto scroll-surface">
       {agent ? (
-        <AgentDetail agent={agent} messages={messages} />
+        <AgentDetail agent={agent} />
       ) : selected ? (
         <p className="p-5 text-footnote text-oc-muted">{tr('chat.opencode.panel.unavailable')}</p>
       ) : (
         <AgentList
           agents={model.agents}
-          onSelect={(selectedId) =>
-            detail
-              ? navigation?.select?.({ id: 'subagent', selectedId })
-              : chatActions.openSubagentTask(selectedId)
-          }
+          onSelect={(selectedId, origin) => chatActions.openSubagentTask(selectedId, origin)}
         />
       )}
     </div>
   )
 }
 
-// The existing subagent tile owns list/detail navigation inside its single native header.
 export function OpenCodeAgentHeader(): React.JSX.Element {
   const { tr } = useI18n()
-  const { navigation, detail, selected, agent } = useSelectedOpenCodeAgent()
+  const { agent } = useSelectedOpenCodeAgent()
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2">
-      {selected && (
-        <Button
-          iconOnly
-          size="small"
-          leadingIcon="arrowL"
-          onClick={() =>
-            detail
-              ? navigation?.select?.({ id: 'subagent', selectedId: null })
-              : chatActions.selectSubagentTask(null)
-          }
-          aria-label={tr('chat.subagentTile.backToList')}
-        />
-      )}
       <span
         className="min-w-0 flex-1 truncate text-footnote font-medium"
         title={agent?.description}
@@ -179,14 +148,15 @@ export function OpenCodeAgentHeader(): React.JSX.Element {
 
 export function OpenCodeProcessContent(): React.JSX.Element {
   const { tr } = useI18n()
-  const { model } = usePanelData()
+  const model = usePanelModel()
   const baseSelected = useChatSession((state) => state.selectedProcessToolId)
   const navigation = useOpenCodePanelNavigation()
   const detail = navigation?.selection?.id === 'process' ? navigation.selection : undefined
   const selected = detail ? detail.selectedId : baseSelected
+  useSelectedPanelDetail('processes', selected)
   const process = model.processes.find((item) => item.id === selected)
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto p-4">
+    <div className="min-h-0 flex-1 overflow-y-auto scroll-surface p-4">
       {process ? (
         <>
           <p className="mb-3 text-caption text-oc-muted">
@@ -231,7 +201,7 @@ export function OpenCodeProcessContent(): React.JSX.Element {
 
 export function OpenCodeSourceContent(): React.JSX.Element {
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto p-5">
+    <div className="min-h-0 flex-1 overflow-y-auto scroll-surface p-5">
       <OpenCodeSources full />
     </div>
   )

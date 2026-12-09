@@ -51,7 +51,7 @@ const LEGACY_FACT = '과거 이름을 사실로 서술 (0306 D-005)'
 /** 옛 표기를 일부러 쓰는 자리. `count` 는 그 파일의 그 꼴 개수와 정확히 같아야 한다. */
 export const ALLOWED = [
   {
-    file: 'app/src/main/infra/db/migrations/0032_native_session_recovery.sql',
+    file: 'app/src/data/infra/db/migrations/0032_native_session_recovery.sql',
     form: 'title',
     count: 1,
     reason: '머지된 마이그레이션은 수정하지 않는다 (0306 D-006)'

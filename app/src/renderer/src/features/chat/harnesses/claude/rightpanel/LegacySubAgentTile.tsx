@@ -1,3 +1,7 @@
+import {
+  useDismissMissingSubagent,
+  useSubagentDetail
+} from '../../common/rightpanel/panelNavigation'
 import { useMemo } from 'react'
 import { SubAgentTaskDetail } from '../../common/rightpanel/SubAgentTaskDetail'
 import { projectLegacyBackgroundPanel } from '../../../lib/canonicalBackground'
@@ -11,12 +15,7 @@ import {
 } from '../../../store/backgroundStore'
 import { Button } from '../../../../../shared/ui/Button'
 import { agentUiPolicy } from '../../../lib/agentPresentation'
-import {
-  childMessageForParentToolRunId,
-  subagentTasksFromMessages,
-  type SubagentTaskStatus,
-  type SubagentTaskSummary
-} from '../../../lib/parts'
+import { type SubagentTaskStatus, type SubagentTaskSummary } from '../../../lib/parts'
 import {
   backgroundBoardStatus,
   backgroundTaskKey,
@@ -38,7 +37,8 @@ import {
   useChatStore,
   usePausedTasks,
   useStoppingTasks,
-  useSubagentMeta
+  useSubagentMeta,
+  useTranscriptView
 } from '../../../store/chatStore'
 import type { TaskStopError } from '../../../reducer/chatReducer'
 
@@ -78,29 +78,21 @@ export function LegacySubAgentHeader(): React.JSX.Element {
   const sessionId = useChatSession((s) => s.sessionId)
   const activeKey = useChatStore((s) => s.activeKey)
   const panel = useBackgroundStore((s) => s.panels[sessionId ?? activeKey])
-  const messages = useChatSession((s) => s.messages)
-  const selectedId = useChatSession((s) => s.selectedSubagentTaskId)
-  // 요약은 메시지 배열당 한 번만 계산된다(`subagentTasksFromMessages`). 여기 메모는 거르기·찾기 몫이다.
+  const selectedId = useSubagentDetail()?.selectedId ?? null
+  const subagentTasks = useTranscriptView('subagentTasks', false, selectedId)
   const selected = useMemo(
     () =>
       selectedId
-        ? projectLegacyBackgroundPanel(subagentTasksFromMessages(messages), panel).find(
+        ? projectLegacyBackgroundPanel(subagentTasks, panel).find(
             (task) => task.toolUseId === selectedId
           )
         : undefined,
-    [messages, selectedId, panel]
+    [subagentTasks, selectedId, panel]
   )
 
   if (selected) {
     return (
       <div className="flex min-w-0 flex-1 items-center gap-g1">
-        <Button
-          iconOnly
-          size="small"
-          leadingIcon="arrowL"
-          onClick={() => chatActions.selectSubagentTask(null)}
-          aria-label={tr('chat.subagentTile.backToList')}
-        />
         <span className="min-w-0 truncate font-serif text-[13px] font-semibold tracking-tight text-t9">
           {selected.description}
         </span>
@@ -118,9 +110,9 @@ export function LegacySubAgentContent(): React.JSX.Element {
   const sessionId = useChatSession((s) => s.sessionId)
   const activeKey = useChatStore((s) => s.activeKey)
   const panel = useBackgroundStore((s) => s.panels[sessionId ?? activeKey])
-  const messages = useChatSession((s) => s.messages)
   const transcriptPolicy = agentUiPolicy(useChatSession((s) => s.agentKind)).transcript
-  const selectedId = useChatSession((s) => s.selectedSubagentTaskId)
+  const selectedId = useSubagentDetail()?.selectedId ?? null
+  const subagentTasks = useTranscriptView('subagentTasks', false, selectedId)
   // 중단 요청을 보내고 SDK 확정을 기다리는 집합(D-005). 표시에만 쓰고 상태를 확정하지 않는다.
   const stopping = useStoppingTasks()
   // 두 타일이 같은 라이브 표식을 본다(0212 §10 EP-10·EP-12) — 한쪽만 인자를 늘리면 같은 항목이
@@ -133,15 +125,16 @@ export function LegacySubAgentContent(): React.JSX.Element {
   const stopErrors = useChatSession((s) => s.taskStopErrors)
   // StatusLine 1s 틱 등 무관 재렌더마다 거르기를 되풀이하지 않는다.
   const tasks = useMemo(
-    () => projectLegacyBackgroundPanel(subagentTasksFromMessages(messages), panel),
-    [messages, panel]
+    () => projectLegacyBackgroundPanel(subagentTasks, panel),
+    [subagentTasks, panel]
   )
   const selected = selectedId ? tasks.find((task) => task.toolUseId === selectedId) : undefined
-  const childMessage = selectedId ? childMessageForParentToolRunId(messages, selectedId) : null
+  const childMessage = useTranscriptView('childMessage', selectedId)
   // 진행 중 서브에이전트 상세에서 메인 transcript 와 동일한 프로세싱 표시(StatusLine)를 버블
   // 아래에 띄우기 위한 경과 앵커 — 라이브 메타의 startedAtMs(첫 task 이벤트 수신 시각).
   const selectedMeta = useSubagentMeta(selectedId ?? '')
 
+  useDismissMissingSubagent(!!selected)
   if (selected) {
     return (
       <SubAgentTaskDetail
@@ -188,12 +181,9 @@ export function SubAgentTaskList({
   const activeKey = useChatStore((s) => s.activeKey)
   const panelKey = sessionId ?? activeKey
   const panel = useBackgroundStore((s) => s.panels[panelKey])
-  const selectedId = useChatSession((s) => s.selectedSubagentTaskId)
   const tasks = projectLegacyBackgroundPanel(allTasks, panel)
   const clearCompleted = (): void => {
     dismissCompletedBackgroundItems(panelKey, tasks)
-    if (tasks.some((task) => task.toolUseId === selectedId && task.status !== 'running'))
-      chatActions.selectSubagentTask(null)
   }
   if (tasks.length === 0) {
     return (
@@ -214,7 +204,7 @@ export function SubAgentTaskList({
     .filter((group) => group.items.length > 0)
 
   return (
-    <div className="min-h-0 flex-1 overflow-auto px-p4 py-p4">
+    <div className="min-h-0 flex-1 overflow-auto scroll-surface px-p4 py-p4">
       {groups.map((group, gi) => (
         <div key={group.status} className={gi > 0 ? 'mt-5' : ''}>
           <BackgroundTaskGroup
@@ -225,7 +215,8 @@ export function SubAgentTaskList({
             onClear={clearCompleted}
           >
             {group.items.map((task) => {
-              const open = (): void => chatActions.selectSubagentTask(task.toolUseId)
+              const open = (origin: HTMLElement): void =>
+                chatActions.openSubagentTask(task.toolUseId, origin)
               // 중단 대기 → 표시 상태의 규칙은 `taskBoard` 가 소유한다(plan §3 갱신메모) —
               // 두 타일이 같은 수명주기를 각자의 인라인 조건으로 쓰면 한쪽만 따라간다.
               const boardStatus = backgroundBoardStatus(

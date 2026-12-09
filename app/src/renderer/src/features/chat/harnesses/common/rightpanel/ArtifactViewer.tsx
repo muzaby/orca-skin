@@ -1,4 +1,8 @@
+import { VirtualRowMountContext } from '../../../../../shared/ui/virtual/rowMount'
+import { usePanelSelection } from '../../../../../shared/ui/virtual/usePanelSelection'
 import { useEffect, useRef } from 'react'
+import { PanelBackButton } from './PanelBackButton'
+import { useRightPanelNav } from './panelNavigation'
 import { Button } from '../../../../../shared/ui/Button'
 import { PanelCloseButton, PanelExpandButton } from '../../../../../shared/ui/PanelControls'
 import { Icon } from '../../../../../shared/ui/Icon'
@@ -19,9 +23,15 @@ export function ArtifactViewer({
   selection: ArtifactViewerSelection
 }): React.JSX.Element {
   const { tr } = useI18n()
+  const nav = useRightPanelNav()
+  const bodyRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const { action, copied, copy, download } = useArtifactViewerActions(selection)
   const { artifact, result, loading, mode, expanded } = selection
+  const nativeSelection = usePanelSelection(
+    bodyRef,
+    JSON.stringify([artifact.publicationId, selection.request, mode])
+  )
   const ready = result?.state === 'ready' ? result : null
   const image = ready?.format === 'image' || artifact.kind === 'image'
   const binary = artifact.kind === 'file'
@@ -38,13 +48,14 @@ export function ArtifactViewer({
       aria-label={tr('chat.artifactViewer.title')}
       className="app-frame-tile effect-primary-elevated flex h-full min-h-0 flex-col overflow-hidden rounded-r6 border border-border bg-panel"
       onKeyDown={(event) => {
-        if (event.key === 'Escape') {
+        if (event.key === 'Escape' && !nav) {
           event.stopPropagation()
           closeArtifactViewer(selection.sessionKey)
         }
       }}
     >
       <div className="flex min-w-0 shrink-0 items-center gap-2 border-b border-border px-2 py-2">
+        <PanelBackButton />
         <div
           role="radiogroup"
           aria-label={tr('chat.artifactViewer.mode')}
@@ -118,41 +129,49 @@ export function ArtifactViewer({
             ref={closeRef}
             label={tr('chat.artifactViewer.close')}
             data-behavior="viewer:close"
-            onClick={() => closeArtifactViewer(selection.sessionKey)}
+            onClick={nav?.close ?? (() => closeArtifactViewer(selection.sessionKey))}
           />
         </div>
       </div>
-      <div
-        data-artifact-viewer-body=""
-        className={`min-h-0 flex-1 ${ready?.format === 'html' && mode === 'preview' ? 'overflow-hidden' : 'overflow-auto'}`}
-      >
-        {loading ? (
-          <div
-            role="status"
-            className="flex h-full items-center justify-center gap-2 p-6 text-footnote text-ink3"
-          >
-            <Icon name="doc" size={18} />
-            {tr('chat.artifactViewer.loading')}
-          </div>
-        ) : unsupported ? (
-          // 형식 미지원만 본문에 남는다 — 접근 불가 사유는 readSelection 이 toast 로 알리고 뷰어를 닫는다.
-          <div className="flex h-full flex-col items-center justify-center gap-3 px-7 py-8 text-center">
-            <Icon name="doc" size={32} className="text-ink3" />
-            <p role="status" className="text-footnote text-ink2">
-              {tr(previewFailureKey(result.reason))}
-            </p>
-          </div>
-        ) : (
-          ready && (
-            <ArtifactPreviewContent
-              key={`${artifact.publicationId}:${selection.request}`}
-              result={ready}
-              mode={mode}
-              title={artifact.title}
-            />
-          )
-        )}
-      </div>
+      <VirtualRowMountContext.Provider value={nativeSelection.notify}>
+        <div
+          onPointerDown={nativeSelection.onPointerDown}
+          data-selection-suppressed={nativeSelection.suppressed ? '' : undefined}
+          style={{ userSelect: nativeSelection.suppressed ? 'none' : undefined }}
+          ref={bodyRef}
+          data-artifact-viewer-body=""
+          className={`min-h-0 flex-1 ${ready?.format === 'html' && mode === 'preview' ? 'overflow-hidden' : 'overflow-auto scroll-surface'}`}
+        >
+          {loading ? (
+            <div
+              role="status"
+              className="flex h-full items-center justify-center gap-2 p-6 text-footnote text-ink3"
+            >
+              <Icon name="doc" size={18} />
+              {tr('chat.artifactViewer.loading')}
+            </div>
+          ) : unsupported ? (
+            // 형식 미지원만 본문에 남는다 — 접근 불가 사유는 readSelection 이 toast 로 알리고 뷰어를 닫는다.
+            <div className="flex h-full flex-col items-center justify-center gap-3 px-7 py-8 text-center">
+              <Icon name="doc" size={32} className="text-ink3" />
+              <p role="status" className="text-footnote text-ink2">
+                {tr(previewFailureKey(result.reason))}
+              </p>
+            </div>
+          ) : (
+            ready && (
+              <ArtifactPreviewContent
+                key={`${artifact.publicationId}:${selection.request}`}
+                publicationId={artifact.publicationId}
+                scrollElement={bodyRef}
+                result={ready}
+                mode={mode}
+                title={artifact.title}
+              />
+            )
+          )}
+        </div>
+      </VirtualRowMountContext.Provider>
     </section>
   )
 }

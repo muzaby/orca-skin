@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { loadElectronAutoUpdater } from './updater'
-import { errorReportHub } from '../infra/error-report'
-import { setRootLogger } from '../infra/log/registry'
+import { errorReportHub } from '../../node/infra/error-report'
+import { setRootLogger } from '../../node/infra/log/registry'
 
 vi.mock('electron', () => ({ app: {}, BrowserWindow: {} }))
 vi.mock('node:module', () => ({

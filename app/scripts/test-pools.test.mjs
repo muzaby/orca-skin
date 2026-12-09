@@ -2,16 +2,19 @@
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Worker } from 'node:worker_threads'
 import { TEST_TIME_SCALE_ENV, scaleMs } from './test-time.mjs'
+import { judgeSourceRead } from './ui-thread-rules.mjs'
 import {
   FORCED_IO,
   IO_RULES,
+  SOURCE_READ_GUARD,
   TEST_INCLUDE,
+  TEST_ROOTS,
   UNIT_GUARD_SETUP,
   IO_GUARD_SETUP,
   IO_GIT_ALLOWED,
@@ -24,6 +27,8 @@ import {
   IO_MODE_ENV,
   buildProjects,
   classifyTestSource,
+  drainGuardViolations,
+  installSourceReadGuard,
   partitionTestFiles,
   resolveIoMode
 } from './test-pools.mjs'
@@ -79,10 +84,10 @@ describe('classifyTestSource — 규칙마다 그 신호 하나만 든 입력', 
     const source = "process.getBuiltinModule('node:child_process')\n"
     assert.equal(classifyTestSource(source, 'src/x.test.ts').pool, 'unit')
   })
-  test('규칙 id 는 6개이고 서로 다르다', () => {
+  test('규칙 id 는 7개이고 서로 다르다', () => {
     assert.deepEqual(
       IO_RULES.map((rule) => rule.id),
-      ['child-process', 'git-fixture', 'run-git', 'sqlite', 'timezone', 'forced']
+      ['child-process', 'git-fixture', 'run-git', 'sqlite', 'timezone', 'forced', 'e2e']
     )
   })
 })
@@ -116,7 +121,7 @@ describe('buildProjects — 환경별 필드', () => {
   })
   test('unit 은 전체에서 io 를 빼고, io 는 io 목록만', () => {
     const { unit, io } = byName(make('linux', undefined))
-    assert.deepEqual(unit.include, [TEST_INCLUDE])
+    assert.deepEqual(unit.include, TEST_INCLUDE)
     assert.deepEqual(unit.exclude, ['**/node_modules/**', 'src/a.test.ts'])
     assert.deepEqual(io.include, ['src/a.test.ts'])
   })
@@ -383,7 +388,7 @@ describe('alignThreadHomedir — 워커 스레드의 os.homedir 를 스레드 en
 })
 
 describe('unit setup 의 훅 배선 — 테스트 밖에서 삼킨 위반도 파일을 red 로 만든다', () => {
-  // afterEach 는 `src/main/infra/test-pools.test.ts` 의 it.fails 가 잠근다. afterAll(파일 정리 훅에서 삼킨
+  // afterEach 는 `src/node/infra/test-pools.test.ts` 의 it.fails 가 잠근다. afterAll(파일 정리 훅에서 삼킨
   // 위반)은 그 파일 안에서 관측할 수 없어 최소 vitest 를 한 번 띄운다 — threads 1스레드, 워커 프로세스 없음.
   test('afterAll 에서 삼킨 자식 프로세스 시도 → vitest 비정상 종료 + [test-pools]', () => {
     const dir = mkdtempSync(join(tmpdir(), 'orcinus-orca-unit-guard-'))
@@ -419,17 +424,23 @@ describe('unit setup 의 훅 배선 — 테스트 밖에서 삼킨 위반도 파
 describe('partitionTestFiles — 실제 트리', () => {
   test('io 와 unit 이 겹치지 않고 합이 전체 *.test.ts 다', () => {
     const { io, unit } = partitionTestFiles(APP)
-    const all = readdirSync(join(APP, 'src'), { recursive: true, encoding: 'utf8' })
-      .filter((entry) => entry.endsWith('.test.ts'))
-      .map((entry) => `src/${entry.split(sep).join('/')}`)
+    const all = TEST_ROOTS.filter((root) => existsSync(join(APP, root)))
+      .flatMap((root) =>
+        readdirSync(join(APP, root), { recursive: true, encoding: 'utf8' })
+          .filter((entry) => entry.endsWith('.test.ts'))
+          .map((entry) => `${root}/${entry.split(sep).join('/')}`)
+      )
       .sort()
     assert.deepEqual([...io, ...unit].sort(), all)
     assert.equal(io.filter((file) => unit.includes(file)).length, 0)
     for (const forced of Object.keys(FORCED_IO)) assert.ok(io.includes(forced), forced)
   })
   test('FORCED_IO 는 프로세스 격리가 필요한 파일만 남기고 Git 조회를 대체한 send 검사는 unit 이다', () => {
-    assert.deepEqual(Object.keys(FORCED_IO).sort(), ['src/main/infra/loopback-callback.test.ts'])
-    const profile = 'src/main/app/chat-turn/send.agent-profile.test.ts'
+    assert.deepEqual(Object.keys(FORCED_IO).sort(), [
+      'src/agent/app/claude-input.cli.integration.test.ts',
+      'src/data/infra/loopback-callback.test.ts'
+    ])
+    const profile = 'src/agent/app/chat-turn/send.agent-profile.test.ts'
     assert.equal(classifyTestSource(readFileSync(join(APP, profile), 'utf8'), profile).pool, 'unit')
   })
 })
@@ -453,7 +464,7 @@ describe('저장소별 git 신원·줄바꿈 설정 (0298 — 격리 전역 설�
 
 describe('io git guard — J1~J9', () => {
   const testFile = 'src/main/infra/git/example.test.ts'
-  const fixture = 'src/main/infra/git/temp-repo.testfixture.ts'
+  const fixture = 'src/agent/infra/git/temp-repo.testfixture.ts'
   const frames = [
     { file: fixture, fn: 'execGit' },
     { file: testFile, fn: 'test' }
@@ -463,18 +474,18 @@ describe('io git guard — J1~J9', () => {
   test('git 식별·production·비동기로 끊긴 경로·일반 명령', () => {
     assert.equal(judge({ file: 'node' }).kind, 'ignore')
     assert.equal(
-      judge({ frames: [...frames, { file: 'src/main/infra/git/git-cli.ts', fn: 'resolveDirty' }] })
+      judge({ frames: [...frames, { file: 'src/agent/infra/git/git-cli.ts', fn: 'resolveDirty' }] })
         .kind,
       'pass'
     )
     assert.equal(
-      judge({ frames: [{ file: 'src/main/infra/git/runner.ts', fn: 'runGit' }] }).kind,
+      judge({ frames: [{ file: 'src/agent/infra/git/runner.ts', fn: 'runGit' }] }).kind,
       'pass'
     )
     for (const args of [['status'], ['remote', 'add'], ['worktree', 'add']])
       assert.equal(judge({ args }).kind, 'pass')
     assert.equal(
-      judge({ frames: [...frames, { file: 'src/main/infra/git/runner.ts', fn: 'runGit' }] }).kind,
+      judge({ frames: [...frames, { file: 'src/agent/infra/git/runner.ts', fn: 'runGit' }] }).kind,
       'violation'
     )
   })
@@ -518,7 +529,7 @@ describe('io git guard — J1~J9', () => {
     assert.equal(gitSubcommand([]), undefined)
     assert.deepEqual(
       gitSpawnFrames(
-        'Error\n    at async createRepo (C:\\repo\\app\\src\\main\\infra\\git\\temp-repo.testfixture.ts:88:4)\n    at test (file:///repo/app/src/main/test.test.ts:1:2)\n    at record (/repo/app/scripts/test-pools.mjs:10:2)'
+        'Error\n    at async createRepo (C:\\repo\\app\\src\\agent\\infra\\git\\temp-repo.testfixture.ts:88:4)\n    at test (file:///repo/app/src/main/test.test.ts:1:2)\n    at record (/repo/app/scripts/test-pools.mjs:10:2)'
       ),
       [
         { file: fixture, fn: 'createRepo' },
@@ -622,5 +633,191 @@ describe('실측 워크플로의 env·Variables 이름 (0306 EP-08)', () => {
       workflow,
       /^ {4}timeout-minutes: \$\{\{ fromJSON\(vars\.ORCINUS_ORCA_CI_TIMEOUT_MINUTES \|\| '90'\) \}\}$/m
     )
+  })
+})
+
+describe('시험 수집 루트 — src · scripts/policy · scripts/e2e (0341 AC7)', () => {
+  test('수집 루트는 세 곳이고 include 는 루트마다 *.test.ts 다', () => {
+    assert.deepEqual(TEST_ROOTS, ['src', 'scripts/policy', 'scripts/e2e'])
+    assert.deepEqual(TEST_INCLUDE, [
+      'src/**/*.test.ts',
+      'scripts/policy/**/*.test.ts',
+      'scripts/e2e/**/*.test.ts'
+    ])
+  })
+
+  test('buildProjects 의 unit 은 세 루트를 모두 모으고 io 목록만 뺀다', () => {
+    const base = { environment: 'node', setupFiles: ['./scripts/vitest-setup.mjs'] }
+    const [unit] = buildProjects({ io: ['scripts/e2e/x.test.ts'], base, exclude: [] })
+    assert.deepEqual(unit.test.include, TEST_INCLUDE)
+    assert.deepEqual(unit.test.exclude, ['scripts/e2e/x.test.ts'])
+  })
+
+  test('세 루트의 시험을 분류한다 — 없는 루트는 건너뛰고 scripts/e2e 는 신호 없이도 io 다', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'orcinus-orca-pool-roots-'))
+    try {
+      for (const file of [
+        'src/agent/a.test.ts',
+        'scripts/policy/p.test.ts',
+        'scripts/e2e/e.test.ts',
+        'scripts/other/o.test.ts'
+      ]) {
+        mkdirSync(dirname(join(dir, file)), { recursive: true })
+        writeFileSync(join(dir, file), 'expect(1).toBe(1)\n')
+      }
+      assert.deepEqual(partitionTestFiles(dir), {
+        io: ['scripts/e2e/e.test.ts'],
+        unit: ['scripts/policy/p.test.ts', 'src/agent/a.test.ts'],
+        ioSqlite: []
+      })
+      const only = mkdtempSync(join(tmpdir(), 'orcinus-orca-pool-src-only-'))
+      try {
+        mkdirSync(join(only, 'src'))
+        writeFileSync(join(only, 'src', 'a.test.ts'), 'expect(1).toBe(1)\n')
+        assert.deepEqual(partitionTestFiles(only).unit, ['src/a.test.ts'])
+      } finally {
+        rmSync(only, { recursive: true, force: true })
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test('e2e 규칙은 scripts/e2e/ 경로만 io 로 보낸다', () => {
+    const clean = 'expect(1).toBe(1)'
+    assert.deepEqual(classifyTestSource(clean, 'scripts/e2e/x.test.ts'), { pool: 'io', reasons: ['e2e'] })
+    assert.equal(classifyTestSource(clean, 'scripts/policy/x.test.ts').pool, 'unit')
+    assert.equal(classifyTestSource(clean, 'src/agent/e2e/x.test.ts').pool, 'unit')
+    assert.equal(classifyTestSource(clean, 'scripts/e2e-notes/x.test.ts').pool, 'unit')
+  })
+})
+
+describe('installSourceReadGuard — 실행 중 소스 읽기 (0341 AC2)', () => {
+  const appDir = join(tmpdir(), 'oo-app-0341')
+  const abs = (rel) => join(appDir, ...rel.split('/'))
+  const TEST = 'src/data/app/x.test.ts'
+  const CROSS = 'src/agent/app/context.ts'
+  const OWN = 'src/data/app/own.ts'
+
+  // 호출을 세는 가짜 fs — 감쌌을 때 원 함수가 불리는지(허용)와 막히는지(위반)를 가른다.
+  function fakeFs() {
+    const calls = []
+    const sync = (name) => (...args) => (calls.push([name, args[0]]), `${name}:ok`)
+    const promise = (name) => async (...args) => (calls.push([`promises.${name}`, args[0]]), `${name}:ok`)
+    return {
+      calls,
+      readFileSync: sync('readFileSync'),
+      readdirSync: sync('readdirSync'),
+      readFile: sync('readFile'),
+      readdir: sync('readdir'),
+      promises: { readFile: promise('readFile'), readdir: promise('readdir') }
+    }
+  }
+  const install = (fs, options = {}) => {
+    const { judge = judgeSourceRead, syncFn, dir = appDir } = options
+    const current = 'current' in options ? options.current : abs(TEST)
+    return installSourceReadGuard({ fs, sync: syncFn, testFile: () => current, judge, appDir: dir })
+  }
+
+  test('감싼 여섯 API 는 교차 경로를 막고 기록한다 — 원 함수는 불리지 않는다', async () => {
+    const fs = fakeFs()
+    const state = install(fs)
+    const target = abs(CROSS)
+    for (const name of ['readFileSync', 'readdirSync', 'readFile', 'readdir'])
+      assert.throws(() => fs[name](target), /\[test-boundary\].*src\/agent\/app\/context\.ts/, name)
+    for (const name of ['readFile', 'readdir'])
+      await assert.rejects(() => fs.promises[name](target), /src\/agent\/app\/context\.ts/, name)
+    assert.equal(fs.calls.length, 0)
+    assert.equal(state.violations.length, 6)
+    for (const message of state.violations) assert.ok(message.includes('src/agent/app/context.ts'), message)
+  })
+
+  test('허용 경로(자기 주체·공용·src·src 밖)는 원 함수로 넘어가고 기록이 없다', async () => {
+    const fs = fakeFs()
+    const state = install(fs)
+    for (const rel of [OWN, 'src/node/x.ts', 'src/shared/x.ts', 'src', 'scripts/test-time.mjs'])
+      assert.equal(fs.readFileSync(abs(rel), 'utf8'), 'readFileSync:ok', rel)
+    assert.equal(await fs.promises.readdir(abs('src/data')), 'readdir:ok')
+    assert.deepEqual(state.violations, [])
+    assert.equal(fs.calls.length, 6)
+  })
+
+  test('경로 형태: string · Buffer · file URL 은 판정하고 파일 기술자(number)는 판정하지 않는다', () => {
+    const fs = fakeFs()
+    const state = install(fs)
+    assert.throws(() => fs.readFileSync(abs(CROSS)), /context\.ts/)
+    assert.throws(() => fs.readFileSync(Buffer.from(abs(CROSS))), /context\.ts/)
+    assert.throws(() => fs.readFileSync(pathToFileURL(abs(CROSS))), /context\.ts/)
+    assert.equal(fs.readFileSync(7), 'readFileSync:ok')
+    assert.equal(fs.readFileSync(new URL('https://example.com/x')), 'readFileSync:ok')
+    assert.equal(state.violations.length, 3)
+  })
+
+  test('상대 경로는 프로세스 작업 디렉터리 기준으로 푼다', () => {
+    const fs = fakeFs()
+    install(fs, { dir: process.cwd(), current: join(process.cwd(), 'src', 'data', 'x.test.ts') })
+    assert.throws(() => fs.readFileSync(join('src', 'agent', 'x.ts')), /src\/agent\/x\.ts/)
+  })
+
+  test('귀속할 시험이 없으면(testFile() 이 undefined) 판정하지 않는다', () => {
+    const fs = fakeFs()
+    const state = install(fs, { current: undefined })
+    assert.equal(fs.readFileSync(abs(CROSS)), 'readFileSync:ok')
+    assert.deepEqual(state.violations, [])
+  })
+
+  test('정책·통합 시험(scripts/policy · scripts/e2e)의 읽기는 어느 주체든 허용이다', () => {
+    for (const test of ['scripts/policy/p.test.ts', 'scripts/e2e/e.test.ts']) {
+      const fs = fakeFs()
+      const state = install(fs, { current: abs(test) })
+      assert.equal(fs.readdirSync(abs('src/agent/app')), 'readdirSync:ok', test)
+      assert.deepEqual(state.violations, [], test)
+    }
+  })
+
+  test('시험 파일은 호출 시점에 정해진다 — 같은 설치가 시험마다 다른 귀속을 본다', () => {
+    const fs = fakeFs()
+    let current = abs('src/agent/a.test.ts')
+    installSourceReadGuard({ fs, testFile: () => current, judge: judgeSourceRead, appDir })
+    assert.equal(fs.readFileSync(abs(CROSS)), 'readFileSync:ok')
+    current = abs(TEST)
+    assert.throws(() => fs.readFileSync(abs(CROSS)), /context\.ts/)
+  })
+
+  test('judge 에 app 기준 posix 경로 둘이 간다', () => {
+    const fs = fakeFs()
+    const seen = []
+    install(fs, { judge: (testFile, target) => (seen.push([testFile, target]), null) })
+    fs.readFileSync(abs(CROSS))
+    assert.deepEqual(seen, [[TEST, CROSS]])
+  })
+
+  test('두 번 설치해도 한 번만 감싸고 같은 상태를 돌려준다', () => {
+    const fs = fakeFs()
+    const first = install(fs)
+    const wrapped = fs.readFileSync
+    const second = install(fs)
+    assert.equal(second, first)
+    assert.equal(fs.readFileSync, wrapped)
+    assert.equal(fs[SOURCE_READ_GUARD], first)
+    assert.throws(() => fs.readFileSync(abs(CROSS)))
+    assert.equal(first.violations.length, 1)
+  })
+
+  test('설치하면 builtin 내보내기를 동기화한다', () => {
+    let synced = 0
+    install(fakeFs(), { syncFn: () => (synced += 1) })
+    assert.equal(synced, 1)
+  })
+
+  test('배출 — 위반이 있으면 첫 사유와 건수를 담은 오류, 없으면 null 이고 기록은 비워진다', () => {
+    const fs = fakeFs()
+    const state = install(fs)
+    assert.equal(drainGuardViolations(state), null)
+    assert.throws(() => fs.readFileSync(abs(CROSS)))
+    assert.throws(() => fs.readdirSync(abs('src/main')))
+    const error = drainGuardViolations(state)
+    assert.match(error.message, /src\/agent\/app\/context\.ts.*\(외 1건\)/)
+    assert.equal(drainGuardViolations(state), null)
   })
 })

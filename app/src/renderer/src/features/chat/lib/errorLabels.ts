@@ -1,4 +1,4 @@
-// ClassifiedError.category → 카탈로그 키. 에러 배너(Exchange TurnErrorBanner)와 트랜스크립트
+// ClassifiedError.category → 카탈로그 키. 에러 배너(TurnErrorBanner)와 트랜스크립트
 // ErrorCard·재시도 상태(PendingAssistant)가 공유한다. 라벨 문자열이 아니라 **키**만 주고
 // 렌더에서 tr() 해석한다(0096 stale-방지 패턴 — 언어 전환 시 라이브 갱신). 미지정 category 는
 // null 을 반환해 소비자가 원문 키를 그대로 노출한다(seam category 가 추가돼도 깨지지 않게).

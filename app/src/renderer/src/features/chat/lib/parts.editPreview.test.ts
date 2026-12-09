@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { messageSegments, partsToolCalls } from './parts'
+import { partsToolCalls } from './parts'
+import { createSegmentCache } from './segmentCache'
 import { chatReducer, initialChatState } from '../reducer/chatReducer'
 import type { AppMessagePart } from '../../../../../shared/ipc'
 
@@ -15,7 +16,12 @@ describe('실행 전 미리보기의 파생 경로', () => {
   it('tool_call 파트 → ToolCall view 생성자 전부가 미리보기를 싣는다', () => {
     expect(partsToolCalls(parts)[0].editPreview).toEqual(editPreview)
 
-    const segment = messageSegments(parts)[0]
+    const segment = createSegmentCache().segmentsFor({
+      id: 'm-1',
+      role: 'assistant',
+      createdAt: 0,
+      parts
+    })[0]
     expect(segment.kind).toBe('tools')
     if (segment.kind !== 'tools') throw new Error('tools 세그먼트여야 한다')
     expect(segment.calls[0].editPreview).toEqual(editPreview)

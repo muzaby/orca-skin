@@ -50,6 +50,13 @@ const flush = async (): Promise<void> => {
   for (let i = 0; i < 10; i++) await Promise.resolve()
   dom.act(() => {})
 }
+// 0332 AC16′: opening attaches content after the 200ms width transition; closing keeps it inert until 200ms.
+const settle = async (): Promise<void> => {
+  dom.frame()
+  await flush()
+  dom.advance(250)
+  await flush()
+}
 const panel = (): string | null => {
   const node = dom.query('[data-schedule-detail-panel]')
   return node ? String(node.props['data-schedule-detail-panel']) : null
@@ -59,7 +66,12 @@ const openRow = (id: string): void => {
   expect(row).not.toBeNull()
   const button = row!.querySelector('[aria-pressed]')
   expect(button).not.toBeNull()
+  const wasClosed = panel() === null
   dom.click(button!)
+  if (wasClosed) {
+    dom.frame()
+    dom.advance(200)
+  }
 }
 
 beforeEach(() => {
@@ -137,7 +149,7 @@ describe('SchedulesScreen — 우측 상세 패널', () => {
     await flush()
     expect(panel()).toBe('t2')
     openRow('t2')
-    await flush()
+    await settle()
     expect(panel()).toBeNull()
     expect(dom.query('[data-schedule-catalog]')!.props['data-state']).toBe('list')
   })
@@ -147,6 +159,8 @@ describe('SchedulesScreen — 우측 상세 패널', () => {
     await flush()
     dom.click(dom.query('[data-behavior="schedule-detail:close"]')!)
     await flush()
+    expect(dom.query('[data-side-pane-slot]')!.props.inert).toBe(true)
+    await settle()
     expect(panel()).toBeNull()
   })
 
@@ -253,7 +267,7 @@ describe('SchedulesScreen — 패널 본문과 조작 (AC32·AC35)', () => {
     expect(panel()).toBeNull()
     const [runNow] = openMenu(rowOf('t2'))
     dom.click(runNow!)
-    await flush()
+    await settle()
     expect(props.onRunNow).toHaveBeenCalledExactlyOnceWith('t2')
     expect(panel()).toBe('t2')
     const [, edit] = openMenu(rowOf('t2'))
