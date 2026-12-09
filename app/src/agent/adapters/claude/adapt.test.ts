@@ -220,7 +220,8 @@ describe('adaptExecutionConfig Windows defaults', () => {
       PATH: '/fixture',
       TMP: 'C:/os-temp',
       CLAUDE_CODE_TMPDIR: 'C:/Temp/orcinus-orca',
-      CLAUDE_CODE_USE_POWERSHELL_TOOL: '0'
+      CLAUDE_CODE_USE_POWERSHELL_TOOL: '0',
+      CLAUDE_CODE_MAX_CONTEXT_TOKENS: '200000'
     })
     expect(JSON.parse(out.settings as string).env).toEqual({
       OTHER: 'value',
@@ -263,7 +264,7 @@ describe('adaptExecutionConfig Windows defaults', () => {
       { env: { CLAUDE_CODE_USE_POWERSHELL_TOOL: '0' } },
       { PATH: '/fixture' }
     )
-    expect(out.env).toEqual({ PATH: '/fixture' })
+    expect(out.env).toEqual({ PATH: '/fixture', CLAUDE_CODE_MAX_CONTEXT_TOKENS: '200000' })
     expect(JSON.parse(out.settings as string).env).toEqual({ CLAUDE_CODE_USE_POWERSHELL_TOOL: '0' })
   })
 
@@ -272,7 +273,11 @@ describe('adaptExecutionConfig Windows defaults', () => {
     (value) => {
       const env = { PATH: '/fixture', ...(value ? { CLAUDE_CODE_USE_POWERSHELL_TOOL: value } : {}) }
       const out = adaptExecutionConfig({ model: 'fixture' }, env)
-      expect(out.env).toEqual({ CLAUDE_CODE_USE_POWERSHELL_TOOL: value ?? '1', ...env })
+      expect(out.env).toEqual({
+        CLAUDE_CODE_USE_POWERSHELL_TOOL: value ?? '1',
+        CLAUDE_CODE_MAX_CONTEXT_TOKENS: '200000',
+        ...env
+      })
       expect(JSON.parse(out.settings as string)).toEqual({
         skipWebFetchPreflight: true,
         model: 'fixture'
@@ -283,6 +288,100 @@ describe('adaptExecutionConfig Windows defaults', () => {
       })
     }
   )
+})
+
+// 0342 D-004 — CLI 2.1.323 부터 모르는 모델 ID 의 창 기본값이 1M 이라, 사용자가 정하지 않았으면
+// subprocess env 에 200K 를 넣는다. 단언은 상수가 아니라 리터럴로 쓴다(상수를 import 하면 상수를 바꾸는
+// 고장이 시험 쪽 기대값도 함께 바꿔 살아남는다).
+describe('adaptExecutionConfig 모르는 모델의 창 기본값 (0342 D-004)', () => {
+  const ROOT = 'C:/Temp/orcinus-orca'
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('조립 env·settings env 에 키가 없으면 subprocess env 에만 200000 을 넣는다', () => {
+    const env = { OTHER: 'x' }
+    const out = adaptExecutionConfig(undefined, env, ROOT)
+    expect(out.env).toMatchObject({
+      CLAUDE_CODE_MAX_CONTEXT_TOKENS: '200000',
+      OTHER: 'x',
+      CLAUDE_CODE_TMPDIR: ROOT
+    })
+    expect(JSON.parse(out.settings as string).env).not.toHaveProperty(
+      'CLAUDE_CODE_MAX_CONTEXT_TOKENS'
+    )
+    expect(env).toEqual({ OTHER: 'x' })
+  })
+
+  it('조립 env 에 사용자 값이 있으면 그대로 두고 다른 키를 더하지 않는다', () => {
+    const env = { CLAUDE_CODE_MAX_CONTEXT_TOKENS: '500000' }
+    const out = adaptExecutionConfig(undefined, env, ROOT)
+    expect(out.env).toEqual({
+      CLAUDE_CODE_USE_POWERSHELL_TOOL: '1',
+      CLAUDE_CODE_MAX_CONTEXT_TOKENS: '500000',
+      CLAUDE_CODE_TMPDIR: ROOT
+    })
+  })
+
+  it('이름의 대소문자만 다른 사용자 키도 사용자 값으로 보고 같은 이름을 두 번 넣지 않는다', () => {
+    const out = adaptExecutionConfig(undefined, { claude_code_max_context_tokens: '500000' }, ROOT)
+    expect(out.env).toMatchObject({ claude_code_max_context_tokens: '500000' })
+    expect(out.env).not.toHaveProperty('CLAUDE_CODE_MAX_CONTEXT_TOKENS')
+    expect(
+      Object.keys(out.env ?? {}).filter(
+        (key) => key.toUpperCase() === 'CLAUDE_CODE_MAX_CONTEXT_TOKENS'
+      )
+    ).toEqual(['claude_code_max_context_tokens'])
+  })
+
+  it('provider settings env 에 키가 있으면 주입하지 않는다 — flag env 가 그 값을 그대로 가진다', () => {
+    const out = adaptExecutionConfig(
+      { env: { CLAUDE_CODE_MAX_CONTEXT_TOKENS: '500000' } },
+      { PATH: '/fixture' },
+      ROOT
+    )
+    expect(out.env).not.toHaveProperty('CLAUDE_CODE_MAX_CONTEXT_TOKENS')
+    expect(JSON.parse(out.settings as string).env).toMatchObject({
+      CLAUDE_CODE_MAX_CONTEXT_TOKENS: '500000'
+    })
+  })
+
+  it('settings env 가 객체여도 키가 없으면 주입한다', () => {
+    const out = adaptExecutionConfig({ env: { OTHER: 'y' } }, { PATH: '/fixture' }, ROOT)
+    expect(out.env).toMatchObject({ CLAUDE_CODE_MAX_CONTEXT_TOKENS: '200000' })
+    expect(JSON.parse(out.settings as string).env).toMatchObject({ OTHER: 'y' })
+  })
+
+  it('조립 env 가 없으면 상속 env 사본에 더하고 임시 루트를 쓴다(상속 env 는 바꾸지 않는다)', () => {
+    vi.stubEnv('ORCINUS_ORCA_WINDOW_TEST_INHERITED', 'kept')
+    const before = { ...process.env }
+    const out = adaptExecutionConfig(undefined, undefined, ROOT)
+    expect(out.env).toMatchObject({
+      CLAUDE_CODE_MAX_CONTEXT_TOKENS: '200000',
+      CLAUDE_CODE_TMPDIR: ROOT,
+      ORCINUS_ORCA_WINDOW_TEST_INHERITED: 'kept'
+    })
+    expect(process.env).toEqual(before)
+    expect(process.env).not.toHaveProperty('CLAUDE_CODE_MAX_CONTEXT_TOKENS')
+  })
+
+  it('조립 env 가 없어도 상속 env 에 사용자 값이 있으면 그 값을 쓴다', () => {
+    vi.stubEnv('CLAUDE_CODE_MAX_CONTEXT_TOKENS', '300000')
+    const out = adaptExecutionConfig(undefined, undefined, ROOT)
+    expect(out.env).toMatchObject({ CLAUDE_CODE_MAX_CONTEXT_TOKENS: '300000' })
+  })
+
+  it('조립 env 가 없고 settings env 에 키가 있으면 상속 env 에 주입하지 않는다', () => {
+    const out = adaptExecutionConfig(
+      { env: { CLAUDE_CODE_MAX_CONTEXT_TOKENS: '500000' } },
+      undefined,
+      ROOT
+    )
+    expect(out.env).not.toHaveProperty('CLAUDE_CODE_MAX_CONTEXT_TOKENS')
+  })
+
+  it('임시 루트도 조립 env 도 없으면 env 를 만들지 않는다(SDK 의 process env 상속에 맡긴다)', () => {
+    const out = adaptExecutionConfig()
+    expect(out).not.toHaveProperty('env')
+  })
 })
 
 describe('adaptHooks', () => {

@@ -26,7 +26,14 @@ describe('0246 AC4 — model default effort', () => {
     'us.anthropic.claude-haiku-5-5-v1:0',
     'claude-haiku-5-5[1m]',
     'haiku',
-    'HAIKU'
+    'HAIKU',
+    // 0342 AC2 — Fable 5.2 행(정식 ID·표기 변형·별칭 fable = 5.2)
+    'claude-fable-5-2',
+    'claude-fable-5-2[1m]',
+    'fable-5.2',
+    'fable',
+    'FABLE',
+    'fable[1m]'
   ])('%s defaults to medium', (model) => {
     expect(defaultEffortForModel(model)).toBe('medium')
   })
@@ -43,7 +50,6 @@ describe('0246 AC4 — model default effort', () => {
     'claude-opus-4-8',
     'claude-opus-4-6',
     'claude-sonnet-4-6',
-    'fable',
     'claude-opus-4-1',
     'claude-haiku-4-5',
     'claude-mythos-5-1',

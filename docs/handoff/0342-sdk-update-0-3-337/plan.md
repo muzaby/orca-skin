@@ -578,15 +578,15 @@ CLI result.modelUsage[model].contextWindow → map.ts:935-936 telemetry.contextW
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | (구현 턴) |
-| 게이트 결과 | (구현 턴) |
-| 설계 대비 차이 | (구현 턴) |
-| Product/UX 파생 검토 | (구현 턴) |
-| 발견 | (구현 턴) |
+| 구현 보고 | ✅ T1~T3 구현 · 보호 시험 사본 4건이 원본과 바이트 동일(`cmp` 4/4 · 게이트 `보호 시험 4/4 동일`).<br>코드: `app/package.json:35` · `package-lock.json`(9항목) · `model-effort.ts:16,18,38` · `context-policy.ts:21-24,38-42` · `adapt.ts:28,136-139,149-152,163-173` · `adapter.ts:1191-1195` · `ui-thread-rules.mjs`(`ALLOWED.n.e2e` +4) · `smoke-effort-sdk.mjs` 삭제 · `docs/TRD.md:110`.<br>UT: `adapt.test.ts`(정정 3 + §10-B 분기 9) · `adapter.live-control.test.ts`(+2) · `adapter.context-policy.test.ts`(정정 2) · `adapter.executable-option.test.ts`(정정 1) · `model-effort.test.ts`(목록 이동). |
+| 게이트 결과 | ✅ **PASS** — [`evidence/gate/r1.md`](evidence/gate/r1.md) · 45s / 600s · pair 7/7 · 변이 22/22 red(등록 7 + 항 변이 15) · 찾은 것 없음.<br>작업별: T1 15s/200s · T2 21s/250s · T3 9s/150s 모두 PASS(`--task`). 마지막 수정 뒤의 트리에서 전체를 다시 돌렸다.<br>`Criteria-Met` 3/3 — AT-01·AT-02·AT-03 pass(ST-01은 AC 없음). |
+| 설계 대비 차이 | 해당 없음 — §11 코드와 같다(`withContextWindowDefault` 본문 · `setPermissionMode` 위임 · 표 행 · 별칭). 대체 메커니즘이 없어 축별(만료·공유·재진입·다른 무효화) 실패 모드는 해당 없음.<br>좌표만 달라졌다: census C 위임 자리가 한 줄(`:1191`)에서 두 줄(`adapter.ts:1193-1194`)이 되어 `--sites`에 `…adapter.ts:1169,1193-1194`로 적는다. |
+| Product/UX 파생 검토 | ✅ 새 사용자 대면 문자열·상태 없음. 새 실패 경로 = Part I §5 상태표 마지막 행(CLI 모드 거부 → reject)뿐이고 호출자(`session-runtime.ts:1040` · `coordinator.ts:126`)의 `await`가 그대로 받는다 — 아무 일도 안 일어난 것으로 보이지 않는다.<br>응답을 버리므로 늦은 응답이 화면을 되돌릴 수 없다(실효 모드는 `system/status` 단일 출처). 로딩·빈·취소·재시도 새 상태 없음.<br>범위 안 관측: Fable 5.2·별칭 `fable` → `medium` · 미인식 모델 → 200K는 실 CLI 시험 AT-02·AT-03이 잠근다. SDK 갱신 전에 나온 새 `claude-*` ID도 같은 주입으로 200K다 — D-004 사용자 결정("CLI가 모르는 모델 ID") 안이고 changelog 2.1.325 근거라 미측정. |
+| 발견 | ① **선조치** — `npm run lint`(`--fix`)가 변경과 무관한 HEAD 파일 44개를 서식만 바꿔 다시 썼다. 전부 `git checkout`으로 되돌리고 내 변경 파일은 실행 전 diff와 대조했다(`adapter.ts` import 1건 되돌림). `--fix` 없는 전체 eslint는 error 0 · 경고 99(HEAD에 있던 것).<br>② **범위 밖 기록** — 저장소 전역 prettier 드리프트(`--fix` 가능 경고 79건 · 예 `adapter.ts:57`)가 `lint --fix` 실행마다 트리를 더럽힌다. 이번 handoff에서 고치지 않았다 — `INDEX` 후보 승격은 verify·사용자가 정한다.<br>③ **환경, CI 몫** — 아래 CI 항목. 제품 의도·신규 의존성 보고: 없음(D-008은 설계 턴이 올린 OPEN 그대로). |
 
-- 테스트 파일 규칙: (구현 턴)
-- CI: (구현 턴)
-- 대상 커밋: `(r1 구현 — 좌표는 INDEX)`
+- 테스트 파일 규칙: `git diff --name-only 2d2da0a4`의 테스트 9파일 — UT 5(`adapt.test.ts` · `adapter.context-policy.test.ts` · `adapter.executable-option.test.ts` · `adapter.live-control.test.ts` · `model-effort.test.ts`)는 `unit` 풀·타이머·git·자식 프로세스 없음 · 추가 케이스는 즉시 resolve mock과 동기 호출뿐이라 시간 예산 자리 없음(`check-test-budgets.mjs` OK). env는 `vi.stubEnv` 명시 주입 + `afterEach(vi.unstubAllEnvs)`(`adapt.test.ts` 새 describe)로 호스트 설정을 읽지 않는다. 보호 시험 4는 `io` 풀 · 사본 무수정 · `ALLOWED.n.e2e` 등록 후 `check-ui-thread.mjs` OK.
+- CI: `ci.yml`은 이 환경에서 볼 수 없어 로컬 대응을 시간 예산 밖에서 돌렸다 — 통과: `typecheck`(3분할) · `eslint ./src ./scripts` error 0 · 가드 6종(`check-migrations-appendonly` · `check-doc-inventory --check` · `check-product-naming` · `check-test-budgets` · `check-ui-thread` · `check-compositor-rules`) · `node --test scripts/*.test.mjs` 1548 pass · `electron-vite build` + `smoke-preload` OK. **환경으로 판정 불가**: 전체 `vitest run` 57파일·414건 실패 — HEAD(SDK 0.3.296)를 임시 worktree에 설치해 같은 JSON 리포터로 돌린 기준선과 파일 57↔57·시험 414↔414 모두 **양방향 차집합 ∅**(통과 13381 → 13406, +25 = 보호 9 + `adapt.test.ts` 9 + `adapter.live-control.test.ts` 2 + `model-effort.test.ts` 순증 5). 원인은 sqlite 바인딩 56파일 + root 컨테이너의 `--dangerously-skip-permissions` 거부 1파일(`claude-input.cli.integration.test.ts` 8건, 실 CLI spawn 경로 — plan §7 실행 조건이 말한 서명)이고, 내 변경 파일·보호 시험 4·`test-environment.hostile.test.ts`는 실패 집합에 없다. `smoke-hosts.mjs`는 데이터 호스트 SQLite가 열리지 않아(`new Database(':memory:')` 바인딩 오류) 이 컨테이너에서 판정 불가. **verify는 head의 GitHub Actions에서 `claude-input.cli.integration.test.ts`와 `smoke-hosts`를 확인한다.**
+- 대상 커밋: `(r1 구현 — 검증자 기입)`
 
 ---
 

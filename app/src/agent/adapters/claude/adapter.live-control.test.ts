@@ -9,7 +9,11 @@ import { nativePluginId } from './configured-resources'
 //
 // 이 파일이 없으면 `claude.ts:503-507` 세 줄의 인자 전달을 보는 단언이 0이 된다.
 
-import type { McpServerStatus, SDKMessage } from '@anthropic-ai/claude-agent-sdk'
+import type {
+  McpServerStatus,
+  SDKControlSetPermissionModeResponse,
+  SDKMessage
+} from '@anthropic-ai/claude-agent-sdk'
 import { randomUUID } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -25,7 +29,10 @@ const { queryMock, control, messages } = vi.hoisted(() => {
     setModel: vi.fn(async () => {}),
     stopTask: vi.fn(async () => {}),
     backgroundTasks: vi.fn(async () => true),
-    setPermissionMode: vi.fn(async () => {}),
+    // SDK 0.3.337 반환형 — 응답({ mode? })이나 undefined(0342 D-005).
+    setPermissionMode: vi.fn(
+      async (): Promise<SDKControlSetPermissionModeResponse | undefined> => undefined
+    ),
     interrupt: vi.fn(async () => undefined)
   }
   return {
@@ -87,6 +94,26 @@ describe('ClaudeAdapter — live 제어 위임의 인자 (0212 AC25 경로 끝)'
     ])
     live.close()
   })
+  // 0342 D-005 — SDK 응답({ mode })은 버리고 `undefined` 로 끝난다. 응답 값은 기본(undefined)과 다르게 준다.
+  it('setPermissionMode 는 SDK 응답을 버리고 undefined 로 끝난다', async () => {
+    control.setPermissionMode.mockClear()
+    control.setPermissionMode.mockResolvedValueOnce({ mode: 'plan' })
+    const live = await sendPrepared(new ClaudeAdapter(), baseReq())
+    await expect(live.setPermissionMode('plan')).resolves.toBeUndefined()
+    expect(control.setPermissionMode.mock.calls).toEqual([['plan']])
+    live.close()
+  })
+
+  it('setPermissionMode 는 SDK 거부를 같은 오류로 전파한다', async () => {
+    control.setPermissionMode.mockClear()
+    const refused = new Error('permission mode refused')
+    control.setPermissionMode.mockRejectedValueOnce(refused)
+    const live = await sendPrepared(new ClaudeAdapter(), baseReq())
+    await expect(live.setPermissionMode('bypass')).rejects.toBe(refused)
+    expect(control.setPermissionMode.mock.calls).toEqual([['bypassPermissions']])
+    live.close()
+  })
+
   // 두 번 부르고 값을 다르게 준다 — 한 번이면 인자를 상수로 굳힌 위임도 통과한다.
   it('backgroundTask 는 받은 toolUseId 로 SDK backgroundTasks 를 부르고 반환을 그대로 돌려준다', async () => {
     const live = await sendPrepared(new ClaudeAdapter(), baseReq())

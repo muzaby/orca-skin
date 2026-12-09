@@ -264,11 +264,14 @@ describe('Claude 공통 실행 옵션', () => {
         if (env)
           expect(options.env).toEqual({
             CLAUDE_CODE_USE_POWERSHELL_TOOL: '1',
+            // 0342 D-004 — 사용자 값이 없으면 complete·send 두 경로 모두 모르는 모델 창 200K 를 넣는다.
+            CLAUDE_CODE_MAX_CONTEXT_TOKENS: '200000',
             ...env,
             CLAUDE_CODE_TMPDIR: root
           })
         else {
           expect(options.env?.CLAUDE_CODE_TMPDIR).toBe(root)
+          expect(options.env?.CLAUDE_CODE_MAX_CONTEXT_TOKENS).toBe('200000')
           expect(
             Object.entries(process.env).every(
               ([key, value]) =>

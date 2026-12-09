@@ -18,6 +18,11 @@ const THIRD_PARTY_FLAGS = [
   'CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD'
 ] as const
 
+// 번들 CLI 가 모르는 모델 ID 의 창. CLI 2.1.323 부터 기본값이 1M 이라 사용자가 정하지 않았으면
+// Orcinus orca 가 아래 env 로 200K 를 넘긴다(0342 D-004). `[1m]`·인식된 1M 모델에는 효과가 없다.
+export const CUSTOM_MODEL_CONTEXT_WINDOW = 200_000
+export const MAX_CONTEXT_TOKENS_ENV = 'CLAUDE_CODE_MAX_CONTEXT_TOKENS'
+
 export function classifyContextModel(model?: string): {
   kind: 'default' | 'claude' | 'custom'
   contextWindow: 200_000 | 1_000_000
@@ -30,7 +35,11 @@ export function classifyContextModel(model?: string): {
   if (!model) return { kind: 'default', contextWindow: 200_000, has1mSuffix }
   const parsed = parseClaudeModelName(model)
   if (!parsed) {
-    return { kind: 'custom', contextWindow: has1mSuffix ? 1_000_000 : 200_000, has1mSuffix }
+    return {
+      kind: 'custom',
+      contextWindow: has1mSuffix ? 1_000_000 : CUSTOM_MODEL_CONTEXT_WINDOW,
+      has1mSuffix
+    }
   }
   const { family } = parsed
   const major = parsed.version?.major
