@@ -374,7 +374,6 @@ await server.connect(new StdioServerTransport());`
         providerSettings,
         extensions: {
           skills: [],
-          hooks: { normalized: {} },
           managedMcp: managed.source.snapshot()
         },
         requestApproval: approvals
@@ -441,7 +440,7 @@ await server.connect(new StdioServerTransport());`
       env,
       model: 'fixture/fixture-model',
       providerSettings,
-      extensions: { skills: [], hooks: { normalized: {} }, managedMcp: managed.source.snapshot() },
+      extensions: { skills: [], managedMcp: managed.source.snapshot() },
       requestApproval: async (_action, signal) => {
         approvalSignal = signal
         return new Promise((resolve) =>
@@ -488,7 +487,6 @@ await server.connect(new StdioServerTransport());`
           providerSettings,
           extensions: {
             skills: [],
-            hooks: { normalized: {} },
             managedMcp: managed.source.snapshot()
           },
           requestApproval: async () => ({ behavior: 'allow' })
@@ -543,7 +541,6 @@ await server.connect(new StdioServerTransport());`
           providerSettings,
           extensions: {
             skills: [],
-            hooks: { normalized: {} },
             managedMcp: managed.source.snapshot()
           },
           requestApproval: async () => ({ behavior: 'allow' })
@@ -599,7 +596,7 @@ await server.connect(new StdioServerTransport());`
       env,
       model: 'fixture/fixture-model',
       providerSettings,
-      extensions: { skills: [], hooks: { normalized: {} }, managedMcp: managed.source.snapshot() },
+      extensions: { skills: [], managedMcp: managed.source.snapshot() },
       requestApproval: async () => ({ behavior: 'allow' })
     })
     for await (const batch of turn.eventBatches) {

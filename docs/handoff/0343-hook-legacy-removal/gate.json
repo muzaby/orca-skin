@@ -68,7 +68,7 @@
     {
       "id": "C2",
       "file": "src/agent/adapters/claude/adapt.ts",
-      "lines": "150-320",
+      "lines": "176-259",
       "cite": "MD-01 · D-003 — mergeHooks 는 조각 순서대로 이벤트별 매처 배열을 이어 붙이고, hooks 가 없는 조각은 건너뛰며, 모든 조각이 비면 빈 객체를 돌려준다",
       "oracle": ["src/agent/adapters/claude/adapt.test.ts"],
       "task": "T1"

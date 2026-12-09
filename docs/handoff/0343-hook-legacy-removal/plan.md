@@ -8,12 +8,12 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-09 |
 | 매핑 | hook 시스템 구축·이주 시리즈 1단계(0343 → 0344~0347, §6) — 비기능(삭제·정리)이라 Claude 구현 |
-| 상태 | READY |
-| V mode | `Baseline V` |
+| 상태 | READY — V1 + ΔV1([§19-A](#19-a-δv1--구현-r1-plan_gap-정정), 구현 r1 PLAN_GAP ×2 정정 · 2026-12-09) |
+| V mode | `Baseline V`(V1) + `Delta V`(ΔV1) |
 | 기준 V | `none` |
-| 이번 V revision | `V1` |
-| 유효 V | `V1` |
-| gate | `gate.json` · 보호 시험 `tests/` 3파일 · 시간 예산 600초(사용자 PC) |
+| 이번 V revision | `ΔV1` — C2 좌표 TO-BE 정정 · 앞선 handoff 보호 시험의 지운 필드 9줄 삭제(D-018) · AT-01에 옛 모델 서술·지운 하위 절 참조 검사 추가(AC5 추가) · §11 단언 예외·정책 시험 등록 정정 |
+| 유효 V | `V1 + ΔV1` |
+| gate | `gate.json` · 보호 시험 `tests/` 3파일 · 시간 예산 600초(사용자 PC) — ΔV1 정정 모사 실측 17초(§19-A) |
 
 # Part I — Product & UX Contract
 
@@ -55,6 +55,7 @@
 | D-015 | OpenCode 포그라운드 하위 에이전트에도 `background.task`를 낼지 (A4-3) | 지금은 `isBackgrounded: true`일 때만 낸다(`opencode/v1/activity.ts:118,181`) — 포그라운드에 내면 백그라운드 패널 표시가 바뀔 수 있다 | A4-3 · 구조 검토 | OPEN | — |
 | D-016 | UI hook 미결 (B-2 frame 상한 · B-6 renderer 구독 API · B-9 persist 위치) + 저장 형식: persist는 데이터 호스트 SQLite 새 표(append-only 마이그레이션 — 되돌리기 어려움)인가 | 0346 READY 전 | B-2·B-6·B-9 · 구조 검토 | OPEN | — |
 | D-017 | 우측 패널 데이터 계층 (B-7 권장: 카탈로그 store 규칙 5개 · B-8 권장: 페이지별 앱 실행 동안 기억 — 0332 보호 시험 변경 필요) | 0347 READY 전 | B-7·B-8 | OPEN | — |
+| D-018 | 앞선 handoff 보호 시험 4쌍(0333 `claude-input` · 0339 `managed-mcp` · 0342 `claude-context-window`·`claude-live-channel`, 모두 `.cli.integration.test.ts`)의 `hooks: { normalized: {} }` 9줄을 0343 설계 커밋이 원본·사본 함께 지운다. 다른 줄·단언은 그대로 | D-001로 `TurnExtensions.hooks`가 없어지면 이 줄들은 `typecheck` 오류 9건이다(r1 head 실측). AT-01 범위만 좁히면 CI가 red로 남고, 필드를 살리면 D-001과 충돌한다. 늘 빈 값이라 그 시험들의 의미는 같다 | 설계자 판단 — D-001 귀결 · 구현 r1 PLAN_GAP 2 · 선례: 0340 `20ade8a`·0341 `84a466e` 설계 커밋이 다른 handoff 보호 원본을 고쳤다 | ACTIVE | — |
 
 ### 갱신 메모
 
@@ -62,6 +63,7 @@
 - 변경된 결정: 0323 D-012·D-013 → SUPERSEDED(D-007, 사용자 설계 확정 2026-12-09).
 - 기존 ACTIVE 중 유지: 0332 D-001·D-007·D-013(패널 프레임 전역 · 자동 진입은 열림 상태를 바꾸지 않음 · 마지막 타일 기억은 Work/Code별)은 0346이 따른다 — 0343은 건드리지 않는다.
 - **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-001↔AC1, D-002↔AC3, D-003↔AC2·AC3, D-004↔AC5(ADR 이름), D-005↔AC4, D-006↔AC5, D-007·D-008은 보드·문서 산출(§13 다중 저장소 쓰기).
+- ΔV1(2026-12-09, 구현 r1 PLAN_GAP 정정): D-018 추가. 기존 ACTIVE 변경 0. `ACTIVE 결정 ↔ AC` 대조: 충돌 0 — D-018↔AC1(스윕 0건)·AC2(타입 오류 없는 조립), D-001·D-006↔AC5 추가(ΔV1).
 
 ## 4. 요구 비판적 검토
 
@@ -139,6 +141,7 @@ Claude 확장 배포(부팅·스킬/MCP CRUD) → dist/claude/plugins/orcinus-or
 | AR-01 | IT-01 / AC3 | Given 조립된 PreToolUse 매처 When 작업 폴더 밖 `Write`면 Then 결정 중 `deny`가 있다; When 안 `Write`·`Read`·`Bash`·`mcp__demo__ping`이면 Then 두 매처 모두 결정이 없다(`allow` 포함). 승인 콜백이 있으면 `canUseTool`이 함수, 없으면 옵션이 없다 | 같은 파일 | 같은 경로 → SDK hook 콜백 |
 | AR-02 | IT-02 / AC4 | Given 소스(skills·mcp, 그리고 `sources/hooks/claude/hooks.json`) When `deploy('claude', …)` Then 플러그인 패키지에 `.claude-plugin/plugin.json`·`skills/demo/SKILL.md`·`agents/`·`.mcp.json`이 있고 `hooks/`는 없으며 `dist/claude` 아래 어디에도 `hooks` 디렉토리가 없다 | `tests/deployer.plugin-layout.test.ts` → `app/src/agent/features/extensions/claude/deployer.plugin-layout.test.ts` | 부팅 배포·스킬/MCP CRUD → `deploy` → `renderClaudeHarnessPlugin` |
 | R-02 | AT-01 / AC5 | Given 현재 상태 문서(최상위 `docs/*.md` · `docs/arch/**` · `docs/guides/**`) When 같은 8형을 찾으면 Then 0건. `docs/decisions/014-*.md`가 하나 있고 `# ADR-014 — `·`- 상태: 채택`을 갖고, ADR 목록(`README.md`)과 `arch/backend/adapters.md`가 그 파일을 링크한다 | `tests/legacy-hook-contract.test.ts` | 문서 스윕 |
+| R-02 (ΔV1) | AT-01 / AC5 추가(ΔV1) | Given 같은 현재 상태 문서 When 옛 모델 이름 `hook 정규화`와 지운 어댑터 문서 하위 절 참조(`adapters.md … §3.2.N` · `[§3.2.N](…adapters.md)` · `adapters.md` 안의 `§3.2.N`)를 찾으면 Then 0건이고, `adapters.md`의 hook 절은 `### 3.2 Hook` 하나다(`3.2.N` 제목 없음). 가드는 표본 10행으로 측정력을 보인다 | `tests/legacy-hook-contract.test.ts`(원본 변경) | 문서 스윕 |
 
 ### AC 검증 주의사항
 
@@ -166,6 +169,7 @@ Claude 확장 배포(부팅·스킬/MCP CRUD) → dist/claude/plugins/orcinus-or
 | AR-02 | AR | §7 AC4 Claude 플러그인 패키지 레이아웃 | NEW | — |
 | AR-03 | AR | 개별 SDK hook 정책(턴 종료·계획 파일 셀) | INHERITED | 0211 ΔV6 D-115 · `adapter.turnEnd.test.ts` |
 | MD-01 | MD | §10 `mergeHooks` 이벤트별 이어 붙이기 | NEW | — |
+| R-02 (ΔV1) | R | §7 AC5 추가 — 옛 모델 서술·지운 하위 절 참조 0 · 어댑터 문서 hook 절 하나 | CHANGED | V1 R-02 |
 
 ### Pair registry
 
@@ -176,6 +180,7 @@ Claude 확장 배포(부팅·스킬/MCP CRUD) → dist/claude/plugins/orcinus-or
 | VP-03 | AR-02 ↔ IT-02 | REQUIRED | `deploy('claude')` → `renderClaudeHarnessPlugin` → dist | `tests/deployer.plugin-layout.test.ts` + 기존 `deployer.test.ts` | C3 · M4 | T2 |
 | VP-04 | MD-01 ↔ UT-01 | REQUIRED | `mergeHooks(…fragments)` | 구현자 — `adapt.test.ts` `describe('mergeHooks')` 규칙 칸 3분기(§10) | C2 · M3 | T1 |
 | VP-05 | AR-03 ↔ IT-03 | REGRESSION | 어댑터 → Stop·PostToolUse 콜백 → 턴 종료·계획 파일 | 기존 `adapter.turnEnd.test.ts` · `adapter.plan-file.test.ts` · `turn-end-hook.test.ts` | — | T1 |
+| VP-01 (ΔV1) | R-01·R-02 ↔ AT-01 | REQUIRED | 저장소 소스·현재 문서 → 문자열 스윕(이름 8형 + 문서 서술 3형) · `adapters.md` 제목 구조 | `tests/legacy-hook-contract.test.ts`(원본 변경) | — | T3 |
 
 ---
 
@@ -213,7 +218,7 @@ Claude 확장 배포(부팅·스킬/MCP CRUD) → dist/claude/plugins/orcinus-or
 | 잔재 이름이 있는 파일(코드·시험·스크립트) | AT-01 사본을 base에서 실행 → 오프렌더 목록 | 66 | 프로덕션 5(`common/hooks.ts`·`common/turn.ts`·`claude/adapt.ts`·`claude/adapter.ts`·`extensions/common/builder.ts`) + 스모크 3(`scripts/smoke-{context-usage-sdk,native-plugin-skills,opencode-retention}.mjs`) + 시험·픽스처 58 |
 | 그중 `hooks: { normalized` 픽스처 | 같은 목록 | 61 | 줄 삭제만 — 단언 불변 |
 | 잔재 이름이 있는 현재 상태 문서 | AT-01 문서 스윕 | 4 | `arch/backend/{adapters,overview,provider-runtime,terms}.md` |
-| 이름은 없지만 옛 모델을 서술하는 문서 줄 | `rg -n -i 'hook' docs/arch docs/*.md` 판독 | 4파일 | `standardization.md:7,36,42,108,113,144,180-183,219` · `GLOSSARY.md:84` · `ARCHITECTURE.md:18` · `overview.md:110,205` |
+| 이름은 없지만 옛 모델을 서술하는 문서 줄 | `rg -n -i 'hook' docs/arch docs/*.md` 판독 | 4파일 | `standardization.md:7,36,42,108,113,144,180-183,219` · `GLOSSARY.md:84` · `ARCHITECTURE.md:18` · `overview.md:110,205` — ΔV1 정정·추가는 [§19-A](#19-a-δv1--구현-r1-plan_gap-정정) |
 | 지울 `describe` 블록 | `rg -n "describe\(" adapt.test.ts` | 4 | `adaptHooks`(387) · `toContext`(401) · `toClaudeHookOutput`(425) · `makeClaudeHookCallback`(454) — `mergeHooks`(496)·`withPostCompactHook`(521)은 남긴다 |
 | SDK hook 조각 운반 줄 | census A(§10) | 8 | 전부 `adapter.ts:734-773` |
 | 플러그인 스캐폴드·hooks 필드 운반 줄 | census B(§10) | 4 | `adapter.ts:736` · `plugin.ts:62,68` · `builder.ts:91` |
@@ -296,7 +301,7 @@ plan-file · output-files · input-receipt · turn-end · workspace-guard · mcp
 | `app/src/agent/features/extensions/common/builder.ts` | 확장 조립 | `hooks: { normalized: {} }`와 주석(90-91) 삭제 | 기존 시험 |
 | `app/src/agent/features/extensions/claude/plugin.ts` · `deployer.ts` · `app/src/node/infra/config/paths.ts` | 플러그인 레이아웃 | `hooksDir` 선언·mkdir 삭제("디렉토리 4곳" 주석 → 3곳), 헤더·레이아웃 주석에서 hooks 제거 | IT-02 |
 | `app/src/agent/adapters/claude/adapt.test.ts` | UT | `adaptHooks`·`toContext`·`toClaudeHookOutput`·`makeClaudeHookCallback` describe 삭제, `mergeHooks` 규칙 칸 3분기(§10) 보강 | VP-04 |
-| 시험·픽스처 58파일 · 스모크 3파일 | 픽스처 | `hooks: { normalized: {} }`(와 같은 꼴) 줄 삭제 — 단언 불변. `deployer.test.ts`의 `sources/hooks` 시드는 둬도 된다(IT-02가 같은 형태를 잰다) | VP-01 |
+| 시험·픽스처 58파일 · 스모크 3파일 | 픽스처 | `hooks: { normalized: {} }`(와 같은 꼴) 줄 삭제 — 단언 불변. `deployer.test.ts`의 `sources/hooks` 시드는 둬도 된다(IT-02가 같은 형태를 잰다). 단언 예외·추가 파일은 ΔV1 [§19-A](#19-a-δv1--구현-r1-plan_gap-정정) | VP-01 |
 | `docs/decisions/014-hooks-observe-only.md` (신규) · `docs/decisions/README.md` | ADR | 맥락 · 결정(D-001·D-002·D-003·D-004·D-005) · 근거 · 포기한 것(결정형 hook · 엔진 hook 자산 · 도구 정책 포트) · invariant("SDK hook은 어댑터 정책만 · 어떤 hook도 allow를 내지 않는다") · 후속(0344~0346 새 ADR) | AT-01 |
 | `docs/arch/backend/adapters.md` | 현재 구조 | §3.2를 "SDK hook = 어댑터 내부 정책" 표(7개·이벤트·역할·차단 여부)로 다시 쓰고 §3.2.1~3.2.5의 중립 모델 서술·코드 블록 삭제, 104·149·252행 표 정정, `Decision rationale: ADR-014` | AT-01 |
 | `docs/arch/backend/{standardization,overview,terms,provider-runtime}.md` · `docs/GLOSSARY.md` · `docs/ARCHITECTURE.md` | 현재 구조·용어 | §8 표의 줄 정정 — hook 축은 "배포하지 않는다(ADR-014)", 용어에 SDK hook 추가·`NormalizedHookSet` 행 삭제, `TurnExtensions` 구성에서 hooks 삭제 | AT-01 · `check-doc-inventory.mjs --check` |
@@ -382,13 +387,76 @@ adapter 내부 조각 7 → mergeHooks → withPostCompactHook → SDK query(opt
 
 ### gate.json
 
-[`gate.json`](gate.json) — `base` `4c5f9ba22fd035fb202c5bf62e918b1085de34d5` · 보호 시험 3 · pair 5 · 핵심 자리 3 · 등록 변이 4 · 작업 3.
+[`gate.json`](gate.json) — `base` `4c5f9ba22fd035fb202c5bf62e918b1085de34d5` · 보호 시험 3 · pair 5 · 핵심 자리 3 · 등록 변이 4 · 작업 3. ΔV1은 C2 `lines`만 고쳤다(§19-A).
 
 ### 그 밖의 gate
 
 - 적용할 하위 가이드: `app/AGENTS.md §better-sqlite3 ABI · 제약 환경 게이트 가이드` — 전부 비-DB 시험이다.
 - 구현 마지막: 전체 게이트 PASS + `npm run lint && npm run typecheck` + `node scripts/check-doc-inventory.mjs --check`(문서 링크) · CI는 GitHub Actions.
 - 사람 실기: 없음.
+
+### 19-A. ΔV1 — 구현 r1 PLAN_GAP 정정
+
+**판정: READY.** 구현 r1의 PLAN_GAP 2건은 둘 다 설계가 받는다 — C2 좌표를 TO-BE로 옮기고(①), 앞선 handoff 보호 시험의 지운 필드 9줄을 이 설계 커밋이 원본·사본 함께 지운다(②, D-018). r1 산출을 다시 읽다 찾은 문서 잔재 5줄과 시험 제목 1건은 열거에 넣고 AT-01로 잠근다(③ — verify 전이라 확장 창 안).
+
+**① PLAN_GAP 1 — C2 좌표.** `lines` `150-320`(base 406줄 좌표) → `176-259`(r1 `adapt.ts` 259줄: `ClaudeHookFragment` 178 · `mergeHooks` 207-219 · `withPostCompactHook` 240-259). C1 `adapter.ts:700-800`(조립 731-780)과 C3 `plugin.ts:55-80`(파일 86줄)은 r1에서도 맞다. `gate.mjs 0343 --dry-run` → 항 C1 43 · C2 19 · C3 0, 이번 라운드 항 변이 0(r1 변경 줄은 삭제·타입·주석뿐)이라 등록 변이 M1~M4가 세 자리를 잰다.
+
+**② PLAN_GAP 2 — 앞선 handoff 보호 시험(D-018).**
+
+| handoff | 원본 → 사본 | 바꾼 줄(원본 기준) | r1 head `typecheck` |
+|---|---|---|---|
+| 0333 | `tests/claude-input.cli.integration.test.ts` → `app/src/agent/app/claude-input.cli.integration.test.ts` | `:107` 줄 삭제 · `:245` `{ skills: [] }` | TS2353 1 · TS2322 1 |
+| 0339 | `tests/managed-mcp.cli.integration.test.ts` → `app/scripts/e2e/managed-mcp.cli.integration.test.ts` | `:377·:491·:546` 줄 삭제 · `:444·:602` 같은 줄의 필드만 | TS2353 5 |
+| 0342 | `tests/claude-context-window.cli.integration.test.ts` → `app/scripts/e2e/` 같은 이름 | `:23` 줄 삭제(앞 줄 쉼표 정리) | TS2353 1 |
+| 0342 | `tests/claude-live-channel.cli.integration.test.ts` → `app/scripts/e2e/` 같은 이름 | `:23` `{ skills: [] }` | TS2353 1 |
+
+- 기각한 안: (a) AT-01 범위를 좁히고 사본 4개를 예외로 등록 — `typecheck` 9건이 남아 `ci.yml`이 red다(r1 head 실측 exit 2). (c) `TurnExtensions.hooks?`를 남김 — D-001 위반.
+- 원본과 사본을 한 커밋에 둔다 — 훅은 원본이 바뀐 커밋에서 사본이 원본과 같기를 요구한다(`check-handoff.mjs` `checkProtected`). 사본 변경은 보호 시험 동기화라 구현 산출이 아니다.
+- 의미 불변: diff는 그 필드 줄뿐이다(원본 4파일 +5 −10). 0333의 `hook` 고정물(설치된 사용자 플러그인의 `hooks/hooks.json`)은 네이티브 플러그인 hook이라 D-005와 무관해 그대로다.
+- 결과(이번 턴): `npm run typecheck` exit 0 · 모든 handoff 보호 사본 28개 원본과 동일 · 0343 보호 시험 3파일 15/15(문서 검사 추가 전).
+
+**③ 설계 턴이 찾은 잔재(열거 추가 · AC5 추가 · AT-01 원본 변경).** r1 뒤 현재 문서 5줄이 지운 모델을 가리킨다 — `adapters.md`에는 이제 §3.2 하위 번호 절이 없다.
+
+| 자리 | 지금 | r1.1 처리(예) |
+|---|---|---|
+| `docs/arch/backend/adapters.md:1` | 제목 `…·Hook 정규화)` | `…·Hook 경계)` — `ARCHITECTURE.md:18`과 같은 이름 |
+| `docs/arch/backend/adapters.md:213` | `(§3.2.5)` | `(§3.2)` |
+| `docs/arch/backend/standardization.md:38` | "adapters.md §3.2 의 hook 정규화 분석을 근거로 채택됐다" — 지운 분석 | `Decision rationale: ADR-014` 링크 |
+| `docs/arch/backend/standardization.md:143` | "`agents/`·`hooks/` 는 빈 스캐폴드" · `(adapters.md §3.2.5)` | `hooks/`는 두지 않는다(D-005, ADR-014) · `(adapters.md §3.2)` — V1 §8이 열거한 base `:144` |
+| `docs/claude-code-spec.md:421` | `[adapters.md §3.2.5](…)` | `§3.2` |
+| `app/src/agent/adapters/claude/adapter.fork.test.ts:107` | 제목 `… permissions and hooks to the display session …` — 그 단언은 r1이 지웠다 | `… and permissions …`(AT-01 밖 — 검증자 확인) |
+
+- AT-01 원본 변경: `STALE_DOC` 3형(`hook 정규화` · `adapters.md … §3.2.N`과 `[§3.2.N](…adapters.md)` · `adapters.md` 안 `§3.2.N`)과 양성 짝(`### 3.2 Hook` 하나 · `3.2.N` 제목 0), 측정력 표본 10행.
+- 0343 보호 시험 3파일을 prettier 형식으로 맞췄다(IT-01은 형식만) — `npm run lint`의 `--fix`가 사본을 바꾸던 r1 함정이 없어진다.
+- 실패 확인(이번 턴): 현재 트리 → `1 failed | 7 passed (8)`, 발견은 정확히 위 문서 5줄. 문서 5줄을 고친 모사 트리 → 8/8 · `check-doc-inventory --check` 링크 OK(모사 뒤 되돌림).
+
+**§11 정정(r1 보고 수용).**
+
+| 항목 | V1 | ΔV1 | 근거 |
+|---|---|---|---|
+| `adapter.fork.test.ts` 단언 | "단언 불변" | 정규 `on-prompt` 핸들러의 세션 ID 라우팅 단언(`for rawId`)은 대상 `adaptHooks(…, routeSessionId)`와 함께 지운다. `routeSessionId`의 남은 소비처(권한 모드 관측 `adapter.ts:1028`)는 같은 시험의 `permission` 단언(`:146`)이 잠근다 | D-001 |
+| `builder.test.ts` | 같음 | `hooks` 단언 2 → `not.toHaveProperty('hooks')` 1 | D-001 · AC1 |
+| `adapters.md` §3.2.6 | §3.2.1~3.2.5 삭제 | §3.2.6(정규 hook 소스 신뢰 모델)도 대상이 없어 삭제 — 관찰 hook 노출·신뢰는 0345 | D-001 · D-006 |
+| `standardization.md:176-183` | §8 "옛 모델 서술 줄" | `StandardConformance.hook`(표준 없음 · 엔진 실행 모델)은 엔진 적합성 서술이고 ADR-014와 맞는다 — 유지. `:218`(표준이 생기면 승격)도 유지 | ADR-014 |
+| `app/scripts/ui-thread-rules.mjs` | 누락 | 보호 시험 위치 `scripts/policy/`는 규칙 (n) 등록이 필요하다 — `ALLOWED.n.policy` 1행(r1 선조치를 설계가 받는다) | `check-ui-thread` (n) |
+| 앞선 handoff 보호 사본 4개 | 열거 밖 | D-018 — 이 설계 커밋이 처리, 구현자는 만지지 않는다 | ② |
+
+**Delta V.** Node R-02 CHANGED(AC5 추가), 나머지 INHERITED. Pair VP-01 REQUIRED(AT-01 원본 변경) — VP-02~VP-05·핵심 자리 C1·C3·등록 변이 M1~M4는 그대로이고 C2는 좌표만 바뀐다. `ACTIVE 결정 ↔ AC` 대조는 §3 갱신 메모(충돌 0).
+
+**시간 분배(ΔV1, 이 PC).** 정정 모사 트리(문서 5줄 · 시험 제목 고침)에서 전체 게이트를 라벨 `design-sim`으로 돌렸다(결과 파일은 지움) → **PASS 17 s / 600 s** · 보호 3/3 · pair 5/5 · 변이 4 red.
+
+| 작업 | 실측 항목 | 예산 |
+|---|---|---|
+| T1 | VP-04 1.0 s · VP-02 1.5 s · VP-05 1.5 s · M1 1.7 s · M2 1.6 s · M3 1.2 s | 330 s |
+| T2 | VP-03 1.2 s · M4 1.1 s | 90 s |
+| T3 | VP-01 1.1 s | 60 s |
+| 전체 | 위 합 + oracle 기준 실행 3회 · 시작 비용 = 17 s | 600 s |
+
+**r1.1 의무(구현자).**
+
+1. 0343 보호 사본 3파일은 이 설계 커밋이 원본과 같게 맞췄다 — 복사할 것이 없다. 앞선 handoff 보호 사본 4개(D-018)도 만지지 않는다.
+2. ③ 표의 문서 5줄을 고친다(표현은 자유 · AT-01과 `check-doc-inventory --check` 통과). `adapter.fork.test.ts:107` 제목에서 hook 라우팅 서술을 지운다 — 단언 불변.
+3. `gate.mjs 0343 --label r1.1` 전체 PASS → `npm run lint`(자기 변경 밖 autofix는 되돌린다) · `npm run typecheck` exit 0 → `[구현자 기입] (r1.1)` · `Criteria-Met: N/5`.
 
 ## READY self-review
 

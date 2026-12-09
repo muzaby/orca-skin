@@ -11,7 +11,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-type Callback = (input: unknown, toolUseId: unknown, opts: { signal: AbortSignal }) => Promise<unknown>
+type Callback = (
+  input: unknown,
+  toolUseId: unknown,
+  opts: { signal: AbortSignal }
+) => Promise<unknown>
 type Matcher = { matcher?: string; hooks: Callback[] }
 type HookMap = Record<string, Matcher[]>
 
