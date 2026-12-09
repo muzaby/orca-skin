@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "2d2da0a4ad4ecd8a0af7584ae7356dbc39d3cd98",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0342-sdk-update-0-3-337/tests/claude-sdk-version.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-sdk-version.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0342-sdk-update-0-3-337/tests/claude-model-defaults.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-model-defaults.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0342-sdk-update-0-3-337/tests/claude-context-window.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-context-window.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0342-sdk-update-0-3-337/tests/claude-live-channel.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-live-channel.cli.integration.test.ts"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-05",
+      "level": "UT",
+      "tests": ["src/renderer/src/shared/harnesses/claude/model-effort.test.ts"],
+      "task": "T1"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "tests": ["scripts/e2e/claude-sdk-version.cli.integration.test.ts"],
+      "task": "T1"
+    },
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "tests": ["scripts/e2e/claude-model-defaults.cli.integration.test.ts"],
+      "task": "T1"
+    },
+    {
+      "id": "VP-06",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/claude/adapt.test.ts",
+        "src/agent/adapters/claude/context-policy.test.ts",
+        "src/agent/adapters/claude/adapter.context-policy.test.ts",
+        "src/agent/adapters/claude/adapter.executable-option.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "tests": ["scripts/e2e/claude-context-window.cli.integration.test.ts"],
+      "task": "T2"
+    },
+    {
+      "id": "VP-07",
+      "level": "UT",
+      "tests": ["src/agent/adapters/claude/adapter.live-control.test.ts"],
+      "task": "T3"
+    },
+    {
+      "id": "VP-04",
+      "level": "ST",
+      "tests": ["scripts/e2e/claude-live-channel.cli.integration.test.ts"],
+      "task": "T3"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/renderer/src/shared/harnesses/claude/model-effort.ts",
+      "lines": "1-61",
+      "cite": "AC2 · D-002·D-003 — Claude 모델의 기본 effort 표와 별칭 버전은 번들 CLI 2.1.337 기본값과 같다: Fable 5.2 = medium, 별칭 fable = Fable 5.2. 표가 정한 값이 모델 선택 때 컴포저 기본 effort와 CLI에 보내는 effort가 된다",
+      "oracle": ["src/renderer/src/shared/harnesses/claude/model-effort.test.ts"],
+      "task": "T1"
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/adapters/claude/adapt.ts",
+      "lines": "1-387",
+      "cite": "AC3 · D-004 — 사용자가 CLAUDE_CODE_MAX_CONTEXT_TOKENS를 조립된 env·settings env 어디에도(대소문자 무관) 정하지 않았으면 Claude 프로세스 env(subprocess env — --settings 층이 아니다)에 200000을 넣고, 정했으면 사용자 값을 바꾸지 않는다. 대화·단발 completion 두 실행 경로(임시 루트 있음) 모두다",
+      "oracle": ["src/agent/adapters/claude/adapt.test.ts"],
+      "task": "T2"
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "1150-1200",
+      "cite": "SD-01 · D-005 — 라이브 권한 모드 전환은 SDK 응답({ mode })을 버리고 Promise<void>로 끝나며, SDK 거부는 호출자에게 그대로 전파한다",
+      "oracle": ["src/agent/adapters/claude/adapter.live-control.test.ts"],
+      "task": "T3"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/renderer/src/shared/harnesses/claude/model-effort.ts",
+      "old": "{ family: 'fable', major: 5, minor: 2, effort: 'medium' }",
+      "new": "{ family: 'fable', major: 5, minor: 2, effort: 'high' }",
+      "oracle": ["src/renderer/src/shared/harnesses/claude/model-effort.test.ts"],
+      "reason": "D-002 · AC2 — Fable 5.2 행을 이웃 Fable 5.1 값(high, 행이 없을 때의 폴백과 같다)으로 바꾸면 Fable 5.2 기본 effort가 번들 CLI 기본값(medium)과 달라진다",
+      "task": "T1"
+    },
+    {
+      "id": "M2",
+      "file": "src/renderer/src/shared/harnesses/claude/model-effort.ts",
+      "old": "fable: { major: 5, minor: 2 }",
+      "new": "fable: { major: 5, minor: 1 }",
+      "oracle": ["src/renderer/src/shared/harnesses/claude/model-effort.test.ts"],
+      "reason": "D-003 · AC2 — 별칭 fable을 이전 판(Fable 5.1)으로 되돌리면 별칭의 기본 effort가 high가 되어 번들 CLI(Fable 5.2 → medium)와 달라진다",
+      "task": "T1"
+    },
+    {
+      "id": "M5",
+      "file": "src/agent/adapters/claude/context-policy.ts",
+      "old": "export const CUSTOM_MODEL_CONTEXT_WINDOW = 200_000",
+      "new": "export const CUSTOM_MODEL_CONTEXT_WINDOW = 1_000_000",
+      "oracle": ["src/agent/adapters/claude/adapt.test.ts"],
+      "reason": "D-004 · AC3 — 주입 값이 CLI 2.1.337의 미인식 모델 기본값(1M)과 같아지면 미인식 모델 창이 200K가 아니다",
+      "task": "T2"
+    },
+    {
+      "id": "M6",
+      "file": "src/agent/adapters/claude/context-policy.ts",
+      "old": "export const MAX_CONTEXT_TOKENS_ENV = 'CLAUDE_CODE_MAX_CONTEXT_TOKENS'",
+      "new": "export const MAX_CONTEXT_TOKENS_ENV = 'CLAUDE_CODE_AUTO_COMPACT_WINDOW'",
+      "oracle": ["src/agent/adapters/claude/adapt.test.ts"],
+      "reason": "D-004 · 0245 D-013 — 형제 env(자동 요약 창)를 넣으면 컨텍스트 창은 1M 그대로이고 0245 D-013(자동 요약 창 미주입)을 어긴다",
+      "task": "T2"
+    },
+    {
+      "id": "M7",
+      "file": "src/agent/adapters/claude/adapt.ts",
+      "old": "key.toUpperCase() === MAX_CONTEXT_TOKENS_ENV",
+      "new": "key === MAX_CONTEXT_TOKENS_ENV",
+      "oracle": ["src/agent/adapters/claude/adapt.test.ts"],
+      "reason": "D-004 — 대소문자가 다른 사용자 키(Windows env는 이름의 대소문자를 가리지 않는다)를 사용자 값으로 보지 않으면 기본값을 덧넣어 같은 이름 두 개가 자식 env에 들어간다",
+      "task": "T2"
+    },
+    {
+      "id": "M3",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "old": "await handle.setPermissionMode(toClaudePermissionMode(mode))",
+      "new": "void handle.setPermissionMode(toClaudePermissionMode(mode))",
+      "oracle": ["src/agent/adapters/claude/adapter.live-control.test.ts"],
+      "reason": "D-005 · SD-01 — SDK 응답을 기다리지 않으면 CLI의 권한 모드 거절이 호출자(SessionRuntime·승인 조정자)에게 전파되지 않는다",
+      "task": "T3"
+    },
+    {
+      "id": "M4",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "old": "await handle.setPermissionMode(toClaudePermissionMode(mode))",
+      "new": "return handle.setPermissionMode(toClaudePermissionMode(mode))",
+      "oracle": ["src/agent/adapters/claude/adapter.live-control.test.ts"],
+      "reason": "D-005 · SD-01 — SDK 응답({ mode })을 그대로 돌려주면 라이브 control의 Promise<void> 계약이 깨진다",
+      "task": "T3"
+    }
+  ],
+  "equivalents": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "SDK 0.3.337 고정(잠금 파일·플랫폼 바이너리) · effort 표 Fable 5.2·별칭 fable · 보호 시험 4건 사본·ALLOWED.n 등록 · smoke-effort-sdk.mjs 제거",
+      "budgetSeconds": 200
+    },
+    {
+      "id": "T2",
+      "title": "미인식 모델 창 200K 기본값 주입(context-policy 상수 · adaptExecutionConfig) · 기존 env 고정 UT 정정",
+      "budgetSeconds": 250
+    },
+    {
+      "id": "T3",
+      "title": "라이브 권한 모드 전환의 SDK 응답 폐기(Promise<void>)와 거부 전파",
+      "budgetSeconds": 150
+    }
+  ]
+}
