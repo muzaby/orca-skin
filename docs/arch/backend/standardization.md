@@ -35,7 +35,7 @@
 | skill | Agent Skills / SKILL.md | 개방 표준 + 벤더 확장 | 표준 본체 공통화, 확장은 게이팅 |
 | hook / lifecycle | (표준 부재) | 없음 | **정규화하지 않고 엔진별 분리 — 배포하지 않는다** (adapters.md §3.2, ADR-014) |
 
-AGENTS.md 와 MCP 는 같은 재단(AAIF) 거버넌스로 수렴했으므로 공통화의 1차 후보다. Agent Skills 는 개방 표준이되 Claude 가 주도·확장하고 OpenCode 가 네이티브 지원하는 형태라, 표준 본체는 공통화하고 벤더 확장만 게이트한다. hook 은 cross-tool 표준이 없고 엔진별 실행 모델(shell exit code, in-process throw, config matcher 등)이 근본적으로 달라 통합하지 않는다 — 이 입장은 [adapters.md §3.2](./adapters.md) 의 hook 정규화 분석을 *근거*로 채택됐다(분석이 "교차-엔진 정규화는 비용·표현력 손실이 크다"를 입증).
+AGENTS.md 와 MCP 는 같은 재단(AAIF) 거버넌스로 수렴했으므로 공통화의 1차 후보다. Agent Skills 는 개방 표준이되 Claude 가 주도·확장하고 OpenCode 가 네이티브 지원하는 형태라, 표준 본체는 공통화하고 벤더 확장만 게이트한다. hook 은 cross-tool 표준이 없고 엔진별 실행 모델(shell exit code, in-process throw, config matcher 등)이 근본적으로 달라 통합하지 않는다 — 이 입장의 근거는 [ADR-014](../../decisions/014-hooks-observe-only.md) 다.
 
 `commands` 는 독립 축이 아니다. Claude 가 custom commands 를 skills 로 병합했으므로, commands 는 skill 의 invocation surface 로 본다(adapters.md §3.1 Command 행).
 
@@ -140,7 +140,7 @@ function deploy(engine: EngineId, opts: DeployOptions): DeployResult {
 | skills | `dist/<engine>/plugins/orcinus-orca/skills/` 로 **복사** (plugin skill projection) | 심링크는 샌드박스 이슈를 피해 복사 우선 |
 | mcp | 활성 서버를 resolver 로 해석해 `dist/<engine>/plugins/orcinus-orca/.mcp.json` 로 **배포** + **키 이름 검증** | 해석된 값이 dist 에 렌더된다 — raw secret 반출의 문서화된 예외 1(security.md §1.4-b) |
 
-> **dist 에 두지 않는 것**: ① **settings.json** — provider settings 는 파일 설치가 아니라 query flag(`options.settings`)로 주입(TRD §6.8). ② **agents·commands·hooks 의 실제 자산** — engine-specific 이라 Orcinus orca 가 변환·배포하지 않는다(`agents/`·`hooks/` 는 빈 스캐폴드, §5.1; §2, adapters.md §3.1). 런타임 hook 기능은 `options.hooks` in-process 경로로 별도 유지(adapters.md §3.2.5).
+> **dist 에 두지 않는 것**: ① **settings.json** — provider settings 는 파일 설치가 아니라 query flag(`options.settings`)로 주입(TRD §6.8). ② **agents·commands·hooks 의 실제 자산** — engine-specific 이라 Orcinus orca 가 변환·배포하지 않는다(`agents/` 는 빈 스캐폴드, §5.1; §2, adapters.md §3.1 — `hooks/` 는 두지 않는다, ADR-014). 런타임 hook 기능은 `options.hooks` in-process 경로로 별도 유지(adapters.md §3.2).
 
 `dist/<engine>` 산출물은 편집 대상이 아니다. 기존 파일이 마지막 배포와 다르면(사용자가 손댄 경우) 무단 덮어쓰기를 막기 위해 **항상 백업 후 기록**한다.
 

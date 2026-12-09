@@ -1,4 +1,4 @@
-# Backend Architecture — Adapters (어댑터·ExtensionBuilder·파일/리소스·Hook 정규화)
+# Backend Architecture — Adapters (어댑터·ExtensionBuilder·파일/리소스·Hook 경계)
 
 > 이 문서의 독자: AI agent (1순위), 팀 동료 (2순위)
 > 관련 문서: [../../ARCHITECTURE.md](../../ARCHITECTURE.md) (인덱스), [provider-runtime.md](./provider-runtime.md), [overview.md](./overview.md), [adapter-design 흡수], [../../claude-code-spec.md](../../claude-code-spec.md)
@@ -210,7 +210,7 @@ OpenCode 적용 시의 추가 선행조건·레이어별 gate는 [마이그레�
 - ExtensionDeployer 가 `sources` 를 `dist/<engine>/plugins/orcinus-orca/{skills,.mcp.json}` plugin 패키지로 렌더하고(0058), `adaptPlugins()` 가 그 경로를 `options.plugins` 로 주입한다. 세션 cwd 로 복사하지 않는다.
 - `adaptSkills()`·`adaptSettingSources()`(§1.3) — `settingSources: ['project','local']` 로 사용자 전역 settings 를 상속하지 않고, native 루트의 사용자 skills는 별도 wrapper plugin 으로 전달한다.
 - 파일 기반 MCP 는 plugin `.mcp.json` 으로 로드되고(`${VAR}` 는 배포 시 resolver 가 해석 — [security.md §1.4](./security.md)), `options.mcpServers` 는 인프로세스 runtime tool 서버에만 쓴다. provider settings 는 query flag(`options.settings`)로 주입한다(TRD §6.8).
-- agents·commands 는 engine-specific 이라 배포하지 않는다(§3.1). 런타임 hook 은 `options.hooks` in-process 경로다(§3.2.5).
+- agents·commands 는 engine-specific 이라 배포하지 않는다(§3.1). 런타임 hook 은 `options.hooks` in-process 경로다(§3.2).
 
 ### 2.2 어댑터별 Skills 경로 분리 (Future 채택 결정)
 

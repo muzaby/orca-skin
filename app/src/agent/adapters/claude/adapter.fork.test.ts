@@ -104,7 +104,7 @@ describe('ClaudeAdapter — forkFrom (0064)', () => {
     live.close()
   })
   it.each([false, true])(
-    'routes resumed events, permissions and hooks to the display session (recovered=%s)',
+    'routes resumed events and permissions to the display session (recovered=%s)',
     async (recovered) => {
       const sessionId = 'display-session'
       const nativeId = recovered ? '1858689d-6d68-4fc5-990c-54e81fe5e73d' : sessionId

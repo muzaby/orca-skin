@@ -513,6 +513,28 @@ adapter 내부 조각 7 → mergeHooks → withPostCompactHook → SDK query(opt
 
 ---
 
+## [구현자 기입] 구현 보고 (r1.1)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | **IMPLEMENTED — IMPL_DONE.** r1.1 의무 3건 완료: ③ 문서 5줄 + `adapter.fork.test.ts:107` 제목 정정(단언 불변). 보호 사본 3파일·이전 handoff 보호 사본 4개는 건드리지 않았다. |
+| 게이트 결과 | [`evidence/gate/r1.1.md`](evidence/gate/r1.1.md) · **PASS** · 경과 10s / 600s · 보호 3/3 동일 · pair 5/5 · 변이 4 red(M1 1.0s · M2 1.0s · M3 0.7s · M4 0.7s) · 찾은 것 없음. |
+| 설계 대비 차이 | 해당 없음 — r1.1은 문서 문장·테스트 제목만 바꿨다. 메커니즘 변경 0. |
+| Product/UX 파생 검토 | 해당 없음 — 사용자 대면 문자열·상태 변화 0(§5). |
+| 발견 | 환경 1 · 선조치 0. 아래. |
+
+- 바뀐 파일(HEAD `0661b7a`·`a2b43bb` 대비): `docs/arch/backend/adapters.md`(제목 `Hook 경계` · §3.2.5→§3.2) · `docs/arch/backend/standardization.md`(근거 줄 → ADR-014 링크 · 143행 hooks 서술 정정) · `docs/claude-code-spec.md`(421행 링크 §3.2) · `app/src/agent/adapters/claude/adapter.fork.test.ts`(제목 hook 라우팅 서술 삭제, 단언 불변).
+- 관측: `node .agents/skills/handoff-verify/scripts/gate.mjs 0343 --label r1.1` → PASS(`evidence/gate/r1.1.md`). `npm run typecheck` exit 0(r1의 exit 2 해소 — 보호 사본 복원 뒤 TS2353 9건은 설계 커밋 ΔV1 ②가 원본·사본을 함께 지워 닫혔다). `node scripts/check-doc-inventory.mjs --check` exit 0(generated ok · prose ok · links ok).
+- `npm run lint` exit 0(error 0 · warning 20, 전부 기존 경고). `--fix`가 자기 변경 밖 파일 약 60개의 포맷을 바꿨다 — `git checkout --`으로 되돌렸고 트리에는 이번 라운드 4파일만 남는다.
+- 환경: `app/node_modules`가 없어 `npm ci`로 설치했다(postinstall 성공, exit 0). 설치 전 게이트 실행은 `vitest` 모듈 부재로 실패한 무효 결과다(r1.1 판정 아님).
+- Criteria: AC1(VP-01 R-01 pass) · AC2(VP-02 IT-01 pass) · AC3(VP-02 IT-01 pass) · AC4(VP-03 pass) · AC5(VP-01 R-02·ΔV1 pass) → **5/5**.
+- 발견 (분류): 범위 밖 0 · 설계 공백 0 · PLAN_GAP 0.
+- 테스트 파일 규칙: 변경 시험은 제목 문자열 1건뿐 — 시간 예산·호스트 격리 대상 신규 호출 없음.
+- CI: 전체 `ci.yml`은 push 뒤 GitHub Actions 확인 대상이다. 이 환경에서는 gate·lint·typecheck·inventory만 돌렸다.
+- 대상 커밋: `(r1.1 구현 — 검증자 기입)`
+
+---
+
 ## [검증자 기입] 파생 이슈
 
 | # | 이슈 | 출처 | 처리 | 상태 |
