@@ -25,6 +25,7 @@ import {
   withClaudeSettingsDefaults
 } from '../../../shared/harnesses/claude/settings-defaults'
 import type { HarnessNativeSettings } from '../common/harness-config'
+import { CUSTOM_MODEL_CONTEXT_WINDOW, MAX_CONTEXT_TOKENS_ENV } from './context-policy'
 import {
   resolveHookDecisions,
   type NormalizedHookContext,
@@ -132,7 +133,10 @@ export function adaptExecutionConfig(
     ...adaptSettings(configuredSettings),
     ...adaptEnv(
       hasEnv
-        ? { ...(typeof settingsPowerShell === 'string' ? {} : CLAUDE_DEFAULT_ENV), ...env }
+        ? withContextWindowDefault(
+            { ...(typeof settingsPowerShell === 'string' ? {} : CLAUDE_DEFAULT_ENV), ...env },
+            settings?.env
+          )
         : undefined
     )
   }
@@ -142,7 +146,10 @@ export function adaptExecutionConfig(
   // path also wins in --settings, which the CLI applies after its initial env.
   return {
     ...options,
-    env: withHostTemporaryRoot(options.env ?? process.env, temporaryFilesRoot),
+    env: withHostTemporaryRoot(
+      options.env ?? withContextWindowDefault(process.env, settings?.env),
+      temporaryFilesRoot
+    ),
     ...adaptSettings({
       ...configuredSettings,
       env: withHostTemporaryRoot(
@@ -151,6 +158,18 @@ export function adaptExecutionConfig(
       )
     })
   }
+}
+
+// 사용자 값이 env·settings env 어디에도(대소문자 무관) 없을 때만 모르는 모델의 창을 고정한다.
+// settings env 가 아니라 subprocess env 에 넣는다 — CLI 는 settings env 를 나중에 적용해 사용자 값이 이긴다.
+function withContextWindowDefault<T>(
+  env: Record<string, T>,
+  settingsEnv: unknown
+): Record<string, T | string> {
+  const named = (record: object): boolean =>
+    Object.keys(record).some((key) => key.toUpperCase() === MAX_CONTEXT_TOKENS_ENV)
+  if (named(env) || (isRecord(settingsEnv) && named(settingsEnv))) return env
+  return { [MAX_CONTEXT_TOKENS_ENV]: String(CUSTOM_MODEL_CONTEXT_WINDOW), ...env }
 }
 
 function withHostTemporaryRoot<T>(

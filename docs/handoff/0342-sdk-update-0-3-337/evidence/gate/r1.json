@@ -1,0 +1,573 @@
+{
+  "version": 1,
+  "handoff": "0342",
+  "label": "r1",
+  "kind": "impl",
+  "task": null,
+  "dryRun": false,
+  "head": "69df2f0d4a9abdebcd1d3380a09f2cfcea0aa121",
+  "dirty": true,
+  "roundBase": "2d2da0a4ad4ecd8a0af7584ae7356dbc39d3cd98",
+  "previous": null,
+  "startedAt": "2026-12-09T09:32:20.971Z",
+  "finishedAt": "2026-12-09T09:33:05.546Z",
+  "elapsedSeconds": 45,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0342-sdk-update-0-3-337/tests/claude-sdk-version.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-sdk-version.cli.integration.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0342-sdk-update-0-3-337/tests/claude-model-defaults.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-model-defaults.cli.integration.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0342-sdk-update-0-3-337/tests/claude-context-window.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-context-window.cli.integration.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0342-sdk-update-0-3-337/tests/claude-live-channel.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-live-channel.cli.integration.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-05",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/harnesses/claude/model-effort.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 715,
+      "summary": "vitest 44 passed (44)"
+    },
+    {
+      "id": "VP-06",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapt.test.ts src/agent/adapters/claude/context-policy.test.ts src/agent/adapters/claude/adapter.context-policy.test.ts src/agent/adapters/claude/adapter.executable-option.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1498,
+      "summary": "vitest 143 passed (143)"
+    },
+    {
+      "id": "VP-07",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.live-control.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1277,
+      "summary": "vitest 6 passed (6)"
+    },
+    {
+      "id": "VP-04",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/claude-live-channel.cli.integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1903,
+      "summary": "vitest 1 passed (1)"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/claude-sdk-version.cli.integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 768,
+      "summary": "vitest 2 passed (2)"
+    },
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/claude-model-defaults.cli.integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 9200,
+      "summary": "vitest 3 passed (3)"
+    },
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/claude-context-window.cli.integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 3933,
+      "summary": "vitest 3 passed (3)"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/renderer/src/shared/harnesses/claude/model-effort.ts",
+      "lines": "1-61",
+      "cite": "AC2 · D-002·D-003 — Claude 모델의 기본 effort 표와 별칭 버전은 번들 CLI 2.1.337 기본값과 같다: Fable 5.2 = medium, 별칭 fable = Fable 5.2. 표가 정한 값이 모델 선택 때 컴포저 기본 effort와 CLI에 보내는 effort가 된다",
+      "terms": 12,
+      "inRound": 0
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/adapters/claude/adapt.ts",
+      "lines": "1-387",
+      "cite": "AC3 · D-004 — 사용자가 CLAUDE_CODE_MAX_CONTEXT_TOKENS를 조립된 env·settings env 어디에도(대소문자 무관) 정하지 않았으면 Claude 프로세스 env(subprocess env — --settings 층이 아니다)에 200000을 넣고, 정했으면 사용자 값을 바꾸지 않는다. 대화·단발 completion 두 실행 경로(임시 루트 있음) 모두다",
+      "terms": 119,
+      "inRound": 14
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "1150-1200",
+      "cite": "SD-01 · D-005 — 라이브 권한 모드 전환은 SDK 응답({ mode })을 버리고 Promise<void>로 끝나며, SDK 거부는 호출자에게 그대로 전파한다",
+      "terms": 21,
+      "inRound": 1
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/harnesses/claude/model-effort.test.ts",
+      "result": "pass",
+      "ms": 833,
+      "summary": "vitest 44 passed (44)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapt.test.ts",
+      "result": "pass",
+      "ms": 1023,
+      "summary": "vitest 54 passed (54)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.live-control.test.ts",
+      "result": "pass",
+      "ms": 1566,
+      "summary": "vitest 6 passed (6)"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 905,
+      "summary": "vitest 6 failed | 38 passed (44)",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/renderer/src/shared/harnesses/claude/model-effort.ts",
+        "old": "{ family: 'fable', major: 5, minor: 2, effort: 'medium' }",
+        "new": "{ family: 'fable', major: 5, minor: 2, effort: 'high' }",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/harnesses/claude/model-effort.test.ts",
+        "reason": "D-002 · AC2 — Fable 5.2 행을 이웃 Fable 5.1 값(high, 행이 없을 때의 폴백과 같다)으로 바꾸면 Fable 5.2 기본 effort가 번들 CLI 기본값(medium)과 달라진다"
+      }
+    },
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 989,
+      "summary": "vitest 3 failed | 41 passed (44)",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/renderer/src/shared/harnesses/claude/model-effort.ts",
+        "old": "fable: { major: 5, minor: 2 }",
+        "new": "fable: { major: 5, minor: 1 }",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/harnesses/claude/model-effort.test.ts",
+        "reason": "D-003 · AC2 — 별칭 fable을 이전 판(Fable 5.1)으로 되돌리면 별칭의 기본 effort가 high가 되어 번들 CLI(Fable 5.2 → medium)와 달라진다"
+      }
+    },
+    {
+      "id": "M5",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1076,
+      "summary": "vitest 8 failed | 46 passed (54)",
+      "equivalent": false,
+      "spec": {
+        "id": "M5",
+        "file": "src/agent/adapters/claude/context-policy.ts",
+        "old": "export const CUSTOM_MODEL_CONTEXT_WINDOW = 200_000",
+        "new": "export const CUSTOM_MODEL_CONTEXT_WINDOW = 1_000_000",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapt.test.ts",
+        "reason": "D-004 · AC3 — 주입 값이 CLI 2.1.337의 미인식 모델 기본값(1M)과 같아지면 미인식 모델 창이 200K가 아니다"
+      }
+    },
+    {
+      "id": "M6",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 866,
+      "summary": "vitest 9 failed | 45 passed (54)",
+      "equivalent": false,
+      "spec": {
+        "id": "M6",
+        "file": "src/agent/adapters/claude/context-policy.ts",
+        "old": "export const MAX_CONTEXT_TOKENS_ENV = 'CLAUDE_CODE_MAX_CONTEXT_TOKENS'",
+        "new": "export const MAX_CONTEXT_TOKENS_ENV = 'CLAUDE_CODE_AUTO_COMPACT_WINDOW'",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapt.test.ts",
+        "reason": "D-004 · 0245 D-013 — 형제 env(자동 요약 창)를 넣으면 컨텍스트 창은 1M 그대로이고 0245 D-013(자동 요약 창 미주입)을 어긴다"
+      }
+    },
+    {
+      "id": "M7",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 832,
+      "summary": "vitest 1 failed | 53 passed (54)",
+      "equivalent": false,
+      "spec": {
+        "id": "M7",
+        "file": "src/agent/adapters/claude/adapt.ts",
+        "old": "key.toUpperCase() === MAX_CONTEXT_TOKENS_ENV",
+        "new": "key === MAX_CONTEXT_TOKENS_ENV",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapt.test.ts",
+        "reason": "D-004 — 대소문자가 다른 사용자 키(Windows env는 이름의 대소문자를 가리지 않는다)를 사용자 값으로 보지 않으면 기본값을 덧넣어 같은 이름 두 개가 자식 env에 들어간다"
+      }
+    },
+    {
+      "id": "M3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1391,
+      "summary": "vitest 1 failed | 5 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "M3",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "old": "await handle.setPermissionMode(toClaudePermissionMode(mode))",
+        "new": "void handle.setPermissionMode(toClaudePermissionMode(mode))",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.live-control.test.ts",
+        "reason": "D-005 · SD-01 — SDK 응답을 기다리지 않으면 CLI의 권한 모드 거절이 호출자(SessionRuntime·승인 조정자)에게 전파되지 않는다"
+      }
+    },
+    {
+      "id": "M4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1423,
+      "summary": "vitest 1 failed | 5 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "M4",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "old": "await handle.setPermissionMode(toClaudePermissionMode(mode))",
+        "new": "return handle.setPermissionMode(toClaudePermissionMode(mode))",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.live-control.test.ts",
+        "reason": "D-005 · SD-01 — SDK 응답({ mode })을 그대로 돌려주면 라이브 control의 Promise<void> 계약이 깨진다"
+      }
+    },
+    {
+      "id": "TM-adapt.ts:137-spread1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 850,
+      "summary": "vitest 2 failed | 52 passed (54)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapt.ts:137-spread1",
+        "file": "src/agent/adapters/claude/adapt.ts",
+        "line": 137,
+        "old": "            { ...(typeof settingsPowerShell === 'string' ? {} : CLAUDE_DEFAULT_ENV), ...env },",
+        "new": "            { ...env },",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapt.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapt.ts:137-spread2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 821,
+      "summary": "vitest 8 failed | 46 passed (54)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapt.ts:137-spread2",
+        "file": "src/agent/adapters/claude/adapt.ts",
+        "line": 137,
+        "old": "            { ...(typeof settingsPowerShell === 'string' ? {} : CLAUDE_DEFAULT_ENV), ...env },",
+        "new": "            { ...(typeof settingsPowerShell === 'string' ? {} : CLAUDE_DEFAULT_ENV) },",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapt.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapt.ts:137-ternary3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 735,
+      "summary": "vitest 2 failed | 52 passed (54)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapt.ts:137-ternary3",
+        "file": "src/agent/adapters/claude/adapt.ts",
+        "line": 137,
+        "old": "            { ...(typeof settingsPowerShell === 'string' ? {} : CLAUDE_DEFAULT_ENV), ...env },",
+        "new": "            { ...({}), ...env },",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapt.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapt.ts:137-ternary4",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 827,
+      "summary": "vitest 1 failed | 53 passed (54)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapt.ts:137-ternary4",
+        "file": "src/agent/adapters/claude/adapt.ts",
+        "line": 137,
+        "old": "            { ...(typeof settingsPowerShell === 'string' ? {} : CLAUDE_DEFAULT_ENV), ...env },",
+        "new": "            { ...(CLAUDE_DEFAULT_ENV), ...env },",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapt.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapt.ts:149-candidate1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 850,
+      "summary": "vitest 7 failed | 47 passed (54)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapt.ts:149-candidate1",
+        "file": "src/agent/adapters/claude/adapt.ts",
+        "line": 149,
+        "old": "    env: withHostTemporaryRoot(\n      options.env ?? withContextWindowDefault(process.env, settings?.env),\n      temporaryFilesRoot\n    ),\n    ...adaptSettings({",
+        "new": "    ...adaptSettings({",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapt.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapt.ts:150-nullish1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 821,
+      "summary": "vitest 4 failed | 50 passed (54)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapt.ts:150-nullish1",
+        "file": "src/agent/adapters/claude/adapt.ts",
+        "line": 150,
+        "old": "      options.env ?? withContextWindowDefault(process.env, settings?.env),",
+        "new": "      withContextWindowDefault(process.env, settings?.env),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapt.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapt.ts:150-nullish2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 848,
+      "summary": "vitest 4 failed | 50 passed (54)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapt.ts:150-nullish2",
+        "file": "src/agent/adapters/claude/adapt.ts",
+        "line": 150,
+        "old": "      options.env ?? withContextWindowDefault(process.env, settings?.env),",
+        "new": "      options.env,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapt.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapt.ts:171-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 861,
+      "summary": "vitest 3 failed | 51 passed (54)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapt.ts:171-if1",
+        "file": "src/agent/adapters/claude/adapt.ts",
+        "line": 171,
+        "old": "  if (named(env) || (isRecord(settingsEnv) && named(settingsEnv))) return env",
+        "new": "  if (false) return env",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapt.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapt.ts:171-or2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 838,
+      "summary": "vitest 1 failed | 53 passed (54)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapt.ts:171-or2",
+        "file": "src/agent/adapters/claude/adapt.ts",
+        "line": 171,
+        "old": "  if (named(env) || (isRecord(settingsEnv) && named(settingsEnv))) return env",
+        "new": "  if ((isRecord(settingsEnv) && named(settingsEnv))) return env",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapt.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapt.ts:171-or3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 826,
+      "summary": "vitest 2 failed | 52 passed (54)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapt.ts:171-or3",
+        "file": "src/agent/adapters/claude/adapt.ts",
+        "line": 171,
+        "old": "  if (named(env) || (isRecord(settingsEnv) && named(settingsEnv))) return env",
+        "new": "  if (named(env)) return env",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapt.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapt.ts:171-and4",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 871,
+      "summary": "vitest 5 failed | 49 passed (54)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapt.ts:171-and4",
+        "file": "src/agent/adapters/claude/adapt.ts",
+        "line": 171,
+        "old": "  if (named(env) || (isRecord(settingsEnv) && named(settingsEnv))) return env",
+        "new": "  if (named(env) || (named(settingsEnv))) return env",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapt.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapt.ts:171-and5",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1021,
+      "summary": "vitest 3 failed | 51 passed (54)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapt.ts:171-and5",
+        "file": "src/agent/adapters/claude/adapt.ts",
+        "line": 171,
+        "old": "  if (named(env) || (isRecord(settingsEnv) && named(settingsEnv))) return env",
+        "new": "  if (named(env) || (isRecord(settingsEnv))) return env",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapt.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapt.ts:172-candidate1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 954,
+      "summary": "vitest 8 failed | 46 passed (54)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapt.ts:172-candidate1",
+        "file": "src/agent/adapters/claude/adapt.ts",
+        "line": 172,
+        "old": "  return { [MAX_CONTEXT_TOKENS_ENV]: String(CUSTOM_MODEL_CONTEXT_WINDOW), ...env }",
+        "new": "  return { ...env }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapt.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapt.ts:172-spread2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 923,
+      "summary": "vitest 8 failed | 46 passed (54)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapt.ts:172-spread2",
+        "file": "src/agent/adapters/claude/adapt.ts",
+        "line": 172,
+        "old": "  return { [MAX_CONTEXT_TOKENS_ENV]: String(CUSTOM_MODEL_CONTEXT_WINDOW), ...env }",
+        "new": "  return { [MAX_CONTEXT_TOKENS_ENV]: String(CUSTOM_MODEL_CONTEXT_WINDOW) }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapt.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:1193-candidate1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1443,
+      "summary": "vitest 3 failed | 3 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:1193-candidate1",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "line": 1193,
+        "old": "      setPermissionMode: async (mode) => {\n        await handle.setPermissionMode(toClaudePermissionMode(mode))\n      },\n      // 중단 영수증(0151 AC10) — SDK 0.3.2xx 의 `interrupt()` 는 `SDKControlInterruptResponse |\n      // undefined` 를 돌려준다(`sdk.d.ts:2293`). 구 구현은 이를 폐기해 \"중단 뒤에도 실행될 잔여\"\n      // 를 앱이 알 수 없었다. `undefined`(구형 CLI = `interrupt_receipt_v1` 미보유)는 **그대로**\n      // 전파한다 — 빈 배열로 뭉개면 \"잔여 없음\" 과 \"잔여 미상\" 이 구분되지 않는다.\n      // `cancel_queued:true` 는 공개 `interrupt()` 시그니처에 인자가 없어 도달 불가하므로\n      // (`sdk.mjs` 가 `{subtype:\"interrupt\"}` 하드코딩) 잔여 취소는 이 경로로 할 수 없다.\n      interrupt: async () => {",
+        "new": "      interrupt: async () => {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.live-control.test.ts",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

@@ -1188,7 +1188,11 @@ export class ClaudeAdapter implements SessionAdapter {
         )
       },
       // 라이브 control — 스트리밍 입력 모드라야 동작하는 SDK Query 메서드에 위임.
-      setPermissionMode: (mode) => handle.setPermissionMode(toClaudePermissionMode(mode)),
+      // SDK 0.3.337 은 `{ mode? }` 응답을 돌려주지만 포트 계약은 `Promise<void>` 다 — 응답은 버리고 거부는
+      // 그대로 전파한다(0342 D-005). 실효 모드는 CLI `system/init`·`system/status` 로 안다(0249 ΔV3).
+      setPermissionMode: async (mode) => {
+        await handle.setPermissionMode(toClaudePermissionMode(mode))
+      },
       // 중단 영수증(0151 AC10) — SDK 0.3.2xx 의 `interrupt()` 는 `SDKControlInterruptResponse |
       // undefined` 를 돌려준다(`sdk.d.ts:2293`). 구 구현은 이를 폐기해 "중단 뒤에도 실행될 잔여"
       // 를 앱이 알 수 없었다. `undefined`(구형 CLI = `interrupt_receipt_v1` 미보유)는 **그대로**

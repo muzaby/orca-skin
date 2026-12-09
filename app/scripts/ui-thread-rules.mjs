@@ -925,6 +925,26 @@ export const ALLOWED = {
         reason: '실제 SDK·CLI 평가(opt-in) — 에이전트 발행기·어댑터와 데이터 기록기를 함께 조립'
       },
       {
+        file: 'scripts/e2e/claude-context-window.cli.integration.test.ts',
+        reason:
+          '실제 번들 Claude CLI 통합 — 모르는 모델 ID 의 창 200K 기본값 주입과 사용자 값 우선(0342 AT-03)'
+      },
+      {
+        file: 'scripts/e2e/claude-live-channel.cli.integration.test.ts',
+        reason:
+          '실제 번들 Claude CLI 통합 — 턴 사이 권한 모드·effort 전환이 같은 채널에서 끝남(0342 ST-01)'
+      },
+      {
+        file: 'scripts/e2e/claude-model-defaults.cli.integration.test.ts',
+        reason:
+          '실제 번들 Claude CLI 통합 — 기본 effort 표·별칭 대 CLI 요청 effort 대조(0342 AT-02)'
+      },
+      {
+        file: 'scripts/e2e/claude-sdk-version.cli.integration.test.ts',
+        reason:
+          '실제 번들 Claude CLI 통합 — SDK·잠금 파일·플랫폼 바이너리 판과 CLI --version 대조(0342 AT-01)'
+      },
+      {
         file: 'scripts/e2e/managed-mcp.cli.integration.test.ts',
         reason: '실제 OpenCode CLI 가 데이터 쪽 관리 MCP 문서를 읽는 통합'
       }

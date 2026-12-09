@@ -77,7 +77,8 @@ describe('0245 AC3 — all three execution model sites and model changes', () =>
     const options = queryMock.mock.calls[0][0].options
     expect(options.model).toBe('gw-opus-4.7[1m]')
     expect(options.env).toMatchObject(env)
-    expect(options.env).not.toHaveProperty('CLAUDE_CODE_MAX_CONTEXT_TOKENS')
+    // 0342 D-004 — 사용자가 창을 정하지 않았으면 spawn env 에만 200K 를 넣는다(요청 객체는 그대로).
+    expect(options.env).toHaveProperty('CLAUDE_CODE_MAX_CONTEXT_TOKENS', '200000')
     expect(req.model).toBe('gw-opus-4.7')
     expect(env).toEqual({ ...gateway, CLAUDE_CODE_AUTO_COMPACT_WINDOW: '123456' })
     live.close()
@@ -157,12 +158,13 @@ describe('0245 AC3 — all three execution model sites and model changes', () =>
     live.close()
   })
 
-  it('preserves default-model delegation and injects no compact/window override', async () => {
+  it('preserves default-model delegation, injects the 200K unknown-model window and no auto-compact override', async () => {
     const live = await sendPrepared(new ClaudeAdapter(), base())
     const options = queryMock.mock.calls[0][0].options
     expect(options).not.toHaveProperty('model')
+    // 0245 D-013 — 자동 요약 창은 주입하지 않는다. 0342 D-004 — 모르는 모델 창만 200K 로 고정한다.
     expect(options.env).not.toHaveProperty('CLAUDE_CODE_AUTO_COMPACT_WINDOW')
-    expect(options.env).not.toHaveProperty('CLAUDE_CODE_MAX_CONTEXT_TOKENS')
+    expect(options.env).toHaveProperty('CLAUDE_CODE_MAX_CONTEXT_TOKENS', '200000')
     live.close()
   })
 })
