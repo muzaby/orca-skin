@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "4c5f9ba22fd035fb202c5bf62e918b1085de34d5",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0343-hook-legacy-removal/tests/adapter.sdk-hooks.test.ts",
+      "target": "app/src/agent/adapters/claude/adapter.sdk-hooks.test.ts"
+    },
+    {
+      "source": "docs/handoff/0343-hook-legacy-removal/tests/deployer.plugin-layout.test.ts",
+      "target": "app/src/agent/features/extensions/claude/deployer.plugin-layout.test.ts"
+    },
+    {
+      "source": "docs/handoff/0343-hook-legacy-removal/tests/legacy-hook-contract.test.ts",
+      "target": "app/scripts/policy/legacy-hook-contract.test.ts"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-04",
+      "level": "UT",
+      "tests": ["src/agent/adapters/claude/adapt.test.ts"],
+      "task": "T1"
+    },
+    {
+      "id": "VP-02",
+      "level": "IT",
+      "tests": ["src/agent/adapters/claude/adapter.sdk-hooks.test.ts"],
+      "task": "T1"
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "tests": [
+        "src/agent/adapters/claude/adapter.turnEnd.test.ts",
+        "src/agent/adapters/claude/adapter.plan-file.test.ts",
+        "src/agent/adapters/claude/turn-end-hook.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-03",
+      "level": "IT",
+      "tests": [
+        "src/agent/features/extensions/claude/deployer.plugin-layout.test.ts",
+        "src/agent/features/extensions/claude/deployer.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "tests": ["scripts/policy/legacy-hook-contract.test.ts"],
+      "task": "T3"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "700-800",
+      "cite": "AC2·AC3 · D-002·D-003 — Claude 턴의 SDK hook 은 어댑터 내부 정책 일곱 개(계획 파일·출력 파일·입력 수신·턴 종료·작업 폴더 가드·MCP 제외·압축 요약)만으로 조립되고, 어느 것도 도구 실행을 허가(allow)하지 않는다",
+      "oracle": ["src/agent/adapters/claude/adapter.sdk-hooks.test.ts"],
+      "task": "T1"
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/adapters/claude/adapt.ts",
+      "lines": "150-320",
+      "cite": "MD-01 · D-003 — mergeHooks 는 조각 순서대로 이벤트별 매처 배열을 이어 붙이고, hooks 가 없는 조각은 건너뛰며, 모든 조각이 비면 빈 객체를 돌려준다",
+      "oracle": ["src/agent/adapters/claude/adapt.test.ts"],
+      "task": "T1"
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/features/extensions/claude/plugin.ts",
+      "lines": "55-80",
+      "cite": "AC4 · D-005 — Claude 플러그인 패키지는 매니페스트·skills·agents·.mcp.json 만 갖고 hooks 스캐폴드를 만들지 않는다",
+      "oracle": ["src/agent/features/extensions/claude/deployer.plugin-layout.test.ts"],
+      "task": "T2"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "old": "makeWorkspaceGuardHook(cwd, additionalDirectories, nativePaths.root),",
+      "new": "",
+      "oracle": ["src/agent/adapters/claude/adapter.sdk-hooks.test.ts"],
+      "reason": "D-002·D-003 · AC3 — 작업 폴더 가드 조각이 병합에서 빠지면 밖 쓰기가 PreToolUse 에서 막히지 않고 PreToolUse 매처가 하나 준다",
+      "task": "T1"
+    },
+    {
+      "id": "M2",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "old": "makeMcpExclusionHook(() => excludedMcp)",
+      "new": "{}",
+      "oracle": ["src/agent/adapters/claude/adapter.sdk-hooks.test.ts"],
+      "reason": "D-003 · AC2 — 확인 못 한 MCP 를 막는 조각을 빈 조각으로 바꾸면 차단 정책 하나가 조용히 사라진다(형제 조각과 같은 자리)",
+      "task": "T1"
+    },
+    {
+      "id": "M3",
+      "file": "src/agent/adapters/claude/adapt.ts",
+      "old": "merged[event] = [...(merged[event] ?? []), ...matchers]",
+      "new": "merged[event] = [...matchers]",
+      "oracle": ["src/agent/adapters/claude/adapt.test.ts"],
+      "reason": "MD-01 · D-003 — 이어 붙이기를 덮어쓰기로 바꾸면 같은 이벤트(Stop·PreToolUse·PostToolUse)의 앞 조각 매처가 사라진다",
+      "task": "T1"
+    },
+    {
+      "id": "M4",
+      "file": "src/agent/features/extensions/claude/plugin.ts",
+      "old": "mkdir(agentsDir, { recursive: true }),",
+      "new": "mkdir(agentsDir, { recursive: true }),\n    mkdir(join(pluginRoot, 'hooks'), { recursive: true }),",
+      "oracle": ["src/agent/features/extensions/claude/deployer.plugin-layout.test.ts"],
+      "reason": "D-005 · AC4 — 형제 스캐폴드(agents) 옆에 hooks 스캐폴드를 되살리면 엔진 hook 자산 자리가 다시 배포된다",
+      "task": "T2"
+    }
+  ],
+  "equivalents": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "결정형 hook 계약 삭제(common/hooks.ts · adapt.ts 변환기 · TurnExtensions.hooks · builder) · mergeHooks 타입화 · 시험·스크립트 픽스처 정리",
+      "budgetSeconds": 330
+    },
+    {
+      "id": "T2",
+      "title": "Claude 플러그인 패키지 hooks 스캐폴드 제거(plugin.ts) · 배포 시험 정리",
+      "budgetSeconds": 90
+    },
+    {
+      "id": "T3",
+      "title": "현재 상태 문서 정리 · ADR-014 · 잔재 스윕 시험",
+      "budgetSeconds": 60
+    }
+  ]
+}
