@@ -183,7 +183,6 @@ try {
     env,
     model: 'claude-sonnet-4-6',
     extensions: {
-      hooks: { normalized: {} },
       skills: [
         {
           name: 'unrelated-disabled',
@@ -227,7 +226,7 @@ try {
         cwd,
         env,
         model: 'claude-sonnet-4-6',
-        extensions: { skills: [], hooks: { normalized: {} } }
+        extensions: { skills: [] }
       })
       peerIterator = peer.eventBatches[Symbol.asyncIterator]()
       let peerId
@@ -305,7 +304,7 @@ try {
     cwd,
     env,
     model: 'claude-sonnet-4-6',
-    extensions: { skills: [], hooks: { normalized: {} } }
+    extensions: { skills: [] }
   })
   let restartEnabled = false
   for await (const batch of live.eventBatches) {

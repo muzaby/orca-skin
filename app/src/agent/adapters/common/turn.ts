@@ -20,7 +20,6 @@ import type {
   SkillInfo
 } from '../../../shared/ipc'
 import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
-import type { NormalizedHookSet } from './hooks'
 import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
 
 /** The SDK has not received this input. Its live channel can accept a later retry. */
@@ -111,8 +110,6 @@ export interface TurnExtensions {
   // SKILL.md 메타 (가시화 목적). 현재 어댑트는 항상-on skills 경로가 구동하므로
   // 이 배열은 아직 옵션 생성을 구동하지 않는다 — 죽은 데이터가 아니라 "보여주기" 용도.
   skills: NormalizedSkillRef[]
-  // 정규화된 Hook 핸들러 집합 (§6). 이번 PR 의 실런타임 경로는 {normalized:{}} 라 옵션 미주입.
-  hooks: NormalizedHookSet
   // SDK 기본 시스템 프롬프트 뒤에 append 할 중립 텍스트 (구조화 헤더 # orcinus-orca/# User/# Project;
   // 프로젝트 name·지침은 # Project 섹션 안에 포맷화 — ExtensionBuilder 가 system-header 로 조립).
   systemPromptAppend?: string

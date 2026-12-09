@@ -33,7 +33,7 @@ const baseReq = (): TurnRequest => ({
   sessionId: 's1',
   text: 'hello',
   cwd: '/tmp',
-  extensions: { skills: [], hooks: { normalized: {} } }
+  extensions: { skills: [] }
 })
 
 async function collectBatches(req = baseReq()): Promise<ProviderMessageBatch[]> {

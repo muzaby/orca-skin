@@ -33,7 +33,7 @@ function req(): TurnRequest {
     sessionId: 's1',
     text: 'hi',
     cwd: '/w',
-    extensions: { skills: [], hooks: { normalized: {} } }
+    extensions: { skills: [] }
   }
 }
 

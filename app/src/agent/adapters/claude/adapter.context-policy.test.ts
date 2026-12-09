@@ -36,7 +36,7 @@ const base = (overrides: Partial<TurnRequest> = {}): TurnRequest => ({
   text: 'initial',
   cwd: process.cwd(),
   env: {},
-  extensions: { skills: [], hooks: { normalized: {} } },
+  extensions: { skills: [] },
   ...overrides
 })
 const textAttachment = (path: string): ExtractedAttachmentText => ({

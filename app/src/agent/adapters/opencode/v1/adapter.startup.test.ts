@@ -149,7 +149,7 @@ function fixture(): StartupFixture {
         sessionId: null,
         text,
         cwd,
-        extensions: { skills: [], hooks: { normalized: {} } }
+        extensions: { skills: [] }
       })
   }
 }
@@ -191,7 +191,7 @@ describe('Desktop-style OpenCode startup through the real SDK', () => {
       cwd: 'C:/work',
       text: 'use selected agent',
       harnessAgent: 'build',
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
     const iterator = live.eventBatches[Symbol.asyncIterator]()
     try {
@@ -551,7 +551,7 @@ describe('wait phases', () => {
       sessionId: null,
       text: 'Cold turn',
       cwd: 'C:/work',
-      extensions: { skills: [], hooks: { normalized: {} } },
+      extensions: { skills: [] },
       onWaitPhase: (phase) => coldPhases.push(phase)
     })
     const iter1 = live1.eventBatches[Symbol.asyncIterator]()
@@ -575,7 +575,7 @@ describe('wait phases', () => {
       sessionId: null,
       text: 'Warm turn',
       cwd: 'C:/work',
-      extensions: { skills: [], hooks: { normalized: {} } },
+      extensions: { skills: [] },
       onWaitPhase: (phase) => warmPhases.push(phase)
     })
     const iter2 = live2.eventBatches[Symbol.asyncIterator]()
@@ -625,7 +625,7 @@ describe('wait phases', () => {
       sessionId: null,
       text: 'Stream without finishing',
       cwd: 'C:/work',
-      extensions: { skills: [], hooks: { normalized: {} } },
+      extensions: { skills: [] },
       onWaitPhase: (phase) => phases.push(phase)
     })
     const iterator = live.eventBatches[Symbol.asyncIterator]()
@@ -687,7 +687,7 @@ describe('wait phases', () => {
       sessionId: null,
       text: 'Retry then output',
       cwd: 'C:/work',
-      extensions: { skills: [], hooks: { normalized: {} } },
+      extensions: { skills: [] },
       onWaitPhase: (phase) => phases.push(phase)
     })
     const iter = live.eventBatches[Symbol.asyncIterator]()
@@ -719,7 +719,7 @@ describe('wait phases', () => {
       sessionId: null,
       text: 'Config error',
       cwd: 'C:/work',
-      extensions: { skills: [], hooks: { normalized: {} } },
+      extensions: { skills: [] },
       onWaitPhase: (phase) => errPhases.push(phase)
     })
     const iterErr = liveErr.eventBatches[Symbol.asyncIterator]()
@@ -744,7 +744,7 @@ describe('wait phases', () => {
       sessionId: null,
       text: 'Close during config',
       cwd: 'C:/work',
-      extensions: { skills: [], hooks: { normalized: {} } },
+      extensions: { skills: [] },
       onWaitPhase: (phase) => closePhases.push(phase)
     })
     const iterClose = liveClose.eventBatches[Symbol.asyncIterator]()
@@ -782,7 +782,7 @@ describe('wait phases', () => {
       sessionId: null,
       text: 'Terminal error',
       cwd: 'C:/work',
-      extensions: { skills: [], hooks: { normalized: {} } },
+      extensions: { skills: [] },
       onWaitPhase: (phase) => phases.push(phase)
     })
     const iter = live.eventBatches[Symbol.asyncIterator]()
@@ -805,7 +805,7 @@ describe('wait phases', () => {
       sessionId: null,
       text: 'Interrupt before output',
       cwd: 'C:/work',
-      extensions: { skills: [], hooks: { normalized: {} } },
+      extensions: { skills: [] },
       onWaitPhase: (phase) => phases.push(phase)
     })
     const iter = live.eventBatches[Symbol.asyncIterator]()
@@ -838,7 +838,7 @@ describe('wait phases', () => {
       sessionId: null,
       text: '/native:review now',
       cwd: 'C:/work',
-      extensions: { skills: [], hooks: { normalized: {} } },
+      extensions: { skills: [] },
       onWaitPhase: (phase) => phases.push(phase)
     })
     const iter = live.eventBatches[Symbol.asyncIterator]()
@@ -900,7 +900,7 @@ describe('wait phases', () => {
       sessionId: null,
       text: 'Child retry ignored',
       cwd: 'C:/work',
-      extensions: { skills: [], hooks: { normalized: {} } },
+      extensions: { skills: [] },
       onWaitPhase: (phase) => phases.push(phase)
     })
     const iter = live.eventBatches[Symbol.asyncIterator]()

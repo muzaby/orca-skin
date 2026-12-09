@@ -165,7 +165,7 @@ it.skipIf(process.env.ORCINUS_ORCA_ARTIFACT_LIVE !== '1')(
         sessionId: null,
         cwd,
         text: 'meeting-notes.txt의 회의 메모를 읽고 핵심 결정과 담당자별 실행 항목을 정리한 Markdown 문서 meeting-summary.md로 제공해 주세요.',
-        extensions: { skills: [], hooks: { normalized: {} }, runtimeTools: tools }
+        extensions: { skills: [], runtimeTools: tools }
       })) {
         if (
           event.type === 'tool.call.started' &&

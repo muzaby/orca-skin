@@ -54,7 +54,7 @@ async function drive(narrative: string | null): Promise<PermissionAction[]> {
     sessionId: 's1',
     text: 'hello',
     cwd: '/tmp',
-    extensions: { skills: [], hooks: { normalized: {} } },
+    extensions: { skills: [] },
     requestApproval
   }
   const live = await sendPrepared(new ClaudeAdapter(), req)

@@ -179,7 +179,7 @@ function makeHarness(sessionId?: string) {
       getCwd: () => '/source/repo',
       ensureExtensionsDeployedForTurn: vi.fn(async () => undefined),
       workProfilePluginPath,
-      extensions: { build: vi.fn(() => ({ skills: [], hooks: { normalized: {} } })) }
+      extensions: { build: vi.fn(() => ({ skills: [] })) }
     }),
     supervisor,
     bus: {},
@@ -250,7 +250,7 @@ describe('handleChatSend — 지원하지 않는 권한 모드 보정 (AT-14)', 
     mocks.acquireTurnRuntime.mockResolvedValue({
       ok: true,
       runtime: { close: vi.fn(), channelAlive: true, markAborted: vi.fn() },
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
 
     await handleChatSend(harness.deps as never, { sender: harness.sender } as never, {
@@ -287,7 +287,7 @@ describe('handleChatSend — 지원하지 않는 권한 모드 보정 (AT-14)', 
     mocks.acquireTurnRuntime.mockResolvedValue({
       ok: true,
       runtime: { close: vi.fn(), channelAlive: true, markAborted: vi.fn() },
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
     vi.mocked(runTurnWithContinuations).mockImplementationOnce(async () => {
       const fields = mocks.buildTurnRequest.mock.calls.at(-1)![1] as {
@@ -331,7 +331,7 @@ describe('handleChatSend — 지원하지 않는 권한 모드 보정 (AT-14)', 
     const next = vi.mocked(runTurnWithContinuations).mock.calls.at(-1)![0].prepareContinuation
     vi.mocked(prepareAutomaticContinuation).mockResolvedValue({
       model: 'claude-sonnet-4-5',
-      extensions: { skills: [], hooks: { normalized: {} } },
+      extensions: { skills: [] },
       prepared: { envFingerprint: 'fresh', runtimeEnvFingerprint: 'fresh' },
       shouldRespawn: true
     })
@@ -345,7 +345,7 @@ describe('handleChatSend — 지원하지 않는 권한 모드 보정 (AT-14)', 
     vi.mocked(prepareAutomaticContinuation).mockResolvedValue({
       model: 'haiku',
       permissionModel: 'claude-haiku-5-5',
-      extensions: { skills: [], hooks: { normalized: {} } },
+      extensions: { skills: [] },
       prepared: { envFingerprint: 'fresh', runtimeEnvFingerprint: 'fresh' },
       shouldRespawn: true
     })
@@ -353,7 +353,7 @@ describe('handleChatSend — 지원하지 않는 권한 모드 보정 (AT-14)', 
     expect((await next('session-1')).permissionMode).toBe('auto_classified')
     vi.mocked(prepareAutomaticContinuation).mockResolvedValue({
       model: 'claude-sonnet-5-5',
-      extensions: { skills: [], hooks: { normalized: {} } },
+      extensions: { skills: [] },
       prepared: { envFingerprint: 'fresh', runtimeEnvFingerprint: 'fresh' },
       shouldRespawn: true
     })
@@ -394,7 +394,7 @@ describe('handleChatSend — 지원하지 않는 권한 모드 보정 (AT-14)', 
       mocks.acquireTurnRuntime.mockResolvedValue({
         ok: true,
         runtime: { close: vi.fn(), channelAlive: true, markAborted: vi.fn() },
-        extensions: { skills: [], hooks: { normalized: {} } }
+        extensions: { skills: [] }
       })
       await handleChatSend(harness.deps as never, { sender: harness.sender } as never, {
         sessionId: 'session-1',
@@ -437,7 +437,7 @@ describe('0304 resolved send', () => {
       return {
         ok: true,
         runtime: { close: vi.fn(), channelAlive: true, markAborted: vi.fn() },
-        extensions: { skills: [], hooks: { normalized: {} } }
+        extensions: { skills: [] }
       }
     })
     await handleChatSend(h.deps as never, { sender: h.sender } as never, {

@@ -189,7 +189,7 @@ async function run(fetchImpl: typeof fetch): Promise<void> {
     env: environment,
     providerSettings,
     signal: AbortSignal.timeout(scaleMs(90000)),
-    extensions: { skills: [], hooks: { normalized: {} } }
+    extensions: { skills: [] }
   })
   let sessionId = ''
   let nativeMessageId = ''
@@ -296,7 +296,7 @@ async function run(fetchImpl: typeof fetch): Promise<void> {
     env: legacyEnv,
     providerSettings,
     signal: AbortSignal.timeout(scaleMs(90000)),
-    extensions: { skills: [], hooks: { normalized: {} } }
+    extensions: { skills: [] }
   })
   let legacyId = ''
   let legacyMessageId = ''

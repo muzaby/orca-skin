@@ -241,7 +241,7 @@ describe('native history composition', () => {
         sessionId: 's',
         text: 'first',
         cwd: '/actual/worktree',
-        extensions: { skills: [], hooks: { normalized: {} } }
+        extensions: { skills: [] }
       }
       for await (const event of previous.send(request)) expect(event.type).toBe('telemetry')
       supervisor.releaseRuntime('s', previous)

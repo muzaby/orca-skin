@@ -51,7 +51,7 @@ it('shares one configuration read between plugin and skill projections in a chan
       sessionId: 's1',
       cwd: 'C:/work',
       text: 'initial',
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     },
     async () => connection
   )
@@ -116,7 +116,7 @@ it('submits mentioned Orcinus orca servers under their session alias and native 
       sessionId: 's1',
       cwd: 'C:/work',
       text: 'look up @jira then @docs',
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     },
     async () => connection
   )

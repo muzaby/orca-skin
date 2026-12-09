@@ -39,7 +39,7 @@ async function optionsFor(cwd: string): Promise<{ cwd?: string }> {
     sessionId: null,
     text: 'hello',
     cwd,
-    extensions: { skills: [], hooks: { normalized: {} } }
+    extensions: { skills: [] }
   }
   await sendPrepared(new ClaudeAdapter(), req)
   return (queryMock.mock.calls[0]?.[0] as { options: { cwd?: string } }).options

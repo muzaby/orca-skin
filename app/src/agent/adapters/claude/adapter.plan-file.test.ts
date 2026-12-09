@@ -66,7 +66,7 @@ async function setup(
     sessionId: 'plan-session',
     text: 'write plan',
     cwd: root,
-    extensions: { skills: [], hooks: { normalized: {} } },
+    extensions: { skills: [] },
     ...(settingsEnv
       ? {
           providerSettings: {

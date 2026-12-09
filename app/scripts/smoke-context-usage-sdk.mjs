@@ -242,7 +242,7 @@ try {
           cwd,
           model: MODEL,
           env,
-          extensions: { skills: [], hooks: { normalized: {} } }
+          extensions: { skills: [] }
         })) {
           eventTypes.push(event.type)
           if (event.type === 'error') throw new Error(event.error.message)

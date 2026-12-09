@@ -305,7 +305,7 @@ function fixture(abortEvents?: 'idle-only' | 'message-error' | 'session-error') 
         cwd: 'C:/work',
         signal: activeTurn.controller.signal,
         model: 'fixture/model',
-        extensions: { skills: [], hooks: { normalized: {} } },
+        extensions: { skills: [] },
         onProviderEvent: (event) => background.observe(event)
       }
     )

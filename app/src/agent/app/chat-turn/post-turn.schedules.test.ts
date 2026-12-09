@@ -208,7 +208,7 @@ function fixture(options: { activeChain?: boolean } = {}) {
       sessionId: 's1',
       text: 'initial',
       cwd: '/w',
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     }
   )
   let beforePrepare: (() => Promise<void>) | undefined
