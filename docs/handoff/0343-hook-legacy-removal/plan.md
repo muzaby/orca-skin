@@ -539,3 +539,4 @@ adapter 내부 조각 7 → mergeHooks → withPostCompactHook → SDK query(opt
 
 | # | 이슈 | 출처 | 처리 | 상태 |
 |---|---|---|---|---|
+| N1 | r1.1 보고의 커밋 `bfecb746`·PR #678은 rebase 전 기록 — 공유 브랜치의 r1.1은 `cb4bf320`(PR #676) | verify 1 | 불필요 — INDEX·verify에 실제 해시 기입 | 닫힘 |
