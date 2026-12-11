@@ -3,7 +3,7 @@
 // SDK 는 흉내 query 로 바꾼다 — 실제 CLI 는 scripts/e2e 의 AT 가 잠근다.
 import { describe, expect, it, vi } from 'vitest'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
-import { ACP_INVALID_PARAMS, AcpPortError } from '../common/acp-port'
+import { ACP_INVALID_PARAMS, ACP_ORIGIN_META, AcpPortError } from '../common/acp-port'
 
 type Settled<T> =
   { status: 'resolved'; value: T } | { status: 'rejected'; reason: unknown } | { status: 'pending' }
@@ -577,6 +577,138 @@ describe('세션 id 바인딩 · 입력 삽입 경로 (0347 T2)', () => {
     expect(b).not.toBe(a)
     a.catch(() => undefined)
     b.catch(() => undefined)
+    live.close()
+  })
+})
+
+describe('ΔV2 — 출처 있는 합성 입력 · 세션 바인딩 시험 (0347 r1.2)', () => {
+  const userMessages = (flat: AcpSessionUpdate[]): AcpSessionUpdate[] =>
+    flat.filter((u) => u.sessionUpdate === 'user_message')
+
+  it('출처 있는 합성 사용자 메시지는 wire uuid 를 messageId 로 쓴다', async () => {
+    const flat: AcpSessionUpdate[] = []
+    const req = baseReq()
+    req.acpClient = {
+      update: ({ update }: { update: AcpSessionUpdate }) => flat.push(update)
+    } as never
+    const live = await heldLive(req)
+    messages.push({
+      type: 'user',
+      uuid: 'wire-1',
+      isSynthetic: true,
+      session_id: 's1',
+      message: { role: 'user', content: '합성 입력' }
+    })
+    wakeFeed()
+    await flush()
+    await flush()
+    const inserted = userMessages(flat)
+    expect(inserted).toHaveLength(1)
+    expect((inserted[0] as { messageId?: string }).messageId).toBe('wire-1')
+    live.close()
+  })
+
+  it('uuid 없는 합성 사용자 메시지도 한 번 삽입되고, messageId 는 비지 않으며 출처 meta 를 싣는다', async () => {
+    const flat: AcpSessionUpdate[] = []
+    const req = baseReq()
+    req.acpClient = {
+      update: ({ update }: { update: AcpSessionUpdate }) => flat.push(update)
+    } as never
+    const live = await heldLive(req)
+    messages.push({
+      type: 'user',
+      isSynthetic: true,
+      session_id: 's1',
+      message: { role: 'user', content: 'uuid 없는 합성 입력' }
+    })
+    wakeFeed()
+    await flush()
+    await flush()
+    const inserted = userMessages(flat)
+    expect(inserted).toHaveLength(1)
+    const update = inserted[0] as { messageId?: unknown; _meta?: Record<string, unknown> | null }
+    expect(typeof update.messageId).toBe('string')
+    expect(update.messageId).not.toBe('')
+    expect(update._meta?.[ACP_ORIGIN_META]).toBeDefined()
+    live.close()
+  })
+
+  it('입력 수신이 아닌 이벤트만 있는 배치는 하네스 입력 user_message 를 내지 않는다', async () => {
+    const flat: AcpSessionUpdate[] = []
+    const req = baseReq()
+    req.acpClient = {
+      update: ({ update }: { update: AcpSessionUpdate }) => flat.push(update)
+    } as never
+    const live = await heldLive(req)
+    messages.push({
+      type: 'assistant',
+      session_id: 's1',
+      message: { content: [{ type: 'text', text: '본문 조각' }] }
+    })
+    wakeFeed()
+    await flush()
+    await flush()
+    expect(userMessages(flat)).toHaveLength(0)
+    live.close()
+  })
+
+  it('하위 에이전트 init 의 세션 id 는 main 갱신에 실리지 않는다', async () => {
+    const notes: Array<{ sessionId: string; update: AcpSessionUpdate }> = []
+    const req = { ...baseReq(), sessionId: '' } as TurnRequest
+    req.acpClient = {
+      update: (n: { sessionId: string; update: AcpSessionUpdate }) => notes.push(n)
+    } as never
+    const requestApproval = vi.fn(() => new Promise(() => undefined))
+    req.requestApproval = requestApproval as never
+    messages.length = 0
+    messages.push({
+      type: 'system',
+      subtype: 'init',
+      session_id: 'sub-9',
+      parent_tool_use_id: 'p9'
+    })
+    feed.hold = true
+    feed.wake = undefined
+    const live = await sendPrepared(new ClaudeAdapter(), req)
+    drainQuietly(live)
+    await flush()
+    void lastCanUseTool()(
+      'AskUserQuestion',
+      {},
+      {
+        toolUseID: 'main-t',
+        signal: new AbortController().signal
+      }
+    )
+    await flush()
+    expect(notes.map((n) => n.sessionId)).not.toContain('sub-9')
+    live.close()
+  })
+
+  it('main init 의 session_id 가 문자열이 아니면(숫자) 세션을 정하지 않는다', async () => {
+    const notes: Array<{ sessionId: string; update: AcpSessionUpdate }> = []
+    const req = { ...baseReq(), sessionId: '' } as TurnRequest
+    req.acpClient = {
+      update: (n: { sessionId: string; update: AcpSessionUpdate }) => notes.push(n)
+    } as never
+    req.requestApproval = vi.fn(() => new Promise(() => undefined)) as never
+    messages.length = 0
+    messages.push({ type: 'system', subtype: 'init', session_id: 4242 })
+    feed.hold = true
+    feed.wake = undefined
+    const live = await sendPrepared(new ClaudeAdapter(), req)
+    drainQuietly(live)
+    await flush()
+    void lastCanUseTool()(
+      'AskUserQuestion',
+      {},
+      {
+        toolUseID: 'main-n',
+        signal: new AbortController().signal
+      }
+    )
+    await flush()
+    expect(notes.map((n) => n.sessionId)).not.toContain('4242')
     live.close()
   })
 })

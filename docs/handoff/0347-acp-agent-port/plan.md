@@ -1397,6 +1397,22 @@ index cb2e8d087..6d48d9fee 100644
 - CI: 미실행(push 뒤 GitHub Actions).
 - 대상 커밋: `(r1.1 구현 — 검증자 기입)`
 
+
+## [구현자 기입] 구현 보고 (r1.2)
+
+**판정: PASS — IMPL_DONE. 다음 주체 검증자.**
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | 목록 E ΔV2 두 줄 적용(`adapter.ts` — `session_id` 빈 문자열 검사 삭제 · `input.received` 의 uuid 없으면 `randomUUID()`). `adapter.acp-port.test.ts` 에 ΔV2 입력 칸 5개 추가(출처 있는 합성 uuid 있음·없음 · 입력 수신 아닌 배치 · 하위 에이전트 init · 숫자 session_id) — 이 파일 23/23 통과. 보호 시험 5파일은 게이트가 원본과 같음을 확인(5/5 동일). 동치 3건은 `gate.json equivalents` 에 이미 등록돼 있었다(d913761). prettier 정렬만 한 번 더 적용하고 게이트를 다시 돌렸다. |
+| 게이트 결과 | [r1.2.md](0347-acp-agent-port/evidence/gate/r1.2.md) — **PASS** · 129s/600s · 보호 5/5 · pair 8/8 · 변이 106 중 red 103 · green 3(전부 등록된 동치 `624-nullish2`·`1010-or1`·`1265-ternary1`). `1121-and4` 는 이제 red(새 id 의 입력 칸이 잡음). `ΔV2` 의 나머지 기대(입력 칸 5개)도 red 로 잡힌다. |
+| 설계 대비 차이 | 없음 — 목록 E ΔV2 원문 그대로. |
+| Product/UX 파생 검토 | 사용자 대면 문자열·화면 변화 없음(D-004). uuid 없는 출처 입력은 이제 `user_message` 로 나간다(이전엔 조용히 빠짐) — 그림자 기록 경로만 해당, 화면은 아직 판정에 쓰지 않는다. |
+| 발견 | (1) `npm run lint` 대신 변경 파일 2개에 `eslint --no-fix` 를 돌렸다 — 전체 `--fix` 가 무관한 파일을 바꾸는 것을 r1.1 에서 본 적이 있어서다. 결과 0 오류·0 경고(prettier 정렬 후). (2) `npm ci` 는 postinstall 을 포함해 성공했다(EXIT 0). |
+| 검증 | `npm run typecheck` 0 · `check-test-budgets.mjs` 18 suites ok · `check-ui-thread.mjs` OK. 테스트 파일 규칙: 변경한 시험 파일은 `setImmediate` 만 쓰고 시간 예산 상수가 없다(기존 파일 규칙 유지). |
+| CI | 미실행(push 뒤 GitHub Actions). |
+| 대상 커밋 | `(r1.2 구현 — 검증자 기입)` |
+
 ---
 
 ## [검증자 기입] 파생 이슈
