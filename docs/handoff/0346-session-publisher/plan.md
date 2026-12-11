@@ -12,12 +12,13 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-11 |
 | 매핑 | 재설계 시리즈 H2 — 보드 `## 새 handoff 후보` H2 행 승격 · 0344(대체 종료)의 출구 조사를 재사용 |
-| 상태 | READY |
-| V mode | `Baseline V` |
+| 상태 | READY — V1 + ΔV1([§19-A](#19-a-δv1--구현-r1-plan_gap-정정), 구현 r1 PLAN_GAP 정정 · 2026-12-11) |
+| V mode | `Baseline V`(V1) + `Delta V`(ΔV1) |
 | 기준 V | `none` — 버스 순서·창 출력·저장 송신 큐는 기존 시험이 잠근 계약이라 INHERITED 노드의 REGRESSION pair로 둔다 |
-| 이번 V revision | `V1` |
-| 유효 V | `V1` |
+| 이번 V revision | `ΔV1` — 보호 사본 경로 3개 변경(0344 경로와 겹침) · C2·C3 oracle 에 UT·송신기 시험 · VP-07 게이트 pair · 동치 6 · 세션 줄 이동이 옛 줄도 푼다(목록 C) · AT-01 사례 3 추가 · 변이 M7 |
+| 유효 V | `V1 + ΔV1` |
 | gate | `gate.json` · 보호 시험 `tests/` 4파일 · 시간 예산 600초 — 이 PC 시제품 실측 기준 약 470초 예상(§19) |
+| gate (ΔV1) | 모사 트리 T1 실측 214초/300초(이 PC) — 작업 예산 T1 300 · T2 150 · T3 150(§19-A) |
 
 # Part I — Product & UX Contract
 
@@ -51,12 +52,16 @@
 | D-009 | 저장하지 않는 그 턴의 창 이벤트(합성 종료·재시도·중단 · 사용자 행 커밋 · 승인 요청·해소 · 사용자 중단)는 `relay` 경로로 세션 순서를 따른다. 세션 범위 갱신(`session.updated` 5자리)과 저장 실패 종료는 `direct`(바로), 백그라운드는 `background`(방송)다. hook 원천이 아닌 직접 전송 24자리는 그대로 둔다(H4·H5가 다시 쓴다) | 승인·종료가 앞 이벤트를 앞지르지 않는다 · 실패 종료는 그 턴의 줄을 버린 뒤라 바로 간다 | 0344 §10 표 재사용 + 설계 | ACTIVE | — |
 | D-010 | 저장 송신 예외는 발행 호출자에게 그대로 간다(턴 실패 — 버스 critical 과 같다). 제목·중계·바로 보냄·방송 예외는 발행기가 보고(`session.publisher.stage-failed`, warn)하고 계속한다 | 순서 줄 뒤로 미뤄진 전송은 호출자에게 예외를 돌려줄 수 없다 — 창 전달을 한결같이 격리한다 | 설계 | ACTIVE | — |
 | D-011 | 결정 근거는 새 ADR-016 에 둔다. 버스를 서술하는 현재 상태 문서 6곳을 고친다 | ADR 은 고쳐 쓰지 않는다 | `docs/AGENTS.md` | ACTIVE | — |
+| D-012 | 보호 시험 사본 경로는 다른 handoff `gate.json` 의 대상과 겹치지 않는다 — ST `app/src/agent/features/sessions/session-publisher.stages.test.ts` · IT `app/scripts/policy/session-event-exits.test.ts` · AT-02 `app/scripts/policy/session-publisher-adr.test.ts`(AT-01 은 그대로) | 대체 종료된 0344 `gate.json` 이 앞의 세 경로를 보호 사본으로 갖고 있어 훅이 r1 사본 커밋을 막았다(`check-handoff.mjs` `checkProtected`) | ΔV1 · 구현 r1 보고 | ACTIVE | — |
+| D-013 | 턴이 세션을 옮기면(`rebind`) 그 턴의 기다림·줄 선 이벤트를 새 줄로 옮긴 뒤 **옛 줄도 푼다**(`drain(from)`). `from === to` 방어 줄은 지운다 — 호출자가 id 가 바뀐 때만 부르므로 두 줄은 늘 다르다 | 현재 결함 — 옛 줄에 남은 다른 턴 이벤트가 기다릴 턴 없이 멈춘다(r1 코드에서 AT-01 새 사례 실패로 재현) | ΔV1 · 설계 대조 | ACTIVE | — |
+| D-014 | 핵심 자리 C2·C3 의 oracle 은 AT-01 + 구현자 UT(`persistence-sender.session-line.test.ts`) + 기존 송신기 시험(`persistence-sender.test.ts`)이고, VP-07 을 게이트 pair 로 돈다. 공개 동작으로 관측할 수 없는 동치 6개는 `gate.json equivalents` 에 근거와 둔다 | V1 은 UT 를 oracle 에서 빼 생존 변이 16이 났다(`evidence/gate/r1.md`) | ΔV1 · 구현 r1 PLAN_GAP | ACTIVE | — |
 
 ### 갱신 메모
 
 - 새로 추가: D-001~D-011(Baseline). 변경 0.
 - 설계자 결정(보고에 올림): D-008(세션 키·실패 처리) · D-009(승인·종료를 세션 순서로) · D-010(창 전달 예외 격리).
 - **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-006·D-010 ↔ AC4 · D-008 ↔ AC1~AC3 · D-007·D-009 ↔ AC5 · D-001·D-004 ↔ AC6 · D-011 ↔ AC7 · D-005 ↔ AC5.
+- ΔV1(2026-12-11, 구현 r1 PLAN_GAP 정정): D-012~D-014 추가 · 기존 ACTIVE 변경 0. 대조: 충돌 0 — D-013 ↔ AC3′ · D-012 ↔ AC4·AC5·AC7(사본 경로) · D-014 ↔ VP-07.
 
 ## 4. 요구 비판적 검토
 
@@ -125,6 +130,7 @@
 | R-01 | AT-01 / AC1 | Given 실제 저장 송신기 + 실제 발행기, 세션 s1 턴 A가 산출물 확인 대기 When A의 스트림·`relay` 이벤트, 같은 세션 턴 B, 다른 세션 C, `direct` 갱신을 발행 Then 확인 전 창 = [A 앞 이벤트, C, direct 갱신] · 저장 스트림은 받은 순서대로 이미 나감 · 확인 뒤 창에 [확인된 이벤트, A 뒤 이벤트, A relay, B] 순 | `tests/session-order.test.ts` → `app/src/agent/app/agent-host/session-order.test.ts` | `bootstrap.ts` 발행기 → 저장 송신기 `relay` → `sendChatEvent` |
 | R-01 | AT-01 / AC2 | Given A 확인 대기 · A·B 줄 When `turn.persistFailed`(A) Then A 실패 1 · 창 = [오류, B] · 확인이 늦게 끝나도 더 나가지 않음 | 위와 같음 | 데이터 호스트 통지 → 송신기 `fail` |
 | R-01 | AT-01 / AC3 | Given 세션 id 없는 턴 A가 확인 대기 When A가 `session.updated`(s9) 뒤 같은 세션 턴 B 발행 Then B는 줄 선다 · 확인 뒤 [A 확인 이벤트, A 갱신, B] | 위와 같음 | 송신기 `onTurnEvent` → 세션 줄 이동 |
+| R-01 (ΔV1) | AT-01 / AC3′ | ① 세션 x 의 턴 A 가 확인 대기, 같은 세션 B 가 줄 선 뒤 A 가 `session.updated`(y)로 옮기면 B 가 바로 풀린다 ② 기다림이 없는 턴이 세션을 정해도 그 세션 다른 턴은 막히지 않는다 ③ 세션 id 없는 이벤트는 턴의 세션 키를 바꾸지 않고, 같은 id 의 `session.updated` 는 줄 선 이벤트를 잃지 않는다 | `tests/session-order.test.ts`(원본 변경 — 사례 3 추가) | 송신기 `onTurnEvent` → `rebind` |
 | SD-01 | ST-01 / AC4 | Given 흉내 단계 When 네 경로로 발행 Then 표 A의 단계·순서 · 저장 송신 예외는 전파(뒤 단계 없음) · 나머지 예외는 `(stage, error, input)`로 보고하고 계속 | `tests/session-publisher.test.ts` → `app/src/agent/features/sessions/session-publisher.test.ts` | 발행기 |
 | AR-01 | IT-01 / AC5 | Given 에이전트 호스트 소스(시험 제외) Then 버스·`TurnEventSink` 없음 · 창 전송 함수 값 사용 = bootstrap 7 · enqueue 3 · index 3 · send 15 · `.publish({route})` = §10 표 · 발행기 생성은 `bootstrap.ts` 1회, 단계가 `onTurnEvent`·`maybeStart`·`relay` 에 잇닿음 | `tests/session-publisher-exits.test.ts` → `app/scripts/policy/session-publisher-exits.test.ts` | 소스 정적 |
 | R-03 | AT(기존) / AC6 | Given 기존 파이프라인 시험(조정기 4 · 송신기 4 · 정착 · 조립 순서 · chat-turn 디렉터리) Then 창 출력·순서·critical 단언이 그대로 통과(흉내만 갱신, 단언 불변 — `host-assemblies-order` 의 버스 문자열 단언만 발행기 조립 단언으로) | 기존(§19 VP-05) | 채팅 단계 → 발행기 → 창 |
@@ -162,9 +168,11 @@
 | VP-02 | SD-01 ↔ ST-01 | REQUIRED | `publish` → 단계 | `tests/session-publisher.test.ts` | C1 · M1~M3 | T1 |
 | VP-03 | R-02 ↔ AT-02 | REQUIRED | 문서 | `tests/session-publisher-docs.test.ts` | — | T3 |
 | VP-04 | AR-01 ↔ IT-01 | REQUIRED | 에이전트 호스트 출구 전부 | `tests/session-publisher-exits.test.ts` | — | T2 |
+| (ΔV1) 사본 경로 | — | — | — | ST `app/src/agent/features/sessions/session-publisher.stages.test.ts` · IT `app/scripts/policy/session-event-exits.test.ts` · AT-02 `app/scripts/policy/session-publisher-adr.test.ts`(D-012) | — | — |
 | VP-05 | R-03 ↔ AT(기존) | REGRESSION | 채팅 단계 → 발행기 → 창 | 기존 10파일 + `src/agent/app/chat-turn` | — | T2 |
 | VP-06 | AR-02 ↔ IT-02 | REGRESSION | 저장소 가드 | 명령(`gate.json`) | — | T3 |
 | VP-07 | MD-01 ↔ UT-01 | REQUIRED | 송신기 세션 줄 | 구현자 — `persistence-sender.test.ts` 에 §10 규칙 칸 입력 | C2 · C3(항 변이) | T1 |
+| VP-07 (ΔV1) | MD-01 ↔ UT-01 | REQUIRED | 송신기 세션 줄 | 구현자 `src/agent/app/agent-host/persistence-sender.session-line.test.ts` — 게이트 pair 로 돈다 · §10 규칙 칸 ①~④·⑥~⑧ | C2 · C3(항 변이 · oracle 에 포함) | T1 |
 
 ---
 
@@ -252,6 +260,7 @@
 | C1 | `features/sessions/session-publisher.ts:34-59` | SD-01 · D-006·D-010 | ST-01 | 항 0 · M1(단계 맞바꿈) · M2(저장 송신 격리) · M3(relay 를 바로 보냄) |
 | C2 | `app/agent-host/persistence-sender.ts:156-214` | AC1·AC2 · D-008 | AT-01 | 항 26 · M4(세션 키 제거) · M5(실패 턴 기다림 유지) |
 | C3 | `persistence-sender.ts:222-282` | AC3 · D-008 | AT-01 | 이번 라운드 변경 줄 항 약 5 · M6(세션 줄 이동 제거) |
+| C2·C3 (ΔV1) | C2 `persistence-sender.ts:156-220` · C3 `227-288`(목록 C ΔV1 좌표) | 같음 + D-013 | AT-01 + UT + `persistence-sender.test.ts` | 항 변이(변경 줄) 28 · 동치 6(182 `if1`·`and2`·`and3`·`and4` · 192 `and2` · 214 `and4`) · M7(`drain(from)` 제거) |
 
 **규칙 칸 → UT 입력 칸(MD-01, 구현자가 `persistence-sender.test.ts` 에 쓴다)**
 
@@ -263,6 +272,12 @@
 | ④ 세션 id 가 바뀜 | 턴 A(id X)에 줄 선 이벤트 있음, `session.updated` Y | A의 이벤트·기다림이 Y 줄 끝으로 · X 줄에서 빠짐 |
 | ⑤ 빈 세션 줄 정리 | 확인 끝나고 줄 빔 | 그 세션 줄이 지워진다(다음 발행이 새 줄) |
 | ⑥ 확인이 여러 개 | 같은 턴 확인 2개 | 둘 다 끝나야 풀린다 |
+| ③′ (ΔV1) 실패한 턴의 오류 | 실패 뒤 자기 확인 없음 · 영수증 없는 오류 / 영수증(`failure`) 오류 | 바로 보냄 / 버림 — 214행 항 변이 `and2`·`and5` 를 잡는 입력 |
+| ④′ (ΔV1) 옛 줄 풀림 | 세션 x 턴 A 확인 대기 · B(x) 줄 · A 가 y 로 | B 바로 · A 의 이벤트는 y 줄 끝 |
+| ④″ (ΔV1) 기다림 없는 이동 | 확인 없는 턴 A(null) 가 s9 로 · B(s9) 중계 | B 바로 |
+| ⑦ (ΔV1) id 없는 이벤트 | A(s1) 확인 대기 · A 의 `error`(sessionId 없음) · B(s1) 중계 | B 줄(키 그대로) |
+| ⑧ (ΔV1) 같은 id 갱신 | A(s1) 줄 선 이벤트 · A 의 `session.updated`(s1) | 줄 선 이벤트 유지 · 확인 뒤 차례로 |
+| ⑤ (ΔV1 정정) | — | 빈 세션 줄 정리는 메모리 성질이라 공개 동작으로 관측할 수 없다 — UT 칸에서 빼고 182행 항 변이를 동치로 둔다(D-014) |
 
 - census: 창 전송 운반 줄은 IT-01 AST 가 전수로 센다(import·속성 이름 제외, 모르는 route 는 `?`로 실패 — fail-closed).
 - **선언 경계**: 백그라운드·`direct`는 세션 줄을 거치지 않는다(D-004·D-009). 줄은 확인 대기 동안만 선다 — 확인 응답이 오지 않으면 데이터 호스트 상실 경로(`onClosed` → 모든 턴 실패)가 푼다.
@@ -282,6 +297,7 @@
 | `app/src/agent/infra/bus/index.ts` · `index.test.ts` · `app/src/agent/contracts/bus-events.ts` | 삭제 |
 | 기존 시험(버스 결합 11 · chat-turn 흉내) | 흉내만 갱신, 단언 불변 — `host-assemblies-order.test.ts:33-38` 의 버스 문자열 단언은 "발행기 deps 의 `persist`·`title`·`relay` 가 각각 `onTurnEvent`·`maybeStart`·`relay`" 단언으로 |
 | `app/scripts/ui-thread-rules.mjs` | `ALLOWED.n.policy` 끝에 `session-publisher-exits.test.ts`('에이전트 호스트 소스의 세션 이벤트 출구 전수 스윕(0346 IT-01)') · `session-publisher-docs.test.ts`('ADR-016 ↔ 현재 상태 문서의 경로·버스 서술 대조(0346 AT-02)') |
+| `app/scripts/ui-thread-rules.mjs` (ΔV1) | 등록할 두 파일 이름은 `scripts/policy/session-event-exits.test.ts`('에이전트 호스트 소스의 세션 이벤트 출구 전수 스윕(0346 IT-01)') · `scripts/policy/session-publisher-adr.test.ts`('ADR-016 ↔ 현재 상태 문서의 경로·버스 서술 대조(0346 AT-02)')다(D-012). ADR-016 이 적는 출구 시험 경로도 `app/scripts/policy/session-event-exits.test.ts` |
 | 문서 | ADR-016(`docs/decisions/016-session-publisher.md` — 문제 · 결정 D-005~D-010 · 근거 · 포기한 것(0344 안 · 관찰 API 지금 두기 · 백그라운드 세션 줄) · invariant · 검증) · README 행 · `docs/INDEX.md` 링크 · 버스 서술 6곳을 발행기 서술로 · GLOSSARY `| **세션 발행기 (SessionPublisher)** |` 행 |
 | `docs/generated/inventory.md` | `check-doc-inventory.mjs` 로 재생성(contracts·infra 모듈 수 변화) |
 
@@ -382,9 +398,11 @@ export function createSessionPublisher<W>(deps: SessionPublisherDeps<W>): Sessio
 
 ### 목록 C — `app/src/agent/app/agent-host/persistence-sender.ts` (기준 `b4a8fafe` 에 적용할 diff)
 
+ΔV1([§19-A](#19-a-δv1--구현-r1-plan_gap-정정)): `drain` 도우미를 두고 `rebind` 가 옛 줄도 풀며 `from === to` 방어 줄을 지웠다(D-013) — 아래가 정정본이다. r1 코드에서 옮길 차이는 §19-A ②에 있다.
+
 ```diff
 diff --git a/app/src/agent/app/agent-host/persistence-sender.ts b/app/src/agent/app/agent-host/persistence-sender.ts
-index f45594dcd..ed7b2b29a 100644
+index f45594dcd..c10e0e680 100644
 --- a/app/src/agent/app/agent-host/persistence-sender.ts
 +++ b/app/src/agent/app/agent-host/persistence-sender.ts
 @@ -63,9 +63,8 @@ interface TurnState {
@@ -420,7 +438,7 @@ index f45594dcd..ed7b2b29a 100644
        failed: false,
        callKeys: new Map(),
        boundaryKeys: new Map()
-@@ -148,29 +153,64 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
+@@ -148,29 +153,70 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
      return { turnKey: state.key, fields: live }
    }
  
@@ -438,26 +456,32 @@ index f45594dcd..ed7b2b29a 100644
 +    return line
 +  }
 +
-+  // 기다리는 턴이 없으면 줄을 받은 순서대로 내보내고, 빈 세션 줄은 지운다.
-+  const release = (turn: TurnContext<ClientRef>): void => {
-+    const line = lineOf(turn)
++  // 기다리는 턴이 없으면 줄을 받은 순서대로 내보낸다.
++  const drain = (line: RelayLine): void => {
 +    while (line.waiting.size === 0 && line.queue.length > 0) {
 +      const item = line.queue.shift()!
 +      deps.send(item.turn.owner, item.ev)
 +    }
++  }
++
++  // 그 턴의 줄을 내보내고, 빈 세션 줄은 지운다.
++  const release = (turn: TurnContext<ClientRef>): void => {
++    const line = lineOf(turn)
++    drain(line)
 +    if (line.waiting.size === 0 && line.queue.length === 0 && turn.dbSessionId) {
 +      sessionLines.delete(turn.dbSessionId)
 +    }
 +  }
 +
 +  // 세션 id 가 정해지거나 바뀌면 그 턴의 기다림과 줄 선 이벤트를 새 줄 끝으로 옮긴다.
++  // 호출자가 id 가 바뀐 때만 부르므로 옛 줄과 새 줄은 다르다. 옛 줄에 남은 다른 턴의 이벤트도 푼다.
 +  const rebind = (turn: TurnContext<ClientRef>, from: RelayLine): void => {
 +    const to = lineOf(turn)
-+    if (from === to) return
 +    const state = states.get(turn)
 +    if (state && from.waiting.delete(state)) to.waiting.add(state)
 +    to.queue.push(...from.queue.filter((item) => item.turn === turn))
 +    from.queue = from.queue.filter((item) => item.turn !== turn)
++    drain(from)
 +    release(turn)
 +  }
 +
@@ -498,7 +522,7 @@ index f45594dcd..ed7b2b29a 100644
    }
  
    deps.link.onClosed(() => {
-@@ -180,7 +220,11 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
+@@ -180,7 +226,11 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
    return {
      onTurnEvent(turn, ev) {
        // 세션 id 는 하네스가 준다 — 제목 생성·중계보다 먼저 실행 쪽 사본에 둔다(MD-09).
@@ -511,7 +535,7 @@ index f45594dcd..ed7b2b29a 100644
        // 답을 이미 채운 질문 도구에 실제 결과가 늦게 오면 저장된 답으로 바꾼다 — 답을 아는 쪽은 실행 쪽
        // 턴 상태뿐이다(MD-09). 바꾸지 않으면 빈 결과가 저장된 답과 화면의 답을 덮는다.
        if (ev.type === 'tool.call.completed') {
-@@ -218,6 +262,7 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
+@@ -218,6 +268,7 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
        }
        // 어댑터 입력의 산출물 참조는 권위가 없다 — DB 가 확인한 참조로 바꾼 뒤 중계한다.
        state.pending += 1
@@ -519,7 +543,7 @@ index f45594dcd..ed7b2b29a 100644
        void deps.link
          .request('turn.artifactEvent', { ...envelope(state), ev })
          .then(
-@@ -231,7 +276,8 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
+@@ -231,7 +282,8 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
          )
          .finally(() => {
            state.pending -= 1
@@ -584,10 +608,84 @@ index f45594dcd..ed7b2b29a 100644
 | T2 | IT-01 약 3s · VP-05 73파일 57s | 180s |
 | T3 | AT-02 약 3s · VP-06 가드 4종 약 90s | 150s |
 | 전체 | 약 470s | 600s |
+| 전체 (ΔV1) | T1 모사 214s(변이 35 · 각 약 5.5s) · T2·T3 는 V1 실측과 같음 | T1 300 · T2 150 · T3 150 = 600s |
 
 - `gate.json` 이 정본이다 — 보호 4 · pair 6(VP-07 은 구현자 UT 라 `gate.json` pair 에 없고 핵심 자리 항 변이가 잰다) · 핵심 자리 C1~C3 · 등록 변이 M1~M6 · `base` `b4a8fafe3dcae73ccd003be8869898b8f8f5f8a7`.
 - 설계 시점 dry-run 은 새 파일이 없어 멈춘다(0345와 같음) — 구현 뒤 그대로 돈다.
 - 구현 마지막: 전체 게이트 PASS + `npm run lint && npm run typecheck`.
+
+### 19-A. ΔV1 — 구현 r1 PLAN_GAP 정정
+
+**판정: READY.** 구현 r1(부분, T1만)이 돌려보낸 PLAN_GAP 은 둘 다 설계가 받는다. 대조하다 찾은 세션 줄 결함 하나를 같이 고친다(D-013).
+
+**① PLAN_GAP 1 — 핵심 생존 변이 16(C2 14 · C3 2).** V1 `gate.json` 이 C2·C3 oracle 을 AT-01 하나로 두어 구현자 UT 와 기존 송신기 시험이 집계되지 않았다. oracle 에 둘을 넣고 VP-07 을 게이트 pair 로 돈다(D-014). 생존 16을 다시 갈랐다.
+
+| 생존 변이(r1 좌표) | 판정 | 근거 |
+|---|---|---|
+| 177 `if1`·`and2`·`and3`·`and4` → ΔV1 182 | 동치 | 빈 세션 줄 정리 — 메모리만 다르다 · 기다림이 있으면 줄이 비지 않는다 · drain 뒤 기다림 0 이면 줄도 0 · `delete(null)` 은 무동작(`gate.json equivalents`) |
+| 185 `if1` | 자리 삭제 | `from === to` 방어 줄을 지웠다(D-013) — 223 `and3` 이 이제 잡힌다 |
+| 187 `and2` → ΔV1 192 | 동치 | `Set.delete(undefined)` 는 false |
+| 187 `and3` · 223 `and2`·`and3` | 잡힘 | AT-01 새 사례(AC3′) |
+| 206 `if1` · 208 `if1`·`and3` | 잡힘 | 기존 `persistence-sender.test.ts:923` · 구현자 UT ③ |
+| 208 `and2`·`and5` → ΔV1 214 | UT 몫 | 규칙 칸 ③′ 입력(영수증 오류 버림 · 일반 오류 보냄)이 잡는다 — 설계 턴 임시 UT 로 확인, 구현자가 UT 에 넣는다 |
+| 208 `and4` → ΔV1 214 | 동치 | `failure` 는 error 에만 있다 |
+| 212 `and4` → ΔV1 218 | 잡힘 | D-013 뒤 "기다림 0 ⇒ 줄 비어 있음"이 모든 경로에서 성립해 남지 않았다(모사 실측) |
+
+**② 세션 줄 결함(D-013).** 턴 A 가 확인을 기다리는 동안 같은 세션 B 의 이벤트가 줄을 서고, A 가 `session.updated` 로 다른 세션으로 옮기면 V1 `rebind` 는 새 줄만 풀어 B 가 멈춘다. r1 코드에서 AT-01 새 사례 ① 이 실패한다(1 failed · 6 passed). r1 → ΔV1 차이:
+
+```diff
+diff --git a/app/src/agent/app/agent-host/persistence-sender.ts b/app/src/agent/app/agent-host/persistence-sender.ts
+index ed7b2b29a..c10e0e680 100644
+--- a/app/src/agent/app/agent-host/persistence-sender.ts
++++ b/app/src/agent/app/agent-host/persistence-sender.ts
+@@ -167,26 +167,32 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
+     return line
+   }
+ 
+-  // 기다리는 턴이 없으면 줄을 받은 순서대로 내보내고, 빈 세션 줄은 지운다.
+-  const release = (turn: TurnContext<ClientRef>): void => {
+-    const line = lineOf(turn)
++  // 기다리는 턴이 없으면 줄을 받은 순서대로 내보낸다.
++  const drain = (line: RelayLine): void => {
+     while (line.waiting.size === 0 && line.queue.length > 0) {
+       const item = line.queue.shift()!
+       deps.send(item.turn.owner, item.ev)
+     }
++  }
++
++  // 그 턴의 줄을 내보내고, 빈 세션 줄은 지운다.
++  const release = (turn: TurnContext<ClientRef>): void => {
++    const line = lineOf(turn)
++    drain(line)
+     if (line.waiting.size === 0 && line.queue.length === 0 && turn.dbSessionId) {
+       sessionLines.delete(turn.dbSessionId)
+     }
+   }
+ 
+   // 세션 id 가 정해지거나 바뀌면 그 턴의 기다림과 줄 선 이벤트를 새 줄 끝으로 옮긴다.
++  // 호출자가 id 가 바뀐 때만 부르므로 옛 줄과 새 줄은 다르다. 옛 줄에 남은 다른 턴의 이벤트도 푼다.
+   const rebind = (turn: TurnContext<ClientRef>, from: RelayLine): void => {
+     const to = lineOf(turn)
+-    if (from === to) return
+     const state = states.get(turn)
+     if (state && from.waiting.delete(state)) to.waiting.add(state)
+     to.queue.push(...from.queue.filter((item) => item.turn === turn))
+     from.queue = from.queue.filter((item) => item.turn !== turn)
++    drain(from)
+     release(turn)
+   }
+ 
+```
+
+**③ PLAN_GAP 2 — 보호 사본 경로 충돌(D-012).** ST·IT·AT-02 의 V1 대상이 0344 `gate.json` 의 보호 사본 경로와 같아 훅이 사본 커밋을 막았다. 세 대상을 바꾸고(다른 `gate.json` 과 겹침 0 — 전수 확인), AT-02 가 ADR-016 에서 찾는 출구 시험 경로도 바꿨다. 시험 내용은 그대로다.
+
+**④ 보호 시험 원본 변경.** AT-01 에 사례 3을 더했다(AC3′). 원본 4개는 prettier 형식이다. M7(`drain(from)` 제거)을 등록했다.
+
+**⑤ 모사 실측(이 PC).** r1 코드 + 목록 C ΔV1 + 보호 사본 4(새 경로)에서 `gate.mjs 0346 --task T1` → 경과 214s/300s · 보호 4/4 · pair 3/3 · 변이 35(red 27 · 동치 6 · 생존 2 = 214 `and2`·`and5`, UT ③′ 몫). 같은 트리에 임시 UT(③′·④′·④″·⑦·⑧)를 더하면 동치 6 밖의 생존 0(변경 줄 항 변이 28). 모사 산출·임시 UT 는 지웠다.
+
+**⑥ 구현 r1.1 이 할 일.** ② diff 적용 → 보호 사본 4개를 새 경로로 복사 → UT 에 규칙 칸 ①~④″·⑥~⑧ 입력(특히 ③′) → `gate.mjs 0346 --label r1.1 --task T1` PASS → T2·T3 진행.
+
+**Delta V.** R-01 CHANGED(AC3′) · MD-01 CHANGED(규칙 칸 ③′·④′·④″·⑦·⑧, ⑤ 빠짐) · 나머지 INHERITED. Pair VP-01(원본 변경) · VP-07(게이트 pair 로) · VP-02·VP-03·VP-04·VP-06(사본 경로).
 
 ## READY self-review
 

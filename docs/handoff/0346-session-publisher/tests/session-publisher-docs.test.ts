@@ -36,7 +36,7 @@ describe('0346 AT-02 세션 발행기 문서', () => {
     for (const path of [
       'app/src/agent/features/sessions/session-publisher.ts',
       'app/src/agent/contracts/session-publisher.ts',
-      'app/scripts/policy/session-publisher-exits.test.ts'
+      'app/scripts/policy/session-event-exits.test.ts'
     ])
       expect(adr).toContain(path)
     expect(adr).toContain('](015-acp-v2-session-protocol.md)')

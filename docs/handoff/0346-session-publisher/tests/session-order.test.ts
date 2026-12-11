@@ -186,6 +186,56 @@ describe('0346 AT-01 세션 순서', () => {
     expect(h.screen.map(text)).toEqual([':output.captured', 's9:session.updated', 's9:b1'])
   })
 
+  it('세션을 옮긴 턴의 옛 세션 줄에 남은 다른 턴 이벤트는 바로 풀린다(ΔV1)', async () => {
+    const h = setup()
+    const a = turnOf('x', 1)
+    const b = turnOf('x', 1)
+    h.publisher.publish({ route: 'turn', turn: a, event: captured('x') })
+    h.publisher.publish({ route: 'turn', turn: b, event: delta('x', 'b1') })
+    h.publisher.publish({ route: 'turn', turn: a, event: updated('y') })
+    expect(h.screen.map(text)).toEqual(['x:b1'])
+
+    h.requests[0]!.resolve(null)
+    await settle()
+    expect(h.screen.map(text)).toEqual(['x:b1', 'x:output.captured', 'y:session.updated'])
+  })
+
+  it('기다림이 없는 턴이 세션을 정해도 그 세션의 다른 턴을 막지 않는다(ΔV1)', () => {
+    const h = setup()
+    const a = turnOf(null, 1)
+    const b = turnOf('s9', 1)
+    h.publisher.publish({ route: 'turn', turn: a, event: updated('s9') })
+    h.publisher.publish({ route: 'turn', turn: b, event: delta('s9', 'b1') })
+    expect(h.screen.map(text)).toEqual(['s9:session.updated', 's9:b1'])
+  })
+
+  it('세션 id 없는 이벤트는 턴의 세션 키를 바꾸지 않고, 같은 id 의 갱신은 줄 선 이벤트를 잃지 않는다(ΔV1)', async () => {
+    const h = setup()
+    const a = turnOf('s1', 1)
+    const b = turnOf('s1', 1)
+    h.publisher.publish({ route: 'turn', turn: a, event: captured('s1') })
+    h.publisher.publish({
+      route: 'turn',
+      turn: a,
+      event: {
+        type: 'error',
+        error: { category: 'stream_error', message: 'x', retryable: false }
+      } as NormalizedEvent
+    })
+    h.publisher.publish({ route: 'turn', turn: b, event: delta('s1', 'b1') })
+    h.publisher.publish({ route: 'turn', turn: a, event: updated('s1') })
+    expect(h.screen).toEqual([])
+
+    h.requests[0]!.resolve(null)
+    await settle()
+    expect(h.screen.map(text)).toEqual([
+      's1:output.captured',
+      ':error',
+      's1:b1',
+      's1:session.updated'
+    ])
+  })
+
   it('turn 경로는 저장 송신이 먼저다 — 저장이 던지면 그 이벤트는 창으로 가지 않고 발행이 던진다', () => {
     const h = setup()
     const a = turnOf('s1', 1)
