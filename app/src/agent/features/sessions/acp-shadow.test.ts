@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, type Mock } from 'vitest'
 import { createAcpShadow, type AcpShadowLog } from './acp-shadow'
 
-function logSpy() {
+function logSpy(): { log: AcpShadowLog; info: Mock<AcpShadowLog['info']> } {
   const info = vi.fn<AcpShadowLog['info']>()
   return { log: { info } as AcpShadowLog, info }
 }
@@ -42,7 +42,13 @@ describe('그림자 기록기 — 갱신 종류마다 기록 필드', () => {
       } as never
     })
     const data = info.mock.calls[0]![1]!
-    expect(data).toEqual({ provider: 'claude', sessionId: 's1', update: 'user_message', messageId: 'm1', origin: 'hook' })
+    expect(data).toEqual({
+      provider: 'claude',
+      sessionId: 's1',
+      update: 'user_message',
+      messageId: 'm1',
+      origin: 'hook'
+    })
     expect(JSON.stringify(info.mock.calls)).not.toContain('비밀 본문')
     expect(JSON.stringify(info.mock.calls)).not.toContain('출처 본문')
   })
@@ -55,7 +61,10 @@ describe('그림자 기록기 — 갱신 종류마다 기록 필드', () => {
     }
     const client = createAcpShadow('claude', log)
     expect(() =>
-      client.update({ sessionId: 's1', update: { sessionUpdate: 'state_update', state: 'running' } })
+      client.update({
+        sessionId: 's1',
+        update: { sessionUpdate: 'state_update', state: 'running' }
+      })
     ).not.toThrow()
   })
 })
