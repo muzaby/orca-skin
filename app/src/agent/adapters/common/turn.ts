@@ -235,6 +235,9 @@ export interface TurnRequest {
   // 스폰 턴 프롬프트의 소비 상관키(0067 AC6) — TurnContinuation.promptUuid 와 대칭.
   // 소비 확정 앵커는 응답 시작(첫 모델 출력, 0069 — echo 불요, coordinator 소유).
   promptUuid?: string
+  // ACP v2 client 쪽(0347 · ADR-017) — 채널이 하네스 신호로 만든 `session/update` 를 받는다. Runtime 이
+  // spawn 에만 싣는다. 미주입이면 어댑터는 갱신을 버린다.
+  acpClient?: import('./acp-port').AcpClientPort
   // 스폰 시 본 프롬프트 *앞에* 선적재할 이월 배치(0067 — 채널 사망 후 잔여 pending 재전달).
   // 각 배치는 자기 uuid 의 개별 user 메시지로 주입되고, 프롬프트와 함께 응답 시작에서
   // 개별 배치로 커밋된다(버블 구조 보존, 0069).

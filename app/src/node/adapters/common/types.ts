@@ -66,6 +66,8 @@ export interface LiveTurn {
   // 반영해 **나중에 전량 전환을 열 수 있게** 남기는 것이다. 이번 범위는 단건뿐이다 — 전량은
   // Bash 까지 옮겨 TaskXXX 경계를 벗어난다(0212 D-020).
   backgroundTask(toolUseId?: string): Promise<boolean>
+  // ACP v2 에이전트 포트(0347 · ADR-017). 구현한 채널만 둔다 — 세션 처리기는 H4 부터 이것만 부른다.
+  acp?: import('../../../agent/adapters/common/acp-port').AcpAgentPort
 }
 
 export interface CompleteRequest {

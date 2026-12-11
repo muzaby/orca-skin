@@ -18,6 +18,8 @@ import {
 } from '../../contracts/session-state'
 import { reportError } from '../../../node/infra/error-report'
 import { getLogger } from '../../../node/infra/log/registry'
+import type { AcpClientPort } from '../../adapters/common/acp-port'
+import { createAcpShadow } from './acp-shadow'
 
 // 프레임 위임 키 — **채널보다 짧은 수명(체인·턴)을 캡처한 콜백의 정본 목록**이다. 채널은 체인보다
 // 오래 살므로 이 콜백들은 spawn 시점 값으로 굳으면 안 되고, 매 send/listen 마다 갈아끼워야 한다.
@@ -280,7 +282,9 @@ export class SessionRuntime implements ManagedRuntime {
 
   constructor(
     private readonly adapter: RuntimeSessionAdapter,
-    private readonly closePolicy: ClosePolicy = 'persistent'
+    private readonly closePolicy: ClosePolicy = 'persistent',
+    // 채널의 ACP client(0347). 기본은 그림자 기록기 — H4 가 세션 처리기로 바꾼다.
+    private readonly acpClient: AcpClientPort = createAcpShadow(adapter.id)
   ) {}
   // Persistent 정책 핸들만 idle 보존·cross-turn 재사용 대상(Supervisor.releaseRuntime 판정).
   get reusable(): boolean {
@@ -947,7 +951,8 @@ export class SessionRuntime implements ManagedRuntime {
       getMainApprovalSignal: () =>
         channelSignal.aborted ? channelSignal : this.mainApprovalSignal,
       ...wrapped,
-      runtimeToolContext: this.runtimeToolContext ?? undefined
+      runtimeToolContext: this.runtimeToolContext ?? undefined,
+      acpClient: this.acpClient
     }
   }
 

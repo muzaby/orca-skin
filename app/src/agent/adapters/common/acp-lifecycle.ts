@@ -1,0 +1,143 @@
+// ACP v2 수명 기계 — 어댑터가 하네스 신호를 넣으면 ACP `session/update`(user_message · state_update)를
+// 규칙대로 내고 prompt 의 삽입 응답을 푼다(ADR-017). 하네스를 모른다 — 신호는 하네스별 대응이 만든다.
+//
+// 규칙(ACP v2 prompt lifecycle):
+// - 삽입: messageId 마다 user_message 한 번. 그 뒤에 그 messageId 를 기다리던 prompt 가 풀린다.
+// - foreground: idle → running → (승인 대기) requires_action → running → idle. 같은 상태는 다시 내지 않는다.
+// - 끝: running·requires_action 에서만 idle 을 낸다. cancel 요청 뒤의 끝은 오류여도 cancelled 다.
+// - 세션 id 를 정하기 전 갱신은 순서대로 모았다가 정할 때 보낸다.
+// - 닫기: 진행 중이면 idle(cancelled), 삽입을 기다리던 prompt 는 요청 취소(-32800)로 거부한다.
+
+import type {
+  AcpError,
+  AcpPromptResponse,
+  AcpSessionUpdate,
+  AcpStopReason
+} from '../../../shared/acp/v2'
+import {
+  ACP_ORIGIN_META,
+  ACP_REQUEST_CANCELLED,
+  AcpPortError,
+  type AcpClientPort,
+  type AcpLifecycleSignal
+} from './acp-port'
+
+export type AcpForegroundState = 'idle' | 'running' | 'requires_action'
+
+export interface AcpLifecycle {
+  readonly state: AcpForegroundState
+  /** 세션 id 를 정한다. 정하기 전 갱신은 이때 순서대로 보내고, 바뀌면 뒤 갱신부터 새 id 다. */
+  bind(sessionId: string): void
+  apply(signal: AcpLifecycleSignal): void
+  /** 이 messageId 의 삽입을 기다린다. 이미 삽입됐으면 바로 풀린다. */
+  inserted(messageId: string): Promise<AcpPromptResponse>
+  /** cancel 요청 — 진행 중인 foreground 의 다음 끝을 cancelled 로 보고한다. idle 이면 아무것도 하지 않는다. */
+  cancelRequested(): void
+  /** 채널이 닫힌다. 뒤 신호는 버린다. */
+  close(): void
+}
+
+type Waiter = { resolve(response: AcpPromptResponse): void; reject(error: unknown): void }
+type UserMessage = Extract<AcpSessionUpdate, { sessionUpdate: 'user_message' }>
+
+const notInserted = (): AcpPortError =>
+  new AcpPortError({ code: ACP_REQUEST_CANCELLED, message: '채널이 닫혀 삽입되지 않았다' })
+
+export function createAcpLifecycle(client?: AcpClientPort, sessionId = ''): AcpLifecycle {
+  let bound = sessionId
+  let state: AcpForegroundState = 'idle'
+  let cancelling = false
+  let closed = false
+  const blocked = new Set<string>()
+  const seen = new Set<string>()
+  const waiters = new Map<string, Waiter[]>()
+  const held: AcpSessionUpdate[] = []
+
+  const send = (update: AcpSessionUpdate): void => {
+    if (!bound) {
+      held.push(update)
+      return
+    }
+    try {
+      client?.update({ sessionId: bound, update })
+    } catch {
+      // client 는 던지지 않는다는 계약이다. 던져도 하네스 흐름은 멈추지 않는다.
+    }
+  }
+  const enter = (next: 'running' | 'requires_action'): void => {
+    if (state === next) return
+    state = next
+    send({ sessionUpdate: 'state_update', state: next })
+  }
+  const end = (stopReason: AcpStopReason, error?: AcpError): void => {
+    if (state === 'idle') return
+    state = 'idle'
+    blocked.clear()
+    const update: AcpSessionUpdate = cancelling
+      ? { sessionUpdate: 'state_update', state: 'idle', stopReason: 'cancelled' }
+      : stopReason === 'error'
+        ? { sessionUpdate: 'state_update', state: 'idle', stopReason, error }
+        : { sessionUpdate: 'state_update', state: 'idle', stopReason }
+    cancelling = false
+    send(update)
+  }
+
+  return {
+    get state() {
+      return state
+    },
+    bind(id) {
+      if (closed || !id) return
+      bound = id
+      for (const update of held.splice(0)) send(update)
+    },
+    apply(signal) {
+      if (closed) return
+      switch (signal.kind) {
+        case 'inserted': {
+          if (seen.has(signal.messageId)) return
+          seen.add(signal.messageId)
+          const update: UserMessage = { sessionUpdate: 'user_message', messageId: signal.messageId }
+          if (signal.content) update.content = signal.content
+          if (signal.origin) update._meta = { [ACP_ORIGIN_META]: signal.origin }
+          send(update)
+          for (const waiter of waiters.get(signal.messageId) ?? [])
+            waiter.resolve({ messageId: signal.messageId })
+          waiters.delete(signal.messageId)
+          return
+        }
+        case 'running':
+          if (state === 'idle') enter('running')
+          return
+        case 'blocked':
+          if (state === 'idle') enter('running')
+          blocked.add(signal.key)
+          enter('requires_action')
+          return
+        case 'unblocked':
+          if (blocked.delete(signal.key) && blocked.size === 0) enter('running')
+          return
+        case 'ended':
+          end(signal.stopReason, signal.error)
+      }
+    },
+    inserted(messageId) {
+      if (seen.has(messageId)) return Promise.resolve({ messageId })
+      if (closed) return Promise.reject(notInserted())
+      return new Promise<AcpPromptResponse>((resolve, reject) => {
+        waiters.set(messageId, [...(waiters.get(messageId) ?? []), { resolve, reject }])
+      })
+    },
+    cancelRequested() {
+      cancelling = state !== 'idle'
+    },
+    close() {
+      if (closed) return
+      end('cancelled')
+      closed = true
+      held.length = 0
+      for (const waiter of [...waiters.values()].flat()) waiter.reject(notInserted())
+      waiters.clear()
+    }
+  }
+}

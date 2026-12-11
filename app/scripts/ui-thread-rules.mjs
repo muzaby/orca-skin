@@ -943,6 +943,10 @@ export const ALLOWED = {
       {
         file: 'scripts/policy/session-publisher-adr.test.ts',
         reason: 'ADR-016 ↔ 현재 상태 문서의 경로·버스 서술 대조(0346 AT-02)'
+      },
+      {
+        file: 'scripts/policy/acp-agent-port-adr.test.ts',
+        reason: 'ADR-017 ↔ 목록·라우팅·용어집·정규화 계층 문서의 에이전트 포트 대조(0347 AT-03)'
       }
     ],
     // 실제 CLI·SDK 통합 — 에이전트와 데이터가 한 프로세스 안에서 실제로 맞물려야 성립한다.
@@ -950,6 +954,11 @@ export const ALLOWED = {
       {
         file: 'scripts/e2e/artifact-sdk-live.test.ts',
         reason: '실제 SDK·CLI 평가(opt-in) — 에이전트 발행기·어댑터와 데이터 기록기를 함께 조립'
+      },
+      {
+        file: 'scripts/e2e/claude-acp-port.cli.integration.test.ts',
+        reason:
+          '실제 번들 Claude CLI 통합 — 에이전트 포트의 삽입·상태 갱신과 prompt·cancel 실측(0347 AT-01)'
       },
       {
         file: 'scripts/e2e/claude-context-window.cli.integration.test.ts',
