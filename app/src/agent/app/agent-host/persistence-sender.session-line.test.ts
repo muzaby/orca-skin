@@ -100,3 +100,80 @@ describe('0346 MD-01 세션 중계 줄 규칙 칸', () => {
     expect(h.screen.map(text)).toEqual(['b1'])
   })
 })
+
+describe('0346 MD-01 세션 중계 줄 규칙 칸 (ΔV1)', () => {
+  const plainError = (sessionId: string, message: string): NormalizedEvent =>
+    ({
+      type: 'error',
+      sessionId,
+      error: { category: 'stream_error', message, retryable: false }
+    }) as NormalizedEvent
+  const receiptError = (sessionId: string): NormalizedEvent =>
+    ({
+      ...plainError(sessionId, 'receipt'),
+      failure: { kind: 'persist', message: 'receipt' }
+    }) as unknown as NormalizedEvent
+  const sessionUpdated = (sessionId: string): NormalizedEvent =>
+    ({ type: 'session.updated', sessionId }) as unknown as NormalizedEvent
+  const label = (ev: NormalizedEvent): string =>
+    ev.type === 'error' ? (ev as { error: { message: string } }).error.message : text(ev)
+
+  it('규칙 ③′: 확인 없는 실패 턴의 오류는 바로 보내고, 영수증 오류는 버린다', () => {
+    const h = setup()
+    const a = turnOf('s1', 1)
+    h.sender.onTurnEvent(a, delta('s1', 'before-fail'))
+    h.sender.onNotify('turn.persistFailed', { turnKey: 'turn_1', message: 'disk full' })
+    h.sender.relay(a, plainError('s1', 'plain'))
+    h.sender.relay(a, receiptError('s1'))
+    expect(h.screen.map(label)).toEqual(['disk full', 'plain'])
+  })
+
+  it('규칙 ④′: 세션을 옮긴 턴의 옛 줄에 남은 다른 턴 이벤트는 바로 풀린다', async () => {
+    const h = setup()
+    const a = turnOf('s1', 1)
+    const b = turnOf('s1', 2)
+    h.sender.onTurnEvent(a, captured('s1'))
+    h.sender.relay(b, delta('s1', 'b1'))
+    expect(h.screen).toEqual([])
+    h.sender.onTurnEvent(a, sessionUpdated('y'))
+    expect(h.screen.map(text)).toEqual(['b1'])
+    h.requests[0]!.resolve(null)
+    await settle()
+    expect(h.screen.map(text)).toEqual(['b1'])
+  })
+
+  it('규칙 ④″: 확인 없는 턴이 세션을 정하면 그 세션의 다른 턴 중계는 막히지 않는다', () => {
+    const h = setup()
+    const a = turnOf(null, 1)
+    const b = turnOf('s9', 2)
+    h.sender.onTurnEvent(a, sessionUpdated('s9'))
+    h.sender.relay(b, delta('s9', 'b'))
+    expect(h.screen.map(text)).toEqual(['b'])
+  })
+
+  it('규칙 ⑦: 세션 id 없는 이벤트는 턴의 세션 키를 바꾸지 않는다', async () => {
+    const h = setup()
+    const a = turnOf('s1', 1)
+    const b = turnOf('s1', 2)
+    h.sender.onTurnEvent(a, captured('s1'))
+    h.sender.onTurnEvent(a, plainError('', 'no-session'))
+    expect(a.dbSessionId).toBe('s1')
+    h.sender.relay(b, delta('s1', 'b1'))
+    expect(h.screen).toEqual([])
+    h.requests[0]!.resolve(null)
+    await settle()
+    expect(h.screen.map(text)).toEqual(['b1'])
+  })
+
+  it('규칙 ⑧: 같은 id 의 session.updated 는 줄 선 이벤트를 잃지 않는다', async () => {
+    const h = setup()
+    const a = turnOf('s1', 1)
+    h.sender.onTurnEvent(a, captured('s1'))
+    h.sender.relay(a, delta('s1', 'a-rel'))
+    h.sender.onTurnEvent(a, sessionUpdated('s1'))
+    expect(h.screen).toEqual([])
+    h.requests[0]!.resolve(null)
+    await settle()
+    expect(h.screen.map(text)).toEqual(['a-rel'])
+  })
+})
