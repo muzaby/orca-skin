@@ -1230,19 +1230,21 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs \
 > **[구현자 기입]** 이하는 구현 턴에서 채운다. 절차 정본은 [`handoff-impl/SKILL.md`](../../../.agents/skills/handoff-impl/SKILL.md).
 > **모든 impl 턴이 같은 다섯 필드를 다시 채운다** — 표제(`… (r2)`, `… (r2.2)`)만 바꾸고, 해당 없는 필드는 `해당 없음`으로 남긴다.
 
-## [구현자 기입] 구현 보고 (rN)
+## [구현자 기입] 구현 보고 (r1)
+
+**판정: PLAN_GAP — IMPL_DONE 으로 넘기지 않는다.** 다음 주체 설계자(INDEX `plan/DRAFT`).
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | |
-| 게이트 결과 | |
-| 설계 대비 차이 | |
-| Product/UX 파생 검토 | |
-| 발견 | |
+| 구현 보고 | 배선 diff E~I 적용 · 신규 `acp-port.ts`·`acp-lifecycle.ts`·`claude/acp-signals.ts`·`features/sessions/acp-shadow.ts` · 보호 시험 5파일 바이트 복사 확인(`gate.json` 원본과 같음). UT 5파일 작성(port·lifecycle·signals·adapter.acp-port·acp-shadow) — 해당 파일 통과. ADR-017 · GLOSSARY · provider-runtime §21 · decisions/INDEX 라우팅 작성. `npm run typecheck` 통과. |
+| 게이트 결과 | T1 `evidence/gate/r1.md`: 보호 시험 5/5 동일 · pair 3/3 통과 · 변이 73 중 red 71 · green 2(동치 후보). **예산 초과 485s > 350s.** T2·T3 미실행(T2 는 AT-01 실패로 진행 중단). AT-01 실패: `scripts/e2e/claude-acp-port.cli.integration.test.ts` "실행 중 넘긴 입력" 3회 재현. |
+| 설계 대비 차이 | 없음(목록 A~I 원문 그대로 적용). 다만 AT-01 케이스 3 의 가정이 실제 CLI 에서 성립하지 않는다(아래 발견 1). |
+| Product/UX 파생 검토 | 화면·저장 변화 없음(D-004). 사용자 대면 문자열 없음. 그림자 기록기 로그는 본문 미포함을 UT 로 확인. |
+| 발견 | (1) **AT-01 타이밍 가정 — PLAN_GAP**: 가짜 모델이 `tool_use` 를 첫 텍스트 직후(지연 없이) 내서 `fold second` 가 다음 턴으로 넘어간다(원인 관측: 입력 접힘이 도구 라운드 전 시점을 놓침). 보호 사본에서 `tool_use` 앞에 150ms·300ms·400ms 지연을 넣으면 같은 코드가 통과한다 — 구현 결함이 아니라 시험의 타이밍 가정 문제. 설계 정정 요청: fake 모델 지연 값 또는 §8 표 M S3 의 실측 시간 간격을 시험에 반영. (2) **T1 예산 초과 PLAN_GAP**: 485s > 350s(이 실행 PC). 시간 분배 재산정 또는 변이 항 축소는 설계자 몫. (3) **동치 후보 2건**: `acp-lifecycle.ts:90-or2`(bind 의 `closed` 검사 제거)·`:135-if1`(두 번째 close) — 닫힌 뒤에는 send 가 막혀 관측 차이가 없어 보임. 동치 등록 요청. (4) 테스트 추가로 죽인 생존 변이 8건(lifecycle 78·90, signals 16·25·26·44) — UT 보강으로 해결. |
 
-- 테스트 파일 규칙:
-- CI:
-- 대상 커밋: `(rN 구현 — 좌표는 INDEX)`
+- 테스트 파일 규칙: 신규 UT 5파일 — `app/AGENTS.md` 시간 예산·호스트 격리 규칙을 파일마다 점검하지 않았다(미확인). 남은 확인 항목.
+- CI: 미실행.
+- 대상 커밋: `(r1 구현 — 검증자 기입)`
 
 ---
 
