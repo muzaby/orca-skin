@@ -1433,3 +1433,6 @@ index cb2e8d087..6d48d9fee 100644
 
 | # | 이슈 | 출처 | 처리 | 상태 |
 |---|---|---|---|---|
+| D1 | 복구 전송의 초기 입력 `user_message.content` 가 `recoveredPrompt` 가 아닌 `req.text` | verify 1 체크 5 · `adapter.ts:615-618·627-628` | 불필요 — 사용자 입력 글 보고가 ACP 뜻에 맞고 AC 밖 | 닫힘 |
+| D2 | 입장 거부된 `acp.prompt` uuid 가 `delivered` 에 남음 | verify 1 체크 5 · `adapter.ts:1270-1280` | 불필요 — 삽입될 수 없어 관측 차이 없음 | 닫힘 |
+| D3 | `promptKeys` 가 채널 수명 동안 남음 | verify 1 체크 5 · `adapter.ts:1283-1288` | 불필요 — D-010 선언 경계 안 | 닫힘 |
