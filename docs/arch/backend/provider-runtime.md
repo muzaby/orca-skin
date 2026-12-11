@@ -34,6 +34,8 @@ Phase 3++ 구현은 claude-code SDK 에 강하게 결합돼 있어, 범용(OpenC
 
 ## 2. NormalizedEvent — provider 중립 이벤트
 
+> **퇴역 대상([ADR-015](../../decisions/015-acp-v2-session-protocol.md)).** 어댑터 출력 역할은 에이전트 포트의 ACP v2 값(`app/src/shared/acp/v2.ts`)이, 호스트 간 역할은 세션 이벤트(`app/src/shared/session-events.ts`)가 맡는다. 옛 종류마다의 후속은 `app/src/shared/ipc.ts` 의 `RetiredEventSuccessors` 다. 와이어는 새 어휘로 옮기는 handoff 전까지 아래 정의 그대로다.
+
 **① 설명.** OpenCode legacy 이벤트는 `type/properties`, `/v2` import의 native `client.v2.event` 이벤트는 `type/data`와 추가 envelope 필드를 갖는다 `[검증-타입]` ([SDK 해설](../../opencode-sdk-spec.md)). Claude는 `query()` 메시지 async iterator와 `canUseTool` 콜백을 사용한다. Orcinus orca에 전달할 때만 session-scoped `NormalizedEvent`로 정규화하며, OpenCode의 전역 이벤트에도 세션 ID가 있다고 가정하지 않는다.
 
 **② 예시.** "Bash 한 줄 실행" 한 턴이 정규화 전에는 `tool_use` → `tool_result` 두 `ChatEvent` 로 흘렀다. 정규화 후엔 `sessionId`/`toolRunId` 를 가진 `tool.call.started` → `tool.call.completed` 가 되어, 같은 `toolRunId` 로 start/complete 를 매칭하고 어느 provider/세션에서 왔는지 식별한다.

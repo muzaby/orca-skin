@@ -581,6 +581,8 @@ wire 체계의 정본은 `app/src/shared/ipc.ts`의 `ProviderAuthScheme`이고 m
 
 ## 3. NormalizedEvent variant 정의
 
+> **퇴역 대상([ADR-015](decisions/015-acp-v2-session-protocol.md)).** 후속 계약은 에이전트 포트(`app/src/shared/acp/v2.ts`)와 세션 이벤트(`app/src/shared/session-events.ts`)이고, 종류마다의 후속은 `app/src/shared/ipc.ts` 의 `RetiredEventSuccessors` 다.
+
 ### 제품 에이전트 종류와 표시 경계
 
 `SendChatMessage.agentKind?: 'code' | 'work'`는 backend·provider·권한과 독립적이다. 생략하면 신규 출생만 Code를 기본값으로 쓰며, 기존 세션·preparing lease·fork/handoff는 소유자의 종류를 계승한다. 다른 종류를 명시하면 큐·DB를 변경하기 전에 오류로 거부한다. 시스템 지침과 프로필 key는 클라이언트가 지정하지 못한다.

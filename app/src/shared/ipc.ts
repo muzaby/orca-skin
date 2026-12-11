@@ -6,9 +6,11 @@ import type { NormalizedPermissionMode } from './permission-mode'
 // continuity 언어 스냅샷(0127) — type-only.
 import type { AgentKind } from './agent-kind'
 import type { ArtifactRef } from './artifacts'
+import type { BackgroundEvent, ProviderMessageEvent } from './background-task'
 import type { ContinuityLang } from './continuity-lang'
 import type { ProviderCatalogPresentation } from './provider-catalog'
 import type { ResponseBoundary, ResponseBoundaryPart } from './response-boundary'
+import type { SessionEventType } from './session-events'
 import type { ReceivedMessageOrigin, SessionSchedule } from './session-schedules'
 import type { NonExecution } from './tool-outcome'
 
@@ -827,6 +829,62 @@ export type NormalizedEvent =
       approvalId: string
       resolution: ApprovalResolution
     }
+
+// ── 퇴역 대응표 (ADR-015) ─────────────────────────────────────────────────────
+// 에이전트 호스트가 지금 창·데이터 호스트로 내는 이벤트 종류마다, 같은 사실을 맡을 호스트 간 세션 이벤트다.
+// 빈 튜플은 세션 이벤트가 맡지 않는다는 뜻이고 사유는 ADR-015 표에 있다. 선언이 컴파일되려면 지금 종류마다
+// 한 칸이 있고 없는 종류의 칸이 없어야 한다. 새 어휘로 옮기는 handoff 가 옛 종류와 함께 지운다.
+type RetiredEventType =
+  NormalizedEvent['type'] | BackgroundEvent['type'] | ProviderMessageEvent['type']
+type RetirementTable = {
+  'response.boundary': []
+  'session.updated': ['session.info']
+  'worktree.preparing': ['worktree.progress']
+  'message.delta': ['session.message']
+  'message.queued': ['prompt.queued']
+  'input.echo': []
+  'input.received': ['session.message']
+  'session.schedules': ['session.schedules']
+  'message.committed': ['session.message', 'prompt.accepted']
+  'message.cancelled': ['prompt.cancelled']
+  'message.submitted': []
+  'chat.activity': ['session.activity']
+  'session.compacted': ['session.compaction']
+  'message.completed': ['session.message']
+  'message.reasoning': ['session.message']
+  'message.reasoning.delta': ['session.message']
+  'tool.call.started': ['session.tool']
+  'tool.call.completed': ['session.tool']
+  'tool.call.retracted': ['session.tool']
+  'artifact.published': ['artifact.published']
+  'output.captured': ['artifact.published']
+  'subagent.task': ['session.task']
+  telemetry: ['session.state']
+  error: ['session.state']
+  'turn.retrying': ['session.notice']
+  'turn.aborted': ['session.state']
+  'turn.ended': []
+  'permission.requested': ['session.permission']
+  'permission.resolved': ['session.permission']
+  'background.task': ['session.task']
+  'background.snapshot': ['session.state']
+  'background.call': ['session.task']
+  'background.connection': ['session.state']
+  'background.control': ['session.task']
+  'provider.message': []
+}
+/** 인자가 `never` 가 아니면 쓰는 자리에서 컴파일 오류가 난다. */
+type Empty<T extends never> = T
+type SuccessorTable<
+  T extends { [K in keyof T]: SessionEventType[] },
+  _Missing extends never,
+  _Extra extends never
+> = T
+export type RetiredEventSuccessors = SuccessorTable<
+  RetirementTable,
+  Empty<Exclude<RetiredEventType, keyof RetirementTable>>,
+  Empty<Exclude<keyof RetirementTable, RetiredEventType>>
+>
 
 // AskUserQuestion (백엔드 중립) — SDK 입력 스키마(docs/agent-sdk/user-input)를 그대로 반영.
 // 한 호출에 1~4 질문, 각 질문 2~4 옵션. 미리보기(previewFormat)는 v1 미지원.

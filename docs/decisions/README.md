@@ -40,6 +40,7 @@ ADR 이 없으면 architecture 본문이 그 역할을 대신한다 — 실제�
 | [012](012-execution-contexts.md) | 실행과 상태를 셸 밖 두 호스트로 나눈다 | `arch/execution-model.md` |
 | [013](013-execution-subject-layout.md) | 실행 주체별로 `app/src/{main,agent,data,node}/` 를 나눈다 | `app/src/AGENTS.md` · `arch/execution-model.md` |
 | [014](014-hooks-observe-only.md) | hook 은 관찰만 한다 — 결정형 hook 계약과 엔진 hook 자산 배포를 두지 않는다 | `arch/backend/adapters.md` §3.2 · `handoff/0343-hook-legacy-removal/plan.md` |
+| [015](015-acp-v2-session-protocol.md) | 세션 이벤트는 ACP v2 세션 모델을 따르고 호스트 간 규약은 Orcinus orca 가 갖는다 | `app/src/shared/acp/v2.ts` · `app/src/shared/session-events.ts` · `handoff/0345-acp-session-contracts/plan.md` |
 
 ## 새 ADR 을 쓸 때
 

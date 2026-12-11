@@ -997,19 +997,27 @@ export type RetiredEventSuccessors = SuccessorTable<
 > **[구현자 기입]** 이하는 구현 턴에서 채운다. 절차 정본은 [`handoff-impl/SKILL.md`](../../../.agents/skills/handoff-impl/SKILL.md).
 > **모든 impl 턴이 같은 다섯 필드를 다시 채운다** — 표제(`… (r2)`, `… (r2.2)`)만 바꾸고, 해당 없는 필드는 `해당 없음`으로 남긴다.
 
-## [구현자 기입] 구현 보고 (rN)
+## [구현자 기입] 구현 보고 (r1)
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | |
-| 게이트 결과 | |
-| 설계 대비 차이 | |
-| Product/UX 파생 검토 | |
-| 발견 | |
+| 구현 보고 | **PLAN_GAP 1건 — IMPL_DONE 아님.** §11 목록 A~C를 plan에서 추출해 그대로 옮겼다(`acp/v2.ts` 300줄 · `session-events.ts` 92줄 · `ipc.ts` import 2줄 + 대응표 833~887행). ADR-015 · 문서 고침 7곳 · `ALLOWED.n.policy` 1건을 더했다. 보호 사본 3개는 원본과 `cmp` 동일(첫 커밋 `test(claude): 0345 보호 시험 사본 …`). |
+| 게이트 결과 | [`evidence/gate/r1.md`](evidence/gate/r1.md) **PASS** — 42s/600s · 보호 3/3 · pair 4/4 · 변이 16(red 16 · SKIP 0). 작업별: T1 16s/120s(M8~M15 red) · T2 19s/180s(M1~M7·M16 red) · T3 5s/120s(VP-01 7/7 · VP-04 통과). |
+| 설계 대비 차이 | 해당 없음 — 목록 A~C는 plan 원문과 `diff` 0. ADR-015에는 "ADR-015 내용" 항목 외에 ADR-014처럼 `## 검증` 절(보호 시험 경로 3)을 더했다. 대체 메커니즘이 없어 축별 실패 모드도 해당 없음. |
+| Product/UX 파생 검토 | 해당 없음 — 런타임 코드 0, 사용자 대면 문자열·상태·실패 경로 변화 0(§5). |
+| 발견 | PLAN_GAP 1(차단) · 범위 밖 1. 아래. |
 
-- 테스트 파일 규칙:
-- CI:
-- 대상 커밋: `(rN 구현 — 좌표는 INDEX)`
+- 발견:
+  - **PLAN_GAP 1 (차단 — CI lint)**: 목록 B·C 그대로면 `npm run lint`가 오류 6건으로 실패한다. `@typescript-eslint/no-unused-vars`가 검사용 타입 매개변수를 "defined but never used"로 잡는다 — `session-events.ts:69-72`(`_Missing`·`_Extra`·`_Unenclosed`·`_Clash`) · `ipc.ts:880-881`(`_Missing`·`_Extra`). `ci.yml:81`이 `npm run lint`를 돌리므로 CI red다.
+    - 원인: §8 "`_` 접두 형식 매개변수는 걸리지 않는다"는 tsc(`noUnusedParameters`)에만 맞다. eslint는 `@electron-toolkit/eslint-config-ts` recommended 기본값이라 ignore 패턴이 없다(`app/eslint.config.mjs:13`).
+    - 구현자가 못 고치는 이유: §11 "목록을 바꿔야 하면 PLAN_GAP" · AC6(§18 밖 파일 변경 없음 — `eslint.config.mjs` 예외 불가).
+    - 확인한 후보(시험 적용 뒤 되돌림): `> = T`를 매개변수를 쓰는 조건형으로 바꾼다 — `session-events.ts` `> = [_Missing, _Extra, _Unenclosed, _Clash] extends [never, never, never, never] ? T : never`, `ipc.ts` `> = [_Missing, _Extra] extends [never, never] ? T : never`. 줄 수 불변이라 핵심 자리 A2 `16-92`·A3 `833-887`과 변이 `old` 원문이 그대로고 `gate.json`은 바꿀 필요가 없다. 결과: prettier 통과 · 두 파일 `eslint` 0 · `npm run typecheck` 0 · `gate.mjs 0345 --task T2` PASS 20s/180s, 변이 8/8 red.
+    - 설계자 정정 대상: §11 목록 B·C의 `> = T` 두 줄 · §8 `noUnusedLocals` 행에 eslint 사실. 줄별 `eslint-disable` 주석은 줄 수가 바뀌고, lint 설정 예외는 §18 밖이라 후보에서 뺐다.
+  - 범위 밖(기존 상태): `npm run lint`(`--fix`)가 HEAD에도 있는 prettier 경고 파일 다수(보호 사본 2개 포함)를 재포맷한다. 되돌리고 `npx eslint ./src ./scripts`(`--fix` 없음)로 쟀다 — 120 problems(오류 6 · 경고 114), 오류는 위 6건뿐. 0343 r1 기록과 같은 상태다.
+- 테스트 파일 규칙: 추가 시험은 보호 사본 3개뿐이고 UT는 없다(plan에 MD 노드 없음). 두 계약 시험은 최상위 `vi.setConfig(scaledBudget(…))` · 자식 프로세스·git·SQLite 없음(unit 풀), 문서 시험은 파일 읽기만이고 `ALLOWED.n.policy`에 등록했다. `check-test-budgets` 0.
+- 게이트 밖 확인: `vitest run src/shared scripts/policy` 129파일·3631건 통과 · `node --test scripts/*.test.mjs` 1548건 통과 · §10 census(plan 명령 그대로) "검색 19줄 · 운반 후보 0 · 목록 16 · 제외 0 · 미분류 0 · 목록만 0".
+- CI: push 뒤 GitHub Actions의 lint 단계는 위 PLAN_GAP으로 red가 예상된다. 로컬 대응: `npm run typecheck` 0 · `check-migrations-appendonly`·`check-test-budgets`·`check-product-naming`·`check-doc-inventory --check`·`check-ui-thread`·`check-compositor-rules` 모두 0 · `docs/generated/inventory.md` 변화 없음. 전체 vitest와 빌드 스모크는 돌리지 않았다.
+- 대상 커밋: `(r1 구현 — 좌표는 INDEX)`
 
 ---
 

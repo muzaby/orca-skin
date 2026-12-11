@@ -82,6 +82,6 @@ Node 쪽 프로세스는 **Node 전역 `fetch` 를 쓰지 않는다.** Node(undi
 
 - **상위/교차를 참조하고 싶으면 의존을 뒤집어라.** 콜백·구조적 포트·주입으로 방향을 하향·슬라이스-내부로 유지한다.
 - **구체 Harness/ModelProvider 정책**은 하네스별 구현 디렉터리와 앱 조립부(`app/harnesses` · `app/deployment` · 두 호스트의 `bootstrap` · `index`)가 소유한다.
-- **네이밍**: 컴포지션 루트=`DataBootstrap` · `AgentBootstrap`, 영속=`HistoryWriter`, 사용량=`UsageTracker`, 승인 broker=`ApprovalBroker`, 턴 상태=`TurnContext`. `SessionAdapter` · `NormalizedEvent` · `adapters/` 이름은 유지.
+- **네이밍**: 컴포지션 루트=`DataBootstrap` · `AgentBootstrap`, 영속=`HistoryWriter`, 사용량=`UsageTracker`, 승인 broker=`ApprovalBroker`, 턴 상태=`TurnContext`. `SessionAdapter` · `adapters/` 이름은 유지. `NormalizedEvent` 는 퇴역한다 — 후속 계약은 에이전트 포트(`shared/acp/v2.ts`)와 세션 이벤트(`shared/session-events.ts`)다([ADR-015](../../docs/decisions/015-acp-v2-session-protocol.md)).
 - 모듈이 4책임 이상으로 비대해지면 slice 내부에서 응집 단위로 분해한다.
 - **시험 소스는 자기 주체 + `src/node` + `src/shared` 만 참조한다**(창 시험은 renderer·shared). 주체 사이 계약은 생산·소비 양쪽 시험이 같은 import 없는 표본(`src/shared/contract-*.testfixture.ts` · `src/node/shared/contract-*.testfixture.ts`)을 쓰고, 저장소 규칙 스윕·실제 CLI 통합은 `scripts/policy/` · `scripts/e2e/` 에 둔다. 판정은 [실행 모델](../../docs/arch/execution-model.md)의 시험 경계 규칙 (n) 이 한다.
