@@ -55,9 +55,14 @@ function compile(content: string, checked: string[]): string[] {
   const files = program.getSourceFiles().filter((file) => wanted.includes(canonical(file.fileName)))
   expect(files.map((file) => canonical(file.fileName)).sort()).toEqual([...wanted].sort())
   return files
-    .flatMap((file) => [...program.getSyntacticDiagnostics(file), ...program.getSemanticDiagnostics(file)])
+    .flatMap((file) => [
+      ...program.getSyntacticDiagnostics(file),
+      ...program.getSemanticDiagnostics(file)
+    ])
     .map((d) => {
-      const where = d.file ? `${relative(APP, d.file.fileName)}:${d.file.getLineAndCharacterOfPosition(d.start ?? 0).line + 1}` : '?'
+      const where = d.file
+        ? `${relative(APP, d.file.fileName)}:${d.file.getLineAndCharacterOfPosition(d.start ?? 0).line + 1}`
+        : '?'
       return `${where} TS${d.code} ${ts.flattenDiagnosticMessageText(d.messageText, ' ')}`
     })
 }
@@ -148,7 +153,11 @@ describe('0345 IT-02 호스트 간 세션 이벤트 어휘와 퇴역 대응표',
   })
 
   it('새 어휘 파일은 타입만 내고, ipc.ts 의 런타임 출력은 새 파일을 부르지 않는다', () => {
-    expect(emitted(EVENTS).replace(/\/\/.*$/gm, '').trim()).toBe('export {};')
+    expect(
+      emitted(EVENTS)
+        .replace(/\/\/.*$/gm, '')
+        .trim()
+    ).toBe('export {};')
     const ipc = emitted(IPC)
     expect(ipc).not.toContain('session-events')
     expect(ipc).not.toContain('background-task')

@@ -37,7 +37,7 @@
     {
       "id": "VP-04",
       "level": "IT",
-      "command": "node scripts/check-ui-thread.mjs && node scripts/check-doc-inventory.mjs --check && node scripts/check-product-naming.mjs",
+      "command": "node scripts/check-ui-thread.mjs && node scripts/check-doc-inventory.mjs --check && node scripts/check-product-naming.mjs && node node_modules/eslint/bin/eslint.js --max-warnings 0 src/shared/acp/v2.ts src/shared/session-events.ts src/shared/ipc.ts src/shared/acp/v2.contract.test.ts src/shared/session-events.contract.test.ts scripts/policy/session-protocol-docs.test.ts",
       "task": "T3"
     },
     {

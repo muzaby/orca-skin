@@ -44,8 +44,13 @@ describe('0345 AT-01 프로토콜 계층 결정과 문서', () => {
     expect(existsSync(join(ROOT, ADR))).toBe(true)
     const adr = read(ADR)
     expect(adr).toMatch(/^# ADR-015 — /m)
-    for (const heading of [/^## 결정$/m, /^## 포기한 것$/m, /^## invariant$/m]) expect(adr).toMatch(heading)
-    for (const path of ['app/src/shared/acp/v2.ts', 'app/src/shared/session-events.ts', 'app/src/shared/ipc.ts'])
+    for (const heading of [/^## 결정$/m, /^## 포기한 것$/m, /^## invariant$/m])
+      expect(adr).toMatch(heading)
+    for (const path of [
+      'app/src/shared/acp/v2.ts',
+      'app/src/shared/session-events.ts',
+      'app/src/shared/ipc.ts'
+    ])
       expect(adr).toContain(path)
     expect(adr).toContain('](012-execution-contexts.md)')
     expect(adr).toContain('](../handoff/0345-acp-session-contracts/plan.md)')
@@ -57,12 +62,20 @@ describe('0345 AT-01 프로토콜 계층 결정과 문서', () => {
     const adr = read(ADR)
     expect(adr).toContain('`com.orcinus-orca/')
     expect(adr).toContain('`_com.orcinus-orca/')
-    for (const retired of ['response.boundary', 'input.echo', 'message.submitted', 'turn.ended', 'provider.message'])
+    for (const retired of [
+      'response.boundary',
+      'input.echo',
+      'message.submitted',
+      'turn.ended',
+      'provider.message'
+    ])
       expect(adr).toContain(`\`${retired}\``)
   })
 
   it('ADR 목록과 docs 라우팅 표가 ADR-015 를 가리킨다', () => {
-    expect(read('docs/decisions/README.md')).toMatch(/^\| \[015\]\(015-acp-v2-session-protocol\.md\) \| .+ \|$/m)
+    expect(read('docs/decisions/README.md')).toMatch(
+      /^\| \[015\]\(015-acp-v2-session-protocol\.md\) \| .+ \|$/m
+    )
     expect(read('docs/INDEX.md')).toContain(`](decisions/${ADR_LINK})`)
   })
 
@@ -84,7 +97,10 @@ describe('0345 AT-01 프로토콜 계층 결정과 문서', () => {
   })
 
   it('정규화 계층 문서와 채널 계약의 NormalizedEvent 절이 후속 계약과 퇴역 대응표를 가리킨다', () => {
-    const runtime = section(read('docs/arch/backend/provider-runtime.md'), /^## 2\. NormalizedEvent/)
+    const runtime = section(
+      read('docs/arch/backend/provider-runtime.md'),
+      /^## 2\. NormalizedEvent/
+    )
     const contract = section(read('docs/IPC_CONTRACT.md'), /^## 3\. NormalizedEvent variant 정의/)
     for (const text of [runtime, contract]) {
       expect(text).toContain(ADR_LINK)

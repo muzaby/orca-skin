@@ -12,12 +12,12 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-11 |
 | 매핑 | 재설계 시리즈 H1 — [보드](../INDEX.md) `## 새 handoff 후보`의 H1 행을 승격 |
-| 상태 | READY |
-| V mode | `Baseline V` |
+| 상태 | READY — V1 + ΔV1([§19-A](#19-a-δv1--구현-r1-plan_gap-정정), 구현 r1 PLAN_GAP ×1 정정 · 2026-12-11) |
+| V mode | `Baseline V`(V1) + `Delta V`(ΔV1) |
 | 기준 V | `none` |
-| 이번 V revision | `V1` |
-| 유효 V | `V1` |
-| gate | `gate.json` · 보호 시험 `tests/` · 시간 예산 600초(사용자 PC) — 예상 약 205초(§19) |
+| 이번 V revision | `ΔV1` — 목록 B·C의 검사 보조 타입이 형식 매개변수를 본문에서 쓴다 · VP-04에 eslint(`--max-warnings 0`) · 보호 시험 3파일 prettier 형식(원본·사본) |
+| 유효 V | `V1 + ΔV1` |
+| gate | `gate.json` · 보호 시험 `tests/` · 시간 예산 600초(사용자 PC) — ΔV1 모사 실측 220초(§19-A) |
 
 # Part I — Product & UX Contract
 
@@ -66,6 +66,7 @@
 - 변경된 결정: 없음.
 - 기존 ACTIVE 중 이번 턴에 언급되지 않았지만 유지되는 결정: 해당 없음(첫 턴).
 - **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-006·D-010 ↔ AC2 · D-003·D-009·D-011 ↔ AC3 · D-007·D-012 ↔ AC1·AC4 · D-013 ↔ AC5 · D-005 ↔ AC6 · D-015·D-016 ↔ AC1 · D-014 ↔ §6 비범위.
+- ΔV1(2026-12-11, 구현 r1 PLAN_GAP 정정): 결정 추가·변경 0. `ACTIVE 결정 ↔ AC` 대조: 충돌 0 — D-013 ↔ AC5(ΔV1: lint 포함) · D-010·D-011·D-012 ↔ AC2~AC4(목록 B·C 정정 뒤 시험 그대로 통과, §19-A).
 
 ## 4. 요구 비판적 검토
 
@@ -207,6 +208,7 @@
 | AR-02 | IT-02 / AC4 | Given `ipc.ts` When 컴파일한다 Then `RetiredEventSuccessors`의 키가 `NormalizedEvent`·`BackgroundEvent`·`ProviderMessageEvent`의 종류 전부(35)와 같고 칸이 표 D와 같다. 칸이 빠지거나 남으면 선언 자리에서 컴파일 오류가 난다 | 위와 같은 파일 | H5가 옛 종류를 지울 때의 대조표 |
 | AR-03 | IT-03 / AC5 | Given 구현 후 트리 When `check-ui-thread` · `check-doc-inventory --check` · `check-product-naming`을 돈다 Then 모두 통과한다 — 새 공용 파일이 대응표의 type-only 참조로 공용 자리를 얻고(m), 문서 시험이 `ALLOWED.n.policy`에 등록되며(n), 새 문서 링크가 풀리고, 이름 표기가 규칙을 지킨다 | 명령 pair(§19 VP-04) | CI 게이트(`ci.yml`)와 같은 검사 |
 | AR-01·AR-02 | IT-01·IT-02 / AC6 | Given 구현 후 트리 When 새 파일과 `ipc.ts`를 변환한다 Then 새 파일은 `export {};`뿐이고 `ipc.ts` 출력은 `session-events`·`background-task`·`RetiredEventSuccessors`를 부르지 않는다. 변경 파일은 §18 목록 밖에 없다 | IT-01·IT-02의 변환 사례 · 검증자 diff 점검 | 창(preload·renderer)·세 호스트가 import하는 `ipc.ts` |
+| AR-03 (ΔV1) | IT-03 / AC5 정정(ΔV1) | Given 구현 후 트리 When VP-04 명령을 돈다 Then AC5의 세 검사에 더해 eslint(`--max-warnings 0`)가 새 파일 둘·`ipc.ts`·보호 사본 3개에서 오류·경고 0이다 — `ci.yml` lint 단계의 오류(r1: `no-unused-vars` 6)가 게이트에서 먼저 드러난다 | 명령 pair(§19 VP-04, ΔV1 명령) | CI 게이트(`ci.yml` lint) |
 
 ### AC 검증 주의사항
 
@@ -241,6 +243,7 @@ SD·MD 노드는 없다 — 수명주기와 런타임 모듈이 바뀌지 않고
 | VP-02 | AR-01 ↔ IT-01 | REQUIRED | ACP v2 스키마(2026-12-11) → `app/src/shared/acp/v2.ts` → `session-events.ts` 동봉 표(type-only) | `tests/acp-v2-contract.test.ts` | A1 | T1 |
 | VP-03 | AR-02 ↔ IT-02 | REQUIRED | `ipc.ts` `NormalizedEvent` · `background-task.ts` 옛 종류 → `ipc.ts` `RetiredEventSuccessors` → `session-events.ts` `SessionEventType`·`SessionEventAcpValues` → `acp/v2.ts` | `tests/session-events-contract.test.ts` | A2 · A3 | T2 |
 | VP-04 | AR-03 ↔ IT-03 | REGRESSION | `ipc.ts`(창·노드가 값으로 import) —type-only→ `session-events.ts` —type-only→ `acp/v2.ts`(규칙 (m) P5) · 시험 자리 (n) · 문서 링크 | 명령 `check-ui-thread && check-doc-inventory --check && check-product-naming` | — | T3 |
+| VP-04 (ΔV1) | AR-03 ↔ IT-03 | REGRESSION | 위와 같음 + 새 파일 둘·`ipc.ts`·보호 사본 3 → eslint(`app/eslint.config.mjs:13` recommended) | 명령 `… && eslint --max-warnings 0 <파일 6>`(`gate.json`) | — | T3 |
 
 pair의 시험·핵심 자리·작업은 `gate.json`과 같다(§19).
 
@@ -264,6 +267,7 @@ pair의 시험·핵심 자리·작업은 `gate.json`과 같다(§19).
 | `scripts/policy/` 시험은 `ALLOWED.n.policy` 등록이 있어야 한다(등록 없으면 (n) 위반) | `app/scripts/ui-thread-rules.mjs:865-925` · 시제품 실행 |
 | 문서 인벤토리는 `export type NormalizedEvent =` union만 센다 — 뒤에 둔 대응표는 수를 바꾸지 않는다 | `app/scripts/check-doc-inventory.mjs:168` · 시제품 `generated doc ok` |
 | 저장소 타입 설정은 `noUnusedLocals`·`noUnusedParameters`가 켜져 있다 — 검사용 보조 타입은 쓰는 자리가 있어야 하고 `_` 접두 형식 매개변수는 걸리지 않는다 | `app/node_modules/@electron-toolkit/tsconfig/tsconfig.json` · 시제품 진단 0 |
+| (ΔV1 정정) 위 행의 "`_` 접두 형식 매개변수는 걸리지 않는다"는 tsc에만 맞다. eslint `@typescript-eslint/no-unused-vars`(recommended, 무시 패턴 없음)는 쓰지 않는 형식 매개변수를 오류로 잡는다 — 검사 보조 타입은 매개변수를 본문에서 써야 한다 | `app/eslint.config.mjs:13` · r1 실측 오류 6(`session-events.ts:69-72` · `ipc.ts:880-881`) |
 | `ipc.ts`는 sandbox preload도 import한다 — 추가는 type-only라 산출에 남지 않는다 | `app/src/shared/ipc.ts:1-2` · IT-02 변환 사례 |
 | 앱 id는 `com.orcinus-orca.app`이다 | `electron-builder.yml:1` |
 | 외부 SDK/API | 아래 표 — 1차 문서, 2026-12-11 읽음 |
@@ -364,6 +368,7 @@ harness SDK
 
 - census 명령(저장소 루트, §11 시제품에서 실행): `node .agents/skills/handoff-verify/scripts/site_census.mjs --search "rg -n 'RetiredEventSuccessors|SessionEventType|SessionEventAcpValues|AcpSessionUpdate|AcpStateUpdate' app/src -g '!*.test.*' -g '!*.testfixture.*'" --sites app/src/shared/ipc.ts:833-887,app/src/shared/session-events.ts:16-92,app/src/shared/acp/v2.ts:1-300` → "검색 19줄 · 운반 후보 0 · 목록 16 · 제외 0 · 미분류 0 · 목록만 0 · 상태: 정상".
 - 핵심 자리는 모두 타입 선언이라 항 변이(`term_mutants`)가 0이다. 충분성은 등록 변이 M1~M16(형제 칸 맞바꿈·칸 빠짐·검사 깨기·런타임 값 추가)이 잰다 — 설계 턴에 16개 모두 red(§19).
+- (ΔV1) AR-03 / VP-04 명령에 eslint를 더했다 — 저장소 가드 중 이 handoff의 파일에 걸리는 lint를 게이트가 직접 잰다(§19-A ③).
 - **선언 경계**: 페이로드의 Orcinus orca 고유 필드(H5) · 하네스별 ACP 값 생성(H3) · 외부에서 받은 ACP 값의 해석(열린 가지 미포함 — ACP 실제 전송 보류) · 셸 수명 이벤트.
 - 열린 입력 집합 판정: 해당 없음 — 산출물이 검사기가 아니다.
 - 같은 규칙이 여러 레이어에 있으면: 동봉 표와 대응표가 SSOT이고 ADR-015는 같은 표를 사유와 함께 인용한다. 문서와 타입이 어긋나면 타입이 진실이다.
@@ -694,6 +699,8 @@ export type AcpUpdateSessionNotification = Meta & {
 
 ### 목록 B — `app/src/shared/session-events.ts`
 
+ΔV1([§19-A](#19-a-δv1--구현-r1-plan_gap-정정)): `Checked`의 본문 줄(73행)을 정정했다 — 아래가 정정본이다.
+
 ```ts
 // 호스트 간 세션 이벤트의 이름과 ACP 동봉 규칙이다(ADR-015).
 //
@@ -767,7 +774,7 @@ type Checked<
   _Extra extends never,
   _Unenclosed extends never,
   _Clash extends never
-> = T
+> = [_Missing, _Extra, _Unenclosed, _Clash] extends [never, never, never, never] ? T : never
 
 /**
  * 이벤트마다 필드로 실을 수 있는 ACP 값이다. `never` 는 ACP 값을 싣지 않는 Orcinus orca 고유 이벤트다.
@@ -790,6 +797,8 @@ export type SessionEventAcpValues = Checked<
 ```
 
 ### 목록 C — `app/src/shared/ipc.ts`
+
+ΔV1([§19-A](#19-a-δv1--구현-r1-plan_gap-정정)): `SuccessorTable`의 본문 줄(882행)을 정정했다 — 아래가 정정본이다.
 
 import 두 줄을 넣는다 — `./artifacts` 줄 뒤에 `import type { BackgroundEvent, ProviderMessageEvent } from './background-task'`, `./response-boundary` 줄 뒤에 `import type { SessionEventType } from './session-events'`. 그 뒤 `NormalizedEvent` union의 마지막 멤버(`permission.resolved`)와 빈 줄 다음, `// AskUserQuestion (백엔드 중립)` 주석 앞에 아래 블록과 빈 줄 하나를 둔다(블록 첫 줄이 833번 줄이 된다).
 
@@ -843,7 +852,7 @@ type SuccessorTable<
   T extends { [K in keyof T]: SessionEventType[] },
   _Missing extends never,
   _Extra extends never
-> = T
+> = [_Missing, _Extra] extends [never, never] ? T : never
 export type RetiredEventSuccessors = SuccessorTable<
   RetirementTable,
   Empty<Exclude<RetiredEventType, keyof RetirementTable>>,
@@ -967,13 +976,46 @@ export type RetiredEventSuccessors = SuccessorTable<
 
 ### gate.json
 
-`gate.json`이 정본이다 — pair 4(VP-01 AT · VP-02 IT · VP-03 IT · VP-04 IT 명령) · 핵심 자리 A1~A3 · 등록 변이 M1~M16 · 작업 T1~T3(120·180·120초) · `base` `19af00f13507a2a49b48806482e922c5c2ce8500`.
+`gate.json`이 정본이다 — pair 4(VP-01 AT · VP-02 IT · VP-03 IT · VP-04 IT 명령) · 핵심 자리 A1~A3 · 등록 변이 M1~M16 · 작업 T1~T3(120·180·120초) · `base` `19af00f13507a2a49b48806482e922c5c2ce8500`. ΔV1은 VP-04 명령에 eslint를 더했다(§19-A).
 
 ### 그 밖의 gate
 
 - 적용할 하위 가이드: `app/AGENTS.md §better-sqlite3 ABI · 제약 환경 게이트 가이드` — 이 handoff의 시험은 모두 비-DB다(`node node_modules/vitest/vitest.mjs run <suite>`).
 - 구현 마지막: 전체 게이트 PASS + `npm run lint && npm run typecheck` · CI는 GitHub Actions.
 - 사람 실기: 없음.
+
+### 19-A. ΔV1 — 구현 r1 PLAN_GAP 정정
+
+**판정: READY.** 구현 r1의 PLAN_GAP 1건(목록 B·C 그대로면 `npm run lint` 오류 6)은 설계가 받는다. 구현자가 확인한 후보를 채택해 목록 B·C의 두 줄을 고치고, 같은 실수가 게이트를 지나지 못하게 VP-04에 eslint를 더한다. r1의 나머지 산출(목록 A · 문서 · 등록)은 그대로 둔다.
+
+**① 원인.** §8이 "`_` 접두 형식 매개변수는 걸리지 않는다"를 tsc(`noUnusedParameters`)로만 확인하고 eslint를 돌리지 않았다. `@typescript-eslint/no-unused-vars`(recommended, `app/eslint.config.mjs:13`)는 쓰지 않는 형식 매개변수를 오류로 잡는다 — `session-events.ts:69-72` · `ipc.ts:880-881`, 이 PC에서 오류 6을 재현했다.
+
+**② 정정 — 목록 B·C.**
+
+| 자리 | V1 | ΔV1 |
+|---|---|---|
+| 목록 B `session-events.ts:73` | `> = T` | `> = [_Missing, _Extra, _Unenclosed, _Clash] extends [never, never, never, never] ? T : never` |
+| 목록 C `ipc.ts:882` | `> = T` | `> = [_Missing, _Extra] extends [never, never] ? T : never` |
+
+- 의미 불변: 형식 매개변수는 모두 `never`로 제한돼 조건은 늘 참이고 결과는 `T`다. 빠짐·남음·실림·겹침 검사는 그대로 형식 인자의 제한에서 걸린다.
+- 줄 수 불변: 핵심 자리 A2 `16-92` · A3 `833-887`과 등록 변이 `old` 원문이 그대로다.
+- 기각한 안: 줄마다 `eslint-disable` 주석(줄 수가 바뀌어 자리·변이 원문이 어긋난다) · lint 설정에 `_` 무시 패턴(저장소 전체 정책 변경이고 §18 밖) · 검사 타입 삭제(D-011·D-012의 선언 자리 검사를 잃는다).
+
+**③ 게이트 — VP-04에 eslint.** 명령 끝에 `node node_modules/eslint/bin/eslint.js --max-warnings 0`과 파일 6개(새 파일 둘 · `ipc.ts` · 보호 사본 3)를 더한다. r1 트리에서는 오류 6으로 실패하고, ②를 적용한 모사 트리에서는 오류·경고 0이다. `scripts/ui-thread-rules.mjs`는 이 handoff 전부터 prettier 경고 5건(180·221·243·260·309행)이 있어 넣지 않는다 — 오류는 CI lint가 잰다.
+
+**④ 보호 시험 3파일 prettier 형식.** 원본이 prettier 형식이 아니어서 `npm run lint`(`--fix`)가 사본을 바꿨다(r1 보고의 '범위 밖'). 원본을 prettier 형식으로 맞추고 사본을 이 설계 커밋에서 함께 고친다 — 훅은 원본이 바뀐 커밋에서 사본이 원본과 같기를 요구한다(`check-handoff.mjs` `checkProtected`). 공백을 뺀 내용은 세 파일 모두 V1과 같다(문자 비교).
+
+**⑤ 시간 분배(ΔV1, 이 PC).** ②를 적용한 모사 트리에서 전체 게이트를 라벨 `design-sim`으로 돌렸다(결과 파일은 지움) → **PASS 220 s / 600 s** · 보호 3/3 · pair 4/4 · 변이 16 red.
+
+| 작업 | 실측 | 예산 |
+|---|---|---|
+| T1 | VP-02 7.6 s · 변이 M8~M15 각 약 7~8 s | 120 s |
+| T2 | VP-03 8.0 s · 변이 M1~M7·M16 각 약 7~8 s | 180 s |
+| T3 | VP-01 3.9 s · VP-04 59.7 s(eslint 포함) | 120 s |
+
+**⑥ 구현 r1.1이 할 일.** 목록 B·C의 두 줄을 ②대로 고친다 → `gate.mjs 0345 --label r1.1` PASS → `npm run lint` 오류 0 · `npm run typecheck` → IMPL_DONE. 보호 사본은 이 설계 커밋이 원본과 맞췄으니 다시 복사하지 않는다.
+
+**Delta V.** 노드는 모두 그대로다(R-01·AR-01·AR-02 NEW, AR-03 INHERITED). Pair VP-04는 명령만 바뀌고 REGRESSION이다 — VP-01~VP-03 · 핵심 자리 A1~A3 · 등록 변이 M1~M16은 그대로다. 보호 시험 원본은 형식만 바뀌어 단언이 같다.
 
 ## READY self-review
 

@@ -53,9 +53,14 @@ function compile(content: string, checked: string[]): string[] {
   const files = program.getSourceFiles().filter((file) => wanted.includes(canonical(file.fileName)))
   expect(files.map((file) => canonical(file.fileName)).sort()).toEqual([...wanted].sort())
   return files
-    .flatMap((file) => [...program.getSyntacticDiagnostics(file), ...program.getSemanticDiagnostics(file)])
+    .flatMap((file) => [
+      ...program.getSyntacticDiagnostics(file),
+      ...program.getSemanticDiagnostics(file)
+    ])
     .map((d) => {
-      const where = d.file ? `${relative(APP, d.file.fileName)}:${d.file.getLineAndCharacterOfPosition(d.start ?? 0).line + 1}` : '?'
+      const where = d.file
+        ? `${relative(APP, d.file.fileName)}:${d.file.getLineAndCharacterOfPosition(d.start ?? 0).line + 1}`
+        : '?'
       return `${where} TS${d.code} ${ts.flattenDiagnosticMessageText(d.messageText, ' ')}`
     })
 }
