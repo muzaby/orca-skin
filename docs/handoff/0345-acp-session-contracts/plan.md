@@ -1079,3 +1079,4 @@ export type RetiredEventSuccessors = SuccessorTable<
 
 | # | 이슈 | 출처 | 처리 | 상태 |
 |---|---|---|---|---|
+| — | 없음(verify 1회째 PASS) | [`verify.md`](verify.md) | — | 종료 |
