@@ -13,11 +13,11 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-11 |
 | 매핑 | 재설계 시리즈 H3 — 보드 `## 새 handoff 후보` H3 행 승격. OpenCode 채널은 0348, 내용 갱신은 H3b 로 나눈다(D-001) |
-| 상태 | READY — V1 + ΔV1([§19-D](#19-d-δv1--구현-r1-plan_gap-정정), 구현 r1 PLAN_GAP 정정 · 2026-12-11) |
+| 상태 | READY — V1 + ΔV1([§19-D](#19-d-δv1--구현-r1-plan_gap-정정)) + ΔV2([§19-E](#19-e-δv2--구현-r11-plan_gap-정정), 구현 r1.1 PLAN_GAP 정정 · 2026-12-11) |
 | V mode | `Baseline V` — 포트·수명 기계는 새 계약이다. 기존 어댑터·런타임 동작은 INHERITED 노드의 REGRESSION pair 로 둔다 |
 | 기준 V | `none` |
-| 이번 V revision | `ΔV1` — ST-01 응답 확인을 settle 로(멈춤 변이 제거) · AT-01 접힘 장면이 도구 호출을 붙잡음 · 목록 B 중복 검사 둘 삭제 · C1 줄 범위 · 시험 규칙 D-017 |
-| 유효 V | `V1 + ΔV1` |
+| 이번 V revision | `ΔV2` — 구현 r1.1 동치 후보 5건 판정: 동치 3건 등록 · 1건 코드 삭제 · 1건 반박(D-020 — uuid 없는 하네스 입력도 새 id 로 보고). 앞선 `ΔV1` — ST-01 settle · AT-01 도구 호출 붙잡기 · 목록 B 중복 검사 삭제 · C1 줄 범위 · D-017 |
+| 유효 V | `V1 + ΔV1 + ΔV2` — ΔV2: 하네스 입력 삽입은 uuid 가 없어도 보고(D-020) · C6 동치 3건 등록 · 관측·타입 모두 불필요한 항 하나 삭제(D-021) |
 | gate | `gate.json` · 보호 시험 `tests/` 5파일 · 시간 예산 600초 — 이 PC 실측 기준 약 550초(§19) |
 | gate (ΔV1) | r1 의 T1 초과(485s)는 응답을 영영 두는 변이 6개가 시험 시간 초과까지 기다린 것이다(합 425s, 나머지 67개는 개당 0.8s). ΔV1 뒤 T1 은 변이 70 — 이 PC 약 314s · r1 실행 PC 약 60s(§19-D) |
 
@@ -60,11 +60,13 @@
 | D-017 | 핵심 자리 oracle 시험은 prompt 응답(promise)을 직접 await 하지 않는다 — `settle`(마이크로태스크를 다 돈 뒤 상태)로 resolved·rejected·pending 을 바로 판정한다. 수명 기계·포트는 신호를 넣는 순간 응답을 풀거나 거부하므로 그 뒤 pending 은 결함이다 | r1: 응답을 영영 두는 변이 6개가 시험 시간 초과(60·120s)까지 기다려 T1 이 425s 늘었다(`evidence/gate/r1.json`) | ΔV1 · 구현 r1 PLAN_GAP | ACTIVE | — |
 | D-018 | AT-01 실행 중 입력 장면은 가짜 모델이 도구 호출 블록을 입력을 넘긴 뒤(200ms·배율)까지 붙잡는다 — 접힘 자리(도구 라운드 사이)를 시험이 정한다 | r1: 빠른 PC 에서 도구 라운드가 입력보다 먼저 끝나 다음 턴이 됐다(지연 150·300·400ms 에서 통과 — 구현 무관). 접힘 자체는 실측 S3 의 하네스 동작이다 | ΔV1 · 구현 r1 PLAN_GAP | ACTIVE | — |
 | D-019 | 목록 B 의 중복 검사 둘을 지운다 — `bind` 의 `closed ||` · `close` 의 `if (closed) return`. 동치로 등록하지 않는다 | 닫힌 뒤 `bind` 는 모은 갱신이 비어 있어(닫기가 비움) 보낼 것이 없고, 두 번째 `close` 는 idle 이라 아무것도 내지 않는다 — 관측 차이 없는 코드는 지운다 | ΔV1 · 구현 r1 동치 후보 | ACTIVE | — |
+| D-020 | 하네스 입력(`input.received`)은 uuid 가 없어도 삽입으로 보고한다 — 어댑터가 새 id(`randomUUID`)를 messageId 로 쓴다. D-008 의 "확정된 `input.received` 를 출처와 함께 삽입"을 지킨다 | r1.1 생존 변이 `1121-and4` 는 동치가 아니다: 출처 있는 wire 합성 사용자 메시지는 uuid 가 있을 때만 그 값을 싣고(`map.ts:714-731`), SDK 의 사용자 메시지 uuid 는 선택 필드다. 영수증 대조도 `input.received` 의 uuid 를 채우지 않는다(`input-receipts.ts:130`). 목록 E 의 `&& event.uuid` 는 그 입력을 ACP 에서 조용히 빠뜨린다 | ΔV2 · 구현 r1.1 동치 후보 반박 | ACTIVE | — |
+| D-021 | 핵심 자리의 생존 변이 중 타입 좁히기에만 쓰이는 항은 동치로 등록하고, 관측·타입 모두에 쓰이지 않는 항은 코드에서 지운다(D-019 와 같은 원칙) — 동치 3건(`624-nullish2` · `1010-or1` · `1265-ternary1`) 등록 · `1011` 의 `&& msg.session_id` 삭제 | 지우면 typecheck 가 깨지는 항은 코드에 남아야 한다. `bind('')` 는 수명 기계가 무시하고 `routeSessionId('')` 가 돌려주는 세션 id 는 이미 정해진 값이다 | ΔV2 · 구현 r1.1 동치 후보 | ACTIVE | — |
 | D-016 | H3b 권장안: 하위 에이전트 = ACP 하위 세션(`subagent_update` + 도구 내용 `session`), AskUserQuestion = `elicitation/create`, 계획 검토 = `session/request_permission`(도구 종류 `switch_mode`) | ACP v2 원값을 고치지 않는다(0345 D-006). 확정은 H3b 설계에서 | 설계 | ACTIVE | — |
 
 ### 갱신 메모
 
-- 이번 턴에 새로 추가된 결정: D-001~D-016 전부(Baseline). ΔV1: D-017~D-019(구현 r1 PLAN_GAP).
+- 이번 턴에 새로 추가된 결정: D-001~D-016 전부(Baseline). ΔV1: D-017~D-019(구현 r1 PLAN_GAP). ΔV2: D-020·D-021(구현 r1.1 동치 후보 5건 판정).
 - 변경된 결정: 없음. 0345 D-014 가 H3 에 맡긴 묶음·대응·이름을 D-003·D-005·D-008·D-009 로 정했다.
 - 유지되는 앞선 결정: 0345 D-001~D-016 · 0346 D-001~D-014.
 - **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-006·D-007 ↔ AC5 · D-008 ↔ AC1·AC2·AC3·AC6 · D-010 ↔ AC1·AC3 · D-011 ↔ AC3 · D-012 ↔ AC2·AC6 · D-004 ↔ AC7·AC8 · D-005 ↔ AC5·AC6 · D-013 ↔ AC3·AC5 · D-014 ↔ AC4 · D-015 ↔ §19 · D-009 ↔ ADR-017(0348 구현) · D-001·D-003·D-016 ↔ §6 비범위.
@@ -1272,6 +1274,64 @@ index 87c651d6e..bfd0269df 100644
 
 - 구현자 보고의 "미확인" 항목: 설계 턴이 r1 트리에서 `check-test-budgets.mjs`(18 real-git suites ok · all budget sites scaled)와 `check-ui-thread.mjs`(OK)를 돌렸다 — 통과.
 - 보호 시험 실패 확인(ΔV1): ST-01 새 원본은 r1 코드에서 12/12 통과하고 멈춤 변이 4개를 바로 잡는다. AT-01 새 원본은 r1 코드에서 4/4 통과한다(바꾼 것은 가짜 모델의 시점뿐).
+
+### 19-E. ΔV2 — 구현 r1.1 PLAN_GAP 정정
+
+판정: 동치 후보 5건 중 3건은 동치(등록), 1건은 동치이지만 코드에서 지우고, 1건은 **동치가 아니다**(설계 공백 — D-020). r1.1 의 다른 결과는 그대로다 — 게이트 131s/600s · 보호 5/5 · pair 8/8 · 변이 107 중 red 102(`evidence/gate/r1.1.md`).
+
+| 생존 변이 | 판정 | 근거(코드) | 처리 |
+|---|---|---|---|
+| `TM-adapter.ts:624-nullish2` | 동치 | `sessionId` 가 `null` 이어도 수명 기계의 `bound` 가 거짓이라 `''` 와 같은 길(모아 두기 → `bind` 때 보냄)을 탄다. `?? ''` 는 `string` 타입만 맞춘다 | `gate.json equivalents` |
+| `TM-adapter.ts:1010-or1` | 동치 | 속성이 없으면 `msg.parent_tool_use_id == null` 이 `undefined == null` 로 참 — 원식과 같다. `in` 검사는 SDK 메시지 합집합의 타입 좁히기다 | `gate.json equivalents` |
+| `TM-adapter.ts:1265-ternary1` | 동치 | `promptKeys` 는 키가 있을 때만 넣으므로 `get(undefined)` 은 늘 `undefined`. 삼항은 `Map<string, …>.get` 의 인자 타입을 맞춘다 | `gate.json equivalents` |
+| `TM-adapter.ts:1011-and4` | 동치 — 코드에서 지운다 | `bind('')` 는 수명 기계가 무시하고(`if (!id) return`), `routeSessionId('')` 가 세션 id 를 돌려주는 경우 그 값은 이미 `bound` 다. 타입에도 쓰이지 않는다 | D-021 — 목록 E ΔV2 |
+| `TM-adapter.ts:1121-and4` | **동치 아님** | uuid 없는 `input.received` 가 실제 경로로 온다: 출처 있는 wire 합성 사용자 메시지는 uuid 가 있을 때만 그 값을 싣고(`app/src/agent/adapters/claude/map.ts:714-731`), SDK 사용자 메시지의 `uuid` 는 선택 필드다. 영수증 대조는 `input.received` 를 uuid 없이 그대로 넘긴다(`input-receipts.ts:130`). 원식은 이 입력을 ACP 에서 조용히 빠뜨린다 — D-008 위반 | D-020 — 목록 E ΔV2(새 id) + 구현자 UT |
+
+**목록 E ΔV2** — `app/src/agent/adapters/claude/adapter.ts`(r1.1 에 적용할 diff · prettier·typecheck 확인 · 줄 번호 그대로):
+
+```diff
+diff --git a/app/src/agent/adapters/claude/adapter.ts b/app/src/agent/adapters/claude/adapter.ts
+index cb2e8d087..6d48d9fee 100644
+--- a/app/src/agent/adapters/claude/adapter.ts
++++ b/app/src/agent/adapters/claude/adapter.ts
+@@ -1008,7 +1008,7 @@ export class ClaudeAdapter implements SessionAdapter {
+             resources.observePlugins(msg.plugins ?? [])
+             resources.observeCommands(msg.slash_commands ?? [])
+             const mainInit = !('parent_tool_use_id' in msg) || msg.parent_tool_use_id == null
+-            if (mainInit && typeof msg.session_id === 'string' && msg.session_id)
++            if (mainInit && typeof msg.session_id === 'string')
+               lifecycle.bind(routeSessionId(msg.session_id))
+           }
+           const provider = backgroundMapper.map(msg, ctx.sessionId)
+@@ -1118,8 +1118,8 @@ export class ClaudeAdapter implements SessionAdapter {
+           events.push(...drainCompactSummaries())
+           events.push(...drainTurnEnded())
+           const received = events.flatMap((event) =>
+-            event.type === 'input.received' && event.uuid
+-              ? [{ uuid: event.uuid, text: event.text, origin: event.origin }]
++            event.type === 'input.received'
++              ? [{ uuid: event.uuid ?? randomUUID(), text: event.text, origin: event.origin }]
+               : []
+           )
+           for (const signal of acpSignals.map(msg, received)) lifecycle.apply(signal)
+```
+
+**gate.json ΔV2**: `equivalents` 에 `TM-adapter.ts:624-nullish2` · `TM-adapter.ts:1010-or1` · `TM-adapter.ts:1265-ternary1` 을 근거와 함께 넣는다. 핵심 자리·변이·예산은 그대로다.
+
+**구현자 할 일(r1.2)**
+
+1. 목록 E ΔV2 를 적용한다(두 줄).
+2. `claude/adapter.acp-port.test.ts` 에 다음 입력 칸을 더한다 — ΔV2 로 생긴 항과 바뀐 조건을 잡는다.
+
+| 입력 | 기대 | 잡는 변이 |
+|---|---|---|
+| 출처 있는 wire 합성 사용자 메시지(`isSynthetic: true` 또는 `origin`) — **uuid 있음** | 그 `user_message` 의 messageId 가 wire uuid 와 같다 | `1122-nullish1` |
+| 같은 메시지 — **uuid 없음** | `user_message` 하나 · messageId 가 비지 않은 문자열 · 출처 `_meta` 있음 | `1122-nullish2` · `1121-ternary2` |
+| `input.received` 가 아닌 이벤트만 있는 배치(예: 본문 조각) | 하네스 입력 `user_message` 없음 | `1121-ternary1` |
+| 하위 에이전트(`parent_tool_use_id` 있음)의 `system/init` | 세션을 정하지 않는다(갱신이 그 id 로 나가지 않음) | `1011-and2` |
+| main `system/init` 의 `session_id` 가 문자열이 아님(예: 숫자) | 세션을 정하지 않는다 | `1011-and3` |
+
+3. 전체 게이트를 돈다. 남는 green 은 위 동치 3건뿐이어야 한다.
 
 ## READY self-review
 

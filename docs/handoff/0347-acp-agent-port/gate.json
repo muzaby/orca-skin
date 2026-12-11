@@ -240,7 +240,20 @@
       "task": "T2"
     }
   ],
-  "equivalents": [],
+  "equivalents": [
+    {
+      "mutant": "TM-adapter.ts:624-nullish2",
+      "reason": "sessionId 가 null 이어도 수명 기계의 bound 가 거짓이라 '' 와 같은 길(모아 두기 → bind 때 보냄)을 탄다 — `?? ''` 는 string 타입만 맞춘다(0347 D-021)"
+    },
+    {
+      "mutant": "TM-adapter.ts:1010-or1",
+      "reason": "속성이 없으면 `msg.parent_tool_use_id == null` 이 undefined == null 로 참이라 원식과 같다 — `in` 검사는 SDK 메시지 합집합의 타입 좁히기다(0347 D-021)"
+    },
+    {
+      "mutant": "TM-adapter.ts:1265-ternary1",
+      "reason": "promptKeys 는 키가 있을 때만 넣으므로 get(undefined) 은 늘 undefined 다 — 삼항은 Map<string, …>.get 의 인자 타입을 맞춘다(0347 D-021)"
+    }
+  ],
   "tasks": [
     {
       "id": "T1",
