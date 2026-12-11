@@ -707,15 +707,14 @@ index ed7b2b29a..c10e0e680 100644
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | |
-| 게이트 결과 | |
-| 설계 대비 차이 | |
-| Product/UX 파생 검토 | |
-| 발견 | |
-
-- 테스트 파일 규칙:
-- CI:
-- 대상 커밋: `(rN 구현 — 좌표는 INDEX)`
+| 구현 보고 | 버스·`TurnEventSink`·`bus-events.ts`·`infra/bus/` 삭제. 발행기 `features/sessions/session-publisher.ts` 와 계약 `contracts/session-publisher.ts` 추가, `bootstrap.ts` 가 단계를 주입. 출구 이주 전수 · 보호 사본 4개 바이트 동일 확인(gate 4/4). ADR-016 · 현재 상태 문서 8곳 · GLOSSARY · INDEX 갱신. 파일 목록은 `git status` 기준. |
+| 게이트 결과 | T1 r1.1 PASS(33s/300s) · T2 r1.2 PASS(10s/150s) · T3 r1.3 PASS(50s/600s, 전체): 보호 4/4 · pair 7/7 · 변이 35 = red 29 · green(동치) 6 · 찾은 것 없음. 근거 `evidence/gate/r1.3.md`. |
+| 설계 대비 차이 | D-013 옛 줄 해제(`drain(from)`) 반영(ΔV1). `release` 가 줄을 비우고 `from === to` 방어 줄은 지웠다. 실패 모드: 옛 줄 해제 전에 다른 턴 이벤트가 옮겨지면 중계 누수 — AT-01 AC3′ · UT ③′④′④″ 가 잠근다. 만료·재진입 축: 확인 대기 턴이 실패하면 기다림에서 빠지고 줄 선 이벤트를 버린다(D-008) — 시험 ST·AT 로 확인. |
+| Product/UX 파생 검토 | 저장 실패 · 중계 예외는 `session.publisher.stage-failed`(warn)로만 남고 화면에는 나타나지 않는다. 턴 실패 종료는 기존 `error` 이벤트가 맡는다(동작 보존). 새 사용자 대면 문자열 없음. 범위 밖: 격리된 단계 실패의 사용자 표시는 없다. |
+| 발견 | (1) 환경 실패: `src/agent/adapters/opencode/v1/native-cursor.test.ts`·`src/node/infra/db/file-database.test.ts`는 better-sqlite3 bindings 부재(egress 차단 환경), `claude-input.cli.integration.test.ts`는 root 실행으로 Claude CLI가 `--dangerously-skip-permissions` 를 거부 — 모두 DB·CLI 로드 실패이고 변경과 무관(app/AGENTS.md 환경 서명). (2) 주석 정리: turn-coordinator·node/infra/ipc/send.ts 의 옛 버스·forward 문구 갱신. 설계 공백 없음. |
+- 테스트 파일 규칙: 새 시험 파일 없음(발행기 흉내 `chat-turn/publisher.testfixture.ts`·`features/chat/turn-publisher.testfixture.ts` 추가 — 시간 예산 · 호스트 격리 규칙 준수, 시험 소스 경계는 features/chat 이 features/sessions 를 import 하지 않도록 contracts만 사용).
+- CI: 로컬 대응 — `check-ui-thread` OK · `check-doc-inventory --check` OK(인벤토리 재생성) · `check-product-naming` OK · eslint `--max-warnings 0` 변경 파일 0 · typecheck(node·web·test) 0 error. ci.yml 최종은 push 뒤 GitHub Actions.
+- 대상 커밋: `(r1 구현 — 검증자 기입)`
 
 ---
 

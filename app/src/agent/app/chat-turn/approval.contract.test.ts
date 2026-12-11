@@ -11,6 +11,7 @@ import type { ApprovalCoordinator } from '../../features/approvals/coordinator'
 import { PermissionModeController } from '../../features/approvals/permission-mode-controller'
 import type { TurnPersistSink } from '../../features/chat/turn-sinks'
 import { createApprovalRequester } from './approval'
+import { sendChatEvent } from '../../../node/infra/ipc/send'
 
 const sent = vi.hoisted(() => ({ events: [] as unknown[] }))
 vi.mock('../../../node/infra/ipc/send', () => ({
@@ -38,6 +39,12 @@ function setup(dbSessionId: string | null): {
   const permissionModes = new PermissionModeController()
   const request = createApprovalRequester({
     wc: {} as ClientRef,
+    // 발행기 흉내 — 중계 경로는 창 직접 전송(옛 sendChatEvent 스파이)으로 간다.
+    publisher: {
+      publish: (input) => {
+        if (input.route !== 'background') void sendChatEvent({} as ClientRef, input.event)
+      }
+    },
     approvals: {
       isSessionAllowed: () => false,
       register: (id: string, _turn: unknown, signal: AbortSignal) =>

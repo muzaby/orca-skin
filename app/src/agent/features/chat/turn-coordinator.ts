@@ -1,10 +1,10 @@
 import { reportError } from '../../../node/infra/error-report'
 // TurnCoordinator — §A 가로축(turn pipeline)의 1급 구동체. 한 SessionRuntime 의 NormalizedEvent
-// 스트림을 소비(consume)하고, 턴-로컬 상태를 reduce 하며, 두 개의 *병렬 독립 sink* (persist ∥
-// forward)로 팬아웃한다. retry 정책·중단/실패 정착(settle)·terminal 합성도 여기서 소유한다.
+// 스트림을 소비(consume)하고, 턴-로컬 상태를 reduce 하며, 세션 발행기(publish)로 내보낸다.
+// 저장 송신과 발행은 발행기 경로가 정한다. retry 정책·중단/실패 정착(settle)·terminal 합성도 여기서 소유한다.
 // 권한은 canUseTool 재진입 콜백(request.requestApproval)으로 통과시킨다.
 //
-// 레이어: L1 lifecycle. L3(persist·forward·title)를 import 하지 않고 turn-sinks 인터페이스로
+// 레이어: L1 lifecycle. L3(persist·publish·title)를 import 하지 않고 turn-sinks 인터페이스로
 // 주입받아 의존을 하향으로 유지한다(src/AGENTS.md). 컴포지션 루트(ipc/chat/send.ts)가
 // concrete 를 배선한다. 0050 까지 ipc/chat/send.ts:handleChatSend 에 인라인이던 가로축을 동작
 // 보존(behavior-preserving)으로 추출했다 — 0051 §A staging P1, handoff 0052.
@@ -31,8 +31,8 @@ import {
   settleSubagentTask,
   stopLiveSubagent
 } from './settle'
-import type { TurnEventSink, TurnPersistSink } from './turn-sinks'
-import type { MainBus, TurnEmit } from '../../contracts/bus-events'
+import type { TurnPersistSink } from './turn-sinks'
+import type { SessionPublisher, TurnEmit } from '../../contracts/session-publisher'
 import type { PendingMessageQueue } from './pending-message-queue'
 
 const MAX_RETRIES = 2
@@ -116,12 +116,10 @@ class ResponseInputs {
 
 export interface TurnCoordinatorDeps<W> {
   runtime: CoordinatorRuntime
-  // 스트리밍/합성 이벤트의 단일 팬아웃 — usage 집계·history 영속·renderer 중계 구독자가 등록순 소비.
-  bus: MainBus<W>
-  // persist/forward 는 버스를 타지 않는 경로에만 직접 쓴다: steer flush·Ask 답변 합성(persist),
-  // 합성 error·turn.retrying·steer.flushed(forward, 영속 안 함).
+  // 세션 이벤트 출구 — 턴 스트림은 `turn`, 그 밖의 창 이벤트는 `relay` 로 낸다(ADR-016).
+  publisher: SessionPublisher<W>
+  // persist 는 저장 경로에만 직접 쓴다: steer flush·Ask 답변 합성.
   persist: TurnPersistSink<W>
-  forward: TurnEventSink<W>
   // 세션 승격 포트 — 새 세션 첫 턴의 pending→세션 키 전환만 필요(전체 레지스트리 아님).
   // 구조적 타입으로 features/sessions 직접 참조를 끊는다(수직 슬라이스 경계, 0062).
   registry: { promote(turn: TurnContext<W>, sessionId: string): void }
@@ -139,10 +137,10 @@ export interface TurnCoordinatorDeps<W> {
 export class TurnCoordinator<W = unknown> {
   constructor(private readonly deps: TurnCoordinatorDeps<W>) {}
 
-  // 스트리밍/합성 이벤트를 turn.event 버스로 방출한다. critical 구독자(usage·history) throw 는
-  // 그대로 전파돼 턴 실패(catch → settle → error)로 이어진다 — persist 실패=턴 실패 현행 보존.
+  // 스트리밍/합성 이벤트를 `turn` 경로로 발행한다. 저장 송신 예외는 그대로 전파돼 턴 실패
+  // (catch → settle → error)로 이어진다 — persist 실패=턴 실패 현행 보존.
   private emit(turn: TurnContext<W>, ev: NormalizedEvent): void {
-    this.deps.bus.emit('turn.event', { turn, ev })
+    this.deps.publisher.publish({ route: 'turn', turn, event: ev })
   }
 
   // settle(중단/실패 정착) 경로용 fault-isolated emit — 이미 에러 처리/종료 정리 중이라
@@ -218,7 +216,7 @@ export class TurnCoordinator<W = unknown> {
     beforeCommit: () => void
   ): Promise<void> {
     const sessionId = turn.dbSessionId
-    const { pendingMessages, persist, forward } = this.deps
+    const { pendingMessages, persist } = this.deps
     if (!sessionId || !pendingMessages) return
     for (const batch of pendingMessages.drainConfirmed(sessionId)) {
       beforeCommit()
@@ -235,16 +233,20 @@ export class TurnCoordinator<W = unknown> {
       })
       if (messageId == null) continue
       inputs.committed(messageKey, batch.uuid, nativeMessageId)
-      forward.relay(turn, {
-        type: 'message.committed',
-        messageKey,
-        sessionId,
-        ids: batch.ids,
-        text: batch.text,
-        ...(batch.requirements ? { requirements: batch.requirements } : {}),
-        ...(batch.attachmentViews ? { attachmentViews: batch.attachmentViews } : {}),
-        messageId,
-        createdAt: batch.createdAt
+      this.deps.publisher.publish({
+        route: 'relay',
+        turn,
+        event: {
+          type: 'message.committed',
+          messageKey,
+          sessionId,
+          ids: batch.ids,
+          text: batch.text,
+          ...(batch.requirements ? { requirements: batch.requirements } : {}),
+          ...(batch.attachmentViews ? { attachmentViews: batch.attachmentViews } : {}),
+          messageId,
+          createdAt: batch.createdAt
+        }
       })
     }
   }
@@ -254,7 +256,7 @@ export class TurnCoordinator<W = unknown> {
     request: TurnRequest,
     opts: { sharedPathProjectId: string | null; kind?: TurnKind }
   ): Promise<void> {
-    const { runtime, persist, forward, registry, classifyError, activeTurns } = this.deps
+    const { runtime, persist, registry, classifyError, activeTurns } = this.deps
     const { sharedPathProjectId } = opts
     // 턴 종류별 정책은 turn-policy 단일 지점이 소유한다 — 동시 턴 계상·입력 push.
     const kind: TurnKind = opts.kind ?? 'user'
@@ -376,10 +378,14 @@ export class TurnCoordinator<W = unknown> {
         // DB 마감 실패가 화면의 턴 종료까지 막지는 않는다. 미완성 기록은 부팅 시 복구한다.
         log.warn('chat.turn.finalize-failed', { message: String(err) })
       }
-      forward.forward(turn.owner, {
-        type: 'turn.aborted',
-        ...(turn.dbSessionId ? { sessionId: turn.dbSessionId } : {}),
-        reason: 'interrupted'
+      this.deps.publisher.publish({
+        route: 'relay',
+        turn,
+        event: {
+          type: 'turn.aborted',
+          ...(turn.dbSessionId ? { sessionId: turn.dbSessionId } : {}),
+          reason: 'interrupted'
+        }
       })
       turn.abortAcknowledged = true
       terminalForwarded = true
@@ -484,15 +490,19 @@ export class TurnCoordinator<W = unknown> {
                 })
                 if (messageId != null) {
                   inputs.receivedInput(messageKey, ev.uuid, ev.nativeMessageId)
-                  forward.relay(turn, {
-                    type: 'message.committed',
-                    messageKey,
-                    sessionId: ev.sessionId,
-                    ids: [],
-                    text: ev.text,
-                    messageId,
-                    createdAt,
-                    origin: ev.origin
+                  this.deps.publisher.publish({
+                    route: 'relay',
+                    turn,
+                    event: {
+                      type: 'message.committed',
+                      messageKey,
+                      sessionId: ev.sessionId,
+                      ids: [],
+                      text: ev.text,
+                      messageId,
+                      createdAt,
+                      origin: ev.origin
+                    }
                   })
                 }
                 continue
@@ -568,10 +578,10 @@ export class TurnCoordinator<W = unknown> {
                     : {})
                 }
               }
-              // 단일 팬아웃 — 버스가 등록순(usage→history→title→relay)으로 동기 소비한다. usage 가
+              // 단일 출구 — 발행기가 단계 순서(저장 송신→제목→세션 중계)를 지킨다. usage 가
               // history 의 reset 전에 messageId 를 읽고, title 이 relay 전에 트리거되는 순서 불변식은
               // bootstrap 의 등록 순서가 소유한다. promote 는 emit 반환 후(=relay 후) 실행 — 동기
-              // emit 이라 "forward 후 새-채팅 pending 턴 승격" 순서가 자동 보존된다.
+              // publish 이라 "발행 후 새-채팅 pending 턴 승격" 순서가 자동 보존된다.
               // 핸드오프 자동 메시지 에코는 send 수리 직후(턴 시작 전)에 처리한다(0064 r4) —
               // SDK init 지연 시 압축 요약이 에코보다 먼저 렌더되는 역순을 구조적으로 차단.
               if (ev.type === 'error') await publishFailure(ev, failureAt)
@@ -691,7 +701,7 @@ export class TurnCoordinator<W = unknown> {
             if (streamThrew && request.promptUuid && inputs.owner([request.promptUuid])) {
               await publishFailure({ ...event, responseInputIds: [request.promptUuid] }, failureAt)
             } else {
-              forward.forward(turn.owner, event)
+              this.deps.publisher.publish({ route: 'relay', turn, event: event })
             }
             terminalForwarded = true
             closeAfterFailure()
@@ -714,12 +724,16 @@ export class TurnCoordinator<W = unknown> {
               category: error.category,
               message: error.message
             })
-            forward.forward(turn.owner, {
-              type: 'turn.retrying',
-              ...(turn.dbSessionId ? { sessionId: turn.dbSessionId } : {}),
-              attempt: attempt + 1,
-              maxRetries: MAX_RETRIES,
-              error
+            this.deps.publisher.publish({
+              route: 'relay',
+              turn,
+              event: {
+                type: 'turn.retrying',
+                ...(turn.dbSessionId ? { sessionId: turn.dbSessionId } : {}),
+                attempt: attempt + 1,
+                maxRetries: MAX_RETRIES,
+                error
+              }
             })
             try {
               await abortableDelay(RETRY_BACKOFF_MS[attempt] ?? 2_000, turn.controller.signal)

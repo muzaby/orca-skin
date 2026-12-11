@@ -10,8 +10,7 @@ import {
 } from './turn-coordinator'
 import { turnPolicyFor } from './turn-policy'
 import { BackgroundTaskTracker } from './background-tasks'
-import { TypedBus } from '../../infra/bus'
-import type { OoBusEvents } from '../../contracts/bus-events'
+import { publisherOver } from './turn-publisher.testfixture'
 import { PendingMessageQueue } from './pending-message-queue'
 import { setRootLogger } from '../../../node/infra/log/registry'
 import { receivedMessageId, userMessageId } from '../../../shared/message-id'
@@ -284,6 +283,7 @@ function fakeRuntime(
 // 구독을 통해 호출된다 — 팬아웃 순서 불변식까지 함께 검증된다(order 로그). persist/forward 는
 // 버스를 안 타는 경로(steer·Ask·합성 error)를 위해 deps 에도 남는다(production 과 동일 인스턴스).
 type CoordDeps = TurnCoordinatorDeps<W> & {
+  forward: { forward: ReturnType<typeof vi.fn>; relay: ReturnType<typeof vi.fn> }
   titles: { maybeStart: ReturnType<typeof vi.fn> }
   usage: ReturnType<typeof vi.fn>
   order: string[]
@@ -291,7 +291,9 @@ type CoordDeps = TurnCoordinatorDeps<W> & {
 
 function makeDeps(
   runtime: CoordinatorRuntime,
-  overrides: Partial<TurnCoordinatorDeps<W>> = {}
+  overrides: Partial<Omit<TurnCoordinatorDeps<W>, 'publisher'>> & {
+    forward?: { forward: ReturnType<typeof vi.fn>; relay: ReturnType<typeof vi.fn> }
+  } = {}
 ): CoordDeps {
   const order: string[] = []
   const usage = vi.fn(() => order.push('usage'))
@@ -300,13 +302,14 @@ function makeDeps(
       order.push('title')
     })
   }
-  const base: TurnCoordinatorDeps<W> = {
+  const base = {
     runtime,
-    bus: new TypedBus<OoBusEvents<W>>(),
     persist: { persist: vi.fn(() => order.push('history')), flushAskAnswers: vi.fn() },
     forward: {
       forward: vi.fn(() => order.push('relay')),
-      relay: vi.fn((turn, ev) => base.forward.forward(turn.owner, ev))
+      relay: vi.fn((turn: TurnContext<W>, ev: NormalizedEvent) =>
+        base.forward.forward(turn.owner, ev)
+      )
     },
     registry: { promote: vi.fn() },
     classifyError: vi.fn(
@@ -317,19 +320,16 @@ function makeDeps(
     persistResponseBoundaries: (kind) => kind === 'work',
     ...overrides
   }
-  base.bus.on(
-    'turn.event',
-    ({ ev }) => {
+  const publisher = publisherOver<W>(base.forward, [
+    (_turn, ev) => {
       if (ev.type === 'telemetry') usage()
     },
-    { critical: true }
-  )
-  base.bus.on('turn.event', ({ turn, ev }) => base.persist.persist(turn, ev), { critical: true })
-  base.bus.on('turn.event', ({ turn, ev }) => {
-    if (ev.type === 'session.updated' || ev.type === 'telemetry') titles.maybeStart(turn)
-  })
-  base.bus.on('turn.event', ({ turn, ev }) => base.forward.forward(turn.owner, ev))
-  return { ...base, titles, usage, order }
+    (turn, ev) => base.persist.persist(turn, ev),
+    (turn, ev) => {
+      if (ev.type === 'session.updated' || ev.type === 'telemetry') titles.maybeStart(turn)
+    }
+  ])
+  return { ...base, publisher, titles, usage, order } as unknown as CoordDeps
 }
 
 const sessionUpdated = { type: 'session.updated', sessionId: 's1' } as unknown as NormalizedEvent

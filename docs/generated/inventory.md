@@ -44,7 +44,7 @@
 
 ### main contracts 모듈 (6)
 
-`auth` · `bus-events` · `client` · `ports` · `session-state` · `turn`
+`auth` · `client` · `ports` · `session-publisher` · `session-state` · `turn`
 
 ### IPC 핸들러 (24)
 

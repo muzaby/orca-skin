@@ -1,20 +1,14 @@
 /**
- * VP-03 · k27 · EP-1 ⑬ — Verifies `handleChatSend` wires `TurnCoordinator.forward.relay`
- * to `persistence.relay` and `TurnCoordinator.forward.forward` to `sendChatEvent`.
+ * VP-03 · k27 · EP-1 ⑬ — Verifies `handleChatSend` hands the injected session publisher to
+ * `TurnCoordinator` (0346: 턴 중계·직접 전송의 출구는 발행기 하나다).
  */
 import { describe, expect, it, vi } from 'vitest'
-import type { NormalizedEvent } from '../../../shared/ipc'
-import type { ClientRef } from '../../../node/contracts/client'
-import type { TurnContext } from '../../../node/contracts/turn'
 import { fakeClient } from '../../../node/infra/ipc/client.testfixture'
 import { withFakeData } from '../context.testfixture'
 
 const captured = vi.hoisted(() => ({
   coordinatorDeps: null as {
-    forward: {
-      forward: (owner: ClientRef, ev: NormalizedEvent) => void
-      relay: (turn: TurnContext<ClientRef>, ev: NormalizedEvent) => void
-    }
+    publisher: { publish: (input: unknown) => void }
   } | null,
   sendChatEvent: vi.fn()
 }))
@@ -113,6 +107,7 @@ describe('VP-03 k27 send.sinks', () => {
     captured.sendChatEvent.mockReset()
 
     const persistenceRelay = vi.fn()
+    const publisher = { publish: vi.fn() }
     const sender = fakeClient()
     const controller = new AbortController()
     const deps = {
@@ -161,7 +156,7 @@ describe('VP-03 k27 send.sinks', () => {
         releaseChain: vi.fn(),
         releaseRuntime: vi.fn()
       },
-      bus: {},
+      publisher,
       approvals: {},
       persistence: { relay: persistenceRelay },
       permissionModes: { setMode: vi.fn() },
@@ -194,43 +189,7 @@ describe('VP-03 k27 send.sinks', () => {
     )
 
     expect(captured.coordinatorDeps).not.toBeNull()
-    const { forward, relay } = captured.coordinatorDeps!.forward
-
-    const turn = {
-      dbSessionId: 'sess-1',
-      owner: sender,
-      backend: 'claude',
-      currentAssistantMessageId: null,
-      currentAssistantText: ''
-    } as unknown as TurnContext<ClientRef>
-    const commitEv: NormalizedEvent = {
-      type: 'message.committed',
-      sessionId: 'sess-1',
-      ids: ['c1'],
-      text: 'hello',
-      messageKey: 'u:c1',
-      messageId: 1,
-      createdAt: 1
-    }
-    const retryEv: NormalizedEvent = {
-      type: 'turn.retrying',
-      sessionId: 'sess-1',
-      attempt: 1,
-      maxRetries: 3,
-      error: { category: 'stream_error', message: 'retry', retryable: true }
-    }
-
-    captured.sendChatEvent.mockClear()
-    relay(turn, commitEv)
-    expect(persistenceRelay).toHaveBeenCalledTimes(1)
-    expect(persistenceRelay.mock.calls[0][0]).toBe(turn)
-    expect(persistenceRelay.mock.calls[0][1]).toBe(commitEv)
-    expect(captured.sendChatEvent).toHaveBeenCalledTimes(0)
-
-    forward(sender, retryEv)
-    expect(captured.sendChatEvent).toHaveBeenCalledTimes(1)
-    expect(captured.sendChatEvent.mock.calls[0][0]).toBe(sender)
-    expect(captured.sendChatEvent.mock.calls[0][1]).toBe(retryEv)
-    expect(persistenceRelay).toHaveBeenCalledTimes(1)
+    expect(captured.coordinatorDeps!.publisher).toBe(publisher)
+    expect(persistenceRelay).not.toHaveBeenCalled()
   })
 })
