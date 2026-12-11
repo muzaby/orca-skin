@@ -1413,6 +1413,20 @@ index cb2e8d087..6d48d9fee 100644
 | CI | 미실행(push 뒤 GitHub Actions). |
 | 대상 커밋 | `(r1.2 구현 — 검증자 기입)` |
 
+
+## [구현자 기입] 구현 보고 (r1.3)
+
+**판정: PASS — IMPL_DONE 유지. 다음 주체 검증자.** CI(`ci.yml` lint 단계)가 r1.2 push 를 실패시켰다 — 원인은 r1 에서 들어온 두 시험 파일의 `@typescript-eslint/explicit-function-return-type` 오류 2건(`claude/acp-signals.test.ts` 5:49 · `features/sessions/acp-shadow.test.ts` 4:1)이다. r1.2 에서 변경한 두 파일만 lint 해서 놓쳤다.
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | 두 시험 파일에 반환 타입을 적었다(`result`: `Record<string, unknown>`, `logSpy`: `{ log; info: Mock }`). `eslint --fix` 로 두 파일의 prettier 경고를 정리했다. 제품 코드·보호 시험은 건드리지 않았다. |
+| 게이트 결과 | [r1.3.md](0347-acp-agent-port/evidence/gate/r1.3.md) — **PASS** · 135s/600s · pair 8/8 · 변이 106 중 red 103 · green 3(등록 동치). |
+| 설계 대비 차이 | 없음. |
+| Product/UX 파생 검토 | 사용자 대면 변화 없음. |
+| 발견 | 전체 `eslint --no-fix ./src ./scripts` 0 오류(경고 97 — CI 는 경고로 실패하지 않는다). `check-test-budgets.mjs` · `check-ui-thread.mjs` 통과. |
+
+
 ---
 
 ## [검증자 기입] 파생 이슈
