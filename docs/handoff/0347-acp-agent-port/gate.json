@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "b38a3b7f635b4d8b6561563886d24a5264062108",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0347-acp-agent-port/tests/acp-lifecycle.stages.test.ts",
+      "target": "app/src/agent/adapters/common/acp-lifecycle.stages.test.ts"
+    },
+    {
+      "source": "docs/handoff/0347-acp-agent-port/tests/claude-acp-signals.recorded.test.ts",
+      "target": "app/src/agent/adapters/claude/acp-signals.recorded.test.ts"
+    },
+    {
+      "source": "docs/handoff/0347-acp-agent-port/tests/session-runtime.acp-port.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-port.test.ts"
+    },
+    {
+      "source": "docs/handoff/0347-acp-agent-port/tests/claude-acp-port.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-acp-port.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0347-acp-agent-port/tests/acp-agent-port-adr.test.ts",
+      "target": "app/scripts/policy/acp-agent-port-adr.test.ts"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/common/acp-lifecycle.test.ts",
+        "src/agent/adapters/common/acp-port.test.ts",
+        "src/agent/adapters/claude/acp-signals.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-04",
+      "level": "ST",
+      "tests": [
+        "src/agent/adapters/common/acp-lifecycle.stages.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "tests": [
+        "src/agent/adapters/claude/acp-signals.recorded.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-09",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/claude/adapter.acp-port.test.ts",
+        "src/agent/features/sessions/acp-shadow.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-06",
+      "level": "IT",
+      "tests": [
+        "src/agent/features/sessions/session-runtime.acp-port.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-10",
+      "level": "IT",
+      "tests": [
+        "src/agent/adapters/claude/adapter.canusetool.test.ts",
+        "src/agent/adapters/claude/adapter.eventbatches.test.ts",
+        "src/agent/adapters/claude/adapter.steer-replay.test.ts",
+        "src/agent/adapters/claude/adapter.live-control.test.ts",
+        "src/agent/adapters/claude/adapter.sdk-hooks.test.ts",
+        "src/agent/adapters/claude/input-receipts.test.ts",
+        "src/agent/features/sessions/session-runtime.test.ts",
+        "src/agent/features/sessions/session-runtime.prepare.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "tests": [
+        "scripts/e2e/claude-acp-port.cli.integration.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "tests": [
+        "scripts/policy/acp-agent-port-adr.test.ts"
+      ],
+      "task": "T3"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/common/acp-lifecycle.ts",
+      "lines": "1-143",
+      "cite": "SD-01 · D-006·D-007 — 삽입은 messageId 마다 user_message 한 번 뒤 prompt 응답, foreground 는 idle → running → requires_action → running → idle 이고 같은 상태는 다시 내지 않으며, cancel 뒤의 끝은 cancelled, error 끝만 오류 객체, 세션 id 전 갱신은 모았다 보내고, 닫기는 idle(cancelled)·-32800",
+      "oracle": [
+        "src/agent/adapters/common/acp-lifecycle.stages.test.ts",
+        "src/agent/adapters/common/acp-lifecycle.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/adapters/claude/acp-signals.ts",
+      "lines": "1-90",
+      "cite": "AR-01 · D-008 — 넘긴 uuid 는 main 프레임(init·status·stream_event·assistant·result·replay)의 목록에 처음 보일 때 삽입, hook·stream_event·assistant·상태 있는 status 가 running, result 가 끝(aborted* → cancelled · error_max_turns → max_turn_requests · 실패 → error -32603 · max_tokens · refusal · 그 밖 end_turn), 하위 에이전트 프레임은 무시",
+      "oracle": [
+        "src/agent/adapters/claude/acp-signals.recorded.test.ts",
+        "src/agent/adapters/claude/acp-signals.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/adapters/common/acp-port.ts",
+      "lines": "1-81",
+      "cite": "D-005·D-010·D-011 — 확장 키 com.orcinus-orca/origin · 요청 취소 -32800 · 잘못된 인자 -32602 · 내부 오류 -32603, prompt 는 text 블록만 받고 그 밖은 -32602",
+      "oracle": [
+        "src/agent/adapters/common/acp-lifecycle.stages.test.ts",
+        "src/agent/adapters/common/acp-port.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "239-251",
+      "cite": "SD-01 · D-012 — main 승인이 사용자 응답을 기다리는 동안만 대기 신호(requires_action), 하위 에이전트 승인은 main 상태를 바꾸지 않는다",
+      "oracle": [
+        "src/agent/adapters/claude/adapter.acp-port.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "620-1300",
+      "cite": "AR-01 · D-003·D-004·D-008 — 채널이 수명 기계에 넘긴 입력을 알리고(deliver), main init 의 세션 id 로 정하고, 프레임 신호를 배치 전에 넣고, 스트림 실패는 error 끝, 닫기·cancel 을 알리며, 포트 prompt 는 삽입 뒤 응답·같은 키 같은 id·text 밖 -32602",
+      "oracle": [
+        "src/agent/adapters/claude/adapter.acp-port.test.ts"
+      ],
+      "task": "T2"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/agent/adapters/common/acp-lifecycle.ts",
+      "old": "          if (blocked.delete(signal.key) && blocked.size === 0) enter('running')",
+      "new": "          if (blocked.delete(signal.key) && blocked.size === 0) enter('requires_action')",
+      "oracle": [
+        "src/agent/adapters/common/acp-lifecycle.stages.test.ts",
+        "src/agent/adapters/common/acp-lifecycle.test.ts"
+      ],
+      "reason": "SD-01 · D-006·D-012 — 마지막 승인 해소는 running 으로 돌아간다(requires_action 과 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M2",
+      "file": "src/agent/adapters/common/acp-lifecycle.ts",
+      "old": "    const update: AcpSessionUpdate = cancelling",
+      "new": "    const update: AcpSessionUpdate = !cancelling",
+      "oracle": [
+        "src/agent/adapters/common/acp-lifecycle.stages.test.ts",
+        "src/agent/adapters/common/acp-lifecycle.test.ts"
+      ],
+      "reason": "SD-01 · D-007 — cancel 요청이 있을 때만 cancelled(조건 뒤집기)",
+      "task": "T1"
+    },
+    {
+      "id": "M3",
+      "file": "src/agent/adapters/common/acp-lifecycle.ts",
+      "old": "      cancelling = state !== 'idle'",
+      "new": "      cancelling = true",
+      "oracle": [
+        "src/agent/adapters/common/acp-lifecycle.stages.test.ts",
+        "src/agent/adapters/common/acp-lifecycle.test.ts"
+      ],
+      "reason": "SD-01 · D-007 — idle 에서 온 cancel 은 흔적이 없다(다음 구간까지 남기기)",
+      "task": "T1"
+    },
+    {
+      "id": "M4",
+      "file": "src/agent/adapters/claude/acp-signals.ts",
+      "old": "  if (frame.stop_reason === 'max_tokens') return { stopReason: 'max_tokens' }\n  if (frame.stop_reason === 'refusal') return { stopReason: 'refusal' }",
+      "new": "  if (frame.stop_reason === 'max_tokens') return { stopReason: 'refusal' }\n  if (frame.stop_reason === 'refusal') return { stopReason: 'max_tokens' }",
+      "oracle": [
+        "src/agent/adapters/claude/acp-signals.recorded.test.ts",
+        "src/agent/adapters/claude/acp-signals.test.ts"
+      ],
+      "reason": "AR-01 · D-008 — 모델 stop_reason 의 끝 이유 칸(형제 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M5",
+      "file": "src/agent/adapters/common/acp-port.ts",
+      "old": "export const ACP_REQUEST_CANCELLED = -32800",
+      "new": "export const ACP_REQUEST_CANCELLED = -32602",
+      "oracle": [
+        "src/agent/adapters/common/acp-lifecycle.stages.test.ts",
+        "src/agent/adapters/common/acp-port.test.ts"
+      ],
+      "reason": "D-013 — 닫힘의 삽입 거부는 요청 취소 -32800(잘못된 인자 코드와 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M6",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "old": "          for (const signal of acpSignals.map(msg, received)) lifecycle.apply(signal)\n          yield { sequence: sequence++, events, providerEvents: provider.events }",
+      "new": "          yield { sequence: sequence++, events, providerEvents: provider.events }\n          for (const signal of acpSignals.map(msg, received)) lifecycle.apply(signal)",
+      "oracle": [
+        "src/agent/adapters/claude/adapter.acp-port.test.ts"
+      ],
+      "reason": "AR-01 · R-01 — 프레임의 신호는 그 프레임의 배치를 내기 전에 넣는다(삽입이 첫 본문보다 먼저)",
+      "task": "T2"
+    },
+    {
+      "id": "M7",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "old": "                      waiting ? { kind: 'blocked', key } : { kind: 'unblocked', key }",
+      "new": "                      waiting ? { kind: 'unblocked', key } : { kind: 'blocked', key }",
+      "oracle": [
+        "src/agent/adapters/claude/adapter.acp-port.test.ts"
+      ],
+      "reason": "R-02 · D-012 — 승인 대기 시작이 blocked, 끝이 unblocked(맞바꿈)",
+      "task": "T2"
+    }
+  ],
+  "equivalents": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "포트 계약 · 수명 기계 · Claude 신호 대응(순수)",
+      "budgetSeconds": 350
+    },
+    {
+      "id": "T2",
+      "title": "Claude 채널 배선 · 포트 prompt/cancel · 런타임 그림자 기록기 · 회귀",
+      "budgetSeconds": 210
+    },
+    {
+      "id": "T3",
+      "title": "ADR-017 · 현재 상태 문서·용어집 · 시험 등록",
+      "budgetSeconds": 40
+    }
+  ]
+}
