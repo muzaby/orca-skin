@@ -1063,6 +1063,18 @@ export type RetiredEventSuccessors = SuccessorTable<
 
 ---
 
+## [구현자 기입] 구현 보고 (r1.1)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | ΔV1 ②대로 두 줄만 고침 — `session-events.ts:73` `Checked` 결과 `T` → `[_Missing, _Extra, _Unenclosed, _Clash] extends [never, never, never, never] ? T : never` · `ipc.ts:882` `SuccessorTable` 결과 → `[_Missing, _Extra] extends [never, never] ? T : never`. 보호 사본 3개는 다시 복사하지 않음(게이트 `보호 시험 3/3 동일`). |
+| 게이트 결과 | [`evidence/gate/r1.1.md`](evidence/gate/r1.1.md) **PASS** — 51s/600s · 보호 3/3 · pair 4/4(VP-01 7/7 · VP-02 3/3 · VP-03 2/2 · VP-04 통과) · 변이 16/16 red · `--task T2` 단독 PASS 19s/180s(M1~M7·M16 red). T1 단독 재실행은 안 함 — 이 변경은 목록 A(`acp/v2.ts`)를 건드리지 않고 전체 게이트에서 M8~M15 red 확인. |
+| 설계 대비 차이 | 해당 없음 — ΔV1 ②의 두 줄 원문 그대로. 줄 수 불변(A2 `16-92`·A3 `833-887`). |
+| Product/UX 파생 검토 | 해당 없음 — 타입 전용, 사용자 대면 문자열·상태 변화 0. |
+| 발견 | ① `npm run lint`(`--fix`)가 HEAD 밖 파일 32개를 재포맷 → `git checkout`으로 되돌림, 커밋 제외(이 턴 실행분). lint 결과 오류 0 · 경고 20(편집 두 파일은 `eslint --max-warnings 0` · `prettier --check` 통과). ② 작업 트리에 `app/node_modules`가 없어 첫 게이트가 전 pair 실패(환경) → `ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --ignore-scripts`로 설치, DB 스위트 아님이라 `better-sqlite3` 빌드 생략. ③ typecheck 3분할 exit 0. |
+
+---
+
 ## [검증자 기입] 파생 이슈
 
 | # | 이슈 | 출처 | 처리 | 상태 |

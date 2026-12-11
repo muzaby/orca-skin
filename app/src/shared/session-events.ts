@@ -70,7 +70,7 @@ type Checked<
   _Extra extends never,
   _Unenclosed extends never,
   _Clash extends never
-> = T
+> = [_Missing, _Extra, _Unenclosed, _Clash] extends [never, never, never, never] ? T : never
 
 /**
  * 이벤트마다 필드로 실을 수 있는 ACP 값이다. `never` 는 ACP 값을 싣지 않는 Orcinus orca 고유 이벤트다.

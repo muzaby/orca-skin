@@ -879,7 +879,7 @@ type SuccessorTable<
   T extends { [K in keyof T]: SessionEventType[] },
   _Missing extends never,
   _Extra extends never
-> = T
+> = [_Missing, _Extra] extends [never, never] ? T : never
 export type RetiredEventSuccessors = SuccessorTable<
   RetirementTable,
   Empty<Exclude<RetiredEventType, keyof RetirementTable>>,
