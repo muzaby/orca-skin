@@ -167,26 +167,32 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
     return line
   }
 
-  // 기다리는 턴이 없으면 줄을 받은 순서대로 내보내고, 빈 세션 줄은 지운다.
-  const release = (turn: TurnContext<ClientRef>): void => {
-    const line = lineOf(turn)
+  // 기다리는 턴이 없으면 줄을 받은 순서대로 내보낸다.
+  const drain = (line: RelayLine): void => {
     while (line.waiting.size === 0 && line.queue.length > 0) {
       const item = line.queue.shift()!
       deps.send(item.turn.owner, item.ev)
     }
+  }
+
+  // 그 턴의 줄을 내보내고, 빈 세션 줄은 지운다.
+  const release = (turn: TurnContext<ClientRef>): void => {
+    const line = lineOf(turn)
+    drain(line)
     if (line.waiting.size === 0 && line.queue.length === 0 && turn.dbSessionId) {
       sessionLines.delete(turn.dbSessionId)
     }
   }
 
   // 세션 id 가 정해지거나 바뀌면 그 턴의 기다림과 줄 선 이벤트를 새 줄 끝으로 옮긴다.
+  // 호출자가 id 가 바뀐 때만 부르므로 옛 줄과 새 줄은 다르다. 옛 줄에 남은 다른 턴의 이벤트도 푼다.
   const rebind = (turn: TurnContext<ClientRef>, from: RelayLine): void => {
     const to = lineOf(turn)
-    if (from === to) return
     const state = states.get(turn)
     if (state && from.waiting.delete(state)) to.waiting.add(state)
     to.queue.push(...from.queue.filter((item) => item.turn === turn))
     from.queue = from.queue.filter((item) => item.turn !== turn)
+    drain(from)
     release(turn)
   }
 
