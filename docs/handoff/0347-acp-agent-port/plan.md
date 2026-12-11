@@ -1311,6 +1311,32 @@ index 87c651d6e..bfd0269df 100644
 - CI: 미실행.
 - 대상 커밋: `(r1 구현 — 검증자 기입)`
 
+## [구현자 기입] 구현 보고 (r1.1)
+
+**판정: PLAN_GAP — 동치 5건의 gate.json 등록을 설계자에게 요청. IMPL_DONE 으로 넘기지 않는다.** 다음 주체 설계자(INDEX `plan/DRAFT`).
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | 목록 B ΔV1 적용(`acp-lifecycle.ts` bind·close 가드 2곳 제거). D-017 settle 판정을 `acp-lifecycle.test.ts`·`adapter.acp-port.test.ts` 응답 await 에 적용. 채널 배선 UT 추가(`adapter.acp-port.test.ts` 4 → 18: 승인 대기 키·하위 에이전트·init 바인딩·prelude·idempotencyKey·pushTurn·hook 자동 입력·닫힌 뒤·넘긴 뒤 응답 id·`makeCanUseTool` 직접). 보호 시험 5파일은 `cmp` 로 원본과 같음 확인. |
+| 게이트 결과 | [r1.1.md](0347-acp-agent-port/evidence/gate/r1.1.md) — 전체 FAIL · 131s/600s · 보호 5/5 · pair 8/8 · 변이 107(red 102 · green 5 = 아래 동치 후보). T1 PASS 69s/350s(r1 의 485s 초과는 응답을 영영 두는 변이 때문이었고 settle 로 사라졌다) · T3 PASS 1s/40s. |
+| 설계 대비 차이 | 없음 — 목록 B ΔV1 원문 그대로. 대체물 없음. |
+| Product/UX 파생 검토 | 사용자 대면 문자열·화면 변화 없음(D-004). 닫힌 뒤 넘기지 못한 prompt 는 -32603 으로 거부(시험 고정). 승인 대기는 main 만 `requires_action`(시험 고정). |
+| 발견 | (1) **동치 후보 5건 — 설계자 등록 요청** — 근거는 아래. (2) `npm run lint`(`--fix`)가 무관한 파일 45개를 바꿔 `git checkout` 으로 되돌렸다(트리에는 이 턴 변경 3파일만 남음). |
+
+동치 후보(gate 의 `equivalents` 등록 요청, 근거 = 코드 읽기 + 해당 변이가 18/18 green 인 확인 실행):
+
+| 변이 | 동치 근거 |
+|---|---|
+| `TM-adapter.ts:624-nullish2` | `createAcpLifecycle(client?, sessionId = '')`(`acp-lifecycle.ts:46`)의 기본 매개변수가 `undefined` 를 `''` 로 받는다 — 같은 값. |
+| `TM-adapter.ts:1010-or1` | `!('parent_tool_use_id' in msg) \|\| x == null` 과 `x == null` 은 키가 없을 때(`undefined == null`) 같다. |
+| `TM-adapter.ts:1011-and4` | `bind('')` 는 `if (!id) return` 으로 무시. `routeSessionId` 가 `sessionId` 를 주는 경우(`nativeSessionId === ''`, `sessionId` 참)엔 `bound` 가 이미 그 값이라 바뀌지 않는다. |
+| `TM-adapter.ts:1121-and4` | `receipts.drain` 은 `randomUUID()` 를 가진 항목만 `input.received` 로 낸다 — `uuid` 없는 `input.received` 는 생기지 않는다. |
+| `TM-adapter.ts:1265-ternary1` | `promptKeys` 는 `key !== undefined` 일 때만 쓰므로 `promptKeys.get(undefined)` 은 항상 `undefined`. |
+
+- 테스트 파일 규칙: 변경한 시험 파일 3개는 `setImmediate`·`AbortController` 만 쓴다(시간 예산 상수 없음). `check-test-budgets.mjs` 18 suites ok · `check-ui-thread.mjs` OK · `typecheck` 0 · 변경 파일 lint 0.
+- CI: 미실행(push 뒤 GitHub Actions).
+- 대상 커밋: `(r1.1 구현 — 검증자 기입)`
+
 ---
 
 ## [검증자 기입] 파생 이슈
