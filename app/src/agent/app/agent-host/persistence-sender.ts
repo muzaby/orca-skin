@@ -63,14 +63,20 @@ interface TurnState {
   key: string
   turn: TurnContext<ClientRef>
   live: Record<string, unknown>
-  // 확인을 기다리는 산출물 이벤트가 있으면 그 뒤 중계가 여기 줄을 선다.
+  // 확인을 기다리는 산출물 이벤트 수 — 0 보다 크면 같은 세션의 뒤 중계가 줄을 선다.
   pending: number
-  queue: NormalizedEvent[]
   failed: boolean
   messageKey?: string
   currentUserKey?: string
   callKeys: Map<string, string>
   boundaryKeys: Map<string, string>
+}
+
+// 세션 하나의 중계 줄(0346 D-008) — 같은 세션의 어느 턴이든 확인을 기다리면 뒤 중계가 받은 순서대로 선다.
+interface RelayLine {
+  // 확인을 기다리는 이벤트가 있는 이 세션의 턴.
+  waiting: Set<TurnState>
+  queue: Array<{ turn: TurnContext<ClientRef>; ev: NormalizedEvent }>
 }
 
 function pick(turn: object, keys: readonly string[]): Record<string, unknown> {
@@ -124,7 +130,6 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
       turn,
       live: pick(turn, TURN_LIVE_FIELDS),
       pending: 0,
-      queue: [],
       failed: false,
       callKeys: new Map(),
       boundaryKeys: new Map()
@@ -148,29 +153,64 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
     return { turnKey: state.key, fields: live }
   }
 
+  const sessionLines = new Map<string, RelayLine>()
+  const turnLines = new WeakMap<TurnContext<ClientRef>, RelayLine>()
+  // 세션 id 를 알면 그 세션의 줄, 아직 모르면 그 턴만의 줄이다.
+  const lineOf = (turn: TurnContext<ClientRef>): RelayLine => {
+    const id = turn.dbSessionId
+    let line = id ? sessionLines.get(id) : turnLines.get(turn)
+    if (!line) {
+      line = { waiting: new Set(), queue: [] }
+      if (id) sessionLines.set(id, line)
+      else turnLines.set(turn, line)
+    }
+    return line
+  }
+
+  // 기다리는 턴이 없으면 줄을 받은 순서대로 내보내고, 빈 세션 줄은 지운다.
+  const release = (turn: TurnContext<ClientRef>): void => {
+    const line = lineOf(turn)
+    while (line.waiting.size === 0 && line.queue.length > 0) {
+      const item = line.queue.shift()!
+      deps.send(item.turn.owner, item.ev)
+    }
+    if (line.waiting.size === 0 && line.queue.length === 0 && turn.dbSessionId) {
+      sessionLines.delete(turn.dbSessionId)
+    }
+  }
+
+  // 세션 id 가 정해지거나 바뀌면 그 턴의 기다림과 줄 선 이벤트를 새 줄 끝으로 옮긴다.
+  const rebind = (turn: TurnContext<ClientRef>, from: RelayLine): void => {
+    const to = lineOf(turn)
+    if (from === to) return
+    const state = states.get(turn)
+    if (state && from.waiting.delete(state)) to.waiting.add(state)
+    to.queue.push(...from.queue.filter((item) => item.turn === turn))
+    from.queue = from.queue.filter((item) => item.turn !== turn)
+    release(turn)
+  }
+
   const fail = (state: TurnState, message: string): void => {
     if (state.failed) return
     state.failed = true
-    state.queue = []
+    const line = lineOf(state.turn)
+    line.waiting.delete(state)
+    line.queue = line.queue.filter((item) => item.turn !== state.turn)
     byKey.delete(state.key)
     deps.failTurn(state.turn, message)
-  }
-
-  const flush = (state: TurnState): void => {
-    while (!state.pending && state.queue.length > 0) {
-      const ev = state.queue.shift()!
-      deps.send(state.turn.owner, ev)
-    }
+    release(state.turn)
   }
 
   const relay = (turn: TurnContext<ClientRef>, ev: NormalizedEvent): void => {
     const state = states.get(turn)
-    if (state?.failed && ev.type === 'error' && ev.failure) return
-    if (!state || (!state.pending && state.queue.length === 0)) {
-      deps.send(turn.owner, ev)
-    } else if (!state.failed) {
-      state.queue.push(ev)
+    if (state?.failed) {
+      // 실패한 턴은 줄을 서지 않는다 — 자기 확인이 남았으면 버리고, 아니면 바로 보낸다.
+      if (!(ev.type === 'error' && ev.failure) && state.pending === 0) deps.send(turn.owner, ev)
+      return
     }
+    const line = lineOf(turn)
+    if (line.waiting.size === 0 && line.queue.length === 0) deps.send(turn.owner, ev)
+    else line.queue.push({ turn, ev })
   }
 
   deps.link.onClosed(() => {
@@ -180,7 +220,11 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
   return {
     onTurnEvent(turn, ev) {
       // 세션 id 는 하네스가 준다 — 제목 생성·중계보다 먼저 실행 쪽 사본에 둔다(MD-09).
-      if (ev.type === 'session.updated') turn.dbSessionId = ev.sessionId
+      if (ev.type === 'session.updated' && turn.dbSessionId !== ev.sessionId) {
+        const from = lineOf(turn)
+        turn.dbSessionId = ev.sessionId
+        rebind(turn, from)
+      }
       // 답을 이미 채운 질문 도구에 실제 결과가 늦게 오면 저장된 답으로 바꾼다 — 답을 아는 쪽은 실행 쪽
       // 턴 상태뿐이다(MD-09). 바꾸지 않으면 빈 결과가 저장된 답과 화면의 답을 덮는다.
       if (ev.type === 'tool.call.completed') {
@@ -218,6 +262,7 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
       }
       // 어댑터 입력의 산출물 참조는 권위가 없다 — DB 가 확인한 참조로 바꾼 뒤 중계한다.
       state.pending += 1
+      lineOf(turn).waiting.add(state)
       void deps.link
         .request('turn.artifactEvent', { ...envelope(state), ev })
         .then(
@@ -231,7 +276,8 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
         )
         .finally(() => {
           state.pending -= 1
-          flush(state)
+          if (state.pending === 0) lineOf(state.turn).waiting.delete(state)
+          release(state.turn)
         })
     },
     relay,
