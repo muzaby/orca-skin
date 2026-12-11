@@ -42,6 +42,7 @@ ADR 이 없으면 architecture 본문이 그 역할을 대신한다 — 실제�
 | [014](014-hooks-observe-only.md) | hook 은 관찰만 한다 — 결정형 hook 계약과 엔진 hook 자산 배포를 두지 않는다 | `arch/backend/adapters.md` §3.2 · `handoff/0343-hook-legacy-removal/plan.md` |
 | [015](015-acp-v2-session-protocol.md) | 세션 이벤트는 ACP v2 세션 모델을 따르고 호스트 간 규약은 Orcinus orca 가 갖는다 | `app/src/shared/acp/v2.ts` · `app/src/shared/session-events.ts` · `handoff/0345-acp-session-contracts/plan.md` |
 | [016](016-session-publisher.md) | 세션 이벤트는 세션 발행기 한 곳으로 나가고, 세션 순서는 세션 범위의 줄이 지킨다 | `app/src/agent/features/sessions/session-publisher.ts` · `app/src/agent/app/agent-host/bootstrap.ts` · `handoff/0346-session-publisher/plan.md` |
+| [017](017-acp-agent-port.md) | 어댑터 채널은 ACP v2 agent 포트로 입력·상태를 맡고, 세션 처리기는 그 갱신을 기록만 한다(그림자 단계) | `app/src/agent/adapters/common/acp-port.ts` · `acp-lifecycle.ts` · `handoff/0347-acp-agent-port/plan.md` |
 
 ## 새 ADR 을 쓸 때
 

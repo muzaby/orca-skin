@@ -1,0 +1,194 @@
+import { describe, expect, it } from 'vitest'
+import type { AcpSessionUpdate } from '../../../shared/acp/v2'
+import { ACP_REQUEST_CANCELLED, AcpPortError } from './acp-port'
+import { createAcpLifecycle } from './acp-lifecycle'
+
+function recorder() {
+  const updates: AcpSessionUpdate[] = []
+  const ids: string[] = []
+  return {
+    updates,
+    ids,
+    client: {
+      update: ({ sessionId, update }: { sessionId: string; update: AcpSessionUpdate }) => {
+        ids.push(sessionId)
+        updates.push(update)
+      }
+    }
+  }
+}
+
+const states = (updates: AcpSessionUpdate[]) =>
+  updates.flatMap((u) => (u.sessionUpdate === 'state_update' ? [u.state] : []))
+
+describe('수명 기계 — 상태표의 칸', () => {
+  it('같은 messageId 의 삽입은 한 번만 보내고 두 번째는 응답만 푼다', async () => {
+    const r = recorder()
+    const lc = createAcpLifecycle(r.client, 's1')
+    lc.apply({ kind: 'inserted', messageId: 'm1' })
+    lc.apply({ kind: 'inserted', messageId: 'm1' })
+    expect(r.updates.filter((u) => u.sessionUpdate === 'user_message')).toHaveLength(1)
+    await expect(lc.inserted('m1')).resolves.toEqual({ messageId: 'm1' })
+  })
+
+  it('삽입 뒤 다른 id 를 기다리면 그 id 의 삽입 때 풀린다', async () => {
+    const lc = createAcpLifecycle({ update: () => undefined }, 's1')
+    const waiting = lc.inserted('m2')
+    lc.apply({ kind: 'inserted', messageId: 'm1' })
+    let done = false
+    void waiting.then(() => (done = true))
+    await Promise.resolve()
+    expect(done).toBe(false)
+    lc.apply({ kind: 'inserted', messageId: 'm2' })
+    await expect(waiting).resolves.toEqual({ messageId: 'm2' })
+  })
+
+  it('같은 messageId 를 기다리는 prompt 둘은 같은 삽입에서 함께 풀린다', async () => {
+    const lc = createAcpLifecycle({ update: () => undefined }, 's1')
+    const a = lc.inserted('m1')
+    const b = lc.inserted('m1')
+    lc.apply({ kind: 'inserted', messageId: 'm1' })
+    await expect(Promise.all([a, b])).resolves.toEqual([{ messageId: 'm1' }, { messageId: 'm1' }])
+  })
+
+  it('bind 빈 문자열은 무시하고, 세션 id 를 정하기 전 갱신은 정할 때 순서대로 보낸다', () => {
+    const r = recorder()
+    const lc = createAcpLifecycle(r.client)
+    lc.bind('')
+    lc.apply({ kind: 'running' })
+    lc.apply({ kind: 'ended', stopReason: 'end_turn' })
+    expect(r.updates).toEqual([])
+    lc.bind('s9')
+    expect(states(r.updates)).toEqual(['running', 'idle'])
+    expect(r.ids).toEqual(['s9', 's9'])
+  })
+
+  it('bind 빈 문자열은 이미 정한 id 를 바꾸지 않는다 — 뒤 갱신은 그 id 로 간다', () => {
+    const r = recorder()
+    const lc = createAcpLifecycle(r.client, 's1')
+    lc.bind('')
+    lc.apply({ kind: 'running' })
+    expect(r.ids).toEqual(['s1'])
+    expect(states(r.updates)).toEqual(['running'])
+  })
+
+  it('세션 id 가 바뀌면 뒤 갱신부터 새 id 다', () => {
+    const r = recorder()
+    const lc = createAcpLifecycle(r.client, 's1')
+    lc.apply({ kind: 'running' })
+    lc.bind('s2')
+    lc.apply({ kind: 'ended', stopReason: 'end_turn' })
+    expect(r.ids).toEqual(['s1', 's2'])
+  })
+
+  it('requires_action 에서 끝나면 대기 목록을 비운다 — 뒤의 해소는 무시한다', () => {
+    const r = recorder()
+    const lc = createAcpLifecycle(r.client, 's1')
+    lc.apply({ kind: 'blocked', key: 'k1' })
+    lc.apply({ kind: 'ended', stopReason: 'end_turn' })
+    lc.apply({ kind: 'running' })
+    lc.apply({ kind: 'unblocked', key: 'k1' })
+    expect(states(r.updates)).toEqual(['running', 'requires_action', 'idle', 'running'])
+    expect(lc.state).toBe('running')
+  })
+
+  it('하나의 승인이 풀리기 전 두 번째 대기가 들어오면 requires_action 을 다시 내지 않는다', () => {
+    const r = recorder()
+    const lc = createAcpLifecycle(r.client, 's1')
+    lc.apply({ kind: 'blocked', key: 'a' })
+    lc.apply({ kind: 'blocked', key: 'b' })
+    lc.apply({ kind: 'unblocked', key: 'a' })
+    expect(states(r.updates)).toEqual(['running', 'requires_action'])
+    lc.apply({ kind: 'unblocked', key: 'b' })
+    expect(states(r.updates)).toEqual(['running', 'requires_action', 'running'])
+  })
+
+  it('모르는 키의 해소는 상태를 바꾸지 않는다', () => {
+    const r = recorder()
+    const lc = createAcpLifecycle(r.client, 's1')
+    lc.apply({ kind: 'blocked', key: 'a' })
+    lc.apply({ kind: 'unblocked', key: 'zzz' })
+    expect(lc.state).toBe('requires_action')
+  })
+
+  it('idle 에서 끝은 아무것도 내지 않는다', () => {
+    const r = recorder()
+    const lc = createAcpLifecycle(r.client, 's1')
+    lc.apply({ kind: 'ended', stopReason: 'end_turn' })
+    expect(r.updates).toEqual([])
+  })
+
+  it('error 끝만 오류 객체를 싣는다', () => {
+    const r = recorder()
+    const lc = createAcpLifecycle(r.client, 's1')
+    lc.apply({ kind: 'running' })
+    lc.apply({ kind: 'ended', stopReason: 'error', error: { code: -32603, message: 'x' } })
+    expect(r.updates.at(-1)).toStrictEqual({
+      sessionUpdate: 'state_update',
+      state: 'idle',
+      stopReason: 'error',
+      error: { code: -32603, message: 'x' }
+    })
+  })
+
+  it('세션 id 없는 상태에서 끝나면 대기 갱신은 버리고 닫기도 던지지 않는다', () => {
+    const r = recorder()
+    const lc = createAcpLifecycle(r.client)
+    lc.apply({ kind: 'running' })
+    lc.close()
+    expect(r.updates).toEqual([])
+  })
+
+  it('닫히면 삽입을 기다리던 prompt 는 -32800 으로 거부하고, 이후 신호는 버린다', async () => {
+    const r = recorder()
+    const lc = createAcpLifecycle(r.client, 's1')
+    lc.apply({ kind: 'running' })
+    const waiting = lc.inserted('m1')
+    lc.close()
+    const error = await waiting.catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(AcpPortError)
+    expect((error as AcpPortError).error.code).toBe(ACP_REQUEST_CANCELLED)
+    expect(r.updates.at(-1)).toEqual({ sessionUpdate: 'state_update', state: 'idle', stopReason: 'cancelled' })
+    const before = r.updates.length
+    lc.apply({ kind: 'inserted', messageId: 'm9' })
+    lc.apply({ kind: 'running' })
+    expect(r.updates).toHaveLength(before)
+    await expect(lc.inserted('m1')).rejects.toBeInstanceOf(AcpPortError)
+  })
+})
+
+describe('cancel 요청', () => {
+  it('진행 중 cancel 뒤의 끝은 오류여도 cancelled 이고 오류 객체가 없다', () => {
+    const r = recorder()
+    const lc = createAcpLifecycle(r.client, 's1')
+    lc.apply({ kind: 'running' })
+    lc.cancelRequested()
+    lc.apply({ kind: 'ended', stopReason: 'error', error: { code: -32603, message: 'abort' } })
+    expect(r.updates.at(-1)).toEqual({ sessionUpdate: 'state_update', state: 'idle', stopReason: 'cancelled' })
+  })
+
+  it('idle 에서 온 cancel 은 흔적을 남기지 않는다 — 다음 구간은 end_turn', () => {
+    const r = recorder()
+    const lc = createAcpLifecycle(r.client, 's1')
+    lc.cancelRequested()
+    lc.apply({ kind: 'running' })
+    lc.apply({ kind: 'ended', stopReason: 'end_turn' })
+    expect(r.updates.at(-1)).toStrictEqual({ sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' })
+  })
+
+  it('client 가 던져도 채널 신호는 계속 간다', () => {
+    const lc = createAcpLifecycle(
+      {
+        update: () => {
+          throw new Error('client 고장')
+        }
+      },
+      's1'
+    )
+    expect(() => {
+      lc.apply({ kind: 'running' })
+      lc.apply({ kind: 'ended', stopReason: 'end_turn' })
+    }).not.toThrow()
+    expect(lc.state).toBe('idle')
+  })
+})
