@@ -1,0 +1,339 @@
+// 0348 AT-01 · R-01·R-02·R-03 — OpenCode 에이전트 포트를 실제 OpenCode CLI(serve)로 본다(보호 시험 ·
+// 설계 턴 작성, 구현자 수정 불가). 모델은 이 파일의 가짜 OpenAI 호환 끝점이다. CLI 가 없는 환경(CI)은
+// 건너뛰고, 사용자 PC 의 게이트·검증에서 돈다(plan §19).
+//
+// 채널마다 client 가 받는 `session/update` 와 어댑터 배치의 본문 조각을 한 시간줄에 적는다: 삽입은 사용자
+// 메시지 저장(busy 보다 먼저), prompt 응답은 삽입 뒤, 실행 중 넘긴 prompt 는 같은 구간에 접히고, 사용자
+// 승인 대기는 requires_action, cancel 은 idle(cancelled)이다.
+
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import type { AcpUpdateSessionNotification } from '../../src/shared/acp/v2'
+import type { TurnRequest } from '../../src/agent/adapters/common/turn'
+import type { LiveTurn } from '../../src/node/adapters/common/types'
+import { OpenCodeAdapter } from '../../src/agent/adapters/opencode/v1/adapter'
+import {
+  OpenCodeServerPool,
+  resolveOpenCodeExecutable
+} from '../../src/agent/adapters/opencode/v1/server'
+import { scaleMs, scaledBudget } from '../test-time.mjs'
+
+vi.setConfig(scaledBudget({ testTimeout: 180_000, hookTimeout: 60_000 }))
+
+let executable: string | undefined
+try {
+  executable = resolveOpenCodeExecutable()
+} catch {
+  /* OpenCode CLI is an optional integration environment */
+}
+
+interface Reply {
+  pieces: string[]
+  gapMs?: number
+  tool?: { name: string; input: Record<string, unknown> }
+}
+
+let replies: Reply[] = []
+const requests: string[] = []
+let root = ''
+let cwd = ''
+let env: Record<string, string> = {}
+let providerSettings: TurnRequest['providerSettings']
+let pool: OpenCodeServerPool | undefined
+let close: () => Promise<void> = async () => {}
+
+const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function bodyOf(request: IncomingMessage): Promise<Record<string, unknown>> {
+  const chunks: Buffer[] = []
+  for await (const chunk of request) chunks.push(Buffer.from(chunk))
+  return JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>
+}
+
+async function streamReply(response: ServerResponse, reply: Reply, n: number): Promise<void> {
+  const base = { id: `cmpl-${n}`, created: 1, model: 'fixture-model' }
+  response.writeHead(200, { 'content-type': 'text/event-stream' })
+  const chunk = (delta: object, finish: string | null = null): boolean =>
+    response.write(
+      `data: ${JSON.stringify({ ...base, object: 'chat.completion.chunk', choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`
+    )
+  chunk({ role: 'assistant' })
+  for (const content of reply.pieces) {
+    if (reply.gapMs) await pause(scaleMs(reply.gapMs))
+    if (response.destroyed) return
+    chunk({ content })
+  }
+  if (reply.tool)
+    chunk({
+      tool_calls: [
+        {
+          index: 0,
+          id: `call-${n}`,
+          type: 'function',
+          function: { name: reply.tool.name, arguments: JSON.stringify(reply.tool.input) }
+        }
+      ]
+    })
+  chunk({}, reply.tool ? 'tool_calls' : 'stop')
+  response.write(
+    `data: ${JSON.stringify({ ...base, object: 'chat.completion.chunk', choices: [], usage: { prompt_tokens: 20, completion_tokens: 5, total_tokens: 25 } })}\n\n`
+  )
+  response.write('data: [DONE]\n\n')
+  response.end()
+}
+
+beforeAll(async () => {
+  if (!executable) return
+  root = await mkdtemp(join(tmpdir(), 'oo-0347-acp-oc-'))
+  const home = join(root, 'home')
+  cwd = join(root, 'project')
+  await mkdir(home, { recursive: true })
+  await mkdir(cwd, { recursive: true })
+  const server = createServer((request, response) => {
+    void (async () => {
+      const body = await bodyOf(request).catch(() => ({}) as Record<string, unknown>)
+      const tools = Array.isArray(body.tools) ? body.tools : []
+      if (!tools.length) {
+        await streamReply(response, { pieces: ['title'] }, 0)
+        return
+      }
+      requests.push(JSON.stringify(body.messages ?? []))
+      await streamReply(response, replies.shift() ?? { pieces: ['ok'] }, requests.length)
+    })()
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const address = server.address()
+  if (!address || typeof address === 'string') throw new Error('fixture endpoint unavailable')
+  close = async () => {
+    server.closeAllConnections()
+    await new Promise<void>((resolve) => server.close(() => resolve()))
+  }
+  env = {
+    HOME: home,
+    USERPROFILE: home,
+    XDG_CONFIG_HOME: join(root, 'config'),
+    XDG_DATA_HOME: join(root, 'data'),
+    XDG_CACHE_HOME: join(root, 'cache'),
+    XDG_STATE_HOME: join(root, 'state'),
+    OPENCODE_DISABLE_AUTOUPDATE: 'true',
+    OPENCODE_DISABLE_MODELS_FETCH: 'true'
+  }
+  providerSettings = {
+    settings: {
+      model: 'fixture/fixture-model',
+      provider: {
+        fixture: {
+          npm: '@ai-sdk/openai-compatible',
+          name: 'Local fixture',
+          options: { baseURL: `http://127.0.0.1:${address.port}/v1`, apiKey: 'local-fixture' },
+          models: {
+            'fixture-model': {
+              name: 'Fixture model',
+              tool_call: true,
+              limit: { context: 32000, output: 2048 }
+            }
+          }
+        }
+      }
+    }
+  } as unknown as TurnRequest['providerSettings']
+  pool = new OpenCodeServerPool({
+    timeoutMs: scaleMs(40_000),
+    dataDirectory: root,
+    preferences: () => ({ executablePath: executable, instructions: '' }),
+    fetchImpl: fetch
+  })
+})
+
+afterAll(async () => {
+  if (!executable) return
+  pool?.close?.()
+  await close()
+  await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+})
+
+function line(n: AcpUpdateSessionNotification): string {
+  const u = n.update
+  if (u.sessionUpdate === 'user_message') return `user_message ${u.messageId}`
+  if (u.sessionUpdate === 'state_update')
+    return u.state === 'idle' ? `idle ${u.stopReason ?? ''}` : u.state
+  return u.sessionUpdate
+}
+
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+function open(text: string, extra: Partial<TurnRequest> = {}) {
+  const adapter = new OpenCodeAdapter(pool!, fetch)
+  const timeline: string[] = []
+  const updates: AcpUpdateSessionNotification[] = []
+  const live: LiveTurn = adapter.sendMessage({
+    sessionId: null,
+    text,
+    cwd,
+    env,
+    model: 'fixture/fixture-model',
+    providerSettings,
+    extensions: { skills: [] },
+    requestApproval: async () => ({ behavior: 'allow' }),
+    acpClient: {
+      update: (notification) => {
+        updates.push(notification)
+        timeline.push(line(notification))
+      }
+    },
+    ...extra
+  })
+  const pump = (async () => {
+    for await (const batch of live.eventBatches)
+      for (const event of batch.events)
+        if (event.type === 'message.delta' && !event.parentToolRunId)
+          timeline.push(`delta ${event.delta.text}`)
+  })()
+  const idles = (): number => timeline.filter((entry) => entry.startsWith('idle')).length
+  const until = async (count: number): Promise<void> => {
+    await vi.waitFor(
+      () => {
+        if (idles() < count) throw new Error(`idle ${idles()}/${count}: ${timeline.join(' | ')}`)
+      },
+      { timeout: 60_000, interval: 50 }
+    )
+  }
+  const seen = async (entry: string): Promise<void> => {
+    await vi.waitFor(
+      () => {
+        if (!timeline.some((value) => value.startsWith(entry)))
+          throw new Error(timeline.join(' | '))
+      },
+      { timeout: 60_000, interval: 20 }
+    )
+  }
+  const done = async (): Promise<void> => {
+    live.close()
+    await pump.catch(() => undefined)
+  }
+  return { live, timeline, updates, until, seen, done }
+}
+
+const lifecycleOnly = (timeline: string[]): string[] =>
+  timeline.filter((entry) => !entry.startsWith('delta'))
+
+describe.skipIf(!executable)('0348 AT-01 OpenCode 에이전트 포트(실제 CLI)', () => {
+  it('첫 prompt — 삽입이 running 보다 먼저 오고 idle(end_turn)로 끝나며, 포트 prompt 는 삽입 뒤에 풀린다', async () => {
+    replies = [{ pieces: ['first reply'] }, { pieces: ['second reply'] }]
+    const c = open('acp port first')
+    try {
+      await c.until(1)
+      const first = lifecycleOnly(c.timeline)
+      expect(first).toHaveLength(3)
+      expect(first[0]).toMatch(/^user_message msg_/)
+      expect(first.slice(1)).toEqual(['running', 'idle end_turn'])
+      const sessionId = c.updates[0]!.sessionId
+      expect(sessionId).toMatch(/^ses_/)
+
+      let atResolve: string[] = []
+      const response = await c.live
+        .acp!.prompt({
+          sessionId,
+          prompt: [{ type: 'text', text: 'acp port second' }],
+          idempotencyKey: 'k-second'
+        })
+        .then((value) => {
+          atResolve = [...c.timeline]
+          return value
+        })
+      expect(atResolve).toContain(`user_message ${response.messageId}`)
+      const again = await c.live.acp!.prompt({
+        sessionId,
+        prompt: [{ type: 'text', text: 'acp port second' }],
+        idempotencyKey: 'k-second'
+      })
+      expect(again.messageId).toBe(response.messageId)
+      await c.until(2)
+      expect(lifecycleOnly(c.timeline).slice(3)).toEqual([
+        `user_message ${response.messageId}`,
+        'running',
+        'idle end_turn'
+      ])
+      expect(c.timeline).toContain('delta second reply')
+      expect(requests.filter((body) => body.includes('acp port second'))).toHaveLength(1)
+    } finally {
+      await c.done()
+    }
+  })
+
+  it('실행 중 넘긴 prompt — 바로 삽입되고 같은 구간에 접혀 다음 본문보다 먼저 온다', async () => {
+    replies = [
+      {
+        pieces: ['looking'],
+        gapMs: 100,
+        tool: { name: 'glob', input: { pattern: '*.none' } }
+      },
+      { pieces: ['after tool'] }
+    ]
+    const c = open('fold first')
+    try {
+      await c.seen('delta looking')
+      const { messageId } = await c.live.acp!.prompt({
+        sessionId: c.updates[0]!.sessionId,
+        prompt: [{ type: 'text', text: 'fold second' }]
+      })
+      await c.until(1)
+      expect(c.timeline.filter((entry) => entry.startsWith('idle'))).toEqual(['idle end_turn'])
+      const inserted = c.timeline.indexOf(`user_message ${messageId}`)
+      expect(inserted).toBeGreaterThan(c.timeline.indexOf('delta looking'))
+      expect(inserted).toBeLessThan(c.timeline.indexOf('delta after tool'))
+      expect(requests.at(-1)).toContain('fold second')
+    } finally {
+      await c.done()
+    }
+  })
+
+  it('사용자 승인을 기다리는 동안 requires_action, 응답 뒤 running 으로 돌아와 끝난다', async () => {
+    replies = [
+      { pieces: ['writing'], tool: { name: 'write', input: { filePath: 'x.txt', content: 'x' } } },
+      { pieces: ['written'] }
+    ]
+    let asked = 0
+    const c = open('write please', {
+      requestApproval: async () => {
+        asked += 1
+        await pause(scaleMs(150))
+        return { behavior: 'allow' }
+      }
+    })
+    try {
+      await c.until(1)
+      expect(asked).toBe(1)
+      const states = lifecycleOnly(c.timeline).slice(1)
+      expect(states).toEqual(['running', 'requires_action', 'running', 'idle end_turn'])
+    } finally {
+      await c.done()
+    }
+  })
+
+  it('cancel — 진행 중 구간은 idle(cancelled)로 끝나고, 채널은 다음 prompt 를 받는다', async () => {
+    replies = [{ pieces: ['a', 'b', 'c', 'd', 'e', 'f'], gapMs: 300 }, { pieces: ['after cancel'] }]
+    const c = open('cancel me')
+    try {
+      await c.seen('delta a')
+      const sessionId = c.updates[0]!.sessionId
+      await c.live.acp!.cancel({ sessionId })
+      await c.until(1)
+      expect(c.timeline.filter((entry) => entry.startsWith('idle'))).toEqual(['idle cancelled'])
+      const { messageId } = await c.live.acp!.prompt({
+        sessionId,
+        prompt: [{ type: 'text', text: 'after cancel' }]
+      })
+      await c.until(2)
+      expect(lifecycleOnly(c.timeline).slice(-3)).toEqual([
+        `user_message ${messageId}`,
+        'running',
+        'idle end_turn'
+      ])
+    } finally {
+      await c.done()
+    }
+  })
+})
