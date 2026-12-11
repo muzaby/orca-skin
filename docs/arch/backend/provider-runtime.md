@@ -612,6 +612,6 @@ interface ConfigManager {
 
 - 포트 계약: `app/src/agent/adapters/common/acp-port.ts` — 에이전트 쪽 `prompt`·`cancel`(`LiveTurn.acp`), client 쪽 `update`(`TurnRequest.acpClient`). 확장 이름 `com.orcinus-orca/origin`.
 - 수명 기계: `app/src/agent/adapters/common/acp-lifecycle.ts` — 삽입 1회(`user_message`)·foreground 상태(`state_update`)·cancel·닫기 규칙의 단일 자리.
-- 하네스 대응: Claude `app/src/agent/adapters/claude/acp-signals.ts`(하네스 신호 → 수명 신호). OpenCode 대응은 0348 에서 같은 수명 기계에 붙인다.
+- 하네스 대응: Claude `app/src/agent/adapters/claude/acp-signals.ts` · OpenCode `app/src/agent/adapters/opencode/v1/acp-signals.ts`(하네스 신호 → 수명 신호). 두 대응은 같은 수명 기계를 쓴다.
 - 세션 처리기는 spawn 요청에 client 를 싣는다. 기본 client 는 `app/src/agent/features/sessions/acp-shadow.ts` 의 그림자 기록기이며, 판정에는 쓰지 않는다(H4 에서 전환).
 - 결정 근거: [ADR-017](../../decisions/017-acp-agent-port.md) · 상위 규약 [ADR-015](../../decisions/015-acp-v2-session-protocol.md).

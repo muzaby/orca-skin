@@ -947,6 +947,10 @@ export const ALLOWED = {
       {
         file: 'scripts/policy/acp-agent-port-adr.test.ts',
         reason: 'ADR-017 ↔ 목록·라우팅·용어집·정규화 계층 문서의 에이전트 포트 대조(0347 AT-03)'
+      },
+      {
+        file: 'scripts/policy/opencode-acp-port-docs.test.ts',
+        reason: '정규화 계층 문서 ↔ OpenCode 에이전트 포트 대응 경로 대조(0348 AT-02)'
       }
     ],
     // 실제 CLI·SDK 통합 — 에이전트와 데이터가 한 프로세스 안에서 실제로 맞물려야 성립한다.
@@ -959,6 +963,11 @@ export const ALLOWED = {
         file: 'scripts/e2e/claude-acp-port.cli.integration.test.ts',
         reason:
           '실제 번들 Claude CLI 통합 — 에이전트 포트의 삽입·상태 갱신과 prompt·cancel 실측(0347 AT-01)'
+      },
+      {
+        file: 'scripts/e2e/opencode-acp-port.cli.integration.test.ts',
+        reason:
+          '실제 OpenCode CLI 통합 — 에이전트 포트의 삽입·상태 갱신과 prompt·cancel 실측(0348 AT-01)'
       },
       {
         file: 'scripts/e2e/claude-context-window.cli.integration.test.ts',
