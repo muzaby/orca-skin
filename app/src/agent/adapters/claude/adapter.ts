@@ -1008,7 +1008,7 @@ export class ClaudeAdapter implements SessionAdapter {
             resources.observePlugins(msg.plugins ?? [])
             resources.observeCommands(msg.slash_commands ?? [])
             const mainInit = !('parent_tool_use_id' in msg) || msg.parent_tool_use_id == null
-            if (mainInit && typeof msg.session_id === 'string' && msg.session_id)
+            if (mainInit && typeof msg.session_id === 'string')
               lifecycle.bind(routeSessionId(msg.session_id))
           }
           const provider = backgroundMapper.map(msg, ctx.sessionId)
@@ -1118,8 +1118,8 @@ export class ClaudeAdapter implements SessionAdapter {
           events.push(...drainCompactSummaries())
           events.push(...drainTurnEnded())
           const received = events.flatMap((event) =>
-            event.type === 'input.received' && event.uuid
-              ? [{ uuid: event.uuid, text: event.text, origin: event.origin }]
+            event.type === 'input.received'
+              ? [{ uuid: event.uuid ?? randomUUID(), text: event.text, origin: event.origin }]
               : []
           )
           for (const signal of acpSignals.map(msg, received)) lifecycle.apply(signal)
