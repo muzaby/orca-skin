@@ -13,12 +13,12 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-11 |
 | 매핑 | 재설계 시리즈 H3 둘째 조각 — 0347 D-001 의 분할 후속(보드 후보 행 승격) |
-| 상태 | READY — V1 |
+| 상태 | READY — V1 + ΔV1([§19-C](#19-c-δv1--0347-r1-plan_gap-의-같은-원인-선제-정정), 0347 r1 PLAN_GAP 과 같은 원인 · 2026-12-11) |
 | 선행 | **0347 구현** — `acp-port.ts`·`acp-lifecycle.ts`·`acp-shadow.ts`·`LiveTurn.acp`·`TurnRequest.acpClient` 가 있어야 시험이 돈다. 0347 PASS 뒤 착수한다 |
 | V mode | `Baseline V` — OpenCode 노드는 NEW, 0347 의 수명 기계·런타임 배선·그림자 기록기는 INHERITED(REGRESSION pair) |
 | 기준 V | `none`(0347 V1 의 계약을 상속 — `0347:V1@ad03759a4`) |
-| 이번 V revision | `V1` |
-| 유효 V | `V1` |
+| 이번 V revision | `ΔV1` — AT-01 접힘 장면이 도구 호출을 붙잡음 · oracle 시험 규칙 D-007(settle) |
+| 유효 V | `V1 + ΔV1` |
 | gate | `gate.json` · 보호 시험 `tests/` 3파일 · 시간 예산 600초 — 0347 설계 턴 실측 기준 약 515초(§19) |
 
 # Part I — Product & UX Contract
@@ -46,11 +46,13 @@
 | D-003 | 그림자 기록기(`features/sessions/acp-shadow.ts`)를 핵심 자리로 잰다 — 본문을 싣지 않는 규칙은 등록 변이(본문을 messageId 자리에)로 잠근다 | 0347 이 시간 예산으로 비핵심으로 뺐다(0347 §19) | 사용자 요구 · 설계 | ACTIVE | — |
 | D-004 | 승인 대기 판정은 기존 승인 분기의 결과를 한 번 계산해 같이 쓴다 — 자동 승인 설정 읽기 횟수를 늘리지 않는다 | 시제품에서 판정이 설정을 한 번 더 읽어 `opencode/v1/adapter.test.ts` 두 사례가 깨졌다(0347 §8 전수 조사) | 설계 | ACTIVE | — |
 | D-005 | 보호 시험은 0347 설계 턴의 초안을 쓴다 — 실측 열 IT 는 대응 축약 뒤 6/6, 실제 CLI AT 는 시제품에서 4/4(31.4초). 실제 CLI AT 는 OpenCode 가 없으면 건너뛰고(CI) 게이트·검증은 사용자 PC(OpenCode 1.19.0)에서 돈다 | "테스트는 이전 결과를 참고하여" · CI 에 OpenCode 없음(`managed-mcp.cli.integration.test.ts` 선례) | 사용자 2026-12-11 · 설계 | ACTIVE | — |
+| D-007 | 핵심 자리 oracle 시험은 prompt 응답(promise)을 직접 await 하지 않고 `settle`(0347 ST-01 원본의 도우미)로 판정한다 — 0347 D-017 과 같다 | 0347 r1: 응답을 영영 두는 변이가 시험 시간 초과까지 기다려 게이트 예산을 넘었다. 0348 의 oracle(`channel.acp-port.test.ts` · `adapter.acp-port.test.ts` · `acp-signals.test.ts` · `acp-shadow.test.ts`)에도 같은 위험이 있다 | ΔV1 · 0347 r1 PLAN_GAP | ACTIVE | — |
+| D-008 | AT-01 실행 중 prompt 장면은 가짜 모델이 도구 호출 조각을 prompt 를 넘긴 뒤(200ms·배율)까지 붙잡는다 — 0347 D-018 과 같다 | 0347 r1: 빠른 PC 에서 도구 단계가 입력보다 먼저 끝나는 경쟁. 시제품 + 0347 r1 트리에서 수정본 4/4(33.0s) | ΔV1 · 0347 r1 PLAN_GAP | ACTIVE | — |
 | D-006 | 0347 의 결정 D-002~D-016 을 그대로 따른다 — 특히 대응 규칙 D-009(0347 §10 표 O) · 승인 대기 D-012 · prompt D-010 · cancel D-011 · 오류 코드 D-013 | 같은 계약 | 0347 | ACTIVE | — |
 
 ### 갱신 메모
 
-- 새 결정: D-001~D-006(Baseline). 0347 의 ACTIVE 결정은 D-006 으로 상속한다 — 바꾼 것 없음.
+- 새 결정: D-001~D-006(Baseline). 0347 의 ACTIVE 결정은 D-006 으로 상속한다 — 바꾼 것 없음. ΔV1: D-007·D-008(0347 r1 PLAN_GAP 의 같은 원인을 미리 닫음).
 - **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-006(0347 D-009) ↔ AC1·AC2·AC5 · D-006(0347 D-012) ↔ AC2·AC6 · D-006(0347 D-010·D-011·D-013) ↔ AC1·AC3 · D-002 ↔ AC6 · D-003 ↔ AC7 · D-004 ↔ AC8 · D-005 ↔ §19 · D-001 ↔ §6.
 
 ## 4. 요구 비판적 검토
@@ -205,6 +207,8 @@
 6. `acp.prompt`: text 만(-32602), 같은 키 같은 응답, 거부되면 키 비움, 채널이 끝났으면 -32800, `submit` 이 만든 messageID 의 삽입을 기다린다.
 
 ### UT 표 (구현자 — 핵심 자리 oracle)
+
+- ΔV1 규칙(D-007): prompt 응답을 기다리는 사례는 `settle` 로 한 차례 돌린 뒤 resolved·rejected·pending 을 바로 판정한다 — 직접 await 하지 않는다.
 
 | 파일 | 덮을 칸 |
 |---|---|
@@ -683,6 +687,18 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs \
 
 - 0347 구현 뒤 `npm ci`. 비-DB 시험은 `node node_modules/vitest/vitest.mjs run`. 구현 마지막: 전체 게이트 + `npm run lint`·`npm run typecheck`·`node scripts/check-ui-thread.mjs`·`node scripts/check-test-budgets.mjs`.
 - 사람 실기: 없음.
+
+### 19-C. ΔV1 — 0347 r1 PLAN_GAP 의 같은 원인 선제 정정
+
+판정: 0347 구현 r1 이 낸 PLAN_GAP 두 건의 원인이 0348 에도 그대로 있다 — 구현 전에 닫는다.
+
+| # | 0347 r1 관측 | 0348 의 같은 자리 | 정정 |
+|---|---|---|---|
+| 1 | 도구 호출을 첫 본문 바로 뒤에 내는 가짜 모델에서 빠른 PC 는 입력이 도구 라운드 뒤에 닿아 다음 턴이 됐다 | AT-01 실행 중 prompt 장면(가짜 OpenAI 끝점이 도구 호출 조각을 본문 바로 뒤에 낸다) | D-008 — `Reply.holdTool` 로 붙잡고 `acp.prompt` 뒤 `pause(scaleMs(200))` 에 푼다. 0347 r1 트리 + 0348 시제품에서 4/4(33.0s). tsc·eslint 0 |
+| 2 | 응답을 영영 두는 변이 6개가 oracle 의 직접 await 때문에 시험 시간 초과까지 기다려 T1 이 425s 늘었다 | C2·C3 oracle(채널·어댑터 UT)이 `acp.prompt` 응답을 기다린다 · C1·C4 oracle 도 구현자 UT 다 | D-007 — UT 표 규칙. 보호 시험 IT-01 은 응답을 기다리지 않아 그대로다 |
+
+- 시간 분배(§19)는 그대로다 — 개당 비용 가정(4.4s)은 0347 r1 의 멈추지 않은 변이와 맞고(이 PC oracle 1회 4.15·4.30s), 초과는 멈춤 때문이었다.
+- 보호 시험 실패 확인(ΔV1): AT-01 새 원본은 HEAD(0348 구현 전)에서 `live.acp` 가 없어 실패한다 — 바꾼 것은 가짜 모델의 시점뿐이다.
 
 ## READY self-review
 

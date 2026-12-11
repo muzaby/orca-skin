@@ -34,6 +34,8 @@ interface Reply {
   pieces: string[]
   gapMs?: number
   tool?: { name: string; input: Record<string, unknown> }
+  // ΔV1: 도구 호출 조각을 이 약속이 풀릴 때까지 내지 않는다 — 실행 중 prompt 가 도구 단계 앞에 닿게 한다.
+  holdTool?: Promise<void>
 }
 
 let replies: Reply[] = []
@@ -66,6 +68,8 @@ async function streamReply(response: ServerResponse, reply: Reply, n: number): P
     if (response.destroyed) return
     chunk({ content })
   }
+  if (reply.holdTool) await reply.holdTool
+  if (response.destroyed) return
   if (reply.tool)
     chunk({
       tool_calls: [
@@ -263,11 +267,15 @@ describe.skipIf(!executable)('0348 AT-01 OpenCode 에이전트 포트(실제 CLI
     }
   })
 
+  // ΔV1(0347 r1 PLAN_GAP 과 같은 원인): 도구 호출을 첫 본문 바로 뒤에 내면 빠른 PC 에서 도구 단계가 prompt 보다
+  // 먼저 끝나 새 구간이 된다. 도구 호출 조각을 prompt 를 넘긴 뒤까지 붙잡아 접힘 자리를 고정한다.
   it('실행 중 넘긴 prompt — 바로 삽입되고 같은 구간에 접혀 다음 본문보다 먼저 온다', async () => {
+    let releaseTool: () => void = () => undefined
+    const holdTool = new Promise<void>((resolve) => (releaseTool = resolve))
     replies = [
       {
         pieces: ['looking'],
-        gapMs: 100,
+        holdTool,
         tool: { name: 'glob', input: { pattern: '*.none' } }
       },
       { pieces: ['after tool'] }
@@ -275,10 +283,14 @@ describe.skipIf(!executable)('0348 AT-01 OpenCode 에이전트 포트(실제 CLI
     const c = open('fold first')
     try {
       await c.seen('delta looking')
-      const { messageId } = await c.live.acp!.prompt({
+      const folded = c.live.acp!.prompt({
         sessionId: c.updates[0]!.sessionId,
         prompt: [{ type: 'text', text: 'fold second' }]
       })
+      // prompt 가 서버에 닿을 틈을 준 뒤 도구 호출을 낸다.
+      await pause(scaleMs(200))
+      releaseTool()
+      const { messageId } = await folded
       await c.until(1)
       expect(c.timeline.filter((entry) => entry.startsWith('idle'))).toEqual(['idle end_turn'])
       const inserted = c.timeline.indexOf(`user_message ${messageId}`)
@@ -286,6 +298,7 @@ describe.skipIf(!executable)('0348 AT-01 OpenCode 에이전트 포트(실제 CLI
       expect(inserted).toBeLessThan(c.timeline.indexOf('delta after tool'))
       expect(requests.at(-1)).toContain('fold second')
     } finally {
+      releaseTool()
       await c.done()
     }
   })
