@@ -134,7 +134,7 @@ function makeHarness(options: { reportsWaitPhases?: true; sessionId?: string } =
       extensions: { build: vi.fn(() => ({ skills: [] })) }
     }),
     supervisor,
-    bus: {},
+    publisher: { publish: vi.fn() },
     approvals: {},
     persistence: {},
     permissionModes: { setMode: vi.fn() },

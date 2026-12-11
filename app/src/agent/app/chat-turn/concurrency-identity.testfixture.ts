@@ -21,8 +21,7 @@ import {
   sessionForeground
 } from '../../features/chat/session-activity-projector'
 import { TurnCoordinator } from '../../features/chat/turn-coordinator'
-import { TypedBus } from '../../infra/bus'
-import type { OoBusEvents } from '../../contracts/bus-events'
+import { createSessionPublisher } from '../../features/sessions/session-publisher'
 import { makeClassifiedError } from '../../../node/infra/errors'
 
 vi.mock('../../../node/infra/ipc/send', () => ({
@@ -34,7 +33,10 @@ import { runTurnWithContinuations } from './post-turn'
 import { sendChatEvent } from '../../../node/infra/ipc/send'
 import { buildTurnRequest } from './turn-request'
 import { reserveOnBusySession } from './enqueue'
-import { invokeChannel, resetTestTransport } from '../../../node/infra/ipc/test-transport.testfixture'
+import {
+  invokeChannel,
+  resetTestTransport
+} from '../../../node/infra/ipc/test-transport.testfixture'
 import { fakeClient } from '../../../node/infra/ipc/client.testfixture'
 
 // 실제 runtime/coordinator/lease를 잇는다. SDK 스트림과 디스크 영속만 메모리 경계로 대체한다.
@@ -132,9 +134,15 @@ export function concurrencyFixture(
     emit: (snapshot) => activityEvents.push(snapshot)
   })
   const events: NormalizedEvent[] = []
-  const bus = new TypedBus<OoBusEvents<ClientRef>>()
-  bus.on('turn.event', ({ ev }) => {
-    events.push(ev)
+  const publisher = createSessionPublisher<ClientRef>({
+    persist: () => {},
+    title: () => {},
+    relay: (_turn, ev) => {
+      events.push(ev)
+    },
+    sendChat: (owner, ev) => sendChatEvent(owner, ev),
+    broadcastBackground: () => {},
+    reportStageError: () => {}
   })
   const persistence = {
     persist: () => {},
@@ -144,16 +152,8 @@ export function concurrencyFixture(
   }
   const coordinator = new TurnCoordinator({
     runtime,
-    bus,
+    publisher,
     persist: persistence,
-    forward: {
-      relay: (_turn, ev) => {
-        events.push(ev)
-      },
-      forward: (_owner, ev) => {
-        events.push(ev)
-      }
-    },
     registry: supervisor,
     pendingMessages,
     backgroundTasks,
@@ -165,7 +165,7 @@ export function concurrencyFixture(
   registerChatHandlers({
     ctx: {},
     supervisor,
-    bus,
+    publisher,
     persistence,
     pendingMessages,
     backgroundTasks,

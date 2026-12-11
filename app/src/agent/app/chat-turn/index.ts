@@ -21,7 +21,7 @@ import {
   SteerSendNowSchema,
   StopSubagentSchema
 } from '../../../node/shared/protocol'
-import type { TurnEmit } from '../../contracts/bus-events'
+import type { TurnEmit } from '../../contracts/session-publisher'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { abortTurn } from '../../features/chat/abort'
 import { settleOpenToolRuns, settleSubagentTask } from '../../features/chat/settle'
@@ -40,14 +40,14 @@ import { discardSessionWork } from './discard'
 export type { ChatDeps } from './deps'
 
 export function registerChatHandlers(deps: ChatDeps): BackgroundController {
-  const { supervisor, bus, persistence, pendingMessages, backgroundTasks, activity } = deps
+  const { supervisor, publisher, persistence, pendingMessages, backgroundTasks, activity } = deps
   const background = registerBackgroundHandlers(deps)
 
-  // settle(취소·서브에이전트 중단) 정착 이벤트를 turn.event 버스로 방출 — 스트리밍과 동일
-  // 파이프라인. fault-isolated: 정리 중 구독자 throw 가 핸들러를 깨지 않게 격리한다.
+  // settle(취소·서브에이전트 중단) 정착 이벤트를 `turn` 경로로 발행 — 스트리밍과 같은 단계.
+  // fault-isolated: 정리 중 저장 송신 예외가 핸들러를 깨지 않게 격리한다.
   const emitTurn: TurnEmit<ClientRef> = (turn, ev) => {
     try {
-      bus.emit('turn.event', { turn, ev })
+      publisher.publish({ route: 'turn', turn, event: ev })
     } catch (err) {
       reportError({
         event: 'chat.turn-event.emit-failed',
@@ -75,10 +75,14 @@ export function registerChatHandlers(deps: ChatDeps): BackgroundController {
     settleOpenToolRuns(turn, emitTurn, 'aborted', backgroundTasks.getState(sessionId))
     persistence.finalizeTurn(turn)
     turn.abortAcknowledged = true
-    sendChatEvent(turn.owner, {
-      type: 'turn.aborted',
-      sessionId,
-      reason: 'user_cancelled'
+    publisher.publish({
+      route: 'relay',
+      turn,
+      event: {
+        type: 'turn.aborted',
+        sessionId,
+        reason: 'user_cancelled'
+      }
     })
   }
 

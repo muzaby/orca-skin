@@ -3,6 +3,7 @@ import type { ClientRef } from '../../../node/contracts/client'
 import { CHANNELS } from '../../../shared/ipc'
 import { PermissionModeController } from '../../features/approvals/permission-mode-controller'
 import { createPermissionModeObserver } from './permission-mode-observer'
+import { sendChatEvent } from '../../../node/infra/ipc/send'
 
 function fixture(sessionId: string | null = 's1'): {
   observer: ReturnType<typeof createPermissionModeObserver>
@@ -21,6 +22,12 @@ function fixture(sessionId: string | null = 's1'): {
     turn,
     observer: createPermissionModeObserver({
       wc: owner as unknown as ClientRef,
+      publisher: {
+        publish: (input) => {
+          if (input.route !== 'background')
+            void sendChatEvent(owner as unknown as ClientRef, input.event)
+        }
+      },
       permissionModes: controller,
       getActiveTurn: () => active
     }),

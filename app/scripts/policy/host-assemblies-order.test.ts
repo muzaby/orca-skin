@@ -30,12 +30,12 @@ function body(text: string, signature: string): string {
 }
 
 describe('에이전트 호스트 조립', () => {
-  it('턴 이벤트 구독은 저장 송신(critical) → 제목 → 화면 중계 순서이고 셋뿐이다', () => {
-    expect(agent.match(/bus\.on\(/g)).toHaveLength(3)
+  it('턴 이벤트 발행기는 저장 송신 → 제목 → 세션 순서 중계 순서이고 단계가 셋뿐이다', () => {
+    expect(agent.match(/createSessionPublisher</g)).toHaveLength(1)
     expectOrder(agent, [
-      'this.sender.onTurnEvent(turn, ev), { critical: true })',
+      'persist: (turn, ev) => this.sender.onTurnEvent(turn, ev)',
       'titles.maybeStart(turn)',
-      'this.sender.relay(turn, ev))'
+      'relay: (turn, ev) => this.sender.relay(turn, ev)'
     ])
   })
 

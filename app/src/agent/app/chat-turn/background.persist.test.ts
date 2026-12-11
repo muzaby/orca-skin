@@ -20,6 +20,11 @@ it('관찰한 기록을 저장 스트림으로 보내고 기록 확인 뒤에만
   const controller = registerBackgroundHandlers({
     backgroundTasks: new BackgroundTaskTracker(),
     persistence: { persistProviderEvent },
+    publisher: {
+      publish: (input: { route: string; event: unknown }) => {
+        if (input.route === 'background') broadcastBackgroundEvent(input.event as never)
+      }
+    },
     supervisor: { peekRuntime: () => undefined },
     loadBackgroundEvents: () => []
   } as unknown as ChatDeps)

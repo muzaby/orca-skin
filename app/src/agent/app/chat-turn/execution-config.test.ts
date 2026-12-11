@@ -225,7 +225,7 @@ function install(
       cancelChain: vi.fn(),
       discardRuntime: vi.fn()
     },
-    bus: { emit: vi.fn() },
+    publisher: { publish: vi.fn() },
     approvals: { isSessionAllowed: vi.fn(), register: vi.fn() },
     persistence: { flushAskAnswers: vi.fn() },
     permissionModes: new PermissionModeController(),

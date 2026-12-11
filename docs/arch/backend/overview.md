@@ -118,14 +118,13 @@ Electron App
 │   │   └── mock.ts             # MockAdapter (DEV 디버그 하네스)
 │   ├── contracts/              # 여러 feature 가 공유하는 타입 계약 (구현 최소, 모듈 수는 생성물 inventory)
 │   │   ├── turn.ts             # TurnContext
-│   │   ├── bus-events.ts       # OoBusEvents — turn.event 단일 이벤트 맵
+│   │   ├── session-publisher.ts # SessionPublisher 계약 — 세션 이벤트 단일 출구 (ADR-016)
 │   │   ├── ports.ts            # ManagedRuntime · RuntimeSessionAdapter 등 구조적 포트
 │   │   ├── session-state.ts    # SessionRuntimeState 머신 (cold/live/busy/interrupting/error/closed)
 │   │   └── auth.ts             # **AuthDefinition·AuthMethod·Grant·BoundAuth·AuthSecretReader** (0188)
 │   │                           #   — 인증만 표현한다(소비 슬롯 없음)
 │   └── infra/                  # 얇은 인프라 (feature/어댑터 비의존)
 │       ├── ipc/                # handle(safeParse+실패정책) · send(push 헬퍼·wire-log) · dto
-│       ├── bus/                # TypedBus
 │       ├── db/                 # 같은 SQLite 연결 + migrate + queries / usage-queries (WAL + foreign_keys)
 │       ├── config/             # oo-config · secret-store · paths · crypto · mcp-file
 │       ├── net/               # 원격 전송 스택 — net-fetch(net.fetch) · net-request(net.request) · net-response(순수) ·
@@ -177,7 +176,7 @@ f. 세션·프로젝트·검색·설정·MCP·스킬·사용량·예약 작업·
 a. 설정 사본·데이터 링크·저장 스트림 송신기    # DB·설정 파일·비밀 저장소를 열지 않는다
 b. adapter-registry (critical)               # 어댑터 설치 상태 갱신
 c. RuntimeSupervisor(cap 5 · BoundedRuntimeCapPolicy · ActiveTurnTracker→concurrency push)
-d. TypedBus 구독 순서 SSOT: 저장 송신 → title → relay  (§runtime-ipc §2.4)
+d. 세션 발행기 turn 경로 단계 순서 SSOT: 저장 송신 → title → relay  (§runtime-ipc §2.4)
 e. PendingMessageQueue · ApprovalCoordinator · PermissionModeController · extension-deploy
 f. chat/engine/extension/composer/git 핸들러 등록 → 부팅 보고를 데이터 호스트로 → ready
 ```

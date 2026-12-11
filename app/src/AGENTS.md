@@ -40,9 +40,9 @@ shared        → shared                                               (순수 �
 | 레이어 | 디렉토리 (`<주체>` = `main\|agent\|data\|node`) | 책임 | 의존 허용 |
 |---|---|---|---|
 | **shared** | `src/shared/` · `src/<주체>/shared/` | 순수 타입·상수·zod 스키마 + 순수 유틸(예: `src/shared/ipc.ts` · `src/main/shared/update-restart.ts` · `src/node/shared/protocol.ts`). 런타임 의존 0. | shared |
-| **infra** | `src/<주체>/infra/` | DB 싱글턴·마이그레이션(`src/data/infra/db/`) · 범용 파일 DB(`src/node/infra/db/file-database.ts`) · TypedBus(`src/agent/infra/bus/`) · 설정/비밀(`src/data/infra/settings-store.ts` · `src/data/infra/config/secret-store.ts` · `src/data/infra/vault.ts`) · IPC 프리미티브(`src/node/infra/ipc/`) · 중앙 로깅(`src/node/infra/log/`) · **원격 전송 스택**(`src/node/infra/net/`) · 브라우저 세션(`src/main/infra/browser-session.ts`) · Git(`src/agent/infra/git/`) · 셸 실행(`src/node/infra/shell/`). feature/어댑터 비의존. | infra · shared |
+| **infra** | `src/<주체>/infra/` | DB 싱글턴·마이그레이션(`src/data/infra/db/`) · 범용 파일 DB(`src/node/infra/db/file-database.ts`) · 설정/비밀(`src/data/infra/settings-store.ts` · `src/data/infra/config/secret-store.ts` · `src/data/infra/vault.ts`) · IPC 프리미티브(`src/node/infra/ipc/`) · 중앙 로깅(`src/node/infra/log/`) · **원격 전송 스택**(`src/node/infra/net/`) · 브라우저 세션(`src/main/infra/browser-session.ts`) · Git(`src/agent/infra/git/`) · 셸 실행(`src/node/infra/shell/`). feature/어댑터 비의존. | infra · shared |
 | **adapters** | `src/<주체>/adapters/` | `SessionAdapter` 공통 포트(`src/agent/adapters/common/` · `src/node/adapters/common/`)와 하네스 구현(`src/agent/adapters/claude/` · `src/agent/adapters/opencode/v1/`). 하네스 사이 직접 의존 금지. | adapters · adapter-impl · infra · shared |
-| **contracts** | `src/<주체>/contracts/` | 여러 feature 가 공유하는 턴·버스·런타임·인증 타입 계약(`turn` · `bus-events` · `ports` · `session-state` · `auth`). 구현 최소. | contracts · adapters · infra · shared |
+| **contracts** | `src/<주체>/contracts/` | 여러 feature 가 공유하는 턴·발행·런타임·인증 타입 계약(`turn` · `session-publisher` · `ports` · `session-state` · `auth`). 구현 최소. | contracts · adapters · infra · shared |
 | **features** | `src/<주체>/features/<slice>/` (개수는 [생성물](../../docs/generated/inventory.md)) | 수직 슬라이스 — 에이전트 쪽(`chat` · `sessions` · `approvals` · `worktrees` · `orchestration`), 데이터 쪽(`auth` · `gate` · `plugins` · `history` · `usage` · `scheduler` · `scheduled-tasks`), 공유·양쪽(`harnesses` · `extensions`). | **같은 slice** · contracts · adapters · infra · shared |
 | **app (컴포지션 루트)** | `src/<주체>/app/` + `src/main/index.ts` | 프로세스별 조립(`src/main/app/shell/` · `src/agent/app/agent-host/` · `src/data/app/data-host/` · `src/node/app/host-process.ts`), 턴 셋업(`src/agent/app/chat-turn/`), 배포별 concrete(`src/<주체>/app/deployment/`), 도메인 IPC 핸들러(`src/<주체>/app/handlers/`), 부팅 진단(`src/node/app/boot-report.ts`), 자동 업데이트(`src/main/app/updater.ts`). 구체 엔진명 리터럴 허용(1회성 배선). | 전부 |
 
@@ -56,7 +56,7 @@ shared        → shared                                               (순수 �
 
 - **slice 끼리 직접 import 금지.** `features/chat` 가 `features/sessions` 를 import 하면 실행 주체가 같든 다르든 lint error.
 - **교차가 필요할 때 3가지 해소책**:
-  1. 공유 *타입* → `contracts/` 로 승격(예: `TurnContext` · `OoBusEvents`).
+  1. 공유 *타입* → `contracts/` 로 승격(예: `TurnContext` · `SessionPublisher` 계약).
   2. 구조적 *포트* 로 결합 절단 — 소비 측이 필요한 메서드만 인라인 인터페이스로 받는다(예: `TurnCoordinator` 의 `registry: { promote(...) }`, approvals 의 `SessionLookup`).
   3. 컴포지션 루트(`app/`)가 concrete 를 **주입**한다.
 - 같은 slice 내부는 상대경로(`./x`)로, contracts/adapters/infra/shared 는 상대경로로 참조한다.

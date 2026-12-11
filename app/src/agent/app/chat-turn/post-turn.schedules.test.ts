@@ -14,8 +14,6 @@ import {
   sessionForeground
 } from '../../features/chat/session-activity-projector'
 import { TurnCoordinator } from '../../features/chat/turn-coordinator'
-import { TypedBus } from '../../infra/bus'
-import type { OoBusEvents } from '../../contracts/bus-events'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { setRootLogger } from '../../../node/infra/log/registry'
 import type { AppLogger } from '../../../node/infra/log/log-manager'
@@ -30,6 +28,7 @@ import { runTurnWithContinuations } from './post-turn'
 import { sendChatEvent } from '../../../node/infra/ipc/send'
 import { buildTurnRequest } from './turn-request'
 import { reserveOnBusySession } from './enqueue'
+import type { SessionPublisher } from '../../contracts/session-publisher'
 import {
   invokeChannel,
   registeredChannels,
@@ -152,10 +151,21 @@ function fixture(options: { activeChain?: boolean } = {}) {
     emit: (snapshot) => activityEvents.push(snapshot)
   })
   const events: NormalizedEvent[] = []
-  const bus = new TypedBus<OoBusEvents<ClientRef>>()
-  bus.on('turn.event', ({ ev }) => {
-    events.push(ev)
-  })
+  // 발행기 흉내 — 턴 스트림과 중계는 `events` 로, 사용자 취소 종료(index 의 relay)는 창 직접 전송으로 간다.
+  const publisher: SessionPublisher<ClientRef> = {
+    publish(input) {
+      if (
+        input.route === 'relay' &&
+        input.event.type === 'turn.aborted' &&
+        input.event.reason === 'user_cancelled'
+      ) {
+        sendChatEvent(input.turn.owner, input.event)
+        return
+      }
+      if (input.route === 'turn' || input.route === 'relay') events.push(input.event)
+      if (input.route === 'direct') sendChatEvent(input.owner, input.event)
+    }
+  }
   const persistence = {
     persist: () => {},
     flushAskAnswers: () => {},
@@ -164,16 +174,8 @@ function fixture(options: { activeChain?: boolean } = {}) {
   }
   const coordinator = new TurnCoordinator({
     runtime,
-    bus,
+    publisher,
     persist: persistence,
-    forward: {
-      relay: (_turn, ev) => {
-        events.push(ev)
-      },
-      forward: (_owner, ev) => {
-        events.push(ev)
-      }
-    },
     registry: supervisor,
     pendingMessages,
     backgroundTasks,
@@ -184,7 +186,7 @@ function fixture(options: { activeChain?: boolean } = {}) {
   registerChatHandlers({
     ctx: {},
     supervisor,
-    bus,
+    publisher,
     persistence,
     pendingMessages,
     backgroundTasks,

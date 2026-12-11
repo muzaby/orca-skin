@@ -17,10 +17,13 @@ import type { ApprovalCoordinator } from '../../features/approvals/coordinator'
 import type { PermissionModeController } from '../../features/approvals/permission-mode-controller'
 import type { TurnPersistSink } from '../../features/chat/turn-sinks'
 import type { TurnContext } from '../../../node/contracts/turn'
-import { sendChatEvent } from '../../../node/infra/ipc/send'
+
+import type { SessionPublisher } from '../../contracts/session-publisher'
 
 interface ApprovalRequesterDeps {
   wc: ClientRef
+  // 승인 요청·해소는 세션 순서를 따르는 `relay` 로 낸다(ADR-016).
+  publisher: SessionPublisher<ClientRef>
   approvals: ApprovalCoordinator
   permissionModes: PermissionModeController
   // 턴 저장 입력이 가는 곳 — 에이전트 호스트에서는 저장 스트림의 보내는 끝이다(0324 EP-15).
@@ -32,7 +35,7 @@ interface ApprovalRequesterDeps {
 export function createApprovalRequester(
   deps: ApprovalRequesterDeps
 ): (action: PermissionAction, sdkSignal?: AbortSignal) => Promise<ApprovalResolution> {
-  const { wc, approvals, permissionModes, persistence } = deps
+  const { wc, approvals, permissionModes, persistence, publisher } = deps
 
   return async (action: PermissionAction, sdkSignal?: AbortSignal): Promise<ApprovalResolution> => {
     const turn = deps.getActiveTurn()
@@ -69,14 +72,18 @@ export function createApprovalRequester(
     // 승인 콜백과 started 스트림은 독립 진행한다. 저장·late started 보정을 먼저 등록해
     // 화면과 재로드가 같은 승인 시점 입력을 사용하게 한다.
     if (planReviewToolInput(outbound)) persistence.persist(turn, requested)
-    sendChatEvent(wc, requested)
+    publisher.publish({ route: 'relay', turn, event: requested })
     // 진입 뒤 SDK control_cancel_request가 해당 signal을 abort하면 broker deny로 해소된다.
     const resolution = await approvals.register(approvalId, turn, regSignal)
-    sendChatEvent(wc, {
-      type: 'permission.resolved',
-      ...(turn.dbSessionId ? { sessionId: turn.dbSessionId } : {}),
-      approvalId,
-      resolution
+    publisher.publish({
+      route: 'relay',
+      turn,
+      event: {
+        type: 'permission.resolved',
+        ...(turn.dbSessionId ? { sessionId: turn.dbSessionId } : {}),
+        approvalId,
+        resolution
+      }
     })
     // ask_question 후처리 — 답변을 큐에 적재 후 즉시 페어링 시도(tool_use id 가 먼저 와
     // 있을 수도 있다). SDK 가 answers 를 메시지 스트림으로 안 돌려주므로 router 가 합성한다.

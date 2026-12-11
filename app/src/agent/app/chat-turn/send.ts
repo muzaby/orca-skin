@@ -58,7 +58,7 @@ export async function handleChatSend(
   const {
     ctx,
     supervisor,
-    bus,
+    publisher,
     approvals,
     persistence,
     permissionModes,
@@ -347,10 +347,15 @@ export async function handleChatSend(
         // 경로·브랜치·diff 를 원본으로 되돌린다. 버스가 아니라 forward 로 보낸다:
         // `HistoryWriter` 의 `session.updated` 는 세션 **생성** 경로라 여기에 오면 안 된다.
         onRecovered: ({ sessionId, executionCwd }) =>
-          sendChatEvent(event.sender, {
-            type: 'session.updated',
-            sessionId,
-            patch: { cwd: executionCwd, worktree: null }
+          publisher.publish({
+            route: 'direct',
+            owner: event.sender,
+            turn: null,
+            event: {
+              type: 'session.updated',
+              sessionId,
+              patch: { cwd: executionCwd, worktree: null }
+            }
           }),
         // 0211 — 준비 진행을 화면에 옮긴다. 이벤트에 `sessionId` 가 없다: 발급 전이라
         // renderer 가 `pendingNewChatKey` 로 라우팅한다(`message.queued` 와 같은 규칙).
@@ -415,13 +420,18 @@ export async function handleChatSend(
           // 세션 id 가 서면 표시 정본을 보낸다. 0210 D-109 와 같은 자리·같은 wire —
           // 새 variant 없이 `session.updated` 의 patch 에 얹는다.
           onSessionConfirmed: (sessionId: string): void => {
-            sendChatEvent(event.sender, {
-              type: 'session.updated',
-              sessionId,
-              patch: {
-                projectId: boundProjectId,
-                ...(projectCreated ? { projectCreated: true } : {}),
-                ...(worktreeDisplay ? { worktree: worktreeDisplay } : {})
+            publisher.publish({
+              route: 'direct',
+              owner: event.sender,
+              turn: null,
+              event: {
+                type: 'session.updated',
+                sessionId,
+                patch: {
+                  projectId: boundProjectId,
+                  ...(projectCreated ? { projectCreated: true } : {}),
+                  ...(worktreeDisplay ? { worktree: worktreeDisplay } : {})
+                }
               }
             })
             projectCreated = false
@@ -535,12 +545,8 @@ export async function handleChatSend(
     // ── 10. 가로축 구동체 + 승인 배선 (위 ③ — 활성 턴은 게터로) ─────────────
     const coordinator = new TurnCoordinator<ClientRef>({
       runtime,
-      bus,
+      publisher,
       persist: persistence,
-      forward: {
-        forward: (owner, ev) => sendChatEvent(owner, ev),
-        relay: (turn, ev) => persistence.relay(turn, ev)
-      },
       registry: supervisor,
       classifyError: (err, phase) => activeAdapter.classifyError(err, phase),
       activeTurns: supervisor.activeTurns,
@@ -556,10 +562,12 @@ export async function handleChatSend(
       approvals,
       permissionModes,
       persistence,
+      publisher,
       getActiveTurn
     })
     const permissionModeObserver = createPermissionModeObserver({
       wc,
+      publisher,
       permissionModes,
       getActiveTurn
     })
@@ -572,7 +580,12 @@ export async function handleChatSend(
     )
     const publishPermissionMode = (sessionId: string): void => {
       void permissionModes.setMode(sessionId, permissionMode)
-      sendChatEvent(wc, { type: 'session.updated', sessionId, patch: { permissionMode } })
+      publisher.publish({
+        route: 'direct',
+        owner: wc,
+        turn: null,
+        event: { type: 'session.updated', sessionId, patch: { permissionMode } }
+      })
     }
     if (payload.sessionId) publishPermissionMode(payload.sessionId)
     else {
@@ -716,10 +729,15 @@ export async function handleChatSend(
             )
             if (settled !== selected) {
               void permissionModes.setMode(sessionId, settled)
-              sendChatEvent(wc, {
-                type: 'session.updated',
-                sessionId,
-                patch: { permissionMode: settled }
+              publisher.publish({
+                route: 'direct',
+                owner: wc,
+                turn: null,
+                event: {
+                  type: 'session.updated',
+                  sessionId,
+                  patch: { permissionMode: settled }
+                }
               })
             }
             return { ...prepared, permissionMode: settled }

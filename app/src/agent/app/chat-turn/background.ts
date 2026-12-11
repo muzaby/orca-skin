@@ -5,7 +5,6 @@ import {
   PromoteBackgroundTaskSchema
 } from '../../../node/shared/protocol'
 import { BackgroundController } from '../../features/chat/background-controller'
-import { broadcastBackgroundEvent } from '../../../node/infra/ipc/send'
 import { handle } from '../../../node/infra/ipc/handle'
 import type { ChatDeps } from './deps'
 
@@ -14,7 +13,7 @@ export function registerBackgroundHandlers(deps: ChatDeps): BackgroundController
     tracker: deps.backgroundTasks,
     persist: (event, committed) => deps.persistence.persistProviderEvent(event, committed),
     load: deps.loadBackgroundEvents,
-    publish: broadcastBackgroundEvent,
+    publish: (event) => deps.publisher.publish({ route: 'background', event }),
     runtime: (sessionId) => {
       const live = deps.supervisor.peekRuntime(sessionId)
       return live

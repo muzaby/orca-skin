@@ -7,7 +7,7 @@
 import type { NormalizedEvent } from '../../../shared/ipc'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
-import type { MainBus } from '../../contracts/bus-events'
+import type { SessionPublisher } from '../../contracts/session-publisher'
 import type { ApprovalCoordinator } from '../../features/approvals/coordinator'
 import type { PermissionModeController } from '../../features/approvals/permission-mode-controller'
 import type { BackgroundTaskTracker } from '../../features/chat/background-tasks'
@@ -33,7 +33,8 @@ export interface TurnPersistence extends TurnPersistSink<ClientRef> {
 export interface ChatDeps {
   ctx: AgentContext
   supervisor: RuntimeSupervisor<ClientRef>
-  bus: MainBus<ClientRef>
+  // 세션 이벤트 출구 — 턴 스트림·중계·직접 전송·백그라운드 방송을 여기로 낸다(ADR-016).
+  publisher: SessionPublisher<ClientRef>
   approvals: ApprovalCoordinator
   // 턴 저장 입력이 가는 곳 — 에이전트 호스트에서는 저장 스트림의 보내는 끝이다(0324 EP-15).
   persistence: TurnPersistence

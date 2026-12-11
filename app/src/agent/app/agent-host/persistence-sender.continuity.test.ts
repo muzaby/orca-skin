@@ -6,11 +6,10 @@ import type { NormalizedEvent } from '../../../shared/ipc'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { CONTINUITY_SAMPLE as SAMPLE } from '../../../node/shared/contract-continuity.testfixture'
-import type { OoBusEvents } from '../../contracts/bus-events'
+import { createSessionPublisher } from '../../features/sessions/session-publisher'
 import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
 import { PendingMessageQueue } from '../../features/chat/pending-message-queue'
 import { TurnCoordinator, type CoordinatorRuntime } from '../../features/chat/turn-coordinator'
-import { TypedBus } from '../../infra/bus'
 import { replayLink } from './persistence-link.testfixture'
 import { createPersistenceSender } from './persistence-sender'
 
@@ -75,12 +74,15 @@ async function runArrival(arrival: Arrival): Promise<{
     send: (_owner, ev) => void forwarded.push(ev.type),
     failTurn: vi.fn()
   })
-  // bootstrap 배선과 동형 — 저장 송신(critical) → relay 등록순.
-  const bus = new TypedBus<OoBusEvents<unknown>>()
-  bus.on('turn.event', ({ turn, ev }) => sender.onTurnEvent(turn as AgentTurn, ev), {
-    critical: true
+  // bootstrap 배선과 동형 — 실제 발행기: 저장 송신 → 제목 → 세션 순서 중계.
+  const publisher = createSessionPublisher<unknown>({
+    persist: (turn, ev) => sender.onTurnEvent(turn as AgentTurn, ev),
+    title: () => {},
+    relay: (turn, ev) => sender.relay(turn as AgentTurn, ev),
+    sendChat: (_owner, ev) => void forwarded.push(ev.type),
+    broadcastBackground: () => {},
+    reportStageError: () => {}
   })
-  bus.on('turn.event', ({ turn, ev }) => sender.relay(turn as AgentTurn, ev))
   // 0067: 프롬프트도 큐 경유 — enqueue→예약 후 첫 모델 출력(uuid=item id) 관측으로 커밋된다.
   const pendingMessages = new PendingMessageQueue()
   pendingMessages.enqueue('draft-key', { text: arrival.message }, 1, 'prompt-item')
@@ -90,12 +92,8 @@ async function runArrival(arrival: Arrival): Promise<{
   pendingMessages.commitMany('draft-key', [initialBatch])
   const coordinator = new TurnCoordinator({
     runtime: fakeRuntime(arrival.sessionId, arrival.message),
-    bus,
+    publisher,
     persist: sender as never,
-    forward: {
-      forward: (_owner: unknown, ev: NormalizedEvent) => void forwarded.push(ev.type),
-      relay: (turn: AgentTurn, ev: NormalizedEvent) => sender.relay(turn, ev)
-    },
     registry: { promote: vi.fn() },
     classifyError: (err) => {
       throw err

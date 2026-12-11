@@ -1,6 +1,6 @@
 // main→renderer push 헬퍼. 특정 owner 없는 브로드캐스트(concurrency·sessionTitle)와 turn owner
 // 타깃 전송(chatEvent·installStatus)을 한 곳에 모은다. 버스 팬아웃 이득이 없는 renderer push 는
-// 여기 직접 호출을 유지한다(bus-events.ts 주석 참조 — 과도한 버스화 금지).
+// 여기 직접 호출을 유지한다(세션 발행기 출구는 에이전트 호스트 쪽 — ADR-016).
 
 import {
   CHANNELS,

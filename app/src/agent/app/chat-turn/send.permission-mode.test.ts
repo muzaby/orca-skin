@@ -96,6 +96,7 @@ vi.mock('../../features/chat/turn-coordinator', () => ({
 }))
 
 import { handleChatSend } from './send'
+import { sendingPublisher } from './publisher.testfixture'
 import { resolveTurn } from './resolve-turn'
 import { runTurnWithContinuations } from './post-turn'
 import { prepareAutomaticContinuation } from '../chat-turn-continuation'
@@ -182,7 +183,7 @@ function makeHarness(sessionId?: string) {
       extensions: { build: vi.fn(() => ({ skills: [] })) }
     }),
     supervisor,
-    bus: {},
+    publisher: sendingPublisher(mocks.sendChatEvent),
     approvals: {},
     persistence: {},
     permissionModes: {},

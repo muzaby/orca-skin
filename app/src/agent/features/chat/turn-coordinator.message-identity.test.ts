@@ -5,11 +5,10 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { OoBusEvents } from '../../contracts/bus-events'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { NormalizedEvent } from '../../../shared/ipc'
-import { TypedBus } from '../../infra/bus'
+import { publisherOver } from './turn-publisher.testfixture'
 import { BackgroundTaskTracker } from './background-tasks'
 import { PendingMessageQueue } from './pending-message-queue'
 import { TurnCoordinator, type CoordinatorRuntime } from './turn-coordinator'
@@ -89,9 +88,6 @@ describe('VP-02 ST-01 message-identity integration (coordinator)', () => {
         return ++rows
       }
     }
-    const bus = new TypedBus<OoBusEvents<ClientRef>>()
-    bus.on('turn.event', ({ turn, ev }) => persist.persist(turn, ev), { critical: true })
-    bus.on('turn.event', ({ ev }) => void window.push(ev.type))
     const committedTexts: string[] = []
     const record = (ev: NormalizedEvent): void => {
       if (ev.type === 'message.committed') {
@@ -99,14 +95,15 @@ describe('VP-02 ST-01 message-identity integration (coordinator)', () => {
         window.push('message.committed')
       }
     }
+    const publisher = publisherOver<ClientRef>(
+      { relay: (_turn, ev) => record(ev), forward: (_owner, ev) => record(ev) },
+      [(turn, ev) => persist.persist(turn, ev), (_turn, ev) => void window.push(ev.type)],
+      { forwardTurn: false }
+    )
     const coordinator = new TurnCoordinator({
       runtime,
-      bus,
+      publisher,
       persist,
-      forward: {
-        relay: (_turn, ev) => record(ev),
-        forward: (_owner, ev) => record(ev)
-      },
       registry: { promote: () => {} },
       classifyError: () => ({ category: 'stream_error', message: 'failed', retryable: false }),
       activeTurns: { begin: () => {}, confirm: () => {}, end: () => {} },

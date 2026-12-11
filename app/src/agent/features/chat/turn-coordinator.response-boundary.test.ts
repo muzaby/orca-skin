@@ -1,10 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { OoBusEvents } from '../../contracts/bus-events'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { NormalizedEvent } from '../../../shared/ipc'
-import { TypedBus } from '../../infra/bus'
+import { publisherOver } from './turn-publisher.testfixture'
 import { BackgroundTaskTracker } from './background-tasks'
 import { PendingMessageQueue } from './pending-message-queue'
 import { TurnCoordinator, type CoordinatorRuntime } from './turn-coordinator'
@@ -68,14 +67,8 @@ describe('Work response boundary composition', () => {
         return order.filter((entry) => entry.startsWith('commit:')).length
       }
     }
-    const bus = new TypedBus<OoBusEvents<ClientRef>>()
-    bus.on('turn.event', ({ turn, ev }) => persist.persist(turn, ev), { critical: true })
-    bus.on('turn.event', ({ ev }) => live.push(ev))
-    const coordinator = new TurnCoordinator({
-      runtime,
-      bus,
-      persist,
-      forward: {
+    const publisher = publisherOver<ClientRef>(
+      {
         relay: (_turn, event) => {
           live.push(event)
         },
@@ -83,6 +76,13 @@ describe('Work response boundary composition', () => {
           live.push(event)
         }
       },
+      [(turn, ev) => persist.persist(turn, ev), (_turn, ev) => void live.push(ev)],
+      { forwardTurn: false }
+    )
+    const coordinator = new TurnCoordinator({
+      runtime,
+      publisher,
+      persist,
       registry: { promote: () => {} },
       classifyError: () => ({ category: 'stream_error', message: 'failed', retryable: false }),
       activeTurns: { begin: () => {}, confirm: () => {}, end: () => {} },
