@@ -722,3 +722,5 @@ index ed7b2b29a..c10e0e680 100644
 
 | # | 이슈 | 출처 | 처리 | 상태 |
 |---|---|---|---|---|
+| 1 | 저장 실패한 턴의 중단·재시도·승인 `relay` 이벤트는 자기 확인이 남아 있으면 버려진다(전에는 `forward`로 바로 감) | verify 1 D1 | 불필요 — D-008·D-009·AC2 경계 안, 실패 오류는 `direct`로 먼저 감 | 닫음 |
+| 2 | `session.publisher.stage-failed` data 필드가 §11과 다름(`type` 없음 · `isolated`·`message` 있음) | verify 1 D2 | 불필요 — AC·Decision 밖 진단 필드 | 닫음 |
