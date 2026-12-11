@@ -2,6 +2,10 @@
 //
 // 어댑터가 넣는 신호(삽입 · running · 승인 대기 · 끝 · cancel · 닫기)마다 client 가 받는 `session/update`
 // 와 prompt 삽입 응답을 본다. 규칙은 ACP v2 prompt lifecycle 을 따른다(plan §5 상태표 · ADR-017).
+//
+// ΔV1: prompt 응답은 `settle` 로 한 차례 돌린 뒤 상태로 본다 — 수명 기계는 신호를 넣는 순간 응답을 풀거나
+// 거부하므로, 그 뒤에도 pending 이면 결함이다. 직접 await 하면 응답을 영영 두는 변이가 시험 시간 초과까지
+// 기다려 게이트 예산을 넘는다(r1 — 6변이 425초).
 
 import { describe, expect, it } from 'vitest'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
@@ -15,6 +19,21 @@ function capture() {
     update: (notification) => updates.push(notification)
   }
   return { updates, client }
+}
+
+type Settled<T> =
+  { status: 'resolved'; value: T } | { status: 'rejected'; reason: unknown } | { status: 'pending' }
+
+// 대기 중인 마이크로태스크를 다 돌린 뒤(setImmediate) promise 의 상태를 낸다.
+async function settle<T>(promise: Promise<T>): Promise<Settled<T>> {
+  const done = promise.then(
+    (value): Settled<T> => ({ status: 'resolved', value }),
+    (reason: unknown): Settled<T> => ({ status: 'rejected', reason })
+  )
+  const pending = new Promise<Settled<T>>((resolve) =>
+    setImmediate(() => resolve({ status: 'pending' }))
+  )
+  return Promise.race([done, pending])
 }
 
 const running = (sessionId: string): AcpUpdateSessionNotification => ({
@@ -93,12 +112,15 @@ describe('0347 ST-01 ACP 수명 기계', () => {
       return response
     })
     life.apply({ kind: 'running' })
-    await Promise.resolve()
+    expect(await settle(waiting)).toEqual({ status: 'pending' })
     expect(seenAtResolve).toBeUndefined()
     life.apply({ kind: 'inserted', messageId: 'm2' })
-    await expect(waiting).resolves.toEqual({ messageId: 'm2' })
+    expect(await settle(waiting)).toEqual({ status: 'resolved', value: { messageId: 'm2' } })
     expect(seenAtResolve).toEqual(['state_update', 'user_message'])
-    await expect(life.inserted('m2')).resolves.toEqual({ messageId: 'm2' })
+    expect(await settle(life.inserted('m2'))).toEqual({
+      status: 'resolved',
+      value: { messageId: 'm2' }
+    })
   })
 
   it('승인 대기 — 첫 대기에 requires_action, 마지막 해소에 running. 모르는 해소와 대기 중 running 은 무시한다', () => {
@@ -233,11 +255,14 @@ describe('0347 ST-01 ACP 수명 기계', () => {
     life.close()
     life.apply({ kind: 'running' })
     life.apply({ kind: 'inserted', messageId: 'm5' })
-    const rejected = await waiting.catch((error: unknown) => error)
-    expect(rejected).toBeInstanceOf(AcpPortError)
-    expect((rejected as AcpPortError).error.code).toBe(-32800)
-    const late = await life.inserted('m6').catch((error: unknown) => error)
-    expect((late as AcpPortError).error.code).toBe(-32800)
+    const rejected = await settle(waiting)
+    expect(rejected.status).toBe('rejected')
+    const reason = (rejected as { reason: unknown }).reason
+    expect(reason).toBeInstanceOf(AcpPortError)
+    expect((reason as AcpPortError).error.code).toBe(-32800)
+    const late = await settle(life.inserted('m6'))
+    expect(late.status).toBe('rejected')
+    expect(((late as { reason: unknown }).reason as AcpPortError).error.code).toBe(-32800)
     expect(updates).toEqual([running('s1'), idle('s1', 'cancelled')])
   })
 

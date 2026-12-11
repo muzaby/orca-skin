@@ -13,12 +13,13 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-11 |
 | 매핑 | 재설계 시리즈 H3 — 보드 `## 새 handoff 후보` H3 행 승격. OpenCode 채널은 0348, 내용 갱신은 H3b 로 나눈다(D-001) |
-| 상태 | READY — V1 |
+| 상태 | READY — V1 + ΔV1([§19-D](#19-d-δv1--구현-r1-plan_gap-정정), 구현 r1 PLAN_GAP 정정 · 2026-12-11) |
 | V mode | `Baseline V` — 포트·수명 기계는 새 계약이다. 기존 어댑터·런타임 동작은 INHERITED 노드의 REGRESSION pair 로 둔다 |
 | 기준 V | `none` |
-| 이번 V revision | `V1` |
-| 유효 V | `V1` |
+| 이번 V revision | `ΔV1` — ST-01 응답 확인을 settle 로(멈춤 변이 제거) · AT-01 접힘 장면이 도구 호출을 붙잡음 · 목록 B 중복 검사 둘 삭제 · C1 줄 범위 · 시험 규칙 D-017 |
+| 유효 V | `V1 + ΔV1` |
 | gate | `gate.json` · 보호 시험 `tests/` 5파일 · 시간 예산 600초 — 이 PC 실측 기준 약 550초(§19) |
+| gate (ΔV1) | r1 의 T1 초과(485s)는 응답을 영영 두는 변이 6개가 시험 시간 초과까지 기다린 것이다(합 425s, 나머지 67개는 개당 0.8s). ΔV1 뒤 T1 은 변이 70 — 이 PC 약 314s · r1 실행 PC 약 60s(§19-D) |
 
 # Part I — Product & UX Contract
 
@@ -56,11 +57,14 @@
 | D-013 | 오류 코드: -32800 요청 취소(닫힘) · -32602 잘못된 인자(text 밖) · -32603 내부 오류(하네스 실패 끝 · 넘기지 못함) | JSON-RPC 표준 코드 · ACP 의 취소 코드 | 설계 | ACTIVE | — |
 | D-014 | 결정 근거는 새 ADR-017. 현재 상태 문서는 `docs/arch/backend/provider-runtime.md`·용어집 `에이전트 포트` 행·ADR 목록·docs 라우팅. 실제 CLI·정책 시험은 `ALLOWED.n` 에 등록한다 | ADR 은 고쳐 쓰지 않는다 · 규칙 (n) | `docs/AGENTS.md` · `app/scripts/ui-thread-rules.mjs` | ACTIVE | — |
 | D-015 | 보호 시험 사본 경로는 다른 handoff `gate.json` 대상과 겹치지 않는다. Claude 실측 AT 는 잠금 판 번들 CLI(SDK 0.3.337 · CLI 2.1.337 — `npm ci`)로 돌고, 권한 모드를 넘기지 않는다 | 0346 r1 의 사본 충돌 · root 컨테이너 CLI 의 bypass 플래그 거부(0342) | 설계 | ACTIVE | — |
+| D-017 | 핵심 자리 oracle 시험은 prompt 응답(promise)을 직접 await 하지 않는다 — `settle`(마이크로태스크를 다 돈 뒤 상태)로 resolved·rejected·pending 을 바로 판정한다. 수명 기계·포트는 신호를 넣는 순간 응답을 풀거나 거부하므로 그 뒤 pending 은 결함이다 | r1: 응답을 영영 두는 변이 6개가 시험 시간 초과(60·120s)까지 기다려 T1 이 425s 늘었다(`evidence/gate/r1.json`) | ΔV1 · 구현 r1 PLAN_GAP | ACTIVE | — |
+| D-018 | AT-01 실행 중 입력 장면은 가짜 모델이 도구 호출 블록을 입력을 넘긴 뒤(200ms·배율)까지 붙잡는다 — 접힘 자리(도구 라운드 사이)를 시험이 정한다 | r1: 빠른 PC 에서 도구 라운드가 입력보다 먼저 끝나 다음 턴이 됐다(지연 150·300·400ms 에서 통과 — 구현 무관). 접힘 자체는 실측 S3 의 하네스 동작이다 | ΔV1 · 구현 r1 PLAN_GAP | ACTIVE | — |
+| D-019 | 목록 B 의 중복 검사 둘을 지운다 — `bind` 의 `closed ||` · `close` 의 `if (closed) return`. 동치로 등록하지 않는다 | 닫힌 뒤 `bind` 는 모은 갱신이 비어 있어(닫기가 비움) 보낼 것이 없고, 두 번째 `close` 는 idle 이라 아무것도 내지 않는다 — 관측 차이 없는 코드는 지운다 | ΔV1 · 구현 r1 동치 후보 | ACTIVE | — |
 | D-016 | H3b 권장안: 하위 에이전트 = ACP 하위 세션(`subagent_update` + 도구 내용 `session`), AskUserQuestion = `elicitation/create`, 계획 검토 = `session/request_permission`(도구 종류 `switch_mode`) | ACP v2 원값을 고치지 않는다(0345 D-006). 확정은 H3b 설계에서 | 설계 | ACTIVE | — |
 
 ### 갱신 메모
 
-- 이번 턴에 새로 추가된 결정: D-001~D-016 전부(Baseline).
+- 이번 턴에 새로 추가된 결정: D-001~D-016 전부(Baseline). ΔV1: D-017~D-019(구현 r1 PLAN_GAP).
 - 변경된 결정: 없음. 0345 D-014 가 H3 에 맡긴 묶음·대응·이름을 D-003·D-005·D-008·D-009 로 정했다.
 - 유지되는 앞선 결정: 0345 D-001~D-016 · 0346 D-001~D-014.
 - **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-006·D-007 ↔ AC5 · D-008 ↔ AC1·AC2·AC3·AC6 · D-010 ↔ AC1·AC3 · D-011 ↔ AC3 · D-012 ↔ AC2·AC6 · D-004 ↔ AC7·AC8 · D-005 ↔ AC5·AC6 · D-013 ↔ AC3·AC5 · D-014 ↔ AC4 · D-015 ↔ §19 · D-009 ↔ ADR-017(0348 구현) · D-001·D-003·D-016 ↔ §6 비범위.
@@ -1207,6 +1211,67 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs \
 - 적용할 하위 가이드: `app/AGENTS.md §better-sqlite3 ABI · 제약 환경 게이트 가이드` — 비-DB 시험은 `node node_modules/vitest/vitest.mjs run <suite>`. 게이트 전에 `npm ci` 로 잠금 판 SDK(0.3.337)를 맞춘다.
 - 구현 마지막: 전체 게이트 PASS + `npm run lint && npm run typecheck` · `node scripts/check-ui-thread.mjs` · `node scripts/check-test-budgets.mjs`. CI 는 GitHub Actions.
 - 사람 실기: 없음.
+
+### 19-D. ΔV1 — 구현 r1 PLAN_GAP 정정
+
+판정: 세 건 모두 설계 결함이다 — 고친다. 구현 r1(`72022aef6`)의 코드 결함은 없다.
+
+| # | PLAN_GAP | 원인(관측) | 정정 |
+|---|---|---|---|
+| 1 | AT-01 실행 중 입력 장면이 r1 실행 PC 에서 실패 | 가짜 모델이 도구 호출을 첫 본문 바로 뒤에 낸다. 빠른 PC 에서 CLI 가 도구 라운드를 마친 뒤 입력이 닿아 다음 턴이 됐다 — 접힘 시점 경쟁. 구현자 실측: 도구 호출 앞 지연 150·300·400ms 에서 같은 코드가 통과 | D-018 — `Reply.holdTool` 로 도구 호출 블록을 붙잡고, 시험이 `acp.prompt` 를 부른 뒤 `pause(scaleMs(200))` 후 푼다. 이 PC(SDK 0.3.296)에서 2회 연속 4/4 통과(16.3·16.8s) |
+| 2 | T1 485s > 350s | `r1.json` 변이별 시간: 수명 기계 변이 6개(`104-nullish1` 120.9s · `125-if1` · `126-if1` · `128-spread1` · `128-nullish2` · `139-spread1` 각 약 60.9s)가 응답 promise 를 영영 두고, oracle 이 그 promise 를 직접 await 해 시험 시간 초과까지 기다렸다. 나머지 67개는 개당 0.7~0.9s | D-017 — ST-01 원본을 `settle` 로 고쳤다(두 사례). 같은 6변이를 ST-01 만으로 다시 돌리면 4개는 바로 red, `128-*` 2개(같은 id 를 기다리는 prompt 둘)는 ST-01 밖이라 green — 구현자 UT 가 잡는다(아래 구현자 할 일) |
+| 3 | 동치 후보 `acp-lifecycle.ts:90-or2` · `:135-if1` | 닫힌 뒤 `bind`·두 번째 `close` 는 관측 차이가 없다 — 맞다 | D-019 — 코드에서 지운다(목록 B ΔV1). 항 28 → 25 |
+
+**목록 B ΔV1** — `app/src/agent/adapters/common/acp-lifecycle.ts`(r1 에 적용할 diff):
+
+```diff
+diff --git a/app/src/agent/adapters/common/acp-lifecycle.ts b/app/src/agent/adapters/common/acp-lifecycle.ts
+index 87c651d6e..bfd0269df 100644
+--- a/app/src/agent/adapters/common/acp-lifecycle.ts
++++ b/app/src/agent/adapters/common/acp-lifecycle.ts
+@@ -87,7 +87,7 @@ export function createAcpLifecycle(client?: AcpClientPort, sessionId = ''): AcpL
+       return state
+     },
+     bind(id) {
+-      if (closed || !id) return
++      if (!id) return
+       bound = id
+       for (const update of held.splice(0)) send(update)
+     },
+@@ -132,7 +132,6 @@ export function createAcpLifecycle(client?: AcpClientPort, sessionId = ''): AcpL
+       cancelling = state !== 'idle'
+     },
+     close() {
+-      if (closed) return
+       end('cancelled')
+       closed = true
+       held.length = 0
+```
+
+- ST-01 + 구현자 UT(r1) 28/28 통과(목록 B ΔV1 적용 트리 · 설계 턴 실행 뒤 되돌림). 등록 변이 M1~M3 원문은 그대로다.
+
+**gate.json ΔV1**: C1 `lines` `1-143` → `1-142`(목록 B ΔV1 뒤 파일 길이). 그 밖은 그대로다 — 변이·작업 예산 유지.
+
+**시간 분배 ΔV1**
+
+| 작업 | 변이 | 이 PC(개당 약 4.3s — oracle 1회 실행 4.15·4.30s) | r1 실행 PC(개당 0.8s) | 예산 |
+|---|---|---|---|---|
+| T1 | C1 25 + C2 39 + C4 1 + M1~M5 = 70 | ≈ 301s + pair 3 × 4.3s ≈ 314s | ≈ 60s | 350s |
+| T2 | 37(변경 없음) | ≈ 194s(§19 표) | — | 210s |
+| T3 | — | ≈ 5s | — | 40s |
+| 전체 | 107 | **≈ 513s** | | **600s** |
+
+- 처음 계산(§19)의 개당 비용은 맞았다 — 초과는 멈춘 변이 때문이다. D-017 이 멈춤을 없앤다.
+
+**구현자 할 일(r1.1)**
+
+1. 보호 시험 사본 두 개(`acp-lifecycle.stages.test.ts` ST-01 · `claude-acp-port.cli.integration.test.ts` AT-01)는 이 설계 커밋이 새 원본과 맞췄다 — 사본은 원본과 같아야 한다는 훅 규칙 때문이다. 다시 복사하지 않는다.
+2. 목록 B ΔV1 을 적용한다.
+3. D-017 을 oracle UT 에 적용한다 — `common/acp-lifecycle.test.ts` 의 응답 await(r1 기준 31·43·51·148·156줄)와 `claude/adapter.acp-port.test.ts` 의 prompt 응답 await 를 `settle` 판정으로 바꾼다. `settle` 은 ST-01 원본의 것을 옮겨 쓴다.
+4. T1 → T2 → T3 게이트를 돈다. `Criteria-Met` 은 게이트 결과의 통과 AC 시험 수 / AC 총수(8)다.
+
+- 구현자 보고의 "미확인" 항목: 설계 턴이 r1 트리에서 `check-test-budgets.mjs`(18 real-git suites ok · all budget sites scaled)와 `check-ui-thread.mjs`(OK)를 돌렸다 — 통과.
+- 보호 시험 실패 확인(ΔV1): ST-01 새 원본은 r1 코드에서 12/12 통과하고 멈춤 변이 4개를 바로 잡는다. AT-01 새 원본은 r1 코드에서 4/4 통과한다(바꾼 것은 가짜 모델의 시점뿐).
 
 ## READY self-review
 

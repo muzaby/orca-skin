@@ -105,7 +105,7 @@
     {
       "id": "C1",
       "file": "src/agent/adapters/common/acp-lifecycle.ts",
-      "lines": "1-143",
+      "lines": "1-142",
       "cite": "SD-01 · D-006·D-007 — 삽입은 messageId 마다 user_message 한 번 뒤 prompt 응답, foreground 는 idle → running → requires_action → running → idle 이고 같은 상태는 다시 내지 않으며, cancel 뒤의 끝은 cancelled, error 끝만 오류 객체, 세션 id 전 갱신은 모았다 보내고, 닫기는 idle(cancelled)·-32800",
       "oracle": [
         "src/agent/adapters/common/acp-lifecycle.stages.test.ts",

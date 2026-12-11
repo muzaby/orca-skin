@@ -23,6 +23,8 @@ interface Reply {
   deltas: string[]
   gapMs?: number
   tool?: { name: string; input: Record<string, unknown> }
+  // ΔV1: 도구 호출 블록을 이 약속이 풀릴 때까지 내지 않는다 — 실행 중 입력이 도구 라운드 앞에 닿게 한다.
+  holdTool?: Promise<void>
 }
 
 let replies: Reply[] = []
@@ -70,6 +72,8 @@ async function streamReply(response: ServerResponse, model: string, reply: Reply
     })
   }
   emit('content_block_stop', { index: 0 })
+  if (reply.holdTool) await reply.holdTool
+  if (response.destroyed) return
   if (reply.tool) {
     emit('content_block_start', {
       index: 1,
@@ -274,11 +278,15 @@ describe('0347 AT-01 Claude 에이전트 포트(번들 CLI)', () => {
     }
   })
 
+  // ΔV1(r1 PLAN_GAP): 가짜 모델이 도구 호출을 첫 본문 바로 뒤에 내면 빠른 PC 에서는 입력이 닿기 전에 도구
+  // 라운드가 끝나 다음 턴이 된다. 도구 호출 블록을 입력을 넘긴 뒤까지 붙잡아 접힘 자리(도구 라운드 사이)를 고정한다.
   it('실행 중 넘긴 입력 — 도구 라운드 사이에 접혀 다음 본문보다 먼저 삽입되고, 구간은 하나다', async () => {
+    let releaseTool: () => void = () => undefined
+    const holdTool = new Promise<void>((resolve) => (releaseTool = resolve))
     replies = [
       {
         deltas: ['looking'],
-        gapMs: 100,
+        holdTool,
         tool: { name: 'Glob', input: { pattern: '*.none' } }
       },
       { deltas: ['after tool'] }
@@ -295,6 +303,9 @@ describe('0347 AT-01 Claude 에이전트 포트(번들 CLI)', () => {
         sessionId: c.updates[0]!.sessionId,
         prompt: [{ type: 'text', text: 'fold second' }]
       })
+      // 입력이 CLI 의 대기열에 닿을 틈을 준 뒤 도구 호출을 낸다.
+      await pause(scaleMs(200))
+      releaseTool()
       const { messageId } = await folded
       await c.until(1)
       expect(c.timeline.filter((entry) => entry === 'running')).toHaveLength(1)
@@ -304,6 +315,7 @@ describe('0347 AT-01 Claude 에이전트 포트(번들 CLI)', () => {
       expect(inserted).toBeLessThan(c.timeline.indexOf('delta after tool'))
       expect(requests.at(-1)).toContain('fold second')
     } finally {
+      releaseTool()
       await c.done()
     }
   })
