@@ -1,9 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
-import { ACP_REQUEST_CANCELLED, AcpPortError } from './acp-port'
+import { ACP_REQUEST_CANCELLED, AcpPortError, type AcpClientPort } from './acp-port'
 import { createAcpLifecycle } from './acp-lifecycle'
 
-function recorder() {
+type Settled<T> =
+  { status: 'resolved'; value: T } | { status: 'rejected'; reason: unknown } | { status: 'pending' }
+
+// 대기 중인 마이크로태스크를 다 돌린 뒤(setImmediate) promise 의 상태를 낸다 — 멈춘 응답이 시험 시간을 잡아먹지 않게 한다.
+async function settle<T>(promise: Promise<T>): Promise<Settled<T>> {
+  const done = promise.then(
+    (value): Settled<T> => ({ status: 'resolved', value }),
+    (reason: unknown): Settled<T> => ({ status: 'rejected', reason })
+  )
+  const pending = new Promise<Settled<T>>((resolve) =>
+    setImmediate(() => resolve({ status: 'pending' }))
+  )
+  return Promise.race([done, pending])
+}
+
+function recorder(): { updates: AcpSessionUpdate[]; ids: string[]; client: AcpClientPort } {
   const updates: AcpSessionUpdate[] = []
   const ids: string[] = []
   return {
@@ -18,7 +33,7 @@ function recorder() {
   }
 }
 
-const states = (updates: AcpSessionUpdate[]) =>
+const states = (updates: AcpSessionUpdate[]): string[] =>
   updates.flatMap((u) => (u.sessionUpdate === 'state_update' ? [u.state] : []))
 
 describe('수명 기계 — 상태표의 칸', () => {
@@ -28,7 +43,10 @@ describe('수명 기계 — 상태표의 칸', () => {
     lc.apply({ kind: 'inserted', messageId: 'm1' })
     lc.apply({ kind: 'inserted', messageId: 'm1' })
     expect(r.updates.filter((u) => u.sessionUpdate === 'user_message')).toHaveLength(1)
-    await expect(lc.inserted('m1')).resolves.toEqual({ messageId: 'm1' })
+    expect(await settle(lc.inserted('m1'))).toEqual({
+      status: 'resolved',
+      value: { messageId: 'm1' }
+    })
   })
 
   it('삽입 뒤 다른 id 를 기다리면 그 id 의 삽입 때 풀린다', async () => {
@@ -40,7 +58,7 @@ describe('수명 기계 — 상태표의 칸', () => {
     await Promise.resolve()
     expect(done).toBe(false)
     lc.apply({ kind: 'inserted', messageId: 'm2' })
-    await expect(waiting).resolves.toEqual({ messageId: 'm2' })
+    expect(await settle(waiting)).toEqual({ status: 'resolved', value: { messageId: 'm2' } })
   })
 
   it('같은 messageId 를 기다리는 prompt 둘은 같은 삽입에서 함께 풀린다', async () => {
@@ -48,7 +66,10 @@ describe('수명 기계 — 상태표의 칸', () => {
     const a = lc.inserted('m1')
     const b = lc.inserted('m1')
     lc.apply({ kind: 'inserted', messageId: 'm1' })
-    await expect(Promise.all([a, b])).resolves.toEqual([{ messageId: 'm1' }, { messageId: 'm1' }])
+    expect(await settle(Promise.all([a, b]))).toEqual({
+      status: 'resolved',
+      value: [{ messageId: 'm1' }, { messageId: 'm1' }]
+    })
   })
 
   it('bind 빈 문자열은 무시하고, 세션 id 를 정하기 전 갱신은 정할 때 순서대로 보낸다', () => {
@@ -145,15 +166,22 @@ describe('수명 기계 — 상태표의 칸', () => {
     lc.apply({ kind: 'running' })
     const waiting = lc.inserted('m1')
     lc.close()
-    const error = await waiting.catch((e: unknown) => e)
+    const outcome = await settle(waiting)
+    expect(outcome.status).toBe('rejected')
+    const error = outcome.status === 'rejected' ? outcome.reason : undefined
     expect(error).toBeInstanceOf(AcpPortError)
     expect((error as AcpPortError).error.code).toBe(ACP_REQUEST_CANCELLED)
-    expect(r.updates.at(-1)).toEqual({ sessionUpdate: 'state_update', state: 'idle', stopReason: 'cancelled' })
+    expect(r.updates.at(-1)).toEqual({
+      sessionUpdate: 'state_update',
+      state: 'idle',
+      stopReason: 'cancelled'
+    })
     const before = r.updates.length
     lc.apply({ kind: 'inserted', messageId: 'm9' })
     lc.apply({ kind: 'running' })
     expect(r.updates).toHaveLength(before)
-    await expect(lc.inserted('m1')).rejects.toBeInstanceOf(AcpPortError)
+    const late = await settle(lc.inserted('m1'))
+    expect(late.status === 'rejected' && late.reason).toBeInstanceOf(AcpPortError)
   })
 })
 
@@ -164,7 +192,11 @@ describe('cancel 요청', () => {
     lc.apply({ kind: 'running' })
     lc.cancelRequested()
     lc.apply({ kind: 'ended', stopReason: 'error', error: { code: -32603, message: 'abort' } })
-    expect(r.updates.at(-1)).toEqual({ sessionUpdate: 'state_update', state: 'idle', stopReason: 'cancelled' })
+    expect(r.updates.at(-1)).toEqual({
+      sessionUpdate: 'state_update',
+      state: 'idle',
+      stopReason: 'cancelled'
+    })
   })
 
   it('idle 에서 온 cancel 은 흔적을 남기지 않는다 — 다음 구간은 end_turn', () => {
@@ -173,7 +205,11 @@ describe('cancel 요청', () => {
     lc.cancelRequested()
     lc.apply({ kind: 'running' })
     lc.apply({ kind: 'ended', stopReason: 'end_turn' })
-    expect(r.updates.at(-1)).toStrictEqual({ sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' })
+    expect(r.updates.at(-1)).toStrictEqual({
+      sessionUpdate: 'state_update',
+      state: 'idle',
+      stopReason: 'end_turn'
+    })
   })
 
   it('client 가 던져도 채널 신호는 계속 간다', () => {

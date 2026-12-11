@@ -87,7 +87,7 @@ export function createAcpLifecycle(client?: AcpClientPort, sessionId = ''): AcpL
       return state
     },
     bind(id) {
-      if (closed || !id) return
+      if (!id) return
       bound = id
       for (const update of held.splice(0)) send(update)
     },
@@ -132,7 +132,6 @@ export function createAcpLifecycle(client?: AcpClientPort, sessionId = ''): AcpL
       cancelling = state !== 'idle'
     },
     close() {
-      if (closed) return
       end('cancelled')
       closed = true
       held.length = 0
