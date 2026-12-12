@@ -951,6 +951,10 @@ export const ALLOWED = {
       {
         file: 'scripts/policy/opencode-acp-port-docs.test.ts',
         reason: '정규화 계층 문서 ↔ OpenCode 에이전트 포트 대응 경로 대조(0348 AT-02)'
+      },
+      {
+        file: 'scripts/policy/acp-session-processor-adr.test.ts',
+        reason: 'ADR-018 ↔ 목록·라우팅·정규화 계층 문서의 세션 처리기 대조(0350 AT-02)'
       }
     ],
     // 실제 CLI·SDK 통합 — 에이전트와 데이터가 한 프로세스 안에서 실제로 맞물려야 성립한다.

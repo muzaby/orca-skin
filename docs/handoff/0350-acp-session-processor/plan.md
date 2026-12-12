@@ -861,19 +861,19 @@ index bb309a130..d027817e2 100644
 
 > **[구현자 기입]** 이하는 구현 턴에서 채운다. 절차 정본은 [`handoff-impl/SKILL.md`](../../../.agents/skills/handoff-impl/SKILL.md).
 
-## [구현자 기입] 구현 보고 (rN)
+## [구현자 기입] 구현 보고 (r1)
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | |
-| 게이트 결과 | |
-| 설계 대비 차이 | |
-| Product/UX 파생 검토 | |
-| 발견 | |
+| 구현 보고 | 게이트 PASS · 구현 완료. 바꾼 파일: `features/sessions/acp-session-state.ts`(신규, 목록 A) · `session-runtime.ts`(목록 B) · `features/chat/post-turn.ts`(`holdsInitialInput`) · `app/chat-turn/post-turn.ts`(목록 C) · `scripts/ui-thread-rules.mjs` · `docs/decisions/018-acp-session-processor.md`(신규) · `docs/INDEX.md` · `docs/decisions/README.md` · `docs/arch/backend/provider-runtime.md`.<br>UT 신규: `acp-session-state.test.ts`(표 U1 8칸) · `post-turn.test.ts`(표 U2 5칸). 보호 시험 원본 4개는 첫 커밋에서 사본 위치에 바이트 그대로 복사했고 게이트 ① 에서 4/4 동일. |
+| 게이트 결과 | [`evidence/gate/r1.md`](evidence/gate/r1.md) · PASS · 50 s / 600 s · pair 8/8 · 변이 39 — red 39 · green 0 · 찾은 것 없음. 작업별(`--task`) 실행은 생략하고 전체 게이트를 두 번 돌렸다. 첫 실행은 C4 생존 변이 2개(세션 가드)로 FAIL 이었고 아래 차이 1로 닫았다. |
+| 설계 대비 차이 | (1) `holdsInitialInput` 입력에 `sessionId` 를 더했다 — 세션 없는 턴(`dbSessionId` null)은 보류하지 않는다. 이유: 보류가 `coordinator.run` 을 건너뛰면 세션 id 설정(`persistence-sender.ts:231`)과 턴-후 루프 진입(`dbSessionId` 전제)이 함께 빠져 보류 입력이 정체한다. 가드를 C4 선에 두면 AT-01 이 보지 않아 생존 변이가 남아 C3 함수로 옮겼다(UT 칸 5).<br>축별 — 만료: 보류 입력은 pending 큐 수명을 따른다(AC 해당 없음) · 공유: rollback 뒤 flush 는 기존 `returnedInput` 경로와 분리됨(AC10 UT-02) · 재진입: 루프 재진입은 `heldInitial=false` 로 한 번만(AC1) · 다른 무효화: 세션 폐기는 기존 dispose 경로(AC 해당 없음).<br>(2) 표 R 이주: 흉내 채널이 상태를 배치 순서대로 보내도록 `channelLive.state` · 픽스처 `portState` 를 더했다. 단언의 뜻은 그대로다. (3) 표 R 8번(`chat-turn.runtime-tools`)은 수정하지 않았다 — 가드(1) 때문에 단언이 그대로 맞는다. |
+| Product/UX 파생 검토 | 새 사용자 대면 문자열 없음(기존 대기 버블 재사용). Part I 상태표 여섯 행 모두 구현 경로가 있다. 실패 경로: 포트 idle 이 끝내 오지 않으면 보류 입력은 대기 버블에 남는다 — 취소·지금 보내기(ADR-007)가 탈출구다. 늦은 상태 갱신은 내려간 채널에서 그림자로만 가므로 화면을 되돌리지 않는다. 범위 밖 미구현 없음. |
+| 발견 | 선조치(명백한 누락): 세션 없는 턴 보류 가드(위 차이 1).<br>범위 밖 기록(손대지 않음): 전체 `eslint --no-fix ./src ./scripts` 는 오류 0 · 경고 94 — 모두 HEAD 에 있던 prettier 경고다. `npm run lint` 의 `--fix` 는 무관 파일 42개를 바꾸므로 되돌렸다.<br>환경: `claude-input.cli.integration.test.ts` 8건 red — 루트 권한에서 Claude CLI 가 `--dangerously-skip-permissions` 를 거부한다(본 환경). 측정 전 `npm rebuild better-sqlite3`(Node ABI)로 DB 스위트를 켰다.<br>PLAN_GAP: 없음. |
 
-- 테스트 파일 규칙:
-- CI:
-- 대상 커밋: `(rN 구현 — 좌표는 INDEX)`
+- 테스트 파일 규칙: 신규·수정 4파일(`acp-session-state.test.ts` · `post-turn.test.ts` · `session-runtime.test.ts` · `post-turn.schedules.test.ts`) — `check-test-budgets.mjs` 통과(실-git 시험 아님 · 시간 상수 없음). 호스트 설정·git·SQLite 를 쓰지 않는다(unit 풀).
+- CI: 로컬 대응 — `check-doc-inventory --check` · `check-product-naming` · `check-test-budgets` · `check-ui-thread` · `check-migrations-appendonly` 통과 · `typecheck` 통과 · `node --test scripts/check-ui-thread.test.mjs` 89/89 · `vitest run` 1311 파일 중 1 파일 8건 red(위 환경 항목) · `electron-vite build` · `smoke-hosts` · `smoke-preload` 통과. push 뒤 GitHub Actions 결과는 아직 확인하지 않았다.
+- 대상 커밋: `(r1 구현 — 검증자 기입)`
 
 ---
 
