@@ -474,15 +474,15 @@ index 169434d62..7ead521a5 100644
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | |
-| 게이트 결과 | |
-| 설계 대비 차이 | |
-| Product/UX 파생 검토 | |
-| 발견 | |
+| 구현 보고 | r1 · 목록 A 를 `scripts/test-pools.mjs`(캐시 블록 · `partitionTestFiles`)와 `test-pools.d.mts`(선언 4개)에 적용. 구현자 UT `scripts/test-pools-cache.unit.test.mjs`(§10 칸 1~4). 보호 시험 2파일은 첫 커밋에서 원본과 `cmp` 바이트 동일 확인 |
+| 게이트 결과 | `evidence/gate/r1.md` · PASS · 4s/600s · pair 5/5 통과 · 변이 16 — red 16 · green 0. 중간 r1 실행에서 `TM-…:104-and2`(판 검사 누락) 생존 → UT 칸 2 `version 2` 입력을 파일 있는 표로 바꿔 닫음 |
+| 설계 대비 차이 | 없음 — 목록 A 그대로. 대체물 없음. 축별 실패 모드(§5): 만료 — 크기·시각 보존 내용 변경은 선언 경계(AT-01이 고정). 공유 — 여러 vitest 가 같은 캐시를 쓰며 rename 으로 교체, 마지막 쓰기가 이기고 내용은 같다. 재진입 — 읽는 쪽은 완전한 파일만 본다. 무효화 — 규칙 지문 불일치는 전체 무효화(AC3). AC 확인: AC1~AC5=VP-01, AC6=VP-02 |
+| Product/UX 파생 검토 | 해당 없음 — 사용자 대면 문자열·상태 없음. 캐시 실패는 삼키고 분류만 바뀌지 않는다 |
+| 발견 | (1) 환경: `app/node_modules` 미설치면 VP-02·VP-05 가 red(vitest 미설치) → `ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --ignore-scripts` 뒤 green. 환경 서명, 코드 무관. (2) §8 의 "HEAD 에서도 red 2건" 기준선은 이번 환경(Node 22.23.5)에서 재현되지 않음 — `scripts/test-pools.test.mjs` 67/67 pass. (3) 범위 밖 발견 없음 |
 
-- 테스트 파일 규칙:
-- CI:
-- 대상 커밋: `(rN 구현 — 좌표는 INDEX)`
+- 테스트 파일 규칙: 신규 UT 는 `node:test`(시험 파일 시간 예산·호스트 격리 대상 아님 — 임시 폴더만 쓰고 지움). 보호 시험은 수정하지 않음.
+- CI: 이 PC 에서 `npm run typecheck`·`npx eslint`(변경 파일)·`prettier --check`(UT 포함) 통과. `scripts/test-pools.test.mjs` 67/67. push 뒤 ci.yml 결과는 검증자가 확인.
+- 대상 커밋: `(r1 구현 — 검증자 기입)`
 
 ---
 

@@ -10,8 +10,18 @@
 // 자식 프로세스·네이티브 SQLite 를 쓰는 순간 red 로 막는다 — 놓친 형태가 조용한 통과가 아니라
 // 보이는 실패가 된다(fail-closed). 순수 Node — vitest 설정 로드에서 읽힌다.
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join, relative, resolve, sep } from 'node:path'
+import { createHash, randomUUID } from 'node:crypto'
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'node:fs'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { FIXTURE, INJECTS_RUNNER, RUN_GIT, stripComments } from './test-source.mjs'
 
@@ -68,8 +78,68 @@ export function classifyTestSource(source, relPath = '') {
 }
 
 /**
+ * 분류 캐시 (0349) — vitest 는 실행마다 설정을 읽어 이 분류를 다시 한다. 시험 소스를 전부 읽는 값이 커서
+ * (0349 측정: 1312개 · 8.7MB · 1.6s) 크기와 수정 시각이 그대로인 파일은 지난 사유를 다시 쓴다. 자리는 ABI 표지
+ * (`ensure-sqlite-abi.mjs`)와 같은 폴더다. 캐시는 속도만 바꾼다 — 못 읽거나 못 쓰면 소스로 가른다.
+ */
+export const POOL_CACHE_FILE = join('node_modules', '.cache', 'orcinus-orca', 'test-pools.json')
+const POOL_CACHE_VERSION = 1
+
+/** 분류 규칙의 지문 — 규칙을 담은 소스(이 파일 · `test-source.mjs`)가 하나라도 바뀌면 캐시 전체를 버린다. */
+export function poolRulesFingerprint(sources) {
+  const hash = createHash('sha256')
+  for (const source of sources) hash.update(source).update('\0')
+  return hash.digest('hex')
+}
+
+const ruleSources = () =>
+  [import.meta.url, new URL('./test-source.mjs', import.meta.url)].map((url) =>
+    readFileSync(fileURLToPath(url), 'utf8')
+  )
+
+/** 캐시의 파일 표. 없거나 · JSON 이 아니거나 · 판이나 규칙 지문이 다르면 빈 표다. */
+export function readPoolCache(cachePath, rules) {
+  try {
+    const cache = JSON.parse(readFileSync(cachePath, 'utf8'))
+    if (cache?.version === POOL_CACHE_VERSION && cache.rules === rules && isRecord(cache.files))
+      return cache.files
+  } catch {
+    // 없음·손상 — 소스로 가른다.
+  }
+  return {}
+}
+
+const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** 지난 사유를 다시 쓸 수 있는가 — 크기와 수정 시각이 둘 다 같고 사유가 배열일 때만. */
+export function reusablePoolEntry(entry, stat) {
+  return (
+    isRecord(entry) &&
+    entry.size === stat.size &&
+    entry.mtimeMs === stat.mtimeMs &&
+    Array.isArray(entry.reasons)
+  )
+}
+
+function writePoolCache(cachePath, cache) {
+  const temp = `${cachePath}.${randomUUID()}.tmp`
+  try {
+    mkdirSync(dirname(cachePath), { recursive: true })
+    writeFileSync(temp, JSON.stringify(cache))
+    // 같은 폴더 안에서 바꿔 넣는다 — 동시에 읽는 vitest 는 찢어진 파일을 보지 않는다.
+    renameSync(temp, cachePath)
+  } catch {
+    try {
+      rmSync(temp, { force: true })
+    } catch {
+      // 남은 임시 파일은 다음 분류와 무관하다.
+    }
+  }
+}
+
+/**
  * `appDir` 의 세 시험 루트(`TEST_ROOTS`) 아래 `*.test.ts` 를 풀별로 가른다. 경로는 app 기준 posix(`src/…`·
- * `scripts/policy/…`), 정렬. 없는 루트는 건너뛴다.
+ * `scripts/policy/…`), 정렬. 없는 루트는 건너뛴다. 크기·수정 시각이 캐시와 같은 파일은 읽지 않는다(0349).
  * `ioSqlite` 는 io 중 `sqlite` 신호가 있는 파일 — `sqlite-serial` 모드가 따로 직렬로 둔다.
  */
 export function partitionTestFiles(appDir) {
@@ -83,14 +153,26 @@ export function partitionTestFiles(appDir) {
         .map((entry) => `${root}/${entry.split(sep).join('/')}`)
     )
     .sort()
+  const cachePath = join(appDir, POOL_CACHE_FILE)
+  const rules = poolRulesFingerprint(ruleSources())
+  const cached = readPoolCache(cachePath, rules)
+  const next = {}
+  let changed = Object.keys(cached).length !== files.length
   for (const relPath of files) {
-    const { pool, reasons } = classifyTestSource(
-      readFileSync(join(appDir, relPath), 'utf8'),
-      relPath
-    )
-    ;(pool === 'io' ? io : unit).push(relPath)
+    const path = join(appDir, relPath)
+    const stat = statSync(path)
+    const entry = cached[relPath]
+    let reasons
+    if (reusablePoolEntry(entry, stat)) reasons = entry.reasons
+    else {
+      reasons = classifyTestSource(readFileSync(path, 'utf8'), relPath).reasons
+      changed = true
+    }
+    next[relPath] = { size: stat.size, mtimeMs: stat.mtimeMs, reasons }
+    ;(reasons.length > 0 ? io : unit).push(relPath)
     if (reasons.includes('sqlite')) ioSqlite.push(relPath)
   }
+  if (changed) writePoolCache(cachePath, { version: POOL_CACHE_VERSION, rules, files: next })
   return { io, unit, ioSqlite }
 }
 
