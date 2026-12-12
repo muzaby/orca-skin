@@ -20,7 +20,6 @@ import type {
   SkillInfo
 } from '../../../shared/ipc'
 import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
-import type { NormalizedHookSet } from './hooks'
 import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
 
 /** The SDK has not received this input. Its live channel can accept a later retry. */
@@ -111,8 +110,6 @@ export interface TurnExtensions {
   // SKILL.md 메타 (가시화 목적). 현재 어댑트는 항상-on skills 경로가 구동하므로
   // 이 배열은 아직 옵션 생성을 구동하지 않는다 — 죽은 데이터가 아니라 "보여주기" 용도.
   skills: NormalizedSkillRef[]
-  // 정규화된 Hook 핸들러 집합 (§6). 이번 PR 의 실런타임 경로는 {normalized:{}} 라 옵션 미주입.
-  hooks: NormalizedHookSet
   // SDK 기본 시스템 프롬프트 뒤에 append 할 중립 텍스트 (구조화 헤더 # orcinus-orca/# User/# Project;
   // 프로젝트 name·지침은 # Project 섹션 안에 포맷화 — ExtensionBuilder 가 system-header 로 조립).
   systemPromptAppend?: string
@@ -238,6 +235,9 @@ export interface TurnRequest {
   // 스폰 턴 프롬프트의 소비 상관키(0067 AC6) — TurnContinuation.promptUuid 와 대칭.
   // 소비 확정 앵커는 응답 시작(첫 모델 출력, 0069 — echo 불요, coordinator 소유).
   promptUuid?: string
+  // ACP v2 client 쪽(0347 · ADR-017) — 채널이 하네스 신호로 만든 `session/update` 를 받는다. Runtime 이
+  // spawn 에만 싣는다. 미주입이면 어댑터는 갱신을 버린다.
+  acpClient?: import('./acp-port').AcpClientPort
   // 스폰 시 본 프롬프트 *앞에* 선적재할 이월 배치(0067 — 채널 사망 후 잔여 pending 재전달).
   // 각 배치는 자기 uuid 의 개별 user 메시지로 주입되고, 프롬프트와 함께 응답 시작에서
   // 개별 배치로 커밋된다(버블 구조 보존, 0069).

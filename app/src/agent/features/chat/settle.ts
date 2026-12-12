@@ -6,7 +6,7 @@
 
 import type { NormalizedEvent } from '../../../shared/ipc'
 import type { TurnContext } from '../../../node/contracts/turn'
-import type { TurnEmit } from '../../contracts/bus-events'
+import type { TurnEmit } from '../../contracts/session-publisher'
 import { createSubagentSettlementEvents } from './subagent-settlement'
 import type { GovernedLiveTurn } from '../../../node/contracts/ports'
 import { isBackgroundTerminal, type BackgroundSessionState } from '../../../shared/background-task'

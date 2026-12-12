@@ -394,7 +394,7 @@ try {
       providerSettings,
       model: 'fixture/model',
       text: 'Say local.',
-      extensions: { skills: [], hooks: { normalized: {} }, managedMcp: managed.snapshot() }
+      extensions: { skills: [], managedMcp: managed.snapshot() }
     })
     iterator = live.eventBatches[Symbol.asyncIterator]()
     await finishTurn()

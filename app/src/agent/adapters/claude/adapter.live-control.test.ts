@@ -67,7 +67,7 @@ const baseReq = (): TurnRequest => ({
   sessionId: null,
   text: 'hello',
   cwd: '/tmp',
-  extensions: { skills: [], hooks: { normalized: {} } }
+  extensions: { skills: [] }
 })
 
 describe('ClaudeAdapter — live 제어 위임의 인자 (0212 AC25 경로 끝)', () => {

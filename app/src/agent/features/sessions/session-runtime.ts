@@ -18,6 +18,9 @@ import {
 } from '../../contracts/session-state'
 import { reportError } from '../../../node/infra/error-report'
 import { getLogger } from '../../../node/infra/log/registry'
+import type { AcpClientPort } from '../../adapters/common/acp-port'
+import { createAcpShadow } from './acp-shadow'
+import { createAcpSessionState, type AcpSessionState } from './acp-session-state'
 
 // 프레임 위임 키 — **채널보다 짧은 수명(체인·턴)을 캡처한 콜백의 정본 목록**이다. 채널은 체인보다
 // 오래 살므로 이 콜백들은 spawn 시점 값으로 굳으면 안 되고, 매 send/listen 마다 갈아끼워야 한다.
@@ -138,8 +141,7 @@ function isTerminal(ev: NormalizedEvent): boolean {
 
 // 0143 — 백그라운드 스코프 이벤트인가: 서브에이전트 child(parentToolRunId)와 task 진행 신호
 // (subagent.task)는 CLI 메인 루프의 턴 경계 **밖에서도**(백그라운드 태스크 동시 실행) 흐른다.
-// cliBusy(메인 루프 mid-turn) 판정에서 제외하지 않으면, 백그라운드 스트리밍만으로 busy 가
-// 고착돼 steer 릴리즈 밸브가 태스크 종료까지 영영 안 열린다.
+// 취소한 응답의 잔여를 버리는 동안에도 이 이벤트는 다음 수신 프레임으로 넘긴다.
 function isBackgroundScoped(ev: NormalizedEvent): boolean {
   if (ev.type === 'subagent.task') return true
   return (ev as { parentToolRunId?: string }).parentToolRunId !== undefined
@@ -229,7 +231,8 @@ export class SessionRuntime implements ManagedRuntime {
   // 프레임 조기 이탈(취소/스톨) 후 그 턴의 잔여 이벤트를 terminal 까지 드랍하는 상태. draining
   // 중 send 가 오면 이벤트 소속을 구분할 수 없으므로 채널을 teardown 하고 respawn 한다(안전 열화).
   private draining = false
-  private unframed: ProviderMessageBatch[] = []
+  // 프레임 밖 적체 — 배치마다 그 배치에서 구간이 끝났는지(포트 idle)를 함께 둔다(0350).
+  private unframed: { batch: ProviderMessageBatch; ended: boolean }[] = []
   private schedules: readonly SessionSchedule[] = []
   private pendingWakeup = false
   private scheduleSessionId: string | null = null
@@ -237,11 +240,11 @@ export class SessionRuntime implements ManagedRuntime {
   get hasSchedules(): boolean {
     return this.channelAlive && (this.schedules.length > 0 || this.pendingWakeup)
   }
-  // 0143 — CLI 가 지금 턴(사용자 턴이든 자동/알림 턴이든)을 진행 중인가. routeEvent 가 비-terminal
-  // 이벤트에서 true, terminal 에서 false 로 굴린다(draining 경로 포함). endListenFrame 밸브 유예와
-  // chat-turn 의 "pushTurn 은 유휴 채널에서만" 가드가 읽는다 — mid-turn push 로 auto-turn 의
-  // terminal/에러가 다음 프레임에 오귀속되는 것(steer 세션 사망)을 구조적으로 차단한다.
-  private cliBusy = false
+  // 0350 — 하네스의 foreground 상태(포트 `state_update`). 응답 중 판단과 구간의 끝을 이 값으로
+  // 정한다 — endListenFrame 밸브 · chat-turn 의 "pushTurn 은 유휴 채널에서만" · 잔여 버림이 읽는다.
+  private readonly acpState: AcpSessionState
+  // routeBatch 가 마지막으로 본 끝난 구간 수 — 이 배치에서 구간이 끝났는지를 가른다.
+  private routedSegments = 0
   private configurationFlight: Promise<unknown> | undefined
   private readonly channelActivityListeners = new Set<() => void>()
 
@@ -280,8 +283,12 @@ export class SessionRuntime implements ManagedRuntime {
 
   constructor(
     private readonly adapter: RuntimeSessionAdapter,
-    private readonly closePolicy: ClosePolicy = 'persistent'
-  ) {}
+    private readonly closePolicy: ClosePolicy = 'persistent',
+    // 채널의 ACP client(0347). 기본은 그림자 기록기 — H4 가 세션 처리기로 바꾼다.
+    private readonly acpClient: AcpClientPort = createAcpShadow(adapter.id)
+  ) {
+    this.acpState = createAcpSessionState(acpClient)
+  }
   // Persistent 정책 핸들만 idle 보존·cross-turn 재사용 대상(Supervisor.releaseRuntime 판정).
   get reusable(): boolean {
     return this.closePolicy === 'persistent'
@@ -305,7 +312,7 @@ export class SessionRuntime implements ManagedRuntime {
   }
 
   get channelBusy(): boolean {
-    return this.cliBusy || this.draining
+    return this.acpState.foreground !== 'idle' || this.draining
   }
 
   // 0143 — 프레임 밖 적체(unframed) 존재 여부. 백로그가 있으면 pushTurn 전에 listen 드레인이
@@ -400,7 +407,10 @@ export class SessionRuntime implements ManagedRuntime {
   }
 
   get responding(): boolean {
-    return (this.frame !== null && this.frame !== this.listenFrame) || this.cliBusy
+    return (
+      (this.frame !== null && this.frame !== this.listenFrame) ||
+      this.acpState.foreground !== 'idle'
+    )
   }
 
   send(req: TurnRequest): AsyncIterable<NormalizedEvent> {
@@ -649,9 +659,9 @@ export class SessionRuntime implements ManagedRuntime {
     if (claimUnframed) {
       const backlog = this.unframed.splice(0)
       for (let index = 0; index < backlog.length; index += 1) {
-        const batch = backlog[index]
+        const { batch, ended } = backlog[index]
         for (const ev of batch.events) frame.push(ev)
-        if (batch.events.some(isTerminal)) {
+        if (ended) {
           // 이미 terminal까지 적체된 자동 턴은 여기서 닫는다. 뒤쪽 배치는 다음 listen의 소유라
           // 다시 unframed에 남기고, 닫힌 프레임을 routing slot에 걸어 새 이벤트를 유실시키지 않는다.
           this.unframed.push(...backlog.slice(index + 1))
@@ -668,6 +678,7 @@ export class SessionRuntime implements ManagedRuntime {
 
   private startPump(live: LiveTurn, channelToken: number): void {
     this.pumpRunning = true
+    this.routedSegments = this.acpState.endedSegments
     this.notifyChannelActivity()
     void (async () => {
       let pumpError: unknown = null
@@ -685,10 +696,19 @@ export class SessionRuntime implements ManagedRuntime {
     })()
   }
 
+  // 구간의 끝은 포트 idle 이다(0350). 포트가 running 을 알린 적 없이 온 끝 이벤트(running 전 실패)는
+  // 그 자체로 끝이고, 포트가 running 인 동안 온 끝 이벤트는 구간을 끝내지 않는다.
+  private segmentEnded(batch: ProviderMessageBatch): boolean {
+    const idleTransition = this.acpState.endedSegments !== this.routedSegments
+    this.routedSegments = this.acpState.endedSegments
+    return idleTransition || (this.acpState.foreground === 'idle' && batch.events.some(isTerminal))
+  }
+
   private routeBatch(channelToken: number, batch: ProviderMessageBatch): void {
     if (this.channelTokenValue !== channelToken) return
     this.routeProviderEvents(batch)
-    if (batch.events.length === 0) return
+    const ended = this.segmentEnded(batch)
+    if (batch.events.length === 0 && !ended) return
     for (const event of batch.events) {
       if (this.adapter.id === 'claude') {
         if (event.type === 'tool.call.started' && event.toolName.startsWith('mcp__'))
@@ -704,11 +724,6 @@ export class SessionRuntime implements ManagedRuntime {
         this.delegate.onSessionSchedules?.(event.sessionId, event.schedules, this.pendingWakeup)
       }
     }
-    const terminal = batch.events.some(isTerminal)
-    // CLI 메인 루프 mid-turn 추적(0143) — 어떤 경로(프레임/드레인/unframed)든 터미널 = 유휴 복귀,
-    // 비-terminal 은 백그라운드 스코프(child·subagent.task)를 제외하고 진행 중으로 굴린다.
-    if (terminal) this.cliBusy = false
-    else if (batch.events.some((ev) => !isBackgroundScoped(ev))) this.cliBusy = true
     if (this.draining) {
       // interrupt는 메인 응답만 버린다. 독립 작업의 자식 본문/생각/도구 결과는 다음
       // 수신 프레임으로 넘기며, provider lane은 위에서 이미 정확히 한 번 처리했다.
@@ -717,11 +732,14 @@ export class SessionRuntime implements ManagedRuntime {
         if (this.frame) {
           for (const event of background) this.frame.push(event)
         } else {
-          this.unframed.push({ sequence: batch.sequence, events: background })
+          this.unframed.push({
+            batch: { sequence: batch.sequence, events: background },
+            ended: false
+          })
         }
       }
-      // 조기 이탈한 턴의 잔여 — terminal 에서 드레인 종료, 채널 유휴 복귀.
-      if (terminal) {
+      // 조기 이탈한 턴의 잔여 — 구간이 끝나면(포트 idle) 드레인 종료, 채널 유휴 복귀.
+      if (ended) {
         this.draining = false
         this.status.markLive()
         // 응답 취소 뒤 열린 수신 프레임은 이 경계를 기다린다. 취소된 tail은 전달하지 않고
@@ -738,7 +756,7 @@ export class SessionRuntime implements ManagedRuntime {
     if (frame) {
       // terminal 전이는 배치 전체가 같은 프레임에 들어간 뒤 적용한다.
       for (const ev of batch.events) frame.push(ev)
-      if (terminal) {
+      if (ended) {
         this.frame = null
         frame.end()
         this.status.markLive()
@@ -746,7 +764,7 @@ export class SessionRuntime implements ManagedRuntime {
       return
     }
     // 프레임 밖 — CLI 가 자기 큐 잔존분을 자동 픽업해 시작한 턴(0067 W3 에서 자동 프레임 오픈).
-    this.unframed.push(batch)
+    this.unframed.push({ batch, ended })
   }
 
   private routeProviderEvents(batch: ProviderMessageBatch): void {
@@ -771,7 +789,6 @@ export class SessionRuntime implements ManagedRuntime {
     if (err != null && !this.cancelled) this.delegate.onChannelFailed?.()
     this.pumpRunning = false
     this.draining = false
-    this.cliBusy = false
     const frame = this.frame
     this.frame = null
     if (frame) {
@@ -798,13 +815,13 @@ export class SessionRuntime implements ManagedRuntime {
   // 남아 다음 openFrame 백로그 합류로 무손실 이월된다. listen 프레임이 아니면 no-op(일반 턴
   // 프레임 오폐쇄 방지).
   //
-  // 0143 유예: CLI 가 자동(알림) 턴을 진행 중(cliBusy)이면 **no-op** — 그 턴의 terminal 이 listen
+  // 0143 유예: 하네스가 자동(알림) 턴을 진행 중(포트가 idle 아님)이면 **no-op** — 그 턴의 끝이 listen
   // 프레임을 자연 마감하고 턴-후 루프가 held 를 flush 한다. mid-turn 에 프레임을 닫고 pushTurn
   // 하면 auto-turn 의 잔여/terminal 이 steer 프레임으로 오귀속돼(steer 세션 사망) 됐었다.
   endListenFrame(): void {
     const frame = this.frame
     if (frame == null || frame !== this.listenFrame) return
-    if (this.cliBusy || this.draining) return
+    if (this.acpState.foreground !== 'idle' || this.draining) return
     this.frame = null
     this.listenFrame = null
     frame.end()
@@ -831,7 +848,6 @@ export class SessionRuntime implements ManagedRuntime {
     this.consumingFrame = null
     this.listenFrame = null
     this.draining = false
-    this.cliBusy = false
     this.unframed = []
     this.pumpRunning = false
     this.retireChannel()
@@ -844,6 +860,7 @@ export class SessionRuntime implements ManagedRuntime {
     // retirement observer가 현재 턴 위임에 접근하기 전에 캡처된 신호부터 무효화한다.
     this.channelController.abort()
     this.channelController = new AbortController()
+    this.acpState.reset()
     this.runtimeToolContext?.close()
     this.runtimeToolContext = null
     try {
@@ -947,7 +964,14 @@ export class SessionRuntime implements ManagedRuntime {
       getMainApprovalSignal: () =>
         channelSignal.aborted ? channelSignal : this.mainApprovalSignal,
       ...wrapped,
-      runtimeToolContext: this.runtimeToolContext ?? undefined
+      runtimeToolContext: this.runtimeToolContext ?? undefined,
+      // 현재 채널의 갱신만 처리기 상태를 바꾼다. 내려간 채널의 늦은 갱신은 그림자 기록기로만 간다.
+      acpClient: {
+        update: (notification) => {
+          if (!channelSignal.aborted) this.acpState.update(notification)
+          else this.acpClient.update(notification)
+        }
+      }
     }
   }
 
@@ -985,7 +1009,10 @@ export class SessionRuntime implements ManagedRuntime {
         if (this.frame === deliveryFrame) {
           this.frame = null
           // 유휴 수신에는 버릴 응답이 없다. 이때 drain을 세우면 다음 cron 턴을 지운다.
-          this.draining = deliveryFrame !== this.listenFrame || this.cliBusy || this.draining
+          this.draining =
+            deliveryFrame !== this.listenFrame ||
+            this.acpState.foreground !== 'idle' ||
+            this.draining
         }
         // provider 한 메시지에서 delta 뒤 error 가 함께 정규화돼 이미 프레임 큐에 들어왔더라도
         // 취소를 실패로 재표시하지 않는다 — **error 만** 걷어내고 부분 답변·telemetry 는 배달한다.

@@ -54,7 +54,10 @@ import { getTemporaryFilesPath } from '../../../node/infra/config/temp-path'
 import { formatAttachmentPromptBlock } from '../common/attachment-prompt'
 import { formatDiffRequirementsPrompt } from '../common/diff-requirements'
 import type { AdapterSpawnEnvPatch } from '../common/harness-config'
-import type { NativeHistoryRequest, NativeHistoryResult } from '../../../node/adapters/common/native-history'
+import type {
+  NativeHistoryRequest,
+  NativeHistoryResult
+} from '../../../node/adapters/common/native-history'
 import { recoveredPrompt, routeNativeSession } from '../../../node/adapters/common/recovery'
 import { isRiskyTool } from '../common/risky-tools'
 import { runtimeApprovalToolNames } from '../../../node/adapters/common/runtime-tool-policy'
@@ -72,7 +75,6 @@ import type {
 } from '../../../node/adapters/common/types'
 import {
   adaptExecutionConfig,
-  adaptHooks,
   adaptPlugins,
   adaptSkills,
   adaptSystemPrompt,
@@ -89,6 +91,15 @@ import { buildEditPreview, nodeEditPreviewReader } from './edit-preview'
 import { claudeErrorClassifier, errorEvent } from './error-classifier'
 import { resolveClaudeExecutable, resolveClaudeExecutableIdentity } from './executable'
 import { ClaudeInputReceipts } from './input-receipts'
+import { ClaudeAcpSignals } from './acp-signals'
+import { createAcpLifecycle } from '../common/acp-lifecycle'
+import {
+  ACP_INTERNAL_ERROR,
+  AcpPortError,
+  acpPromptText,
+  type AcpAgentPort
+} from '../common/acp-port'
+import type { AcpPromptResponse } from '../../../shared/acp/v2'
 import { claudeToNormalized, type MapContext } from './map'
 import { readClaudeNativeHistory } from './native-history'
 import { claudeNativePaths } from '../../../node/adapters/claude/native-paths'
@@ -181,6 +192,8 @@ interface CanUseToolOptions {
   // readOnlyHint가 true가 아닌 runtime MCP 도구의 완전한 SDK 이름 집합. 미주입이면
   // 기존 위험 도구 정책만 적용한다.
   runtimeApprovalToolNames?: ReadonlySet<string>
+  // main 승인이 사용자 응답을 기다리기 시작·끝낼 때(ACP requires_action, 0347). 하위 에이전트 요청은 부르지 않는다.
+  onUserWait?: (key: string, waiting: boolean) => void
 }
 
 export function makeCanUseTool(
@@ -223,6 +236,19 @@ export function makeCanUseTool(
         isRiskyTool(toolName) ||
         opts.runtimeApprovalToolNames?.has(toolName) === true)
     const childRequest = options?.agentID !== undefined
+    const waitKey = options?.requestId ?? options?.toolUseID ?? randomUUID()
+    const ask = async (
+      action: PermissionAction,
+      waitSignal?: AbortSignal
+    ): Promise<ApprovalResolution> => {
+      if (childRequest || !opts.onUserWait) return requestApproval!(action, waitSignal)
+      opts.onUserWait(waitKey, true)
+      try {
+        return await requestApproval!(action, waitSignal)
+      } finally {
+        opts.onUserWait(waitKey, false)
+      }
+    }
     // 첫 await 전에 원래 main 턴 소유권을 잡는다. await 뒤 최신 턴 getter를 다시 읽지 않는다.
     const mainSignal = needsApproval && !childRequest ? opts.getMainApprovalSignal?.() : undefined
     const approvalSignal = mainSignal
@@ -237,7 +263,7 @@ export function makeCanUseTool(
       const questions = Array.isArray((input as { questions?: unknown }).questions)
         ? (input as { questions: AskQuestion[] }).questions
         : []
-      const res = await requestApproval(
+      const res = await ask(
         {
           kind: 'ask_question',
           request: { requestId: '', questions },
@@ -269,7 +295,7 @@ export function makeCanUseTool(
         ...files,
         narrative: childRequest ? undefined : opts.getPlanNarrative?.()
       })
-      const res = await requestApproval(
+      const res = await ask(
         {
           kind: 'plan_review',
           request: { requestId: '', plan: resolved.plan },
@@ -312,7 +338,7 @@ export function makeCanUseTool(
       requestApproval &&
       (isRiskyTool(toolName) || opts.runtimeApprovalToolNames?.has(toolName))
     ) {
-      const res = await requestApproval(
+      const res = await ask(
         {
           kind: 'tool_approval',
           toolName,
@@ -594,6 +620,13 @@ export class ClaudeAdapter implements SessionAdapter {
     ]
     if (req.recovery && req.promptUuid) req.recovery.onPrompt(req.promptUuid)
     const receipts = new ClaudeInputReceipts()
+    // ACP v2 에이전트 포트(0347) — 하네스 신호를 수명 기계에 넣는다. 아직 판정에는 쓰지 않는다.
+    const lifecycle = createAcpLifecycle(req.acpClient, sessionId ?? '')
+    const acpSignals = new ClaudeAcpSignals()
+    for (const b of req.preludes ?? []) acpSignals.deliver(b.uuid, [{ type: 'text', text: b.text }])
+    if (req.promptUuid !== undefined)
+      acpSignals.deliver(req.promptUuid, [{ type: 'text', text: req.text }])
+    const promptKeys = new Map<string, Promise<AcpPromptResponse>>()
     const checkInitial = !!this.extensionControl || !!startup.targets.length
     if (!checkInitial) for (const item of initialInputs) receipts.submitted(item.content, item.uuid)
     const input = createSessionInputStream(checkInitial ? [] : initialInputs)
@@ -729,11 +762,10 @@ export class ClaudeAdapter implements SessionAdapter {
                 }
               }
             : {}),
-          // hooks = 중립 정규화 훅 + 어댑터 내부 훅 병합 위에
-          // 어댑터 내부 PostCompact(압축 요약 수집, manual 만·0064) 를 덧씌운다.
+          // hooks = 어댑터 내부 정책 조각(계획 파일·출력 파일·입력 수신·턴 종료·작업 폴더 가드·MCP 제외)을
+          // 병합한 위에 어댑터 내부 PostCompact(압축 요약 수집, manual 만·0064) 를 덧씌운다.
           ...withPostCompactHook(
             mergeHooks(
-              adaptHooks(extensions.hooks, routeSessionId),
               makePlanFileHook(planFileCell, plansDir),
               makeOutputFilesHook(
                 extensions.outputFiles,
@@ -758,6 +790,7 @@ export class ClaudeAdapter implements SessionAdapter {
                   responseScope++
                 }
                 receipts.prompt(input)
+                for (const signal of acpSignals.hook()) lifecycle.apply(signal)
               }),
               // 턴 종료(Stop) — git 변경 목록 싱크의 유일한 계기다(0211 ΔV6 D-115, §10 EP-46 ①).
               makeTurnEndHook((input) => {
@@ -788,6 +821,10 @@ export class ClaudeAdapter implements SessionAdapter {
                   // 입력에 싣지 않는 모델에서 우측 패널이 다시 빈다.
                   getPlanNarrative: () => ctx.lastAssistantText,
                   getPlanFiles,
+                  onUserWait: (key, waiting) =>
+                    lifecycle.apply(
+                      waiting ? { kind: 'blocked', key } : { kind: 'unblocked', key }
+                    ),
                   ...(isSubagentBlocked ? { isSubagentBlocked } : {})
                 })
               }
@@ -879,6 +916,7 @@ export class ClaudeAdapter implements SessionAdapter {
       capturedOutputs.length = 0
       input.close()
       receipts.close()
+      lifecycle.close()
       handle.close?.()
     }
 
@@ -969,6 +1007,9 @@ export class ClaudeAdapter implements SessionAdapter {
             observeClaudePluginNames(msg.plugins ?? [])
             resources.observePlugins(msg.plugins ?? [])
             resources.observeCommands(msg.slash_commands ?? [])
+            const mainInit = !('parent_tool_use_id' in msg) || msg.parent_tool_use_id == null
+            if (mainInit && typeof msg.session_id === 'string')
+              lifecycle.bind(routeSessionId(msg.session_id))
           }
           const provider = backgroundMapper.map(msg, ctx.sessionId)
           if (!provider) continue
@@ -1076,6 +1117,12 @@ export class ClaudeAdapter implements SessionAdapter {
           // 드레인이 [구분선 → 요약] 순서를 만든다.
           events.push(...drainCompactSummaries())
           events.push(...drainTurnEnded())
+          const received = events.flatMap((event) =>
+            event.type === 'input.received'
+              ? [{ uuid: event.uuid ?? randomUUID(), text: event.text, origin: event.origin }]
+              : []
+          )
+          for (const signal of acpSignals.map(msg, received)) lifecycle.apply(signal)
           yield { sequence: sequence++, events, providerEvents: provider.events }
         }
         const summaries = [
@@ -1099,6 +1146,11 @@ export class ClaudeAdapter implements SessionAdapter {
             phase: 'sendMessage'
           })
           const event = errorEvent(classified, ctx.sessionId)
+          lifecycle.apply({
+            kind: 'ended',
+            stopReason: 'error',
+            error: { code: ACP_INTERNAL_ERROR, message: classified.message }
+          })
           // The iterator itself failed during this submitted response, rather than replaying
           // a provider terminal. A queued/rolled-back input still lacks a committed owner.
           if (submittedPrompt) event.responseInputIds = [submittedPrompt]
@@ -1179,6 +1231,8 @@ export class ClaudeAdapter implements SessionAdapter {
         }
         return admitInput(
           () => {
+            if (next.promptUuid !== undefined)
+              acpSignals.deliver(next.promptUuid, [{ type: 'text', text: next.text }])
             const pushed = pushInput(batchContent(next), next.promptUuid)
             if (pushed) submittedPrompt = next.promptUuid
             return pushed
@@ -1200,10 +1254,45 @@ export class ClaudeAdapter implements SessionAdapter {
       // `cancel_queued:true` 는 공개 `interrupt()` 시그니처에 인자가 없어 도달 불가하므로
       // (`sdk.mjs` 가 `{subtype:"interrupt"}` 하드코딩) 잔여 취소는 이 경로로 할 수 없다.
       interrupt: async () => {
+        lifecycle.cancelRequested()
         const res = await handle.interrupt()
         if (!res || !Array.isArray(res.still_queued)) return undefined
         return { stillQueued: res.still_queued.filter((u): u is string => typeof u === 'string') }
       },
+      acp: {
+        prompt: (request) => {
+          const key = request.idempotencyKey ?? undefined
+          const known = key !== undefined ? promptKeys.get(key) : undefined
+          if (known) return known
+          const uuid = randomUUID()
+          const done = (async (): Promise<AcpPromptResponse> => {
+            const text = acpPromptText(request.prompt)
+            acpSignals.deliver(uuid, request.prompt)
+            const outcome = await admitInput(() => {
+              const pushed = pushInput(batchContent({ text }), uuid)
+              if (pushed) submittedPrompt = uuid
+              return pushed
+            })
+            if (outcome.kind !== 'accepted')
+              throw new AcpPortError({
+                code: ACP_INTERNAL_ERROR,
+                message: `prompt 를 넘기지 못했다: ${outcome.kind}`
+              })
+            return lifecycle.inserted(uuid)
+          })()
+          if (key !== undefined) {
+            promptKeys.set(key, done)
+            done.catch(() => {
+              if (promptKeys.get(key) === done) promptKeys.delete(key)
+            })
+          }
+          return done
+        },
+        cancel: async () => {
+          lifecycle.cancelRequested()
+          await handle.interrupt()
+        }
+      } satisfies AcpAgentPort,
       setModel: (model) => handle.setModel(modelForCli(model, contextEnv, settings?.model)),
       // 서브에이전트 단위 중단 — task_started/notification 의 task_id 로 stopTask.
       stopTask: (taskId) => handle.stopTask(taskId),

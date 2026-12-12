@@ -86,6 +86,7 @@ vi.mock('../../features/chat/turn-coordinator', () => ({
 }))
 
 import { handleChatSend } from './send'
+import { sendingPublisher } from './publisher.testfixture'
 import { ExtensionBuilder } from '../../features/extensions/common/builder'
 import { resolveAgentProfile } from '../../../node/features/agents/profiles'
 import { withFakeData } from '../context.testfixture'
@@ -155,7 +156,7 @@ function harness(cwd: string, pluginPath = plugin) {
       ensureExtensionsDeployedForTurn: vi.fn(async () => {})
     }),
     supervisor,
-    bus: {},
+    publisher: sendingPublisher(mocks.sendChatEvent),
     approvals: {},
     persistence: {},
     permissionModes: { setMode: vi.fn(), getCurrentMode: () => 'accept_edits' },

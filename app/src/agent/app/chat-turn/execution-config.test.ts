@@ -179,7 +179,7 @@ function install(
       },
       settings: { getAll: () => ({}) },
       mcp: { resolver: () => () => undefined },
-      extensions: { build: vi.fn(() => ({ skills: [], hooks: { normalized: {} } })) },
+      extensions: { build: vi.fn(() => ({ skills: [] })) },
       workProfilePluginPath: '/unused',
       ensureExtensionsDeployedForTurn: async () => {},
       getCwd: () => '/workspace'
@@ -225,7 +225,7 @@ function install(
       cancelChain: vi.fn(),
       discardRuntime: vi.fn()
     },
-    bus: { emit: vi.fn() },
+    publisher: { publish: vi.fn() },
     approvals: { isSessionAllowed: vi.fn(), register: vi.fn() },
     persistence: { flushAskAnswers: vi.fn() },
     permissionModes: new PermissionModeController(),

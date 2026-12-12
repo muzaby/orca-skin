@@ -19,8 +19,7 @@ vi.setConfig(scaledBudget({ testTimeout: 120_000, hookTimeout: 30_000 }))
 const SDK = '@anthropic-ai/claude-agent-sdk'
 const PROMPT = 'Context window fixture turn 0342.'
 const EXTENSIONS: TurnRequest['extensions'] = {
-  skills: [],
-  hooks: { normalized: {} }
+  skills: []
 }
 
 interface ModelRequest {

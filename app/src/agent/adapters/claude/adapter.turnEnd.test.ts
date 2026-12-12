@@ -71,7 +71,7 @@ const req = (): TurnRequest => ({
   sessionId: 's1',
   text: 'hello',
   cwd: '/tmp',
-  extensions: { skills: [], hooks: { normalized: {} } }
+  extensions: { skills: [] }
 })
 
 /** SDK처럼 병합된 Stop 콜백을 모두 발화한다. 계획 파일 셀 정리와 턴 종료가 공존한다. */

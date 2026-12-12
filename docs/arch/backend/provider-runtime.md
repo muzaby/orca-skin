@@ -30,9 +30,11 @@ Phase 3++ 구현은 claude-code SDK 에 강하게 결합돼 있어, 범용(OpenC
 | 일반 권한 승인 UX 부재 | `makeCanUseTool`(`src/agent/adapters/claude/adapter.ts`) 가 `AskUserQuestion`/`ExitPlanMode` 만 surface, **그 외 모든 tool 을 무조건 allow** | PermissionBridge + ApprovalResolution 2분기 (§3) |
 | capability/revert/app-command/telemetry/audit/error 계층 부재 | 없음 | §4 ~ §11 |
 
-> **2계층·Hook 연속성**: 본 정규화 계층은 신규 발명이 아니라 [adapters.md](./adapters.md) 의 **2계층 모델**(Tier A `TurnExtensions`(구 `OrcaCapabilities` — 0062 개명) / Tier B 얇은 `SessionAdapter`)과 **Hook 정규화 모델**([adapters.md §3](./adapters.md))의 *다음 단계*다. 그 모델의 `sendMessage(req: TurnRequest)` 객체 시그니처는 **이미 코드에 채택됨**([adapters.md §1.3](./adapters.md)) — 정규화 계층은 그 위에 `NormalizedEvent`(아웃바운드 이벤트)와 권한/세션/revert 정규화를 추가한다. `NormalizedHookSet`·`NormalizedHookDecision`(`adapters/common/hooks.ts`, [adapters.md §3](./adapters.md))은 §3 의 권한 결정 흐름과 의미가 겹치며, 구현 시 단일 결정 모델로 합류 검토.
+> **2계층·Hook 연속성**: 본 정규화 계층은 신규 발명이 아니라 [adapters.md](./adapters.md) 의 **2계층 모델**(Tier A `TurnExtensions`(구 `OrcaCapabilities` — 0062 개명) / Tier B 얇은 `SessionAdapter`)과 **Hook 경계**([adapters.md §3](./adapters.md))의 *다음 단계*다. 그 모델의 `sendMessage(req: TurnRequest)` 객체 시그니처는 **이미 코드에 채택됨**([adapters.md §1.3](./adapters.md)) — 정규화 계층은 그 위에 `NormalizedEvent`(아웃바운드 이벤트)와 권한/세션/revert 정규화를 추가한다. 결정형 hook 계약은 [ADR-014](../../decisions/014-hooks-observe-only.md) 로 폐기됐다 — 권한 결정은 승인 콜백 한 경로다.
 
 ## 2. NormalizedEvent — provider 중립 이벤트
+
+> **퇴역 대상([ADR-015](../../decisions/015-acp-v2-session-protocol.md)).** 어댑터 출력 역할은 에이전트 포트의 ACP v2 값(`app/src/shared/acp/v2.ts`)이, 호스트 간 역할은 세션 이벤트(`app/src/shared/session-events.ts`)가 맡는다. 옛 종류마다의 후속은 `app/src/shared/ipc.ts` 의 `RetiredEventSuccessors` 다. 와이어는 새 어휘로 옮기는 handoff 전까지 아래 정의 그대로다.
 
 **① 설명.** OpenCode legacy 이벤트는 `type/properties`, `/v2` import의 native `client.v2.event` 이벤트는 `type/data`와 추가 envelope 필드를 갖는다 `[검증-타입]` ([SDK 해설](../../opencode-sdk-spec.md)). Claude는 `query()` 메시지 async iterator와 `canUseTool` 콜백을 사용한다. Orcinus orca에 전달할 때만 session-scoped `NormalizedEvent`로 정규화하며, OpenCode의 전역 이벤트에도 세션 ID가 있다고 가정하지 않는다.
 
@@ -89,7 +91,7 @@ coordinator는 `telemetry`·`error`와 합성 terminal 전에 결과 없는 열�
 - **기본 = 백그라운드, 주입 없음(0143)**: CLI 2.1.198 부터 서브에이전트는 `run_in_background` 미지정 시 **백그라운드가 기본**이며, Orcinus orca 는 이를 제품 기본으로 수용한다. `makeCanUseTool`(`adapters/claude/adapter.ts`)은 차단 deny(`isSubagentBlocked`)만 판정하고 입력을 passthrough 한다 — `run_in_background` 를 주입하지 않는다(모델 명시값, 동기 실행 opt-out `false` 포함, 그대로 존중). 구 `ORCINUS_ORCA_SUBAGENT_BACKGROUND` env·0135 `false` 주입·0138 기본 경로 게이트는 전부 소거.
 - **런치 영수증 구조화 매핑(0136)**: 백그라운드로 뜬 Task 의 부모 `tool_result` 는 즉시 반환되며, wire `content` 는 모델용 텍스트라 renderer 의 `async_launched` 판정이 성립하지 않는다. `claude-map` 은 SDK user 메시지의 **별도 필드 `tool_use_result`**(status=`async_launched`, tool_result 블록이 정확히 1개일 때) 를 `tool.call.completed.result` 로 싣는다 — renderer 가 '실행 중'을 유지한다. 완료/실패 결과는 현행 content 유지.
 - **listen 턴(0136, 0143 상시화)**: 백그라운드 태스크의 진짜 종료(`task_notification`)·진행·완료 알림 턴은 메인 턴 종료(터미널) 후 도착해 `SessionRuntime` 의 `unframed` 버퍼에 적체된다. chat-turn 의 턴-후 루프가 순수 판정 `decidePostTurnStep`(`features/chat/post-turn.ts`)으로 **listen 턴**(`TurnRequest.listen` — 입력 push 없이 프레임만 소비)을 열어 라이브 배달한다. 실행 시간 상한 없이 수신하며 턴 중단은 프레임 종료와 renderer terminal로 전달한다.
-- **pushTurn 유휴 보장(0143·0165)**: `SessionRuntime` 이 CLI 메인 루프 mid-turn 상태와 `hasUnframedBacklog` 를 추적한다. 소속이 확인된 backlog는 listen 프레임만 인수한다. 프레임 밖 provider 턴이 이미 시작된 상태에서 사용자 입력이 오면 과거 이벤트를 새 사용자 프레임에 합치지 않고 **채널을 격리·재스폰**한다. provider 원본 메시지는 `ProviderMessageBatch`로 원자 라우팅해 `[telemetry,error]` 같은 꼬리가 다음 턴으로 새지 않는다.
+- **pushTurn 유휴 보장(0143·0165·0350)**: `SessionRuntime` 은 채널에 실은 상태 추적기(`features/sessions/acp-session-state.ts`)로 하네스의 foreground 상태를 안다 — 응답 중(`channelBusy`·`responding`)은 포트 상태가 idle 이 아닐 때이고, 프레임·프레임 밖 적체의 구간·취소 잔여 버림은 포트가 idle 로 바뀐 배치에서 끝난다(running 전 실패의 끝 이벤트는 그 자체로 끝). 소속이 확인된 backlog는 listen 프레임만 인수한다. 살아 있는 채널이 응답 중이거나 적체가 있을 때 시작한 새 체인의 첫 입력은 보류했다가 그 구간을 먼저 듣고 idle 뒤 같은 채널로 보낸다. 결정 근거는 [ADR-018](../../decisions/018-acp-session-processor.md).
 - **활동 스냅샷**: 턴-후 루프는 채널 활동 변경을 구독하고 `channelBusy`·미소비 backlog가 없는 유휴 수신을 `ready`, 실제 응답·배출·held 입력 전송을 `listening`으로 projector에 전달한다. `SessionActivityProjector`는 lease·pending queue·background tracker와 `reportsWaitPhases` 어댑터의 세부 대기 단계(`waitPhase`)를 합쳐 revision을 가진 `chat.activity`를 broadcast하며, 활성 child가 있어도 ready의 foreground는 idle이고 `waitPhase`는 `foreground !== 'idle'`일 때만 포함된다. OpenCode 채널은 서버 기동·프로젝트 준비·MCP 대기·신규 세션 생성·요청 전송·모델 응답 대기·재시도 상태를 `waitPhase`로 보고하고 첫 모델 출력 이벤트(`shared/model-output.ts`) 또는 턴 종료에서 해제한다. Renderer는 ready에서도 세션 점유·입력 예약 순서를 유지하고, 별도 응답 selector로 Composer의 일반 전송과 Transcript의 대기 표시 제거를 적용한다. 실제 자동 응답이 시작하면 응답 중 표시가 돌아오며, 폴더 변경·handoff·전체 체인 완료 알림에는 기존 점유 가드를 유지한다.
 - **추적·정착**: `BackgroundTaskTracker`는 어댑터가 낸 정본 이벤트로만 백그라운드 상태를 만든다. main은 `subagent.task`나 도구 결과로 상태를 추적하지 않고, 프로세스 종료나 snapshot 제외로 terminal 증거를 합성하지 않는다. 포그라운드 작업은 턴 후 pending에서 제외하고 승격·live 포함 관측 후 다시 포함한다. 종료 증거 없는 작업의 패널 표시 파생과 어댑터 계약은 [백그라운드 작업 상태](background-tasks.md)를 따른다.
 - **완료 통지(0143)**: 정본이 백그라운드로 본 태스크의 settled 는 coordinator 가 `background:true` 로 enrich — history writer 가 `subagent_notice` 파트(status/durationMs/summary, toolRunId 멱등)로 영속하고 renderer 가 동형 커밋해 transcript 에 "백그라운드 작업 완료 · Agent "…" · 소요시간" 블록을 라이브·재로드 동일하게 렌더한다(사용자 직접 stop 은 통지 미표시). 세션 로드 시 settled 미도착 영수증은 aborted 로 강제(재시작 = in-process 태스크 소멸).
@@ -605,3 +607,11 @@ interface ConfigManager {
 | AuditLog | §10 |
 | ErrorClassifier | §6 |
 | 정규화 Persistence (AppMessagePart) | §7 — ✅ 구현 (message_parts + reasoning. file/diff·blob 분리는 seam) |
+
+## 21. 에이전트 포트 — 하네스 입력·상태를 ACP v2 로 보고 (0347)
+
+- 포트 계약: `app/src/agent/adapters/common/acp-port.ts` — 에이전트 쪽 `prompt`·`cancel`(`LiveTurn.acp`), client 쪽 `update`(`TurnRequest.acpClient`). 확장 이름 `com.orcinus-orca/origin`.
+- 수명 기계: `app/src/agent/adapters/common/acp-lifecycle.ts` — 삽입 1회(`user_message`)·foreground 상태(`state_update`)·cancel·닫기 규칙의 단일 자리.
+- 하네스 대응: Claude `app/src/agent/adapters/claude/acp-signals.ts` · OpenCode `app/src/agent/adapters/opencode/v1/acp-signals.ts`(하네스 신호 → 수명 신호). 두 대응은 같은 수명 기계를 쓴다.
+- 세션 처리기는 spawn 요청에 client 를 싣는다. 기본 client 는 `app/src/agent/features/sessions/acp-shadow.ts` 의 그림자 기록기이며, 판정에는 쓰지 않는다(H4 에서 전환).
+- 결정 근거: [ADR-017](../../decisions/017-acp-agent-port.md) · 상위 규약 [ADR-015](../../decisions/015-acp-v2-session-protocol.md).

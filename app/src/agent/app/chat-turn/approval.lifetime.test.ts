@@ -42,6 +42,12 @@ function requester(active: TurnContext<ClientRef>): {
   const persist = vi.fn()
   const request = createApprovalRequester({
     wc: {} as ClientRef,
+    // 발행기 흉내 — 중계 경로는 창 직접 전송(옛 sendChatEvent 스파이)으로 간다.
+    publisher: {
+      publish: (input) => {
+        if (input.route !== 'background') void sendChatEvent({} as ClientRef, input.event)
+      }
+    },
     approvals,
     permissionModes,
     persistence: { persist, flushAskAnswers: vi.fn() } as unknown as TurnPersistSink<ClientRef>,
@@ -105,7 +111,7 @@ function req(sessionId: string, requestApproval: TurnRequest['requestApproval'])
     sessionId,
     text: 'lifetime fixture',
     cwd: '/workspace',
-    extensions: { skills: [], hooks: { normalized: {} } },
+    extensions: { skills: [] },
     requestApproval
   }
 }

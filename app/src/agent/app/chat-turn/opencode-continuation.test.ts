@@ -14,7 +14,6 @@ import {
   type Event,
   type UserMessage
 } from '../../adapters/opencode/v1/adapter.testfixture'
-import type { OoBusEvents } from '../../contracts/bus-events'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { BackgroundController } from '../../features/chat/background-controller'
 import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
@@ -27,14 +26,17 @@ import { TurnCoordinator } from '../../features/chat/turn-coordinator'
 import type { TurnPersistSink } from '../../features/chat/turn-sinks'
 import { SessionRuntime } from '../../features/sessions/session-runtime'
 import { RuntimeSupervisor } from '../../features/sessions/supervisor'
-import { TypedBus } from '../../infra/bus'
+import { publisherOver } from '../../features/chat/turn-publisher.testfixture'
 import { reserveOnBusySession } from './enqueue'
 import { registerChatHandlers } from './index'
 import { runTurnWithContinuations } from './post-turn'
 import { makeContinuationTurn } from './turn-context'
 import { buildTurnRequest } from './turn-request'
 import { scaledBudget } from '../../../../scripts/test-time.mjs'
-import { invokeChannel, resetTestTransport } from '../../../node/infra/ipc/test-transport.testfixture'
+import {
+  invokeChannel,
+  resetTestTransport
+} from '../../../node/infra/ipc/test-transport.testfixture'
 import { fakeClient } from '../../../node/infra/ipc/client.testfixture'
 
 vi.mock('../../../node/infra/log', async () => import('../../../node/infra/log/registry'))
@@ -241,8 +243,10 @@ function fixture(abortEvents?: 'idle-only' | 'message-error' | 'session-error') 
   })
   const events: NormalizedEvent[] = []
   const commits: UserCommit[] = []
-  const bus = new TypedBus<OoBusEvents<ClientRef>>()
-  bus.on('turn.event', ({ ev }) => events.push(ev))
+  const publisher = publisherOver<ClientRef>({
+    forward: (_owner, ev) => events.push(ev),
+    relay: (_turn, ev) => events.push(ev)
+  })
   const persistence: TurnPersistSink<ClientRef> = {
     persist: () => {},
     flushAskAnswers: () => {},
@@ -255,7 +259,7 @@ function fixture(abortEvents?: 'idle-only' | 'message-error' | 'session-error') 
   registerChatHandlers({
     ctx: {},
     supervisor,
-    bus,
+    publisher,
     persistence,
     pendingMessages,
     backgroundTasks,
@@ -266,12 +270,8 @@ function fixture(abortEvents?: 'idle-only' | 'message-error' | 'session-error') 
   } as never)
   const coordinator = new TurnCoordinator({
     runtime,
-    bus,
+    publisher,
     persist: persistence,
-    forward: {
-      forward: (_owner, event) => events.push(event),
-      relay: (_turn, event) => events.push(event)
-    },
     registry: supervisor,
     pendingMessages,
     backgroundTasks,
@@ -305,7 +305,7 @@ function fixture(abortEvents?: 'idle-only' | 'message-error' | 'session-error') 
         cwd: 'C:/work',
         signal: activeTurn.controller.signal,
         model: 'fixture/model',
-        extensions: { skills: [], hooks: { normalized: {} } },
+        extensions: { skills: [] },
         onProviderEvent: (event) => background.observe(event)
       }
     )

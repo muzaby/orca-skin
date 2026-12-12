@@ -131,10 +131,10 @@ function makeHarness(options: { reportsWaitPhases?: true; sessionId?: string } =
       },
       getCwd: () => '/source/repo',
       ensureExtensionsDeployedForTurn: vi.fn(async () => undefined),
-      extensions: { build: vi.fn(() => ({ skills: [], hooks: { normalized: {} } })) }
+      extensions: { build: vi.fn(() => ({ skills: [] })) }
     }),
     supervisor,
-    bus: {},
+    publisher: { publish: vi.fn() },
     approvals: {},
     persistence: {},
     permissionModes: { setMode: vi.fn() },
@@ -179,7 +179,7 @@ describe('handleChatSend waitPhase producer wiring (0296 IT-03)', () => {
     mocks.acquireTurnRuntime.mockResolvedValue({
       ok: true,
       runtime: { close: vi.fn(), channelAlive: true, hasSchedules: false, markAborted: vi.fn() },
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
   })
 

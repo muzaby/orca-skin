@@ -3,22 +3,18 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
-  makeClaudeHookCallback,
   mergeHooks,
   adaptEnv,
   adaptExecutionConfig,
-  adaptHooks,
   adaptPlugins,
   adaptSettings,
   adaptSettingSources,
   adaptSkills,
   adaptSystemPrompt,
-  toClaudeHookOutput,
-  toContext,
   extractCompactSummary,
   withPostCompactHook
 } from './adapt'
-import type { NormalizedHookHandler } from '../common/hooks'
+import type { HookCallbackMatcher } from '@anthropic-ai/claude-agent-sdk'
 import type { SkillInfo } from '../../../shared/ipc'
 import { PRODUCT_SLUG } from '../../../shared/product'
 
@@ -384,117 +380,8 @@ describe('adaptExecutionConfig 모르는 모델의 창 기본값 (0342 D-004)', 
   })
 })
 
-describe('adaptHooks', () => {
-  it('빈 normalized 는 옵션 생략 (실런타임 경로 — options.hooks 미주입)', () => {
-    expect(adaptHooks({ normalized: {} })).toEqual({})
-  })
-
-  it('핸들러가 있으면 hooks 매처를 만든다', () => {
-    const out = adaptHooks({
-      normalized: { 'before-tool': [() => ({})] }
-    }) as { hooks: Record<string, unknown[]> }
-    expect(out.hooks).toBeDefined()
-    expect(out.hooks.PreToolUse).toHaveLength(1)
-  })
-})
-
-describe('toContext', () => {
-  it('snake_case → camelCase 매핑 + raw 패스스루', () => {
-    const signal = new AbortController().signal
-    const input = {
-      session_id: 's1',
-      cwd: '/x',
-      tool_name: 'Write',
-      tool_input: { file_path: '/x/.env' }
-    }
-    const ctx = toContext('before-tool', input, signal)
-    expect(ctx.event).toBe('before-tool')
-    expect(ctx.sessionId).toBe('s1')
-    expect(ctx.cwd).toBe('/x')
-    expect(ctx.toolName).toBe('Write')
-    expect(ctx.toolInput).toEqual({ file_path: '/x/.env' })
-    expect(ctx.raw).toBe(input)
-  })
-
-  it('after-tool 의 tool_response 를 toolOutput 으로 매핑', () => {
-    const ctx = toContext('after-tool', { tool_response: 'done' }, new AbortController().signal)
-    expect(ctx.toolOutput).toBe('done')
-  })
-})
-
-describe('toClaudeHookOutput', () => {
-  it('before-tool deny → permissionDecision', () => {
-    const out = toClaudeHookOutput('before-tool', { decision: 'deny', reason: 'no' }) as {
-      hookSpecificOutput: {
-        hookEventName: string
-        permissionDecision: string
-        permissionDecisionReason: string
-      }
-    }
-    expect(out.hookSpecificOutput.hookEventName).toBe('PreToolUse')
-    expect(out.hookSpecificOutput.permissionDecision).toBe('deny')
-    expect(out.hookSpecificOutput.permissionDecisionReason).toBe('no')
-  })
-
-  it('after-tool → additionalContext + updatedToolOutput', () => {
-    const out = toClaudeHookOutput('after-tool', {
-      injectContext: 'ctx',
-      updatedToolOutput: 'replaced'
-    }) as { hookSpecificOutput: { additionalContext: string; updatedToolOutput: unknown } }
-    expect(out.hookSpecificOutput.additionalContext).toBe('ctx')
-    expect(out.hookSpecificOutput.updatedToolOutput).toBe('replaced')
-  })
-
-  it('continue:false 는 최상위로', () => {
-    const out = toClaudeHookOutput('on-turn-end', { continue: false }) as { continue: boolean }
-    expect(out.continue).toBe(false)
-  })
-})
-
-describe('makeClaudeHookCallback', () => {
-  // .env-protect 핸들러 — 단위 테스트 픽스처(빌트인 미탑재, 래퍼가 deny 를 만드는지만 증명).
-  const protectEnv: NormalizedHookHandler = (ctx) => {
-    const input = ctx.toolInput as { file_path?: string } | undefined
-    const name = input?.file_path?.split('/').pop()
-    if (name === '.env') return { decision: 'deny', reason: 'Cannot modify .env files' }
-    return {}
-  }
-
-  it('가짜 snake_case PreToolUse(.env) → permissionDecision deny', async () => {
-    const cb = makeClaudeHookCallback('before-tool', [protectEnv])
-    const result = (await cb(
-      {
-        session_id: 's',
-        cwd: '/x',
-        tool_name: 'Write',
-        tool_input: { file_path: '/x/.env' },
-        hook_event_name: 'PreToolUse'
-      } as never,
-      undefined,
-      { signal: new AbortController().signal }
-    )) as { hookSpecificOutput?: { permissionDecision?: string } }
-    expect(result.hookSpecificOutput?.permissionDecision).toBe('deny')
-  })
-
-  it('.env 가 아니면 변경 없이 허용 ({})', async () => {
-    const cb = makeClaudeHookCallback('before-tool', [protectEnv])
-    const result = await cb(
-      {
-        session_id: 's',
-        cwd: '/x',
-        tool_name: 'Write',
-        tool_input: { file_path: '/x/app.ts' },
-        hook_event_name: 'PreToolUse'
-      } as never,
-      undefined,
-      { signal: new AbortController().signal }
-    )
-    expect(result).toEqual({})
-  })
-})
-
 describe('mergeHooks', () => {
-  const matcher = (): { hooks: unknown[] } => ({ hooks: [async () => ({})] })
+  const matcher = (): HookCallbackMatcher => ({ hooks: [async () => ({})] })
 
   it('hooks 조각이 하나도 없으면 {} (옵션 미주입 보존)', () => {
     expect(mergeHooks({}, {})).toEqual({})
@@ -515,6 +402,19 @@ describe('mergeHooks', () => {
     ) as { hooks: Record<string, unknown[]> }
     expect(merged.hooks.PreToolUse).toEqual([pre])
     expect(merged.hooks.PostToolBatch).toEqual([batch1, batch2])
+  })
+
+  it('같은 이벤트(PreToolUse·Stop)는 앞 조각의 매처가 먼저 오고 둘 다 남는다', () => {
+    const preFirst = matcher()
+    const preSecond = matcher()
+    const stopFirst = matcher()
+    const stopSecond = matcher()
+    const merged = mergeHooks(
+      { hooks: { PreToolUse: [preFirst], Stop: [stopFirst] } },
+      { hooks: { PreToolUse: [preSecond], Stop: [stopSecond] } }
+    ) as { hooks: Record<string, unknown[]> }
+    expect(merged.hooks.PreToolUse).toEqual([preFirst, preSecond])
+    expect(merged.hooks.Stop).toEqual([stopFirst, stopSecond])
   })
 })
 

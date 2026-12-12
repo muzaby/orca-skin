@@ -177,7 +177,12 @@ export function judgeExecution({ files, importsOf, resolve, exists, allowed = AL
             for (const host of rule.hosts) {
               if (!zFrom.has(host)) continue
               if (rule.allow?.[host]?.includes(rest)) continue
-              fail('e', file, imp.line, `구역(${host})에서 금지 패키지 \`${target.package}\` import`)
+              fail(
+                'e',
+                file,
+                imp.line,
+                `구역(${host})에서 금지 패키지 \`${target.package}\` import`
+              )
             }
           }
         }
@@ -218,7 +223,8 @@ export function judgeExecution({ files, importsOf, resolve, exists, allowed = AL
 
   const importers = new Map(prod.map((f) => [f, []]))
   for (const f of prod) {
-    for (const edge of edges.get(f)) importers.get(edge.to).push({ from: f, typeOnly: edge.typeOnly })
+    for (const edge of edges.get(f))
+      importers.get(edge.to).push({ from: f, typeOnly: edge.typeOnly })
   }
 
   const place = (assigned) => {
@@ -240,7 +246,7 @@ export function judgeExecution({ files, importsOf, resolve, exists, allowed = AL
       if (base) subject.set(f, base)
     }
     // P3 — 값 참조를 따라 결합을 내린다.
-    for (let changed = true; changed; ) {
+    for (let changed = true; changed;) {
       changed = false
       for (const f of prod) {
         const from = subject.get(f)
@@ -257,7 +263,7 @@ export function judgeExecution({ files, importsOf, resolve, exists, allowed = AL
     }
     // P5 — 값으로 닿지 않는 파일은 참조하는 파일들의 결합.
     const typed = new Map()
-    for (let changed = true; changed; ) {
+    for (let changed = true; changed;) {
       changed = false
       for (const f of prod) {
         if (subject.has(f)) continue
@@ -306,7 +312,12 @@ export function judgeExecution({ files, importsOf, resolve, exists, allowed = AL
   for (const f of prod) {
     const expected = subject.get(f)
     if (expected && expected !== rootOf(f)) {
-      fail('m', f, 0, `판정된 실행 주체 자리 \`src/${expected}/\` 와 위치 \`src/${rootOf(f)}/\` 가 다르다`)
+      fail(
+        'm',
+        f,
+        0,
+        `판정된 실행 주체 자리 \`src/${expected}/\` 와 위치 \`src/${rootOf(f)}/\` 가 다르다`
+      )
     }
   }
 
@@ -916,6 +927,34 @@ export const ALLOWED = {
       {
         file: 'scripts/policy/worktree-root-wiring.test.ts',
         reason: 'worktree 루트를 파생하는 모든 호출 자리의 컴포지션 소스 스윕'
+      },
+      {
+        file: 'scripts/policy/legacy-hook-contract.test.ts',
+        reason: '결정형 hook 계약 잔재 스윕(ADR-014) — 소스·현재 상태 문서를 문자열로 읽는다'
+      },
+      {
+        file: 'scripts/policy/session-protocol-docs.test.ts',
+        reason: 'ADR-015 ↔ Node 쪽 규칙(app/src/AGENTS.md)·현재 상태 문서의 경로·링크 대조'
+      },
+      {
+        file: 'scripts/policy/session-event-exits.test.ts',
+        reason: '에이전트 호스트 소스의 세션 이벤트 출구 전수 스윕(0346 IT-01)'
+      },
+      {
+        file: 'scripts/policy/session-publisher-adr.test.ts',
+        reason: 'ADR-016 ↔ 현재 상태 문서의 경로·버스 서술 대조(0346 AT-02)'
+      },
+      {
+        file: 'scripts/policy/acp-agent-port-adr.test.ts',
+        reason: 'ADR-017 ↔ 목록·라우팅·용어집·정규화 계층 문서의 에이전트 포트 대조(0347 AT-03)'
+      },
+      {
+        file: 'scripts/policy/opencode-acp-port-docs.test.ts',
+        reason: '정규화 계층 문서 ↔ OpenCode 에이전트 포트 대응 경로 대조(0348 AT-02)'
+      },
+      {
+        file: 'scripts/policy/acp-session-processor-adr.test.ts',
+        reason: 'ADR-018 ↔ 목록·라우팅·정규화 계층 문서의 세션 처리기 대조(0350 AT-02)'
       }
     ],
     // 실제 CLI·SDK 통합 — 에이전트와 데이터가 한 프로세스 안에서 실제로 맞물려야 성립한다.
@@ -923,6 +962,16 @@ export const ALLOWED = {
       {
         file: 'scripts/e2e/artifact-sdk-live.test.ts',
         reason: '실제 SDK·CLI 평가(opt-in) — 에이전트 발행기·어댑터와 데이터 기록기를 함께 조립'
+      },
+      {
+        file: 'scripts/e2e/claude-acp-port.cli.integration.test.ts',
+        reason:
+          '실제 번들 Claude CLI 통합 — 에이전트 포트의 삽입·상태 갱신과 prompt·cancel 실측(0347 AT-01)'
+      },
+      {
+        file: 'scripts/e2e/opencode-acp-port.cli.integration.test.ts',
+        reason:
+          '실제 OpenCode CLI 통합 — 에이전트 포트의 삽입·상태 갱신과 prompt·cancel 실측(0348 AT-01)'
       },
       {
         file: 'scripts/e2e/claude-context-window.cli.integration.test.ts',

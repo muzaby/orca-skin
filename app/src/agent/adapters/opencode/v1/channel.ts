@@ -18,6 +18,16 @@ import { openCodeNativeCommands, openCodeNativePlugins } from './native-resource
 import type { OpenCodeClientLease } from './session-context'
 import { OpenCodeTurnTrace } from './turn-trace'
 import { OpenCodeWaitPhase } from './wait-phase'
+import { OpenCodeAcpSignals } from './acp-signals'
+import { createAcpLifecycle } from '../../common/acp-lifecycle'
+import {
+  ACP_INTERNAL_ERROR,
+  ACP_REQUEST_CANCELLED,
+  AcpPortError,
+  acpPromptText,
+  type AcpAgentPort
+} from '../../common/acp-port'
+import type { AcpContentBlock, AcpPromptResponse } from '../../../../shared/acp/v2'
 
 // A session.error does not identify its prompt. The indexed response can already be
 // available before the following message.updated reaches the SSE consumer.
@@ -108,6 +118,12 @@ export function openCodeChannel(
     return flight
   }
   let sessionId = req.sessionId
+  // ACP v2 에이전트 포트(0348) — root 세션의 하네스 신호를 수명 기계에 넣는다. 아직 판정에는 쓰지 않는다.
+  // 첫 제출(submitPrepared initial)이 세션을 정하며 대응을 만들고 수명 기계를 bind 한다 — 그 전에는 신호가 없다.
+  const lifecycle = createAcpLifecycle(req.acpClient)
+  let acpSignals: OpenCodeAcpSignals | undefined
+  const promptKeys = new Map<string, Promise<AcpPromptResponse>>()
+  type PortSubmission = { content: AcpContentBlock[]; onMessageId(id: string): void }
   const aborted = (): NormalizedEvent => ({
     type: 'turn.aborted',
     ...(sessionId ? { sessionId } : {}),
@@ -184,6 +200,7 @@ export function openCodeChannel(
   const close = (): void => {
     if (closed) return
     closed = true
+    lifecycle.close()
     mainApproval.abort()
     controller.abort()
     void cleanupOwned()
@@ -191,7 +208,11 @@ export function openCodeChannel(
     wake?.()
     wake = undefined
   }
-  const submit = async (next: TurnContinuation, initial = false): Promise<void> => {
+  const submit = async (
+    next: TurnContinuation,
+    initial = false,
+    port?: PortSubmission
+  ): Promise<void> => {
     const submittingSignal = AbortSignal.any([
       signal,
       admission.signal,
@@ -234,7 +255,8 @@ export function openCodeChannel(
         command: command?.name,
         args: slash?.[2],
         agent,
-        variant
+        variant,
+        port
       })
     }
     if (!connection.mcpControl) return dispatch()
@@ -252,8 +274,15 @@ export function openCodeChannel(
       command,
       args,
       agent,
-      variant
-    }: { command?: string; args?: string; agent?: string; variant?: string }
+      variant,
+      port
+    }: {
+      command?: string
+      args?: string
+      agent?: string
+      variant?: string
+      port?: PortSubmission
+    }
   ): Promise<void> => {
     signal.throwIfAborted()
     if (!client || !connection) throw openCodePreparationError('events')
@@ -275,6 +304,8 @@ export function openCodeChannel(
           ).data?.id ?? null
       }
       if (!sessionId) throw new Error('OpenCode 세션 생성 실패')
+      acpSignals ??= new OpenCodeAcpSignals(sessionId)
+      lifecycle.bind(sessionId)
       publish([
         {
           type: 'session.updated',
@@ -298,6 +329,8 @@ export function openCodeChannel(
     if (initial) firstSubmission.resolve()
     waitPhase.sending()
     const messageID = createOpenCodeMessageId()
+    acpSignals?.deliver(messageID, port?.content ?? [{ type: 'text', text: next.text }])
+    port?.onMessageId(messageID)
     const submission = ++submissionEpoch
     if (initial) req.recovery?.onPrompt(messageID)
     submittedPrompt = next.promptUuid
@@ -494,17 +527,29 @@ export function openCodeChannel(
               excludedMcp,
               connection?.mcpControl?.knownServers() ?? []
             )
+          const autoApproved =
+            !excludedTool &&
+            event.type === 'permission.asked' &&
+            preferences?.()?.autoApprovePermissions === true
           const reply = excludedTool
             ? client.permission.reply(
                 { requestID: event.properties.id, directory: req.cwd, reply: 'reject' },
                 { signal: approvalSignal, throwOnError: true }
               )
-            : event.type === 'permission.asked' && preferences?.()?.autoApprovePermissions === true
+            : autoApproved
               ? client.permission.reply(
                   { requestID: event.properties.id, directory: req.cwd, reply: 'once' },
                   { signal: approvalSignal, throwOnError: true }
                 )
               : replyToApproval(client, event, req, approvalSignal)
+          const waitsForUser = isRoot && !excludedTool && !autoApproved
+          if (waitsForUser) {
+            const key = event.properties.id
+            lifecycle.apply({ kind: 'blocked', key })
+            void reply
+              .finally(() => lifecycle.apply({ kind: 'unblocked', key }))
+              .catch(() => undefined)
+          }
           void reply.catch((error: unknown) => {
             if (
               event.type === 'permission.asked' &&
@@ -515,6 +560,14 @@ export function openCodeChannel(
           })
         }
         const mapped = activity.map(event)
+        if (acpSignals) {
+          const received = mapped.events.flatMap((value) =>
+            value.type === 'input.received' && value.uuid
+              ? [{ uuid: value.uuid, text: value.text, origin: value.origin }]
+              : []
+          )
+          for (const acpSignal of acpSignals.map(event, received)) lifecycle.apply(acpSignal)
+        }
         const rootFailure = mapped.events.find((value) => value.type === 'error')
         if (
           event.type === 'session.error' &&
@@ -575,10 +628,22 @@ export function openCodeChannel(
       if (error instanceof McpAdmissionError || initialCallerSignal?.aborted)
         firstSubmission.reject(error)
       else firstSubmission.resolve()
+      // 취소로 끝난 실행인가(입장 중단 · 바깥 신호 · AbortError 중단) — 창 이벤트(turn.aborted)와 ACP 끝이 같은 판정을 쓴다.
+      // signal.reason 은 중단된 뒤에만 있고, req.signal 이 끊기면 signal 도 끊긴다(AbortSignal.any).
+      const cancelledRun =
+        admission.signal.aborted || req.signal?.aborted || signal.reason?.name === 'AbortError'
+      if (!cancelledRun)
+        lifecycle.apply({
+          kind: 'ended',
+          stopReason: 'error',
+          error: {
+            code: ACP_INTERNAL_ERROR,
+            message: error instanceof Error ? error.message : String(error)
+          }
+        })
       if (!closed)
         publish(
-          admission.signal.aborted ||
-            (signal.aborted && (req.signal?.aborted || signal.reason?.name === 'AbortError'))
+          cancelledRun
             ? [aborted()]
             : [
                 {
@@ -619,7 +684,7 @@ export function openCodeChannel(
       await pumping
     }
   }
-  return {
+  const live: LiveTurn = {
     providerGeneration: generation,
     async submitInitial(signal) {
       initialCallerSignal = signal
@@ -696,6 +761,7 @@ export function openCodeChannel(
     },
     interrupt: async () => {
       if (closed) return { stillQueued: [] }
+      lifecycle.cancelRequested()
       admission.abort()
       if (!sessionId) {
         controller.abort()
@@ -707,6 +773,40 @@ export function openCodeChannel(
       if (responseOpen) await abortSession(sessionId)
       return { stillQueued: [] }
     },
+    acp: {
+      prompt: (request) => {
+        const key = request.idempotencyKey ?? undefined
+        const known = key !== undefined ? promptKeys.get(key) : undefined
+        if (known) return known
+        const done = (async (): Promise<AcpPromptResponse> => {
+          const text = acpPromptText(request.prompt)
+          // 실패 은퇴는 SSE 정리를 기다린 뒤에야 controller 를 끊는다 — 그 사이 입력도 거부한다. 닫기·실행 끝은 signal 이 덮는다.
+          if (retiredAfterFailure || signal.aborted)
+            throw new AcpPortError({ code: ACP_REQUEST_CANCELLED, message: '채널이 닫혔다' })
+          let messageId: string | undefined
+          trace.start()
+          admission = new AbortController()
+          await submit({ text }, false, {
+            content: request.prompt,
+            onMessageId: (id) => (messageId = id)
+          })
+          if (!messageId)
+            throw new AcpPortError({ code: ACP_INTERNAL_ERROR, message: 'prompt 를 넘기지 못했다' })
+          return lifecycle.inserted(messageId)
+        })()
+        if (key !== undefined) {
+          promptKeys.set(key, done)
+          done.catch(() => {
+            if (promptKeys.get(key) === done) promptKeys.delete(key)
+          })
+        }
+        return done
+      },
+      // session/cancel 은 interrupt 와 같은 동작이다(영수증만 버린다).
+      cancel: async () => {
+        await live.interrupt()
+      }
+    } satisfies AcpAgentPort,
     setPermissionMode: async () => {
       throw new Error('OpenCode 권한은 도구 요청마다 승인합니다.')
     },
@@ -716,4 +816,5 @@ export function openCodeChannel(
     },
     backgroundTask: async () => false
   }
+  return live
 }

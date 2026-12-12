@@ -28,7 +28,7 @@ function request(overrides: Partial<TurnRequest> = {}): TurnRequest {
     cwd: 'C:/work',
     text: 'inspect',
     promptUuid: 'orcinus-orca-prompt',
-    extensions: { skills: [], hooks: { normalized: {} } },
+    extensions: { skills: [] },
     ...overrides
   }
 }
@@ -150,7 +150,7 @@ it('projects disabled global MCP overrides and connects them through the directo
       cwd: aPath,
       env,
       text: `use @${bad}`,
-      extensions: { skills: [], hooks: { normalized: {} }, managedMcp: snapshot }
+      extensions: { skills: [], managedMcp: snapshot }
     })
     const iterator = live.eventBatches[Symbol.asyncIterator]()
     const pump = (async () => {
@@ -696,7 +696,6 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
         extraDirs: ['C:/references'],
         extensions: {
           skills: [],
-          hooks: { normalized: {} },
           systemPromptAppend: 'Project instructions'
         }
       })

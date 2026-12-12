@@ -33,10 +33,3 @@ export interface TurnPersistSink<W = unknown> {
   // AskUserQuestion tool_result 합성도 영속 책임(persist.ts) — reduce 가 페어링 시 호출.
   flushAskAnswers(turn: TurnContext<W>, owner: W): void
 }
-
-// forward sink — renderer 로의 ChatEvent 전송(가로축 우측). electron WebContents 비의존이라
-// 단위테스트에서 spy 로 대체 가능. 프로덕션은 sendChatEvent 를 래핑한다.
-export interface TurnEventSink<W = unknown> {
-  forward(owner: W, ev: NormalizedEvent): void
-  relay(turn: TurnContext<W>, ev: NormalizedEvent): void
-}

@@ -1,0 +1,238 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "4294ef0af9e75fb53555152f14f7311a03099e26",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0344-session-publisher/tests/session-publisher.test.ts",
+      "target": "app/src/agent/features/sessions/session-publisher.test.ts"
+    },
+    {
+      "source": "docs/handoff/0344-session-publisher/tests/session-publisher.routes.test.ts",
+      "target": "app/src/agent/app/agent-host/session-publisher.routes.test.ts"
+    },
+    {
+      "source": "docs/handoff/0344-session-publisher/tests/session-publisher-exits.test.ts",
+      "target": "app/scripts/policy/session-publisher-exits.test.ts"
+    },
+    {
+      "source": "docs/handoff/0344-session-publisher/tests/session-publisher-docs.test.ts",
+      "target": "app/scripts/policy/session-publisher-docs.test.ts"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-07",
+      "level": "UT",
+      "tests": [
+        "src/agent/features/chat/turn-coordinator.test.ts",
+        "src/agent/app/agent-host/persistence-sender.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "tests": ["scripts/policy/session-publisher-exits.test.ts"],
+      "task": "T2"
+    },
+    {
+      "id": "VP-06",
+      "level": "IT",
+      "tests": [
+        "scripts/policy/host-assemblies-order.test.ts",
+        "src/agent/app/agent-host/persistence-sender.scenarios.test.ts",
+        "src/agent/app/agent-host/persistence-sender.contract.test.ts",
+        "src/agent/app/agent-host/persistence-sender.continuity.test.ts",
+        "src/agent/app/agent-host/settlement.contract.test.ts",
+        "src/agent/features/chat/turn-coordinator.message-identity.test.ts",
+        "src/agent/features/chat/turn-coordinator.response-boundary.test.ts",
+        "src/agent/features/chat/turn-coordinator.turn-failure.test.ts",
+        "src/agent/features/chat/turn-sinks.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-04",
+      "level": "ST",
+      "tests": ["src/agent/features/sessions/session-publisher.test.ts"],
+      "task": "T1"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "tests": ["src/agent/app/agent-host/session-publisher.routes.test.ts"],
+      "task": "T2"
+    },
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "tests": [
+        "src/agent/app/chat-turn/send.sinks.test.ts",
+        "src/agent/app/chat-turn/approval.contract.test.ts",
+        "src/agent/app/chat-turn/approval.identity.test.ts",
+        "src/agent/app/chat-turn/approval.lifetime.test.ts",
+        "src/agent/app/chat-turn/approval.main-scope.test.ts",
+        "src/agent/app/chat-turn/approval.permission.test.ts",
+        "src/agent/app/chat-turn/approval.plan-input.test.ts",
+        "src/agent/app/chat-turn/permission-mode-observer.test.ts",
+        "src/agent/app/chat-turn/send.permission-mode.test.ts",
+        "src/agent/app/chat-turn/send.worktree.test.ts",
+        "src/agent/app/chat-turn/send.agent-profile.test.ts",
+        "src/agent/app/chat-turn/background.persist.test.ts",
+        "src/agent/app/chat-turn/background.integration.test.ts",
+        "src/agent/app/chat-turn/concurrency-identity.test.ts",
+        "src/agent/app/chat-turn/execution-config.test.ts",
+        "src/agent/app/chat-turn/opencode-continuation.test.ts",
+        "src/agent/app/chat-turn/post-turn.schedules.test.ts",
+        "src/agent/app/chat-turn/retry-submission.test.ts",
+        "src/agent/app/chat-turn/returned-input.test.ts",
+        "src/agent/app/chat-turn.runtime-tools.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "tests": ["scripts/policy/session-publisher-docs.test.ts"],
+      "task": "T3"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/features/sessions/session-publisher.ts",
+      "lines": "28-63",
+      "cite": "SD-01 · D-003·D-005 — 발행기는 경로마다 한 전달 함수로 먼저 보내고(던져도) 1부터 1씩 느는 순번을 붙여 같은 순서로 관찰자에게 알린다. 관찰 중 다시 발행하면 앞 이벤트를 모든 관찰자가 본 뒤에 관찰하고, 관찰자 예외는 보고만 하며, 해제한 관찰자는 그 뒤 발행을 받지 않는다",
+      "oracle": ["src/agent/features/sessions/session-publisher.test.ts"],
+      "task": "T1"
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "lines": "158-176",
+      "cite": "AC2 · D-004 — 저장 송신기의 화면 중계(바로 보내기 · 산출물 확인 뒤 차례대로 보내기)는 그 턴을 실어 발행기의 turn 경로로 간다",
+      "oracle": ["src/agent/app/agent-host/session-publisher.routes.test.ts"],
+      "task": "T2"
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/features/chat/turn-coordinator.ts",
+      "lines": "686-722",
+      "cite": "AC3 · D-007 — 턴 조정기가 버스 밖으로 보내는 종료 오류·재시도 안내는 그 턴을 싣고 forward sink 로 간다",
+      "oracle": ["src/agent/app/agent-host/session-publisher.routes.test.ts"],
+      "task": "T2"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/agent/features/sessions/session-publisher.ts",
+      "old": "      try {\n        if (input.route === 'background') deps.broadcastBackground(input.event)\n        else deps.sendChat(input.route === 'turn' ? input.turn.owner : input.owner, input.event)\n      } finally {\n        pending.push({ ...input, seq: ++seq })\n        drain()\n      }",
+      "new": "      pending.push({ ...input, seq: ++seq })\n      drain()\n      if (input.route === 'background') deps.broadcastBackground(input.event)\n      else deps.sendChat(input.route === 'turn' ? input.turn.owner : input.owner, input.event)",
+      "oracle": ["src/agent/features/sessions/session-publisher.test.ts"],
+      "reason": "D-005 · SD-01 — 보내기 전에 관찰하면 관찰자가 창에 아직 없는 이벤트를 보고, 보내기 예외가 난 이벤트는 관찰되지 않는다(형제 단계 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M2",
+      "file": "src/agent/features/sessions/session-publisher.ts",
+      "old": "          try {\n            listener(next)\n          } catch (error) {\n            deps.reportObserverError(error, next)\n          }",
+      "new": "          listener(next)",
+      "oracle": ["src/agent/features/sessions/session-publisher.test.ts"],
+      "reason": "D-005 · SD-01 — 관찰자 예외를 가두지 않으면 발행 호출자가 던지고 다른 관찰자·다음 이벤트가 멈춘다",
+      "task": "T1"
+    },
+    {
+      "id": "M3",
+      "file": "src/agent/features/chat/turn-coordinator.ts",
+      "old": "forward.forward(turn, event)",
+      "new": "forward.forward(turn.owner as never, event)",
+      "oracle": ["src/agent/app/agent-host/session-publisher.routes.test.ts"],
+      "reason": "D-007 · AC3 — 종료 오류 forward 가 턴 대신 창을 넘기면 발행 기록에 턴이 없어 관찰자가 어느 턴이 끝났는지 모른다(옛 시그니처로 되돌림)",
+      "task": "T2"
+    },
+    {
+      "id": "M4",
+      "file": "src/agent/features/chat/turn-coordinator.ts",
+      "old": "            forward.forward(turn, {\n              type: 'turn.retrying',",
+      "new": "            forward.forward(turn.owner as never, {\n              type: 'turn.retrying',",
+      "oracle": ["src/agent/app/agent-host/session-publisher.routes.test.ts"],
+      "reason": "D-007 · AC3 — 재시도 안내 forward 가 턴을 잃으면 같은 턴의 재시도가 발행 기록에서 끊긴다",
+      "task": "T2"
+    },
+    {
+      "id": "M10",
+      "file": "src/agent/features/chat/turn-coordinator.ts",
+      "old": "      forward.forward(turn, {\n        type: 'turn.aborted',",
+      "new": "      forward.forward(turn.owner as never, {\n        type: 'turn.aborted',",
+      "oracle": ["src/agent/app/agent-host/session-publisher.routes.test.ts"],
+      "reason": "D-007 · AC3 — 중단된 턴의 종료(turn.aborted interrupted) forward 가 턴 대신 창을 넘기면 관찰자가 끝난 턴을 잃는다(옛 시그니처로 되돌림). C3 범위 밖 자리(turn-coordinator.ts:379)라 등록한다",
+      "task": "T2"
+    },
+    {
+      "id": "M5",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "old": "deps.send(state.turn, ev)",
+      "new": "deps.send(state.turn.owner as never, ev)",
+      "oracle": ["src/agent/app/agent-host/session-publisher.routes.test.ts"],
+      "reason": "D-004 · AC2 — 산출물 확인 뒤 차례대로 보내는 중계가 턴 대신 창을 넘기면 turn 경로 기록이 턴을 잃는다(옛 시그니처로 되돌림)",
+      "task": "T2"
+    },
+    {
+      "id": "M6",
+      "file": "src/agent/app/chat-turn/approval.ts",
+      "old": "publisher.publish({ route: 'direct', owner: wc, turn, event: requested })",
+      "new": "publisher.publish({ route: 'direct', owner: wc, turn: null, event: requested })",
+      "oracle": ["src/agent/app/agent-host/session-publisher.routes.test.ts"],
+      "reason": "D-007 · AC4 — 승인 요청은 턴 수명주기 이벤트라 그 턴을 싣는다. null 이면 세션 범위 이벤트와 구별되지 않는다(형제 슬롯 turn·null 맞바꿈)",
+      "task": "T2"
+    },
+    {
+      "id": "M7",
+      "file": "src/agent/app/chat-turn/index.ts",
+      "old": "      turn,\n      event: { type: 'turn.aborted', sessionId, reason: 'user_cancelled' }",
+      "new": "      turn: null,\n      event: { type: 'turn.aborted', sessionId, reason: 'user_cancelled' }",
+      "oracle": ["src/agent/app/agent-host/session-publisher.routes.test.ts"],
+      "reason": "D-007 · AC4 — 사용자 중단은 그 턴의 종료다. null 이면 관찰자가 끝난 턴을 잃는다",
+      "task": "T2"
+    },
+    {
+      "id": "M8",
+      "file": "src/agent/app/chat-turn/send.ts",
+      "old": "publisher.publish({ route: 'direct', owner: turn.owner, turn, event: ev }),",
+      "new": "publisher.publish({ route: 'direct', owner: turn.owner, turn: null, event: ev }),",
+      "oracle": ["scripts/policy/session-publisher-exits.test.ts"],
+      "reason": "D-007 · AR-01 — 실제 조립의 forward sink 가 턴을 버리면 조정기의 종료 오류·재시도·중단이 세션 범위 이벤트처럼 기록된다",
+      "task": "T2"
+    },
+    {
+      "id": "M9",
+      "file": "src/agent/app/agent-host/bootstrap.ts",
+      "old": "          owner: turn.owner,\n          turn,\n          event: {\n            type: 'error',",
+      "new": "          owner: turn.owner,\n          turn: null,\n          event: {\n            type: 'error',",
+      "oracle": ["scripts/policy/session-publisher-exits.test.ts"],
+      "reason": "D-007 · AR-01 — 저장 실패로 끝낸 턴의 오류가 턴을 잃으면 관찰자가 그 턴의 종료를 모른다",
+      "task": "T2"
+    }
+  ],
+  "equivalents": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "세션 발행기 계약·구현(contracts/session-publisher.ts · features/sessions/session-publisher.ts)",
+      "budgetSeconds": 150
+    },
+    {
+      "id": "T2",
+      "title": "출구 이주 — 저장 송신기·턴 조정기 sink·조립·채팅 단계(승인·권한 모드·사용자 중단·세션 갱신·백그라운드) · 기존 시험 의존 갱신",
+      "budgetSeconds": 330
+    },
+    {
+      "id": "T3",
+      "title": "ADR-015 · 현재 상태 문서·GLOSSARY·라우팅 · 인벤토리 재생성 · 정책 시험 등록",
+      "budgetSeconds": 60
+    }
+  ]
+}

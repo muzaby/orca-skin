@@ -3,7 +3,7 @@ import type { DebugMockState, NormalizedEvent } from '../../../shared/ipc'
 import { MockAdapter } from './mock'
 import type { ProviderMessageBatch } from '../../../node/adapters/common/types'
 
-const extensions = { skills: [], hooks: { normalized: {} } }
+const extensions = { skills: [] }
 
 async function collect(events: AsyncIterable<ProviderMessageBatch>): Promise<NormalizedEvent[]> {
   const out: NormalizedEvent[] = []

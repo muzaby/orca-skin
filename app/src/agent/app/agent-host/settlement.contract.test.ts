@@ -13,10 +13,9 @@ import {
 } from '../../../shared/contract-turn-events.testfixture'
 import { claudeToNormalized, type MapContext } from '../../adapters/claude/map'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { OoBusEvents } from '../../contracts/bus-events'
+import { createSessionPublisher } from '../../features/sessions/session-publisher'
 import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
 import { TurnCoordinator, type CoordinatorRuntime } from '../../features/chat/turn-coordinator'
-import { TypedBus } from '../../infra/bus'
 import { replayLink } from './persistence-link.testfixture'
 import { createPersistenceSender } from './persistence-sender'
 
@@ -67,19 +66,18 @@ describe('턴 이벤트 계약 — 생산(에이전트)', () => {
         send: forward,
         failTurn: (_turn, message) => void failures.push(message)
       })
-      const bus = new TypedBus<OoBusEvents<ClientRef>>()
-      bus.on('turn.event', ({ turn, ev }) => sender.onTurnEvent(turn, ev), { critical: true })
-      bus.on('turn.event', ({ turn, ev }) => sender.relay(turn, ev))
+      const publisher = createSessionPublisher<ClientRef>({
+        persist: (turn, ev) => sender.onTurnEvent(turn, ev),
+        title: () => {},
+        relay: (turn, ev) => sender.relay(turn, ev),
+        sendChat: forward,
+        broadcastBackground: () => {},
+        reportStageError: () => {}
+      })
       await new TurnCoordinator<ClientRef>({
         runtime,
-        bus,
+        publisher,
         persist: sender,
-        forward: {
-          relay: () => {
-            throw new Error('Unexpected user commit')
-          },
-          forward
-        },
         registry: { promote: () => {} },
         activeTurns: { begin: () => {}, confirm: () => {}, end: () => {} },
         backgroundTasks: new BackgroundTaskTracker(),

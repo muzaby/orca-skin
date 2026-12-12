@@ -5,11 +5,21 @@ import { isRecord } from '../../../../shared/obj'
 import type { openFileDatabase } from '../../../../node/infra/db/file-database'
 import { reportError } from '../../../../node/infra/error-report'
 import type { HarnessListedModel } from '../../common/harness-config'
-import type { ManagedMcpRuntime, ManagedMcpSnapshot } from '../../../../node/adapters/common/managed-mcp'
-import type { NativeHistoryRequest, NativeHistoryResult } from '../../../../node/adapters/common/native-history'
+import type {
+  ManagedMcpRuntime,
+  ManagedMcpSnapshot
+} from '../../../../node/adapters/common/managed-mcp'
+import type {
+  NativeHistoryRequest,
+  NativeHistoryResult
+} from '../../../../node/adapters/common/native-history'
 import { routeNativeSession } from '../../../../node/adapters/common/recovery'
 import type { TurnRequest } from '../../common/turn'
-import type { CompleteRequest, LiveTurn, SessionAdapter } from '../../../../node/adapters/common/types'
+import type {
+  CompleteRequest,
+  LiveTurn,
+  SessionAdapter
+} from '../../../../node/adapters/common/types'
 import type { OpenCodeServer } from '../implementation'
 import { openCodeCatalog } from './catalog'
 import { openCodeChannel } from './channel'
@@ -315,8 +325,21 @@ export class OpenCodeAdapter implements SessionAdapter {
   sendMessage(req: TurnRequest): LiveTurn {
     const nativeId = req.nativeSessionId ?? req.sessionId
     let release: () => void | Promise<void> = () => undefined
+    // ACP 갱신의 sessionId 는 Orcinus orca 세션 id 다 — 보존 뒤 복구로 네이티브 id 가 다르면 바꿔 넘긴다(0348).
+    const client = req.acpClient
+    const acpClient =
+      client && req.sessionId && nativeId !== req.sessionId
+        ? {
+            update: (notification: Parameters<typeof client.update>[0]) =>
+              client.update(
+                notification.sessionId === nativeId
+                  ? { ...notification, sessionId: req.sessionId! }
+                  : notification
+              )
+          }
+        : client
     const live = openCodeChannel(
-      { ...req, sessionId: nativeId },
+      { ...req, sessionId: nativeId, acpClient },
       async (observer) => {
         const connection = await this.client(
           req.providerSettings?.settings,

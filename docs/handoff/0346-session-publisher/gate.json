@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "b4a8fafe3dcae73ccd003be8869898b8f8f5f8a7",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0346-session-publisher/tests/session-publisher.test.ts",
+      "target": "app/src/agent/features/sessions/session-publisher.stages.test.ts"
+    },
+    {
+      "source": "docs/handoff/0346-session-publisher/tests/session-order.test.ts",
+      "target": "app/src/agent/app/agent-host/session-order.test.ts"
+    },
+    {
+      "source": "docs/handoff/0346-session-publisher/tests/session-publisher-exits.test.ts",
+      "target": "app/scripts/policy/session-event-exits.test.ts"
+    },
+    {
+      "source": "docs/handoff/0346-session-publisher/tests/session-publisher-docs.test.ts",
+      "target": "app/scripts/policy/session-publisher-adr.test.ts"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-02",
+      "level": "ST",
+      "tests": [
+        "src/agent/features/sessions/session-publisher.stages.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "tests": [
+        "src/agent/app/agent-host/session-order.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-07",
+      "level": "UT",
+      "tests": [
+        "src/agent/app/agent-host/persistence-sender.session-line.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-04",
+      "level": "IT",
+      "tests": [
+        "scripts/policy/session-event-exits.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-05",
+      "level": "AT",
+      "tests": [
+        "src/agent/features/chat/turn-coordinator.test.ts",
+        "src/agent/features/chat/turn-coordinator.message-identity.test.ts",
+        "src/agent/features/chat/turn-coordinator.response-boundary.test.ts",
+        "src/agent/features/chat/turn-coordinator.turn-failure.test.ts",
+        "src/agent/app/agent-host/persistence-sender.test.ts",
+        "src/agent/app/agent-host/persistence-sender.contract.test.ts",
+        "src/agent/app/agent-host/persistence-sender.continuity.test.ts",
+        "src/agent/app/agent-host/persistence-sender.scenarios.test.ts",
+        "src/agent/app/agent-host/settlement.contract.test.ts",
+        "scripts/policy/host-assemblies-order.test.ts",
+        "src/agent/app/chat-turn"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "tests": [
+        "scripts/policy/session-publisher-adr.test.ts"
+      ],
+      "task": "T3"
+    },
+    {
+      "id": "VP-06",
+      "level": "IT",
+      "command": "node scripts/check-ui-thread.mjs && node scripts/check-doc-inventory.mjs --check && node scripts/check-product-naming.mjs && node node_modules/eslint/bin/eslint.js --max-warnings 0 src/agent/contracts/session-publisher.ts src/agent/features/sessions/session-publisher.ts src/agent/features/sessions/session-publisher.stages.test.ts src/agent/app/agent-host/session-order.test.ts scripts/policy/session-event-exits.test.ts scripts/policy/session-publisher-adr.test.ts",
+      "task": "T3"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/features/sessions/session-publisher.ts",
+      "lines": "34-59",
+      "cite": "SD-01 · D-006·D-010 — turn 경로는 저장 송신(전파) → 제목(격리) → 세션 순서 중계(격리), relay 는 중계만, direct 는 바로, background 는 방송",
+      "oracle": [
+        "src/agent/features/sessions/session-publisher.stages.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "lines": "156-220",
+      "cite": "AC1·AC2 · D-008 — 같은 세션에서 확인을 기다리는 턴이 있으면 그 세션의 뒤 중계는 받은 순서대로 기다리고, 실패한 턴은 기다림에서 빠지며, 턴이 세션을 옮기면 옛 줄도 푼다(ΔV1)",
+      "oracle": [
+        "src/agent/app/agent-host/session-order.test.ts",
+        "src/agent/app/agent-host/persistence-sender.session-line.test.ts",
+        "src/agent/app/agent-host/persistence-sender.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "lines": "227-288",
+      "cite": "AC3 · D-008 — 세션 id 가 정해지면 기다림·줄 선 이벤트가 세션 줄로 옮기고, 확인이 끝나면 줄을 푼다",
+      "oracle": [
+        "src/agent/app/agent-host/session-order.test.ts",
+        "src/agent/app/agent-host/persistence-sender.session-line.test.ts",
+        "src/agent/app/agent-host/persistence-sender.test.ts"
+      ],
+      "task": "T1"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/agent/features/sessions/session-publisher.ts",
+      "old": "          deps.persist(input.turn, input.event)\n          isolated('title', input, () => deps.title(input.turn, input.event))\n          isolated('relay', input, () => deps.relay(input.turn, input.event))",
+      "new": "          isolated('relay', input, () => deps.relay(input.turn, input.event))\n          deps.persist(input.turn, input.event)\n          isolated('title', input, () => deps.title(input.turn, input.event))",
+      "oracle": [
+        "src/agent/features/sessions/session-publisher.stages.test.ts"
+      ],
+      "reason": "D-006 · SD-01 — 저장 송신이 먼저다(중계와 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M2",
+      "file": "src/agent/features/sessions/session-publisher.ts",
+      "old": "          deps.persist(input.turn, input.event)\n",
+      "new": "          isolated('title', input, () => deps.persist(input.turn, input.event))\n",
+      "oracle": [
+        "src/agent/features/sessions/session-publisher.stages.test.ts"
+      ],
+      "reason": "D-006·D-010 · SD-01 — 저장 송신 예외는 전파한다(격리로 바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M3",
+      "file": "src/agent/features/sessions/session-publisher.ts",
+      "old": "        case 'relay':\n          isolated('relay', input, () => deps.relay(input.turn, input.event))",
+      "new": "        case 'relay':\n          isolated('relay', input, () => deps.sendChat(input.turn.owner, input.event))",
+      "oracle": [
+        "src/agent/features/sessions/session-publisher.stages.test.ts"
+      ],
+      "reason": "D-008 · SD-01 — relay 경로는 세션 순서 중계를 지난다(바로 보냄으로 바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M4",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "old": "    const id = turn.dbSessionId\n",
+      "new": "    const id = null as string | null\n",
+      "oracle": [
+        "src/agent/app/agent-host/session-order.test.ts"
+      ],
+      "reason": "D-008 · AC1 — 줄은 세션 단위다(턴 단위로 되돌림)",
+      "task": "T1"
+    },
+    {
+      "id": "M5",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "old": "    line.waiting.delete(state)\n    line.queue = line.queue.filter",
+      "new": "    line.queue = line.queue.filter",
+      "oracle": [
+        "src/agent/app/agent-host/session-order.test.ts"
+      ],
+      "reason": "D-008 · AC2 — 실패한 턴은 기다림에서 빠져 같은 세션의 뒤 턴을 막지 않는다",
+      "task": "T1"
+    },
+    {
+      "id": "M6",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "old": "        rebind(turn, from)\n",
+      "new": "",
+      "oracle": [
+        "src/agent/app/agent-host/session-order.test.ts"
+      ],
+      "reason": "D-008 · AC3 — 세션 id 가 정해지면 기다림이 세션 줄로 옮긴다",
+      "task": "T1"
+    },
+    {
+      "id": "M7",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "old": "    drain(from)\n",
+      "new": "",
+      "oracle": [
+        "src/agent/app/agent-host/session-order.test.ts"
+      ],
+      "reason": "D-013 · AC3 — 턴이 세션을 옮기면 옛 세션 줄에 남은 다른 턴의 이벤트를 푼다(빼면 그 이벤트가 멈춘다)",
+      "task": "T1"
+    }
+  ],
+  "equivalents": [
+    {
+      "mutant": "TM-persistence-sender.ts:182-if1",
+      "reason": "빈 세션 줄을 지우지 않아도 다음 lineOf 가 그 빈 줄을 그대로 쓴다 — 메모리만 다르고 공개 동작(창·저장 순서)은 같다"
+    },
+    {
+      "mutant": "TM-persistence-sender.ts:182-and2",
+      "reason": "기다리는 턴은 자기 확인 이벤트를 같은 줄에 두므로(저장 송신 뒤 같은 발행의 중계가 넣는다) 줄이 비면 기다림도 비다 — 조건이 같다"
+    },
+    {
+      "mutant": "TM-persistence-sender.ts:182-and3",
+      "reason": "바로 위 drain 이 기다림이 0일 때 줄을 비운다 — 기다림 0 이면 줄 길이도 0이다"
+    },
+    {
+      "mutant": "TM-persistence-sender.ts:182-and4",
+      "reason": "세션 id 가 없으면 Map.delete(null)이 아무 것도 지우지 않는다(세션 줄 키는 문자열뿐)"
+    },
+    {
+      "mutant": "TM-persistence-sender.ts:192-and2",
+      "reason": "상태가 없으면 Set.delete(undefined)가 false 라 옮기지 않는다 — `state &&` 와 같다"
+    },
+    {
+      "mutant": "TM-persistence-sender.ts:214-and4",
+      "reason": "failure 필드는 error 이벤트에만 있다(`shared/ipc.ts` NormalizedEvent) — `!(ev.failure)` 와 같다"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "세션 발행기 계약·구현 · 저장 송신기 세션 중계 줄",
+      "budgetSeconds": 300
+    },
+    {
+      "id": "T2",
+      "title": "출구 이주(버스 emit·구독·턴 sink·직접 전송 12) · 버스 삭제 · 기존 시험 흉내 갱신",
+      "budgetSeconds": 150
+    },
+    {
+      "id": "T3",
+      "title": "ADR-016 · 현재 상태 문서·용어집 · 정책 시험 등록",
+      "budgetSeconds": 150
+    }
+  ]
+}

@@ -1,0 +1,866 @@
+{
+  "version": 1,
+  "handoff": "0346",
+  "label": "r1",
+  "kind": "impl",
+  "task": "T1",
+  "dryRun": false,
+  "head": "96b0aadfad84f361b831ed86ea790a6e2ff19467",
+  "dirty": true,
+  "roundBase": "b4a8fafe3dcae73ccd003be8869898b8f8f5f8a7",
+  "previous": null,
+  "startedAt": "2026-12-11T05:20:49.026Z",
+  "finishedAt": "2026-12-11T05:21:14.447Z",
+  "elapsedSeconds": 25,
+  "budgetSeconds": 240,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0346-session-publisher/tests/session-publisher.test.ts",
+      "target": "app/src/agent/features/sessions/session-publisher.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0346-session-publisher/tests/session-order.test.ts",
+      "target": "app/src/agent/app/agent-host/session-order.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0346-session-publisher/tests/session-publisher-exits.test.ts",
+      "target": "app/scripts/policy/session-publisher-exits.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0346-session-publisher/tests/session-publisher-docs.test.ts",
+      "target": "app/scripts/policy/session-publisher-docs.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-02",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/session-publisher.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 542,
+      "summary": "vitest 7 passed (7)"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 585,
+      "summary": "vitest 4 passed (4)"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/features/sessions/session-publisher.ts",
+      "lines": "34-59",
+      "cite": "SD-01 · D-006·D-010 — turn 경로는 저장 송신(전파) → 제목(격리) → 세션 순서 중계(격리), relay 는 중계만, direct 는 바로, background 는 방송",
+      "terms": 0,
+      "inRound": 0
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "lines": "156-214",
+      "cite": "AC1·AC2 · D-008 — 같은 세션에서 확인을 기다리는 턴이 있으면 그 세션의 뒤 중계는 받은 순서대로 기다리고, 실패한 턴은 기다림에서 빠진다",
+      "terms": 26,
+      "inRound": 25
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "lines": "222-282",
+      "cite": "AC3 · D-008 — 세션 id 가 정해지면 기다림·줄 선 이벤트가 세션 줄로 옮기고, 확인이 끝나면 줄을 푼다",
+      "terms": 39,
+      "inRound": 4
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/session-publisher.test.ts",
+      "result": "pass",
+      "ms": 547,
+      "summary": "vitest 7 passed (7)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+      "result": "pass",
+      "ms": 589,
+      "summary": "vitest 4 passed (4)"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 531,
+      "summary": "vitest 3 failed | 4 passed (7)",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/agent/features/sessions/session-publisher.ts",
+        "old": "          deps.persist(input.turn, input.event)\n          isolated('title', input, () => deps.title(input.turn, input.event))\n          isolated('relay', input, () => deps.relay(input.turn, input.event))",
+        "new": "          isolated('relay', input, () => deps.relay(input.turn, input.event))\n          deps.persist(input.turn, input.event)\n          isolated('title', input, () => deps.title(input.turn, input.event))",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/session-publisher.test.ts",
+        "reason": "D-006 · SD-01 — 저장 송신이 먼저다(중계와 맞바꿈)"
+      }
+    },
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 544,
+      "summary": "vitest 1 failed | 6 passed (7)",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/agent/features/sessions/session-publisher.ts",
+        "old": "          deps.persist(input.turn, input.event)\n",
+        "new": "          isolated('title', input, () => deps.persist(input.turn, input.event))\n",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/session-publisher.test.ts",
+        "reason": "D-006·D-010 · SD-01 — 저장 송신 예외는 전파한다(격리로 바꿈)"
+      }
+    },
+    {
+      "id": "M3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 548,
+      "summary": "vitest 1 failed | 6 passed (7)",
+      "equivalent": false,
+      "spec": {
+        "id": "M3",
+        "file": "src/agent/features/sessions/session-publisher.ts",
+        "old": "        case 'relay':\n          isolated('relay', input, () => deps.relay(input.turn, input.event))",
+        "new": "        case 'relay':\n          isolated('relay', input, () => deps.sendChat(input.turn.owner, input.event))",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/session-publisher.test.ts",
+        "reason": "D-008 · SD-01 — relay 경로는 세션 순서 중계를 지난다(바로 보냄으로 바꿈)"
+      }
+    },
+    {
+      "id": "M4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 585,
+      "summary": "vitest 3 failed | 1 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "M4",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "old": "    const id = turn.dbSessionId\n",
+        "new": "    const id = null as string | null\n",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "reason": "D-008 · AC1 — 줄은 세션 단위다(턴 단위로 되돌림)"
+      }
+    },
+    {
+      "id": "M5",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 590,
+      "summary": "vitest 1 failed | 3 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "M5",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "old": "    line.waiting.delete(state)\n    line.queue = line.queue.filter",
+        "new": "    line.queue = line.queue.filter",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "reason": "D-008 · AC2 — 실패한 턴은 기다림에서 빠져 같은 세션의 뒤 턴을 막지 않는다"
+      }
+    },
+    {
+      "id": "M6",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 586,
+      "summary": "vitest 1 failed | 3 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "M6",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "old": "        rebind(turn, from)\n",
+        "new": "",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "reason": "D-008 · AC3 — 세션 id 가 정해지면 기다림이 세션 줄로 옮긴다"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:161-ternary1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 628,
+      "summary": "vitest 1 failed | 3 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:161-ternary1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 161,
+        "old": "    let line = id ? sessionLines.get(id) : turnLines.get(turn)",
+        "new": "    let line = sessionLines.get(id)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:161-ternary2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 613,
+      "summary": "vitest 3 failed | 1 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:161-ternary2",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 161,
+        "old": "    let line = id ? sessionLines.get(id) : turnLines.get(turn)",
+        "new": "    let line = turnLines.get(turn)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:162-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 641,
+      "summary": "vitest 4 failed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:162-if1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 162,
+        "old": "    if (!line) {",
+        "new": "    if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:164-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 629,
+      "summary": "vitest 3 failed | 1 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:164-if1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 164,
+        "old": "      if (id) sessionLines.set(id, line)",
+        "new": "      if (false) sessionLines.set(id, line)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:164-if2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 586,
+      "summary": "vitest 1 failed | 3 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:164-if2",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 164,
+        "old": "      if (id) sessionLines.set(id, line)",
+        "new": "      if (true) sessionLines.set(id, line)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:173-and1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 612,
+      "summary": "vitest 1 failed | 3 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:173-and1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 173,
+        "old": "    while (line.waiting.size === 0 && line.queue.length > 0) {",
+        "new": "    while (line.queue.length > 0) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:173-and2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 668,
+      "summary": "vitest 1 failed | 3 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:173-and2",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 173,
+        "old": "    while (line.waiting.size === 0 && line.queue.length > 0) {",
+        "new": "    while (line.waiting.size === 0) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:177-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "green",
+      "code": 0,
+      "ms": 664,
+      "summary": "vitest 4 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:177-if1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 177,
+        "old": "    if (line.waiting.size === 0 && line.queue.length === 0 && turn.dbSessionId) {",
+        "new": "    if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:177-and2",
+      "origin": "term",
+      "site": "C2",
+      "result": "green",
+      "code": 0,
+      "ms": 677,
+      "summary": "vitest 4 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:177-and2",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 177,
+        "old": "    if (line.waiting.size === 0 && line.queue.length === 0 && turn.dbSessionId) {",
+        "new": "    if (line.queue.length === 0 && turn.dbSessionId) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:177-and3",
+      "origin": "term",
+      "site": "C2",
+      "result": "green",
+      "code": 0,
+      "ms": 681,
+      "summary": "vitest 4 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:177-and3",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 177,
+        "old": "    if (line.waiting.size === 0 && line.queue.length === 0 && turn.dbSessionId) {",
+        "new": "    if (line.waiting.size === 0 && turn.dbSessionId) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:177-and4",
+      "origin": "term",
+      "site": "C2",
+      "result": "green",
+      "code": 0,
+      "ms": 678,
+      "summary": "vitest 4 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:177-and4",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 177,
+        "old": "    if (line.waiting.size === 0 && line.queue.length === 0 && turn.dbSessionId) {",
+        "new": "    if (line.waiting.size === 0 && line.queue.length === 0) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:185-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "green",
+      "code": 0,
+      "ms": 641,
+      "summary": "vitest 4 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:185-if1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 185,
+        "old": "    if (from === to) return",
+        "new": "    if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:187-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 660,
+      "summary": "vitest 1 failed | 3 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:187-if1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 187,
+        "old": "    if (state && from.waiting.delete(state)) to.waiting.add(state)",
+        "new": "    if (false) to.waiting.add(state)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:187-and2",
+      "origin": "term",
+      "site": "C2",
+      "result": "green",
+      "code": 0,
+      "ms": 686,
+      "summary": "vitest 4 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:187-and2",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 187,
+        "old": "    if (state && from.waiting.delete(state)) to.waiting.add(state)",
+        "new": "    if (from.waiting.delete(state)) to.waiting.add(state)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:187-and3",
+      "origin": "term",
+      "site": "C2",
+      "result": "green",
+      "code": 0,
+      "ms": 684,
+      "summary": "vitest 4 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:187-and3",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 187,
+        "old": "    if (state && from.waiting.delete(state)) to.waiting.add(state)",
+        "new": "    if (state) to.waiting.add(state)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:206-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "green",
+      "code": 0,
+      "ms": 656,
+      "summary": "vitest 4 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:206-if1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 206,
+        "old": "    if (state?.failed) {",
+        "new": "    if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:208-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "green",
+      "code": 0,
+      "ms": 620,
+      "summary": "vitest 4 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:208-if1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 208,
+        "old": "      if (!(ev.type === 'error' && ev.failure) && state.pending === 0) deps.send(turn.owner, ev)",
+        "new": "      if (false) deps.send(turn.owner, ev)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:208-and2",
+      "origin": "term",
+      "site": "C2",
+      "result": "green",
+      "code": 0,
+      "ms": 658,
+      "summary": "vitest 4 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:208-and2",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 208,
+        "old": "      if (!(ev.type === 'error' && ev.failure) && state.pending === 0) deps.send(turn.owner, ev)",
+        "new": "      if (state.pending === 0) deps.send(turn.owner, ev)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:208-and3",
+      "origin": "term",
+      "site": "C2",
+      "result": "green",
+      "code": 0,
+      "ms": 662,
+      "summary": "vitest 4 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:208-and3",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 208,
+        "old": "      if (!(ev.type === 'error' && ev.failure) && state.pending === 0) deps.send(turn.owner, ev)",
+        "new": "      if (!(ev.type === 'error' && ev.failure)) deps.send(turn.owner, ev)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:208-and4",
+      "origin": "term",
+      "site": "C2",
+      "result": "green",
+      "code": 0,
+      "ms": 644,
+      "summary": "vitest 4 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:208-and4",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 208,
+        "old": "      if (!(ev.type === 'error' && ev.failure) && state.pending === 0) deps.send(turn.owner, ev)",
+        "new": "      if (!(ev.failure) && state.pending === 0) deps.send(turn.owner, ev)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:208-and5",
+      "origin": "term",
+      "site": "C2",
+      "result": "green",
+      "code": 0,
+      "ms": 656,
+      "summary": "vitest 4 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:208-and5",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 208,
+        "old": "      if (!(ev.type === 'error' && ev.failure) && state.pending === 0) deps.send(turn.owner, ev)",
+        "new": "      if (!(ev.type === 'error') && state.pending === 0) deps.send(turn.owner, ev)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:212-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 695,
+      "summary": "vitest 2 failed | 2 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:212-if1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 212,
+        "old": "    if (line.waiting.size === 0 && line.queue.length === 0) deps.send(turn.owner, ev)",
+        "new": "    if (false) deps.send(turn.owner, ev)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:212-if2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 708,
+      "summary": "vitest 3 failed | 1 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:212-if2",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 212,
+        "old": "    if (line.waiting.size === 0 && line.queue.length === 0) deps.send(turn.owner, ev)",
+        "new": "    if (true) deps.send(turn.owner, ev)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:212-and3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 698,
+      "summary": "vitest 3 failed | 1 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:212-and3",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 212,
+        "old": "    if (line.waiting.size === 0 && line.queue.length === 0) deps.send(turn.owner, ev)",
+        "new": "    if (line.queue.length === 0) deps.send(turn.owner, ev)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:212-and4",
+      "origin": "term",
+      "site": "C2",
+      "result": "green",
+      "code": 0,
+      "ms": 702,
+      "summary": "vitest 4 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:212-and4",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 212,
+        "old": "    if (line.waiting.size === 0 && line.queue.length === 0) deps.send(turn.owner, ev)",
+        "new": "    if (line.waiting.size === 0) deps.send(turn.owner, ev)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:223-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 706,
+      "summary": "vitest 1 failed | 3 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:223-if1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 223,
+        "old": "      if (ev.type === 'session.updated' && turn.dbSessionId !== ev.sessionId) {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:223-and2",
+      "origin": "term",
+      "site": "C3",
+      "result": "green",
+      "code": 0,
+      "ms": 707,
+      "summary": "vitest 4 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:223-and2",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 223,
+        "old": "      if (ev.type === 'session.updated' && turn.dbSessionId !== ev.sessionId) {",
+        "new": "      if (turn.dbSessionId !== ev.sessionId) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:223-and3",
+      "origin": "term",
+      "site": "C3",
+      "result": "green",
+      "code": 0,
+      "ms": 680,
+      "summary": "vitest 4 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:223-and3",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 223,
+        "old": "      if (ev.type === 'session.updated' && turn.dbSessionId !== ev.sessionId) {",
+        "new": "      if (ev.type === 'session.updated') {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:279-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 662,
+      "summary": "vitest 2 failed | 2 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:279-if1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 279,
+        "old": "          if (state.pending === 0) lineOf(state.turn).waiting.delete(state)",
+        "new": "          if (false) lineOf(state.turn).waiting.delete(state)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/session-order.test.ts",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [
+    {
+      "type": "핵심 생존 변이",
+      "id": "TM-persistence-sender.ts:177-if1",
+      "detail": "C2 · vitest 4 passed (4)"
+    },
+    {
+      "type": "핵심 생존 변이",
+      "id": "TM-persistence-sender.ts:177-and2",
+      "detail": "C2 · vitest 4 passed (4)"
+    },
+    {
+      "type": "핵심 생존 변이",
+      "id": "TM-persistence-sender.ts:177-and3",
+      "detail": "C2 · vitest 4 passed (4)"
+    },
+    {
+      "type": "핵심 생존 변이",
+      "id": "TM-persistence-sender.ts:177-and4",
+      "detail": "C2 · vitest 4 passed (4)"
+    },
+    {
+      "type": "핵심 생존 변이",
+      "id": "TM-persistence-sender.ts:185-if1",
+      "detail": "C2 · vitest 4 passed (4)"
+    },
+    {
+      "type": "핵심 생존 변이",
+      "id": "TM-persistence-sender.ts:187-and2",
+      "detail": "C2 · vitest 4 passed (4)"
+    },
+    {
+      "type": "핵심 생존 변이",
+      "id": "TM-persistence-sender.ts:187-and3",
+      "detail": "C2 · vitest 4 passed (4)"
+    },
+    {
+      "type": "핵심 생존 변이",
+      "id": "TM-persistence-sender.ts:206-if1",
+      "detail": "C2 · vitest 4 passed (4)"
+    },
+    {
+      "type": "핵심 생존 변이",
+      "id": "TM-persistence-sender.ts:208-if1",
+      "detail": "C2 · vitest 4 passed (4)"
+    },
+    {
+      "type": "핵심 생존 변이",
+      "id": "TM-persistence-sender.ts:208-and2",
+      "detail": "C2 · vitest 4 passed (4)"
+    },
+    {
+      "type": "핵심 생존 변이",
+      "id": "TM-persistence-sender.ts:208-and3",
+      "detail": "C2 · vitest 4 passed (4)"
+    },
+    {
+      "type": "핵심 생존 변이",
+      "id": "TM-persistence-sender.ts:208-and4",
+      "detail": "C2 · vitest 4 passed (4)"
+    },
+    {
+      "type": "핵심 생존 변이",
+      "id": "TM-persistence-sender.ts:208-and5",
+      "detail": "C2 · vitest 4 passed (4)"
+    },
+    {
+      "type": "핵심 생존 변이",
+      "id": "TM-persistence-sender.ts:212-and4",
+      "detail": "C2 · vitest 4 passed (4)"
+    },
+    {
+      "type": "핵심 생존 변이",
+      "id": "TM-persistence-sender.ts:223-and2",
+      "detail": "C3 · vitest 4 passed (4)"
+    },
+    {
+      "type": "핵심 생존 변이",
+      "id": "TM-persistence-sender.ts:223-and3",
+      "detail": "C3 · vitest 4 passed (4)"
+    }
+  ],
+  "verdict": "FAIL"
+}

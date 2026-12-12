@@ -9,14 +9,13 @@ import { ClaudeInputReceipts } from '../../adapters/claude/input-receipts'
 import { assistantMessage, openCodeEvent } from '../../adapters/opencode/v1/adapter.testfixture'
 import { OpenCodeEventMapper } from '../../adapters/opencode/v1/map'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { OoBusEvents } from '../../contracts/bus-events'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
-import { TypedBus } from '../../infra/bus'
+import type { SessionPublisher } from '../../contracts/session-publisher'
 import { BackgroundTaskTracker } from './background-tasks'
 import { PendingMessageQueue } from './pending-message-queue'
 import { TurnCoordinator, type CoordinatorRuntime } from './turn-coordinator'
-import type { TurnEventSink, TurnPersistSink } from './turn-sinks'
+import type { TurnPersistSink } from './turn-sinks'
 
 export type FailureSource =
   'work' | 'claude' | 'opencode' | 'throw' | 'unaccepted' | 'stale' | 'listen'
@@ -37,7 +36,7 @@ export interface FailureScenarioIo {
   persist: TurnPersistSink<ClientRef>
   // 버스의 저장 구독(critical) — 프로덕션에서는 송신기의 `onTurnEvent` 다.
   onTurnEvent(turn: TurnContext<ClientRef>, ev: NormalizedEvent): void
-  relay: TurnEventSink<ClientRef>['relay']
+  relay: (turn: TurnContext<ClientRef>, ev: NormalizedEvent) => void
   // 창으로 가는 모든 이벤트(중계 · 직접 전달)를 받는다.
   window(ev: NormalizedEvent): void
   // 턴이 끝난 뒤 비동기로 남은 일을 기다린다.
@@ -51,9 +50,14 @@ export async function runFailureScenario(
   const sessionId = FAILURE_SESSION_ID
   const queue = new PendingMessageQueue()
   const backend = source === 'opencode' ? 'opencode' : 'claude'
-  const bus = new TypedBus<OoBusEvents<ClientRef>>()
-  bus.on('turn.event', ({ turn, ev }) => io.onTurnEvent(turn, ev), { critical: true })
-  bus.on('turn.event', ({ turn, ev }) => io.relay(turn, ev))
+  // 발행기 단계의 흉내 — 저장 송신 → 중계 순서, 직접 전송은 창으로(격리 없음).
+  const publisher: SessionPublisher<ClientRef> = {
+    publish(input) {
+      if (input.route === 'turn') io.onTurnEvent(input.turn, input.event)
+      if (input.route === 'turn' || input.route === 'relay') io.relay(input.turn, input.event)
+      if (input.route === 'direct') io.window(input.event)
+    }
+  }
   for (const attempt of [1, 2]) {
     const queueBatch = (requestId: string, ids: string[]): ReturnType<typeof queue.reserveHeld> => {
       for (const id of ids) queue.enqueue(sessionId, { text: 'Question' }, 100, id)
@@ -143,9 +147,8 @@ export async function runFailureScenario(
     }
     const coordinator = new TurnCoordinator({
       runtime: { send: stream, listen: stream } as unknown as CoordinatorRuntime,
-      bus,
+      publisher,
       persist: io.persist,
-      forward: { relay: io.relay, forward: (_owner, ev) => io.window(ev) },
       activeTurns: { begin: vi.fn(), end: vi.fn(), confirm: vi.fn() },
       registry: { promote: vi.fn() },
       classifyError: () => throwable,

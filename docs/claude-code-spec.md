@@ -418,7 +418,7 @@ CLI (`claude -p`) 외에 [Python](https://code.claude.com/docs/ko/agent-sdk/pyth
 | 디버그 출력 | `--debug` / `--debug-file` — Phase 1 미사용, 개발자 빌드에서 옵션화 anchor |
 | 턴/비용 제한 | `--max-turns` / `--max-budget-usd` — Phase 1 미사용, Phase 3 *Skills 안전장치* 후보 |
 | 작업 디렉토리 | ✅ `options.additionalDirectories`(`--add-dir` 대응) — 앱 임시 루트 + 세션 extraDirs(Work 폴더 추가). workspace guard 훅과 같은 배열을 공유한다([workspace 가이드](./guides/workspace-isolation-permissions.md) §5) |
-| Hook 가시성 | ✅ **채택** — SDK `options.hooks` in-process 콜백(workspace guard PreToolUse · Stop git sync · Stop 출력 수집 · PostCompact). [adapters.md §3.2.5](./arch/backend/adapters.md) |
+| Hook 가시성 | ✅ **채택** — SDK `options.hooks` in-process 콜백(workspace guard PreToolUse · Stop git sync · Stop 출력 수집 · PostCompact). [adapters.md §3.2](./arch/backend/adapters.md) |
 | Agent SDK | ✅ **채택 (Phase 3)** — TypeScript SDK `query()` 장수명 채널 + 위 옵션 묶음(§10). `arch/backend/adapters.md §1` SSOT |
 | 인증 만료 감지 | `adapters/error-classifier.ts` 가 SDK 오류의 `401` / `OAuth` / `expired` 패턴을 `auth_error` 로 분류 (CLI 의 stdout/stderr 패턴 매칭 대체) |
 | 환경변수 | HOME (`~/.claude` 자격증명) + 턴 env(`adapters/common/harness-config.ts` 조립 — 앱 env · Harness overlay · 배포 spawn env · 종류별 env, [TRD §6.8](./TRD.md)). PATH 의존성 (npm 글로벌 bin) 폐기 — SDK 가 `optionalDependencies` 로 platform binary 자동 처리 |

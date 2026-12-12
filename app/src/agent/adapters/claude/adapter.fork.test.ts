@@ -51,8 +51,7 @@ const baseReq = (): TurnRequest => ({
   text: 'hello',
   cwd: '/tmp',
   extensions: {
-    skills: [],
-    hooks: { normalized: {} }
+    skills: []
   }
 })
 
@@ -105,12 +104,11 @@ describe('ClaudeAdapter — forkFrom (0064)', () => {
     live.close()
   })
   it.each([false, true])(
-    'routes resumed events, permissions and hooks to the display session (recovered=%s)',
+    'routes resumed events and permissions to the display session (recovered=%s)',
     async (recovered) => {
       const sessionId = 'display-session'
       const nativeId = recovered ? '1858689d-6d68-4fc5-990c-54e81fe5e73d' : sessionId
       const permission = vi.fn()
-      const hook = vi.fn(async () => ({}))
       sdkMessages.queue = [
         { type: 'system', subtype: 'init', session_id: nativeId, permissionMode: 'acceptEdits' },
         {
@@ -126,27 +124,11 @@ describe('ClaudeAdapter — forkFrom (0064)', () => {
         sessionId,
         ...(recovered ? { nativeSessionId: nativeId } : {}),
         onPermissionModeChanged: permission,
-        extensions: { skills: [], hooks: { normalized: { 'on-prompt': [hook] } } }
+        extensions: { skills: [] }
       })
       const options = lastOptions()
       expect(options.resume).toBe(nativeId)
       expect(options.sessionId).toBeUndefined()
-      const callback = options.hooks!.UserPromptSubmit![0].hooks[0]
-      for (const rawId of [nativeId, 'unrelated']) {
-        await callback(
-          { session_id: rawId, hook_event_name: 'UserPromptSubmit', prompt: 'test' } as Parameters<
-            typeof callback
-          >[0],
-          undefined,
-          { signal: new AbortController().signal }
-        )
-        expect(hook).toHaveBeenLastCalledWith(
-          expect.objectContaining({
-            sessionId: rawId === nativeId ? sessionId : rawId,
-            raw: expect.objectContaining({ session_id: rawId })
-          })
-        )
-      }
       const batches: ProviderMessageBatch[] = []
       for await (const batch of live.eventBatches) batches.push(batch)
       expect(batches.flatMap((b) => b.events)).toContainEqual(

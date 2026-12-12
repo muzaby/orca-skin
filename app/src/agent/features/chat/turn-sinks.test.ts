@@ -6,8 +6,7 @@ import type {
   UserCommitBatch,
   UserCommitResult
 } from '../../../node/shared/peer-protocol'
-import type { TurnContext } from '../../../node/contracts/turn'
-import type { TurnEventSink } from './turn-sinks'
+import type { PublishInput, SessionPublisher } from '../../contracts/session-publisher'
 
 type EventOf<T extends NormalizedEvent['type']> = Extract<NormalizedEvent, { type: T }>
 
@@ -30,7 +29,7 @@ it('keeps the peer identity fields, commit result and required turn-aware relay 
   expectTypeOf<Pick<TurnAskAnswer, 'messageKey'>>().toEqualTypeOf<{ messageKey?: string }>()
   expectTypeOf<Pick<UserCommitBatch, 'messageKey'>>().toEqualTypeOf<{ messageKey?: string }>()
   expectTypeOf<UserCommitResult>().toEqualTypeOf<{ id: number; created: boolean }>()
-  expectTypeOf<TurnEventSink<string>['relay']>().toEqualTypeOf<
-    (turn: TurnContext<string>, ev: NormalizedEvent) => void
+  expectTypeOf<SessionPublisher<string>['publish']>().toEqualTypeOf<
+    (input: PublishInput<string>) => void
   >()
 })

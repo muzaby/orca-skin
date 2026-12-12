@@ -40,6 +40,12 @@ function owner(sessionId: string | null): {
   const persist = vi.fn()
   const request = createApprovalRequester({
     wc: {} as ClientRef,
+    // 발행기 흉내 — 중계 경로는 창 직접 전송(옛 sendChatEvent 스파이)으로 간다.
+    publisher: {
+      publish: (input) => {
+        if (input.route !== 'background') void sendChatEvent({} as ClientRef, input.event)
+      }
+    },
     approvals,
     permissionModes: modes,
     persistence: { persist, flushAskAnswers: vi.fn() } as unknown as TurnPersistSink<ClientRef>,
@@ -116,7 +122,7 @@ const req = (turn: ReturnType<typeof owner>, delegate = turn.request): TurnReque
   text: 'interrupt owner probe',
   cwd: '/workspace',
   signal: turn.turn.controller.signal,
-  extensions: { skills: [], hooks: { normalized: {} } },
+  extensions: { skills: [] },
   requestApproval: delegate
 })
 

@@ -45,6 +45,11 @@ function harness(): {
       })
   )
   const request = createApprovalRequester({
+    publisher: {
+      publish: (input: { route: string; event: unknown }) => {
+        if (input.route !== 'background') void sendChatEvent({} as never, input.event as never)
+      }
+    },
     wc: {},
     approvals: { register, isSessionAllowed: () => false },
     permissionModes: { setMode: vi.fn() },

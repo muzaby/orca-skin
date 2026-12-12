@@ -32,7 +32,7 @@ it('fences a rejected warm prompt before a queued event can escape the submissio
       sessionId: 's1',
       cwd: 'C:/work',
       text: 'initial',
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     },
     async () => connection
   )

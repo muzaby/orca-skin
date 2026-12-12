@@ -219,7 +219,7 @@ function admission(
       text: batch.text,
       promptUuid: batch.uuid,
       model: 'fixture/model',
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     }
   )
   return { request, pending, commit: vi.spyOn(pending, 'commitMany') }

@@ -144,7 +144,6 @@ function installHarness(options: {
               }
             : {}),
           skills: [],
-          hooks: { normalized: {} },
           runtimeTools: { revision, servers: new Map() }
         }
         built.push(snapshot)
@@ -256,7 +255,7 @@ function installHarness(options: {
       getCwd: () => '/workspace'
     }),
     supervisor,
-    bus: { emit: vi.fn() },
+    publisher: { publish: vi.fn() },
     approvals: { isSessionAllowed: vi.fn(), register: vi.fn() },
     persistence: { flushAskAnswers: vi.fn() },
     permissionModes: new PermissionModeController(),

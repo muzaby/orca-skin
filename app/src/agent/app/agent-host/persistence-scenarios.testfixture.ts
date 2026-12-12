@@ -15,13 +15,12 @@ import {
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { OoBusEvents } from '../../contracts/bus-events'
 import { ClaudeBackgroundMapper } from '../../adapters/claude/background'
 import { BackgroundController } from '../../features/chat/background-controller'
 import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
 import { PendingMessageQueue } from '../../features/chat/pending-message-queue'
 import { TurnCoordinator, type CoordinatorRuntime } from '../../features/chat/turn-coordinator'
-import { TypedBus } from '../../infra/bus'
+import { createSessionPublisher } from '../../features/sessions/session-publisher'
 import type { PersistenceSender } from './persistence-sender'
 
 // VP-02 ST-01 — 메시지 식별: 첫 입력 · 도구 · 질문 답 · steer · 늦은 도구 결과 · 실패 영수증.
@@ -44,10 +43,15 @@ export async function runIdentityScenario(
     pendingAskAnswers: [],
     openToolRuns: new Map()
   } as unknown as TurnContext<ClientRef>
-  const bus = new TypedBus<OoBusEvents<ClientRef>>()
-  bus.on('turn.event', ({ turn, ev }) => sender.onTurnEvent(turn, ev), { critical: true })
-  bus.on('turn.event', ({ turn, ev }) => sender.relay(turn, ev))
-  const emit = (ev: NormalizedEvent): void => bus.emit('turn.event', { turn, ev })
+  const publisher = createSessionPublisher<ClientRef>({
+    persist: (t, ev) => sender.onTurnEvent(t, ev),
+    title: () => {},
+    relay: (t, ev) => sender.relay(t, ev),
+    sendChat: () => {},
+    broadcastBackground: () => {},
+    reportStageError: () => {}
+  })
+  const emit = (ev: NormalizedEvent): void => publisher.publish({ route: 'turn', turn, event: ev })
   const committed = (ids: string[], text: string, id: number, key: string, at: number): void =>
     sender.relay(turn, {
       type: 'message.committed',
@@ -222,14 +226,18 @@ export async function runBoundaryScenario(
       yield { type: 'telemetry', sessionId: 's1' } as const
     }
   } as unknown as CoordinatorRuntime
-  const bus = new TypedBus<OoBusEvents<ClientRef>>()
-  bus.on('turn.event', ({ turn, ev }) => sender.onTurnEvent(turn, ev), { critical: true })
-  bus.on('turn.event', ({ turn, ev }) => sender.relay(turn, ev))
+  const publisher = createSessionPublisher<ClientRef>({
+    persist: (t, ev) => sender.onTurnEvent(t, ev),
+    title: () => {},
+    relay: (t, ev) => sender.relay(t, ev),
+    sendChat: (_owner, ev) => void window.push(ev),
+    broadcastBackground: () => {},
+    reportStageError: () => {}
+  })
   const coordinator = new TurnCoordinator({
     runtime,
-    bus,
+    publisher,
     persist: sender,
-    forward: { relay: sender.relay, forward: (_owner, ev) => void window.push(ev) },
     registry: { promote: () => {} },
     classifyError: () => ({ category: 'stream_error', message: 'failed', retryable: false }),
     activeTurns: { begin: () => {}, confirm: () => {}, end: () => {} },
