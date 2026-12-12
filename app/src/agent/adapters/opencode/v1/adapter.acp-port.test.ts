@@ -31,7 +31,7 @@ describe('OpenCode 어댑터 — ACP 갱신 세션 id (0348 목록 C · D-002)',
     const received: AcpUpdateSessionNotification[] = []
     const client: AcpClientPort = { update: (n) => received.push(n) }
     adapter().sendMessage({
-      sessionId: 'orca-s1',
+      sessionId: 'orcinus-orca-s1',
       nativeSessionId: 'ses_native',
       cwd: 'C:/work',
       text: 'x',
@@ -44,7 +44,7 @@ describe('OpenCode 어댑터 — ACP 갱신 세션 id (0348 목록 C · D-002)',
     const passed = request.acpClient as AcpClientPort
     passed.update(note('ses_native') as never)
     passed.update(note('ses_other') as never)
-    expect(received.map((n) => n.sessionId)).toEqual(['orca-s1', 'ses_other'])
+    expect(received.map((n) => n.sessionId)).toEqual(['orcinus-orca-s1', 'ses_other'])
     expect(received[0]!.update).toEqual({ sessionUpdate: 'state_update', state: 'running' })
   })
 
@@ -67,8 +67,8 @@ describe('OpenCode 어댑터 — ACP 갱신 세션 id (0348 목록 C · D-002)',
   it('네이티브 id 가 같으면 client 를 그대로 넘긴다', () => {
     const client: AcpClientPort = { update: () => undefined }
     adapter().sendMessage({
-      sessionId: 'orca-s2',
-      nativeSessionId: 'orca-s2',
+      sessionId: 'orcinus-orca-s2',
+      nativeSessionId: 'orcinus-orca-s2',
       cwd: 'C:/work',
       text: 'x',
       extensions: { skills: [] },
@@ -79,7 +79,7 @@ describe('OpenCode 어댑터 — ACP 갱신 세션 id (0348 목록 C · D-002)',
 
   it('client 가 없으면 갱신 포트를 만들지 않는다', () => {
     adapter().sendMessage({
-      sessionId: 'orca-s3',
+      sessionId: 'orcinus-orca-s3',
       nativeSessionId: 'ses_native3',
       cwd: 'C:/work',
       text: 'x',

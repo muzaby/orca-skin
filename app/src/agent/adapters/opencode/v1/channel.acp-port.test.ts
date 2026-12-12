@@ -20,7 +20,7 @@ const waitState = (fn: () => void, options?: { timeout?: number }): Promise<void
   vi.waitFor(fn, { interval: 2, ...options })
 
 /** SSE 흉내 — push 한 이벤트를 순서대로 낸다. fail·end 는 스트림을 끊는다. */
-function eventQueue(): {
+function eventQueue(returnGate?: Promise<void>): {
   push(value: Event): void
   fail(error: unknown): void
   end(): void
@@ -41,6 +41,7 @@ function eventQueue(): {
       return item.value!
     },
     async return(): Promise<IteratorResult<Event>> {
+      await returnGate
       return { done: true, value: undefined }
     },
     [Symbol.asyncIterator]() {
@@ -86,9 +87,10 @@ function harness(
     signal?: AbortController
     mcpExcluded?: string[]
     replyError?: unknown
+    returnGate?: Promise<void>
   } = {}
 ): Harness {
-  const queue = eventQueue()
+  const queue = eventQueue(options.returnGate)
   const notes: Note[] = []
   const log: string[] = []
   const promptAsync = vi.fn(
@@ -725,21 +727,20 @@ describe('OpenCode 채널 — 제외 도구 · 중단 판정 · 취소 (0348 목
     h.live.close()
   })
 
-  it('승인 응답이 AbortError 로 실패하면 구간은 idle(cancelled) 이다', async () => {
+  it('running 뒤 승인 응답이 AbortError 로 실패하면 controller 가 끊겨 idle(cancelled) 이고 창에 turn.aborted 가 난다', async () => {
     const h = harness({
       replyError: Object.assign(new Error('응답 중단'), { name: 'AbortError' })
     })
     const messageID = await firstMessageId(h)
     h.queue.push(userMessage(messageID))
     h.queue.push(busy())
+    await waitState(() => expect(stateOf(h.updates())).toContain('running'))
     h.queue.push(permission('perm_abort'))
-    h.queue.push(
-      event('session.error', {
-        sessionID: 's1',
-        error: { name: 'UnknownError', data: { message: '뒤' } }
-      } as never)
-    )
+    await waitState(() => expect(h.reply).toHaveBeenCalled())
+    // 실패한 응답이 controller 를 끊은 뒤에 다음 이벤트가 펌프를 깨운다.
+    await new Promise((resolve) => setTimeout(resolve, 20))
     h.queue.push(idleStatus())
+    await waitState(() => expect(h.log.some((line) => line.includes('turn.aborted'))).toBe(true))
     await waitState(() =>
       expect(h.updates()).toContainEqual({
         sessionUpdate: 'state_update',
@@ -748,16 +749,20 @@ describe('OpenCode 채널 — 제외 도구 · 중단 판정 · 취소 (0348 목
       })
     )
     expect(h.updates().some((u) => 'stopReason' in u && u.stopReason === 'error')).toBe(false)
+    expect(h.log).not.toContain('batch:error')
     h.live.close()
   })
 
-  it('승인 응답이 AbortError 가 아닌 오류로 실패하면 idle(error) 이고 오류 메시지를 싣는다', async () => {
+  it('running 뒤 승인 응답이 다른 오류로 실패하면 idle(error -32603) 이고 메시지는 Error.message, 창에는 error 다', async () => {
     const h = harness({ replyError: new Error('boom') })
     const messageID = await firstMessageId(h)
     h.queue.push(userMessage(messageID))
     h.queue.push(busy())
+    await waitState(() => expect(stateOf(h.updates())).toContain('running'))
     h.queue.push(permission('perm_boom'))
-    h.queue.fail(new Error('boom'))
+    await waitState(() => expect(h.reply).toHaveBeenCalled())
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    h.queue.push(idleStatus())
     await waitState(() =>
       expect(h.updates()).toContainEqual({
         sessionUpdate: 'state_update',
@@ -766,10 +771,12 @@ describe('OpenCode 채널 — 제외 도구 · 중단 판정 · 취소 (0348 목
         error: { code: -32603, message: 'boom' }
       })
     )
+    await waitState(() => expect(h.log).toContain('batch:error'))
+    expect(h.log.some((line) => line.includes('turn.aborted'))).toBe(false)
     h.live.close()
   })
 
-  it('요청이 AbortError 가 아닌 사유로 중단되면 구간은 idle(cancelled) 이고 창에 turn.aborted 가 난다', async () => {
+  it('running 뒤 요청이 AbortError 가 아닌 사유로 중단되면 idle(cancelled) 이고 창에 turn.aborted 가 난다', async () => {
     const controller = new AbortController()
     const h = harness({ signal: controller })
     const messageID = await firstMessageId(h)
@@ -785,17 +792,15 @@ describe('OpenCode 채널 — 제외 도구 · 중단 판정 · 취소 (0348 목
         stopReason: 'cancelled'
       })
     )
-    expect(h.log.some((line) => line.includes('turn.aborted'))).toBe(true)
+    await waitState(() => expect(h.log.some((line) => line.includes('turn.aborted'))).toBe(true))
+    expect(h.log).not.toContain('batch:error')
     h.live.close()
   })
 
-  it('첫 prompt 를 넘기는 중 cancel 하면 창에 turn.aborted 가 나고 error 와 stopReason 갱신은 없다', async () => {
-    let calls = 0
+  it('세션이 정해진 뒤 첫 prompt 를 넘기는 중 cancel 하면 창에 turn.aborted 가 나고 error 도 stopReason error 도 없다', async () => {
     const h = harness({
       promptAsync: (...args: unknown[]) => {
         const options = args[1] as { signal?: AbortSignal } | undefined
-        calls += 1
-        if (calls === 1) return Promise.resolve({})
         return new Promise((_resolve, reject) =>
           options?.signal?.addEventListener('abort', () =>
             reject(Object.assign(new Error('중단'), { name: 'AbortError' }))
@@ -803,52 +808,70 @@ describe('OpenCode 채널 — 제외 도구 · 중단 판정 · 취소 (0348 목
         )
       }
     })
-    const messageID = await firstMessageId(h)
-    h.queue.push(userMessage(messageID))
-    h.queue.push(busy())
-    await waitState(() => expect(stateOf(h.updates())).toContain('running'))
-    const pending = h.live.acp!.prompt({
-      sessionId: 's1',
-      prompt: [{ type: 'text', text: '넘는 중' }]
-    } as never)
-    void pending.catch(() => undefined)
-    await waitState(() => expect(calls).toBe(2))
+    await firstMessageId(h)
     await h.live.acp!.cancel({ sessionId: 's1' } as never)
-    h.queue.push(idleStatus())
     await waitState(() => expect(h.log.some((line) => line.includes('turn.aborted'))).toBe(true))
-    await waitState(() =>
-      expect(h.updates()).toContainEqual({
-        sessionUpdate: 'state_update',
-        state: 'idle',
-        stopReason: 'cancelled'
-      })
-    )
-    expect(h.log.some((line) => line.includes('batch:error'))).toBe(false)
+    expect(h.log).not.toContain('batch:error')
     expect(h.updates().some((u) => 'stopReason' in u && u.stopReason === 'error')).toBe(false)
     h.live.close()
   })
-})
 
-describe('OpenCode 채널 — 하네스 입력 구별 (0348 목록 B ΔV2)', () => {
-  it('하네스 입력이 아닌 root 이벤트는 사용자 메시지 삽입을 만들지 않는다', async () => {
-    const h = harness()
+  it('root 하네스 오류로 은퇴한 뒤 SSE 정리 전에 받은 prompt 는 -32800 이고 넘기지 않는다', async () => {
+    let releaseReturn: () => void = () => undefined
+    const returnGate = new Promise<void>((resolve) => (releaseReturn = resolve))
+    const h = harness({ returnGate })
     const messageID = await firstMessageId(h)
     h.queue.push(userMessage(messageID))
     h.queue.push(busy())
     await waitState(() => expect(stateOf(h.updates())).toContain('running'))
     h.queue.push(
-      event('message.part.updated', {
+      event('message.updated', {
         sessionID: 's1',
-        part: {
-          id: 'prt_text',
-          sessionID: 's1',
-          messageID: 'msg_other',
-          type: 'text',
-          text: '조각'
+        info: {
+          ...assistantMessage('s1', messageID, 'a1'),
+          error: { name: 'UnknownError', data: { message: 'denied' } }
         }
       } as never)
     )
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await waitState(() => expect(h.log).toContain('batch:error'))
+    const rejected = h.live.acp!.prompt({
+      sessionId: 's1',
+      prompt: [{ type: 'text', text: '은퇴 뒤' }]
+    } as never)
+    expect(await outcomeOf(rejected)).toMatchObject({
+      status: 'rejected',
+      reason: { error: { code: ACP_REQUEST_CANCELLED } }
+    })
+    expect(h.promptAsync).toHaveBeenCalledTimes(1)
+    releaseReturn()
+    h.live.close()
+  })
+})
+
+describe('OpenCode 채널 — 하네스 입력 구별 (0348 목록 B ΔV2)', () => {
+  it('하네스 입력이 아닌 root 이벤트(어시스턴트 본문 조각)는 사용자 메시지 삽입을 만들지 않는다', async () => {
+    const h = harness()
+    const messageID = await firstMessageId(h)
+    h.queue.push(userMessage(messageID))
+    h.queue.push(busy())
+    await waitState(() => expect(stateOf(h.updates())).toContain('running'))
+    const before = h.log.length
+    h.queue.push(
+      event('message.updated', {
+        sessionID: 's1',
+        info: assistantMessage('s1', messageID, 'a1')
+      } as never)
+    )
+    h.queue.push(
+      event('message.part.updated', {
+        sessionID: 's1',
+        part: textPart('본문', { messageID: 'a1', sessionID: 's1' }),
+        delta: '본문'
+      } as never)
+    )
+    await waitState(() =>
+      expect(h.log.slice(before).some((line) => line.startsWith('batch:'))).toBe(true)
+    )
     expect(h.updates().filter((u) => u.sessionUpdate === 'user_message')).toHaveLength(1)
     h.live.close()
   })

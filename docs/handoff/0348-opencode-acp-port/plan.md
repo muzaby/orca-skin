@@ -891,18 +891,18 @@ index d4b3e6f4d..b72b39e9f 100644
 
 > **[구현자 기입]** 이하는 구현 턴에서 채운다. 절차 정본은 [`handoff-impl/SKILL.md`](../../../.agents/skills/handoff-impl/SKILL.md).
 
-## [구현자 기입] 구현 보고 (r1.3 — partial)
+## [구현자 기입] 구현 보고 (r1.3)
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | ΔV2 목록 B·C 를 `channel.ts`·`adapter.ts` 에 `git apply`(96행). UT `channel.acp-port.test.ts` 에 상태 대기 2ms 도우미(D-009) · 제외 도구 2 · AbortError 승인 실패 2 · 그 밖의 오류 1 · 중단 사유 1 · 첫 prompt cancel 1 · 하네스 입력 구별 1 을 더함(UT 26/26). 보호 시험 3파일은 원본과 `cmp` 동일 |
-| 게이트 결과 | 작업별 실행 결과(같은 라벨 r1.3 — 결과 파일은 마지막 실행인 T3 만 남는다): T1 PASS(23s/160s · 변이 32 red 30 · 동치 2) · T3 PASS(1s/20s). T2 FAIL(86s/420s · pair 3/3 · 변이 60 red 51 · green 9) — 핵심 생존 변이 5: `565-ternary1` · `634-or1` · `634-or3` · `646-ternary1` · `784-or2` |
-| 설계 대비 차이 | 없음(목록 B·C ΔV2 그대로). 남은 5개는 UT 칸 3·4·5·6·8 의 대상이고 아직 입력을 못 찾았다: 칸 3(하네스 입력 아님) · 칸 5(`634-or1` 입장 중단) · 칸 6(`634-or3` AbortError 바깥 신호) · 칸 8(SSE 정리 전 prompt) · `646` 창 이벤트(turn.aborted 를 로그에서 못 봄) |
-| Product/UX 파생 검토 | 해당 없음 — 사용자 대면 문자열·상태 추가 없음. 제외 도구 승인은 자동 승인 설정을 읽지 않고 거부한다(화면에는 사용자 대기가 뜨지 않는다) |
-| 발견 | (1) 승인 응답 실패는 `reply.catch` 에서 controller 를 끊는데, 시험에서 그 뒤 실행이 cancelled 로 끝나는지는 세션 이벤트 순서에 따라 달라 — 시험 입력을 맞춰야 했다(정보). (2) 칸 8 은 흉내 이벤트 반복기 `return` 을 붙잡는 시험 도구가 필요하다 — 다음 라운드 |
+| 구현 보고 | ΔV2 목록 B·C 를 `channel.ts`·`adapter.ts` 에 `git apply`. UT `channel.acp-port.test.ts`: 상태 대기를 간격 2ms `waitState` 하나로 모음(D-009) · §19-D 칸 1~8 입력 추가(흉내 SSE 반복기 `return` 을 붙잡는 `returnGate` · 제외 MCP 도구용 `mcpControl` · 승인 응답 실패 `replyError` 하네스 옵션). UT 27/27. 보호 시험 3파일 원본과 `cmp` 동일 |
+| 게이트 결과 | [`evidence/gate/r1.3.md`](evidence/gate/r1.3.md) · **PASS** · 134s/600s(최종 트리) · 보호 시험 3/3 동일 · pair 6/6 · 변이 92 — red 86 · green 6(등록 동치 6). 작업별: T1 PASS 23s/160s · T2 PASS 101s/420s · T3 PASS 1s/20s. VP-01 은 실제 OpenCode 1.19.0 CLI 로 4/4(10.7s) |
+| 설계 대비 차이 | 없음 — 목록 B·C ΔV2 그대로. 대체 메커니즘 없음(만료·공유·재진입·무효화 축 해당 없음) |
+| Product/UX 파생 검토 | 사용자 대면 문자열·상태 추가 없음. 취소 경로(첫 prompt 넘기는 중 cancel · 바깥 신호 · AbortError 승인 실패)는 창에 `turn.aborted`, 그 밖의 실패는 `error` — 칸 4~7 이 창 배치로 단언. 은퇴 뒤 SSE 정리 전 입력은 -32800 으로 거부되고 넘기지 않음(칸 8) |
+| 발견 | (1) 같은 라운드 앞 커밋(partial)에서 칸 4 를 "첫 prompt 수락 뒤 두 번째 prompt 중 cancel" 로 잘못 세워 `turn.aborted` 가 안 보였다 — plan 입력(첫 prompt 를 넘기는 중)대로 고치자 통과. 구현 결함 아님. (2) 이 환경은 OpenCode CLI 가 없어 AT-01 이 skip(4) 되던 것을 scratchpad 에 `opencode-ai@1.19.0` 설치(PATH)로 실제 실행. (3) 범위 밖: `npm run lint`(--fix) 가 무관한 41파일을 다시 써서 되돌림 — 저장소에 prettier 미적용 파일이 있다(별도) |
 
-- 테스트 파일 규칙: 신규 UT 는 `vi.waitFor` 를 `waitState`(간격 2ms) 하나로 모았다. 보호 시험 3파일은 수정하지 않았다.
-- CI: `npm run typecheck` 통과 · eslint(변경 파일) 0 · prettier 통과. `opencode/` 전체 시험은 이번 턴에 돌리지 않았다.
+- 테스트 파일 규칙: 바꾼 시험은 `channel.acp-port.test.ts` 하나 — unit 풀(자식 프로세스·SQLite 없음), 시간 값은 고정 지연 20·50ms(1초 임계 아래) · `check-test-budgets` 통과.
+- CI(로컬 대응): `npm run lint` 0 errors · `npm run typecheck` 0 · `check-ui-thread` OK · `check-test-budgets` OK. `opencode`·`common`·`sessions` 시험 686 중 679 통과, 실패 7 은 `native-cursor.test.ts` 의 better-sqlite3 바인딩 미빌드(환경 기준선 — plan §19-D 와 같은 7건). push 뒤 ci.yml 은 검증자가 확인.
 - 대상 커밋: `(r1.3 구현 — 검증자 기입)`
 
 ---
