@@ -814,6 +814,8 @@ describe('OpenCode 채널 — 제외 도구 · 중단 판정 · 취소 (0348 목
     void pending.catch(() => undefined)
     await waitState(() => expect(calls).toBe(2))
     await h.live.acp!.cancel({ sessionId: 's1' } as never)
+    h.queue.push(idleStatus())
+    await waitState(() => expect(h.log.some((line) => line.includes('turn.aborted'))).toBe(true))
     await waitState(() =>
       expect(h.updates()).toContainEqual({
         sessionUpdate: 'state_update',
