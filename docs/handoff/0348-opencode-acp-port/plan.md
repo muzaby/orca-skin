@@ -903,7 +903,7 @@ index d4b3e6f4d..b72b39e9f 100644
 
 - 테스트 파일 규칙: 바꾼 시험은 `channel.acp-port.test.ts` 하나 — unit 풀(자식 프로세스·SQLite 없음), 시간 값은 고정 지연 20·50ms(1초 임계 아래) · `check-test-budgets` 통과.
 - CI(로컬 대응): `npm run lint` 0 errors · `npm run typecheck` 0 · `check-ui-thread` OK · `check-test-budgets` OK. `opencode`·`common`·`sessions` 시험 686 중 679 통과, 실패 7 은 `native-cursor.test.ts` 의 better-sqlite3 바인딩 미빌드(환경 기준선 — plan §19-D 와 같은 7건). push 뒤 ci.yml 은 검증자가 확인.
-- 대상 커밋: `(r1.3 구현 — 검증자 기입)`
+- 대상 커밋: `331f05e`(r1.3) · `70b4e66`(증거) — PR 브랜치 해시, `main` 미병합 (verify 1 기입)
 
 ---
 
