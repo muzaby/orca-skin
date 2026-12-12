@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "handoff": "0348",
+  "label": "r1.3",
+  "kind": "impl",
+  "task": "T3",
+  "dryRun": false,
+  "head": "2d20042d481b5dc3fc10d8f459b227922191e30e",
+  "dirty": true,
+  "roundBase": "ad03759a46d96f496d88ee570e50b78f2eeceec6",
+  "previous": null,
+  "startedAt": "2026-12-12T01:33:04.077Z",
+  "finishedAt": "2026-12-12T01:33:04.689Z",
+  "elapsedSeconds": 1,
+  "budgetSeconds": 20,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0348-opencode-acp-port/tests/opencode-acp-signals.recorded.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/acp-signals.recorded.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0348-opencode-acp-port/tests/opencode-acp-port.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-acp-port.cli.integration.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0348-opencode-acp-port/tests/opencode-acp-port-docs.test.ts",
+      "target": "app/scripts/policy/opencode-acp-port-docs.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/opencode-acp-port-docs.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 589,
+      "summary": "vitest 1 passed (1)"
+    }
+  ],
+  "coreSites": [],
+  "oracles": [],
+  "mutants": [],
+  "findings": [],
+  "verdict": "PASS"
+}
