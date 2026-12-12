@@ -119,10 +119,9 @@ export function openCodeChannel(
   }
   let sessionId = req.sessionId
   // ACP v2 에이전트 포트(0348) — root 세션의 하네스 신호를 수명 기계에 넣는다. 아직 판정에는 쓰지 않는다.
-  const lifecycle = createAcpLifecycle(req.acpClient, sessionId ?? '')
-  let acpSignals: OpenCodeAcpSignals | undefined = sessionId
-    ? new OpenCodeAcpSignals(sessionId)
-    : undefined
+  // 첫 제출(submitPrepared initial)이 세션을 정하며 대응을 만들고 수명 기계를 bind 한다 — 그 전에는 신호가 없다.
+  const lifecycle = createAcpLifecycle(req.acpClient)
+  let acpSignals: OpenCodeAcpSignals | undefined
   const promptKeys = new Map<string, Promise<AcpPromptResponse>>()
   type PortSubmission = { content: AcpContentBlock[]; onMessageId(id: string): void }
   const aborted = (): NormalizedEvent => ({
@@ -629,9 +628,10 @@ export function openCodeChannel(
       if (error instanceof McpAdmissionError || initialCallerSignal?.aborted)
         firstSubmission.reject(error)
       else firstSubmission.resolve()
+      // 취소로 끝난 실행인가(입장 중단 · 바깥 신호 · AbortError 중단) — 창 이벤트(turn.aborted)와 ACP 끝이 같은 판정을 쓴다.
+      // signal.reason 은 중단된 뒤에만 있고, req.signal 이 끊기면 signal 도 끊긴다(AbortSignal.any).
       const cancelledRun =
-        admission.signal.aborted ||
-        (signal.aborted && (req.signal?.aborted || signal.reason?.name === 'AbortError'))
+        admission.signal.aborted || req.signal?.aborted || signal.reason?.name === 'AbortError'
       if (!cancelledRun)
         lifecycle.apply({
           kind: 'ended',
@@ -643,8 +643,7 @@ export function openCodeChannel(
         })
       if (!closed)
         publish(
-          admission.signal.aborted ||
-            (signal.aborted && (req.signal?.aborted || signal.reason?.name === 'AbortError'))
+          cancelledRun
             ? [aborted()]
             : [
                 {
@@ -685,7 +684,7 @@ export function openCodeChannel(
       await pumping
     }
   }
-  return {
+  const live: LiveTurn = {
     providerGeneration: generation,
     async submitInitial(signal) {
       initialCallerSignal = signal
@@ -781,7 +780,8 @@ export function openCodeChannel(
         if (known) return known
         const done = (async (): Promise<AcpPromptResponse> => {
           const text = acpPromptText(request.prompt)
-          if (retiredAfterFailure || closed || ended || signal.aborted)
+          // 실패 은퇴는 SSE 정리를 기다린 뒤에야 controller 를 끊는다 — 그 사이 입력도 거부한다. 닫기·실행 끝은 signal 이 덮는다.
+          if (retiredAfterFailure || signal.aborted)
             throw new AcpPortError({ code: ACP_REQUEST_CANCELLED, message: '채널이 닫혔다' })
           let messageId: string | undefined
           trace.start()
@@ -802,14 +802,9 @@ export function openCodeChannel(
         }
         return done
       },
+      // session/cancel 은 interrupt 와 같은 동작이다(영수증만 버린다).
       cancel: async () => {
-        lifecycle.cancelRequested()
-        if (closed || !sessionId) return
-        admission.abort()
-        interrupted = responseOpen
-        submissionEpoch++
-        mainApproval.abort()
-        if (responseOpen) await abortSession(sessionId)
+        await live.interrupt()
       }
     } satisfies AcpAgentPort,
     setPermissionMode: async () => {
@@ -821,4 +816,5 @@ export function openCodeChannel(
     },
     backgroundTask: async () => false
   }
+  return live
 }

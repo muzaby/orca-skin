@@ -328,7 +328,7 @@ export class OpenCodeAdapter implements SessionAdapter {
     // ACP 갱신의 sessionId 는 Orcinus orca 세션 id 다 — 보존 뒤 복구로 네이티브 id 가 다르면 바꿔 넘긴다(0348).
     const client = req.acpClient
     const acpClient =
-      client && nativeId && req.sessionId && nativeId !== req.sessionId
+      client && req.sessionId && nativeId !== req.sessionId
         ? {
             update: (notification: Parameters<typeof client.update>[0]) =>
               client.update(

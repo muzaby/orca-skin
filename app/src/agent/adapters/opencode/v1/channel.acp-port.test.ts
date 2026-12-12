@@ -15,6 +15,10 @@ vi.mock('../../../../node/infra/error-report', () => ({ reportError: vi.fn() }))
 
 type Note = { sessionId: string; update: AcpSessionUpdate }
 
+/** 상태 대기 — 간격 2ms(0348 D-009): 변이가 상태를 깨면 실패가 빨리 난다. */
+const waitState = (fn: () => void, options?: { timeout?: number }): Promise<void> =>
+  vi.waitFor(fn, { interval: 2, ...options })
+
 /** SSE 흉내 — push 한 이벤트를 순서대로 낸다. fail·end 는 스트림을 끊는다. */
 function eventQueue(): {
   push(value: Event): void
@@ -76,17 +80,24 @@ interface Harness {
 function harness(
   options: {
     sessionId?: string
-    promptAsync?: () => Promise<unknown>
+    promptAsync?: (...args: unknown[]) => Promise<unknown>
     requestApproval?: TurnRequest['requestApproval']
     preferences?: () => { autoApprovePermissions?: boolean } | undefined
     signal?: AbortController
+    mcpExcluded?: string[]
+    replyError?: unknown
   } = {}
 ): Harness {
   const queue = eventQueue()
   const notes: Note[] = []
   const log: string[] = []
-  const promptAsync = vi.fn(options.promptAsync ?? (async () => ({})))
-  const reply = vi.fn(async () => ({}))
+  const promptAsync = vi.fn(
+    (options.promptAsync ?? (async () => ({}))) as (...args: unknown[]) => Promise<unknown>
+  )
+  const reply = vi.fn(async () => {
+    if (options.replyError) throw options.replyError
+    return {}
+  })
   const abort = vi.fn(async () => ({}))
   const create = vi.fn(async () => ({ data: { id: 'ses_new' } }))
   const connection = {
@@ -99,7 +110,14 @@ function harness(
     agents: async () => [],
     models: async () => [],
     mcp: async () => [],
-    events: () => queue.iterator
+    events: () => queue.iterator,
+    mcpControl: {
+      submit: async (_signal: AbortSignal, dispatch: (ids: string[]) => Promise<void>) =>
+        dispatch(options.mcpExcluded ?? []),
+      observeActivity: () => () => undefined,
+      resourceActivityChanged: () => undefined,
+      knownServers: () => ['jira']
+    }
   } as unknown as OpenCodeClientLease
   const req = {
     sessionId: options.sessionId ?? 's1',
@@ -145,7 +163,7 @@ function harness(
 
 /** 첫 prompt 가 넘어갈 때까지 기다리고 그 messageID 를 낸다. */
 async function messageIdOf(h: Harness, call: number): Promise<string> {
-  await vi.waitFor(() => expect(h.promptAsync.mock.calls.length).toBeGreaterThan(call))
+  await waitState(() => expect(h.promptAsync.mock.calls.length).toBeGreaterThan(call))
   return (h.promptAsync.mock.calls[call] as unknown as [{ messageID: string }])[0].messageID
 }
 const firstMessageId = (h: Harness): Promise<string> => messageIdOf(h, 0)
@@ -165,7 +183,7 @@ async function outcomeOf(
       box.reason = reason
     }
   )
-  await vi.waitFor(() => expect(box.status).toBeDefined())
+  await waitState(() => expect(box.status).toBeDefined())
   return box as never
 }
 
@@ -228,7 +246,7 @@ describe('OpenCode 채널 — 넘긴 입력 · 삽입 · 하네스 입력 (0348 
     const messageID = await firstMessageId(h)
     h.queue.push(userMessage(messageID))
     h.queue.push(busy())
-    await vi.waitFor(() => expect(stateOf(h.updates())).toEqual(['running']))
+    await waitState(() => expect(stateOf(h.updates())).toEqual(['running']))
     const inserted = h
       .updates()
       .findIndex((u) => u.sessionUpdate === 'user_message' && u.messageId === messageID)
@@ -243,7 +261,7 @@ describe('OpenCode 채널 — 넘긴 입력 · 삽입 · 하네스 입력 (0348 
     const first = await firstMessageId(h)
     h.queue.push(userMessage(first))
     h.queue.push(idleStatus())
-    await vi.waitFor(() =>
+    await waitState(() =>
       expect(h.updates().some((u) => u.sessionUpdate === 'user_message')).toBe(true)
     )
     const blocks = [
@@ -267,13 +285,13 @@ describe('OpenCode 채널 — 넘긴 입력 · 삽입 · 하네스 입력 (0348 
     const first = await firstMessageId(h)
     h.queue.push(userMessage(first))
     h.queue.push(idleStatus())
-    await vi.waitFor(() =>
+    await waitState(() =>
       expect(h.updates().some((u) => u.sessionUpdate === 'user_message')).toBe(true)
     )
     const pushed = h.live.pushTurn!({ text: '밀어 넣기' })
     const second = await messageIdOf(h, 1)
     h.queue.push(userMessage(second))
-    await vi.waitFor(() =>
+    await waitState(() =>
       expect(h.updates()).toContainEqual(
         expect.objectContaining({ sessionUpdate: 'user_message', messageId: second })
       )
@@ -286,7 +304,7 @@ describe('OpenCode 채널 — 넘긴 입력 · 삽입 · 하네스 입력 (0348 
     const h = harness()
     const messageID = await firstMessageId(h)
     h.queue.push(userMessage(messageID))
-    await vi.waitFor(() => expect(h.log).toContain('update:user_message'))
+    await waitState(() => expect(h.log).toContain('update:user_message'))
     h.queue.push(busy())
     // 본문 조각은 배치를 낸다 — 그 배치보다 앞서야 running 이 나간 것이다.
     h.queue.push(
@@ -302,10 +320,10 @@ describe('OpenCode 채널 — 넘긴 입력 · 삽입 · 하네스 입력 (0348 
         delta: '본문'
       } as never)
     )
-    await vi.waitFor(() =>
+    await waitState(() =>
       expect(h.log.some((entry) => entry === 'update:state_update:running')).toBe(true)
     )
-    await vi.waitFor(() =>
+    await waitState(() =>
       expect(
         h.log.some(
           (entry, index) =>
@@ -341,7 +359,7 @@ describe('OpenCode 채널 — 넘긴 입력 · 삽입 · 하네스 입력 (0348 
         }
       } as never)
     )
-    await vi.waitFor(() =>
+    await waitState(() =>
       expect(h.updates()).toContainEqual(
         expect.objectContaining({ sessionUpdate: 'user_message', messageId: 'syn-1' })
       )
@@ -363,7 +381,7 @@ describe('OpenCode 채널 — 세션 id · 승인 대기 (0348 목록 B)', () =>
     const messageID = await messageIdOf(h, 0)
     expect(h.create).toHaveBeenCalled()
     h.queue.push(busy('ses_new'))
-    await vi.waitFor(() => expect(stateOf(h.updates())).toContain('running'))
+    await waitState(() => expect(stateOf(h.updates())).toContain('running'))
     expect(h.notes.every((n) => n.sessionId === 'ses_new')).toBe(true)
     h.queue.push(userMessage(messageID, 'ses_new'))
     h.live.close()
@@ -379,11 +397,11 @@ describe('OpenCode 채널 — 세션 id · 승인 대기 (0348 목록 B)', () =>
     h.queue.push(userMessage(messageID))
     h.queue.push(busy())
     h.queue.push(permission('perm_root'))
-    await vi.waitFor(() => expect(stateOf(h.updates())).toContain('requires_action'))
+    await waitState(() => expect(stateOf(h.updates())).toContain('requires_action'))
     expect(requestApproval).toHaveBeenCalledTimes(1)
     expect(h.reply).not.toHaveBeenCalled()
     approve({ behavior: 'allow' })
-    await vi.waitFor(() => expect(stateOf(h.updates()).at(-1)).toBe('running'))
+    await waitState(() => expect(stateOf(h.updates()).at(-1)).toBe('running'))
     expect(h.reply).toHaveBeenCalledTimes(1)
     h.live.close()
   })
@@ -398,7 +416,7 @@ describe('OpenCode 채널 — 세션 id · 승인 대기 (0348 목록 B)', () =>
     h.queue.push(busy())
     for (const frame of childSession(messageID, 'ses_child')) h.queue.push(frame)
     h.queue.push(permission('perm_child', 'ses_child'))
-    await vi.waitFor(() => expect(requestApproval).toHaveBeenCalledTimes(1), { timeout: 500 })
+    await waitState(() => expect(requestApproval).toHaveBeenCalledTimes(1), { timeout: 500 })
     expect(stateOf(h.updates())).not.toContain('requires_action')
     h.live.close()
   })
@@ -413,7 +431,7 @@ describe('OpenCode 채널 — 세션 id · 승인 대기 (0348 목록 B)', () =>
     h.queue.push(userMessage(messageID))
     h.queue.push(busy())
     h.queue.push(questionAsked('q-root'))
-    await vi.waitFor(() => expect(stateOf(h.updates())).toContain('requires_action'))
+    await waitState(() => expect(stateOf(h.updates())).toContain('requires_action'))
     expect(h.reply).not.toHaveBeenCalled()
     h.live.close()
   })
@@ -429,7 +447,7 @@ describe('OpenCode 채널 — 세션 id · 승인 대기 (0348 목록 B)', () =>
     h.queue.push(userMessage(messageID))
     h.queue.push(busy())
     h.queue.push(permission('perm_auto'))
-    await vi.waitFor(() => expect(h.reply).toHaveBeenCalled())
+    await waitState(() => expect(h.reply).toHaveBeenCalled())
     expect(stateOf(h.updates())).not.toContain('requires_action')
     expect(preferences).toHaveBeenCalledTimes(1)
     h.live.close()
@@ -442,9 +460,9 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
     const messageID = await firstMessageId(h)
     h.queue.push(userMessage(messageID))
     h.queue.push(busy())
-    await vi.waitFor(() => expect(stateOf(h.updates())).toContain('running'))
+    await waitState(() => expect(stateOf(h.updates())).toContain('running'))
     h.queue.fail('plain')
-    await vi.waitFor(() =>
+    await waitState(() =>
       expect(h.updates()).toContainEqual({
         sessionUpdate: 'state_update',
         state: 'idle',
@@ -467,14 +485,14 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
     const messageID = await firstMessageId(h)
     h.queue.push(userMessage(messageID))
     h.queue.push(busy())
-    await vi.waitFor(() => expect(stateOf(h.updates())).toContain('running'))
+    await waitState(() => expect(stateOf(h.updates())).toContain('running'))
     const rejected = h.live.acp!.prompt({
       sessionId: 's1',
       prompt: [{ type: 'text', text: '거부될 입력' }]
     } as never)
     expect(await outcomeOf(rejected)).toMatchObject({ status: 'rejected' })
     // 거부는 채널을 물린다 — 구간은 닫힘으로 cancelled 로 끝난다.
-    await vi.waitFor(() =>
+    await waitState(() =>
       expect(h.updates()).toContainEqual({
         sessionUpdate: 'state_update',
         state: 'idle',
@@ -499,13 +517,13 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
     const messageID = await firstMessageId(h)
     h.queue.push(userMessage(messageID))
     h.queue.push(busy())
-    await vi.waitFor(() => expect(stateOf(h.updates())).toContain('running'))
+    await waitState(() => expect(stateOf(h.updates())).toContain('running'))
     controller.abort()
     h.queue.push(
       event('session.error', { sessionID: 's1', error: { name: 'MessageAbortedError' } } as never)
     )
     h.queue.push(idleStatus())
-    await vi.waitFor(() =>
+    await waitState(() =>
       expect(h.updates()).toContainEqual({
         sessionUpdate: 'state_update',
         state: 'idle',
@@ -521,7 +539,7 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
     const messageID = await firstMessageId(h)
     h.queue.push(userMessage(messageID))
     h.queue.push(busy())
-    await vi.waitFor(() => expect(stateOf(h.updates())).toContain('running'))
+    await waitState(() => expect(stateOf(h.updates())).toContain('running'))
     await h.live.acp!.cancel({ sessionId: 's1' } as never)
     expect(h.abort).toHaveBeenCalledWith(
       expect.objectContaining({ sessionID: 's1' }),
@@ -534,7 +552,7 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
       } as never)
     )
     h.queue.push(idleStatus())
-    await vi.waitFor(() =>
+    await waitState(() =>
       expect(h.updates()).toContainEqual({
         sessionUpdate: 'state_update',
         state: 'idle',
@@ -549,9 +567,9 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
     const messageID = await firstMessageId(h)
     h.queue.push(userMessage(messageID))
     h.queue.push(busy())
-    await vi.waitFor(() => expect(stateOf(h.updates())).toContain('running'))
+    await waitState(() => expect(stateOf(h.updates())).toContain('running'))
     h.live.close()
-    await vi.waitFor(() => expect(stateOf(h.updates()).at(-1)).toBe('idle'))
+    await waitState(() => expect(stateOf(h.updates()).at(-1)).toBe('idle'))
     const before = h.abort.mock.calls.length
     await h.live.acp!.cancel({ sessionId: 's1' } as never)
     expect(h.abort.mock.calls.length).toBe(before)
@@ -570,7 +588,7 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
     const messageID = await firstMessageId(h)
     h.queue.push(userMessage(messageID))
     h.queue.push(idleStatus())
-    await vi.waitFor(() =>
+    await waitState(() =>
       expect(h.updates().some((u) => u.sessionUpdate === 'user_message')).toBe(true)
     )
     h.queue.end()
@@ -592,7 +610,7 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
     const messageID = await firstMessageId(h)
     h.queue.push(userMessage(messageID))
     h.queue.push(busy())
-    await vi.waitFor(() => expect(stateOf(h.updates())).toContain('running'))
+    await waitState(() => expect(stateOf(h.updates())).toContain('running'))
     const a = h.live.acp!.prompt({
       sessionId: 's1',
       prompt: [{ type: 'text', text: '한 번' }],
@@ -624,7 +642,7 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
     const messageID = await firstMessageId(h)
     h.queue.push(userMessage(messageID))
     h.queue.push(busy())
-    await vi.waitFor(() => expect(stateOf(h.updates())).toContain('running'))
+    await waitState(() => expect(stateOf(h.updates())).toContain('running'))
     const a = h.live.acp!.prompt({
       sessionId: 's1',
       prompt: [{ type: 'text', text: 'x' }],
@@ -646,7 +664,7 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
     const messageID = await firstMessageId(h)
     h.queue.push(userMessage(messageID))
     h.queue.push(busy())
-    await vi.waitFor(() => expect(stateOf(h.updates())).toContain('running'))
+    await waitState(() => expect(stateOf(h.updates())).toContain('running'))
     const rejected = h.live.acp!.prompt({
       sessionId: 's1',
       prompt: [{ type: 'image', data: 'x', mimeType: 'image/png' }],
@@ -664,6 +682,172 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
     const second = await messageIdOf(h, 1)
     h.queue.push(userMessage(second))
     expect(await outcomeOf(retry)).toEqual({ status: 'resolved', value: { messageId: second } })
+    h.live.close()
+  })
+})
+
+describe('OpenCode 채널 — 제외 도구 · 중단 판정 · 취소 (0348 목록 B ΔV2)', () => {
+  it('제외된 MCP 도구의 승인은 자동 승인 설정을 읽지 않고 거부하며, 사용자를 기다리지 않는다', async () => {
+    const requestApproval = vi.fn(() => new Promise(() => undefined))
+    const preferences = vi.fn(() => ({ autoApprovePermissions: true }))
+    const h = harness({
+      mcpExcluded: ['jira'],
+      requestApproval: requestApproval as unknown as TurnRequest['requestApproval'],
+      preferences
+    })
+    const messageID = await firstMessageId(h)
+    h.queue.push(userMessage(messageID))
+    h.queue.push(busy())
+    h.queue.push(permission('perm_jira', 's1', 'jira_search'))
+    await waitState(() => expect(h.reply).toHaveBeenCalled())
+    expect(h.reply.mock.calls[0]).toEqual([
+      expect.objectContaining({ requestID: 'perm_jira', reply: 'reject' }),
+      expect.anything()
+    ])
+    expect(preferences).not.toHaveBeenCalled()
+    expect(stateOf(h.updates())).not.toContain('requires_action')
+    h.live.close()
+  })
+
+  it('제외된 MCP 도구의 root 승인은 requires_action 을 내지 않는다', async () => {
+    const requestApproval = vi.fn(() => new Promise(() => undefined))
+    const h = harness({
+      mcpExcluded: ['jira'],
+      requestApproval: requestApproval as unknown as TurnRequest['requestApproval']
+    })
+    const messageID = await firstMessageId(h)
+    h.queue.push(userMessage(messageID))
+    h.queue.push(busy())
+    h.queue.push(permission('perm_jira', 's1', 'jira_search'))
+    await waitState(() => expect(h.reply).toHaveBeenCalled())
+    expect(stateOf(h.updates())).not.toContain('requires_action')
+    expect(requestApproval).not.toHaveBeenCalled()
+    h.live.close()
+  })
+
+  it('승인 응답이 AbortError 로 실패하면 구간은 idle(cancelled) 이다', async () => {
+    const h = harness({
+      replyError: Object.assign(new Error('응답 중단'), { name: 'AbortError' })
+    })
+    const messageID = await firstMessageId(h)
+    h.queue.push(userMessage(messageID))
+    h.queue.push(busy())
+    h.queue.push(permission('perm_abort'))
+    h.queue.push(
+      event('session.error', {
+        sessionID: 's1',
+        error: { name: 'UnknownError', data: { message: '뒤' } }
+      } as never)
+    )
+    h.queue.push(idleStatus())
+    await waitState(() =>
+      expect(h.updates()).toContainEqual({
+        sessionUpdate: 'state_update',
+        state: 'idle',
+        stopReason: 'cancelled'
+      })
+    )
+    expect(h.updates().some((u) => 'stopReason' in u && u.stopReason === 'error')).toBe(false)
+    h.live.close()
+  })
+
+  it('승인 응답이 AbortError 가 아닌 오류로 실패하면 idle(error) 이고 오류 메시지를 싣는다', async () => {
+    const h = harness({ replyError: new Error('boom') })
+    const messageID = await firstMessageId(h)
+    h.queue.push(userMessage(messageID))
+    h.queue.push(busy())
+    h.queue.push(permission('perm_boom'))
+    h.queue.fail(new Error('boom'))
+    await waitState(() =>
+      expect(h.updates()).toContainEqual({
+        sessionUpdate: 'state_update',
+        state: 'idle',
+        stopReason: 'error',
+        error: { code: -32603, message: 'boom' }
+      })
+    )
+    h.live.close()
+  })
+
+  it('요청이 AbortError 가 아닌 사유로 중단되면 구간은 idle(cancelled) 이고 창에 turn.aborted 가 난다', async () => {
+    const controller = new AbortController()
+    const h = harness({ signal: controller })
+    const messageID = await firstMessageId(h)
+    h.queue.push(userMessage(messageID))
+    h.queue.push(busy())
+    await waitState(() => expect(stateOf(h.updates())).toContain('running'))
+    controller.abort(new Error('중단 사유'))
+    h.queue.push(idleStatus())
+    await waitState(() =>
+      expect(h.updates()).toContainEqual({
+        sessionUpdate: 'state_update',
+        state: 'idle',
+        stopReason: 'cancelled'
+      })
+    )
+    expect(h.log.some((line) => line.includes('turn.aborted'))).toBe(true)
+    h.live.close()
+  })
+
+  it('첫 prompt 를 넘기는 중 cancel 하면 창에 turn.aborted 가 나고 error 와 stopReason 갱신은 없다', async () => {
+    let calls = 0
+    const h = harness({
+      promptAsync: (...args: unknown[]) => {
+        const options = args[1] as { signal?: AbortSignal } | undefined
+        calls += 1
+        if (calls === 1) return Promise.resolve({})
+        return new Promise((_resolve, reject) =>
+          options?.signal?.addEventListener('abort', () =>
+            reject(Object.assign(new Error('중단'), { name: 'AbortError' }))
+          )
+        )
+      }
+    })
+    const messageID = await firstMessageId(h)
+    h.queue.push(userMessage(messageID))
+    h.queue.push(busy())
+    await waitState(() => expect(stateOf(h.updates())).toContain('running'))
+    const pending = h.live.acp!.prompt({
+      sessionId: 's1',
+      prompt: [{ type: 'text', text: '넘는 중' }]
+    } as never)
+    void pending.catch(() => undefined)
+    await waitState(() => expect(calls).toBe(2))
+    await h.live.acp!.cancel({ sessionId: 's1' } as never)
+    await waitState(() =>
+      expect(h.updates()).toContainEqual({
+        sessionUpdate: 'state_update',
+        state: 'idle',
+        stopReason: 'cancelled'
+      })
+    )
+    expect(h.log.some((line) => line.includes('batch:error'))).toBe(false)
+    expect(h.updates().some((u) => 'stopReason' in u && u.stopReason === 'error')).toBe(false)
+    h.live.close()
+  })
+})
+
+describe('OpenCode 채널 — 하네스 입력 구별 (0348 목록 B ΔV2)', () => {
+  it('하네스 입력이 아닌 root 이벤트는 사용자 메시지 삽입을 만들지 않는다', async () => {
+    const h = harness()
+    const messageID = await firstMessageId(h)
+    h.queue.push(userMessage(messageID))
+    h.queue.push(busy())
+    await waitState(() => expect(stateOf(h.updates())).toContain('running'))
+    h.queue.push(
+      event('message.part.updated', {
+        sessionID: 's1',
+        part: {
+          id: 'prt_text',
+          sessionID: 's1',
+          messageID: 'msg_other',
+          type: 'text',
+          text: '조각'
+        }
+      } as never)
+    )
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(h.updates().filter((u) => u.sessionUpdate === 'user_message')).toHaveLength(1)
     h.live.close()
   })
 })
