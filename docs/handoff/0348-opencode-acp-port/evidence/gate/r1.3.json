@@ -5,13 +5,13 @@
   "kind": "impl",
   "task": null,
   "dryRun": false,
-  "head": "ddbe73eda1ed93350e829480e2f367c016b677f6",
-  "dirty": true,
+  "head": "331f05ed6a769826cde439200036b1379b6986be",
+  "dirty": false,
   "roundBase": "ad03759a46d96f496d88ee570e50b78f2eeceec6",
   "previous": null,
-  "startedAt": "2026-12-12T02:17:56.141Z",
-  "finishedAt": "2026-12-12T02:20:10.145Z",
-  "elapsedSeconds": 134,
+  "startedAt": "2026-12-12T02:54:11.568Z",
+  "finishedAt": "2026-12-12T02:56:34.446Z",
+  "elapsedSeconds": 143,
   "budgetSeconds": 600,
   "overBudget": false,
   "protected": [
@@ -38,7 +38,7 @@
       "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v1/acp-signals.test.ts",
       "result": "pass",
       "code": 0,
-      "ms": 650,
+      "ms": 818,
       "summary": "vitest 15 passed (15)"
     },
     {
@@ -47,7 +47,7 @@
       "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v1/channel.acp-port.test.ts src/agent/adapters/opencode/v1/adapter.acp-port.test.ts",
       "result": "pass",
       "code": 0,
-      "ms": 1090,
+      "ms": 1287,
       "summary": "vitest 31 passed (31)"
     },
     {
@@ -56,7 +56,7 @@
       "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v1/acp-signals.recorded.test.ts",
       "result": "pass",
       "code": 0,
-      "ms": 652,
+      "ms": 735,
       "summary": "vitest 6 passed (6)"
     },
     {
@@ -65,7 +65,7 @@
       "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v1/adapter.test.ts src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/features/sessions/session-runtime.acp-port.test.ts src/agent/features/sessions/acp-shadow.test.ts",
       "result": "pass",
       "code": 0,
-      "ms": 1757,
+      "ms": 2187,
       "summary": "vitest 51 passed (51)"
     },
     {
@@ -74,7 +74,7 @@
       "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/opencode-acp-port.cli.integration.test.ts",
       "result": "pass",
       "code": 0,
-      "ms": 10692,
+      "ms": 17234,
       "summary": "vitest 4 passed (4)"
     },
     {
@@ -83,7 +83,7 @@
       "command": "node node_modules/vitest/vitest.mjs run scripts/policy/opencode-acp-port-docs.test.ts",
       "result": "pass",
       "code": 0,
-      "ms": 646,
+      "ms": 719,
       "summary": "vitest 1 passed (1)"
     }
   ],
@@ -125,25 +125,25 @@
     {
       "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v1/acp-signals.recorded.test.ts src/agent/adapters/opencode/v1/acp-signals.test.ts",
       "result": "pass",
-      "ms": 693,
+      "ms": 752,
       "summary": "vitest 21 passed (21)"
     },
     {
       "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 2000 src/agent/adapters/opencode/v1/channel.acp-port.test.ts",
       "result": "pass",
-      "ms": 1121,
+      "ms": 1209,
       "summary": "vitest 27 passed (27)"
     },
     {
       "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 2000 src/agent/adapters/opencode/v1/adapter.acp-port.test.ts",
       "result": "pass",
-      "ms": 966,
+      "ms": 1156,
       "summary": "vitest 4 passed (4)"
     },
     {
       "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/acp-shadow.test.ts",
       "result": "pass",
-      "ms": 661,
+      "ms": 711,
       "summary": "vitest 5 passed (5)"
     }
   ],
@@ -153,7 +153,7 @@
       "origin": "registered",
       "result": "red",
       "code": 1,
-      "ms": 682,
+      "ms": 845,
       "summary": "vitest 3 failed | 18 passed (21)",
       "equivalent": false,
       "spec": {
@@ -170,7 +170,7 @@
       "origin": "registered",
       "result": "red",
       "code": 1,
-      "ms": 2912,
+      "ms": 3009,
       "summary": "vitest 1 failed | 6 passed (27)",
       "equivalent": false,
       "spec": {
@@ -187,7 +187,7 @@
       "origin": "registered",
       "result": "red",
       "code": 1,
-      "ms": 2902,
+      "ms": 3050,
       "summary": "vitest 1 failed | 6 passed (27)",
       "equivalent": false,
       "spec": {
@@ -204,7 +204,7 @@
       "origin": "registered",
       "result": "red",
       "code": 1,
-      "ms": 980,
+      "ms": 1024,
       "summary": "vitest 1 failed (4)",
       "equivalent": false,
       "spec": {
@@ -221,7 +221,7 @@
       "origin": "registered",
       "result": "red",
       "code": 1,
-      "ms": 685,
+      "ms": 705,
       "summary": "vitest 1 failed | 4 passed (5)",
       "equivalent": false,
       "spec": {
@@ -239,7 +239,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 685,
+      "ms": 691,
       "summary": "vitest 1 failed | 20 passed (21)",
       "equivalent": false,
       "spec": {
@@ -259,7 +259,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 675,
+      "ms": 703,
       "summary": "vitest 6 failed | 15 passed (21)",
       "equivalent": false,
       "spec": {
@@ -279,7 +279,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 678,
+      "ms": 699,
       "summary": "vitest 3 failed | 18 passed (21)",
       "equivalent": false,
       "spec": {
@@ -299,7 +299,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 665,
+      "ms": 657,
       "summary": "vitest 7 failed | 14 passed (21)",
       "equivalent": false,
       "spec": {
@@ -319,7 +319,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 656,
+      "ms": 669,
       "summary": "vitest 3 failed | 18 passed (21)",
       "equivalent": false,
       "spec": {
@@ -339,7 +339,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 688,
+      "ms": 675,
       "summary": "vitest 5 failed | 16 passed (21)",
       "equivalent": false,
       "spec": {
@@ -359,7 +359,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 654,
+      "ms": 696,
       "summary": "vitest 3 failed | 18 passed (21)",
       "equivalent": false,
       "spec": {
@@ -379,7 +379,7 @@
       "site": "C1",
       "result": "green",
       "code": 0,
-      "ms": 678,
+      "ms": 713,
       "summary": "vitest 21 passed (21)",
       "equivalent": true,
       "spec": {
@@ -399,7 +399,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 678,
+      "ms": 685,
       "summary": "vitest 4 failed | 17 passed (21)",
       "equivalent": false,
       "spec": {
@@ -419,7 +419,7 @@
       "site": "C1",
       "result": "green",
       "code": 0,
-      "ms": 654,
+      "ms": 651,
       "summary": "vitest 21 passed (21)",
       "equivalent": true,
       "spec": {
@@ -439,7 +439,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 672,
+      "ms": 681,
       "summary": "vitest 4 failed | 17 passed (21)",
       "equivalent": false,
       "spec": {
@@ -459,7 +459,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 663,
+      "ms": 686,
       "summary": "vitest 2 failed | 19 passed (21)",
       "equivalent": false,
       "spec": {
@@ -479,7 +479,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 670,
+      "ms": 689,
       "summary": "vitest 3 failed | 18 passed (21)",
       "equivalent": false,
       "spec": {
@@ -499,7 +499,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 665,
+      "ms": 683,
       "summary": "vitest 2 failed | 19 passed (21)",
       "equivalent": false,
       "spec": {
@@ -519,7 +519,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 649,
+      "ms": 715,
       "summary": "vitest 1 failed | 20 passed (21)",
       "equivalent": false,
       "spec": {
@@ -539,7 +539,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 646,
+      "ms": 698,
       "summary": "vitest 2 failed | 19 passed (21)",
       "equivalent": false,
       "spec": {
@@ -559,7 +559,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 649,
+      "ms": 715,
       "summary": "vitest 5 failed | 16 passed (21)",
       "equivalent": false,
       "spec": {
@@ -579,7 +579,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 662,
+      "ms": 722,
       "summary": "vitest 1 failed | 20 passed (21)",
       "equivalent": false,
       "spec": {
@@ -599,7 +599,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 639,
+      "ms": 709,
       "summary": "vitest 4 failed | 17 passed (21)",
       "equivalent": false,
       "spec": {
@@ -619,7 +619,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 653,
+      "ms": 687,
       "summary": "vitest 4 failed | 17 passed (21)",
       "equivalent": false,
       "spec": {
@@ -639,7 +639,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 638,
+      "ms": 712,
       "summary": "vitest 3 failed | 18 passed (21)",
       "equivalent": false,
       "spec": {
@@ -659,7 +659,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 651,
+      "ms": 689,
       "summary": "vitest 10 failed | 11 passed (21)",
       "equivalent": false,
       "spec": {
@@ -679,7 +679,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 648,
+      "ms": 715,
       "summary": "vitest 7 failed | 14 passed (21)",
       "equivalent": false,
       "spec": {
@@ -699,7 +699,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 663,
+      "ms": 726,
       "summary": "vitest 6 failed | 15 passed (21)",
       "equivalent": false,
       "spec": {
@@ -719,7 +719,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 661,
+      "ms": 710,
       "summary": "vitest 5 failed | 16 passed (21)",
       "equivalent": false,
       "spec": {
@@ -739,7 +739,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 650,
+      "ms": 678,
       "summary": "vitest 1 failed | 20 passed (21)",
       "equivalent": false,
       "spec": {
@@ -759,7 +759,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 811,
+      "ms": 674,
       "summary": "vitest 6 failed | 15 passed (21)",
       "equivalent": false,
       "spec": {
@@ -779,7 +779,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 975,
+      "ms": 651,
       "summary": "vitest 1 failed | 20 passed (21)",
       "equivalent": false,
       "spec": {
@@ -799,7 +799,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 970,
+      "ms": 702,
       "summary": "vitest 3 failed | 18 passed (21)",
       "equivalent": false,
       "spec": {
@@ -819,7 +819,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 1090,
+      "ms": 675,
       "summary": "vitest 6 failed | 15 passed (21)",
       "equivalent": false,
       "spec": {
@@ -839,7 +839,7 @@
       "site": "C1",
       "result": "red",
       "code": 1,
-      "ms": 1068,
+      "ms": 651,
       "summary": "vitest 6 failed | 15 passed (21)",
       "equivalent": false,
       "spec": {
@@ -859,7 +859,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 1138,
+      "ms": 915,
       "summary": "vitest 1 failed | 1 passed (27)",
       "equivalent": false,
       "spec": {
@@ -879,7 +879,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 914,
+      "ms": 875,
       "summary": "vitest 1 failed (27)",
       "equivalent": false,
       "spec": {
@@ -899,7 +899,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 1041,
+      "ms": 1021,
       "summary": "vitest 1 failed | 19 passed (27)",
       "equivalent": false,
       "spec": {
@@ -919,7 +919,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 2925,
+      "ms": 2915,
       "summary": "vitest 1 failed | 8 passed (27)",
       "equivalent": false,
       "spec": {
@@ -939,7 +939,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 2915,
+      "ms": 2966,
       "summary": "vitest 1 failed | 6 passed (27)",
       "equivalent": false,
       "spec": {
@@ -959,7 +959,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 916,
+      "ms": 922,
       "summary": "vitest 1 failed | 6 passed (27)",
       "equivalent": false,
       "spec": {
@@ -979,7 +979,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 2901,
+      "ms": 2923,
       "summary": "vitest 1 failed | 9 passed (27)",
       "equivalent": false,
       "spec": {
@@ -999,7 +999,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 910,
+      "ms": 878,
       "summary": "vitest 1 failed | 7 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1019,7 +1019,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 1025,
+      "ms": 1029,
       "summary": "vitest 1 failed | 19 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1039,7 +1039,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 914,
+      "ms": 927,
       "summary": "vitest 1 failed | 9 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1059,7 +1059,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 2906,
+      "ms": 2860,
       "summary": "vitest 1 failed | 6 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1079,7 +1079,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 2818,
+      "ms": 2886,
       "summary": "vitest 1 failed (27)",
       "equivalent": false,
       "spec": {
@@ -1099,7 +1099,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 1101,
+      "ms": 1120,
       "summary": "vitest 1 failed | 26 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1119,7 +1119,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 2879,
+      "ms": 2878,
       "summary": "vitest 1 failed | 4 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1139,7 +1139,7 @@
       "site": "C2",
       "result": "green",
       "code": 0,
-      "ms": 1076,
+      "ms": 1080,
       "summary": "vitest 27 passed (27)",
       "equivalent": true,
       "spec": {
@@ -1159,7 +1159,7 @@
       "site": "C2",
       "result": "green",
       "code": 0,
-      "ms": 1067,
+      "ms": 1091,
       "summary": "vitest 27 passed (27)",
       "equivalent": true,
       "spec": {
@@ -1179,7 +1179,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 3092,
+      "ms": 3066,
       "summary": "vitest 1 failed | 24 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1199,7 +1199,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 3091,
+      "ms": 3087,
       "summary": "vitest 1 failed | 23 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1219,7 +1219,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 3003,
+      "ms": 3055,
       "summary": "vitest 1 failed | 21 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1239,7 +1239,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 2953,
+      "ms": 2957,
       "summary": "vitest 1 failed | 10 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1259,7 +1259,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 2936,
+      "ms": 2940,
       "summary": "vitest 1 failed | 10 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1279,7 +1279,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 3043,
+      "ms": 3071,
       "summary": "vitest 1 failed | 22 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1299,7 +1299,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 3021,
+      "ms": 3068,
       "summary": "vitest 1 failed | 22 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1319,7 +1319,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 3030,
+      "ms": 3065,
       "summary": "vitest 1 failed | 21 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1339,7 +1339,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 975,
+      "ms": 1018,
       "summary": "vitest 1 failed | 16 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1359,7 +1359,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 1109,
+      "ms": 1128,
       "summary": "vitest 1 failed | 17 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1379,7 +1379,7 @@
       "site": "C2",
       "result": "green",
       "code": 0,
-      "ms": 1087,
+      "ms": 1121,
       "summary": "vitest 27 passed (27)",
       "equivalent": true,
       "spec": {
@@ -1399,7 +1399,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 996,
+      "ms": 1004,
       "summary": "vitest 1 failed | 16 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1419,7 +1419,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 973,
+      "ms": 1051,
       "summary": "vitest 1 failed | 16 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1439,7 +1439,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 939,
+      "ms": 1061,
       "summary": "vitest 1 failed | 11 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1459,7 +1459,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 3076,
+      "ms": 3135,
       "summary": "vitest 1 failed | 25 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1479,7 +1479,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 915,
+      "ms": 941,
       "summary": "vitest 1 failed | 11 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1499,7 +1499,7 @@
       "site": "C2",
       "result": "green",
       "code": 0,
-      "ms": 1086,
+      "ms": 1128,
       "summary": "vitest 27 passed (27)",
       "equivalent": true,
       "spec": {
@@ -1519,7 +1519,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 993,
+      "ms": 1037,
       "summary": "vitest 1 failed | 16 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1539,7 +1539,7 @@
       "site": "C2",
       "result": "red",
       "code": 1,
-      "ms": 2986,
+      "ms": 3071,
       "summary": "vitest 1 failed | 18 passed (27)",
       "equivalent": false,
       "spec": {
@@ -1559,7 +1559,7 @@
       "site": "C3",
       "result": "red",
       "code": 1,
-      "ms": 930,
+      "ms": 948,
       "summary": "vitest 1 failed | 1 passed (4)",
       "equivalent": false,
       "spec": {
@@ -1579,7 +1579,7 @@
       "site": "C3",
       "result": "red",
       "code": 1,
-      "ms": 939,
+      "ms": 972,
       "summary": "vitest 1 failed (4)",
       "equivalent": false,
       "spec": {
@@ -1599,7 +1599,7 @@
       "site": "C3",
       "result": "red",
       "code": 1,
-      "ms": 932,
+      "ms": 950,
       "summary": "vitest 1 failed | 3 passed (4)",
       "equivalent": false,
       "spec": {
@@ -1619,7 +1619,7 @@
       "site": "C3",
       "result": "red",
       "code": 1,
-      "ms": 941,
+      "ms": 990,
       "summary": "vitest 1 failed | 1 passed (4)",
       "equivalent": false,
       "spec": {
@@ -1639,7 +1639,7 @@
       "site": "C3",
       "result": "red",
       "code": 1,
-      "ms": 986,
+      "ms": 982,
       "summary": "vitest 1 failed | 2 passed (4)",
       "equivalent": false,
       "spec": {
@@ -1659,7 +1659,7 @@
       "site": "C3",
       "result": "red",
       "code": 1,
-      "ms": 910,
+      "ms": 988,
       "summary": "vitest 1 failed (4)",
       "equivalent": false,
       "spec": {
@@ -1679,7 +1679,7 @@
       "site": "C3",
       "result": "red",
       "code": 1,
-      "ms": 913,
+      "ms": 956,
       "summary": "vitest 1 failed (4)",
       "equivalent": false,
       "spec": {
@@ -1699,7 +1699,7 @@
       "site": "C3",
       "result": "red",
       "code": 1,
-      "ms": 934,
+      "ms": 1027,
       "summary": "vitest 1 failed (4)",
       "equivalent": false,
       "spec": {
@@ -1719,7 +1719,7 @@
       "site": "C3",
       "result": "red",
       "code": 1,
-      "ms": 914,
+      "ms": 934,
       "summary": "vitest 1 failed (4)",
       "equivalent": false,
       "spec": {
@@ -1739,7 +1739,7 @@
       "site": "C3",
       "result": "red",
       "code": 1,
-      "ms": 940,
+      "ms": 952,
       "summary": "vitest 1 failed (4)",
       "equivalent": false,
       "spec": {
@@ -1759,7 +1759,7 @@
       "site": "C3",
       "result": "red",
       "code": 1,
-      "ms": 896,
+      "ms": 1002,
       "summary": "vitest 1 failed (4)",
       "equivalent": false,
       "spec": {
@@ -1779,7 +1779,7 @@
       "site": "C3",
       "result": "red",
       "code": 1,
-      "ms": 949,
+      "ms": 995,
       "summary": "vitest 1 failed (4)",
       "equivalent": false,
       "spec": {
@@ -1799,7 +1799,7 @@
       "site": "C4",
       "result": "red",
       "code": 1,
-      "ms": 628,
+      "ms": 642,
       "summary": "vitest 1 failed | 4 passed (5)",
       "equivalent": false,
       "spec": {
@@ -1819,7 +1819,7 @@
       "site": "C4",
       "result": "red",
       "code": 1,
-      "ms": 673,
+      "ms": 659,
       "summary": "vitest 1 failed | 4 passed (5)",
       "equivalent": false,
       "spec": {
@@ -1839,7 +1839,7 @@
       "site": "C4",
       "result": "red",
       "code": 1,
-      "ms": 663,
+      "ms": 627,
       "summary": "vitest 1 failed | 4 passed (5)",
       "equivalent": false,
       "spec": {
@@ -1859,7 +1859,7 @@
       "site": "C4",
       "result": "red",
       "code": 1,
-      "ms": 636,
+      "ms": 627,
       "summary": "vitest 1 failed | 4 passed (5)",
       "equivalent": false,
       "spec": {
@@ -1879,7 +1879,7 @@
       "site": "C4",
       "result": "red",
       "code": 1,
-      "ms": 649,
+      "ms": 669,
       "summary": "vitest 1 failed | 4 passed (5)",
       "equivalent": false,
       "spec": {
@@ -1899,7 +1899,7 @@
       "site": "C4",
       "result": "red",
       "code": 1,
-      "ms": 648,
+      "ms": 676,
       "summary": "vitest 1 failed | 4 passed (5)",
       "equivalent": false,
       "spec": {
@@ -1919,7 +1919,7 @@
       "site": "C4",
       "result": "red",
       "code": 1,
-      "ms": 647,
+      "ms": 678,
       "summary": "vitest 1 failed | 4 passed (5)",
       "equivalent": false,
       "spec": {
@@ -1939,7 +1939,7 @@
       "site": "C4",
       "result": "red",
       "code": 1,
-      "ms": 623,
+      "ms": 651,
       "summary": "vitest 1 failed | 4 passed (5)",
       "equivalent": false,
       "spec": {
@@ -1959,7 +1959,7 @@
       "site": "C4",
       "result": "red",
       "code": 1,
-      "ms": 627,
+      "ms": 674,
       "summary": "vitest 1 failed | 4 passed (5)",
       "equivalent": false,
       "spec": {
