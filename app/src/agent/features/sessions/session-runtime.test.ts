@@ -6,6 +6,8 @@ import type { TurnContinuation, TurnRequest } from '../../adapters/common/turn'
 import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
 import type { GovernedLiveTurn, RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import type { AbortCause } from '../../contracts/session-state'
+import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
+import type { AcpClientPort } from '../../adapters/common/acp-port'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { getLogger } from '../../../node/infra/log/registry'
 import { decideRespawn } from './respawn-policy'
@@ -72,11 +74,14 @@ async function* dyingBatches(): AsyncGenerator<ProviderMessageBatch> {
   throw new Error('하네스가 죽었다')
 }
 
-function adapter(turn: LiveTurn): RuntimeSessionAdapter {
+function adapter(turn: LiveTurn, ch?: { bind(req: TurnRequest): void }): RuntimeSessionAdapter {
   return {
     id: 'claude',
     complete: async () => '',
-    sendMessage: () => turn,
+    sendMessage: (req) => {
+      ch?.bind(req)
+      return turn
+    },
     classifyError: (err) => makeClassifiedError('stream_error', String(err), { retryable: true })
   }
 }
@@ -172,16 +177,30 @@ describe('SessionRuntime close 정책(0054 → 0067)', () => {
 
 // 0067 장수명 채널 — pushTurn 지원 어댑터(claude)의 프레임 demux. 채널을 외부에서 구동할 수
 // 있는 fake live 로 spawn 1회·프레임 절단·interrupt 취소·unframed 버퍼를 본다.
+// 흉내 채널의 포트 상태(0350) — 어댑터처럼 배치를 내기 전에 상태를 채널의 client 로 보낸다.
+type Signal = 'idle' | 'running' | 'requires_action'
+const stateUpdate = (state: Signal): AcpUpdateSessionNotification => ({
+  sessionId: 's1',
+  update:
+    state === 'idle'
+      ? { sessionUpdate: 'state_update', state: 'idle' }
+      : state === 'running'
+        ? { sessionUpdate: 'state_update', state: 'running' }
+        : { sessionUpdate: 'state_update', state: 'requires_action' }
+})
+
 function channelLive(): {
   liveTurn: LiveTurn
-  emit: (ev: NormalizedEvent) => void
-  emitBatch: (events: NormalizedEvent[]) => void
+  bind: (req: TurnRequest) => void
+  emit: (ev: NormalizedEvent, states?: Signal[]) => void
+  emitBatch: (events: NormalizedEvent[], states?: Signal[]) => void
   emitProvider: (events: (BackgroundEvent | ProviderMessageEvent)[]) => void
   close: ReturnType<typeof vi.fn>
   pushed: TurnContinuation[]
   interrupted: ReturnType<typeof vi.fn>
 } {
-  const queue: ProviderMessageBatch[] = []
+  const queue: { batch: ProviderMessageBatch; states: Signal[] }[] = []
+  let acp: AcpClientPort | undefined
   let nextSequence = 0
   let wake: (() => void) | null = null
   let closed = false
@@ -195,7 +214,11 @@ function channelLive(): {
   const liveTurn: LiveTurn = {
     eventBatches: (async function* () {
       while (true) {
-        while (queue.length > 0) yield queue.shift()!
+        while (queue.length > 0) {
+          const item = queue.shift()!
+          for (const state of item.states) acp?.update(stateUpdate(state))
+          yield item.batch
+        }
         if (closed) return
         await new Promise<void>((resolve) => {
           if (closed || queue.length > 0) resolve()
@@ -225,18 +248,21 @@ function channelLive(): {
   }
   return {
     liveTurn,
-    emit: (ev) => {
-      queue.push({ sequence: nextSequence++, events: [ev] })
+    bind: (req) => {
+      acp = req.acpClient
+    },
+    emit: (ev, states = []) => {
+      queue.push({ batch: { sequence: nextSequence++, events: [ev] }, states })
       wake?.()
       wake = null
     },
-    emitBatch: (events) => {
-      queue.push({ sequence: nextSequence++, events })
+    emitBatch: (events, states = []) => {
+      queue.push({ batch: { sequence: nextSequence++, events }, states })
       wake?.()
       wake = null
     },
     emitProvider: (providerEvents) => {
-      queue.push({ sequence: nextSequence++, events: [], providerEvents })
+      queue.push({ batch: { sequence: nextSequence++, events: [], providerEvents }, states: [] })
       wake?.()
       wake = null
     },
@@ -290,18 +316,19 @@ describe('0250 UT-02 — 응답 진행 여부', () => {
     ]
   ])('listen 프레임 + %s의 응답 진행 여부를 판정한다', async (_label, events, responding) => {
     const ch = channelLive()
-    const runtime = new SessionRuntime(adapter(ch.liveTurn))
+    const runtime = new SessionRuntime(adapter(ch.liveTurn, ch))
     const initial = collect(runtime.send(req()))
     ch.emit({ type: 'telemetry', sessionId: 's1' })
     await initial
     const reception = collect(runtime.listen(req()))
     await tick()
     if (events.length > 0) {
-      ch.emitBatch(events)
+      // 자동 응답이 시작하면 하네스가 running 을 알린다. 백그라운드 스코프는 foreground 가 아니다.
+      ch.emitBatch(events, responding ? ['running'] : [])
       await tick()
     }
     expect(runtime.responding).toBe(responding)
-    ch.emit({ type: 'telemetry', sessionId: 's1' })
+    ch.emit({ type: 'telemetry', sessionId: 's1' }, ['idle'])
     await reception
     expect(runtime.responding).toBe(false)
     runtime.close()
@@ -1482,14 +1509,14 @@ describe('SessionRuntime channelBusy + 밸브 유예(0143)', () => {
 
   it('비-terminal 최상위 이벤트에 busy, terminal 에 유휴로 굴린다', async () => {
     const ch = channelLive()
-    const runtime = new SessionRuntime(adapter(ch.liveTurn))
+    const runtime = new SessionRuntime(adapter(ch.liveTurn, ch))
     const f1 = collect(runtime.send(req()))
     await tick()
-    expect(runtime.channelBusy).toBe(false) // 아직 이벤트 없음
-    ch.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'x' } })
+    expect(runtime.channelBusy).toBe(false) // 아직 상태 신호 없음
+    ch.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'x' } }, ['running'])
     await tick()
     expect(runtime.channelBusy).toBe(true)
-    ch.emit({ type: 'telemetry', sessionId: 's1' })
+    ch.emit({ type: 'telemetry', sessionId: 's1' }, ['idle'])
     await f1
     expect(runtime.channelBusy).toBe(false)
   })
@@ -1523,7 +1550,7 @@ describe('SessionRuntime channelBusy + 밸브 유예(0143)', () => {
 
   it('mid auto-turn 밸브는 no-op — auto-turn terminal 이 listen 프레임을 자연 마감(무손실)', async () => {
     const ch = channelLive()
-    const runtime = new SessionRuntime(adapter(ch.liveTurn))
+    const runtime = new SessionRuntime(adapter(ch.liveTurn, ch))
     const f1 = collect(runtime.send(req()))
     ch.emit({ type: 'telemetry', sessionId: 's1' })
     await f1
@@ -1531,13 +1558,13 @@ describe('SessionRuntime channelBusy + 밸브 유예(0143)', () => {
     const fl = collect(runtime.listen(listenReq()))
     await tick()
     // CLI 자동(알림) 턴 진행 중 — 최상위 스트림 이벤트가 흐른다.
-    ch.emit({ type: 'message.delta', sessionId: 's1', delta: { text: '알림 턴' } })
+    ch.emit({ type: 'message.delta', sessionId: 's1', delta: { text: '알림 턴' } }, ['running'])
     await tick()
     expect(runtime.channelBusy).toBe(true)
     // steer 예약(held) 릴리즈 밸브 발화 — busy 라 no-op 이어야 한다.
     runtime.endListenFrame()
     ch.emit({ type: 'message.completed', sessionId: 's1', message: { text: '알림 턴' } })
-    ch.emit({ type: 'telemetry', sessionId: 's1' })
+    ch.emit({ type: 'telemetry', sessionId: 's1' }, ['idle'])
     // auto-turn 의 전체 이벤트(terminal 포함)가 listen 프레임에 귀속된다 — steer 프레임 오귀속 없음.
     const events = await fl
     expect(events.map((e) => e.type)).toEqual(['message.delta', 'message.completed', 'telemetry'])
@@ -1573,10 +1600,10 @@ describe('SessionRuntime channelBusy + 밸브 유예(0143)', () => {
 
   it('teardownChannel/채널 사망은 busy 를 해제한다', async () => {
     const ch = channelLive()
-    const runtime = new SessionRuntime(adapter(ch.liveTurn))
+    const runtime = new SessionRuntime(adapter(ch.liveTurn, ch))
     const f1 = collect(runtime.send(req()))
     await tick()
-    ch.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'x' } })
+    ch.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'x' } }, ['running'])
     await tick()
     expect(runtime.channelBusy).toBe(true)
     runtime.teardownChannel()

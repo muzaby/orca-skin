@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
+import type { AcpClientPort } from '../../adapters/common/acp-port'
 import type { ClientRef } from '../../../node/contracts/client'
 import { CHANNELS, type ChatActivitySnapshot, type NormalizedEvent } from '../../../shared/ipc'
 import { sessionLeaseKey } from '../../shared/lease-key'
@@ -68,9 +70,23 @@ const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0
 const schedules = [{ id: 'cron1', schedule: '*/5 * * * *', recurring: true, prompt: 'check' }]
 
 // 실제 runtime/coordinator/lease를 잇는다. SDK 스트림과 디스크 영속만 메모리 경계로 대체한다.
+
+// 흉내 채널의 포트 상태(0350) — 배치 전에 상태를 채널의 client 로 보낸다(어댑터처럼).
+type Signal = 'idle' | 'running' | 'requires_action'
+const stateUpdate = (state: Signal): AcpUpdateSessionNotification => ({
+  sessionId: 's1',
+  update:
+    state === 'idle'
+      ? { sessionUpdate: 'state_update', state: 'idle' }
+      : state === 'running'
+        ? { sessionUpdate: 'state_update', state: 'running' }
+        : { sessionUpdate: 'state_update', state: 'requires_action' }
+})
+
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function fixture(options: { activeChain?: boolean } = {}) {
-  const queue: ProviderMessageBatch[] = []
+  const queue: { batch: ProviderMessageBatch; states: Signal[] }[] = []
+  let acp: AcpClientPort | undefined
   let wake: (() => void) | undefined
   let closed = false
   let sequence = 0
@@ -79,7 +95,11 @@ function fixture(options: { activeChain?: boolean } = {}) {
   const live: LiveTurn = {
     eventBatches: (async function* () {
       while (!closed) {
-        while (queue.length) yield queue.shift()!
+        while (queue.length) {
+          const item = queue.shift()!
+          for (const state of item.states) acp?.update(stateUpdate(state))
+          yield item.batch
+        }
         if (!closed)
           await new Promise<void>((resolve) => {
             wake = resolve
@@ -101,7 +121,10 @@ function fixture(options: { activeChain?: boolean } = {}) {
     stopTask: async () => {},
     backgroundTask: async () => false
   }
-  const sendMessage = vi.fn(() => live)
+  const sendMessage = vi.fn((req: { acpClient?: AcpClientPort }) => {
+    acp = req.acpClient
+    return live
+  })
   const runtime = new SessionRuntime({
     id: 'claude',
     sendMessage,
@@ -273,7 +296,12 @@ function fixture(options: { activeChain?: boolean } = {}) {
       beforePrepare = callback
     },
     emit: (...batch: NormalizedEvent[]) => {
-      queue.push({ sequence: sequence++, events: batch })
+      queue.push({ batch: { sequence: sequence++, events: batch }, states: [] })
+      wake?.()
+    },
+    /** 상태 신호를 배치 앞에 실어 보낸다 — 하네스가 배치를 내기 전에 running·idle 을 알린다. */
+    emitWith: (states: Signal[], ...batch: NormalizedEvent[]) => {
+      queue.push({ batch: { sequence: sequence++, events: batch }, states })
       wake?.()
     },
     stop: () => invokeChannel(CHANNELS.chatCancel, { sessionId: 's1' }, owner),
@@ -421,7 +449,11 @@ describe('0250 queued input and send now through real runtime and handlers', () 
             await tick()
             expect(f.runtime.responding).toBe(false)
           }
-          f.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'working' } })
+          f.emitWith(['running'], {
+            type: 'message.delta',
+            sessionId: 's1',
+            delta: { text: 'working' }
+          })
           await tick()
           expect(f.runtime.responding).toBe(true)
           f.queueHeld('continue', 'held1')
@@ -433,7 +465,7 @@ describe('0250 queued input and send now through real runtime and handlers', () 
             vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'turn.aborted')
           ).toHaveLength(1)
           expect(f.lease.controller.signal.aborted).toBe(false)
-          f.emit({ type: 'telemetry', sessionId: 's1' })
+          f.emitWith(['idle'], { type: 'telemetry', sessionId: 's1' })
           await tick()
           expect(f.backgroundTasks.hasPending('s1')).toBe(true)
           expect(f.pushed).toEqual(action === 'send-now' ? ['continue'] : [])
@@ -754,7 +786,7 @@ describe('scheduled reception after Stop', () => {
       })
       await tick()
       expect(f.activity.current('s1').transport).toBe('ready')
-      f.emit({
+      f.emitWith(['running'], {
         type: 'input.received',
         sessionId: 's1',
         text: 'scheduled check',
@@ -767,7 +799,8 @@ describe('scheduled reception after Stop', () => {
         transport: 'listening',
         foreground: 'streaming'
       })
-      f.emit(
+      f.emitWith(
+        ['idle'],
         { type: 'message.completed', sessionId: 's1', message: { text: 'done' } },
         { type: 'telemetry', sessionId: 's1' }
       )
@@ -799,7 +832,11 @@ describe('scheduled reception after Stop', () => {
         await tick()
         expect(f.activity.current('s1').transport).toBe('ready')
         if (autoStarted) {
-          f.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'automatic answer' } })
+          f.emitWith(['running'], {
+            type: 'message.delta',
+            sessionId: 's1',
+            delta: { text: 'automatic answer' }
+          })
           await tick()
         }
         f.pendingMessages.enqueue('s1', { text: 'resume now' }, Date.now(), 'resume1')
@@ -808,7 +845,7 @@ describe('scheduled reception after Stop', () => {
         if (autoStarted) {
           expect(f.pushed).toEqual([])
           expect(f.activity.current('s1').transport).toBe('listening')
-          f.emit({ type: 'telemetry', sessionId: 's1' })
+          f.emitWith(['idle'], { type: 'telemetry', sessionId: 's1' })
           await tick()
         }
         expect(f.pushed).toEqual(['resume now'])

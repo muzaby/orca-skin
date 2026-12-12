@@ -18,7 +18,9 @@ const harness = vi.hoisted(() => ({
   }>,
   errors: [] as unknown[],
   steps: [] as Array<'listen' | 'flush' | 'break'>,
-  coordinatorRuns: 0
+  coordinatorRuns: 0,
+  // 실행 뒤 훅 — 적체는 턴이 도는 동안 쌓인다(0350 D-010: 실행 전 적체는 첫 입력을 보류시킨다).
+  afterRun: undefined as (() => void) | undefined
 }))
 const tempPath = vi.hoisted(() => ({ prepare: vi.fn(async () => '/tmp/orcinus-orca') }))
 const workProfilePluginPath = resolve('resources/claude-plugins/work-profile')
@@ -58,6 +60,7 @@ vi.mock('../features/chat/turn-coordinator', () => ({
     ): Promise<void> {
       harness.requests.push({ request, kind: options?.kind })
       harness.coordinatorRuns += 1
+      harness.afterRun?.()
       if (!turn.dbSessionId) turn.dbSessionId = 'session-1'
     }
   }
@@ -118,6 +121,7 @@ function installHarness(options: {
   harness.errors.length = 0
   harness.steps = [...options.steps]
   harness.coordinatorRuns = 0
+  harness.afterRun = undefined
   tempPath.prepare.mockClear()
 
   const selected = { alias: 'high', model: options.selectedModel, isDefault: false }
@@ -400,7 +404,9 @@ describe('registerChatHandlers runtime-tool continuation wiring (0158)', () => {
       selectedModel: 'opus',
       steps: ['listen', 'break']
     })
-    runtime.hasUnframedBacklog = true
+    harness.afterRun = () => {
+      runtime.hasUnframedBacklog = true
+    }
 
     await send()
 

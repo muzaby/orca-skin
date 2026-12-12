@@ -861,19 +861,19 @@ index bb309a130..d027817e2 100644
 
 > **[구현자 기입]** 이하는 구현 턴에서 채운다. 절차 정본은 [`handoff-impl/SKILL.md`](../../../.agents/skills/handoff-impl/SKILL.md).
 
-## [구현자 기입] 구현 보고 (rN)
+## [구현자 기입] 구현 보고 (r1)
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | |
-| 게이트 결과 | |
-| 설계 대비 차이 | |
-| Product/UX 파생 검토 | |
-| 발견 | |
+| 구현 보고 | PASS 게이트로 닫았다 — 목록 A~D 를 그대로 적용했다. 신규 `features/sessions/acp-session-state.ts`(A) · `acp-session-state.test.ts`(UT-01 표 U1 8칸) · `decisions/018-acp-session-processor.md`. 수정 `session-runtime.ts`(B) · `features/chat/post-turn.ts` · `app/chat-turn/post-turn.ts`(C, UT-02 표 U2 4칸) · `ui-thread-rules.mjs` · `docs/INDEX.md` · `decisions/README.md` · `arch/backend/provider-runtime.md`(D). 보호 시험 4개는 `cmp` 로 설계 원본과 바이트 일치를 확인했다. |
+| 게이트 결과 | [r1.md](evidence/gate/r1.md) — PASS · 62 s / 600 s · pair 8/8 · 변이 38 — red 38 · green 0 · SKIP 0. |
+| 설계 대비 차이 | (1) 표 R `chat-turn.runtime-tools` 행은 "같다"였으나, 적체가 실행 전에 있으면 첫 입력이 보류되어 첫 요청이 사라진다(D-010). 적체를 초기 실행 뒤에 세우도록 `afterRun` 훅을 더했고 단언은 그대로다. (2) 흉내 채널은 상태 신호를 배치와 함께 큐에 실어 배치 전에 보낸다. 축별 실패 모드: 만료 — `retireChannel` 의 `reset()` 뒤 늦은 갱신은 그림자로만 간다(AC7) · 공유 — 추적기는 런타임당 하나이고 비우는 곳은 채널 내림뿐(AC7) · 재진입 — `startPump` 가 `routedSegments` 를 다시 맞춘다(AC5) · 다른 무효화 — 해당 없음(무효화 경로는 채널 내림 하나). |
+| Product/UX 파생 검토 | 새 사용자 대면 문자열은 없다 — 대기 버블은 기존 표시를 쓴다. 보류 실패 경로는 기존 rollback → `message.submitted` false 경로다(상태표 행 1 · AC1). 늦은 응답이 화면을 되돌리지 않는다(AC5·AC7). |
+| 발견 | 선조치: 표 R `runtime-tools` 행 정정(위 설계 대비 차이 1). 범위 밖 기록: `npm run lint --fix` 가 무관한 파일 42개를 바꿨다 — 되돌렸고 구현 커밋에 섞지 않았다. 기록: `eslint-disable-next-line` 은 바로 아래 선언에만 붙는다 — 헬퍼를 사이에 넣으면 조용히 떨어져 lint error 가 난다(고쳤다). |
 
-- 테스트 파일 규칙:
-- CI:
-- 대상 커밋: `(rN 구현 — 좌표는 INDEX)`
+- 테스트 파일 규칙: 신규 `acp-session-state.test.ts` 는 실 git·자식 프로세스·시간 상한이 없다(`check-test-budgets` 통과). 수정 시험은 흉내 채널만 바꿨다 — `session-runtime.test.ts` · `post-turn.schedules.test.ts` · `chat-turn.runtime-tools.test.ts` · `features/chat/post-turn.test.ts`. 보호 시험 4개는 손대지 않았다.
+- CI: 로컬 대응 `check-migrations-appendonly` · `check-doc-inventory --check` · `check-product-naming` · `check-test-budgets` · `check-ui-thread` · `check-compositor-rules` 전부 exit 0. `npm run typecheck` 3설정 exit 0. 전체 vitest(better-sqlite3 를 Node ABI 로 재빌드한 뒤) 1317파일 중 1311 통과 · 1 실패 — `claude-input.cli.integration` 8건, stderr `--dangerously-skip-permissions cannot be used with root/sudo` 로 환경(root) 기인. DB 로드 스위트는 전부 통과했다.
+- 대상 커밋: `(r1 구현 — 좌표는 INDEX)`
 
 ---
 

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { abortResumePolicy, decidePostTurnStep, postTurnHoldsSession } from './post-turn'
+import {
+  abortResumePolicy,
+  decidePostTurnStep,
+  holdsInitialInput,
+  postTurnHoldsSession
+} from './post-turn'
 
 describe('0250 abortResumePolicy', () => {
   it('일반 중단은 재개하지 않는다', () => {
@@ -125,5 +130,33 @@ describe('postTurnHoldsSession (0153)', () => {
     ]) {
       expect(postTurnHoldsSession(decidePostTurnStep(state))).toBe(true)
     }
+  })
+})
+
+// 0350 UT-02 · MD-02 — 첫 입력 보류 판정(표 U2, 구현자 작성). 칸 번호는 plan §10 표 U2 와 같다.
+describe('0350 UT-02 holdsInitialInput', () => {
+  it.each([
+    [
+      '칸 1 — 채널이 없으면 보류하지 않는다',
+      { channelAlive: false, channelBusy: true, hasBacklog: true },
+      false
+    ],
+    [
+      '칸 2 — 응답 중이면 보류한다',
+      { channelAlive: true, channelBusy: true, hasBacklog: false },
+      true
+    ],
+    [
+      '칸 3 — 적체가 있으면 보류한다',
+      { channelAlive: true, channelBusy: false, hasBacklog: true },
+      true
+    ],
+    [
+      '칸 4 — 유휴이고 적체가 없으면 바로 보낸다',
+      { channelAlive: true, channelBusy: false, hasBacklog: false },
+      false
+    ]
+  ])('%s', (_label, input, held) => {
+    expect(holdsInitialInput(input)).toBe(held)
   })
 })

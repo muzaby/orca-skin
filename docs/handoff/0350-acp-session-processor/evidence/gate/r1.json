@@ -1,0 +1,931 @@
+{
+  "version": 1,
+  "handoff": "0350",
+  "label": "r1",
+  "kind": "impl",
+  "task": null,
+  "dryRun": false,
+  "head": "7337cca19509faf9cd4d8cab9f6e492f3fae99f7",
+  "dirty": true,
+  "roundBase": "70ed83586244f439a2207d140729e2f9b9b30ee1",
+  "previous": null,
+  "startedAt": "2026-12-12T05:37:57.537Z",
+  "finishedAt": "2026-12-12T05:38:59.260Z",
+  "elapsedSeconds": 62,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0350-acp-session-processor/tests/post-turn.port-hold.test.ts",
+      "target": "app/src/agent/app/chat-turn/post-turn.port-hold.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0350-acp-session-processor/tests/acp-session-processor-adr.test.ts",
+      "target": "app/scripts/policy/acp-session-processor-adr.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0350-acp-session-processor/tests/session-runtime.port-state.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.port-state.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0350-acp-session-processor/tests/session-runtime.acp-state.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-state.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-05",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/acp-session-state.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 731,
+      "summary": "vitest 8 passed (8)"
+    },
+    {
+      "id": "VP-06",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/chat/post-turn.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 711,
+      "summary": "vitest 25 passed (25)"
+    },
+    {
+      "id": "VP-04",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/session-runtime.acp-state.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 827,
+      "summary": "vitest 2 passed (2)"
+    },
+    {
+      "id": "VP-07",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/session-runtime.test.ts src/agent/features/sessions/session-runtime.acp-port.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1029,
+      "summary": "vitest 98 passed (98)"
+    },
+    {
+      "id": "VP-08",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/app/chat-turn/post-turn.schedules.test.ts src/agent/app/chat-turn/send.busy.test.ts src/agent/app/chat-turn.runtime-tools.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2551,
+      "summary": "vitest 59 passed (59)"
+    },
+    {
+      "id": "VP-03",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/session-runtime.port-state.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 905,
+      "summary": "vitest 11 passed (11)"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/app/chat-turn/post-turn.port-hold.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1204,
+      "summary": "vitest 3 passed (3)"
+    },
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/acp-session-processor-adr.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 688,
+      "summary": "vitest 3 passed (3)"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/features/sessions/acp-session-state.ts",
+      "lines": "1-44",
+      "cite": "MD-01 · D-005·ADR-018 결정 1 — 추적기는 state_update 의 상태를 따르고, idle 이 아닌 상태에서 idle 로 바뀔 때만 끝난 구간을 세며, 모든 갱신을 안쪽 client 로 넘기고 던지지 않는다. reset 은 idle 로 되돌린다",
+      "terms": 4,
+      "inRound": 4
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "130-1040",
+      "cite": "SD-01·AR-01 · D-001·D-004 — 응답 중은 포트 상태가 idle 이 아닐 때(잔여 버림 포함), 구간의 끝은 포트 idle 로 바뀐 배치(running 전 끝 이벤트는 그 자체로 끝, running 중 끝 이벤트는 끝이 아님), 적체는 구간 단위로 listen 이 가져가고, 밸브는 포트 idle·잔여 없음에서만 연다. 내려간 채널의 늦은 갱신은 상태를 바꾸지 않는다",
+      "terms": 237,
+      "inRound": 25
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/features/chat/post-turn.ts",
+      "lines": "1-70",
+      "cite": "MD-02 · D-002 — 살아 있는 채널이 응답 중이거나 적체가 있으면 새 체인의 첫 입력을 보류한다",
+      "terms": 11,
+      "inRound": 4
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/app/chat-turn/post-turn.ts",
+      "lines": "1-285",
+      "cite": "R-01 · D-002 — 보류한 첫 입력은 보내지 않고 대기로 되돌리며, 실패로 돌아온 입력으로 보지 않고, 그 구간을 들은 뒤 idle 에서 같은 채널로 보낸다",
+      "terms": 83,
+      "inRound": 3
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+      "result": "pass",
+      "ms": 934,
+      "summary": "vitest 13 passed (13)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/acp-session-state.test.ts",
+      "result": "pass",
+      "ms": 699,
+      "summary": "vitest 8 passed (8)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/chat/post-turn.test.ts",
+      "result": "pass",
+      "ms": 718,
+      "summary": "vitest 25 passed (25)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/app/chat-turn/post-turn.port-hold.test.ts",
+      "result": "pass",
+      "ms": 1276,
+      "summary": "vitest 3 passed (3)"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 878,
+      "summary": "vitest 1 failed | 2 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "old": "    return this.acpState.foreground !== 'idle' || this.draining",
+        "new": "    return this.acpState.foreground === 'running' || this.draining",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "reason": "SD-01 · 0347 D-012 — 승인 대기(requires_action)도 응답 중이다(running 하나로 좁히기)"
+      }
+    },
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 848,
+      "summary": "Duration  402ms (transform 341ms, setup 202ms, import 289ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "old": "          if (!channelSignal.aborted) this.acpState.update(notification)\n          else this.acpClient.update(notification)",
+        "new": "          if (channelSignal.aborted) this.acpState.update(notification)\n          else this.acpClient.update(notification)",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "reason": "AR-01 — 현재 채널의 갱신만 처리기 상태를 바꾸고, 내려간 채널의 갱신은 그림자로만 간다(두 길 맞바꿈)"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:35-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 690,
+      "summary": "vitest 6 failed | 2 passed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:35-if1",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 35,
+        "old": "      if (update.sessionUpdate === 'state_update') {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/acp-session-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:36-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 742,
+      "summary": "vitest 5 failed | 3 passed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:36-if1",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 36,
+        "old": "        if (update.state === 'idle' && foreground !== 'idle') endedSegments += 1",
+        "new": "        if (false) endedSegments += 1",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/acp-session-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:36-and2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 743,
+      "summary": "vitest 1 failed | 7 passed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:36-and2",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 36,
+        "old": "        if (update.state === 'idle' && foreground !== 'idle') endedSegments += 1",
+        "new": "        if (foreground !== 'idle') endedSegments += 1",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/acp-session-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:36-and3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 740,
+      "summary": "vitest 1 failed | 7 passed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:36-and3",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 36,
+        "old": "        if (update.state === 'idle' && foreground !== 'idle') endedSegments += 1",
+        "new": "        if (update.state === 'idle') endedSegments += 1",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/acp-session-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:315-or1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 837,
+      "summary": "vitest 1 failed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:315-or1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 315,
+        "old": "    return this.acpState.foreground !== 'idle' || this.draining",
+        "new": "    return this.draining",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:315-or2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 899,
+      "summary": "vitest 1 failed | 10 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:315-or2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 315,
+        "old": "    return this.acpState.foreground !== 'idle' || this.draining",
+        "new": "    return this.acpState.foreground !== 'idle'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:411-or1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 840,
+      "summary": "vitest 1 failed | 3 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:411-or1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 411,
+        "old": "      (this.frame !== null && this.frame !== this.listenFrame) ||\n      this.acpState.foreground !== 'idle'",
+        "new": "      this.acpState.foreground !== 'idle'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:412-or1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 809,
+      "summary": "vitest 1 failed | 2 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:412-or1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 412,
+        "old": "      (this.frame !== null && this.frame !== this.listenFrame) ||\n      this.acpState.foreground !== 'idle'",
+        "new": "      (this.frame !== null && this.frame !== this.listenFrame)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:411-and2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 871,
+      "summary": "vitest 1 failed | 4 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:411-and2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 411,
+        "old": "      (this.frame !== null && this.frame !== this.listenFrame) ||",
+        "new": "      (this.frame !== this.listenFrame) ||",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:411-and3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 903,
+      "summary": "vitest 1 failed | 4 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:411-and3",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 411,
+        "old": "      (this.frame !== null && this.frame !== this.listenFrame) ||",
+        "new": "      (this.frame !== null) ||",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:664-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3847,
+      "summary": "vitest 1 failed | 4 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:664-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 664,
+        "old": "        if (ended) {",
+        "new": "        if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:704-or1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3858,
+      "summary": "vitest 1 failed | 3 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:704-or1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 704,
+        "old": "    return idleTransition || (this.acpState.foreground === 'idle' && batch.events.some(isTerminal))",
+        "new": "    return (this.acpState.foreground === 'idle' && batch.events.some(isTerminal))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:704-or2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3899,
+      "summary": "vitest 1 failed | 7 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:704-or2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 704,
+        "old": "    return idleTransition || (this.acpState.foreground === 'idle' && batch.events.some(isTerminal))",
+        "new": "    return idleTransition",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:704-and3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 892,
+      "summary": "vitest 1 failed | 6 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:704-and3",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 704,
+        "old": "    return idleTransition || (this.acpState.foreground === 'idle' && batch.events.some(isTerminal))",
+        "new": "    return idleTransition || (batch.events.some(isTerminal))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:704-and4",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 890,
+      "summary": "vitest 1 failed | 7 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:704-and4",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 704,
+        "old": "    return idleTransition || (this.acpState.foreground === 'idle' && batch.events.some(isTerminal))",
+        "new": "    return idleTransition || (this.acpState.foreground === 'idle')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:711-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 845,
+      "summary": "vitest 1 failed | 2 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:711-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 711,
+        "old": "    if (batch.events.length === 0 && !ended) return",
+        "new": "    if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:711-and2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 830,
+      "summary": "vitest 1 failed | 3 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:711-and2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 711,
+        "old": "    if (batch.events.length === 0 && !ended) return",
+        "new": "    if (!ended) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:711-and3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3847,
+      "summary": "vitest 1 failed | 3 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:711-and3",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 711,
+        "old": "    if (batch.events.length === 0 && !ended) return",
+        "new": "    if (batch.events.length === 0) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:742-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 919,
+      "summary": "vitest 1 failed | 9 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:742-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 742,
+        "old": "      if (ended) {",
+        "new": "      if (false) {",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:759-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3835,
+      "summary": "vitest 1 failed | 2 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:759-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 759,
+        "old": "      if (ended) {",
+        "new": "      if (false) {",
+        "occ": 2,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:824-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 904,
+      "summary": "vitest 1 failed | 10 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:824-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 824,
+        "old": "    if (this.acpState.foreground !== 'idle' || this.draining) return",
+        "new": "    if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:824-or2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 937,
+      "summary": "vitest 1 failed | 12 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:824-or2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 824,
+        "old": "    if (this.acpState.foreground !== 'idle' || this.draining) return",
+        "new": "    if (this.draining) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:824-or3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 938,
+      "summary": "vitest 1 failed | 10 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:824-or3",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 824,
+        "old": "    if (this.acpState.foreground !== 'idle' || this.draining) return",
+        "new": "    if (this.acpState.foreground !== 'idle') return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:969-candidate1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 845,
+      "summary": "vitest 1 failed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:969-candidate1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 969,
+        "old": "      runtimeToolContext: this.runtimeToolContext ?? undefined,\n      // 현재 채널의 갱신만 처리기 상태를 바꾼다. 내려간 채널의 늦은 갱신은 그림자 기록기로만 간다.\n      acpClient: {\n        update: (notification) => {\n          if (!channelSignal.aborted) this.acpState.update(notification)\n          else this.acpClient.update(notification)\n        }\n      }",
+        "new": "      runtimeToolContext: this.runtimeToolContext ?? undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:971-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 848,
+      "summary": "vitest 1 failed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:971-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 971,
+        "old": "          if (!channelSignal.aborted) this.acpState.update(notification)",
+        "new": "          if (false) this.acpState.update(notification)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:971-if2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 845,
+      "summary": "vitest 1 failed | 1 passed | 11 skipped (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:971-if2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 971,
+        "old": "          if (!channelSignal.aborted) this.acpState.update(notification)",
+        "new": "          if (true) this.acpState.update(notification)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1013-or1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 938,
+      "summary": "vitest 1 failed | 10 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1013-or1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1013,
+        "old": "            deliveryFrame !== this.listenFrame ||\n            this.acpState.foreground !== 'idle' ||\n            this.draining",
+        "new": "            this.acpState.foreground !== 'idle' || this.draining",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1014-or1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 963,
+      "summary": "vitest 1 failed | 11 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1014-or1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1014,
+        "old": "            deliveryFrame !== this.listenFrame ||\n            this.acpState.foreground !== 'idle' ||\n            this.draining",
+        "new": "            deliveryFrame !== this.listenFrame || this.draining",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1015-or1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 994,
+      "summary": "vitest 1 failed | 10 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1015-or1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1015,
+        "old": "            deliveryFrame !== this.listenFrame ||\n            this.acpState.foreground !== 'idle' ||\n            this.draining",
+        "new": "            deliveryFrame !== this.listenFrame || this.acpState.foreground !== 'idle'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-post-turn.ts:56-and1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 749,
+      "summary": "vitest 1 failed | 24 passed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-post-turn.ts:56-and1",
+        "file": "src/agent/features/chat/post-turn.ts",
+        "line": 56,
+        "old": "  return s.channelAlive && (s.channelBusy || s.hasBacklog)",
+        "new": "  return (s.channelBusy || s.hasBacklog)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/chat/post-turn.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-post-turn.ts:56-and2",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 728,
+      "summary": "vitest 1 failed | 24 passed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-post-turn.ts:56-and2",
+        "file": "src/agent/features/chat/post-turn.ts",
+        "line": 56,
+        "old": "  return s.channelAlive && (s.channelBusy || s.hasBacklog)",
+        "new": "  return s.channelAlive",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/chat/post-turn.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-post-turn.ts:56-or3",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 742,
+      "summary": "vitest 1 failed | 24 passed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-post-turn.ts:56-or3",
+        "file": "src/agent/features/chat/post-turn.ts",
+        "line": 56,
+        "old": "  return s.channelAlive && (s.channelBusy || s.hasBacklog)",
+        "new": "  return s.channelAlive && (s.hasBacklog)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/chat/post-turn.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-post-turn.ts:56-or4",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 716,
+      "summary": "vitest 1 failed | 24 passed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-post-turn.ts:56-or4",
+        "file": "src/agent/features/chat/post-turn.ts",
+        "line": 56,
+        "old": "  return s.channelAlive && (s.channelBusy || s.hasBacklog)",
+        "new": "  return s.channelAlive && (s.channelBusy)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/chat/post-turn.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-post-turn.ts:101-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1259,
+      "summary": "vitest 1 failed | 1 passed (3)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-post-turn.ts:101-if1",
+        "file": "src/agent/app/chat-turn/post-turn.ts",
+        "line": 101,
+        "old": "      if (heldInitial) request.rollbackInitialSubmission?.()",
+        "new": "      if (false) request.rollbackInitialSubmission?.()",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/app/chat-turn/post-turn.port-hold.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-post-turn.ts:101-if2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1197,
+      "summary": "vitest 1 failed (3)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-post-turn.ts:101-if2",
+        "file": "src/agent/app/chat-turn/post-turn.ts",
+        "line": 101,
+        "old": "      if (heldInitial) request.rollbackInitialSubmission?.()",
+        "new": "      if (true) request.rollbackInitialSubmission?.()",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/app/chat-turn/post-turn.port-hold.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-post-turn.ts:133-and1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1222,
+      "summary": "vitest 1 failed | 1 passed (3)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-post-turn.ts:133-and1",
+        "file": "src/agent/app/chat-turn/post-turn.ts",
+        "line": 133,
+        "old": "        !heldInitial &&\n        !activeTurn.controller.signal.aborted &&\n        (deps.getInitialBatches?.() ?? []).some((batch) => batch.ids.some((id) => heldIds.has(id)))",
+        "new": "        !activeTurn.controller.signal.aborted && (deps.getInitialBatches?.() ?? []).some((batch) => batch.ids.some((id) => heldIds.has(id)))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/app/chat-turn/post-turn.port-hold.test.ts",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}
