@@ -10,13 +10,13 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-13 |
 | 매핑 | 재설계 시리즈 H3b·H4b — 보드 `## 새 handoff 후보` H3b·H4b 행 승격. 설계 하나([design.md](design.md)) · 구현 다섯 중 첫째(내용 갱신) |
-| 상태 | READY — V1 |
+| 상태 | READY — V1 + ΔV1(구현 r1 PLAN_GAP 3건 정정 · §19-E) |
 | 선행 | 0347 · 0348 · 0350 — 모두 verify PASS |
 | V mode | `Baseline V` — 내용 대응·확장 종류는 NEW, 처리기 상태의 세션 범위·하네스 신호 대응의 재시도 알림은 CHANGED, 수명 갱신 차례·처리기 응답 중 판단은 INHERITED(REGRESSION pair) |
 | 기준 V | `none`(0347 V1·0350 V1 의 포트·처리기 계약을 상속 — `0350:V1@60305a01d`) |
-| 이번 V revision | `V1` |
-| 유효 V | `V1` |
-| gate | `gate.json` · 보호 시험 `tests/` 5파일 · 시간 예산 600초 — 이 PC 시제품 실측 306초(§19) |
+| 이번 V revision | `ΔV1` — 확장 타입 위치(D-015) · AT-01 도구(D-016) · OpenCode 배선 IT 와 M7 oracle(D-017) · 목록 B 제목 차례(D-018) |
+| 유효 V | `V1 + ΔV1` |
+| gate | `gate.json` · 보호 시험 `tests/` 6파일(ΔV1 +1) · 시간 예산 600초 — 이 PC 시제품 실측 306초(§19) · 구현 r1 226초(Linux, `evidence/gate/r1.md`) |
 
 # Part I — Product & UX Contract
 
@@ -53,11 +53,15 @@
 | D-012 | 결정 근거는 새 ADR-019. 현재 상태 문서는 `docs/arch/backend/provider-runtime.md`(에이전트 포트 절)·ADR 목록·docs 라우팅. 새 정책·실제 CLI 시험은 `ALLOWED.n`(`policy`·`e2e`)에 등록한다 | ADR 은 고쳐 쓰지 않는다 · 규칙 (n) — 0347 D-014 와 같다 | 설계 | ACTIVE | — |
 | D-013 | 핵심 자리의 생존 변이 `TM-acp-session-state.ts:47-if1` 은 동치로 등록한다 | 그 조건은 `update.sessionId` 의 타입 좁히기다 — 지우면 typecheck 가 깨지고 실행 결과는 같다(0347 D-021 원칙) | 시제품 probe | ACTIVE | — |
 | D-014 | 이 handoff 밖: 설정 옵션 · 사용자 응답 요청 · 포트 prompt 제출과 삽입 확정 · 백그라운드 목록과 터미널 · 수동 압축 요약의 `compaction_update.summary` · id 의 영속 | design §1·§9 — 각 handoff 와 H5 | 설계 | ACTIVE | — |
+| D-015 | 확장 종류 타입·이름·판별(목록 A)은 `app/src/agent/adapters/common/acp-extensions.ts` 에 둔다(목록 A·§9·§11 의 `shared/acp/extensions.ts` 를 대신한다). 보호 시험은 확장 알림 타입을 포트(`AcpClientPort['extension']`)에서 얻어 모듈 위치에 기대지 않는다. 창·데이터 호스트가 확장 값을 쓰게 되면(H5) 그 handoff 가 `shared` 로 옮긴다 | 실행 주체 배치 규칙 (m): 한 주체(`agent`)만 닿는 파일은 `src/shared/` 에 둘 수 없다 — r1 `check-ui-thread` 실패(PLAN_GAP 1) | ΔV1 · 구현 r1 PLAN_GAP | ACTIVE | — |
+| D-016 | AT-01 첫 장면의 도구는 작업 폴더에 둔 파일을 읽는 `Read`(kind read)다 | Linux 번들 CLI(0.3.337/2.1.337)는 `Glob`·`Grep` 을 도구 목록에서 뺀다 — 호출하면 `No such tool available`, 결과가 failed 라 AT-01 이 깨지고 M6 이 돌지 않았다(PLAN_GAP 2, 구현자 실측). `Read` 는 두 OS 도구 목록에 다 있다 | ΔV1 · 구현 r1 PLAN_GAP | ACTIVE | — |
+| D-017 | OpenCode 채널 배선은 CLI 없이 흉내 연결로 도는 보호 IT-02 가 판정한다(AR-02 · VP-09). M7 의 oracle 은 IT-02 다. 실제 CLI AT-02 는 CLI 가 없으면 건너뛰는 AT 로 남는다(0348 과 같다) | 건너뛴 시험은 통과로 끝나 M7 이 CLI 없는 환경에서 살아남았다(PLAN_GAP 3) | ΔV1 · 구현 r1 PLAN_GAP | ACTIVE | — |
+| D-018 | 하위 세션 제목의 차례는 작업 설명 → 도구 입력 description → subagentType 이다(D-005 · 표 C1 그대로). 목록 B 의 `child(event.toolUseId, event.description ?? event.subagentType)` 는 이 차례를 어긴다 — 구현 r1 의 `child(toolRunId, title?, fallback?)`(`0f1515859`)를 정본으로 받는다 | 구현자 보고(설계 대비 차이) — 규칙 칸이 정본이고 목록이 틀렸다 | ΔV1 · 구현 r1 보고 | ACTIVE | — |
 
 ### 갱신 메모
 
-- 새 결정: D-001~D-014(첫 판).
-- **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-002·D-005 ↔ AC2·AC5 · D-003 ↔ AC1·AC5 · D-004 ↔ AC1·AC4·AC5 · D-006 ↔ AC5 · D-007 ↔ AC6 · D-008 ↔ AC3 · D-010 ↔ AC8 · D-012 ↔ AC7 · D-014 ↔ §6.
+- 새 결정: D-001~D-014(첫 판). ΔV1: D-015~D-018(구현 r1 PLAN_GAP 3건과 목록 B 정정). 바뀐 결정 없음 — D-006 의 확장 종류·`extension` 메서드는 그대로이고 위치만 D-015 다.
+- **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-002·D-005 ↔ AC2·AC5 · D-003 ↔ AC1·AC5 · D-004 ↔ AC1·AC4·AC5 · D-006 ↔ AC5 · D-007 ↔ AC6 · D-008 ↔ AC3 · D-010 ↔ AC8 · D-012 ↔ AC7 · D-014 ↔ §6. ΔV1: D-015 ↔ AC7(ADR 이 새 경로) · D-016 ↔ AC1 · D-017 ↔ AC10 · D-018 ↔ 표 C1.
 
 ## 4. 요구 비판적 검토
 
@@ -113,6 +117,7 @@
 | R-01 | AT-01 / AC3 | Given 첫 요청 529 When 한 턴 Then `notice`(warning · `재시도 1/…`)가 첫 조각보다 먼저, 상태 갱신은 둘 | 같음 | `ClaudeAcpSignals.map → claudeRetryNotice` |
 | R-01 | AT-02 / AC4 | Given 실제 OpenCode CLI · 가짜 끝점(본문 + glob → 본문) When 한 턴 Then 모든 갱신이 채널 세션 것 · 마지막 idle(end_turn) · 완성 메시지 둘과 같은 id 조각 · `user_message` 가 첫 조각 앞 · 도구 갱신이 한 id 로 시작(name Glob · kind search · `_meta` providerTool glob) → completed, 둘째 메시지 앞 | `tests/opencode-acp-content.cli.integration.test.ts` → `app/scripts/e2e/opencode-acp-content.cli.integration.test.ts` | `openOpenCodeChannel → activity.map → withAcpContent(acpSignals.map, acpContent.map) → lifecycle.apply` |
 | AR-01 | IT-01 / AC5 | 어댑터 출력 열 → 알림 열 11 사례(§10 표 IT) | `tests/acp-content.recorded.test.ts` → `app/src/agent/adapters/common/acp-content.recorded.test.ts` | `createAcpContent().map → withAcpContent → createAcpLifecycle` |
+| AR-02 | IT-02 / AC10 | ΔV1 — Given 흉내 연결의 OpenCode 채널 When 사용자 메시지 저장 · busy · 본문 조각·완성 · glob 도구 running→completed · retry · idle Then (사용량 빼고) `user_message` · running · 같은 id 조각 둘 · 완성 · 도구 in_progress(Glob · search · `_meta` providerTool glob) → completed · notice(`재시도 2` · overloaded) · idle(end_turn) 차례, 모두 채널 세션 | `tests/opencode-channel.acp-content.test.ts` → `app/src/agent/adapters/opencode/v1/channel.acp-content.test.ts` | `openCodeChannel → activity.map → withAcpContent → lifecycle.apply` |
 | SD-01 | ST-01 / AC6 | 소개된 하위 세션의 running 은 응답 중이 아니다 · 하위 idle 은 채널 구간을 끝내지 않는다 · 소개 전 id 는 하위로 보지 않는다 · 확장 갱신은 상태 불변·그림자로, 내려간 채널 것은 그림자로만 | `tests/session-runtime.acp-scope.test.ts` → `app/src/agent/features/sessions/session-runtime.acp-scope.test.ts` | `SessionRuntime.wrapRequest().acpClient → acpState → acpClient(그림자)` |
 | R-02 | AT-03 / AC7 | ADR-019 가 결정·포기·invariant 절, 세 경로, 확장 이름 둘과 `subagent:`, ADR-015·017·018·design·plan 링크를 갖고 · ADR 목록·docs 라우팅·`provider-runtime.md` 가 가리킨다 | `tests/acp-content-adr.test.ts` → `app/scripts/policy/acp-content-adr.test.ts` | 문서 |
 | (0347·0348 R) | AT / AC8 | REGRESSION — 수명 갱신의 차례(삽입·prompt 응답·접힘·requires_action·cancel)가 그대로다(내용 갱신은 걸러 본다, D-010) | 0347·0348 원본(이 커밋에서 고침) → `app/scripts/e2e/{claude,opencode}-acp-port.cli.integration.test.ts` | 0347·0348 경로 |
@@ -134,6 +139,7 @@
 | R-02 | R | §7 AC7 · D-012 | NEW | — |
 | SD-01 | SD | §5 · D-007 | CHANGED | 0350 SD-01(응답 중 = 포트 상태) — 그 상태를 채널 세션 것으로 좁힌다 |
 | AR-01 | AR | §10 · D-003·D-005·D-006 | NEW | — |
+| AR-02 | AR | §7 AC10 · D-017 | NEW(ΔV1) | — |
 | MD-01 | MD | §10 표 C1 · D-004·D-005 | NEW | — |
 | MD-02 | MD | §10 표 C2 · D-007 | CHANGED | 0350 MD-01(`acp-session-state.ts`) |
 | MD-03 | MD | §10 표 C5·C6 · D-008 | CHANGED | 0347 MD(`claude/acp-signals.ts`) · 0348 MD-01(`opencode/v1/acp-signals.ts`) |
@@ -147,6 +153,7 @@
 | VP-01 | R-01 ↔ AT-01 · (0347 R) ↔ 0347 AT-01 | REQUIRED · REGRESSION | Claude 채널 → 수명 기계 → client | `tests/claude-acp-content.cli.integration.test.ts` · 0347 사본 | M6 | T2 |
 | VP-02 | R-01 ↔ AT-02 · (0348 R) ↔ 0348 AT-01 | REQUIRED · REGRESSION | OpenCode 채널 → 수명 기계 → client | `tests/opencode-acp-content.cli.integration.test.ts` · 0348 사본 | M7 | T2 |
 | VP-03 | R-02 ↔ AT-03 | REQUIRED | 문서 | `tests/acp-content-adr.test.ts` | — | T2 |
+| VP-09 | AR-02 ↔ IT-02 | REQUIRED(ΔV1) | OpenCode 채널(흉내 연결) → 수명 기계 → client | `tests/opencode-channel.acp-content.test.ts` | M7 | T2 |
 | VP-04 | SD-01 ↔ ST-01 · (0350 SD) ↔ 0350 ST·IT | REQUIRED · REGRESSION | 런타임 client → 추적기 → 그림자 | `tests/session-runtime.acp-scope.test.ts` · 0350 사본 둘 | M2 | T1 |
 | VP-05 | AR-01 ↔ IT-01 · (0347 AR) ↔ 0347 IT | REQUIRED · REGRESSION | 대응 → 차례 → 수명 기계 | `tests/acp-content.recorded.test.ts` · 0347 `acp-lifecycle.stages.test.ts` | M1·M3~M5 | T1 |
 | VP-06 | MD-01 ↔ UT-01 | REQUIRED | `createAcpContent` | 구현자 — `acp-content.test.ts`(§10 표 C1) | C1 | T1 |
@@ -1149,11 +1156,26 @@ index f839bd422..ce1cfe5a8 100644
 
 - `npm run lint` · `npm run typecheck`(기준선: `adapter.live-control.test.ts` TS2724 — 기준 `60305a01d` 에서도 같다) · `node scripts/check-ui-thread.mjs`(ALLOWED.n 등록) · `node scripts/check-doc-inventory.mjs --check`.
 
+### 19-E. ΔV1 — 구현 r1 PLAN_GAP 정정 (2026-12-13)
+
+구현 r1(`0f1515859`, Gemini)이 PLAN_GAP 3건과 목록 B 의 차례 오류 1건을 보고했다. 모두 받는다 — 규범 행은 D-015~D-018 · AR-02 · VP-09 · 보호 시험 원본 6 · `gate.json` 이다.
+
+| r1 발견 | 정정 | 규범 행 |
+|---|---|---|
+| PLAN_GAP 1 — `src/shared/acp/extensions.ts` 를 `agent` 만 가져와 실행 주체 배치 규칙 (m) 위반, `check-ui-thread`·실행 배치 시험 3 실패 | 확장 타입은 `app/src/agent/adapters/common/acp-extensions.ts`. IT-01·ST-01·AT-01·AT-02 는 확장 알림 타입을 `AcpClientPort['extension']` 에서 얻어 그 모듈을 가져오지 않는다. AT-03 은 ADR-019 가 새 경로를 적는지 본다 | D-015 · 원본·사본 5쌍 |
+| PLAN_GAP 2 — Linux 번들 CLI 는 Glob·Grep 을 도구 목록에서 빼 AT-01 의 도구 결과가 failed, M6 이 돌지 않음 | AT-01 첫 장면은 작업 폴더에 쓴 파일을 읽는 Read(kind read) | D-016 · AT-01 원본·사본 |
+| PLAN_GAP 3 — M7 의 oracle(AT-02)이 OpenCode CLI 없는 환경에서 건너뛰어 M7 생존 | 새 보호 IT-02(흉내 연결 · CLI 없음) · VP-09 · M7 oracle = IT-02 | D-017 · `gate.json` |
+| 설계 대비 차이 — 목록 B 가 작업 설명 없을 때 subagentType 을 도구 description 보다 먼저 쓴다 | r1 의 `child(toolRunId, title?, fallback?)` 가 정본(표 C1 규칙 그대로) | D-018 |
+
+- 구현자(r1.1)가 할 일: 확장 타입 파일을 옮기고 가져오는 곳(`acp-content`·`acp-port`·`acp-lifecycle`·`acp-session-state` 와 UT)을 고친다 · ADR-019 의 경로 · IT-02 사본을 첫 커밋으로 복사한다. 이 설계 커밋이 고친 보호 사본 5쌍은 그대로 둔다.
+- 확인(이 PC, r1 트리): 고친 IT-01·ST-01·AT-01·AT-02 와 새 IT-02 는 r1 코드에서 통과한다(IT-02 3회 각 약 1초) · AT-03 은 ADR 경로를 고치기 전까지 red(의도) · 등록 변이 M1~M7 은 7/7 red(M6 = Read 로 바꾼 AT-01, M7 = IT-02) · OpenCode 채널·신호 대응을 기준 `60305a01d` 로 되돌리면 IT-02 red.
+- 시간: VP-09 약 2~3초가 늘고 M7 이 약 15초에서 약 3초로 준다 — 합은 V1 추정(약 350초) 안이다. 작업 예산(T1 360 · T2 180)은 그대로다.
+
 ## READY self-review
 
 - [x] Decision Ledger 가 사용자 결정 셋(묶음 · 표현 · 설계 하나)을 보존한다(D-001·D-002).
 - [x] 모든 NEW·CHANGED 노드에 같은 레벨 REQUIRED pair, 닿는 INHERITED 노드에 REGRESSION pair(VP-01·02·04·05).
-- [x] 보호 시험 5 이 기준 코드에서 실패하고 시제품에서 통과한다(§19-C).
+- [x] 보호 시험 5 이 기준 코드에서 실패하고 시제품에서 통과한다(§19-C). ΔV1: 고친 5 와 새 IT-02 는 r1 트리에서 확인했다(§19-E).
 - [x] `gate.json` dry-run 형식 오류 없음 · 시간 분배 합 약 350초 ≤ 600초 · census 미분류 0.
 - [x] 앞 handoff 보호 시험 고침(D-010)은 원본·사본을 함께 고치고 현재 코드에서 통과한다.
 

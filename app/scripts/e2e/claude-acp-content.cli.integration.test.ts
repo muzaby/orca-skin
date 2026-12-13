@@ -3,14 +3,15 @@
 //
 // 본 것: 본문 조각과 완성 메시지가 같은 messageId 로 이어지고, 도구 호출이 시작 → 완료로 갱신되며, 사용량이 끝 앞에
 // 오고, API 재시도는 running 을 끊지 않는 notice 다. 모든 갱신은 채널 세션의 것이다(하위 에이전트 없음).
+// ΔV1(D-016): 도구는 작업 폴더의 파일을 읽는 Read 다 — Linux 번들 CLI 는 Glob·Grep 을 내지 않는다.
 
-import { mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import type { OoAcpExtensionNotification } from '../../src/shared/acp/extensions'
 import type { AcpUpdateSessionNotification } from '../../src/shared/acp/v2'
+import type { AcpClientPort } from '../../src/agent/adapters/common/acp-port'
 import type { TurnRequest } from '../../src/agent/adapters/common/turn'
 import type { LiveTurn } from '../../src/node/adapters/common/types'
 import { ClaudeAdapter } from '../../src/agent/adapters/claude/adapter'
@@ -179,7 +180,7 @@ afterAll(async () => {
   })
 })
 
-type Note = AcpUpdateSessionNotification | OoAcpExtensionNotification
+type Note = AcpUpdateSessionNotification | Parameters<NonNullable<AcpClientPort['extension']>>[0]
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 async function open(text: string, promptUuid: string, extra: Partial<TurnRequest> = {}) {
@@ -226,8 +227,10 @@ const index = (notes: Note[], test: (note: Note) => boolean): number => notes.fi
 
 describe('0351 AT-01 Claude 에이전트 포트의 내용 갱신(번들 CLI)', () => {
   it('본문 조각·완성은 같은 messageId, 도구 호출은 시작 → 완료, 사용량은 끝 앞 — 모두 채널 세션의 갱신이다', async () => {
+    const file = join(cwd, 'content.txt')
+    await writeFile(file, 'content')
     replies = [
-      { deltas: ['look', 'ing'], tool: { name: 'Glob', input: { pattern: '*.none' } } },
+      { deltas: ['look', 'ing'], tool: { name: 'Read', input: { file_path: file } } },
       { deltas: ['do', 'ne'] }
     ]
     const prompt = '00000000-0000-4000-8000-000000000c01'
@@ -279,10 +282,10 @@ describe('0351 AT-01 Claude 에이전트 포트의 내용 갱신(번들 CLI)', (
       expect(tool).toHaveLength(2)
       expect(tool[1]!.toolCallId).toBe(tool[0]!.toolCallId)
       expect(tool[0]).toMatchObject({
-        name: 'Glob',
-        kind: 'search',
+        name: 'Read',
+        kind: 'read',
         status: 'in_progress',
-        rawInput: { pattern: '*.none' }
+        rawInput: { file_path: file }
       })
       expect(tool[1]!.status).toBe('completed')
       const toolStart = index(notes, (note) => note.update === tool[0])

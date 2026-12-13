@@ -30,7 +30,7 @@
 | S-02 | AskUserQuestion·OpenCode 질문은 `elicitation/create` form 이다. 계획 검토는 `session/request_permission`(subject 도구 호출, kind `switch_mode`)이다. ACP 필드가 없는 응답 값(수정 메모·구조화 코멘트·자유 회신)은 응답의 `_meta["com.orcinus-orca/resolution"]` 에 싣는다 | ACP v2 원값을 고치지 않고(0345 D-006), 원값에 없는 사실은 `_meta` 로 싣는다(extensibility — "custom data goes in `_meta`") |
 | S-03 | 내용 대응은 하나다(`adapters/common/acp-content.ts`) — 두 채널이 어댑터 출력(NormalizedEvent)에서 같은 규칙으로 갱신을 만든다. 하네스 고유 신호(재시도)만 각 하네스 신호 대응(`acp-signals.ts`)이 낸다 | 두 하네스의 출력 어휘가 이미 같다. NormalizedEvent 가 경계에서 물러나도(H5) 이 대응이 어댑터 출력의 정본으로 남는다 — 한 번만 만든다 |
 | S-04 | 하네스 신호 하나의 차례는 running·삽입 → 내용 → 끝이다. 내용 갱신도 세션을 정하기 전에는 수명 기계가 모았다가 차례대로 보낸다 | 삽입이 그 입력의 첫 출력보다 먼저(0347 D-006), 끝이 그 구간의 마지막 |
-| S-05 | ACP 원값에 없는 하네스 고유 사실은 Orcinus orca 확장 갱신 종류다 — 예약 목록 `_com.orcinus-orca/schedules`, 산출물 캡처 `_com.orcinus-orca/output_captured`. client 는 확장을 따로 받는다(`AcpClientPort.extension`) | ADR-015 결정 6 · ACP extensibility(밑줄 값 = 구현 고유 확장, 모르는 알림은 무시). ACP `update` 의 타입은 ACP 원값 그대로 둔다 |
+| S-05 | ACP 원값에 없는 하네스 고유 사실은 Orcinus orca 확장 갱신 종류다 — 예약 목록 `_com.orcinus-orca/schedules`, 산출물 캡처 `_com.orcinus-orca/output_captured`. client 는 확장을 따로 받는다(`AcpClientPort.extension`). 타입은 에이전트 호스트 안(`agent/adapters/common/acp-extensions.ts`)에 두고, 창·데이터 호스트가 쓰게 되는 handoff(H5)가 `shared` 로 옮긴다(실행 주체 배치 규칙 (m) — 0351 ΔV1) | ADR-015 결정 6 · ACP extensibility(밑줄 값 = 구현 고유 확장, 모르는 알림은 무시). ACP `update` 의 타입은 ACP 원값 그대로 둔다 |
 | S-06 | ACP 필드가 없는 표시 값은 같은 이름의 `_meta["com.orcinus-orca/<필드>"]` 에 원형으로 싣는다 — H5 가 지금 표시를 지키는 데 쓴다 | 표시를 바꾸지 않고 ACP 원값만으로 옮길 수 없는 값(편집 미리보기·구조화 결과·비실행 사유·작업 메타·서명)이 있다 |
 | S-07 | 처리기 상태(응답 중·끝난 구간)는 채널 세션의 것이다 — `subagent_update` 로 소개된 세션의 `state_update` 는 세지 않는다 | S-01 로 하위 세션이 자기 `state_update` 를 낸다. 0350 추적기는 세션을 가리지 않았다 |
 | S-08 | 설정 옵션은 `model`(category model) · `mode`(category mode, Orcinus orca 정규 권한 모드) · `effort`(category thought_level)다. 값 id 는 Orcinus orca 정규 id 다. 에이전트는 바인드할 때와 바뀔 때마다 `config_option_update`(전체 목록)를 내고, 요청한 client 몫은 응답보다 먼저 낸다 | ACP session-config-options. 하네스마다 적용 시점이 다르다(Claude 즉시 · OpenCode 다음 prompt) — ACP 는 "이후 작업에 적용"을 허용한다 |
@@ -46,7 +46,7 @@
 | agent(`AcpAgentPort`) | `prompt` · `cancel`(0347) · `setConfigOption` | 설정 · H4b(prompt 블록) |
 | client(`AcpClientPort`) | `update`(0347) · `extension` · `requestPermission` · `createElicitation` | 0351 · 사용자 응답 요청 |
 
-`shared/acp/v2.ts` 는 elicitation form(요청·응답·스키마)과 메서드 `elicitation/create` 를 더한다(사용자 응답 요청). `shared/session-events.ts` 의 `session.permission` 은 elicitation 요청·응답도 싣는다(같은 handoff). 0345 보호 시험의 두 핀(`AcpMethod`·`session.permission`)은 S-12 로 옮긴다. 확장 종류는 `shared/acp/extensions.ts`(0351)가 갖는다.
+`shared/acp/v2.ts` 는 elicitation form(요청·응답·스키마)과 메서드 `elicitation/create` 를 더한다(사용자 응답 요청). `shared/session-events.ts` 의 `session.permission` 은 elicitation 요청·응답도 싣는다(같은 handoff). 0345 보호 시험의 두 핀(`AcpMethod`·`session.permission`)은 S-12 로 옮긴다. 확장 종류는 `agent/adapters/common/acp-extensions.ts`(0351 ΔV1)가 갖는다.
 
 ## 5. 내용 갱신 대응 — 0351
 

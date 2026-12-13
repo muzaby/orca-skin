@@ -3,9 +3,9 @@
 // `subagent_update` 로 소개된 하위 세션의 `state_update` 는 그 하위 세션의 상태라 응답 중 판단·끝난 구간을 바꾸지
 // 않는다(ACP v2 subagents — 하위 세션은 자기 상태를 자기 sessionId 로 낸다). 내용 갱신·확장 갱신도 상태를 바꾸지 않고
 // 주입한 client(그림자 기록기)에 그대로 간다. 내려간 채널의 늦은 확장 갱신은 그림자로만 간다.
+// ΔV1(D-015): 확장 알림의 타입은 포트(`AcpClientPort`)에서 얻는다.
 
 import { expect, it } from 'vitest'
-import type { OoAcpExtensionNotification } from '../../../shared/acp/extensions'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 import type { TurnRequest } from '../../adapters/common/turn'
 import type { AcpClientPort } from '../../adapters/common/acp-port'
@@ -38,7 +38,8 @@ const chunk: AcpUpdateSessionNotification = {
     content: { type: 'text', text: 'x' }
   }
 }
-const schedules: OoAcpExtensionNotification = {
+type ExtensionNote = Parameters<NonNullable<AcpClientPort['extension']>>[0]
+const schedules: ExtensionNote = {
   sessionId: MAIN,
   update: { sessionUpdate: '_com.orcinus-orca/schedules', schedules: [] }
 }
@@ -46,7 +47,7 @@ const schedules: OoAcpExtensionNotification = {
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function fixture() {
   const clients: AcpClientPort[] = []
-  const received: Array<AcpUpdateSessionNotification | OoAcpExtensionNotification> = []
+  const received: Array<AcpUpdateSessionNotification | ExtensionNote> = []
   const spawn = (): LiveTurn => {
     let closed = false
     let wake: (() => void) | null = null

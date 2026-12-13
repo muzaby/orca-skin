@@ -23,6 +23,10 @@
     {
       "source": "docs/handoff/0351-acp-content-updates/tests/acp-content-adr.test.ts",
       "target": "app/scripts/policy/acp-content-adr.test.ts"
+    },
+    {
+      "source": "docs/handoff/0351-acp-content-updates/tests/opencode-channel.acp-content.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.acp-content.test.ts"
     }
   ],
   "pairs": [
@@ -80,6 +84,14 @@
       "tests": [
         "scripts/e2e/claude-acp-content.cli.integration.test.ts",
         "scripts/e2e/claude-acp-port.cli.integration.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-09",
+      "level": "IT",
+      "tests": [
+        "src/agent/adapters/opencode/v1/channel.acp-content.test.ts"
       ],
       "task": "T2"
     },
@@ -225,8 +237,8 @@
       "file": "src/agent/adapters/opencode/v1/channel.ts",
       "old": "            acpSignals.map(event, received),\n            acpContent.map(mapped.events)\n          ))",
       "new": "            acpSignals.map(event, received),\n            []\n          ))",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 scripts/e2e/opencode-acp-content.cli.integration.test.ts",
-      "reason": "R-01 · D-003 — OpenCode 채널은 SSE 이벤트마다 그 출력의 내용 갱신을 낸다(대응 출력 대신 빈 목록)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-content.test.ts",
+      "reason": "AR-02 · D-003·D-017 — OpenCode 채널은 SSE 이벤트마다 그 출력의 내용 갱신을 낸다(대응 출력 대신 빈 목록). oracle 은 CLI 없이 도는 흉내 연결 IT",
       "task": "T2"
     }
   ],

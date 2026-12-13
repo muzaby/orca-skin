@@ -23,7 +23,7 @@ describe('0351 AT-03 내용 갱신 문서', () => {
       expect(adr).toMatch(heading)
     for (const path of [
       'app/src/agent/adapters/common/acp-content.ts',
-      'app/src/shared/acp/extensions.ts',
+      'app/src/agent/adapters/common/acp-extensions.ts',
       'app/src/agent/features/sessions/acp-session-state.ts'
     ])
       expect(adr).toContain(path)

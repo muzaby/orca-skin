@@ -7,8 +7,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import type { OoAcpExtensionNotification } from '../../src/shared/acp/extensions'
 import type { AcpUpdateSessionNotification } from '../../src/shared/acp/v2'
+import type { AcpClientPort } from '../../src/agent/adapters/common/acp-port'
 import type { TurnRequest } from '../../src/agent/adapters/common/turn'
 import type { LiveTurn } from '../../src/node/adapters/common/types'
 import { OpenCodeAdapter } from '../../src/agent/adapters/opencode/v1/adapter'
@@ -155,7 +155,7 @@ afterAll(async () => {
   await close()
   await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 })
-type Note = AcpUpdateSessionNotification | OoAcpExtensionNotification
+type Note = AcpUpdateSessionNotification | Parameters<NonNullable<AcpClientPort['extension']>>[0]
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function open(text: string) {

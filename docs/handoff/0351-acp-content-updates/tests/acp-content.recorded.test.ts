@@ -2,16 +2,16 @@
 //
 // 두 하네스가 같은 대응(`createAcpContent`)을 쓴다. 어댑터 출력 열을 대응에 넣고, 하네스 신호 하나의 수명 신호와
 // 내용 신호를 `withAcpContent` 차례로 수명 기계에 넣어 client 가 받는 알림 열을 본다. id 는 주입한 차례 값이다.
+// ΔV1(D-015): 확장 알림의 타입은 포트(`AcpClientPort`)에서 얻는다 — 확장 타입 모듈의 위치에 기대지 않는다.
 
 import { describe, expect, it } from 'vitest'
-import type { OoAcpExtensionNotification } from '../../../shared/acp/extensions'
-import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 import type { NormalizedEvent } from '../../../shared/ipc'
 import { acpChildSession, acpToolKind, createAcpContent } from './acp-content'
 import { createAcpLifecycle } from './acp-lifecycle'
-import { withAcpContent, type AcpLifecycleSignal } from './acp-port'
+import { withAcpContent, type AcpClientPort, type AcpLifecycleSignal } from './acp-port'
 
-type Note = AcpUpdateSessionNotification | OoAcpExtensionNotification
+type Note =
+  Parameters<AcpClientPort['update']>[0] | Parameters<NonNullable<AcpClientPort['extension']>>[0]
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function rig(bound = 'main') {
