@@ -1251,4 +1251,18 @@ index f839bd422..ce1cfe5a8 100644
   - **설계자 정정 대상**: 보호 시험 원본 [`docs/handoff/0351-acp-content-updates/tests/claude-acp-content.cli.integration.test.ts`](tests/claude-acp-content.cli.integration.test.ts) (및 사본 `app/scripts/e2e/claude-acp-content.cli.integration.test.ts`) `:110` 의 `root` 를 `realpathSync.native(await mkdtemp(join(tmpdir(), 'oo-0351-acp-')))` (`node:fs` 에서 `realpathSync` import)로 고정해 `cwd`·`file` 이 실경로를 쓰도록 한다(`vitest-setup.mjs:29` · `git-cli.test.ts:148` 동일 규약).
 - 대상 커밋: `(r1.2 구현 — PLAN_GAP, 좌표는 INDEX)`
 
+## [구현자 기입] 구현 보고 (r1.3)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | **IMPL_DONE — ΔV2 보호 시험(`AT-01`) 실경로 정정 확인 완료.** 프로덕션·테스트 코드 변경 없음(`7a04a753` 의 고친 보호 시험 사본 6/6 원본과 바이트 동일). |
+| 게이트 결과 | [`evidence/gate/r1.3.md`](evidence/gate/r1.3.md) **PASS** — 244s/600s · 보호 6/6 동일 · pair 9/9 통과(UT 3 · IT 2 · ST 1 · AT 3) · 변이 111/111 red(등록 M1~M7 7/7 red · C1~C6 항 104/104 red · green 0 · SKIP 0) · 찾은 것 0. |
+| 설계 대비 차이 | 해당 없음 — 코드 변경 없음. |
+| Product/UX 파생 검토 | 해당 없음 — 코드 변경 없음(r1 검토와 동일). |
+| 발견 | 해당 없음 — r1.2 PLAN_GAP(`AT-01` 임시 루트 실경로)이 ΔV2(D-019) 로 닫힘. |
+
+- 게이트 밖 확인: `npx eslint ./src ./scripts --quiet`: 0 error · `npm run typecheck`(node·web·test): 0 error · `check-ui-thread: OK` · `check-doc-inventory --check: ok` · `check-test-budgets: ok` · `check-product-naming: OK` · `check-compositor-rules: OK` · `check-migrations-appendonly: ok`.
+- CI: push 후 GitHub Actions(`ci.yml` windows-latest 및 `handoff.yml`) 결과 확인.
+- 대상 커밋: `(r1.3 구현 — 검증자 기입)`
+
 
