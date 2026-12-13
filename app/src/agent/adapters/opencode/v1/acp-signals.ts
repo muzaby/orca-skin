@@ -59,7 +59,7 @@ export class OpenCodeAcpSignals {
     this.delivered.set(messageId, content)
   }
 
-  /** SSE 이벤트 하나 → 신호. 순서: 넘긴 prompt 의 삽입 → 하네스 입력의 삽입 → running → 끝. */
+  /** SSE 이벤트 하나 → 신호. 순서: 넘긴 prompt 의 삽입 → 하네스 입력의 삽입 → running → 재시도 알림 → 끝. */
   map(event: Event, received: readonly OpenCodeReceivedInput[] = []): AcpLifecycleSignal[] {
     if ((event.properties as { sessionID?: unknown }).sessionID !== this.sessionId) return []
     const signals: AcpLifecycleSignal[] = []
@@ -74,9 +74,19 @@ export class OpenCodeAcpSignals {
     for (const { uuid, text, origin } of received)
       signals.push({ kind: 'inserted', messageId: uuid, content: [{ type: 'text', text }], origin })
     if (event.type === 'session.error') this.sessionError = event.properties.error
-    const status = event.type === 'session.status' ? event.properties.status.type : undefined
-    if (status === 'busy' || status === 'retry') signals.push({ kind: 'running' })
-    if (status === 'idle' || event.type === 'session.idle') {
+    const status = event.type === 'session.status' ? event.properties.status : undefined
+    if (status?.type === 'busy' || status?.type === 'retry') signals.push({ kind: 'running' })
+    if (status?.type === 'retry')
+      signals.push({
+        kind: 'update',
+        update: {
+          sessionUpdate: 'notice',
+          severity: 'warning',
+          title: `재시도 ${status.attempt}`,
+          description: status.message
+        }
+      })
+    if (status?.type === 'idle' || event.type === 'session.idle') {
       signals.push({ kind: 'ended', ...openCodeEnded(this.last, this.sessionError) })
       this.last = undefined
       this.sessionError = undefined

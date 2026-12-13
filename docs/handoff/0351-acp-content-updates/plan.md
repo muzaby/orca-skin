@@ -1156,3 +1156,31 @@ index f839bd422..ce1cfe5a8 100644
 - [x] 보호 시험 5 이 기준 코드에서 실패하고 시제품에서 통과한다(§19-C).
 - [x] `gate.json` dry-run 형식 오류 없음 · 시간 분배 합 약 350초 ≤ 600초 · census 미분류 0.
 - [x] 앞 handoff 보호 시험 고침(D-010)은 원본·사본을 함께 고치고 현재 코드에서 통과한다.
+
+---
+
+> **[구현자 기입]** 이하는 구현 턴에서 채운다. 절차 정본은 [`handoff-impl/SKILL.md`](../../../.agents/skills/handoff-impl/SKILL.md).
+
+## [구현자 기입] 구현 보고 (r1)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | **PLAN_GAP 3건 — IMPL_DONE 아님.** 보호 시험 사본 5건을 첫 커밋(`62eb045`, 원본과 `cmp` 동일)에 두고 T1(`shared/acp/extensions.ts`·`acp-content.ts`·`acp-port.ts`·`acp-lifecycle.ts`·`acp-session-state.ts`·`acp-shadow.ts`·`session-runtime.ts`·UT 5건)과 T2(`claude/{acp-signals.ts,adapter.ts}`·`opencode/v1/{acp-signals.ts,channel.ts}`·UT 2건·ADR-019·문서 3곳·`ALLOWED.n` 3건)를 모두 구현했다. |
+| 게이트 결과 | [`evidence/gate/r1.md`](evidence/gate/r1.md) **FAIL** — 226s/600s · 보호 5/5 · pair 7/8(`VP-01` AT 실패 — PLAN_GAP 2) · 변이 110(red 109 · green 1 `M7` — PLAN_GAP 3 · SKIP 0). T1 단독 게이트(`--task T1`)는 179s/360s **PASS**(4/4 pair · 95/95 red). |
+| 설계 대비 차이 | `acp-content.ts:106,111,255`: plan 목록 B 586행의 `child(event.toolUseId, event.description ?? event.subagentType)` 는 `subagent.task` 에 `description` 이 없을 때 `subagentType` 이 먼저 평가되어 `tool.call.started` 의 `args.description`(`toolTitle`) 을 가린다(D-005·표 C1 위반). `child(toolRunId, title?, fallback?)` 으로 3인자(`event.description, event.subagentType`)를 넘겨 `title ?? toolTitle.get(toolRunId) ?? fallback` 순서를 지켰고 `gate.json` C1 줄 범위(`1-350`)는 그대로 유지했다. 나머지 목록 A·C·`ALLOWED.n` 은 plan 원문과 같다. |
+| Product/UX 파생 검토 | 그림자 단계(`acp-shadow.ts` 로그만 기록, 창·영속·UI 미변경)라 직접 사용자 대면 회귀는 없다. 후속 H5 전환 시 두 점을 확인한다: (1) `opencode/v1/channel.ts` 종료 `activity.finish()` 는 `state_update: idle` 뒤 `usage_update` 를 막기 위해 0351 에서 배선하지 않았다(설계 §5 동일). (2) `claudeRetryNotice` 와 `opencode/v1/acp-signals.ts` 의 `notice` 한국어 문자열(`재시도 …`)은 UI 노출 단계에서 i18n 경계를 맞춘다. |
+| 발견 | **PLAN_GAP 3건(차단)** — 아래 상세. |
+
+- 발견(PLAN_GAP — 설계자 정정 필요):
+  1. **PLAN_GAP 1 (차단 — CI `check-ui-thread` 규칙 `(m)`)**: `app/src/shared/acp/extensions.ts` (목록 A · D-007) 가 `0351` 에서 `src/agent/` 만 import 하므로(`acp-content.ts`·`acp-port.ts`·`acp-lifecycle.ts`·`acp-session-state.ts`), `node scripts/check-ui-thread.mjs` 와 `scripts/check-ui-thread.test.mjs` · `scripts/execution-boundary.test.mjs` · `scripts/execution-layout.test.mjs` 가 실패한다(`[(m) 실행 주체 배치] src/shared/acp/extensions.ts — 판정된 실행 주체 자리 src/agent/ 와 위치 src/shared/ 가 다르다`).
+     - 원인·제약: `ui-thread-rules.mjs` `judgeExecution` 은 한 주체(`agent`)만 닿는 파일을 `shared/` 에 두지 못하게 하고(`execution-rules.test.mjs:185-261,311-328`), `ALLOWED.m.unreached` 도 도달한 파일이나 `shared` 를 허용하지 않는다. 0345 는 `shared/ipc.ts` 가 `shared/session-events.ts` 를 import 해 통과했으나 0351 에는 비-`agent` 소비자가 없다. `src/agent/` 로 옮기면 보호 시험 3건(`acp-content.recorded.test.ts`·`session-runtime.acp-scope.test.ts`·`acp-content-adr.test.ts`)이 깨진다.
+     - 설계자 정정 대상: H5/H6 전까지 `app/src/agent/adapters/common/acp-extensions.ts` 로 이동하고 D-007·목록 A·ADR-019·보호 시험 3건을 정정하거나, `shared` 측 실제 소비자/규칙 방향을 설계에서 확정한다.
+  2. **PLAN_GAP 2 (차단 — Linux 번들 CLI 에서 보호 시험 `AT-01` 실패 및 `M6` 미실행)**: `app/scripts/e2e/claude-acp-content.cli.integration.test.ts:230,287` (`VP-01`) 이 `Glob` 도구를 호출해 `tool[1]!.status === 'completed'` 를 단언하지만, Linux(`@anthropic-ai/claude-agent-sdk@0.3.337` · CLI `2.1.337` · `claude-agent-sdk-linux-x64`)에서는 `status: 'failed'` 가 되어 실패하고 `gate.mjs` 가 `M6` 변이를 건너뛴다(`oracle 기준 실패`).
+     - 실측 원인: 번들 바이너리 내부 `vc()`(`v()!=="windows"` → Linux 항상 `true`)와 `UR()` 로 `eV()` 가 `agentTools` 에서 `Glob`·`Grep` 을 제외한다(`init` `agentTools` = `Task·Bash·Edit·PowerShell·Read·Write·…`). 호출 시 `<tool_use_error>Error: No such tool available: Glob. Glob is not available in this session — find files with \`find\` via the Bash tool instead.</tool_use_error>` 를 반환한다(`0347 AT-01` 은 `tool.status` 를 단언하지 않아 드러나지 않았음).
+     - 설계자 정정 대상: `tests/claude-acp-content.cli.integration.test.ts` (및 사본) 1번 장면의 도구를 Windows·Linux 양쪽 `agentTools` 에 모두 존재하는 도구(예: `Bash` `kind: 'execute'` 또는 `cwd` 에 파일을 둔 `Read`)로 바꾼다.
+  3. **PLAN_GAP 3 (`opencode` CLI 미설치 환경에서 `M7` 생존)**: `gate.json` `M7` (`opencode/v1/channel.ts`) 의 oracle 이 `scripts/e2e/opencode-acp-content.cli.integration.test.ts` 단독이라, `opencode` CLI 가 PATH 에 없는 환경에서는 `it.skipIf` 로 exit 0 종료하여 `M7` 이 `green` 으로 남는다.
+     - 설계자 정정 대상: in-process 스텁 통합 시험(`src/agent/adapters/opencode/v1/channel.acp-port.test.ts`)에 내용 갱신 배선 케이스를 추가하고 `M7` oracle 에 함께 등록하면 CLI 부재 환경에서도 `M7` 을 red 로 판정할 수 있다.
+- 테스트 파일 규칙: `acp-content.test.ts` · `acp-port.test.ts` · `acp-lifecycle.test.ts` · `acp-session-state.test.ts` · `acp-shadow.test.ts` · `claude/acp-signals.test.ts` · `opencode/v1/acp-signals.test.ts` 모두 순수 unit 풀(자식 프로세스·SQLite·git 없음), `check-test-budgets` 통과, 새 policy/e2e 3파일은 `ALLOWED.n` 에 등록 완료.
+- 게이트 밖 확인: `acp-content.test.ts` 등 UT 7파일·회귀 4파일(111건+54건) 전부 통과, `eslint ./src ./scripts --quiet` 0 오류(`npm run lint` 는 `--fix` 로 범위 밖 41파일을 재포맷해 원복 후 `--fix` 없이 확인), `npm run typecheck` 0 오류, `check-doc-inventory --check` · `check-product-naming` · `check-test-budgets` · `check-compositor-rules` · `check-migrations-appendonly` 모두 통과. `node --test scripts/*.test.mjs` 는 `check-ui-thread.test.mjs`·`execution-boundary.test.mjs`·`execution-layout.test.mjs` 3건만 위 `(m)` 위반으로 실패하고 나머지 전부 통과. §10 census: S1 14줄(미분류 0) · S2 9줄(미분류 0) · S3 5줄(미분류 0).
+- CI: `check-ui-thread` `(m)` 및 Linux `AT-01` 실패로 red — 설계 정정 후 r1.1 진행.
+- 대상 커밋: `(r1 구현 — PLAN_GAP, 좌표는 INDEX)`

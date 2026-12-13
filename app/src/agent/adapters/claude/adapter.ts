@@ -92,11 +92,13 @@ import { claudeErrorClassifier, errorEvent } from './error-classifier'
 import { resolveClaudeExecutable, resolveClaudeExecutableIdentity } from './executable'
 import { ClaudeInputReceipts } from './input-receipts'
 import { ClaudeAcpSignals } from './acp-signals'
+import { createAcpContent } from '../common/acp-content'
 import { createAcpLifecycle } from '../common/acp-lifecycle'
 import {
   ACP_INTERNAL_ERROR,
   AcpPortError,
   acpPromptText,
+  withAcpContent,
   type AcpAgentPort
 } from '../common/acp-port'
 import type { AcpPromptResponse } from '../../../shared/acp/v2'
@@ -623,6 +625,7 @@ export class ClaudeAdapter implements SessionAdapter {
     // ACP v2 에이전트 포트(0347) — 하네스 신호를 수명 기계에 넣는다. 아직 판정에는 쓰지 않는다.
     const lifecycle = createAcpLifecycle(req.acpClient, sessionId ?? '')
     const acpSignals = new ClaudeAcpSignals()
+    const acpContent = createAcpContent()
     for (const b of req.preludes ?? []) acpSignals.deliver(b.uuid, [{ type: 'text', text: b.text }])
     if (req.promptUuid !== undefined)
       acpSignals.deliver(req.promptUuid, [{ type: 'text', text: req.text }])
@@ -1122,7 +1125,11 @@ export class ClaudeAdapter implements SessionAdapter {
               ? [{ uuid: event.uuid ?? randomUUID(), text: event.text, origin: event.origin }]
               : []
           )
-          for (const signal of acpSignals.map(msg, received)) lifecycle.apply(signal)
+          for (const signal of withAcpContent(
+            acpSignals.map(msg, received),
+            acpContent.map(events)
+          ))
+            lifecycle.apply(signal)
           yield { sequence: sequence++, events, providerEvents: provider.events }
         }
         const summaries = [
@@ -1131,6 +1138,7 @@ export class ClaudeAdapter implements SessionAdapter {
           ...drainCompactSummaries(true),
           ...drainTurnEnded()
         ]
+        for (const signal of acpContent.map(summaries)) lifecycle.apply(signal)
         if (summaries.length > 0) yield { sequence: sequence++, events: summaries }
       } catch (err) {
         const events: NormalizedEvent[] = [
@@ -1156,6 +1164,7 @@ export class ClaudeAdapter implements SessionAdapter {
           if (submittedPrompt) event.responseInputIds = [submittedPrompt]
           events.push(event)
         }
+        for (const signal of acpContent.map(events)) lifecycle.apply(signal)
         if (events.length > 0) yield { sequence: sequence++, events }
       } finally {
         // 어떤 경로로 끝나든 입력 스트림을 닫아(멱등) 핸들/서브프로세스 누수를 막는다.

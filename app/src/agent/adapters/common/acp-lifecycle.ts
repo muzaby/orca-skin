@@ -5,9 +5,10 @@
 // - 삽입: messageId 마다 user_message 한 번. 그 뒤에 그 messageId 를 기다리던 prompt 가 풀린다.
 // - foreground: idle → running → (승인 대기) requires_action → running → idle. 같은 상태는 다시 내지 않는다.
 // - 끝: running·requires_action 에서만 idle 을 낸다. cancel 요청 뒤의 끝은 오류여도 cancelled 다.
-// - 세션 id 를 정하기 전 갱신은 순서대로 모았다가 정할 때 보낸다.
+// - 세션 id 를 정하기 전 갱신은 순서대로 모았다가 정할 때 보낸다. 하위 세션의 내용 갱신도 같은 줄에 선다.
 // - 닫기: 진행 중이면 idle(cancelled), 삽입을 기다리던 prompt 는 요청 취소(-32800)로 거부한다.
 
+import { isOoAcpExtension, type OoAcpSessionUpdate } from '../../../shared/acp/extensions'
 import type {
   AcpError,
   AcpPromptResponse,
@@ -51,15 +52,17 @@ export function createAcpLifecycle(client?: AcpClientPort, sessionId = ''): AcpL
   const blocked = new Set<string>()
   const seen = new Set<string>()
   const waiters = new Map<string, Waiter[]>()
-  const held: AcpSessionUpdate[] = []
+  const held: { update: OoAcpSessionUpdate; session?: string }[] = []
 
-  const send = (update: AcpSessionUpdate): void => {
+  const send = (update: OoAcpSessionUpdate, session?: string): void => {
     if (!bound) {
-      held.push(update)
+      held.push({ update, session })
       return
     }
     try {
-      client?.update({ sessionId: bound, update })
+      const sessionId = session ?? bound
+      if (isOoAcpExtension(update)) client?.extension?.({ sessionId, update })
+      else client?.update({ sessionId, update })
     } catch {
       // client 는 던지지 않는다는 계약이다. 던져도 하네스 흐름은 멈추지 않는다.
     }
@@ -89,7 +92,7 @@ export function createAcpLifecycle(client?: AcpClientPort, sessionId = ''): AcpL
     bind(id) {
       if (!id) return
       bound = id
-      for (const update of held.splice(0)) send(update)
+      for (const { update, session } of held.splice(0)) send(update, session)
     },
     apply(signal) {
       if (closed) return
@@ -119,6 +122,9 @@ export function createAcpLifecycle(client?: AcpClientPort, sessionId = ''): AcpL
           return
         case 'ended':
           end(signal.stopReason, signal.error)
+          return
+        case 'update':
+          send(signal.update, signal.session)
       }
     },
     inserted(messageId) {

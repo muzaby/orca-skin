@@ -94,5 +94,92 @@ describe('그림자 기록기 — 갱신 종류마다 기록 필드', () => {
         update: { sessionUpdate: 'state_update', state: 'running' }
       })
     ).not.toThrow()
+    expect(() =>
+      client.extension?.({
+        sessionId: 's1',
+        update: { sessionUpdate: '_com.orcinus-orca/schedules', schedules: [] }
+      })
+    ).not.toThrow()
+  })
+
+  it('내용 갱신과 확장은 메타데이터·id 만 남기고 본문·입출력·원문은 기록하지 않는다', () => {
+    const { log, info } = logSpy()
+    const client = createAcpShadow('claude', log)
+
+    client.update({
+      sessionId: 's1',
+      update: {
+        sessionUpdate: 'agent_message_chunk',
+        messageId: 'm-msg',
+        content: { type: 'text', text: '비밀 응답 본문' }
+      }
+    })
+    client.update({
+      sessionId: 's1',
+      update: {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'tc-1',
+        status: 'in_progress',
+        rawInput: { secretArg: '비밀 인자' }
+      }
+    })
+    client.update({
+      sessionId: 's1',
+      update: {
+        sessionUpdate: 'tool_call_content_chunk',
+        toolCallId: 'tc-1',
+        content: { type: 'session', sessionId: 'subagent:tc-1' }
+      }
+    })
+    client.update({
+      sessionId: 's1',
+      update: {
+        sessionUpdate: 'subagent_update',
+        sessionId: 'subagent:tc-1',
+        title: '비밀 하위 제목'
+      }
+    })
+    client.extension?.({
+      sessionId: 's1',
+      update: {
+        sessionUpdate: '_com.orcinus-orca/schedules',
+        schedules: [
+          { id: 'sch-1', schedule: '* * * * *', prompt: '비밀 예약 프롬프트', recurring: true }
+        ]
+      }
+    })
+
+    expect(info.mock.calls.map(([, d]) => d)).toStrictEqual([
+      { provider: 'claude', sessionId: 's1', update: 'agent_message_chunk', messageId: 'm-msg' },
+      {
+        provider: 'claude',
+        sessionId: 's1',
+        update: 'tool_call_update',
+        toolCallId: 'tc-1',
+        status: 'in_progress'
+      },
+      {
+        provider: 'claude',
+        sessionId: 's1',
+        update: 'tool_call_content_chunk',
+        toolCallId: 'tc-1'
+      },
+      {
+        provider: 'claude',
+        sessionId: 's1',
+        update: 'subagent_update',
+        child: 'subagent:tc-1'
+      },
+      {
+        provider: 'claude',
+        sessionId: 's1',
+        update: '_com.orcinus-orca/schedules'
+      }
+    ])
+    const serialized = JSON.stringify(info.mock.calls)
+    expect(serialized).not.toContain('비밀 응답 본문')
+    expect(serialized).not.toContain('비밀 인자')
+    expect(serialized).not.toContain('비밀 하위 제목')
+    expect(serialized).not.toContain('비밀 예약 프롬프트')
   })
 })

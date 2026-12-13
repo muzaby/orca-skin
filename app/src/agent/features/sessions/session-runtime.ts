@@ -970,6 +970,10 @@ export class SessionRuntime implements ManagedRuntime {
         update: (notification) => {
           if (!channelSignal.aborted) this.acpState.update(notification)
           else this.acpClient.update(notification)
+        },
+        extension: (notification) => {
+          if (!channelSignal.aborted) this.acpState.extension(notification)
+          else this.acpClient.extension?.(notification)
         }
       }
     }

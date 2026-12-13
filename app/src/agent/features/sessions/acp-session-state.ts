@@ -1,7 +1,9 @@
 // 세션 처리기의 ACP 상태(0350 · ADR-018) — 채널이 낸 `session/update` 로 하네스의 foreground 상태를
 // 안다. 처리기는 응답 중 판단과 구간의 끝을 이벤트 종류가 아니라 이 상태로 정한다. 갱신은 그대로
 // 안쪽 client(그림자 기록기)로도 간다. 구간 수는 처리기 안의 구간 키다 — 창·저장에 싣지 않는다.
+// 하위 세션(`subagent_update` 로 소개된 세션)의 `state_update` 는 그 하위 세션의 상태라 세지 않는다(ADR-019).
 
+import type { OoAcpExtensionNotification } from '../../../shared/acp/extensions'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 import type { AcpClientPort } from '../../adapters/common/acp-port'
 
@@ -13,6 +15,8 @@ export interface AcpSessionState extends AcpClientPort {
   readonly foreground: AcpForeground
   /** running·requires_action 에서 idle 로 바뀐 횟수 — 끝난 구간 수. */
   readonly endedSegments: number
+  /** 확장 갱신은 상태를 바꾸지 않고 안쪽 client 로만 넘긴다. */
+  extension(notification: OoAcpExtensionNotification): void
   /** 채널이 내려가면 상태를 `idle` 로 되돌린다. 끝난 구간 수는 바꾸지 않는다. */
   reset(): void
 }
@@ -20,6 +24,7 @@ export interface AcpSessionState extends AcpClientPort {
 export function createAcpSessionState(inner: AcpClientPort): AcpSessionState {
   let foreground: AcpForeground = 'idle'
   let endedSegments = 0
+  const children = new Set<string>()
   return {
     get foreground() {
       return foreground
@@ -30,9 +35,17 @@ export function createAcpSessionState(inner: AcpClientPort): AcpSessionState {
     reset() {
       foreground = 'idle'
     },
+    extension(notification) {
+      try {
+        inner.extension?.(notification)
+      } catch {
+        // 확장 갱신은 처리기 상태를 바꾸지 않는다. 그림자 기록 실패도 처리기를 멈추지 않는다.
+      }
+    },
     update(notification: AcpUpdateSessionNotification) {
       const update = notification.update
-      if (update.sessionUpdate === 'state_update') {
+      if (update.sessionUpdate === 'subagent_update') children.add(update.sessionId)
+      if (update.sessionUpdate === 'state_update' && !children.has(notification.sessionId)) {
         if (update.state === 'idle' && foreground !== 'idle') endedSegments += 1
         foreground = update.state
       }

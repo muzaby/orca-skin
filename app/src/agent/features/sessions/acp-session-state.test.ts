@@ -1,4 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
+import {
+  OO_SCHEDULES_UPDATE,
+  type OoAcpExtensionNotification
+} from '../../../shared/acp/extensions'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 import type { AcpClientPort } from '../../adapters/common/acp-port'
 import { createAcpSessionState } from './acp-session-state'
@@ -102,5 +106,61 @@ describe('createAcpSessionState — 표 U1 (VP-05)', () => {
     tracker.reset()
     expect(tracker.foreground).toBe('idle')
     expect(tracker.endedSegments).toBe(1)
+  })
+})
+
+describe('createAcpSessionState — 하위 세션 제외·확장 전달 (표 C2 · VP-04)', () => {
+  it('subagent_update 로 소개된 하위 세션의 state_update 는 앞일 상태·끝난 구간을 바꾸지 않고 안쪽으로는 넘긴다', () => {
+    const inner = silentInner()
+    const tracker = createAcpSessionState(inner)
+
+    tracker.update(state('running'))
+    tracker.update({
+      sessionId: 's1',
+      update: { sessionUpdate: 'subagent_update', sessionId: 'subagent:t1', title: '탐색' }
+    })
+    tracker.update({
+      sessionId: 'subagent:t1',
+      update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+    })
+    expect(tracker.foreground).toBe('running')
+    expect(tracker.endedSegments).toBe(0)
+
+    // 채널 세션의 idle 이 와야 비로소 idle + 끝난 구간 1
+    tracker.update(state('idle'))
+    expect(tracker.foreground).toBe('idle')
+    expect(tracker.endedSegments).toBe(1)
+
+    // 채널 idle 상태에서도 하위 세션 running/idle 이 흔들지 못한다
+    tracker.update({
+      sessionId: 'subagent:t1',
+      update: { sessionUpdate: 'state_update', state: 'running' }
+    })
+    expect(tracker.foreground).toBe('idle')
+    expect(vi.mocked(inner.update)).toHaveBeenCalledTimes(5)
+  })
+
+  it('extension 은 안쪽 client.extension 으로 넘기고, 없거나 던져도 상태를 바꾸지 않고 삼킨다', () => {
+    const ext = vi.fn()
+    const tracker = createAcpSessionState({ update: vi.fn(), extension: ext })
+    const note: OoAcpExtensionNotification = {
+      sessionId: 's1',
+      update: { sessionUpdate: OO_SCHEDULES_UPDATE, schedules: [] }
+    }
+    tracker.update(state('running'))
+    tracker.extension?.(note)
+    expect(ext).toHaveBeenCalledWith(note)
+    expect(tracker.foreground).toBe('running')
+
+    const noExt = createAcpSessionState({ update: vi.fn() })
+    expect(() => noExt.extension?.(note)).not.toThrow()
+
+    const failing = createAcpSessionState({
+      update: vi.fn(),
+      extension: () => {
+        throw new Error('extension boom')
+      }
+    })
+    expect(() => failing.extension?.(note)).not.toThrow()
   })
 })

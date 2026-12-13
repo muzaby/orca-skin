@@ -1,8 +1,8 @@
 // ACP v2 에이전트 포트 — 어댑터 채널이 하네스 입출력을 ACP v2 agent 로 맡는 계약(ADR-017).
 //
-// 포트 메서드 묶음: agent 쪽은 `prompt`·`cancel`, client 쪽은 `update`다. 승인 요청·설정 옵션·
-// 내용 갱신(메시지·도구 호출·하위 에이전트)은 후속 handoff(H3b)가 이 계약에 더한다.
-// 값의 모양과 뜻은 `shared/acp/v2.ts`(ACP v2 원문)를 따른다.
+// 포트 메서드 묶음: agent 쪽은 `prompt`·`cancel`, client 쪽은 `update`다. 내용 갱신(메시지·생각·도구 호출·
+// 하위 세션·사용량·압축·알림)과 Orcinus orca 확장 종류도 `update` 로 낸다(ADR-019). 승인 요청·설정 옵션은
+// 후속 handoff 가 이 계약에 더한다. 값의 모양과 뜻은 `shared/acp/v2.ts`(ACP v2 원문)·`shared/acp/extensions.ts` 를 따른다.
 
 import type {
   AcpCancelSessionNotification,
@@ -10,9 +10,10 @@ import type {
   AcpError,
   AcpPromptRequest,
   AcpPromptResponse,
-  AcpStopReason,
-  AcpUpdateSessionNotification
+  AcpStopReason
 } from '../../../shared/acp/v2'
+import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
+import type { OoAcpExtensionNotification, OoAcpSessionUpdate } from '../../../shared/acp/extensions'
 import type { ReceivedMessageOrigin } from '../../../shared/session-schedules'
 
 /** `user_message` 의 `_meta` 키 — 하네스가 스스로 넣은 입력의 출처(`ReceivedMessageOrigin`). */
@@ -43,6 +44,8 @@ export interface AcpAgentPort {
 /** client 쪽 — 세션 처리기가 채널을 열 때 준다. 예외를 던지지 않는다. */
 export interface AcpClientPort {
   update(notification: AcpUpdateSessionNotification): void
+  /** Orcinus orca 확장 종류의 갱신(ADR-019). 받지 않는 client 는 두지 않는다 — ACP 는 모르는 알림을 무시한다. */
+  extension?(notification: OoAcpExtensionNotification): void
 }
 
 /** 포트가 거부한 요청. `error` 는 JSON-RPC 오류 객체다. */
@@ -79,3 +82,14 @@ export type AcpLifecycleSignal =
   | { kind: 'blocked'; key: string }
   | { kind: 'unblocked'; key: string }
   | { kind: 'ended'; stopReason: AcpStopReason; error?: AcpError }
+  /** 내용 갱신 — 그대로 보낸다. `session` 이 있으면 그 하위 세션의 갱신이고, 없으면 이 채널의 세션이다. */
+  | { kind: 'update'; update: OoAcpSessionUpdate; session?: string }
+
+/** 한 하네스 신호의 수명 신호와 내용 신호를 보낼 순서로 잇는다 — 삽입·running 뒤, 끝 앞에 내용을 둔다. */
+export function withAcpContent(
+  lifecycle: readonly AcpLifecycleSignal[],
+  content: readonly AcpLifecycleSignal[]
+): AcpLifecycleSignal[] {
+  const ended = lifecycle.filter((signal) => signal.kind === 'ended')
+  return [...lifecycle.filter((signal) => signal.kind !== 'ended'), ...content, ...ended]
+}

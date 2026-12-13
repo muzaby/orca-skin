@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { ACP_INTERNAL_ERROR } from '../common/acp-port'
-import { ClaudeAcpSignals, claudeEnded, claudeInsertedIds, claudeRunning } from './acp-signals'
+import {
+  ClaudeAcpSignals,
+  claudeEnded,
+  claudeInsertedIds,
+  claudeRetryNotice,
+  claudeRunning
+} from './acp-signals'
 
 const result = (extra: Record<string, unknown>): Record<string, unknown> => ({
   type: 'result',
@@ -176,5 +182,88 @@ describe('ClaudeAcpSignals.map — 순서와 넘긴 입력', () => {
 
   it('hook 은 running 신호다', () => {
     expect(new ClaudeAcpSignals().hook()).toEqual([{ kind: 'running' }])
+  })
+})
+
+describe('claudeRetryNotice · map 재시도 알림 (표 C5)', () => {
+  it('main system/api_retry 는 warning notice 로 매핑하고 error_status 숫자를 괄호로 붙인다', () => {
+    expect(
+      claudeRetryNotice({
+        type: 'system',
+        subtype: 'api_retry',
+        attempt: 2,
+        max_retries: 5,
+        error: 'rate_limit',
+        error_status: 429
+      })
+    ).toStrictEqual({
+      kind: 'update',
+      update: {
+        sessionUpdate: 'notice',
+        severity: 'warning',
+        title: '재시도 2/5',
+        description: 'rate_limit (429)'
+      }
+    })
+  })
+
+  it('error_status 가 null 이거나 숫자가 아니면 설명 뒤에 괄호를 붙이지 않는다', () => {
+    expect(
+      claudeRetryNotice({
+        type: 'system',
+        subtype: 'api_retry',
+        attempt: 1,
+        max_retries: 3,
+        error: 'rate_limit',
+        error_status: null
+      })
+    ).toStrictEqual({
+      kind: 'update',
+      update: {
+        sessionUpdate: 'notice',
+        severity: 'warning',
+        title: '재시도 1/3',
+        description: 'rate_limit'
+      }
+    })
+  })
+
+  it('하위 프레임·다른 subtype·system 이 아닌 type 은 notice 가 아니다', () => {
+    expect(
+      claudeRetryNotice({
+        type: 'system',
+        subtype: 'api_retry',
+        parent_tool_use_id: 'tu-1',
+        attempt: 1,
+        max_retries: 3,
+        error: 'rate_limit'
+      })
+    ).toBeUndefined()
+    expect(
+      claudeRetryNotice({ type: 'system', subtype: 'status', status: 'requesting' })
+    ).toBeUndefined()
+    expect(
+      claudeRetryNotice({ type: 'assistant', subtype: 'api_retry', attempt: 1, max_retries: 3 })
+    ).toBeUndefined()
+    expect(claudeRetryNotice(null)).toBeUndefined()
+  })
+
+  it('map 은 재시도 notice 를 삽입 신호 앞에 둔다', () => {
+    const s = new ClaudeAcpSignals()
+    s.deliver('p1', [{ type: 'text', text: 'hi' }])
+    const out = s.map({
+      type: 'system',
+      subtype: 'api_retry',
+      attempt: 2,
+      max_retries: 5,
+      error: 'rate_limit',
+      error_status: 429,
+      user_message_uuids: ['p1']
+    })
+    expect(out.map((x) => x.kind)).toStrictEqual(['update', 'inserted'])
+    expect(out[0]).toMatchObject({
+      kind: 'update',
+      update: { sessionUpdate: 'notice', title: '재시도 2/5' }
+    })
   })
 })

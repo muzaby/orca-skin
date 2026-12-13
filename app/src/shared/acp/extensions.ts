@@ -1,0 +1,40 @@
+// Orcinus orca 의 ACP v2 확장 — 에이전트 포트가 ACP v2 원값에 없는 하네스 고유 사실을 낼 때 쓰는 갱신 종류다.
+//
+// 이름 규칙은 ADR-015 결정 6(사용자 정의 갱신 종류 `_com.orcinus-orca/<이름>`)이고, ACP v2 확장 규칙(밑줄로
+// 시작하는 값은 구현 고유 확장, https://agentclientprotocol.com/protocol/v2/extensibility.md)을 따른다.
+// 정할 때의 근거는 ADR-019. 타입·이름 상수·판별 함수만 둔다.
+
+import type { ArtifactRef } from '../artifacts'
+import type { SessionSchedule } from '../session-schedules'
+import type { AcpMeta, AcpSessionUpdate, AcpToolCallId, AcpUpdateSessionNotification } from './v2'
+
+type Meta = { _meta?: AcpMeta | null }
+
+/** 예약 깨우기 목록(하네스 고유) — 그 세션의 목록 전체를 바꾼다. */
+export const OO_SCHEDULES_UPDATE = '_com.orcinus-orca/schedules'
+/** 하네스가 만든 산출물 파일을 잡았다 — 산출물 게시는 Orcinus orca 가 한다. */
+export const OO_OUTPUT_CAPTURED_UPDATE = '_com.orcinus-orca/output_captured'
+
+export type OoAcpExtensionUpdate =
+  | (Meta & {
+      sessionUpdate: typeof OO_SCHEDULES_UPDATE
+      schedules: SessionSchedule[]
+      pendingWakeup?: boolean | null
+    })
+  | (Meta & {
+      sessionUpdate: typeof OO_OUTPUT_CAPTURED_UPDATE
+      toolCallId?: AcpToolCallId | null
+      artifact?: ArtifactRef | null
+    })
+
+/** 에이전트 포트가 내는 세션 갱신 — ACP v2 원값과 Orcinus orca 확장. */
+export type OoAcpSessionUpdate = AcpSessionUpdate | OoAcpExtensionUpdate
+
+/** 확장 종류의 `session/update` 알림 — ACP v2 원값 알림과 같은 모양에 확장 갱신을 싣는다. */
+export type OoAcpExtensionNotification = Omit<AcpUpdateSessionNotification, 'update'> & {
+  update: OoAcpExtensionUpdate
+}
+
+/** 갱신 종류가 Orcinus orca 확장인가(밑줄로 시작). */
+export const isOoAcpExtension = (update: OoAcpSessionUpdate): update is OoAcpExtensionUpdate =>
+  update.sessionUpdate.startsWith('_')
