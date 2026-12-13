@@ -4,7 +4,9 @@
 // 본 것: 본문 조각과 완성 메시지가 같은 messageId 로 이어지고, 도구 호출이 시작 → 완료로 갱신되며, 사용량이 끝 앞에
 // 오고, API 재시도는 running 을 끊지 않는 notice 다. 모든 갱신은 채널 세션의 것이다(하위 에이전트 없음).
 // ΔV1(D-016): 도구는 작업 폴더의 파일을 읽는 Read 다 — Linux 번들 CLI 는 Glob·Grep 을 내지 않는다.
+// ΔV2(D-019): 임시 루트는 실경로다 — Windows 러너의 tmpdir() 는 8.3 별칭(RUNNER~1)이라 CLI 가 작업 폴더 밖 읽기로 거부한다.
 
+import { realpathSync } from 'node:fs'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { tmpdir } from 'node:os'
@@ -107,7 +109,7 @@ async function streamReply(response: ServerResponse, model: string, reply: Reply
 }
 
 beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), 'oo-0351-acp-'))
+  root = realpathSync.native(await mkdtemp(join(tmpdir(), 'oo-0351-acp-')))
   const nativeRoot = join(root, 'home', '.claude')
   cwd = join(root, 'project')
   await mkdir(nativeRoot, { recursive: true })

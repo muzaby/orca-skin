@@ -10,12 +10,12 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-13 |
 | 매핑 | 재설계 시리즈 H3b·H4b — 보드 `## 새 handoff 후보` H3b·H4b 행 승격. 설계 하나([design.md](design.md)) · 구현 다섯 중 첫째(내용 갱신) |
-| 상태 | READY — V1 + ΔV1(구현 r1 PLAN_GAP 3건 정정 · §19-E) |
+| 상태 | READY — V1 + ΔV1(구현 r1 PLAN_GAP 3건 정정 · §19-E) + ΔV2(구현 r1.2 PLAN_GAP 정정 · §19-F) |
 | 선행 | 0347 · 0348 · 0350 — 모두 verify PASS |
 | V mode | `Baseline V` — 내용 대응·확장 종류는 NEW, 처리기 상태의 세션 범위·하네스 신호 대응의 재시도 알림은 CHANGED, 수명 갱신 차례·처리기 응답 중 판단은 INHERITED(REGRESSION pair) |
 | 기준 V | `none`(0347 V1·0350 V1 의 포트·처리기 계약을 상속 — `0350:V1@60305a01d`) |
-| 이번 V revision | `ΔV1` — 확장 타입 위치(D-015) · AT-01 도구(D-016) · OpenCode 배선 IT 와 M7 oracle(D-017) · 목록 B 제목 차례(D-018) |
-| 유효 V | `V1 + ΔV1` |
+| 이번 V revision | `ΔV2` — AT-01 임시 루트 실경로(D-019). ΔV1 = 확장 타입 위치(D-015) · AT-01 도구(D-016) · OpenCode 배선 IT 와 M7 oracle(D-017) · 목록 B 제목 차례(D-018) |
+| 유효 V | `V1 + ΔV1 + ΔV2` |
 | gate | `gate.json` · 보호 시험 `tests/` 6파일(ΔV1 +1) · 시간 예산 600초 — 이 PC 시제품 실측 306초(§19) · 구현 r1 226초(Linux, `evidence/gate/r1.md`) |
 
 # Part I — Product & UX Contract
@@ -57,11 +57,12 @@
 | D-016 | AT-01 첫 장면의 도구는 작업 폴더에 둔 파일을 읽는 `Read`(kind read)다 | Linux 번들 CLI(0.3.337/2.1.337)는 `Glob`·`Grep` 을 도구 목록에서 뺀다 — 호출하면 `No such tool available`, 결과가 failed 라 AT-01 이 깨지고 M6 이 돌지 않았다(PLAN_GAP 2, 구현자 실측). `Read` 는 두 OS 도구 목록에 다 있다 | ΔV1 · 구현 r1 PLAN_GAP | ACTIVE | — |
 | D-017 | OpenCode 채널 배선은 CLI 없이 흉내 연결로 도는 보호 IT-02 가 판정한다(AR-02 · VP-09). M7 의 oracle 은 IT-02 다. 실제 CLI AT-02 는 CLI 가 없으면 건너뛰는 AT 로 남는다(0348 과 같다) | 건너뛴 시험은 통과로 끝나 M7 이 CLI 없는 환경에서 살아남았다(PLAN_GAP 3) | ΔV1 · 구현 r1 PLAN_GAP | ACTIVE | — |
 | D-018 | 하위 세션 제목의 차례는 작업 설명 → 도구 입력 description → subagentType 이다(D-005 · 표 C1 그대로). 목록 B 의 `child(event.toolUseId, event.description ?? event.subagentType)` 는 이 차례를 어긴다 — 구현 r1 의 `child(toolRunId, title?, fallback?)`(`0f1515859`)를 정본으로 받는다 | 구현자 보고(설계 대비 차이) — 규칙 칸이 정본이고 목록이 틀렸다 | ΔV1 · 구현 r1 보고 | ACTIVE | — |
+| D-019 | AT-01 의 임시 루트는 실경로(`realpathSync.native`)다 — 작업 폴더와 읽을 파일이 긴 이름 경로다 | Windows 러너의 `tmpdir()` 는 8.3 별칭(`RUNNER~1`)이다. 번들 CLI 는 작업 폴더의 실경로로 `Read` 경로를 대조해, 별칭 경로의 파일을 폴더 밖으로 보고 거부한다(`user-rejected` → cancelled — CI `49084929927`, 이 PC 에서 별칭 TEMP 로 재현). 저장소 규약과 같다(`app/scripts/vitest-setup.mjs:27-29`) | ΔV2 · 구현 r1.2 PLAN_GAP | ACTIVE | — |
 
 ### 갱신 메모
 
-- 새 결정: D-001~D-014(첫 판). ΔV1: D-015~D-018(구현 r1 PLAN_GAP 3건과 목록 B 정정). 바뀐 결정 없음 — D-006 의 확장 종류·`extension` 메서드는 그대로이고 위치만 D-015 다.
-- **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-002·D-005 ↔ AC2·AC5 · D-003 ↔ AC1·AC5 · D-004 ↔ AC1·AC4·AC5 · D-006 ↔ AC5 · D-007 ↔ AC6 · D-008 ↔ AC3 · D-010 ↔ AC8 · D-012 ↔ AC7 · D-014 ↔ §6. ΔV1: D-015 ↔ AC7(ADR 이 새 경로) · D-016 ↔ AC1 · D-017 ↔ AC10 · D-018 ↔ 표 C1.
+- 새 결정: D-001~D-014(첫 판). ΔV1: D-015~D-018(구현 r1 PLAN_GAP 3건과 목록 B 정정). ΔV2: D-019(구현 r1.2 PLAN_GAP). 바뀐 결정 없음 — D-006 의 확장 종류·`extension` 메서드는 그대로이고 위치만 D-015 다.
+- **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-002·D-005 ↔ AC2·AC5 · D-003 ↔ AC1·AC5 · D-004 ↔ AC1·AC4·AC5 · D-006 ↔ AC5 · D-007 ↔ AC6 · D-008 ↔ AC3 · D-010 ↔ AC8 · D-012 ↔ AC7 · D-014 ↔ §6. ΔV1: D-015 ↔ AC7(ADR 이 새 경로) · D-016 ↔ AC1 · D-017 ↔ AC10 · D-018 ↔ 표 C1. ΔV2: D-019 ↔ AC1.
 
 ## 4. 요구 비판적 검토
 
@@ -1170,6 +1171,18 @@ index f839bd422..ce1cfe5a8 100644
 - 구현자(r1.1)가 할 일: 확장 타입 파일을 옮기고 가져오는 곳(`acp-content`·`acp-port`·`acp-lifecycle`·`acp-session-state` 와 UT)을 고친다 · ADR-019 의 경로 · IT-02 사본을 첫 커밋으로 복사한다. 이 설계 커밋이 고친 보호 사본 5쌍은 그대로 둔다.
 - 확인(이 PC, r1 트리): 고친 IT-01·ST-01·AT-01·AT-02 와 새 IT-02 는 r1 코드에서 통과한다(IT-02 3회 각 약 1초) · AT-03 은 ADR 경로를 고치기 전까지 red(의도) · 등록 변이 M1~M7 은 7/7 red(M6 = Read 로 바꾼 AT-01, M7 = IT-02) · OpenCode 채널·신호 대응을 기준 `60305a01d` 로 되돌리면 IT-02 red.
 - 시간: VP-09 약 2~3초가 늘고 M7 이 약 15초에서 약 3초로 준다 — 합은 V1 추정(약 350초) 안이다. 작업 예산(T1 360 · T2 180)은 그대로다.
+
+### 19-F. ΔV2 — 구현 r1.2 PLAN_GAP 정정 (2026-12-14)
+
+구현 r1.1(`c27dbe73b`)은 Linux 게이트를 통과했으나(245초 · 보호 6/6 · pair 9/9 · 변이 111/111 red), Windows CI(`49084929927`)에서 AT-01 첫 장면의 Read 가 cancelled 로 끝났다(r1.2 보고 `5d11769f3`). 받는다 — 보호 시험 쪽 결함이다.
+
+| r1.2 발견 | 정정 | 규범 행 |
+|---|---|---|
+| AT-01 이 `tmpdir()` 를 그대로 임시 루트로 써, Windows 러너의 8.3 별칭 경로가 작업 폴더·파일 경로가 된다. CLI 는 실경로 작업 폴더 밖 읽기로 보고 거부한다 | 임시 루트 = `realpathSync.native(await mkdtemp(...))` | D-019 · AT-01 원본·사본 |
+
+- 확인(이 PC): 긴 이름 폴더의 8.3 별칭을 TEMP·TMP 로 주면 고치기 전 AT-01 이 같은 자리(Read cancelled)에서 실패하고, 고친 뒤 3/3 통과(2회) · 보통 TEMP 에서도 3/3 · M6 은 고친 AT-01 로 red.
+- 같은 형태의 다른 보호 시험: 경로로 파일을 읽는 장면은 AT-01 첫 장면뿐이다 — 0347 AT-01 은 Glob 패턴, AT-02·IT-02 는 OpenCode(경로 대조 없음 · CI 에 CLI 없음)라 손대지 않는다.
+- 구현자(r1.3)가 할 일: 코드 변경 없음. 이 설계 커밋이 고친 사본으로 게이트와 Windows CI 를 다시 확인하고 IMPL_DONE 으로 넘긴다.
 
 ## READY self-review
 
