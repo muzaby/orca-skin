@@ -13,6 +13,13 @@ export function createAcpShadow(
   log: AcpShadowLog = getLogger().child('acp')
 ): AcpClientPort {
   return {
+    extension({ sessionId, update }) {
+      try {
+        log.info('acp.update', { provider, sessionId, update: update.sessionUpdate })
+      } catch {
+        // 기록 실패는 채널을 멈추지 않는다.
+      }
+    },
     update({ sessionId, update }) {
       try {
         const data: Record<string, unknown> = { provider, sessionId, update: update.sessionUpdate }
@@ -25,6 +32,12 @@ export function createAcpShadow(
           const origin = update._meta?.[ACP_ORIGIN_META]
           if (origin && typeof origin === 'object' && 'kind' in origin) data.origin = origin.kind
         }
+        if ('messageId' in update && update.sessionUpdate !== 'user_message')
+          data.messageId = update.messageId
+        if ('toolCallId' in update && update.toolCallId) data.toolCallId = update.toolCallId
+        if (update.sessionUpdate === 'tool_call_update' && update.status)
+          data.status = update.status
+        if (update.sessionUpdate === 'subagent_update') data.child = update.sessionId
         log.info('acp.update', data)
       } catch {
         // 기록 실패는 채널을 멈추지 않는다.

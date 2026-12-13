@@ -53,6 +53,22 @@ export function claudeEnded(
   return { stopReason: 'end_turn' }
 }
 
+/** main 프레임의 API 재시도(system/api_retry) → notice. foreground 는 running 그대로다. */
+export function claudeRetryNotice(message: unknown): AcpLifecycleSignal | undefined {
+  const frame = mainFrame(message)
+  if (frame?.type !== 'system' || frame.subtype !== 'api_retry') return undefined
+  const status = typeof frame.error_status === 'number' ? ` (${frame.error_status})` : ''
+  return {
+    kind: 'update',
+    update: {
+      sessionUpdate: 'notice',
+      severity: 'warning',
+      title: `재시도 ${String(frame.attempt)}/${String(frame.max_retries)}`,
+      description: `${String(frame.error)}${status}`
+    }
+  }
+}
+
 /** 하네스가 스스로 넣은 입력(UserPromptSubmit hook·wire 합성 메시지 — `ClaudeInputReceipts` 가 확정). */
 export interface ClaudeReceivedInput {
   uuid: string
@@ -74,9 +90,11 @@ export class ClaudeAcpSignals {
     return [{ kind: 'running' }]
   }
 
-  /** SDK 메시지 하나 → 신호. 순서: running → 넘긴 입력의 삽입 → 하네스 입력의 삽입 → 끝. */
+  /** SDK 메시지 하나 → 신호. 순서: running → 재시도 알림 → 넘긴 입력의 삽입 → 하네스 입력의 삽입 → 끝. */
   map(message: unknown, received: readonly ClaudeReceivedInput[] = []): AcpLifecycleSignal[] {
     const signals: AcpLifecycleSignal[] = claudeRunning(message) ? [{ kind: 'running' }] : []
+    const notice = claudeRetryNotice(message)
+    if (notice) signals.push(notice)
     for (const id of claudeInsertedIds(message).filter((id) => this.delivered.has(id))) {
       signals.push({ kind: 'inserted', messageId: id, content: this.delivered.get(id) })
       this.delivered.delete(id)

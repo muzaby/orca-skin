@@ -19,12 +19,14 @@ import type { OpenCodeClientLease } from './session-context'
 import { OpenCodeTurnTrace } from './turn-trace'
 import { OpenCodeWaitPhase } from './wait-phase'
 import { OpenCodeAcpSignals } from './acp-signals'
+import { createAcpContent } from '../../common/acp-content'
 import { createAcpLifecycle } from '../../common/acp-lifecycle'
 import {
   ACP_INTERNAL_ERROR,
   ACP_REQUEST_CANCELLED,
   AcpPortError,
   acpPromptText,
+  withAcpContent,
   type AcpAgentPort
 } from '../../common/acp-port'
 import type { AcpContentBlock, AcpPromptResponse } from '../../../../shared/acp/v2'
@@ -122,6 +124,7 @@ export function openCodeChannel(
   // 첫 제출(submitPrepared initial)이 세션을 정하며 대응을 만들고 수명 기계를 bind 한다 — 그 전에는 신호가 없다.
   const lifecycle = createAcpLifecycle(req.acpClient)
   let acpSignals: OpenCodeAcpSignals | undefined
+  const acpContent = createAcpContent()
   const promptKeys = new Map<string, Promise<AcpPromptResponse>>()
   type PortSubmission = { content: AcpContentBlock[]; onMessageId(id: string): void }
   const aborted = (): NormalizedEvent => ({
@@ -566,7 +569,11 @@ export function openCodeChannel(
               ? [{ uuid: value.uuid, text: value.text, origin: value.origin }]
               : []
           )
-          for (const acpSignal of acpSignals.map(event, received)) lifecycle.apply(acpSignal)
+          for (const acpSignal of withAcpContent(
+            acpSignals.map(event, received),
+            acpContent.map(mapped.events)
+          ))
+            lifecycle.apply(acpSignal)
         }
         const rootFailure = mapped.events.find((value) => value.type === 'error')
         if (

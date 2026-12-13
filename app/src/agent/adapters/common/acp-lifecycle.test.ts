@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { OO_OUTPUT_CAPTURED_UPDATE, OO_SCHEDULES_UPDATE } from '../../../shared/acp/extensions'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 import { ACP_REQUEST_CANCELLED, AcpPortError, type AcpClientPort } from './acp-port'
 import { createAcpLifecycle } from './acp-lifecycle'
@@ -226,5 +227,90 @@ describe('cancel 요청', () => {
       lc.apply({ kind: 'ended', stopReason: 'end_turn' })
     }).not.toThrow()
     expect(lc.state).toBe('idle')
+  })
+})
+
+describe('update · extension · 하위 세션 (표 C3 · VP-03)', () => {
+  it('바인딩 전 update 와 하위 세션 update 는 bind 뒤에 보류 순서대로 나간다', () => {
+    const r = recorder()
+    const lc = createAcpLifecycle(r.client)
+    lc.apply({
+      kind: 'update',
+      update: {
+        sessionUpdate: 'agent_message_chunk',
+        messageId: 'm1',
+        content: { type: 'text', text: 'hi' }
+      }
+    })
+    lc.apply({
+      kind: 'update',
+      session: 'subagent:t1',
+      update: {
+        sessionUpdate: 'agent_message_chunk',
+        messageId: 'm2',
+        content: { type: 'text', text: 'child' }
+      }
+    })
+    expect(r.updates).toHaveLength(0)
+
+    lc.bind('s-main')
+    expect(r.ids).toStrictEqual(['s-main', 'subagent:t1'])
+    expect(r.updates.map((u) => u.sessionUpdate)).toStrictEqual([
+      'agent_message_chunk',
+      'agent_message_chunk'
+    ])
+  })
+
+  it('확장 갱신은 extension 으로만 가고 바인딩 전이면 bind 까지 보류한다', () => {
+    const updates: AcpSessionUpdate[] = []
+    const extensions: { sessionId: string; kind: string }[] = []
+    const client: AcpClientPort = {
+      update: (n) => updates.push(n.update),
+      extension: (n) => extensions.push({ sessionId: n.sessionId, kind: n.update.sessionUpdate })
+    }
+    const lc = createAcpLifecycle(client)
+
+    lc.apply({
+      kind: 'update',
+      update: { sessionUpdate: OO_SCHEDULES_UPDATE, schedules: [] }
+    })
+    expect(extensions).toHaveLength(0)
+
+    lc.bind('s1')
+    lc.apply({
+      kind: 'update',
+      session: 'subagent:t1',
+      update: { sessionUpdate: OO_OUTPUT_CAPTURED_UPDATE, toolCallId: 't1' }
+    })
+
+    expect(updates).toHaveLength(0)
+    expect(extensions).toStrictEqual([
+      { sessionId: 's1', kind: OO_SCHEDULES_UPDATE },
+      { sessionId: 'subagent:t1', kind: OO_OUTPUT_CAPTURED_UPDATE }
+    ])
+  })
+
+  it('client.extension 이 없거나 던져도 수명 기계는 던지지 않는다', () => {
+    const noExt = createAcpLifecycle({ update: () => {} }, 's1')
+    expect(() =>
+      noExt.apply({ kind: 'update', update: { sessionUpdate: OO_SCHEDULES_UPDATE, schedules: [] } })
+    ).not.toThrow()
+
+    const throwing = createAcpLifecycle(
+      {
+        update: () => {},
+        extension: () => {
+          throw new Error('extension 실패')
+        }
+      },
+      's1'
+    )
+    expect(() =>
+      throwing.apply({
+        kind: 'update',
+        update: { sessionUpdate: OO_SCHEDULES_UPDATE, schedules: [] }
+      })
+    ).not.toThrow()
+    expect(throwing.state).toBe('idle')
   })
 })

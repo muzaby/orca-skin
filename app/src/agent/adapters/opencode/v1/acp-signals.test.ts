@@ -111,8 +111,43 @@ describe('OpenCodeAcpSignals.map — 이벤트 대응 (0348 MD-01)', () => {
     expect(run([user('msg_other')])).toEqual([])
   })
 
-  it('retry 도 running 이다', () => {
-    expect(run([status('retry')])).toEqual([{ kind: 'running' }])
+  it('retry 는 running 과 재시도 notice 를 내고, busy 는 running 만 내며, 다른 세션의 retry 는 무시한다', () => {
+    expect(
+      run([
+        ev('session.status', {
+          sessionID: ROOT,
+          status: { type: 'retry', attempt: 3, message: '일시 과부하', next: 1000 }
+        })
+      ])
+    ).toStrictEqual([
+      { kind: 'running' },
+      {
+        kind: 'update',
+        update: {
+          sessionUpdate: 'notice',
+          severity: 'warning',
+          title: '재시도 3',
+          description: '일시 과부하'
+        }
+      }
+    ])
+    expect(run([status('busy')])).toStrictEqual([{ kind: 'running' }])
+    expect(
+      run([
+        ev('session.status', {
+          sessionID: CHILD,
+          status: { type: 'retry', attempt: 3, message: '자식 재시도', next: 1000 }
+        })
+      ])
+    ).toStrictEqual([])
+    expect(
+      run([
+        ev('session.idle', {
+          sessionID: ROOT,
+          status: { type: 'retry', attempt: 1, message: '무시', next: 1000 }
+        })
+      ])
+    ).toStrictEqual([{ kind: 'ended', stopReason: 'end_turn' }])
   })
 
   it('idle 상태와 session.idle 은 끝이고, 끝 이유는 구간의 마지막 어시스턴트 메시지로 정한다', () => {
