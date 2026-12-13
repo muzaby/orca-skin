@@ -4,9 +4,14 @@
 // 시작하는 값은 구현 고유 확장, https://agentclientprotocol.com/protocol/v2/extensibility.md)을 따른다.
 // 정할 때의 근거는 ADR-019. 타입·이름 상수·판별 함수만 둔다.
 
-import type { ArtifactRef } from '../artifacts'
-import type { SessionSchedule } from '../session-schedules'
-import type { AcpMeta, AcpSessionUpdate, AcpToolCallId, AcpUpdateSessionNotification } from './v2'
+import type {
+  AcpMeta,
+  AcpSessionUpdate,
+  AcpToolCallId,
+  AcpUpdateSessionNotification
+} from '../../../shared/acp/v2'
+import type { ArtifactRef } from '../../../shared/artifacts'
+import type { SessionSchedule } from '../../../shared/session-schedules'
 
 type Meta = { _meta?: AcpMeta | null }
 

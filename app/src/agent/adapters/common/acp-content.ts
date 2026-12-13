@@ -17,7 +17,7 @@ import {
   OO_OUTPUT_CAPTURED_UPDATE,
   OO_SCHEDULES_UPDATE,
   type OoAcpSessionUpdate
-} from '../../../shared/acp/extensions'
+} from './acp-extensions'
 import type {
   AcpMeta,
   AcpStateUpdate,

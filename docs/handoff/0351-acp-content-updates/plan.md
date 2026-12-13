@@ -1206,3 +1206,19 @@ index f839bd422..ce1cfe5a8 100644
 - 게이트 밖 확인: `acp-content.test.ts` 등 UT 7파일·회귀 4파일(111건+54건) 전부 통과, `eslint ./src ./scripts --quiet` 0 오류(`npm run lint` 는 `--fix` 로 범위 밖 41파일을 재포맷해 원복 후 `--fix` 없이 확인), `npm run typecheck` 0 오류, `check-doc-inventory --check` · `check-product-naming` · `check-test-budgets` · `check-compositor-rules` · `check-migrations-appendonly` 모두 통과. `node --test scripts/*.test.mjs` 는 `check-ui-thread.test.mjs`·`execution-boundary.test.mjs`·`execution-layout.test.mjs` 3건만 위 `(m)` 위반으로 실패하고 나머지 전부 통과. §10 census: S1 14줄(미분류 0) · S2 9줄(미분류 0) · S3 5줄(미분류 0).
 - CI: `check-ui-thread` `(m)` 및 Linux `AT-01` 실패로 red — 설계 정정 후 r1.1 진행.
 - 대상 커밋: `(r1 구현 — PLAN_GAP, 좌표는 INDEX)`
+
+## [구현자 기입] 구현 보고 (r1.1)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | **IMPL_DONE — ΔV1 정정 반영 완료.** IT-02 보호 사본(`app/src/agent/adapters/opencode/v1/channel.acp-content.test.ts`, 원본과 바이트 동일)을 첫 커밋에 두고, `shared/acp/extensions.ts` 를 `app/src/agent/adapters/common/acp-extensions.ts` 로 이동해 `acp-content.ts`·`acp-port.ts`·`acp-lifecycle.ts`·`acp-session-state.ts` 와 UT 3건의 import, ADR-019·`docs/decisions/README.md`·`provider-runtime.md` 경로를 갱신했다. |
+| 게이트 결과 | [`evidence/gate/r1.1.md`](evidence/gate/r1.1.md) **PASS** — 245s/600s · 보호 6/6 동일 · pair 9/9 통과(UT 3 · IT 2 · ST 1 · AT 3) · 변이 111/111 red(등록 M1~M7 7/7 red · C1~C6 항 104/104 red · green 0 · SKIP 0) · 찾은 것 0. |
+| 설계 대비 차이 | 해당 없음 — r1 의 3인자 `child` 순서가 ΔV1 D-018 로 정본 채택됨. |
+| Product/UX 파생 검토 | 해당 없음 — r1 검토와 동일(그림자 단계로 창·영속·UI 미변경, `notice` 한국어 문자열 및 OpenCode `activity.finish()` 는 H5 전환 시 확인). |
+| 발견 | 해당 없음 — r1 PLAN_GAP 3건 모두 ΔV1 정정으로 닫힘. |
+
+- 테스트 파일 규칙(`git diff --name-only 60305a01d` 기준 15파일): 보호 시험 8건(`acp-content.recorded.test.ts`·`session-runtime.acp-scope.test.ts`·`channel.acp-content.test.ts`·`acp-content-adr.test.ts`·CLI e2e 4건, 원본 그대로 · e2e/policy 는 `ALLOWED.n` 등록 완료), UT 7건(`acp-content.test.ts`·`acp-port.test.ts`·`acp-lifecycle.test.ts`·`acp-session-state.test.ts`·`acp-shadow.test.ts`·`claude/acp-signals.test.ts`·`opencode/v1/acp-signals.test.ts`, 모두 순수 unit 풀 · 자식 프로세스/SQLite/git 없음 · `check-test-budgets` 통과).
+- 게이트 밖 확인: `check-ui-thread: OK` · `check-doc-inventory --check: ok` · `check-test-budgets: ok` · `check-product-naming: OK` · `check-compositor-rules: OK` · `check-migrations-appendonly: ok` · `eslint ./src ./scripts --quiet`: 0 error · `npm run typecheck`(node·web·test): 0 error · `node --test scripts/*.test.mjs`: 1575/1575 pass(0 fail) · 수정 UT/IT 8파일 vitest: 100/100 pass.
+- §10 census(r1.1 트리 재확인): S1 14줄 · S2 9줄 · S3 5줄(모두 미분류 0). AT-02(`opencode` CLI)는 환경에 CLI 가 없어 건너뛰었으나 보호 IT-02(`VP-09`·`M7`)가 OpenCode 채널 배선을 red 로 잠갔다.
+- 대상 커밋: `(r1.1 구현 — 검증자 기입)`
+

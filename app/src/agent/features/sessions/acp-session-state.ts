@@ -3,7 +3,7 @@
 // 안쪽 client(그림자 기록기)로도 간다. 구간 수는 처리기 안의 구간 키다 — 창·저장에 싣지 않는다.
 // 하위 세션(`subagent_update` 로 소개된 세션)의 `state_update` 는 그 하위 세션의 상태라 세지 않는다(ADR-019).
 
-import type { OoAcpExtensionNotification } from '../../../shared/acp/extensions'
+import type { OoAcpExtensionNotification } from '../../adapters/common/acp-extensions'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 import type { AcpClientPort } from '../../adapters/common/acp-port'
 

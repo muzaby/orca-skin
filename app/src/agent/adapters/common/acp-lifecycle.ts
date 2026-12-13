@@ -8,7 +8,7 @@
 // - 세션 id 를 정하기 전 갱신은 순서대로 모았다가 정할 때 보낸다. 하위 세션의 내용 갱신도 같은 줄에 선다.
 // - 닫기: 진행 중이면 idle(cancelled), 삽입을 기다리던 prompt 는 요청 취소(-32800)로 거부한다.
 
-import { isOoAcpExtension, type OoAcpSessionUpdate } from '../../../shared/acp/extensions'
+import { isOoAcpExtension, type OoAcpSessionUpdate } from './acp-extensions'
 import type {
   AcpError,
   AcpPromptResponse,

@@ -2,7 +2,7 @@
 //
 // 포트 메서드 묶음: agent 쪽은 `prompt`·`cancel`, client 쪽은 `update`다. 내용 갱신(메시지·생각·도구 호출·
 // 하위 세션·사용량·압축·알림)과 Orcinus orca 확장 종류도 `update` 로 낸다(ADR-019). 승인 요청·설정 옵션은
-// 후속 handoff 가 이 계약에 더한다. 값의 모양과 뜻은 `shared/acp/v2.ts`(ACP v2 원문)·`shared/acp/extensions.ts` 를 따른다.
+// 후속 handoff 가 이 계약에 더한다. 값의 모양과 뜻은 `shared/acp/v2.ts`(ACP v2 원문)·`agent/adapters/common/acp-extensions.ts` 를 따른다.
 
 import type {
   AcpCancelSessionNotification,
@@ -13,7 +13,7 @@ import type {
   AcpStopReason
 } from '../../../shared/acp/v2'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
-import type { OoAcpExtensionNotification, OoAcpSessionUpdate } from '../../../shared/acp/extensions'
+import type { OoAcpExtensionNotification, OoAcpSessionUpdate } from './acp-extensions'
 import type { ReceivedMessageOrigin } from '../../../shared/session-schedules'
 
 /** `user_message` 의 `_meta` 키 — 하네스가 스스로 넣은 입력의 출처(`ReceivedMessageOrigin`). */

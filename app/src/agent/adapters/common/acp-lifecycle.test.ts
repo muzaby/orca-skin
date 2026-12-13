@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { OO_OUTPUT_CAPTURED_UPDATE, OO_SCHEDULES_UPDATE } from '../../../shared/acp/extensions'
+import { OO_OUTPUT_CAPTURED_UPDATE, OO_SCHEDULES_UPDATE } from './acp-extensions'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 import { ACP_REQUEST_CANCELLED, AcpPortError, type AcpClientPort } from './acp-port'
 import { createAcpLifecycle } from './acp-lifecycle'

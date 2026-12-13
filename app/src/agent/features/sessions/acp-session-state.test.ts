@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   OO_SCHEDULES_UPDATE,
   type OoAcpExtensionNotification
-} from '../../../shared/acp/extensions'
+} from '../../adapters/common/acp-extensions'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 import type { AcpClientPort } from '../../adapters/common/acp-port'
 import { createAcpSessionState } from './acp-session-state'

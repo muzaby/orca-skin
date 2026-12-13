@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { OO_OUTPUT_CAPTURED_UPDATE, OO_SCHEDULES_UPDATE } from '../../../shared/acp/extensions'
+import { OO_OUTPUT_CAPTURED_UPDATE, OO_SCHEDULES_UPDATE } from './acp-extensions'
 import type { NormalizedEvent } from '../../../shared/ipc'
 import { acpChildSession, acpToolKind, createAcpContent } from './acp-content'
 import { ACP_INTERNAL_ERROR } from './acp-port'
