@@ -1222,3 +1222,20 @@ index f839bd422..ce1cfe5a8 100644
 - §10 census(r1.1 트리 재확인): S1 14줄 · S2 9줄 · S3 5줄(모두 미분류 0). AT-02(`opencode` CLI)는 환경에 CLI 가 없어 건너뛰었으나 보호 IT-02(`VP-09`·`M7`)가 OpenCode 채널 배선을 red 로 잠갔다.
 - 대상 커밋: `(r1.1 구현 — 검증자 기입)`
 
+## [구현자 기입] 구현 보고 (r1.2 — CI 실패 보완)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | **PLAN_GAP 1건 — Windows CI(`49084929927`) 실패 원인 분석 완료, IMPL_DONE 철회.** `scripts/e2e/claude-acp-content.cli.integration.test.ts` 를 제외한 1,318파일(14,214테스트)·모든 가드·린트·타입체크가 통과했다. 실패 원인은 보호 시험(`AT-01`)의 임시 폴더 경로 정규화 누락으로, 구현자는 보호 시험을 수정할 수 없어 설계 정정(ΔV2)을 요청한다. |
+| 게이트 결과 | 해당 없음(r1.1 [`evidence/gate/r1.1.md`](evidence/gate/r1.1.md) Linux PASS 이후 코드 변경 없음 · Windows CI [`49084929927`](https://github.com/muzaby/orca-skin/actions/runs/49084929927) `AT-01` 1건 실패). |
+| 설계 대비 차이 | 해당 없음. |
+| Product/UX 파생 검토 | 해당 없음 — 프로덕션(`SessionRuntime`)은 `requestApproval`(`canUseTool`)과 `vitest-setup.mjs` 의 `realpathSync.native` 홈 격리를 사용하며, 이 문제는 `canUseTool` 없이 `tmpdir()` 를 직접 `cwd` 로 쓰는 `AT-01` 픽스처에서 발생한다. |
+| 발견 | **PLAN_GAP 1건(차단)** — `AT-01` 보호 시험 `tmpdir()` 8.3 짧은 이름(`RUNNER~1`) 미정규화(아래 상세). |
+
+- 발견(PLAN_GAP — 설계자 정정 필요):
+  - **Windows CI `AT-01` (`claude-acp-content.cli.integration.test.ts:290:31`) `Read` 도구 `status: 'cancelled'` 실패**: GitHub Actions `windows-latest` CI([`49084929927`](https://github.com/muzaby/orca-skin/actions/runs/49084929927))에서 `expect(tool[1]!.status).toBe('completed')` 가 `Received: "cancelled"` 로 실패했다(나머지 1,318파일은 전부 통과).
+  - **원인·재현 증거**: `claude-acp-content.cli.integration.test.ts:110` 은 `root = await mkdtemp(join(tmpdir(), 'oo-0351-acp-'))` 를 쓰는데, Windows CI 의 `tmpdir()` 는 8.3 짧은 별칭(`C:\Users\RUNNER~1\AppData\Local\Temp`)이다(`app/scripts/vitest-setup.mjs:27-29`). 번들 Claude CLI(`2.1.337`)는 `cwd` 의 실경로(`runneradmin`) 기준으로 `Read` 의 `file_path` 를 대조하므로, `linkCwd+linkFile` 및 `realCwd+linkFile` 양쪽 모두에서 `canUseTool` 이 없으면 `system/permission_denied` + `tool_result_meta[].non_execution_kind: "user-rejected"` 를 내며(`linkCwd+realFile` · `realCwd+realFile` 은 통과), `acp-content.ts:222` 가 이를 `status: 'cancelled'` 로 변환한다.
+  - **설계자 정정 대상**: 보호 시험 원본 [`docs/handoff/0351-acp-content-updates/tests/claude-acp-content.cli.integration.test.ts`](tests/claude-acp-content.cli.integration.test.ts) (및 사본 `app/scripts/e2e/claude-acp-content.cli.integration.test.ts`) `:110` 의 `root` 를 `realpathSync.native(await mkdtemp(join(tmpdir(), 'oo-0351-acp-')))` (`node:fs` 에서 `realpathSync` import)로 고정해 `cwd`·`file` 이 실경로를 쓰도록 한다(`vitest-setup.mjs:29` · `git-cli.test.ts:148` 동일 규약).
+- 대상 커밋: `(r1.2 구현 — PLAN_GAP, 좌표는 INDEX)`
+
+
