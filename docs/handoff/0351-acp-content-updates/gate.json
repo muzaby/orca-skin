@@ -1,0 +1,251 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "60305a01d",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0351-acp-content-updates/tests/acp-content.recorded.test.ts",
+      "target": "app/src/agent/adapters/common/acp-content.recorded.test.ts"
+    },
+    {
+      "source": "docs/handoff/0351-acp-content-updates/tests/session-runtime.acp-scope.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-scope.test.ts"
+    },
+    {
+      "source": "docs/handoff/0351-acp-content-updates/tests/claude-acp-content.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-acp-content.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0351-acp-content-updates/tests/opencode-acp-content.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-acp-content.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0351-acp-content-updates/tests/acp-content-adr.test.ts",
+      "target": "app/scripts/policy/acp-content-adr.test.ts"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-06",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/common/acp-content.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-07",
+      "level": "UT",
+      "tests": [
+        "src/agent/features/sessions/acp-session-state.test.ts",
+        "src/agent/adapters/common/acp-port.test.ts",
+        "src/agent/adapters/common/acp-lifecycle.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "tests": [
+        "src/agent/adapters/common/acp-content.recorded.test.ts",
+        "src/agent/adapters/common/acp-lifecycle.stages.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-04",
+      "level": "ST",
+      "tests": [
+        "src/agent/features/sessions/session-runtime.acp-scope.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "src/agent/features/sessions/session-runtime.port-state.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/claude/acp-signals.test.ts",
+        "src/agent/adapters/opencode/v1/acp-signals.test.ts",
+        "src/agent/adapters/claude/acp-signals.recorded.test.ts",
+        "src/agent/adapters/opencode/v1/acp-signals.recorded.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "tests": [
+        "scripts/e2e/claude-acp-content.cli.integration.test.ts",
+        "scripts/e2e/claude-acp-port.cli.integration.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "tests": [
+        "scripts/e2e/opencode-acp-content.cli.integration.test.ts",
+        "scripts/e2e/opencode-acp-port.cli.integration.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "tests": [
+        "scripts/policy/acp-content-adr.test.ts"
+      ],
+      "task": "T2"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "1-350",
+      "cite": "MD-01 · D-004·D-005·D-006 — 메시지·생각 조각은 열린 id 로 붙고 완성이 닫으며 응답의 끝이 버린다 · 도구 상태(in_progress·completed·failed·cancelled)와 종류 · 하위 세션 소개가 첫 하위 갱신보다 먼저 · 작업 단계 → 하위 state_update 와 부모 거울 · 사용량·압축·확장 종류 · 포트 밖 이벤트는 내지 않는다",
+      "oracle": [
+        "src/agent/adapters/common/acp-content.test.ts",
+        "src/agent/adapters/common/acp-content.recorded.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/features/sessions/acp-session-state.ts",
+      "lines": "20-59",
+      "cite": "MD-02 · D-007 — subagent_update 로 소개된 세션의 state_update 는 처리기 상태·끝난 구간을 바꾸지 않는다 · 확장 갱신은 상태를 바꾸지 않고 안쪽 client 로 간다",
+      "oracle": [
+        "src/agent/features/sessions/acp-session-state.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/adapters/common/acp-lifecycle.ts",
+      "lines": "50-70",
+      "cite": "AR-01 · D-003 — 내용 신호는 세션을 정하기 전 하위 세션 것까지 모았다가 차례대로 보내고, 확장 종류는 확장 client 로 간다",
+      "oracle": [
+        "src/agent/adapters/common/acp-lifecycle.test.ts",
+        "src/agent/adapters/common/acp-content.recorded.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/adapters/common/acp-port.ts",
+      "lines": "85-95",
+      "cite": "AR-01 · D-003 — 하네스 신호 하나의 차례는 running·삽입 → 내용 → 끝",
+      "oracle": [
+        "src/agent/adapters/common/acp-port.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/adapters/claude/acp-signals.ts",
+      "lines": "56-71",
+      "cite": "MD-03 · D-008 — main 프레임의 api_retry 는 running 을 끊지 않는 notice(warning · 재시도 n/m)다",
+      "oracle": [
+        "src/agent/adapters/claude/acp-signals.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/adapters/opencode/v1/acp-signals.ts",
+      "lines": "76-90",
+      "cite": "MD-03 · D-008 — root session.status retry 는 running 과 notice(warning · 재시도 n)다",
+      "oracle": [
+        "src/agent/adapters/opencode/v1/acp-signals.test.ts"
+      ],
+      "task": "T2"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/agent/adapters/common/acp-port.ts",
+      "old": "  return [...lifecycle.filter((signal) => signal.kind !== 'ended'), ...content, ...ended]",
+      "new": "  return [...lifecycle.filter((signal) => signal.kind !== 'ended'), ...ended, ...content]",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/common/acp-content.recorded.test.ts",
+      "reason": "AR-01 · D-003 — 내용은 끝(idle) 앞에 온다(끝과 내용 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M2",
+      "file": "src/agent/features/sessions/acp-session-state.ts",
+      "old": "      if (update.sessionUpdate === 'subagent_update') children.add(update.sessionId)",
+      "new": "      if (update.sessionUpdate === 'subagent_update') children.add(notification.sessionId)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.acp-scope.test.ts",
+      "reason": "SD-01 · D-007 — 하위로 세는 것은 소개된 세션이지 소개를 낸 세션이 아니다(두 sessionId 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M3",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "old": "          { sessionUpdate: 'subagent_update', sessionId: id, ...(name ? { title: name } : {}) },\n          parent\n        )",
+      "new": "          { sessionUpdate: 'subagent_update', sessionId: id, ...(name ? { title: name } : {}) },\n          id\n        )",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/common/acp-content.recorded.test.ts",
+      "reason": "AR-01 · D-005 — 소개는 부모 세션에 낸다(부모·하위 세션 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M4",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "old": "            const status: AcpToolCallStatus = event.nonExecution\n              ? 'cancelled'\n              : event.isError\n                ? 'failed'",
+      "new": "            const status: AcpToolCallStatus = event.nonExecution\n              ? 'failed'\n              : event.isError\n                ? 'cancelled'",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/common/acp-content.recorded.test.ts",
+      "reason": "MD-01 · D-004 — 실행 안 된 도구는 cancelled, 오류 결과는 failed(두 상태 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M5",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "old": "  if (event.status === 'stopped') return { state: 'idle', stopReason: 'cancelled' }",
+      "new": "  if (event.status === 'stopped') return { state: 'idle', stopReason: 'end_turn' }",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/common/acp-content.recorded.test.ts",
+      "reason": "MD-01 · D-005 — 멈춘 작업은 cancelled, 완료한 작업은 end_turn(두 끝 이유 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M6",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "old": "            acpSignals.map(msg, received),\n            acpContent.map(events)\n          ))",
+      "new": "            acpSignals.map(msg, received),\n            []\n          ))",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 scripts/e2e/claude-acp-content.cli.integration.test.ts",
+      "reason": "R-01 · D-003 — Claude 채널은 SDK 메시지마다 그 출력의 내용 갱신을 낸다(대응 출력 대신 빈 목록)",
+      "task": "T2"
+    },
+    {
+      "id": "M7",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "old": "            acpSignals.map(event, received),\n            acpContent.map(mapped.events)\n          ))",
+      "new": "            acpSignals.map(event, received),\n            []\n          ))",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 scripts/e2e/opencode-acp-content.cli.integration.test.ts",
+      "reason": "R-01 · D-003 — OpenCode 채널은 SSE 이벤트마다 그 출력의 내용 갱신을 낸다(대응 출력 대신 빈 목록)",
+      "task": "T2"
+    }
+  ],
+  "equivalents": [
+    {
+      "id": "TM-acp-session-state.ts:47-if1",
+      "reason": "조건은 update.sessionId 의 타입 좁히기다 — 다른 갱신 종류에는 sessionId 가 없어 Set 에 undefined 만 더하고, notification.sessionId(문자열)와 같아질 수 없다. 지우면 typecheck 가 깨진다(0347 D-021 원칙)"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "공통 내용 대응 · 포트·수명 기계 · 처리기 상태의 세션 범위",
+      "budgetSeconds": 360
+    },
+    {
+      "id": "T2",
+      "title": "두 채널 배선 · 재시도 알림 · 결정 문서",
+      "budgetSeconds": 180
+    }
+  ]
+}

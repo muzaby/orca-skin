@@ -190,6 +190,9 @@ async function open(text: string, promptUuid: string, extra: Partial<TurnRequest
     extensions: { skills: [] },
     acpClient: {
       update: (notification) => {
+        // 0351 ΔV: 이 시험은 수명 갱신(삽입·상태)의 차례만 본다 — 내용 갱신은 0351 시험이 본다(ADR-019).
+        const kind = notification.update.sessionUpdate
+        if (kind !== 'user_message' && kind !== 'state_update') return
         updates.push(notification)
         timeline.push(line(notification))
       }
