@@ -95,6 +95,8 @@
 
 ## 8. 삽입 확정·포트 prompt 제출 — H4b
 
+> **정정 — [0353 plan](../0353-acp-prompt-submission/plan.md) D-001~D-004(사용자 2026-12-14)**: H4b 는 0353 포트 prompt 제출(스폰 첫 입력도 세션 열기 → prompt) → 0354 삽입 확정으로 나눈다. 대조는 ACP 표준(prompt 응답 messageId)이고 `_meta` 키 되돌리기는 쓰지 않는다. '전달됨'은 prompt 를 보내는 순간이다. 하네스 입력 기록 이전은 H5 다.
+
 | 지금 | 바뀐 뒤 |
 |---|---|
 | 처리기 → `pushTurn(text, attachments, 설정)` | 바뀐 설정 → `setConfigOption` → `prompt(blocks, idempotencyKey)` |
