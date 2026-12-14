@@ -49,3 +49,48 @@ RETURN_TO_PLAN — 막는 발견 2(고침 구현자 0 · 설계자 2). 게이트
 - plan `[검증자 기입] 파생 이슈`: D1~D5.
 - INDEX: `verify` · **RETURN_TO_PLAN** · 다음 주체 Claude · 라운드 2 · 대상 커밋 설계 `4e4b1f869` · r1 `2e367f7bc`(`git cat-file -t` commit · `origin/main` 미병합 — 작업 브랜치 해시).
 - 후보 표: 없음.
+
+## 판정 — verify 2회째: **PASS**
+
+PASS — 막는 발견 0(고침 구현자 0 · 설계자 0). 게이트 PASS · head CI green · ΔV1(D-013·D-014)이 처리기에서 성립하고 verify 1 D1·D2·D4 가 닫혔다. 다음 주체 없음(종료).
+
+| 항목 | 값 |
+|---|---|
+| 검증 세션 | 새 세션 · 에이전트 `claude` · 구현 턴(`gemini`, trailer `Agent: gemini`)과 다른 에이전트 — 모델 조건 해당 없음 |
+| 대상 | 구현 커밋 `5877105eb`(r2) · 설계 `4e4b1f869`·ΔV1 `7ec08e6a2` · 검증한 head `5877105eb` |
+| 확장 창 | verify 2회째 — 창 안 · 사용자 요구 변경 ΔV로 다시 열린 노드: 없음(ΔV1 은 verify 정정) |
+| 기준선 | 구현 커밋이 바꾼 plan 행: `[구현자 기입]` 절만 · 보호 시험·`gate.json` 설계 커밋 밖 변경: 없음(`git diff 7ec08e6 5877105 -- tests gate.json` 0줄) · `check-handoff.mjs --overrides` Hook-Override 0건 |
+| 게이트 | [`evidence/gate/verify2.md`](evidence/gate/verify2.md) — **PASS** · 102 s / 600 s · 보호 시험 8/8 · pair 9/9 · 변이 89(red 84 · green 0 · SKIP 5) · 찾은 것 0. 비-root(`ubuntu`)로 실행 — verify 1 D3 |
+| CI | head `5877105eb` GitHub Actions `CI` run 49204411246(windows) **통과** — lint 0 error·20 warning · vitest 1331 파일 통과/5 skip · 14266 케이스 통과(1 expected fail · 9 skip) · ST-02 3/3 · IT-04 1/1 · `claude-acp-config` 1/1 · `node --test` 1575/1575 · 호스트·preload 스모크 OK. `Handoff protocol` run 49204411259 통과 |
+| review 필요 | 불필요 — 회귀·새어 나간 결함·9회째 CLOSED 없음(SKIP 5 는 회귀가 아님 — 아래 #3) |
+
+### 체크리스트
+
+| # | 확인 | 결과 · 근거 |
+|---|---|---|
+| 1 | pair 시험이 설계 문장을 검사 | ✅ ST-02 3사례 = AC4 처리기 칸(없음→`default` · 이미 기본값이면 안 보냄 · `nope`→`default` 복구 · 모델·권한·effort 그대로), IT-04 = AC4 채널 칸(`default` 는 prompt 에 안 실림). UT 3케이스가 D-014 복구의 -32602/-32603/일반 오류 분기를 잡는다(`session-runtime.settings.test.ts`) |
+| 2 | production 경로 | ✅ ST-02 는 실제 `SessionRuntime.send → applySettings`(흉내 포트만), IT-04 는 실제 `openCodeChannel`(흉내 연결). 둘의 접합은 `set variant=default` 하나이고 양쪽이 같은 값으로 잠근다 |
+| 3 | 핵심 자리 · 인용 · 동치 | ✅ C2 cite(D-003·D-013·D-014)가 원문과 맞고 범위 1067-1138 이 `applySettings`(`session-runtime.ts:1097-1123`)를 덮는다 · M4 red · 동치 0. SKIP 5 = 직전 verify 변이 5개의 old 원문이 목록 C 로 다시 쓰임 — 같은 자리의 새 문장 M1·M2·`1113/1115-if·and` 변이가 red. `1108-ternary3`(요약 "4 passed")은 직접 재실행해 ST-02 실패 확인 |
+| 4 | ACTIVE Decision · Product/UX | ✅ D-013: UI "기본"(`''`, `Controls.tsx:260`) → 요청에 없음(`send.ts:634-635`) → `agent/variant=default` 송신(`session-runtime.ts:1104-1108`) → 채널이 prompt 에서 뺌(IT-04). Claude 는 `agent`·`variant` 를 알리지 않아(`claude/adapter.ts:642,659,672`) `setConfig` 가 거짓 → 보내지 않음. D-014 복구 · D-004 계약 그대로 |
+| 5 | diff 실패 모드 | ✅ 자동 연속 턴: listen 은 `applySettings` 를 안 거치고(`session-runtime.ts:432-446`), flush 는 원 요청을 펼쳐 에이전트·변형을 잇는다(`continuation.ts:70`) — 연속 턴이 기본값으로 되돌리지 않는다. 모델 변경 + 남은 변형은 모델이 먼저 바뀌고(차례 고정) 변형 -32602 → `default`. 복구 실패(-32603)는 턴 오류(UT) |
+| 6 | 역방향 탐색 | ✅ `scan-surface.sh 2e367f7..5877105`: 1a·1b·3 없음 · 2 의 `ClosePolicy` 는 이번 diff 가 만지지 않은 기존 타입 |
+| 7 | 사람 실기 | 없음 — 설정 표시는 H5(D-012) |
+| 8 | 운영 산출물 | ✅ `[구현자 기입]` 다섯 필드 · trailer 파싱(ΔV1·r2 커밋 `%(trailers:only=true)` Agent·Handoff·Status, r2 Criteria-Met·Verified-By) · 바뀐 `AGENTS.md` 없음 |
+
+### 발견
+
+| ID | 발견 | 출처 | 처리 | 근거 |
+|---|---|---|---|---|
+| D6 | Node registry 의 SD-01 행이 아직 `§5 · D-008`(SUPERSEDED)을 가리킨다 | plan:132 ↔ D-014 | 불필요(참조) | Ledger 가 D-008 → D-014 대체를 적고 `gate.json` C2 cite 는 D-013·D-014 다 — 판정 대상 계약은 하나로 읽힌다. 동작 무관 |
+| D7 | 기본값을 받지 않는 채널이면(`default` 가 -32602) 값이 없는 턴마다 `default` 를 다시 보낸다 | 체크리스트 5 | 불필요(경계 안) | D-006 은 `default` 를 늘 선택지에 둔다(IT-02 첫 알림) — 그런 채널이 지금 없다. 보낸 뒤 그 설정 없이 이어 보내는 것은 D-014 그대로(UT "두 번 보내지 않는다") |
+| D8 | 처리기 + 실제 OpenCode 채널을 한 시험으로 잇지 않는다 | 체크리스트 2 | 불필요 | 접합 값(`variant=default`)을 ST-02 가 내고 IT-04 가 받는다. verify 1 재현 파일은 채널 단독이라 r2 에서도 그대로 통과한다 — 고침은 처리기 쪽(ST-02 r1 red · r2 green, §19-E) |
+
+### 사람 vs 에이전트
+
+- 사람 실기로 남긴 것: 없음.
+
+### 갱신한 곳
+
+- plan `[검증자 기입] 파생 이슈`: D1·D2·D4 닫힘 · D6~D8 추가.
+- INDEX: 0352 행을 archive history 로 옮김 — `verify` · **PASS** · 대상 커밋 설계 `4e4b1f869`·ΔV1 `7ec08e6a2` · r1 `2e367f7bc` · r2 `5877105eb`(`git cat-file -t` commit · `origin/main` 미병합 — PR #676 브랜치 해시).
+- 후보 표: 없음.
