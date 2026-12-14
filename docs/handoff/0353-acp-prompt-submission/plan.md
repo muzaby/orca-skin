@@ -355,6 +355,11 @@ TO-BE  스폰:   sendMessage({...req, openOnly}) → pump → acp.prompt(프렐�
 
 | # | 이슈 | 출처 | 처리 | 상태 |
 |---|---|---|---|---|
+| D1 | root 게이트 FAIL — 0351 AT-01 하위 에이전트 장면 시간 초과(기준 `3b2372ed` 도 같음) | verify 1 | 불필요(환경 — root CLI) | 닫힘 |
+| D2 | 비-root 둘째 게이트 FAIL — root 잔여 `/tmp/orcinus-orca` 에 CLI 가 쓰지 못함 | verify 1 | 불필요(환경 — 검증자 잔여물) | 닫힘 |
+| D3 | `handPrompts` `ended \|\| signal.aborted` → `signal.aborted` | `[구현자 기입]` 설계 대비 차이 | 불필요(동치 확인 — `channel.ts:309→311`·`:888→894`) | 닫힘 |
+| D4 | ADR-021 결정 1 `_meta` 이름 표기 중복 | `021-acp-prompt-submission.md:9` | 불필요(문구 — 0354 가 다듬음) | 기록 |
+| D5 | head 의 handoff 밖 시험 도구 커밋 `0352309e`·`88a07ed6` | `git log` | 불필요(범위 밖 · CI 통과) | 기록 |
 
 ---
 
