@@ -5,7 +5,13 @@ import type {
   AcpSetSessionConfigOptionRequest
 } from '../../../shared/acp/v2'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { AcpAgentPort, AcpClientPort } from '../../adapters/common/acp-port'
+import {
+  ACP_INTERNAL_ERROR,
+  ACP_INVALID_PARAMS,
+  AcpPortError,
+  type AcpAgentPort,
+  type AcpClientPort
+} from '../../adapters/common/acp-port'
 import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
@@ -208,5 +214,78 @@ describe('SessionRuntime — 표 C2 (VP-04)', () => {
       { sessionId: 'chan-1', configId: 'model', type: 'id', value: 'haiku' }
     ])
     expect(rig.liveSetModel).not.toHaveBeenCalled()
+  })
+
+  it('값 없는 에이전트가 default(-32602) 로 거절되면 default 를 두 번 보내지 않는다', async () => {
+    const rig = createRig({
+      advertised: { agent: 'plan' },
+      onSetConfigOption: async (req) => {
+        if (req.configId === 'agent' && req.value === 'default') {
+          throw new AcpPortError({ code: ACP_INVALID_PARAMS, message: 'no default' })
+        }
+      }
+    })
+    await rig.send({ harnessAgent: 'plan' })
+    await tick()
+    rig.setCalls.length = 0
+    await rig.send({ text: 'second' })
+    expect(rig.setCalls).toEqual([
+      { sessionId: 'chan-1', configId: 'agent', type: 'id', value: 'default' }
+    ])
+  })
+
+  it('받지 않는 에이전트의 default 복구가 -32602 면 건너뛰고 보낸다', async () => {
+    const rig = createRig({
+      advertised: { agent: 'plan' },
+      onSetConfigOption: async (req) => {
+        if (req.configId === 'agent') {
+          throw new AcpPortError({ code: ACP_INVALID_PARAMS, message: 'rejected' })
+        }
+      }
+    })
+    await rig.send({ harnessAgent: 'plan' })
+    await tick()
+    rig.setCalls.length = 0
+    await rig.send({ text: 'second', harnessAgent: 'nope' })
+    expect(rig.setCalls.map((c) => c.value)).toEqual(['nope', 'default'])
+    expect(rig.pushTurn).toHaveBeenCalledTimes(1)
+  })
+
+  it('받지 않는 에이전트의 default 복구가 -32603 또는 일반 오류면 턴 오류로 전파한다', async () => {
+    const internalFail = createRig({
+      advertised: { agent: 'plan' },
+      onSetConfigOption: async (req) => {
+        if (req.value === 'nope') {
+          throw new AcpPortError({ code: ACP_INVALID_PARAMS, message: 'nope' })
+        }
+        if (req.value === 'default') {
+          throw new AcpPortError({ code: ACP_INTERNAL_ERROR, message: 'internal' })
+        }
+      }
+    })
+    await internalFail.send({ harnessAgent: 'plan' })
+    await tick()
+    await expect(
+      internalFail.send({ text: 'second', harnessAgent: 'nope' })
+    ).rejects.toBeInstanceOf(AcpPortError)
+    expect(internalFail.pushTurn).not.toHaveBeenCalled()
+
+    const genericFail = createRig({
+      advertised: { agent: 'plan' },
+      onSetConfigOption: async (req) => {
+        if (req.value === 'nope') {
+          throw new AcpPortError({ code: ACP_INVALID_PARAMS, message: 'nope' })
+        }
+        if (req.value === 'default') {
+          throw new Error('fallback boom')
+        }
+      }
+    })
+    await genericFail.send({ harnessAgent: 'plan' })
+    await tick()
+    await expect(genericFail.send({ text: 'second', harnessAgent: 'nope' })).rejects.toThrow(
+      'fallback boom'
+    )
+    expect(genericFail.pushTurn).not.toHaveBeenCalled()
   })
 })

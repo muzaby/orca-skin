@@ -276,9 +276,8 @@ export class SessionRuntime implements ManagedRuntime {
   // 호출자(chat-turn + features/harnesses 판정) 소관이고 여기선 기록/해제만 한다(0016 중립).
   // spawn 성공 시 갱신, teardown/채널 사망 시 해제 — channelAlive 인 동안만 유효.
   private spawnedSettings: ResolvedHarnessSettings | undefined
-  // 0128: 채널 spawn 시 어댑터에 넘긴 model — 같은 provider 라도 모델이 스폰 시점과 달라지면
-  // (예: sonnet→haiku) chat-turn 이 respawn 을 판정한다. 라이브 setModel(/model)은 이미 스폰된
-  // 서브프로세스의 실제 생성 모델을 바꾸지 못하므로(실측), 모델 변경도 콜드 spawn 이 필요하다.
+  // 채널이 마지막으로 받은 model(0352 D-003) — 권한 판단·표시에 쓰이며, 같은 공급자 안 모델 변경은
+  // 채널을 다시 띄우지 않고 `setConfig` 로 바꾼다. spawn 성공 시 갱신, teardown/사망 시 해제.
   private spawnedModelValue: string | undefined
   private spawnedPermissionModelValue: string | undefined
   private spawnedFingerprint: string | undefined
@@ -332,8 +331,7 @@ export class SessionRuntime implements ManagedRuntime {
     return this.spawnedSettings
   }
 
-  // 0128: 살아있는 채널이 스폰될 때 넘긴 model — chat-turn 이 이번 턴 해석 model 과 비교해
-  // (같은 provider 내) 모델 변경 respawn 을 판정한다. channelAlive 인 동안만 유효.
+  // 채널의 지금 모델(0352 D-003). channelAlive 인 동안만 유효.
   get spawnedModel(): string | undefined {
     return this.spawnedModelValue
   }
@@ -1092,24 +1090,34 @@ export class SessionRuntime implements ManagedRuntime {
 
   /**
    * 턴별 설정(모델·권한 모드·effort·에이전트·변형)을 push 전에 포트 설정 옵션으로 바꾼다 — 채널이 알린 설정 중
-   * 지금 값과 다른 것만. 받지 않는 값(-32602)은 건너뛰고(그 설정 없이 보낸다), 하네스 적용 실패는 이 턴의 오류다.
+   * 지금 값과 다른 것만. 받지 않는 값(-32602)은 기본값이 있는 설정이면 기본값으로, 아니면 그대로 두고, 하네스 적용
+   * 실패는 이 턴의 오류다.
    * 같은 공급자 안의 모델 변경도 여기서 적용한다 — 채널을 다시 띄우지 않는다(0352 D-003).
    */
   private async applySettings(live: LiveTurn, req: TurnRequest): Promise<void> {
-    const wanted: [string, string | undefined][] = [
-      ['model', req.model],
-      ['permission_mode', req.permissionMode],
-      ['effort', req.effort],
-      ['agent', req.harnessAgent],
-      ['variant', req.modelVariant]
+    // 값이 없을 때의 뜻(0352 D-013): 모델·권한 모드·effort 는 그대로, 에이전트·변형은 하네스 기본값이다 —
+    // 0352 전 OpenCode 는 에이전트·변형을 prompt 마다 실었고, 없으면 기본값으로 보냈다.
+    const wanted: [string, string | undefined, 'keep' | 'default'][] = [
+      ['model', req.model, 'keep'],
+      ['permission_mode', req.permissionMode, 'keep'],
+      ['effort', req.effort, 'keep'],
+      ['agent', req.harnessAgent, 'default'],
+      ['variant', req.modelVariant, 'default']
     ]
-    for (const [configId, value] of wanted) {
+    for (const [configId, requested, absent] of wanted) {
+      const value = requested ?? (absent === 'default' ? ACP_CONFIG_DEFAULT : undefined)
       if (value === undefined) continue
       try {
         if (!(await this.setConfig(live, configId, value))) continue
       } catch (error) {
-        if (error instanceof AcpPortError && error.error.code === ACP_INVALID_PARAMS) continue
-        throw error
+        if (!(error instanceof AcpPortError && error.error.code === ACP_INVALID_PARAMS)) throw error
+        // 받지 않는 값: 기본값이 있는 설정은 기본값으로(그 설정 없이 보낸다), 나머지는 그대로다(D-014).
+        if (absent === 'default' && value !== ACP_CONFIG_DEFAULT)
+          await this.setConfig(live, configId, ACP_CONFIG_DEFAULT).catch((fallback: unknown) => {
+            if (!(fallback instanceof AcpPortError && fallback.error.code === ACP_INVALID_PARAMS))
+              throw fallback
+          })
+        continue
       }
       if (configId === 'model') {
         this.spawnedModelValue = req.model

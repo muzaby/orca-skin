@@ -1257,26 +1257,26 @@ index 1beb6d685..29f724380 100644
 
 ### 구현 보고
 
-- **신규·변경(T1)**: `acp-config.ts`(공통 설정 모듈 `createAcpConfig`) · `acp-port.ts`(`setConfigOption?`) · `turn.ts`(`TurnContinuation` 설정 필드 제거, `TurnRequest.modelOptions`) · `session-runtime.ts`(`applySettings` · `setConfig` · `setPermissionMode`/`setModel` 포트 전환) · `acp-session-state.ts`(`config` · `configSession` 추적 및 `reset`) · `acp-shadow.ts`(`config_option_update` 기록) · `respawn-policy.ts` · `respawn-inputs.ts` · `runtime-entry.ts` · `chat-turn-continuation.ts`(`modelChanged` 축 삭제) · `resolve-turn.ts` · `send.ts`(`modelOptions` 전달).
-- **신규·변경(T2)**: `claude/adapter.ts`(`model`·`permission_mode`·`effort` 설정 명세, `init`/`status` 및 직접 제어 `report`, `pushTurn` 설정 제거) · `opencode/v1/channel.ts`(`model`·`agent`·`variant` 설정 명세, `configured()`로 `promptAsync`/`command` 조립, `setModel` 보고) · `ui-thread-rules.mjs`(`ALLOWED.n.policy`·`ALLOWED.n.e2e` 등록) · `docs/decisions/020-acp-config-options.md` · `docs/decisions/README.md` · `docs/INDEX.md` · `docs/arch/backend/provider-runtime.md`.
-- **보호 시험 6종**: `gate.json` 의 `protectedTests` 6파일을 원본과 바이트 동일하게 사본 위치로 복사(6/6 동일).
-- **UT·표 R 갱신**: 신규 `acp-config.test.ts` · `session-runtime.settings.test.ts` · `adapter.acp-config.test.ts` · `channel.config.test.ts`, 추가 `acp-session-state.test.ts` · `respawn-policy.test.ts`, 표 R 갱신 `session-runtime.test.ts` · `adapter.effort.test.ts` · `adapter.context-policy.test.ts` · `adapter.persistent.test.ts` · `chat-turn-continuation.test.ts` · `managed-mcp-revision.test.ts`. 추가·수정한 모든 테스트 파일은 `check-test-budgets.mjs` 및 `check-ui-thread.mjs` 통과.
+- **r1**: `acp-config.ts` · `acp-port.ts` · `turn.ts` · `session-runtime.ts` · `acp-session-state.ts` · `acp-shadow.ts` · `respawn-policy.ts` · `respawn-inputs.ts` · `runtime-entry.ts` · `chat-turn-continuation.ts` · `resolve-turn.ts` · `send.ts` · `claude/adapter.ts` · `opencode/v1/channel.ts` · `ui-thread-rules.mjs` · ADR-020 문서 및 보호 시험 6종 복사 + UT/표 R 갱신.
+- **r2 (ΔV1)**:
+  - 목록 C 적용: `session-runtime.ts` 의 `applySettings` 에 D-013(값 없는 `agent`·`variant` 는 `default`, `model`·`permission_mode`·`effort` 는 `keep`)과 D-014(받지 않는 `agent`·`variant` -32602 시 `default` 로 복구) 반영, `spawnedModelValue`·`spawnedModel` 주석을 D-003 으로 정정(verify 1 D4).
+  - ΔV1 보호 시험 +2(`session-runtime.acp-config-defaults.test.ts` · `channel.acp-config-defaults.test.ts`) 원본과 바이트 동일 복사(8/8 동일).
+  - UT 추가(`session-runtime.settings.test.ts`): 값 없는 에이전트 `default`(-32602) 중복 호출 방지 · 복구 `default`(-32602) 건너뜀 · 복구 `default`(-32603 / 일반 오류) 전파 3케이스 추가. `check-test-budgets.mjs` · `check-ui-thread.mjs` 통과.
 
 ### 게이트 결과
 
-- [`evidence/gate/r1.md`](evidence/gate/r1.md) — **PASS** · `202s / 600s` · 보호 시험 `6/6` 동일 · pair `9/9` 통과(`VP-01`~`VP-09`) · 변이 `73/73` red(green 0 · SKIP 0).
-- 작업별: `T1` PASS(`90s / 330s` · 5/5 pair · 39/39 red) · `T2` PASS(`101s / 240s` · 4/4 pair · 34/34 red).
-- 추가 확인(`app/`): `npm run lint`(0 errors) · `npm run typecheck`(3종 0 errors) · `check-migrations-appendonly` · `check-doc-inventory --check` · `check-product-naming` · `check-test-budgets` · `check-ui-thread` · `node --test "scripts/*.test.mjs"`(1575/1575 pass) · `chat-turn-continuation.test.ts` + `managed-mcp-revision.test.ts` pass.
+- **r2**: [`evidence/gate/r2.md`](evidence/gate/r2.md) — **PASS** · `289s / 600s` · 보호 시험 `8/8` 동일 · pair `9/9` 통과(`VP-01`~`VP-09`) · 변이 `89`개(`red 84 · green 0 · SKIP 5`, SKIP 5는 목록 C 변경으로 old 원문이 바뀐 `M1@verify1`·`M2@verify1`·`session-runtime.ts` verify 1 회귀 3건).
+- **r1**: [`evidence/gate/r1.md`](evidence/gate/r1.md) — **PASS** · `202s / 600s` · 보호 `6/6` · pair `9/9` · 변이 `73/73` red.
+- 추가 확인(`app/`): `npm run lint`(0 errors) · `npm run typecheck`(3종 0 errors) · `check-migrations-appendonly` · `check-doc-inventory --check` · `check-product-naming` · `check-test-budgets` · `check-ui-thread` OK.
 
 ### 설계 대비 차이
 
-해당 없음 — Part II 목록 A·B 및 §11 설계 그대로 구현했다.
+해당 없음 — 목록 A·B·C 및 §11 설계 그대로 구현했다.
 
 ### Product/UX 파생 검토
 
-- 새 사용자 대면 문자열·상태 소비: 설정 옵션 이름(`모델`·`권한 모드`·`생각 수준`·`에이전트`·`모델 변형`)과 `config_option_update` 는 현재 포트·그림자 단계이며 창 표시는 H5 범위다(D-012).
-- 실패 경로: `-32602`(받지 않는 값)는 `applySettings` 가 건너뛰어 "아무 일도 안 일어남"이 아니라 폴백 전송으로 동작하고, `-32603`(적용 실패)는 턴 오류 + 채널 종료로 전파되어 Part I 상태표와 일치한다.
-- 늦은 응답·종료: `acp-config.ts` 의 직렬 큐(`queue.then(...)`)가 순서 역전을 막고, 채널 종료 시 `acpState.reset()` 이 `config`·`configSession` 을 비운다.
+- r2(ΔV1): 사용자가 OpenCode 에이전트·변형을 "기본"으로 되돌리거나(`''` → 요청 필드 없음) 모델 변경 등으로 변형이 비워질 때, `applySettings` 가 `default` 를 보내 채널 설정이 이전 값으로 남지 않음을 ST-02·IT-04 로 확인했다.
+- 받지 않는 `agent`·`variant`(-32602)는 `default` 복구로 해당 설정 없이 전송되고, 복구 자체가 `-32603` 등 다른 오류면 턴 오류로 전파된다.
 
 ### 발견
 
