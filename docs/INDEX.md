@@ -35,6 +35,7 @@
 | 세션 처리기의 응답 중 판단 · 구간의 끝 (포트 상태) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/018`](decisions/018-acp-session-processor.md) |
 | 대화 내용·도구·하위 세션·확장의 ACP v2 갱신 · 하위 세션 상태 범위 | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/019`](decisions/019-acp-content-updates.md) |
 | 에이전트 포트 설정 옵션(`set_config_option` · `config_option_update`) · 같은 공급자 모델 유지 | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/020`](decisions/020-acp-config-options.md) |
+| 에이전트 포트 prompt 제출(`session/prompt` · `openOnly` · 첨부·거부 표지) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/021`](decisions/021-acp-prompt-submission.md) |
 | **인증 provider · 로그인 프리 Plugin** (로그인 게이트 · LLM 자격증명 · 사내 서비스 · 기본 제공 도구) | [`arch/backend/auth.md`](arch/backend/auth.md) |
 | Electron 보안 경계 · 자격증명 · 원격 전송 스택 | [`arch/backend/security.md`](arch/backend/security.md) |
 | DB · 영속성 · FTS5 | [`arch/backend/persistence.md`](arch/backend/persistence.md) |

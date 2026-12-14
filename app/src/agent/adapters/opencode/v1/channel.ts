@@ -26,11 +26,16 @@ import {
   ACP_INTERNAL_ERROR,
   ACP_REQUEST_CANCELLED,
   AcpPortError,
-  acpPromptText,
+  acpPromptUnsentError,
   withAcpContent,
   type AcpAgentPort
 } from '../../common/acp-port'
-import type { AcpContentBlock, AcpPromptResponse } from '../../../../shared/acp/v2'
+import {
+  createAcpPromptQueue,
+  type AcpPromptHand,
+  type AcpPromptHanding
+} from '../../common/acp-prompt'
+import type { AcpContentBlock } from '../../../../shared/acp/v2'
 
 // A session.error does not identify its prompt. The indexed response can already be
 // available before the following message.updated reaches the SSE consumer.
@@ -189,8 +194,40 @@ export function openCodeChannel(
   }
   let acpSignals: OpenCodeAcpSignals | undefined
   const acpContent = createAcpContent()
-  const promptKeys = new Map<string, Promise<AcpPromptResponse>>()
-  type PortSubmission = { content: AcpContentBlock[]; onMessageId(id: string): void }
+  // 포트 prompt(0353 · ADR-021) — 함께 도착한 prompt 묶음을 한 번의 입장으로 넘긴다(handPrompts).
+  const prompts = createAcpPromptQueue(lifecycle, (group, control) => handPrompts(group, control))
+  // 열기만 한 채널(0353): run() 이 연결·준비를 마치면 opened, 첫 prompt 가 세션을 정하면 started 다.
+  const opened = Promise.withResolvers<void>()
+  void opened.promise.catch(() => undefined)
+  const started = Promise.withResolvers<void>()
+  void started.promise.catch(() => undefined)
+  let startedDone = false
+  /** 본 prompt 와 함께 넘기는 앞 prompt — 응답 없이(`noReply`) 본 prompt 보다 앞에 저장한다. */
+  type PortPrelude = { input: TurnContinuation; content: AcpContentBlock[] }
+  type PortSubmission = {
+    content: AcpContentBlock[]
+    /** 이 prompt 에 복구 이력을 붙인다(열기만 한 채널의 `promptUuid` prompt). */
+    recovering: boolean
+    preludes: PortPrelude[]
+    /** 되돌릴 수 없는 전송 바로 앞 — 묶음의 messageId(앞 prompt 들 · 본 prompt 차례). 취소된 묶음이면 던진다. */
+    onMessageIds(ids: string[]): void
+  }
+  const fileParts = (
+    next: Pick<TurnContinuation, 'attachmentTexts' | 'attachmentImages'>
+  ): { type: 'file'; mime: string; filename: string; url: string }[] => [
+    ...(next.attachmentTexts ?? []).map((part) => ({
+      type: 'file' as const,
+      mime: part.mimeType,
+      filename: part.name,
+      url: pathToFileURL(part.path).href
+    })),
+    ...(next.attachmentImages ?? []).map((part) => ({
+      type: 'file' as const,
+      mime: part.mimeType,
+      filename: part.name,
+      url: `data:${part.mimeType};base64,${part.data}`
+    }))
+  ]
   const aborted = (): NormalizedEvent => ({
     type: 'turn.aborted',
     ...(sessionId ? { sessionId } : {}),
@@ -359,7 +396,10 @@ export function openCodeChannel(
   ): Promise<void> => {
     signal.throwIfAborted()
     if (!client || !connection) throw openCodePreparationError('events')
-    const canSubmit = initial ? req.canSubmitInitial : next.canSubmit
+    // 포트 prompt 는 처리기가 보내는 순간 전달됨이다(0353 D-003) — 수락 전 울타리가 없다.
+    const canSubmit = port ? undefined : initial ? req.canSubmitInitial : next.canSubmit
+    const preludes = initial && !req.openOnly ? (req.preludes ?? []) : []
+    const recovering = port ? port.recovering : initial
     if (canSubmit && !canSubmit())
       throw new McpAdmissionError('전송 대기 중인 입력이 취소되었습니다.')
     if (initial) {
@@ -401,11 +441,20 @@ export function openCodeChannel(
     // HTTP failures retain the existing classified error event and retry semantics.
     if (initial) firstSubmission.resolve()
     waitPhase.sending()
+    // 함께 넘기는 앞 prompt(0353) — 본 prompt 보다 앞 id 다(OpenCode 는 id 차례로 메시지를 둔다).
+    const before = (port?.preludes ?? []).map((prelude) => ({
+      ...prelude,
+      messageId: createOpenCodeMessageId()
+    }))
     const messageID = createOpenCodeMessageId()
+    port?.onMessageIds([...before.map((prelude) => prelude.messageId), messageID])
+    for (const prelude of before) {
+      acpSignals?.deliver(prelude.messageId, prelude.content)
+      activity.acceptPrompt(prelude.messageId)
+    }
     acpSignals?.deliver(messageID, port?.content ?? [{ type: 'text', text: next.text }])
-    port?.onMessageId(messageID)
     const submission = ++submissionEpoch
-    if (initial) req.recovery?.onPrompt(messageID)
+    if (recovering) req.recovery?.onPrompt(messageID)
     submittedPrompt = next.promptUuid
     submittedNativeId = messageID
     activity.acceptPrompt(messageID)
@@ -428,25 +477,23 @@ export function openCodeChannel(
     const pending: ProviderMessageBatch[] = []
     submitting = pending
     try {
-      const files = [
-        ...(next.attachmentTexts ?? []).map((part) => ({
-          type: 'file' as const,
-          mime: part.mimeType,
-          filename: part.name,
-          url: pathToFileURL(part.path).href
-        })),
-        ...(next.attachmentImages ?? []).map((part) => ({
-          type: 'file' as const,
-          mime: part.mimeType,
-          filename: part.name,
-          url: `data:${part.mimeType};base64,${part.data}`
-        }))
-      ]
+      for (const prelude of before)
+        await client.session.prompt(
+          {
+            sessionID: sessionId,
+            directory: req.cwd,
+            messageID: prelude.messageId,
+            noReply: true,
+            parts: [{ type: 'text', text: prelude.input.text }, ...fileParts(prelude.input)]
+          },
+          { signal, throwOnError: true }
+        )
+      const files = fileParts(next)
       if (command) {
         const context = [
           system,
-          ...(initial ? (req.preludes ?? []) : []).map((part) => part.text),
-          initial && req.recovery ? recoveredPrompt(req.recovery.history, '') : ''
+          ...preludes.map((part) => part.text),
+          recovering && req.recovery ? recoveredPrompt(req.recovery.history, '') : ''
         ]
           .filter(Boolean)
           .join('\n\n')
@@ -498,8 +545,8 @@ export function openCodeChannel(
               {
                 type: 'text',
                 text: [
-                  ...(initial ? (req.preludes ?? []) : []).map((part) => part.text),
-                  recoveredPrompt(initial ? req.recovery?.history : undefined, next.text)
+                  ...preludes.map((part) => part.text),
+                  recoveredPrompt(recovering ? req.recovery?.history : undefined, next.text)
                 ].join('\n\n')
               },
               ...files
@@ -518,7 +565,7 @@ export function openCodeChannel(
       submitting = undefined
     }
     if (closed) return
-    for (const prelude of initial ? (req.preludes ?? []) : [])
+    for (const prelude of preludes)
       publish([
         {
           type: 'input.echo',
@@ -526,6 +573,16 @@ export function openCodeChannel(
           text: prelude.text,
           uuid: prelude.uuid,
           nativeMessageId: messageID
+        }
+      ])
+    for (const prelude of before)
+      publish([
+        {
+          type: 'input.echo',
+          sessionId,
+          text: prelude.input.text,
+          nativeMessageId: prelude.messageId,
+          ...(prelude.input.promptUuid ? { uuid: prelude.input.promptUuid } : {})
         }
       ])
     publish([
@@ -538,6 +595,88 @@ export function openCodeChannel(
       }
     ])
     for (const batch of pending) publish(batch.events, batch.providerEvents)
+  }
+  // 포트 prompt 묶음 넘기기(0353) — 마지막이 본 prompt 고 앞 prompt 들은 응답 없이 그 앞에 저장한다. 요청 키가
+  // echo 상관키다. 열기만 한 채널의 첫 묶음이 세션을 만든다(지금 첫 제출과 같다).
+  const handPrompts: AcpPromptHand = async (group, control) => {
+    // 실패 은퇴는 SSE 정리를 기다린 뒤에야 controller 를 끊는다 — 그 사이 입력은 새 채널로 보낸다.
+    if (retiredAfterFailure)
+      throw acpPromptUnsentError('restart', ACP_REQUEST_CANCELLED, '채널이 실패로 은퇴했다')
+    // 닫기(close)와 종료(finally) 모두 controller.abort() 를 먼저 부르므로 signal.aborted 가 ended 를 포함한다.
+    if (signal.aborted)
+      throw acpPromptUnsentError(
+        'failed',
+        ACP_REQUEST_CANCELLED,
+        '채널이 닫혔다',
+        new Error('submission_rejected:stream_closed')
+      )
+    const initial = req.openOnly === true && !startedDone
+    if (initial)
+      await opened.promise.catch((error: unknown) => {
+        // 연결·준비 실패는 run() 이 오류로 알린다 — 이 prompt 는 넘기지 않았고 채널이 닫힌다.
+        throw new AcpPortError(
+          { code: ACP_REQUEST_CANCELLED, message: '채널이 닫혀 삽입되지 않았다' },
+          { cause: error }
+        )
+      })
+    const withKey = (item: AcpPromptHanding): TurnContinuation => ({
+      ...item.input,
+      ...(item.key !== undefined ? { promptUuid: item.key } : {})
+    })
+    const main = group.at(-1)!
+    let ids: string[] | undefined
+    trace.start()
+    admission = new AbortController()
+    const current = admission
+    const cancel = (): void => current.abort()
+    control.signal.addEventListener('abort', cancel, { once: true })
+    try {
+      await submit(withKey(main), initial, {
+        content: main.content,
+        recovering: req.openOnly === true && !!req.recovery && main.key === req.promptUuid,
+        preludes: group
+          .slice(0, -1)
+          .map((item) => ({ input: withKey(item), content: item.content })),
+        onMessageIds: (messageIds) => {
+          if (!control.handing()) throw new DOMException('넘기기 전에 취소했다', 'AbortError')
+          ids = messageIds
+        }
+      })
+    } catch (error) {
+      if (current.signal.aborted && !responseOpen) {
+        // 지금처럼 중단을 알린다. 넘긴 뒤의 중단은 넘긴 것으로 본다(하네스가 받았을 수 있다).
+        publish([aborted()])
+        if (ids) return ids
+        throw error
+      }
+      if (error instanceof McpAdmissionError)
+        throw acpPromptUnsentError('retry', ACP_INTERNAL_ERROR, error.message, error)
+      if (initial) {
+        // 첫 제출의 실패는 지금처럼 채널의 실패다 — run() 이 분류한 오류를 스트림으로 알리고 채널을 닫는다.
+        started.reject(error)
+        throw new AcpPortError(
+          { code: ACP_REQUEST_CANCELLED, message: '채널이 닫혀 삽입되지 않았다' },
+          { cause: error }
+        )
+      }
+      // HTTP failure leaves acceptance uncertain. Retire this generation; the
+      // runtime may open a new channel only for a later explicit input.
+      close()
+      throw acpPromptUnsentError(
+        'failed',
+        ACP_INTERNAL_ERROR,
+        error instanceof Error ? error.message : String(error),
+        error
+      )
+    } finally {
+      control.signal.removeEventListener('abort', cancel)
+    }
+    if (initial) {
+      startedDone = true
+      started.resolve()
+    }
+    if (!ids) throw acpPromptUnsentError('failed', ACP_INTERNAL_ERROR, 'prompt 를 넘기지 못했다')
+    return ids
   }
   const run = async (): Promise<void> => {
     const requested = new Set<string>()
@@ -569,11 +708,23 @@ export function openCodeChannel(
       await connection.prepare(signal)
       signal.throwIfAborted()
       // Defaults require no catalog validation. Do not hold up the first prompt for menu metadata.
-      try {
-        await submit(req, true)
-      } catch (error) {
-        req.rollbackInitialSubmission?.()
-        throw error
+      if (req.openOnly) {
+        // 열기만 한 채널(0353) — 첫 prompt 가 세션을 만들고 넘긴 뒤에 이벤트를 읽는다(지금 첫 제출과 같은 자리).
+        opened.resolve()
+        await new Promise<void>((resolve, reject) => {
+          const abort = (): void => reject(signal.reason)
+          signal.addEventListener('abort', abort, { once: true })
+          started.promise
+            .then(resolve, reject)
+            .finally(() => signal.removeEventListener('abort', abort))
+        })
+      } else {
+        try {
+          await submit(req, true)
+        } catch (error) {
+          req.rollbackInitialSubmission?.()
+          throw error
+        }
       }
       if (!activity) throw openCodePreparationError('events')
       for await (const event of { [Symbol.asyncIterator]: () => iterator! }) {
@@ -702,6 +853,7 @@ export function openCodeChannel(
       signal.throwIfAborted()
       throw openCodePreparationError('events')
     } catch (error) {
+      opened.reject(error)
       if (error instanceof McpAdmissionError || initialCallerSignal?.aborted)
         firstSubmission.reject(error)
       else firstSubmission.resolve()
@@ -838,6 +990,8 @@ export function openCodeChannel(
     },
     interrupt: async () => {
       if (closed) return { stillQueued: [] }
+      // 넘기기 전의 prompt 는 바로 거부한다(ACP session/cancel) — 처리기가 그 입력을 사용자에게 돌려준다.
+      prompts.cancelUnsent()
       lifecycle.cancelRequested()
       admission.abort()
       if (!sessionId) {
@@ -851,34 +1005,8 @@ export function openCodeChannel(
       return { stillQueued: [] }
     },
     acp: {
-      prompt: (request) => {
-        const key = request.idempotencyKey ?? undefined
-        const known = key !== undefined ? promptKeys.get(key) : undefined
-        if (known) return known
-        const done = (async (): Promise<AcpPromptResponse> => {
-          const text = acpPromptText(request.prompt)
-          // 실패 은퇴는 SSE 정리를 기다린 뒤에야 controller 를 끊는다 — 그 사이 입력도 거부한다. 닫기·실행 끝은 signal 이 덮는다.
-          if (retiredAfterFailure || signal.aborted)
-            throw new AcpPortError({ code: ACP_REQUEST_CANCELLED, message: '채널이 닫혔다' })
-          let messageId: string | undefined
-          trace.start()
-          admission = new AbortController()
-          await submit({ text }, false, {
-            content: request.prompt,
-            onMessageId: (id) => (messageId = id)
-          })
-          if (!messageId)
-            throw new AcpPortError({ code: ACP_INTERNAL_ERROR, message: 'prompt 를 넘기지 못했다' })
-          return lifecycle.inserted(messageId)
-        })()
-        if (key !== undefined) {
-          promptKeys.set(key, done)
-          done.catch(() => {
-            if (promptKeys.get(key) === done) promptKeys.delete(key)
-          })
-        }
-        return done
-      },
+      // 모든 Orcinus orca 입력(0353) — 블록을 턴 입력으로 되돌려 지금과 같은 파트를 만든다.
+      prompt: (request) => prompts.prompt(request),
       // session/cancel 은 interrupt 와 같은 동작이다(영수증만 버린다).
       cancel: async () => {
         await live.interrupt()

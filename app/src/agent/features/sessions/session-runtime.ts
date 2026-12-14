@@ -21,8 +21,11 @@ import { getLogger } from '../../../node/infra/log/registry'
 import {
   ACP_INVALID_PARAMS,
   AcpPortError,
-  type AcpClientPort
+  acpPromptUnsent,
+  type AcpClientPort,
+  type AcpPromptUnsent
 } from '../../adapters/common/acp-port'
+import { acpPromptRequest, type AcpPromptInput } from '../../adapters/common/acp-prompt'
 import { ACP_CONFIG_DEFAULT } from '../../adapters/common/acp-config'
 import { createAcpShadow } from './acp-shadow'
 import { createAcpSessionState, type AcpSessionState } from './acp-session-state'
@@ -150,6 +153,23 @@ function isTerminal(ev: NormalizedEvent): boolean {
 function isBackgroundScoped(ev: NormalizedEvent): boolean {
   if (ev.type === 'subagent.task') return true
   return (ev as { parentToolRunId?: string }).parentToolRunId !== undefined
+}
+
+// 넘기지 않은 prompt 의 거부(0353) — 프레임 소비자(runAttempt)가 다음 길을 고른다. `rejection` 은 포트 오류다.
+class PromptUnsent extends Error {
+  constructor(
+    readonly unsent: AcpPromptUnsent,
+    readonly rejection: AcpPortError
+  ) {
+    super(rejection.message)
+    this.name = 'PromptUnsent'
+  }
+}
+
+// 처리기가 보내는 prompt 하나 — 요청 키는 대기 배치 uuid(echo 상관키)다.
+interface OutgoingPrompt {
+  key: string | undefined
+  input: AcpPromptInput
 }
 
 // 턴 프레임 — 채널 pump 가 밀어넣고(consumer 는 TurnCoordinator) terminal 에서 닫히는 이벤트 큐.
@@ -459,6 +479,12 @@ export class SessionRuntime implements ManagedRuntime {
     // draining(직전 턴 잔여 드랍) 중의 새 턴은 이벤트 소속 구분이 불가 — 채널 respawn(안전 열화).
     if (this.draining || this.unframed.length > 0) this.teardownChannel()
 
+    // 포트 prompt 어댑터(0353 · ADR-021) — 모든 입력을 session/prompt 로 보낸다.
+    if (this.adapter.acpPrompt) {
+      yield* this.runPromptAttempt(req)
+      return
+    }
+
     // 장수명 채널 생존 → 후속 턴 이어붙이기(프레임 오픈 후 push — 이른 이벤트 유실 방지).
     const live = this.live
     if (live?.pushTurn && this.pumpRunning) {
@@ -560,6 +586,193 @@ export class SessionRuntime implements ManagedRuntime {
       throw err
     }
     log.info('engine.spawn.completed', { provider: this.adapter.id })
+    const channelToken = this.recordSpawn(spawned, req)
+    if (spawned.pushTurn && this.closePolicy === 'persistent') {
+      const frame = this.openFrame(false)
+      this.startPump(spawned, channelToken)
+      yield* this.consumeFrame(frame)
+      return
+    }
+    yield* this.consumeTurnScoped(spawned)
+  }
+
+  // 포트 prompt 시도(0353) — 살아 있는 채널이면 prompt 하나, 아니면 채널을 열기만 하고 프렐류드·본 프롬프트를
+  // 차례로 prompt 한다. 보내는 순간 전달됨이고(D-003), 넘기기 전 거부는 `promptRejected` 가 프레임으로 나른다.
+  private async *runPromptAttempt(req: TurnRequest): AsyncGenerator<NormalizedEvent, void> {
+    const main: OutgoingPrompt = {
+      key: req.promptUuid,
+      input: {
+        text: req.text,
+        ...(req.attachmentTexts ? { attachmentTexts: req.attachmentTexts } : {}),
+        ...(req.attachmentImages ? { attachmentImages: req.attachmentImages } : {}),
+        ...(req.requirements ? { requirements: req.requirements } : {})
+      }
+    }
+    const live = this.live
+    if (live?.acp && this.pumpRunning) {
+      const frame = this.openFrame(false)
+      try {
+        if (req.canSubmitInitial && !req.canSubmitInitial())
+          throw new Error('submission_stale:before-continuation')
+        await this.applySettings(live, req)
+      } catch (err) {
+        this.teardownChannel()
+        this.abandonFrame(frame)
+        throw err
+      }
+      if (!(yield* this.promptAndConsume(live, req, frame, [main], 'continuation'))) return
+    }
+    const preludes: OutgoingPrompt[] = (req.preludes ?? []).map((batch) => ({
+      key: batch.uuid,
+      input: {
+        text: batch.text,
+        ...(batch.attachmentTexts ? { attachmentTexts: batch.attachmentTexts } : {}),
+        ...(batch.attachmentImages ? { attachmentImages: batch.attachmentImages } : {}),
+        ...(batch.requirements ? { requirements: batch.requirements } : {})
+      }
+    }))
+    while (true) {
+      const spawned = await this.openForPrompt(req)
+      const frame = this.openFrame(false)
+      this.startPump(spawned, this.channelTokenValue!)
+      if (!(yield* this.promptAndConsume(spawned, req, frame, [...preludes, main], 'initial')))
+        return
+    }
+  }
+
+  // 채널을 열기만 한다(입력 없이 — `openOnly`). 기록·도구 문맥은 지금 스폰과 같다.
+  private async openForPrompt(req: TurnRequest): Promise<LiveTurn> {
+    const spawnController = this.channelController
+    const rollbackSpawn = (): void => {
+      if (this.channelController === spawnController && !this.live) this.retireChannel()
+      req.rollbackInitialSubmission?.()
+    }
+    let prepared: unknown
+    try {
+      prepared = await this.prepareSpawn(req)
+    } catch (error) {
+      rollbackSpawn()
+      throw error
+    }
+    const log = getLogger().child('engine')
+    log.info('engine.spawn.started', { provider: this.adapter.id })
+    const toolContext = new ChannelToolContext({
+      sessionId: req.sessionId,
+      cwd: req.cwd,
+      extraDirs: req.extraDirs
+    })
+    this.runtimeToolContext = toolContext
+    let spawned: LiveTurn
+    try {
+      spawned = this.adapter.sendMessage(
+        this.wrapRequest({
+          ...(prepared === undefined ? req : { ...req, prepared }),
+          openOnly: true
+        })
+      )
+      if (!spawned.acp || this.closePolicy !== 'persistent') {
+        spawned.close()
+        throw new Error('포트 prompt 채널이 아니다')
+      }
+    } catch (err) {
+      toolContext.close()
+      if (this.runtimeToolContext === toolContext) this.runtimeToolContext = null
+      rollbackSpawn()
+      log.error('engine.spawn.failed', err, { provider: this.adapter.id })
+      throw err
+    }
+    log.info('engine.spawn.completed', { provider: this.adapter.id })
+    this.recordSpawn(spawned, req)
+    return spawned
+  }
+
+  // 프레임을 열어 둔 채 prompt 를 보내고(보내는 순간 전달됨 — D-003) 프레임을 소비한다. 넘기기 전 거부가
+  // `restart` 면 참을 돌려준다(호출자가 새 채널을 열어 같은 입력을 다시 보낸다).
+  private async *promptAndConsume(
+    live: LiveTurn,
+    req: TurnRequest,
+    frame: Frame,
+    prompts: OutgoingPrompt[],
+    stage: 'continuation' | 'initial'
+  ): AsyncGenerator<NormalizedEvent, boolean> {
+    const port = live.acp!
+    const sent = { active: true, handled: false }
+    try {
+      // 판정과 보내기 사이에 await 가 없다 — 보낸 뒤 바로 전달됨으로 바꾼다.
+      if (req.canSubmitInitial && !req.canSubmitInitial())
+        throw new Error(`submission_stale:before-${stage === 'initial' ? 'spawn' : stage}`)
+      for (const prompt of prompts)
+        port
+          .prompt(acpPromptRequest(req.sessionId ?? '', prompt.input, prompt.key))
+          .catch((error: unknown) => this.promptRejected(error, req, frame, sent))
+      if (req.commitInitialSubmission && !req.commitInitialSubmission()) {
+        this.teardownChannel()
+        throw new Error(`submission_stale:${stage}`)
+      }
+    } catch (err) {
+      sent.active = false
+      this.teardownChannel()
+      this.abandonFrame(frame)
+      throw err
+    }
+    try {
+      yield* this.consumeFrame(frame)
+      return false
+    } catch (err) {
+      if (!(err instanceof PromptUnsent)) throw err
+      if (err.unsent === 'restart') {
+        this.teardownChannel()
+        this.status.beginSend()
+        return true
+      }
+      if (err.unsent === 'failed') this.teardownChannel()
+      // 지금 길과 같은 오류를 던진다 — 재시도 분류는 원 오류로 한다.
+      throw err.rejection.cause ?? err.rejection
+    } finally {
+      sent.active = false
+    }
+  }
+
+  // 넘기기 전 거부(0353) — 시도가 아직 프레임을 소비하는 동안 한 번만 처리한다. 예약을 보내기 전 상태로
+  // 되돌리고(`retry` 면 사용자에게 돌려주고) 프레임을 끝낸다. 넘긴 뒤 채널이 닫혀 삽입되지 않은 거부와 시도가
+  // 끝난 뒤의 거부는 지금 길(채널 스트림 · 미확정 예약)이 맡는다.
+  private promptRejected(
+    error: unknown,
+    req: TurnRequest,
+    frame: Frame,
+    sent: { active: boolean; handled: boolean }
+  ): void {
+    if (sent.handled || !sent.active) return
+    const unsent = acpPromptUnsent(error)
+    if (!unsent) return
+    sent.handled = true
+    req.reopenInitialSubmission?.()
+    if (unsent === 'retry') req.rollbackInitialSubmission?.()
+    if (this.frame === frame) this.frame = null
+    // 표지가 있으면 포트 오류다(acpPromptUnsent).
+    frame.fail(new PromptUnsent(unsent, error as AcpPortError))
+  }
+
+  private abandonFrame(frame: Frame): void {
+    if (this.frame === frame) this.frame = null
+    frame.end()
+    if (!this.cancelled) this.status.markError(null)
+  }
+
+  // 어댑터의 비동기 준비 단계. 취소(턴 중단·채널 회수·런타임 폐기)는 신호로 전달하고, 끝났을 때
+  // 취소돼 있으면 띄우지 않는다. 실패·취소 모두 최초 제출을 되돌리고 던진다.
+  private async prepareSpawn(req: TurnRequest): Promise<unknown> {
+    // 턴 중단(채널 없음)·채널 회수·런타임 폐기는 모두 이 신호를 abort 한다(`markAborted`·`retireChannel`).
+    const signal = this.channelController.signal
+    const prepared = await this.adapter.prepareTurn?.(req, signal)
+    if (signal.aborted || this.cancelled) throw new Error('submission_cancelled:before-spawn')
+    if (req.canSubmitInitial && !req.canSubmitInitial())
+      throw new Error('submission_stale:before-spawn')
+    return prepared
+  }
+
+  // 띄운 채널의 기록 — 채널 화신·공급자 원천·spawn 경계 값(0124·0125·0188·0190).
+  private recordSpawn(spawned: LiveTurn, req: TurnRequest): number {
     this.live = spawned
     const channelToken = ++this.nextChannelToken
     this.channelTokenValue = channelToken
@@ -581,25 +794,7 @@ export class SessionRuntime implements ManagedRuntime {
     this.spawnedRuntimeToolsRevisionValue = req.extensions.runtimeTools?.revision
     this.spawnedManagedMcpRevisionValue = this.managedMcpRevision(req.extensions.managedMcp)
     this.spawnedAgentProfileKeyValue = req.extensions.agentProfileKey
-    if (spawned.pushTurn && this.closePolicy === 'persistent') {
-      const frame = this.openFrame(false)
-      this.startPump(spawned, channelToken)
-      yield* this.consumeFrame(frame)
-      return
-    }
-    yield* this.consumeTurnScoped(spawned)
-  }
-
-  // 어댑터의 비동기 준비 단계. 취소(턴 중단·채널 회수·런타임 폐기)는 신호로 전달하고, 끝났을 때
-  // 취소돼 있으면 띄우지 않는다. 실패·취소 모두 최초 제출을 되돌리고 던진다.
-  private async prepareSpawn(req: TurnRequest): Promise<unknown> {
-    // 턴 중단(채널 없음)·채널 회수·런타임 폐기는 모두 이 신호를 abort 한다(`markAborted`·`retireChannel`).
-    const signal = this.channelController.signal
-    const prepared = await this.adapter.prepareTurn?.(req, signal)
-    if (signal.aborted || this.cancelled) throw new Error('submission_cancelled:before-spawn')
-    if (req.canSubmitInitial && !req.canSubmitInitial())
-      throw new Error('submission_stale:before-spawn')
-    return prepared
+    return channelToken
   }
 
   // 턴-스코프 소비(0067 이전 동작 보존) — terminal 에서 핸들을 닫는다(mock/oneshot).

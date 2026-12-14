@@ -105,12 +105,12 @@ const EFFORT_LEVELS: readonly EffortLevel[] = ['low', 'medium', 'high', 'xhigh',
 import { createAcpLifecycle } from '../common/acp-lifecycle'
 import {
   ACP_INTERNAL_ERROR,
-  AcpPortError,
-  acpPromptText,
+  ACP_REQUEST_CANCELLED,
+  acpPromptUnsentError,
   withAcpContent,
   type AcpAgentPort
 } from '../common/acp-port'
-import type { AcpPromptResponse } from '../../../shared/acp/v2'
+import { createAcpPromptQueue } from '../common/acp-prompt'
 import { claudeToNormalized, type MapContext } from './map'
 import { readClaudeNativeHistory } from './native-history'
 import { claudeNativePaths } from '../../../node/adapters/claude/native-paths'
@@ -422,6 +422,8 @@ export class ClaudeAdapter implements SessionAdapter {
     return readClaudeNativeHistory(req)
   }
   readonly id = 'claude' as const
+  // 모든 입력을 포트 prompt 로 받는다 — 처리기는 채널을 열기만 하고 prompt 를 보낸다(0353 · ADR-021).
+  readonly acpPrompt = true as const
 
   agentSpawnEnv(agentKind: AgentKind): AdapterSpawnEnvPatch {
     return claudeAgentKindEnv(agentKind)
@@ -621,14 +623,17 @@ export class ClaudeAdapter implements SessionAdapter {
       prepared.nativeDefinitions
     )
     let appliedChoices = canonicalJson(prepared.choices)
-    const initialInputs = [
-      ...(req.preludes ?? []).map((b) => ({ content: batchContent(b), uuid: b.uuid })),
-      {
-        content: batchContent({ ...req, text: recoveredPrompt(req.recovery?.history, text) }),
-        ...(req.promptUuid !== undefined ? { uuid: req.promptUuid } : {})
-      }
-    ]
-    if (req.recovery && req.promptUuid) req.recovery.onPrompt(req.promptUuid)
+    // 열기만 하는 채널(0353)은 입력을 넣지 않는다 — 프렐류드·본 프롬프트는 포트 prompt 로 차례로 온다.
+    const initialInputs = req.openOnly
+      ? []
+      : [
+          ...(req.preludes ?? []).map((b) => ({ content: batchContent(b), uuid: b.uuid })),
+          {
+            content: batchContent({ ...req, text: recoveredPrompt(req.recovery?.history, text) }),
+            ...(req.promptUuid !== undefined ? { uuid: req.promptUuid } : {})
+          }
+        ]
+    if (!req.openOnly && req.recovery && req.promptUuid) req.recovery.onPrompt(req.promptUuid)
     const receipts = new ClaudeInputReceipts()
     // ACP v2 에이전트 포트(0347) — 하네스 신호를 수명 기계에 넣는다. 아직 판정에는 쓰지 않는다.
     const lifecycle = createAcpLifecycle(req.acpClient, sessionId ?? '')
@@ -687,11 +692,13 @@ export class ClaudeAdapter implements SessionAdapter {
         })
     )
     acpConfig.announce()
-    for (const b of req.preludes ?? []) acpSignals.deliver(b.uuid, [{ type: 'text', text: b.text }])
-    if (req.promptUuid !== undefined)
-      acpSignals.deliver(req.promptUuid, [{ type: 'text', text: req.text }])
-    const promptKeys = new Map<string, Promise<AcpPromptResponse>>()
-    const checkInitial = !!this.extensionControl || !!startup.targets.length
+    if (!req.openOnly) {
+      for (const b of req.preludes ?? [])
+        acpSignals.deliver(b.uuid, [{ type: 'text', text: b.text }])
+      if (req.promptUuid !== undefined)
+        acpSignals.deliver(req.promptUuid, [{ type: 'text', text: req.text }])
+    }
+    const checkInitial = !req.openOnly && (!!this.extensionControl || !!startup.targets.length)
     if (!checkInitial) for (const item of initialInputs) receipts.submitted(item.content, item.uuid)
     const input = createSessionInputStream(checkInitial ? [] : initialInputs)
     const pushInput = (content: TurnInputContent, uuid?: string): boolean => {
@@ -973,6 +980,47 @@ export class ClaudeAdapter implements SessionAdapter {
           : { kind: 'rejectedBeforeAccept', reason: 'stream_closed' }
       }
     }
+    // 포트 prompt(0353 · ADR-021) — 함께 도착한 prompt 묶음을 한 번의 입장으로 넘긴다(지금 스폰 입력과 같다).
+    // 요청 키가 SDK 메시지 uuid 다(echo 상관키 — 처리기의 배치 uuid). 열기만 한 채널의 `promptUuid` prompt 에
+    // 복구 이력을 붙인다.
+    const prompts = createAcpPromptQueue(lifecycle, async (group, control) => {
+      const outputStyle = this.preferences?.()?.outputStyle ?? DEFAULT_CLAUDE_OUTPUT_STYLE
+      if (outputStyle !== appliedOutputStyle) {
+        await handle.applyFlagSettings({ outputStyle })
+        appliedOutputStyle = outputStyle
+      }
+      const items = group.map(({ input: next, key, content }) => {
+        const recovering = req.openOnly === true && key === req.promptUuid
+        return {
+          uuid: key ?? randomUUID(),
+          content,
+          recovering,
+          message: batchContent(
+            recovering ? { ...next, text: recoveredPrompt(req.recovery?.history, next.text) } : next
+          )
+        }
+      })
+      const outcome = await admitInput(() => {
+        if (!control.handing()) return false
+        for (const item of items) {
+          acpSignals.deliver(item.uuid, item.content)
+          if (!pushInput(item.message, item.uuid)) return false
+          submittedPrompt = item.uuid
+        }
+        return true
+      }, control.signal)
+      if (outcome.kind === 'restartBeforeAccept')
+        throw acpPromptUnsentError('restart', ACP_REQUEST_CANCELLED, '하네스 입력 자원이 바뀌었다')
+      if (outcome.kind !== 'accepted')
+        throw acpPromptUnsentError(
+          'failed',
+          ACP_INTERNAL_ERROR,
+          '입력 스트림이 닫혔다',
+          new Error('submission_rejected:stream_closed')
+        )
+      for (const item of items) if (item.recovering) req.recovery?.onPrompt(item.uuid)
+      return items.map((item) => item.uuid)
+    })
     let closed = false
     const close = (): void => {
       if (closed) return
@@ -1316,41 +1364,18 @@ export class ClaudeAdapter implements SessionAdapter {
       // `cancel_queued:true` 는 공개 `interrupt()` 시그니처에 인자가 없어 도달 불가하므로
       // (`sdk.mjs` 가 `{subtype:"interrupt"}` 하드코딩) 잔여 취소는 이 경로로 할 수 없다.
       interrupt: async () => {
+        // 넘기기 전의 prompt 는 바로 거부한다(ACP session/cancel) — 처리기가 그 입력을 사용자에게 돌려준다.
+        prompts.cancelUnsent()
         lifecycle.cancelRequested()
         const res = await handle.interrupt()
         if (!res || !Array.isArray(res.still_queued)) return undefined
         return { stillQueued: res.still_queued.filter((u): u is string => typeof u === 'string') }
       },
       acp: {
-        prompt: (request) => {
-          const key = request.idempotencyKey ?? undefined
-          const known = key !== undefined ? promptKeys.get(key) : undefined
-          if (known) return known
-          const uuid = randomUUID()
-          const done = (async (): Promise<AcpPromptResponse> => {
-            const text = acpPromptText(request.prompt)
-            acpSignals.deliver(uuid, request.prompt)
-            const outcome = await admitInput(() => {
-              const pushed = pushInput(batchContent({ text }), uuid)
-              if (pushed) submittedPrompt = uuid
-              return pushed
-            })
-            if (outcome.kind !== 'accepted')
-              throw new AcpPortError({
-                code: ACP_INTERNAL_ERROR,
-                message: `prompt 를 넘기지 못했다: ${outcome.kind}`
-              })
-            return lifecycle.inserted(uuid)
-          })()
-          if (key !== undefined) {
-            promptKeys.set(key, done)
-            done.catch(() => {
-              if (promptKeys.get(key) === done) promptKeys.delete(key)
-            })
-          }
-          return done
-        },
+        // 모든 Orcinus orca 입력(0353) — 블록을 턴 입력으로 되돌려 지금과 같은 SDK 사용자 메시지를 만든다.
+        prompt: (request) => prompts.prompt(request),
         cancel: async () => {
+          prompts.cancelUnsent()
           lifecycle.cancelRequested()
           await handle.interrupt()
         },

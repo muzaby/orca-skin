@@ -335,19 +335,19 @@ TO-BE  스폰:   sendMessage({...req, openOnly}) → pump → acp.prompt(프렐�
 > **[구현자 기입]** 이하는 구현 턴에서 채운다. 절차 정본은 [`handoff-impl/SKILL.md`](../../../.agents/skills/handoff-impl/SKILL.md).
 > **모든 impl 턴이 같은 다섯 필드를 다시 채운다** — 표제(`… (r2)`, `… (r2.2)`)만 바꾸고, 해당 없는 필드는 `해당 없음`으로 남긴다.
 
-## [구현자 기입] 구현 보고 (rN)
+## [구현자 기입] 구현 보고 (r1)
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | |
-| 게이트 결과 | |
-| 설계 대비 차이 | |
-| Product/UX 파생 검토 | |
-| 발견 | |
+| 구현 보고 | T1: `acp-prompt.ts` 신규 · `acp-port.ts` (`AcpPortError` cause · `ACP_PROMPT_UNSENT` · `acpPromptUnsentError` · `acpPromptUnsent` · `acpPromptText` 제거) · `turn.ts` (`openOnly`) · `types.ts` (`acpPrompt`) · `ports.ts` (`RuntimeSessionAdapter` 확장) · `session-runtime.ts` (`runPromptAttempt` · `openForPrompt` · `promptAndConsume` · `promptRejected` · `abandonFrame` · `recordSpawn`).<br>T2: `claude/adapter.ts` (`acpPrompt` · `openOnly` · `createAcpPromptQueue` · `cancelUnsent`) · `opencode/v1/adapter.ts` (`acpPrompt`) · `opencode/v1/channel.ts` (`openOnly` · `handPrompts` · `noReply` 프렐류드 · `fileParts` · `cancelUnsent`) · `ui-thread-rules.mjs` (`acp-prompt-adr.test.ts` 등록).<br>문서: `docs/decisions/021-acp-prompt-submission.md` 신규 · `docs/decisions/README.md` · `docs/INDEX.md` · `provider-runtime.md` · `runtime-ipc.md` · `adapters.md` 갱신.<br>보호 시험 5종 바이트 동일 복사 · UT 4종(`acp-prompt.test.ts` · `session-runtime.prompt.test.ts` · `adapter.acp-prompt.test.ts` · `channel.acp-prompt.test.ts`) 신규 · 표 R 기존 시험 3종(`acp-port.test.ts` · `adapter.acp-port.test.ts` · `channel.acp-port.test.ts`) 갱신. |
+| 게이트 결과 | [r1.md](evidence/gate/r1.md) · **PASS** · 314s / 600s · 보호 5/5 동일 · pair 8/8 통과(VP-08 30 · VP-09 103 · VP-05 11 · VP-06 23 · VP-04 155 · VP-01 5 · VP-03 9+5skipped · VP-02 3) · 변이 103/103 red(green 0 · SKIP 0). |
+| 설계 대비 차이 | `opencode/v1/channel.ts` `handPrompts` 에서 `if (ended || signal.aborted)` 를 `if (signal.aborted)` 로 단순화했다(`close()` `:309→:311` 와 `run()` `finally` `:888→:894` 모두 `controller.abort()` 를 `ended = true` 보다 먼저 실행하므로 `ended === true` 이면 `signal.aborted` 도 항상 참).<br>축별 실패 모드: 만료(해당 없음 — 단조 중단 신호) · 공유(`signal` 은 채널 `AbortController` 단일 소유) · 재진입(`close()`·`run()` 종료 어느 쪽 뒤에도 동일하게 `failed` 거부) · 다른 무효화(`retiredAfterFailure` 는 앞 줄에서 `restart` 로 분리됨). |
+| Product/UX 파생 검토 | 새 사용자 대면 문자열·상태 없음. 모든 거부 경로(`restart`·`retry`·`failed`·표지 없음·늦은 거부)가 Part I §5 상태표와 1:1 일치하며, `retry` 및 넘기기 전 `interrupt` 는 입력창으로 복원된다. |
+| 발견 | 없음(PLAN_GAP 0). |
 
-- 테스트 파일 규칙:
-- CI:
-- 대상 커밋: `(rN 구현 — 좌표는 INDEX)`
+- 테스트 파일 규칙: 신규 4종·수정 3종·보호 사본 5종 모두 `check-test-budgets.mjs` PASS · `unit`/`io` 풀 격리 및 `test-host` 격리 준수(실-git·외부 설정 접근 없음).
+- CI: 로컬 대응 가드 6종(`check-migrations-appendonly` · `check-doc-inventory --check` · `check-product-naming` · `check-test-budgets` · `check-ui-thread` · `check-compositor-rules`) PASS · `npm run lint` 0 errors · `npm run typecheck` PASS. 전체 `ci.yml` 은 push 뒤 GitHub Actions 확인 대기.
+- 대상 커밋: `(r1 구현 — 검증자 기입)`
 
 ---
 

@@ -3,9 +3,11 @@ import {
   ACP_INTERNAL_ERROR,
   ACP_INVALID_PARAMS,
   ACP_ORIGIN_META,
+  ACP_PROMPT_UNSENT,
   ACP_REQUEST_CANCELLED,
   AcpPortError,
-  acpPromptText,
+  acpPromptUnsent,
+  acpPromptUnsentError,
   withAcpContent
 } from './acp-port'
 
@@ -18,43 +20,32 @@ describe('ACP 포트 상수', () => {
   })
 })
 
-describe('acpPromptText', () => {
-  it('text 블록 여럿은 빈 줄로 잇는다', () => {
-    expect(
-      acpPromptText([
-        { type: 'text', text: '첫째' },
-        { type: 'text', text: '둘째' }
-      ])
-    ).toBe('첫째\n\n둘째')
-  })
-
-  it('빈 배열은 빈 글이다', () => {
-    expect(acpPromptText([])).toBe('')
-  })
-
+describe('acpPromptUnsent — 표 C3 (VP-05·08)', () => {
   it.each([
-    ['image', { type: 'image', data: 'AAAA', mimeType: 'image/png' }],
-    ['audio', { type: 'audio', data: 'AAAA', mimeType: 'audio/wav' }],
-    ['resource_link', { type: 'resource_link', name: 'a', uri: 'file:///a' }],
-    ['resource', { type: 'resource', resource: { uri: 'file:///a', text: 'x' } }]
-  ])('%s 블록은 -32602 로 거부한다', (_kind, block) => {
-    let caught: unknown
-    try {
-      acpPromptText([block as never])
-    } catch (error) {
-      caught = error
-    }
-    expect(caught).toBeInstanceOf(AcpPortError)
-    expect((caught as AcpPortError).error.code).toBe(ACP_INVALID_PARAMS)
+    ['null', null],
+    ['문자열', 'unsent'],
+    ['다른 표지 값', { [ACP_PROMPT_UNSENT]: 'other' }]
+  ])('data 가 %s 이면 undefined 다', (_label, data) => {
+    expect(
+      acpPromptUnsent(new AcpPortError({ code: ACP_INTERNAL_ERROR, message: 'x', data }))
+    ).toBeUndefined()
   })
 
-  it('text 가 섞인 배열도 밖의 블록이 있으면 거부한다', () => {
-    expect(() =>
-      acpPromptText([
-        { type: 'text', text: 'a' },
-        { type: 'audio', data: 'AAAA', mimeType: 'audio/wav' }
-      ] as never)
-    ).toThrow(AcpPortError)
+  it('AcpPortError 가 아닌 값은 undefined 다', () => {
+    expect(acpPromptUnsent(new Error('plain'))).toBeUndefined()
+  })
+
+  it('cause 없이 만든 거부는 cause 속성이 없고 표지를 읽는다', () => {
+    const err = acpPromptUnsentError('retry', ACP_REQUEST_CANCELLED, 'cancelled')
+    expect('cause' in err).toBe(false)
+    expect(acpPromptUnsent(err)).toBe('retry')
+  })
+
+  it('cause 가 있으면 그대로 싣는다', () => {
+    const root = new Error('root')
+    const err = acpPromptUnsentError('failed', ACP_INTERNAL_ERROR, 'boom', root)
+    expect(err.cause).toBe(root)
+    expect(acpPromptUnsent(err)).toBe('failed')
   })
 })
 

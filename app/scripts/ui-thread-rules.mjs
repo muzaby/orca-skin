@@ -964,6 +964,10 @@ export const ALLOWED = {
         file: 'scripts/policy/acp-config-adr.test.ts',
         reason:
           'ADR-020 ↔ 목록·라우팅·정규화 계층 문서의 설정 옵션·같은 공급자 모델 변경 대조(0352 AT-02)'
+      },
+      {
+        file: 'scripts/policy/acp-prompt-adr.test.ts',
+        reason: 'ADR-021 ↔ 목록·라우팅·정규화 계층 문서의 포트 prompt 제출 대조(0353 AT-03)'
       }
     ],
     // 실제 CLI·SDK 통합 — 에이전트와 데이터가 한 프로세스 안에서 실제로 맞물려야 성립한다.

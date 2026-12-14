@@ -24,7 +24,13 @@ export interface RuntimeLiveTurn extends LiveTurn {
 export type RuntimeTitleAdapter = Pick<SessionAdapter, 'id' | 'complete'>
 export type RuntimeSessionAdapter = Pick<
   SessionAdapter,
-  'id' | 'complete' | 'sendMessage' | 'prepareTurn' | 'classifyError' | 'restartRevision'
+  | 'id'
+  | 'complete'
+  | 'sendMessage'
+  | 'prepareTurn'
+  | 'classifyError'
+  | 'restartRevision'
+  | 'acpPrompt'
 >
 
 // 런타임 **거버넌스** 표면(0151) — `interrupt` 만 좁힌 RuntimeLiveTurn.

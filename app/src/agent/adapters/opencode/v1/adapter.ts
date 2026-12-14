@@ -41,6 +41,8 @@ import { OpenCodeSessionContexts, type OpenCodeClientLease } from './session-con
 
 export class OpenCodeAdapter implements SessionAdapter {
   readonly id = 'opencode' as const
+  // 모든 입력을 포트 prompt 로 받는다 — 처리기는 채널을 열기만 하고 prompt 를 보낸다(0353 · ADR-021).
+  readonly acpPrompt = true as const
   readonly reportsWaitPhases = true as const
   private readonly contexts: OpenCodeSessionContexts
   private readonly reportedMcpFailures = new Set<string>()

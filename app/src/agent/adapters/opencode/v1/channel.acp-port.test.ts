@@ -630,7 +630,7 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
     expect(h.promptAsync).toHaveBeenCalledTimes(2)
     const bad = h.live.acp!.prompt({
       sessionId: 's1',
-      prompt: [{ type: 'image', data: 'x', mimeType: 'image/png' }]
+      prompt: [{ type: 'resource', resource: { uri: 'file:///a', text: 'x' } }]
     } as never)
     expect(await outcomeOf(bad)).toMatchObject({
       status: 'rejected',
@@ -669,7 +669,7 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
     await waitState(() => expect(stateOf(h.updates())).toContain('running'))
     const rejected = h.live.acp!.prompt({
       sessionId: 's1',
-      prompt: [{ type: 'image', data: 'x', mimeType: 'image/png' }],
+      prompt: [{ type: 'resource', resource: { uri: 'file:///a', text: 'x' } }],
       idempotencyKey: 'key-2'
     } as never)
     expect(await outcomeOf(rejected)).toMatchObject({

@@ -8,9 +8,16 @@ import type {
 } from '../../../shared/ipc'
 import type { NativeResources } from '../../../shared/native-resources'
 import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
-import type { AdapterSpawnEnvPatch, ResolvedHarnessSettings } from '../../../agent/adapters/common/harness-config'
+import type {
+  AdapterSpawnEnvPatch,
+  ResolvedHarnessSettings
+} from '../../../agent/adapters/common/harness-config'
 import type { NativeHistoryRequest, NativeHistoryResult } from './native-history'
-import type { InterruptReceipt, TurnContinuation, TurnRequest } from '../../../agent/adapters/common/turn'
+import type {
+  InterruptReceipt,
+  TurnContinuation,
+  TurnRequest
+} from '../../../agent/adapters/common/turn'
 
 export type { Backend, NormalizedEvent }
 
@@ -108,6 +115,9 @@ export interface SessionAdapter {
   ): Promise<import('../../../shared/ipc').AgentEnvironment>
   readonly id: Backend
   readonly reportsWaitPhases?: true
+  // 채널이 `TurnRequest.openOnly` 를 지키고 모든 입력을 포트 `acp.prompt` 로 받는다(0353 · ADR-021). 세션 처리기는
+  // 이 어댑터에 입력을 prompt 로만 보낸다. 없으면 지금 길(spawn 입력 · `pushTurn`)이다 — H5 가 지운다.
+  readonly acpPrompt?: true
   // Adapter-native subprocess policy selected by the session's immutable Code/Work kind.
   // Reserved values are finalized after generic env layers; null explicitly removes a key.
   agentSpawnEnv(agentKind: AgentKind): AdapterSpawnEnvPatch

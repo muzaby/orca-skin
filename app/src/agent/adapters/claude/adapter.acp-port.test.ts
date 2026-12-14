@@ -128,7 +128,7 @@ describe('ClaudeAdapter — ACP 채널 배선 (0347 목록 E)', () => {
     const outcome = await settle(
       live.acp!.prompt({
         sessionId: 's1',
-        prompt: [{ type: 'image', data: 'AAAA', mimeType: 'image/png' }]
+        prompt: [{ type: 'resource', resource: { uri: 'file:///a', text: 'x' } }]
       } as never)
     )
     expect(outcome.status).toBe('rejected')
@@ -280,24 +280,22 @@ describe('입력 키 · echo — 목록 E (0347 T2)', () => {
       update: ({ update }: { update: AcpSessionUpdate }) => flat.push(update)
     } as never
     const live = await heldLive(req)
-    uuids.next = 'pu1'
     const first = live.acp!.prompt({
       sessionId: 's1',
       prompt: [{ type: 'text', text: '안녕' }],
       idempotencyKey: 'k1'
     } as never)
-    uuids.next = undefined
     const second = live.acp!.prompt({
       sessionId: 's1',
       prompt: [{ type: 'text', text: '안녕' }],
       idempotencyKey: 'k1'
     } as never)
     expect(second).toBe(first)
-    echo('pu1')
+    echo('k1')
     await flush()
-    expect(await settle(first)).toEqual({ status: 'resolved', value: { messageId: 'pu1' } })
+    expect(await settle(first)).toEqual({ status: 'resolved', value: { messageId: 'k1' } })
     expect(
-      flat.filter((u) => u.sessionUpdate === 'user_message' && u.messageId === 'pu1')
+      flat.filter((u) => u.sessionUpdate === 'user_message' && u.messageId === 'k1')
     ).toHaveLength(1)
     live.close()
   })
@@ -538,13 +536,13 @@ describe('세션 id 바인딩 · 입력 삽입 경로 (0347 T2)', () => {
       for await (const b of live.eventBatches) batches.push(b as ProviderMessageBatch)
     })().catch(() => undefined)
     await flush()
-    uuids.next = 'pa1'
     const p = live.acp!.prompt({
       sessionId: 's1',
-      prompt: [{ type: 'text', text: '입력' }]
+      prompt: [{ type: 'text', text: '입력' }],
+      idempotencyKey: 'pa1'
     } as never)
-    uuids.next = undefined
     p.catch(() => undefined)
+    await flush()
     messages.push({
       type: 'result',
       subtype: 'error_during_execution',

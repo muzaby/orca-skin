@@ -58,26 +58,48 @@ export interface AcpClientPort {
   extension?(notification: OoAcpExtensionNotification): void
 }
 
-/** 포트가 거부한 요청. `error` 는 JSON-RPC 오류 객체다. */
+/** 포트가 거부한 요청. `error` 는 JSON-RPC 오류 객체다. 같은 프로세스의 포트라 원 오류를 `cause` 로 싣는다. */
 export class AcpPortError extends Error {
-  constructor(readonly error: AcpError) {
-    super(error.message)
+  constructor(
+    readonly error: AcpError,
+    options?: { cause?: unknown }
+  ) {
+    super(error.message, options)
     this.name = 'AcpPortError'
   }
 }
 
-/** prompt 내용 → 하네스에 넘길 글. 이 포트는 text 블록만 받는다 — 다른 블록은 `ACP_INVALID_PARAMS`. */
-export function acpPromptText(blocks: readonly AcpContentBlock[]): string {
-  const texts: string[] = []
-  for (const block of blocks) {
-    if (block.type !== 'text')
-      throw new AcpPortError({
-        code: ACP_INVALID_PARAMS,
-        message: `지원하지 않는 prompt 내용: ${block.type}`
-      })
-    texts.push(block.text)
-  }
-  return texts.join('\n\n')
+/**
+ * prompt 거부 `error.data` 의 키 — 하네스에 넘기지 않고 거부한 prompt 의 다음 길(0353 · ADR-021). ACP 는 prompt 오류의
+ * `data` 를 정하지 않는다(JSON-RPC 의 구현 정의 값). 오류 응답은 언제나 "삽입되지 않았다"이고, 이 키가 없으면 넘긴 뒤
+ * 채널이 닫혀 삽입되지 않은 것이다.
+ * - `restart`: 이 채널은 입력을 더 받지 않는다 — 새 채널에서 같은 prompt 를 보낸다.
+ * - `retry`: 채널은 그대로 쓸 수 있다 — 입력을 사용자에게 돌려준다(MCP 입장 실패 · 넘기기 전 취소).
+ * - `failed`: 넘기지 못했다 — 채널을 내린다.
+ */
+export const ACP_PROMPT_UNSENT = 'com.orcinus-orca/unsent'
+export type AcpPromptUnsent = 'restart' | 'retry' | 'failed'
+
+/** 넘기지 않은 prompt 의 거부. `cause` 는 원 오류다. */
+export function acpPromptUnsentError(
+  unsent: AcpPromptUnsent,
+  code: number,
+  message: string,
+  cause?: unknown
+): AcpPortError {
+  return new AcpPortError(
+    { code, message, data: { [ACP_PROMPT_UNSENT]: unsent } },
+    cause === undefined ? undefined : { cause }
+  )
+}
+
+/** prompt 거부가 넘기지 않은 거부면 그 다음 길, 아니면 undefined. */
+export function acpPromptUnsent(error: unknown): AcpPromptUnsent | undefined {
+  if (!(error instanceof AcpPortError)) return undefined
+  const value = (error.error.data as Record<string, unknown> | null | undefined)?.[
+    ACP_PROMPT_UNSENT
+  ]
+  return value === 'restart' || value === 'retry' || value === 'failed' ? value : undefined
 }
 
 /** 어댑터가 하네스 신호에서 뽑아 수명 기계에 넣는 신호. */
