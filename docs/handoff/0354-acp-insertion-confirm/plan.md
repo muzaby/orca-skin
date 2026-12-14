@@ -323,6 +323,8 @@ TO-BE  어댑터 수명 기계 user_message(채널 세션 · 출처 없음) → 
 
 | # | 이슈 | 출처 | 처리 | 상태 |
 |---|---|---|---|---|
+| D1 | 구현이 ADR-021 결정 1 표기를 다듬으며 0353 AT-03 이름 `` `com.orcinus-orca/attachment` `` 를 지웠다 — head CI red | verify 1 · CI run 49406368665 | 고침(구현자) | OPEN |
+| D2 | 0353 AT-03(`scripts/policy/acp-prompt-adr.test.ts`)이 REGRESSION pair 에 없다 — §11 이 ADR-021 을 고치게 하면서 그 보호 시험을 잠그지 않았다 | verify 1 · `gate.json` VP-02·VP-03 | 고침(설계자) — Delta V | OPEN |
 
 ---
 
