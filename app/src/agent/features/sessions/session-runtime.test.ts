@@ -228,8 +228,6 @@ function channelLive(): {
       pushed.push({
         text: next.text,
         ...(next.promptUuid ? { promptUuid: next.promptUuid } : {}),
-        ...(next.effort !== undefined ? { effort: next.effort } : {}),
-        ...(next.model !== undefined ? { model: next.model } : {}),
         ...(next.requirements ? { requirements: next.requirements } : {})
       })
       return { kind: 'accepted' }
@@ -676,9 +674,38 @@ describe('runtime tool channel context', () => {
 })
 
 describe('SessionRuntime 장수명 채널(0067)', () => {
-  it('0246 AC9 — forwards changed effort on the live channel without spawning', async () => {
+  it('0246 AC9 — forwards changed effort via port config option without spawning', async () => {
     const ch = channelLive()
-    const engine = adapter(ch.liveTurn)
+    const setConfigOption = vi.fn(async () => ({ configOptions: [] }))
+    ch.liveTurn.acp = {
+      prompt: async () => ({ messageId: 'm' }),
+      cancel: async () => {},
+      setConfigOption
+    }
+    const engine: RuntimeSessionAdapter = {
+      ...adapter(ch.liveTurn),
+      sendMessage: (r) => {
+        r.acpClient?.update({
+          sessionId: 's1',
+          update: {
+            sessionUpdate: 'config_option_update',
+            configOptions: [
+              {
+                configId: 'effort',
+                name: 'effort',
+                type: 'select',
+                currentValue: r.effort ?? 'default',
+                options: [
+                  { value: 'high', name: 'high' },
+                  { value: 'low', name: 'low' }
+                ]
+              }
+            ]
+          }
+        })
+        return ch.liveTurn
+      }
+    }
     const spawn = vi.spyOn(engine, 'sendMessage')
     const runtime = new SessionRuntime(engine)
     try {
@@ -687,13 +714,20 @@ describe('SessionRuntime 장수명 채널(0067)', () => {
       await first
       const second = collect(runtime.send({ ...req(), text: 'second', effort: 'low' }))
       await tick()
-      expect(ch.pushed).toEqual([{ text: 'second', effort: 'low' }])
+      expect(setConfigOption).toHaveBeenCalledWith({
+        sessionId: 's1',
+        configId: 'effort',
+        type: 'id',
+        value: 'low'
+      })
+      expect(ch.pushed).toEqual([{ text: 'second' }])
       ch.emit({ type: 'telemetry', sessionId: 's1' })
       await second
       expect(spawn).toHaveBeenCalledTimes(1)
       const third = collect(runtime.send({ ...req(), text: 'unspecified' }))
       await tick()
       expect(ch.pushed[1]).toEqual({ text: 'unspecified' })
+      expect(setConfigOption).toHaveBeenCalledTimes(1)
       ch.emit({ type: 'telemetry', sessionId: 's1' })
       await third
     } finally {
@@ -738,20 +772,56 @@ describe('SessionRuntime 장수명 채널(0067)', () => {
     expect(spawns).toBe(1)
   })
 
-  it('후속 pushTurn 이 이번 턴에 해석된 엔진 모델을 싣는다 (0262 EP56 P37)', async () => {
+  it('후속 턴이 이번 턴에 해석된 엔진 모델을 포트 설정으로 바꾼다 (0262 EP56 P37)', async () => {
     const ch = channelLive()
-    const runtime = new SessionRuntime(adapter(ch.liveTurn))
+    const setConfigOption = vi.fn(async () => ({ configOptions: [] }))
+    ch.liveTurn.acp = {
+      prompt: async () => ({ messageId: 'm' }),
+      cancel: async () => {},
+      setConfigOption
+    }
+    const engine: RuntimeSessionAdapter = {
+      ...adapter(ch.liveTurn),
+      sendMessage: (r) => {
+        r.acpClient?.update({
+          sessionId: 's1',
+          update: {
+            sessionUpdate: 'config_option_update',
+            configOptions: [
+              {
+                configId: 'model',
+                name: 'model',
+                type: 'select',
+                currentValue: r.model ?? 'default',
+                options: [
+                  { value: 'third/only', name: 'third/only' },
+                  { value: 'other/extra', name: 'other/extra' }
+                ]
+              }
+            ]
+          }
+        })
+        return ch.liveTurn
+      }
+    }
+    const runtime = new SessionRuntime(engine)
 
     const first = collect(runtime.send({ ...req(), model: 'third/only' }))
     ch.emit({ type: 'telemetry', sessionId: 's1' })
     await first
 
-    // 연속 턴이 저장 엔진으로 다시 해석되면 살아있는 채널에도 그 모델이 가야 한다.
+    // 연속 턴이 저장 엔진으로 다시 해석되면 살아있는 채널에도 그 모델이 포트 설정으로 가야 한다.
     const second = collect(
       runtime.send({ ...req(), text: 'next', promptUuid: 'batch-1', model: 'other/extra' })
     )
     await tick()
-    expect(ch.pushed).toEqual([{ text: 'next', promptUuid: 'batch-1', model: 'other/extra' }])
+    expect(setConfigOption).toHaveBeenCalledWith({
+      sessionId: 's1',
+      configId: 'model',
+      type: 'id',
+      value: 'other/extra'
+    })
+    expect(ch.pushed).toEqual([{ text: 'next', promptUuid: 'batch-1' }])
     ch.emit({ type: 'telemetry', sessionId: 's1' })
     await second
   })
@@ -1974,7 +2044,6 @@ describe('SessionRuntime runtime tool revision (0158)', () => {
       decideRespawn({
         channelAlive: runtime.channelAlive,
         providerBoundaryChanged: false,
-        modelChanged: false,
         providerSettingsChanged: false,
         runtimeEnvChanged: false,
         // 이 케이스는 도구 revision 축만 본다 — worktree 폴백은 일어나지 않았다.

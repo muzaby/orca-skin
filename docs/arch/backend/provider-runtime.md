@@ -615,4 +615,5 @@ interface ConfigManager {
 - 하네스 대응: Claude `app/src/agent/adapters/claude/acp-signals.ts` · OpenCode `app/src/agent/adapters/opencode/v1/acp-signals.ts`(하네스 신호 → 수명 신호). 두 대응은 같은 수명 기계를 쓴다.
 - 세션 처리기는 spawn 요청에 client 를 싣는다. 기본 client 는 `app/src/agent/features/sessions/acp-shadow.ts` 의 그림자 기록기이며, 판정에는 쓰지 않는다(H4 에서 전환).
 - 내용·확장 갱신(0351): 공통 대응기(`app/src/agent/adapters/common/acp-content.ts`)가 `NormalizedEvent` 를 ACP v2 내용 갱신과 `_com.orcinus-orca/` 확장(`app/src/agent/adapters/common/acp-extensions.ts`)으로 바꾸고 두 채널이 `withAcpContent` 로 수명 신호와 합친다. `acp-session-state.ts` 는 `subagent_update` 로 소개된 하위 세션을 기록해 채널 세션의 foreground 상태와 분리한다.
-- 결정 근거: [ADR-017](../../decisions/017-acp-agent-port.md) · [ADR-019](../../decisions/019-acp-content-updates.md) · 상위 규약 [ADR-015](../../decisions/015-acp-v2-session-protocol.md).
+- 설정 옵션(0352): 공통 설정 모듈(`app/src/agent/adapters/common/acp-config.ts`)이 하네스별 설정(`model`·`permission_mode`·`effort` / `model`·`agent`·`variant`)을 `config_option_update` 로 알리고 `setConfigOption` 으로 적용한다. 처리기(`session-runtime.ts`)는 턴별 설정과 대화 중 권한 모드·모델 변경을 포트로 보내며, 같은 공급자 안의 모델 변경은 채널을 유지한다.
+- 결정 근거: [ADR-017](../../decisions/017-acp-agent-port.md) · [ADR-019](../../decisions/019-acp-content-updates.md) · [ADR-020](../../decisions/020-acp-config-options.md) · 상위 규약 [ADR-015](../../decisions/015-acp-v2-session-protocol.md).

@@ -18,7 +18,12 @@ import {
 } from '../../contracts/session-state'
 import { reportError } from '../../../node/infra/error-report'
 import { getLogger } from '../../../node/infra/log/registry'
-import type { AcpClientPort } from '../../adapters/common/acp-port'
+import {
+  ACP_INVALID_PARAMS,
+  AcpPortError,
+  type AcpClientPort
+} from '../../adapters/common/acp-port'
+import { ACP_CONFIG_DEFAULT } from '../../adapters/common/acp-config'
 import { createAcpShadow } from './acp-shadow'
 import { createAcpSessionState, type AcpSessionState } from './acp-session-state'
 
@@ -465,19 +470,15 @@ export class SessionRuntime implements ManagedRuntime {
         if (req.canSubmitInitial && !req.canSubmitInitial()) {
           throw new Error('submission_stale:before-continuation')
         }
+        await this.applySettings(live, req)
         const outcome = await live.pushTurn({
           ...(req.canSubmitInitial ? { canSubmit: req.canSubmitInitial } : {}),
-          ...(req.harnessAgent !== undefined ? { harnessAgent: req.harnessAgent } : {}),
-          ...(req.modelVariant !== undefined ? { modelVariant: req.modelVariant } : {}),
           ...(req.signal ? { signal: req.signal } : {}),
           text: req.text,
           ...(req.attachmentTexts ? { attachmentTexts: req.attachmentTexts } : {}),
           ...(req.attachmentImages ? { attachmentImages: req.attachmentImages } : {}),
           ...(req.requirements ? { requirements: req.requirements } : {}),
-          ...(req.promptUuid !== undefined ? { promptUuid: req.promptUuid } : {}),
-          ...(req.model !== undefined ? { model: req.model } : {}),
-          ...(req.effort !== undefined ? { effort: req.effort } : {}),
-          ...(req.permissionMode !== undefined ? { permissionMode: req.permissionMode } : {})
+          ...(req.promptUuid !== undefined ? { promptUuid: req.promptUuid } : {})
         })
         restart = outcome.kind === 'restartBeforeAccept'
         if (restart) this.teardownChannel()
@@ -1068,8 +1069,53 @@ export class SessionRuntime implements ManagedRuntime {
   async setPermissionMode(mode: NormalizedPermissionMode): Promise<void> {
     const live = this.live
     if (!live) throw new Error('No live channel for permission update')
-    await live.setPermissionMode(mode)
+    if (!(await this.setConfig(live, 'permission_mode', mode))) await live.setPermissionMode(mode)
     if (this.live !== live) throw new Error('Live channel changed during permission update')
+  }
+
+  /**
+   * 포트 설정 옵션으로 값을 바꾼다(ADR-020). 채널이 그 설정을 알리지 않았으면 거짓을 돌려준다(호출자가 옛 길로).
+   * 받지 않는 값(-32602)은 오류다 — 턴별 설정은 `applySettings` 가 따로 건너뛴다.
+   */
+  private async setConfig(live: LiveTurn, configId: string, value: string): Promise<boolean> {
+    const port = live.acp
+    if (!port?.setConfigOption || !this.acpState.config.has(configId)) return false
+    if (this.acpState.config.get(configId) === value) return true
+    await port.setConfigOption({
+      sessionId: this.acpState.configSession ?? '',
+      configId,
+      type: 'id',
+      value
+    })
+    return true
+  }
+
+  /**
+   * 턴별 설정(모델·권한 모드·effort·에이전트·변형)을 push 전에 포트 설정 옵션으로 바꾼다 — 채널이 알린 설정 중
+   * 지금 값과 다른 것만. 받지 않는 값(-32602)은 건너뛰고(그 설정 없이 보낸다), 하네스 적용 실패는 이 턴의 오류다.
+   * 같은 공급자 안의 모델 변경도 여기서 적용한다 — 채널을 다시 띄우지 않는다(0352 D-003).
+   */
+  private async applySettings(live: LiveTurn, req: TurnRequest): Promise<void> {
+    const wanted: [string, string | undefined][] = [
+      ['model', req.model],
+      ['permission_mode', req.permissionMode],
+      ['effort', req.effort],
+      ['agent', req.harnessAgent],
+      ['variant', req.modelVariant]
+    ]
+    for (const [configId, value] of wanted) {
+      if (value === undefined) continue
+      try {
+        if (!(await this.setConfig(live, configId, value))) continue
+      } catch (error) {
+        if (error instanceof AcpPortError && error.error.code === ACP_INVALID_PARAMS) continue
+        throw error
+      }
+      if (configId === 'model') {
+        this.spawnedModelValue = req.model
+        this.spawnedPermissionModelValue = req.permissionModel ?? req.model
+      }
+    }
   }
 
   async interrupt(): Promise<void> {
@@ -1077,7 +1123,10 @@ export class SessionRuntime implements ManagedRuntime {
   }
 
   async setModel(model?: string): Promise<void> {
-    await this.live?.setModel(model)
+    const live = this.live
+    if (!live) return
+    if (!(await this.setConfig(live, 'model', model ?? ACP_CONFIG_DEFAULT)))
+      await live.setModel(model)
   }
 
   async stopTask(taskId: string): Promise<void> {

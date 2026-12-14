@@ -652,6 +652,7 @@ export async function handleChatSend(
         envFingerprint: resolved.prepared.envFingerprint,
         ...ifPresent('providerSettings', resolved.prepared.providerSettings),
         ...(resolved.model !== undefined ? { model: resolved.model } : {}),
+        ...(resolved.modelOptions ? { modelOptions: resolved.modelOptions } : {}),
         ...(resolved.permissionModel !== undefined
           ? { permissionModel: resolved.permissionModel }
           : {}),

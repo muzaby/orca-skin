@@ -88,30 +88,59 @@ describe('ClaudeAdapter — effort', () => {
 
   it('0246 AC10 — same spawn effort and undefined do not apply settings', async () => {
     const channel = await spawn('medium')
-    await channel.pushTurn!({ text: 'same', effort: 'medium' })
+    await channel.acp!.setConfigOption!({
+      sessionId: 's',
+      configId: 'effort',
+      type: 'id',
+      value: 'medium'
+    })
+    await channel.pushTurn!({ text: 'same' })
     await channel.pushTurn!({ text: 'unspecified' })
     expect(applyFlagSettings).not.toHaveBeenCalled()
     expect(calls).toEqual(['push', 'push'])
   })
 
-  it('0246 AC10 — applies a changed effort exactly once before pushing input', async () => {
+  it('0246 AC10 — applies a changed effort exactly once via setConfigOption before pushing input', async () => {
     const channel = await spawn()
-    expect(await channel.pushTurn!({ text: 'next', effort: 'low' })).toEqual({ kind: 'accepted' })
+    await channel.acp!.setConfigOption!({
+      sessionId: 's',
+      configId: 'effort',
+      type: 'id',
+      value: 'low'
+    })
+    expect(await channel.pushTurn!({ text: 'next' })).toEqual({ kind: 'accepted' })
     expect(applyFlagSettings).toHaveBeenCalledExactlyOnceWith({ effortLevel: 'low' })
     expect(calls).toEqual(['apply', 'push'])
-    await channel.pushTurn!({ text: 'same', effort: 'low' })
+    await channel.acp!.setConfigOption!({
+      sessionId: 's',
+      configId: 'effort',
+      type: 'id',
+      value: 'low'
+    })
+    await channel.pushTurn!({ text: 'same' })
     expect(applyFlagSettings).toHaveBeenCalledTimes(1)
     expect(calls).toEqual(['apply', 'push', 'push'])
   })
 
-  it('0246 AC10 — rejected setter leaves input unsubmitted and retries the same value', async () => {
+  it('0246 AC10 — rejected setter fails setConfigOption and retries the same value', async () => {
     const channel = await spawn()
     applyFlagSettings.mockRejectedValueOnce(new Error('fixture setter failure'))
-    await expect(channel.pushTurn!({ text: 'retry', effort: 'low' })).rejects.toThrow(
-      'fixture setter failure'
-    )
+    await expect(
+      channel.acp!.setConfigOption!({
+        sessionId: 's',
+        configId: 'effort',
+        type: 'id',
+        value: 'low'
+      })
+    ).rejects.toThrow('fixture setter failure')
     expect(calls).toEqual([])
-    expect(await channel.pushTurn!({ text: 'retry', effort: 'low' })).toEqual({ kind: 'accepted' })
+    await channel.acp!.setConfigOption!({
+      sessionId: 's',
+      configId: 'effort',
+      type: 'id',
+      value: 'low'
+    })
+    expect(await channel.pushTurn!({ text: 'retry' })).toEqual({ kind: 'accepted' })
     expect(applyFlagSettings).toHaveBeenCalledTimes(2)
     expect(calls).toEqual(['apply', 'push'])
   })
@@ -126,12 +155,25 @@ describe('ClaudeAdapter — effort', () => {
           acknowledge = resolve
         })
     )
-    const pending = first.pushTurn!({ text: 'next', effort: 'low' })
+    const pending = first.acp!.setConfigOption!({
+      sessionId: 's',
+      configId: 'effort',
+      type: 'id',
+      value: 'low'
+    })
     expect(calls).toEqual([])
+    await vi.waitFor(() => expect(acknowledge).toBeDefined())
     acknowledge!()
     await pending
+    await first.pushTurn!({ text: 'next' })
     expect(calls).toEqual(['push'])
-    await second.pushTurn!({ text: 'next', effort: 'low' })
+    await second.acp!.setConfigOption!({
+      sessionId: 's',
+      configId: 'effort',
+      type: 'id',
+      value: 'low'
+    })
+    await second.pushTurn!({ text: 'next' })
     expect(applyFlagSettings).toHaveBeenCalledTimes(2)
     expect(calls).toEqual(['push', 'apply', 'push'])
   })

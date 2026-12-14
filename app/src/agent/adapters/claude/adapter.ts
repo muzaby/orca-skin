@@ -48,7 +48,11 @@ import type {
   PermissionAction,
   ProviderDescriptor
 } from '../../../shared/ipc'
-import { PLAN_APPROVED_MODE, type NormalizedPermissionMode } from '../../../shared/permission-mode'
+import {
+  NORMALIZED_MODES,
+  PLAN_APPROVED_MODE,
+  type NormalizedPermissionMode
+} from '../../../shared/permission-mode'
 import type { SessionSchedule } from '../../../shared/session-schedules'
 import { getTemporaryFilesPath } from '../../../node/infra/config/temp-path'
 import { formatAttachmentPromptBlock } from '../common/attachment-prompt'
@@ -93,6 +97,11 @@ import { resolveClaudeExecutable, resolveClaudeExecutableIdentity } from './exec
 import { ClaudeInputReceipts } from './input-receipts'
 import { ClaudeAcpSignals } from './acp-signals'
 import { createAcpContent } from '../common/acp-content'
+import { ACP_CONFIG_DEFAULT, createAcpConfig } from '../common/acp-config'
+import type { EffortLevel } from '../../../shared/ipc'
+
+// effort 설정 옵션의 선택지 — SDK `applyFlagSettings({ effortLevel })` 가 받는 값(`shared/ipc.ts` EffortLevel).
+const EFFORT_LEVELS: readonly EffortLevel[] = ['low', 'medium', 'high', 'xhigh', 'max']
 import { createAcpLifecycle } from '../common/acp-lifecycle'
 import {
   ACP_INTERNAL_ERROR,
@@ -568,7 +577,6 @@ export class ClaudeAdapter implements SessionAdapter {
     }
     const contextEnv = envLookup(env, settings, process.env)
     const executionModel = modelForCli(model, contextEnv, settings?.model)
-    let appliedEffort = effort
 
     // 매퍼 컨텍스트 — sessionId 는 init(=session.updated)에서 갱신된다(resume 면 초기값이 그 id).
     // handoffArrival(0127): 핸드오프 도착 턴 표식 — 경계 이전 승계 컨텍스트 usage 를 매퍼가 무효화.
@@ -626,6 +634,59 @@ export class ClaudeAdapter implements SessionAdapter {
     const lifecycle = createAcpLifecycle(req.acpClient, sessionId ?? '')
     const acpSignals = new ClaudeAcpSignals()
     const acpContent = createAcpContent()
+    // 설정 옵션(ADR-020) — 모델·권한 모드·effort. 적용은 SDK 라이브 setter 다(채널을 다시 띄우지 않는다).
+    const modelChoices = req.modelOptions ?? []
+    const acpConfig = createAcpConfig(
+      [
+        {
+          configId: 'model',
+          name: '모델',
+          category: 'model',
+          initial: model ?? ACP_CONFIG_DEFAULT,
+          options: () => modelChoices,
+          accepts: (value) =>
+            modelChoices.length === 0 || modelChoices.some((choice) => choice.value === value),
+          apply: (value) =>
+            handle.setModel(
+              modelForCli(
+                value === ACP_CONFIG_DEFAULT ? undefined : value,
+                contextEnv,
+                settings?.model
+              )
+            )
+        },
+        {
+          configId: 'permission_mode',
+          name: '권한 모드',
+          category: 'mode',
+          initial: permissionMode ?? 'default',
+          options: () => NORMALIZED_MODES.map((mode) => ({ value: mode, name: mode })),
+          accepts: (value) => (NORMALIZED_MODES as readonly string[]).includes(value),
+          apply: async (value) => {
+            await handle.setPermissionMode(
+              toClaudePermissionMode(value as NormalizedPermissionMode)
+            )
+          }
+        },
+        {
+          configId: 'effort',
+          name: '생각 수준',
+          category: 'thought_level',
+          initial: effort ?? ACP_CONFIG_DEFAULT,
+          options: () => EFFORT_LEVELS.map((level) => ({ value: level, name: level })),
+          accepts: (value) => (EFFORT_LEVELS as readonly string[]).includes(value),
+          apply: async (value) => {
+            await handle.applyFlagSettings({ effortLevel: value as EffortLevel })
+          }
+        }
+      ],
+      (configOptions) =>
+        lifecycle.apply({
+          kind: 'update',
+          update: { sessionUpdate: 'config_option_update', configOptions }
+        })
+    )
+    acpConfig.announce()
     for (const b of req.preludes ?? []) acpSignals.deliver(b.uuid, [{ type: 'text', text: b.text }])
     if (req.promptUuid !== undefined)
       acpSignals.deliver(req.promptUuid, [{ type: 'text', text: req.text }])
@@ -1068,6 +1129,7 @@ export class ClaudeAdapter implements SessionAdapter {
             (msg.subtype === 'init' || msg.subtype === 'status')
           ) {
             const mode = fromClaudePermissionMode(msg.permissionMode)
+            if (mode) acpConfig.report('permission_mode', mode)
             if (mode && typeof msg.session_id === 'string' && msg.session_id.trim() !== '') {
               // init 은 session.updated 소비 전이므로 composition 이 세션을 확정할 때까지 보류한다.
               // status 는 표시/controller 에만 전달하고 세션 생성 이벤트로 바꾸지 않는다.
@@ -1219,20 +1281,9 @@ export class ClaudeAdapter implements SessionAdapter {
         }
       })(),
       close,
-      // 후속 턴은 model/permissionMode/effort를 라이브 적용한 뒤 입력을 push한다.
-      // providerSettings/extensions는 respawn 경계(호출자 소관)다. setter 실패는 입력 전송
-      // 전에 던져지며 SessionRuntime이 그 턴을 오류로 마감한다.
+      // 후속 턴은 입력만 push 한다. 모델·권한 모드·effort 는 처리기가 그 전에 포트 설정 옵션으로 바꾼다(ADR-020).
+      // providerSettings/extensions는 respawn 경계(호출자 소관)다.
       pushTurn: async (next) => {
-        if (next.model !== undefined) {
-          await handle.setModel(modelForCli(next.model, contextEnv, settings?.model))
-        }
-        if (next.permissionMode !== undefined) {
-          await handle.setPermissionMode(toClaudePermissionMode(next.permissionMode))
-        }
-        if (next.effort !== undefined && next.effort !== appliedEffort) {
-          await handle.applyFlagSettings({ effortLevel: next.effort })
-          appliedEffort = next.effort
-        }
         const outputStyle = this.preferences?.()?.outputStyle ?? DEFAULT_CLAUDE_OUTPUT_STYLE
         if (outputStyle !== appliedOutputStyle) {
           await handle.applyFlagSettings({ outputStyle })
@@ -1253,8 +1304,10 @@ export class ClaudeAdapter implements SessionAdapter {
       // 라이브 control — 스트리밍 입력 모드라야 동작하는 SDK Query 메서드에 위임.
       // SDK 0.3.337 은 `{ mode? }` 응답을 돌려주지만 포트 계약은 `Promise<void>` 다 — 응답은 버리고 거부는
       // 그대로 전파한다(0342 D-005). 실효 모드는 CLI `system/init`·`system/status` 로 안다(0249 ΔV3).
+      // 포트 밖 직접 제어 — SDK 거부를 그대로 던지고(0212 AC25), 성공하면 설정 옵션에 알린다(ADR-020).
       setPermissionMode: async (mode) => {
         await handle.setPermissionMode(toClaudePermissionMode(mode))
+        acpConfig.report('permission_mode', mode)
       },
       // 중단 영수증(0151 AC10) — SDK 0.3.2xx 의 `interrupt()` 는 `SDKControlInterruptResponse |
       // undefined` 를 돌려준다(`sdk.d.ts:2293`). 구 구현은 이를 폐기해 "중단 뒤에도 실행될 잔여"
@@ -1300,9 +1353,13 @@ export class ClaudeAdapter implements SessionAdapter {
         cancel: async () => {
           lifecycle.cancelRequested()
           await handle.interrupt()
-        }
+        },
+        setConfigOption: (request) => acpConfig.set(request)
       } satisfies AcpAgentPort,
-      setModel: (model) => handle.setModel(modelForCli(model, contextEnv, settings?.model)),
+      setModel: async (model) => {
+        await handle.setModel(modelForCli(model, contextEnv, settings?.model))
+        acpConfig.report('model', model ?? ACP_CONFIG_DEFAULT)
+      },
       // 서브에이전트 단위 중단 — task_started/notification 의 task_id 로 stopTask.
       stopTask: (taskId) => handle.stopTask(taskId),
       // foreground 서브에이전트를 백그라운드로(필요 시 stopTask 전 fallback). tool_use id 로 단건.

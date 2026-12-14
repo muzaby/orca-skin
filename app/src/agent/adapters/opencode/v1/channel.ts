@@ -20,6 +20,7 @@ import { OpenCodeTurnTrace } from './turn-trace'
 import { OpenCodeWaitPhase } from './wait-phase'
 import { OpenCodeAcpSignals } from './acp-signals'
 import { createAcpContent } from '../../common/acp-content'
+import { ACP_CONFIG_DEFAULT, createAcpConfig } from '../../common/acp-config'
 import { createAcpLifecycle } from '../../common/acp-lifecycle'
 import {
   ACP_INTERNAL_ERROR,
@@ -123,6 +124,69 @@ export function openCodeChannel(
   // ACP v2 에이전트 포트(0348) — root 세션의 하네스 신호를 수명 기계에 넣는다. 아직 판정에는 쓰지 않는다.
   // 첫 제출(submitPrepared initial)이 세션을 정하며 대응을 만들고 수명 기계를 bind 한다 — 그 전에는 신호가 없다.
   const lifecycle = createAcpLifecycle(req.acpClient)
+  // 설정 옵션(ADR-020) — 모델·에이전트·변형. OpenCode 는 prompt 마다 이 값을 싣는다(적용은 다음 prompt 부터).
+  const modelChoices = req.modelOptions ?? []
+  let agentChoices: { value: string; name: string }[] = []
+  let variantChoices: { value: string; name: string }[] = []
+  const catalogSignal = (): AbortSignal => AbortSignal.any([signal, AbortSignal.timeout(10_000)])
+  const acpConfig = createAcpConfig(
+    [
+      {
+        configId: 'model',
+        name: '모델',
+        category: 'model',
+        initial: req.model ?? ACP_CONFIG_DEFAULT,
+        options: () => modelChoices,
+        accepts: (value) =>
+          modelChoices.length === 0 || modelChoices.some((choice) => choice.value === value),
+        apply: () => undefined
+      },
+      {
+        configId: 'agent',
+        name: '에이전트',
+        category: 'mode',
+        initial: req.harnessAgent ?? ACP_CONFIG_DEFAULT,
+        options: () => [{ value: ACP_CONFIG_DEFAULT, name: '기본' }, ...agentChoices],
+        accepts: async (value) => {
+          if (value === ACP_CONFIG_DEFAULT) return true
+          if (!connection) return false
+          const agents = await connection.agents(catalogSignal())
+          agentChoices = agents.map((agent) => ({ value: agent.name, name: agent.name }))
+          return agents.some((agent) => agent.name === value)
+        },
+        apply: () => undefined
+      },
+      {
+        configId: 'variant',
+        name: '모델 변형',
+        category: 'thought_level',
+        initial: req.modelVariant ?? ACP_CONFIG_DEFAULT,
+        options: () => [{ value: ACP_CONFIG_DEFAULT, name: '기본' }, ...variantChoices],
+        accepts: async (value) => {
+          if (value === ACP_CONFIG_DEFAULT) return true
+          if (!connection) return false
+          const model = acpConfig.value('model')
+          const variants =
+            (await connection.models(catalogSignal())).find((item) => item.id === model)
+              ?.variants ?? []
+          variantChoices = variants.map((variant) => ({ value: variant, name: variant }))
+          return variants.includes(value)
+        },
+        apply: () => undefined
+      }
+    ],
+    (configOptions) =>
+      lifecycle.apply({
+        kind: 'update',
+        update: { sessionUpdate: 'config_option_update', configOptions }
+      })
+  )
+  acpConfig.announce()
+  /** 설정 옵션의 지금 값 — 기본값이면 prompt 에 싣지 않는다. */
+  const configured = (configId: string): string | undefined => {
+    const value = acpConfig.value(configId)
+    return value && value !== ACP_CONFIG_DEFAULT ? value : undefined
+  }
   let acpSignals: OpenCodeAcpSignals | undefined
   const acpContent = createAcpContent()
   const promptKeys = new Map<string, Promise<AcpPromptResponse>>()
@@ -238,20 +302,23 @@ export function openCodeChannel(
     }
     submittingSignal.throwIfAborted()
     // Catalog membership is authoritative only after a successful live read.
+    const harnessAgent = configured('agent')
+    const modelVariant = configured('variant')
+    const model = configured('model')
     const [agents, models] = await Promise.all([
-      next.harnessAgent ? connection.agents(submittingSignal) : undefined,
-      next.modelVariant ? connection.models(submittingSignal) : undefined
+      harnessAgent ? connection.agents(submittingSignal) : undefined,
+      modelVariant ? connection.models(submittingSignal) : undefined
     ])
     const agent =
-      agents && next.harnessAgent && !agents.some((item) => item.name === next.harnessAgent)
+      agents && harnessAgent && !agents.some((item) => item.name === harnessAgent)
         ? undefined
-        : next.harnessAgent
+        : harnessAgent
     const variant =
       models &&
-      next.modelVariant &&
-      !models.find((item) => item.id === next.model)?.variants.includes(next.modelVariant)
+      modelVariant &&
+      !models.find((item) => item.id === model)?.variants.includes(modelVariant)
         ? undefined
-        : next.modelVariant
+        : modelVariant
     const dispatch = (excluded: readonly string[] = []): Promise<void> => {
       excludedMcp = new Set(excluded)
       return submitPrepared(next, initial, submittingSignal, {
@@ -259,6 +326,7 @@ export function openCodeChannel(
         args: slash?.[2],
         agent,
         variant,
+        model,
         port
       })
     }
@@ -278,12 +346,14 @@ export function openCodeChannel(
       args,
       agent,
       variant,
+      model,
       port
     }: {
       command?: string
       args?: string
       agent?: string
       variant?: string
+      model?: string
       port?: PortSubmission
     }
   ): Promise<void> => {
@@ -399,7 +469,7 @@ export function openCodeChannel(
               messageID,
               command,
               arguments: args ?? '',
-              model: next.model,
+              model,
               agent,
               variant,
               parts: files
@@ -420,7 +490,7 @@ export function openCodeChannel(
             sessionID: sessionId,
             directory: req.cwd,
             messageID,
-            ...(next.model ? { model: modelRef(next.model) } : {}),
+            ...(model ? { model: modelRef(model) } : {}),
             ...(agent ? { agent } : {}),
             ...(variant ? { variant } : {}),
             ...(system ? { system } : {}),
@@ -812,12 +882,16 @@ export function openCodeChannel(
       // session/cancel 은 interrupt 와 같은 동작이다(영수증만 버린다).
       cancel: async () => {
         await live.interrupt()
-      }
+      },
+      setConfigOption: (request) => acpConfig.set(request)
     } satisfies AcpAgentPort,
     setPermissionMode: async () => {
       throw new Error('OpenCode 권한은 도구 요청마다 승인합니다.')
     },
-    setModel: async () => undefined,
+    // 다음 prompt 의 모델 — 설정 옵션에 알린다(ADR-020).
+    setModel: async (model) => {
+      acpConfig.report('model', model ?? ACP_CONFIG_DEFAULT)
+    },
     stopTask: async () => {
       throw new Error('OpenCode 개별 하위 작업 중단은 지원하지 않습니다.')
     },

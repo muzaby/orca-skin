@@ -15,9 +15,13 @@ export interface AcpSessionState extends AcpClientPort {
   readonly foreground: AcpForeground
   /** running·requires_action 에서 idle 로 바뀐 횟수 — 끝난 구간 수. */
   readonly endedSegments: number
+  /** 채널 세션이 마지막으로 알린 설정 옵션의 지금 값(configId → 값, ADR-020). 채널이 없으면 비어 있다. */
+  readonly config: ReadonlyMap<string, string>
+  /** 설정 옵션을 알린 채널 세션의 id — 처리기가 `set_config_option` 에 싣는다. */
+  readonly configSession: string | undefined
   /** 확장 갱신은 상태를 바꾸지 않고 안쪽 client 로만 넘긴다. */
   extension(notification: OoAcpExtensionNotification): void
-  /** 채널이 내려가면 상태를 `idle` 로 되돌린다. 끝난 구간 수는 바꾸지 않는다. */
+  /** 채널이 내려가면 상태를 `idle` 로 되돌리고 설정 옵션을 비운다. 끝난 구간 수는 바꾸지 않는다. */
   reset(): void
 }
 
@@ -25,7 +29,15 @@ export function createAcpSessionState(inner: AcpClientPort): AcpSessionState {
   let foreground: AcpForeground = 'idle'
   let endedSegments = 0
   const children = new Set<string>()
+  let config: ReadonlyMap<string, string> = new Map()
+  let configSession: string | undefined
   return {
+    get config() {
+      return config
+    },
+    get configSession() {
+      return configSession
+    },
     get foreground() {
       return foreground
     },
@@ -34,6 +46,8 @@ export function createAcpSessionState(inner: AcpClientPort): AcpSessionState {
     },
     reset() {
       foreground = 'idle'
+      config = new Map()
+      configSession = undefined
     },
     extension(notification) {
       try {
@@ -48,6 +62,15 @@ export function createAcpSessionState(inner: AcpClientPort): AcpSessionState {
       if (update.sessionUpdate === 'state_update' && !children.has(notification.sessionId)) {
         if (update.state === 'idle' && foreground !== 'idle') endedSegments += 1
         foreground = update.state
+      }
+      if (
+        update.sessionUpdate === 'config_option_update' &&
+        !children.has(notification.sessionId)
+      ) {
+        config = new Map(
+          update.configOptions.map((option) => [option.configId, String(option.currentValue)])
+        )
+        configSession = notification.sessionId
       }
       try {
         inner.update(notification)

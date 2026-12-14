@@ -84,7 +84,7 @@ describe('0245 AC3 — all three execution model sites and model changes', () =>
     live.close()
   })
 
-  it('resolves a different alias on every pushTurn before submitting the next content', async () => {
+  it('resolves a different alias on every acp.setConfigOption before submitting the next content', async () => {
     const env = {
       ...gateway,
       ANTHROPIC_DEFAULT_OPUS_MODEL: 'gw-opus-4.7',
@@ -92,8 +92,20 @@ describe('0245 AC3 — all three execution model sites and model changes', () =>
     }
     const live = await sendPrepared(new ClaudeAdapter(), base({ model: 'sonnet', env }))
     expect(queryMock.mock.calls[0][0].options.model).toBe('sonnet')
-    await live.pushTurn!({ text: 'next', model: 'opus' })
-    await live.pushTurn!({ text: 'back', model: 'sonnet' })
+    await live.acp!.setConfigOption!({
+      sessionId: 's',
+      configId: 'model',
+      type: 'id',
+      value: 'opus'
+    })
+    await live.pushTurn!({ text: 'next' })
+    await live.acp!.setConfigOption!({
+      sessionId: 's',
+      configId: 'model',
+      type: 'id',
+      value: 'sonnet'
+    })
+    await live.pushTurn!({ text: 'back' })
     expect(setModel.mock.calls).toEqual([['opus[1m]'], ['sonnet']])
     live.close()
   })

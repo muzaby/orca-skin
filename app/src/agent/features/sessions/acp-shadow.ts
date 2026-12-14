@@ -38,6 +38,10 @@ export function createAcpShadow(
         if (update.sessionUpdate === 'tool_call_update' && update.status)
           data.status = update.status
         if (update.sessionUpdate === 'subagent_update') data.child = update.sessionId
+        if (update.sessionUpdate === 'config_option_update')
+          data.config = Object.fromEntries(
+            update.configOptions.map((option) => [option.configId, option.currentValue])
+          )
         log.info('acp.update', data)
       } catch {
         // 기록 실패는 채널을 멈추지 않는다.

@@ -164,3 +164,58 @@ describe('createAcpSessionState — 하위 세션 제외·확장 전달 (표 C2 
     expect(() => failing.extension?.(note)).not.toThrow()
   })
 })
+
+describe('createAcpSessionState — 설정 옵션 추적 (표 C4 · VP-07)', () => {
+  const configNote = (
+    sessionId: string,
+    entries: Array<[string, string]>
+  ): AcpUpdateSessionNotification => ({
+    sessionId,
+    update: {
+      sessionUpdate: 'config_option_update',
+      configOptions: entries.map(([configId, currentValue]) => ({
+        configId,
+        name: configId,
+        type: 'select',
+        currentValue,
+        options: [{ value: currentValue, name: currentValue }]
+      }))
+    }
+  })
+
+  it('채널 세션의 config_option_update 는 지금 값과 configSession 을 갱신한다', () => {
+    const tracker = createAcpSessionState(silentInner())
+    expect(tracker.config.size).toBe(0)
+    expect(tracker.configSession).toBeUndefined()
+
+    tracker.update(
+      configNote('main-sess', [
+        ['model', 'sonnet'],
+        ['effort', 'high']
+      ])
+    )
+    expect(tracker.config.get('model')).toBe('sonnet')
+    expect(tracker.config.get('effort')).toBe('high')
+    expect(tracker.configSession).toBe('main-sess')
+  })
+
+  it('하위 세션의 config_option_update 는 무시한다', () => {
+    const tracker = createAcpSessionState(silentInner())
+    tracker.update(configNote('main-sess', [['model', 'sonnet']]))
+    tracker.update({
+      sessionId: 'main-sess',
+      update: { sessionUpdate: 'subagent_update', sessionId: 'sub-1', title: 'sub' }
+    })
+    tracker.update(configNote('sub-1', [['model', 'haiku']]))
+    expect(tracker.config.get('model')).toBe('sonnet')
+    expect(tracker.configSession).toBe('main-sess')
+  })
+
+  it('reset() 은 config 와 configSession 을 비운다', () => {
+    const tracker = createAcpSessionState(silentInner())
+    tracker.update(configNote('main-sess', [['model', 'sonnet']]))
+    tracker.reset()
+    expect(tracker.config.size).toBe(0)
+    expect(tracker.configSession).toBeUndefined()
+  })
+})

@@ -10,6 +10,8 @@ import type {
   AcpError,
   AcpPromptRequest,
   AcpPromptResponse,
+  AcpSetSessionConfigOptionRequest,
+  AcpSetSessionConfigOptionResponse,
   AcpStopReason
 } from '../../../shared/acp/v2'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
@@ -39,6 +41,14 @@ export interface AcpAgentPort {
    * 하네스가 이미 받아 둔 입력은 하네스가 삽입하면 `messageId` 로 응답한다(ADR-017 경계).
    */
   cancel(notification: AcpCancelSessionNotification): Promise<void>
+  /**
+   * `session/set_config_option` — 알린 설정의 값을 바꾼다(ADR-020). 응답은 바뀐 뒤의 전체 목록이고, 같은 목록의
+   * `config_option_update` 가 응답보다 먼저 온다. 모르는 id·받지 않는 값은 `ACP_INVALID_PARAMS`, 하네스 적용
+   * 실패는 `ACP_INTERNAL_ERROR` 이고 설정은 그대로다. 설정을 알리지 않는 어댑터는 두지 않는다.
+   */
+  setConfigOption?(
+    request: AcpSetSessionConfigOptionRequest
+  ): Promise<AcpSetSessionConfigOptionResponse>
 }
 
 /** client 쪽 — 세션 처리기가 채널을 열 때 준다. 예외를 던지지 않는다. */

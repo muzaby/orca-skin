@@ -71,8 +71,6 @@ export async function acquireTurnRuntime(
   //  0188 env 변경 — settings 는 같은데 `options.env` 의 토큰·URL·모델 변수만 바뀐 경우.
   //       settings blob 비교만으로는 안 잡힌다(그 값은 env 채널로만 간다). 두 판정은 서로
   //       겹치지 않는 축을 하나씩 본다.
-  //  0128 같은 provider 안의 모델 변경 — 라이브 setModel(/model)은 이미 스폰된 서브프로세스의
-  //       실제 생성 모델을 바꾸지 못한다(실측: /model 후에도 생성이 스폰 모델에 과금).
   //  런타임 도구 revision 변경 — 스폰 시 스냅샷과 어긋나면 도구 목록이 낡는다.
   // 내리면 channelAlive=false 가 되어 프렐류드의 takeForRespawn 이월이 자연 동작한다.
   if (
@@ -83,7 +81,6 @@ export async function acquireTurnRuntime(
         prepared: input.resolved.prepared,
         previousProviderKey: input.sessionProviderKey,
         nextProviderKey: input.resolved.providerKey,
-        model: input.resolved.model,
         runtimeToolsRevision: extensions.runtimeTools?.revision,
         managedMcpRevision: runtime.managedMcpRevision(extensions.managedMcp),
         agentProfileKey: extensions.agentProfileKey,

@@ -523,18 +523,19 @@ describe('OpenCode persistent SDK channel', () => {
         agents: [{ name: 'plugin-revised' }],
         models: [{ id: 'plugin/model', variants: [] }]
       })
-      await f.live.pushTurn!({
-        text: 'next',
-        model: 'plugin/model',
-        harnessAgent: 'plugin-review',
-        modelVariant: 'deep'
-      })
+      await f.live.pushTurn!({ text: 'next' })
       await frame(iterator)
       prompts = f.requests.filter((r) => new URL(r.url).pathname.endsWith('/prompt_async'))
       const body = await prompts[1].json()
       expect(body).not.toHaveProperty('agent')
       expect(body).not.toHaveProperty('variant')
-      await f.live.pushTurn!({ text: 'updated agent', harnessAgent: 'plugin-revised' })
+      await f.live.acp!.setConfigOption!({
+        sessionId: 's',
+        configId: 'agent',
+        type: 'id',
+        value: 'plugin-revised'
+      })
+      await f.live.pushTurn!({ text: 'updated agent' })
       await frame(iterator)
       prompts = f.requests.filter((r) => new URL(r.url).pathname.endsWith('/prompt_async'))
       expect(await prompts[2].json()).toMatchObject({ agent: 'plugin-revised' })

@@ -7,7 +7,10 @@
 // 전달하며, MCP 서버 구성이나 비밀 해석 책임을 중복해서 갖지 않는다.
 
 import type { ResolvedHarnessSettings } from './harness-config'
-import type { RuntimeToolContext, RuntimeToolSnapshot } from '../../../data/adapters/common/runtime-tools'
+import type {
+  RuntimeToolContext,
+  RuntimeToolSnapshot
+} from '../../../data/adapters/common/runtime-tools'
 import type { ArtifactRef } from '../../../shared/artifacts'
 import type {
   ApprovalResolution,
@@ -115,23 +118,18 @@ export interface TurnExtensions {
   systemPromptAppend?: string
 }
 
-// 장수명 채널에 이어붙이는 후속 턴 계약 — 어댑터가 model/permissionMode/effort 라이브 setter를
-// 적용한 뒤 content를 입력 채널로 push한다. providerSettings/extensions는 spawn에 묶여
-// 여기 없으며 변경 시 respawn한다.
+// 장수명 채널에 이어붙이는 후속 턴 계약 — content 를 입력 채널로 push 한다. 모델·권한 모드·effort·
+// 에이전트·변형은 처리기가 push 전에 포트 설정 옵션(`acp.setConfigOption`)으로 바꾼다(ADR-020).
+// providerSettings/extensions 는 spawn 에 묶여 여기 없으며 변경 시 respawn 한다.
 export interface TurnContinuation {
   canSubmit?: () => boolean
   signal?: AbortSignal
-  harnessAgent?: string
-  modelVariant?: string
   text: string
   attachmentTexts?: ExtractedAttachmentText[]
   attachmentImages?: ExtractedAttachmentImage[]
   requirements?: DiffRequirementAnchor[]
   // 이 턴 프롬프트의 echo 상관키(pending queue 아이템/배치 uuid) — 커밋 판정(0067 AC6).
   promptUuid?: string
-  model?: string
-  permissionMode?: NormalizedPermissionMode
-  effort?: EffortLevel
 }
 
 // 한 턴 실행 요청. sendMessage 의 인자 증식(7개)을 단일 객체로 통합한다 (설계검토 §9 1단계).
@@ -175,6 +173,9 @@ export interface TurnRequest {
   providerSettings?: ResolvedHarnessSettings
   // 해석 완료된 백엔드 모델 이름. family/provider key 어휘는 config 계층에서 소비한다.
   model?: string
+  // 이 채널의 공급자가 주는 모델 선택지(값 = `model` 과 같은 식별자). 어댑터는 `model` 설정 옵션의 선택지로
+  // 알린다(ADR-020). 공급자가 바뀌면 채널을 다시 띄우므로 채널마다 고정이다. 없으면 어댑터는 선택지를 모른다.
+  modelOptions?: { value: string; name: string }[]
   // Permission evidence only; never substitutes the execution identifier.
   permissionModel?: string
   // 백엔드 중립 권한 승인 콜백 — ask_question·plan_review·tool_approval 세 종류를 단일
