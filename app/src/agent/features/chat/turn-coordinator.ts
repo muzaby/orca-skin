@@ -62,6 +62,9 @@ export function abortableDelay(ms: number, signal: AbortSignal): Promise<void> {
 // `interrupt` 는 ManagedRuntime 과 같은 이유로 좁힌다(0151) — 런타임 거버넌스의 중단은 "턴 중단
 // 표시" 이고, SDK 영수증(still_queued)은 captureInterruptReceipt 위임으로 별도 전달된다.
 export interface CoordinatorRuntime extends GovernedLiveTurn {
+  // 사용자 메시지를 하네스 삽입으로 확정하는 런타임(0354 · ADR-022) — 확정 신호(`input.echo`)는 처리기의 삽입
+  // 표지이고 첫 모델 출력으로는 확정하지 않는다. 없으면 지금 확정(어댑터 echo · 첫 모델 출력)이다.
+  readonly confirmsByInsertion?: boolean
   confirmRuntimeToolSession?(sessionId: string): void
   send(req: TurnRequest): AsyncIterable<NormalizedEvent>
   // listen 턴(0136) — 입력을 push 하지 않고 살아있는 채널의 프레임만 열어 CLI 가 스스로 여는
@@ -292,6 +295,9 @@ export class TurnCoordinator<W = unknown> {
       ...(request.promptUuid !== undefined ? [request.promptUuid] : [])
     ]
     let turnOpenConsumed = turnOpenUuids.length === 0
+    // 삽입 확정(0354) — 세션 id 를 알기 전(새 세션의 첫 입력)에 온 확정 신호는 세션 확정 뒤에 적용한다.
+    const byInsertion = runtime.confirmsByInsertion === true
+    const earlyInsertions: Extract<NormalizedEvent, { type: 'input.echo' }>[] = []
 
     const inputs = new ResponseInputs(policy.pushesInput ? request.promptUuid : undefined)
     let publishedFailure = false
@@ -460,7 +466,8 @@ export class TurnCoordinator<W = unknown> {
                 // input.echo 는 renderer 미전달이라 sendChatEvent 의 wire 기록(ipc.wire.event)에 안
                 // 잡힌다 — echo↔어시스턴트 스트림 순서 실측(0068 AC7)을 위해 여기서 직접 남긴다.
                 wireLog('input.echo', { uuid: ev.uuid, text: ev.text.slice(0, 80) })
-                this.markSteerConsumed(turn, ev)
+                if (byInsertion && !turn.dbSessionId) earlyInsertions.push(ev)
+                else this.markSteerConsumed(turn, ev)
                 continue
               }
               // tool.call.retracted — main 내부 철회 신호(0239 EP-03 ④, renderer 미전달·미영속).
@@ -517,10 +524,12 @@ export class TurnCoordinator<W = unknown> {
                 isModelOutputEvent(ev) &&
                 !('parentToolRunId' in ev && ev.parentToolRunId)
               ) {
-                this.deps.pendingMessages?.confirm(turn.dbSessionId, {
-                  kind: 'model-output',
-                  uuids: turnOpenUuids
-                })
+                // 삽입 확정 런타임은 첫 모델 출력으로 확정하지 않는다(0354) — 응답 경계 판정만 남는다.
+                if (!byInsertion)
+                  this.deps.pendingMessages?.confirm(turn.dbSessionId, {
+                    kind: 'model-output',
+                    uuids: turnOpenUuids
+                  })
                 turnOpenConsumed = true
               }
               // echo 배치 종료 지점 — 소비 확정분을 이 이벤트의 persist *전에* flush 해 DB 정렬
@@ -601,6 +610,8 @@ export class TurnCoordinator<W = unknown> {
                 // 턴-국소 훅 (0211) — promote 와 같은 자리다. 여기가 세션 id 를 처음 아는
                 // 지점이고, 무엇을 할지는 이 훅을 심은 컴포지션 루트가 안다.
                 turn.onSessionConfirmed?.(ev.sessionId)
+                // 세션 확정 전에 온 삽입 확정(0354) — 다음 이벤트의 커밋에서 사용자 메시지가 된다.
+                for (const early of earlyInsertions.splice(0)) this.markSteerConsumed(turn, early)
               }
               // AskUserQuestion tool 호출 도착 → id 페어링 큐 적재 + 답변 매칭 시도(answers 는 SDK
               // 가 스트림으로 안 돌려주므로 합성). tool_use id 가 답변보다 먼저 올 수도 있다.

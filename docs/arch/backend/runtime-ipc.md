@@ -80,7 +80,7 @@ Decision rationale: [ADR-007](../../decisions/007-queued-input-next-turn.md).
 | **flushed** | 턴 프롬프트 또는 프렐류드로 예약·전달한 배치 | 취소 거부 후 `message.submitted(true)`로 재동기화 |
 | **consumed** | 소비 확정(`confirm` → `drainConfirmed`) | 확정됨 |
 
-턴 시작 배치의 소비 증거는 프레임의 첫 모델 출력이다. 큐 내부의 `steer` 배치와 user echo 확인 규칙은 유지하지만 현재 전달 생산 경로에서는 사용하지 않는다. 커밋은 `message.committed`를 통해 DB 영속·preview·renderer 승격으로 이어지며, `chat:send` 시점 선영속은 없다.
+포트 prompt 어댑터(`confirmsByInsertion`)에서 대기 배치의 소비 확정은 하네스 삽입(`user_message`)과 `session/prompt` 응답 `messageId` 대조로 처리기가 내는 `input.echo` 신호다 — 첫 모델 출력으로 확정하지 않는다([ADR-022](../../decisions/022-acp-insertion-confirm.md)). `confirmsByInsertion` 을 알리지 않는 지금 길 런타임(개발 모드 mock 등)만 첫 모델 출력 확정과 어댑터 echo 를 유지한다. 커밋은 `message.committed`를 통해 DB 영속·preview·renderer 승격으로 이어지며, `chat:send` 시점 선영속은 없다.
 
 중단 후 재개 정책은 `features/chat/post-turn.ts`의 `abortResumePolicy`가 소유한다. `TurnContext.abortContinuation`의 `'reception'`은 태스크 중지 후 수신 재개, `'send-now'`는 태스크를 유지한 채 재개이며, 새 연속 턴에는 이 표식을 상속하지 않는다. renderer는 `message.queued/submitted/committed/cancelled`로 큐를 관찰하고 `sendNowRequested`는 버튼 숨김에만 사용한다.
 

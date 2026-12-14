@@ -303,19 +303,19 @@ TO-BE  어댑터 수명 기계 user_message(채널 세션 · 출처 없음) → 
 > **[구현자 기입]** 이하는 구현 턴에서 채운다. 절차 정본은 [`handoff-impl/SKILL.md`](../../../.agents/skills/handoff-impl/SKILL.md).
 > **모든 impl 턴이 같은 다섯 필드를 다시 채운다** — 표제(`… (r2)`, `… (r2.2)`)만 바꾸고, 해당 없는 필드는 `해당 없음`으로 남긴다.
 
-## [구현자 기입] 구현 보고 (rN)
+## [구현자 기입] 구현 보고 (r1)
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | |
-| 게이트 결과 | |
-| 설계 대비 차이 | |
-| Product/UX 파생 검토 | |
-| 발견 | |
+| 구현 보고 | T1: `app/src/agent/features/sessions/acp-session-state.ts`(`AcpSessionObservers.onInserted`), `app/src/agent/features/sessions/session-runtime.ts`(`InsertionCorrelation`·`insertedEvent`·`Frame.pushPending`·적체 `pending`·`insertionMarker`·보내기 대조·`routeBatch` 포트 어댑터 echo 버림·채널 회수 정리·`confirmsByInsertion`), `app/src/agent/features/chat/turn-coordinator.ts`(`CoordinatorRuntime.confirmsByInsertion`·첫 모델 출력 확정 분기·세션 확정 전 신호 `earlyInsertions` 보류/적용). 신규/갱신 UT: `session-runtime.insertion.test.ts`(표 C1 8사례), `acp-session-state.test.ts`(표 C2 5사례), `turn-coordinator.confirm.test.ts`(표 C3 5사례). T2: `app/src/agent/app/chat-turn/opencode-runtime.test.ts`(표 R 흉내 서버 `message.updated` role user 발행), `app/src/shared/ipc.ts`(`input.echo` 주석), `app/scripts/ui-thread-rules.mjs`(`ALLOWED.n.policy`), `docs/decisions/022-acp-insertion-confirm.md` 신규, `docs/decisions/021-acp-prompt-submission.md`(D4 `_meta` 표기 정리), `docs/decisions/README.md`·`docs/INDEX.md`·`docs/arch/backend/provider-runtime.md`·`docs/arch/backend/runtime-ipc.md`·`docs/IPC_CONTRACT.md` 갱신. 보호 시험 5종 원본을 `gate.json` target 위치에 바이트 그대로 복사 확인(5/5 동일). |
+| 게이트 결과 | [r1.md](evidence/gate/r1.md) — **PASS** · 133s / 600s · 보호 시험 5/5 동일 · pair 7/7 통과(VP-08 31 · VP-06 20 · VP-04 138 · VP-05 183 · VP-01 4 · VP-03 14 passed / 5 skipped · VP-02 3) · 변이 39/39 red(등록 M1~M6 6 + 항 변이 33 · green 0 · SKIP 0) · 찾은 것 0. `eslint`(변경/신규 파일 0 error/0 warn) · `npm run typecheck`(node·web·test) · `check-ui-thread` · `check-test-budgets` · `check-doc-inventory --check` · `check-product-naming` · `check-migrations-appendonly` 모두 PASS. |
+| 설계 대비 차이 | 해당 없음 — 부록 diff 와 §10·§11 설계 그대로 구현했다. |
+| Product/UX 파생 검토 | 새 사용자 대면 문자열·이벤트 종류 없음(`input.echo` 기존 소비 경로 유지). Part I §5 상태표의 모든 행(삽입 확정·새 세션 첫 입력·묶음·삽입 후 출력 전 실패·삽입 누락·프레임 밖 삽입·취소 잔여 버림·지금 길 어댑터)과 1:1 일치. 짝 없는 표지나 채널 회수 시 `undefined` 로 풀려 프레임이 영구 대기("아무 일도 안 일어남")로 멈추지 않으며, `teardownChannel` 시 `InsertionCorrelation` 을 새로 만들어 옛 채널의 늦은 응답이 새 채널 표지를 오염시키지 않는다. |
+| 발견 | 해당 없음 — PLAN_GAP·범위 밖 결함 없음. |
 
-- 테스트 파일 규칙:
-- CI:
-- 대상 커밋: `(rN 구현 — 좌표는 INDEX)`
+- 테스트 파일 규칙: 보호 시험 사본 5(`acp-insertion-adr.test.ts` · `claude-insertion-confirm.test.ts` · `opencode-insertion-confirm.test.ts` · `turn-coordinator.insertion.test.ts` · `session-runtime.acp-insertion.test.ts`) 바이트 일치, 신규 UT 2(`session-runtime.insertion.test.ts` · `turn-coordinator.confirm.test.ts`) 및 수정 UT/IT 2(`acp-session-state.test.ts` · `opencode-runtime.test.ts`) 모두 unit 풀·호스트 격리·비동기 지연 0ms(`setTimeout(..., 0)` / deferred)로 `check-test-budgets.mjs` OK.
+- CI: 원격 `ci.yml` 은 push 뒤 GitHub Actions 에서 실행(로컬 가드 5종 + `eslint` + `typecheck` + `gate.mjs` PASS).
+- 대상 커밋: `(r1 구현 — 좌표는 INDEX)`
 
 ---
 

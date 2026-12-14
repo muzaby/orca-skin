@@ -5,7 +5,7 @@
 
 import type { OoAcpExtensionNotification } from '../../adapters/common/acp-extensions'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
-import type { AcpClientPort } from '../../adapters/common/acp-port'
+import { ACP_ORIGIN_META, type AcpClientPort } from '../../adapters/common/acp-port'
 
 /** `unknown` 은 아직 어느 어댑터도 내지 않는다(H3b) — idle 이 아니므로 응답 중으로 본다. */
 export type AcpForeground = 'idle' | 'running' | 'requires_action' | 'unknown'
@@ -25,7 +25,18 @@ export interface AcpSessionState extends AcpClientPort {
   reset(): void
 }
 
-export function createAcpSessionState(inner: AcpClientPort): AcpSessionState {
+/**
+ * 채널 세션의 삽입 관찰(0354 · ADR-022) — 출처 `_meta` 가 없는 `user_message`(처리기가 보낸 prompt 의 삽입)를 받은
+ * 그 자리에서 부른다. 하위 세션과 하네스 입력(출처 `_meta`, D-004 — 지금 길)은 부르지 않는다.
+ */
+export interface AcpSessionObservers {
+  onInserted?(sessionId: string, messageId: string): void
+}
+
+export function createAcpSessionState(
+  inner: AcpClientPort,
+  observers: AcpSessionObservers = {}
+): AcpSessionState {
   let foreground: AcpForeground = 'idle'
   let endedSegments = 0
   const children = new Set<string>()
@@ -59,6 +70,12 @@ export function createAcpSessionState(inner: AcpClientPort): AcpSessionState {
     update(notification: AcpUpdateSessionNotification) {
       const update = notification.update
       if (update.sessionUpdate === 'subagent_update') children.add(update.sessionId)
+      if (
+        update.sessionUpdate === 'user_message' &&
+        !children.has(notification.sessionId) &&
+        update._meta?.[ACP_ORIGIN_META] === undefined
+      )
+        observers.onInserted?.(notification.sessionId, update.messageId)
       if (update.sessionUpdate === 'state_update' && !children.has(notification.sessionId)) {
         if (update.state === 'idle' && foreground !== 'idle') endedSegments += 1
         foreground = update.state

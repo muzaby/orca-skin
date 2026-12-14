@@ -155,6 +155,75 @@ function isBackgroundScoped(ev: NormalizedEvent): boolean {
   return (ev as { parentToolRunId?: string }).parentToolRunId !== undefined
 }
 
+// 처리기가 보낸 prompt 와 하네스 삽입의 대조(0354 · ADR-022) — 채널마다 하나다. ACP 표준대로 messageId 는 prompt
+// 응답으로만 안다: 삽입(`user_message`)이 응답보다 먼저 오면 그 표지는 응답을 기다리고, 처리기 prompt 가 모두 끝났는데도
+// 짝이 없으면 아무것도 내지 않는다(처리기 prompt 의 삽입이 아니다).
+class InsertionCorrelation {
+  private outstanding = 0
+  private readonly responded = new Map<string, OutgoingPrompt>()
+  private readonly awaiting = new Map<
+    string,
+    { sessionId: string; resolve(event: NormalizedEvent | undefined): void }
+  >()
+
+  sent(): void {
+    this.outstanding += 1
+  }
+
+  respond(messageId: string, prompt: OutgoingPrompt): void {
+    const waiting = this.awaiting.get(messageId)
+    if (!waiting) {
+      this.responded.set(messageId, prompt)
+      return
+    }
+    this.awaiting.delete(messageId)
+    waiting.resolve(insertedEvent(waiting.sessionId, messageId, prompt))
+  }
+
+  settled(): void {
+    this.outstanding = Math.max(0, this.outstanding - 1)
+    if (this.outstanding === 0) this.release()
+  }
+
+  // 채널 세션의 삽입 — 처리기 prompt 의 것일 수 있으면 표지(promise), 아니면 undefined.
+  inserted(sessionId: string, messageId: string): Promise<NormalizedEvent | undefined> | undefined {
+    const prompt = this.responded.get(messageId)
+    if (prompt) {
+      this.responded.delete(messageId)
+      return Promise.resolve(insertedEvent(sessionId, messageId, prompt))
+    }
+    if (this.outstanding === 0) return undefined
+    return new Promise((resolve) => this.awaiting.set(messageId, { sessionId, resolve }))
+  }
+
+  // 채널이 내려간다 — 기다리던 표지는 아무것도 내지 않는다.
+  reset(): void {
+    this.outstanding = 0
+    this.responded.clear()
+    this.release()
+  }
+
+  private release(): void {
+    for (const waiting of this.awaiting.values()) waiting.resolve(undefined)
+    this.awaiting.clear()
+  }
+}
+
+// 확정 신호(0354) — 지금 확정 신호와 같은 모양이다(uuid = 대기 배치 키 · nativeMessageId = 삽입 messageId).
+function insertedEvent(
+  sessionId: string,
+  messageId: string,
+  prompt: OutgoingPrompt
+): NormalizedEvent {
+  return {
+    type: 'input.echo',
+    sessionId,
+    text: prompt.input.text,
+    nativeMessageId: messageId,
+    ...(prompt.key !== undefined ? { uuid: prompt.key } : {})
+  }
+}
+
 // 넘기지 않은 prompt 의 거부(0353) — 프레임 소비자(runAttempt)가 다음 길을 고른다. `rejection` 은 포트 오류다.
 class PromptUnsent extends Error {
   constructor(
@@ -174,15 +243,27 @@ interface OutgoingPrompt {
 
 // 턴 프레임 — 채널 pump 가 밀어넣고(consumer 는 TurnCoordinator) terminal 에서 닫히는 이벤트 큐.
 // streaming-input 과 같은 wake 패턴. fail 은 채널 스트림 예외를 프레임 소비자에게 전파한다.
+// 프레임 항목 — 이벤트 또는 삽입 표지(0354). 표지는 prompt 응답으로 배치를 찾을 때까지 그 뒤 항목을 붙든다.
+type FrameEntry = NormalizedEvent | { pending: Promise<NormalizedEvent | undefined> }
+
 class Frame {
-  private readonly queue: NormalizedEvent[] = []
+  private readonly queue: FrameEntry[] = []
   private done = false
   private error: unknown = null
   private wake: (() => void) | null = null
 
   push(ev: NormalizedEvent): void {
+    this.enqueue(ev)
+  }
+
+  // 삽입 표지(0354) — 풀리면 확정 신호(`input.echo`)이고, 처리기 prompt 가 아니면 아무것도 내지 않는다.
+  pushPending(pending: Promise<NormalizedEvent | undefined>): void {
+    this.enqueue({ pending })
+  }
+
+  private enqueue(entry: FrameEntry): void {
     if (this.done) return
-    this.queue.push(ev)
+    this.queue.push(entry)
     this.wake?.()
     this.wake = null
   }
@@ -199,7 +280,8 @@ class Frame {
   // error 버블" 하나뿐이다(보고 ①). 취소 후 push 는 `done` 가드가 이미 막는다.
   cancel(): void {
     for (let index = this.queue.length - 1; index >= 0; index -= 1) {
-      if (this.queue[index].type === 'error') this.queue.splice(index, 1)
+      const entry = this.queue[index]
+      if ('type' in entry && entry.type === 'error') this.queue.splice(index, 1)
     }
     this.end()
   }
@@ -212,7 +294,13 @@ class Frame {
   async *iterate(): AsyncIterable<NormalizedEvent> {
     while (true) {
       while (this.queue.length > 0) {
-        yield this.queue.shift()!
+        const entry = this.queue.shift()!
+        if ('pending' in entry) {
+          const ev = await entry.pending
+          if (ev) yield ev
+          continue
+        }
+        yield entry
       }
       if (this.done) {
         if (this.error != null) throw this.error
@@ -257,7 +345,14 @@ export class SessionRuntime implements ManagedRuntime {
   // 중 send 가 오면 이벤트 소속을 구분할 수 없으므로 채널을 teardown 하고 respawn 한다(안전 열화).
   private draining = false
   // 프레임 밖 적체 — 배치마다 그 배치에서 구간이 끝났는지(포트 idle)를 함께 둔다(0350).
-  private unframed: { batch: ProviderMessageBatch; ended: boolean }[] = []
+  // 삽입 표지(0354)는 그 자리의 배치 앞에 선다 — 프레임이 없을 때도 적체에 함께 둔다.
+  private unframed: {
+    batch: ProviderMessageBatch
+    ended: boolean
+    pending?: Promise<NormalizedEvent | undefined>[]
+  }[] = []
+  // 처리기 prompt 와 삽입의 대조(0354) — 채널마다 새로 둔다.
+  private insertions = new InsertionCorrelation()
   private schedules: readonly SessionSchedule[] = []
   private pendingWakeup = false
   private scheduleSessionId: string | null = null
@@ -311,11 +406,19 @@ export class SessionRuntime implements ManagedRuntime {
     // 채널의 ACP client(0347). 기본은 그림자 기록기 — H4 가 세션 처리기로 바꾼다.
     private readonly acpClient: AcpClientPort = createAcpShadow(adapter.id)
   ) {
-    this.acpState = createAcpSessionState(acpClient)
+    this.acpState = createAcpSessionState(acpClient, {
+      onInserted: (sessionId, messageId) => this.insertionMarker(sessionId, messageId)
+    })
   }
   // Persistent 정책 핸들만 idle 보존·cross-turn 재사용 대상(Supervisor.releaseRuntime 판정).
   get reusable(): boolean {
     return this.closePolicy === 'persistent'
+  }
+
+  // 사용자 메시지를 하네스 삽입으로 확정한다(0354 · ADR-022) — 포트 prompt 어댑터. 턴 조정자는 첫 모델 출력으로
+  // 확정하지 않는다. 지금 길 어댑터(mock·시험 흉내)는 지금 확정(어댑터 echo · 첫 모델 출력) — H5 가 지운다.
+  get confirmsByInsertion(): boolean {
+    return this.adapter.acpPrompt === true
   }
 
   // 채널(장수명 query) 생존 여부 — chat-turn 이 carryover(채널 사망 시에만) 판정에 읽는다.
@@ -701,10 +804,17 @@ export class SessionRuntime implements ManagedRuntime {
       // 판정과 보내기 사이에 await 가 없다 — 보낸 뒤 바로 전달됨으로 바꾼다.
       if (req.canSubmitInitial && !req.canSubmitInitial())
         throw new Error(`submission_stale:before-${stage === 'initial' ? 'spawn' : stage}`)
-      for (const prompt of prompts)
+      const insertions = this.insertions
+      for (const prompt of prompts) {
+        insertions.sent()
         port
           .prompt(acpPromptRequest(req.sessionId ?? '', prompt.input, prompt.key))
-          .catch((error: unknown) => this.promptRejected(error, req, frame, sent))
+          .then(
+            (response) => insertions.respond(response.messageId, prompt),
+            (error: unknown) => this.promptRejected(error, req, frame, sent)
+          )
+          .finally(() => insertions.settled())
+      }
       if (req.commitInitialSubmission && !req.commitInitialSubmission()) {
         this.teardownChannel()
         throw new Error(`submission_stale:${stage}`)
@@ -751,6 +861,17 @@ export class SessionRuntime implements ManagedRuntime {
     if (this.frame === frame) this.frame = null
     // 표지가 있으면 포트 오류다(acpPromptUnsent).
     frame.fail(new PromptUnsent(unsent, error as AcpPortError))
+  }
+
+  // 채널 세션의 삽입(0354) — 그 자리에 표지를 세운다(같은 하네스 신호의 배치보다 앞). 취소한 응답을 버리는 동안의
+  // 삽입은 지금처럼 버린다(미확정 예약의 지금 길).
+  private insertionMarker(sessionId: string, messageId: string): void {
+    const pending = this.insertions.inserted(sessionId, messageId)
+    if (!pending || this.draining) return
+    if (this.frame) this.frame.pushPending(pending)
+    else
+      this.unframed.push({ batch: { sequence: -1, events: [] }, ended: false, pending: [pending] })
+    this.notifyChannelActivity()
   }
 
   private abandonFrame(frame: Frame): void {
@@ -853,7 +974,8 @@ export class SessionRuntime implements ManagedRuntime {
     if (claimUnframed) {
       const backlog = this.unframed.splice(0)
       for (let index = 0; index < backlog.length; index += 1) {
-        const { batch, ended } = backlog[index]
+        const { batch, ended, pending } = backlog[index]
+        for (const marker of pending ?? []) frame.pushPending(marker)
         for (const ev of batch.events) frame.push(ev)
         if (ended) {
           // 이미 terminal까지 적체된 자동 턴은 여기서 닫는다. 뒤쪽 배치는 다음 listen의 소유라
@@ -898,8 +1020,12 @@ export class SessionRuntime implements ManagedRuntime {
     return idleTransition || (this.acpState.foreground === 'idle' && batch.events.some(isTerminal))
   }
 
-  private routeBatch(channelToken: number, batch: ProviderMessageBatch): void {
+  private routeBatch(channelToken: number, routed: ProviderMessageBatch): void {
     if (this.channelTokenValue !== channelToken) return
+    // 포트 prompt 어댑터의 echo 는 확정 신호가 아니다(0354) — 확정은 삽입 표지가 낸다.
+    const batch = this.adapter.acpPrompt
+      ? { ...routed, events: routed.events.filter((event) => event.type !== 'input.echo') }
+      : routed
     this.routeProviderEvents(batch)
     const ended = this.segmentEnded(batch)
     if (batch.events.length === 0 && !ended) return
@@ -1055,6 +1181,8 @@ export class SessionRuntime implements ManagedRuntime {
     this.channelController.abort()
     this.channelController = new AbortController()
     this.acpState.reset()
+    this.insertions.reset()
+    this.insertions = new InsertionCorrelation()
     this.runtimeToolContext?.close()
     this.runtimeToolContext = null
     try {

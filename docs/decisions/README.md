@@ -47,6 +47,7 @@ ADR 이 없으면 architecture 본문이 그 역할을 대신한다 — 실제�
 | [019](019-acp-content-updates.md) | 대화 내용·도구·하위 세션·확장 알림을 공통 ACP v2 갱신으로 내고 처리기는 하위 세션 상태를 분리한다 | `app/src/agent/adapters/common/acp-content.ts` · `app/src/agent/adapters/common/acp-extensions.ts` · `app/src/agent/features/sessions/acp-session-state.ts` · `handoff/0351-acp-content-updates/plan.md` |
 | [020](020-acp-config-options.md) | 하네스 설정을 ACP v2 설정 옵션으로 알리고 처리기가 포트로 전환하며 같은 공급자 모델 변경은 재시작하지 않는다 | `app/src/agent/adapters/common/acp-config.ts` · `app/src/agent/features/sessions/session-runtime.ts` · `app/src/agent/features/sessions/respawn-policy.ts` · `handoff/0352-acp-config-options/plan.md` |
 | [021](021-acp-prompt-submission.md) | 모든 Orcinus orca 입력을 ACP v2 `session/prompt` 로 제출한다(`openOnly`·첨부 블록·거부 표지) | `app/src/agent/adapters/common/acp-prompt.ts` · `app/src/agent/adapters/common/acp-port.ts` · `app/src/agent/features/sessions/session-runtime.ts` · `handoff/0353-acp-prompt-submission/plan.md` |
+| [022](022-acp-insertion-confirm.md) | 사용자 메시지 확정을 하네스 삽입(`user_message`) + prompt 응답 `messageId` 로 전환한다 | `app/src/agent/features/sessions/session-runtime.ts` · `app/src/agent/features/sessions/acp-session-state.ts` · `app/src/agent/features/chat/turn-coordinator.ts` · `handoff/0354-acp-insertion-confirm/plan.md` |
 
 ## 새 ADR 을 쓸 때
 

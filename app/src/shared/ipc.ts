@@ -598,9 +598,10 @@ export type NormalizedEvent =
       requirements?: DiffRequirementAnchor[]
       createdAt: number
     }
-  // main 내부 커밋 신호(renderer 미전달) — CLI 가 stdin 주입 입력을 흡수해 user 메시지로 echo 한
-  // 순간(SDKUserMessageReplay). TurnCoordinator 가 pending 소비 확정에만 쓰고 persist/forward
-  // 하지 않는다. uuid = 주입 배치 uuid(미보존 시 text 매칭 폴백, 0060 D1).
+  // main 내부 커밋 신호(renderer 미전달) — 포트 prompt 어댑터는 처리기(SessionRuntime)가 하네스
+  // 삽입(`user_message`)과 prompt 응답 `messageId` 를 대조해 낸다(ADR-022). 지금 길 어댑터(mock 등)는
+  // 어댑터가 echo 한 순간. TurnCoordinator 가 pending 소비 확정에만 쓰고 persist/forward 하지 않는다.
+  // uuid = 주입 배치 uuid(미보존 시 text 매칭 폴백, 0060 D1).
   | { type: 'input.echo'; sessionId: string; text: string; uuid?: string; nativeMessageId?: string }
   | {
       type: 'input.received'

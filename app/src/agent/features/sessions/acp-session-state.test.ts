@@ -219,3 +219,61 @@ describe('createAcpSessionState — 설정 옵션 추적 (표 C4 · VP-07)', () 
     expect(tracker.configSession).toBeUndefined()
   })
 })
+
+describe('createAcpSessionState — 삽입 관찰 (0354 표 C2 · VP-08)', () => {
+  const insertionNote = (
+    sessionId: string,
+    messageId: string,
+    origin?: boolean
+  ): AcpUpdateSessionNotification => ({
+    sessionId,
+    update: {
+      sessionUpdate: 'user_message',
+      messageId,
+      ...(origin ? { _meta: { 'com.orcinus-orca/origin': { kind: 'automatic' } } } : {})
+    }
+  })
+
+  it('채널 세션의 출처 없는 user_message 는 onInserted(sessionId, messageId) 를 부른다', () => {
+    const onInserted = vi.fn()
+    const tracker = createAcpSessionState(silentInner(), { onInserted })
+    tracker.update(insertionNote('s1', 'msg-1'))
+    expect(onInserted).toHaveBeenCalledTimes(1)
+    expect(onInserted).toHaveBeenCalledWith('s1', 'msg-1')
+  })
+
+  it('출처 _meta 가 있는 user_message(하네스 입력)는 관찰하지 않는다', () => {
+    const onInserted = vi.fn()
+    const tracker = createAcpSessionState(silentInner(), { onInserted })
+    tracker.update(insertionNote('s1', 'msg-origin', true))
+    expect(onInserted).not.toHaveBeenCalled()
+  })
+
+  it('subagent_update 로 소개된 하위 세션의 user_message 는 관찰하지 않는다', () => {
+    const onInserted = vi.fn()
+    const tracker = createAcpSessionState(silentInner(), { onInserted })
+    tracker.update({
+      sessionId: 's1',
+      update: { sessionUpdate: 'subagent_update', sessionId: 'sub-1', title: '탐색' }
+    })
+    tracker.update(insertionNote('sub-1', 'msg-sub'))
+    expect(onInserted).not.toHaveBeenCalled()
+  })
+
+  it('다른 갱신 종류(state_update · config_option_update)는 관찰하지 않는다', () => {
+    const onInserted = vi.fn()
+    const tracker = createAcpSessionState(silentInner(), { onInserted })
+    tracker.update(state('running'))
+    tracker.update({
+      sessionId: 's1',
+      update: { sessionUpdate: 'subagent_update', sessionId: 'sub-1', title: '탐색' }
+    })
+    tracker.update(state('idle'))
+    expect(onInserted).not.toHaveBeenCalled()
+  })
+
+  it('관찰자 없이 만든 상태는 user_message 를 받아도 던지지 않는다', () => {
+    const tracker = createAcpSessionState(silentInner())
+    expect(() => tracker.update(insertionNote('s1', 'msg-no-observer'))).not.toThrow()
+  })
+})
