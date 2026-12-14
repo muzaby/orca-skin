@@ -268,10 +268,11 @@ describe('0347 AT-01 Claude 에이전트 포트(번들 CLI)', () => {
       ])
       expect(requests.filter((body) => body.includes('acp port second'))).toHaveLength(1)
 
+      // 받지 않는 내용은 -32602 다(0353 부터 이미지·resource_link 는 첨부로 받는다 — 내장 resource 는 받지 않는다).
       const rejected = await c.live
         .acp!.prompt({
           sessionId,
-          prompt: [{ type: 'image', data: 'AA==', mimeType: 'image/png' }]
+          prompt: [{ type: 'resource', resource: { uri: 'file:///repo/a.ts', text: 'x' } }]
         })
         .catch((error: unknown) => error)
       expect(rejected).toBeInstanceOf(AcpPortError)

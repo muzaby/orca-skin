@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "253178e5e",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0353-acp-prompt-submission/tests/acp-prompt.contract.test.ts",
+      "target": "app/src/agent/adapters/common/acp-prompt.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0353-acp-prompt-submission/tests/session-runtime.acp-prompt.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-prompt.test.ts"
+    },
+    {
+      "source": "docs/handoff/0353-acp-prompt-submission/tests/claude-acp-prompt.test.ts",
+      "target": "app/src/agent/app/chat-turn/claude-acp-prompt.test.ts"
+    },
+    {
+      "source": "docs/handoff/0353-acp-prompt-submission/tests/opencode-acp-prompt.test.ts",
+      "target": "app/src/agent/app/chat-turn/opencode-acp-prompt.test.ts"
+    },
+    {
+      "source": "docs/handoff/0353-acp-prompt-submission/tests/acp-prompt-adr.test.ts",
+      "target": "app/scripts/policy/acp-prompt-adr.test.ts"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/common/acp-prompt.test.ts",
+        "src/agent/adapters/common/acp-port.test.ts",
+        "src/agent/features/sessions/session-runtime.prompt.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "tests": [
+        "src/agent/adapters/common/acp-prompt.contract.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-04",
+      "level": "ST",
+      "tests": [
+        "src/agent/features/sessions/session-runtime.acp-prompt.test.ts",
+        "src/agent/features/sessions/session-runtime.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-port.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "src/agent/features/sessions/session-runtime.port-state.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-scope.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-config-defaults.test.ts",
+        "src/agent/features/sessions/session-runtime.settings.test.ts",
+        "src/agent/features/sessions/session-runtime.prepare.test.ts",
+        "src/agent/app/chat-turn/post-turn.port-hold.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-09",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/claude/adapter.acp-prompt.test.ts",
+        "src/agent/adapters/claude/adapter.acp-port.test.ts",
+        "src/agent/adapters/claude/adapter.output-style.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-prompt.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-port.test.ts",
+        "src/agent/adapters/opencode/v1/adapter.persistent.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-06",
+      "level": "IT",
+      "tests": [
+        "src/agent/adapters/opencode/v1/channel.acp-content.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-config.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-config-defaults.test.ts",
+        "src/agent/app/chat-turn/opencode-runtime.test.ts",
+        "src/agent/app/chat-turn/opencode-continuation.test.ts",
+        "src/agent/app/chat-turn/adapter-input.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "tests": [
+        "src/agent/app/chat-turn/claude-acp-prompt.test.ts",
+        "src/agent/app/chat-turn/opencode-acp-prompt.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "tests": [
+        "scripts/e2e/claude-acp-port.cli.integration.test.ts",
+        "scripts/e2e/claude-live-channel.cli.integration.test.ts",
+        "scripts/e2e/claude-acp-config.cli.integration.test.ts",
+        "scripts/e2e/claude-acp-content.cli.integration.test.ts",
+        "scripts/e2e/opencode-acp-port.cli.integration.test.ts",
+        "scripts/e2e/opencode-acp-content.cli.integration.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "tests": [
+        "scripts/policy/acp-prompt-adr.test.ts"
+      ],
+      "task": "T2"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/common/acp-prompt.ts",
+      "lines": "45-76",
+      "cite": "AR-01 · D-005 — 본문은 첫 text 블록 · 이미지는 image(경로가 있으면 file URL) · 텍스트 첨부는 resource_link(file URL·이름·MIME·크기) · 원형 값은 블록 _meta attachment(base64 제외) · 요구 앵커는 요청 _meta · 그 밖 블록 -32602 · 왕복은 같은 턴 입력",
+      "task": "T1",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-prompt.contract.test.ts src/agent/adapters/common/acp-prompt.test.ts"
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/adapters/common/acp-prompt.ts",
+      "lines": "171-264",
+      "cite": "AR-01 · D-007 — 받은 차례 · 같은 동기 구간에 온 prompt 는 한 묶음 · 앞 묶음을 넘기는 동안 온 것은 다음 묶음 · 같은 키는 같은 응답이고 오류 뒤 키를 비움 · 넘기기 전 취소는 그 자리에서 retry(-32800) · 넘긴 뒤 취소는 거부하지 않음 · 일반 오류는 failed(cause) · 어댑터가 정한 거부는 그대로 · 삽입 뒤에만 풀림",
+      "task": "T1",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-prompt.contract.test.ts src/agent/adapters/common/acp-prompt.test.ts"
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/adapters/common/acp-port.ts",
+      "lines": "71-103",
+      "cite": "AR-01 · D-006 — 넘기지 않은 거부의 다음 길은 error.data 의 com.orcinus-orca/unsent(restart·retry·failed)이고, 없으면 넘긴 뒤 채널이 닫힌 거부다 · 원 오류는 cause",
+      "task": "T1",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-prompt.contract.test.ts src/agent/adapters/common/acp-port.test.ts"
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "699-754",
+      "cite": "SD-01 · D-003·D-005·D-006 — 포트 어댑터는 열기만(openOnly) → 프렐류드·본 프롬프트를 차례로 prompt · 보낸 뒤 바로 전달됨(삽입을 기다리지 않음) · retry: reopen→rollback·채널 유지·원 오류 · failed: reopen·채널 내림·원 오류 · restart: reopen·채널 내림·새 채널에 같은 prompt · 표지 없는 거부·시도가 끝난 뒤 거부는 건드리지 않음",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-prompt.test.ts src/agent/features/sessions/session-runtime.prompt.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "986-1022",
+      "cite": "AR-01 · D-004·D-007 — Claude: 묶음을 한 번의 입장으로 넘긴다 · 요청 키가 SDK 메시지 uuid(echo 상관키) · 열기만 한 채널의 promptUuid prompt 에만 복구 이력 · 넘기기 바로 앞 handing · 입력 자원 변경은 restart, 닫힌 스트림은 failed",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 4000 src/agent/app/chat-turn/claude-acp-prompt.test.ts src/agent/adapters/claude/adapter.acp-prompt.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "601-615",
+      "cite": "AR-01 · D-004·D-007·D-008 — OpenCode: 열기만 한 채널의 첫 묶음이 세션을 만든다 · 실패 은퇴는 restart · 닫힌 채널은 failed · MCP 입장 실패는 retry · 첫 제출 실패는 표지 없이(스트림 오류) · 이어지는 턴 실패는 채널 은퇴 + failed · 요청 키가 echo 키",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 4000 src/agent/app/chat-turn/opencode-acp-prompt.test.ts src/agent/adapters/opencode/v1/channel.acp-prompt.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C7",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "480-490",
+      "cite": "R-03 · D-008 — 함께 넘기는 앞 prompt 는 본 prompt 보다 앞 id 로 응답 없이(noReply) 저장하고 배치마다 자기 파트(본문·첨부)를 싣는다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 4000 src/agent/app/chat-turn/opencode-acp-prompt.test.ts src/agent/adapters/opencode/v1/channel.acp-prompt.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C8",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "646-673",
+      "cite": "AR-01 · D-004·D-006 — OpenCode 넘기기 실패의 다음 길: 넘기기 전 중단은 중단 알림 · MCP 입장 실패는 retry · 첫 제출 실패는 표지 없이 스트림 오류 · 이어지는 턴 실패는 채널 은퇴 + failed(원 오류 cause)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 4000 src/agent/app/chat-turn/opencode-acp-prompt.test.ts src/agent/adapters/opencode/v1/channel.acp-prompt.test.ts",
+      "task": "T2"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "old": "    if (unsent === 'retry') req.rollbackInitialSubmission?.()",
+      "new": "    if (unsent === 'failed') req.rollbackInitialSubmission?.()",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-prompt.test.ts src/agent/features/sessions/session-runtime.prompt.test.ts",
+      "reason": "SD-01 · D-006 — 입력을 사용자에게 돌려주는 길은 retry 이고 failed 는 보내기 전 상태로만 되돌린다(두 거부의 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M2",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "old": "      if (err.unsent === 'failed') this.teardownChannel()",
+      "new": "      if (err.unsent === 'retry') this.teardownChannel()",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-prompt.test.ts src/agent/features/sessions/session-runtime.prompt.test.ts",
+      "reason": "SD-01 · D-006 — 채널을 내리는 거부는 failed 이고 retry 는 채널을 그대로 쓴다(두 거부의 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M3",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "old": "          uuid: key ?? randomUUID(),",
+      "new": "          uuid: randomUUID(),",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 4000 src/agent/app/chat-turn/claude-acp-prompt.test.ts src/agent/adapters/claude/adapter.acp-prompt.test.ts",
+      "reason": "AR-01 · D-004 — 요청 키가 SDK 메시지 uuid(echo 상관키)다 — 지금 길의 배치 uuid 와 같아야 한다",
+      "task": "T2"
+    },
+    {
+      "id": "M4",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "old": "            noReply: true,\n            parts: [{ type: 'text', text: prelude.input.text }, ...fileParts(prelude.input)]",
+      "new": "            noReply: false,\n            parts: [{ type: 'text', text: prelude.input.text }, ...fileParts(prelude.input)]",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 4000 src/agent/app/chat-turn/opencode-acp-prompt.test.ts src/agent/adapters/opencode/v1/channel.acp-prompt.test.ts",
+      "reason": "R-03 · D-008 — 함께 넘기는 앞 prompt 는 응답 없이 저장한다(응답은 본 prompt 하나)",
+      "task": "T2"
+    },
+    {
+      "id": "M5",
+      "file": "src/agent/adapters/common/acp-prompt.ts",
+      "old": "      if (current && !current.handed) {",
+      "new": "      if (current) {",
+      "reason": "AR-01 · D-007 — 넘긴 묶음은 취소가 거부하지 않는다(하네스가 받은 입력은 삽입을 기다린다 — ADR-017 경계)",
+      "task": "T1",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-prompt.contract.test.ts src/agent/adapters/common/acp-prompt.test.ts"
+    }
+  ],
+  "equivalents": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "공통 prompt 모듈·거부 표지·처리기 전환",
+      "budgetSeconds": 280
+    },
+    {
+      "id": "T2",
+      "title": "두 어댑터의 prompt 넘기기·열기만 한 채널·문서",
+      "budgetSeconds": 320
+    }
+  ]
+}
