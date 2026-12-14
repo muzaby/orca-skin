@@ -1,0 +1,262 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "855d326b3",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0354-acp-insertion-confirm/tests/session-runtime.acp-insertion.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-insertion.test.ts"
+    },
+    {
+      "source": "docs/handoff/0354-acp-insertion-confirm/tests/turn-coordinator.insertion.test.ts",
+      "target": "app/src/agent/features/chat/turn-coordinator.insertion.test.ts"
+    },
+    {
+      "source": "docs/handoff/0354-acp-insertion-confirm/tests/claude-insertion-confirm.test.ts",
+      "target": "app/src/agent/app/chat-turn/claude-insertion-confirm.test.ts"
+    },
+    {
+      "source": "docs/handoff/0354-acp-insertion-confirm/tests/opencode-insertion-confirm.test.ts",
+      "target": "app/src/agent/app/chat-turn/opencode-insertion-confirm.test.ts"
+    },
+    {
+      "source": "docs/handoff/0354-acp-insertion-confirm/tests/acp-insertion-adr.test.ts",
+      "target": "app/scripts/policy/acp-insertion-adr.test.ts"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "tests": [
+        "src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "src/agent/features/sessions/acp-session-state.test.ts",
+        "src/agent/features/chat/turn-coordinator.confirm.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-04",
+      "level": "ST",
+      "tests": [
+        "src/agent/features/sessions/session-runtime.acp-insertion.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-prompt.test.ts",
+        "src/agent/features/sessions/session-runtime.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-port.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "src/agent/features/sessions/session-runtime.port-state.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-scope.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-config.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-05",
+      "level": "ST",
+      "tests": [
+        "src/agent/features/chat/turn-coordinator.insertion.test.ts",
+        "src/agent/features/chat/turn-coordinator.test.ts",
+        "src/agent/features/chat/turn-coordinator.message-identity.test.ts",
+        "src/agent/features/chat/turn-coordinator.response-boundary.test.ts",
+        "src/agent/features/chat/turn-coordinator.turn-failure.test.ts",
+        "src/agent/features/chat/pending-message-queue.test.ts",
+        "src/agent/app/chat-turn/post-turn.port-hold.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-06",
+      "level": "IT",
+      "tests": [
+        "src/agent/app/chat-turn/opencode-runtime.test.ts",
+        "src/agent/app/chat-turn/opencode-continuation.test.ts",
+        "src/agent/app/chat-turn/adapter-input.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "tests": [
+        "src/agent/app/chat-turn/claude-insertion-confirm.test.ts",
+        "src/agent/app/chat-turn/opencode-insertion-confirm.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "tests": [
+        "src/agent/app/chat-turn/claude-acp-prompt.test.ts",
+        "src/agent/app/chat-turn/opencode-acp-prompt.test.ts",
+        "scripts/e2e/claude-acp-port.cli.integration.test.ts",
+        "scripts/e2e/claude-live-channel.cli.integration.test.ts",
+        "scripts/e2e/claude-acp-config.cli.integration.test.ts",
+        "scripts/e2e/claude-acp-content.cli.integration.test.ts",
+        "scripts/e2e/opencode-acp-port.cli.integration.test.ts",
+        "scripts/e2e/opencode-acp-content.cli.integration.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "tests": [
+        "scripts/policy/acp-insertion-adr.test.ts"
+      ],
+      "task": "T2"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "161-226",
+      "cite": "SD-01 · D-002·D-003 — 삽입이 응답보다 먼저면 그 messageId 의 응답을 기다리고, 응답이 먼저면 바로 · 확정 신호는 input.echo(uuid = 배치 키 · nativeMessageId = 삽입 messageId) · 처리기 prompt 가 모두 끝났는데 짝이 없거나 채널이 내려가면 아무것도 내지 않는다 · 처리기 prompt 가 없을 때의 삽입은 표지가 없다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "296-304",
+      "cite": "SD-01 · D-002 — 표지 뒤 이벤트는 표지가 풀릴 때까지 기다린다(확정 신호가 그 삽입의 출력보다 앞) · 짝이 없는 표지는 아무것도 내지 않는다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "805-818",
+      "cite": "SD-01 · D-002 — 처리기가 보낸 prompt 마다 응답 messageId 를 그 prompt(배치 키)와 잇고, 끝나면(응답·거부) 기다리던 표지를 정리한다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "866-876",
+      "cite": "SD-01 · D-002 — 삽입 자리에 표지(프레임 · 없으면 적체) · 취소 잔여 버림 중의 삽입은 버린다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "975-979",
+      "cite": "SD-01 · D-002 — 적체의 표지는 수신 프레임에 같은 차례로 넘어간다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "1026-1028",
+      "cite": "SD-01 · D-003 — 포트 어댑터가 스스로 낸 echo 는 버리고, 표지 없는 어댑터의 echo 는 그대로",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C7",
+      "file": "src/agent/features/sessions/acp-session-state.ts",
+      "lines": "73-78",
+      "cite": "SD-01 · D-002·D-006 — 채널 세션의 user_message 중 출처 _meta 없는 것만 삽입 관찰(하위 세션 · 하네스 입력 제외)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/acp-session-state.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C8",
+      "file": "src/agent/features/chat/turn-coordinator.ts",
+      "lines": "466-471",
+      "cite": "SD-02 · D-005 — 삽입 확정 런타임에서 세션 확정 전에 온 확정 신호는 세션 확정 뒤에 적용한다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/chat/turn-coordinator.insertion.test.ts src/agent/features/chat/turn-coordinator.confirm.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C9",
+      "file": "src/agent/features/chat/turn-coordinator.ts",
+      "lines": "526-533",
+      "cite": "SD-02 · D-004 — 삽입 확정 런타임은 첫 모델 출력으로 확정하지 않는다 · 지금 길 런타임은 그대로 확정한다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/chat/turn-coordinator.insertion.test.ts src/agent/features/chat/turn-coordinator.confirm.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C10",
+      "file": "src/agent/features/chat/turn-coordinator.ts",
+      "lines": "612-615",
+      "cite": "SD-02 · D-005 — 세션 확정 자리에서 미룬 확정 신호를 적용해 다음 이벤트 앞에서 커밋",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/chat/turn-coordinator.insertion.test.ts src/agent/features/chat/turn-coordinator.confirm.test.ts",
+      "task": "T1"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/agent/features/chat/turn-coordinator.ts",
+      "old": "                if (!byInsertion)\n                  this.deps.pendingMessages?.confirm(turn.dbSessionId, {",
+      "new": "                if (byInsertion)\n                  this.deps.pendingMessages?.confirm(turn.dbSessionId, {",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/chat/turn-coordinator.insertion.test.ts src/agent/features/chat/turn-coordinator.confirm.test.ts",
+      "reason": "SD-02 · D-004 — 첫 모델 출력 확정은 지금 길 런타임만(두 런타임의 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M2",
+      "file": "src/agent/features/sessions/acp-session-state.ts",
+      "old": "        update._meta?.[ACP_ORIGIN_META] === undefined",
+      "new": "        update._meta?.[ACP_ORIGIN_META] !== undefined",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+      "reason": "SD-01 · D-006 — 삽입 표지는 처리기 prompt 의 삽입(출처 없음)만 — 하네스 입력과의 맞바꿈",
+      "task": "T1"
+    },
+    {
+      "id": "M3",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "old": "    nativeMessageId: messageId,\n    ...(prompt.key !== undefined ? { uuid: prompt.key } : {})",
+      "new": "    nativeMessageId: prompt.key,\n    ...(prompt.key !== undefined ? { uuid: messageId } : {})",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+      "reason": "SD-01 · D-003 — uuid 는 배치 키, nativeMessageId 는 삽입 messageId(두 칸의 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M4",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "old": "    const batch = this.adapter.acpPrompt\n",
+      "new": "    const batch = !this.adapter.acpPrompt\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+      "reason": "SD-01 · D-003 — 어댑터 echo 를 버리는 것은 포트 어댑터만(지금 길 어댑터와의 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M5",
+      "file": "src/agent/features/chat/turn-coordinator.ts",
+      "old": "                for (const early of earlyInsertions.splice(0)) this.markSteerConsumed(turn, early)",
+      "new": "                earlyInsertions.splice(0)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/chat/turn-coordinator.insertion.test.ts src/agent/features/chat/turn-coordinator.confirm.test.ts",
+      "reason": "SD-02 · D-005 — 세션 확정 뒤 미룬 확정 신호를 적용한다(지우면 새 세션 첫 입력이 확정되지 않는다)",
+      "task": "T1"
+    },
+    {
+      "id": "M6",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "old": "            (response) => insertions.respond(response.messageId, prompt),",
+      "new": "            () => undefined,",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+      "reason": "SD-01 · D-002 — prompt 응답의 messageId 가 표지를 배치에 잇는 유일한 대조다(ACP 표준 — 0353 D-002)",
+      "task": "T1"
+    }
+  ],
+  "equivalents": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "처리기 삽입 표지·대조 · 조정자 확정 전환",
+      "budgetSeconds": 360
+    },
+    {
+      "id": "T2",
+      "title": "두 어댑터 경로 회귀 · 흉내 서버 삽입 · 문서",
+      "budgetSeconds": 240
+    }
+  ]
+}

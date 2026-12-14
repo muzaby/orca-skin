@@ -56,6 +56,14 @@ function lane(port: boolean) {
       encoder.encode(`data: ${JSON.stringify({ directory: 'C:/work', payload: event })}\n\n`)
     )
   }
+  // 실제 서버처럼 받은 사용자 메시지를 저장하고 알린다 — 삽입(0347 표 M). 0354 부터 확정 신호가 이 삽입에서 나온다.
+  const stored = (id: string): void =>
+    emit(
+      openCodeEvent('message.updated', {
+        sessionID: 's1',
+        info: { id, sessionID: 's1', role: 'user', time: { created: 100 } } as never
+      })
+    )
   const fetchImpl: typeof fetch = async (input, init) => {
     const request = new Request(input, init)
     const path = new URL(request.url).pathname
@@ -100,6 +108,7 @@ function lane(port: boolean) {
       )
     if (path === '/session/s1/message' && request.method === 'POST') {
       quietBodies.push((await request.json()) as Body)
+      stored(quietBodies.at(-1)!.messageID)
       return jsonResponse({ info: { id: quietBodies.at(-1)!.messageID }, parts: [] })
     }
     if (path === '/session/s1/prompt_async') {
@@ -108,6 +117,7 @@ function lane(port: boolean) {
       asyncBodies.push(body)
       if (asyncBodies.length >= rejectFrom)
         return jsonResponse({ message: 'Rejected fixture prompt' }, 400)
+      stored(body.messageID)
       emit(
         openCodeEvent('message.updated', {
           sessionID: 's1',
