@@ -27,6 +27,14 @@
     {
       "source": "docs/handoff/0352-acp-config-options/tests/acp-config-adr.test.ts",
       "target": "app/scripts/policy/acp-config-adr.test.ts"
+    },
+    {
+      "source": "docs/handoff/0352-acp-config-options/tests/session-runtime.acp-config-defaults.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-config-defaults.test.ts"
+    },
+    {
+      "source": "docs/handoff/0352-acp-config-options/tests/opencode-channel.acp-config-defaults.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.acp-config-defaults.test.ts"
     }
   ],
   "pairs": [
@@ -69,6 +77,7 @@
       "level": "ST",
       "tests": [
         "src/agent/features/sessions/session-runtime.settings.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-config-defaults.test.ts",
         "src/agent/features/sessions/session-runtime.acp-config.test.ts",
         "src/agent/features/sessions/session-runtime.test.ts",
         "src/agent/features/sessions/session-runtime.acp-state.test.ts",
@@ -93,6 +102,7 @@
       "level": "IT",
       "tests": [
         "src/agent/adapters/opencode/v1/channel.acp-config.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-config-defaults.test.ts",
         "src/agent/adapters/opencode/v1/channel.acp-content.test.ts"
       ],
       "task": "T2"
@@ -131,9 +141,9 @@
     {
       "id": "C2",
       "file": "src/agent/features/sessions/session-runtime.ts",
-      "lines": "1069-1131",
-      "cite": "SD-01 · D-002·D-003 — push 전에 알린 설정 중 지금 값과 다른 것만 포트로 · -32602 는 건너뜀 · 그 밖 실패는 턴 오류 · 모델을 바꾸면 채널의 지금 모델·권한 판단 모델 갱신 · 대화 중 권한 모드·모델 변경은 알린 설정이면 포트로",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+      "lines": "1067-1138",
+      "cite": "SD-01 · D-003·D-013·D-014 — push 전에 알린 설정 중 지금 값과 다른 것만 포트로 · 값이 없으면 모델·권한 모드·effort 는 그대로, 에이전트·변형은 기본값 · 받지 않는 값은 기본값이 있는 설정이면 기본값으로, 아니면 그대로 · 그 밖 실패는 턴 오류 · 모델을 바꾸면 채널의 지금 모델·권한 판단 모델 갱신 · 대화 중 권한 모드·모델 변경은 알린 설정이면 포트로",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts src/agent/features/sessions/session-runtime.acp-config-defaults.test.ts",
       "task": "T1"
     },
     {
@@ -180,8 +190,8 @@
     {
       "id": "M1",
       "file": "src/agent/features/sessions/session-runtime.ts",
-      "old": "      ['permission_mode', req.permissionMode],\n      ['effort', req.effort],",
-      "new": "      ['permission_mode', req.effort],\n      ['effort', req.permissionMode],",
+      "old": "      ['permission_mode', req.permissionMode, 'keep'],\n      ['effort', req.effort, 'keep'],",
+      "new": "      ['permission_mode', req.effort, 'keep'],\n      ['effort', req.permissionMode, 'keep'],",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.acp-config.test.ts",
       "reason": "SD-01 · D-002 — 턴 요청 필드는 같은 이름의 설정 id 로 간다(권한 모드·effort 맞바꿈)",
       "task": "T1"
@@ -189,8 +199,8 @@
     {
       "id": "M2",
       "file": "src/agent/features/sessions/session-runtime.ts",
-      "old": "        if (error instanceof AcpPortError && error.error.code === ACP_INVALID_PARAMS) continue",
-      "new": "        if (error instanceof AcpPortError && error.error.code === -32603) continue",
+      "old": "        if (!(error instanceof AcpPortError && error.error.code === ACP_INVALID_PARAMS)) throw error",
+      "new": "        if (!(error instanceof AcpPortError && error.error.code === -32603)) throw error",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.acp-config.test.ts",
       "reason": "SD-01 · D-003 — 받지 않는 값은 건너뛰고 적용 실패는 턴 오류다(두 오류 코드 맞바꿈)",
       "task": "T1"
@@ -202,6 +212,15 @@
       "new": "    announce()\n    current.set(spec.configId, value)",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/common/acp-config.contract.test.ts",
       "reason": "AR-01 · D-004 — 갱신은 바뀐 값을 싣는다(값 바꾸기와 알리기 차례 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M4",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "old": "      ['agent', req.harnessAgent, 'default'],",
+      "new": "      ['agent', req.harnessAgent, 'keep'],",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.acp-config-defaults.test.ts",
+      "reason": "SD-01 · D-013 — 값이 없는 에이전트는 기본값이다(그대로와 기본값 맞바꿈 — verify 1 D1)",
       "task": "T1"
     }
   ],

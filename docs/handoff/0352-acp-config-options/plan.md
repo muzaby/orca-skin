@@ -10,13 +10,13 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-14 |
 | 매핑 | 재설계 시리즈 H3b·H4b 의 둘째 구현 — 보드 `## 새 handoff 후보` "설정 옵션" 행 승격 |
-| 상태 | READY — V1 |
+| 상태 | READY — V1 + ΔV1(verify 1 RETURN_TO_PLAN D1·D2 정정 · §19-E) |
 | 선행 | 0351(내용 갱신) verify PASS |
 | V mode | `Baseline V` — 설정 모듈·처리기의 설정 전환은 NEW, 재시작 판정(0128)·처리기 상태 추적기는 CHANGED, 수명·내용 갱신·라이브 채널 제어는 INHERITED(REGRESSION pair) |
 | 기준 V | `none`(0351 V1+ΔV1+ΔV2 의 포트·처리기 계약을 상속 — `0351@7179d781f`) |
-| 이번 V revision | `V1` |
-| 유효 V | `V1` |
-| gate | `gate.json` · 보호 시험 `tests/` 6파일 · 시간 예산 600초 — 이 PC 시제품 probe 247초(§19) |
+| 이번 V revision | `ΔV1` — 값이 없는 턴별 설정의 뜻(D-013)·받지 않는 값(D-014, D-008 대체)·AC4 · 보호 시험 +2 |
+| 유효 V | `V1 + ΔV1` |
+| gate | `gate.json` · 보호 시험 `tests/` 8파일(ΔV1 +2) · 시간 예산 600초 — 이 PC 시제품 probe 247초 · verify 1 게이트 93초(§19) |
 
 # Part I — Product & UX Contract
 
@@ -47,16 +47,18 @@
 | D-005 | Claude: `model` 선택지 = 그 채널 공급자의 모델(`TurnRequest.modelOptions`), 적용 `setModel(modelForCli(…))`. `permission_mode` 선택지 = 정규 권한 모드 전부, 적용 `setPermissionMode`, CLI 가 init·status 로 알린 모드는 `report`. `effort` 선택지 = low~max, 적용 `applyFlagSettings({effortLevel})`. 값이 없으면 지금 값은 `default`(하네스 기본값)이고 다시 `default` 로 되돌리는 요청은 받지 않는다. `pushTurn` 은 설정을 적용하지 않는다(출력 스타일만). 포트 밖 직접 제어(`LiveTurn.setPermissionMode`·`setModel`)는 SDK 를 바로 부르고 성공하면 `report` 한다 | 지금과 같은 SDK 호출을 같은 자리(push 전)에서 한다. 직접 제어의 오류 전파는 0212 AC25 그대로 | 설계 | ACTIVE | — |
 | D-006 | OpenCode: `model` 선택지 = 공급자 모델(`modelOptions`), `agent` 선택지 = `default` + OpenCode 에이전트 목록(`client.app.agents`), `variant` 선택지 = `default` + 지금 모델의 변형(`client.provider.list`). 에이전트·변형은 바꿀 때 목록으로 확인하고, 적용은 다음 prompt 에 싣는 것이다. 보내는 때의 목록 확인(없어진 에이전트·변형은 빼고 보냄)은 그대로다. 권한 모드는 알리지 않는다 | OpenCode 는 prompt 마다 모델·에이전트·변형을 싣는다. 지금도 그렇다 | 설계 | ACTIVE | — |
 | D-007 | 모델 선택지는 그 채널 공급자의 목록이다 — 턴 해석(`resolve-turn.ts`)이 고른 공급자의 모델을 `modelOptions`(값 = `modelIdentity`)로 넘긴다. 목록이 없으면(해석 실패) 어댑터는 모델 값을 가리지 않는다 | 공급자가 바뀌면 채널을 다시 띄우므로 목록도 채널마다 고정이다. 다른 공급자 모델은 그 채널에서 고를 수 없다 | 사용자 2026-12-14(B안) | ACTIVE | — |
-| D-008 | 처리기: 살아 있는 채널에 이어 보낼 때 push 전에 `applySettings` — 채널이 알린 설정 중 지금 값과 다른 것만 보내고, -32602 는 건너뛰며(그 설정 없이 보낸다 — 지금 OpenCode 의 조용한 폴백과 같다), 그 밖 실패는 이 턴의 오류다(지금 setter 실패처럼 채널을 내린다). 모델을 바꾸면 채널의 지금 모델·권한 판단 모델(`spawnedModel`·`spawnedPermissionModel`)을 갱신한다. 대화 중 권한 모드·모델 변경은 채널이 그 설정을 알렸으면 포트로, 아니면 직접 제어로 간다 | 자동 판정 모드 지원 판단(`approvals/coordinator.ts:121`)이 그 값을 본다 | 설계 | ACTIVE | — |
+| D-008 | 처리기: 살아 있는 채널에 이어 보낼 때 push 전에 `applySettings` — 채널이 알린 설정 중 지금 값과 다른 것만 보내고, -32602 는 건너뛰며(그 설정 없이 보낸다 — 지금 OpenCode 의 조용한 폴백과 같다), 그 밖 실패는 이 턴의 오류다(지금 setter 실패처럼 채널을 내린다). 모델을 바꾸면 채널의 지금 모델·권한 판단 모델(`spawnedModel`·`spawnedPermissionModel`)을 갱신한다. 대화 중 권한 모드·모델 변경은 채널이 그 설정을 알렸으면 포트로, 아니면 직접 제어로 간다 | 자동 판정 모드 지원 판단(`approvals/coordinator.ts:121`)이 그 값을 본다 | 설계 | SUPERSEDED | D-014 |
 | D-009 | 처리기 상태 추적기는 채널 세션의 `config_option_update` 로 설정의 지금 값과 그 세션 id 를 안다. 하위 세션 것은 세지 않고, 채널이 내려가면 비운다. 그림자 기록기는 설정 id → 지금 값만 남긴다 | 0351 D-007·D-009 와 같은 규칙 | 설계 | ACTIVE | — |
 | D-010 | 0351 보호 시험 셋(IT-02 · AT-01 · AT-02)은 `config_option_update` 를 걸러 본다 — 이 설계 커밋이 원본·사본을 함께 고친다(현재 코드에서도 같다). 설정 갱신은 0352 시험이 본다 | 채널을 열 때 설정을 알려 그 시험들의 정확한 갱신 열이 깨진다(시제품 실측). design S-12 · 0351 D-010 과 같은 방식 | 설계 | ACTIVE | — |
 | D-011 | 결정 근거는 새 ADR-020. 현재 상태 문서는 `docs/arch/backend/provider-runtime.md`(에이전트 포트 절)·ADR 목록·docs 라우팅. 정책·실제 CLI 시험은 `ALLOWED.n` 에 등록한다 | ADR 은 고쳐 쓰지 않는다(0128 은 handoff 결정이라 ADR 이 없다 — ADR-020 이 대체를 적는다) | 설계 | ACTIVE | — |
 | D-012 | 이 handoff 밖: prompt 제출·삽입 확정(H4b) · 모델 카탈로그 전체를 공급자 밖으로 넓히기 · 설정의 영속·창 표시(H5) · effort 를 하네스 기본값으로 되돌리기 | design §1 · 사용자 결정 범위 | 설계 | ACTIVE | — |
+| D-013 | 값이 없는 턴별 설정의 뜻: 모델·권한 모드·effort 는 그대로(보내지 않는다), 에이전트·변형은 하네스 기본값(`default` 를 보낸다). 턴 요청의 `harnessAgent`·`modelVariant` 는 그 턴의 값이다 | 0352 전 Claude 는 값이 있을 때만 라이브 setter 를 불렀고(그대로), OpenCode 는 에이전트·변형을 prompt 마다 실어 없으면 기본값이었다. 화면의 "기본"은 값을 싣지 않는다(`Controls.tsx:260` · `chatStore.ts:1317,1449`) — verify 1 D1 재현 | ΔV1 · verify 1 D1 | ACTIVE | — |
+| D-014 | 처리기: 살아 있는 채널에 이어 보낼 때 push 전에 `applySettings` — 채널이 알린 설정 중 지금 값과 다른 것만 보낸다(값이 없으면 D-013). 받지 않는 값(-32602)은 기본값이 있는 설정(에이전트·변형)이면 기본값으로 되돌려 그 설정 없이 보내고, 나머지는 그대로 둔다. 그 밖 실패는 이 턴의 오류다(지금 setter 실패처럼 채널을 내린다). 모델을 바꾸면 채널의 지금 모델·권한 판단 모델을 갱신한다. 대화 중 권한 모드·모델 변경은 채널이 그 설정을 알렸으면 포트로, 아니면 직접 제어로 간다 | D-008 의 "-32602 는 그 설정 없이 보낸다"가 OpenCode 에서는 이전 값을 남겼다(verify 1 D1) — 받지 않는 에이전트·변형을 기본값으로 되돌려 그 말을 지킨다 | ΔV1 · verify 1 D1 | ACTIVE | — |
 
 ### 갱신 메모
 
-- 새 결정: D-001~D-012(첫 판). 0128 의 같은 공급자 모델 재시작은 D-003 이 대체한다.
-- **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-002·D-008 ↔ AC3·AC4 · D-003 ↔ AC1·AC5 · D-004 ↔ AC6 · D-005 ↔ AC1·AC2 · D-006·D-007 ↔ AC7 · D-009 ↔ AC3 · D-010 ↔ AC9 · D-011 ↔ AC8 · D-012 ↔ §6.
+- 새 결정: D-001~D-012(첫 판). 0128 의 같은 공급자 모델 재시작은 D-003 이 대체한다. ΔV1: D-013·D-014 를 더하고 D-008 을 D-014 로 대체했다(verify 1 D1).
+- **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-002·D-014 ↔ AC3 · D-013·D-014 ↔ AC4 · D-003 ↔ AC1·AC5 · D-004 ↔ AC6 · D-005 ↔ AC1·AC2 · D-006·D-007 ↔ AC7 · D-009 ↔ AC3 · D-010 ↔ AC9 · D-011 ↔ AC8 · D-012 ↔ §6. (ΔV1: V1 의 대조 줄이 인용한 AC4 행이 §7 에 없었다 — verify 1 D2. AC4 를 값이 없는 설정의 행으로 더했다.)
 
 ## 4. 요구 비판적 검토
 
@@ -107,6 +109,7 @@
 | R-01 | AT-01 / AC1 | Given 실제 번들 CLI · 같은 공급자 모델 선택지(sonnet·haiku) When sonnet·high 로 한 턴 → haiku·low 로 한 턴 → 대화 중 권한 모드 plan Then spawn 1 · 요청이 (sonnet, high) → (haiku, low) · 첫 설정 갱신이 sonnet·high 이고 모델 선택지가 두 모델 · 마지막 갱신이 haiku·low·plan · 채널의 지금 모델 haiku | `tests/claude-acp-config.cli.integration.test.ts` → `app/scripts/e2e/claude-acp-config.cli.integration.test.ts` | `SessionRuntime.send → applySettings → acp.setConfigOption → acpConfig → setModel·applyFlagSettings → pushTurn` |
 | R-01 | AT-01 / AC2 | (같은 시험) 0342 SD-01 — 같은 채널에서 권한 모드·effort 변경이 그대로다 | 0342 사본 `scripts/e2e/claude-live-channel.cli.integration.test.ts` | REGRESSION |
 | SD-01 | ST-01 / AC3 | 알린 설정 중 바뀐 것만 push 전에(모델 → effort 차례) · push 에 설정 없음 · 알리지 않은 id(에이전트) 안 보냄 · 모델 변경 → 지금 모델·권한 판단 모델 갱신 · -32602 건너뜀 · -32603 은 턴 오류(입력 안 보냄 · 채널 내림) · 대화 중 권한 모드는 알렸으면 포트, 아니면 직접 제어 | `tests/session-runtime.acp-config.test.ts` → `app/src/agent/features/sessions/session-runtime.acp-config.test.ts` | `SessionRuntime.runAttempt · setPermissionMode` |
+| SD-01·AR-02 | ST-02·IT-04 / AC4 | ΔV1 — Given 에이전트·변형을 알린 채널 When 에이전트 plan·변형 high 로 한 턴 → 둘 다 없는 턴 → 다시 없는 턴 Then 둘째 턴 전에 `agent=default`·`variant=default` 를 보내고 셋째 턴은 보내지 않는다 · 받지 않는 변형(nope)은 `variant=default` 로 되돌린 뒤 보낸다 · 모델·권한 모드·effort 가 없는 턴은 아무것도 보내지 않는다. OpenCode 채널은 `default` 인 에이전트·변형을 prompt 에 싣지 않는다 | `tests/session-runtime.acp-config-defaults.test.ts` → `app/src/agent/features/sessions/session-runtime.acp-config-defaults.test.ts` · `tests/opencode-channel.acp-config-defaults.test.ts` → `app/src/agent/adapters/opencode/v1/channel.acp-config-defaults.test.ts` | `SessionRuntime.applySettings → acp.setConfigOption(default) → acpConfig → submit` |
 | AR-01 | IT-01 / AC6 | 설정 모듈 계약 7 사례(§10 표 IT) | `tests/acp-config.contract.test.ts` → `app/src/agent/adapters/common/acp-config.contract.test.ts` | `createAcpConfig` |
 | AR-02 | IT-02 / AC7 | Given 흉내 연결 OpenCode 채널(모델 선택지 sonnet·haiku, 에이전트 build·plan, sonnet 변형 high) When 에이전트 plan · 변형 high · 모델 haiku 로 바꾸고 이어 보냄 Then 첫 알림 (sonnet, default, default) · 없는 변형·에이전트·선택지 밖 모델·권한 모드 -32602 · 마지막 알림 (haiku, plan, high) · 다음 prompt 모델 haiku·에이전트 plan·변형 없음(haiku 에 high 없음) | `tests/opencode-channel.acp-config.test.ts` → `app/src/agent/adapters/opencode/v1/channel.acp-config.test.ts` | `openCodeChannel → acp.setConfigOption → submit` |
 | AR-03 | IT-03 / AC5 | 같은 공급자(Bedrock) haiku → sonnet 은 재시작 아님 · 공급자 변경은 재시작 | `tests/respawn-inputs.same-provider-model.test.ts` → `app/src/agent/app/chat-turn/respawn-inputs.same-provider-model.test.ts` | `runtime-entry → respawnInputs → decideRespawn` |
@@ -142,9 +145,9 @@
 | VP-01 | R-01 ↔ AT-01 · (0342 SD) · (0351 R) | REQUIRED · REGRESSION | 처리기 → 포트 → Claude 채널 → CLI | `tests/claude-acp-config.cli.integration.test.ts` · 0342·0351 사본 | — | T2 |
 | VP-02 | R-02 ↔ AT-02 | REQUIRED | 문서 | `tests/acp-config-adr.test.ts` | — | T2 |
 | VP-03 | AR-01 ↔ IT-01 | REQUIRED | 설정 모듈 | `tests/acp-config.contract.test.ts` | C1 · M3 | T1 |
-| VP-04 | SD-01 ↔ ST-01 · (0350·0351 SD) | REQUIRED · REGRESSION | 처리기 | `tests/session-runtime.acp-config.test.ts` · 구현자 `session-runtime.settings.test.ts` · 0350·0351 사본 | C2 · M1·M2 | T1 |
+| VP-04 | SD-01 ↔ ST-01 · (0350·0351 SD) | REQUIRED · REGRESSION | 처리기 | `tests/session-runtime.acp-config.test.ts` · ΔV1 `tests/session-runtime.acp-config-defaults.test.ts` · 구현자 `session-runtime.settings.test.ts` · 0350·0351 사본 | C2 · M1·M2·M4 | T1 |
 | VP-05 | AR-03 ↔ IT-03 | REQUIRED | 재시작 판정 | `tests/respawn-inputs.same-provider-model.test.ts` | C3 | T1 |
-| VP-06 | AR-02 ↔ IT-02 · (0351 AR) | REQUIRED · REGRESSION | OpenCode 채널 | `tests/opencode-channel.acp-config.test.ts` · 0351 IT-02 사본 | C6 | T2 |
+| VP-06 | AR-02 ↔ IT-02 · (0351 AR) | REQUIRED · REGRESSION | OpenCode 채널 | `tests/opencode-channel.acp-config.test.ts` · ΔV1 `tests/opencode-channel.acp-config-defaults.test.ts` · 0351 IT-02 사본 | C6 | T2 |
 | VP-07 | MD-01·MD-02 ↔ UT | REQUIRED | 설정 모듈 · 추적기 | 구현자 — `acp-config.test.ts` · `acp-session-state.test.ts`(표 C1·C4) | C1·C4 | T1 |
 | VP-08 | AR-03 ↔ UT · 모델 선택지 | REQUIRED | 재시작 규칙 · 턴 해석 | 구현자 — `respawn-policy.test.ts` · `resolve-turn.runtime-catalog.test.ts` | C3 | T1 |
 | VP-09 | MD-03·MD-04 ↔ UT | REQUIRED | 두 채널 설정 | 구현자 — `adapter.acp-config.test.ts` · `channel.config.test.ts`(표 C5·C6) + 고칠 기존 UT | C5·C6 | T2 |
@@ -1153,11 +1156,100 @@ index ce1cfe5a8..1beb6d685 100644
 - `npm run lint` · `npm run typecheck`(기준선: `adapter.live-control.test.ts` TS2724) · `node scripts/check-ui-thread.mjs`(ALLOWED.n) · `check-doc-inventory --check`.
 - 이 PC 환경 기준선: `managed-mcp.cli.integration.test.ts`(0333)·`native-cursor.test.ts` 는 SQLite 네이티브 ABI 로 기준 트리에서도 실패한다(`db_failed`) — 변경 무관.
 
+### 19-E. ΔV1 — verify 1 RETURN_TO_PLAN 정정 (2026-12-14)
+
+| verify 1 발견 | 정정 | 규범 행 |
+|---|---|---|
+| D1 — OpenCode 에이전트·변형을 "기본"으로 되돌려도 이전 값이 다음 prompt 에 실린다(재현). "-32602 는 그 설정 없이 보낸다"(D-008)도 OpenCode 에서 지켜지지 않는다 | 값이 없는 에이전트·변형은 `default` 를 보낸다 · 받지 않는 에이전트·변형은 `default` 로 되돌린다 · 모델·권한 모드·effort 는 값이 없으면 그대로(0352 전 Claude 와 같다) | D-013 · D-014(D-008 대체) · AC4 · ST-02 · IT-04 · M4 |
+| D2 — 대조 줄이 인용한 AC4 행이 §7 에 없다 | AC4 = 값이 없는 설정 행 | §7 · 갱신 메모 |
+| D4 — `session-runtime.ts` 주석이 0128("라이브 setModel 은 못 바꾼다 · 모델 변경 respawn")이다 | 주석을 D-003 으로 고친다(목록 C) | 목록 C |
+| D3 · D5 | 불필요 판정 그대로 — D3 은 root 컨테이너 환경, D5 는 근거 부족(후보 표에 올리지 않음) | — |
+
+- 확인(이 PC, r1 트리 `2e367f7bc`): ST-02 는 r1 에서 2/3 red(값이 없는 모델·권한 모드·effort 칸은 r1 에서도 통과 — 형태를 가르는 칸) · 목록 C 적용 뒤 3/3. IT-04 는 r1 에서 통과 — 채널 쪽 `default` 처리는 r1 이 이미 맞다(C6 항 변이가 `default` 받기를 지우면 red). 등록 변이 M1·M2(새 문장으로 고침)·M3·M4 4/4 red. 채널 쪽 "default 를 값으로 싣기" 변이는 보내는 때의 목록 확인이 다시 걸러 관측 차이가 없어 등록하지 않는다.
+- 기존 보호 시험 ST-01·IT-01~03·AT-01·AT-02 는 그대로다. 구현자 UT `session-runtime.settings.test.ts` 는 목록 C 적용 뒤에도 통과(설계 턴 실행).
+- 시간: ST-02·IT-04 각 약 2~3초 · M4 약 2.5초 · C2 항 변이 +12(약 30초) — 합은 V1 추정(약 270초) + 약 40초로 예산 안이다. 작업 예산 그대로.
+
+### 목록 C — ΔV1 diff(r1 `2e367f7bc` 에 적용)
+
+```diff
+diff --git a/app/src/agent/features/sessions/session-runtime.ts b/app/src/agent/features/sessions/session-runtime.ts
+index 1beb6d685..29f724380 100644
+--- a/app/src/agent/features/sessions/session-runtime.ts
++++ b/app/src/agent/features/sessions/session-runtime.ts
+@@ -276,9 +276,8 @@ export class SessionRuntime implements ManagedRuntime {
+   // 호출자(chat-turn + features/harnesses 판정) 소관이고 여기선 기록/해제만 한다(0016 중립).
+   // spawn 성공 시 갱신, teardown/채널 사망 시 해제 — channelAlive 인 동안만 유효.
+   private spawnedSettings: ResolvedHarnessSettings | undefined
+-  // 0128: 채널 spawn 시 어댑터에 넘긴 model — 같은 provider 라도 모델이 스폰 시점과 달라지면
+-  // (예: sonnet→haiku) chat-turn 이 respawn 을 판정한다. 라이브 setModel(/model)은 이미 스폰된
+-  // 서브프로세스의 실제 생성 모델을 바꾸지 못하므로(실측), 모델 변경도 콜드 spawn 이 필요하다.
++  // 채널의 지금 모델 — spawn 때 넘긴 값이고, 같은 공급자 안의 모델 변경은 포트 설정 옵션으로 바꾸며 이 값도
++  // 고친다(0352 D-003 · ADR-020 — 0128 의 모델 변경 respawn 을 대체). 권한 판단(자동 판정 지원)이 이 값을 본다.
+   private spawnedModelValue: string | undefined
+   private spawnedPermissionModelValue: string | undefined
+   private spawnedFingerprint: string | undefined
+@@ -332,8 +331,7 @@ export class SessionRuntime implements ManagedRuntime {
+     return this.spawnedSettings
+   }
+ 
+-  // 0128: 살아있는 채널이 스폰될 때 넘긴 model — chat-turn 이 이번 턴 해석 model 과 비교해
+-  // (같은 provider 내) 모델 변경 respawn 을 판정한다. channelAlive 인 동안만 유효.
++  // 채널의 지금 모델(0352 D-003). channelAlive 인 동안만 유효.
+   get spawnedModel(): string | undefined {
+     return this.spawnedModelValue
+   }
+@@ -1092,24 +1090,34 @@ export class SessionRuntime implements ManagedRuntime {
+ 
+   /**
+    * 턴별 설정(모델·권한 모드·effort·에이전트·변형)을 push 전에 포트 설정 옵션으로 바꾼다 — 채널이 알린 설정 중
+-   * 지금 값과 다른 것만. 받지 않는 값(-32602)은 건너뛰고(그 설정 없이 보낸다), 하네스 적용 실패는 이 턴의 오류다.
++   * 지금 값과 다른 것만. 받지 않는 값(-32602)은 기본값이 있는 설정이면 기본값으로, 아니면 그대로 두고, 하네스 적용
++   * 실패는 이 턴의 오류다.
+    * 같은 공급자 안의 모델 변경도 여기서 적용한다 — 채널을 다시 띄우지 않는다(0352 D-003).
+    */
+   private async applySettings(live: LiveTurn, req: TurnRequest): Promise<void> {
+-    const wanted: [string, string | undefined][] = [
+-      ['model', req.model],
+-      ['permission_mode', req.permissionMode],
+-      ['effort', req.effort],
+-      ['agent', req.harnessAgent],
+-      ['variant', req.modelVariant]
++    // 값이 없을 때의 뜻(0352 D-013): 모델·권한 모드·effort 는 그대로, 에이전트·변형은 하네스 기본값이다 —
++    // 0352 전 OpenCode 는 에이전트·변형을 prompt 마다 실었고, 없으면 기본값으로 보냈다.
++    const wanted: [string, string | undefined, 'keep' | 'default'][] = [
++      ['model', req.model, 'keep'],
++      ['permission_mode', req.permissionMode, 'keep'],
++      ['effort', req.effort, 'keep'],
++      ['agent', req.harnessAgent, 'default'],
++      ['variant', req.modelVariant, 'default']
+     ]
+-    for (const [configId, value] of wanted) {
++    for (const [configId, requested, absent] of wanted) {
++      const value = requested ?? (absent === 'default' ? ACP_CONFIG_DEFAULT : undefined)
+       if (value === undefined) continue
+       try {
+         if (!(await this.setConfig(live, configId, value))) continue
+       } catch (error) {
+-        if (error instanceof AcpPortError && error.error.code === ACP_INVALID_PARAMS) continue
+-        throw error
++        if (!(error instanceof AcpPortError && error.error.code === ACP_INVALID_PARAMS)) throw error
++        // 받지 않는 값: 기본값이 있는 설정은 기본값으로(그 설정 없이 보낸다), 나머지는 그대로다(D-014).
++        if (absent === 'default' && value !== ACP_CONFIG_DEFAULT)
++          await this.setConfig(live, configId, ACP_CONFIG_DEFAULT).catch((fallback: unknown) => {
++            if (!(fallback instanceof AcpPortError && fallback.error.code === ACP_INVALID_PARAMS))
++              throw fallback
++          })
++        continue
+       }
+       if (configId === 'model') {
+         this.spawnedModelValue = req.model
+```
+
 ## READY self-review
 
 - [x] Decision Ledger 가 사용자 결정 넷(범위 · A안 · 같은 공급자 재시작 없음 · 공급자 모델 선택지)을 보존한다(D-001~D-003 · D-007).
 - [x] 모든 NEW·CHANGED 노드에 같은 레벨 REQUIRED pair, 닿는 INHERITED 노드에 REGRESSION pair.
-- [x] 보호 시험 6 이 기준 생산 코드에서 실패하고 시제품에서 통과한다(§19-C).
+- [x] 보호 시험 6 이 기준 생산 코드에서 실패하고 시제품에서 통과한다(§19-C). ΔV1: ST-02 는 r1 에서 red·목록 C 뒤 통과, IT-04 는 채널 쪽 이미 맞음(§19-E).
 - [x] `gate.json` dry-run 형식 오류 없음 · 시간 분배 약 270초 ≤ 600초 · census 미분류 0.
 - [x] 앞 handoff 보호 시험 고침(D-010)은 원본·사본을 함께 고치고 현재 코드에서 같다.
 
