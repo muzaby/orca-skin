@@ -10,7 +10,7 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-14 |
 | 매핑 | 재설계 시리즈 H4b 의 둘째 — 보드 `## 새 handoff 후보` "0354 삽입 확정" 행 승격 |
-| 상태 | **READY** — 시제품(설계 턴 트리)·보호 시험 5 + 0353 정정 1·`gate.json` |
+| 상태 | **READY** (ΔV1 — verify 1 D2 정정, §19-E) — 시제품(설계 턴 트리)·보호 시험 5 + 0353 정정 1·`gate.json` |
 | 선행 | 0353(포트 prompt 제출) verify PASS(`855d326b3`) |
 | 기준 커밋 | `855d326b3` — 부록 diff 는 이 트리에 적용한다 |
 
@@ -47,7 +47,8 @@
 
 - 첫 판(READY): D-001(이어받음)·D-002~D-007.
 - 결과(사용자에게 보이는 차이): 사용자 메시지가 첫 모델 출력이 아니라 삽입에서 확정된다 — 삽입 뒤 첫 출력 전에 실패해도 사용자 메시지가 남고 다음 채널에 다시 보내지 않는다(지금은 미확정 → 다시 보냄 → 대화에 두 번 들어갈 수 있었다). 하네스가 삽입을 알리지 않으면 답이 와도 확정되지 않는다 — 두 하네스 모두 알린다(0347 표 M · 실제 CLI 시험 VP-03).
-- **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-001 ↔ AC1·AC2·AC4 · D-002 ↔ AC5 · D-003 ↔ AC1·AC5 · D-004 ↔ AC4·AC6 · D-005 ↔ AC1·AC6 · D-006 ↔ AC5 · D-007 ↔ AC8.
+- ΔV1(verify 1 RETURN_TO_PLAN D2): 결정 변경 없음. 이 handoff 가 고치라 한 문서를 읽는 앞 handoff 문서 보호 시험을 회귀로 잠근다(AC9 · VP-07 · §19-E).
+- **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0(ΔV1 의 AC9 는 회귀 잠금이다) — D-001 ↔ AC1·AC2·AC4 · D-002 ↔ AC5 · D-003 ↔ AC1·AC5 · D-004 ↔ AC4·AC6 · D-005 ↔ AC1·AC6 · D-006 ↔ AC5 · D-007 ↔ AC8.
 
 ## 4. 요구 비판적 검토
 
@@ -104,6 +105,7 @@
 | SD-02 | ST-02 / AC6 | 삽입 확정 런타임 — 확정 신호 없으면 커밋 0(첫 모델 출력 확정 없음) · 확정 신호 → 다음 이벤트 저장 전 커밋 · 새 세션: 세션 확정보다 먼저 온 신호는 세션 확정 뒤 다음 이벤트 앞에서 커밋 · 지금 길 런타임: 첫 모델 출력이 확정 | `tests/turn-coordinator.insertion.test.ts` → `app/src/agent/features/chat/turn-coordinator.insertion.test.ts` | `TurnCoordinator.run` |
 | R-03 | AT-03 / AC7 | ADR-022 가 결정·포기·invariant 절, 세 경로, 이름 다섯(`user_message`·`messageId`·`input.echo`·`confirmsByInsertion`·`session.updated`), ADR-015·017·018·021·0351 design·이 plan 링크 · ADR 목록·docs 라우팅 · `provider-runtime.md`(ADR-022·`confirmsByInsertion`) · `runtime-ipc.md`(ADR-022, "턴 시작 배치의 소비 증거는 프레임의 첫 모델 출력이다" 없음) · `IPC_CONTRACT.md` `input.echo` 행이 `user_message` 를 말한다 | `tests/acp-insertion-adr.test.ts` → `app/scripts/policy/acp-insertion-adr.test.ts` | 문서 |
 | (0347~0353 R) | AT / AC8 | REGRESSION — 0353 AT-01·AT-02(흉내 서버 정정, D-007) · 실제 CLI 시험(0347·0348·0350·0351·0352)이 그대로 | 0353 원본(이 커밋에서 고침) → 사본 · 앞 handoff 사본 | 0347~0353 경로 |
+| (0343~0353 문서 R) | AT / AC9 (ΔV1) | REGRESSION — 이 handoff 가 고치는 문서(ADR-021 · ADR 목록 · docs 라우팅 · `provider-runtime.md` · `runtime-ipc.md` · `IPC_CONTRACT.md` · `shared/ipc.ts`)를 읽는 앞 handoff 문서 보호 시험이 그대로다 — 0353 AT-03(ADR-021 이름 아홉) · 0352 AT-02 · 0351 · 0350 · 0348 · 0347 · 0346 · 0345(문서 · 이벤트 계약) · 0343 + 제품 이름 정책 | 앞 handoff 사본 열 · policy 하나(§19-E 표) | 문서 |
 
 ### AC 검증 주의사항
 
@@ -134,6 +136,7 @@ Delta V — 기준 0353(`855d326b3`) + 증분.
 | VP-01 | R-01·R-02 ↔ AT-01·AT-02 | REQUIRED | 대기열 → 조정자 → 처리기 → 어댑터 → 삽입 → 커밋 | `tests/claude-insertion-confirm.test.ts` · `tests/opencode-insertion-confirm.test.ts` | — | T2 |
 | VP-02 | R-03 ↔ AT-03 | REQUIRED | 문서 | `tests/acp-insertion-adr.test.ts` | — | T2 |
 | VP-03 | (0347~0353 R) ↔ AT | REGRESSION | 실제 CLI · 0353 경로 | 0353 AT 사본 둘(AT-02 정정) · 실제 CLI 사본 여섯 | — | T2 |
+| VP-07 | (0343~0353 문서 R) ↔ AT — ΔV1 | REGRESSION | 문서 | 앞 handoff 문서 보호 사본 열 · `product-identity.test.ts`(§19-E) | — | T2 |
 | VP-04 | SD-01 ↔ ST-01 · (0347·0350~0353 SD) | REQUIRED · REGRESSION | 처리기 | `tests/session-runtime.acp-insertion.test.ts` · 처리기 기존 시험 7 | C1~C7 · M2·M3·M4·M6 | T1 |
 | VP-05 | SD-02 ↔ ST-02 · (조정자 기존) | REQUIRED · REGRESSION | 조정자 | `tests/turn-coordinator.insertion.test.ts` · 조정자·대기열 기존 시험 6 | C8~C10 · M1·M5 | T1 |
 | VP-06 | (0250·0353 IT) ↔ IT | REGRESSION | 실제 대기열 · OpenCode 처리기 | `opencode-runtime.test.ts`(표 R) · `opencode-continuation.test.ts` · `adapter-input.test.ts` | — | T2 |
@@ -210,7 +213,7 @@ TO-BE  어댑터 수명 기계 user_message(채널 세션 · 출처 없음) → 
 | `features/chat/turn-coordinator.ts` | 변경 | `CoordinatorRuntime.confirmsByInsertion?` · 첫 모델 출력 확정 갈래 · 세션 확정 전 신호 미루기(부록) |
 | `src/shared/ipc.ts` | 변경 | `input.echo` 주석 — 포트 어댑터는 처리기가 삽입에서 낸다 |
 | `app/scripts/ui-thread-rules.mjs` | 변경 | `ALLOWED.n.policy` 에 `scripts/policy/acp-insertion-adr.test.ts` |
-| ADR-022 · `docs/decisions/README.md` · `docs/INDEX.md` · `provider-runtime.md` §21 · `runtime-ipc.md` §1.4 · `IPC_CONTRACT.md` `input.echo` 행 | 신규·변경 | AT-03. ADR-021 결정 1 의 `_meta` 표기 정리(0353 verify D4)도 이때 한다 |
+| ADR-022 · `docs/decisions/README.md` · `docs/INDEX.md` · `provider-runtime.md` §21 · `runtime-ipc.md` §1.4 · `IPC_CONTRACT.md` `input.echo` 행 | 신규·변경 | AT-03. ADR-021 결정 1 의 `_meta` 표기 정리(0353 verify D4)도 이때 한다 — 0353 AT-03 이 요구하는 이름 아홉(`` `com.orcinus-orca/attachment` `` 등 백틱 단독 표기)은 그대로 둔다(ΔV1 · verify 1 D1, VP-07 이 잡는다) |
 
 ### 표 R — 이 handoff 가 바꾸는 기존 시험(구현자)
 
@@ -249,8 +252,8 @@ TO-BE  어댑터 수명 기계 user_message(채널 세션 · 출처 없음) → 
 | 작업 | pair 시험(실측) | 핵심 자리 × 항 변이 × oracle(실측) | 합 | 예산 |
 |---|---|---|---|---|
 | T1 — 처리기 삽입 표지·대조 · 조정자 확정 | VP-08 2.4 · VP-04 5.2 · VP-05 4.5 | C1 11 · 31.7s · C2 2 · 5.1s · C4 5 · 13.9s · C5 2 · 6.7s · C6 4 · 약 11s · C7 4 · 10.7s · C8 4 · 10.0s · C9 1 · 2.5s · M1~M6 15.3s | 약 120s | 360s |
-| T2 — 흉내 서버 · 회귀 · 문서 | VP-06 6.2 · VP-01 4.8 · VP-03 36.6 · VP-02 2.2 | — | 약 50s | 240s |
-| 전체 | 62s | 39 항 + 6 등록 · 약 108s | **189s(게이트 경과)** | **600s** |
+| T2 — 흉내 서버 · 회귀 · 문서 | VP-06 6.2 · VP-01 4.8 · VP-03 36.6 · VP-02 2.2 · VP-07 7.8(ΔV1) | — | 약 58s | 240s |
+| 전체 | 70s | 39 항 + 6 등록 · 약 108s | **약 197s(V1 probe 189s + VP-07)** | **600s** |
 
 - oracle 은 `--bail 1 --testTimeout 3000` — 한 변이가 대기 시간 초과로 오래 끌지 않는다. C3·C10 은 이번 라운드 항이 없어(호출·반복문) 등록 변이 M6·M5 가 잰다.
 - probe 생존 변이(빈 UT 기준) 11 → 동치 1(C6 `.some` 검사 — 시제품에서 지웠다) · 나머지 10 은 표 C1~C3 의 UT 입력 칸이 잡는다: C1 2(나간 prompt 없을 때 삽입 · 키 없는 신호) · C4 3(취소 잔여 · 처리기 prompt 없을 때의 프레임 밖 삽입) · C6 1(배치의 다른 칸 보존) · C7 3(갱신 종류 · 하위 세션 · 출처) · C8 1(지금 길 런타임의 세션 확정 전 echo).
@@ -281,6 +284,22 @@ TO-BE  어댑터 수명 기계 user_message(채널 세션 · 출처 없음) → 
 - 이 PC 환경 기준선: `native-cursor.test.ts`·`file-database.test.ts`·`managed-mcp.cli.integration.test.ts` 는 SQLite 네이티브 ABI 로 기준 트리에서도 실패한다 — 변경 무관.
 - 사람 실기: 없음.
 
+### 19-E. ΔV1 — verify 1 RETURN_TO_PLAN 정정 (2026-12-15)
+
+판정: D2 채택(고침 설계자) — §11 이 ADR-021 을 고치게 하면서 그 문서의 보호 시험을 게이트에 두지 않았다. 고치라 한 문서마다 그 문서를 읽는 앞 handoff 보호 시험을 전수로 찾아 회귀 pair VP-07 에 둔다(AC9). D1 은 구현자가 고친다(VP-07 이 red 로 잡는다) · D3 은 환경(불필요).
+
+| 고치는 문서(§11) | 검색 | 그 문서를 읽는 보호 시험(사본) |
+|---|---|---|
+| `docs/decisions/021-acp-prompt-submission.md` | `grep -l 021-acp-prompt-submission docs/handoff/*/tests/*.ts` | 0353 `acp-prompt-adr`(+ 이 handoff AT-03) |
+| `docs/decisions/README.md` · `docs/INDEX.md` | 같은 방법 | 0343 `legacy-hook-contract` · 0345 `session-protocol-docs` · 0346 `session-publisher-adr` · 0347 `acp-agent-port-adr` · 0350 `acp-session-processor-adr` · 0351 `acp-content-adr` · 0352 `acp-config-adr` · 0353 `acp-prompt-adr` |
+| `docs/arch/backend/provider-runtime.md` | 같은 방법 | 0345 · 0347 · 0348 `opencode-acp-port-docs` · 0350 · 0351 · 0352 · 0353 |
+| `docs/arch/backend/runtime-ipc.md` | 같은 방법 | 0346 `session-publisher-adr` · 0353 |
+| `docs/IPC_CONTRACT.md` | 같은 방법 | 0345 `session-protocol-docs` |
+| `app/src/shared/ipc.ts`(`input.echo` 주석) | 같은 방법 | 0345 `session-events.contract` · `session-protocol-docs` · 정책 `product-identity` |
+
+- 합: 앞 handoff 사본 10 + 정책 1 = 11 파일. 이 PC 실측 한 번 실행 7.8초. 검증한 head `fcb6acb4` 에서 10 통과 · 0353 `acp-prompt-adr` 1/3 red(= D1).
+- 원본·`gate.json` 밖 변경 없음 — 앞 handoff 보호 시험은 고치지 않는다(사본 그대로 회귀로만 돈다).
+
 ## READY self-review
 
 - [x] Decision Ledger 가 0353 D-001·D-002·D-004 · design S-10 을 이어받고(D-001·D-006) D-002~D-005·D-007 을 더했다.
@@ -297,6 +316,7 @@ TO-BE  어댑터 수명 기계 user_message(채널 세션 · 출처 없음) → 
 - [x] INDEX 후보 표의 0354 행을 이 handoff 로 승격한다. 사람 실기로 미룬 순수 로직 없음.
 - [x] 게이트 명령이 `app/AGENTS.md` 와 충돌하지 않는다.
 - [x] `ACTIVE 결정 ↔ AC` 대조를 §3 갱신 메모에 적었다.
+- [x] ΔV1: §11 이 고치라 한 문서마다 그 문서를 읽는 앞 handoff 보호 시험을 회귀 pair 에 두었다(VP-07 · §19-E).
 
 ---
 

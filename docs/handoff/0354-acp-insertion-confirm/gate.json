@@ -106,6 +106,24 @@
         "scripts/policy/acp-insertion-adr.test.ts"
       ],
       "task": "T2"
+    },
+    {
+      "id": "VP-07",
+      "level": "AT",
+      "tests": [
+        "scripts/policy/acp-prompt-adr.test.ts",
+        "scripts/policy/acp-config-adr.test.ts",
+        "scripts/policy/acp-content-adr.test.ts",
+        "scripts/policy/acp-session-processor-adr.test.ts",
+        "scripts/policy/opencode-acp-port-docs.test.ts",
+        "scripts/policy/acp-agent-port-adr.test.ts",
+        "scripts/policy/session-protocol-docs.test.ts",
+        "scripts/policy/session-publisher-adr.test.ts",
+        "scripts/policy/legacy-hook-contract.test.ts",
+        "scripts/policy/product-identity.test.ts",
+        "src/shared/session-events.contract.test.ts"
+      ],
+      "task": "T2"
     }
   ],
   "coreSites": [
