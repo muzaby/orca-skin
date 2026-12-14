@@ -2,7 +2,16 @@
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -819,5 +828,29 @@ describe('installSourceReadGuard — 실행 중 소스 읽기 (0341 AC2)', () =>
     const error = drainGuardViolations(state)
     assert.match(error.message, /src\/agent\/app\/context\.ts.*\(외 1건\)/)
     assert.equal(drainGuardViolations(state), null)
+  })
+})
+
+describe('partitionTestFiles — 일시 파일 소멸(ENOENT) 내성', () => {
+  test('readdirSync 이후 statSync 전에 사라진 파일(ENOENT)은 건너뛰고 정상 파일만 분류한다', (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'orca-pool-enoent-'))
+    try {
+      mkdirSync(join(dir, 'src'), { recursive: true })
+      writeFileSync(join(dir, 'src', 'keep.test.ts'), 'expect(1).toBe(1)\n')
+      try {
+        symlinkSync(join(dir, 'src', 'missing-target.ts'), join(dir, 'src', 'vanished.test.ts'))
+      } catch (error) {
+        if (process.platform === 'win32' && error?.code === 'EPERM') {
+          t.skip('Windows requires symlink privilege')
+          return
+        }
+        throw error
+      }
+      const { io, unit } = partitionTestFiles(dir)
+      assert.deepEqual(unit, ['src/keep.test.ts'])
+      assert.deepEqual(io, [])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })

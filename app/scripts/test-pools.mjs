@@ -157,21 +157,35 @@ export function partitionTestFiles(appDir) {
   const rules = poolRulesFingerprint(ruleSources())
   const cached = readPoolCache(cachePath, rules)
   const next = {}
-  let changed = Object.keys(cached).length !== files.length
+  let changed = false
   for (const relPath of files) {
     const path = join(appDir, relPath)
-    const stat = statSync(path)
+    let stat
+    try {
+      stat = statSync(path)
+    } catch (error) {
+      if (error?.code === 'ENOENT') continue
+      throw error
+    }
     const entry = cached[relPath]
     let reasons
     if (reusablePoolEntry(entry, stat)) reasons = entry.reasons
     else {
-      reasons = classifyTestSource(readFileSync(path, 'utf8'), relPath).reasons
+      let source
+      try {
+        source = readFileSync(path, 'utf8')
+      } catch (error) {
+        if (error?.code === 'ENOENT') continue
+        throw error
+      }
+      reasons = classifyTestSource(source, relPath).reasons
       changed = true
     }
     next[relPath] = { size: stat.size, mtimeMs: stat.mtimeMs, reasons }
     ;(reasons.length > 0 ? io : unit).push(relPath)
     if (reasons.includes('sqlite')) ioSqlite.push(relPath)
   }
+  if (!changed && Object.keys(cached).length !== Object.keys(next).length) changed = true
   if (changed) writePoolCache(cachePath, { version: POOL_CACHE_VERSION, rules, files: next })
   return { io, unit, ioSqlite }
 }
