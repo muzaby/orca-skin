@@ -1287,8 +1287,11 @@ index 1beb6d685..29f724380 100644
 
 | # | 이슈 | 출처 | 처리 | 상태 |
 |---|---|---|---|---|
-| D1 | OpenCode 변형·에이전트를 "기본"으로 되돌려도 채널 설정이 남아 이전 값이 다음 prompt 에 실린다(`session-runtime.ts:1107` · `channel.ts:306`) | verify 1 D1 · D-006·D-008 | 고침(설계자) — "값 없음" 처리를 정한다(재현 `evidence/verify1/`) | 열림 |
-| D2 | 갱신 메모가 AC4 를 인용하나 §7 에 AC4 행이 없다 | verify 1 D2 · plan:59 | 고침(설계자) | 열림 |
+| D1 | OpenCode 변형·에이전트를 "기본"으로 되돌려도 채널 설정이 남아 이전 값이 다음 prompt 에 실린다(`session-runtime.ts:1107` · `channel.ts:306`) | verify 1 D1 · D-006·D-008 | 고침(설계자) — "값 없음" 처리를 정한다(재현 `evidence/verify1/`) | 닫힘 — ΔV1 D-013·D-014 · r2 · verify 2 ST-02·IT-04 |
+| D2 | 갱신 메모가 AC4 를 인용하나 §7 에 AC4 행이 없다 | verify 1 D2 · plan:59 | 고침(설계자) | 닫힘 — ΔV1 §7 AC4 행 |
 | D3 | root 실행에서 0351 AT-01 하위 에이전트 장면 시간 초과 | verify 1 D3 | 불필요 — 환경(기준에서도 같음) · 비-root 게이트 PASS · Windows CI 통과 | 닫힘 |
-| D4 | `session-runtime.ts:279-281,335-336` 주석이 0128 전제(모델 변경 respawn)를 아직 서술 | verify 1 D4 | 불필요 — 주석만. D1 정정 목록 B 에서 함께 고치길 권함 | 열림(문구) |
+| D4 | `session-runtime.ts:279-281,335-336` 주석이 0128 전제(모델 변경 respawn)를 아직 서술 | verify 1 D4 | 불필요 — 주석만. D1 정정 목록 B 에서 함께 고치길 권함 | 닫힘 — 목록 C 주석 정정(r2) |
 | D5 | 같은 공급자 모델 목록 변경 시 -32602 건너뜀으로 이전 모델 사용 가능성 | verify 1 D5 | 불필요 — 도달 경로 미확인 | 닫힘 |
+| D6 | Node registry SD-01 행이 SUPERSEDED D-008 을 가리킨다(plan:132) | verify 2 D6 | 불필요 — Ledger 대체 관계·C2 cite 가 D-014 | 닫힘 |
+| D7 | `default` 를 받지 않는 채널이면 값 없는 턴마다 `default` 를 다시 보낸다 | verify 2 D7 | 불필요 — D-006 은 `default` 를 늘 선택지에 둔다 | 닫힘 |
+| D8 | 처리기 + 실제 OpenCode 채널을 잇는 시험 없음 | verify 2 D8 | 불필요 — 접합 값을 ST-02·IT-04 가 양쪽에서 잠근다 | 닫힘 |
