@@ -833,7 +833,7 @@ describe('installSourceReadGuard — 실행 중 소스 읽기 (0341 AC2)', () =>
 
 describe('partitionTestFiles — 일시 파일 소멸(ENOENT) 내성', () => {
   test('readdirSync 이후 statSync 전에 사라진 파일(ENOENT)은 건너뛰고 정상 파일만 분류한다', (t) => {
-    const dir = mkdtempSync(join(tmpdir(), 'orca-pool-enoent-'))
+    const dir = mkdtempSync(join(tmpdir(), 'oo-pool-enoent-'))
     try {
       mkdirSync(join(dir, 'src'), { recursive: true })
       writeFileSync(join(dir, 'src', 'keep.test.ts'), 'expect(1).toBe(1)\n')
