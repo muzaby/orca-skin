@@ -158,7 +158,12 @@ it('0351 IT-02 OpenCode 채널 — 삽입 · running 뒤 본문 조각·완성 �
     const last = h.notes.at(-1)?.update
     expect(last).toMatchObject({ sessionUpdate: 'state_update', state: 'idle' })
   })
-  const notes = h.notes.filter((note) => note.update.sessionUpdate !== 'usage_update')
+  // 0352 ΔV: 설정 옵션 갱신(ADR-020)은 0352 시험이 본다 — 여기서는 내용·수명 갱신의 차례만 본다.
+  const notes = h.notes.filter(
+    (note) =>
+      note.update.sessionUpdate !== 'usage_update' &&
+      note.update.sessionUpdate !== 'config_option_update'
+  )
   expect(new Set(notes.map((note) => note.sessionId))).toEqual(new Set(['s1']))
   expect(notes.map((note) => note.update.sessionUpdate)).toEqual([
     'user_message',

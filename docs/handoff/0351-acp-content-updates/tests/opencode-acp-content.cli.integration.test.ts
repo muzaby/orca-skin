@@ -171,7 +171,10 @@ function open(text: string) {
     extensions: { skills: [] },
     requestApproval: async () => ({ behavior: 'allow' }),
     acpClient: {
-      update: (notification) => notes.push(notification),
+      // 0352 ΔV: 설정 옵션 갱신(ADR-020)은 0352 시험이 본다 — 여기서는 내용·수명 갱신만 적는다.
+      update: (notification) => {
+        if (notification.update.sessionUpdate !== 'config_option_update') notes.push(notification)
+      },
       extension: (notification) => notes.push(notification)
     }
   } satisfies TurnRequest)

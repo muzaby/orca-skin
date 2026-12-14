@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "7179d781f",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0352-acp-config-options/tests/acp-config.contract.test.ts",
+      "target": "app/src/agent/adapters/common/acp-config.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0352-acp-config-options/tests/session-runtime.acp-config.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-config.test.ts"
+    },
+    {
+      "source": "docs/handoff/0352-acp-config-options/tests/opencode-channel.acp-config.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.acp-config.test.ts"
+    },
+    {
+      "source": "docs/handoff/0352-acp-config-options/tests/respawn-inputs.same-provider-model.test.ts",
+      "target": "app/src/agent/app/chat-turn/respawn-inputs.same-provider-model.test.ts"
+    },
+    {
+      "source": "docs/handoff/0352-acp-config-options/tests/claude-acp-config.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-acp-config.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0352-acp-config-options/tests/acp-config-adr.test.ts",
+      "target": "app/scripts/policy/acp-config-adr.test.ts"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-07",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/common/acp-config.test.ts",
+        "src/agent/features/sessions/acp-session-state.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "tests": [
+        "src/agent/features/sessions/respawn-policy.test.ts",
+        "src/agent/app/chat-turn/resolve-turn.runtime-catalog.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-03",
+      "level": "IT",
+      "tests": [
+        "src/agent/adapters/common/acp-config.contract.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "tests": [
+        "src/agent/app/chat-turn/respawn-inputs.same-provider-model.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-04",
+      "level": "ST",
+      "tests": [
+        "src/agent/features/sessions/session-runtime.settings.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "src/agent/features/sessions/session-runtime.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "src/agent/features/sessions/session-runtime.port-state.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-scope.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-09",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/claude/adapter.acp-config.test.ts",
+        "src/agent/adapters/claude/adapter.effort.test.ts",
+        "src/agent/adapters/claude/adapter.live-control.test.ts",
+        "src/agent/adapters/opencode/v1/adapter.persistent.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-06",
+      "level": "IT",
+      "tests": [
+        "src/agent/adapters/opencode/v1/channel.acp-config.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-content.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "tests": [
+        "scripts/e2e/claude-acp-config.cli.integration.test.ts",
+        "scripts/e2e/claude-live-channel.cli.integration.test.ts",
+        "scripts/e2e/claude-acp-content.cli.integration.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "tests": [
+        "scripts/policy/acp-config-adr.test.ts"
+      ],
+      "task": "T2"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/common/acp-config.ts",
+      "lines": "1-122",
+      "cite": "MD-01 · D-004 — 목록은 늘 전체 · 바뀌면 적용 → 갱신 → 응답 · 같은 값은 하네스를 부르지 않음 · 모르는 id·선택형 아님·받지 않는 값 -32602 · 적용·목록 읽기 실패 -32603 · 실패하면 그대로 · 하네스 보고는 다를 때만 알림 · 요청은 차례대로",
+      "oracle": [
+        "src/agent/adapters/common/acp-config.test.ts",
+        "src/agent/adapters/common/acp-config.contract.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "1069-1131",
+      "cite": "SD-01 · D-002·D-003 — push 전에 알린 설정 중 지금 값과 다른 것만 포트로 · -32602 는 건너뜀 · 그 밖 실패는 턴 오류 · 모델을 바꾸면 채널의 지금 모델·권한 판단 모델 갱신 · 대화 중 권한 모드·모델 변경은 알린 설정이면 포트로",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/features/sessions/respawn-policy.ts",
+      "lines": "27-41",
+      "cite": "AR-03 · D-003 — 같은 공급자 안 모델 변경은 채널을 다시 띄우지 않는다(0128 대체), 공급자 경계는 다시 띄운다",
+      "oracle": [
+        "src/agent/features/sessions/respawn-policy.test.ts",
+        "src/agent/app/chat-turn/respawn-inputs.same-provider-model.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/features/sessions/acp-session-state.ts",
+      "lines": "60-75",
+      "cite": "MD-02 · D-002 — 채널 세션의 config_option_update 만 설정 지금 값으로 · 하위 세션 것은 아니다 · 채널이 내려가면 비운다",
+      "oracle": [
+        "src/agent/features/sessions/acp-session-state.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "637-689",
+      "cite": "MD-03 · D-005 — Claude 설정 옵션 model·permission_mode·effort 의 선택지·받는 값·적용(setModel·setPermissionMode·applyFlagSettings)",
+      "oracle": [
+        "src/agent/adapters/claude/adapter.acp-config.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "127-189",
+      "cite": "MD-04 · D-006 — OpenCode 설정 옵션 model·agent·variant 의 선택지·받는 값(목록 확인)과 다음 prompt 에 싣는 값",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+      "task": "T2"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "old": "      ['permission_mode', req.permissionMode],\n      ['effort', req.effort],",
+      "new": "      ['permission_mode', req.effort],\n      ['effort', req.permissionMode],",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.acp-config.test.ts",
+      "reason": "SD-01 · D-002 — 턴 요청 필드는 같은 이름의 설정 id 로 간다(권한 모드·effort 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M2",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "old": "        if (error instanceof AcpPortError && error.error.code === ACP_INVALID_PARAMS) continue",
+      "new": "        if (error instanceof AcpPortError && error.error.code === -32603) continue",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.acp-config.test.ts",
+      "reason": "SD-01 · D-003 — 받지 않는 값은 건너뛰고 적용 실패는 턴 오류다(두 오류 코드 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M3",
+      "file": "src/agent/adapters/common/acp-config.ts",
+      "old": "    current.set(spec.configId, value)\n    announce()",
+      "new": "    announce()\n    current.set(spec.configId, value)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/common/acp-config.contract.test.ts",
+      "reason": "AR-01 · D-004 — 갱신은 바뀐 값을 싣는다(값 바꾸기와 알리기 차례 맞바꿈)",
+      "task": "T1"
+    }
+  ],
+  "equivalents": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "설정 모듈 · 처리기 전환 · 재시작 판정",
+      "budgetSeconds": 330
+    },
+    {
+      "id": "T2",
+      "title": "두 채널 설정 옵션 · 실제 CLI · 결정 문서",
+      "budgetSeconds": 240
+    }
+  ]
+}
