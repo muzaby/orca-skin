@@ -6,7 +6,7 @@
 
 ## 결정
 
-1. **공통 prompt 모듈 (`app/src/agent/adapters/common/acp-prompt.ts`) 과 블록·요청 확장**: 처리기는 모든 Orcinus orca 입력(턴 프롬프트·이월 프렐류드·이어지는 턴)을 ACP `session/prompt` 로 보낸다. 본문은 첫 `text` 블록(여럿이면 빈 줄로 잇기), 이미지는 `image` 블록(경로가 있으면 file URL), 텍스트 첨부는 `resource_link` 블록(file URL·이름·MIME·크기)이며 ACP 필드가 없는 원형 값(id·출처·경로 원문·sha256, base64 제외)은 블록 `_meta["com.orcinus-orca/attachment"]` 에, 요구 앵커는 요청 `_meta["com.orcinus-orca/requirements"]` 에 싣는다. 그 밖의 블록(`resource` 등)은 `-32602` 로 거부한다.
+1. **공통 prompt 모듈 (`app/src/agent/adapters/common/acp-prompt.ts`) 과 블록·요청 확장**: 처리기는 모든 Orcinus orca 입력(턴 프롬프트·이월 프렐류드·이어지는 턴)을 ACP `session/prompt` 로 보낸다. 본문은 첫 `text` 블록(여럿이면 빈 줄로 잇기), 이미지는 `image` 블록(경로가 있으면 file URL), 텍스트 첨부는 `resource_link` 블록(file URL·이름·MIME·크기)이며 ACP 필드가 없는 원형 값(id·출처·경로 원문·sha256, base64 제외)은 블록 `_meta` 의 `com.orcinus-orca/attachment` 키에, 요구 앵커는 요청 `_meta` 의 `com.orcinus-orca/requirements` 키에 싣는다. 그 밖의 블록(`resource` 등)은 `-32602` 로 거부한다.
 2. **열기만 한 채널 (`openOnly`) 과 어댑터 표지 (`acpPrompt`)**: `SessionAdapter.acpPrompt` 를 알리는 어댑터(Claude `app/src/agent/adapters/claude/adapter.ts` · OpenCode `app/src/agent/adapters/opencode/v1/channel.ts`)에 대해 처리기(`app/src/agent/features/sessions/session-runtime.ts`)는 채널을 `TurnRequest.openOnly` 로 입력 없이 연 뒤, 이월 프렐류드와 본 프롬프트를 차례로 `acp.prompt` 로 보낸다. 표지가 없는 어댑터(mock 등)는 옛 길(spawn 입력·`pushTurn`·`submitInitial`)을 유지한다(옛 길 삭제는 H5).
 3. **보내는 순간 전달됨 & 넘기기 전 거부 표지 (`app/src/agent/adapters/common/acp-port.ts`)**: 처리기는 prompt 를 보내는 순간 `commitInitialSubmission` 으로 '전달됨'(취소 불가)을 확정한다(삽입을 기다리지 않는다 — 삽입 확정은 0354). 하네스에 넘기기 전에 거부할 때는 JSON-RPC `error.data["com.orcinus-orca/unsent"]` (`com.orcinus-orca/unsent`) 로 다음 길을 알린다:
    - `restart`: 이 채널은 입력을 더 받지 않는다 — 보내기 전 상태로 되돌리고 채널을 내린 뒤 새 채널에서 같은 prompt 를 다시 보낸다.

@@ -337,6 +337,20 @@ TO-BE  어댑터 수명 기계 user_message(채널 세션 · 출처 없음) → 
 - CI: 원격 `ci.yml` 은 push 뒤 GitHub Actions 에서 실행(로컬 가드 5종 + `eslint` + `typecheck` + `gate.mjs` PASS).
 - 대상 커밋: `(r1 구현 — 좌표는 INDEX)`
 
+## [구현자 기입] 구현 보고 (r2)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | verify 1 D1 대응: `docs/decisions/021-acp-prompt-submission.md` 결정 1 에서 `_meta["com.orcinus-orca/attachment"]`·`_meta["com.orcinus-orca/requirements"]` 표기를 백틱 단독 표기(`_meta` 의 `` `com.orcinus-orca/attachment` `` 키 · `` `com.orcinus-orca/requirements` `` 키)로 복원했다(불변식: 보호 시험이 요구하는 확장 키 이름은 백틱 단독 표기로 남긴다 — ADR-021 결정 3 `com.orcinus-orca/unsent` 및 ADR-022 5개 이름도 전수 확인). 코드·시험 파일 변경 없음. 보호 시험 5종 원본↔사본 5/5 동일 유지. |
+| 게이트 결과 | [r2.md](evidence/gate/r2.md) — **PASS** · 136s / 600s · 보호 시험 5/5 동일 · pair 8/8 통과(VP-08 31 · VP-06 20 · VP-04 138 · VP-05 183 · VP-01 4 · VP-03 14 passed / 5 skipped · VP-02 3 · ΔV1 신규 회귀 **VP-07 77 passed**) · 변이 39/39 red(등록 6 + 회귀 33 · green 0 · SKIP 0) · 찾은 것 0. `check-doc-inventory --check` · `check-product-naming` PASS. |
+| 설계 대비 차이 | 해당 없음 — ΔV1 설계·D1 대응 방향 그대로 반영했다. |
+| Product/UX 파생 검토 | 해당 없음 — 문서 표기 수정만 있어 사용자 대면 동작·문자열 변화 없음. |
+| 발견 | 해당 없음 — D1 닫힘, PLAN_GAP 없음. |
+
+- 테스트 파일 규칙: 이번 턴(r2)에 추가·수정한 테스트 파일 없음(r1 상태 그대로).
+- CI: 원격 `ci.yml` 은 push 뒤 GitHub Actions 에서 실행(r1 실패 지점인 `scripts/policy/acp-prompt-adr.test.ts` 는 VP-07 77/77 통과로 닫힘).
+- 대상 커밋: `(r2 구현 — 좌표는 INDEX)`
+
 ---
 
 ## [검증자 기입] 파생 이슈
