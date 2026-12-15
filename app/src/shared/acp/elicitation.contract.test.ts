@@ -73,7 +73,8 @@ type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 
 export const same = <A, B>(proof: Same<A, B>): Same<A, B> => proof
 
 // 쓰는 메서드 — 사용자 응답 요청은 권한(session/request_permission)과 질문(elicitation/create)이다.
-same<Acp.AcpMethod, 'session/prompt' | 'session/cancel' | 'session/request_permission' | 'session/set_config_option' | 'session/update' | 'elicitation/create'>(true)
+// 0357(S-12): 뒤 handoff 가 더한 메서드(terminal/cancel · tool_call/cancel)는 그 시험이 핀으로 갖는다.
+same<Extract<Acp.AcpMethod, 'session/prompt' | 'session/cancel' | 'session/request_permission' | 'session/set_config_option' | 'session/update' | 'elicitation/create'>, 'session/prompt' | 'session/cancel' | 'session/request_permission' | 'session/set_config_option' | 'session/update' | 'elicitation/create'>(true)
 same<SessionEventAcpValues['session.permission'], Acp.AcpRequestPermissionRequest | Acp.AcpRequestPermissionResponse | Acp.AcpCreateElicitationRequest | Acp.AcpCreateElicitationResponse>(true)
 same<Acp.AcpCreateElicitationResponse['action'], 'accept' | 'decline' | 'cancel'>(true)
 same<Acp.AcpElicitationPropertySchema['type'], 'string' | 'number' | 'integer' | 'boolean' | 'array'>(true)

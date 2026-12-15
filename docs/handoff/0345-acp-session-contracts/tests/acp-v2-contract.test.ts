@@ -71,8 +71,8 @@ const FIXTURE = `import type * as Acp from './v2'
 type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
 export const same = <A, B>(proof: Same<A, B>): Same<A, B> => proof
 
-// 쓰는 메서드와 갱신 종류 — 이 목록 밖은 옮기지 않는다. 0355(S-12): elicitation/create 는 0355 시험이 핀으로 갖는다.
-same<Exclude<Acp.AcpMethod, 'elicitation/create'>, 'session/prompt' | 'session/cancel' | 'session/request_permission' | 'session/set_config_option' | 'session/update'>(true)
+// 쓰는 메서드와 갱신 종류 — 이 목록 밖은 옮기지 않는다. 0355·0357(S-12): 뒤 handoff 가 더한 메서드는 그 시험이 핀으로 갖는다.
+same<Extract<Acp.AcpMethod, 'session/prompt' | 'session/cancel' | 'session/request_permission' | 'session/set_config_option' | 'session/update'>, 'session/prompt' | 'session/cancel' | 'session/request_permission' | 'session/set_config_option' | 'session/update'>(true)
 same<Acp.AcpSessionUpdateKind, 'user_message' | 'agent_message' | 'agent_message_chunk' | 'agent_thought' | 'agent_thought_chunk' | 'tool_call_update' | 'tool_call_content_chunk' | 'state_update' | 'usage_update' | 'subagent_update' | 'terminal_update' | 'terminal_output_chunk' | 'session_info_update' | 'config_option_update' | 'compaction_update' | 'compaction_summary_chunk' | 'notice'>(true)
 
 // 닫힌 값 목록 — 스키마의 열린 가지(other·unknown)는 옮기지 않는다. ToolKind 의 'other' 는 스키마의 기본 종류다.

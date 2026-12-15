@@ -99,8 +99,13 @@ const background = (notes: AcpUpdateSessionNotification[]): unknown[] =>
       (update.sessionUpdate === 'tool_call_content_chunk' && update.content.type !== 'content') ||
       (update.sessionUpdate === 'tool_call_update' && update.toolCallId.startsWith('task:'))
     ) {
-      const { _meta, ...rest } = update as typeof update & { _meta?: unknown }
+      // 0357(S-12): cancel 능력(capabilities)은 0357 시험이 본다 — 여기서는 갱신의 차례와 값만 본다.
+      const { _meta, capabilities, ...rest } = update as typeof update & {
+        _meta?: unknown
+        capabilities?: unknown
+      }
       void _meta
+      void capabilities
       return [{ session: note.sessionId, ...rest }]
     }
     return []

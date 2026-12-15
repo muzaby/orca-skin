@@ -1,0 +1,258 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "38b531451",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0357-acp-background-control/tests/session-runtime.acp-cancel.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-cancel.test.ts"
+    },
+    {
+      "source": "docs/handoff/0357-acp-background-control/tests/claude-acp-cancel.test.ts",
+      "target": "app/src/agent/adapters/claude/adapter.acp-cancel.test.ts"
+    },
+    {
+      "source": "docs/handoff/0357-acp-background-control/tests/opencode-acp-cancel.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.acp-cancel.test.ts"
+    },
+    {
+      "source": "docs/handoff/0357-acp-background-control/tests/acp-cancel.contract.test.ts",
+      "target": "app/src/shared/acp/cancel.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0357-acp-background-control/tests/claude-acp-cancel.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-acp-cancel.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0357-acp-background-control/tests/acp-control-adr.test.ts",
+      "target": "app/scripts/policy/acp-control-adr.test.ts"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "task": "T1",
+      "tests": [
+        "src/agent/features/sessions/acp-session-state.cancel.test.ts",
+        "src/agent/adapters/common/acp-content.cancel.test.ts",
+        "src/agent/adapters/common/acp-content.background.test.ts"
+      ]
+    },
+    {
+      "id": "VP-04",
+      "level": "ST",
+      "task": "T1",
+      "tests": [
+        "src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "src/agent/features/sessions/session-runtime.port-state.test.ts",
+        "src/agent/features/sessions/acp-session-state.background.test.ts",
+        "src/agent/features/chat/stop-subagent.test.ts",
+        "src/agent/features/chat/background-controller.test.ts"
+      ]
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "task": "T1",
+      "tests": [
+        "src/shared/acp/cancel.contract.test.ts",
+        "src/shared/acp/v2.contract.test.ts",
+        "src/shared/acp/elicitation.contract.test.ts"
+      ]
+    },
+    {
+      "id": "VP-06",
+      "level": "IT",
+      "task": "T1",
+      "tests": [
+        "src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-cancel.test.ts",
+        "src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "src/agent/adapters/common/acp-content.recorded.test.ts"
+      ]
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "task": "T2",
+      "tests": [
+        "scripts/e2e/claude-acp-cancel.cli.integration.test.ts"
+      ]
+    },
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "task": "T2",
+      "tests": [
+        "scripts/policy/acp-control-adr.test.ts"
+      ]
+    },
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "task": "T2",
+      "tests": [
+        "scripts/e2e/claude-acp-background.cli.integration.test.ts",
+        "scripts/e2e/claude-acp-content.cli.integration.test.ts",
+        "scripts/e2e/claude-acp-port.cli.integration.test.ts",
+        "scripts/e2e/opencode-acp-port.cli.integration.test.ts"
+      ]
+    },
+    {
+      "id": "VP-07",
+      "level": "AT",
+      "task": "T2",
+      "tests": [
+        "scripts/policy/acp-background-adr.test.ts",
+        "scripts/policy/acp-user-requests-adr.test.ts",
+        "scripts/policy/acp-insertion-adr.test.ts",
+        "scripts/policy/acp-prompt-adr.test.ts",
+        "scripts/policy/acp-config-adr.test.ts",
+        "scripts/policy/acp-content-adr.test.ts",
+        "scripts/policy/acp-session-processor-adr.test.ts",
+        "scripts/policy/opencode-acp-port-docs.test.ts",
+        "scripts/policy/acp-agent-port-adr.test.ts",
+        "scripts/policy/session-protocol-docs.test.ts",
+        "scripts/policy/session-publisher-adr.test.ts",
+        "scripts/policy/legacy-hook-contract.test.ts",
+        "scripts/policy/product-identity.test.ts"
+      ]
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/features/sessions/acp-session-state.ts",
+      "lines": "70-71",
+      "cite": "SD-01 · D-004 — 터미널: 알린 cancel 능력(null 이면 거둠) · exitStatus 면 끝",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/features/sessions/acp-session-state.ts",
+      "lines": "79-85",
+      "cite": "SD-01 · D-004 — 도구 호출: cancel 능력 · 끝 상태(completed·failed·cancelled)면 끝",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/features/sessions/acp-session-state.ts",
+      "lines": "89-94",
+      "cite": "SD-01 · D-004 — 하위 세션: cancel 능력 · 작업 _meta 의 taskId · idle 이면 끝",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/features/sessions/acp-session-state.ts",
+      "lines": "99-111",
+      "cite": "SD-01 · D-003·D-004 — 작업 id → 터미널(같은 id) · 합성 도구 호출(task:id) · 하위 세션(taskId) 순, cancel 능력이 있고 끝나지 않은 것만",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "1499-1510",
+      "cite": "SD-01 · D-001·D-003 — 포트 어댑터는 대상 종류대로 terminal/cancel · tool_call/cancel · 하위 session/cancel, 대상이나 요청이 없으면 거부(문구 고정) · 지금 길 어댑터는 어댑터 함수",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "1519-1529",
+      "cite": "SD-01 · D-002·D-008 — 백그라운드로 보내기는 그 도구 호출 세션의 확장 요청, 채널·세션을 모르거나 확장이 없거나 거부하면 false · 지금 길 어댑터는 어댑터 함수",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C7",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "246-262",
+      "cite": "AR-01 · D-004·D-006 — 멈출 수 있는 대상: cancel 을 지원하는 대응의 알린 터미널(끝나지 않음) · 세운 도구 호출(끝나지 않음) · 하위 세션(끝나지 않음, 전경이면 띄운 도구 id)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C8",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "136-137",
+      "cite": "AR-01·AR-02 · D-004 — cancel 을 지원하는 채널만 능력을 알리고 끝에서 거둔다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts src/agent/adapters/opencode/v1/channel.acp-cancel.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C9",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "488-498",
+      "cite": "AR-01 · D-004 — 끝난 하위 세션은 멈출 대상이 아니고 능력을 거둔다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C10",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "1386-1391",
+      "cite": "AR-01 · D-006 — 하위 세션 cancel: 전경이면 먼저 백그라운드로 돌린 뒤 멈춘다 · 멈출 수 없으면 아무것도 안 함",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C11",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "1399-1418",
+      "cite": "AR-01 · D-003·D-005 — terminal/cancel · tool_call/cancel 은 작업의 SDK stopTask, 모르면 -32602 · 확장 background 는 SDK backgroundTasks, 모르는 메서드 -32601",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+      "task": "T1"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "old": "        target?.kind === 'terminal'",
+      "new": "        target?.kind === 'tool_call'",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+      "reason": "SD-01 · D-003 — 터미널은 terminal/cancel(도구 호출 대상과의 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M2",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "old": "? { taskId } : { taskId, foreground }",
+      "new": "? { taskId, foreground } : { taskId }",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+      "reason": "AR-01 · D-006 — 전경 하위 작업만 먼저 백그라운드로(전경·백그라운드 갈래의 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M3",
+      "file": "src/agent/features/sessions/acp-session-state.ts",
+      "old": "      if (update.state?.state === 'idle') known.done = true",
+      "new": "      if (update.state?.state === 'running') known.done = true",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+      "reason": "SD-01 · D-004 — 하위 세션은 idle 이면 끝(running 과의 맞바꿈)",
+      "task": "T1"
+    }
+  ],
+  "equivalents": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "공용 값 · 포트 · 대응 cancel 능력 · 처리기 대상 · 확장 요청 · Claude 포트",
+      "budgetSeconds": 400
+    },
+    {
+      "id": "T2",
+      "title": "실제 CLI · 문서 회귀",
+      "budgetSeconds": 200
+    }
+  ]
+}
