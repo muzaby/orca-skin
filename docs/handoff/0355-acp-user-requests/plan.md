@@ -397,7 +397,10 @@ TO-BE  canUseTool / permission.asked·question.asked
 
 ## [검증자 기입] 파생 이슈
 
-(검증자 기입)
+| ID | 이슈 | 처리 | 상태 |
+|---|---|---|---|
+| D1 | root 실행 게이트의 VP-03 1 failed(0351 하위 에이전트 장면 180 s 시간 초과) | 불필요(환경 — root 의 `--dangerously-skip-permissions` 거부 · 기준 트리 같은 실패 · 비-root 게이트 PASS) — [verify 1](verify.md) | CLOSED |
+| D2 | `gate.json` C14 `cite` 노드 표기 `SD-02`(registry 는 `MD-02`) | 불필요(근거 — D-006·내용 일치, 판정 영향 없음) — [verify 1](verify.md) | CLOSED |
 
 ## 부록 A — 목록 A diff(기준 `2092413cf`, 시제품 생산 코드)
 
