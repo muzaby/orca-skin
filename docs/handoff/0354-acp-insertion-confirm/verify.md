@@ -49,3 +49,48 @@ RETURN_TO_PLAN — 막는 발견 2(고침 구현자 1 · 설계자 1). head CI �
 - plan `[검증자 기입] 파생 이슈`: D1·D2.
 - INDEX: `verify` · `RETURN_TO_PLAN` · 다음 주체 **Claude** · 라운드 2 · 대상 커밋 `0e815e00`(설계)·`fcb6acb4`(r1) — `git cat-file -t` commit, `origin/main` 미병합(PR #676 브랜치).
 - 후보 표: 없음.
+
+## 판정 — verify 2회째: **PASS**
+
+PASS — 막는 발견 0(고침 구현자 0 · 설계자 0). verify 1 D1(ADR-021 이름)·D2(문서 회귀 pair)가 닫혔고 게이트·head CI 모두 green 이다. 다음 주체 없음 — 사람 실기 없음.
+
+| 항목 | 값 |
+|---|---|
+| 검증 세션 | 새 세션 · 에이전트 `claude` · 구현 턴(`gemini`, r1·r2 trailer `Agent: gemini`)과 다른 에이전트 — 모델 조건 해당 없음 |
+| 대상 | 구현 커밋 `79eb2b74`(r2) · 설계 `0e815e00`(READY)·`981fb71d`(ΔV1) · r1 `fcb6acb4` · 검증한 head `79eb2b74` |
+| 확장 창 | verify 2회째 — 창 안 · 사용자 요구 변경 ΔV로 다시 열린 노드: 없음(ΔV1 은 verify 정정) |
+| 기준선 | r2 가 바꾼 plan 행: `[구현자 기입] 구현 보고 (r2)` 절만(`git diff 981fb71 79eb2b7 -- plan.md`) · 보호 시험·`gate.json` 설계 커밋 밖 변경: 없음(`981fb71..79eb2b7` 에 `tests/`·`gate.json` 0) · `check-handoff.mjs --overrides` Hook-Override 0건 |
+| 게이트 | [`evidence/gate/verify2.md`](evidence/gate/verify2.md) — **PASS** · 63 s / 600 s · 보호 시험 5/5 · pair 8/8(VP-07 77 passed) · 변이 39(red 39 · green 0 · SKIP 0) · 찾은 것 0 · `dirty: false`. 비-root(`verifier`) 복제 트리에서 실행(verify 1 D3 과 같은 이유) |
+| CI | head `79eb2b74`(PR #676) `CI` run 49419894583 **통과** — 가드 6종 · lint 0 error · 20 warning · typecheck · vitest 1352 파일(1347 통과 · 5 skip) · 14383 케이스(14373 통과 · 1 expected fail · 9 skip) · `node --test` 1576/1576 · 호스트·preload 스모크 통과. `Handoff protocol` run 49419894570 통과 |
+| review 필요 | 불필요 — 회귀(게이트)·새어 나간 결함·9회째 CLOSED 없음 |
+
+### 체크리스트
+
+| # | 확인 | 결과 · 근거 |
+|---|---|---|
+| 1 | pair 시험이 설계 문장을 검사 | ✅ VP-07 11 파일이 §19-E 표의 "고치는 문서 → 그 문서를 읽는 보호 시험"과 맞다. 재검색(`grep -l <문서> docs/handoff/*/tests/*.ts`)에서 빠진 것은 0344 `session-publisher-docs`(사본 자리 없음 — 0346 이 `session-publisher-adr.test.ts` 로 대체)뿐. 코드 pair 는 r1 그대로(verify 1 ✅) |
+| 2 | production 경로 | ✅ r2 는 문서 1행만 바꿨다(`fcb6acb..79eb2b7` 의 `app/` 변경 0) — 코드 경로 판단은 verify 1 그대로 |
+| 3 | 핵심 자리 · 인용 · 동치 | ✅ AC9 는 회귀 잠금이라 핵심 자리 없음(§3 대조). C1~C10 좌표·동치 0 은 verify 1 그대로이고 변이 39 모두 red. M1 은 `--bail` 없이 손으로 다시 심어 3 failed 를 봤다(요약의 `tests 0ms` 는 bail 표시) |
+| 4 | ACTIVE Decision · Product/UX | ✅ ADR-021 결정 1 "`_meta` 의 `com.orcinus-orca/attachment` 키 · `com.orcinus-orca/requirements` 키"가 `acp-prompt.ts:24-25` 상수와 같은 의미 · 0353 AT-03 3/3(VP-07) |
+| 5 | diff 실패 모드 | ✅ 문서 1행 — 실패 모드 없음. 코드 실패 모드는 verify 1 그대로 |
+| 6 | 역방향 탐색 | ✅ `scan-surface.sh fcb6acb..79eb2b7` → "변경된 소스 파일이 없습니다" |
+| 7 | 사람 실기 | 없음 — OpenCode 실제 CLI 시험(VP-03 5 skip)은 CLI 부재로 건너뛰고 Windows CI 가 돈다 |
+| 8 | 운영 산출물 | ✅ `[구현자 기입] (r2)` 다섯 필드 채움 · r2 trailer 5키 파싱 정상(`git log -1 --format='%(trailers:only=true)'`) · `Handoff protocol` 통과 · 바뀐 `AGENTS.md` 없음 |
+
+### 발견
+
+| ID | 발견 | 출처 | 처리 | 근거 |
+|---|---|---|---|---|
+| D4 | `app/node_modules` 미설치 · root 실행 제한으로 게이트를 비-root 복제 트리에서 돌렸다 | 이 컨테이너 | 불필요(환경) | `ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci` 뒤 `verifier` 로 같은 head(`79eb2b74`, `dirty: false`) 실행 — 결과 파일만 옮겼다 |
+
+> verify 1 D1·D2 닫힘: D1 은 VP-07 의 `acp-prompt-adr.test.ts` 3/3 과 head CI green, D2 는 `gate.json` VP-07(ΔV1 `981fb71d`).
+
+### 사람 vs 에이전트
+
+- 사람 실기로 남긴 것: 없음.
+
+### 갱신한 곳
+
+- plan `[검증자 기입] 파생 이슈`: D1·D2 → CLOSED.
+- INDEX: 행을 [`INDEX-history.md`](../../archive/handoffs/INDEX-history.md) 로 옮김 · `verify` · `PASS` · 다음 주체 `—` · 라운드 2 · 대상 커밋 `0e815e00`·`fcb6acb4`·`981fb71d`·`79eb2b74` — `git cat-file -t` commit, `origin/main` 미병합(PR #676 브랜치).
+- 후보 표: 없음.
