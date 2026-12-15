@@ -167,8 +167,37 @@ function line(n: AcpUpdateSessionNotification): string {
   return u.sessionUpdate
 }
 
+// 0355(S-12): 포트 어댑터는 사용자 응답 요청을 처리기 client 로 낸다(ADR-023 — `requestPermission`·`createElicitation`).
+// 이 시험이 주는 승인 결정을 그 길로도 답한다 — 도구 승인은 같은 종류의 선택지, 질문은 form 속성 `q<i>` 다.
+function userAnswers(approve: TurnRequest['requestApproval']): Record<string, unknown> {
+  if (!approve) return {}
+  const decide = (signal?: AbortSignal): ReturnType<NonNullable<TurnRequest['requestApproval']>> =>
+    approve({ kind: 'tool_approval', toolName: '', input: undefined }, signal)
+  return {
+    requestPermission: async (request: unknown, signal?: AbortSignal) => {
+      const resolution = await decide(signal)
+      const kind = resolution.behavior === 'allow' ? 'allow_once' : 'reject_once'
+      const options = (request as { options: { optionId: string; kind: string }[] }).options
+      const optionId = options.find((item) => item.kind === kind)?.optionId ?? kind
+      return { outcome: { outcome: 'selected' as const, optionId } }
+    },
+    createElicitation: async (_request: unknown, signal?: AbortSignal) => {
+      const resolution = await decide(signal)
+      if (resolution.behavior !== 'allow') return { action: 'decline' as const }
+      const input = resolution.updatedInput as { answers?: Record<string, unknown> } | undefined
+      const answers = Object.values(input?.answers ?? {})
+      return {
+        action: 'accept' as const,
+        content: Object.fromEntries(answers.map((value, index) => [`q${index}`, value]))
+      }
+    }
+  }
+}
+
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function open(text: string, extra: Partial<TurnRequest> = {}) {
+  const approve: NonNullable<TurnRequest['requestApproval']> =
+    extra.requestApproval ?? (async () => ({ behavior: 'allow' }))
   const adapter = new OpenCodeAdapter(pool!, fetch)
   const timeline: string[] = []
   const updates: AcpUpdateSessionNotification[] = []
@@ -180,7 +209,7 @@ function open(text: string, extra: Partial<TurnRequest> = {}) {
     model: 'fixture/fixture-model',
     providerSettings,
     extensions: { skills: [] },
-    requestApproval: async () => ({ behavior: 'allow' }),
+    requestApproval: approve,
     acpClient: {
       update: (notification) => {
         // 0351 ΔV: 이 시험은 수명 갱신(삽입·상태)의 차례만 본다 — 내용 갱신은 0351 시험이 본다(ADR-019).
@@ -188,8 +217,9 @@ function open(text: string, extra: Partial<TurnRequest> = {}) {
         if (kind !== 'user_message' && kind !== 'state_update') return
         updates.push(notification)
         timeline.push(line(notification))
-      }
-    },
+      },
+      ...userAnswers(approve)
+    } as TurnRequest['acpClient'],
     ...extra
   })
   const pump = (async () => {

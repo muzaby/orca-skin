@@ -26,9 +26,46 @@ import { createManagedMcp } from '../../src/data/app/managed-mcp'
 import { sharedMcpResponses } from '../../src/agent/app/managed-mcp-concurrency.testfixture'
 import { scaleMs, scaledBudget } from '../test-time.mjs'
 
+// 0355(S-12): 포트 어댑터는 사용자 응답 요청을 처리기 client 로 낸다(ADR-023 — `requestPermission`·`createElicitation`).
+// 이 시험이 주는 승인 결정을 그 길로도 답한다 — 도구 승인은 같은 종류의 선택지, 질문은 form 속성 `q<i>` 다.
+function userAnswers(approve: TurnRequest['requestApproval']): Record<string, unknown> {
+  if (!approve) return {}
+  const decide = (signal?: AbortSignal): ReturnType<NonNullable<TurnRequest['requestApproval']>> =>
+    approve({ kind: 'tool_approval', toolName: '', input: undefined }, signal)
+  return {
+    requestPermission: async (request: unknown, signal?: AbortSignal) => {
+      const resolution = await decide(signal)
+      const kind = resolution.behavior === 'allow' ? 'allow_once' : 'reject_once'
+      const options = (request as { options: { optionId: string; kind: string }[] }).options
+      const optionId = options.find((item) => item.kind === kind)?.optionId ?? kind
+      return { outcome: { outcome: 'selected' as const, optionId } }
+    },
+    createElicitation: async (_request: unknown, signal?: AbortSignal) => {
+      const resolution = await decide(signal)
+      if (resolution.behavior !== 'allow') return { action: 'decline' as const }
+      const input = resolution.updatedInput as { answers?: Record<string, unknown> } | undefined
+      const answers = Object.values(input?.answers ?? {})
+      return {
+        action: 'accept' as const,
+        content: Object.fromEntries(answers.map((value, index) => [`q${index}`, value]))
+      }
+    }
+  }
+}
+
+/** 승인 결정 하나를 두 길(지금 코드의 승인 콜백 · 새 코드의 처리기 client)에 준다 — 0355(S-12). */
+function approvalPorts(approve: NonNullable<TurnRequest['requestApproval']>): Partial<TurnRequest> {
+  return {
+    requestApproval: approve,
+    acpClient: { update: () => undefined, ...userAnswers(approve) } as TurnRequest['acpClient']
+  }
+}
+
 vi.setConfig(scaledBudget({ testTimeout: 180_000, hookTimeout: 30_000 }))
 const fixtureData = vi.hoisted(() => ({ root: '' }))
-vi.mock('../../src/data/infra/config/user-data-path', () => ({ userDataPath: async () => fixtureData.root }))
+vi.mock('../../src/data/infra/config/user-data-path', () => ({
+  userDataPath: async () => fixtureData.root
+}))
 let executable: string | undefined
 try {
   executable = resolveOpenCodeExecutable()
@@ -376,7 +413,7 @@ await server.connect(new StdioServerTransport());`
           skills: [],
           managedMcp: managed.source.snapshot()
         },
-        requestApproval: approvals
+        ...approvalPorts(approvals)
       })
       const errors: unknown[] = []
       const timeout = setTimeout(() => turn?.close(), scaleMs(60_000))
@@ -441,7 +478,7 @@ await server.connect(new StdioServerTransport());`
       model: 'fixture/fixture-model',
       providerSettings,
       extensions: { skills: [], managedMcp: managed.source.snapshot() },
-      requestApproval: async (_action, signal) => {
+      ...approvalPorts(async (_action, signal) => {
         approvalSignal = signal
         return new Promise((resolve) =>
           signal?.addEventListener(
@@ -450,7 +487,7 @@ await server.connect(new StdioServerTransport());`
             { once: true }
           )
         )
-      }
+      })
     })
     const active = turn
     const observed: string[] = []
@@ -489,7 +526,7 @@ await server.connect(new StdioServerTransport());`
             skills: [],
             managedMcp: managed.source.snapshot()
           },
-          requestApproval: async () => ({ behavior: 'allow' })
+          ...approvalPorts(async () => ({ behavior: 'allow' }))
         }),
       (enabled) =>
         Object.assign(choices, {
@@ -543,7 +580,7 @@ await server.connect(new StdioServerTransport());`
             skills: [],
             managedMcp: managed.source.snapshot()
           },
-          requestApproval: async () => ({ behavior: 'allow' })
+          ...approvalPorts(async () => ({ behavior: 'allow' }))
         })
         stream = turn.eventBatches[Symbol.asyncIterator]()
       } else expect(await turn.pushTurn!({ text })).toEqual({ kind: 'accepted' })
@@ -597,7 +634,7 @@ await server.connect(new StdioServerTransport());`
       model: 'fixture/fixture-model',
       providerSettings,
       extensions: { skills: [], managedMcp: managed.source.snapshot() },
-      requestApproval: async () => ({ behavior: 'allow' })
+      ...approvalPorts(async () => ({ behavior: 'allow' }))
     })
     for await (const batch of turn.eventBatches) {
       expect(batch.events.filter((event) => event.type === 'error')).toEqual([])

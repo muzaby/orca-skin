@@ -190,9 +190,15 @@ describe('SDK hook 은 막기만 하고 허가하지 않는다 (0343 AC3)', () =
     expect(decisions.filter((d) => d !== undefined)).toEqual([])
   })
 
+  // 0355(S-12): 포트 어댑터는 사용자 응답 요청을 처리기 client 로 낸다(ADR-023) — 묻는 길은 승인 콜백 또는
+  // client 의 `requestPermission` 이다. 둘 다 주면 지금 코드와 새 코드에서 같은 것을 본다.
   it('승인 콜백이 있으면 canUseTool 이 SDK 에 실리고, 없으면 옵션 자체가 없다', async () => {
     const withApproval = await runTurn({
-      requestApproval: vi.fn(async () => ({ behavior: 'deny' }) as never)
+      requestApproval: vi.fn(async () => ({ behavior: 'deny' }) as never),
+      acpClient: {
+        update: () => undefined,
+        requestPermission: async () => ({ outcome: { outcome: 'cancelled' as const } })
+      } as TurnRequest['acpClient']
     })
     expect(typeof withApproval.canUseTool).toBe('function')
     h.queryMock.mockClear()
