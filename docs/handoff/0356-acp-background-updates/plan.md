@@ -316,7 +316,11 @@ TO-BE  같은 공급자 이벤트 → acpContent.background(먼저) → terminal
 
 ## [검증자 기입] 파생 이슈
 
-(검증자 기입)
+| ID | 이슈 | 처리 | 상태 |
+|---|---|---|---|
+| D1 | OpenCode 백그라운드 하위 세션은 목록에 든 동안 자기 `state_update` 를 받지 않는다 | 불필요(선언 경계 §13 — 하위 세션 상태는 0351 대응) | 닫힘 — [verify 1](verify.md) |
+| D2 | VP-03 OpenCode CLI 5 사례 skip | 불필요(환경 — CLI 부재) | 닫힘 — [verify 1](verify.md) |
+| D3 | `ui-thread-rules.mjs` `ALLOWED.n.e2e` 등록이 §11 밖 | 불필요(보호 시험 사본에 필요한 등록 · 규범 행 아님) | 닫힘 — [verify 1](verify.md) |
 
 ## 부록 A — 목록 A diff(기준 `986558cd7`, 시제품 생산 코드)
 
