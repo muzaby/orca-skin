@@ -7,6 +7,7 @@ import type { AcpSessionUpdate } from '../../../../shared/acp/v2'
 import type { LiveTurn, ProviderMessageBatch } from '../../../../node/adapters/common/types'
 import type { TurnRequest } from '../../common/turn'
 import { ACP_INVALID_PARAMS, ACP_ORIGIN_META, ACP_REQUEST_CANCELLED } from '../../common/acp-port'
+import { acpApprovalClient } from '../../common/acp-requests.testfixture'
 import { assistantMessage, openCodeEvent as event, textPart } from './adapter.testfixture'
 import { openCodeChannel } from './channel'
 import type { OpenCodeClientLease } from './session-context'
@@ -121,21 +122,19 @@ function harness(
       knownServers: () => ['jira']
     }
   } as unknown as OpenCodeClientLease
+  const update = (n: Note): void => {
+    notes.push(n)
+    log.push(`update:${n.update.sessionUpdate}${'state' in n.update ? `:${n.update.state}` : ''}`)
+  }
   const req = {
     sessionId: options.sessionId ?? 's1',
     cwd: 'C:/work',
     text: 'initial',
     extensions: { skills: [] },
-    requestApproval: options.requestApproval,
     signal: options.signal?.signal,
-    acpClient: {
-      update: (n: Note) => {
-        notes.push(n)
-        log.push(
-          `update:${n.update.sessionUpdate}${'state' in n.update ? `:${n.update.state}` : ''}`
-        )
-      }
-    }
+    acpClient: options.requestApproval
+      ? acpApprovalClient(options.requestApproval, { update })
+      : { update }
   } as unknown as TurnRequest
   // 채널은 연결 확인 이벤트를 받은 뒤에야 첫 입력을 넘긴다(warm-fence 시험과 같은 순서).
   queue.push(event('server.connected', {}))

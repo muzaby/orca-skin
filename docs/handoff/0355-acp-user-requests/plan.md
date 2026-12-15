@@ -348,7 +348,44 @@ TO-BE  canUseTool / permission.asked·question.asked
 
 ## [구현자 기입] 구현 보고 (r1)
 
-(구현자 기입)
+### 구현 보고
+
+- **보호 시험 복사 확인**: `gate.json` `protectedTests` 6개 원본을 사본 위치에 바이트 동일하게 복사(`gate.mjs` 6/6 동일 확인).
+- **T1 (공용 값 · 포트 · 대응 · 수명 기계 · 처리기)**:
+  - `app/src/shared/acp/v2.ts` — `AcpMethod`에 `'elicitation/create'` 추가, elicitation form 모드·세션 범위 타입 및 머리말 읽은 날짜(`2026-12-15`) 갱신.
+  - `app/src/shared/session-events.ts` — `session.permission`에 `AcpCreateElicitationRequest | AcpCreateElicitationResponse` 추가.
+  - `app/src/agent/adapters/common/acp-port.ts` — `AcpClientPort`에 `requestPermission?`·`createElicitation?` 메서드 및 머리말 갱신.
+  - `app/src/agent/adapters/common/acp-requests.ts`(신규) — `acpUserRequest`·`acpUserResolution`·`acpUserAction`·`acpUserResponse`·`acpUserRequester` 구현(부록 A 그대로).
+  - `app/src/agent/adapters/common/acp-lifecycle.ts` — `request(session, send)` 추가(세션 확정 대기 · 채널 세션 요청 동안 `requires_action` · 하위 세션 상태 불변 · 닫힘 시 `-32800` 거부).
+  - `app/src/agent/features/sessions/session-runtime.ts` — `wrapRequest`에서 포트 어댑터(`acpPrompt`)의 `requestApproval`을 제거하고 `acpClient.requestPermission`·`createElicitation`을 프레임 승인 위임(`delegate.requestApproval`)으로 연결(내려간 채널·취소·위임 없음/예외 시 `cancelled`/`cancel`).
+  - UT: `app/src/agent/adapters/common/acp-requests.test.ts`(신규, 표 U1 ①~⑨ · `toStrictEqual`), `app/src/agent/adapters/common/acp-lifecycle.test.ts`(표 U2 추가).
+- **T2 (두 어댑터 채널 · 표 R 기존 시험 · 문서)**:
+  - `app/src/agent/adapters/claude/adapter.ts` — `makeCanUseTool` 셋째 인자(`toolCallId`) 추가·`onUserWait` 퇴역, `openChannel`에서 `acpUserRequester`로 main/하위(`subagent:<Agent 도구 id>`) 요청 배선.
+  - `app/src/agent/adapters/opencode/v1/{activity,approval,channel}.ts` — `OpenCodeActivityMapper.requestTarget`, `replyToApproval(..., approve)`, `openCodeChannel`의 `acpUserRequester` 배선·`waitsForUser` 퇴역.
+  - `app/scripts/ui-thread-rules.mjs` — `ALLOWED.n.policy`에 `scripts/policy/acp-user-requests-adr.test.ts` 등록.
+  - 문서: `docs/decisions/023-acp-user-requests.md`(신규), `docs/decisions/README.md`, `docs/INDEX.md`, `docs/arch/backend/provider-runtime.md` 갱신.
+  - 표 R 기존 시험(10파일) 및 보조 `app/src/agent/adapters/common/acp-requests.testfixture.ts`(신규): `adapter.canusetool.test.ts` 셋째 인자 단언, 나머지 9파일을 `acpApprovalClient` 기반으로 전환(`adapter.plan-file.test.ts`·`adapter.plan-narrative.test.ts`는 스트림이 닫힌 뒤 `canUseTool`을 부르던 흉내 이터레이터를 호출 완료까지 유지, `adapter.plan-mode.test.ts`는 하위 요청 전 `task_started` 방출, `opencode/v1/adapter.test.ts`는 질문 텍스트 기준 분기).
+- **추가·수정 테스트 소스 규칙 점검**: `acp-requests.test.ts`·`acp-requests.testfixture.ts`·표 R 10파일 모두 타이머/실-git/네이티브 DB 미사용, unit 풀·시간 예산·호스트 격리 규칙 위반 0(`check-test-budgets.mjs`·`check-ui-thread.mjs` 통과).
+
+### 게이트 결과
+
+- **전체 게이트**: [`evidence/gate/r1.md`](evidence/gate/r1.md) — **PASS** · 경과 **249s / 600s** · 보호 시험 **6/6 동일** · pair **9/9 통과** · 변이 **100/100 red** (green 0 · SKIP 0) · 찾은 것 0.
+- **pair별**: VP-08 38 passed · VP-09 229 passed · VP-05 6 passed · VP-06 9 passed · VP-04 158 passed · VP-01 4 passed · VP-02 3 passed · VP-03 7 passed / 5 skipped(실제 CLI 미설치 환경) · VP-07 78 passed.
+- **정적·위생 게이트**: `npm run lint` 0 error · `npm run typecheck`(node/web/test) 통과 · `check-ui-thread.mjs` OK · `check-test-budgets.mjs` OK · `check-doc-inventory.mjs --check` OK · `check-product-naming.mjs` OK · `check-migrations-appendonly.mjs` OK. 전체 `ci.yml`은 push 뒤 GitHub Actions에서 확인한다.
+
+### 설계 대비 차이
+
+- 해당 없음 — 생산 코드는 부록 A diff를 그대로 적용했고 `v2.ts` 머리말 읽은 날짜(§11)만 보강했다.
+
+### Product/UX 파생 검토
+
+- 사용자 대면 문자열·카드 UI·broker 변경 없음(기존 허용/세션 동안 허용/거부·승인/거부 라벨과 카드 구조 그대로 유지, 질문 카드의 미사용 `input` 키만 D-008대로 제거).
+- 실패 경로 전부 Part I 상태표에 대응: 내려간 채널의 늦은 요청·이미 취소된 요청·위임 없음/예외 → 위임 미호출 + `cancelled`/`cancel`(카드 미생성, 거부 귀결), 모르는 Claude 하위 작업·form 미지원 client 질문 → 요청 미전송 + `deny`(채널 상태 불변), `lifecycle` 닫힘 → `-32800` 거부 → `deny`.
+- 저장소 이중 쓰기·새 캐시·늦은 응답에 의한 화면 되돌림 없음.
+
+### 발견
+
+- 해당 없음 — PLAN_GAP 및 범위 밖 신규 결함 없음.
 
 ## [검증자 기입] 파생 이슈
 

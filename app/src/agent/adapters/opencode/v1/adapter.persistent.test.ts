@@ -16,6 +16,7 @@ import {
 import { openCodePluginId } from '../../../../node/adapters/opencode/v1/plugin-installation'
 import { OpenCodeSessionContexts } from './session-context'
 import { scaleMs } from '../../../../../scripts/test-time.mjs'
+import { acpApprovalClient } from '../../common/acp-requests.testfixture'
 
 vi.mock('../../../../node/infra/error-report', () => ({ reportError: vi.fn() }))
 
@@ -148,6 +149,7 @@ function fixture(overrides: Partial<TurnRequest> = {}): {
     },
     fetchImpl
   )
+  const { requestApproval, ...restOverrides } = overrides
   return {
     adapter,
     live: adapter.sendMessage({
@@ -156,7 +158,10 @@ function fixture(overrides: Partial<TurnRequest> = {}): {
       text: 'First',
       promptUuid: 'first',
       extensions: { skills: [] },
-      ...overrides
+      ...restOverrides,
+      ...(requestApproval && !restOverrides.acpClient
+        ? { acpClient: acpApprovalClient(requestApproval) }
+        : {})
     }),
     requests,
     emit,

@@ -237,7 +237,7 @@ interface PermissionModeController {
 
 승인 콜백은 세션 초기화 이벤트보다 먼저 실행될 수 있다. 세션 ID 없는 요청은 진행 중인 새 채팅 draft에 보관하고, 해결 이벤트는 승인 ID가 일치하는 요청 소유자에게만 적용한다. draft가 실제 세션으로 승격되면 승인 상태를 유지하며 미해결 요청의 대기를 한 번 통지한다. 기존 세션의 모드 patch나 재방출로 대기 표시를 다시 만들지 않는다.
 
-승인 요청 wrapper는 폐기된 채널과 취소된 SDK 요청을 현재 delegate에 넘기지 않는다. runtime은 send/listen의 원래 턴 신호를 adoption 때 보존하고, 채널 신호와 분리된 getter로 승인 콜백에 제공한다. main 승인 콜백은 첫 await 전에 이 신호를 한 번 캡처해 SDK 신호와 합성하며, Exit의 파일 읽기 뒤에도 같은 합성 신호를 requestApproval에 전달한다. requester도 유효 승인 신호를 화면 표시·이력 저장 전에 확인한다. 살아 있는 child SDK 요청은 메인 턴 신호 getter를 조회하지 않고 SDK 신호만 따라 메인 턴 취소와 독립적으로 유지한다.
+처리기 `acpClient` 의 `requestPermission`·`createElicitation`(포트 어댑터)과 승인 요청 wrapper(MockAdapter)는 폐기된 채널과 취소된 요청을 현재 delegate에 넘기지 않는다. runtime은 send/listen의 원래 턴 신호를 adoption 때 보존하고, 채널 신호와 분리된 getter로 승인 콜백에 제공한다. main 승인 콜백은 첫 await 전에 이 신호를 한 번 캡처해 SDK 신호와 합성하며, Exit의 파일 읽기 뒤에도 같은 합성 신호를 ACP 요청기(`acpUserRequester`)에 전달한다. requester도 유효 승인 신호를 화면 표시·이력 저장 전에 확인한다. 살아 있는 child SDK 요청은 메인 턴 신호 getter를 조회하지 않고 SDK 신호만 따라 메인 턴 취소와 독립적으로 유지한다.
 
 | Provider | 처리 |
 |---|---|
@@ -446,7 +446,7 @@ type ModelProviderConfig =
 | `ask_question` / `plan_review` | 〃 (`:175`·`:176`) | `permission.requested(origin:'agent')` | 합성 |
 | `AskResult` / `PlanDecision` | 〃 | `ApprovalResolution` 특수형 | ✅ 와이어는 단일 `permissionRespond`(`{approvalId, resolution}`)로 2분기 일반화 완료(스테이지 C). `AskResult`/`PlanDecision` 은 어댑터/router 내부 도메인 표현으로 잔존 |
 | `ApprovalBroker` | `src/agent/features/approvals/broker.ts` | `PermissionBridge` + `PendingApprovalStateMachine` | ✅ ask/plan 2브로커 → 단일 `ApprovalBroker<ApprovalResolution>`(전체 tool) 통합 완료(스테이지 C) |
-| `makeCanUseTool` | `src/agent/adapters/claude/adapter.ts` | (PermissionBridge 어댑트) | ✅ 위험 도구 게이트(`RISKY_TOOLS`) 활성 — 단일 `requestApproval(action)` 콜백 소비(스테이지 C) |
+| `makeCanUseTool` | `src/agent/adapters/claude/adapter.ts` | (PermissionBridge 어댑트) | ✅ 위험 도구 게이트(`RISKY_TOOLS`) 활성 — ACP client `requestPermission`·`createElicitation` 요청기 소비([ADR-023](../../decisions/023-acp-user-requests.md)) |
 | `detectError` | 구 `src/agent/adapters/claude/adapter.ts` | `ErrorClassifier.classify` | ✅ 전환 완료 — `claudeErrorClassifier`(`adapters/claude/error-classifier.ts`)로 대체(§6) |
 | `permissionMode`(2종) | `src/shared/ipc.ts` | `NormalizedPermissionMode`(6종) | + 런타임 전환 |
 | `usage`(result) | adapters.md §1.5 | `ProviderReportedTelemetry`(구현됨 §8) | + AppMeasured(latency 만, 나머지 후속) |
@@ -618,4 +618,5 @@ interface ConfigManager {
 - 설정 옵션(0352): 공통 설정 모듈(`app/src/agent/adapters/common/acp-config.ts`)이 하네스별 설정(`model`·`permission_mode`·`effort` / `model`·`agent`·`variant`)을 `config_option_update` 로 알리고 `setConfigOption` 으로 적용한다. 처리기(`session-runtime.ts`)는 턴별 설정과 대화 중 권한 모드·모델 변경을 포트로 보내며, 같은 공급자 안의 모델 변경은 채널을 유지한다.
 - prompt 제출(0353): 공통 prompt 모듈(`app/src/agent/adapters/common/acp-prompt.ts`)이 턴 입력(본문·`image`·`resource_link`·요구 앵커 `_meta`)과 ACP `session/prompt` 블록을 왕복 변환하고 대기열(`createAcpPromptQueue`)로 차례·묶음·키 중복·넘기기 전 취소를 다룬다. `acpPrompt` 를 알리는 어댑터(Claude·OpenCode)에는 처리기가 채널을 `openOnly` 로 연 뒤 모든 입력을 `acp.prompt` 로 보내고, 보내는 순간 전달됨을 기록하며, `com.orcinus-orca/unsent` 표지(`restart`·`retry`·`failed`)로 넘기기 전 거부를 처리한다.
 - 삽입 확정(0354): `acp-session-state.ts` 가 채널 세션의 출처 `_meta` 없는 `user_message` 를 관찰하면 처리기(`session-runtime.ts`)가 삽입 자리에 표지를 세우고 prompt 응답 `messageId` 로 대기 배치를 대조해 `input.echo` 확정 신호를 낸다(포트 어댑터 자체 echo 는 버린다). `confirmsByInsertion` 이 참인 런타임에서 턴 조정자(`turn-coordinator.ts`)는 첫 모델 출력으로 확정하지 않고 `session.updated` 전 확정 신호는 세션 확정 뒤 적용한다.
-- 결정 근거: [ADR-017](../../decisions/017-acp-agent-port.md) · [ADR-019](../../decisions/019-acp-content-updates.md) · [ADR-020](../../decisions/020-acp-config-options.md) · [ADR-021](../../decisions/021-acp-prompt-submission.md) · [ADR-022](../../decisions/022-acp-insertion-confirm.md) · 상위 규약 [ADR-015](../../decisions/015-acp-v2-session-protocol.md).
+- 사용자 응답 요청(0355): 공용 대응 모듈(`app/src/agent/adapters/common/acp-requests.ts`)이 도구 승인·계획 검토를 `session/request_permission` 으로, 질문을 `elicitation/create`(form)로 변환하고 `acpUserRequester` 가 수명 기계 `lifecycle.request` 를 통해 처리기 `acpClient` 의 `requestPermission`·`createElicitation` 으로 낸다. 채널 세션의 요청이 나가 있는 동안만 `requires_action` 이며, 처리기(`session-runtime.ts`)는 포트 어댑터에 `requestApproval` 콜백을 넘기지 않고 client 요청 메서드를 기존 프레임 승인 위임으로 잇는다.
+- 결정 근거: [ADR-017](../../decisions/017-acp-agent-port.md) · [ADR-019](../../decisions/019-acp-content-updates.md) · [ADR-020](../../decisions/020-acp-config-options.md) · [ADR-021](../../decisions/021-acp-prompt-submission.md) · [ADR-022](../../decisions/022-acp-insertion-confirm.md) · [ADR-023](../../decisions/023-acp-user-requests.md) · 상위 규약 [ADR-015](../../decisions/015-acp-v2-session-protocol.md).

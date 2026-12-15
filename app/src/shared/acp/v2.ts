@@ -1,6 +1,6 @@
 // ACP v2(Agent Client Protocol) 중 Orcinus orca 에이전트 포트가 쓰는 부분만 옮긴 타입이다(ADR-015).
 //
-// 원문: https://agentclientprotocol.com/protocol/v2/schema.md — 2026-12-11 읽음, protocolVersion 2.
+// 원문: https://agentclientprotocol.com/protocol/v2/schema.md — 2026-12-11 읽음, elicitation 은 2026-12-15 읽음, protocolVersion 2.
 // 생성 원본: https://github.com/agentclientprotocol/agent-client-protocol 의 schema/v2/schema.json.
 // 쓰는 메서드·갱신 종류만 옮기고, 옮긴 객체는 스키마의 필드를 이름·선택 여부·null 허용까지 그대로 둔다.
 // 스키마의 열린 값(모르는 값을 받는 `other`·`unknown` 가지)은 옮기지 않는다 — Orcinus orca 는 이 값을 만들기만 한다.
@@ -252,6 +252,7 @@ export type AcpMethod =
   | 'session/request_permission'
   | 'session/set_config_option'
   | 'session/update'
+  | 'elicitation/create'
 /** `session/prompt` 요청. `idempotencyKey` 는 1~255자, 같은 세션에서 같은 키면 같은 messageId 를 받는다. */
 export type AcpPromptRequest = Meta & {
   sessionId: AcpSessionId
@@ -288,6 +289,85 @@ export type AcpRequestPermissionOutcome =
   | (Meta & { outcome: 'cancelled' })
   | (Meta & { outcome: 'selected'; optionId: AcpPermissionOptionId })
 export type AcpRequestPermissionResponse = Meta & { outcome: AcpRequestPermissionOutcome }
+/** 고르기 선택지 — `const` 가 답의 값이다. */
+export type AcpEnumOption = Meta & { const: string; title: string; description?: string | null }
+export type AcpStringFormat = 'email' | 'uri' | 'date' | 'date-time'
+/** 글 · 하나 고르기(`enum` 또는 `oneOf`). */
+export type AcpStringPropertySchema = Meta & {
+  type: 'string'
+  title?: string | null
+  description?: string | null
+  minLength?: number | null
+  maxLength?: number | null
+  format?: AcpStringFormat | null
+  default?: string | null
+  enum?: NonEmpty<string> | null
+  oneOf?: NonEmpty<AcpEnumOption> | null
+}
+export type AcpNumberPropertySchema = Meta & {
+  type: 'number'
+  title?: string | null
+  description?: string | null
+  minimum?: number | null
+  maximum?: number | null
+  default?: number | null
+}
+export type AcpIntegerPropertySchema = Meta & {
+  type: 'integer'
+  title?: string | null
+  description?: string | null
+  minimum?: number | null
+  maximum?: number | null
+  default?: number | null
+}
+export type AcpBooleanPropertySchema = Meta & {
+  type: 'boolean'
+  title?: string | null
+  description?: string | null
+  default?: boolean | null
+}
+/** 여러 개 고르기의 항목 — 값 목록(`type: 'string'` + `enum`) 또는 제목 붙은 선택지(`anyOf`, `type` 없음). */
+export type AcpMultiSelectItems =
+  | (Meta & { type: 'string'; enum: NonEmpty<string> })
+  | (Meta & { anyOf: NonEmpty<AcpEnumOption>; type?: never })
+export type AcpMultiSelectPropertySchema = Meta & {
+  type: 'array'
+  title?: string | null
+  description?: string | null
+  minItems?: number | null
+  maxItems?: number | null
+  items: AcpMultiSelectItems
+  default?: string[] | null
+}
+export type AcpElicitationPropertySchema =
+  | AcpStringPropertySchema
+  | AcpNumberPropertySchema
+  | AcpIntegerPropertySchema
+  | AcpBooleanPropertySchema
+  | AcpMultiSelectPropertySchema
+export type AcpElicitationSchema = Meta & {
+  type: 'object'
+  title?: string | null
+  properties: { [name: string]: AcpElicitationPropertySchema }
+  required?: string[] | null
+  description?: string | null
+}
+/** `elicitation/create` 요청 — form 모드 · 세션 범위만 옮긴다(url 모드 · 요청 범위는 쓰지 않는다). */
+export type AcpCreateElicitationRequest = Meta & {
+  mode: 'form'
+  message: string
+  requestedSchema: AcpElicitationSchema
+  sessionId: AcpSessionId
+  toolCallId?: AcpToolCallId | null
+}
+export type AcpElicitationContentValue = string | number | boolean | string[]
+/** 받음(답한 속성만 `content` 에) · 거절 · 닫음. */
+export type AcpCreateElicitationResponse = Meta &
+  (
+    | { action: 'accept'; content?: { [name: string]: AcpElicitationContentValue } | null }
+    | { action: 'decline' }
+    | { action: 'cancel' }
+  )
 /** `type`·`value` 는 요청 객체에 펼쳐 싣는다(스키마의 anyOf 가지). */
 export type AcpSetSessionConfigOptionRequest = Meta & {
   sessionId: AcpSessionId

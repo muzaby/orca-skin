@@ -314,3 +314,98 @@ describe('update · extension · 하위 세션 (표 C3 · VP-03)', () => {
     expect(throwing.state).toBe('idle')
   })
 })
+
+describe('request — 사용자 응답 요청 수명(0355 표 U2)', () => {
+  it('세션을 정하기 전 요청은 정해진 뒤 그 sessionId 로 보낸다', async () => {
+    const r = recorder()
+    const lc = createAcpLifecycle(r.client)
+    const received: string[] = []
+    const pending = lc.request(undefined, async (sid) => {
+      received.push(sid)
+      return 'ok'
+    })
+    expect(await settle(pending)).toEqual({ status: 'pending' })
+    expect(received).toEqual([])
+    lc.bind('s-late')
+    expect(await settle(pending)).toEqual({ status: 'resolved', value: 'ok' })
+    expect(received).toEqual(['s-late'])
+    expect(states(r.updates)).toEqual(['running', 'requires_action', 'running'])
+  })
+
+  it('닫힌 뒤 요청과 세션 정하기 전 닫힘은 모두 -32800 으로 거부한다', async () => {
+    const lc = createAcpLifecycle({ update: () => {} })
+    const waiting = lc.request(undefined, async () => 'never')
+    lc.close()
+    const first = await settle(waiting)
+    expect(first.status).toBe('rejected')
+    expect(first.status === 'rejected' && first.reason).toBeInstanceOf(AcpPortError)
+    expect(first.status === 'rejected' && (first.reason as AcpPortError).error.code).toBe(
+      ACP_REQUEST_CANCELLED
+    )
+
+    const afterClose = await settle(lc.request(undefined, async () => 'never'))
+    expect(afterClose.status).toBe('rejected')
+    expect(afterClose.status === 'rejected' && afterClose.reason).toBeInstanceOf(AcpPortError)
+  })
+
+  it('채널 요청은 requires_action → 응답 뒤 running 이고, 하위 세션 요청은 상태를 바꾸지 않는다', async () => {
+    const r = recorder()
+    const lc = createAcpLifecycle(r.client, 's1')
+    lc.apply({ kind: 'running' })
+
+    // 하위 세션 요청은 상태 변화 없음
+    let subSessionSeen = ''
+    await lc.request('subagent:tu-1', async (sid) => {
+      subSessionSeen = sid
+      expect(lc.state).toBe('running')
+      return 'sub-ok'
+    })
+    expect(subSessionSeen).toBe('subagent:tu-1')
+    expect(states(r.updates)).toEqual(['running'])
+
+    // 채널 요청은 requires_action → running
+    let resolveReq!: () => void
+    const mainReq = lc.request(undefined, async (sid) => {
+      expect(sid).toBe('s1')
+      expect(lc.state).toBe('requires_action')
+      await new Promise<void>((resolve) => {
+        resolveReq = resolve
+      })
+      return 'main-ok'
+    })
+    await Promise.resolve()
+    expect(lc.state).toBe('requires_action')
+    resolveReq()
+    expect(await mainReq).toBe('main-ok')
+    expect(lc.state).toBe('running')
+    expect(states(r.updates)).toEqual(['running', 'requires_action', 'running'])
+  })
+
+  it('겹친 채널 요청 둘은 둘 다 풀릴 때까지 requires_action 을 유지한다', async () => {
+    const r = recorder()
+    const lc = createAcpLifecycle(r.client, 's1')
+    lc.apply({ kind: 'running' })
+
+    let resolve1!: () => void
+    let resolve2!: () => void
+    const req1 = lc.request(
+      undefined,
+      () => new Promise<string>((res) => (resolve1 = () => res('1')))
+    )
+    const req2 = lc.request(
+      undefined,
+      () => new Promise<string>((res) => (resolve2 = () => res('2')))
+    )
+    await Promise.resolve()
+    expect(lc.state).toBe('requires_action')
+
+    resolve1()
+    expect(await req1).toBe('1')
+    expect(lc.state).toBe('requires_action')
+
+    resolve2()
+    expect(await req2).toBe('2')
+    expect(lc.state).toBe('running')
+    expect(states(r.updates)).toEqual(['running', 'requires_action', 'running'])
+  })
+})

@@ -11,6 +11,7 @@ import { isExcludedOpenCodeTool } from './mcp-exclusion'
 import type { LiveTurn, ProviderMessageBatch } from '../../../../node/adapters/common/types'
 import { OpenCodeActivityMapper } from './activity'
 import { isSettledOpenCodePermission, replyToApproval } from './approval'
+import { acpUserRequester } from '../../common/acp-requests'
 import { classifyOpenCodeError, openCodePreparationError } from './errors'
 import { createOpenCodeMessageId } from './message-id'
 import { modelRef } from './model-ref'
@@ -765,15 +766,22 @@ export function openCodeChannel(
                   { requestID: event.properties.id, directory: req.cwd, reply: 'once' },
                   { signal: approvalSignal, throwOnError: true }
                 )
-              : replyToApproval(client, event, req, approvalSignal)
-          const waitsForUser = isRoot && !excludedTool && !autoApproved
-          if (waitsForUser) {
-            const key = event.properties.id
-            lifecycle.apply({ kind: 'blocked', key })
-            void reply
-              .finally(() => lifecycle.apply({ kind: 'unblocked', key }))
-              .catch(() => undefined)
-          }
+              : replyToApproval(
+                  client,
+                  event,
+                  req,
+                  approvalSignal,
+                  // 사용자 응답 요청(ADR-023) — 요청이 속한 세션의 ACP 요청으로 처리기 client 에 낸다. 채널 세션의
+                  // 요청이 나가 있는 동안 requires_action 이다(수명 기계).
+                  // 도구 호출 없는 권한의 subject 는 그 권한 요청이다.
+                  acpUserRequester(req.acpClient, lifecycle, () =>
+                    activity!.requestTarget(
+                      event.properties.sessionID,
+                      event.properties.tool?.callID ??
+                        (event.type === 'permission.asked' ? event.properties.id : undefined)
+                    )
+                  )
+                )
           void reply.catch((error: unknown) => {
             if (
               event.type === 'permission.asked' &&

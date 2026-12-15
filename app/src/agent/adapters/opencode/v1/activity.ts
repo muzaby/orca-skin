@@ -1,4 +1,5 @@
 import type { Event } from '@opencode-ai/sdk/v2'
+import { acpChildSession } from '../../common/acp-content'
 import type { NormalizedEvent } from '../../../../shared/ipc'
 import type { BackgroundEvent } from '../../../../shared/background-task'
 import { OpenCodeEventMapper } from './map'
@@ -80,6 +81,24 @@ export class OpenCodeActivityMapper {
 
   ownsSession(id: string): boolean {
     return id === this.sessionId || this.children.has(id)
+  }
+
+  /**
+   * 사용자 응답 요청이 속한 ACP 세션과 그 도구 호출의 내용 갱신 id(ADR-023). 채널 세션이면 `sessionId` 가 없고, 하위 세션은
+   * 그 작업을 띄운 도구 호출의 하위 세션이다. 모르는 세션이면 undefined.
+   */
+  requestTarget(
+    id: string,
+    callId?: string
+  ): { sessionId?: string; toolCallId?: string } | undefined {
+    if (id === this.sessionId) return { toolCallId: callId }
+    const child = this.children.get(id)
+    return (
+      child && {
+        sessionId: acpChildSession(child.parent),
+        toolCallId: callId && `${id}:${callId}`
+      }
+    )
   }
 
   finish(): NormalizedEvent[] {

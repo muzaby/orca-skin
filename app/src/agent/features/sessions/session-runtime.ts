@@ -26,6 +26,12 @@ import {
   type AcpPromptUnsent
 } from '../../adapters/common/acp-port'
 import { acpPromptRequest, type AcpPromptInput } from '../../adapters/common/acp-prompt'
+import {
+  acpUserAction,
+  acpUserResponse,
+  type AcpUserRequest,
+  type AcpUserResponse
+} from '../../adapters/common/acp-requests'
 import { ACP_CONFIG_DEFAULT } from '../../adapters/common/acp-config'
 import { createAcpShadow } from './acp-shadow'
 import { createAcpSessionState, type AcpSessionState } from './acp-session-state'
@@ -1280,6 +1286,21 @@ export class SessionRuntime implements ManagedRuntime {
     for (const key of ADAPTER_DELEGATE_KEYS) {
       if (req[key] !== undefined) wrapped[key] = forward[key]
     }
+    // 포트 어댑터는 사용자 응답 요청을 client 메서드로 낸다(ADR-023) — 승인 위임을 직접 받지 않는다.
+    if (this.adapter.acpPrompt) wrapped.requestApproval = undefined
+    const answer = async (
+      request: AcpUserRequest,
+      signal?: AbortSignal
+    ): Promise<AcpUserResponse> => {
+      if (channelSignal.aborted || signal?.aborted) return acpUserResponse(request, undefined, true)
+      let resolution
+      try {
+        resolution = await this.delegate.requestApproval?.(acpUserAction(request), signal)
+      } catch {
+        resolution = undefined
+      }
+      return acpUserResponse(request, resolution, channelSignal.aborted || signal?.aborted === true)
+    }
     return {
       ...req,
       signal: this.channelController.signal,
@@ -1296,7 +1317,15 @@ export class SessionRuntime implements ManagedRuntime {
         extension: (notification) => {
           if (!channelSignal.aborted) this.acpState.extension(notification)
           else this.acpClient.extension?.(notification)
-        }
+        },
+        requestPermission: async (params, signal) =>
+          (await answer({ method: 'session/request_permission', params }, signal)) as Awaited<
+            ReturnType<NonNullable<AcpClientPort['requestPermission']>>
+          >,
+        createElicitation: async (params, signal) =>
+          (await answer({ method: 'elicitation/create', params }, signal)) as Awaited<
+            ReturnType<NonNullable<AcpClientPort['createElicitation']>>
+          >
       }
     }
   }

@@ -96,13 +96,14 @@ import { claudeErrorClassifier, errorEvent } from './error-classifier'
 import { resolveClaudeExecutable, resolveClaudeExecutableIdentity } from './executable'
 import { ClaudeInputReceipts } from './input-receipts'
 import { ClaudeAcpSignals } from './acp-signals'
-import { createAcpContent } from '../common/acp-content'
+import { acpChildSession, createAcpContent } from '../common/acp-content'
 import { ACP_CONFIG_DEFAULT, createAcpConfig } from '../common/acp-config'
 import type { EffortLevel } from '../../../shared/ipc'
 
 // effort 설정 옵션의 선택지 — SDK `applyFlagSettings({ effortLevel })` 가 받는 값(`shared/ipc.ts` EffortLevel).
 const EFFORT_LEVELS: readonly EffortLevel[] = ['low', 'medium', 'high', 'xhigh', 'max']
 import { createAcpLifecycle } from '../common/acp-lifecycle'
+import { acpUserRequester } from '../common/acp-requests'
 import {
   ACP_INTERNAL_ERROR,
   ACP_REQUEST_CANCELLED,
@@ -203,12 +204,14 @@ interface CanUseToolOptions {
   // readOnlyHint가 true가 아닌 runtime MCP 도구의 완전한 SDK 이름 집합. 미주입이면
   // 기존 위험 도구 정책만 적용한다.
   runtimeApprovalToolNames?: ReadonlySet<string>
-  // main 승인이 사용자 응답을 기다리기 시작·끝낼 때(ACP requires_action, 0347). 하위 에이전트 요청은 부르지 않는다.
-  onUserWait?: (key: string, waiting: boolean) => void
 }
 
 export function makeCanUseTool(
-  requestApproval?: (action: PermissionAction, signal?: AbortSignal) => Promise<ApprovalResolution>,
+  requestApproval?: (
+    action: PermissionAction,
+    signal?: AbortSignal,
+    toolCallId?: string
+  ) => Promise<ApprovalResolution>,
   opts: CanUseToolOptions = {}
 ): CanUseTool {
   type CanUseToolArgs = Parameters<CanUseTool>
@@ -247,19 +250,9 @@ export function makeCanUseTool(
         isRiskyTool(toolName) ||
         opts.runtimeApprovalToolNames?.has(toolName) === true)
     const childRequest = options?.agentID !== undefined
-    const waitKey = options?.requestId ?? options?.toolUseID ?? randomUUID()
-    const ask = async (
-      action: PermissionAction,
-      waitSignal?: AbortSignal
-    ): Promise<ApprovalResolution> => {
-      if (childRequest || !opts.onUserWait) return requestApproval!(action, waitSignal)
-      opts.onUserWait(waitKey, true)
-      try {
-        return await requestApproval!(action, waitSignal)
-      } finally {
-        opts.onUserWait(waitKey, false)
-      }
-    }
+    // 요청이 속한 세션과 requires_action 은 요청기(처리기 client 로 가는 ACP 요청)가 정한다(ADR-023).
+    const ask = (action: PermissionAction, waitSignal?: AbortSignal): Promise<ApprovalResolution> =>
+      requestApproval!(action, waitSignal, options?.toolUseID)
     // 첫 await 전에 원래 main 턴 소유권을 잡는다. await 뒤 최신 턴 getter를 다시 읽지 않는다.
     const mainSignal = needsApproval && !childRequest ? opts.getMainApprovalSignal?.() : undefined
     const approvalSignal = mainSignal
@@ -562,7 +555,6 @@ export class ClaudeAdapter implements SessionAdapter {
       signal,
       extensions,
       env,
-      requestApproval,
       permissionMode,
       model,
       effort,
@@ -637,6 +629,14 @@ export class ClaudeAdapter implements SessionAdapter {
     const receipts = new ClaudeInputReceipts()
     // ACP v2 에이전트 포트(0347) — 하네스 신호를 수명 기계에 넣는다. 아직 판정에는 쓰지 않는다.
     const lifecycle = createAcpLifecycle(req.acpClient, sessionId ?? '')
+    // 사용자 응답 요청(ADR-023) — main 요청은 채널 세션, 하위 에이전트 요청은 그 작업(task_id = agentID)을 띄운
+    // Agent 도구의 하위 세션이다. 그 작업을 아직 모르면 요청을 낼 세션이 없다 — 허락이 아니다.
+    const approve = acpUserRequester(req.acpClient, lifecycle, (action, toolCallId) => {
+      const agentId = action.providerRequest?.agentId
+      if (agentId === undefined) return { toolCallId }
+      const parent = ctx.taskToolUseById?.get(agentId)
+      return parent ? { sessionId: acpChildSession(parent), toolCallId } : undefined
+    })
     const acpSignals = new ClaudeAcpSignals()
     const acpContent = createAcpContent()
     // 설정 옵션(ADR-020) — 모델·권한 모드·effort. 적용은 SDK 라이브 setter 다(채널을 다시 띄우지 않는다).
@@ -881,9 +881,9 @@ export class ClaudeAdapter implements SessionAdapter {
           // canUseTool — AskUserQuestion·ExitPlanMode·위험 도구를 requestApproval 로 게이트하고
           // 안전 도구는 allow passthrough. 콜백 미주입(opencode 등) 시 옵션 자체를 생략해 현행
           // 자동 통과 동작을 유지한다.
-          ...(requestApproval
+          ...(approve
             ? {
-                canUseTool: makeCanUseTool(requestApproval, {
+                canUseTool: makeCanUseTool(approve, {
                   getMainApprovalSignal: req.getMainApprovalSignal,
                   providerGeneration: backgroundMapper.generation,
                   runtimeApprovalToolNames: runtimeToolApprovalNames,
@@ -892,10 +892,6 @@ export class ClaudeAdapter implements SessionAdapter {
                   // 입력에 싣지 않는 모델에서 우측 패널이 다시 빈다.
                   getPlanNarrative: () => ctx.lastAssistantText,
                   getPlanFiles,
-                  onUserWait: (key, waiting) =>
-                    lifecycle.apply(
-                      waiting ? { kind: 'blocked', key } : { kind: 'unblocked', key }
-                    ),
                   ...(isSubagentBlocked ? { isSubagentBlocked } : {})
                 })
               }

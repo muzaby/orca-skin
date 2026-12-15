@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 import { ACP_INVALID_PARAMS, ACP_ORIGIN_META, AcpPortError } from '../common/acp-port'
+import { acpApprovalClient } from '../common/acp-requests.testfixture'
 
 type Settled<T> =
   { status: 'resolved'; value: T } | { status: 'rejected'; reason: unknown } | { status: 'pending' }
@@ -201,11 +202,11 @@ describe('승인 대기 신호 — 목록 E·C5 (0347 T2)', () => {
   it('main 승인은 응답을 기다리는 동안만 requires_action 이고, 풀리면 running 으로 돌아온다', async () => {
     const resolvers: Array<(v: unknown) => void> = []
     const requestApproval = vi.fn(() => new Promise((resolve) => resolvers.push(resolve)))
-    const req = { ...baseReq(), requestApproval } as TurnRequest
+    const req = { ...baseReq() } as TurnRequest
     const flat: AcpSessionUpdate[] = []
-    req.acpClient = {
+    req.acpClient = acpApprovalClient(requestApproval as never, {
       update: ({ update }: { update: AcpSessionUpdate }) => flat.push(update)
-    } as never
+    })
     await heldLive(req)
     const pending = lastCanUseTool()(
       'AskUserQuestion',
@@ -224,30 +225,47 @@ describe('승인 대기 신호 — 목록 E·C5 (0347 T2)', () => {
     const flat: AcpSessionUpdate[] = []
     const resolvers: Array<(v: unknown) => void> = []
     const requestApproval = vi.fn(() => new Promise((resolve) => resolvers.push(resolve)))
-    const req = { ...baseReq(), requestApproval } as TurnRequest
-    req.acpClient = {
+    const req = { ...baseReq() } as TurnRequest
+    req.acpClient = acpApprovalClient(requestApproval as never, {
       update: ({ update }: { update: AcpSessionUpdate }) => flat.push(update)
-    } as never
-    await heldLive(req)
+    })
+    messages.length = 0
+    messages.push({
+      type: 'system',
+      subtype: 'task_started',
+      task_id: 'sub-1',
+      tool_use_id: 'agent-tu-1'
+    })
+    feed.hold = true
+    feed.wake = undefined
+    const live = await sendPrepared(new ClaudeAdapter(), req)
+    drainQuietly(live)
+    await flush()
     const pending = lastCanUseTool()(
       'AskUserQuestion',
       {},
-      { toolUseID: 't2', agentID: 'sub-1', signal: new AbortController().signal }
+      {
+        toolUseID: 't2',
+        requestId: 'r-sub',
+        agentID: 'sub-1',
+        signal: new AbortController().signal
+      }
     )
     await flush()
     expect(stateOf(flat)).not.toContain('requires_action')
     resolvers[0]!({ behavior: 'allow' })
     await pending
+    live.close()
   })
 
-  it('대기 키는 requestId 가 toolUseID 보다 우선하고, 두 대기는 각자 따로 푼다', async () => {
+  it('두 대기는 각자 따로 푼다', async () => {
     const flat: AcpSessionUpdate[] = []
     const resolvers: Array<(v: unknown) => void> = []
     const requestApproval = vi.fn(() => new Promise((resolve) => resolvers.push(resolve)))
-    const req = { ...baseReq(), requestApproval } as TurnRequest
-    req.acpClient = {
+    const req = { ...baseReq() } as TurnRequest
+    req.acpClient = acpApprovalClient(requestApproval as never, {
       update: ({ update }: { update: AcpSessionUpdate }) => flat.push(update)
-    } as never
+    })
     await heldLive(req)
     const canUse = lastCanUseTool()
     const a = canUse(
@@ -341,18 +359,14 @@ describe('입력 키 · echo — 목록 E (0347 T2)', () => {
   })
 })
 
-describe('승인 대기 키 · 하위 에이전트 — makeCanUseTool 직접 (0347 T2)', () => {
-  const allow = vi.fn(async () => ({ behavior: 'allow' as const }))
+describe('승인 대기 키 · 하위 에이전트 — makeCanUseTool 직접 (0347 T2 · 0355 갱신)', () => {
   const signal = (): AbortSignal => new AbortController().signal
 
-  it('대기 키는 requestId, 없으면 toolUseID, 둘 다 없으면 서로 다른 값이다', async () => {
-    const keys: Array<[string, boolean]> = []
-    const canUse = makeCanUseTool(
-      allow as never,
-      {
-        onUserWait: (key, waiting) => keys.push([key, waiting])
-      } as never
-    )
+  it('makeCanUseTool 은 toolUseID 를 셋째 인자로 넘기고 onUserWait 없이도 main 승인을 위임한다', async () => {
+    const ask = vi.fn<(...args: unknown[]) => Promise<{ behavior: 'allow' }>>(async () => ({
+      behavior: 'allow'
+    }))
+    const canUse = makeCanUseTool(ask as never, {})
     await canUse('AskUserQuestion', {}, {
       toolUseID: 't1',
       requestId: 'r1',
@@ -360,26 +374,7 @@ describe('승인 대기 키 · 하위 에이전트 — makeCanUseTool 직접 (03
     } as never)
     await canUse('AskUserQuestion', {}, { toolUseID: 't2', signal: signal() } as never)
     await canUse('AskUserQuestion', {}, { signal: signal() } as never)
-    await canUse('AskUserQuestion', {}, { signal: signal() } as never)
-    expect(
-      keys
-        .filter(([, w]) => w)
-        .map(([k]) => k)
-        .slice(0, 2)
-    ).toEqual(['r1', 't2'])
-    const anonymous = keys
-      .filter(([, w]) => w)
-      .map(([k]) => k)
-      .slice(2)
-    expect(new Set(anonymous).size).toBe(2)
-    expect(anonymous.every((k) => typeof k === 'string' && k.length > 0)).toBe(true)
-  })
-
-  it('onUserWait 을 주지 않아도 main 승인은 그대로 requestApproval 로 간다', async () => {
-    const ask = vi.fn(async () => ({ behavior: 'allow' as const }))
-    const canUse = makeCanUseTool(ask as never, {})
-    await canUse('AskUserQuestion', {}, { toolUseID: 't3', signal: signal() } as never)
-    expect(ask).toHaveBeenCalledTimes(1)
+    expect(ask.mock.calls.map((c) => c[2])).toEqual(['t1', 't2', undefined])
   })
 })
 
@@ -653,11 +648,10 @@ describe('ΔV2 — 출처 있는 합성 입력 · 세션 바인딩 시험 (0347 
   it('하위 에이전트 init 의 세션 id 는 main 갱신에 실리지 않는다', async () => {
     const notes: Array<{ sessionId: string; update: AcpSessionUpdate }> = []
     const req = { ...baseReq(), sessionId: '' } as TurnRequest
-    req.acpClient = {
-      update: (n: { sessionId: string; update: AcpSessionUpdate }) => notes.push(n)
-    } as never
     const requestApproval = vi.fn(() => new Promise(() => undefined))
-    req.requestApproval = requestApproval as never
+    req.acpClient = acpApprovalClient(requestApproval as never, {
+      update: (n: { sessionId: string; update: AcpSessionUpdate }) => notes.push(n)
+    })
     messages.length = 0
     messages.push({
       type: 'system',
@@ -686,10 +680,9 @@ describe('ΔV2 — 출처 있는 합성 입력 · 세션 바인딩 시험 (0347 
   it('main init 의 session_id 가 문자열이 아니면(숫자) 세션을 정하지 않는다', async () => {
     const notes: Array<{ sessionId: string; update: AcpSessionUpdate }> = []
     const req = { ...baseReq(), sessionId: '' } as TurnRequest
-    req.acpClient = {
+    req.acpClient = acpApprovalClient(vi.fn(() => new Promise(() => undefined)) as never, {
       update: (n: { sessionId: string; update: AcpSessionUpdate }) => notes.push(n)
-    } as never
-    req.requestApproval = vi.fn(() => new Promise(() => undefined)) as never
+    })
     messages.length = 0
     messages.push({ type: 'system', subtype: 'init', session_id: 4242 })
     feed.hold = true

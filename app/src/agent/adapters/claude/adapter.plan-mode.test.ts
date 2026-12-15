@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { HookCallback, Options, PermissionResult } from '@anthropic-ai/claude-agent-sdk'
+import { acpApprovalClient } from '../common/acp-requests.testfixture'
 
 const fixture = vi.hoisted(() => ({
   options: undefined as unknown,
@@ -97,11 +98,11 @@ async function setup(
     cwd: root,
     env: { CLAUDE_CONFIG_DIR: root },
     extensions: { skills: [] },
-    requestApproval: async (action, approvalSignal) => {
+    acpClient: acpApprovalClient(async (action, approvalSignal) => {
       actions.push(action)
       approvalSignals.push(approvalSignal)
       return resolution
-    },
+    }),
     getMainApprovalSignal,
     onPermissionModeChanged: (sid, mode) => modes.push([sid, mode])
   })
@@ -129,33 +130,41 @@ describe('0249 plan mode callback and handler paths', () => {
     let current = main.signal
     const getMainApprovalSignal = vi.fn(() => current)
     const f = await setup({ behavior: 'allow' }, getMainApprovalSignal)
-    fixture.steps.push(async () => {
-      expect((await call('first-main', { plan: '# First' }))?.behavior).toBe('allow')
-      expect(getMainApprovalSignal).toHaveBeenCalledOnce()
-      expect(f.approvalSignals[0]).not.toBe(main.signal)
-      expect(f.approvalSignals[0]!.aborted).toBe(false)
-      main.abort()
-      expect(f.approvalSignals[0]!.aborted).toBe(true)
-      expect((await call('cancelled-main', {}))?.behavior).toBe('deny')
-      expect(f.actions).toHaveLength(1)
-      current = next.signal
-      expect((await call('next-main', { plan: '# Next' }))?.behavior).toBe('allow')
-      expect(getMainApprovalSignal).toHaveBeenCalledTimes(3)
-      const sdk = new AbortController()
-      expect(
-        (
-          await options().canUseTool!('ExitPlanMode', { plan: '# Child' }, {
-            signal: sdk.signal,
-            requestId: 'child',
-            toolUseID: 'child',
-            agentID: 'live-child'
-          } as never)
-        )?.behavior
-      ).toBe('allow')
-      expect(getMainApprovalSignal).toHaveBeenCalledTimes(3)
-      expect(f.approvalSignals.at(-1)).toBe(sdk.signal)
-      expect(f.actions).toHaveLength(3)
-    })
+    fixture.steps.push(
+      async () => ({
+        type: 'system',
+        subtype: 'task_started',
+        task_id: 'live-child',
+        tool_use_id: 'agent-live'
+      }),
+      async () => {
+        expect((await call('first-main', { plan: '# First' }))?.behavior).toBe('allow')
+        expect(getMainApprovalSignal).toHaveBeenCalledOnce()
+        expect(f.approvalSignals[0]).not.toBe(main.signal)
+        expect(f.approvalSignals[0]!.aborted).toBe(false)
+        main.abort()
+        expect(f.approvalSignals[0]!.aborted).toBe(true)
+        expect((await call('cancelled-main', {}))?.behavior).toBe('deny')
+        expect(f.actions).toHaveLength(1)
+        current = next.signal
+        expect((await call('next-main', { plan: '# Next' }))?.behavior).toBe('allow')
+        expect(getMainApprovalSignal).toHaveBeenCalledTimes(3)
+        const sdk = new AbortController()
+        expect(
+          (
+            await options().canUseTool!('ExitPlanMode', { plan: '# Child' }, {
+              signal: sdk.signal,
+              requestId: 'child',
+              toolUseID: 'child',
+              agentID: 'live-child'
+            } as never)
+          )?.behavior
+        ).toBe('allow')
+        expect(getMainApprovalSignal).toHaveBeenCalledTimes(3)
+        expect(f.approvalSignals.at(-1)).toBe(sdk.signal)
+        expect(f.actions).toHaveLength(3)
+      }
+    )
     await f.consume()
     // SDK iterator 안의 assertion은 adapter가 오류 이벤트로 정규화할 수 있다.
     // 소비가 끝난 테스트 경계에서도 query 배선과 전체 callback 진행을 검증한다.
@@ -248,6 +257,12 @@ describe('0249 plan mode callback and handler paths', () => {
     const childInput = { allowedPrompts: [] }
     const enterInput = {}
     fixture.steps.push(
+      async () => ({
+        type: 'system',
+        subtype: 'task_started',
+        task_id: 'child',
+        tool_use_id: 'agent-call'
+      }),
       async () => {
         await writeFile(file, '# Main only')
         await hook('PostToolUse', {

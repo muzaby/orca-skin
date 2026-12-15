@@ -47,6 +47,7 @@ import { ClaudeAdapter } from './adapter'
 import type { TurnRequest } from '../common/turn'
 import { getTemporaryFilesPath } from '../../../node/infra/config/temp-path'
 import { sendPrepared } from './prepared.testfixture'
+import { acpApprovalClient } from '../common/acp-requests.testfixture'
 
 // Native catalog discovery must not read the developer's installed plugins.
 const isolatedConfig = join(tmpdir(), `orcinus-orca-executable-config-${randomUUID()}`)
@@ -318,10 +319,10 @@ describe('Claude 공통 실행 옵션', () => {
         .mockResolvedValueOnce({ behavior: 'deny', message: 'fixture deny' })
       queryMock.mockClear()
       await sendPrepared(new ClaudeAdapter(), {
-        sessionId: null,
+        sessionId: 'fixture-session',
         text: 'hello',
         cwd: '/ws/project',
-        requestApproval,
+        acpClient: acpApprovalClient(requestApproval),
         extensions: {
           ...(kind === 'work' ? { agentProfileKey: 'work:fixture' } : {}),
           skills: []

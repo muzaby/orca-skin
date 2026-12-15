@@ -1,15 +1,19 @@
 // ACP v2 에이전트 포트 — 어댑터 채널이 하네스 입출력을 ACP v2 agent 로 맡는 계약(ADR-017).
 //
-// 포트 메서드 묶음: agent 쪽은 `prompt`·`cancel`, client 쪽은 `update`다. 내용 갱신(메시지·생각·도구 호출·
-// 하위 세션·사용량·압축·알림)과 Orcinus orca 확장 종류도 `update` 로 낸다(ADR-019). 승인 요청·설정 옵션은
-// 후속 handoff 가 이 계약에 더한다. 값의 모양과 뜻은 `shared/acp/v2.ts`(ACP v2 원문)·`agent/adapters/common/acp-extensions.ts` 를 따른다.
+// 포트 메서드 묶음: agent 쪽은 `prompt`·`cancel`·`setConfigOption`, client 쪽은 `update`·`extension`·
+// `requestPermission`·`createElicitation` 이다. 내용 갱신(메시지·생각·도구 호출·하위 세션·사용량·압축·알림)과
+// Orcinus orca 확장 종류는 `update`·`extension` 으로 낸다(ADR-019). 사용자 응답 요청은 ADR-023 이다. 값의 모양과 뜻은 `shared/acp/v2.ts`(ACP v2 원문)·`agent/adapters/common/acp-extensions.ts` 를 따른다.
 
 import type {
   AcpCancelSessionNotification,
   AcpContentBlock,
+  AcpCreateElicitationRequest,
+  AcpCreateElicitationResponse,
   AcpError,
   AcpPromptRequest,
   AcpPromptResponse,
+  AcpRequestPermissionRequest,
+  AcpRequestPermissionResponse,
   AcpSetSessionConfigOptionRequest,
   AcpSetSessionConfigOptionResponse,
   AcpStopReason
@@ -56,6 +60,22 @@ export interface AcpClientPort {
   update(notification: AcpUpdateSessionNotification): void
   /** Orcinus orca 확장 종류의 갱신(ADR-019). 받지 않는 client 는 두지 않는다 — ACP 는 모르는 알림을 무시한다. */
   extension?(notification: OoAcpExtensionNotification): void
+  /**
+   * `session/request_permission` — 사용자에게 허락을 묻는다(ADR-023). `signal` 은 그 요청의 `$/cancel_request` 다 — 풀리면
+   * `cancelled` 로 답한다. 이 메서드가 없는 client 에게는 묻지 않는다 — 묻지 못한 요청은 허락이 아니다.
+   */
+  requestPermission?(
+    request: AcpRequestPermissionRequest,
+    signal?: AbortSignal
+  ): Promise<AcpRequestPermissionResponse>
+  /**
+   * `elicitation/create`(form · 세션 범위) — 사용자 입력을 묻는다(ADR-023). `signal` 이 풀리면 `cancel` 로 답한다. 이 메서드가
+   * 없는 client 는 form 을 알리지 않은 것이다 — 묻지 않는다.
+   */
+  createElicitation?(
+    request: AcpCreateElicitationRequest,
+    signal?: AbortSignal
+  ): Promise<AcpCreateElicitationResponse>
 }
 
 /** 포트가 거부한 요청. `error` 는 JSON-RPC 오류 객체다. 같은 프로세스의 포트라 원 오류를 `cause` 로 싣는다. */

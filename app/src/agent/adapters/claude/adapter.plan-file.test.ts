@@ -5,9 +5,10 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { CanUseTool, HookCallback, Options } from '@anthropic-ai/claude-agent-sdk'
+import { acpApprovalClient } from '../common/acp-requests.testfixture'
 
 const { captured, queryMock, messages } = vi.hoisted(() => {
-  const captured: { options?: unknown } = {}
+  const captured: { options?: unknown; release?: () => void } = {}
   const messages: unknown[] = []
   return {
     captured,
@@ -17,11 +18,14 @@ const { captured, queryMock, messages } = vi.hoisted(() => {
       return {
         async *[Symbol.asyncIterator]() {
           for (const message of messages) yield message
+          await new Promise<void>((resolve) => {
+            captured.release = resolve
+          })
         },
         setPermissionMode: vi.fn(),
         interrupt: vi.fn(),
         setModel: vi.fn(),
-        close: vi.fn()
+        close: vi.fn(() => captured.release?.())
       }
     })
   }
@@ -77,10 +81,13 @@ async function setup(
           }
         }
       : { env: { CLAUDE_CONFIG_DIR: root } }),
-    requestApproval
+    acpClient: acpApprovalClient(requestApproval)
   })
   lives.push(live)
-  for await (const batch of live.eventBatches) void batch
+  if (narrative) {
+    const it = live.eventBatches[Symbol.asyncIterator]()
+    await it.next()
+  }
   const options = captured.options as Options
   expect(options.canUseTool).toBeTypeOf('function')
   return {

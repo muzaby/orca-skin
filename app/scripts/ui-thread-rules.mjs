@@ -973,6 +973,10 @@ export const ALLOWED = {
         file: 'scripts/policy/acp-insertion-adr.test.ts',
         reason:
           'ADR-022 ↔ 목록·라우팅·정규화 계층·런타임·IPC 계약 문서의 삽입 확정 대조(0354 AT-03)'
+      },
+      {
+        file: 'scripts/policy/acp-user-requests-adr.test.ts',
+        reason: 'ADR-023 ↔ 목록·라우팅·정규화 계층 문서의 사용자 응답 요청 대조(0355 AT-02)'
       }
     ],
     // 실제 CLI·SDK 통합 — 에이전트와 데이터가 한 프로세스 안에서 실제로 맞물려야 성립한다.

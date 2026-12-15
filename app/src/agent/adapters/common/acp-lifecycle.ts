@@ -34,6 +34,11 @@ export interface AcpLifecycle {
   inserted(messageId: string): Promise<AcpPromptResponse>
   /** cancel 요청 — 진행 중인 foreground 의 다음 끝을 cancelled 로 보고한다. idle 이면 아무것도 하지 않는다. */
   cancelRequested(): void
+  /**
+   * 사용자 응답 요청을 낸다(ADR-023) — `session` 이 없으면 채널 세션이다. 세션을 정하기 전이면 정해질 때까지
+   * 기다린다. 채널 세션의 요청이 나가 있는 동안 requires_action 이고, 하위 세션의 요청은 상태를 바꾸지 않는다.
+   */
+  request<T>(session: string | undefined, send: (sessionId: string) => Promise<T>): Promise<T>
   /** 채널이 닫힌다. 뒤 신호는 버린다. */
   close(): void
 }
@@ -53,6 +58,8 @@ export function createAcpLifecycle(client?: AcpClientPort, sessionId = ''): AcpL
   const seen = new Set<string>()
   const waiters = new Map<string, Waiter[]>()
   const held: { update: OoAcpSessionUpdate; session?: string }[] = []
+  const binding: { resolve(sessionId: string): void; reject(error: unknown): void }[] = []
+  let requests = 0
 
   const send = (update: OoAcpSessionUpdate, session?: string): void => {
     if (!bound) {
@@ -85,7 +92,7 @@ export function createAcpLifecycle(client?: AcpClientPort, sessionId = ''): AcpL
     send(update)
   }
 
-  return {
+  const machine: AcpLifecycle = {
     get state() {
       return state
     },
@@ -93,6 +100,7 @@ export function createAcpLifecycle(client?: AcpClientPort, sessionId = ''): AcpL
       if (!id) return
       bound = id
       for (const { update, session } of held.splice(0)) send(update, session)
+      for (const waiter of binding.splice(0)) waiter.resolve(id)
     },
     apply(signal) {
       if (closed) return
@@ -137,12 +145,28 @@ export function createAcpLifecycle(client?: AcpClientPort, sessionId = ''): AcpL
     cancelRequested() {
       cancelling = state !== 'idle'
     },
+    async request(session, sendRequest) {
+      if (closed) throw notInserted()
+      const channel =
+        bound || (await new Promise<string>((resolve, reject) => binding.push({ resolve, reject })))
+      const sessionId = session ?? channel
+      if (sessionId !== channel) return sendRequest(sessionId)
+      const key = `request:${++requests}`
+      machine.apply({ kind: 'blocked', key })
+      try {
+        return await sendRequest(sessionId)
+      } finally {
+        machine.apply({ kind: 'unblocked', key })
+      }
+    },
     close() {
       end('cancelled')
       closed = true
       held.length = 0
+      for (const waiter of binding.splice(0)) waiter.reject(notInserted())
       for (const waiter of [...waiters.values()].flat()) waiter.reject(notInserted())
       waiters.clear()
     }
   }
+  return machine
 }

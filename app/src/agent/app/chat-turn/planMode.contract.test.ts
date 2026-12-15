@@ -23,6 +23,7 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({
 import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { NormalizedEvent, PermissionAction } from '../../../shared/ipc'
 import { PLAN_REVIEW_FLOWS } from '../../../shared/contract-turn-events.testfixture'
+import { acpApprovalClient } from '../../adapters/common/acp-requests.testfixture'
 import { ClaudeAdapter } from '../../adapters/claude/adapter'
 import { sendPrepared } from '../../adapters/claude/prepared.testfixture'
 import { agentPermissionRequest } from '../../features/approvals/permission-bridge'
@@ -114,14 +115,14 @@ describe('계획 승인 턴 계약 — 생산(에이전트)', () => {
             persisted: false
           })
         },
-        requestApproval: async (action) => {
+        acpClient: acpApprovalClient(async (action) => {
           actions.push(action)
           steps.push({
             event: agentPermissionRequest('approval', action, 'plan-session'),
             persisted: true
           })
           return { behavior: 'allow' }
-        }
+        })
       })
       lives.push(live)
       for await (const batch of live.eventBatches)

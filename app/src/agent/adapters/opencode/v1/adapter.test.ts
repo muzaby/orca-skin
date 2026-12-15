@@ -21,15 +21,18 @@ import { openCodeDiscovery } from '../../../../node/adapters/opencode/v1/discove
 import { managedMcpAlias } from './managed-mcp'
 import { retentionTransport } from './opencode-retention.testfixture'
 import { OpenCodeServerPool } from './server'
+import { acpApprovalClient } from '../../common/acp-requests.testfixture'
 
 function request(overrides: Partial<TurnRequest> = {}): TurnRequest {
+  const { requestApproval, ...rest } = overrides
   return {
     sessionId: 's1',
     cwd: 'C:/work',
     text: 'inspect',
     promptUuid: 'orcinus-orca-prompt',
     extensions: { skills: [] },
-    ...overrides
+    ...rest,
+    ...(requestApproval && !rest.acpClient ? { acpClient: acpApprovalClient(requestApproval) } : {})
   }
 }
 it('projects disabled global MCP overrides and connects them through the directory manager', async () => {
@@ -1168,7 +1171,7 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
       if (action.kind === 'tool_approval')
         return action.toolName === 'Edit' ? { behavior: 'allow' } : { behavior: 'deny' }
       if (action.kind === 'ask_question')
-        return action.request.requestId === 'question-1'
+        return action.request.questions[0]?.question === 'question-1'
           ? { behavior: 'allow', updatedInput: { answers: { 'question-1': 'One' } } }
           : { behavior: 'deny' }
       return { behavior: 'deny' }

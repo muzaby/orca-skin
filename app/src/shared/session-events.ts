@@ -7,6 +7,8 @@ import type {
   AcpMethod,
   AcpPromptRequest,
   AcpPromptResponse,
+  AcpCreateElicitationRequest,
+  AcpCreateElicitationResponse,
   AcpRequestPermissionRequest,
   AcpRequestPermissionResponse,
   AcpSessionUpdate,
@@ -42,7 +44,11 @@ type AcpValueTable = {
   >
   'session.tool': Update<'tool_call_update' | 'tool_call_content_chunk'>
   'session.state': Update<'state_update' | 'usage_update'>
-  'session.permission': AcpRequestPermissionRequest | AcpRequestPermissionResponse
+  'session.permission':
+    | AcpRequestPermissionRequest
+    | AcpRequestPermissionResponse
+    | AcpCreateElicitationRequest
+    | AcpCreateElicitationResponse
   'session.task': Update<
     | 'subagent_update'
     | 'terminal_update'
