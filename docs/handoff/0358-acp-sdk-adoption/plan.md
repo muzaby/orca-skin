@@ -306,4 +306,4 @@ TO-BE  @agentclientprotocol/sdk/experimental/v2
 
 ## [검증자 기입] 파생 이슈
 
-(검증자 기입)
+없음 — [verify 1](verify.md) = PASS (D1 환경, 불필요).
