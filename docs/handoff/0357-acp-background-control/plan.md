@@ -347,7 +347,8 @@ TO-BE  같은 처리기 함수 → (포트 어댑터)
 
 ## [검증자 기입] 파생 이슈
 
-(검증자 기입)
+- verify 1 = **PASS**([verify.md](verify.md) · [게이트](evidence/gate/verify1.md) 81 s/600 s · 변이 71/71 red). 막는 발견 0.
+- D2(설계자 참고, 막지 않음): ST-01 `bare` 사례는 채널 갱신 없이 `backgroundTask` 를 불러 `toolCallSession` undefined 에서 끝난다 — "확장 없음 → false" 갈래에 닿지 않는다. 확장 없는 포트 어댑터(OpenCode)의 어댑터 함수도 false 라 지금은 관측 차이가 없다. 뒤 handoff 가 확장 없는 포트 어댑터를 더하면 그 사례에 채널 갱신을 먼저 넣는다.
 
 ## 부록 A — 목록 A diff(기준 `38b531451`, 시제품 생산 코드)
 
