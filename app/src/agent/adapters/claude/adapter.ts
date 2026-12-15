@@ -104,9 +104,13 @@ import type { EffortLevel } from '../../../shared/ipc'
 const EFFORT_LEVELS: readonly EffortLevel[] = ['low', 'medium', 'high', 'xhigh', 'max']
 import { createAcpLifecycle } from '../common/acp-lifecycle'
 import { acpUserRequester } from '../common/acp-requests'
+import { OO_BACKGROUND_TOOL_CALL } from '../common/acp-extensions'
 import {
   ACP_INTERNAL_ERROR,
+  ACP_INVALID_PARAMS,
+  ACP_METHOD_NOT_FOUND,
   ACP_REQUEST_CANCELLED,
+  AcpPortError,
   acpPromptUnsentError,
   withAcpContent,
   type AcpAgentPort
@@ -147,6 +151,10 @@ function sdkPackageVersion(): string {
   ).version
   return sdkVersion
 }
+
+// 멈출 수 없는 터미널·도구 호출 — 모르는 · 끝난 · cancel 능력을 알리지 않은 대상(ACP -32602).
+const notCancellable = (): AcpPortError =>
+  new AcpPortError({ code: ACP_INVALID_PARAMS, message: 'Not cancellable' })
 
 // SDK 가 spawn 할 claude 실행 파일 경로(**앱 동봉 번들 단일 출처** — 호스트 설치본은 안 본다,
 // 0215 D-028). 부팅 1회 해석. undefined 면 옵션을 생략해 SDK 기본 해석에 위임(dev/비패키징 —
@@ -638,7 +646,8 @@ export class ClaudeAdapter implements SessionAdapter {
       return parent ? { sessionId: acpChildSession(parent), toolCallId } : undefined
     })
     const acpSignals = new ClaudeAcpSignals()
-    const acpContent = createAcpContent()
+    // Claude 는 작업을 하나씩 멈출 수 있다(SDK stopTask) — 터미널 · 합성 도구 호출 · 하위 세션에 cancel 능력을 알린다(ADR-025).
+    const acpContent = createAcpContent(undefined, { cancel: true })
     // 설정 옵션(ADR-020) — 모델·권한 모드·effort. 적용은 SDK 라이브 setter 다(채널을 다시 띄우지 않는다).
     const modelChoices = req.modelOptions ?? []
     const acpConfig = createAcpConfig(
@@ -1371,12 +1380,43 @@ export class ClaudeAdapter implements SessionAdapter {
       acp: {
         // 모든 Orcinus orca 입력(0353) — 블록을 턴 입력으로 되돌려 지금과 같은 SDK 사용자 메시지를 만든다.
         prompt: (request) => prompts.prompt(request),
-        cancel: async () => {
+        cancel: async ({ sessionId }) => {
+          // 하위 세션의 session/cancel — 그 하위 작업만 멈춘다. 전경이면 먼저 백그라운드로 돌린다(SDK stopTask 는
+          // 백그라운드 작업만 멈춘다). 멈출 수 없는 하위 세션이면 아무것도 하지 않는다(알림이라 답이 없다).
+          if (sessionId.startsWith('subagent:')) {
+            const target = acpContent.cancellable({ sessionId })
+            if (!target) return
+            if (target.foreground) await handle.backgroundTasks(target.foreground)
+            await handle.stopTask(target.taskId)
+            return
+          }
           prompts.cancelUnsent()
           lifecycle.cancelRequested()
           await handle.interrupt()
         },
-        setConfigOption: (request) => acpConfig.set(request)
+        setConfigOption: (request) => acpConfig.set(request),
+        // terminal/cancel · tool_call/cancel — 알린 cancel 능력이 살아 있는 대상만(ADR-025). 응답은 받았다는 뜻이다.
+        cancelTerminal: async ({ terminalId }) => {
+          const target = acpContent.cancellable({ terminalId })
+          if (!target) throw notCancellable()
+          await handle.stopTask(target.taskId)
+          return {}
+        },
+        cancelToolCall: async ({ toolCallId }) => {
+          const target = acpContent.cancellable({ toolCallId })
+          if (!target) throw notCancellable()
+          await handle.stopTask(target.taskId)
+          return {}
+        },
+        // Orcinus orca 확장 — 전경 하위 에이전트를 백그라운드로(ACP v2 에 없는 요청, ADR-025).
+        extension: async (request) => {
+          if (request.method !== OO_BACKGROUND_TOOL_CALL)
+            throw new AcpPortError({
+              code: ACP_METHOD_NOT_FOUND,
+              message: 'Unknown extension method'
+            })
+          return { backgrounded: await handle.backgroundTasks(request.params.toolCallId) }
+        }
       } satisfies AcpAgentPort,
       setModel: async (model) => {
         await handle.setModel(modelForCli(model, contextEnv, settings?.model))

@@ -95,6 +95,13 @@ export interface AcpContent {
    * 같은 신호의 `map` 보다 먼저 부른다 — 작업 종류를 먼저 알아야 셸 작업을 하위 세션으로 내지 않는다.
    */
   background(events: readonly (BackgroundEvent | ProviderMessageEvent)[]): AcpLifecycleSignal[]
+  /**
+   * 멈출 수 있는 대상의 하네스 작업(ADR-025) — cancel 능력을 알렸고 아직 끝나지 않은 터미널 · 합성 도구 호출 · 하위 세션만.
+   * `foreground` 는 아직 전경인 하위 작업을 띄운 도구 id 다(멈추기 전에 백그라운드로 돌려야 하는 하네스가 있다).
+   */
+  cancellable(
+    target: { terminalId: string } | { toolCallId: string } | { sessionId: string }
+  ): { taskId: string; foreground?: string } | undefined
 }
 
 type TaskKind = 'terminal' | 'subagent' | 'tool'
@@ -121,7 +128,16 @@ const toolStatusOf = (status: string | undefined): AcpToolCallStatus =>
 /** 하네스 도구 호출이 없는 백그라운드 작업에 처리기가 세우는 도구 호출 id. */
 export const acpTaskToolCall = (taskId: string): string => `task:${taskId}`
 
-export function createAcpContent(newId: () => string = randomUUID): AcpContent {
+export function createAcpContent(
+  newId: () => string = randomUUID,
+  options: { cancel?: boolean } = {}
+): AcpContent {
+  // 하네스가 작업을 하나씩 멈출 수 있으면 터미널 · 합성 도구 호출 · 하위 세션에 cancel 능력을 알리고 끝에서 거둔다(ADR-025).
+  const can = options.cancel === true ? { capabilities: { cancel: {} } } : {}
+  const cannot = options.cancel === true ? { capabilities: null } : {}
+  const childTask = new Map<string, string>()
+  const childDone = new Set<string>()
+  const backgrounded = new Set<string>()
   const open = new Map<string, string>()
   const announced = new Set<string>()
   const toolSession = new Map<string, string | undefined>()
@@ -147,7 +163,12 @@ export function createAcpContent(newId: () => string = randomUUID): AcpContent {
     const parent = toolSession.get(toolRunId)
     const name = title ?? toolTitle.get(toolRunId) ?? fallback
     emit(
-      { sessionUpdate: 'subagent_update', sessionId: id, ...(name ? { title: name } : {}) },
+      {
+        sessionUpdate: 'subagent_update',
+        sessionId: id,
+        ...(name ? { title: name } : {}),
+        ...can
+      },
       parent
     )
     emit(
@@ -171,7 +192,8 @@ export function createAcpContent(newId: () => string = randomUUID): AcpContent {
       emit({
         sessionUpdate: 'terminal_update',
         terminalId: taskId,
-        ...(command ? { command } : {})
+        ...(command ? { command } : {}),
+        ...can
       })
     } else if (command && known.command !== command) {
       known.command = command
@@ -193,7 +215,7 @@ export function createAcpContent(newId: () => string = randomUUID): AcpContent {
     const known = terminals.get(taskId)
     if (!known || known.exited) return
     known.exited = true
-    emit({ sessionUpdate: 'terminal_update', terminalId: taskId, exitStatus: {} })
+    emit({ sessionUpdate: 'terminal_update', terminalId: taskId, exitStatus: {}, ...cannot })
   }
   // 하네스 도구 호출이 없는 작업 — 도구 호출을 세워 알리고(in_progress), 끝나면 끝 상태로 닫는다.
   const task = (taskId: string, title: string | undefined): void => {
@@ -204,17 +226,41 @@ export function createAcpContent(newId: () => string = randomUUID): AcpContent {
       toolCallId: acpTaskToolCall(taskId),
       title: title ?? taskId,
       kind: 'other',
-      status: 'in_progress'
+      status: 'in_progress',
+      ...can
     })
   }
   const settle = (taskId: string, status: AcpToolCallStatus): void => {
     const known = tasks.get(taskId)
     if (!known || known.final) return
     known.final = true
-    emit({ sessionUpdate: 'tool_call_update', toolCallId: acpTaskToolCall(taskId), status })
+    emit({
+      sessionUpdate: 'tool_call_update',
+      toolCallId: acpTaskToolCall(taskId),
+      status,
+      ...cannot
+    })
   }
 
   return {
+    cancellable(target) {
+      if (options.cancel !== true) return undefined
+      if ('terminalId' in target) {
+        const known = terminals.get(target.terminalId)
+        return known && !known.exited ? { taskId: target.terminalId } : undefined
+      }
+      if ('toolCallId' in target) {
+        for (const [taskId, known] of tasks)
+          if (acpTaskToolCall(taskId) === target.toolCallId)
+            return known.final ? undefined : { taskId }
+        return undefined
+      }
+      const taskId = childTask.get(target.sessionId)
+      if (taskId === undefined || childDone.has(target.sessionId)) return undefined
+      // 전경 하위 작업은 멈추기 전에 백그라운드로 돌려야 하는 하네스가 있다 — 띄운 도구 id 를 함께 준다.
+      const foreground = target.sessionId.slice('subagent:'.length)
+      return backgrounded.has(taskId) || members.has(taskId) ? { taskId } : { taskId, foreground }
+    },
     background(events) {
       out = []
       for (const event of events) {
@@ -232,6 +278,7 @@ export function createAcpContent(newId: () => string = randomUUID): AcpContent {
         if (event.type !== 'background.task') continue
         const { taskId, patch } = event
         if (event.toolUseId) taskTool.set(taskId, event.toolUseId)
+        if (patch.isBackgrounded === true) backgrounded.add(taskId)
         const kind = taskKind(patch.taskType, patch.agentId)
         if (kind && !kinds.has(taskId)) kinds.set(taskId, kind)
         const ended = taskEnded(patch.status) || event.phase === 'notification'
@@ -438,12 +485,17 @@ export function createAcpContent(newId: () => string = randomUUID): AcpContent {
               })
             )
             const state = taskState(event)
+            if (event.taskId) childTask.set(id, event.taskId)
+            // 하위 작업이 끝나면 멈출 대상이 아니다 — cancel 능력을 거둔다.
+            const ended = state?.state === 'idle'
+            if (ended) childDone.add(id)
             if (state) emit({ sessionUpdate: 'state_update', ...state }, id)
             emit(
               {
                 sessionUpdate: 'subagent_update',
                 sessionId: id,
                 ...(state ? { state } : {}),
+                ...(ended ? cannot : {}),
                 _meta: { [META + 'task']: task }
               },
               parent

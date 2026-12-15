@@ -331,7 +331,19 @@ TO-BE  같은 처리기 함수 → (포트 어댑터)
 
 ## [구현자 기입] 구현 보고 (r1)
 
-(구현자 기입)
+- **구현 보고**:
+  - 공용 계약·포트·확장: `app/src/shared/acp/v2.ts`(`AcpMethod` 에 `terminal/cancel`·`tool_call/cancel` 및 요청·응답 타입 4종), `app/src/agent/adapters/common/acp-extensions.ts`(`OO_BACKGROUND_TOOL_CALL` · `OoAcpExtensionRequest` · `OoAcpExtensionResponse`), `app/src/agent/adapters/common/acp-port.ts`(`AcpAgentPort.cancelTerminal?` · `cancelToolCall?` · `extension?` · `ACP_METHOD_NOT_FOUND`).
+  - 대응·처리기 상태·처리기·Claude 포트: `app/src/agent/adapters/common/acp-content.ts`(`createAcpContent` `cancel` 옵션·`capabilities: { cancel: {} }` / `null` · `cancellable`), `app/src/agent/features/sessions/acp-session-state.ts`(대상 색인·`cancelTarget`·`toolCallSession`·`reset`), `app/src/agent/features/sessions/session-runtime.ts`(포트 어댑터 `stopTask`·`backgroundTask` ACP 전환), `app/src/agent/adapters/claude/adapter.ts`(`{ cancel: true }` · 하위 세션 `cancel` · `cancelTerminal` · `cancelToolCall` · `extension`).
+  - 보호 시험 복사 확인: 6종 모두 원본과 바이트 동일 복사(`cmp -s` 확인 · 게이트 `6/6 동일`), 스크립트 보호 시험 2종(`scripts/policy/acp-control-adr.test.ts` · `scripts/e2e/claude-acp-cancel.cli.integration.test.ts`)을 `app/scripts/ui-thread-rules.mjs` `ALLOWED.n` 에 등록.
+  - 신규 UT: `app/src/agent/features/sessions/acp-session-state.cancel.test.ts`(표 U1 전 분기), `app/src/agent/adapters/common/acp-content.cancel.test.ts`(표 U2 전 분기). 두 파일 모두 순수 unit 풀(자식 프로세스·DB·시간 예산 상수 없음 · 호스트 설정 미참조, `check-test-budgets` 통과).
+  - 문서(T2): `docs/decisions/025-acp-background-control.md` 신규 작성 및 `docs/decisions/README.md` · `docs/INDEX.md` · `docs/arch/backend/provider-runtime.md` §21 갱신.
+- **게이트 결과**: [`evidence/gate/r1.md`](evidence/gate/r1.md) — **PASS**, 경과 **170s / 600s**(보호 시험 6/6 동일 · pair 8/8 통과 · 변이 71/71 red · 찾은 것 0).
+  - T1(`--task T1`, `r1-t1`): VP-08(UT 15) · VP-05(IT 5) · VP-06(IT 20) · VP-04(ST 41) 통과, 변이 71/71 red.
+  - T2(전체 `r1` 포함): VP-01(실제 번들 Claude CLI 1) · VP-02(ADR 문서 3) · VP-03(0347~0356 CLI 8 passed, 4 skipped) · VP-07(문서 회귀 84) 통과.
+  - 추가 확인: `npm run lint`(0 error · 20 기존 warning, `--fix` 무관 파일 복원), `npm run typecheck`(node·web·test 0 error), `check-ui-thread` · `check-test-budgets` · `check-doc-inventory --check` · `check-product-naming` · `check-migrations-appendonly` · `check-compositor-rules` 모두 통과. 전체 `ci.yml` 은 push 뒤 GitHub Actions 가 실행한다.
+- **설계 대비 차이**: 해당 없음 — Part I 계약과 부록 A 설계 그대로 구현했다.
+- **Product/UX 파생 검토**: 거부 문구 `This task cannot be stopped` 는 기존 소비자(`LegacySubAgentTile.tsx` · `CanonicalBackgroundContent.tsx`)가 원문으로 표시한다(D-003). 모든 실패 경로(대상 없음·능력 없음·끝남·포트 미지원·채널 없음·채널 갱신 전·확장 거부)가 Part I 상태표에 대응하며, 화면의 중지 확정 대기(`stop.state` · watchdog)와 공급자 이벤트 경로는 그대로 유지되어 새 UX 공백은 없다.
+- **발견**: 해당 없음 — PLAN_GAP · 범위 밖 결함 없음.
 
 ## [검증자 기입] 파생 이슈
 

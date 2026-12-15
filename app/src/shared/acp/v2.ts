@@ -253,6 +253,8 @@ export type AcpMethod =
   | 'session/set_config_option'
   | 'session/update'
   | 'elicitation/create'
+  | 'terminal/cancel'
+  | 'tool_call/cancel'
 /** `session/prompt` 요청. `idempotencyKey` 는 1~255자, 같은 세션에서 같은 키면 같은 messageId 를 받는다. */
 export type AcpPromptRequest = Meta & {
   sessionId: AcpSessionId
@@ -262,6 +264,14 @@ export type AcpPromptRequest = Meta & {
 /** 삽입한 뒤에만 오는 응답. 끝남은 `state_update` 가 알린다. */
 export type AcpPromptResponse = Meta & { messageId: AcpMessageId }
 export type AcpCancelSessionNotification = Meta & { sessionId: AcpSessionId }
+/** `terminal/cancel` — 그 터미널의 프로세스를 멈춘다(터미널을 놓지 않는다). `capabilities.cancel` 을 알린 터미널만. */
+export type AcpCancelTerminalRequest = Meta & { sessionId: AcpSessionId; terminalId: AcpTerminalId }
+/** 받았다는 뜻일 뿐 멈췄다는 뜻이 아니다 — 멈춤은 `exitStatus` 가 알린다. */
+export type AcpCancelTerminalResponse = Meta
+/** `tool_call/cancel` — 그 도구 호출의 일을 멈춘다. `capabilities.cancel` 을 알린 도구 호출만. */
+export type AcpCancelToolCallRequest = Meta & { sessionId: AcpSessionId; toolCallId: AcpToolCallId }
+/** 받았다는 뜻일 뿐 — 멈춤은 끝 상태가 알린다. */
+export type AcpCancelToolCallResponse = Meta
 export type AcpPermissionOptionKind =
   'allow_once' | 'allow_always' | 'reject_once' | 'reject_always'
 export type AcpPermissionOption = Meta & {

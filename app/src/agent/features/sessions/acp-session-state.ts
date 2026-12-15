@@ -23,7 +23,19 @@ export interface AcpSessionState extends AcpClientPort {
   extension(notification: OoAcpExtensionNotification): void
   /** 채널이 내려가면 상태를 `idle` 로 되돌리고 설정 옵션을 비운다. 끝난 구간 수는 바꾸지 않는다. */
   reset(): void
+  /**
+   * 하네스 작업 id → 멈출 ACP 대상(ADR-025). 채널이 cancel 능력을 알렸고 아직 끝나지 않은 터미널(id = 작업 id) · 합성 도구
+   * 호출(`task:<작업 id>`) · 하위 세션(작업 `_meta` 의 taskId)만. 없으면 undefined.
+   */
+  cancelTarget(taskId: string): AcpCancelTarget | undefined
+  /** 도구 호출이 난 세션(그 도구 호출의 갱신을 본 세션). 모르면 채널 세션. */
+  toolCallSession(toolCallId: string): string | undefined
 }
+
+export type AcpCancelTarget =
+  | { kind: 'terminal'; sessionId: string; terminalId: string }
+  | { kind: 'tool_call'; sessionId: string; toolCallId: string }
+  | { kind: 'session'; sessionId: string }
 
 /**
  * 채널 세션의 삽입 관찰(0354 · ADR-022) — 출처 `_meta` 가 없는 `user_message`(처리기가 보낸 prompt 의 삽입)를 받은
@@ -42,7 +54,64 @@ export function createAcpSessionState(
   const children = new Set<string>()
   let config: ReadonlyMap<string, string> = new Map()
   let configSession: string | undefined
+  let channelSession: string | undefined
+  // 멈출 대상 색인(ADR-025) — cancel 능력을 알렸는지와 끝났는지.
+  const terminals = new Map<string, { session: string; cancel: boolean; exited: boolean }>()
+  const toolCalls = new Map<string, { session: string; cancel: boolean; final: boolean }>()
+  const childTasks = new Map<string, { taskId?: string; cancel: boolean; done: boolean }>()
+  const index = (notification: AcpUpdateSessionNotification): void => {
+    const update = notification.update
+    if (update.sessionUpdate === 'terminal_update') {
+      const known = terminals.get(update.terminalId) ?? {
+        session: notification.sessionId,
+        cancel: false,
+        exited: false
+      }
+      if (update.capabilities !== undefined) known.cancel = Boolean(update.capabilities?.cancel)
+      if (update.exitStatus) known.exited = true
+      terminals.set(update.terminalId, known)
+    } else if (update.sessionUpdate === 'tool_call_update') {
+      const known = toolCalls.get(update.toolCallId) ?? {
+        session: notification.sessionId,
+        cancel: false,
+        final: false
+      }
+      if (update.capabilities !== undefined) known.cancel = Boolean(update.capabilities?.cancel)
+      if (
+        update.status === 'completed' ||
+        update.status === 'failed' ||
+        update.status === 'cancelled'
+      )
+        known.final = true
+      toolCalls.set(update.toolCallId, known)
+    } else if (update.sessionUpdate === 'subagent_update') {
+      const known = childTasks.get(update.sessionId) ?? { cancel: false, done: false }
+      if (update.capabilities !== undefined) known.cancel = Boolean(update.capabilities?.cancel)
+      const task = (update._meta as Record<string, unknown> | null | undefined)?.[
+        'com.orcinus-orca/task'
+      ] as { taskId?: unknown } | undefined
+      if (typeof task?.taskId === 'string') known.taskId = task.taskId
+      if (update.state?.state === 'idle') known.done = true
+      childTasks.set(update.sessionId, known)
+    }
+  }
   return {
+    cancelTarget(taskId) {
+      const terminal = terminals.get(taskId)
+      if (terminal?.cancel && !terminal.exited)
+        return { kind: 'terminal', sessionId: terminal.session, terminalId: taskId }
+      const toolCallId = `task:${taskId}`
+      const tool = toolCalls.get(toolCallId)
+      if (tool?.cancel && !tool.final)
+        return { kind: 'tool_call', sessionId: tool.session, toolCallId }
+      for (const [sessionId, child] of childTasks)
+        if (child.taskId === taskId && child.cancel && !child.done)
+          return { kind: 'session', sessionId }
+      return undefined
+    },
+    toolCallSession(toolCallId) {
+      return toolCalls.get(toolCallId)?.session ?? channelSession
+    },
     get config() {
       return config
     },
@@ -59,6 +128,10 @@ export function createAcpSessionState(
       foreground = 'idle'
       config = new Map()
       configSession = undefined
+      channelSession = undefined
+      terminals.clear()
+      toolCalls.clear()
+      childTasks.clear()
     },
     extension(notification) {
       try {
@@ -70,6 +143,8 @@ export function createAcpSessionState(
     update(notification: AcpUpdateSessionNotification) {
       const update = notification.update
       if (update.sessionUpdate === 'subagent_update') children.add(update.sessionId)
+      if (!children.has(notification.sessionId)) channelSession = notification.sessionId
+      index(notification)
       if (
         update.sessionUpdate === 'user_message' &&
         !children.has(notification.sessionId) &&

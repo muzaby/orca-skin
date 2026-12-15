@@ -7,6 +7,10 @@
 import type {
   AcpBackgroundWork,
   AcpCancelSessionNotification,
+  AcpCancelTerminalRequest,
+  AcpCancelTerminalResponse,
+  AcpCancelToolCallRequest,
+  AcpCancelToolCallResponse,
   AcpContentBlock,
   AcpCreateElicitationRequest,
   AcpCreateElicitationResponse,
@@ -20,7 +24,12 @@ import type {
   AcpStopReason
 } from '../../../shared/acp/v2'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
-import type { OoAcpExtensionNotification, OoAcpSessionUpdate } from './acp-extensions'
+import type {
+  OoAcpExtensionNotification,
+  OoAcpExtensionRequest,
+  OoAcpExtensionResponse,
+  OoAcpSessionUpdate
+} from './acp-extensions'
 import type { ReceivedMessageOrigin } from '../../../shared/session-schedules'
 
 /** `user_message` 의 `_meta` 키 — 하네스가 스스로 넣은 입력의 출처(`ReceivedMessageOrigin`). */
@@ -42,7 +51,8 @@ export interface AcpAgentPort {
    */
   prompt(request: AcpPromptRequest): Promise<AcpPromptResponse>
   /**
-   * `session/cancel` — 진행 중인 foreground 작업을 멈춘다. 그 작업의 끝은 `idle`(`cancelled`)로 온다.
+   * `session/cancel` — 진행 중인 foreground 작업을 멈춘다. `sessionId` 가 `capabilities.cancel` 을 알린 하위 세션이면 그
+   * 하위 세션의 일을 멈춘다(ADR-025) — 그 하위 작업의 끝은 하위 세션의 idle 이 알린다. 그 작업의 끝은 `idle`(`cancelled`)로 온다.
    * 하네스가 이미 받아 둔 입력은 하네스가 삽입하면 `messageId` 로 응답한다(ADR-017 경계).
    */
   cancel(notification: AcpCancelSessionNotification): Promise<void>
@@ -54,7 +64,19 @@ export interface AcpAgentPort {
   setConfigOption?(
     request: AcpSetSessionConfigOptionRequest
   ): Promise<AcpSetSessionConfigOptionResponse>
+  /**
+   * `terminal/cancel` — `capabilities.cancel` 을 알린 터미널의 프로세스를 멈춘다(ADR-025). 모르는 · 끝난 · 알리지 않은
+   * 터미널은 `ACP_INVALID_PARAMS` 로 거부한다. 응답은 받았다는 뜻 — 멈춤은 그 터미널의 `exitStatus` 가 알린다.
+   */
+  cancelTerminal?(request: AcpCancelTerminalRequest): Promise<AcpCancelTerminalResponse>
+  /** `tool_call/cancel` — `capabilities.cancel` 을 알린 도구 호출의 일을 멈춘다. 거부·응답 뜻은 `cancelTerminal` 과 같다. */
+  cancelToolCall?(request: AcpCancelToolCallRequest): Promise<AcpCancelToolCallResponse>
+  /** Orcinus orca 확장 요청(ADR-025 — ACP v2 에 없는 기능). 모르는 메서드는 JSON-RPC -32601 로 거부한다. */
+  extension?(request: OoAcpExtensionRequest): Promise<OoAcpExtensionResponse>
 }
+
+/** 모르는 메서드 — JSON-RPC. */
+export const ACP_METHOD_NOT_FOUND = -32601
 
 /** client 쪽 — 세션 처리기가 채널을 열 때 준다. 예외를 던지지 않는다. */
 export interface AcpClientPort {

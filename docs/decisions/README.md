@@ -50,6 +50,7 @@ ADR 이 없으면 architecture 본문이 그 역할을 대신한다 — 실제�
 | [022](022-acp-insertion-confirm.md) | 사용자 메시지 확정을 하네스 삽입(`user_message`) + prompt 응답 `messageId` 로 전환한다 | `app/src/agent/features/sessions/session-runtime.ts` · `app/src/agent/features/sessions/acp-session-state.ts` · `app/src/agent/features/chat/turn-coordinator.ts` · `handoff/0354-acp-insertion-confirm/plan.md` |
 | [023](023-acp-user-requests.md) | 도구 승인·계획 검토는 `session/request_permission`, 질문은 `elicitation/create` 로 client 에 낸다 | `app/src/agent/adapters/common/acp-requests.ts` · `app/src/agent/adapters/common/acp-lifecycle.ts` · `app/src/agent/features/sessions/session-runtime.ts` · `handoff/0355-acp-user-requests/plan.md` |
 | [024](024-acp-background-updates.md) | 백그라운드 작업을 ACP v2 터미널·하위 세션·합성 도구 호출과 `state_update.background` 목록으로 낸다 | `app/src/agent/adapters/common/acp-content.ts` · `app/src/agent/adapters/common/acp-lifecycle.ts` · `handoff/0356-acp-background-updates/plan.md` |
+| [025](025-acp-background-control.md) | 백그라운드 작업 중지는 ACP v2 cancel 요청, 백그라운드로 보내기는 Orcinus orca 확장 요청으로 전환한다 | `app/src/agent/features/sessions/session-runtime.ts` · `app/src/agent/features/sessions/acp-session-state.ts` · `app/src/agent/adapters/common/acp-extensions.ts` · `handoff/0357-acp-background-control/plan.md` |
 
 ## 새 ADR 을 쓸 때
 

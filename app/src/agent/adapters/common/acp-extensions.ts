@@ -6,6 +6,7 @@
 
 import type {
   AcpMeta,
+  AcpSessionId,
   AcpSessionUpdate,
   AcpToolCallId,
   AcpUpdateSessionNotification
@@ -39,6 +40,19 @@ export type OoAcpSessionUpdate = AcpSessionUpdate | OoAcpExtensionUpdate
 export type OoAcpExtensionNotification = Omit<AcpUpdateSessionNotification, 'update'> & {
   update: OoAcpExtensionUpdate
 }
+
+/**
+ * 실행 중인 도구 호출(전경 하위 에이전트)을 백그라운드로 돌린다 — ACP v2 에 없는 요청이라 확장 요청이다(ADR-025).
+ * 일은 계속되고 그 도구 호출을 기다리던 턴만 이어진다. 응답 `backgrounded` 는 돌렸는지(돌릴 전경 작업이 없으면 false).
+ */
+export const OO_BACKGROUND_TOOL_CALL = '_com.orcinus-orca/tool_call/background'
+
+/** Orcinus orca 확장 요청(client → agent). 모르는 메서드는 JSON-RPC -32601 로 거부한다. */
+export type OoAcpExtensionRequest = {
+  method: typeof OO_BACKGROUND_TOOL_CALL
+  params: Meta & { sessionId: AcpSessionId; toolCallId: AcpToolCallId }
+}
+export type OoAcpExtensionResponse = Meta & { backgrounded: boolean }
 
 /** 갱신 종류가 Orcinus orca 확장인가(밑줄로 시작). */
 export const isOoAcpExtension = (update: OoAcpSessionUpdate): update is OoAcpExtensionUpdate =>

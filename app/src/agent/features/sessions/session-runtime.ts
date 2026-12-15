@@ -33,6 +33,7 @@ import {
   type AcpUserResponse
 } from '../../adapters/common/acp-requests'
 import { ACP_CONFIG_DEFAULT } from '../../adapters/common/acp-config'
+import { OO_BACKGROUND_TOOL_CALL } from '../../adapters/common/acp-extensions'
 import { createAcpShadow } from './acp-shadow'
 import { createAcpSessionState, type AcpSessionState } from './acp-session-state'
 
@@ -1489,14 +1490,45 @@ export class SessionRuntime implements ManagedRuntime {
       await live.setModel(model)
   }
 
+  // 작업 중지(ADR-025) — 포트 어댑터는 ACP 요청으로 멈춘다: 터미널은 terminal/cancel, 합성 도구 호출은 tool_call/cancel,
+  // 하위 세션은 그 하위 세션의 session/cancel. 채널이 cancel 능력을 알린 대상만이고, 없으면 멈출 수 없다. 지금 길
+  // 어댑터(개발 모드 MockAdapter)는 어댑터 함수 그대로다(H5).
   async stopTask(taskId: string): Promise<void> {
     const live = this.live
     if (!live) throw new Error('No live channel for task stop')
-    await live.stopTask(taskId)
+    const acp = this.adapter.acpPrompt ? live.acp : undefined
+    if (acp) {
+      const target = this.acpState.cancelTarget(taskId)
+      // 대상이 없거나 포트에 그 요청이 없으면 멈출 수 없다.
+      const stop =
+        target?.kind === 'terminal'
+          ? acp.cancelTerminal?.({ sessionId: target.sessionId, terminalId: target.terminalId })
+          : target?.kind === 'tool_call'
+            ? acp.cancelToolCall?.({ sessionId: target.sessionId, toolCallId: target.toolCallId })
+            : target && acp.cancel({ sessionId: target.sessionId })
+      if (!stop) throw new Error('This task cannot be stopped')
+      await stop
+    } else await live.stopTask(taskId)
     if (this.live !== live) throw new Error('Live channel changed during task stop')
   }
 
+  // 백그라운드로 보내기 — ACP v2 에 없는 요청이라 Orcinus orca 확장 요청이다(ADR-025). 그 도구 호출의 세션으로 보내고,
+  // 세션을 모르거나(채널 갱신 전) 확장이 없거나 거부하면 false.
   async backgroundTask(toolUseId: string): Promise<boolean> {
-    return (await this.live?.backgroundTask(toolUseId)) ?? false
+    const live = this.live
+    if (!live) return false
+    const acp = this.adapter.acpPrompt ? live.acp : undefined
+    if (!acp) return live.backgroundTask(toolUseId)
+    const sessionId = this.acpState.toolCallSession(toolUseId)
+    if (sessionId === undefined) return false
+    try {
+      const response = await acp.extension?.({
+        method: OO_BACKGROUND_TOOL_CALL,
+        params: { sessionId, toolCallId: toolUseId }
+      })
+      return response?.backgrounded === true
+    } catch {
+      return false
+    }
   }
 }
