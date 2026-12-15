@@ -387,6 +387,14 @@ TO-BE  canUseTool / permission.asked·question.asked
 
 - 해당 없음 — PLAN_GAP 및 범위 밖 신규 결함 없음.
 
+### r1.1 보완 (CI 실패 수정)
+
+- **구현 보고**: Windows CI(`49465829795`)에서 실패한 기존 시험 2건(`app/src/agent/app/work-profile.integration.test.ts` · `app/src/agent/app/work-profile.runtime.test.ts` — `ClaudeAdapter`에 구 `requestApproval`을 직접 넘겨 `canUseTool`이 미주입된 사례)을 `acpApprovalClient`와 바인딩된 `sessionId`로 전환하고, `work-profile.integration.test.ts`의 `live.close()`를 `canUseTool` 호출 뒤 `finally`로 이동했다. 보호 시험·생산 코드 변경 없음.
+- **게이트 결과**: 두 시험 4/4 통과 · `eslint` 0 error · `typecheck:test` · `check-ui-thread` · `check-test-budgets` 통과. 생산 코드·게이트 대상 파일 변경 없음(`evidence/gate/r1.md` PASS 유효).
+- **설계 대비 차이**: 해당 없음.
+- **Product/UX 파생 검토**: 해당 없음(시험 수정만).
+- **발견**: 해당 없음.
+
 ## [검증자 기입] 파생 이슈
 
 (검증자 기입)

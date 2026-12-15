@@ -25,6 +25,7 @@ import { ClaudeAdapter } from '../adapters/claude/adapter'
 import { ExtensionBuilder } from '../features/extensions/common/builder'
 import { prepareAgentExtensionProfile } from './harnesses/registry'
 import { sendPrepared } from '../adapters/claude/prepared.testfixture'
+import { acpApprovalClient } from '../adapters/common/acp-requests.testfixture'
 
 let nativeConfig: string
 beforeEach(async () => {
@@ -62,12 +63,12 @@ it('keeps Work questions, denied tools and cancellation on existing SDK control 
       : { behavior: 'deny' as const, message: 'fixture denied' }
   )
   const live = await sendPrepared(new ClaudeAdapter(), {
-    sessionId: null,
+    sessionId: 'work-runtime-session',
     cwd: resolve('.'),
     env: { CLAUDE_CONFIG_DIR: nativeConfig },
     text: 'fixture',
     extensions: await workExtensions(),
-    requestApproval: approve
+    acpClient: acpApprovalClient(approve)
   })
   try {
     const options: Options = mock.query.mock.calls[0][0].options
@@ -228,7 +229,7 @@ it('preserves Work background notifications as provider events without asking fo
     env: { CLAUDE_CONFIG_DIR: nativeConfig },
     text: 'fixture',
     extensions: await workExtensions(),
-    requestApproval: approve
+    acpClient: acpApprovalClient(approve)
   })
   try {
     const events: (BackgroundEvent | ProviderMessageEvent)[] = []
