@@ -22,6 +22,7 @@ import type {
   ProviderApprovalRequest
 } from '../../../shared/ipc'
 import { isRecord } from '../../../shared/obj'
+import { methods } from './acp-sdk'
 import { acpToolKind } from './acp-content'
 import type { AcpClientPort } from './acp-port'
 import type { AcpLifecycle } from './acp-lifecycle'
@@ -34,8 +35,8 @@ export const ACP_RESOLUTION_META = 'com.orcinus-orca/resolution'
 export const PLAN_REVIEW_TOOL = 'ExitPlanMode'
 
 export type AcpUserRequest =
-  | { method: 'session/request_permission'; params: AcpRequestPermissionRequest }
-  | { method: 'elicitation/create'; params: AcpCreateElicitationRequest }
+  | { method: typeof methods.client.session.requestPermission; params: AcpRequestPermissionRequest }
+  | { method: typeof methods.client.elicitation.create; params: AcpCreateElicitationRequest }
 export type AcpUserResponse = AcpRequestPermissionResponse | AcpCreateElicitationResponse
 
 const option = (kind: AcpPermissionOptionKind, name: string): AcpPermissionOption => ({
@@ -89,7 +90,7 @@ export function acpUserRequest(
     })
     properties.response = { type: 'string' }
     return {
-      method: 'elicitation/create',
+      method: methods.client.elicitation.create,
       params: {
         sessionId,
         mode: 'form',
@@ -103,7 +104,7 @@ export function acpUserRequest(
   const toolName = action.kind === 'plan_review' ? PLAN_REVIEW_TOOL : action.toolName
   const input = action.input
   return {
-    method: 'session/request_permission',
+    method: methods.client.session.requestPermission,
     params: {
       sessionId,
       title: toolName,
@@ -186,7 +187,7 @@ export function acpUserResolution(
   request: AcpUserRequest,
   response: AcpUserResponse | undefined
 ): ApprovalResolution {
-  if (request.method === 'elicitation/create') {
+  if (request.method === methods.client.elicitation.create) {
     const answer = response as AcpCreateElicitationResponse | undefined
     if (answer?.action !== 'accept') return denial(answer?._meta)
     const content = answer.content ?? {}
@@ -250,7 +251,7 @@ function providerRequestOf(meta: unknown): ProviderApprovalRequest | undefined {
 export function acpUserAction(request: AcpUserRequest): PermissionAction {
   const providerRequest = providerRequestOf(request.params._meta)
   const coordinates = providerRequest ? { providerRequest } : {}
-  if (request.method === 'elicitation/create')
+  if (request.method === methods.client.elicitation.create)
     return {
       kind: 'ask_question',
       request: { requestId: '', questions: questionsOf(request.params) },
@@ -299,7 +300,7 @@ export function acpUserResponse(
   resolution: ApprovalResolution | undefined,
   cancelled: boolean
 ): AcpUserResponse {
-  if (request.method === 'elicitation/create') {
+  if (request.method === methods.client.elicitation.create) {
     if (cancelled || !resolution) return { action: 'cancel' }
     if (resolution.behavior === 'deny')
       return withResolution({ action: 'decline' as const }, resolutionFields(resolution))
@@ -374,7 +375,7 @@ export function acpUserRequester(
       .request(where.sessionId, async (sessionId) => {
         const request = acpUserRequest(action, { sessionId, toolCallId: where.toolCallId })
         const response = await (
-          request.method === 'elicitation/create'
+          request.method === methods.client.elicitation.create
             ? client.createElicitation!(request.params, signal)
             : client.requestPermission!(request.params, signal)
         ).catch(() => undefined)

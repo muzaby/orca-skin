@@ -1,84 +1,59 @@
-// ACP v2(Agent Client Protocol) 중 Orcinus orca 에이전트 포트가 쓰는 부분만 옮긴 타입이다(ADR-015).
+// ACP v2(Agent Client Protocol) 중 Orcinus orca 에이전트 포트가 쓰는 부분 — SDK 타입을 좁힌 층이다(ADR-015 · ADR-026).
 //
 // 원문: https://agentclientprotocol.com/protocol/v2/schema.md — 2026-12-11 읽음, elicitation 은 2026-12-15 읽음, protocolVersion 2.
-// 생성 원본: https://github.com/agentclientprotocol/agent-client-protocol 의 schema/v2/schema.json.
-// 쓰는 메서드·갱신 종류만 옮기고, 옮긴 객체는 스키마의 필드를 이름·선택 여부·null 허용까지 그대로 둔다.
-// 스키마의 열린 값(모르는 값을 받는 `other`·`unknown` 가지)은 옮기지 않는다 — Orcinus orca 는 이 값을 만들기만 한다.
-// 런타임 코드를 두지 않는다.
+// 모양의 정본은 `@agentclientprotocol/sdk` v2 진입점의 생성 타입이다(프록시 `./sdk` 로만 읽는다 — ADR-026).
+// SDK 와 같은 타입은 그대로 별칭으로 두고, 다른 것은 SDK 타입에서 좁힌 필드만 바꾼다 — 좁히기는 셋이다:
+// 쓰는 메서드·갱신·내용 종류만, 닫힌 값 목록(SDK 는 `| string` 으로 열려 있다), 스키마의 `minItems: 1` 배열은 비지 않은
+// 튜플(SDK 는 `Array`). Orcinus orca 는 이 값을 만들기만 하므로 열린 가지를 받지 않는다. 런타임 코드를 두지 않는다.
+import type * as Sdk from './sdk'
+
+/** 스키마의 `minItems: 1` 배열 — SDK 타입은 빈 배열도 받는다. */
+type NonEmpty<T> = [T, ...T[]]
+/** SDK 타입의 일부 필드만 좁힌다 — 나머지 필드(이름·선택 여부·null 허용)는 SDK 그대로다. */
+type Narrow<T, N> = Omit<T, keyof N> & N
+/** 합집합의 갈래마다 같은 필드를 좁힌다. */
+type NarrowEach<T, N> = T extends unknown ? Omit<T, keyof N> & N : never
+/** 닫힌 값 목록 — SDK 의 열린 합집합에 들어가는 값만 고른다(목록 밖 값은 컴파일되지 않는다). */
+type Closed<T extends U, U> = T
 
 /** 스키마의 `_meta`. Orcinus orca 확장 키는 `com.orcinus-orca/<이름>` 이다(ADR-015). */
-export type AcpMeta = { [key: string]: unknown }
-type Meta = { _meta?: AcpMeta | null }
-/** 스키마의 `minItems: 1` 배열. */
-type NonEmpty<T> = [T, ...T[]]
+export type AcpMeta = NonNullable<Sdk.PromptRequest['_meta']>
 
-export type AcpSessionId = string
-export type AcpMessageId = string
-export type AcpToolCallId = string
-export type AcpTerminalId = string
-export type AcpCompactionId = string
-export type AcpPermissionOptionId = string
-export type AcpSessionConfigId = string
-export type AcpSessionConfigValueId = string
-export type AcpSessionConfigGroupId = string
+export type AcpSessionId = Sdk.SessionId
+export type AcpMessageId = Sdk.MessageId
+export type AcpToolCallId = Sdk.ToolCallId
+export type AcpTerminalId = Sdk.TerminalId
+export type AcpCompactionId = Sdk.CompactionId
+export type AcpPermissionOptionId = Sdk.PermissionOptionId
+export type AcpSessionConfigId = Sdk.SessionConfigId
+export type AcpSessionConfigValueId = Sdk.SessionConfigValueId
+export type AcpSessionConfigGroupId = Sdk.SessionConfigGroupId
 /** 절대 경로. */
-export type AcpAbsolutePath = string
+export type AcpAbsolutePath = Sdk.AbsolutePath
 /** MIME 형식. */
-export type AcpMediaType = string
+export type AcpMediaType = Sdk.MediaType
 
 // ── 내용 ─────────────────────────────────────────────────────────────────────
 
-export type AcpRole = 'assistant' | 'user'
-export type AcpAnnotations = Meta & {
-  audience?: AcpRole[] | null
-  lastModified?: string | null
-  priority?: number | null
-}
-export type AcpIcon = Meta & {
-  src: string
-  mimeType?: AcpMediaType | null
-  sizes?: string[] | null
-  theme?: 'light' | 'dark' | null
-}
-export type AcpTextResourceContents = Meta & {
-  text: string
-  uri: string
-  mimeType?: AcpMediaType | null
-}
-export type AcpBlobResourceContents = Meta & {
-  blob: string
-  uri: string
-  mimeType?: AcpMediaType | null
-}
+export type AcpRole = Closed<'assistant' | 'user', Sdk.Role>
+export type AcpAnnotations = Narrow<Sdk.Annotations, { audience?: AcpRole[] | null }>
+export type AcpIcon = Narrow<Sdk.Icon, { theme?: Closed<'light' | 'dark', Sdk.IconTheme> | null }>
+export type AcpTextResourceContents = Sdk.TextResourceContents
+export type AcpBlobResourceContents = Sdk.BlobResourceContents
+type Block<K extends string> = Extract<Sdk.ContentBlock, { type: K }>
+/** 쓰는 내용 종류 넷(글 · 이미지 · 자원 링크 · 자원) — `audio` 는 쓰지 않는다. */
 export type AcpContentBlock =
-  | (Meta & { type: 'text'; text: string; annotations?: AcpAnnotations | null })
-  | (Meta & {
-      type: 'image'
-      data: string
-      mimeType: AcpMediaType
-      uri?: string | null
-      annotations?: AcpAnnotations | null
-    })
-  | (Meta & {
-      type: 'resource_link'
-      uri: string
-      name: string
-      title?: string | null
-      description?: string | null
-      mimeType?: AcpMediaType | null
-      size?: number | null
-      icons?: AcpIcon[] | null
-      annotations?: AcpAnnotations | null
-    })
-  | (Meta & {
-      type: 'resource'
-      resource: AcpTextResourceContents | AcpBlobResourceContents
-      annotations?: AcpAnnotations | null
-    })
+  | Narrow<Block<'text'>, { annotations?: AcpAnnotations | null }>
+  | Narrow<Block<'image'>, { annotations?: AcpAnnotations | null }>
+  | Narrow<
+      Block<'resource_link'>,
+      { icons?: AcpIcon[] | null; annotations?: AcpAnnotations | null }
+    >
+  | Narrow<Block<'resource'>, { annotations?: AcpAnnotations | null }>
 
 // ── 도구 호출 ─────────────────────────────────────────────────────────────────
 
-export type AcpToolKind =
+export type AcpToolKind = Closed<
   | 'read'
   | 'edit'
   | 'delete'
@@ -88,303 +63,226 @@ export type AcpToolKind =
   | 'think'
   | 'fetch'
   | 'switch_mode'
-  | 'other'
-export type AcpToolCallStatus =
-  'pending' | 'in_progress' | 'paused' | 'completed' | 'failed' | 'cancelled'
-export type AcpToolCallLocation = Meta & { path: AcpAbsolutePath; line?: number | null }
-export type AcpDiffFileType = 'text' | 'binary' | 'directory' | 'symlink'
-export type AcpDiffChange = Meta & {
-  fileType?: AcpDiffFileType | null
-  mimeType?: AcpMediaType | null
-} & (
-    | { operation: 'add'; path: AcpAbsolutePath }
-    | { operation: 'delete'; path: AcpAbsolutePath }
-    | { operation: 'modify'; path: AcpAbsolutePath }
-    | { operation: 'move'; oldPath: AcpAbsolutePath; path: AcpAbsolutePath }
-    | { operation: 'copy'; oldPath: AcpAbsolutePath; path: AcpAbsolutePath }
-  )
-export type AcpDiffPatch = Meta & { format: 'git_patch'; text: string }
+  | 'other',
+  Sdk.ToolKind
+>
+export type AcpToolCallStatus = Closed<
+  'pending' | 'in_progress' | 'paused' | 'completed' | 'failed' | 'cancelled',
+  Sdk.ToolCallStatus
+>
+export type AcpToolCallLocation = Sdk.ToolCallLocation
+export type AcpDiffFileType = Closed<'text' | 'binary' | 'directory' | 'symlink', Sdk.DiffFileType>
+export type AcpDiffChange = NarrowEach<
+  Extract<Sdk.DiffChange, { operation: 'add' | 'delete' | 'modify' | 'move' | 'copy' }>,
+  { fileType?: AcpDiffFileType | null }
+>
+export type AcpDiffPatch = Narrow<
+  Sdk.DiffPatch,
+  { format: Closed<'git_patch', Sdk.DiffPatchFormat> }
+>
+type ToolContent<K extends string> = Extract<Sdk.ToolCallContent, { type: K }>
 export type AcpToolCallContent =
-  | (Meta & { type: 'content'; content: AcpContentBlock })
-  | (Meta & { type: 'diff'; changes: NonEmpty<AcpDiffChange>; patch?: AcpDiffPatch | null })
-  | (Meta & { type: 'terminal'; terminalId: AcpTerminalId })
-  | (Meta & { type: 'session'; sessionId: AcpSessionId })
-/** 도구 호출·터미널·하위 에이전트의 `capabilities` — `cancel` 이 있으면 그 단위를 취소할 수 있다. */
-export type AcpCancelCapabilities = Meta & { cancel?: Meta | null }
-export type AcpToolCallUpdate = Meta & {
-  toolCallId: AcpToolCallId
-  title?: string | null
-  name?: string | null
-  kind?: AcpToolKind | null
-  status?: AcpToolCallStatus | null
-  content?: AcpToolCallContent[] | null
-  locations?: AcpToolCallLocation[] | null
-  rawInput?: unknown
-  rawOutput?: unknown
-  capabilities?: AcpCancelCapabilities | null
-}
+  | Narrow<ToolContent<'content'>, { content: AcpContentBlock }>
+  | Narrow<ToolContent<'diff'>, { changes: NonEmpty<AcpDiffChange>; patch?: AcpDiffPatch | null }>
+  | ToolContent<'terminal'>
+  | ToolContent<'session'>
+/** 도구 호출·터미널·하위 에이전트의 `capabilities` — `cancel` 이 있으면 그 단위를 취소할 수 있다(세 SDK 타입이 같은 모양이다). */
+export type AcpCancelCapabilities = Sdk.ToolCallCapabilities
+export type AcpToolCallUpdate = Narrow<
+  Sdk.ToolCallUpdate,
+  {
+    kind?: AcpToolKind | null
+    status?: AcpToolCallStatus | null
+    content?: AcpToolCallContent[] | null
+  }
+>
 
 // ── 세션 상태 ─────────────────────────────────────────────────────────────────
 
-export type AcpBackgroundWork =
-  | (Meta & { type: 'terminal'; terminalId: AcpTerminalId })
-  | (Meta & { type: 'tool_call'; toolCallId: AcpToolCallId })
-  | (Meta & { type: 'subagent'; sessionId: AcpSessionId })
-export type AcpStopReason =
-  'end_turn' | 'max_tokens' | 'max_turn_requests' | 'refusal' | 'cancelled' | 'error'
+export type AcpBackgroundWork = Extract<
+  Sdk.BackgroundWork,
+  { type: 'terminal' | 'tool_call' | 'subagent' }
+>
+export type AcpStopReason = Closed<
+  'end_turn' | 'max_tokens' | 'max_turn_requests' | 'refusal' | 'cancelled' | 'error',
+  NonNullable<Sdk.IdleStateUpdate['stopReason']>
+>
 /** JSON-RPC 오류 객체. */
-export type AcpError = { code: number; message: string; data?: unknown }
-/** 요청 취소 — 삽입 전에 취소된 prompt 는 이 코드로 답한다. */
+export type AcpError = Sdk.Error
+/** 요청 취소 — 삽입 전에 취소된 prompt 는 이 코드로 답한다(SDK `ErrorCode` 는 `| number` 로 열려 있다). */
 export type AcpRequestCancelledCode = -32800
-type Background = Meta & { background?: AcpBackgroundWork[] | null }
-/** `idle` 의 `error` 는 `stopReason: 'error'` 일 때만 싣는다. */
+type Background = { background?: AcpBackgroundWork[] | null; _meta?: AcpMeta | null }
+/** `idle` 의 `error` 는 `stopReason: 'error'` 일 때만 싣는다. 끝 사유마다 갈래를 나눠 SDK 의 갈래에 그대로 맞는다. */
 export type AcpStateUpdate =
   | (Background & { state: 'running' })
   | (Background & { state: 'requires_action' })
   | (Background & { state: 'unknown' })
-  | (Background & { state: 'idle'; stopReason?: Exclude<AcpStopReason, 'error'> | null })
+  | (Background & { state: 'idle'; stopReason?: null })
+  | {
+      [R in Exclude<AcpStopReason, 'error'>]: Background & { state: 'idle'; stopReason: R }
+    }[Exclude<AcpStopReason, 'error'>]
   | (Background & { state: 'idle'; stopReason: 'error'; error?: AcpError | null })
 
 // ── 설정 ─────────────────────────────────────────────────────────────────────
 
-export type AcpSessionConfigOptionCategory =
-  'mode' | 'model' | 'model_config' | 'speed' | 'thought_level'
-export type AcpSessionConfigSelectOption = Meta & {
-  value: AcpSessionConfigValueId
-  name: string
-  description?: string | null
-}
-export type AcpSessionConfigSelectGroup = Meta & {
-  groupId: AcpSessionConfigGroupId
-  name: string
-  options: NonEmpty<AcpSessionConfigSelectOption>
-}
-export type AcpSessionConfigOption = Meta & {
-  configId: AcpSessionConfigId
-  name: string
-  description?: string | null
-  category?: AcpSessionConfigOptionCategory | null
-} & (
-    | {
-        type: 'select'
-        currentValue: AcpSessionConfigValueId
+export type AcpSessionConfigOptionCategory = Closed<
+  'mode' | 'model' | 'model_config' | 'speed' | 'thought_level',
+  Sdk.SessionConfigOptionCategory
+>
+export type AcpSessionConfigSelectOption = Sdk.SessionConfigSelectOption
+export type AcpSessionConfigSelectGroup = Narrow<
+  Sdk.SessionConfigSelectGroup,
+  { options: NonEmpty<AcpSessionConfigSelectOption> }
+>
+type ConfigOption<K extends string> = Extract<Sdk.SessionConfigOption, { type: K }>
+type ConfigOptionNarrow = { category?: AcpSessionConfigOptionCategory | null }
+export type AcpSessionConfigOption =
+  | Narrow<
+      ConfigOption<'select'>,
+      ConfigOptionNarrow & {
         options: NonEmpty<AcpSessionConfigSelectOption> | NonEmpty<AcpSessionConfigSelectGroup>
       }
-    | { type: 'boolean'; currentValue: boolean }
-  )
+    >
+  | Narrow<ConfigOption<'boolean'>, ConfigOptionNarrow>
 
 // ── 세션 갱신(session/update) ────────────────────────────────────────────────
 
-type MessageUpsert = Meta & { messageId: AcpMessageId; content?: AcpContentBlock[] | null }
-type MessageChunk = Meta & { messageId: AcpMessageId; content: AcpContentBlock }
+type Update<K extends string> = Extract<Sdk.SessionUpdate, { sessionUpdate: K }>
+type MessageUpsert<K extends string> = Narrow<Update<K>, { content?: AcpContentBlock[] | null }>
+type MessageChunk<K extends string> = Narrow<Update<K>, { content: AcpContentBlock }>
 export type AcpSessionUpdate =
-  | (MessageUpsert & { sessionUpdate: 'user_message' })
-  | (MessageUpsert & { sessionUpdate: 'agent_message' })
-  | (MessageChunk & { sessionUpdate: 'agent_message_chunk' })
-  | (MessageUpsert & { sessionUpdate: 'agent_thought' })
-  | (MessageChunk & { sessionUpdate: 'agent_thought_chunk' })
+  | MessageUpsert<'user_message'>
+  | MessageUpsert<'agent_message'>
+  | MessageChunk<'agent_message_chunk'>
+  | MessageUpsert<'agent_thought'>
+  | MessageChunk<'agent_thought_chunk'>
   | (AcpToolCallUpdate & { sessionUpdate: 'tool_call_update' })
-  | (Meta & {
-      sessionUpdate: 'tool_call_content_chunk'
-      toolCallId: AcpToolCallId
-      content: AcpToolCallContent
-    })
+  | Narrow<Update<'tool_call_content_chunk'>, { content: AcpToolCallContent }>
   | (AcpStateUpdate & { sessionUpdate: 'state_update' })
-  | (Meta & {
-      sessionUpdate: 'usage_update'
-      used?: number | null
-      size?: number | null
-      cost?: (Meta & { amount: number; currency: string }) | null
-    })
-  | (Meta & {
-      sessionUpdate: 'subagent_update'
-      sessionId: AcpSessionId
-      title?: string | null
-      description?: string | null
-      cwd?: AcpAbsolutePath | null
-      additionalDirectories?: AcpAbsolutePath[] | null
-      capabilities?: AcpCancelCapabilities | null
-      state?: AcpStateUpdate | null
-    })
-  | (Meta & {
-      sessionUpdate: 'terminal_update'
-      terminalId: AcpTerminalId
-      command?: string | null
-      cwd?: AcpAbsolutePath | null
-      exitStatus?: (Meta & { exitCode?: number | null; signal?: string | null }) | null
-      output?: (Meta & { data: string }) | null
-      size?: (Meta & { cols: number; rows: number }) | null
-      capabilities?: AcpCancelCapabilities | null
-    })
-  | (Meta & { sessionUpdate: 'terminal_output_chunk'; terminalId: AcpTerminalId; data: string })
-  | (Meta & {
-      sessionUpdate: 'session_info_update'
-      title?: string | null
-      updatedAt?: string | null
-    })
-  | (Meta & { sessionUpdate: 'config_option_update'; configOptions: AcpSessionConfigOption[] })
-  | (Meta & {
-      sessionUpdate: 'compaction_update'
-      compactionId: AcpCompactionId
-      status?: 'in_progress' | 'completed' | 'failed' | 'cancelled' | null
-      error?: string | null
-      summary?: AcpContentBlock[] | null
-    })
-  | (Meta & {
-      sessionUpdate: 'compaction_summary_chunk'
-      compactionId: AcpCompactionId
-      content: AcpContentBlock
-    })
-  | (Meta & {
-      sessionUpdate: 'notice'
-      severity: 'info' | 'warning' | 'error'
-      title: string
-      description?: string | null
-    })
+  | Update<'usage_update'>
+  | Narrow<Update<'subagent_update'>, { state?: AcpStateUpdate | null }>
+  | Update<'terminal_update'>
+  | Update<'terminal_output_chunk'>
+  | Update<'session_info_update'>
+  | Narrow<Update<'config_option_update'>, { configOptions: AcpSessionConfigOption[] }>
+  | Narrow<
+      Update<'compaction_update'>,
+      {
+        status?: Closed<
+          'in_progress' | 'completed' | 'failed' | 'cancelled',
+          Sdk.CompactionStatus
+        > | null
+        summary?: AcpContentBlock[] | null
+      }
+    >
+  | Narrow<Update<'compaction_summary_chunk'>, { content: AcpContentBlock }>
+  | Narrow<Update<'notice'>, { severity: Closed<'info' | 'warning' | 'error', Sdk.NoticeSeverity> }>
 export type AcpSessionUpdateKind = AcpSessionUpdate['sessionUpdate']
 
 // ── 메서드 ────────────────────────────────────────────────────────────────────
 
-/** 에이전트 포트가 쓰는 ACP 메서드. 보내는 쪽은 ADR-015 의 포트 표가 정한다. */
+type Methods = typeof Sdk.methods
+/** 에이전트 포트가 쓰는 ACP 메서드 — SDK 메서드 상수 중 쓰는 것. 보내는 쪽은 ADR-015 의 포트 표가 정한다. */
 export type AcpMethod =
-  | 'session/prompt'
-  | 'session/cancel'
-  | 'session/request_permission'
-  | 'session/set_config_option'
-  | 'session/update'
-  | 'elicitation/create'
-  | 'terminal/cancel'
-  | 'tool_call/cancel'
+  | Methods['agent']['session']['prompt']
+  | Methods['agent']['session']['cancel']
+  | Methods['client']['session']['requestPermission']
+  | Methods['agent']['session']['setConfigOption']
+  | Methods['client']['session']['update']
+  | Methods['client']['elicitation']['create']
+  | Methods['agent']['terminal']['cancel']
+  | Methods['agent']['toolCall']['cancel']
 /** `session/prompt` 요청. `idempotencyKey` 는 1~255자, 같은 세션에서 같은 키면 같은 messageId 를 받는다. */
-export type AcpPromptRequest = Meta & {
-  sessionId: AcpSessionId
-  prompt: NonEmpty<AcpContentBlock>
-  idempotencyKey?: string | null
-}
+export type AcpPromptRequest = Narrow<Sdk.PromptRequest, { prompt: NonEmpty<AcpContentBlock> }>
 /** 삽입한 뒤에만 오는 응답. 끝남은 `state_update` 가 알린다. */
-export type AcpPromptResponse = Meta & { messageId: AcpMessageId }
-export type AcpCancelSessionNotification = Meta & { sessionId: AcpSessionId }
+export type AcpPromptResponse = Sdk.PromptResponse
+export type AcpCancelSessionNotification = Sdk.CancelSessionNotification
 /** `terminal/cancel` — 그 터미널의 프로세스를 멈춘다(터미널을 놓지 않는다). `capabilities.cancel` 을 알린 터미널만. */
-export type AcpCancelTerminalRequest = Meta & { sessionId: AcpSessionId; terminalId: AcpTerminalId }
+export type AcpCancelTerminalRequest = Sdk.CancelTerminalRequest
 /** 받았다는 뜻일 뿐 멈췄다는 뜻이 아니다 — 멈춤은 `exitStatus` 가 알린다. */
-export type AcpCancelTerminalResponse = Meta
+export type AcpCancelTerminalResponse = Sdk.CancelTerminalResponse
 /** `tool_call/cancel` — 그 도구 호출의 일을 멈춘다. `capabilities.cancel` 을 알린 도구 호출만. */
-export type AcpCancelToolCallRequest = Meta & { sessionId: AcpSessionId; toolCallId: AcpToolCallId }
+export type AcpCancelToolCallRequest = Sdk.CancelToolCallRequest
 /** 받았다는 뜻일 뿐 — 멈춤은 끝 상태가 알린다. */
-export type AcpCancelToolCallResponse = Meta
-export type AcpPermissionOptionKind =
-  'allow_once' | 'allow_always' | 'reject_once' | 'reject_always'
-export type AcpPermissionOption = Meta & {
-  optionId: AcpPermissionOptionId
-  name: string
-  kind: AcpPermissionOptionKind
-}
+export type AcpCancelToolCallResponse = Sdk.CancelToolCallResponse
+export type AcpPermissionOptionKind = Closed<
+  'allow_once' | 'allow_always' | 'reject_once' | 'reject_always',
+  Sdk.PermissionOptionKind
+>
+export type AcpPermissionOption = Narrow<Sdk.PermissionOption, { kind: AcpPermissionOptionKind }>
+type Subject<K extends string> = Extract<Sdk.RequestPermissionSubject, { type: K }>
 export type AcpRequestPermissionSubject =
-  | (Meta & { type: 'tool_call'; toolCall: AcpToolCallUpdate })
-  | (Meta & {
-      type: 'command'
-      command: string
-      cwd: AcpAbsolutePath
-      terminalId?: AcpTerminalId | null
-      toolCallId?: AcpToolCallId | null
-    })
-export type AcpRequestPermissionRequest = Meta & {
-  sessionId: AcpSessionId
-  title: string
-  options: NonEmpty<AcpPermissionOption>
-  description?: string | null
-  subject?: AcpRequestPermissionSubject | null
-}
-export type AcpRequestPermissionOutcome =
-  | (Meta & { outcome: 'cancelled' })
-  | (Meta & { outcome: 'selected'; optionId: AcpPermissionOptionId })
-export type AcpRequestPermissionResponse = Meta & { outcome: AcpRequestPermissionOutcome }
+  Narrow<Subject<'tool_call'>, { toolCall: AcpToolCallUpdate }> | Subject<'command'>
+export type AcpRequestPermissionRequest = Narrow<
+  Sdk.RequestPermissionRequest,
+  { options: NonEmpty<AcpPermissionOption>; subject?: AcpRequestPermissionSubject | null }
+>
+export type AcpRequestPermissionOutcome = Extract<
+  Sdk.RequestPermissionOutcome,
+  { outcome: 'cancelled' | 'selected' }
+>
+export type AcpRequestPermissionResponse = Narrow<
+  Sdk.RequestPermissionResponse,
+  { outcome: AcpRequestPermissionOutcome }
+>
 /** 고르기 선택지 — `const` 가 답의 값이다. */
-export type AcpEnumOption = Meta & { const: string; title: string; description?: string | null }
-export type AcpStringFormat = 'email' | 'uri' | 'date' | 'date-time'
+export type AcpEnumOption = Sdk.EnumOption
+export type AcpStringFormat = Closed<'email' | 'uri' | 'date' | 'date-time', Sdk.StringFormat>
+type Property<K extends string> = Extract<Sdk.ElicitationPropertySchema, { type: K }>
 /** 글 · 하나 고르기(`enum` 또는 `oneOf`). */
-export type AcpStringPropertySchema = Meta & {
-  type: 'string'
-  title?: string | null
-  description?: string | null
-  minLength?: number | null
-  maxLength?: number | null
-  format?: AcpStringFormat | null
-  default?: string | null
-  enum?: NonEmpty<string> | null
-  oneOf?: NonEmpty<AcpEnumOption> | null
-}
-export type AcpNumberPropertySchema = Meta & {
-  type: 'number'
-  title?: string | null
-  description?: string | null
-  minimum?: number | null
-  maximum?: number | null
-  default?: number | null
-}
-export type AcpIntegerPropertySchema = Meta & {
-  type: 'integer'
-  title?: string | null
-  description?: string | null
-  minimum?: number | null
-  maximum?: number | null
-  default?: number | null
-}
-export type AcpBooleanPropertySchema = Meta & {
-  type: 'boolean'
-  title?: string | null
-  description?: string | null
-  default?: boolean | null
-}
+export type AcpStringPropertySchema = Narrow<
+  Property<'string'>,
+  {
+    format?: AcpStringFormat | null
+    enum?: NonEmpty<string> | null
+    oneOf?: NonEmpty<AcpEnumOption> | null
+  }
+>
+export type AcpNumberPropertySchema = Property<'number'>
+export type AcpIntegerPropertySchema = Property<'integer'>
+export type AcpBooleanPropertySchema = Property<'boolean'>
 /** 여러 개 고르기의 항목 — 값 목록(`type: 'string'` + `enum`) 또는 제목 붙은 선택지(`anyOf`, `type` 없음). */
 export type AcpMultiSelectItems =
-  | (Meta & { type: 'string'; enum: NonEmpty<string> })
-  | (Meta & { anyOf: NonEmpty<AcpEnumOption>; type?: never })
-export type AcpMultiSelectPropertySchema = Meta & {
-  type: 'array'
-  title?: string | null
-  description?: string | null
-  minItems?: number | null
-  maxItems?: number | null
-  items: AcpMultiSelectItems
-  default?: string[] | null
-}
+  | Narrow<Extract<Sdk.MultiSelectItems, { type: 'string' }>, { enum: NonEmpty<string> }>
+  | Narrow<Sdk.TitledMultiSelectItems, { anyOf: NonEmpty<AcpEnumOption>; type?: never }>
+export type AcpMultiSelectPropertySchema = Narrow<Property<'array'>, { items: AcpMultiSelectItems }>
 export type AcpElicitationPropertySchema =
   | AcpStringPropertySchema
   | AcpNumberPropertySchema
   | AcpIntegerPropertySchema
   | AcpBooleanPropertySchema
   | AcpMultiSelectPropertySchema
-export type AcpElicitationSchema = Meta & {
-  type: 'object'
-  title?: string | null
-  properties: { [name: string]: AcpElicitationPropertySchema }
-  required?: string[] | null
-  description?: string | null
-}
-/** `elicitation/create` 요청 — form 모드 · 세션 범위만 옮긴다(url 모드 · 요청 범위는 쓰지 않는다). */
-export type AcpCreateElicitationRequest = Meta & {
+export type AcpElicitationSchema = Narrow<
+  Sdk.ElicitationSchema,
+  { properties: { [name: string]: AcpElicitationPropertySchema } }
+>
+/** `elicitation/create` 요청 — form 모드 · 세션 범위만 쓴다(url 모드 · 요청 범위는 쓰지 않는다). */
+export type AcpCreateElicitationRequest = Sdk.ElicitationSessionScope & {
   mode: 'form'
   message: string
   requestedSchema: AcpElicitationSchema
-  sessionId: AcpSessionId
-  toolCallId?: AcpToolCallId | null
+  _meta?: AcpMeta | null
 }
 export type AcpElicitationContentValue = string | number | boolean | string[]
+type ElicitationAction<K extends string> = Extract<Sdk.CreateElicitationResponse, { action: K }>
 /** 받음(답한 속성만 `content` 에) · 거절 · 닫음. */
-export type AcpCreateElicitationResponse = Meta &
-  (
-    | { action: 'accept'; content?: { [name: string]: AcpElicitationContentValue } | null }
-    | { action: 'decline' }
-    | { action: 'cancel' }
-  )
+export type AcpCreateElicitationResponse =
+  | Narrow<
+      ElicitationAction<'accept'>,
+      { content?: { [name: string]: AcpElicitationContentValue } | null }
+    >
+  | ElicitationAction<'decline'>
+  | ElicitationAction<'cancel'>
 /** `type`·`value` 는 요청 객체에 펼쳐 싣는다(스키마의 anyOf 가지). */
-export type AcpSetSessionConfigOptionRequest = Meta & {
-  sessionId: AcpSessionId
-  configId: AcpSessionConfigId
-} & ({ type: 'id'; value: AcpSessionConfigValueId } | { type: 'boolean'; value: boolean })
-export type AcpSetSessionConfigOptionResponse = Meta & { configOptions: AcpSessionConfigOption[] }
-export type AcpUpdateSessionNotification = Meta & {
-  sessionId: AcpSessionId
-  update: AcpSessionUpdate
-}
+export type AcpSetSessionConfigOptionRequest = Extract<
+  Sdk.SetSessionConfigOptionRequest,
+  { type: 'id' | 'boolean' }
+>
+export type AcpSetSessionConfigOptionResponse = Narrow<
+  Sdk.SetSessionConfigOptionResponse,
+  { configOptions: AcpSessionConfigOption[] }
+>
+export type AcpUpdateSessionNotification = Narrow<
+  Sdk.UpdateSessionNotification,
+  { update: AcpSessionUpdate }
+>

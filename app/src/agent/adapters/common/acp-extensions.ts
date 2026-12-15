@@ -12,6 +12,7 @@ import type {
   AcpUpdateSessionNotification
 } from '../../../shared/acp/v2'
 import type { ArtifactRef } from '../../../shared/artifacts'
+import type { ExtensionMethod } from '../../../shared/acp/sdk'
 import type { SessionSchedule } from '../../../shared/session-schedules'
 
 type Meta = { _meta?: AcpMeta | null }
@@ -45,7 +46,8 @@ export type OoAcpExtensionNotification = Omit<AcpUpdateSessionNotification, 'upd
  * 실행 중인 도구 호출(전경 하위 에이전트)을 백그라운드로 돌린다 — ACP v2 에 없는 요청이라 확장 요청이다(ADR-025).
  * 일은 계속되고 그 도구 호출을 기다리던 턴만 이어진다. 응답 `backgrounded` 는 돌렸는지(돌릴 전경 작업이 없으면 false).
  */
-export const OO_BACKGROUND_TOOL_CALL = '_com.orcinus-orca/tool_call/background'
+export const OO_BACKGROUND_TOOL_CALL =
+  '_com.orcinus-orca/tool_call/background' satisfies ExtensionMethod
 
 /** Orcinus orca 확장 요청(client → agent). 모르는 메서드는 JSON-RPC -32601 로 거부한다. */
 export type OoAcpExtensionRequest = {

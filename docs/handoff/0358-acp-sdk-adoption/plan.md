@@ -292,7 +292,17 @@ TO-BE  @agentclientprotocol/sdk/experimental/v2
 
 ## [구현자 기입] 구현 보고 (r1)
 
-(구현자 기입)
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | 의존성 `@agentclientprotocol/sdk` `2.15.0`(정확, `npm install --ignore-scripts --save-exact`) · 프록시 `src/shared/acp/sdk.ts`(타입) · `src/agent/adapters/common/acp-sdk.ts`(값) · `src/shared/acp/v2.ts` SDK 좁히기 층(부록 없이 시제품 그대로 — 옛 68 타입과 양방향 대입) · `acp-port.ts`(`AcpPortError extends RequestError`, 코드 상수 = SDK 팩토리 코드) · `acp-requests.ts`·`session-runtime.ts`(`methods` 상수) · `acp-extensions.ts`(`satisfies ExtensionMethod`) · `electron.vite.config.ts`(SDK 번들 포함) · `ui-thread-rules.mjs`(정책 시험 등록 둘) · 문서(ADR-026 신규 · ADR-015 대체 표기 · 목록 · 라우팅 · provider-runtime · TRD §2 · app/AGENTS). 보호 시험 4 사본은 원본과 같다(게이트 결과) |
+| 게이트 결과 | [`evidence/gate/r1.md`](evidence/gate/r1.md) — **PASS** · 159s / 600s · 보호 시험 4/4 동일 · pair 8/8(T1: VP-08 161 · VP-05 9 · VP-06 80 · VP-04 98 / T2: VP-01 4 · VP-02 4 · VP-03 15 · VP-07 91) · 변이 11/11 red(등록 3 + 항 8, 생존 0) · `Criteria-Met` 7/7 |
+| 설계 대비 차이 | 없음 — 설계 턴 시제품이 곧 구현이다(비기능 · 같은 주체). §11 이 가리킨 "부록 A" 는 따로 두지 않았다 — 이 구현 커밋의 diff 가 그 자리다. UT 는 표 U1 한 사례를 더했다 |
+| Product/UX 파생 검토 | 사용자에게 보이는 변화 없음 — 문구·상태·저장 형식 그대로. 오류 객체는 `RequestError` 가 됐지만 `name`·`message`·`error` 보기·`cause` 가 같아 처리기의 거부 판정(0353 `acpPromptUnsent` 등)과 화면 문구가 같다 |
+| 발견 | 보고만 — 이 PC 의 `smoke-hosts` 는 better-sqlite3 가 Electron ABI 라 Node 워커의 데이터 호스트가 DB 를 열지 못해 실패한다(`node -e "require('better-sqlite3')"` 가 같은 오류) — `file-database`·`native-cursor` 시험 실패와 같은 환경 기준선이고 CI 는 Node ABI 로 다시 빌드한다 |
+
+- 테스트 파일 규칙: 바꾼 시험 파일 = 보호 시험 사본 4(원본 그대로) · `acp-requests.test.ts`(한 사례 더함, unit 풀 · 타이머/I/O 없음) — `check-test-budgets` OK.
+- CI: push 뒤 GitHub Actions. 로컬 대응 — `typecheck` 0 · 변경 파일 `eslint` 0 · `check-ui-thread`·`check-doc-inventory --check`·`check-product-naming`·`check-test-budgets`·`check-migrations-appendonly`·`check-compositor-rules` OK · `vitest run src/agent src/shared src/node scripts/policy` 실패 2 = SQLite 기준선 · CLI 보호 시험 7 통과 · `electron-vite build` OK(에이전트 호스트 번들에 SDK 포함, 외부 require 0) · `smoke-preload` OK · `smoke-hosts` 는 위 발견.
+- 대상 커밋: `(r1 구현 — 좌표는 INDEX)`
 
 ## [검증자 기입] 파생 이슈
 

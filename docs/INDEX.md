@@ -39,6 +39,7 @@
 | 사용자 메시지 삽입 확정(`user_message` · `messageId` · `confirmsByInsertion`) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · [`arch/backend/runtime-ipc.md`](arch/backend/runtime-ipc.md) §1.4 · 결정 근거 [`decisions/022`](decisions/022-acp-insertion-confirm.md) |
 | 사용자 응답 요청(`session/request_permission` · `elicitation/create` · client 요청 메서드) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/023`](decisions/023-acp-user-requests.md) |
 | 백그라운드 갱신(`terminal_update` · `state_update.background` · 합성 도구 호출) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/024`](decisions/024-acp-background-updates.md) |
+| ACP SDK 채택(프록시 `shared/acp/sdk.ts` · stable 전환 절차) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/026`](decisions/026-acp-sdk-adoption.md) |
 | 백그라운드 제어(`terminal/cancel` · `tool_call/cancel` · 하위 `session/cancel` · 확장 요청) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/025`](decisions/025-acp-background-control.md) |
 | **인증 provider · 로그인 프리 Plugin** (로그인 게이트 · LLM 자격증명 · 사내 서비스 · 기본 제공 도구) | [`arch/backend/auth.md`](arch/backend/auth.md) |
 | Electron 보안 경계 · 자격증명 · 원격 전송 스택 | [`arch/backend/security.md`](arch/backend/security.md) |

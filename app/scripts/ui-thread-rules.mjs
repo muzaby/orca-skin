@@ -985,6 +985,15 @@ export const ALLOWED = {
       {
         file: 'scripts/policy/acp-control-adr.test.ts',
         reason: 'ADR-025 ↔ 목록·라우팅·정규화 계층 문서의 백그라운드 제어 대조(0357 AT-02)'
+      },
+      {
+        file: 'scripts/policy/acp-sdk-proxy.test.ts',
+        reason:
+          'ACP SDK 지정자가 프록시 층 두 파일에만 있는지 저장소 전체를 스윕(0358 AT-01 · ADR-026)'
+      },
+      {
+        file: 'scripts/policy/acp-sdk-adr.test.ts',
+        reason: 'ADR-026 ↔ ADR-015·목록·라우팅·정규화 계층 문서의 ACP SDK 채택 대조(0358 AT-02)'
       }
     ],
     // 실제 CLI·SDK 통합 — 에이전트와 데이터가 한 프로세스 안에서 실제로 맞물려야 성립한다.

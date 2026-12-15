@@ -538,6 +538,25 @@ describe('acpUserRequester — 요청기 분기(⑧)', () => {
     expect(states).toStrictEqual(['running', 'requires_action', 'running'])
   })
 
+  it('질문은 createElicitation 으로, 도구 승인은 requestPermission 으로 묻는다(0358 — SDK 메서드 상수 갈래)', async () => {
+    const requestPermission = vi.fn(async (): Promise<AcpRequestPermissionResponse> => ({
+      outcome: { outcome: 'selected', optionId: 'allow_once' }
+    }))
+    const createElicitation = vi.fn(async (): Promise<AcpCreateElicitationResponse> => ({
+      action: 'decline'
+    }))
+    const client: AcpClientPort = { update: () => {}, requestPermission, createElicitation }
+    const lc = createAcpLifecycle(client, 's1')
+    const requester = acpUserRequester(client, lc, () => ({ toolCallId: 'tc-1' }))!
+
+    await requester(questionAction)
+    expect(createElicitation).toHaveBeenCalledTimes(1)
+    expect(requestPermission).not.toHaveBeenCalled()
+    await requester(toolWithCoords)
+    expect(requestPermission).toHaveBeenCalledTimes(1)
+    expect(createElicitation).toHaveBeenCalledTimes(1)
+  })
+
   it('client 가 거부하거나 닫힌 수명 기계면 deny 를 돌려준다', async () => {
     const client: AcpClientPort = {
       update: () => {},

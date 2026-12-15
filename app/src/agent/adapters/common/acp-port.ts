@@ -2,7 +2,9 @@
 //
 // 포트 메서드 묶음: agent 쪽은 `prompt`·`cancel`·`setConfigOption`, client 쪽은 `update`·`extension`·
 // `requestPermission`·`createElicitation` 이다. 내용 갱신(메시지·생각·도구 호출·하위 세션·사용량·압축·알림)과
-// Orcinus orca 확장 종류는 `update`·`extension` 으로 낸다(ADR-019). 사용자 응답 요청은 ADR-023 이다. 값의 모양과 뜻은 `shared/acp/v2.ts`(ACP v2 원문)·`agent/adapters/common/acp-extensions.ts` 를 따른다.
+// Orcinus orca 확장 종류는 `update`·`extension` 으로 낸다(ADR-019). 사용자 응답 요청은 ADR-023 이다. 값의 모양과 뜻은 `shared/acp/v2.ts`(ACP SDK 타입을
+// 좁힌 층)·`agent/adapters/common/acp-extensions.ts` 를 따른다. 오류는 SDK `RequestError` 이고(ADR-026), 포트 자체는 직접 호출이다 —
+// SDK 앱·연결 API(`agent()`·`client()`·`connect`)로 바꾸는 일은 H5 가 한다(배달이 다음 작업 틱이라 지금 순서에 기대는 자리가 있다).
 
 import type {
   AcpBackgroundWork,
@@ -24,6 +26,7 @@ import type {
   AcpStopReason
 } from '../../../shared/acp/v2'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
+import { RequestError } from './acp-sdk'
 import type {
   OoAcpExtensionNotification,
   OoAcpExtensionRequest,
@@ -35,12 +38,13 @@ import type { ReceivedMessageOrigin } from '../../../shared/session-schedules'
 /** `user_message` 의 `_meta` 키 — 하네스가 스스로 넣은 입력의 출처(`ReceivedMessageOrigin`). */
 export const ACP_ORIGIN_META = 'com.orcinus-orca/origin'
 
+// 오류 코드 — SDK 는 숫자 상수를 내지 않고 `RequestError` 팩토리가 코드를 갖는다. 값은 그 팩토리에서 읽는다(ADR-026).
 /** 삽입 전에 끝난 prompt 의 오류 코드(ACP 요청 취소). */
-export const ACP_REQUEST_CANCELLED = -32800
+export const ACP_REQUEST_CANCELLED = RequestError.requestCancelled().code
 /** 포트가 받지 않는 prompt 내용 — JSON-RPC 잘못된 인자. */
-export const ACP_INVALID_PARAMS = -32602
+export const ACP_INVALID_PARAMS = RequestError.invalidParams().code
 /** 하네스·채널이 실패한 끝 — JSON-RPC 내부 오류. */
-export const ACP_INTERNAL_ERROR = -32603
+export const ACP_INTERNAL_ERROR = RequestError.internalError().code
 
 /** 에이전트 포트(ACP v2 agent 쪽). 어댑터 채널마다 하나다. */
 export interface AcpAgentPort {
@@ -76,7 +80,7 @@ export interface AcpAgentPort {
 }
 
 /** 모르는 메서드 — JSON-RPC. */
-export const ACP_METHOD_NOT_FOUND = -32601
+export const ACP_METHOD_NOT_FOUND = RequestError.methodNotFound('').code
 
 /** client 쪽 — 세션 처리기가 채널을 열 때 준다. 예외를 던지지 않는다. */
 export interface AcpClientPort {
@@ -101,14 +105,17 @@ export interface AcpClientPort {
   ): Promise<AcpCreateElicitationResponse>
 }
 
-/** 포트가 거부한 요청. `error` 는 JSON-RPC 오류 객체다. 같은 프로세스의 포트라 원 오류를 `cause` 로 싣는다. */
-export class AcpPortError extends Error {
-  constructor(
-    readonly error: AcpError,
-    options?: { cause?: unknown }
-  ) {
-    super(error.message, options)
+/**
+ * 포트가 거부한 요청 — SDK `RequestError`(코드·메시지·데이터)다. `error` 는 같은 값의 JSON-RPC 오류 객체 보기이고(앞 handoff 의
+ * 처리기·시험이 읽는다), 같은 프로세스의 포트라 원 오류를 `cause` 로 싣는다.
+ */
+export class AcpPortError extends RequestError {
+  readonly error: AcpError
+  constructor(error: AcpError, options?: { cause?: unknown }) {
+    super(error.code, error.message, error.data)
+    this.error = error
     this.name = 'AcpPortError'
+    if (options && 'cause' in options) this.cause = options.cause
   }
 }
 

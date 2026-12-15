@@ -34,6 +34,7 @@ import {
 } from '../../adapters/common/acp-requests'
 import { ACP_CONFIG_DEFAULT } from '../../adapters/common/acp-config'
 import { OO_BACKGROUND_TOOL_CALL } from '../../adapters/common/acp-extensions'
+import { methods } from '../../adapters/common/acp-sdk'
 import { createAcpShadow } from './acp-shadow'
 import { createAcpSessionState, type AcpSessionState } from './acp-session-state'
 
@@ -1320,11 +1321,12 @@ export class SessionRuntime implements ManagedRuntime {
           else this.acpClient.extension?.(notification)
         },
         requestPermission: async (params, signal) =>
-          (await answer({ method: 'session/request_permission', params }, signal)) as Awaited<
-            ReturnType<NonNullable<AcpClientPort['requestPermission']>>
-          >,
+          (await answer(
+            { method: methods.client.session.requestPermission, params },
+            signal
+          )) as Awaited<ReturnType<NonNullable<AcpClientPort['requestPermission']>>>,
         createElicitation: async (params, signal) =>
-          (await answer({ method: 'elicitation/create', params }, signal)) as Awaited<
+          (await answer({ method: methods.client.elicitation.create, params }, signal)) as Awaited<
             ReturnType<NonNullable<AcpClientPort['createElicitation']>>
           >
       }
