@@ -5,6 +5,7 @@
 // Orcinus orca 확장 종류는 `update`·`extension` 으로 낸다(ADR-019). 사용자 응답 요청은 ADR-023 이다. 값의 모양과 뜻은 `shared/acp/v2.ts`(ACP v2 원문)·`agent/adapters/common/acp-extensions.ts` 를 따른다.
 
 import type {
+  AcpBackgroundWork,
   AcpCancelSessionNotification,
   AcpContentBlock,
   AcpCreateElicitationRequest,
@@ -136,6 +137,11 @@ export type AcpLifecycleSignal =
   | { kind: 'ended'; stopReason: AcpStopReason; error?: AcpError }
   /** 내용 갱신 — 그대로 보낸다. `session` 이 있으면 그 하위 세션의 갱신이고, 없으면 이 채널의 세션이다. */
   | { kind: 'update'; update: OoAcpSessionUpdate; session?: string }
+  /**
+   * 채널 세션의 백그라운드 작업 목록(전체 — ADR-024). 바뀌면 지금 상태를 그 목록과 함께 다시 알리고, 그 뒤 모든
+   * `state_update` 가 목록을 싣는다. 목록의 항목은 이미 알린 것이다(터미널 · 도구 호출 · 하위 세션).
+   */
+  | { kind: 'background'; work: AcpBackgroundWork[] }
 
 /** 한 하네스 신호의 수명 신호와 내용 신호를 보낼 순서로 잇는다 — 삽입·running 뒤, 끝 앞에 내용을 둔다. */
 export function withAcpContent(

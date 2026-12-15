@@ -15,6 +15,7 @@ import type {
   AcpSessionUpdate,
   AcpStopReason
 } from '../../../shared/acp/v2'
+import type { AcpBackgroundWork } from '../../../shared/acp/v2'
 import {
   ACP_ORIGIN_META,
   ACP_REQUEST_CANCELLED,
@@ -60,6 +61,10 @@ export function createAcpLifecycle(client?: AcpClientPort, sessionId = ''): AcpL
   const held: { update: OoAcpSessionUpdate; session?: string }[] = []
   const binding: { resolve(sessionId: string): void; reject(error: unknown): void }[] = []
   let requests = 0
+  // 백그라운드 목록 — 처음 알린 뒤로는 모든 state_update 가 싣는다(ADR-024). 알리기 전에는 싣지 않는다(not reported).
+  let background: AcpBackgroundWork[] | undefined
+  const withBackground = <T extends object>(update: T): T =>
+    background ? { ...update, background } : update
 
   const send = (update: OoAcpSessionUpdate, session?: string): void => {
     if (!bound) {
@@ -77,7 +82,7 @@ export function createAcpLifecycle(client?: AcpClientPort, sessionId = ''): AcpL
   const enter = (next: 'running' | 'requires_action'): void => {
     if (state === next) return
     state = next
-    send({ sessionUpdate: 'state_update', state: next })
+    send(withBackground({ sessionUpdate: 'state_update' as const, state: next }))
   }
   const end = (stopReason: AcpStopReason, error?: AcpError): void => {
     if (state === 'idle') return
@@ -89,7 +94,7 @@ export function createAcpLifecycle(client?: AcpClientPort, sessionId = ''): AcpL
         ? { sessionUpdate: 'state_update', state: 'idle', stopReason, error }
         : { sessionUpdate: 'state_update', state: 'idle', stopReason }
     cancelling = false
-    send(update)
+    send(withBackground(update))
   }
 
   const machine: AcpLifecycle = {
@@ -133,6 +138,12 @@ export function createAcpLifecycle(client?: AcpClientPort, sessionId = ''): AcpL
           return
         case 'update':
           send(signal.update, signal.session)
+          return
+        case 'background':
+          // 같은 목록이면 알리지 않는다. 바뀌면 지금 상태를 다시 알린다 — 상태 전이가 아니다(idle 이면 끝 사유 없이).
+          if (JSON.stringify(background) === JSON.stringify(signal.work)) return
+          background = signal.work
+          send({ sessionUpdate: 'state_update', state, background } as AcpSessionUpdate)
       }
     },
     inserted(messageId) {

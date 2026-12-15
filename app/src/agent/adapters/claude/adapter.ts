@@ -1231,10 +1231,11 @@ export class ClaudeAdapter implements SessionAdapter {
               ? [{ uuid: event.uuid ?? randomUUID(), text: event.text, origin: event.origin }]
               : []
           )
-          for (const signal of withAcpContent(
-            acpSignals.map(msg, received),
-            acpContent.map(events)
-          ))
+          // 백그라운드 이벤트를 먼저 — 작업 종류를 알아야 셸 작업을 하위 세션으로 내지 않는다(ADR-024).
+          for (const signal of withAcpContent(acpSignals.map(msg, received), [
+            ...acpContent.background(provider.events),
+            ...acpContent.map(events)
+          ]))
             lifecycle.apply(signal)
           yield { sequence: sequence++, events, providerEvents: provider.events }
         }

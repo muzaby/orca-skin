@@ -300,7 +300,19 @@ TO-BE  같은 공급자 이벤트 → acpContent.background(먼저) → terminal
 
 ## [구현자 기입] 구현 보고 (r1)
 
-(구현자 기입)
+- **구현 보고**: PASS — T1·T2 전체 구현 및 보호 시험 6종 원본 바이트 동일 복사 완료(`gate.mjs` 보호 시험 `6/6 동일`).
+  - 생산 코드: `app/src/agent/adapters/common/acp-port.ts`(`AcpLifecycleSignal` `background` 추가), `app/src/agent/adapters/common/acp-lifecycle.ts`(목록 유지·`withBackground`·바뀐 목록 재알림), `app/src/agent/adapters/common/acp-content.ts`(`AcpContent.background`·종류/끝/터미널/합성 도구 호출/목록 구성·`toolCommand` 기억·`subagent.task` 비-에이전트 건너뜀), `app/src/agent/adapters/claude/adapter.ts`·`app/src/agent/adapters/opencode/v1/channel.ts`(`background` → `map` 순서 배선), `app/scripts/ui-thread-rules.mjs`(`ALLOWED.n.policy`·`ALLOWED.n.e2e` 등록).
+  - 문서: `docs/decisions/024-acp-background-updates.md`(신규), `docs/decisions/README.md`, `docs/INDEX.md`, `docs/arch/backend/provider-runtime.md` §21.
+  - 테스트 소스 규칙(`app/AGENTS.md` — `check-test-budgets.mjs` OK): 신규 `app/src/agent/adapters/common/acp-content.background.test.ts`(표 U1, unit 풀 · 타이머/I/O 없음), 수정 `app/src/agent/adapters/common/acp-lifecycle.test.ts`(표 U2 추가, unit 풀 · 타이머/I/O 없음), 보호 시험 6종 원본 그대로 복사.
+- **게이트 결과**: PASS — [`evidence/gate/r1.md`](evidence/gate/r1.md) · `162s / 600s` · 보호 시험 `6/6 동일` · pair `8/8 통과`(T1: VP-08 41·VP-06 20·VP-04 30 / T2: VP-09 80·VP-01 1·VP-02 3·VP-03 7 passed 5 skipped·VP-07 81) · 변이 `60/60 red`(등록 4 + 항 56, 생존 0, SKIP 0).
+  - 추가 로컬 가드: `npm run lint`(0 error), `npm run typecheck`(node/web/test 0 error), `check-ui-thread.mjs` OK, `check-test-budgets.mjs` OK, `check-doc-inventory.mjs --check` OK, `check-product-naming.mjs` OK, `check-migrations-appendonly.mjs` OK. 전체 `ci.yml`은 push 후 GitHub Actions 확인.
+- **설계 대비 차이**: `acp-content.ts:267-278`(C7) 목록 제거 전 끝 알림을 부록 A의 `.some(...)` 이중 탐색에서 `live: Set<string>` + `if/else if`로 단순화했다(줄 좌표 `267-278` 동일 유지, TypeScript 타입 좁히기 전용 동치 변이 3건 제거 및 O(N) 조회).
+  - 만료: `live`는 `background()` 호출마다 새로 생성·폐기되는 지역 `Set`이라 만료·누수 없음(AC1·AC3·AC4 재확인).
+  - 공유: 외부로 노출되지 않는 지역 변수이며 키 접두사 `t:`/`w:`로 터미널과 도구 호출 이름공간을 분리함(AC3 재확인).
+  - 재진입: 동기 함수 내 지역 변수라 재진입 충돌 없음(해당 없음).
+  - 다른 무효화: `work`에서 직접 구성하므로 스냅숏 교체·개별 제거 모두 동일 경로로 반영됨(AC3·AC4 재확인).
+- **Product/UX 파생 검토**: 그림자 경로(D-001)라 창·데이터 호스트 출력과 사용자 대면 문자열 변화 없음. 모든 백그라운드 상태 전이(셸 터미널·명령 패치·종료·에이전트·합성 도구·ambient 제외·목록 미보고)가 Part I §5 상태표와 일치하며, 터미널 출력(D-002)과 중지 경로(D-003)는 비범위로 유지됨.
+- **발견**: 선조치 후 보고 — `plan.md` §11에는 `app/scripts/ui-thread-rules.mjs`의 `ALLOWED.n.policy`만 적혀 있었으나 보호 시험 `scripts/e2e/claude-acp-background.cli.integration.test.ts`도 `ALLOWED.n.e2e` 등록이 필요해 함께 추가했고 `check-ui-thread.mjs` OK를 확인했다. PLAN_GAP 없음.
 
 ## [검증자 기입] 파생 이슈
 

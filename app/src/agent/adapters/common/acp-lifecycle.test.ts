@@ -409,3 +409,86 @@ describe('request — 사용자 응답 요청 수명(0355 표 U2)', () => {
     expect(states(r.updates)).toEqual(['running', 'requires_action', 'running'])
   })
 })
+
+describe('background 목록 (표 U2)', () => {
+  it('목록을 받기 전 상태 갱신은 background 가 없고, 받은 뒤 모든 enter·end·cancelled 에 싣는다', () => {
+    const r = recorder()
+    const lc = createAcpLifecycle(r.client, 's1')
+    lc.apply({ kind: 'running' })
+    expect(r.updates[0]).toStrictEqual({ sessionUpdate: 'state_update', state: 'running' })
+
+    const work = [{ type: 'terminal' as const, terminalId: 'b1' }]
+    lc.apply({ kind: 'background', work })
+    expect(r.updates[1]).toStrictEqual({
+      sessionUpdate: 'state_update',
+      state: 'running',
+      background: work
+    })
+
+    // enter(requires_action) · enter(running) · end(idle 사유) 모두 목록을 싣는다
+    lc.apply({ kind: 'blocked', key: 'k1' })
+    expect(r.updates[2]).toStrictEqual({
+      sessionUpdate: 'state_update',
+      state: 'requires_action',
+      background: work
+    })
+    lc.apply({ kind: 'unblocked', key: 'k1' })
+    expect(r.updates[3]).toStrictEqual({
+      sessionUpdate: 'state_update',
+      state: 'running',
+      background: work
+    })
+    lc.apply({ kind: 'ended', stopReason: 'end_turn' })
+    expect(r.updates[4]).toStrictEqual({
+      sessionUpdate: 'state_update',
+      state: 'idle',
+      stopReason: 'end_turn',
+      background: work
+    })
+
+    // 다시 시작 후 close(cancelled 끝)에도 목록을 싣는다
+    lc.apply({ kind: 'running' })
+    expect(r.updates[5]).toStrictEqual({
+      sessionUpdate: 'state_update',
+      state: 'running',
+      background: work
+    })
+    lc.close()
+    expect(r.updates[6]).toStrictEqual({
+      sessionUpdate: 'state_update',
+      state: 'idle',
+      stopReason: 'cancelled',
+      background: work
+    })
+
+    // 닫힌 뒤 background 신호는 무시한다
+    const before = r.updates.length
+    lc.apply({ kind: 'background', work: [] })
+    expect(r.updates).toHaveLength(before)
+  })
+
+  it('같은 목록은 다시 알리지 않고, 바뀐 목록은 지금 상태로 다시 알린다(idle 이면 끝 사유 없음)', () => {
+    const r = recorder()
+    const lc = createAcpLifecycle(r.client, 's1')
+    const work = [{ type: 'terminal' as const, terminalId: 'b1' }]
+
+    // idle 상태에서 목록 수신 → idle(stopReason 없음)
+    lc.apply({ kind: 'background', work })
+    expect(r.updates).toStrictEqual([
+      { sessionUpdate: 'state_update', state: 'idle', background: work }
+    ])
+
+    // 같은 목록(새 배열 참조) → 다시 알리지 않는다
+    lc.apply({ kind: 'background', work: [{ type: 'terminal', terminalId: 'b1' }] })
+    expect(r.updates).toHaveLength(1)
+
+    // 빈 목록으로 변경 → 지금 상태(idle, stopReason 없음) 다시 알림
+    lc.apply({ kind: 'background', work: [] })
+    expect(r.updates).toHaveLength(2)
+    expect(r.updates[1]).toStrictEqual({
+      sessionUpdate: 'state_update',
+      state: 'idle',
+      background: []
+    })
+  })
+})

@@ -798,10 +798,10 @@ export function openCodeChannel(
               ? [{ uuid: value.uuid, text: value.text, origin: value.origin }]
               : []
           )
-          for (const acpSignal of withAcpContent(
-            acpSignals.map(event, received),
-            acpContent.map(mapped.events)
-          ))
+          for (const acpSignal of withAcpContent(acpSignals.map(event, received), [
+            ...acpContent.background(mapped.providerEvents),
+            ...acpContent.map(mapped.events)
+          ]))
             lifecycle.apply(acpSignal)
         }
         const rootFailure = mapped.events.find((value) => value.type === 'error')

@@ -977,6 +977,10 @@ export const ALLOWED = {
       {
         file: 'scripts/policy/acp-user-requests-adr.test.ts',
         reason: 'ADR-023 ↔ 목록·라우팅·정규화 계층 문서의 사용자 응답 요청 대조(0355 AT-02)'
+      },
+      {
+        file: 'scripts/policy/acp-background-adr.test.ts',
+        reason: 'ADR-024 ↔ 목록·라우팅·정규화 계층 문서의 백그라운드 갱신 대조(0356 AT-02)'
       }
     ],
     // 실제 CLI·SDK 통합 — 에이전트와 데이터가 한 프로세스 안에서 실제로 맞물려야 성립한다.
@@ -999,6 +1003,11 @@ export const ALLOWED = {
         file: 'scripts/e2e/claude-acp-config.cli.integration.test.ts',
         reason:
           '실제 번들 Claude CLI 통합 — ACP v2 설정 옵션(model·effort·permission_mode) 전환과 채널 유지 실측(0352 AT-01)'
+      },
+      {
+        file: 'scripts/e2e/claude-acp-background.cli.integration.test.ts',
+        reason:
+          '실제 번들 Claude CLI 통합 — ACP v2 백그라운드 셸 터미널·명령 패치·목록·종료 실측(0356 AT-01)'
       },
       {
         file: 'scripts/e2e/opencode-acp-port.cli.integration.test.ts',

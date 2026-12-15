@@ -18,7 +18,9 @@ import {
   OO_SCHEDULES_UPDATE,
   type OoAcpSessionUpdate
 } from './acp-extensions'
+import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
 import type {
+  AcpBackgroundWork,
   AcpMeta,
   AcpStateUpdate,
   AcpToolCallStatus,
@@ -88,41 +90,200 @@ function taskState(
 export interface AcpContent {
   /** 한 하네스 신호에서 나온 어댑터 출력 → 보낼 내용 신호(순서 그대로). */
   map(events: readonly NormalizedEvent[]): AcpLifecycleSignal[]
+  /**
+   * 한 하네스 신호의 백그라운드 이벤트 → 터미널 · 합성 도구 호출 갱신과 채널 세션의 백그라운드 목록(ADR-024).
+   * 같은 신호의 `map` 보다 먼저 부른다 — 작업 종류를 먼저 알아야 셸 작업을 하위 세션으로 내지 않는다.
+   */
+  background(events: readonly (BackgroundEvent | ProviderMessageEvent)[]): AcpLifecycleSignal[]
 }
+
+type TaskKind = 'terminal' | 'subagent' | 'tool'
+
+/** 작업 종류 — 셸은 터미널, 에이전트는 하위 세션, 그 밖은 합성 도구 호출. 종류가 없고 하위 세션 id 가 있으면 하위 세션. */
+function taskKind(taskType: string | undefined, agentId?: string): TaskKind | undefined {
+  if (taskType === 'local_bash') return 'terminal'
+  if (taskType === 'local_agent') return 'subagent'
+  if (taskType) return 'tool'
+  return agentId ? 'subagent' : undefined
+}
+const taskEnded = (status: string | undefined): boolean =>
+  status === 'completed' ||
+  status === 'failed' ||
+  status === 'error' ||
+  status === 'killed' ||
+  status === 'stopped'
+const toolStatusOf = (status: string | undefined): AcpToolCallStatus =>
+  status === 'completed'
+    ? 'completed'
+    : status === 'failed' || status === 'error'
+      ? 'failed'
+      : 'cancelled'
+/** 하네스 도구 호출이 없는 백그라운드 작업에 처리기가 세우는 도구 호출 id. */
+export const acpTaskToolCall = (taskId: string): string => `task:${taskId}`
 
 export function createAcpContent(newId: () => string = randomUUID): AcpContent {
   const open = new Map<string, string>()
   const announced = new Set<string>()
   const toolSession = new Map<string, string | undefined>()
   const toolTitle = new Map<string, string>()
+  const toolCommand = new Map<string, string>()
+  // 백그라운드(ADR-024): 작업 종류 · 작업을 띄운 도구 호출 · 지금 목록의 작업 · 알린 터미널 · 세운 도구 호출 · 마지막 목록.
+  const kinds = new Map<string, TaskKind>()
+  const taskTool = new Map<string, string>()
+  const members = new Map<string, string | undefined>()
+  let leveled = false
+  const terminals = new Map<string, { command?: string; exited: boolean; referenced: boolean }>()
+  const tasks = new Map<string, { final: boolean }>()
+  let listed: AcpBackgroundWork[] | undefined
+  let out: AcpLifecycleSignal[] = []
+  const emit = (update: OoAcpSessionUpdate, session?: string): void => {
+    out.push(session ? { kind: 'update', update, session } : { kind: 'update', update })
+  }
+  // 하위 세션 X 를 처음 쓰기 전에 X 가 난 세션에 소개한다. 반환값은 하위 세션 id.
+  const child = (toolRunId: string, title?: string, fallback?: string): string => {
+    const id = acpChildSession(toolRunId)
+    if (announced.has(id)) return id
+    announced.add(id)
+    const parent = toolSession.get(toolRunId)
+    const name = title ?? toolTitle.get(toolRunId) ?? fallback
+    emit(
+      { sessionUpdate: 'subagent_update', sessionId: id, ...(name ? { title: name } : {}) },
+      parent
+    )
+    emit(
+      {
+        sessionUpdate: 'tool_call_content_chunk',
+        toolCallId: toolRunId,
+        content: { type: 'session', sessionId: id }
+      },
+      parent
+    )
+    return id
+  }
+  // 터미널 — 처음이면 알리고(명령을 알면 함께), 띄운 도구 호출에 터미널 내용을 한 번 붙인다.
+  const terminal = (taskId: string): void => {
+    const tool = taskTool.get(taskId)
+    const command = tool ? toolCommand.get(tool) : undefined
+    let known = terminals.get(taskId)
+    if (!known) {
+      known = { exited: false, referenced: false, ...(command ? { command } : {}) }
+      terminals.set(taskId, known)
+      emit({
+        sessionUpdate: 'terminal_update',
+        terminalId: taskId,
+        ...(command ? { command } : {})
+      })
+    } else if (command && known.command !== command) {
+      known.command = command
+      emit({ sessionUpdate: 'terminal_update', terminalId: taskId, command })
+    }
+    if (tool && !known.referenced) {
+      known.referenced = true
+      emit(
+        {
+          sessionUpdate: 'tool_call_content_chunk',
+          toolCallId: tool,
+          content: { type: 'terminal', terminalId: taskId }
+        },
+        toolSession.get(tool)
+      )
+    }
+  }
+  const exited = (taskId: string): void => {
+    const known = terminals.get(taskId)
+    if (!known || known.exited) return
+    known.exited = true
+    emit({ sessionUpdate: 'terminal_update', terminalId: taskId, exitStatus: {} })
+  }
+  // 하네스 도구 호출이 없는 작업 — 도구 호출을 세워 알리고(in_progress), 끝나면 끝 상태로 닫는다.
+  const task = (taskId: string, title: string | undefined): void => {
+    if (tasks.has(taskId)) return
+    tasks.set(taskId, { final: false })
+    emit({
+      sessionUpdate: 'tool_call_update',
+      toolCallId: acpTaskToolCall(taskId),
+      title: title ?? taskId,
+      kind: 'other',
+      status: 'in_progress'
+    })
+  }
+  const settle = (taskId: string, status: AcpToolCallStatus): void => {
+    const known = tasks.get(taskId)
+    if (!known || known.final) return
+    known.final = true
+    emit({ sessionUpdate: 'tool_call_update', toolCallId: acpTaskToolCall(taskId), status })
+  }
 
   return {
+    background(events) {
+      out = []
+      for (const event of events) {
+        if (event.type === 'background.snapshot') {
+          // 하네스가 목록(level)을 알리면 그것이 목록이다 — 바꿔 끼운다.
+          leveled = true
+          members.clear()
+          for (const entry of event.tasks) {
+            const kind = taskKind(entry.taskType)
+            if (kind) kinds.set(entry.taskId, kind)
+            if (!entry.ambient) members.set(entry.taskId, entry.description)
+          }
+          continue
+        }
+        if (event.type !== 'background.task') continue
+        const { taskId, patch } = event
+        if (event.toolUseId) taskTool.set(taskId, event.toolUseId)
+        const kind = taskKind(patch.taskType, patch.agentId)
+        if (kind && !kinds.has(taskId)) kinds.set(taskId, kind)
+        const ended = taskEnded(patch.status) || event.phase === 'notification'
+        if (!leveled) {
+          // 목록 신호가 없는 하네스 — 백그라운드 작업의 시작이 넣고 끝이 뺀다.
+          if (ended) members.delete(taskId)
+          else if (patch.isBackgrounded === true && patch.ambient !== true)
+            members.set(taskId, patch.description ?? members.get(taskId))
+        }
+        const known = kinds.get(taskId)
+        if (known === 'terminal' && (members.has(taskId) || terminals.has(taskId))) {
+          terminal(taskId)
+          if (ended) exited(taskId)
+        }
+        if (known === 'tool' && ended) settle(taskId, toolStatusOf(patch.status))
+      }
+      const work: AcpBackgroundWork[] = []
+      for (const [taskId, description] of members) {
+        const kind = kinds.get(taskId)
+        if (kind === 'subagent') {
+          const tool = taskTool.get(taskId)
+          // 띄운 도구를 아직 모르는 에이전트는 알 때까지 목록에 넣지 않는다(알린 뒤 목록에).
+          if (tool) work.push({ type: 'subagent', sessionId: child(tool, description) })
+        } else if (kind === 'terminal') {
+          terminal(taskId)
+          work.push({ type: 'terminal', terminalId: taskId })
+        } else if (kind === 'tool') {
+          task(taskId, description)
+          work.push({ type: 'tool_call', toolCallId: acpTaskToolCall(taskId) })
+        }
+      }
+      // 목록에서 빠지는 작업은 그 전에 끝을 알린다.
+      const live = new Set<string>()
+      for (const w of work) {
+        if (w.type === 'terminal') live.add(`t:${w.terminalId}`)
+        else if (w.type === 'tool_call') live.add(`w:${w.toolCallId}`)
+      }
+      for (const item of listed ?? [])
+        if (item.type === 'terminal') {
+          if (!live.has(`t:${item.terminalId}`)) exited(item.terminalId)
+        } else if (item.type === 'tool_call') {
+          if (!live.has(`w:${item.toolCallId}`))
+            settle(item.toolCallId.slice('task:'.length), 'cancelled')
+        }
+      if (listed ? JSON.stringify(listed) !== JSON.stringify(work) : work.length > 0) {
+        listed = work
+        out.push({ kind: 'background', work })
+      }
+      return out
+    },
     map(events) {
-      const out: AcpLifecycleSignal[] = []
-      const emit = (update: OoAcpSessionUpdate, session?: string): void => {
-        out.push(session ? { kind: 'update', update, session } : { kind: 'update', update })
-      }
-      // 하위 세션 X 를 처음 쓰기 전에 X 가 난 세션에 소개한다. 반환값은 하위 세션 id.
-      const child = (toolRunId: string, title?: string, fallback?: string): string => {
-        const id = acpChildSession(toolRunId)
-        if (announced.has(id)) return id
-        announced.add(id)
-        const parent = toolSession.get(toolRunId)
-        const name = title ?? toolTitle.get(toolRunId) ?? fallback
-        emit(
-          { sessionUpdate: 'subagent_update', sessionId: id, ...(name ? { title: name } : {}) },
-          parent
-        )
-        emit(
-          {
-            sessionUpdate: 'tool_call_content_chunk',
-            toolCallId: toolRunId,
-            content: { type: 'session', sessionId: id }
-          },
-          parent
-        )
-        return id
-      }
+      out = []
       const scope = (parentToolRunId: string | undefined): string | undefined =>
         parentToolRunId ? child(parentToolRunId) : undefined
       const messageId = (kind: string, session: string | undefined): string => {
@@ -194,6 +355,8 @@ export function createAcpContent(newId: () => string = randomUUID): AcpContent {
             const description = (event.args as { description?: unknown } | null)?.description
             if (typeof description === 'string' && description.trim() !== '')
               toolTitle.set(event.toolRunId, description)
+            const command = (event.args as { command?: unknown } | null)?.command
+            if (typeof command === 'string') toolCommand.set(event.toolRunId, command)
             emit(
               withMeta(
                 {
@@ -252,6 +415,9 @@ export function createAcpContent(newId: () => string = randomUUID): AcpContent {
               )
             break
           case 'subagent.task': {
+            // 셸·그 밖의 작업은 하위 세션이 아니다 — 터미널 · 합성 도구 호출로 간다(background).
+            const known = event.taskId ? kinds.get(event.taskId) : undefined
+            if (known && known !== 'subagent') break
             const id = child(event.toolUseId, event.description, event.subagentType)
             const parent = toolSession.get(event.toolUseId)
             const task = Object.fromEntries(
