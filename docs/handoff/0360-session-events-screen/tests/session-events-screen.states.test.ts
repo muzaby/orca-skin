@@ -10,10 +10,21 @@
 // - Work: running 의 `_meta` 구간 id 로 구간이 열리고 같은 id 의 idle 끝 사유로 닫힌다 — 응답 중 삽입이 있어도 한 구간이다.
 //   시작 조각은 구간의 첫 어시스턴트 메시지 앞, 끝 조각은 마지막 어시스턴트 메시지 끝에 선다. 실패 영수증은 같은 구간 id 를
 //   가리키고 실패 파트는 한 번이다(D-005 · D-006).
+// - ΔV3(R2): 끝 조각은 같은 id 의 시작 조각이 대화에 있고 끝 조각이 아직 없으면 쓴다 — 시작 조각이 이 창에서 생겼든 불러온
+//   대화(`LOAD_SESSION`)에 있었든 같다. 이미 닫힌 구간의 다음 끝은 결과를 바꾸지 않는다(첫 끝이 결과).
+// - ΔV3(R7): 보내는 중은 진행 표시가 아니지만 보내기 진행이다 — 새 대화의 첫 메시지가 삽입 전이면 실패 초안이 아니고,
+//   거절되면 실패 초안이다.
+// - ΔV3(R8): 세션 완료 표시(끝 구독)는 끝남으로 닫힌 idle 에서만 — 중단·실패는 완료가 아니다.
 
 import { afterEach, describe, expect, it } from 'vitest'
-import { initialChatState } from '../reducer/chatReducer'
-import { chatActions, ingestChatEvent, useChatStore } from './chatStore'
+import { chatReducer, initialChatState } from '../reducer/chatReducer'
+import {
+  chatActions,
+  failedNewChatDraftKey,
+  ingestChatEvent,
+  subscribeTurnEnd,
+  useChatStore
+} from './chatStore'
 import { flushRaf, installChatStoreHarness } from './chatStore.testHarness'
 
 const SEGMENT = 'com.orcinus-orca/segment'
@@ -33,6 +44,17 @@ function open(agentKind: 'code' | 'work' = 'code'): void {
   } as never)
 }
 
+// 진행 중인 대화를 이력에서 연다 — 화면이 세션을 불러올 때와 같은 `LOAD_SESSION` 을 지난다.
+function openLoaded(loaded: Json[]): void {
+  open('work')
+  const entry = useChatStore.getState().sessions.s1!
+  const session = chatReducer(entry.session, {
+    type: 'LOAD_SESSION',
+    session: { id: 's1', agentKind: 'work', backend: 'claude', title: null, messages: loaded }
+  } as never)
+  useChatStore.setState({ sessions: { s1: { ...entry, session } } } as never)
+}
+
 const ingest = (...events: Json[]): void => {
   for (const event of events) {
     ingestChatEvent(event as never)
@@ -48,6 +70,7 @@ const messages = (): Array<{
   clientId?: string
   parts: Json[]
 }> => session().messages as never
+type Msg = ReturnType<typeof messages>[number]
 const inflight = (): boolean => session().inflight as boolean
 
 const state = (
@@ -185,6 +208,66 @@ describe('0360 ST-01 화면 상태 전이', () => {
     const last = messages()[3]!.parts
     expect(last.at(-1)).toMatchObject({ type: 'response_boundary' })
     expect(inflight()).toBe(false)
+  })
+
+  it('Work — 불러온 대화에서 열린 구간도 같은 id 의 idle 로 닫히고, 닫힌 구간의 다음 끝은 결과를 바꾸지 않는다(ΔV3)', () => {
+    // 기록기가 구간의 첫 표시 내용 앞에 쓴 시작 조각이 이력에 있다 — 그 뒤 창이 대화를 열었다.
+    openLoaded([
+      { id: 'u:k1', role: 'user', createdAt: 1, parts: [{ type: 'text', text: '첫' }] },
+      {
+        id: 'a:k2',
+        role: 'assistant',
+        createdAt: 2,
+        parts: [
+          { type: 'response_boundary', boundary: { phase: 'begin', id: 'g1' } },
+          { type: 'text', text: 'A' }
+        ]
+      }
+    ])
+    ingest(answer('a:k3', 'B'), idle('end_turn', 'g1'))
+    const closed = [
+      { message: 'a:k2', boundary: { phase: 'begin', id: 'g1' } },
+      { message: 'a:k3', boundary: { phase: 'end', id: 'g1', outcome: 'ended' } }
+    ]
+    expect(boundaries()).toEqual(closed)
+    ingest(idle('error', 'g1'))
+    expect(boundaries()).toEqual(closed)
+  })
+
+  it('보내는 중은 보내기 진행이다 — 새 대화 첫 메시지는 삽입 전에 실패 초안이 아니고, 거절되면 실패 초안이다(R7 · ΔV3)', () => {
+    installChatStoreHarness()
+    chatActions.newChat()
+    expect(chatActions.send('첫 메시지')).toBe(true)
+    const key = useChatStore.getState().activeKey
+    expect(key.startsWith('draft:')).toBe(true)
+    const draft = (): Msg[] => useChatStore.getState().sessions[key]!.session.messages as never
+    const sent = draft().find((m) => m.role === 'user' && m.pending === true)
+    expect(sent, '보내는 중 메시지').toBeDefined()
+    expect(failedNewChatDraftKey(useChatStore.getState())).toBeNull()
+
+    const error = { category: 'stream_error', message: '보내지 못함', retryable: false }
+    ingest({ type: 'prompt.cancelled', sessionId: '', oo: { ids: [sent!.clientId], error } })
+    expect(draft().some((m) => m.pending === true)).toBe(false)
+    expect(failedNewChatDraftKey(useChatStore.getState())).toBe(key)
+  })
+
+  it('세션 완료 표시는 끝남으로 닫힌 idle 에서만 — 중단·실패는 완료가 아니다(R8 · ΔV3)', () => {
+    open()
+    const done: string[] = []
+    const stop = subscribeTurnEnd((sessionId) => done.push(sessionId))
+    try {
+      ingest(
+        running('g1'),
+        idle('cancelled', 'g1'),
+        running('g2'),
+        idle('error', 'g2', { code: -32603, message: '하네스 실행 오류' })
+      )
+      expect(done).toEqual([])
+      ingest(running('g3'), idle('end_turn', 'g3'))
+      expect(done).toEqual(['s1'])
+    } finally {
+      stop()
+    }
   })
 
   it('Work — 실패로 끝난 구간은 실패 결과로 닫히고 영수증은 같은 구간 id 를 가리키며 실패 파트는 한 번이다', () => {

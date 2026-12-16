@@ -10,7 +10,7 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-16 |
 | 매핑 | H5 2단계 화면 쪽(사용자 결정 2026-12-16 — 하나로). 표시 규칙이 바뀌는 기능 변경이라 구현은 구현 에이전트가 한다 |
-| 상태 | **READY(ΔV2)** — 보호 시험 6 + 골든 · S-12 6 + ΔV1 2 + ΔV2 3 · 시제품([`prototype.patch`](prototype.patch)) · `gate.json`(동치 1) · r1 PLAN_GAP 정정은 §20 · r1.1 PLAN_GAP 정정은 §21 |
+| 상태 | **READY(ΔV3)** — 보호 시험 6 + 골든(ST-01 8 사례) · S-12 6 + ΔV1 2 + ΔV2 3 + ΔV3 형식 5 · 시제품([`prototype.patch`](prototype.patch) · [`prototype-dv3.patch`](prototype-dv3.patch)) · `gate.json`(동치 1) · 정정은 §20(r1) · §21(r1.1) · §22(r1.2) |
 | 기준 커밋 | `f98e3a198`(0359 verify 2 PASS) |
 
 # Part I — Product & UX Contract
@@ -50,6 +50,7 @@
 - 결과(사용자에게 보이는 차이): 새 대화 첫 메시지가 삽입 전까지 '보내는 중' · 진행 표시가 running 부터 · Work 에서 응답 중 입력을 더해도 한 구간. 그 밖은 그대로.
 - ΔV1(r1 PLAN_GAP, §20): 결정 변경 없음 — 앞 handoff 보호 시험 S-12 2 · C4 동치 1 · §10-A `prompt.accepted` 행 정정 · r1.1 요구 4(옛 `send` 지움 · 하위 세션 id 규칙 한 곳 · '보내는 중' 표시 · 비보호 시험 전환).
 - ΔV2(r1.1 PLAN_GAP, §21): 결정 변경 없음 — ST-01 반환 타입 1줄 · 게이트 밖에서 깨진 앞 handoff 보호 시험 S-12 3(0346 출구 표 · 0351 CLI 통합 2)과 그 셋을 pair 에 넣음.
+- ΔV3(r1.2 PLAN_GAP, §22): 결정 변경 없음 — R2 넓힘(불러온 대화의 열린 구간도 닫음) · R7(보내는 중은 보내기 진행) · R8(완료 표시는 끝남에서만) · ST-01 세 사례 · 경계 B4·B5 · 보호 원본 형식 5.
 
 ## 4. 요구 비판적 검토
 
@@ -189,6 +190,9 @@ TO-BE  조정자 ─turn→ 발행기[저장(세션 이벤트) → 제목 → �
 | H10 | 모델 출력 · 사용량 | 진행을 열거나 닫지 않음 |
 | H11 | Work · running `_meta` 구간 id X | 구간 X 시작 |
 | H12 | Work · idle `_meta` 구간 id X | 구간 X 끝(끝 사유 → 결과) · 실패 영수증 구간 id X 면 그 안에 |
+| H13 | Work · idle 구간 id X · X 의 시작 조각이 불러온 대화에 있음(ΔV3) | H12 와 같이 끝 조각을 쓴다 · X 의 끝 조각이 이미 있으면 그대로(첫 끝이 결과) |
+| H14 | (보내는 중 · 아직 running 전 — ΔV3) | 진행 표시는 꺼져 있으나 보내기 진행이다 — 실패 초안이 아니고 다음 보내기는 대기 줄로 간다(R7) |
+| H15 | idle 끝 사유 · 채널 세션(ΔV3) | 세션 완료 표시는 결과가 끝남일 때만 — 중단·실패는 완료가 아니다(R8) |
 
 ### 10-D. 저장 구간 — MD-03
 
@@ -210,17 +214,21 @@ TO-BE  조정자 ─turn→ 발행기[저장(세션 이벤트) → 제목 → �
 | B1 | 백그라운드 채널 · `provider.event` 는 그대로 | 4단계 |
 | B2 | 세션 로드(DB → 화면) 응답 모양은 그대로 | 저장 형식 유지 |
 | B3 | 이미 저장된 `unknown` 결과 구간은 그대로 보인다 | 저장 형식 유지 — 새 구간만 상태 전이 기준 |
+| B4 | 산출물만 있는 Work 구간은 없다 — 도구 없는 응답 산출물이 라이브로 붙지 않고 재로드에 나타나는 것은 기준 트리와 같다(ΔV3) | 출력 파일은 Write·Edit 도구 완료(도구 호출이 표시 내용) 또는 Stop 훅의 마지막 어시스턴트 글 속 링크(그 글이 표시 내용)에서만 잡힌다(`output-files.ts:202-211`) · 기준 트리 `chatReducer.ts:1226-1249`(@`b8e535f33`)도 소유자 없는 산출물은 붙이지 않았다 |
+| B5 | 창이 running 뒤 첫 표시 내용 전에 대화를 열면 그 구간의 조각은 재로드에 나타난다(ΔV3) | 구간 id 는 running 에만 실린다 — 그 뒤에 연 창은 시작 조각을 쓸 id 를 모른다. 기록기는 그 구간을 닫으므로 재로드가 맞다 |
 
 ## 14. 더 정한 규칙(설계 턴 — 시제품 실측)
 
 | ID | 규칙 | 근거 |
 |---|---|---|
 | R1 | Work 구간의 시작 조각은 그 구간의 첫 표시 내용(채널 세션의 글·생각·도구·압축·정착 알림 — 하위 세션 내용 아님)이 쓰이는 어시스턴트 메시지 앞에 쓴다. 표시 내용이 없는 구간은 조각을 남기지 않는다 | 지금 "표시 가능한 이벤트만 구간을 연다"(`response-boundary.ts` `isResponseDisplayEvent`)와 같다 · 0359 Work 골든이 그대로 통과(시제품) |
-| R2 | 끝 조각은 구간의 **마지막** 어시스턴트 메시지 끝에 쓴다 — 응답 중 삽입으로 메시지가 나뉘면 시작과 다른 메시지다 | 삽입 뒤 내용이 구간 밖으로 밀리지 않게(ST-01 Work 삽입 사례) |
+| R2 | 끝 조각은 구간의 **마지막** 어시스턴트 메시지 끝에 쓴다 — 응답 중 삽입으로 메시지가 나뉘면 시작과 다른 메시지다. ΔV3: 같은 id 의 시작 조각이 대화에 있고 끝 조각이 없으면 쓴다 — 시작 조각이 이 창에서 생겼든 불러온 대화(`LOAD_SESSION`)에 있었든 같고, 이미 닫힌 구간의 다음 끝은 버린다(첫 끝이 결과) | 삽입 뒤 내용이 구간 밖으로 밀리지 않게(ST-01 Work 삽입 사례) · ΔV3 §22 |
 | R3 | 구간 id 의 확장 키 · 끝 결과 규칙의 SSOT 는 `app/src/shared/session-segment.ts`(수명 기계 · 기록기 · 화면이 같이 쓴다) | §10-D · 여러 레이어 같은 규칙 |
 | R4 | 화면 진행·끝·구간·삽입 판정은 순수 seam `app/src/renderer/src/features/chat/lib/sessionEventState.ts`(`foregroundChange` · `segmentEdge` · `acceptedIds`)만으로 한다 — store · reducer 는 그 결과로 상태를 바꾼다 | 핵심 자리를 순수 모듈에 둔다(C4) |
 | R5 | 0068 의 폐기 사유(랜딩 → 대화 전환 지연 · 답변 중 위치 점프)를 되살리지 않는다: 보류 메시지는 보낸 즉시 대화 제자리에 서고(전환 즉시), 삽입 확인은 그 자리에서 정식으로 바꾼다(이동 없음). 응답 중에 보낸 메시지만 대기 줄에서 삽입 차례로 옮긴다(지금과 같음) | `chatStore.ts` send 주석(0067 전면 pending-first 폐기 · 0068 버그 리포트) · ST-01 첫 사례 |
 | R6 | 턴 실패 영수증의 구간 id 는 조정자가 처리기 ACP 상태의 지금 구간 id(채널 세션 running 의 `_meta`)로 채운다 — 조정자의 자체 구간(`boundariesByUser`)과 `response.boundary` 생산을 지운다 | D-006 · ST-01 Work 실패 사례 |
+| R7 | (ΔV3) 보내는 중(보류 메시지가 있음)은 진행 표시가 아니지만 보내기 진행이다. 보내기 진행을 묻는 소비처 — 새 대화 실패 초안 · 새 세션 첫 턴 중 재전송 거부 · 대기 줄 판정 · provider 경계 · 호스트 잃음 — 는 `inflight` 와 보내는 중을 함께 본다. 호스트를 잃으면 보내는 중 메시지는 거절(H3)처럼 푼다(버블을 지우고 글을 입력창으로 되돌리며 오류를 보인다). 진행 표시(스피너 · 응답 중 · 완료 알림)는 running~idle 그대로 | 기준 트리는 보낸 즉시 `inflight` 가 켜져 이 소비처들이 보내는 창을 진행으로 보았다 · D-004 는 진행 표시만 running 으로 옮겼다 · §22 census |
+| R8 | (ΔV3) 세션 완료 표시(끝 구독 `subscribeTurnEnd`)는 채널 세션 idle 의 결과가 끝남(end_turn · max_tokens · max_turn_requests · refusal)일 때만 낸다 — 중단·실패는 완료가 아니다 | 기준 트리는 Stop 훅 신호 `turn.ended`(정상 끝)에만 냈다(`chatStore.ts:1179-1183` @`b8e535f33`) · D-007 이 그 신호를 idle 로 옮겼다 |
 
 ## 19. 게이트와 시간 분배
 
@@ -246,7 +254,7 @@ TO-BE  조정자 ─turn→ 발행기[저장(세션 이벤트) → 제목 → �
 | 0347 `acp-lifecycle.stages` · `claude-acp-signals.recorded` · 0351 `acp-content.recorded` · `opencode-channel.acp-content` · 0356 `acp-lifecycle.background` | 기록할 때 구간 id 확장 키만 떼고 그대로 판정(`withoutSegment`) | 통과(36) · 통과(39, ST-02 포함) |
 
 - 구간 id 로 깨지는 비보호 시험(구현자 몫): `acp-lifecycle.test.ts` 5 · `opencode/v1/channel.acp-port.test.ts` 7(시제품 실측).
-- ΔV1 에서 S-12 2(0359 IT-01 · 0346 `session-order`)를 더했다 — §20. ΔV2 에서 S-12 3(0346 `session-event-exits` · 0351 CLI 통합 2)을 더했다 — §21.
+- ΔV1 에서 S-12 2(0359 IT-01 · 0346 `session-order`)를 더했다 — §20. ΔV2 에서 S-12 3(0346 `session-event-exits` · 0351 CLI 통합 2)을 더했다 — §21. ΔV3 에서 0341 · 0332 보호 원본 5 를 prettier 형식으로 맞췄다(내용 같음) — §22.
 
 ### 시간 분배
 
@@ -315,6 +323,36 @@ TO-BE  조정자 ─turn→ 발행기[저장(세션 이벤트) → 제목 → �
 - 시간 분배: T3 여유가 20 s 라 T1 200 → 170 s · T3 170 → 200 s 로 옮긴다(합 600 그대로 · `gate.json` `tasks`).
 - 다음: 구현자 r1.2 — 위 일을 마치고 전체 게이트를 다시 돌려 `[구현자 기입]` 을 r1.2 로 고친 뒤 `impl/IMPL_DONE` 으로 넘긴다.
 
+## 22. ΔV3 — r1.2 PLAN_GAP 정정(설계 턴, 2026-12-17)
+
+판정: r1.2([`r1.2.md`](evidence/gate/r1.2.md) — FAIL · 292 s / 600 s · VP-06 1)의 PLAN_GAP 셋 가운데 1·3 은 설계 결함이고 2 는 생산 경로에 없는 형태다. VP-06 실패는 구현자 컨테이너 환경이다. 설계자가 r1.2 트리에서 전체 vitest 를 다시 돌려 PLAN_GAP 3 을 가르다가, D-004·D-007 의 소비처 정리가 빠진 실제 회귀 둘을 더 찾았다(R7 · R8). 결정은 그대로이고 규칙 셋(R2 넓힘 · R7 · R8)과 ST-01 세 사례를 더한다.
+
+| r1.2 항목 | 판정 | 정정 | 근거(관측) |
+|---|---|---|---|
+| PLAN_GAP 1 — 끝 조각을 이 창이 연 구간에만 씀 | 채택 — R2 가 시작 조각의 출처를 말하지 않았다 | R2 넓힘 · H13 · ST-01 새 사례(불러온 대화의 열린 구간) | 기준 트리는 `response.boundary` 끝을 그대로 붙였고(`chatReducer.ts:1215-1224` @`b8e535f33`) 기록기도 그 구간을 닫는다 · 수명 기계는 구간마다 끝 idle 을 하나만 낸다(`acp-lifecycle.ts:104-115`) |
+| PLAN_GAP 2 — 산출물만 있는 응답 | 경계 — 생산 경로에 없다 | §13 B4 · r1.2 의 `chatReducer.artifacts.test.ts` 수정(표시 내용을 먼저 둠)은 생산 순서와 같다 | `output-files.ts:202-211` — 출력은 Write·Edit 도구 완료나 마지막 어시스턴트 글 속 링크에서만 잡힌다 |
+| PLAN_GAP 3 — 기준 대비 새 실패 109 | 가름 — 보호 사본 0 · 실제 회귀 둘(R7 · R8) · 나머지는 바뀐 계약을 단언하는 비보호 시험 | 아래 가름 표 | 설계자 PC 전체 vitest: 1391 파일 · 실패 513 = SQLite ABI 403(56 파일, 환경) + 110(20 파일) · 그중 managed-mcp 1 은 기준 트리에서도 실패 |
+| VP-06 — 0351 AT-01 하위 에이전트 CLI 장면 멈춤 | 환경 — 게이트 판정은 사용자 PC 에서 낸다 | 없음 | 설계자 PC r1.2 트리 CLI 통합 2 파일 4/4 통과(23 s) · 구현자 컨테이너에서는 기준 트리도 멈췄다(구현 보고) |
+| 보호 사본 형식 변경 5(0341 `test-boundary*.test.mjs` 3 · 0332 `PaneLoading.render` · `sidePaneHost.paneWidth.guard`) | 원본 정정 — `npm run lint`(`--fix`)가 원본 형식을 prettier 3.9.6 으로 다시 써 사본이 원본과 갈라졌다 | 원본을 prettier 형식(= 지금 사본)으로 — 내용 같음 | prettier(원본) = 지금 사본 5/5 · 다른 보호 사본은 prettier 깨끗(`--list-different` 0) |
+
+| PLAN_GAP 3 가름 | 파일 · 실패 시험 | 판정 · 다음(구현자 r1.3) |
+|---|---|---|
+| 에이전트 호스트 — `persistence-sender*` 3 · `settlement.contract` · `chat-turn` 9(`send.*` 5 · `discard` · `queued-requirements` · `turn-request.reopen`) · `turn-coordinator*` 4 | 16 · 89 | 시험 갱신 — 퇴역 모양(옛 `send` 프레임 · `message.cancelled` · 창으로 가지 않는 `message.submitted` · 조정자 `response.boundary`)을 단언한다. D-001 · D-006 · D-007 · ΔV1 차이 1 의 새 모양으로 다시 쓰고 지우거나 건너뛰지 않는다 |
+| `useSessionCompletion` 의 끝 구독 사례 | 1 파일 일부 | 실제 회귀(R8) — 끝 구독이 모든 끝 idle 에서 불린다(`chatStore.ts:1186-1187`) · ST-01 새 사례 |
+| `useChatRouteSync` AC13 · AC14 | 1 파일 일부 | 실제 회귀(R7) — 보내는 중 새 대화가 실패 초안으로 보여 URL 이 보낸 즉시 `/new/<draft>` 로 간다(`chatStore.ts:3463`) · ST-01 새 사례. 시험의 실패 입력은 옛 `error` 하나라 생산 순서(남은 입력은 `discard` 가 `prompt.cancelled` 로 돌려줌 · 턴 오류)로 고친다 |
+| 그 밖 훅 사례(스피너 · 사용량 · 옛 `error` · `session.updated` 직접 주입) | 3 파일 나머지 | 시험 갱신 — D-003(사용량은 턴을 닫지 않는다) · D-004(진행 표시는 running 부터) · §10-A(창은 세션 이벤트) 로 바뀐 기대다 |
+
+| R7 소비처 census | 자리(r1.2 트리) | 갈래 |
+|---|---|---|
+| 새 대화 실패 초안 · 새 세션 첫 턴 중 재전송 거부 · 대기 줄 판정 · provider 경계 · 호스트 잃음 | `chatStore.ts:3463` · `chatStore.ts:1309` · `chatStore.ts:1399-1406` · `chatReducer.ts:1914` | 보내기 진행 — `inflight` 와 보내는 중을 함께 본다(R7) |
+| 생성 중 스피너 · 응답 중 · 완료 알림 · 대화·입력창 표시 props | `responseProgress.ts:10` · `chatStore.ts:3310·3315` · `useCompletionNotifier.ts:25` · `claudeBlocks` · `TranscriptView` · `useScrollAnchor` · `AboveInput` · `ComposerInputController` · `CwdPanel` · `LandingProjectPicker` · `Composer` | 진행 표시 — running~idle 그대로(D-004) |
+| 이미 보내는 중·잠금을 본다 | `chatStore.ts:1982` · `NewChatLandingPage.tsx:20` · `chatStore.ts:280` | 그대로 |
+| 진행을 켜는 자리 | running 가장자리(`chatReducer.ts` 상태 갱신) · hydrate 스냅샷 · 이어가기 초안(`chatStore.ts:2041`) · `BEGIN_TURN`(창 송신 경로는 부르지 않음) | 그대로 |
+
+- 검색: `rg -n "\.inflight\b|inflight:" app/src/renderer/src -g '!*.test.*' -g '!*.testfixture.*'` 48줄 · 미분류 0.
+- 보호 시험: ST-01 에 세 사례를 더했다(R2 넓힘 · R7 · R8). r1.2 트리에서 셋 red · 앞 다섯 통과. 시제품([`prototype-dv3.patch`](prototype-dv3.patch) — 화면 reducer 끝 조각 · store 끝 구독 · 실패 초안)에서 ST-01 8/8 · renderer chat 폴더 425 파일 green · AT-01 골든 통과 · 훅 실패 20 → 13(남은 13 은 위 "시험 갱신").
+- 다음: 구현자 r1.3 — R2 넓힘 · R7 · R8 을 구현하고 위 가름 표의 시험을 고친 뒤 전체 게이트 PASS · 전체 vitest(비-DB) green · `npm run lint && npm run typecheck` 0 으로 `impl/IMPL_DONE`. `npm run lint` 의 `--fix` 가 보호 사본을 바꾸면 커밋하지 말고 알린다.
+
 ## READY self-review
 
 - Decision Ledger ↔ AC 충돌 0 — D-001 ↔ AC1·AC2 · D-002 ↔ AC1 · D-003 ↔ AC3 · D-004 ↔ AC3(R5) · D-005 ↔ AC4 · D-006 ↔ AC4·AC5·AC6 · D-007 ↔ AC1 · D-008 ↔ AC3(idle 하나) · D-009 ↔ §19.
@@ -323,6 +361,7 @@ TO-BE  조정자 ─turn→ 발행기[저장(세션 이벤트) → 제목 → �
 - 설계 커밋은 구현 산출을 담지 않는다 — 시제품은 패치 파일로만 둔다. S-12 사본만 원본과 함께 담는다.
 - ΔV1 — ACTIVE 결정 ↔ AC 충돌 0: D-001 ↔ 차이 1 지움 · D-002 ↔ 차이 2(창 ACP 열 = 받은 갱신 열, IT-01) · D-004 ↔ '보내는 중' 표시 · D-006 ↔ 차이 4. S-12 2 는 r1 트리에서 통과하고 `gate.json` dry-run 형식 오류 0 · probe PASS 231 s.
 - ΔV2 — 결정·AC 변경 없음(충돌 0). 보호 시험 원본 4 파일 정정(0360 ST-01 · 0346 · 0351 둘)은 원본·사본 함께, r1.1 트리에서 통과 · eslint · prettier 0.
+- ΔV3 — ACTIVE 결정 ↔ AC 충돌 0: D-004 ↔ R7(진행 표시만 running, 보내기 진행은 보내는 중부터) · D-006 ↔ R2 넓힘 · D-007 ↔ R8(`turn.ended` 의 후계 소비처). ST-01 세 사례는 r1.2 트리에서 red · 시제품에서 8/8 · 원본·사본 같음 · eslint · prettier 0.
 
 ## [구현자 기입] 구현 보고 (r1.1)
 
