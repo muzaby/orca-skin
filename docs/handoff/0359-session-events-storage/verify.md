@@ -46,3 +46,44 @@ head `20c6d5c6` 의 CI(`ci.yml`)가 red다 — 표 R 범위의 DB 시험 4파일
 - plan `[검증자 기입] 파생 이슈`: D1.
 - INDEX: `verify` · **FAIL** · 다음 주체 **Gemini** · 라운드 2 · 대상 커밋 `8344424c`(r1) · `20c6d5c6`(r1.1) — 브랜치 해시, `origin/main` 미병합(`git merge-base --is-ancestor` = 1 · `git cat-file -t` = commit).
 - 후보 표: 없음.
+
+## 판정 — verify 2회째: **PASS**
+
+head `4d75c3df`(r1.2 — D1 시험 이전)에서 게이트 PASS · CI green · 고침 0. 다음 주체 없음 — 종료.
+
+| 항목 | 값 |
+|---|---|
+| 검증 세션 | 새 세션 · 에이전트 `claude` · 구현 턴(`gemini`)과 다른 에이전트 — 다른 모델: 예 |
+| 대상 | 구현 커밋 `4d75c3df`(r1.2 — 시험 4파일만) · 설계 `5c677b6` · `f247c08` · 검증한 head `4d75c3df`(검증 트리 `6f984093` = r1.2 + verify 1 문서). 시작 브랜치가 r1.2 를 먼저 받아 verify 1 커밋을 그 위로 리베이스했다 |
+| 확장 창 | verify 2회째 — 창 안 · ΔV로 다시 열린 노드: 없음 |
+| 기준선 | r1.2 가 바꾼 plan·`gate.json`·보호 시험: 없음(`git show --stat 4d75c3df` = `app/src/data/**` 시험 4) · Hook-Override 0 |
+| 게이트 | [`evidence/gate/verify2.md`](evidence/gate/verify2.md) — **PASS** · 142 s / 600 s · 보호 시험 6/6 · pair 8/8 · 직전 red 재실행 99(red 99 · green 0) · 새 변경 줄 변이 0(생산 코드 무변경) · 회귀 0 · 찾은 것 0 |
+| CI | `ci.yml` run `49727182887` **통과** — lint 0 error(20 warning) · typecheck `error TS` 0 · `npm test` 파일 1379 통과 / 5 skip · 케이스 14509 통과 · 호스트 기동·preload 스모크 OK. `handoff.yml` run `49727182818` 통과 |
+| review 필요 | 불필요 |
+
+### 체크리스트
+
+| # | 확인 | 결과 · 근거 |
+|---|---|---|
+| 1~3 | pair ↔ 설계 · 핵심 자리 · 동치 | ✅ verify 1 판정 그대로 — r1.2 는 생산 코드·`gate.json`·보호 시험을 바꾸지 않았다. 동치 11 은 이번 게이트에서 재실행 대상이 아니다(직전 red 99 만 재실행) |
+| 2·4 | 실 DB 경로 · D-007 | ✅ D1 의 4파일이 세션 이벤트 표본으로 옮겨져 통과 — 로컬 Node ABI `vitest run` 4파일 22 통과 · CI 통과. SD-05′ 는 `usage_update` → idle 순서(`persistence-receiver.test.ts:599-600`)로 D-007 을 실 DB 에서 잠근다 |
+| 5 | r1.2 diff 실패 모드 | ✅ 단언 약화 없음 — 읽는 키만 `ev` → `event`·`oo` 로 바꿨다. 산출물 시험의 도구 시작 탐색은 표본 `artifact` 의 3번째 프레임(`session.tool` in_progress, `contract-persistence.testfixture.ts:879-889`)에 맞아 `startedAt` 이 −1 로 빠지지 않는다. 시험 안 해석기 없음(§11) |
+| 6 | 역방향 탐색 | ✅ 생산 코드 변경 없음 — verify 1 결과 그대로 |
+| 7 | 사람 실기 | ✅ 없음 |
+| 8 | 운영 산출물 | ✅ r1.2 trailer 파싱·보드 형식 `handoff.yml` 통과. r1.2 는 `[구현자 기입]`·INDEX 를 갱신하지 않았다 — 이번 PASS 로 행을 archive 로 옮겨 닫는다(막지 않음) |
+
+### 발견
+
+| ID | 발견 | 출처 | 처리 | 근거 |
+|---|---|---|---|---|
+| D1 | verify 1 의 DB 시험 9 red | CI | 닫힘 | r1.2 `4d75c3df` · CI run `49727182887` · 로컬 4파일 22 통과 |
+
+### 사람 vs 에이전트
+
+- 사람 실기로 남긴 것: 없음.
+
+### 갱신한 곳
+
+- plan `[검증자 기입] 파생 이슈`: D1 닫힘.
+- INDEX: 0359 행을 [archive history](../../archive/handoffs/INDEX-history.md)로 옮김 — 대상 커밋 `8344424c`(r1) · `20c6d5c6`(r1.1) · `4d75c3df`(r1.2), 브랜치 해시 · `origin/main` 미병합(`git merge-base --is-ancestor` = 1 · `git cat-file -t` = commit).
+- 후보 표: 없음.
