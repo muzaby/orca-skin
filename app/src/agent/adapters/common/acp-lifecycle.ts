@@ -8,7 +8,9 @@
 // - 세션 id 를 정하기 전 갱신은 순서대로 모았다가 정할 때 보낸다. 하위 세션의 내용 갱신도 같은 줄에 선다.
 // - 닫기: 진행 중이면 idle(cancelled), 삽입을 기다리던 prompt 는 요청 취소(-32800)로 거부한다.
 
+import { randomUUID } from 'node:crypto'
 import { isOoAcpExtension, type OoAcpSessionUpdate } from './acp-extensions'
+import { SEGMENT_META } from '../../../shared/session-segment'
 import type {
   AcpError,
   AcpPromptResponse,
@@ -50,8 +52,21 @@ type UserMessage = Extract<AcpSessionUpdate, { sessionUpdate: 'user_message' }>
 const notInserted = (): AcpPortError =>
   new AcpPortError({ code: ACP_REQUEST_CANCELLED, message: '채널이 닫혀 삽입되지 않았다' })
 
-export function createAcpLifecycle(client?: AcpClientPort, sessionId = ''): AcpLifecycle {
+export function createAcpLifecycle(
+  client?: AcpClientPort,
+  sessionId = '',
+  newId: () => string = randomUUID
+): AcpLifecycle {
   let bound = sessionId
+  // 지금 running 구간의 id — idle 에서 running 으로 들어갈 때 정하고, 구간을 닫는 idle 에 싣는다.
+  let segment: string | undefined
+  const withSegment = <T extends object>(update: T): T =>
+    segment
+      ? {
+          ...update,
+          _meta: { ...(update as { _meta?: object })._meta, [SEGMENT_META]: segment }
+        }
+      : update
   let state: AcpForegroundState = 'idle'
   let cancelling = false
   let closed = false
@@ -81,8 +96,9 @@ export function createAcpLifecycle(client?: AcpClientPort, sessionId = ''): AcpL
   }
   const enter = (next: 'running' | 'requires_action'): void => {
     if (state === next) return
+    if (state === 'idle') segment = newId()
     state = next
-    send(withBackground({ sessionUpdate: 'state_update' as const, state: next }))
+    send(withBackground(withSegment({ sessionUpdate: 'state_update' as const, state: next })))
   }
   const end = (stopReason: AcpStopReason, error?: AcpError): void => {
     if (state === 'idle') return
@@ -94,7 +110,8 @@ export function createAcpLifecycle(client?: AcpClientPort, sessionId = ''): AcpL
         ? { sessionUpdate: 'state_update', state: 'idle', stopReason, error }
         : { sessionUpdate: 'state_update', state: 'idle', stopReason }
     cancelling = false
-    send(withBackground(update))
+    send(withBackground(withSegment(update)))
+    segment = undefined
   }
 
   const machine: AcpLifecycle = {

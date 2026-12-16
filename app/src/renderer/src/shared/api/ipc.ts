@@ -55,7 +55,6 @@ import type {
   InstallStatus,
   LoadedSession,
   McpServer,
-  NormalizedEvent,
   NotifyShow,
   OpenContextFileRequest,
   OpenContextFileResult,
@@ -141,7 +140,8 @@ export const chatApi = {
     window.oo.chat.backgroundSubagent(sessionId, toolUseId),
   // 세션 전체 중단(0151 r2) — Stop 잔여가 있을 때만 UI 가 호출한다.
   discardSession: (sessionId: string): Promise<void> => window.oo.chat.discardSession(sessionId),
-  onEvent: (handler: (ev: NormalizedEvent) => void): (() => void) => window.oo.chat.onEvent(handler)
+  onEvent: (handler: (ev: import('../../../../shared/session-events').SessionEvent) => void): (() => void) =>
+    window.oo.chat.onEvent(handler)
 }
 
 // 호스트 수명 통지(0324 AC29′·AC33′) — 호스트가 죽거나 다시 붙었다.

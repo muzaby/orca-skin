@@ -15,8 +15,6 @@ import type { ActiveTurnRef, ClassifiedError, NormalizedEvent } from '../../../s
 import { activeTurnRef } from './active-turn-ref'
 import { isModelOutputEvent } from '../../shared/model-output'
 import type { AgentKind } from '../../../shared/agent-kind'
-import type { ResponseBoundary } from '../../../shared/response-boundary'
-import { isResponseDisplayEvent, responseBoundaryOutcome } from './response-boundary'
 import type { TurnRequest } from '../../adapters/common/turn'
 import { wireLog } from '../../../node/infra/ipc/wire-log'
 import { getLogger } from '../../../node/infra/log/registry'
@@ -213,16 +211,11 @@ export class TurnCoordinator<W = unknown> {
   // 턴 프롬프트·프렐류드·steer 게이트 배치가 전부 이 단일 경로로 user row 영속 + renderer
   // 승격(message.committed)된다(0067 AC6). 미소비 pending 은 남긴다(D2: 모델이 못 본 텍스트를
   // committed 로 굳히지 않는다).
-  private async commitConsumed(
-    turn: TurnContext<W>,
-    inputs: ResponseInputs,
-    beforeCommit: () => void
-  ): Promise<void> {
+  private async commitConsumed(turn: TurnContext<W>, inputs: ResponseInputs): Promise<void> {
     const sessionId = turn.dbSessionId
     const { pendingMessages, persist } = this.deps
     if (!sessionId || !pendingMessages) return
     for (const batch of pendingMessages.drainConfirmed(sessionId)) {
-      beforeCommit()
       const nativeMessageId = turn.nativeInputIds?.get(batch.uuid)
       turn.nativeInputIds?.delete(batch.uuid)
       const messageKey = userMessageId(batch.ids)
@@ -301,7 +294,6 @@ export class TurnCoordinator<W = unknown> {
 
     const inputs = new ResponseInputs(policy.pushesInput ? request.promptUuid : undefined)
     let publishedFailure = false
-    const boundariesByUser = new Map<string, string>()
     const now = this.deps.clock ?? Date.now
     const publishFailure = async (
       event: Extract<NormalizedEvent, { type: 'error' }>,
@@ -320,6 +312,10 @@ export class TurnCoordinator<W = unknown> {
       }
       if (publishedFailure) return
       publishedFailure = true
+      // Work 구간 id 는 처리기 ACP 상태(수명 기계의 `_meta` 구간 id)에서 읽는다(0360 R6).
+      const segmentId = this.deps.persistResponseBoundaries(turn.agentKind)
+        ? runtime.currentSegment
+        : undefined
       const receipt = await persist.commitFailure(
         turn,
         { ...clean, ...(nativeMessageId ? { nativeMessageId } : {}) },
@@ -327,46 +323,11 @@ export class TurnCoordinator<W = unknown> {
           ownerUserMessageKey: owner,
           occurredAt,
           failureId: (this.deps.newId ?? randomUUID)(),
-          ...(boundariesByUser.has(owner)
-            ? { responseBoundaryId: boundariesByUser.get(owner) }
-            : {})
+          ...(segmentId !== undefined ? { responseBoundaryId: segmentId } : {})
         }
       )
       if (receipt)
         this.emit(turn, { ...clean, messageKey: receipt.assistantMessageKey, failure: receipt })
-    }
-
-    let boundaryId: string | undefined
-    let boundaryFailed = false
-    let boundaryAborted = false
-    let boundaryTerminal = false
-    const closeBoundary = (
-      forced?: Extract<ResponseBoundary, { phase: 'end' }>['outcome']
-    ): void => {
-      if (!boundaryId || !turn.dbSessionId) return
-      const id = boundaryId
-      boundaryId = undefined
-      const outcome =
-        forced ??
-        responseBoundaryOutcome({
-          aborted: boundaryAborted || turn.controller.signal.aborted,
-          failed: boundaryFailed,
-          terminal: boundaryTerminal
-        })
-      this.emit(turn, {
-        type: 'response.boundary',
-        sessionId: turn.dbSessionId,
-        boundary: { phase: 'end', id, outcome }
-      })
-    }
-    const closeBeforeUser = (): void => closeBoundary('unknown')
-    const closeAfterFailure = (): void => {
-      // 정착 중의 저장 오류는 원래 실행/저장 실패를 덮지 않는다.
-      try {
-        closeBoundary()
-      } catch (err) {
-        log.warn('chat.response-boundary.close-failed', { message: String(err) })
-      }
     }
 
     let terminalForwarded = false
@@ -480,8 +441,7 @@ export class TurnCoordinator<W = unknown> {
               // user 커밋 경로로 기록하고, origin을 원문과 함께 보존한다.
               if (ev.type === 'input.received') {
                 if (!turn.dbSessionId || ev.sessionId !== turn.dbSessionId) continue
-                await this.commitConsumed(turn, inputs, closeBeforeUser)
-                closeBeforeUser()
+                await this.commitConsumed(turn, inputs)
                 const createdAt = Date.now()
                 const messageKey = receivedMessageId(
                   ev.uuid,
@@ -548,31 +508,7 @@ export class TurnCoordinator<W = unknown> {
                   this.canonicalBackground(turn)
                 )
               }
-              if (ev.type !== 'telemetry') await this.commitConsumed(turn, inputs, closeBeforeUser)
-              if (
-                this.deps.persistResponseBoundaries(turn.agentKind) &&
-                turn.dbSessionId &&
-                turnOpenConsumed &&
-                !boundaryId &&
-                isResponseDisplayEvent(ev)
-              ) {
-                boundaryId = randomUUID()
-                if (inputs.lastCommittedKey)
-                  boundariesByUser.set(inputs.lastCommittedKey, boundaryId)
-                boundaryFailed = false
-                boundaryAborted = false
-                boundaryTerminal = false
-                this.emit(turn, {
-                  type: 'response.boundary',
-                  sessionId: turn.dbSessionId,
-                  boundary: { phase: 'begin', id: boundaryId }
-                })
-              }
-              if (boundaryId) {
-                if (ev.type === 'error') boundaryFailed = true
-                if (ev.type === 'turn.aborted') boundaryAborted = true
-                if (ev.type === 'telemetry') boundaryTerminal = true
-              }
+              if (ev.type !== 'telemetry') await this.commitConsumed(turn, inputs)
               if (ev.type === 'telemetry' || ev.type === 'error' || ev.type === 'turn.aborted') {
                 sawTerminal = true
               }
@@ -656,7 +592,7 @@ export class TurnCoordinator<W = unknown> {
               }
               // telemetry(턴 종료)는 persist 이후에 소비 확정분을 flush — usage messageId 링크와
               // assistant 마감을 보존한다. 미소비 pending 은 여기서도 flush 하지 않는다(D2).
-              if (ev.type === 'telemetry') await this.commitConsumed(turn, inputs, closeBeforeUser)
+              if (ev.type === 'telemetry') await this.commitConsumed(turn, inputs)
             }
           } finally {
             if (policy.countsAsActive) activeTurns.end(turn)
@@ -673,17 +609,15 @@ export class TurnCoordinator<W = unknown> {
             terminalForwarded = true
             // 스트림이 경계 없이 끝났어도 *소비 확정분* 은 flush 한다. 미소비 pending 은 큐에
             // 남긴다 — 모델이 못 본 텍스트를 committed 로 굳히지 않고 다음 chat:send 로 이월(D2).
-            await this.commitConsumed(turn, inputs, closeBeforeUser)
+            await this.commitConsumed(turn, inputs)
           }
           deliverAbortTerminal()
-          closeBoundary()
           if (turn.controller.signal.aborted) log.info('chat.turn.cancelled', turnMeta())
           else log.info('chat.turn.completed', { ...turnMeta(), ...lastUsage })
           return
         } catch (err) {
           if (turn.controller.signal.aborted) {
             deliverAbortTerminal()
-            closeAfterFailure()
             log.info('chat.turn.cancelled', turnMeta())
             return
           }
@@ -694,7 +628,6 @@ export class TurnCoordinator<W = unknown> {
           // 어댑터 소유 분류기(0016) — provider 는 어댑터가 자기 id 로 채운다. 표시용, 분기 미사용.
           const fail = async (): Promise<void> => {
             sawTerminal = true
-            boundaryFailed = true
             settleOpenToolRuns(
               turn,
               this.settleEmit,
@@ -703,7 +636,7 @@ export class TurnCoordinator<W = unknown> {
             )
             // ClassifiedError 의 category/message 만 — 원문 cause 는 serializeError 경유(redaction 통과).
             log.error('chat.turn.failed', err, { ...turnMeta(), category: error.category })
-            if (streamThrew) await this.commitConsumed(turn, inputs, closeBeforeUser)
+            if (streamThrew) await this.commitConsumed(turn, inputs)
             const event = {
               type: 'error' as const,
               ...(turn.dbSessionId ? { sessionId: turn.dbSessionId } : {}),
@@ -715,7 +648,6 @@ export class TurnCoordinator<W = unknown> {
               this.deps.publisher.publish({ route: 'relay', turn, event: event })
             }
             terminalForwarded = true
-            closeAfterFailure()
           }
           // 입력을 보내는 턴은 같은 예약을 다시 보낼 수 있을 때만 재시도한다 — 예약이 되돌려졌거나
           // 다른 경로로 넘어갔으면 다음 spawn 이 `submission_stale` 로 원인을 가린다. 검사는 상태를
@@ -750,7 +682,6 @@ export class TurnCoordinator<W = unknown> {
               await abortableDelay(RETRY_BACKOFF_MS[attempt] ?? 2_000, turn.controller.signal)
             } catch {
               deliverAbortTerminal()
-              closeAfterFailure()
               return
             }
             if (policy.pushesInput && request.reopenInitialSubmission?.() === false) {

@@ -45,6 +45,8 @@ export interface TurnContext<W = unknown> {
   // writer의 현재 표시 구간 주소. telemetry가 currentAssistantMessageId를 비워도 end의
   // 대상 메시지를 보존하며, 새/연속 턴에는 상속하지 않는다.
   responseBoundary?: { id: string; messageId: number }
+  // Work 구간 — running 이 정한 구간 id. 첫 표시 내용에서 시작 조각을 쓰고 지운다(0360 D-006).
+  pendingSegment?: string
   assistantText: string
   pendingAskAnswers: Array<{
     toolUseId: string

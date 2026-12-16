@@ -5,6 +5,7 @@
 
 import type { OoAcpExtensionNotification } from '../../adapters/common/acp-extensions'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
+import { segmentOf } from '../../../shared/session-segment'
 import { ACP_ORIGIN_META, type AcpClientPort } from '../../adapters/common/acp-port'
 
 /** `unknown` 은 아직 어느 어댑터도 내지 않는다(H3b) — idle 이 아니므로 응답 중으로 본다. */
@@ -15,6 +16,8 @@ export interface AcpSessionState extends AcpClientPort {
   readonly foreground: AcpForeground
   /** running·requires_action 에서 idle 로 바뀐 횟수 — 끝난 구간 수. */
   readonly endedSegments: number
+  /** 채널 세션 상태 갱신(`_meta`)이 마지막으로 실은 구간 id(0360 R6). */
+  readonly currentSegment: string | undefined
   /** 채널 세션이 마지막으로 알린 설정 옵션의 지금 값(configId → 값, ADR-020). 채널이 없으면 비어 있다. */
   readonly config: ReadonlyMap<string, string>
   /** 설정 옵션을 알린 채널 세션의 id — 처리기가 `set_config_option` 에 싣는다. */
@@ -51,6 +54,7 @@ export function createAcpSessionState(
 ): AcpSessionState {
   let foreground: AcpForeground = 'idle'
   let endedSegments = 0
+  let currentSegment: string | undefined
   const children = new Set<string>()
   let config: ReadonlyMap<string, string> = new Map()
   let configSession: string | undefined
@@ -124,8 +128,12 @@ export function createAcpSessionState(
     get endedSegments() {
       return endedSegments
     },
+    get currentSegment() {
+      return currentSegment
+    },
     reset() {
       foreground = 'idle'
+      currentSegment = undefined
       config = new Map()
       configSession = undefined
       channelSession = undefined
@@ -152,6 +160,8 @@ export function createAcpSessionState(
       )
         observers.onInserted?.(notification.sessionId, update.messageId)
       if (update.sessionUpdate === 'state_update' && !children.has(notification.sessionId)) {
+        const segment = segmentOf(update._meta)
+        if (segment !== undefined) currentSegment = segment
         if (update.state === 'idle' && foreground !== 'idle') endedSegments += 1
         foreground = update.state
       }

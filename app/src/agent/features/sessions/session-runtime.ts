@@ -459,6 +459,10 @@ export class SessionRuntime implements ManagedRuntime {
     return this.acpState.foreground !== 'idle' || this.draining
   }
 
+  get currentSegment(): string | undefined {
+    return this.acpState.currentSegment
+  }
+
   // 0143 — 프레임 밖 적체(unframed) 존재 여부. 백로그가 있으면 pushTurn 전에 listen 드레인이
   // 먼저 소화해야 새 프레임이 이전 턴 잔여/terminal 을 승계하지 않는다.
   get hasUnframedBacklog(): boolean {
@@ -1201,21 +1205,22 @@ export class SessionRuntime implements ManagedRuntime {
   // frame/drain/backlog 전이는 각 종료 경로가 소유한다. 여기서는 현재 채널의 자원만 회수한다.
   private retireChannel(live = this.live): void {
     if (live !== this.live) return
-    // 자연 스트림 종료·오류도 명시 teardown과 같은 채널 수명 경계다. 어댑터의 늦은 콜백과
-    // retirement observer가 현재 턴 위임에 접근하기 전에 캡처된 신호부터 무효화한다.
-    this.channelController.abort()
-    this.channelController = new AbortController()
-    this.acpState.reset()
-    this.acpReceived.retire()
-    this.insertions.reset()
-    this.insertions = new InsertionCorrelation()
-    this.runtimeToolContext?.close()
-    this.runtimeToolContext = null
+    // 채널을 내릴 때도 수명 기계의 끝(idle cancelled)이 처리기에 먼저 닿는다(0360 D-008).
     try {
-      this.notifyChannelRetired()
+      live?.close()
     } finally {
+      // 자연 스트림 종료·오류도 명시 teardown과 같은 채널 수명 경계다. 어댑터의 늦은 콜백과
+      // retirement observer가 현재 턴 위임에 접근하기 전에 캡처된 신호부터 무효화한다.
+      this.channelController.abort()
+      this.channelController = new AbortController()
+      this.acpState.reset()
+      this.acpReceived.retire()
+      this.insertions.reset()
+      this.insertions = new InsertionCorrelation()
+      this.runtimeToolContext?.close()
+      this.runtimeToolContext = null
       try {
-        live?.close()
+        this.notifyChannelRetired()
       } finally {
         this.live = null
         this.activeMcpCalls.clear()

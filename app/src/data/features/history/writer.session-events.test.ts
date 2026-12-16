@@ -509,20 +509,81 @@ describe('HistoryWriter — 세션 이벤트 직접 소비 (0359 MD-03 W1~W13)',
     const workTurn = makeTurn({ agentKind: 'work' })
     const codeTurn = makeTurn({ agentKind: 'code' })
 
-    // W11: code 는 구간 무시, work 는 저장
+    // W11: code 는 구간 무시, work 는 running(_meta 구간 id) + 첫 표시 내용에서 시작하고 같은 id idle 로 닫는다(0360 D-006)
+    const seg = (
+      stateValue: 'running' | 'requires_action' | 'idle',
+      id?: string,
+      stopReason?: string
+    ): SessionEvent => ({
+      type: 'session.state',
+      sessionId: 's1',
+      acp: {
+        sessionUpdate: 'state_update',
+        state: stateValue,
+        ...(stopReason !== undefined ? { stopReason } : {}),
+        ...(id !== undefined ? { _meta: { [`${META}segment`]: id } } : {})
+      } as never
+    })
+    writer.persist(codeTurn, seg('running', 'rb-code'))
     writer.persist(codeTurn, {
-      type: 'session.state',
+      type: 'session.message',
       sessionId: 's1',
-      oo: { messageKey: 'a:1', responseBoundary: { phase: 'begin', id: 'rb-code' } }
+      acp: {
+        sessionUpdate: 'agent_message',
+        messageId: 'm-code',
+        content: [{ type: 'text', text: 'code-out' }]
+      },
+      oo: { messageKey: 'a:code' }
     })
-    expect(state.parts).toHaveLength(0)
+    // code 세션은 열린 responseBoundary 가 있더라도 idle 에서 끝 조각을 쓰지 않는다(C2 368-and2)
+    codeTurn.responseBoundary = { id: 'rb-code', messageId: 101 }
+    writer.persist(codeTurn, seg('idle', 'rb-code', 'end_turn'))
+    expect(state.parts.filter((p) => p.type === 'response_boundary')).toHaveLength(0)
 
+    // 빈 구간(표시 내용 없이 idle)은 조각을 남기지 않는다(R1)
+    // requires_action 은 pendingSegment 를 열지 않는다(C2 363-and2)
+    writer.persist(workTurn, seg('requires_action', 'rb-req'))
+    expect(workTurn.pendingSegment).toBeUndefined()
+    writer.persist(workTurn, seg('running', 'rb-empty'))
+    expect(workTurn.pendingSegment).toBe('rb-empty')
+    // 구간 id 없는 running 은 기존 pendingSegment 를 지우지 않는다(C2 363-and4)
+    writer.persist(workTurn, seg('running'))
+    expect(workTurn.pendingSegment).toBe('rb-empty')
+    writer.persist(workTurn, seg('idle', 'rb-empty', 'end_turn'))
+    expect(workTurn.pendingSegment).toBeUndefined()
+    expect(workTurn.responseBoundary).toBeUndefined()
+    expect(state.parts.filter((p) => p.type === 'response_boundary')).toHaveLength(0)
+
+    // work running → 하위 세션 출력은 구간을 열지 않고, 채널 출력에서 시작 조각을 먼저 쓴다
+    writer.persist(workTurn, seg('running', 'rb-work'))
     writer.persist(workTurn, {
-      type: 'session.state',
-      sessionId: 's1',
-      oo: { messageKey: 'a:1', responseBoundary: { phase: 'begin', id: 'rb-work' } }
+      type: 'session.message',
+      sessionId: 'subagent:p1',
+      acp: {
+        sessionUpdate: 'agent_message',
+        messageId: 'm-sub',
+        content: [{ type: 'text', text: 'sub' }]
+      },
+      oo: { messageKey: 'a:1' }
     })
-    expect(workTurn.responseBoundary).toEqual({ id: 'rb-work', messageId: 101 })
+    expect(workTurn.responseBoundary).toBeUndefined()
+    expect(workTurn.pendingSegment).toBe('rb-work')
+
+    // W6: oo.settled(채널) — 첫 표시 내용이라 시작 조각이 먼저 서고 구간이 열린다
+    writer.persist(workTurn, {
+      type: 'session.tool',
+      sessionId: 's1',
+      oo: {
+        messageKey: 'a:1',
+        settled: { toolCallId: 't-set', result: 'settled-out', isError: true }
+      }
+    })
+    expect(workTurn.responseBoundary).toEqual({ id: 'rb-work', messageId: 102 })
+    // 이미 구간이 열려 있으면 뒤 running 이 pendingSegment 를 다시 열지 않는다(C2 363-and5)
+    writer.persist(workTurn, seg('running', 'rb-nested'))
+    expect(workTurn.pendingSegment).toBeUndefined()
+    expect(state.upsertedTools).toHaveLength(1)
+    expect(state.upsertedTools[0]!.toolRunId).toBe('t-set')
 
     // W7: artifact.published — 도구 있음 vs 구간
     const byTool = writer.persist(workTurn, {
@@ -538,20 +599,8 @@ describe('HistoryWriter — 세션 이벤트 직접 소비 (0359 MD-03 W1~W13)',
     expect(byTool).toEqual({ publicationId: 'p-tool', opts: { toolRunId: 'tc-1' } })
     expect(byBoundary).toEqual({
       publicationId: 'p-bound',
-      opts: { messageId: 101, responseId: 'rb-work' }
+      opts: { messageId: 102, responseId: 'rb-work' }
     })
-
-    // W6: oo.settled
-    writer.persist(workTurn, {
-      type: 'session.tool',
-      sessionId: 's1',
-      oo: {
-        messageKey: 'a:1',
-        settled: { toolCallId: 't-set', result: 'settled-out', isError: true }
-      }
-    })
-    expect(state.upsertedTools).toHaveLength(1)
-    expect(state.upsertedTools[0]!.toolRunId).toBe('t-set')
 
     // W8: compaction_update completed
     writer.persist(workTurn, {
@@ -577,6 +626,27 @@ describe('HistoryWriter — 세션 이벤트 직접 소비 (0359 MD-03 W1~W13)',
       }
     })
     expect(state.parts.some((p) => p.toolRunId === 'sub-1')).toBe(true)
+
+    // 다른 구간 id 의 idle 은 열린 구간을 닫지 않는다(0360 M4)
+    writer.persist(workTurn, seg('idle', 'rb-other', 'end_turn'))
+    expect(workTurn.responseBoundary).toEqual({ id: 'rb-work', messageId: 102 })
+    expect(
+      state.parts
+        .filter((p) => p.type === 'response_boundary')
+        .map((p) => JSON.parse(String(p.payloadJson)))
+    ).toEqual([{ boundary: { phase: 'begin', id: 'rb-work' } }])
+
+    // 같은 구간 id 의 idle(cancelled)은 aborted 결과로 닫는다
+    writer.persist(workTurn, seg('idle', 'rb-work', 'cancelled'))
+    expect(workTurn.responseBoundary).toBeUndefined()
+    expect(
+      state.parts
+        .filter((p) => p.type === 'response_boundary')
+        .map((p) => JSON.parse(String(p.payloadJson)))
+    ).toEqual([
+      { boundary: { phase: 'begin', id: 'rb-work' } },
+      { boundary: { phase: 'end', id: 'rb-work', outcome: 'aborted' } }
+    ])
   })
 
   it('W13: commitFailure 는 유효한 영수증을 저장하고 키 불일치 시 던진다', () => {

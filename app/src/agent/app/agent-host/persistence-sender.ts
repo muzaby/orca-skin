@@ -46,8 +46,10 @@ import {
 export interface PersistenceSenderDeps {
   newId(): string
   link: Pick<PeerLink<'agent'>, 'notify' | 'request' | 'onClosed'>
-  // 화면 중계 — 그 턴의 순서대로 부른다.
-  send(owner: ClientRef, ev: NormalizedEvent): void
+  // 화면 중계(세션 이벤트, 0360) — 그 턴의 순서대로 부른다.
+  sendEvent?(owner: ClientRef, ev: SessionEvent): void
+  // 옛 중계 콜백(0346 session-order 보호 시험 호환 — sendEvent 가 없을 때만).
+  send?(owner: ClientRef, ev: NormalizedEvent): void
   // 저장이 실패한 턴·데이터 호스트를 잃은 턴을 끝낸다(런타임 취소 + 오류 이벤트 1).
   failTurn(turn: TurnContext<ClientRef>, message: string): void
   // 이 이벤트와 함께 저장할, 그 턴의 처리기가 받은 ACP 갱신(0359 T-03). 없으면 갱신을 싣지 않는다.
@@ -70,6 +72,116 @@ export interface PersistenceSender extends TurnPersistSink<ClientRef> {
 
 export const PERSIST_PEER_LOST = '데이터 호스트와의 연결이 끊겨 턴을 끝냈습니다.'
 
+/** 저장 스트림 밖의 창 이벤트(relay · direct)를 창 세션 이벤트로 바꾼다(0360 §10-A · D-007). */
+export function toScreenEvent(
+  ev: NormalizedEvent,
+  fallbackSessionId?: string
+): SessionEvent | undefined {
+  const sessionId =
+    ('sessionId' in ev && ev.sessionId !== undefined ? ev.sessionId : fallbackSessionId) ?? ''
+  const group = {
+    ...('messageKey' in ev && ev.messageKey !== undefined ? { messageKey: ev.messageKey } : {}),
+    ...('messageKeySource' in ev && ev.messageKeySource !== undefined
+      ? { messageKeySource: ev.messageKeySource }
+      : {})
+  }
+  switch (ev.type) {
+    case 'message.committed':
+      return {
+        type: 'prompt.accepted',
+        sessionId: ev.sessionId,
+        oo: {
+          ids: ev.ids,
+          messageKey: ev.messageKey,
+          rowId: ev.messageId,
+          createdAt: ev.createdAt,
+          text: ev.text,
+          ...(ev.requirements ? { requirements: ev.requirements } : {}),
+          ...(ev.attachmentViews ? { attachmentViews: ev.attachmentViews } : {}),
+          ...(ev.origin ? { origin: ev.origin } : {})
+        }
+      }
+    case 'message.queued':
+      return {
+        type: 'prompt.queued',
+        sessionId,
+        acp: [{ type: 'text', text: ev.text }],
+        oo: {
+          id: ev.id,
+          createdAt: ev.createdAt,
+          ...(ev.requirements ? { requirements: ev.requirements } : {}),
+          ...(ev.attachmentViews ? { attachmentViews: ev.attachmentViews } : {})
+        }
+      }
+    case 'message.cancelled':
+      return { type: 'prompt.cancelled', sessionId: ev.sessionId, oo: { ids: ev.ids } }
+    case 'turn.retrying':
+      return {
+        type: 'session.notice',
+        sessionId,
+        oo: { retry: { attempt: ev.attempt, maxRetries: ev.maxRetries, error: ev.error } }
+      }
+    case 'permission.requested':
+      return {
+        type: 'session.permission',
+        sessionId,
+        oo: { approvalId: ev.approvalId, origin: ev.origin, action: ev.action }
+      }
+    case 'permission.resolved':
+      return {
+        type: 'session.permission',
+        sessionId,
+        oo: { approvalId: ev.approvalId, resolution: ev.resolution }
+      }
+    case 'error':
+      return {
+        type: 'session.state',
+        sessionId,
+        oo: {
+          ...group,
+          error: ev.error,
+          ...(ev.failure ? { failure: ev.failure } : {}),
+          ...(ev.nativeMessageId ? { nativeMessageId: ev.nativeMessageId } : {})
+        }
+      }
+    case 'tool.call.completed':
+      return {
+        type: 'session.tool',
+        sessionId,
+        oo: {
+          ...group,
+          settled: {
+            toolCallId: ev.toolRunId,
+            result: ev.result,
+            isError: ev.isError,
+            ...(ev.durationMs !== undefined ? { durationMs: ev.durationMs } : {}),
+            ...(ev.parentToolRunId !== undefined ? { parentToolRunId: ev.parentToolRunId } : {}),
+            ...(ev.subagentMeta !== undefined ? { subagentMeta: ev.subagentMeta } : {}),
+            ...(ev.structuredOutput !== undefined ? { structuredOutput: ev.structuredOutput } : {}),
+            ...(ev.nonExecution !== undefined ? { nonExecution: ev.nonExecution } : {})
+          },
+          ...(ev.artifact ? { artifact: ev.artifact } : {})
+        }
+      }
+    case 'session.updated':
+      return { type: 'session.info', sessionId: ev.sessionId, oo: { patch: ev.patch } }
+    case 'artifact.published':
+      return {
+        type: 'artifact.published',
+        sessionId: ev.sessionId,
+        oo: { artifact: ev.artifact }
+      }
+    case 'worktree.preparing':
+      return { type: 'worktree.progress', sessionId: '', oo: { step: ev.step } }
+    case 'chat.activity': {
+      const { type: _, ...activity } = ev
+      return { type: 'session.activity', sessionId: ev.sessionId, oo: { activity } }
+    }
+    default:
+      return undefined
+  }
+}
+
 interface TurnState {
   key: string
   turn: TurnContext<ClientRef>
@@ -87,7 +199,7 @@ interface TurnState {
 interface RelayLine {
   // 확인을 기다리는 이벤트가 있는 이 세션의 턴.
   waiting: Set<TurnState>
-  queue: Array<{ turn: TurnContext<ClientRef>; ev: NormalizedEvent }>
+  queue: Array<{ turn: TurnContext<ClientRef>; ev: NormalizedEvent; screen: SessionEvent[] }>
 }
 
 function pick(turn: object, keys: readonly string[]): Record<string, unknown> {
@@ -227,11 +339,25 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
     return line
   }
 
+  const stashed = new WeakMap<NormalizedEvent, SessionEvent[]>()
+
+  const emitScreen = (
+    owner: ClientRef,
+    ev: NormalizedEvent,
+    screen: readonly SessionEvent[]
+  ): void => {
+    if (deps.sendEvent) {
+      for (const se of screen) deps.sendEvent(owner, se)
+    } else if (deps.send) {
+      deps.send(owner, ev)
+    }
+  }
+
   // 기다리는 턴이 없으면 줄을 받은 순서대로 내보낸다.
   const drain = (line: RelayLine): void => {
     while (line.waiting.size === 0 && line.queue.length > 0) {
       const item = line.queue.shift()!
-      deps.send(item.turn.owner, item.ev)
+      emitScreen(item.turn.owner, item.ev, item.screen)
     }
   }
 
@@ -268,15 +394,24 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
   }
 
   const relay = (turn: TurnContext<ClientRef>, ev: NormalizedEvent): void => {
+    const prebuilt = stashed.get(ev)
+    if (prebuilt !== undefined) stashed.delete(ev)
+    const screen =
+      prebuilt ??
+      (() => {
+        const direct = toScreenEvent(ev, turn.dbSessionId ?? undefined)
+        return direct ? [direct] : []
+      })()
     const state = states.get(turn)
     if (state?.failed) {
       // 실패한 턴은 줄을 서지 않는다 — 자기 확인이 남았으면 버리고, 아니면 바로 보낸다.
-      if (!(ev.type === 'error' && ev.failure) && state.pending === 0) deps.send(turn.owner, ev)
+      if (!(ev.type === 'error' && ev.failure) && state.pending === 0)
+        emitScreen(turn.owner, ev, screen)
       return
     }
     const line = lineOf(turn)
-    if (line.waiting.size === 0 && line.queue.length === 0) deps.send(turn.owner, ev)
-    else line.queue.push({ turn, ev })
+    if (line.waiting.size === 0 && line.queue.length === 0) emitScreen(turn.owner, ev, screen)
+    else line.queue.push({ turn, ev, screen })
   }
 
   // 메시지 묶음 키 — 화면 중계와 저장이 같은 키를 쓴다. 이미 매긴 이벤트는 그대로다.
@@ -298,27 +433,45 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
     }
   }
 
+  const withScreenOo = (
+    event: SessionEvent,
+    extra: Record<string, unknown>
+  ): SessionEvent =>
+    Object.keys(extra).length === 0
+      ? event
+      : ({
+          ...event,
+          oo: { ...((event as { oo?: Record<string, unknown> }).oo ?? {}), ...extra }
+        } as SessionEvent)
+
   // 처리기가 정한 사실 — ACP 값이 없는 세션 이벤트(갱신보다 먼저 싣는다).
   const processorFact = (
     turn: TurnContext<ClientRef>,
     ev: NormalizedEvent,
     paired: boolean
-  ): SessionEvent | undefined => {
+  ): { event: SessionEvent; screen: SessionEvent } | undefined => {
     const sessionId = turn.dbSessionId ?? ('sessionId' in ev ? (ev.sessionId ?? '') : '')
     const group =
       'messageKey' in ev && ev.messageKey !== undefined ? { messageKey: ev.messageKey } : {}
+    const sourceExtra =
+      'messageKeySource' in ev && ev.messageKeySource === 'owner'
+        ? { messageKeySource: 'owner' as const }
+        : {}
     switch (ev.type) {
-      case 'session.updated':
-        return { type: 'session.info', sessionId: ev.sessionId, oo: { patch: ev.patch } }
-      case 'response.boundary':
-        return {
-          type: 'session.state',
+      case 'session.updated': {
+        const event: SessionEvent<'session.info'> = {
+          type: 'session.info',
           sessionId: ev.sessionId,
-          oo: { ...group, responseBoundary: ev.boundary }
+          oo: { patch: ev.patch }
         }
-      case 'tool.call.completed':
+        return { event, screen: event }
+      }
+      // Work 구간은 수명 기계의 상태 갱신이 싣는다(0360 D-006) — 조정자의 응답 구간 이벤트는 저장하지 않는다.
+      case 'response.boundary':
+        return undefined
+      case 'tool.call.completed': {
         if (paired) return undefined
-        return {
+        const event: SessionEvent<'session.tool'> = {
           type: 'session.tool',
           sessionId,
           oo: {
@@ -337,8 +490,10 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
             }
           }
         }
-      case 'output.captured':
-        return {
+        return { event, screen: withScreenOo(event, sourceExtra) }
+      }
+      case 'output.captured': {
+        const event: SessionEvent<'artifact.published'> = {
           type: 'artifact.published',
           sessionId: ev.sessionId,
           oo: {
@@ -347,9 +502,11 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
             ...(ev.artifact?.publicationId ? { publicationId: ev.artifact.publicationId } : {})
           }
         }
-      case 'subagent.task':
+        return { event, screen: withScreenOo(event, sourceExtra) }
+      }
+      case 'subagent.task': {
         if (ev.phase !== 'settled' || ev.background !== true) return undefined
-        return {
+        const event: SessionEvent<'session.task'> = {
           type: 'session.task',
           sessionId,
           oo: {
@@ -362,6 +519,8 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
             }
           }
         }
+        return { event, screen: withScreenOo(event, { ...sourceExtra, background: true }) }
+      }
       default:
         return undefined
     }
@@ -372,14 +531,17 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
     turn: TurnContext<ClientRef>,
     state: TurnState,
     { notification, source }: AcpTaken
-  ): SessionEvent => {
+  ): { event: SessionEvent; screen: SessionEvent } => {
     const update = notification.update
     const type = sessionEventTypeOf(update)
     const oo: Record<string, unknown> = {}
+    const screenExtra: Record<string, unknown> = {}
     if (source && GROUPED.has(type)) {
       keyEvent(state, source)
       if ('messageKey' in source && source.messageKey !== undefined)
         oo.messageKey = source.messageKey
+      if ('messageKeySource' in source && source.messageKeySource === 'owner')
+        screenExtra.messageKeySource = 'owner'
     }
     if (update.sessionUpdate === 'tool_call_update' && source?.type === 'tool.call.completed') {
       if (update.status === 'cancelled') oo.isError = source.isError
@@ -390,12 +552,13 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
           ...(answered.response !== undefined ? { response: answered.response } : {})
         }
     }
-    return {
+    const event = {
       type,
       sessionId: notification.sessionId,
       acp: update,
       ...(Object.keys(oo).length > 0 ? { oo } : {})
     } as SessionEvent
+    return { event, screen: withScreenOo(event, screenExtra) }
   }
 
   deps.link.onClosed(() => {
@@ -428,11 +591,17 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
       const taken = deps.takeAcp?.(turn, ev) ?? []
       const own = ev.type === 'tool.call.completed' ? ownToolUpdate(taken, ev) : undefined
       const confirm = needsConfirmation(ev)
-      const outgoing: Array<{ event: SessionEvent; confirm: boolean }> = []
+      const outgoing: Array<{ event: SessionEvent; screen: SessionEvent; confirm: boolean }> = []
       const fact = processorFact(turn, ev, own !== undefined)
-      if (fact) outgoing.push({ event: fact, confirm: confirm && own === undefined })
+      if (fact) outgoing.push({ ...fact, confirm: confirm && own === undefined })
       for (const record of taken)
-        outgoing.push({ event: fromAcp(turn, state, record), confirm: confirm && record === own })
+        outgoing.push({ ...fromAcp(turn, state, record), confirm: confirm && record === own })
+      const screenEvents = outgoing.map((item) => item.screen)
+      if (ev.type === 'error') {
+        const errEvent = toScreenEvent(ev, turn.dbSessionId ?? undefined)
+        if (errEvent) screenEvents.push(errEvent)
+      }
+      stashed.set(ev, screenEvents)
       const confirmed = outgoing.find((item) => item.confirm)
       if (!confirmed) {
         if (ev.type === 'tool.call.completed') delete (ev as { artifact?: unknown }).artifact
@@ -455,8 +624,13 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
       void request
         .then(
           (artifact) => {
-            if (artifact) (ev as { artifact?: unknown }).artifact = artifact
-            else delete (ev as { artifact?: unknown }).artifact
+            if (artifact) {
+              ;(ev as { artifact?: unknown }).artifact = artifact
+              const target = confirmed.screen as { oo?: Record<string, unknown> }
+              target.oo = { ...(target.oo ?? {}), artifact }
+            } else {
+              delete (ev as { artifact?: unknown }).artifact
+            }
           },
           () => {
             delete (ev as { artifact?: unknown }).artifact

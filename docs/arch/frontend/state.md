@@ -1,7 +1,7 @@
 # Frontend Architecture — State Management (상태관리·Zustand·멀티세션)
 
 > 이 문서의 독자: AI agent (1순위), 팀 동료 (2순위)
-> 관련 문서: [../../ARCHITECTURE.md](../../ARCHITECTURE.md) (인덱스), [../backend/provider-runtime.md](../backend/provider-runtime.md), [rendering.md](./rendering.md)
+> 관련 문서: [../../ARCHITECTURE.md](../../ARCHITECTURE.md) (인덱스), [../backend/provider-runtime.md](../backend/provider-runtime.md), [rendering.md](./rendering.md), [ADR-028](../../decisions/028-session-events-screen.md)(창 세션 이벤트 · 진행/끝/버블/Work 구간)
 > 진실의 기준: **코드와 어긋날 경우 코드 우선** — 발견 시 사용자에게 보고.
 
 ## 1. 상태 관리

@@ -7,7 +7,6 @@ import {
   type ConcurrencyEvent,
   type HarnessAvailability,
   type InstallStatus,
-  type NormalizedEvent,
   type ProviderPlatformState,
   type SessionTitleEvent,
   type UpdateProgress,
@@ -16,6 +15,7 @@ import {
 
 import type { BackgroundEvent } from '../../../shared/background-task'
 import type { ScheduledPromptStart } from '../../../shared/scheduled-tasks'
+import type { SessionEvent } from '../../../shared/session-events'
 import type {
   ExtensionsChanged,
   NativeResourcesChanged,
@@ -49,12 +49,12 @@ export function broadcastBackgroundEvent(event: BackgroundEvent): void {
 // wire 플래그 정본은 wire-log.ts(electron 비의존, 0068) — 기존 import 경로 무회귀 re-export.
 export { setWireLog } from './wire-log'
 
-export function sendChatEvent(client: ClientRef, ev: NormalizedEvent): void {
+export function sendChatEvent(client: ClientRef, ev: SessionEvent): void {
   wireLog(ev.type, ev)
   client.send(CHANNELS.chatEvent, ev)
 }
 
-export function broadcastChatEvent(ev: NormalizedEvent): void {
+export function broadcastChatEvent(ev: SessionEvent): void {
   wireLog(ev.type, ev)
   broadcast(CHANNELS.chatEvent, ev)
 }

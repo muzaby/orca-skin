@@ -107,9 +107,9 @@ export function registerChatHandlers(deps: ChatDeps): BackgroundController {
       return
     }
     sendChatEvent(event.sender, {
-      type: 'message.cancelled',
+      type: 'prompt.cancelled',
       sessionId: req.sessionId,
-      ids: [req.id]
+      oo: { ids: [req.id] }
     })
   })
 
@@ -146,15 +146,15 @@ export function registerChatHandlers(deps: ChatDeps): BackgroundController {
   )
 
   handle(CHANNELS.chatCancel, CancelChatSchema, 'reject', (req, event): void => {
-    // 중단 버튼 = 턴 interrupt + held 전량 취소(0067 확정 5). renderer 는 message.cancelled 의
+    // 중단 버튼 = 턴 interrupt + held 전량 취소(0067 확정 5). renderer 는 prompt.cancelled 의
     // 잔존 항목 텍스트를 composer draft 로 복원한다(편집 가능). flushed 분은 회수 불가(D3) —
     // 소비되면 echo 커밋으로 정직 화해. 세션 예약이 있으면 현재 응답만 중단하고 수신은 잇는다.
     const removed = pendingMessages.cancelAllHeld(req.sessionId)
     if (removed.length > 0) {
       sendChatEvent(event.sender, {
-        type: 'message.cancelled',
+        type: 'prompt.cancelled',
         sessionId: req.sessionId,
-        ids: removed.map((item) => item.id)
+        oo: { ids: removed.map((item) => item.id) }
       })
     }
     const turn = supervisor.getBySession(req.sessionId)

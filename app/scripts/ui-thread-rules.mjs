@@ -998,6 +998,10 @@ export const ALLOWED = {
       {
         file: 'scripts/policy/session-events-storage-adr.test.ts',
         reason: 'ADR-027 ↔ ADR-015·목록·라우팅·런타임 문서의 저장 세션 이벤트 계약 대조(0359 AT-02)'
+      },
+      {
+        file: 'scripts/policy/session-events-screen-adr.test.ts',
+        reason: 'ADR-028 ↔ ADR-015·ADR-027·목록·라우팅·IPC·화면 상태 문서의 창 세션 이벤트 계약 대조(0360 AT-02)'
       }
     ],
     // 실제 CLI·SDK 통합 — 에이전트와 데이터가 한 프로세스 안에서 실제로 맞물려야 성립한다.
@@ -1073,6 +1077,16 @@ export const ALLOWED = {
         file: 'scripts/e2e/session-events-source.test.ts',
         reason:
           '0359 IT-01 — 에이전트 처리기 client 수신 ACP 열과 저장 프레임·데이터 기록을 함께 조립해 단일 원천 대조'
+      },
+      {
+        file: 'scripts/e2e/session-events-screen.test.ts',
+        reason:
+          '0360 AT-01 — 에이전트 어댑터·처리기·송신기·데이터 기록기와 화면 store 를 함께 조립해 화면 골든 대조'
+      },
+      {
+        file: 'scripts/e2e/session-events-screen-source.test.ts',
+        reason:
+          '0360 IT-01 — 에이전트 처리기 client 수신 ACP 열과 창 프레임·저장 프레임을 함께 조립해 단일 원천 대조'
       },
       {
         file: 'scripts/e2e/session-events-harness.testfixture.ts',

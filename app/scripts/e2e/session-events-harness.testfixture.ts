@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os'
 import type { ClientRef } from '../../src/node/contracts/client'
 import type { TurnContext } from '../../src/node/contracts/turn'
 import type { AgentKind } from '../../src/shared/agent-kind'
-import type { NormalizedEvent } from '../../src/shared/ipc'
+import type { SessionEvent } from '../../src/shared/session-events'
 import type { AcpClientPort } from '../../src/agent/adapters/common/acp-port'
 import type { SessionActivityProjector } from '../../src/agent/features/chat/session-activity-projector'
 import { ClaudeAdapter } from '../../src/agent/adapters/claude/adapter'
@@ -20,7 +20,10 @@ import { TurnCoordinator } from '../../src/agent/features/chat/turn-coordinator'
 import { SessionRuntime } from '../../src/agent/features/sessions/session-runtime'
 import { createSessionPublisher } from '../../src/agent/features/sessions/session-publisher'
 import { buildTurnRequest } from '../../src/agent/app/chat-turn/turn-request'
-import { createPersistenceSender } from '../../src/agent/app/agent-host/persistence-sender'
+import {
+  createPersistenceSender,
+  toScreenEvent
+} from '../../src/agent/app/agent-host/persistence-sender'
 import { resolveAgentProfile } from '../../src/node/features/agents/profiles'
 
 export interface HarnessLink {
@@ -40,8 +43,8 @@ export interface HarnessInput {
 }
 
 export interface HarnessRun {
-  /** 화면 중계(세션 순서)로 나간 이벤트. */
-  screen: NormalizedEvent[]
+  /** 화면 중계(세션 순서)로 나간 세션 이벤트. */
+  screen: SessionEvent[]
   /** 송신기가 끝낸 턴(저장 실패 · 데이터 호스트 잃음)의 메시지. */
   failures: string[]
 }
@@ -53,14 +56,14 @@ const activity = {
 } as unknown as SessionActivityProjector
 
 export async function runClaudeTurns(input: HarnessInput): Promise<HarnessRun> {
-  const screen: NormalizedEvent[] = []
+  const screen: SessionEvent[] = []
   const failures: string[] = []
   const queue = new PendingMessageQueue()
   const runtime = new SessionRuntime(new ClaudeAdapter(), 'persistent', input.acpClient)
   const sender = createPersistenceSender({
     newId: randomUUID,
     link: input.link,
-    send: (_owner, ev) => screen.push(structuredClone(ev)),
+    sendEvent: (_owner, ev) => screen.push(structuredClone(ev)),
     failTurn: (_turn, message) => failures.push(message),
     takeAcp: (_turn, ev) => runtime.takeAcp(ev)
   })
@@ -68,7 +71,10 @@ export async function runClaudeTurns(input: HarnessInput): Promise<HarnessRun> {
     persist: (turn, ev) => sender.onTurnEvent(turn, ev),
     title: () => undefined,
     relay: (turn, ev) => sender.relay(turn, ev),
-    sendChat: (_owner, ev) => screen.push(structuredClone(ev)),
+    sendChat: (_owner, ev) => {
+      const se = toScreenEvent(ev)
+      if (se) screen.push(structuredClone(se))
+    },
     broadcastBackground: () => undefined,
     reportStageError: (stage, error) => {
       failures.push(`${stage}: ${String(error)}`)

@@ -22,6 +22,7 @@ import {
 } from '../../features/chat/session-activity-projector'
 import { TurnCoordinator } from '../../features/chat/turn-coordinator'
 import { createSessionPublisher } from '../../features/sessions/session-publisher'
+import { toScreenEvent } from '../agent-host/persistence-sender'
 import { makeClassifiedError } from '../../../node/infra/errors'
 
 vi.mock('../../../node/infra/ipc/send', () => ({
@@ -140,7 +141,10 @@ export function concurrencyFixture(
     relay: (_turn, ev) => {
       events.push(ev)
     },
-    sendChat: (owner, ev) => sendChatEvent(owner, ev),
+    sendChat: (owner, ev) => {
+      const se = toScreenEvent(ev)
+      if (se) sendChatEvent(owner, se)
+    },
     broadcastBackground: () => {},
     reportStageError: () => {}
   })

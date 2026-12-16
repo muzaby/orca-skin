@@ -15,7 +15,7 @@ import type {
 import type { ReceivedMessageOrigin } from '../../../shared/session-schedules'
 import type { AttachmentView, DiffRequirementAnchor, TurnFailureReceipt } from '../../../shared/ipc'
 import type { SessionEvent, ToolSettlement } from '../../../shared/session-events'
-import type { ResponseBoundary } from '../../../shared/response-boundary'
+import { segmentOf, segmentOutcome } from '../../../shared/session-segment'
 import { acpChildToolRun } from '../../../node/shared/acp-child-session'
 import { subagentNoticePart } from '../../../shared/ipc'
 import { responseBoundaryPart } from '../../../shared/response-boundary'
@@ -354,20 +354,33 @@ export class HistoryWriter {
     let artifact: ArtifactRef | undefined
     switch (event.type) {
       case 'session.state': {
-        const boundary = event.oo?.responseBoundary
-        if (boundary) {
-          this.persistResponseBoundary(turn, event.sessionId, boundary, event.oo?.messageKey)
-          break
-        }
-        // 채널 세션의 응답 끝(idle · 끝 사유) — 진행 중 어시스턴트 메시지를 마감한다.
+        // 채널 세션의 상태 갱신 — running 은 Work 구간을 정하고(시작 조각은 첫 표시 내용에서), 끝 사유 있는 idle 은
+        // 구간을 끝 결과로 닫고 진행 중 어시스턴트 메시지를 마감한다(0360 D-006).
         const acp = event.acp
-        if (
-          acp?.sessionUpdate === 'state_update' &&
-          acp.state === 'idle' &&
-          acp.stopReason !== undefined &&
-          event.sessionId === turn.dbSessionId
-        )
+        if (acp?.sessionUpdate !== 'state_update' || event.sessionId !== turn.dbSessionId) break
+        const segment = segmentOf(acp._meta)
+        const work = this.shouldPersistResponseBoundary(turn.agentKind)
+        if (acp.state === 'running' && work && segment !== undefined && !turn.responseBoundary)
+          turn.pendingSegment = segment
+        if (acp.state === 'idle' && acp.stopReason != null) {
+          delete turn.pendingSegment
+          const open = turn.responseBoundary
+          if (work && open && open.id === segment) {
+            const { type, ...payload } = responseBoundaryPart({
+              phase: 'end',
+              id: open.id,
+              outcome: segmentOutcome(acp.stopReason)
+            })
+            this.db.appendPart({
+              messageId: open.messageId,
+              type,
+              toolRunId: null,
+              payloadJson: JSON.stringify(payload)
+            })
+            delete turn.responseBoundary
+          }
           this.finalizeTurn(turn)
+        }
         break
       }
       case 'session.info':
@@ -380,6 +393,7 @@ export class HistoryWriter {
         const parentToolRunId = acpChildToolRun(event.sessionId)
         const text = contentText(acp.content)
         const id = this.ensureAssistantMessage(turn, turn.dbSessionId, event.oo?.messageKey)
+        if (parentToolRunId === undefined) this.openSegment(turn, id)
         persistedMessageId = id
         nativeMessageId = metaString(acp._meta, 'nativeMessageId')
         if (acp.sessionUpdate === 'agent_thought') {
@@ -423,6 +437,7 @@ export class HistoryWriter {
         if (settled) {
           if (!turn.dbSessionId) break
           const id = this.ensureAssistantMessage(turn, turn.dbSessionId, event.oo?.messageKey)
+          if (settled.parentToolRunId === undefined) this.openSegment(turn, id)
           persistedMessageId = id
           artifact = this.persistToolResult(turn, id, {
             ...settled,
@@ -452,6 +467,7 @@ export class HistoryWriter {
         if (!turn.dbSessionId) break
         const meta = (acp._meta ?? {}) as Record<string, unknown>
         const id = this.ensureAssistantMessage(turn, turn.dbSessionId, event.oo?.messageKey)
+        if (parentToolRunId === undefined) this.openSegment(turn, id)
         persistedMessageId = id
         artifact = this.persistToolResult(turn, id, {
           toolCallId: acp.toolCallId,
@@ -521,6 +537,7 @@ export class HistoryWriter {
         if (acp.status !== 'completed') break
         const meta = (acp._meta ?? {}) as Record<string, unknown>
         const id = this.ensureAssistantMessage(turn, turn.dbSessionId, event.oo?.messageKey)
+        this.openSegment(turn, id)
         persistedMessageId = id
         nativeMessageId = metaString(acp._meta, 'nativeMessageId')
         this.db.appendPart({
@@ -544,6 +561,7 @@ export class HistoryWriter {
         const notice = event.oo?.notice
         if (!turn.dbSessionId || !notice) break
         const id = this.ensureAssistantMessage(turn, turn.dbSessionId, event.oo?.messageKey)
+        this.openSegment(turn, id)
         persistedMessageId = id
         // 파트 내용은 renderer 와 같은 빌더로 만든다(0149) — 라이브/재로드 동치의 전제.
         const { type, ...noticePayload } = subagentNoticePart({
@@ -569,33 +587,14 @@ export class HistoryWriter {
     return artifact
   }
 
-  // Work 응답 구간 조각(처리기가 정한 구간 — 1단계는 지금 기준).
-  private persistResponseBoundary(
-    turn: TurnContext,
-    sessionId: string,
-    boundary: ResponseBoundary,
-    messageKey: string | undefined
-  ): void {
-    if (
-      !this.shouldPersistResponseBoundary(turn.agentKind) ||
-      !turn.dbSessionId ||
-      sessionId !== turn.dbSessionId
-    )
-      return
-    let messageId: number
-    if (boundary.phase === 'begin') {
-      if (turn.responseBoundary) return
-      messageId = this.ensureAssistantMessage(turn, turn.dbSessionId, messageKey)
-    } else if (messageKey !== undefined) {
-      messageId = this.ensureAssistantMessage(turn, turn.dbSessionId, messageKey)
-    } else {
-      if (turn.responseBoundary?.id !== boundary.id) return
-      messageId = turn.responseBoundary.messageId
-    }
-    const { type, ...payload } = responseBoundaryPart(boundary)
+  // Work 구간 시작 조각 — running 이 정한 구간의 첫 표시 내용 앞에 쓴다(0360 D-006).
+  private openSegment(turn: TurnContext, messageId: number): void {
+    const id = turn.pendingSegment
+    if (id === undefined) return
+    delete turn.pendingSegment
+    const { type, ...payload } = responseBoundaryPart({ phase: 'begin', id })
     this.db.appendPart({ messageId, type, toolRunId: null, payloadJson: JSON.stringify(payload) })
-    if (boundary.phase === 'begin') turn.responseBoundary = { id: boundary.id, messageId }
-    else if (turn.responseBoundary?.id === boundary.id) delete turn.responseBoundary
+    turn.responseBoundary = { id, messageId }
   }
 
   // claude 의 system/init — sessionId 발급 시점. sessions row 생성 + 세션 메타 선반영.
@@ -676,6 +675,7 @@ export class HistoryWriter {
     }
     if (!turn.dbSessionId) return undefined
     const id = this.ensureAssistantMessage(turn, turn.dbSessionId, input.messageKey)
+    if (input.parentToolRunId === undefined) this.openSegment(turn, id)
     this.db.appendPart({
       messageId: id,
       type: 'tool_call',

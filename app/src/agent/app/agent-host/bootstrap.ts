@@ -117,7 +117,11 @@ import { createAgentCallOps } from './agent-ops'
 import { createBackgroundRecords, type BackgroundRecords } from './background-records'
 import { createDataLink, type DataLink } from './data-link'
 import { createLifecycleEmitter, type LifecycleEmitter } from './lifecycle-emitter'
-import { createPersistenceSender, type PersistenceSender } from './persistence-sender'
+import {
+  createPersistenceSender,
+  toScreenEvent,
+  type PersistenceSender
+} from './persistence-sender'
 import { createReportForwarder, type ReportForwarder } from './report-forwarder'
 import { createSessionMetaCache, type SessionMetaCache } from './session-meta'
 import { createSettingsMirror, type SettingsMirror } from './settings-mirror'
@@ -235,7 +239,7 @@ export class AgentBootstrap implements HostAssembly {
     this.sender = createPersistenceSender({
       newId: randomUUID,
       link: this.dataLink.link,
-      send: (owner, ev) => sendChatEvent(owner, ev),
+      sendEvent: (owner, ev) => sendChatEvent(owner, ev),
       takeAcp: (turn, ev) => (turn.live instanceof SessionRuntime ? turn.live.takeAcp(ev) : []),
       failTurn: (turn, message) => {
         turn.controller.abort()
@@ -513,7 +517,10 @@ export class AgentBootstrap implements HostAssembly {
         if (ev.type === 'session.updated' || ev.type === 'telemetry') titles.maybeStart(turn)
       },
       relay: (turn, ev) => this.sender.relay(turn, ev),
-      sendChat: (owner, ev) => sendChatEvent(owner, ev),
+      sendChat: (owner, ev) => {
+        const se = toScreenEvent(ev)
+        if (se) sendChatEvent(owner, se)
+      },
       broadcastBackground: (event) => broadcastBackgroundEvent(event),
       reportStageError: (stage, error, input) => {
         reportError({
@@ -551,7 +558,12 @@ export class AgentBootstrap implements HostAssembly {
           )
       },
       emit: (event) => {
-        broadcastChatEvent(event)
+        const { type: _, ...activitySnapshot } = event
+        broadcastChatEvent({
+          type: 'session.activity',
+          sessionId: event.sessionId,
+          oo: { activity: activitySnapshot }
+        })
         this.projectResourceSync?.activityChanged()
         this.registry.get('opencode')?.resourceActivityChanged?.()
       }
@@ -597,7 +609,7 @@ export class AgentBootstrap implements HostAssembly {
               ...(expectedContent !== undefined ? { expectedContent } : {})
             })
             if (file && !signal.aborted) {
-              broadcastChatEvent({ type: 'artifact.published', sessionId, artifact: file })
+              broadcastChatEvent({ type: 'artifact.published', sessionId, oo: { artifact: file } })
             }
             return file ?? undefined
           }

@@ -77,7 +77,6 @@ import {
   type InstallStatus,
   type LoadedSession,
   type McpServer,
-  type NormalizedEvent,
   type NotifyShow,
   type OpenContextFileRequest,
   type OpenContextFileResult,
@@ -222,7 +221,7 @@ export function createOo({ bridge, hosts, onHostLifecycle }: OoTransport) {
       send: (req: SendChatMessage): Promise<void> => invoke(CHANNELS.chatSend, req),
       cancelSteer: (req: CancelSteer): Promise<void> => invoke(CHANNELS.chatSteerCancel, req),
       sendSteerNow: (req: SteerSendNow): Promise<void> => invoke(CHANNELS.chatSteerSendNow, req),
-      onEvent: (handler: (ev: NormalizedEvent) => void): (() => void) =>
+      onEvent: (handler: (ev: import('../../../../../shared/session-events').SessionEvent) => void): (() => void) =>
         subscribe(CHANNELS.chatEvent, handler),
       cancel: (sessionId: string): Promise<void> => invoke(CHANNELS.chatCancel, { sessionId }),
       stopSubagent: (sessionId: string, toolUseId: string): Promise<void> =>

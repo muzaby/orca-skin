@@ -3,8 +3,21 @@
 // 창 포트·피어 포트로 가는 세션 이벤트는 Orcinus orca 규약이다. 주 종류는 아래 이름이고, ACP v2 값은
 // 에이전트 포트가 낸 모양 그대로 필드로만 싣는다. 이벤트마다의 Orcinus orca 고유 필드와 채널 전환은
 // 새 어휘로 옮기는 handoff 가 정한다(1단계 저장 — 0359 · ADR-027). 런타임 코드를 두지 않는다.
-import type { ClassifiedError, NormalizedEvent, SubagentTaskMeta, TurnFailureReceipt } from './ipc'
-import type { ResponseBoundary } from './response-boundary'
+import type { ArtifactRef } from './artifacts'
+import type {
+  ApprovalResolution,
+  AttachmentView,
+  ChatActivitySnapshot,
+  ClassifiedError,
+  DiffRequirementAnchor,
+  NormalizedEvent,
+  PermissionAction,
+  PermissionOrigin,
+  SubagentTaskMeta,
+  TurnFailureReceipt,
+  WorktreePrepareStep
+} from './ipc'
+import type { ReceivedMessageOrigin } from './session-schedules'
 import type { NonExecution } from './tool-outcome'
 import type {
   AcpMethod,
@@ -105,6 +118,7 @@ export type SessionEventAcpValues = Checked<
 /** 어시스턴트 메시지 묶음 키 — 화면과 DB 가 같은 키로 어시스턴트 메시지를 묶는다(`a:<id>`). */
 interface MessageGroup {
   messageKey?: string
+  messageKeySource?: 'owner'
 }
 
 /** 처리기가 정한 도구 결과(실행되지 않음 · 중단 · 하위 작업 정착) — 포트가 내지 않은 사실이라 ACP 값이 없다. */
@@ -134,28 +148,53 @@ type OoValueTable = {
     isError?: boolean
     askAnswer?: { answers: Record<string, string | string[]>; response?: string }
     settled?: ToolSettlement
+    artifact?: ArtifactRef
   }
-  /** 응답 구간(Work)과 턴 실패 영수증은 처리기가 정한다. */
+  /** 턴 실패 영수증은 처리기가 정한다(구간 id 는 ACP 확장 `_meta`). */
   'session.state': MessageGroup & {
-    responseBoundary?: ResponseBoundary
     error?: ClassifiedError
     failure?: TurnFailureReceipt
     nativeMessageId?: string
   }
-  'session.permission': { planReview?: { toolCallId: string; input: unknown } }
-  'session.task': MessageGroup & { notice?: SubagentNotice }
+  'session.permission': {
+    planReview?: { toolCallId: string; input: unknown }
+    approvalId?: string
+    origin?: PermissionOrigin
+    action?: PermissionAction
+    resolution?: ApprovalResolution
+  }
+  'session.task': MessageGroup & { notice?: SubagentNotice; background?: true }
   /** 세션 확정과 패치 — 패치가 있으면 세션이 정해졌다. */
   'session.info': { patch?: Extract<NormalizedEvent, { type: 'session.updated' }>['patch'] }
   'session.compaction': MessageGroup
-  'session.notice': never
+  'session.notice': { retry?: { attempt: number; maxRetries: number; error: ClassifiedError } }
   'session.schedules': never
-  'session.activity': never
-  'prompt.queued': never
-  'prompt.accepted': never
-  'prompt.cancelled': never
+  'session.activity': { activity: Omit<ChatActivitySnapshot, 'type'> }
+  'prompt.queued': {
+    id: string
+    createdAt: number
+    requirements?: DiffRequirementAnchor[]
+    attachmentViews?: AttachmentView[]
+  }
+  'prompt.accepted': {
+    ids: string[]
+    messageKey: string
+    rowId: number
+    createdAt: number
+    text: string
+    requirements?: DiffRequirementAnchor[]
+    attachmentViews?: AttachmentView[]
+    origin?: ReceivedMessageOrigin
+  }
+  'prompt.cancelled': { ids: string[]; error?: ClassifiedError }
   /** 하네스가 담은 출력 — 확인 전 출판 id. 확인된 참조는 저장 응답이다. */
-  'artifact.published': MessageGroup & { toolCallId?: string; publicationId?: string }
-  'worktree.progress': never
+  'artifact.published': MessageGroup & {
+    toolCallId?: string
+    publicationId?: string
+    artifact?: ArtifactRef
+    responseId?: string
+  }
+  'worktree.progress': { step: WorktreePrepareStep }
 }
 
 /**

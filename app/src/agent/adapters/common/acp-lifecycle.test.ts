@@ -28,7 +28,17 @@ function recorder(): { updates: AcpSessionUpdate[]; ids: string[]; client: AcpCl
     client: {
       update: ({ sessionId, update }: { sessionId: string; update: AcpSessionUpdate }) => {
         ids.push(sessionId)
-        updates.push(update)
+        const meta = (update as { _meta?: Record<string, unknown> })._meta
+        if (meta && 'com.orcinus-orca/segment' in meta) {
+          const rest = { ...meta }
+          delete rest['com.orcinus-orca/segment']
+          const cleaned = { ...update } as Record<string, unknown>
+          if (Object.keys(rest).length > 0) cleaned._meta = rest
+          else delete cleaned._meta
+          updates.push(cleaned as AcpSessionUpdate)
+        } else {
+          updates.push(update)
+        }
       }
     }
   }
