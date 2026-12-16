@@ -146,7 +146,12 @@ export async function runFailureScenario(
       )
     }
     const coordinator = new TurnCoordinator({
-      runtime: { send: stream, listen: stream } as unknown as CoordinatorRuntime,
+      // 처리기 ACP 상태의 지금 구간 id(0360 R6) — Work 실패 영수증의 responseBoundaryId 가 이 값이다.
+      runtime: {
+        send: stream,
+        listen: stream,
+        currentSegment: 'segment-' + attempt
+      } as unknown as CoordinatorRuntime,
       publisher,
       persist: io.persist,
       activeTurns: { begin: vi.fn(), end: vi.fn(), confirm: vi.fn() },

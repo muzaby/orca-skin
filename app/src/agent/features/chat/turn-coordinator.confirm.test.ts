@@ -1,7 +1,7 @@
 // 0354 표 C3 · MD-03 · VP-08 — 턴 조정자 삽입 확정 단위 시험(ST-02 밖 분기).
 //
 // listen 턴 확정, 세션 확정 전 복수 신호 차례 커밋, 세션 id 불일치 무시,
-// 지금 길 런타임의 세션 확정 전 echo 버림, 삽입 확정 런타임의 응답 경계 열기를 잠근다.
+// 지금 길 런타임의 세션 확정 전 echo 버림, 삽입 확정 런타임이 응답 경계를 내지 않음(D-006)을 잠근다.
 
 import { describe, expect, it, vi } from 'vitest'
 import type { NormalizedEvent } from '../../../shared/ipc'
@@ -219,7 +219,7 @@ describe('TurnCoordinator 삽입 확정 — 0354 표 C3 (VP-08)', () => {
     expect(result.open).toBe(1)
   })
 
-  it('삽입 확정 런타임도 첫 모델 출력이 응답 경계(response.boundary)를 연다', async () => {
+  it('삽입 확정 런타임은 응답 경계를 조정자가 내지 않는다 — 구간 가장자리는 수명 기계의 구간 id 가 정한다(0360 D-006)', async () => {
     const result = await runScenario(
       ([uuid]) => [
         {
@@ -232,9 +232,10 @@ describe('TurnCoordinator 삽입 확정 — 0354 표 C3 (VP-08)', () => {
         delta,
         telemetry
       ],
-      { byInsertion: true, persistResponseBoundaries: true }
+      { byInsertion: true }
     )
-    expect(result.boundaries).toEqual(['begin', 'end'])
+    // D-006: `response.boundary` 생산을 지웠다 — 구간은 상태 갱신의 `_meta` 구간 id 로 열리고 닫힌다.
+    expect(result.boundaries).toEqual([])
     expect(result.open).toBe(0)
   })
 })

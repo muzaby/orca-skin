@@ -5,6 +5,10 @@
 import { expect } from 'vitest'
 import type { BackgroundEvent } from '../../../shared/background-task'
 import type { NormalizedEvent } from '../../../shared/ipc'
+import type { SessionEvent } from '../../../shared/session-events'
+
+// 창은 두 모양이 섞인다 — 저장 송신의 세션 이벤트와 직접 경로(`sendChat`)의 옛 정규화 이벤트(0360 §10-A).
+export type WindowEvent = NormalizedEvent | SessionEvent
 import {
   ST01_ARTIFACT_RECEIPT,
   ST01_CONFIRMED_FAILURE,
@@ -26,7 +30,7 @@ import type { PersistenceSender } from './persistence-sender'
 // VP-02 ST-01 — 메시지 식별: 첫 입력 · 도구 · 질문 답 · steer · 늦은 도구 결과 · 실패 영수증.
 export async function runIdentityScenario(
   sender: PersistenceSender,
-  window: NormalizedEvent[],
+  window: WindowEvent[],
   settle: () => Promise<void>
 ): Promise<void> {
   const owner = { id: 1, send: () => undefined } as unknown as ClientRef
@@ -108,9 +112,13 @@ export async function runIdentityScenario(
   turn.askPendingIds.push('tool-q')
   turn.pendingAskAnswers.push({ toolUseId: 'tool-q', answers: { q1: 'yes' } })
   sender.flushAskAnswers!(turn, turn.owner)
-  expect(window.some((e) => e.type === 'tool.call.completed' && e.toolRunId === 'tool-q')).toBe(
-    false
-  )
+  // 질문 답의 도구 완료는 창에 없다. 세션 이벤트는 도구 id 를 `acp.toolCallId` 에, 상태를 `acp.status` 에 싣는다.
+  // 참고: 이 시나리오에서는 AskUserQuestion 시작 프레임도 창에 나타나지 않는다 — 이 검사는 그 점에서 공허하다(보고 발견).
+  const acpOf = (e: object): Record<string, unknown> =>
+    ((e as { acp?: object }).acp ?? {}) as Record<string, unknown>
+  const isToolDone = (e: WindowEvent): boolean =>
+    e.type === 'session.tool' && acpOf(e).toolCallId === 'tool-q' && acpOf(e).status === 'completed'
+  expect(window.some(isToolDone)).toBe(false)
 
   const steerRowId = await sender.commitUserMessage!(turn, {
     text: 'mid steer prompt',
@@ -185,7 +193,7 @@ export async function runIdentityScenario(
 // Work 응답 경계 — 첫 입력과 steer 커밋 둘레의 실제 코디네이터 스트림.
 export async function runBoundaryScenario(
   sender: PersistenceSender,
-  window: NormalizedEvent[],
+  window: WindowEvent[],
   settle: () => Promise<void>
 ): Promise<void> {
   const turn = {
@@ -222,7 +230,8 @@ export async function runBoundaryScenario(
     send: async function* () {
       yield text
       yield { type: 'input.echo', sessionId: 's1', text: second.text, uuid: second.uuid } as const
-      yield text
+      // 같은 객체를 두 번 내지 않는다 — 번호는 객체에 붙으므로 뒤 응답은 새 객체여야 새 번호를 받는다.
+      yield { type: 'message.completed', sessionId: 's1', message: { text: 'searchable answer' } }
       yield { type: 'telemetry', sessionId: 's1' } as const
     }
   } as unknown as CoordinatorRuntime
@@ -327,7 +336,7 @@ export const ARTIFACT_TOOL_NAME = 'mcp__orcinus_orca_artifacts__publish_artifact
 // `publish()` 는 세션이 생긴 뒤 데이터 쪽에 게시 기록이 생기는 자리다(에이전트 시험은 비워 둔다).
 export async function runArtifactScenario(
   sender: PersistenceSender,
-  window: NormalizedEvent[],
+  window: WindowEvent[],
   settle: () => Promise<void>,
   publish: () => void
 ): Promise<{ ownerKey: string | undefined }> {
@@ -358,8 +367,9 @@ export async function runArtifactScenario(
     toolName: ARTIFACT_TOOL_NAME,
     args: { for: 'publisher' }
   } as NormalizedEvent)
-  const original = window.at(-1)
-  const ownerKey = original?.type === 'tool.call.started' ? original.messageKey : undefined
+  // 창은 세션 이벤트다(0360) — 도구 시작 갱신의 묶음 키는 `oo.messageKey` 에 실린다.
+  const original = window.at(-1) as { type: string; oo?: { messageKey?: string } } | undefined
+  const ownerKey = original?.type === 'session.tool' ? original.oo?.messageKey : undefined
   await sender.commitUserMessage!(turn, { text: 'steer', createdAt: Date.now() })
   event({ type: 'message.completed', sessionId: S, message: { text: 'next' } } as NormalizedEvent)
   event({

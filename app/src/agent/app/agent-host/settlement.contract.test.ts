@@ -24,6 +24,25 @@ import { createPersistenceSender } from './persistence-sender'
 
 afterEach(() => vi.restoreAllMocks())
 
+/**
+ * 화면에 간 열의 기대값 — 저장 쪽 세션 이벤트 표본에 화면 칸만 더한다. 소유자 출처의 도구 묶음 키는 `messageKeySource: 'owner'`
+ * 를 갖는다(session-events 화면 칸 · 0360 §10-A). 표본의 도구 이벤트 순서는 legacy `events` 의 도구 호출 순서와 같다.
+ */
+function screenExpectation(
+  flow: (typeof SETTLEMENT_FLOWS)[keyof typeof SETTLEMENT_FLOWS]
+): unknown[] {
+  const legacy = flow.events as Array<{ type: string; messageKeySource?: string }>
+  const owned = legacy
+    .filter((ev) => ev.type === 'tool.call.started' || ev.type === 'tool.call.completed')
+    .map((ev) => ev.messageKeySource === 'owner')
+  let index = 0
+  return (flow.sessionEvents as Array<{ type: string; oo?: Record<string, unknown> }>).map((ev) => {
+    if (ev.type !== 'session.tool') return ev
+    const owner = owned[index++]
+    return owner ? { ...ev, oo: { ...ev.oo, messageKeySource: 'owner' } } : ev
+  })
+}
+
 describe('턴 이벤트 계약 — 생산(에이전트)', () => {
   it.each(SETTLEMENT_SCENARIOS)(
     '%s 턴의 SDK 원문이 화면에 간 이벤트와 저장 쪽에 간 이벤트로 표본과 같게 나온다',
@@ -118,7 +137,7 @@ describe('턴 이벤트 계약 — 생산(에이전트)', () => {
       })
       await new Promise<void>((resolve) => setImmediate(resolve))
       expect(failures).toEqual([])
-      expect(delivered).toEqual(flow.events)
+      expect(delivered).toEqual(screenExpectation(flow))
       // 저장 쪽으로 건너간 세션 이벤트 열이 계약 표본과 같다.
       const persisted = link.frames
         .filter((frame) => frame.kind === 'notify' && frame.method === 'turn.event')

@@ -101,15 +101,54 @@ function turnOf(overrides: Record<string, unknown> = {}): Turn {
 const delta = (text: string): NormalizedEvent =>
   ({ type: 'message.delta', sessionId: 's', delta: { text } }) as NormalizedEvent
 const flush = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
+// 화면 세션 이벤트의 식별 — 종류 · ACP 갱신 종류 · 도구 호출 번호 · 메시지 묶음 키(0360 §10-A 의 `acp`·`oo`).
+interface ScreenView {
+  type: string
+  update?: string
+  toolCallId?: string
+  messageKey?: string
+  messageKeySource?: string
+}
+function viewOf(ev: unknown): ScreenView {
+  const e = ev as {
+    type: string
+    acp?: { sessionUpdate?: string; toolCallId?: string }
+    oo?: Record<string, unknown>
+  }
+  const settled = e.oo?.settled as { toolCallId?: string } | undefined
+  return {
+    type: e.type,
+    ...(e.acp?.sessionUpdate !== undefined ? { update: e.acp.sessionUpdate } : {}),
+    ...((e.acp?.toolCallId ?? settled?.toolCallId)
+      ? { toolCallId: e.acp?.toolCallId ?? settled?.toolCallId }
+      : {}),
+    ...(e.oo?.messageKey !== undefined ? { messageKey: e.oo.messageKey as string } : {}),
+    ...(e.oo?.messageKeySource !== undefined
+      ? { messageKeySource: e.oo.messageKeySource as string }
+      : {})
+  }
+}
+// 화면의 메시지 조각 — 처리기가 받은 텍스트 갱신(ACP)이 그대로 실린다(0360 §10-A). messageId 는 갱신마다 새로 나온다.
+const chunk = (text: string): unknown => ({
+  type: 'session.message',
+  sessionId: 's',
+  acp: expect.objectContaining({
+    sessionUpdate: 'agent_message_chunk',
+    content: { type: 'text', text }
+  }),
+  oo: { messageKey: expect.any(String) }
+})
 
 describe('턴 저장 스트림의 보내는 끝 (EP-15 규칙 칸)', () => {
   it('턴 이벤트 — 시작 1건 뒤 이벤트를 보내고, 응답을 기다리지 않고 화면으로 간다', () => {
     const h = setup()
     const turn = turnOf()
-    h.sender.onTurnEvent(turn, delta('a'))
-    h.sender.relay(turn, delta('a'))
-    h.sender.onTurnEvent(turn, delta('b'))
-    h.sender.relay(turn, delta('b'))
+    const ev1 = delta('a')
+    h.sender.onTurnEvent(turn, ev1)
+    h.sender.relay(turn, ev1)
+    const ev2 = delta('b')
+    h.sender.onTurnEvent(turn, ev2)
+    h.sender.relay(turn, ev2)
     // 응답을 하나도 주지 않았는데 화면 중계가 끝나 있다.
     expect(h.methods()).toEqual(['turn.begin', 'turn.event', 'screen', 'turn.event', 'screen'])
     expect(h.requests).toEqual([])
@@ -127,7 +166,7 @@ describe('턴 저장 스트림의 보내는 끝 (EP-15 규칙 칸)', () => {
       }
     })
     expect(h.payloads('turn.event').map((p) => p.turnKey)).toEqual([begin!.turnKey, begin!.turnKey])
-    expect(h.payloads('screen')[0]).toEqual({ owner: turn.owner, ev: delta('a') })
+    expect(h.payloads('screen')[0]).toEqual({ owner: turn.owner, ev: chunk('a') })
   })
 
   it('세션 id 는 실행 쪽이 같은 이벤트에서 정하고, 바뀐 도중 필드는 다음 입력에만 실린다', () => {
@@ -201,15 +240,20 @@ describe('턴 저장 스트림의 보내는 끝 (EP-15 규칙 칸)', () => {
     expect(turn.askResolved.get('ask-1')).toBe(answer)
     const output = { answers: { Q: 'A' }, response: 'free' }
     expect(h.methods()).toEqual(['screen', 'turn.begin', 'turn.askAnswers'])
+    // 화면은 답을 채운 도구 완료를 처리기 정착 세션 이벤트로 받는다(§10-A · 0360).
     expect(h.payloads('screen')[0]).toEqual({
       owner: turn.owner,
       ev: {
-        type: 'tool.call.completed',
+        type: 'session.tool',
         sessionId: 's',
-        toolRunId: 'ask-1',
-        result: output,
-        isError: false,
-        parentToolRunId: 'task-1'
+        oo: {
+          settled: {
+            toolCallId: 'ask-1',
+            result: output,
+            isError: false,
+            parentToolRunId: 'task-1'
+          }
+        }
       }
     })
     expect(h.payloads('turn.askAnswers')[0]!.turnKey).toBe(h.payloads('turn.begin')[0]!.turnKey)
@@ -243,11 +287,11 @@ describe('턴 저장 스트림의 보내는 끝 (EP-15 규칙 칸)', () => {
     expect(h.payloads('turn.askAnswers')[0]!.answers).toEqual(expected)
     expect(
       h.payloads('screen').map(({ ev }) => {
-        const done = ev as { toolRunId: string; result: unknown; parentToolRunId?: string }
+        const settled = (ev as { oo: { settled: Record<string, unknown> } }).oo.settled
         return {
-          toolUseId: done.toolRunId,
-          output: done.result,
-          parentToolRunId: done.parentToolRunId
+          toolUseId: settled.toolCallId,
+          output: settled.result,
+          parentToolRunId: settled.parentToolRunId
         }
       })
     ).toEqual(expected)
@@ -274,7 +318,7 @@ describe('턴 저장 스트림의 보내는 끝 (EP-15 규칙 칸)', () => {
     ).toEqual({
       answers: { Q: 'A' }
     })
-    expect((h.payloads('screen')[0]!.ev as { result: unknown }).result).toEqual({
+    expect((h.payloads('screen')[0]!.ev as { oo: { askAnswer: unknown } }).oo.askAnswer).toEqual({
       answers: { Q: 'A' }
     })
   })
@@ -388,18 +432,21 @@ describe('턴 저장 스트림의 보내는 끝 (EP-15 규칙 칸)', () => {
     } as unknown as NormalizedEvent
     h.sender.onTurnEvent(turn, captured)
     h.sender.relay(turn, captured)
-    h.sender.onTurnEvent(turn, delta('after'))
-    h.sender.relay(turn, delta('after'))
+    const ev3 = delta('after')
+    h.sender.onTurnEvent(turn, ev3)
+    h.sender.relay(turn, ev3)
     // 다른 턴은 기다리지 않는다.
-    h.sender.onTurnEvent(other, delta('other'))
-    h.sender.relay(other, delta('other'))
-    expect(h.payloads('screen').map((p) => p.ev)).toEqual([delta('other')])
+    const ev4 = delta('other')
+    h.sender.onTurnEvent(other, ev4)
+    h.sender.relay(other, ev4)
+    expect(h.payloads('screen').map((p) => p.ev)).toEqual([chunk('other')])
     h.requests[0]!.resolve({ id: 'confirmed' })
     await flush()
+    // 산출물 참조는 확인된 값으로 바뀌어 `artifact.published` 로 나가고, 뒤 중계는 그 뒤에 선다.
     expect(h.payloads('screen').map((p) => p.ev)).toEqual([
-      delta('other'),
-      { type: 'output.captured', sessionId: 's', artifact: { id: 'confirmed' } },
-      delta('after')
+      chunk('other'),
+      { type: 'artifact.published', sessionId: 's', oo: { artifact: { id: 'confirmed' } } },
+      chunk('after')
     ])
     // 확인이 없으면 어댑터가 준 참조를 지운 채 중계한다.
     const next = { ...captured, artifact: { id: 'from-adapter' } } as unknown as NormalizedEvent
@@ -407,7 +454,9 @@ describe('턴 저장 스트림의 보내는 끝 (EP-15 규칙 칸)', () => {
     h.sender.relay(turn, next)
     h.requests[1]!.resolve(null)
     await flush()
-    expect(h.payloads('screen').at(-1)!.ev).toEqual({ type: 'output.captured', sessionId: 's' })
+    const last = h.payloads('screen').at(-1)!.ev as { type: string; oo?: Record<string, unknown> }
+    expect(last.type).toBe('artifact.published')
+    expect(last.oo?.artifact).toBeUndefined()
   })
 
   it('게시 영수증이 붙은 도구 완료는 확인을 기다리고, 같은 턴의 뒤 중계는 그 뒤로 줄을 선다 (D-049)', async () => {
@@ -427,15 +476,21 @@ describe('턴 저장 스트림의 보내는 끝 (EP-15 규칙 칸)', () => {
     } as unknown as NormalizedEvent
     h.sender.onTurnEvent(turn, ev)
     h.sender.relay(turn, ev)
-    h.sender.onTurnEvent(turn, delta('after'))
-    h.sender.relay(turn, delta('after'))
+    const ev5 = delta('after')
+    h.sender.onTurnEvent(turn, ev5)
+    h.sender.relay(turn, ev5)
     expect(h.requests).toHaveLength(1)
     expect(h.payloads('screen')).toEqual([])
     h.requests[0]!.resolve({ id: 'confirmed' })
     await flush()
     expect(h.payloads('screen').map((p) => p.ev)).toEqual([
-      { ...ev, artifact: { id: 'confirmed' } },
-      delta('after')
+      {
+        type: 'session.tool',
+        sessionId: 's',
+        acp: expect.objectContaining({ sessionUpdate: 'tool_call_update', toolCallId: 't' }),
+        oo: { messageKey: 'a:1', artifact: { id: 'confirmed' } }
+      },
+      chunk('after')
     ])
   })
 
@@ -451,16 +506,18 @@ describe('턴 저장 스트림의 보내는 끝 (EP-15 규칙 칸)', () => {
       h.sender.onTurnEvent(turn, captured)
       h.sender.relay(turn, captured)
     }
-    h.sender.relay(turn, delta('after'))
+    const after = delta('after')
+    h.sender.onTurnEvent(turn, after)
+    h.sender.relay(turn, after)
     h.requests[1]!.resolve({ id: 'confirmed-second' })
     await flush()
     expect(h.payloads('screen')).toEqual([])
     h.requests[0]!.reject(new Error('first failed'))
     await flush()
     expect(h.payloads('screen').map((p) => p.ev)).toEqual([
-      { type: 'output.captured', sessionId: 's' },
-      { type: 'output.captured', sessionId: 's', artifact: { id: 'confirmed-second' } },
-      delta('after')
+      { type: 'artifact.published', sessionId: 's', oo: {} },
+      { type: 'artifact.published', sessionId: 's', oo: { artifact: { id: 'confirmed-second' } } },
+      chunk('after')
     ])
   })
 
@@ -527,7 +584,7 @@ describe('0326 message identity', () => {
       peerEvents.map((event) => (event.oo as { messageKey?: string } | undefined)?.messageKey)
     ).toEqual(['a:1', 'a:1', 'a:2', 'a:2', 'a:2'])
     expect(
-      h.payloads('screen').map(({ ev }) => (ev as { messageKey?: string }).messageKey)
+      h.payloads('screen').map(({ ev }) => (ev as { oo?: { messageKey?: string } }).oo?.messageKey)
     ).toEqual(['a:1', 'a:1', 'a:2', 'a:2', 'a:2', 'a:2'])
   })
 
@@ -591,17 +648,17 @@ describe('0326 message identity', () => {
       }
 
       expect(h.payloads('turn.askAnswers')[0]?.answers).toMatchObject([{ messageKey: 'a:1' }])
-      expect(h.payloads('screen').map(({ ev }) => ev)).toMatchObject([
-        { type: 'tool.call.completed', toolRunId: 'publication', messageKey: 'a:1' },
-        { type: 'tool.call.started', toolRunId: 'question', messageKey: 'a:1' },
+      expect(h.payloads('screen').map(({ ev }) => viewOf(ev))).toMatchObject([
+        { type: 'session.tool', toolCallId: 'publication', messageKey: 'a:1' },
+        { type: 'session.tool', toolCallId: 'question', messageKey: 'a:1' },
         {
-          type: 'tool.call.completed',
-          toolRunId: 'question',
+          type: 'session.tool',
+          toolCallId: 'question',
           messageKey: 'a:1',
           messageKeySource: 'owner'
         },
-        { type: 'message.committed', messageKey: 'u:steer' },
-        { type: 'message.delta', messageKey: 'a:2' }
+        { type: 'prompt.accepted', messageKey: 'u:steer' },
+        { type: 'session.message', messageKey: 'a:2' }
       ])
     }
   )
@@ -655,13 +712,22 @@ describe('0326 message identity', () => {
       .payloads('turn.event')
       .map((p) => p.event as SessionEvent)
       .filter((e) => e.type !== 'session.state' || e.oo?.error !== undefined)
-    const screenEvs = h.payloads('screen').map((p) => p.ev as { messageKey?: string })
+    const screenEvs = h.payloads('screen').map((p) => viewOf(p.ev))
     expect(peerEvs.length).toBeGreaterThanOrEqual(7)
-    expect(screenEvs).toHaveLength(8)
+    expect(screenEvs.map((e) => e.type)).toEqual(
+      expect.arrayContaining([
+        'session.message',
+        'session.tool',
+        'session.task',
+        'session.compaction',
+        'session.state'
+      ])
+    )
     for (const peer of peerEvs) {
       expect((peer.oo as { messageKey?: string } | undefined)?.messageKey).toBe('a:1')
     }
-    for (const screen of screenEvs) {
+    // 상태 갱신(`state_update`)은 메시지 묶음이 아니다 — 나머지 화면 이벤트는 모두 같은 번호다.
+    for (const screen of screenEvs.filter((e) => e.update !== 'state_update')) {
       expect(screen.messageKey).toBe('a:1')
     }
   })
@@ -700,15 +766,11 @@ describe('0326 message identity', () => {
     expect(h.payloads('screen')).toHaveLength(1)
     h.requests[0]!.resolve({ publicationId: 'pub-y' })
     await flush()
-    expect(
-      h
-        .payloads('screen')
-        .map((p) => p.ev as { type: string; toolRunId?: string; messageKey?: string })
-    ).toMatchObject([
-      { type: 'tool.call.started', toolRunId: 'y', messageKey: 'a:1' },
-      { type: 'tool.call.completed', toolRunId: 'y', messageKey: 'a:1' },
-      { type: 'tool.call.started', toolRunId: 'q1', messageKey: 'a:1' },
-      { type: 'tool.call.completed', toolRunId: 'q1', messageKey: 'a:1', messageKeySource: 'owner' }
+    expect(h.payloads('screen').map((p) => viewOf(p.ev))).toMatchObject([
+      { type: 'session.tool', toolCallId: 'y', messageKey: 'a:1' },
+      { type: 'session.tool', toolCallId: 'y', messageKey: 'a:1' },
+      { type: 'session.tool', toolCallId: 'q1', messageKey: 'a:1' },
+      { type: 'session.tool', toolCallId: 'q1', messageKey: 'a:1', messageKeySource: 'owner' }
     ])
   })
 
@@ -733,9 +795,9 @@ describe('0326 message identity', () => {
       answers: Array<{ messageKey?: string }>
     }
     expect(askPayload.answers[0]?.messageKey).toBe('a:1')
-    expect(h.payloads('screen')[0]?.ev).toMatchObject({
-      type: 'tool.call.completed',
-      toolRunId: 'q-orig',
+    expect(viewOf(h.payloads('screen')[0]?.ev)).toMatchObject({
+      type: 'session.tool',
+      toolCallId: 'q-orig',
       messageKey: 'a:1',
       messageKeySource: 'owner'
     })
@@ -752,12 +814,12 @@ describe('0326 message identity', () => {
     emit({ type: 'message.completed', sessionId: 's', message: { text: 'part-a' } })
     emit({ type: 'telemetry', sessionId: 's' } as NormalizedEvent)
     emit(delta('part-b'))
-    const screen = h.payloads('screen').map((p) => p.ev as { type: string; messageKey?: string })
+    const screen = h.payloads('screen').map((p) => viewOf(p.ev))
     const idxCompleted = screen.findIndex(
-      (e) => e.type === 'message.completed' && e.messageKey === 'a:1'
+      (e) => e.update === 'agent_message' && e.messageKey === 'a:1'
     )
     const idxNextDelta = screen.findIndex(
-      (e) => e.type === 'message.delta' && e.messageKey === 'a:2'
+      (e) => e.update === 'agent_message_chunk' && e.messageKey === 'a:2'
     )
     expect(idxCompleted).toBeGreaterThan(-1)
     expect(idxNextDelta).toBeGreaterThan(idxCompleted)
@@ -819,12 +881,13 @@ describe('0326 message identity', () => {
         h.requests[0]!.resolve(null)
         await flush()
       }
-      expect(h.payloads('screen').map((p) => (p.ev as { type: string }).type)).toEqual([
-        'tool.call.completed',
-        'tool.call.started',
-        'tool.call.completed',
-        'message.committed',
-        'message.completed'
+      // 커밋 뒤의 응답 조각은 새 번호(a:2)다 — 사용자 메시지 커밋이 번호를 바꾼다(k5).
+      expect(h.payloads('screen').map((p) => viewOf(p.ev))).toEqual([
+        { type: 'session.tool', update: 'tool_call_update', toolCallId: 'pub', messageKey: 'a:1' },
+        { type: 'session.tool', update: 'tool_call_update', toolCallId: 'q', messageKey: 'a:1' },
+        { type: 'session.tool', toolCallId: 'q', messageKey: 'a:1', messageKeySource: 'owner' },
+        { type: 'prompt.accepted', messageKey: 'u:s1' },
+        { type: 'session.message', update: 'agent_message', messageKey: 'a:2' }
       ])
     }
     // Empty queue sends message.committed immediately
@@ -957,8 +1020,11 @@ describe('0326 message identity', () => {
       message: { text: 'after' }
     }
     const nested = delta('arrived during drain')
+    // 산출물 확인이 풀려 줄이 내려갈 때(화면 첫 도구 완료) 그 사이에 새 델타가 도착한다.
+    let arrived = false
     const h = setup((ev) => {
-      if (ev === artEv) {
+      if (!arrived && viewOf(ev).toolCallId === 'art') {
+        arrived = true
         h.sender.onTurnEvent(turn, nested)
         h.sender.relay(turn, nested)
       }
@@ -969,11 +1035,10 @@ describe('0326 message identity', () => {
     h.sender.relay(turn, followEv)
     h.requests[0]!.resolve(null)
     await flush()
-    expect(h.payloads('screen').map((entry) => entry.ev)).toEqual([artEv, followEv, nested])
-    expect(h.payloads('screen').map((p) => (p.ev as { messageKey?: string }).messageKey)).toEqual([
-      'a:1',
-      'a:1',
-      'a:1'
+    expect(h.payloads('screen').map((entry) => viewOf(entry.ev))).toEqual([
+      { type: 'session.tool', update: 'tool_call_update', toolCallId: 'art', messageKey: 'a:1' },
+      { type: 'session.message', update: 'agent_message', messageKey: 'a:1' },
+      { type: 'session.message', update: 'agent_message_chunk', messageKey: 'a:1' }
     ])
   })
 
@@ -1055,14 +1120,11 @@ describe('0326 message identity', () => {
       answers: Array<{ messageKey?: string }>
     }
     expect(askPayload.answers[0]?.messageKey).toBe('a:1')
-    expect(h.payloads('screen')[0]?.ev).toMatchObject({
-      type: 'tool.call.completed',
-      toolRunId: 'q-unseen',
+    expect(viewOf(h.payloads('screen')[0]?.ev)).toEqual({
+      type: 'session.tool',
+      toolCallId: 'q-unseen',
       messageKey: 'a:1'
     })
-    expect(
-      (h.payloads('screen')[0]?.ev as { messageKeySource?: string }).messageKeySource
-    ).toBeUndefined()
   })
 
   it('k12 attaches late tool.call.completed after B opens back to A callKeys owner', () => {
@@ -1155,10 +1217,7 @@ describe('0326 message identity', () => {
     expect(h.payloads('screen')).toHaveLength(0)
     h.requests[0]!.resolve(null)
     await flush()
-    expect(h.payloads('screen').map((p) => (p.ev as { toolRunId?: string }).toolRunId)).toEqual([
-      'art15',
-      'q15'
-    ])
+    expect(h.payloads('screen').map((p) => viewOf(p.ev).toolCallId)).toEqual(['art15', 'q15'])
   })
 
   it('k16 stamps tool.call.completed with unknown toolRunId using current messageKey without owner source', () => {
@@ -1306,17 +1365,12 @@ describe('0326 message identity', () => {
     emit(delta('b-aborted'))
     emit({ type: 'telemetry', sessionId: 's' } as NormalizedEvent)
     emit(delta('c'))
-    const screen = h.payloads('screen').map((p) => {
-      const ev = p.ev as { type: string; messageKey?: string }
-      return `${ev.type}:${ev.messageKey ?? ''}`
-    })
-    expect(screen).toEqual([
-      'message.delta:a:1',
-      'message.completed:a:1',
-      'telemetry:',
-      'message.delta:a:2',
-      'telemetry:',
-      'message.delta:a:3'
+    // 사용량 갱신이 없는 telemetry 는 화면 이벤트를 내지 않는다 — 키 경계만 세션 이벤트의 묶음 키로 남는다.
+    expect(h.payloads('screen').map((p) => viewOf(p.ev))).toEqual([
+      { type: 'session.message', update: 'agent_message_chunk', messageKey: 'a:1' },
+      { type: 'session.message', update: 'agent_message', messageKey: 'a:1' },
+      { type: 'session.message', update: 'agent_message_chunk', messageKey: 'a:2' },
+      { type: 'session.message', update: 'agent_message_chunk', messageKey: 'a:3' }
     ])
   })
 })
@@ -1392,14 +1446,14 @@ it('keeps the two session receipts and outbound event order independent during a
   }
   await Promise.all(commits)
   expect(h.payloads('screen').map((p) => p.ev)).toMatchObject([
-    { sessionId: 'B', failure: { failureId: 'failure-B' } }
+    { sessionId: 'B', oo: { failure: { failureId: 'failure-B' } } }
   ])
   h.requests[0].resolve(null)
   await flush()
   expect(h.payloads('screen').map((p) => p.ev)).toMatchObject([
-    { sessionId: 'B', failure: { failureId: 'failure-B' } },
-    { sessionId: 'A', type: 'output.captured' },
-    { sessionId: 'A', failure: { failureId: 'failure-A' } }
+    { sessionId: 'B', oo: { failure: { failureId: 'failure-B' } } },
+    { sessionId: 'A', type: 'artifact.published' },
+    { sessionId: 'A', oo: { failure: { failureId: 'failure-A' } } }
   ])
 })
 

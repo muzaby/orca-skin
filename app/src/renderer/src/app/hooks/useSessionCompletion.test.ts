@@ -11,7 +11,10 @@ import { load } from 'cheerio'
 import { ArcSpinner } from '../../shared/ui/ArcSpinner'
 import { SessionRow } from '../../features/sessions/components/SessionRow'
 import type { NormalizedEvent, PermissionAction, SessionListItem } from '../../../../shared/ipc'
-import { legacyToSessionEvent } from '../../features/chat/legacySessionEvent.testfixture'
+import {
+  legacyToSessionEvent,
+  channelStateEvent
+} from '../../features/chat/legacySessionEvent.testfixture'
 let unsubscribe: () => void
 beforeEach(() => {
   installChatStoreHarness({ inflight: true })
@@ -154,6 +157,9 @@ describe('0254 생성 중 스피너', () => {
     const before = icon()('[data-context="session-agent-kind"]').toString()
     expect(state()).toBe('default')
     expect(chatActions.send('hello')).toBe(true)
+    // 보내기는 보류 버블만 세운다 — 진행 표시는 채널 세션 running 에서 켠다(D-003 · D-004).
+    expect(state()).toBe('default')
+    ingestChatEvent(channelStateEvent('s', 'running'))
     expect(state()).toBe('in-progress')
     sessionsActions.setViewedSession('s')
     const $ = icon('s', true)
@@ -196,7 +202,8 @@ describe('0254 생성 중 스피너', () => {
       states.push(state(true))
       expect(icon('s', true)('[data-context="session-agent-kind"]').toString()).toBe(before)
     }
-    expect(states).toEqual(['in-progress', 'default', 'in-progress', 'default', 'default'])
+    // telemetry 는 진행을 끝내지 않는다(D-003) — 끝은 채널 idle 하나다.
+    expect(states).toEqual(['in-progress', 'default', 'in-progress', 'in-progress', 'default'])
   })
 
   for (const active of [false, true]) {
@@ -226,21 +233,11 @@ describe('0254 생성 중 스피너', () => {
     expect(state()).toBe('in-progress')
   })
 
-  it.each(['telemetry', 'turn.aborted', 'error', 'CANCEL_CHAT'] as const)(
+  it.each(['turn.aborted', 'CANCEL_CHAT'] as const)(
     '%s removes generation without completion',
     (type) => {
       if (type === 'CANCEL_CHAT') chatActions.cancel()
-      else if (type === 'turn.aborted')
-        ingestChatEvent(legacyToSessionEvent({ type, sessionId: 's', reason: 'user_cancelled' }))
-      else if (type === 'error')
-        ingestChatEvent(
-          legacyToSessionEvent({
-            type,
-            sessionId: 's',
-            error: { category: 'stream_error', message: 'failed', retryable: false }
-          })
-        )
-      else ingestChatEvent(legacyToSessionEvent({ type, sessionId: 's' }))
+      else ingestChatEvent(legacyToSessionEvent({ type, sessionId: 's', reason: 'user_cancelled' }))
       expect(state()).toBe('default')
       expect(marked()).toBe(false)
       ingestChatEvent(legacyToSessionEvent({ type: 'turn.ended', sessionId: 's' }))
@@ -249,8 +246,28 @@ describe('0254 생성 중 스피너', () => {
       expect(state(true)).toBe('default')
     }
   )
+  it.each(['telemetry', 'error'] as const)(
+    '%s keeps generation until the channel idle (D-003)',
+    (type) => {
+      if (type === 'telemetry') ingestChatEvent(legacyToSessionEvent({ type, sessionId: 's' }))
+      else
+        ingestChatEvent(
+          legacyToSessionEvent({
+            type,
+            sessionId: 's',
+            error: { category: 'stream_error', message: 'failed', retryable: false }
+          })
+        )
+      expect(state()).toBe('in-progress')
+      expect(marked()).toBe(false)
+      ingestChatEvent(legacyToSessionEvent({ type: 'turn.ended', sessionId: 's' }))
+      expect(state()).toBe('unseen-complete')
+      sessionsActions.setViewedSession('s')
+      expect(state(true)).toBe('default')
+    }
+  )
   it.each(['listening', 'ready'] as const)('%s with no open turn has no spinner', (transport) => {
-    ingestChatEvent(legacyToSessionEvent({ type: 'telemetry', sessionId: 's' }))
+    installChatStoreHarness({ inflight: false })
     ingestChatEvent(
       legacyToSessionEvent(activitySnapshot(1, transport, { foreground: 'streaming' }))
     )
@@ -263,9 +280,13 @@ describe('0254 생성 중 스피너', () => {
       else sessionsActions.markAwaitingResponse('s')
       expect(state()).toBe('in-progress')
       expect(useSessionsStore.getState().unseenAttention.get('s')).toBe(attention)
-      ingestChatEvent(legacyToSessionEvent({ type: 'turn.ended', sessionId: 's' }))
-      expect(state()).toBe('in-progress')
       ingestChatEvent(legacyToSessionEvent({ type: 'telemetry', sessionId: 's' }))
+      expect(state()).toBe('in-progress')
+      expect(useSessionsStore.getState().unseenAttention.get('s')).toBe(attention)
+      ingestChatEvent(legacyToSessionEvent({ type: 'turn.ended', sessionId: 's' }))
+      expect(useSessionsStore.getState().generatingSessionIds.size).toBe(0)
+      // 정상 끝은 완료 표시로 바꾼다 — 진행 중에 남아 있던 확인 대기도 끝난 뒤에는 완료로 본다(0254 끝 규칙).
+      expect(useSessionsStore.getState().unseenAttention.get('s')).toBe('completed')
       expect(state()).toBe('unseen-complete')
     }
   )
@@ -279,11 +300,12 @@ describe('0254 생성 중 스피너', () => {
     states.push(state())
     ingestChatEvent(legacyToSessionEvent({ type: 'turn.ended', sessionId: 's' }))
     states.push(state())
+    // telemetry 는 진행을 끝내지 않는다(D-003) — 끝은 채널 idle(turn.ended 의 옛 자리)이다.
     expect(states).toEqual([
       'in-progress',
       'awaiting-response',
       'in-progress',
-      'awaiting-response',
+      'in-progress',
       'unseen-complete'
     ])
   })
@@ -417,6 +439,7 @@ describe('0255 attention and generation while the login gate is shown', () => {
     // AppLayout cleanup on gate entry. RootGate's subscription remains installed.
     sessionsActions.setViewedSession(null)
     expect(chatActions.send('overnight')).toBe(true)
+    ingestChatEvent(channelStateEvent('s', 'running'))
     expect(useSessionsStore.getState().generatingSessionIds).toEqual(new Set(['s']))
     sessionsActions.setViewedSession('s')
     expect(icon('s', true)('[data-context="session-status"]').attr('data-state') ?? 'default').toBe(

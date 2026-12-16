@@ -87,7 +87,8 @@ export const CONTINUITY_SAMPLE = {
         }
       }
     ] as ContinuityFrame[],
-    forwarded: ['session.updated', 'telemetry', 'message.committed'],
+    // 창 세션 이벤트(0360 §10-A): 정보 갱신 · 확정된 입력. telemetry 는 사용량 갱신이 없으면 창으로 가지 않는다.
+    forwarded: ['session.info', 'prompt.accepted'],
     // 수신기가 이 프레임으로 DB 에 남겨야 하는 것 — 복사 이력 없이 자동 메시지(user) 하나.
     stored: {
       title: '[핸드오프] 원본 대화',
@@ -153,7 +154,8 @@ export const CONTINUITY_SAMPLE = {
         }
       }
     ] as ContinuityFrame[],
-    forwarded: ['session.updated', 'telemetry', 'message.committed'],
+    // 창 세션 이벤트(0360 §10-A): 정보 갱신 · 확정된 입력. telemetry 는 사용량 갱신이 없으면 창으로 가지 않는다.
+    forwarded: ['session.info', 'prompt.accepted'],
     // 복사된 [user, assistant] 이력 + '분기된 지점' 마커 + 새 user 발화가 그 뒤에.
     stored: {
       lineage: { parent_session_id: 'src-session', relation: 'fork' },

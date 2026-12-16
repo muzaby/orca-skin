@@ -48,29 +48,17 @@ it.each<FailureSource>(FAILURE_SOURCES)(
       return
     }
     expect(commitFailure).toHaveBeenCalledTimes(2)
-    const begins = events.filter(
-      (ev) => ev.type === 'response.boundary' && ev.boundary.phase === 'begin'
-    )
+    // 0360 D-006 · R6: 조정자는 response.boundary 를 내지 않는다 — 구간 id 는 영수증에만 실린다.
+    expect(events.filter((ev) => ev.type === 'response.boundary')).toEqual([])
     for (const [index, ev] of errors.entries()) {
       const i = index + 1
       const expectedOwner = source === 'listen' ? 'i:n:provider-input-' + i : 'u:a' + i + ',b' + i
-      const boundary = begins.at(index)
       const expected = {
         failureId: 'failure-' + i,
         ownerUserMessageKey: expectedOwner,
         assistantMessageKey: 'a:' + i,
         occurredAt: 1234,
-        ...(boundary?.type === 'response.boundary'
-          ? { responseBoundaryId: boundary.boundary.id }
-          : {})
-      }
-      if (source === 'work') {
-        expect(events).toContainEqual(
-          expect.objectContaining({
-            type: 'response.boundary',
-            boundary: { phase: 'end', id: expected.responseBoundaryId, outcome: 'failed' }
-          })
-        )
+        ...(source === 'work' ? { responseBoundaryId: 'segment-' + i } : {})
       }
       expect(ev).toMatchObject({ sessionId: FAILURE_SESSION_ID, failure: expected })
       expect(ev.error.message).toBe(

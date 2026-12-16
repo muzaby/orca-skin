@@ -14,6 +14,7 @@ import { readHistoryPage } from '../../features/history/history-page'
 import { readHistorySource } from '../../features/history/reader'
 import { HistoryIndex } from '../../features/history/turn-index'
 import { createPersistenceReceiver } from './persistence-receiver'
+import { SEGMENT_META } from '../../../shared/session-segment'
 
 type Failure = Extract<NormalizedEvent, { type: 'error' }>
 let root: string, sqlite: Database.Database, db: DbQueries, sender: PeerLink<'agent'>
@@ -438,21 +439,33 @@ it('stores a late Work terminal inside the exact response boundary and rejects a
   })
   await commit(sessionId, 'u:prompt')
   const ev = fault(sessionId, 'u:prompt', 'work')
-  for (const id of ['earlier', 'failed-boundary']) {
-    for (const phase of ['begin', 'end'] as const) {
-      sender.notify('turn.event', {
-        turnKey: sessionId,
-        event: {
-          type: 'session.state',
-          sessionId,
-          oo: {
-            messageKey: ev.messageKey,
-            responseBoundary: phase === 'begin' ? { id, phase } : { id, phase, outcome: 'failed' }
-          }
-        }
-      })
+  // Work 구간은 ACP 상태 갱신의 세그먼트 id 로 정해진다(0360 D-006). running 이 구간을 열고 첫 표시 내용이 시작 조각을
+  // 쓰며, 끝 사유 있는 idle 이 끝 조각을 쓴다. 두 구간은 같은 어시스턴트 메시지에 쌓인다.
+  const segment = (id: string, state: 'running' | 'idle', stopReason?: string): unknown => ({
+    type: 'session.state',
+    sessionId,
+    acp: {
+      sessionUpdate: 'state_update',
+      state,
+      ...(stopReason !== undefined ? { stopReason } : {}),
+      _meta: { [SEGMENT_META]: id }
     }
-  }
+  })
+  const answer = (text: string): unknown => ({
+    type: 'session.message',
+    sessionId,
+    acp: { sessionUpdate: 'agent_message', content: [{ type: 'text', text }] },
+    oo: { messageKey: ev.messageKey }
+  })
+  const turnEvents: unknown[] = [
+    segment('earlier', 'running'),
+    answer('first'),
+    segment('earlier', 'idle', 'end_turn'),
+    segment('failed-boundary', 'running'),
+    answer('second'),
+    segment('failed-boundary', 'idle', 'error')
+  ]
+  for (const event of turnEvents) sender.notify('turn.event', { turnKey: sessionId, event })
   ev.failure!.responseBoundaryId = 'failed-boundary'
   expect(await persist(ev)).toEqual(ev.failure)
   const parts = messages(sessionId)[1].parts
@@ -462,8 +475,10 @@ it('stores a late Work terminal inside the exact response boundary and rejects a
     )
   ).toEqual([
     'earlier begin',
+    'text',
     'earlier end',
     'failed-boundary begin',
+    'text',
     'error',
     'failed-boundary end'
   ])

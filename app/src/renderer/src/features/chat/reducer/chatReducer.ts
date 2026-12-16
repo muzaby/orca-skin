@@ -971,6 +971,23 @@ function todoStartAfterFailureReplay(before: Message[], start: number, after: Me
   return first ? after.findIndex((message) => message.id === first.id) : after.length
 }
 
+// ΔV3(R2): 구간 id 의 시작 조각이 대화에 있고 끝 조각이 없으면, 그 시작 뒤 마지막 어시스턴트 메시지 id.
+// 시작 조각이 이 창에서 생겼든 불러온 대화에 있었든 같다. 끝 조각이 이미 있으면(첫 끝이 결과) undefined.
+function openBoundaryTail(messages: readonly Message[], id: string): string | undefined {
+  let begin = -1
+  for (let i = 0; i < messages.length; i += 1) {
+    for (const part of messages[i].parts) {
+      if (part.type !== 'response_boundary' || part.boundary.id !== id) continue
+      if (part.boundary.phase === 'end') return undefined
+      begin = i
+    }
+  }
+  if (begin < 0) return undefined
+  for (let i = messages.length - 1; i >= begin; i -= 1)
+    if (messages[i].role === 'assistant') return messages[i].id
+  return undefined
+}
+
 export function fromLoadedMessage(message: LoadedMessage): Message {
   const result: Message = {
     ...(message.deferredBody ? { deferredBody: message.deferredBody } : {}),
@@ -1070,8 +1087,9 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       const committedId = id ?? rendererMessageId(crypto.randomUUID())
       // D-004: 보류 송신이 SEND 다 — 전송 앵커(sendCount)와 에이전트 종류 잠금을 여기서 세운다.
       // 같은 턴의 running 은 turnInputKeys 가 이미 있으므로 sendCount 를 다시 올리지 않는다.
+      // 새 보류 발신은 지난 실패 오류를 지운다 — 실패한 초안을 같은 키로 다시 보낼 수 있다(0337 D-007).
       const pendingSend = action.pending
-        ? { agentKindLocked: true, sendCount: state.sendCount + 1 }
+        ? { agentKindLocked: true, sendCount: state.sendCount + 1, error: undefined }
         : {}
       const committed: Message = {
         id: committedId,
@@ -1730,6 +1748,18 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
                     ),
                     openSegment: undefined
                   }
+                } else if (!next.openSegment) {
+                  // ΔV3(R2): 불러온 대화에 시작 조각만 있는 구간도 같은 id 의 끝으로 닫는다.
+                  const tail = openBoundaryTail(next.messages, edge.id)
+                  if (tail !== undefined)
+                    next = {
+                      ...next,
+                      ...appendAssistantPart(
+                        next,
+                        responseBoundaryPart({ phase: 'end', id: edge.id, outcome: edge.outcome }),
+                        tail
+                      )
+                    }
                 }
               }
             }
@@ -1911,7 +1941,11 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       }
 
     case 'HOST_LOST': {
-      const busy = state.inflight || state.activity.transport !== 'idle'
+      // 보내는 중 메시지도 보내기 진행이다(0360 R7) — 입력은 store 가 거절처럼 되돌린 뒤 여기서 오류로 닫는다.
+      const busy =
+        state.inflight ||
+        state.activity.transport !== 'idle' ||
+        state.messages.some((message) => message.pending === true)
       if (!busy) {
         return state.activity === IDLE_ACTIVITY ? state : { ...state, activity: IDLE_ACTIVITY }
       }

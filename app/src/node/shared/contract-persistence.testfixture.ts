@@ -650,6 +650,8 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       }
     }
   ],
+  // Work 응답 구간(0360 D-006): 구간은 처리기 수명 기계의 running · idle 상태 갱신이 `_meta` 구간 id 로 연다·닫는다.
+  // 조정자의 `response.boundary` 와 `oo.responseBoundary` 는 더 싣지 않는다. 같은 구간 id 가 running 과 idle 을 잇는다.
   boundary: [
     {
       kind: 'notify',
@@ -688,11 +690,11 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
         event: {
           type: 'session.state',
           sessionId: 's1',
-          oo: {
-            messageKey: 'a:1',
-            responseBoundary: {
-              phase: 'begin',
-              id: 'uuid-5'
+          acp: {
+            sessionUpdate: 'state_update',
+            state: 'running',
+            _meta: {
+              'com.orcinus-orca/segment': 'seg-1'
             }
           }
         }
@@ -718,25 +720,6 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
           },
           oo: {
             messageKey: 'a:1'
-          }
-        }
-      }
-    },
-    {
-      kind: 'notify',
-      method: 'turn.event',
-      payload: {
-        turnKey: 'turn_1',
-        event: {
-          type: 'session.state',
-          sessionId: 's1',
-          oo: {
-            messageKey: 'a:1',
-            responseBoundary: {
-              phase: 'end',
-              id: 'uuid-5',
-              outcome: 'unknown'
-            }
           }
         }
       }
@@ -763,24 +746,6 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       payload: {
         turnKey: 'turn_1',
         event: {
-          type: 'session.state',
-          sessionId: 's1',
-          oo: {
-            messageKey: 'a:2',
-            responseBoundary: {
-              phase: 'begin',
-              id: 'uuid-6'
-            }
-          }
-        }
-      }
-    },
-    {
-      kind: 'notify',
-      method: 'turn.event',
-      payload: {
-        turnKey: 'turn_1',
-        event: {
           type: 'session.message',
           sessionId: 's1',
           acp: {
@@ -794,7 +759,7 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
             ]
           },
           oo: {
-            messageKey: 'a:1'
+            messageKey: 'a:2'
           }
         }
       }
@@ -810,25 +775,9 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
           acp: {
             sessionUpdate: 'state_update',
             state: 'idle',
-            stopReason: 'end_turn'
-          }
-        }
-      }
-    },
-    {
-      kind: 'notify',
-      method: 'turn.event',
-      payload: {
-        turnKey: 'turn_1',
-        event: {
-          type: 'session.state',
-          sessionId: 's1',
-          oo: {
-            messageKey: 'a:2',
-            responseBoundary: {
-              phase: 'end',
-              id: 'uuid-6',
-              outcome: 'ended'
+            stopReason: 'end_turn',
+            _meta: {
+              'com.orcinus-orca/segment': 'seg-1'
             }
           }
         }
@@ -1232,11 +1181,11 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
         event: {
           type: 'session.state',
           sessionId: 's1',
-          oo: {
-            messageKey: 'a:1',
-            responseBoundary: {
-              phase: 'begin',
-              id: 'uuid-3'
+          acp: {
+            sessionUpdate: 'state_update',
+            state: 'running',
+            _meta: {
+              'com.orcinus-orca/segment': 'segment-1'
             }
           }
         }
@@ -1277,7 +1226,10 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
           acp: {
             sessionUpdate: 'state_update',
             state: 'idle',
-            stopReason: 'end_turn'
+            stopReason: 'error',
+            _meta: {
+              'com.orcinus-orca/segment': 'segment-1'
+            }
           }
         }
       }
@@ -1302,7 +1254,7 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
               ownerUserMessageKey: 'u:a1,b1',
               occurredAt: 1234,
               failureId: 'failure-1',
-              responseBoundaryId: 'uuid-3',
+              responseBoundaryId: 'segment-1',
               assistantMessageKey: 'a:1'
             }
           }
@@ -1312,27 +1264,8 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
         ownerUserMessageKey: 'u:a1,b1',
         occurredAt: 1234,
         failureId: 'failure-1',
-        responseBoundaryId: 'uuid-3',
+        responseBoundaryId: 'segment-1',
         assistantMessageKey: 'a:1'
-      }
-    },
-    {
-      kind: 'notify',
-      method: 'turn.event',
-      payload: {
-        turnKey: 'turn_1',
-        event: {
-          type: 'session.state',
-          sessionId: 's1',
-          oo: {
-            messageKey: 'a:1',
-            responseBoundary: {
-              phase: 'end',
-              id: 'uuid-3',
-              outcome: 'failed'
-            }
-          }
-        }
       }
     },
     {
@@ -1396,11 +1329,11 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
         event: {
           type: 'session.state',
           sessionId: 's1',
-          oo: {
-            messageKey: 'a:2',
-            responseBoundary: {
-              phase: 'begin',
-              id: 'uuid-6'
+          acp: {
+            sessionUpdate: 'state_update',
+            state: 'running',
+            _meta: {
+              'com.orcinus-orca/segment': 'segment-2'
             }
           }
         }
@@ -1441,7 +1374,10 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
           acp: {
             sessionUpdate: 'state_update',
             state: 'idle',
-            stopReason: 'end_turn'
+            stopReason: 'error',
+            _meta: {
+              'com.orcinus-orca/segment': 'segment-2'
+            }
           }
         }
       }
@@ -1466,7 +1402,7 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
               ownerUserMessageKey: 'u:a2,b2',
               occurredAt: 1234,
               failureId: 'failure-2',
-              responseBoundaryId: 'uuid-6',
+              responseBoundaryId: 'segment-2',
               assistantMessageKey: 'a:2'
             }
           }
@@ -1476,27 +1412,8 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
         ownerUserMessageKey: 'u:a2,b2',
         occurredAt: 1234,
         failureId: 'failure-2',
-        responseBoundaryId: 'uuid-6',
+        responseBoundaryId: 'segment-2',
         assistantMessageKey: 'a:2'
-      }
-    },
-    {
-      kind: 'notify',
-      method: 'turn.event',
-      payload: {
-        turnKey: 'turn_2',
-        event: {
-          type: 'session.state',
-          sessionId: 's1',
-          oo: {
-            messageKey: 'a:2',
-            responseBoundary: {
-              phase: 'end',
-              id: 'uuid-6',
-              outcome: 'failed'
-            }
-          }
-        }
       }
     },
     {

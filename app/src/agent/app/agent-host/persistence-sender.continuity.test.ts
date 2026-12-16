@@ -114,7 +114,7 @@ describe('continuity 계약 — 도착 턴 송신 (0064 r2)', () => {
     const { frames, forwarded } = await runArrival(SAMPLE.handoff)
 
     expect(frames).toEqual(SAMPLE.handoff.frames)
-    // user 커밋은 echo 관측 단일 경로(0067 AC6): telemetry 저장 뒤 message.committed.
+    // user 커밋은 echo 관측 단일 경로(0067 AC6): 저장 뒤 확정 입력(prompt.accepted)이 창으로 간다.
     expect(forwarded).toEqual(SAMPLE.handoff.forwarded)
   })
 

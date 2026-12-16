@@ -372,8 +372,10 @@ describe('Work profile production send wiring', () => {
       expect(mocks.sendChatEvent).toHaveBeenCalledWith(
         current.sender,
         expect.objectContaining({
-          type: 'error',
-          error: { message: expect.stringContaining('Work 프로필 리소스') }
+          type: 'prompt.cancelled',
+          oo: expect.objectContaining({
+            error: { message: expect.stringContaining('Work 프로필 리소스') }
+          })
         })
       )
       expect(await readdir(cwd)).toEqual([])
@@ -408,8 +410,10 @@ describe('Work profile production send wiring', () => {
       expect(mocks.sendChatEvent).toHaveBeenCalledWith(
         current.sender,
         expect.objectContaining({
-          type: 'error',
-          error: { message: expect.stringContaining('Work 프로필 리소스') }
+          type: 'prompt.cancelled',
+          oo: expect.objectContaining({
+            error: { message: expect.stringContaining('Work 프로필 리소스') }
+          })
         })
       )
     } finally {

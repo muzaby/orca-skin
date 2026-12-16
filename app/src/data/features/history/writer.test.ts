@@ -226,7 +226,7 @@ describe('Work boundary persistence', () => {
           id: 'm:1',
           role: 'assistant',
           createdAt: expect.any(Number),
-          incomplete: true,
+          // 다른 구간 id 의 끝 사유 idle 은 끝 조각을 만들지 않는다. 그 idle 은 턴의 idle 이라 진행 중 메시지를 마감한다(D-006).
           parts: [
             { type: 'response_boundary', boundary: { phase: 'begin', id: 'crash' } },
             { type: 'text', text: 'searchable answer' }
@@ -264,7 +264,8 @@ describe('Work boundary persistence', () => {
       expect(rows.at(-1)).toMatchObject({
         message_id: last,
         type: 'response_boundary',
-        complete: 0
+        // 끝 사유 있는 idle(구간 끝)이 그 구간의 메시지를 마감한다(D-006).
+        complete: 1
       })
       expect(
         rows.filter((row) => row.message_id === first).every((row) => row.complete === 1)
@@ -1367,10 +1368,11 @@ describe('VP-06 HistoryWriter message_key & session-scoped upsert (w1~w7, w9~w15
         ['a:k4', ['tool_result']],
         ['a:k5', ['response_boundary', 'text']],
         ['a:k6', ['subagent_notice']],
-        ['a:k7', ['compact_boundary']],
-        ['a:k8', ['error', 'response_boundary']]
+        // 실패 기록은 현재 어시스턴트 캐시를 바꾸지 않는다(writer.commitFailure) — 구간 끝은 캐시의 메시지 a:k7 에 붙는다.
+        ['a:k7', ['compact_boundary', 'response_boundary']],
+        ['a:k8', ['error']]
       ])
-      expect(written.find((m) => m.id === 'a:k8')?.parts.at(-1)).toMatchObject({
+      expect(written.find((m) => m.id === 'a:k7')?.parts.at(-1)).toMatchObject({
         boundary: { id: 'rb', phase: 'end' }
       })
     } finally {
