@@ -3,15 +3,56 @@
 // 실제 저장 송신기와 실제 세션 발행기를 조립(`bootstrap.ts`와 같은 모양)하고, 산출물 확인을 붙잡는 저장 링크로
 // 본다. 같은 세션에서 확인을 기다리는 동안 그 세션의 뒤 이벤트(다음 턴의 스트림 · 저장하지 않는 창 이벤트)는
 // 받은 순서대로 기다리고, 다른 세션과 순서 줄을 거치지 않는 이벤트는 바로 나간다. 저장 스트림은 기다리지 않는다.
+//
+// 0359 S-12 정정(설계 턴): 저장 스트림의 페이로드가 옛 이벤트(`ev`)에서 세션 이벤트(`event`)로 바뀐다(0359 T-06). 처리기가
+// 받은 ACP 갱신은 송신기의 `takeAcp` 로 그 원천 이벤트와 함께 온다(0359 T-03 · `{ notification, source }`) — 조각 이벤트마다
+// 그 조각의 갱신을 준다.
+// 저장 프레임의 이름은 두 모양 모두에서 같은 글로 읽는다. 판정(순서·기다림·실패)은 그대로다.
 
 import { describe, expect, it } from 'vitest'
 import type { NormalizedEvent } from '../../../shared/ipc'
+import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { createSessionPublisher } from '../../features/sessions/session-publisher'
 import { createPersistenceSender } from './persistence-sender'
 
 type Turn = TurnContext<ClientRef>
+type SenderDeps = Parameters<typeof createPersistenceSender>[0]
+
+// 처리기가 받은 갱신 — 조각 이벤트는 같은 글의 `agent_message_chunk` 하나이고 그 원천은 그 이벤트다.
+const received = (
+  _turn: Turn,
+  ev: NormalizedEvent
+): Array<{ notification: AcpUpdateSessionNotification; source: NormalizedEvent }> =>
+  ev.type === 'message.delta'
+    ? [
+        {
+          notification: {
+            sessionId: ev.sessionId,
+            update: {
+              sessionUpdate: 'agent_message_chunk',
+              messageId: 'm1',
+              content: { type: 'text', text: ev.delta.text }
+            }
+          } as AcpUpdateSessionNotification,
+          source: ev
+        }
+      ]
+    : []
+
+// 저장 프레임의 글 — 옛 모양(`ev`)과 세션 이벤트 모양(`event`)을 같은 글로 읽는다.
+const stored = (payload: unknown): string | null => {
+  const { ev, event } = payload as {
+    ev?: NormalizedEvent
+    event?: { type: string; sessionId: string; acp?: { content?: { text?: string } } }
+  }
+  if (ev) return text(ev)
+  if (!event) return null
+  if (event.type === 'artifact.published') return `${event.sessionId}:output.captured`
+  const chunk = event.acp?.content?.text
+  return chunk === undefined ? `${event.sessionId}:${event.type}` : `${event.sessionId}:${chunk}`
+}
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function setup() {
@@ -23,10 +64,10 @@ function setup() {
   let nextId = 0
   const sender = createPersistenceSender({
     newId: () => String(++nextId),
+    takeAcp: received,
     link: {
       notify(method, payload) {
-        const ev = (payload as { ev?: NormalizedEvent }).ev
-        if (throwOn && ev && 'delta' in ev && ev.delta.text === throwOn)
+        if (throwOn && stored(payload)?.endsWith(`:${throwOn}`))
           throw new Error('peer write failed')
         peer.push([method, payload])
         return true
@@ -46,7 +87,7 @@ function setup() {
         error: { category: 'stream_error', message, retryable: false }
       } as NormalizedEvent)
     }
-  })
+  } as SenderDeps)
   const publisher = createSessionPublisher<ClientRef>({
     persist: (turn, ev) => sender.onTurnEvent(turn, ev),
     title: () => undefined,
@@ -132,7 +173,7 @@ describe('0346 AT-01 세션 순서', () => {
     expect(
       h.peer
         .filter(([method]) => method !== 'turn.begin')
-        .map(([method, payload]) => `${method}:${text((payload as { ev: NormalizedEvent }).ev)}`)
+        .map(([method, payload]) => `${method}:${stored(payload)}`)
     ).toEqual([
       'turn.event:s1:a1',
       'turn.artifactEvent:s1:output.captured',
