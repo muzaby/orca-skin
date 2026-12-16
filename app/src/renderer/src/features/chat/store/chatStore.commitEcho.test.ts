@@ -4,7 +4,7 @@ import { userMessageId } from '../../../../../shared/message-id'
 import { chatReducer, initialChatState } from '../reducer/chatReducer'
 import { ingestChatEvent, useChatStore } from './chatStore'
 import { flushRaf, installChatStoreHarness } from './chatStore.testHarness'
-import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
+import { channelStateEvent, legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 describe('VP-07 chatStore commit echo (r12)', () => {
   beforeEach(() => {
@@ -132,6 +132,8 @@ it('keeps the live stream of B on a late first receipt for A and on redelivery, 
   expect(useChatStore.getState().sessions.s.live).toBe(live)
   expect(useChatStore.getState().sessions.s.session.inflight).toBe(true)
   ingestChatEvent(legacyToSessionEvent(event('b')))
+  // B 자신의 끝은 채널 세션 idle 하나다 — 실패 영수증은 턴을 닫지 않는다(D-003).
+  ingestChatEvent(channelStateEvent('s', 'idle', 'error'))
   expect(useChatStore.getState().sessions.s.live.text).toBe('')
   expect(useChatStore.getState().sessions.s.session.inflight).toBe(false)
 })
@@ -157,6 +159,8 @@ it.each(['late insertions', 'automatic completion', 'automatic delta'] as const)
         s: { session, live: { text: '', reasoning: '', reasoningVisible: false }, subagentMeta: {} }
       }
     })
+    // 진행은 채널 세션 running 이 켠다(D-003) — 첫 출력·접수 확인은 턴을 열지 않는다.
+    ingestChatEvent(channelStateEvent('s', 'running'))
     const receive = (id: string): void =>
       ingestChatEvent(
         legacyToSessionEvent({
@@ -222,8 +226,11 @@ it.each(['late insertions', 'automatic completion', 'automatic delta'] as const)
       }
     }
     receive(current)
-    expect(state().inflight).toBe(false)
+    // 실패 영수증은 입력의 응답을 정리하지만 턴은 닫지 않는다 — 끝은 채널 세션 idle 하나다.
+    expect(state().inflight).toBe(true)
     expect(state().messages.find((m) => m.id === 'a:' + current)?.parts).toHaveLength(1)
+    ingestChatEvent(channelStateEvent('s', 'idle', 'error'))
+    expect(state().inflight).toBe(false)
   }
 )
 
@@ -243,6 +250,7 @@ it('publishes a receipt and its live reset atomically when a subscriber starts t
     )
   const stream = (id: string): void => {
     commit(id)
+    ingestChatEvent(channelStateEvent('s', 'running'))
     ingestChatEvent(
       legacyToSessionEvent({
         type: 'message.delta',
@@ -272,6 +280,9 @@ it('publishes a receipt and its live reset atomically when a subscriber starts t
         }
       })
     )
+    // 실패 영수증은 턴을 닫지 않는다(D-003) — 끝의 idle 이 구독자의 다음 입력을 같은 발행에서 연다.
+    expect(useChatStore.getState().sessions.s.session.inflight).toBe(true)
+    ingestChatEvent(channelStateEvent('s', 'idle', 'error'))
     expect(useChatStore.getState().sessions.s.session.inflight).toBe(true)
     expect(useChatStore.getState().sessions.s.live.text).toBe('next')
   } finally {

@@ -4,7 +4,7 @@ import * as errors from '../../../shared/errors'
 import { chatActions, ingestChatEvent, useChatStore } from './chatStore'
 import { panelActions, useRightPanelStore } from './rightPanelStore'
 import { flushRaf, installChatStoreHarness } from './chatStore.testHarness'
-import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
+import { channelStateEvent, legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 function deferred<T>(): {
   promise: Promise<T>
@@ -203,6 +203,8 @@ describe('native history refresh on cached session reopen', () => {
   })
 
   it('flushes live data received before the refresh and preserves an already active runtime', async () => {
+    // 진행 중인 런타임은 채널 세션 running 이 표시한다(D-003) — 델타만으로는 턴이 열리지 않는다.
+    ingestChatEvent(channelStateEvent('s', 'running'))
     ingestChatEvent(
       legacyToSessionEvent({
         type: 'message.delta',

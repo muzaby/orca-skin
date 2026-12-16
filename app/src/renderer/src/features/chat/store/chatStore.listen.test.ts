@@ -17,7 +17,7 @@ import {
 } from './chatStore.testHarness'
 import type { NormalizedEvent } from '../../../../../shared/ipc'
 import { activitySnapshot as activity } from '../activity.testfixture'
-import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
+import { channelStateEvent, legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 let chatSend: ReturnType<typeof installChatStoreHarness>['chatSend']
 
@@ -140,13 +140,18 @@ describe('chatStore — chat.activity 라우팅', () => {
     expect(st.pendingSteer?.map((p) => p.text)).toEqual(['잔여 유발', '그 다음'])
   })
 
-  it('유휴(비-listening) send 는 종전대로 턴을 연다', () => {
+  it('유휴(비-listening) send 는 보내는 중 버블을 세우고, 진행은 running 에서 켠다 (D-004)', () => {
     const ok = chatActions.send('일반 전송')
     expect(ok).toBe(true)
     const st = useChatStore.getState().sessions.s
-    expect(st.session.inflight).toBe(true)
+    expect(st.session.inflight).toBe(false)
     expect(st.session.messages).toHaveLength(1)
+    expect(st.session.messages[0].pending).toBe(true)
     expect(st.pendingSteer ?? []).toHaveLength(0)
+
+    ingestChatEvent(channelStateEvent('s', 'running'))
+    flushRaf()
+    expect(useChatStore.getState().sessions.s.session.inflight).toBe(true)
   })
 })
 
@@ -181,7 +186,7 @@ describe('chatStore — 턴 경계 낙관 커밋 금지 (0153)', () => {
     expect(st.pendingSteer?.map((p) => p.text)).toEqual(['666', '777', '888', '999'])
   })
 
-  it('예약이 모두 커밋된 뒤의 유휴 send 는 종전대로 낙관 커밋', () => {
+  it('예약이 모두 커밋된 뒤의 유휴 send 는 낙관 커밋 없이 보내는 중 버블 (D-004)', () => {
     ingestChatEvent(legacyToSessionEvent(activity(1, 'listening')))
     flushRaf()
     chatActions.send('잔여')
@@ -203,8 +208,9 @@ describe('chatStore — 턴 경계 낙관 커밋 금지 (0153)', () => {
 
     chatActions.send('새 턴')
     const st = useChatStore.getState().sessions.s
-    expect(st.session.inflight).toBe(true)
+    expect(st.session.inflight).toBe(false)
     expect(st.session.messages.at(-1)?.role).toBe('user')
+    expect(st.session.messages.at(-1)?.pending).toBe(true)
   })
 })
 
@@ -231,8 +237,12 @@ describe('chatStore — 자동 BEGIN_TURN 자식 이벤트 제외 (0143)', () =>
     expect(session().inflight).toBe(false)
   })
 
-  it('최상위 활동 이벤트는 종전대로 BEGIN_TURN 을 유발한다(자동 연속 턴)', () => {
+  it('최상위 도구 호출은 턴을 열지 않는다 — 진행은 채널 세션 running 이 켠다 (D-003)', () => {
     ingestChatEvent(legacyToSessionEvent(topTool))
+    flushRaf()
+    expect(session().inflight).toBe(false)
+
+    ingestChatEvent(channelStateEvent('s', 'running'))
     flushRaf()
     expect(session().inflight).toBe(true)
   })
@@ -253,7 +263,7 @@ describe('chatStore — 자동 BEGIN_TURN 자식 이벤트 제외 (0143)', () =>
     expect(session().inflight).toBe(false)
   })
 
-  it('최상위 델타는 BEGIN_TURN 을 유발한다', () => {
+  it('최상위 모델 출력은 턴을 열지 않는다 (H10) — 진행은 running 이 켠다', () => {
     ingestChatEvent(
       legacyToSessionEvent({
         type: 'message.delta',
@@ -261,6 +271,10 @@ describe('chatStore — 자동 BEGIN_TURN 자식 이벤트 제외 (0143)', () =>
         delta: { text: '메인 출력' }
       } as NormalizedEvent)
     )
+    flushRaf()
+    expect(session().inflight).toBe(false)
+
+    ingestChatEvent(channelStateEvent('s', 'running'))
     flushRaf()
     expect(session().inflight).toBe(true)
   })

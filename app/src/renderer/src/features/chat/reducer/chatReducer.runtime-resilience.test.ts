@@ -17,7 +17,8 @@ const sendUser = (s: ChatState, text: string): ChatState =>
 
 describe('chatReducer runtime resilience', () => {
   it('turn.aborted 는 에러 없이 inflight 와 승인 게이트를 종료한다', () => {
-    const started = sendUser(initialChatState, 'hi')
+    // 턴 끝은 채널 세션(state.sessionId) 의 idle 상태 갱신이다(0360 D-003) — 채널 세션을 먼저 세운다.
+    const started = { ...sendUser(initialChatState, 'hi'), sessionId: 's1' }
     const next = chatReducer(
       {
         ...started,
@@ -59,8 +60,9 @@ describe('chatReducer runtime resilience', () => {
   })
 })
 
-it('turn.retrying 은 inflight 를 유지하며 retry 표시 상태를 세팅하고 다음 이벤트에서 지운다', () => {
-  const started = sendUser(initialChatState, 'hi')
+it('turn.retrying 은 inflight 를 유지하며 retry 표시 상태를 세팅하고 턴이 끝나면 지운다', () => {
+  // 턴 끝은 채널 세션(state.sessionId)의 idle 상태 갱신이다(0360 D-003).
+  const started = { ...sendUser(initialChatState, 'hi'), sessionId: 's1' }
   const retrying = chatReducer(
     started,
     recv({
@@ -75,6 +77,6 @@ it('turn.retrying 은 inflight 를 유지하며 retry 표시 상태를 세팅하
   expect(retrying.inflight).toBe(true)
   expect(retrying.retry).toEqual({ attempt: 1, max: 2, category: 'stream_error' })
 
-  const done = chatReducer(retrying, recv({ type: 'telemetry', sessionId: 's1' }))
+  const done = chatReducer(retrying, recv({ type: 'turn.ended', sessionId: 's1' }))
   expect(done.retry).toBeUndefined()
 })

@@ -1154,7 +1154,8 @@ function receive(ev: SessionEvent): void {
     }
 
     case 'session.state': {
-      const fg = foregroundChange(ev, entrySession?.sessionId ?? null)
+      // init 전 초안의 채널은 첫 상태 갱신의 세션이다(reducer 와 같은 규칙).
+      const fg = foregroundChange(ev, entrySession?.sessionId ?? ev.sessionId)
       if (fg === 'end') {
         const stopReason =
           ev.acp?.sessionUpdate === 'state_update' && ev.acp.state === 'idle'
@@ -1975,8 +1976,11 @@ function detachedStartOutcome(draftKey: string): Promise<{ sessionId: string }> 
     const unsubscribe = useChatStore.subscribe((s) => {
       const draft = s.sessions[draftKey]
       if (draft) {
-        // 아직 세션 id 를 기다리는 중.
-        if (draft.session.inflight) return
+        // 아직 세션 id 를 기다리는 중 — 보낸 직후는 보류 버블이고 진행은 running 에서 켜진다(0360 D-004).
+        const waiting =
+          draft.session.error == null &&
+          (draft.session.inflight || draft.session.messages.some((m) => m.pending === true))
+        if (waiting) return
         reject(new Error(draft.session.error?.message ?? 'start_failed'))
       } else {
         const promoted = Object.entries(s.sessions).find(

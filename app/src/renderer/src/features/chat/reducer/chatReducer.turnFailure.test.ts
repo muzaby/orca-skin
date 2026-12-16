@@ -37,6 +37,8 @@ const load = (messages: LoadedMessage[], state = initialChatState, id = 's'): Ch
   })
 const recv = (state: ChatState, event: NormalizedEvent): ChatState =>
   chatReducer(state, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) })
+// 턴의 끝은 채널 세션 idle 상태 갱신이다(0360 D-003). 실패 영수증은 끝을 내지 않는다.
+const endTurn = (state: ChatState): ChatState => recv(state, { type: 'turn.ended', sessionId: 's' })
 
 describe('durable turn failures', () => {
   it('restores two identical failures to the two original users after stale pages, with a legacy card and a separate banner', () => {
@@ -85,7 +87,7 @@ describe('durable turn failures', () => {
     expect(late.inflight).toBe(true)
     expect(late.messages.map((m) => m.id)).toEqual(['u:x,y', 'a:first', 'u:next'])
     expect(recv(late, first)).toBe(late)
-    expect(recv(late, failure('u:next', 'next')).inflight).toBe(false)
+    expect(endTurn(recv(late, failure('u:next', 'next'))).inflight).toBe(false)
   })
 
   it('keeps the live turn boundary when previously unloaded receipts materialize in an older page', () => {
@@ -111,7 +113,7 @@ describe('durable turn failures', () => {
     ])
     expect(state.messages[state.openCodeTodoTurnStartIndex]?.id).toBe('u:next')
     expect(state.inflight).toBe(true)
-    expect(recv(state, failure('u:next', 'next')).inflight).toBe(false)
+    expect(endTurn(recv(state, failure('u:next', 'next'))).inflight).toBe(false)
   })
 
   it('replays an ACK before prepend and after deferred part replacement once, in the correct session', () => {

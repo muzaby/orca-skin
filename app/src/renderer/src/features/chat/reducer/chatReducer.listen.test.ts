@@ -38,11 +38,11 @@ describe('chatReducer — chat.activity 권위 스냅샷', () => {
     expect(s.listenStartedAt).toBeNull()
   })
 
-  it('telemetry(TURN_END_RESET)는 listening 을 건드리지 않는다 — 대기 중 알림 턴 종료에도 애니메이션 유지', () => {
-    let s = chatReducer(initialChatState, { type: 'BEGIN_TURN' })
+  it('telemetry 는 턴을 끝내지 않으므로 listening 을 건드리지 않는다 — 대기 중 알림에도 애니메이션 유지(0360 D-003)', () => {
+    let s = chatReducer({ ...initialChatState, sessionId: 's' }, { type: 'BEGIN_TURN' })
     s = chatReducer(s, recv(activity(1, 'listening')))
     s = chatReducer(s, recv({ type: 'telemetry', sessionId: 's' } as NormalizedEvent))
-    expect(s.inflight).toBe(false)
+    expect(s.inflight).toBe(true)
     expect(s.activity.transport).not.toBe('idle')
     expect(s.listenStartedAt).not.toBeNull()
   })

@@ -38,9 +38,19 @@ describe('chatReducer turnProviderKey 스냅샷(0119)', () => {
     expect(next.turnProviderKey).toBe('claude-anthropic')
   })
 
+  // 0360 D-003: 턴 끝은 채널 세션 idle 상태 갱신 하나다. telemetry·실패 오류는 턴을 닫지 않는다.
+  it.each<[string, NormalizedEvent]>([
+    ['turn.aborted', { type: 'turn.aborted', sessionId: 's1', reason: 'user_cancelled' }],
+    ['turn.ended', { type: 'turn.ended', sessionId: 's1' } as NormalizedEvent]
+  ])('%s 는 스냅샷을 초기화한다', (_label, event) => {
+    const started = chatReducer(withProvider, { type: 'BEGIN_TURN' })
+    const next = chatReducer(started, recv(event))
+    expect(next.inflight).toBe(false)
+    expect(next.turnProviderKey).toBeNull()
+  })
+
   it.each<[string, NormalizedEvent]>([
     ['telemetry', { type: 'telemetry', sessionId: 's1' }],
-    ['turn.aborted', { type: 'turn.aborted', sessionId: 's1', reason: 'user_cancelled' }],
     [
       'error',
       {
@@ -49,11 +59,11 @@ describe('chatReducer turnProviderKey 스냅샷(0119)', () => {
         error: { category: 'stream_error', message: 'x', retryable: true }
       }
     ]
-  ])('%s 는 스냅샷을 초기화한다', (_label, event) => {
+  ])('%s 는 턴을 끝내지 않으므로 스냅샷을 유지한다(D-003)', (_label, event) => {
     const started = chatReducer(withProvider, { type: 'BEGIN_TURN' })
     const next = chatReducer(started, recv(event))
-    expect(next.inflight).toBe(false)
-    expect(next.turnProviderKey).toBeNull()
+    expect(next.inflight).toBe(true)
+    expect(next.turnProviderKey).toBe('claude-anthropic')
   })
 
   it('CANCEL_CHAT 도 스냅샷을 초기화한다', () => {

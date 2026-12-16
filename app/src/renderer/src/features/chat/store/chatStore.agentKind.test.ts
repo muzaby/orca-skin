@@ -101,7 +101,7 @@ describe('product agent kind', () => {
     expect(getActiveChatSession().agentKind).toBe('work')
   })
 
-  it('routes boundaries only to the owning live session without starting a turn', () => {
+  it('routes boundaries only to the owning live session; a segment begin is the running edge (D-006)', () => {
     installChatStoreHarness({ agentKind: 'work' })
     const before = useChatStore.getState()
     ingestChatEvent(
@@ -119,10 +119,9 @@ describe('product agent kind', () => {
         boundary: { phase: 'begin', id: 'r' }
       })
     )
-    expect(getActiveChatSession().inflight).toBe(false)
-    expect(getActiveChatSession().messages[0].parts[0]).toEqual({
-      type: 'response_boundary',
-      boundary: { phase: 'begin', id: 'r' }
-    })
+    // 구간 시작 boundary 는 채널 세션 running 과 같다 — 진행을 켠다(D-003 · D-006).
+    expect(getActiveChatSession().inflight).toBe(true)
+    // 표시 내용이 없는 구간은 시작 조각을 남기지 않는다(R1).
+    expect(getActiveChatSession().messages).toEqual([])
   })
 })
