@@ -418,8 +418,8 @@ export interface ChatState extends HeldParts {
   gitRowClosedAtTick: number | null
   /** Work 구간 — running 이 정한 구간 id. 첫 표시 내용에서 시작 조각을 쓰고 지운다(0360 R1). */
   pendingSegment?: string
-  /** Work 구간 — 열린 구간과 마지막 어시스턴트 메시지 id(0360 R2). */
-  openSegment?: { id: string; lastAssistantId?: string }
+  /** Work 구간 — 열린 구간과 마지막 어시스턴트 메시지 id·그 주소의 출처(0360 R2). 끝 조각은 같은 출처로 쓴다. */
+  openSegment?: { id: string; lastAssistantId?: string; lastAssistantSource?: 'owner' }
   diffRequirements: DiffRequirementItem[]
   diffRequirementsRevision: number
   activeDiffRequirementId: string | null
@@ -1068,6 +1068,11 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         })
       }
       const committedId = id ?? rendererMessageId(crypto.randomUUID())
+      // D-004: 보류 송신이 SEND 다 — 전송 앵커(sendCount)와 에이전트 종류 잠금을 여기서 세운다.
+      // 같은 턴의 running 은 turnInputKeys 가 이미 있으므로 sendCount 를 다시 올리지 않는다.
+      const pendingSend = action.pending
+        ? { agentKindLocked: true, sendCount: state.sendCount + 1 }
+        : {}
       const committed: Message = {
         id: committedId,
         role: 'user',
@@ -1096,6 +1101,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         return {
           ...state,
           turnInputKeys,
+          ...pendingSend,
           ...writeMessages(
             state,
             messages,
@@ -1121,6 +1127,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return {
         ...state,
         turnInputKeys,
+        ...pendingSend,
         ...writeMessages(
           state,
           restoreTurnFailures(messages, state.acknowledgedFailures.values(), committedId),
@@ -1202,16 +1209,28 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           return {
             ...withPart,
             pendingSegment: undefined,
-            openSegment: { id, lastAssistantId }
+            openSegment: {
+              id,
+              lastAssistantId,
+              ...(messageKey !== undefined && messageKeySource === 'owner'
+                ? { lastAssistantSource: 'owner' as const }
+                : {})
+            }
           }
         }
         const withPart = appendAssistantPart(base, part, messageKey, messageKeySource)
         if (parentToolRunId === undefined && base.openSegment !== undefined) {
           const lastAssistantId = messageKey ?? withPart.messages[withPart.messages.length - 1]?.id
+          const lastAssistantSource =
+            messageKey !== undefined && messageKeySource === 'owner' ? 'owner' : undefined
           return {
             ...withPart,
             pendingSegment: base.pendingSegment,
-            openSegment: { ...base.openSegment, lastAssistantId }
+            openSegment: {
+              id: base.openSegment.id,
+              lastAssistantId,
+              ...(lastAssistantSource ? { lastAssistantSource } : {})
+            }
           }
         }
         return {
@@ -1688,7 +1707,9 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           }
           if (acp?.sessionUpdate === 'state_update') {
             let next = state
-            const edge = segmentEdge(ev, state.sessionId)
+            // 세션 id 가 아직 없는 초안(init 전)은 첫 채널 상태 갱신의 세션을 채널로 삼는다 — 그래야 그 턴의 끝이 게이트를 푼다.
+            const channel = state.sessionId ?? ev.sessionId
+            const edge = segmentEdge(ev, channel)
             if (state.agentKind === 'work' && edge) {
               if (edge.phase === 'begin') {
                 if (!next.openSegment) next = { ...next, pendingSegment: edge.id }
@@ -1704,14 +1725,15 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
                         id: edge.id,
                         outcome: edge.outcome
                       }),
-                      next.openSegment.lastAssistantId
+                      next.openSegment.lastAssistantId,
+                      next.openSegment.lastAssistantSource
                     ),
                     openSegment: undefined
                   }
                 }
               }
             }
-            const fg = foregroundChange(ev, state.sessionId)
+            const fg = foregroundChange(ev, channel)
             if (fg === 'begin') {
               if (!next.inflight) {
                 const first = next.turnInputKeys.length
@@ -1720,7 +1742,8 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
                 next = {
                   ...next,
                   agentKindLocked: true,
-                  sendCount: next.sendCount + 1,
+                  // 보류 송신이 이미 이 턴의 SEND 를 셌으면(turnInputKeys) 다시 올리지 않는다(D-004).
+                  sendCount: next.sendCount + (next.turnInputKeys.length > 0 ? 0 : 1),
                   openCodeTodoTurnStartIndex: first < 0 ? next.messages.length : first,
                   inflight: true,
                   turnProviderKey: next.providerKey,
@@ -1731,11 +1754,13 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
                 }
               }
             } else if (fg === 'end') {
+              // 중단(cancelled)은 작업 결과물을 만들지 않았으므로 턴 종료 계기가 아니다(0211 D-114).
+              const aborted = (acp as { stopReason?: string }).stopReason === 'cancelled'
               next = {
                 ...next,
                 ...TURN_END_RESET,
                 ...childApprovalState(next),
-                turnEndTick: next.turnEndTick + 1
+                turnEndTick: next.turnEndTick + (aborted ? 0 : 1)
               }
             }
             return next

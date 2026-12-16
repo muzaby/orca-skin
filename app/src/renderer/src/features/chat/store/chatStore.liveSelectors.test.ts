@@ -123,11 +123,13 @@ describe('reasoning presence is updated per chunk (0325 VP-32 · EP-2b)', () => 
     )
     flushRaf()
     expect(liveOf()).toEqual({ text: '본문', reasoning: '생각', reasoningVisible: true })
-    ingestChatEvent({
-      type: 'message.completed',
-      sessionId: 's',
-      message: { text: '본문' }
-    } as never)
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.completed',
+        sessionId: 's',
+        message: { text: '본문' }
+      } as never)
+    )
     expect(liveOf().text).toBe('')
     expect(liveOf().reasoningVisible).toBe(true)
     expectInvariant()
@@ -145,19 +147,26 @@ describe('reasoning presence is updated per chunk (0325 VP-32 · EP-2b)', () => 
     expectInvariant()
   })
 
+  it('h4 telemetry → 참 유지 — 사용량은 라이브를 건드리지 않는다(H10)', () => {
+    reasoningDelta('생각 중')
+    flushRaf()
+    ingestChatEvent(legacyToSessionEvent({ type: 'telemetry', sessionId: 's', usage: {} } as never))
+    expect(liveOf().reasoningVisible).toBe(true)
+    expectInvariant()
+  })
+
   it.each([
     [
-      'telemetry',
-      (): void => ingestChatEvent({ type: 'telemetry', sessionId: 's', usage: {} } as never)
-    ],
-    [
       'turn.aborted',
-      (): void => ingestChatEvent({ type: 'turn.aborted', sessionId: 's' } as never)
+      (): void =>
+        ingestChatEvent(legacyToSessionEvent({ type: 'turn.aborted', sessionId: 's' } as never))
     ],
     [
       'error',
       (): void =>
-        ingestChatEvent({ type: 'error', sessionId: 's', error: { message: 'x' } } as never)
+        ingestChatEvent(
+          legacyToSessionEvent({ type: 'error', sessionId: 's', error: { message: 'x' } } as never)
+        )
     ],
     [
       '전송(resetLive)',

@@ -204,8 +204,9 @@ describe('chatReducer — AppMessagePart 모델', () => {
     expect(s.lastTelemetry?.inputTokens).toBe(200)
   })
 
-  it('컨텍스트 0인 telemetry(/context 등)는 lastTelemetry 를 덮지 않고 턴만 종료한다', () => {
-    let s = sendUser(initialChatState, 'q1')
+  it('컨텍스트 0인 telemetry(/context 등)는 lastTelemetry 를 덮지 않는다 — 턴 종료는 채널 idle 로만(0360 D-003)', () => {
+    // 턴 끝은 채널 세션(state.sessionId)의 idle 상태 갱신이다.
+    let s = sendUser({ ...initialChatState, sessionId: 's' }, 'q1')
     s = apply(s, [
       {
         type: 'telemetry',
@@ -220,6 +221,8 @@ describe('chatReducer — AppMessagePart 모델', () => {
     s = apply(s, [{ type: 'telemetry', sessionId: 's', usage: { outputTokens: 10 } }])
     expect(s.lastTelemetry?.inputTokens).toBe(5000)
     expect(s.lastTelemetry?.cacheReadTokens).toBe(12000)
+    expect(s.inflight).toBe(true)
+    s = apply(s, [{ type: 'turn.ended', sessionId: 's' }])
     expect(s.inflight).toBe(false)
 
     // usage 자체가 없는 telemetry 도 보존(회귀 가드).

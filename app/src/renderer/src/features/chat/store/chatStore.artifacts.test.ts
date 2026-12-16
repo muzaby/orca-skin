@@ -66,6 +66,16 @@ it('session invalidation discards a pending artifact list and does not recreate 
   expect(useArtifactStore.getState().sessions.s).toBeUndefined()
 })
 it('nested late completion retains the main live preview and attaches only to its original call', () => {
+  // 하위 세션 이벤트는 그 도구 호출을 가진 채널 세션으로만 라우팅된다 — 부모 호출을 먼저 둔다.
+  ingestChatEvent(
+    legacyToSessionEvent({
+      type: 'tool.call.started',
+      sessionId: 's',
+      toolRunId: 'parent',
+      toolName: 'Task',
+      args: {}
+    })
+  )
   ingestChatEvent(
     legacyToSessionEvent({
       type: 'tool.call.started',

@@ -11,7 +11,7 @@ import { ToolCard } from '../harnesses/claude/transcript/ToolCard'
 import { WorkToolBody } from '../harnesses/claude/transcript/WorkToolBody'
 import { APPROVAL_SAMPLE } from '../../../../../shared/contract-approval-events.testfixture'
 import type { NormalizedEvent } from '../../../../../shared/ipc'
-import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
+import { channelStateEvent, legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 // 에이전트 승인 요청기가 낸 이벤트는 계약 표본이다(생산은 src/agent/app/chat-turn/approval.contract.test 가 본다).
 const { approvalId } = APPROVAL_SAMPLE
@@ -171,7 +171,8 @@ describe('0249 ΔV3.1 — 실제 requester와 draft 승인 수명', () => {
     expect(approvalIds(useChatStore.getState().sessions[owner].session)).toEqual([relay.id])
     expect(useChatStore.getState().sessions[queued]).toBe(next)
     expect(chatSend).toHaveBeenCalledTimes(1)
-    ingestChatEvent(legacyToSessionEvent({ type: 'turn.aborted', reason: 'user_cancelled' }))
+    // 초안의 채널 세션 idle 끝 사유(cancelled)가 턴을 닫는다(D-003) — sessionless 중단은 채널이 없다.
+    ingestChatEvent(channelStateEvent('sid-owner', 'idle', 'cancelled'))
     expect(useChatStore.getState().pendingNewChatKey).toBe(queued)
     expect(chatSend).toHaveBeenCalledTimes(2)
     ingestChatEvent(

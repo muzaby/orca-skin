@@ -3,7 +3,7 @@ import type { NormalizedEvent } from '../../../../../shared/ipc'
 import { initialChatState } from '../reducer/chatReducer'
 import { ingestChatEvent, useChatStore, type LiveTurnState } from './chatStore'
 import { flushRaf, installChatStoreHarness } from './chatStore.testHarness'
-import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
+import { channelStateEvent, legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 const makeDelta = (
   text: string,
@@ -51,7 +51,9 @@ describe('chatStore receiveDeltaBatch (EP-20 b1~b11)', () => {
     vi.restoreAllMocks()
   })
 
-  it('b1·b5: merges consecutive same-session text deltas into 1 join and 1 entry replacement and triggers BEGIN_TURN once', () => {
+  it('b1·b5: merges consecutive same-session text deltas into 1 join and 1 entry replacement; the running edge opens the turn once', () => {
+    // 진행은 채널 세션 running 이 켠다(D-003) — 델타는 턴을 열지 않는다.
+    ingestChatEvent(channelStateEvent('s', 'running'))
     const replaced: string[] = []
     const unsubscribe = useChatStore.subscribe((state, previous) => {
       if (state.sessions.s !== previous.sessions.s) replaced.push(state.sessions.s.live.text)
@@ -320,7 +322,7 @@ describe('chatStore receiveDeltaBatch (EP-20 b1~b11)', () => {
     })
   })
 
-  it('b10·b11: completes the owner of an empty delta and clears remaining owners on telemetry', () => {
+  it('b10·b11: completes the owner of an empty delta and clears remaining owners on turn end', () => {
     ingestChatEvent(legacyToSessionEvent(makeDelta('', { messageKey: 'empty-text' })))
     ingestChatEvent(legacyToSessionEvent(makeReasoning('', { messageKey: 'empty-reasoning' })))
     flushRaf()
@@ -349,13 +351,8 @@ describe('chatStore receiveDeltaBatch (EP-20 b1~b11)', () => {
       ingestChatEvent(legacyToSessionEvent(delta('', { messageKey: 'later' })))
       flushRaf()
       expect([live().textKey, live().reasoningKey]).toContain('later')
-      ingestChatEvent(
-        legacyToSessionEvent({
-          type: 'telemetry',
-          sessionId: 's',
-          usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0 }
-        })
-      )
+      // 턴 끝은 채널 세션 idle 하나다 — 사용량(telemetry)은 라이브를 비우지 않는다(H10).
+      ingestChatEvent(channelStateEvent('s', 'idle', 'end_turn'))
       expect(live().textKey).toBeUndefined()
       expect(live().reasoningKey).toBeUndefined()
       expect(
@@ -366,7 +363,7 @@ describe('chatStore receiveDeltaBatch (EP-20 b1~b11)', () => {
     }
   })
 
-  it('b11: telemetry fallback commits pending text under live.textKey even if it is not the last assistant message', () => {
+  it('b11: turn-end fallback commits pending text under live.textKey even if it is not the last assistant message', () => {
     ingestChatEvent(
       legacyToSessionEvent({
         type: 'message.completed',
@@ -386,13 +383,7 @@ describe('chatStore receiveDeltaBatch (EP-20 b1~b11)', () => {
     ingestChatEvent(legacyToSessionEvent(makeDelta('tail-for-1', { messageKey: 'a:1' })))
     flushRaf()
 
-    ingestChatEvent(
-      legacyToSessionEvent({
-        type: 'telemetry',
-        sessionId: 's',
-        usage: { inputTokens: 1, outputTokens: 1, cacheReadTokens: 0 }
-      })
-    )
+    ingestChatEvent(channelStateEvent('s', 'idle', 'end_turn'))
     flushRaf()
 
     const entry = useChatStore.getState().sessions.s

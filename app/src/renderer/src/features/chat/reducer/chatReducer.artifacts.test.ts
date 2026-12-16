@@ -189,7 +189,9 @@ describe('captured ordinary output ownership', () => {
         event: legacyToSessionEvent(captured({ toolRunId: 'original' }))
       })
     ).toBe(once)
-    const laterBoundary = chatReducer(once, {
+    // R1: 구간 조각은 Work 세션에서 구간의 첫 표시 내용과 함께 쓰인다 — 두 번째 구간에 도구 결과를 둔다.
+    const workOnce: ChatState = { ...once, agentKind: 'work' }
+    const laterBoundary = chatReducer(workOnce, {
       type: 'RECV_EVENT',
       event: legacyToSessionEvent({
         type: 'response.boundary',
@@ -197,7 +199,17 @@ describe('captured ordinary output ownership', () => {
         boundary: { phase: 'begin', id: 'response-2' }
       })
     })
-    const later = chatReducer(laterBoundary, {
+    const laterDisplay = chatReducer(laterBoundary, {
+      type: 'RECV_EVENT',
+      event: legacyToSessionEvent({
+        type: 'tool.call.completed',
+        sessionId: 's',
+        toolRunId: 'later-tool',
+        result: 'ok',
+        isError: false
+      })
+    })
+    const later = chatReducer(laterDisplay, {
       type: 'RECV_EVENT',
       event: legacyToSessionEvent(captured({ responseId: 'response-2' }))
     })

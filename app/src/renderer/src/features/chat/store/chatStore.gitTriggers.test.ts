@@ -39,14 +39,15 @@ describe('`turn.ended` 스토어 라우팅 (D27 · VP-72 · EP-46 ④)', () => {
     expect(harnessSession().turnEndTick).toBe(2)
   })
 
-  it('terminal 이 아니다 — 라이브 프리뷰와 진행 상태를 건드리지 않는다', () => {
+  it('끝 사유 end_turn 의 idle 은 진행을 끄고 라이브 텍스트를 확정 메시지로 옮긴다 (D-003)', () => {
     seedLive()
 
     ingestChatEvent(legacyToSessionEvent({ type: 'turn.ended', sessionId: 's' }))
 
     const entry = useChatStore.getState().sessions.s
-    expect(entry.live).toEqual({ text: '작성 중', reasoning: '', reasoningVisible: false })
-    expect(entry.session.inflight).toBe(true)
+    expect(entry.live).toEqual({ text: '', reasoning: '', reasoningVisible: false })
+    expect(entry.session.inflight).toBe(false)
+    expect(JSON.stringify(entry.session.messages)).toContain('작성 중')
   })
 
   it('형제 `turn.aborted` 는 같은 자리에서 다른 일을 한다 — 산출을 맞바꾸면 갈린다', () => {

@@ -9,7 +9,7 @@ import { installChatStoreHarness } from '../../store/chatStore.testHarness'
 import { useChatStore, ingestChatEvent } from '../../store/chatStore'
 import { TranscriptView } from './TranscriptView'
 import { setVirtualization } from './TranscriptViewport'
-import { legacyToSessionEvent } from '../../legacySessionEvent.testfixture'
+import { channelStateEvent, legacyToSessionEvent } from '../../legacySessionEvent.testfixture'
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
   ...(await import('../../../../shared/ui/renderHarness.testfixture')).fakeHooks,
@@ -239,7 +239,8 @@ it.each(
     const tails = dom.body.querySelectorAll('[data-markdown-tail]')
     expect(tails.map((node) => node.textContent.match(/[BC]000[12]/g))).toEqual([['C0001']])
     const beforeFinal = sent.length
-    dom.act(() => ingestChatEvent(legacyToSessionEvent({ type: 'telemetry', sessionId: 'b' })))
+    // 턴 끝은 채널 세션 idle 하나다 — 사용량(telemetry)은 턴을 닫지 않는다(H10).
+    dom.act(() => ingestChatEvent(channelStateEvent('b', 'idle', 'end_turn')))
     drain()
     expect(useChatStore.getState().sessions.b.session.inflight).toBe(false)
     const finalRequests = sent.slice(beforeFinal).filter((r) => r.completed)

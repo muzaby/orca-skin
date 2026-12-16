@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { AppMessagePart, LoadedMessage } from '../../../../../shared/ipc'
+import type { AppMessagePart, LoadedMessage, NormalizedEvent } from '../../../../../shared/ipc'
 import { userMessageId } from '../../../../../shared/message-id'
 import { chatReducer, initialChatState } from './chatReducer'
 import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
@@ -149,7 +149,7 @@ describe('VP-10 EP-5 ③ messages write sweep (l8, l11)', () => {
     })
     s = write(s, {
       type: 'RECV_EVENT',
-      event: {
+      event: legacyToSessionEvent({
         type: 'permission.requested',
         sessionId: 's',
         action: {
@@ -160,7 +160,7 @@ describe('VP-10 EP-5 ③ messages write sweep (l8, l11)', () => {
             plan: 'updated plan content'
           }
         }
-      } as unknown as Parameters<typeof chatReducer>[1] extends { event: infer E } ? E : never
+      } as unknown as NormalizedEvent)
     })
     expect(s.transcriptChanges.log.at(-1)).toEqual({ kind: 'replace', id: 'a:1', partsFrom: 3 })
 
