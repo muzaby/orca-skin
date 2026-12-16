@@ -161,7 +161,7 @@ describe('0360 ST-01 화면 상태 전이', () => {
     chatActions.send('첫')
     ingest(accepted([sentId('첫')], 'u:k1', '첫'), running('g1'), answer('a:k2', 'A'))
     expect(chatActions.send('둘')).toBe(true)
-    const queued = () =>
+    const queued = (): Array<{ id: string }> =>
       (useChatStore.getState().sessions.s1 as unknown as { pendingSteer?: Array<{ id: string }> })
         .pendingSteer ?? []
     const steer = queued()[0]?.id

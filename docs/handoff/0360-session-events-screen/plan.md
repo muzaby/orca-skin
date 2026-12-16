@@ -10,7 +10,7 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-16 |
 | 매핑 | H5 2단계 화면 쪽(사용자 결정 2026-12-16 — 하나로). 표시 규칙이 바뀌는 기능 변경이라 구현은 구현 에이전트가 한다 |
-| 상태 | **READY(ΔV1)** — 보호 시험 6 + 골든 · S-12 6 + ΔV1 2 · 시제품([`prototype.patch`](prototype.patch)) · `gate.json`(동치 1) · r1 PLAN_GAP 정정은 §20 |
+| 상태 | **READY(ΔV2)** — 보호 시험 6 + 골든 · S-12 6 + ΔV1 2 + ΔV2 3 · 시제품([`prototype.patch`](prototype.patch)) · `gate.json`(동치 1) · r1 PLAN_GAP 정정은 §20 · r1.1 PLAN_GAP 정정은 §21 |
 | 기준 커밋 | `f98e3a198`(0359 verify 2 PASS) |
 
 # Part I — Product & UX Contract
@@ -49,6 +49,7 @@
 - 첫 판(DRAFT → READY): D-001~D-009. READY 에서 §14 규칙 R1~R6(시제품 실측)을 더했다 — 결정 변경 없음.
 - 결과(사용자에게 보이는 차이): 새 대화 첫 메시지가 삽입 전까지 '보내는 중' · 진행 표시가 running 부터 · Work 에서 응답 중 입력을 더해도 한 구간. 그 밖은 그대로.
 - ΔV1(r1 PLAN_GAP, §20): 결정 변경 없음 — 앞 handoff 보호 시험 S-12 2 · C4 동치 1 · §10-A `prompt.accepted` 행 정정 · r1.1 요구 4(옛 `send` 지움 · 하위 세션 id 규칙 한 곳 · '보내는 중' 표시 · 비보호 시험 전환).
+- ΔV2(r1.1 PLAN_GAP, §21): 결정 변경 없음 — ST-01 반환 타입 1줄 · 게이트 밖에서 깨진 앞 handoff 보호 시험 S-12 3(0346 출구 표 · 0351 CLI 통합 2)과 그 셋을 pair 에 넣음.
 
 ## 4. 요구 비판적 검토
 
@@ -245,7 +246,7 @@ TO-BE  조정자 ─turn→ 발행기[저장(세션 이벤트) → 제목 → �
 | 0347 `acp-lifecycle.stages` · `claude-acp-signals.recorded` · 0351 `acp-content.recorded` · `opencode-channel.acp-content` · 0356 `acp-lifecycle.background` | 기록할 때 구간 id 확장 키만 떼고 그대로 판정(`withoutSegment`) | 통과(36) · 통과(39, ST-02 포함) |
 
 - 구간 id 로 깨지는 비보호 시험(구현자 몫): `acp-lifecycle.test.ts` 5 · `opencode/v1/channel.acp-port.test.ts` 7(시제품 실측).
-- ΔV1 에서 S-12 2(0359 IT-01 · 0346 `session-order`)를 더했다 — §20.
+- ΔV1 에서 S-12 2(0359 IT-01 · 0346 `session-order`)를 더했다 — §20. ΔV2 에서 S-12 3(0346 `session-event-exits` · 0351 CLI 통합 2)을 더했다 — §21.
 
 ### 시간 분배
 
@@ -296,6 +297,24 @@ TO-BE  조정자 ─turn→ 발행기[저장(세션 이벤트) → 제목 → �
 - 설계자 probe(r1 트리 `238ea4cc1` + ΔV1 S-12 사본 · 정정한 `gate.json`, 결과 파일은 판정이 아니라 남기지 않았다): **PASS** · 231 s / 600 s · 보호 7/7 동일 · pair 10/10(VP-08 15/15 · VP-10 56/56) · 변이 37 — red 36 · 동치 1 · 찾은 것 0. S-12 두 사본은 `typecheck:test` · eslint · prettier 0 오류.
 - 다음: 구현자 r1.1 — 위 요구를 구현하고 전체 게이트를 다시 돌려 `[구현자 기입]` 을 r1.1 로 고친 뒤 `impl/IMPL_DONE` 으로 넘긴다.
 
+## 21. ΔV2 — r1.1 PLAN_GAP 정정(설계 턴, 2026-12-16)
+
+판정: r1.1([`r1.1.md`](evidence/gate/r1.1.md) — PASS · 154 s / 600 s)의 PLAN_GAP 1(ST-01 반환 타입)은 설계 결함이다 — 보호 시험이 저장소 lint 규칙을 어겼다. 설계자가 모든 handoff 의 보호 사본을 r1.1 트리에서 다시 돌려, 게이트 밖에서 0360 이 깨뜨린 앞 handoff 보호 시험 셋을 더 찾았다(S-12 누락). 결정·AC 는 그대로다.
+
+| 항목 | 판정 | 정정 | 근거(관측) |
+|---|---|---|---|
+| PLAN_GAP — ST-01 `session-events-screen.states.test.ts:164` 반환 타입 없음(`explicit-function-return-type`) | 채택 | 원본·사본 `const queued = (): Array<{ id: string }> =>` | eslint 0 · ST-01 5/5 |
+| 0346 IT-01 `session-event-exits`(원본 `session-publisher-exits.test.ts`) — 창 전송 함수 개수 표 | 채택(S-12 누락) — 후계 없는 `message.submitted` 는 창으로 가지 않고(D-007) 보내기 거절은 `prompt.cancelled` 를 내는 거절 함수 하나로 간다(§10-A) | 표 `enqueue.ts` 3 → 2 · `send.ts` 15 → 5 | 기준 트리 `b8e535f33` 통과 · r1.1 트리 red 1 · 정정 뒤 4/4 |
+| 0351 AT-01·AT-02 CLI 통합(`claude-`·`opencode-acp-content.cli.integration.test.ts`) — 상태 갱신에 구간 `_meta` | 채택(S-12 누락) — ΔV0 의 기록 시험 정정과 같은 원인(D-006) | 적을 때 구간 키만 뗀다(ΔV0 와 같은 `withoutSegment`) | 기준 트리 통과 · r1.1 트리 red 3 · 정정 뒤 통과 |
+| 게이트가 위 셋을 돌리지 않았다 | 채택 — 누락 원인 | `gate.json`: VP-06 += CLI 통합 2 · VP-10 += `session-event-exits` | 위 셋은 전체 CI 에서만 돌았다 |
+
+- 전수 대조: 모든 handoff `gate.json` 의 보호 사본 112 가운데 있는 108 에서 시험 파일 103 을 r1.1 트리에서 돌렸다(vitest 90 · `node --test` 10 · renderer chat 폴더 3). 0360 이 깨뜨린 것은 위 셋이다. 없는 사본 4(`session-publisher.*` 이름 넷)는 기준 트리에도 없다.
+- 범위 밖(기준 트리에서도 실패 — 0360 무관): 0339 `managed-mcp.cli.integration`(`cacheAsOf`) · 0341 `test-isolation.acceptance.test.mjs` 2(처분표 · 등록 표).
+- 남은 구현자 일(r1.2): renderer chat 폴더의 비보호 시험 35 파일 · 81 케이스 실패(설계자 실측 — 보고는 39 파일). 실패마다 0360 이전 규칙 단언(새 규칙으로 고침)과 회귀(코드 고침)를 가르고, 시험을 지우거나 건너뛰지 않는다. IMPL_DONE 조건은 게이트 PASS · 전체 vitest(비-DB) green · `npm run lint && npm run typecheck` 0 이다.
+- 설계자 probe(r1.1 트리 `3518a3945` + ΔV2 정정, 결과 파일은 판정이 아니라 남기지 않았다): **PASS** · 401 s / 600 s · 보호 7/7 동일 · pair 10/10(VP-06 43/43 · VP-10 60/60) · 변이 37 — red 36 · 동치 1 · 찾은 것 0. 작업별 T1 92 s · T2 116 s · T3 150 s · T4 6 s — 이 실행은 pair 마다 ΔV1 probe 의 약 1.8 배로 느렸다(VP-04 14.2 s ↔ 7.9 s).
+- 시간 분배: T3 여유가 20 s 라 T1 200 → 170 s · T3 170 → 200 s 로 옮긴다(합 600 그대로 · `gate.json` `tasks`).
+- 다음: 구현자 r1.2 — 위 일을 마치고 전체 게이트를 다시 돌려 `[구현자 기입]` 을 r1.2 로 고친 뒤 `impl/IMPL_DONE` 으로 넘긴다.
+
 ## READY self-review
 
 - Decision Ledger ↔ AC 충돌 0 — D-001 ↔ AC1·AC2 · D-002 ↔ AC1 · D-003 ↔ AC3 · D-004 ↔ AC3(R5) · D-005 ↔ AC4 · D-006 ↔ AC4·AC5·AC6 · D-007 ↔ AC1 · D-008 ↔ AC3(idle 하나) · D-009 ↔ §19.
@@ -303,6 +322,7 @@ TO-BE  조정자 ─turn→ 발행기[저장(세션 이벤트) → 제목 → �
 - `gate.json` dry-run 형식 오류 0 · 시간 분배 합 600 s · census 미분류 0.
 - 설계 커밋은 구현 산출을 담지 않는다 — 시제품은 패치 파일로만 둔다. S-12 사본만 원본과 함께 담는다.
 - ΔV1 — ACTIVE 결정 ↔ AC 충돌 0: D-001 ↔ 차이 1 지움 · D-002 ↔ 차이 2(창 ACP 열 = 받은 갱신 열, IT-01) · D-004 ↔ '보내는 중' 표시 · D-006 ↔ 차이 4. S-12 2 는 r1 트리에서 통과하고 `gate.json` dry-run 형식 오류 0 · probe PASS 231 s.
+- ΔV2 — 결정·AC 변경 없음(충돌 0). 보호 시험 원본 4 파일 정정(0360 ST-01 · 0346 · 0351 둘)은 원본·사본 함께, r1.1 트리에서 통과 · eslint · prettier 0.
 
 ## [구현자 기입] 구현 보고 (r1.1)
 

@@ -90,7 +90,9 @@
         "src/agent/adapters/claude/acp-signals.recorded.test.ts",
         "src/agent/adapters/common/acp-content.recorded.test.ts",
         "src/agent/adapters/opencode/v1/channel.acp-content.test.ts",
-        "src/agent/adapters/common/acp-lifecycle.background.test.ts"
+        "src/agent/adapters/common/acp-lifecycle.background.test.ts",
+        "scripts/e2e/claude-acp-content.cli.integration.test.ts",
+        "scripts/e2e/opencode-acp-content.cli.integration.test.ts"
       ]
     },
     {
@@ -115,7 +117,8 @@
         "src/agent/features/sessions/session-runtime.acp-prompt.test.ts",
         "src/agent/app/chat-turn/claude-insertion-confirm.test.ts",
         "src/agent/app/chat-turn/opencode-insertion-confirm.test.ts",
-        "src/agent/features/chat/turn-coordinator.insertion.test.ts"
+        "src/agent/features/chat/turn-coordinator.insertion.test.ts",
+        "scripts/policy/session-event-exits.test.ts"
       ]
     },
     {
@@ -230,7 +233,7 @@
     {
       "id": "T1",
       "title": "수명 기계 구간 id · 창 생산자 · 세션 이벤트 창 칸",
-      "budgetSeconds": 200
+      "budgetSeconds": 170
     },
     {
       "id": "T2",
@@ -240,7 +243,7 @@
     {
       "id": "T3",
       "title": "저장 구간 출처 · 0359 회귀",
-      "budgetSeconds": 170
+      "budgetSeconds": 200
     },
     {
       "id": "T4",

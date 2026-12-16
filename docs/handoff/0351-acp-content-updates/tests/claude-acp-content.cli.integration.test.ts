@@ -184,6 +184,19 @@ afterAll(async () => {
 
 type Note = AcpUpdateSessionNotification | Parameters<NonNullable<AcpClientPort['extension']>>[0]
 
+// 0360 S-12 정정(설계 턴): 수명 기계가 running 구간마다 구간 id 를 상태 갱신의 `_meta["com.orcinus-orca/segment"]` 로 싣는다
+// (0360 D-006). 그 키의 뜻은 0360 ST-02(`acp-lifecycle.segment.test.ts`)가 보고, 이 시험은 적을 때 그 키만 떼고 그대로 판정한다.
+function withoutSegment<T extends { update: object }>(note: T): T {
+  const meta = (note.update as { _meta?: Record<string, unknown> })._meta
+  if (!meta || !('com.orcinus-orca/segment' in meta)) return note
+  const rest = { ...meta }
+  delete rest['com.orcinus-orca/segment']
+  const update: Record<string, unknown> = { ...note.update }
+  if (Object.keys(rest).length > 0) update._meta = rest
+  else delete update._meta
+  return { ...note, update } as T
+}
+
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 async function open(text: string, promptUuid: string, extra: Partial<TurnRequest> = {}) {
   const adapter = new ClaudeAdapter()
@@ -199,9 +212,10 @@ async function open(text: string, promptUuid: string, extra: Partial<TurnRequest
     acpClient: {
       // 0352 ΔV: 설정 옵션 갱신(ADR-020)은 0352 시험이 본다 — 여기서는 내용·수명 갱신만 적는다.
       update: (notification) => {
-        if (notification.update.sessionUpdate !== 'config_option_update') notes.push(notification)
+        if (notification.update.sessionUpdate !== 'config_option_update')
+          notes.push(withoutSegment(notification))
       },
-      extension: (notification) => notes.push(notification)
+      extension: (notification) => notes.push(withoutSegment(notification))
     },
     ...extra
   }

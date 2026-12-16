@@ -6,6 +6,10 @@
 //    파일·개수와 정확히 같다(hook 원천이 아닌 직접 전송과 발행기·저장 송신기의 최종 전달만 남는다).
 // ③ `.publish({ route })` 호출은 plan §10 표의 파일·경로·개수와 정확히 같다(route 가 리터럴이 아니면 '?').
 // ④ 발행기는 `bootstrap.ts` 에서 한 번 만들고 저장 송신·제목·중계 단계를 저장 송신기와 제목 생성기에 잇는다.
+//
+// 0360 S-12 정정(설계 턴): 창 통지가 세션 이벤트가 된다(0360 D-001 · D-007). 후계 없는 `message.submitted` 는 창으로
+// 보내지 않고(`enqueue.ts` 3 → 2), 보내기 거절 오류들은 `prompt.cancelled` 를 내는 거절 함수 하나로 보낸다(`send.ts`
+// 15 → 5). 출구 파일과 발행 경로 표는 그대로다.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
@@ -114,9 +118,9 @@ describe('0346 IT-01 세션 이벤트 출구', () => {
   it('창 전송 함수의 값 사용은 표의 파일·개수뿐이다', () => {
     expect(sorted(found.sends)).toEqual({
       'app/agent-host/bootstrap.ts': 7,
-      'app/chat-turn/enqueue.ts': 3,
+      'app/chat-turn/enqueue.ts': 2,
       'app/chat-turn/index.ts': 3,
-      'app/chat-turn/send.ts': 15
+      'app/chat-turn/send.ts': 5
     })
   })
 
