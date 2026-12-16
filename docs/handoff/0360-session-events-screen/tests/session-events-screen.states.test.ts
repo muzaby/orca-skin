@@ -15,6 +15,8 @@
 // - ΔV3(R7): 보내는 중은 진행 표시가 아니지만 보내기 진행이다 — 새 대화의 첫 메시지가 삽입 전이면 실패 초안이 아니고,
 //   거절되면 실패 초안이다.
 // - ΔV3(R8): 세션 완료 표시(끝 구독)는 끝남으로 닫힌 idle 에서만 — 중단·실패는 완료가 아니다.
+// - ΔV4(R7): 에이전트 호스트를 잃으면 보내는 중 메시지는 거절처럼 풀린다 — 버블이 지워지고 글이 입력창으로 돌아오며 오류가
+//   보인다.
 
 import { afterEach, describe, expect, it } from 'vitest'
 import { chatReducer, initialChatState } from '../reducer/chatReducer'
@@ -22,6 +24,7 @@ import {
   chatActions,
   failedNewChatDraftKey,
   ingestChatEvent,
+  onHostLifecycle,
   subscribeTurnEnd,
   useChatStore
 } from './chatStore'
@@ -249,6 +252,16 @@ describe('0360 ST-01 화면 상태 전이', () => {
     ingest({ type: 'prompt.cancelled', sessionId: '', oo: { ids: [sent!.clientId], error } })
     expect(draft().some((m) => m.pending === true)).toBe(false)
     expect(failedNewChatDraftKey(useChatStore.getState())).toBe(key)
+  })
+
+  it('호스트를 잃으면 보내는 중 메시지는 거절처럼 풀린다 — 버블이 지워지고 글이 입력창으로 돌아오며 오류가 보인다(R7 · ΔV4)', () => {
+    open()
+    expect(chatActions.send('보낼 말')).toBe(true)
+    sentId('보낼 말')
+    onHostLifecycle({ kind: 'exited', host: 'agent' } as never)
+    expect(messages().some((m) => m.pending === true)).toBe(false)
+    expect(useChatStore.getState().draftRestore).toMatchObject({ key: 's1', text: '보낼 말' })
+    expect(session().error, '호스트를 잃은 오류').toBeTruthy()
   })
 
   it('세션 완료 표시는 끝남으로 닫힌 idle 에서만 — 중단·실패는 완료가 아니다(R8 · ΔV3)', () => {

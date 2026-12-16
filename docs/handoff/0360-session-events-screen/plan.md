@@ -10,7 +10,7 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-16 |
 | 매핑 | H5 2단계 화면 쪽(사용자 결정 2026-12-16 — 하나로). 표시 규칙이 바뀌는 기능 변경이라 구현은 구현 에이전트가 한다 |
-| 상태 | **READY(ΔV3)** — 보호 시험 6 + 골든(ST-01 8 사례) · S-12 6 + ΔV1 2 + ΔV2 3 + ΔV3 형식 5 · 시제품([`prototype.patch`](prototype.patch) · [`prototype-dv3.patch`](prototype-dv3.patch)) · `gate.json`(동치 1) · 정정은 §20(r1) · §21(r1.1) · §22(r1.2) |
+| 상태 | **READY(ΔV4)** — 보호 시험 6 + 골든(ST-01 9 사례) · S-12 6 + ΔV1 2 + ΔV2 3 + ΔV3 형식 5 · 시제품([`prototype.patch`](prototype.patch) · [`prototype-dv3.patch`](prototype-dv3.patch) · [`prototype-dv4.patch`](prototype-dv4.patch)) · `gate.json`(동치 1) · 정정은 §20(r1) · §21(r1.1) · §22(r1.2) · §23(r1.3) |
 | 기준 커밋 | `f98e3a198`(0359 verify 2 PASS) |
 
 # Part I — Product & UX Contract
@@ -51,6 +51,7 @@
 - ΔV1(r1 PLAN_GAP, §20): 결정 변경 없음 — 앞 handoff 보호 시험 S-12 2 · C4 동치 1 · §10-A `prompt.accepted` 행 정정 · r1.1 요구 4(옛 `send` 지움 · 하위 세션 id 규칙 한 곳 · '보내는 중' 표시 · 비보호 시험 전환).
 - ΔV2(r1.1 PLAN_GAP, §21): 결정 변경 없음 — ST-01 반환 타입 1줄 · 게이트 밖에서 깨진 앞 handoff 보호 시험 S-12 3(0346 출구 표 · 0351 CLI 통합 2)과 그 셋을 pair 에 넣음.
 - ΔV3(r1.2 PLAN_GAP, §22): 결정 변경 없음 — R2 넓힘(불러온 대화의 열린 구간도 닫음) · R7(보내는 중은 보내기 진행) · R8(완료 표시는 끝남에서만) · ST-01 세 사례 · 경계 B4·B5 · 보호 원본 형식 5.
+- ΔV4(r1.3 PLAN_GAP, §23): 결정 변경 없음 — 0351 CLI 통합 2 를 게이트에서 verify 필수 확인으로 옮김(환경마다 판정이 갈림) · ST-01 호스트 잃음 사례(R7) · 설계 질문 셋 답.
 
 ## 4. 요구 비판적 검토
 
@@ -280,6 +281,7 @@ TO-BE  조정자 ─turn→ 발행기[저장(세션 이벤트) → 제목 → �
 
 - 시제품 실측: `tsc -p tsconfig.node.json` 0 오류 · 0359 AT-01·IT-01(Work 골든 포함)이 ACP 구간 id 만으로 통과 · ST-02 · IT-02 · S-12 정정본 통과.
 - 구현 마지막: 전체 게이트 PASS + `npm run lint && npm run typecheck` + `check-ui-thread` · `check-test-budgets` · `check-doc-inventory --check` · `check-product-naming` · `IPC_CONTRACT.md` `oo:chat:event` 행 · 화면 시각 확인(보내는 중 표시 · Work 구간 · 진행 표시 — 사람 실기).
+- verify 필수 확인(게이트 밖 · ΔV4): 사용자 PC 에서 `node node_modules/vitest/vitest.mjs run scripts/e2e/claude-acp-content.cli.integration.test.ts scripts/e2e/opencode-acp-content.cli.integration.test.ts` 를 돌려 verify.md 에 적는다 — 실패면 고침(구현자). 번들 CLI 의 하위 에이전트 장면은 실행 환경에 따라 기준 트리에서도 멈춰 게이트 판정에 두지 않는다(§23).
 
 ## 20. ΔV1 — r1 PLAN_GAP 정정(설계 턴, 2026-12-16)
 
@@ -353,6 +355,23 @@ TO-BE  조정자 ─turn→ 발행기[저장(세션 이벤트) → 제목 → �
 - 보호 시험: ST-01 에 세 사례를 더했다(R2 넓힘 · R7 · R8). r1.2 트리에서 셋 red · 앞 다섯 통과. 시제품([`prototype-dv3.patch`](prototype-dv3.patch) — 화면 reducer 끝 조각 · store 끝 구독 · 실패 초안)에서 ST-01 8/8 · renderer chat 폴더 425 파일 green · AT-01 골든 통과 · 훅 실패 20 → 13(남은 13 은 위 "시험 갱신").
 - 다음: 구현자 r1.3 — R2 넓힘 · R7 · R8 을 구현하고 위 가름 표의 시험을 고친 뒤 전체 게이트 PASS · 전체 vitest(비-DB) green · `npm run lint && npm run typecheck` 0 으로 `impl/IMPL_DONE`. `npm run lint` 의 `--fix` 가 보호 사본을 바꾸면 커밋하지 말고 알린다.
 
+## 23. ΔV4 — r1.3 PLAN_GAP 정정(설계 턴, 2026-12-17)
+
+판정: r1.3([`r1.3.md`](evidence/gate/r1.3.md) — FAIL · 258 s / 600 s · VP-06 1)의 PLAN_GAP 은 설계 결함이다 — ΔV2 가 VP-06 에 넣은 0351 CLI 통합 시험은 실행 환경에 따라 기준 트리에서도 결과가 갈려, 구현자 환경에서 게이트가 PASS 에 닿지 못한다. 같은 r1.3 트리가 사용자 PC 에서는 전체 게이트 PASS 다. 결정·AC 는 그대로이고, CLI 통합 둘을 게이트에서 verify 필수 확인으로 옮기며 R7 의 호스트 잃음 사례를 ST-01 에 더한다.
+
+| r1.3 항목 | 판정 | 정정 | 근거(관측) |
+|---|---|---|---|
+| PLAN_GAP — VP-06 의 0351 CLI 통합(하위 에이전트 장면)이 구현자 환경에서 기준 트리도 실패 | 채택 — 게이트 값은 구현자·검증자 환경에서 같아야 한다 | `gate.json` VP-06 에서 `claude-`·`opencode-acp-content.cli.integration.test.ts` 를 뺀다(시험은 그대로 — 지우거나 건너뛰지 않음). §19-G 에 verify 필수 확인(사용자 PC 실행 · 실패면 고침)으로 둔다. 같은 구간 `_meta` 모양은 VP-06 의 기록 재생 시험 넷(ΔV0 S-12)이 게이트 안에서 본다 | 설계자 probe(사용자 PC · r1.3 트리 `a66f661d2`, 결과 파일은 남기지 않음): **PASS** · 256 s / 600 s · 보호 7/7 · pair 10/10(VP-06 43/43 · CLI 둘 포함) · 변이 red 36 · 동치 1 · 찾은 것 0 · 구현자 환경은 CLI 기준 실패 11(`claude-input.cli` 8 포함) |
+| 차이 1 — 실패 초안을 오류 기록으로 판정 | 받음 — R7 과 ST-01(보내는 중은 실패 초안 아님 · 거절되면 실패 초안)을 만족한다. 오류 없는 거절(사용자 취소)은 실패 초안이 아니다 | 없음 | ST-01 9/9 중 R7 사례 통과(r1.3) |
+| 차이 2 — 송신기가 ACP 구간 시작으로 구간 키를 채움 | 받음 — D-006 · R6 대로 실패 영수증이 구간 안 키를 받는다(퇴역한 `response.boundary` 만 채우던 결함) | 없음 | r1.3 구현 보고 |
+| 호스트 잃음(`dropPendingSends`) 시험 없음 | 결함 — 보내는 중 버블을 먼저 지운 뒤 `HOST_LOST` 를 보내(`chatStore.ts:1300-1301`) 리듀서가 바쁨을 보지 못해 오류가 뜨지 않는다. 글만 입력창으로 조용히 돌아온다 | ST-01 새 사례(R7 · 호스트 잃음 → 버블 지움 · 글 되돌림 · 오류) | r1.3 트리 red(오류 없음) · 시제품([`prototype-dv4.patch`](prototype-dv4.patch) — 두 줄 순서 바꿈)에서 ST-01 9/9 · `chatStore.hostLifecycle` 포함 35/35 |
+| 질문 3 — 다른 구간 id 의 idle 이 열린 메시지를 마감 | 맞음 — 기록기는 0359(기준 트리)부터 채널 세션의 끝 사유 idle 마다 턴을 마감했고(D-003 끝 = idle 하나), 끝 조각은 같은 id 일 때만 쓴다(M4). r1.3 의 `writer.test.ts` 기대 셋은 이 규칙과 ST-01 Work 실패 사례(끝 조각은 마지막 내용 메시지, 실패 파트는 제 메시지)에 맞다 | 없음 | `writer.ts` `session.state` 갈래(@`b8e535f33` · r1.3) |
+| 질문 4 — 주의 표시가 남은 정상 끝의 완료 표시 | 0254 동작 그대로 — R8 은 끝 사유만 거른다 | 없음 | — |
+| 질문 5 — `persistence-scenarios` 의 질문 도구 검사가 공허 | 질문 도구는 §10-A `session.tool` 행에 든다 — 시작은 처리기가 받은 `tool_call`, 답의 완료는 `tool_call_update`(completed) + `oo.askAnswer`(송신기 `fromAcp`). 픽스처의 처리기 대역이 도구 갱신을 내지 않아 검사 대상이 0 이다 | 구현자 r1.4: 픽스처가 도구 이벤트마다 처리기 갱신을 내게 하고, "질문 답 직후 창에 그 도구의 완료가 없다"를 "창에 tool-q 시작 프레임이 있다"는 양성 단언과 짝짓는다 | 기준 트리의 같은 검사는 옛 창 이벤트 열에서 시작 프레임이 있어 공허하지 않았다 |
+
+- 시간: VP-06 이 CLI 통합 둘(사용자 PC 약 20 s)을 덜어 게이트가 줄어든다 — 작업 예산은 그대로(T1 170 · T2 190 · T3 200 · T4 40).
+- 다음: 구현자 r1.4 — 호스트 잃음 순서와 질문 도구 픽스처를 고치고 전체 게이트 PASS · 전체 vitest(비-DB) green · `npm run lint && npm run typecheck` 0 으로 `impl/IMPL_DONE`.
+
 ## READY self-review
 
 - Decision Ledger ↔ AC 충돌 0 — D-001 ↔ AC1·AC2 · D-002 ↔ AC1 · D-003 ↔ AC3 · D-004 ↔ AC3(R5) · D-005 ↔ AC4 · D-006 ↔ AC4·AC5·AC6 · D-007 ↔ AC1 · D-008 ↔ AC3(idle 하나) · D-009 ↔ §19.
@@ -362,6 +381,7 @@ TO-BE  조정자 ─turn→ 발행기[저장(세션 이벤트) → 제목 → �
 - ΔV1 — ACTIVE 결정 ↔ AC 충돌 0: D-001 ↔ 차이 1 지움 · D-002 ↔ 차이 2(창 ACP 열 = 받은 갱신 열, IT-01) · D-004 ↔ '보내는 중' 표시 · D-006 ↔ 차이 4. S-12 2 는 r1 트리에서 통과하고 `gate.json` dry-run 형식 오류 0 · probe PASS 231 s.
 - ΔV2 — 결정·AC 변경 없음(충돌 0). 보호 시험 원본 4 파일 정정(0360 ST-01 · 0346 · 0351 둘)은 원본·사본 함께, r1.1 트리에서 통과 · eslint · prettier 0.
 - ΔV3 — ACTIVE 결정 ↔ AC 충돌 0: D-004 ↔ R7(진행 표시만 running, 보내기 진행은 보내는 중부터) · D-006 ↔ R2 넓힘 · D-007 ↔ R8(`turn.ended` 의 후계 소비처). ST-01 세 사례는 r1.2 트리에서 red · 시제품에서 8/8 · 원본·사본 같음 · eslint · prettier 0.
+- ΔV4 — 결정·AC 변경 없음(충돌 0). VP-06 은 기록 재생 시험만으로 결정적이고, CLI 통합 둘은 §19-G verify 필수 확인이다. ST-01 호스트 잃음 사례는 r1.3 트리에서 red · 시제품 9/9 · `gate.json` dry-run 형식 오류 0.
 
 ## [구현자 기입] 구현 보고 (r1.1)
 

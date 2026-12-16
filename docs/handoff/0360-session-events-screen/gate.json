@@ -90,9 +90,7 @@
         "src/agent/adapters/claude/acp-signals.recorded.test.ts",
         "src/agent/adapters/common/acp-content.recorded.test.ts",
         "src/agent/adapters/opencode/v1/channel.acp-content.test.ts",
-        "src/agent/adapters/common/acp-lifecycle.background.test.ts",
-        "scripts/e2e/claude-acp-content.cli.integration.test.ts",
-        "scripts/e2e/opencode-acp-content.cli.integration.test.ts"
+        "src/agent/adapters/common/acp-lifecycle.background.test.ts"
       ]
     },
     {
