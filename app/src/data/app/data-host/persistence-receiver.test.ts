@@ -318,6 +318,16 @@ const telemetry = (): SessionEvent => ({
   sessionId: S,
   acp: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
 })
+const usageUpdate = (): SessionEvent => ({
+  type: 'session.state',
+  sessionId: S,
+  acp: {
+    sessionUpdate: 'usage_update',
+    used: 0,
+    size: 1000,
+    _meta: { 'com.orcinus-orca/usage': { inputTokens: 1, outputTokens: 1 } }
+  }
+})
 const background = (sequence: number, taskId: string): BackgroundEvent => ({
   type: 'background.task',
   sessionId: S,
@@ -494,9 +504,10 @@ describe('턴 저장 스트림의 받는 끝', () => {
     const receiver = createPersistenceReceiver({ db, usage: () => undefined, notifyAgent })
     const frames = PERSISTENCE_SCENARIOS.artifact!
     // 게시 기록은 세션이 생긴 뒤, 도구 호출이 시작되기 전에 생긴다.
-    const startedAt = frames.findIndex(
-      (frame) => (frame.payload as { ev?: { type?: string } }).ev?.type === 'tool.call.started'
-    )
+    const startedAt = frames.findIndex((frame) => {
+      const ev = (frame.payload as { event?: { type?: string; acp?: { status?: string } } }).event
+      return ev?.type === 'session.tool' && ev.acp?.status === 'in_progress'
+    })
     await replayFrames(receiver, frames.slice(0, startedAt))
     db.artifacts.createPublication({
       publicationId: 'pub-1',
@@ -515,9 +526,20 @@ describe('턴 저장 스트림의 받는 끝', () => {
     await replayFrames(receiver, frames.slice(startedAt))
     expect(notifyAgent).not.toHaveBeenCalled()
     const started = frames
-      .map((frame) => (frame.payload as { ev?: { type?: string; messageKey?: string } }).ev)
-      .find((ev) => ev?.type === 'tool.call.started')
-    const key = started?.messageKey
+      .map(
+        (frame) =>
+          (
+            frame.payload as {
+              event?: {
+                type?: string
+                acp?: { status?: string }
+                oo?: { messageKey?: string }
+              }
+            }
+          ).event
+      )
+      .find((ev) => ev?.type === 'session.tool' && ev.acp?.status === 'in_progress')
+    const key = started?.oo?.messageKey
     expect(key).toEqual(expect.any(String))
     const owner = db.findMessageByKey(S, key!)
     expect(owner).toBeDefined()
@@ -574,6 +596,7 @@ describe('턴 저장 스트림의 받는 끝', () => {
     const d = stream(db, usage).drive()
     d.event(session())
     d.event(text('answer'))
+    d.event(usageUpdate())
     d.event(telemetry())
     await d.settle()
     expect(seen).toEqual([expect.any(Number)])

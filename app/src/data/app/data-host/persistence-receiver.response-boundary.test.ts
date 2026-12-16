@@ -34,9 +34,13 @@ describe('Work response boundary composition (data)', () => {
       // 송신기가 낸 경계 이벤트가 보낸 순서 그대로 저장돼 재로드에서도 같은 열로 나온다.
       const sent = frames
         .filter((frame) => frame.method === 'turn.event')
-        .map((frame) => (frame.payload as { ev: { type: string; boundary?: unknown } }).ev)
-        .filter((ev) => ev.type === 'response.boundary')
-        .map((ev) => ev.boundary)
+        .map(
+          (frame) =>
+            (frame.payload as { event: { type: string; oo?: { responseBoundary?: unknown } } })
+              .event
+        )
+        .filter((ev) => ev.type === 'session.state' && ev.oo?.responseBoundary !== undefined)
+        .map((ev) => ev.oo!.responseBoundary)
       expect(sent.map((boundary) => (boundary as { phase: string }).phase)).toEqual([
         'begin',
         'end',
