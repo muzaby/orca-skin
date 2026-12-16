@@ -342,3 +342,7 @@ TO-BE  어댑터(acp-content: 갱신 → 원천 짝) ─ACP→ 처리기 client(
 
 ## [검증자 기입] 파생 이슈
 
+| ID | verify | 내용 | 처리 |
+|---|---|---|---|
+| D1 | 1 | head CI red — 표 R 범위 DB 시험 4파일 9케이스가 옛 `payload.ev` 를 읽거나 SD-05′ 표본에 `usage_update` 가 없다([verify.md](verify.md) D1) | 고침(구현자) — r2 |
+
