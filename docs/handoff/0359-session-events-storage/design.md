@@ -7,7 +7,7 @@
 | 단계 | 하는 일 | 동작 | 선행 |
 |---|---|---|---|
 | 1단계 저장 쪽 — [0359](plan.md) | 처리기가 받은 ACP 갱신(어댑터 한 곳에서 나온 흐름)으로 세션 이벤트를 만들고, 피어 포트 턴 저장 스트림(`turn.*`)의 페이로드를 세션 이벤트로 바꾼다. 데이터 호스트 기록기는 세션 이벤트를 직접 읽어 같은 DB 행을 쓴다 | 보존(DB 행) | 0358 PASS |
-| 2단계 화면 쪽 | 창 포트 채팅 이벤트를 세션 이벤트로 바꾸고 renderer 가 세션 이벤트로 그린다 — 진행 중 = running · 버블 자리 = `user_message` 삽입 · 끝 = idle. Work 응답 구간의 기준을 상태 전이로 바꾼다(T-05) | **변경**(표시 규칙 · Work 구간) | 1단계 |
+| 2단계 화면 쪽 — [0360](../0360-session-events-screen/plan.md) | 창 포트 채팅 이벤트를 세션 이벤트로 바꾸고 renderer 가 세션 이벤트로 그린다 — 진행 중 = running · 버블 자리 = `user_message` 삽입 · 끝 = idle · 보낸 메시지는 삽입까지 보류. Work 응답 구간의 기준을 상태 전이로 바꾸고 구간 id 를 ACP 확장으로 싣는다(T-05 · T-08) | **변경**(표시 규칙 · Work 구간) | 1단계 |
 | 3단계 셸 이름 | 셸 수명 이벤트 `turn.started`·`turn.ended`·`session.ended` → `session.busy`·`session.idle`·`session.deleted`(`approval.pending`·`harness.exited` 그대로, lease 의미 그대로) | 보존 | 2단계 |
 | 4단계 옛 이름 제거 | `NormalizedEvent`·`BackgroundEvent`·`ProviderMessageEvent` 와 짝 장치(T-03)를 지우고, 백그라운드 기록(`provider.event`)도 세션 이벤트로, 어댑터·처리기를 SDK 앱·연결 API(`agent()`·`client()`·`connect`)로 잇는다 | 보존 | 3단계 |
 
@@ -24,6 +24,9 @@
 | 단계 목록 | 합의한 4단계 유지 — 세션 이벤트 생산은 1단계에, SDK 연결은 4단계에 합친다 | 2026-12-16 |
 | 1단계 저장 이벤트의 원천 | 어댑터 ACP 흐름 + 짝 장치. 기본 요구: "acp sdk를 사용하는 것이며 acp 운영이 파편화되지 않는것" | 2026-12-16 |
 | 표기 | 단계는 "1단계 … 4단계"로 적는다 — 번호·기호를 섞지 않는다 | 2026-12-16 |
+| 2단계 분할 | 하나로 — 10분 게이트를 넘으면 그때 나눈다 | 2026-12-16 |
+| 보낸 직후 화면 | 안 B(재설계대로) — 보낸 메시지는 대화에 바로 보이되 '보내는 중', 삽입되면 정식 버블 · 진행 표시는 running 에서 | 2026-12-16 |
+| Work 구간 id | 지금 원리 유지(구간에 id, 실패가 id 를 가리킴) + ACP 확장으로 싣는다 | 2026-12-16 |
 
 ## 3. 시리즈 결정
 
@@ -36,6 +39,7 @@
 | T-05 | 저장 형식 유지: 기록기는 세션 이벤트를 직접 읽어 지금과 같은 DB 행을 쓴다 — 세션 이벤트를 옛 입력으로 되만드는 해석기를 두지 않는다. Work 프로필의 응답 구간(`response_boundary` 시작·끝)은 처리기(조정자)가 정해 `session.state` 의 `oo.responseBoundary` 로 싣는다 — 1단계는 지금 기준 그대로, 2단계에서 기준을 채널 세션 상태 전이(running → idle, 끝 사유 → outcome)로 바꾸고 구간은 그 상태 갱신의 세션 이벤트에 탄다. 기록기는 두 단계 모두 같은 코드다 | 사용자 결정(저장 형식 유지 · 상태 전이 기준) · 턴 실패 영수증이 구간 id 를 참조한다 — 구간을 정하는 자리가 하나여야 저장·화면·영수증이 같은 id 를 쓴다 · "두 번 일하지 말것" |
 | T-06 | 피어 포트 F1 메서드(`turn.begin`·`turn.event`·`turn.failureEvent`·`turn.artifactEvent`·`turn.askAnswers`·`turn.commitUser`·`turn.end`)와 봉투·응답 뜻은 그대로, 이벤트 페이로드만 바꾼다. 백그라운드 기록 `provider.event` 는 4단계 | 범위를 페이로드로 묶는다 · 백그라운드 기록은 `BackgroundEvent` 와 함께 바뀐다 |
 | T-07 | SQLite 없는 오라클: 같은 하네스 입력을 옛 길(기준 트리)과 새 길로 흘려 기록기의 DB 호출열을 대조한다(설계 턴이 기준 트리에서 뜬 골든). 단일 원천은 저장 페이로드의 `acp` 값이 처리기 client 가 받은 ACP 갱신과 같은 값·차례인지로 본다 | 사용자 PC 게이트는 better-sqlite3 가 Electron ABI 라 DB 시험을 돌리지 못한다 |
+| T-08 | Work 응답 구간 id(2단계부터): 수명 기계(ACP 단일 생산자)가 running 에 들어갈 때 id 를 정해 그 구간의 `state_update`(running · 끝 idle)에 `_meta["com.orcinus-orca/segment"]` 로 싣는다(ADR-019 확장 규칙). 저장·화면·실패 영수증이 그 값을 쓴다 | 사용자 결정(지금 원리 + ACP 확장) · ACP 에는 구간 이름표가 없다 |
 
 ## 4. 1단계 저장 대응
 
