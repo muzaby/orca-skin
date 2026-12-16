@@ -10,7 +10,7 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-16 |
 | 매핑 | H5 2단계 화면 쪽(사용자 결정 2026-12-16 — 하나로). 표시 규칙이 바뀌는 기능 변경이라 구현은 구현 에이전트가 한다 |
-| 상태 | **DRAFT** — Part I · 대응표 · 규칙 표 확정. 남은 것: 보호 시험 · 시제품 seam · `gate.json` · census(§21) |
+| 상태 | **READY** — 보호 시험 6 + 골든 · S-12 6 · 시제품([`prototype.patch`](prototype.patch)) · `gate.json` |
 | 기준 커밋 | `f98e3a198`(0359 verify 2 PASS) |
 
 # Part I — Product & UX Contract
@@ -46,7 +46,7 @@
 
 ### 갱신 메모
 
-- 첫 판(DRAFT): D-001~D-009.
+- 첫 판(DRAFT → READY): D-001~D-009. READY 에서 §14 규칙 R1~R6(시제품 실측)을 더했다 — 결정 변경 없음.
 - 결과(사용자에게 보이는 차이): 새 대화 첫 메시지가 삽입 전까지 '보내는 중' · 진행 표시가 running 부터 · Work 에서 응답 중 입력을 더해도 한 구간. 그 밖은 그대로.
 
 ## 4. 요구 비판적 검토
@@ -92,7 +92,20 @@
 
 ## 7-A. V / Trace Matrix
 
-Delta V — 기준 0359(`f98e3a198`) + 증분. pair 번호는 `gate.json` 을 쓸 때 정한다(§21).
+Delta V — 기준 0359(`f98e3a198`) + 증분. pair 는 아래 표, 시험·시간은 §19.
+
+| Pair | left ↔ right | requiredness | 작업 |
+|---|---|---|---|
+| VP-01 | R-01 ↔ AT-01(화면 골든) | REQUIRED | T2 |
+| VP-02 | R-02 ↔ AT-02 · (0345·0346·0358·0359 문서) | REQUIRED · REGRESSION | T4 |
+| VP-03 | AR-01 ↔ IT-01(창 단일 원천) | REQUIRED | T1 |
+| VP-04 | AR-02 ↔ IT-02 · (0345 · 0359 IT-02 S-12) | REQUIRED · REGRESSION | T1 |
+| VP-05 | SD-01 ↔ ST-01(화면 상태 전이) | REQUIRED | T2 |
+| VP-06 | SD-02 ↔ ST-02 · (0347·0351·0356 S-12) | REQUIRED · REGRESSION | T1 |
+| VP-07 | MD-01 ↔ UT `sessionEventState.test.ts` | REQUIRED | T2 |
+| VP-08 | (0359 R·AR) ↔ AT·IT 저장 골든 · 단일 원천 | REGRESSION | T3 |
+| VP-09 | MD-03 ↔ UT `writer.session-events.test.ts` · `acp-lifecycle.test.ts` | REQUIRED | T3 |
+| VP-10 | (0346·0350~0354 SD) ↔ ST | REGRESSION | T1 |
 
 | Node | 레벨 | 계약 | provenance |
 |---|---|---|---|
@@ -196,11 +209,73 @@ TO-BE  조정자 ─turn→ 발행기[저장(세션 이벤트) → 제목 → �
 | B2 | 세션 로드(DB → 화면) 응답 모양은 그대로 | 저장 형식 유지 |
 | B3 | 이미 저장된 `unknown` 결과 구간은 그대로 보인다 | 저장 형식 유지 — 새 구간만 상태 전이 기준 |
 
-## 21. READY 전 남은 일
+## 14. 더 정한 규칙(설계 턴 — 시제품 실측)
 
-- 보호 시험 원본: AT-01(화면 골든 — 기준 트리에서 0359 하네스 + 화면 store 로 뜬다) · IT-01(창 단일 원천) · IT-02(창 `oo` 칸) · ST-01(§10-C 칸) · ST-02(구간 id) · AT-02(ADR-028) · S-12 목록(§8 후보 6 + 0359 IT-02 · 0359 하네스).
-- 시제품: 수명 기계 구간 id · 송신기 창 대응 · 화면 수신 규칙의 순수 seam → 핵심 자리 좌표.
-- `gate.json`(pair · 핵심 자리 · 변이 · 시간 분배 ≤ 600 s) · §10 census.
+| ID | 규칙 | 근거 |
+|---|---|---|
+| R1 | Work 구간의 시작 조각은 그 구간의 첫 표시 내용(채널 세션의 글·생각·도구·압축·정착 알림 — 하위 세션 내용 아님)이 쓰이는 어시스턴트 메시지 앞에 쓴다. 표시 내용이 없는 구간은 조각을 남기지 않는다 | 지금 "표시 가능한 이벤트만 구간을 연다"(`response-boundary.ts` `isResponseDisplayEvent`)와 같다 · 0359 Work 골든이 그대로 통과(시제품) |
+| R2 | 끝 조각은 구간의 **마지막** 어시스턴트 메시지 끝에 쓴다 — 응답 중 삽입으로 메시지가 나뉘면 시작과 다른 메시지다 | 삽입 뒤 내용이 구간 밖으로 밀리지 않게(ST-01 Work 삽입 사례) |
+| R3 | 구간 id 의 확장 키 · 끝 결과 규칙의 SSOT 는 `app/src/shared/session-segment.ts`(수명 기계 · 기록기 · 화면이 같이 쓴다) | §10-D · 여러 레이어 같은 규칙 |
+| R4 | 화면 진행·끝·구간·삽입 판정은 순수 seam `app/src/renderer/src/features/chat/lib/sessionEventState.ts`(`foregroundChange` · `segmentEdge` · `acceptedIds`)만으로 한다 — store · reducer 는 그 결과로 상태를 바꾼다 | 핵심 자리를 순수 모듈에 둔다(C4) |
+| R5 | 0068 의 폐기 사유(랜딩 → 대화 전환 지연 · 답변 중 위치 점프)를 되살리지 않는다: 보류 메시지는 보낸 즉시 대화 제자리에 서고(전환 즉시), 삽입 확인은 그 자리에서 정식으로 바꾼다(이동 없음). 응답 중에 보낸 메시지만 대기 줄에서 삽입 차례로 옮긴다(지금과 같음) | `chatStore.ts` send 주석(0067 전면 pending-first 폐기 · 0068 버그 리포트) · ST-01 첫 사례 |
+| R6 | 턴 실패 영수증의 구간 id 는 조정자가 처리기 ACP 상태의 지금 구간 id(채널 세션 running 의 `_meta`)로 채운다 — 조정자의 자체 구간(`boundariesByUser`)과 `response.boundary` 생산을 지운다 | D-006 · ST-01 Work 실패 사례 |
+
+## 19. 게이트와 시간 분배
+
+### 보호 시험
+
+| 시험 | 원본 → 사본 | 기준 트리 실패 확인 |
+|---|---|---|
+| AT-01 화면 골든 | `tests/session-events-screen.test.ts` + `.golden.json` → `app/scripts/e2e/` | 7/8 red(창 프레임이 옛 이벤트) — 골든은 기준 트리에서 두 번 떠 바이트 같음 |
+| AT-02 ADR-028 | `tests/session-events-screen-adr.test.ts` → `app/scripts/policy/` | 4/4 red |
+| IT-01 창 단일 원천 | `tests/session-events-screen-source.test.ts` → `app/scripts/e2e/` | 7/7 red(창 ACP 0) |
+| IT-02 창 `oo` 칸 | `tests/session-events.screen.contract.test.ts` → `app/src/shared/` | red(표 다름) · 시제품 타입에서 통과 |
+| ST-01 화면 상태 전이 | `tests/session-events-screen.states.test.ts` → `app/src/renderer/src/features/chat/store/` | 5/5 red |
+| ST-02 구간 id | `tests/acp-lifecycle.segment.test.ts` → `app/src/agent/adapters/common/` | 3/3 red · 시제품에서 통과 |
+
+- 하네스·0359 보호 픽스처는 그대로 쓴다(`session-events-harness.testfixture.ts` 는 구현자가 창 배선에 맞게 고친다).
+- 새 e2e 시험 둘은 `ui-thread-rules.mjs` `ALLOWED.n.e2e` 에, 정책 시험은 `ALLOWED.n.policy` 에 사유와 함께 등록한다.
+
+### S-12 정정(원본·사본 함께 — 이 설계 커밋)
+
+| 앞 handoff 보호 시험 | 정정 | 기준 트리 · 시제품 |
+|---|---|---|
+| 0359 IT-02 `session-events.storage.contract` | 표 칸별 핀을 0360 IT-02 로 넘기고 모양·이름별 칸만 본다 | 통과 · 통과 |
+| 0347 `acp-lifecycle.stages` · `claude-acp-signals.recorded` · 0351 `acp-content.recorded` · `opencode-channel.acp-content` · 0356 `acp-lifecycle.background` | 기록할 때 구간 id 확장 키만 떼고 그대로 판정(`withoutSegment`) | 통과(36) · 통과(39, ST-02 포함) |
+
+- 구간 id 로 깨지는 비보호 시험(구현자 몫): `acp-lifecycle.test.ts` 5 · `opencode/v1/channel.acp-port.test.ts` 7(시제품 실측).
+
+### 시간 분배
+
+| 작업 | pair(실측) | 핵심 자리 · 변이 | 추정 / 예산 |
+|---|---|---|---|
+| T1 | VP-04 8 s · VP-03 5 s · VP-06 6 s · VP-10 10 s | C1 1 · M1 | ≈ 35 s / 200 s |
+| T2 | VP-07 3 s(추정) · VP-05 4 s · VP-01 7 s | C4 14×5 · C5 2×5 · M2·M3 | ≈ 105 s / 190 s |
+| T3 | VP-09 4 s(추정) · VP-08 6 s | C2 15×7 · C3 1×7 · M4 | ≈ 130 s / 170 s |
+| T4 | VP-02 3 s | — | ≈ 3 s / 40 s |
+
+- `gate.json`: `base` = `b8e535f33` · 보호 시험 7(시험 6 + 골든) · pair 10 · 핵심 자리 5(시제품 좌표 — [`prototype.patch`](prototype.patch) 적용 트리) · 등록 변이 4(M1 같은 구간 ↔ 새 구간 · M2 중단 ↔ 실패 · M3 승인 대기 진행 ↔ 없음 · M4 같은 id ↔ 아무 구간). `gate.mjs 0360 --dry-run` 형식 오류 없음 · 이번 라운드 변이 37.
+- VP-07(`sessionEventState.test.ts`)과 VP-09 의 `writer.session-events.test.ts` 구간 칸은 구현자가 쓴다 — M2·M3·M4 의 oracle 이므로 취소 결과 · requires_action · 다른 id 의 idle 칸이 있어야 한다.
+
+### 19-B. §10 자리 census
+
+| 검색 | 결과 |
+|---|---|
+| `rg -n 'SEGMENT_META\|segmentOf\|segmentOutcome\|pendingSegment\|openSegment\|foregroundChange\|segmentEdge\|acceptedIds\|withSegment' app/src -g '!*.test.*' -g '!*.testfixture.*'`(시제품 트리) | 31줄 · 운반 후보 20 · 목록 28 · 제외 0 · 미분류 0 |
+
+- 목록: `acp-lifecycle.ts:62-67·97-114` · `writer.ts:356-385·396·440·470·540·564·591-598·678` · `sessionEventState.ts:1-61` · `session-segment.ts:1-21`.
+
+### 19-G. 그 밖의 gate
+
+- 시제품 실측: `tsc -p tsconfig.node.json` 0 오류 · 0359 AT-01·IT-01(Work 골든 포함)이 ACP 구간 id 만으로 통과 · ST-02 · IT-02 · S-12 정정본 통과.
+- 구현 마지막: 전체 게이트 PASS + `npm run lint && npm run typecheck` + `check-ui-thread` · `check-test-budgets` · `check-doc-inventory --check` · `check-product-naming` · `IPC_CONTRACT.md` `oo:chat:event` 행 · 화면 시각 확인(보내는 중 표시 · Work 구간 · 진행 표시 — 사람 실기).
+
+## READY self-review
+
+- Decision Ledger ↔ AC 충돌 0 — D-001 ↔ AC1·AC2 · D-002 ↔ AC1 · D-003 ↔ AC3 · D-004 ↔ AC3(R5) · D-005 ↔ AC4 · D-006 ↔ AC4·AC5·AC6 · D-007 ↔ AC1 · D-008 ↔ AC3(idle 하나) · D-009 ↔ §19.
+- 보호 시험 6 + 골든 · 기준 트리 실패 확인 · 시제품에서 ST-02·IT-02 통과(AT-01·IT-01·ST-01 은 화면·창 배선이 구현 몫이라 시제품 밖) · S-12 6 파일(기준 트리 · 시제품 모두 통과).
+- `gate.json` dry-run 형식 오류 0 · 시간 분배 합 600 s · census 미분류 0.
+- 설계 커밋은 구현 산출을 담지 않는다 — 시제품은 패치 파일로만 둔다. S-12 사본만 원본과 함께 담는다.
 
 ## [구현자 기입] 구현 보고 (r1)
 

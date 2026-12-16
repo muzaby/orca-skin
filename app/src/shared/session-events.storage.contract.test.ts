@@ -3,6 +3,10 @@
 // `src/shared/session-events.ts` 의 `SessionEvent` 가 종류마다 `{ type, sessionId, acp?, oo? }` 이고 종류로 좁히면 ACP 값·
 // Orcinus orca 필드가 함께 좁혀지는지, 1단계 저장이 쓰는 Orcinus orca 필드 표(`SessionEventOoValues`)가 plan §8-B 표와 같은지
 // 컴파일러로 본다(T-02). 표의 칸은 ACP 값과 그 `_meta` 에 없는 값만 갖는다. 파일은 타입만 낸다(0345 IT-02 가 본다).
+//
+// 0360 S-12 정정(설계 턴): 창(2단계)이 같은 표에 화면 칸을 더하고 `session.state` 의 `responseBoundary` 를 지운다(0360 D-006 —
+// 구간 id 는 ACP 확장 `_meta`). 표의 칸별 핀은 0360 IT-02(`session-events.screen.contract.test.ts`)가 갖고, 여기는 세션 이벤트의
+// 모양과 표가 이름마다 칸을 가짐만 본다.
 
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -66,15 +70,11 @@ function compile(content: string, checked: string[]): string[] {
 }
 
 const FIXTURE = `import type * as Acp from './acp/v2'
-import type { ClassifiedError, NormalizedEvent, SubagentTaskMeta, TurnFailureReceipt } from './ipc'
-import type { ResponseBoundary } from './response-boundary'
-import type { NonExecution } from './tool-outcome'
 import type { SessionEvent, SessionEventAcpValues, SessionEventOoValues, SessionEventType } from './session-events'
 
 type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
 type Deep<T> = T extends object ? { [K in keyof T]: Deep<T[K]> } : T
 export const same = <A, B>(proof: Same<Deep<A>, Deep<B>>): Same<Deep<A>, Deep<B>> => proof
-type Group = { messageKey?: string }
 
 // 세션 이벤트 — 종류마다 { type, sessionId, acp?, oo? }. 종류로 좁히면 acp · oo 가 그 종류의 칸으로 좁혀진다.
 same<SessionEvent['type'], SessionEventType>(true)
@@ -84,25 +84,12 @@ same<Extract<SessionEvent, { type: 'session.message' }>, SessionEvent<'session.m
 same<Extract<SessionEvent, { type: 'artifact.published' }>['acp'], undefined>(true)
 same<SessionEvent<'session.message'>['acp'], Extract<Acp.AcpSessionUpdate, { sessionUpdate: 'user_message' | 'agent_message' | 'agent_message_chunk' | 'agent_thought' | 'agent_thought_chunk' }> | undefined>(true)
 
-// Orcinus orca 필드 — 1단계 저장이 쓰는 칸(plan §8-B). 칸이 없는 종류는 뒤 단계가 정한다(never).
+// Orcinus orca 필드 표는 이름마다 한 칸 — 칸별 모양은 0360 IT-02.
 same<keyof SessionEventOoValues, SessionEventType>(true)
-same<SessionEventOoValues['session.message'], Group>(true)
-same<SessionEventOoValues['session.tool'], Group & {
-  isError?: boolean
-  askAnswer?: { answers: Record<string, string | string[]>; response?: string }
-  settled?: { toolCallId: string; result: unknown; isError: boolean; durationMs?: number; parentToolRunId?: string; subagentMeta?: SubagentTaskMeta; structuredOutput?: unknown; nonExecution?: NonExecution }
-}>(true)
-same<SessionEventOoValues['session.state'], Group & { responseBoundary?: ResponseBoundary; error?: ClassifiedError; failure?: TurnFailureReceipt; nativeMessageId?: string }>(true)
-same<SessionEventOoValues['session.permission'], { planReview?: { toolCallId: string; input: unknown } }>(true)
-same<SessionEventOoValues['session.task'], Group & { notice?: { toolCallId: string; status?: 'completed' | 'failed' | 'stopped'; durationMs?: number; summary?: string } }>(true)
-same<SessionEventOoValues['session.info'], { patch?: Extract<NormalizedEvent, { type: 'session.updated' }>['patch'] }>(true)
-same<SessionEventOoValues['session.compaction'], Group>(true)
-same<SessionEventOoValues['artifact.published'], Group & { toolCallId?: string; publicationId?: string }>(true)
-same<SessionEventOoValues['session.notice' | 'session.schedules' | 'session.activity' | 'prompt.queued' | 'prompt.accepted' | 'prompt.cancelled' | 'worktree.progress'], never>(true)
 `
 
 describe('0359 IT-02 세션 이벤트 모양과 Orcinus orca 필드 표', () => {
-  it('SessionEvent 와 SessionEventOoValues 가 plan 표와 같고 선언 자리의 검사가 통과한다', () => {
+  it('SessionEvent 모양과 SessionEventOoValues 의 이름별 칸이 plan 과 같고 선언 자리의 검사가 통과한다', () => {
     expect(compile(FIXTURE, [EVENTS])).toEqual([])
   })
 })

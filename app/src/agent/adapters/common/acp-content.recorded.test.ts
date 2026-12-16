@@ -10,6 +10,19 @@ import { acpChildSession, acpToolKind, createAcpContent } from './acp-content'
 import { createAcpLifecycle } from './acp-lifecycle'
 import { withAcpContent, type AcpClientPort, type AcpLifecycleSignal } from './acp-port'
 
+// 0360 S-12 정정(설계 턴): 수명 기계가 running 구간마다 구간 id 를 상태 갱신의 `_meta["com.orcinus-orca/segment"]` 로 싣는다
+// (0360 D-006). 그 키의 뜻은 0360 ST-02(`acp-lifecycle.segment.test.ts`)가 보고, 이 시험은 기록할 때 그 키만 떼고 그대로 판정한다.
+function withoutSegment<T extends { update: object }>(note: T): T {
+  const meta = (note.update as { _meta?: Record<string, unknown> })._meta
+  if (!meta || !('com.orcinus-orca/segment' in meta)) return note
+  const rest = { ...meta }
+  delete rest['com.orcinus-orca/segment']
+  const update: Record<string, unknown> = { ...note.update }
+  if (Object.keys(rest).length > 0) update._meta = rest
+  else delete update._meta
+  return { ...note, update } as T
+}
+
 type Note =
   Parameters<AcpClientPort['update']>[0] | Parameters<NonNullable<AcpClientPort['extension']>>[0]
 
@@ -19,7 +32,10 @@ function rig(bound = 'main') {
   let n = 0
   const content = createAcpContent(() => `id-${++n}`)
   const lifecycle = createAcpLifecycle(
-    { update: (note) => notes.push(note), extension: (note) => notes.push(note) },
+    {
+      update: (note) => notes.push(withoutSegment(note)),
+      extension: (note) => notes.push(withoutSegment(note))
+    },
     bound
   )
   const feed = (events: NormalizedEvent[], signals: AcpLifecycleSignal[] = []): void => {

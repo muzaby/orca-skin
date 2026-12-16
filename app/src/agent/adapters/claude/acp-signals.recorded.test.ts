@@ -10,6 +10,19 @@ import { createAcpLifecycle } from '../common/acp-lifecycle'
 import type { AcpClientPort } from '../common/acp-port'
 import { ClaudeAcpSignals, claudeEnded, type ClaudeReceivedInput } from './acp-signals'
 
+// 0360 S-12 정정(설계 턴): 수명 기계가 running 구간마다 구간 id 를 상태 갱신의 `_meta["com.orcinus-orca/segment"]` 로 싣는다
+// (0360 D-006). 그 키의 뜻은 0360 ST-02(`acp-lifecycle.segment.test.ts`)가 보고, 이 시험은 기록할 때 그 키만 떼고 그대로 판정한다.
+function withoutSegment<T extends { update: object }>(note: T): T {
+  const meta = (note.update as { _meta?: Record<string, unknown> })._meta
+  if (!meta || !('com.orcinus-orca/segment' in meta)) return note
+  const rest = { ...meta }
+  delete rest['com.orcinus-orca/segment']
+  const update: Record<string, unknown> = { ...note.update }
+  if (Object.keys(rest).length > 0) update._meta = rest
+  else delete update._meta
+  return { ...note, update } as T
+}
+
 type Step =
   | { hook: true }
   | { deliver: string; text: string }
@@ -235,7 +248,7 @@ describe('0347 IT-01 Claude 신호 ↔ ACP 값(실측 열)', () => {
 
   it('하네스 입력은 출처와 함께 삽입되고, 하위 에이전트 프레임은 삽입·끝을 내지 않는다', () => {
     const updates: AcpUpdateSessionNotification[] = []
-    const life = createAcpLifecycle({ update: (n) => updates.push(n) }, SESSION)
+    const life = createAcpLifecycle({ update: (n) => updates.push(withoutSegment(n)) }, SESSION)
     const signals = new ClaudeAcpSignals()
     signals.deliver('x1')
     for (const frame of [
