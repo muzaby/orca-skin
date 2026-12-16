@@ -159,7 +159,9 @@ describe('checkTestBoundary — 임시 트리의 정적 참조 판정', () => {
     e2e: [{ file: 'scripts/e2e/registered.test.ts', reason: '' }]
   }
   const expected = [
-    ...[9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 21, 23].map((line) => `src/agent/refs.test.ts:${line}`),
+    ...[9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 21, 23].map(
+      (line) => `src/agent/refs.test.ts:${line}`
+    ),
     'src/agent/helper.testfixture.ts:1',
     'src/data/support.testlib.ts:1',
     'src/data/d.test.ts:3',
@@ -196,7 +198,8 @@ describe('checkTestBoundary — 임시 트리의 정적 참조 판정', () => {
 
   it('위반마다 사유 문구가 있다', () => {
     const { violations } = checkTestBoundary({ root, registry })
-    for (const v of violations) assert.ok(typeof v.detail === 'string' && v.detail.length > 0, JSON.stringify(v))
+    for (const v of violations)
+      assert.ok(typeof v.detail === 'string' && v.detail.length > 0, JSON.stringify(v))
   })
 
   it('production 파일의 교차 import 는 규칙 (n) 의 대상이 아니다 — 규칙 (e) 몫', () => {
@@ -207,21 +210,34 @@ describe('checkTestBoundary — 임시 트리의 정적 참조 판정', () => {
   it('등록 표가 비면 정책·통합 자리의 모든 시험 파일이 위반이다', () => {
     const { violations } = checkTestBoundary({ root, registry: { policy: [], e2e: [] } })
     const files = new Set(violations.map((v) => v.file))
-    for (const file of ['scripts/policy/registered.test.ts', 'scripts/policy/unregistered.test.ts', 'scripts/e2e/registered.test.ts'])
+    for (const file of [
+      'scripts/policy/registered.test.ts',
+      'scripts/policy/unregistered.test.ts',
+      'scripts/e2e/registered.test.ts'
+    ])
       assert.ok(files.has(file), `${file} 가 위반이어야 한다`)
-    assert.ok(!files.has('scripts/plain.test.mjs'), 'policy·e2e 밖의 scripts 시험은 판정하지 않는다')
+    assert.ok(
+      !files.has('scripts/plain.test.mjs'),
+      'policy·e2e 밖의 scripts 시험은 판정하지 않는다'
+    )
   })
 })
 
 describe('ALLOWED.n — 등록 표 형상', () => {
   it('policy·e2e 두 칸이고 항목마다 file·reason 을 갖는다', () => {
     assert.deepEqual(Object.keys(ALLOWED.n).sort(), ['e2e', 'policy'])
-    for (const [kind, dir] of [['policy', 'scripts/policy/'], ['e2e', 'scripts/e2e/']]) {
+    for (const [kind, dir] of [
+      ['policy', 'scripts/policy/'],
+      ['e2e', 'scripts/e2e/']
+    ]) {
       assert.ok(Array.isArray(ALLOWED.n[kind]), kind)
       for (const entry of ALLOWED.n[kind]) {
         assert.ok(entry.file.startsWith(dir), `${kind} 등록은 ${dir} 아래다: ${entry.file}`)
         assert.ok(TEST_FILE.test(entry.file), `시험 파일 이름이다: ${entry.file}`)
-        assert.ok(typeof entry.reason === 'string' && entry.reason.trim().length > 0, `사유: ${entry.file}`)
+        assert.ok(
+          typeof entry.reason === 'string' && entry.reason.trim().length > 0,
+          `사유: ${entry.file}`
+        )
       }
     }
   })
