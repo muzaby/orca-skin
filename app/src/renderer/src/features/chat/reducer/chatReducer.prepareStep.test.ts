@@ -41,15 +41,15 @@ describe('준비 단계 소멸 3지점 (VP-02 · EP-04)', () => {
     expect(next.worktreePrepareStep).toBeNull()
   })
 
-  it('③ 턴 종료(telemetry) — 턴이 끝났는데 단계가 남으면 거짓 상태다', () => {
-    const busy: ChatState = { ...preparing('worktree'), inflight: true }
-    const next = recv(busy, { type: 'telemetry', sessionId: 's1' })
+  it('③ 턴 종료(채널 idle) — 턴이 끝났는데 단계가 남으면 거짓 상태다', () => {
+    const busy: ChatState = { ...preparing('worktree'), sessionId: 's1', inflight: true }
+    const next = recv(busy, { type: 'turn.ended', sessionId: 's1' })
     expect(next.inflight).toBe(false)
     expect(next.worktreePrepareStep).toBeNull()
   })
 
   it('턴 중단도 같은 리셋을 지난다', () => {
-    const busy: ChatState = { ...preparing('branch'), inflight: true }
+    const busy: ChatState = { ...preparing('branch'), sessionId: 's1', inflight: true }
     const next = recv(busy, { type: 'turn.aborted', sessionId: 's1', reason: 'user_cancelled' })
     expect(next.worktreePrepareStep).toBeNull()
   })

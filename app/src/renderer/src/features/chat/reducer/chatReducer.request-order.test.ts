@@ -112,19 +112,16 @@ describe('mixed request arrival order', () => {
     },
     {
       type: 'RECV_EVENT',
-      event: legacyToSessionEvent({
-        type: 'error',
-        sessionId: 's',
-        error: { category: 'stream_error', message: 'failed', retryable: false }
-      })
+      event: legacyToSessionEvent({ type: 'turn.ended', sessionId: 's' })
     }
   ] satisfies ChatAction[])('preserves surviving child requests in arrival order: %j', (action) => {
+    // 턴 끝은 채널 세션(state.sessionId)의 idle 상태 갱신이다(0360 D-003).
     const before = [
       request('z', 'tool_approval', true),
       request('m', 'ask_question'),
       request('a', 'ask_question', true),
       request('b', 'tool_approval')
-    ].reduce(receive, initialChatState)
+    ].reduce(receive, { ...initialChatState, sessionId: 's' })
     const state = chatReducer(before, action)
     expect(state.pendingRequestOrder).toEqual([
       { kind: 'tool_approval', requestId: 'z' },

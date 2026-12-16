@@ -49,7 +49,8 @@ const tool = (id: string, child: boolean): NormalizedEvent => ({
 })
 
 function pendingApprovals(): ChatState {
-  let state = chatReducer(initialChatState, recv(ask('main-ask', false)))
+  // 턴 끝은 채널 세션(state.sessionId)의 idle 상태 갱신이다(0360 D-003) — 채널 세션을 먼저 세운다.
+  let state = chatReducer({ ...initialChatState, sessionId: 's1' }, recv(ask('main-ask', false)))
   state = chatReducer(state, recv(ask('child-ask', true)))
   state = chatReducer(state, recv(tool('main-tool', false)))
   state = chatReducer(state, recv(tool('child-tool', true)))
@@ -68,14 +69,7 @@ describe('chatReducer child approval lifetime', () => {
 
   it.each([
     ['turn.aborted', recv({ type: 'turn.aborted', sessionId: 's1', reason: 'user_cancelled' })],
-    [
-      'error',
-      recv({
-        type: 'error',
-        sessionId: 's1',
-        error: { category: 'stream_error', message: 'failed', retryable: false }
-      })
-    ],
+    ['turn.ended', recv({ type: 'turn.ended', sessionId: 's1' })],
     ['CANCEL_CHAT', { type: 'CANCEL_CHAT' } as ChatAction]
   ])('preserves child approvals and clears main approvals on %s', (_name, action) => {
     const next = chatReducer(pendingApprovals(), action)

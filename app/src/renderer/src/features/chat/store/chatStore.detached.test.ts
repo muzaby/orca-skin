@@ -50,9 +50,10 @@ describe('chatActions.startDetachedChat', () => {
     const state = useChatStore.getState()
     expect(state.activeKey).toBe('s')
     expect(state.pendingNewChatKey).toBe(draftKey)
-    // draft 는 첫 사용자 메시지가 커밋된 진행 중 대화다.
+    // draft 는 첫 사용자 메시지가 보류(보내는 중)로 선 대화다 — 진행은 채널 running 에서 켠다(0360 D-004).
     const draft = state.sessions[draftKey!]!.session
-    expect(draft.inflight).toBe(true)
+    expect(draft.inflight).toBe(false)
+    expect(draft.messages[0]!.pending).toBe(true)
     expect(draft.pendingProjectId).toBe('project-a')
     expect(draft.messages.map((message) => message.role)).toEqual(['user'])
     // 앞뒤 공백 정리는 여기 한 곳이다 — 전송 payload 와 낙관 커밋한 메시지가 같은 본문이다.
@@ -81,10 +82,16 @@ describe('chatActions.startDetachedChat', () => {
 
   it('세션을 얻지 못하고 오류로 끝나면 그 사유로 실패한다', async () => {
     const started = chatActions.startDetachedChat(input)
-    ingestChatEvent({
-      type: 'error',
-      error: { kind: 'provider_connection_error', message: '로그인이 필요합니다', retryable: false }
-    } as never)
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'error',
+        error: {
+          category: 'provider_connection_error',
+          message: '로그인이 필요합니다',
+          retryable: false
+        }
+      })
+    )
     flushRaf()
     await expect(started).rejects.toThrow('로그인이 필요합니다')
     expect(useChatStore.getState().activeKey).toBe('s')

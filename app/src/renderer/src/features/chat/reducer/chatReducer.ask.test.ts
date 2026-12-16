@@ -54,17 +54,14 @@ describe('chatReducer — AskUserQuestion 큐', () => {
   })
 
   it('NEW_CHAT / CANCEL_CHAT / error 가 큐를 비운다', () => {
-    const withAsk: ChatState = chatReducer(initialChatState, recv(askEvent('r1')))
+    const withAsk: ChatState = chatReducer(
+      { ...initialChatState, sessionId: 's1' },
+      recv(askEvent('r1'))
+    )
     expect(chatReducer(withAsk, { type: 'NEW_CHAT' }).pendingAsks).toEqual([])
     expect(chatReducer(withAsk, { type: 'CANCEL_CHAT' }).pendingAsks).toEqual([])
-    expect(
-      chatReducer(
-        withAsk,
-        recv({
-          type: 'error',
-          error: { category: 'schema_validation_error', message: 'x', retryable: false }
-        })
-      ).pendingAsks
-    ).toEqual([])
+    expect(chatReducer(withAsk, recv({ type: 'turn.ended', sessionId: 's1' })).pendingAsks).toEqual(
+      []
+    )
   })
 })

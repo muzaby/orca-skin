@@ -12,8 +12,7 @@ vi.mock('../i18n', async (original) => ({
 }))
 import { PaneLoading } from './PaneLoading'
 
-const render = (): ReturnType<typeof load> =>
-  load(renderToStaticMarkup(createElement(PaneLoading)))
+const render = (): ReturnType<typeof load> => load(renderToStaticMarkup(createElement(PaneLoading)))
 
 it('AC35 is one status region named common.loading that centres the content area', () => {
   const $ = render()

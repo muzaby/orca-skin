@@ -84,7 +84,9 @@ export function legacyToSessionEvent(ev: NormalizedEvent | SessionEvent): Sessio
           sessionUpdate: 'agent_thought',
           messageId: group.messageKey ?? 'm-thought',
           content: [{ type: 'text', text: ev.text }],
-          ...(ev.signature !== undefined ? { _meta: { [`${OO_META}signature`]: ev.signature } } : {})
+          ...(ev.signature !== undefined
+            ? { _meta: { [`${OO_META}signature`]: ev.signature } }
+            : {})
         },
         ...(ooGroup ? { oo: ooGroup } : {})
       }
@@ -98,8 +100,17 @@ export function legacyToSessionEvent(ev: NormalizedEvent | SessionEvent): Sessio
           status: 'in_progress',
           name: ev.toolName,
           rawInput: ev.args,
-          ...(ev.providerTool !== undefined
-            ? { _meta: { [`${OO_META}providerTool`]: ev.providerTool } }
+          ...(ev.providerTool !== undefined || ev.editPreview !== undefined
+            ? {
+                _meta: {
+                  ...(ev.providerTool !== undefined
+                    ? { [`${OO_META}providerTool`]: ev.providerTool }
+                    : {}),
+                  ...(ev.editPreview !== undefined
+                    ? { [`${OO_META}editPreview`]: ev.editPreview }
+                    : {})
+                }
+              }
             : {})
         },
         ...(ooGroup ? { oo: ooGroup } : {})
@@ -358,4 +369,24 @@ export function legacyToSessionEvent(ev: NormalizedEvent | SessionEvent): Sessio
         sessionId: baseSessionId
       }
   }
+}
+
+/**
+ * 채널 세션 상태 갱신(0360 §10-A · D-003) — 진행은 `running`, 끝은 끝 사유가 있는 `idle` 하나다.
+ * 턴의 시작·끝을 흉내 낼 때 쓴다(`legacyToSessionEvent` 로 옮길 옛 이벤트가 없다).
+ */
+export function channelStateEvent(
+  sessionId: string,
+  state: 'running' | 'requires_action' | 'idle',
+  stopReason?: 'end_turn' | 'cancelled' | 'error'
+): SessionEvent {
+  return {
+    type: 'session.state',
+    sessionId,
+    acp: {
+      sessionUpdate: 'state_update',
+      state,
+      ...(stopReason !== undefined ? { stopReason } : {})
+    }
+  } as SessionEvent
 }
