@@ -47,9 +47,7 @@ export interface PersistenceSenderDeps {
   newId(): string
   link: Pick<PeerLink<'agent'>, 'notify' | 'request' | 'onClosed'>
   // 화면 중계(세션 이벤트, 0360) — 그 턴의 순서대로 부른다.
-  sendEvent?(owner: ClientRef, ev: SessionEvent): void
-  // 옛 중계 콜백(0346 session-order 보호 시험 호환 — sendEvent 가 없을 때만).
-  send?(owner: ClientRef, ev: NormalizedEvent): void
+  sendEvent(owner: ClientRef, ev: SessionEvent): void
   // 저장이 실패한 턴·데이터 호스트를 잃은 턴을 끝낸다(런타임 취소 + 오류 이벤트 1).
   failTurn(turn: TurnContext<ClientRef>, message: string): void
   // 이 이벤트와 함께 저장할, 그 턴의 처리기가 받은 ACP 갱신(0359 T-03). 없으면 갱신을 싣지 않는다.
@@ -174,8 +172,13 @@ export function toScreenEvent(
     case 'worktree.preparing':
       return { type: 'worktree.progress', sessionId: '', oo: { step: ev.step } }
     case 'chat.activity': {
-      const { type: _, ...activity } = ev
-      return { type: 'session.activity', sessionId: ev.sessionId, oo: { activity } }
+      const activity = { ...ev } as Record<string, unknown>
+      delete activity.type
+      return {
+        type: 'session.activity',
+        sessionId: ev.sessionId,
+        oo: { activity: activity as Omit<typeof ev, 'type'> }
+      }
     }
     default:
       return undefined
@@ -343,14 +346,10 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
 
   const emitScreen = (
     owner: ClientRef,
-    ev: NormalizedEvent,
+    _ev: NormalizedEvent,
     screen: readonly SessionEvent[]
   ): void => {
-    if (deps.sendEvent) {
-      for (const se of screen) deps.sendEvent(owner, se)
-    } else if (deps.send) {
-      deps.send(owner, ev)
-    }
+    for (const se of screen) deps.sendEvent(owner, se)
   }
 
   // 기다리는 턴이 없으면 줄을 받은 순서대로 내보낸다.
@@ -433,10 +432,7 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
     }
   }
 
-  const withScreenOo = (
-    event: SessionEvent,
-    extra: Record<string, unknown>
-  ): SessionEvent =>
+  const withScreenOo = (event: SessionEvent, extra: Record<string, unknown>): SessionEvent =>
     Object.keys(extra).length === 0
       ? event
       : ({

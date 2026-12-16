@@ -2,7 +2,8 @@
 // (가드 (g)) "누구에게 어느 채널로 무엇이 나가는가"는 여기서 잠근다.
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { CHANNELS, type NormalizedEvent } from '../../../shared/ipc'
+import { CHANNELS } from '../../../shared/ipc'
+import type { SessionEvent } from '../../../shared/session-events'
 import type { ScheduledPromptStart } from '../../../shared/scheduled-tasks'
 import type { UsageDelta } from '../../../shared/usage/limits'
 import { fakeClient, type FakeClient } from './client.testfixture'
@@ -35,7 +36,15 @@ beforeEach(() => {
 
 afterEach(() => setIpcTransport(null))
 
-const delta = { type: 'text.delta', sessionId: 's1', text: 'a' } as unknown as NormalizedEvent
+const delta: SessionEvent = {
+  type: 'session.message',
+  sessionId: 's1',
+  acp: {
+    sessionUpdate: 'agent_message_chunk',
+    messageId: 'm1',
+    content: { type: 'text', text: 'a' }
+  }
+}
 
 describe('send — 대상 지정', () => {
   it('턴 이벤트는 소유 창에만 간다', () => {

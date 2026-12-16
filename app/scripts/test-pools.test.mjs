@@ -694,7 +694,10 @@ describe('시험 수집 루트 — src · scripts/policy · scripts/e2e (0341 AC
 
   test('e2e 규칙은 scripts/e2e/ 경로만 io 로 보낸다', () => {
     const clean = 'expect(1).toBe(1)'
-    assert.deepEqual(classifyTestSource(clean, 'scripts/e2e/x.test.ts'), { pool: 'io', reasons: ['e2e'] })
+    assert.deepEqual(classifyTestSource(clean, 'scripts/e2e/x.test.ts'), {
+      pool: 'io',
+      reasons: ['e2e']
+    })
     assert.equal(classifyTestSource(clean, 'scripts/policy/x.test.ts').pool, 'unit')
     assert.equal(classifyTestSource(clean, 'src/agent/e2e/x.test.ts').pool, 'unit')
     assert.equal(classifyTestSource(clean, 'scripts/e2e-notes/x.test.ts').pool, 'unit')
@@ -711,8 +714,12 @@ describe('installSourceReadGuard — 실행 중 소스 읽기 (0341 AC2)', () =>
   // 호출을 세는 가짜 fs — 감쌌을 때 원 함수가 불리는지(허용)와 막히는지(위반)를 가른다.
   function fakeFs() {
     const calls = []
-    const sync = (name) => (...args) => (calls.push([name, args[0]]), `${name}:ok`)
-    const promise = (name) => async (...args) => (calls.push([`promises.${name}`, args[0]]), `${name}:ok`)
+    const sync =
+      (name) =>
+      (...args) => (calls.push([name, args[0]]), `${name}:ok`)
+    const promise =
+      (name) =>
+      async (...args) => (calls.push([`promises.${name}`, args[0]]), `${name}:ok`)
     return {
       calls,
       readFileSync: sync('readFileSync'),
@@ -738,7 +745,8 @@ describe('installSourceReadGuard — 실행 중 소스 읽기 (0341 AC2)', () =>
       await assert.rejects(() => fs.promises[name](target), /src\/agent\/app\/context\.ts/, name)
     assert.equal(fs.calls.length, 0)
     assert.equal(state.violations.length, 6)
-    for (const message of state.violations) assert.ok(message.includes('src/agent/app/context.ts'), message)
+    for (const message of state.violations)
+      assert.ok(message.includes('src/agent/app/context.ts'), message)
   })
 
   test('허용 경로(자기 주체·공용·src·src 밖)는 원 함수로 넘어가고 기록이 없다', async () => {

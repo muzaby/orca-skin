@@ -16,6 +16,7 @@ import { OpenCodeAssistantSegment as AssistantSegment } from './AssistantSegment
 import { ToolBody } from './ToolBody'
 import { OpenCodeToolCard } from './ToolCard'
 import { TimelineDisclosureContext, TimelineViewState } from './viewState'
+import { legacyToSessionEvent } from '../../../legacySessionEvent.testfixture'
 
 vi.mock('../../../store/chatStore', async (original) => {
   const module = await original<typeof import('../../../store/chatStore')>()
@@ -153,7 +154,7 @@ describe('harness transcript routing', () => {
     let state = chatReducer({ ...initialChatState, backend: 'opencode' }, { type: 'BEGIN_TURN' })
     state = chatReducer(state, {
       type: 'RECV_EVENT',
-      event: {
+      event: legacyToSessionEvent({
         type: 'tool.call.started',
         sessionId: 's',
         toolRunId: 't',
@@ -163,18 +164,18 @@ describe('harness transcript routing', () => {
           name: 'edit',
           input: { filePath: 'a.ts', oldString: 'old', newString: 'new' }
         }
-      }
+      })
     })
     state = chatReducer(state, {
       type: 'RECV_EVENT',
-      event: {
+      event: legacyToSessionEvent({
         type: 'tool.call.completed',
         sessionId: 's',
         toolRunId: 't',
         result: 'done',
         isError: false,
         structuredOutput: { filediff: { file: 'a.ts', before: 'old', after: 'actual result' } }
-      }
+      })
     })
     const reloaded = chatReducer(initialChatState, {
       type: 'LOAD_SESSION',

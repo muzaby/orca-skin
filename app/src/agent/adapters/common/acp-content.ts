@@ -28,7 +28,7 @@ import type {
 } from '../../../shared/acp/v2'
 import type { NormalizedEvent } from '../../../shared/ipc'
 import { ACP_INTERNAL_ERROR, type AcpLifecycleSignal } from './acp-port'
-import { acpChildSession } from '../../../node/shared/acp-child-session'
+import { acpChildSession, acpChildToolRun } from '../../../shared/acp-child-session'
 
 const META = 'com.orcinus-orca/'
 
@@ -270,7 +270,7 @@ export function createAcpContent(
       const taskId = childTask.get(target.sessionId)
       if (taskId === undefined || childDone.has(target.sessionId)) return undefined
       // 전경 하위 작업은 멈추기 전에 백그라운드로 돌려야 하는 하네스가 있다 — 띄운 도구 id 를 함께 준다.
-      const foreground = target.sessionId.slice('subagent:'.length)
+      const foreground = acpChildToolRun(target.sessionId)
       return backgrounded.has(taskId) || members.has(taskId) ? { taskId } : { taskId, foreground }
     },
     background(events) {

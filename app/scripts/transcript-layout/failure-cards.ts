@@ -8,6 +8,7 @@ import {
   ingestChatEvent,
   useChatStore
 } from '@renderer/features/chat/store/chatStore'
+import { legacyToSessionEvent } from '@renderer/features/chat/legacySessionEvent.testfixture'
 
 type Fault = Extract<NormalizedEvent, { type: 'error' }> & { failure: TurnFailureReceipt }
 interface Step {
@@ -190,7 +191,7 @@ export async function measureAccepted(
   } else {
     stages.push(await snapshot(steps.slice(0, capture.initialTurns).filter((s) => s.fault)))
     for (let i = capture.initialTurns; i < steps.length; i++) {
-      for (const event of steps[i].events) ingestChatEvent(event)
+      for (const event of steps[i].events) ingestChatEvent(legacyToSessionEvent(event))
       await nextFrame()
       await nextFrame()
       await scrollToPosition('middle')

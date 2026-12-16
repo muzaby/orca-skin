@@ -50,7 +50,10 @@ it('journals before relay, captures late terminal output, and reloads without ra
   for (const frame of frames.slice(sessionAt)) {
     if (frame.method === 'provider.event') persistProvider(frame)
     else if (frame.method === 'turn.event') {
-      writer.persist(turn, (frame.payload as { event: Parameters<HistoryWriter['persist']>[1] }).event)
+      writer.persist(
+        turn,
+        (frame.payload as { event: Parameters<HistoryWriter['persist']>[1] }).event
+      )
     }
   }
   const sent = frames

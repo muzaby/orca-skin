@@ -7,6 +7,7 @@ import {
   useChatStore
 } from './chatStore'
 import { installChatStoreHarness } from './chatStore.testHarness'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 beforeEach(() => {
   installChatStoreHarness({ inflight: false })
@@ -68,33 +69,49 @@ describe('project landing cwd', () => {
   it('accepts the main-created project ID and preserves it when later patches omit it', () => {
     chatActions.newChat()
     useChatStore.setState({ pendingNewChatKey: NEW_CHAT_KEY })
-    ingestChatEvent({
-      type: 'session.updated',
-      sessionId: 'created',
-      patch: { cwd: 'C:\\A', projectId: 'path-project' }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'session.updated',
+        sessionId: 'created',
+        patch: { cwd: 'C:\\A', projectId: 'path-project' }
+      })
+    )
     expect(current()).toMatchObject({
       sessionId: 'created',
       projectId: 'path-project',
       pendingProjectId: null
     })
-    ingestChatEvent({ type: 'session.updated', sessionId: 'created', patch: { model: 'later' } })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'session.updated',
+        sessionId: 'created',
+        patch: { model: 'later' }
+      })
+    )
     expect(current().projectId).toBe('path-project')
   })
   it('increments the catalog refresh epoch when a pending session is confirmed in the background', () => {
     chatActions.newChat()
     useChatStore.setState({ pendingNewChatKey: NEW_CHAT_KEY, activeKey: 's' })
-    ingestChatEvent({
-      type: 'session.updated',
-      sessionId: 'background',
-      patch: { cwd: 'C:\\Background', projectId: 'background-project' }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'session.updated',
+        sessionId: 'background',
+        patch: { cwd: 'C:\\Background', projectId: 'background-project' }
+      })
+    )
     const state = useChatStore.getState()
     expect(state.activeKey).toBe('s')
     expect(state.sessions.s.session.projectId).toBeNull()
     expect(state.sessions.background.session.projectId).toBe('background-project')
     expect(state.recentsEpoch).toBe(1)
-    ingestChatEvent({ type: 'session.updated', sessionId: 'background', patch: { model: 'later' } })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'session.updated',
+        sessionId: 'background',
+        patch: { model: 'later' }
+      })
+    )
     expect(useChatStore.getState().recentsEpoch).toBe(1)
   })
 })

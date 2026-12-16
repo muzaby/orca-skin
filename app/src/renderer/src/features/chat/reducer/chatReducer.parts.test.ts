@@ -1,11 +1,14 @@
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 import { describe, it, expect } from 'vitest'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
 import { partsText, partsToolCalls, partsAttachments } from '../lib/parts'
 import type { AttachmentView, NormalizedEvent, LoadedSession } from '../../../../../shared/ipc'
 
-const recv = (ev: NormalizedEvent): { type: 'RECV_EVENT'; event: NormalizedEvent } => ({
+const recv = (
+  ev: NormalizedEvent
+): { type: 'RECV_EVENT'; event: ReturnType<typeof legacyToSessionEvent> } => ({
   type: 'RECV_EVENT',
-  event: ev
+  event: legacyToSessionEvent(ev)
 })
 const apply = (s: ChatState, evs: NormalizedEvent[]): ChatState =>
   evs.reduce((acc, ev) => chatReducer(acc, recv(ev)), s)

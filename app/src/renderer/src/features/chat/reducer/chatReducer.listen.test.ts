@@ -1,3 +1,4 @@
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 // 0143 — listen phase 레벨 상태 + 백그라운드 완료 통지 파트의 reducer 계약.
 import { describe, expect, it } from 'vitest'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
@@ -5,9 +6,11 @@ import { createSegmentCache } from '../lib/segmentCache'
 import type { NormalizedEvent } from '../../../../../shared/ipc'
 import { activitySnapshot as activity } from '../activity.testfixture'
 
-const recv = (ev: NormalizedEvent): { type: 'RECV_EVENT'; event: NormalizedEvent } => ({
+const recv = (
+  ev: NormalizedEvent
+): { type: 'RECV_EVENT'; event: ReturnType<typeof legacyToSessionEvent> } => ({
   type: 'RECV_EVENT',
-  event: ev
+  event: legacyToSessionEvent(ev)
 })
 
 const noticeSettled = (toolUseId = 'p1'): NormalizedEvent => ({
@@ -301,7 +304,11 @@ describe('chatReducer — subagent_notice 커밋 (0143)', () => {
   it('createSegmentCache.segmentsFor 가 notice 를 독립 세그먼트로 분리한다(텍스트/도구 미병합)', () => {
     let s: ChatState = chatReducer(initialChatState, {
       type: 'RECV_EVENT',
-      event: { type: 'message.completed', sessionId: 's', message: { text: '본문' } }
+      event: legacyToSessionEvent({
+        type: 'message.completed',
+        sessionId: 's',
+        message: { text: '본문' }
+      })
     })
     s = chatReducer(s, recv(noticeSettled()))
     const last = s.messages[s.messages.length - 1]

@@ -4,7 +4,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CHANNELS } from '../../../shared/ipc'
 import type { ConnectionHandlerDeps } from './providers'
-import { invokeChannel, registeredChannels } from '../../../node/infra/ipc/test-transport.testfixture'
+import {
+  invokeChannel,
+  registeredChannels
+} from '../../../node/infra/ipc/test-transport.testfixture'
 
 const { registerConnectionHandlers } = await import('./providers')
 

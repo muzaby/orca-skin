@@ -16,6 +16,7 @@ import {
 } from '../store/chatStore'
 import { chatReducer, initialChatState } from '../reducer/chatReducer'
 import { Composer } from './Composer'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 // Real Composer, docks, controller, attachment hook, store and reducer; replace only the
 // React/browser runtime and external data services. Zustand subscriptions still drive rendering.
@@ -108,7 +109,8 @@ const render = (): void =>
   dom.render(createElement(Composer, { backendLabel: 'OpenCode', canAbort: true }))
 const head = (): string | null =>
   dom.query('[data-slot="composer-input-replacement"]')?.getAttribute('data-request-id') ?? null
-const receive = (event: NormalizedEvent): void => dom.act(() => ingestChatEvent(event))
+const receive = (event: NormalizedEvent): void =>
+  dom.act(() => ingestChatEvent(legacyToSessionEvent(event)))
 const settle = async (): Promise<void> => {
   for (let i = 0; i < 8; i++) {
     await Promise.resolve()

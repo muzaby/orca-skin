@@ -15,7 +15,10 @@ import { refreshNativeHistory } from '../../features/history/native-sync'
 import { applyMigrations } from '../../infra/db/migrate'
 import { DbQueries } from '../../infra/db/queries'
 import { fakeClient } from '../../../node/infra/ipc/client.testfixture'
-import { invokeChannel, resetTestTransport } from '../../../node/infra/ipc/test-transport.testfixture'
+import {
+  invokeChannel,
+  resetTestTransport
+} from '../../../node/infra/ipc/test-transport.testfixture'
 import { registerSessionHandlers } from './session'
 
 let db: Database.Database

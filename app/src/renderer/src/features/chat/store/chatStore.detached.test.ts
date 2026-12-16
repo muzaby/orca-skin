@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PromptExecution } from '../../../../../shared/scheduled-tasks'
 import { chatActions, ingestChatEvent, useChatStore } from './chatStore'
 import { flushRaf, installChatStoreHarness, type ChatStoreHarness } from './chatStore.testHarness'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 // 기본값(code·high·auto_classified)과 전부 다른 값 — 하나라도 기본값으로 새면 단언이 깨진다.
 const execution: PromptExecution = {
@@ -66,7 +67,9 @@ describe('chatActions.startDetachedChat', () => {
 
   it('세션 id 가 발급되면 그 id 로 끝나고 활성 대화는 그대로다', async () => {
     const started = chatActions.startDetachedChat(input)
-    ingestChatEvent({ type: 'session.updated', sessionId: 'session-new', patch: {} })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'session.updated', sessionId: 'session-new', patch: {} })
+    )
     flushRaf()
     await expect(started).resolves.toEqual({ sessionId: 'session-new' })
     const state = useChatStore.getState()
@@ -111,7 +114,9 @@ describe('chatActions.startDetachedChat', () => {
       const started = chatActions.startDetachedChat(input)
       expect(stops).toHaveLength(1)
       expect(stops[0]).not.toHaveBeenCalled()
-      ingestChatEvent({ type: 'session.updated', sessionId: 'session-new', patch: {} })
+      ingestChatEvent(
+        legacyToSessionEvent({ type: 'session.updated', sessionId: 'session-new', patch: {} })
+      )
       flushRaf()
       await started
       expect(stops[0]).toHaveBeenCalledTimes(1)
@@ -126,13 +131,17 @@ describe('chatActions.startDetachedChat', () => {
     expect(harness.chatSend).toHaveBeenCalledTimes(1)
     expect(useChatStore.getState().newChatQueue).toHaveLength(1)
 
-    ingestChatEvent({ type: 'session.updated', sessionId: 'session-1', patch: {} })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'session.updated', sessionId: 'session-1', patch: {} })
+    )
     flushRaf()
     await expect(first).resolves.toEqual({ sessionId: 'session-1' })
     expect(harness.chatSend).toHaveBeenCalledTimes(2)
     expect(harness.chatSend.mock.calls[1]![0]).toMatchObject({ text: '두 번째' })
 
-    ingestChatEvent({ type: 'session.updated', sessionId: 'session-2', patch: {} })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'session.updated', sessionId: 'session-2', patch: {} })
+    )
     flushRaf()
     await expect(second).resolves.toEqual({ sessionId: 'session-2' })
     expect(useChatStore.getState().activeKey).toBe('s')

@@ -40,7 +40,9 @@ describe('sessionEventState (C4 · M3)', () => {
     expect(foregroundChange(stateEvent('s1', 'running'), 's1')).toBe('begin')
     expect(foregroundChange(stateEvent('s1', 'requires_action'), 's1')).toBe('begin')
     expect(foregroundChange(stateEvent('s1', 'idle', { stopReason: 'end_turn' }), 's1')).toBe('end')
-    expect(foregroundChange(stateEvent('s1', 'idle', { stopReason: 'cancelled' }), 's1')).toBe('end')
+    expect(foregroundChange(stateEvent('s1', 'idle', { stopReason: 'cancelled' }), 's1')).toBe(
+      'end'
+    )
     expect(foregroundChange(stateEvent('s1', 'idle', { stopReason: 'error' }), 's1')).toBe('end')
   })
 

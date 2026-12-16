@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { AppMessagePart, LoadedMessage, NormalizedEvent } from '../../../../../shared/ipc'
 import { chatActions, ingestChatEvent, useChatStore } from '../store/chatStore'
 import { chatReducer, initialChatState, hasHandoffHistory, type ChatState } from './chatReducer'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 const message = (
   id: string,
@@ -26,7 +27,7 @@ const result = (id: string, result: string, owner = true): NormalizedEvent => ({
   isError: false
 })
 const recv = (state: ChatState, event: NormalizedEvent): ChatState =>
-  chatReducer(state, { type: 'RECV_EVENT', event })
+  chatReducer(state, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) })
 const prepend = (state: ChatState, messages: LoadedMessage[], reachedStart = false): ChatState =>
   chatReducer(state, { type: 'PREPEND_HISTORY', messages, reachedStart })
 
@@ -622,21 +623,25 @@ describe('transcript history prepend', () => {
         }
       })
       const boundary = { type: 'response.boundary' as const, sessionId: 's', messageKey: 'a:live' }
-      ingestChatEvent({ ...boundary, boundary: { id: 'r', phase: 'begin' } })
+      ingestChatEvent(legacyToSessionEvent({ ...boundary, boundary: { id: 'r', phase: 'begin' } }))
       chatActions.prependHistory('s', [message('u:old', 'user'), message('a:old', 'assistant')], {
         reachedStart: false
       })
-      ingestChatEvent({
-        ...boundary,
-        messageKeySource: 'owner',
-        boundary: { id: 'r', phase: 'end', outcome: 'unknown' }
-      })
+      ingestChatEvent(
+        legacyToSessionEvent({
+          ...boundary,
+          messageKeySource: 'owner',
+          boundary: { id: 'r', phase: 'end', outcome: 'unknown' }
+        })
+      )
       const previousLive = useChatStore.getState().sessions.s.session.messages.at(-1)
-      ingestChatEvent({
-        ...boundary,
-        messageKeySource: 'owner',
-        boundary: { id: 'r', phase: 'end', outcome: 'ended' }
-      })
+      ingestChatEvent(
+        legacyToSessionEvent({
+          ...boundary,
+          messageKeySource: 'owner',
+          boundary: { id: 'r', phase: 'end', outcome: 'ended' }
+        })
+      )
       const next = useChatStore.getState().sessions.s.session
       expect(next.messages.map((m) => m.id)).toEqual(['u:old', 'a:old', 'u:tail', 'a:live'])
       expect(next.messages.at(-1)?.parts).toEqual([

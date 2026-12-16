@@ -1,3 +1,4 @@
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 import { describe, it, expect } from 'vitest'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
 import type { AskQuestionRequest, NormalizedEvent } from '../../../../../shared/ipc'
@@ -17,9 +18,11 @@ const REQ = (requestId: string): AskQuestionRequest => ({
   ]
 })
 
-const recv = (ev: NormalizedEvent): { type: 'RECV_EVENT'; event: NormalizedEvent } => ({
+const recv = (
+  ev: NormalizedEvent
+): { type: 'RECV_EVENT'; event: ReturnType<typeof legacyToSessionEvent> } => ({
   type: 'RECV_EVENT',
-  event: ev
+  event: legacyToSessionEvent(ev)
 })
 
 // AskUserQuestion 은 permission.requested(action.kind='ask_question')로 도착한다(B2).

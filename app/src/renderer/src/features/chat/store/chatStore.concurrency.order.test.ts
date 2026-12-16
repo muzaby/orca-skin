@@ -14,6 +14,7 @@ import {
   useChatStore
 } from './chatStore'
 import { installConcurrencyHarness } from './chatStore.concurrency.testfixture'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 type Step = { column: 'L' | 'C' | 'K'; index: number }
 
@@ -140,7 +141,7 @@ describe('SD-2 all channel interleavings and every prefix', () => {
                 draft
             } else if (step.column === 'C') {
               const kind = scenario.chat[step.index]
-              ingestChatEvent(chatEvent(kind))
+              ingestChatEvent(legacyToSessionEvent(chatEvent(kind)))
               if (kind === 'recovered') recovered = true
             } else {
               tags = scenario.lists[step.index]

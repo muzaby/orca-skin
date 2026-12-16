@@ -167,8 +167,9 @@ function install() {
         } else if (input.route === 'relay') {
           // 저장 확인 중계는 relay 스파이로, 나머지 중계(오류·취소 등)는 창으로(옛 forward 배선).
           if (input.event.type === 'message.committed') relay(input.turn, input.event)
-          else sendChatEvent(input.turn.owner, input.event)
-        } else if (input.route === 'direct') sendChatEvent(input.owner as ClientRef, input.event)
+          else sendChatEvent(input.turn.owner, input.event as never)
+        } else if (input.route === 'direct')
+          sendChatEvent(input.owner as ClientRef, input.event as never)
       }
     },
     approvals: { isSessionAllowed: vi.fn(), register: vi.fn() },
@@ -209,10 +210,26 @@ async function send(payload: Record<string, unknown>): Promise<void> {
   })
 }
 
-const cancelled = (): Array<{ sessionId?: string; ids?: string[] }> =>
-  harness.events.filter((event) => event.type === 'message.cancelled')
+const cancelled = (): Array<{ type: string; sessionId?: string; ids?: string[] }> =>
+  harness.events
+    .filter((event) => (event as { type: string }).type === 'prompt.cancelled')
+    .map((event) => {
+      const se = event as unknown as { sessionId: string; oo?: { ids?: string[] } }
+      return { type: 'message.cancelled', sessionId: se.sessionId, ids: se.oo?.ids ?? [] }
+    })
 const errors = (): unknown[] =>
-  harness.events.filter((event) => event.type === 'error').map((event) => event.error)
+  harness.events
+    .filter(
+      (event) =>
+        event.type === 'error' ||
+        ((event as { type: string }).type === 'session.state' &&
+          (event as unknown as { oo?: { error?: unknown } }).oo?.error !== undefined)
+    )
+    .map((event) =>
+      event.type === 'error'
+        ? event.error
+        : (event as unknown as { oo?: { error?: unknown } }).oo?.error
+    )
 
 describe('chat:send returns an input that never left the start phase (0301 D-017 · §10 J′)', () => {
   it('J(i) a stored session takes the input back and does not send it with the next message', async () => {

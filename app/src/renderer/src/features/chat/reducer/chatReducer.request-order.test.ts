@@ -1,3 +1,4 @@
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 import { describe, expect, it } from 'vitest'
 import type { NormalizedEvent } from '../../../../../shared/ipc'
 import { chatReducer, initialChatState, type ChatAction, type ChatState } from './chatReducer'
@@ -25,7 +26,7 @@ function request(
 }
 
 function receive(state: ChatState, event: NormalizedEvent): ChatState {
-  return chatReducer(state, { type: 'RECV_EVENT', event })
+  return chatReducer(state, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) })
 }
 
 const mixed = (): ChatState =>
@@ -103,15 +104,19 @@ describe('mixed request arrival order', () => {
     { type: 'CANCEL_CHAT' },
     {
       type: 'RECV_EVENT',
-      event: { type: 'turn.aborted', sessionId: 's', reason: 'user_cancelled' }
+      event: legacyToSessionEvent({
+        type: 'turn.aborted',
+        sessionId: 's',
+        reason: 'user_cancelled'
+      })
     },
     {
       type: 'RECV_EVENT',
-      event: {
+      event: legacyToSessionEvent({
         type: 'error',
         sessionId: 's',
         error: { category: 'stream_error', message: 'failed', retryable: false }
-      }
+      })
     }
   ] satisfies ChatAction[])('preserves surviving child requests in arrival order: %j', (action) => {
     const before = [

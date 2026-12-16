@@ -193,15 +193,40 @@ async function advance(step: string): Promise<void> {
     if (delta) {
       if (step === 'after') {
         for (const line of delta.match(/[^\n]+\n/g)!)
-          ingestChatEvent({ type: 'message.delta', sessionId: key, delta: { text: line } })
-      } else ingestChatEvent({ type: 'message.delta', sessionId: key, delta: { text: delta } })
+          ingestChatEvent({
+            type: 'session.message',
+            sessionId: key,
+            acp: {
+              sessionUpdate: 'agent_message_chunk',
+              messageId: 'm-stream',
+              content: { type: 'text', text: line }
+            }
+          })
+      } else
+        ingestChatEvent({
+          type: 'session.message',
+          sessionId: key,
+          acp: {
+            sessionUpdate: 'agent_message_chunk',
+            messageId: 'm-stream',
+            content: { type: 'text', text: delta }
+          }
+        })
     }
     if (step === 'parsed@4001') {
       release?.()
       gate = undefined
     }
     if (step === 'completed') {
-      ingestChatEvent({ type: 'message.completed', sessionId: key, message: { text: source } })
+      ingestChatEvent({
+        type: 'session.message',
+        sessionId: key,
+        acp: {
+          sessionUpdate: 'agent_message',
+          messageId: 'm-stream',
+          content: [{ type: 'text', text: source }]
+        }
+      })
     }
   })
   await frame()

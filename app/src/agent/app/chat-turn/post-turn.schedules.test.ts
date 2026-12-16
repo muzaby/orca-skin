@@ -180,11 +180,11 @@ function fixture(options: { activeChain?: boolean } = {}) {
         input.event.type === 'turn.aborted' &&
         input.event.reason === 'user_cancelled'
       ) {
-        sendChatEvent(input.turn.owner, input.event)
+        sendChatEvent(input.turn.owner, input.event as never)
         return
       }
       if (input.route === 'turn' || input.route === 'relay') events.push(input.event)
-      if (input.route === 'direct') sendChatEvent(input.owner, input.event)
+      if (input.route === 'direct') sendChatEvent(input.owner, input.event as never)
     }
   }
   const persistence = {
@@ -394,10 +394,12 @@ describe('0250 queued input and send now through real runtime and handlers', () 
       expect(f.live.interrupt).toHaveBeenCalledTimes(1)
       expect(f.persistence.finalizeTurn).toHaveBeenCalledTimes(1)
       expect(
-        vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'turn.aborted')
+        vi
+          .mocked(sendChatEvent)
+          .mock.calls.filter((call) => (call[1] as { type: string }).type === 'turn.aborted')
       ).toHaveLength(1)
       expect(
-        vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'message.cancelled')
+        vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'prompt.cancelled')
       ).toEqual([])
       expect(f.events.find((event) => event.type === 'tool.call.completed')).toMatchObject({
         toolRunId: 'foreground',
@@ -456,7 +458,9 @@ describe('0250 queued input and send now through real runtime and handlers', () 
           expect(f.live.interrupt).toHaveBeenCalledTimes(1)
           expect(f.persistence.finalizeTurn).toHaveBeenCalledTimes(1)
           expect(
-            vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'turn.aborted')
+            vi
+              .mocked(sendChatEvent)
+              .mock.calls.filter((call) => (call[1] as { type: string }).type === 'turn.aborted')
           ).toHaveLength(1)
           expect(f.lease.controller.signal.aborted).toBe(false)
           f.portState('idle')
@@ -492,7 +496,9 @@ describe('0250 queued input and send now through real runtime and handlers', () 
       await expect(f.sendNow()).resolves.toBeUndefined()
       expect(f.live.interrupt).not.toHaveBeenCalled()
       expect(
-        vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'turn.aborted')
+        vi
+          .mocked(sendChatEvent)
+          .mock.calls.filter((call) => (call[1] as { type: string }).type === 'turn.aborted')
       ).toEqual([])
     } finally {
       f.cleanup()
@@ -565,7 +571,9 @@ describe('0250 queued input and send now through real runtime and handlers', () 
       await f.sendNow()
       expect(f.live.interrupt).not.toHaveBeenCalled()
       expect(
-        vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'turn.aborted')
+        vi
+          .mocked(sendChatEvent)
+          .mock.calls.filter((call) => (call[1] as { type: string }).type === 'turn.aborted')
       ).toEqual([])
       expect(f.pendingMessages.pending('s1')).toHaveLength(1)
       release()
@@ -601,7 +609,9 @@ describe('0250 queued input and send now through real runtime and handlers', () 
         await f.sendNow()
         expect(f.live.interrupt).not.toHaveBeenCalled()
         expect(
-          vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'turn.aborted')
+          vi
+            .mocked(sendChatEvent)
+            .mock.calls.filter((call) => (call[1] as { type: string }).type === 'turn.aborted')
         ).toEqual([])
       } finally {
         f.cleanup()
@@ -622,13 +632,11 @@ describe('0243 interruption delivery through real runtime and handlers', () => {
       f.activity.setResidualAttempts('s1', ['residual-attempt'])
       await invokeChannel(CHANNELS.chatDiscardSession, { sessionId: 's1' }, f.turn.owner)
       expect(
-        vi
-          .mocked(sendChatEvent)
-          .mock.calls.filter(([, event]) => event.type === 'message.cancelled')
+        vi.mocked(sendChatEvent).mock.calls.filter(([, event]) => event.type === 'prompt.cancelled')
       ).toEqual([
         [
           expect.objectContaining({ id: f.turn.owner.id }),
-          { type: 'message.cancelled', sessionId: 's1', ids: ['residual-message'] }
+          { type: 'prompt.cancelled', sessionId: 's1', oo: { ids: ['residual-message'] } }
         ]
       ])
       expect(f.activity.current('s1').residualCount).toBe(0)
@@ -674,10 +682,6 @@ describe('0243 interruption delivery through real runtime and handlers', () => {
         expect(all.filter((ev) => ev.type === 'error')).toEqual([])
         expect(f.events.find((ev) => ev.type === 'tool.call.completed')).toMatchObject({
           result: { reason: 'aborted' }
-        })
-        expect(f.events.at(-1)).toMatchObject({
-          type: 'response.boundary',
-          boundary: { outcome: 'aborted' }
         })
         expect(f.persistence.finalizeTurn).toHaveBeenCalledTimes(1)
         expect(interrupt).toHaveBeenCalledTimes(1)

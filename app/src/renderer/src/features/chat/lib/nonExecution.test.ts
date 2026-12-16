@@ -5,6 +5,7 @@ import { chatReducer, initialChatState, type ToolCall } from '../reducer/chatRed
 import { deriveSubagentTaskStatus, partsToolCalls } from './parts'
 import { createSegmentCache } from './segmentCache'
 import { createWorkProjector } from './workActivity'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 const rejected: NonExecution = { source: 'sdk', kind: 'user-rejected' }
 const cancelled: NonExecution = { source: 'sdk', kind: 'cancelled' }
@@ -63,7 +64,7 @@ describe('0239 nonExecution renderer contract', () => {
       }
     ]
     const live = events.reduce(
-      (s, event) => chatReducer(s, { type: 'RECV_EVENT', event }),
+      (s, event) => chatReducer(s, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) }),
       chatReducer(initialChatState, { type: 'BEGIN_TURN' })
     )
     const loaded = chatReducer(initialChatState, {
@@ -87,13 +88,13 @@ describe('0239 nonExecution renderer contract', () => {
     let state = chatReducer(initialChatState, { type: 'BEGIN_TURN' })
     state = chatReducer(state, {
       type: 'RECV_EVENT',
-      event: {
+      event: legacyToSessionEvent({
         type: 'tool.call.started',
         sessionId: 's',
         toolRunId: 't',
         toolName: 'Read',
         args: {}
-      }
+      })
     })
     const completed = (nonExecution?: NonExecution): NormalizedEvent => ({
       type: 'tool.call.completed',
@@ -104,11 +105,17 @@ describe('0239 nonExecution renderer contract', () => {
       durationMs: 5,
       ...(nonExecution ? { nonExecution } : {})
     })
-    state = chatReducer(state, { type: 'RECV_EVENT', event: completed(before) })
+    state = chatReducer(state, {
+      type: 'RECV_EVENT',
+      event: legacyToSessionEvent(completed(before))
+    })
     const parts = state.messages.at(-1)!.parts
     const cache = createSegmentCache()
     cache.segmentsFor(state.messages.at(-1)!)
-    state = chatReducer(state, { type: 'RECV_EVENT', event: completed(after) })
+    state = chatReducer(state, {
+      type: 'RECV_EVENT',
+      event: legacyToSessionEvent(completed(after))
+    })
     const updatedParts = state.messages.at(-1)!.parts
     const next = cache.segmentsFor(state.messages.at(-1)!)
     if (next[0].kind !== 'tools') throw new Error('tools')

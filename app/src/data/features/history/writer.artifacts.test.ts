@@ -81,7 +81,11 @@ describe('HistoryWriter artifact receipt', () => {
       writer.persist(turn, {
         type: 'session.state',
         sessionId: 's1',
-        oo: { responseBoundary: { phase: 'begin', id: 'first-response' } }
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'running',
+          _meta: { 'com.orcinus-orca/segment': 'first-response' }
+        }
       })
       writer.persist(turn, {
         type: 'session.tool',
@@ -98,13 +102,22 @@ describe('HistoryWriter artifact receipt', () => {
       writer.persist(turn, {
         type: 'session.state',
         sessionId: 's1',
-        oo: { responseBoundary: { phase: 'end', id: 'first-response', outcome: 'ended' } }
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'idle',
+          stopReason: 'end_turn',
+          _meta: { 'com.orcinus-orca/segment': 'first-response' }
+        }
       })
       writer.commitUserMessage(turn, { text: 'next', createdAt: 2 })
       writer.persist(turn, {
         type: 'session.state',
         sessionId: 's1',
-        oo: { responseBoundary: { phase: 'begin', id: 'second-response' } }
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'running',
+          _meta: { 'com.orcinus-orca/segment': 'second-response' }
+        }
       })
       writer.persist(turn, {
         type: 'session.message',

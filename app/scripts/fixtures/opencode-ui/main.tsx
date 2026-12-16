@@ -40,10 +40,15 @@ export function App(): React.JSX.Element {
 
   const appendDelta = (): void => {
     ingestChatEvent({
-      type: 'message.delta',
+      type: 'session.message',
       sessionId: useChatStore.getState().activeKey,
-      delta: {
-        text: `\n새 출력 ${++sequence.current}: 스크롤 위치와 선택을 유지하는지 확인합니다.\n`
+      acp: {
+        sessionUpdate: 'agent_message_chunk',
+        messageId: 'm-live',
+        content: {
+          type: 'text',
+          text: `\n새 출력 ${++sequence.current}: 스크롤 위치와 선택을 유지하는지 확인합니다.\n`
+        }
       }
     })
   }
@@ -51,9 +56,16 @@ export function App(): React.JSX.Element {
     if (!streaming) return
     const timer = window.setInterval(() => {
       ingestChatEvent({
-        type: 'message.delta',
+        type: 'session.message',
         sessionId: useChatStore.getState().activeKey,
-        delta: { text: `\n스트리밍 ${++sequence.current}: 과거 본문을 읽는 중입니다.\n` }
+        acp: {
+          sessionUpdate: 'agent_message_chunk',
+          messageId: 'm-live',
+          content: {
+            type: 'text',
+            text: `\n스트리밍 ${++sequence.current}: 과거 본문을 읽는 중입니다.\n`
+          }
+        }
       })
     }, 400)
     return () => window.clearInterval(timer)

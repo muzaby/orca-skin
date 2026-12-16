@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LoadedSession } from '../../../../../shared/ipc'
 import { chatActions, ingestChatEvent, useChatStore } from './chatStore'
 import { installChatStoreHarness } from './chatStore.testHarness'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 beforeEach(() =>
   installChatStoreHarness({
@@ -35,11 +36,13 @@ describe('프로젝트 삭제는 대화 캐시의 소속만 해제한다', () =>
 
   it('늦은 session.updated에서 삭제한 소속만 무시하고 나머지 이벤트 메타는 반영한다', () => {
     chatActions.detachProject('deleted-event')
-    ingestChatEvent({
-      type: 'session.updated',
-      sessionId: 's',
-      patch: { projectId: 'deleted-event', permissionMode: 'plan', cwd: 'C:/work' }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'session.updated',
+        sessionId: 's',
+        patch: { projectId: 'deleted-event', permissionMode: 'plan', cwd: 'C:/work' }
+      })
+    )
     expect(useChatStore.getState().sessions.s.session).toMatchObject({
       projectId: null,
       sessionId: 's',
@@ -47,11 +50,13 @@ describe('프로젝트 삭제는 대화 캐시의 소속만 해제한다', () =>
       inflight: true,
       cwd: 'C:/work'
     })
-    ingestChatEvent({
-      type: 'session.updated',
-      sessionId: 's',
-      patch: { projectId: 'new-project-uuid' }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'session.updated',
+        sessionId: 's',
+        patch: { projectId: 'new-project-uuid' }
+      })
+    )
     expect(useChatStore.getState().sessions.s.session.projectId).toBe('new-project-uuid')
   })
 

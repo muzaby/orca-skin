@@ -169,10 +169,11 @@ function enqueueMessage(input: {
 
 // 0360 D-007 — `message.submitted` 는 후계가 없어 창으로 보내지 않는다.
 export function sendSubmitted(
-  _wc: ClientRef,
-  _sessionId: string,
-  _ids: string[],
-  _submitted: boolean
+  wc: ClientRef,
+  sessionId: string,
+  ids: string[],
+  submitted: boolean
 ): void {
   // no-op (D-007)
+  void [wc, sessionId, ids, submitted]
 }

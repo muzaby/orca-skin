@@ -197,7 +197,11 @@ describe('UT-01 judgeExecution (m) 배치 규칙', () => {
   it('미도달 등록 — fork-extension → data · tooling → node · 미등록·불일치·오등록 위반', () => {
     const forkOk = runTree(
       { ...baseFiles(), 'src/data/features/plugins/x.ts': [] },
-      { unreached: [{ file: 'src/data/features/plugins/x.ts', kind: 'fork-extension', reason: '확장' }] }
+      {
+        unreached: [
+          { file: 'src/data/features/plugins/x.ts', kind: 'fork-extension', reason: '확장' }
+        ]
+      }
     )
     assert.deepEqual(forkOk.violations, [])
 
@@ -215,7 +219,11 @@ describe('UT-01 judgeExecution (m) 배치 규칙', () => {
 
     const wrongKindPlace = runTree(
       { ...baseFiles(), 'src/node/features/plugins/x.ts': [] },
-      { unreached: [{ file: 'src/node/features/plugins/x.ts', kind: 'fork-extension', reason: '확장' }] }
+      {
+        unreached: [
+          { file: 'src/node/features/plugins/x.ts', kind: 'fork-extension', reason: '확장' }
+        ]
+      }
     )
     assert.deepEqual(
       wrongKindPlace.violations.map((v) => v.rule),
@@ -277,7 +285,11 @@ describe('UT-01 judgeExecution (m) 배치 규칙', () => {
         'src/data/features/plugins/x.ts': [val('src/node/infra/shared-by-fork.ts')],
         'src/node/infra/shared-by-fork.ts': []
       },
-      { unreached: [{ file: 'src/data/features/plugins/x.ts', kind: 'fork-extension', reason: '확장' }] }
+      {
+        unreached: [
+          { file: 'src/data/features/plugins/x.ts', kind: 'fork-extension', reason: '확장' }
+        ]
+      }
     )
     assert.deepEqual(p3.violations, [])
 

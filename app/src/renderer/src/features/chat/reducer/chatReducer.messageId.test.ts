@@ -3,6 +3,7 @@ import type { AppMessagePart, LoadedMessage, NormalizedEvent } from '../../../..
 import { userMessageId } from '../../../../../shared/message-id'
 import { transcriptIndexFor } from '../lib/transcriptIndex'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 const msg = (
   id: string,
@@ -23,7 +24,7 @@ const load = (messages: LoadedMessage[], complete = true): ChatState =>
   })
 
 const recv = (state: ChatState, event: NormalizedEvent): ChatState =>
-  chatReducer(state, { type: 'RECV_EVENT', event })
+  chatReducer(state, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) })
 
 describe('VP-07 chatReducer message identity (r1~r17)', () => {
   it.each([

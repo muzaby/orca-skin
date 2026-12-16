@@ -112,12 +112,21 @@ describe('Work boundary persistence', () => {
   const begin = (id: string): SessionEvent<'session.state'> => ({
     type: 'session.state',
     sessionId: 's1',
-    oo: { responseBoundary: { phase: 'begin', id } }
+    acp: {
+      sessionUpdate: 'state_update',
+      state: 'running',
+      _meta: { 'com.orcinus-orca/segment': id }
+    }
   })
   const end = (id: string): SessionEvent<'session.state'> => ({
     type: 'session.state',
     sessionId: 's1',
-    oo: { responseBoundary: { phase: 'end', id, outcome: 'ended' } }
+    acp: {
+      sessionUpdate: 'state_update',
+      state: 'idle',
+      stopReason: 'end_turn',
+      _meta: { 'com.orcinus-orca/segment': id }
+    }
   })
   const text: SessionEvent<'session.message'> = {
     type: 'session.message',
@@ -635,7 +644,11 @@ describe('HistoryWriter — 비실행 사유 영속 (0239)', () => {
           status: 'cancelled',
           rawOutput: 'The user rejected this tool use',
           _meta: {
-            [`${META}nonExecution`]: { source: 'sdk', kind: 'user-rejected', userFeedback: '다음에' }
+            [`${META}nonExecution`]: {
+              source: 'sdk',
+              kind: 'user-rejected',
+              userFeedback: '다음에'
+            }
           }
         },
         oo: { isError: true }
@@ -1078,37 +1091,65 @@ describe('VP-06 HistoryWriter message_key & session-scoped upsert (w1~w7, w9~w15
       writer.persist(turn, {
         type: 'session.state',
         sessionId: 's1',
-        oo: { messageKey: 'a:A', responseBoundary: { phase: 'begin', id: 'original' } }
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'running',
+          _meta: { 'com.orcinus-orca/segment': 'original' }
+        }
+      })
+      writer.persist(turn, {
+        type: 'session.message',
+        sessionId: 's1',
+        oo: { messageKey: 'a:A' },
+        acp: {
+          sessionUpdate: 'agent_message',
+          messageId: 'mA',
+          content: [{ type: 'text', text: 'first' }]
+        }
       })
       const original = turn.currentAssistantMessageId!
       writer.persist(turn, {
         type: 'session.state',
         sessionId: 's1',
-        oo: {
-          messageKey: 'a:B',
-          responseBoundary: { phase: 'end', id: 'other', outcome: 'ended' }
+        oo: { messageKey: 'a:B' },
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'idle',
+          stopReason: 'end_turn',
+          _meta: { 'com.orcinus-orca/segment': 'other' }
         }
       })
-      const b = turn.currentAssistantMessageId!
-      expect(b).not.toBe(original)
       expect(turn.responseBoundary?.id).toBe('original')
       writer.persist(turn, {
         type: 'session.state',
         sessionId: 's1',
-        oo: { responseBoundary: { phase: 'end', id: 'missing', outcome: 'ended' } }
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'idle',
+          stopReason: 'end_turn',
+          _meta: { 'com.orcinus-orca/segment': 'missing' }
+        }
       })
+      expect(turn.responseBoundary?.id).toBe('original')
       writer.persist(turn, {
         type: 'session.state',
         sessionId: 's1',
-        oo: { responseBoundary: { phase: 'end', id: 'original', outcome: 'ended' } }
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'idle',
+          stopReason: 'end_turn',
+          _meta: { 'com.orcinus-orca/segment': 'original' }
+        }
       })
       expect(turn.responseBoundary).toBeUndefined()
       expect(
-        db.loadParts('s1').map((row) => [row.message_id, JSON.parse(row.payload_json).boundary.id])
+        db
+          .loadParts('s1')
+          .filter((row) => row.type === 'response_boundary')
+          .map((row) => [row.message_id, JSON.parse(row.payload_json).boundary.id])
       ).toEqual([
         [original, 'original'],
-        [b, 'other'],
-        [b, 'original']
+        [original, 'original']
       ])
     } finally {
       connection.close()
@@ -1243,7 +1284,24 @@ describe('VP-06 HistoryWriter message_key & session-scoped upsert (w1~w7, w9~w15
           {
             type: 'session.state',
             sessionId: 's1',
-            oo: { messageKey: 'a:k5', responseBoundary: { id: 'rb', phase: 'begin' } }
+            acp: {
+              sessionUpdate: 'state_update',
+              state: 'running',
+              _meta: { 'com.orcinus-orca/segment': 'rb' }
+            }
+          }
+        ],
+        [
+          'a:k5',
+          {
+            type: 'session.message',
+            sessionId: 's1',
+            oo: { messageKey: 'a:k5' },
+            acp: {
+              sessionUpdate: 'agent_message',
+              messageId: 'mk5',
+              content: [{ type: 'text', text: 'seg' }]
+            }
           }
         ],
         [
@@ -1271,7 +1329,8 @@ describe('VP-06 HistoryWriter message_key & session-scoped upsert (w1~w7, w9~w15
       ]
       for (const [key, ev] of kinds) {
         writer.persist(t, ev)
-        expect(db.findMessageByKey('s1', key)?.role).toBe('assistant')
+        if (ev.type !== 'session.state')
+          expect(db.findMessageByKey('s1', key)?.role).toBe('assistant')
       }
       writer.commitFailure(t, {
         type: 'session.state',
@@ -1291,9 +1350,11 @@ describe('VP-06 HistoryWriter message_key & session-scoped upsert (w1~w7, w9~w15
       writer.persist(t, {
         type: 'session.state',
         sessionId: 's1',
-        oo: {
-          messageKey: 'a:k5',
-          responseBoundary: { id: 'rb', phase: 'end', outcome: 'ended' }
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'idle',
+          stopReason: 'end_turn',
+          _meta: { 'com.orcinus-orca/segment': 'rb' }
         }
       })
       const written = loadSession(db, 's1', () => '/tmp')!.messages
@@ -1304,12 +1365,12 @@ describe('VP-06 HistoryWriter message_key & session-scoped upsert (w1~w7, w9~w15
         ['a:k2', ['reasoning']],
         ['a:k3', ['tool_call']],
         ['a:k4', ['tool_result']],
-        ['a:k5', ['response_boundary', 'response_boundary']],
+        ['a:k5', ['response_boundary', 'text']],
         ['a:k6', ['subagent_notice']],
         ['a:k7', ['compact_boundary']],
-        ['a:k8', ['error']]
+        ['a:k8', ['error', 'response_boundary']]
       ])
-      expect(written.find((m) => m.id === 'a:k5')?.parts.at(-1)).toMatchObject({
+      expect(written.find((m) => m.id === 'a:k8')?.parts.at(-1)).toMatchObject({
         boundary: { id: 'rb', phase: 'end' }
       })
     } finally {

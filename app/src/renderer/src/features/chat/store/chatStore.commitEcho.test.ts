@@ -4,6 +4,7 @@ import { userMessageId } from '../../../../../shared/message-id'
 import { chatReducer, initialChatState } from '../reducer/chatReducer'
 import { ingestChatEvent, useChatStore } from './chatStore'
 import { flushRaf, installChatStoreHarness } from './chatStore.testHarness'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 describe('VP-07 chatStore commit echo (r12)', () => {
   beforeEach(() => {
@@ -44,13 +45,13 @@ describe('VP-07 chatStore commit echo (r12)', () => {
       createdAt: 0,
       messageKey: 'u:a'
     }
-    ingestChatEvent(event)
+    ingestChatEvent(legacyToSessionEvent(event))
     const cleaned = useChatStore.getState().sessions.s
     expect(cleaned.session).toBe(initial.session)
     expect(cleaned.pendingSteer).toEqual([initial.pendingSteer![1]])
     expect(cleaned.live).toBe(initial.live)
     const confirmed = { ...event, messageKey: 'u:fresh', ids: ['fresh'] }
-    ingestChatEvent(confirmed)
+    ingestChatEvent(legacyToSessionEvent(confirmed))
     const committed = useChatStore.getState().sessions.s
     expect(committed.pendingSteer).toBe(cleaned.pendingSteer)
     expect(committed.session.messages.at(-1)).toMatchObject({
@@ -59,11 +60,11 @@ describe('VP-07 chatStore commit echo (r12)', () => {
       createdAt: 0
     })
     expect(committed.live).toBe(cleaned.live)
-    ingestChatEvent(confirmed)
+    ingestChatEvent(legacyToSessionEvent(confirmed))
     expect(useChatStore.getState().sessions.s).toBe(committed)
     const entry = { ...committed, pendingSteer: undefined }
     useChatStore.setState({ sessions: { s: entry } })
-    ingestChatEvent(confirmed)
+    ingestChatEvent(legacyToSessionEvent(confirmed))
     expect(useChatStore.getState().sessions.s).toBe(entry)
   })
 
@@ -80,13 +81,13 @@ describe('VP-07 chatStore commit echo (r12)', () => {
         createdAt: 2,
         messageKey: userMessageId(['a', 'b'])
       }
-      ingestChatEvent(event)
+      ingestChatEvent(legacyToSessionEvent(event))
       const entry = useChatStore.getState().sessions.s
       expect(notifications).toHaveBeenCalledTimes(1)
       expect(entry.session.messages.map((m) => m.id)).toEqual(['u:a,b'])
       expect(entry.session.messages[0].parts).toEqual([{ type: 'text', text: 'first\nsteer' }])
       expect(entry.pendingSteer?.map((item) => item.id)).toEqual(['c'])
-      ingestChatEvent(event)
+      ingestChatEvent(legacyToSessionEvent(event))
       expect(useChatStore.getState().sessions.s).toBe(entry)
       expect(notifications).toHaveBeenCalledTimes(1)
     } finally {
@@ -126,11 +127,11 @@ it('keeps the live stream of B on a late first receipt for A and on redelivery, 
       occurredAt: 7
     }
   })
-  ingestChatEvent(event('a'))
-  ingestChatEvent(event('a'))
+  ingestChatEvent(legacyToSessionEvent(event('a')))
+  ingestChatEvent(legacyToSessionEvent(event('a')))
   expect(useChatStore.getState().sessions.s.live).toBe(live)
   expect(useChatStore.getState().sessions.s.session.inflight).toBe(true)
-  ingestChatEvent(event('b'))
+  ingestChatEvent(legacyToSessionEvent(event('b')))
   expect(useChatStore.getState().sessions.s.live.text).toBe('')
   expect(useChatStore.getState().sessions.s.session.inflight).toBe(false)
 })
@@ -157,42 +158,50 @@ it.each(['late insertions', 'automatic completion', 'automatic delta'] as const)
       }
     })
     const receive = (id: string): void =>
-      ingestChatEvent({
-        type: 'error',
-        sessionId: 's',
-        messageKey: 'a:' + id,
-        error: { category: 'stream_error', message: 'fault', retryable: true },
-        failure: {
-          failureId: id,
-          ownerUserMessageKey: id,
-          assistantMessageKey: 'a:' + id,
-          occurredAt: 10
-        }
-      })
+      ingestChatEvent(
+        legacyToSessionEvent({
+          type: 'error',
+          sessionId: 's',
+          messageKey: 'a:' + id,
+          error: { category: 'stream_error', message: 'fault', retryable: true },
+          failure: {
+            failureId: id,
+            ownerUserMessageKey: id,
+            assistantMessageKey: 'a:' + id,
+            occurredAt: 10
+          }
+        })
+      )
     const current = scenario === 'late insertions' ? 'u:active' : 'i:scheduled'
-    ingestChatEvent({
-      type: 'message.committed',
-      sessionId: 's',
-      messageKey: current,
-      messageId: 100,
-      ids: scenario === 'late insertions' ? ['active'] : [],
-      text: 'input',
-      createdAt: 10
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.committed',
+        sessionId: 's',
+        messageKey: current,
+        messageId: 100,
+        ids: scenario === 'late insertions' ? ['active'] : [],
+        text: 'input',
+        createdAt: 10
+      })
+    )
     if (scenario === 'automatic completion') {
-      ingestChatEvent({
-        type: 'message.completed',
-        sessionId: 's',
-        message: { text: 'working' },
-        messageKey: 'a:partial'
-      })
+      ingestChatEvent(
+        legacyToSessionEvent({
+          type: 'message.completed',
+          sessionId: 's',
+          message: { text: 'working' },
+          messageKey: 'a:partial'
+        })
+      )
     } else {
-      ingestChatEvent({
-        type: 'message.delta',
-        sessionId: 's',
-        delta: { text: 'working' },
-        messageKey: 'a:partial'
-      })
+      ingestChatEvent(
+        legacyToSessionEvent({
+          type: 'message.delta',
+          sessionId: 's',
+          delta: { text: 'working' },
+          messageKey: 'a:partial'
+        })
+      )
       flushRaf()
     }
     const state = (): typeof session => useChatStore.getState().sessions.s.session
@@ -221,23 +230,27 @@ it.each(['late insertions', 'automatic completion', 'automatic delta'] as const)
 it('publishes a receipt and its live reset atomically when a subscriber starts the next input', () => {
   installChatStoreHarness()
   const commit = (id: string): void =>
-    ingestChatEvent({
-      type: 'message.committed',
-      sessionId: 's',
-      messageKey: 'u:' + id,
-      messageId: 100,
-      ids: [id],
-      text: 'input',
-      createdAt: 10
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.committed',
+        sessionId: 's',
+        messageKey: 'u:' + id,
+        messageId: 100,
+        ids: [id],
+        text: 'input',
+        createdAt: 10
+      })
+    )
   const stream = (id: string): void => {
     commit(id)
-    ingestChatEvent({
-      type: 'message.delta',
-      sessionId: 's',
-      delta: { text: id },
-      messageKey: 'a:' + id
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.delta',
+        sessionId: 's',
+        delta: { text: id },
+        messageKey: 'a:' + id
+      })
+    )
     flushRaf()
   }
   stream('first')
@@ -245,18 +258,20 @@ it('publishes a receipt and its live reset atomically when a subscriber starts t
     if (previous.sessions.s.session.inflight && !next.sessions.s.session.inflight) stream('next')
   })
   try {
-    ingestChatEvent({
-      type: 'error',
-      sessionId: 's',
-      messageKey: 'a:first',
-      error: { category: 'stream_error', message: 'fault', retryable: true },
-      failure: {
-        failureId: 'failure',
-        ownerUserMessageKey: 'u:first',
-        assistantMessageKey: 'a:first',
-        occurredAt: 10
-      }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'error',
+        sessionId: 's',
+        messageKey: 'a:first',
+        error: { category: 'stream_error', message: 'fault', retryable: true },
+        failure: {
+          failureId: 'failure',
+          ownerUserMessageKey: 'u:first',
+          assistantMessageKey: 'a:first',
+          occurredAt: 10
+        }
+      })
+    )
     expect(useChatStore.getState().sessions.s.session.inflight).toBe(true)
     expect(useChatStore.getState().sessions.s.live.text).toBe('next')
   } finally {

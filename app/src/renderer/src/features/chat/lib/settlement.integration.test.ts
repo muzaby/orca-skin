@@ -11,6 +11,7 @@ import { chatReducer, initialChatState } from '../reducer/chatReducer'
 import { AssistantMessage } from '../components/transcript/AssistantMessage'
 import { agentUiPolicy } from './agentPresentation'
 import { partsToolCalls, toolRunOutcome } from './parts'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 // 에이전트가 화면에 내보낸 이벤트 열과 데이터 호스트가 저장해 복원한 세션은 계약 표본이다(0341) — 이 시험은 두 표본을 reducer 와
 // 표시에 넣어 실시간과 복원이 같은 결과·같은 표시가 되는지만 본다. 표본이 실제 생산 코드의 출력과 같다는 것은 에이전트
@@ -21,7 +22,8 @@ describe('0239 SDK to persisted and rendered settlement', () => {
     (scenario) => {
       const delivered = SETTLEMENT_FLOWS[scenario].events as NormalizedEvent[]
       let live = chatReducer(initialChatState, { type: 'BEGIN_TURN' })
-      for (const event of delivered) live = chatReducer(live, { type: 'RECV_EVENT', event })
+      for (const event of delivered)
+        live = chatReducer(live, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) })
       const loaded = chatReducer(initialChatState, {
         type: 'LOAD_SESSION',
         session: SETTLEMENT_LOADED[scenario] as LoadedSession

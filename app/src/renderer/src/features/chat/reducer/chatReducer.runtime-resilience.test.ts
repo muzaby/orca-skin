@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { LoadedSession, NormalizedEvent } from '../../../../../shared/ipc'
 import { type ChatAction, type ChatState, chatReducer, initialChatState } from './chatReducer'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
-const recv = (event: NormalizedEvent): ChatAction => ({ type: 'RECV_EVENT', event })
+const recv = (event: NormalizedEvent): ChatAction => ({
+  type: 'RECV_EVENT',
+  event: legacyToSessionEvent(event)
+})
 
 // 0067 pending-first — 구 SEND_USER_MESSAGE 의 테스트 등가물(BEGIN_TURN + echo 커밋 승격).
 const sendUser = (s: ChatState, text: string): ChatState =>

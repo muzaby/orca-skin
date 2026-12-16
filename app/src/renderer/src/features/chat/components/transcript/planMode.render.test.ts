@@ -11,9 +11,10 @@ import { createSegmentCache } from '../../lib/segmentCache'
 import { agentUiPolicy } from '../../lib/agentPresentation'
 import { ToolCard } from '../../harnesses/claude/transcript/ToolCard'
 import { WorkToolBody } from '../../harnesses/claude/transcript/WorkToolBody'
+import { legacyToSessionEvent } from '../../legacySessionEvent.testfixture'
 
 const recv = (state: ChatState, event: NormalizedEvent): ChatState =>
-  chatReducer(state, { type: 'RECV_EVENT', event })
+  chatReducer(state, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) })
 const started = (id: string, input: unknown, toolName = 'ExitPlanMode'): NormalizedEvent => ({
   type: 'tool.call.started',
   sessionId: 'plan-session',

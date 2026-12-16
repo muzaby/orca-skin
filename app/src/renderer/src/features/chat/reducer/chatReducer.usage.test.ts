@@ -1,3 +1,4 @@
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 // 0186 U10 — "Composer 가 보여주는 기준은 항상 텔레메트리가 업데이트되는 시점이다."
 //
 // 도넛의 주/월 사용량은 `lastTelemetryProviderKey` 로 조회한다. 현재 선택 provider
@@ -8,9 +9,11 @@ import { describe, it, expect } from 'vitest'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
 import type { NormalizedEvent, LoadedSession } from '../../../../../shared/ipc'
 
-const recv = (ev: NormalizedEvent): { type: 'RECV_EVENT'; event: NormalizedEvent } => ({
+const recv = (
+  ev: NormalizedEvent
+): { type: 'RECV_EVENT'; event: ReturnType<typeof legacyToSessionEvent> } => ({
   type: 'RECV_EVENT',
-  event: ev
+  event: legacyToSessionEvent(ev)
 })
 
 const setModel = (s: ChatState, providerKey: string): ChatState =>

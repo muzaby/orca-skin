@@ -19,6 +19,7 @@ import { ingestChatEvent } from '../features/chat/store/chatStore'
 import { chatReducer, initialChatState, type Message } from '../features/chat/reducer/chatReducer'
 import type { AgentKind } from '../../../shared/agent-kind'
 import type { Backend } from '../../../shared/ipc'
+import { legacyToSessionEvent } from '../features/chat/legacySessionEvent.testfixture'
 
 const captured = vi.hoisted(() => ({
   button: null as ReactElement<{ onClick: () => void }> | null
@@ -193,20 +194,24 @@ describe('DEV app slot → automatic feed button → production transcript', () 
         { text: '<system-reminder>human XML stays</system-reminder>' }
       ]
       for (const [index, input] of inputs.entries())
-        ingestChatEvent({
-          type: 'message.committed',
-          messageKey: userMessageId([`feed-${index}`]),
+        ingestChatEvent(
+          legacyToSessionEvent({
+            type: 'message.committed',
+            messageKey: userMessageId([`feed-${index}`]),
+            sessionId: 's',
+            ids: [`feed-${index}`],
+            messageId: index + 1,
+            createdAt: index + 1,
+            ...input
+          })
+        )
+      ingestChatEvent(
+        legacyToSessionEvent({
+          type: 'message.completed',
           sessionId: 's',
-          ids: [`feed-${index}`],
-          messageId: index + 1,
-          createdAt: index + 1,
-          ...input
+          message: { text: 'normal assistant answer' }
         })
-      ingestChatEvent({
-        type: 'message.completed',
-        sessionId: 's',
-        message: { text: 'normal assistant answer' }
-      })
+      )
       const messages = harnessSession().messages
       const original = structuredClone(messages)
       const loaded = chatReducer(initialChatState, {

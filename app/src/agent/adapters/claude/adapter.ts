@@ -26,6 +26,7 @@ import type {
   SDKMessage
 } from '@anthropic-ai/claude-agent-sdk'
 import type { Base64ImageSource } from '@anthropic-ai/sdk/resources/messages'
+import { acpChildToolRun } from '../../../shared/acp-child-session'
 import { PRODUCT_SLUG } from '../../../shared/product'
 import { gitRootLineage } from '../../../node/adapters/common/git-root'
 import { pluginPathKey } from '../../../node/adapters/claude/project-path'
@@ -1383,7 +1384,7 @@ export class ClaudeAdapter implements SessionAdapter {
         cancel: async ({ sessionId }) => {
           // 하위 세션의 session/cancel — 그 하위 작업만 멈춘다. 전경이면 먼저 백그라운드로 돌린다(SDK stopTask 는
           // 백그라운드 작업만 멈춘다). 멈출 수 없는 하위 세션이면 아무것도 하지 않는다(알림이라 답이 없다).
-          if (sessionId.startsWith('subagent:')) {
+          if (acpChildToolRun(sessionId) !== undefined) {
             const target = acpContent.cancellable({ sessionId })
             if (!target) return
             if (target.foreground) await handle.backgroundTasks(target.foreground)

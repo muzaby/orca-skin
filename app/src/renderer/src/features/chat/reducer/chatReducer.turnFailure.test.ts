@@ -8,6 +8,7 @@ import type {
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
 import { createWorkProjector } from '../lib/workActivity'
 import { partMergeKey } from '../lib/transcript/mergeKey'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 const user = (id: string): LoadedMessage => ({
   id,
@@ -35,7 +36,7 @@ const load = (messages: LoadedMessage[], state = initialChatState, id = 's'): Ch
     session: { id, backend: 'claude', agentKind: 'code', title: null, messages }
   })
 const recv = (state: ChatState, event: NormalizedEvent): ChatState =>
-  chatReducer(state, { type: 'RECV_EVENT', event })
+  chatReducer(state, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) })
 
 describe('durable turn failures', () => {
   it('restores two identical failures to the two original users after stale pages, with a legacy card and a separate banner', () => {

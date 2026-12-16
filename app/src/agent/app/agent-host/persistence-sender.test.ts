@@ -60,9 +60,9 @@ function setup(
         return () => closed.delete(listener)
       }
     },
-    send(owner, ev) {
+    sendEvent(owner, ev) {
       log.push(['screen', { owner, ev }])
-      onScreen?.(ev)
+      onScreen?.(ev as never)
     },
     takeAcp: takeAcp ?? defaultTakeAcp,
     failTurn
@@ -654,7 +654,7 @@ describe('0326 message identity', () => {
     const peerEvs = h
       .payloads('turn.event')
       .map((p) => p.event as SessionEvent)
-      .filter((e) => e.type !== 'session.state' || e.oo?.responseBoundary !== undefined)
+      .filter((e) => e.type !== 'session.state' || e.oo?.error !== undefined)
     const screenEvs = h.payloads('screen').map((p) => p.ev as { messageKey?: string })
     expect(peerEvs.length).toBeGreaterThanOrEqual(7)
     expect(screenEvs).toHaveLength(8)
@@ -890,7 +890,7 @@ describe('0326 message identity', () => {
       const peerKeys = h
         .payloads('turn.event')
         .map((p) => p.event as SessionEvent)
-        .filter((e) => e.type !== 'session.state' || e.oo?.responseBoundary !== undefined)
+        .filter((e) => e.type !== 'session.state' || e.oo?.error !== undefined)
         .map((e) => (e.oo as { messageKey?: string } | undefined)?.messageKey)
       expect(peerKeys.length).toBeGreaterThanOrEqual(7)
       expect(peerKeys.every((k) => k === 'a:1')).toBe(true)
@@ -1537,7 +1537,11 @@ describe('0359 MD-02 세션 이벤트 송신 (§10-C S1~S11)', () => {
       {
         notification: {
           sessionId: 's-main',
-          update: { sessionUpdate: 'tool_call_update', toolCallId: 'task:bg-1', status: 'completed' }
+          update: {
+            sessionUpdate: 'tool_call_update',
+            toolCallId: 'task:bg-1',
+            status: 'completed'
+          }
         }
       }
     ])
@@ -1643,7 +1647,10 @@ describe('0359 MD-02 세션 이벤트 송신 (§10-C S1~S11)', () => {
       }
     ])
     h.sender.onTurnEvent(turn, groupedSrc)
-    const extra = h.payloads('turn.event').slice(-3).map((p) => p.event as SessionEvent)
+    const extra = h
+      .payloads('turn.event')
+      .slice(-3)
+      .map((p) => p.event as SessionEvent)
     expect(extra[0]).toStrictEqual({
       type: 'session.state',
       sessionId: 's-main',
@@ -1770,7 +1777,7 @@ describe('0359 MD-02 세션 이벤트 송신 (§10-C S1~S11)', () => {
         request: () => Promise.resolve(null),
         onClosed: () => () => {}
       },
-      send: () => {},
+      sendEvent: () => {},
       failTurn: () => {}
     })
     bare.onTurnEvent(turnOf({ dbSessionId: 's-bare' }), {
@@ -1804,4 +1811,3 @@ describe('0359 MD-02 세션 이벤트 송신 (§10-C S1~S11)', () => {
     expect(h.payloads('turn.event')).toEqual([])
   })
 })
-

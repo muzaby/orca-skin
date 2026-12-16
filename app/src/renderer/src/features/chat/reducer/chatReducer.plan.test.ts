@@ -1,3 +1,4 @@
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 import { describe, it, expect } from 'vitest'
 import { DEFAULT_DIFF_VIEW, chatReducer, initialChatState, type ChatState } from './chatReducer'
 import type {
@@ -56,9 +57,11 @@ const requirement = (id: string, filePath = 'src/a.ts'): DiffRequirementItem => 
   }
 })
 
-const recv = (ev: NormalizedEvent): { type: 'RECV_EVENT'; event: NormalizedEvent } => ({
+const recv = (
+  ev: NormalizedEvent
+): { type: 'RECV_EVENT'; event: ReturnType<typeof legacyToSessionEvent> } => ({
   type: 'RECV_EVENT',
-  event: ev
+  event: legacyToSessionEvent(ev)
 })
 
 // ExitPlanMode 는 permission.requested(action.kind='plan_review')로 도착한다(B2).

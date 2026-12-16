@@ -71,7 +71,7 @@ async function runArrival(arrival: Arrival): Promise<{
   const sender = createPersistenceSender({
     newId: () => 'm-1',
     link: replay.link as never,
-    send: (_owner, ev) => void forwarded.push(ev.type),
+    sendEvent: (_owner, ev) => void forwarded.push(ev.type),
     failTurn: vi.fn()
   })
   // bootstrap 배선과 동형 — 실제 발행기: 저장 송신 → 제목 → 세션 순서 중계.

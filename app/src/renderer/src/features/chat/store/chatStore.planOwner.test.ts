@@ -11,6 +11,7 @@ import { ToolCard } from '../harnesses/claude/transcript/ToolCard'
 import { WorkToolBody } from '../harnesses/claude/transcript/WorkToolBody'
 import { APPROVAL_SAMPLE } from '../../../../../shared/contract-approval-events.testfixture'
 import type { NormalizedEvent } from '../../../../../shared/ipc'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 // 에이전트 승인 요청기가 낸 이벤트는 계약 표본이다(생산은 src/agent/app/chat-turn/approval.contract.test 가 본다).
 const { approvalId } = APPROVAL_SAMPLE
@@ -32,7 +33,7 @@ it('0249 independent X1: callback-before-init belongs to the pending draft after
     pendingNewChatKey: 'draft',
     activeKey: 's'
   })
-  ingestChatEvent(requestedOf('planReview'))
+  ingestChatEvent(legacyToSessionEvent(requestedOf('planReview')))
   const state = useChatStore.getState()
   expect({
     other: state.sessions.s.session.pendingPlanReview?.plan ?? null,
@@ -77,7 +78,7 @@ function relayRequest(kind: (typeof draftKinds)[number]): {
   const events: NormalizedEvent[] = []
   const deliver = (event: NormalizedEvent): void => {
     events.push(event)
-    ingestChatEvent(event)
+    ingestChatEvent(legacyToSessionEvent(event))
   }
   deliver(requestedOf(kind))
   return { events, id: approvalId, resolve: deliver }
@@ -114,14 +115,16 @@ describe('0249 ΔV3.1 — 실제 requester와 draft 승인 수명', () => {
       { toolRunId: 'neighbor', toolName: 'Read', args: { file_path: 'neighbor.md' } },
       { toolRunId: 'exit', toolName: 'ExitPlanMode', args: { allowedPrompts: [] } }
     ])
-      ingestChatEvent({ type: 'tool.call.started', sessionId: '', ...call })
+      ingestChatEvent(legacyToSessionEvent({ type: 'tool.call.started', sessionId: '', ...call }))
     const neighbor = useChatStore.getState().sessions.draft.session.messages[0].parts[0]
     useChatStore.setState({ activeKey: 's' })
     const other = useChatStore.getState().sessions.s
     const relay = relayRequest('planReview')
     const before = useChatStore.getState().sessions.draft.session
     expect(before.pendingPlanReview?.requestId).toBe(relay.id)
-    ingestChatEvent({ type: 'session.updated', sessionId: 'promoted', patch: {} })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'session.updated', sessionId: 'promoted', patch: {} })
+    )
     const promoted = useChatStore.getState().sessions.promoted.session
     expect(useChatStore.getState().sessions.draft).toBeUndefined()
     expect(promoted.messages).toBe(before.messages)
@@ -168,44 +171,52 @@ describe('0249 ΔV3.1 — 실제 requester와 draft 승인 수명', () => {
     expect(approvalIds(useChatStore.getState().sessions[owner].session)).toEqual([relay.id])
     expect(useChatStore.getState().sessions[queued]).toBe(next)
     expect(chatSend).toHaveBeenCalledTimes(1)
-    ingestChatEvent({ type: 'turn.aborted', reason: 'user_cancelled' })
+    ingestChatEvent(legacyToSessionEvent({ type: 'turn.aborted', reason: 'user_cancelled' }))
     expect(useChatStore.getState().pendingNewChatKey).toBe(queued)
     expect(chatSend).toHaveBeenCalledTimes(2)
-    ingestChatEvent({
-      type: 'turn.retrying',
-      sessionId: '',
-      attempt: 1,
-      maxRetries: 3,
-      error: { category: 'stream_error', message: 'retry', retryable: true }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'turn.retrying',
+        sessionId: '',
+        attempt: 1,
+        maxRetries: 3,
+        error: { category: 'stream_error', message: 'retry', retryable: true }
+      })
+    )
     const before = useChatStore.getState()
     // 에이전트의 늦은 SDK 취소 해소 — 소유 draft 가 이미 정리돼 상태를 바꾸지 않는다.
     relay.resolve(resolvedDeny)
     expect(useChatStore.getState()).toBe(before)
     expect(useChatStore.getState().sessions[queued].session.retry?.attempt).toBe(1)
-    ingestChatEvent({
-      type: 'permission.resolved',
-      approvalId: 'unknown',
-      resolution: { behavior: 'deny' }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'permission.resolved',
+        approvalId: 'unknown',
+        resolution: { behavior: 'deny' }
+      })
+    )
     expect(useChatStore.getState()).toBe(before)
   })
 
   it('noid 해결은 gate가 이동한 뒤에도 남은 승인 ID 소유자를 찾아 정리한다', () => {
     installPendingDraft()
-    ingestChatEvent({
-      type: 'permission.requested',
-      approvalId: 'old',
-      origin: 'agent',
-      action: { kind: 'ask_question', request: { requestId: 'old', questions: [] } }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'permission.requested',
+        approvalId: 'old',
+        origin: 'agent',
+        action: { kind: 'ask_question', request: { requestId: 'old', questions: [] } }
+      })
+    )
     const state = useChatStore.getState()
     useChatStore.setState({ pendingNewChatKey: null, activeKey: 's' })
-    ingestChatEvent({
-      type: 'permission.resolved',
-      approvalId: 'old',
-      resolution: { behavior: 'deny' }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'permission.resolved',
+        approvalId: 'old',
+        resolution: { behavior: 'deny' }
+      })
+    )
     expect(approvalIds(useChatStore.getState().sessions.draft.session)).toEqual([])
     expect(useChatStore.getState().sessions.s).toBe(state.sessions.s)
   })

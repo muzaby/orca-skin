@@ -1,3 +1,4 @@
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 import { taskBoardFromMessages } from '../lib/transcriptIndex.legacy.testfixture'
 // 0204 — 작업 타일이 라이브 이벤트에서 목록을 만들 수 있는지의 reducer 계약.
 //
@@ -9,9 +10,11 @@ import { chatReducer, initialChatState, type ChatAction, type ChatState } from '
 import { backgroundTaskKey } from '../lib/taskBoard'
 import type { NormalizedEvent } from '../../../../../shared/ipc'
 
-const recv = (ev: NormalizedEvent): { type: 'RECV_EVENT'; event: NormalizedEvent } => ({
+const recv = (
+  ev: NormalizedEvent
+): { type: 'RECV_EVENT'; event: ReturnType<typeof legacyToSessionEvent> } => ({
   type: 'RECV_EVENT',
-  event: ev
+  event: legacyToSessionEvent(ev)
 })
 
 const started = (toolRunId: string, toolName: string, args: unknown): NormalizedEvent => ({

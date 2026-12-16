@@ -1,5 +1,8 @@
 import type { ParsedModel } from '../../../../node/features/harnesses/common/model-types'
-import { modelForPreferredAlias, providerByPreference } from '../../../../node/features/harnesses/common/models'
+import {
+  modelForPreferredAlias,
+  providerByPreference
+} from '../../../../node/features/harnesses/common/models'
 
 // Preserve the existing auxiliary-model/provider preference; native model IDs stay untouched.
 export function resolveTitleModel(models: ParsedModel[]): string | undefined {

@@ -4,6 +4,7 @@ import { chatActions, ingestChatEvent, useChatStore } from './chatStore'
 import { flushRaf, installChatStoreHarness } from './chatStore.testHarness'
 import { initialChatState } from '../reducer/chatReducer'
 import { partsText } from '../lib/parts'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 beforeEach(() => installChatStoreHarness({ inflight: true, turnStartedAt: 1 }))
 
@@ -30,7 +31,9 @@ describe('chat entry update boundaries', () => {
       subagentMeta: {}
     }
     useChatStore.setState((state) => ({ sessions: { ...state.sessions, other } }))
-    ingestChatEvent({ type: 'message.delta', sessionId: 's', delta: { text: 'partial' } })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'message.delta', sessionId: 's', delta: { text: 'partial' } })
+    )
     flushRaf()
     const observed: { text: string; live: string }[] = []
     const unsubscribe = useChatStore.subscribe((state) => {
@@ -38,7 +41,13 @@ describe('chat entry update boundaries', () => {
       observed.push({ text: partsText(entry.session.messages[0].parts), live: entry.live.text })
     })
     try {
-      ingestChatEvent({ type: 'message.completed', sessionId: 's', message: { text: 'complete' } })
+      ingestChatEvent(
+        legacyToSessionEvent({
+          type: 'message.completed',
+          sessionId: 's',
+          message: { text: 'complete' }
+        })
+      )
       expect(observed).toEqual([{ text: 'complete', live: '' }])
       expect(useChatStore.getState().sessions.other).toBe(other)
     } finally {
@@ -53,16 +62,24 @@ describe('chat entry update boundaries', () => {
       subagentMeta: {}
     }
     useChatStore.setState((state) => ({ sessions: { ...state.sessions, other } }))
-    ingestChatEvent({ type: 'message.delta', sessionId: 's', delta: { text: 'main preview' } })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.delta',
+        sessionId: 's',
+        delta: { text: 'main preview' }
+      })
+    )
     flushRaf()
     const mainLive = useChatStore.getState().sessions.s.live
 
-    ingestChatEvent({
-      type: 'message.completed',
-      sessionId: 's',
-      parentToolRunId: 'parent-task',
-      message: { text: 'child complete' }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.completed',
+        sessionId: 's',
+        parentToolRunId: 'parent-task',
+        message: { text: 'child complete' }
+      })
+    )
 
     const state = useChatStore.getState()
     const entry = state.sessions.s
@@ -89,12 +106,20 @@ describe('chat entry update boundaries', () => {
       pendingNewChatKey: 's',
       newChatQueue: [{ key: 'next', payload: { sessionId: null, projectId: null, text: 'next' } }]
     }))
-    ingestChatEvent({ type: 'message.delta', sessionId: 'unissued', delta: { text: 'remaining' } })
-    ingestChatEvent({
-      type: 'message.reasoning.delta',
-      sessionId: 'unissued',
-      delta: { text: 'thinking' }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.delta',
+        sessionId: 'unissued',
+        delta: { text: 'remaining' }
+      })
+    )
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.reasoning.delta',
+        sessionId: 'unissued',
+        delta: { text: 'thinking' }
+      })
+    )
     flushRaf()
     const order: string[] = []
     const unsubscribe = useChatStore.subscribe((state) => {
@@ -110,11 +135,13 @@ describe('chat entry update boundaries', () => {
       return Promise.resolve()
     })
     try {
-      ingestChatEvent({
-        type: 'telemetry',
-        sessionId: 'unissued',
-        usage: { inputTokens: 1, outputTokens: 2 }
-      })
+      ingestChatEvent(
+        legacyToSessionEvent({
+          type: 'telemetry',
+          sessionId: 'unissued',
+          usage: { inputTokens: 1, outputTokens: 2 }
+        })
+      )
       expect(order).toEqual(['settled', 'gate', 'send'])
       expect(chatSend).toHaveBeenCalledExactlyOnceWith({
         sessionId: null,

@@ -16,6 +16,7 @@ import {
   type ChatState,
   type Message
 } from '../../reducer/chatReducer'
+import { legacyToSessionEvent } from '../../legacySessionEvent.testfixture'
 
 // SSR은 Zustand 초기 스냅샷을 읽으므로 구독 훅만 실제 활성 세션의 현재 스냅샷에 연결한다.
 vi.mock('../../store/chatStore', async (original) => {
@@ -285,7 +286,10 @@ describe('OpenCode transcript presentation', () => {
           { type: 'telemetry', sessionId: 's' },
           { type: 'turn.aborted', sessionId: 's', reason: 'interrupted' }
         ] as const) {
-          const settled = chatReducer(running, { type: 'RECV_EVENT', event })
+          const settled = chatReducer(running, {
+            type: 'RECV_EVENT',
+            event: legacyToSessionEvent(event)
+          })
           expect(settled.inflight).toBe(false)
           expect(render({ ...running, ...settled })('[aria-live="polite"] svg')).toHaveLength(0)
         }

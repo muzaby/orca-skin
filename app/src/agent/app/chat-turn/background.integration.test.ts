@@ -114,7 +114,7 @@ it('journals before relay, captures late terminal output, and reloads without ra
   const sender = createPersistenceSender({
     newId: () => 'unused',
     link: replay.link as never,
-    send: () => {},
+    sendEvent: () => {},
     failTurn: () => {}
   })
   const published: BackgroundEvent[] = []

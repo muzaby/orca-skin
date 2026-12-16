@@ -84,7 +84,10 @@ for (const [name, filePath, source, ruleId] of cases) {
 test('Git gateway and runner are the permitted execution boundary', async () => {
   for (const [filePath, source] of [
     ['src/agent/infra/git/gateway.ts', "import { runGit } from './runner'; void runGit"],
-    ['src/agent/infra/git/runner.ts', "import { execFile } from 'node:child_process'; void execFile"]
+    [
+      'src/agent/infra/git/runner.ts',
+      "import { execFile } from 'node:child_process'; void execFile"
+    ]
   ]) {
     const [result] = await eslint.lintText(source, { filePath })
     assert.deepEqual(

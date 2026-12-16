@@ -1,5 +1,9 @@
 // 배포가 제공한 기간 내역을 저장 전에 전부 검증한다. 미제공은 쓰기 후보를 만들지 않는다.
-import type { UsageBreakdown, UsagePeriodKind, UsagePeriodMetrics } from '../../../node/infra/db/types'
+import type {
+  UsageBreakdown,
+  UsagePeriodKind,
+  UsagePeriodMetrics
+} from '../../../node/infra/db/types'
 import type { UsageSnapshot } from './fetcher'
 import { isRecord } from '../../../shared/obj'
 

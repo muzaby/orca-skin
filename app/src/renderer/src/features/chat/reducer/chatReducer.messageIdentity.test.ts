@@ -11,6 +11,7 @@ import {
   summarizeMessage
 } from '../../../../../shared/message-identity.testfixture'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 describe('VP-02 ST-01 message-identity (renderer)', () => {
   it('같은 번호 열을 창 도착 순서로 reducer 에 넣으면 고정 입력의 기대 목록이다', () => {
@@ -24,7 +25,7 @@ describe('VP-02 ST-01 message-identity (renderer)', () => {
           ids: ev.ids
         })
       } else {
-        state = chatReducer(state, { type: 'RECV_EVENT', event: ev })
+        state = chatReducer(state, { type: 'RECV_EVENT', event: legacyToSessionEvent(ev) })
       }
     }
 

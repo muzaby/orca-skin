@@ -7,14 +7,16 @@
 
 import { describe, expect, it } from 'vitest'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 const recv = (state: ChatState, type: 'turn.ended' | 'turn.aborted'): ChatState =>
   chatReducer(state, {
     type: 'RECV_EVENT',
-    event:
+    event: legacyToSessionEvent(
       type === 'turn.ended'
         ? { type, sessionId: 's1' }
         : { type, sessionId: 's1', reason: 'user_cancelled' }
+    )
   })
 
 describe('턴 종료 tick (AT-71 · §10 EP-46 ④)', () => {
@@ -23,7 +25,11 @@ describe('턴 종료 tick (AT-71 · §10 EP-46 ④)', () => {
       { ...initialChatState, inflight: true, turnStartedAt: 100 },
       {
         type: 'RECV_EVENT',
-        event: { type: 'turn.aborted', sessionId: 's1', reason: 'interrupted' }
+        event: legacyToSessionEvent({
+          type: 'turn.aborted',
+          sessionId: 's1',
+          reason: 'interrupted'
+        })
       }
     )
     expect(after.inflight).toBe(false)

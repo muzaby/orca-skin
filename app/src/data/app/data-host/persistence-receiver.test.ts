@@ -299,11 +299,7 @@ const started = (
     rawInput: { for: toolRunId }
   }
 })
-const completed = (
-  toolRunId: string,
-  result: unknown,
-  parentToolRunId?: string
-): SessionEvent => ({
+const completed = (toolRunId: string, result: unknown, parentToolRunId?: string): SessionEvent => ({
   type: 'session.tool',
   sessionId: parentToolRunId ? `subagent:${parentToolRunId}` : S,
   acp: {

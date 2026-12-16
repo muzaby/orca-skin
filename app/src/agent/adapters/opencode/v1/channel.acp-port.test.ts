@@ -158,7 +158,19 @@ function harness(
     reply,
     abort,
     create,
-    updates: () => notes.map((n) => n.update)
+    updates: () =>
+      notes.map((n) => {
+        const u = n.update as AcpSessionUpdate & { _meta?: Record<string, unknown> }
+        if (!u._meta || !('com.orcinus-orca/segment' in u._meta)) return n.update
+        const rest = { ...u._meta }
+        delete rest['com.orcinus-orca/segment']
+        if (Object.keys(rest).length === 0) {
+          const withoutMeta = { ...u }
+          delete withoutMeta._meta
+          return withoutMeta as AcpSessionUpdate
+        }
+        return { ...u, _meta: rest } as AcpSessionUpdate
+      })
   }
 }
 

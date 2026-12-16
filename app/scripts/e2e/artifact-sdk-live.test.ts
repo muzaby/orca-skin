@@ -158,7 +158,7 @@ it.skipIf(process.env.ORCINUS_ORCA_ARTIFACT_LIVE !== '1')(
         },
         onClosed: () => () => {}
       },
-      send: () => {},
+      sendEvent: () => {},
       takeAcp: (_t, ev): AcpTaken[] =>
         content
           .map([ev])

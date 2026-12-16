@@ -10,6 +10,7 @@ import { installChatStoreHarness } from './chatStore.testHarness'
 import { chatReducer, initialChatState } from '../reducer/chatReducer'
 import type { AgentKind } from '../../../../../shared/agent-kind'
 import { settingsCase } from '../../../../../shared/contract-settings.testfixture'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 describe('product agent kind', () => {
   it('changes only the unsent draft, sends its kind and retains the lock after failure', () => {
@@ -26,7 +27,7 @@ describe('product agent kind', () => {
     })
     expect(chatActions.send('report')).toBe(true)
     expect(chatSend.mock.calls[0][0]).toMatchObject({ agentKind: 'work', text: 'report' })
-    ingestChatEvent({ type: 'turn.aborted', reason: 'user_cancelled' })
+    ingestChatEvent(legacyToSessionEvent({ type: 'turn.aborted', reason: 'user_cancelled' }))
     chatActions.setAgentKind('code')
     expect(getActiveChatSession().agentKind).toBe('work')
     expect(getActiveChatSession().agentKindLocked).toBe(true)
@@ -103,17 +104,21 @@ describe('product agent kind', () => {
   it('routes boundaries only to the owning live session without starting a turn', () => {
     installChatStoreHarness({ agentKind: 'work' })
     const before = useChatStore.getState()
-    ingestChatEvent({
-      type: 'response.boundary',
-      sessionId: 'gone',
-      boundary: { phase: 'begin', id: 'x' }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'response.boundary',
+        sessionId: 'gone',
+        boundary: { phase: 'begin', id: 'x' }
+      })
+    )
     expect(useChatStore.getState()).toBe(before)
-    ingestChatEvent({
-      type: 'response.boundary',
-      sessionId: 's',
-      boundary: { phase: 'begin', id: 'r' }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'response.boundary',
+        sessionId: 's',
+        boundary: { phase: 'begin', id: 'r' }
+      })
+    )
     expect(getActiveChatSession().inflight).toBe(false)
     expect(getActiveChatSession().messages[0].parts[0]).toEqual({
       type: 'response_boundary',

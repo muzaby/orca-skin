@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { NormalizedEvent, ProviderApprovalRequest } from '../../../../../shared/ipc'
 import { chatReducer, initialChatState, type ChatAction, type ChatState } from './chatReducer'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
-const recv = (event: NormalizedEvent): ChatAction => ({ type: 'RECV_EVENT', event })
+const recv = (event: NormalizedEvent): ChatAction => ({
+  type: 'RECV_EVENT',
+  event: legacyToSessionEvent(event)
+})
 const providerRequest = (id: string, child: boolean): ProviderApprovalRequest => ({
   requestId: `request-${id}`,
   toolUseId: `tool-${id}`,

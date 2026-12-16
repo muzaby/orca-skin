@@ -4,7 +4,10 @@ import { registerBackgroundHandlers } from './background'
 import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
 import type { ChatDeps } from './deps'
 import type { BackgroundEventSource } from '../../../shared/background-task'
-import { invokeChannel, registeredChannels } from '../../../node/infra/ipc/test-transport.testfixture'
+import {
+  invokeChannel,
+  registeredChannels
+} from '../../../node/infra/ipc/test-transport.testfixture'
 
 it('registered IPC validates the payload and drives controller through the selected live runtime', async () => {
   const backgroundTask = vi.fn<(id: string) => Promise<boolean>>(async () => true)

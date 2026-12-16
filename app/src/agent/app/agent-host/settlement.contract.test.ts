@@ -67,7 +67,7 @@ describe('턴 이벤트 계약 — 생산(에이전트)', () => {
       const sender = createPersistenceSender({
         newId: () => String(++issued),
         link: link.link,
-        send: forward,
+        sendEvent: (_owner, ev) => forward(_owner, ev as never),
         takeAcp: (_turn, ev): AcpTaken[] => {
           const sessionId = 'sessionId' in ev ? (ev.sessionId ?? '') : ''
           const out: AcpTaken[] = content

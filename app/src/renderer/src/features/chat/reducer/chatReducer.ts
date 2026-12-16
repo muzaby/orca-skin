@@ -1,3 +1,4 @@
+import { acpChildToolRun } from '../../../../../shared/acp-child-session'
 import { isFilesystemRoot } from '../../../../../shared/absolute-path'
 import {
   DEFAULT_AGENT_KIND,
@@ -1148,8 +1149,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
     case 'RECV_EVENT': {
       const ev = action.event
       const OO_META = 'com.orcinus-orca/'
-      const childToolRun = (sessionId: string): string | undefined =>
-        sessionId.startsWith('subagent:') ? sessionId.slice('subagent:'.length) : undefined
+      const childToolRun = acpChildToolRun
       const metaOf = (acp: unknown): Record<string, unknown> =>
         ((acp as { _meta?: Record<string, unknown> | null } | undefined)?._meta ?? {}) as Record<
           string,
@@ -1369,8 +1369,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           const meta = metaOf(acp)
           const parentToolRunId = childToolRun(ev.sessionId)
           const status = acp.status
-          const isFinal =
-            status === 'completed' || status === 'failed' || status === 'cancelled'
+          const isFinal = status === 'completed' || status === 'failed' || status === 'cancelled'
           if (!isFinal) {
             const toolName =
               (typeof (acp as { name?: unknown }).name === 'string'
@@ -1391,11 +1390,21 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
                   toolName,
                   args: acp.rawInput,
                   ...(providerTool !== undefined
-                    ? { providerTool: providerTool as Extract<AppMessagePart, { type: 'tool_call' }>['providerTool'] }
+                    ? {
+                        providerTool: providerTool as Extract<
+                          AppMessagePart,
+                          { type: 'tool_call' }
+                        >['providerTool']
+                      }
                     : {}),
                   ...(parentToolRunId !== undefined ? { parentToolRunId } : {}),
                   ...(editPreview !== undefined
-                    ? { editPreview: editPreview as Extract<AppMessagePart, { type: 'tool_call' }>['editPreview'] }
+                    ? {
+                        editPreview: editPreview as Extract<
+                          AppMessagePart,
+                          { type: 'tool_call' }
+                        >['editPreview']
+                      }
                     : {})
                 },
                 ev.oo?.messageKey,
@@ -1405,11 +1414,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
             }
           }
           const isError =
-            status === 'failed'
-              ? true
-              : status === 'cancelled'
-                ? (ev.oo?.isError ?? false)
-                : false
+            status === 'failed' ? true : status === 'cancelled' ? (ev.oo?.isError ?? false) : false
           const result = ev.oo?.askAnswer ?? acp.rawOutput
           const durationMs = meta[`${OO_META}durationMs`]
           const structuredOutput = meta[`${OO_META}structuredOutput`]
@@ -1423,7 +1428,12 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
                 result,
                 isError,
                 ...(nonExecution !== undefined
-                  ? { nonExecution: nonExecution as Extract<AppMessagePart, { type: 'tool_result' }>['nonExecution'] }
+                  ? {
+                      nonExecution: nonExecution as Extract<
+                        AppMessagePart,
+                        { type: 'tool_result' }
+                      >['nonExecution']
+                    }
                   : {}),
                 ...(typeof durationMs === 'number' ? { durationMs } : {}),
                 ...(parentToolRunId !== undefined ? { parentToolRunId } : {}),
@@ -1522,7 +1532,12 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
               {
                 type: 'compact_boundary',
                 ...(trigger !== undefined
-                  ? { trigger: trigger as Extract<AppMessagePart, { type: 'compact_boundary' }>['trigger'] }
+                  ? {
+                      trigger: trigger as Extract<
+                        AppMessagePart,
+                        { type: 'compact_boundary' }
+                      >['trigger']
+                    }
                   : {}),
                 ...(typeof preTokens === 'number' ? { preTokens } : {}),
                 ...(typeof postTokens === 'number' ? { postTokens } : {})
@@ -1657,8 +1672,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           if (acp?.sessionUpdate === 'usage_update') {
             if (state.sessionId && ev.sessionId !== state.sessionId) return state
             const telemetry = metaOf(acp)[`${OO_META}usage`] as
-              | ProviderReportedTelemetry
-              | undefined
+              ProviderReportedTelemetry | undefined
             return {
               ...state,
               ...(telemetry && (contextTokens(telemetry) > 0 || telemetry.contextTokens === 0)

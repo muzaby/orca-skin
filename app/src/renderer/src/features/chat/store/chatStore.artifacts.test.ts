@@ -5,6 +5,7 @@ import { chatActions, ingestChatEvent, useChatStore } from './chatStore'
 import { installChatStoreHarness } from './chatStore.testHarness'
 import { acquireArtifacts, refreshArtifactList, useArtifactStore } from './artifactStore'
 import { partsArtifacts } from '../lib/parts'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 const artifact = {
   publicationId: 'p',
@@ -27,7 +28,7 @@ it('a repeat open preserves the current tile and background publication keeps it
   const second = useRightPanelStore.getState().stack
   expect(second.at(-1)).toMatchObject({ id: 'plan' })
   expect(second).toBe(first)
-  ingestChatEvent({ type: 'artifact.published', sessionId: 's', artifact })
+  ingestChatEvent({ type: 'artifact.published', sessionId: 's', oo: { artifact } })
   expect(useRightPanelStore.getState().stack).toBe(second)
 })
 it('background publication refreshes a mounted list without changing chat layout or reveal identity', async () => {
@@ -38,7 +39,7 @@ it('background publication refreshes a mounted list without changing chat layout
   const before = useChatStore.getState()
   const changed = vi.fn()
   const unsubscribe = useChatStore.subscribe(changed)
-  ingestChatEvent({ type: 'artifact.published', sessionId: 's', artifact })
+  ingestChatEvent({ type: 'artifact.published', sessionId: 's', oo: { artifact } })
   await Promise.resolve()
   await Promise.resolve()
   expect(useArtifactStore.getState().sessions.s.list).toEqual([artifact])
@@ -65,32 +66,38 @@ it('session invalidation discards a pending artifact list and does not recreate 
   expect(useArtifactStore.getState().sessions.s).toBeUndefined()
 })
 it('nested late completion retains the main live preview and attaches only to its original call', () => {
-  ingestChatEvent({
-    type: 'tool.call.started',
-    sessionId: 's',
-    toolRunId: 'nested',
-    toolName: 'publish_artifact',
-    args: {},
-    parentToolRunId: 'parent'
-  })
-  ingestChatEvent({
-    type: 'message.committed',
-    messageKey: userMessageId(['next']),
-    messageId: 2,
-    sessionId: 's',
-    text: 'next',
-    ids: ['next'],
-    createdAt: 2
-  })
-  ingestChatEvent({
-    type: 'tool.call.completed',
-    sessionId: 's',
-    toolRunId: 'nested',
-    result: 'ok',
-    isError: false,
-    parentToolRunId: 'parent',
-    artifact
-  })
+  ingestChatEvent(
+    legacyToSessionEvent({
+      type: 'tool.call.started',
+      sessionId: 's',
+      toolRunId: 'nested',
+      toolName: 'publish_artifact',
+      args: {},
+      parentToolRunId: 'parent'
+    })
+  )
+  ingestChatEvent(
+    legacyToSessionEvent({
+      type: 'message.committed',
+      messageKey: userMessageId(['next']),
+      messageId: 2,
+      sessionId: 's',
+      text: 'next',
+      ids: ['next'],
+      createdAt: 2
+    })
+  )
+  ingestChatEvent(
+    legacyToSessionEvent({
+      type: 'tool.call.completed',
+      sessionId: 's',
+      toolRunId: 'nested',
+      result: 'ok',
+      isError: false,
+      parentToolRunId: 'parent',
+      artifact
+    })
+  )
   const messages = useChatStore.getState().sessions.s.session.messages
   expect(partsArtifacts(messages[0].parts)).toEqual([artifact])
   expect(messages.slice(1).flatMap((message) => partsArtifacts(message.parts))).toEqual([])
@@ -118,7 +125,9 @@ it('a captured output updates the original background session without starting a
     }
   }))
   const before = useChatStore.getState()
-  ingestChatEvent({ type: 'output.captured', sessionId: 's', toolRunId: 'write', artifact })
+  ingestChatEvent(
+    legacyToSessionEvent({ type: 'output.captured', sessionId: 's', toolRunId: 'write', artifact })
+  )
   const after = useChatStore.getState()
   expect(partsArtifacts(after.sessions.s.session.messages[0].parts)).toEqual([artifact])
   expect(after.sessions.s.session.inflight).toBe(false)
@@ -140,6 +149,13 @@ it('a capture for an unknown session cannot fall back to a pending draft with th
   })
   useChatStore.setState({ pendingNewChatKey: 's' })
   const before = useChatStore.getState()
-  ingestChatEvent({ type: 'output.captured', sessionId: 'unknown', toolRunId: 'write', artifact })
+  ingestChatEvent(
+    legacyToSessionEvent({
+      type: 'output.captured',
+      sessionId: 'unknown',
+      toolRunId: 'write',
+      artifact
+    })
+  )
   expect(useChatStore.getState()).toBe(before)
 })

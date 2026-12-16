@@ -25,7 +25,7 @@ function fixture(sessionId: string | null = 's1'): {
       publisher: {
         publish: (input) => {
           if (input.route !== 'background')
-            void sendChatEvent(owner as unknown as ClientRef, input.event)
+            void sendChatEvent(owner as unknown as ClientRef, input.event as never)
         }
       },
       permissionModes: controller,

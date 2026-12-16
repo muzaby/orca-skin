@@ -42,7 +42,7 @@ function setup(dbSessionId: string | null): {
     // 발행기 흉내 — 중계 경로는 창 직접 전송(옛 sendChatEvent 스파이)으로 간다.
     publisher: {
       publish: (input) => {
-        if (input.route !== 'background') void sendChatEvent({} as ClientRef, input.event)
+        if (input.route !== 'background') void sendChatEvent({} as ClientRef, input.event as never)
       }
     },
     approvals: {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { chatActions, ingestChatEvent, otherProjectTurnCount, useChatStore } from './chatStore'
 import { installConcurrencyHarness } from './chatStore.concurrency.testfixture'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 const other = { sessionId: 'different', clientKey: 'draft:other' }
 
@@ -35,7 +36,9 @@ describe('concurrency store transport and identity', () => {
       expect(key.startsWith('draft:')).toBe(true)
       expect(payload.clientKey).toBe(key)
       expect(state.sessions[key].clientKey).toBe(key)
-      ingestChatEvent({ type: 'session.updated', sessionId: 'confirmed', patch: {} })
+      ingestChatEvent(
+        legacyToSessionEvent({ type: 'session.updated', sessionId: 'confirmed', patch: {} })
+      )
       expect(useChatStore.getState().activeKey).toBe('confirmed')
       expect(useChatStore.getState().sessions.confirmed.clientKey).toBe(key)
       f.emit({ projectId: 'p1', turns: [{ sessionId: null, clientKey: key }] })

@@ -5,6 +5,7 @@ import type { NormalizedEvent } from '../../../../../../../shared/ipc'
 import { chatReducer, initialChatState, type ChatState } from '../../../reducer/chatReducer'
 import { selectOpenCodeTodos } from './todoState'
 import { OpenCodeTodoDock } from './TodoDock'
+import { legacyToSessionEvent } from '../../../legacySessionEvent.testfixture'
 
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
@@ -13,7 +14,7 @@ vi.mock('react', async (original) => ({
 vi.mock('../../../../../shared/i18n', () => ({ useI18n: () => ({ tr: (key: string) => key }) }))
 
 const receive = (state: ChatState, event: NormalizedEvent): ChatState =>
-  chatReducer(state, { type: 'RECV_EVENT', event })
+  chatReducer(state, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) })
 const begin = (state: ChatState): ChatState => chatReducer(state, { type: 'BEGIN_TURN' })
 function write(
   state: ChatState,

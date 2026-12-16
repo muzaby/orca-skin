@@ -3,6 +3,7 @@ import { chatReducer, initialChatState, type ChatState } from './chatReducer'
 import { partsArtifacts } from '../lib/parts'
 import { turnEquals } from '../lib/turns'
 import type { NormalizedEvent } from '../../../../../shared/ipc'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 const artifact = {
   publicationId: 'p1',
@@ -38,7 +39,7 @@ const complete = (toolRunId = 'original', isError = false): NormalizedEvent => (
 
 describe('artifact publication ownership', () => {
   it('attaches a late artifact only to the original call message and invalidates its turn memo', () => {
-    const next = chatReducer(start, { type: 'RECV_EVENT', event: complete() })
+    const next = chatReducer(start, { type: 'RECV_EVENT', event: legacyToSessionEvent(complete()) })
     expect(partsArtifacts(next.messages[0].parts)).toEqual([artifact])
     expect(partsArtifacts(next.messages[2].parts)).toEqual([])
     expect(next.messages[1]).toBe(start.messages[1])
@@ -52,25 +53,26 @@ describe('artifact publication ownership', () => {
   it('does not invent a card for an unknown call or failed result; duplicate completion keeps one card', () => {
     for (const event of [complete('missing'), complete('original', true)]) {
       expect(
-        chatReducer(start, { type: 'RECV_EVENT', event }).messages.flatMap((m) =>
-          partsArtifacts(m.parts)
-        )
+        chatReducer(start, {
+          type: 'RECV_EVENT',
+          event: legacyToSessionEvent(event)
+        }).messages.flatMap((m) => partsArtifacts(m.parts))
       ).toEqual([])
     }
-    const once = chatReducer(start, { type: 'RECV_EVENT', event: complete() })
-    const twice = chatReducer(once, { type: 'RECV_EVENT', event: complete() })
+    const once = chatReducer(start, { type: 'RECV_EVENT', event: legacyToSessionEvent(complete()) })
+    const twice = chatReducer(once, { type: 'RECV_EVENT', event: legacyToSessionEvent(complete()) })
     expect(partsArtifacts(twice.messages[0].parts)).toEqual([artifact])
   })
   it('a list notification cannot append a transcript part or open a panel', () => {
     expect(
       chatReducer(start, {
         type: 'RECV_EVENT',
-        event: { type: 'artifact.published', sessionId: 's', artifact }
+        event: { type: 'artifact.published', sessionId: 's', oo: { artifact } }
       })
     ).toBe(start)
   })
   it('reload preserves the artifact reference on its original message', () => {
-    const live = chatReducer(start, { type: 'RECV_EVENT', event: complete() })
+    const live = chatReducer(start, { type: 'RECV_EVENT', event: legacyToSessionEvent(complete()) })
     const loaded = chatReducer(initialChatState, {
       type: 'LOAD_SESSION',
       session: {
@@ -114,7 +116,10 @@ describe('captured ordinary output ownership', () => {
   it.each([{ toolRunId: 'original' }, { responseId: 'response-1' }])(
     'attaches late output to the original message from %j and preserves unrelated identities',
     (origin) => {
-      const next = chatReducer(withBoundary, { type: 'RECV_EVENT', event: captured(origin) })
+      const next = chatReducer(withBoundary, {
+        type: 'RECV_EVENT',
+        event: legacyToSessionEvent(captured(origin))
+      })
       expect(partsArtifacts(next.messages[0].parts)).toEqual([file])
       expect(next.messages[0]).not.toBe(withBoundary.messages[0])
       expect(next.messages.slice(1)).toEqual(withBoundary.messages.slice(1))
@@ -130,16 +135,23 @@ describe('captured ordinary output ownership', () => {
     { responseId: 'missing' },
     { toolRunId: 'missing', responseId: 'response-1' }
   ])('does not guess a tail or substitute response ownership for %j', (origin) => {
-    expect(chatReducer(withBoundary, { type: 'RECV_EVENT', event: captured(origin) })).toBe(
-      withBoundary
-    )
+    expect(
+      chatReducer(withBoundary, {
+        type: 'RECV_EVENT',
+        event: legacyToSessionEvent(captured(origin))
+      })
+    ).toBe(withBoundary)
   })
 
   it('ignores captures whose artifact was rejected by Main', () => {
     expect(
       chatReducer(withBoundary, {
         type: 'RECV_EVENT',
-        event: { type: 'output.captured', sessionId: 's', toolRunId: 'original' }
+        event: legacyToSessionEvent({
+          type: 'output.captured',
+          sessionId: 's',
+          toolRunId: 'original'
+        })
       })
     ).toBe(withBoundary)
   })
@@ -159,29 +171,35 @@ describe('captured ordinary output ownership', () => {
       ]
     }
     expect(
-      chatReducer(sameTurn, { type: 'RECV_EVENT', event: captured({ toolRunId: 'original' }) })
+      chatReducer(sameTurn, {
+        type: 'RECV_EVENT',
+        event: legacyToSessionEvent(captured({ toolRunId: 'original' }))
+      })
     ).toBe(sameTurn)
   })
 
   it('deduplicates repeated delivery and retains the same file in a later explicit turn after reload', () => {
     const once = chatReducer(withBoundary, {
       type: 'RECV_EVENT',
-      event: captured({ toolRunId: 'original' })
+      event: legacyToSessionEvent(captured({ toolRunId: 'original' }))
     })
     expect(
-      chatReducer(once, { type: 'RECV_EVENT', event: captured({ toolRunId: 'original' }) })
+      chatReducer(once, {
+        type: 'RECV_EVENT',
+        event: legacyToSessionEvent(captured({ toolRunId: 'original' }))
+      })
     ).toBe(once)
     const laterBoundary = chatReducer(once, {
       type: 'RECV_EVENT',
-      event: {
+      event: legacyToSessionEvent({
         type: 'response.boundary',
         sessionId: 's',
         boundary: { phase: 'begin', id: 'response-2' }
-      }
+      })
     })
     const later = chatReducer(laterBoundary, {
       type: 'RECV_EVENT',
-      event: captured({ responseId: 'response-2' })
+      event: legacyToSessionEvent(captured({ responseId: 'response-2' }))
     })
     const loaded = chatReducer(initialChatState, {
       type: 'LOAD_SESSION',

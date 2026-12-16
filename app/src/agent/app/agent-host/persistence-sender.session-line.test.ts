@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { NormalizedEvent } from '../../../shared/ipc'
+import type { SessionEvent } from '../../../shared/session-events'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { createPersistenceSender } from './persistence-sender'
@@ -11,7 +12,7 @@ type Turn = TurnContext<ClientRef>
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function setup() {
-  const screen: NormalizedEvent[] = []
+  const screen: SessionEvent[] = []
   const requests: Array<{ resolve(value: unknown): void }> = []
   const failed: string[] = []
   let nextId = 0
@@ -22,14 +23,30 @@ function setup() {
       request: () => new Promise((resolve) => requests.push({ resolve })),
       onClosed: () => () => undefined
     },
-    send: (_owner, ev) => screen.push(ev),
+    sendEvent: (_owner, ev) => screen.push(ev),
+    takeAcp: (_turn, ev) =>
+      ev.type === 'message.delta'
+        ? [
+            {
+              notification: {
+                sessionId: ev.sessionId,
+                update: {
+                  sessionUpdate: 'agent_message_chunk',
+                  messageId: 'm1',
+                  content: { type: 'text', text: ev.delta.text }
+                }
+              },
+              source: ev
+            }
+          ]
+        : [],
     failTurn: (turn, message) => {
       failed.push(message)
       screen.push({
-        type: 'error',
+        type: 'session.state',
         sessionId: turn.dbSessionId ?? '',
-        error: { category: 'stream_error', message, retryable: false }
-      } as NormalizedEvent)
+        oo: { error: { category: 'stream_error', message, retryable: false } }
+      })
     }
   })
   const turnKeys: string[] = []
@@ -60,11 +77,27 @@ const captured = (sessionId: string): NormalizedEvent =>
   ({ type: 'output.captured', sessionId, toolRunId: 'tool-art' }) as NormalizedEvent
 const delta = (sessionId: string, text: string): NormalizedEvent =>
   ({ type: 'message.delta', sessionId, delta: { text } }) as NormalizedEvent
-const text = (ev: NormalizedEvent): string =>
-  ev.type === 'message.delta' ? ev.delta.text : ev.type
+const text = (ev: SessionEvent): string => {
+  if (ev.type === 'session.message' && ev.acp?.sessionUpdate === 'agent_message_chunk') {
+    return ev.acp.content.type === 'text' ? ev.acp.content.text : ev.type
+  }
+  if (ev.type === 'session.state' && ev.oo?.error) return 'error'
+  return ev.type
+}
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
 
 describe('0346 MD-01 세션 중계 줄 규칙 칸', () => {
+  const sendDelta = (
+    h: ReturnType<typeof setup>,
+    turn: Turn,
+    sid: string,
+    labelText: string
+  ): void => {
+    const ev = delta(sid, labelText)
+    h.sender.onTurnEvent(turn, ev)
+    h.sender.relay(turn, ev)
+  }
+
   it('규칙 ③: 실패한 턴의 뒤 중계는 자기 확인이 남았으면 버리고, 없으면 바로 보낸다', () => {
     const h = setup()
     const a = turnOf('s1', 1)
@@ -73,13 +106,13 @@ describe('0346 MD-01 세션 중계 줄 규칙 칸', () => {
     h.sender.onTurnEvent(a, captured('s1'))
     h.sender.onTurnEvent(a, delta('s1', 'a-kept-out'))
     h.sender.onNotify('turn.persistFailed', { turnKey: 'turn_1', message: 'disk full' })
-    h.sender.relay(a, delta('s1', 'a-after-fail'))
+    sendDelta(h, a, 's1', 'a-after-fail')
     expect(h.screen.map(text)).toEqual(['error'])
     // 확인이 없는 실패 턴(B 는 확인 대상 없이 실패)의 뒤 중계는 바로 보낸다.
     h.sender.onTurnEvent(b, delta('s1', 'b-live'))
     h.sender.onNotify('turn.persistFailed', { turnKey: 'turn_2', message: 'disk full' })
-    h.sender.relay(b, delta('s1', 'b-after-fail'))
-    expect(h.screen.map(text)).toEqual(['error', 'error', 'b-after-fail'])
+    h.sender.relay(b, { type: 'session.updated', sessionId: 's1', patch: {} } as NormalizedEvent)
+    expect(h.screen.map(text)).toEqual(['error', 'error', 'session.info'])
   })
 
   it('규칙 ⑥: 같은 턴의 확인이 둘이면 둘 다 끝나야 줄이 풀린다', async () => {
@@ -88,7 +121,7 @@ describe('0346 MD-01 세션 중계 줄 규칙 칸', () => {
     const b = turnOf('s1', 1)
     h.sender.onTurnEvent(a, captured('s1'))
     h.sender.onTurnEvent(a, captured('s1'))
-    h.sender.relay(b, delta('s1', 'b1'))
+    sendDelta(h, b, 's1', 'b1')
     expect(h.screen).toEqual([])
 
     h.requests[0]!.resolve(null)
@@ -102,6 +135,16 @@ describe('0346 MD-01 세션 중계 줄 규칙 칸', () => {
 })
 
 describe('0346 MD-01 세션 중계 줄 규칙 칸 (ΔV1)', () => {
+  const sendDelta = (
+    h: ReturnType<typeof setup>,
+    turn: Turn,
+    sid: string,
+    labelText: string
+  ): void => {
+    const ev = delta(sid, labelText)
+    h.sender.onTurnEvent(turn, ev)
+    h.sender.relay(turn, ev)
+  }
   const plainError = (sessionId: string, message: string): NormalizedEvent =>
     ({
       type: 'error',
@@ -115,8 +158,8 @@ describe('0346 MD-01 세션 중계 줄 규칙 칸 (ΔV1)', () => {
     }) as unknown as NormalizedEvent
   const sessionUpdated = (sessionId: string): NormalizedEvent =>
     ({ type: 'session.updated', sessionId }) as unknown as NormalizedEvent
-  const label = (ev: NormalizedEvent): string =>
-    ev.type === 'error' ? (ev as { error: { message: string } }).error.message : text(ev)
+  const label = (ev: SessionEvent): string =>
+    ev.type === 'session.state' && ev.oo?.error ? ev.oo.error.message : text(ev)
 
   it('규칙 ③′: 확인 없는 실패 턴의 오류는 바로 보내고, 영수증 오류는 버린다', () => {
     const h = setup()
@@ -133,7 +176,7 @@ describe('0346 MD-01 세션 중계 줄 규칙 칸 (ΔV1)', () => {
     const a = turnOf('s1', 1)
     const b = turnOf('s1', 2)
     h.sender.onTurnEvent(a, captured('s1'))
-    h.sender.relay(b, delta('s1', 'b1'))
+    sendDelta(h, b, 's1', 'b1')
     expect(h.screen).toEqual([])
     h.sender.onTurnEvent(a, sessionUpdated('y'))
     expect(h.screen.map(text)).toEqual(['b1'])
@@ -147,7 +190,7 @@ describe('0346 MD-01 세션 중계 줄 규칙 칸 (ΔV1)', () => {
     const a = turnOf(null, 1)
     const b = turnOf('s9', 2)
     h.sender.onTurnEvent(a, sessionUpdated('s9'))
-    h.sender.relay(b, delta('s9', 'b'))
+    sendDelta(h, b, 's9', 'b')
     expect(h.screen.map(text)).toEqual(['b'])
   })
 
@@ -158,7 +201,7 @@ describe('0346 MD-01 세션 중계 줄 규칙 칸 (ΔV1)', () => {
     h.sender.onTurnEvent(a, captured('s1'))
     h.sender.onTurnEvent(a, plainError('', 'no-session'))
     expect(a.dbSessionId).toBe('s1')
-    h.sender.relay(b, delta('s1', 'b1'))
+    sendDelta(h, b, 's1', 'b1')
     expect(h.screen).toEqual([])
     h.requests[0]!.resolve(null)
     await settle()
@@ -169,7 +212,7 @@ describe('0346 MD-01 세션 중계 줄 규칙 칸 (ΔV1)', () => {
     const h = setup()
     const a = turnOf('s1', 1)
     h.sender.onTurnEvent(a, captured('s1'))
-    h.sender.relay(a, delta('s1', 'a-rel'))
+    sendDelta(h, a, 's1', 'a-rel')
     h.sender.onTurnEvent(a, sessionUpdated('s1'))
     expect(h.screen).toEqual([])
     h.requests[0]!.resolve(null)

@@ -558,11 +558,12 @@ export class AgentBootstrap implements HostAssembly {
           )
       },
       emit: (event) => {
-        const { type: _, ...activitySnapshot } = event
+        const activitySnapshot = { ...event } as Record<string, unknown>
+        delete activitySnapshot.type
         broadcastChatEvent({
           type: 'session.activity',
           sessionId: event.sessionId,
-          oo: { activity: activitySnapshot }
+          oo: { activity: activitySnapshot as Omit<typeof event, 'type'> }
         })
         this.projectResourceSync?.activityChanged()
         this.registry.get('opencode')?.resourceActivityChanged?.()

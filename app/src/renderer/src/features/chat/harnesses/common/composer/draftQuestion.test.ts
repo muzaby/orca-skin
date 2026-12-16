@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createDraftSnapshot, applyDraftUpdate, setDraftComposition } from './draftSnapshot'
 import { chatActions, ingestChatEvent, useChatStore } from '../../../store/chatStore'
 import { installChatStoreHarness } from '../../../store/chatStore.testHarness'
+import { legacyToSessionEvent } from '../../../legacySessionEvent.testfixture'
 
 describe('Work task question draft edits', () => {
   it.each(['', 'draft', 'draft\n', 'draft\n\n'])(
@@ -54,7 +55,9 @@ describe('Work task question draft edits', () => {
         s: { ...entry, pendingSteer: [{ id: 'pending', text: 'restore me', createdAt: 0 }] }
       }
     })
-    ingestChatEvent({ type: 'message.cancelled', sessionId: 's', ids: ['pending'] })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'message.cancelled', sessionId: 's', ids: ['pending'] })
+    )
     const restored = useChatStore.getState().draftRestore!
     expect(restored.seq).toBeGreaterThan(first.seq)
     expect(restored).toMatchObject({ key: 's', text: 'restore me' })

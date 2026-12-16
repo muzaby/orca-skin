@@ -37,7 +37,7 @@ describe('저장 스트림 계약 — 송신', () => {
     const sender = createPersistenceSender({
       newId: () => `m-${++issued}`,
       link: link as never,
-      send: vi.fn(),
+      sendEvent: vi.fn(),
       takeAcp: (_turn, ev): AcpTaken[] =>
         content
           .map([ev])

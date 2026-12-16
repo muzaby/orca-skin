@@ -62,6 +62,11 @@ export function UserMessage({ message }: UserMessageProps): React.JSX.Element {
           {text}
         </UserBubbleText>
       )}
+      {message.pending && (
+        <span data-message-pending="true" className="text-caption text-ink3">
+          {tr('chat.messagePending')}
+        </span>
+      )}
     </div>
   )
 }

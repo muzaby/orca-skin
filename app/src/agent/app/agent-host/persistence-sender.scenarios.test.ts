@@ -59,14 +59,15 @@ function senderFor(scenario: keyof typeof PERSISTENCE_SCENARIOS | string): {
   const sender = createPersistenceSender({
     newId: () => String(++issued),
     link: replay.link as never,
-    send: (_owner, ev) => void window.push(structuredClone(ev)),
+    sendEvent: (_owner, ev) => void window.push(structuredClone(ev) as never),
     takeAcp: (_turn, ev): AcpTaken[] => {
       const sessionId = 'sessionId' in ev ? (ev.sessionId ?? '') : ''
       const out: AcpTaken[] = content
         .map([ev])
         .filter(
           (signal): signal is Extract<typeof signal, { kind: 'update' }> =>
-            signal.kind === 'update' && !signal.update.sessionUpdate.startsWith('_com.orcinus-orca/')
+            signal.kind === 'update' &&
+            !signal.update.sessionUpdate.startsWith('_com.orcinus-orca/')
         )
         .map((signal) => ({
           notification: {

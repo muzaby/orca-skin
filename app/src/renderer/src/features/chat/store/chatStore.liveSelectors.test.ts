@@ -16,6 +16,7 @@ import {
   type LiveTurnState
 } from './chatStore'
 import { flushRaf, installChatStoreHarness } from './chatStore.testHarness'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
@@ -87,7 +88,9 @@ describe('live 유무·본문 선택자 (0325 VP-07 자리 2·3)', () => {
 
 describe('reasoning presence is updated per chunk (0325 VP-32 · EP-2b)', () => {
   const reasoningDelta = (text: string, sessionId = 's'): void =>
-    ingestChatEvent({ type: 'message.reasoning.delta', sessionId, delta: { text } })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'message.reasoning.delta', sessionId, delta: { text } })
+    )
 
   it('h1 공백 조각만 → 거짓', () => {
     reasoningDelta('   ')
@@ -115,7 +118,9 @@ describe('reasoning presence is updated per chunk (0325 VP-32 · EP-2b)', () => 
   it('h2′ text 조각·`message.completed` 의 text 비움은 플래그를 그대로 둔다(EP-2b ④)', () => {
     reasoningDelta('생각')
     flushRaf()
-    ingestChatEvent({ type: 'message.delta', sessionId: 's', delta: { text: '본문' } })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'message.delta', sessionId: 's', delta: { text: '본문' } })
+    )
     flushRaf()
     expect(liveOf()).toEqual({ text: '본문', reasoning: '생각', reasoningVisible: true })
     ingestChatEvent({
@@ -132,7 +137,9 @@ describe('reasoning presence is updated per chunk (0325 VP-32 · EP-2b)', () => 
     reasoningDelta('생각')
     flushRaf()
     expect(liveOf().reasoningVisible).toBe(true)
-    ingestChatEvent({ type: 'message.reasoning', sessionId: 's', text: '생각' })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'message.reasoning', sessionId: 's', text: '생각' })
+    )
     expect(liveOf().reasoning).toBe('')
     expect(liveOf().reasoningVisible).toBe(false)
     expectInvariant()

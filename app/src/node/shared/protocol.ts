@@ -33,7 +33,11 @@ import {
   type ScheduledTaskInput,
   type TriggerSpec
 } from '../../shared/scheduled-tasks'
-import { LOG_EVENT_PATTERN, LOG_SCOPE_MAX_LENGTH, LOG_STRING_MAX_LENGTH } from '../../shared/logging'
+import {
+  LOG_EVENT_PATTERN,
+  LOG_SCOPE_MAX_LENGTH,
+  LOG_STRING_MAX_LENGTH
+} from '../../shared/logging'
 
 export const AgentKindSchema = z.enum(AGENT_KINDS)
 

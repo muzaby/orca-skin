@@ -54,6 +54,7 @@ import type {
   GitDiffSummary,
   SendChatMessage
 } from '../../../../../shared/ipc'
+import { acpChildToolRun } from '../../../../../shared/acp-child-session'
 import {
   planApprovedMode,
   type NormalizedPermissionMode
@@ -579,9 +580,7 @@ function patchSubagentMeta(key: string, ev: SessionEvent<'session.task'>): void 
   let toolUseId: string | undefined
   let task: Record<string, unknown> | undefined
   if (acp?.sessionUpdate === 'subagent_update') {
-    toolUseId = acp.sessionId.startsWith('subagent:')
-      ? acp.sessionId.slice('subagent:'.length)
-      : acp.sessionId
+    toolUseId = acpChildToolRun(acp.sessionId) ?? acp.sessionId
     const meta = (acp._meta ?? {}) as Record<string, unknown>
     task = meta['com.orcinus-orca/task'] as Record<string, unknown> | undefined
   } else if (notice) {
@@ -598,11 +597,7 @@ function patchSubagentMeta(key: string, ev: SessionEvent<'session.task'>): void 
       if (typeof task.durationMs === 'number') next.durationMs = task.durationMs
       if (typeof task.toolUses === 'number') next.toolUses = task.toolUses
       if (typeof task.lastToolName === 'string') next.lastToolName = task.lastToolName
-      if (
-        task.status === 'completed' ||
-        task.status === 'failed' ||
-        task.status === 'stopped'
-      )
+      if (task.status === 'completed' || task.status === 'failed' || task.status === 'stopped')
         next.status = task.status
       if (task.phase !== 'settled' && next.startedAtMs === undefined) next.startedAtMs = Date.now()
     } else if (notice) {
@@ -647,8 +642,8 @@ function resolveSessionKey(
   sessionId: string
 ): { key: string | null; pendingFallback: boolean } {
   if (sessions[sessionId]) return { key: sessionId, pendingFallback: false }
-  if (sessionId.startsWith('subagent:')) {
-    const parentToolRunId = sessionId.slice('subagent:'.length)
+  const parentToolRunId = acpChildToolRun(sessionId)
+  if (parentToolRunId !== undefined) {
     for (const [key, entry] of Object.entries(sessions)) {
       if (
         entry.subagentMeta[parentToolRunId] !== undefined ||
@@ -689,13 +684,13 @@ function receiveDeltaBatch(events: readonly DeltaEvent[]): void {
     let sessions = state.sessions
     for (let index = 0; index < events.length;) {
       const event = events[index++]
-      if (event.sessionId.startsWith('subagent:')) continue
+      if (acpChildToolRun(event.sessionId) !== undefined) continue
       const fragments = [chunkText(event)]
       const messageKey = event.oo?.messageKey
       const updateKind = event.acp.sessionUpdate
       while (index < events.length) {
         const next = events[index]
-        if (next.sessionId.startsWith('subagent:')) {
+        if (acpChildToolRun(next.sessionId) !== undefined) {
           index++
           continue
         }
@@ -974,7 +969,7 @@ function receive(ev: SessionEvent): void {
   if (!key) return // 미지 세션의 늦은 이벤트 — 폐기
 
   const entrySession = getState().sessions[key]?.session
-  const isChild = ev.sessionId.startsWith('subagent:')
+  const isChild = acpChildToolRun(ev.sessionId) !== undefined
 
   // 델타(agent_message_chunk·agent_thought_chunk)는 여기 오지 않는다 — 코얼레서가 전량
   // receiveDeltaBatch 로 라우팅한다(sink.emit=receive 는 비-델타 전용).
@@ -1017,9 +1012,7 @@ function receive(ev: SessionEvent): void {
         dispatchTo(key, { type: 'RECV_EVENT', event: ev })
       }
       if (ev.acp?.sessionUpdate === 'subagent_update') {
-        const toolUseId = ev.acp.sessionId.startsWith('subagent:')
-          ? ev.acp.sessionId.slice('subagent:'.length)
-          : ev.acp.sessionId
+        const toolUseId = acpChildToolRun(ev.acp.sessionId) ?? ev.acp.sessionId
         const meta = (ev.acp._meta ?? {}) as Record<string, unknown>
         const task = meta['com.orcinus-orca/task'] as
           | {
