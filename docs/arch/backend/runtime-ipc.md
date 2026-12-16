@@ -139,6 +139,7 @@ background: 방송 (턴 뒤 백그라운드 갱신, 저장 확인 뒤 공개)
 ```
 
 - `turn` 의 저장 송신 = **critical**(throw = 턴 실패 전파). 제목·중계·직접 전송·방송은 **격리**(예외는 `session.publisher.stage-failed` 로 보고하고 계속). 화면 중계는 저장 응답을 기다리지 않는다 — 저장이 실패하면 데이터 호스트가 알리고 그 턴이 오류로 끝난다. 프로세스 사이 경로는 [실행 모델](../execution-model.md).
+- 저장 스트림 페이로드: `turn.event` · `turn.artifactEvent` · `turn.failureEvent` 는 `app/src/shared/session-events.ts` 의 `SessionEvent`(`event` 키)를 싣고, ACP 값은 처리기가 받은 갱신 그대로다. 데이터 호스트 수신기·기록기는 세션 이벤트를 직접 소비한다([ADR-027](../../decisions/027-session-events-storage.md)).
 - 세션 순서: 같은 세션의 산출물 확인 대기 줄이 뒤 중계를 지킨다(세션 키 `turn.dbSessionId`, 없으면 그 턴). 세션을 옮기는 `rebind` 는 옛 줄도 푼다.
 - 순서 근거·회귀 테스트는 [`app/src/agent/AGENTS.md`](../../../app/src/agent/AGENTS.md)("세션 이벤트 출구") + `features/chat/turn-coordinator.test.ts` · `app/scripts/policy/host-assemblies-order.test.ts` · `app/data-host/persistence-receiver.test.ts`. 출구 전수 스윕은 `app/scripts/policy/session-event-exits.test.ts`.
 

@@ -1,4 +1,4 @@
-import type { AttachmentView, NormalizedEvent } from '../../shared/ipc'
+import type { AttachmentView } from '../../shared/ipc'
 import type { AgentKind } from '../../shared/agent-kind'
 import type { ResolvedHarnessSettings } from '../../agent/adapters/common/harness-config'
 import type { LineageRelation } from '../infra/db/types'
@@ -57,7 +57,15 @@ export interface TurnContext<W = unknown> {
   // 보정할 이 값은 턴 context와 함께 해제한다(0249 ΔV3).
   planToolInputs?: Map<string, { input: unknown; sessionId?: string }>
   // 세션 확정 전 도착한 메인 계획 호출만 보류하고 session.updated 뒤 원래 순서로 저장한다.
-  pendingPlanToolCalls?: Array<Extract<NormalizedEvent, { type: 'tool.call.started' }>>
+  pendingPlanToolCalls?: Array<{
+    toolCallId: string
+    toolName: string
+    args: unknown
+    providerTool?: unknown
+    parentToolRunId?: string
+    messageKey?: string
+    sessionId?: string
+  }>
   subagentTaskIds: Map<string, string>
   openToolRuns: Map<string, { parentToolRunId?: string }>
   subagentTypes: Map<string, string>

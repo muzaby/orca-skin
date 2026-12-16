@@ -13,15 +13,12 @@ import type {
   UserCommitResult
 } from '../../../node/shared/peer-protocol'
 import type { ReceivedMessageOrigin } from '../../../shared/session-schedules'
-import type {
-  AttachmentView,
-  DiffRequirementAnchor,
-  NormalizedEvent,
-  TurnFailureReceipt
-} from '../../../shared/ipc'
+import type { AttachmentView, DiffRequirementAnchor, TurnFailureReceipt } from '../../../shared/ipc'
+import type { SessionEvent, ToolSettlement } from '../../../shared/session-events'
+import type { ResponseBoundary } from '../../../shared/response-boundary'
+import { acpChildToolRun } from '../../../node/shared/acp-child-session'
 import { subagentNoticePart } from '../../../shared/ipc'
 import { responseBoundaryPart } from '../../../shared/response-boundary'
-import { planReviewToolInput } from '../../../shared/plan-review-input'
 import type { DbQueries } from '../../infra/db'
 import type { LineageRelation, MessagePartInsert } from '../../../node/infra/db/types'
 import { previewOf } from '../../infra/ipc/dto'
@@ -31,6 +28,28 @@ import { toolCallPartPayload } from './tool-call-payload'
 import { artifactReceiptId } from '../../../node/features/history/artifact-receipt'
 
 export { artifactReceiptId }
+
+const META = 'com.orcinus-orca/'
+
+// ACP `_meta["com.orcinus-orca/<이름>"]` 의 문자열 값.
+function metaString(meta: unknown, name: string): string | undefined {
+  const value = (meta as Record<string, unknown> | null | undefined)?.[META + name]
+  return typeof value === 'string' ? value : undefined
+}
+
+// ACP 내용 블록의 글.
+function contentText(content: unknown): string {
+  return Array.isArray(content)
+    ? content
+        .map((block: { type?: unknown; text?: unknown }) =>
+          block?.type === 'text' && typeof block.text === 'string' ? block.text : ''
+        )
+        .join('')
+    : ''
+}
+
+// 세션이 정해지기 전에 온 계획 도구 호출(세션 확정 때 쓴다).
+type PlanToolCall = NonNullable<TurnContext['pendingPlanToolCalls']>[number]
 
 // 0064 continuity — fork/handoff 도착 물질화 훅(구조적 포트). 구현은 features/orchestration
 // 의 materializeContinuityArrival 이고 저장 수신기(app/data-host/persistence-receiver)가 주입한다 — feature
@@ -296,15 +315,18 @@ export class HistoryWriter {
     }
   }
 
+  // 턴 실패 영수증(처리기가 정한 사실) — 응답을 확인한 요청으로만 온다.
   commitFailure(
     turn: TurnContext | undefined,
-    ev: Extract<NormalizedEvent, { type: 'error' }>
+    event: SessionEvent<'session.state'>
   ): TurnFailureReceipt | null {
-    const { failure, sessionId } = ev
-    if (!failure || !sessionId) return null
+    const { sessionId } = event
+    const failure = event.oo?.failure
+    const error = event.oo?.error
+    if (!failure || !sessionId || !error) return null
     if (
       (turn && turn.dbSessionId !== sessionId) ||
-      ev.messageKey !== failure.assistantMessageKey ||
+      event.oo?.messageKey !== failure.assistantMessageKey ||
       !failure.failureId ||
       !/^(u|i):.+/.test(failure.ownerUserMessageKey) ||
       !/^a:.+/.test(failure.assistantMessageKey) ||
@@ -317,329 +339,407 @@ export class HistoryWriter {
     return this.db.commitTurnFailure(
       sessionId,
       failure,
-      ev.error,
+      error,
       turn !== undefined,
-      ev.nativeMessageId
+      event.oo?.nativeMessageId
     )
   }
 
-  persist(turn: TurnContext, ev: NormalizedEvent): void {
+  // 세션 이벤트 하나를 DB 에 쓴다(0359 · ADR-027 — 행 모양은 그대로). ACP 값은 포트가 낸 그대로이고 Orcinus orca 고유
+  // 값은 `oo` 다. 확인한 산출물 참조가 있으면 돌려준다(수신기가 응답으로 보낸다).
+  persist(turn: TurnContext, event: SessionEvent): ArtifactRef | undefined {
     const now = Date.now()
     let persistedMessageId: number | undefined
-    switch (ev.type) {
-      case 'response.boundary': {
-        if (
-          !this.shouldPersistResponseBoundary(turn.agentKind) ||
-          !turn.dbSessionId ||
-          ev.sessionId !== turn.dbSessionId
-        )
+    let nativeMessageId: string | undefined
+    let artifact: ArtifactRef | undefined
+    switch (event.type) {
+      case 'session.state': {
+        const boundary = event.oo?.responseBoundary
+        if (boundary) {
+          this.persistResponseBoundary(turn, event.sessionId, boundary, event.oo?.messageKey)
           break
-        const { boundary } = ev
-        let messageId: number
-        if (boundary.phase === 'begin') {
-          if (turn.responseBoundary) break
-          messageId = this.ensureAssistantMessage(turn, turn.dbSessionId, ev.messageKey)
-        } else {
-          if (ev.messageKey !== undefined) {
-            messageId = this.ensureAssistantMessage(turn, turn.dbSessionId, ev.messageKey)
-          } else {
-            if (turn.responseBoundary?.id !== boundary.id) break
-            messageId = turn.responseBoundary.messageId
-          }
         }
-        const { type, ...payload } = responseBoundaryPart(boundary)
-        this.db.appendPart({
-          messageId,
-          type,
-          toolRunId: null,
-          payloadJson: JSON.stringify(payload)
-        })
-        if (boundary.phase === 'begin') turn.responseBoundary = { id: boundary.id, messageId }
-        else if (turn.responseBoundary?.id === boundary.id) delete turn.responseBoundary
+        // 채널 세션의 응답 끝(idle · 끝 사유) — 진행 중 어시스턴트 메시지를 마감한다.
+        const acp = event.acp
+        if (
+          acp?.sessionUpdate === 'state_update' &&
+          acp.state === 'idle' &&
+          acp.stopReason !== undefined &&
+          event.sessionId === turn.dbSessionId
+        )
+          this.finalizeTurn(turn)
         break
       }
-      case 'session.updated': {
-        // claude 의 system/init — sessionId 발급 시점. sessions row 생성 + 대기 user 메시지 기록.
-        const sessionId = ev.sessionId
-        turn.dbSessionId = sessionId
-        // continuity 는 마커 제목([분기]/[핸드오프] <원본>) 오버라이드, 그 외엔 첫 발화 preview.
-        const title =
-          turn.initialTitle ?? (turn.pendingUserText ? previewOf(turn.pendingUserText, 60) : null)
-        this.db.insertSession({
-          id: sessionId,
-          // backend 출처는 이 턴이 잠긴 어댑터(0010 세션-어댑터 바인딩) — 리터럴 금지(0016).
-          backend: turn.titleAdapter.id,
-          agentKind: turn.agentKind,
-          title,
-          projectId: turn.pendingProjectId,
-          createdAt: now,
-          providerKey: turn.providerKey,
-          cwd: turn.cwd,
-          extraDirs: turn.extraDirs,
-          baselineOid: turn.sessionBaseline,
-          baselineRef: turn.sessionBaselineRef
-        })
-        this.flushProviderEvents(sessionId)
-        // 세션 생성 경계(0124 카탈로그) — sessionId 발급 시점(system/init)이 생성의 진실.
-        if (turn.isNewSession) {
-          getLogger()
-            .child('session')
-            .info('session.create.completed', { sessionId, provider: turn.titleAdapter.id })
-        }
-        // 0064 continuity — fork/handoff 도착 물질화(lineage + fork 만 display 복사).
-        // fork 복사가 원본 idx 를 보존하므로 아래 user 발화 영속(MAX(idx)+1)보다 먼저 실행해
-        // 새 발화가 복사 이력 뒤로 정렬되게 한다.
-        if (turn.lineage) {
-          this.onContinuityArrival?.({
-            childSessionId: sessionId,
-            parentSessionId: turn.lineage.parentSessionId,
-            relation: turn.lineage.relation,
-            createdAt: now
-          })
-        }
-        // 0067 AC6: user row 영속은 echo 커밋(commitUserMessage) 단일 경로 — 여기서는 세션
-        // 메타(preview/provider_key/title)만 선반영해 nav 표시를 즉시 세운다.
-        if (turn.pendingUserText) {
-          this.db.updateSessionPreview(sessionId, previewOf(turn.pendingUserText), now)
-          if (turn.isNewSession)
-            this.db.updateSessionProviderKey(
-              sessionId,
-              turn.providerKey,
-              now,
-              turn.modelFamily ?? null
-            )
-          if (title) this.db.updateSessionTitle(sessionId, title)
-          turn.pendingUserText = null
-        }
-        // permission이 먼저 왔거나 started 당시 세션이 아직 없었던 계획 호출을 보존한다.
-        // 보정 Map은 지우지 않는다: Stop/승인 해소 뒤 같은 호출이 늦게 와도 정본이 같다.
-        const pendingPlans = turn.pendingPlanToolCalls
-        delete turn.pendingPlanToolCalls
-        for (const pending of pendingPlans ?? []) {
-          if (pending.sessionId && pending.sessionId !== sessionId) continue
-          this.persist(turn, { ...pending, sessionId })
-        }
+      case 'session.info':
+        if (event.oo?.patch) this.confirmSession(turn, event.sessionId, now)
         break
-      }
-      case 'message.reasoning': {
-        if (!turn.dbSessionId) break
-        const id = this.ensureAssistantMessage(turn, turn.dbSessionId, ev.messageKey)
+      case 'session.message': {
+        const acp = event.acp
+        if (!turn.dbSessionId || !acp) break
+        if (acp.sessionUpdate !== 'agent_message' && acp.sessionUpdate !== 'agent_thought') break
+        const parentToolRunId = acpChildToolRun(event.sessionId)
+        const text = contentText(acp.content)
+        const id = this.ensureAssistantMessage(turn, turn.dbSessionId, event.oo?.messageKey)
         persistedMessageId = id
+        nativeMessageId = metaString(acp._meta, 'nativeMessageId')
+        if (acp.sessionUpdate === 'agent_thought') {
+          const signature = metaString(acp._meta, 'signature')
+          this.db.appendPart({
+            messageId: id,
+            type: 'reasoning',
+            toolRunId: null,
+            payloadJson: JSON.stringify({
+              text,
+              ...(parentToolRunId !== undefined ? { parentToolRunId } : {}),
+              ...(signature !== undefined ? { signature } : {})
+            })
+          })
+          break
+        }
         this.db.appendPart({
           messageId: id,
-          type: 'reasoning',
+          type: 'text',
           toolRunId: null,
           payloadJson: JSON.stringify({
-            text: ev.text,
-            ...(ev.parentToolRunId !== undefined ? { parentToolRunId: ev.parentToolRunId } : {}),
-            ...(ev.signature !== undefined ? { signature: ev.signature } : {})
+            text,
+            ...(parentToolRunId !== undefined ? { parentToolRunId } : {})
           })
         })
-        break
-      }
-      case 'tool.call.started': {
-        if (ev.toolName === 'ExitPlanMode' && ev.parentToolRunId === undefined) {
-          if (turn.dbSessionId && ev.sessionId && ev.sessionId !== turn.dbSessionId) break
-          const resolved = turn.planToolInputs?.get(ev.toolRunId)
-          const sessionId = turn.dbSessionId ?? (ev.sessionId || undefined)
-          if (resolved && (resolved.sessionId === undefined || resolved.sessionId === sessionId)) {
-            // 버스 history→relay 순서에서 같은 이벤트를 교정해 live와 DB 입력을 일치시킨다.
-            ev.args = resolved.input
-          }
-          if (!turn.dbSessionId) {
-            ;(turn.pendingPlanToolCalls ??= []).push({ ...ev })
-            break
+        // 서브에이전트(Task) child 텍스트는 메인 메시지 content/preview 를 오염시키지 않는다 —
+        // 우측 패널 child 트랜스크립트 전용. assistantText 누적·세션 프리뷰 갱신은 최상위 텍스트만.
+        // content(FTS 캐시) 기록은 메시지 마감 시 1회(finalizeAssistantMessage, 0107).
+        if (parentToolRunId === undefined) {
+          if (id === turn.currentAssistantMessageId) {
+            turn.assistantText += text
+            this.db.updateSessionPreview(turn.dbSessionId, previewOf(text), now)
+          } else {
+            this.db.appendMessageContent(id, text)
           }
         }
+        break
+      }
+      case 'session.tool': {
+        const settled = event.oo?.settled
+        if (settled) {
+          if (!turn.dbSessionId) break
+          const id = this.ensureAssistantMessage(turn, turn.dbSessionId, event.oo?.messageKey)
+          persistedMessageId = id
+          artifact = this.persistToolResult(turn, id, {
+            ...settled,
+            ownSession: event.sessionId === turn.dbSessionId
+          })
+          break
+        }
+        const acp = event.acp
+        if (acp?.sessionUpdate !== 'tool_call_update') break
+        nativeMessageId = metaString(acp._meta, 'nativeMessageId')
+        const parentToolRunId = acpChildToolRun(event.sessionId)
+        if (acp.status === 'in_progress') {
+          persistedMessageId = this.persistToolCall(turn, event.sessionId, {
+            toolCallId: acp.toolCallId,
+            toolName: acp.name ?? acp.title ?? '',
+            args: acp.rawInput,
+            providerTool: (acp._meta as Record<string, unknown> | undefined)?.[
+              META + 'providerTool'
+            ],
+            parentToolRunId,
+            messageKey: event.oo?.messageKey
+          })
+          break
+        }
+        if (acp.status !== 'completed' && acp.status !== 'failed' && acp.status !== 'cancelled')
+          break
         if (!turn.dbSessionId) break
-        const id = this.ensureAssistantMessage(turn, turn.dbSessionId, ev.messageKey)
+        const meta = (acp._meta ?? {}) as Record<string, unknown>
+        const id = this.ensureAssistantMessage(turn, turn.dbSessionId, event.oo?.messageKey)
         persistedMessageId = id
-        this.db.appendPart({
-          messageId: id,
-          type: 'tool_call',
-          toolRunId: ev.toolRunId,
-          // 라이브 전용 필드(`editPreview`)를 거르는 규칙은 순수 모듈이 갖는다(0229 §10 EP-Δ5).
-          payloadJson: JSON.stringify(toolCallPartPayload(ev))
+        artifact = this.persistToolResult(turn, id, {
+          toolCallId: acp.toolCallId,
+          result: event.oo?.askAnswer ?? acp.rawOutput,
+          isError:
+            acp.status === 'failed' || (acp.status === 'cancelled' && event.oo?.isError === true),
+          ...(meta[META + 'durationMs'] !== undefined
+            ? { durationMs: meta[META + 'durationMs'] as number }
+            : {}),
+          ...(parentToolRunId !== undefined ? { parentToolRunId } : {}),
+          ...(meta[META + 'subagentMeta'] !== undefined
+            ? { subagentMeta: meta[META + 'subagentMeta'] as ToolSettlement['subagentMeta'] }
+            : {}),
+          ...(meta[META + 'structuredOutput'] !== undefined
+            ? { structuredOutput: meta[META + 'structuredOutput'] }
+            : {}),
+          ...(meta[META + 'nonExecution'] !== undefined
+            ? { nonExecution: meta[META + 'nonExecution'] as ToolSettlement['nonExecution'] }
+            : {}),
+          ownSession: event.sessionId === turn.dbSessionId || parentToolRunId !== undefined
         })
         break
       }
-      case 'permission.requested': {
-        const resolved = planReviewToolInput(ev.action)
-        if (!resolved || (ev.sessionId && turn.dbSessionId && ev.sessionId !== turn.dbSessionId))
+      case 'session.permission': {
+        const review = event.oo?.planReview
+        if (
+          !review ||
+          (event.sessionId && turn.dbSessionId && event.sessionId !== turn.dbSessionId)
+        )
           break
-        const sessionId = ev.sessionId ?? turn.dbSessionId ?? undefined
-        ;(turn.planToolInputs ??= new Map()).set(resolved.toolUseId, {
-          input: resolved.input,
+        const sessionId = event.sessionId || turn.dbSessionId || undefined
+        ;(turn.planToolInputs ??= new Map()).set(review.toolCallId, {
+          input: review.input as Record<string, unknown>,
           ...(sessionId !== undefined ? { sessionId } : {})
         })
         if (turn.dbSessionId && turn.currentAssistantMessageId !== null) {
           this.db.updateToolCallInput(
             turn.dbSessionId,
             turn.currentAssistantMessageId,
-            resolved.toolUseId,
+            review.toolCallId,
             'ExitPlanMode',
-            resolved.input
+            review.input
           )
         }
         break
       }
-      case 'message.completed': {
-        if (!turn.dbSessionId) break
-        const id = this.ensureAssistantMessage(turn, turn.dbSessionId, ev.messageKey)
-        persistedMessageId = id
-        this.db.appendPart({
-          messageId: id,
-          type: 'text',
-          toolRunId: null,
-          payloadJson: JSON.stringify({
-            text: ev.message.text,
-            ...(ev.parentToolRunId !== undefined ? { parentToolRunId: ev.parentToolRunId } : {})
-          })
-        })
-        // 서브에이전트(Task) child 텍스트는 메인 메시지 content/preview 를 오염시키지 않는다 —
-        // 우측 패널 child 트랜스크립트 전용. assistantText 누적·세션 프리뷰 갱신은 최상위 텍스트만.
-        // content(FTS 캐시) 기록은 메시지 마감 시 1회(finalizeAssistantMessage, 0107) —
-        // 여기서는 누적과 사이드바 프리뷰 라이브 갱신만 한다.
-        if (ev.parentToolRunId === undefined) {
-          if (id === turn.currentAssistantMessageId) {
-            turn.assistantText += ev.message.text
-            this.db.updateSessionPreview(turn.dbSessionId, previewOf(ev.message.text), now)
-          } else {
-            this.db.appendMessageContent(id, ev.message.text)
-          }
-        }
-        break
-      }
-      case 'output.captured': {
-        const publicationId = ev.artifact?.publicationId
-        delete ev.artifact
-        delete ev.responseId
-        if (!publicationId || !turn.dbSessionId || ev.sessionId !== turn.dbSessionId) break
+      case 'artifact.published': {
+        const publicationId = event.oo?.publicationId
+        if (!publicationId || !turn.dbSessionId || event.sessionId !== turn.dbSessionId) break
         const boundary = turn.responseBoundary
-        const artifact = this.artifacts?.linkOutput?.(turn.dbSessionId, publicationId, {
-          ...(ev.toolRunId
-            ? { toolRunId: ev.toolRunId }
-            : {
-                messageId: boundary?.messageId ?? undefined,
-                responseId: boundary?.id
-              })
-        })
-        if (artifact) {
-          ev.artifact = artifact
-          if (!ev.toolRunId && boundary) ev.responseId = boundary.id
-        }
+        const toolRunId = event.oo?.toolCallId
+        artifact =
+          this.artifacts?.linkOutput?.(turn.dbSessionId, publicationId, {
+            ...(toolRunId
+              ? { toolRunId }
+              : {
+                  messageId: boundary?.messageId ?? undefined,
+                  responseId: boundary?.id
+                })
+          }) ?? undefined
         break
       }
-      case 'tool.call.completed': {
-        // 어댑터 입력의 artifact는 권위가 없다. DB가 확인한 참조만 relay에 실을 수 있다.
-        delete ev.artifact
-        if (!turn.dbSessionId) break
-        // 합성으로 이미 답변을 채운 AskUserQuestion id 에 실제 tool_result 가 뒤늦게 오면
-        // 저장된 answers 로 재주입해 빈 output 으로 덮어쓰지 않게 한다.
-        const resolved = turn.askResolved.get(ev.toolRunId)
-        if (resolved) {
-          ev.result = {
-            answers: resolved.answers,
-            ...(resolved.response !== undefined ? { response: resolved.response } : {})
-          }
-        }
-        const id = this.ensureAssistantMessage(turn, turn.dbSessionId, ev.messageKey)
-        persistedMessageId = id
-        this.db.upsertToolResultPartInSession(
-          turn.dbSessionId,
-          id,
-          ev.toolRunId,
-          JSON.stringify({
-            result: ev.result ?? null,
-            isError: ev.isError,
-            ...(ev.durationMs !== undefined ? { durationMs: ev.durationMs } : {}),
-            ...(ev.parentToolRunId !== undefined ? { parentToolRunId: ev.parentToolRunId } : {}),
-            // 부모 Task 면 서브에이전트 메타(모델·시간·도구수) 영속 — 재로드 후 카드/행 복원.
-            ...(ev.subagentMeta !== undefined ? { subagentMeta: ev.subagentMeta } : {}),
-            // 구조화 출력 영속(0204 §10 EP-07) — 작업 타일(TaskXXX)과 편집 diff 카드(`Edit`
-            // 의 `structuredPatch`, 0228)가 재로드 후에도 같은 파생을 세우려면 라이브 이벤트와
-            // 이 파트가 같은 필드를 실어야 한다.
-            ...(ev.structuredOutput !== undefined ? { structuredOutput: ev.structuredOutput } : {}),
-            // 비실행 사유(0239 EP-01 ⑤) — 재로드 후에도 거부·취소·실행되지 않음 분류가 같게 선다.
-            ...(ev.nonExecution !== undefined ? { nonExecution: ev.nonExecution } : {})
-          })
-        )
-        if (!ev.isError && ev.sessionId === turn.dbSessionId && this.artifacts) {
-          const publicationId = artifactReceiptId(ev.result)
-          if (publicationId) {
-            const artifact = this.artifacts.linkPublication(
-              turn.dbSessionId,
-              ev.toolRunId,
-              publicationId,
-              ev.parentToolRunId
-            )
-            if (artifact) ev.artifact = artifact
-          }
-        }
-        break
-      }
-      case 'error':
-        this.commitFailure(turn, ev)
-        return
-      case 'session.compacted': {
+      case 'session.compaction': {
         // SDK 네이티브 압축 완료 경계(0064) — 재로드 후에도 표시되도록 파트로 영속한다.
-        if (!turn.dbSessionId) break
-        const id = this.ensureAssistantMessage(turn, turn.dbSessionId, ev.messageKey)
+        const acp = event.acp
+        if (!turn.dbSessionId || acp?.sessionUpdate !== 'compaction_update') break
+        if (acp.status !== 'completed') break
+        const meta = (acp._meta ?? {}) as Record<string, unknown>
+        const id = this.ensureAssistantMessage(turn, turn.dbSessionId, event.oo?.messageKey)
         persistedMessageId = id
+        nativeMessageId = metaString(acp._meta, 'nativeMessageId')
         this.db.appendPart({
           messageId: id,
           type: 'compact_boundary',
           toolRunId: null,
           payloadJson: JSON.stringify({
-            ...(ev.trigger !== undefined ? { trigger: ev.trigger } : {}),
-            ...(ev.preTokens !== undefined ? { preTokens: ev.preTokens } : {}),
-            ...(ev.postTokens !== undefined ? { postTokens: ev.postTokens } : {})
+            ...(meta[META + 'trigger'] !== undefined ? { trigger: meta[META + 'trigger'] } : {}),
+            ...(meta[META + 'preTokens'] !== undefined
+              ? { preTokens: meta[META + 'preTokens'] }
+              : {}),
+            ...(meta[META + 'postTokens'] !== undefined
+              ? { postTokens: meta[META + 'postTokens'] }
+              : {})
           })
         })
         break
       }
-      case 'subagent.task': {
-        // 라이브 메타는 transient(영속은 부모 Task tool_result 의 subagentMeta) — 단, 백그라운드
-        // 완료 통지(0143)만 파트로 영속한다: settled + background(main 권위 게이팅) 일 때
-        // subagent_notice 를 현 assistant 메시지에 append 해 재로드 후에도 동일 위치에 렌더된다.
-        // 중복은 구조적으로 차단된다 — enrich 는 트래커 관측(settled 해제 전) 1회만 부여된다.
-        if (!turn.dbSessionId) break
-        if (ev.phase !== 'settled' || ev.background !== true) break
-        const id = this.ensureAssistantMessage(turn, turn.dbSessionId, ev.messageKey)
+      case 'session.task': {
+        // 백그라운드 완료 통지(0143)만 파트로 영속한다 — 처리기가 정한 알림(`oo.notice`).
+        const notice = event.oo?.notice
+        if (!turn.dbSessionId || !notice) break
+        const id = this.ensureAssistantMessage(turn, turn.dbSessionId, event.oo?.messageKey)
         persistedMessageId = id
         // 파트 내용은 renderer 와 같은 빌더로 만든다(0149) — 라이브/재로드 동치의 전제.
-        // payload 에서 type 은 뺀다(별도 컬럼이 들고 있고, loadParts 가 재조립한다).
-        const { type, ...noticePayload } = subagentNoticePart(ev)
+        const { type, ...noticePayload } = subagentNoticePart({
+          toolUseId: notice.toolCallId,
+          ...(notice.status !== undefined ? { status: notice.status } : {}),
+          ...(notice.durationMs !== undefined ? { durationMs: notice.durationMs } : {}),
+          ...(notice.summary !== undefined ? { summary: notice.summary } : {})
+        })
         this.db.appendPart({
           messageId: id,
           type,
-          toolRunId: ev.toolUseId,
+          toolRunId: notice.toolCallId,
           payloadJson: JSON.stringify(noticePayload)
         })
         break
       }
-      case 'telemetry': {
-        // 턴 종료 — 진행 중 assistant 메시지를 마감하고 다음 턴 대비 reset 한다. 사용량 적재(turn_usage
-        // 원장)·비용 방출은 usage 구독자가, 제목 생성은 title 구독자가 버스에서 먼저 소비한다(0062).
-        // 등록 순서(usage→history)가 usage 의 currentAssistantMessageId 링크를 이 reset 전에 보장한다.
-        this.finalizeTurn(turn)
-        break
-      }
-      // message.delta/message.reasoning.delta/turn.retrying 은 transient(미저장).
-      // permission.* 는 별도 row 없음(계획 검토는 기존 호출 입력만 교정). subagent.task 는
-      // 위 통지 파트 외 transient — 메타 영속은
-      // 부모 Task tool_result 의 subagentMeta(위 tool.call.completed)가 담당한다. activity 투영은
-      // sendChatEvent 직행이라 여기 도달하지 않는다(도달해도 case 부재 = no-op).
+      // 조각 · 삽입 · 설정 · 백그라운드 목록 · 하위 세션 소개는 저장하지 않는다(지금과 같다).
     }
     const bindingMessageId = persistedMessageId ?? turn.currentAssistantMessageId
-    if (
-      'nativeMessageId' in ev &&
-      ev.nativeMessageId &&
-      ev.sessionId === turn.dbSessionId &&
-      bindingMessageId != null &&
-      (!('parentToolRunId' in ev) || ev.parentToolRunId === undefined)
-    ) {
-      this.db.nativeHistory?.bind(bindingMessageId, ev.nativeMessageId)
+    if (nativeMessageId && event.sessionId === turn.dbSessionId && bindingMessageId != null) {
+      this.db.nativeHistory?.bind(bindingMessageId, nativeMessageId)
     }
+    return artifact
+  }
+
+  // Work 응답 구간 조각(처리기가 정한 구간 — 1단계는 지금 기준).
+  private persistResponseBoundary(
+    turn: TurnContext,
+    sessionId: string,
+    boundary: ResponseBoundary,
+    messageKey: string | undefined
+  ): void {
+    if (
+      !this.shouldPersistResponseBoundary(turn.agentKind) ||
+      !turn.dbSessionId ||
+      sessionId !== turn.dbSessionId
+    )
+      return
+    let messageId: number
+    if (boundary.phase === 'begin') {
+      if (turn.responseBoundary) return
+      messageId = this.ensureAssistantMessage(turn, turn.dbSessionId, messageKey)
+    } else if (messageKey !== undefined) {
+      messageId = this.ensureAssistantMessage(turn, turn.dbSessionId, messageKey)
+    } else {
+      if (turn.responseBoundary?.id !== boundary.id) return
+      messageId = turn.responseBoundary.messageId
+    }
+    const { type, ...payload } = responseBoundaryPart(boundary)
+    this.db.appendPart({ messageId, type, toolRunId: null, payloadJson: JSON.stringify(payload) })
+    if (boundary.phase === 'begin') turn.responseBoundary = { id: boundary.id, messageId }
+    else if (turn.responseBoundary?.id === boundary.id) delete turn.responseBoundary
+  }
+
+  // claude 의 system/init — sessionId 발급 시점. sessions row 생성 + 세션 메타 선반영.
+  private confirmSession(turn: TurnContext, sessionId: string, now: number): void {
+    turn.dbSessionId = sessionId
+    // continuity 는 마커 제목([분기]/[핸드오프] <원본>) 오버라이드, 그 외엔 첫 발화 preview.
+    const title =
+      turn.initialTitle ?? (turn.pendingUserText ? previewOf(turn.pendingUserText, 60) : null)
+    this.db.insertSession({
+      id: sessionId,
+      // backend 출처는 이 턴이 잠긴 어댑터(0010 세션-어댑터 바인딩) — 리터럴 금지(0016).
+      backend: turn.titleAdapter.id,
+      agentKind: turn.agentKind,
+      title,
+      projectId: turn.pendingProjectId,
+      createdAt: now,
+      providerKey: turn.providerKey,
+      cwd: turn.cwd,
+      extraDirs: turn.extraDirs,
+      baselineOid: turn.sessionBaseline,
+      baselineRef: turn.sessionBaselineRef
+    })
+    this.flushProviderEvents(sessionId)
+    // 세션 생성 경계(0124 카탈로그) — sessionId 발급 시점(system/init)이 생성의 진실.
+    if (turn.isNewSession) {
+      getLogger()
+        .child('session')
+        .info('session.create.completed', { sessionId, provider: turn.titleAdapter.id })
+    }
+    // 0064 continuity — fork/handoff 도착 물질화(lineage + fork 만 display 복사).
+    // fork 복사가 원본 idx 를 보존하므로 아래 user 발화 영속(MAX(idx)+1)보다 먼저 실행해
+    // 새 발화가 복사 이력 뒤로 정렬되게 한다.
+    if (turn.lineage) {
+      this.onContinuityArrival?.({
+        childSessionId: sessionId,
+        parentSessionId: turn.lineage.parentSessionId,
+        relation: turn.lineage.relation,
+        createdAt: now
+      })
+    }
+    // 0067 AC6: user row 영속은 echo 커밋(commitUserMessage) 단일 경로 — 여기서는 세션
+    // 메타(preview/provider_key/title)만 선반영해 nav 표시를 즉시 세운다.
+    if (turn.pendingUserText) {
+      this.db.updateSessionPreview(sessionId, previewOf(turn.pendingUserText), now)
+      if (turn.isNewSession)
+        this.db.updateSessionProviderKey(sessionId, turn.providerKey, now, turn.modelFamily ?? null)
+      if (title) this.db.updateSessionTitle(sessionId, title)
+      turn.pendingUserText = null
+    }
+    // permission이 먼저 왔거나 started 당시 세션이 아직 없었던 계획 호출을 보존한다.
+    // 보정 Map은 지우지 않는다: Stop/승인 해소 뒤 같은 호출이 늦게 와도 정본이 같다.
+    const pendingPlans = turn.pendingPlanToolCalls
+    delete turn.pendingPlanToolCalls
+    for (const pending of pendingPlans ?? []) {
+      if (pending.sessionId && pending.sessionId !== sessionId) continue
+      this.persistToolCall(turn, sessionId, pending)
+    }
+  }
+
+  // 도구 호출 파트 — ExitPlanMode 의 계획 입력은 계획 검토가 고친 정본으로 쓴다.
+  private persistToolCall(
+    turn: TurnContext,
+    sessionId: string,
+    call: PlanToolCall
+  ): number | undefined {
+    const input = { ...call }
+    if (call.toolName === 'ExitPlanMode' && call.parentToolRunId === undefined) {
+      if (turn.dbSessionId && sessionId && sessionId !== turn.dbSessionId) return undefined
+      const resolved = turn.planToolInputs?.get(call.toolCallId)
+      const owner = turn.dbSessionId ?? (sessionId || undefined)
+      if (resolved && (resolved.sessionId === undefined || resolved.sessionId === owner)) {
+        input.args = resolved.input
+      }
+      if (!turn.dbSessionId) {
+        ;(turn.pendingPlanToolCalls ??= []).push({ ...input, sessionId })
+        return undefined
+      }
+    }
+    if (!turn.dbSessionId) return undefined
+    const id = this.ensureAssistantMessage(turn, turn.dbSessionId, input.messageKey)
+    this.db.appendPart({
+      messageId: id,
+      type: 'tool_call',
+      toolRunId: input.toolCallId,
+      // 라이브 전용 필드(`editPreview`)를 거르는 규칙은 순수 모듈이 갖는다(0229 §10 EP-Δ5).
+      payloadJson: JSON.stringify(
+        toolCallPartPayload({
+          toolName: input.toolName,
+          args: input.args,
+          ...(input.providerTool ? { providerTool: input.providerTool as never } : {}),
+          ...(input.parentToolRunId !== undefined ? { parentToolRunId: input.parentToolRunId } : {})
+        })
+      )
+    })
+    return id
+  }
+
+  // 도구 결과 파트 upsert + 게시 영수증 연결(DB 가 확인한 참조).
+  private persistToolResult(
+    turn: TurnContext,
+    messageId: number,
+    result: ToolSettlement & { ownSession: boolean }
+  ): ArtifactRef | undefined {
+    if (!turn.dbSessionId) return undefined
+    // 합성으로 이미 답변을 채운 AskUserQuestion id 에 실제 tool_result 가 뒤늦게 오면
+    // 저장된 answers 로 재주입해 빈 output 으로 덮어쓰지 않게 한다.
+    const resolved = turn.askResolved.get(result.toolCallId)
+    const value = resolved
+      ? {
+          answers: resolved.answers,
+          ...(resolved.response !== undefined ? { response: resolved.response } : {})
+        }
+      : result.result
+    this.db.upsertToolResultPartInSession(
+      turn.dbSessionId,
+      messageId,
+      result.toolCallId,
+      JSON.stringify({
+        result: value ?? null,
+        isError: result.isError,
+        ...(result.durationMs !== undefined ? { durationMs: result.durationMs } : {}),
+        ...(result.parentToolRunId !== undefined
+          ? { parentToolRunId: result.parentToolRunId }
+          : {}),
+        // 부모 Task 면 서브에이전트 메타(모델·시간·도구수) 영속 — 재로드 후 카드/행 복원.
+        ...(result.subagentMeta !== undefined ? { subagentMeta: result.subagentMeta } : {}),
+        // 구조화 출력 영속(0204 §10 EP-07) — 작업 타일과 편집 diff 카드가 재로드 후에도 같은 파생을 세운다.
+        ...(result.structuredOutput !== undefined
+          ? { structuredOutput: result.structuredOutput }
+          : {}),
+        // 비실행 사유(0239 EP-01 ⑤) — 재로드 후에도 거부·취소·실행되지 않음 분류가 같게 선다.
+        ...(result.nonExecution !== undefined ? { nonExecution: result.nonExecution } : {})
+      })
+    )
+    if (result.isError || !result.ownSession || !this.artifacts) return undefined
+    const publicationId = artifactReceiptId(value)
+    if (!publicationId) return undefined
+    return (
+      this.artifacts.linkPublication(
+        turn.dbSessionId,
+        result.toolCallId,
+        publicationId,
+        result.parentToolRunId
+      ) ?? undefined
+    )
   }
 }

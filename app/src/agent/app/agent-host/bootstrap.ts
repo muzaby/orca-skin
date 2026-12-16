@@ -43,6 +43,7 @@ import { ActiveTurnTracker } from '../../features/sessions/active-turn-tracker'
 import { BoundedRuntimeCapPolicy } from '../../features/sessions/runtime-cap-policy'
 import { clientLeaseKey } from '../../features/sessions/session-chain-lease'
 import { createSessionPublisher } from '../../features/sessions/session-publisher'
+import { SessionRuntime } from '../../features/sessions/session-runtime'
 import { RuntimeSupervisor } from '../../features/sessions/supervisor'
 import { WorktreeService } from '../../features/worktrees/service'
 import { nativeFileMutations } from '../../infra/config/file-mutation'
@@ -235,6 +236,7 @@ export class AgentBootstrap implements HostAssembly {
       newId: randomUUID,
       link: this.dataLink.link,
       send: (owner, ev) => sendChatEvent(owner, ev),
+      takeAcp: (turn, ev) => (turn.live instanceof SessionRuntime ? turn.live.takeAcp(ev) : []),
       failTurn: (turn, message) => {
         turn.controller.abort()
         this.publisher!.publish({

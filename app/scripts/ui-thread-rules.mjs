@@ -994,6 +994,10 @@ export const ALLOWED = {
       {
         file: 'scripts/policy/acp-sdk-adr.test.ts',
         reason: 'ADR-026 ↔ ADR-015·목록·라우팅·정규화 계층 문서의 ACP SDK 채택 대조(0358 AT-02)'
+      },
+      {
+        file: 'scripts/policy/session-events-storage-adr.test.ts',
+        reason: 'ADR-027 ↔ ADR-015·목록·라우팅·런타임 문서의 저장 세션 이벤트 계약 대조(0359 AT-02)'
       }
     ],
     // 실제 CLI·SDK 통합 — 에이전트와 데이터가 한 프로세스 안에서 실제로 맞물려야 성립한다.
@@ -1059,6 +1063,24 @@ export const ALLOWED = {
       {
         file: 'scripts/e2e/managed-mcp.cli.integration.test.ts',
         reason: '실제 OpenCode CLI 가 데이터 쪽 관리 MCP 문서를 읽는 통합'
+      },
+      {
+        file: 'scripts/e2e/session-events-storage.test.ts',
+        reason:
+          '0359 AT-01 — 에이전트 어댑터·처리기·송신기와 데이터 수신기·기록기를 함께 조립해 저장 골든 대조'
+      },
+      {
+        file: 'scripts/e2e/session-events-source.test.ts',
+        reason:
+          '0359 IT-01 — 에이전트 처리기 client 수신 ACP 열과 저장 프레임·데이터 기록을 함께 조립해 단일 원천 대조'
+      },
+      {
+        file: 'scripts/e2e/session-events-harness.testfixture.ts',
+        reason: '0359 AT-01·IT-01 공용 조립 하네스 — 에이전트 송신기와 데이터 기록기 연결'
+      },
+      {
+        file: 'scripts/e2e/session-events-storage.testfixture.ts',
+        reason: '0359 AT-01·IT-01 공용 입력 표본 — 에이전트 어댑터·송신기와 데이터 기록기 대조 입력'
       }
     ]
   }

@@ -2,7 +2,10 @@
 //
 // 창 포트·피어 포트로 가는 세션 이벤트는 Orcinus orca 규약이다. 주 종류는 아래 이름이고, ACP v2 값은
 // 에이전트 포트가 낸 모양 그대로 필드로만 싣는다. 이벤트마다의 Orcinus orca 고유 필드와 채널 전환은
-// 새 어휘로 옮기는 handoff 가 정한다. 런타임 코드를 두지 않는다.
+// 새 어휘로 옮기는 handoff 가 정한다(1단계 저장 — 0359 · ADR-027). 런타임 코드를 두지 않는다.
+import type { ClassifiedError, NormalizedEvent, SubagentTaskMeta, TurnFailureReceipt } from './ipc'
+import type { ResponseBoundary } from './response-boundary'
+import type { NonExecution } from './tool-outcome'
 import type {
   AcpMethod,
   AcpPromptRequest,
@@ -96,3 +99,81 @@ export type SessionEventAcpValues = Checked<
   >,
   Empty<Extract<SessionEventType, AcpSessionUpdateKind | AcpMethod>>
 >
+
+// ── 세션 이벤트와 Orcinus orca 필드(0359 · ADR-027) ──
+
+/** 어시스턴트 메시지 묶음 키 — 화면과 DB 가 같은 키로 어시스턴트 메시지를 묶는다(`a:<id>`). */
+interface MessageGroup {
+  messageKey?: string
+}
+
+/** 처리기가 정한 도구 결과(실행되지 않음 · 중단 · 하위 작업 정착) — 포트가 내지 않은 사실이라 ACP 값이 없다. */
+export interface ToolSettlement {
+  toolCallId: string
+  result: unknown
+  isError: boolean
+  durationMs?: number
+  parentToolRunId?: string
+  subagentMeta?: SubagentTaskMeta
+  structuredOutput?: unknown
+  nonExecution?: NonExecution
+}
+
+/** 처리기가 정한 백그라운드 정착 알림(0143) — 알림 파트의 내용이다. */
+export interface SubagentNotice {
+  toolCallId: string
+  status?: 'completed' | 'failed' | 'stopped'
+  durationMs?: number
+  summary?: string
+}
+
+type OoValueTable = {
+  'session.message': MessageGroup
+  /** `isError` 는 끝 상태 cancelled(실행되지 않음) 의 오류 여부 · `askAnswer` 는 질문 답 · `settled` 는 처리기 정착. */
+  'session.tool': MessageGroup & {
+    isError?: boolean
+    askAnswer?: { answers: Record<string, string | string[]>; response?: string }
+    settled?: ToolSettlement
+  }
+  /** 응답 구간(Work)과 턴 실패 영수증은 처리기가 정한다. */
+  'session.state': MessageGroup & {
+    responseBoundary?: ResponseBoundary
+    error?: ClassifiedError
+    failure?: TurnFailureReceipt
+    nativeMessageId?: string
+  }
+  'session.permission': { planReview?: { toolCallId: string; input: unknown } }
+  'session.task': MessageGroup & { notice?: SubagentNotice }
+  /** 세션 확정과 패치 — 패치가 있으면 세션이 정해졌다. */
+  'session.info': { patch?: Extract<NormalizedEvent, { type: 'session.updated' }>['patch'] }
+  'session.compaction': MessageGroup
+  'session.notice': never
+  'session.schedules': never
+  'session.activity': never
+  'prompt.queued': never
+  'prompt.accepted': never
+  'prompt.cancelled': never
+  /** 하네스가 담은 출력 — 확인 전 출판 id. 확인된 참조는 저장 응답이다. */
+  'artifact.published': MessageGroup & { toolCallId?: string; publicationId?: string }
+  'worktree.progress': never
+}
+
+/**
+ * 이벤트마다의 Orcinus orca 필드 — ACP 값과 그 `_meta` 에 없는 값만 둔다. `never` 는 뒤 단계가 정하는 칸이다(1단계는
+ * 저장 스트림이 쓰는 칸만 정한다).
+ */
+export type SessionEventOoValues = Checked<
+  OoValueTable,
+  Empty<Exclude<SessionEventType, keyof OoValueTable>>,
+  Empty<Exclude<keyof OoValueTable, SessionEventType>>,
+  never,
+  never
+>
+
+/**
+ * 호스트 간 세션 이벤트. `sessionId` 는 ACP 값이 있으면 그 갱신의 세션(하위 세션이면 그 id), 없으면 채널 세션이다.
+ * 종류로 좁히면 `acp` · `oo` 가 그 종류의 칸으로 좁혀진다.
+ */
+export type SessionEvent<T extends SessionEventType = SessionEventType> = T extends SessionEventType
+  ? { type: T; sessionId: string; acp?: SessionEventAcpValues[T]; oo?: SessionEventOoValues[T] }
+  : never

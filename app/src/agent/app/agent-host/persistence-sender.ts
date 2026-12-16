@@ -13,8 +13,17 @@
 // - 피어 포트 닫힘(데이터 호스트 사망): 활성 턴을 모두 오류로 끝낸다. 기다리던 커밋은 실패한다(AC44).
 //
 // 세션 id 는 하네스가 준다 — 저장이 정하던 `turn.dbSessionId` 를 실행 쪽도 같은 이벤트에서 정한다.
+//
+// 저장 스트림의 페이로드는 세션 이벤트다(0359 · ADR-027). 화면으로 중계하는 옛 이벤트에 메시지 묶음 키를 매기고, 그 이벤트와
+// 함께 처리기가 받은 ACP 갱신(`takeAcp` — 받은 차례 · 값 그대로)을 세션 이벤트로 싣는다. 갱신의 메시지 묶음 키는 그 원천
+// 옛 이벤트의 키다(짝 장치 T-03). 처리기가 정한 사실(세션 확정 · 응답 구간 · 처리기 정착 · 담은 출력 · 정착 알림 · 계획
+// 검토 입력 · 턴 실패)은 ACP 값 없는 세션 이벤트로 갱신보다 먼저 싣는다.
 
 import type { NormalizedEvent, TurnFailureReceipt } from '../../../shared/ipc'
+import type { AcpSessionUpdate, AcpSessionUpdateKind } from '../../../shared/acp/v2'
+import type { SessionEvent, SessionEventType } from '../../../shared/session-events'
+import { planReviewToolInput } from '../../../shared/plan-review-input'
+import type { AcpTaken } from '../../features/sessions/acp-received'
 import {
   assistantMessageId,
   PART_EVENT_TYPES,
@@ -41,6 +50,8 @@ export interface PersistenceSenderDeps {
   send(owner: ClientRef, ev: NormalizedEvent): void
   // 저장이 실패한 턴·데이터 호스트를 잃은 턴을 끝낸다(런타임 취소 + 오류 이벤트 1).
   failTurn(turn: TurnContext<ClientRef>, message: string): void
+  // 이 이벤트와 함께 저장할, 그 턴의 처리기가 받은 ACP 갱신(0359 T-03). 없으면 갱신을 싣지 않는다.
+  takeAcp?(turn: TurnContext<ClientRef>, ev: NormalizedEvent): readonly AcpTaken[]
 }
 
 export interface PersistenceSender extends TurnPersistSink<ClientRef> {
@@ -107,6 +118,55 @@ const partEventTypes = new Set<NormalizedEvent['type']>(PART_EVENT_TYPES)
 function isPartEvent(ev: NormalizedEvent): ev is PartEvent {
   return partEventTypes.has(ev.type)
 }
+
+// ACP 갱신 종류 → 세션 이벤트(ADR-015 동봉 표). 백그라운드 합성 도구 호출(`task:<id>`)은 `session.task` 다.
+const ACP_EVENT: Record<AcpSessionUpdateKind, SessionEventType> = {
+  user_message: 'session.message',
+  agent_message: 'session.message',
+  agent_message_chunk: 'session.message',
+  agent_thought: 'session.message',
+  agent_thought_chunk: 'session.message',
+  tool_call_update: 'session.tool',
+  tool_call_content_chunk: 'session.tool',
+  state_update: 'session.state',
+  usage_update: 'session.state',
+  subagent_update: 'session.task',
+  terminal_update: 'session.task',
+  terminal_output_chunk: 'session.task',
+  session_info_update: 'session.info',
+  config_option_update: 'session.info',
+  compaction_update: 'session.compaction',
+  compaction_summary_chunk: 'session.compaction',
+  notice: 'session.notice'
+}
+const GROUPED = new Set<SessionEventType>([
+  'session.message',
+  'session.tool',
+  'session.task',
+  'session.compaction'
+])
+const FINAL_TOOL = new Set(['completed', 'failed', 'cancelled'])
+
+export function sessionEventTypeOf(update: AcpSessionUpdate): SessionEventType {
+  if (
+    (update.sessionUpdate === 'tool_call_update' ||
+      update.sessionUpdate === 'tool_call_content_chunk') &&
+    update.toolCallId.startsWith('task:')
+  )
+    return 'session.task'
+  return ACP_EVENT[update.sessionUpdate]
+}
+
+// 도구 완료 옛 이벤트의 짝 — 그 도구 호출의 끝 상태 갱신.
+const ownToolUpdate = (
+  taken: readonly AcpTaken[],
+  ev: Extract<NormalizedEvent, { type: 'tool.call.completed' }>
+): AcpTaken | undefined =>
+  taken.find(({ notification: { update } }) => {
+    if (update.sessionUpdate !== 'tool_call_update' || update.toolCallId !== ev.toolRunId)
+      return false
+    return update.status !== undefined && update.status !== null && FINAL_TOOL.has(update.status)
+  })
 
 function ownerKeyOf(state: TurnState, ev: PartEvent): string | undefined {
   if (ev.type === 'tool.call.completed') return state.callKeys.get(ev.toolRunId)
@@ -219,6 +279,125 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
     else line.queue.push({ turn, ev })
   }
 
+  // 메시지 묶음 키 — 화면 중계와 저장이 같은 키를 쓴다. 이미 매긴 이벤트는 그대로다.
+  const keyEvent = (state: TurnState, ev: NormalizedEvent): void => {
+    if (ev.type === 'message.delta' || ev.type === 'message.reasoning.delta') {
+      ev.messageKey ??= state.messageKey ??= assistantMessageId(deps.newId())
+    } else if (isPartEvent(ev)) {
+      if (ev.messageKey === undefined) {
+        const owner = ownerKeyOf(state, ev)
+        ev.messageKey = owner ?? (state.messageKey ??= assistantMessageId(deps.newId()))
+        if (owner !== undefined) ev.messageKeySource = 'owner'
+      }
+      if (ev.type === 'tool.call.started' && !state.callKeys.has(ev.toolRunId)) {
+        state.callKeys.set(ev.toolRunId, ev.messageKey)
+      }
+      if (ev.type === 'response.boundary' && ev.boundary.phase === 'begin') {
+        state.boundaryKeys.set(ev.boundary.id, ev.messageKey)
+      }
+    }
+  }
+
+  // 처리기가 정한 사실 — ACP 값이 없는 세션 이벤트(갱신보다 먼저 싣는다).
+  const processorFact = (
+    turn: TurnContext<ClientRef>,
+    ev: NormalizedEvent,
+    paired: boolean
+  ): SessionEvent | undefined => {
+    const sessionId = turn.dbSessionId ?? ('sessionId' in ev ? (ev.sessionId ?? '') : '')
+    const group =
+      'messageKey' in ev && ev.messageKey !== undefined ? { messageKey: ev.messageKey } : {}
+    switch (ev.type) {
+      case 'session.updated':
+        return { type: 'session.info', sessionId: ev.sessionId, oo: { patch: ev.patch } }
+      case 'response.boundary':
+        return {
+          type: 'session.state',
+          sessionId: ev.sessionId,
+          oo: { ...group, responseBoundary: ev.boundary }
+        }
+      case 'tool.call.completed':
+        if (paired) return undefined
+        return {
+          type: 'session.tool',
+          sessionId,
+          oo: {
+            ...group,
+            settled: {
+              toolCallId: ev.toolRunId,
+              result: ev.result,
+              isError: ev.isError,
+              ...(ev.durationMs !== undefined ? { durationMs: ev.durationMs } : {}),
+              ...(ev.parentToolRunId !== undefined ? { parentToolRunId: ev.parentToolRunId } : {}),
+              ...(ev.subagentMeta !== undefined ? { subagentMeta: ev.subagentMeta } : {}),
+              ...(ev.structuredOutput !== undefined
+                ? { structuredOutput: ev.structuredOutput }
+                : {}),
+              ...(ev.nonExecution !== undefined ? { nonExecution: ev.nonExecution } : {})
+            }
+          }
+        }
+      case 'output.captured':
+        return {
+          type: 'artifact.published',
+          sessionId: ev.sessionId,
+          oo: {
+            ...group,
+            ...(ev.toolRunId ? { toolCallId: ev.toolRunId } : {}),
+            ...(ev.artifact?.publicationId ? { publicationId: ev.artifact.publicationId } : {})
+          }
+        }
+      case 'subagent.task':
+        if (ev.phase !== 'settled' || ev.background !== true) return undefined
+        return {
+          type: 'session.task',
+          sessionId,
+          oo: {
+            ...group,
+            notice: {
+              toolCallId: ev.toolUseId,
+              ...(ev.status !== undefined ? { status: ev.status } : {}),
+              ...(ev.durationMs !== undefined ? { durationMs: ev.durationMs } : {}),
+              ...(ev.summary !== undefined ? { summary: ev.summary } : {})
+            }
+          }
+        }
+      default:
+        return undefined
+    }
+  }
+
+  // 처리기가 받은 갱신 → 세션 이벤트. ACP 값은 그대로 싣고, 메시지 묶음 키는 그 원천 옛 이벤트의 키다.
+  const fromAcp = (
+    turn: TurnContext<ClientRef>,
+    state: TurnState,
+    { notification, source }: AcpTaken
+  ): SessionEvent => {
+    const update = notification.update
+    const type = sessionEventTypeOf(update)
+    const oo: Record<string, unknown> = {}
+    if (source && GROUPED.has(type)) {
+      keyEvent(state, source)
+      if ('messageKey' in source && source.messageKey !== undefined)
+        oo.messageKey = source.messageKey
+    }
+    if (update.sessionUpdate === 'tool_call_update' && source?.type === 'tool.call.completed') {
+      if (update.status === 'cancelled') oo.isError = source.isError
+      const answered = turn.askResolved.get(update.toolCallId)
+      if (answered)
+        oo.askAnswer = {
+          answers: answered.answers,
+          ...(answered.response !== undefined ? { response: answered.response } : {})
+        }
+    }
+    return {
+      type,
+      sessionId: notification.sessionId,
+      acp: update,
+      ...(Object.keys(oo).length > 0 ? { oo } : {})
+    } as SessionEvent
+  }
+
   deps.link.onClosed(() => {
     for (const state of [...byKey.values()]) fail(state, PERSIST_PEER_LOST)
   })
@@ -245,32 +424,35 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
       const state = stateOf(turn)
       // Receipt-bearing errors were already written by the acknowledged request.
       if (state.failed || (ev.type === 'error' && ev.failure)) return
-      if (ev.type === 'message.delta' || ev.type === 'message.reasoning.delta') {
-        ev.messageKey ??= state.messageKey ??= assistantMessageId(deps.newId())
-      } else if (isPartEvent(ev)) {
-        if (ev.messageKey === undefined) {
-          const owner = ownerKeyOf(state, ev)
-          ev.messageKey = owner ?? (state.messageKey ??= assistantMessageId(deps.newId()))
-          if (owner !== undefined) ev.messageKeySource = 'owner'
-        }
-        if (ev.type === 'tool.call.started' && !state.callKeys.has(ev.toolRunId)) {
-          state.callKeys.set(ev.toolRunId, ev.messageKey)
-        }
-        if (ev.type === 'response.boundary' && ev.boundary.phase === 'begin') {
-          state.boundaryKeys.set(ev.boundary.id, ev.messageKey)
-        }
-      }
-      if (!needsConfirmation(ev)) {
+      keyEvent(state, ev)
+      const taken = deps.takeAcp?.(turn, ev) ?? []
+      const own = ev.type === 'tool.call.completed' ? ownToolUpdate(taken, ev) : undefined
+      const confirm = needsConfirmation(ev)
+      const outgoing: Array<{ event: SessionEvent; confirm: boolean }> = []
+      const fact = processorFact(turn, ev, own !== undefined)
+      if (fact) outgoing.push({ event: fact, confirm: confirm && own === undefined })
+      for (const record of taken)
+        outgoing.push({ event: fromAcp(turn, state, record), confirm: confirm && record === own })
+      const confirmed = outgoing.find((item) => item.confirm)
+      if (!confirmed) {
         if (ev.type === 'tool.call.completed') delete (ev as { artifact?: unknown }).artifact
-        deps.link.notify('turn.event', { ...envelope(state), ev })
+        for (const { event } of outgoing)
+          deps.link.notify('turn.event', { ...envelope(state), event })
         if (ev.type === 'telemetry') delete state.messageKey
         return
       }
+      for (const { event } of outgoing.slice(0, outgoing.indexOf(confirmed)))
+        deps.link.notify('turn.event', { ...envelope(state), event })
       // 어댑터 입력의 산출물 참조는 권위가 없다 — DB 가 확인한 참조로 바꾼 뒤 중계한다.
       state.pending += 1
       lineOf(turn).waiting.add(state)
-      void deps.link
-        .request('turn.artifactEvent', { ...envelope(state), ev })
+      const request = deps.link.request('turn.artifactEvent', {
+        ...envelope(state),
+        event: confirmed.event
+      })
+      for (const { event } of outgoing.slice(outgoing.indexOf(confirmed) + 1))
+        deps.link.notify('turn.event', { ...envelope(state), event })
+      void request
         .then(
           (artifact) => {
             if (artifact) (ev as { artifact?: unknown }).artifact = artifact
@@ -290,7 +472,14 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
     persist(turn, ev) {
       // 계획 검토 도구 입력 — 턴 이벤트와 같은 순서 큐로 간다.
       const state = stateOf(turn)
-      if (!state.failed) deps.link.notify('turn.event', { ...envelope(state), ev })
+      const review = ev.type === 'permission.requested' ? planReviewToolInput(ev.action) : undefined
+      if (state.failed || !review || ev.type !== 'permission.requested') return
+      const event: SessionEvent<'session.permission'> = {
+        type: 'session.permission',
+        sessionId: ev.sessionId ?? turn.dbSessionId ?? '',
+        oo: { planReview: { toolCallId: review.toolUseId, input: review.input } }
+      }
+      deps.link.notify('turn.event', { ...envelope(state), event })
     },
     flushAskAnswers(turn) {
       const state = states.get(turn)
@@ -354,10 +543,17 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
         ...occurrence,
         assistantMessageKey
       }
-      const payload = {
-        ...envelope(state),
-        ev: { ...event, messageKey: assistantMessageKey, failure }
+      const failed: SessionEvent<'session.state'> = {
+        type: 'session.state',
+        sessionId: event.sessionId ?? '',
+        oo: {
+          messageKey: assistantMessageKey,
+          error: event.error,
+          failure,
+          ...(event.nativeMessageId ? { nativeMessageId: event.nativeMessageId } : {})
+        }
       }
+      const payload = { ...envelope(state), event: failed }
       const request = (): Promise<unknown> => deps.link.request('turn.failureEvent', payload)
       try {
         // The previous write can already be committed if only its reply was lost.

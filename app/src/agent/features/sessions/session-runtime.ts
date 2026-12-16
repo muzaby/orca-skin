@@ -36,6 +36,8 @@ import { ACP_CONFIG_DEFAULT } from '../../adapters/common/acp-config'
 import { OO_BACKGROUND_TOOL_CALL } from '../../adapters/common/acp-extensions'
 import { methods } from '../../adapters/common/acp-sdk'
 import { createAcpShadow } from './acp-shadow'
+import { createAcpReceived, type AcpTaken } from './acp-received'
+import { acpSourceOf } from '../../adapters/common/acp-content'
 import { createAcpSessionState, type AcpSessionState } from './acp-session-state'
 
 // 프레임 위임 키 — **채널보다 짧은 수명(체인·턴)을 캡처한 콜백의 정본 목록**이다. 채널은 체인보다
@@ -371,6 +373,8 @@ export class SessionRuntime implements ManagedRuntime {
   // 0350 — 하네스의 foreground 상태(포트 `state_update`). 응답 중 판단과 구간의 끝을 이 값으로
   // 정한다 — endListenFrame 밸브 · chat-turn 의 "pushTurn 은 유휴 채널에서만" · 잔여 버림이 읽는다.
   private readonly acpState: AcpSessionState
+  // 짝 장치(0359 T-03) — 처리기가 받은 갱신을 저장 스트림이 원천 이벤트와 함께 꺼낸다. 4단계에서 지운다.
+  private readonly acpReceived = createAcpReceived()
   // routeBatch 가 마지막으로 본 끝난 구간 수 — 이 배치에서 구간이 끝났는지를 가른다.
   private routedSegments = 0
   private configurationFlight: Promise<unknown> | undefined
@@ -421,6 +425,11 @@ export class SessionRuntime implements ManagedRuntime {
   // Persistent 정책 핸들만 idle 보존·cross-turn 재사용 대상(Supervisor.releaseRuntime 판정).
   get reusable(): boolean {
     return this.closePolicy === 'persistent'
+  }
+
+  /** 이 이벤트와 함께 저장할, 처리기가 받은 ACP 갱신(0359 T-03 — 받은 차례 · 값 그대로). */
+  takeAcp(event: NormalizedEvent): AcpTaken[] {
+    return this.acpReceived.take(event)
   }
 
   // 사용자 메시지를 하네스 삽입으로 확정한다(0354 · ADR-022) — 포트 prompt 어댑터. 턴 조정자는 첫 모델 출력으로
@@ -934,7 +943,11 @@ export class SessionRuntime implements ManagedRuntime {
       for await (const batch of live.eventBatches) {
         if (this.live !== live || this.channelTokenValue !== channelToken) return
         this.routeProviderEvents(batch)
-        for (const ev of batch.events) yield ev
+        this.acpReceived.routed(batch.events)
+        for (const ev of batch.events) {
+          this.acpReceived.delivered(ev)
+          yield ev
+        }
         terminal = batch.events.some(isTerminal)
         if (terminal) {
           live.close()
@@ -960,7 +973,10 @@ export class SessionRuntime implements ManagedRuntime {
     const toolContext = this.runtimeToolContext
     this.consumingFrame = frame
     try {
-      yield* frame.iterate()
+      for await (const ev of frame.iterate()) {
+        this.acpReceived.delivered(ev)
+        yield ev
+      }
     } catch (err) {
       if (!this.cancelled) this.status.markError(null)
       throw err
@@ -1034,6 +1050,7 @@ export class SessionRuntime implements ManagedRuntime {
     const batch = this.adapter.acpPrompt
       ? { ...routed, events: routed.events.filter((event) => event.type !== 'input.echo') }
       : routed
+    this.acpReceived.routed(batch.events)
     this.routeProviderEvents(batch)
     const ended = this.segmentEnded(batch)
     if (batch.events.length === 0 && !ended) return
@@ -1189,6 +1206,7 @@ export class SessionRuntime implements ManagedRuntime {
     this.channelController.abort()
     this.channelController = new AbortController()
     this.acpState.reset()
+    this.acpReceived.retire()
     this.insertions.reset()
     this.insertions = new InsertionCorrelation()
     this.runtimeToolContext?.close()
@@ -1313,8 +1331,12 @@ export class SessionRuntime implements ManagedRuntime {
       // 현재 채널의 갱신만 처리기 상태를 바꾼다. 내려간 채널의 늦은 갱신은 그림자 기록기로만 간다.
       acpClient: {
         update: (notification) => {
-          if (!channelSignal.aborted) this.acpState.update(notification)
-          else this.acpClient.update(notification)
+          if (channelSignal.aborted) {
+            this.acpClient.update(notification)
+            return
+          }
+          this.acpState.update(notification)
+          this.acpReceived.received(notification, acpSourceOf(notification.update))
         },
         extension: (notification) => {
           if (!channelSignal.aborted) this.acpState.extension(notification)

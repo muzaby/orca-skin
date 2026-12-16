@@ -18,6 +18,8 @@ import {
   runBoundaryScenario,
   runIdentityScenario
 } from './persistence-scenarios.testfixture'
+import { createAcpContent } from '../../adapters/common/acp-content'
+import type { AcpTaken } from '../../features/sessions/acp-received'
 import { createPersistenceSender } from './persistence-sender'
 
 // 표본 프레임은 고정된 시각·식별자로 만들어졌다 — 같은 값으로 돌려야 같은 프레임이 나온다.
@@ -52,11 +54,37 @@ function senderFor(scenario: keyof typeof PERSISTENCE_SCENARIOS | string): {
   const replay = replayLink(PERSISTENCE_SCENARIOS[scenario]!)
   const window: NormalizedEvent[] = []
   const failures: string[] = []
+  const content = createAcpContent(() => 'acp-id')
   let issued = 0
   const sender = createPersistenceSender({
     newId: () => String(++issued),
     link: replay.link as never,
     send: (_owner, ev) => void window.push(structuredClone(ev)),
+    takeAcp: (_turn, ev): AcpTaken[] => {
+      const sessionId = 'sessionId' in ev ? (ev.sessionId ?? '') : ''
+      const out: AcpTaken[] = content
+        .map([ev])
+        .filter(
+          (signal): signal is Extract<typeof signal, { kind: 'update' }> =>
+            signal.kind === 'update' && !signal.update.sessionUpdate.startsWith('_com.orcinus-orca/')
+        )
+        .map((signal) => ({
+          notification: {
+            sessionId: signal.session ?? sessionId,
+            update: signal.update as AcpTaken['notification']['update']
+          },
+          source: ev
+        }))
+      if (ev.type === 'telemetry') {
+        out.push({
+          notification: {
+            sessionId,
+            update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+          }
+        })
+      }
+      return out
+    },
     failTurn: (_turn, message) => void failures.push(message)
   })
   return { sender, frames: replay.frames, window, failures }

@@ -8,7 +8,10 @@ import type { NormalizedEvent } from '../../../shared/ipc'
 // writer 안에 인라인으로 두면 이 규칙이 DB 를 띄우지 않고는 검증되지 않는다 — 별도 파일로 떼
 // 순수 단위 테스트가 키 집합을 직접 본다.
 export function toolCallPartPayload(
-  ev: Extract<NormalizedEvent, { type: 'tool.call.started' }>
+  ev: Pick<
+    Extract<NormalizedEvent, { type: 'tool.call.started' }>,
+    'toolName' | 'args' | 'providerTool' | 'parentToolRunId'
+  >
 ): Record<string, unknown> {
   return {
     toolName: ev.toolName,

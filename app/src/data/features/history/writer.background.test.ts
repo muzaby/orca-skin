@@ -27,7 +27,7 @@ it('commits early provider events after session creation and relays canonical fa
       providerKey: 'p',
       isNewSession: false
     } as TurnContext
-    writer.persist(turn, { type: 'session.updated', sessionId: 's', patch: {} })
+    writer.persist(turn, { type: 'session.info', sessionId: 's', oo: { patch: {} } })
     expect(committed).toHaveBeenCalledOnce()
     writer.persistProviderEvent(event, committed)
     expect(committed).toHaveBeenCalledOnce()

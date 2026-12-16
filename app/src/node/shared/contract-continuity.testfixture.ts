@@ -59,23 +59,14 @@ export const CONTINUITY_SAMPLE = {
         method: 'turn.event',
         payload: {
           turnKey: 'turn_1',
-          ev: {
-            type: 'session.updated',
+          event: {
+            type: 'session.info',
             sessionId: 'new-session',
-            patch: {
-              cwd: '/w'
+            oo: {
+              patch: {
+                cwd: '/w'
+              }
             }
-          }
-        }
-      },
-      {
-        kind: 'notify',
-        method: 'turn.event',
-        payload: {
-          turnKey: 'turn_1',
-          ev: {
-            type: 'telemetry',
-            sessionId: 'new-session'
           }
         }
       },
@@ -134,23 +125,14 @@ export const CONTINUITY_SAMPLE = {
         method: 'turn.event',
         payload: {
           turnKey: 'turn_1',
-          ev: {
-            type: 'session.updated',
+          event: {
+            type: 'session.info',
             sessionId: 'fork-session',
-            patch: {
-              cwd: '/w'
+            oo: {
+              patch: {
+                cwd: '/w'
+              }
             }
-          }
-        }
-      },
-      {
-        kind: 'notify',
-        method: 'turn.event',
-        payload: {
-          turnKey: 'turn_1',
-          ev: {
-            type: 'telemetry',
-            sessionId: 'fork-session'
           }
         }
       },

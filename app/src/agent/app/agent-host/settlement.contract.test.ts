@@ -16,6 +16,9 @@ import type { TurnRequest } from '../../adapters/common/turn'
 import { createSessionPublisher } from '../../features/sessions/session-publisher'
 import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
 import { TurnCoordinator, type CoordinatorRuntime } from '../../features/chat/turn-coordinator'
+import type { SessionEvent } from '../../../shared/session-events'
+import { createAcpContent } from '../../adapters/common/acp-content'
+import type { AcpTaken } from '../../features/sessions/acp-received'
 import { replayLink } from './persistence-link.testfixture'
 import { createPersistenceSender } from './persistence-sender'
 
@@ -60,10 +63,37 @@ describe('턴 이벤트 계약 — 생산(에이전트)', () => {
       const failures: string[] = []
       let issued = 0
       const link = replayLink([])
+      const content = createAcpContent(() => 'acp-id')
       const sender = createPersistenceSender({
         newId: () => String(++issued),
         link: link.link,
         send: forward,
+        takeAcp: (_turn, ev): AcpTaken[] => {
+          const sessionId = 'sessionId' in ev ? (ev.sessionId ?? '') : ''
+          const out: AcpTaken[] = content
+            .map([ev])
+            .filter(
+              (signal): signal is Extract<typeof signal, { kind: 'update' }> =>
+                signal.kind === 'update' &&
+                !signal.update.sessionUpdate.startsWith('_com.orcinus-orca/')
+            )
+            .map((signal) => ({
+              notification: {
+                sessionId: signal.session ?? sessionId,
+                update: signal.update as AcpTaken['notification']['update']
+              },
+              source: ev
+            }))
+          if (ev.type === 'telemetry') {
+            out.push({
+              notification: {
+                sessionId,
+                update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+              }
+            })
+          }
+          return out
+        },
         failTurn: (_turn, message) => void failures.push(message)
       })
       const publisher = createSessionPublisher<ClientRef>({
@@ -89,11 +119,11 @@ describe('턴 이벤트 계약 — 생산(에이전트)', () => {
       await new Promise<void>((resolve) => setImmediate(resolve))
       expect(failures).toEqual([])
       expect(delivered).toEqual(flow.events)
-      // 저장 쪽으로 건너간 이벤트 열도 화면에 간 열과 같다 — 둘이 갈라지면 실시간과 복원이 달라진다.
+      // 저장 쪽으로 건너간 세션 이벤트 열이 계약 표본과 같다.
       const persisted = link.frames
         .filter((frame) => frame.kind === 'notify' && frame.method === 'turn.event')
-        .map((frame) => (frame.payload as { ev: NormalizedEvent }).ev)
-      expect(persisted).toEqual(flow.events)
+        .map((frame) => (frame.payload as { event: SessionEvent }).event)
+      expect(persisted).toEqual(flow.sessionEvents)
     }
   )
 })

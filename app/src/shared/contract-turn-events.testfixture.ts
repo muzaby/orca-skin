@@ -14,7 +14,7 @@ export const SETTLEMENT_SCENARIOS = [
 
 export const SETTLEMENT_FLOWS: Record<
   (typeof SETTLEMENT_SCENARIOS)[number],
-  { sdk: unknown[]; events: unknown[] }
+  { sdk: unknown[]; events: unknown[]; sessionEvents: unknown[] }
 > = {
   no_result: {
     sdk: [
@@ -67,6 +67,59 @@ export const SETTLEMENT_FLOWS: Record<
       {
         type: 'telemetry',
         sessionId: 's1'
+      }
+    ],
+    sessionEvents: [
+      {
+        type: 'session.tool',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't',
+          title: 'Read',
+          name: 'Read',
+          kind: 'read',
+          status: 'in_progress',
+          rawInput: {},
+          _meta: {
+            'com.orcinus-orca/nativeMessageId': 'a1'
+          }
+        },
+        oo: {
+          messageKey: 'a:1'
+        }
+      },
+      {
+        type: 'session.tool',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't',
+          status: 'cancelled',
+          rawOutput: {
+            reason: 'not_executed',
+            message: '실행되지 않았습니다'
+          },
+          _meta: {
+            'com.orcinus-orca/nonExecution': {
+              source: 'host',
+              kind: 'no_result'
+            }
+          }
+        },
+        oo: {
+          messageKey: 'a:1',
+          isError: true
+        }
+      },
+      {
+        type: 'session.state',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'idle',
+          stopReason: 'end_turn'
+        }
       }
     ]
   },
@@ -126,6 +179,59 @@ export const SETTLEMENT_FLOWS: Record<
       {
         type: 'telemetry',
         sessionId: 's1'
+      }
+    ],
+    sessionEvents: [
+      {
+        type: 'session.tool',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't',
+          title: 'Read',
+          name: 'Read',
+          kind: 'read',
+          status: 'in_progress',
+          rawInput: {},
+          _meta: {
+            'com.orcinus-orca/nativeMessageId': 'a1'
+          }
+        },
+        oo: {
+          messageKey: 'a:1'
+        }
+      },
+      {
+        type: 'session.tool',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't',
+          status: 'cancelled',
+          rawOutput: {
+            reason: 'not_executed',
+            message: '실행되지 않았습니다'
+          },
+          _meta: {
+            'com.orcinus-orca/nonExecution': {
+              source: 'host',
+              kind: 'retracted'
+            }
+          }
+        },
+        oo: {
+          messageKey: 'a:1',
+          isError: true
+        }
+      },
+      {
+        type: 'session.state',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'idle',
+          stopReason: 'end_turn'
+        }
       }
     ]
   },
@@ -197,6 +303,56 @@ export const SETTLEMENT_FLOWS: Record<
         type: 'telemetry',
         sessionId: 's1'
       }
+    ],
+    sessionEvents: [
+      {
+        type: 'session.tool',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't',
+          title: 'Read',
+          name: 'Read',
+          kind: 'read',
+          status: 'in_progress',
+          rawInput: {},
+          _meta: {
+            'com.orcinus-orca/nativeMessageId': 'a1'
+          }
+        },
+        oo: {
+          messageKey: 'a:1'
+        }
+      },
+      {
+        type: 'session.tool',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't',
+          status: 'cancelled',
+          rawOutput: 'receipt',
+          _meta: {
+            'com.orcinus-orca/nonExecution': {
+              source: 'sdk',
+              kind: 'user-rejected'
+            }
+          }
+        },
+        oo: {
+          messageKey: 'a:1',
+          isError: true
+        }
+      },
+      {
+        type: 'session.state',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'idle',
+          stopReason: 'end_turn'
+        }
+      }
     ]
   },
   cancelled: {
@@ -266,6 +422,56 @@ export const SETTLEMENT_FLOWS: Record<
       {
         type: 'telemetry',
         sessionId: 's1'
+      }
+    ],
+    sessionEvents: [
+      {
+        type: 'session.tool',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't',
+          title: 'Read',
+          name: 'Read',
+          kind: 'read',
+          status: 'in_progress',
+          rawInput: {},
+          _meta: {
+            'com.orcinus-orca/nativeMessageId': 'a1'
+          }
+        },
+        oo: {
+          messageKey: 'a:1'
+        }
+      },
+      {
+        type: 'session.tool',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't',
+          status: 'cancelled',
+          rawOutput: 'receipt',
+          _meta: {
+            'com.orcinus-orca/nonExecution': {
+              source: 'sdk',
+              kind: 'cancelled'
+            }
+          }
+        },
+        oo: {
+          messageKey: 'a:1',
+          isError: true
+        }
+      },
+      {
+        type: 'session.state',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'idle',
+          stopReason: 'end_turn'
+        }
       }
     ]
   },
@@ -347,6 +553,72 @@ export const SETTLEMENT_FLOWS: Record<
       {
         type: 'telemetry',
         sessionId: 's1'
+      }
+    ],
+    sessionEvents: [
+      {
+        type: 'session.tool',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't',
+          title: 'Read',
+          name: 'Read',
+          kind: 'read',
+          status: 'in_progress',
+          rawInput: {},
+          _meta: {
+            'com.orcinus-orca/nativeMessageId': 'a1'
+          }
+        },
+        oo: {
+          messageKey: 'a:1'
+        }
+      },
+      {
+        type: 'session.tool',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't',
+          status: 'cancelled',
+          rawOutput: {
+            reason: 'not_executed',
+            message: '실행되지 않았습니다'
+          },
+          _meta: {
+            'com.orcinus-orca/nonExecution': {
+              source: 'host',
+              kind: 'retracted'
+            }
+          }
+        },
+        oo: {
+          messageKey: 'a:1',
+          isError: true
+        }
+      },
+      {
+        type: 'session.tool',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't',
+          status: 'completed',
+          rawOutput: 'receipt'
+        },
+        oo: {
+          messageKey: 'a:1'
+        }
+      },
+      {
+        type: 'session.state',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'idle',
+          stopReason: 'end_turn'
+        }
       }
     ]
   }

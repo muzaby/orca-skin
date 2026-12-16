@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, type Mock } from 'vitest'
 import Database from 'better-sqlite3'
 import type { ArtifactRef } from '../../../shared/artifacts'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { SessionEvent } from '../../../shared/session-events'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { DbQueries } from '../../infra/db/queries'
 import { applyMigrations } from '../../infra/db/migrate'
@@ -23,13 +23,19 @@ const receipt = JSON.stringify({
   publicationId: 'pub-1'
 })
 const completion = (
-  result: unknown
-): Extract<NormalizedEvent, { type: 'tool.call.completed' }> => ({
-  type: 'tool.call.completed',
-  sessionId: 's1',
-  toolRunId: 'original-tool',
-  result,
-  isError: false
+  result: unknown,
+  options: { sessionId?: string; isError?: boolean; parentToolRunId?: string } = {}
+): SessionEvent<'session.tool'> => ({
+  type: 'session.tool',
+  sessionId: options.parentToolRunId
+    ? `subagent:${options.parentToolRunId}`
+    : (options.sessionId ?? 's1'),
+  acp: {
+    sessionUpdate: 'tool_call_update',
+    toolCallId: 'original-tool',
+    status: options.isError ? 'failed' : 'completed',
+    rawOutput: result
+  }
 })
 function harness(): {
   writer: HistoryWriter
@@ -73,49 +79,60 @@ describe('HistoryWriter artifact receipt', () => {
         inputSource: 'C:/Users/me/AppData/Local/Temp/report.md'
       })
       writer.persist(turn, {
-        type: 'response.boundary',
+        type: 'session.state',
         sessionId: 's1',
-        boundary: { phase: 'begin', id: 'first-response' }
+        oo: { responseBoundary: { phase: 'begin', id: 'first-response' } }
       })
       writer.persist(turn, {
-        type: 'tool.call.started',
+        type: 'session.tool',
         sessionId: 's1',
-        toolRunId: 'write-first',
-        toolName: 'Write',
-        args: { file_path: 'report.md' }
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'write-first',
+          status: 'in_progress',
+          name: 'Write',
+          rawInput: { file_path: 'report.md' }
+        }
       })
       const first = turn.currentAssistantMessageId
       writer.persist(turn, {
-        type: 'response.boundary',
+        type: 'session.state',
         sessionId: 's1',
-        boundary: { phase: 'end', id: 'first-response', outcome: 'ended' }
+        oo: { responseBoundary: { phase: 'end', id: 'first-response', outcome: 'ended' } }
       })
       writer.commitUserMessage(turn, { text: 'next', createdAt: 2 })
       writer.persist(turn, {
-        type: 'response.boundary',
+        type: 'session.state',
         sessionId: 's1',
-        boundary: { phase: 'begin', id: 'second-response' }
+        oo: { responseBoundary: { phase: 'begin', id: 'second-response' } }
       })
       writer.persist(turn, {
-        type: 'message.completed',
+        type: 'session.message',
         sessionId: 's1',
-        message: { text: 'next answer' }
+        acp: {
+          sessionUpdate: 'agent_message',
+          messageId: 'm1',
+          content: [{ type: 'text', text: 'next answer' }]
+        }
       })
       const second = turn.currentAssistantMessageId
-      const captured = (extra = {}): Extract<NormalizedEvent, { type: 'output.captured' }> => ({
-        type: 'output.captured',
-        sessionId: 's1',
-        artifact: ordinary,
-        ...extra
+      const captured = (
+        extra: { sessionId?: string; toolCallId?: string; publicationId?: string } = {}
+      ): SessionEvent<'artifact.published'> => ({
+        type: 'artifact.published',
+        sessionId: extra.sessionId ?? 's1',
+        oo: {
+          publicationId: extra.publicationId ?? ordinary.publicationId,
+          ...(extra.toolCallId ? { toolCallId: extra.toolCallId } : {})
+        }
       })
-      const late = captured({ toolRunId: 'write-first' })
-      writer.persist(turn, late)
-      writer.persist(turn, captured({ toolRunId: 'write-first' }))
-      const stop = captured()
-      writer.persist(turn, stop)
+      const late = writer.persist(turn, captured({ toolCallId: 'write-first' }))
+      writer.persist(turn, captured({ toolCallId: 'write-first' }))
+      const stop = writer.persist(turn, captured())
       writer.persist(turn, captured())
-      expect(late.artifact).toEqual(ordinary)
-      expect(stop.responseId).toBe('second-response')
+      expect(late).toEqual(ordinary)
+      expect(stop).toEqual(ordinary)
+      expect(turn.responseBoundary?.id).toBe('second-response')
       const loaded = new DbQueries(db).loadParts('s1').filter((part) => part.type === 'artifact')
       expect(loaded.map((part) => part.message_id)).toEqual([first, second])
       expect(loaded.map((part) => JSON.parse(part.payload_json).artifact)).toEqual([
@@ -124,11 +141,10 @@ describe('HistoryWriter artifact receipt', () => {
       ])
       for (const bad of [
         captured({ sessionId: 'other' }),
-        captured({ toolRunId: 'missing' }),
-        captured({ artifact: { ...ordinary, publicationId: 'foreign' } })
+        captured({ toolCallId: 'missing' }),
+        captured({ publicationId: 'foreign' })
       ]) {
-        writer.persist(turn, bad)
-        expect(bad.artifact).toBeUndefined()
+        expect(writer.persist(turn, bad)).toBeUndefined()
       }
       expect(q.loadParts('other')).toEqual([])
     } finally {
@@ -165,12 +181,15 @@ describe('HistoryWriter artifact receipt', () => {
           askResolved: new Map()
         } as unknown as TurnContext
         writer.persist(turn, {
-          type: 'tool.call.started',
-          sessionId: 's1',
-          toolRunId: 'original-tool',
-          toolName: 'mcp__orcinus_orca_artifacts__publish_artifact',
-          args: { path: 'report.md' },
-          ...(parentToolRunId ? { parentToolRunId } : {})
+          type: 'session.tool',
+          sessionId: parentToolRunId ? `subagent:${parentToolRunId}` : 's1',
+          acp: {
+            sessionUpdate: 'tool_call_update',
+            toolCallId: 'original-tool',
+            status: 'in_progress',
+            name: 'mcp__orcinus_orca_artifacts__publish_artifact',
+            rawInput: { path: 'report.md' }
+          }
         })
         const originalMessageId = turn.currentAssistantMessageId
         queries.artifacts.createPublication({
@@ -182,19 +201,22 @@ describe('HistoryWriter artifact receipt', () => {
         })
         writer.commitUserMessage(turn, { text: 'steer', createdAt: 2 })
         writer.persist(turn, {
-          type: 'message.completed',
+          type: 'session.message',
           sessionId: 's1',
-          message: { text: 'next answer' }
+          acp: {
+            sessionUpdate: 'agent_message',
+            messageId: 'm2',
+            content: [{ type: 'text', text: 'next answer' }]
+          }
         })
         const newerMessageId = turn.currentAssistantMessageId
         expect(newerMessageId).not.toBe(originalMessageId)
-        const event = {
-          ...completion([{ type: 'text', text: receipt }]),
-          ...(parentToolRunId ? { parentToolRunId } : {})
-        }
-        writer.persist(turn, event)
+        const linked = writer.persist(
+          turn,
+          completion([{ type: 'text', text: receipt }], { parentToolRunId })
+        )
         writer.persist(turn, completion(receipt))
-        expect(event.artifact).toEqual(artifact)
+        expect(linked).toEqual(artifact)
         const fresh = new DbQueries(db)
         const cards = fresh.loadParts('s1').filter((part) => part.type === 'artifact')
         expect(cards).toHaveLength(1)
@@ -214,15 +236,14 @@ describe('HistoryWriter artifact receipt', () => {
     'links only the original result identity and enriches the relay event',
     (result) => {
       const { writer, turn, linkPublication } = harness()
-      const event = completion(result)
-      writer.persist(turn, event)
+      const linked = writer.persist(turn, completion(result))
       expect(linkPublication).toHaveBeenCalledExactlyOnceWith(
         's1',
         'original-tool',
         'pub-1',
         undefined
       )
-      expect(event.artifact).toEqual(artifact)
+      expect(linked).toEqual(artifact)
       expect(turn.currentAssistantMessageId).toBe(999)
     }
   )
@@ -238,20 +259,17 @@ describe('HistoryWriter artifact receipt', () => {
     ]
   ])('does not turn non-receipts into artifacts', (result) => {
     const { writer, turn, linkPublication } = harness()
-    const event = { ...completion(result), artifact }
-    writer.persist(turn, event)
+    const linked = writer.persist(turn, completion(result))
     expect(linkPublication).not.toHaveBeenCalled()
-    expect(event.artifact).toBeUndefined()
+    expect(linked).toBeUndefined()
   })
 
   it('rejects error and cross-session results and leaves failed links unlinked', () => {
     const { writer, turn, linkPublication } = harness()
-    writer.persist(turn, { ...completion(receipt), isError: true })
-    writer.persist(turn, { ...completion(receipt), sessionId: 'other' })
+    writer.persist(turn, completion(receipt, { isError: true }))
+    writer.persist(turn, completion(receipt, { sessionId: 'other' }))
     expect(linkPublication).not.toHaveBeenCalled()
     linkPublication.mockReturnValue(null)
-    const event = completion(receipt)
-    writer.persist(turn, event)
-    expect(event.artifact).toBeUndefined()
+    expect(writer.persist(turn, completion(receipt))).toBeUndefined()
   })
 })

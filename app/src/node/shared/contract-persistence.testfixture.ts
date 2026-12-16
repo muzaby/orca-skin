@@ -47,7 +47,7 @@ export const PERSISTENCE_SAMPLE = {
     {
       method: 'turn.begin',
       payload: {
-        turnKey: TURN_KEY,
+        turnKey: 'turn_1',
         backend: 'claude',
         fields: {
           pendingUserText: 'first words',
@@ -56,7 +56,7 @@ export const PERSISTENCE_SAMPLE = {
           agentKind: 'code',
           cwd: '/work/contract-cwd',
           extraDirs: ['/work/contract-extra'],
-          dbSessionId: SESSION_ID,
+          dbSessionId: 'session-contract-1',
           providerKey: 'provider-contract',
           modelFamily: 'family-contract',
           isNewSession: true
@@ -66,52 +66,88 @@ export const PERSISTENCE_SAMPLE = {
     {
       method: 'turn.event',
       payload: {
-        turnKey: TURN_KEY,
-        ev: { type: 'session.updated', sessionId: SESSION_ID, patch: {} }
-      }
-    },
-    {
-      method: 'turn.event',
-      payload: {
-        turnKey: TURN_KEY,
-        ev: {
-          type: 'tool.call.started',
-          sessionId: SESSION_ID,
-          toolRunId: 'tool-contract-1',
-          toolName: 'Read',
-          args: { path: 'notes.txt' },
-          messageKey: 'a:m-1'
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.info',
+          sessionId: 'session-contract-1',
+          oo: {
+            patch: {}
+          }
         }
       }
     },
     {
       method: 'turn.event',
       payload: {
-        turnKey: TURN_KEY,
-        ev: {
-          type: 'tool.call.completed',
-          sessionId: SESSION_ID,
-          toolRunId: 'tool-contract-1',
-          result: 'file body',
-          isError: false,
-          messageKey: 'a:m-1',
-          messageKeySource: 'owner'
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.tool',
+          sessionId: 'session-contract-1',
+          acp: {
+            sessionUpdate: 'tool_call_update',
+            toolCallId: 'tool-contract-1',
+            title: 'Read',
+            name: 'Read',
+            kind: 'read',
+            status: 'in_progress',
+            rawInput: {
+              path: 'notes.txt'
+            }
+          },
+          oo: {
+            messageKey: 'a:m-1'
+          }
         }
       }
     },
     {
       method: 'turn.event',
       payload: {
-        turnKey: TURN_KEY,
-        ev: {
-          type: 'message.completed',
-          sessionId: SESSION_ID,
-          message: { text: 'the answer' },
-          messageKey: 'a:m-1'
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.tool',
+          sessionId: 'session-contract-1',
+          acp: {
+            sessionUpdate: 'tool_call_update',
+            toolCallId: 'tool-contract-1',
+            status: 'completed',
+            rawOutput: 'file body'
+          },
+          oo: {
+            messageKey: 'a:m-1'
+          }
         }
       }
     },
-    { method: 'turn.end', payload: { turnKey: TURN_KEY } }
+    {
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.message',
+          sessionId: 'session-contract-1',
+          acp: {
+            sessionUpdate: 'agent_message',
+            messageId: 'acp-id',
+            content: [
+              {
+                type: 'text',
+                text: 'the answer'
+              }
+            ]
+          },
+          oo: {
+            messageKey: 'a:m-1'
+          }
+        }
+      }
+    },
+    {
+      method: 'turn.end',
+      payload: {
+        turnKey: 'turn_1'
+      }
+    }
   ],
   // 수신기가 이 프레임으로 DB 에 남겨야 하는 것.
   stored: {
@@ -176,11 +212,22 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'message.reasoning',
+        event: {
+          type: 'session.message',
           sessionId: 'st01-session',
-          text: 'thinking A',
-          messageKey: 'a:1'
+          acp: {
+            sessionUpdate: 'agent_thought',
+            messageId: 'acp-id',
+            content: [
+              {
+                type: 'text',
+                text: 'thinking A'
+              }
+            ]
+          },
+          oo: {
+            messageKey: 'a:1'
+          }
         }
       }
     },
@@ -189,13 +236,22 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'message.completed',
+        event: {
+          type: 'session.message',
           sessionId: 'st01-session',
-          message: {
-            text: 'assistant A text'
+          acp: {
+            sessionUpdate: 'agent_message',
+            messageId: 'acp-id',
+            content: [
+              {
+                type: 'text',
+                text: 'assistant A text'
+              }
+            ]
           },
-          messageKey: 'a:1'
+          oo: {
+            messageKey: 'a:1'
+          }
         }
       }
     },
@@ -204,15 +260,23 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'tool.call.started',
+        event: {
+          type: 'session.tool',
           sessionId: 'st01-session',
-          toolRunId: 'tool-x',
-          toolName: 'Bash',
-          args: {
-            command: 'echo x'
+          acp: {
+            sessionUpdate: 'tool_call_update',
+            toolCallId: 'tool-x',
+            title: 'Bash',
+            name: 'Bash',
+            kind: 'execute',
+            status: 'in_progress',
+            rawInput: {
+              command: 'echo x'
+            }
           },
-          messageKey: 'a:1'
+          oo: {
+            messageKey: 'a:1'
+          }
         }
       }
     },
@@ -221,15 +285,23 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'tool.call.started',
+        event: {
+          type: 'session.tool',
           sessionId: 'st01-session',
-          toolRunId: 'tool-y',
-          toolName: 'Write',
-          args: {
-            file_path: 'out.txt'
+          acp: {
+            sessionUpdate: 'tool_call_update',
+            toolCallId: 'tool-y',
+            title: 'Write',
+            name: 'Write',
+            kind: 'edit',
+            status: 'in_progress',
+            rawInput: {
+              file_path: 'out.txt'
+            }
           },
-          messageKey: 'a:1'
+          oo: {
+            messageKey: 'a:1'
+          }
         }
       }
     },
@@ -238,15 +310,19 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.artifactEvent',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'tool.call.completed',
+        event: {
+          type: 'session.tool',
           sessionId: 'st01-session',
-          toolRunId: 'tool-y',
-          result:
-            '{"type":"orcinus-orca.artifact.published","version":1,"publicationId":"st01-publication"}',
-          isError: false,
-          messageKey: 'a:1',
-          messageKeySource: 'owner'
+          acp: {
+            sessionUpdate: 'tool_call_update',
+            toolCallId: 'tool-y',
+            status: 'completed',
+            rawOutput:
+              '{"type":"orcinus-orca.artifact.published","version":1,"publicationId":"st01-publication"}'
+          },
+          oo: {
+            messageKey: 'a:1'
+          }
         }
       },
       answer: null
@@ -256,15 +332,23 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'tool.call.started',
+        event: {
+          type: 'session.tool',
           sessionId: 'st01-session',
-          toolRunId: 'tool-q',
-          toolName: 'AskUserQuestion',
-          args: {
-            questions: []
+          acp: {
+            sessionUpdate: 'tool_call_update',
+            toolCallId: 'tool-q',
+            title: 'AskUserQuestion',
+            name: 'AskUserQuestion',
+            kind: 'other',
+            status: 'in_progress',
+            rawInput: {
+              questions: []
+            }
           },
-          messageKey: 'a:1'
+          oo: {
+            messageKey: 'a:1'
+          }
         }
       }
     },
@@ -307,43 +391,21 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'message.completed',
+        event: {
+          type: 'session.message',
           sessionId: 'st01-session',
-          message: {
-            text: 'assistant B text'
+          acp: {
+            sessionUpdate: 'agent_message',
+            messageId: 'acp-id',
+            content: [
+              {
+                type: 'text',
+                text: 'assistant B text'
+              }
+            ]
           },
-          messageKey: 'a:2'
-        }
-      }
-    },
-    {
-      kind: 'notify',
-      method: 'turn.event',
-      payload: {
-        turnKey: 'turn_1',
-        ev: {
-          type: 'tool.call.completed',
-          sessionId: 'st01-session',
-          toolRunId: 'tool-x',
-          result: 'late X result',
-          isError: false,
-          messageKey: 'a:1',
-          messageKeySource: 'owner'
-        }
-      }
-    },
-    {
-      kind: 'notify',
-      method: 'turn.event',
-      payload: {
-        turnKey: 'turn_1',
-        ev: {
-          type: 'telemetry',
-          sessionId: 'st01-session',
-          usage: {
-            inputTokens: 10,
-            outputTokens: 5
+          oo: {
+            messageKey: 'a:2'
           }
         }
       }
@@ -353,13 +415,18 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'message.completed',
+        event: {
+          type: 'session.tool',
           sessionId: 'st01-session',
-          message: {
-            text: 'continuation C text'
+          acp: {
+            sessionUpdate: 'tool_call_update',
+            toolCallId: 'tool-x',
+            status: 'completed',
+            rawOutput: 'late X result'
           },
-          messageKey: 'a:3'
+          oo: {
+            messageKey: 'a:1'
+          }
         }
       }
     },
@@ -368,15 +435,163 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'subagent.task',
+        event: {
+          type: 'session.state',
           sessionId: 'st01-session',
-          toolUseId: 'sub-1',
-          phase: 'settled',
-          background: true,
-          status: 'completed',
-          summary: 'done',
-          messageKey: 'a:3'
+          acp: {
+            sessionUpdate: 'usage_update',
+            _meta: {
+              'com.orcinus-orca/usage': {
+                inputTokens: 10,
+                outputTokens: 5
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.state',
+          sessionId: 'st01-session',
+          acp: {
+            sessionUpdate: 'state_update',
+            state: 'idle',
+            stopReason: 'end_turn'
+          }
+        }
+      }
+    },
+    {
+      kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.message',
+          sessionId: 'st01-session',
+          acp: {
+            sessionUpdate: 'agent_message',
+            messageId: 'acp-id',
+            content: [
+              {
+                type: 'text',
+                text: 'continuation C text'
+              }
+            ]
+          },
+          oo: {
+            messageKey: 'a:3'
+          }
+        }
+      }
+    },
+    {
+      kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.task',
+          sessionId: 'st01-session',
+          oo: {
+            messageKey: 'a:3',
+            notice: {
+              toolCallId: 'sub-1',
+              status: 'completed',
+              summary: 'done'
+            }
+          }
+        }
+      }
+    },
+    {
+      kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.task',
+          sessionId: 'st01-session',
+          acp: {
+            sessionUpdate: 'subagent_update',
+            sessionId: 'subagent:sub-1'
+          },
+          oo: {
+            messageKey: 'a:3'
+          }
+        }
+      }
+    },
+    {
+      kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.tool',
+          sessionId: 'st01-session',
+          acp: {
+            sessionUpdate: 'tool_call_content_chunk',
+            toolCallId: 'sub-1',
+            content: {
+              type: 'session',
+              sessionId: 'subagent:sub-1'
+            }
+          },
+          oo: {
+            messageKey: 'a:3'
+          }
+        }
+      }
+    },
+    {
+      kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.state',
+          sessionId: 'subagent:sub-1',
+          acp: {
+            sessionUpdate: 'state_update',
+            state: 'idle',
+            stopReason: 'end_turn'
+          }
+        }
+      }
+    },
+    {
+      kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.task',
+          sessionId: 'st01-session',
+          acp: {
+            sessionUpdate: 'subagent_update',
+            sessionId: 'subagent:sub-1',
+            state: {
+              state: 'idle',
+              stopReason: 'end_turn'
+            },
+            _meta: {
+              'com.orcinus-orca/task': {
+                phase: 'settled',
+                status: 'completed',
+                summary: 'done',
+                background: true
+              }
+            }
+          },
+          oo: {
+            messageKey: 'a:3'
+          }
         }
       }
     },
@@ -397,41 +612,26 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       }
     },
     {
-      kind: 'notify',
-      method: 'turn.event',
-      payload: {
-        turnKey: 'turn_1',
-        ev: {
-          type: 'error',
-          sessionId: 'st01-session',
-          error: {
-            category: 'stream_error',
-            message: 'turn error after recommit',
-            retryable: false
-          },
-          messageKey: 'a:3'
-        }
-      }
-    },
-    {
       kind: 'request',
       method: 'turn.failureEvent',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'error',
+        event: {
+          type: 'session.state',
           sessionId: 'st01-session',
-          error: {
-            category: 'stream_error',
-            message: 'confirmed continuation failure',
-            retryable: true
-          },
-          messageKey: 'a:3',
-          failure: {
-            failureId: 'st01-accepted-fault',
-            ownerUserMessageKey: 'u:steer-1',
-            occurredAt: 7,
-            assistantMessageKey: 'a:3'
+          oo: {
+            messageKey: 'a:3',
+            error: {
+              category: 'stream_error',
+              message: 'confirmed continuation failure',
+              retryable: true
+            },
+            failure: {
+              failureId: 'st01-accepted-fault',
+              ownerUserMessageKey: 'u:steer-1',
+              occurredAt: 7,
+              assistantMessageKey: 'a:3'
+            }
           }
         }
       },
@@ -485,14 +685,16 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'response.boundary',
+        event: {
+          type: 'session.state',
           sessionId: 's1',
-          boundary: {
-            phase: 'begin',
-            id: 'uuid-5'
-          },
-          messageKey: 'a:1'
+          oo: {
+            messageKey: 'a:1',
+            responseBoundary: {
+              phase: 'begin',
+              id: 'uuid-5'
+            }
+          }
         }
       }
     },
@@ -501,13 +703,22 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'message.completed',
+        event: {
+          type: 'session.message',
           sessionId: 's1',
-          message: {
-            text: 'searchable answer'
+          acp: {
+            sessionUpdate: 'agent_message',
+            messageId: 'acp-id',
+            content: [
+              {
+                type: 'text',
+                text: 'searchable answer'
+              }
+            ]
           },
-          messageKey: 'a:1'
+          oo: {
+            messageKey: 'a:1'
+          }
         }
       }
     },
@@ -516,16 +727,17 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'response.boundary',
+        event: {
+          type: 'session.state',
           sessionId: 's1',
-          boundary: {
-            phase: 'end',
-            id: 'uuid-5',
-            outcome: 'unknown'
-          },
-          messageKey: 'a:1',
-          messageKeySource: 'owner'
+          oo: {
+            messageKey: 'a:1',
+            responseBoundary: {
+              phase: 'end',
+              id: 'uuid-5',
+              outcome: 'unknown'
+            }
+          }
         }
       }
     },
@@ -550,14 +762,16 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'response.boundary',
+        event: {
+          type: 'session.state',
           sessionId: 's1',
-          boundary: {
-            phase: 'begin',
-            id: 'uuid-6'
-          },
-          messageKey: 'a:2'
+          oo: {
+            messageKey: 'a:2',
+            responseBoundary: {
+              phase: 'begin',
+              id: 'uuid-6'
+            }
+          }
         }
       }
     },
@@ -566,13 +780,22 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'message.completed',
+        event: {
+          type: 'session.message',
           sessionId: 's1',
-          message: {
-            text: 'searchable answer'
+          acp: {
+            sessionUpdate: 'agent_message',
+            messageId: 'acp-id',
+            content: [
+              {
+                type: 'text',
+                text: 'searchable answer'
+              }
+            ]
           },
-          messageKey: 'a:1'
+          oo: {
+            messageKey: 'a:1'
+          }
         }
       }
     },
@@ -581,9 +804,14 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'telemetry',
-          sessionId: 's1'
+        event: {
+          type: 'session.state',
+          sessionId: 's1',
+          acp: {
+            sessionUpdate: 'state_update',
+            state: 'idle',
+            stopReason: 'end_turn'
+          }
         }
       }
     },
@@ -592,16 +820,17 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'response.boundary',
+        event: {
+          type: 'session.state',
           sessionId: 's1',
-          boundary: {
-            phase: 'end',
-            id: 'uuid-6',
-            outcome: 'ended'
-          },
-          messageKey: 'a:2',
-          messageKeySource: 'owner'
+          oo: {
+            messageKey: 'a:2',
+            responseBoundary: {
+              phase: 'end',
+              id: 'uuid-6',
+              outcome: 'ended'
+            }
+          }
         }
       }
     },
@@ -610,6 +839,156 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.end',
       payload: {
         turnKey: 'turn_1'
+      }
+    }
+  ],
+  artifact: [
+    {
+      kind: 'notify',
+      method: 'turn.begin',
+      payload: {
+        turnKey: 'turn_1',
+        backend: 'opencode',
+        fields: {
+          pendingUserText: 'first words',
+          agentKind: 'code',
+          dbSessionId: 'session-1',
+          providerKey: 'provider-x',
+          isNewSession: true
+        }
+      }
+    },
+    {
+      kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.info',
+          sessionId: 'session-1',
+          oo: {
+            patch: {}
+          }
+        }
+      }
+    },
+    {
+      kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.tool',
+          sessionId: 'session-1',
+          acp: {
+            sessionUpdate: 'tool_call_update',
+            toolCallId: 'publisher',
+            title: 'mcp__orcinus_orca_artifacts__publish_artifact',
+            name: 'mcp__orcinus_orca_artifacts__publish_artifact',
+            kind: 'other',
+            status: 'in_progress',
+            rawInput: {
+              for: 'publisher'
+            }
+          },
+          oo: {
+            messageKey: 'a:1'
+          }
+        }
+      }
+    },
+    {
+      kind: 'request',
+      method: 'turn.commitUser',
+      payload: {
+        turnKey: 'turn_1',
+        batch: {
+          text: 'steer',
+          createdAt: 1767323045000
+        }
+      },
+      answer: {
+        id: 2,
+        created: true
+      }
+    },
+    {
+      kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.message',
+          sessionId: 'session-1',
+          acp: {
+            sessionUpdate: 'agent_message',
+            messageId: 'acp-id',
+            content: [
+              {
+                type: 'text',
+                text: 'next'
+              }
+            ]
+          },
+          oo: {
+            messageKey: 'a:2'
+          }
+        }
+      }
+    },
+    {
+      kind: 'request',
+      method: 'turn.artifactEvent',
+      payload: {
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.tool',
+          sessionId: 'session-1',
+          acp: {
+            sessionUpdate: 'tool_call_update',
+            toolCallId: 'publisher',
+            status: 'completed',
+            rawOutput:
+              '{"type":"orcinus-orca.artifact.published","version":1,"publicationId":"pub-1"}'
+          },
+          oo: {
+            messageKey: 'a:1'
+          }
+        }
+      },
+      answer: {
+        publicationId: 'pub-1',
+        artifactFileId: 'file-1',
+        title: 'report',
+        filename: 'report.md',
+        kind: 'markdown',
+        category: 'artifact',
+        sizeBytes: 8,
+        publishedAt: 1
+      }
+    },
+    {
+      kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.message',
+          sessionId: 'session-1',
+          acp: {
+            sessionUpdate: 'agent_message',
+            messageId: 'acp-id',
+            content: [
+              {
+                type: 'text',
+                text: 'after receipt'
+              }
+            ]
+          },
+          oo: {
+            messageKey: 'a:2'
+          }
+        }
       }
     }
   ],
@@ -674,10 +1053,12 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'session.updated',
+        event: {
+          type: 'session.info',
           sessionId: 's',
-          patch: {}
+          oo: {
+            patch: {}
+          }
         }
       }
     },
@@ -796,123 +1177,6 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       }
     }
   ],
-  artifact: [
-    {
-      kind: 'notify',
-      method: 'turn.begin',
-      payload: {
-        turnKey: 'turn_1',
-        backend: 'opencode',
-        fields: {
-          pendingUserText: 'first words',
-          agentKind: 'code',
-          dbSessionId: 'session-1',
-          providerKey: 'provider-x',
-          isNewSession: true
-        }
-      }
-    },
-    {
-      kind: 'notify',
-      method: 'turn.event',
-      payload: {
-        turnKey: 'turn_1',
-        ev: {
-          type: 'session.updated',
-          sessionId: 'session-1',
-          patch: {}
-        }
-      }
-    },
-    {
-      kind: 'notify',
-      method: 'turn.event',
-      payload: {
-        turnKey: 'turn_1',
-        ev: {
-          type: 'tool.call.started',
-          sessionId: 'session-1',
-          toolRunId: 'publisher',
-          toolName: 'mcp__orcinus_orca_artifacts__publish_artifact',
-          args: {
-            for: 'publisher'
-          },
-          messageKey: 'a:1'
-        }
-      }
-    },
-    {
-      kind: 'request',
-      method: 'turn.commitUser',
-      payload: {
-        turnKey: 'turn_1',
-        batch: {
-          text: 'steer',
-          createdAt: 1767323045000
-        }
-      },
-      answer: {
-        id: 2,
-        created: true
-      }
-    },
-    {
-      kind: 'notify',
-      method: 'turn.event',
-      payload: {
-        turnKey: 'turn_1',
-        ev: {
-          type: 'message.completed',
-          sessionId: 'session-1',
-          message: {
-            text: 'next'
-          },
-          messageKey: 'a:2'
-        }
-      }
-    },
-    {
-      kind: 'request',
-      method: 'turn.artifactEvent',
-      payload: {
-        turnKey: 'turn_1',
-        ev: {
-          type: 'tool.call.completed',
-          sessionId: 'session-1',
-          toolRunId: 'publisher',
-          result: '{"type":"orcinus-orca.artifact.published","version":1,"publicationId":"pub-1"}',
-          isError: false,
-          messageKey: 'a:1',
-          messageKeySource: 'owner'
-        }
-      },
-      answer: {
-        publicationId: 'pub-1',
-        artifactFileId: 'file-1',
-        title: 'report',
-        filename: 'report.md',
-        kind: 'markdown',
-        category: 'artifact',
-        sizeBytes: 8,
-        publishedAt: 1
-      }
-    },
-    {
-      kind: 'notify',
-      method: 'turn.event',
-      payload: {
-        turnKey: 'turn_1',
-        ev: {
-          type: 'message.completed',
-          sessionId: 'session-1',
-          message: {
-            text: 'after receipt'
-          },
-          messageKey: 'a:2'
-        }
-      }
-    }
-  ],
   'failure-work': [
     {
       kind: 'notify',
@@ -965,14 +1229,16 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'response.boundary',
+        event: {
+          type: 'session.state',
           sessionId: 's1',
-          boundary: {
-            phase: 'begin',
-            id: 'uuid-3'
-          },
-          messageKey: 'a:1'
+          oo: {
+            messageKey: 'a:1',
+            responseBoundary: {
+              phase: 'begin',
+              id: 'uuid-3'
+            }
+          }
         }
       }
     },
@@ -981,13 +1247,22 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'message.completed',
+        event: {
+          type: 'session.message',
           sessionId: 's1',
-          message: {
-            text: 'partial answer'
+          acp: {
+            sessionUpdate: 'agent_message',
+            messageId: 'acp-id',
+            content: [
+              {
+                type: 'text',
+                text: 'partial answer'
+              }
+            ]
           },
-          messageKey: 'a:1'
+          oo: {
+            messageKey: 'a:1'
+          }
         }
       }
     },
@@ -996,10 +1271,14 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'telemetry',
+        event: {
+          type: 'session.state',
           sessionId: 's1',
-          userMessageUuids: ['pre-1', 'submit-1']
+          acp: {
+            sessionUpdate: 'state_update',
+            state: 'idle',
+            stopReason: 'end_turn'
+          }
         }
       }
     },
@@ -1008,22 +1287,24 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.failureEvent',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'error',
-          error: {
-            category: 'stream_error',
-            message: 'Failure',
-            retryable: true,
-            provider: 'claude'
-          },
+        event: {
+          type: 'session.state',
           sessionId: 's1',
-          messageKey: 'a:1',
-          failure: {
-            ownerUserMessageKey: 'u:a1,b1',
-            occurredAt: 1234,
-            failureId: 'failure-1',
-            responseBoundaryId: 'uuid-3',
-            assistantMessageKey: 'a:1'
+          oo: {
+            messageKey: 'a:1',
+            error: {
+              category: 'stream_error',
+              message: 'Failure',
+              retryable: true,
+              provider: 'claude'
+            },
+            failure: {
+              ownerUserMessageKey: 'u:a1,b1',
+              occurredAt: 1234,
+              failureId: 'failure-1',
+              responseBoundaryId: 'uuid-3',
+              assistantMessageKey: 'a:1'
+            }
           }
         }
       },
@@ -1040,16 +1321,17 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'response.boundary',
+        event: {
+          type: 'session.state',
           sessionId: 's1',
-          boundary: {
-            phase: 'end',
-            id: 'uuid-3',
-            outcome: 'failed'
-          },
-          messageKey: 'a:1',
-          messageKeySource: 'owner'
+          oo: {
+            messageKey: 'a:1',
+            responseBoundary: {
+              phase: 'end',
+              id: 'uuid-3',
+              outcome: 'failed'
+            }
+          }
         }
       }
     },
@@ -1111,14 +1393,16 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_2',
-        ev: {
-          type: 'response.boundary',
+        event: {
+          type: 'session.state',
           sessionId: 's1',
-          boundary: {
-            phase: 'begin',
-            id: 'uuid-6'
-          },
-          messageKey: 'a:2'
+          oo: {
+            messageKey: 'a:2',
+            responseBoundary: {
+              phase: 'begin',
+              id: 'uuid-6'
+            }
+          }
         }
       }
     },
@@ -1127,13 +1411,22 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_2',
-        ev: {
-          type: 'message.completed',
+        event: {
+          type: 'session.message',
           sessionId: 's1',
-          message: {
-            text: 'partial answer'
+          acp: {
+            sessionUpdate: 'agent_message',
+            messageId: 'acp-id',
+            content: [
+              {
+                type: 'text',
+                text: 'partial answer'
+              }
+            ]
           },
-          messageKey: 'a:2'
+          oo: {
+            messageKey: 'a:2'
+          }
         }
       }
     },
@@ -1142,10 +1435,14 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_2',
-        ev: {
-          type: 'telemetry',
+        event: {
+          type: 'session.state',
           sessionId: 's1',
-          userMessageUuids: ['pre-2', 'submit-2']
+          acp: {
+            sessionUpdate: 'state_update',
+            state: 'idle',
+            stopReason: 'end_turn'
+          }
         }
       }
     },
@@ -1154,22 +1451,24 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.failureEvent',
       payload: {
         turnKey: 'turn_2',
-        ev: {
-          type: 'error',
-          error: {
-            category: 'stream_error',
-            message: 'Failure',
-            retryable: true,
-            provider: 'claude'
-          },
+        event: {
+          type: 'session.state',
           sessionId: 's1',
-          messageKey: 'a:2',
-          failure: {
-            ownerUserMessageKey: 'u:a2,b2',
-            occurredAt: 1234,
-            failureId: 'failure-2',
-            responseBoundaryId: 'uuid-6',
-            assistantMessageKey: 'a:2'
+          oo: {
+            messageKey: 'a:2',
+            error: {
+              category: 'stream_error',
+              message: 'Failure',
+              retryable: true,
+              provider: 'claude'
+            },
+            failure: {
+              ownerUserMessageKey: 'u:a2,b2',
+              occurredAt: 1234,
+              failureId: 'failure-2',
+              responseBoundaryId: 'uuid-6',
+              assistantMessageKey: 'a:2'
+            }
           }
         }
       },
@@ -1186,16 +1485,17 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_2',
-        ev: {
-          type: 'response.boundary',
+        event: {
+          type: 'session.state',
           sessionId: 's1',
-          boundary: {
-            phase: 'end',
-            id: 'uuid-6',
-            outcome: 'failed'
-          },
-          messageKey: 'a:2',
-          messageKeySource: 'owner'
+          oo: {
+            messageKey: 'a:2',
+            responseBoundary: {
+              phase: 'end',
+              id: 'uuid-6',
+              outcome: 'failed'
+            }
+          }
         }
       }
     },
@@ -1225,10 +1525,14 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'telemetry',
+        event: {
+          type: 'session.state',
           sessionId: 's1',
-          userMessageUuids: ['pre-1', 'submit-1']
+          acp: {
+            sessionUpdate: 'state_update',
+            state: 'idle',
+            stopReason: 'end_turn'
+          }
         }
       }
     },
@@ -1271,21 +1575,23 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.failureEvent',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'error',
-          error: {
-            category: 'stream_error',
-            message: 'Failure',
-            retryable: true,
-            provider: 'claude'
-          },
+        event: {
+          type: 'session.state',
           sessionId: 's1',
-          messageKey: 'a:1',
-          failure: {
-            ownerUserMessageKey: 'u:a1,b1',
-            occurredAt: 1234,
-            failureId: 'failure-1',
-            assistantMessageKey: 'a:1'
+          oo: {
+            messageKey: 'a:1',
+            error: {
+              category: 'stream_error',
+              message: 'Failure',
+              retryable: true,
+              provider: 'claude'
+            },
+            failure: {
+              ownerUserMessageKey: 'u:a1,b1',
+              occurredAt: 1234,
+              failureId: 'failure-1',
+              assistantMessageKey: 'a:1'
+            }
           }
         }
       },
@@ -1320,10 +1626,14 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.event',
       payload: {
         turnKey: 'turn_2',
-        ev: {
-          type: 'telemetry',
+        event: {
+          type: 'session.state',
           sessionId: 's1',
-          userMessageUuids: ['pre-2', 'submit-2']
+          acp: {
+            sessionUpdate: 'state_update',
+            state: 'idle',
+            stopReason: 'end_turn'
+          }
         }
       }
     },
@@ -1366,21 +1676,23 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.failureEvent',
       payload: {
         turnKey: 'turn_2',
-        ev: {
-          type: 'error',
-          error: {
-            category: 'stream_error',
-            message: 'Failure',
-            retryable: true,
-            provider: 'claude'
-          },
+        event: {
+          type: 'session.state',
           sessionId: 's1',
-          messageKey: 'a:2',
-          failure: {
-            ownerUserMessageKey: 'u:a2,b2',
-            occurredAt: 1234,
-            failureId: 'failure-2',
-            assistantMessageKey: 'a:2'
+          oo: {
+            messageKey: 'a:2',
+            error: {
+              category: 'stream_error',
+              message: 'Failure',
+              retryable: true,
+              provider: 'claude'
+            },
+            failure: {
+              ownerUserMessageKey: 'u:a2,b2',
+              occurredAt: 1234,
+              failureId: 'failure-2',
+              assistantMessageKey: 'a:2'
+            }
           }
         }
       },
@@ -1451,23 +1763,25 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.failureEvent',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'error',
-          error: {
-            category: 'stream_error',
-            message:
-              'OpenCode 모델의 컨텍스트 한도를 초과했습니다. 새 대화에서 다시 시도해 주세요.',
-            retryable: false,
-            provider: 'opencode'
-          },
+        event: {
+          type: 'session.state',
           sessionId: 's1',
-          nativeMessageId: 'provider-assistant-1',
-          messageKey: 'a:1',
-          failure: {
-            ownerUserMessageKey: 'u:a1,b1',
-            occurredAt: 1234,
-            failureId: 'failure-1',
-            assistantMessageKey: 'a:1'
+          oo: {
+            messageKey: 'a:1',
+            error: {
+              category: 'stream_error',
+              message:
+                'OpenCode 모델의 컨텍스트 한도를 초과했습니다. 새 대화에서 다시 시도해 주세요.',
+              retryable: false,
+              provider: 'opencode'
+            },
+            failure: {
+              ownerUserMessageKey: 'u:a1,b1',
+              occurredAt: 1234,
+              failureId: 'failure-1',
+              assistantMessageKey: 'a:1'
+            },
+            nativeMessageId: 'provider-assistant-1'
           }
         }
       },
@@ -1536,23 +1850,25 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.failureEvent',
       payload: {
         turnKey: 'turn_2',
-        ev: {
-          type: 'error',
-          error: {
-            category: 'stream_error',
-            message:
-              'OpenCode 모델의 컨텍스트 한도를 초과했습니다. 새 대화에서 다시 시도해 주세요.',
-            retryable: false,
-            provider: 'opencode'
-          },
+        event: {
+          type: 'session.state',
           sessionId: 's1',
-          nativeMessageId: 'provider-assistant-2',
-          messageKey: 'a:2',
-          failure: {
-            ownerUserMessageKey: 'u:a2,b2',
-            occurredAt: 1234,
-            failureId: 'failure-2',
-            assistantMessageKey: 'a:2'
+          oo: {
+            messageKey: 'a:2',
+            error: {
+              category: 'stream_error',
+              message:
+                'OpenCode 모델의 컨텍스트 한도를 초과했습니다. 새 대화에서 다시 시도해 주세요.',
+              retryable: false,
+              provider: 'opencode'
+            },
+            failure: {
+              ownerUserMessageKey: 'u:a2,b2',
+              occurredAt: 1234,
+              failureId: 'failure-2',
+              assistantMessageKey: 'a:2'
+            },
+            nativeMessageId: 'provider-assistant-2'
           }
         }
       },
@@ -1623,20 +1939,22 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.failureEvent',
       payload: {
         turnKey: 'turn_1',
-        ev: {
-          type: 'error',
-          error: {
-            category: 'stream_error',
-            message: 'Failure',
-            retryable: false
-          },
+        event: {
+          type: 'session.state',
           sessionId: 's1',
-          messageKey: 'a:1',
-          failure: {
-            ownerUserMessageKey: 'u:a1,b1',
-            occurredAt: 1234,
-            failureId: 'failure-1',
-            assistantMessageKey: 'a:1'
+          oo: {
+            messageKey: 'a:1',
+            error: {
+              category: 'stream_error',
+              message: 'Failure',
+              retryable: false
+            },
+            failure: {
+              ownerUserMessageKey: 'u:a1,b1',
+              occurredAt: 1234,
+              failureId: 'failure-1',
+              assistantMessageKey: 'a:1'
+            }
           }
         }
       },
@@ -1705,163 +2023,27 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       method: 'turn.failureEvent',
       payload: {
         turnKey: 'turn_2',
-        ev: {
-          type: 'error',
-          error: {
-            category: 'stream_error',
-            message: 'Failure',
-            retryable: false
-          },
+        event: {
+          type: 'session.state',
           sessionId: 's1',
-          messageKey: 'a:2',
-          failure: {
-            ownerUserMessageKey: 'u:a2,b2',
-            occurredAt: 1234,
-            failureId: 'failure-2',
-            assistantMessageKey: 'a:2'
+          oo: {
+            messageKey: 'a:2',
+            error: {
+              category: 'stream_error',
+              message: 'Failure',
+              retryable: false
+            },
+            failure: {
+              ownerUserMessageKey: 'u:a2,b2',
+              occurredAt: 1234,
+              failureId: 'failure-2',
+              assistantMessageKey: 'a:2'
+            }
           }
         }
       },
       answer: {
         ownerUserMessageKey: 'u:a2,b2',
-        occurredAt: 1234,
-        failureId: 'failure-2',
-        assistantMessageKey: 'a:2'
-      }
-    },
-    {
-      kind: 'notify',
-      method: 'turn.end',
-      payload: {
-        turnKey: 'turn_2'
-      }
-    }
-  ],
-  'failure-listen': [
-    {
-      kind: 'notify',
-      method: 'turn.begin',
-      payload: {
-        turnKey: 'turn_1',
-        backend: 'claude',
-        fields: {
-          agentKind: 'code',
-          dbSessionId: 's1'
-        }
-      }
-    },
-    {
-      kind: 'request',
-      method: 'turn.commitUser',
-      payload: {
-        turnKey: 'turn_1',
-        batch: {
-          messageKey: 'i:n:provider-input-1',
-          text: 'Question',
-          createdAt: 1767323045000,
-          origin: {
-            kind: 'automatic'
-          },
-          nativeMessageId: 'provider-input-1'
-        }
-      },
-      answer: {
-        id: 1,
-        created: true
-      }
-    },
-    {
-      kind: 'request',
-      method: 'turn.failureEvent',
-      payload: {
-        turnKey: 'turn_1',
-        ev: {
-          type: 'error',
-          error: {
-            category: 'stream_error',
-            message: 'Failure',
-            retryable: false
-          },
-          sessionId: 's1',
-          messageKey: 'a:1',
-          failure: {
-            ownerUserMessageKey: 'i:n:provider-input-1',
-            occurredAt: 1234,
-            failureId: 'failure-1',
-            assistantMessageKey: 'a:1'
-          }
-        }
-      },
-      answer: {
-        ownerUserMessageKey: 'i:n:provider-input-1',
-        occurredAt: 1234,
-        failureId: 'failure-1',
-        assistantMessageKey: 'a:1'
-      }
-    },
-    {
-      kind: 'notify',
-      method: 'turn.end',
-      payload: {
-        turnKey: 'turn_1'
-      }
-    },
-    {
-      kind: 'notify',
-      method: 'turn.begin',
-      payload: {
-        turnKey: 'turn_2',
-        backend: 'claude',
-        fields: {
-          agentKind: 'code',
-          dbSessionId: 's1'
-        }
-      }
-    },
-    {
-      kind: 'request',
-      method: 'turn.commitUser',
-      payload: {
-        turnKey: 'turn_2',
-        batch: {
-          messageKey: 'i:n:provider-input-2',
-          text: 'Question',
-          createdAt: 1767323045000,
-          origin: {
-            kind: 'automatic'
-          },
-          nativeMessageId: 'provider-input-2'
-        }
-      },
-      answer: {
-        id: 3,
-        created: true
-      }
-    },
-    {
-      kind: 'request',
-      method: 'turn.failureEvent',
-      payload: {
-        turnKey: 'turn_2',
-        ev: {
-          type: 'error',
-          error: {
-            category: 'stream_error',
-            message: 'Failure',
-            retryable: false
-          },
-          sessionId: 's1',
-          messageKey: 'a:2',
-          failure: {
-            ownerUserMessageKey: 'i:n:provider-input-2',
-            occurredAt: 1234,
-            failureId: 'failure-2',
-            assistantMessageKey: 'a:2'
-          }
-        }
-      },
-      answer: {
-        ownerUserMessageKey: 'i:n:provider-input-2',
         occurredAt: 1234,
         failureId: 'failure-2',
         assistantMessageKey: 'a:2'
@@ -1890,23 +2072,6 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
     },
     {
       kind: 'notify',
-      method: 'turn.event',
-      payload: {
-        turnKey: 'turn_1',
-        ev: {
-          type: 'error',
-          error: {
-            category: 'stream_error',
-            message: 'Failure',
-            retryable: false
-          },
-          sessionId: 's1',
-          messageKey: 'a:1'
-        }
-      }
-    },
-    {
-      kind: 'notify',
       method: 'turn.end',
       payload: {
         turnKey: 'turn_1'
@@ -1921,23 +2086,6 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
         fields: {
           agentKind: 'code',
           dbSessionId: 's1'
-        }
-      }
-    },
-    {
-      kind: 'notify',
-      method: 'turn.event',
-      payload: {
-        turnKey: 'turn_2',
-        ev: {
-          type: 'error',
-          error: {
-            category: 'stream_error',
-            message: 'Failure',
-            retryable: false
-          },
-          sessionId: 's1',
-          messageKey: 'a:2'
         }
       }
     },
@@ -1998,23 +2146,6 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
     },
     {
       kind: 'notify',
-      method: 'turn.event',
-      payload: {
-        turnKey: 'turn_1',
-        ev: {
-          type: 'error',
-          error: {
-            category: 'stream_error',
-            message: 'Failure',
-            retryable: false
-          },
-          sessionId: 's1',
-          messageKey: 'a:1'
-        }
-      }
-    },
-    {
-      kind: 'notify',
       method: 'turn.end',
       payload: {
         turnKey: 'turn_1'
@@ -2068,19 +2199,144 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
     },
     {
       kind: 'notify',
-      method: 'turn.event',
+      method: 'turn.end',
+      payload: {
+        turnKey: 'turn_2'
+      }
+    }
+  ],
+  'failure-listen': [
+    {
+      kind: 'notify',
+      method: 'turn.begin',
+      payload: {
+        turnKey: 'turn_1',
+        backend: 'claude',
+        fields: {
+          agentKind: 'code',
+          dbSessionId: 's1'
+        }
+      }
+    },
+    {
+      kind: 'request',
+      method: 'turn.commitUser',
+      payload: {
+        turnKey: 'turn_1',
+        batch: {
+          messageKey: 'i:n:provider-input-1',
+          text: 'Question',
+          createdAt: 1767323045000,
+          origin: {
+            kind: 'automatic'
+          },
+          nativeMessageId: 'provider-input-1'
+        }
+      },
+      answer: {
+        id: 1,
+        created: true
+      }
+    },
+    {
+      kind: 'request',
+      method: 'turn.failureEvent',
+      payload: {
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.state',
+          sessionId: 's1',
+          oo: {
+            messageKey: 'a:1',
+            error: {
+              category: 'stream_error',
+              message: 'Failure',
+              retryable: false
+            },
+            failure: {
+              ownerUserMessageKey: 'i:n:provider-input-1',
+              occurredAt: 1234,
+              failureId: 'failure-1',
+              assistantMessageKey: 'a:1'
+            }
+          }
+        }
+      },
+      answer: {
+        ownerUserMessageKey: 'i:n:provider-input-1',
+        occurredAt: 1234,
+        failureId: 'failure-1',
+        assistantMessageKey: 'a:1'
+      }
+    },
+    {
+      kind: 'notify',
+      method: 'turn.end',
+      payload: {
+        turnKey: 'turn_1'
+      }
+    },
+    {
+      kind: 'notify',
+      method: 'turn.begin',
       payload: {
         turnKey: 'turn_2',
-        ev: {
-          type: 'error',
-          error: {
-            category: 'stream_error',
-            message: 'Failure',
-            retryable: false
-          },
-          sessionId: 's1',
-          messageKey: 'a:2'
+        backend: 'claude',
+        fields: {
+          agentKind: 'code',
+          dbSessionId: 's1'
         }
+      }
+    },
+    {
+      kind: 'request',
+      method: 'turn.commitUser',
+      payload: {
+        turnKey: 'turn_2',
+        batch: {
+          messageKey: 'i:n:provider-input-2',
+          text: 'Question',
+          createdAt: 1767323045000,
+          origin: {
+            kind: 'automatic'
+          },
+          nativeMessageId: 'provider-input-2'
+        }
+      },
+      answer: {
+        id: 3,
+        created: true
+      }
+    },
+    {
+      kind: 'request',
+      method: 'turn.failureEvent',
+      payload: {
+        turnKey: 'turn_2',
+        event: {
+          type: 'session.state',
+          sessionId: 's1',
+          oo: {
+            messageKey: 'a:2',
+            error: {
+              category: 'stream_error',
+              message: 'Failure',
+              retryable: false
+            },
+            failure: {
+              ownerUserMessageKey: 'i:n:provider-input-2',
+              occurredAt: 1234,
+              failureId: 'failure-2',
+              assistantMessageKey: 'a:2'
+            }
+          }
+        }
+      },
+      answer: {
+        ownerUserMessageKey: 'i:n:provider-input-2',
+        occurredAt: 1234,
+        failureId: 'failure-2',
+        assistantMessageKey: 'a:2'
       }
     },
     {

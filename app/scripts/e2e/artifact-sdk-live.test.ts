@@ -13,6 +13,10 @@ import { createSessionInputStream } from '../../src/agent/adapters/claude/stream
 import { claudeToNormalized, type MapContext } from '../../src/agent/adapters/claude/map'
 import type { RuntimeSessionAdapter } from '../../src/node/contracts/ports'
 import type { TurnContext } from '../../src/node/contracts/turn'
+import type { SessionEvent } from '../../src/shared/session-events'
+import { createAcpContent } from '../../src/agent/adapters/common/acp-content'
+import { createPersistenceSender } from '../../src/agent/app/agent-host/persistence-sender'
+import type { AcpTaken } from '../../src/agent/features/sessions/acp-received'
 import { SessionRuntime } from '../../src/agent/features/sessions/session-runtime'
 import { HistoryWriter } from '../../src/data/features/history/writer'
 import { ArtifactService } from '../../src/data/features/artifacts/service'
@@ -137,6 +141,41 @@ it.skipIf(process.env.ORCINUS_ORCA_ARTIFACT_LIVE !== '1')(
     }
     const runtime = new SessionRuntime(adapter)
     const writer = new HistoryWriter(queries, () => false, undefined, queries.artifacts)
+    const content = createAcpContent()
+    let seq = 0
+    const sender = createPersistenceSender({
+      newId: () => String(++seq),
+      link: {
+        notify: (method, payload) => {
+          if (method === 'turn.event')
+            writer.persist(turn, (payload as { event: SessionEvent }).event)
+          return true
+        },
+        request: async (method, payload) => {
+          if (method === 'turn.artifactEvent')
+            return writer.persist(turn, (payload as { event: SessionEvent }).event) ?? null
+          return null
+        },
+        onClosed: () => () => {}
+      },
+      send: () => {},
+      takeAcp: (_t, ev): AcpTaken[] =>
+        content
+          .map([ev])
+          .filter(
+            (signal): signal is Extract<typeof signal, { kind: 'update' }> =>
+              signal.kind === 'update' &&
+              !signal.update.sessionUpdate.startsWith('_com.orcinus-orca/')
+          )
+          .map((signal) => ({
+            notification: {
+              sessionId: signal.session ?? ('sessionId' in ev ? (ev.sessionId ?? '') : ''),
+              update: signal.update as AcpTaken['notification']['update']
+            },
+            source: ev
+          })),
+      failTurn: () => {}
+    })
     const turn = {
       agentKind: 'code',
       dbSessionId: null,
@@ -173,7 +212,8 @@ it.skipIf(process.env.ORCINUS_ORCA_ARTIFACT_LIVE !== '1')(
         ) {
           calls.push({ id: event.toolRunId, path: (event.args as { path?: unknown })?.path })
         }
-        writer.persist(turn, event)
+        sender.onTurnEvent(turn as never, event)
+        await new Promise((resolve) => setImmediate(resolve))
         if (event.type === 'session.updated') {
           sessionId = event.sessionId
           // The harness has no UI registry: the real DB insert above is the confirmation boundary.

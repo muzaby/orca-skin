@@ -28,11 +28,20 @@ import type {
 } from '../../../shared/acp/v2'
 import type { NormalizedEvent } from '../../../shared/ipc'
 import { ACP_INTERNAL_ERROR, type AcpLifecycleSignal } from './acp-port'
+import { acpChildSession } from '../../../node/shared/acp-child-session'
 
 const META = 'com.orcinus-orca/'
 
-/** 부모 도구 호출 id → 하위 세션 id. */
-export const acpChildSession = (toolRunId: string): string => `subagent:${toolRunId}`
+// 짝 장치(0359 T-03 · ADR-027, 4단계에서 지운다) — 내용 갱신 값 → 그 갱신을 만든 어댑터 출력. 처리기가 받은 갱신을
+// 원천 이벤트와 함께 저장 스트림에 싣는다. ACP 값(`_meta` 포함)에는 싣지 않는다.
+const sources = new WeakMap<object, NormalizedEvent>()
+
+/** 내용 갱신의 원천 어댑터 출력(짝). 수명 기계가 낸 갱신(상태 전이 · 삽입)과 백그라운드 갱신은 짝이 없다. */
+export function acpSourceOf(update: object): NormalizedEvent | undefined {
+  return sources.get(update)
+}
+
+export { acpChildSession }
 
 const TOOL_KINDS: Record<string, AcpToolKind> = {
   read: 'read',
@@ -152,7 +161,10 @@ export function createAcpContent(
   const tasks = new Map<string, { final: boolean }>()
   let listed: AcpBackgroundWork[] | undefined
   let out: AcpLifecycleSignal[] = []
+  // 지금 대응 중인 어댑터 출력 — 그 사이에 낸 갱신의 짝이다.
+  let source: NormalizedEvent | undefined
   const emit = (update: OoAcpSessionUpdate, session?: string): void => {
+    if (source) sources.set(update, source)
     out.push(session ? { kind: 'update', update, session } : { kind: 'update', update })
   }
   // 하위 세션 X 를 처음 쓰기 전에 X 가 난 세션에 소개한다. 반환값은 하위 세션 id.
@@ -263,6 +275,7 @@ export function createAcpContent(
     },
     background(events) {
       out = []
+      source = undefined
       for (const event of events) {
         if (event.type === 'background.snapshot') {
           // 하네스가 목록(level)을 알리면 그것이 목록이다 — 바꿔 끼운다.
@@ -347,6 +360,7 @@ export function createAcpContent(
       }
 
       for (const event of events) {
+        source = event
         switch (event.type) {
           case 'message.delta':
           case 'message.reasoning.delta': {
@@ -562,6 +576,7 @@ export function createAcpContent(
             break
         }
       }
+      source = undefined
       return out
     }
   }
