@@ -243,9 +243,9 @@ describe('handleChatSend worktree production wiring', () => {
       expect(queue.pending('new:1').map((item) => item.id)).toEqual(['later'])
       expect(queue.counts('new:1')).toMatchObject({ queuedCount: 1, deliveryPendingCount: 0 })
       expect(mocks.sendChatEvent).toHaveBeenCalledWith(harness.sender, {
-        type: 'message.cancelled',
+        type: 'prompt.cancelled',
         sessionId: 'session-1',
-        ids: ['cancelled']
+        oo: { ids: ['cancelled'] }
       })
     })
     await handleChatSend(
@@ -261,8 +261,12 @@ describe('handleChatSend worktree production wiring', () => {
     expect(runTurnWithContinuations).toHaveBeenCalledOnce()
     expect(queue.pending('new:1').map((item) => item.id)).toEqual(['later'])
     expect(runtime.close).not.toHaveBeenCalled()
+    // 취소한 최초 입력의 `prompt.cancelled`(ids)는 정상 복원이다 — 거절 사유(oo.error)가 나가면 안 된다.
     expect(mocks.sendChatEvent.mock.calls.map(([, event]) => event)).not.toContainEqual(
-      expect.objectContaining({ type: 'error' })
+      expect.objectContaining({
+        type: 'prompt.cancelled',
+        oo: expect.objectContaining({ error: expect.anything() })
+      })
     )
   })
 
@@ -286,7 +290,7 @@ describe('handleChatSend worktree production wiring', () => {
     expect(runTurnWithContinuations).not.toHaveBeenCalled()
     expect(queue.counts('new:1')).toMatchObject({ queuedCount: 0, deliveryPendingCount: 0 })
     expect(mocks.sendChatEvent.mock.calls.map(([, event]) => event)).toContainEqual(
-      expect.objectContaining({ type: 'error' })
+      expect.objectContaining({ type: 'prompt.cancelled' })
     )
     expect(runtime.close).toHaveBeenCalledOnce()
   })
@@ -659,7 +663,7 @@ describe('handleChatSend worktree production wiring', () => {
     expect(mocks.startNew).not.toHaveBeenCalled()
     expect(mocks.sendChatEvent).toHaveBeenCalledWith(
       harness.sender,
-      expect.objectContaining({ type: 'error' })
+      expect.objectContaining({ type: 'prompt.cancelled' })
     )
   })
 
@@ -1025,7 +1029,7 @@ describe('handleChatSend — worktree 소실 폴백의 send 층 배선 (AC12 · 
     expect(mocks.buildTurnRequest).not.toHaveBeenCalled()
     expect(mocks.sendChatEvent).toHaveBeenCalledWith(
       harness.sender,
-      expect.objectContaining({ type: 'error' })
+      expect.objectContaining({ type: 'prompt.cancelled' })
     )
   })
 })

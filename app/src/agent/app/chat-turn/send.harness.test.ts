@@ -156,7 +156,7 @@ describe('send admission uses immutable harness identity', () => {
       expect(f.acquire).not.toHaveBeenCalled()
       expect(sendChatEvent).toHaveBeenCalledWith(
         f.event.sender,
-        expect.objectContaining({ type: 'error' })
+        expect.objectContaining({ type: 'prompt.cancelled' })
       )
     }
   )
@@ -199,8 +199,10 @@ describe('send admission uses immutable harness identity', () => {
       expect(sendChatEvent).toHaveBeenCalledExactlyOnceWith(
         f.event.sender,
         expect.objectContaining({
-          type: 'error',
-          error: expect.objectContaining({ category: 'schema_validation_error' })
+          type: 'prompt.cancelled',
+          oo: expect.objectContaining({
+            error: expect.objectContaining({ category: 'schema_validation_error' })
+          })
         })
       )
     }
@@ -225,7 +227,7 @@ describe('send admission uses immutable harness identity', () => {
       expect(f.leases.getByKey(clientLeaseKey('draft'))).toBe(lease)
       expect(sendChatEvent).not.toHaveBeenCalledWith(
         f.event.sender,
-        expect.objectContaining({ type: 'error' })
+        expect.objectContaining({ type: 'prompt.cancelled' })
       )
     }
   )

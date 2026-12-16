@@ -1183,7 +1183,13 @@ function receive(ev: SessionEvent): void {
             ? entry
             : { ...entry, session, live }
         })
-        if (ev.sessionId && key === ev.sessionId && entrySession?.sessionId === ev.sessionId) {
+        // ΔV3(R8): 세션 완료 표시는 끝남(결과가 정상 끝)일 때만 — 중단·실패는 완료가 아니다.
+        if (
+          commitLive &&
+          ev.sessionId &&
+          key === ev.sessionId &&
+          entrySession?.sessionId === ev.sessionId
+        ) {
           for (const listener of turnEndListeners) listener(ev.sessionId)
         }
         if (!evSessionId || pendingFallback || getState().sessions[key]?.session.sessionId == null)
@@ -1254,6 +1260,29 @@ const coalescer = createEventCoalescer(
 )
 
 // IPC 인바운드 이벤트 1개 라우팅(코얼레서 경유). ChatProvider 부트스트랩이 구독을 연결한다.
+// 보내는 중 메시지를 거절처럼 푼다(0360 R7 · H3): 버블을 지우고 글(과 첨부)을 입력창으로 되돌린다.
+// 호스트가 죽어 `prompt.accepted` 도 `prompt.cancelled` 도 오지 않으므로 store 가 같은 자리에서 한다.
+function dropPendingSends(key: string): void {
+  const entry = getState().sessions[key]
+  if (!entry) return
+  const bubbles = entry.session.messages.filter(
+    (message) =>
+      message.role === 'user' && message.pending === true && message.clientId !== undefined
+  )
+  if (bubbles.length === 0) return
+  const ids = bubbles.map((bubble) => bubble.clientId!)
+  for (const clientId of ids) dispatchTo(key, { type: 'DROP_UNCOMMITTED_USER', clientId })
+  const attachments = takeUnsubmittedAttachments(key, ids)
+  setState({
+    draftRestore: {
+      key,
+      seq: nextComposerDraftSequence(),
+      text: bubbles.map(userBubbleText).join('\n\n'),
+      ...(attachments.length ? { attachments } : {})
+    }
+  })
+}
+
 // 호스트 수명 통지 (0324 AC29′·AC33′).
 // - 실행 프로세스(에이전트 호스트)가 죽었다: 받은 이벤트를 먼저 반영하고, 진행 중이던 세션마다 턴을
 //   오류로 끝내 입력을 다시 받는다. 그 호스트가 보낼 마감 이벤트는 오지 않는다.
@@ -1267,8 +1296,10 @@ export function onHostLifecycle(event: HostLifecycleEvent): void {
       message: i18n.t('errors.agentHostLost'),
       retryable: true
     } as const
-    for (const key of Object.keys(getState().sessions))
+    for (const key of Object.keys(getState().sessions)) {
+      dropPendingSends(key)
       dispatchTo(key, { type: 'HOST_LOST', error })
+    }
     return
   }
   const active = getActiveChatSession()
@@ -1305,8 +1336,8 @@ function send(
   const anchors = requirements.map(wireDiffRequirementAnchor)
 
   if (cur.sessionId == null) {
-    // 새 세션 첫 턴 진행 중(id 미발급)엔 예약 큐 키가 없다 — main 가드와 대칭으로 거부.
-    if (cur.inflight) return false
+    // 새 세션 첫 턴 진행 중(id 미발급)엔 예약 큐 키가 없다 — main 가드와 대칭으로 거부. 보내는 중도 보내기 진행이다(R7).
+    if (sendingInFlight(cur)) return false
     const activeKey = getState().activeKey
     // 세션 전에 실패한 초안의 재전송은 같은 draft 키를 쓴다 — `/new/<draft 키>` URL이 그 키를
     // 가리킨다(0337 D-007). 첫 전송(`__new__`)과 이어가기 초안은 새 키를 받는다.
@@ -1396,14 +1427,14 @@ function send(
   // 0153: 예약 경로 판정은 busy 보다 넓다 — **미확정 예약이 남아 있으면** 지금 보내는 메시지는
   // 반드시 그 뒤에 커밋되므로 대기 줄에 선다.
   const queueAsPending = shouldQueueAsPending({
-    inflight: cur.inflight,
+    inflight: sendingInFlight(cur),
     listening: sessionListening(cur),
     pendingCount: snapshot.sessions[sendKey]?.pendingSteer?.length ?? 0
   })
-  // 0119: busy 중 provider 경계를 넘는 모델이 선택돼 있으면 steer 예약을 거부한다.
+  // 0119: busy 중 provider 경계를 넘는 모델이 선택돼 있으면 steer 예약을 거부한다. 보내는 중도 보내기 진행이다(R7).
   if (
     steerBlockedByProviderBoundary({
-      inflight: busy,
+      inflight: busy || sendingInFlight(cur),
       turnProviderKey: cur.turnProviderKey,
       selectedProviderKey: cur.providerKey
     })
@@ -3310,6 +3341,17 @@ export function sessionBusy(s: Pick<ChatState, 'inflight'> & TransportState): bo
   return s.inflight || sessionListening(s)
 }
 
+/**
+ * 보내기 진행 = 턴 진행(inflight) 또는 보내는 중 메시지(`pending`). 진행 표시(스피너 · 응답 중 · 완료 알림)는 쓰지 않고,
+ * 보내기 진행을 묻는 소비처(실패 초안 · 재전송 거부 · 대기 줄 · provider 경계)만 쓴다(0360 R7 · ΔV3).
+ */
+export function sendingInFlight(s: Pick<ChatState, 'inflight' | 'messages' | 'error'>): boolean {
+  // 오류가 온 보류 발신은 실패한 것이다 — 그 뒤 같은 초안의 다시 보내기를 막지 않는다.
+  return (
+    s.inflight || (s.error === undefined && s.messages.some((message) => message.pending === true))
+  )
+}
+
 /** 답변 표면 전용. 채널을 유지하며 다음 예약을 기다리는 ready는 응답 중이 아니다. */
 export function sessionResponding(s: Pick<ChatState, 'inflight'> & TransportState): boolean {
   return s.inflight || s.activity.transport === 'listening'
@@ -3460,9 +3502,9 @@ export function failedNewChatDraftKey(
   const e = s.sessions[s.activeKey]
   if (!s.activeKey.startsWith('draft:') || !e || isContinuityDraft(e)) return null
   const session = e.session
-  return session.sessionId == null && !session.inflight && session.sendCount > 0
-    ? s.activeKey
-    : null
+  if (session.sessionId != null || session.inflight || session.sendCount === 0) return null
+  // 보류 발신이 남아 있는 동안은 보내는 중이다. 오류가 왔으면 그 발신은 실패한 것이다(0337 D-007 · 0360 D-004).
+  return session.error !== undefined || !sendingInFlight(session) ? s.activeKey : null
 }
 
 export function useFailedNewChatDraftKey(): string | null {

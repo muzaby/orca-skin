@@ -65,7 +65,7 @@ describe('handleChatSend busy submission', () => {
       expect(queue.pending('draft1')).toEqual([expect.objectContaining({ text: 'follow-up' })])
       expect(sendChatEvent).toHaveBeenLastCalledWith(
         owner,
-        expect.objectContaining({ type: 'message.queued' })
+        expect.objectContaining({ type: 'prompt.queued' })
       )
     }
   )
@@ -101,8 +101,10 @@ describe('handleChatSend busy submission', () => {
       expect(sendChatEvent).toHaveBeenLastCalledWith(
         owner,
         expect.objectContaining({
-          type: 'error',
-          error: expect.objectContaining({ category: 'schema_validation_error' })
+          type: 'prompt.cancelled',
+          oo: expect.objectContaining({
+            error: expect.objectContaining({ category: 'schema_validation_error' })
+          })
         })
       )
     }
@@ -154,8 +156,10 @@ describe('handleChatSend busy submission', () => {
       expect(sendChatEvent).toHaveBeenLastCalledWith(
         owner,
         expect.objectContaining({
-          type: 'error',
-          error: expect.objectContaining({ category: 'schema_validation_error' })
+          type: 'prompt.cancelled',
+          oo: expect.objectContaining({
+            error: expect.objectContaining({ category: 'schema_validation_error' })
+          })
         })
       )
       if (expected.length) expect(order).toContain('records')
@@ -207,8 +211,10 @@ describe('handleChatSend busy submission', () => {
       expect(sendChatEvent).toHaveBeenLastCalledWith(
         owner,
         expect.objectContaining({
-          type: 'error',
-          error: expect.objectContaining({ category: 'schema_validation_error' })
+          type: 'prompt.cancelled',
+          oo: expect.objectContaining({
+            error: expect.objectContaining({ category: 'schema_validation_error' })
+          })
         })
       )
     }
@@ -307,14 +313,17 @@ describe('handleChatSend busy submission', () => {
         attachmentViews: storedViews
       })
     ])
+    // 창 대응 §10-A: 대기 줄 적재는 `prompt.queued`(acp 내용 블록 · oo 의 id·시각·앵커·첨부 보기)다.
     expect(sendChatEvent).toHaveBeenCalledExactlyOnceWith(owner, {
-      type: 'message.queued',
+      type: 'prompt.queued',
       sessionId: 's1',
-      id: 'queued-1',
-      text: 'queued text',
-      requirements: [requirement],
-      attachmentViews: storedViews,
-      createdAt: 101
+      acp: [{ type: 'text', text: 'queued text' }],
+      oo: {
+        id: 'queued-1',
+        createdAt: 101,
+        requirements: [requirement],
+        attachmentViews: storedViews
+      }
     })
   })
 })
@@ -396,8 +405,8 @@ describe('fork admission before runtime and queue allocation', () => {
         expect(sendChatEvent).toHaveBeenCalledExactlyOnceWith(
           owner,
           expect.objectContaining({
-            type: 'error',
-            error: expect.objectContaining(error)
+            type: 'prompt.cancelled',
+            oo: expect.objectContaining({ error: expect.objectContaining(error) })
           })
         )
         expect(acquireChain).not.toHaveBeenCalled()
@@ -409,7 +418,7 @@ describe('fork admission before runtime and queue allocation', () => {
         expect(queue.pending(draft)).toEqual([expect.objectContaining({ text: 'follow-up' })])
         expect(sendChatEvent).toHaveBeenLastCalledWith(
           owner,
-          expect.objectContaining({ type: 'message.queued' })
+          expect.objectContaining({ type: 'prompt.queued' })
         )
       }
     }

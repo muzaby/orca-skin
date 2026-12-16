@@ -23,6 +23,7 @@ import type { NormalizedEvent, TurnFailureReceipt } from '../../../shared/ipc'
 import type { AcpSessionUpdate, AcpSessionUpdateKind } from '../../../shared/acp/v2'
 import type { SessionEvent, SessionEventType } from '../../../shared/session-events'
 import { planReviewToolInput } from '../../../shared/plan-review-input'
+import { segmentOf } from '../../../shared/session-segment'
 import type { AcpTaken } from '../../features/sessions/acp-received'
 import {
   assistantMessageId,
@@ -195,6 +196,8 @@ interface TurnState {
   messageKey?: string
   currentUserKey?: string
   callKeys: Map<string, string>
+  // 채널 세션의 지금 열린 Work 구간 id(running 의 `_meta`) — 그 구간의 첫 키 붙은 내용이 쓰인 메시지를 `boundaryKeys` 에 묶는다.
+  segment?: string
   boundaryKeys: Map<string, string>
 }
 
@@ -429,6 +432,11 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
       if (ev.type === 'response.boundary' && ev.boundary.phase === 'begin') {
         state.boundaryKeys.set(ev.boundary.id, ev.messageKey)
       }
+      // 열린 Work 구간의 메시지는 그 구간의 첫 소유자 아닌 내용이 쓰이는 메시지다(D-006 · H12). 늦은 결과(소유 출처)는 옛 메시지라 묶지 않는다.
+      if (state.segment !== undefined && ev.messageKeySource !== 'owner') {
+        if (!state.boundaryKeys.has(state.segment))
+          state.boundaryKeys.set(state.segment, ev.messageKey as string)
+      }
     }
   }
 
@@ -585,6 +593,20 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
       if (state.failed || (ev.type === 'error' && ev.failure)) return
       keyEvent(state, ev)
       const taken = deps.takeAcp?.(turn, ev) ?? []
+      for (const { notification } of taken) {
+        const update = notification.update
+        if (update.sessionUpdate !== 'state_update') continue
+        if (update.state === 'idle') {
+          delete state.segment
+          continue
+        }
+        const segment = update.state === 'running' ? segmentOf(update._meta) : undefined
+        if (segment === undefined) continue
+        state.segment = segment
+        if (isPartEvent(ev) && ev.messageKey !== undefined && ev.messageKeySource !== 'owner') {
+          if (!state.boundaryKeys.has(segment)) state.boundaryKeys.set(segment, ev.messageKey)
+        }
+      }
       const own = ev.type === 'tool.call.completed' ? ownToolUpdate(taken, ev) : undefined
       const confirm = needsConfirmation(ev)
       const outgoing: Array<{ event: SessionEvent; screen: SessionEvent; confirm: boolean }> = []

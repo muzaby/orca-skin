@@ -374,10 +374,9 @@ describe('0243 execution lifetime', () => {
         finish()
         await run
         expect(received(deps).filter((ev) => ev.type === 'turn.aborted')).toEqual([])
-        expect(received(deps).at(-1)).toMatchObject({
-          type: 'response.boundary',
-          boundary: { outcome: 'ended' }
-        })
+        // 구간의 끝은 수명 기계의 상태 갱신이 싣는다(D-006) — 조정자는 response.boundary 를 만들지 않는다.
+        expect(received(deps).filter((ev) => ev.type === 'response.boundary')).toEqual([])
+        expect(received(deps).at(-1)).toMatchObject({ type: 'telemetry' })
       } finally {
         finish()
         await run
@@ -420,10 +419,8 @@ describe('0243 execution lifetime', () => {
       expect(finalize).toHaveBeenCalledTimes(1)
       expect(order.indexOf('tool.call.completed')).toBeLessThan(order.indexOf('finalize'))
       expect(order.indexOf('finalize')).toBeLessThan(order.indexOf('turn.aborted'))
-      expect(events.at(-1)).toMatchObject({
-        type: 'response.boundary',
-        boundary: { outcome: 'aborted' }
-      })
+      expect(events.filter((ev) => ev.type === 'response.boundary')).toEqual([])
+      expect(events.at(-1)).toMatchObject({ type: 'turn.aborted' })
     }
   )
 
@@ -534,28 +531,17 @@ describe('Work response boundaries', () => {
     ],
     ['aborted', [text, { type: 'turn.aborted', sessionId: 's1' }, telemetry]]
   ] as const)(
-    'closes %s once without treating synthetic telemetry as completion',
-    async (outcome, script) => {
+    'forwards the %s stream unchanged and makes no coordinator response boundary',
+    async (_outcome, script) => {
       const deps = makeDeps(fakeRuntime([[...script] as NormalizedEvent[]]))
       const turn = makeTurn()
       turn.agentKind = 'work'
       turn.dbSessionId = 's1'
       await new TurnCoordinator(deps).run(turn, REQUEST, { sharedPathProjectId: null })
       const events = forwarded(deps)
-      const boundaries = events.filter((ev) => ev.type === 'response.boundary')
-      expect(boundaries).toHaveLength(2)
-      expect(boundaries[0]).toEqual({
-        type: 'response.boundary',
-        sessionId: 's1',
-        boundary: { phase: 'begin', id: expect.any(String) }
-      })
-      expect(boundaries[1]).toEqual({
-        type: 'response.boundary',
-        sessionId: 's1',
-        boundary: { phase: 'end', id: boundaries[0]!.boundary.id, outcome }
-      })
-      expect(events.indexOf(boundaries[0]!)).toBeLessThan(events.indexOf(text))
-      expect(events.at(-1)).toBe(boundaries[1])
+      // 구간의 시작·끝은 수명 기계가 ACP 상태 갱신의 `_meta` 로 싣는다(D-006) — 조정자는 response.boundary 를 만들지 않는다.
+      expect(events.filter((ev) => ev.type === 'response.boundary')).toEqual([])
+      expect(events.slice(0, script.length)).toEqual([...script])
     }
   )
 
@@ -612,7 +598,7 @@ describe('Work response boundaries', () => {
   })
 
   it.each(['failed', 'aborted'] as const)(
-    'closes a thrown %s stream after settlement',
+    'settles a thrown %s stream with its terminal and no coordinator response boundary',
     async (outcome) => {
       const turn = makeTurn()
       turn.agentKind = 'work'
@@ -625,13 +611,16 @@ describe('Work response boundaries', () => {
       }
       const deps = makeDeps(runtime)
       await new TurnCoordinator(deps).run(turn, REQUEST, { sharedPathProjectId: null })
-      const boundaries = forwarded(deps).filter((ev) => ev.type === 'response.boundary')
-      expect(boundaries).toHaveLength(2)
-      expect(boundaries.at(-1)).toMatchObject({ boundary: { phase: 'end', outcome } })
+      // 구간 끝은 수명 기계의 상태 갱신이다(D-006). 조정자는 종료 이벤트만 낸다.
+      const events = forwarded(deps)
+      expect(events.filter((ev) => ev.type === 'response.boundary')).toEqual([])
+      expect(events.at(-1)).toMatchObject({
+        type: outcome === 'failed' ? 'error' : 'turn.aborted'
+      })
     }
   )
 
-  it('does not create additional segments for an internal retry before output', async () => {
+  it('makes no coordinator response boundary across an internal retry before output', async () => {
     vi.useFakeTimers()
     try {
       const turn = makeTurn()
@@ -650,31 +639,30 @@ describe('Work response boundaries', () => {
       await vi.advanceTimersByTimeAsync(1000)
       await run
       expect(runtime.sendCount).toBe(2)
-      expect(forwarded(deps).filter((ev) => ev.type === 'response.boundary')).toHaveLength(2)
+      expect(forwarded(deps).filter((ev) => ev.type === 'response.boundary')).toEqual([])
     } finally {
       vi.useRealTimers()
     }
   })
 
-  it('reports a critical end persistence failure without claiming an emitted end', async () => {
+  it('reports a critical terminal persistence failure as an error and emits no response boundary', async () => {
     const turn = makeTurn()
     turn.agentKind = 'work'
     turn.dbSessionId = 's1'
     const deps = makeDeps(fakeRuntime([[text, telemetry]]), {
       persist: {
         persist: (_turn, event) => {
-          if (event.type === 'response.boundary' && event.boundary.phase === 'end')
-            throw new Error('disk full')
+          if (event.type === 'telemetry') throw new Error('disk full')
         },
         flushAskAnswers: vi.fn()
       }
     })
     await new TurnCoordinator(deps).run(turn, REQUEST, { sharedPathProjectId: null })
-    expect(forwarded(deps).filter((ev) => ev.type === 'response.boundary')).toHaveLength(1)
+    expect(forwarded(deps).filter((ev) => ev.type === 'response.boundary')).toEqual([])
     expect(forwarded(deps).at(-1)).toMatchObject({ type: 'error' })
   })
 
-  it('closes the old segment before the confirmed steer user row and opens a fresh segment', async () => {
+  it('commits the confirmed steer user row after the earlier answer and makes no response boundary', async () => {
     const queue = new PendingMessageQueue()
     queue.enqueue('s1', { text: 'next' }, 1, 'steer')
     const batch = queue.reserveHeld('s1')!
@@ -691,10 +679,8 @@ describe('Work response boundaries', () => {
       { pendingMessages: queue }
     )
     deps.persist.commitUserMessage = vi.fn(() => {
-      expect(forwarded(deps).at(-1)).toMatchObject({
-        type: 'response.boundary',
-        boundary: { phase: 'end', outcome: 'unknown' }
-      })
+      // 스티어 행은 앞 답이 나간 뒤 커밋된다. 구간 끝 조각은 조정자가 만들지 않는다(D-006).
+      expect(forwarded(deps).at(-1)).toBe(text)
       return 42
     })
     const turn = makeTurn()
@@ -702,11 +688,9 @@ describe('Work response boundaries', () => {
     turn.dbSessionId = 's1'
     await new TurnCoordinator(deps).run(turn, REQUEST, { sharedPathProjectId: null })
     const events = forwarded(deps)
-    const boundaries = events.filter((ev) => ev.type === 'response.boundary')
-    expect(boundaries.map((ev) => ev.boundary.phase)).toEqual(['begin', 'end', 'begin', 'end'])
-    expect(boundaries[2]!.boundary.id).not.toBe(boundaries[0]!.boundary.id)
+    expect(events.filter((ev) => ev.type === 'response.boundary')).toEqual([])
     expect(events.findIndex((ev) => ev.type === 'message.committed')).toBeGreaterThan(
-      events.indexOf(boundaries[1]!)
+      events.indexOf(text)
     )
   })
 
