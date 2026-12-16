@@ -10,7 +10,7 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-16 |
 | 매핑 | 보드 후보 H5 의 1단계 저장 쪽(사용자 결정 2026-12-15 · 2026-12-16). 비기능(호스트 간 규약 리팩토링 — DB 행 · 화면 동작 그대로)이라 Claude 가 구현까지 한다 |
-| 상태 | **READY** — 시제품([`prototype.patch`](prototype.patch))·보호 시험 4 + 앞 handoff 보호 시험 정정 1(S-12)·골든·`gate.json` |
+| 상태 | **READY**(ΔV1 — r1 PLAN_GAP 3 정정, §20) — 시제품([`prototype.patch`](prototype.patch))·보호 시험 4 + 앞 handoff 보호 시험 정정 1(S-12)·골든·`gate.json` |
 | 기준 커밋 | `53c385d2f`(0358 verify 1 PASS) |
 
 # Part I — Product & UX Contract
@@ -47,6 +47,7 @@
 ### 갱신 메모
 
 - 첫 판(READY): D-001~D-009.
+- ΔV1(r1 PLAN_GAP 정정 — §20): 결정 변경 없음. `gate.json`(pair 실행 대상 · C6 oracle · 동치 11)과 본문 좌표(§10-A·§11·§19-G — 구현자의 규칙 (m)·(n) 실측 반영)만 고친다.
 - design.md 정정: T-03 의 운반 자리(어댑터 묶음 → 처리기 모음, D-003) · §1·T-05·§6 의 Work 기준 전환 단계(1단계 → 2단계, D-005). 사용자 결정(상태 전이 기준 · 저장 형식 유지)은 그대로다.
 - 결과(사용자에게 보이는 차이): 없음 — DB 행 · 화면 중계 그대로.
 - **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-001 ↔ AC2 · D-002 ↔ AC3 · D-003 ↔ AC2·AC6·AC7 · D-004 ↔ AC1·AC8 · D-005 ↔ AC1(work 시나리오)·AC8 · D-006 ↔ AC1 · D-007 ↔ AC1·AC8 · D-008 ↔ AC1·AC2 · D-009 ↔ AC5.
@@ -109,9 +110,9 @@ Delta V — 기준 0358(`53c385d2f`) + 증분.
 
 | Pair | left ↔ right | requiredness | production path | 시험 | 핵심 자리 | 작업 |
 |---|---|---|---|---|---|---|
-| VP-01 | R-01 ↔ AT-01 | REQUIRED | 어댑터 → … → DB | AT-01 | C5~C8 · M1 | T2 |
+| VP-01 | R-01 ↔ AT-01 | REQUIRED | 어댑터 → … → DB | AT-01 + 보호 픽스처 · 골든(ΔV1 — §20) | C5~C8 · M1 | T2 |
 | VP-02 | R-02 ↔ AT-02 · (0345·0346·0358 문서) | REQUIRED · REGRESSION | 문서 | AT-02 · `session-protocol-docs` · `session-publisher-adr` · `acp-sdk-adr` | — | T3 |
-| VP-03 | AR-01 ↔ IT-01 | REQUIRED | 처리기 client → 저장 프레임 | IT-01 | C1~C4 · M2·M6 | T2 |
+| VP-03 | AR-01 ↔ IT-01 | REQUIRED | 처리기 client → 저장 프레임 | IT-01 + 보호 픽스처(ΔV1 — §20) | C1~C4 · M2·M6 | T2 |
 | VP-04 | AR-02 ↔ IT-02 · (0345 IT-02) | REQUIRED · REGRESSION | 컴파일러 | IT-02 · `session-events.contract` | — | T1 |
 | VP-05 | SD-01 ↔ (0346·0350~0354 ST) | REGRESSION | 발행기 · 처리기 · 조정자 | 사본 열둘(§19 표) | — | T1 |
 | VP-06 | MD-01 ↔ UT | REQUIRED | 처리기 모음 · acp-content | `acp-received.test.ts` · `acp-content.test.ts` | C1·C2 · M4·M6 | T1 |
@@ -157,7 +158,7 @@ TO-BE  어댑터(acp-content: 갱신 → 원천 짝) ─ACP→ 처리기 client(
 | `artifact.published` | 없음 | `messageKey` · `toolCallId` · `publicationId`(확인 전) | 처리기(담은 출력) |
 | 나머지 일곱 | ADR-015 표 | `never`(뒤 단계) | — |
 
-`sessionId` 는 ACP 값이 있으면 그 갱신의 세션(하위 세션이면 `subagent:<부모 도구 id>`), 없으면 채널 세션이다. 하위 세션 규칙은 `app/src/shared/acp-child-session.ts` 한 곳(대응 · 기록기)이다.
+`sessionId` 는 ACP 값이 있으면 그 갱신의 세션(하위 세션이면 `subagent:<부모 도구 id>`), 없으면 채널 세션이다. 하위 세션 규칙은 `app/src/node/shared/acp-child-session.ts` 한 곳(대응 · 기록기)이다 — 에이전트·데이터 호스트만 값으로 닿아 배치 규칙 (m) 이 `src/node` 를 요구한다(ΔV1, r1 실측). 2단계에서 창이 쓰면 `src/shared` 로 올린다.
 
 ### 10-B. 짝 꺼내기 규칙 — MD-01 (`app/src/agent/features/sessions/acp-received.ts`)
 
@@ -213,8 +214,8 @@ TO-BE  어댑터(acp-content: 갱신 → 원천 짝) ─ACP→ 처리기 client(
 
 | 작업 | 파일 | 내용 |
 |---|---|---|
-| T1 | `shared/session-events.ts` · `shared/acp-child-session.ts` · `agent/adapters/common/acp-content.ts` · `agent/features/sessions/acp-received.ts` · `session-runtime.ts` · `agent/app/agent-host/persistence-sender.ts` · `bootstrap.ts`(송신기 `takeAcp` = 그 턴의 처리기) · `node/shared/peer-protocol.ts`(페이로드 타입 — 선택) | §10-A~C · 시제품 패치 그대로 시작해도 된다 |
-| T2 | `data/app/data-host/persistence-receiver.ts` · `data/features/history/writer.ts` · `tool-call-payload.ts`(구조 입력) · `usage/tracker.ts`(`recordTurnUsage(turn, usage)`) · `node/contracts/turn.ts`(보류 계획 호출 타입) · `scripts/e2e/session-events-harness.testfixture.ts`(배선) · `ui-thread-rules.mjs`(`ALLOWED.n.e2e` 둘) | §10-D |
+| T1 | `shared/session-events.ts` · `node/shared/acp-child-session.ts`(ΔV1) · `agent/adapters/common/acp-content.ts` · `agent/features/sessions/acp-received.ts` · `session-runtime.ts` · `agent/app/agent-host/persistence-sender.ts` · `bootstrap.ts`(송신기 `takeAcp` = 그 턴의 처리기) · `node/shared/peer-protocol.ts`(페이로드 타입 — 선택) | §10-A~C · 시제품 패치 그대로 시작해도 된다 |
+| T2 | `data/app/data-host/persistence-receiver.ts` · `data/features/history/writer.ts` · `tool-call-payload.ts`(구조 입력) · `usage/tracker.ts`(`recordTurnUsage(turn, usage)`) · `node/contracts/turn.ts`(보류 계획 호출 타입) · `scripts/e2e/session-events-harness.testfixture.ts`(배선) · `ui-thread-rules.mjs`(`ALLOWED.n` — 정책 시험 1 · e2e 시험 2 · e2e 픽스처 2, ΔV1) | §10-D |
 | T3 | `docs/decisions/027-session-events-storage.md`(신규) · ADR-015 · `decisions/README.md` · `docs/INDEX.md` · `arch/backend/runtime-ipc.md` | AT-02 |
 
 ### 표 R — 이 handoff 가 바꾸는 기존 시험(비보호 · 구현자가 옮긴다)
@@ -256,9 +257,9 @@ TO-BE  어댑터(acp-content: 갱신 → 원천 짝) ─ACP→ 처리기 client(
 
 | 작업 | pair | 핵심 자리 · 변이 | 추정 |
 |---|---|---|---|
-| T1 | VP-06 · VP-07 · VP-04 · VP-05(≈ 3+5+6+10 s) | C1 7×3 · C2 1×5 · C3 21×3 · C4 18×3 · M2·M4·M5·M6 4×4 | ≈ 205 s / 280 s |
-| T2 | VP-08 · VP-03 · VP-01(≈ 3+5+5 s) | C5 7×6 · C6 14×5 · C7 33×3 · C8 3×5 · M1·M3 2×4 | ≈ 245 s / 260 s |
-| T3 | VP-02(≈ 3 s) | — | ≈ 3 s / 60 s |
+| T1 | VP-06 · VP-07 · VP-04 · VP-05(≈ 3+5+6+10 s) | C1 7×3 · C2 1×5 · C3 21×3 · C4 18×3 · M2·M4·M5·M6 4×4 | ≈ 205 s · ΔV1 probe 실측 177 s / **250 s** |
+| T2 | VP-08 · VP-03 · VP-01(≈ 3+5+5 s) | C5 7×6 · C6 14×6(ΔV1 — UT 더함) · C7 33×3 · C8 3×5 · M1·M3 2×4 | ≈ 245 s · ΔV1 probe 실측 217 s / **290 s** |
+| T3 | VP-02(≈ 3 s) | — | ≈ 3 s · probe 3 s / 60 s |
 
 - 실측(시제품): AT-01 4.97 s · IT-01 4.96 s · IT-02 쌍 6.4 s · VP-05 9.6 s(71 통과) · UT 하나 2.3~2.8 s. oracle 은 `--bail 1 --testTimeout 3000`.
 - VP-05 사본: `session-publisher.stages` · `session-order`(S-12) · `acp-content.recorded` · `session-runtime.{port-state,acp-port,acp-state,acp-scope,acp-insertion,acp-prompt}` · `claude-insertion-confirm` · `opencode-insertion-confirm` · `turn-coordinator.insertion`.
@@ -266,7 +267,7 @@ TO-BE  어댑터(acp-content: 갱신 → 원천 짝) ─ACP→ 처리기 client(
 
 ### gate.json
 
-`base` = `53c385d2f`. 보호 시험 6(시험 4 + 픽스처 · 골든) · pair 8 · 핵심 자리 8(시제품 좌표 — [`prototype.patch`](prototype.patch) 적용 트리) · 등록 변이 6(M1 생각↔글 · M2 갱신 세션↔채널 세션 · M3 질문 답↔원 결과 · M4 버림↔가져감 · M5 cancelled↔failed · M6 짝 있음↔없음) · 작업 3(T1 280 s · T2 260 s · T3 60 s). `gate.mjs 0359 --dry-run` 형식 오류 없음 · 이번 라운드 변이 110.
+`base` = `53c385d2f`. 보호 시험 6(시험 4 + 픽스처 · 골든) · pair 8 · 핵심 자리 8(시제품 좌표 — [`prototype.patch`](prototype.patch) 적용 트리) · 등록 변이 6(M1 생각↔글 · M2 갱신 세션↔채널 세션 · M3 질문 답↔원 결과 · M4 버림↔가져감 · M5 cancelled↔failed · M6 짝 있음↔없음) · 작업 3(T1 280 s · T2 260 s · T3 60 s). `gate.mjs 0359 --dry-run` 형식 오류 없음 · 이번 라운드 변이 110. ΔV1: VP-01·VP-03 `tests` 에 보호 픽스처·골든 · C6 oracle 에 기록기 UT · 동치 11(§20).
 
 ### 19-B. §10 자리 census
 
@@ -293,9 +294,34 @@ TO-BE  어댑터(acp-content: 갱신 → 원천 짝) ─ACP→ 처리기 client(
 ### 19-G. 그 밖의 gate
 
 - 시제품 트리 실측: `tsc -p tsconfig.node.json` 0 오류 · `tsc -p tsconfig.test.json` 오류 152(표 R 14 파일 — 옮길 몫) · 보호 시험·S-12 사본 `eslint` 0 · `vitest run src/agent src/shared src/node scripts/policy` 실패 = 표 R 송신기 시험 6 + SQLite 기준선(`native-cursor`) + AT-02(문서 전) · VP-05 71 통과.
-- `scripts/e2e` 새 시험 둘은 `ui-thread-rules.mjs` `ALLOWED.n.e2e` 에 사유와 함께 등록한다(규칙 (n) — 에이전트·데이터 함께 조립).
+- `ui-thread-rules.mjs` `ALLOWED.n` 에 사유와 함께 등록한다(규칙 (n) — 에이전트·데이터 함께 조립): 정책 시험 `session-events-storage-adr` · e2e 시험 둘 · e2e 픽스처 둘(하네스 · 보호 픽스처 — 규칙 (n) 의 등록 표는 `scripts/e2e` 의 실제 파일 집합이다, ΔV1 r1 실측).
 - 구현 마지막: 전체 게이트 PASS + `npm run lint && npm run typecheck` + `check-ui-thread` · `check-test-budgets` · `check-doc-inventory --check` · `check-product-naming` · 기록기·수신기 DB 시험은 CI(또는 Node ABI 로 다시 빌드한 로컬).
 - 사람 실기: 없음.
+
+## 20. ΔV1 — r1 PLAN_GAP 정정(설계 턴, 2026-12-16)
+
+판정: r1 구현 보고([`r1.md`](evidence/gate/r1.md) — pair 8/8 · 등록 변이 6/6 red · 항 변이 94/110 red)의 PLAN_GAP 3 은 모두 설계 결함이다 — `gate.json` 을 고치고 결정·AC·보호 시험은 그대로다. 구현자의 설계 대비 차이 둘도 저장소 규칙이 강제한 것이라 본문 좌표를 고친다.
+
+| r1 항목 | 판정 | 정정 | 근거(관측) |
+|---|---|---|---|
+| 비실행 보호 픽스처·골든(`protectedTests` 2 · `gate.mjs:188` "어느 pair의 tests에도 없다") | 채택 — `gate.mjs` 는 보호 사본마다 pair 실행 대상이기를 요구하는데 설계가 그 규칙을 놓쳤다 | 픽스처·골든을 소비하는 pair 의 `tests` 에 넣는다 — VP-01(시험 · 픽스처 · 골든) · VP-03(시험 · 픽스처). 보호 대조(원본 = 사본)는 그대로 | vitest 는 맞는 시험 파일이 하나라도 있으면 시험 파일이 아닌 거르개를 무시한다 — `vitest run session-events-storage.test.ts …testfixture.ts …golden.json` exit 0 · 8 통과, 픽스처만 주면 exit 1(실측) |
+| C6 oracle 이 AT-01 만이라 그 시나리오가 닿지 않는 갈래의 변이 5 생존(`writer.ts:378-if1·or2·or3` · `393-spread1·ternary3`) | 채택 — C5·C7 과 같이 기록기 UT 를 oracle 에 넣는다 | C6 `oracleCommand` = `writer.session-events.test.ts` + AT-01 | 다섯 모두 동치가 아니다 — 세션 전 글 · ACP 없는 이벤트 · 하위 세션 생각의 부모 도구가 DB 에서 달라진다 |
+| 동치 11 | 11 모두 동치 — 아래 표 | `gate.json` `equivalents` 11 | 변이 원문은 `r1.json` `mutants[].spec` |
+| 차이 ① `acp-child-session.ts` 를 `src/node/shared/` 에 | 수용 — 배치 규칙 (m)(에이전트·데이터만 값으로 닿음) | §10-A · §11 좌표 | `check-ui-thread` |
+| 차이 ② `ALLOWED.n` 정책 시험 1 · e2e 픽스처 2 더 등록 | 수용 — 규칙 (n) 등록 표는 실제 파일 집합 | §11 · §19-G | `check-ui-thread` |
+
+| 동치 변이 | 자리 | 동치 근거 |
+|---|---|---|
+| `persistence-sender.ts:381-and2` | C3 | `'messageKey' in source` 는 TS 좁히기 전용 — `source.messageKey !== undefined` 는 키가 없어도 거짓이라 참거짓이 같다 |
+| `persistence-sender.ts:384-and2` | C3 | 원천이 `tool.call.completed` 인 갱신은 대응상 끝 상태 `tool_call_update` 와 하위 세션 소개뿐 — 소개는 status 가 없고 toolCallId 는 없거나 부모 Task·Agent(질문 도구 아님) |
+| `persistence-sender.ts:433-and3` | C4 | 처리기 사실이 있는 도구 완료는 짝이 없을 때뿐이라 `own === undefined` 가 늘 참 · 다른 사실은 확인이 필요 없다 |
+| `writer.ts:393-ternary2` · `394-ternary2` | C6 | 생각 파트 payload 의 `undefined` 값 키 — `JSON.stringify` 가 빼서 저장 행이 같다 |
+| `writer.ts:461·464·465·468·471-ternary2` | C7 | 도구 결과 입력의 `undefined` 값 키 — 받는 `persistToolResult` 가 다시 `!== undefined` 로 걸러 저장 행 · `linkPublication` 인자가 같다 |
+| `persistence-receiver.ts:104-and2` | C8 | `usage_update` 는 `session.state` 에만 실린다(ADR-015 표 · IT-02 · 송신기 종류 표) |
+
+- 핵심 자리 좌표는 구현 트리(`83444248a`)에서도 같은 코드를 가리킨다(C1~C8 · M6 줄 확인). 시간: r1 304 s(T1 변이 109 s · T2 변이 149 s) + C6 UT 추가 ≈ +20 s.
+- 설계자 probe(구현 트리 `83444248a` · 정정한 `gate.json`, 결과 파일은 판정이 아니라 남기지 않았다): **PASS** · 425 s / 600 s · 보호 6/6 동일 · pair 8/8 · 변이 110 — red 99 · 동치 11 · 찾은 것 0. C6 의 비동치 5 는 기록기 UT 로 모두 red. 작업 예산은 실측(T1 177 s · T2 217 s)에 맞춰 T1 250 s · T2 290 s 로 나눴다(합 600).
+- 구현자 다음 턴(r1.1): 코드 변경 없이 정정한 `gate.json` 으로 게이트를 다시 돌려 `[구현자 기입]` 을 r1.1 로 고치고 `impl/IMPL_DONE` 으로 넘긴다.
 
 ## READY self-review
 

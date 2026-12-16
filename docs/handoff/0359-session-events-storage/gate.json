@@ -74,7 +74,10 @@
       "id": "VP-03",
       "level": "IT",
       "task": "T2",
-      "tests": ["scripts/e2e/session-events-source.test.ts"]
+      "tests": [
+        "scripts/e2e/session-events-source.test.ts",
+        "scripts/e2e/session-events-storage.testfixture.ts"
+      ]
     },
     {
       "id": "VP-05",
@@ -99,7 +102,11 @@
       "id": "VP-01",
       "level": "AT",
       "task": "T2",
-      "tests": ["scripts/e2e/session-events-storage.test.ts"]
+      "tests": [
+        "scripts/e2e/session-events-storage.test.ts",
+        "scripts/e2e/session-events-storage.testfixture.ts",
+        "scripts/e2e/session-events-storage.golden.json"
+      ]
     },
     {
       "id": "VP-02",
@@ -159,7 +166,7 @@
       "file": "src/data/features/history/writer.ts",
       "lines": "376-395",
       "cite": "MD-03 · T-05 — 글·생각 파트 · 하위 세션의 부모 도구 · preview 는 최상위만",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 scripts/e2e/session-events-storage.test.ts",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/features/history/writer.session-events.test.ts scripts/e2e/session-events-storage.test.ts",
       "task": "T2"
     },
     {
@@ -235,17 +242,62 @@
       "task": "T1"
     }
   ],
-  "equivalents": [],
+  "equivalents": [
+    {
+      "mutant": "TM-persistence-sender.ts:381-and2",
+      "reason": "C3 — `'messageKey' in source` 는 TS 좁히기 전용이다. JS 에서 `source.messageKey !== undefined` 는 키가 없을 때도 거짓이라 두 조건의 참거짓이 모든 입력에서 같다"
+    },
+    {
+      "mutant": "TM-persistence-sender.ts:384-and2",
+      "reason": "C3 — 원천이 tool.call.completed 인 갱신은 acp-content 대응상 끝 상태 tool_call_update 와 하위 세션 소개(subagent_update · tool_call_content_chunk)뿐이다. 소개 갱신은 status 가 없어 cancelled 갈래에 들지 않고, toolCallId 는 없거나 부모 Task·Agent 도구라 askResolved(질문 도구 id)에 없다"
+    },
+    {
+      "mutant": "TM-persistence-sender.ts:433-and3",
+      "reason": "C4 — fact 가 있는 tool.call.completed 는 짝 갱신이 없을 때(processorFact(…, false))뿐이라 own === undefined 가 늘 참이고, 다른 처리기 사실(session.updated · response.boundary · 정착 알림)은 needsConfirmation 이 거짓, output.captured 는 own 이 늘 undefined 다"
+    },
+    {
+      "mutant": "TM-writer.ts:393-ternary2",
+      "reason": "C6 — 생각 파트 payload 의 parentToolRunId: undefined — JSON.stringify 가 undefined 값 키를 빼므로 저장되는 행이 같다"
+    },
+    {
+      "mutant": "TM-writer.ts:394-ternary2",
+      "reason": "C6 — 생각 파트 payload 의 signature: undefined — JSON.stringify 가 undefined 값 키를 빼므로 저장되는 행이 같다"
+    },
+    {
+      "mutant": "TM-writer.ts:461-ternary2",
+      "reason": "C7 — durationMs: undefined — 받는 함수 persistToolResult 가 같은 값을 다시 `!== undefined` 로 걸러 JSON 에 넣으므로 저장 행 · linkPublication 인자가 같다"
+    },
+    {
+      "mutant": "TM-writer.ts:464-ternary2",
+      "reason": "C7 — parentToolRunId: undefined — 받는 함수 persistToolResult 가 같은 값을 다시 `!== undefined` 로 걸러 JSON 에 넣으므로 저장 행 · linkPublication 인자가 같다"
+    },
+    {
+      "mutant": "TM-writer.ts:465-ternary2",
+      "reason": "C7 — subagentMeta: undefined — 받는 함수 persistToolResult 가 같은 값을 다시 `!== undefined` 로 걸러 JSON 에 넣으므로 저장 행 · linkPublication 인자가 같다"
+    },
+    {
+      "mutant": "TM-writer.ts:468-ternary2",
+      "reason": "C7 — structuredOutput: undefined — 받는 함수 persistToolResult 가 같은 값을 다시 `!== undefined` 로 걸러 JSON 에 넣으므로 저장 행 · linkPublication 인자가 같다"
+    },
+    {
+      "mutant": "TM-writer.ts:471-ternary2",
+      "reason": "C7 — nonExecution: undefined — 받는 함수 persistToolResult 가 같은 값을 다시 `!== undefined` 로 걸러 JSON 에 넣으므로 저장 행 · linkPublication 인자가 같다"
+    },
+    {
+      "mutant": "TM-persistence-receiver.ts:104-and2",
+      "reason": "C8 — usage_update 는 session.state 칸에만 실린다(ADR-015 동봉 표 · IT-02 · 송신기 ACP_EVENT 표) — 다른 종류에 usage_update 가 오는 입력이 없다"
+    }
+  ],
   "tasks": [
     {
       "id": "T1",
       "title": "세션 이벤트 타입 · 짝 장치 · 처리기 · 저장 송신기",
-      "budgetSeconds": 280
+      "budgetSeconds": 250
     },
     {
       "id": "T2",
       "title": "저장 수신기 · 기록기 · 사용량 · 저장 대조",
-      "budgetSeconds": 260
+      "budgetSeconds": 290
     },
     {
       "id": "T3",
