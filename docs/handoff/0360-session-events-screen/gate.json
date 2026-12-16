@@ -220,7 +220,12 @@
       "task": "T3"
     }
   ],
-  "equivalents": [],
+  "equivalents": [
+    {
+      "mutant": "TM-sessionEventState.ts:51-or2",
+      "reason": "C4 — `!update` 를 지운 변이(`if (id === undefined)`). update 가 null 이면 segmentOf(update?._meta) 가 undefined 라 같은 줄에서 null 을 돌려준다 — `!update` 는 TS 좁히기 전용이라 두 조건의 참거짓이 모든 입력에서 같다(ΔV1)"
+    }
+  ],
   "tasks": [
     {
       "id": "T1",

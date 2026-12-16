@@ -6,6 +6,9 @@
 //   만들지 않고, 받은 차례 그대로, 빠짐없이 싣는다(이 시나리오들에는 처리기가 흡수하는 이벤트가 없다).
 // - 짝 장치(T-03): DB 의 어시스턴트 메시지 묶음 키 집합(메시지 행 · 실패 영수증)은 화면 중계 이벤트의 어시스턴트 메시지 묶음
 //   키 집합과 같다.
+//
+// 0360 S-12 정정(설계 턴): 창 중계가 옛 이벤트에서 세션 이벤트로 바뀐다(0360 D-001). 화면 쪽 메시지 묶음 키는 두 모양에서
+// 모두 읽는다 — 옛 이벤트는 `messageKey`, 세션 이벤트는 `oo.messageKey`. 판정(DB 키 집합 = 화면 키 집합)은 그대로다.
 
 import { describe, expect, it, vi } from 'vitest'
 import type { SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
@@ -82,7 +85,10 @@ describe('0359 IT-01 단일 원천', () => {
       expect(stored).toEqual(received)
 
       const screen = assistantKeys(
-        run.screen.map((ev) => (ev as { messageKey?: unknown }).messageKey)
+        run.screen.map((ev) => {
+          const shown = ev as { messageKey?: unknown; oo?: { messageKey?: unknown } }
+          return shown.messageKey ?? shown.oo?.messageKey
+        })
       )
       const snapshot = store.snapshot()
       const db = assistantKeys([

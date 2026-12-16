@@ -10,7 +10,7 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-16 |
 | 매핑 | H5 2단계 화면 쪽(사용자 결정 2026-12-16 — 하나로). 표시 규칙이 바뀌는 기능 변경이라 구현은 구현 에이전트가 한다 |
-| 상태 | **READY** — 보호 시험 6 + 골든 · S-12 6 · 시제품([`prototype.patch`](prototype.patch)) · `gate.json` |
+| 상태 | **READY(ΔV1)** — 보호 시험 6 + 골든 · S-12 6 + ΔV1 2 · 시제품([`prototype.patch`](prototype.patch)) · `gate.json`(동치 1) · r1 PLAN_GAP 정정은 §20 |
 | 기준 커밋 | `f98e3a198`(0359 verify 2 PASS) |
 
 # Part I — Product & UX Contract
@@ -48,6 +48,7 @@
 
 - 첫 판(DRAFT → READY): D-001~D-009. READY 에서 §14 규칙 R1~R6(시제품 실측)을 더했다 — 결정 변경 없음.
 - 결과(사용자에게 보이는 차이): 새 대화 첫 메시지가 삽입 전까지 '보내는 중' · 진행 표시가 running 부터 · Work 에서 응답 중 입력을 더해도 한 구간. 그 밖은 그대로.
+- ΔV1(r1 PLAN_GAP, §20): 결정 변경 없음 — 앞 handoff 보호 시험 S-12 2 · C4 동치 1 · §10-A `prompt.accepted` 행 정정 · r1.1 요구 4(옛 `send` 지움 · 하위 세션 id 규칙 한 곳 · '보내는 중' 표시 · 비보호 시험 전환).
 
 ## 4. 요구 비판적 검토
 
@@ -157,7 +158,7 @@ TO-BE  조정자 ─turn→ 발행기[저장(세션 이벤트) → 제목 → �
 | `output.captured` · `artifact.published` | `artifact.published` | 없음 | `artifact`(확인 참조) · `toolCallId` · `responseId` |
 | `session.updated` | `session.info` | 설정 옵션 갱신이 오면 그것 | `patch` |
 | `message.queued` | `prompt.queued` | prompt 내용(ACP 내용 블록) | `id` · `createdAt` · `requirements` · `attachmentViews` |
-| `message.committed` · `input.received` | `prompt.accepted` | `{ messageId }`(삽입 id) | `ids` · `messageKey` · `messageId`(DB) · `createdAt` · `text` · `requirements` · `attachmentViews` · `origin` |
+| `message.committed` · `input.received` | `prompt.accepted` | `{ messageId }`(삽입 id) — ΔV1: 없음(§20) | `ids` · `messageKey` · `messageId`(DB — ΔV1: 칸 이름 `rowId`, §20) · `createdAt` · `text` · `requirements` · `attachmentViews` · `origin` |
 | `message.cancelled` · 보내기 거절 `error` | `prompt.cancelled` | 없음 | `ids` · `error`(거절 사유) |
 | `chat.activity` | `session.activity` | 없음 | 활동 스냅숏 |
 | `worktree.preparing` | `worktree.progress` | 없음 | `step` |
@@ -244,6 +245,7 @@ TO-BE  조정자 ─turn→ 발행기[저장(세션 이벤트) → 제목 → �
 | 0347 `acp-lifecycle.stages` · `claude-acp-signals.recorded` · 0351 `acp-content.recorded` · `opencode-channel.acp-content` · 0356 `acp-lifecycle.background` | 기록할 때 구간 id 확장 키만 떼고 그대로 판정(`withoutSegment`) | 통과(36) · 통과(39, ST-02 포함) |
 
 - 구간 id 로 깨지는 비보호 시험(구현자 몫): `acp-lifecycle.test.ts` 5 · `opencode/v1/channel.acp-port.test.ts` 7(시제품 실측).
+- ΔV1 에서 S-12 2(0359 IT-01 · 0346 `session-order`)를 더했다 — §20.
 
 ### 시간 분배
 
@@ -270,12 +272,37 @@ TO-BE  조정자 ─turn→ 발행기[저장(세션 이벤트) → 제목 → �
 - 시제품 실측: `tsc -p tsconfig.node.json` 0 오류 · 0359 AT-01·IT-01(Work 골든 포함)이 ACP 구간 id 만으로 통과 · ST-02 · IT-02 · S-12 정정본 통과.
 - 구현 마지막: 전체 게이트 PASS + `npm run lint && npm run typecheck` + `check-ui-thread` · `check-test-budgets` · `check-doc-inventory --check` · `check-product-naming` · `IPC_CONTRACT.md` `oo:chat:event` 행 · 화면 시각 확인(보내는 중 표시 · Work 구간 · 진행 표시 — 사람 실기).
 
+## 20. ΔV1 — r1 PLAN_GAP 정정(설계 턴, 2026-12-16)
+
+판정: r1([`r1.md`](evidence/gate/r1.md) — FAIL · 163 s / 600 s · pair 9/10 · 변이 36/37 red)의 PLAN_GAP 2 는 모두 설계 결함이다 — 앞 handoff 보호 시험 S-12 하나를 놓쳤고 동치 하나를 등록하지 않았다. 결정·AC·이번 handoff 보호 시험은 그대로다. 설계 대비 차이 넷 가운데 차이 1 은 받지 않고 r1.1 에서 지우며, 차이 2~4 는 받는다.
+
+| r1 항목 | 판정 | 정정 | 근거(관측) |
+|---|---|---|---|
+| PLAN_GAP 1 — 0359 IT-01 이 화면 묶음 키를 최상위 `messageKey` 로만 읽는다(VP-08 7 red) | 채택 — 시제품 하네스가 창에 옛 이벤트를 내던 탓에 S-12 목록에서 빠졌다 | S-12: 원본·사본이 `messageKey ?? oo.messageKey` 를 읽는다. 판정(DB 키 집합 = 화면 키 집합)은 그대로 | `238ea4cc1` 트리에서 7/7 통과(정정 전 7 red) |
+| PLAN_GAP 2 — C4 `TM-sessionEventState.ts:51-or2` 생존 | 채택 — 동치 | `gate.json` `equivalents` 1 | 변이는 `if (id === undefined)` — update 가 null 이면 `segmentOf(update?._meta)` 도 undefined 라 같은 null. 형제 `51-if1`·`51-or3` 는 red(`r1.md:67·69`) |
+| 차이 1 송신기 옛 `send?` 유지(0346 보호 시험 호환) | 받지 않음 — D-001 "옛 이벤트를 창으로 보내지 않는다" 와 어긋나는 길이 남는다 | S-12: 0346 `session-order` 원본·사본이 `sendEvent` 를 주입하고 창 출력을 두 모양에서 같은 글로 읽는다(`label`). 세션 id 없는 턴 오류는 그 턴 세션으로 간다(`s1:error`) | `238ea4cc1` 트리에서 7/7 통과 — 시험이 `send` 를 주입하지 않는다 |
+| 차이 2 창 `prompt.accepted` 에 `acp` 없음 | 받음 — §10-A 행이 IT-01(창 ACP 열 = 처리기가 받은 갱신 열)과 어긋났다 | §10-A `prompt.accepted`: `acp` 없음 · DB 행 id 칸은 `rowId`(IT-02 `session-events.screen.contract.test.ts:103`) | ACP 쪽 삽입 메아리는 `user_message` 갱신으로 따로 실린다(§10-A 아래 줄) · `prompt.accepted` 의 `acp` 는 선택 칸 |
+| 차이 3 하위 세션(`subagent:<id>`) 창 이벤트를 부모 대화로 보냄(`chatStore.ts:644-665`) | 받음 — 단, 하위 세션 id 규칙은 한 곳에 둔다 | r1.1 요구(아래) | `rg -n "'subagent:'" app/src -g '!*.test.*' -g '!*.testfixture.*'` 13줄 = 규칙 1 · 창 10(r1 이 더함) · 에이전트 2(기존) |
+| 차이 4 소유 입력이 없는 실패 영수증을 같은 구간 id 의 Work 구간에 붙임(`turnFailures.ts:61-90`) | 받음 — D-006(영수증 `responseBoundaryId` = 구간 id)대로 id 가 같은 구간에만 붙고 없으면 버린다 | 없음 | `findBoundaryOwner` 는 id 일치만 찾는다 — 보고의 "마지막 구간 폴백" 은 표현 차이 |
+
+| r1.1 요구(구현자) | 완료 관측 |
+|---|---|
+| 차이 1 지움 — `PersistenceSenderDeps.send` 와 `emitScreen` 의 옛 갈래 | `rg -n -e 'send\?\(' -e 'deps\.send\b' app/src/agent/app/agent-host/persistence-sender.ts` 0줄(지금 3) · VP-10 통과 |
+| 하위 세션 id 규칙 한 곳 — `src/node/shared/acp-child-session.ts` 를 `src/shared/` 로 옮기고(창도 값으로 닿는다 — 배치 규칙 (m)) 문자열 직접 해석 12줄을 `acpChildSession`·`acpChildToolRun` 으로 | 위 `rg` 가 규칙 파일 1줄 · `check-ui-thread` 통과 |
+| 보류 버블 '보내는 중' 표시(D-004 · Part I §5 · §10-C H1) — r1 은 `Message.pending` 을 그리는 곳이 없다(구현 보고 Product/UX) | 디자인 시스템의 기존 토큰·컴포넌트로 보류 사용자 버블에 '보내는 중' 문구(i18n)를 붙이고, 삽입 확인에 같은 자리에서 사라진다(R5). 사람 실기(§19-G) |
+| 비보호 시험 전환 — `typecheck:test` 29 오류 8 파일 · `typecheck:web` 15 오류 2 파일(ΔV1 트리 실측) · 그 밖 실행 실패 | `npm run lint && npm run typecheck` 0 오류 · 비-DB vitest 전체 green |
+
+- 핵심 자리 좌표는 r1 트리(`238ea4cc1`)에서도 같은 코드를 가리킨다 — r1 게이트가 C1~C5 를 변이하고 M1~M4 원문을 찾았다. C4 자리(`sessionEventState.ts:33-57`)를 옮겨야 하면 PLAN_GAP 으로 알린다 — 핵심 자리 줄과 동치 id 가 함께 움직인다.
+- 설계자 probe(r1 트리 `238ea4cc1` + ΔV1 S-12 사본 · 정정한 `gate.json`, 결과 파일은 판정이 아니라 남기지 않았다): **PASS** · 231 s / 600 s · 보호 7/7 동일 · pair 10/10(VP-08 15/15 · VP-10 56/56) · 변이 37 — red 36 · 동치 1 · 찾은 것 0. S-12 두 사본은 `typecheck:test` · eslint · prettier 0 오류.
+- 다음: 구현자 r1.1 — 위 요구를 구현하고 전체 게이트를 다시 돌려 `[구현자 기입]` 을 r1.1 로 고친 뒤 `impl/IMPL_DONE` 으로 넘긴다.
+
 ## READY self-review
 
 - Decision Ledger ↔ AC 충돌 0 — D-001 ↔ AC1·AC2 · D-002 ↔ AC1 · D-003 ↔ AC3 · D-004 ↔ AC3(R5) · D-005 ↔ AC4 · D-006 ↔ AC4·AC5·AC6 · D-007 ↔ AC1 · D-008 ↔ AC3(idle 하나) · D-009 ↔ §19.
 - 보호 시험 6 + 골든 · 기준 트리 실패 확인 · 시제품에서 ST-02·IT-02 통과(AT-01·IT-01·ST-01 은 화면·창 배선이 구현 몫이라 시제품 밖) · S-12 6 파일(기준 트리 · 시제품 모두 통과).
 - `gate.json` dry-run 형식 오류 0 · 시간 분배 합 600 s · census 미분류 0.
 - 설계 커밋은 구현 산출을 담지 않는다 — 시제품은 패치 파일로만 둔다. S-12 사본만 원본과 함께 담는다.
+- ΔV1 — ACTIVE 결정 ↔ AC 충돌 0: D-001 ↔ 차이 1 지움 · D-002 ↔ 차이 2(창 ACP 열 = 받은 갱신 열, IT-01) · D-004 ↔ '보내는 중' 표시 · D-006 ↔ 차이 4. S-12 2 는 r1 트리에서 통과하고 `gate.json` dry-run 형식 오류 0 · probe PASS 231 s.
 
 ## [구현자 기입] 구현 보고 (r1)
 
