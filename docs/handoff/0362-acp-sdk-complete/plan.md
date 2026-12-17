@@ -418,4 +418,29 @@
   - 어느 안이든 §11-A 차례와 D-006 문장을 함께 고친다.
 - **함께 정할 것**: (a) 게이트 핵심 생존 변이 `32-or3`·`32-or4`의 동치 등록 — JSON 도메인에서 동치, 확인 실행 표본 20개 차이 0 (r1.1 발견 (a)). (b) 0351 보호 사본 `acp-content.recorded.test.ts` 기대값 3건 — D-005·D-013 과 상충. ΔV2 에서 같이 정한다.
 
+## [구현자 기입] r1.2 — 착수 판정 (PLAN_GAP · 코드 변경 0)
+
+판정: **PLAN_GAP** — r1.2 목록을 그대로 한 턴에 구현하면 골든이 green 인 중간 지점을 만들 수 없고, 어댑터 쪽 전환이 어느 턴에도 배정되지 않았다. 코드는 바꾸지 않았다(트리 = HEAD `7c41dde`).
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | 코드 변경 0. 이번 턴에 한 일: `app/node_modules` 설치(`ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --ignore-scripts` — better-sqlite3 미빌드라 DB 스위트는 돌리지 않았다, 게이트 pair 는 전부 비-DB). 설치 전 첫 게이트 실행은 node_modules 부재로 1 s 에 실패했고 같은 라벨 증거를 덮어썼다. |
+| 게이트 결과 | [evidence/gate/r1.2.md](evidence/gate/r1.2.md) · FAIL · 41 s / 600 s · 보호 3/3 동일 · pair 4/6 · 변이 29 중 red 27 · 동치 등록 2(green). 골든 VP-02 15/15 · VP-03 15/15 · VP-05 17/17 · VP-06 11/11. red 는 VP-04(IT-01 옛 이름) · VP-01(AT-01 문서, T2) 뿐이다 — r1.1 과 같다. |
+| 설계 대비 차이 | 없음(구현하지 않았다). 설계 대비 발견 네 건은 아래 PLAN_GAP — r1.2. |
+| Product/UX 파생 검토 | 사용자 대면 변화 없음(골든 green). 새 문자열·상태 없음. 범위 밖 메모: 분류 없는 idle 오류의 화면 문구는 D-005 기본값(`stream_error`)을 어떻게 보일지 r1.2 설계에서 정한다. |
+| 발견 | PLAN_GAP — r1.2 아래 네 건. `npm run typecheck` 268 오류 · 63 파일(TS2339 174 · TS2305 37 · TS2554 28) — r1.1 기록과 같다. |
+
+## PLAN_GAP — r1.2 (구현자 → 설계자)
+
+구현을 멈춘다. 보호 시험·`gate.json`·Decision·AC 는 건드리지 않았다.
+
+- **막힌 자리 1 — 어댑터 출력 전환이 §11-A 어느 턴에도 없다(plan 내부 공백).** D-003 은 어댑터 출력을 ACP 하나로 하고 하네스 해석의 중간 표현을 사설 `HarnessEvent` 로 둔다(T1 범위에 있음). 그런데 ACP 를 만드는 `app/src/agent/adapters/common/acp-content.ts:93` `map(events: readonly NormalizedEvent[])` 와 하네스 해석 `app/src/agent/adapters/claude/map.ts:368` `claudeToNormalized(): NormalizedEvent[]`(OpenCode `v1/map.ts`·`activity.ts` 도 같다)는 옛 이벤트를 입출력으로 쓴다. r1.2 의 "`eventBatches` 삭제"는 이 전환이 먼저여야 성립하는데, 그 전환을 배정한 행이 없다.
+- **막힌 자리 2 — D-014(`user_message` 글)가 어느 턴에도 없다.** §10-A 는 `input.received` 글을 `user_message.content` 로 싣는다고 "새로"라고 적었다. 실제 `app/src/agent/adapters/common/acp-lifecycle.ts:133-135` 는 `{ sessionUpdate: 'user_message', messageId }` 만 낸다. r1.1 은 이 자리를 건드리지 않았고(diff: `acp-lifecycle.ts` 는 종료 분류만), r1.2 목록에도 없다.
+- **규모 — r1.2 는 한 턴에 닫히지 않는다(관측).** 처리기 `session-runtime.ts` 1616줄(옛 이벤트 판정 7곳 · 다리 · 짝 장치) · 조정자 `turn-coordinator.ts` 701줄(`ev.type` 분기 19) · 송신기 `persistence-sender.ts` 808줄(분기 37) · 비보호 시험 97 파일이 `NormalizedEvent` 를 import 한다. 출력 타입이 처리기 → 조정자 → 송신기로 한꺼번에 바뀌어, 골든이 green 인 중간 지점을 이 설계로는 자를 수 없다(§11-A "턴마다 골든 green" 과 충돌).
+- **§10-A "있음" 열 — 행별 대조 안 함.** 확장 상수는 있다(`acp-extensions.ts:21` schedules · `:28` output_captured). 나머지 "있음" 행은 `map.ts` 출력과 대조하지 않았다 — 설계자가 행마다 확인해야 한다.
+- **설계자가 정할 것** (구현자는 고르지 않는다):
+  - 안 1 — 턴 추가: 옛 이벤트 계약은 그대로 두고 HarnessEvent 이름·위치 이전 · `acp-content` 입력 전환 · D-014 를 먼저 한 턴(골든 green 유지). 그다음 r1.2 = 처리기·조정자·송신기 전환과 `eventBatches`·다리·짝 장치 삭제.
+  - 안 2 — r1.2 를 처리기 → 조정자 → 송신기 세 턴으로 나눈다. 각 중간에 옛 이벤트와 세션 이벤트가 함께 흐르는 시기가 생기므로, 그 공존을 D-003 과 어떻게 맞출지 정해야 한다.
+  - 함께: typecheck 허용 범위(r1.2·r1.3 까지 `typecheck:test` 적색을 허용하는지 — §19-G 의 r1.1 끝 조건 "typecheck 0"은 닫히지 않았다), D-014 를 소유할 턴.
+
 ## [검증자 기입] 파생 이슈
