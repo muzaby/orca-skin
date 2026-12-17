@@ -200,3 +200,5 @@
 | 발견 | 구현 세부(선조치): (1) 설계 대비 차이 (1) 참조. 범위 밖 관측(멈추지 않음): lint 경고 20건은 렌더러 4개 파일의 기존 경고로 이 변경과 무관하다. 창 채팅 `turn.ended` 와 OpenCode `session.idle` 은 D-005 대로 그대로다. PLAN_GAP 0. |
 
 ## [검증자 기입] 파생 이슈
+
+- verify 1(PASS): D1 `docs/decisions/README.md:44` 029 행이 015·016 사이 — 불필요(순서 밖, AC1 은 존재만 요구). 상세 [verify.md](verify.md).
