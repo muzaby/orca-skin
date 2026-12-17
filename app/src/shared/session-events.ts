@@ -11,7 +11,7 @@ import type {
   ChatActivitySnapshot,
   ClassifiedError,
   DiffRequirementAnchor,
-  NormalizedEvent,
+  SessionPatch,
   PermissionAction,
   PermissionOrigin,
   SubagentTaskMeta,
@@ -32,8 +32,8 @@ import type {
   AcpSessionUpdateKind
 } from './acp/v2'
 
-/** 세션 확정 패치(0362 — 시제품: 옛 이벤트에서 떼어 낸 이름). */
-export type SessionPatch = Extract<NormalizedEvent, { type: 'session.updated' }>['patch']
+/** 세션 확정 패치(0362 D-005 · 처리기 사실) — 정의는 ipc 에 두고 여기서 세션 이벤트 이름으로 다시 낸다. */
+export type { SessionPatch } from './ipc'
 
 export type SessionEventType =
   | 'session.message'

@@ -1,9 +1,10 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { describe, expect, it } from 'vitest'
-import type { LoadedSession, NormalizedEvent } from '../../../../../shared/ipc'
+import type { LoadedSession } from '../../../../../shared/ipc'
 import { type ChatAction, type ChatState, chatReducer, initialChatState } from './chatReducer'
 import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
-const recv = (event: NormalizedEvent): ChatAction => ({
+const recv = (event: TestWireEvent): ChatAction => ({
   type: 'RECV_EVENT',
   event: legacyToSessionEvent(event)
 })

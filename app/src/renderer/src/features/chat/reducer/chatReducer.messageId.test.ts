@@ -1,5 +1,6 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { describe, expect, it, vi } from 'vitest'
-import type { AppMessagePart, LoadedMessage, NormalizedEvent } from '../../../../../shared/ipc'
+import type { AppMessagePart, LoadedMessage } from '../../../../../shared/ipc'
 import { userMessageId } from '../../../../../shared/message-id'
 import { transcriptIndexFor } from '../lib/transcriptIndex'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
@@ -31,7 +32,7 @@ const loadWork = (messages: LoadedMessage[], complete = true): ChatState =>
     complete
   })
 
-const recv = (state: ChatState, event: NormalizedEvent): ChatState =>
+const recv = (state: ChatState, event: TestWireEvent): ChatState =>
   chatReducer(state, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) })
 
 describe('VP-07 chatReducer message identity (r1~r17)', () => {
@@ -707,7 +708,7 @@ describe('VP-07 chatReducer message identity (r1~r17)', () => {
       sessionId: 's',
       boundary: { id: 'rb1', phase: 'begin', kind: 'work' },
       messageKey: 'a:1'
-    } as NormalizedEvent)
+    } as TestWireEvent)
     // 시작 조각은 구간의 첫 표시 내용 앞에 쓴다(R1) — 표시 내용을 하나 둔다.
     s = recv(s, {
       type: 'tool.call.completed',
@@ -722,14 +723,14 @@ describe('VP-07 chatReducer message identity (r1~r17)', () => {
       sessionId: 's',
       boundary: { id: 'rb1', phase: 'end', outcome: 'ended' },
       messageKey: 'a:1'
-    } as NormalizedEvent)
+    } as TestWireEvent)
     expect(s.messages[0].parts).toHaveLength(5)
     s = recv(s, {
       type: 'response.boundary',
       sessionId: 's',
       boundary: { id: 'rb1', phase: 'end', outcome: 'ended' },
       messageKey: 'a:1'
-    } as NormalizedEvent)
+    } as TestWireEvent)
     // 닫힌 구간의 끝은 다시 쓰지 않는다(R2): 반복된 끝·열린 적 없는 구간의 끝·닫힌 뒤의 끝은 조각을 더하거나 바꾸지 않는다.
     expect(s.messages[0].parts).toHaveLength(5)
     s = recv(s, {

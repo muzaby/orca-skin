@@ -1,6 +1,7 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { describe, it, expect } from 'vitest'
 import { createEventCoalescer, type CoalescerScheduler, type DeltaEvent } from './eventCoalescer'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
+
 import type { SessionEvent } from '../../../../../shared/session-events'
 import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
@@ -25,19 +26,19 @@ function fakeScheduler(): CoalescerScheduler & { tick: () => void; pending: () =
   }
 }
 
-const delta = (text: string): NormalizedEvent =>
+const delta = (text: string): TestWireEvent =>
   ({
     type: 'message.delta',
     sessionId: 's',
     delta: { text }
-  }) as NormalizedEvent
+  }) as TestWireEvent
 
-const completed = (text: string): NormalizedEvent =>
+const completed = (text: string): TestWireEvent =>
   ({
     type: 'message.completed',
     sessionId: 's',
     message: { text }
-  }) as NormalizedEvent
+  }) as TestWireEvent
 
 describe('createEventCoalescer', () => {
   function createSink(out: Array<SessionEvent | readonly DeltaEvent[]>): {

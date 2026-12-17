@@ -8,12 +8,13 @@
 // 피어 포트는 두 호스트가 모두 준비된 뒤에 온다(EP-19) — 데이터 호스트가 필요한 기동 일(배포·스킬
 // 사본·설정 반응)은 첫 연결에서 돈다.
 
+import type { HarnessEvent } from '../../adapters/common/harness-event'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import type { HostToShell } from '../../../shared/host-protocol'
 import { parseAgentKind } from '../../../shared/agent-kind'
-import type { DebugMockState, NormalizedEvent, SkillInfo } from '../../../shared/ipc'
+import type { DebugMockState, SkillInfo } from '../../../shared/ipc'
 import { resourceQuery } from '../../adapters/common/resource-query'
 import { loadClaudeSdk } from '../../adapters/claude/sdk'
 import { claudeNativePaths } from '../../../node/adapters/claude/native-paths'
@@ -868,7 +869,7 @@ export class AgentBootstrap implements HostAssembly {
     const supervisor = this.supervisor
     const publisher = this.publisher
     if (supervisor && publisher) {
-      const emit = (turn: TurnContext<ClientRef>, ev: NormalizedEvent): void => {
+      const emit = (turn: TurnContext<ClientRef>, ev: HarnessEvent): void => {
         try {
           publisher.publish({ route: 'turn', turn, event: ev })
         } catch (e) {

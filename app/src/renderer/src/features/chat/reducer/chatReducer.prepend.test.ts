@@ -1,5 +1,6 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { describe, expect, it, vi } from 'vitest'
-import type { AppMessagePart, LoadedMessage, NormalizedEvent } from '../../../../../shared/ipc'
+import type { AppMessagePart, LoadedMessage } from '../../../../../shared/ipc'
 import { chatActions, ingestChatEvent, useChatStore } from '../store/chatStore'
 import { chatReducer, initialChatState, hasHandoffHistory, type ChatState } from './chatReducer'
 import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
@@ -22,7 +23,7 @@ const LOAD = (
     complete
   })
 const tail = [message('u:tail', 'user', text('next'))]
-const result = (id: string, result: string, owner = true): NormalizedEvent => ({
+const result = (id: string, result: string, owner = true): TestWireEvent => ({
   type: 'tool.call.completed',
   sessionId: 's',
   messageKey: id,
@@ -31,7 +32,7 @@ const result = (id: string, result: string, owner = true): NormalizedEvent => ({
   result,
   isError: false
 })
-const recv = (state: ChatState, event: NormalizedEvent): ChatState =>
+const recv = (state: ChatState, event: TestWireEvent): ChatState =>
   chatReducer(state, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) })
 const prepend = (state: ChatState, messages: LoadedMessage[], reachedStart = false): ChatState =>
   chatReducer(state, { type: 'PREPEND_HISTORY', messages, reachedStart })
@@ -152,7 +153,7 @@ describe('transcript history prepend', () => {
       publicationId: string
     ): Extract<AppMessagePart, { type: 'artifact' }>['artifact'] =>
       ({ publicationId }) as Extract<AppMessagePart, { type: 'artifact' }>['artifact']
-    const event: NormalizedEvent = {
+    const event: TestWireEvent = {
       type: 'output.captured',
       sessionId: 's',
       responseId: 'response',
@@ -166,7 +167,7 @@ describe('transcript history prepend', () => {
         { type: 'tool_call', toolName: 'Read', toolRunId: 'tool', args: {} }
       )
     ]
-    const other: NormalizedEvent = {
+    const other: TestWireEvent = {
       ...event,
       responseId: undefined,
       toolRunId: 'tool',
@@ -197,7 +198,7 @@ describe('transcript history prepend', () => {
     id: string,
     ref: { toolRunId?: string; responseId?: string },
     title = id
-  ): NormalizedEvent => ({
+  ): TestWireEvent => ({
     type: 'output.captured',
     sessionId: 's',
     artifact: publication(id, title).artifact,
@@ -516,7 +517,7 @@ describe('transcript history prepend', () => {
       AppMessagePart,
       { type: 'artifact' }
     >['artifact']
-    const events: NormalizedEvent[] = [
+    const events: TestWireEvent[] = [
       { type: 'output.captured', sessionId: 's', responseId: 'r', artifact },
       { type: 'output.captured', sessionId: 's', toolRunId: 't', artifact }
     ]
@@ -549,22 +550,22 @@ describe('transcript history prepend', () => {
       )
     ]
     const evFinal = result('a:old', 'final')
-    const evEnd: NormalizedEvent = {
+    const evEnd: TestWireEvent = {
       type: 'response.boundary',
       sessionId: 's',
       boundary: { id: 'rb1', phase: 'end', outcome: 'ended' },
       messageKey: 'a:old',
       messageKeySource: 'owner'
-    } as NormalizedEvent
+    } as TestWireEvent
     // 시작 조각은 구간의 첫 표시 내용과 함께 쓰이므로(R1) 시작을 먼저 보내 구간을 연다 — 끝은 열린 구간에만 쓰인다(R2).
-    const evBegin: NormalizedEvent = {
+    const evBegin: TestWireEvent = {
       type: 'response.boundary',
       sessionId: 's',
       boundary: { id: 'rb1', phase: 'begin' },
       messageKey: 'a:old',
       messageKeySource: 'owner'
-    } as NormalizedEvent
-    const published = (id: string): NormalizedEvent => ({
+    } as TestWireEvent
+    const published = (id: string): TestWireEvent => ({
       type: 'tool.call.completed',
       sessionId: 's',
       toolRunId: 'tool',
@@ -576,7 +577,7 @@ describe('transcript history prepend', () => {
     })
     const evP1 = published('P1')
     const evP2 = published('P2')
-    const evQ1: NormalizedEvent = {
+    const evQ1: TestWireEvent = {
       type: 'output.captured',
       sessionId: 's',
       responseId: 'rb1',
@@ -786,7 +787,7 @@ describe('transcript history prepend', () => {
     const earlier = message('a:before', 'assistant', text('retained'))
     const owner = message('a:owner', 'assistant', begin, end('other', 'ended'), end('r', 'aborted'))
     const start = LOAD(tail)
-    const changed: NormalizedEvent = {
+    const changed: TestWireEvent = {
       type: 'response.boundary',
       sessionId: 's',
       messageKey: 'a:owner',
@@ -794,7 +795,7 @@ describe('transcript history prepend', () => {
       boundary: end('r', 'ended').boundary
     }
     const other = result('a:before', 'current')
-    const reasoning = (value: string): NormalizedEvent => ({
+    const reasoning = (value: string): TestWireEvent => ({
       type: 'message.reasoning',
       sessionId: 's',
       messageKey: 'a:before',
@@ -822,7 +823,7 @@ describe('transcript history prepend', () => {
   })
 
   it('g7 replays a notice and result sharing one tool ID, in either arrival order', () => {
-    const notice = (toolUseId: string): NormalizedEvent => ({
+    const notice = (toolUseId: string): TestWireEvent => ({
       type: 'subagent.task',
       phase: 'settled',
       background: true,

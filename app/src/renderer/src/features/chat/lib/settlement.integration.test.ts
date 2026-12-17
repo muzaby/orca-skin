@@ -1,7 +1,8 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { describe, expect, it } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { LoadedSession, NormalizedEvent } from '../../../../../shared/ipc'
+import type { LoadedSession } from '../../../../../shared/ipc'
 import { SETTLEMENT_LOADED } from '../../../../../shared/contract-history-parts.testfixture'
 import {
   SETTLEMENT_FLOWS,
@@ -20,7 +21,7 @@ describe('0239 SDK to persisted and rendered settlement', () => {
   it.each(SETTLEMENT_SCENARIOS)(
     'keeps live and loaded %s outcomes equal through the full result path',
     (scenario) => {
-      const delivered = SETTLEMENT_FLOWS[scenario].events as NormalizedEvent[]
+      const delivered = SETTLEMENT_FLOWS[scenario].events as TestWireEvent[]
       let live = chatReducer(initialChatState, { type: 'BEGIN_TURN' })
       for (const event of delivered)
         live = chatReducer(live, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) })

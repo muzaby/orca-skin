@@ -1,7 +1,8 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 import { describe, it, expect } from 'vitest'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
-import type { AskQuestionRequest, NormalizedEvent } from '../../../../../shared/ipc'
+import type { AskQuestionRequest } from '../../../../../shared/ipc'
 
 const REQ = (requestId: string): AskQuestionRequest => ({
   requestId,
@@ -19,14 +20,14 @@ const REQ = (requestId: string): AskQuestionRequest => ({
 })
 
 const recv = (
-  ev: NormalizedEvent
+  ev: TestWireEvent
 ): { type: 'RECV_EVENT'; event: ReturnType<typeof legacyToSessionEvent> } => ({
   type: 'RECV_EVENT',
   event: legacyToSessionEvent(ev)
 })
 
 // AskUserQuestion 은 permission.requested(action.kind='ask_question')로 도착한다(B2).
-const askEvent = (id: string): NormalizedEvent => ({
+const askEvent = (id: string): TestWireEvent => ({
   type: 'permission.requested',
   approvalId: id,
   origin: 'agent',

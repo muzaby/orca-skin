@@ -1,7 +1,8 @@
+import type { HarnessEvent } from '../../common/harness-event'
 import type { Event, OpencodeClient } from '@opencode-ai/sdk/v2/client'
 import { randomUUID } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
-import type { NormalizedEvent } from '../../../../shared/ipc'
+
 import type { NativeComposerCatalog, NativeResource } from '../../../../shared/native-resources'
 import { pluginMentionIds } from '../../../../shared/plugin-mention'
 import { reportError } from '../../../../node/infra/error-report'
@@ -47,10 +48,7 @@ async function readFailedResponse(
   parentID: string,
   signal: AbortSignal
 ): Promise<
-  | Pick<
-      Extract<NormalizedEvent, { type: 'error' }>,
-      'error' | 'nativeMessageId' | 'responseInputIds'
-    >
+  | Pick<Extract<HarnessEvent, { type: 'error' }>, 'error' | 'nativeMessageId' | 'responseInputIds'>
   | undefined
 > {
   try {
@@ -231,7 +229,7 @@ export function openCodeChannel(
       url: `data:${part.mimeType};base64,${part.data}`
     }))
   ]
-  const aborted = (): NormalizedEvent => ({
+  const aborted = (): HarnessEvent => ({
     type: 'turn.aborted',
     ...(sessionId ? { sessionId } : {}),
     reason: 'user_cancelled'
@@ -254,7 +252,7 @@ export function openCodeChannel(
   const queue: ProviderMessageBatch[] = []
   let submitting: ProviderMessageBatch[] | undefined
   let wake: (() => void) | undefined
-  const publish = (events: NormalizedEvent[], acpOwners: readonly number[] = []): void => {
+  const publish = (events: HarnessEvent[], acpOwners: readonly number[] = []): void => {
     if (closed) return
     const batch = {
       sequence: ++sequence,

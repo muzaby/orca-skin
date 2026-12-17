@@ -1,4 +1,4 @@
-// 대화 내용 → ACP v2 내용 갱신(ADR-019). 하네스를 모른다 — 두 채널이 어댑터 출력(NormalizedEvent)에서
+// 대화 내용 → ACP v2 내용 갱신(ADR-019). 하네스를 모른다 — 두 채널이 어댑터 출력(HarnessEvent)에서
 // 같은 규칙으로 갱신을 만든다. 상태는 셋뿐이다: 열린 메시지 id · 소개한 하위 세션 · 도구 호출이 난 세션.
 //
 // 규칙:
@@ -12,6 +12,7 @@
 // - ACP 필드가 없는 표시 값은 같은 이름의 `_meta["com.orcinus-orca/<필드>"]` 에 원형으로 싣는다.
 // - 하네스 입력 삽입·끝·오류는 수명 기계가 낸다. 처리기·창이 만드는 이벤트는 포트 밖이다.
 
+import type { HarnessEvent } from './harness-event'
 import { randomUUID } from 'node:crypto'
 import {
   OO_BACKGROUND_FACT,
@@ -22,7 +23,7 @@ import {
   type OoAcpSessionUpdate,
   type OoProviderRecord
 } from './acp-extensions'
-import type { BackgroundFact, ProviderMessageEvent } from '../../../shared/background-task'
+import type { BackgroundFact, ProviderRecord } from '../../../shared/background-task'
 import type {
   AcpBackgroundWork,
   AcpMeta,
@@ -30,7 +31,7 @@ import type {
   AcpToolCallStatus,
   AcpToolKind
 } from '../../../shared/acp/v2'
-import type { NormalizedEvent } from '../../../shared/ipc'
+
 import { withRetractedMeta, withSessionMeta } from '../../../shared/acp-oo-meta'
 import { ACP_INTERNAL_ERROR, type AcpLifecycleSignal } from './acp-port'
 import { acpChildSession, acpChildToolRun } from '../../../shared/acp-child-session'
@@ -79,7 +80,7 @@ const withMeta = <T extends object>(update: T, fields: Record<string, unknown>):
 
 /** 작업 단계 → 하위 세션 상태. started 는 running, 정착은 idle(완료 end_turn · 실패 error · 멈춤 cancelled). */
 function taskState(
-  event: Extract<NormalizedEvent, { type: 'subagent.task' }>
+  event: Extract<HarnessEvent, { type: 'subagent.task' }>
 ): AcpStateUpdate | undefined {
   if (event.phase === 'started') return { state: 'running' }
   if (event.phase !== 'settled' || !event.status) return undefined
@@ -94,12 +95,12 @@ function taskState(
 
 export interface AcpContent {
   /** 한 하네스 신호에서 나온 어댑터 출력 → 보낼 내용 신호(순서 그대로). */
-  map(events: readonly NormalizedEvent[]): AcpLifecycleSignal[]
+  map(events: readonly HarnessEvent[]): AcpLifecycleSignal[]
   /**
    * 한 하네스 신호의 백그라운드 이벤트 → 터미널 · 합성 도구 호출 갱신과 채널 세션의 백그라운드 목록(ADR-024).
    * 같은 신호의 `map` 보다 먼저 부른다 — 작업 종류를 먼저 알아야 셸 작업을 하위 세션으로 내지 않는다.
    */
-  background(events: readonly (BackgroundFact | ProviderMessageEvent)[]): AcpLifecycleSignal[]
+  background(events: readonly (BackgroundFact | ProviderRecord)[]): AcpLifecycleSignal[]
   /**
    * 멈출 수 있는 대상의 하네스 작업(ADR-025) — cancel 능력을 알렸고 아직 끝나지 않은 터미널 · 합성 도구 호출 · 하위 세션만.
    * `foreground` 는 아직 전경인 하위 작업을 띄운 도구 id 다(멈추기 전에 백그라운드로 돌려야 하는 하네스가 있다).

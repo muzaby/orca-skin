@@ -90,8 +90,8 @@ const AttachmentViewSchema: z.ZodType<AttachmentView> = z.object({
   sizeBytes: z.number().int().nonnegative().optional()
 })
 
-// oo:chat:event 는 main→renderer send(검증 불요)라 NormalizedEvent 용 zod 스키마는 두지 않는다.
-// (구 ChatEventSchema 는 ChatEvent 폐기와 함께 제거 — 와이어가 NormalizedEvent 로 전환됨.)
+// oo:chat:event 는 main→renderer send(검증 불요)라 HarnessEvent 용 zod 스키마는 두지 않는다.
+// (구 ChatEventSchema 는 ChatEvent 폐기와 함께 제거 — 와이어가 HarnessEvent 로 전환됨.)
 
 // 정규화 권한 모드 6종 (shared/permission-mode.ts NormalizedPermissionMode 와 일치).
 const NormalizedPermissionModeSchema = z.enum([

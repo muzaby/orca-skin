@@ -1,6 +1,7 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
+
 import {
   installFakeDom,
   type FakeDom,
@@ -109,7 +110,7 @@ const render = (): void =>
   dom.render(createElement(Composer, { backendLabel: 'OpenCode', canAbort: true }))
 const head = (): string | null =>
   dom.query('[data-slot="composer-input-replacement"]')?.getAttribute('data-request-id') ?? null
-const receive = (event: NormalizedEvent): void =>
+const receive = (event: TestWireEvent): void =>
   dom.act(() => ingestChatEvent(legacyToSessionEvent(event)))
 const settle = async (): Promise<void> => {
   for (let i = 0; i < 8; i++) {
@@ -118,7 +119,7 @@ const settle = async (): Promise<void> => {
   }
 }
 
-function question(id: string, sessionId = 's'): NormalizedEvent {
+function question(id: string, sessionId = 's'): TestWireEvent {
   return {
     type: 'permission.requested',
     sessionId,
@@ -143,7 +144,7 @@ function question(id: string, sessionId = 's'): NormalizedEvent {
     }
   }
 }
-function permission(id: string, sessionId = 's'): NormalizedEvent {
+function permission(id: string, sessionId = 's'): TestWireEvent {
   return {
     type: 'permission.requested',
     sessionId,
@@ -152,7 +153,7 @@ function permission(id: string, sessionId = 's'): NormalizedEvent {
     action: { kind: 'tool_approval', toolName: 'Read', input: { path: `File ${id}` } }
   }
 }
-const resolved = (approvalId: string, sessionId = 's'): NormalizedEvent => ({
+const resolved = (approvalId: string, sessionId = 's'): TestWireEvent => ({
   type: 'permission.resolved',
   sessionId,
   approvalId,

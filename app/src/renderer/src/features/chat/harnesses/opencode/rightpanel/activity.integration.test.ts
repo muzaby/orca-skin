@@ -1,3 +1,4 @@
+import type { TestWireEvent } from '../../../../../../../shared/test-wire-event.testfixture'
 import {
   childMessageForParentToolRunId,
   sessionPanelModel
@@ -8,7 +9,7 @@ import {
   emptyBackgroundState,
   type BackgroundFact
 } from '../../../../../../../shared/background-task'
-import type { NormalizedEvent } from '../../../../../../../shared/ipc'
+
 import { OPENCODE_ACTIVITY_SAMPLE } from '../../../../../../../shared/contract-opencode-activity.testfixture'
 import { chatReducer, initialChatState } from '../../../reducer/chatReducer'
 import { partsText } from '../../../lib/parts'
@@ -23,7 +24,7 @@ describe('OpenCode activity to panel projection', () => {
       for (const item of step.events)
         state = chatReducer(state, {
           type: 'RECV_EVENT',
-          event: legacyToSessionEvent(item as NormalizedEvent)
+          event: legacyToSessionEvent(item as TestWireEvent)
         }) as typeof state
       for (const item of step.facts)
         background = applyBackgroundEvent(background, item as BackgroundFact)

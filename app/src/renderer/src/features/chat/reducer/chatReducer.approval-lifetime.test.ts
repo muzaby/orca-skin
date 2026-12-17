@@ -1,9 +1,10 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { describe, expect, it } from 'vitest'
-import type { NormalizedEvent, ProviderApprovalRequest } from '../../../../../shared/ipc'
+import type { ProviderApprovalRequest } from '../../../../../shared/ipc'
 import { chatReducer, initialChatState, type ChatAction, type ChatState } from './chatReducer'
 import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
-const recv = (event: NormalizedEvent): ChatAction => ({
+const recv = (event: TestWireEvent): ChatAction => ({
   type: 'RECV_EVENT',
   event: legacyToSessionEvent(event)
 })
@@ -14,7 +15,7 @@ const providerRequest = (id: string, child: boolean): ProviderApprovalRequest =>
   generation: 'generation-1'
 })
 
-const ask = (id: string, child: boolean): NormalizedEvent => ({
+const ask = (id: string, child: boolean): TestWireEvent => ({
   type: 'permission.requested',
   approvalId: id,
   origin: 'agent',
@@ -25,7 +26,7 @@ const ask = (id: string, child: boolean): NormalizedEvent => ({
   }
 })
 
-const plan = (id: string, child: boolean): NormalizedEvent => ({
+const plan = (id: string, child: boolean): TestWireEvent => ({
   type: 'permission.requested',
   approvalId: id,
   origin: 'agent',
@@ -36,7 +37,7 @@ const plan = (id: string, child: boolean): NormalizedEvent => ({
   }
 })
 
-const tool = (id: string, child: boolean): NormalizedEvent => ({
+const tool = (id: string, child: boolean): TestWireEvent => ({
   type: 'permission.requested',
   approvalId: id,
   origin: 'agent',

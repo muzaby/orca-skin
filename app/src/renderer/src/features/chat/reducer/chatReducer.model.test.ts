@@ -1,9 +1,10 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { describe, expect, it } from 'vitest'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
+
 import { type ChatAction, type ChatState, chatReducer, initialChatState } from './chatReducer'
 import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
-const recv = (event: NormalizedEvent): ChatAction => ({
+const recv = (event: TestWireEvent): ChatAction => ({
   type: 'RECV_EVENT',
   event: legacyToSessionEvent(event)
 })
@@ -39,9 +40,9 @@ describe('chatReducer turnProviderKey 스냅샷(0119)', () => {
   })
 
   // 0360 D-003: 턴 끝은 채널 세션 idle 상태 갱신 하나다. telemetry·실패 오류는 턴을 닫지 않는다.
-  it.each<[string, NormalizedEvent]>([
+  it.each<[string, TestWireEvent]>([
     ['turn.aborted', { type: 'turn.aborted', sessionId: 's1', reason: 'user_cancelled' }],
-    ['turn.ended', { type: 'turn.ended', sessionId: 's1' } as NormalizedEvent]
+    ['turn.ended', { type: 'turn.ended', sessionId: 's1' } as TestWireEvent]
   ])('%s 는 스냅샷을 초기화한다', (_label, event) => {
     const started = chatReducer(withProvider, { type: 'BEGIN_TURN' })
     const next = chatReducer(started, recv(event))
@@ -49,7 +50,7 @@ describe('chatReducer turnProviderKey 스냅샷(0119)', () => {
     expect(next.turnProviderKey).toBeNull()
   })
 
-  it.each<[string, NormalizedEvent]>([
+  it.each<[string, TestWireEvent]>([
     ['telemetry', { type: 'telemetry', sessionId: 's1' }],
     [
       'error',

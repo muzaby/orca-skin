@@ -3,7 +3,8 @@
  * Both main (`message-identity.integration.test.ts`) and renderer (`chatReducer.messageIdentity.test.ts`)
  * consume the exact same deterministic event sequence and expected message literals.
  */
-import type { AppMessagePart, NormalizedEvent, TurnFailureReceipt } from './ipc'
+import type { TestWireEvent } from './test-wire-event.testfixture'
+import type { AppMessagePart, TurnFailureReceipt } from './ipc'
 import { assistantMessageId, userMessageId } from './message-id'
 
 export interface ExpectedPartSummary {
@@ -141,7 +142,7 @@ export const ST01_EXPECTED_MESSAGES: readonly ExpectedIdentityMessage[] = [
  * Exact window-arrival event sequence (D-098):
  * steer `message.committed` arrives AFTER queued A events (Y result, Q start, Q answer) and BEFORE B text.
  */
-export const ST01_WINDOW_EVENTS: readonly NormalizedEvent[] = [
+export const ST01_WINDOW_EVENTS: readonly TestWireEvent[] = [
   {
     type: 'message.committed',
     sessionId: ST01_SESSION_ID,
@@ -233,7 +234,7 @@ export const ST01_WINDOW_EVENTS: readonly NormalizedEvent[] = [
     type: 'telemetry',
     sessionId: ST01_SESSION_ID,
     usage: { inputTokens: 10, outputTokens: 5 }
-  } as NormalizedEvent,
+  } as TestWireEvent,
   {
     type: 'message.completed',
     sessionId: ST01_SESSION_ID,
@@ -249,7 +250,7 @@ export const ST01_WINDOW_EVENTS: readonly NormalizedEvent[] = [
     status: 'completed',
     summary: 'done',
     messageKey: ST01_ASSISTANT_C_ID
-  } as NormalizedEvent,
+  } as TestWireEvent,
   // Recommit of same steer batch — no-op (D-097)
   {
     type: 'message.committed',

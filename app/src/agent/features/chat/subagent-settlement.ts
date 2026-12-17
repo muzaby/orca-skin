@@ -1,21 +1,20 @@
+import type { HarnessEvent } from '../../adapters/common/harness-event'
 // 서브에이전트 종료 → transcript 권위 tool_result 이벤트 빌더 (순수). 0050 까지 ipc/chat 에
 // 있었으나, TurnCoordinator(L1 가로축 구동체, 0052)가 reduce 단계에서 직접 소비하므로 L1
 // lifecycle 로 내린다 — L1 은 L3(ipc)를 import 할 수 없기 때문. 기존 import 경로는 ipc/chat
 // 의 배럴 re-export 로 무회귀 유지.
-
-import type { NormalizedEvent } from '../../../shared/ipc'
 
 type OpenToolRunInfo = { parentToolRunId?: string }
 type OpenToolRunEntries = Iterable<[string, OpenToolRunInfo]>
 
 interface SubagentSettlementInput {
   sessionId: string
-  task: Extract<NormalizedEvent, { type: 'subagent.task' }>
+  task: Extract<HarnessEvent, { type: 'subagent.task' }>
   openToolRuns: OpenToolRunEntries
 }
 
 function subagentParentResult(
-  ev: Extract<NormalizedEvent, { type: 'subagent.task' }>
+  ev: Extract<HarnessEvent, { type: 'subagent.task' }>
 ): { result: unknown; isError: boolean } | null {
   switch (ev.status) {
     case 'stopped':
@@ -46,7 +45,7 @@ function subagentParentResult(
   }
 }
 
-function subagentMetaFrom(ev: Extract<NormalizedEvent, { type: 'subagent.task' }>): {
+function subagentMetaFrom(ev: Extract<HarnessEvent, { type: 'subagent.task' }>): {
   subagentMeta?: { durationMs?: number; toolUses?: number }
 } {
   if (ev.durationMs === undefined && ev.toolUses === undefined) return {}
@@ -65,12 +64,12 @@ export function createSubagentSettlementEvents({
   sessionId,
   task,
   openToolRuns
-}: SubagentSettlementInput): Extract<NormalizedEvent, { type: 'tool.call.completed' }>[] {
+}: SubagentSettlementInput): Extract<HarnessEvent, { type: 'tool.call.completed' }>[] {
   const parent = subagentParentResult(task)
   if (!parent) return []
 
   const parentId = task.toolUseId
-  const events: Extract<NormalizedEvent, { type: 'tool.call.completed' }>[] = [
+  const events: Extract<HarnessEvent, { type: 'tool.call.completed' }>[] = [
     {
       type: 'tool.call.completed',
       sessionId,

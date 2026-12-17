@@ -4,12 +4,13 @@
 // 하나라도 빠지면 준비가 끝났는데 "워크트리를 만드는 중…" 이 남아 거짓 상태가 된다 —
 // 그래서 세 지점을 각각 본다. 대표 하나만 보면 나머지 둘의 누락이 초록으로 통과한다.
 
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { describe, expect, it } from 'vitest'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
+
 import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
-const recv = (state: ChatState, event: NormalizedEvent): ChatState =>
+const recv = (state: ChatState, event: TestWireEvent): ChatState =>
   chatReducer(state, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) })
 
 const preparing = (step: 'repo' | 'base' | 'branch' | 'worktree' | 'session'): ChatState =>

@@ -1,5 +1,6 @@
+import type { HarnessEvent } from '../../common/harness-event'
 import type { Event } from '@opencode-ai/sdk/v2'
-import type { NormalizedEvent } from '../../../../shared/ipc'
+
 import { withReceivedInputFormat } from '../../../shared/received-input'
 
 /** Channel receipts, separate from the response mapper's idle/usage boundary. */
@@ -23,7 +24,7 @@ export class OpenCodeNativeInputs {
     this.users.add(id)
   }
 
-  observe(event: Event, responseEnded = false): { events: NormalizedEvent[]; userId?: string } {
+  observe(event: Event, responseEnded = false): { events: HarnessEvent[]; userId?: string } {
     if (!('sessionID' in event.properties) || event.properties.sessionID !== this.sessionId)
       return { events: [] }
     if (event.type === 'message.updated') {

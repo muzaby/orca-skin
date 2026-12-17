@@ -1,5 +1,6 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { describe, expect, it } from 'vitest'
-import type { AppMessagePart, LoadedMessage, NormalizedEvent } from '../../../../../shared/ipc'
+import type { AppMessagePart, LoadedMessage } from '../../../../../shared/ipc'
 import { userMessageId } from '../../../../../shared/message-id'
 import { chatReducer, initialChatState } from './chatReducer'
 import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
@@ -160,7 +161,7 @@ describe('VP-10 EP-5 ③ messages write sweep (l8, l11)', () => {
             plan: 'updated plan content'
           }
         }
-      } as unknown as NormalizedEvent)
+      } as unknown as TestWireEvent)
     })
     expect(s.transcriptChanges.log.at(-1)).toEqual({ kind: 'replace', id: 'a:1', partsFrom: 3 })
 

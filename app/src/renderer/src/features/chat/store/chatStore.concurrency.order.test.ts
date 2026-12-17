@@ -1,3 +1,4 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { describe, expect, it } from 'vitest'
 import {
   CONCURRENCY_ORDER,
@@ -5,7 +6,7 @@ import {
   type ConcurrencyOrderScenario,
   type ConcurrencyRefTag
 } from '../../../../../shared/concurrency-order.testfixture'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
+
 import {
   chatActions,
   ingestChatEvent,
@@ -43,7 +44,7 @@ function interleavings(scenario: ConcurrencyOrderScenario): Step[][] {
   return results
 }
 
-function chatEvent(step: ConcurrencyOrderScenario['chat'][number]): NormalizedEvent {
+function chatEvent(step: ConcurrencyOrderScenario['chat'][number]): TestWireEvent {
   switch (step) {
     case 'confirm':
       return { type: 'session.updated', sessionId: 's1', patch: {} }

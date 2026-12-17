@@ -1,6 +1,7 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { describe, expect, it } from 'vitest'
 import { chatReducer, initialChatState } from './chatReducer'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
+
 import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 describe('S6 recovered worktree isolation', () => {
@@ -21,7 +22,7 @@ describe('S6 recovered worktree isolation', () => {
         type: 'session.updated',
         sessionId: 's1',
         patch
-      } as NormalizedEvent)
+      } as TestWireEvent)
     })
     expect(next.worktreeIsolation).toBe(isolated)
     expect(next.worktree).toEqual('worktree' in patch ? patch.worktree : state.worktree)

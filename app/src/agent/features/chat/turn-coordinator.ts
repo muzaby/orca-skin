@@ -1,5 +1,6 @@
+import type { HarnessEvent } from '../../adapters/common/harness-event'
 import { reportError } from '../../../node/infra/error-report'
-// TurnCoordinator — §A 가로축(turn pipeline)의 1급 구동체. 한 SessionRuntime 의 NormalizedEvent
+// TurnCoordinator — §A 가로축(turn pipeline)의 1급 구동체. 한 SessionRuntime 의 HarnessEvent
 // 스트림을 소비(consume)하고, 턴-로컬 상태를 reduce 하며, 세션 발행기(publish)로 내보낸다.
 // 저장 송신과 발행은 발행기 경로가 정한다. retry 정책·중단/실패 정착(settle)·terminal 합성도 여기서 소유한다.
 // 권한은 canUseTool 재진입 콜백(request.requestApproval)으로 통과시킨다.
@@ -11,7 +12,7 @@ import { reportError } from '../../../node/infra/error-report'
 
 import { receivedMessageId, userMessageId } from '../../../shared/message-id'
 import { randomUUID } from 'node:crypto'
-import type { ActiveTurnRef, ClassifiedError, NormalizedEvent } from '../../../shared/ipc'
+import type { ActiveTurnRef, ClassifiedError } from '../../../shared/ipc'
 import { activeTurnRef } from './active-turn-ref'
 import { isModelOutputEvent } from '../../shared/model-output'
 import type { AgentKind } from '../../../shared/agent-kind'
@@ -64,12 +65,12 @@ export interface CoordinatorRuntime extends GovernedLiveTurn {
   // 표지이고 첫 모델 출력으로는 확정하지 않는다. 없으면 지금 확정(어댑터 echo · 첫 모델 출력)이다.
   readonly confirmsByInsertion?: boolean
   confirmRuntimeToolSession?(sessionId: string): void
-  send(req: TurnRequest): AsyncIterable<NormalizedEvent>
+  send(req: TurnRequest): AsyncIterable<HarnessEvent>
   // listen 턴(0136) — 입력을 push 하지 않고 살아있는 채널의 프레임만 열어 CLI 가 스스로 여는
   // 자동 턴(백그라운드 서브에이전트 진행·task_notification·완료 알림 턴)을 소비한다. 어댑터
   // 계약(TurnRequest)의 모드 플래그가 아니라 런타임의 1급 능력이다(0149) — 어댑터가 결코 읽지
   // 않는 `listen` 불리언을 TurnRequest 에 싣는 대신 별도 메서드로 분리한다.
-  listen(req: TurnRequest): AsyncIterable<NormalizedEvent>
+  listen(req: TurnRequest): AsyncIterable<HarnessEvent>
 }
 
 // 프로젝트별 active turn 회계 포트 — lifecycle ActiveTurnTracker 가 만족.
@@ -140,7 +141,7 @@ export class TurnCoordinator<W = unknown> {
 
   // 스트리밍/합성 이벤트를 `turn` 경로로 발행한다. 저장 송신 예외는 그대로 전파돼 턴 실패
   // (catch → settle → error)로 이어진다 — persist 실패=턴 실패 현행 보존.
-  private emit(turn: TurnContext<W>, ev: NormalizedEvent): void {
+  private emit(turn: TurnContext<W>, ev: HarnessEvent): void {
     this.deps.publisher.publish({ route: 'turn', turn, event: ev })
   }
 
@@ -290,13 +291,13 @@ export class TurnCoordinator<W = unknown> {
     let turnOpenConsumed = turnOpenUuids.length === 0
     // 삽입 확정(0354) — 세션 id 를 알기 전(새 세션의 첫 입력)에 온 확정 신호는 세션 확정 뒤에 적용한다.
     const byInsertion = runtime.confirmsByInsertion === true
-    const earlyInsertions: Extract<NormalizedEvent, { type: 'input.echo' }>[] = []
+    const earlyInsertions: Extract<HarnessEvent, { type: 'input.echo' }>[] = []
 
     const inputs = new ResponseInputs(policy.pushesInput ? request.promptUuid : undefined)
     let publishedFailure = false
     const now = this.deps.clock ?? Date.now
     const publishFailure = async (
-      event: Extract<NormalizedEvent, { type: 'error' }>,
+      event: Extract<HarnessEvent, { type: 'error' }>,
       occurredAt: number
     ): Promise<void> => {
       // Neither a provider nor a cached event can supply the data host's receipt.
@@ -381,7 +382,7 @@ export class TurnCoordinator<W = unknown> {
           if (policy.countsAsActive)
             activeTurns.begin(turn, sharedPathProjectId, activeTurnRef(turn))
           try {
-            const observeStream = async function* (): AsyncIterable<NormalizedEvent> {
+            const observeStream = async function* (): AsyncIterable<HarnessEvent> {
               try {
                 yield* events
               } catch (error) {

@@ -19,10 +19,11 @@
 // 옛 이벤트의 키다(짝 장치 T-03). 처리기가 정한 사실(세션 확정 · 응답 구간 · 처리기 정착 · 담은 출력 · 정착 알림 · 계획
 // 검토 입력 · 턴 실패)은 ACP 값 없는 세션 이벤트로 갱신보다 먼저 싣는다.
 
-import type { NormalizedEvent, TurnFailureReceipt } from '../../../shared/ipc'
+import type { HarnessEvent } from '../../adapters/common/harness-event'
+import type { TurnFailureReceipt } from '../../../shared/ipc'
 import type { AcpSessionUpdate, AcpSessionUpdateKind } from '../../../shared/acp/v2'
 import type { SessionEvent, SessionEventType } from '../../../shared/session-events'
-import type { BackgroundFact, ProviderMessageEvent } from '../../../shared/background-task'
+import type { BackgroundFact, ProviderRecord } from '../../../shared/background-task'
 import { backgroundSessionEvent } from '../../../shared/background-session-event'
 import { planReviewToolInput } from '../../../shared/plan-review-input'
 import { segmentOf } from '../../../shared/session-segment'
@@ -53,16 +54,16 @@ export interface PersistenceSenderDeps {
   // 저장이 실패한 턴·데이터 호스트를 잃은 턴을 끝낸다(런타임 취소 + 오류 이벤트 1).
   failTurn(turn: TurnContext<ClientRef>, message: string): void
   // 이 이벤트와 함께 저장할, 그 턴의 처리기가 받은 ACP 갱신(0359 T-03). 없으면 갱신을 싣지 않는다.
-  takeAcp?(turn: TurnContext<ClientRef>, ev: NormalizedEvent): readonly AcpTaken[]
+  takeAcp?(turn: TurnContext<ClientRef>, ev: HarnessEvent): readonly AcpTaken[]
 }
 
 export interface PersistenceSender extends TurnPersistSink<ClientRef> {
   // 버스 구독(critical) — 저장 스트림으로 보낸다.
-  onTurnEvent(turn: TurnContext<ClientRef>, ev: NormalizedEvent): void
+  onTurnEvent(turn: TurnContext<ClientRef>, ev: HarnessEvent): void
   // 버스 구독(격리) — 화면 중계. 확인을 기다리는 이벤트가 있으면 그 뒤로 줄을 선다.
-  relay(turn: TurnContext<ClientRef>, ev: NormalizedEvent): void
+  relay(turn: TurnContext<ClientRef>, ev: HarnessEvent): void
   // 백그라운드 사실은 세션 이벤트(`provider.event`), 원본 메시지는 저장 규약 기록(`provider.record`).
-  persistProviderEvent(event: BackgroundFact | ProviderMessageEvent, committed: () => void): void
+  persistProviderEvent(event: BackgroundFact | ProviderRecord, committed: () => void): void
   forgetProviderSession(sessionId: string): void
   // 데이터 호스트가 보낸 통지(`turn.persistFailed`).
   onNotify(method: string, payload: unknown): void
@@ -72,7 +73,7 @@ export const PERSIST_PEER_LOST = '데이터 호스트와의 연결이 끊겨 턴
 
 /** 저장 스트림 밖의 창 이벤트(relay · direct)를 창 세션 이벤트로 바꾼다(0360 §10-A · D-007). */
 export function toScreenEvent(
-  ev: NormalizedEvent,
+  ev: HarnessEvent,
   fallbackSessionId?: string
 ): SessionEvent | undefined {
   const sessionId =
@@ -204,7 +205,7 @@ interface TurnState {
 interface RelayLine {
   // 확인을 기다리는 이벤트가 있는 이 세션의 턴.
   waiting: Set<TurnState>
-  queue: Array<{ turn: TurnContext<ClientRef>; ev: NormalizedEvent; screen: SessionEvent[] }>
+  queue: Array<{ turn: TurnContext<ClientRef>; ev: HarnessEvent; screen: SessionEvent[] }>
 }
 
 function pick(turn: object, keys: readonly string[]): Record<string, unknown> {
@@ -222,17 +223,17 @@ function changed(previous: Record<string, unknown>, next: Record<string, unknown
   return false
 }
 
-function needsConfirmation(ev: NormalizedEvent): boolean {
+function needsConfirmation(ev: HarnessEvent): boolean {
   if (ev.type === 'output.captured') return true
   if (ev.type === 'tool.call.completed') return artifactReceiptId(ev.result) !== null
   return false
 }
 
-type PartEvent = Extract<NormalizedEvent, { type: PartEventType }>
+type PartEvent = Extract<HarnessEvent, { type: PartEventType }>
 
-const partEventTypes = new Set<NormalizedEvent['type']>(PART_EVENT_TYPES)
+const partEventTypes = new Set<HarnessEvent['type']>(PART_EVENT_TYPES)
 
-function isPartEvent(ev: NormalizedEvent): ev is PartEvent {
+function isPartEvent(ev: HarnessEvent): ev is PartEvent {
   return partEventTypes.has(ev.type)
 }
 
@@ -277,7 +278,7 @@ export function sessionEventTypeOf(update: AcpSessionUpdate): SessionEventType {
 // 도구 완료 옛 이벤트의 짝 — 그 도구 호출의 끝 상태 갱신.
 const ownToolUpdate = (
   taken: readonly AcpTaken[],
-  ev: Extract<NormalizedEvent, { type: 'tool.call.completed' }>
+  ev: Extract<HarnessEvent, { type: 'tool.call.completed' }>
 ): AcpTaken | undefined =>
   taken.find(({ notification: { update } }) => {
     if (update.sessionUpdate !== 'tool_call_update' || update.toolCallId !== ev.toolRunId)
@@ -344,11 +345,11 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
     return line
   }
 
-  const stashed = new WeakMap<NormalizedEvent, SessionEvent[]>()
+  const stashed = new WeakMap<HarnessEvent, SessionEvent[]>()
 
   const emitScreen = (
     owner: ClientRef,
-    _ev: NormalizedEvent,
+    _ev: HarnessEvent,
     screen: readonly SessionEvent[]
   ): void => {
     for (const se of screen) deps.sendEvent(owner, se)
@@ -394,7 +395,7 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
     release(state.turn)
   }
 
-  const relay = (turn: TurnContext<ClientRef>, ev: NormalizedEvent): void => {
+  const relay = (turn: TurnContext<ClientRef>, ev: HarnessEvent): void => {
     const prebuilt = stashed.get(ev)
     if (prebuilt !== undefined) stashed.delete(ev)
     const screen =
@@ -416,7 +417,7 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
   }
 
   // 메시지 묶음 키 — 화면 중계와 저장이 같은 키를 쓴다. 이미 매긴 이벤트는 그대로다.
-  const keyEvent = (state: TurnState, ev: NormalizedEvent): void => {
+  const keyEvent = (state: TurnState, ev: HarnessEvent): void => {
     if (ev.type === 'message.delta' || ev.type === 'message.reasoning.delta') {
       ev.messageKey ??= state.messageKey ??= assistantMessageId(deps.newId())
     } else if (isPartEvent(ev)) {
@@ -450,7 +451,7 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
   // 처리기가 정한 사실 — ACP 값이 없는 세션 이벤트(갱신보다 먼저 싣는다).
   const processorFact = (
     turn: TurnContext<ClientRef>,
-    ev: NormalizedEvent,
+    ev: HarnessEvent,
     paired: boolean
   ): { event: SessionEvent; screen: SessionEvent } | undefined => {
     const sessionId = turn.dbSessionId ?? ('sessionId' in ev ? (ev.sessionId ?? '') : '')

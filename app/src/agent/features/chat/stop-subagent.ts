@@ -10,7 +10,7 @@
 // app 컴포지션 루트가 아니라 여기 사는 이유: 이 흐름은 배선이 아니라 판정이고, IPC 없이
 // 단위 테스트할 수 있어야 한다(`src/agent/AGENTS.md §작업 규칙 1`).
 
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { HarnessEvent } from '../../adapters/common/harness-event'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { GovernedLiveTurn } from '../../../node/contracts/ports'
 
@@ -31,7 +31,7 @@ export interface StopSubagentTracker {
 export interface StopSubagentDeps<W> {
   tracker: StopSubagentTracker
   // 합성 정착 — 호출부가 settleSubagentTask 를 emit 과 함께 묶어 넘긴다.
-  settle: (turn: TurnContext<W>, ev: Extract<NormalizedEvent, { type: 'subagent.task' }>) => void
+  settle: (turn: TurnContext<W>, ev: Extract<HarnessEvent, { type: 'subagent.task' }>) => void
   // watchdog 발화 관측점(로깅). 테스트는 이것으로 발화를 확인한다.
   onWatchdog?: (info: { sessionId: string; toolUseId: string; timeoutMs: number }) => void
   timeoutMs?: number

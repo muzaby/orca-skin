@@ -12,7 +12,7 @@
 
 import type { ArtifactRef } from '../../../shared/artifacts'
 import type { SessionEvent } from '../../../shared/session-events'
-import type { ProviderMessageEvent } from '../../../shared/background-task'
+import type { ProviderRecord } from '../../../shared/background-task'
 import { backgroundFactOf } from '../../../shared/background-session-event'
 import type {
   PeerMethod,
@@ -169,7 +169,7 @@ export function createPersistenceReceiver(deps: PersistenceReceiverDeps): Persis
           )
         }
         case 'provider.record': {
-          const event = payload as ProviderMessageEvent
+          const event = payload as ProviderRecord
           return new Promise<boolean>((resolve) =>
             writer.persistProviderEvent(event, () => resolve(true))
           )

@@ -1,10 +1,6 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { describe, expect, it } from 'vitest'
-import type {
-  AppMessagePart,
-  LoadedMessage,
-  NormalizedEvent,
-  TurnFailureReceipt
-} from '../../../../../shared/ipc'
+import type { AppMessagePart, LoadedMessage, TurnFailureReceipt } from '../../../../../shared/ipc'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
 import { createWorkProjector } from '../lib/workActivity'
 import { partMergeKey } from '../lib/transcript/mergeKey'
@@ -17,7 +13,7 @@ const user = (id: string): LoadedMessage => ({
   createdAt: 1
 })
 const error = { category: 'stream_error', message: 'same failure', retryable: true } as const
-type ReceiptEvent = Extract<NormalizedEvent, { type: 'error' }> & { failure: TurnFailureReceipt }
+type ReceiptEvent = Extract<TestWireEvent, { type: 'error' }> & { failure: TurnFailureReceipt }
 const failure = (owner: string, id: string): ReceiptEvent => ({
   type: 'error' as const,
   sessionId: 's',
@@ -35,7 +31,7 @@ const load = (messages: LoadedMessage[], state = initialChatState, id = 's'): Ch
     type: 'LOAD_SESSION',
     session: { id, backend: 'claude', agentKind: 'code', title: null, messages }
   })
-const recv = (state: ChatState, event: NormalizedEvent): ChatState =>
+const recv = (state: ChatState, event: TestWireEvent): ChatState =>
   chatReducer(state, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) })
 // 턴의 끝은 채널 세션 idle 상태 갱신이다(0360 D-003). 실패 영수증은 끝을 내지 않는다.
 const endTurn = (state: ChatState): ChatState => recv(state, { type: 'turn.ended', sessionId: 's' })
