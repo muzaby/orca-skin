@@ -26,11 +26,15 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: queryMock }))
 import { ClaudeAdapter } from './adapter'
 import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
 import { sendPrepared } from './prepared.testfixture'
+import { tapProviderRecords } from '../common/acp-records.testfixture'
+import type { OoProviderRecord } from '../common/acp-extensions'
 
 async function collect(): Promise<{
   live: LiveTurn
   batches: ProviderMessageBatch[]
   provider: NonNullable<ProviderMessageBatch['providerEvents']>
+  /** 원본 메시지 기록 — 처리기가 받는 확장 갱신(0362 D-007). */
+  records: OoProviderRecord[]
 }> {
   const live = await sendPrepared(new ClaudeAdapter(), {
     sessionId: 's1',
@@ -38,9 +42,15 @@ async function collect(): Promise<{
     cwd: '/tmp',
     extensions: { skills: [] }
   })
+  const tap = await tapProviderRecords(live)
   const batches: ProviderMessageBatch[] = []
   for await (const batch of live.eventBatches) batches.push(batch)
-  return { live, batches, provider: batches.flatMap((batch) => batch.providerEvents ?? []) }
+  return {
+    live,
+    batches,
+    provider: batches.flatMap((batch) => batch.providerEvents ?? []),
+    records: await tap.settle()
+  }
 }
 
 beforeEach(() => {
@@ -77,9 +87,10 @@ describe('0231 Claude provider lane', () => {
       future: { x: 1 }
     }
     messages.push(raw)
-    const { batches, provider } = await collect()
+    const { batches, provider, records } = await collect()
     expect(batches.flatMap((b) => b.events)).toEqual([])
-    expect(provider).toContainEqual(expect.objectContaining({ type: 'provider.message', raw }))
+    expect(provider).toEqual([])
+    expect(records).toContainEqual(expect.objectContaining({ type: 'provider.message', raw }))
   })
 
   it('retains snapshot-only identities and all terminal patch values without requiring tool ids', async () => {
@@ -213,8 +224,8 @@ describe('0231 Claude provider lane', () => {
         heartbeat: true
       }
     )
-    const { provider } = await collect()
-    expect(provider.filter((event) => event.type === 'provider.message')).toHaveLength(3)
+    const { provider, records } = await collect()
+    expect(records).toHaveLength(3)
     expect(provider).toContainEqual(
       expect.objectContaining({
         type: 'background.call',
@@ -244,8 +255,8 @@ describe('0231 Claude provider lane', () => {
       { type: 'result', subtype: 'success', is_error: false },
       { ...first, patch: { status: 'completed' } }
     )
-    const { provider } = await collect()
-    expect(provider.filter((event) => event.type === 'provider.message')).toHaveLength(3)
+    const { provider, records } = await collect()
+    expect(records).toHaveLength(3)
     expect(provider.filter((event) => event.type === 'background.task')).toHaveLength(2)
   })
 
@@ -254,12 +265,12 @@ describe('0231 Claude provider lane', () => {
       { type: 'assistant', message: { content: [null] } },
       { type: 'system', subtype: 'task_updated', task_id: 'ok', patch: { status: 'running' } }
     )
-    const { provider } = await collect()
-    expect(provider.filter((event) => event.type === 'provider.message')).toHaveLength(2)
+    const { provider, records } = await collect()
+    expect(records).toHaveLength(2)
     expect(provider).toContainEqual(
       expect.objectContaining({ type: 'background.task', taskId: 'ok' })
     )
-    expect(provider).toContainEqual(
+    expect(records).toContainEqual(
       expect.objectContaining({
         type: 'provider.message',
         interpretationErrors: expect.arrayContaining(['message.content[] must be an object'])

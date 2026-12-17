@@ -12,6 +12,7 @@ import type {
   AcpUpdateSessionNotification
 } from '../../../shared/acp/v2'
 import type { ArtifactRef } from '../../../shared/artifacts'
+import type { BackgroundEventSource } from '../../../shared/background-task'
 import type { ExtensionMethod } from '../../../shared/acp/sdk'
 import type { SessionSchedule } from '../../../shared/session-schedules'
 
@@ -26,6 +27,29 @@ export const OO_SCHEDULES_UPDATE = '_com.orcinus-orca/schedules'
 export const OO_ACP_FLUSH = '_com.orcinus-orca/flush'
 /** 하네스가 만든 산출물 파일을 잡았다 — 산출물 게시는 Orcinus orca 가 한다. */
 export const OO_OUTPUT_CAPTURED_UPDATE = '_com.orcinus-orca/output_captured'
+/**
+ * 하네스 원본 메시지 기록(0362 D-007) — 처리기가 저장 규약 기록(`provider.event`)으로만 보낸다. 창으로 가지 않는다.
+ * `raw` 는 하네스가 준 메시지 그대로이고 해석하지 않는다. `providerSessionId` 는 기록 행의 세션이다.
+ */
+export const OO_PROVIDER_MESSAGE = '_com.orcinus-orca/provider_message'
+
+/** 원본 메시지 기록 — 처리기가 `provider.event` 저장 규약 기록으로 보내는 모양(창으로 가지 않는다). */
+export type OoProviderRecord = {
+  type: 'provider.message'
+  sessionId: string
+  source: BackgroundEventSource
+  raw: unknown
+  interpretationErrors?: string[]
+}
+
+/** 원본 메시지 기록 갱신의 몸통 — `OoProviderRecord` 에서 종류를 뺀 나머지이고 세션은 `providerSessionId` 로 싣는다. */
+export type OoProviderMessageUpdate = Meta & {
+  sessionUpdate: typeof OO_PROVIDER_MESSAGE
+  providerSessionId: string
+  source: BackgroundEventSource
+  raw: unknown
+  interpretationErrors?: string[]
+}
 
 export type OoAcpExtensionUpdate =
   | (Meta & {
@@ -38,6 +62,7 @@ export type OoAcpExtensionUpdate =
       toolCallId?: AcpToolCallId | null
       artifact?: ArtifactRef | null
     })
+  | OoProviderMessageUpdate
 
 /** 에이전트 포트가 내는 세션 갱신 — ACP v2 원값과 Orcinus orca 확장. */
 export type OoAcpSessionUpdate = AcpSessionUpdate | OoAcpExtensionUpdate

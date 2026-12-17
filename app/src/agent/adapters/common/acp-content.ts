@@ -15,8 +15,11 @@
 import { randomUUID } from 'node:crypto'
 import {
   OO_OUTPUT_CAPTURED_UPDATE,
+  OO_PROVIDER_MESSAGE,
   OO_SCHEDULES_UPDATE,
-  type OoAcpSessionUpdate
+  type OoAcpExtensionNotification,
+  type OoAcpSessionUpdate,
+  type OoProviderRecord
 } from './acp-extensions'
 import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
 import type {
@@ -128,6 +131,23 @@ const toolStatusOf = (status: string | undefined): AcpToolCallStatus =>
       : 'cancelled'
 /** 하네스 도구 호출이 없는 백그라운드 작업에 처리기가 세우는 도구 호출 id. */
 export const acpTaskToolCall = (taskId: string): string => `task:${taskId}`
+
+/**
+ * 하네스 원본 메시지 기록의 확장 알림(0362 D-007). 처리기는 이것을 `provider.event` 로만 보낸다 — 창으로 가지 않는다.
+ * 수명 기계(`createAcpLifecycle`)를 거치지 않는다: 세션이 묶이기 전 메시지도 잃지 않으려고 연결에 바로 보낸다.
+ */
+export function providerRecordNotification(record: OoProviderRecord): OoAcpExtensionNotification {
+  return {
+    sessionId: record.sessionId,
+    update: {
+      sessionUpdate: OO_PROVIDER_MESSAGE,
+      providerSessionId: record.sessionId,
+      source: record.source,
+      raw: record.raw,
+      ...(record.interpretationErrors ? { interpretationErrors: record.interpretationErrors } : {})
+    }
+  }
+}
 
 export function createAcpContent(
   newId: () => string = randomUUID,
@@ -273,6 +293,8 @@ export function createAcpContent(
       out = []
       owner = undefined
       for (const event of events) {
+        // 원본 메시지는 `providerRecordNotification` 이 따로 보낸다 — 수명 기계를 거치지 않는다(0362 D-007).
+        if (event.type === 'provider.message') continue
         if (event.type === 'background.snapshot') {
           // 하네스가 목록(level)을 알리면 그것이 목록이다 — 바꿔 끼운다.
           leveled = true

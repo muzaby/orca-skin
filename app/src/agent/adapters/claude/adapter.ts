@@ -97,8 +97,13 @@ import { claudeErrorClassifier, errorEvent } from './error-classifier'
 import { resolveClaudeExecutable, resolveClaudeExecutableIdentity } from './executable'
 import { ClaudeInputReceipts } from './input-receipts'
 import { ClaudeAcpSignals } from './acp-signals'
-import { acpChildSession, createAcpContent } from '../common/acp-content'
+import {
+  acpChildSession,
+  createAcpContent,
+  providerRecordNotification
+} from '../common/acp-content'
 import { ACP_CONFIG_DEFAULT, createAcpConfig } from '../common/acp-config'
+import type { OoProviderRecord } from '../common/acp-extensions'
 import type { EffortLevel } from '../../../shared/ipc'
 
 // effort 설정 옵션의 선택지 — SDK `applyFlagSettings({ effortLevel })` 가 받는 값(`shared/ipc.ts` EffortLevel).
@@ -650,6 +655,11 @@ export class ClaudeAdapter implements SessionAdapter {
       acpSink.owned(undefined)
       return acpSink.drainOwners()
     }
+    // 원본 메시지 기록(0362 D-007) — 수명 기계를 거치지 않고 연결 순서대로 보낸다(세션이 묶이기 전 메시지도 간다).
+    // 기록의 세션은 표시 세션으로 바꿔 보낸다 — 배치 쪽 `routeNativeSession` 과 같은 규칙이다(0348 복구).
+    const sendProviderRecords = (records: readonly OoProviderRecord[]): void => {
+      for (const record of records) acpSink.sink.extension?.(providerRecordNotification(record))
+    }
     // 사용자 응답 요청(ADR-023) — main 요청은 채널 세션, 하위 에이전트 요청은 그 작업(task_id = agentID)을 띄운
     // Agent 도구의 하위 세션이다. 그 작업을 아직 모르면 요청을 낼 세션이 없다 — 허락이 아니다.
     const approve = acpUserRequester(acpSink.sink, lifecycle, (action, toolCallId) => {
@@ -1143,13 +1153,22 @@ export class ClaudeAdapter implements SessionAdapter {
           }
           const provider = backgroundMapper.map(msg, ctx.sessionId)
           if (!provider) continue
+          // 원본 메시지(provider.message)는 ACP 확장 갱신으로 보낸다(0362 D-007). 배치에는 백그라운드 사실만 싣는다.
+          const providerRecords = provider.events.flatMap((event) =>
+            event.type === 'provider.message'
+              ? [{ ...event, sessionId: routeSessionId(event.sessionId) }]
+              : []
+          )
+          const providerFacts = provider.events.filter((event) => event.type !== 'provider.message')
           if (
             msg.type === 'result' &&
             (provider.source.replay ||
               receipts.pastResponse(msg) ||
               (typeof msg.uuid === 'string' && ctx.resultUuids?.has(msg.uuid)))
           ) {
-            yield { sequence: sequence++, events: [], providerEvents: provider.events }
+            // 이 경로는 내용 갱신을 만들지 않는다 — 원본 기록 갱신만 같은 연결로 보낸다.
+            sendProviderRecords(providerRecords)
+            yield { sequence: sequence++, events: [], providerEvents: providerFacts }
             continue
           }
           const mainMessage = !('parent_tool_use_id' in msg) || msg.parent_tool_use_id == null
@@ -1253,6 +1272,7 @@ export class ClaudeAdapter implements SessionAdapter {
               ? [{ uuid: event.uuid ?? randomUUID(), text: event.text, origin: event.origin }]
               : []
           )
+          sendProviderRecords(providerRecords)
           // 백그라운드 이벤트를 먼저 — 작업 종류를 알아야 셸 작업을 하위 세션으로 내지 않는다(ADR-024).
           const acpOwners = applyBatchAcp(
             withAcpContent(acpSignals.map(msg, received), [
@@ -1260,7 +1280,7 @@ export class ClaudeAdapter implements SessionAdapter {
               ...acpContent.map(events)
             ])
           )
-          yield { sequence: sequence++, events, providerEvents: provider.events, acpOwners }
+          yield { sequence: sequence++, events, providerEvents: providerFacts, acpOwners }
         }
         const summaries = [
           ...receipts.drain(ctx.sessionId),
