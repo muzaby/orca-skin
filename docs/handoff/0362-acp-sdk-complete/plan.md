@@ -463,6 +463,16 @@
 | 어댑터 포트 `node/adapters/common/types.ts` · `recovery.ts` | `ProviderMessageBatch` · `eventBatches` | D-003(지움) · §10-A |
 | 예약 `session-runtime.ts:1151` | `session.schedules` 옛 이벤트 | §10-A 확장 `_com.orcinus-orca/schedules` |
 
+## 25. 설계자 응답 — r1.4 발견(2026-12-18)
+
+판정: r1.4 는 PLAN_GAP 이 아니다 — 게이트 red 는 IT-01 하나(라운드 1 끝 조건)이고 IT-03 · AT-01 은 green 이다([r1.4](evidence/gate/r1.4.md)). 발견 (a)~(c)에 답하며 규범 행 · 보호 시험 · `gate.json` 은 바꾸지 않는다.
+
+| r1.4 발견 | 답 | 근거(관측) |
+|---|---|---|
+| (a) 0346 ST-01 보호 사본 수정과 되돌림 | 공유 브랜치에는 영향이 없다 — 사본은 원본과 같고 r1.4 는 그 파일을 바꾸지 않았다. 이 사본의 시험 typecheck red 2 는 §19-S 안이라 계획된 반환 뒤 S-12 로 고친다 | 원본 · 사본 해시 `517fed94…` 같음 · 마지막 변경 `e9fbff078`(0346) · §19-S 0346 행 |
+| (b) 조용한 버림 — 구독 경계 | 구현자 몫(D-018). 권고: 창 채널 페이로드 타입을 `oo.backgroundFact` 가 필수인 모양으로 좁힌다(D-019 경로 — 이 채널은 사실 세션 이벤트만 싣는다). 풀이가 undefined 를 낼 수 없으면 구독 경계를 모을 필요가 없다 | `background-session-event.ts` `BackgroundSessionEvent`(지금 `oo` 선택) · `chatStore.ts` · `nativeResourceState.ts` |
+| (c) 고친 시험 다섯의 보호 여부 | 보호가 아니다 — 어느 `gate.json` 의 `protectedTests` 에도 없고 앞 handoff 의 pair 시험이다(0331 · 0341 · 0344 · 0346 · 0359). 단언의 뜻을 지킨 이전이면 구현자가 고치고, 약해졌는지는 verify 가 diff 로 본다 | `docs/handoff` · `docs/archive` 의 `gate.json` 전수 |
+
 ## READY self-review
 
 - Decision Ledger ↔ AC 충돌 0 — D-003·D-004·D-009 ↔ AC4 · D-005 ↔ AC5 · D-006·D-007·D-008 ↔ AC2·AC3 · D-010 ↔ AC1 · D-001·D-002 ↔ §19-S · §11 끝 조건.
