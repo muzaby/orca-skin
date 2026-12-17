@@ -277,10 +277,10 @@
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | |
-| 게이트 결과 | |
-| 설계 대비 차이 | |
-| Product/UX 파생 검토 | |
-| 발견 · 진입점(ΔV1 입력) | |
+| 구현 보고 | **부분(IN_PROGRESS · r1 중간)** — T1 핵심 미구현. 완료: 보호 시험 3 사본(`sha256` 원본과 일치 · `3d785ce`) · `acp-oo-meta.ts` 시제품 이식(`9e0c0ca`) · UT `acp-oo-meta.test.ts` 14/14 |
+| 게이트 결과 | 전체 게이트 미실행(T1 핵심 미구현 — IT-01 red). `gate.mjs 0362 --dry-run`: pair 6 · 핵심 자리 1 · 변이 24. 골든 AC2·AC3: 4 파일 30/30 green · typecheck exit 0 · eslint 0 |
+| 설계 대비 차이 | `WithMeta` 를 `{sessionUpdate?, _meta?}` 로 넓히고 반환을 `T & {_meta}` 로 했다 — 시제품 타입은 보호 시험 IT-02 의 리터럴 갱신을 막았다(설계 공백 아님, 타입 좌표). 축별: 만료 해당 없음 · 공유 없음 · 재진입 없음 · 무효화 해당 없음(순수 값) |
+| Product/UX 파생 검토 | 사용자 대면 변화 없음(D-008). 새 사용자 문자열 없음. `_meta` 모양이 깨지면 처리기는 `stream_error`(D-005) — Part I 상태표 행은 처리기 구현 때 확인 |
+| 발견 · 진입점(ΔV1 입력) | 임시: `session-events.ts` 의 `SessionPatch` 가 `NormalizedEvent` 를 참조한다 — D-009 에서 독립 타입으로 바꾼다. 남은 T1: 어댑터 ACP 단일 출력 · 처리기 `client()` 연결(`session-runtime.ts` `acpClient` 진입) · 짝 장치 · 백그라운드 · 테스트 이전 · 옛 이름 0 · T2 문서 |
 
 ## [검증자 기입] 파생 이슈
