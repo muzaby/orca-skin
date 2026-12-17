@@ -31,6 +31,9 @@ import type {
   AcpSessionUpdateKind
 } from './acp/v2'
 
+/** 세션 확정 패치(0362 — 시제품: 옛 이벤트에서 떼어 낸 이름). */
+export type SessionPatch = Extract<NormalizedEvent, { type: 'session.updated' }>['patch']
+
 export type SessionEventType =
   | 'session.message'
   | 'session.tool'
@@ -165,7 +168,7 @@ type OoValueTable = {
   }
   'session.task': MessageGroup & { notice?: SubagentNotice; background?: true }
   /** 세션 확정과 패치 — 패치가 있으면 세션이 정해졌다. */
-  'session.info': { patch?: Extract<NormalizedEvent, { type: 'session.updated' }>['patch'] }
+  'session.info': { patch?: SessionPatch }
   'session.compaction': MessageGroup
   'session.notice': { retry?: { attempt: number; maxRetries: number; error: ClassifiedError } }
   'session.schedules': never

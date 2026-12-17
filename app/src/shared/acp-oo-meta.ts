@@ -1,0 +1,55 @@
+// ACP 에 자리가 없는 처리기 입력의 `_meta` 두 자리(0362 D-005 · ADR-019 확장 규칙). 어댑터(수명 기계 · 하네스 신호)가
+// 그 갱신의 `_meta` 에 싣고 처리기가 읽는다 — 키와 읽기 규칙의 SSOT 다.
+// - idle 오류의 분류: 끝 사유 error 인 `state_update` 의 `_meta["com.orcinus-orca/error"]`
+// - 세션 확정 패치: `session_info_update` 의 `_meta["com.orcinus-orca/session"]`
+
+import type { ClassifiedError } from './ipc'
+import type { SessionPatch } from './session-events'
+
+export const OO_ERROR_META = 'com.orcinus-orca/error'
+export const OO_SESSION_META = 'com.orcinus-orca/session'
+
+type Meta = Record<string, unknown> | null | undefined
+// ACP 갱신(`sessionUpdate` 판별자 + `_meta`)의 모양. 초과 속성 검사가 리터럴 갱신을 막지 않도록 판별자를 적는다.
+type WithMeta = { sessionUpdate?: unknown; _meta?: Record<string, unknown> | null }
+
+type Carried<T> = T & { _meta: Record<string, unknown> }
+
+function metaWith<T extends WithMeta>(update: T, key: string, value: unknown): Carried<T> {
+  return { ...update, _meta: { ...(update._meta ?? {}), [key]: value } }
+}
+
+/** 오류 분류를 `_meta` 에 싣는다 — 원 오류(`cause`)는 싣지 않는다. */
+export function withErrorMeta<T extends WithMeta>(update: T, error: ClassifiedError): Carried<T> {
+  const { category, message, retryable, provider } = error
+  const value = { category, message, retryable, ...(provider !== undefined ? { provider } : {}) }
+  return metaWith(update, OO_ERROR_META, value)
+}
+
+/** `_meta` 의 오류 분류. 없거나 모양이 다르면 undefined. */
+export function errorOfMeta(meta: Meta): ClassifiedError | undefined {
+  const value = meta?.[OO_ERROR_META]
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const { category, message, retryable, provider } = value as Record<string, unknown>
+  if (typeof category !== 'string' || category === '') return undefined
+  if (typeof message !== 'string' || typeof retryable !== 'boolean') return undefined
+  const error = {
+    category,
+    message,
+    retryable,
+    ...(typeof provider === 'string' ? { provider } : {})
+  }
+  return error as ClassifiedError
+}
+
+/** 세션 확정 패치를 `_meta` 에 싣는다. */
+export function withSessionMeta<T extends WithMeta>(update: T, patch: SessionPatch): Carried<T> {
+  return metaWith(update, OO_SESSION_META, patch)
+}
+
+/** `_meta` 의 세션 확정 패치. 없거나 객체가 아니면 undefined. */
+export function sessionPatchOfMeta(meta: Meta): SessionPatch | undefined {
+  const value = meta?.[OO_SESSION_META]
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+  return value as SessionPatch
+}
