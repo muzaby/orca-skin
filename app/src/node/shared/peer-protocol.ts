@@ -50,8 +50,10 @@ export const PEER_METHODS = {
   'turn.commitUser': { from: 'agent', kind: 'request' },
   // 턴 끝 — 진행 중 어시스턴트 메시지를 마감한다.
   'turn.end': { from: 'agent', kind: 'notify' },
-  // 백그라운드 작업 기록 — 응답 뒤에만 창에 공개한다.
+  // 백그라운드 작업 사실 기록(세션 이벤트 `oo.backgroundFact`) — 응답 뒤에만 창에 공개한다(0362 D-019).
   'provider.event': { from: 'agent', kind: 'request' },
+  // 하네스 원본 메시지 기록 — 저장만 하고 창으로 가지 않는다(0362 D-007).
+  'provider.record': { from: 'agent', kind: 'request' },
   // 제공자 세션 잊기 — 이후 그 세션의 백그라운드 기록 0.
   'provider.forget': { from: 'agent', kind: 'notify' },
   // 데이터 호스트가 한 턴의 저장에 실패했다 — 에이전트 호스트가 그 턴을 오류로 끝낸다.

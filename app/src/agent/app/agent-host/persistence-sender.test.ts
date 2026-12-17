@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { NormalizedEvent } from '../../../shared/ipc'
+import { backgroundSessionEvent } from '../../../shared/background-session-event'
 import { PRODUCT_SLUG } from '../../../shared/product'
 import type { SessionEvent } from '../../../shared/session-events'
 import type { ClientRef } from '../../../node/contracts/client'
@@ -362,7 +363,11 @@ describe('턴 저장 스트림의 보내는 끝 (EP-15 규칙 칸)', () => {
     h.requests[1]!.reject(new Error('gone'))
     await flush()
     expect(committed).toHaveBeenCalledOnce()
-    expect(h.payloads('provider.event')).toEqual([event, event])
+    // 사실은 세션 이벤트(`oo.backgroundFact`)로 간다(0362 D-019).
+    expect(h.payloads('provider.event')).toEqual([
+      backgroundSessionEvent(event as never),
+      backgroundSessionEvent(event as never)
+    ])
   })
 
   it('제공자 세션 잊기 — 그 세션 id 로 1건 보낸다', () => {

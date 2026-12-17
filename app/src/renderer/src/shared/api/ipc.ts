@@ -12,8 +12,8 @@ import type {
   ArtifactTargetRequest,
   ArtifactTrashResult
 } from '../../../../shared/artifacts'
+import type { BackgroundSessionEvent } from '../../../../shared/background-session-event'
 import type {
-  BackgroundEvent,
   BackgroundSessionState,
   BackgroundTaskRequest,
   PromoteBackgroundTaskRequest
@@ -124,7 +124,7 @@ export const errorApi = {
 export const chatApi = {
   backgroundState: (sessionId: string): Promise<BackgroundSessionState> =>
     window.oo.chat.backgroundState(sessionId),
-  onBackgroundEvent: (handler: (event: BackgroundEvent) => void): (() => void) =>
+  onBackgroundEvent: (handler: (event: BackgroundSessionEvent) => void): (() => void) =>
     window.oo.chat.onBackgroundEvent(handler),
   stopBackgroundTask: (req: BackgroundTaskRequest): Promise<void> =>
     window.oo.chat.stopBackgroundTask(req),

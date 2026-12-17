@@ -60,7 +60,11 @@ export interface BackgroundCallPatch {
   usage?: unknown
 }
 type Envelope = { sessionId: string; source: BackgroundEventSource }
-export type BackgroundEvent = Envelope &
+/**
+ * 백그라운드 사실(0362 D-019) — 기록 행(`background_task_events.payload_json`) 그대로의 모양이다. 호스트 사이에서는
+ * 세션 이벤트의 `oo.backgroundFact` 로 싣는다(task · call · control 은 `session.task`, snapshot · connection 은 `session.state`).
+ */
+export type BackgroundFact = Envelope &
   (
     | {
         type: 'background.task'
@@ -97,6 +101,8 @@ export type BackgroundEvent = Envelope &
         error?: string
       }
   )
+/** 0362 라운드 1 안의 옛 이름 — IT-01 이 끝에서 지운다(시제품). */
+export type BackgroundEvent = BackgroundFact
 export type ProviderMessageEvent = Envelope & {
   type: 'provider.message'
   raw: unknown

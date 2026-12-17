@@ -22,6 +22,8 @@
 import type { NormalizedEvent, TurnFailureReceipt } from '../../../shared/ipc'
 import type { AcpSessionUpdate, AcpSessionUpdateKind } from '../../../shared/acp/v2'
 import type { SessionEvent, SessionEventType } from '../../../shared/session-events'
+import type { BackgroundFact, ProviderMessageEvent } from '../../../shared/background-task'
+import { backgroundSessionEvent } from '../../../shared/background-session-event'
 import { planReviewToolInput } from '../../../shared/plan-review-input'
 import { segmentOf } from '../../../shared/session-segment'
 import type { AcpTaken } from '../../features/sessions/acp-received'
@@ -33,7 +35,6 @@ import {
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { artifactReceiptId } from '../../../node/features/history/artifact-receipt'
-import type { HistoryWriter } from '../../../data/features/history/writer'
 import type { TurnPersistSink } from '../../features/chat/turn-sinks'
 import type { PeerLink } from '../../../node/infra/ipc/peer-link'
 import {
@@ -60,10 +61,8 @@ export interface PersistenceSender extends TurnPersistSink<ClientRef> {
   onTurnEvent(turn: TurnContext<ClientRef>, ev: NormalizedEvent): void
   // 버스 구독(격리) — 화면 중계. 확인을 기다리는 이벤트가 있으면 그 뒤로 줄을 선다.
   relay(turn: TurnContext<ClientRef>, ev: NormalizedEvent): void
-  persistProviderEvent(
-    event: Parameters<HistoryWriter['persistProviderEvent']>[0],
-    committed: () => void
-  ): void
+  // 백그라운드 사실은 세션 이벤트(`provider.event`), 원본 메시지는 저장 규약 기록(`provider.record`).
+  persistProviderEvent(event: BackgroundFact | ProviderMessageEvent, committed: () => void): void
   forgetProviderSession(sessionId: string): void
   // 데이터 호스트가 보낸 통지(`turn.persistFailed`).
   onNotify(method: string, payload: unknown): void
@@ -790,7 +789,11 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
       if (!state.failed) deps.link.notify('turn.end', envelope(state))
     },
     persistProviderEvent(event, committed) {
-      void deps.link.request('provider.event', event).then(
+      const sent =
+        event.type === 'provider.message'
+          ? deps.link.request('provider.record', event)
+          : deps.link.request('provider.event', backgroundSessionEvent(event))
+      void sent.then(
         () => committed(),
         () => undefined
       )

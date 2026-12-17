@@ -944,7 +944,7 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
   background: [
     {
       kind: 'request',
-      method: 'provider.event',
+      method: 'provider.record',
       payload: {
         type: 'provider.message',
         sessionId: 's',
@@ -969,17 +969,23 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       kind: 'request',
       method: 'provider.event',
       payload: {
-        type: 'background.connection',
+        type: 'session.state',
         sessionId: 's',
-        source: {
-          generation: 'uuid-1',
-          sequence: 0,
-          receivedAt: 1767323045000,
-          replay: false,
-          uuid: 'init'
-        },
-        state: 'connected',
-        sdkVersion: '0.3.267'
+        oo: {
+          backgroundFact: {
+            type: 'background.connection',
+            sessionId: 's',
+            source: {
+              generation: 'uuid-1',
+              sequence: 0,
+              receivedAt: 1767323045000,
+              replay: false,
+              uuid: 'init'
+            },
+            state: 'connected',
+            sdkVersion: '0.3.267'
+          }
+        }
       },
       answer: true
     },
@@ -1013,7 +1019,7 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
     },
     {
       kind: 'request',
-      method: 'provider.event',
+      method: 'provider.record',
       payload: {
         type: 'provider.message',
         sessionId: 's',
@@ -1044,28 +1050,34 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       kind: 'request',
       method: 'provider.event',
       payload: {
-        type: 'background.snapshot',
+        type: 'session.state',
         sessionId: 's',
-        source: {
-          generation: 'uuid-1',
-          sequence: 1,
-          receivedAt: 1767323045000,
-          replay: false,
-          uuid: 'snap'
-        },
-        tasks: [
-          {
-            taskId: 't',
-            taskType: 'local_bash',
-            description: 'test'
+        oo: {
+          backgroundFact: {
+            type: 'background.snapshot',
+            sessionId: 's',
+            source: {
+              generation: 'uuid-1',
+              sequence: 1,
+              receivedAt: 1767323045000,
+              replay: false,
+              uuid: 'snap'
+            },
+            tasks: [
+              {
+                taskId: 't',
+                taskType: 'local_bash',
+                description: 'test'
+              }
+            ]
           }
-        ]
+        }
       },
       answer: true
     },
     {
       kind: 'request',
-      method: 'provider.event',
+      method: 'provider.record',
       payload: {
         type: 'provider.message',
         sessionId: 's',
@@ -1092,28 +1104,34 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       kind: 'request',
       method: 'provider.event',
       payload: {
-        type: 'background.task',
+        type: 'session.task',
         sessionId: 's',
-        source: {
-          generation: 'uuid-1',
-          sequence: 2,
-          receivedAt: 1767323045000,
-          replay: false,
-          uuid: 'done'
-        },
-        taskId: 't',
-        phase: 'notification',
-        patch: {
-          status: 'completed',
-          outputFile: '/work/background/out.txt',
-          outputRefs: [
-            {
-              id: '["uuid-1","t","output_file","/work/background/out.txt"]',
-              field: 'output_file',
-              value: '/work/background/out.txt',
-              kind: 'file'
+        oo: {
+          backgroundFact: {
+            type: 'background.task',
+            sessionId: 's',
+            source: {
+              generation: 'uuid-1',
+              sequence: 2,
+              receivedAt: 1767323045000,
+              replay: false,
+              uuid: 'done'
+            },
+            taskId: 't',
+            phase: 'notification',
+            patch: {
+              status: 'completed',
+              outputFile: '/work/background/out.txt',
+              outputRefs: [
+                {
+                  id: '["uuid-1","t","output_file","/work/background/out.txt"]',
+                  field: 'output_file',
+                  value: '/work/background/out.txt',
+                  kind: 'file'
+                }
+              ]
             }
-          ]
+          }
         }
       },
       answer: true

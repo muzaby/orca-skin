@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // 저장기 → infra/ipc/send → electron 런타임 체인을 끊는다 — 이 스위트는 electron 바이너리 없이 돈다.
 
 import type { BackgroundEvent } from '../../../shared/background-task'
+import { backgroundSessionEvent } from '../../../shared/background-session-event'
 import type { SessionEvent } from '../../../shared/session-events'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { resolveAgentProfile } from '../../../node/features/agents/profiles'
@@ -257,7 +258,8 @@ function stream(
         agent.notify('turn.end', { turnKey })
       },
       provider(event, committed) {
-        void agent.request('provider.event', event).then(
+        // 에이전트 송신기와 같은 와이어 — 사실은 세션 이벤트(`oo.backgroundFact`)로 간다(0362 D-019).
+        void agent.request('provider.event', backgroundSessionEvent(event)).then(
           () => committed(),
           () => undefined
         )
