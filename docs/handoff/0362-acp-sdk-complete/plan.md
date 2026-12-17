@@ -475,4 +475,30 @@
   - 안 2 — r1.2 를 처리기 → 조정자 → 송신기 세 턴으로 나눈다. 각 중간에 옛 이벤트와 세션 이벤트가 함께 흐르는 시기가 생기므로, 그 공존을 D-003 과 어떻게 맞출지 정해야 한다.
   - 함께: typecheck 허용 범위(r1.2·r1.3 까지 `typecheck:test` 적색을 허용하는지 — §19-G 의 r1.1 끝 조건 "typecheck 0"은 닫히지 않았다), D-014 를 소유할 턴.
 
+## [구현자 기입] r1.2.1 — 구현 보고 (PLAN_GAP · 코드 변경 0)
+
+판정: **PLAN_GAP** — r1.2 는 설계 결정 없이 끝까지 구현할 수 없다. 코드는 바꾸지 않았다(트리 = HEAD `39d60df`).
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | 코드 변경 0. `app/node_modules` 설치(`ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --ignore-scripts`). 보호 사본 3 `cmp` 원본과 동일. D-014 자리는 HEAD 에 이미 있다(정정 1). |
+| 게이트 결과 | [evidence/gate/r1.2.1.md](evidence/gate/r1.2.1.md) · FAIL · 39 s / 480 s · 보호 3/3 동일 · pair 4/5 · 변이 29 중 red 27 · 동치 2(green). 골든 VP-02 15/15 · VP-03 15/15 · VP-05 17/17 · VP-06 11/11. red 는 VP-04(IT-01 옛 이름 282건, `expected [ …(282) ] to deeply equal []`) 하나다. VP-01 은 T2 라 이 게이트에 없다. |
+| 설계 대비 차이 | 없음(구현하지 않았다). |
+| Product/UX 파생 검토 | 사용자 대면 변화 없음(코드 변경 0). 새 문자열·상태 없음. |
+| 발견 | PLAN_GAP 두 건(아래). `npm run typecheck:node` · `typecheck:web` exit 0. `typecheck:test` 는 이번 턴에 돌리지 않았다. |
+
+## PLAN_GAP — r1.2.1 (구현자 → 설계자)
+
+구현을 멈춘다. 보호 시험·`gate.json`·Decision·AC 는 건드리지 않았다.
+
+- **정정 1 — D-014 는 HEAD 에 이미 있다.** r1.2 PLAN_GAP 의 "`acp-lifecycle.ts:133-135` 는 messageId 만 낸다"는 관측이 틀렸다. `inserted` 신호의 `content` 를 `user_message.content` 로 싣는 줄은 `acp-lifecycle.ts:141` 이고 `725c55b`(2026-12-15, 0362 이전)에서 왔다. 하네스 입력 글은 `claude/acp-signals.ts:99·103` · `opencode/v1/acp-signals.ts:70·75` 가 싣는다. 대응 시험 `acp-lifecycle.stages.test.ts` 가 `content` 입력을 쓴다(:77·:95). D-014 의 "첫 조각"은 구현할 것이 없다. 소비자는 r1.4 대로다.
+- **막힌 자리 1 — 발행 입력을 바꾸면 네 단계가 함께 바뀐다.** ΔV3 r1.2 는 `turn-coordinator.ts` `emit` 에서 세션 이벤트를 만든다고 한다. 그런데 `emit` 이 넘기는 `publish({ route: 'turn', event: ev })`(`turn-coordinator.ts:144-146`)는 같은 `NormalizedEvent` 객체를 persist(`sender.onTurnEvent`) · title(`bootstrap.ts:512-516`, `session.updated`·`telemetry` 판정) · relay(`sender.relay`, `persistence-sender.ts:399` `stashed.get(ev)`) · sendChat(`toScreenEvent` 옛 타입 switch, `persistence-sender.ts:87`)이 나눠 쓴다. persist 는 `stashed.set(ev, screenEvents)`(`:622`)로 중계 결과를 객체 동일성에 실어 넘긴다. 발행 입력만 세션 이벤트로 바꾸면 네 단계가 전부 바뀌므로 r1.2 한 턴에 골든 green 을 보일 수 없다.
+- **막힌 자리 2 — `takeAcp` 짝을 조정자가 쓸 수 없다.** 짝은 `bootstrap.ts:243`(`turn.live.takeAcp`) → `session-runtime.ts:434` 로 `features/sessions` 에 있고, 조정자는 `features/chat` 이다. slice 교차 import 는 lint error 이므로 조정자는 구조적 포트를 주입받아야 한다. §10·§22 어디에도 이 포트 행이 없다.
+- **설계자가 정할 것** (구현자는 고르지 않는다):
+  - 안 1 — 발행 입력을 `{ 옛 이벤트, 세션 이벤트 열 }` 쌍으로 바꿔 persist·title·relay·sendChat 이 쌍을 받게 한다. `stashed` 키를 쌍으로 옮긴다. 골든 green 유지 여부는 설계자가 판정한다.
+  - 안 2 — `takeAcp` 를 조정자 포트로 주입한다(조립 `bootstrap.ts` 가 `turn.live.takeAcp` 를 넘김). 동작 불변이라 골든이 바로 green 이다.
+  - 분할 — 예: r1.2a = 안 2(동작 불변) · r1.2b = 안 1 과 변환 이동. 배치는 설계자가 정한다.
+  - title 판정(`session.updated`·`telemetry`)을 세션 이벤트 기준으로 바꿀지 옛 타입을 유지할지 함께 정한다.
+- **관측**: HEAD 에서 골든 4파일 green · IT-01 282건 red. r1.2 PLAN_GAP 의 측정과 같다.
+
 ## [검증자 기입] 파생 이슈
