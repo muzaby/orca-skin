@@ -566,4 +566,16 @@
 | Product/UX 파생 검토 | 해당 없음 — 사용자 대면 문자열·상태 변경 없음. |
 | 발견 | (a) AT-01 의 IPC 행 시험은 백그라운드 채널 페이로드 전환 뒤에만 통과한다. (b) **D-007 의 빈 자리**: 기록 `provider.event` 는 백그라운드 사실과 원본 기록을 함께 싣는다(r1.3.1 뒤에도 원본은 `observe` → `persistProviderEvent` 로 같은 peer 메시지를 탄다). 페이로드를 세션 이벤트로 바꾸면 원본 기록의 저장 자리를 따로 정해야 한다. 이 호스트 간 내부 배선은 D-018 에 따라 구현자가 정해 설계 대비 차이로 기록한다(다음 조각). (c) 시험 `session-runtime.test.ts` · `session-runtime.insertion.test.ts` 의 `provider.message` 입력은 r1.6 까지 그대로다. (d) IT-01 282건 그대로 — 이번 조각은 `app/src` 밖의 문서만 바꿨다. |
 
+## [구현자 기입] r1.3.3 — PLAN_GAP 보고 (백그라운드 사실의 세션 이벤트 자리)
+
+판정: **PLAN_GAP** — 이 경로를 멈춘다. 시도한 변경은 되돌렸다(HEAD 에 코드 변경 없음). 설계자가 자리를 정할 때까지 D-007 (r1.5 백그라운드 채널 · `provider.event`)과 그에 기대는 AT-01 IPC 행은 대기한다.
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | 시도: `backgroundSessionEvent`(사실 → 세션 이벤트)와 `backgroundFactOf`(역변환)를 `session-events.ts` 에 두고, 창 채널 · `provider.event` 가 그 세션 이벤트를 싣게 했다. 기록은 사실 행을 그대로 쓴다. 되돌림: 작업 트리는 HEAD 와 같다. 참고 패치는 세션 스크래치패드에만 있다(영속 아님). |
+| 게이트 결과 | 생산 `typecheck:node`·`typecheck:web` 0 (시도 시점). 영향 vitest 부분 집합에서 HEAD 기준선에 없던 실패 3: (1) `session-events.contract.test.ts` "이름·ACP 값 표·퇴역 대응표가 plan 과 같고…" 류 · `session-events.storage/screen.contract.test.ts` 의 표 비교 2건 — 수용된 `SessionEventOoValues` 와 표본 fixture 가 다르다 (2) `새 어휘 파일은 타입만 내고…` — `session-events.ts` 가 `export {};` 만 내야 한다. 나머지 실패는 DB 로드 시험 기준선이다. |
+| 설계 대비 차이 | 해당 없음 — 대체 메커니즘을 확정하지 않았다. |
+| Product/UX 파생 검토 | 해당 없음. |
+| 발견 | **PLAN_GAP 원인**: (a) D-007 은 페이로드를 "세션 이벤트로 바꾼다"고만 쓰고, 사실이 세션 이벤트 모양의 어느 칸에 사는지 정하지 않았다. 시도한 `oo.backgroundFact`(`session.task`·`session.state` 칸 추가)는 ADR-027 의 `SessionEventOoValues` 수용 표를 바꾼다. 대안인 최상위 필드도 `SessionEvent` 모양을 바꾼다. 둘 다 0359·0360 계약 시험이 고정한 자리라, 구현자가 고칠 수 없다(보호 시험이 아니어도 수용된 계약이다). (b) 표본 fixture 이전이 r1.4·r1.6 에 있는지 모호하다(plan 은 옛 이름 퇴역 시험 이전만 적는다). (c) `session-events.ts` 는 타입만 낸다는 규칙이 런타임 변환 위치를 막는다 — 변환은 다른 모듈이어야 한다. **요청**: 설계자가 (a) 사실의 칸과 `SessionEventOoValues` 변경 허용 여부, (b) 계약 시험 표본 이전 시점을 정한다. 구현자가 정하면 수용 계약을 몰래 바꾸는 것이므로 멈췄다. 참고로 가능한 쪽은 기록 `provider.event` 가 사실 행을 그대로 싣고 창만 세션 이벤트로 감싸는 안이다(저장 행 불변). (d) 기록 원본 `provider.message` 의 저장 자리(별도 내부 요청 `provider.record`)는 (a) 와 독립이라 설계자 확인 없이 구현할 수 있다. (e) 식별자 일괄 치환(`BackgroundEvent`→새 이름 · `ProviderMessageEvent`→새 이름, IT-01 기여분)은 이번 턴에 실행하지 않았다 — 자동 승인 검사가 거부했고, 사용자 확인 전까지 보류한다. |
+
 ## [검증자 기입] 파생 이슈
