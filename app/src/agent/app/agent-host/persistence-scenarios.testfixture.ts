@@ -2,13 +2,14 @@
 // (`persistence-sender.scenarios.test.ts`)로, 표본 녹화는 실제 수신기로 잇는다. 데이터 호스트는 모른다.
 // 시간·무작위 값은 호출하는 쪽이 고정한다(Date · node:crypto randomUUID).
 
+import type { HarnessEvent } from '../../adapters/common/harness-event'
 import { expect } from 'vitest'
 import type { BackgroundFact } from '../../../shared/background-task'
-import type { NormalizedEvent } from '../../../shared/ipc'
+
 import type { SessionEvent } from '../../../shared/session-events'
 
 // 창은 두 모양이 섞인다 — 저장 송신의 세션 이벤트와 직접 경로(`sendChat`)의 옛 정규화 이벤트(0360 §10-A).
-export type WindowEvent = NormalizedEvent | SessionEvent
+export type WindowEvent = HarnessEvent | SessionEvent
 import {
   ST01_ARTIFACT_RECEIPT,
   ST01_CONFIRMED_FAILURE,
@@ -55,7 +56,7 @@ export async function runIdentityScenario(
     broadcastBackground: () => {},
     reportStageError: () => {}
   })
-  const emit = (ev: NormalizedEvent): void => publisher.publish({ route: 'turn', turn, event: ev })
+  const emit = (ev: HarnessEvent): void => publisher.publish({ route: 'turn', turn, event: ev })
   const committed = (ids: string[], text: string, id: number, key: string, at: number): void =>
     sender.relay(turn, {
       type: 'message.committed',
@@ -146,7 +147,7 @@ export async function runIdentityScenario(
     type: 'telemetry',
     sessionId: ST01_SESSION_ID,
     usage: { inputTokens: 10, outputTokens: 5 }
-  } as NormalizedEvent)
+  } as HarnessEvent)
   emit({
     type: 'message.completed',
     sessionId: ST01_SESSION_ID,
@@ -160,7 +161,7 @@ export async function runIdentityScenario(
     background: true,
     status: 'completed',
     summary: 'done'
-  } as NormalizedEvent)
+  } as HarnessEvent)
   const recommitRowId = await sender.commitUserMessage!(turn, {
     text: 'mid steer prompt',
     createdAt: 2,
@@ -227,7 +228,7 @@ export async function runBoundaryScenario(
   queue.enqueue('s1', { text: 'steer' }, 2, 'second')
   const second = queue.reserveHeld('s1')!
   queue.commitMany('s1', [second])
-  const text: NormalizedEvent = {
+  const text: HarnessEvent = {
     type: 'message.completed',
     sessionId: 's1',
     message: { text: 'searchable answer' }
@@ -359,11 +360,11 @@ export async function runArtifactScenario(
     askPendingIds: [],
     pendingAskAnswers: []
   } as unknown as TurnContext<ClientRef>
-  const event = (ev: NormalizedEvent): void => {
+  const event = (ev: HarnessEvent): void => {
     sender.onTurnEvent(turn, ev)
     sender.relay(turn, ev)
   }
-  event({ type: 'session.updated', sessionId: S, patch: {} } as NormalizedEvent)
+  event({ type: 'session.updated', sessionId: S, patch: {} } as HarnessEvent)
   await settle()
   publish()
   event({
@@ -372,12 +373,12 @@ export async function runArtifactScenario(
     toolRunId: 'publisher',
     toolName: ARTIFACT_TOOL_NAME,
     args: { for: 'publisher' }
-  } as NormalizedEvent)
+  } as HarnessEvent)
   // 창은 세션 이벤트다(0360) — 도구 시작 갱신의 묶음 키는 `oo.messageKey` 에 실린다.
   const original = window.at(-1) as { type: string; oo?: { messageKey?: string } } | undefined
   const ownerKey = original?.type === 'session.tool' ? original.oo?.messageKey : undefined
   await sender.commitUserMessage!(turn, { text: 'steer', createdAt: Date.now() })
-  event({ type: 'message.completed', sessionId: S, message: { text: 'next' } } as NormalizedEvent)
+  event({ type: 'message.completed', sessionId: S, message: { text: 'next' } } as HarnessEvent)
   event({
     type: 'tool.call.completed',
     sessionId: S,
@@ -388,12 +389,12 @@ export async function runArtifactScenario(
       publicationId: ARTIFACT_PUBLICATION_ID
     }),
     isError: false
-  } as NormalizedEvent)
+  } as HarnessEvent)
   event({
     type: 'message.completed',
     sessionId: S,
     message: { text: 'after receipt' }
-  } as NormalizedEvent)
+  } as HarnessEvent)
   await settle()
   return { ownerKey }
 }

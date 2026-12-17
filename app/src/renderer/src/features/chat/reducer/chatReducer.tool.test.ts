@@ -1,17 +1,17 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 import { describe, it, expect } from 'vitest'
 import { chatReducer, initialChatState } from './chatReducer'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
 
 const recv = (
-  ev: NormalizedEvent
+  ev: TestWireEvent
 ): { type: 'RECV_EVENT'; event: ReturnType<typeof legacyToSessionEvent> } => ({
   type: 'RECV_EVENT',
   event: legacyToSessionEvent(ev)
 })
 
 // 위험 도구 게이트는 permission.requested(action.kind='tool_approval')로 도착한다.
-const toolEvent = (approvalId: string, toolName = 'Bash'): NormalizedEvent => ({
+const toolEvent = (approvalId: string, toolName = 'Bash'): TestWireEvent => ({
   type: 'permission.requested',
   approvalId,
   origin: 'agent',

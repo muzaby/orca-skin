@@ -1,3 +1,4 @@
+import type { HarnessEvent } from '../common/harness-event'
 import { deferClaudeQuery, loadClaudeSdk } from './sdk'
 import { DEFAULT_CLAUDE_OUTPUT_STYLE, type ClaudePreferences } from '../../../shared/harness'
 import { extensionChoices } from '../../../node/adapters/common/extension-control'
@@ -45,7 +46,6 @@ import type {
   AskQuestion,
   ClassifiedError,
   DiffRequirementAnchor,
-  NormalizedEvent,
   PermissionAction,
   ProviderDescriptor
 } from '../../../shared/ipc'
@@ -759,7 +759,7 @@ export class ClaudeAdapter implements SessionAdapter {
     let turnEndSignals = 0
     const scheduleSnapshots: SessionSchedule[][] = []
     const capturedOutputs: Array<{
-      event: Extract<NormalizedEvent, { type: 'output.captured' }>
+      event: Extract<HarnessEvent, { type: 'output.captured' }>
       signal: AbortSignal
       responseScope?: number
     }> = []
@@ -1074,7 +1074,7 @@ export class ClaudeAdapter implements SessionAdapter {
     // init 이 늦으면 ctx.sessionId 가 아직 '' — 그 동안은 보류한다(sessionId 없는 이벤트는
     // persist 가 드롭해 재로드에서 요약이 유실된다, 0064 r4). 스트림 종료 시엔 최종 드레인이
     // 표시만이라도 살리도록 무조건 비운다.
-    function* drainCompactSummaries(force = false): Iterable<NormalizedEvent> {
+    function* drainCompactSummaries(force = false): Iterable<HarnessEvent> {
       if (ctx.sessionId === '' && !force) return
       while (compactSummaries.length > 0) {
         yield {
@@ -1088,14 +1088,14 @@ export class ClaudeAdapter implements SessionAdapter {
     // 대기 중인 턴 종료 신호를 `turn.ended` 이벤트로 비운다 (0211 ΔV6 D-115, §10 EP-46 ②).
     // `Stop` 은 SDK `result` 보다 먼저 완료되므로 메시지 뒤 드레인이 [결과 → 종료] 순서를
     // 만든다 — 순서가 반대여도 renderer 의 tick 은 같은 값이라 계기는 성립한다.
-    function* drainTurnEnded(): Iterable<NormalizedEvent> {
+    function* drainTurnEnded(): Iterable<HarnessEvent> {
       while (turnEndSignals > 0) {
         turnEndSignals -= 1
         yield { type: 'turn.ended', sessionId: ctx.sessionId }
       }
     }
 
-    function* drainSchedules(): Iterable<NormalizedEvent> {
+    function* drainSchedules(): Iterable<HarnessEvent> {
       while (scheduleSnapshots.length > 0) {
         const schedules = scheduleSnapshots.shift()!
         ctx.sessionSchedules = schedules
@@ -1192,7 +1192,7 @@ export class ClaudeAdapter implements SessionAdapter {
             responseOpen = true
             responseScope++
           }
-          const events = claudeToNormalized(msg, ctx).flatMap<NormalizedEvent>((event) => {
+          const events = claudeToNormalized(msg, ctx).flatMap<HarnessEvent>((event) => {
             if (
               event.type === 'error' &&
               !event.responseInputIds &&
@@ -1305,7 +1305,7 @@ export class ClaudeAdapter implements SessionAdapter {
         if (summaries.length > 0)
           yield { sequence: sequence++, events: summaries, acpOwners: summaryOwners }
       } catch (err) {
-        const events: NormalizedEvent[] = [
+        const events: HarnessEvent[] = [
           ...receipts.drain(ctx.sessionId),
           ...drainSchedules(),
           ...drainTurnEnded()

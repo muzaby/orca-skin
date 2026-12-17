@@ -11,13 +11,13 @@
 // - 원천이 뒤 이벤트(아직 라우팅되지 않았거나 더 큰 순서)면 멈춘다 — 그 이벤트가 가져간다.
 // 순서 번호가 없는 이벤트(조정자가 만든 이벤트)는 마지막으로 전달한 이벤트의 번호로 꺼낸다.
 
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { HarnessEvent } from '../../adapters/common/harness-event'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 
 export interface AcpTaken {
   notification: AcpUpdateSessionNotification
   /** 내용 갱신의 원천 어댑터 출력. 수명 기계가 낸 갱신은 없다. */
-  source?: NormalizedEvent
+  source?: HarnessEvent
 }
 
 export interface AcpReceived {
@@ -27,11 +27,11 @@ export interface AcpReceived {
    * 배치 하나를 라우팅했다. `owners` 개수만큼 받은 차례대로 꺼내, 각각을 `events` 의 원천 자리에 붙인다(-1 이면 원천 없음).
    * 배달 경계(`OO_ACP_FLUSH`) 뒤에 부른다 — 배치의 갱신은 모두 받은 상태다.
    */
-  attach(events: readonly NormalizedEvent[], owners: readonly number[]): void
+  attach(events: readonly HarnessEvent[], owners: readonly number[]): void
   /** 처리기가 이벤트를 조정자에게 낸 순서를 기록한다. */
-  delivered(event: NormalizedEvent): void
+  delivered(event: HarnessEvent): void
   /** 이 이벤트와 함께 저장할 갱신을 붙은 차례로 꺼낸다. */
-  take(event: NormalizedEvent): AcpTaken[]
+  take(event: HarnessEvent): AcpTaken[]
   /** 채널을 내린다 — 붙지 않은 갱신과 붙은 갱신을 모두 버린다. */
   retire(): void
 }
@@ -39,7 +39,7 @@ export interface AcpReceived {
 export function createAcpReceived(): AcpReceived {
   const pending: AcpUpdateSessionNotification[] = []
   const queue: AcpTaken[] = []
-  const order = new WeakMap<NormalizedEvent, number>()
+  const order = new WeakMap<HarnessEvent, number>()
   let next = 0
   let last = -1
   return {

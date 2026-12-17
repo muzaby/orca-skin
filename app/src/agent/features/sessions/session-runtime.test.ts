@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, type Mock } from 'vitest'
-import type { BackgroundFact, ProviderMessageEvent } from '../../../shared/background-task'
+import type { BackgroundFact, ProviderRecord } from '../../../shared/background-task'
 import type { DiffRequirementAnchor, NormalizedEvent } from '../../../shared/ipc'
 import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
 import type { TurnContinuation, TurnRequest } from '../../adapters/common/turn'
@@ -195,7 +195,7 @@ function channelLive(): {
   state: (foreground: PortState) => void
   emit: (ev: NormalizedEvent) => void
   emitBatch: (events: NormalizedEvent[]) => void
-  emitProvider: (events: (BackgroundFact | ProviderMessageEvent)[]) => void
+  emitProvider: (events: (BackgroundFact | ProviderRecord)[]) => void
   close: ReturnType<typeof vi.fn>
   pushed: TurnContinuation[]
   interrupted: ReturnType<typeof vi.fn>
@@ -2246,7 +2246,7 @@ describe('SessionRuntime extra directory scope snapshot', () => {
 it('0231 provider lane survives draining and is never forwarded as transcript', async () => {
   const ch = channelLive()
   const runtime = new SessionRuntime(adapter(ch.liveTurn))
-  const seen: (BackgroundFact | ProviderMessageEvent)[] = []
+  const seen: (BackgroundFact | ProviderRecord)[] = []
   const iter = runtime
     .send({ ...req(), onProviderEvent: (event) => seen.push(event) })
     [Symbol.asyncIterator]()
@@ -2254,7 +2254,7 @@ it('0231 provider lane survives draining and is never forwarded as transcript', 
   ch.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'before' } })
   await first
   await iter.return?.()
-  const raw: ProviderMessageEvent = {
+  const raw: ProviderRecord = {
     type: 'provider.message',
     sessionId: 's1',
     source: { generation: 'g1', sequence: 1, receivedAt: 1, replay: false },
@@ -2348,7 +2348,7 @@ it('0231 idle provider observation failure retires the query without logging raw
 it('0231 provider-only idle batches do not start a main response or enter the next frame', async () => {
   const ch = channelLive()
   const runtime = new SessionRuntime(adapter(ch.liveTurn))
-  const seen: (BackgroundFact | ProviderMessageEvent)[] = []
+  const seen: (BackgroundFact | ProviderRecord)[] = []
   const running = collect(runtime.send({ ...req(), onProviderEvent: (event) => seen.push(event) }))
   ch.emit({ type: 'telemetry', sessionId: 's1' })
   await running

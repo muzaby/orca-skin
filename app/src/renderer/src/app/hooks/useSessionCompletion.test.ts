@@ -1,3 +1,4 @@
+import type { TestWireEvent } from '../../../../shared/test-wire-event.testfixture'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { subscribeSessionAttention } from './useSessionCompletion'
 import { chatActions, ingestChatEvent, useChatStore } from '../../features/chat/store/chatStore'
@@ -10,7 +11,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { load } from 'cheerio'
 import { ArcSpinner } from '../../shared/ui/ArcSpinner'
 import { SessionRow } from '../../features/sessions/components/SessionRow'
-import type { NormalizedEvent, PermissionAction, SessionListItem } from '../../../../shared/ipc'
+import type { PermissionAction, SessionListItem } from '../../../../shared/ipc'
 import {
   legacyToSessionEvent,
   channelStateEvent
@@ -95,10 +96,7 @@ const requestActions: PermissionAction[] = [
   { kind: 'ask_question', request: { requestId: 'ask', questions: [] } },
   { kind: 'plan_review', request: { requestId: 'plan', plan: '# Plan' } }
 ]
-function request(
-  action: PermissionAction = requestActions[0],
-  sessionId?: string
-): NormalizedEvent {
+function request(action: PermissionAction = requestActions[0], sessionId?: string): TestWireEvent {
   return { type: 'permission.requested', sessionId, approvalId: 'a', origin: 'agent', action }
 }
 const row: SessionListItem = {
@@ -144,7 +142,7 @@ describe('0254 생성 중 스피너', () => {
         resolution: { behavior: 'deny' }
       })
     )
-  const ask = (action: PermissionAction): NormalizedEvent => {
+  const ask = (action: PermissionAction): TestWireEvent => {
     if (action.kind === 'ask_question')
       return request({ ...action, request: { ...action.request, requestId: 'a' } }, 's')
     if (action.kind === 'plan_review')
@@ -197,7 +195,7 @@ describe('0254 생성 중 스피너', () => {
       },
       { type: 'telemetry', sessionId: 's' },
       { type: 'turn.ended', sessionId: 's' }
-    ] as NormalizedEvent[]) {
+    ] as TestWireEvent[]) {
       ingestChatEvent(legacyToSessionEvent(event))
       states.push(state(true))
       expect(icon('s', true)('[data-context="session-agent-kind"]').toString()).toBe(before)

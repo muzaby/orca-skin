@@ -1,10 +1,7 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { describe, expect, it } from 'vitest'
 import { APPROVAL_SAMPLE } from '../../../../../shared/contract-approval-events.testfixture'
-import type {
-  ApprovalResolution,
-  NormalizedEvent,
-  PermissionAction
-} from '../../../../../shared/ipc'
+import type { ApprovalResolution, PermissionAction } from '../../../../../shared/ipc'
 import { chatActions, ingestChatEvent, useChatStore } from './chatStore'
 import { installChatStoreHarness } from './chatStore.testHarness'
 import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
@@ -27,7 +24,7 @@ describe('0249 independent X2 — plan acceptance ownership and child mode isola
       }
       useChatStore.setState({ sessions: { ...start.sessions, neighbor } })
       const sample = APPROVAL_SAMPLE.plan[scope]
-      ingestChatEvent(legacyToSessionEvent(sample.requested as NormalizedEvent))
+      ingestChatEvent(legacyToSessionEvent(sample.requested as TestWireEvent))
       expect(
         useChatStore.getState().sessions.s.session.pendingPlanReview?.providerRequest?.agentId
       ).toBe(scope === 'child' ? APPROVAL_SAMPLE.plan.child.agentId : undefined)
@@ -153,7 +150,7 @@ describe('0249 independent X2 — plan acceptance ownership and child mode isola
         session: { ...start.sessions.s.session, sessionId: 'neighbor' }
       }
       useChatStore.setState({ sessions: { ...start.sessions, neighbor } })
-      ingestChatEvent(legacyToSessionEvent(APPROVAL_SAMPLE.plan.main.requested as NormalizedEvent))
+      ingestChatEvent(legacyToSessionEvent(APPROVAL_SAMPLE.plan.main.requested as TestWireEvent))
       const review = useChatStore.getState().sessions.s.session.pendingPlanReview!
       expect(review.requestId).toBe(approvalId)
       const before = useChatStore.getState().sessions.s.session
@@ -168,7 +165,7 @@ describe('0249 independent X2 — plan acceptance ownership and child mode isola
         resolution
       })
       ingestChatEvent(
-        legacyToSessionEvent({ ...APPROVAL_SAMPLE.resolved.owned, resolution } as NormalizedEvent)
+        legacyToSessionEvent({ ...APPROVAL_SAMPLE.resolved.owned, resolution } as TestWireEvent)
       )
       const resolved = useChatStore.getState().sessions.s.session
       expect(resolved.pendingPlanReview).toBeNull()

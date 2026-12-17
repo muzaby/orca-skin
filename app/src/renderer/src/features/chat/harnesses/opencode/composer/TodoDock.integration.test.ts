@@ -1,7 +1,8 @@
+import type { TestWireEvent } from '../../../../../../../shared/test-wire-event.testfixture'
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installFakeDom, type FakeDom } from '../../../../../shared/ui/renderHarness.testfixture'
-import type { NormalizedEvent } from '../../../../../../../shared/ipc'
+
 import { chatReducer, initialChatState, type ChatState } from '../../../reducer/chatReducer'
 import { selectOpenCodeTodos } from './todoState'
 import { OpenCodeTodoDock } from './TodoDock'
@@ -13,7 +14,7 @@ vi.mock('react', async (original) => ({
 }))
 vi.mock('../../../../../shared/i18n', () => ({ useI18n: () => ({ tr: (key: string) => key }) }))
 
-const receive = (state: ChatState, event: NormalizedEvent): ChatState =>
+const receive = (state: ChatState, event: TestWireEvent): ChatState =>
   chatReducer(state, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) })
 const begin = (state: ChatState): ChatState => chatReducer(state, { type: 'BEGIN_TURN' })
 function write(

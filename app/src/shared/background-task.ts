@@ -101,7 +101,7 @@ export type BackgroundFact = Envelope &
         error?: string
       }
   )
-export type ProviderMessageEvent = Envelope & {
+export type ProviderRecord = Envelope & {
   type: 'provider.message'
   raw: unknown
   interpretationErrors?: string[]
@@ -257,7 +257,7 @@ function freshTask(taskId: string, source: BackgroundEventSource): BackgroundTas
     terminalEvidence: []
   }
 }
-export function backgroundEventKey(event: BackgroundFact | ProviderMessageEvent): string {
+export function backgroundEventKey(event: BackgroundFact | ProviderRecord): string {
   const { source, ...payload } = event
   return JSON.stringify([source.generation, source.uuid ?? source.sequence, payload])
 }

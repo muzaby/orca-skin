@@ -1,10 +1,6 @@
+import type { HarnessEvent } from '../../../agent/adapters/common/harness-event'
 import type { AgentKind } from '../../../shared/agent-kind'
-import type {
-  Backend,
-  ClassifiedError,
-  NormalizedEvent,
-  ProviderDescriptor
-} from '../../../shared/ipc'
+import type { Backend, ClassifiedError, ProviderDescriptor } from '../../../shared/ipc'
 import type { NativeResources } from '../../../shared/native-resources'
 import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
 import type {
@@ -18,7 +14,7 @@ import type {
   TurnRequest
 } from '../../../agent/adapters/common/turn'
 
-export type { Backend, NormalizedEvent }
+export type { Backend, HarnessEvent }
 
 /**
  * 정규화 경계의 원자 단위: provider 원본 메시지 하나가 만든 이벤트 묶음. 백그라운드 사실은 확장 갱신(0362 D-019)으로
@@ -26,7 +22,7 @@ export type { Backend, NormalizedEvent }
  */
 export interface ProviderMessageBatch {
   sequence: number
-  events: NormalizedEvent[]
+  events: HarnessEvent[]
   /**
    * 이 배치가 실어 가는 `session/update` 갱신 각각의 원천 자리(배치 `events` 의 번호, 없으면 -1) — 보낸 차례대로.
    * 처리기는 배달 경계 뒤에 이 개수만큼 받은 갱신을 꺼내 원천 이벤트에 붙인다(0362 · 짝 장치 대체).
@@ -150,7 +146,7 @@ export interface SessionAdapter {
   complete(req: CompleteRequest): Promise<string>
   // 한 턴 실행. 확장 리소스(mcp·skills·hooks·systemPrompt)는 req.extensions 로, orcinus-orca.json 앱 env 는
   // req.env 로 전달된다 — 위치 인자 증식(구 7개) 대신 단일 TurnRequest 로 통합 (설계검토 §9).
-  // 라이브 핸들(LiveTurn)을 돌려준다 — `events` 가 provider 중립 NormalizedEvent 스트림(§2),
+  // 라이브 핸들(LiveTurn)을 돌려준다 — `events` 가 provider 중립 HarnessEvent 스트림(§2),
   // control 메서드는 턴 진행 중 권한 모드 라이브 전환 등에 쓰인다.
   sendMessage(req: TurnRequest): LiveTurn
   // 새 채널을 띄우기 전의 비동기 준비 단계. 반환값은 같은 요청의 `prepared` 로 `sendMessage` 에

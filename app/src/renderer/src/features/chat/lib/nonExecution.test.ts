@@ -1,5 +1,6 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { describe, expect, it } from 'vitest'
-import type { AppMessagePart, LoadedSession, NormalizedEvent } from '../../../../../shared/ipc'
+import type { AppMessagePart, LoadedSession } from '../../../../../shared/ipc'
 import type { NonExecution } from '../../../../../shared/tool-outcome'
 import { chatReducer, initialChatState, type ToolCall } from '../reducer/chatReducer'
 import { deriveSubagentTaskStatus, partsToolCalls } from './parts'
@@ -51,7 +52,7 @@ describe('0239 nonExecution renderer contract', () => {
     )
   })
   it('preserves the same metadata through live reducer and LOAD_SESSION', () => {
-    const events: NormalizedEvent[] = [
+    const events: TestWireEvent[] = [
       { type: 'tool.call.started', sessionId: 's', toolRunId: 't', toolName: 'Read', args: {} },
       {
         type: 'tool.call.completed',
@@ -96,7 +97,7 @@ describe('0239 nonExecution renderer contract', () => {
         args: {}
       })
     })
-    const completed = (nonExecution?: NonExecution): NormalizedEvent => ({
+    const completed = (nonExecution?: NonExecution): TestWireEvent => ({
       type: 'tool.call.completed',
       sessionId: 's',
       toolRunId: 't',

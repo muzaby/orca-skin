@@ -1,13 +1,10 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 import { describe, expect, it } from 'vitest'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
+
 import { chatReducer, initialChatState, type ChatAction, type ChatState } from './chatReducer'
 
-function request(
-  id: string,
-  kind: 'ask_question' | 'tool_approval',
-  child = false
-): NormalizedEvent {
+function request(id: string, kind: 'ask_question' | 'tool_approval', child = false): TestWireEvent {
   const providerRequest = {
     requestId: id,
     generation: 'g',
@@ -25,7 +22,7 @@ function request(
   }
 }
 
-function receive(state: ChatState, event: NormalizedEvent): ChatState {
+function receive(state: ChatState, event: TestWireEvent): ChatState {
   return chatReducer(state, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) })
 }
 

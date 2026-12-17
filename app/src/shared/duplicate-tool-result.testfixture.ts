@@ -1,6 +1,6 @@
-import type { NormalizedEvent } from './ipc'
+import type { TestWireEvent } from './test-wire-event.testfixture'
 
-export const duplicateToolResultEvents = (): NormalizedEvent[] => [
+export const duplicateToolResultEvents = (): TestWireEvent[] => [
   {
     type: 'tool.call.started',
     sessionId: 's1',

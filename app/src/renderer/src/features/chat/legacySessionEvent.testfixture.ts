@@ -1,15 +1,16 @@
 // 0360 이전 렌더러 단위·통합 시험 픽스처용 변환기 — 프로덕션 코드에서 import 금지(*.testfixture.ts).
-// 옛 NormalizedEvent 표본을 0360 §10-A 의 SessionEvent 모양으로 바꿔 기존 시험이 새 화면 수신기를
+// 옛 TestWireEvent 표본을 0360 §10-A 의 SessionEvent 모양으로 바꿔 기존 시험이 새 화면 수신기를
 // 그대로 검증할 수 있게 한다.
-import type { NormalizedEvent } from '../../../../shared/ipc'
+
+import type { TestWireEvent } from '../../../../shared/test-wire-event.testfixture'
 import type { SessionEvent } from '../../../../shared/session-events'
 import { SEGMENT_META } from '../../../../shared/session-segment'
 import { acpChildSession } from '../../../../shared/acp-child-session'
 
 const OO_META = 'com.orcinus-orca/'
 
-/** 이미 SessionEvent 면 그대로, 옛 NormalizedEvent 면 대응하는 SessionEvent 로 바꾼다(시험 픽스처 전용). */
-export function legacyToSessionEvent(ev: NormalizedEvent | SessionEvent): SessionEvent {
+/** 이미 SessionEvent 면 그대로, 옛 TestWireEvent 면 대응하는 SessionEvent 로 바꾼다(시험 픽스처 전용). */
+export function legacyToSessionEvent(ev: TestWireEvent | SessionEvent): SessionEvent {
   if (
     ev.type === 'session.message' ||
     ev.type === 'session.tool' ||

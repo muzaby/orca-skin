@@ -5,7 +5,7 @@ import type {
   BackgroundEventSource,
   BackgroundOutputRef,
   BackgroundTaskPatch,
-  ProviderMessageEvent
+  ProviderRecord
 } from '../../../shared/background-task'
 import { asString, ifPresent, isRecord, canonicalJson } from '../../../shared/obj'
 
@@ -30,9 +30,7 @@ export class ClaudeBackgroundMapper {
   map(
     raw: unknown,
     fallbackSessionId: string
-  ):
-    | { source: BackgroundEventSource; events: (BackgroundFact | ProviderMessageEvent)[] }
-    | undefined {
+  ): { source: BackgroundEventSource; events: (BackgroundFact | ProviderRecord)[] } | undefined {
     const msg = isRecord(raw) ? raw : {}
     const uuid = asString(msg.uuid)
     if (uuid) {
@@ -55,7 +53,7 @@ export class ClaudeBackgroundMapper {
     } catch {
       errors.push('message interpretation failed')
     }
-    const journal: ProviderMessageEvent = {
+    const journal: ProviderRecord = {
       type: 'provider.message',
       sessionId,
       source,

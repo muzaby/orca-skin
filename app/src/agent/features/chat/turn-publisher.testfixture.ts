@@ -2,13 +2,13 @@
 // 실제 발행기는 `features/sessions` 에 있고 `features/chat` 은 그 슬라이스를 import 하지 못하므로
 // (수직 슬라이스 경계) 같은 경로 표를 여기서 흉내 낸다. 시험 단언은 옛 sink 스파이에서 그대로 읽는다.
 
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { HarnessEvent } from '../../adapters/common/harness-event'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { SessionPublisher } from '../../contracts/session-publisher'
 
 interface SinkSpies<W> {
-  forward(owner: W, ev: NormalizedEvent): void
-  relay(turn: TurnContext<W>, ev: NormalizedEvent): void
+  forward(owner: W, ev: HarnessEvent): void
+  relay(turn: TurnContext<W>, ev: HarnessEvent): void
 }
 
 // `turn` 경로: turnStages(저장 송신·제목 자리, 순서대로) → 중계 자리(forward).
@@ -16,7 +16,7 @@ interface SinkSpies<W> {
 // `forwardTurn: false` 면 턴 경로는 저장·제목 자리만 지난다(옛 버스 구독자가 중계까지 맡은 시험).
 export function publisherOver<W>(
   sink: SinkSpies<W>,
-  turnStages: Array<(turn: TurnContext<W>, ev: NormalizedEvent) => void> = [],
+  turnStages: Array<(turn: TurnContext<W>, ev: HarnessEvent) => void> = [],
   options: { forwardTurn?: boolean } = {}
 ): SessionPublisher<W> {
   return {

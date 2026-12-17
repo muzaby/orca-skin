@@ -7,7 +7,7 @@ import type { HookInput, Options } from '@anthropic-ai/claude-agent-sdk'
 import type { ArtifactRef } from '../../shared/artifacts'
 import type { DbQueries } from '../../data/infra/db'
 import type { NormalizedEvent, Settings } from '../../shared/ipc'
-import type { BackgroundFact, ProviderMessageEvent } from '../../shared/background-task'
+import type { BackgroundFact, ProviderRecord } from '../../shared/background-task'
 import type { TurnExtensions } from '../adapters/common/turn'
 
 const mock = vi.hoisted(() => ({
@@ -239,7 +239,7 @@ it('preserves Work background notifications as provider events without asking fo
       void batch
     }
     await tap.settle()
-    const events: (BackgroundFact | ProviderMessageEvent)[] = tap.facts
+    const events: (BackgroundFact | ProviderRecord)[] = tap.facts
     expect(events).toContainEqual(
       expect.objectContaining({
         type: 'background.snapshot',

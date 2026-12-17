@@ -1,19 +1,20 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 // 0143 — listen phase 레벨 상태 + 백그라운드 완료 통지 파트의 reducer 계약.
 import { describe, expect, it } from 'vitest'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
 import { createSegmentCache } from '../lib/segmentCache'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
+
 import { activitySnapshot as activity } from '../activity.testfixture'
 
 const recv = (
-  ev: NormalizedEvent
+  ev: TestWireEvent
 ): { type: 'RECV_EVENT'; event: ReturnType<typeof legacyToSessionEvent> } => ({
   type: 'RECV_EVENT',
   event: legacyToSessionEvent(ev)
 })
 
-const noticeSettled = (toolUseId = 'p1'): NormalizedEvent => ({
+const noticeSettled = (toolUseId = 'p1'): TestWireEvent => ({
   type: 'subagent.task',
   sessionId: 's',
   toolUseId,
@@ -41,7 +42,7 @@ describe('chatReducer — chat.activity 권위 스냅샷', () => {
   it('telemetry 는 턴을 끝내지 않으므로 listening 을 건드리지 않는다 — 대기 중 알림에도 애니메이션 유지(0360 D-003)', () => {
     let s = chatReducer({ ...initialChatState, sessionId: 's' }, { type: 'BEGIN_TURN' })
     s = chatReducer(s, recv(activity(1, 'listening')))
-    s = chatReducer(s, recv({ type: 'telemetry', sessionId: 's' } as NormalizedEvent))
+    s = chatReducer(s, recv({ type: 'telemetry', sessionId: 's' } as TestWireEvent))
     expect(s.inflight).toBe(true)
     expect(s.activity.transport).not.toBe('idle')
     expect(s.listenStartedAt).not.toBeNull()
@@ -131,7 +132,7 @@ describe('chatReducer — chat.activity 권위 스냅샷', () => {
         backend: 'claude',
         title: null,
         messages: [],
-        activity: activity(4, 'idle') as Extract<NormalizedEvent, { type: 'chat.activity' }>
+        activity: activity(4, 'idle') as Extract<TestWireEvent, { type: 'chat.activity' }>
       }
     })
     expect(s.activity.revision).toBe(5)
@@ -154,7 +155,7 @@ describe('chatReducer — chat.activity 권위 스냅샷', () => {
           deliveryPendingCount: 2,
           residualCount: 1,
           backgroundTaskCount: 3
-        }) as Extract<NormalizedEvent, { type: 'chat.activity' }>
+        }) as Extract<TestWireEvent, { type: 'chat.activity' }>
       }
     })
     expect(s.activity).toEqual({
@@ -183,7 +184,7 @@ describe('chatReducer — chat.activity 권위 스냅샷', () => {
         activity: activity(3, 'idle', {
           deliveryPendingCount: 1,
           residualCount: 1
-        }) as Extract<NormalizedEvent, { type: 'chat.activity' }>
+        }) as Extract<TestWireEvent, { type: 'chat.activity' }>
       }
     })
     expect(s.activity.transport).toBe('idle')
@@ -193,7 +194,7 @@ describe('chatReducer — chat.activity 권위 스냅샷', () => {
 })
 
 describe('chatReducer — activity 객체 (0309)', () => {
-  const loaded = (id: string, snapshot?: NormalizedEvent): Parameters<typeof chatReducer>[1] => ({
+  const loaded = (id: string, snapshot?: TestWireEvent): Parameters<typeof chatReducer>[1] => ({
     type: 'LOAD_SESSION',
     session: {
       agentKind: 'code',
@@ -202,7 +203,7 @@ describe('chatReducer — activity 객체 (0309)', () => {
       title: null,
       messages: [],
       ...(snapshot
-        ? { activity: snapshot as Extract<NormalizedEvent, { type: 'chat.activity' }> }
+        ? { activity: snapshot as Extract<TestWireEvent, { type: 'chat.activity' }> }
         : {})
     }
   })
@@ -290,7 +291,7 @@ describe('chatReducer — subagent_notice 커밋 (0143)', () => {
   })
 
   it('background 미부여 settled 는 파트를 만들지 않는다(사용자 직접 stop·foreground)', () => {
-    const ev: NormalizedEvent = {
+    const ev: TestWireEvent = {
       type: 'subagent.task',
       sessionId: 's',
       toolUseId: 'p1',

@@ -1,5 +1,6 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
+
 import { initialChatState } from '../reducer/chatReducer'
 import { ingestChatEvent, useChatStore, type LiveTurnState } from './chatStore'
 import { flushRaf, installChatStoreHarness } from './chatStore.testHarness'
@@ -8,7 +9,7 @@ import { channelStateEvent, legacyToSessionEvent } from '../legacySessionEvent.t
 const makeDelta = (
   text: string,
   opts?: { sessionId?: string; messageKey?: string; parentToolRunId?: string }
-): NormalizedEvent => ({
+): TestWireEvent => ({
   type: 'message.delta',
   sessionId: opts?.sessionId ?? 's',
   delta: { text },
@@ -19,7 +20,7 @@ const makeDelta = (
 const makeReasoning = (
   text: string,
   opts?: { sessionId?: string; messageKey?: string; parentToolRunId?: string }
-): NormalizedEvent => ({
+): TestWireEvent => ({
   type: 'message.reasoning.delta',
   sessionId: opts?.sessionId ?? 's',
   delta: { text },

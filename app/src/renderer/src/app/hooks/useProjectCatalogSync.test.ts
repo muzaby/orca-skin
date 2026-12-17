@@ -1,4 +1,4 @@
-import type { NormalizedEvent } from '../../../../shared/ipc'
+import type { TestWireEvent } from '../../../../shared/test-wire-event.testfixture'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SessionEvent } from '../../../../shared/session-events'
 import { useProjectCatalogSync } from './useProjectCatalogSync'
@@ -51,7 +51,7 @@ const event = (projectId: string, created?: boolean): SessionEvent =>
       projectId,
       ...(created !== undefined ? { projectCreated: created } : {})
     }
-  } as NormalizedEvent)
+  } as TestWireEvent)
 
 describe('newly created session projects expand from the main receipt', () => {
   it('ignores loading and existing projects, then expands the created ID before its catalog row arrives', async () => {

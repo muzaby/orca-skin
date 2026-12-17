@@ -20,7 +20,7 @@ import {
   type BackgroundFact,
   type BackgroundCallRecord,
   type BackgroundTaskRecord,
-  type ProviderMessageEvent
+  type ProviderRecord
 } from '../../../shared/background-task'
 
 const sessionId = 'monitor-session'
@@ -42,7 +42,7 @@ interface MonitorFixture {
   mapper: ClaudeBackgroundMapper
   tracker: BackgroundTaskTracker
   controller: BackgroundController
-  journal: (BackgroundFact | ProviderMessageEvent)[]
+  journal: (BackgroundFact | ProviderRecord)[]
   published: BackgroundFact[]
   stopTask: Mock<(id: string) => Promise<void>>
   envelope(): { session_id: string; uuid: ReturnType<typeof randomUUID> }
@@ -59,7 +59,7 @@ afterEach(() => vi.useRealTimers())
 function fixture(): MonitorFixture {
   const mapper = new ClaudeBackgroundMapper({ sdkVersion: '0.3.267' })
   const tracker = new BackgroundTaskTracker()
-  const journal: (BackgroundFact | ProviderMessageEvent)[] = []
+  const journal: (BackgroundFact | ProviderRecord)[] = []
   const published: BackgroundFact[] = []
   const stopTask = vi.fn<(id: string) => Promise<void>>(async () => {})
   const controller = new BackgroundController({

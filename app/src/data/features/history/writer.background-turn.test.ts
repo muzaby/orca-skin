@@ -1,6 +1,6 @@
 import Database from 'better-sqlite3'
 import { afterEach, expect, it } from 'vitest'
-import type { BackgroundFact, ProviderMessageEvent } from '../../../shared/background-task'
+import type { BackgroundFact, ProviderRecord } from '../../../shared/background-task'
 import { backgroundFactOf } from '../../../shared/background-session-event'
 import type { SessionEvent } from '../../../shared/session-events'
 import { PERSISTENCE_SCENARIOS } from '../../../node/shared/contract-persistence.testfixture'
@@ -15,7 +15,7 @@ afterEach(() => {
   for (const connection of connections.splice(0)) connection.close()
 })
 
-type BackgroundJournalEvent = BackgroundFact | ProviderMessageEvent
+type BackgroundJournalEvent = BackgroundFact | ProviderRecord
 
 it('journals before relay, captures late terminal output, and reloads without raw/currentness leakage', () => {
   const connection = new Database(':memory:')
@@ -29,7 +29,7 @@ it('journals before relay, captures late terminal output, and reloads without ra
   // 와이어(0362 D-019 · D-007): 사실은 세션 이벤트 `provider.event`, 원본 메시지는 `provider.record`.
   const journalOf = (frame: (typeof frames)[number]): BackgroundJournalEvent | undefined =>
     frame.method === 'provider.record'
-      ? (frame.payload as ProviderMessageEvent)
+      ? (frame.payload as ProviderRecord)
       : backgroundFactOf(frame.payload as SessionEvent)
   const isJournal = (frame: (typeof frames)[number]): boolean =>
     frame.method === 'provider.event' || frame.method === 'provider.record'

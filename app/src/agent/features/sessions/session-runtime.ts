@@ -1,5 +1,6 @@
+import type { HarnessEvent } from '../../adapters/common/harness-event'
 import type { BackgroundEventSource, BackgroundFact } from '../../../shared/background-task'
-import type { NormalizedEvent } from '../../../shared/ipc'
+
 import type { NativeResources } from '../../../shared/native-resources'
 import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
 import type { SessionSchedule } from '../../../shared/session-schedules'
@@ -161,14 +162,14 @@ const EMPTY_BATCHES: AsyncIterable<ProviderMessageBatch> = {
   }
 }
 
-function isTerminal(ev: NormalizedEvent): boolean {
+function isTerminal(ev: HarnessEvent): boolean {
   return ev.type === 'telemetry' || ev.type === 'error' || ev.type === 'turn.aborted'
 }
 
 // 0143 — 백그라운드 스코프 이벤트인가: 서브에이전트 child(parentToolRunId)와 task 진행 신호
 // (subagent.task)는 CLI 메인 루프의 턴 경계 **밖에서도**(백그라운드 태스크 동시 실행) 흐른다.
 // 취소한 응답의 잔여를 버리는 동안에도 이 이벤트는 다음 수신 프레임으로 넘긴다.
-function isBackgroundScoped(ev: NormalizedEvent): boolean {
+function isBackgroundScoped(ev: HarnessEvent): boolean {
   if (ev.type === 'subagent.task') return true
   return (ev as { parentToolRunId?: string }).parentToolRunId !== undefined
 }
@@ -181,7 +182,7 @@ class InsertionCorrelation {
   private readonly responded = new Map<string, OutgoingPrompt>()
   private readonly awaiting = new Map<
     string,
-    { sessionId: string; resolve(event: NormalizedEvent | undefined): void }
+    { sessionId: string; resolve(event: HarnessEvent | undefined): void }
   >()
 
   sent(): void {
@@ -204,7 +205,7 @@ class InsertionCorrelation {
   }
 
   // 채널 세션의 삽입 — 처리기 prompt 의 것일 수 있으면 표지(promise), 아니면 undefined.
-  inserted(sessionId: string, messageId: string): Promise<NormalizedEvent | undefined> | undefined {
+  inserted(sessionId: string, messageId: string): Promise<HarnessEvent | undefined> | undefined {
     const prompt = this.responded.get(messageId)
     if (prompt) {
       this.responded.delete(messageId)
@@ -228,11 +229,7 @@ class InsertionCorrelation {
 }
 
 // 확정 신호(0354) — 지금 확정 신호와 같은 모양이다(uuid = 대기 배치 키 · nativeMessageId = 삽입 messageId).
-function insertedEvent(
-  sessionId: string,
-  messageId: string,
-  prompt: OutgoingPrompt
-): NormalizedEvent {
+function insertedEvent(sessionId: string, messageId: string, prompt: OutgoingPrompt): HarnessEvent {
   return {
     type: 'input.echo',
     sessionId,
@@ -262,7 +259,7 @@ interface OutgoingPrompt {
 // 턴 프레임 — 채널 pump 가 밀어넣고(consumer 는 TurnCoordinator) terminal 에서 닫히는 이벤트 큐.
 // streaming-input 과 같은 wake 패턴. fail 은 채널 스트림 예외를 프레임 소비자에게 전파한다.
 // 프레임 항목 — 이벤트 또는 삽입 표지(0354). 표지는 prompt 응답으로 배치를 찾을 때까지 그 뒤 항목을 붙든다.
-type FrameEntry = NormalizedEvent | { pending: Promise<NormalizedEvent | undefined> }
+type FrameEntry = HarnessEvent | { pending: Promise<HarnessEvent | undefined> }
 
 class Frame {
   private readonly queue: FrameEntry[] = []
@@ -270,12 +267,12 @@ class Frame {
   private error: unknown = null
   private wake: (() => void) | null = null
 
-  push(ev: NormalizedEvent): void {
+  push(ev: HarnessEvent): void {
     this.enqueue(ev)
   }
 
   // 삽입 표지(0354) — 풀리면 확정 신호(`input.echo`)이고, 처리기 prompt 가 아니면 아무것도 내지 않는다.
-  pushPending(pending: Promise<NormalizedEvent | undefined>): void {
+  pushPending(pending: Promise<HarnessEvent | undefined>): void {
     this.enqueue({ pending })
   }
 
@@ -309,7 +306,7 @@ class Frame {
     this.end()
   }
 
-  async *iterate(): AsyncIterable<NormalizedEvent> {
+  async *iterate(): AsyncIterable<HarnessEvent> {
     while (true) {
       while (this.queue.length > 0) {
         const entry = this.queue.shift()!
@@ -367,7 +364,7 @@ export class SessionRuntime implements ManagedRuntime {
   private unframed: {
     batch: ProviderMessageBatch
     ended: boolean
-    pending?: Promise<NormalizedEvent | undefined>[]
+    pending?: Promise<HarnessEvent | undefined>[]
   }[] = []
   // 처리기 prompt 와 삽입의 대조(0354) — 채널마다 새로 둔다.
   private insertions = new InsertionCorrelation()
@@ -440,7 +437,7 @@ export class SessionRuntime implements ManagedRuntime {
   }
 
   /** 이 이벤트와 함께 저장할, 처리기가 받은 ACP 갱신(0359 T-03 — 받은 차례 · 값 그대로). */
-  takeAcp(event: NormalizedEvent): AcpTaken[] {
+  takeAcp(event: HarnessEvent): AcpTaken[] {
     return this.acpReceived.take(event)
   }
 
@@ -577,7 +574,7 @@ export class SessionRuntime implements ManagedRuntime {
     )
   }
 
-  send(req: TurnRequest): AsyncIterable<NormalizedEvent> {
+  send(req: TurnRequest): AsyncIterable<HarnessEvent> {
     return this.runAttempt(req)
   }
 
@@ -586,11 +583,11 @@ export class SessionRuntime implements ManagedRuntime {
   // 것이 없다 — 즉시 종료(mock/oneshot 포함 자연 무해). 유휴 중 쌓인 백로그(unframed)는
   // openFrame 이 선합류하므로 적체분도 이 프레임으로 배달된다.
   // send() 의 모드 플래그가 아니라 별도 메서드다(0149) — 어댑터 계약에 listen 불리언을 싣지 않는다.
-  listen(req: TurnRequest): AsyncIterable<NormalizedEvent> {
+  listen(req: TurnRequest): AsyncIterable<HarnessEvent> {
     return this.runListen(req)
   }
 
-  private async *runListen(req: TurnRequest): AsyncIterable<NormalizedEvent> {
+  private async *runListen(req: TurnRequest): AsyncIterable<HarnessEvent> {
     this.status.beginSend()
     this.adoptDelegate(req)
     if (!this.pumpRunning || this.live == null) {
@@ -611,7 +608,7 @@ export class SessionRuntime implements ManagedRuntime {
     this.mainApprovalSignal = req.signal
   }
 
-  private async *runAttempt(req: TurnRequest): AsyncIterable<NormalizedEvent> {
+  private async *runAttempt(req: TurnRequest): AsyncIterable<HarnessEvent> {
     // A foreground submission must not overtake an idle configuration operation.
     await this.configurationFlight?.catch(() => undefined)
     this.status.beginSend()
@@ -739,7 +736,7 @@ export class SessionRuntime implements ManagedRuntime {
 
   // 포트 prompt 시도(0353) — 살아 있는 채널이면 prompt 하나, 아니면 채널을 열기만 하고 프렐류드·본 프롬프트를
   // 차례로 prompt 한다. 보내는 순간 전달됨이고(D-003), 넘기기 전 거부는 `promptRejected` 가 프레임으로 나른다.
-  private async *runPromptAttempt(req: TurnRequest): AsyncGenerator<NormalizedEvent, void> {
+  private async *runPromptAttempt(req: TurnRequest): AsyncGenerator<HarnessEvent, void> {
     const main: OutgoingPrompt = {
       key: req.promptUuid,
       input: {
@@ -835,7 +832,7 @@ export class SessionRuntime implements ManagedRuntime {
     frame: Frame,
     prompts: OutgoingPrompt[],
     stage: 'continuation' | 'initial'
-  ): AsyncGenerator<NormalizedEvent, boolean> {
+  ): AsyncGenerator<HarnessEvent, boolean> {
     const sent = { active: true, handled: false }
     try {
       // 판정과 보내기 사이에 await 가 없다 — 보낸 뒤 바로 전달됨으로 바꾼다.
@@ -1011,7 +1008,7 @@ export class SessionRuntime implements ManagedRuntime {
   }
 
   // 턴-스코프 소비(0067 이전 동작 보존) — terminal 에서 핸들을 닫는다(mock/oneshot).
-  private async *consumeTurnScoped(live: LiveTurn): AsyncIterable<NormalizedEvent> {
+  private async *consumeTurnScoped(live: LiveTurn): AsyncIterable<HarnessEvent> {
     let terminal = false
     const channelToken = this.channelTokenValue
     try {
@@ -1046,7 +1043,7 @@ export class SessionRuntime implements ManagedRuntime {
   // consumer 조기 이탈(coordinator return/throw) 시 채널은 유지하되 이 턴 잔여를 draining 으로
   // 넘긴다 — 다음 terminal 까지 드랍(routeEvent). 에러 시 상태 전이는 pump(finishPump)가 아니라
   // 소비 측에서 판정한다(cancelled 우선).
-  private async *consumeFrame(frame: Frame): AsyncIterable<NormalizedEvent> {
+  private async *consumeFrame(frame: Frame): AsyncIterable<HarnessEvent> {
     const toolContext = this.runtimeToolContext
     this.consumingFrame = frame
     try {

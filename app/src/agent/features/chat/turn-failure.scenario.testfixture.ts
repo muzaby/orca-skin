@@ -1,9 +1,10 @@
 // 대화 실패 시나리오 — 같은 입력 열을 코디네이터 단독 시험(가짜 sink)과 송신기 시험(가짜 링크)이 쓴다.
 // 일곱 가지 출처가 두 번씩(시도 1·2) 턴을 돈다. 데이터 호스트는 모른다 — 세션 행·DB 는 데이터 쪽 시험 몫이다.
 
+import type { HarnessEvent } from '../../adapters/common/harness-event'
 import { vi } from 'vitest'
 import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk'
-import type { NormalizedEvent } from '../../../shared/ipc'
+
 import { claudeToNormalized } from '../../adapters/claude/map'
 import { ClaudeInputReceipts } from '../../adapters/claude/input-receipts'
 import { assistantMessage, openCodeEvent } from '../../adapters/opencode/v1/adapter.testfixture'
@@ -35,10 +36,10 @@ export const FAILURE_SESSION_ID = 's1'
 export interface FailureScenarioIo {
   persist: TurnPersistSink<ClientRef>
   // 버스의 저장 구독(critical) — 프로덕션에서는 송신기의 `onTurnEvent` 다.
-  onTurnEvent(turn: TurnContext<ClientRef>, ev: NormalizedEvent): void
-  relay: (turn: TurnContext<ClientRef>, ev: NormalizedEvent) => void
+  onTurnEvent(turn: TurnContext<ClientRef>, ev: HarnessEvent): void
+  relay: (turn: TurnContext<ClientRef>, ev: HarnessEvent) => void
   // 창으로 가는 모든 이벤트(중계 · 직접 전달)를 받는다.
-  window(ev: NormalizedEvent): void
+  window(ev: HarnessEvent): void
   // 턴이 끝난 뒤 비동기로 남은 일을 기다린다.
   settle(): Promise<void>
 }
@@ -80,7 +81,7 @@ export async function runFailureScenario(
     } as unknown as TurnContext<ClientRef>
     const native = 'provider-input-' + attempt
     const throwable = { category: 'stream_error', message: 'Failure', retryable: false } as const
-    async function* stream(): AsyncIterable<NormalizedEvent> {
+    async function* stream(): AsyncIterable<HarnessEvent> {
       if (source === 'unaccepted') {
         yield { type: 'error', error: throwable, sessionId, responseInputIds: [prompt.uuid] }
         return

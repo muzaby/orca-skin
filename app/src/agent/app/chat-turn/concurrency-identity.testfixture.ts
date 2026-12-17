@@ -1,9 +1,9 @@
+import type { HarnessEvent } from '../../adapters/common/harness-event'
 import { vi } from 'vitest'
 import type { ClientRef } from '../../../node/contracts/client'
 import {
   CHANNELS,
   type ChatActivitySnapshot,
-  type NormalizedEvent,
   type ConcurrencyEvent,
   type ClassifiedError
 } from '../../../shared/ipc'
@@ -134,7 +134,7 @@ export function concurrencyFixture(
     },
     emit: (snapshot) => activityEvents.push(snapshot)
   })
-  const events: NormalizedEvent[] = []
+  const events: HarnessEvent[] = []
   const publisher = createSessionPublisher<ClientRef>({
     persist: () => {},
     title: () => {},
@@ -265,7 +265,7 @@ export function concurrencyFixture(
     beforePrepare: (callback: () => Promise<void>) => {
       beforePrepare = callback
     },
-    emit: (...batch: NormalizedEvent[]) => {
+    emit: (...batch: HarnessEvent[]) => {
       queue.push({ sequence: sequence++, events: batch })
       wake?.()
     },

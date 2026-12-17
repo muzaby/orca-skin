@@ -7,8 +7,9 @@
 // - background: 모든 창 방송(격리)
 // 격리된 단계의 예외는 보고하고 다음 단계와 다음 발행을 계속한다.
 
+import type { HarnessEvent } from '../../adapters/common/harness-event'
 import type { BackgroundSessionEvent } from '../../../shared/background-session-event'
-import type { NormalizedEvent } from '../../../shared/ipc'
+
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { PublishInput, SessionPublisher } from '../../contracts/session-publisher'
 
@@ -16,13 +17,13 @@ export type PublisherStage = 'title' | 'relay' | 'direct' | 'background'
 
 export interface SessionPublisherDeps<W> {
   // 저장 송신 — 저장 스트림으로 보낸다. 던지면 그 턴의 실패다.
-  persist(turn: TurnContext<W>, event: NormalizedEvent): void
+  persist(turn: TurnContext<W>, event: HarnessEvent): void
   // 제목 생성 트리거.
-  title(turn: TurnContext<W>, event: NormalizedEvent): void
+  title(turn: TurnContext<W>, event: HarnessEvent): void
   // 세션 순서 중계 — 같은 세션에서 확인을 기다리는 이벤트가 있으면 그 뒤로 줄을 선다.
-  relay(turn: TurnContext<W>, event: NormalizedEvent): void
+  relay(turn: TurnContext<W>, event: HarnessEvent): void
   // 창 하나로 바로 보낸다.
-  sendChat(owner: W, event: NormalizedEvent): void
+  sendChat(owner: W, event: HarnessEvent): void
   // 모든 창에 방송한다.
   broadcastBackground(event: BackgroundSessionEvent): void
   // 격리된 단계가 던진 예외.
