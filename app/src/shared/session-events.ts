@@ -4,6 +4,7 @@
 // 에이전트 포트가 낸 모양 그대로 필드로만 싣는다. 이벤트마다의 Orcinus orca 고유 필드와 채널 전환은
 // 새 어휘로 옮기는 handoff 가 정한다(1단계 저장 — 0359 · ADR-027). 런타임 코드를 두지 않는다.
 import type { ArtifactRef } from './artifacts'
+import type { BackgroundFact } from './background-task'
 import type {
   ApprovalResolution,
   AttachmentView,
@@ -158,6 +159,11 @@ type OoValueTable = {
     error?: ClassifiedError
     failure?: TurnFailureReceipt
     nativeMessageId?: string
+    /** 백그라운드 목록 · 연결 사실(0362 D-019) — ACP 값 없이 이 칸만 싣는다. */
+    backgroundFact?: Extract<
+      BackgroundFact,
+      { type: 'background.snapshot' | 'background.connection' }
+    >
   }
   'session.permission': {
     planReview?: { toolCallId: string; input: unknown }
@@ -166,7 +172,15 @@ type OoValueTable = {
     action?: PermissionAction
     resolution?: ApprovalResolution
   }
-  'session.task': MessageGroup & { notice?: SubagentNotice; background?: true }
+  /** `backgroundFact` 는 백그라운드 작업 · 호출 · 멈춤 요청 사실(0362 D-019) — ACP 값 없이 이 칸만 싣는다. */
+  'session.task': MessageGroup & {
+    notice?: SubagentNotice
+    background?: true
+    backgroundFact?: Extract<
+      BackgroundFact,
+      { type: 'background.task' | 'background.call' | 'background.control' }
+    >
+  }
   /** 세션 확정과 패치 — 패치가 있으면 세션이 정해졌다. */
   'session.info': { patch?: SessionPatch }
   'session.compaction': MessageGroup

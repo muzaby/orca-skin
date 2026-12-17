@@ -1,3 +1,4 @@
+import { backgroundFactOf } from '../../../../../shared/background-session-event'
 import type { SessionEvent } from '../../../../../shared/session-events'
 import { acceptedIds, foregroundChange } from '../lib/sessionEventState'
 import { HistoryBodyFailure, readDeferredParts } from '../lib/transcript/deferredBody'
@@ -3294,7 +3295,10 @@ export function bootstrapChat(): () => void {
 
   const unsubEvents = chatApi.onEvent(ingestChatEvent)
   const unsubHosts = hostApi.onLifecycle(onHostLifecycle)
-  const unsubBackground = chatApi.onBackgroundEvent(ingestBackgroundEvent)
+  const unsubBackground = chatApi.onBackgroundEvent((sessionEvent) => {
+    const event = backgroundFactOf(sessionEvent)
+    if (event) ingestBackgroundEvent(event)
+  })
   const unsubTitle = sessionApi.onTitle((ev) => {
     renameSession(ev.sessionId, ev.title)
   })

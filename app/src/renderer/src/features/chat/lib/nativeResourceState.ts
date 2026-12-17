@@ -8,6 +8,7 @@ import {
   onNativeResourcesChangedIfAvailable
 } from '../../../shared/api/bridge'
 import { sessionApi } from '../../../shared/api/ipc'
+import { backgroundFactOf } from '../../../../../shared/background-session-event'
 import { NATIVE_RESOURCE_FRESH_MS } from '../../../../../shared/native-resources'
 import { reportError } from '../../../shared/errors'
 
@@ -231,8 +232,9 @@ export function nativeResourceState(
           state.accept(resources)
       }
     })
-    onBackgroundEventIfAvailable((event) => {
-      if (event.type !== 'background.connection') return
+    onBackgroundEventIfAvailable((sessionEvent) => {
+      const event = backgroundFactOf(sessionEvent)
+      if (!event || event.type !== 'background.connection') return
       for (const state of owned.values()) {
         if (state.request !== event.sessionId) continue
         if (event.state === 'terminated') state.retire(event.source.generation)

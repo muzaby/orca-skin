@@ -33,8 +33,8 @@ import type {
   ArtifactTargetRequest,
   ArtifactTrashResult
 } from '../../../../../shared/artifacts'
+import type { BackgroundSessionEvent } from '../../../../../shared/background-session-event'
 import type {
-  BackgroundEvent,
   BackgroundSessionState,
   BackgroundTaskRequest,
   PromoteBackgroundTaskRequest
@@ -212,7 +212,7 @@ export function createOo({ bridge, hosts, onHostLifecycle }: OoTransport) {
     chat: {
       backgroundState: (sessionId: string): Promise<BackgroundSessionState> =>
         invoke(CHANNELS.chatBackgroundState, { sessionId }),
-      onBackgroundEvent: (handler: (event: BackgroundEvent) => void): (() => void) =>
+      onBackgroundEvent: (handler: (event: BackgroundSessionEvent) => void): (() => void) =>
         subscribe(CHANNELS.chatBackgroundEvent, handler),
       stopBackgroundTask: (req: BackgroundTaskRequest): Promise<void> =>
         invoke(CHANNELS.chatStopBackgroundTask, req),

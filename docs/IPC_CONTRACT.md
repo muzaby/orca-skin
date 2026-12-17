@@ -60,7 +60,7 @@ Composer의 `dialog`·`drag_drop`·`clipboard` 첨부는 `chat:send` 정규화 �
 | 채널 | 방향 | 요청/응답 | 규칙 |
 |---|---|---|---|
 | `oo:chat:backgroundState` | renderer → main | `{sessionId}` → `BackgroundSessionState` | 원본 journal·내부 중복 인덱스 제외. 재로드된 이력은 현재 live로 보지 않는다. |
-| `oo:chat:backgroundEvent` | main → renderer | `BackgroundEvent` | DB 커밋 뒤 전달하는 task/call/snapshot/connection/control/output 이벤트. `provider.message`는 전달하지 않는다. |
+| `oo:chat:backgroundEvent` | main → renderer | `SessionEvent` (`session.task` · `session.state`의 `oo.backgroundFact`) | DB 커밋 뒤 전달하는 백그라운드 사실(task/call/snapshot/connection/control) 을 세션 이벤트로 싣는다. `provider.message`는 전달하지 않는다. |
 | `oo:chat:stopBackgroundTask` | renderer → main | `{sessionId,generation,taskId}` → void | 현재 세대의 기록된 대상만 제어. ACK는 실제 종료와 다르다. |
 | `oo:chat:promoteBackgroundTask` | renderer → main | `{sessionId,generation,toolUseId}` → void | 현재 연결의 등록된 foreground Bash/PowerShell을 동일 실행 그대로 단건 전환한다. 빈 ID·이전 세대·중복·비대상은 거부한다. SDK false/예외·15초 응답 제한도 reject하며 늦은 응답은 다른 runtime에 반영하지 않는다. |
 

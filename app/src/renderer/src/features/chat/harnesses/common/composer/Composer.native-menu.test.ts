@@ -27,6 +27,10 @@ vi.mock('../../../../../shared/i18n', () => {
 })
 import { createElement } from 'react'
 import type { BackgroundEvent } from '../../../../../../../shared/background-task'
+import {
+  backgroundSessionEvent,
+  type BackgroundSessionEvent
+} from '../../../../../../../shared/background-session-event'
 import { installFakeDom, type FakeDom } from '../../../../../shared/ui/renderHarness.testfixture'
 import { composerHarness } from '../../registries/composer'
 import { ComposerInputController } from './ComposerInputController'
@@ -68,8 +72,8 @@ beforeEach(() => {
         }
       },
       chat: {
-        onBackgroundEvent: (listener: typeof background) => {
-          background = listener
+        onBackgroundEvent: (listener: (event: BackgroundSessionEvent) => void) => {
+          background = (fact) => listener(backgroundSessionEvent(fact))
           return () => {}
         }
       },

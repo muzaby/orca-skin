@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ClaudeBackgroundMapper } from '../../adapters/claude/background'
-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
+import type { BackgroundEvent } from '../../../shared/background-task'
+import { backgroundFactOf, backgroundSessionEvent } from '../../../shared/background-session-event'
+import type { SessionEvent } from '../../../shared/session-events'
 import {
   applyBackgroundEvent,
   backgroundKey,
@@ -122,7 +124,8 @@ it('journals before relay, captures late terminal output, and reloads without ra
   const journaled = (event: BackgroundEvent): boolean =>
     replay.frames.some(
       (frame) =>
-        frame.method === 'provider.event' && JSON.stringify(frame.payload) === JSON.stringify(event)
+        frame.method === 'provider.event' &&
+        JSON.stringify(frame.payload) === JSON.stringify(backgroundSessionEvent(event))
     )
   const { controller } = await runBackgroundScenario(sender, published, settle, journaled)
   expect(replay.frames).toEqual(sample)
@@ -136,8 +139,8 @@ it('journals before relay, captures late terminal output, and reloads without ra
   // 저장 쪽이 남긴 기록(raw 없는 현재 사실)에서 다시 읽으면 연결은 끊긴 상태이고 작업 결과는 남는다.
   const journal = sample
     .filter((frame) => frame.method === 'provider.event')
-    .map((frame) => frame.payload as BackgroundEvent | ProviderMessageEvent)
-    .filter((event): event is BackgroundEvent => event.type !== 'provider.message')
+    .map((frame) => backgroundFactOf(frame.payload as SessionEvent))
+    .filter((event): event is BackgroundEvent => event !== undefined)
   const reloaded = new BackgroundController({
     tracker: new BackgroundTaskTracker(),
     persist: () => {},

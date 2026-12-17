@@ -5,6 +5,7 @@ vi.mock('../../../node/infra/ipc/send', () => ({ broadcastBackgroundEvent }))
 
 import type { BackgroundEvent, BackgroundSessionState } from '../../../shared/background-task'
 import { CHANNELS } from '../../../shared/ipc'
+import { backgroundSessionEvent } from '../../../shared/background-session-event'
 import { invokeChannel } from '../../../node/infra/ipc/test-transport.testfixture'
 import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
 import { registerBackgroundHandlers } from './background'
@@ -39,7 +40,7 @@ it('관찰한 기록을 저장 스트림으로 보내고 기록 확인 뒤에만
   expect(persistProviderEvent.mock.calls[0]![0]).toBe(event)
   expect(broadcastBackgroundEvent).not.toHaveBeenCalled()
   commit!()
-  expect(broadcastBackgroundEvent).toHaveBeenCalledExactlyOnceWith(event)
+  expect(broadcastBackgroundEvent).toHaveBeenCalledExactlyOnceWith(backgroundSessionEvent(event))
 })
 
 // 0324 EP-23 — 기록은 데이터 호스트에 있다. 상태 요청은 그 기록을 받은 뒤에 동기 복원으로 상태를 만든다

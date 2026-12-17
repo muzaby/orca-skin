@@ -13,7 +13,7 @@ import {
   type UpdateState
 } from '../../../shared/ipc'
 
-import type { BackgroundEvent } from '../../../shared/background-task'
+import type { BackgroundSessionEvent } from '../../../shared/background-session-event'
 import type { ScheduledPromptStart } from '../../../shared/scheduled-tasks'
 import type { SessionEvent } from '../../../shared/session-events'
 import type {
@@ -42,7 +42,7 @@ export function broadcastNativeResourcesChanged(event: NativeResourcesChanged): 
 }
 
 // Canonical task facts use a separate channel; provider raw messages never enter wire logging.
-export function broadcastBackgroundEvent(event: BackgroundEvent): void {
+export function broadcastBackgroundEvent(event: BackgroundSessionEvent): void {
   broadcast(CHANNELS.chatBackgroundEvent, event)
 }
 

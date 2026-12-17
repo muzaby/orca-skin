@@ -18,6 +18,10 @@ import type {
   NativeResourcesChanged
 } from '../../../../../shared/native-resources'
 import type { BackgroundEvent } from '../../../../../shared/background-task'
+import {
+  backgroundSessionEvent,
+  type BackgroundSessionEvent
+} from '../../../../../shared/background-session-event'
 
 const resource: NativeResource = {
   id: 'native-B',
@@ -98,8 +102,8 @@ beforeEach(() => {
         }
       },
       chat: {
-        onBackgroundEvent: (callback: typeof backgroundEvent) => {
-          backgroundEvent = callback
+        onBackgroundEvent: (callback: (event: BackgroundSessionEvent) => void) => {
+          backgroundEvent = (fact) => callback(backgroundSessionEvent(fact))
           return () => {}
         }
       }
