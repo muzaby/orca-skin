@@ -116,7 +116,16 @@
       "task": "T1"
     }
   ],
-  "equivalents": [],
+  "equivalents": [
+    {
+      "mutant": "TM-acp-oo-meta.ts:32-or3",
+      "reason": "C1 errorOfMeta — 가드의 한 항을 지운 변이. JSON 값 도메인에서 가드를 지난 원시값·배열은 다음 줄 구조 분해의 category 가 undefined 라 같은 undefined 를 돌려준다(ΔV2 · 구현자 표본 20 확인 실행 차이 0)"
+    },
+    {
+      "mutant": "TM-acp-oo-meta.ts:32-or4",
+      "reason": "C1 errorOfMeta — 가드의 다른 한 항을 지운 변이. 같은 이유로 원시값·배열은 category 검사에서 undefined 를 돌려준다(ΔV2 · 확인 실행 차이 0)"
+    }
+  ],
   "tasks": [
     {
       "id": "T1",

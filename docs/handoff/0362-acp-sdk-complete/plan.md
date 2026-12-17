@@ -10,7 +10,7 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-17 |
 | 매핑 | H5 4단계 — 옛 이름 제거 + SDK 앱·연결 API(시리즈 design §1). 동작 보존 리팩토링이라 Claude 가 구현한다 |
-| 상태 | **READY(ΔV1)** — V1 + r1 PLAN_GAP 정정(§20). 보호 시험 새 3(IT-02 에 철회 자리 사례) · 동작 보존 골든(0359·0360) · 시제품([`prototype.patch`](prototype.patch) · [`prototype-dv1.patch`](prototype-dv1.patch)) · `gate.json` · 앞 handoff 보호 시험 S-12 목록 44(§19-S, ΔV2 대상) |
+| 상태 | **READY(ΔV2)** — V1 + r1 PLAN_GAP 정정(§20) + r1.1 PLAN_GAP 정정(§21). 보호 시험 새 3 · 동작 보존 골든(0359·0360) · 시제품([`prototype.patch`](prototype.patch) · [`prototype-dv1.patch`](prototype-dv1.patch)) · `gate.json`(동치 2) · 앞 handoff 보호 시험 S-12 목록 44(§19-S, ΔV3 대상) |
 | V mode | `Baseline V` |
 | 기준 커밋 | `520ae9a37`(0361 verify 1 PASS) |
 | gate | `gate.json` · 보호 시험 `tests/` · 시간 예산 600초(사용자 PC) |
@@ -52,9 +52,11 @@
 | D-013 | 하네스가 거둔(폴백 재시도) 도구 호출은 cancelled `tool_call_update` 의 `_meta["com.orcinus-orca/retracted"] = true` 로 실행 안 됨과 가른다 — `true` 만 철회다. SSOT 는 `acp-oo-meta.ts` | 조정자가 열린 실행을 retracted 로 정착한다(`turn-coordinator.ts:434-439`) · 지금 대응은 그냥 cancelled(`acp-content.ts:464-470`) | r1 PLAN_GAP · 설계 턴 | ACTIVE | — |
 | D-014 | 하네스 자체 입력의 글은 ACP 표준 `user_message.content` 에 싣는다(messageId = 하네스 uuid · 출처는 지금 `_meta`) | 조정자가 그 글로 사용자 메시지를 커밋한다(`turn-coordinator.ts:442-454`) · 지금 `user_message` 에 내용이 없다(`acp-lifecycle.ts:133-135`) | r1 PLAN_GAP · 설계 턴 | ACTIVE | — |
 | D-015 | 처리기·조정자가 받던 사실은 모두 ACP(표준 필드 · `_meta` · 확장)로 포트를 건넌다 — §20 §10-A 자리 표. 배치 원천 번호 다리는 라운드 1 중간 단계로만 쓰고 끝에서 지운다(안 B) | D-003 · 기본 요구 "acp 운영이 파편화되지 않는것" | r1 PLAN_GAP · 설계 턴 | ACTIVE | — |
+| D-016 | 세션 이벤트는 처리기가 만든다 — 조정자는 세션 이벤트 위에서 정착·턴 규칙을, 송신기는 받은 세션 이벤트에 묶음 키(D-012)를 매겨 저장·창으로. 옛 이벤트는 처리기 밖으로 나가지 않는다 — §21 | D-006 의 자리를 정한다(보탬) · r1.1 PLAN_GAP | r1.1 PLAN_GAP · 설계 턴 | ACTIVE | — |
 
 ### 갱신 메모
 
+- ΔV2(r1.1 PLAN_GAP, §21): D-016 · 라운드 1 차례를 다시 짬(r1.2 에 처리기·조정자·송신기 전환과 `eventBatches` 삭제를 묶음) · 동치 2. S-12 판은 번호만 ΔV3 로 밀린다.
 - ΔV1(r1 PLAN_GAP, §20): D-012~D-015 · IT-02 철회 사례 · C1 좌표 · M3. D-002 가 말한 S-12 판은 번호만 ΔV2 로 밀린다.
 - V1(READY): D-001~D-011. ΔV1 은 r1 구현 뒤 §19-S 의 44 를 다시 쓰고 SDK 연결·처리기·송신기 시험과 핵심 자리를 더한다(D-002).
 
@@ -229,7 +231,7 @@
 | 0350 | `app/src/agent/app/chat-turn/post-turn.port-hold.test.ts` | 12 |
 | 0350 | `app/src/agent/features/sessions/session-runtime.port-state.test.ts` | 15 |
 | 0350 | `app/src/agent/features/sessions/session-runtime.acp-state.test.ts` | 5 |
-| 0351 | `app/src/agent/adapters/common/acp-content.recorded.test.ts` | 17 |
+| 0351 | `app/src/agent/adapters/common/acp-content.recorded.test.ts` | 17 — D-005·D-013 로 바뀐 옛 기대값 3 포함(§21) |
 | 0351 | `app/scripts/e2e/claude-acp-content.cli.integration.test.ts` | 3 |
 | 0351 | `app/scripts/e2e/opencode-acp-content.cli.integration.test.ts` | 3 |
 | 0351 | `app/src/agent/adapters/opencode/v1/channel.acp-content.test.ts` | 4 |
@@ -328,6 +330,34 @@
 
 - 턴을 합치거나 나눠도 된다. 턴마다 골든이 green 이어야 한다. r1.4 뒤 ΔV2 가 §19-S 의 44 를 다시 쓴다(D-002 의 "ΔV1" 은 번호만 ΔV2 로 밀린다).
 
+## 21. ΔV2 — r1.1 PLAN_GAP 정정(설계 턴, 2026-12-17)
+
+판정: r1.1 PLAN_GAP 은 plan 내부 공백이다 — §11-A 가 송신기 입력의 세션 이벤트 전환을 어느 턴에도 두지 않아 "`eventBatches` 삭제"와 "턴 끝 골든 green" 이 같이 서지 않았다. **안 1** 을 받는다: 세션 이벤트를 만드는 자리를 처리기로 못 박고(D-016) 처리기·조정자·송신기 전환과 `eventBatches`·다리 삭제를 한 턴(r1.2)에 묶는다. 안 2(포트에 세션 이벤트 배치를 흘림)는 포트에 ACP 아닌 둘째 흐름을 남겨 D-003 · D-015 에 어긋나고 버릴 다리를 하나 더 만든다.
+
+| r1.1 항목 | 판정 | 정정 | 근거(관측) |
+|---|---|---|---|
+| PLAN_GAP — `eventBatches` 삭제 순서 | 받음(plan 내부 공백) | D-016 · 아래 차례 표(ΔV1 의 §11-A 를 대체) | 옛 이벤트 소비자 = 처리기(`session-runtime.ts:1004·1087`) · 송신기(`persistence-sender.ts:60·573` `onTurnEvent(turn, ev: NormalizedEvent)`) — 구현 보고 |
+| 버리는 일 없이 옮길 수 있는가 | 예 — 송신기의 `fromAcp`(받은 ACP → 세션 이벤트 · `oo` 필드)와 `processorFact`(처리기 사실 → 세션 이벤트)를 처리기로 옮기고 송신기는 묶음 키(D-012)만 매긴다 | — | `persistence-sender.ts` `fromAcp` · `processorFact` |
+| 발견 (a) — 핵심 생존 `32-or3` · `32-or4` | 동치 — JSON 값 도메인에서 가드를 지난 원시값·배열은 다음 줄의 category 검사에서 같은 undefined | `gate.json` `equivalents` 2 | `acp-oo-meta.ts:32-34` · 구현자 확인 실행(표본 20 차이 0) · 형제 `32-or2` 는 red |
+| 발견 (b) — 0351 보호 사본 `acp-content.recorded.test.ts` 옛 기대값 3 | D-005 · D-013 대로 바뀐 것이 맞다 — §19-S 의 S-12 판(ΔV3)이 이 셋을 함께 고친다 | §19-S 비고 | 구현 보고 |
+| 설계 대비 차이 (1) — §20 §10-A 의 D-005 자리를 "있음(r1)" 으로 적음 | 설계자 표기 오류 — r1 에는 이음매만 있고 생산 호출은 0 이었다. r1.1 이 붙였다 | 표기만 바로잡는다 | `rg` — 구현 보고 |
+| 설계 대비 차이 (2) — `ended` 신호의 `classified` 옵션 · OpenCode 는 분류 없음 | 받음 — 분류가 없으면 처리기가 D-005 대로 `stream_error`(retryable false) | 없음 | `acp-lifecycle.ts` · `claude/adapter.ts` |
+
+| ID | 결정 | 이유/조건 |
+|---|---|---|
+| D-016 | 세션 이벤트는 처리기가 만든다 — 처리기가 받은 ACP 갱신(받은 차례)과 처리기 사실(세션 확정 · 삽입 확인 · 대기열 · 승인 · 활동 · 실패 영수증)로 세션 이벤트를 만들어 조정자에게 내고, 조정자는 정착·턴 규칙을 세션 이벤트 위에서 하며, 송신기는 받은 세션 이벤트에 묶음 키(D-012)를 매겨 저장·창으로 낸다. 옛 이벤트는 처리기 밖으로 나가지 않는다 | D-006 의 "바로 만든다" 의 자리를 정한다(D-006 을 대체하지 않고 보탠다) |
+
+### 라운드 1 구현 차례(ΔV2 — ΔV1 §11-A 를 대체)
+
+| 턴 | 할 일 | 그 턴의 끝 |
+|---|---|---|
+| r1 · r1.1(끝남) | 보호 사본 · `_meta` 세 자리(어댑터가 싣는다) · SDK 앱 연결 · 다리 | 골든 30/30 · IT-02 green |
+| r1.2 | 처리기가 세션 이벤트를 만든다(`fromAcp` · `processorFact` 를 처리기로 · ACP 판정 · §20 §10-A 자리를 읽는다 · 분류 없으면 D-005 기본값) · 조정자 분기를 세션 이벤트로 · 발행기·송신기 입력을 세션 이벤트로 · 묶음 키 D-012 · `eventBatches` · 다리(`acpOwners` · `OO_ACP_FLUSH`) · 짝 장치(`acp-received.ts` · `takeAcp`) 삭제 | 골든 green · 저장·창 단일 원천 green |
+| r1.3 | 백그라운드(D-007) | 골든 green |
+| r1.4 | 옛 타입·퇴역 대응표 삭제 · 비보호 시험·표본 이전 · T2 문서 | IT-01 · AT-01 green · §11 끝 조건 → 계획된 반환 |
+
+- r1.2 는 커밋을 여럿으로 나눠도 되고 턴 끝에서만 골든이 green 이면 된다. S-12 판(§19-S 의 44)은 번호만 ΔV3 로 밀린다.
+
 ## READY self-review
 
 - Decision Ledger ↔ AC 충돌 0 — D-003·D-004·D-009 ↔ AC4 · D-005 ↔ AC5 · D-006·D-007·D-008 ↔ AC2·AC3 · D-010 ↔ AC1 · D-001·D-002 ↔ §19-S · §11 끝 조건.
@@ -335,6 +365,7 @@
 - `gate.json` dry-run(시제품 트리) 형식 오류 0 · 시간 분배 합 600 s · `_meta` 운반 줄 census 미분류 0(처리기·송신기는 ΔV1).
 - 설계 커밋은 구현 산출을 담지 않는다 — 시제품은 패치 파일로만 둔다.
 - ΔV1 — ACTIVE 결정 ↔ AC 충돌 0: D-012 ↔ AC2·AC3(골든 키 열) · D-013 ↔ AC5 · D-014 · D-015 ↔ AC4(포트 ACP 만). IT-02 사본은 원본과 함께 고쳤고 r1 트리에서 철회 사례만 red(4/5) · 시제품에서 5/5 · dry-run 형식 오류 0.
+- ΔV2 — ACTIVE 결정 ↔ AC 충돌 0: D-016 ↔ AC2·AC3(골든 · 단일 원천) · AC4(옛 이벤트가 처리기 밖으로 나가지 않음). 보호 시험·AC 변경 없음 · `gate.json` 동치 2 · dry-run 형식 오류 0.
 
 ## [구현자 기입] 구현 보고
 
