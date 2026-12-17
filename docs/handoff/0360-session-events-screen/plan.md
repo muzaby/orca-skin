@@ -429,3 +429,8 @@ TO-BE  조정자 ─turn→ 발행기[저장(세션 이벤트) → 제목 → �
 
 ## [검증자 기입] 파생 이슈
 
+| ID | 파생 이슈 | 처리 | 근거 |
+|---|---|---|---|
+| D1 | §19-G CLI 통합 — claude 는 head CI 3/3 통과 · opencode 는 어디서도 skip | opencode 사용자 PC 확인 대기 — 실패면 고침(구현자) | [verify 1](verify.md) |
+| D2 | `receiptEndsTurn`(`turnFailures.ts:33`) 참조 0 — D-003 로 퇴역한 규칙 | 불필요 · 4단계 정리 | [verify 1](verify.md) |
+| D3 | ΔV4 Q5 문구 `oo.askAnswer` ↔ 관측 `oo.settled` | 불필요 — 두 경로 모두 계약·소비처 있음 | [verify 1](verify.md) |
