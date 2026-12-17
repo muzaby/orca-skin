@@ -1,4 +1,4 @@
-import type { BackgroundEventSource } from '../../../shared/background-task'
+import type { BackgroundEventSource, BackgroundFact } from '../../../shared/background-task'
 import type { NormalizedEvent } from '../../../shared/ipc'
 import type { NativeResources } from '../../../shared/native-resources'
 import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
@@ -35,6 +35,7 @@ import {
 import { ACP_CONFIG_DEFAULT } from '../../adapters/common/acp-config'
 import {
   OO_ACP_FLUSH,
+  OO_BACKGROUND_FACT,
   OO_BACKGROUND_TOOL_CALL,
   OO_PROVIDER_MESSAGE,
   type OoAcpExtensionNotification,
@@ -382,8 +383,8 @@ export class SessionRuntime implements ManagedRuntime {
   private readonly acpState: AcpSessionState
   // 짝 장치(0359 T-03) — 처리기가 받은 갱신을 저장 스트림이 원천 이벤트와 함께 꺼낸다. 4단계에서 지운다.
   private readonly acpReceived = createAcpReceived()
-  // 원본 메시지 기록(0362 D-007) — 처리기가 받은 확장 갱신을 배치의 백그라운드 사실보다 먼저 보낸다.
-  private providerRecords: OoProviderRecord[] = []
+  // 원본 메시지 기록(0362 D-007)과 백그라운드 사실(D-019) — 받은 확장 갱신을 받은 차례대로 쌓아 배치 경계에서 보낸다.
+  private providerQueue: (OoProviderRecord | BackgroundFact)[] = []
   // routeBatch 가 마지막으로 본 끝난 구간 수 — 이 배치에서 구간이 끝났는지를 가른다.
   private routedSegments = 0
   private configurationFlight: Promise<unknown> | undefined
@@ -846,7 +847,10 @@ export class SessionRuntime implements ManagedRuntime {
       for (const prompt of prompts) {
         insertions.sent()
         agent
-          .request(methods.agent.session.prompt, acpPromptRequest(req.sessionId ?? '', prompt.input, prompt.key))
+          .request(
+            methods.agent.session.prompt,
+            acpPromptRequest(req.sessionId ?? '', prompt.input, prompt.key)
+          )
           .then(
             (response) => insertions.respond(response.messageId, prompt),
             (error: unknown) => this.promptRejected(error, req, frame, sent)
@@ -976,7 +980,7 @@ export class SessionRuntime implements ManagedRuntime {
       extension: (notification) => {
         if (!channelSignal.aborted) {
           this.acpState.extension(notification)
-          this.queueProviderRecord(notification)
+          this.queueProviderNotification(notification)
         } else this.acpClient.extension?.(notification)
       },
       requestPermission: async (params, signal) =>
@@ -1015,8 +1019,7 @@ export class SessionRuntime implements ManagedRuntime {
         // 배치의 원본 기록은 배달 경계 뒤에 싣는다 — 연결 갱신이 배치보다 늦게 도착하는 경로다(pump 와 같은 규칙).
         await this.flushAcp(live)
         if (this.live !== live || this.channelTokenValue !== channelToken) return
-        this.routeProviderRecords()
-        this.routeProviderEvents(batch)
+        this.routeProviderQueue()
         this.attachAcp(batch)
         for (const ev of batch.events) {
           this.acpReceived.delivered(ev)
@@ -1105,7 +1108,7 @@ export class SessionRuntime implements ManagedRuntime {
           this.notifyChannelActivity()
         }
         await this.flushAcp(live)
-        if (this.live === live) this.routeProviderRecords()
+        if (this.live === live) this.routeProviderQueue()
       } catch (err) {
         pumpError = err
       }
@@ -1136,8 +1139,7 @@ export class SessionRuntime implements ManagedRuntime {
       ? { ...routed, events: routed.events.filter((event) => event.type !== 'input.echo') }
       : routed
     this.attachAcp(routed)
-    this.routeProviderRecords()
-    this.routeProviderEvents(batch)
+    this.routeProviderQueue()
     const ended = this.segmentEnded(batch)
     if (batch.events.length === 0 && !ended) return
     for (const event of batch.events) {
@@ -1198,18 +1200,15 @@ export class SessionRuntime implements ManagedRuntime {
     this.unframed.push({ batch, ended })
   }
 
-  private routeProviderEvents(batch: ProviderMessageBatch): void {
-    for (const event of batch.providerEvents ?? []) {
-      this.noteProviderSource(event.source, event.sessionId)
-      this.observeProvider(() => this.delegate.onProviderEvent?.(event))
-    }
-  }
-
-  // 원본 메시지는 확장 갱신으로 받는다(0362 D-007). 배치의 사실과 같은 자리에서 같은 규칙으로 기록한다.
-  private queueProviderRecord(notification: OoAcpExtensionNotification): void {
+  // 원본 메시지(0362 D-007)와 백그라운드 사실(D-019)은 확장 갱신으로 받는다. 받은 차례대로 쌓고 배치 경계에서 같은 규칙으로 보낸다.
+  private queueProviderNotification(notification: OoAcpExtensionNotification): void {
     const update = notification.update
+    if (update.sessionUpdate === OO_BACKGROUND_FACT) {
+      this.providerQueue.push(update.fact)
+      return
+    }
     if (update.sessionUpdate !== OO_PROVIDER_MESSAGE) return
-    this.providerRecords.push({
+    this.providerQueue.push({
       type: 'provider.message',
       sessionId: update.providerSessionId,
       source: update.source,
@@ -1218,13 +1217,13 @@ export class SessionRuntime implements ManagedRuntime {
     })
   }
 
-  private routeProviderRecords(): void {
-    if (this.providerRecords.length === 0) return
-    const records = this.providerRecords
-    this.providerRecords = []
-    for (const record of records) {
-      this.noteProviderSource(record.source, record.sessionId)
-      this.observeProvider(() => this.delegate.onProviderEvent?.(record))
+  private routeProviderQueue(): void {
+    if (this.providerQueue.length === 0) return
+    const queued = this.providerQueue
+    this.providerQueue = []
+    for (const item of queued) {
+      this.noteProviderSource(item.source, item.sessionId)
+      this.observeProvider(() => this.delegate.onProviderEvent?.(item))
     }
   }
 
@@ -1358,8 +1357,8 @@ export class SessionRuntime implements ManagedRuntime {
     const scheduleSessionId = this.scheduleSessionId
     this.providerSource = undefined
     this.providerSessionId = undefined
-    // 내려간 채널의 원본 기록은 배치의 잔여와 같다 — 버린다.
-    this.providerRecords = []
+    // 내려간 채널의 원본 기록과 사실은 배치의 잔여와 같다 — 버린다.
+    this.providerQueue = []
     this.channelTokenValue = null
     this.schedules = []
     this.pendingWakeup = false
@@ -1621,7 +1620,8 @@ export class SessionRuntime implements ManagedRuntime {
   async stopTask(taskId: string): Promise<void> {
     const live = this.live
     if (!live) throw new Error('No live channel for task stop')
-    const agent = this.adapter.acpPrompt && this.live === live ? this.agentConnection?.agent : undefined
+    const agent =
+      this.adapter.acpPrompt && this.live === live ? this.agentConnection?.agent : undefined
     if (agent) {
       const target = this.acpState.cancelTarget(taskId)
       // 대상이 없으면 멈출 수 없다 — 채널이 cancel 능력을 알린 대상만 멈춘다.
@@ -1646,7 +1646,8 @@ export class SessionRuntime implements ManagedRuntime {
   async backgroundTask(toolUseId: string): Promise<boolean> {
     const live = this.live
     if (!live) return false
-    const agent = this.adapter.acpPrompt && this.live === live ? this.agentConnection?.agent : undefined
+    const agent =
+      this.adapter.acpPrompt && this.live === live ? this.agentConnection?.agent : undefined
     if (!agent) return live.backgroundTask(toolUseId)
     const sessionId = this.acpState.toolCallSession(toolUseId)
     if (sessionId === undefined) return false

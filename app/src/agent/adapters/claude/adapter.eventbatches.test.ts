@@ -122,8 +122,8 @@ describe('ClaudeAdapter — provider 메시지 원자 배치 (AC5)', () => {
     for await (const batch of live.eventBatches) batches.push(batch)
     expect(batches).toHaveLength(1)
     expect(batches[0].events).toEqual([])
-    // 원본 메시지는 배치가 아니라 확장 갱신으로 온다(0362 D-007).
-    expect(batches[0].providerEvents ?? []).toEqual([])
+    // 원본 메시지는 배치가 아니라 확장 갱신으로 온다(0362 D-007) — 배치는 사실 칸을 싣지 않는다(D-019).
+    expect(batches[0]).not.toHaveProperty('providerEvents')
     expect(await tap.settle()).toContainEqual(
       expect.objectContaining({ type: 'provider.message', raw: messages[0] })
     )

@@ -1,19 +1,19 @@
 // 0357 MD-02 UT — 대응의 cancel 능력 알림·거둠과 멈출 대상(cancellable, ADR-025).
 import { describe, expect, it } from 'vitest'
-import type { BackgroundEvent } from '../../../shared/background-task'
+import type { BackgroundFact } from '../../../shared/background-task'
 import type { NormalizedEvent } from '../../../shared/ipc'
 import { createAcpContent } from './acp-content'
 
 const source = { generation: 'g', sequence: 0, receivedAt: 0, replay: false }
 const snap = (
   tasks: { taskId: string; taskType?: string; description?: string }[]
-): BackgroundEvent => ({ type: 'background.snapshot', sessionId: 's', source, tasks })
+): BackgroundFact => ({ type: 'background.snapshot', sessionId: 's', source, tasks })
 const bgTask = (
   taskId: string,
   phase: 'started' | 'notification',
   patch: Record<string, unknown>,
   toolUseId?: string
-): BackgroundEvent => ({
+): BackgroundFact => ({
   type: 'background.task',
   sessionId: 's',
   source,

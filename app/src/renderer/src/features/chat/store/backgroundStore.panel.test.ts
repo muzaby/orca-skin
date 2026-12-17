@@ -3,7 +3,7 @@ import {
   applyBackgroundEvent,
   backgroundKey,
   emptyBackgroundState,
-  type BackgroundEvent,
+  type BackgroundFact,
   type BackgroundEventSource,
   type BackgroundSessionState
 } from '../../../../../shared/background-task'
@@ -32,7 +32,7 @@ const source = (sequence: number, generation = 'g'): BackgroundEventSource => ({
 function doneCall(
   sessionId = 's',
   generation = 'g'
-): Extract<BackgroundEvent, { type: 'background.call' }> {
+): Extract<BackgroundFact, { type: 'background.call' }> {
   return {
     type: 'background.call',
     sessionId,
@@ -67,7 +67,7 @@ describe('session background panel visibility', () => {
         BACKGROUND_FLOWS[status === 'running' ? 'workflowRunning' : 'workflowPaused'].steps
       let next = 0
       const emit = (): void => {
-        for (const event of steps[next++].events as BackgroundEvent[]) ingestBackgroundEvent(event)
+        for (const event of steps[next++].events as BackgroundFact[]) ingestBackgroundEvent(event)
       }
       seed(emptyBackgroundState())
       emit() // 워크플로 호출
@@ -102,7 +102,7 @@ describe('session background panel visibility', () => {
     selectBackgroundItem('s', { kind: 'call', key: backgroundKey('g', 'call') })
     dismissCompletedBackgroundItems('s')
     expect(useBackgroundStore.getState().sessions.s.selection).toBeUndefined()
-    const event: BackgroundEvent = {
+    const event: BackgroundFact = {
       type: 'background.task',
       sessionId: 's',
       taskId: 'late',

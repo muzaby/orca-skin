@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ClaudeBackgroundMapper } from '../../adapters/claude/background'
-import type { BackgroundEvent } from '../../../shared/background-task'
+import type { BackgroundFact } from '../../../shared/background-task'
 import { backgroundFactOf, backgroundSessionEvent } from '../../../shared/background-session-event'
 import type { SessionEvent } from '../../../shared/session-events'
 import {
@@ -119,9 +119,9 @@ it('journals before relay, captures late terminal output, and reloads without ra
     sendEvent: () => {},
     failTurn: () => {}
   })
-  const published: BackgroundEvent[] = []
+  const published: BackgroundFact[] = []
   // 공개된 이벤트마다 그 저장 요청이 먼저 나가 있었다 — 저장이 확인된 뒤에만 공개한다.
-  const journaled = (event: BackgroundEvent): boolean =>
+  const journaled = (event: BackgroundFact): boolean =>
     replay.frames.some(
       (frame) =>
         frame.method === 'provider.event' &&
@@ -140,7 +140,7 @@ it('journals before relay, captures late terminal output, and reloads without ra
   const journal = sample
     .filter((frame) => frame.method === 'provider.event')
     .map((frame) => backgroundFactOf(frame.payload as SessionEvent))
-    .filter((event): event is BackgroundEvent => event !== undefined)
+    .filter((event): event is BackgroundFact => event !== undefined)
   const reloaded = new BackgroundController({
     tracker: new BackgroundTaskTracker(),
     persist: () => {},

@@ -28,11 +28,13 @@ import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/comm
 import { sendPrepared } from './prepared.testfixture'
 import { tapProviderRecords } from '../common/acp-records.testfixture'
 import type { OoProviderRecord } from '../common/acp-extensions'
+import type { BackgroundFact } from '../../../shared/background-task'
 
 async function collect(): Promise<{
   live: LiveTurn
   batches: ProviderMessageBatch[]
-  provider: NonNullable<ProviderMessageBatch['providerEvents']>
+  /** 백그라운드 사실 — 처리기가 받는 확장 갱신(0362 D-019). */
+  provider: BackgroundFact[]
   /** 원본 메시지 기록 — 처리기가 받는 확장 갱신(0362 D-007). */
   records: OoProviderRecord[]
 }> {
@@ -45,12 +47,8 @@ async function collect(): Promise<{
   const tap = await tapProviderRecords(live)
   const batches: ProviderMessageBatch[] = []
   for await (const batch of live.eventBatches) batches.push(batch)
-  return {
-    live,
-    batches,
-    provider: batches.flatMap((batch) => batch.providerEvents ?? []),
-    records: await tap.settle()
-  }
+  const records = await tap.settle()
+  return { live, batches, provider: tap.facts, records }
 }
 
 beforeEach(() => {

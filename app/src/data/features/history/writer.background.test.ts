@@ -4,7 +4,7 @@ import { HistoryWriter } from './writer'
 import { DbQueries } from '../../infra/db/queries'
 import { applyMigrations } from '../../infra/db/migrate'
 import type { TurnContext } from '../../../node/contracts/turn'
-import type { BackgroundEvent } from '../../../shared/background-task'
+import type { BackgroundFact } from '../../../shared/background-task'
 
 it('commits early provider events after session creation and relays canonical facts once', () => {
   const connection = new Database(':memory:')
@@ -12,7 +12,7 @@ it('commits early provider events after session creation and relays canonical fa
     applyMigrations(connection)
     const db = new DbQueries(connection)
     const writer = new HistoryWriter(db, () => false)
-    const event: BackgroundEvent = {
+    const event: BackgroundFact = {
       type: 'background.snapshot',
       sessionId: 's',
       tasks: [{ taskId: 'orphan' }],

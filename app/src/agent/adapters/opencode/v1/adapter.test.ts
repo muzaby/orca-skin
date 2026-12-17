@@ -22,6 +22,7 @@ import { managedMcpAlias } from './managed-mcp'
 import { retentionTransport } from './opencode-retention.testfixture'
 import { OpenCodeServerPool } from './server'
 import { acpApprovalClient } from '../../common/acp-requests.testfixture'
+import { tapProviderRecords } from '../../common/acp-records.testfixture'
 
 function request(overrides: Partial<TurnRequest> = {}): TurnRequest {
   const { requestApproval, ...rest } = overrides
@@ -756,11 +757,14 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
       f.emit(event('session.idle', { sessionID: 'child' }))
       finish(f, promptId)
     }
+    const live = f.adapter.sendMessage(request())
+    const tap = await tapProviderRecords(live)
     const batches: ProviderMessageBatch[] = []
-    for await (const batch of f.adapter.sendMessage(request()).eventBatches) {
+    for await (const batch of live.eventBatches) {
       batches.push(batch)
       if (batch.events.some((value) => value.type === 'turn.ended')) break
     }
+    await tap.settle()
     expect(batches.flatMap((batch) => batch.events)).toContainEqual(
       expect.objectContaining({
         type: 'message.completed',
@@ -768,7 +772,7 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
         message: { text: 'Child response' }
       })
     )
-    expect(batches.flatMap((batch) => batch.providerEvents ?? [])).toContainEqual(
+    expect(tap.facts).toContainEqual(
       expect.objectContaining({
         type: 'background.call',
         toolName: 'Bash',

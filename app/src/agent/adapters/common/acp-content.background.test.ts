@@ -1,6 +1,6 @@
 // 0356 MD-01 UT(표 U1) — 백그라운드 이벤트 → 터미널 · 합성 도구 호출 · 하위 세션 · 채널 백그라운드 목록.
 import { describe, expect, it } from 'vitest'
-import type { BackgroundEvent } from '../../../shared/background-task'
+import type { BackgroundFact } from '../../../shared/background-task'
 import type { NormalizedEvent } from '../../../shared/ipc'
 import { acpTaskToolCall, createAcpContent } from './acp-content'
 import type { AcpLifecycleSignal } from './acp-port'
@@ -8,13 +8,13 @@ import type { AcpLifecycleSignal } from './acp-port'
 const source = { generation: 'g', sequence: 0, receivedAt: 0, replay: false }
 const snap = (
   tasks: { taskId: string; taskType?: string; description?: string; ambient?: boolean }[]
-): BackgroundEvent => ({ type: 'background.snapshot', sessionId: 's', source, tasks })
+): BackgroundFact => ({ type: 'background.snapshot', sessionId: 's', source, tasks })
 const bgTask = (
   taskId: string,
   phase: 'started' | 'progress' | 'updated' | 'notification',
   patch: Record<string, unknown>,
   toolUseId?: string
-): BackgroundEvent => ({
+): BackgroundFact => ({
   type: 'background.task',
   sessionId: 's',
   source,

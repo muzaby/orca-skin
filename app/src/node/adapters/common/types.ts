@@ -1,5 +1,4 @@
 import type { AgentKind } from '../../../shared/agent-kind'
-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
 import type {
   Backend,
   ClassifiedError,
@@ -21,11 +20,13 @@ import type {
 
 export type { Backend, NormalizedEvent }
 
-/** 정규화 경계의 원자 단위: provider 원본 메시지 하나가 만든 이벤트 묶음. */
+/**
+ * 정규화 경계의 원자 단위: provider 원본 메시지 하나가 만든 이벤트 묶음. 백그라운드 사실은 확장 갱신(0362 D-019)으로
+ * 먼저 나가므로 배치는 이벤트와 원천 자리만 싣는다 — 배치는 라우팅 자리다.
+ */
 export interface ProviderMessageBatch {
   sequence: number
   events: NormalizedEvent[]
-  providerEvents?: (BackgroundEvent | ProviderMessageEvent)[]
   /**
    * 이 배치가 실어 가는 `session/update` 갱신 각각의 원천 자리(배치 `events` 의 번호, 없으면 -1) — 보낸 차례대로.
    * 처리기는 배달 경계 뒤에 이 개수만큼 받은 갱신을 꺼내 원천 이벤트에 붙인다(0362 · 짝 장치 대체).

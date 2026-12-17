@@ -1,9 +1,14 @@
 import { describe, expect, it, vi, type Mock } from 'vitest'
-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
+import type { BackgroundFact, ProviderMessageEvent } from '../../../shared/background-task'
 import type { DiffRequirementAnchor, NormalizedEvent } from '../../../shared/ipc'
 import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
 import type { TurnContinuation, TurnRequest } from '../../adapters/common/turn'
-import type { AcpClientPort } from '../../adapters/common/acp-port'
+import type { AcpClientPort, AcpAgentHandlers } from '../../adapters/common/acp-port'
+import { acpAgentApp, createAcpSink } from '../../adapters/common/acp-connection'
+import {
+  backgroundFactNotification,
+  providerRecordNotification
+} from '../../adapters/common/acp-content'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
 import type { GovernedLiveTurn, RuntimeSessionAdapter } from '../../../node/contracts/ports'
@@ -190,7 +195,7 @@ function channelLive(): {
   state: (foreground: PortState) => void
   emit: (ev: NormalizedEvent) => void
   emitBatch: (events: NormalizedEvent[]) => void
-  emitProvider: (events: (BackgroundEvent | ProviderMessageEvent)[]) => void
+  emitProvider: (events: (BackgroundFact | ProviderMessageEvent)[]) => void
   close: ReturnType<typeof vi.fn>
   pushed: TurnContinuation[]
   interrupted: ReturnType<typeof vi.fn>
@@ -208,7 +213,14 @@ function channelLive(): {
   })
   const pushed: TurnContinuation[] = []
   const interrupted = vi.fn()
+  // 백그라운드 사실 · 원본 기록은 어댑터 쪽 싱크가 같은 연결의 확장 갱신으로 보낸다(0362 D-019 · D-007 — 운영과 같은 배선).
+  const acp = createAcpSink()
+  const handlers = {
+    prompt: () => new Promise(() => undefined),
+    cancel: async () => undefined
+  } as unknown as AcpAgentHandlers
   const liveTurn: LiveTurn = {
+    agent: acpAgentApp(handlers, (connection) => acp.bind(connection)),
     eventBatches: (async function* () {
       while (true) {
         while (queue.length > 0) {
@@ -268,8 +280,14 @@ function channelLive(): {
       wake?.()
       wake = null
     },
-    emitProvider: (providerEvents) => {
-      queue.push({ batch: { sequence: nextSequence++, events: [], providerEvents } })
+    emitProvider: (items) => {
+      for (const item of items)
+        acp.sink.extension?.(
+          item.type === 'provider.message'
+            ? providerRecordNotification(item)
+            : backgroundFactNotification(item)
+        )
+      queue.push({ batch: { sequence: nextSequence++, events: [] } })
       wake?.()
       wake = null
     },
@@ -2228,7 +2246,7 @@ describe('SessionRuntime extra directory scope snapshot', () => {
 it('0231 provider lane survives draining and is never forwarded as transcript', async () => {
   const ch = channelLive()
   const runtime = new SessionRuntime(adapter(ch.liveTurn))
-  const seen: (BackgroundEvent | ProviderMessageEvent)[] = []
+  const seen: (BackgroundFact | ProviderMessageEvent)[] = []
   const iter = runtime
     .send({ ...req(), onProviderEvent: (event) => seen.push(event) })
     [Symbol.asyncIterator]()
@@ -2270,6 +2288,8 @@ it('0231 failed retirement observation cannot strand the live channel', async ()
       }
     })
   )
+  // 어댑터는 처리기가 채널에 이은 뒤에만 갱신을 보낸다 — 연결을 기다린다.
+  await tick()
   ch.emitProvider([
     {
       type: 'background.snapshot',
@@ -2328,7 +2348,7 @@ it('0231 idle provider observation failure retires the query without logging raw
 it('0231 provider-only idle batches do not start a main response or enter the next frame', async () => {
   const ch = channelLive()
   const runtime = new SessionRuntime(adapter(ch.liveTurn))
-  const seen: (BackgroundEvent | ProviderMessageEvent)[] = []
+  const seen: (BackgroundFact | ProviderMessageEvent)[] = []
   const running = collect(runtime.send({ ...req(), onProviderEvent: (event) => seen.push(event) }))
   ch.emit({ type: 'telemetry', sessionId: 's1' })
   await running

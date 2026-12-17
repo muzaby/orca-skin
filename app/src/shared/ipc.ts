@@ -6,7 +6,7 @@ import type { NormalizedPermissionMode } from './permission-mode'
 // continuity 언어 스냅샷(0127) — type-only.
 import type { AgentKind } from './agent-kind'
 import type { ArtifactRef } from './artifacts'
-import type { BackgroundEvent, ProviderMessageEvent } from './background-task'
+import type { BackgroundFact, ProviderMessageEvent } from './background-task'
 import type { ContinuityLang } from './continuity-lang'
 import type { ProviderCatalogPresentation } from './provider-catalog'
 import type { ResponseBoundary, ResponseBoundaryPart } from './response-boundary'
@@ -836,7 +836,7 @@ export type NormalizedEvent =
 // 빈 튜플은 세션 이벤트가 맡지 않는다는 뜻이고 사유는 ADR-015 표에 있다. 선언이 컴파일되려면 지금 종류마다
 // 한 칸이 있고 없는 종류의 칸이 없어야 한다. 새 어휘로 옮기는 handoff 가 옛 종류와 함께 지운다.
 type RetiredEventType =
-  NormalizedEvent['type'] | BackgroundEvent['type'] | ProviderMessageEvent['type']
+  NormalizedEvent['type'] | BackgroundFact['type'] | ProviderMessageEvent['type']
 type RetirementTable = {
   'response.boundary': []
   'session.updated': ['session.info']

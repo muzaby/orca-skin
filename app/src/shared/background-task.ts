@@ -101,8 +101,6 @@ export type BackgroundFact = Envelope &
         error?: string
       }
   )
-/** 0362 라운드 1 안의 옛 이름 — IT-01 이 끝에서 지운다(시제품). */
-export type BackgroundEvent = BackgroundFact
 export type ProviderMessageEvent = Envelope & {
   type: 'provider.message'
   raw: unknown
@@ -259,7 +257,7 @@ function freshTask(taskId: string, source: BackgroundEventSource): BackgroundTas
     terminalEvidence: []
   }
 }
-export function backgroundEventKey(event: BackgroundEvent | ProviderMessageEvent): string {
+export function backgroundEventKey(event: BackgroundFact | ProviderMessageEvent): string {
   const { source, ...payload } = event
   return JSON.stringify([source.generation, source.uuid ?? source.sequence, payload])
 }
@@ -292,7 +290,7 @@ function mergeTask(
 }
 export function applyBackgroundEvent(
   state: BackgroundSessionState,
-  event: BackgroundEvent
+  event: BackgroundFact
 ): BackgroundSessionState {
   const eventKey = backgroundEventKey(event)
   if (state.seenEvents?.[eventKey]) return state

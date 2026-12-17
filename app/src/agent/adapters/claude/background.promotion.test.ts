@@ -5,18 +5,18 @@ import {
   backgroundKey,
   canPromoteBackgroundCall,
   emptyBackgroundState,
-  type BackgroundEvent,
+  type BackgroundFact,
   type BackgroundSessionState
 } from '../../../shared/background-task'
 
 function harness(): {
   mapper: ClaudeBackgroundMapper
-  events: BackgroundEvent[]
+  events: BackgroundFact[]
   receive: (raw: unknown) => void
   state: () => BackgroundSessionState
 } {
   const mapper = new ClaudeBackgroundMapper()
-  const events: BackgroundEvent[] = []
+  const events: BackgroundFact[] = []
   let state = emptyBackgroundState()
   return {
     mapper,

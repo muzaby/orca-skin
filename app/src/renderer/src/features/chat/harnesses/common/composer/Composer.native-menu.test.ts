@@ -26,7 +26,7 @@ vi.mock('../../../../../shared/i18n', () => {
   return { useI18n: () => ({ tr }) }
 })
 import { createElement } from 'react'
-import type { BackgroundEvent } from '../../../../../../../shared/background-task'
+import type { BackgroundFact } from '../../../../../../../shared/background-task'
 import {
   backgroundSessionEvent,
   type BackgroundSessionEvent
@@ -38,7 +38,7 @@ let dom: FakeDom
 const read = vi.fn()
 const observe = vi.fn()
 const onSend = vi.fn<(text: string) => boolean>(() => true)
-let background: (event: BackgroundEvent) => void
+let background: (event: BackgroundFact) => void
 let resourcesChanged: (
   event: import('../../../../../../../shared/native-resources').NativeResourcesChanged
 ) => void

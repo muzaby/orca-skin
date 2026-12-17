@@ -16,7 +16,7 @@ import {
   backgroundKey,
   isBackgroundTerminal,
   type BackgroundCallRecord,
-  type BackgroundEvent,
+  type BackgroundFact,
   type BackgroundTaskRecord,
   type ProviderMessageEvent
 } from '../../../shared/background-task'
@@ -86,8 +86,8 @@ class Harness {
   }
   host(
     event:
-      | Omit<Extract<BackgroundEvent, { type: 'background.control' }>, 'source' | 'sessionId'>
-      | Omit<Extract<BackgroundEvent, { type: 'background.connection' }>, 'source' | 'sessionId'>
+      | Omit<Extract<BackgroundFact, { type: 'background.control' }>, 'source' | 'sessionId'>
+      | Omit<Extract<BackgroundFact, { type: 'background.connection' }>, 'source' | 'sessionId'>
   ): void {
     this.tracker.observe({
       ...event,

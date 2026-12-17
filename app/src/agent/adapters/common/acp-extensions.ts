@@ -12,7 +12,7 @@ import type {
   AcpUpdateSessionNotification
 } from '../../../shared/acp/v2'
 import type { ArtifactRef } from '../../../shared/artifacts'
-import type { BackgroundEventSource } from '../../../shared/background-task'
+import type { BackgroundEventSource, BackgroundFact } from '../../../shared/background-task'
 import type { ExtensionMethod } from '../../../shared/acp/sdk'
 import type { SessionSchedule } from '../../../shared/session-schedules'
 
@@ -32,6 +32,11 @@ export const OO_OUTPUT_CAPTURED_UPDATE = '_com.orcinus-orca/output_captured'
  * `raw` 는 하네스가 준 메시지 그대로이고 해석하지 않는다. `providerSessionId` 는 기록 행의 세션이다.
  */
 export const OO_PROVIDER_MESSAGE = '_com.orcinus-orca/provider_message'
+/**
+ * 백그라운드 사실(0362 D-019) — 어댑터가 낸 작업 · 호출 · 목록 사실을 처리기가 받아 세션 이벤트(`oo.backgroundFact`)로
+ * 발행한다. 알림의 `sessionId` 는 `fact.sessionId` 다. 처리기 쪽(연결 · 제어) 사실은 포트를 건너지 않는다.
+ */
+export const OO_BACKGROUND_FACT = '_com.orcinus-orca/background_fact'
 
 /** 원본 메시지 기록 — 처리기가 `provider.event` 저장 규약 기록으로 보내는 모양(창으로 가지 않는다). */
 export type OoProviderRecord = {
@@ -51,6 +56,12 @@ export type OoProviderMessageUpdate = Meta & {
   interpretationErrors?: string[]
 }
 
+/** 백그라운드 사실 갱신의 몸통(0362 D-019) — 사실 그대로(봉투 `sessionId` · `source` 포함) 싣는다. */
+export type OoBackgroundFactUpdate = Meta & {
+  sessionUpdate: typeof OO_BACKGROUND_FACT
+  fact: BackgroundFact
+}
+
 export type OoAcpExtensionUpdate =
   | (Meta & {
       sessionUpdate: typeof OO_SCHEDULES_UPDATE
@@ -63,6 +74,7 @@ export type OoAcpExtensionUpdate =
       artifact?: ArtifactRef | null
     })
   | OoProviderMessageUpdate
+  | OoBackgroundFactUpdate
 
 /** 에이전트 포트가 내는 세션 갱신 — ACP v2 원값과 Orcinus orca 확장. */
 export type OoAcpSessionUpdate = AcpSessionUpdate | OoAcpExtensionUpdate
