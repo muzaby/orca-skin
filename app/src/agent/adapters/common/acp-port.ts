@@ -46,8 +46,11 @@ export const ACP_INVALID_PARAMS = RequestError.invalidParams().code
 /** 하네스·채널이 실패한 끝 — JSON-RPC 내부 오류. */
 export const ACP_INTERNAL_ERROR = RequestError.internalError().code
 
-/** 에이전트 포트(ACP v2 agent 쪽). 어댑터 채널마다 하나다. */
-export interface AcpAgentPort {
+/**
+ * 어댑터 채널의 agent 쪽 처리기 묶음(ACP v2 agent 메서드). `acpAgentApp` 이 이 묶음을 SDK `agent()` 앱에 등록한다(0362 D-004) —
+ * 처리기는 이 묶음을 직접 부르지 않고 연결된 client 앱으로 메서드를 부른다.
+ */
+export interface AcpAgentHandlers {
   /**
    * `session/prompt` — 하네스에 바로 넘기고, 하네스가 그 입력을 삽입한 뒤에만 `messageId` 로 풀린다.
    * 같은 `idempotencyKey` 는 같은 `messageId` 를 받고 두 번 넘기지 않는다. 받지 않는 내용은
@@ -82,8 +85,8 @@ export interface AcpAgentPort {
 /** 모르는 메서드 — JSON-RPC. */
 export const ACP_METHOD_NOT_FOUND = RequestError.methodNotFound('').code
 
-/** client 쪽 — 세션 처리기가 채널을 열 때 준다. 예외를 던지지 않는다. */
-export interface AcpClientPort {
+/** client 쪽 — 어댑터가 낸 갱신·요청을 받는다. 연결 전 갱신은 연결될 때까지 쌓아 두고 그 순서대로 보낸다(`createAcpSink`). */
+export interface AcpClientSink {
   update(notification: AcpUpdateSessionNotification): void
   /** Orcinus orca 확장 종류의 갱신(ADR-019). 받지 않는 client 는 두지 않는다 — ACP 는 모르는 알림을 무시한다. */
   extension?(notification: OoAcpExtensionNotification): void
@@ -145,10 +148,9 @@ export function acpPromptUnsentError(
 
 /** prompt 거부가 넘기지 않은 거부면 그 다음 길, 아니면 undefined. */
 export function acpPromptUnsent(error: unknown): AcpPromptUnsent | undefined {
-  if (!(error instanceof AcpPortError)) return undefined
-  const value = (error.error.data as Record<string, unknown> | null | undefined)?.[
-    ACP_PROMPT_UNSENT
-  ]
+  // 연결을 건너온 오류도 SDK `RequestError` 다 — 같은 `data` 를 읽는다(0362 D-004).
+  if (!(error instanceof RequestError)) return undefined
+  const value = (error.data as Record<string, unknown> | null | undefined)?.[ACP_PROMPT_UNSENT]
   return value === 'restart' || value === 'retry' || value === 'failed' ? value : undefined
 }
 
@@ -165,7 +167,13 @@ export type AcpLifecycleSignal =
   | { kind: 'unblocked'; key: string }
   | { kind: 'ended'; stopReason: AcpStopReason; error?: AcpError }
   /** 내용 갱신 — 그대로 보낸다. `session` 이 있으면 그 하위 세션의 갱신이고, 없으면 이 채널의 세션이다. */
-  | { kind: 'update'; update: OoAcpSessionUpdate; session?: string }
+  | {
+      kind: 'update'
+      update: OoAcpSessionUpdate
+      session?: string
+      /** 이 갱신을 낸 어댑터 출력의 배치 안 자리(없으면 배치의 원천이 없다 — 0362 배달 원천 번호). */
+      owner?: number
+    }
   /**
    * 채널 세션의 백그라운드 작업 목록(전체 — ADR-024). 바뀌면 지금 상태를 그 목록과 함께 다시 알리고, 그 뒤 모든
    * `state_update` 가 목록을 싣는다. 목록의 항목은 이미 알린 것이다(터미널 · 도구 호출 · 하위 세션).

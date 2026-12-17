@@ -15,6 +15,7 @@ import type {
 } from '../../../../node/adapters/common/native-history'
 import { routeNativeSession } from '../../../../node/adapters/common/recovery'
 import type { TurnRequest } from '../../common/turn'
+import { aliasSessionSink, createAcpSink, type AcpSink } from '../../common/acp-connection'
 import type {
   CompleteRequest,
   LiveTurn,
@@ -328,20 +329,15 @@ export class OpenCodeAdapter implements SessionAdapter {
     const nativeId = req.nativeSessionId ?? req.sessionId
     let release: () => void | Promise<void> = () => undefined
     // ACP 갱신의 sessionId 는 Orcinus orca 세션 id 다 — 보존 뒤 복구로 네이티브 id 가 다르면 바꿔 넘긴다(0348).
-    const client = req.acpClient
-    const acpClient =
-      client && req.sessionId && nativeId !== req.sessionId
-        ? {
-            update: (notification: Parameters<typeof client.update>[0]) =>
-              client.update(
-                notification.sessionId === nativeId
-                  ? { ...notification, sessionId: req.sessionId! }
-                  : notification
-              )
-          }
-        : client
+    // ACP 싱크(0362) — 네이티브 세션 id 의 갱신은 Orcinus orca 세션 id 로 바꿔 보낸다(0348).
+    const acp = createAcpSink()
+    const acpSink =
+      nativeId && req.sessionId && nativeId !== req.sessionId
+        ? aliasSessionSink(acp.sink, nativeId, req.sessionId)
+        : acp.sink
+    const bound: AcpSink = { ...acp, sink: acpSink }
     const live = openCodeChannel(
-      { ...req, sessionId: nativeId, acpClient },
+      { ...req, sessionId: nativeId },
       async (observer) => {
         const connection = await this.client(
           req.providerSettings?.settings,
@@ -354,7 +350,8 @@ export class OpenCodeAdapter implements SessionAdapter {
         return connection
       },
       () => release(),
-      this.preferences
+      this.preferences,
+      bound
     )
     return nativeId && req.sessionId ? routeNativeSession(live, nativeId, req.sessionId) : live
   }

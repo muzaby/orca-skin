@@ -4,7 +4,7 @@ import type {
   AcpRequestPermissionResponse
 } from '../../../shared/acp/v2'
 import type { ApprovalResolution, PermissionAction } from '../../../shared/ipc'
-import type { AcpClientPort } from './acp-port'
+import type { AcpClientSink } from './acp-port'
 import {
   acpUserAction,
   acpUserResponse,
@@ -14,8 +14,8 @@ import {
 
 export function acpApprovalClient(
   requestApproval: (action: PermissionAction, signal?: AbortSignal) => Promise<ApprovalResolution>,
-  base?: Partial<AcpClientPort>
-): AcpClientPort {
+  base?: Partial<AcpClientSink>
+): AcpClientSink {
   const answer = async (
     request: AcpUserRequest,
     signal?: AbortSignal

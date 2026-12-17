@@ -26,6 +26,11 @@ export interface ProviderMessageBatch {
   sequence: number
   events: NormalizedEvent[]
   providerEvents?: (BackgroundEvent | ProviderMessageEvent)[]
+  /**
+   * 이 배치가 실어 가는 `session/update` 갱신 각각의 원천 자리(배치 `events` 의 번호, 없으면 -1) — 보낸 차례대로.
+   * 처리기는 배달 경계 뒤에 이 개수만큼 받은 갱신을 꺼내 원천 이벤트에 붙인다(0362 · 짝 장치 대체).
+   */
+  acpOwners?: readonly number[]
 }
 
 export type AdapterSubmissionOutcome =
@@ -73,8 +78,9 @@ export interface LiveTurn {
   // 반영해 **나중에 전량 전환을 열 수 있게** 남기는 것이다. 이번 범위는 단건뿐이다 — 전량은
   // Bash 까지 옮겨 TaskXXX 경계를 벗어난다(0212 D-020).
   backgroundTask(toolUseId?: string): Promise<boolean>
-  // ACP v2 에이전트 포트(0347 · ADR-017). 구현한 채널만 둔다 — 세션 처리기는 H4 부터 이것만 부른다.
-  acp?: import('../../../agent/adapters/common/acp-port').AcpAgentPort
+  // ACP v2 agent 앱(0362 D-004) — 채널의 처리기 묶음을 SDK `agent()` 앱으로 낸다. 처리기가 client 앱으로 `connect` 한다.
+  // 구현한 채널만 둔다.
+  agent?: import('../../../agent/adapters/common/acp-sdk').AgentApp
 }
 
 export interface CompleteRequest {

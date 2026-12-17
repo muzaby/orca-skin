@@ -19,6 +19,11 @@ type Meta = { _meta?: AcpMeta | null }
 
 /** 예약 깨우기 목록(하네스 고유) — 그 세션의 목록 전체를 바꾼다. */
 export const OO_SCHEDULES_UPDATE = '_com.orcinus-orca/schedules'
+/**
+ * 배달 경계 요청(0362 D-004) — 처리기가 배치를 routing 하기 전에 보낸다. 어댑터는 빈 응답만 한다. 응답은 같은 연결의 배달
+ * 차례에서 그 앞의 `session/update` 가 모두 처리기에 닿은 뒤에 온다(메시지마다 작업 하나로 배달하므로).
+ */
+export const OO_ACP_FLUSH = '_com.orcinus-orca/flush'
 /** 하네스가 만든 산출물 파일을 잡았다 — 산출물 게시는 Orcinus orca 가 한다. */
 export const OO_OUTPUT_CAPTURED_UPDATE = '_com.orcinus-orca/output_captured'
 

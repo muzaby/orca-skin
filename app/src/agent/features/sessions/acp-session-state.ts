@@ -6,12 +6,12 @@
 import type { OoAcpExtensionNotification } from '../../adapters/common/acp-extensions'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 import { segmentOf } from '../../../shared/session-segment'
-import { ACP_ORIGIN_META, type AcpClientPort } from '../../adapters/common/acp-port'
+import { ACP_ORIGIN_META, type AcpClientSink } from '../../adapters/common/acp-port'
 
 /** `unknown` 은 아직 어느 어댑터도 내지 않는다(H3b) — idle 이 아니므로 응답 중으로 본다. */
 export type AcpForeground = 'idle' | 'running' | 'requires_action' | 'unknown'
 
-export interface AcpSessionState extends AcpClientPort {
+export interface AcpSessionState extends AcpClientSink {
   /** 하네스가 마지막으로 알린 foreground 상태. 채널이 없으면 `idle`. */
   readonly foreground: AcpForeground
   /** running·requires_action 에서 idle 로 바뀐 횟수 — 끝난 구간 수. */
@@ -49,7 +49,7 @@ export interface AcpSessionObservers {
 }
 
 export function createAcpSessionState(
-  inner: AcpClientPort,
+  inner: AcpClientSink,
   observers: AcpSessionObservers = {}
 ): AcpSessionState {
   let foreground: AcpForeground = 'idle'

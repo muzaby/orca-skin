@@ -1,7 +1,7 @@
 // ACP 그림자 client(0347 · ADR-017) — 채널이 낸 `session/update` 를 판정에 쓰지 않고 기록만 한다.
 // H4 가 세션 처리기를 ACP client 로 바꾸면 이 자리를 대신한다. 본문(입력 글)은 기록하지 않는다.
 
-import { ACP_ORIGIN_META, type AcpClientPort } from '../../adapters/common/acp-port'
+import { ACP_ORIGIN_META, type AcpClientSink } from '../../adapters/common/acp-port'
 import { getLogger } from '../../../node/infra/log/registry'
 
 export interface AcpShadowLog {
@@ -11,7 +11,7 @@ export interface AcpShadowLog {
 export function createAcpShadow(
   provider: string,
   log: AcpShadowLog = getLogger().child('acp')
-): AcpClientPort {
+): AcpClientSink {
   return {
     extension({ sessionId, update }) {
       try {

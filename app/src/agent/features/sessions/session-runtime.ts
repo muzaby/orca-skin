@@ -22,7 +22,7 @@ import {
   ACP_INVALID_PARAMS,
   AcpPortError,
   acpPromptUnsent,
-  type AcpClientPort,
+  type AcpClientSink,
   type AcpPromptUnsent
 } from '../../adapters/common/acp-port'
 import { acpPromptRequest, type AcpPromptInput } from '../../adapters/common/acp-prompt'
@@ -33,11 +33,12 @@ import {
   type AcpUserResponse
 } from '../../adapters/common/acp-requests'
 import { ACP_CONFIG_DEFAULT } from '../../adapters/common/acp-config'
-import { OO_BACKGROUND_TOOL_CALL } from '../../adapters/common/acp-extensions'
-import { methods } from '../../adapters/common/acp-sdk'
+import { OO_ACP_FLUSH, OO_BACKGROUND_TOOL_CALL } from '../../adapters/common/acp-extensions'
+import { methods, RequestError, type ClientConnection } from '../../adapters/common/acp-sdk'
+import { ACP_AGENT_INFO, ACP_PROTOCOL_VERSION } from '../../adapters/common/acp-connection'
+import { acpClientApp, type AcpClientHandlers } from './acp-client-app'
 import { createAcpShadow } from './acp-shadow'
 import { createAcpReceived, type AcpTaken } from './acp-received'
-import { acpSourceOf } from '../../adapters/common/acp-content'
 import { createAcpSessionState, type AcpSessionState } from './acp-session-state'
 
 // 프레임 위임 키 — **채널보다 짧은 수명(체인·턴)을 캡처한 콜백의 정본 목록**이다. 채널은 체인보다
@@ -411,12 +412,14 @@ export class SessionRuntime implements ManagedRuntime {
   private spawnedRuntimeToolsRevisionValue: number | undefined
   private spawnedManagedMcpRevisionValue: number | undefined
   private spawnedAgentProfileKeyValue: string | undefined
+  // 채널의 ACP 연결(0362 D-004) — 처리기 쪽 client 앱을 어댑터 agent 앱에 이은 것. 채널이 내려가면 버린다.
+  private agentConnection: ClientConnection | undefined
 
   constructor(
     private readonly adapter: RuntimeSessionAdapter,
     private readonly closePolicy: ClosePolicy = 'persistent',
     // 채널의 ACP client(0347). 기본은 그림자 기록기 — H4 가 세션 처리기로 바꾼다.
-    private readonly acpClient: AcpClientPort = createAcpShadow(adapter.id)
+    private readonly acpClient: AcpClientSink = createAcpShadow(adapter.id)
   ) {
     this.acpState = createAcpSessionState(acpClient, {
       onInserted: (sessionId, messageId) => this.insertionMarker(sessionId, messageId)
@@ -430,6 +433,11 @@ export class SessionRuntime implements ManagedRuntime {
   /** 이 이벤트와 함께 저장할, 처리기가 받은 ACP 갱신(0359 T-03 — 받은 차례 · 값 그대로). */
   takeAcp(event: NormalizedEvent): AcpTaken[] {
     return this.acpReceived.take(event)
+  }
+
+  // 배치가 싣는 갱신을 원천 이벤트에 붙인다(0362 — 배달 원천 번호). 배달 경계 뒤에 부른다.
+  private attachAcp(batch: ProviderMessageBatch): void {
+    this.acpReceived.attach(batch.events, batch.acpOwners ?? [])
   }
 
   // 사용자 메시지를 하네스 삽입으로 확정한다(0354 · ADR-022) — 포트 prompt 어댑터. 턴 조정자는 첫 모델 출력으로
@@ -733,7 +741,7 @@ export class SessionRuntime implements ManagedRuntime {
       }
     }
     const live = this.live
-    if (live?.acp && this.pumpRunning) {
+    if (live?.agent && this.pumpRunning) {
       const frame = this.openFrame(false)
       try {
         if (req.canSubmitInitial && !req.canSubmitInitial())
@@ -794,7 +802,7 @@ export class SessionRuntime implements ManagedRuntime {
           openOnly: true
         })
       )
-      if (!spawned.acp || this.closePolicy !== 'persistent') {
+      if (!spawned.agent || this.closePolicy !== 'persistent') {
         spawned.close()
         throw new Error('포트 prompt 채널이 아니다')
       }
@@ -819,17 +827,18 @@ export class SessionRuntime implements ManagedRuntime {
     prompts: OutgoingPrompt[],
     stage: 'continuation' | 'initial'
   ): AsyncGenerator<NormalizedEvent, boolean> {
-    const port = live.acp!
     const sent = { active: true, handled: false }
     try {
       // 판정과 보내기 사이에 await 가 없다 — 보낸 뒤 바로 전달됨으로 바꾼다.
       if (req.canSubmitInitial && !req.canSubmitInitial())
         throw new Error(`submission_stale:before-${stage === 'initial' ? 'spawn' : stage}`)
+      const agent = this.live === live ? this.agentConnection?.agent : undefined
+      if (!agent) throw new Error('no_agent_connection:before-prompt')
       const insertions = this.insertions
       for (const prompt of prompts) {
         insertions.sent()
-        port
-          .prompt(acpPromptRequest(req.sessionId ?? '', prompt.input, prompt.key))
+        agent
+          .request(methods.agent.session.prompt, acpPromptRequest(req.sessionId ?? '', prompt.input, prompt.key))
           .then(
             (response) => insertions.respond(response.messageId, prompt),
             (error: unknown) => this.promptRejected(error, req, frame, sent)
@@ -936,7 +945,55 @@ export class SessionRuntime implements ManagedRuntime {
     this.spawnedRuntimeToolsRevisionValue = req.extensions.runtimeTools?.revision
     this.spawnedManagedMcpRevisionValue = this.managedMcpRevision(req.extensions.managedMcp)
     this.spawnedAgentProfileKeyValue = req.extensions.agentProfileKey
+    this.connectAgent(spawned)
     return channelToken
+  }
+
+  // 어댑터 채널의 agent 앱에 처리기 쪽 client 앱을 잇고 `initialize` 로 프로토콜을 연다(0362 D-004). 갱신과 사용자
+  // 응답 요청은 채널 신호를 따른다 — 내려간 채널의 늦은 갱신은 그림자 기록기로만 간다.
+  private connectAgent(spawned: LiveTurn): void {
+    this.agentConnection = undefined
+    const agentApp = spawned.agent
+    if (!agentApp) return
+    const channelSignal = this.channelController.signal
+    const connection = acpClientApp({
+      update: (notification) => {
+        if (channelSignal.aborted) {
+          this.acpClient.update(notification)
+          return
+        }
+        this.acpState.update(notification)
+        this.acpReceived.received(notification)
+      },
+      extension: (notification) => {
+        if (!channelSignal.aborted) this.acpState.extension(notification)
+        else this.acpClient.extension?.(notification)
+      },
+      requestPermission: async (params, signal) =>
+        (await this.answerUserRequest(
+          channelSignal,
+          { method: methods.client.session.requestPermission, params },
+          signal
+        )) as Awaited<ReturnType<AcpClientHandlers['requestPermission']>>,
+      createElicitation: async (params, signal) =>
+        (await this.answerUserRequest(
+          channelSignal,
+          { method: methods.client.elicitation.create, params },
+          signal
+        )) as Awaited<ReturnType<AcpClientHandlers['createElicitation']>>
+    }).connect(agentApp)
+    this.agentConnection = connection
+    connection.agent
+      .request(methods.agent.initialize, {
+        protocolVersion: ACP_PROTOCOL_VERSION,
+        info: ACP_AGENT_INFO,
+        capabilities: {}
+      })
+      .catch((error: unknown) =>
+        getLogger().child('engine').error('acp.initialize.failed', error, {
+          provider: this.adapter.id
+        })
+      )
   }
 
   // 턴-스코프 소비(0067 이전 동작 보존) — terminal 에서 핸들을 닫는다(mock/oneshot).
@@ -947,7 +1004,7 @@ export class SessionRuntime implements ManagedRuntime {
       for await (const batch of live.eventBatches) {
         if (this.live !== live || this.channelTokenValue !== channelToken) return
         this.routeProviderEvents(batch)
-        this.acpReceived.routed(batch.events)
+        this.attachAcp(batch)
         for (const ev of batch.events) {
           this.acpReceived.delivered(ev)
           yield ev
@@ -1028,16 +1085,26 @@ export class SessionRuntime implements ManagedRuntime {
       let pumpError: unknown = null
       try {
         for await (const batch of live.eventBatches) {
+          // 배치의 ACP 갱신은 배치보다 먼저 처리기에 닿아야 짝이 맞는다 — 배달 경계를 기다린다(0362 D-004).
+          await this.flushAcp(live)
           if (this.live !== live || this.channelTokenValue !== channelToken) return
           this.routeBatch(channelToken, batch)
           this.notifyChannelActivity()
         }
+        await this.flushAcp(live)
       } catch (err) {
         pumpError = err
       }
       if (this.live !== live) return
       this.finishPump(pumpError)
     })()
+  }
+
+  // 같은 연결의 배달 경계 — 이 요청의 응답이 오면 그 앞의 `session/update` 가 모두 처리기에 적용됐다.
+  private async flushAcp(live: LiveTurn): Promise<void> {
+    const agent = this.live === live ? this.agentConnection?.agent : undefined
+    if (!agent) return
+    await agent.request(OO_ACP_FLUSH, {}).catch(() => undefined)
   }
 
   // 구간의 끝은 포트 idle 이다(0350). 포트가 running 을 알린 적 없이 온 끝 이벤트(running 전 실패)는
@@ -1054,7 +1121,7 @@ export class SessionRuntime implements ManagedRuntime {
     const batch = this.adapter.acpPrompt
       ? { ...routed, events: routed.events.filter((event) => event.type !== 'input.echo') }
       : routed
-    this.acpReceived.routed(batch.events)
+    this.attachAcp(routed)
     this.routeProviderEvents(batch)
     const ended = this.segmentEnded(batch)
     if (batch.events.length === 0 && !ended) return
@@ -1223,6 +1290,8 @@ export class SessionRuntime implements ManagedRuntime {
         this.notifyChannelRetired()
       } finally {
         this.live = null
+        // 연결은 참조만 놓는다 — `connection.close()` 는 아직 배달되지 않은 들어오는 메시지를 버린다(0360 D-008).
+        this.agentConnection = undefined
         this.activeMcpCalls.clear()
         this.spawnedSettings = undefined
         this.spawnedFingerprint = undefined
@@ -1313,51 +1382,30 @@ export class SessionRuntime implements ManagedRuntime {
     }
     // 포트 어댑터는 사용자 응답 요청을 client 메서드로 낸다(ADR-023) — 승인 위임을 직접 받지 않는다.
     if (this.adapter.acpPrompt) wrapped.requestApproval = undefined
-    const answer = async (
-      request: AcpUserRequest,
-      signal?: AbortSignal
-    ): Promise<AcpUserResponse> => {
-      if (channelSignal.aborted || signal?.aborted) return acpUserResponse(request, undefined, true)
-      let resolution
-      try {
-        resolution = await this.delegate.requestApproval?.(acpUserAction(request), signal)
-      } catch {
-        resolution = undefined
-      }
-      return acpUserResponse(request, resolution, channelSignal.aborted || signal?.aborted === true)
-    }
     return {
       ...req,
       signal: this.channelController.signal,
       getMainApprovalSignal: () =>
         channelSignal.aborted ? channelSignal : this.mainApprovalSignal,
       ...wrapped,
-      runtimeToolContext: this.runtimeToolContext ?? undefined,
-      // 현재 채널의 갱신만 처리기 상태를 바꾼다. 내려간 채널의 늦은 갱신은 그림자 기록기로만 간다.
-      acpClient: {
-        update: (notification) => {
-          if (channelSignal.aborted) {
-            this.acpClient.update(notification)
-            return
-          }
-          this.acpState.update(notification)
-          this.acpReceived.received(notification, acpSourceOf(notification.update))
-        },
-        extension: (notification) => {
-          if (!channelSignal.aborted) this.acpState.extension(notification)
-          else this.acpClient.extension?.(notification)
-        },
-        requestPermission: async (params, signal) =>
-          (await answer(
-            { method: methods.client.session.requestPermission, params },
-            signal
-          )) as Awaited<ReturnType<NonNullable<AcpClientPort['requestPermission']>>>,
-        createElicitation: async (params, signal) =>
-          (await answer({ method: methods.client.elicitation.create, params }, signal)) as Awaited<
-            ReturnType<NonNullable<AcpClientPort['createElicitation']>>
-          >
-      }
+      runtimeToolContext: this.runtimeToolContext ?? undefined
     }
+  }
+
+  // 사용자 응답 요청(권한·입력)을 승인 위임에 묻는다 — 채널이 내려갔거나 요청이 취소됐으면 허락이 아니다(ADR-023).
+  private async answerUserRequest(
+    channelSignal: AbortSignal,
+    request: AcpUserRequest,
+    signal?: AbortSignal
+  ): Promise<AcpUserResponse> {
+    if (channelSignal.aborted || signal?.aborted) return acpUserResponse(request, undefined, true)
+    let resolution
+    try {
+      resolution = await this.delegate.requestApproval?.(acpUserAction(request), signal)
+    } catch {
+      resolution = undefined
+    }
+    return acpUserResponse(request, resolution, channelSignal.aborted || signal?.aborted === true)
   }
 
   confirmRuntimeToolSession(sessionId: string): void {
@@ -1458,10 +1506,11 @@ export class SessionRuntime implements ManagedRuntime {
    * 받지 않는 값(-32602)은 오류다 — 턴별 설정은 `applySettings` 가 따로 건너뛴다.
    */
   private async setConfig(live: LiveTurn, configId: string, value: string): Promise<boolean> {
-    const port = live.acp
-    if (!port?.setConfigOption || !this.acpState.config.has(configId)) return false
+    // 채널이 알린 설정만 이 길로 간다 — 알리지 않은 설정은 어댑터가 받지 않으므로 호출자의 옛 길이 맡는다.
+    const agent = this.live === live ? this.agentConnection?.agent : undefined
+    if (!agent || !this.acpState.config.has(configId)) return false
     if (this.acpState.config.get(configId) === value) return true
-    await port.setConfigOption({
+    await agent.request(methods.agent.session.setConfigOption, {
       sessionId: this.acpState.configSession ?? '',
       configId,
       type: 'id',
@@ -1492,11 +1541,11 @@ export class SessionRuntime implements ManagedRuntime {
       try {
         if (!(await this.setConfig(live, configId, value))) continue
       } catch (error) {
-        if (!(error instanceof AcpPortError && error.error.code === ACP_INVALID_PARAMS)) throw error
+        if (!(error instanceof RequestError && error.code === ACP_INVALID_PARAMS)) throw error
         // 받지 않는 값: 기본값이 있는 설정은 기본값으로(그 설정 없이 보낸다), 나머지는 그대로다(D-014).
         if (absent === 'default' && value !== ACP_CONFIG_DEFAULT)
           await this.setConfig(live, configId, ACP_CONFIG_DEFAULT).catch((fallback: unknown) => {
-            if (!(fallback instanceof AcpPortError && fallback.error.code === ACP_INVALID_PARAMS))
+            if (!(fallback instanceof RequestError && fallback.code === ACP_INVALID_PARAMS))
               throw fallback
           })
         continue
@@ -1525,18 +1574,22 @@ export class SessionRuntime implements ManagedRuntime {
   async stopTask(taskId: string): Promise<void> {
     const live = this.live
     if (!live) throw new Error('No live channel for task stop')
-    const acp = this.adapter.acpPrompt ? live.acp : undefined
-    if (acp) {
+    const agent = this.adapter.acpPrompt && this.live === live ? this.agentConnection?.agent : undefined
+    if (agent) {
       const target = this.acpState.cancelTarget(taskId)
-      // 대상이 없거나 포트에 그 요청이 없으면 멈출 수 없다.
-      const stop =
-        target?.kind === 'terminal'
-          ? acp.cancelTerminal?.({ sessionId: target.sessionId, terminalId: target.terminalId })
-          : target?.kind === 'tool_call'
-            ? acp.cancelToolCall?.({ sessionId: target.sessionId, toolCallId: target.toolCallId })
-            : target && acp.cancel({ sessionId: target.sessionId })
-      if (!stop) throw new Error('This task cannot be stopped')
-      await stop
+      // 대상이 없으면 멈출 수 없다 — 채널이 cancel 능력을 알린 대상만 멈춘다.
+      if (!target) throw new Error('This task cannot be stopped')
+      if (target.kind === 'terminal')
+        await agent.request(methods.agent.terminal.cancel, {
+          sessionId: target.sessionId,
+          terminalId: target.terminalId
+        })
+      else if (target.kind === 'tool_call')
+        await agent.request(methods.agent.toolCall.cancel, {
+          sessionId: target.sessionId,
+          toolCallId: target.toolCallId
+        })
+      else await agent.notify(methods.agent.session.cancel, { sessionId: target.sessionId })
     } else await live.stopTask(taskId)
     if (this.live !== live) throw new Error('Live channel changed during task stop')
   }
@@ -1546,15 +1599,15 @@ export class SessionRuntime implements ManagedRuntime {
   async backgroundTask(toolUseId: string): Promise<boolean> {
     const live = this.live
     if (!live) return false
-    const acp = this.adapter.acpPrompt ? live.acp : undefined
-    if (!acp) return live.backgroundTask(toolUseId)
+    const agent = this.adapter.acpPrompt && this.live === live ? this.agentConnection?.agent : undefined
+    if (!agent) return live.backgroundTask(toolUseId)
     const sessionId = this.acpState.toolCallSession(toolUseId)
     if (sessionId === undefined) return false
     try {
-      const response = await acp.extension?.({
-        method: OO_BACKGROUND_TOOL_CALL,
-        params: { sessionId, toolCallId: toolUseId }
-      })
+      const response = (await agent.request(OO_BACKGROUND_TOOL_CALL, {
+        sessionId,
+        toolCallId: toolUseId
+      })) as { backgrounded?: unknown } | undefined
       return response?.backgrounded === true
     } catch {
       return false

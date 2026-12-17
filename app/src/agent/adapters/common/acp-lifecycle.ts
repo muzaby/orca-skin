@@ -22,7 +22,7 @@ import {
   ACP_ORIGIN_META,
   ACP_REQUEST_CANCELLED,
   AcpPortError,
-  type AcpClientPort,
+  type AcpClientSink,
   type AcpLifecycleSignal
 } from './acp-port'
 
@@ -53,7 +53,7 @@ const notInserted = (): AcpPortError =>
   new AcpPortError({ code: ACP_REQUEST_CANCELLED, message: '채널이 닫혀 삽입되지 않았다' })
 
 export function createAcpLifecycle(
-  client?: AcpClientPort,
+  client?: AcpClientSink,
   sessionId = '',
   newId: () => string = randomUUID
 ): AcpLifecycle {
