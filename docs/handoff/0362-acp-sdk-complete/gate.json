@@ -22,7 +22,9 @@
       "id": "VP-06",
       "level": "UT",
       "task": "T1",
-      "tests": ["src/shared/acp-oo-meta.test.ts"]
+      "tests": [
+        "src/shared/acp-oo-meta.test.ts"
+      ]
     },
     {
       "id": "VP-04",
@@ -70,15 +72,17 @@
       "id": "VP-01",
       "level": "AT",
       "task": "T2",
-      "tests": ["scripts/policy/acp-sdk-complete-adr.test.ts"]
+      "tests": [
+        "scripts/policy/acp-sdk-complete-adr.test.ts"
+      ]
     }
   ],
   "coreSites": [
     {
       "id": "C1",
       "file": "src/shared/acp-oo-meta.ts",
-      "lines": "20-52",
-      "cite": "AR-02 · D-005 — idle 오류 분류는 state_update 의 _meta[com.orcinus-orca/error], 세션 확정 패치는 session_info_update 의 _meta[com.orcinus-orca/session] — 모양이 다르면 읽지 않는다",
+      "lines": "22-67",
+      "cite": "AR-02 · D-005 · D-013 — idle 오류 분류는 state_update 의 _meta[com.orcinus-orca/error], 세션 확정 패치는 session_info_update 의 _meta[com.orcinus-orca/session], 거둔 도구 호출은 cancelled tool_call_update 의 _meta[com.orcinus-orca/retracted] = true — 모양이 다르면 읽지 않는다",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
       "task": "T1"
     }
@@ -100,6 +104,15 @@
       "new": "  return metaWith(update, OO_SESSION_META, value)",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts",
       "reason": "D-005 — 오류 분류는 error 자리에 싣는다(error ↔ session 자리 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M3",
+      "file": "src/shared/acp-oo-meta.ts",
+      "old": "  return metaWith(update, OO_RETRACTED_META, true)",
+      "new": "  return metaWith(update, OO_SESSION_META, true)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts",
+      "reason": "D-013 — 철회 표지는 retracted 자리에 싣는다(retracted ↔ session 자리 맞바꿈)",
       "task": "T1"
     }
   ],

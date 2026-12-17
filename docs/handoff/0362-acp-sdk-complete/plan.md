@@ -10,7 +10,7 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-17 |
 | 매핑 | H5 4단계 — 옛 이름 제거 + SDK 앱·연결 API(시리즈 design §1). 동작 보존 리팩토링이라 Claude 가 구현한다 |
-| 상태 | **READY(V1)** — 두 번에 나눈 설계의 첫 판(D-002). 보호 시험 새 3 · 동작 보존 골든(0359·0360) · 시제품([`prototype.patch`](prototype.patch)) · `gate.json` · 앞 handoff 보호 시험 S-12 목록 44(§19-S, ΔV1 대상) |
+| 상태 | **READY(ΔV1)** — V1 + r1 PLAN_GAP 정정(§20). 보호 시험 새 3(IT-02 에 철회 자리 사례) · 동작 보존 골든(0359·0360) · 시제품([`prototype.patch`](prototype.patch) · [`prototype-dv1.patch`](prototype-dv1.patch)) · `gate.json` · 앞 handoff 보호 시험 S-12 목록 44(§19-S, ΔV2 대상) |
 | V mode | `Baseline V` |
 | 기준 커밋 | `520ae9a37`(0361 verify 1 PASS) |
 | gate | `gate.json` · 보호 시험 `tests/` · 시간 예산 600초(사용자 PC) |
@@ -48,9 +48,14 @@
 | D-009 | 옛 이름과 퇴역 대응표를 지운다 — `NormalizedEvent` · `BackgroundEvent` · `ProviderMessageEvent` · `RetiredEventSuccessors` 와 그 타입만 쓰던 계약·표본. 퇴역 대응은 ADR-030 이 닫는다 | `ipc.ts` 퇴역 대응표 주석 "새 어휘로 옮기는 handoff 가 옛 종류와 함께 지운다" | ADR-015 | ACTIVE | — |
 | D-010 | 문서 — ADR-030 새로 · ADR-015 · ADR-026(앱·연결 API 완료) · ADR-027(짝 장치 퇴역) 상태와 링크 · 목록 · 라우팅 · `docs/arch/backend/provider-runtime.md` · `IPC_CONTRACT.md` 백그라운드 채널 행 · `app/src/AGENTS.md` 네이밍 문장 | 현재 상태 문서 | 설계 턴 | ACTIVE | — |
 | D-011 | Claude 가 구현한다 | 동작 보존 리팩토링(비기능) | `AGENTS.md` 구현 주체 분담 | ACTIVE | — |
+| D-012 | 송신기의 메시지 묶음 키는 짝 없이 ACP id·상태 전이로 정한다 — §20 D-012 표(K1~K6) | SDK 연결은 메시지를 복제해 객체 동일성 짝이 깨진다 · 지금 `keyEvent` 규칙과 같은 키 열 | r1 PLAN_GAP · 설계 턴 | ACTIVE | — |
+| D-013 | 하네스가 거둔(폴백 재시도) 도구 호출은 cancelled `tool_call_update` 의 `_meta["com.orcinus-orca/retracted"] = true` 로 실행 안 됨과 가른다 — `true` 만 철회다. SSOT 는 `acp-oo-meta.ts` | 조정자가 열린 실행을 retracted 로 정착한다(`turn-coordinator.ts:434-439`) · 지금 대응은 그냥 cancelled(`acp-content.ts:464-470`) | r1 PLAN_GAP · 설계 턴 | ACTIVE | — |
+| D-014 | 하네스 자체 입력의 글은 ACP 표준 `user_message.content` 에 싣는다(messageId = 하네스 uuid · 출처는 지금 `_meta`) | 조정자가 그 글로 사용자 메시지를 커밋한다(`turn-coordinator.ts:442-454`) · 지금 `user_message` 에 내용이 없다(`acp-lifecycle.ts:133-135`) | r1 PLAN_GAP · 설계 턴 | ACTIVE | — |
+| D-015 | 처리기·조정자가 받던 사실은 모두 ACP(표준 필드 · `_meta` · 확장)로 포트를 건넌다 — §20 §10-A 자리 표. 배치 원천 번호 다리는 라운드 1 중간 단계로만 쓰고 끝에서 지운다(안 B) | D-003 · 기본 요구 "acp 운영이 파편화되지 않는것" | r1 PLAN_GAP · 설계 턴 | ACTIVE | — |
 
 ### 갱신 메모
 
+- ΔV1(r1 PLAN_GAP, §20): D-012~D-015 · IT-02 철회 사례 · C1 좌표 · M3. D-002 가 말한 S-12 판은 번호만 ΔV2 로 밀린다.
 - V1(READY): D-001~D-011. ΔV1 은 r1 구현 뒤 §19-S 의 44 를 다시 쓰고 SDK 연결·처리기·송신기 시험과 핵심 자리를 더한다(D-002).
 
 ## 4. 요구 비판적 검토
@@ -266,12 +271,70 @@
 
 - r1 끝: §11 끝 조건. r1.1(ΔV1 뒤) 끝: 전체 게이트 PASS + `npm run lint && npm run typecheck` 0 + `check-ui-thread` · `check-test-budgets` · `check-doc-inventory --check` · `check-product-naming` · 전체 vitest(비-DB) 새 실패 0 · `managed-mcp` 등 기준 트리 실패는 기준선으로 가른다.
 
+## 20. ΔV1 — r1 PLAN_GAP 정정(설계 턴, 2026-12-17)
+
+판정: r1 중간 2 의 PLAN_GAP 은 설계 결함이다 — V1 이 포트에서 사라지는 사실마다의 ACP 자리(§8 표가 거칠었다)와 짝 장치 없는 묶음 키 규칙을 적지 않았다. **안 B** 를 정본으로 한다: 조정자·처리기가 받던 사실은 모두 ACP(표준 필드 · `_meta` · 확장)로 포트를 건너고 `HarnessEvent` 는 포트 밖으로 나가지 않는다(D-003 그대로). 안 A(배치 원천 번호를 최종 짝으로)는 포트에 두 흐름을 남겨 D-003 과 "acp 운영이 파편화되지 않는것"에 어긋나 받지 않는다 — 그 다리는 r1 중간 단계로만 쓴다. handoff 는 나누지 않는다(D-001 기준은 게이트 시간 — V1 게이트 ≈ 100 s).
+
+| r1 항목 | 판정 | 정정 | 근거(관측) |
+|---|---|---|---|
+| 틀린 가정 1 — 짝 장치의 객체 동일성 | 받음 — SDK 연결은 메시지를 복제한다 | 최종 묶음 키는 짝 없이 ACP id·상태 전이로 정한다(D-012 · 아래 표). 다리(`acpOwners` · `OO_ACP_FLUSH` · `acp-received.ts` · `takeAcp`)는 r1 중간 단계로만 두고 IT-01 대로 끝에서 지운다 | `@agentclientprotocol/sdk/dist/v2/bindings.js` 56·76·88(`structuredClone`) — 구현 보고 |
+| 틀린 가정 2 — 포트에 사실의 자리가 없다 | 받음 — §8 표가 처리기 판정·조정자 분기를 사실 단위로 잇지 않았다 | §10-A 자리 표(아래) · 새 자리 둘: 하네스 자체 입력의 글은 `user_message.content`(ACP 표준 필드 · D-014), 거둔 도구 호출은 cancelled `tool_call_update` 의 `_meta["com.orcinus-orca/retracted"] = true`(D-013 · IT-02 사례 더함) | 조정자 분기 11 종류 · 처리기 판정 8 종류(`grep "ev.type ==="`) · `acp-lifecycle.ts:133-135`(`user_message` 에 내용 없음) · `acp-content.ts:464-470`(철회가 그냥 cancelled) |
+| 규모 · 분할 | handoff 는 나누지 않는다 — 구현량은 라운드 1 안의 구현 턴(r1.k)으로 나눈다(아래 차례) | §11-A | 게이트 시간은 V1 pair 와 변이로 ≈ 100 s / 600 s |
+| 설계 대비 차이(다리 메커니즘) | 중간 단계로 받는다 | 끝 조건(IT-01)은 그대로 | 골든 30/30(구현 보고) |
+| 좌표 — `acp-oo-meta.ts` | 구현자가 `WithMeta` 를 넓혀 함수가 두 줄 밀렸다 | C1 `22-67`([`prototype-dv1.patch`](prototype-dv1.patch) 적용 뒤) · 등록 변이 M3 더함 | `gate.mjs 0362 --dry-run`(시제품 트리) 형식 오류 0 · 변이 29 |
+
+### §10-A. 포트를 건너는 사실의 자리(안 B)
+
+| 받던 옛 사실(쓰는 곳) | ACP 자리 | 상태 |
+|---|---|---|
+| `telemetry`(처리기 끝 판정 · 조정자 5) | `usage_update`(`_meta` 사용량) + 채널 `state_update` idle(끝 사유) | 있음 |
+| `error`(처리기 · 조정자 6) | idle 끝 사유 error + `_meta["com.orcinus-orca/error"]`(D-005) | 있음(r1) |
+| `turn.aborted`(처리기 · 조정자 2) | idle 끝 사유 cancelled(수명 기계) — 끝 사유 말고 쓰는 값 없음(`turn-coordinator.ts:512·534`) | 있음 |
+| `input.echo`(조정자 1) | prompt 응답 messageId ↔ `user_message`(0354) | 있음 |
+| `input.received`(조정자 1 — 글·uuid·origin 으로 사용자 메시지 커밋) | `user_message` messageId(=uuid) · `_meta` origin(있음) · **글은 `content`**(D-014) | 새로 |
+| `session.updated`(조정자 1) | `session_info_update` `_meta["com.orcinus-orca/session"]`(D-005) | 있음(r1) |
+| `session.schedules`(처리기 · 조정자) | 확장 갱신 `_com.orcinus-orca/schedules` | 있음 |
+| `subagent.task`(처리기 · 조정자 3) | 부모 `subagent_update` · 하위 세션 `state_update` · 백그라운드 정착(0351 · 0356) | 있음 |
+| `tool.call.started` · `completed`(처리기 · 조정자 3 · MCP 호출 집계) | `tool_call` · `tool_call_update`(in_progress · 끝 상태 · `rawInput` · `_meta` providerTool · nonExecution) | 있음 |
+| `tool.call.retracted`(처리기 · 조정자 1 — 열린 실행을 retracted 로 정착) | cancelled `tool_call_update` + **`_meta["com.orcinus-orca/retracted"] = true`**(D-013) | 새로 |
+| `turn.retrying` | `notice` 갱신 | 있음 |
+| `output.captured` | 확장 갱신 `_com.orcinus-orca/output_captured` | 있음 |
+| 하위 세션 범위(`isBackgroundScoped` — parentToolRunId · subagent.task) | 갱신의 sessionId 가 하위 세션(`acpChildToolRun`) | 있음 |
+| `turn.ended`(시험 표본만) | 없음 — 끝은 idle(ADR-015) | 퇴역 |
+| `permission.*` | 처리기 요청(`session/request_permission` · `elicitation/create`)과 처리기 사실 | 포트 밖 |
+
+### D-012 — 짝 없는 묶음 키(송신기)
+
+| 칸 | 지금(옛 이벤트) | 4단계(세션 이벤트 · ACP) |
+|---|---|---|
+| K1 지금 묶음 | 글·생각 조각은 지금 묶음 키(없으면 새로) | 채널 세션의 `agent_message*` · `agent_thought*` → 지금 묶음 키(없으면 새로) |
+| K2 소유 | 도구 결과는 그 도구를 시작한 묶음 키(`messageKeySource: 'owner'`) | 끝 상태 `tool_call_update` → `toolCallId` 를 처음 본 묶음 키 · 출처 owner |
+| K3 시작 기록 | `tool.call.started` 가 toolRunId → 키 | `tool_call`·in_progress 갱신이 toolCallId → 키 |
+| K4 새 묶음 | `telemetry`(응답 끝) · 사용자 삽입 커밋에서 지움 | 채널 세션 idle · 사용자 삽입(`prompt.accepted` · 하네스 자체 입력 커밋)에서 지움 |
+| K5 구간 | 구간 시작 메시지 키(`boundaryKeys`) — 실패 영수증이 가리킴 | `_meta` 구간 id 의 첫 소유자 아닌 내용의 키(0360 H12) |
+| K6 하위 세션 | 부모 도구 안 일은 지금 묶음 키 | 하위 세션 갱신 → 지금 묶음 키 |
+
+- 같은 입력에서 키 열은 기준 트리와 같다 — 0359 · 0360 골든이 저장·창의 `messageKey` 를 본다.
+
+### §11-A. 라운드 1 구현 차례(r1.k)
+
+| 턴 | 한 일 | 그 턴의 끝 |
+|---|---|---|
+| r1(끝남) | 보호 사본 · `_meta` 두 자리 · SDK 앱 연결 · 다리 | 골든 30/30 |
+| r1.1 | `prototype-dv1.patch`(철회 자리) · 어댑터가 §10-A 새 자리를 싣는다 · 처리기 판정·조정자 분기를 ACP·세션 이벤트로 · `eventBatches` 삭제 | 골든 green · IT-02 green |
+| r1.2 | 송신기 묶음 키를 D-012 로 · 다리와 짝 장치 삭제 | 골든 green |
+| r1.3 | 백그라운드(D-007) | 골든 green |
+| r1.4 | 옛 타입·퇴역 대응표 삭제 · 비보호 시험·표본 이전 · T2 문서 | IT-01 · AT-01 green · §11 끝 조건 → 계획된 반환 |
+
+- 턴을 합치거나 나눠도 된다. 턴마다 골든이 green 이어야 한다. r1.4 뒤 ΔV2 가 §19-S 의 44 를 다시 쓴다(D-002 의 "ΔV1" 은 번호만 ΔV2 로 밀린다).
+
 ## READY self-review
 
 - Decision Ledger ↔ AC 충돌 0 — D-003·D-004·D-009 ↔ AC4 · D-005 ↔ AC5 · D-006·D-007·D-008 ↔ AC2·AC3 · D-010 ↔ AC1 · D-001·D-002 ↔ §19-S · §11 끝 조건.
 - 보호 시험 새 3 · 기준 트리에서 red(AT-01 3/3 · IT-01 2/2 · IT-02 모듈 없음) · 시제품에서 IT-02 4/4 · eslint · prettier 0.
 - `gate.json` dry-run(시제품 트리) 형식 오류 0 · 시간 분배 합 600 s · `_meta` 운반 줄 census 미분류 0(처리기·송신기는 ΔV1).
 - 설계 커밋은 구현 산출을 담지 않는다 — 시제품은 패치 파일로만 둔다.
+- ΔV1 — ACTIVE 결정 ↔ AC 충돌 0: D-012 ↔ AC2·AC3(골든 키 열) · D-013 ↔ AC5 · D-014 · D-015 ↔ AC4(포트 ACP 만). IT-02 사본은 원본과 함께 고쳤고 r1 트리에서 철회 사례만 red(4/5) · 시제품에서 5/5 · dry-run 형식 오류 0.
 
 ## [구현자 기입] 구현 보고
 
