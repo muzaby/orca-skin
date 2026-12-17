@@ -554,4 +554,16 @@
 | Product/UX 파생 검토 | 새 사용자 대면 문자열·상태 없음. 원본 기록은 창으로 가지 않는다(`background-controller.ts` `observe` 는 `provider.message` 를 저장만 한다). 기록 관찰 실패는 기존 `Provider event observation failed` 채널 실패 그대로다. 늦은 응답이 화면을 되돌리는 경로 없음. |
 | 발견 | (a) IT-01 옛 이름 282 → 292(중간) → 282: 새 코드가 `BackgroundEvent`·`ProviderMessageEvent` 를 쓰던 것을 `OoProviderRecord` 구조 타입으로 바꿔 되돌렸다. 순증 0. (b) 처리기 배치 경로는 아직 `provider.message` 를 받는다(일반 `providerEvents` 라우팅) — 생산 어댑터는 더 싣지 않고, 시험 `session-runtime.test.ts` · `session-runtime.insertion.test.ts` 가 이 입력을 쓴다 → r1.6 에 지운다. (c) 영향 범위 vitest 부분 집합(claude · common · sessions · chat/background · chat-turn 일부): 실패 시험 이름이 HEAD 기준선에 모두 있다(새 실패 0). 전체 CI · `scripts/e2e` CLI 통합은 실행하지 않았다(기준선 red · CLI 필요). |
 
+## [구현자 기입] r1.3.2 — 구현 보고 (ADR-030 · 문서 링크 · AT-01 부분 · 부분)
+
+판정: **부분(IN_PROGRESS)** — AT-01 문서 시험 3 중 2 green. 남은 하나(IPC 계약 백그라운드 채널 행의 `SessionEvent`)는 백그라운드 채널 전환(D-007)의 코드가 들어간 뒤 쓴다. 코드가 없는 채 행을 바꾸면 현재 상태 문서가 거짓이 된다(`docs/AGENTS.md` 작성 규칙 4·코드와 문서가 어긋날 때 표).
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | 새 `docs/decisions/030-acp-sdk-complete.md`(문제 · 결정 7 · 경로 4 · 포기한 것 4 · invariant 6, 상태는 "0362 구현 중"). 링크 갱신: ADR-015 `후속` 줄 · ADR-026·027 `관련 ADR` 끝 · `arch/backend/provider-runtime.md` 후속 단락(전환 전까지 현재 코드를 따른다고 명시) · `decisions/README.md` 030 행 · `docs/INDEX.md` 라우팅 행 · `app/src/AGENTS.md` 네이밍 문장의 퇴역 대응 링크. 코드 변경 없음. 보호 사본 3 원본과 같음(게이트 ①). |
+| 게이트 결과 | [evidence/gate/r1.3.2.md](evidence/gate/r1.3.2.md) · `--task T2` · FAIL — VP-01 1건(AT-01 `IPC 계약의 백그라운드 채널 행은 세션 이벤트를 싣는다고 말한다` 만 red) · pair 0/1 · 변이 없음(문서 조각). 전체 게이트는 다음 코드 조각 뒤 돈다. `check-doc-inventory --check`·`check-product-naming` 통과. |
+| 설계 대비 차이 | 없음. ADR-030 의 invariant 는 목표 상태로 적었고, 완료 판정은 IT-01 · AT-01 이 한다(ADR 상태 줄에 명시). |
+| Product/UX 파생 검토 | 해당 없음 — 사용자 대면 문자열·상태 변경 없음. |
+| 발견 | (a) AT-01 의 IPC 행 시험은 백그라운드 채널 페이로드 전환 뒤에만 통과한다. (b) **D-007 의 빈 자리**: 기록 `provider.event` 는 백그라운드 사실과 원본 기록을 함께 싣는다(r1.3.1 뒤에도 원본은 `observe` → `persistProviderEvent` 로 같은 peer 메시지를 탄다). 페이로드를 세션 이벤트로 바꾸면 원본 기록의 저장 자리를 따로 정해야 한다. 이 호스트 간 내부 배선은 D-018 에 따라 구현자가 정해 설계 대비 차이로 기록한다(다음 조각). (c) 시험 `session-runtime.test.ts` · `session-runtime.insertion.test.ts` 의 `provider.message` 입력은 r1.6 까지 그대로다. (d) IT-01 282건 그대로 — 이번 조각은 `app/src` 밖의 문서만 바꿨다. |
+
 ## [검증자 기입] 파생 이슈
