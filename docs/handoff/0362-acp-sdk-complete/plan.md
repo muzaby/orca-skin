@@ -283,4 +283,20 @@
 | Product/UX 파생 검토 | 사용자 대면 변화 없음(D-008 · 골든 30/30). 새 사용자 문자열 없음. 실패 경로(배치 개수 불일치)는 화면에 보이지 않는 내부 상태 — 골든이 잡는 범위 밖이면 발견으로 기록 |
 | 발견 · 진입점(ΔV1 입력) | **PLAN_GAP 후보(설계자 확인 필요)**: (a) D-006 · D-003 · D-007 을 한 r1 의 시간 예산 안에 닫기 어렵다 — IT-01 을 만족하려면 coordinator(`features/chat/turn-coordinator.ts` · 20여 분기)·발행기·송신기·백그라운드·테스트 ~60 파일을 세션 이벤트로 옮겨야 한다(D-001 의 10분 게이트 초과 판단 필요). (b) 짝 장치 전제(객체 동일성)의 대안을 D-006 에 명시해야 한다(위 설계 대비 차이 1). 진입점: 처리기 `features/sessions/session-runtime.ts` `connectAgent`(SDK client 연결) · `routeBatch`·`attachAcp` · 송신기 `app/agent-host/persistence-sender.ts` `onTurnEvent`·`fromAcp` · 어댑터 `adapters/claude/adapter.ts` `applyBatchAcp` · `adapters/opencode/v1/channel.ts` `publish` · 백그라운드 `adapters/claude/background.ts` |
 
+### PLAN_GAP — r1 중간 2 (구현자 → 설계자)
+
+구현을 멈추고 설계자에게 돌린다(`AGENTS.md` PLAN_GAP 규칙). 보호 시험·`gate.json`·Decision·AC 는 건드리지 않았다. 사본 3 의 `sha256` 은 원본과 같다.
+
+- **막힌 자리**: VP-04 IT-01(AC4 · AR-01) — 생산 소스의 옛 이름 0. 현재 282건, 46 파일(`scripts/policy/acp-sdk-complete.test.ts` 출력 기준).
+- **틀린 가정 1 — 짝 장치의 객체 동일성(D-006 · §9 발행기·송신기 행)**: 설계는 처리기가 받은 ACP 로 세션 이벤트를 바로 만들고 짝 장치를 지운다고 한다. 그러나 같은 프로세스 SDK 연결도 메시지를 `structuredClone` 한다(`node_modules/@agentclientprotocol/sdk/dist/v2/bindings.js` 56 · 76 · 88). 참조 WeakMap 짝(`acpSourceOf`)은 처리기 쪽에서 `undefined` 가 되고, 골든 storage 는 어시스턴트 `messageKey` 가 `null` 로 나왔다(실측).
+- **틀린 가정 2 — 포트는 ACP 만(D-003 · §9 어댑터 행)**: 설계는 처리기가 ACP 알림·요청만 받는다고 하지만 `LiveTurn.eventBatches`(`ProviderMessageBatch`)가 여전히 `NormalizedEvent` 배치를 흘린다. 처리기 프레임 판정(`isTerminal` · `isBackgroundScoped` · `session.schedules` · MCP 호출 집계 · `input.echo` 필터)과 조정자의 `ev.type ===` 분기 19개가 이 사실에 기댄다. §10 계약표에는 사실별 ACP·`_meta` 자리가 없다(조정자가 받는 `input.received`·`turn.ended`·`turn.retrying`·`permission.*`·`output.captured` 등).
+- **규모(D-001 · §11 T1 · §19 시간 분배)**: 조정자·발행기·송신기·백그라운드·테스트 참조 약 200 파일(grep 개산, 보호 사본 목록과 겹칠 수 있음). T1 의 480초 예산에 들지 않는다는 것이 구현자의 판단이다.
+- **현재 중간 결과(증거)**: 배치마다 보낸 갱신 개수와 원천 자리를 싣는 다리(`acpOwners` → 처리기 `attach`). 골든 4파일 30/30, typecheck:node·web 0. 이 다리는 `takeAcp` · `AcpTaken` · `AcpReceived` · `createAcpReceived`(IT-01 이 금지하는 이름)로 남아 있어 그대로는 r1 을 닫지 못한다.
+- **설계자가 정할 것**(구현자는 고르지 않는다):
+  - 안 A — 짝 장치의 최종 메커니즘: 배치 원천 번호 방식을 정본으로 채택하고 IT-01 금지 이름과 D-006 문장을 고친다.
+  - 안 B — 사실 전부를 ACP·`_meta` 로 올린다(D-005 확장). 포트에서 `HarnessEvent` 가 사라진다.
+  - 안 C — 그 밖의 방식.
+  - 분할(D-001): 예를 들어 r1a = 포트 ACP 정리 + 짝 장치 대체 + 골든(지금 상태), r1b = 옛 이름 제거 · 조정자·발행기·송신기 세션 이벤트화 · 백그라운드 · 테스트 이전 · IT-01. D-002 의 r1 종료 조건(IT-01 포함)을 어느 라운드에 둘지 함께 정한다.
+  - §10 에 포트에 남는 사실의 자리 행을 추가한다(안 A 일 때도 필요).
+
 ## [검증자 기입] 파생 이슈
