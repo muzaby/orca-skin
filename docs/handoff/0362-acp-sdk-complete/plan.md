@@ -521,4 +521,25 @@
   - title 판정(`session.updated`·`telemetry`)을 세션 이벤트 기준으로 바꿀지 옛 타입을 유지할지 함께 정한다.
 - **관측**: HEAD 에서 골든 4파일 green · IT-01 282건 red. r1.2 PLAN_GAP 의 측정과 같다.
 
+## [구현자 기입] r1.3 — 구현 보고 (착수 분석 · 코드 변경 0)
+
+판정: **부분(IN_PROGRESS)** — 코드를 바꾸지 않았다. 이번 턴은 r1.3 의 첫 구현 조각을 고르고 결합을 적었다. 다음 구현 턴이 원본 메시지부터 이어 간다.
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | 코드 변경 0(트리 = HEAD `c577ade`). `app/node_modules` 설치(`ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --ignore-scripts` · DB 스위트 미빌드). 보호 사본 3 은 게이트 ① 에서 원본과 같다. |
+| 게이트 결과 | [evidence/gate/r1.3.md](evidence/gate/r1.3.md) · FAIL · 37 s / 480 s · 보호 3/3 동일 · pair 4/5 · 변이 29 중 red 27 · 동치 2(green). 골든 VP-02 15/15 · VP-03 15/15 · VP-05 17/17 · VP-06 11/11. red 는 VP-04(IT-01 옛 이름 282건) 하나다 — r1.2.1 과 같다. |
+| 설계 대비 차이 | 없음(구현하지 않았다). |
+| Product/UX 파생 검토 | 사용자 대면 변화 없음(코드 변경 0). 새 문자열·상태 없음. |
+| 발견 | 착수 분석 네 건(아래). PLAN_GAP 아님 — 내부 배선은 D-018 대로 구현자가 고른다. |
+
+### 착수 분석 — 다음 구현 턴이 쓸 결합
+
+1. **원본 메시지(`ProviderMessageEvent`) 이전은 처리기 상태 둘을 같이 옮긴다.** `session-runtime.ts` `routeProviderEvents`(:1185-1200)는 비-replay 원천으로 `providerSource`·`providerSessionId` 를 정하고 `delegate.onProviderEvent` 를 부른다. 확장 알림으로 옮기면 두 자리를 같은 순서로 채워야 한다. `background-controller.ts:77-84` 의 `provider.message` 는 저장만 하고 추적·방송은 없다. 골든 `storage.golden.json` 의 `background: []` 는 이 경로를 잠그지 않는다 — 단위 시험이 잠근다.
+2. **송신기 `onTurnEvent` 은 옛 이벤트 객체를 고친다.** `keyEvent` 가 `ev.messageKey ??=` 를 쓰고, 답이 있는 질문 도구는 `ev.result` 를 다시 쓴다(`persistence-sender.ts:~ 594-600`). `stashed`(WeakMap · 객체 동일성)가 저장과 중계를 잇는다. 세션 이벤트 생산을 조정자 발행 자리로 옮기려면 이 둘을 같은 객체 위에서 같은 순서로 실행해야 한다.
+3. **짝 장치 drain 규칙.** `onTurnEvent` 은 `state.failed`·`error.failure` 에서 `takeAcp` 보다 먼저 반환한다(`persistence-sender.ts:~ 589`). 드레인을 앞으로 옮기면 실패 턴의 ACP 큐가 다음 턴으로 넘어가 순서가 바뀐다. 이 조건을 그대로 복제하거나, 바꾸면 설계 대비 차이 축(만료 · 공유 · 재진입 · 무효화)으로 적는다.
+4. **D-007 의 "같은 DB 행"은 `provider.event` 페이로드 형식을 고정한다.** 데이터 호스트 `background-task-queries.ts` · `writer.ts` 가 그 행을 `backgroundEventKey`(`shared/background-task.ts:256`)로 중복 제거한다. 형식을 바꾸면 기존 행 읽기가 깨진다. 형식 불변으로 이름만 새 어휘로 옮긴다.
+
+**다음 구현 턴(r1.3 이어서)**: 원본 메시지부터 — ① 공유 타입을 `src/shared/` 로 옮기고 새 어휘로 이름 짓는다(형식 불변) ② 어댑터가 확장 알림 `_com.orcinus-orca/provider_message` 로 싣는다(`acp-extensions.ts` · 어댑터 ACP 내보내기 자리를 먼저 확인) ③ 처리기 확장 분기가 `providerSource`·`providerSessionId` 를 채우고 `onProviderEvent` 를 부른다 ④ 비보호 시험 갱신. 게이트: VP-02·03·05·06 green · `typecheck:node`·`typecheck:web` 0 · 백그라운드 단위 시험 green(DB 스위트는 베이스라인으로 분리).
+
 ## [검증자 기입] 파생 이슈
