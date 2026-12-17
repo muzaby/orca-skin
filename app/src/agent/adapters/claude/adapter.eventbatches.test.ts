@@ -28,6 +28,7 @@ import { ClaudeAdapter } from './adapter'
 import type { TurnRequest } from '../common/turn'
 import type { ProviderMessageBatch } from '../../../node/adapters/common/types'
 import { sendPrepared } from './prepared.testfixture'
+import { tapProviderRecords } from '../common/acp-records.testfixture'
 
 const baseReq = (): TurnRequest => ({
   sessionId: 's1',
@@ -115,10 +116,15 @@ describe('ClaudeAdapter — provider 메시지 원자 배치 (AC5)', () => {
     messages.length = 0
     messages.push({ type: 'system', subtype: 'unknown_kind', session_id: 's1' })
     // `every` 는 빈 배열에서도 참이라 아무것도 검사하지 못한다 — 배치 자체가 없어야 한다.
-    const batches = await collectBatches()
+    const live = await sendPrepared(new ClaudeAdapter(), baseReq())
+    const tap = await tapProviderRecords(live)
+    const batches: ProviderMessageBatch[] = []
+    for await (const batch of live.eventBatches) batches.push(batch)
     expect(batches).toHaveLength(1)
     expect(batches[0].events).toEqual([])
-    expect(batches[0].providerEvents).toContainEqual(
+    // 원본 메시지는 배치가 아니라 확장 갱신으로 온다(0362 D-007).
+    expect(batches[0].providerEvents ?? []).toEqual([])
+    expect(await tap.settle()).toContainEqual(
       expect.objectContaining({ type: 'provider.message', raw: messages[0] })
     )
   })

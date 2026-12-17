@@ -33,7 +33,13 @@ import {
   type AcpUserResponse
 } from '../../adapters/common/acp-requests'
 import { ACP_CONFIG_DEFAULT } from '../../adapters/common/acp-config'
-import { OO_ACP_FLUSH, OO_BACKGROUND_TOOL_CALL } from '../../adapters/common/acp-extensions'
+import {
+  OO_ACP_FLUSH,
+  OO_BACKGROUND_TOOL_CALL,
+  OO_PROVIDER_MESSAGE,
+  type OoAcpExtensionNotification,
+  type OoProviderRecord
+} from '../../adapters/common/acp-extensions'
 import { methods, RequestError, type ClientConnection } from '../../adapters/common/acp-sdk'
 import { ACP_AGENT_INFO, ACP_PROTOCOL_VERSION } from '../../adapters/common/acp-connection'
 import { acpClientApp, type AcpClientHandlers } from './acp-client-app'
@@ -376,6 +382,8 @@ export class SessionRuntime implements ManagedRuntime {
   private readonly acpState: AcpSessionState
   // 짝 장치(0359 T-03) — 처리기가 받은 갱신을 저장 스트림이 원천 이벤트와 함께 꺼낸다. 4단계에서 지운다.
   private readonly acpReceived = createAcpReceived()
+  // 원본 메시지 기록(0362 D-007) — 처리기가 받은 확장 갱신을 배치의 백그라운드 사실보다 먼저 보낸다.
+  private providerRecords: OoProviderRecord[] = []
   // routeBatch 가 마지막으로 본 끝난 구간 수 — 이 배치에서 구간이 끝났는지를 가른다.
   private routedSegments = 0
   private configurationFlight: Promise<unknown> | undefined
@@ -966,8 +974,10 @@ export class SessionRuntime implements ManagedRuntime {
         this.acpReceived.received(notification)
       },
       extension: (notification) => {
-        if (!channelSignal.aborted) this.acpState.extension(notification)
-        else this.acpClient.extension?.(notification)
+        if (!channelSignal.aborted) {
+          this.acpState.extension(notification)
+          this.queueProviderRecord(notification)
+        } else this.acpClient.extension?.(notification)
       },
       requestPermission: async (params, signal) =>
         (await this.answerUserRequest(
@@ -1002,7 +1012,10 @@ export class SessionRuntime implements ManagedRuntime {
     const channelToken = this.channelTokenValue
     try {
       for await (const batch of live.eventBatches) {
+        // 배치의 원본 기록은 배달 경계 뒤에 싣는다 — 연결 갱신이 배치보다 늦게 도착하는 경로다(pump 와 같은 규칙).
+        await this.flushAcp(live)
         if (this.live !== live || this.channelTokenValue !== channelToken) return
+        this.routeProviderRecords()
         this.routeProviderEvents(batch)
         this.attachAcp(batch)
         for (const ev of batch.events) {
@@ -1092,6 +1105,7 @@ export class SessionRuntime implements ManagedRuntime {
           this.notifyChannelActivity()
         }
         await this.flushAcp(live)
+        if (this.live === live) this.routeProviderRecords()
       } catch (err) {
         pumpError = err
       }
@@ -1122,6 +1136,7 @@ export class SessionRuntime implements ManagedRuntime {
       ? { ...routed, events: routed.events.filter((event) => event.type !== 'input.echo') }
       : routed
     this.attachAcp(routed)
+    this.routeProviderRecords()
     this.routeProviderEvents(batch)
     const ended = this.segmentEnded(batch)
     if (batch.events.length === 0 && !ended) return
@@ -1185,17 +1200,47 @@ export class SessionRuntime implements ManagedRuntime {
 
   private routeProviderEvents(batch: ProviderMessageBatch): void {
     for (const event of batch.providerEvents ?? []) {
-      if (!event.source.replay) {
-        this.providerSource = event.source
-        if (event.sessionId) this.providerSessionId = event.sessionId
-      }
-      try {
-        this.delegate.onProviderEvent?.(event)
-      } catch {
-        // Persistence/observer exceptions can contain the original provider payload.
-        // Terminate this failed channel with a safe error, never propagate that detail.
-        throw new Error('Provider event observation failed')
-      }
+      this.noteProviderSource(event.source, event.sessionId)
+      this.observeProvider(() => this.delegate.onProviderEvent?.(event))
+    }
+  }
+
+  // 원본 메시지는 확장 갱신으로 받는다(0362 D-007). 배치의 사실과 같은 자리에서 같은 규칙으로 기록한다.
+  private queueProviderRecord(notification: OoAcpExtensionNotification): void {
+    const update = notification.update
+    if (update.sessionUpdate !== OO_PROVIDER_MESSAGE) return
+    this.providerRecords.push({
+      type: 'provider.message',
+      sessionId: update.providerSessionId,
+      source: update.source,
+      raw: update.raw,
+      ...(update.interpretationErrors ? { interpretationErrors: update.interpretationErrors } : {})
+    })
+  }
+
+  private routeProviderRecords(): void {
+    if (this.providerRecords.length === 0) return
+    const records = this.providerRecords
+    this.providerRecords = []
+    for (const record of records) {
+      this.noteProviderSource(record.source, record.sessionId)
+      this.observeProvider(() => this.delegate.onProviderEvent?.(record))
+    }
+  }
+
+  private noteProviderSource(source: BackgroundEventSource, sessionId: string | undefined): void {
+    if (source.replay) return
+    this.providerSource = source
+    if (sessionId) this.providerSessionId = sessionId
+  }
+
+  private observeProvider(observe: () => void): void {
+    try {
+      observe()
+    } catch {
+      // Persistence/observer exceptions can contain the original provider payload.
+      // Terminate this failed channel with a safe error, never propagate that detail.
+      throw new Error('Provider event observation failed')
     }
   }
 
@@ -1313,6 +1358,8 @@ export class SessionRuntime implements ManagedRuntime {
     const scheduleSessionId = this.scheduleSessionId
     this.providerSource = undefined
     this.providerSessionId = undefined
+    // 내려간 채널의 원본 기록은 배치의 잔여와 같다 — 버린다.
+    this.providerRecords = []
     this.channelTokenValue = null
     this.schedules = []
     this.pendingWakeup = false

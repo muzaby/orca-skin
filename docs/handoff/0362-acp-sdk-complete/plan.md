@@ -542,4 +542,16 @@
 
 **다음 구현 턴(r1.3 이어서)**: 원본 메시지부터 — ① 공유 타입을 `src/shared/` 로 옮기고 새 어휘로 이름 짓는다(형식 불변) ② 어댑터가 확장 알림 `_com.orcinus-orca/provider_message` 로 싣는다(`acp-extensions.ts` · 어댑터 ACP 내보내기 자리를 먼저 확인) ③ 처리기 확장 분기가 `providerSource`·`providerSessionId` 를 채우고 `onProviderEvent` 를 부른다 ④ 비보호 시험 갱신. 게이트: VP-02·03·05·06 green · `typecheck:node`·`typecheck:web` 0 · 백그라운드 단위 시험 green(DB 스위트는 베이스라인으로 분리).
 
+## [구현자 기입] r1.3.1 — 구현 보고 (백그라운드 원본 기록 이전 · 부분)
+
+판정: **부분(IN_PROGRESS)** — 원본 메시지 기록(`provider.message`)을 ACP 확장 갱신 `_com.orcinus-orca/provider_message` 로 옮겼다. 백그라운드 사실(`background.*`)의 세션 이벤트화와 짝 장치 삭제는 남았다.
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | 바꾼 파일: `acp-extensions.ts`(`OO_PROVIDER_MESSAGE` · 구조 타입 `OoProviderRecord`) · `acp-content.ts`(`providerRecordNotification`, `background()` 는 원본 기록을 건너뛴다) · `claude/adapter.ts`(`sendProviderRecords` 가 연결 싱크로 직접 보낸다 · 배치 `providerEvents` 에서 원본 기록 제외 · 표시 세션 매핑) · `session-runtime.ts`(확장 갱신 → `providerRecords` 큐 · 배치 사실 앞에서 기록 · 내려간 채널은 버림). 새 시험 헬퍼 `acp-records.testfixture.ts`(처리기 쪽 잇기) · 새 UT `session-runtime.provider-records.test.ts`(2). 이전 `adapter.background` · `eventbatches` · `fork` 시험 3(비보호). 보호 사본 3 은 원본과 같다(게이트 ①). |
+| 게이트 결과 | [evidence/gate/r1.3.1.md](evidence/gate/r1.3.1.md) · FAIL(VP-04 IT-01 하나 — r1.3 과 같은 자리) · 34 s / 480 s · pair 4/5 · 변이 29 중 red 27 · 동치 2 green. 골든 VP-02 15/15 · VP-03 15/15 · VP-05 17/17 · VP-06 11/11. 생산 `typecheck:node`·`typecheck:web` 0 · 시험 typecheck 268(HEAD 와 같다 — 새 줄 0) · 변경 파일 eslint 0 error. |
+| 설계 대비 차이 | (1) 원본 기록을 수명 기계(`createAcpLifecycle`)가 아니라 연결 싱크로 보낸다 — 수명 기계는 세션이 묶이기 전 확장 갱신을 `held` 에 쌓는다(`acp-lifecycle.ts` `send`), 그러면 `init` 전 기록이 사라진다. 축: 만료 — 연결이 살아 있는 동안 보낸다 · 공유 — 큐를 pump 와 oneshot 소비 둘이 비운다 · 재진입 — 배치마다 드레인 · 다른 무효화 — `notifyChannelRetired` 가 큐를 버리고, 내려간 채널은 `channelSignal.aborted` 로 드롭한다(배치 잔여와 같다). (2) 처리기 기록은 같은 배치의 사실보다 먼저 기록한다(기준과 같은 순서). 생산 어댑터 둘은 `pushTurn` 이라 pump 경로(`session-runtime.ts:730` 분기)를 쓰고, pump 는 끝 배달 경계를 기다린다. oneshot 소비도 배치 앞에서 배달 경계를 기다리게 했다. (3) 표시 세션 매핑은 어댑터가 `routeSessionId` 로 한다(배치 쪽 `routeNativeSession` 과 같은 규칙) — 처리기는 받은 세션 id 를 그대로 쓴다. |
+| Product/UX 파생 검토 | 새 사용자 대면 문자열·상태 없음. 원본 기록은 창으로 가지 않는다(`background-controller.ts` `observe` 는 `provider.message` 를 저장만 한다). 기록 관찰 실패는 기존 `Provider event observation failed` 채널 실패 그대로다. 늦은 응답이 화면을 되돌리는 경로 없음. |
+| 발견 | (a) IT-01 옛 이름 282 → 292(중간) → 282: 새 코드가 `BackgroundEvent`·`ProviderMessageEvent` 를 쓰던 것을 `OoProviderRecord` 구조 타입으로 바꿔 되돌렸다. 순증 0. (b) 처리기 배치 경로는 아직 `provider.message` 를 받는다(일반 `providerEvents` 라우팅) — 생산 어댑터는 더 싣지 않고, 시험 `session-runtime.test.ts` · `session-runtime.insertion.test.ts` 가 이 입력을 쓴다 → r1.6 에 지운다. (c) 영향 범위 vitest 부분 집합(claude · common · sessions · chat/background · chat-turn 일부): 실패 시험 이름이 HEAD 기준선에 모두 있다(새 실패 0). 전체 CI · `scripts/e2e` CLI 통합은 실행하지 않았다(기준선 red · CLI 필요). |
+
 ## [검증자 기입] 파생 이슈

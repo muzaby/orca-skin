@@ -45,6 +45,7 @@ import type { TurnRequest } from '../common/turn'
 import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
 import type { NormalizedEvent, ProviderReportedTelemetry } from '../../../shared/ipc'
 import { sendPrepared } from './prepared.testfixture'
+import { tapProviderRecords } from '../common/acp-records.testfixture'
 
 const baseReq = (): TurnRequest => ({
   sessionId: null,
@@ -129,20 +130,21 @@ describe('ClaudeAdapter — forkFrom (0064)', () => {
       const options = lastOptions()
       expect(options.resume).toBe(nativeId)
       expect(options.sessionId).toBeUndefined()
+      const tap = await tapProviderRecords(live)
       const batches: ProviderMessageBatch[] = []
       for await (const batch of live.eventBatches) batches.push(batch)
       expect(batches.flatMap((b) => b.events)).toContainEqual(
         expect.objectContaining({ type: 'session.updated', sessionId })
       )
-      const provider = batches.flatMap((b) => b.providerEvents ?? [])
-      expect(provider).toContainEqual(
+      const records = await tap.settle()
+      expect(records).toContainEqual(
         expect.objectContaining({
           type: 'provider.message',
           sessionId,
           raw: expect.objectContaining({ subtype: 'task_started', session_id: nativeId })
         })
       )
-      expect(provider.every((event) => event.sessionId === sessionId)).toBe(true)
+      expect(records.every((event) => event.sessionId === sessionId)).toBe(true)
       expect(permission).toHaveBeenCalledWith(sessionId, 'accept_edits')
       live.close()
     }
