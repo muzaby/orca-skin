@@ -1297,8 +1297,9 @@ export function onHostLifecycle(event: HostLifecycleEvent): void {
       retryable: true
     } as const
     for (const key of Object.keys(getState().sessions)) {
-      dropPendingSends(key)
+      // 보내는 중 버블을 지우기 전에 HOST_LOST 를 보낸다 — 리듀서가 보내는 중을 보고 오류를 세운다(0360 R7 · ΔV4).
       dispatchTo(key, { type: 'HOST_LOST', error })
+      dropPendingSends(key)
     }
     return
   }
