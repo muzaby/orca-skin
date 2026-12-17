@@ -374,4 +374,17 @@
 | Product/UX 파생 검토 | 사용자 대면 문자열·상태 변화 없음(골든 30/30). 처리기가 아직 `_meta` 를 읽지 않으므로 화면 영향 0. 범위 밖 메모: 분류 없는 idle 오류의 화면 문구는 처리기 전환 때 정한다(D-005 규칙). |
 | 발견 | (a) **동치 후보 2** — `32-or3`(`Array.isArray`)·`32-or4`(`typeof value !== 'object'`) 피연산자 제거: JSON 값 도메인에서 원본과 같다. 확인 실행: 표본 20개(0·문자열·불리언·배열·객체·위반 칸)에서 두 변이와 원본의 결과 차이 0(임시 스크립트, 저장소 밖). gate.json `equivalents` 등록을 설계자에게 요청(구현자는 보호 파일을 바꾸지 않는다). (b) **0351 보호 사본 red 3** — `acp-content.recorded.test.ts`: 철회 cancelled `_meta`(D-013) · 중첩 철회 `_meta`(D-013) · "수명 기계·처리기·창이 맡는 이벤트는 내용 갱신을 내지 않는다"가 `session.updated` 의 `session_info_update`(D-005)와 상충. 설계 결함이 아니라 옛 기대값이다 — ΔV2 가 §19-S 의 0351 사본을 다시 쓸 때 이 3건을 같이 정해 주기를 요청. (c) 기존 red(이번 턴 이전부터, r1 중간 상태): `acp-content.test.ts` 6건(r1 다리 `owner` 필드 — r1.2 에서 다리를 지우며 정리) · `session-runtime.acp-cancel.test.ts` 3건(0357 사본). (d) **typecheck:test 268 오류** — HEAD 에서도 있었다(typecheck:web 이 IT-02 때문에 실패해 `&&` 로 가려져 있었다). 오류는 `acpClient`·`AcpClientPort`·`LiveTurn.acp` 를 쓰는 시험 파일에 있고 이번 턴의 변경 파일에는 없다. r1.1 끝 조건(typecheck 0)은 아직 닫히지 않았다. |
 
+## PLAN_GAP — r1.1 (구현자 → 설계자)
+
+구현을 멈춘다. 보호 시험·`gate.json`·Decision·AC 는 건드리지 않았다. 현재 트리는 커밋 `5a664edc`(r1.1 부분) 그대로다.
+
+- **막힌 자리**: §11-A r1.1 의 "eventBatches 삭제"를 할 수 없다. 옛 이벤트 소비자는 처리기(`session-runtime.ts:1004·1087`)와 송신기(`persistence-sender.ts` `onTurnEvent(turn, ev: NormalizedEvent)`)다. 처리기 판정만 ACP 로 옮기면 송신기 입력이 끊겨 0359 저장 골든이 빨개진다.
+- **plan 내부 공백**: §11-A 는 송신기 입력의 세션 이벤트 전환(D-006 "처리기가 세션 이벤트를 바로 만든다")을 r1.1 에도 r1.2 에도 배정하지 않는다. r1.2 는 묶음 키(D-012)와 다리 삭제만 적는다. 그래서 "eventBatches 삭제"와 "r1.1 끝 조건(골든 green)"이 같이 성립하지 않는다.
+- **관측**: `eventBatches` 생산 5곳(claude `adapter.ts` 2 · opencode `channel.ts:983` · `mock.ts:59` · `recovery.ts:8`), 처리기 소비 2곳(`session-runtime.ts:1004·1087`). 송신기는 `NormalizedEvent` 인자로 받는다(`persistence-sender.ts:60·573`).
+- **설계자가 정할 것** (구현자는 고르지 않는다):
+  - 안 1 — 송신기 입력 전환(처리기가 세션 이벤트를 낸다)을 r1.1 에 넣고 eventBatches 삭제와 한 턴에 묶는다. 턴 배치를 다시 짠다.
+  - 안 2 — r1.1 에는 옛 이벤트 생산을 처리기 안에 남기고 `eventBatches` 의 자리만 세션 이벤트 배치로 바꾼다. 삭제는 r1.2 로 옮긴다. IT-01 끝 조건은 그대로다.
+  - 어느 안이든 §11-A 차례와 D-006 문장을 함께 고친다.
+- **함께 정할 것**: (a) 게이트 핵심 생존 변이 `32-or3`·`32-or4`의 동치 등록 — JSON 도메인에서 동치, 확인 실행 표본 20개 차이 0 (r1.1 발견 (a)). (b) 0351 보호 사본 `acp-content.recorded.test.ts` 기대값 3건 — D-005·D-013 과 상충. ΔV2 에서 같이 정한다.
+
 ## [검증자 기입] 파생 이슈
