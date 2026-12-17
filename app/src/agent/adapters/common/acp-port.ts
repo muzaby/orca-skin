@@ -26,6 +26,7 @@ import type {
   AcpStopReason
 } from '../../../shared/acp/v2'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
+import type { ClassifiedError } from '../../../shared/ipc'
 import { RequestError } from './acp-sdk'
 import type {
   OoAcpExtensionNotification,
@@ -165,7 +166,8 @@ export type AcpLifecycleSignal =
   | { kind: 'running' }
   | { kind: 'blocked'; key: string }
   | { kind: 'unblocked'; key: string }
-  | { kind: 'ended'; stopReason: AcpStopReason; error?: AcpError }
+  // `classified` 은 끝 사유 error 의 분류다 — 있으면 idle 갱신의 `_meta` 로 싣는다(0362 D-005).
+  | { kind: 'ended'; stopReason: AcpStopReason; error?: AcpError; classified?: ClassifiedError }
   /** 내용 갱신 — 그대로 보낸다. `session` 이 있으면 그 하위 세션의 갱신이고, 없으면 이 채널의 세션이다. */
   | {
       kind: 'update'

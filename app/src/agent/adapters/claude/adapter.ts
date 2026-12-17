@@ -114,7 +114,7 @@ import {
   AcpPortError,
   acpPromptUnsentError,
   withAcpContent,
-  type AcpLifecycleSignal,
+  type AcpLifecycleSignal
 } from '../common/acp-port'
 import { acpAgentApp, createAcpSink } from '../common/acp-connection'
 import { createAcpPromptQueue } from '../common/acp-prompt'
@@ -1288,7 +1288,8 @@ export class ClaudeAdapter implements SessionAdapter {
           lifecycle.apply({
             kind: 'ended',
             stopReason: 'error',
-            error: { code: ACP_INTERNAL_ERROR, message: classified.message }
+            error: { code: ACP_INTERNAL_ERROR, message: classified.message },
+            classified
           })
           // The iterator itself failed during this submitted response, rather than replaying
           // a provider terminal. A queued/rolled-back input still lacks a committed owner.
@@ -1392,47 +1393,50 @@ export class ClaudeAdapter implements SessionAdapter {
         if (!res || !Array.isArray(res.still_queued)) return undefined
         return { stillQueued: res.still_queued.filter((u): u is string => typeof u === 'string') }
       },
-      agent: acpAgentApp({
-        // 모든 Orcinus orca 입력(0353) — 블록을 턴 입력으로 되돌려 지금과 같은 SDK 사용자 메시지를 만든다.
-        prompt: (request) => prompts.prompt(request),
-        cancel: async ({ sessionId }) => {
-          // 하위 세션의 session/cancel — 그 하위 작업만 멈춘다. 전경이면 먼저 백그라운드로 돌린다(SDK stopTask 는
-          // 백그라운드 작업만 멈춘다). 멈출 수 없는 하위 세션이면 아무것도 하지 않는다(알림이라 답이 없다).
-          if (acpChildToolRun(sessionId) !== undefined) {
-            const target = acpContent.cancellable({ sessionId })
-            if (!target) return
-            if (target.foreground) await handle.backgroundTasks(target.foreground)
+      agent: acpAgentApp(
+        {
+          // 모든 Orcinus orca 입력(0353) — 블록을 턴 입력으로 되돌려 지금과 같은 SDK 사용자 메시지를 만든다.
+          prompt: (request) => prompts.prompt(request),
+          cancel: async ({ sessionId }) => {
+            // 하위 세션의 session/cancel — 그 하위 작업만 멈춘다. 전경이면 먼저 백그라운드로 돌린다(SDK stopTask 는
+            // 백그라운드 작업만 멈춘다). 멈출 수 없는 하위 세션이면 아무것도 하지 않는다(알림이라 답이 없다).
+            if (acpChildToolRun(sessionId) !== undefined) {
+              const target = acpContent.cancellable({ sessionId })
+              if (!target) return
+              if (target.foreground) await handle.backgroundTasks(target.foreground)
+              await handle.stopTask(target.taskId)
+              return
+            }
+            prompts.cancelUnsent()
+            lifecycle.cancelRequested()
+            await handle.interrupt()
+          },
+          setConfigOption: (request) => acpConfig.set(request),
+          // terminal/cancel · tool_call/cancel — 알린 cancel 능력이 살아 있는 대상만(ADR-025). 응답은 받았다는 뜻이다.
+          cancelTerminal: async ({ terminalId }) => {
+            const target = acpContent.cancellable({ terminalId })
+            if (!target) throw notCancellable()
             await handle.stopTask(target.taskId)
-            return
+            return {}
+          },
+          cancelToolCall: async ({ toolCallId }) => {
+            const target = acpContent.cancellable({ toolCallId })
+            if (!target) throw notCancellable()
+            await handle.stopTask(target.taskId)
+            return {}
+          },
+          // Orcinus orca 확장 — 전경 하위 에이전트를 백그라운드로(ACP v2 에 없는 요청, ADR-025).
+          extension: async (request) => {
+            if (request.method !== OO_BACKGROUND_TOOL_CALL)
+              throw new AcpPortError({
+                code: ACP_METHOD_NOT_FOUND,
+                message: 'Unknown extension method'
+              })
+            return { backgrounded: await handle.backgroundTasks(request.params.toolCallId) }
           }
-          prompts.cancelUnsent()
-          lifecycle.cancelRequested()
-          await handle.interrupt()
         },
-        setConfigOption: (request) => acpConfig.set(request),
-        // terminal/cancel · tool_call/cancel — 알린 cancel 능력이 살아 있는 대상만(ADR-025). 응답은 받았다는 뜻이다.
-        cancelTerminal: async ({ terminalId }) => {
-          const target = acpContent.cancellable({ terminalId })
-          if (!target) throw notCancellable()
-          await handle.stopTask(target.taskId)
-          return {}
-        },
-        cancelToolCall: async ({ toolCallId }) => {
-          const target = acpContent.cancellable({ toolCallId })
-          if (!target) throw notCancellable()
-          await handle.stopTask(target.taskId)
-          return {}
-        },
-        // Orcinus orca 확장 — 전경 하위 에이전트를 백그라운드로(ACP v2 에 없는 요청, ADR-025).
-        extension: async (request) => {
-          if (request.method !== OO_BACKGROUND_TOOL_CALL)
-            throw new AcpPortError({
-              code: ACP_METHOD_NOT_FOUND,
-              message: 'Unknown extension method'
-            })
-          return { backgrounded: await handle.backgroundTasks(request.params.toolCallId) }
-        }
-      }, (connection) => acpSink.bind(connection)),
+        (connection) => acpSink.bind(connection)
+      ),
       setModel: async (model) => {
         await handle.setModel(modelForCli(model, contextEnv, settings?.model))
         acpConfig.report('model', model ?? ACP_CONFIG_DEFAULT)

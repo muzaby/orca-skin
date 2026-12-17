@@ -362,4 +362,16 @@
   - 분할(D-001): 예를 들어 r1a = 포트 ACP 정리 + 짝 장치 대체 + 골든(지금 상태), r1b = 옛 이름 제거 · 조정자·발행기·송신기 세션 이벤트화 · 백그라운드 · 테스트 이전 · IT-01. D-002 의 r1 종료 조건(IT-01 포함)을 어느 라운드에 둘지 함께 정한다.
   - §10 에 포트에 남는 사실의 자리 행을 추가한다(안 A 일 때도 필요).
 
+## [구현자 기입] r1.1 — 구현 보고 (ΔV1 뒤 첫 구현 턴 · 부분)
+
+판정: **부분(IN_PROGRESS)** — 어댑터 쪽 §10-A 자리 셋을 실었다. 처리기·조정자의 ACP 전환과 `eventBatches` 삭제는 이번 턴에 하지 않았다(남은 r1.1 항목은 r1.1.1).
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | 보호 사본 3 `cmp` 원본과 동일 · `git apply prototype-dv1.patch` 적용(`acp-oo-meta.ts` 철회 자리) · `acp-content.ts` `tool.call.retracted` → cancelled + 철회 표지 · `session.updated` → `session_info_update` `_meta` 세션 패치 · `acp-port.ts`·`acp-lifecycle.ts`·`claude/adapter.ts` `ended` 신호가 분류를 싣고 idle 갱신에 `withErrorMeta` · UT `acp-oo-meta.test.ts` 칸 +1(null·category 없음·category 숫자) · `acp-content.test.ts` 철회 기대값에 `_meta` 추가 · eslint --fix(claude/adapter.ts 들여쓰기 포함, 의미 불변) |
+| 게이트 결과 | [evidence/gate/r1.1.md](evidence/gate/r1.1.md) · **FAIL** · 35 s / 480 s · 보호 3/3 · pair 4/5(VP-04 IT 7/8 — IT-01 옛 이름 잔존, 미완 항목) · 변이 29 중 red 27 · 핵심 생존 2(`32-or3` · `32-or4`, 아래 동치 후보) · 골든 VP-02·VP-03 30/30 · VP-05 17/17 · VP-06 11/11 |
+| 설계 대비 차이 | (1) **D-005 표기 정정**: §10-A·§10 이 `withErrorMeta`·`withSessionMeta` 를 "있음(r1)"으로 적었으나 HEAD 생산 호출은 0이었다(`rg` 확인) — 이번 턴에 붙였다. (2) 메커니즘: 분류는 claude catch 경로에만 있어 `ended` 신호에 옵션 `classified` 를 더했다. opencode 경로는 분류가 없어 `_meta` 가 비고, 처리기는 D-005 대로 끝 사유 error 메시지로 `stream_error`(retryable false)를 쓴다(처리기 미구현). 축별 — 만료: 해당 없음(턴당 idle 한 번) · 공유: 턴 클로저 값 · 재진입: `end()` 가 idle 에서 되돌아가므로 첫 분류만 싣는다 · 무효화: `close()` 의 `cancelled` 는 분류 없음(정상). |
+| Product/UX 파생 검토 | 사용자 대면 문자열·상태 변화 없음(골든 30/30). 처리기가 아직 `_meta` 를 읽지 않으므로 화면 영향 0. 범위 밖 메모: 분류 없는 idle 오류의 화면 문구는 처리기 전환 때 정한다(D-005 규칙). |
+| 발견 | (a) **동치 후보 2** — `32-or3`(`Array.isArray`)·`32-or4`(`typeof value !== 'object'`) 피연산자 제거: JSON 값 도메인에서 원본과 같다. 확인 실행: 표본 20개(0·문자열·불리언·배열·객체·위반 칸)에서 두 변이와 원본의 결과 차이 0(임시 스크립트, 저장소 밖). gate.json `equivalents` 등록을 설계자에게 요청(구현자는 보호 파일을 바꾸지 않는다). (b) **0351 보호 사본 red 3** — `acp-content.recorded.test.ts`: 철회 cancelled `_meta`(D-013) · 중첩 철회 `_meta`(D-013) · "수명 기계·처리기·창이 맡는 이벤트는 내용 갱신을 내지 않는다"가 `session.updated` 의 `session_info_update`(D-005)와 상충. 설계 결함이 아니라 옛 기대값이다 — ΔV2 가 §19-S 의 0351 사본을 다시 쓸 때 이 3건을 같이 정해 주기를 요청. (c) 기존 red(이번 턴 이전부터, r1 중간 상태): `acp-content.test.ts` 6건(r1 다리 `owner` 필드 — r1.2 에서 다리를 지우며 정리) · `session-runtime.acp-cancel.test.ts` 3건(0357 사본). (d) **typecheck:test 268 오류** — HEAD 에서도 있었다(typecheck:web 이 IT-02 때문에 실패해 `&&` 로 가려져 있었다). 오류는 `acpClient`·`AcpClientPort`·`LiveTurn.acp` 를 쓰는 시험 파일에 있고 이번 턴의 변경 파일에는 없다. r1.1 끝 조건(typecheck 0)은 아직 닫히지 않았다. |
+
 ## [검증자 기입] 파생 이슈

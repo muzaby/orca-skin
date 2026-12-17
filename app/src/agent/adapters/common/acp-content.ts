@@ -27,6 +27,7 @@ import type {
   AcpToolKind
 } from '../../../shared/acp/v2'
 import type { NormalizedEvent } from '../../../shared/ipc'
+import { withRetractedMeta, withSessionMeta } from '../../../shared/acp-oo-meta'
 import { ACP_INTERNAL_ERROR, type AcpLifecycleSignal } from './acp-port'
 import { acpChildSession, acpChildToolRun } from '../../../shared/acp-child-session'
 
@@ -157,7 +158,9 @@ export function createAcpContent(
   const emit = (update: OoAcpSessionUpdate, session?: string): void => {
     const source = owner === undefined ? {} : { owner }
     out.push(
-      session ? { kind: 'update', update, session, ...source } : { kind: 'update', update, ...source }
+      session
+        ? { kind: 'update', update, session, ...source }
+        : { kind: 'update', update, ...source }
     )
   }
   // 하위 세션 X 를 처음 쓰기 전에 X 가 난 세션에 소개한다. 반환값은 하위 세션 id.
@@ -462,9 +465,14 @@ export function createAcpContent(
             break
           }
           case 'tool.call.retracted':
+            // 거둔(폴백 재시도) 도구 호출은 cancelled 이되 `_meta` 표지로 실행 안 됨과 가른다(0362 D-013).
             for (const toolRunId of event.toolRunIds)
               emit(
-                { sessionUpdate: 'tool_call_update', toolCallId: toolRunId, status: 'cancelled' },
+                withRetractedMeta({
+                  sessionUpdate: 'tool_call_update',
+                  toolCallId: toolRunId,
+                  status: 'cancelled'
+                }),
                 toolSession.get(toolRunId)
               )
             break
@@ -509,6 +517,10 @@ export function createAcpContent(
             )
             break
           }
+          case 'session.updated':
+            // 하네스가 아는 세션 확정 패치는 session_info_update 의 `_meta` 로 싣는다(0362 D-005).
+            emit(withSessionMeta({ sessionUpdate: 'session_info_update' as const }, event.patch))
+            break
           case 'telemetry':
             open.clear()
             if (event.usage)
