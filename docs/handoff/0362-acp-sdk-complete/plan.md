@@ -277,10 +277,10 @@
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | **부분(IN_PROGRESS · r1 중간)** — T1 핵심 미구현. 완료: 보호 시험 3 사본(`sha256` 원본과 일치 · `3d785ce`) · `acp-oo-meta.ts` 시제품 이식(`9e0c0ca`) · UT `acp-oo-meta.test.ts` 14/14 |
-| 게이트 결과 | 전체 게이트 미실행(T1 핵심 미구현 — IT-01 red). `gate.mjs 0362 --dry-run`: pair 6 · 핵심 자리 1 · 변이 24. 골든 AC2·AC3: 4 파일 30/30 green · typecheck exit 0 · eslint 0 |
-| 설계 대비 차이 | `WithMeta` 를 `{sessionUpdate?, _meta?}` 로 넓히고 반환을 `T & {_meta}` 로 했다 — 시제품 타입은 보호 시험 IT-02 의 리터럴 갱신을 막았다(설계 공백 아님, 타입 좌표). 축별: 만료 해당 없음 · 공유 없음 · 재진입 없음 · 무효화 해당 없음(순수 값) |
-| Product/UX 파생 검토 | 사용자 대면 변화 없음(D-008). 새 사용자 문자열 없음. `_meta` 모양이 깨지면 처리기는 `stream_error`(D-005) — Part I 상태표 행은 처리기 구현 때 확인 |
-| 발견 · 진입점(ΔV1 입력) | 임시: `session-events.ts` 의 `SessionPatch` 가 `NormalizedEvent` 를 참조한다 — D-009 에서 독립 타입으로 바꾼다. 남은 T1: 어댑터 ACP 단일 출력 · 처리기 `client()` 연결(`session-runtime.ts` `acpClient` 진입) · 짝 장치 · 백그라운드 · 테스트 이전 · 옛 이름 0 · T2 문서 |
+| 구현 보고 | **부분(IN_PROGRESS · r1 중간 2)** — 완료: 보호 시험 3 사본(`sha256` 원본과 일치 · `3d785ce`) · `acp-oo-meta.ts` 시제품 이식(`9e0c0ca`) · UT `acp-oo-meta.test.ts` 10/10 · 어댑터 SDK `agent()` 앱·처리기 `client()` 연결·`connect`(같은 프로세스) · 배달 경계 `OO_ACP_FLUSH` · 배치별 원천 자리 `acpOwners`(`1922fc9`). 남음: 옛 이름 제거(IT-01) · 처리기·조정자·발행기·송신기 세션 이벤트화(D-006) · 짝 장치 파일 삭제 · 백그라운드(D-007) · 비보호 시험 이전 · T2 문서 |
+| 게이트 결과 | 중간 측정(`node node_modules/vitest/vitest.mjs run <쌍>`, 사용자 PC 예산 밖): VP-06 UT 10/10 · VP-05 ST 12/12 · VP-02·VP-03 AT 골든 4파일 30/30 · VP-04 IT: IT-02 green, **IT-01 red**(생산 소스 옛 이름 282건 — `NormalizedEvent` 33파일 · `BackgroundEvent` 20 · `ProviderMessageEvent` 10 · `ProviderMessageBatch` 4 · `eventBatches` 6 · `takeAcp`·`AcpTaken`·`createAcpReceived`·`AcpReceived`·`acpSourceOf` · `RetiredEventSuccessors` 1) · VP-01 AT 문서 미구현(T2). typecheck:node·web exit 0. 전체 `gate.mjs` 는 IT-01 이 red 라 미실행 |
+| 설계 대비 차이 | (1) **짝 장치의 객체 동일성 전제는 깨진다.** 같은 프로세스 SDK 연결도 메시지를 `structuredClone` 해 `acpSourceOf` WeakMap 짝이 처리기 쪽에서 사라진다(`node_modules/@agentclientprotocol/sdk/dist/v2/bindings.js`). D-006 의 송신기 키 규칙은 이 전제 위에 있지 않다. (2) 중간 메커니즘: 어댑터가 배치마다 보낸 갱신 개수와 원천 자리(`ProviderMessageBatch.acpOwners`)를 싣고, 처리기는 배달 경계 뒤 `acpReceived.attach` 로 원천 이벤트에 붙인다. 축별: 만료 — 해당(개수가 배달과 어긋나면 다음 배치 갱신이 잘못 붙는다 → 어댑터의 드레인 지점과 배치 yield 가 같은 자리여야 한다, 골든이 막음) · 공유 — 해당 없음(채널당 대기열 하나) · 재진입 — 채널 교체는 `retire()` 가 대기열과 원천 순서를 비운다 · 무효화 — `retire()`. 이 메커니즘은 짝 장치를 대체하는 임시 다리이고 `takeAcp`·`AcpTaken`·`acp-received.ts` 가 남아 IT-01 에 걸린다 |
+| Product/UX 파생 검토 | 사용자 대면 변화 없음(D-008 · 골든 30/30). 새 사용자 문자열 없음. 실패 경로(배치 개수 불일치)는 화면에 보이지 않는 내부 상태 — 골든이 잡는 범위 밖이면 발견으로 기록 |
+| 발견 · 진입점(ΔV1 입력) | **PLAN_GAP 후보(설계자 확인 필요)**: (a) D-006 · D-003 · D-007 을 한 r1 의 시간 예산 안에 닫기 어렵다 — IT-01 을 만족하려면 coordinator(`features/chat/turn-coordinator.ts` · 20여 분기)·발행기·송신기·백그라운드·테스트 ~60 파일을 세션 이벤트로 옮겨야 한다(D-001 의 10분 게이트 초과 판단 필요). (b) 짝 장치 전제(객체 동일성)의 대안을 D-006 에 명시해야 한다(위 설계 대비 차이 1). 진입점: 처리기 `features/sessions/session-runtime.ts` `connectAgent`(SDK client 연결) · `routeBatch`·`attachAcp` · 송신기 `app/agent-host/persistence-sender.ts` `onTurnEvent`·`fromAcp` · 어댑터 `adapters/claude/adapter.ts` `applyBatchAcp` · `adapters/opencode/v1/channel.ts` `publish` · 백그라운드 `adapters/claude/background.ts` |
 
 ## [검증자 기입] 파생 이슈
