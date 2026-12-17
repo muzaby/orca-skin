@@ -5,7 +5,7 @@
 // 변화에서 만들고, 나머지 셋은 각자의 진입점이 직접 알린다. UI 언어 사본 알림은 설정을 가진 데이터
 // 호스트가 보낸다(`app/data-host/shell-locale.ts`).
 
-import type { HostToShell } from '../../../shared/host-protocol'
+import type { HostToShell, LifecycleEvent } from '../../../shared/host-protocol'
 
 export interface LeaseIdentity {
   readonly logicalKey: string
@@ -24,17 +24,17 @@ export interface LifecycleEmitter {
   leasesChanged(): void
   // 세션이 아직 확정되지 않은 턴(null)의 승인은 알리지 않는다 — 그 턴은 lease 로 이미 활성이다.
   approvalPending(sessionId: string | null | undefined): void
-  sessionEnded(sessionId: string): void
+  sessionDeleted(sessionId: string): void
   // 하네스 채널이 오류로 내려갔다.
   harnessExited(sessionId: string | null | undefined): void
 }
 
 export function createLifecycleEmitter(deps: LifecycleEmitterDeps): LifecycleEmitter {
   let active = new Set<string>()
-  const lifecycle = (
-    type: 'turn.started' | 'turn.ended' | 'approval.pending' | 'session.ended' | 'harness.exited',
-    sessionId: string
-  ): void => deps.emit({ type: 'lifecycle', event: { type, sessionId } })
+  // 셸이 받는 이름은 스키마의 수명 이벤트 종류다 — 옛 이름은 타입에서 나오지 않는다.
+  // 이름 정본은 host-protocol 의 LifecycleEventSchema 다(ADR-029).
+  const lifecycle = (type: LifecycleEvent['type'], sessionId: string): void =>
+    deps.emit({ type: 'lifecycle', event: { type, sessionId } })
 
   return {
     leasesChanged: () => {
@@ -42,13 +42,13 @@ export function createLifecycleEmitter(deps: LifecycleEmitterDeps): LifecycleEmi
       const previous = active
       active = next
       // 시작을 먼저 보낸다 — 승격(식별자 교체)에서 셸의 활성 수가 0 을 지나지 않는다.
-      for (const id of next) if (!previous.has(id)) lifecycle('turn.started', id)
-      for (const id of previous) if (!next.has(id)) lifecycle('turn.ended', id)
+      for (const id of next) if (!previous.has(id)) lifecycle('session.busy', id)
+      for (const id of previous) if (!next.has(id)) lifecycle('session.idle', id)
     },
     approvalPending: (sessionId) => {
       if (sessionId) lifecycle('approval.pending', sessionId)
     },
-    sessionEnded: (sessionId) => lifecycle('session.ended', sessionId),
+    sessionDeleted: (sessionId) => lifecycle('session.deleted', sessionId),
     harnessExited: (sessionId) => {
       if (sessionId) lifecycle('harness.exited', sessionId)
     }

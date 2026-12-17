@@ -78,6 +78,7 @@
 
 - 발행기 · 에이전트 포트(하네스 대응) · 세션 처리기 · 호스트 간 전환 등 후속 단계는 [보드](../handoff/INDEX.md)가 갖는다. 문서 본문에 코드에서 셀 수 있는 개수를 적지 않는다(`check-doc-inventory`).
 - ACP 실제 전송 채택과 경계 어댑터 코드 배치는 보류다.
+- 에이전트 호스트 → 셸 수명 이벤트의 이름은 [ADR-029](029-shell-lifecycle-names.md)가 정한다(세션 어휘 `session.busy`·`session.idle`·`session.deleted`).
 
 ## 검증
 

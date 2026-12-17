@@ -1,0 +1,233 @@
+{
+  "version": 1,
+  "handoff": "0361",
+  "label": "r1",
+  "kind": "impl",
+  "task": null,
+  "dryRun": false,
+  "head": "b10d30ff571626d0feffd29dabe8b93d7e9ed39b",
+  "dirty": true,
+  "roundBase": "57d39f896",
+  "previous": null,
+  "startedAt": "2026-12-17T04:07:03.860Z",
+  "finishedAt": "2026-12-17T04:07:13.833Z",
+  "elapsedSeconds": 10,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0361-shell-lifecycle-names/tests/host-protocol.lifecycle.contract.test.ts",
+      "target": "app/src/shared/host-protocol.lifecycle.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0361-shell-lifecycle-names/tests/lifecycle-emitter.names.test.ts",
+      "target": "app/src/agent/app/agent-host/lifecycle-emitter.names.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0361-shell-lifecycle-names/tests/lifecycle-state.names.test.ts",
+      "target": "app/src/main/app/shell/lifecycle-state.names.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0361-shell-lifecycle-names/tests/shell-lifecycle-adr.test.ts",
+      "target": "app/scripts/policy/shell-lifecycle-adr.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-04",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/lifecycle-emitter.test.ts src/main/app/shell/lifecycle-state.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 753,
+      "summary": "vitest 23 passed (23)"
+    },
+    {
+      "id": "VP-02",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/shared/host-protocol.lifecycle.contract.test.ts src/main/app/shell/host-link.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 635,
+      "summary": "vitest 19 passed (19)"
+    },
+    {
+      "id": "VP-03",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/lifecycle-emitter.names.test.ts src/main/app/shell/lifecycle-state.names.test.ts src/main/app/shell/lifecycle-state.contract.test.ts scripts/policy/host-assemblies-order.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 757,
+      "summary": "vitest 30 passed (30)"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/shell-lifecycle-adr.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 529,
+      "summary": "vitest 3 passed (3)"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/app/agent-host/lifecycle-emitter.ts",
+      "lines": "41-55",
+      "cite": "SD-01 · D-002 — lease 집합의 변화가 session.busy · session.idle(새 식별자 먼저), 진입점이 approval.pending · session.deleted · harness.exited",
+      "terms": 6,
+      "inRound": 2
+    },
+    {
+      "id": "C2",
+      "file": "src/main/app/shell/lifecycle-state.ts",
+      "lines": "12-46",
+      "cite": "SD-01 · D-002 — 셸 상태 전이는 이름만 바뀐다(busy 활성 · idle 해제 · deleted 잊음 · harness.exited 실패)",
+      "terms": 6,
+      "inRound": 0
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/app/agent-host/lifecycle-emitter.names.test.ts",
+      "result": "pass",
+      "ms": 692,
+      "summary": "vitest 2 passed (2)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/main/app/shell/lifecycle-state.names.test.ts",
+      "result": "pass",
+      "ms": 577,
+      "summary": "vitest 3 passed (3)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/host-protocol.lifecycle.contract.test.ts",
+      "result": "pass",
+      "ms": 701,
+      "summary": "vitest 3 passed (3)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/app/agent-host/lifecycle-emitter.test.ts src/agent/app/agent-host/lifecycle-emitter.names.test.ts",
+      "result": "pass",
+      "ms": 772,
+      "summary": "vitest 10 passed (10)"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 733,
+      "summary": "vitest 1 failed (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/agent/app/agent-host/lifecycle-emitter.ts",
+        "old": "      for (const id of next) if (!previous.has(id)) lifecycle('session.busy', id)",
+        "new": "      for (const id of next) if (!previous.has(id)) lifecycle('session.idle', id)",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/app/agent-host/lifecycle-emitter.names.test.ts",
+        "reason": "D-001 · D-002 — lease 가 생기면 busy(busy ↔ idle 맞바꿈)"
+      }
+    },
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 654,
+      "summary": "vitest 1 failed | 1 passed (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/agent/app/agent-host/lifecycle-emitter.ts",
+        "old": "    sessionDeleted: (sessionId) => lifecycle('session.deleted', sessionId),",
+        "new": "    sessionDeleted: (sessionId) => lifecycle('session.idle', sessionId),",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/app/agent-host/lifecycle-emitter.names.test.ts",
+        "reason": "D-001 — 세션 폐기는 deleted(deleted ↔ idle 맞바꿈 — idle 은 실패 표시를 남긴다)"
+      }
+    },
+    {
+      "id": "M3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 668,
+      "summary": "vitest 1 failed (3)",
+      "equivalent": false,
+      "spec": {
+        "id": "M3",
+        "file": "src/main/app/shell/lifecycle-state.ts",
+        "old": "      case 'session.busy':",
+        "new": "      case 'session.idle':",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/main/app/shell/lifecycle-state.names.test.ts",
+        "reason": "D-002 — busy 갈래는 busy 이름에만(busy ↔ idle 갈래 맞바꿈)"
+      }
+    },
+    {
+      "id": "M4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 653,
+      "summary": "vitest 1 failed (3)",
+      "equivalent": false,
+      "spec": {
+        "id": "M4",
+        "file": "src/shared/host-protocol.ts",
+        "old": "  z.object({ type: z.literal('session.deleted'), sessionId: SessionId }),",
+        "new": "  z.object({ type: z.literal('session.ended'), sessionId: SessionId }),",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/host-protocol.lifecycle.contract.test.ts",
+        "reason": "D-001 · D-003 — 스키마는 새 이름만 받는다(새 ↔ 옛 이름 맞바꿈)"
+      }
+    },
+    {
+      "id": "TM-lifecycle-emitter.ts:45-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 713,
+      "summary": "Duration  291ms (transform 202ms, setup 157ms, import 158ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-lifecycle-emitter.ts:45-if1",
+        "file": "src/agent/app/agent-host/lifecycle-emitter.ts",
+        "line": 45,
+        "old": "      for (const id of next) if (!previous.has(id)) lifecycle('session.busy', id)",
+        "new": "      for (const id of next) if (false) lifecycle('session.busy', id)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/app/agent-host/lifecycle-emitter.test.ts src/agent/app/agent-host/lifecycle-emitter.names.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-lifecycle-emitter.ts:46-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 727,
+      "summary": "Duration  311ms (transform 221ms, setup 175ms, import 175ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-lifecycle-emitter.ts:46-if1",
+        "file": "src/agent/app/agent-host/lifecycle-emitter.ts",
+        "line": 46,
+        "old": "      for (const id of previous) if (!next.has(id)) lifecycle('session.idle', id)",
+        "new": "      for (const id of previous) if (false) lifecycle('session.idle', id)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/app/agent-host/lifecycle-emitter.test.ts src/agent/app/agent-host/lifecycle-emitter.names.test.ts",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

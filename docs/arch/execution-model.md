@@ -40,7 +40,7 @@ Orcinus orca 는 한 프로세스가 아니다. 창이 멈추지 않도록 **실
 | 창 포트 | 창 ↔ 각 호스트 | 그 호스트가 소유한 채널의 요청·통지. 셸의 JS 와 preload 를 지나지 않는다 — preload 다리가 셸이 넘긴 포트를 페이지 메인 월드의 renderer 전송층에 넘긴다 | `app/src/shared/channel-owner.ts` · `app/src/shared/host-protocol.ts` · `app/src/shared/host-channels.ts` |
 | 피어 포트 | 에이전트 호스트 ↔ 데이터 호스트 | 턴 저장 스트림 · 턴 준비 조회 · 설정 사본 · 교차 요청 | `app/src/node/shared/peer-protocol.ts` |
 | 셸 서비스 | 각 호스트 → 셸 | Electron 권한 작업 | `app/src/shared/host-protocol.ts` |
-| 수명 이벤트 | 에이전트 호스트 → 셸 | 턴 시작·끝 · 승인 대기 · 세션 끝 · 하네스 종료 | `app/src/main/app/shell/lifecycle-state.ts` |
+| 수명 이벤트 | 에이전트 호스트 → 셸 | `session.busy` · `session.idle` · `approval.pending` · `session.deleted` · `harness.exited` | `app/src/main/app/shell/lifecycle-state.ts` · 결정 근거 [ADR-029](../decisions/029-shell-lifecycle-names.md) |
 
 - **채널마다 처리하는 프로세스는 하나다.** renderer 전송층(`renderer/src/shared/api/transport/`)이 채널 소유
   표를 보고 preload 다리(셸 IPC)·에이전트 포트·데이터 포트 중 하나를 고른다. 다리는 셸 채널만 연다.

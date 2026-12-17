@@ -108,7 +108,7 @@ describe('에이전트 호스트 조립 — 사본과 보류의 배선', () => {
 describe('에이전트 호스트 조립 — 수명 이벤트 · 깨어남 배선', () => {
   it('수명 이벤트 원천 넷이 각자의 진입점에 걸린다(EP-11)', () => {
     expect(body(agent, 'private discardSession(sessionId: string): void')).toContain(
-      'this.lifecycle.sessionEnded(sessionId)'
+      'this.lifecycle.sessionDeleted(sessionId)'
     )
     expectOrder(agent, [
       'new ApprovalCoordinator((sessionId) =>',

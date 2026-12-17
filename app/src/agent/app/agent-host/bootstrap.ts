@@ -387,7 +387,7 @@ export class AgentBootstrap implements HostAssembly {
     this.activity?.clear(sessionId)
     this.sessionMeta.forget(sessionId)
     this.backgroundRecords?.forget(sessionId)
-    this.lifecycle.sessionEnded(sessionId)
+    this.lifecycle.sessionDeleted(sessionId)
   }
 
   // 세션 갱신의 하네스 원본 읽기(F4).
