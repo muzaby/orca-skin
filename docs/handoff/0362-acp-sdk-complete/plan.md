@@ -1,0 +1,286 @@
+# Plan — 0362-acp-sdk-complete
+
+> 절차 정본은 [`handoff-plan/SKILL.md`](../../../.agents/skills/handoff-plan/SKILL.md), 협업/상태 머신은 [`docs/handoff/AGENTS.md`](../AGENTS.md). H5 시리즈 결정과 단계 표는 [시리즈 design](../0359-session-events-storage/design.md)이 갖고, 이 plan 은 그 4단계(마지막)다. 앞 결정은 [ADR-015](../../decisions/015-acp-v2-session-protocol.md) · [ADR-026](../../decisions/026-acp-sdk-adoption.md) · [ADR-027](../../decisions/027-session-events-storage.md) · [ADR-028](../../decisions/028-session-events-screen.md) · [재설계 문서](../0345-acp-session-contracts/acp-v2-redesign.md) §4·§5 가 갖는다.
+
+## 메타
+
+| 항목 | 값 |
+|---|---|
+| slug | `0362-acp-sdk-complete` |
+| 작성자 | Claude Code |
+| 일자 | 2026-12-17 |
+| 매핑 | H5 4단계 — 옛 이름 제거 + SDK 앱·연결 API(시리즈 design §1). 동작 보존 리팩토링이라 Claude 가 구현한다 |
+| 상태 | **READY(V1)** — 두 번에 나눈 설계의 첫 판(D-002). 보호 시험 새 3 · 동작 보존 골든(0359·0360) · 시제품([`prototype.patch`](prototype.patch)) · `gate.json` · 앞 handoff 보호 시험 S-12 목록 44(§19-S, ΔV1 대상) |
+| V mode | `Baseline V` |
+| 기준 커밋 | `520ae9a37`(0361 verify 1 PASS) |
+| gate | `gate.json` · 보호 시험 `tests/` · 시간 예산 600초(사용자 PC) |
+
+# Part I — Product & UX Contract
+
+## 1. Context / 목표
+
+- 해결하려는 문제: 어댑터가 ACP 갱신과 옛 이벤트(`NormalizedEvent` 묶음)를 함께 내고, 처리기 · 조정자 · 송신기 · 백그라운드가 옛 이벤트로 판정한다. 저장·창 세션 이벤트는 짝 장치(T-03)로 두 흐름을 맞춰 만든다. 어댑터와 처리기는 SDK 앱이 아니라 포트 직접 호출로 이어져 있다(ADR-026 결정 7).
+- 완료 후 달라지는 것: 어댑터 출력은 ACP 하나이고, 어댑터는 SDK `agent()` 앱 · 처리기는 SDK `client()` 앱으로 `connect` 된다. 처리기·조정자·송신기·백그라운드는 ACP 와 세션 이벤트로 일한다. `NormalizedEvent` · `BackgroundEvent` · `ProviderMessageEvent` · 짝 장치 · 퇴역 대응표가 없어진다.
+- 성공 한 문장: 같은 하네스 입력에서 저장 DB 호출열과 창 세션 이벤트 열이 기준 트리와 같고, 생산 소스에 옛 이름이 없으며, 어댑터와 처리기는 SDK 앱 연결로만 말한다.
+
+## 2. 사용자 의도 / 요구 출처
+
+| 구분 | 내용 | 출처 |
+|---|---|---|
+| 기본 요구 | "acp sdk를 사용하는 것이며 acp 운영이 파편화되지 않는것" | 라이브 세션 2026-12-16 |
+| 요청 | "acp sdk 완전 교체의 마지막 핸드오프 작업을 설계하라" | 라이브 세션 2026-12-17 |
+| 사용자 결정 | 4단계는 하나로(10분 게이트를 넘으면 그때 나눔) · 두 번에 나눠 설계(앞 보호 시험 44 는 구현 뒤 ΔV1) | 라이브 세션 2026-12-17(AskUserQuestion 둘) |
+| 앞 결정 | SDK 앱·연결 API 는 H5 가 붙인다 · 옛 이벤트 묶음이 사라지면 배달 순서 의존도 사라진다 | 0358 D-005 · ADR-026 결정 7 |
+| 표기 | "1단계 … 4단계" · "안 A / 안 B" — 번호·기호를 섞지 않는다 | 라이브 세션 2026-12-16 |
+
+## 3. Decision Ledger
+
+| ID | 결정 | 이유/조건 | 출처 | 상태 | 대체 관계 |
+|---|---|---|---|---|---|
+| D-001 | 4단계를 한 handoff 로 한다. 설계 중 10분 게이트를 넘으면 그때 나눈다 | 시리즈 규칙 | 사용자 2026-12-17 | ACTIVE | — |
+| D-002 | 두 번에 나눠 설계한다 — V1 은 구조·결정·계약·바뀌지 않는 경계의 새 보호 시험·동작 보존 골든·앞 handoff 보호 시험 목록(44)을 정한다. r1 구현 뒤 ΔV1 이 그 44 를 실제 진입점으로 다시 쓰고(S-12) SDK 연결 차례·처리기·송신기의 시험과 핵심 자리를 더한다. r1 게이트는 44 없이 돌고 PASS(IMPL_DONE)는 ΔV1 뒤 r1.1 에서만 난다 | 44 는 지금 없는 진입점(SDK 앱 · ACP 만 받는 처리기) 위에서만 다시 쓸 수 있다 | 사용자 2026-12-17 | ACTIVE | — |
+| D-003 | 어댑터 출력은 ACP 하나다 — `LiveTurn.eventBatches` · `ProviderMessageBatch` 를 지우고 처리기는 ACP 알림·요청만 받는다. 하네스 해석의 중간 표현은 어댑터 사설 타입 `HarnessEvent`(`app/src/agent/adapters/common/harness-event.ts`)로 남아 포트 밖으로 나가지 않는다 — ACP 는 그대로 어댑터 한 곳(`acp-content` · 하네스 `acp-signals` · 수명 기계)에서 만든다 | 재설계 §5 "어댑터 출력은 ACP v2" · 시리즈 T-01 · 하네스 해석(`claude/map.ts` 979줄)을 다시 쓰지 않는다 | 설계 턴 | ACTIVE | — |
+| D-004 | 어댑터는 SDK `agent()` 앱, 처리기는 SDK `client()` 앱으로 채널마다 같은 프로세스 안에서 `connect` 한다. 포트 직접 호출 인터페이스(`AcpAgentPort` · `AcpClientPort`)를 지운다. 연결은 받은 메시지를 이벤트 루프 작업마다 하나씩 받은 차례로 배달하고 비동기 처리기를 기다리지 않는다 — 처리기는 세션의 `session/update` 를 받은 차례로 적용한다(세션별 줄) | 0358 D-005 · ADR-026 결정 7 · SDK `bindings.d.ts` `onNotification` 주석 | 사용자 2026-12-15 · 설계 턴 | ACTIVE | — |
+| D-005 | ACP 에 자리가 없던 처리기 입력 둘을 `_meta` 에 싣는다(ADR-019 확장 규칙): idle 오류의 분류(`ClassifiedError` 의 category · message · retryable · provider — `cause` 제외)는 끝 사유 error 인 `state_update` 의 `_meta["com.orcinus-orca/error"]`, 하네스가 아는 세션 확정 패치는 `session_info_update` 의 `_meta["com.orcinus-orca/session"]`. 키와 읽기 규칙의 SSOT 는 `app/src/shared/acp-oo-meta.ts` 다. 분류가 없거나 모양이 다르면 처리기는 끝 사유 error 의 메시지로 `stream_error`(retryable false)를 쓴다 | 지금 이 둘은 옛 이벤트(`error` · `session.updated`)에만 있다 · ACP 오류는 `{ code, message }` 뿐이다(`claude/acp-signals.ts:49` · `opencode/v1/acp-signals.ts:39`) | 설계 턴 | ACTIVE | — |
+| D-006 | 처리기·조정자·송신기는 세션 이벤트로 일한다 — 처리기가 받은 ACP 와 처리기 사실(세션 확정 · 삽입 확인 · 대기열 · 승인 · 활동 · 실패 영수증)로 저장·창 세션 이벤트를 바로 만든다. 짝 장치(`acpSourceOf` · `takeAcp` · `acp-received.ts`)를 지우고 메시지 묶음 키는 송신기가 세션 이벤트에 직접 매긴다. 저장 `turn.*` 페이로드와 창 `oo:chat:event` 계약은 그대로다 | 시리즈 T-03 이유절("4단계에서 … 송신기가 세션 이벤트에 직접 키를 매긴다") · ADR-027 · ADR-028 | 시리즈 design | ACTIVE | — |
+| D-007 | 백그라운드: 창 백그라운드 채널 `oo:chat:backgroundEvent` 와 백그라운드 기록 `provider.event` 의 페이로드를 세션 이벤트로 바꾼다(ADR-015 표 — task · call · control → `session.task`, snapshot · connection → `session.state`). 하네스 원본 메시지는 ACP 확장 알림 `_com.orcinus-orca/provider_message` 로 처리기가 받아 저장 규약 기록으로만 보낸다(창으로 가지 않음). 데이터 호스트는 지금과 같은 DB 행을 쓴다 | ADR-015 표 · 시리즈 T-06 "백그라운드 기록은 4단계" · 저장 형식 유지 | 시리즈 design | ACTIVE | — |
+| D-008 | 동작 보존 — 같은 하네스 입력에서 저장 DB 호출열(0359 골든)과 창 세션 이벤트 열(0360 골든)이 기준 트리와 같고, 저장·창의 ACP 열은 처리기가 받은 열과 같다(0359 · 0360 단일 원천) | 4단계 "보존" | 시리즈 design §1 | ACTIVE | — |
+| D-009 | 옛 이름과 퇴역 대응표를 지운다 — `NormalizedEvent` · `BackgroundEvent` · `ProviderMessageEvent` · `RetiredEventSuccessors` 와 그 타입만 쓰던 계약·표본. 퇴역 대응은 ADR-030 이 닫는다 | `ipc.ts` 퇴역 대응표 주석 "새 어휘로 옮기는 handoff 가 옛 종류와 함께 지운다" | ADR-015 | ACTIVE | — |
+| D-010 | 문서 — ADR-030 새로 · ADR-015 · ADR-026(앱·연결 API 완료) · ADR-027(짝 장치 퇴역) 상태와 링크 · 목록 · 라우팅 · `docs/arch/backend/provider-runtime.md` · `IPC_CONTRACT.md` 백그라운드 채널 행 · `app/src/AGENTS.md` 네이밍 문장 | 현재 상태 문서 | 설계 턴 | ACTIVE | — |
+| D-011 | Claude 가 구현한다 | 동작 보존 리팩토링(비기능) | `AGENTS.md` 구현 주체 분담 | ACTIVE | — |
+
+### 갱신 메모
+
+- V1(READY): D-001~D-011. ΔV1 은 r1 구현 뒤 §19-S 의 44 를 다시 쓰고 SDK 연결·처리기·송신기 시험과 핵심 자리를 더한다(D-002).
+
+## 4. 요구 비판적 검토
+
+| 질문 | 판단 | 근거 |
+|---|---|---|
+| 원인을 겨냥하는가 | 타당 — 두 흐름(옛 이벤트 · ACP)과 짝 장치가 남은 것이 4단계의 일이다 | `acp-received.ts` 머리 주석 · `ipc.ts` 퇴역 대응표 |
+| 더 작은 해법 | 하네스 해석을 ACP 로 다시 쓰지 않고 어댑터 사설 타입으로 남긴다(D-003) — 포트 밖 계약만 바꾼다 | `claude/map.ts` 979줄 · `opencode/v1/map.ts` 279줄 |
+| ACP 가 처리기 입력을 다 갖는가 | 둘 빼고 갖는다 — 오류 분류 · 세션 확정 패치(D-005). 재시도는 `notice`, 산출물·예약은 확장 갱신, 백그라운드는 0356 갱신이 이미 있다 | §8 ACP 대응 표 |
+| SDK 연결의 배달 차례 | 묶음이 사라지면 처리기는 한 흐름만 받는다 — 세션별 줄로 차례를 지킨다(D-004) | ADR-026 결정 7 |
+
+## 5. 동작 / 사용자 흐름
+
+사용자에게 보이는 차이는 없다. 대화·작업 표시·백그라운드 작업·저장된 이력이 기준 트리와 같다(D-008).
+
+## 6. 범위 / 비범위
+
+- 범위: 어댑터 출력 경계 · 어댑터 SDK 앱 · 처리기 SDK 앱과 연결 · 처리기·조정자·chat-turn·발행기·송신기의 이벤트 타입 · 백그라운드 제어기·기록·창 채널 · 데이터 호스트 수신기·기록기의 백그라운드 입력 · 창 `backgroundStore` · 공유 타입 · 비보호 시험·하네스 이전 · 문서(D-010).
+- 비범위: 하네스 해석 규칙(`map.ts` 의 판정) · 저장 DB 형식 · 창 표시 규칙 · 셸 규약 · ACP stable 진입점 전환(ADR-026 표) · H6~H8.
+
+## 7. Requirements / Acceptance — `R ↔ AT`
+
+| R | AT / AC | 동작 기준 | 보호 시험 원본 → 사본 | 프로덕션 도달 경로 |
+|---|---|---|---|---|
+| R-01 | AT-01 / AC1 | ADR-030 이 결정 · 포기한 것 · invariant · 네 경로 · 일곱 이름 · 다섯 링크를 갖고, ADR-015 · ADR-026 · ADR-027 · `provider-runtime.md` · `app/src/AGENTS.md` · 목록 · 라우팅이 ADR-030 을 가리키며, IPC 계약의 `oo:chat:backgroundEvent` 행이 `SessionEvent` 를 말한다 | `tests/acp-sdk-complete-adr.test.ts` → `app/scripts/policy/acp-sdk-complete-adr.test.ts` | 문서 |
+| R-02 | AT-02 / AC2 | 0359 저장 골든 · 단일 원천이 그대로 통과한다(같은 DB 호출열 · 저장 ACP = 처리기가 받은 ACP) | 0359 `tests/session-events-storage.test.ts` 외(회귀) | 하네스 → 어댑터 앱 → 처리기 앱 → 송신기 → 데이터 호스트 |
+| R-03 | AT-03 / AC3 | 0360 화면 골든 · 창 단일 원천이 그대로 통과한다 | 0360 `tests/session-events-screen.test.ts` 외(회귀) | 하네스 → … → 창 세션 이벤트 → store |
+| AR-01 | IT-01 / AC4 | 생산 소스(시험·표본 제외)에 옛 이름 13개가 식별자로 없고, 어댑터 쪽에 값 프록시의 `agent()` 호출, 처리기 쪽(`features/sessions`)에 `client()` 호출과 `.connect`/`.connectWith` 호출이 있다 | `tests/acp-sdk-complete.test.ts` → `app/scripts/policy/acp-sdk-complete.test.ts` | 소스 |
+| AR-02 | IT-02 / AC5 | `_meta` 두 자리(D-005) — 키 이름 · 실은 값을 그대로 읽음 · `cause` 는 싣지 않음 · 다른 `_meta` 는 남음 · 원본 불변 · 모양이 다르면 undefined | `tests/acp-oo-meta.contract.test.ts` → `app/src/shared/acp-oo-meta.contract.test.ts` | 수명 기계·하네스 신호 → `_meta` → 처리기 |
+
+## 7-A. V / Trace Matrix
+
+### Node registry
+
+| Node | 레벨 | 계약 / 본문 절 | provenance |
+|---|---|---|---|
+| R-01 | R | §7 AC1 · ADR-030 | NEW |
+| R-02 · R-03 | R | 0359 · 0360 골든(동작 보존) | INHERITED |
+| AR-01 | AR | §9 어댑터 ↔ 처리기 경계 · D-003 · D-004 · D-009 | CHANGED |
+| AR-02 | AR | §10 `_meta` 두 자리 · D-005 | NEW |
+| SD-01 | SD | 턴 수명(running → idle) · 삽입 · 구간(0350~0360) | INHERITED — 판정 원천만 ACP 로(ΔV1 에서 ST 를 다시 쓴다) |
+| MD-01 | MD | `acp-oo-meta.ts` 순수 규칙 | NEW |
+
+### Pair registry
+
+| Pair | left ↔ right | requiredness | production path | 시험 | 핵심 자리 | 작업 |
+|---|---|---|---|---|---|---|
+| VP-01 | R-01 ↔ AT-01 | REQUIRED | 문서 | `tests/acp-sdk-complete-adr.test.ts` | — | T2 |
+| VP-02 | R-02 ↔ AT-02 | REGRESSION | 하네스 → 저장 | 0359 저장 골든 · 단일 원천 | — | T1 |
+| VP-03 | R-03 ↔ AT-03 | REGRESSION | 하네스 → 창 | 0360 화면 골든 · 창 단일 원천 | — | T1 |
+| VP-04 | AR-01·AR-02 ↔ IT-01·IT-02 | REQUIRED | 소스 · `_meta` | `tests/acp-sdk-complete.test.ts` · `tests/acp-oo-meta.contract.test.ts` · 0359 IT-02(회귀) | C1 · M1 · M2 | T1 |
+| VP-05 | SD-01 ↔ ST | REGRESSION | 화면 상태 · 구간 id · 셸 수명 | 0360 ST-01 · ST-02 · 0361 ST-01 · ST-02 | — | T1 |
+| VP-06 | MD-01 ↔ UT | REQUIRED | `acp-oo-meta.ts` | 구현자 `acp-oo-meta.test.ts` | C1 | T1 |
+
+- ΔV1 이 더한다: §19-S 의 44(S-12) · SDK 연결 차례·직렬화 IT · 처리기 턴 판정·송신기 묶음 키의 핵심 자리(D-002).
+
+# Part II — Technical Design
+
+## 8. Research — 지금 두 흐름
+
+| 발견 | 근거 |
+|---|---|
+| 어댑터 출력 묶음: `LiveTurn.eventBatches: AsyncIterable<ProviderMessageBatch>` — `{ events: NormalizedEvent[], providerEvents?: (BackgroundEvent \| ProviderMessageEvent)[] }` | `app/src/node/adapters/common/types.ts:25-29·55` |
+| 처리기 루프가 옛 이벤트를 낸다: `send`·`listen` → `AsyncIterable<NormalizedEvent>` · 끝 판정 `isTerminal`(telemetry·error·turn.aborted) · 삽입 표지가 `input.echo` 를 만든다 | `session-runtime.ts:156-158·199-235·563-597` |
+| 처리기는 ACP 를 포트 `acpClient.update` 로 받아 상태(`acpState`)와 짝 장치(`acpReceived`)에 넣는다 | `session-runtime.ts:1338-1348` |
+| 짝 장치 | `app/src/agent/features/sessions/acp-received.ts` · `acp-content.ts` `acpSourceOf` · `persistence-sender.ts` `takeAcp` |
+| 조정자가 옛 이벤트를 받아 발행기로 낸다 | `turn-coordinator.ts:2·67·72·143` |
+| 백그라운드 기록 · 창 채널 | `persistence-sender.ts:792-797`(`provider.event`) · `persistence-receiver.ts:160-165` · `ipc.ts:31`(`oo:chat:backgroundEvent`) · `IPC_CONTRACT.md:63` |
+| ACP 오류는 `{ code, message }` 뿐 | `claude/acp-signals.ts:49` · `opencode/v1/acp-signals.ts:39` |
+| 세션 확정 패치는 옛 이벤트에만 | `claude/map.ts:405-415` · `opencode/v1/channel.ts:425` |
+| SDK 앱·연결 API: `agent()`·`client()` 앱 · `connect(stream \| app)` · `connectWith` · 처리기 맵 · `onNotification` 은 메시지마다 이벤트 루프 작업 하나 · 비동기 처리기를 기다리지 않음 · v2 agent 는 `initialize` 처리기가 있어야 한다 | `@agentclientprotocol/sdk` 2.15.0 `dist/v2/bindings.d.ts:1187-1365` · 0358 §8 |
+
+### 전수 조사
+
+| 대상 | 검색 | N | 의미 |
+|---|---|---|---|
+| 옛 이벤트 생산 사용처 | `rg -c '\bNormalizedEvent\b' app/src -g '!*.test.*' -g '!*.testfixture.*'` | 34 파일 · 170 줄 | 어댑터 · 처리기 · 조정자 · 발행기 · 송신기 · 승인 · 공유 · 데이터(사용량·기록) |
+| 백그라운드 생산 사용처 | 같은 검색 `BackgroundEvent` · `ProviderMessageEvent` | 28 파일 · 102 줄 / 10 파일 · 23 줄 | 백그라운드 제어기 · 기록 · 창 store · 데이터 표 |
+| 시험 사용처 | 같은 이름 · `-g '*.test.*'` | 95 파일 · 558 줄 / 58 파일 · 296 줄 | 비보호는 r1 이 옮긴다 · 보호 44 는 ΔV1 |
+| 앞 handoff 보호 원본 | 모든 `gate.json` 의 `protectedTests.source` 중 옛 이름 13개(IT-01 목록)를 쓰는 파일 | 44 · 17 handoff | §19-S |
+| 퇴역 대응표 | `ipc.ts:834-889` | 옛 종류 29 + 백그라운드 5 + 원본 1 | ADR-015 표가 후계를 정했다 — 이번에 지운다(D-009) |
+
+### ACP 대응 — 처리기가 옛 이벤트에서 얻던 것
+
+| 사실 | 지금(옛 이벤트) | 4단계(ACP · 처리기 사실) |
+|---|---|---|
+| 글·생각·도구·하위 에이전트·압축 | `message.*` · `tool.call.*` · `subagent.task` · `session.compacted` | `acp-content` 갱신(있음) |
+| 진행·끝·구간 | 수명 기계 + `telemetry`·`error`·`turn.aborted` | `state_update` running·requires_action·idle(끝 사유) · `_meta` 구간 id(0360) |
+| 오류 분류 | `error.error`(ClassifiedError) | **`_meta["com.orcinus-orca/error"]`(D-005)** |
+| 세션 확정 | `session.updated`(어댑터) | **`session_info_update._meta["com.orcinus-orca/session"]`(D-005)** · 처리기 사실의 `session.updated` 는 처리기가 바로 `session.info` 로 |
+| 재시도 | `turn.retrying` | `notice` 갱신(있음, `claude/acp-signals.ts:56-64`) |
+| 삽입 | `input.echo`(표지) · `input.received` | prompt 응답 messageId ↔ `user_message`(0354, 있음) |
+| 사용량 | `telemetry` | `usage_update`(있음) |
+| 산출물 · 예약 | `output.captured` · `session.schedules` | 확장 갱신(있음) |
+| 백그라운드 | `BackgroundEvent` | 0356 갱신(`terminal_update` · `terminal_output_chunk` · `tool_call_update` · `state_update.background`, 있음) |
+| 원본 보존 | `ProviderMessageEvent` | **확장 알림 `_com.orcinus-orca/provider_message`(D-007)** |
+
+## 9. Architecture — AS-IS → TO-BE
+
+| 구성 요소 | AS-IS | TO-BE(r1) |
+|---|---|---|
+| 어댑터(Claude · OpenCode) | 하네스 → 옛 이벤트 → (묶음 + `acp-content` ACP) | 하네스 → `HarnessEvent`(사설) → ACP 만. 채널마다 SDK `agent()` 앱(`initialize` · `session/prompt` · `session/cancel` · `session/set_config_option` · `terminal/cancel` · `tool_call/cancel` · 확장 `_com.orcinus-orca/background_tool_call`)이 받고, 연결 문맥으로 `session/update` · 확장 알림 · `session/request_permission` · `elicitation/create` 를 낸다. 오류 분류·세션 패치는 `acp-oo-meta.ts` 로 싣는다 |
+| 처리기(`SessionRuntime`) | 묶음 소비 · 포트 `acpClient` · 옛 이벤트 프레임 | 채널마다 SDK `client()` 앱 + `connect`(같은 프로세스). `session/update` 는 세션별 줄로 받은 차례대로 적용. 턴 판정은 ACP(끝 = 채널 세션 idle · 삽입 = 응답 messageId ↔ `user_message` · 구간 = `_meta` · 오류 = `_meta` 분류). 조정자에게 세션 이벤트를 낸다 |
+| 조정자 · chat-turn | 옛 이벤트 분기 | 세션 이벤트 종류·ACP 갱신 종류 분기(ADR-015 퇴역 표의 후계 그대로) |
+| 발행기 · 송신기 | 옛 이벤트 입력 · `takeAcp` 짝 | 세션 이벤트 입력 · 묶음 키 직접(같은 ACP messageId · toolCallId 는 같은 키 — 지금 `keyEvent` 규칙을 세션 이벤트 위로) · 저장 `turn.*` · 창 `oo:chat:event` 는 그대로 |
+| 백그라운드 | `BackgroundEvent`·`ProviderMessageEvent` → 기록·창 | 0356 갱신 → `session.task` · `session.state` 세션 이벤트 → 창 `oo:chat:backgroundEvent` · 기록 `provider.event`(같은 DB 행) · 원본은 확장 알림 → 기록만 |
+| 데이터 호스트 | 기록기·사용량이 옛 백그라운드·이벤트 타입을 읽음 | 세션 이벤트로 읽고 같은 행을 쓴다 |
+| 공유 타입 | `ipc.ts` 옛 이벤트 · 퇴역 대응표 · `session-events.ts` 가 옛 이벤트에서 패치 타입을 뽑음 | 옛 타입 · 대응표 삭제 · `SessionPatch` 독립 타입 · `message-id.ts` `PART_EVENT_TYPES` 를 세션 이벤트 기준으로 |
+
+## 10. 계약 / 강제 지점
+
+| 계약 | 자리 | 강제 |
+|---|---|---|
+| `_meta` 오류 분류 | `acp-oo-meta.ts` `withErrorMeta` · `errorOfMeta`(시제품 20-40) | IT-02 · C1 · M1 · M2 |
+| `_meta` 세션 패치 | `acp-oo-meta.ts` `withSessionMeta` · `sessionPatchOfMeta`(시제품 43-52) | IT-02 · C1 |
+| 옛 이름 없음 · SDK 앱 연결 | 생산 소스 | IT-01 |
+| 동작 보존 | 하네스 시나리오 전체 | 0359 · 0360 골든 · 단일 원천 |
+
+- §10 census: `_meta` 두 키의 운반 줄은 시제품 트리의 `acp-oo-meta.ts` 뿐(`rg -n "OO_ERROR_META\|OO_SESSION_META" app/src -g '!*.test.*'` — 키 선언 2 · 읽기·싣기 4) · 미분류 0. 처리기·송신기의 운반 줄은 r1 코드에서 ΔV1 이 센다.
+
+## 11. 구현 설계(작업)
+
+| 작업 | 범위 |
+|---|---|
+| T1 | `acp-oo-meta.ts`(시제품 그대로 · UT `acp-oo-meta.test.ts`) · 어댑터 사설 `HarnessEvent` · 어댑터 SDK `agent()` 앱 · 처리기 SDK `client()` 앱과 `connect` · 처리기·조정자·chat-turn·발행기·송신기 세션 이벤트화 · 짝 장치 삭제 · 백그라운드(D-007) · 데이터 호스트 입력 · 창 `backgroundStore` · 공유 타입 정리 · 비보호 시험·하네스(`session-events-harness.testfixture.ts`)·표본 이전 · `ui-thread-rules.mjs` 등록 |
+| T2 | ADR-030 · ADR-015 · ADR-026 · ADR-027 · 목록 · 라우팅 · `provider-runtime.md` · `IPC_CONTRACT.md:63` 행 · `app/src/AGENTS.md` 네이밍 문장 |
+
+- r1 의 끝(D-002): V1 게이트 PASS · 전체 vitest(비-DB)에서 새 실패는 §19-S 의 보호 사본 44 와 그 의존뿐 · typecheck 오류도 그 44 뿐. `[구현자 기입]` 에 44 의 첫 오류와 실제 진입점(어댑터 앱 · 처리기 앱 · 연결 함수 · 송신기 입력 · 백그라운드 채널 타입)을 적고 `plan/DRAFT` 로 넘긴다 — 계획된 반환이다. r1 과 ΔV1 사이 공유 브랜치 CI 는 그 44 로 red 다.
+
+## 13. 선언 경계
+
+| ID | 경계 | 근거 |
+|---|---|---|
+| B1 | ACP stable 진입점 전환은 하지 않는다 | ADR-026 표(네 줄) |
+| B2 | 하네스 해석 규칙(`map.ts` 판정)은 바꾸지 않는다 — 타입 이름만 `HarnessEvent` | D-003 |
+| B3 | 저장 DB 형식 · 창 표시 규칙은 바꾸지 않는다 | D-008 |
+| B4 | 다른 프로세스·전송(stream) 위의 ACP 연결은 하지 않는다 — 같은 프로세스 앱 연결만 | D-004 |
+
+## 19. 게이트와 시간 분배
+
+### 보호 시험(V1)
+
+| 시험 | 원본 → 사본 | 기준 트리 실패 확인 |
+|---|---|---|
+| AT-01 문서 | `tests/acp-sdk-complete-adr.test.ts` → `app/scripts/policy/` | 3/3 red |
+| IT-01 옛 이름 · SDK 앱 | `tests/acp-sdk-complete.test.ts` → `app/scripts/policy/` | 2/2 red |
+| IT-02 `_meta` 두 자리 | `tests/acp-oo-meta.contract.test.ts` → `app/src/shared/` | red(모듈 없음) · 시제품에서 4/4 통과 |
+
+- 회귀 pair 는 앞 handoff 보호 시험 중 옛 이름을 쓰지 않는 것만 V1 에 둔다 — 0359 저장 골든·단일 원천·IT-02 · 0360 화면 골든·창 단일 원천·ST-01·ST-02 · 0361 ST-01·ST-02(기준 트리에서 모두 통과). 이들이 쓰는 하네스 `session-events-harness.testfixture.ts` 는 비보호라 r1 이 새 연결로 옮긴다.
+
+### 19-S. 앞 handoff 보호 원본 S-12 목록(ΔV1 대상 · D-002)
+
+옛 이름 13개(IT-01 목록) 가운데 하나라도 쓰는 보호 원본 44 · 17 handoff. ΔV1 이 파일마다 다시 쓰거나(새 진입점) 그대로 둘지(부정 단언만 · 문서 대조만)를 가르고, 다시 쓴 것은 원본·사본을 함께 고쳐 이 `gate.json` 의 pair 에 넣는다. r1 은 이 사본을 고치지 않는다.
+
+| handoff | 사본 | 옛 이름 줄 |
+|---|---|---|
+| 0339 | `app/scripts/e2e/managed-mcp.cli.integration.test.ts` | 6 |
+| 0343 | `app/src/agent/adapters/claude/adapter.sdk-hooks.test.ts` | 1 |
+| 0344 | `app/src/agent/app/agent-host/session-publisher.routes.test.ts` | 6 |
+| 0344 | `app/src/agent/features/sessions/session-publisher.test.ts` | 8 |
+| 0345 | `app/scripts/policy/session-protocol-docs.test.ts` | 10 |
+| 0345 | `app/src/shared/session-events.contract.test.ts` | 5 |
+| 0346 | `app/src/agent/app/agent-host/session-order.test.ts` | 19 |
+| 0346 | `app/src/agent/features/sessions/session-publisher.stages.test.ts` | 4 |
+| 0347 | `app/scripts/e2e/claude-acp-port.cli.integration.test.ts` | 1 |
+| 0347 | `app/src/agent/adapters/claude/acp-signals.recorded.test.ts` | 2 |
+| 0347 | `app/src/agent/adapters/common/acp-lifecycle.stages.test.ts` | 2 |
+| 0347 | `app/src/agent/features/sessions/session-runtime.acp-port.test.ts` | 5 |
+| 0348 | `app/scripts/e2e/opencode-acp-port.cli.integration.test.ts` | 1 |
+| 0348 | `app/src/agent/adapters/opencode/v1/acp-signals.recorded.test.ts` | 2 |
+| 0350 | `app/src/agent/app/chat-turn/post-turn.port-hold.test.ts` | 12 |
+| 0350 | `app/src/agent/features/sessions/session-runtime.port-state.test.ts` | 15 |
+| 0350 | `app/src/agent/features/sessions/session-runtime.acp-state.test.ts` | 5 |
+| 0351 | `app/src/agent/adapters/common/acp-content.recorded.test.ts` | 17 |
+| 0351 | `app/scripts/e2e/claude-acp-content.cli.integration.test.ts` | 3 |
+| 0351 | `app/scripts/e2e/opencode-acp-content.cli.integration.test.ts` | 3 |
+| 0351 | `app/src/agent/adapters/opencode/v1/channel.acp-content.test.ts` | 4 |
+| 0351 | `app/src/agent/features/sessions/session-runtime.acp-scope.test.ts` | 8 |
+| 0352 | `app/src/agent/adapters/opencode/v1/channel.acp-config-defaults.test.ts` | 4 |
+| 0352 | `app/src/agent/adapters/opencode/v1/channel.acp-config.test.ts` | 4 |
+| 0352 | `app/src/agent/features/sessions/session-runtime.acp-config-defaults.test.ts` | 6 |
+| 0352 | `app/src/agent/features/sessions/session-runtime.acp-config.test.ts` | 6 |
+| 0353 | `app/src/agent/features/sessions/session-runtime.acp-prompt.test.ts` | 10 |
+| 0353 | `app/src/agent/app/chat-turn/opencode-acp-prompt.test.ts` | 3 |
+| 0354 | `app/src/agent/features/sessions/session-runtime.acp-insertion.test.ts` | 14 |
+| 0354 | `app/src/agent/features/chat/turn-coordinator.insertion.test.ts` | 6 |
+| 0355 | `app/src/agent/adapters/claude/adapter.acp-requests.test.ts` | 1 |
+| 0355 | `app/src/agent/features/sessions/session-runtime.acp-requests.test.ts` | 10 |
+| 0355 | `app/src/agent/adapters/opencode/v1/channel.acp-requests.test.ts` | 2 |
+| 0355 | `app/src/agent/app/chat-turn/acp-user-requests.test.ts` | 5 |
+| 0356 | `app/scripts/e2e/claude-acp-background.cli.integration.test.ts` | 1 |
+| 0356 | `app/src/agent/adapters/claude/adapter.acp-background.test.ts` | 1 |
+| 0356 | `app/src/agent/adapters/common/acp-lifecycle.background.test.ts` | 2 |
+| 0356 | `app/src/agent/adapters/opencode/v1/channel.acp-background.test.ts` | 2 |
+| 0357 | `app/src/agent/adapters/claude/adapter.acp-cancel.test.ts` | 1 |
+| 0357 | `app/src/agent/adapters/opencode/v1/channel.acp-cancel.test.ts` | 2 |
+| 0357 | `app/src/agent/features/sessions/session-runtime.acp-cancel.test.ts` | 7 |
+| 0359 | `app/scripts/policy/session-events-storage-adr.test.ts` | 1 |
+| 0360 | `app/scripts/policy/session-events-screen-adr.test.ts` | 1 |
+| 0360 | `app/src/shared/session-events.screen.contract.test.ts` | 2 |
+
+### 시간 분배(V1)
+
+| 작업 | pair(실측) | 핵심 자리 · 변이 | 추정 / 예산 |
+|---|---|---|---|
+| T1 | VP-02 6 s · VP-03 7 s · VP-05 4 s · VP-04 ≈ 9 s · VP-06 ≈ 2 s | C1 항 26 · M1 · M2(oracle ≈ 2.5 s) | ≈ 100 s / 480 s |
+| T2 | VP-01 ≈ 2 s | — | ≈ 3 s / 120 s |
+
+- `gate.json`: `base` = `520ae9a37` · 보호 시험 3 · pair 6 · 핵심 자리 1(시제품 좌표 — [`prototype.patch`](prototype.patch) 적용 트리) · 등록 변이 2. `gate.mjs 0362 --dry-run`(시제품 트리) 형식 오류 없음 · 이번 라운드 변이 28.
+- ΔV1 은 44 의 pair 와 처리기·송신기 핵심 자리를 더하고 시간 분배를 다시 잰다 — 10분을 넘으면 그때 나눈다(D-001).
+
+### 19-G. 그 밖의 gate
+
+- r1 끝: §11 끝 조건. r1.1(ΔV1 뒤) 끝: 전체 게이트 PASS + `npm run lint && npm run typecheck` 0 + `check-ui-thread` · `check-test-budgets` · `check-doc-inventory --check` · `check-product-naming` · 전체 vitest(비-DB) 새 실패 0 · `managed-mcp` 등 기준 트리 실패는 기준선으로 가른다.
+
+## READY self-review
+
+- Decision Ledger ↔ AC 충돌 0 — D-003·D-004·D-009 ↔ AC4 · D-005 ↔ AC5 · D-006·D-007·D-008 ↔ AC2·AC3 · D-010 ↔ AC1 · D-001·D-002 ↔ §19-S · §11 끝 조건.
+- 보호 시험 새 3 · 기준 트리에서 red(AT-01 3/3 · IT-01 2/2 · IT-02 모듈 없음) · 시제품에서 IT-02 4/4 · eslint · prettier 0.
+- `gate.json` dry-run(시제품 트리) 형식 오류 0 · 시간 분배 합 600 s · `_meta` 운반 줄 census 미분류 0(처리기·송신기는 ΔV1).
+- 설계 커밋은 구현 산출을 담지 않는다 — 시제품은 패치 파일로만 둔다.
+
+## [구현자 기입] 구현 보고
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | |
+| 게이트 결과 | |
+| 설계 대비 차이 | |
+| Product/UX 파생 검토 | |
+| 발견 · 진입점(ΔV1 입력) | |
+
+## [검증자 기입] 파생 이슈
