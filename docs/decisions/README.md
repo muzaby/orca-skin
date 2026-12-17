@@ -55,6 +55,7 @@ ADR 이 없으면 architecture 본문이 그 역할을 대신한다 — 실제�
 | [025](025-acp-background-control.md) | 백그라운드 작업 중지는 ACP v2 cancel 요청, 백그라운드로 보내기는 Orcinus orca 확장 요청으로 전환한다 | `app/src/agent/features/sessions/session-runtime.ts` · `app/src/agent/features/sessions/acp-session-state.ts` · `app/src/agent/adapters/common/acp-extensions.ts` · `handoff/0357-acp-background-control/plan.md` |
 | [027](027-session-events-storage.md) | 턴 저장 스트림의 페이로드는 세션 이벤트(`SessionEvent`)이고 ACP 값은 처리기가 받은 갱신 그대로 싣으며 기록기는 직접 읽어 같은 DB 행을 쓴다 | `app/src/shared/session-events.ts` · `app/src/agent/app/agent-host/persistence-sender.ts` · `app/src/data/app/data-host/persistence-receiver.ts` · `app/src/data/features/history/writer.ts` · `handoff/0359-session-events-storage/plan.md` |
 | [028](028-session-events-screen.md) | 창 채팅 통지(`oo:chat:event`)의 페이로드는 세션 이벤트(`SessionEvent`)이고 화면은 ACP 상태 갱신(`running`/`idle`)·삽입(`prompt.accepted`)·구간 id(`com.orcinus-orca/segment`)를 직접 읽는다 | `app/src/shared/session-events.ts` · `app/src/agent/adapters/common/acp-lifecycle.ts` · `app/src/agent/app/agent-host/persistence-sender.ts` · `app/src/renderer/src/features/chat/store/chatStore.ts` · `app/src/renderer/src/features/chat/reducer/chatReducer.ts` · `handoff/0360-session-events-screen/plan.md` |
+| [030](030-acp-sdk-complete.md) | ACP SDK 로 어댑터·처리기를 잇고 옛 이벤트 이름을 퇴역시키며 백그라운드 사실을 세션 이벤트로 옮긴다 | `app/src/agent/adapters/common/acp-sdk.ts` · `app/src/agent/features/sessions/session-runtime.ts` · `app/src/shared/session-events.ts` |
 
 ## 새 ADR 을 쓸 때
 

@@ -3,7 +3,7 @@
 - 상태: 수락 (타입·메서드 상수·오류 교체 완료, SDK 앱·연결 API 는 H5)
 - 날짜: 2026-12-15
 - 관련 문서: [구현 계획](../handoff/0358-acp-sdk-adoption/plan.md)
-- 관련 ADR: [ADR-015](015-acp-v2-session-protocol.md)(결정 3 의 "SDK 의존성 없음"을 대체한다) · [ADR-017](017-acp-agent-port.md)
+- 관련 ADR: [ADR-015](015-acp-v2-session-protocol.md)(결정 3 의 "SDK 의존성 없음"을 대체한다) · [ADR-017](017-acp-agent-port.md) · [ADR-030](030-acp-sdk-complete.md)(SDK 앱·연결 API 를 얹는다)
 
 ## 문제
 

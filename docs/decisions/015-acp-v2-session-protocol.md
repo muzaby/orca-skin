@@ -4,6 +4,7 @@
 - 날짜: 2026-12-11
 - 근거 handoff: [0345](../handoff/0345-acp-session-contracts/plan.md)
 - 계약: `app/src/shared/acp/v2.ts`(에이전트 포트 값) · `app/src/shared/session-events.ts`(세션 이벤트 이름·ACP 동봉 표) · `app/src/shared/ipc.ts`(`RetiredEventSuccessors` — 옛 종류의 후속)
+- 후속: [ADR-030](030-acp-sdk-complete.md)(옛 이벤트 이름 퇴역 대응과 세션 이벤트 전환을 닫는다)
 
 ## 문제
 

@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "handoff": "0362",
+  "label": "r1.3.2",
+  "kind": "impl",
+  "task": "T2",
+  "dryRun": false,
+  "head": "a474ca53a35fae1260e65de8aa96071a424bfeec",
+  "dirty": true,
+  "roundBase": "520ae9a37",
+  "previous": null,
+  "startedAt": "2026-12-17T14:10:40.048Z",
+  "finishedAt": "2026-12-17T14:10:40.774Z",
+  "elapsedSeconds": 1,
+  "budgetSeconds": 120,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0362-acp-sdk-complete/tests/acp-sdk-complete.test.ts",
+      "target": "app/scripts/policy/acp-sdk-complete.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0362-acp-sdk-complete/tests/acp-oo-meta.contract.test.ts",
+      "target": "app/src/shared/acp-oo-meta.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0362-acp-sdk-complete/tests/acp-sdk-complete-adr.test.ts",
+      "target": "app/scripts/policy/acp-sdk-complete-adr.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/acp-sdk-complete-adr.test.ts",
+      "result": "fail",
+      "code": 1,
+      "ms": 707,
+      "summary": "vitest 1 failed | 2 passed (3)"
+    }
+  ],
+  "coreSites": [],
+  "oracles": [],
+  "mutants": [],
+  "findings": [
+    {
+      "type": "pair 실패",
+      "id": "VP-01",
+      "detail": "AT · vitest 1 failed | 2 passed (3)"
+    }
+  ],
+  "verdict": "FAIL"
+}
