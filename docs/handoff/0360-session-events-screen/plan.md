@@ -415,5 +415,17 @@ TO-BE  조정자 ─turn→ 발행기[저장(세션 이벤트) → 제목 → �
 | Product/UX 파생 검토 | - 실패 초안: 실패가 "아무 일도 안 일어남"으로 보이지 않는다(AC13 관측) · 재발신 가능(AC15·AC16 관측).<br>- 완료 표시: 정상 끝에서만 완료로 바꾼다(R8). 주의 표시(`awaiting-response`)가 남아 있어도 정상 끝은 완료로 바꾼다 — 기존 0254 동작을 유지했다(발견 4).<br>- 늦은 응답이 화면을 되돌리는지 · 로딩·취소·재시도의 실제 모습은 시험으로만 봤고 실기는 미확인(§19-G 사람 실기 대상). |
 | 발견 | **1. PLAN_GAP — 게이트 계약.** VP-06 에 기준 트리(`b8e535f3`)에서 이미 실패하는 보호 시험(`0351 AT-01 하위 에이전트`)이 들어 있다. 구현자는 보호 시험과 `gate.json` 을 바꿀 수 없어 PASS 를 만들 수 없다. 설계자 결정 필요: 환경 요구를 계약에 적을지, 기준선 분리를 게이트에 둘지, 이 시험을 VP-06 에서 뺄지. 앞서 '환경 판정'으로 분류한 것은 정정한다 — 기준 비교는 원인을 가르지 못하고 r1.1 은 같은 시험을 통과시켰다. 원인은 확정하지 않았다(하위 에이전트 호출 뒤 갱신 0개).<br>**2. 선조치** H12 구간 키 — 위 구현 보고.<br>**3. 설계 질문(writer)** 다른 구간의 idle 이 열린 assistant 메시지를 마감한다(writer 의 "턴의 idle 마감"). `writer.test.ts` 의 세 기대(`incomplete` 제거 · 끝 행 `complete` 0→1 · commitFailure 뒤 활성 캐시 `a:k7` 유지)를 현재 writer 설계에 맞췄다. 설계와 맞는지 확인이 필요하다.<br>**4. 설계 질문(완료 표시)** 주의 표시가 남은 정상 끝을 완료로 볼지 — 현재 0254 동작을 유지했다.<br>**5. 시험 공허(설계 질문)** `persistence-scenarios.testfixture.ts` 의 `identity` 시나리오는 창에 `AskUserQuestion` 시작 프레임이 나타나지 않아 "질문 답의 도구 완료 없음" 검사가 대상 0개로 참이다. 질문 도구가 §10-A 의 `session.tool` 행에 드는지 설계자 확인이 필요하다(시험은 원래 기대를 유지했다).<br>**범위 밖(기존)** 전체 비-DB 실행의 실패 11 은 기준과 같다(`claude-input.cli` 8 · `claude-acp-background`·`cancel`·`content` CLI — 같은 환경). lint 경고 20 은 손대지 않은 파일의 기존 경고다. 전체 CI 가드 중 `smoke-hosts`·`smoke-preload` 는 Electron 빌드가 필요해 이 턴에서 돌리지 않았다. |
 
+## [구현자 기입] 구현 보고 (r1.4)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | 판정: 게이트 PASS · PLAN_GAP 0 · lint 0 오류 · typecheck 0.<br>① `chatStore.ts:1299-1301` `onHostLifecycle`: `HOST_LOST` 를 `dropPendingSends` 앞으로(ΔV4 시제품과 같은 순서). ST-01 9/9.<br>② `persistence-scenarios.testfixture.ts` 질문 도구: 시작 프레임 양성 짝을 더하고 두 검사를 시나리오 끝 창에서 본다. 기존 주석 "시작 프레임도 창에 없다 · 공허"는 이 트리에서 틀렸다 — 임시 복사 시험으로 `tool-q` `in_progress` 프레임이 창에 있음을 봤다(복사 삭제). 보호 7/7 `cmp` 동일 · 보호 원본·`gate.json` 변경 0. |
+| 게이트 결과 | [`r1.4.md`](evidence/gate/r1.4.md) — **PASS** · 80 s / 600 s · 보호 7/7 동일 · pair 10/10 · 변이 37 — red 36 · 동치 1 · 찾은 것 없음. |
+| 설계 대비 차이 | 없음. 축별 실패 모드(§5): 호스트 잃음 순서를 바꾼 것 외 새 경로는 없다. `HOST_LOST` 가 오류를 세우고 `dropPendingSends` 가 글을 되돌리는 순서는 ST-01 사례에서 오류 유지까지 관측했다. 만료·재진입·다른 무효화는 이 변경 범위 밖이라 미확인이다. |
+| Product/UX 파생 검토 | 호스트 잃음: 보내는 중 버블이 사라지고 글이 입력창으로 돌아오며 오류가 뜬다(ST-01 관측) — "아무 일도 안 일어남"으로 보이지 않는다. 늦은 응답·로딩·취소·재시도의 실제 모습은 시험 밖이라 미확인(§19-G 사람 실기). |
+| 발견 | 1. ΔV4 Q5 문구의 "답의 완료 = `tool_call_update`(completed) + `oo.askAnswer`"와 관측이 다르다. 시나리오의 답 프레임은 `oo.settled`(acp 없음)이고, 두 칸 모두 `session-events.ts:146-150` 계약에 있다. 판정 영향 없음 — 설계자 확인 요청(비차단).<br>2. 전체 vitest(비-DB): 414 실패 = 기준 `b8e535f3` 실패 집합과 같다(양방향 차집합 ∅, `full-head.json` · `full-base.json`). 원인은 SQLite ABI 56 suite(postinstall 이 Electron ABI 로 재빌드한 환경)와 claude CLI 통합 3 파일 11 케이스(CLI 프로세스 종료) — 환경, 변경 무관. 엄밀한 "전체 green"은 이 환경에서 못 얻는다.<br>3. §19-G verify 필수 확인: opencode CLI 통합 통과, claude CLI 통합 3 중 1 실패(기준 동일) — 사용자 PC 판정 필요. lint 경고 20 은 기준과 같은 수(0 오류). |
+
+`Criteria-Met: 9/9` — 게이트 PASS 의 pair → AC 사본(AC1 VP-01 · AC2 VP-03 · AC3·AC4 VP-05 · AC5 VP-06 · AC6 VP-08 · AC7 VP-04 · AC8 VP-02 · AC9 회귀 pair). 검증자 판정 전이다.
+
 ## [검증자 기입] 파생 이슈
 

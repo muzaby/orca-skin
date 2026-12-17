@@ -112,13 +112,15 @@ export async function runIdentityScenario(
   turn.askPendingIds.push('tool-q')
   turn.pendingAskAnswers.push({ toolUseId: 'tool-q', answers: { q1: 'yes' } })
   sender.flushAskAnswers!(turn, turn.owner)
-  // 질문 답의 도구 완료는 창에 없다. 세션 이벤트는 도구 id 를 `acp.toolCallId` 에, 상태를 `acp.status` 에 싣는다.
-  // 참고: 이 시나리오에서는 AskUserQuestion 시작 프레임도 창에 나타나지 않는다 — 이 검사는 그 점에서 공허하다(보고 발견).
+  // 세션 이벤트는 도구 id 를 `acp.toolCallId` 에, 상태를 `acp.status` 에 싣는다.
   const acpOf = (e: object): Record<string, unknown> =>
     ((e as { acp?: object }).acp ?? {}) as Record<string, unknown>
+  const isToolStart = (e: WindowEvent): boolean =>
+    e.type === 'session.tool' &&
+    acpOf(e).toolCallId === 'tool-q' &&
+    acpOf(e).status === 'in_progress'
   const isToolDone = (e: WindowEvent): boolean =>
     e.type === 'session.tool' && acpOf(e).toolCallId === 'tool-q' && acpOf(e).status === 'completed'
-  expect(window.some(isToolDone)).toBe(false)
 
   const steerRowId = await sender.commitUserMessage!(turn, {
     text: 'mid steer prompt',
@@ -188,6 +190,10 @@ export async function runIdentityScenario(
   emit({ ...acceptedError, messageKey: receipt.assistantMessageKey, failure: receipt })
   sender.finalizeTurn!(turn)
   await settle()
+  // 질문 도구 — 시작 프레임이 창에 있어야(양성 짝) 답 뒤 도구 완료 없음 검사가 공허하지 않다. 답은 `oo.settled` 로 간다.
+  // 두 검사는 시나리오가 끝난 창에서 본다.
+  expect(window.some(isToolStart)).toBe(true)
+  expect(window.some(isToolDone)).toBe(false)
 }
 
 // Work 응답 경계 — 첫 입력과 steer 커밋 둘레의 실제 코디네이터 스트림.
