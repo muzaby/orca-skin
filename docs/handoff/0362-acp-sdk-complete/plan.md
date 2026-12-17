@@ -10,7 +10,7 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-17 |
 | 매핑 | H5 4단계 — 옛 이름 제거 + SDK 앱·연결 API(시리즈 design §1). 동작 보존 리팩토링이라 Claude 가 구현한다 |
-| 상태 | **READY(ΔV2)** — V1 + r1 PLAN_GAP 정정(§20) + r1.1 PLAN_GAP 정정(§21). 보호 시험 새 3 · 동작 보존 골든(0359·0360) · 시제품([`prototype.patch`](prototype.patch) · [`prototype-dv1.patch`](prototype-dv1.patch)) · `gate.json`(동치 2) · 앞 handoff 보호 시험 S-12 목록 44(§19-S, ΔV3 대상) |
+| 상태 | **READY(ΔV3)** — V1 + 정정 §20(r1) · §21(r1.1) · §22(r1.2). 보호 시험 새 3 · 동작 보존 골든(0359·0360) · 시제품([`prototype.patch`](prototype.patch) · [`prototype-dv1.patch`](prototype-dv1.patch)) · `gate.json`(동치 2) · 앞 handoff 보호 시험 S-12 목록 44(§19-S, ΔV4 대상) |
 | V mode | `Baseline V` |
 | 기준 커밋 | `520ae9a37`(0361 verify 1 PASS) |
 | gate | `gate.json` · 보호 시험 `tests/` · 시간 예산 600초(사용자 PC) |
@@ -53,9 +53,11 @@
 | D-014 | 하네스 자체 입력의 글은 ACP 표준 `user_message.content` 에 싣는다(messageId = 하네스 uuid · 출처는 지금 `_meta`) | 조정자가 그 글로 사용자 메시지를 커밋한다(`turn-coordinator.ts:442-454`) · 지금 `user_message` 에 내용이 없다(`acp-lifecycle.ts:133-135`) | r1 PLAN_GAP · 설계 턴 | ACTIVE | — |
 | D-015 | 처리기·조정자가 받던 사실은 모두 ACP(표준 필드 · `_meta` · 확장)로 포트를 건넌다 — §20 §10-A 자리 표. 배치 원천 번호 다리는 라운드 1 중간 단계로만 쓰고 끝에서 지운다(안 B) | D-003 · 기본 요구 "acp 운영이 파편화되지 않는것" | r1 PLAN_GAP · 설계 턴 | ACTIVE | — |
 | D-016 | 세션 이벤트는 처리기가 만든다 — 조정자는 세션 이벤트 위에서 정착·턴 규칙을, 송신기는 받은 세션 이벤트에 묶음 키(D-012)를 매겨 저장·창으로. 옛 이벤트는 처리기 밖으로 나가지 않는다 — §21 | D-006 의 자리를 정한다(보탬) · r1.1 PLAN_GAP | r1.1 PLAN_GAP · 설계 턴 | ACTIVE | — |
+| D-017 | 라운드 1 은 세션 이벤트를 만드는 자리를 송신기 → 조정자 발행 자리 → 처리기로 앞당기는 차례로 간다 — 턴 끝마다 골든 green · 생산 typecheck 0. ACP 만 남는 포트는 r1.4 끝부터 — §22 | r1.2 PLAN_GAP · 골든 green 인 중간 지점 | r1.2 PLAN_GAP · 설계 턴 | ACTIVE | — |
 
 ### 갱신 메모
 
+- ΔV3(r1.2 PLAN_GAP, §22): D-017 · 차례를 경계 앞당기기로 다시 짬(r1.2~r1.6) · D-014 는 r1.2 · `HarnessEvent` 는 r1.4 · typecheck 허용 범위 · §10-A 행별 대조(도구 시작 표기 정정). S-12 판은 번호만 ΔV4 로 밀린다.
 - ΔV2(r1.1 PLAN_GAP, §21): D-016 · 라운드 1 차례를 다시 짬(r1.2 에 처리기·조정자·송신기 전환과 `eventBatches` 삭제를 묶음) · 동치 2. S-12 판은 번호만 ΔV3 로 밀린다.
 - ΔV1(r1 PLAN_GAP, §20): D-012~D-015 · IT-02 철회 사례 · C1 좌표 · M3. D-002 가 말한 S-12 판은 번호만 ΔV2 로 밀린다.
 - V1(READY): D-001~D-011. ΔV1 은 r1 구현 뒤 §19-S 의 44 를 다시 쓰고 SDK 연결·처리기·송신기 시험과 핵심 자리를 더한다(D-002).
@@ -358,6 +360,35 @@
 
 - r1.2 는 커밋을 여럿으로 나눠도 되고 턴 끝에서만 골든이 green 이면 된다. S-12 판(§19-S 의 44)은 번호만 ΔV3 로 밀린다.
 
+## 22. ΔV3 — r1.2 PLAN_GAP 정정(설계 턴, 2026-12-17)
+
+판정: r1.2 PLAN_GAP 은 plan 내부 공백이다 — ΔV2 차례는 처리기 → 조정자 → 송신기의 입력 타입을 한 턴에 함께 바꾸게 해 골든이 green 인 중간 지점이 없고, D-014 와 어댑터 사설 타입(`HarnessEvent`)을 어느 턴에도 두지 않았다. **경계를 뒤에서 앞으로 옮기는 차례**로 다시 짠다(D-017): 세션 이벤트를 만드는 일을 송신기 → 조정자 발행 자리 → 처리기 순으로 앞으로 옮기고, 턴마다 그 자리 뒤는 세션 이벤트 · 앞은 지금 그대로라 골든이 green 이다. 옮기는 것은 지금 송신기에 있는 변환(`processorFact` · `fromAcp`)이라 버리는 일이 없다. 구현자 안 1 · 안 2 는 이 차례에 흡수된다(안 2 의 "공존"은 포트가 아니라 처리기 안 전환 시기다 — D-003 · D-015 는 끝 상태로 IT-01 이 본다).
+
+| r1.2 항목 | 판정 | 정정 | 근거(관측) |
+|---|---|---|---|
+| 막힌 자리 1 — 어댑터 출력 전환이 어느 턴에도 없다 | 받음 | `HarnessEvent`(어댑터 사설 · `acp-content` 입력 · 하네스 해석 출력)는 처리기가 어댑터 묶음을 더 받지 않는 턴(r1.4)에 옮긴다 — 그 전에는 포트를 건너는 묶음이 있어 이름만 바꿔도 얻는 것이 없다 | `acp-content.ts:93` · `claude/map.ts:368` |
+| 막힌 자리 2 — D-014 가 어느 턴에도 없다 | 받음 | r1.2 첫 조각(수명 기계 `user_message` 에 받은 입력 글 `content` — 소비자는 r1.4) | `acp-lifecycle.ts:133-135` |
+| 규모 — 한 턴에 처리기·조정자·송신기 | 받음 | D-017 차례(아래) | 처리기 1616줄 · 조정자 701줄(분기 19) · 송신기 808줄(분기 37) · 비보호 시험 97 파일 |
+| §10-A "있음" 열의 행별 대조 | 대조함 — 모두 코드에 있다. 도구 시작은 `tool_call` 이 아니라 in_progress `tool_call_update` 다(표기 정정) | §20 §10-A 의 해당 행을 이 문장으로 읽는다 | `acp-content.ts`(`usage_update` · `subagent_update` · `compaction_update` · `tool_call_update` · `terminal_update` · `acpChildSession` · 확장 둘) · `claude/acp-signals.ts` · `opencode/v1/acp-signals.ts`(`notice`) · `acp-lifecycle.ts`(`user_message` · origin) |
+| typecheck 허용 범위 | 정함 | 턴 끝마다 생산 코드(`typecheck:node` · `typecheck:web`) 0. 시험 typecheck 는 옮기지 않은 비보호 시험과 §19-S 의 44 로 red 를 허용하고, r1.6 끝에는 44 만 남는다 | §11 끝 조건 |
+
+| ID | 결정 | 이유/조건 |
+|---|---|---|
+| D-017 | 라운드 1 은 세션 이벤트를 만드는 자리를 송신기 → 조정자 발행 자리 → 처리기로 앞당기는 차례로 간다. 턴 끝마다 골든 green · 생산 typecheck 0. 중간 턴의 포트는 지금처럼 ACP + 옛 묶음이고, ACP 만 남는 것은 r1.4 끝부터다 | 골든이 green 인 중간 지점 · 버리는 다리 없음(변환을 옮길 뿐) |
+
+### 라운드 1 구현 차례(ΔV3 — ΔV2 차례를 대체)
+
+| 턴 | 할 일 | 그 턴의 끝 |
+|---|---|---|
+| r1 · r1.1(끝남) | 보호 사본 · `_meta` 세 자리 · SDK 앱 연결 · 다리 | 골든 30/30 · IT-02 green |
+| r1.2 | D-014(수명 기계 `user_message.content`) · 발행기·송신기 입력을 세션 이벤트로 — 조정자의 발행 자리(`turn-coordinator.ts` `emit`)에서 옛 이벤트 + 받은 ACP(지금 짝)를 세션 이벤트로 만들고(송신기의 `processorFact` · `fromAcp` 를 옮김), 송신기는 세션 이벤트에 묶음 키(D-012)만 매긴다 | 골든 green |
+| r1.3 | 조정자가 세션 이벤트를 받는다 — 만드는 일을 처리기의 조정자 출구로 옮기고 조정자 분기 19 를 세션 이벤트 · ACP 갱신 종류로 | 골든 green |
+| r1.4 | 처리기가 받은 ACP 만으로 세션 이벤트를 만든다(§20 §10-A 자리 · D-005 기본값 · D-014 글) — `eventBatches` · 다리(`acpOwners` · `OO_ACP_FLUSH`) · 짝 장치(`acp-received.ts` · `takeAcp`) 삭제 · 어댑터 사설 `HarnessEvent` | 골든 green · 포트는 ACP 만 |
+| r1.5 | 백그라운드(D-007) | 골든 green |
+| r1.6 | 공유 옛 타입 · 퇴역 대응표 삭제 · 비보호 시험·표본 이전 · T2 문서 | IT-01 · AT-01 green · 시험 typecheck red 는 44 뿐 → 계획된 반환 |
+
+- 턴을 합쳐도 되지만 자르는 자리는 이 경계 순서를 따른다. S-12 판(§19-S 의 44)은 번호만 ΔV4 로 밀린다.
+
 ## READY self-review
 
 - Decision Ledger ↔ AC 충돌 0 — D-003·D-004·D-009 ↔ AC4 · D-005 ↔ AC5 · D-006·D-007·D-008 ↔ AC2·AC3 · D-010 ↔ AC1 · D-001·D-002 ↔ §19-S · §11 끝 조건.
@@ -366,6 +397,7 @@
 - 설계 커밋은 구현 산출을 담지 않는다 — 시제품은 패치 파일로만 둔다.
 - ΔV1 — ACTIVE 결정 ↔ AC 충돌 0: D-012 ↔ AC2·AC3(골든 키 열) · D-013 ↔ AC5 · D-014 · D-015 ↔ AC4(포트 ACP 만). IT-02 사본은 원본과 함께 고쳤고 r1 트리에서 철회 사례만 red(4/5) · 시제품에서 5/5 · dry-run 형식 오류 0.
 - ΔV2 — ACTIVE 결정 ↔ AC 충돌 0: D-016 ↔ AC2·AC3(골든 · 단일 원천) · AC4(옛 이벤트가 처리기 밖으로 나가지 않음). 보호 시험·AC 변경 없음 · `gate.json` 동치 2 · dry-run 형식 오류 0.
+- ΔV3 — ACTIVE 결정 ↔ AC 충돌 0: D-017 ↔ AC2·AC3(턴마다 골든) · AC4(끝 상태 r1.6). 보호 시험·AC·`gate.json` 변경 없음.
 
 ## [구현자 기입] 구현 보고
 
