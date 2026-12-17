@@ -11,14 +11,7 @@ export function routeNativeSession(live: LiveTurn, nativeId: string, sessionId: 
           ...batch,
           events: batch.events.map((event) =>
             'sessionId' in event && event.sessionId === nativeId ? { ...event, sessionId } : event
-          ),
-          ...(batch.providerEvents
-            ? {
-                providerEvents: batch.providerEvents.map((event) =>
-                  event.sessionId === nativeId ? { ...event, sessionId } : event
-                )
-              }
-            : {})
+          )
         }
       }
     })()

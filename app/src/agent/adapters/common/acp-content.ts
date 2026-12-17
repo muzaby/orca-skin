@@ -14,6 +14,7 @@
 
 import { randomUUID } from 'node:crypto'
 import {
+  OO_BACKGROUND_FACT,
   OO_OUTPUT_CAPTURED_UPDATE,
   OO_PROVIDER_MESSAGE,
   OO_SCHEDULES_UPDATE,
@@ -21,7 +22,7 @@ import {
   type OoAcpSessionUpdate,
   type OoProviderRecord
 } from './acp-extensions'
-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
+import type { BackgroundFact, ProviderMessageEvent } from '../../../shared/background-task'
 import type {
   AcpBackgroundWork,
   AcpMeta,
@@ -98,7 +99,7 @@ export interface AcpContent {
    * 한 하네스 신호의 백그라운드 이벤트 → 터미널 · 합성 도구 호출 갱신과 채널 세션의 백그라운드 목록(ADR-024).
    * 같은 신호의 `map` 보다 먼저 부른다 — 작업 종류를 먼저 알아야 셸 작업을 하위 세션으로 내지 않는다.
    */
-  background(events: readonly (BackgroundEvent | ProviderMessageEvent)[]): AcpLifecycleSignal[]
+  background(events: readonly (BackgroundFact | ProviderMessageEvent)[]): AcpLifecycleSignal[]
   /**
    * 멈출 수 있는 대상의 하네스 작업(ADR-025) — cancel 능력을 알렸고 아직 끝나지 않은 터미널 · 합성 도구 호출 · 하위 세션만.
    * `foreground` 는 아직 전경인 하위 작업을 띄운 도구 id 다(멈추기 전에 백그라운드로 돌려야 하는 하네스가 있다).
@@ -146,6 +147,17 @@ export function providerRecordNotification(record: OoProviderRecord): OoAcpExten
       raw: record.raw,
       ...(record.interpretationErrors ? { interpretationErrors: record.interpretationErrors } : {})
     }
+  }
+}
+
+/**
+ * 백그라운드 사실의 확장 알림(0362 D-019). 처리기는 받은 차례대로 세션 이벤트(`oo.backgroundFact`)로 발행한다. 수명 기계를
+ * 거치지 않는다 — 사실은 목록 · 작업 상태 갱신과 따로 흐르고(0356), 원천 자리가 없다.
+ */
+export function backgroundFactNotification(fact: BackgroundFact): OoAcpExtensionNotification {
+  return {
+    sessionId: fact.sessionId,
+    update: { sessionUpdate: OO_BACKGROUND_FACT, fact }
   }
 }
 

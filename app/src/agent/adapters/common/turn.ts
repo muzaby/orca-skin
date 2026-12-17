@@ -23,7 +23,7 @@ import type {
   SkillInfo
 } from '../../../shared/ipc'
 import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
+import type { BackgroundFact, ProviderMessageEvent } from '../../../shared/background-task'
 
 /** The SDK has not received this input. Its live channel can accept a later retry. */
 export class McpAdmissionError extends Error {}
@@ -141,7 +141,7 @@ export interface TurnRequest {
   recovery?: { history: string; freshStart: boolean; onPrompt: (nativeMessageId: string) => void }
   harnessAgent?: string
   modelVariant?: string
-  onProviderEvent?: (event: BackgroundEvent | ProviderMessageEvent) => void
+  onProviderEvent?: (event: BackgroundFact | ProviderMessageEvent) => void
   // Runtime이 cold spawn에만 주입하는 채널 소유 문맥. frame delegate가 아니다.
   runtimeToolContext?: RuntimeToolContext
   sessionId: string | null

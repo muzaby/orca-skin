@@ -3,7 +3,7 @@
 // 시간·무작위 값은 호출하는 쪽이 고정한다(Date · node:crypto randomUUID).
 
 import { expect } from 'vitest'
-import type { BackgroundEvent } from '../../../shared/background-task'
+import type { BackgroundFact } from '../../../shared/background-task'
 import type { NormalizedEvent } from '../../../shared/ipc'
 import type { SessionEvent } from '../../../shared/session-events'
 
@@ -275,9 +275,9 @@ export const BACKGROUND_OUTPUT_FILE = '/work/background/out.txt'
 // `journaled(event)` 는 그 이벤트의 저장 요청이 이미 나갔는지 알려 준다(공개 전 저장 순서).
 export async function runBackgroundScenario(
   sender: PersistenceSender,
-  published: BackgroundEvent[],
+  published: BackgroundFact[],
   settle: () => Promise<void>,
-  journaled: (event: BackgroundEvent) => boolean
+  journaled: (event: BackgroundFact) => boolean
 ): Promise<{ controller: BackgroundController; mapper: ClaudeBackgroundMapper }> {
   const controller = new BackgroundController({
     tracker: new BackgroundTaskTracker(),

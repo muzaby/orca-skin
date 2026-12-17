@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // 저장기 → infra/ipc/send → electron 런타임 체인을 끊는다 — 이 스위트는 electron 바이너리 없이 돈다.
 
-import type { BackgroundEvent } from '../../../shared/background-task'
+import type { BackgroundFact } from '../../../shared/background-task'
 import { backgroundSessionEvent } from '../../../shared/background-session-event'
 import type { SessionEvent } from '../../../shared/session-events'
 import type { TurnContext } from '../../../node/contracts/turn'
@@ -91,7 +91,7 @@ interface Driver {
   ask(): void
   commit(text: string): Promise<number | null>
   end(): void
-  provider(event: BackgroundEvent, committed: () => void): void
+  provider(event: BackgroundFact, committed: () => void): void
   forget(sessionId: string): void
   settle(): Promise<void>
 }
@@ -326,7 +326,7 @@ const usageUpdate = (): SessionEvent => ({
     _meta: { 'com.orcinus-orca/usage': { inputTokens: 1, outputTokens: 1 } }
   }
 })
-const background = (sequence: number, taskId: string): BackgroundEvent => ({
+const background = (sequence: number, taskId: string): BackgroundFact => ({
   type: 'background.task',
   sessionId: S,
   source: { generation: 'g1', replay: false, sequence, receivedAt: sequence },

@@ -1,9 +1,9 @@
 import type Database from 'better-sqlite3'
 import { createHash } from 'node:crypto'
-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
+import type { BackgroundFact, ProviderMessageEvent } from '../../../shared/background-task'
 import { canonicalJson } from '../../../shared/obj'
 
-type JournalEvent = BackgroundEvent | ProviderMessageEvent
+type JournalEvent = BackgroundFact | ProviderMessageEvent
 
 // A UUID identifies delivery, not immutable content. Corrected payloads are retained.
 export function backgroundJournalKey(event: JournalEvent): string {
@@ -44,7 +44,7 @@ export class BackgroundTaskQueries {
     )
   }
 
-  list(sessionId: string): BackgroundEvent[]
+  list(sessionId: string): BackgroundFact[]
   list(sessionId: string, includeRaw: true): JournalEvent[]
   list(sessionId: string, includeRaw = false): JournalEvent[] {
     const statement = includeRaw ? this.allEvents : this.stateEvents

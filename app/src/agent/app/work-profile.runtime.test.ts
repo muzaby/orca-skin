@@ -7,7 +7,7 @@ import type { HookInput, Options } from '@anthropic-ai/claude-agent-sdk'
 import type { ArtifactRef } from '../../shared/artifacts'
 import type { DbQueries } from '../../data/infra/db'
 import type { NormalizedEvent, Settings } from '../../shared/ipc'
-import type { BackgroundEvent, ProviderMessageEvent } from '../../shared/background-task'
+import type { BackgroundFact, ProviderMessageEvent } from '../../shared/background-task'
 import type { TurnExtensions } from '../adapters/common/turn'
 
 const mock = vi.hoisted(() => ({
@@ -26,6 +26,7 @@ import { ExtensionBuilder } from '../features/extensions/common/builder'
 import { prepareAgentExtensionProfile } from './harnesses/registry'
 import { sendPrepared } from '../adapters/claude/prepared.testfixture'
 import { acpApprovalClient } from '../adapters/common/acp-requests.testfixture'
+import { tapProviderRecords } from '../adapters/common/acp-records.testfixture'
 
 let nativeConfig: string
 beforeEach(async () => {
@@ -231,9 +232,14 @@ it('preserves Work background notifications as provider events without asking fo
     extensions: await workExtensions(),
     acpClient: acpApprovalClient(approve)
   })
+  const tap = await tapProviderRecords(live)
   try {
-    const events: (BackgroundEvent | ProviderMessageEvent)[] = []
-    for await (const batch of live.eventBatches) events.push(...(batch.providerEvents ?? []))
+    // 배치 스트림을 끝까지 소진해 턴을 닫는다 — 배경 사실은 tap 이 받는다.
+    for await (const batch of live.eventBatches) {
+      void batch
+    }
+    await tap.settle()
+    const events: (BackgroundFact | ProviderMessageEvent)[] = tap.facts
     expect(events).toContainEqual(
       expect.objectContaining({
         type: 'background.snapshot',

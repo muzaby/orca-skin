@@ -1,6 +1,6 @@
 import Database from 'better-sqlite3'
 import { afterEach, expect, it } from 'vitest'
-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
+import type { BackgroundFact, ProviderMessageEvent } from '../../../shared/background-task'
 import { backgroundFactOf } from '../../../shared/background-session-event'
 import type { SessionEvent } from '../../../shared/session-events'
 import { PERSISTENCE_SCENARIOS } from '../../../node/shared/contract-persistence.testfixture'
@@ -15,7 +15,7 @@ afterEach(() => {
   for (const connection of connections.splice(0)) connection.close()
 })
 
-type BackgroundJournalEvent = BackgroundEvent | ProviderMessageEvent
+type BackgroundJournalEvent = BackgroundFact | ProviderMessageEvent
 
 it('journals before relay, captures late terminal output, and reloads without raw/currentness leakage', () => {
   const connection = new Database(':memory:')

@@ -5,13 +5,7 @@
 // - `createAcpSink`: 어댑터가 낸 갱신·요청을 연결의 client 문맥으로 보낸다. 연결 전 갱신은 쌓아 두고 연결되면 그 순서대로 보낸다.
 // 연결 자체(`clientApp.connect(agentApp)`)와 처리기 쪽 client 앱은 세션 처리기가 소유한다.
 
-import {
-  agent,
-  methods,
-  type AgentApp,
-  type AgentConnection,
-  type AgentContext
-} from './acp-sdk'
+import { agent, methods, type AgentApp, type AgentConnection, type AgentContext } from './acp-sdk'
 import type {
   AcpCancelSessionNotification,
   AcpCancelTerminalRequest,
@@ -33,7 +27,7 @@ import {
   type AcpAgentHandlers,
   type AcpClientSink
 } from './acp-port'
-import { OO_ACP_FLUSH, type OoAcpExtensionNotification } from './acp-extensions'
+import { OO_ACP_FLUSH, OO_BACKGROUND_FACT, type OoAcpExtensionNotification } from './acp-extensions'
 
 /** 채널이 알리는 ACP 프로토콜 버전 — `shared/acp/v2.ts` 의 원문 기준(protocolVersion 2). */
 export const ACP_PROTOCOL_VERSION = 2
@@ -55,26 +49,36 @@ export function acpAgentApp(
       info: ACP_AGENT_INFO,
       capabilities: {}
     }))
-    .onRequest(methods.agent.session.prompt, ({ params }) => handlers.prompt(params as AcpPromptRequest))
+    .onRequest(methods.agent.session.prompt, ({ params }) =>
+      handlers.prompt(params as AcpPromptRequest)
+    )
     .onNotification(methods.agent.session.cancel, ({ params }) =>
       handlers.cancel(params as AcpCancelSessionNotification)
     )
   if (handlers.setConfigOption) {
     const setConfigOption = handlers.setConfigOption.bind(handlers)
-    app.onRequest(methods.agent.session.setConfigOption, ({ params }) =>
-      setConfigOption(params as AcpSetSessionConfigOptionRequest) as Promise<AcpSetSessionConfigOptionResponse>
+    app.onRequest(
+      methods.agent.session.setConfigOption,
+      ({ params }) =>
+        setConfigOption(
+          params as AcpSetSessionConfigOptionRequest
+        ) as Promise<AcpSetSessionConfigOptionResponse>
     )
   }
   if (handlers.cancelTerminal) {
     const cancelTerminal = handlers.cancelTerminal.bind(handlers)
-    app.onRequest(methods.agent.terminal.cancel, ({ params }) =>
-      cancelTerminal(params as AcpCancelTerminalRequest) as Promise<AcpCancelTerminalResponse>
+    app.onRequest(
+      methods.agent.terminal.cancel,
+      ({ params }) =>
+        cancelTerminal(params as AcpCancelTerminalRequest) as Promise<AcpCancelTerminalResponse>
     )
   }
   if (handlers.cancelToolCall) {
     const cancelToolCall = handlers.cancelToolCall.bind(handlers)
-    app.onRequest(methods.agent.toolCall.cancel, ({ params }) =>
-      cancelToolCall(params as AcpCancelToolCallRequest) as Promise<AcpCancelToolCallResponse>
+    app.onRequest(
+      methods.agent.toolCall.cancel,
+      ({ params }) =>
+        cancelToolCall(params as AcpCancelToolCallRequest) as Promise<AcpCancelToolCallResponse>
     )
   }
   if (bind) app.onConnect(bind)
@@ -82,8 +86,11 @@ export function acpAgentApp(
   app.onRequest('*', ({ method, params }) => {
     // 배달 경계(OO_ACP_FLUSH) — 빈 응답이다. 응답이 앞선 갱신 뒤에 오도록 연결이 배달 차례를 지킨다.
     if (method === OO_ACP_FLUSH) return {}
-    if (!handlers.extension) throw new AcpPortError({ code: ACP_METHOD_NOT_FOUND, message: 'Unknown method' })
-    return handlers.extension({ method, params } as Parameters<NonNullable<AcpAgentHandlers['extension']>>[0])
+    if (!handlers.extension)
+      throw new AcpPortError({ code: ACP_METHOD_NOT_FOUND, message: 'Unknown method' })
+    return handlers.extension({ method, params } as Parameters<
+      NonNullable<AcpAgentHandlers['extension']>
+    >[0])
   })
   return app
 }
@@ -157,7 +164,10 @@ function requireBound<T>(
   client: AgentContext | undefined,
   send: (client: AgentContext) => Promise<unknown>
 ): Promise<T> {
-  if (!client) return Promise.reject(new AcpPortError({ code: ACP_METHOD_NOT_FOUND, message: 'Not connected' }))
+  if (!client)
+    return Promise.reject(
+      new AcpPortError({ code: ACP_METHOD_NOT_FOUND, message: 'Not connected' })
+    )
   return send(client) as Promise<T>
 }
 
@@ -167,11 +177,22 @@ export function aliasSessionSink(
   nativeId: string,
   sessionId: string
 ): AcpClientSink {
+  const alias = <T extends { sessionId: string }>(value: T): T =>
+    value.sessionId === nativeId ? { ...value, sessionId } : value
+  const extension = base.extension
   return {
     ...base,
-    update: (notification) =>
-      base.update(
-        notification.sessionId === nativeId ? { ...notification, sessionId } : notification
-      )
+    update: (notification) => base.update(alias(notification)),
+    // 백그라운드 사실은 몸통에 세션을 싣는다(0362 D-019) — 알림과 사실의 세션을 함께 바꾼다. 나머지 확장은 그대로 간다.
+    extension: extension
+      ? (notification) => {
+          if (notification.update.sessionUpdate !== OO_BACKGROUND_FACT)
+            return extension(notification)
+          return extension({
+            ...alias(notification),
+            update: { ...notification.update, fact: alias(notification.update.fact) }
+          })
+        }
+      : undefined
   }
 }

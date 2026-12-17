@@ -20,7 +20,7 @@ import type { OpenCodeClientLease } from './session-context'
 import { OpenCodeTurnTrace } from './turn-trace'
 import { OpenCodeWaitPhase } from './wait-phase'
 import { OpenCodeAcpSignals } from './acp-signals'
-import { createAcpContent } from '../../common/acp-content'
+import { backgroundFactNotification, createAcpContent } from '../../common/acp-content'
 import { ACP_CONFIG_DEFAULT, createAcpConfig } from '../../common/acp-config'
 import { createAcpLifecycle } from '../../common/acp-lifecycle'
 import {
@@ -28,7 +28,7 @@ import {
   ACP_REQUEST_CANCELLED,
   AcpPortError,
   acpPromptUnsentError,
-  withAcpContent,
+  withAcpContent
 } from '../../common/acp-port'
 import { acpAgentApp, type AcpSink } from '../../common/acp-connection'
 import {
@@ -84,7 +84,8 @@ export function openCodeChannel(
   req: TurnRequest,
   connect: (observer?: { serverStarting?: () => void }) => Promise<OpenCodeClientLease>,
   release: () => void | Promise<void> = () => undefined,
-  preferences: (() => import('../../../../shared/harness').OpenCodePreferences | undefined) | undefined,
+  preferences:
+    (() => import('../../../../shared/harness').OpenCodePreferences | undefined) | undefined,
   acp: AcpSink
 ): LiveTurn {
   const env = { ...process.env, ...req.env }
@@ -253,16 +254,11 @@ export function openCodeChannel(
   const queue: ProviderMessageBatch[] = []
   let submitting: ProviderMessageBatch[] | undefined
   let wake: (() => void) | undefined
-  const publish = (
-    events: NormalizedEvent[],
-    providerEvents?: ProviderMessageBatch['providerEvents'],
-    acpOwners: readonly number[] = []
-  ): void => {
+  const publish = (events: NormalizedEvent[], acpOwners: readonly number[] = []): void => {
     if (closed) return
     const batch = {
       sequence: ++sequence,
       events,
-      ...(providerEvents?.length ? { providerEvents } : {}),
       ...(acpOwners.length ? { acpOwners } : {})
     }
     if (submitting) {
@@ -598,7 +594,7 @@ export function openCodeChannel(
         ...(next.promptUuid ? { uuid: next.promptUuid } : {})
       }
     ])
-    for (const batch of pending) publish(batch.events, batch.providerEvents, batch.acpOwners)
+    for (const batch of pending) publish(batch.events, batch.acpOwners)
   }
   // 포트 prompt 묶음 넘기기(0353) — 마지막이 본 prompt 고 앞 prompt 들은 응답 없이 그 앞에 저장한다. 요청 키가
   // echo 상관키다. 열기만 한 채널의 첫 묶음이 세션을 만든다(지금 첫 제출과 같다).
@@ -802,7 +798,7 @@ export function openCodeChannel(
               : []
           )
           for (const acpSignal of withAcpContent(acpSignals.map(event, received), [
-            ...acpContent.background(mapped.providerEvents),
+            ...acpContent.background(mapped.facts),
             ...acpContent.map(mapped.events)
           ])) {
             // 이 갱신의 원천 자리 — 바로 다음에 내는 `publish(mapped.events)` 의 배치 자리와 맞는다(0362).
@@ -811,6 +807,8 @@ export function openCodeChannel(
           }
           acp.owned(undefined)
         }
+        // 백그라운드 사실은 확장 알림으로 보낸다(0362 D-019). 배치는 그 뒤에 라우팅 자리로만 나간다.
+        for (const fact of mapped.facts) acp.sink.extension?.(backgroundFactNotification(fact))
         const rootFailure = mapped.events.find((value) => value.type === 'error')
         if (
           event.type === 'session.error' &&
@@ -842,11 +840,10 @@ export function openCodeChannel(
           // The consumer can open the next turn as soon as it sees this batch, before the SSE
           // cleanup completes. This channel will accept no more inputs.
           retiredAfterFailure = true
-          publish(mapped.events, mapped.providerEvents, acp.drainOwners())
+          publish(mapped.events, acp.drainOwners())
           return
         }
-        if (mapped.events.length || mapped.providerEvents.length)
-          publish(mapped.events, mapped.providerEvents, acp.drainOwners())
+        if (mapped.events.length || mapped.facts.length) publish(mapped.events, acp.drainOwners())
         const idle =
           event.type === 'session.idle' ||
           (event.type === 'session.status' && event.properties.status.type === 'idle')
@@ -1019,15 +1016,18 @@ export function openCodeChannel(
       if (responseOpen) await abortSession(sessionId)
       return { stillQueued: [] }
     },
-    agent: acpAgentApp({
-      // 모든 Orcinus orca 입력(0353) — 블록을 턴 입력으로 되돌려 지금과 같은 파트를 만든다.
-      prompt: (request) => prompts.prompt(request),
-      // session/cancel 은 interrupt 와 같은 동작이다(영수증만 버린다).
-      cancel: async () => {
-        await live.interrupt()
+    agent: acpAgentApp(
+      {
+        // 모든 Orcinus orca 입력(0353) — 블록을 턴 입력으로 되돌려 지금과 같은 파트를 만든다.
+        prompt: (request) => prompts.prompt(request),
+        // session/cancel 은 interrupt 와 같은 동작이다(영수증만 버린다).
+        cancel: async () => {
+          await live.interrupt()
+        },
+        setConfigOption: (request) => acpConfig.set(request)
       },
-      setConfigOption: (request) => acpConfig.set(request)
-    }, (connection) => acp.bind(connection)),
+      (connection) => acp.bind(connection)
+    ),
     setPermissionMode: async () => {
       throw new Error('OpenCode 권한은 도구 요청마다 승인합니다.')
     },

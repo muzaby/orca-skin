@@ -5,7 +5,7 @@ import {
   applyBackgroundEvent,
   backgroundKey,
   emptyBackgroundState,
-  type BackgroundEvent
+  type BackgroundFact
 } from '../../../../../shared/background-task'
 import {
   BACKGROUND_FLOWS,
@@ -18,8 +18,8 @@ import { ingestBackgroundEvent, useBackgroundStore } from './backgroundStore'
 afterEach(() => useBackgroundStore.setState({ sessions: {}, panels: {} }))
 
 const names = Object.keys(BACKGROUND_FLOWS) as BackgroundFlowName[]
-const eventsOf = (name: BackgroundFlowName): BackgroundEvent[] =>
-  BACKGROUND_FLOWS[name].steps.flatMap((step) => step.events as BackgroundEvent[])
+const eventsOf = (name: BackgroundFlowName): BackgroundFact[] =>
+  BACKGROUND_FLOWS[name].steps.flatMap((step) => step.events as BackgroundFact[])
 const visible = (): ReturnType<typeof projectBackgroundPanel> => {
   const view = useBackgroundStore.getState().sessions.s
   return projectBackgroundPanel(view.state, view.selection)
@@ -40,7 +40,7 @@ describe('백그라운드 이벤트 수신', () => {
     const { steps } = BACKGROUND_FLOWS.workflowRunning
     const ingest = (from: number, to: number): void => {
       for (const step of steps.slice(from, to))
-        for (const event of step.events as BackgroundEvent[]) ingestBackgroundEvent(event)
+        for (const event of step.events as BackgroundFact[]) ingestBackgroundEvent(event)
     }
     // 호출·시작 실패·연결·시작까지 — 시작 이벤트가 실제 실행의 근거다.
     ingest(0, 4)

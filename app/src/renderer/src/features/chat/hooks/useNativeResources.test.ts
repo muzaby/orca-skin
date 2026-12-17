@@ -17,7 +17,7 @@ import type {
   NativeResources,
   NativeResourcesChanged
 } from '../../../../../shared/native-resources'
-import type { BackgroundEvent } from '../../../../../shared/background-task'
+import type { BackgroundFact } from '../../../../../shared/background-task'
 import {
   backgroundSessionEvent,
   type BackgroundSessionEvent
@@ -41,7 +41,7 @@ let currentId: string | null
 let current: ReturnType<typeof useNativeResources>
 const read = vi.fn<(id: string) => Promise<NativeResources>>()
 const observe = vi.fn<(request: unknown, observation: unknown) => void>()
-let backgroundEvent: (event: BackgroundEvent) => void
+let backgroundEvent: (event: BackgroundFact) => void
 const terminated = (sessionId: string, generation: string): void =>
   backgroundEvent({
     type: 'background.connection',

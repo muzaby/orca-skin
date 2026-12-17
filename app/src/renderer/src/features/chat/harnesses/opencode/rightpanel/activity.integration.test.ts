@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import {
   applyBackgroundEvent,
   emptyBackgroundState,
-  type BackgroundEvent
+  type BackgroundFact
 } from '../../../../../../../shared/background-task'
 import type { NormalizedEvent } from '../../../../../../../shared/ipc'
 import { OPENCODE_ACTIVITY_SAMPLE } from '../../../../../../../shared/contract-opencode-activity.testfixture'
@@ -25,8 +25,8 @@ describe('OpenCode activity to panel projection', () => {
           type: 'RECV_EVENT',
           event: legacyToSessionEvent(item as NormalizedEvent)
         }) as typeof state
-      for (const item of step.providerEvents)
-        background = applyBackgroundEvent(background, item as BackgroundEvent)
+      for (const item of step.facts)
+        background = applyBackgroundEvent(background, item as BackgroundFact)
     }
     expect(partsText(state.messages.flatMap((message) => message.parts))).not.toContain(
       'Found source'

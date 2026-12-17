@@ -20,14 +20,14 @@ import type { AgentContext } from '../context'
 import type { WorktreeService } from '../../features/worktrees/service'
 import type { TurnExtensions } from '../../adapters/common/turn'
 import type { BackgroundController } from '../../features/chat/background-controller'
-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
+import type { BackgroundFact, ProviderMessageEvent } from '../../../shared/background-task'
 
 // 턴 코드가 쓰는 저장 입력 — 턴 싱크에 턴 끝과 백그라운드 기록을 더한 것.
 export interface TurnPersistence extends TurnPersistSink<ClientRef> {
   relay(turn: TurnContext<ClientRef>, ev: NormalizedEvent): void
   finalizeTurn(turn: TurnContext<ClientRef>): void
   // 기록이 끝난 뒤에만 `committed` 를 부른다 — 그 뒤에 창에 공개한다.
-  persistProviderEvent(event: BackgroundEvent | ProviderMessageEvent, committed: () => void): void
+  persistProviderEvent(event: BackgroundFact | ProviderMessageEvent, committed: () => void): void
 }
 
 export interface ChatDeps {
@@ -40,7 +40,7 @@ export interface ChatDeps {
   persistence: TurnPersistence
   // 백그라운드 작업 기록의 복원 읽기. 기록(`persistence.persistProviderEvent`)과 같은 순서 안에서
   // 동기로 읽는다 — 턴 저장 스트림(0324 EP-15)과 함께 데이터 호스트로 옮긴다.
-  loadBackgroundEvents: (sessionId: string) => BackgroundEvent[]
+  loadBackgroundEvents: (sessionId: string) => BackgroundFact[]
   // 복원 읽기가 동기라, 기록이 다른 프로세스에 있으면 상태 요청 전에 사본을 채운다(0324).
   prefetchBackgroundEvents?: (sessionId: string) => Promise<void>
   permissionModes: PermissionModeController

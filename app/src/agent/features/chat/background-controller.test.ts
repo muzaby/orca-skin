@@ -1,11 +1,11 @@
 import { expect, it, vi } from 'vitest'
 import { BackgroundController } from './background-controller'
 import { BackgroundTaskTracker } from './background-tasks'
-import { backgroundKey, type BackgroundEvent } from '../../../shared/background-task'
+import { backgroundKey, type BackgroundFact } from '../../../shared/background-task'
 
 it('disposes delivery: a later event is neither persisted nor applied', () => {
   const source = { generation: 'g', sequence: 1, receivedAt: 1, replay: false }
-  const events: BackgroundEvent[] = [
+  const events: BackgroundFact[] = [
     {
       type: 'background.task',
       sessionId: 's',
@@ -204,7 +204,7 @@ it('stops the current recorded task even when history has the same task ID', asy
 })
 it('restores history without treating old live membership as current', () => {
   const source = { generation: 'old', sequence: 1, receivedAt: 1, replay: false }
-  const events: BackgroundEvent[] = [
+  const events: BackgroundFact[] = [
     { type: 'background.snapshot', sessionId: 's', source, tasks: [{ taskId: 't' }] }
   ]
   const controller = new BackgroundController({
