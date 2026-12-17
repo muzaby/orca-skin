@@ -43,6 +43,7 @@
 | 백그라운드 제어(`terminal/cancel` · `tool_call/cancel` · 하위 `session/cancel` · 확장 요청) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/025`](decisions/025-acp-background-control.md) |
 | 세션 이벤트 저장 스트림(`SessionEvent` · `SessionEventOoValues` · 기록기 직접 소비) | [`arch/backend/runtime-ipc.md`](arch/backend/runtime-ipc.md) §2.4 · 결정 근거 [`decisions/027`](decisions/027-session-events-storage.md) |
 | 창 세션 이벤트(`oo:chat:event` · 화면 상태 전이 · `prompt.accepted` · `com.orcinus-orca/segment`) | [`arch/frontend/state.md`](arch/frontend/state.md) · [`IPC_CONTRACT.md`](IPC_CONTRACT.md) · 결정 근거 [`decisions/028`](decisions/028-session-events-screen.md) |
+| 셸 수명 이벤트 이름(`session.busy` · `session.idle` · `approval.pending` · `session.deleted` · `harness.exited`) | [`arch/execution-model.md`](arch/execution-model.md) 연결 표 · 결정 근거 [`decisions/029`](decisions/029-shell-lifecycle-names.md) |
 | **인증 provider · 로그인 프리 Plugin** (로그인 게이트 · LLM 자격증명 · 사내 서비스 · 기본 제공 도구) | [`arch/backend/auth.md`](arch/backend/auth.md) |
 | Electron 보안 경계 · 자격증명 · 원격 전송 스택 | [`arch/backend/security.md`](arch/backend/security.md) |
 | DB · 영속성 · FTS5 | [`arch/backend/persistence.md`](arch/backend/persistence.md) |

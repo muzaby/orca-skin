@@ -1003,6 +1003,11 @@ export const ALLOWED = {
         file: 'scripts/policy/session-events-screen-adr.test.ts',
         reason:
           'ADR-028 ↔ ADR-015·ADR-027·목록·라우팅·IPC·화면 상태 문서의 창 세션 이벤트 계약 대조(0360 AT-02)'
+      },
+      {
+        file: 'scripts/policy/shell-lifecycle-adr.test.ts',
+        reason:
+          'ADR-029 ↔ 실행 모델 수명 이벤트 행·ADR-015·ADR 목록·라우팅 문서의 셸 수명 이벤트 이름 대조(0361 AT-01)'
       }
     ],
     // 실제 CLI·SDK 통합 — 에이전트와 데이터가 한 프로세스 안에서 실제로 맞물려야 성립한다.

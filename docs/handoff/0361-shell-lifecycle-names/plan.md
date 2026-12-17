@@ -193,10 +193,10 @@
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | |
-| 게이트 결과 | |
-| 설계 대비 차이 | |
-| Product/UX 파생 검토 | |
-| 발견 | |
+| 구현 보고 | 구현 완료(r1, IMPL_DONE 후보) — 셸 수명 이벤트 이름을 `session.busy`·`session.idle`·`session.deleted` 로 바꿨다. 보호 시험 4개는 `cmp` 로 원본과 바이트 동일(게이트 ①). 바꾼 파일: `host-protocol.ts` 스키마 · `lifecycle-emitter.ts` 방출·`sessionDeleted` · `bootstrap.ts` 진입점 호출 · `lifecycle-state.ts` 갈래 · 기존 시험·표본 5 파일 이름 · ADR-029 · ADR-015 링크 · 목록 · 실행 모델 행 · 라우팅 · `ui-thread-rules.mjs` 등록. |
+| 게이트 결과 | PASS — [`evidence/gate/r1.md`](evidence/gate/r1.md) · 전체 10 s / 600 s(T1 9 s / 450 s). 보호 4/4 동일 · pair 4/4 통과(VP-04·02·03·01) · 변이 6 red · 찾은 것 0. 가드: lint 오류 0(경고 20, 변경 파일 밖) · typecheck 3종 · `check-ui-thread` · `check-test-budgets` · `check-doc-inventory --check` · `check-product-naming` · `check-migrations-appendonly` 모두 OK. 전체 vitest(비-DB)는 완주하지 못했다 — 두 차례 `src/data/features/history/writer.*` 시험 뒤 출력이 멈춰 중단했다(데이터 호스트 기록 경로, 변경 무관). 변경 영역 범위(`src/main` · `src/agent/app` · `src/node/app` · `src/shared` · transport · `scripts/policy` 등 308 파일)는 306 통과 · 1 실패: `claude-input.cli.integration.test.ts` 8건은 root 실행으로 Claude CLI 가 거부해 변경 전 트리에서도 같은 8건이다(`--dangerously-skip-permissions` 오류). |
+| 설계 대비 차이 | (1) 시제품의 `lifecycle()` 인자 타입 유니온을 `LifecycleEvent['type']`(스키마에서 도출)로 바꿨다. 유니온을 Prettier 가 두 줄로 펴 C1 좌표가 한 줄 밀렸기 때문이고, 주석 두 줄로 줄 수를 맞췄다(56 → 56). 메커니즘은 같다: `deps.emit` 이 여전히 `HostToShell` 로 받으므로 옛 이름은 컴파일과 스키마 양쪽에서 막힌다. 축별(§5): 만료 해당 없음 · 공유 해당 없음(상수 없음) · 재진입 해당 없음(동기 호출) · 다른 무효화 — 스키마 이름이 바뀌면 방출기 타입이 같이 깨진다(이득). AC1~AC4 는 게이트 pair 에서 다시 확인했다. |
+| Product/UX 파생 검토 | 새 사용자 대면 문자열·상태 없음(이름은 셸 내부 계약, B2). 실패 경로 `harness.exited` 는 상태표 5행 그대로 실패 표시를 남긴다. 늦은 응답이 화면을 되돌리는 경로 없음. 로딩·빈 상태·취소·재시도에서 보이는 것은 기준 트리와 같다. 범위 밖 결함 없음. |
+| 발견 | 구현 세부(선조치): (1) 설계 대비 차이 (1) 참조. 범위 밖 관측(멈추지 않음): lint 경고 20건은 렌더러 4개 파일의 기존 경고로 이 변경과 무관하다. 창 채팅 `turn.ended` 와 OpenCode `session.idle` 은 D-005 대로 그대로다. PLAN_GAP 0. |
 
 ## [검증자 기입] 파생 이슈
