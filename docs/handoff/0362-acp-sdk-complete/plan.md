@@ -10,7 +10,7 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-17 |
 | 매핑 | H5 4단계 — 옛 이름 제거 + SDK 앱·연결 API(시리즈 design §1). 동작 보존 리팩토링이라 Claude 가 구현한다 |
-| 상태 | **READY(ΔV4)** — V1 + 정정 §20(r1) · §21(r1.1) · §22(r1.2) · §23(r1.2.1 · 진행 방식 D-018). 보호 시험 새 3 · 동작 보존 골든(0359·0360) · 시제품([`prototype.patch`](prototype.patch) · [`prototype-dv1.patch`](prototype-dv1.patch)) · `gate.json`(동치 2) · 앞 handoff 보호 시험 S-12 목록 44(§19-S, 계획된 반환 뒤) |
+| 상태 | **READY(ΔV5)** — V1 + 정정 §20(r1) · §21(r1.1) · §22(r1.2) · §23(r1.2.1 · 진행 방식 D-018) · §24(r1.3.3 · 백그라운드 사실 D-019). 보호 시험 새 4 · 동작 보존 골든(0359·0360) · 시제품([`prototype.patch`](prototype.patch) · [`prototype-dv1.patch`](prototype-dv1.patch) · [`prototype-dv5.patch`](prototype-dv5.patch)) · `gate.json`(동치 2) · 앞 handoff 보호 시험 S-12 목록 44(§19-S, 계획된 반환 뒤) |
 | V mode | `Baseline V` |
 | 기준 커밋 | `520ae9a37`(0361 verify 1 PASS) |
 | gate | `gate.json` · 보호 시험 `tests/` · 시간 예산 600초(사용자 PC) |
@@ -55,9 +55,11 @@
 | D-016 | 세션 이벤트는 처리기가 만든다 — 조정자는 세션 이벤트 위에서 정착·턴 규칙을, 송신기는 받은 세션 이벤트에 묶음 키(D-012)를 매겨 저장·창으로. 옛 이벤트는 처리기 밖으로 나가지 않는다 — §21 | D-006 의 자리를 정한다(보탬) · r1.1 PLAN_GAP | r1.1 PLAN_GAP · 설계 턴 | ACTIVE | — |
 | D-017 | 라운드 1 은 세션 이벤트를 만드는 자리를 송신기 → 조정자 발행 자리 → 처리기로 앞당기는 차례로 간다 — 턴 끝마다 골든 green · 생산 typecheck 0. ACP 만 남는 포트는 r1.4 끝부터 — §22 | r1.2 PLAN_GAP · 골든 green 인 중간 지점 | r1.2 PLAN_GAP · 설계 턴 | SUPERSEDED | D-018 |
 | D-018 | 규범은 끝 상태 계약과 턴마다 지킬 조건(골든 green · 생산 typecheck 0 · lint 0 · 보호 사본 같음)뿐이다. 턴 자르기 · 임시 포트 · 이전 순서 · 내부 배선은 구현자가 고르고 설계 대비 차이로 적는다. PLAN_GAP 은 끝 상태 계약·턴 조건을 지킬 수 없을 때만 — §23 | PLAN_GAP 네 번의 원인(차례·배선을 규범으로 적음) | 사용자 2026-12-17 | ACTIVE | D-017 을 대체 |
+| D-019 | 백그라운드 사실은 세션 이벤트의 `oo.backgroundFact` 에 산다 — task · call · control 은 `session.task`, snapshot · connection 은 `session.state`. 사실 타입 `BackgroundFact` 는 기록 행 모양 그대로이고 포트는 확장 갱신 `_com.orcinus-orca/background_fact` 다 — §24 | ADR-027 결정 1 · 사실이 ACP 에 자리가 없음 · D-007 의 자리를 정한다(보탬) | r1.3.3 PLAN_GAP · 설계 턴 | ACTIVE | — |
 
 ### 갱신 메모
 
+- ΔV5(r1.3.3 PLAN_GAP, §24): D-019(백그라운드 사실의 자리) · 새 보호 시험 IT-03(VP-04) · `prototype-dv5.patch` · 0360 IT-02 두 줄은 §19-S 판까지 red 허용 · 남은 옛 이름 소비처의 자리 대조.
 - ΔV4(r1.2.1 PLAN_GAP · 진행 방식, §23): D-018(사용자) · D-017 SUPERSEDED · §20~§22 차례 표는 참고 · D-014 는 이미 있음(설계자 오류 정정).
 - ΔV3(r1.2 PLAN_GAP, §22): D-017 · 차례를 경계 앞당기기로 다시 짬(r1.2~r1.6) · D-014 는 r1.2 · `HarnessEvent` 는 r1.4 · typecheck 허용 범위 · §10-A 행별 대조(도구 시작 표기 정정). S-12 판은 번호만 ΔV4 로 밀린다.
 - ΔV2(r1.1 PLAN_GAP, §21): D-016 · 라운드 1 차례를 다시 짬(r1.2 에 처리기·조정자·송신기 전환과 `eventBatches` 삭제를 묶음) · 동치 2. S-12 판은 번호만 ΔV3 로 밀린다.
@@ -408,6 +410,59 @@
 
 - D-017(이전 차례)은 D-018 이 대체한다. S-12 판은 계획된 반환 뒤의 설계 턴이 한다(번호는 그때 붙인다).
 
+## 24. ΔV5 — r1.3.3 PLAN_GAP 정정(설계 턴, 2026-12-18)
+
+판정: r1.3.3 의 (a)는 설계자 누락이다 — D-007 은 백그라운드 사실을 이름 수준(ADR-015 표)으로만 잇고 값이 사는 칸을 적지 않았으며, §8 의 "0356 갱신(있음)"은 필드 수준에서 틀렸다. 0356 ACP 갱신은 작업의 존재·종류·끝(터미널 · `task:` 도구 호출 · 하위 세션 · 목록)만 싣고, 패널과 기록이 쓰는 사실(작업 패치 · 호출 · 연결 · 멈춤 요청 · 수신 원천 `source`)은 ACP 에 자리가 없다. ADR-027 결정 1(ACP 값과 `_meta` 에 없는 값은 `oo`)대로 사실을 `oo.backgroundFact` 에 싣는다(D-019 — 구현자가 시도한 모양과 같다).
+
+| r1.3.3 항목 | 판정 | 처리 | 근거(관측) |
+|---|---|---|---|
+| (a) 사실의 칸 · `SessionEventOoValues` 변경 허용 | 받음 — 설계자 누락 | D-019 · 새 보호 시험 IT-03 · [`prototype-dv5.patch`](prototype-dv5.patch)(타입만). 0360 IT-02 의 `session.task` · `session.state` 두 줄은 이 칸으로 red 가 된다 — §19-S 판(계획된 반환 뒤)에서 D-019 표로 다시 쓰며 그때까지의 red 는 계획된 것이다 | `acp-content.ts:292-361` · `background-task.ts:22-99` · 시제품에서 0360 IT-02 만 red(표본 20 · 28 줄) |
+| (b) 표본 이전 시점 | 이미 정해짐 — 보호 시험(원본 · 사본 · 그 안의 표본)은 설계자만 고친다(S-12 · D-002 · D-018). 비보호 표본(`contract-background-events.testfixture.ts` · `contract-persistence.testfixture.ts` 등)은 구현자가 라운드 1 안에서 차례를 정한다 | 없음 | §19-S · D-018 |
+| (c) `session-events.ts` 는 타입만 | 구현자 몫 — 규칙은 그대로(0345 IT-02). 변환은 다른 모듈에 둔다(예: `background-task.ts`) | 설계 대비 차이로 적는다 | `session-events.contract.test.ts:156-166` |
+| (d) 원본 기록의 저장 자리 | 구현자 몫 — 원본은 세션 이벤트가 아니고 창으로 가지 않는다. 별도 내부 요청(`provider.record`)은 그 계약과 맞다 | 설계 대비 차이로 적는다 | `030-acp-sdk-complete.md:20·38` |
+| (e) 이름 일괄 치환 보류 | 구현자 세션의 승인 문제 — 새 이름은 D-019 가 정한다(`BackgroundFact`) | 없음 | — |
+
+### D-019 — 백그라운드 사실의 자리(끝 상태 계약)
+
+| 칸 | 끝 상태 |
+|---|---|
+| 사실 타입 | `BackgroundFact`(`src/shared/background-task.ts`) — 지금 `BackgroundEvent` 와 같은 모양(봉투 `sessionId` · `source` + 다섯 종류, `type` 문자열 그대로). 기록 행 `payload_json` 이 이 JSON 이다 |
+| 포트 | 어댑터가 낸 사실(task · snapshot · call)은 ACP 확장 갱신 `_com.orcinus-orca/background_fact` 로 건넌다 — 몸통 `{ sessionUpdate, fact }`, 알림 `sessionId` = `fact.sessionId`. 처리기(connection) · 제어기(control)가 만드는 사실은 포트를 건너지 않는다 |
+| 세션 이벤트 | task · call · control → `session.task`, snapshot · connection → `session.state` — `{ type, sessionId: fact.sessionId, oo: { backgroundFact: fact } }`, ACP 값 없음. `SessionEventOoValues` 는 이 두 칸만 더한다(IT-03) |
+| 경로 | 사실 세션 이벤트는 백그라운드 경로(창 `oo:chat:backgroundEvent` · 기록 `provider.event`)로만 간다 — 턴 저장 스트림 · `oo:chat:event` 로 가지 않는다 |
+| 기록 | 데이터 호스트는 `oo.backgroundFact` 로 지금과 같은 행을 쓴다(`event_type` = `fact.type` · `event_key` = `backgroundJournalKey(fact)` · `payload_json` = 사실 JSON). 읽기는 사실 열이다 |
+| 창 | `backgroundStore` 는 받은 세션 이벤트의 `oo.backgroundFact` 를 지금 규칙(`applyBackgroundEvent`)으로 적용한다 — 패널 상태는 기준 트리와 같다(D-008) |
+| 그대로 | 0356 ACP 갱신(터미널 · `task:` 도구 호출 · 하위 세션 · 목록) · 원본 기록(`_com.orcinus-orca/provider_message`, 저장만) |
+| 문서(T2) | ADR-027 결정 1 의 `oo` 칸 목록과 ADR-030 결정 5 에 `oo.backgroundFact` 를 적는다 |
+
+| ID | 결정 | 이유/조건 |
+|---|---|---|
+| D-019 | 백그라운드 사실은 세션 이벤트의 `oo.backgroundFact` 에 산다 — 위 표. 사실 타입 `BackgroundFact` 는 기록 행 모양 그대로이고, 포트는 확장 갱신 `_com.orcinus-orca/background_fact` 다 | ADR-027 결정 1 · ADR-015 표 · D-007 · ADR-030 결정 5 · 사실이 ACP 에 자리가 없음(`acp-content.ts:292-361`) |
+
+### V 증분(ΔV5)
+
+| 노드 | 시험 / AC | 동작 기준 | 보호 시험 | 경로 |
+|---|---|---|---|---|
+| AR-03(NEW) | IT-03 / AC6 | task · call · control 사실은 `session.task`, snapshot · connection 사실은 `session.state` 의 `oo.backgroundFact` 에 ACP 값 없이 실리고, 두 칸이 사실 전부를 나눠 가지며, 사실의 모양은 기록 행(봉투 · 다섯 종류의 필드)과 같다 | `tests/background-fact.contract.test.ts` → `app/src/shared/background-fact.contract.test.ts` | 어댑터 사실 → 확장 갱신 → 처리기 → 세션 이벤트 → 창 `oo:chat:backgroundEvent` · 기록 `provider.event` → 데이터 호스트 행 |
+
+- pair: VP-04 = AR-01 · AR-02 · AR-03 ↔ IT-01 · IT-02 · IT-03(REQUIRED · T1) — `gate.json` 에 더했다. 핵심 자리 · 변이는 더하지 않는다: 칸은 타입이라 항 변이 대상 줄이 없고, task ↔ state 맞바꿈은 IT-03 의 `type` 핀이 잡는다.
+- 선언 경계: IT-03 은 타입 자리만 본다. 창 · 기록이 사실을 세션 이벤트로 감싸 싣는지는 AT-01(IPC 계약 행) · IT-01(`BackgroundEvent` 없음) · verify diff 가 본다.
+- 실측: IT-03 은 기준 트리(`7e6f882ae`)에서 red(진단 5 — `BackgroundFact` 없음 · 두 칸 없음), 시제품에서 1/1 · 0359 IT-02 · 0345 IT-02 · `background-task.test.ts` green · 생산 `typecheck:node` · `typecheck:web` 0. VP-04 에 3.7 s 를 더해 T1 게이트는 약 45 s(직전 r1.3.1 34 s).
+
+### 남은 옛 이름 소비처의 자리 대조(재발 방지)
+
+판정: 호스트 간 소비처 가운데 필드 수준 자리가 없던 것은 백그라운드 사실뿐이었다 — 나머지는 §10-A · D-003 · D-006 · D-016 에 자리가 있고 독립 타입 이름만 남는다(구현자 몫).
+
+| 소비처(생산 소스) | 옛 이름 | 끝 상태 자리 |
+|---|---|---|
+| 창 `backgroundStore.ts` · 전송 `transport/oo.ts` · `api/bridge.ts` · `api/ipc.ts` · 노드 `infra/ipc/send.ts` · 발행기 `route: 'background'` | `BackgroundEvent` | D-019(이번) |
+| 데이터 기록 `history/writer.ts` · `db/background-task-queries.ts` | `BackgroundEvent` · `ProviderMessageEvent` | D-019(이번) · D-007(원본) |
+| 데이터 사용량 `usage/tracker.ts:56` | `telemetry` 의 `usage` 타입 | §10-A `usage_update` `_meta` — 독립 타입만 |
+| 데이터 `history/tool-call-payload.ts:12` | `tool.call.started` 필드 타입 | 저장 세션 이벤트(0359) — 독립 타입만 |
+| `shared/message-id.ts:12` · 발행기 계약 `contracts/session-publisher.ts` | `NormalizedEvent` | §8(세션 이벤트 기준) · D-006 · D-016 |
+| 어댑터 포트 `node/adapters/common/types.ts` · `recovery.ts` | `ProviderMessageBatch` · `eventBatches` | D-003(지움) · §10-A |
+| 예약 `session-runtime.ts:1151` | `session.schedules` 옛 이벤트 | §10-A 확장 `_com.orcinus-orca/schedules` |
+
 ## READY self-review
 
 - Decision Ledger ↔ AC 충돌 0 — D-003·D-004·D-009 ↔ AC4 · D-005 ↔ AC5 · D-006·D-007·D-008 ↔ AC2·AC3 · D-010 ↔ AC1 · D-001·D-002 ↔ §19-S · §11 끝 조건.
@@ -418,6 +473,7 @@
 - ΔV2 — ACTIVE 결정 ↔ AC 충돌 0: D-016 ↔ AC2·AC3(골든 · 단일 원천) · AC4(옛 이벤트가 처리기 밖으로 나가지 않음). 보호 시험·AC 변경 없음 · `gate.json` 동치 2 · dry-run 형식 오류 0.
 - ΔV3 — ACTIVE 결정 ↔ AC 충돌 0: D-017 ↔ AC2·AC3(턴마다 골든) · AC4(끝 상태 r1.6). 보호 시험·AC·`gate.json` 변경 없음.
 - ΔV4 — ACTIVE 결정 ↔ AC 충돌 0: D-018 은 AC·보호 시험·`gate.json` 을 바꾸지 않는다(진행 방식) · D-017 SUPERSEDED.
+- ΔV5 — ACTIVE 결정 ↔ AC 충돌 0: D-019 ↔ AC6(IT-03) · AC4(옛 이름 없음) · D-007 · D-008(같은 행 · 패널 상태). IT-03 기준 트리 red(진단 5) · 시제품 1/1 · 생산 typecheck 0 · dry-run 형식 오류 0.
 
 ## [구현자 기입] 구현 보고
 

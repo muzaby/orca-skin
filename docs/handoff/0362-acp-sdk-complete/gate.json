@@ -15,6 +15,10 @@
     {
       "source": "docs/handoff/0362-acp-sdk-complete/tests/acp-sdk-complete-adr.test.ts",
       "target": "app/scripts/policy/acp-sdk-complete-adr.test.ts"
+    },
+    {
+      "source": "docs/handoff/0362-acp-sdk-complete/tests/background-fact.contract.test.ts",
+      "target": "app/src/shared/background-fact.contract.test.ts"
     }
   ],
   "pairs": [
@@ -33,7 +37,8 @@
       "tests": [
         "scripts/policy/acp-sdk-complete.test.ts",
         "src/shared/acp-oo-meta.contract.test.ts",
-        "src/shared/session-events.storage.contract.test.ts"
+        "src/shared/session-events.storage.contract.test.ts",
+        "src/shared/background-fact.contract.test.ts"
       ]
     },
     {
