@@ -114,8 +114,9 @@ import {
   AcpPortError,
   acpPromptUnsentError,
   withAcpContent,
-  type AcpAgentPort
+  type AcpLifecycleSignal,
 } from '../common/acp-port'
+import { acpAgentApp, createAcpSink } from '../common/acp-connection'
 import { createAcpPromptQueue } from '../common/acp-prompt'
 import { claudeToNormalized, type MapContext } from './map'
 import { readClaudeNativeHistory } from './native-history'
@@ -636,11 +637,22 @@ export class ClaudeAdapter implements SessionAdapter {
         ]
     if (!req.openOnly && req.recovery && req.promptUuid) req.recovery.onPrompt(req.promptUuid)
     const receipts = new ClaudeInputReceipts()
+    // ACP 싱크(0362 D-004) — 수명 기계와 사용자 응답 요청은 연결의 client 문맥으로 보낸다. 연결 전 갱신은 쌓는다.
+    const acpSink = createAcpSink()
     // ACP v2 에이전트 포트(0347) — 하네스 신호를 수명 기계에 넣는다. 아직 판정에는 쓰지 않는다.
-    const lifecycle = createAcpLifecycle(req.acpClient, sessionId ?? '')
+    const lifecycle = createAcpLifecycle(acpSink.sink, sessionId ?? '')
+    // 배치의 갱신을 수명 기계에 넣고, 이 배치가 실어 갈 원천 자리 목록을 돌려준다(0362 — 처리기가 이벤트에 붙인다).
+    const applyBatchAcp = (signals: readonly AcpLifecycleSignal[]): number[] => {
+      for (const signal of signals) {
+        acpSink.owned(signal.kind === 'update' ? signal.owner : undefined)
+        lifecycle.apply(signal)
+      }
+      acpSink.owned(undefined)
+      return acpSink.drainOwners()
+    }
     // 사용자 응답 요청(ADR-023) — main 요청은 채널 세션, 하위 에이전트 요청은 그 작업(task_id = agentID)을 띄운
     // Agent 도구의 하위 세션이다. 그 작업을 아직 모르면 요청을 낼 세션이 없다 — 허락이 아니다.
-    const approve = acpUserRequester(req.acpClient, lifecycle, (action, toolCallId) => {
+    const approve = acpUserRequester(acpSink.sink, lifecycle, (action, toolCallId) => {
       const agentId = action.providerRequest?.agentId
       if (agentId === undefined) return { toolCallId }
       const parent = ctx.taskToolUseById?.get(agentId)
@@ -1242,12 +1254,13 @@ export class ClaudeAdapter implements SessionAdapter {
               : []
           )
           // 백그라운드 이벤트를 먼저 — 작업 종류를 알아야 셸 작업을 하위 세션으로 내지 않는다(ADR-024).
-          for (const signal of withAcpContent(acpSignals.map(msg, received), [
-            ...acpContent.background(provider.events),
-            ...acpContent.map(events)
-          ]))
-            lifecycle.apply(signal)
-          yield { sequence: sequence++, events, providerEvents: provider.events }
+          const acpOwners = applyBatchAcp(
+            withAcpContent(acpSignals.map(msg, received), [
+              ...acpContent.background(provider.events),
+              ...acpContent.map(events)
+            ])
+          )
+          yield { sequence: sequence++, events, providerEvents: provider.events, acpOwners }
         }
         const summaries = [
           ...receipts.drain(ctx.sessionId),
@@ -1255,8 +1268,9 @@ export class ClaudeAdapter implements SessionAdapter {
           ...drainCompactSummaries(true),
           ...drainTurnEnded()
         ]
-        for (const signal of acpContent.map(summaries)) lifecycle.apply(signal)
-        if (summaries.length > 0) yield { sequence: sequence++, events: summaries }
+        const summaryOwners = applyBatchAcp(acpContent.map(summaries))
+        if (summaries.length > 0)
+          yield { sequence: sequence++, events: summaries, acpOwners: summaryOwners }
       } catch (err) {
         const events: NormalizedEvent[] = [
           ...receipts.drain(ctx.sessionId),
@@ -1281,8 +1295,8 @@ export class ClaudeAdapter implements SessionAdapter {
           if (submittedPrompt) event.responseInputIds = [submittedPrompt]
           events.push(event)
         }
-        for (const signal of acpContent.map(events)) lifecycle.apply(signal)
-        if (events.length > 0) yield { sequence: sequence++, events }
+        const errorOwners = applyBatchAcp(acpContent.map(events))
+        if (events.length > 0) yield { sequence: sequence++, events, acpOwners: errorOwners }
       } finally {
         // 어떤 경로로 끝나든 입력 스트림을 닫아(멱등) 핸들/서브프로세스 누수를 막는다.
         close()
@@ -1378,7 +1392,7 @@ export class ClaudeAdapter implements SessionAdapter {
         if (!res || !Array.isArray(res.still_queued)) return undefined
         return { stillQueued: res.still_queued.filter((u): u is string => typeof u === 'string') }
       },
-      acp: {
+      agent: acpAgentApp({
         // 모든 Orcinus orca 입력(0353) — 블록을 턴 입력으로 되돌려 지금과 같은 SDK 사용자 메시지를 만든다.
         prompt: (request) => prompts.prompt(request),
         cancel: async ({ sessionId }) => {
@@ -1418,7 +1432,7 @@ export class ClaudeAdapter implements SessionAdapter {
             })
           return { backgrounded: await handle.backgroundTasks(request.params.toolCallId) }
         }
-      } satisfies AcpAgentPort,
+      }, (connection) => acpSink.bind(connection)),
       setModel: async (model) => {
         await handle.setModel(modelForCli(model, contextEnv, settings?.model))
         acpConfig.report('model', model ?? ACP_CONFIG_DEFAULT)

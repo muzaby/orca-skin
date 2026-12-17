@@ -29,8 +29,8 @@ import {
   AcpPortError,
   acpPromptUnsentError,
   withAcpContent,
-  type AcpAgentPort
 } from '../../common/acp-port'
+import { acpAgentApp, type AcpSink } from '../../common/acp-connection'
 import {
   createAcpPromptQueue,
   type AcpPromptHand,
@@ -84,7 +84,8 @@ export function openCodeChannel(
   req: TurnRequest,
   connect: (observer?: { serverStarting?: () => void }) => Promise<OpenCodeClientLease>,
   release: () => void | Promise<void> = () => undefined,
-  preferences?: () => import('../../../../shared/harness').OpenCodePreferences | undefined
+  preferences: (() => import('../../../../shared/harness').OpenCodePreferences | undefined) | undefined,
+  acp: AcpSink
 ): LiveTurn {
   const env = { ...process.env, ...req.env }
   const firstSubmission = Promise.withResolvers<void>()
@@ -129,7 +130,7 @@ export function openCodeChannel(
   let sessionId = req.sessionId
   // ACP v2 에이전트 포트(0348) — root 세션의 하네스 신호를 수명 기계에 넣는다. 아직 판정에는 쓰지 않는다.
   // 첫 제출(submitPrepared initial)이 세션을 정하며 대응을 만들고 수명 기계를 bind 한다 — 그 전에는 신호가 없다.
-  const lifecycle = createAcpLifecycle(req.acpClient)
+  const lifecycle = createAcpLifecycle(acp.sink)
   // 설정 옵션(ADR-020) — 모델·에이전트·변형. OpenCode 는 prompt 마다 이 값을 싣는다(적용은 다음 prompt 부터).
   const modelChoices = req.modelOptions ?? []
   let agentChoices: { value: string; name: string }[] = []
@@ -254,13 +255,15 @@ export function openCodeChannel(
   let wake: (() => void) | undefined
   const publish = (
     events: NormalizedEvent[],
-    providerEvents?: ProviderMessageBatch['providerEvents']
+    providerEvents?: ProviderMessageBatch['providerEvents'],
+    acpOwners: readonly number[] = []
   ): void => {
     if (closed) return
     const batch = {
       sequence: ++sequence,
       events,
-      ...(providerEvents?.length ? { providerEvents } : {})
+      ...(providerEvents?.length ? { providerEvents } : {}),
+      ...(acpOwners.length ? { acpOwners } : {})
     }
     if (submitting) {
       submitting.push(batch)
@@ -595,7 +598,7 @@ export function openCodeChannel(
         ...(next.promptUuid ? { uuid: next.promptUuid } : {})
       }
     ])
-    for (const batch of pending) publish(batch.events, batch.providerEvents)
+    for (const batch of pending) publish(batch.events, batch.providerEvents, batch.acpOwners)
   }
   // 포트 prompt 묶음 넘기기(0353) — 마지막이 본 prompt 고 앞 prompt 들은 응답 없이 그 앞에 저장한다. 요청 키가
   // echo 상관키다. 열기만 한 채널의 첫 묶음이 세션을 만든다(지금 첫 제출과 같다).
@@ -774,7 +777,7 @@ export function openCodeChannel(
                   // 사용자 응답 요청(ADR-023) — 요청이 속한 세션의 ACP 요청으로 처리기 client 에 낸다. 채널 세션의
                   // 요청이 나가 있는 동안 requires_action 이다(수명 기계).
                   // 도구 호출 없는 권한의 subject 는 그 권한 요청이다.
-                  acpUserRequester(req.acpClient, lifecycle, () =>
+                  acpUserRequester(acp.sink, lifecycle, () =>
                     activity!.requestTarget(
                       event.properties.sessionID,
                       event.properties.tool?.callID ??
@@ -801,8 +804,12 @@ export function openCodeChannel(
           for (const acpSignal of withAcpContent(acpSignals.map(event, received), [
             ...acpContent.background(mapped.providerEvents),
             ...acpContent.map(mapped.events)
-          ]))
+          ])) {
+            // 이 갱신의 원천 자리 — 바로 다음에 내는 `publish(mapped.events)` 의 배치 자리와 맞는다(0362).
+            acp.owned(acpSignal.kind === 'update' ? acpSignal.owner : undefined)
             lifecycle.apply(acpSignal)
+          }
+          acp.owned(undefined)
         }
         const rootFailure = mapped.events.find((value) => value.type === 'error')
         if (
@@ -835,11 +842,11 @@ export function openCodeChannel(
           // The consumer can open the next turn as soon as it sees this batch, before the SSE
           // cleanup completes. This channel will accept no more inputs.
           retiredAfterFailure = true
-          publish(mapped.events, mapped.providerEvents)
+          publish(mapped.events, mapped.providerEvents, acp.drainOwners())
           return
         }
         if (mapped.events.length || mapped.providerEvents.length)
-          publish(mapped.events, mapped.providerEvents)
+          publish(mapped.events, mapped.providerEvents, acp.drainOwners())
         const idle =
           event.type === 'session.idle' ||
           (event.type === 'session.status' && event.properties.status.type === 'idle')
@@ -1012,7 +1019,7 @@ export function openCodeChannel(
       if (responseOpen) await abortSession(sessionId)
       return { stillQueued: [] }
     },
-    acp: {
+    agent: acpAgentApp({
       // 모든 Orcinus orca 입력(0353) — 블록을 턴 입력으로 되돌려 지금과 같은 파트를 만든다.
       prompt: (request) => prompts.prompt(request),
       // session/cancel 은 interrupt 와 같은 동작이다(영수증만 버린다).
@@ -1020,7 +1027,7 @@ export function openCodeChannel(
         await live.interrupt()
       },
       setConfigOption: (request) => acpConfig.set(request)
-    } satisfies AcpAgentPort,
+    }, (connection) => acp.bind(connection)),
     setPermissionMode: async () => {
       throw new Error('OpenCode 권한은 도구 요청마다 승인합니다.')
     },

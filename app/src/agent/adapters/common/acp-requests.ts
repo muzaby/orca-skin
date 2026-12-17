@@ -24,7 +24,7 @@ import type {
 import { isRecord } from '../../../shared/obj'
 import { methods } from './acp-sdk'
 import { acpToolKind } from './acp-content'
-import type { AcpClientPort } from './acp-port'
+import type { AcpClientSink } from './acp-port'
 import type { AcpLifecycle } from './acp-lifecycle'
 
 /** 요청 `_meta` — 공급자가 준 요청 좌표(`ProviderApprovalRequest`). */
@@ -353,7 +353,7 @@ export function acpUserResponse(
  * `requestPermission` 이 없으면 undefined — 어댑터는 승인 게이트를 걸지 않는다(지금 길과 같다).
  */
 export function acpUserRequester(
-  client: AcpClientPort | undefined,
+  client: AcpClientSink | undefined,
   lifecycle: AcpLifecycle,
   target: (
     action: PermissionAction,
