@@ -63,6 +63,14 @@ describe('errorOfMeta 모양 칸 (MD-01)', () => {
     ).toBeUndefined()
   })
 
+  it('값이 null 이거나 category 가 없거나 문자열이 아니면 읽지 않는다 — 객체 검사 뒤 구조 분해가 던지지 않는다', () => {
+    expect(errorOfMeta({ 'com.orcinus-orca/error': null })).toBeUndefined()
+    expect(
+      errorOfMeta({ 'com.orcinus-orca/error': { message: 'm', retryable: true } })
+    ).toBeUndefined()
+    expect(errorOfMeta({ 'com.orcinus-orca/error': { ...base, category: 5 } })).toBeUndefined()
+  })
+
   it('형제 키(세션 패치)가 있어도 오류 자리만 읽는다', () => {
     const meta = { 'com.orcinus-orca/session': { model: 'x' } }
     expect(errorOfMeta(meta)).toBeUndefined()

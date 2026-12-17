@@ -277,7 +277,8 @@ describe('createAcpContent — 표 C1 (VP-01)', () => {
         update: {
           sessionUpdate: 'tool_call_update',
           toolCallId: 'tr-4',
-          status: 'cancelled'
+          status: 'cancelled',
+          _meta: { 'com.orcinus-orca/retracted': true }
         }
       },
       {
@@ -285,7 +286,8 @@ describe('createAcpContent — 표 C1 (VP-01)', () => {
         update: {
           sessionUpdate: 'tool_call_update',
           toolCallId: 'tr-5',
-          status: 'cancelled'
+          status: 'cancelled',
+          _meta: { 'com.orcinus-orca/retracted': true }
         }
       }
     ])
@@ -471,7 +473,8 @@ describe('createAcpContent — 표 C1 (VP-01)', () => {
       update: {
         sessionUpdate: 'tool_call_update',
         toolCallId: 'child-tool',
-        status: 'cancelled'
+        status: 'cancelled',
+        _meta: { 'com.orcinus-orca/retracted': true }
       }
     })
 
