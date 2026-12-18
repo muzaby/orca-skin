@@ -24,15 +24,16 @@ const { messages, queryMock, closed } = vi.hoisted(() => {
 vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: queryMock }))
 
 import { ClaudeAdapter } from './adapter'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import { sendPrepared } from './prepared.testfixture'
-import { tapProviderRecords } from '../common/acp-records.testfixture'
+import { tapProviderRecords, type AcpUpdateBody } from '../common/acp-records.testfixture'
 import type { OoProviderRecord } from '../common/acp-extensions'
 import type { BackgroundFact } from '../../../shared/background-task'
 
 async function collect(): Promise<{
   live: LiveTurn
-  batches: ProviderMessageBatch[]
+  /** 처리기가 받은 ACP 갱신 — 내용 갱신(도구·응답·입력)과 상태가 받은 차례대로(0362 D-003). */
+  updates: readonly AcpUpdateBody[]
   /** 백그라운드 사실 — 처리기가 받는 확장 갱신(0362 D-019). */
   provider: BackgroundFact[]
   /** 원본 메시지 기록 — 처리기가 받는 확장 갱신(0362 D-007). */
@@ -45,11 +46,14 @@ async function collect(): Promise<{
     extensions: { skills: [] }
   })
   const tap = await tapProviderRecords(live)
-  const batches: ProviderMessageBatch[] = []
-  for await (const batch of live.eventBatches) batches.push(batch)
+  await live.finished.catch(() => undefined)
   const records = await tap.settle()
-  return { live, batches, provider: tap.facts, records }
+  return { live, updates: tap.updates, provider: tap.facts, records }
 }
+
+// 내용 갱신만 — 도구 호출·응답·사용자 입력 갱신(상태 · 세션 정보 · 확장 원본 기록 제외).
+const contentOf = (updates: readonly AcpUpdateBody[]): AcpUpdateBody[] =>
+  updates.filter((u) => /^(tool_call|agent_|user_message)/.test(u.update.sessionUpdate))
 
 beforeEach(() => {
   messages.length = 0
@@ -85,8 +89,8 @@ describe('0231 Claude provider lane', () => {
       future: { x: 1 }
     }
     messages.push(raw)
-    const { batches, provider, records } = await collect()
-    expect(batches.flatMap((b) => b.events)).toEqual([])
+    const { updates, provider, records } = await collect()
+    expect(contentOf(updates)).toEqual([])
     expect(provider).toEqual([])
     expect(records).toContainEqual(expect.objectContaining({ type: 'provider.message', raw }))
   })
@@ -150,12 +154,13 @@ describe('0231 Claude provider lane', () => {
         message: { content: [{ type: 'tool_result', tool_use_id: 'call1', content: 'model text' }] }
       }
     )
-    const { batches, provider } = await collect()
-    expect(batches.flatMap((b) => b.events)).toContainEqual(
+    const { updates, provider } = await collect()
+    expect(updates.map((u) => u.update)).toContainEqual(
       expect.objectContaining({
-        type: 'tool.call.completed',
-        result: 'model text',
-        structuredOutput: output
+        sessionUpdate: 'tool_call_update',
+        status: 'completed',
+        rawOutput: 'model text',
+        _meta: expect.objectContaining({ 'com.orcinus-orca/structuredOutput': output })
       })
     )
     expect(provider).toContainEqual(
