@@ -1,3 +1,4 @@
+import { sessionPatchEvent } from '../../../shared/session-facts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeClient } from '../../../node/infra/ipc/client.testfixture'
 import { resolve } from 'node:path'
@@ -273,11 +274,7 @@ describe('handleChatSend — 지원하지 않는 권한 모드 보정 (AT-14)', 
     const result = await run('claude-sonnet-4-5', undefined)
     expect(result.requestMode).toBe('default')
     expect(result.planApprovalMode).toBe('default')
-    expect(mocks.sendChatEvent).toHaveBeenCalledWith(expect.anything(), {
-      type: 'session.updated',
-      sessionId: 'session-1',
-      patch: { permissionMode: 'default' }
-    })
+    expect(mocks.sendChatEvent).toHaveBeenCalledWith(expect.anything(), sessionPatchEvent('session-1', { permissionMode: 'default' }))
   })
 
   it('0249 VP-37 — 새 SDK init 보고를 실제 send의 세션 확정 후 controller와 renderer에 반영한다', async () => {
@@ -296,22 +293,14 @@ describe('handleChatSend — 지원하지 않는 권한 모드 보정 (AT-14)', 
       }
       fields.onPermissionModeChanged('created', 'plan')
       expect(permissionModes.getCurrentMode('created')).toBe('default')
-      expect(mocks.sendChatEvent).not.toHaveBeenCalledWith(expect.anything(), {
-        type: 'session.updated',
-        sessionId: 'created',
-        patch: { permissionMode: 'plan' }
-      })
+      expect(mocks.sendChatEvent).not.toHaveBeenCalledWith(expect.anything(), sessionPatchEvent('created', { permissionMode: 'plan' }))
       harness.turn.dbSessionId = 'created'
       const confirmed = harness.turn as typeof harness.turn & {
         onSessionConfirmed: (sessionId: string) => void
       }
       confirmed.onSessionConfirmed('created')
       expect(permissionModes.getCurrentMode('created')).toBe('plan')
-      expect(mocks.sendChatEvent).toHaveBeenLastCalledWith(harness.sender, {
-        type: 'session.updated',
-        sessionId: 'created',
-        patch: { permissionMode: 'plan' }
-      })
+      expect(mocks.sendChatEvent).toHaveBeenLastCalledWith(harness.sender, sessionPatchEvent('created', { permissionMode: 'plan' }))
     })
     await handleChatSend(harness.deps as never, { sender: harness.sender } as never, {
       text: 'work',
@@ -456,11 +445,7 @@ describe('0304 resolved send', () => {
     })
     expect(h.deps.ctx.db.updateSessionProviderKey).toHaveBeenCalledTimes(1)
     expect(setMode).toHaveBeenCalledWith('session-1', 'auto_classified')
-    expect(mocks.sendChatEvent).toHaveBeenCalledWith(h.sender, {
-      type: 'session.updated',
-      sessionId: 'session-1',
-      patch: { permissionMode: 'auto_classified' }
-    })
+    expect(mocks.sendChatEvent).toHaveBeenCalledWith(h.sender, sessionPatchEvent('session-1', { permissionMode: 'auto_classified' }))
   })
 })
 

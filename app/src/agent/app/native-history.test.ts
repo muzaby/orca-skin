@@ -14,6 +14,7 @@ import type { AgentContext } from './context'
 import { createNativeHistoryReader, nativeHistoryBusy } from './native-history'
 import { passthroughRuntimeConfig } from './runtime-config.testfixture'
 import { withFakeData } from './context.testfixture'
+import { harnessLive } from '../adapters/common/harness-live.testfixture'
 vi.mock('../../node/infra/config/oo-config', () => ({ appEnv: () => ({ APP_ENV: 'app' }) }))
 vi.mock('../../node/infra/ipc/send', () => ({ sendChatEvent: vi.fn() }))
 
@@ -200,40 +201,31 @@ describe('native history composition', () => {
           { name: 'plugin:review', source: 'plugin', description: 'Review', argumentHint: '' }
         ]
       }
-      let closed = false
-      let queued = 1
-      let wake: (() => void) | undefined
-      const close = vi.fn(() => {
-        closed = true
-        wake?.()
+      // 0362 — 채널은 ACP agent 앱이다. 끝(telemetry)은 발행 경로로 idle 갱신이 되고, 후속 턴은 입력 채널로 연다.
+      const closeSpy = vi.fn()
+      const pushTurnSpy = vi.fn()
+      const sendMessage = vi.fn((request: TurnRequest) => {
+        const sessionId = request.sessionId!
+        const h = harnessLive(sessionId)
+        h.emit({ type: 'telemetry', sessionId })
+        const pushTurn = vi.fn(async (next: unknown) => {
+          pushTurnSpy(next)
+          h.open()
+          h.emit({ type: 'telemetry', sessionId })
+          return { kind: 'accepted' as const }
+        })
+        const close = vi.fn(() => {
+          closeSpy()
+          h.live.close()
+        })
+        return {
+          ...h.live,
+          providerGeneration: resources.generation,
+          nativeResources: async () => resources,
+          pushTurn,
+          close
+        }
       })
-      const pushTurn = vi.fn(async () => {
-        queued++
-        wake?.()
-        return { kind: 'accepted' as const }
-      })
-      const sendMessage = vi.fn((request: TurnRequest) => ({
-        providerGeneration: resources.generation,
-        nativeResources: async () => resources,
-        pushTurn,
-        eventBatches: (async function* () {
-          let sequence = 0
-          while (!closed) {
-            while (queued > 0) {
-              queued--
-              yield {
-                sequence: sequence++,
-                events: [{ type: 'telemetry' as const, sessionId: request.sessionId! }]
-              }
-            }
-            if (!closed)
-              await new Promise<void>((resolve) => {
-                wake = resolve
-              })
-          }
-        })(),
-        close
-      }))
       const execution = { id: backend, sendMessage } as unknown as RuntimeSessionAdapter
       const supervisor = new RuntimeSupervisor()
       const previous = new SessionRuntime(execution)
@@ -243,7 +235,8 @@ describe('native history composition', () => {
         cwd: '/actual/worktree',
         extensions: { skills: [] }
       }
-      for await (const event of previous.send(request)) expect(event.type).toBe('telemetry')
+      // 끝은 idle 상태 갱신으로 나온다(0362 — 옛 telemetry 사건).
+      for await (const event of previous.send(request)) expect(event.type).toBe('session.state')
       supervisor.releaseRuntime('s', previous)
       expect(supervisor.peekRuntime('s')).toBe(previous)
       const refresh = createAgentRefresh(f.ctx, {
@@ -256,7 +249,7 @@ describe('native history composition', () => {
         expect(previous.providerGeneration).toBe(`${backend}-live`)
         expect(await previous.nativeResources()).toEqual(resources)
       }
-      expect(close).not.toHaveBeenCalled()
+      expect(closeSpy).not.toHaveBeenCalled()
       expect(previous.state).toBe('live')
       expect(supervisor.peekRuntime('s')).toBe(previous)
       const prepared = await resolveTurn(f.ctx, supervisor as never, f.adapter, {
@@ -275,9 +268,9 @@ describe('native history composition', () => {
         cwd: prepared.value.sessionMeta!.cwd!,
         env: prepared.value.resolved.prepared.env
       }))
-        expect(event.type).toBe('telemetry')
+        expect(event.type).toBe('session.state')
       expect(sendMessage).toHaveBeenCalledOnce()
-      expect(pushTurn).toHaveBeenCalledExactlyOnceWith({ text: 'next input' })
+      expect(pushTurnSpy).toHaveBeenCalledExactlyOnceWith({ text: 'next input' })
       expect(prepared.value.resolved.prepared.env).toMatchObject({ PROVIDER_ENV: 'override' })
       expect(await next.nativeResources()).toEqual(resources)
       expect(f.read).not.toHaveBeenCalled()

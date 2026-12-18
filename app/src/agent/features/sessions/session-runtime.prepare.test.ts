@@ -1,7 +1,8 @@
 import { expect, it, vi } from 'vitest'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { HarnessEvent } from '../../adapters/common/harness-event'
+import { harnessLive } from '../../adapters/common/harness-live.testfixture'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { getLogger } from '../../../node/infra/log/registry'
@@ -20,43 +21,21 @@ function req(overrides: Partial<TurnRequest> = {}): TurnRequest {
 }
 
 // 외부에서 이벤트를 밀어 넣는 장수명 채널.
-function channel(): { turn: LiveTurn; emit(event: NormalizedEvent): void; pushed: number } {
-  const queue: ProviderMessageBatch[] = []
-  let wake: (() => void) | null = null
-  let closed = false
-  let sequence = 0
+function channel(): { turn: LiveTurn; emit(event: HarnessEvent): void; pushed: number } {
+  // 0362 — 채널은 ACP agent 앱이다. 사건은 어댑터 발행 경로로 갱신이 되고, 후속 턴은 입력 채널로 연다.
+  const h = harnessLive('s1')
   const state = {
     pushed: 0,
-    emit(event: NormalizedEvent): void {
-      queue.push({ sequence: sequence++, events: [event] })
-      wake?.()
-      wake = null
+    emit(event: HarnessEvent): void {
+      h.emit(event)
     },
     turn: {
-      eventBatches: (async function* () {
-        while (true) {
-          while (queue.length > 0) yield queue.shift()!
-          if (closed) return
-          await new Promise<void>((resolve) => {
-            if (closed || queue.length > 0) resolve()
-            else wake = resolve
-          })
-        }
-      })(),
-      close: () => {
-        closed = true
-        wake?.()
-        wake = null
-      },
+      ...h.live,
       pushTurn: async () => {
         state.pushed += 1
+        h.open()
         return { kind: 'accepted' as const }
-      },
-      setPermissionMode: async () => {},
-      interrupt: async () => undefined,
-      setModel: async () => {},
-      stopTask: async () => {},
-      backgroundTask: async () => false
+      }
     } satisfies LiveTurn
   }
   return state
@@ -82,7 +61,7 @@ async function collect<T>(iterable: AsyncIterable<T>): Promise<T[]> {
 }
 
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
-const TERMINAL: NormalizedEvent = { type: 'telemetry', sessionId: 's1' }
+const TERMINAL: HarnessEvent = { type: 'telemetry', sessionId: 's1' }
 
 it('준비가 돌려준 값을 판정 뒤 sendMessage 의 prepared 로 그대로 싣는다', async () => {
   const ch = channel()
