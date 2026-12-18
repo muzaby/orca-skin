@@ -4,7 +4,7 @@ Node 쪽 코드(Electron 셸 + 두 utilityProcess 호스트 + 공용)는 **실�
 
 > 정본 우선: 실행 주체·프로세스 경계·배치 규칙은 [`../../docs/arch/execution-model.md`](../../docs/arch/execution-model.md), 채널 계약은 [`../../docs/IPC_CONTRACT.md`](../../docs/IPC_CONTRACT.md), 범용 정규화 계층은 [`../../docs/arch/backend/provider-runtime.md`](../../docs/arch/backend/provider-runtime.md), **인증·게이트·Harness 실행 구성·Plugin 은 [`../../docs/arch/backend/auth.md`](../../docs/arch/backend/auth.md)**.
 >
-> ⚠️ **`provider-runtime.md` 와 `auth.md` 는 다른 문서다** — 전자는 *턴 이벤트 정규화 계층*(NormalizedEvent·PermissionBridge), 후자는 *인증과 그 소비 경계*(`AuthDefinition`·`AuthMethod`·`Grant`·`BoundAuth`). 이름이 닮았으니 인용 전에 확인한다.
+> ⚠️ **`provider-runtime.md` 와 `auth.md` 는 다른 문서다** — 전자는 *턴 이벤트 정규화 계층*(ACP 갱신 → 세션 이벤트 · PermissionBridge), 후자는 *인증과 그 소비 경계*(`AuthDefinition`·`AuthMethod`·`Grant`·`BoundAuth`). 이름이 닮았으니 인용 전에 확인한다.
 
 ## 실행 주체 배치 요약
 

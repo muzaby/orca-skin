@@ -268,6 +268,7 @@ describe('createAcpContent — 표 C1 (VP-01)', () => {
           status: 'cancelled',
           rawOutput: null,
           _meta: {
+            'com.orcinus-orca/isError': false,
             'com.orcinus-orca/nonExecution': { reason: 'denied' }
           }
         }

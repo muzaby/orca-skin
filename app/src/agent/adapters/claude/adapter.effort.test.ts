@@ -12,14 +12,17 @@ const { queryMock, applyFlagSettings, calls } = vi.hoisted(() => {
     applyFlagSettings,
     queryMock: vi.fn((_req: unknown) => {
       void _req
+      // 출력 스트림은 턴이 닫힐 때까지 열려 있다 — 바로 끝나면 구동기가 입력 스트림을 닫아 밀어넣기가 거부된다(SDK 와 같다).
+      let end!: () => void
+      const ended = new Promise<void>((resolve) => (end = resolve))
       return {
         async *[Symbol.asyncIterator]() {
-          yield* []
+          await ended
         },
         setPermissionMode: vi.fn(),
-        interrupt: vi.fn(),
+        interrupt: vi.fn(() => end()),
         setModel: vi.fn(),
-        close: vi.fn(),
+        close: vi.fn(() => end()),
         applyFlagSettings
       }
     })
@@ -48,6 +51,8 @@ import { ClaudeAdapter } from './adapter'
 import type { TurnRequest } from '../common/turn'
 import type { LiveTurn } from '../../../node/adapters/common/types'
 import { sendPrepared } from './prepared.testfixture'
+import { acpCall } from '../common/acp-records.testfixture'
+import { methods } from '../common/acp-sdk'
 
 const baseReq = (): TurnRequest => ({
   sessionId: null,
@@ -88,7 +93,7 @@ describe('ClaudeAdapter — effort', () => {
 
   it('0246 AC10 — same spawn effort and undefined do not apply settings', async () => {
     const channel = await spawn('medium')
-    await channel.acp!.setConfigOption!({
+    await acpCall(channel, methods.agent.session.setConfigOption, {
       sessionId: 's',
       configId: 'effort',
       type: 'id',
@@ -102,7 +107,7 @@ describe('ClaudeAdapter — effort', () => {
 
   it('0246 AC10 — applies a changed effort exactly once via setConfigOption before pushing input', async () => {
     const channel = await spawn()
-    await channel.acp!.setConfigOption!({
+    await acpCall(channel, methods.agent.session.setConfigOption, {
       sessionId: 's',
       configId: 'effort',
       type: 'id',
@@ -111,7 +116,7 @@ describe('ClaudeAdapter — effort', () => {
     expect(await channel.pushTurn!({ text: 'next' })).toEqual({ kind: 'accepted' })
     expect(applyFlagSettings).toHaveBeenCalledExactlyOnceWith({ effortLevel: 'low' })
     expect(calls).toEqual(['apply', 'push'])
-    await channel.acp!.setConfigOption!({
+    await acpCall(channel, methods.agent.session.setConfigOption, {
       sessionId: 's',
       configId: 'effort',
       type: 'id',
@@ -126,7 +131,7 @@ describe('ClaudeAdapter — effort', () => {
     const channel = await spawn()
     applyFlagSettings.mockRejectedValueOnce(new Error('fixture setter failure'))
     await expect(
-      channel.acp!.setConfigOption!({
+      acpCall(channel, methods.agent.session.setConfigOption, {
         sessionId: 's',
         configId: 'effort',
         type: 'id',
@@ -134,7 +139,7 @@ describe('ClaudeAdapter — effort', () => {
       })
     ).rejects.toThrow('fixture setter failure')
     expect(calls).toEqual([])
-    await channel.acp!.setConfigOption!({
+    await acpCall(channel, methods.agent.session.setConfigOption, {
       sessionId: 's',
       configId: 'effort',
       type: 'id',
@@ -155,7 +160,7 @@ describe('ClaudeAdapter — effort', () => {
           acknowledge = resolve
         })
     )
-    const pending = first.acp!.setConfigOption!({
+    const pending = acpCall(first, methods.agent.session.setConfigOption, {
       sessionId: 's',
       configId: 'effort',
       type: 'id',
@@ -167,7 +172,7 @@ describe('ClaudeAdapter — effort', () => {
     await pending
     await first.pushTurn!({ text: 'next' })
     expect(calls).toEqual(['push'])
-    await second.acp!.setConfigOption!({
+    await acpCall(second, methods.agent.session.setConfigOption, {
       sessionId: 's',
       configId: 'effort',
       type: 'id',

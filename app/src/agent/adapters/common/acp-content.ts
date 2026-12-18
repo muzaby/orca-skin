@@ -186,15 +186,8 @@ export function createAcpContent(
   const tasks = new Map<string, { final: boolean }>()
   let listed: AcpBackgroundWork[] | undefined
   let out: AcpLifecycleSignal[] = []
-  // 지금 대응 중인 어댑터 출력의 번호(배치 안 자리) — 그 사이에 낸 갱신이 그 원천을 가리킨다(0362 · 배달 원천 번호).
-  let owner: number | undefined
   const emit = (update: OoAcpSessionUpdate, session?: string): void => {
-    const source = owner === undefined ? {} : { owner }
-    out.push(
-      session
-        ? { kind: 'update', update, session, ...source }
-        : { kind: 'update', update, ...source }
-    )
+    out.push(session ? { kind: 'update', update, session } : { kind: 'update', update })
   }
   // 하위 세션 X 를 처음 쓰기 전에 X 가 난 세션에 소개한다. 반환값은 하위 세션 id.
   const child = (toolRunId: string, title?: string, fallback?: string): string => {
@@ -304,7 +297,6 @@ export function createAcpContent(
     },
     background(events) {
       out = []
-      owner = undefined
       for (const event of events) {
         // 원본 메시지는 `providerRecordNotification` 이 따로 보낸다 — 수명 기계를 거치지 않는다(0362 D-007).
         if (event.type === 'provider.message') continue
@@ -390,8 +382,7 @@ export function createAcpContent(
         open.delete(`${kind}:${session ?? ''}`)
       }
 
-      for (const [index, event] of events.entries()) {
-        owner = index
+      for (const event of events) {
         switch (event.type) {
           case 'message.delta':
           case 'message.reasoning.delta': {
@@ -492,7 +483,9 @@ export function createAcpContent(
                   durationMs: event.durationMs,
                   subagentMeta: event.subagentMeta,
                   structuredOutput: event.structuredOutput,
-                  nonExecution: event.nonExecution
+                  nonExecution: event.nonExecution,
+                  // 실행되지 않은(cancelled) 도구의 오류 여부만 싣는다 — 처리기 `oo.isError`(sessionEventOfAcp). 끝 상태는 status 가 싣는다.
+                  isError: event.nonExecution ? event.isError : undefined
                 }
               ),
               session
@@ -616,7 +609,6 @@ export function createAcpContent(
             break
         }
       }
-      owner = undefined
       return out
     }
   }

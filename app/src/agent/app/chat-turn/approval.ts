@@ -79,10 +79,9 @@ export function createApprovalRequester(
       route: 'relay',
       turn,
       event: {
-        type: 'permission.resolved',
-        ...(turn.dbSessionId ? { sessionId: turn.dbSessionId } : {}),
-        approvalId,
-        resolution
+        type: 'session.permission',
+        sessionId: turn.dbSessionId ?? '',
+        oo: { approvalId, resolution }
       }
     })
     // ask_question 후처리 — 답변을 큐에 적재 후 즉시 페어링 시도(tool_use id 가 먼저 와

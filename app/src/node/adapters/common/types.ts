@@ -1,4 +1,3 @@
-import type { HarnessEvent } from '../../../agent/adapters/common/harness-event'
 import type { AgentKind } from '../../../shared/agent-kind'
 import type { Backend, ClassifiedError, ProviderDescriptor } from '../../../shared/ipc'
 import type { NativeResources } from '../../../shared/native-resources'
@@ -14,21 +13,7 @@ import type {
   TurnRequest
 } from '../../../agent/adapters/common/turn'
 
-export type { Backend, HarnessEvent }
-
-/**
- * 정규화 경계의 원자 단위: provider 원본 메시지 하나가 만든 이벤트 묶음. 백그라운드 사실은 확장 갱신(0362 D-019)으로
- * 먼저 나가므로 배치는 이벤트와 원천 자리만 싣는다 — 배치는 라우팅 자리다.
- */
-export interface ProviderMessageBatch {
-  sequence: number
-  events: HarnessEvent[]
-  /**
-   * 이 배치가 실어 가는 `session/update` 갱신 각각의 원천 자리(배치 `events` 의 번호, 없으면 -1) — 보낸 차례대로.
-   * 처리기는 배달 경계 뒤에 이 개수만큼 받은 갱신을 꺼내 원천 이벤트에 붙인다(0362 · 짝 장치 대체).
-   */
-  acpOwners?: readonly number[]
-}
+export type { Backend }
 
 export type AdapterSubmissionOutcome =
   | { kind: 'restartBeforeAccept' }
@@ -37,7 +22,7 @@ export type AdapterSubmissionOutcome =
 
 // 라이브 핸들 (provider-runtime.md §3). 0067 부터 두 수명 모델을 겸한다: `pushTurn` 을 구현한
 // 어댑터(Claude·OpenCode)는 **장수명 세션 채널** — 응답 뒤에도 입력과 수신을 유지하고,
-// `eventBatches`는 close()까지 다중 턴을 흘린다(프레임 절단은 SessionRuntime). `pushTurn` 미구현
+// 갱신 열은 close()까지 다중 턴을 흘린다(프레임 절단은 처리기). `pushTurn` 미구현
 // 어댑터(mock)는 턴-스코프 — `events` 소비가 끝나면 핸들이 닫힌다(현행 보존). control 메서드는
 // 해당 하네스의 native 제어에 위임되며 지원하지 않는 제어는 성공을 가장하지 않는다.
 export interface LiveTurn {
@@ -54,7 +39,10 @@ export interface LiveTurn {
   nativeResourcesApplied?(revision: string): boolean
   readonly providerGeneration?: string
   reinitialize?(): Promise<void>
-  eventBatches: AsyncIterable<ProviderMessageBatch>
+  /**
+   * 스트림이 끝나면 풀린다(0362 D-003). 어댑터 출력은 ACP 알림뿐이라 끝만 알린다 — 실패면 거부된다.
+   */
+  readonly finished: Promise<void>
   // 멱등 cleanup 계약 — terminal 관측, consumer 조기 종료, abort path 에서 모두 안전해야 한다.
   close(): void
   // 장수명 채널 전용(0067) — 라이브 setter 적용 후 후속 턴 프롬프트를 입력 채널에 push 한다.

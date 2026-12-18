@@ -42,10 +42,11 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({
 
 import { ClaudeAdapter } from './adapter'
 import type { TurnRequest } from '../common/turn'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
-import type { NormalizedEvent, ProviderReportedTelemetry } from '../../../shared/ipc'
+import type { LiveTurn } from '../../../node/adapters/common/types'
+import type { ProviderReportedTelemetry } from '../../../shared/ipc'
+import { ooMetaOf } from '../../../shared/session-facts'
 import { sendPrepared } from './prepared.testfixture'
-import { tapProviderRecords } from '../common/acp-records.testfixture'
+import { collectAcpTurn, tapProviderRecords } from '../common/acp-records.testfixture'
 
 const baseReq = (): TurnRequest => ({
   sessionId: null,
@@ -97,11 +98,8 @@ describe('ClaudeAdapter — forkFrom (0064)', () => {
     ).prompt
     const first = await prompt[Symbol.asyncIterator]().next()
     expect(JSON.stringify(first.value.message.content)).toContain('archived context')
-    const events: NormalizedEvent[] = []
-    for await (const batch of live.eventBatches) events.push(...batch.events)
-    expect(events).toContainEqual(
-      expect.objectContaining({ type: 'input.echo', text: 'hello', uuid: 'recovery-prompt' })
-    )
+    // 입력 메아리(input.echo)는 이제 턴 계층이 낸다(D-014) — 이 시험은 복구 프롬프트 본문까지만 본다.
+    await collectAcpTurn(live)
     live.close()
   })
   it.each([false, true])(
@@ -131,12 +129,14 @@ describe('ClaudeAdapter — forkFrom (0064)', () => {
       expect(options.resume).toBe(nativeId)
       expect(options.sessionId).toBeUndefined()
       const tap = await tapProviderRecords(live)
-      const batches: ProviderMessageBatch[] = []
-      for await (const batch of live.eventBatches) batches.push(batch)
-      expect(batches.flatMap((b) => b.events)).toContainEqual(
-        expect.objectContaining({ type: 'session.updated', sessionId })
-      )
+      await live.finished.catch(() => undefined)
       const records = await tap.settle()
+      expect(tap.updates).toContainEqual(
+        expect.objectContaining({
+          sessionId,
+          update: expect.objectContaining({ sessionUpdate: 'session_info_update' })
+        })
+      )
       expect(records).toContainEqual(
         expect.objectContaining({
           type: 'provider.message',
@@ -172,6 +172,7 @@ describe('ClaudeAdapter — forkFrom (0064)', () => {
 describe('ClaudeAdapter — handoff 도착 턴 (0127)', () => {
   // 승계 컨텍스트(150k)가 실린 assistant + result — 핸드오프 telemetry 오염 재현 입력.
   const inheritedContextStream = (): unknown[] => [
+    { type: 'system', subtype: 'init', session_id: 'fork-native', permissionMode: 'default' },
     {
       type: 'assistant',
       message: {
@@ -187,9 +188,10 @@ describe('ClaudeAdapter — handoff 도착 턴 (0127)', () => {
   ]
 
   const telemetryOf = async (live: LiveTurn): Promise<ProviderReportedTelemetry | undefined> => {
-    for await (const batch of live.eventBatches) {
-      const telemetry = batch.events.find((ev) => ev.type === 'telemetry')
-      if (telemetry?.type === 'telemetry') return telemetry.usage
+    const { updates } = await collectAcpTurn(live)
+    for (const { update } of updates) {
+      const usage = ooMetaOf<ProviderReportedTelemetry>(update, 'usage')
+      if (usage) return usage
     }
     return undefined
   }

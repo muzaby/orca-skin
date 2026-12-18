@@ -13,7 +13,6 @@ import type {
   NativeHistoryRequest,
   NativeHistoryResult
 } from '../../../../node/adapters/common/native-history'
-import { routeNativeSession } from '../../../../node/adapters/common/recovery'
 import type { TurnRequest } from '../../common/turn'
 import { aliasSessionSink, createAcpSink, type AcpSink } from '../../common/acp-connection'
 import type {
@@ -353,7 +352,7 @@ export class OpenCodeAdapter implements SessionAdapter {
       this.preferences,
       bound
     )
-    return nativeId && req.sessionId ? routeNativeSession(live, nativeId, req.sessionId) : live
+    return live
   }
 
   async readHistory(req: NativeHistoryRequest): Promise<NativeHistoryResult> {

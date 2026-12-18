@@ -8,7 +8,8 @@
 // 피어 포트는 두 호스트가 모두 준비된 뒤에 온다(EP-19) — 데이터 호스트가 필요한 기동 일(배포·스킬
 // 사본·설정 반응)은 첫 연결에서 돈다.
 
-import type { HarnessEvent } from '../../adapters/common/harness-event'
+import type { SessionEvent } from '../../../shared/session-events'
+import { errorOf, turnEndOf } from '../../../shared/session-facts'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
@@ -44,7 +45,6 @@ import { ActiveTurnTracker } from '../../features/sessions/active-turn-tracker'
 import { BoundedRuntimeCapPolicy } from '../../features/sessions/runtime-cap-policy'
 import { clientLeaseKey } from '../../features/sessions/session-chain-lease'
 import { createSessionPublisher } from '../../features/sessions/session-publisher'
-import { SessionRuntime } from '../../features/sessions/session-runtime'
 import { RuntimeSupervisor } from '../../features/sessions/supervisor'
 import { WorktreeService } from '../../features/worktrees/service'
 import { nativeFileMutations } from '../../infra/config/file-mutation'
@@ -118,11 +118,7 @@ import { createAgentCallOps } from './agent-ops'
 import { createBackgroundRecords, type BackgroundRecords } from './background-records'
 import { createDataLink, type DataLink } from './data-link'
 import { createLifecycleEmitter, type LifecycleEmitter } from './lifecycle-emitter'
-import {
-  createPersistenceSender,
-  toScreenEvent,
-  type PersistenceSender
-} from './persistence-sender'
+import { createPersistenceSender, type PersistenceSender } from './persistence-sender'
 import { createReportForwarder, type ReportForwarder } from './report-forwarder'
 import { createSessionMetaCache, type SessionMetaCache } from './session-meta'
 import { createSettingsMirror, type SettingsMirror } from './settings-mirror'
@@ -241,7 +237,6 @@ export class AgentBootstrap implements HostAssembly {
       newId: randomUUID,
       link: this.dataLink.link,
       sendEvent: (owner, ev) => sendChatEvent(owner, ev),
-      takeAcp: (turn, ev) => (turn.live instanceof SessionRuntime ? turn.live.takeAcp(ev) : []),
       failTurn: (turn, message) => {
         turn.controller.abort()
         this.publisher!.publish({
@@ -249,9 +244,9 @@ export class AgentBootstrap implements HostAssembly {
           owner: turn.owner,
           turn,
           event: {
-            type: 'error',
+            type: 'session.state',
             sessionId: turn.dbSessionId ?? '',
-            error: { category: 'stream_error', message, retryable: false }
+            oo: { error: { category: 'stream_error', message, retryable: false } }
           }
         })
       }
@@ -515,13 +510,16 @@ export class AgentBootstrap implements HostAssembly {
     const publisher = (this.publisher = createSessionPublisher<ClientRef>({
       persist: (turn, ev) => this.sender.onTurnEvent(turn, ev),
       title: (turn, ev) => {
-        if (ev.type === 'session.updated' || ev.type === 'telemetry') titles.maybeStart(turn)
+        // 제목은 세션 확정 패치와 정상 턴 끝(옛 telemetry)에서 시작한다 — 실패·중단 끝은 제외(옛 판정과 같다).
+        const end = turnEndOf(ev)
+        if (
+          (ev.type === 'session.info' && ev.oo?.patch !== undefined) ||
+          (end !== undefined && end !== 'cancelled' && errorOf(ev) === undefined)
+        )
+          titles.maybeStart(turn)
       },
       relay: (turn, ev) => this.sender.relay(turn, ev),
-      sendChat: (owner, ev) => {
-        const se = toScreenEvent(ev)
-        if (se) sendChatEvent(owner, se)
-      },
+      sendChat: (owner, ev) => sendChatEvent(owner, ev),
       broadcastBackground: (event) => broadcastBackgroundEvent(event),
       reportStageError: (stage, error, input) => {
         reportError({
@@ -869,7 +867,7 @@ export class AgentBootstrap implements HostAssembly {
     const supervisor = this.supervisor
     const publisher = this.publisher
     if (supervisor && publisher) {
-      const emit = (turn: TurnContext<ClientRef>, ev: HarnessEvent): void => {
+      const emit = (turn: TurnContext<ClientRef>, ev: SessionEvent): void => {
         try {
           publisher.publish({ route: 'turn', turn, event: ev })
         } catch (e) {

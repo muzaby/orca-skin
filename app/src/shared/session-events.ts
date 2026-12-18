@@ -54,6 +54,38 @@ export type SessionEventType =
 
 type Update<K extends AcpSessionUpdateKind> = Extract<AcpSessionUpdate, { sessionUpdate: K }>
 
+// ACP 갱신 종류 → 세션 이벤트 종류(ADR-015 동봉 표). 백그라운드 합성 도구 호출(`task:<id>`)은 `session.task` 다.
+const ACP_EVENT: Record<AcpSessionUpdateKind, SessionEventType> = {
+  user_message: 'session.message',
+  agent_message: 'session.message',
+  agent_message_chunk: 'session.message',
+  agent_thought: 'session.message',
+  agent_thought_chunk: 'session.message',
+  tool_call_update: 'session.tool',
+  tool_call_content_chunk: 'session.tool',
+  state_update: 'session.state',
+  usage_update: 'session.state',
+  subagent_update: 'session.task',
+  terminal_update: 'session.task',
+  terminal_output_chunk: 'session.task',
+  session_info_update: 'session.info',
+  config_option_update: 'session.info',
+  compaction_update: 'session.compaction',
+  compaction_summary_chunk: 'session.compaction',
+  notice: 'session.notice'
+}
+
+/** ACP 갱신 한 건이 속하는 세션 이벤트 종류. */
+export function sessionEventTypeOf(update: AcpSessionUpdate): SessionEventType {
+  if (
+    (update.sessionUpdate === 'tool_call_update' ||
+      update.sessionUpdate === 'tool_call_content_chunk') &&
+    update.toolCallId.startsWith('task:')
+  )
+    return 'session.task'
+  return ACP_EVENT[update.sessionUpdate]
+}
+
 type AcpValueTable = {
   'session.message': Update<
     | 'user_message'
@@ -150,6 +182,8 @@ type OoValueTable = {
   /** `isError` 는 끝 상태 cancelled(실행되지 않음) 의 오류 여부 · `askAnswer` 는 질문 답 · `settled` 는 처리기 정착. */
   'session.tool': MessageGroup & {
     isError?: boolean
+    /** 철회(0362 D-013) — 폴백 재시도에서 거둔 도구 호출. cancelled 와 `_meta` 표지로 온다. */
+    retracted?: true
     askAnswer?: { answers: Record<string, string | string[]>; response?: string }
     settled?: ToolSettlement
     artifact?: ArtifactRef
@@ -159,6 +193,8 @@ type OoValueTable = {
     error?: ClassifiedError
     failure?: TurnFailureReceipt
     nativeMessageId?: string
+    /** 실패 영수증이 붙을 사용자 메시지 — 응답이 소비한 입력(어댑터 수신 사실, `_meta` 실패 칸). */
+    responseInputIds?: string[]
     /** 백그라운드 목록 · 연결 사실(0362 D-019) — ACP 값 없이 이 칸만 싣는다. */
     backgroundFact?: Extract<
       BackgroundFact,

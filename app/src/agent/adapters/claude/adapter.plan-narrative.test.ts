@@ -38,6 +38,7 @@ import type { TurnRequest } from '../common/turn'
 import type { ApprovalResolution, PermissionAction } from '../../../shared/ipc'
 import { sendPrepared } from './prepared.testfixture'
 import { acpApprovalClient } from '../common/acp-requests.testfixture'
+import { tapProviderRecords } from '../common/acp-records.testfixture'
 
 type CanUseTool = (
   toolName: string,
@@ -59,13 +60,17 @@ async function drive(narrative: string | null): Promise<PermissionAction[]> {
     sessionId: 's1',
     text: 'hello',
     cwd: '/tmp',
-    extensions: { skills: [] },
-    acpClient: acpApprovalClient(requestApproval)
+    extensions: { skills: [] }
   }
   const live = await sendPrepared(new ClaudeAdapter(), req)
+  // 서술은 매퍼가 ctx 에 담은 뒤에야 계획 본문이 된다 — 그 메시지(agent_message)가 나올 때까지 기다린다.
+  const tap = await tapProviderRecords(live, undefined, acpApprovalClient(requestApproval))
   if (narrative !== null) {
-    const it = live.eventBatches[Symbol.asyncIterator]()
-    await it.next()
+    await vi.waitFor(() => {
+      if (!tap.updates.some((u) => u.update.sessionUpdate === 'agent_message')) {
+        throw new Error('narrative not yet mapped')
+      }
+    })
   }
   const canUseTool = captured.canUseTool as CanUseTool
   await canUseTool('ExitPlanMode', {}, {})

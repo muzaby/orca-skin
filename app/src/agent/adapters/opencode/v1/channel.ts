@@ -9,7 +9,8 @@ import { reportError } from '../../../../node/infra/error-report'
 import { recoveredPrompt } from '../../../../node/adapters/common/recovery'
 import { McpAdmissionError, type TurnContinuation, type TurnRequest } from '../../common/turn'
 import { isExcludedOpenCodeTool } from './mcp-exclusion'
-import type { LiveTurn, ProviderMessageBatch } from '../../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../../node/adapters/common/types'
+import { publishHarnessAcp } from '../../common/acp-publish'
 import { OpenCodeActivityMapper } from './activity'
 import { isSettledOpenCodePermission, replyToApproval } from './approval'
 import { acpUserRequester } from '../../common/acp-requests'
@@ -88,7 +89,7 @@ export function openCodeChannel(
 ): LiveTurn {
   const env = { ...process.env, ...req.env }
   const firstSubmission = Promise.withResolvers<void>()
-  // Some adapter clients only consume eventBatches and receive the error event there.
+  // Some adapter clients only consume the update stream and receive the error event there.
   void firstSubmission.promise.catch(() => undefined)
   let pumping: Promise<void> | undefined
   let initialCallerSignal: AbortSignal | undefined
@@ -247,25 +248,16 @@ export function openCodeChannel(
   // MCP servers the latest submission could not confirm — their tool permissions are rejected (0337).
   let excludedMcp: ReadonlySet<string> = new Set()
   let submittedNativeId: string | undefined
-  let sequence = 0
   let cleanup: Promise<void> | undefined
-  const queue: ProviderMessageBatch[] = []
-  let submitting: ProviderMessageBatch[] | undefined
-  let wake: (() => void) | undefined
-  const publish = (events: HarnessEvent[], acpOwners: readonly number[] = []): void => {
+  // 사건 묶음의 ACP 발행(0362 D-003) — 제출 확정 전에는 쌓아 두고, 확정 뒤 차례대로 낸다.
+  let submitting: HarnessEvent[][] | undefined
+  const publish = (events: HarnessEvent[]): void => {
     if (closed) return
-    const batch = {
-      sequence: ++sequence,
-      events,
-      ...(acpOwners.length ? { acpOwners } : {})
-    }
     if (submitting) {
-      submitting.push(batch)
+      submitting.push(events)
       return
     }
-    queue.push(batch)
-    wake?.()
-    wake = undefined
+    publishHarnessAcp(lifecycle, acpContent, events)
   }
   const abortSession = async (id: string): Promise<void> => {
     await client?.session.abort(
@@ -307,8 +299,6 @@ export function openCodeChannel(
     controller.abort()
     void cleanupOwned()
     ended = true
-    wake?.()
-    wake = undefined
   }
   const submit = async (
     next: TurnContinuation,
@@ -472,7 +462,7 @@ export function openCodeChannel(
     ]
       .filter(Boolean)
       .join('\n\n')
-    const pending: ProviderMessageBatch[] = []
+    const pending: HarnessEvent[][] = []
     submitting = pending
     try {
       for (const prelude of before)
@@ -592,7 +582,7 @@ export function openCodeChannel(
         ...(next.promptUuid ? { uuid: next.promptUuid } : {})
       }
     ])
-    for (const batch of pending) publish(batch.events, batch.acpOwners)
+    for (const events of pending) publish(events)
   }
   // 포트 prompt 묶음 넘기기(0353) — 마지막이 본 prompt 고 앞 prompt 들은 응답 없이 그 앞에 저장한다. 요청 키가
   // echo 상관키다. 열기만 한 채널의 첫 묶음이 세션을 만든다(지금 첫 제출과 같다).
@@ -799,11 +789,8 @@ export function openCodeChannel(
             ...acpContent.background(mapped.facts),
             ...acpContent.map(mapped.events)
           ])) {
-            // 이 갱신의 원천 자리 — 바로 다음에 내는 `publish(mapped.events)` 의 배치 자리와 맞는다(0362).
-            acp.owned(acpSignal.kind === 'update' ? acpSignal.owner : undefined)
             lifecycle.apply(acpSignal)
           }
-          acp.owned(undefined)
         }
         // 백그라운드 사실은 확장 알림으로 보낸다(0362 D-019). 배치는 그 뒤에 라우팅 자리로만 나간다.
         for (const fact of mapped.facts) acp.sink.extension?.(backgroundFactNotification(fact))
@@ -838,10 +825,10 @@ export function openCodeChannel(
           // The consumer can open the next turn as soon as it sees this batch, before the SSE
           // cleanup completes. This channel will accept no more inputs.
           retiredAfterFailure = true
-          publish(mapped.events, acp.drainOwners())
           return
         }
-        if (mapped.events.length || mapped.facts.length) publish(mapped.events, acp.drainOwners())
+        // 연결된 발행(acpSignals)은 위에서 이미 ACP 로 냈다 — 아직 세션이 없을 때만 사건 묶음으로 낸다.
+        if (!acpSignals && mapped.events.length) publish(mapped.events)
         const idle =
           event.type === 'session.idle' ||
           (event.type === 'session.status' && event.properties.status.type === 'idle')
@@ -871,15 +858,18 @@ export function openCodeChannel(
       // signal.reason 은 중단된 뒤에만 있고, req.signal 이 끊기면 signal 도 끊긴다(AbortSignal.any).
       const cancelledRun =
         admission.signal.aborted || req.signal?.aborted || signal.reason?.name === 'AbortError'
-      if (!cancelledRun)
+      if (!cancelledRun) {
+        const classified = classifyOpenCodeError(error, 'provider_connection_error')
         lifecycle.apply({
           kind: 'ended',
           stopReason: 'error',
           error: {
             code: ACP_INTERNAL_ERROR,
             message: error instanceof Error ? error.message : String(error)
-          }
+          },
+          classified
         })
+      }
       if (!closed)
         publish(
           cancelledRun
@@ -902,25 +892,6 @@ export function openCodeChannel(
       await iterator?.return(undefined).catch(() => undefined)
       await release()
       ended = true
-      wake?.()
-      wake = undefined
-    }
-  }
-  async function* batches(): AsyncGenerator<ProviderMessageBatch> {
-    pumping ??= run()
-    try {
-      while (!ended || queue.length) {
-        if (queue.length) {
-          yield queue.shift()!
-          continue
-        }
-        await new Promise<void>((resolve) => {
-          wake = resolve
-        })
-      }
-    } finally {
-      close()
-      await pumping
     }
   }
   const live: LiveTurn = {
@@ -975,7 +946,11 @@ export function openCodeChannel(
         ...(partial ? { partial: true } : {})
       }
     },
-    eventBatches: batches(),
+    // 스트림이 끝나면 풀린다 — 펌프는 제출 뒤 처음 읽을 때 시작한다(D-003).
+    get finished() {
+      pumping ??= run()
+      return pumping.then(() => undefined)
+    },
     close,
     pushTurn: async (next) => {
       if (retiredAfterFailure && !next.signal?.aborted) return { kind: 'restartBeforeAccept' }

@@ -4,7 +4,7 @@
 // `registerChatHandlers` 가 만드는 턴-공통 헬퍼와 listen 프레임 릴리즈 맵을 더한 것이다.
 // 두 층을 가른 이유는 send 경로가 후자만 알면 되고, 전자는 배선의 관심사이기 때문이다.
 
-import type { HarnessEvent } from '../../adapters/common/harness-event'
+import type { SessionEvent } from '../../../shared/session-events'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { SessionPublisher } from '../../contracts/session-publisher'
@@ -24,7 +24,7 @@ import type { BackgroundFact, ProviderRecord } from '../../../shared/background-
 
 // 턴 코드가 쓰는 저장 입력 — 턴 싱크에 턴 끝과 백그라운드 기록을 더한 것.
 export interface TurnPersistence extends TurnPersistSink<ClientRef> {
-  relay(turn: TurnContext<ClientRef>, ev: HarnessEvent): void
+  relay(turn: TurnContext<ClientRef>, ev: SessionEvent): void
   finalizeTurn(turn: TurnContext<ClientRef>): void
   // 기록이 끝난 뒤에만 `committed` 를 부른다 — 그 뒤에 창에 공개한다.
   persistProviderEvent(event: BackgroundFact | ProviderRecord, committed: () => void): void
