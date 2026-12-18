@@ -18,11 +18,16 @@ import { sendPrepared } from './prepared.testfixture'
 
 const fixture = vi.hoisted(() => ({
   messages: [] as SDKMessage[],
+  // 출력 스트림은 메시지를 다 보낸 뒤 턴이 닫힐 때까지 열려 있다 — 바로 끝나면 구동기가 입력 스트림을 닫는다(SDK 와 같다).
+  release: undefined as (() => void) | undefined,
   query: vi.fn((request: unknown) => {
     void request
     return {
       async *[Symbol.asyncIterator]() {
         for (const message of fixture.messages) yield message
+        await new Promise<void>((resolve) => {
+          fixture.release = resolve
+        })
       },
       applyFlagSettings: vi.fn(async () => {}),
       reloadPlugins: vi.fn(async () => ({
@@ -34,7 +39,7 @@ const fixture = vi.hoisted(() => ({
       })),
       mcpServerStatus: vi.fn<() => Promise<McpServerStatus[]>>(async () => []),
       toggleMcpServer: vi.fn<(name: string, enabled: boolean) => Promise<void>>(async () => {}),
-      close: vi.fn()
+      close: vi.fn(() => fixture.release?.())
     }
   })
 }))
@@ -249,8 +254,6 @@ it.each([null, 'resume-native-B'])(
     expect((await prompt[Symbol.asyncIterator]().next()).value.message.content).toContain(
       '/frontend-design:frontend-design existing draft'
     )
-    const events = live.eventBatches[Symbol.asyncIterator]()
-    await events.next()
     const result = await live.nativeResources?.()
     expect(result?.commands?.map((command) => command.name)).toEqual([
       'frontend-design:frontend-design'

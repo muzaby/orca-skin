@@ -1,7 +1,7 @@
 import { loadClaudeSdk } from './sdk'
-// 0165 AC5 — **한 SDK 메시지 = 한 배치**. 정규화가 한 메시지에서 여러 이벤트를 만들 때
-// (`result` → `[telemetry, error]`) 그 묶음이 쪼개지면 SessionRuntime 이 첫 terminal 에서 프레임을
-// 닫고 나머지가 프레임 밖으로 새어 **다음 턴에 귀속**된다(보고 ①).
+// 0165 AC5 → 0362 D-003 — **한 SDK 메시지가 만든 ACP 갱신은 한 묶음으로 나간다**. `result` 가 사용량과
+// 끝(idle 오류)을 함께 만들 때 끝이 앞 갱신보다 먼저 나가면 처리기가 첫 끝에서 구간을 닫고 나머지가 다음 턴에
+// 귀속된다(보고 ①). 배치 열은 사라졌으므로 같은 자리를 ACP 갱신의 순서로 잠근다.
 import { describe, it, expect, vi } from 'vitest'
 
 const { queryMock, messages } = vi.hoisted(() => {
@@ -10,6 +10,7 @@ const { queryMock, messages } = vi.hoisted(() => {
     messages,
     queryMock: vi.fn(() => ({
       async *[Symbol.asyncIterator]() {
+        await acpStreamGate()
         for (const msg of messages) {
           if (msg instanceof Error) throw msg
           yield msg
@@ -26,9 +27,7 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: queryMock }))
 
 import { ClaudeAdapter } from './adapter'
 import type { TurnRequest } from '../common/turn'
-import type { ProviderMessageBatch } from '../../../node/adapters/common/types'
-import { sendPrepared } from './prepared.testfixture'
-import { tapProviderRecords } from '../common/acp-records.testfixture'
+import { acpStreamGate, startHeldAcpTurn, type AcpUpdateBody } from '../common/acp-records.testfixture'
 
 const baseReq = (): TurnRequest => ({
   sessionId: 's1',
@@ -37,17 +36,23 @@ const baseReq = (): TurnRequest => ({
   extensions: { skills: [] }
 })
 
-async function collectBatches(req = baseReq()): Promise<ProviderMessageBatch[]> {
-  const live = await sendPrepared(new ClaudeAdapter(), req)
-  const out: ProviderMessageBatch[] = []
-  for await (const batch of live.eventBatches) out.push(batch)
-  return out
+// 실제 턴은 init 으로 시작한다 — 수명 기계는 init 의 세션 id 에 묶인 뒤에만 끝 갱신을 낸다.
+const init = (): unknown => ({ type: 'system', subtype: 'init', session_id: 's1', tools: [] })
+
+async function collectUpdates(req = baseReq()): Promise<AcpUpdateBody[]> {
+  const held = await startHeldAcpTurn(new ClaudeAdapter(), req)
+  const { updates } = await held.collect()
+  held.live.close()
+  return [...updates]
 }
 
-describe('ClaudeAdapter — provider 메시지 원자 배치 (AC5)', () => {
-  it('한 SDK 메시지가 만든 이벤트는 **한 배치**로 나온다 — 실패 result 의 telemetry+error', async () => {
+const kinds = (updates: readonly AcpUpdateBody[]): string[] =>
+  updates.map((body) => body.update.sessionUpdate)
+
+describe('ClaudeAdapter — ACP 갱신의 메시지 묶음 (AC5 · D-003)', () => {
+  it('실패 result 의 사용량과 끝은 한 묶음이고 끝이 마지막이다', async () => {
     messages.length = 0
-    messages.push({
+    messages.push(init(), {
       type: 'result',
       subtype: 'error_during_execution',
       session_id: 's1',
@@ -57,16 +62,18 @@ describe('ClaudeAdapter — provider 메시지 원자 배치 (AC5)', () => {
       usage: { input_tokens: 1, output_tokens: 1 }
     })
 
-    const batches = await collectBatches()
-    // 쪼개지지 않았다 — terminal 두 개가 **한 배치** 안에 있다(배치가 더 생겨도 실패한다).
-    expect(batches).toHaveLength(1)
-    expect(batches[0].events.map((ev) => ev.type)).toEqual(['telemetry', 'error'])
+    const updates = await collectUpdates()
+    // 쪼개지지 않았다 — 사용량 다음에 끝(idle 오류)이 같은 묶음으로 오고, 그 뒤에 갱신이 없다.
+    const tail = updates.slice(-2)
+    expect(tail.map((body) => body.update.sessionUpdate)).toEqual(['usage_update', 'state_update'])
+    expect(tail[1].update).toMatchObject({ stopReason: 'error' })
   })
 
   it.each([true, false])(
     'retains the query exception and only carries a real consumption receipt after submit (%s)',
     async (consumed) => {
       messages.length = 0
+      messages.push(init())
       if (consumed)
         messages.push({
           type: 'assistant',
@@ -76,22 +83,26 @@ describe('ClaudeAdapter — provider 메시지 원자 배치 (AC5)', () => {
           message: { content: [{ type: 'text', text: 'part' }] }
         })
       messages.push(new Error('stream interrupted'))
-      const events = (await collectBatches({ ...baseReq(), promptUuid: 'accepted' })).flatMap(
-        (b) => b.events
+      const updates = await collectUpdates({ ...baseReq(), promptUuid: 'accepted' })
+      // 끝은 항상 하나이고 오류 종류를 실어 나른다 — 응답 입력 표지는 실제 소비가 있을 때만 붙는다.
+      const ends = updates.filter(
+        (body) => body.update.sessionUpdate === 'state_update' && body.update.stopReason === 'error'
       )
-      expect(events.filter((ev) => ev.type === 'input.echo')).toHaveLength(consumed ? 1 : 0)
-      expect(events.filter((ev) => ev.type === 'error')).toMatchObject([
-        {
-          responseInputIds: ['accepted'],
-          error: { message: 'stream interrupted', category: 'stream_error' }
-        }
-      ])
+      expect(ends).toHaveLength(1)
+      expect(ends[0].update._meta).toMatchObject({
+        'com.orcinus-orca/error': { category: 'stream_error', message: 'stream interrupted' },
+        'com.orcinus-orca/failure': consumed ? { responseInputIds: ['accepted'] } : expect.anything()
+      })
+      if (!consumed) {
+        expect(ends[0].update._meta).not.toHaveProperty('com.orcinus-orca/failure.responseInputIds')
+      }
     }
   )
 
-  it('sequence 는 배치마다 단조 증가한다 — 라우팅이 순서를 신뢰할 수 있어야 한다', async () => {
+  it('같은 턴의 갱신은 SDK 메시지 순서를 지킨다 — 본문 뒤 끝', async () => {
     messages.length = 0
     messages.push(
+      init(),
       {
         type: 'assistant',
         session_id: 's1',
@@ -108,25 +119,20 @@ describe('ClaudeAdapter — provider 메시지 원자 배치 (AC5)', () => {
       }
     )
 
-    // 입력이 결정적이다 — assistant 1 + result 1 = 배치 2개.
-    expect((await collectBatches()).map((batch) => batch.sequence)).toEqual([0, 1])
+    const sequence = kinds(await collectUpdates())
+    expect(sequence.indexOf('agent_message_chunk')).toBeLessThan(sequence.lastIndexOf('state_update'))
+    expect(sequence.at(-1)).toBe('state_update')
   })
 
-  it('미지 메시지는 transcript 없는 원본 전용 배치로 보존한다', async () => {
+  it('미지 메시지는 ACP 본문 없이 원본 기록 확장 갱신으로 보존한다', async () => {
     messages.length = 0
-    messages.push({ type: 'system', subtype: 'unknown_kind', session_id: 's1' })
-    // `every` 는 빈 배열에서도 참이라 아무것도 검사하지 못한다 — 배치 자체가 없어야 한다.
-    const live = await sendPrepared(new ClaudeAdapter(), baseReq())
-    const tap = await tapProviderRecords(live)
-    const batches: ProviderMessageBatch[] = []
-    for await (const batch of live.eventBatches) batches.push(batch)
-    expect(batches).toHaveLength(1)
-    expect(batches[0].events).toEqual([])
-    // 원본 메시지는 배치가 아니라 확장 갱신으로 온다(0362 D-007) — 배치는 사실 칸을 싣지 않는다(D-019).
-    expect(batches[0]).not.toHaveProperty('providerEvents')
-    expect(await tap.settle()).toContainEqual(
-      expect.objectContaining({ type: 'provider.message', raw: messages[0] })
-    )
+    messages.push(init(), { type: 'system', subtype: 'unknown_kind', session_id: 's1' })
+    const held = await startHeldAcpTurn(new ClaudeAdapter(), baseReq())
+    const { records, updates } = await held.collect()
+    held.live.close()
+    // 원본 메시지는 내용 갱신이 아니라 확장 갱신으로 온다(0362 D-007) — 내용 갱신 열에는 들지 않는다.
+    expect(kinds(updates)).not.toContain('agent_message_chunk')
+    expect(records).toContainEqual(expect.objectContaining({ type: 'provider.message', raw: messages[0] }))
   })
 })
 

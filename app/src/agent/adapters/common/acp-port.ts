@@ -27,6 +27,7 @@ import type {
 } from '../../../shared/acp/v2'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 import type { ClassifiedError } from '../../../shared/ipc'
+import type { FailureMeta } from '../../../shared/acp-oo-meta'
 import { RequestError } from './acp-sdk'
 import type {
   OoAcpExtensionNotification,
@@ -167,14 +168,19 @@ export type AcpLifecycleSignal =
   | { kind: 'blocked'; key: string }
   | { kind: 'unblocked'; key: string }
   // `classified` 은 끝 사유 error 의 분류다 — 있으면 idle 갱신의 `_meta` 로 싣는다(0362 D-005).
-  | { kind: 'ended'; stopReason: AcpStopReason; error?: AcpError; classified?: ClassifiedError }
+  | {
+      kind: 'ended'
+      stopReason: AcpStopReason
+      error?: AcpError
+      classified?: ClassifiedError
+      /** 실패 소유 사실(처리기 실패 영수증의 주인) — ACP 에 자리가 없어 `_meta` 형제로 싣는다. */
+      failure?: FailureMeta
+    }
   /** 내용 갱신 — 그대로 보낸다. `session` 이 있으면 그 하위 세션의 갱신이고, 없으면 이 채널의 세션이다. */
   | {
       kind: 'update'
       update: OoAcpSessionUpdate
       session?: string
-      /** 이 갱신을 낸 어댑터 출력의 배치 안 자리(없으면 배치의 원천이 없다 — 0362 배달 원천 번호). */
-      owner?: number
     }
   /**
    * 채널 세션의 백그라운드 작업 목록(전체 — ADR-024). 바뀌면 지금 상태를 그 목록과 함께 다시 알리고, 그 뒤 모든

@@ -6,7 +6,7 @@
 //   ② AppCommandPolicy — 앱이 합성한 명령(slash command 등)의 3분기 분류(현재 seam).
 // 둘 다 electron 비의존 순수 함수라 단위 테스트 대상.
 
-import type { HarnessEvent } from '../../adapters/common/harness-event'
+import type { SessionEvent } from '../../../shared/session-events'
 import type { PermissionAction } from '../../../shared/ipc'
 
 // 위험 도구 게이트(RISKY_TOOLS·isRiskyTool)는 어댑터의 canUseTool 이 소비하므로 adapters 포트
@@ -21,13 +21,11 @@ export function agentPermissionRequest(
   approvalId: string,
   action: PermissionAction,
   sessionId?: string
-): Extract<HarnessEvent, { type: 'permission.requested' }> {
+): SessionEvent<'session.permission'> {
   return {
-    type: 'permission.requested',
-    ...(sessionId ? { sessionId } : {}),
-    approvalId,
-    origin: 'agent',
-    action
+    type: 'session.permission',
+    sessionId: sessionId ?? '',
+    oo: { approvalId, origin: 'agent', action }
   }
 }
 

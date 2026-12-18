@@ -1,6 +1,7 @@
 // SDK 관측 권한 → 현재 세션의 controller/renderer. 초기 init은 history의 세션 확정 뒤
 // 적용하고, 모드만 바뀐 보고로 세션 생성·continuity 처리를 다시 실행하지 않는다(0249 ΔV3).
 import type { ClientRef } from '../../../node/contracts/client'
+import { sessionPatchEvent } from '../../../shared/session-facts'
 import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { PermissionModeController } from '../../features/approvals/permission-mode-controller'
@@ -25,11 +26,7 @@ export function createPermissionModeObserver(deps: {
       route: 'direct',
       owner: deps.wc,
       turn: null,
-      event: {
-        type: 'session.updated',
-        sessionId,
-        patch: { permissionMode: mode }
-      }
+      event: sessionPatchEvent(sessionId, { permissionMode: mode })
     })
   }
   const current = (): ObservedTurn | undefined => {

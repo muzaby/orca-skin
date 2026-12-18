@@ -9,7 +9,7 @@ import type { SessionRuntimeState } from '../../agent/contracts/session-state'
 // 어댑터 raw 핸들(`LiveTurn`) 위에 abort 표시 훅(markAborted)과 원인 플래그(cancelled)를
 // 더한다. 이 표면은 SessionRuntime 이 소유(어댑터 raw 핸들엔 없음)하므로 optional 로 둔다 —
 // raw `LiveTurn` 도 이 타입에 대입 가능(선택 필드 부재 허용).
-export interface RuntimeLiveTurn extends LiveTurn {
+export interface RuntimeLiveTurn extends Omit<LiveTurn, 'finished'> {
   markAborted?(cause: 'user_cancelled' | 'retry'): void
   readonly spawnedModel?: string
   readonly spawnedPermissionModel?: string

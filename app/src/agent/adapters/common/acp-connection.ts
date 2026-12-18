@@ -95,33 +95,26 @@ export function acpAgentApp(
   return app
 }
 
-/** 원천이 없는 갱신(수명 기계 · 백그라운드 · 배치 밖) 의 자리 번호. */
-export const ACP_NO_OWNER = -1
-
 /** 어댑터 쪽 client 싱크와 그것을 연결에 묶는 자리. `bind` 는 연결 직후 한 번 부른다. */
 export interface AcpSink {
   readonly sink: AcpClientSink
   bind(connection: AgentConnection): void
-  /** 지금부터 낼 갱신의 원천 자리를 정한다(배치 안 어댑터 출력의 번호, 없으면 `undefined`). */
-  owned(owner: number | undefined): void
-  /** 마지막으로 낸 뒤의 갱신들의 원천 자리를 보낸 차례대로 꺼낸다 — 배치 경계에서 부른다(0362 D-004). */
-  drainOwners(): number[]
 }
 
 export function createAcpSink(): AcpSink {
   let context: AgentContext | undefined
+  let ready = false
   const queued: Array<() => void> = []
-  let owner = ACP_NO_OWNER
-  const owners: number[] = []
   // 연결 전 호출은 연결될 때까지 쌓고, 연결 뒤에는 바로 보낸다 — 어떤 경우든 호출 순서를 지킨다.
+  // 단 `initialize` 가 끝나기 전의 알림은 상대 연결이 버린다(SDK 가 미초기화 수신 알림을 무시한다) —
+  // 그래서 쌓은 것은 초기화가 끝난 뒤에 보낸다.
   const whenBound = (run: (client: AgentContext) => void): void => {
-    if (context) run(context)
+    if (context && ready) run(context)
     else queued.push(() => run(context as AgentContext))
   }
   const sink: AcpClientSink = {
     update: (notification: AcpUpdateSessionNotification) => {
       // 처리기의 대기열과 맞춘다 — 원천 자리는 내용 갱신만 싣는다(확장 갱신은 처리기가 따로 받는다).
-      owners.push(owner)
       whenBound((client) => {
         void client.notify(methods.client.session.update, notification).catch(() => undefined)
       })
@@ -148,13 +141,13 @@ export function createAcpSink(): AcpSink {
     sink,
     bind(connection) {
       context = connection.client
-      for (const run of queued.splice(0)) run()
-    },
-    owned(next) {
-      owner = next ?? ACP_NO_OWNER
-    },
-    drainOwners() {
-      return owners.splice(0)
+      void connection.initialized.then(
+        () => {
+          ready = true
+          for (const run of queued.splice(0)) run()
+        },
+        () => undefined
+      )
     }
   }
 }

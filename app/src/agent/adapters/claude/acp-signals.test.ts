@@ -102,7 +102,8 @@ describe('claudeEnded — 표 C-끝', () => {
       claudeEnded(result({ subtype: 'error_during_execution', is_error: true, result: '깨짐' }))
     ).toEqual({
       stopReason: 'error',
-      error: { code: ACP_INTERNAL_ERROR, message: '깨짐' }
+      error: { code: ACP_INTERNAL_ERROR, message: '깨짐' },
+      classified: expect.objectContaining({ category: 'stream_error', provider: 'claude' })
     })
   })
 
@@ -149,13 +150,14 @@ describe('ClaudeAcpSignals.map — 순서와 넘긴 입력', () => {
       },
       [{ uuid: 'h1', text: 'hook', origin: 'hook' as never }]
     )
-    expect(signals.map((x) => x.kind)).toEqual(['inserted', 'inserted', 'ended'])
-    expect(signals[0]).toEqual({
+    // 응답을 연 신호가 없던 결과라 running 이 앞선다(끝은 열린 응답에만 든다 — D-008).
+    expect(signals.map((x) => x.kind)).toEqual(['running', 'inserted', 'inserted', 'ended'])
+    expect(signals[1]).toEqual({
       kind: 'inserted',
       messageId: 'p1',
       content: [{ type: 'text', text: 'hi' }]
     })
-    expect(signals[1]).toMatchObject({ kind: 'inserted', messageId: 'h1' })
+    expect(signals[2]).toMatchObject({ kind: 'inserted', messageId: 'h1' })
   })
 
   it('같은 uuid 는 처음 보일 때만 삽입한다', () => {

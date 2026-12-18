@@ -11,7 +11,7 @@
 import { randomUUID } from 'node:crypto'
 import { isOoAcpExtension, type OoAcpSessionUpdate } from './acp-extensions'
 import { SEGMENT_META } from '../../../shared/session-segment'
-import { withErrorMeta } from '../../../shared/acp-oo-meta'
+import { withErrorMeta, withFailureMeta, type FailureMeta } from '../../../shared/acp-oo-meta'
 import type { ClassifiedError } from '../../../shared/ipc'
 import type {
   AcpError,
@@ -102,20 +102,27 @@ export function createAcpLifecycle(
     state = next
     send(withBackground(withSegment({ sessionUpdate: 'state_update' as const, state: next })))
   }
-  const end = (stopReason: AcpStopReason, error?: AcpError, classified?: ClassifiedError): void => {
+  const end = (
+    stopReason: AcpStopReason,
+    error?: AcpError,
+    classified?: ClassifiedError,
+    failure?: FailureMeta
+  ): void => {
     if (state === 'idle') return
     state = 'idle'
     blocked.clear()
+    const plain = { sessionUpdate: 'state_update' as const, state: 'idle' as const, stopReason }
+    const failed: AcpSessionUpdate =
+      stopReason !== 'error'
+        ? plain
+        : classified
+          ? withErrorMeta({ ...plain, error }, classified)
+          : { ...plain, error }
     const update: AcpSessionUpdate = cancelling
       ? { sessionUpdate: 'state_update', state: 'idle', stopReason: 'cancelled' }
-      : stopReason === 'error'
-        ? classified
-          ? withErrorMeta(
-              { sessionUpdate: 'state_update', state: 'idle', stopReason, error },
-              classified
-            )
-          : { sessionUpdate: 'state_update', state: 'idle', stopReason, error }
-        : { sessionUpdate: 'state_update', state: 'idle', stopReason }
+      : stopReason === 'error' && failure
+        ? withFailureMeta(failed, failure)
+        : failed
     cancelling = false
     send(withBackground(withSegment(update)))
     segment = undefined
@@ -158,7 +165,7 @@ export function createAcpLifecycle(
           if (blocked.delete(signal.key) && blocked.size === 0) enter('running')
           return
         case 'ended':
-          end(signal.stopReason, signal.error, signal.classified)
+          end(signal.stopReason, signal.error, signal.classified, signal.failure)
           return
         case 'update':
           send(signal.update, signal.session)

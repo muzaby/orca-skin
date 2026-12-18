@@ -8,6 +8,10 @@ import type { AcpContentBlock, AcpError, AcpStopReason } from '../../../shared/a
 import { isRecord } from '../../../shared/obj'
 import type { ReceivedMessageOrigin } from '../../../shared/session-schedules'
 import { ACP_INTERNAL_ERROR, type AcpLifecycleSignal } from '../common/acp-port'
+import type { FailureMeta } from '../../../shared/acp-oo-meta'
+import type { ClassifiedError } from '../../../shared/ipc'
+import { makeClassifiedError } from '../../../node/infra/errors'
+import { claudeResponseInputs } from './input-receipts'
 
 const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
 
@@ -34,9 +38,14 @@ export function claudeRunning(message: unknown): boolean {
 }
 
 /** main result 의 끝 — 중단(aborted*)은 cancelled, 최대 턴은 max_turn_requests, 실패는 error. */
-export function claudeEnded(
-  message: unknown
-): { stopReason: AcpStopReason; error?: AcpError } | undefined {
+export function claudeEnded(message: unknown):
+  | {
+      stopReason: AcpStopReason
+      error?: AcpError
+      classified?: ClassifiedError
+      failure?: FailureMeta
+    }
+  | undefined {
   const frame = mainFrame(message)
   if (frame?.type !== 'result') return undefined
   if (String(frame.terminal_reason).startsWith('aborted')) return { stopReason: 'cancelled' }
@@ -46,7 +55,14 @@ export function claudeEnded(
     const text = isText(frame.result)
       ? frame.result
       : errors.join('\n') || `Claude result failed (${String(frame.subtype)})`
-    return { stopReason: 'error', error: { code: ACP_INTERNAL_ERROR, message: text } }
+    const responseInputIds = claudeResponseInputs(message)
+    return {
+      stopReason: 'error',
+      error: { code: ACP_INTERNAL_ERROR, message: text },
+      // 결과 오류의 분류 — 옛 경로와 같은 stream_error(제공자 claude) 다.
+      classified: makeClassifiedError('stream_error', text, { provider: 'claude' }),
+      ...(responseInputIds.length > 0 ? { failure: { responseInputIds } } : {})
+    }
   }
   if (frame.stop_reason === 'max_tokens') return { stopReason: 'max_tokens' }
   if (frame.stop_reason === 'refusal') return { stopReason: 'refusal' }
@@ -90,7 +106,7 @@ export class ClaudeAcpSignals {
     return [{ kind: 'running' }]
   }
 
-  /** SDK 메시지 하나 → 신호. 순서: running → 재시도 알림 → 넘긴 입력의 삽입 → 하네스 입력의 삽입 → 끝. */
+  /** SDK 메시지 하나 → 신호. 순서: running → 재시도 알림 → 넘긴 입력의 삽입 → 하네스 입력의 삽입 → 끝(끝만 있으면 running 이 앞선다). */
   map(message: unknown, received: readonly ClaudeReceivedInput[] = []): AcpLifecycleSignal[] {
     const signals: AcpLifecycleSignal[] = claudeRunning(message) ? [{ kind: 'running' }] : []
     const notice = claudeRetryNotice(message)
@@ -102,7 +118,11 @@ export class ClaudeAcpSignals {
     for (const { uuid, text, origin } of received)
       signals.push({ kind: 'inserted', messageId: uuid, content: [{ type: 'text', text }], origin })
     const ended = claudeEnded(message)
-    if (ended) signals.push({ kind: 'ended', ...ended })
+    if (ended) {
+      // 끝은 열린 응답에만 든다 — 응답을 연 신호 없이 온 결과(예: 시작 전 실패)도 오류 끝을 잃지 않게 먼저 연다(D-008).
+      if (!signals.some((signal) => signal.kind === 'running')) signals.unshift({ kind: 'running' })
+      signals.push({ kind: 'ended', ...ended })
+    }
     return signals
   }
 }

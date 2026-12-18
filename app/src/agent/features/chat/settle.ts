@@ -4,7 +4,7 @@
 // 있었으나 TurnCoordinator(reduce 단계)와 cancel/stopSubagent 핸들러·앱 종료 정리(router)가
 // 공유하므로 L1 로 내리고 persist/forward 를 주입받는 순수 함수로 만든다(0052).
 
-import type { HarnessEvent } from '../../adapters/common/harness-event'
+import { toolSettlementEvent, type SubagentFacts } from '../../../shared/session-facts'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { TurnEmit } from '../../contracts/session-publisher'
 import { createSubagentSettlementEvents } from './subagent-settlement'
@@ -74,15 +74,15 @@ export function settleOpenToolRuns<W>(
       : { reason: 'failed', message: '오류로 중단되었습니다' }
   for (const [toolRunId, info] of turn.openToolRuns) {
     if (preserved.has(toolRunId)) continue
-    const ev = {
-      type: 'tool.call.completed',
-      sessionId: turn.dbSessionId ?? '',
-      toolRunId,
-      result,
-      isError: true,
-      ...(info.parentToolRunId !== undefined ? { parentToolRunId: info.parentToolRunId } : {})
-    } as const
-    emit(turn, ev)
+    emit(
+      turn,
+      toolSettlementEvent(turn.dbSessionId ?? '', {
+        toolCallId: toolRunId,
+        result,
+        isError: true,
+        ...(info.parentToolRunId !== undefined ? { parentToolRunId: info.parentToolRunId } : {})
+      })
+    )
     turn.openToolRuns.delete(toolRunId)
   }
 }
@@ -126,15 +126,16 @@ export function settleOrphanToolRuns<W>(
   for (const toolRunId of orphanToolRunIds(turn, cause, background, only)) {
     const info = turn.openToolRuns.get(toolRunId)
     if (!info) continue
-    emit(turn, {
-      type: 'tool.call.completed',
-      sessionId: turn.dbSessionId ?? '',
-      toolRunId,
-      result: { reason: 'not_executed', message: '실행되지 않았습니다' },
-      isError: true,
-      ...(info.parentToolRunId !== undefined ? { parentToolRunId: info.parentToolRunId } : {}),
-      nonExecution: { source: 'host', kind: cause }
-    })
+    emit(
+      turn,
+      toolSettlementEvent(turn.dbSessionId ?? '', {
+        toolCallId: toolRunId,
+        result: { reason: 'not_executed', message: '실행되지 않았습니다' },
+        isError: true,
+        ...(info.parentToolRunId !== undefined ? { parentToolRunId: info.parentToolRunId } : {}),
+        nonExecution: { source: 'host', kind: cause }
+      })
+    )
     turn.openToolRuns.delete(toolRunId)
   }
 }
@@ -145,7 +146,7 @@ export function settleOrphanToolRuns<W>(
 export function settleSubagentTask<W>(
   turn: TurnContext<W>,
   emit: TurnEmit<W>,
-  ev: Extract<HarnessEvent, { type: 'subagent.task' }>
+  ev: SubagentFacts & { sessionId: string }
 ): void {
   const events = createSubagentSettlementEvents({
     sessionId: turn.dbSessionId ?? ev.sessionId,
@@ -154,7 +155,8 @@ export function settleSubagentTask<W>(
   })
   for (const out of events) {
     emit(turn, out)
-    turn.openToolRuns.delete(out.toolRunId)
+    const settled = out.oo?.settled
+    if (settled) turn.openToolRuns.delete(settled.toolCallId)
   }
 }
 

@@ -63,7 +63,7 @@ import type {
   NativeHistoryRequest,
   NativeHistoryResult
 } from '../../../node/adapters/common/native-history'
-import { recoveredPrompt, routeNativeSession } from '../../../node/adapters/common/recovery'
+import { recoveredPrompt } from '../../../node/adapters/common/recovery'
 import { isRiskyTool } from '../common/risky-tools'
 import { runtimeApprovalToolNames } from '../../../node/adapters/common/runtime-tool-policy'
 import type {
@@ -72,12 +72,7 @@ import type {
   TurnContinuation,
   TurnRequest
 } from '../common/turn'
-import type {
-  CompleteRequest,
-  LiveTurn,
-  ProviderMessageBatch,
-  SessionAdapter
-} from '../../../node/adapters/common/types'
+import type { CompleteRequest, LiveTurn, SessionAdapter } from '../../../node/adapters/common/types'
 import {
   adaptExecutionConfig,
   adaptPlugins,
@@ -123,7 +118,7 @@ import {
   withAcpContent,
   type AcpLifecycleSignal
 } from '../common/acp-port'
-import { acpAgentApp, createAcpSink } from '../common/acp-connection'
+import { acpAgentApp, aliasSessionSink, createAcpSink } from '../common/acp-connection'
 import { createAcpPromptQueue } from '../common/acp-prompt'
 import { claudeToNormalized, type MapContext } from './map'
 import { readClaudeNativeHistory } from './native-history'
@@ -557,10 +552,7 @@ export class ClaudeAdapter implements SessionAdapter {
 
   sendMessage(req: TurnRequest): LiveTurn {
     const prepared = claudePreparation(req.prepared)
-    const live = this.openChannel(req, prepared)
-    return req.nativeSessionId && req.sessionId
-      ? routeNativeSession(live, req.nativeSessionId, req.sessionId)
-      : live
+    return this.openChannel(req, prepared)
   }
 
   private openChannel(req: TurnRequest, prepared: ClaudeTurnPreparation): LiveTurn {
@@ -645,33 +637,33 @@ export class ClaudeAdapter implements SessionAdapter {
     if (!req.openOnly && req.recovery && req.promptUuid) req.recovery.onPrompt(req.promptUuid)
     const receipts = new ClaudeInputReceipts()
     // ACP 싱크(0362 D-004) — 수명 기계와 사용자 응답 요청은 연결의 client 문맥으로 보낸다. 연결 전 갱신은 쌓는다.
+    // 네이티브 세션 id 의 갱신은 Orcinus orca 세션 id 로 바꿔 보낸다(0348) — 싱크에서 한 번만 바꾼다.
     const acpSink = createAcpSink()
+    const acpOut =
+      req.nativeSessionId && req.sessionId && req.nativeSessionId !== req.sessionId
+        ? aliasSessionSink(acpSink.sink, req.nativeSessionId, req.sessionId)
+        : acpSink.sink
     // ACP v2 에이전트 포트(0347) — 하네스 신호를 수명 기계에 넣는다. 아직 판정에는 쓰지 않는다.
-    const lifecycle = createAcpLifecycle(acpSink.sink, sessionId ?? '')
-    // 배치의 갱신을 수명 기계에 넣고, 이 배치가 실어 갈 원천 자리 목록을 돌려준다(0362 — 처리기가 이벤트에 붙인다).
-    const applyBatchAcp = (signals: readonly AcpLifecycleSignal[]): number[] => {
-      for (const signal of signals) {
-        acpSink.owned(signal.kind === 'update' ? signal.owner : undefined)
-        lifecycle.apply(signal)
-      }
-      acpSink.owned(undefined)
-      return acpSink.drainOwners()
+    const lifecycle = createAcpLifecycle(acpOut, sessionId ?? '')
+    // 갱신을 수명 기계에 넣는다 — 처리기는 연결 순서대로 받는다(0362 D-004).
+    const applyBatchAcp = (signals: readonly AcpLifecycleSignal[]): void => {
+      for (const signal of signals) lifecycle.apply(signal)
     }
     // 원본 메시지 기록(0362 D-007) — 수명 기계를 거치지 않고 연결 순서대로 보낸다(세션이 묶이기 전 메시지도 간다).
     // 기록의 세션은 표시 세션으로 바꿔 보낸다 — 배치 쪽 `routeNativeSession` 과 같은 규칙이다(0348 복구).
     const sendProviderRecords = (records: readonly OoProviderRecord[]): void => {
-      for (const record of records) acpSink.sink.extension?.(providerRecordNotification(record))
+      for (const record of records) acpOut.extension?.(providerRecordNotification(record))
     }
     // 백그라운드 사실은 확장 알림으로 보낸다(0362 D-019) — 배치는 그 뒤에 라우팅 자리로만 나간다. 세션은 표시 세션으로 바꾼다.
     const sendBackgroundFacts = (facts: readonly BackgroundFact[]): void => {
       for (const fact of facts)
-        acpSink.sink.extension?.(
+        acpOut.extension?.(
           backgroundFactNotification({ ...fact, sessionId: routeSessionId(fact.sessionId) })
         )
     }
     // 사용자 응답 요청(ADR-023) — main 요청은 채널 세션, 하위 에이전트 요청은 그 작업(task_id = agentID)을 띄운
     // Agent 도구의 하위 세션이다. 그 작업을 아직 모르면 요청을 낼 세션이 없다 — 허락이 아니다.
-    const approve = acpUserRequester(acpSink.sink, lifecycle, (action, toolCallId) => {
+    const approve = acpUserRequester(acpOut, lifecycle, (action, toolCallId) => {
       const agentId = action.providerRequest?.agentId
       if (agentId === undefined) return { toolCallId }
       const parent = ctx.taskToolUseById?.get(agentId)
@@ -756,7 +748,6 @@ export class ClaudeAdapter implements SessionAdapter {
     // 턴 종료 신호 대기열 (0211 ΔV6 D-115). `Stop` hook 은 스트림 밖에서 도착하므로 압축 요약과
     // 같은 형태로 적재하고 events() 가 SDK 메시지 경계마다 드레인한다. 예약 스냅샷도
     // 동기적으로 복사만 하며 hook 안에서 조회나 renderer 응답을 기다리지 않는다.
-    let turnEndSignals = 0
     const scheduleSnapshots: SessionSchedule[][] = []
     const capturedOutputs: Array<{
       event: Extract<HarnessEvent, { type: 'output.captured' }>
@@ -910,7 +901,6 @@ export class ClaudeAdapter implements SessionAdapter {
                 if (schedules !== undefined) {
                   scheduleSnapshots.push(schedules)
                 }
-                turnEndSignals += 1
               }),
               // 격리 가드(PreToolUse) — 모든 툴·모든 모드보다 먼저 밖 경로를 자른다(0075). 안·예외는
               // pass-through 라 아래 canUseTool/permissionMode 흐름은 그대로 유지된다.
@@ -1085,16 +1075,6 @@ export class ClaudeAdapter implements SessionAdapter {
       }
     }
 
-    // 대기 중인 턴 종료 신호를 `turn.ended` 이벤트로 비운다 (0211 ΔV6 D-115, §10 EP-46 ②).
-    // `Stop` 은 SDK `result` 보다 먼저 완료되므로 메시지 뒤 드레인이 [결과 → 종료] 순서를
-    // 만든다 — 순서가 반대여도 renderer 의 tick 은 같은 값이라 계기는 성립한다.
-    function* drainTurnEnded(): Iterable<HarnessEvent> {
-      while (turnEndSignals > 0) {
-        turnEndSignals -= 1
-        yield { type: 'turn.ended', sessionId: ctx.sessionId }
-      }
-    }
-
     function* drainSchedules(): Iterable<HarnessEvent> {
       while (scheduleSnapshots.length > 0) {
         const schedules = scheduleSnapshots.shift()!
@@ -1148,8 +1128,8 @@ export class ClaudeAdapter implements SessionAdapter {
         revision: readClaudeProjectSettings(cwd, nativePaths.root, configDirSpecified).revision
       })
     }
-    async function* eventBatches(): AsyncIterable<ProviderMessageBatch> {
-      let sequence = 0
+    // ACP 발행 드라이버(0362 D-003) — 하네스 메시지를 ACP 알림으로만 낸다. 끝은 `finished` 로 알린다.
+    async function runEvents(): Promise<void> {
       try {
         for await (const msg of handle) {
           if (msg.type === 'system' && msg.subtype === 'init') {
@@ -1180,7 +1160,6 @@ export class ClaudeAdapter implements SessionAdapter {
             // 이 경로는 내용 갱신을 만들지 않는다 — 원본 기록 갱신만 같은 연결로 보낸다.
             sendProviderRecords(providerRecords)
             sendBackgroundFacts(providerFacts)
-            yield { sequence: sequence++, events: [] }
             continue
           }
           const mainMessage = !('parent_tool_use_id' in msg) || msg.parent_tool_use_id == null
@@ -1218,6 +1197,16 @@ export class ClaudeAdapter implements SessionAdapter {
             const reconciled = receipts.reconcile(event)
             return reconciled ? [reconciled] : []
           })
+          // 끝 오류의 응답 입력 — 결과 프레임이 입력을 싣지 않으면 받은 응답 입력이거나 첫 응답의 제출 입력이다.
+          // 완료 표시(아래 블록)가 제출 입력을 지우기 전에 정한다(옛 error 사건의 채움과 같은 순서).
+          const failedInputs: string[] | undefined =
+            mainMessage && submittedPrompt
+              ? receipts.currentResponseInputs().length > 0
+                ? receipts.currentResponseInputs()
+                : !completedResponse && !req.sessionId
+                  ? [submittedPrompt]
+                  : undefined
+              : undefined
           if (
             mainMessage &&
             !('agent_id' in msg && msg.agent_id != null) &&
@@ -1278,7 +1267,6 @@ export class ClaudeAdapter implements SessionAdapter {
           // hook 은 다음 SDK 메시지(compact_boundary/result)보다 먼저 완료되므로 메시지 뒤
           // 드레인이 [구분선 → 요약] 순서를 만든다.
           events.push(...drainCompactSummaries())
-          events.push(...drainTurnEnded())
           const received = events.flatMap((event) =>
             event.type === 'input.received'
               ? [{ uuid: event.uuid ?? randomUUID(), text: event.text, origin: event.origin }]
@@ -1287,29 +1275,30 @@ export class ClaudeAdapter implements SessionAdapter {
           sendProviderRecords(providerRecords)
           sendBackgroundFacts(providerFacts)
           // 백그라운드 이벤트를 먼저 — 작업 종류를 알아야 셸 작업을 하위 세션으로 내지 않는다(ADR-024).
-          const acpOwners = applyBatchAcp(
-            withAcpContent(acpSignals.map(msg, received), [
-              ...acpContent.background(provider.events),
-              ...acpContent.map(events)
-            ])
+          applyBatchAcp(
+            withAcpContent(
+              acpSignals
+                .map(msg, received)
+                .map((signal) =>
+                  failedInputs !== undefined &&
+                  signal.kind === 'ended' &&
+                  signal.stopReason === 'error' &&
+                  signal.failure === undefined
+                    ? { ...signal, failure: { responseInputIds: failedInputs } }
+                    : signal
+                ),
+              [...acpContent.background(provider.events), ...acpContent.map(events)]
+            )
           )
-          yield { sequence: sequence++, events, acpOwners }
         }
         const summaries = [
           ...receipts.drain(ctx.sessionId),
           ...drainSchedules(),
-          ...drainCompactSummaries(true),
-          ...drainTurnEnded()
+          ...drainCompactSummaries(true)
         ]
-        const summaryOwners = applyBatchAcp(acpContent.map(summaries))
-        if (summaries.length > 0)
-          yield { sequence: sequence++, events: summaries, acpOwners: summaryOwners }
+        applyBatchAcp(acpContent.map(summaries))
       } catch (err) {
-        const events: HarnessEvent[] = [
-          ...receipts.drain(ctx.sessionId),
-          ...drainSchedules(),
-          ...drainTurnEnded()
-        ]
+        const events: HarnessEvent[] = [...receipts.drain(ctx.sessionId), ...drainSchedules()]
         // 의도적 중단(턴 취소 / 계획 거부)은 에러가 아니므로 error 이벤트를 내지 않는다
         // (user_cancelled 로 분류되지만 emit 안 함 — 설계 결정 3).
         if (!abortController.signal.aborted) {
@@ -1318,19 +1307,21 @@ export class ClaudeAdapter implements SessionAdapter {
             phase: 'sendMessage'
           })
           const event = errorEvent(classified, ctx.sessionId)
+          // 응답을 연 신호 없이 실패할 수 있다 — 끝은 열린 응답에만 들므로 먼저 연다(D-008).
+          lifecycle.apply({ kind: 'running' })
           lifecycle.apply({
             kind: 'ended',
             stopReason: 'error',
             error: { code: ACP_INTERNAL_ERROR, message: classified.message },
-            classified
+            classified,
+            ...(submittedPrompt ? { failure: { responseInputIds: [submittedPrompt] } } : {})
           })
           // The iterator itself failed during this submitted response, rather than replaying
           // a provider terminal. A queued/rolled-back input still lacks a committed owner.
           if (submittedPrompt) event.responseInputIds = [submittedPrompt]
           events.push(event)
         }
-        const errorOwners = applyBatchAcp(acpContent.map(events))
-        if (events.length > 0) yield { sequence: sequence++, events, acpOwners: errorOwners }
+        applyBatchAcp(acpContent.map(events))
       } finally {
         // 어떤 경로로 끝나든 입력 스트림을 닫아(멱등) 핸들/서브프로세스 누수를 막는다.
         close()
@@ -1371,18 +1362,7 @@ export class ClaudeAdapter implements SessionAdapter {
       reinitialize: async () => {
         await handle.reinitialize()
       },
-      eventBatches: (async function* () {
-        for await (const batch of eventBatches()) {
-          yield {
-            ...batch,
-            events: batch.events.map((event) =>
-              req.recovery && event.type === 'input.echo' && event.uuid === req.promptUuid
-                ? { ...event, text: req.text }
-                : event
-            )
-          }
-        }
-      })(),
+      finished: runEvents(),
       close,
       // 후속 턴은 입력만 push 한다. 모델·권한 모드·effort 는 처리기가 그 전에 포트 설정 옵션으로 바꾼다(ADR-020).
       // providerSettings/extensions는 respawn 경계(호출자 소관)다.

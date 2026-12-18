@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { CanUseTool, HookCallback, Options } from '@anthropic-ai/claude-agent-sdk'
 import { acpApprovalClient } from '../common/acp-requests.testfixture'
+import { tapProviderRecords } from '../common/acp-records.testfixture'
 
 const { captured, queryMock, messages } = vi.hoisted(() => {
   const captured: { options?: unknown; release?: () => void } = {}
@@ -81,12 +82,16 @@ async function setup(
           }
         }
       : { env: { CLAUDE_CONFIG_DIR: root } }),
-    acpClient: acpApprovalClient(requestApproval)
   })
   lives.push(live)
+  // 서술은 매퍼가 ctx 에 담은 뒤에야 계획 본문이 된다 — 그 메시지(agent_message)가 나올 때까지 기다린다.
+  const tap = await tapProviderRecords(live, undefined, acpApprovalClient(requestApproval))
   if (narrative) {
-    const it = live.eventBatches[Symbol.asyncIterator]()
-    await it.next()
+    await vi.waitFor(() => {
+      if (!tap.updates.some((u) => u.update.sessionUpdate === 'agent_message')) {
+        throw new Error('narrative not yet mapped')
+      }
+    })
   }
   const options = captured.options as Options
   expect(options.canUseTool).toBeTypeOf('function')

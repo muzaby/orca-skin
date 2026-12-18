@@ -55,6 +55,8 @@ export function sessionPatchOfMeta(meta: Meta): SessionPatch | undefined {
 }
 
 export const OO_RETRACTED_META = 'com.orcinus-orca/retracted'
+/** 실행되지 않은(cancelled) 도구 호출의 오류 여부 — 완료 갱신의 `_meta`(0362 · 처리기 `oo.isError`). */
+export const OO_IS_ERROR_META = 'com.orcinus-orca/isError'
 
 /** 하네스가 거둔(폴백 재시도) 도구 호출 — cancelled `tool_call_update` 에 표지를 싣는다(실행 안 됨과 가른다). */
 export function withRetractedMeta<T extends WithMeta>(update: T): Carried<T> {
@@ -64,4 +66,34 @@ export function withRetractedMeta<T extends WithMeta>(update: T): Carried<T> {
 /** `_meta` 가 철회 표지를 싣는가. `true` 만 철회다. */
 export function isRetractedMeta(meta: Meta): boolean {
   return meta?.[OO_RETRACTED_META] === true
+}
+
+/**
+ * 실패 소유 사실 — 끝 사유 error 인 idle `state_update` 의 형제 `_meta["com.orcinus-orca/failure"]`(0362 · D-005 셋째 자리).
+ * 실패 영수증이 붙을 사용자 메시지(`responseInputIds`)와 원 응답 id(`nativeMessageId`)는 하네스 수신 사실이라 ACP 에 자리가 없다.
+ */
+export const OO_FAILURE_META = 'com.orcinus-orca/failure'
+
+export interface FailureMeta {
+  responseInputIds?: string[]
+  nativeMessageId?: string
+}
+
+export function withFailureMeta<T extends WithMeta>(update: T, failure: FailureMeta): Carried<T> {
+  return metaWith(update, OO_FAILURE_META, failure)
+}
+
+/** `_meta` 의 실패 소유 사실. 없거나 빈 객체면 undefined. */
+export function failureOfMeta(meta: Meta): FailureMeta | undefined {
+  const value = meta?.[OO_FAILURE_META]
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const { responseInputIds, nativeMessageId } = value as Record<string, unknown>
+  const ids = Array.isArray(responseInputIds)
+    ? responseInputIds.filter((id): id is string => typeof id === 'string')
+    : undefined
+  const out: FailureMeta = {
+    ...(ids !== undefined && ids.length > 0 ? { responseInputIds: ids } : {}),
+    ...(typeof nativeMessageId === 'string' && nativeMessageId !== '' ? { nativeMessageId } : {})
+  }
+  return Object.keys(out).length > 0 ? out : undefined
 }

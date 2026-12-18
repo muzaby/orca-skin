@@ -48,6 +48,7 @@ import { prepareTurnExecution } from './prepare-worktree'
 import { resolveAgentKind, resolveAgentProfile } from '../../../node/features/agents/profiles'
 import { bindStartingProject } from './project-binding'
 import { workspaceLookup } from './workspace'
+import { sessionPatchEvent } from '../../../shared/session-facts'
 import { prepareAgentExtensionProfile } from '../harnesses/registry'
 
 export async function handleChatSend(
@@ -368,11 +369,7 @@ export async function handleChatSend(
             route: 'direct',
             owner: event.sender,
             turn: null,
-            event: {
-              type: 'session.updated',
-              sessionId,
-              patch: { cwd: executionCwd, worktree: null }
-            }
+            event: sessionPatchEvent(sessionId, { cwd: executionCwd, worktree: null })
           }),
         // 0211 — 준비 진행을 화면에 옮긴다. 이벤트에 `sessionId` 가 없다: 발급 전이라
         // renderer 가 `pendingNewChatKey` 로 라우팅한다(`message.queued` 와 같은 규칙).
@@ -442,15 +439,11 @@ export async function handleChatSend(
               route: 'direct',
               owner: event.sender,
               turn: null,
-              event: {
-                type: 'session.updated',
-                sessionId,
-                patch: {
-                  projectId: boundProjectId,
-                  ...(projectCreated ? { projectCreated: true } : {}),
-                  ...(worktreeDisplay ? { worktree: worktreeDisplay } : {})
-                }
-              }
+              event: sessionPatchEvent(sessionId, {
+                projectId: boundProjectId,
+                ...(projectCreated ? { projectCreated: true } : {}),
+                ...(worktreeDisplay ? { worktree: worktreeDisplay } : {})
+              })
             })
             projectCreated = false
           },
@@ -603,7 +596,7 @@ export async function handleChatSend(
         route: 'direct',
         owner: wc,
         turn: null,
-        event: { type: 'session.updated', sessionId, patch: { permissionMode } }
+        event: sessionPatchEvent(sessionId, { permissionMode })
       })
     }
     if (payload.sessionId) publishPermissionMode(payload.sessionId)
@@ -753,11 +746,7 @@ export async function handleChatSend(
                 route: 'direct',
                 owner: wc,
                 turn: null,
-                event: {
-                  type: 'session.updated',
-                  sessionId,
-                  patch: { permissionMode: settled }
-                }
+                event: sessionPatchEvent(sessionId, { permissionMode: settled })
               })
             }
             return { ...prepared, permissionMode: settled }
