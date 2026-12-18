@@ -2,7 +2,7 @@
 // 규칙 칸의 분기(provider 유무 · 모양 오류 칸 · 원본 불변 · 형제 `_meta` 보존 · 덮어쓰기)를 잠근다.
 
 import { describe, expect, it } from 'vitest'
-import type { ClassifiedError } from './ipc'
+import type { ClassifiedError } from '../../../shared/ipc'
 import { errorOfMeta, sessionPatchOfMeta, withErrorMeta, withSessionMeta } from './acp-oo-meta'
 
 const base = { category: 'stream_error', message: 'm', retryable: true } as const

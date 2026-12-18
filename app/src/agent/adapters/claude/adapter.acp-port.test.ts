@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 import { ACP_INVALID_PARAMS, ACP_ORIGIN_META } from '../common/acp-port'
 import { acpApprovalClient } from '../common/acp-requests.testfixture'
-import { failureOfMeta } from '../../../shared/acp-oo-meta'
+import { failureOfMeta } from '../common/acp-oo-meta'
 import { OO_BACKGROUND_FACT, OO_PROVIDER_MESSAGE } from '../common/acp-extensions'
 
 type Settled<T> =

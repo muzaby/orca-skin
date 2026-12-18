@@ -11,7 +11,7 @@
 import { randomUUID } from 'node:crypto'
 import { isOoAcpExtension, type OoAcpSessionUpdate } from './acp-extensions'
 import { SEGMENT_META } from '../../../shared/session-segment'
-import { withErrorMeta, withFailureMeta, type FailureMeta } from '../../../shared/acp-oo-meta'
+import { withErrorMeta, withFailureMeta, type FailureMeta } from './acp-oo-meta'
 import type { ClassifiedError } from '../../../shared/ipc'
 import type {
   AcpError,

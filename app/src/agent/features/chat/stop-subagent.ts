@@ -10,7 +10,7 @@
 // app 컴포지션 루트가 아니라 여기 사는 이유: 이 흐름은 배선이 아니라 판정이고, IPC 없이
 // 단위 테스트할 수 있어야 한다(`src/agent/AGENTS.md §작업 규칙 1`).
 
-import type { SubagentFacts } from '../../../shared/session-facts'
+import type { SubagentFacts } from '../../contracts/session-facts'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { GovernedLiveTurn } from '../../../node/contracts/ports'
 

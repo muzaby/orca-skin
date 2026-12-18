@@ -3,11 +3,11 @@
 // 세션 이벤트는 ACP 갱신(`acp`)과 Orcinus orca 칸(`oo`)으로 이루어진다. 이 모듈은 그 둘에서 사실을 읽는 순수 함수만 둔다 —
 // 이벤트를 만들거나 바꾸지 않는다(만드는 자리는 처리기 `sessionEventOfAcp` 와 조정자·송신기의 합성 사건 자리다).
 
-import type { AcpSessionUpdate, AcpStopReason } from './acp/v2'
-import type { ClassifiedError } from './ipc'
-import { acpChildToolRun } from './acp-child-session'
-import type { SessionEvent, SessionPatch, ToolSettlement } from './session-events'
-import type { ReceivedMessageOrigin } from './session-schedules'
+import type { AcpSessionUpdate, AcpStopReason } from '../../shared/acp/v2'
+import type { ClassifiedError } from '../../shared/ipc'
+import { acpChildToolRun } from '../../shared/acp-child-session'
+import type { SessionEvent, SessionPatch, ToolSettlement } from '../../shared/session-events'
+import type { ReceivedMessageOrigin } from '../../shared/session-schedules'
 
 /** 세션 이벤트의 ACP 갱신 몸통 — 권한 요청 같은 ACP 요청 값은 갱신이 아니다. */
 export function acpOf(ev: SessionEvent): AcpSessionUpdate | undefined {

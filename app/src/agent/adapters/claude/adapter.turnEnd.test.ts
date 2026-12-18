@@ -13,7 +13,7 @@ import { loadClaudeSdk } from './sdk'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { OO_OUTPUT_CAPTURED_UPDATE, OO_SCHEDULES_UPDATE } from '../common/acp-extensions'
 import { ACP_ORIGIN_META } from '../common/acp-port'
-import { OO_ERROR_META } from '../../../shared/acp-oo-meta'
+import { OO_ERROR_META } from '../common/acp-oo-meta'
 import { collectAcpTurn, type AcpUpdateBody } from '../common/acp-records.testfixture'
 
 type HookCallback = (input: unknown, toolUseId: unknown, opts: unknown) => Promise<unknown>
