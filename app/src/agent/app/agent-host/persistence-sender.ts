@@ -369,6 +369,8 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
     const state = stateOf(turn)
     // 저장이 이미 받은 실패 사건 · 실패한 턴의 입력은 다시 보내지 않는다(중계는 발행기가 한다).
     if (state.failed || ooOf(ev).failure !== undefined) return
+    // 화면만 받는 오류 한 줄(주인 없는 실패 · 영수증 없는 실패)은 저장하지 않는다 — 저장 행은 영수증이 만든다.
+    if (ooOf(ev).error !== undefined && acpOf(ev) === undefined) return
     keyEvent(state, ev)
     const acp = acpOf(ev)
     if (acp?.sessionUpdate === 'state_update') {

@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { SessionEvent } from '../../../shared/session-events'
+import { toolSettledOf, type SubagentFacts } from '../../../shared/session-facts'
 import { createSubagentSettlementEvents } from './subagent-settlement'
+
+const settledOf = (events: SessionEvent[], toolCallId: string) =>
+  events.map(toolSettledOf).find((s) => s?.toolCallId === toolCallId)
 
 describe('createSubagentSettlementEvents', () => {
   it('stopped 서브에이전트는 부모 Task 와 열린 child 도구를 aborted 로 정착한다', () => {
     const events = createSubagentSettlementEvents({
       sessionId: 's1',
       task: {
-        type: 'subagent.task',
-        sessionId: 's1',
         toolUseId: 'agent-1',
         phase: 'settled',
         status: 'stopped',
@@ -24,20 +26,28 @@ describe('createSubagentSettlementEvents', () => {
 
     expect(events).toEqual([
       {
-        type: 'tool.call.completed',
+        type: 'session.tool',
         sessionId: 's1',
-        toolRunId: 'agent-1',
-        result: { reason: 'aborted', message: '서브에이전트가 중단되었습니다.' },
-        isError: true,
-        subagentMeta: { durationMs: 1500, toolUses: 2 }
+        oo: {
+          settled: {
+            toolCallId: 'agent-1',
+            result: { reason: 'aborted', message: '서브에이전트가 중단되었습니다.' },
+            isError: true,
+            subagentMeta: { durationMs: 1500, toolUses: 2 }
+          }
+        }
       },
       {
-        type: 'tool.call.completed',
+        type: 'session.tool',
         sessionId: 's1',
-        toolRunId: 'child-1',
-        result: { reason: 'aborted', message: '서브에이전트 중단으로 종료됨' },
-        isError: true,
-        parentToolRunId: 'agent-1'
+        oo: {
+          settled: {
+            toolCallId: 'child-1',
+            result: { reason: 'aborted', message: '서브에이전트 중단으로 종료됨' },
+            isError: true,
+            parentToolRunId: 'agent-1'
+          }
+        }
       }
     ])
   })
@@ -46,8 +56,6 @@ describe('createSubagentSettlementEvents', () => {
     const events = createSubagentSettlementEvents({
       sessionId: 's1',
       task: {
-        type: 'subagent.task',
-        sessionId: 's1',
         toolUseId: 'agent-1',
         phase: 'settled',
         status: 'completed',
@@ -58,11 +66,15 @@ describe('createSubagentSettlementEvents', () => {
 
     expect(events).toEqual([
       {
-        type: 'tool.call.completed',
+        type: 'session.tool',
         sessionId: 's1',
-        toolRunId: 'agent-1',
-        result: { summary: 'done' },
-        isError: false
+        oo: {
+          settled: {
+            toolCallId: 'agent-1',
+            result: { summary: 'done' },
+            isError: false
+          }
+        }
       }
     ])
   })
@@ -75,22 +87,18 @@ describe('createSubagentSettlementEvents', () => {
 // 오지 못하는데도 소비자 단언은 초록으로 남는다.
 
 describe('0212 — stopped 정착의 cause (AT-21)', () => {
-  const settleFor = (
-    task: Partial<Extract<NormalizedEvent, { type: 'subagent.task' }>>
-  ): Record<string, unknown> => {
+  const settleFor = (task: Partial<SubagentFacts>): Record<string, unknown> => {
     const events = createSubagentSettlementEvents({
       sessionId: 's1',
       task: {
-        type: 'subagent.task',
-        sessionId: 's1',
         toolUseId: 'use1',
         phase: 'settled',
         status: 'stopped',
         ...task
-      } as Extract<NormalizedEvent, { type: 'subagent.task' }>,
+      },
       openToolRuns: []
     })
-    const parent = events.find((e) => e.toolRunId === 'use1')
+    const parent = settledOf(events, 'use1')
     if (!parent) throw new Error('부모 Task 정착 이벤트가 없다')
     return parent.result as Record<string, unknown>
   }
@@ -114,16 +122,14 @@ describe('0212 — stopped 정착의 cause (AT-21)', () => {
     const events = createSubagentSettlementEvents({
       sessionId: 's1',
       task: {
-        type: 'subagent.task',
-        sessionId: 's1',
         toolUseId: 'use1',
         phase: 'settled',
         status: 'failed',
         summary: '채널이 종료되었습니다'
-      } as Extract<NormalizedEvent, { type: 'subagent.task' }>,
+      },
       openToolRuns: []
     })
-    const result = events.find((e) => e.toolRunId === 'use1')?.result as Record<string, unknown>
+    const result = settledOf(events, 'use1')?.result as Record<string, unknown>
     expect(result.message).toBe('채널이 종료되었습니다')
     expect('cause' in result).toBe(false)
   })
