@@ -113,7 +113,10 @@ describe('계획 승인 턴 계약 — 생산(에이전트)', () => {
         extensions: { skills: [] },
         // 모드 변경 통지는 화면에만 가고 저장되지 않는다.
         onPermissionModeChanged: (sessionId, mode) => {
-          steps.push({ event: sessionPatchEvent(sessionId, { permissionMode: mode }), persisted: false })
+          steps.push({
+            event: sessionPatchEvent(sessionId, { permissionMode: mode }),
+            persisted: false
+          })
         },
         acpClient: acpApprovalClient(
           async (action) => {
@@ -128,7 +131,12 @@ describe('계획 승인 턴 계약 — 생산(에이전트)', () => {
             // 0362 — 도구 호출의 시작(진행 중 갱신)만 단계로 본다. 어댑터 갱신을 세션 이벤트로 바꿔 받는다.
             update: ({ sessionId, update }) => {
               const event = sessionEventOfAcp(sessionId, update as never)
-              if (event.type === 'session.tool' && event.acp?.status === 'in_progress')
+              if (
+                event.type === 'session.tool' &&
+                event.acp &&
+                'status' in event.acp &&
+                event.acp.status === 'in_progress'
+              )
                 steps.push({ event, persisted: true })
             }
           }

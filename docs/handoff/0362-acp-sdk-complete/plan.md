@@ -785,4 +785,24 @@
 | Product/UX 파생 검토 | 사용자 대면 변경 없음. 보류: `session.state` 가 시험 목록에 보이는 것이 화면 상태 표시에 영향이 있는지는 확인하지 않았다. |
 | 발견 | (a) `session-runtime.test.ts` 안의 `eventBatches` 소비 4곳(`dyingBatches` · 옛 수신 구현 · 2081행)과 `NormalizedEvent`·`ProviderMessageBatch` 잔여 참조가 타입 오류 상위 목록이다. (b) 전체 `eventBatches`·`ProviderMessageBatch`·`NormalizedEvent` 를 쓰는 소스 92 파일이 남아 있다(`grep -rl`). (c) 설계 질문 2개(위 설계 대비 차이 a·b)는 설계자 판정 대상이다 — 구현자가 기대값을 고르지 않는다. |
 
+## PLAN_GAP — r1.7.4 (구현자 → 설계자)
+
+- **무엇이 틀렸나**: §10-A(약 312–313행)와 공용 표본 `app/src/shared/contract-turn-events.testfixture.ts` 는 취소·미결과·철회·늦은 결과 턴의 도구 정착을 ACP `tool_call_update`(status `cancelled` · rawOutput · `_meta["com.orcinus-orca/nonExecution"]`) + `oo:{messageKey, isError:true}` 로 기대한다. 생산 `settleOrphanToolRuns`(`app/src/agent/features/chat/settle.ts`)는 `toolSettlementEvent`(`app/src/agent/contracts/session-facts.ts:175`)로 `{type:'session.tool', sessionId, oo:{settled:{toolCallId, result, isError, nonExecution, parentToolRunId?}}}` 를 내고 ACP 값이 없다.
+- **코드에서 본 것**: `oo.settled` 소비자는 renderer `chatReducer.ts:1346`, data `writer.ts`, `persistence-sender.ts`(needsConfirmation · storable), opencode `activity.ts` · `session-context.ts` 다. 0360(238ea4c)에서 들어왔고 b6bf8a2 에서 옮겨졌다.
+- **실패**: `settlement.contract.test.ts` 5건(no_result · retracted · user-rejected · cancelled · late-result, 생산 쪽 표본 비교).
+- **설계자가 고를 것**: (a) `oo.settled` 를 유지하고 §10-A 와 공용 표본을 바꾼다, 또는 (b) ACP 형태로 옮기고 renderer · data · opencode 소비자를 함께 바꾼다. 생산 코드는 바꾸지 않았다. 이 경로는 멈추고 나머지는 계속했다.
+
+## [구현자 기입] r1.7.4 — 구현 보고 (취소·철회 정착 PLAN_GAP 대기 · 시험 정리 · 부분)
+
+판정: **부분 — IMPL_DONE 아님.** PLAN_GAP 1건(정착 형태) 대기 · 비보호 시험 타입 오류 246(25 파일) · check-ui-thread (n) 1건 · 비보호 시험 실패 16 이 남았다. 라운드 끝 조건 미충족.
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | 시험 쪽만 바꿨다(생산 코드 변경 없음). ① 계속 시험 `agentKind` 추가 — `contract-continuity.testfixture.ts` · `persistence-sender.continuity.test.ts` → 4/4. ② 비보호 시험 타입 정리 — claude `adapter.turnEnd`·`fork`·`plan-mode`·`map`(ooMetaOf 는 로컬 판독, `sessionPatchOf` 헬퍼) · `concurrency-identity` · `persistence-sender.session-line`(7/7) · `planMode.contract` · `turn-coordinator.test`(88/88) · `turn-failure.db`(7/7). ③ 승인 시험 재작성 — `work-profile.runtime`(3/3) · `work-profile.integration`(1/1): 어댑터가 SDK 스트림을 즉시 펌프하므로 hold 모의로 승인 대기를 유지. ④ `opencode/v1/adapter.acp-port` 전면 재작성(4/4, 요청의 `acpClient` 를 읽지 않음). 보호 사본은 4/4 바이트 동일, `git diff` 에 S-12 51 · `tests/` 변경 0. |
+| 게이트 결과 | [evidence/gate/r1.7.4.md](evidence/gate/r1.7.4.md) · **PASS** · 47s / 600s · 보호 4/4 · pair 6/6 · 변이 29(red 27 · 동치 green 2: `TM-acp-oo-meta.ts:32-or3`·`:32-or4`). 찾은 것 없음. 시험 대상: 변경 35 파일(opencode-runtime 제외) 549 중 533 통과 · 16 실패(settlement.contract 5 · opencode-continuation 11, 타임아웃). 기준선(pre-0362) 35 파일 555 통과 — 549 와 555 의 차이는 확인하지 않았다. |
+| 타입·lint | 생산 `typecheck:node` 0 · `typecheck:web` 7(TS6307, pre-0362 와 동일). 시험 `tsconfig.test` 405건 — S-12 보호 파일 159 · 비보호 246(25 파일). `eslint --no-fix` 변경 39 파일 error 0(warning 72 는 프리티어 서식, `--fix` 로 정리 — 같은 39 파일만). |
+| 설계 대비 차이 | 생산 메커니즘 변경 없음 → 축별 실패 모드 해당 없음. 시험 쪽 구조 가드(`'sessionUpdate' in ev.acp` · `'status' in ev.acp`)로 세션 이벤트를 좁혔다. |
+| Product/UX 파생 검토 | 사용자 대면 변경 없음. PLAN_GAP 의 정착 형태 결정은 취소된 도구가 화면에 어떻게 보이는지(renderer `chatReducer.ts:1346` 가 `oo.settled` 를 읽음)를 바꿀 수 있다 — 이번에 화면 확인은 하지 않았다. |
+| 발견 | ① **[PLAN_GAP]** 정착 형태 — 위 절. ② 어댑터가 SDK 스트림을 즉시 펌프한다 → 지연 소비에 기대던 시험은 hold 모의가 필요하다. `startHeldAcpTurn` 은 `acpStreamGate()` 를 부르는 모의만 붙잡고 `submitInitial` 을 부르지 않는다 — 시험 표본 설계 때 고려 필요. ③ **check-ui-thread (n) 위반 1건**: `src/agent/app/agent-host/persistence-sender.test.ts:9` 가 없는 `../../features/sessions/acp-received` 를 import 한다. 비보호 시험이며 미이전(타입 오류 16) — 이번 라운드에 옮기지 못했다. ④ `opencode-continuation.test.ts`(900행) 실패 11건은 ACP 기대값으로 다시 써야 한다 — 손대지 않았다. ⑤ 비보호 타입 오류 246: opencode `channel.acp-prompt` 30 · `adapter.persistent` 29 · `session-runtime.test` 28 · `persistence-sender.test` 16 · `opencode-continuation` 14 · `scripts/e2e/artifact-sdk-live` 14 · 옛 `eventBatches` 모의(`post-turn.schedules` 7 · `mcp-reconcile` 5 · `returned-input` 3 · `managed-mcp-revision` 2 · `session-resources` 1 · `send.agent-profile` 1) 등 — ACP 모의로 다시 써야 한다. ⑥ `opencode-runtime.test.ts` 는 기준선에서도 멈춰 측정에서 뺐다.
+
 ## [검증자 기입] 파생 이슈

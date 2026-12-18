@@ -1,11 +1,17 @@
 import { describe, it, expect } from 'vitest'
 import { claudeToNormalized, type MapContext } from './map'
 import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk'
-import type { ProviderReportedTelemetry } from '../../../shared/ipc'
+import type { ProviderReportedTelemetry, SessionPatch } from '../../../shared/ipc'
+import type { HarnessEvent } from '../common/harness-event'
 import { primaryModelScore } from '../../../node/shared/usage/primary-model'
 
 const ctx = (sessionId = 's1'): MapContext => ({ sessionId, cwd: '/w' })
 const sdk = (m: unknown): SDKMessage => m as SDKMessage
+// 초기화 갱신(session.updated)의 patch — 다른 종류면 시험이 먼저 실패한다.
+const sessionPatchOf = (ev: HarnessEvent | undefined): SessionPatch => {
+  if (ev?.type !== 'session.updated') throw new Error('session.updated 가 아니다')
+  return ev.patch
+}
 
 describe('0247 — message_delta 컨텍스트 폴백 (AC1~AC8)', () => {
   const assistantUsage = (c: MapContext, usage?: Record<string, unknown>): void => {
@@ -1637,7 +1643,7 @@ describe('0212 — init 의 tools·claude_code_version (AT-01·02·03 · §10 EP
       sdk({ type: 'system', subtype: 'init', session_id: 's1', claude_code_version: '2.1.100' }),
       ctx('')
     )
-    const patch = (out[0] as { patch: Record<string, unknown> }).patch
+    const patch = sessionPatchOf(out[0])
     expect('agentTools' in patch).toBe(false)
     // 양성 짝 — 같은 이벤트의 버전은 실린다(분기 자체가 죽지 않았다).
     expect(patch.cliVersion).toBe('2.1.100')
@@ -1654,7 +1660,7 @@ describe('0212 — init 의 tools·claude_code_version (AT-01·02·03 · §10 EP
       }),
       ctx('')
     )
-    const patch = (out[0] as { patch: Record<string, unknown> }).patch
+    const patch = sessionPatchOf(out[0])
     expect(patch.agentTools).toEqual(['Bash', 'Read'])
   })
 
@@ -1663,7 +1669,7 @@ describe('0212 — init 의 tools·claude_code_version (AT-01·02·03 · §10 EP
       sdk({ type: 'system', subtype: 'init', session_id: 's1', tools: ['Bash', 3] }),
       ctx('')
     )
-    const patch = (out[0] as { patch: Record<string, unknown> }).patch
+    const patch = sessionPatchOf(out[0])
     expect('agentTools' in patch).toBe(false)
   })
 })

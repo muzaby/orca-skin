@@ -1,7 +1,8 @@
 import type { ClientRef } from '../../../node/contracts/client'
 import { describe, expect, it, vi } from 'vitest'
 import type { BackgroundFact, ProviderRecord } from '../../../shared/background-task'
-import { CHANNELS, type NormalizedEvent } from '../../../shared/ipc'
+import { CHANNELS } from '../../../shared/ipc'
+import type { SessionEvent } from '../../../shared/session-events'
 import { sessionLeaseKey } from '../../shared/lease-key'
 import type { SteerFlushBatch } from '../../adapters/common/turn'
 import { createOpenCodeAdapter, type OpenCodeServer } from '../../adapters/opencode'
@@ -241,7 +242,7 @@ function fixture(abortEvents?: 'idle-only' | 'message-error' | 'session-error') 
     },
     emit: () => {}
   })
-  const events: NormalizedEvent[] = []
+  const events: SessionEvent[] = []
   const commits: UserCommit[] = []
   const publisher = publisherOver<ClientRef>({
     forward: (_owner, ev) => events.push(ev),

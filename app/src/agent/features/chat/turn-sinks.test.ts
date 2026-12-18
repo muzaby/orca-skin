@@ -1,6 +1,5 @@
 import { expectTypeOf, it } from 'vitest'
-import type { NormalizedEvent } from '../../../shared/ipc'
-import type { PartEventType } from '../../../shared/message-id'
+import type { SessionEvent, SessionEventType } from '../../../shared/session-events'
 import type {
   TurnAskAnswer,
   UserCommitBatch,
@@ -8,19 +7,22 @@ import type {
 } from '../../../node/shared/peer-protocol'
 import type { PublishInput, SessionPublisher } from '../../contracts/session-publisher'
 
-type EventOf<T extends NormalizedEvent['type']> = Extract<NormalizedEvent, { type: T }>
+type OoOf<T extends SessionEventType> = NonNullable<SessionEvent<T>['oo']>
 
-it('carries an optional identity on each part event and delta, and a required identity on commit', () => {
-  type PartFields = {
-    [T in PartEventType]: Pick<EventOf<T>, 'messageKey' | 'messageKeySource'>
+it('carries an optional identity on each assistant group event, and a required identity on the accepted prompt', () => {
+  type GroupFields = {
+    [T in 'session.message' | 'session.tool' | 'session.state']: Pick<
+      OoOf<T>,
+      'messageKey' | 'messageKeySource'
+    >
   }
-  expectTypeOf<PartFields>().toEqualTypeOf<
-    Record<PartEventType, { messageKey?: string; messageKeySource?: 'owner' }>
+  expectTypeOf<GroupFields>().toEqualTypeOf<
+    Record<
+      'session.message' | 'session.tool' | 'session.state',
+      { messageKey?: string; messageKeySource?: 'owner' }
+    >
   >()
-  type Delta = 'message.delta' | 'message.reasoning.delta'
-  type DeltaFields = { [T in Delta]: Pick<EventOf<T>, 'messageKey'> }
-  expectTypeOf<DeltaFields>().toEqualTypeOf<Record<Delta, { messageKey?: string }>>()
-  expectTypeOf<Pick<EventOf<'message.committed'>, 'messageKey'>>().toEqualTypeOf<{
+  expectTypeOf<Pick<OoOf<'prompt.accepted'>, 'messageKey'>>().toEqualTypeOf<{
     messageKey: string
   }>()
 })

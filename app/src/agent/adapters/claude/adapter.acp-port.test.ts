@@ -63,9 +63,13 @@ vi.mock('node:crypto', async (importOriginal) => {
 vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: queryMock }))
 
 import { ClaudeAdapter, makeCanUseTool } from './adapter'
-import type { TurnRequest } from '../common/turn'
 import type { LiveTurn } from '../../../node/adapters/common/types'
-import { acpCall, finishTurn, startWithClient, type ClientTurnRequest } from '../common/acp-records.testfixture'
+import {
+  acpCall,
+  finishTurn,
+  startWithClient,
+  type ClientTurnRequest
+} from '../common/acp-records.testfixture'
 import { methods } from '../common/acp-sdk'
 
 const baseReq = (updates: AcpSessionUpdate[][] = []): ClientTurnRequest => ({
@@ -180,7 +184,9 @@ const wakeFeed = (): void => feed.wake?.()
 const stateOf = (updates: AcpSessionUpdate[]): string[] =>
   updates.flatMap((u) => (u.sessionUpdate === 'state_update' ? [u.state] : []))
 const idleUpdates = (updates: AcpSessionUpdate[]): AcpSessionUpdate[] =>
-  updates.filter((u) => u.sessionUpdate === 'state_update' && (u as { state?: string }).state === 'idle')
+  updates.filter(
+    (u) => u.sessionUpdate === 'state_update' && (u as { state?: string }).state === 'idle'
+  )
 // 끝 사유 error 인 idle 에 붙은 실패 소유 입력 id(`_meta["com.orcinus-orca/failure"]`).
 const failureIds = (u: AcpSessionUpdate): string[] | undefined =>
   failureOfMeta((u as { _meta?: Record<string, unknown> | null })._meta)?.responseInputIds
@@ -193,7 +199,7 @@ const echo = (uuid: string): void => {
   })
   wakeFeed()
 }
-const heldLive = async (req: TurnRequest): Promise<LiveTurn> => {
+const heldLive = async (req: ClientTurnRequest): Promise<LiveTurn> => {
   messages.length = 0
   messages.push({ type: 'system', subtype: 'init', session_id: 's1' })
   feed.hold = true
@@ -213,7 +219,7 @@ describe('승인 대기 신호 — 목록 E·C5 (0347 T2)', () => {
   it('main 승인은 응답을 기다리는 동안만 requires_action 이고, 풀리면 running 으로 돌아온다', async () => {
     const resolvers: Array<(v: unknown) => void> = []
     const requestApproval = vi.fn(() => new Promise((resolve) => resolvers.push(resolve)))
-    const req = { ...baseReq() } as TurnRequest
+    const req = { ...baseReq() } as ClientTurnRequest
     const flat: AcpSessionUpdate[] = []
     req.acpClient = acpApprovalClient(requestApproval as never, {
       update: ({ update }: { update: AcpSessionUpdate }) => flat.push(update)
@@ -236,7 +242,7 @@ describe('승인 대기 신호 — 목록 E·C5 (0347 T2)', () => {
     const flat: AcpSessionUpdate[] = []
     const resolvers: Array<(v: unknown) => void> = []
     const requestApproval = vi.fn(() => new Promise((resolve) => resolvers.push(resolve)))
-    const req = { ...baseReq() } as TurnRequest
+    const req = { ...baseReq() } as ClientTurnRequest
     req.acpClient = acpApprovalClient(requestApproval as never, {
       update: ({ update }: { update: AcpSessionUpdate }) => flat.push(update)
     })
@@ -272,7 +278,7 @@ describe('승인 대기 신호 — 목록 E·C5 (0347 T2)', () => {
     const flat: AcpSessionUpdate[] = []
     const resolvers: Array<(v: unknown) => void> = []
     const requestApproval = vi.fn(() => new Promise((resolve) => resolvers.push(resolve)))
-    const req = { ...baseReq() } as TurnRequest
+    const req = { ...baseReq() } as ClientTurnRequest
     req.acpClient = acpApprovalClient(requestApproval as never, {
       update: ({ update }: { update: AcpSessionUpdate }) => flat.push(update)
     })
@@ -331,7 +337,7 @@ describe('입력 키 · echo — 목록 E (0347 T2)', () => {
     const req = {
       ...baseReq(),
       preludes: [{ uuid: 'pre1', text: '앞말', attachmentImages: [], requirements: [] }]
-    } as unknown as TurnRequest
+    } as unknown as ClientTurnRequest
     req.acpClient = {
       update: ({ update }: { update: AcpSessionUpdate }) => flat.push(update)
     } as never
@@ -373,7 +379,7 @@ describe('세션 id 바인딩 · 입력 삽입 경로 (0347 T2)', () => {
   it('하위 에이전트 init 과 non-string id 는 바인딩하지 않고, main init 의 id 로 대기 갱신을 보낸다', async () => {
     messages.length = 0
     const notes: Array<{ sessionId: string; update: AcpSessionUpdate }> = []
-    const req = { ...baseReq(), sessionId: '' } as TurnRequest
+    const req = { ...baseReq(), sessionId: '' } as ClientTurnRequest
     req.acpClient = {
       update: (n: { sessionId: string; update: AcpSessionUpdate }) => notes.push(n)
     } as never
@@ -627,7 +633,7 @@ describe('ΔV2 — 출처 있는 합성 입력 · 세션 바인딩 시험 (0347 
 
   it('하위 에이전트 init 의 세션 id 는 main 갱신에 실리지 않는다', async () => {
     const notes: Array<{ sessionId: string; update: AcpSessionUpdate }> = []
-    const req = { ...baseReq(), sessionId: '' } as TurnRequest
+    const req = { ...baseReq(), sessionId: '' } as ClientTurnRequest
     const requestApproval = vi.fn(() => new Promise(() => undefined))
     req.acpClient = acpApprovalClient(requestApproval as never, {
       update: (n: { sessionId: string; update: AcpSessionUpdate }) => notes.push(n)
@@ -658,7 +664,7 @@ describe('ΔV2 — 출처 있는 합성 입력 · 세션 바인딩 시험 (0347 
 
   it('main init 의 session_id 가 문자열이 아니면(숫자) 세션을 정하지 않는다', async () => {
     const notes: Array<{ sessionId: string; update: AcpSessionUpdate }> = []
-    const req = { ...baseReq(), sessionId: '' } as TurnRequest
+    const req = { ...baseReq(), sessionId: '' } as ClientTurnRequest
     req.acpClient = acpApprovalClient(vi.fn(() => new Promise(() => undefined)) as never, {
       update: (n: { sessionId: string; update: AcpSessionUpdate }) => notes.push(n)
     })

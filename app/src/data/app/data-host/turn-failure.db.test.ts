@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { LoadedMessage, NormalizedEvent } from '../../../shared/ipc'
+import type { ClassifiedError, LoadedMessage } from '../../../shared/ipc'
 import type { SessionEvent } from '../../../shared/session-events'
 import { createPeerLink, type PeerLink } from '../../../node/infra/ipc/peer-link'
 import { createPeerLoopback } from '../../../node/infra/ipc/peer-loopback.testfixture'
@@ -16,7 +16,20 @@ import { HistoryIndex } from '../../features/history/turn-index'
 import { createPersistenceReceiver } from './persistence-receiver'
 import { SEGMENT_META } from '../../../shared/session-segment'
 
-type Failure = Extract<NormalizedEvent, { type: 'error' }>
+// 턴 실패 한 건의 모양 — 저장 경로에는 `session.state` 의 oo(`toFailureEvent`)로 실린다.
+interface Failure {
+  sessionId: string
+  messageKey: string
+  nativeMessageId?: string
+  failure?: {
+    failureId: string
+    ownerUserMessageKey: string
+    assistantMessageKey: string
+    occurredAt: number
+    responseBoundaryId?: string
+  }
+  error: ClassifiedError
+}
 let root: string, sqlite: Database.Database, db: DbQueries, sender: PeerLink<'agent'>
 const failed = vi.fn()
 
@@ -60,7 +73,6 @@ function commit(
 function fault(sessionId: string, owner: string, id: string, nativeMessageId?: string): Failure {
   const messageKey = 'a:' + id
   return {
-    type: 'error',
     sessionId,
     messageKey,
     nativeMessageId,
@@ -80,7 +92,7 @@ function fault(sessionId: string, owner: string, id: string, nativeMessageId?: s
 }
 const toFailureEvent = (ev: Failure): SessionEvent => ({
   type: 'session.state' as const,
-  sessionId: ev.sessionId ?? '',
+  sessionId: ev.sessionId,
   oo: {
     messageKey: ev.messageKey,
     ...(ev.nativeMessageId !== undefined ? { nativeMessageId: ev.nativeMessageId } : {}),

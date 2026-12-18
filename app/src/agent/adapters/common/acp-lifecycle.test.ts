@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { OO_OUTPUT_CAPTURED_UPDATE, OO_SCHEDULES_UPDATE } from './acp-extensions'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
-import { ACP_REQUEST_CANCELLED, AcpPortError, type AcpClientPort } from './acp-port'
+import { ACP_REQUEST_CANCELLED, AcpPortError, type AcpClientSink } from './acp-port'
 import { createAcpLifecycle } from './acp-lifecycle'
 
 type Settled<T> =
@@ -19,7 +19,7 @@ async function settle<T>(promise: Promise<T>): Promise<Settled<T>> {
   return Promise.race([done, pending])
 }
 
-function recorder(): { updates: AcpSessionUpdate[]; ids: string[]; client: AcpClientPort } {
+function recorder(): { updates: AcpSessionUpdate[]; ids: string[]; client: AcpClientSink } {
   const updates: AcpSessionUpdate[] = []
   const ids: string[] = []
   return {
@@ -274,7 +274,7 @@ describe('update · extension · 하위 세션 (표 C3 · VP-03)', () => {
   it('확장 갱신은 extension 으로만 가고 바인딩 전이면 bind 까지 보류한다', () => {
     const updates: AcpSessionUpdate[] = []
     const extensions: { sessionId: string; kind: string }[] = []
-    const client: AcpClientPort = {
+    const client: AcpClientSink = {
       update: (n) => updates.push(n.update),
       extension: (n) => extensions.push({ sessionId: n.sessionId, kind: n.update.sessionUpdate })
     }

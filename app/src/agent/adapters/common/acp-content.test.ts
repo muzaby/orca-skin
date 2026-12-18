@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { OO_OUTPUT_CAPTURED_UPDATE, OO_SCHEDULES_UPDATE } from './acp-extensions'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { HarnessEvent } from './harness-event'
 import { acpChildSession, acpToolKind, createAcpContent } from './acp-content'
 import { ACP_INTERNAL_ERROR } from './acp-port'
 
@@ -57,7 +57,7 @@ describe('createAcpContent — 표 C1 (VP-01)', () => {
       { type: 'message.delta', delta: { text: '새글' } },
       { type: 'message.completed', message: { text: '새글' } },
       { type: 'message.reasoning', text: '즉시생각' }
-    ] as NormalizedEvent[])
+    ] as HarnessEvent[])
 
     expect(out).toStrictEqual([
       {
@@ -156,7 +156,7 @@ describe('createAcpContent — 표 C1 (VP-01)', () => {
         toolName: 'Grep',
         args: {}
       }
-    ] as NormalizedEvent[])
+    ] as HarnessEvent[])
 
     expect(started).toStrictEqual([
       {
@@ -233,7 +233,7 @@ describe('createAcpContent — 표 C1 (VP-01)', () => {
         type: 'tool.call.retracted',
         toolRunIds: ['tr-4', 'tr-5']
       }
-    ] as NormalizedEvent[])
+    ] as HarnessEvent[])
 
     expect(completed).toStrictEqual([
       {
@@ -401,7 +401,7 @@ describe('createAcpContent — 표 C1 (VP-01)', () => {
         taskId: 't-4',
         toolUseId: 'parent-3'
       }
-    ] as NormalizedEvent[])
+    ] as HarnessEvent[])
 
     // parent-1 소개가 한 번만 난다.
     const parentAnnouncements = out.filter(
@@ -562,7 +562,7 @@ describe('createAcpContent — 표 C1 (VP-01)', () => {
       { type: 'message.delta', delta: { text: '하위1' }, parentToolRunId: 'p-prio' },
       { type: 'message.completed', message: { text: '하위1' }, parentToolRunId: 'p-prio' },
       { type: 'message.delta', delta: { text: '하위2' }, parentToolRunId: 'p-prio' }
-    ] as NormalizedEvent[])
+    ] as HarnessEvent[])
 
     // subagent.task.description ('작업 설명') 이 args.description ('도구 설명') 보다 우선한다.
     const announce = out.find(
@@ -639,7 +639,7 @@ describe('createAcpContent — 표 C1 (VP-01)', () => {
         isError: false,
         parentToolRunId: 'p-1'
       }
-    ] as NormalizedEvent[])
+    ] as HarnessEvent[])
     expect(out.at(-1)).toStrictEqual({
       kind: 'update',
       session: 'subagent:p-1',
@@ -656,27 +656,27 @@ describe('createAcpContent — 표 C1 (VP-01)', () => {
     const content = createAcpContent(seqIds())
 
     // 1. delta -> error 는 id-1 을 비우고 아무 알림도 내지 않는다.
-    content.map([{ type: 'message.delta', delta: { text: 'a' } }] as NormalizedEvent[])
+    content.map([{ type: 'message.delta', delta: { text: 'a' } }] as HarnessEvent[])
     expect(
       content.map([
         {
           type: 'error',
           error: { message: 'fail', category: 'stream_error', retryable: false }
         }
-      ] as NormalizedEvent[])
+      ] as HarnessEvent[])
     ).toStrictEqual([])
     const afterError = content.map([
       { type: 'message.delta', delta: { text: 'b' } }
-    ] as NormalizedEvent[])
+    ] as HarnessEvent[])
     expect(afterError[0]).toMatchObject({ update: { messageId: 'id-2' } })
 
     // 2. turn.aborted 역시 열린 id 를 비운다.
     expect(
-      content.map([{ type: 'turn.aborted', reason: 'user_cancelled' }] as NormalizedEvent[])
+      content.map([{ type: 'turn.aborted', reason: 'user_cancelled' }] as HarnessEvent[])
     ).toStrictEqual([])
     const afterAbort = content.map([
       { type: 'message.delta', delta: { text: 'c' } }
-    ] as NormalizedEvent[])
+    ] as HarnessEvent[])
     expect(afterAbort[0]).toMatchObject({ update: { messageId: 'id-3' } })
 
     // 3. telemetry (usage 있음 / 없음)
@@ -686,7 +686,7 @@ describe('createAcpContent — 표 C1 (VP-01)', () => {
         usage: { contextTokens: 1200, contextWindow: 200000, costUsd: 0.05 }
       },
       { type: 'telemetry' }
-    ] as NormalizedEvent[])
+    ] as HarnessEvent[])
     expect(withUsage).toStrictEqual([
       {
         kind: 'update',
@@ -703,11 +703,11 @@ describe('createAcpContent — 표 C1 (VP-01)', () => {
     ])
     const afterTelemetry = content.map([
       { type: 'message.delta', delta: { text: 'd' } }
-    ] as NormalizedEvent[])
+    ] as HarnessEvent[])
     expect(afterTelemetry[0]).toMatchObject({ update: { messageId: 'id-4' } })
 
     // partial usage (필드가 하나도 없는 빈 usage)
-    expect(content.map([{ type: 'telemetry', usage: {} }] as NormalizedEvent[])).toStrictEqual([
+    expect(content.map([{ type: 'telemetry', usage: {} }] as HarnessEvent[])).toStrictEqual([
       {
         kind: 'update',
         update: {
@@ -728,7 +728,7 @@ describe('createAcpContent — 표 C1 (VP-01)', () => {
           postTokens: 20
         },
         { type: 'session.compacted' }
-      ] as NormalizedEvent[])
+      ] as HarnessEvent[])
     ).toStrictEqual([
       {
         kind: 'update',
@@ -775,7 +775,7 @@ describe('createAcpContent — 표 C1 (VP-01)', () => {
         { type: 'output.captured' },
         { type: 'response.boundary', boundary: { kind: 'turn', parts: [] } },
         { type: 'turn.ended', reason: 'completed' }
-      ] as NormalizedEvent[])
+      ] as HarnessEvent[])
     ).toStrictEqual([
       {
         kind: 'update',
