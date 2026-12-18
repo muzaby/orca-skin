@@ -128,7 +128,6 @@ export const PERSISTENCE_SAMPLE = {
           sessionId: 'session-contract-1',
           acp: {
             sessionUpdate: 'agent_message',
-            messageId: 'acp-id',
             content: [
               {
                 type: 'text',
@@ -217,7 +216,6 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
           sessionId: 'st01-session',
           acp: {
             sessionUpdate: 'agent_thought',
-            messageId: 'acp-id',
             content: [
               {
                 type: 'text',
@@ -241,7 +239,6 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
           sessionId: 'st01-session',
           acp: {
             sessionUpdate: 'agent_message',
-            messageId: 'acp-id',
             content: [
               {
                 type: 'text',
@@ -396,7 +393,6 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
           sessionId: 'st01-session',
           acp: {
             sessionUpdate: 'agent_message',
-            messageId: 'acp-id',
             content: [
               {
                 type: 'text',
@@ -476,7 +472,6 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
           sessionId: 'st01-session',
           acp: {
             sessionUpdate: 'agent_message',
-            messageId: 'acp-id',
             content: [
               {
                 type: 'text',
@@ -710,7 +705,6 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
           sessionId: 's1',
           acp: {
             sessionUpdate: 'agent_message',
-            messageId: 'acp-id',
             content: [
               {
                 type: 'text',
@@ -750,7 +744,6 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
           sessionId: 's1',
           acp: {
             sessionUpdate: 'agent_message',
-            messageId: 'acp-id',
             content: [
               {
                 type: 'text',
@@ -871,7 +864,6 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
           sessionId: 'session-1',
           acp: {
             sessionUpdate: 'agent_message',
-            messageId: 'acp-id',
             content: [
               {
                 type: 'text',
@@ -926,7 +918,6 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
           sessionId: 'session-1',
           acp: {
             sessionUpdate: 'agent_message',
-            messageId: 'acp-id',
             content: [
               {
                 type: 'text',
@@ -1219,7 +1210,6 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
           sessionId: 's1',
           acp: {
             sessionUpdate: 'agent_message',
-            messageId: 'acp-id',
             content: [
               {
                 type: 'text',
@@ -1229,25 +1219,6 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
           },
           oo: {
             messageKey: 'a:1'
-          }
-        }
-      }
-    },
-    {
-      kind: 'notify',
-      method: 'turn.event',
-      payload: {
-        turnKey: 'turn_1',
-        event: {
-          type: 'session.state',
-          sessionId: 's1',
-          acp: {
-            sessionUpdate: 'state_update',
-            state: 'idle',
-            stopReason: 'error',
-            _meta: {
-              'com.orcinus-orca/segment': 'segment-1'
-            }
           }
         }
       }
@@ -1284,6 +1255,25 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
         failureId: 'failure-1',
         responseBoundaryId: 'segment-1',
         assistantMessageKey: 'a:1'
+      }
+    },
+    {
+      kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.state',
+          sessionId: 's1',
+          acp: {
+            sessionUpdate: 'state_update',
+            state: 'idle',
+            stopReason: 'error',
+            _meta: {
+              'com.orcinus-orca/segment': 'segment-1'
+            }
+          }
+        }
       }
     },
     {
@@ -1367,7 +1357,6 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
           sessionId: 's1',
           acp: {
             sessionUpdate: 'agent_message',
-            messageId: 'acp-id',
             content: [
               {
                 type: 'text',
@@ -1377,25 +1366,6 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
           },
           oo: {
             messageKey: 'a:2'
-          }
-        }
-      }
-    },
-    {
-      kind: 'notify',
-      method: 'turn.event',
-      payload: {
-        turnKey: 'turn_2',
-        event: {
-          type: 'session.state',
-          sessionId: 's1',
-          acp: {
-            sessionUpdate: 'state_update',
-            state: 'idle',
-            stopReason: 'error',
-            _meta: {
-              'com.orcinus-orca/segment': 'segment-2'
-            }
           }
         }
       }
@@ -1432,6 +1402,25 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
         failureId: 'failure-2',
         responseBoundaryId: 'segment-2',
         assistantMessageKey: 'a:2'
+      }
+    },
+    {
+      kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_2',
+        event: {
+          type: 'session.state',
+          sessionId: 's1',
+          acp: {
+            sessionUpdate: 'state_update',
+            state: 'idle',
+            stopReason: 'error',
+            _meta: {
+              'com.orcinus-orca/segment': 'segment-2'
+            }
+          }
+        }
       }
     },
     {
@@ -1539,6 +1528,22 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
     },
     {
       kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.state',
+          sessionId: 's1',
+          acp: {
+            sessionUpdate: 'state_update',
+            state: 'idle',
+            stopReason: 'error'
+          }
+        }
+      }
+    },
+    {
+      kind: 'notify',
       method: 'turn.end',
       payload: {
         turnKey: 'turn_1'
@@ -1640,6 +1645,22 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
     },
     {
       kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_2',
+        event: {
+          type: 'session.state',
+          sessionId: 's1',
+          acp: {
+            sessionUpdate: 'state_update',
+            state: 'idle',
+            stopReason: 'error'
+          }
+        }
+      }
+    },
+    {
+      kind: 'notify',
       method: 'turn.end',
       payload: {
         turnKey: 'turn_2'
@@ -1729,6 +1750,22 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
     },
     {
       kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.state',
+          sessionId: 's1',
+          acp: {
+            sessionUpdate: 'state_update',
+            state: 'idle',
+            stopReason: 'error'
+          }
+        }
+      }
+    },
+    {
+      kind: 'notify',
       method: 'turn.end',
       payload: {
         turnKey: 'turn_1'
@@ -1812,6 +1849,22 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
         occurredAt: 1234,
         failureId: 'failure-2',
         assistantMessageKey: 'a:2'
+      }
+    },
+    {
+      kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_2',
+        event: {
+          type: 'session.state',
+          sessionId: 's1',
+          acp: {
+            sessionUpdate: 'state_update',
+            state: 'idle',
+            stopReason: 'error'
+          }
+        }
       }
     },
     {
@@ -2007,6 +2060,22 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
     },
     {
       kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.state',
+          sessionId: 's1',
+          acp: {
+            sessionUpdate: 'state_update',
+            state: 'idle',
+            stopReason: 'error'
+          }
+        }
+      }
+    },
+    {
+      kind: 'notify',
       method: 'turn.end',
       payload: {
         turnKey: 'turn_1'
@@ -2021,6 +2090,22 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
         fields: {
           agentKind: 'code',
           dbSessionId: 's1'
+        }
+      }
+    },
+    {
+      kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_2',
+        event: {
+          type: 'session.state',
+          sessionId: 's1',
+          acp: {
+            sessionUpdate: 'state_update',
+            state: 'idle',
+            stopReason: 'error'
+          }
         }
       }
     },
@@ -2081,6 +2166,22 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
     },
     {
       kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.state',
+          sessionId: 's1',
+          acp: {
+            sessionUpdate: 'state_update',
+            state: 'idle',
+            stopReason: 'error'
+          }
+        }
+      }
+    },
+    {
+      kind: 'notify',
       method: 'turn.end',
       payload: {
         turnKey: 'turn_1'
@@ -2134,6 +2235,22 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
     },
     {
       kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_2',
+        event: {
+          type: 'session.state',
+          sessionId: 's1',
+          acp: {
+            sessionUpdate: 'state_update',
+            state: 'idle',
+            stopReason: 'error'
+          }
+        }
+      }
+    },
+    {
+      kind: 'notify',
       method: 'turn.end',
       payload: {
         turnKey: 'turn_2'
@@ -2159,13 +2276,12 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       payload: {
         turnKey: 'turn_1',
         batch: {
-          messageKey: 'i:n:provider-input-1',
+          messageKey: 'i:provider-input-1',
           text: 'Question',
           createdAt: 1767323045000,
           origin: {
             kind: 'automatic'
           },
-          nativeMessageId: 'provider-input-1'
         }
       },
       answer: {
@@ -2189,7 +2305,7 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
               retryable: false
             },
             failure: {
-              ownerUserMessageKey: 'i:n:provider-input-1',
+              ownerUserMessageKey: 'i:provider-input-1',
               occurredAt: 1234,
               failureId: 'failure-1',
               assistantMessageKey: 'a:1'
@@ -2198,10 +2314,26 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
         }
       },
       answer: {
-        ownerUserMessageKey: 'i:n:provider-input-1',
+        ownerUserMessageKey: 'i:provider-input-1',
         occurredAt: 1234,
         failureId: 'failure-1',
         assistantMessageKey: 'a:1'
+      }
+    },
+    {
+      kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.state',
+          sessionId: 's1',
+          acp: {
+            sessionUpdate: 'state_update',
+            state: 'idle',
+            stopReason: 'error'
+          }
+        }
       }
     },
     {
@@ -2229,13 +2361,12 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
       payload: {
         turnKey: 'turn_2',
         batch: {
-          messageKey: 'i:n:provider-input-2',
+          messageKey: 'i:provider-input-2',
           text: 'Question',
           createdAt: 1767323045000,
           origin: {
             kind: 'automatic'
           },
-          nativeMessageId: 'provider-input-2'
         }
       },
       answer: {
@@ -2259,7 +2390,7 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
               retryable: false
             },
             failure: {
-              ownerUserMessageKey: 'i:n:provider-input-2',
+              ownerUserMessageKey: 'i:provider-input-2',
               occurredAt: 1234,
               failureId: 'failure-2',
               assistantMessageKey: 'a:2'
@@ -2268,10 +2399,26 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
         }
       },
       answer: {
-        ownerUserMessageKey: 'i:n:provider-input-2',
+        ownerUserMessageKey: 'i:provider-input-2',
         occurredAt: 1234,
         failureId: 'failure-2',
         assistantMessageKey: 'a:2'
+      }
+    },
+    {
+      kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_2',
+        event: {
+          type: 'session.state',
+          sessionId: 's1',
+          acp: {
+            sessionUpdate: 'state_update',
+            state: 'idle',
+            stopReason: 'error'
+          }
+        }
       }
     },
     {

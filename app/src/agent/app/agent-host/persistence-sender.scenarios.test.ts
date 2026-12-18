@@ -4,6 +4,7 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
+import type { SessionEvent } from '../../../shared/session-events'
 import { ST01_WINDOW_EVENTS } from '../../../shared/message-identity.testfixture'
 import { PERSISTENCE_SCENARIOS } from '../../../node/shared/contract-persistence.testfixture'
 import {
@@ -20,8 +21,6 @@ import {
   runIdentityScenario,
   type WindowEvent
 } from './persistence-scenarios.testfixture'
-import { createAcpContent } from '../../adapters/common/acp-content'
-import type { AcpTaken } from '../../features/sessions/acp-received'
 import { createPersistenceSender } from './persistence-sender'
 import { SEGMENT_META } from '../../../shared/session-segment'
 
@@ -68,9 +67,40 @@ const settle = async (): Promise<void> => {
 
 interface SenderOptions {
   // Work 구간 — 처리기 수명 기계가 running 을 턴의 첫 표시 내용 앞에, 끝 상태를 같은 구간 id 로 낸다(0360 D-006).
+  // 처리기 몫을 흉내 낸다: 첫 응답 앞 running, 턴의 끝 상태(idle)에 같은 구간 id 를 싣는다.
   segment?: (turn: TurnContext<ClientRef>) => string
-  // 끝 상태 사유 — 실패 턴은 error 다(구간 결과 `failed`).
-  stop?: 'end_turn' | 'error'
+}
+
+// 구간을 쓰는 시험만 송신기를 감싼다 — 실제 처리기가 내는 running · 끝 상태의 구간 표지를 앞에 놓는다.
+function withSegments(
+  sender: ReturnType<typeof createPersistenceSender>,
+  segment: SenderOptions['segment']
+): ReturnType<typeof createPersistenceSender> {
+  if (segment === undefined) return sender
+  const opened = new WeakSet<object>()
+  const segmentMeta = (id: string): Record<string, unknown> => ({ [SEGMENT_META]: id })
+  return Object.assign(Object.create(sender) as object, {
+    onTurnEvent(turn: TurnContext<ClientRef>, ev: SessionEvent): void {
+      const id = segment(turn)
+      const update = ev.acp as Record<string, unknown> | undefined
+      if (update?.sessionUpdate === 'agent_message' && !opened.has(turn)) {
+        opened.add(turn)
+        sender.onTurnEvent(turn, {
+          type: 'session.state',
+          sessionId: ev.sessionId,
+          acp: { sessionUpdate: 'state_update', state: 'running', _meta: segmentMeta(id) }
+        } as unknown as SessionEvent)
+      }
+      if (update?.sessionUpdate === 'state_update' && update.state === 'idle') {
+        sender.onTurnEvent(turn, {
+          ...ev,
+          acp: { ...update, _meta: segmentMeta(id) }
+        } as unknown as SessionEvent)
+        return
+      }
+      sender.onTurnEvent(turn, ev)
+    }
+  }) as ReturnType<typeof createPersistenceSender>
 }
 
 function senderFor(
@@ -85,62 +115,14 @@ function senderFor(
   const replay = replayLink(PERSISTENCE_SCENARIOS[scenario]!)
   const window: WindowEvent[] = []
   const failures: string[] = []
-  const content = createAcpContent(() => 'acp-id')
-  const segmentMeta = (id: string): Record<string, unknown> => ({ [SEGMENT_META]: id })
-  const opened = new WeakSet<object>()
   let issued = 0
   const sender = createPersistenceSender({
     newId: () => String(++issued),
     link: replay.link as never,
     sendEvent: (_owner, ev) => void window.push(structuredClone(ev) as never),
-    takeAcp: (turn, ev): AcpTaken[] => {
-      const sessionId = 'sessionId' in ev ? (ev.sessionId ?? '') : ''
-      const out: AcpTaken[] = content
-        .map([ev])
-        .filter(
-          (signal): signal is Extract<typeof signal, { kind: 'update' }> =>
-            signal.kind === 'update' &&
-            !signal.update.sessionUpdate.startsWith('_com.orcinus-orca/')
-        )
-        .map((signal) => ({
-          notification: {
-            sessionId: signal.session ?? sessionId,
-            update: signal.update as AcpTaken['notification']['update']
-          },
-          source: ev
-        }))
-      const segment = options.segment?.(turn)
-      if (segment !== undefined && ev.type === 'message.completed' && !opened.has(turn)) {
-        opened.add(turn)
-        out.unshift({
-          notification: {
-            sessionId,
-            update: {
-              sessionUpdate: 'state_update',
-              state: 'running',
-              _meta: segmentMeta(segment)
-            } as AcpTaken['notification']['update']
-          }
-        })
-      }
-      if (ev.type === 'telemetry') {
-        out.push({
-          notification: {
-            sessionId,
-            update: {
-              sessionUpdate: 'state_update',
-              state: 'idle',
-              stopReason: options.stop ?? 'end_turn',
-              ...(segment !== undefined ? { _meta: segmentMeta(segment) } : {})
-            } as AcpTaken['notification']['update']
-          }
-        })
-      }
-      return out
-    },
     failTurn: (_turn, message) => void failures.push(message)
   })
-  return { sender, frames: replay.frames, window, failures }
+  return { sender: withSegments(sender, options.segment), frames: replay.frames, window, failures }
 }
 
 describe('저장 스트림 시나리오 — 송신', () => {
@@ -199,10 +181,7 @@ describe('저장 스트림 시나리오 — 송신', () => {
       const { sender, frames, window, failures } = senderFor(
         'failure-' + source,
         source === 'work'
-          ? {
-              segment: (turn) => 'segment-' + String((turn.owner as { id: unknown }).id),
-              stop: 'error'
-            }
+          ? { segment: (turn) => 'segment-' + String((turn.owner as { id: unknown }).id) }
           : {}
       )
       await runFailureScenario(source, {
@@ -228,7 +207,8 @@ describe('저장 스트림 시나리오 — 송신', () => {
       expect(screen.filter((ev) => ev.type === 'response.boundary')).toEqual([])
       for (const [index, ev] of errors.entries()) {
         const i = index + 1
-        const expectedOwner = source === 'listen' ? 'i:n:provider-input-' + i : 'u:a' + i + ',b' + i
+        // 수신 입력은 하네스 메시지 id 로 식별한다(D-014) — 키는 `i:<messageId>`.
+        const expectedOwner = source === 'listen' ? 'i:provider-input-' + i : 'u:a' + i + ',b' + i
         // 실패는 같은 메시지 번호를 쓴다 — Work 는 실패 영수증 구간 id 가 가리키는 구간(H12)을 연 부분 답의 메시지에 붙는다.
         const message = i
         const expected = {
