@@ -28,7 +28,7 @@ import {
   turnEndOf,
   usageOf,
   type SubagentFacts
-} from '../../../shared/session-facts'
+} from '../../contracts/session-facts'
 import { assistantMessageId } from '../../../shared/message-id'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'

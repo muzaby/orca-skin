@@ -4,15 +4,13 @@ import { acpChildSession } from '../../../shared/acp-child-session'
 import { sessionEventTypeOf, type SessionEvent } from '../../../shared/session-events'
 import {
   errorOf,
-  receivedInputOf,
   retractedToolOf,
   subagentOf,
   toolSettledOf,
   turnEndOf,
   usageOf
-} from '../../../shared/session-facts'
+} from '../../contracts/session-facts'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { ProviderMessageBatch } from '../../../node/adapters/common/types'
 import type { TurnContext } from '../../../node/contracts/turn'
 import {
   TurnCoordinator,
@@ -69,19 +67,22 @@ const errorEvent = (sessionId: string, message = 'failed'): SessionEvent =>
     { error: { category: 'stream_error', message, retryable: false } }
   )
 // 사용량 갱신(끝 전에 온다).
-const usageEvent = (sessionId: string, usage: Record<string, unknown> = { inputTokens: 1 }) =>
+const usageEvent = (
+  sessionId: string,
+  usage: Record<string, unknown> = { inputTokens: 1 }
+): SessionEvent =>
   acpEvent(sessionId, {
     sessionUpdate: 'usage_update',
     used: 1,
     size: 1,
     _meta: { 'com.orcinus-orca/usage': usage }
   })
-const textEvent = (sessionId: string, text: string) =>
+const textEvent = (sessionId: string, text: string): SessionEvent =>
   acpEvent(sessionId, {
     sessionUpdate: 'agent_message_chunk',
     content: { type: 'text', text }
   })
-const toolStartEvent = (sessionId: string, toolCallId: string, name = 'Bash') =>
+const toolStartEvent = (sessionId: string, toolCallId: string, name = 'Bash'): SessionEvent =>
   acpEvent(sessionId, {
     sessionUpdate: 'tool_call_update',
     toolCallId,
@@ -95,14 +96,15 @@ const toolDoneEvent = (
   toolCallId: string,
   status = 'completed',
   rawOutput: unknown = {}
-) => acpEvent(sessionId, { sessionUpdate: 'tool_call_update', toolCallId, status, rawOutput })
+): SessionEvent =>
+  acpEvent(sessionId, { sessionUpdate: 'tool_call_update', toolCallId, status, rawOutput })
 // 하네스가 받은 사용자 입력(D-014) — 출처가 있으면 `_meta` 의 origin 으로 싣는다.
 const userEvent = (
   sessionId: string,
   messageId: string,
   text: string,
   origin?: Record<string, unknown>
-) =>
+): SessionEvent =>
   acpEvent(sessionId, {
     sessionUpdate: 'user_message',
     messageId,
@@ -126,7 +128,11 @@ const echoEvent = (
   ({
     type: 'prompt.accepted',
     sessionId,
-    oo: { text, ...(uuid !== undefined ? { uuid } : {}), ...(nativeMessageId ? { nativeMessageId } : {}) }
+    oo: {
+      text,
+      ...(uuid !== undefined ? { uuid } : {}),
+      ...(nativeMessageId ? { nativeMessageId } : {})
+    }
   }) as unknown as SessionEvent
 // 철회 표지(옛 tool.call.retracted) — 지목된 도구 호출 하나의 ACP 갱신에 `_meta` 철회 표지가 실린다(D-013).
 const retractedEvent = (sessionId: string, toolCallId: string): SessionEvent =>
@@ -156,7 +162,8 @@ const kindOf = (ev: SessionEvent): string => {
   if (errorOf(ev) !== undefined) return 'error'
   if (toolSettledOf(ev) !== undefined) return 'settled'
   const end = turnEndOf(ev)
-  if (end !== undefined) return end === 'cancelled' ? 'aborted' : end === 'end_turn' ? 'end' : `end:${end}`
+  if (end !== undefined)
+    return end === 'cancelled' ? 'aborted' : end === 'end_turn' ? 'end' : `end:${end}`
   if (usageOf(ev) !== undefined) return 'usage'
   if (isRetryNotice(ev)) return 'retry'
   const acp = (ev as unknown as { acp?: { sessionUpdate?: string; status?: string } }).acp
@@ -201,7 +208,10 @@ it('carries native IDs separately from queue UUIDs for matched echoes and automa
       .mocked(deps.persist.persist)
       .mock.calls.some(
         ([, event]) =>
-          event.acp?.sessionUpdate === 'agent_message' &&
+          event.acp !== undefined &&
+          'sessionUpdate' in event.acp &&
+          event.acp.sessionUpdate === 'agent_message' &&
+          'messageId' in event.acp &&
           event.acp.messageId === 'native-assistant'
       )
   ).toBe(true)
@@ -280,7 +290,9 @@ it('commits a received scheduled prompt before its response without consuming a 
     oo: { ids: [], rowId: 42, origin: { kind: 'scheduled' } }
   })
   expect(forwarded.some((event) => event.acp?.sessionUpdate === 'user_message')).toBe(false)
-  expect(forwarded.findIndex((event) => event.acp?.sessionUpdate === 'agent_message_chunk')).toBeGreaterThan(0)
+  expect(
+    forwarded.findIndex((event) => event.acp?.sessionUpdate === 'agent_message_chunk')
+  ).toBeGreaterThan(0)
 })
 
 // 0362 퇴역: 옛 `session.schedules` 프레임 시험은 시험 대상이 사라졌다 — 예약 상태는 ACP 갱신에서 나오지 않고
@@ -473,7 +485,11 @@ describe('0243 execution lifetime', () => {
       // 순서 표지: 도구 정착(옛 tool.call.completed) · 중단 끝(옛 turn.aborted) · 그 밖은 세션 이벤트 종류.
       vi.mocked(deps.forward.forward).mockImplementation((_owner, ev) => {
         order.push(
-          toolSettledOf(ev) ? 'tool_call_update:completed' : turnEndOf(ev) === 'cancelled' ? 'aborted' : ev.type
+          toolSettledOf(ev)
+            ? 'tool_call_update:completed'
+            : turnEndOf(ev) === 'cancelled'
+              ? 'aborted'
+              : ev.type
         )
       })
       const finalize = vi.fn(() => {
@@ -658,7 +674,14 @@ describe('Work response boundaries', () => {
       await vi.advanceTimersByTimeAsync(1000)
       await run
       expect(runtime.sendCount).toBe(2)
-      expect(forwarded(deps).filter((ev) => ev.acp?.sessionUpdate === 'agent_message_chunk')).toHaveLength(1)
+      expect(
+        forwarded(deps).filter(
+          (ev) =>
+            ev.acp !== undefined &&
+            'sessionUpdate' in ev.acp &&
+            ev.acp.sessionUpdate === 'agent_message_chunk'
+        )
+      ).toHaveLength(1)
     } finally {
       vi.useRealTimers()
     }
@@ -888,7 +911,8 @@ describe('TurnCoordinator.run — consume → reduce → persist ∥ forward', (
 
 describe('TurnCoordinator.run — steer 커밋 (user echo 기반, handoff 0060 D1·D2)', () => {
   // 하위 도구 호출은 하위 세션 id 가 부모 도구 호출을 싣는다(acpChildSession).
-  const sessionOf = (parent?: string): string => (parent !== undefined ? acpChildSession(parent) : 's1')
+  const sessionOf = (parent?: string): string =>
+    parent !== undefined ? acpChildSession(parent) : 's1'
   const toolStarted = (id: string, parent?: string): SessionEvent =>
     toolStartEvent(sessionOf(parent), id, 'Bash')
   const toolCompleted = (id: string, parent?: string): SessionEvent =>
@@ -926,8 +950,8 @@ describe('TurnCoordinator.run — steer 커밋 (user echo 기반, handoff 0060 D
     const turn = makeTurn()
     turn.dbSessionId = 's1'
     await new TurnCoordinator(deps).run(turn, REQUEST, { sharedPathProjectId: null })
-    const types = (deps.forward.forward as ReturnType<typeof vi.fn>).mock.calls.map(
-      (c) => kindOf(c[1] as SessionEvent)
+    const types = (deps.forward.forward as ReturnType<typeof vi.fn>).mock.calls.map((c) =>
+      kindOf(c[1] as SessionEvent)
     )
     return { types, persistSteer, pendingMessages }
   }
@@ -1093,8 +1117,8 @@ describe('TurnCoordinator.run — 턴-시작 배치 소비 (응답 시작 증거
       ...(preludes.length > 0 ? { preludes } : {})
     } as unknown as TurnRequest
     await new TurnCoordinator(deps).run(turn, request, { sharedPathProjectId: null })
-    const types = (deps.forward.forward as ReturnType<typeof vi.fn>).mock.calls.map(
-      (c) => kindOf(c[1] as SessionEvent)
+    const types = (deps.forward.forward as ReturnType<typeof vi.fn>).mock.calls.map((c) =>
+      kindOf(c[1] as SessionEvent)
     )
     return { types, commitUser, pendingMessages }
   }
@@ -1114,7 +1138,9 @@ describe('TurnCoordinator.run — 턴-시작 배치 소비 (응답 시작 증거
   it('도구-first 턴 — tool.call.started 앵커로 user row 가 도구 파트보다 먼저 커밋된다', async () => {
     const { types, commitUser } = await runTurnOpen([sessionUpdated, toolFirst, telemetry])
     expect(commitUser).toHaveBeenCalledTimes(1)
-    expect(types.indexOf('prompt.accepted')).toBeLessThan(types.indexOf('tool_call_update:in_progress'))
+    expect(types.indexOf('prompt.accepted')).toBeLessThan(
+      types.indexOf('tool_call_update:in_progress')
+    )
   })
 
   it('모델 출력이 없으면 소비하지 않는다 — respawn 이월 잔존(D2)', async () => {
@@ -1179,8 +1205,8 @@ describe('TurnCoordinator.run — retry', () => {
     await vi.advanceTimersByTimeAsync(1_000)
     await p
 
-    const types = (deps.forward.forward as ReturnType<typeof vi.fn>).mock.calls.map(
-      (c) => kindOf(c[1] as SessionEvent)
+    const types = (deps.forward.forward as ReturnType<typeof vi.fn>).mock.calls.map((c) =>
+      kindOf(c[1] as SessionEvent)
     )
     expect(retryRelay).not.toHaveBeenCalledWith(
       turn,
@@ -1216,7 +1242,10 @@ const settledBackgroundFlags = (deps: CoordDeps): Array<boolean | undefined> =>
 
 describe('TurnCoordinator — 백그라운드 상태를 짐작하지 않는다 (0314)', () => {
   it('subagent.task·런치 영수증·권위 결과는 tracker 상태를 만들지 않는다', async () => {
-    const receipt = toolDoneEvent('s1', 'a1', 'completed', { status: 'async_launched', agentId: 'x' })
+    const receipt = toolDoneEvent('s1', 'a1', 'completed', {
+      status: 'async_launched',
+      agentId: 'x'
+    })
     const completed = toolDoneEvent('s1', 'a3', 'completed', { summary: 'done' })
     const runtime = fakeRuntime([
       [
@@ -1461,9 +1490,10 @@ describe('0239 — 결과 없이 끝난 도구 정착', () => {
   // 도구 정착은 처리기 값(settled)으로, 도구 시작·끝은 ACP 갱신 상태로 적는다.
   const shape = (ev: SessionEvent): string => {
     const settled = toolSettledOf(ev)
-    if (settled)
-      return `completed:${settled.toolCallId}:${settled.nonExecution?.kind ?? 'real'}`
-    const acp = (ev as unknown as { acp?: { sessionUpdate?: string; status?: string; toolCallId?: string } }).acp
+    if (settled) return `completed:${settled.toolCallId}:${settled.nonExecution?.kind ?? 'real'}`
+    const acp = (
+      ev as unknown as { acp?: { sessionUpdate?: string; status?: string; toolCallId?: string } }
+    ).acp
     if (acp?.sessionUpdate === 'tool_call_update' && acp.status === 'in_progress')
       return `started:${acp.toolCallId}`
     if (acp?.sessionUpdate === 'tool_call_update' && acp.status === 'completed')
@@ -1526,9 +1556,7 @@ describe('0239 — 결과 없이 끝난 도구 정착', () => {
     const batch = pendingMessages.reserveHeld('s1', 'steer-1')!
     pendingMessages.commitMany('s1', [batch])
     const deps = makeDeps(
-      fakeRuntime([
-        [started('a'), echoEvent('s1', 'next instruction', 'steer-1'), error]
-      ]),
+      fakeRuntime([[started('a'), echoEvent('s1', 'next instruction', 'steer-1'), error]]),
       { pendingMessages }
     )
     deps.persist.commitUserMessage = vi.fn(() => 42)
@@ -1647,7 +1675,15 @@ describe('0239 — 결과 없이 끝난 도구 정착', () => {
     turn.dbSessionId = 's1'
     turn.controller.abort()
     await new TurnCoordinator(deps).run(turn, REQUEST, { sharedPathProjectId: null })
-    expect(forwarded(deps).some((ev) => ev.type === 'tool_call_update:completed')).toBe(false)
+    expect(
+      forwarded(deps).some(
+        (ev) =>
+          ev.type === 'session.tool' &&
+          ev.acp !== undefined &&
+          'status' in ev.acp &&
+          ev.acp.status === 'completed'
+      )
+    ).toBe(false)
     expect([...turn.openToolRuns.keys()]).toEqual([])
     expect(runtime.sendCount).toBe(0)
   })

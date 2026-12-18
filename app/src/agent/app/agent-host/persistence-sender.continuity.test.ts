@@ -2,7 +2,7 @@
 // 저장 송신기로 돌려 나온 프레임·화면 이벤트가 표본과 같은지 본다. 같은 표본을 데이터 호스트의
 // `persistence-receiver.continuity.test.ts` 가 소비한다.
 import { describe, expect, it, vi } from 'vitest'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { SessionEvent } from '../../../shared/session-events'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { CONTINUITY_SAMPLE as SAMPLE } from '../../../node/shared/contract-continuity.testfixture'
@@ -24,6 +24,7 @@ function arrivalTurn(arrival: Arrival): AgentTurn {
     owner: { id: 1 },
     live: null,
     titleAdapter: { id: 'claude' },
+    agentKind: 'code',
     providerKey: null,
     pendingUserText: arrival.message,
     firstUserText: arrival.message,
@@ -49,14 +50,20 @@ function arrivalTurn(arrival: Arrival): AgentTurn {
   } as unknown as AgentTurn
 }
 
-// 어댑터 대역 — init(새 id) → 프롬프트 echo(0067 커밋 신호) → telemetry 를 흘리는 최소 런타임.
+// 어댑터 대역 — init(새 id) → 프롬프트 echo(0067 커밋 신호)를 흘리고 스트림을 끝내는 최소 런타임.
+// 끝은 조정자가 스트림 끝에서 합성한다(옛 telemetry 의 자리 — 화면에 가지 않는 합성 끝).
 function fakeRuntime(sessionId: string, text: string): CoordinatorRuntime {
   return {
     send: () =>
-      (async function* (): AsyncIterable<NormalizedEvent> {
-        yield { type: 'session.updated', sessionId, patch: { cwd: '/w' } }
-        yield { type: 'input.echo', sessionId, text, uuid: 'prompt-item' }
-        yield { type: 'telemetry', sessionId }
+      (async function* (): AsyncIterable<SessionEvent> {
+        yield { type: 'session.info', sessionId, oo: { patch: { cwd: '/w' } } } as SessionEvent
+        // 삽입 확정 — 처리기가 보낸 입력이 하네스에 들어갔다(`prompt.accepted`).
+        // 받은 확정 입력의 최소 모양 — 저장·중계 경로가 읽는 칸만 싣는다.
+        yield {
+          type: 'prompt.accepted',
+          sessionId,
+          oo: { text, uuid: 'prompt-item' }
+        } as unknown as SessionEvent
       })(),
     close: () => undefined
   } as unknown as CoordinatorRuntime

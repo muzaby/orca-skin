@@ -27,7 +27,7 @@ import type {
 } from '../../../shared/acp/v2'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 import type { ClassifiedError } from '../../../shared/ipc'
-import type { FailureMeta } from '../../../shared/acp-oo-meta'
+import type { FailureMeta } from './acp-oo-meta'
 import { RequestError } from './acp-sdk'
 import type {
   OoAcpExtensionNotification,

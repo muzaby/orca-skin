@@ -4,7 +4,7 @@ import {
   type OoAcpExtensionNotification
 } from '../../adapters/common/acp-extensions'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
-import type { AcpClientPort } from '../../adapters/common/acp-port'
+import type { AcpClientSink } from '../../adapters/common/acp-port'
 import { createAcpSessionState } from './acp-session-state'
 
 // 0350 표 U1 — 처리기 상태 추적기(MD-01 · VP-05). 상태는 state_update 를 따르고, idle 이 아닌 상태에서
@@ -23,7 +23,7 @@ const userMessage = (): AcpUpdateSessionNotification =>
     update: { sessionUpdate: 'user_message' }
   }) as unknown as AcpUpdateSessionNotification
 
-const silentInner = (): AcpClientPort => ({ update: vi.fn() })
+const silentInner = (): AcpClientSink => ({ update: vi.fn() })
 
 describe('createAcpSessionState — 표 U1 (VP-05)', () => {
   it('칸 1: 새 추적기는 idle 이고 끝난 구간이 0이다', () => {
@@ -86,7 +86,7 @@ describe('createAcpSessionState — 표 U1 (VP-05)', () => {
   })
 
   it('칸 7: 안쪽 client 가 던져도 던지지 않고 상태는 바뀐다', () => {
-    const inner: AcpClientPort = {
+    const inner: AcpClientSink = {
       update: () => {
         throw new Error('그림자 기록 실패')
       }

@@ -1,4 +1,4 @@
-import { sessionPatchEvent } from '../../../shared/session-facts'
+import { sessionPatchEvent } from '../../contracts/session-facts'
 import { describe, expect, it, vi } from 'vitest'
 import type { ClientRef } from '../../../node/contracts/client'
 import { CHANNELS } from '../../../shared/ipc'

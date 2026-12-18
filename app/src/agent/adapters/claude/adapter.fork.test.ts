@@ -44,9 +44,9 @@ import { ClaudeAdapter } from './adapter'
 import type { TurnRequest } from '../common/turn'
 import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { ProviderReportedTelemetry } from '../../../shared/ipc'
-import { ooMetaOf } from '../../../shared/session-facts'
 import { sendPrepared } from './prepared.testfixture'
 import { collectAcpTurn, tapProviderRecords } from '../common/acp-records.testfixture'
+import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 
 const baseReq = (): TurnRequest => ({
   sessionId: null,
@@ -190,7 +190,9 @@ describe('ClaudeAdapter — handoff 도착 턴 (0127)', () => {
   const telemetryOf = async (live: LiveTurn): Promise<ProviderReportedTelemetry | undefined> => {
     const { updates } = await collectAcpTurn(live)
     for (const { update } of updates) {
-      const usage = ooMetaOf<ProviderReportedTelemetry>(update, 'usage')
+      const usage = (update as AcpSessionUpdate & { _meta?: Record<string, unknown> })._meta?.[
+        'com.orcinus-orca/usage'
+      ] as ProviderReportedTelemetry | undefined
       if (usage) return usage
     }
     return undefined

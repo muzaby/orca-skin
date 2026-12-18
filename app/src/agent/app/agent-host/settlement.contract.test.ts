@@ -6,7 +6,6 @@ import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { makeClassifiedError } from '../../../node/infra/errors'
-import type { NormalizedEvent } from '../../../shared/ipc'
 import {
   SETTLEMENT_FLOWS,
   SETTLEMENT_SCENARIOS
@@ -17,10 +16,9 @@ import { createSessionPublisher } from '../../features/sessions/session-publishe
 import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
 import { TurnCoordinator, type CoordinatorRuntime } from '../../features/chat/turn-coordinator'
 import type { SessionEvent } from '../../../shared/session-events'
-import { createAcpContent } from '../../adapters/common/acp-content'
-import type { AcpTaken } from '../../features/sessions/acp-received'
 import { replayLink } from './persistence-link.testfixture'
 import { createPersistenceSender } from './persistence-sender'
+import { sessionEventMapper } from './persistence-scenarios.testfixture'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -51,6 +49,9 @@ describe('턴 이벤트 계약 — 생산(에이전트)', () => {
       const flow = SETTLEMENT_FLOWS[scenario]
       const context: MapContext = { sessionId: 's1', cwd: '/w' }
       const mapped = flow.sdk.flatMap((raw) => claudeToNormalized(raw as SDKMessage, context))
+      // 처리기 사상 — 하네스 사건을 ACP 갱신으로 옮기고 세션 이벤트로 낸다(표본 턴의 실제 경로).
+      const toSession = sessionEventMapper('s1')
+      const sessionEvents = mapped.flatMap((ev) => toSession(ev))
       const owner = {} as ClientRef
       const turn = {
         agentKind: 'code',
@@ -72,47 +73,19 @@ describe('턴 이벤트 계약 — 생산(에이전트)', () => {
       } as unknown as TurnContext<ClientRef>
       const runtime = {
         send: async function* () {
-          yield* mapped
+          yield* sessionEvents
         },
         cancelled: false
       } as unknown as CoordinatorRuntime
-      const delivered: NormalizedEvent[] = []
-      const forward = (_owner: ClientRef, event: NormalizedEvent): void =>
-        void delivered.push(event)
+      const delivered: SessionEvent[] = []
+      const forward = (_owner: ClientRef, event: SessionEvent): void => void delivered.push(event)
       const failures: string[] = []
       let issued = 0
       const link = replayLink([])
-      const content = createAcpContent(() => 'acp-id')
       const sender = createPersistenceSender({
         newId: () => String(++issued),
         link: link.link,
-        sendEvent: (_owner, ev) => forward(_owner, ev as never),
-        takeAcp: (_turn, ev): AcpTaken[] => {
-          const sessionId = 'sessionId' in ev ? (ev.sessionId ?? '') : ''
-          const out: AcpTaken[] = content
-            .map([ev])
-            .filter(
-              (signal): signal is Extract<typeof signal, { kind: 'update' }> =>
-                signal.kind === 'update' &&
-                !signal.update.sessionUpdate.startsWith('_com.orcinus-orca/')
-            )
-            .map((signal) => ({
-              notification: {
-                sessionId: signal.session ?? sessionId,
-                update: signal.update as AcpTaken['notification']['update']
-              },
-              source: ev
-            }))
-          if (ev.type === 'telemetry') {
-            out.push({
-              notification: {
-                sessionId,
-                update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
-              }
-            })
-          }
-          return out
-        },
+        sendEvent: forward,
         failTurn: (_turn, message) => void failures.push(message)
       })
       const publisher = createSessionPublisher<ClientRef>({

@@ -48,7 +48,7 @@ import { prepareTurnExecution } from './prepare-worktree'
 import { resolveAgentKind, resolveAgentProfile } from '../../../node/features/agents/profiles'
 import { bindStartingProject } from './project-binding'
 import { workspaceLookup } from './workspace'
-import { sessionPatchEvent } from '../../../shared/session-facts'
+import { sessionPatchEvent } from '../../contracts/session-facts'
 import { prepareAgentExtensionProfile } from '../harnesses/registry'
 
 export async function handleChatSend(

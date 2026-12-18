@@ -1,4 +1,4 @@
-import { sessionPatchEvent } from '../../../shared/session-facts'
+import { sessionPatchEvent } from '../../contracts/session-facts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeClient } from '../../../node/infra/ipc/client.testfixture'
 import { resolve } from 'node:path'

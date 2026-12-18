@@ -14,7 +14,7 @@ import {
   isRetractedMeta,
   OO_IS_ERROR_META,
   sessionPatchOfMeta
-} from '../../../shared/acp-oo-meta'
+} from '../../adapters/common/acp-oo-meta'
 import type { ClassifiedError } from '../../../shared/ipc'
 import { sessionEventTypeOf, type SessionEvent } from '../../../shared/session-events'
 

@@ -4,7 +4,7 @@
 // 있었으나 TurnCoordinator(reduce 단계)와 cancel/stopSubagent 핸들러·앱 종료 정리(router)가
 // 공유하므로 L1 로 내리고 persist/forward 를 주입받는 순수 함수로 만든다(0052).
 
-import { toolSettlementEvent, type SubagentFacts } from '../../../shared/session-facts'
+import { toolSettlementEvent, type SubagentFacts } from '../../contracts/session-facts'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { TurnEmit } from '../../contracts/session-publisher'
 import { createSubagentSettlementEvents } from './subagent-settlement'

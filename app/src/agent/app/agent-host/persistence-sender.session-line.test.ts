@@ -2,7 +2,6 @@
 // 규칙 ①·②·④는 보호 시험 session-order.test.ts 가 잠그고, ⑤는 줄 정리라 관측 경로가 없어 동치 근거로 보고한다.
 
 import { describe, expect, it } from 'vitest'
-import type { NormalizedEvent } from '../../../shared/ipc'
 import type { SessionEvent } from '../../../shared/session-events'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
@@ -24,22 +23,6 @@ function setup() {
       onClosed: () => () => undefined
     },
     sendEvent: (_owner, ev) => screen.push(ev),
-    takeAcp: (_turn, ev) =>
-      ev.type === 'message.delta'
-        ? [
-            {
-              notification: {
-                sessionId: ev.sessionId,
-                update: {
-                  sessionUpdate: 'agent_message_chunk',
-                  messageId: 'm1',
-                  content: { type: 'text', text: ev.delta.text }
-                }
-              },
-              source: ev
-            }
-          ]
-        : [],
     failTurn: (turn, message) => {
       failed.push(message)
       screen.push({
@@ -73,10 +56,18 @@ function turnOf(dbSessionId: string | null, id: number): Turn {
   } as unknown as Turn
 }
 
-const captured = (sessionId: string): NormalizedEvent =>
-  ({ type: 'output.captured', sessionId, toolRunId: 'tool-art' }) as NormalizedEvent
-const delta = (sessionId: string, text: string): NormalizedEvent =>
-  ({ type: 'message.delta', sessionId, delta: { text } }) as NormalizedEvent
+// 산출물 확인이 필요한 사건(게시) — 확인을 기다리는 줄을 만든다.
+const captured = (sessionId: string): SessionEvent =>
+  ({ type: 'artifact.published', sessionId, oo: { toolCallId: 'tool-art' } }) as SessionEvent
+// 글 조각 — 하네스 갱신을 세션 이벤트로 낸 모양이다(처리기 사상).
+const delta = (sessionId: string, text: string): SessionEvent => ({
+  type: 'session.message',
+  sessionId,
+  acp: { sessionUpdate: 'agent_message_chunk', messageId: 'm1', content: { type: 'text', text } }
+})
+// 세션 확정 패치(옛 `session.updated`).
+const sessionUpdated = (sessionId: string, patch: Record<string, unknown> = {}): SessionEvent =>
+  ({ type: 'session.info', sessionId, oo: { patch } }) as SessionEvent
 const text = (ev: SessionEvent): string => {
   if (ev.type === 'session.message' && ev.acp?.sessionUpdate === 'agent_message_chunk') {
     return ev.acp.content.type === 'text' ? ev.acp.content.text : ev.type
@@ -111,7 +102,7 @@ describe('0346 MD-01 세션 중계 줄 규칙 칸', () => {
     // 확인이 없는 실패 턴(B 는 확인 대상 없이 실패)의 뒤 중계는 바로 보낸다.
     h.sender.onTurnEvent(b, delta('s1', 'b-live'))
     h.sender.onNotify('turn.persistFailed', { turnKey: 'turn_2', message: 'disk full' })
-    h.sender.relay(b, { type: 'session.updated', sessionId: 's1', patch: {} } as NormalizedEvent)
+    h.sender.relay(b, sessionUpdated('s1'))
     expect(h.screen.map(text)).toEqual(['error', 'error', 'session.info'])
   })
 
@@ -145,19 +136,26 @@ describe('0346 MD-01 세션 중계 줄 규칙 칸 (ΔV1)', () => {
     h.sender.onTurnEvent(turn, ev)
     h.sender.relay(turn, ev)
   }
-  const plainError = (sessionId: string, message: string): NormalizedEvent =>
+  // 턴 실패 영수증 없는 오류 · 영수증이 붙은 오류(처리기가 정한 실패 영수증 `oo.failure`).
+  const plainError = (sessionId: string, message: string): SessionEvent => ({
+    type: 'session.state',
+    sessionId,
+    oo: { error: { category: 'stream_error', message, retryable: false } }
+  })
+  const receiptError = (sessionId: string): SessionEvent =>
     ({
-      type: 'error',
+      type: 'session.state',
       sessionId,
-      error: { category: 'stream_error', message, retryable: false }
-    }) as NormalizedEvent
-  const receiptError = (sessionId: string): NormalizedEvent =>
-    ({
-      ...plainError(sessionId, 'receipt'),
-      failure: { kind: 'persist', message: 'receipt' }
-    }) as unknown as NormalizedEvent
-  const sessionUpdated = (sessionId: string): NormalizedEvent =>
-    ({ type: 'session.updated', sessionId }) as unknown as NormalizedEvent
+      oo: {
+        error: { category: 'stream_error', message: 'receipt', retryable: false },
+        failure: {
+          failureId: 'f1',
+          ownerUserMessageKey: 'u:1',
+          assistantMessageKey: 'a:1',
+          occurredAt: 1
+        }
+      }
+    }) as SessionEvent
   const label = (ev: SessionEvent): string =>
     ev.type === 'session.state' && ev.oo?.error ? ev.oo.error.message : text(ev)
 

@@ -3,8 +3,8 @@
 // - idle 오류의 분류: 끝 사유 error 인 `state_update` 의 `_meta["com.orcinus-orca/error"]`
 // - 세션 확정 패치: `session_info_update` 의 `_meta["com.orcinus-orca/session"]` · 거둔 도구 호출: cancelled `tool_call_update` 의 표지
 
-import type { ClassifiedError } from './ipc'
-import type { SessionPatch } from './session-events'
+import type { ClassifiedError } from '../../../shared/ipc'
+import type { SessionPatch } from '../../../shared/session-events'
 
 export const OO_ERROR_META = 'com.orcinus-orca/error'
 export const OO_SESSION_META = 'com.orcinus-orca/session'

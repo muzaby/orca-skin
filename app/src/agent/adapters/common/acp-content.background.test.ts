@@ -1,7 +1,7 @@
 // 0356 MD-01 UT(표 U1) — 백그라운드 이벤트 → 터미널 · 합성 도구 호출 · 하위 세션 · 채널 백그라운드 목록.
 import { describe, expect, it } from 'vitest'
 import type { BackgroundFact } from '../../../shared/background-task'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { HarnessEvent } from './harness-event'
 import { acpTaskToolCall, createAcpContent } from './acp-content'
 import type { AcpLifecycleSignal } from './acp-port'
 
@@ -23,20 +23,20 @@ const bgTask = (
   patch,
   ...(toolUseId ? { toolUseId } : {})
 })
-const toolStarted = (toolRunId: string, toolName: string, args: unknown): NormalizedEvent =>
-  ({ type: 'tool.call.started', sessionId: 's', toolRunId, toolName, args }) as NormalizedEvent
+const toolStarted = (toolRunId: string, toolName: string, args: unknown): HarnessEvent =>
+  ({ type: 'tool.call.started', sessionId: 's', toolRunId, toolName, args }) as HarnessEvent
 const subagentTask = (
   toolUseId: string,
   taskId?: string,
   phase: 'started' | 'settled' = 'started'
-): NormalizedEvent =>
+): HarnessEvent =>
   ({
     type: 'subagent.task',
     sessionId: 's',
     toolUseId,
     ...(taskId ? { taskId } : {}),
     phase
-  }) as NormalizedEvent
+  }) as HarnessEvent
 const lists = (signals: AcpLifecycleSignal[]): unknown[] =>
   signals.flatMap((s) => (s.kind === 'background' ? [s.work] : []))
 const updates = (signals: AcpLifecycleSignal[]): unknown[] =>

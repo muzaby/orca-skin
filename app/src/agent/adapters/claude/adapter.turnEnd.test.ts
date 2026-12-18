@@ -1,4 +1,3 @@
-import { loadClaudeSdk } from './sdk'
 // 0211 라운드 5 — D25·D26 / VP-72 · §10 EP-46 ①②.
 //
 // `turn-end-hook.test.ts` 는 **팩토리**(`makeTurnEndHook`)만 잰다. 그래서 어댑터가 그 조각을
@@ -13,7 +12,7 @@ import { loadClaudeSdk } from './sdk'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { OO_OUTPUT_CAPTURED_UPDATE, OO_SCHEDULES_UPDATE } from '../common/acp-extensions'
 import { ACP_ORIGIN_META } from '../common/acp-port'
-import { OO_ERROR_META } from '../../../shared/acp-oo-meta'
+import { OO_ERROR_META } from '../common/acp-oo-meta'
 import { collectAcpTurn, type AcpUpdateBody } from '../common/acp-records.testfixture'
 
 type HookCallback = (input: unknown, toolUseId: unknown, opts: unknown) => Promise<unknown>
@@ -93,7 +92,7 @@ function stopCallback(): HookCallback {
 }
 
 /** 한 턴을 끝까지 돌려 ACP 갱신 몸통을 받은 차례대로 모은다(0362 D-003 — 배치 순회를 대신한다). */
-async function run(script: Step[], request = req()): Promise<AcpUpdateBody[]> {
+async function run(script: Step[], request = req()): Promise<readonly AcpUpdateBody[]> {
   h.state.script = script
   h.state.options = null
   const live = await sendPrepared(new ClaudeAdapter(), request)
@@ -101,18 +100,20 @@ async function run(script: Step[], request = req()): Promise<AcpUpdateBody[]> {
 }
 
 /** 결과물 확인 갱신만 — 받은 차례대로(출력 내용 갱신 `output_captured`). */
-const outputsOf = (updates: AcpUpdateBody[]): unknown[] =>
+const outputsOf = (updates: readonly AcpUpdateBody[]): unknown[] =>
   updates.filter((u) => u.update.sessionUpdate === OO_OUTPUT_CAPTURED_UPDATE).map((u) => u.update)
 
-const sessionUpdatesOf = (updates: AcpUpdateBody[]): string[] =>
+const sessionUpdatesOf = (updates: readonly AcpUpdateBody[]): string[] =>
   updates.map((u) => u.update.sessionUpdate)
-const schedulesOf = (updates: AcpUpdateBody[]): unknown[] =>
+const schedulesOf = (updates: readonly AcpUpdateBody[]): unknown[] =>
   updates.filter((u) => u.update.sessionUpdate === OO_SCHEDULES_UPDATE).map((u) => u.update)
-const inputsOf = (updates: AcpUpdateBody[]): unknown[] =>
+const inputsOf = (updates: readonly AcpUpdateBody[]): unknown[] =>
   updates.filter((u) => u.update.sessionUpdate === 'user_message').map((u) => u.update)
-const idlesOf = (updates: AcpUpdateBody[]): AcpUpdateBody[] =>
+const idlesOf = (updates: readonly AcpUpdateBody[]): AcpUpdateBody[] =>
   updates.filter(
-    (u) => u.update.sessionUpdate === 'state_update' && (u.update as { state?: unknown }).state === 'idle'
+    (u) =>
+      u.update.sessionUpdate === 'state_update' &&
+      (u.update as { state?: unknown }).state === 'idle'
   ) as AcpUpdateBody[]
 
 const fireStop =
@@ -583,7 +584,7 @@ describe('claude.ts 턴 종료 배선 (D25·D26 · VP-72 · EP-46 ①②)', () =
       done: false,
       value: { type: 'user', message: { content: 'hello' } }
     })
-    let updates: AcpUpdateBody[]
+    let updates: readonly AcpUpdateBody[]
     try {
       updates = (await collectAcpTurn(live)).updates
     } finally {

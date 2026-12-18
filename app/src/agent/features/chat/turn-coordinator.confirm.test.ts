@@ -99,7 +99,7 @@ async function runScenario(
     subagentTaskIds: new Map()
   } as unknown as TurnContext<ClientRef>
 
-  async function* stream(): AsyncIterable<NormalizedEvent> {
+  async function* stream(): AsyncIterable<SessionEvent> {
     yield* events(batches.map((b) => b.uuid))
   }
   const runtime = {
@@ -140,8 +140,15 @@ async function runScenario(
   return { timeline, open: queue.counts('s1').deliveryPendingCount }
 }
 
-const delta = acpOf('s1', { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'answer' } })
-const telemetry = acpOf('s1', { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' })
+const delta = acpOf('s1', {
+  sessionUpdate: 'agent_message_chunk',
+  content: { type: 'text', text: 'answer' }
+})
+const telemetry = acpOf('s1', {
+  sessionUpdate: 'state_update',
+  state: 'idle',
+  stopReason: 'end_turn'
+})
 
 describe('TurnCoordinator 삽입 확정 — 0354 표 C3 (VP-08)', () => {
   it('삽입 확정 런타임의 listen 턴에서도 확정 신호가 사용자 메시지를 확정·커밋한다', async () => {
@@ -189,7 +196,11 @@ describe('TurnCoordinator 삽입 확정 — 0354 표 C3 (VP-08)', () => {
       ],
       { byInsertion: true, newSession: true }
     )
-    expect(result.timeline).toEqual(['event session.info', 'event session.message', 'event session.state'])
+    expect(result.timeline).toEqual([
+      'event session.info',
+      'event session.message',
+      'event session.state'
+    ])
     expect(result.open).toBe(1)
   })
 

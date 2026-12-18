@@ -6,7 +6,7 @@ import type { HarnessEvent } from '../../adapters/common/harness-event'
 import { createAcpContent } from '../../adapters/common/acp-content'
 import { expect } from 'vitest'
 import type { BackgroundFact } from '../../../shared/background-task'
-import { withErrorMeta, withSessionMeta } from '../../../shared/acp-oo-meta'
+import { withErrorMeta, withSessionMeta } from '../../adapters/common/acp-oo-meta'
 import { sessionEventOfAcp } from '../../features/sessions/acp-session-events'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 
@@ -17,7 +17,7 @@ export type WindowEvent = SessionEvent
 
 // 사건 → 세션 이벤트 — 어댑터 사상(사건 → 내용 갱신)과 처리기 사상(갱신 → 세션 이벤트)을 그대로 탄다(0362 D-003).
 // 장면마다 새 사상기를 쓴다. 메시지 id 는 장면 안에서 번호로 매겨 기대값이 고정된다.
-function sessionEventMapper(sessionId: string): (ev: HarnessEvent) => SessionEvent[] {
+export function sessionEventMapper(sessionId: string): (ev: HarnessEvent) => SessionEvent[] {
   let next = 0
   const content = createAcpContent(() => `m${++next}`, { cancel: false })
   return (ev) =>
