@@ -64,6 +64,8 @@ export class MockAdapter implements SessionAdapter {
     const lifecycle = createAcpLifecycle(acpSink.sink, sessionId)
     const content = createAcpContent(undefined, { cancel: false })
     const finished = (async () => {
+      // 턴을 먼저 연다 — 끝(idle)은 열린 턴에서만 나간다(D-008: 끝이 running 없이 오면 연다).
+      lifecycle.apply({ kind: 'running' })
       for await (const event of events) publishHarnessAcp(lifecycle, content, [event])
     })()
     return {

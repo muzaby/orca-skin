@@ -8,7 +8,7 @@ import {
   type OoProviderMessageUpdate,
   type OoProviderRecord
 } from './acp-extensions'
-import type { LiveTurn } from '../../../node/adapters/common/types'
+import type { LiveTurn, SessionAdapter } from '../../../node/adapters/common/types'
 import type { BackgroundFact } from '../../../shared/background-task'
 import type { TurnRequest } from './turn'
 import type { AcpClientSink } from './acp-port'
@@ -94,6 +94,14 @@ export async function tapProviderRecords(
     info: ACP_AGENT_INFO,
     capabilities: {}
   })
+  // 같은 턴의 요청은 이 연결로 부른다 — 갱신과 요청이 한 client 를 쓴다(0362 D-004).
+  const peer: AcpPeer = {
+    request: (m, p) => connection.agent.request(m as never, p as never),
+    notify: (m, p) => connection.agent.notify(m as never, p as never)
+  }
+  peers.set(live, Promise.resolve(peer))
+  // 연결된 뒤의 요청은 같은 동기 구간에서 나간다 — 묶음(같은 차례의 prompt)이 microtask 사이로 갈리지 않게.
+  ready.set(live, peer)
   return {
     records,
     facts,
@@ -152,7 +160,11 @@ export async function startHeldAcpTurn(
 ): Promise<{
   readonly live: LiveTurn
   /** 수집기를 붙인다(한 번만) — 붙이면서 스트림을 흘린다. 붙인 뒤의 갱신은 `onUpdate` 로 온다. */
-  attach(onUpdate?: (body: AcpUpdateBody) => void): Promise<ProviderRecordTap>
+  attach(
+    onUpdate?: (body: AcpUpdateBody) => void,
+    /** 승인·요청 응답(requestPermission 등)을 같은 연결로 답한다. */
+    answers?: Pick<AcpClientSink, 'requestPermission' | 'createElicitation'>
+  ): Promise<ProviderRecordTap>
   /** 턴을 끝까지 흘리고 모인 것을 돌려준다. */
   collect(): Promise<{
     readonly updates: readonly AcpUpdateBody[]
@@ -178,9 +190,12 @@ export async function startHeldAcpTurn(
     throw error
   }
   let tap: Promise<ProviderRecordTap> | undefined
-  const attach = (onUpdate?: (body: AcpUpdateBody) => void): Promise<ProviderRecordTap> => {
+  const attach = (
+    onUpdate?: (body: AcpUpdateBody) => void,
+    answers?: Pick<AcpClientSink, 'requestPermission' | 'createElicitation'>
+  ): Promise<ProviderRecordTap> => {
     tap ??= (async () => {
-      const connected = await tapProviderRecords(live, onUpdate)
+      const connected = await tapProviderRecords(live, onUpdate, answers)
       hold.release()
       return connected
     })()
@@ -211,13 +226,21 @@ export async function startHeldAcpTurn(
   }
 }
 
-const peers = new WeakMap<LiveTurn, Promise<{ request(method: string, params?: unknown): Promise<unknown> }>>()
+interface AcpPeer {
+  request(method: string, params?: unknown): Promise<unknown>
+  notify(method: string, params?: unknown): Promise<void>
+}
+
+const peers = new WeakMap<LiveTurn, Promise<AcpPeer>>()
+const ready = new WeakMap<LiveTurn, AcpPeer>()
 
 /**
  * 턴의 ACP 요청(옛 `live.acp.X` 자리) — 같은 턴이면 같은 시험 client 를 쓴다(0362 D-004 — 처리기 대신 부른다).
  * 옛 설정 메서드는 SDK 메서드 상수로 부른다: `acpCall(live, methods.agent.session.setConfigOption, {...})`.
  */
 export function acpCall(live: LiveTurn, method: string, params?: unknown): Promise<unknown> {
+  const sync = ready.get(live)
+  if (sync) return sync.request(method, params)
   let peer = peers.get(live)
   if (!peer) {
     peer = connectAcpPeer(live)
@@ -226,10 +249,20 @@ export function acpCall(live: LiveTurn, method: string, params?: unknown): Promi
   return peer.then((p) => p.request(method, params))
 }
 
+/** 턴의 ACP 알림(옛 `live.acp.cancel` 자리) — `session/cancel` 은 알림이라 요청으로 부르지 않는다. */
+export async function acpNotify(live: LiveTurn, method: string, params?: unknown): Promise<void> {
+  const sync = ready.get(live)
+  if (sync) return sync.notify(method, params)
+  let peer = peers.get(live)
+  if (!peer) {
+    peer = connectAcpPeer(live)
+    peers.set(live, peer)
+  }
+  return (await peer).notify(method, params)
+}
+
 /** 턴의 agent 앱에 시험용 client 를 잇고 `initialize` 를 끝낸 뒤 agent 쪽 요청자를 돌려준다(0362 D-004 — 처리기 대신 부른다). */
-export async function connectAcpPeer(live: LiveTurn): Promise<{
-  request(method: string, params?: unknown): Promise<unknown>
-}> {
+export async function connectAcpPeer(live: LiveTurn): Promise<AcpPeer> {
   if (!live.agent) throw new Error('live turn has no agent app')
   const connection = client().connect(live.agent)
   await connection.agent.request(methods.agent.initialize, {
@@ -237,7 +270,60 @@ export async function connectAcpPeer(live: LiveTurn): Promise<{
     info: ACP_AGENT_INFO,
     capabilities: {}
   })
-  return {
-    request: (method, params) => connection.agent.request(method as never, params as never)
+  const peer: AcpPeer = {
+    request: (method, params) => connection.agent.request(method as never, params as never),
+    notify: (method, params) => connection.agent.notify(method as never, params as never)
   }
+  ready.set(live, peer)
+  return peer
+}
+
+/** 옛 `acpClient` 시험 자리 — client 를 같은 턴의 갱신·요청 상대로 붙인 요청(0362 D-003·D-004). */
+export interface ClientTurnRequest extends TurnRequest {
+  acpClient?: AcpClientSink
+}
+
+/**
+ * 턴을 시작하고, 주어진 client 를 같은 연결의 갱신·요청 상대로 붙인다. 붙인 뒤의 갱신은 client 가 받은 차례대로 받는다.
+ * 끝은 `finishTurn` 으로 기다린다.
+ */
+export async function startWithClient(
+  adapter: Pick<SessionAdapter, 'sendMessage' | 'prepareTurn'>,
+  req: ClientTurnRequest
+): Promise<LiveTurn> {
+  const { acpClient, ...turn } = req
+  const live = await startTurn(adapter, turn)
+  if (acpClient) {
+    await tapProviderRecords(
+      live,
+      ({ sessionId, update }) => acpClient.update({ sessionId, update } as never),
+      acpClient
+    )
+  }
+  return live
+}
+
+/** 턴을 끝까지 흘리고, 붙은 연결에 쌓인 갱신을 다 보낼 때까지 기다린다. */
+export async function finishTurn(live: LiveTurn): Promise<void> {
+  await live.finished.catch(() => undefined)
+  if (peers.has(live)) await acpCall(live, OO_ACP_FLUSH, {})
+}
+
+// 런타임의 cold spawn 순서(준비 → `sendMessage` → 첫 입력 수락)를 그대로 밟는다 — `prepared.testfixture` 와 같다.
+async function startTurn(
+  adapter: Pick<SessionAdapter, 'sendMessage' | 'prepareTurn'>,
+  req: TurnRequest
+): Promise<LiveTurn> {
+  const prepared = await adapter.prepareTurn?.(req, req.signal ?? new AbortController().signal)
+  const live = adapter.sendMessage(prepared === undefined ? req : { ...req, prepared })
+  if (live.submitInitial) {
+    try {
+      const outcome = await live.submitInitial(req.signal)
+      if (outcome.kind !== 'accepted') throw new Error(outcome.kind)
+    } catch (error) {
+      live.close()
+      throw error
+    }
+  }
+  return live
 }

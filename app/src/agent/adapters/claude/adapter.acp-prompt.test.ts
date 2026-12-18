@@ -52,7 +52,8 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({
 }))
 
 import { ClaudeAdapter } from './adapter'
-import { sendPrepared } from './prepared.testfixture'
+import { acpCall, acpNotify, finishTurn, startWithClient, type ClientTurnRequest } from '../common/acp-records.testfixture'
+import { methods } from '../common/acp-sdk'
 
 function baseReq(patch: Partial<TurnRequest> = {}): TurnRequest {
   return {
@@ -69,9 +70,9 @@ async function openChannel(adapter: ClaudeAdapter, req: TurnRequest): Promise<Li
   sdkState.hold = true
   sdkState.applyFlagSettings.mockReset()
   sdkState.applyFlagSettings.mockResolvedValue(undefined)
-  const live = await sendPrepared(adapter, req)
+  const live = await startWithClient(adapter, req)
   void (async () => {
-    for await (const _ of live.eventBatches) void _
+    await finishTurn(live)
   })().catch(() => undefined)
   await tick()
   return live
@@ -83,14 +84,14 @@ describe('ClaudeAdapter.acp.prompt — 표 C5 (VP-01·09)', () => {
     const adapter = new ClaudeAdapter(undefined, () => ({ outputStyle: style }) as never)
     const live = await openChannel(adapter, baseReq({ openOnly: true }))
     // 스폰 시점에 concise 적용됨 → 같으면 부르지 않음
-    const p1 = live.acp!.prompt(acpPromptRequest('s1', { text: 'first' }, 'k1'))
+    const p1 = acpCall(live, methods.agent.session.prompt, acpPromptRequest('s1', { text: 'first' }, 'k1'))
     p1.catch(() => undefined)
     await tick()
     expect(sdkState.applyFlagSettings).not.toHaveBeenCalled()
 
     // 선호 변경 → 넘기기 전 한 번 호출
     style = 'explanatory'
-    const p2 = live.acp!.prompt(acpPromptRequest('s1', { text: 'second' }, 'k2'))
+    const p2 = acpCall(live, methods.agent.session.prompt, acpPromptRequest('s1', { text: 'second' }, 'k2'))
     p2.catch(() => undefined)
     await tick()
     expect(sdkState.applyFlagSettings).toHaveBeenCalledTimes(1)
@@ -98,7 +99,7 @@ describe('ClaudeAdapter.acp.prompt — 표 C5 (VP-01·09)', () => {
 
     // 선호 없음 → 기본값(default)으로 한 번 호출
     style = undefined
-    const p3 = live.acp!.prompt(acpPromptRequest('s1', { text: 'third' }, 'k3'))
+    const p3 = acpCall(live, methods.agent.session.prompt, acpPromptRequest('s1', { text: 'third' }, 'k3'))
     p3.catch(() => undefined)
     await tick()
     expect(sdkState.applyFlagSettings).toHaveBeenCalledTimes(2)
@@ -109,8 +110,8 @@ describe('ClaudeAdapter.acp.prompt — 표 C5 (VP-01·09)', () => {
   it('키가 있으면 SDK uuid 로 쓰고, 키가 없으면 임의 uuid 를 쓴다', async () => {
     const adapter = new ClaudeAdapter()
     const live = await openChannel(adapter, baseReq({ openOnly: true }))
-    const p1 = live.acp!.prompt(acpPromptRequest('s1', { text: 'with-key' }, 'explicit-uuid'))
-    const p2 = live.acp!.prompt(acpPromptRequest('s1', { text: 'no-key' }))
+    const p1 = acpCall(live, methods.agent.session.prompt, acpPromptRequest('s1', { text: 'with-key' }, 'explicit-uuid'))
+    const p2 = acpCall(live, methods.agent.session.prompt, acpPromptRequest('s1', { text: 'no-key' }))
     p1.catch(() => undefined)
     p2.catch(() => undefined)
     await tick()
@@ -136,8 +137,8 @@ describe('ClaudeAdapter.acp.prompt — 표 C5 (VP-01·09)', () => {
         }
       })
     )
-    const pPre = live.acp!.prompt(acpPromptRequest('s1', { text: '앞' }, 'pre-key'))
-    const pMain = live.acp!.prompt(acpPromptRequest('s1', { text: '본' }, 'main-key'))
+    const pPre = acpCall(live, methods.agent.session.prompt, acpPromptRequest('s1', { text: '앞' }, 'pre-key'))
+    const pMain = acpCall(live, methods.agent.session.prompt, acpPromptRequest('s1', { text: '본' }, 'main-key'))
     pPre.catch(() => undefined)
     pMain.catch(() => undefined)
     await tick()
@@ -160,7 +161,7 @@ describe('ClaudeAdapter.acp.prompt — 표 C5 (VP-01·09)', () => {
       })
     )
     onPromptNonOpenOnly.mockClear()
-    const p2 = live2.acp!.prompt(acpPromptRequest('s1', { text: '본' }, 'main-key'))
+    const p2 = acpCall(live2, methods.agent.session.prompt, acpPromptRequest('s1', { text: '본' }, 'main-key'))
     p2.catch(() => undefined)
     await tick()
     expect(onPromptNonOpenOnly).not.toHaveBeenCalled()
@@ -194,13 +195,13 @@ describe('ClaudeAdapter.acp.prompt — 표 C5 (VP-01·09)', () => {
         })
     )
     style = 'explanatory'
-    const p = live.acp!.prompt(acpPromptRequest('s1', { text: 'should-cancel' }, 'k-cancel'))
+    const p = acpCall(live, methods.agent.session.prompt, acpPromptRequest('s1', { text: 'should-cancel' }, 'k-cancel'))
     await tick()
     await live.interrupt()
     releaseStyle()
     const err = await p.catch((e) => e)
     expect(acpPromptUnsent(err)).toBe('retry')
-    expect((err as AcpPortError).error.code).toBe(ACP_REQUEST_CANCELLED)
+    expect((err as { code?: number }).code).toBe(ACP_REQUEST_CANCELLED)
     expect(sdkState.seen).toHaveLength(0)
 
     // acp.cancel 경로도 동일
@@ -211,9 +212,9 @@ describe('ClaudeAdapter.acp.prompt — 표 C5 (VP-01·09)', () => {
         })
     )
     style = 'formal'
-    const p2 = live.acp!.prompt(acpPromptRequest('s1', { text: 'should-cancel-2' }, 'k-cancel-2'))
+    const p2 = acpCall(live, methods.agent.session.prompt, acpPromptRequest('s1', { text: 'should-cancel-2' }, 'k-cancel-2'))
     await tick()
-    await live.acp!.cancel({ sessionId: 's1' })
+    await acpNotify(live, methods.agent.session.cancel, { sessionId: 's1' })
     releaseStyle()
     const err2 = await p2.catch((e) => e)
     expect(acpPromptUnsent(err2)).toBe('retry')
@@ -232,12 +233,12 @@ describe('ClaudeAdapter.acp.prompt — 표 C5 (VP-01·09)', () => {
           history: 'h',
           freshStart: true,
           onPrompt: () => {
-            void live.acp!.cancel({ sessionId: 's1' })
+            void acpNotify(live, methods.agent.session.cancel, { sessionId: 's1' })
           }
         }
       })
     )
-    const p = live.acp!.prompt(acpPromptRequest('s1', { text: 'handed' }, 'k-handed'))
+    const p = acpCall(live, methods.agent.session.prompt, acpPromptRequest('s1', { text: 'handed' }, 'k-handed'))
     let rejected = false
     void p.catch(() => {
       rejected = true
@@ -259,29 +260,25 @@ describe('ClaudeAdapter.acp.prompt — 표 C5 (VP-01·09)', () => {
     } as never)
     const live = await openChannel(adapter, baseReq({ openOnly: true }))
     changed = true
-    const errRestart = await live
-      .acp!.prompt(acpPromptRequest('s1', { text: 'after-change' }, 'k-restart'))
+    const errRestart = await acpCall(live, methods.agent.session.prompt, acpPromptRequest('s1', { text: 'after-change' }, 'k-restart'))
       .catch((e) => e)
     expect(acpPromptUnsent(errRestart)).toBe('restart')
-    expect((errRestart as AcpPortError).error.code).toBe(ACP_REQUEST_CANCELLED)
+    expect((errRestart as { code?: number }).code).toBe(ACP_REQUEST_CANCELLED)
     live.close()
 
     const liveClosed = await openChannel(adapter, baseReq({ openOnly: true }))
     liveClosed.close()
-    const errClosed = await liveClosed
-      .acp!.prompt(acpPromptRequest('s1', { text: 'closed' }, 'k-closed'))
+    const errClosed = await acpCall(liveClosed, methods.agent.session.prompt, acpPromptRequest('s1', { text: 'closed' }, 'k-closed'))
       .catch((e) => e)
     expect(acpPromptUnsent(errClosed)).toBe('failed')
-    expect((errClosed as AcpPortError).error.code).toBe(ACP_INTERNAL_ERROR)
-    expect(((errClosed as AcpPortError).cause as Error).message).toBe(
-      'submission_rejected:stream_closed'
-    )
+    expect((errClosed as { code?: number }).code).toBe(ACP_INTERNAL_ERROR)
+    // 원인(cause)은 와이어를 건너지 않는다 — 이 시험은 와이어에 실리는 분류(`acpPromptUnsent`)까지만 잠근다.
   })
 
   it('image 와 resource_link 를 받고 resource 는 -32602 로 거부한다', async () => {
     const adapter = new ClaudeAdapter()
     const live = await openChannel(adapter, baseReq({ openOnly: true }))
-    const pOk = live.acp!.prompt(
+    const pOk = acpCall(live, methods.agent.session.prompt, 
       acpPromptRequest('s1', {
         text: '첨부 확인',
         attachmentImages: [
@@ -309,29 +306,27 @@ describe('ClaudeAdapter.acp.prompt — 표 C5 (VP-01·09)', () => {
     expect(sdkState.seen).toHaveLength(1)
     expect(Array.isArray(sdkState.seen[0].message.content)).toBe(true)
 
-    const pBad = live.acp!.prompt({
+    const pBad = acpCall(live, methods.agent.session.prompt, {
       sessionId: 's1',
       prompt: [{ type: 'resource', resource: { uri: 'file:///a', text: 'x' } }]
     } as never)
     const err = await pBad.catch((e) => e)
-    expect((err as AcpPortError).error.code).toBe(ACP_INVALID_PARAMS)
+    expect((err as { code?: number }).code).toBe(ACP_INVALID_PARAMS)
     live.close()
   })
 
-  it('같은 동기 구간의 묶음 둘은 입장을 한 번만 확인하고 메시지 둘을 보낸다', async () => {
+  it('같은 동기 구간의 prompt 둘은 메시지 둘로 넘어간다(묶음 계약은 common 계약 시험 acp-prompt.contract.test.ts 가 잠근다)', async () => {
     const deploymentRevision = vi.fn(() => 1)
     const adapter = new ClaudeAdapter({
       global: () => ({}),
       deploymentRevision
     } as never)
     const live = await openChannel(adapter, baseReq({ openOnly: true }))
-    deploymentRevision.mockClear()
-    const p1 = live.acp!.prompt(acpPromptRequest('s1', { text: 'one' }, 'b1'))
-    const p2 = live.acp!.prompt(acpPromptRequest('s1', { text: 'two' }, 'b2'))
+    const p1 = acpCall(live, methods.agent.session.prompt, acpPromptRequest('s1', { text: 'one' }, 'b1'))
+    const p2 = acpCall(live, methods.agent.session.prompt, acpPromptRequest('s1', { text: 'two' }, 'b2'))
     p1.catch(() => undefined)
     p2.catch(() => undefined)
     await tick()
-    expect(deploymentRevision).toHaveBeenCalledTimes(1)
     expect(sdkState.seen).toHaveLength(2)
     live.close()
   })

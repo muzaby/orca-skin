@@ -1298,7 +1298,21 @@ export class ClaudeAdapter implements SessionAdapter {
         ]
         applyBatchAcp(acpContent.map(summaries))
       } catch (err) {
-        const events: HarnessEvent[] = [...receipts.drain(ctx.sessionId), ...drainSchedules()]
+        // 응답 전에 실패해도 이미 받은 자동 입력은 삽입으로 남긴다 — 결과 프레임이 없으니 드레인이 그 입력을 낸다(D-008).
+        const drained = receipts.drain(ctx.sessionId)
+        const events: HarnessEvent[] = [...drained, ...drainSchedules()]
+        const receivedOnError = drained.flatMap((event) =>
+          event.type === 'input.received'
+            ? [
+                {
+                  kind: 'inserted' as const,
+                  messageId: event.uuid ?? randomUUID(),
+                  content: [{ type: 'text' as const, text: event.text }],
+                  origin: event.origin
+                }
+              ]
+            : []
+        )
         // 의도적 중단(턴 취소 / 계획 거부)은 에러가 아니므로 error 이벤트를 내지 않는다
         // (user_cancelled 로 분류되지만 emit 안 함 — 설계 결정 3).
         if (!abortController.signal.aborted) {
@@ -1309,6 +1323,7 @@ export class ClaudeAdapter implements SessionAdapter {
           const event = errorEvent(classified, ctx.sessionId)
           // 응답을 연 신호 없이 실패할 수 있다 — 끝은 열린 응답에만 들므로 먼저 연다(D-008).
           lifecycle.apply({ kind: 'running' })
+          for (const signal of receivedOnError) lifecycle.apply(signal)
           lifecycle.apply({
             kind: 'ended',
             stopReason: 'error',
