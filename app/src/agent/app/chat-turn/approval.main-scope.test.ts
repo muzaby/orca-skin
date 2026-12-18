@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk'
 import type { ClientRef } from '../../../node/contracts/client'
-import type { ApprovalResolution, NormalizedEvent, PermissionAction } from '../../../shared/ipc'
+import type { ApprovalResolution, PermissionAction } from '../../../shared/ipc'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
+import type { HarnessEvent } from '../../adapters/common/harness-event'
+import { harnessLive } from '../../adapters/common/harness-live.testfixture'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import type { TurnPersistSink } from '../../features/chat/turn-sinks'
 import { makeCanUseTool } from '../../adapters/claude/adapter'
@@ -59,40 +61,23 @@ function persistentChannel(): {
   close: ReturnType<typeof vi.fn>
   pushTurn: ReturnType<typeof vi.fn>
   interrupt: ReturnType<typeof vi.fn>
-  emit: (events: NormalizedEvent[]) => void
+  emit: (events: HarnessEvent[]) => void
+  open: () => void
   result: () => void
 } {
-  const queue: ProviderMessageBatch[] = []
-  let closed = false
-  let wake: (() => void) | undefined
-  let sequence = 0
-  const pushTurn = vi.fn(async () => ({ kind: 'accepted' as const }))
-  const interrupt = vi.fn(async () => undefined)
-  const close = vi.fn(() => {
-    closed = true
-    wake?.()
+  // 0362 — 채널은 ACP agent 앱이다. 다음 턴은 입력 채널로 열고(open), 사건은 어댑터 발행 경로로 갱신이 된다.
+  const h = harnessLive('old')
+  const pushTurn = vi.fn(async () => {
+    h.open()
+    return { kind: 'accepted' as const }
   })
-  const live: LiveTurn = {
-    eventBatches: (async function* () {
-      while (!closed) {
-        while (queue.length) yield queue.shift()!
-        if (closed) return
-        await new Promise<void>((resolve) => {
-          wake = resolve
-        })
-      }
-    })(),
-    close,
-    pushTurn,
-    interrupt,
-    setPermissionMode: async () => {},
-    setModel: async () => {},
-    stopTask: async () => {},
-    backgroundTask: async () => false
-  }
-  const emit = (events: NormalizedEvent[]): void => {
-    queue.push({ sequence: sequence++, events })
-    wake?.()
+  const interrupt = vi.fn(async () => undefined)
+  const close = vi.fn(() => h.live.close())
+  const live: LiveTurn = { ...h.live, close, pushTurn, interrupt }
+  let sequence = 0
+  const emit = (events: HarnessEvent[]): void => {
+    for (const event of events) h.emit(event)
+    sequence += events.length
   }
   const result = (): void => {
     // Use the production SDK result mapper, not a local terminal reimplementation.
@@ -110,10 +95,10 @@ function persistentChannel(): {
     expect(events.map((event) => event.type)).toEqual(['telemetry', 'error'])
     emit(events)
   }
-  return { live, close, pushTurn, interrupt, emit, result }
+  return { live, close, pushTurn, interrupt, emit, open: h.open, result }
 }
 
-const collect = async (events: AsyncIterable<NormalizedEvent>): Promise<void> => {
+const collect = async (events: AsyncIterable<unknown>): Promise<void> => {
   for await (const ignored of events) void ignored
 }
 
@@ -400,6 +385,8 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
         active = current
         if (entry === 'respawn') activeChannel = channels[1]
         await tick()
+        // listen 은 pushTurn 없이 열린 턴의 갱신을 받는다 — 같은 채널의 턴을 연다.
+        if (entry === 'listen') channels[0].open()
       }
       const wrapped = captured.at(-1)!
       expect(wrapped.getMainApprovalSignal!()).toBe(active.turn.controller.signal)

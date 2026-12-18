@@ -1,41 +1,22 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { NormalizedEvent } from '../../../shared/ipc'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
+import type { HarnessEvent } from '../../adapters/common/harness-event'
+import { scriptedHarnessLive } from '../../adapters/common/harness-live.testfixture'
 import { concurrencyFixture } from './concurrency-identity.testfixture'
 
 // Real buildTurnRequest + SessionRuntime + TurnCoordinator + PendingMessageQueue with a reserved
 // initial prompt. Only the SDK stream is replaced.
-const terminal: NormalizedEvent = { type: 'telemetry', sessionId: 's1' }
+const terminal: HarnessEvent = { type: 'telemetry', sessionId: 's1' }
 
 afterEach(() => vi.useRealTimers())
 
 function failingLive(message: string): LiveTurn {
-  return {
-    eventBatches: (async function* (): AsyncGenerator<ProviderMessageBatch> {
-      yield* []
-      throw new Error(message)
-    })(),
-    close: () => {},
-    interrupt: vi.fn(async () => undefined),
-    setPermissionMode: async () => {},
-    setModel: async () => {},
-    stopTask: async () => {},
-    backgroundTask: async () => false
-  }
+  // 사건 없이 스트림이 오류로 끝난다(옛 eventBatches throw 자리 — `finished` 거부).
+  return { ...scriptedHarnessLive([], new Error(message)), interrupt: vi.fn(async () => undefined) }
 }
 
-function endingLive(...events: NormalizedEvent[]): LiveTurn {
-  return {
-    eventBatches: (async function* (): AsyncGenerator<ProviderMessageBatch> {
-      yield { sequence: 0, events }
-    })(),
-    close: () => {},
-    interrupt: vi.fn(async () => undefined),
-    setPermissionMode: async () => {},
-    setModel: async () => {},
-    stopTask: async () => {},
-    backgroundTask: async () => false
-  }
+function endingLive(...events: HarnessEvent[]): LiveTurn {
+  return { ...scriptedHarnessLive(events), interrupt: vi.fn(async () => undefined) }
 }
 
 const promptText = (call: unknown): string => (call as [{ text: string }])[0].text
@@ -61,9 +42,11 @@ function setup(): ReturnType<typeof concurrencyFixture> & {
     samples,
     errors: () =>
       f.events
-        .filter((ev) => ev.type === 'error')
-        .map((ev) => (ev as { error: { message: string } }).error.message),
-    retries: () => f.events.filter((ev) => ev.type === 'turn.retrying').length
+        .filter((ev) => ev.type === 'session.state' && ev.oo?.error !== undefined)
+        .map((ev) => (ev.oo as { error: { message: string } }).error.message),
+    // 재시도 알림(옛 turn.retrying) — 발행기 relay 의 session.notice 에 `oo.retry` 가 실린다.
+    retries: () =>
+      f.events.filter((ev) => ev.type === 'session.notice' && ev.oo?.retry !== undefined).length
   })
 }
 
@@ -88,7 +71,8 @@ describe('turn retry resends the same reserved input (0301 R-02)', () => {
       await vi.advanceTimersByTimeAsync(0)
       await running
       expect(f.samples.slice(0, 3)).toEqual(['submitted', 'submitting', 'submitted'])
-      expect(f.events.map((ev) => ev.type)).toContain('telemetry')
+      // 끝(idle)은 상태 갱신으로 나간다(0362 — 옛 telemetry 사건).
+      expect(f.events.some((ev) => ev.type === 'session.state' && ev.acp !== undefined)).toBe(true)
       expect(f.errors()).toEqual([])
       const prompts = f.sendMessage.mock.calls.map(
         (call) => (call as unknown as [{ promptUuid?: string }])[0].promptUuid

@@ -25,10 +25,10 @@ describe('approval plan input persistence', () => {
     const persist = vi.fn((_turn, event) => {
       order.push('persist')
       expect(_turn).toBe(turn)
-      expect(event.action.input).toBe(input)
+      expect(event.oo.action.input).toBe(input)
     })
     sendChatEvent.mockImplementation((_wc, event) => {
-      if (event.type === 'permission.requested') order.push('send')
+      if (event.type === 'session.permission' && event.oo?.action) order.push('send')
     })
     const setMode = vi.fn()
     const request = createApprovalRequester({
