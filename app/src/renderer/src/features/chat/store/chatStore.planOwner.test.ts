@@ -39,10 +39,10 @@ it('0249 independent X1: callback-before-init belongs to the pending draft after
   expect({
     other: state.sessions.s.session.pendingPlanReview?.plan ?? null,
     owner: state.sessions.draft.session.pendingPlanReview?.plan ?? null
-  }).toEqual({ other: null, owner: APPROVAL_SAMPLE.draft.planReview.requested.action.input.plan })
+  }).toEqual({ other: null, owner: APPROVAL_SAMPLE.draft.planReview.requested.oo.action.input.plan })
 })
 
-const correctedInput = APPROVAL_SAMPLE.draft.planReview.requested.action.input
+const correctedInput = APPROVAL_SAMPLE.draft.planReview.requested.oo.action.input
 const actions = draftKinds.map((name) => ({ name, kind: APPROVAL_SAMPLE.draft[name].action.kind }))
 
 function installPendingDraft(): void {
@@ -103,8 +103,8 @@ describe('0249 ΔV3.1 — 실제 requester와 draft 승인 수명', () => {
       expect(useChatStore.getState().sessions[useChatStore.getState().activeKey]).toBe(unsent)
       expect(useChatStore.getState().pendingNewChatKey).toBe('draft')
       expect(relay.events.map((event) => event.type)).toEqual([
-        'permission.requested',
-        'permission.resolved'
+        'session.permission',
+        'session.permission'
       ])
     }
   )
@@ -153,7 +153,7 @@ describe('0249 ΔV3.1 — 실제 requester와 draft 승인 수명', () => {
     relay.resolve(APPROVAL_SAMPLE.resolved.allowPromoted as TestWireEvent)
     expect(approvalIds(useChatStore.getState().sessions.promoted.session)).toEqual([])
     expect(relay.events.at(-1)).toMatchObject({
-      type: 'permission.resolved',
+      type: 'session.permission',
       sessionId: 'promoted'
     })
     expect(useChatStore.getState().sessions.s).toBe(other)

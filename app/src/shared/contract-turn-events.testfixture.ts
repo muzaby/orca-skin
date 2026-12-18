@@ -658,156 +658,188 @@ export const PLAN_REVIEW_FLOWS: {
   },
   orders: {
     'started-first': {
-      steps: [
+      "steps": [
         {
-          event: {
-            type: 'session.updated',
-            sessionId: 'plan-session',
-            patch: {
-              permissionMode: 'plan'
-            }
-          },
-          persisted: false
-        },
-        {
-          event: {
-            type: 'tool.call.started',
-            sessionId: 'plan-session',
-            toolRunId: 'neighbor',
-            toolName: 'Read',
-            args: {
-              file_path: 'other.md'
-            }
-          },
-          persisted: true
-        },
-        {
-          event: {
-            type: 'tool.call.started',
-            sessionId: 'plan-session',
-            toolRunId: 'exit',
-            toolName: 'ExitPlanMode',
-            args: {
-              allowedPrompts: [
-                {
-                  tool: 'Bash',
-                  prompt: '테스트를 실행한다'
-                }
-              ],
-              extra: 'keep',
-              plan: '# 시작 본문',
-              planFilePath: 'ROOT/plans/review.md'
-            }
-          },
-          persisted: true
-        },
-        {
-          event: {
-            type: 'permission.requested',
-            sessionId: 'plan-session',
-            approvalId: 'approval',
-            origin: 'agent',
-            action: {
-              kind: 'plan_review',
-              request: {
-                requestId: '',
-                plan: '# 승인 시점 본문'
-              },
-              input: {
-                allowedPrompts: [
-                  {
-                    tool: 'Bash',
-                    prompt: '테스트를 실행한다'
-                  }
-                ],
-                extra: 'keep',
-                plan: '# 승인 시점 본문',
-                planFilePath: 'ROOT/plans/review.md'
-              },
-              providerRequest: {
-                requestId: 'control',
-                toolUseId: 'exit',
-                generation: 'GEN'
+          "event": {
+            "type": "session.info",
+            "sessionId": "plan-session",
+            "oo": {
+              "patch": {
+                "permissionMode": "plan"
               }
             }
           },
-          persisted: true
+          "persisted": false
+        },
+        {
+          "event": {
+            "type": "session.tool",
+            "sessionId": "plan-session",
+            "acp": {
+              "toolCallId": "neighbor",
+              "name": "Read",
+              "title": "Read",
+              "kind": "read",
+              "status": "in_progress",
+              "rawInput": {
+                "file_path": "other.md"
+              },
+              "sessionUpdate": "tool_call_update"
+            }
+          },
+          "persisted": true
+        },
+        {
+          "event": {
+            "type": "session.tool",
+            "sessionId": "plan-session",
+            "acp": {
+              "toolCallId": "exit",
+              "name": "ExitPlanMode",
+              "title": "ExitPlanMode",
+              "kind": "switch_mode",
+              "status": "in_progress",
+              "rawInput": {
+                "allowedPrompts": [
+                  {
+                    "tool": "Bash",
+                    "prompt": "테스트를 실행한다"
+                  }
+                ],
+                "extra": "keep",
+                "plan": "# 시작 본문",
+                "planFilePath": "ROOT/plans/review.md"
+              },
+              "sessionUpdate": "tool_call_update"
+            }
+          },
+          "persisted": true
+        },
+        {
+          "event": {
+            "type": "session.permission",
+            "sessionId": "plan-session",
+            "oo": {
+              "approvalId": "approval",
+              "origin": "agent",
+              "action": {
+                "kind": "plan_review",
+                "request": {
+                  "requestId": "",
+                  "plan": "# 승인 시점 본문"
+                },
+                "input": {
+                  "allowedPrompts": [
+                    {
+                      "tool": "Bash",
+                      "prompt": "테스트를 실행한다"
+                    }
+                  ],
+                  "extra": "keep",
+                  "plan": "# 승인 시점 본문",
+                  "planFilePath": "ROOT/plans/review.md"
+                },
+                "providerRequest": {
+                  "requestId": "control",
+                  "toolUseId": "exit",
+                  "generation": "GEN"
+                }
+              }
+            }
+          },
+          "persisted": true
         }
       ]
     },
     'approval-first': {
-      steps: [
+      "steps": [
         {
-          event: {
-            type: 'session.updated',
-            sessionId: 'plan-session',
-            patch: {
-              permissionMode: 'plan'
-            }
-          },
-          persisted: false
-        },
-        {
-          event: {
-            type: 'permission.requested',
-            sessionId: 'plan-session',
-            approvalId: 'approval',
-            origin: 'agent',
-            action: {
-              kind: 'plan_review',
-              request: {
-                requestId: '',
-                plan: '# 승인 시점 본문'
-              },
-              input: {
-                allowedPrompts: [
-                  {
-                    tool: 'Bash',
-                    prompt: '테스트를 실행한다'
-                  }
-                ],
-                extra: 'keep',
-                plan: '# 승인 시점 본문',
-                planFilePath: 'ROOT/plans/review.md'
-              },
-              providerRequest: {
-                requestId: 'control',
-                toolUseId: 'exit',
-                generation: 'GEN'
+          "event": {
+            "type": "session.info",
+            "sessionId": "plan-session",
+            "oo": {
+              "patch": {
+                "permissionMode": "plan"
               }
             }
           },
-          persisted: true
+          "persisted": false
         },
         {
-          event: {
-            type: 'tool.call.started',
-            sessionId: 'plan-session',
-            toolRunId: 'neighbor',
-            toolName: 'Read',
-            args: {
-              file_path: 'other.md'
-            }
-          },
-          persisted: true
-        },
-        {
-          event: {
-            type: 'tool.call.started',
-            sessionId: 'plan-session',
-            toolRunId: 'exit',
-            toolName: 'ExitPlanMode',
-            args: {
-              allowedPrompts: [
-                {
-                  tool: 'Bash',
-                  prompt: '테스트를 실행한다'
+          "event": {
+            "type": "session.permission",
+            "sessionId": "plan-session",
+            "oo": {
+              "approvalId": "approval",
+              "origin": "agent",
+              "action": {
+                "kind": "plan_review",
+                "request": {
+                  "requestId": "",
+                  "plan": "# 승인 시점 본문"
+                },
+                "input": {
+                  "allowedPrompts": [
+                    {
+                      "tool": "Bash",
+                      "prompt": "테스트를 실행한다"
+                    }
+                  ],
+                  "extra": "keep",
+                  "plan": "# 승인 시점 본문",
+                  "planFilePath": "ROOT/plans/review.md"
+                },
+                "providerRequest": {
+                  "requestId": "control",
+                  "toolUseId": "exit",
+                  "generation": "GEN"
                 }
-              ],
-              extra: 'keep'
+              }
             }
           },
-          persisted: true
+          "persisted": true
+        },
+        {
+          "event": {
+            "type": "session.tool",
+            "sessionId": "plan-session",
+            "acp": {
+              "toolCallId": "neighbor",
+              "name": "Read",
+              "title": "Read",
+              "kind": "read",
+              "status": "in_progress",
+              "rawInput": {
+                "file_path": "other.md"
+              },
+              "sessionUpdate": "tool_call_update"
+            }
+          },
+          "persisted": true
+        },
+        {
+          "event": {
+            "type": "session.tool",
+            "sessionId": "plan-session",
+            "acp": {
+              "toolCallId": "exit",
+              "name": "ExitPlanMode",
+              "title": "ExitPlanMode",
+              "kind": "switch_mode",
+              "status": "in_progress",
+              "rawInput": {
+                "allowedPrompts": [
+                  {
+                    "tool": "Bash",
+                    "prompt": "테스트를 실행한다"
+                  }
+                ],
+                "extra": "keep"
+              },
+              "sessionUpdate": "tool_call_update"
+            }
+          },
+          "persisted": true
         }
       ]
     }
