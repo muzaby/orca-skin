@@ -16,12 +16,12 @@
 1. **어댑터는 SDK `agent()` 앱, 처리기는 SDK `client()` 앱이다.** 채널마다 같은 프로세스 안에서 `connect` 한다. 어댑터는 `app/src/agent/adapters/common/acp-sdk.ts` 에서, 처리기는 `app/src/agent/features/sessions/session-runtime.ts` 에서 SDK 를 쓴다. 포트를 직접 부르는 인터페이스는 지운다.
 2. **어댑터 출력은 ACP 하나다.** 하네스 해석의 중간 표현은 어댑터 사설 `HarnessEvent` 로 남고 포트 밖으로 나가지 않는다.
 3. **세션 이벤트는 처리기가 받은 ACP 와 처리기 사실로 만든다.** 처리기·조정자·발행기·송신기는 `app/src/shared/session-events.ts` 의 세션 이벤트로 일하고, 메시지 묶음 키는 ACP id 와 상태 전이로 정한다(D-012). 짝 장치는 세션 이벤트 위에서 필요 없어진다.
-4. **ACP 에 자리가 없던 처리기 입력은 `_meta` 에 싣는다**(ADR-019 확장 규칙). 끝 사유 오류의 분류는 `com.orcinus-orca/error`, 세션 확정 패치는 `com.orcinus-orca/session` 이다. Orcinus orca 키의 이름과 읽기 규칙은 `app/src/shared/acp-oo-meta.ts` 한 곳이 정한다.
+4. **ACP 에 자리가 없던 처리기 입력은 `_meta` 에 싣는다**(ADR-019 확장 규칙). 끝 사유 오류의 분류는 `com.orcinus-orca/error`, 세션 확정 패치는 `com.orcinus-orca/session` 이다. Orcinus orca 키의 이름과 읽기 규칙은 `app/src/agent/adapters/common/acp-oo-meta.ts` 한 곳이 정한다.
 5. **백그라운드 사실은 세션 이벤트다.** 창 채널 `oo:chat:backgroundEvent` 와 기록 `provider.event` 의 페이로드는 세션 이벤트다. task · call · control 은 `session.task`, snapshot · connection 은 `session.state` 로 싣는다(ADR-015 표). 기록은 지금과 같은 DB 행을 쓴다.
 6. **하네스 원본 메시지는 창으로 가지 않는다.** 원본은 ACP 확장 알림 `_com.orcinus-orca/provider_message` 로 처리기가 받아 기록에만 보낸다.
 7. **옛 이름은 퇴역한다.** `NormalizedEvent` · `BackgroundEvent` · `ProviderMessageEvent` · `RetiredEventSuccessors` 와 그 타입만 쓰던 계약·표본을 지운다. 옛 종류의 후속은 ADR-015 표와 결정 3·5 가 정하고, 이 ADR 이 퇴역 대응을 닫는다.
 
-경로는 네 곳이다: 어댑터 SDK 앱 `app/src/agent/adapters/common/acp-sdk.ts` · 처리기 SDK 앱 `app/src/agent/features/sessions/session-runtime.ts` · `_meta` 키 표 `app/src/shared/acp-oo-meta.ts` · 세션 이벤트 이름 `app/src/shared/session-events.ts`.
+경로는 네 곳이다: 어댑터 SDK 앱 `app/src/agent/adapters/common/acp-sdk.ts` · 처리기 SDK 앱 `app/src/agent/features/sessions/session-runtime.ts` · `_meta` 키 표 `app/src/agent/adapters/common/acp-oo-meta.ts` · 세션 이벤트 이름 `app/src/shared/session-events.ts`.
 
 ## 포기한 것
 
@@ -37,4 +37,4 @@
 - 기록 행 형식은 세션 이벤트 전환 뒤에도 같다. 백그라운드 행은 `backgroundEventKey` 로 중복 제거하며, 형식 변경은 기존 행 읽기를 깨뜨리므로 금지한다.
 - 원본 하네스 메시지는 창 채널 `oo:chat:backgroundEvent` 로 나가지 않는다.
 - `NormalizedEvent` · `BackgroundEvent` · `ProviderMessageEvent` · `RetiredEventSuccessors` 는 production `app/src` 에 없다(IT-01 이 기계로 잠근다).
-- `_meta` 의 Orcinus orca 키는 `app/src/shared/acp-oo-meta.ts` 에서만 정의하고, 다른 자리는 그 상수를 가져다 쓴다.
+- `_meta` 의 Orcinus orca 키는 `app/src/agent/adapters/common/acp-oo-meta.ts` 에서만 정의하고, 다른 자리는 그 상수를 가져다 쓴다.

@@ -9,7 +9,7 @@
 // 사본·설정 반응)은 첫 연결에서 돈다.
 
 import type { SessionEvent } from '../../../shared/session-events'
-import { errorOf, turnEndOf } from '../../../shared/session-facts'
+import { errorOf, turnEndOf } from '../../contracts/session-facts'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'

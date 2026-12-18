@@ -11,7 +11,7 @@ import {
   toolStartOf,
   turnEndOf,
   usageOf
-} from '../../../shared/session-facts'
+} from '../../contracts/session-facts'
 import { reportError } from '../../../node/infra/error-report'
 // TurnCoordinator — §A 가로축(turn pipeline)의 1급 구동체. 한 SessionRuntime 의 HarnessEvent
 // 스트림을 소비(consume)하고, 턴-로컬 상태를 reduce 하며, 세션 발행기(publish)로 내보낸다.

@@ -6,7 +6,7 @@ import type { HarnessEvent } from '../../adapters/common/harness-event'
 import { createAcpContent } from '../../adapters/common/acp-content'
 import { expect } from 'vitest'
 import type { BackgroundFact } from '../../../shared/background-task'
-import { withErrorMeta, withSessionMeta } from '../../../shared/acp-oo-meta'
+import { withErrorMeta, withSessionMeta } from '../../adapters/common/acp-oo-meta'
 import { sessionEventOfAcp } from '../../features/sessions/acp-session-events'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 

@@ -1,5 +1,5 @@
 import type { SessionEvent } from '../../../shared/session-events'
-import { toolSettlementEvent, type SubagentFacts } from '../../../shared/session-facts'
+import { toolSettlementEvent, type SubagentFacts } from '../../contracts/session-facts'
 // 서브에이전트 종료 → transcript 권위 tool_result 이벤트 빌더 (순수). 0050 까지 ipc/chat 에
 // 있었으나, TurnCoordinator(L1 가로축 구동체, 0052)가 reduce 단계에서 직접 소비하므로 L1
 // lifecycle 로 내린다 — L1 은 L3(ipc)를 import 할 수 없기 때문. 기존 import 경로는 ipc/chat

@@ -29,7 +29,7 @@ import { ClaudeAdapter } from '../../adapters/claude/adapter'
 import { finishTurn, startWithClient } from '../../adapters/common/acp-records.testfixture'
 import { sessionEventOfAcp } from '../../features/sessions/acp-session-events'
 import { agentPermissionRequest } from '../../features/approvals/permission-bridge'
-import { sessionPatchEvent } from '../../../shared/session-facts'
+import { sessionPatchEvent } from '../../contracts/session-facts'
 
 const roots: string[] = []
 const lives: LiveTurn[] = []

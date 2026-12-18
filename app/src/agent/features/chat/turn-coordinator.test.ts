@@ -10,7 +10,7 @@ import {
   toolSettledOf,
   turnEndOf,
   usageOf
-} from '../../../shared/session-facts'
+} from '../../contracts/session-facts'
 import type { TurnRequest } from '../../adapters/common/turn'
 import type { ProviderMessageBatch } from '../../../node/adapters/common/types'
 import type { TurnContext } from '../../../node/contracts/turn'

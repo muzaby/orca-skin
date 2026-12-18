@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SessionEvent } from '../../../shared/session-events'
-import { toolSettledOf, type SubagentFacts } from '../../../shared/session-facts'
+import { toolSettledOf, type SubagentFacts } from '../../contracts/session-facts'
 import { createSubagentSettlementEvents } from './subagent-settlement'
 
 const settledOf = (events: SessionEvent[], toolCallId: string) =>

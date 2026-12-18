@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { SessionEvent } from '../../../shared/session-events'
-import { toolSettledOf } from '../../../shared/session-facts'
+import { toolSettledOf } from '../../contracts/session-facts'
 import {
   orphanToolRunIds,
   settleOpenToolRuns,

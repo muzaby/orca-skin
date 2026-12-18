@@ -44,7 +44,7 @@ import { ClaudeAdapter } from './adapter'
 import type { TurnRequest } from '../common/turn'
 import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { ProviderReportedTelemetry } from '../../../shared/ipc'
-import { ooMetaOf } from '../../../shared/session-facts'
+import { ooMetaOf } from '../../contracts/session-facts'
 import { sendPrepared } from './prepared.testfixture'
 import { collectAcpTurn, tapProviderRecords } from '../common/acp-records.testfixture'
 

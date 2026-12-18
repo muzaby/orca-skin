@@ -32,7 +32,7 @@ import type {
   AcpToolKind
 } from '../../../shared/acp/v2'
 
-import { withRetractedMeta, withSessionMeta } from '../../../shared/acp-oo-meta'
+import { withRetractedMeta, withSessionMeta } from './acp-oo-meta'
 import { ACP_INTERNAL_ERROR, type AcpLifecycleSignal } from './acp-port'
 import { acpChildSession, acpChildToolRun } from '../../../shared/acp-child-session'
 

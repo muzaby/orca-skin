@@ -8,7 +8,7 @@ import type { AcpContentBlock, AcpError, AcpStopReason } from '../../../shared/a
 import { isRecord } from '../../../shared/obj'
 import type { ReceivedMessageOrigin } from '../../../shared/session-schedules'
 import { ACP_INTERNAL_ERROR, type AcpLifecycleSignal } from '../common/acp-port'
-import type { FailureMeta } from '../../../shared/acp-oo-meta'
+import type { FailureMeta } from '../common/acp-oo-meta'
 import type { ClassifiedError } from '../../../shared/ipc'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { claudeResponseInputs } from './input-receipts'
