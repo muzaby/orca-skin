@@ -41,7 +41,10 @@ it.each<FailureSource>(FAILURE_SOURCES)(
       settle: async () => {}
     })
     // 실패 오류 칸은 끝 사유 error 인 상태 갱신이 싣는다(`oo.error`) — 조정자의 정리된 오류 한 건씩.
-    const errors = events.filter((event) => event.type === 'session.state' && event.oo?.error !== undefined)
+    const errors = events.filter(
+      (event): event is Extract<typeof event, { type: 'session.state' }> =>
+        event.type === 'session.state' && event.oo?.error !== undefined
+    )
     expect(errors).toHaveLength(2)
     if (source === 'unaccepted' || source === 'stale') {
       expect(commitFailure).not.toHaveBeenCalled()

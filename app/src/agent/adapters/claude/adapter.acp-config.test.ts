@@ -94,12 +94,13 @@ async function spawn(
 }
 
 /** 설정 요청 — 갱신을 받는 같은 연결로 부른다. 거부면 JSON-RPC 오류 코드를 돌려준다. */
-const setConfig = (
-  tap: ProviderRecordTap,
-  configId: string,
-  value: string
-): Promise<unknown> =>
-  tap.request(methods.agent.session.setConfigOption, { sessionId: 's', configId, type: 'id', value })
+const setConfig = (tap: ProviderRecordTap, configId: string, value: string): Promise<unknown> =>
+  tap.request(methods.agent.session.setConfigOption, {
+    sessionId: 's',
+    configId,
+    type: 'id',
+    value
+  })
 
 const code = async (p: Promise<unknown>): Promise<number | undefined> =>
   p.then(
@@ -144,11 +145,7 @@ describe('ClaudeAdapter — 설정 옵션 (표 C5 · VP-09)', () => {
       { value: 'sonnet', name: 'Sonnet' },
       { value: 'haiku', name: 'Haiku' }
     ])
-    expect(
-      await code(
-        setConfig(restricted.tap, 'model', 'opus')
-      )
-    ).toBe(ACP_INVALID_PARAMS)
+    expect(await code(setConfig(restricted.tap, 'model', 'opus'))).toBe(ACP_INVALID_PARAMS)
     await setConfig(restricted.tap, 'model', 'haiku')
     expect(setModel).toHaveBeenCalledWith('haiku')
 
@@ -160,7 +157,7 @@ describe('ClaudeAdapter — 설정 옵션 (표 C5 · VP-09)', () => {
   })
 
   it('권한 모드 값 전부를 SDK 모드로 바꾸고, effort 도 적용하며, default 로 되돌리기는 -32602 이다', async () => {
-    const { channel, tap } = await spawn({ effort: 'high', permissionMode: 'default' })
+    const { tap } = await spawn({ effort: 'high', permissionMode: 'default' })
     for (const mode of NORMALIZED_MODES) {
       if (mode === 'default') continue
       await setConfig(tap, 'permission_mode', mode)
@@ -170,16 +167,12 @@ describe('ClaudeAdapter — 설정 옵션 (표 C5 · VP-09)', () => {
     await setConfig(tap, 'effort', 'low')
     expect(applyFlagSettings).toHaveBeenCalledWith({ effortLevel: 'low' })
 
-    expect(
-      await code(
-        setConfig(tap, 'effort', 'default')
-      )
-    ).toBe(ACP_INVALID_PARAMS)
+    expect(await code(setConfig(tap, 'effort', 'default'))).toBe(ACP_INVALID_PARAMS)
   })
 
   it('init·status 의 권한 모드가 다르면 config_option_update 로 알린다', async () => {
     const { channel, updates } = await spawn({ permissionMode: 'default' })
-    const modes = () =>
+    const modes = (): unknown[] =>
       updates.map((u) => u.find((o) => o.configId === 'permission_mode')?.currentValue)
     pushMessage({ type: 'system', subtype: 'init', session_id: 's1', permissionMode: 'plan' })
     await vi.waitFor(() => expect(modes()).toContain('plan'))
@@ -210,10 +203,6 @@ describe('ClaudeAdapter — 설정 옵션 (표 C5 · VP-09)', () => {
 
     // 포트 setConfigOption 은 -32603 으로 감싼다
     applyFlagSettings.mockRejectedValueOnce(new Error('flag denied'))
-    expect(
-      await code(
-        setConfig(tap, 'effort', 'low')
-      )
-    ).toBe(ACP_INTERNAL_ERROR)
+    expect(await code(setConfig(tap, 'effort', 'low'))).toBe(ACP_INTERNAL_ERROR)
   })
 })

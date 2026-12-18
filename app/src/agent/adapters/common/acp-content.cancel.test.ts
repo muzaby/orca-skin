@@ -1,7 +1,7 @@
 // 0357 MD-02 UT — 대응의 cancel 능력 알림·거둠과 멈출 대상(cancellable, ADR-025).
 import { describe, expect, it } from 'vitest'
 import type { BackgroundFact } from '../../../shared/background-task'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { HarnessEvent } from './harness-event'
 import { createAcpContent } from './acp-content'
 
 const source = { generation: 'g', sequence: 0, receivedAt: 0, replay: false }
@@ -27,7 +27,7 @@ const subTask = (
   taskId: string,
   phase: 'started' | 'progress' | 'settled',
   status?: string
-): NormalizedEvent =>
+): HarnessEvent =>
   ({
     type: 'subagent.task',
     sessionId: 's',
@@ -35,7 +35,7 @@ const subTask = (
     taskId,
     phase,
     ...(status ? { status } : {})
-  }) as NormalizedEvent
+  }) as HarnessEvent
 
 describe('acp-content cancel', () => {
   it('cancel 없는 대응: 알림·끝(터미널 · 합성 도구 호출 · 하위 세션) 어디에도 capabilities 키가 없고 cancellable 도 없다', () => {

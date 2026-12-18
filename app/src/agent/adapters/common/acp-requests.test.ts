@@ -7,7 +7,7 @@ import type {
 } from '../../../shared/acp/v2'
 import type { ApprovalResolution, PermissionAction } from '../../../shared/ipc'
 import { createAcpLifecycle } from './acp-lifecycle'
-import type { AcpClientPort } from './acp-port'
+import type { AcpClientSink } from './acp-port'
 import {
   ACP_PROVIDER_REQUEST_META,
   ACP_RESOLUTION_META,
@@ -512,7 +512,7 @@ describe('acpUserRequester — 요청기 분기(⑧)', () => {
     const requestPermission = vi.fn(async (): Promise<AcpRequestPermissionResponse> => ({
       outcome: { outcome: 'selected', optionId: 'allow_once' }
     }))
-    const client: AcpClientPort = {
+    const client: AcpClientSink = {
       update: ({ update }) => {
         if (update.sessionUpdate === 'state_update') states.push(update.state)
       },
@@ -545,7 +545,7 @@ describe('acpUserRequester — 요청기 분기(⑧)', () => {
     const createElicitation = vi.fn(async (): Promise<AcpCreateElicitationResponse> => ({
       action: 'decline'
     }))
-    const client: AcpClientPort = { update: () => {}, requestPermission, createElicitation }
+    const client: AcpClientSink = { update: () => {}, requestPermission, createElicitation }
     const lc = createAcpLifecycle(client, 's1')
     const requester = acpUserRequester(client, lc, () => ({ toolCallId: 'tc-1' }))!
 
@@ -558,7 +558,7 @@ describe('acpUserRequester — 요청기 분기(⑧)', () => {
   })
 
   it('client 가 거부하거나 닫힌 수명 기계면 deny 를 돌려준다', async () => {
-    const client: AcpClientPort = {
+    const client: AcpClientSink = {
       update: () => {},
       requestPermission: async () => {
         throw new Error('transport failed')

@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import type { HookInput, Options } from '@anthropic-ai/claude-agent-sdk'
 import type { ArtifactRef } from '../../shared/artifacts'
 import type { DbQueries } from '../../data/infra/db'
-import type { NormalizedEvent, Settings } from '../../shared/ipc'
+import type { Settings } from '../../shared/ipc'
 import type { BackgroundFact, ProviderRecord } from '../../shared/background-task'
 import type { TurnExtensions } from '../adapters/common/turn'
 
@@ -24,23 +24,44 @@ vi.mock('@anthropic-ai/claude-agent-sdk', async (original) => ({
 import { ClaudeAdapter } from '../adapters/claude/adapter'
 import { ExtensionBuilder } from '../features/extensions/common/builder'
 import { prepareAgentExtensionProfile } from './harnesses/registry'
-import { sendPrepared } from '../adapters/claude/prepared.testfixture'
 import { acpApprovalClient } from '../adapters/common/acp-requests.testfixture'
-import { tapProviderRecords } from '../adapters/common/acp-records.testfixture'
+import { finishTurn, startHeldAcpTurn } from '../adapters/common/acp-records.testfixture'
+import { OO_OUTPUT_CAPTURED_UPDATE } from '../adapters/common/acp-extensions'
 
 let nativeConfig: string
+// 승인 시험은 턴이 도는 동안 canUseTool 을 부른다 — 준비된 메시지를 다 내도 스트림을 닫지 않고 `close` 까지 붙든다
+// (옛 배치 소비 경로는 소비자가 당길 때만 흘렀다. 지금은 어댑터가 스트림을 바로 흘려 턴이 먼저 끝난다).
+let holdStream = false
 beforeEach(async () => {
   nativeConfig = await mkdtemp(join(tmpdir(), 'orcinus-orca-work-native-config-'))
   vi.clearAllMocks()
   mock.messages.length = 0
-  mock.query.mockImplementation(() => ({
-    async *[Symbol.asyncIterator]() {
-      yield* mock.messages
-    },
-    interrupt: mock.interrupt,
-    stopTask: mock.stopTask,
-    close: mock.close
-  }))
+  holdStream = false
+  mock.query.mockImplementation(() => {
+    let closed = false
+    return {
+      // 붙든 턴은 나중에 push 된 메시지도 받고 `close` 가 올 때까지 끝나지 않는다.
+      async *[Symbol.asyncIterator]() {
+        for (let index = 0; ;) {
+          if (index < mock.messages.length) {
+            const message = mock.messages[index++] as { type?: string }
+            yield message as never
+            // SDK 질의는 result 뒤에 끝난다.
+            if (message.type === 'result') return
+            continue
+          }
+          if (!holdStream || closed) return
+          await new Promise((resolve) => setTimeout(resolve, 5))
+        }
+      },
+      interrupt: mock.interrupt,
+      stopTask: mock.stopTask,
+      close: () => {
+        closed = true
+        return mock.close()
+      }
+    }
+  })
 })
 afterEach(() => rm(nativeConfig, { recursive: true, force: true }))
 
@@ -63,14 +84,16 @@ it('keeps Work questions, denied tools and cancellation on existing SDK control 
       ? { behavior: 'allow' as const, updatedInput: { answers: { Format: 'Markdown' } } }
       : { behavior: 'deny' as const, message: 'fixture denied' }
   )
-  const live = await sendPrepared(new ClaudeAdapter(), {
+  holdStream = true
+  const held = await startHeldAcpTurn(new ClaudeAdapter(), {
     sessionId: 'work-runtime-session',
     cwd: resolve('.'),
     env: { CLAUDE_CONFIG_DIR: nativeConfig },
     text: 'fixture',
-    extensions: await workExtensions(),
-    acpClient: acpApprovalClient(approve)
+    extensions: await workExtensions()
   })
+  const live = held.live
+  await held.attach(undefined, acpApprovalClient(approve))
   try {
     const options: Options = mock.query.mock.calls[0][0].options
     expect(options.plugins).toEqual([
@@ -146,7 +169,8 @@ it('captures checked Work output through the existing PostToolUse hook and outpu
       return artifact
     })
     const signal = new AbortController().signal
-    const live = await sendPrepared(new ClaudeAdapter(), {
+    holdStream = true
+    const held = await startHeldAcpTurn(new ClaudeAdapter(), {
       env: { CLAUDE_CONFIG_DIR: nativeConfig },
       sessionId: 'session-1',
       cwd: root,
@@ -159,6 +183,8 @@ it('captures checked Work output through the existing PostToolUse hook and outpu
         waitForSession: async () => 'session-1'
       }
     })
+    const live = held.live
+    await held.attach()
     try {
       const options: Options = mock.query.mock.calls[0][0].options
       const invoke = async (
@@ -193,11 +219,14 @@ it('captures checked Work output through the existing PostToolUse hook and outpu
         result: 'done',
         usage: {}
       })
-      const events: NormalizedEvent[] = []
-      for await (const batch of live.eventBatches) events.push(...batch.events)
+      const { updates } = await held.collect()
       expect(capture).toHaveBeenCalledOnce()
-      expect(events).toContainEqual(
-        expect.objectContaining({ type: 'output.captured', artifact, toolRunId: 'write-1' })
+      expect(updates.map((u) => u.update)).toContainEqual(
+        expect.objectContaining({
+          sessionUpdate: OO_OUTPUT_CAPTURED_UPDATE,
+          artifact,
+          toolCallId: 'write-1'
+        })
       )
     } finally {
       live.close()
@@ -224,20 +253,18 @@ it('preserves Work background notifications as provider events without asking fo
       patch: { status: 'completed', is_backgrounded: false }
     }
   )
-  const live = await sendPrepared(new ClaudeAdapter(), {
+  const held = await startHeldAcpTurn(new ClaudeAdapter(), {
     sessionId: 's1',
     cwd: resolve('.'),
     env: { CLAUDE_CONFIG_DIR: nativeConfig },
     text: 'fixture',
-    extensions: await workExtensions(),
-    acpClient: acpApprovalClient(approve)
+    extensions: await workExtensions()
   })
-  const tap = await tapProviderRecords(live)
+  const live = held.live
+  const tap = await held.attach(undefined, acpApprovalClient(approve))
   try {
-    // 배치 스트림을 끝까지 소진해 턴을 닫는다 — 배경 사실은 tap 이 받는다.
-    for await (const batch of live.eventBatches) {
-      void batch
-    }
+    // 턴을 끝까지 흘려 닫는다 — 배경 사실은 tap 이 받는다.
+    await finishTurn(live)
     await tap.settle()
     const events: (BackgroundFact | ProviderRecord)[] = tap.facts
     expect(events).toContainEqual(

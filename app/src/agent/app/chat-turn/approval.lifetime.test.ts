@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import type { ClientRef } from '../../../node/contracts/client'
-import type { ApprovalResolution, NormalizedEvent, PermissionAction } from '../../../shared/ipc'
+import type { ApprovalResolution, PermissionAction } from '../../../shared/ipc'
 import type { TurnRequest } from '../../adapters/common/turn'
 import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { HarnessEvent } from '../../adapters/common/harness-event'
@@ -272,9 +272,9 @@ describe('0249 AC25/26 approval callback lifetime', () => {
       expect(await pending).toEqual({ behavior: 'deny' })
       expect(sendChatEvent).toHaveBeenCalledTimes(2)
       expect(sendChatEvent.mock.calls[1][1]).toMatchObject({
-      type: 'session.permission',
-      oo: { resolution: expect.anything() }
-    })
+        type: 'session.permission',
+        oo: { resolution: expect.anything() }
+      })
     }
   )
 

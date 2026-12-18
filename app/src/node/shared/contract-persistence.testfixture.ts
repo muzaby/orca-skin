@@ -23,24 +23,40 @@ export const PERSISTENCE_SAMPLE = {
     modelFamily: 'family-contract',
     isNewSession: true
   },
-  // 어댑터가 낸 이벤트(송신기가 메시지 키를 붙이기 전).
+  // 처리기가 낸 세션 이벤트(송신기가 메시지 키를 붙이기 전). 아래 프레임이 이 입력의 정본 모양이다.
   input: [
-    { type: 'session.updated', sessionId: SESSION_ID, patch: {} },
+    { type: 'session.info', sessionId: SESSION_ID, oo: { patch: {} } },
     {
-      type: 'tool.call.started',
+      type: 'session.tool',
       sessionId: SESSION_ID,
-      toolRunId: 'tool-contract-1',
-      toolName: 'Read',
-      args: { path: 'notes.txt' }
+      acp: {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'tool-contract-1',
+        title: 'Read',
+        name: 'Read',
+        kind: 'read',
+        status: 'in_progress',
+        rawInput: { path: 'notes.txt' }
+      }
     },
     {
-      type: 'tool.call.completed',
+      type: 'session.tool',
       sessionId: SESSION_ID,
-      toolRunId: 'tool-contract-1',
-      result: 'file body',
-      isError: false
+      acp: {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'tool-contract-1',
+        status: 'completed',
+        rawOutput: 'file body'
+      }
     },
-    { type: 'message.completed', sessionId: SESSION_ID, message: { text: 'the answer' } }
+    {
+      type: 'session.message',
+      sessionId: SESSION_ID,
+      acp: {
+        sessionUpdate: 'agent_message',
+        content: [{ type: 'text', text: 'the answer' }]
+      }
+    }
   ],
   // 포트를 건너는 프레임 — 송신기가 내고 수신기가 받는다. 메시지 키 `a:m-1` 은 송신기에 준 `newId` 의 첫 값이다.
   frames: [
@@ -113,8 +129,10 @@ export const PERSISTENCE_SAMPLE = {
             status: 'completed',
             rawOutput: 'file body'
           },
+          // K2 — 끝 상태는 시작한 묶음 키를 소유 키로 받는다(D-012).
           oo: {
-            messageKey: 'a:m-1'
+            messageKey: 'a:m-1',
+            messageKeySource: 'owner'
           }
         }
       }
@@ -2281,7 +2299,7 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
           createdAt: 1767323045000,
           origin: {
             kind: 'automatic'
-          },
+          }
         }
       },
       answer: {
@@ -2366,7 +2384,7 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
           createdAt: 1767323045000,
           origin: {
             kind: 'automatic'
-          },
+          }
         }
       },
       answer: {

@@ -111,7 +111,7 @@ async function setup(
   // 단계는 `consume` 전에 밀린다 — 수집기는 그때 붙여 스트림을 흘린다.
   const attach = (): Promise<unknown> =>
     held.attach(
-      ({ update }) => void events.push(update),
+      ({ update }) => void events.push(update as AcpSessionUpdate),
       acpApprovalClient(async (action, approvalSignal) => {
         actions.push(action)
         approvalSignals.push(approvalSignal)
@@ -148,7 +148,9 @@ const toolCompleted = (events: AcpSessionUpdate[], id: string): AcpSessionUpdate
     (e) => e.sessionUpdate === 'tool_call_update' && e.status === 'completed' && e.toolCallId === id
   )
 const errorIdle = (events: AcpSessionUpdate[]): AcpSessionUpdate[] =>
-  events.filter((e) => e.sessionUpdate === 'state_update' && e.stopReason === 'error')
+  events.filter(
+    (e) => e.sessionUpdate === 'state_update' && e.state === 'idle' && e.stopReason === 'error'
+  )
 const sessionPatches = (events: AcpSessionUpdate[]): AcpSessionUpdate[] =>
   events.filter((e) => e.sessionUpdate === 'session_info_update')
 
@@ -340,7 +342,9 @@ describe('0249 plan mode callback and handler paths', () => {
     expect(toolStarted(f.events, 'enter')).toMatchObject({ rawInput: {} })
     expect(toolCompleted(f.events, 'enter')).toMatchObject({
       _meta: expect.objectContaining({
-        'com.orcinus-orca/structuredOutput': expect.objectContaining({ message: 'Entered plan mode' })
+        'com.orcinus-orca/structuredOutput': expect.objectContaining({
+          message: 'Entered plan mode'
+        })
       })
     })
     expect(toolCompleted(f.events, 'exit-main')).toMatchObject({

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { ChatWaitPhase, NormalizedEvent } from '../../../../shared/ipc'
+import type { ChatWaitPhase } from '../../../../shared/ipc'
+import type { HarnessEvent } from '../../common/harness-event'
 import { MODEL_OUTPUT_EVENT_TYPES } from '../../../shared/model-output'
 import { OpenCodeWaitPhase } from './wait-phase'
 
@@ -167,7 +168,7 @@ describe('OpenCodeWaitPhase (0296 UT-01)', () => {
   })
 
   it('R8a: sending() followed by observe([e]) for each of the 5 model output event types ends with null', () => {
-    const outputEvents: NormalizedEvent[] = [
+    const outputEvents: HarnessEvent[] = [
       { type: 'message.delta', sessionId: 's1', delta: { text: 'a' } },
       { type: 'message.reasoning.delta', sessionId: 's1', delta: { text: 'r' } },
       { type: 'message.reasoning', sessionId: 's1', text: 'thought' },
