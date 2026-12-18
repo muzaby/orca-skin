@@ -10,7 +10,7 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-17 |
 | 매핑 | H5 4단계 — 옛 이름 제거 + SDK 앱·연결 API(시리즈 design §1). 동작 보존 리팩토링이라 Claude 가 구현한다 |
-| 상태 | **READY(ΔV5)** — V1 + 정정 §20(r1) · §21(r1.1) · §22(r1.2) · §23(r1.2.1 · 진행 방식 D-018) · §24(r1.3.3 · 백그라운드 사실 D-019). 보호 시험 새 4 · 동작 보존 골든(0359·0360) · 시제품([`prototype.patch`](prototype.patch) · [`prototype-dv1.patch`](prototype-dv1.patch) · [`prototype-dv5.patch`](prototype-dv5.patch)) · `gate.json`(동치 2) · 앞 handoff 보호 시험 S-12 목록 44(§19-S, 계획된 반환 뒤) |
+| 상태 | **READY(ΔV6)** — V1 + 정정 §20(r1) · §21(r1.1) · §22(r1.2) · §23(r1.2.1 · 진행 방식 D-018) · §24(r1.3.3 · 백그라운드 사실 D-019) · §26(r1.6 · §19-S 기준 D-020). 보호 시험 새 4 · 동작 보존 골든(0359·0360) · 시제품([`prototype.patch`](prototype.patch) · [`prototype-dv1.patch`](prototype-dv1.patch) · [`prototype-dv5.patch`](prototype-dv5.patch)) · `gate.json`(동치 2) · 앞 handoff 보호 시험 S-12 목록 51(§19-S · §26, 계획된 반환 뒤) |
 | V mode | `Baseline V` |
 | 기준 커밋 | `520ae9a37`(0361 verify 1 PASS) |
 | gate | `gate.json` · 보호 시험 `tests/` · 시간 예산 600초(사용자 PC) |
@@ -56,9 +56,11 @@
 | D-017 | 라운드 1 은 세션 이벤트를 만드는 자리를 송신기 → 조정자 발행 자리 → 처리기로 앞당기는 차례로 간다 — 턴 끝마다 골든 green · 생산 typecheck 0. ACP 만 남는 포트는 r1.4 끝부터 — §22 | r1.2 PLAN_GAP · 골든 green 인 중간 지점 | r1.2 PLAN_GAP · 설계 턴 | SUPERSEDED | D-018 |
 | D-018 | 규범은 끝 상태 계약과 턴마다 지킬 조건(골든 green · 생산 typecheck 0 · lint 0 · 보호 사본 같음)뿐이다. 턴 자르기 · 임시 포트 · 이전 순서 · 내부 배선은 구현자가 고르고 설계 대비 차이로 적는다. PLAN_GAP 은 끝 상태 계약·턴 조건을 지킬 수 없을 때만 — §23 | PLAN_GAP 네 번의 원인(차례·배선을 규범으로 적음) | 사용자 2026-12-17 | ACTIVE | D-017 을 대체 |
 | D-019 | 백그라운드 사실은 세션 이벤트의 `oo.backgroundFact` 에 산다 — task · call · control 은 `session.task`, snapshot · connection 은 `session.state`. 사실 타입 `BackgroundFact` 는 기록 행 모양 그대로이고 포트는 확장 갱신 `_com.orcinus-orca/background_fact` 다 — §24 | ADR-027 결정 1 · 사실이 ACP 에 자리가 없음 · D-007 의 자리를 정한다(보탬) | r1.3.3 PLAN_GAP · 설계 턴 | ACTIVE | — |
+| D-020 | §19-S 의 기준은 끝 상태에서 옛 어휘(식별자 · 이벤트 종류 문자열 · 지운 진입점 모양)에 기대어 깨지는 보호 시험이다. 이 부류가 목록 밖에서 늦게 드러나면 PLAN_GAP 이 아니라 구현자가 근거와 함께 적고 계속하며, 설계자가 §19-S 판에 더한다 — §26 | 식별자만 센 목록이 7 을 놓침 · D-018 · D-002 | r1.6 PLAN_GAP · 설계 턴 | ACTIVE | — |
 
 ### 갱신 메모
 
+- ΔV6(r1.6 PLAN_GAP, §26): D-020(§19-S 기준 · 늦은 발견은 PLAN_GAP 아님) · §19-S 에 7 더함(합 51) · 0354 는 제품 변경 없이 시험 분류를 §19-S 판에서 새 어휘로.
 - ΔV5(r1.3.3 PLAN_GAP, §24): D-019(백그라운드 사실의 자리) · 새 보호 시험 IT-03(VP-04) · `prototype-dv5.patch` · 0360 IT-02 두 줄은 §19-S 판까지 red 허용 · 남은 옛 이름 소비처의 자리 대조.
 - ΔV4(r1.2.1 PLAN_GAP · 진행 방식, §23): D-018(사용자) · D-017 SUPERSEDED · §20~§22 차례 표는 참고 · D-014 는 이미 있음(설계자 오류 정정).
 - ΔV3(r1.2 PLAN_GAP, §22): D-017 · 차례를 경계 앞당기기로 다시 짬(r1.2~r1.6) · D-014 는 r1.2 · `HarnessEvent` 는 r1.4 · typecheck 허용 범위 · §10-A 행별 대조(도구 시작 표기 정정). S-12 판은 번호만 ΔV4 로 밀린다.
@@ -264,6 +266,8 @@
 | 0359 | `app/scripts/policy/session-events-storage-adr.test.ts` | 1 |
 | 0360 | `app/scripts/policy/session-events-screen-adr.test.ts` | 1 |
 | 0360 | `app/src/shared/session-events.screen.contract.test.ts` | 2 |
+
+- ΔV6(§26 · D-020): 옛 이벤트 종류 문자열 · 지운 옛 진입점 모양에 기대는 보호 원본 7 을 더한다 — 목록은 §26, 합 51.
 
 ### 시간 분배(V1)
 
@@ -473,6 +477,36 @@
 | (b) 조용한 버림 — 구독 경계 | 구현자 몫(D-018). 권고: 창 채널 페이로드 타입을 `oo.backgroundFact` 가 필수인 모양으로 좁힌다(D-019 경로 — 이 채널은 사실 세션 이벤트만 싣는다). 풀이가 undefined 를 낼 수 없으면 구독 경계를 모을 필요가 없다 | `background-session-event.ts` `BackgroundSessionEvent`(지금 `oo` 선택) · `chatStore.ts` · `nativeResourceState.ts` |
 | (c) 고친 시험 다섯의 보호 여부 | 보호가 아니다 — 어느 `gate.json` 의 `protectedTests` 에도 없고 앞 handoff 의 pair 시험이다(0331 · 0341 · 0344 · 0346 · 0359). 단언의 뜻을 지킨 이전이면 구현자가 고치고, 약해졌는지는 verify 가 diff 로 본다 | `docs/handoff` · `docs/archive` 의 `gate.json` 전수 |
 
+## 26. ΔV6 — r1.6 PLAN_GAP 정정(설계 턴, 2026-12-18)
+
+판정: r1.6 PLAN_GAP 은 설계자 누락이다 — §19-S 는 옛 이름 13개를 식별자로 쓰는 보호 원본만 셌고, 옛 이벤트 종류를 문자열로 관찰하거나 지운 옛 진입점 모양에 기대는 보호 원본을 빠뜨렸다. 목록 밖 보호 사본이 red 면 라운드 1 끝 조건을 지킬 수 없으므로 구현자의 정지는 규칙대로다. 두 기준(종류 문자열 검색 · 지금 트리의 시험 typecheck)으로 다시 세어 7 을 더하고(합 51), 같은 부류가 늦게 드러나도 멈추지 않게 D-020 을 둔다.
+
+| r1.6 항목 | 판정 | 처리 | 근거(관측) |
+|---|---|---|---|
+| (a) 0354 AT-01 ↔ 세션 이벤트 어휘 | 받음 — §19-S 누락. 제품 변경은 없다: 시험의 분류가 옛 어휘다(모델 출력 = `message.delta` · `message.completed` · `message.reasoning`, 세션 확정 = `session.updated`) | 안 B 의 뜻으로 §19-S 판에서 다시 쓴다 — 세션 확정 = 세션 패치를 실은 `session.info`, 모델 출력 = ACP `agent_message*` · `agent_thought*` 인 `session.message`. 안 A(echo 순서 변경)는 받지 않는다 — 저장 · 화면 골든이 기준 트리와 같고(D-008) 화면의 사용자 메시지는 입력마다 하나다. 안 C 도 받지 않는다 — 0354 의 뜻(커밋은 세션 확정 뒤 · 첫 모델 출력 앞)은 그대로 유효하다 | 원본 `claude-insertion-confirm.test.ts:78·161` · HEAD 첫 실패 `expected -1 to be greater than or equal to 0`(세션 확정 자리) · VP-02 · VP-03 · 0354 ADR 시험 33/33 green(HEAD `56a14edc1`) |
+| (b) 보호 사본 수정 실수 | 공유 브랜치 영향 없음 — 훅이 막았고 사본은 원본과 같다 | 없음 | 구현 보고 |
+| (c) 보류 목록 | 구현자 몫 — 해당 시험 20 파일 모두 보호가 아니다 | 없음 | `gate.json` 전수 대조 |
+
+### §19-S 더함(ΔV6 · 합 51)
+
+| handoff | 사본 | 깨지는 까닭 |
+|---|---|---|
+| 0333 | `app/src/agent/app/claude-input.cli.integration.test.ts` | `runtime.send` 출력(세션 이벤트)을 `error` · `session.updated` · `telemetry` 로 거른다 |
+| 0342 | `app/scripts/e2e/claude-context-window.cli.integration.test.ts` | 같음(`error` · `telemetry` 의 `usage`) |
+| 0342 | `app/scripts/e2e/claude-live-channel.cli.integration.test.ts` | 같음(`error` · `session.updated` · `telemetry`) |
+| 0352 | `app/scripts/e2e/claude-acp-config.cli.integration.test.ts` | 같음 |
+| 0353 | `app/src/agent/app/chat-turn/claude-acp-prompt.test.ts` | 지운 옛 포트 모양 `LiveTurn.acp` |
+| 0354 | `app/src/agent/app/chat-turn/claude-insertion-confirm.test.ts` | 발행 turn 경로를 옛 종류 문자열로 분류한다 |
+| 0354 | `app/src/agent/app/chat-turn/opencode-insertion-confirm.test.ts` | 같음 — 또 지금은 세 사례의 `send` 가 끝나지 않는다(60 s 시간 초과 × 3) |
+
+- 셈 1 — 종류 문자열([`s12-census.mjs`](s12-census.mjs)): 새 어휘에 없는 옛 종류 문자열을 쓰는 보호 원본 42 중 §19-S 밖 14. 그중 8 은 깨지지 않는다 — ACP 끝 사유 · 화면 오류 파트의 `'error'`(4) · 지운 이름의 부정 목록 · 가짜 API 서버의 오류 응답 · 두 길을 다 받는 0359 표본 · 0354 ADR 문서 대조(HEAD green). 나머지 6 이 아래 표의 CLI 4 · 0354 둘이다. 이 커밋 뒤 다시 돌리면 밖은 그 8 뿐이다.
+- 셈 2 — 지금 트리의 시험 typecheck(`npx tsc -p tsconfig.test.json --noEmit`): 오류 108 파일 중 보호 사본 42, §19-S 밖 5(위 CLI 4 · 0353). 0354 둘은 타입이 맞고 실행에서만 깨진다. 위 7 은 두 셈의 합집합이다.
+- 0354 AT-02 의 `send` 멈춤은 어휘가 아니라 동작이다(분류는 `send` 뒤에 한다). 라운드 1 끝 보고에 원인을 적는다 — 생산 경로면 구현자가 고치고, 표본 서버가 옛 진입점에 기대면 §19-S 판이 고친다.
+
+| ID | 결정 | 이유/조건 |
+|---|---|---|
+| D-020 | §19-S 의 기준은 "끝 상태에서 옛 어휘에 기대어 깨지는 보호 시험"이다 — 옛 식별자 · 옛 이벤트 종류 문자열 · 지운 옛 진입점 모양. 이 부류가 §19-S 밖에서 늦게 드러나면 PLAN_GAP 이 아니다: 구현자는 `[구현자 기입]` 에 사본 · 첫 오류 · 어휘 대응 근거(작업 트리에서만 확인하고 되돌린 대응본이 green 등)를 적고 계속하며, 설계자가 계획된 반환 뒤 §19-S 판에 더한다. 어휘를 대응해도 red 면 구현자 결함이다. 라운드 1 끝 조건의 "44"는 "§19-S 전체"로 읽는다 | 식별자만 센 목록이 7 을 놓쳤다 · D-018(PLAN_GAP 은 끝 상태 계약을 지킬 수 없을 때만) · D-002 |
+
 ## READY self-review
 
 - Decision Ledger ↔ AC 충돌 0 — D-003·D-004·D-009 ↔ AC4 · D-005 ↔ AC5 · D-006·D-007·D-008 ↔ AC2·AC3 · D-010 ↔ AC1 · D-001·D-002 ↔ §19-S · §11 끝 조건.
@@ -484,6 +518,7 @@
 - ΔV3 — ACTIVE 결정 ↔ AC 충돌 0: D-017 ↔ AC2·AC3(턴마다 골든) · AC4(끝 상태 r1.6). 보호 시험·AC·`gate.json` 변경 없음.
 - ΔV4 — ACTIVE 결정 ↔ AC 충돌 0: D-018 은 AC·보호 시험·`gate.json` 을 바꾸지 않는다(진행 방식) · D-017 SUPERSEDED.
 - ΔV5 — ACTIVE 결정 ↔ AC 충돌 0: D-019 ↔ AC6(IT-03) · AC4(옛 이름 없음) · D-007 · D-008(같은 행 · 패널 상태). IT-03 기준 트리 red(진단 5) · 시제품 1/1 · 생산 typecheck 0 · dry-run 형식 오류 0.
+- ΔV6 — ACTIVE 결정 ↔ AC 충돌 0: D-020 은 AC · 보호 시험 원본 · `gate.json` 을 바꾸지 않는다(§19-S 목록과 끝 조건의 읽기). 두 셈은 `s12-census.mjs` · `tsc -p tsconfig.test.json` 으로 재현한다.
 
 ## [구현자 기입] 구현 보고
 
