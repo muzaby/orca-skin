@@ -1,16 +1,21 @@
 import { describe, expect, it, vi, type Mock } from 'vitest'
 import type { BackgroundFact, ProviderRecord } from '../../../shared/background-task'
-import type { DiffRequirementAnchor, NormalizedEvent } from '../../../shared/ipc'
+import type { DiffRequirementAnchor } from '../../../shared/ipc'
+import type { HarnessEvent } from '../../adapters/common/harness-event'
+import { scriptedHarnessLive } from '../../adapters/common/harness-live.testfixture'
 import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
 import type { TurnContinuation, TurnRequest } from '../../adapters/common/turn'
-import type { AcpClientPort, AcpAgentHandlers } from '../../adapters/common/acp-port'
+import type { AcpAgentHandlers } from '../../adapters/common/acp-port'
 import { acpAgentApp, createAcpSink } from '../../adapters/common/acp-connection'
 import {
   backgroundFactNotification,
+  createAcpContent,
   providerRecordNotification
 } from '../../adapters/common/acp-content'
+import { createAcpLifecycle } from '../../adapters/common/acp-lifecycle'
+import { publishHarnessAcp } from '../../adapters/common/acp-publish'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { GovernedLiveTurn, RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import type { AbortCause } from '../../contracts/session-state'
 import { makeClassifiedError } from '../../../node/infra/errors'
@@ -58,25 +63,21 @@ const requirement = (overrides: Partial<DiffRequirementAnchor> = {}): DiffRequir
   ...overrides
 })
 
-function live(events: NormalizedEvent[], close = vi.fn()): LiveTurn {
+// 사건을 ACP 갱신으로 내는 채널(0362) — 끝 사건이 idle 로 닫고, 닫힘은 `close` 를 부른다.
+function live(events: HarnessEvent[], close = vi.fn()): LiveTurn {
+  const turn = scriptedHarnessLive(events)
   return {
-    eventBatches: (async function* () {
-      let sequence = 0
-      for (const event of events) yield { sequence: sequence++, events: [event] }
-    })(),
-    close,
-    setPermissionMode: async () => {},
-    interrupt: async () => undefined,
-    setModel: async () => {},
-    stopTask: async () => {},
-    backgroundTask: async () => false
+    ...turn,
+    close: () => {
+      close()
+      turn.close()
+    }
   }
 }
 
-// terminal 없이 오류로 끊기는 스트림.
-async function* dyingBatches(): AsyncGenerator<ProviderMessageBatch> {
-  yield { sequence: 0, events: [] }
-  throw new Error('하네스가 죽었다')
+// terminal 없이 오류로 끊기는 채널 — `finished` 가 그 오류로 거부된다.
+function dyingLive(): LiveTurn {
+  return scriptedHarnessLive([], new Error('하네스가 죽었다'))
 }
 
 function adapter(turn: LiveTurn): RuntimeSessionAdapter {
@@ -108,11 +109,7 @@ describe('SessionRuntime', () => {
   // 0324 EP-11 — `harness.exited` 의 원천.
   it('채널 스트림이 오류로 끝나면 실패 관측자를 한 번 부른다', async () => {
     const failed = vi.fn()
-    const dying: LiveTurn = {
-      ...live([]),
-      eventBatches: dyingBatches()
-    }
-    const runtime = new SessionRuntime(adapter(dying))
+    const runtime = new SessionRuntime(adapter(dyingLive()))
 
     await expect(collect(runtime.send({ ...req(), onChannelFailed: failed }))).rejects.toThrow(
       '하네스가 죽었다'
@@ -193,49 +190,38 @@ function channelLive(): {
   liveTurn: LiveTurn
   adapter: RuntimeSessionAdapter
   state: (foreground: PortState) => void
-  emit: (ev: NormalizedEvent) => void
-  emitBatch: (events: NormalizedEvent[]) => void
+  emit: (ev: HarnessEvent) => void
+  emitBatch: (events: HarnessEvent[]) => void
   emitProvider: (events: (BackgroundFact | ProviderRecord)[]) => void
   close: ReturnType<typeof vi.fn>
   pushed: TurnContinuation[]
   interrupted: ReturnType<typeof vi.fn>
 } {
-  // 상태와 배치는 낸 순서대로 한 줄에 둔다 — 상태가 배치 전에 client 에 닿아야 응답 중이 맞는다.
-  const queue: ({ batch: ProviderMessageBatch } | { foreground: PortState })[] = []
-  let client: AcpClientPort | undefined
-  let nextSequence = 0
-  let wake: (() => void) | null = null
-  let closed = false
-  const close = vi.fn(() => {
-    closed = true
-    wake?.()
-    wake = null
+  // 사건은 어댑터와 같은 경로(발행 → 수명 기계 → 연결된 agent 싱크)로 낸다 — 상태·배치는 낸 순서대로 간다.
+  // 사건 앞에서 턴을 연다(running) — 끝 사건(idle)은 열린 턴에서만 나간다.
+  let settle: () => void = () => undefined
+  const finished = new Promise<void>((resolve) => {
+    settle = resolve
   })
+  const close = vi.fn(() => settle())
   const pushed: TurnContinuation[] = []
   const interrupted = vi.fn()
   // 백그라운드 사실 · 원본 기록은 어댑터 쪽 싱크가 같은 연결의 확장 갱신으로 보낸다(0362 D-019 · D-007 — 운영과 같은 배선).
   const acp = createAcpSink()
+  const lifecycle = createAcpLifecycle(acp.sink, 's1')
+  const content = createAcpContent(undefined, { cancel: false })
+  const publish = (events: readonly HarnessEvent[]): void => {
+    lifecycle.apply({ kind: 'running' })
+    publishHarnessAcp(lifecycle, content, events)
+  }
   const handlers = {
     prompt: () => new Promise(() => undefined),
     cancel: async () => undefined
   } as unknown as AcpAgentHandlers
   const liveTurn: LiveTurn = {
     agent: acpAgentApp(handlers, (connection) => acp.bind(connection)),
-    eventBatches: (async function* () {
-      while (true) {
-        while (queue.length > 0) {
-          const item = queue.shift()!
-          if ('batch' in item) yield item.batch
-          else client?.update(stateUpdate(item.foreground))
-        }
-        if (closed) return
-        await new Promise<void>((resolve) => {
-          if (closed || queue.length > 0) resolve()
-          else wake = resolve
-        })
-      }
-    })(),
-    close,
+    finished,
+    close: () => close(),
     pushTurn: async (next) => {
       pushed.push({
         text: next.text,
@@ -256,30 +242,17 @@ function channelLive(): {
   const adapter: RuntimeSessionAdapter = {
     id: 'claude',
     complete: async () => '',
-    sendMessage: (req) => {
-      client = req.acpClient
-      return liveTurn
-    },
+    sendMessage: () => liveTurn,
     classifyError: (err) => makeClassifiedError('stream_error', String(err), { retryable: true })
   }
   return {
     liveTurn,
     adapter,
     state: (foreground) => {
-      queue.push({ foreground })
-      wake?.()
-      wake = null
+      acp.sink.update(stateUpdate(foreground))
     },
-    emit: (ev) => {
-      queue.push({ batch: { sequence: nextSequence++, events: [ev] } })
-      wake?.()
-      wake = null
-    },
-    emitBatch: (events) => {
-      queue.push({ batch: { sequence: nextSequence++, events } })
-      wake?.()
-      wake = null
-    },
+    emit: (ev) => publish([ev]),
+    emitBatch: (events) => publish(events),
     emitProvider: (items) => {
       for (const item of items)
         acp.sink.extension?.(
@@ -287,9 +260,6 @@ function channelLive(): {
             ? providerRecordNotification(item)
             : backgroundFactNotification(item)
         )
-      queue.push({ batch: { sequence: nextSequence++, events: [] } })
-      wake?.()
-      wake = null
     },
     close,
     pushed,

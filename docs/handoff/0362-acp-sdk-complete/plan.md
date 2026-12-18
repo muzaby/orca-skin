@@ -749,4 +749,16 @@
 | Product/UX 파생 검토 | 사용자 대면 문자열·상태 변경 없음. 끝난 채널에서 대기 입력이 어느 경로로 가는지(새 채널 spawn 여부)는 이 실행으로 확인하지 않았다 — 보고만 한다. |
 | 발견 | (a) **자기 실수 정정**: `harness-live.testfixture.ts` 를 덮어써 HEAD 의 `harnessLive`·`scriptedHarnessLive`(사용처 6)를 지웠다 → HEAD 로 되돌렸다. (b) **실제 회귀**: 재시도 H·F(base 통과, HEAD 실패)는 끝난 채널에 `pushTurn` 을 보내던 r1.x 처리기 순서 때문 — 가드 뒤 retry·concurrency 16/16 green. (c) **설계 공백 후보(설계자 판정 대상)**: `input.echo` 의 `nativeMessageId` 는 ACP 에 자리가 없다. `native-storage` 시험보조는 `user_message.messageId` 로 임시 대응했고 그 근거는 없다. (d) **시험 현황**: 생산 typecheck 0 · 시험 typecheck 449 오류(기준선 0) · 세 세션 폴더 실행 실패 283 / 885(기준선 0; §19-S 보호 사본 포함, `io` 60 s 시간 초과 포함) · 전체 비-DB 실행의 새 실패 344 / 37 파일은 두 수정 이전 측정이라 다시 세야 한다 · **0354 AT-02 `send` 멈춤(60 s × 3)**: 두 번째 `send` 가 어떤 갱신도 내지 않고 멈춘다(scratch 관측, 시험 파일 밖에서만 돌림·삭제함). 원인은 아직 확정하지 않았다 — 후보는 `channel.ts` `pushTurn`→`submit` 경로와 `runPromptAttempt` 의 삽입 대기다. (e) **`check-ui-thread` 7 → 5**: 남은 것은 `acp-received` 가져오기 3건(삭제 때 사라짐) · `src/shared/acp-oo-meta.ts`·`session-facts.ts` 의 (m) 배치 2건 — 보호 시험 목표가 `src/shared` 라 등록 자리는 설계자가 정한다(HEAD 에서는 5건). |
 
+## [구현자 기입] r1.7.2 — 구현 보고 (세션 런타임 시험 헬퍼 이전 · 부분)
+
+판정: **부분 — IMPL_DONE 아님.** 라운드 끝 조건(비-S 시험 실패 이전 · 시험 typecheck 정리)이 남아 있다.
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | `session-runtime.test.ts`: `live()` 를 `scriptedHarnessLive` 위로, `dyingLive()` 로 `eventBatches` 제거, `channelLive()` 를 어댑터와 같은 발행 경로(`createAcpLifecycle` · `publishHarnessAcp` · `acp.sink`)로 옮겼다. 시험 96 중 61 통과(이 전 33). 보호 사본은 바뀌지 않았다. |
+| 게이트 결과 | 이 단계에서 게이트를 다시 돌리지 않았다 — 판정 근거는 r1.7.1 이다([evidence/gate/r1.7.1.md](evidence/gate/r1.7.1.md)). 이 파일은 VP 쌍에 없다. `npx eslint --no-fix` 0 오류. |
+| 설계 대비 차이 | 남은 35 실패는 두 부류다. (a) 기대 목록에 `telemetry` 가 있으나 ACP 에서는 `session.state` 가 보인다 — 기대값을 새 계약에 맞춰야 하는데 어느 쪽이 맞는지 설계 판단이 필요하다. (b) 스트림 종료 뒤 `close` 가 불리지 않는다 · `channelAlive` 가 남는다 — 종료 책임이 채널 쪽인지 처리기 쪽인지 설계에서 정해야 한다. 축 확인: 만료·공유·재진입은 이번 변경에서 `channelLive` 가 채널마다 새 싱크를 쓰므로 공유 없음. |
+| Product/UX 파생 검토 | 사용자 대면 변경 없음. 보류: `session.state` 가 시험 목록에 보이는 것이 화면 상태 표시에 영향이 있는지는 확인하지 않았다. |
+| 발견 | (a) `session-runtime.test.ts` 안의 `eventBatches` 소비 4곳(`dyingBatches` · 옛 수신 구현 · 2081행)과 `NormalizedEvent`·`ProviderMessageBatch` 잔여 참조가 타입 오류 상위 목록이다. (b) 전체 `eventBatches`·`ProviderMessageBatch`·`NormalizedEvent` 를 쓰는 소스 92 파일이 남아 있다(`grep -rl`). (c) 설계 질문 2개(위 설계 대비 차이 a·b)는 설계자 판정 대상이다 — 구현자가 기대값을 고르지 않는다. |
+
 ## [검증자 기입] 파생 이슈
