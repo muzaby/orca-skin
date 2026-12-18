@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "ad03759a46d96f496d88ee570e50b78f2eeceec6",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0348-opencode-acp-port/tests/opencode-acp-signals.recorded.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/acp-signals.recorded.test.ts"
+    },
+    {
+      "source": "docs/handoff/0348-opencode-acp-port/tests/opencode-acp-port.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-acp-port.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0348-opencode-acp-port/tests/opencode-acp-port-docs.test.ts",
+      "target": "app/scripts/policy/opencode-acp-port-docs.test.ts"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-05",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/opencode/v1/acp-signals.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-02",
+      "level": "IT",
+      "tests": [
+        "src/agent/adapters/opencode/v1/acp-signals.recorded.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-07",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/opencode/v1/channel.acp-port.test.ts",
+        "src/agent/adapters/opencode/v1/adapter.acp-port.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-06",
+      "level": "IT",
+      "tests": [
+        "src/agent/adapters/opencode/v1/adapter.test.ts",
+        "src/agent/adapters/common/acp-lifecycle.stages.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-port.test.ts",
+        "src/agent/features/sessions/acp-shadow.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "tests": [
+        "scripts/e2e/opencode-acp-port.cli.integration.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "tests": [
+        "scripts/policy/opencode-acp-port-docs.test.ts"
+      ],
+      "task": "T3"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/opencode/v1/acp-signals.ts",
+      "lines": "1-86",
+      "cite": "AR-01 · 0347 D-009 — 넘긴 messageID 의 사용자 메시지 저장이 삽입, root busy·retry 가 running, root idle 이 끝(세션 중단 → cancelled · 마지막 어시스턴트 오류 MessageAbortedError → cancelled · MessageOutputLengthError → max_tokens · ContentFilterError → refusal · 그 밖 오류 → error -32603 · finish length → max_tokens · content-filter → refusal · 그 밖 end_turn), 하위 세션은 무시, 끝마다 구간 기록을 비운다",
+      "oracle": [
+        "src/agent/adapters/opencode/v1/acp-signals.recorded.test.ts",
+        "src/agent/adapters/opencode/v1/acp-signals.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "100-810",
+      "cite": "AR-02 · 0347 D-004·D-010·D-011·D-012 — 채널이 넘긴 messageID 를 알리고(deliver), 세션이 정해지면 수명 기계를 정하며, 이벤트 신호를 배치 전에 넣고, root 의 사용자 승인만 대기 신호(자동 승인·제외 도구·하위 세션은 아님 · 설정 읽기 횟수 그대로), 실행 실패는 error 끝, 닫기·cancel 을 알리며, 포트 prompt 는 삽입 뒤 응답·같은 키 같은 id·text 밖 -32602",
+      "task": "T2",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 2000 src/agent/adapters/opencode/v1/channel.acp-port.test.ts"
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/adapters/opencode/v1/adapter.ts",
+      "lines": "300-360",
+      "cite": "AR-02 · D-002 — ACP 갱신의 sessionId 는 Orcinus orca 세션 id 다: 네이티브 id 가 다르면(보존 뒤 복구) 네이티브 id 갱신만 바꿔 넘긴다",
+      "task": "T2",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 2000 src/agent/adapters/opencode/v1/adapter.acp-port.test.ts"
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/features/sessions/acp-shadow.ts",
+      "lines": "1-34",
+      "cite": "AR-03 · 0347 D-004 · D-003(0348) — 그림자 기록기는 갱신 종류·상태·끝 이유·messageId·출처 종류만 기록하고 본문은 기록하지 않으며 던지지 않는다",
+      "oracle": [
+        "src/agent/features/sessions/acp-shadow.test.ts"
+      ],
+      "task": "T2"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/agent/adapters/opencode/v1/acp-signals.ts",
+      "old": "  MessageOutputLengthError: 'max_tokens',\n  ContentFilterError: 'refusal'",
+      "new": "  MessageOutputLengthError: 'refusal',\n  ContentFilterError: 'max_tokens'",
+      "oracle": [
+        "src/agent/adapters/opencode/v1/acp-signals.recorded.test.ts",
+        "src/agent/adapters/opencode/v1/acp-signals.test.ts"
+      ],
+      "reason": "AR-01 · 0347 D-009 — 하네스 오류 이름의 끝 이유 칸(형제 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M2",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "old": "          const waitsForUser = isRoot && !excludedTool && !autoApproved",
+      "new": "          const waitsForUser = !isRoot && !excludedTool && !autoApproved",
+      "reason": "R-02 · 0347 D-012 — root 세션의 승인만 foreground 를 막는다(하위 세션과 맞바꿈)",
+      "task": "T2",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 2000 src/agent/adapters/opencode/v1/channel.acp-port.test.ts"
+    },
+    {
+      "id": "M3",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "old": "            lifecycle.apply({ kind: 'blocked', key })",
+      "new": "            lifecycle.apply({ kind: 'unblocked', key })",
+      "reason": "R-02 · 0347 D-012 — 승인 요청이 사용자에게 가면 대기 시작(해소와 맞바꿈)",
+      "task": "T2",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 2000 src/agent/adapters/opencode/v1/channel.acp-port.test.ts"
+    },
+    {
+      "id": "M4",
+      "file": "src/agent/adapters/opencode/v1/adapter.ts",
+      "old": "                notification.sessionId === nativeId",
+      "new": "                notification.sessionId === req.sessionId",
+      "reason": "D-002 — 네이티브 id 갱신만 Orcinus orca id 로 바꾼다(방향 맞바꿈)",
+      "task": "T2",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 2000 src/agent/adapters/opencode/v1/adapter.acp-port.test.ts"
+    },
+    {
+      "id": "M5",
+      "file": "src/agent/features/sessions/acp-shadow.ts",
+      "old": "          data.messageId = update.messageId",
+      "new": "          data.messageId = update.content",
+      "oracle": [
+        "src/agent/features/sessions/acp-shadow.test.ts"
+      ],
+      "reason": "D-003 · 0347 D-004 — 기록은 본문을 싣지 않는다(messageId 자리에 본문)",
+      "task": "T2"
+    }
+  ],
+  "equivalents": [
+    {
+      "mutant": "TM-acp-signals.ts:33-nullish5",
+      "reason": "finish 가 없으면 BY_FINISH[undefined] 도 undefined 라 `?? 'end_turn'` 으로 같다 — `?? ''` 는 색인 타입(string)만 맞춘다(0348 D-011)"
+    },
+    {
+      "mutant": "TM-acp-signals.ts:34-nullish2",
+      "reason": "이름이 없으면 BY_ERROR[undefined] 도 undefined 라 다음 분기로 같다 — `?? ''` 는 색인 타입만 맞춘다(0348 D-011)"
+    },
+    {
+      "mutant": "TM-channel.ts:565-and3",
+      "reason": "activity.map 이 내는 이벤트 중 uuid 를 가진 것은 하네스 입력(input.received)뿐이다(native-input.ts:63-71) — uuid 만 봐도 같은 이벤트를 고른다(0348 D-011)"
+    },
+    {
+      "mutant": "TM-channel.ts:565-and4",
+      "reason": "OpenCode 하네스 입력은 늘 조각 id 를 uuid 로 싣는다(native-input.ts:67) — `&& value.uuid` 는 타입 좁히기다(0348 D-011)"
+    },
+    {
+      "mutant": "TM-channel.ts:779-ternary1",
+      "reason": "promptKeys 는 키가 있을 때만 넣으므로 get(undefined) 은 늘 undefined 다 — 삼항은 Map<string, …>.get 인자 타입을 맞춘다(0347 D-021 과 같다)"
+    },
+    {
+      "mutant": "TM-channel.ts:793-if1",
+      "reason": "submit 은 submitPrepared 가 messageID 를 알린 뒤에만 풀린다 — mcp-control.ts submit 은 action(excluded) 결과만 돌려주고(200-265), submitPrepared 는 promptAsync 전에 onMessageId 를 부른다. 검사는 타입 좁히기다(0348 D-011)"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "OpenCode 신호 대응(순수)",
+      "budgetSeconds": 160
+    },
+    {
+      "id": "T2",
+      "title": "OpenCode 채널 배선 · 포트 prompt/cancel · 세션 id 바꿈 · 그림자 기록기 변이 · 회귀",
+      "budgetSeconds": 420
+    },
+    {
+      "id": "T3",
+      "title": "정규화 계층 문서 · 시험 등록",
+      "budgetSeconds": 20
+    }
+  ]
+}

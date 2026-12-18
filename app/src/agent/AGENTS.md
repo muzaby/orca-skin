@@ -41,15 +41,16 @@ Electron **에이전트 호스트(`agent-host` utilityProcess)** 전용 코드�
 2. **`activeTurn` · `initialBatches` 는 게터로 넘긴다.** 자동 연속 턴과 finally 정리가 함께 보는 가변 상태다 — 값으로 캡처하면 연속 턴에서 콜백이 옛 턴을 본다.
 3. **첨부 정규화는 busy 판정보다 앞** — 판정↔적재 사이에 `await` 를 넣지 마라.
 
-## 단일 턴 이벤트 파이프라인 (`infra/bus`)
+## 세션 이벤트 출구 (세션 발행기)
 
-어댑터 스트림 + 합성 이벤트는 `bus.emit('turn.event')` 단일 팬아웃으로 흐른다. **구독 등록 순서 = 불변식의 SSOT, 에이전트 호스트 조립 `src/agent/app/agent-host/bootstrap.ts` 한 곳이 소유**한다:
+에이전트 호스트가 세션 이벤트를 내는 출구는 **세션 발행기 하나**다(`publish({ route, … })`, 구현 `src/agent/features/sessions/session-publisher.ts`, 계약 `src/agent/contracts/session-publisher.ts`). 경로마다 단계가 정해져 있고, **단계 순서의 SSOT는 조립 `src/agent/app/agent-host/bootstrap.ts` 한 곳**이 소유한다. 결정 근거는 [ADR-016](../../../docs/decisions/016-session-publisher.md).
 
 ```text
 에이전트 호스트:  저장 송신(critical) → title(제목) → relay(renderer 중계)
 데이터 호스트:    usage(집계) → history(영속)        # 저장 스트림 수신기(src/data/app/data-host/persistence-receiver.ts)
 ```
 
-- 저장 송신은 **critical**(throw = 턴 실패 전파), `title` · `relay` 는 **격리**(구독자 throw 가 파이프라인을 안 죽임). **화면 중계는 저장 응답을 기다리지 않는다** — 저장 실패는 데이터 호스트가 알리고 송신기가 그 턴을 오류로 끝낸다.
+- `turn` 경로의 저장 송신은 **critical**(throw = 턴 실패 전파), 제목 · 중계 · 직접 전송 · 방송은 **격리**(예외는 `session.publisher.stage-failed` 로 보고하고 계속). **화면 중계는 저장 응답을 기다리지 않는다** — 저장 실패는 데이터 호스트가 알리고 송신기가 그 턴을 오류로 끝낸다.
+- 같은 세션의 산출물 확인 대기 줄이 뒤 중계를 지킨다(세션 키 `turn.dbSessionId`, 없으면 그 턴). `rebind` 는 옛 줄도 푼다.
 - 순서 근거: 데이터 호스트에서 usage 가 history 의 `currentAssistantMessageId` reset *전* 에 그 id 를 읽고, 에이전트 호스트에서 title 이 relay 전에 트리거돼야 한다. 회귀 테스트는 `src/agent/features/chat/turn-coordinator.test.ts` · `scripts/policy/host-assemblies-order.test.ts` · `src/data/app/data-host/persistence-receiver.test.ts`.
-- 버스를 타면 안 되는 forward-only 이벤트(합성 error · turn.retrying · message.committed)는 coordinator 가 `forward` sink 로 보낸다. `message.committed` 는 sink 의 `relay` 로 보내 산출물 확인 대기 중에도 앞뒤 메시지 순서를 지킨다. 사용자 행은 `commitUserMessage` 에서만 기록한다.
+- 합성 error · turn.retrying · message.committed 는 coordinator 가 발행기로 보낸다(`route: 'relay'`는 세션 순서를 따르고 저장하지 않는 이벤트). `message.committed` 는 산출물 확인 대기 중에도 앞뒤 메시지 순서를 지킨다. 사용자 행은 `commitUserMessage` 에서만 기록한다.

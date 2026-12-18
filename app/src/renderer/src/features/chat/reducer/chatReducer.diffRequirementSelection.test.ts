@@ -25,6 +25,7 @@ import { describe, expect, it } from 'vitest'
 import type { DiffRequirementItem, GitDiffSummary } from '../../../../../shared/ipc'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
 import { ALL_CHANGES } from '../harnesses/common/rightpanel/diffComparison'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 const SHA = 'a'.repeat(40)
 
@@ -161,7 +162,11 @@ describe('활성 코멘트는 대상이 아니게 되는 자리마다 비워진�
   it('⑦ 백엔드가 알린 cwd 변경 — 다른 저장소의 선택을 물려주지 않는다', () => {
     const next = chatReducer(selected(), {
       type: 'RECV_EVENT',
-      event: { type: 'session.updated', sessionId: 's', patch: { cwd: '/other' } }
+      event: legacyToSessionEvent({
+        type: 'session.updated',
+        sessionId: 's',
+        patch: { cwd: '/other' }
+      })
     })
 
     expect(next.activeDiffRequirementId).toBeNull()
@@ -171,7 +176,11 @@ describe('활성 코멘트는 대상이 아니게 되는 자리마다 비워진�
     expect(
       chatReducer(selected(), {
         type: 'RECV_EVENT',
-        event: { type: 'session.updated', sessionId: 's', patch: { cwd: '/repo' } }
+        event: legacyToSessionEvent({
+          type: 'session.updated',
+          sessionId: 's',
+          patch: { cwd: '/repo' }
+        })
       }).activeDiffRequirementId
     ).toBe('one')
   })

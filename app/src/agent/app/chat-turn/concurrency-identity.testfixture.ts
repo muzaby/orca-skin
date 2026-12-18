@@ -1,16 +1,18 @@
+import type { HarnessEvent } from '../../adapters/common/harness-event'
+import { harnessLive } from '../../adapters/common/harness-live.testfixture'
+import type { SessionEvent } from '../../../shared/session-events'
 import { vi } from 'vitest'
 import type { ClientRef } from '../../../node/contracts/client'
 import {
   CHANNELS,
   type ChatActivitySnapshot,
-  type NormalizedEvent,
   type ConcurrencyEvent,
   type ClassifiedError
 } from '../../../shared/ipc'
 import { sessionLeaseKey } from '../../shared/lease-key'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { SteerFlushBatch, TurnRequest } from '../../adapters/common/turn'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import { SessionRuntime } from '../../features/sessions/session-runtime'
 import { RuntimeSupervisor } from '../../features/sessions/supervisor'
 import { ActiveTurnTracker } from '../../features/sessions/active-turn-tracker'
@@ -21,8 +23,7 @@ import {
   sessionForeground
 } from '../../features/chat/session-activity-projector'
 import { TurnCoordinator } from '../../features/chat/turn-coordinator'
-import { TypedBus } from '../../infra/bus'
-import type { OoBusEvents } from '../../contracts/bus-events'
+import { createSessionPublisher } from '../../features/sessions/session-publisher'
 import { makeClassifiedError } from '../../../node/infra/errors'
 
 vi.mock('../../../node/infra/ipc/send', () => ({
@@ -34,7 +35,10 @@ import { runTurnWithContinuations } from './post-turn'
 import { sendChatEvent } from '../../../node/infra/ipc/send'
 import { buildTurnRequest } from './turn-request'
 import { reserveOnBusySession } from './enqueue'
-import { invokeChannel, resetTestTransport } from '../../../node/infra/ipc/test-transport.testfixture'
+import {
+  invokeChannel,
+  resetTestTransport
+} from '../../../node/infra/ipc/test-transport.testfixture'
 import { fakeClient } from '../../../node/infra/ipc/client.testfixture'
 
 // 실제 runtime/coordinator/lease를 잇는다. SDK 스트림과 디스크 영속만 메모리 경계로 대체한다.
@@ -47,29 +51,18 @@ export function concurrencyFixture(
     initial?: string
   } = {}
 ) {
-  const queue: ProviderMessageBatch[] = []
-  let wake: (() => void) | undefined
-  let closed = false
-  let sequence = 0
+  const acp = harnessLive('s1')
   const pushed: string[] = []
   const eventsAtPush: Array<Array<{ type: string }>> = []
   const live: LiveTurn = {
-    eventBatches: (async function* () {
-      while (!closed) {
-        while (queue.length) yield queue.shift()!
-        if (!closed)
-          await new Promise<void>((resolve) => {
-            wake = resolve
-          })
-      }
-    })(),
-    close: () => {
-      closed = true
-      wake?.()
-    },
+    agent: acp.live.agent,
+    finished: acp.live.finished,
+    close: () => acp.live.close(),
     pushTurn: async (input) => {
       eventsAtPush.push(vi.mocked(sendChatEvent).mock.calls.map((call) => call[1]))
       pushed.push(input.text)
+      // 같은 채널의 다음 턴을 연다 — 끝(idle)은 열린 턴에서만 나간다(옛 배치 큐의 끝 사건 자리).
+      acp.open()
       return { kind: 'accepted' }
     },
     interrupt: vi.fn(async () => undefined),
@@ -131,10 +124,16 @@ export function concurrencyFixture(
     },
     emit: (snapshot) => activityEvents.push(snapshot)
   })
-  const events: NormalizedEvent[] = []
-  const bus = new TypedBus<OoBusEvents<ClientRef>>()
-  bus.on('turn.event', ({ ev }) => {
-    events.push(ev)
+  const events: SessionEvent[] = []
+  const publisher = createSessionPublisher<ClientRef>({
+    persist: () => {},
+    title: () => {},
+    relay: (_turn, ev) => {
+      events.push(ev)
+    },
+    sendChat: (owner, ev) => sendChatEvent(owner, ev),
+    broadcastBackground: () => {},
+    reportStageError: () => {}
   })
   const persistence = {
     persist: () => {},
@@ -144,16 +143,8 @@ export function concurrencyFixture(
   }
   const coordinator = new TurnCoordinator({
     runtime,
-    bus,
+    publisher,
     persist: persistence,
-    forward: {
-      relay: (_turn, ev) => {
-        events.push(ev)
-      },
-      forward: (_owner, ev) => {
-        events.push(ev)
-      }
-    },
     registry: supervisor,
     pendingMessages,
     backgroundTasks,
@@ -165,7 +156,7 @@ export function concurrencyFixture(
   registerChatHandlers({
     ctx: {},
     supervisor,
-    bus,
+    publisher,
     persistence,
     pendingMessages,
     backgroundTasks,
@@ -194,7 +185,7 @@ export function concurrencyFixture(
       text: options.initial ?? 'initial',
       ...(initialBatches[0] ? { promptUuid: initialBatches[0].uuid } : {}),
       cwd: '/w',
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     }
   )
   let beforePrepare: (() => Promise<void>) | undefined
@@ -261,9 +252,8 @@ export function concurrencyFixture(
     beforePrepare: (callback: () => Promise<void>) => {
       beforePrepare = callback
     },
-    emit: (...batch: NormalizedEvent[]) => {
-      queue.push({ sequence: sequence++, events: batch })
-      wake?.()
+    emit: (...batch: HarnessEvent[]) => {
+      for (const event of batch) acp.emit(event)
     },
     stop: () => invokeChannel(CHANNELS.chatCancel, { sessionId: 's1' }, owner),
     sendNow: (raw: unknown = { sessionId: 's1' }) =>

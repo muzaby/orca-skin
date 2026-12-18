@@ -1,22 +1,38 @@
+import type { SessionEvent } from '../../../shared/session-events'
+import type { ReceivedMessageOrigin } from '../../../shared/session-schedules'
+import {
+  errorOf,
+  idleEndEvent,
+  isModelOutput,
+  receivedInputOf,
+  retractedToolOf,
+  subagentOf,
+  toolFinalOf,
+  toolStartOf,
+  turnEndOf,
+  usageOf
+} from '../../../shared/session-facts'
 import { reportError } from '../../../node/infra/error-report'
-// TurnCoordinator — §A 가로축(turn pipeline)의 1급 구동체. 한 SessionRuntime 의 NormalizedEvent
-// 스트림을 소비(consume)하고, 턴-로컬 상태를 reduce 하며, 두 개의 *병렬 독립 sink* (persist ∥
-// forward)로 팬아웃한다. retry 정책·중단/실패 정착(settle)·terminal 합성도 여기서 소유한다.
+// TurnCoordinator — §A 가로축(turn pipeline)의 1급 구동체. 한 SessionRuntime 의 HarnessEvent
+// 스트림을 소비(consume)하고, 턴-로컬 상태를 reduce 하며, 세션 발행기(publish)로 내보낸다.
+// 저장 송신과 발행은 발행기 경로가 정한다. retry 정책·중단/실패 정착(settle)·terminal 합성도 여기서 소유한다.
 // 권한은 canUseTool 재진입 콜백(request.requestApproval)으로 통과시킨다.
 //
-// 레이어: L1 lifecycle. L3(persist·forward·title)를 import 하지 않고 turn-sinks 인터페이스로
+// 레이어: L1 lifecycle. L3(persist·publish·title)를 import 하지 않고 turn-sinks 인터페이스로
 // 주입받아 의존을 하향으로 유지한다(src/AGENTS.md). 컴포지션 루트(ipc/chat/send.ts)가
 // concrete 를 배선한다. 0050 까지 ipc/chat/send.ts:handleChatSend 에 인라인이던 가로축을 동작
 // 보존(behavior-preserving)으로 추출했다 — 0051 §A staging P1, handoff 0052.
 
 import { receivedMessageId, userMessageId } from '../../../shared/message-id'
 import { randomUUID } from 'node:crypto'
-import type { ActiveTurnRef, ClassifiedError, NormalizedEvent } from '../../../shared/ipc'
+import type {
+  ActiveTurnRef,
+  AttachmentView,
+  ClassifiedError,
+  DiffRequirementAnchor
+} from '../../../shared/ipc'
 import { activeTurnRef } from './active-turn-ref'
-import { isModelOutputEvent } from '../../shared/model-output'
 import type { AgentKind } from '../../../shared/agent-kind'
-import type { ResponseBoundary } from '../../../shared/response-boundary'
-import { isResponseDisplayEvent, responseBoundaryOutcome } from './response-boundary'
 import type { TurnRequest } from '../../adapters/common/turn'
 import { wireLog } from '../../../node/infra/ipc/wire-log'
 import { getLogger } from '../../../node/infra/log/registry'
@@ -31,8 +47,8 @@ import {
   settleSubagentTask,
   stopLiveSubagent
 } from './settle'
-import type { TurnEventSink, TurnPersistSink } from './turn-sinks'
-import type { MainBus, TurnEmit } from '../../contracts/bus-events'
+import type { TurnPersistSink } from './turn-sinks'
+import type { SessionPublisher, TurnEmit } from '../../contracts/session-publisher'
 import type { PendingMessageQueue } from './pending-message-queue'
 
 const MAX_RETRIES = 2
@@ -62,13 +78,16 @@ export function abortableDelay(ms: number, signal: AbortSignal): Promise<void> {
 // `interrupt` 는 ManagedRuntime 과 같은 이유로 좁힌다(0151) — 런타임 거버넌스의 중단은 "턴 중단
 // 표시" 이고, SDK 영수증(still_queued)은 captureInterruptReceipt 위임으로 별도 전달된다.
 export interface CoordinatorRuntime extends GovernedLiveTurn {
+  // 사용자 메시지를 하네스 삽입으로 확정하는 런타임(0354 · ADR-022) — 확정 신호(`input.echo`)는 처리기의 삽입
+  // 표지이고 첫 모델 출력으로는 확정하지 않는다. 없으면 지금 확정(어댑터 echo · 첫 모델 출력)이다.
+  readonly confirmsByInsertion?: boolean
   confirmRuntimeToolSession?(sessionId: string): void
-  send(req: TurnRequest): AsyncIterable<NormalizedEvent>
+  send(req: TurnRequest): AsyncIterable<SessionEvent>
   // listen 턴(0136) — 입력을 push 하지 않고 살아있는 채널의 프레임만 열어 CLI 가 스스로 여는
   // 자동 턴(백그라운드 서브에이전트 진행·task_notification·완료 알림 턴)을 소비한다. 어댑터
   // 계약(TurnRequest)의 모드 플래그가 아니라 런타임의 1급 능력이다(0149) — 어댑터가 결코 읽지
   // 않는 `listen` 불리언을 TurnRequest 에 싣는 대신 별도 메서드로 분리한다.
-  listen(req: TurnRequest): AsyncIterable<NormalizedEvent>
+  listen(req: TurnRequest): AsyncIterable<SessionEvent>
 }
 
 // 프로젝트별 active turn 회계 포트 — lifecycle ActiveTurnTracker 가 만족.
@@ -114,14 +133,44 @@ class ResponseInputs {
   }
 }
 
+// 조정자가 화면에 올리는 사용자 메시지 커밋 — 세션 이벤트 `prompt.accepted`(행 번호 · 묶음 키가 있는 확정 사실).
+function committedEvent(
+  sessionId: string,
+  fields: {
+    messageKey: string
+    ids: string[]
+    text: string
+    messageId: number
+    createdAt: number
+    requirements?: DiffRequirementAnchor[]
+    attachmentViews?: AttachmentView[]
+    origin?: ReceivedMessageOrigin
+  }
+): SessionEvent<'prompt.accepted'> {
+  const { messageKey, ids, text, messageId, createdAt, requirements, attachmentViews, origin } =
+    fields
+  return {
+    type: 'prompt.accepted',
+    sessionId,
+    oo: {
+      ids,
+      messageKey,
+      rowId: messageId,
+      createdAt,
+      text,
+      ...(requirements ? { requirements } : {}),
+      ...(attachmentViews ? { attachmentViews } : {}),
+      ...(origin ? { origin } : {})
+    }
+  }
+}
+
 export interface TurnCoordinatorDeps<W> {
   runtime: CoordinatorRuntime
-  // 스트리밍/합성 이벤트의 단일 팬아웃 — usage 집계·history 영속·renderer 중계 구독자가 등록순 소비.
-  bus: MainBus<W>
-  // persist/forward 는 버스를 타지 않는 경로에만 직접 쓴다: steer flush·Ask 답변 합성(persist),
-  // 합성 error·turn.retrying·steer.flushed(forward, 영속 안 함).
+  // 세션 이벤트 출구 — 턴 스트림은 `turn`, 그 밖의 창 이벤트는 `relay` 로 낸다(ADR-016).
+  publisher: SessionPublisher<W>
+  // persist 는 저장 경로에만 직접 쓴다: steer flush·Ask 답변 합성.
   persist: TurnPersistSink<W>
-  forward: TurnEventSink<W>
   // 세션 승격 포트 — 새 세션 첫 턴의 pending→세션 키 전환만 필요(전체 레지스트리 아님).
   // 구조적 타입으로 features/sessions 직접 참조를 끊는다(수직 슬라이스 경계, 0062).
   registry: { promote(turn: TurnContext<W>, sessionId: string): void }
@@ -139,10 +188,10 @@ export interface TurnCoordinatorDeps<W> {
 export class TurnCoordinator<W = unknown> {
   constructor(private readonly deps: TurnCoordinatorDeps<W>) {}
 
-  // 스트리밍/합성 이벤트를 turn.event 버스로 방출한다. critical 구독자(usage·history) throw 는
-  // 그대로 전파돼 턴 실패(catch → settle → error)로 이어진다 — persist 실패=턴 실패 현행 보존.
-  private emit(turn: TurnContext<W>, ev: NormalizedEvent): void {
-    this.deps.bus.emit('turn.event', { turn, ev })
+  // 스트리밍/합성 이벤트를 `turn` 경로로 발행한다. 저장 송신 예외는 그대로 전파돼 턴 실패
+  // (catch → settle → error)로 이어진다 — persist 실패=턴 실패 현행 보존.
+  private emit(turn: TurnContext<W>, ev: SessionEvent): void {
+    this.deps.publisher.publish({ route: 'turn', turn, event: ev })
   }
 
   // settle(중단/실패 정착) 경로용 fault-isolated emit — 이미 에러 처리/종료 정리 중이라
@@ -212,16 +261,11 @@ export class TurnCoordinator<W = unknown> {
   // 턴 프롬프트·프렐류드·steer 게이트 배치가 전부 이 단일 경로로 user row 영속 + renderer
   // 승격(message.committed)된다(0067 AC6). 미소비 pending 은 남긴다(D2: 모델이 못 본 텍스트를
   // committed 로 굳히지 않는다).
-  private async commitConsumed(
-    turn: TurnContext<W>,
-    inputs: ResponseInputs,
-    beforeCommit: () => void
-  ): Promise<void> {
+  private async commitConsumed(turn: TurnContext<W>, inputs: ResponseInputs): Promise<void> {
     const sessionId = turn.dbSessionId
-    const { pendingMessages, persist, forward } = this.deps
+    const { pendingMessages, persist } = this.deps
     if (!sessionId || !pendingMessages) return
     for (const batch of pendingMessages.drainConfirmed(sessionId)) {
-      beforeCommit()
       const nativeMessageId = turn.nativeInputIds?.get(batch.uuid)
       turn.nativeInputIds?.delete(batch.uuid)
       const messageKey = userMessageId(batch.ids)
@@ -235,16 +279,18 @@ export class TurnCoordinator<W = unknown> {
       })
       if (messageId == null) continue
       inputs.committed(messageKey, batch.uuid, nativeMessageId)
-      forward.relay(turn, {
-        type: 'message.committed',
-        messageKey,
-        sessionId,
-        ids: batch.ids,
-        text: batch.text,
-        ...(batch.requirements ? { requirements: batch.requirements } : {}),
-        ...(batch.attachmentViews ? { attachmentViews: batch.attachmentViews } : {}),
-        messageId,
-        createdAt: batch.createdAt
+      this.deps.publisher.publish({
+        route: 'relay',
+        turn,
+        event: committedEvent(sessionId, {
+          messageKey,
+          ids: batch.ids,
+          text: batch.text,
+          ...(batch.requirements ? { requirements: batch.requirements } : {}),
+          ...(batch.attachmentViews ? { attachmentViews: batch.attachmentViews } : {}),
+          messageId,
+          createdAt: batch.createdAt
+        })
       })
     }
   }
@@ -254,7 +300,7 @@ export class TurnCoordinator<W = unknown> {
     request: TurnRequest,
     opts: { sharedPathProjectId: string | null; kind?: TurnKind }
   ): Promise<void> {
-    const { runtime, persist, forward, registry, classifyError, activeTurns } = this.deps
+    const { runtime, persist, registry, classifyError, activeTurns } = this.deps
     const { sharedPathProjectId } = opts
     // 턴 종류별 정책은 turn-policy 단일 지점이 소유한다 — 동시 턴 계상·입력 push.
     const kind: TurnKind = opts.kind ?? 'user'
@@ -290,75 +336,69 @@ export class TurnCoordinator<W = unknown> {
       ...(request.promptUuid !== undefined ? [request.promptUuid] : [])
     ]
     let turnOpenConsumed = turnOpenUuids.length === 0
+    // 삽입 확정(0354) — 세션 id 를 알기 전(새 세션의 첫 입력)에 온 확정 신호는 세션 확정 뒤에 적용한다.
+    const byInsertion = runtime.confirmsByInsertion === true
+    const earlyInsertions: Array<{
+      sessionId: string
+      text: string
+      uuid?: string
+      nativeMessageId?: string
+    }> = []
 
     const inputs = new ResponseInputs(policy.pushesInput ? request.promptUuid : undefined)
     let publishedFailure = false
-    const boundariesByUser = new Map<string, string>()
     const now = this.deps.clock ?? Date.now
     const publishFailure = async (
-      event: Extract<NormalizedEvent, { type: 'error' }>,
+      event: SessionEvent<'session.state'>,
       occurredAt: number
     ): Promise<void> => {
       // Neither a provider nor a cached event can supply the data host's receipt.
-      const { responseInputIds, nativeMessageId, error, sessionId } = event
-      const clean = { type: 'error' as const, error, ...(sessionId ? { sessionId } : {}) }
+      const { responseInputIds, nativeMessageId, error } = event.oo ?? {}
+      const sessionId = event.sessionId
+      const clean: SessionEvent<'session.state'> = {
+        type: 'session.state',
+        sessionId,
+        oo: { error: error! }
+      }
       const owner =
         sessionId && turn.dbSessionId === sessionId && !turn.controller.signal.aborted
           ? inputs.owner(responseInputIds ?? [])
           : undefined
+      // 하네스의 끝 갱신(ACP idle)은 실패 뒤에도 저장 · 화면에 간다 — 저장은 응답 마감을, 화면은 진행 표시 끝을 여기서 받는다.
+      const relayEnd = (): void => {
+        if (event.acp !== undefined)
+          this.emit(turn, { type: 'session.state', sessionId, acp: event.acp })
+      }
       if (!owner || !persist.commitFailure) {
         this.emit(turn, clean)
+        relayEnd()
         return
       }
       if (publishedFailure) return
       publishedFailure = true
+      // Work 구간 id 는 처리기 ACP 상태(수명 기계의 `_meta` 구간 id)에서 읽는다(0360 R6).
+      const segmentId = this.deps.persistResponseBoundaries(turn.agentKind)
+        ? runtime.currentSegment
+        : undefined
       const receipt = await persist.commitFailure(
         turn,
-        { ...clean, ...(nativeMessageId ? { nativeMessageId } : {}) },
+        {
+          ...clean,
+          oo: { ...clean.oo, ...(nativeMessageId ? { nativeMessageId } : {}) }
+        },
         {
           ownerUserMessageKey: owner,
           occurredAt,
           failureId: (this.deps.newId ?? randomUUID)(),
-          ...(boundariesByUser.has(owner)
-            ? { responseBoundaryId: boundariesByUser.get(owner) }
-            : {})
+          ...(segmentId !== undefined ? { responseBoundaryId: segmentId } : {})
         }
       )
       if (receipt)
-        this.emit(turn, { ...clean, messageKey: receipt.assistantMessageKey, failure: receipt })
-    }
-
-    let boundaryId: string | undefined
-    let boundaryFailed = false
-    let boundaryAborted = false
-    let boundaryTerminal = false
-    const closeBoundary = (
-      forced?: Extract<ResponseBoundary, { phase: 'end' }>['outcome']
-    ): void => {
-      if (!boundaryId || !turn.dbSessionId) return
-      const id = boundaryId
-      boundaryId = undefined
-      const outcome =
-        forced ??
-        responseBoundaryOutcome({
-          aborted: boundaryAborted || turn.controller.signal.aborted,
-          failed: boundaryFailed,
-          terminal: boundaryTerminal
+        this.emit(turn, {
+          ...clean,
+          oo: { ...clean.oo, messageKey: receipt.assistantMessageKey, failure: receipt }
         })
-      this.emit(turn, {
-        type: 'response.boundary',
-        sessionId: turn.dbSessionId,
-        boundary: { phase: 'end', id, outcome }
-      })
-    }
-    const closeBeforeUser = (): void => closeBoundary('unknown')
-    const closeAfterFailure = (): void => {
-      // 정착 중의 저장 오류는 원래 실행/저장 실패를 덮지 않는다.
-      try {
-        closeBoundary()
-      } catch (err) {
-        log.warn('chat.response-boundary.close-failed', { message: String(err) })
-      }
+      relayEnd()
     }
 
     let terminalForwarded = false
@@ -376,10 +416,10 @@ export class TurnCoordinator<W = unknown> {
         // DB 마감 실패가 화면의 턴 종료까지 막지는 않는다. 미완성 기록은 부팅 시 복구한다.
         log.warn('chat.turn.finalize-failed', { message: String(err) })
       }
-      forward.forward(turn.owner, {
-        type: 'turn.aborted',
-        ...(turn.dbSessionId ? { sessionId: turn.dbSessionId } : {}),
-        reason: 'interrupted'
+      this.deps.publisher.publish({
+        route: 'relay',
+        turn,
+        event: idleEndEvent(turn.dbSessionId ?? '', 'cancelled')
       })
       turn.abortAcknowledged = true
       terminalForwarded = true
@@ -408,7 +448,7 @@ export class TurnCoordinator<W = unknown> {
           if (policy.countsAsActive)
             activeTurns.begin(turn, sharedPathProjectId, activeTurnRef(turn))
           try {
-            const observeStream = async function* (): AsyncIterable<NormalizedEvent> {
+            const observeStream = async function* (): AsyncIterable<SessionEvent> {
               try {
                 yield* events
               } catch (error) {
@@ -417,169 +457,140 @@ export class TurnCoordinator<W = unknown> {
               }
             }
             for await (const rawEv of observeStream()) {
-              const coerced =
-                rawEv.type === 'session.updated'
-                  ? { ...rawEv, patch: { ...rawEv.patch, agentKind: turn.agentKind } }
+              // 세션 확정 패치 — 세션 id 와 함께 에이전트 종류를 싣는다(처리기 사실 `oo.patch`).
+              const coerced: SessionEvent =
+                rawEv.type === 'session.info' && rawEv.oo?.patch
+                  ? ({
+                      ...rawEv,
+                      oo: { ...rawEv.oo, patch: { ...rawEv.oo.patch, agentKind: turn.agentKind } }
+                    } as SessionEvent)
                   : rawEv
               // settled background enrich(0143) — 정본이 실제 백그라운드로 본 태스크의 권위 정착에
-              // background:true 를 실어 renderer 완료 통지·writer 영속(subagent_notice)의 권위
-              // 신호로 삼는다. 판정은 정본 호출·작업 기록이다(`isAsyncLaunched`).
-              //
-              // **사용자가 중단한 태스크는 제외한다**(0143 결정, 0204 §10 EP-06): 자기 행위의 완료
-              // 통지는 소음이다 — stoppedSubagents 를 직접 본다.
-              const ev =
-                coerced.type === 'subagent.task' &&
-                coerced.phase === 'settled' &&
-                !turn.stoppedSubagents.has(coerced.toolUseId) &&
+              // background 표지를 싣는다(`oo.background`). 판정은 정본 호출·작업 기록이다(`isAsyncLaunched`).
+              // **사용자가 중단한 태스크는 제외한다**(0143 결정, 0204 §10 EP-06).
+              const task = subagentOf(coerced)
+              const ev: SessionEvent =
+                task &&
+                task.phase === 'settled' &&
+                !turn.stoppedSubagents.has(task.toolUseId) &&
                 turn.dbSessionId &&
-                this.deps.backgroundTasks.isAsyncLaunched(turn.dbSessionId, coerced.toolUseId)
-                  ? { ...coerced, background: true }
+                this.deps.backgroundTasks.isAsyncLaunched(turn.dbSessionId, task.toolUseId)
+                  ? ({ ...coerced, oo: { ...coerced.oo, background: true } } as SessionEvent)
                   : coerced
-              if (
-                ev.type === 'error' &&
-                ev.sessionId &&
-                turn.dbSessionId &&
-                ev.sessionId !== turn.dbSessionId
-              )
+              const failure = errorOf(ev)
+              if (failure && ev.sessionId && turn.dbSessionId && ev.sessionId !== turn.dbSessionId)
                 continue
-              const failureAt = ev.type === 'error' ? now() : 0
+              const failureAt = failure ? now() : 0
               eventsReceived += 1
-              // 예약 상태는 채널 pump가 수신/종료 순서대로 activity에 전달한다. 지연된
-              // 프레임의 원시 이벤트를 다시 relay하면 채널 종료 뒤 옛 예약이 되살아난다.
-              if (ev.type === 'session.schedules') continue
-              // input.echo — main 내부 steer 커밋 신호(renderer 미전달·미영속). 소비 표시만 하고
-              // 다음 이벤트로 넘어간다. echo 는 drain 배치 동안 연속으로 오므로(명세 §6.2), 실제
-              // flush 는 배치가 끝난 첫 비-echo 이벤트에서 일괄 수행된다(0059 요구 4 단일 버블 유지).
-              if (ev.type === 'input.echo') {
-                // input.echo 는 renderer 미전달이라 sendChatEvent 의 wire 기록(ipc.wire.event)에 안
-                // 잡힌다 — echo↔어시스턴트 스트림 순서 실측(0068 AC7)을 위해 여기서 직접 남긴다.
-                wireLog('input.echo', { uuid: ev.uuid, text: ev.text.slice(0, 80) })
-                this.markSteerConsumed(turn, ev)
+              // 삽입 확정 — 처리기가 보낸 prompt 가 하네스에 삽입됐다는 사실(`prompt.accepted`). 발행하지 않고
+              // 소비 표시만 한다. echo 는 drain 배치 동안 연속으로 오므로(명세 §6.2), 실제 flush 는 배치가 끝난 첫
+              // 비-echo 이벤트에서 일괄 수행된다(0059 요구 4 단일 버블 유지).
+              if (ev.type === 'prompt.accepted') {
+                const echo = ev.oo as { text: string; uuid?: string; nativeMessageId?: string }
+                // 삽입 확정은 renderer 미전달·미영속이라 wire 기록에만 남긴다(0068 AC7 순서 실측).
+                wireLog('input.echo', { uuid: echo.uuid, text: echo.text.slice(0, 80) })
+                if (byInsertion && !turn.dbSessionId)
+                  earlyInsertions.push({ sessionId: ev.sessionId, ...echo })
+                else this.markSteerConsumed(turn, { sessionId: ev.sessionId, ...echo })
                 continue
               }
-              // tool.call.retracted — main 내부 철회 신호(0239 EP-03 ④, renderer 미전달·미영속).
-              // 지목된 id 중 아직 열린 것만 즉시 정착한다 — 폴백 재시도 동안 spinner 를 남기지 않는다.
-              if (ev.type === 'tool.call.retracted') {
-                settleOrphanToolRuns(turn, this.streamEmit, 'retracted', undefined, ev.toolRunIds)
+              // 철회(0239 EP-03 ④ · 0362 D-013) — 지목된 도구 호출 중 아직 열린 것만 즉시 정착한다.
+              const retracted = retractedToolOf(ev)
+              if (retracted !== undefined) {
+                settleOrphanToolRuns(turn, this.streamEmit, 'retracted', undefined, [retracted])
                 continue
               }
-              // 공급자가 받은 예약/채널 프롬프트는 앱의 전송 큐와 별개다. 응답 앞에 같은
-              // user 커밋 경로로 기록하고, origin을 원문과 함께 보존한다.
-              if (ev.type === 'input.received') {
+              // 하네스가 받은 입력(D-014) — 출처가 있는 사용자 메시지만 이 경로다. 처리기가 정한 삽입 사실은 위에서 끝난다.
+              const received = receivedInputOf(ev)
+              if (received !== undefined) {
+                // 앱이 낸 입력의 되비침(출처 없음)은 행을 새로 만들지 않는다 — 저장 · 중계 열에만 그 값 그대로 싣는다(0359 IT-01).
+                if (received.origin === undefined) {
+                  this.emit(turn, ev)
+                  continue
+                }
                 if (!turn.dbSessionId || ev.sessionId !== turn.dbSessionId) continue
-                await this.commitConsumed(turn, inputs, closeBeforeUser)
-                closeBeforeUser()
+                await this.commitConsumed(turn, inputs)
                 const createdAt = Date.now()
                 const messageKey = receivedMessageId(
-                  ev.uuid,
-                  ev.nativeMessageId,
+                  received.messageId,
+                  undefined,
                   this.deps.newId ?? randomUUID
                 )
                 const messageId = await persist.commitUserMessage?.(turn, {
                   messageKey,
-                  text: ev.text,
+                  text: received.text,
                   createdAt,
-                  origin: ev.origin,
-                  ...(ev.nativeMessageId ? { nativeMessageId: ev.nativeMessageId } : {})
+                  origin: received.origin
                 })
                 if (messageId != null) {
-                  inputs.receivedInput(messageKey, ev.uuid, ev.nativeMessageId)
-                  forward.relay(turn, {
-                    type: 'message.committed',
-                    messageKey,
-                    sessionId: ev.sessionId,
-                    ids: [],
-                    text: ev.text,
-                    messageId,
-                    createdAt,
-                    origin: ev.origin
+                  inputs.receivedInput(messageKey, received.messageId)
+                  this.deps.publisher.publish({
+                    route: 'relay',
+                    turn,
+                    event: committedEvent(ev.sessionId, {
+                      messageKey,
+                      ids: [],
+                      text: received.text,
+                      messageId,
+                      createdAt,
+                      origin: received.origin
+                    })
                   })
                 }
                 continue
               }
-              // 턴-시작 배치 소비 판정(0069) — 첫 모델 출력 관측 시 프렐류드+프롬프트를 일괄
-              // 소비 표시한다. 바로 아래 commitConsumed 가 같은 이벤트의 persist 전에 커밋한다.
+              // 턴-시작 배치 소비 판정(0069) — 첫 모델 출력 관측 시 프렐류드+프롬프트를 일괄 소비 표시한다.
               if (
                 !turnOpenConsumed &&
                 turn.dbSessionId &&
-                'sessionId' in ev &&
                 ev.sessionId === turn.dbSessionId &&
-                isModelOutputEvent(ev) &&
-                !('parentToolRunId' in ev && ev.parentToolRunId)
+                isModelOutput(ev)
               ) {
-                this.deps.pendingMessages?.confirm(turn.dbSessionId, {
-                  kind: 'model-output',
-                  uuids: turnOpenUuids
-                })
+                // 삽입 확정 런타임은 첫 모델 출력으로 확정하지 않는다(0354) — 응답 경계 판정만 남는다.
+                if (!byInsertion)
+                  this.deps.pendingMessages?.confirm(turn.dbSessionId, {
+                    kind: 'model-output',
+                    uuids: turnOpenUuids
+                  })
                 turnOpenConsumed = true
               }
-              // echo 배치 종료 지점 — 소비 확정분을 이 이벤트의 persist *전에* flush 해 DB 정렬
-              // [응답-전][steer user][응답-후] 를 보존한다(persistSteerUserMessage 가 진행 중
-              // assistant 를 마감·리셋). telemetry 만 예외로 persist 후 flush — usage messageId
-              // 링크·assistant 마감이 끝난 뒤여야 한다(0060).
-              // 턴 terminal 직전 정착(0239 EP-02 ①②) — SDK 는 턴의 assistant·user 메시지를 모두 보낸
-              // 뒤 result 를 보내므로, 이 시점에 결과가 없는 실행은 폐기된 것이다(D-004). history 가
-              // assistant 를 마감하고 renderer 가 턴을 닫기 **전에**, steer 커밋이 새 메시지를 열기
-              // **전에** 방출해야 결과가 원래 도구 카드와 같은 메시지에 짝지어진다.
-              if (ev.type === 'telemetry' || ev.type === 'error') {
+              // 턴 끝 갈래 — 사용량 갱신(끝 전에 온다 · 옛 telemetry 의 usage), 턴 끝(idle · 끝 사유),
+              // 실패(idle 의 오류 칸). 끝 사유 cancelled 는 중단 끝이다(옛 turn.aborted).
+              const usage = usageOf(ev)
+              const stop = turnEndOf(ev)
+              const isUsage = usage !== undefined
+              const isEnd = stop !== undefined && failure === undefined && stop !== 'cancelled'
+              const isAbort = stop === 'cancelled' && failure === undefined
+              // echo 배치 종료 지점 — 소비 확정분을 이 이벤트의 persist *전에* flush 해 DB 정렬을 보존한다.
+              // 사용량 갱신과 턴 끝 자리는 persist 뒤에 flush 한다(usage messageId 링크·assistant 마감 뒤 — 0060).
+              // 턴 terminal 직전 정착(0239 EP-02 ①②) — 결과가 없는 실행은 폐기된 것이다(D-004).
+              if (isUsage || isEnd || failure !== undefined)
                 settleOrphanToolRuns(
                   turn,
                   this.streamEmit,
                   'no_result',
                   this.canonicalBackground(turn)
                 )
-              }
-              if (ev.type !== 'telemetry') await this.commitConsumed(turn, inputs, closeBeforeUser)
-              if (
-                this.deps.persistResponseBoundaries(turn.agentKind) &&
-                turn.dbSessionId &&
-                turnOpenConsumed &&
-                !boundaryId &&
-                isResponseDisplayEvent(ev)
-              ) {
-                boundaryId = randomUUID()
-                if (inputs.lastCommittedKey)
-                  boundariesByUser.set(inputs.lastCommittedKey, boundaryId)
-                boundaryFailed = false
-                boundaryAborted = false
-                boundaryTerminal = false
-                this.emit(turn, {
-                  type: 'response.boundary',
-                  sessionId: turn.dbSessionId,
-                  boundary: { phase: 'begin', id: boundaryId }
-                })
-              }
-              if (boundaryId) {
-                if (ev.type === 'error') boundaryFailed = true
-                if (ev.type === 'turn.aborted') boundaryAborted = true
-                if (ev.type === 'telemetry') boundaryTerminal = true
-              }
-              if (ev.type === 'telemetry' || ev.type === 'error' || ev.type === 'turn.aborted') {
-                sawTerminal = true
-              }
-              if (ev.type === 'telemetry' && ev.usage) {
+              if (!isUsage && !isEnd) await this.commitConsumed(turn, inputs)
+              if (isEnd || failure !== undefined || isAbort) sawTerminal = true
+              if (usage) {
                 lastUsage = {
-                  ...(ev.usage.model !== undefined ? { model: ev.usage.model } : {}),
-                  ...(ev.usage.inputTokens !== undefined
-                    ? { inputTokens: ev.usage.inputTokens }
+                  ...(usage.model !== undefined ? { model: usage.model as string } : {}),
+                  ...(usage.inputTokens !== undefined
+                    ? { inputTokens: usage.inputTokens as number }
                     : {}),
-                  ...(ev.usage.outputTokens !== undefined
-                    ? { outputTokens: ev.usage.outputTokens }
+                  ...(usage.outputTokens !== undefined
+                    ? { outputTokens: usage.outputTokens as number }
                     : {})
                 }
               }
-              // 단일 팬아웃 — 버스가 등록순(usage→history→title→relay)으로 동기 소비한다. usage 가
-              // history 의 reset 전에 messageId 를 읽고, title 이 relay 전에 트리거되는 순서 불변식은
-              // bootstrap 의 등록 순서가 소유한다. promote 는 emit 반환 후(=relay 후) 실행 — 동기
-              // emit 이라 "forward 후 새-채팅 pending 턴 승격" 순서가 자동 보존된다.
-              // 핸드오프 자동 메시지 에코는 send 수리 직후(턴 시작 전)에 처리한다(0064 r4) —
-              // SDK init 지연 시 압축 요약이 에코보다 먼저 렌더되는 역순을 구조적으로 차단.
-              if (ev.type === 'error') await publishFailure(ev, failureAt)
+              // 단일 출구 — 발행기가 단계 순서(저장 송신→제목→세션 중계)를 지킨다(ADR-016).
+              // 핸드오프 자동 메시지 에코는 send 수리 직후(턴 시작 전)에 처리한다(0064 r4).
+              if (failure !== undefined)
+                await publishFailure(ev as SessionEvent<'session.state'>, failureAt)
               else this.emit(turn, ev)
-              if (ev.type === 'telemetry' || ev.type === 'error' || ev.type === 'turn.aborted') {
-                terminalForwarded = true
-              }
-              if (ev.type === 'session.updated') {
+              if (isEnd || failure !== undefined || isAbort) terminalForwarded = true
+              if (ev.type === 'session.info' && ev.oo?.patch) {
                 // 세션 id 확정 — 새 세션의 pending queue 키(clientKey)를 실 id 로 재바인딩해
                 // 이후 echo 매칭(markSteerConsumed = dbSessionId 키)이 성립하게 한다(0067 AC9).
                 if (turn.queueKey && turn.queueKey !== ev.sessionId) {
@@ -588,81 +599,77 @@ export class TurnCoordinator<W = unknown> {
                 registry.promote(turn, ev.sessionId)
                 activeTurns.confirm(turn, ev.sessionId)
                 runtime.confirmRuntimeToolSession?.(ev.sessionId)
-                // 턴-국소 훅 (0211) — promote 와 같은 자리다. 여기가 세션 id 를 처음 아는
-                // 지점이고, 무엇을 할지는 이 훅을 심은 컴포지션 루트가 안다.
+                // 턴-국소 훅 (0211) — promote 와 같은 자리다. 여기가 세션 id 를 처음 아는 지점이다.
                 turn.onSessionConfirmed?.(ev.sessionId)
+                // 세션 확정 전에 온 삽입 확정(0354) — 다음 이벤트의 커밋에서 사용자 메시지가 된다.
+                for (const early of earlyInsertions.splice(0)) this.markSteerConsumed(turn, early)
               }
-              // AskUserQuestion tool 호출 도착 → id 페어링 큐 적재 + 답변 매칭 시도(answers 는 SDK
-              // 가 스트림으로 안 돌려주므로 합성). tool_use id 가 답변보다 먼저 올 수도 있다.
-              if (ev.type === 'tool.call.started' && ev.toolName === 'AskUserQuestion') {
-                turn.askPendingIds.push(ev.toolRunId)
+              // AskUserQuestion tool 호출 도착 → id 페어링 큐 적재 + 답변 매칭 시도(answers 는 SDK 가 스트림으로
+              // 안 돌려주므로 합성). tool_use id 가 답변보다 먼저 올 수도 있다.
+              const started = toolStartOf(ev)
+              if (started !== undefined && started.name === 'AskUserQuestion') {
+                turn.askPendingIds.push(started.toolCallId)
                 persist.flushAskAnswers(turn, turn.owner)
               }
-              // 백그라운드 상태(대기·live 집합·레벨 신호)는 provider 경로가 정본 이벤트로만 만든다.
-              // 여기서는 `subagent.task`·도구 결과로 그 상태를 짐작하지 않는다.
-              // 서브에이전트(Task) task_id 매핑 — stopSubagent 가 toolUseId 로 찾는다. 이미 중단
-              // 클릭된 서브에이전트면 도착 즉시 라이브 정지.
-              if (ev.type === 'subagent.task' && ev.taskId) {
-                turn.subagentTaskIds.set(ev.toolUseId, ev.taskId)
-                if (turn.stoppedSubagents.has(ev.toolUseId)) {
+              // 서브에이전트(Task) task_id 매핑 — stopSubagent 가 toolUseId 로 찾는다. 이미 중단 클릭된 서브에이전트면
+              // 도착 즉시 라이브 정지. subagent_type 매핑은 재호출 차단(blockedSubagents)에 쓴다.
+              const sub = subagentOf(ev)
+              if (sub !== undefined && sub.taskId) {
+                turn.subagentTaskIds.set(sub.toolUseId, sub.taskId)
+                if (turn.stoppedSubagents.has(sub.toolUseId)) {
                   void stopLiveSubagent(
                     turn.live,
-                    ev.toolUseId,
-                    ev.taskId,
+                    sub.toolUseId,
+                    sub.taskId,
                     // 정본이 백그라운드로 본 태스크만 backgroundTask 선행을 생략한다(0143).
                     turn.dbSessionId
-                      ? this.deps.backgroundTasks.isAsyncLaunched(turn.dbSessionId, ev.toolUseId)
+                      ? this.deps.backgroundTasks.isAsyncLaunched(turn.dbSessionId, sub.toolUseId)
                       : false
                   )
                 }
               }
-              // subagent_type 매핑 — 재호출 차단(blockedSubagents)에 쓸 타입.
-              if (ev.type === 'subagent.task' && ev.subagentType) {
-                turn.subagentTypes.set(ev.toolUseId, ev.subagentType)
-              }
+              if (sub !== undefined && sub.subagentType)
+                turn.subagentTypes.set(sub.toolUseId, sub.subagentType)
               // settled(foreground/background 공통 권위 종료) → 부모 Task 와 열린 child 정착.
-              if (ev.type === 'subagent.task' && ev.phase === 'settled') {
-                settleSubagentTask(turn, this.settleEmit, ev)
-              }
+              if (sub !== undefined && sub.phase === 'settled')
+                settleSubagentTask(turn, this.settleEmit, { ...sub, sessionId: ev.sessionId })
               // 열린 도구 추적 — 중단 시 합성 결과로 정착할 대상(settleOpenToolRuns).
-              if (ev.type === 'tool.call.started') {
+              if (started !== undefined) {
                 turn.openToolRuns.set(
-                  ev.toolRunId,
-                  ev.parentToolRunId !== undefined ? { parentToolRunId: ev.parentToolRunId } : {}
+                  started.toolCallId,
+                  started.parentToolRunId !== undefined
+                    ? { parentToolRunId: started.parentToolRunId }
+                    : {}
                 )
-              } else if (ev.type === 'tool.call.completed') {
-                turn.openToolRuns.delete(ev.toolRunId)
+              } else {
+                const finalId = toolFinalOf(ev)
+                if (finalId !== undefined) turn.openToolRuns.delete(finalId)
               }
-              // telemetry(턴 종료)는 persist 이후에 소비 확정분을 flush — usage messageId 링크와
-              // assistant 마감을 보존한다. 미소비 pending 은 여기서도 flush 하지 않는다(D2).
-              if (ev.type === 'telemetry') await this.commitConsumed(turn, inputs, closeBeforeUser)
+              // 사용량 · 턴 끝은 persist 이후에 소비 확정분을 flush — usage messageId 링크와 assistant 마감을 보존한다.
+              // 미소비 pending 은 여기서도 flush 하지 않는다(D2).
+              if (isUsage || isEnd) await this.commitConsumed(turn, inputs)
             }
           } finally {
             if (policy.countsAsActive) activeTurns.end(turn)
           }
           // 스트림이 terminal 없이 끝났고 abort 도 아니면 합성 telemetry 로 턴을 마감(버스 팬아웃).
           if (!sawTerminal && !turn.controller.signal.aborted) {
-            const ev = {
-              type: 'telemetry',
-              sessionId: turn.dbSessionId ?? request.sessionId ?? ''
-            } as const
+            const ev = idleEndEvent(turn.dbSessionId ?? request.sessionId ?? '', 'end_turn')
             // terminal 없이 끝난 스트림도 같은 정착을 거친다(0239 EP-02 ③).
             settleOrphanToolRuns(turn, this.streamEmit, 'no_result', this.canonicalBackground(turn))
             this.emit(turn, ev)
             terminalForwarded = true
             // 스트림이 경계 없이 끝났어도 *소비 확정분* 은 flush 한다. 미소비 pending 은 큐에
             // 남긴다 — 모델이 못 본 텍스트를 committed 로 굳히지 않고 다음 chat:send 로 이월(D2).
-            await this.commitConsumed(turn, inputs, closeBeforeUser)
+            await this.commitConsumed(turn, inputs)
           }
           deliverAbortTerminal()
-          closeBoundary()
           if (turn.controller.signal.aborted) log.info('chat.turn.cancelled', turnMeta())
           else log.info('chat.turn.completed', { ...turnMeta(), ...lastUsage })
           return
         } catch (err) {
           if (turn.controller.signal.aborted) {
             deliverAbortTerminal()
-            closeAfterFailure()
             log.info('chat.turn.cancelled', turnMeta())
             return
           }
@@ -673,7 +680,6 @@ export class TurnCoordinator<W = unknown> {
           // 어댑터 소유 분류기(0016) — provider 는 어댑터가 자기 id 로 채운다. 표시용, 분기 미사용.
           const fail = async (): Promise<void> => {
             sawTerminal = true
-            boundaryFailed = true
             settleOpenToolRuns(
               turn,
               this.settleEmit,
@@ -682,19 +688,21 @@ export class TurnCoordinator<W = unknown> {
             )
             // ClassifiedError 의 category/message 만 — 원문 cause 는 serializeError 경유(redaction 통과).
             log.error('chat.turn.failed', err, { ...turnMeta(), category: error.category })
-            if (streamThrew) await this.commitConsumed(turn, inputs, closeBeforeUser)
-            const event = {
-              type: 'error' as const,
-              ...(turn.dbSessionId ? { sessionId: turn.dbSessionId } : {}),
-              error
+            if (streamThrew) await this.commitConsumed(turn, inputs)
+            const event: SessionEvent<'session.state'> = {
+              type: 'session.state',
+              sessionId: turn.dbSessionId ?? '',
+              oo: { error }
             }
             if (streamThrew && request.promptUuid && inputs.owner([request.promptUuid])) {
-              await publishFailure({ ...event, responseInputIds: [request.promptUuid] }, failureAt)
+              await publishFailure(
+                { ...event, oo: { error, responseInputIds: [request.promptUuid] } },
+                failureAt
+              )
             } else {
-              forward.forward(turn.owner, event)
+              this.deps.publisher.publish({ route: 'relay', turn, event: event })
             }
             terminalForwarded = true
-            closeAfterFailure()
           }
           // 입력을 보내는 턴은 같은 예약을 다시 보낼 수 있을 때만 재시도한다 — 예약이 되돌려졌거나
           // 다른 경로로 넘어갔으면 다음 spawn 이 `submission_stale` 로 원인을 가린다. 검사는 상태를
@@ -714,18 +722,19 @@ export class TurnCoordinator<W = unknown> {
               category: error.category,
               message: error.message
             })
-            forward.forward(turn.owner, {
-              type: 'turn.retrying',
-              ...(turn.dbSessionId ? { sessionId: turn.dbSessionId } : {}),
-              attempt: attempt + 1,
-              maxRetries: MAX_RETRIES,
-              error
+            this.deps.publisher.publish({
+              route: 'relay',
+              turn,
+              event: {
+                type: 'session.notice',
+                sessionId: turn.dbSessionId ?? '',
+                oo: { retry: { attempt: attempt + 1, maxRetries: MAX_RETRIES, error } }
+              }
             })
             try {
               await abortableDelay(RETRY_BACKOFF_MS[attempt] ?? 2_000, turn.controller.signal)
             } catch {
               deliverAbortTerminal()
-              closeAfterFailure()
               return
             }
             if (policy.pushesInput && request.reopenInitialSubmission?.() === false) {

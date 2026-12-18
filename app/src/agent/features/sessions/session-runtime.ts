@@ -1,5 +1,8 @@
-import type { BackgroundEventSource } from '../../../shared/background-task'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { BackgroundEventSource, BackgroundFact } from '../../../shared/background-task'
+import type { SessionEvent } from '../../../shared/session-events'
+import type { AcpSessionUpdate } from '../../../shared/acp/v2'
+import { acpChildToolRun } from '../../../shared/acp-child-session'
+
 import type { NativeResources } from '../../../shared/native-resources'
 import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
 import type { SessionSchedule } from '../../../shared/session-schedules'
@@ -9,7 +12,7 @@ import {
 } from '../../adapters/common/harness-config'
 import type { RuntimeToolContext } from '../../../data/adapters/common/runtime-tools'
 import { McpAdmissionError, type TurnRequest } from '../../adapters/common/turn'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { ManagedRuntime, RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import {
   SessionRuntimeStatus,
@@ -18,6 +21,38 @@ import {
 } from '../../contracts/session-state'
 import { reportError } from '../../../node/infra/error-report'
 import { getLogger } from '../../../node/infra/log/registry'
+import {
+  ACP_INVALID_PARAMS,
+  AcpPortError,
+  acpPromptUnsent,
+  type AcpClientSink,
+  type AcpPromptUnsent
+} from '../../adapters/common/acp-port'
+import { acpPromptRequest, type AcpPromptInput } from '../../adapters/common/acp-prompt'
+import {
+  acpUserAction,
+  acpUserResponse,
+  type AcpUserRequest,
+  type AcpUserResponse
+} from '../../adapters/common/acp-requests'
+import { ACP_CONFIG_DEFAULT } from '../../adapters/common/acp-config'
+import {
+  OO_ACP_FLUSH,
+  OO_BACKGROUND_FACT,
+  OO_BACKGROUND_TOOL_CALL,
+  OO_OUTPUT_CAPTURED_UPDATE,
+  OO_PROVIDER_MESSAGE,
+  OO_SCHEDULES_UPDATE,
+  type OoAcpExtensionNotification,
+  type OoAcpExtensionUpdate,
+  type OoProviderRecord
+} from '../../adapters/common/acp-extensions'
+import { methods, RequestError, type ClientConnection } from '../../adapters/common/acp-sdk'
+import { ACP_AGENT_INFO, ACP_PROTOCOL_VERSION } from '../../adapters/common/acp-connection'
+import { acpClientApp, type AcpClientHandlers } from './acp-client-app'
+import { createAcpShadow } from './acp-shadow'
+import { sessionEventOfAcp } from './acp-session-events'
+import { createAcpSessionState, type AcpSessionState } from './acp-session-state'
 
 // 프레임 위임 키 — **채널보다 짧은 수명(체인·턴)을 캡처한 콜백의 정본 목록**이다. 채널은 체인보다
 // 오래 살므로 이 콜백들은 spawn 시점 값으로 굳으면 안 되고, 매 send/listen 마다 갈아끼워야 한다.
@@ -126,36 +161,161 @@ class ChannelToolContext implements RuntimeToolContext {
   }
 }
 
-const EMPTY_BATCHES: AsyncIterable<ProviderMessageBatch> = {
-  [Symbol.asyncIterator](): AsyncIterator<ProviderMessageBatch> {
-    return { next: async () => ({ done: true, value: undefined as never }) }
+// 세션 이벤트의 ACP 갱신 몸통 — 권한 요청 같은 ACP 요청 값은 갱신이 아니다.
+function updateOf(ev: SessionEvent): AcpSessionUpdate | undefined {
+  const acp: unknown = ev.acp
+  return typeof acp === 'object' && acp !== null && 'sessionUpdate' in acp
+    ? (acp as AcpSessionUpdate)
+    : undefined
+}
+
+// 턴의 끝 — 주 세션의 idle 상태 갱신이다. 하위 세션의 idle 은 그 작업의 끝이라 세지 않는다(ADR-019).
+function isTurnEnd(ev: SessionEvent): boolean {
+  const update = updateOf(ev)
+  return (
+    update?.sessionUpdate === 'state_update' &&
+    update.state === 'idle' &&
+    acpChildToolRun(ev.sessionId) === undefined
+  )
+}
+
+// 턴 실패 — 끝 사유 error 인 idle 의 오류 칸(D-005). 취소 중 걷어낸다.
+function isErrorEvent(ev: SessionEvent): boolean {
+  return ev.oo !== undefined && 'error' in ev.oo
+}
+
+// 0143 — 백그라운드 스코프 이벤트인가: 서브에이전트 하위 세션의 갱신과 task 진행 신호(subagent_update 등)는 CLI 메인 루프의
+// 턴 경계 **밖에서도**(백그라운드 태스크 동시 실행) 흐른다. 취소한 응답의 잔여를 버리는 동안에도 다음 수신 프레임으로 넘긴다.
+function isBackgroundScoped(ev: SessionEvent): boolean {
+  return ev.type === 'session.task' || acpChildToolRun(ev.sessionId) !== undefined
+}
+
+// 처리기가 보낸 prompt 와 하네스 삽입의 대조(0354 · ADR-022) — 채널마다 하나다. ACP 표준대로 messageId 는 prompt
+// 응답으로만 안다: 삽입(`user_message`)이 응답보다 먼저 오면 그 표지는 응답을 기다리고, 처리기 prompt 가 모두 끝났는데도
+// 짝이 없으면 아무것도 내지 않는다(처리기 prompt 의 삽입이 아니다).
+class InsertionCorrelation {
+  private outstanding = 0
+  private readonly responded = new Map<string, OutgoingPrompt>()
+  private readonly awaiting = new Map<
+    string,
+    { sessionId: string; resolve(event: SessionEvent | undefined): void }
+  >()
+
+  sent(): void {
+    this.outstanding += 1
+  }
+
+  respond(messageId: string, prompt: OutgoingPrompt): void {
+    const waiting = this.awaiting.get(messageId)
+    if (!waiting) {
+      this.responded.set(messageId, prompt)
+      return
+    }
+    this.awaiting.delete(messageId)
+    waiting.resolve(insertedEvent(waiting.sessionId, messageId, prompt))
+  }
+
+  settled(): void {
+    this.outstanding = Math.max(0, this.outstanding - 1)
+    if (this.outstanding === 0) this.release()
+  }
+
+  // 채널 세션의 삽입 — 처리기 prompt 의 것일 수 있으면 표지(promise), 아니면 undefined.
+  inserted(sessionId: string, messageId: string): Promise<SessionEvent | undefined> | undefined {
+    const prompt = this.responded.get(messageId)
+    if (prompt) {
+      this.responded.delete(messageId)
+      return Promise.resolve(insertedEvent(sessionId, messageId, prompt))
+    }
+    if (this.outstanding === 0) return undefined
+    return new Promise((resolve) => this.awaiting.set(messageId, { sessionId, resolve }))
+  }
+
+  // 채널이 내려간다 — 기다리던 표지는 아무것도 내지 않는다.
+  reset(): void {
+    this.outstanding = 0
+    this.responded.clear()
+    this.release()
+  }
+
+  private release(): void {
+    for (const waiting of this.awaiting.values()) waiting.resolve(undefined)
+    this.awaiting.clear()
   }
 }
 
-function isTerminal(ev: NormalizedEvent): boolean {
-  return ev.type === 'telemetry' || ev.type === 'error' || ev.type === 'turn.aborted'
+// 산출물 확인(0362) — 확장 갱신의 몸통을 세션 이벤트로 옮긴다. 묶음 키는 송신기가 정한다(D-012).
+function outputCapturedEvent(
+  sessionId: string,
+  update: Extract<OoAcpExtensionUpdate, { sessionUpdate: typeof OO_OUTPUT_CAPTURED_UPDATE }>
+): SessionEvent {
+  const toolCallId = update.toolCallId ?? undefined
+  const artifact = update.artifact ?? undefined
+  return {
+    type: 'artifact.published',
+    sessionId,
+    oo: {
+      ...(toolCallId !== undefined ? { toolCallId } : {}),
+      ...(artifact?.publicationId ? { publicationId: artifact.publicationId } : {}),
+      ...(artifact !== undefined ? { artifact } : {})
+    }
+  } as SessionEvent
 }
 
-// 0143 — 백그라운드 스코프 이벤트인가: 서브에이전트 child(parentToolRunId)와 task 진행 신호
-// (subagent.task)는 CLI 메인 루프의 턴 경계 **밖에서도**(백그라운드 태스크 동시 실행) 흐른다.
-// cliBusy(메인 루프 mid-turn) 판정에서 제외하지 않으면, 백그라운드 스트리밍만으로 busy 가
-// 고착돼 steer 릴리즈 밸브가 태스크 종료까지 영영 안 열린다.
-function isBackgroundScoped(ev: NormalizedEvent): boolean {
-  if (ev.type === 'subagent.task') return true
-  return (ev as { parentToolRunId?: string }).parentToolRunId !== undefined
+// 확정(0354) — 처리기가 보낸 prompt 가 하네스에 삽입됐다는 처리기 사실이다. 묶음 키 · 행 번호는 송신기가 정한다(D-012).
+// 처리기 칸만 싣고, 송신기가 채울 칸은 캐스트 경계에서 비워 둔다.
+function insertedEvent(sessionId: string, messageId: string, prompt: OutgoingPrompt): SessionEvent {
+  return {
+    type: 'prompt.accepted',
+    sessionId,
+    oo: {
+      text: prompt.input.text,
+      nativeMessageId: messageId,
+      ...(prompt.key !== undefined ? { uuid: prompt.key } : {})
+    }
+  } as unknown as SessionEvent
+}
+
+// 넘기지 않은 prompt 의 거부(0353) — 프레임 소비자(runAttempt)가 다음 길을 고른다. `rejection` 은 포트 오류다.
+class PromptUnsent extends Error {
+  constructor(
+    readonly unsent: AcpPromptUnsent,
+    readonly rejection: AcpPortError
+  ) {
+    super(rejection.message)
+    this.name = 'PromptUnsent'
+  }
+}
+
+// 처리기가 보내는 prompt 하나 — 요청 키는 대기 배치 uuid(echo 상관키)다.
+interface OutgoingPrompt {
+  key: string | undefined
+  input: AcpPromptInput
 }
 
 // 턴 프레임 — 채널 pump 가 밀어넣고(consumer 는 TurnCoordinator) terminal 에서 닫히는 이벤트 큐.
 // streaming-input 과 같은 wake 패턴. fail 은 채널 스트림 예외를 프레임 소비자에게 전파한다.
+// 프레임 항목 — 이벤트 또는 삽입 표지(0354). 표지는 prompt 응답으로 배치를 찾을 때까지 그 뒤 항목을 붙든다.
+type FrameEntry = SessionEvent | { pending: Promise<SessionEvent | undefined> }
+
 class Frame {
-  private readonly queue: NormalizedEvent[] = []
+  private readonly queue: FrameEntry[] = []
   private done = false
   private error: unknown = null
   private wake: (() => void) | null = null
 
-  push(ev: NormalizedEvent): void {
+  push(ev: SessionEvent): void {
+    this.enqueue(ev)
+  }
+
+  // 삽입 표지(0354) — 풀리면 확정 사실(`prompt.accepted`)이고, 처리기 prompt 가 아니면 아무것도 내지 않는다.
+  pushPending(pending: Promise<SessionEvent | undefined>): void {
+    this.enqueue({ pending })
+  }
+
+  private enqueue(entry: FrameEntry): void {
     if (this.done) return
-    this.queue.push(ev)
+    this.queue.push(entry)
     this.wake?.()
     this.wake = null
   }
@@ -172,7 +332,8 @@ class Frame {
   // error 버블" 하나뿐이다(보고 ①). 취소 후 push 는 `done` 가드가 이미 막는다.
   cancel(): void {
     for (let index = this.queue.length - 1; index >= 0; index -= 1) {
-      if (this.queue[index].type === 'error') this.queue.splice(index, 1)
+      const entry = this.queue[index]
+      if (!('pending' in entry) && isErrorEvent(entry)) this.queue.splice(index, 1)
     }
     this.end()
   }
@@ -182,10 +343,16 @@ class Frame {
     this.end()
   }
 
-  async *iterate(): AsyncIterable<NormalizedEvent> {
+  async *iterate(): AsyncIterable<SessionEvent> {
     while (true) {
       while (this.queue.length > 0) {
-        yield this.queue.shift()!
+        const entry = this.queue.shift()!
+        if ('pending' in entry) {
+          const ev = await entry.pending
+          if (ev) yield ev
+          continue
+        }
+        yield entry
       }
       if (this.done) {
         if (this.error != null) throw this.error
@@ -216,6 +383,8 @@ export class SessionRuntime implements ManagedRuntime {
   private channelController = new AbortController()
   private runtimeToolContext: ChannelToolContext | null = null
   private pumpRunning = false
+  // 채널 스트림이 끝났다(`finished` 해결) — 끝난 채널에는 후속 턴을 밀지 않는다(옛 배치 순회의 끝과 같다).
+  private pumpStreamEnded = false
   private nextChannelToken = 0
   private channelTokenValue: number | null = null
   private frame: Frame | null = null
@@ -229,7 +398,15 @@ export class SessionRuntime implements ManagedRuntime {
   // 프레임 조기 이탈(취소/스톨) 후 그 턴의 잔여 이벤트를 terminal 까지 드랍하는 상태. draining
   // 중 send 가 오면 이벤트 소속을 구분할 수 없으므로 채널을 teardown 하고 respawn 한다(안전 열화).
   private draining = false
-  private unframed: ProviderMessageBatch[] = []
+  // 프레임 밖 적체 — 배치마다 그 배치에서 구간이 끝났는지(포트 idle)를 함께 둔다(0350).
+  // 삽입 표지(0354)는 그 자리의 배치 앞에 선다 — 프레임이 없을 때도 적체에 함께 둔다.
+  private unframed: {
+    events: SessionEvent[]
+    ended: boolean
+    pending?: Promise<SessionEvent | undefined>[]
+  }[] = []
+  // 처리기 prompt 와 삽입의 대조(0354) — 채널마다 새로 둔다.
+  private insertions = new InsertionCorrelation()
   private schedules: readonly SessionSchedule[] = []
   private pendingWakeup = false
   private scheduleSessionId: string | null = null
@@ -237,11 +414,11 @@ export class SessionRuntime implements ManagedRuntime {
   get hasSchedules(): boolean {
     return this.channelAlive && (this.schedules.length > 0 || this.pendingWakeup)
   }
-  // 0143 — CLI 가 지금 턴(사용자 턴이든 자동/알림 턴이든)을 진행 중인가. routeEvent 가 비-terminal
-  // 이벤트에서 true, terminal 에서 false 로 굴린다(draining 경로 포함). endListenFrame 밸브 유예와
-  // chat-turn 의 "pushTurn 은 유휴 채널에서만" 가드가 읽는다 — mid-turn push 로 auto-turn 의
-  // terminal/에러가 다음 프레임에 오귀속되는 것(steer 세션 사망)을 구조적으로 차단한다.
-  private cliBusy = false
+  // 0350 — 하네스의 foreground 상태(포트 `state_update`). 응답 중 판단과 구간의 끝을 이 값으로
+  // 정한다 — endListenFrame 밸브 · chat-turn 의 "pushTurn 은 유휴 채널에서만" · 잔여 버림이 읽는다.
+  private readonly acpState: AcpSessionState
+  // 마지막으로 본 끝난 구간 수 — 이 갱신으로 구간이 끝났는지를 가른다.
+  private routedSegments = 0
   private configurationFlight: Promise<unknown> | undefined
   private readonly channelActivityListeners = new Set<() => void>()
 
@@ -268,23 +445,36 @@ export class SessionRuntime implements ManagedRuntime {
   // 호출자(chat-turn + features/harnesses 판정) 소관이고 여기선 기록/해제만 한다(0016 중립).
   // spawn 성공 시 갱신, teardown/채널 사망 시 해제 — channelAlive 인 동안만 유효.
   private spawnedSettings: ResolvedHarnessSettings | undefined
-  // 0128: 채널 spawn 시 어댑터에 넘긴 model — 같은 provider 라도 모델이 스폰 시점과 달라지면
-  // (예: sonnet→haiku) chat-turn 이 respawn 을 판정한다. 라이브 setModel(/model)은 이미 스폰된
-  // 서브프로세스의 실제 생성 모델을 바꾸지 못하므로(실측), 모델 변경도 콜드 spawn 이 필요하다.
+  // 채널이 마지막으로 받은 model(0352 D-003) — 권한 판단·표시에 쓰이며, 같은 공급자 안 모델 변경은
+  // 채널을 다시 띄우지 않고 `setConfig` 로 바꾼다. spawn 성공 시 갱신, teardown/사망 시 해제.
   private spawnedModelValue: string | undefined
   private spawnedPermissionModelValue: string | undefined
   private spawnedFingerprint: string | undefined
   private spawnedRuntimeToolsRevisionValue: number | undefined
   private spawnedManagedMcpRevisionValue: number | undefined
   private spawnedAgentProfileKeyValue: string | undefined
+  // 채널의 ACP 연결(0362 D-004) — 처리기 쪽 client 앱을 어댑터 agent 앱에 이은 것. 채널이 내려가면 버린다.
+  private agentConnection: ClientConnection | undefined
 
   constructor(
     private readonly adapter: RuntimeSessionAdapter,
-    private readonly closePolicy: ClosePolicy = 'persistent'
-  ) {}
+    private readonly closePolicy: ClosePolicy = 'persistent',
+    // 채널의 ACP client(0347). 기본은 그림자 기록기 — H4 가 세션 처리기로 바꾼다.
+    private readonly acpClient: AcpClientSink = createAcpShadow(adapter.id)
+  ) {
+    this.acpState = createAcpSessionState(acpClient, {
+      onInserted: (sessionId, messageId) => this.insertionMarker(sessionId, messageId)
+    })
+  }
   // Persistent 정책 핸들만 idle 보존·cross-turn 재사용 대상(Supervisor.releaseRuntime 판정).
   get reusable(): boolean {
     return this.closePolicy === 'persistent'
+  }
+
+  // 사용자 메시지를 하네스 삽입으로 확정한다(0354 · ADR-022) — 포트 prompt 어댑터. 턴 조정자는 첫 모델 출력으로
+  // 확정하지 않는다. 지금 길 어댑터(mock·시험 흉내)는 지금 확정(어댑터 echo · 첫 모델 출력) — H5 가 지운다.
+  get confirmsByInsertion(): boolean {
+    return this.adapter.acpPrompt === true
   }
 
   // 채널(장수명 query) 생존 여부 — chat-turn 이 carryover(채널 사망 시에만) 판정에 읽는다.
@@ -305,7 +495,11 @@ export class SessionRuntime implements ManagedRuntime {
   }
 
   get channelBusy(): boolean {
-    return this.cliBusy || this.draining
+    return this.acpState.foreground !== 'idle' || this.draining
+  }
+
+  get currentSegment(): string | undefined {
+    return this.acpState.currentSegment
   }
 
   // 0143 — 프레임 밖 적체(unframed) 존재 여부. 백로그가 있으면 pushTurn 전에 listen 드레인이
@@ -320,8 +514,7 @@ export class SessionRuntime implements ManagedRuntime {
     return this.spawnedSettings
   }
 
-  // 0128: 살아있는 채널이 스폰될 때 넘긴 model — chat-turn 이 이번 턴 해석 model 과 비교해
-  // (같은 provider 내) 모델 변경 respawn 을 판정한다. channelAlive 인 동안만 유효.
+  // 채널의 지금 모델(0352 D-003). channelAlive 인 동안만 유효.
   get spawnedModel(): string | undefined {
     return this.spawnedModelValue
   }
@@ -356,11 +549,6 @@ export class SessionRuntime implements ManagedRuntime {
   }
   get spawnedAgentProfileKey(): string | undefined {
     return this.spawnedAgentProfileKeyValue
-  }
-
-  get eventBatches(): AsyncIterable<ProviderMessageBatch> {
-    // 인터페이스 호환용(LiveTurn) — 채널 이벤트는 pump 가 소유하므로 외부 소비 금지.
-    return this.pumpRunning ? EMPTY_BATCHES : (this.live?.eventBatches ?? EMPTY_BATCHES)
   }
 
   /** 현재 provider 채널 화신. 제출마다가 아니라 spawn/respawn에서만 바뀐다. */
@@ -400,10 +588,13 @@ export class SessionRuntime implements ManagedRuntime {
   }
 
   get responding(): boolean {
-    return (this.frame !== null && this.frame !== this.listenFrame) || this.cliBusy
+    return (
+      (this.frame !== null && this.frame !== this.listenFrame) ||
+      this.acpState.foreground !== 'idle'
+    )
   }
 
-  send(req: TurnRequest): AsyncIterable<NormalizedEvent> {
+  send(req: TurnRequest): AsyncIterable<SessionEvent> {
     return this.runAttempt(req)
   }
 
@@ -412,11 +603,11 @@ export class SessionRuntime implements ManagedRuntime {
   // 것이 없다 — 즉시 종료(mock/oneshot 포함 자연 무해). 유휴 중 쌓인 백로그(unframed)는
   // openFrame 이 선합류하므로 적체분도 이 프레임으로 배달된다.
   // send() 의 모드 플래그가 아니라 별도 메서드다(0149) — 어댑터 계약에 listen 불리언을 싣지 않는다.
-  listen(req: TurnRequest): AsyncIterable<NormalizedEvent> {
+  listen(req: TurnRequest): AsyncIterable<SessionEvent> {
     return this.runListen(req)
   }
 
-  private async *runListen(req: TurnRequest): AsyncIterable<NormalizedEvent> {
+  private async *runListen(req: TurnRequest): AsyncIterable<SessionEvent> {
     this.status.beginSend()
     this.adoptDelegate(req)
     if (!this.pumpRunning || this.live == null) {
@@ -437,7 +628,7 @@ export class SessionRuntime implements ManagedRuntime {
     this.mainApprovalSignal = req.signal
   }
 
-  private async *runAttempt(req: TurnRequest): AsyncIterable<NormalizedEvent> {
+  private async *runAttempt(req: TurnRequest): AsyncIterable<SessionEvent> {
     // A foreground submission must not overtake an idle configuration operation.
     await this.configurationFlight?.catch(() => undefined)
     this.status.beginSend()
@@ -446,28 +637,30 @@ export class SessionRuntime implements ManagedRuntime {
     // draining(직전 턴 잔여 드랍) 중의 새 턴은 이벤트 소속 구분이 불가 — 채널 respawn(안전 열화).
     if (this.draining || this.unframed.length > 0) this.teardownChannel()
 
+    // 포트 prompt 어댑터(0353 · ADR-021) — 모든 입력을 session/prompt 로 보낸다.
+    if (this.adapter.acpPrompt) {
+      yield* this.runPromptAttempt(req)
+      return
+    }
+
     // 장수명 채널 생존 → 후속 턴 이어붙이기(프레임 오픈 후 push — 이른 이벤트 유실 방지).
     const live = this.live
-    if (live?.pushTurn && this.pumpRunning) {
+    if (live?.pushTurn && this.pumpRunning && !this.pumpStreamEnded) {
       const frame = this.openFrame(false)
       let restart = false
       try {
         if (req.canSubmitInitial && !req.canSubmitInitial()) {
           throw new Error('submission_stale:before-continuation')
         }
+        await this.applySettings(live, req)
         const outcome = await live.pushTurn({
           ...(req.canSubmitInitial ? { canSubmit: req.canSubmitInitial } : {}),
-          ...(req.harnessAgent !== undefined ? { harnessAgent: req.harnessAgent } : {}),
-          ...(req.modelVariant !== undefined ? { modelVariant: req.modelVariant } : {}),
           ...(req.signal ? { signal: req.signal } : {}),
           text: req.text,
           ...(req.attachmentTexts ? { attachmentTexts: req.attachmentTexts } : {}),
           ...(req.attachmentImages ? { attachmentImages: req.attachmentImages } : {}),
           ...(req.requirements ? { requirements: req.requirements } : {}),
-          ...(req.promptUuid !== undefined ? { promptUuid: req.promptUuid } : {}),
-          ...(req.model !== undefined ? { model: req.model } : {}),
-          ...(req.effort !== undefined ? { effort: req.effort } : {}),
-          ...(req.permissionMode !== undefined ? { permissionMode: req.permissionMode } : {})
+          ...(req.promptUuid !== undefined ? { promptUuid: req.promptUuid } : {})
         })
         restart = outcome.kind === 'restartBeforeAccept'
         if (restart) this.teardownChannel()
@@ -551,6 +744,221 @@ export class SessionRuntime implements ManagedRuntime {
       throw err
     }
     log.info('engine.spawn.completed', { provider: this.adapter.id })
+    const channelToken = this.recordSpawn(spawned, req)
+    const frame = this.openFrame(false)
+    this.startPump(spawned, channelToken)
+    if (spawned.pushTurn && this.closePolicy === 'persistent') {
+      yield* this.consumeFrame(frame)
+      return
+    }
+    // 턴-스코프 채널 — 소비가 끝나면(터미널 · 조기 이탈) 채널을 내린다(0067 이전 동작 보존).
+    try {
+      yield* this.consumeFrame(frame)
+    } finally {
+      this.draining = false
+      this.retireChannel(spawned)
+    }
+    this.status.markLive()
+  }
+
+  // 포트 prompt 시도(0353) — 살아 있는 채널이면 prompt 하나, 아니면 채널을 열기만 하고 프렐류드·본 프롬프트를
+  // 차례로 prompt 한다. 보내는 순간 전달됨이고(D-003), 넘기기 전 거부는 `promptRejected` 가 프레임으로 나른다.
+  private async *runPromptAttempt(req: TurnRequest): AsyncGenerator<SessionEvent, void> {
+    const main: OutgoingPrompt = {
+      key: req.promptUuid,
+      input: {
+        text: req.text,
+        ...(req.attachmentTexts ? { attachmentTexts: req.attachmentTexts } : {}),
+        ...(req.attachmentImages ? { attachmentImages: req.attachmentImages } : {}),
+        ...(req.requirements ? { requirements: req.requirements } : {})
+      }
+    }
+    const live = this.live
+    if (live?.agent && this.pumpRunning) {
+      const frame = this.openFrame(false)
+      try {
+        if (req.canSubmitInitial && !req.canSubmitInitial())
+          throw new Error('submission_stale:before-continuation')
+        await this.applySettings(live, req)
+      } catch (err) {
+        this.teardownChannel()
+        this.abandonFrame(frame)
+        throw err
+      }
+      if (!(yield* this.promptAndConsume(live, req, frame, [main], 'continuation'))) return
+    }
+    const preludes: OutgoingPrompt[] = (req.preludes ?? []).map((batch) => ({
+      key: batch.uuid,
+      input: {
+        text: batch.text,
+        ...(batch.attachmentTexts ? { attachmentTexts: batch.attachmentTexts } : {}),
+        ...(batch.attachmentImages ? { attachmentImages: batch.attachmentImages } : {}),
+        ...(batch.requirements ? { requirements: batch.requirements } : {})
+      }
+    }))
+    while (true) {
+      const spawned = await this.openForPrompt(req)
+      const frame = this.openFrame(false)
+      this.startPump(spawned, this.channelTokenValue!)
+      if (!(yield* this.promptAndConsume(spawned, req, frame, [...preludes, main], 'initial')))
+        return
+    }
+  }
+
+  // 채널을 열기만 한다(입력 없이 — `openOnly`). 기록·도구 문맥은 지금 스폰과 같다.
+  private async openForPrompt(req: TurnRequest): Promise<LiveTurn> {
+    const spawnController = this.channelController
+    const rollbackSpawn = (): void => {
+      if (this.channelController === spawnController && !this.live) this.retireChannel()
+      req.rollbackInitialSubmission?.()
+    }
+    let prepared: unknown
+    try {
+      prepared = await this.prepareSpawn(req)
+    } catch (error) {
+      rollbackSpawn()
+      throw error
+    }
+    const log = getLogger().child('engine')
+    log.info('engine.spawn.started', { provider: this.adapter.id })
+    const toolContext = new ChannelToolContext({
+      sessionId: req.sessionId,
+      cwd: req.cwd,
+      extraDirs: req.extraDirs
+    })
+    this.runtimeToolContext = toolContext
+    let spawned: LiveTurn
+    try {
+      spawned = this.adapter.sendMessage(
+        this.wrapRequest({
+          ...(prepared === undefined ? req : { ...req, prepared }),
+          openOnly: true
+        })
+      )
+      if (!spawned.agent || this.closePolicy !== 'persistent') {
+        spawned.close()
+        throw new Error('포트 prompt 채널이 아니다')
+      }
+    } catch (err) {
+      toolContext.close()
+      if (this.runtimeToolContext === toolContext) this.runtimeToolContext = null
+      rollbackSpawn()
+      log.error('engine.spawn.failed', err, { provider: this.adapter.id })
+      throw err
+    }
+    log.info('engine.spawn.completed', { provider: this.adapter.id })
+    this.recordSpawn(spawned, req)
+    return spawned
+  }
+
+  // 프레임을 열어 둔 채 prompt 를 보내고(보내는 순간 전달됨 — D-003) 프레임을 소비한다. 넘기기 전 거부가
+  // `restart` 면 참을 돌려준다(호출자가 새 채널을 열어 같은 입력을 다시 보낸다).
+  private async *promptAndConsume(
+    live: LiveTurn,
+    req: TurnRequest,
+    frame: Frame,
+    prompts: OutgoingPrompt[],
+    stage: 'continuation' | 'initial'
+  ): AsyncGenerator<SessionEvent, boolean> {
+    const sent = { active: true, handled: false }
+    try {
+      // 판정과 보내기 사이에 await 가 없다 — 보낸 뒤 바로 전달됨으로 바꾼다.
+      if (req.canSubmitInitial && !req.canSubmitInitial())
+        throw new Error(`submission_stale:before-${stage === 'initial' ? 'spawn' : stage}`)
+      const agent = this.live === live ? this.agentConnection?.agent : undefined
+      if (!agent) throw new Error('no_agent_connection:before-prompt')
+      const insertions = this.insertions
+      for (const prompt of prompts) {
+        insertions.sent()
+        agent
+          .request(
+            methods.agent.session.prompt,
+            acpPromptRequest(req.sessionId ?? '', prompt.input, prompt.key)
+          )
+          .then(
+            (response) => insertions.respond(response.messageId, prompt),
+            (error: unknown) => this.promptRejected(error, req, frame, sent)
+          )
+          .finally(() => insertions.settled())
+      }
+      if (req.commitInitialSubmission && !req.commitInitialSubmission()) {
+        this.teardownChannel()
+        throw new Error(`submission_stale:${stage}`)
+      }
+    } catch (err) {
+      sent.active = false
+      this.teardownChannel()
+      this.abandonFrame(frame)
+      throw err
+    }
+    try {
+      yield* this.consumeFrame(frame)
+      return false
+    } catch (err) {
+      if (!(err instanceof PromptUnsent)) throw err
+      if (err.unsent === 'restart') {
+        this.teardownChannel()
+        this.status.beginSend()
+        return true
+      }
+      if (err.unsent === 'failed') this.teardownChannel()
+      // 지금 길과 같은 오류를 던진다 — 재시도 분류는 원 오류로 한다.
+      throw err.rejection.cause ?? err.rejection
+    } finally {
+      sent.active = false
+    }
+  }
+
+  // 넘기기 전 거부(0353) — 시도가 아직 프레임을 소비하는 동안 한 번만 처리한다. 예약을 보내기 전 상태로
+  // 되돌리고(`retry` 면 사용자에게 돌려주고) 프레임을 끝낸다. 넘긴 뒤 채널이 닫혀 삽입되지 않은 거부와 시도가
+  // 끝난 뒤의 거부는 지금 길(채널 스트림 · 미확정 예약)이 맡는다.
+  private promptRejected(
+    error: unknown,
+    req: TurnRequest,
+    frame: Frame,
+    sent: { active: boolean; handled: boolean }
+  ): void {
+    if (sent.handled || !sent.active) return
+    const unsent = acpPromptUnsent(error)
+    if (!unsent) return
+    sent.handled = true
+    req.reopenInitialSubmission?.()
+    if (unsent === 'retry') req.rollbackInitialSubmission?.()
+    if (this.frame === frame) this.frame = null
+    // 표지가 있으면 포트 오류다(acpPromptUnsent).
+    frame.fail(new PromptUnsent(unsent, error as AcpPortError))
+  }
+
+  // 채널 세션의 삽입(0354) — 그 자리에 표지를 세운다(같은 하네스 신호의 배치보다 앞). 취소한 응답을 버리는 동안의
+  // 삽입은 지금처럼 버린다(미확정 예약의 지금 길).
+  private insertionMarker(sessionId: string, messageId: string): void {
+    const pending = this.insertions.inserted(sessionId, messageId)
+    if (!pending || this.draining) return
+    if (this.frame) this.frame.pushPending(pending)
+    else this.unframed.push({ events: [], ended: false, pending: [pending] })
+    this.notifyChannelActivity()
+  }
+
+  private abandonFrame(frame: Frame): void {
+    if (this.frame === frame) this.frame = null
+    frame.end()
+    if (!this.cancelled) this.status.markError(null)
+  }
+
+  // 어댑터의 비동기 준비 단계. 취소(턴 중단·채널 회수·런타임 폐기)는 신호로 전달하고, 끝났을 때
+  // 취소돼 있으면 띄우지 않는다. 실패·취소 모두 최초 제출을 되돌리고 던진다.
+  private async prepareSpawn(req: TurnRequest): Promise<unknown> {
+    // 턴 중단(채널 없음)·채널 회수·런타임 폐기는 모두 이 신호를 abort 한다(`markAborted`·`retireChannel`).
+    const signal = this.channelController.signal
+    const prepared = await this.adapter.prepareTurn?.(req, signal)
+    if (signal.aborted || this.cancelled) throw new Error('submission_cancelled:before-spawn')
+    if (req.canSubmitInitial && !req.canSubmitInitial())
+      throw new Error('submission_stale:before-spawn')
+    return prepared
+  }
+
+  // 띄운 채널의 기록 — 채널 화신·공급자 원천·spawn 경계 값(0124·0125·0188·0190).
+  private recordSpawn(spawned: LiveTurn, req: TurnRequest): number {
     this.live = spawned
     const channelToken = ++this.nextChannelToken
     this.channelTokenValue = channelToken
@@ -572,58 +980,74 @@ export class SessionRuntime implements ManagedRuntime {
     this.spawnedRuntimeToolsRevisionValue = req.extensions.runtimeTools?.revision
     this.spawnedManagedMcpRevisionValue = this.managedMcpRevision(req.extensions.managedMcp)
     this.spawnedAgentProfileKeyValue = req.extensions.agentProfileKey
-    if (spawned.pushTurn && this.closePolicy === 'persistent') {
-      const frame = this.openFrame(false)
-      this.startPump(spawned, channelToken)
-      yield* this.consumeFrame(frame)
-      return
-    }
-    yield* this.consumeTurnScoped(spawned)
+    this.connectAgent(spawned)
+    return channelToken
   }
 
-  // 어댑터의 비동기 준비 단계. 취소(턴 중단·채널 회수·런타임 폐기)는 신호로 전달하고, 끝났을 때
-  // 취소돼 있으면 띄우지 않는다. 실패·취소 모두 최초 제출을 되돌리고 던진다.
-  private async prepareSpawn(req: TurnRequest): Promise<unknown> {
-    // 턴 중단(채널 없음)·채널 회수·런타임 폐기는 모두 이 신호를 abort 한다(`markAborted`·`retireChannel`).
-    const signal = this.channelController.signal
-    const prepared = await this.adapter.prepareTurn?.(req, signal)
-    if (signal.aborted || this.cancelled) throw new Error('submission_cancelled:before-spawn')
-    if (req.canSubmitInitial && !req.canSubmitInitial())
-      throw new Error('submission_stale:before-spawn')
-    return prepared
-  }
-
-  // 턴-스코프 소비(0067 이전 동작 보존) — terminal 에서 핸들을 닫는다(mock/oneshot).
-  private async *consumeTurnScoped(live: LiveTurn): AsyncIterable<NormalizedEvent> {
-    let terminal = false
+  // 어댑터 채널의 agent 앱에 처리기 쪽 client 앱을 잇고 `initialize` 로 프로토콜을 연다(0362 D-004). 갱신과 사용자
+  // 응답 요청은 채널 신호를 따른다 — 내려간 채널의 늦은 갱신은 그림자 기록기로만 간다.
+  private connectAgent(spawned: LiveTurn): void {
+    this.agentConnection = undefined
+    const agentApp = spawned.agent
+    if (!agentApp) return
+    const channelSignal = this.channelController.signal
     const channelToken = this.channelTokenValue
-    try {
-      for await (const batch of live.eventBatches) {
-        if (this.live !== live || this.channelTokenValue !== channelToken) return
-        this.routeProviderEvents(batch)
-        for (const ev of batch.events) yield ev
-        terminal = batch.events.some(isTerminal)
-        if (terminal) {
-          live.close()
-          this.status.markLive()
+    const connection = acpClientApp({
+      update: (notification) => {
+        if (channelSignal.aborted) {
+          this.acpClient.update(notification)
+          return
         }
-      }
-      if (!terminal) this.status.markLive()
-    } catch (err) {
-      if (!this.cancelled) {
-        this.status.markError(null)
-        this.delegate.onChannelFailed?.()
-      }
-      throw err
-    } finally {
-      this.retireChannel(live)
-    }
+        this.acpState.update(notification)
+        this.routeEvent(
+          channelToken,
+          sessionEventOfAcp(notification.sessionId, notification.update)
+        )
+        this.notifyChannelActivity()
+      },
+      extension: (notification) => {
+        if (channelSignal.aborted) {
+          this.acpClient.extension?.(notification)
+          return
+        }
+        this.acpState.extension(notification)
+        try {
+          this.routeExtension(channelToken, notification)
+        } catch (error) {
+          this.failChannel(channelToken, error)
+        }
+      },
+      requestPermission: async (params, signal) =>
+        (await this.answerUserRequest(
+          channelSignal,
+          { method: methods.client.session.requestPermission, params },
+          signal
+        )) as Awaited<ReturnType<AcpClientHandlers['requestPermission']>>,
+      createElicitation: async (params, signal) =>
+        (await this.answerUserRequest(
+          channelSignal,
+          { method: methods.client.elicitation.create, params },
+          signal
+        )) as Awaited<ReturnType<AcpClientHandlers['createElicitation']>>
+    }).connect(agentApp)
+    this.agentConnection = connection
+    connection.agent
+      .request(methods.agent.initialize, {
+        protocolVersion: ACP_PROTOCOL_VERSION,
+        info: ACP_AGENT_INFO,
+        capabilities: {}
+      })
+      .catch((error: unknown) =>
+        getLogger().child('engine').error('acp.initialize.failed', error, {
+          provider: this.adapter.id
+        })
+      )
   }
 
   // consumer 조기 이탈(coordinator return/throw) 시 채널은 유지하되 이 턴 잔여를 draining 으로
   // 넘긴다 — 다음 terminal 까지 드랍(routeEvent). 에러 시 상태 전이는 pump(finishPump)가 아니라
   // 소비 측에서 판정한다(cancelled 우선).
-  private async *consumeFrame(frame: Frame): AsyncIterable<NormalizedEvent> {
+  private async *consumeFrame(frame: Frame): AsyncIterable<SessionEvent> {
     const toolContext = this.runtimeToolContext
     this.consumingFrame = frame
     try {
@@ -649,9 +1073,10 @@ export class SessionRuntime implements ManagedRuntime {
     if (claimUnframed) {
       const backlog = this.unframed.splice(0)
       for (let index = 0; index < backlog.length; index += 1) {
-        const batch = backlog[index]
-        for (const ev of batch.events) frame.push(ev)
-        if (batch.events.some(isTerminal)) {
+        const { events, ended, pending } = backlog[index]
+        for (const marker of pending ?? []) frame.pushPending(marker)
+        for (const ev of events) frame.push(ev)
+        if (ended) {
           // 이미 terminal까지 적체된 자동 턴은 여기서 닫는다. 뒤쪽 배치는 다음 listen의 소유라
           // 다시 unframed에 남기고, 닫힌 프레임을 routing slot에 걸어 새 이벤트를 유실시키지 않는다.
           this.unframed.push(...backlog.slice(index + 1))
@@ -668,60 +1093,52 @@ export class SessionRuntime implements ManagedRuntime {
 
   private startPump(live: LiveTurn, channelToken: number): void {
     this.pumpRunning = true
+    this.pumpStreamEnded = false
+    this.routedSegments = this.acpState.endedSegments
     this.notifyChannelActivity()
     void (async () => {
       let pumpError: unknown = null
       try {
-        for await (const batch of live.eventBatches) {
-          if (this.live !== live || this.channelTokenValue !== channelToken) return
-          this.routeBatch(channelToken, batch)
-          this.notifyChannelActivity()
-        }
+        // 발행이 끝났다 — 연결에 남은 갱신이 모두 처리기에 적용된 뒤에 끝낸다(배달 경계, D-004).
+        await live.finished
+        if (this.live === live) this.pumpStreamEnded = true
+        await this.flushAcp(live)
       } catch (err) {
         pumpError = err
       }
-      if (this.live !== live) return
+      if (this.live !== live || this.channelTokenValue !== channelToken) return
       this.finishPump(pumpError)
     })()
   }
 
-  private routeBatch(channelToken: number, batch: ProviderMessageBatch): void {
+  // 같은 연결의 배달 경계 — 발행 끝에서만 쓴다. 이 요청의 응답이 오면 그 앞의 `session/update` 가 모두 처리기에 적용됐다.
+  private async flushAcp(live: LiveTurn): Promise<void> {
+    const agent = this.live === live ? this.agentConnection?.agent : undefined
+    if (!agent) return
+    await agent.request(OO_ACP_FLUSH, {}).catch(() => undefined)
+  }
+
+  // 구간의 끝은 포트 idle 이다(0350). 포트가 running 을 알린 적 없이 온 끝(running 전 실패)은 그 자체로 끝이고,
+  // 포트가 running 인 동안 온 끝은 구간을 끝내지 않는다.
+  private segmentEnded(ev: SessionEvent): boolean {
+    const idleTransition = this.acpState.endedSegments !== this.routedSegments
+    this.routedSegments = this.acpState.endedSegments
+    return idleTransition || (this.acpState.foreground === 'idle' && isTurnEnd(ev))
+  }
+
+  // 갱신 한 건 → 세션 이벤트 한 건(0362 D-006). 받은 차례대로 프레임에 넣고, 구간이 끝나면 프레임을 닫는다.
+  private routeEvent(channelToken: number | null, ev: SessionEvent): void {
     if (this.channelTokenValue !== channelToken) return
-    this.routeProviderEvents(batch)
-    if (batch.events.length === 0) return
-    for (const event of batch.events) {
-      if (this.adapter.id === 'claude') {
-        if (event.type === 'tool.call.started' && event.toolName.startsWith('mcp__'))
-          this.activeMcpCalls.add(event.toolRunId)
-        else if (event.type === 'tool.call.completed') this.activeMcpCalls.delete(event.toolRunId)
-        else if (event.type === 'tool.call.retracted')
-          for (const id of event.toolRunIds) this.activeMcpCalls.delete(id)
-      }
-      if (event.type === 'session.schedules') {
-        this.schedules = event.schedules
-        this.pendingWakeup = event.pendingWakeup === true
-        this.scheduleSessionId = event.sessionId
-        this.delegate.onSessionSchedules?.(event.sessionId, event.schedules, this.pendingWakeup)
-      }
-    }
-    const terminal = batch.events.some(isTerminal)
-    // CLI 메인 루프 mid-turn 추적(0143) — 어떤 경로(프레임/드레인/unframed)든 터미널 = 유휴 복귀,
-    // 비-terminal 은 백그라운드 스코프(child·subagent.task)를 제외하고 진행 중으로 굴린다.
-    if (terminal) this.cliBusy = false
-    else if (batch.events.some((ev) => !isBackgroundScoped(ev))) this.cliBusy = true
+    const ended = this.segmentEnded(ev)
+    if (this.adapter.id === 'claude') this.trackMcpCall(ev)
     if (this.draining) {
-      // interrupt는 메인 응답만 버린다. 독립 작업의 자식 본문/생각/도구 결과는 다음
-      // 수신 프레임으로 넘기며, provider lane은 위에서 이미 정확히 한 번 처리했다.
-      const background = batch.events.filter(isBackgroundScoped)
-      if (background.length > 0) {
-        if (this.frame) {
-          for (const event of background) this.frame.push(event)
-        } else {
-          this.unframed.push({ sequence: batch.sequence, events: background })
-        }
+      // interrupt 는 메인 응답만 버린다. 독립 작업의 하위 세션 갱신은 다음 수신 프레임으로 넘긴다.
+      if (isBackgroundScoped(ev)) {
+        if (this.frame) this.frame.push(ev)
+        else this.unframed.push({ events: [ev], ended: false })
       }
-      // 조기 이탈한 턴의 잔여 — terminal 에서 드레인 종료, 채널 유휴 복귀.
-      if (terminal) {
+      // 조기 이탈한 턴의 잔여 — 구간이 끝나면(포트 idle) 드레인 종료, 채널 유휴 복귀.
+      if (ended) {
         this.draining = false
         this.status.markLive()
         // 응답 취소 뒤 열린 수신 프레임은 이 경계를 기다린다. 취소된 tail은 전달하지 않고
@@ -736,9 +1153,8 @@ export class SessionRuntime implements ManagedRuntime {
     }
     const frame = this.frame
     if (frame) {
-      // terminal 전이는 배치 전체가 같은 프레임에 들어간 뒤 적용한다.
-      for (const ev of batch.events) frame.push(ev)
-      if (terminal) {
+      frame.push(ev)
+      if (ended) {
         this.frame = null
         frame.end()
         this.status.markLive()
@@ -746,22 +1162,86 @@ export class SessionRuntime implements ManagedRuntime {
       return
     }
     // 프레임 밖 — CLI 가 자기 큐 잔존분을 자동 픽업해 시작한 턴(0067 W3 에서 자동 프레임 오픈).
-    this.unframed.push(batch)
+    this.unframed.push({ events: [ev], ended })
   }
 
-  private routeProviderEvents(batch: ProviderMessageBatch): void {
-    for (const event of batch.providerEvents ?? []) {
-      if (!event.source.replay) {
-        this.providerSource = event.source
-        if (event.sessionId) this.providerSessionId = event.sessionId
-      }
-      try {
-        this.delegate.onProviderEvent?.(event)
-      } catch {
-        // Persistence/observer exceptions can contain the original provider payload.
-        // Terminate this failed channel with a safe error, never propagate that detail.
-        throw new Error('Provider event observation failed')
-      }
+  // MCP 도구 호출의 활성 집합(claude) — 끝나거나 거둔 호출을 뺀다. 턴 취소 중에도 정확해야 pushTurn 판정이 맞는다.
+  private trackMcpCall(ev: SessionEvent): void {
+    const update = updateOf(ev)
+    if (update?.sessionUpdate !== 'tool_call_update') return
+    const id = update.toolCallId
+    const retracted = ev.oo !== undefined && 'retracted' in ev.oo
+    if (
+      retracted ||
+      update.status === 'completed' ||
+      update.status === 'failed' ||
+      update.status === 'cancelled'
+    )
+      this.activeMcpCalls.delete(id)
+    else if (update.title?.startsWith('mcp__')) this.activeMcpCalls.add(id)
+  }
+
+  // 확장 갱신 — 스케줄 · 산출물 확인은 이벤트로, 원본 기록 · 백그라운드 사실은 받은 차례대로 보낸다(D-007 · D-019).
+  private routeExtension(
+    channelToken: number | null,
+    notification: OoAcpExtensionNotification
+  ): void {
+    const update = notification.update
+    if (this.channelTokenValue !== channelToken) return
+    if (update.sessionUpdate === OO_SCHEDULES_UPDATE) {
+      this.schedules = update.schedules
+      this.pendingWakeup = update.pendingWakeup === true
+      this.scheduleSessionId = notification.sessionId
+      this.delegate.onSessionSchedules?.(
+        notification.sessionId,
+        update.schedules,
+        this.pendingWakeup
+      )
+      return
+    }
+    if (update.sessionUpdate === OO_OUTPUT_CAPTURED_UPDATE) {
+      this.routeEvent(channelToken, outputCapturedEvent(notification.sessionId, update))
+      this.notifyChannelActivity()
+      return
+    }
+    if (update.sessionUpdate === OO_BACKGROUND_FACT) this.routeProvider(update.fact)
+    else if (update.sessionUpdate === OO_PROVIDER_MESSAGE)
+      this.routeProvider({
+        type: 'provider.message',
+        sessionId: update.providerSessionId,
+        source: update.source,
+        raw: update.raw,
+        ...(update.interpretationErrors
+          ? { interpretationErrors: update.interpretationErrors }
+          : {})
+      })
+  }
+
+  private routeProvider(item: OoProviderRecord | BackgroundFact): void {
+    this.noteProviderSource(item.source, item.sessionId)
+    this.observeProvider(() => this.delegate.onProviderEvent?.(item))
+  }
+
+  // 처리기 쪽 갱신 처리의 오류 — 채널을 실패로 내린다(펌프 오류와 같은 처리).
+  private failChannel(channelToken: number | null, error: unknown): void {
+    if (channelToken === null || this.channelTokenValue !== channelToken || this.live === null)
+      return
+    this.finishPump(error)
+  }
+
+  private noteProviderSource(source: BackgroundEventSource, sessionId: string | undefined): void {
+    if (source.replay) return
+    this.providerSource = source
+    if (sessionId) this.providerSessionId = sessionId
+  }
+
+  private observeProvider(observe: () => void): void {
+    try {
+      observe()
+    } catch {
+      // Persistence/observer exceptions can contain the original provider payload.
+      // Terminate this failed channel with a safe error, never propagate that detail.
+      throw new Error('Provider event observation failed')
     }
   }
 
@@ -771,7 +1251,6 @@ export class SessionRuntime implements ManagedRuntime {
     if (err != null && !this.cancelled) this.delegate.onChannelFailed?.()
     this.pumpRunning = false
     this.draining = false
-    this.cliBusy = false
     const frame = this.frame
     this.frame = null
     if (frame) {
@@ -798,13 +1277,13 @@ export class SessionRuntime implements ManagedRuntime {
   // 남아 다음 openFrame 백로그 합류로 무손실 이월된다. listen 프레임이 아니면 no-op(일반 턴
   // 프레임 오폐쇄 방지).
   //
-  // 0143 유예: CLI 가 자동(알림) 턴을 진행 중(cliBusy)이면 **no-op** — 그 턴의 terminal 이 listen
+  // 0143 유예: 하네스가 자동(알림) 턴을 진행 중(포트가 idle 아님)이면 **no-op** — 그 턴의 끝이 listen
   // 프레임을 자연 마감하고 턴-후 루프가 held 를 flush 한다. mid-turn 에 프레임을 닫고 pushTurn
   // 하면 auto-turn 의 잔여/terminal 이 steer 프레임으로 오귀속돼(steer 세션 사망) 됐었다.
   endListenFrame(): void {
     const frame = this.frame
     if (frame == null || frame !== this.listenFrame) return
-    if (this.cliBusy || this.draining) return
+    if (this.acpState.foreground !== 'idle' || this.draining) return
     this.frame = null
     this.listenFrame = null
     frame.end()
@@ -831,7 +1310,6 @@ export class SessionRuntime implements ManagedRuntime {
     this.consumingFrame = null
     this.listenFrame = null
     this.draining = false
-    this.cliBusy = false
     this.unframed = []
     this.pumpRunning = false
     this.retireChannel()
@@ -840,19 +1318,25 @@ export class SessionRuntime implements ManagedRuntime {
   // frame/drain/backlog 전이는 각 종료 경로가 소유한다. 여기서는 현재 채널의 자원만 회수한다.
   private retireChannel(live = this.live): void {
     if (live !== this.live) return
-    // 자연 스트림 종료·오류도 명시 teardown과 같은 채널 수명 경계다. 어댑터의 늦은 콜백과
-    // retirement observer가 현재 턴 위임에 접근하기 전에 캡처된 신호부터 무효화한다.
-    this.channelController.abort()
-    this.channelController = new AbortController()
-    this.runtimeToolContext?.close()
-    this.runtimeToolContext = null
+    // 채널을 내릴 때도 수명 기계의 끝(idle cancelled)이 처리기에 먼저 닿는다(0360 D-008).
     try {
-      this.notifyChannelRetired()
+      live?.close()
     } finally {
+      // 자연 스트림 종료·오류도 명시 teardown과 같은 채널 수명 경계다. 어댑터의 늦은 콜백과
+      // retirement observer가 현재 턴 위임에 접근하기 전에 캡처된 신호부터 무효화한다.
+      this.channelController.abort()
+      this.channelController = new AbortController()
+      this.acpState.reset()
+      this.insertions.reset()
+      this.insertions = new InsertionCorrelation()
+      this.runtimeToolContext?.close()
+      this.runtimeToolContext = null
       try {
-        live?.close()
+        this.notifyChannelRetired()
       } finally {
         this.live = null
+        // 연결은 참조만 놓는다 — `connection.close()` 는 아직 배달되지 않은 들어오는 메시지를 버린다(0360 D-008).
+        this.agentConnection = undefined
         this.activeMcpCalls.clear()
         this.spawnedSettings = undefined
         this.spawnedFingerprint = undefined
@@ -941,6 +1425,8 @@ export class SessionRuntime implements ManagedRuntime {
     for (const key of ADAPTER_DELEGATE_KEYS) {
       if (req[key] !== undefined) wrapped[key] = forward[key]
     }
+    // 포트 어댑터는 사용자 응답 요청을 client 메서드로 낸다(ADR-023) — 승인 위임을 직접 받지 않는다.
+    if (this.adapter.acpPrompt) wrapped.requestApproval = undefined
     return {
       ...req,
       signal: this.channelController.signal,
@@ -949,6 +1435,22 @@ export class SessionRuntime implements ManagedRuntime {
       ...wrapped,
       runtimeToolContext: this.runtimeToolContext ?? undefined
     }
+  }
+
+  // 사용자 응답 요청(권한·입력)을 승인 위임에 묻는다 — 채널이 내려갔거나 요청이 취소됐으면 허락이 아니다(ADR-023).
+  private async answerUserRequest(
+    channelSignal: AbortSignal,
+    request: AcpUserRequest,
+    signal?: AbortSignal
+  ): Promise<AcpUserResponse> {
+    if (channelSignal.aborted || signal?.aborted) return acpUserResponse(request, undefined, true)
+    let resolution
+    try {
+      resolution = await this.delegate.requestApproval?.(acpUserAction(request), signal)
+    } catch {
+      resolution = undefined
+    }
+    return acpUserResponse(request, resolution, channelSignal.aborted || signal?.aborted === true)
   }
 
   confirmRuntimeToolSession(sessionId: string): void {
@@ -985,7 +1487,10 @@ export class SessionRuntime implements ManagedRuntime {
         if (this.frame === deliveryFrame) {
           this.frame = null
           // 유휴 수신에는 버릴 응답이 없다. 이때 drain을 세우면 다음 cron 턴을 지운다.
-          this.draining = deliveryFrame !== this.listenFrame || this.cliBusy || this.draining
+          this.draining =
+            deliveryFrame !== this.listenFrame ||
+            this.acpState.foreground !== 'idle' ||
+            this.draining
         }
         // provider 한 메시지에서 delta 뒤 error 가 함께 정규화돼 이미 프레임 큐에 들어왔더라도
         // 취소를 실패로 재표시하지 않는다 — **error 만** 걷어내고 부분 답변·telemetry 는 배달한다.
@@ -1037,8 +1542,64 @@ export class SessionRuntime implements ManagedRuntime {
   async setPermissionMode(mode: NormalizedPermissionMode): Promise<void> {
     const live = this.live
     if (!live) throw new Error('No live channel for permission update')
-    await live.setPermissionMode(mode)
+    if (!(await this.setConfig(live, 'permission_mode', mode))) await live.setPermissionMode(mode)
     if (this.live !== live) throw new Error('Live channel changed during permission update')
+  }
+
+  /**
+   * 포트 설정 옵션으로 값을 바꾼다(ADR-020). 채널이 그 설정을 알리지 않았으면 거짓을 돌려준다(호출자가 옛 길로).
+   * 받지 않는 값(-32602)은 오류다 — 턴별 설정은 `applySettings` 가 따로 건너뛴다.
+   */
+  private async setConfig(live: LiveTurn, configId: string, value: string): Promise<boolean> {
+    // 채널이 알린 설정만 이 길로 간다 — 알리지 않은 설정은 어댑터가 받지 않으므로 호출자의 옛 길이 맡는다.
+    const agent = this.live === live ? this.agentConnection?.agent : undefined
+    if (!agent || !this.acpState.config.has(configId)) return false
+    if (this.acpState.config.get(configId) === value) return true
+    await agent.request(methods.agent.session.setConfigOption, {
+      sessionId: this.acpState.configSession ?? '',
+      configId,
+      type: 'id',
+      value
+    })
+    return true
+  }
+
+  /**
+   * 턴별 설정(모델·권한 모드·effort·에이전트·변형)을 push 전에 포트 설정 옵션으로 바꾼다 — 채널이 알린 설정 중
+   * 지금 값과 다른 것만. 받지 않는 값(-32602)은 기본값이 있는 설정이면 기본값으로, 아니면 그대로 두고, 하네스 적용
+   * 실패는 이 턴의 오류다.
+   * 같은 공급자 안의 모델 변경도 여기서 적용한다 — 채널을 다시 띄우지 않는다(0352 D-003).
+   */
+  private async applySettings(live: LiveTurn, req: TurnRequest): Promise<void> {
+    // 값이 없을 때의 뜻(0352 D-013): 모델·권한 모드·effort 는 그대로, 에이전트·변형은 하네스 기본값이다 —
+    // 0352 전 OpenCode 는 에이전트·변형을 prompt 마다 실었고, 없으면 기본값으로 보냈다.
+    const wanted: [string, string | undefined, 'keep' | 'default'][] = [
+      ['model', req.model, 'keep'],
+      ['permission_mode', req.permissionMode, 'keep'],
+      ['effort', req.effort, 'keep'],
+      ['agent', req.harnessAgent, 'default'],
+      ['variant', req.modelVariant, 'default']
+    ]
+    for (const [configId, requested, absent] of wanted) {
+      const value = requested ?? (absent === 'default' ? ACP_CONFIG_DEFAULT : undefined)
+      if (value === undefined) continue
+      try {
+        if (!(await this.setConfig(live, configId, value))) continue
+      } catch (error) {
+        if (!(error instanceof RequestError && error.code === ACP_INVALID_PARAMS)) throw error
+        // 받지 않는 값: 기본값이 있는 설정은 기본값으로(그 설정 없이 보낸다), 나머지는 그대로다(D-014).
+        if (absent === 'default' && value !== ACP_CONFIG_DEFAULT)
+          await this.setConfig(live, configId, ACP_CONFIG_DEFAULT).catch((fallback: unknown) => {
+            if (!(fallback instanceof RequestError && fallback.code === ACP_INVALID_PARAMS))
+              throw fallback
+          })
+        continue
+      }
+      if (configId === 'model') {
+        this.spawnedModelValue = req.model
+        this.spawnedPermissionModelValue = req.permissionModel ?? req.model
+      }
+    }
   }
 
   async interrupt(): Promise<void> {
@@ -1046,17 +1607,57 @@ export class SessionRuntime implements ManagedRuntime {
   }
 
   async setModel(model?: string): Promise<void> {
-    await this.live?.setModel(model)
+    const live = this.live
+    if (!live) return
+    if (!(await this.setConfig(live, 'model', model ?? ACP_CONFIG_DEFAULT)))
+      await live.setModel(model)
   }
 
+  // 작업 중지(ADR-025) — 포트 어댑터는 ACP 요청으로 멈춘다: 터미널은 terminal/cancel, 합성 도구 호출은 tool_call/cancel,
+  // 하위 세션은 그 하위 세션의 session/cancel. 채널이 cancel 능력을 알린 대상만이고, 없으면 멈출 수 없다. 지금 길
+  // 어댑터(개발 모드 MockAdapter)는 어댑터 함수 그대로다(H5).
   async stopTask(taskId: string): Promise<void> {
     const live = this.live
     if (!live) throw new Error('No live channel for task stop')
-    await live.stopTask(taskId)
+    const agent =
+      this.adapter.acpPrompt && this.live === live ? this.agentConnection?.agent : undefined
+    if (agent) {
+      const target = this.acpState.cancelTarget(taskId)
+      // 대상이 없으면 멈출 수 없다 — 채널이 cancel 능력을 알린 대상만 멈춘다.
+      if (!target) throw new Error('This task cannot be stopped')
+      if (target.kind === 'terminal')
+        await agent.request(methods.agent.terminal.cancel, {
+          sessionId: target.sessionId,
+          terminalId: target.terminalId
+        })
+      else if (target.kind === 'tool_call')
+        await agent.request(methods.agent.toolCall.cancel, {
+          sessionId: target.sessionId,
+          toolCallId: target.toolCallId
+        })
+      else await agent.notify(methods.agent.session.cancel, { sessionId: target.sessionId })
+    } else await live.stopTask(taskId)
     if (this.live !== live) throw new Error('Live channel changed during task stop')
   }
 
+  // 백그라운드로 보내기 — ACP v2 에 없는 요청이라 Orcinus orca 확장 요청이다(ADR-025). 그 도구 호출의 세션으로 보내고,
+  // 세션을 모르거나(채널 갱신 전) 확장이 없거나 거부하면 false.
   async backgroundTask(toolUseId: string): Promise<boolean> {
-    return (await this.live?.backgroundTask(toolUseId)) ?? false
+    const live = this.live
+    if (!live) return false
+    const agent =
+      this.adapter.acpPrompt && this.live === live ? this.agentConnection?.agent : undefined
+    if (!agent) return live.backgroundTask(toolUseId)
+    const sessionId = this.acpState.toolCallSession(toolUseId)
+    if (sessionId === undefined) return false
+    try {
+      const response = (await agent.request(OO_BACKGROUND_TOOL_CALL, {
+        sessionId,
+        toolCallId: toolUseId
+      })) as { backgrounded?: unknown } | undefined
+      return response?.backgrounded === true
+    } catch {
+      return false
+    }
   }
 }

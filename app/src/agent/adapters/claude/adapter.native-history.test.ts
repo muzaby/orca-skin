@@ -51,7 +51,7 @@ describe('ClaudeAdapter native history port', () => {
       text: 'explicit next input',
       env,
       model: 'orcinus-orca-runtime-model',
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
     try {
       const options = query.mock.calls[0]?.[0].options

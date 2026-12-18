@@ -6,6 +6,7 @@
 
 import type { ClientRef } from '../../../node/contracts/client'
 import type { ClassifiedError } from '../../../shared/ipc'
+import { modelIdentity } from '../../../shared/model-identity'
 import type { AgentKind } from '../../../shared/agent-kind'
 import { continuityLangFor, type ContinuityLang } from '../../../shared/continuity-lang'
 import type { SessionAdapter } from '../../../node/adapters/common/types'
@@ -213,6 +214,8 @@ export interface ResolvedTurnProvider {
   prepared: PreparedHarnessConfig
   providerKey: string | null
   model?: string
+  // 이 공급자의 모델 선택지 — 어댑터의 `model` 설정 옵션이 알린다(0352 · ADR-020). 값은 `model` 과 같은 식별자.
+  modelOptions?: { value: string; name: string }[]
   permissionModel?: string
   titleModel?: string
 }
@@ -299,6 +302,9 @@ export async function resolveTurnProvider(
     providerKey: selected.key,
     prepared,
     ...(model ? { model } : {}),
+    ...(models.length > 0
+      ? { modelOptions: models.map((item) => ({ value: modelIdentity(item), name: item.alias })) }
+      : {}),
     ...(permissionModel !== undefined ? { permissionModel } : {}),
     ...(titleModel ? { titleModel } : {})
   }

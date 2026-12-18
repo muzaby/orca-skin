@@ -188,7 +188,9 @@ try {
   const { SessionRuntime } = await loader.ssrLoadModule(
     '/src/agent/features/sessions/session-runtime.ts'
   )
-  const { primaryModelScore } = await loader.ssrLoadModule('/src/node/shared/usage/primary-model.ts')
+  const { primaryModelScore } = await loader.ssrLoadModule(
+    '/src/node/shared/usage/primary-model.ts'
+  )
   const cases = [
     { group: 'A', mode: 'delta', window: 200_000 },
     { group: 'B', mode: 'p1', window: 200_000 },
@@ -242,7 +244,7 @@ try {
           cwd,
           model: MODEL,
           env,
-          extensions: { skills: [], hooks: { normalized: {} } }
+          extensions: { skills: [] }
         })) {
           eventTypes.push(event.type)
           if (event.type === 'error') throw new Error(event.error.message)

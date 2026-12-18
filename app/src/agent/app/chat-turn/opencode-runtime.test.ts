@@ -116,6 +116,17 @@ function fixture(): {
       emit(
         openCodeEvent('message.updated', {
           sessionID: 's1',
+          info: {
+            id: body.messageID,
+            sessionID: 's1',
+            role: 'user',
+            time: { created: 100 }
+          } as never
+        })
+      )
+      emit(
+        openCodeEvent('message.updated', {
+          sessionID: 's1',
           info: assistantMessage('s1', body.messageID, `assistant-${body.messageID}`)
         })
       )
@@ -219,7 +230,7 @@ function admission(
       text: batch.text,
       promptUuid: batch.uuid,
       model: 'fixture/model',
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     }
   )
   return { request, pending, commit: vi.spyOn(pending, 'commitMany') }

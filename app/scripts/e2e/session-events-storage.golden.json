@@ -1,0 +1,687 @@
+{
+  "text": {
+    "artifacts": [],
+    "background": [],
+    "failures": [],
+    "messages": [
+      {
+        "complete": 1,
+        "content": "첫 질문",
+        "id": 1,
+        "messageKey": "u:<id1>",
+        "native": [
+          "<id1>"
+        ],
+        "parts": [
+          {
+            "payload": {
+              "text": "첫 질문"
+            },
+            "toolRunId": null,
+            "type": "text"
+          }
+        ],
+        "role": "user",
+        "sessionId": "s1"
+      },
+      {
+        "complete": 1,
+        "content": "답입니다",
+        "id": 2,
+        "messageKey": "a:<id2>",
+        "native": [
+          "a2-assistant"
+        ],
+        "parts": [
+          {
+            "payload": {
+              "text": "답입니다"
+            },
+            "toolRunId": null,
+            "type": "text"
+          }
+        ],
+        "role": "assistant",
+        "sessionId": "s1"
+      }
+    ],
+    "sessions": [
+      {
+        "agentKind": "code",
+        "backend": "claude",
+        "createdAt": "<t>",
+        "cwd": "C:/oo/0359",
+        "id": "s1",
+        "modelFamily": null,
+        "preview": "답입니다",
+        "projectId": null,
+        "providerKey": "claude",
+        "title": "첫 질문"
+      }
+    ],
+    "usage": [
+      {
+        "messageId": 2,
+        "usage": {
+          "costUsd": 0.01,
+          "durationMs": 1,
+          "inputTokens": 10,
+          "numTurns": 1,
+          "outputTokens": 5
+        }
+      }
+    ]
+  },
+  "tool": {
+    "artifacts": [],
+    "background": [],
+    "failures": [],
+    "messages": [
+      {
+        "complete": 1,
+        "content": "파일을 읽어 줘",
+        "id": 1,
+        "messageKey": "u:<id1>",
+        "native": [
+          "<id1>"
+        ],
+        "parts": [
+          {
+            "payload": {
+              "text": "파일을 읽어 줘"
+            },
+            "toolRunId": null,
+            "type": "text"
+          }
+        ],
+        "role": "user",
+        "sessionId": "s1"
+      },
+      {
+        "complete": 1,
+        "content": "읽겠습니다a 는 1 입니다",
+        "id": 2,
+        "messageKey": "a:<id2>",
+        "native": [
+          "b2-assistant",
+          "b2-assistant",
+          "b3-user",
+          "b4-assistant"
+        ],
+        "parts": [
+          {
+            "payload": {
+              "text": "읽겠습니다"
+            },
+            "toolRunId": null,
+            "type": "text"
+          },
+          {
+            "payload": {
+              "args": {
+                "file_path": "a.ts"
+              },
+              "toolName": "Read"
+            },
+            "toolRunId": "toolu_1",
+            "type": "tool_call"
+          },
+          {
+            "payload": {
+              "isError": false,
+              "result": "export const a = 1"
+            },
+            "toolRunId": "toolu_1",
+            "type": "tool_result"
+          },
+          {
+            "payload": {
+              "text": "a 는 1 입니다"
+            },
+            "toolRunId": null,
+            "type": "text"
+          }
+        ],
+        "role": "assistant",
+        "sessionId": "s1"
+      }
+    ],
+    "sessions": [
+      {
+        "agentKind": "code",
+        "backend": "claude",
+        "createdAt": "<t>",
+        "cwd": "C:/oo/0359",
+        "id": "s1",
+        "modelFamily": null,
+        "preview": "a 는 1 입니다",
+        "projectId": null,
+        "providerKey": "claude",
+        "title": "파일을 읽어 줘"
+      }
+    ],
+    "usage": [
+      {
+        "messageId": 2,
+        "usage": {
+          "costUsd": 0.01,
+          "durationMs": 1,
+          "inputTokens": 10,
+          "numTurns": 1,
+          "outputTokens": 5
+        }
+      }
+    ]
+  },
+  "thinking": {
+    "artifacts": [],
+    "background": [],
+    "failures": [],
+    "messages": [
+      {
+        "complete": 1,
+        "content": "생각해 줘",
+        "id": 1,
+        "messageKey": "u:<id1>",
+        "native": [
+          "<id1>"
+        ],
+        "parts": [
+          {
+            "payload": {
+              "text": "생각해 줘"
+            },
+            "toolRunId": null,
+            "type": "text"
+          }
+        ],
+        "role": "user",
+        "sessionId": "s1"
+      },
+      {
+        "complete": 1,
+        "content": "생각한 답압축 뒤 답",
+        "id": 2,
+        "messageKey": "a:<id2>",
+        "native": [
+          "c2-assistant",
+          "c2-assistant",
+          "c3-compact",
+          "c4-assistant"
+        ],
+        "parts": [
+          {
+            "payload": {
+              "signature": "sig-1",
+              "text": "음, 따져 보면"
+            },
+            "toolRunId": null,
+            "type": "reasoning"
+          },
+          {
+            "payload": {
+              "text": "생각한 답"
+            },
+            "toolRunId": null,
+            "type": "text"
+          },
+          {
+            "payload": {
+              "postTokens": 100,
+              "preTokens": 1000,
+              "trigger": "manual"
+            },
+            "toolRunId": null,
+            "type": "compact_boundary"
+          },
+          {
+            "payload": {
+              "text": "압축 뒤 답"
+            },
+            "toolRunId": null,
+            "type": "text"
+          }
+        ],
+        "role": "assistant",
+        "sessionId": "s1"
+      }
+    ],
+    "sessions": [
+      {
+        "agentKind": "code",
+        "backend": "claude",
+        "createdAt": "<t>",
+        "cwd": "C:/oo/0359",
+        "id": "s1",
+        "modelFamily": null,
+        "preview": "압축 뒤 답",
+        "projectId": null,
+        "providerKey": "claude",
+        "title": "생각해 줘"
+      }
+    ],
+    "usage": [
+      {
+        "messageId": 2,
+        "usage": {
+          "costUsd": 0.01,
+          "durationMs": 1,
+          "inputTokens": 100,
+          "numTurns": 1,
+          "outputTokens": 5
+        }
+      }
+    ]
+  },
+  "subagent": {
+    "artifacts": [],
+    "background": [],
+    "failures": [],
+    "messages": [
+      {
+        "complete": 1,
+        "content": "하위 에이전트로 찾아 줘",
+        "id": 1,
+        "messageKey": "u:<id1>",
+        "native": [
+          "<id1>"
+        ],
+        "parts": [
+          {
+            "payload": {
+              "text": "하위 에이전트로 찾아 줘"
+            },
+            "toolRunId": null,
+            "type": "text"
+          }
+        ],
+        "role": "user",
+        "sessionId": "s1"
+      },
+      {
+        "complete": 1,
+        "content": "찾은 결과입니다",
+        "id": 2,
+        "messageKey": "a:<id2>",
+        "native": [
+          "d2-assistant",
+          "d4-user",
+          "d5-assistant"
+        ],
+        "parts": [
+          {
+            "payload": {
+              "args": {
+                "description": "찾기",
+                "prompt": "찾아라",
+                "subagent_type": "general-purpose"
+              },
+              "toolName": "Agent"
+            },
+            "toolRunId": "toolu_agent",
+            "type": "tool_call"
+          },
+          {
+            "payload": {
+              "parentToolRunId": "toolu_agent",
+              "text": "하위가 찾았다"
+            },
+            "toolRunId": null,
+            "type": "text"
+          },
+          {
+            "payload": {
+              "isError": false,
+              "result": "하위 결과"
+            },
+            "toolRunId": "toolu_agent",
+            "type": "tool_result"
+          },
+          {
+            "payload": {
+              "text": "찾은 결과입니다"
+            },
+            "toolRunId": null,
+            "type": "text"
+          }
+        ],
+        "role": "assistant",
+        "sessionId": "s1"
+      }
+    ],
+    "sessions": [
+      {
+        "agentKind": "code",
+        "backend": "claude",
+        "createdAt": "<t>",
+        "cwd": "C:/oo/0359",
+        "id": "s1",
+        "modelFamily": null,
+        "preview": "찾은 결과입니다",
+        "projectId": null,
+        "providerKey": "claude",
+        "title": "하위 에이전트로 찾아 줘"
+      }
+    ],
+    "usage": [
+      {
+        "messageId": 2,
+        "usage": {
+          "costUsd": 0.01,
+          "durationMs": 1,
+          "inputTokens": 10,
+          "numTurns": 1,
+          "outputTokens": 5
+        }
+      }
+    ]
+  },
+  "error": {
+    "artifacts": [],
+    "background": [],
+    "failures": [
+      {
+        "active": true,
+        "error": {
+          "category": "stream_error",
+          "message": "하네스 실행 오류",
+          "provider": "claude",
+          "retryable": true
+        },
+        "failure": {
+          "assistantMessageKey": "a:<id1>",
+          "failureId": "<id2>",
+          "occurredAt": "<t>",
+          "ownerUserMessageKey": "u:<id3>"
+        },
+        "nativeMessageId": null,
+        "sessionId": "s1"
+      }
+    ],
+    "messages": [
+      {
+        "complete": 1,
+        "content": "오류가 날 질문",
+        "id": 1,
+        "messageKey": "u:<id3>",
+        "native": [
+          "<id3>"
+        ],
+        "parts": [
+          {
+            "payload": {
+              "text": "오류가 날 질문"
+            },
+            "toolRunId": null,
+            "type": "text"
+          }
+        ],
+        "role": "user",
+        "sessionId": "s1"
+      },
+      {
+        "complete": 1,
+        "content": "하다가",
+        "id": 2,
+        "messageKey": "a:<id4>",
+        "native": [
+          "e2-assistant"
+        ],
+        "parts": [
+          {
+            "payload": {
+              "text": "하다가"
+            },
+            "toolRunId": null,
+            "type": "text"
+          }
+        ],
+        "role": "assistant",
+        "sessionId": "s1"
+      }
+    ],
+    "sessions": [
+      {
+        "agentKind": "code",
+        "backend": "claude",
+        "createdAt": "<t>",
+        "cwd": "C:/oo/0359",
+        "id": "s1",
+        "modelFamily": null,
+        "preview": "하다가",
+        "projectId": null,
+        "providerKey": "claude",
+        "title": "오류가 날 질문"
+      }
+    ],
+    "usage": [
+      {
+        "messageId": 2,
+        "usage": {
+          "costUsd": 0.01,
+          "durationMs": 1,
+          "inputTokens": 10,
+          "numTurns": 1,
+          "outputTokens": 5
+        }
+      }
+    ]
+  },
+  "work": {
+    "artifacts": [],
+    "background": [],
+    "failures": [],
+    "messages": [
+      {
+        "complete": 1,
+        "content": "작업해 줘",
+        "id": 1,
+        "messageKey": "u:<id1>",
+        "native": [
+          "<id1>"
+        ],
+        "parts": [
+          {
+            "payload": {
+              "text": "작업해 줘"
+            },
+            "toolRunId": null,
+            "type": "text"
+          }
+        ],
+        "role": "user",
+        "sessionId": "s1"
+      },
+      {
+        "complete": 1,
+        "content": "작업한 답",
+        "id": 2,
+        "messageKey": "a:<id2>",
+        "native": [
+          "f2-assistant"
+        ],
+        "parts": [
+          {
+            "payload": {
+              "boundary": {
+                "id": "<id3>",
+                "phase": "begin"
+              }
+            },
+            "toolRunId": null,
+            "type": "response_boundary"
+          },
+          {
+            "payload": {
+              "text": "작업한 답"
+            },
+            "toolRunId": null,
+            "type": "text"
+          },
+          {
+            "payload": {
+              "boundary": {
+                "id": "<id3>",
+                "outcome": "ended",
+                "phase": "end"
+              }
+            },
+            "toolRunId": null,
+            "type": "response_boundary"
+          }
+        ],
+        "role": "assistant",
+        "sessionId": "s1"
+      }
+    ],
+    "sessions": [
+      {
+        "agentKind": "work",
+        "backend": "claude",
+        "createdAt": "<t>",
+        "cwd": "C:/oo/0359",
+        "id": "s1",
+        "modelFamily": null,
+        "preview": "작업한 답",
+        "projectId": null,
+        "providerKey": "claude",
+        "title": "작업해 줘"
+      }
+    ],
+    "usage": [
+      {
+        "messageId": 2,
+        "usage": {
+          "costUsd": 0.01,
+          "durationMs": 1,
+          "inputTokens": 10,
+          "numTurns": 1,
+          "outputTokens": 5
+        }
+      }
+    ]
+  },
+  "turns": {
+    "artifacts": [],
+    "background": [],
+    "failures": [],
+    "messages": [
+      {
+        "complete": 1,
+        "content": "하나",
+        "id": 1,
+        "messageKey": "u:<id1>",
+        "native": [
+          "<id1>"
+        ],
+        "parts": [
+          {
+            "payload": {
+              "text": "하나"
+            },
+            "toolRunId": null,
+            "type": "text"
+          }
+        ],
+        "role": "user",
+        "sessionId": "s1"
+      },
+      {
+        "complete": 1,
+        "content": "첫 답",
+        "id": 2,
+        "messageKey": "a:<id2>",
+        "native": [
+          "g2-assistant"
+        ],
+        "parts": [
+          {
+            "payload": {
+              "text": "첫 답"
+            },
+            "toolRunId": null,
+            "type": "text"
+          }
+        ],
+        "role": "assistant",
+        "sessionId": "s1"
+      },
+      {
+        "complete": 1,
+        "content": "둘",
+        "id": 3,
+        "messageKey": "u:<id3>",
+        "native": [
+          "<id3>"
+        ],
+        "parts": [
+          {
+            "payload": {
+              "text": "둘"
+            },
+            "toolRunId": null,
+            "type": "text"
+          }
+        ],
+        "role": "user",
+        "sessionId": "s1"
+      },
+      {
+        "complete": 1,
+        "content": "둘째 답",
+        "id": 4,
+        "messageKey": "a:<id4>",
+        "native": [
+          "g4-assistant"
+        ],
+        "parts": [
+          {
+            "payload": {
+              "text": "둘째 답"
+            },
+            "toolRunId": null,
+            "type": "text"
+          }
+        ],
+        "role": "assistant",
+        "sessionId": "s1"
+      }
+    ],
+    "sessions": [
+      {
+        "agentKind": "code",
+        "backend": "claude",
+        "createdAt": "<t>",
+        "cwd": "C:/oo/0359",
+        "id": "s1",
+        "modelFamily": null,
+        "preview": "둘째 답",
+        "projectId": null,
+        "providerKey": "claude",
+        "title": "하나"
+      }
+    ],
+    "usage": [
+      {
+        "messageId": 2,
+        "usage": {
+          "costUsd": 0.01,
+          "durationMs": 1,
+          "inputTokens": 10,
+          "numTurns": 1,
+          "outputTokens": 5
+        }
+      },
+      {
+        "messageId": 4,
+        "usage": {
+          "costUsd": 0,
+          "durationMs": 1,
+          "inputTokens": 10,
+          "numTurns": 1,
+          "outputTokens": 5
+        }
+      }
+    ]
+  }
+}

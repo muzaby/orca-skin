@@ -42,7 +42,7 @@ describe('canonical Spark count (0249)', () => {
 
 // ── 0314 — 네 동작은 정본 상태만으로 답한다 (plan §10 규칙 A~D) ─────────────────
 //
-// 시드는 전부 `tracker.observe(event)` 다 — 어댑터 `providerEvents` 가 들어오는 그 진입점이다.
+// 시드는 전부 `tracker.observe(event)` 다 — 어댑터 배경 사실이 들어오는 그 진입점이다.
 
 type Observed = Parameters<BackgroundTaskTracker['observe']>[0]
 let seq = 0

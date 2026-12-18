@@ -4,7 +4,7 @@ import {
   applyBackgroundEvent,
   backgroundKey,
   emptyBackgroundState,
-  type BackgroundEvent,
+  type BackgroundFact,
   type BackgroundSessionState
 } from '../../../../../shared/background-task'
 import {
@@ -109,9 +109,9 @@ export function dismissCompletedBackgroundItems(
     }
   })
 }
-const loadingEvents = new Map<string, BackgroundEvent[]>()
+const loadingEvents = new Map<string, BackgroundFact[]>()
 const removed = new Set<string>()
-export function ingestBackgroundEvent(event: BackgroundEvent): void {
+export function ingestBackgroundEvent(event: BackgroundFact): void {
   if (removed.has(event.sessionId)) return
   loadingEvents.get(event.sessionId)?.push(event)
   useBackgroundStore.setState((store) => {
@@ -145,7 +145,7 @@ export function selectBackgroundItem(
 export async function refreshBackgroundState(sessionId: string): Promise<void> {
   if (loadingEvents.has(sessionId)) return
   removed.delete(sessionId)
-  const events: BackgroundEvent[] = []
+  const events: BackgroundFact[] = []
   loadingEvents.set(sessionId, events)
   useBackgroundStore.setState((store) => ({
     sessions: {

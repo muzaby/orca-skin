@@ -3,6 +3,7 @@ import { chatActions, getActiveChatSession, ingestChatEvent, useChatStore } from
 import { installChatStoreHarness } from './chatStore.testHarness'
 import { panelActions, useRightPanelStore } from './rightPanelStore'
 import { layerKey } from '../lib/rightPanelStack'
+import { channelStateEvent, legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 beforeEach(() => {
   installChatStoreHarness({ backend: 'opencode', agentKind: 'code' })
@@ -43,13 +44,15 @@ it.each(['work', 'code'] as const)(
 
 it('AC9 only an active open panel navigates to an arriving plan review', () => {
   const review = (id: string): void =>
-    ingestChatEvent({
-      type: 'permission.requested',
-      sessionId: id,
-      origin: 'agent',
-      approvalId: 'approve',
-      action: { kind: 'plan_review', request: { requestId: 'approve', plan: 'Review' } }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'permission.requested',
+        sessionId: id,
+        origin: 'agent',
+        approvalId: 'approve',
+        action: { kind: 'plan_review', request: { requestId: 'approve', plan: 'Review' } }
+      })
+    )
   panelActions.close()
   review('s')
   expect(useRightPanelStore.getState().stack).toEqual([])
@@ -70,6 +73,9 @@ it('AC9 only an active open panel navigates to an arriving plan review', () => {
 it('AC9 beginning a user turn keeps a closed panel closed', () => {
   panelActions.close()
   expect(chatActions.send('begin turn')).toBe(true)
+  // D-004: 보낸 직후에는 진행이 꺼져 있고, 채널 세션 running 에서 켜진다.
+  expect(getActiveChatSession().inflight).toBe(false)
+  ingestChatEvent(channelStateEvent('s', 'running'))
   expect(getActiveChatSession().inflight).toBe(true)
   expect(useRightPanelStore.getState().stack).toEqual([])
 })

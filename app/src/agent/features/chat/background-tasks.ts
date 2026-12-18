@@ -1,4 +1,4 @@
-// 세션별 백그라운드 상태 보관소. 원천은 어댑터가 낸 정본 이벤트(`BackgroundEvent`) 하나이고
+// 세션별 백그라운드 상태 보관소. 원천은 어댑터가 낸 정본 이벤트(`BackgroundFact`) 하나이고
 // (`observe` — BackgroundController 가 넘긴다), 여기서는 순수 reducer 로 접은 상태를 세션별로
 // 들고 선택자와 변경 구독만 제공한다. 이벤트를 해석하거나 종료를 지어내지 않는다.
 //
@@ -12,7 +12,7 @@ import {
   countedBackgroundTaskIds,
   emptyBackgroundState,
   isBackgroundTerminal,
-  type BackgroundEvent,
+  type BackgroundFact,
   type BackgroundSessionState
 } from '../../../shared/background-task'
 
@@ -26,7 +26,7 @@ export class BackgroundTaskTracker implements BackgroundTaskPort {
   private readonly canonical = new Map<string, BackgroundSessionState>()
   private readonly listeners = new Set<(sessionId: string) => void>()
 
-  observe(event: BackgroundEvent): void {
+  observe(event: BackgroundFact): void {
     const previous = this.getState(event.sessionId)
     const next = applyBackgroundEvent(previous, event)
     if (next === previous) return

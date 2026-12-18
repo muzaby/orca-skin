@@ -1,16 +1,19 @@
+import type { HarnessEvent } from '../../common/harness-event'
 import type { Event, OpencodeClient } from '@opencode-ai/sdk/v2/client'
 import { randomUUID } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
-import type { NormalizedEvent } from '../../../../shared/ipc'
+
 import type { NativeComposerCatalog, NativeResource } from '../../../../shared/native-resources'
 import { pluginMentionIds } from '../../../../shared/plugin-mention'
 import { reportError } from '../../../../node/infra/error-report'
 import { recoveredPrompt } from '../../../../node/adapters/common/recovery'
 import { McpAdmissionError, type TurnContinuation, type TurnRequest } from '../../common/turn'
 import { isExcludedOpenCodeTool } from './mcp-exclusion'
-import type { LiveTurn, ProviderMessageBatch } from '../../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../../node/adapters/common/types'
+import { publishHarnessAcp } from '../../common/acp-publish'
 import { OpenCodeActivityMapper } from './activity'
 import { isSettledOpenCodePermission, replyToApproval } from './approval'
+import { acpUserRequester } from '../../common/acp-requests'
 import { classifyOpenCodeError, openCodePreparationError } from './errors'
 import { createOpenCodeMessageId } from './message-id'
 import { modelRef } from './model-ref'
@@ -18,6 +21,24 @@ import { openCodeNativeCommands, openCodeNativePlugins } from './native-resource
 import type { OpenCodeClientLease } from './session-context'
 import { OpenCodeTurnTrace } from './turn-trace'
 import { OpenCodeWaitPhase } from './wait-phase'
+import { OpenCodeAcpSignals } from './acp-signals'
+import { backgroundFactNotification, createAcpContent } from '../../common/acp-content'
+import { ACP_CONFIG_DEFAULT, createAcpConfig } from '../../common/acp-config'
+import { createAcpLifecycle } from '../../common/acp-lifecycle'
+import {
+  ACP_INTERNAL_ERROR,
+  ACP_REQUEST_CANCELLED,
+  AcpPortError,
+  acpPromptUnsentError,
+  withAcpContent
+} from '../../common/acp-port'
+import { acpAgentApp, type AcpSink } from '../../common/acp-connection'
+import {
+  createAcpPromptQueue,
+  type AcpPromptHand,
+  type AcpPromptHanding
+} from '../../common/acp-prompt'
+import type { AcpContentBlock } from '../../../../shared/acp/v2'
 
 // A session.error does not identify its prompt. The indexed response can already be
 // available before the following message.updated reaches the SSE consumer.
@@ -28,10 +49,7 @@ async function readFailedResponse(
   parentID: string,
   signal: AbortSignal
 ): Promise<
-  | Pick<
-      Extract<NormalizedEvent, { type: 'error' }>,
-      'error' | 'nativeMessageId' | 'responseInputIds'
-    >
+  | Pick<Extract<HarnessEvent, { type: 'error' }>, 'error' | 'nativeMessageId' | 'responseInputIds'>
   | undefined
 > {
   try {
@@ -65,11 +83,13 @@ export function openCodeChannel(
   req: TurnRequest,
   connect: (observer?: { serverStarting?: () => void }) => Promise<OpenCodeClientLease>,
   release: () => void | Promise<void> = () => undefined,
-  preferences?: () => import('../../../../shared/harness').OpenCodePreferences | undefined
+  preferences:
+    (() => import('../../../../shared/harness').OpenCodePreferences | undefined) | undefined,
+  acp: AcpSink
 ): LiveTurn {
   const env = { ...process.env, ...req.env }
   const firstSubmission = Promise.withResolvers<void>()
-  // Some adapter clients only consume eventBatches and receive the error event there.
+  // Some adapter clients only consume the update stream and receive the error event there.
   void firstSubmission.promise.catch(() => undefined)
   let pumping: Promise<void> | undefined
   let initialCallerSignal: AbortSignal | undefined
@@ -108,7 +128,109 @@ export function openCodeChannel(
     return flight
   }
   let sessionId = req.sessionId
-  const aborted = (): NormalizedEvent => ({
+  // ACP v2 에이전트 포트(0348) — root 세션의 하네스 신호를 수명 기계에 넣는다. 아직 판정에는 쓰지 않는다.
+  // 첫 제출(submitPrepared initial)이 세션을 정하며 대응을 만들고 수명 기계를 bind 한다 — 그 전에는 신호가 없다.
+  const lifecycle = createAcpLifecycle(acp.sink)
+  // 설정 옵션(ADR-020) — 모델·에이전트·변형. OpenCode 는 prompt 마다 이 값을 싣는다(적용은 다음 prompt 부터).
+  const modelChoices = req.modelOptions ?? []
+  let agentChoices: { value: string; name: string }[] = []
+  let variantChoices: { value: string; name: string }[] = []
+  const catalogSignal = (): AbortSignal => AbortSignal.any([signal, AbortSignal.timeout(10_000)])
+  const acpConfig = createAcpConfig(
+    [
+      {
+        configId: 'model',
+        name: '모델',
+        category: 'model',
+        initial: req.model ?? ACP_CONFIG_DEFAULT,
+        options: () => modelChoices,
+        accepts: (value) =>
+          modelChoices.length === 0 || modelChoices.some((choice) => choice.value === value),
+        apply: () => undefined
+      },
+      {
+        configId: 'agent',
+        name: '에이전트',
+        category: 'mode',
+        initial: req.harnessAgent ?? ACP_CONFIG_DEFAULT,
+        options: () => [{ value: ACP_CONFIG_DEFAULT, name: '기본' }, ...agentChoices],
+        accepts: async (value) => {
+          if (value === ACP_CONFIG_DEFAULT) return true
+          if (!connection) return false
+          const agents = await connection.agents(catalogSignal())
+          agentChoices = agents.map((agent) => ({ value: agent.name, name: agent.name }))
+          return agents.some((agent) => agent.name === value)
+        },
+        apply: () => undefined
+      },
+      {
+        configId: 'variant',
+        name: '모델 변형',
+        category: 'thought_level',
+        initial: req.modelVariant ?? ACP_CONFIG_DEFAULT,
+        options: () => [{ value: ACP_CONFIG_DEFAULT, name: '기본' }, ...variantChoices],
+        accepts: async (value) => {
+          if (value === ACP_CONFIG_DEFAULT) return true
+          if (!connection) return false
+          const model = acpConfig.value('model')
+          const variants =
+            (await connection.models(catalogSignal())).find((item) => item.id === model)
+              ?.variants ?? []
+          variantChoices = variants.map((variant) => ({ value: variant, name: variant }))
+          return variants.includes(value)
+        },
+        apply: () => undefined
+      }
+    ],
+    (configOptions) =>
+      lifecycle.apply({
+        kind: 'update',
+        update: { sessionUpdate: 'config_option_update', configOptions }
+      })
+  )
+  acpConfig.announce()
+  /** 설정 옵션의 지금 값 — 기본값이면 prompt 에 싣지 않는다. */
+  const configured = (configId: string): string | undefined => {
+    const value = acpConfig.value(configId)
+    return value && value !== ACP_CONFIG_DEFAULT ? value : undefined
+  }
+  let acpSignals: OpenCodeAcpSignals | undefined
+  const acpContent = createAcpContent()
+  // 포트 prompt(0353 · ADR-021) — 함께 도착한 prompt 묶음을 한 번의 입장으로 넘긴다(handPrompts).
+  const prompts = createAcpPromptQueue(lifecycle, (group, control) => handPrompts(group, control))
+  // 열기만 한 채널(0353): run() 이 연결·준비를 마치면 opened, 첫 prompt 가 세션을 정하면 started 다.
+  const opened = Promise.withResolvers<void>()
+  void opened.promise.catch(() => undefined)
+  const started = Promise.withResolvers<void>()
+  void started.promise.catch(() => undefined)
+  let startedDone = false
+  /** 본 prompt 와 함께 넘기는 앞 prompt — 응답 없이(`noReply`) 본 prompt 보다 앞에 저장한다. */
+  type PortPrelude = { input: TurnContinuation; content: AcpContentBlock[] }
+  type PortSubmission = {
+    content: AcpContentBlock[]
+    /** 이 prompt 에 복구 이력을 붙인다(열기만 한 채널의 `promptUuid` prompt). */
+    recovering: boolean
+    preludes: PortPrelude[]
+    /** 되돌릴 수 없는 전송 바로 앞 — 묶음의 messageId(앞 prompt 들 · 본 prompt 차례). 취소된 묶음이면 던진다. */
+    onMessageIds(ids: string[]): void
+  }
+  const fileParts = (
+    next: Pick<TurnContinuation, 'attachmentTexts' | 'attachmentImages'>
+  ): { type: 'file'; mime: string; filename: string; url: string }[] => [
+    ...(next.attachmentTexts ?? []).map((part) => ({
+      type: 'file' as const,
+      mime: part.mimeType,
+      filename: part.name,
+      url: pathToFileURL(part.path).href
+    })),
+    ...(next.attachmentImages ?? []).map((part) => ({
+      type: 'file' as const,
+      mime: part.mimeType,
+      filename: part.name,
+      url: `data:${part.mimeType};base64,${part.data}`
+    }))
+  ]
+  const aborted = (): HarnessEvent => ({
     type: 'turn.aborted',
     ...(sessionId ? { sessionId } : {}),
     reason: 'user_cancelled'
@@ -126,28 +248,16 @@ export function openCodeChannel(
   // MCP servers the latest submission could not confirm — their tool permissions are rejected (0337).
   let excludedMcp: ReadonlySet<string> = new Set()
   let submittedNativeId: string | undefined
-  let sequence = 0
   let cleanup: Promise<void> | undefined
-  const queue: ProviderMessageBatch[] = []
-  let submitting: ProviderMessageBatch[] | undefined
-  let wake: (() => void) | undefined
-  const publish = (
-    events: NormalizedEvent[],
-    providerEvents?: ProviderMessageBatch['providerEvents']
-  ): void => {
+  // 사건 묶음의 ACP 발행(0362 D-003) — 제출 확정 전에는 쌓아 두고, 확정 뒤 차례대로 낸다.
+  let submitting: HarnessEvent[][] | undefined
+  const publish = (events: HarnessEvent[]): void => {
     if (closed) return
-    const batch = {
-      sequence: ++sequence,
-      events,
-      ...(providerEvents?.length ? { providerEvents } : {})
-    }
     if (submitting) {
-      submitting.push(batch)
+      submitting.push(events)
       return
     }
-    queue.push(batch)
-    wake?.()
-    wake = undefined
+    publishHarnessAcp(lifecycle, acpContent, events)
   }
   const abortSession = async (id: string): Promise<void> => {
     await client?.session.abort(
@@ -184,14 +294,17 @@ export function openCodeChannel(
   const close = (): void => {
     if (closed) return
     closed = true
+    lifecycle.close()
     mainApproval.abort()
     controller.abort()
     void cleanupOwned()
     ended = true
-    wake?.()
-    wake = undefined
   }
-  const submit = async (next: TurnContinuation, initial = false): Promise<void> => {
+  const submit = async (
+    next: TurnContinuation,
+    initial = false,
+    port?: PortSubmission
+  ): Promise<void> => {
     const submittingSignal = AbortSignal.any([
       signal,
       admission.signal,
@@ -214,27 +327,32 @@ export function openCodeChannel(
     }
     submittingSignal.throwIfAborted()
     // Catalog membership is authoritative only after a successful live read.
+    const harnessAgent = configured('agent')
+    const modelVariant = configured('variant')
+    const model = configured('model')
     const [agents, models] = await Promise.all([
-      next.harnessAgent ? connection.agents(submittingSignal) : undefined,
-      next.modelVariant ? connection.models(submittingSignal) : undefined
+      harnessAgent ? connection.agents(submittingSignal) : undefined,
+      modelVariant ? connection.models(submittingSignal) : undefined
     ])
     const agent =
-      agents && next.harnessAgent && !agents.some((item) => item.name === next.harnessAgent)
+      agents && harnessAgent && !agents.some((item) => item.name === harnessAgent)
         ? undefined
-        : next.harnessAgent
+        : harnessAgent
     const variant =
       models &&
-      next.modelVariant &&
-      !models.find((item) => item.id === next.model)?.variants.includes(next.modelVariant)
+      modelVariant &&
+      !models.find((item) => item.id === model)?.variants.includes(modelVariant)
         ? undefined
-        : next.modelVariant
+        : modelVariant
     const dispatch = (excluded: readonly string[] = []): Promise<void> => {
       excludedMcp = new Set(excluded)
       return submitPrepared(next, initial, submittingSignal, {
         command: command?.name,
         args: slash?.[2],
         agent,
-        variant
+        variant,
+        model,
+        port
       })
     }
     if (!connection.mcpControl) return dispatch()
@@ -252,12 +370,24 @@ export function openCodeChannel(
       command,
       args,
       agent,
-      variant
-    }: { command?: string; args?: string; agent?: string; variant?: string }
+      variant,
+      model,
+      port
+    }: {
+      command?: string
+      args?: string
+      agent?: string
+      variant?: string
+      model?: string
+      port?: PortSubmission
+    }
   ): Promise<void> => {
     signal.throwIfAborted()
     if (!client || !connection) throw openCodePreparationError('events')
-    const canSubmit = initial ? req.canSubmitInitial : next.canSubmit
+    // 포트 prompt 는 처리기가 보내는 순간 전달됨이다(0353 D-003) — 수락 전 울타리가 없다.
+    const canSubmit = port ? undefined : initial ? req.canSubmitInitial : next.canSubmit
+    const preludes = initial && !req.openOnly ? (req.preludes ?? []) : []
+    const recovering = port ? port.recovering : initial
     if (canSubmit && !canSubmit())
       throw new McpAdmissionError('전송 대기 중인 입력이 취소되었습니다.')
     if (initial) {
@@ -275,6 +405,8 @@ export function openCodeChannel(
           ).data?.id ?? null
       }
       if (!sessionId) throw new Error('OpenCode 세션 생성 실패')
+      acpSignals ??= new OpenCodeAcpSignals(sessionId)
+      lifecycle.bind(sessionId)
       publish([
         {
           type: 'session.updated',
@@ -297,9 +429,20 @@ export function openCodeChannel(
     // HTTP failures retain the existing classified error event and retry semantics.
     if (initial) firstSubmission.resolve()
     waitPhase.sending()
+    // 함께 넘기는 앞 prompt(0353) — 본 prompt 보다 앞 id 다(OpenCode 는 id 차례로 메시지를 둔다).
+    const before = (port?.preludes ?? []).map((prelude) => ({
+      ...prelude,
+      messageId: createOpenCodeMessageId()
+    }))
     const messageID = createOpenCodeMessageId()
+    port?.onMessageIds([...before.map((prelude) => prelude.messageId), messageID])
+    for (const prelude of before) {
+      acpSignals?.deliver(prelude.messageId, prelude.content)
+      activity.acceptPrompt(prelude.messageId)
+    }
+    acpSignals?.deliver(messageID, port?.content ?? [{ type: 'text', text: next.text }])
     const submission = ++submissionEpoch
-    if (initial) req.recovery?.onPrompt(messageID)
+    if (recovering) req.recovery?.onPrompt(messageID)
     submittedPrompt = next.promptUuid
     submittedNativeId = messageID
     activity.acceptPrompt(messageID)
@@ -319,28 +462,26 @@ export function openCodeChannel(
     ]
       .filter(Boolean)
       .join('\n\n')
-    const pending: ProviderMessageBatch[] = []
+    const pending: HarnessEvent[][] = []
     submitting = pending
     try {
-      const files = [
-        ...(next.attachmentTexts ?? []).map((part) => ({
-          type: 'file' as const,
-          mime: part.mimeType,
-          filename: part.name,
-          url: pathToFileURL(part.path).href
-        })),
-        ...(next.attachmentImages ?? []).map((part) => ({
-          type: 'file' as const,
-          mime: part.mimeType,
-          filename: part.name,
-          url: `data:${part.mimeType};base64,${part.data}`
-        }))
-      ]
+      for (const prelude of before)
+        await client.session.prompt(
+          {
+            sessionID: sessionId,
+            directory: req.cwd,
+            messageID: prelude.messageId,
+            noReply: true,
+            parts: [{ type: 'text', text: prelude.input.text }, ...fileParts(prelude.input)]
+          },
+          { signal, throwOnError: true }
+        )
+      const files = fileParts(next)
       if (command) {
         const context = [
           system,
-          ...(initial ? (req.preludes ?? []) : []).map((part) => part.text),
-          initial && req.recovery ? recoveredPrompt(req.recovery.history, '') : ''
+          ...preludes.map((part) => part.text),
+          recovering && req.recovery ? recoveredPrompt(req.recovery.history, '') : ''
         ]
           .filter(Boolean)
           .join('\n\n')
@@ -363,7 +504,7 @@ export function openCodeChannel(
               messageID,
               command,
               arguments: args ?? '',
-              model: next.model,
+              model,
               agent,
               variant,
               parts: files
@@ -384,7 +525,7 @@ export function openCodeChannel(
             sessionID: sessionId,
             directory: req.cwd,
             messageID,
-            ...(next.model ? { model: modelRef(next.model) } : {}),
+            ...(model ? { model: modelRef(model) } : {}),
             ...(agent ? { agent } : {}),
             ...(variant ? { variant } : {}),
             ...(system ? { system } : {}),
@@ -392,8 +533,8 @@ export function openCodeChannel(
               {
                 type: 'text',
                 text: [
-                  ...(initial ? (req.preludes ?? []) : []).map((part) => part.text),
-                  recoveredPrompt(initial ? req.recovery?.history : undefined, next.text)
+                  ...preludes.map((part) => part.text),
+                  recoveredPrompt(recovering ? req.recovery?.history : undefined, next.text)
                 ].join('\n\n')
               },
               ...files
@@ -412,7 +553,7 @@ export function openCodeChannel(
       submitting = undefined
     }
     if (closed) return
-    for (const prelude of initial ? (req.preludes ?? []) : [])
+    for (const prelude of preludes)
       publish([
         {
           type: 'input.echo',
@@ -420,6 +561,16 @@ export function openCodeChannel(
           text: prelude.text,
           uuid: prelude.uuid,
           nativeMessageId: messageID
+        }
+      ])
+    for (const prelude of before)
+      publish([
+        {
+          type: 'input.echo',
+          sessionId,
+          text: prelude.input.text,
+          nativeMessageId: prelude.messageId,
+          ...(prelude.input.promptUuid ? { uuid: prelude.input.promptUuid } : {})
         }
       ])
     publish([
@@ -431,7 +582,89 @@ export function openCodeChannel(
         ...(next.promptUuid ? { uuid: next.promptUuid } : {})
       }
     ])
-    for (const batch of pending) publish(batch.events, batch.providerEvents)
+    for (const events of pending) publish(events)
+  }
+  // 포트 prompt 묶음 넘기기(0353) — 마지막이 본 prompt 고 앞 prompt 들은 응답 없이 그 앞에 저장한다. 요청 키가
+  // echo 상관키다. 열기만 한 채널의 첫 묶음이 세션을 만든다(지금 첫 제출과 같다).
+  const handPrompts: AcpPromptHand = async (group, control) => {
+    // 실패 은퇴는 SSE 정리를 기다린 뒤에야 controller 를 끊는다 — 그 사이 입력은 새 채널로 보낸다.
+    if (retiredAfterFailure)
+      throw acpPromptUnsentError('restart', ACP_REQUEST_CANCELLED, '채널이 실패로 은퇴했다')
+    // 닫기(close)와 종료(finally) 모두 controller.abort() 를 먼저 부르므로 signal.aborted 가 ended 를 포함한다.
+    if (signal.aborted)
+      throw acpPromptUnsentError(
+        'failed',
+        ACP_REQUEST_CANCELLED,
+        '채널이 닫혔다',
+        new Error('submission_rejected:stream_closed')
+      )
+    const initial = req.openOnly === true && !startedDone
+    if (initial)
+      await opened.promise.catch((error: unknown) => {
+        // 연결·준비 실패는 run() 이 오류로 알린다 — 이 prompt 는 넘기지 않았고 채널이 닫힌다.
+        throw new AcpPortError(
+          { code: ACP_REQUEST_CANCELLED, message: '채널이 닫혀 삽입되지 않았다' },
+          { cause: error }
+        )
+      })
+    const withKey = (item: AcpPromptHanding): TurnContinuation => ({
+      ...item.input,
+      ...(item.key !== undefined ? { promptUuid: item.key } : {})
+    })
+    const main = group.at(-1)!
+    let ids: string[] | undefined
+    trace.start()
+    admission = new AbortController()
+    const current = admission
+    const cancel = (): void => current.abort()
+    control.signal.addEventListener('abort', cancel, { once: true })
+    try {
+      await submit(withKey(main), initial, {
+        content: main.content,
+        recovering: req.openOnly === true && !!req.recovery && main.key === req.promptUuid,
+        preludes: group
+          .slice(0, -1)
+          .map((item) => ({ input: withKey(item), content: item.content })),
+        onMessageIds: (messageIds) => {
+          if (!control.handing()) throw new DOMException('넘기기 전에 취소했다', 'AbortError')
+          ids = messageIds
+        }
+      })
+    } catch (error) {
+      if (current.signal.aborted && !responseOpen) {
+        // 지금처럼 중단을 알린다. 넘긴 뒤의 중단은 넘긴 것으로 본다(하네스가 받았을 수 있다).
+        publish([aborted()])
+        if (ids) return ids
+        throw error
+      }
+      if (error instanceof McpAdmissionError)
+        throw acpPromptUnsentError('retry', ACP_INTERNAL_ERROR, error.message, error)
+      if (initial) {
+        // 첫 제출의 실패는 지금처럼 채널의 실패다 — run() 이 분류한 오류를 스트림으로 알리고 채널을 닫는다.
+        started.reject(error)
+        throw new AcpPortError(
+          { code: ACP_REQUEST_CANCELLED, message: '채널이 닫혀 삽입되지 않았다' },
+          { cause: error }
+        )
+      }
+      // HTTP failure leaves acceptance uncertain. Retire this generation; the
+      // runtime may open a new channel only for a later explicit input.
+      close()
+      throw acpPromptUnsentError(
+        'failed',
+        ACP_INTERNAL_ERROR,
+        error instanceof Error ? error.message : String(error),
+        error
+      )
+    } finally {
+      control.signal.removeEventListener('abort', cancel)
+    }
+    if (initial) {
+      startedDone = true
+      started.resolve()
+    }
+    if (!ids) throw acpPromptUnsentError('failed', ACP_INTERNAL_ERROR, 'prompt 를 넘기지 못했다')
+    return ids
   }
   const run = async (): Promise<void> => {
     const requested = new Set<string>()
@@ -463,11 +696,23 @@ export function openCodeChannel(
       await connection.prepare(signal)
       signal.throwIfAborted()
       // Defaults require no catalog validation. Do not hold up the first prompt for menu metadata.
-      try {
-        await submit(req, true)
-      } catch (error) {
-        req.rollbackInitialSubmission?.()
-        throw error
+      if (req.openOnly) {
+        // 열기만 한 채널(0353) — 첫 prompt 가 세션을 만들고 넘긴 뒤에 이벤트를 읽는다(지금 첫 제출과 같은 자리).
+        opened.resolve()
+        await new Promise<void>((resolve, reject) => {
+          const abort = (): void => reject(signal.reason)
+          signal.addEventListener('abort', abort, { once: true })
+          started.promise
+            .then(resolve, reject)
+            .finally(() => signal.removeEventListener('abort', abort))
+        })
+      } else {
+        try {
+          await submit(req, true)
+        } catch (error) {
+          req.rollbackInitialSubmission?.()
+          throw error
+        }
       }
       if (!activity) throw openCodePreparationError('events')
       for await (const event of { [Symbol.asyncIterator]: () => iterator! }) {
@@ -494,17 +739,36 @@ export function openCodeChannel(
               excludedMcp,
               connection?.mcpControl?.knownServers() ?? []
             )
+          const autoApproved =
+            !excludedTool &&
+            event.type === 'permission.asked' &&
+            preferences?.()?.autoApprovePermissions === true
           const reply = excludedTool
             ? client.permission.reply(
                 { requestID: event.properties.id, directory: req.cwd, reply: 'reject' },
                 { signal: approvalSignal, throwOnError: true }
               )
-            : event.type === 'permission.asked' && preferences?.()?.autoApprovePermissions === true
+            : autoApproved
               ? client.permission.reply(
                   { requestID: event.properties.id, directory: req.cwd, reply: 'once' },
                   { signal: approvalSignal, throwOnError: true }
                 )
-              : replyToApproval(client, event, req, approvalSignal)
+              : replyToApproval(
+                  client,
+                  event,
+                  req,
+                  approvalSignal,
+                  // 사용자 응답 요청(ADR-023) — 요청이 속한 세션의 ACP 요청으로 처리기 client 에 낸다. 채널 세션의
+                  // 요청이 나가 있는 동안 requires_action 이다(수명 기계).
+                  // 도구 호출 없는 권한의 subject 는 그 권한 요청이다.
+                  acpUserRequester(acp.sink, lifecycle, () =>
+                    activity!.requestTarget(
+                      event.properties.sessionID,
+                      event.properties.tool?.callID ??
+                        (event.type === 'permission.asked' ? event.properties.id : undefined)
+                    )
+                  )
+                )
           void reply.catch((error: unknown) => {
             if (
               event.type === 'permission.asked' &&
@@ -515,6 +779,21 @@ export function openCodeChannel(
           })
         }
         const mapped = activity.map(event)
+        if (acpSignals) {
+          const received = mapped.events.flatMap((value) =>
+            value.type === 'input.received' && value.uuid
+              ? [{ uuid: value.uuid, text: value.text, origin: value.origin }]
+              : []
+          )
+          for (const acpSignal of withAcpContent(acpSignals.map(event, received), [
+            ...acpContent.background(mapped.facts),
+            ...acpContent.map(mapped.events)
+          ])) {
+            lifecycle.apply(acpSignal)
+          }
+        }
+        // 백그라운드 사실은 확장 알림으로 보낸다(0362 D-019). 배치는 그 뒤에 라우팅 자리로만 나간다.
+        for (const fact of mapped.facts) acp.sink.extension?.(backgroundFactNotification(fact))
         const rootFailure = mapped.events.find((value) => value.type === 'error')
         if (
           event.type === 'session.error' &&
@@ -546,11 +825,10 @@ export function openCodeChannel(
           // The consumer can open the next turn as soon as it sees this batch, before the SSE
           // cleanup completes. This channel will accept no more inputs.
           retiredAfterFailure = true
-          publish(mapped.events, mapped.providerEvents)
           return
         }
-        if (mapped.events.length || mapped.providerEvents.length)
-          publish(mapped.events, mapped.providerEvents)
+        // 연결된 발행(acpSignals)은 위에서 이미 ACP 로 냈다 — 아직 세션이 없을 때만 사건 묶음으로 낸다.
+        if (!acpSignals && mapped.events.length) publish(mapped.events)
         const idle =
           event.type === 'session.idle' ||
           (event.type === 'session.status' && event.properties.status.type === 'idle')
@@ -572,13 +850,29 @@ export function openCodeChannel(
       signal.throwIfAborted()
       throw openCodePreparationError('events')
     } catch (error) {
+      opened.reject(error)
       if (error instanceof McpAdmissionError || initialCallerSignal?.aborted)
         firstSubmission.reject(error)
       else firstSubmission.resolve()
+      // 취소로 끝난 실행인가(입장 중단 · 바깥 신호 · AbortError 중단) — 창 이벤트(turn.aborted)와 ACP 끝이 같은 판정을 쓴다.
+      // signal.reason 은 중단된 뒤에만 있고, req.signal 이 끊기면 signal 도 끊긴다(AbortSignal.any).
+      const cancelledRun =
+        admission.signal.aborted || req.signal?.aborted || signal.reason?.name === 'AbortError'
+      if (!cancelledRun) {
+        const classified = classifyOpenCodeError(error, 'provider_connection_error')
+        lifecycle.apply({
+          kind: 'ended',
+          stopReason: 'error',
+          error: {
+            code: ACP_INTERNAL_ERROR,
+            message: error instanceof Error ? error.message : String(error)
+          },
+          classified
+        })
+      }
       if (!closed)
         publish(
-          admission.signal.aborted ||
-            (signal.aborted && (req.signal?.aborted || signal.reason?.name === 'AbortError'))
+          cancelledRun
             ? [aborted()]
             : [
                 {
@@ -598,28 +892,9 @@ export function openCodeChannel(
       await iterator?.return(undefined).catch(() => undefined)
       await release()
       ended = true
-      wake?.()
-      wake = undefined
     }
   }
-  async function* batches(): AsyncGenerator<ProviderMessageBatch> {
-    pumping ??= run()
-    try {
-      while (!ended || queue.length) {
-        if (queue.length) {
-          yield queue.shift()!
-          continue
-        }
-        await new Promise<void>((resolve) => {
-          wake = resolve
-        })
-      }
-    } finally {
-      close()
-      await pumping
-    }
-  }
-  return {
+  const live: LiveTurn = {
     providerGeneration: generation,
     async submitInitial(signal) {
       initialCallerSignal = signal
@@ -671,7 +946,11 @@ export function openCodeChannel(
         ...(partial ? { partial: true } : {})
       }
     },
-    eventBatches: batches(),
+    // 스트림이 끝나면 풀린다 — 펌프는 제출 뒤 처음 읽을 때 시작한다(D-003).
+    get finished() {
+      pumping ??= run()
+      return pumping.then(() => undefined)
+    },
     close,
     pushTurn: async (next) => {
       if (retiredAfterFailure && !next.signal?.aborted) return { kind: 'restartBeforeAccept' }
@@ -696,6 +975,9 @@ export function openCodeChannel(
     },
     interrupt: async () => {
       if (closed) return { stillQueued: [] }
+      // 넘기기 전의 prompt 는 바로 거부한다(ACP session/cancel) — 처리기가 그 입력을 사용자에게 돌려준다.
+      prompts.cancelUnsent()
+      lifecycle.cancelRequested()
       admission.abort()
       if (!sessionId) {
         controller.abort()
@@ -707,13 +989,29 @@ export function openCodeChannel(
       if (responseOpen) await abortSession(sessionId)
       return { stillQueued: [] }
     },
+    agent: acpAgentApp(
+      {
+        // 모든 Orcinus orca 입력(0353) — 블록을 턴 입력으로 되돌려 지금과 같은 파트를 만든다.
+        prompt: (request) => prompts.prompt(request),
+        // session/cancel 은 interrupt 와 같은 동작이다(영수증만 버린다).
+        cancel: async () => {
+          await live.interrupt()
+        },
+        setConfigOption: (request) => acpConfig.set(request)
+      },
+      (connection) => acp.bind(connection)
+    ),
     setPermissionMode: async () => {
       throw new Error('OpenCode 권한은 도구 요청마다 승인합니다.')
     },
-    setModel: async () => undefined,
+    // 다음 prompt 의 모델 — 설정 옵션에 알린다(ADR-020).
+    setModel: async (model) => {
+      acpConfig.report('model', model ?? ACP_CONFIG_DEFAULT)
+    },
     stopTask: async () => {
       throw new Error('OpenCode 개별 하위 작업 중단은 지원하지 않습니다.')
     },
     backgroundTask: async () => false
   }
+  return live
 }

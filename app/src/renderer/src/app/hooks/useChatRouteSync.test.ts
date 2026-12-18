@@ -14,6 +14,7 @@ import { splitNavSections } from '../../features/sessions/lib/navSections'
 import { chatApi, projectApi, sessionApi } from '../../shared/api/ipc'
 import { useChatRouteSync } from './useChatRouteSync'
 import { useChatSessionsSync } from './useChatSessionsSync'
+import { legacyToSessionEvent } from '../../features/chat/legacySessionEvent.testfixture'
 
 // 실제 hook/store를 호출하되 refs·deps·effect 순서만 모델링한다. DOM/라우터의 프레임
 // 스케줄링은 이 시험 범위가 아니며, 잘못된 reset과 navigate라는 앱의 결정을 검증한다.
@@ -147,7 +148,9 @@ function enterProject(): void {
 
 function sendAndConfirm(): void {
   expect(chatActions.send('프로젝트 첫 메시지')).toBe(true)
-  ingestChatEvent({ type: 'session.updated', sessionId: 'new', patch: { projectId: 'a' } })
+  ingestChatEvent(
+    legacyToSessionEvent({ type: 'session.updated', sessionId: 'new', patch: { projectId: 'a' } })
+  )
 }
 
 beforeEach(() => {
@@ -227,7 +230,13 @@ describe('useChatRouteSync — 프로젝트 진입과 대화 승격', () => {
       h.pathname = pathname
       render()
       render()
-      ingestChatEvent({ type: 'session.updated', sessionId: 'new', patch: { projectId: 'a' } })
+      ingestChatEvent(
+        legacyToSessionEvent({
+          type: 'session.updated',
+          sessionId: 'new',
+          patch: { projectId: 'a' }
+        })
+      )
       render()
       expect(h.pathname).toBe(pathname)
       expect(h.navigate).not.toHaveBeenCalled()
@@ -268,7 +277,9 @@ describe('useChatRouteSync — 프로젝트 진입과 대화 승격', () => {
         pendingNewChatKey: state.activeKey
       })
       render()
-      ingestChatEvent({ type: 'session.updated', sessionId: 'derived', patch: {} })
+      ingestChatEvent(
+        legacyToSessionEvent({ type: 'session.updated', sessionId: 'derived', patch: {} })
+      )
       useSessionsStore.setState({ byId: { s: { ...session('s'), title: '원본 제목 갱신' } } })
       render()
       expect(getActiveChatSession().sessionId).toBe('derived')
@@ -408,11 +419,13 @@ it('returns to latest only on a new visit to the open search session, coalescing
 // own `/new/<draft key>` URL, re-sends with the same key, and becomes `/chat/<id>` on success.
 describe('useChatRouteSync — 세션 전 실패 초안의 전용 URL', () => {
   const failure = (sessionId: string): void => {
-    ingestChatEvent({
-      type: 'error',
-      sessionId,
-      error: { category: 'stream_error', message: 'failed', retryable: false }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'error',
+        sessionId,
+        error: { category: 'stream_error', message: 'failed', retryable: false }
+      })
+    )
   }
   const failFirstSend = (): string => {
     h.pathname = '/new'
@@ -461,7 +474,7 @@ describe('useChatRouteSync — 세션 전 실패 초안의 전용 URL', () => {
     expect(send.mock.calls[0][0]).toMatchObject({ clientKey: key })
     expect(useChatStore.getState().activeKey).toBe(key)
     render()
-    ingestChatEvent({ type: 'session.updated', sessionId: 'new', patch: {} })
+    ingestChatEvent(legacyToSessionEvent({ type: 'session.updated', sessionId: 'new', patch: {} }))
     render()
     expect(getActiveChatSession().sessionId).toBe('new')
     expect(h.navigate.mock.calls).toEqual([['/chat/new', { replace: true }]])

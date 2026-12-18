@@ -1,3 +1,5 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 // 0186 U10 — "Composer 가 보여주는 기준은 항상 텔레메트리가 업데이트되는 시점이다."
 //
 // 도넛의 주/월 사용량은 `lastTelemetryProviderKey` 로 조회한다. 현재 선택 provider
@@ -6,11 +8,13 @@
 
 import { describe, it, expect } from 'vitest'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
-import type { NormalizedEvent, LoadedSession } from '../../../../../shared/ipc'
+import type { LoadedSession } from '../../../../../shared/ipc'
 
-const recv = (ev: NormalizedEvent): { type: 'RECV_EVENT'; event: NormalizedEvent } => ({
+const recv = (
+  ev: TestWireEvent
+): { type: 'RECV_EVENT'; event: ReturnType<typeof legacyToSessionEvent> } => ({
   type: 'RECV_EVENT',
-  event: ev
+  event: legacyToSessionEvent(ev)
 })
 
 const setModel = (s: ChatState, providerKey: string): ChatState =>
@@ -23,12 +27,12 @@ const setModel = (s: ChatState, providerKey: string): ChatState =>
   })
 
 // 컨텍스트 토큰이 0 이 아니어야 도넛 소스로 채택된다(로컬 슬래시 명령 스킵 규칙).
-const telemetry = (): NormalizedEvent =>
+const telemetry = (): TestWireEvent =>
   ({
     type: 'telemetry',
     sessionId: 's1',
     usage: { inputTokens: 120, outputTokens: 30, model: 'claude-sonnet-4' }
-  }) as NormalizedEvent
+  }) as TestWireEvent
 
 describe('chatReducer — 사용량 기준 provider (0186)', () => {
   it('telemetry 시점 provider 를 굳힌다', () => {
@@ -80,7 +84,7 @@ describe('chatReducer — 사용량 기준 provider (0186)', () => {
     // /context 류 — 모델을 부르지 않아 컨텍스트 토큰이 0 이다.
     s = chatReducer(
       s,
-      recv({ type: 'telemetry', sessionId: 's1', usage: { outputTokens: 0 } } as NormalizedEvent)
+      recv({ type: 'telemetry', sessionId: 's1', usage: { outputTokens: 0 } } as TestWireEvent)
     )
 
     expect(s.lastTelemetryProviderKey).toBe('claude-gateway')

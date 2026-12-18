@@ -9,13 +9,15 @@ import type { SessionRuntimeState } from '../../agent/contracts/session-state'
 // 어댑터 raw 핸들(`LiveTurn`) 위에 abort 표시 훅(markAborted)과 원인 플래그(cancelled)를
 // 더한다. 이 표면은 SessionRuntime 이 소유(어댑터 raw 핸들엔 없음)하므로 optional 로 둔다 —
 // raw `LiveTurn` 도 이 타입에 대입 가능(선택 필드 부재 허용).
-export interface RuntimeLiveTurn extends LiveTurn {
+export interface RuntimeLiveTurn extends Omit<LiveTurn, 'finished'> {
   markAborted?(cause: 'user_cancelled' | 'retry'): void
   readonly spawnedModel?: string
   readonly spawnedPermissionModel?: string
   readonly cancelled?: boolean
   /** 현재 사용자 응답 또는 CLI 자동 응답이 진행 중인지. 부재는 중단할 응답 없음으로 취급한다. */
   readonly responding?: boolean
+  /** 현재 또는 직전 채널 세션 running 구간의 ACP 확장 구간 id(0360 R6). */
+  readonly currentSegment?: string
 }
 
 // 어댑터 계약의 부분집합 — 런타임(턴 실행)이 실제로 쓰는 표면만 골라 재사용한다(단일 정본은
@@ -24,7 +26,13 @@ export interface RuntimeLiveTurn extends LiveTurn {
 export type RuntimeTitleAdapter = Pick<SessionAdapter, 'id' | 'complete'>
 export type RuntimeSessionAdapter = Pick<
   SessionAdapter,
-  'id' | 'complete' | 'sendMessage' | 'prepareTurn' | 'classifyError' | 'restartRevision'
+  | 'id'
+  | 'complete'
+  | 'sendMessage'
+  | 'prepareTurn'
+  | 'classifyError'
+  | 'restartRevision'
+  | 'acpPrompt'
 >
 
 // 런타임 **거버넌스** 표면(0151) — `interrupt` 만 좁힌 RuntimeLiveTurn.

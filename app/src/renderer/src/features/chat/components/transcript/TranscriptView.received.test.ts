@@ -7,6 +7,7 @@ import { chatReducer, initialChatState, type Message } from '../../reducer/chatR
 import { ingestChatEvent } from '../../store/chatStore'
 import { harnessSession, installChatStoreHarness } from '../../store/chatStore.testHarness'
 import type { AgentKind } from '../../../../../../shared/agent-kind'
+import { legacyToSessionEvent } from '../../legacySessionEvent.testfixture'
 
 vi.mock('@tanstack/react-virtual', () => ({
   useVirtualizer: (options: { count: number }) => ({
@@ -45,30 +46,36 @@ describe.each(['work', 'code'] as const)('%s received input visibility', (agentK
     installChatStoreHarness({ agentKind })
     const automatic = '<task-notification>자동 수신 비공개 본문</task-notification>'
     const human = '<task-notification>직접 입력 보존</task-notification>'
-    ingestChatEvent({
-      type: 'message.committed',
-      messageKey: userMessageId(['auto']),
-      sessionId: 's',
-      ids: ['auto'],
-      messageId: 1,
-      createdAt: 11,
-      text: automatic,
-      origin: { kind: 'task' }
-    })
-    ingestChatEvent({
-      type: 'message.committed',
-      messageKey: userMessageId(['human']),
-      sessionId: 's',
-      ids: ['human'],
-      messageId: 2,
-      createdAt: 22,
-      text: human
-    })
-    ingestChatEvent({
-      type: 'message.completed',
-      sessionId: 's',
-      message: { text: '정상 어시스턴트 결과' }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.committed',
+        messageKey: userMessageId(['auto']),
+        sessionId: 's',
+        ids: ['auto'],
+        messageId: 1,
+        createdAt: 11,
+        text: automatic,
+        origin: { kind: 'task' }
+      })
+    )
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.committed',
+        messageKey: userMessageId(['human']),
+        sessionId: 's',
+        ids: ['human'],
+        messageId: 2,
+        createdAt: 22,
+        text: human
+      })
+    )
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.completed',
+        sessionId: 's',
+        message: { text: '정상 어시스턴트 결과' }
+      })
+    )
     const live = harnessSession()
     expect(live.messages[0].parts).toEqual([
       { type: 'text', text: automatic, origin: { kind: 'task' } }

@@ -5,11 +5,21 @@ import { isRecord } from '../../../../shared/obj'
 import type { openFileDatabase } from '../../../../node/infra/db/file-database'
 import { reportError } from '../../../../node/infra/error-report'
 import type { HarnessListedModel } from '../../common/harness-config'
-import type { ManagedMcpRuntime, ManagedMcpSnapshot } from '../../../../node/adapters/common/managed-mcp'
-import type { NativeHistoryRequest, NativeHistoryResult } from '../../../../node/adapters/common/native-history'
-import { routeNativeSession } from '../../../../node/adapters/common/recovery'
+import type {
+  ManagedMcpRuntime,
+  ManagedMcpSnapshot
+} from '../../../../node/adapters/common/managed-mcp'
+import type {
+  NativeHistoryRequest,
+  NativeHistoryResult
+} from '../../../../node/adapters/common/native-history'
 import type { TurnRequest } from '../../common/turn'
-import type { CompleteRequest, LiveTurn, SessionAdapter } from '../../../../node/adapters/common/types'
+import { aliasSessionSink, createAcpSink, type AcpSink } from '../../common/acp-connection'
+import type {
+  CompleteRequest,
+  LiveTurn,
+  SessionAdapter
+} from '../../../../node/adapters/common/types'
 import type { OpenCodeServer } from '../implementation'
 import { openCodeCatalog } from './catalog'
 import { openCodeChannel } from './channel'
@@ -31,6 +41,8 @@ import { OpenCodeSessionContexts, type OpenCodeClientLease } from './session-con
 
 export class OpenCodeAdapter implements SessionAdapter {
   readonly id = 'opencode' as const
+  // 모든 입력을 포트 prompt 로 받는다 — 처리기는 채널을 열기만 하고 prompt 를 보낸다(0353 · ADR-021).
+  readonly acpPrompt = true as const
   readonly reportsWaitPhases = true as const
   private readonly contexts: OpenCodeSessionContexts
   private readonly reportedMcpFailures = new Set<string>()
@@ -315,6 +327,14 @@ export class OpenCodeAdapter implements SessionAdapter {
   sendMessage(req: TurnRequest): LiveTurn {
     const nativeId = req.nativeSessionId ?? req.sessionId
     let release: () => void | Promise<void> = () => undefined
+    // ACP 갱신의 sessionId 는 Orcinus orca 세션 id 다 — 보존 뒤 복구로 네이티브 id 가 다르면 바꿔 넘긴다(0348).
+    // ACP 싱크(0362) — 네이티브 세션 id 의 갱신은 Orcinus orca 세션 id 로 바꿔 보낸다(0348).
+    const acp = createAcpSink()
+    const acpSink =
+      nativeId && req.sessionId && nativeId !== req.sessionId
+        ? aliasSessionSink(acp.sink, nativeId, req.sessionId)
+        : acp.sink
+    const bound: AcpSink = { ...acp, sink: acpSink }
     const live = openCodeChannel(
       { ...req, sessionId: nativeId },
       async (observer) => {
@@ -329,9 +349,10 @@ export class OpenCodeAdapter implements SessionAdapter {
         return connection
       },
       () => release(),
-      this.preferences
+      this.preferences,
+      bound
     )
-    return nativeId && req.sessionId ? routeNativeSession(live, nativeId, req.sessionId) : live
+    return live
   }
 
   async readHistory(req: NativeHistoryRequest): Promise<NativeHistoryResult> {

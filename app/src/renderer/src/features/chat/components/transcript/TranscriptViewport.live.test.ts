@@ -10,6 +10,7 @@ import type { ViewportBlockBase } from './TranscriptViewport'
 import type { Message } from '../../reducer/chatReducer'
 import { ingestChatEvent, useChatStore } from '../../store/chatStore'
 import { flushRaf, installChatStoreHarness } from '../../store/chatStore.testHarness'
+import { legacyToSessionEvent } from '../../legacySessionEvent.testfixture'
 
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
@@ -95,46 +96,56 @@ describe('TranscriptViewport.live (VP-19 · EP-8 ⑩)', () => {
     })
     dom = renderTranscript('opencode', 'code')
     dom.act(() => {
-      ingestChatEvent({
-        type: 'message.delta',
-        sessionId: 's',
-        messageKey: 'a:A',
-        delta: { text: 'draft' }
-      })
+      ingestChatEvent(
+        legacyToSessionEvent({
+          type: 'message.delta',
+          sessionId: 's',
+          messageKey: 'a:A',
+          delta: { text: 'draft' }
+        })
+      )
       flushRaf()
     })
     expect(dom.query('[data-block-key="a:A:text:0"]')?.textContent).toContain('draft')
     dom.act(() => {
-      ingestChatEvent({
-        type: 'message.completed',
-        sessionId: 's',
-        messageKey: 'a:A',
-        message: { text: 'final' }
-      })
-      ingestChatEvent({
-        type: 'message.delta',
-        sessionId: 's',
-        messageKey: 'a:B',
-        delta: { text: 'following' }
-      })
+      ingestChatEvent(
+        legacyToSessionEvent({
+          type: 'message.completed',
+          sessionId: 's',
+          messageKey: 'a:A',
+          message: { text: 'final' }
+        })
+      )
+      ingestChatEvent(
+        legacyToSessionEvent({
+          type: 'message.delta',
+          sessionId: 's',
+          messageKey: 'a:B',
+          delta: { text: 'following' }
+        })
+      )
       flushRaf()
     })
     expect(dom.query('[data-block-key="a:A:text:0"]')?.textContent).toContain('final')
     expect(dom.query('[data-block-key="a:B:text:0"]')?.textContent).toContain('following')
     expect(dom.query('[data-block-key="a:A:text:0"]')?.textContent).not.toContain('following')
     dom.act(() => {
-      ingestChatEvent({
-        type: 'message.completed',
-        sessionId: 's',
-        messageKey: 'a:B',
-        message: { text: 'following' }
-      })
-      ingestChatEvent({
-        type: 'message.delta',
-        sessionId: 's',
-        messageKey: 'a:B',
-        delta: { text: ' same owner' }
-      })
+      ingestChatEvent(
+        legacyToSessionEvent({
+          type: 'message.completed',
+          sessionId: 's',
+          messageKey: 'a:B',
+          message: { text: 'following' }
+        })
+      )
+      ingestChatEvent(
+        legacyToSessionEvent({
+          type: 'message.delta',
+          sessionId: 's',
+          messageKey: 'a:B',
+          delta: { text: ' same owner' }
+        })
+      )
       flushRaf()
     })
     const merged = dom.query('[data-block-key="a:A:text:0"]')
@@ -213,12 +224,14 @@ describe('TranscriptViewport.live (VP-19 · EP-8 ⑩)', () => {
       text: string,
       type: 'message.delta' | 'message.reasoning.delta' = 'message.delta'
     ): void => {
-      ingestChatEvent({
-        type,
-        sessionId: 's',
-        messageKey: 'a:10001',
-        delta: { text }
-      })
+      ingestChatEvent(
+        legacyToSessionEvent({
+          type,
+          sessionId: 's',
+          messageKey: 'a:10001',
+          delta: { text }
+        })
+      )
       flushRaf()
     }
     dom.act(() => delta('live first'))
@@ -250,22 +263,26 @@ describe('TranscriptViewport.live (VP-19 · EP-8 ⑩)', () => {
     expect(stableRow?.textContent).toBe(historicalText)
 
     dom.act(() =>
-      ingestChatEvent({
-        type: 'message.reasoning',
-        sessionId: 's',
-        messageKey: 'a:10001',
-        text: 'committed reasoning'
-      })
+      ingestChatEvent(
+        legacyToSessionEvent({
+          type: 'message.reasoning',
+          sessionId: 's',
+          messageKey: 'a:10001',
+          text: 'committed reasoning'
+        })
+      )
     )
     expect(useChatStore.getState().sessions.s.live.reasoning).toBe('')
     advances.mockClear()
     dom.act(() =>
-      ingestChatEvent({
-        type: 'message.completed',
-        sessionId: 's',
-        messageKey: 'a:10001',
-        message: { text: 'committed' }
-      })
+      ingestChatEvent(
+        legacyToSessionEvent({
+          type: 'message.completed',
+          sessionId: 's',
+          messageKey: 'a:10001',
+          message: { text: 'committed' }
+        })
+      )
     )
     expect(advances).toHaveBeenCalledTimes(1)
     const committed = advances.mock.lastCall![0]

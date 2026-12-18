@@ -1,6 +1,8 @@
+import type { HarnessEvent } from '../../common/harness-event'
 import type { Event } from '@opencode-ai/sdk/v2'
-import type { NormalizedEvent } from '../../../../shared/ipc'
-import type { BackgroundEvent } from '../../../../shared/background-task'
+import { acpChildSession } from '../../common/acp-content'
+
+import type { BackgroundFact } from '../../../../shared/background-task'
 import { OpenCodeEventMapper } from './map'
 import { nativeTaskCompletion, OpenCodeNativeInputs } from './native-input'
 
@@ -20,12 +22,12 @@ function taskIdentity(nativeId: string, parent: string): string {
 }
 
 function childEvents(
-  events: NormalizedEvent[],
+  events: HarnessEvent[],
   child: Child,
   sessionId: string,
   nativeId: string
-): NormalizedEvent[] {
-  return events.flatMap((value): NormalizedEvent[] => {
+): HarnessEvent[] {
+  return events.flatMap((value): HarnessEvent[] => {
     switch (value.type) {
       case 'message.delta':
       case 'message.completed':
@@ -82,17 +84,35 @@ export class OpenCodeActivityMapper {
     return id === this.sessionId || this.children.has(id)
   }
 
-  finish(): NormalizedEvent[] {
+  /**
+   * 사용자 응답 요청이 속한 ACP 세션과 그 도구 호출의 내용 갱신 id(ADR-023). 채널 세션이면 `sessionId` 가 없고, 하위 세션은
+   * 그 작업을 띄운 도구 호출의 하위 세션이다. 모르는 세션이면 undefined.
+   */
+  requestTarget(
+    id: string,
+    callId?: string
+  ): { sessionId?: string; toolCallId?: string } | undefined {
+    if (id === this.sessionId) return { toolCallId: callId }
+    const child = this.children.get(id)
+    return (
+      child && {
+        sessionId: acpChildSession(child.parent),
+        toolCallId: callId && `${id}:${callId}`
+      }
+    )
+  }
+
+  finish(): HarnessEvent[] {
     const children = [...this.children].flatMap(([id, child]) =>
       child.background ? [] : childEvents(child.mapper.finish(), child, this.sessionId, id)
     )
     return [...children, ...this.root.finish()]
   }
 
-  map(event: Event): { events: NormalizedEvent[]; providerEvents: BackgroundEvent[] } {
-    const result: { events: NormalizedEvent[]; providerEvents: BackgroundEvent[] } = {
+  map(event: Event): { events: HarnessEvent[]; facts: BackgroundFact[] } {
+    const result: { events: HarnessEvent[]; facts: BackgroundFact[] } = {
       events: [],
-      providerEvents: []
+      facts: []
     }
     if (!('sessionID' in event.properties) || typeof event.properties.sessionID !== 'string')
       return result
@@ -109,7 +129,7 @@ export class OpenCodeActivityMapper {
         [...this.children.values()].find((value) => value.nativeId === completion.id)
       if (!target?.background || target.settled) continue
       target.settled = true
-      result.providerEvents.push({
+      result.facts.push({
         type: 'background.task',
         sessionId: this.sessionId,
         taskId: target.taskId,
@@ -170,7 +190,7 @@ export class OpenCodeActivityMapper {
         target.nativeId = nativeId
         target.taskId = taskIdentity(nativeId, parent)
         if (!target.settled)
-          result.providerEvents.push({
+          result.facts.push({
             type: 'background.task',
             sessionId: this.sessionId,
             taskId: target.taskId,
@@ -216,7 +236,7 @@ export class OpenCodeActivityMapper {
       model && typeof model === 'object' && 'modelID' in model && typeof model.modelID === 'string'
         ? model.modelID
         : undefined
-    result.providerEvents.push({
+    result.facts.push({
       type: 'background.call',
       sessionId: this.sessionId,
       toolUseId: key,
@@ -245,7 +265,7 @@ export class OpenCodeActivityMapper {
     return result
   }
 
-  private source(): BackgroundEvent['source'] {
+  private source(): BackgroundFact['source'] {
     return {
       generation: this.generation,
       sequence: ++this.sequence,

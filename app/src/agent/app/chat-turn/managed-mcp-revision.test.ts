@@ -135,7 +135,6 @@ it.each(['opencode', 'claude'] as const)(
             prepared: { ...prepared, runtimeEnvFingerprint: 'changed-env' },
             previousProviderKey: null,
             nextProviderKey: null,
-            model: undefined,
             runtimeToolsRevision: undefined,
             managedMcpRevision: runtime.managedMcpRevision(snapshot),
             executionCwdRecovered: false
@@ -256,7 +255,6 @@ it('applies new revisions to user and continuation turns', async () => {
           runtime: {
             ...runtime,
             channelAlive: true,
-            spawnedModel: undefined,
             spawnedProviderSettings: undefined,
             spawnedRuntimeEnvFingerprint: undefined,
             spawnedRuntimeToolsRevision: undefined,
@@ -265,7 +263,6 @@ it('applies new revisions to user and continuation turns', async () => {
           prepared,
           previousProviderKey: null,
           nextProviderKey: null,
-          model: undefined,
           runtimeToolsRevision: undefined,
           managedMcpRevision: 0,
           executionCwdRecovered: false

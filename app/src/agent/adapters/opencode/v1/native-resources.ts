@@ -3,9 +3,15 @@ import { realpath } from 'node:fs/promises'
 import type { NativeCommand, NativeResource } from '../../../../shared/native-resources'
 import { classifyMcpError, opaqueIdentity } from './diagnostics'
 import { pluginSpec } from '../../../../node/adapters/opencode/v1/openCodePluginConfig'
-import { openCodePluginId, openCodePluginInstallation } from '../../../../node/adapters/opencode/v1/plugin-installation'
+import {
+  openCodePluginId,
+  openCodePluginInstallation
+} from '../../../../node/adapters/opencode/v1/plugin-installation'
 import { retentionTrace } from './retention-trace'
-import { openCodeSkillRoots, withinSkillRoot } from '../../../../node/adapters/opencode/v1/skill-sources'
+import {
+  openCodeSkillRoots,
+  withinSkillRoot
+} from '../../../../node/adapters/opencode/v1/skill-sources'
 
 export async function openCodeNativeCommands(
   client: OpencodeClient,

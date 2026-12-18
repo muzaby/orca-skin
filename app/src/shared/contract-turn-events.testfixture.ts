@@ -14,7 +14,7 @@ export const SETTLEMENT_SCENARIOS = [
 
 export const SETTLEMENT_FLOWS: Record<
   (typeof SETTLEMENT_SCENARIOS)[number],
-  { sdk: unknown[]; events: unknown[] }
+  { sdk: unknown[]; events: unknown[]; sessionEvents: unknown[] }
 > = {
   no_result: {
     sdk: [
@@ -67,6 +67,59 @@ export const SETTLEMENT_FLOWS: Record<
       {
         type: 'telemetry',
         sessionId: 's1'
+      }
+    ],
+    sessionEvents: [
+      {
+        type: 'session.tool',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't',
+          title: 'Read',
+          name: 'Read',
+          kind: 'read',
+          status: 'in_progress',
+          rawInput: {},
+          _meta: {
+            'com.orcinus-orca/nativeMessageId': 'a1'
+          }
+        },
+        oo: {
+          messageKey: 'a:1'
+        }
+      },
+      {
+        type: 'session.tool',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't',
+          status: 'cancelled',
+          rawOutput: {
+            reason: 'not_executed',
+            message: '실행되지 않았습니다'
+          },
+          _meta: {
+            'com.orcinus-orca/nonExecution': {
+              source: 'host',
+              kind: 'no_result'
+            }
+          }
+        },
+        oo: {
+          messageKey: 'a:1',
+          isError: true
+        }
+      },
+      {
+        type: 'session.state',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'idle',
+          stopReason: 'end_turn'
+        }
       }
     ]
   },
@@ -126,6 +179,59 @@ export const SETTLEMENT_FLOWS: Record<
       {
         type: 'telemetry',
         sessionId: 's1'
+      }
+    ],
+    sessionEvents: [
+      {
+        type: 'session.tool',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't',
+          title: 'Read',
+          name: 'Read',
+          kind: 'read',
+          status: 'in_progress',
+          rawInput: {},
+          _meta: {
+            'com.orcinus-orca/nativeMessageId': 'a1'
+          }
+        },
+        oo: {
+          messageKey: 'a:1'
+        }
+      },
+      {
+        type: 'session.tool',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't',
+          status: 'cancelled',
+          rawOutput: {
+            reason: 'not_executed',
+            message: '실행되지 않았습니다'
+          },
+          _meta: {
+            'com.orcinus-orca/nonExecution': {
+              source: 'host',
+              kind: 'retracted'
+            }
+          }
+        },
+        oo: {
+          messageKey: 'a:1',
+          isError: true
+        }
+      },
+      {
+        type: 'session.state',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'idle',
+          stopReason: 'end_turn'
+        }
       }
     ]
   },
@@ -197,6 +303,56 @@ export const SETTLEMENT_FLOWS: Record<
         type: 'telemetry',
         sessionId: 's1'
       }
+    ],
+    sessionEvents: [
+      {
+        type: 'session.tool',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't',
+          title: 'Read',
+          name: 'Read',
+          kind: 'read',
+          status: 'in_progress',
+          rawInput: {},
+          _meta: {
+            'com.orcinus-orca/nativeMessageId': 'a1'
+          }
+        },
+        oo: {
+          messageKey: 'a:1'
+        }
+      },
+      {
+        type: 'session.tool',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't',
+          status: 'cancelled',
+          rawOutput: 'receipt',
+          _meta: {
+            'com.orcinus-orca/nonExecution': {
+              source: 'sdk',
+              kind: 'user-rejected'
+            }
+          }
+        },
+        oo: {
+          messageKey: 'a:1',
+          isError: true
+        }
+      },
+      {
+        type: 'session.state',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'idle',
+          stopReason: 'end_turn'
+        }
+      }
     ]
   },
   cancelled: {
@@ -266,6 +422,56 @@ export const SETTLEMENT_FLOWS: Record<
       {
         type: 'telemetry',
         sessionId: 's1'
+      }
+    ],
+    sessionEvents: [
+      {
+        type: 'session.tool',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't',
+          title: 'Read',
+          name: 'Read',
+          kind: 'read',
+          status: 'in_progress',
+          rawInput: {},
+          _meta: {
+            'com.orcinus-orca/nativeMessageId': 'a1'
+          }
+        },
+        oo: {
+          messageKey: 'a:1'
+        }
+      },
+      {
+        type: 'session.tool',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't',
+          status: 'cancelled',
+          rawOutput: 'receipt',
+          _meta: {
+            'com.orcinus-orca/nonExecution': {
+              source: 'sdk',
+              kind: 'cancelled'
+            }
+          }
+        },
+        oo: {
+          messageKey: 'a:1',
+          isError: true
+        }
+      },
+      {
+        type: 'session.state',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'idle',
+          stopReason: 'end_turn'
+        }
       }
     ]
   },
@@ -348,6 +554,72 @@ export const SETTLEMENT_FLOWS: Record<
         type: 'telemetry',
         sessionId: 's1'
       }
+    ],
+    sessionEvents: [
+      {
+        type: 'session.tool',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't',
+          title: 'Read',
+          name: 'Read',
+          kind: 'read',
+          status: 'in_progress',
+          rawInput: {},
+          _meta: {
+            'com.orcinus-orca/nativeMessageId': 'a1'
+          }
+        },
+        oo: {
+          messageKey: 'a:1'
+        }
+      },
+      {
+        type: 'session.tool',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't',
+          status: 'cancelled',
+          rawOutput: {
+            reason: 'not_executed',
+            message: '실행되지 않았습니다'
+          },
+          _meta: {
+            'com.orcinus-orca/nonExecution': {
+              source: 'host',
+              kind: 'retracted'
+            }
+          }
+        },
+        oo: {
+          messageKey: 'a:1',
+          isError: true
+        }
+      },
+      {
+        type: 'session.tool',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't',
+          status: 'completed',
+          rawOutput: 'receipt'
+        },
+        oo: {
+          messageKey: 'a:1'
+        }
+      },
+      {
+        type: 'session.state',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'idle',
+          stopReason: 'end_turn'
+        }
+      }
     ]
   }
 }
@@ -386,156 +658,188 @@ export const PLAN_REVIEW_FLOWS: {
   },
   orders: {
     'started-first': {
-      steps: [
+      "steps": [
         {
-          event: {
-            type: 'session.updated',
-            sessionId: 'plan-session',
-            patch: {
-              permissionMode: 'plan'
-            }
-          },
-          persisted: false
-        },
-        {
-          event: {
-            type: 'tool.call.started',
-            sessionId: 'plan-session',
-            toolRunId: 'neighbor',
-            toolName: 'Read',
-            args: {
-              file_path: 'other.md'
-            }
-          },
-          persisted: true
-        },
-        {
-          event: {
-            type: 'tool.call.started',
-            sessionId: 'plan-session',
-            toolRunId: 'exit',
-            toolName: 'ExitPlanMode',
-            args: {
-              allowedPrompts: [
-                {
-                  tool: 'Bash',
-                  prompt: '테스트를 실행한다'
-                }
-              ],
-              extra: 'keep',
-              plan: '# 시작 본문',
-              planFilePath: 'ROOT/plans/review.md'
-            }
-          },
-          persisted: true
-        },
-        {
-          event: {
-            type: 'permission.requested',
-            sessionId: 'plan-session',
-            approvalId: 'approval',
-            origin: 'agent',
-            action: {
-              kind: 'plan_review',
-              request: {
-                requestId: '',
-                plan: '# 승인 시점 본문'
-              },
-              input: {
-                allowedPrompts: [
-                  {
-                    tool: 'Bash',
-                    prompt: '테스트를 실행한다'
-                  }
-                ],
-                extra: 'keep',
-                plan: '# 승인 시점 본문',
-                planFilePath: 'ROOT/plans/review.md'
-              },
-              providerRequest: {
-                requestId: 'control',
-                toolUseId: 'exit',
-                generation: 'GEN'
+          "event": {
+            "type": "session.info",
+            "sessionId": "plan-session",
+            "oo": {
+              "patch": {
+                "permissionMode": "plan"
               }
             }
           },
-          persisted: true
+          "persisted": false
+        },
+        {
+          "event": {
+            "type": "session.tool",
+            "sessionId": "plan-session",
+            "acp": {
+              "toolCallId": "neighbor",
+              "name": "Read",
+              "title": "Read",
+              "kind": "read",
+              "status": "in_progress",
+              "rawInput": {
+                "file_path": "other.md"
+              },
+              "sessionUpdate": "tool_call_update"
+            }
+          },
+          "persisted": true
+        },
+        {
+          "event": {
+            "type": "session.tool",
+            "sessionId": "plan-session",
+            "acp": {
+              "toolCallId": "exit",
+              "name": "ExitPlanMode",
+              "title": "ExitPlanMode",
+              "kind": "switch_mode",
+              "status": "in_progress",
+              "rawInput": {
+                "allowedPrompts": [
+                  {
+                    "tool": "Bash",
+                    "prompt": "테스트를 실행한다"
+                  }
+                ],
+                "extra": "keep",
+                "plan": "# 시작 본문",
+                "planFilePath": "ROOT/plans/review.md"
+              },
+              "sessionUpdate": "tool_call_update"
+            }
+          },
+          "persisted": true
+        },
+        {
+          "event": {
+            "type": "session.permission",
+            "sessionId": "plan-session",
+            "oo": {
+              "approvalId": "approval",
+              "origin": "agent",
+              "action": {
+                "kind": "plan_review",
+                "request": {
+                  "requestId": "",
+                  "plan": "# 승인 시점 본문"
+                },
+                "input": {
+                  "allowedPrompts": [
+                    {
+                      "tool": "Bash",
+                      "prompt": "테스트를 실행한다"
+                    }
+                  ],
+                  "extra": "keep",
+                  "plan": "# 승인 시점 본문",
+                  "planFilePath": "ROOT/plans/review.md"
+                },
+                "providerRequest": {
+                  "requestId": "control",
+                  "toolUseId": "exit",
+                  "generation": "GEN"
+                }
+              }
+            }
+          },
+          "persisted": true
         }
       ]
     },
     'approval-first': {
-      steps: [
+      "steps": [
         {
-          event: {
-            type: 'session.updated',
-            sessionId: 'plan-session',
-            patch: {
-              permissionMode: 'plan'
-            }
-          },
-          persisted: false
-        },
-        {
-          event: {
-            type: 'permission.requested',
-            sessionId: 'plan-session',
-            approvalId: 'approval',
-            origin: 'agent',
-            action: {
-              kind: 'plan_review',
-              request: {
-                requestId: '',
-                plan: '# 승인 시점 본문'
-              },
-              input: {
-                allowedPrompts: [
-                  {
-                    tool: 'Bash',
-                    prompt: '테스트를 실행한다'
-                  }
-                ],
-                extra: 'keep',
-                plan: '# 승인 시점 본문',
-                planFilePath: 'ROOT/plans/review.md'
-              },
-              providerRequest: {
-                requestId: 'control',
-                toolUseId: 'exit',
-                generation: 'GEN'
+          "event": {
+            "type": "session.info",
+            "sessionId": "plan-session",
+            "oo": {
+              "patch": {
+                "permissionMode": "plan"
               }
             }
           },
-          persisted: true
+          "persisted": false
         },
         {
-          event: {
-            type: 'tool.call.started',
-            sessionId: 'plan-session',
-            toolRunId: 'neighbor',
-            toolName: 'Read',
-            args: {
-              file_path: 'other.md'
-            }
-          },
-          persisted: true
-        },
-        {
-          event: {
-            type: 'tool.call.started',
-            sessionId: 'plan-session',
-            toolRunId: 'exit',
-            toolName: 'ExitPlanMode',
-            args: {
-              allowedPrompts: [
-                {
-                  tool: 'Bash',
-                  prompt: '테스트를 실행한다'
+          "event": {
+            "type": "session.permission",
+            "sessionId": "plan-session",
+            "oo": {
+              "approvalId": "approval",
+              "origin": "agent",
+              "action": {
+                "kind": "plan_review",
+                "request": {
+                  "requestId": "",
+                  "plan": "# 승인 시점 본문"
+                },
+                "input": {
+                  "allowedPrompts": [
+                    {
+                      "tool": "Bash",
+                      "prompt": "테스트를 실행한다"
+                    }
+                  ],
+                  "extra": "keep",
+                  "plan": "# 승인 시점 본문",
+                  "planFilePath": "ROOT/plans/review.md"
+                },
+                "providerRequest": {
+                  "requestId": "control",
+                  "toolUseId": "exit",
+                  "generation": "GEN"
                 }
-              ],
-              extra: 'keep'
+              }
             }
           },
-          persisted: true
+          "persisted": true
+        },
+        {
+          "event": {
+            "type": "session.tool",
+            "sessionId": "plan-session",
+            "acp": {
+              "toolCallId": "neighbor",
+              "name": "Read",
+              "title": "Read",
+              "kind": "read",
+              "status": "in_progress",
+              "rawInput": {
+                "file_path": "other.md"
+              },
+              "sessionUpdate": "tool_call_update"
+            }
+          },
+          "persisted": true
+        },
+        {
+          "event": {
+            "type": "session.tool",
+            "sessionId": "plan-session",
+            "acp": {
+              "toolCallId": "exit",
+              "name": "ExitPlanMode",
+              "title": "ExitPlanMode",
+              "kind": "switch_mode",
+              "status": "in_progress",
+              "rawInput": {
+                "allowedPrompts": [
+                  {
+                    "tool": "Bash",
+                    "prompt": "테스트를 실행한다"
+                  }
+                ],
+                "extra": "keep"
+              },
+              "sessionUpdate": "tool_call_update"
+            }
+          },
+          "persisted": true
         }
       ]
     }

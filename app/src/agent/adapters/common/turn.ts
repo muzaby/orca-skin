@@ -7,7 +7,10 @@
 // 전달하며, MCP 서버 구성이나 비밀 해석 책임을 중복해서 갖지 않는다.
 
 import type { ResolvedHarnessSettings } from './harness-config'
-import type { RuntimeToolContext, RuntimeToolSnapshot } from '../../../data/adapters/common/runtime-tools'
+import type {
+  RuntimeToolContext,
+  RuntimeToolSnapshot
+} from '../../../data/adapters/common/runtime-tools'
 import type { ArtifactRef } from '../../../shared/artifacts'
 import type {
   ApprovalResolution,
@@ -20,8 +23,7 @@ import type {
   SkillInfo
 } from '../../../shared/ipc'
 import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
-import type { NormalizedHookSet } from './hooks'
-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
+import type { BackgroundFact, ProviderRecord } from '../../../shared/background-task'
 
 /** The SDK has not received this input. Its live channel can accept a later retry. */
 export class McpAdmissionError extends Error {}
@@ -111,30 +113,23 @@ export interface TurnExtensions {
   // SKILL.md 메타 (가시화 목적). 현재 어댑트는 항상-on skills 경로가 구동하므로
   // 이 배열은 아직 옵션 생성을 구동하지 않는다 — 죽은 데이터가 아니라 "보여주기" 용도.
   skills: NormalizedSkillRef[]
-  // 정규화된 Hook 핸들러 집합 (§6). 이번 PR 의 실런타임 경로는 {normalized:{}} 라 옵션 미주입.
-  hooks: NormalizedHookSet
   // SDK 기본 시스템 프롬프트 뒤에 append 할 중립 텍스트 (구조화 헤더 # orcinus-orca/# User/# Project;
   // 프로젝트 name·지침은 # Project 섹션 안에 포맷화 — ExtensionBuilder 가 system-header 로 조립).
   systemPromptAppend?: string
 }
 
-// 장수명 채널에 이어붙이는 후속 턴 계약 — 어댑터가 model/permissionMode/effort 라이브 setter를
-// 적용한 뒤 content를 입력 채널로 push한다. providerSettings/extensions는 spawn에 묶여
-// 여기 없으며 변경 시 respawn한다.
+// 장수명 채널에 이어붙이는 후속 턴 계약 — content 를 입력 채널로 push 한다. 모델·권한 모드·effort·
+// 에이전트·변형은 처리기가 push 전에 포트 설정 옵션(`acp.setConfigOption`)으로 바꾼다(ADR-020).
+// providerSettings/extensions 는 spawn 에 묶여 여기 없으며 변경 시 respawn 한다.
 export interface TurnContinuation {
   canSubmit?: () => boolean
   signal?: AbortSignal
-  harnessAgent?: string
-  modelVariant?: string
   text: string
   attachmentTexts?: ExtractedAttachmentText[]
   attachmentImages?: ExtractedAttachmentImage[]
   requirements?: DiffRequirementAnchor[]
   // 이 턴 프롬프트의 echo 상관키(pending queue 아이템/배치 uuid) — 커밋 판정(0067 AC6).
   promptUuid?: string
-  model?: string
-  permissionMode?: NormalizedPermissionMode
-  effort?: EffortLevel
 }
 
 // 한 턴 실행 요청. sendMessage 의 인자 증식(7개)을 단일 객체로 통합한다 (설계검토 §9 1단계).
@@ -146,7 +141,7 @@ export interface TurnRequest {
   recovery?: { history: string; freshStart: boolean; onPrompt: (nativeMessageId: string) => void }
   harnessAgent?: string
   modelVariant?: string
-  onProviderEvent?: (event: BackgroundEvent | ProviderMessageEvent) => void
+  onProviderEvent?: (event: BackgroundFact | ProviderRecord) => void
   // Runtime이 cold spawn에만 주입하는 채널 소유 문맥. frame delegate가 아니다.
   runtimeToolContext?: RuntimeToolContext
   sessionId: string | null
@@ -178,6 +173,9 @@ export interface TurnRequest {
   providerSettings?: ResolvedHarnessSettings
   // 해석 완료된 백엔드 모델 이름. family/provider key 어휘는 config 계층에서 소비한다.
   model?: string
+  // 이 채널의 공급자가 주는 모델 선택지(값 = `model` 과 같은 식별자). 어댑터는 `model` 설정 옵션의 선택지로
+  // 알린다(ADR-020). 공급자가 바뀌면 채널을 다시 띄우므로 채널마다 고정이다. 없으면 어댑터는 선택지를 모른다.
+  modelOptions?: { value: string; name: string }[]
   // Permission evidence only; never substitutes the execution identifier.
   permissionModel?: string
   // 백엔드 중립 권한 승인 콜백 — ask_question·plan_review·tool_approval 세 종류를 단일
@@ -238,6 +236,10 @@ export interface TurnRequest {
   // 스폰 턴 프롬프트의 소비 상관키(0067 AC6) — TurnContinuation.promptUuid 와 대칭.
   // 소비 확정 앵커는 응답 시작(첫 모델 출력, 0069 — echo 불요, coordinator 소유).
   promptUuid?: string
+  // 채널만 연다(0353 · ADR-021) — 입력(본 프롬프트·첨부·프렐류드)은 넣지 않고 포트 `acp.prompt` 로 받는다.
+  // `recovery` 는 `idempotencyKey` 가 `promptUuid` 인 prompt 에 붙인다. 포트 prompt 를 알리는 어댑터만 지킨다
+  // (`SessionAdapter.acpPrompt`). 없으면 지금처럼 이 요청의 입력을 넣는다.
+  openOnly?: true
   // 스폰 시 본 프롬프트 *앞에* 선적재할 이월 배치(0067 — 채널 사망 후 잔여 pending 재전달).
   // 각 배치는 자기 uuid 의 개별 user 메시지로 주입되고, 프롬프트와 함께 응답 시작에서
   // 개별 배치로 커밋된다(버블 구조 보존, 0069).

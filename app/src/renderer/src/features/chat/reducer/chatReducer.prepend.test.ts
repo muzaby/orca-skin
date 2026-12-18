@@ -1,7 +1,9 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { describe, expect, it, vi } from 'vitest'
-import type { AppMessagePart, LoadedMessage, NormalizedEvent } from '../../../../../shared/ipc'
+import type { AppMessagePart, LoadedMessage } from '../../../../../shared/ipc'
 import { chatActions, ingestChatEvent, useChatStore } from '../store/chatStore'
 import { chatReducer, initialChatState, hasHandoffHistory, type ChatState } from './chatReducer'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 const message = (
   id: string,
@@ -9,14 +11,19 @@ const message = (
   ...parts: AppMessagePart[]
 ): LoadedMessage => ({ id, role, createdAt: 0, parts })
 const text = (text: string): AppMessagePart => ({ type: 'text', text })
-const LOAD = (messages: LoadedMessage[], complete = false): ChatState =>
+// 구간 조각(시작·끝)은 Work 세션에만 쓰인다(R1·R2) — 구간을 시험하는 자리는 agentKind 'work' 로 로드한다.
+const LOAD = (
+  messages: LoadedMessage[],
+  complete = false,
+  agentKind: 'code' | 'work' = 'code'
+): ChatState =>
   chatReducer(initialChatState, {
     type: 'LOAD_SESSION',
-    session: { id: 's', backend: 'claude', agentKind: 'code', title: null, messages },
+    session: { id: 's', backend: 'claude', agentKind, title: null, messages },
     complete
   })
 const tail = [message('u:tail', 'user', text('next'))]
-const result = (id: string, result: string, owner = true): NormalizedEvent => ({
+const result = (id: string, result: string, owner = true): TestWireEvent => ({
   type: 'tool.call.completed',
   sessionId: 's',
   messageKey: id,
@@ -25,8 +32,8 @@ const result = (id: string, result: string, owner = true): NormalizedEvent => ({
   result,
   isError: false
 })
-const recv = (state: ChatState, event: NormalizedEvent): ChatState =>
-  chatReducer(state, { type: 'RECV_EVENT', event })
+const recv = (state: ChatState, event: TestWireEvent): ChatState =>
+  chatReducer(state, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) })
 const prepend = (state: ChatState, messages: LoadedMessage[], reachedStart = false): ChatState =>
   chatReducer(state, { type: 'PREPEND_HISTORY', messages, reachedStart })
 
@@ -146,7 +153,7 @@ describe('transcript history prepend', () => {
       publicationId: string
     ): Extract<AppMessagePart, { type: 'artifact' }>['artifact'] =>
       ({ publicationId }) as Extract<AppMessagePart, { type: 'artifact' }>['artifact']
-    const event: NormalizedEvent = {
+    const event: TestWireEvent = {
       type: 'output.captured',
       sessionId: 's',
       responseId: 'response',
@@ -160,7 +167,7 @@ describe('transcript history prepend', () => {
         { type: 'tool_call', toolName: 'Read', toolRunId: 'tool', args: {} }
       )
     ]
-    const other: NormalizedEvent = {
+    const other: TestWireEvent = {
       ...event,
       responseId: undefined,
       toolRunId: 'tool',
@@ -191,7 +198,7 @@ describe('transcript history prepend', () => {
     id: string,
     ref: { toolRunId?: string; responseId?: string },
     title = id
-  ): NormalizedEvent => ({
+  ): TestWireEvent => ({
     type: 'output.captured',
     sessionId: 's',
     artifact: publication(id, title).artifact,
@@ -510,7 +517,7 @@ describe('transcript history prepend', () => {
       AppMessagePart,
       { type: 'artifact' }
     >['artifact']
-    const events: NormalizedEvent[] = [
+    const events: TestWireEvent[] = [
       { type: 'output.captured', sessionId: 's', responseId: 'r', artifact },
       { type: 'output.captured', sessionId: 's', toolRunId: 't', artifact }
     ]
@@ -527,7 +534,7 @@ describe('transcript history prepend', () => {
   })
 
   it('g7, g8, g15, g16 merge held patches and held outputs identically regardless of arrival order', () => {
-    const state = LOAD(tail)
+    const state = LOAD(tail, false, 'work')
     const art = (
       publicationId: string
     ): Extract<AppMessagePart, { type: 'artifact' }>['artifact'] =>
@@ -543,14 +550,22 @@ describe('transcript history prepend', () => {
       )
     ]
     const evFinal = result('a:old', 'final')
-    const evEnd: NormalizedEvent = {
+    const evEnd: TestWireEvent = {
       type: 'response.boundary',
       sessionId: 's',
       boundary: { id: 'rb1', phase: 'end', outcome: 'ended' },
       messageKey: 'a:old',
       messageKeySource: 'owner'
-    } as NormalizedEvent
-    const published = (id: string): NormalizedEvent => ({
+    } as TestWireEvent
+    // 시작 조각은 구간의 첫 표시 내용과 함께 쓰이므로(R1) 시작을 먼저 보내 구간을 연다 — 끝은 열린 구간에만 쓰인다(R2).
+    const evBegin: TestWireEvent = {
+      type: 'response.boundary',
+      sessionId: 's',
+      boundary: { id: 'rb1', phase: 'begin' },
+      messageKey: 'a:old',
+      messageKeySource: 'owner'
+    } as TestWireEvent
+    const published = (id: string): TestWireEvent => ({
       type: 'tool.call.completed',
       sessionId: 's',
       toolRunId: 'tool',
@@ -562,7 +577,7 @@ describe('transcript history prepend', () => {
     })
     const evP1 = published('P1')
     const evP2 = published('P2')
-    const evQ1: NormalizedEvent = {
+    const evQ1: TestWireEvent = {
       type: 'output.captured',
       sessionId: 's',
       responseId: 'rb1',
@@ -570,13 +585,15 @@ describe('transcript history prepend', () => {
     }
 
     // Order A (g7, g15, g16): events first (held), then page prepend
-    let orderA = recv(state, evFinal)
+    let orderA = recv(state, evBegin)
+    orderA = recv(orderA, evFinal)
     orderA = recv(orderA, evEnd)
     orderA = recv(orderA, evP1)
     orderA = recv(orderA, evP2)
     orderA = recv(orderA, evQ1)
     orderA = recv(orderA, evP1)
     expect(orderA.heldPatches.get('a:old')?.map(({ part }) => part.type)).toEqual([
+      'response_boundary',
       'tool_result',
       'response_boundary',
       'artifact',
@@ -587,6 +604,7 @@ describe('transcript history prepend', () => {
 
     // Order B (g8, g15, g16): page prepend first, then live events
     let orderB = prepend(state, page)
+    orderB = recv(orderB, evBegin)
     orderB = recv(orderB, evFinal)
     orderB = recv(orderB, evEnd)
     orderB = recv(orderB, evP1)
@@ -610,7 +628,7 @@ describe('transcript history prepend', () => {
   it('g6 interleaves real store prepend and live owner events in the same session revision stream', () => {
     const previous = useChatStore.getState()
     try {
-      const session = LOAD(tail)
+      const session = LOAD(tail, false, 'work')
       useChatStore.setState({
         activeKey: 's',
         sessions: {
@@ -622,33 +640,50 @@ describe('transcript history prepend', () => {
         }
       })
       const boundary = { type: 'response.boundary' as const, sessionId: 's', messageKey: 'a:live' }
-      ingestChatEvent({ ...boundary, boundary: { id: 'r', phase: 'begin' } })
+      ingestChatEvent(legacyToSessionEvent({ ...boundary, boundary: { id: 'r', phase: 'begin' } }))
+      ingestChatEvent(
+        legacyToSessionEvent({
+          type: 'tool.call.completed',
+          sessionId: 's',
+          messageKey: 'a:live',
+          toolRunId: 'tl',
+          result: 'ok',
+          isError: false
+        })
+      )
       chatActions.prependHistory('s', [message('u:old', 'user'), message('a:old', 'assistant')], {
         reachedStart: false
       })
-      ingestChatEvent({
-        ...boundary,
-        messageKeySource: 'owner',
-        boundary: { id: 'r', phase: 'end', outcome: 'unknown' }
-      })
+      ingestChatEvent(
+        legacyToSessionEvent({
+          ...boundary,
+          messageKeySource: 'owner',
+          boundary: { id: 'r', phase: 'end', outcome: 'aborted' }
+        })
+      )
       const previousLive = useChatStore.getState().sessions.s.session.messages.at(-1)
-      ingestChatEvent({
-        ...boundary,
-        messageKeySource: 'owner',
-        boundary: { id: 'r', phase: 'end', outcome: 'ended' }
-      })
+      ingestChatEvent(
+        legacyToSessionEvent({
+          ...boundary,
+          messageKeySource: 'owner',
+          boundary: { id: 'r', phase: 'end', outcome: 'ended' }
+        })
+      )
       const next = useChatStore.getState().sessions.s.session
       expect(next.messages.map((m) => m.id)).toEqual(['u:old', 'a:old', 'u:tail', 'a:live'])
+      // R2: 첫 끝(aborted)이 구간을 닫았으므로 나중의 끝(ended)은 조각을 바꾸지 않는다(설계 확인 대기 — 결과 갱신 여부).
       expect(next.messages.at(-1)?.parts).toEqual([
         { type: 'response_boundary', boundary: { id: 'r', phase: 'begin' } },
-        { type: 'response_boundary', boundary: { id: 'r', phase: 'end', outcome: 'ended' } }
+        { type: 'tool_result', toolRunId: 'tl', result: 'ok', isError: false },
+        { type: 'response_boundary', boundary: { id: 'r', phase: 'end', outcome: 'aborted' } }
       ])
-      expect(previousLive?.parts.at(-1)).toMatchObject({ boundary: { outcome: 'unknown' } })
+      expect(previousLive?.parts.at(-1)).toMatchObject({ boundary: { outcome: 'aborted' } })
+      // 시작 조각이 메시지를 만들고(append) 도구 결과가 1에 붙고, 끝 조각이 2에 붙는다.
       expect(next.transcriptChanges.log.slice(-4)).toEqual([
         { kind: 'append', ids: ['a:live'] },
-        { kind: 'prepend', ids: ['u:old', 'a:old'] },
         { kind: 'replace', id: 'a:live', partsFrom: 1 },
-        { kind: 'replace', id: 'a:live', partsFrom: 1 }
+        { kind: 'prepend', ids: ['u:old', 'a:old'] },
+        { kind: 'replace', id: 'a:live', partsFrom: 2 }
       ])
     } finally {
       useChatStore.setState(previous, true)
@@ -752,7 +787,7 @@ describe('transcript history prepend', () => {
     const earlier = message('a:before', 'assistant', text('retained'))
     const owner = message('a:owner', 'assistant', begin, end('other', 'ended'), end('r', 'aborted'))
     const start = LOAD(tail)
-    const changed: NormalizedEvent = {
+    const changed: TestWireEvent = {
       type: 'response.boundary',
       sessionId: 's',
       messageKey: 'a:owner',
@@ -760,7 +795,7 @@ describe('transcript history prepend', () => {
       boundary: end('r', 'ended').boundary
     }
     const other = result('a:before', 'current')
-    const reasoning = (value: string): NormalizedEvent => ({
+    const reasoning = (value: string): TestWireEvent => ({
       type: 'message.reasoning',
       sessionId: 's',
       messageKey: 'a:before',
@@ -777,13 +812,18 @@ describe('transcript history prepend', () => {
       { type: 'reasoning', text: 'first' },
       { type: 'reasoning', text: 'second' }
     ])
-    expect(eventsFirst.messages[1].parts).toEqual([begin, end('other', 'ended'), end('r', 'ended')])
+    // R2: 이력에서 열린 구간의 live 끝(r ended)은 열린 구간이 없어 조각을 바꾸지 않는다(설계 확인 대기) — 저장된 끝을 그대로 둔다.
+    expect(eventsFirst.messages[1].parts).toEqual([
+      begin,
+      end('other', 'ended'),
+      end('r', 'aborted')
+    ])
     expect(owner.parts).toEqual([begin, end('other', 'ended'), end('r', 'aborted')])
     expect(eventsFirst.heldPatches.size).toBe(0)
   })
 
   it('g7 replays a notice and result sharing one tool ID, in either arrival order', () => {
-    const notice = (toolUseId: string): NormalizedEvent => ({
+    const notice = (toolUseId: string): TestWireEvent => ({
       type: 'subagent.task',
       phase: 'settled',
       background: true,

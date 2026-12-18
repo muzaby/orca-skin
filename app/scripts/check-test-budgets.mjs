@@ -815,7 +815,11 @@ export function runCli(
     TEST_ROOTS.flatMap(({ dir, prefix }) => {
       const base = join(appDir, dir)
       return existsSync(base)
-        ? list(base).map((rel) => ({ key: prefix + rel, abs: join(base, rel), label: `${dir}/${rel}` }))
+        ? list(base).map((rel) => ({
+            key: prefix + rel,
+            abs: join(base, rel),
+            label: `${dir}/${rel}`
+          }))
         : []
     })
   const labelOf = (key) => (key.startsWith('scripts/') ? key : `${TEST_ROOT}/${key}`)
@@ -839,10 +843,14 @@ export function runCli(
   const budgetKeys = new Set(budgetFiles.map((file) => file.key))
   for (const entry of entries)
     if (!budgetKeys.has(entry.file))
-      scaleErrors.push(`${labelOf(entry.file)} SEMANTIC_DELAYS { value: ${entry.value} } — 대상 파일이 없다`)
+      scaleErrors.push(
+        `${labelOf(entry.file)} SEMANTIC_DELAYS { value: ${entry.value} } — 대상 파일이 없다`
+      )
   for (const entry of allowed)
     if (!budgetKeys.has(entry.file))
-      scaleErrors.push(`${labelOf(entry.file)} UNRESOLVED_ALLOWED { reason: ${entry.reason} } — 대상 파일이 없다`)
+      scaleErrors.push(
+        `${labelOf(entry.file)} UNRESOLVED_ALLOWED { reason: ${entry.reason} } — 대상 파일이 없다`
+      )
   if (argv.includes('--report')) for (const line of report) console.log(line)
   let fixtureError = null
   let fixtureSource = null

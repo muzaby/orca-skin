@@ -6,7 +6,7 @@
 
 `ClaudeBackgroundMapper`는 SDK 메시지를 원본 `provider.message`와 해석된 `BackgroundEvent`로 나눈다. `SessionRuntime`은 이 경로를 일반 턴 프레임과 draining 판정보다 먼저 소비한다. 메인 result·턴 취소·listen 종료는 작업의 종료 증거가 아니다. 프로세스 종료는 연결 상태에 기록한다.
 
-백그라운드 상태의 원천은 정본 이벤트 하나다. Claude(`ClaudeBackgroundMapper`)와 OpenCode(`OpenCodeActivityMapper`)는 하네스 신호를 어댑터 안에서 `BackgroundEvent`로 정규화해 `providerEvents`로만 백그라운드 사실을 낸다. main은 `subagent.task`나 도구 결과로 백그라운드 상태를 추적하지 않는다 — `subagent.task`는 transcript 카드 정착과 중단 요청의 id 상관표에만 쓴다. OpenCode는 child 세션 등록·백그라운드 표시와 같은 호출에서 `background.call`·`background.task`를 낸다.
+백그라운드 상태의 원천은 정본 이벤트 하나다. Claude(`ClaudeBackgroundMapper`)와 OpenCode(`OpenCodeActivityMapper`)는 하네스 신호를 어댑터 안에서 `BackgroundFact`로 정규화해 확장 알림 `_com.orcinus-orca/background_fact`로만 백그라운드 사실을 낸다. 세션 실행기는 이 알림을 배치 경계에서 도착 순서대로 라우팅한다. main은 `subagent.task`나 도구 결과로 백그라운드 상태를 추적하지 않는다 — `subagent.task`는 transcript 카드 정착과 중단 요청의 id 상관표에만 쓴다. OpenCode는 child 세션 등록·백그라운드 표시와 같은 호출에서 `background.call`·`background.task`를 낸다.
 
 정본 이벤트를 한 번도 내지 않은 세션은 빈 상태다 — 대기 아님, 개수 0, 백그라운드 판정 false이고 중단 확정 대기는 즉시 끝난다. DEV 전용 mock 어댑터(`adapters/claude/mock*.ts`)는 정본 이벤트를 내지 않으므로 그 세션의 백그라운드 시나리오는 빈 상태로 동작한다.
 

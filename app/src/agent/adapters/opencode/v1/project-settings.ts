@@ -1,5 +1,8 @@
 import { createHash } from 'node:crypto'
-import { discoveryReadFile as readFile, openCodeDiscovery } from '../../../../node/adapters/opencode/v1/discovery-cache'
+import {
+  discoveryReadFile as readFile,
+  openCodeDiscovery
+} from '../../../../node/adapters/opencode/v1/discovery-cache'
 import { join } from 'node:path'
 import { isRecord } from '../../../../shared/obj'
 import { parseConfig } from '../../../../node/adapters/opencode/v1/configured-resources'

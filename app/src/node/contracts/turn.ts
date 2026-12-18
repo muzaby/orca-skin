@@ -1,4 +1,4 @@
-import type { AttachmentView, NormalizedEvent } from '../../shared/ipc'
+import type { AttachmentView } from '../../shared/ipc'
 import type { AgentKind } from '../../shared/agent-kind'
 import type { ResolvedHarnessSettings } from '../../agent/adapters/common/harness-config'
 import type { LineageRelation } from '../infra/db/types'
@@ -45,6 +45,8 @@ export interface TurnContext<W = unknown> {
   // writer의 현재 표시 구간 주소. telemetry가 currentAssistantMessageId를 비워도 end의
   // 대상 메시지를 보존하며, 새/연속 턴에는 상속하지 않는다.
   responseBoundary?: { id: string; messageId: number }
+  // Work 구간 — running 이 정한 구간 id. 첫 표시 내용에서 시작 조각을 쓰고 지운다(0360 D-006).
+  pendingSegment?: string
   assistantText: string
   pendingAskAnswers: Array<{
     toolUseId: string
@@ -57,7 +59,15 @@ export interface TurnContext<W = unknown> {
   // 보정할 이 값은 턴 context와 함께 해제한다(0249 ΔV3).
   planToolInputs?: Map<string, { input: unknown; sessionId?: string }>
   // 세션 확정 전 도착한 메인 계획 호출만 보류하고 session.updated 뒤 원래 순서로 저장한다.
-  pendingPlanToolCalls?: Array<Extract<NormalizedEvent, { type: 'tool.call.started' }>>
+  pendingPlanToolCalls?: Array<{
+    toolCallId: string
+    toolName: string
+    args: unknown
+    providerTool?: unknown
+    parentToolRunId?: string
+    messageKey?: string
+    sessionId?: string
+  }>
   subagentTaskIds: Map<string, string>
   openToolRuns: Map<string, { parentToolRunId?: string }>
   subagentTypes: Map<string, string>

@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { ApprovalResolution, NormalizedEvent, PermissionAction } from '../../../shared/ipc'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
+import type { HarnessEvent } from '../../adapters/common/harness-event'
+import { harnessLive } from '../../adapters/common/harness-live.testfixture'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { TurnPersistSink } from '../../features/chat/turn-sinks'
@@ -42,6 +44,12 @@ function requester(active: TurnContext<ClientRef>): {
   const persist = vi.fn()
   const request = createApprovalRequester({
     wc: {} as ClientRef,
+    // 발행기 흉내 — 중계 경로는 창 직접 전송(옛 sendChatEvent 스파이)으로 간다.
+    publisher: {
+      publish: (input) => {
+        if (input.route !== 'background') void sendChatEvent({} as ClientRef, input.event)
+      }
+    },
     approvals,
     permissionModes,
     persistence: { persist, flushAskAnswers: vi.fn() } as unknown as TurnPersistSink<ClientRef>,
@@ -52,51 +60,16 @@ function requester(active: TurnContext<ClientRef>): {
 
 function channel(onClose: () => void = () => {}): {
   live: LiveTurn
-  emit: (event: NormalizedEvent) => void
+  emit: (event: HarnessEvent) => void
+  open: () => void
   finish: (error?: Error) => void
 } {
-  const queue: ProviderMessageBatch[] = []
-  let closed = false
-  let wake: (() => void) | undefined
-  let sequence = 0
-  let failure: Error | undefined
-  return {
-    live: {
-      eventBatches: (async function* () {
-        while (!closed) {
-          while (queue.length) yield queue.shift()!
-          if (closed) return
-          await new Promise<void>((resolve) => {
-            wake = resolve
-          })
-        }
-        if (failure) throw failure
-      })(),
-      close: () => {
-        closed = true
-        onClose()
-        wake?.()
-      },
-      pushTurn: async () => ({ kind: 'accepted' }),
-      setPermissionMode: async () => {},
-      interrupt: async () => undefined,
-      setModel: async () => {},
-      stopTask: async () => {},
-      backgroundTask: async () => false
-    },
-    emit: (event) => {
-      queue.push({ sequence: sequence++, events: [event] })
-      wake?.()
-    },
-    finish: (error) => {
-      failure = error
-      closed = true
-      wake?.()
-    }
-  }
+  // 0362 — 채널은 ACP agent 앱으로만 말한다. 사건은 어댑터 발행 경로(mock 과 같은)로 갱신이 된다.
+  const h = harnessLive('lifetime-session', onClose)
+  return { live: h.live, emit: h.emit, open: h.open, finish: h.finish }
 }
 
-async function collect(stream: AsyncIterable<NormalizedEvent>): Promise<void> {
+async function collect(stream: AsyncIterable<unknown>): Promise<void> {
   for await (const ignored of stream) void ignored
 }
 
@@ -105,7 +78,7 @@ function req(sessionId: string, requestApproval: TurnRequest['requestApproval'])
     sessionId,
     text: 'lifetime fixture',
     cwd: '/workspace',
-    extensions: { skills: [], hooks: { normalized: {} } },
+    extensions: { skills: [] },
     requestApproval
   }
 }
@@ -277,7 +250,10 @@ describe('0249 AC25/26 approval callback lifetime', () => {
     sdk.abort()
     expect(await pending).toEqual({ behavior: 'deny' })
     expect(sendChatEvent).toHaveBeenCalledTimes(2)
-    expect(sendChatEvent.mock.calls[1][1]).toMatchObject({ type: 'permission.resolved' })
+    expect(sendChatEvent.mock.calls[1][1]).toMatchObject({
+      type: 'session.permission',
+      oo: { resolution: expect.anything() }
+    })
     expect(h.setMode).not.toHaveBeenCalled()
   })
 
@@ -295,7 +271,10 @@ describe('0249 AC25/26 approval callback lifetime', () => {
       else active.controller.abort()
       expect(await pending).toEqual({ behavior: 'deny' })
       expect(sendChatEvent).toHaveBeenCalledTimes(2)
-      expect(sendChatEvent.mock.calls[1][1]).toMatchObject({ type: 'permission.resolved' })
+      expect(sendChatEvent.mock.calls[1][1]).toMatchObject({
+      type: 'session.permission',
+      oo: { resolution: expect.anything() }
+    })
     }
   )
 
@@ -370,6 +349,7 @@ describe('0249 AC25/26 approval callback lifetime', () => {
     await next
     const listening = collect(runtime.listen(req('s1', listenDelegate)))
     await tick()
+    ch.open()
     expect(await captured.requestApproval!(planAction())).toEqual({ behavior: 'deny' })
     expect(listenDelegate).toHaveBeenCalledTimes(1)
     expect(firstDelegate).not.toHaveBeenCalled()

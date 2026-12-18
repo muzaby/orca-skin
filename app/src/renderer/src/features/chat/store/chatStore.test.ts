@@ -1,3 +1,4 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { panelActions, useRightPanelStore } from './rightPanelStore'
 import { userMessageId } from '../../../../../shared/message-id'
 // chatStore 의 이벤트 라우팅(델타 → live 슬라이스 / 커밋 → reducer / sessionId 키 라우팅)
@@ -16,13 +17,14 @@ import { flushRaf, installChatStoreHarness } from './chatStore.testHarness'
 import { DEFAULT_DIFF_VIEW, initialChatState } from '../reducer/chatReducer'
 import { partsText } from '../lib/parts'
 import * as errors from '../../../shared/errors'
-import type { DiffRequirementItem, NormalizedEvent } from '../../../../../shared/ipc'
+import type { DiffRequirementItem } from '../../../../../shared/ipc'
+import { channelStateEvent, legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 let chatSend: ReturnType<typeof installChatStoreHarness>['chatSend']
 let settingsSet: ReturnType<typeof installChatStoreHarness>['settingsSet']
 let permissionRespond: ReturnType<typeof installChatStoreHarness>['permissionRespond']
 
-const delta = (text: string, sessionId = 's'): NormalizedEvent => ({
+const delta = (text: string, sessionId = 's'): TestWireEvent => ({
   type: 'message.delta',
   sessionId,
   delta: { text }
@@ -32,7 +34,9 @@ describe('chatStore — 0250 즉시 보내기', () => {
   let sendNow: ReturnType<typeof vi.fn>
 
   const queued = (id: string): void =>
-    ingestChatEvent({ type: 'message.queued', sessionId: 's', id, text: id, createdAt: 10 })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'message.queued', sessionId: 's', id, text: id, createdAt: 10 })
+    )
   const pending = (): NonNullable<
     ReturnType<typeof useChatStore.getState>['sessions']['s']['pendingSteer']
   > => useChatStore.getState().sessions.s.pendingSteer ?? []
@@ -45,26 +49,31 @@ describe('chatStore — 0250 즉시 보내기', () => {
   afterEach(() => vi.restoreAllMocks())
 
   it('활성 세션의 전달 전 항목 전부만 표식하고 sessionId 하나로 요청한다', () => {
+    // 전달 여부는 처리기 삽입 확인(prompt.accepted)만 정한다 — 옛 message.submitted 는 창으로 가지 않는다(0360 D-007).
+    ingestChatEvent(channelStateEvent('s', 'running'))
     queued('first')
     queued('second')
     queued('submitted')
-    ingestChatEvent({
-      type: 'message.submitted',
-      sessionId: 's',
-      ids: ['submitted'],
-      submitted: true
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.committed',
+        sessionId: 's',
+        ids: ['submitted'],
+        messageKey: 'u:submitted',
+        text: 'submitted',
+        createdAt: 10
+      } as never)
+    )
     chatActions.sendSteerNow()
     expect(sendNow).toHaveBeenCalledExactlyOnceWith({ sessionId: 's' })
     expect(pending().map((item) => [item.id, item.sendNowRequested])).toEqual([
       ['first', true],
-      ['second', true],
-      ['submitted', undefined]
+      ['second', true]
     ])
     queued('later')
     expect(pending().at(-1)?.sendNowRequested).toBeUndefined()
     expect(entry().session.inflight).toBe(true)
-    expect(entry().session.messages).toEqual([])
+    expect(entry().session.messages.map((m) => m.role)).toEqual(['user'])
   })
 
   it('IPC reject 는 표식을 되돌리고 오류를 보고하며 취소·draft 반환을 유지한다', async () => {
@@ -99,7 +108,9 @@ describe('chatStore — 0250 즉시 보내기', () => {
       id: 'first'
     })
     expect(pending()).toEqual([expect.objectContaining({ id: 'second', sendNowRequested: true })])
-    ingestChatEvent({ type: 'message.cancelled', sessionId: 's', ids: ['first'] })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'message.cancelled', sessionId: 's', ids: ['first'] })
+    )
     expect(useChatStore.getState().draftRestore).toBeNull()
   })
 
@@ -159,7 +170,7 @@ describe('chatStore — 0250 즉시 보내기', () => {
   })
 })
 
-const reasoningDelta = (text: string, sessionId = 's'): NormalizedEvent => ({
+const reasoningDelta = (text: string, sessionId = 's'): TestWireEvent => ({
   type: 'message.reasoning.delta',
   sessionId,
   delta: { text }
@@ -203,35 +214,39 @@ const entry = (
 
 describe('chatStore — 델타/커밋 라우팅', () => {
   it('child text and reasoning partials never enter main live buffers', () => {
-    ingestChatEvent({
-      type: 'message.delta',
-      sessionId: 's',
-      parentToolRunId: 'child',
-      delta: { text: 'child text' }
-    })
-    ingestChatEvent({
-      type: 'message.reasoning.delta',
-      sessionId: 's',
-      parentToolRunId: 'child',
-      delta: { text: 'child reasoning' }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.delta',
+        sessionId: 's',
+        parentToolRunId: 'child',
+        delta: { text: 'child text' }
+      })
+    )
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.reasoning.delta',
+        sessionId: 's',
+        parentToolRunId: 'child',
+        delta: { text: 'child reasoning' }
+      })
+    )
     flushRaf()
     expect(entry().live).toEqual({ text: '', reasoning: '', reasoningVisible: false })
   })
   it('message.delta 는 live.text 에만 누적되고 session 슬라이스 identity 는 불변', () => {
     const before = entry().session
-    ingestChatEvent(delta('hel'))
-    ingestChatEvent(delta('lo'))
+    ingestChatEvent(legacyToSessionEvent(delta('hel')))
+    ingestChatEvent(legacyToSessionEvent(delta('lo')))
     flushRaf()
     expect(entry().live.text).toBe('hello')
     expect(entry().session).toBe(before) // session 구독자(transcript·Composer)는 깨어나지 않는다
   })
 
   it('reasoning 델타는 live.reasoning 만 갱신 — live.text 와 격리', () => {
-    ingestChatEvent(delta('본문'))
+    ingestChatEvent(legacyToSessionEvent(delta('본문')))
     flushRaf()
     const textBefore = entry().live.text
-    ingestChatEvent(reasoningDelta('생각'))
+    ingestChatEvent(legacyToSessionEvent(reasoningDelta('생각')))
     flushRaf()
     expect(entry().live.reasoning).toBe('생각')
     expect(entry().live.text).toBe(textBefore)
@@ -253,63 +268,74 @@ describe('chatStore — 델타/커밋 라우팅', () => {
       notifications += 1
     })
 
-    ingestChatEvent(delta('본문'))
-    ingestChatEvent(reasoningDelta('사고'))
-    ingestChatEvent(delta('배경', 'bg'))
+    ingestChatEvent(legacyToSessionEvent(delta('본문')))
+    ingestChatEvent(legacyToSessionEvent(reasoningDelta('사고')))
+    ingestChatEvent(legacyToSessionEvent(delta('배경', 'bg')))
     flushRaf()
     unsubscribe()
 
     expect(notifications).toBe(1)
     expect(entry('s').live).toEqual({ text: '본문', reasoning: '사고', reasoningVisible: true })
     expect(entry('bg').live.text).toBe('배경')
-    expect(entry('bg').session.inflight).toBe(true)
+    // 모델 출력은 진행을 열지 않는다(0360 H10) — 진행은 채널 running 이 켠다.
+    expect(entry('bg').session.inflight).toBe(false)
   })
 
   it('message.completed 가 완성본을 커밋하고 live.text 를 비운다', () => {
-    ingestChatEvent(delta('스트리'))
-    ingestChatEvent({
-      type: 'message.completed',
-      sessionId: 's',
-      message: { text: '스트리밍 완성본' }
-    })
+    ingestChatEvent(legacyToSessionEvent(delta('스트리')))
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.completed',
+        sessionId: 's',
+        message: { text: '스트리밍 완성본' }
+      })
+    )
     expect(entry().live.text).toBe('')
     expect(partsText(entry().session.messages[0].parts)).toBe('스트리밍 완성본')
   })
 
-  it('telemetry 는 잔여 live.text 를 COMMIT_PENDING_TEXT 로 굳히고 live 를 리셋한다', () => {
-    ingestChatEvent(delta('잘린 답'))
-    ingestChatEvent(reasoningDelta('미완 사고'))
-    ingestChatEvent({
-      type: 'telemetry',
-      sessionId: 's',
-      usage: { inputTokens: 10, outputTokens: 5 }
-    })
+  it('사용량은 턴을 끝내지 않고, 채널 idle 끝 사유가 잔여 live.text 를 굳히고 live 를 리셋한다(0360 D-003)', () => {
+    ingestChatEvent(legacyToSessionEvent(delta('잘린 답')))
+    ingestChatEvent(legacyToSessionEvent(reasoningDelta('미완 사고')))
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'telemetry',
+        sessionId: 's',
+        usage: { inputTokens: 10, outputTokens: 5 }
+      })
+    )
+    expect(entry().live.text).toBe('잘린 답')
+    ingestChatEvent(channelStateEvent('s', 'idle', 'end_turn'))
     expect(entry().live).toEqual({ text: '', reasoning: '', reasoningVisible: false })
     expect(entry().session.inflight).toBe(false)
     expect(partsText(entry().session.messages[0].parts)).toBe('잘린 답')
   })
 
   it('error 는 잔여 라이브 프리뷰를 커밋 없이 버린다(기존 동작 동형)', () => {
-    ingestChatEvent(delta('버려질 텍스트'))
-    ingestChatEvent({
-      type: 'error',
-      sessionId: 's',
-      error: { category: 'stream_error', message: 'boom', retryable: true }
-    })
+    ingestChatEvent(legacyToSessionEvent(delta('버려질 텍스트')))
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'error',
+        sessionId: 's',
+        error: { category: 'stream_error', message: 'boom', retryable: true }
+      })
+    )
     expect(entry().live.text).toBe('')
     expect(entry().session.messages).toHaveLength(0)
     expect(entry().session.error?.message).toBe('boom')
   })
 
   it('비-델타 이벤트는 버퍼를 먼저 flush 한다 — 텍스트→도구 순서 보존', () => {
-    ingestChatEvent(delta('먼저 텍스트'))
-    ingestChatEvent({
-      type: 'tool.call.started',
-      sessionId: 's',
-      toolRunId: 't1',
-      toolName: 'Bash',
-      args: { command: 'ls' }
-    })
+    ingestChatEvent(legacyToSessionEvent(delta('먼저 텍스트')))
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'tool.call.started',
+        sessionId: 's',
+        toolRunId: 't1',
+        toolName: 'Bash',
+        args: { command: 'ls' }
+      })
+    )
     expect(entry().live.text).toBe('먼저 텍스트') // 라이브 텍스트는 유지(완성 이벤트가 굳힘)
     expect(entry().session.messages[0].parts[0]).toMatchObject({
       type: 'tool_call',
@@ -360,13 +386,15 @@ describe('chatStore — 멀티세션 키 라우팅 (handoff 0013)', () => {
       }
     }))
     const activeBefore = entry('s')
-    ingestChatEvent(delta('백그라운드', 'bg'))
+    ingestChatEvent(legacyToSessionEvent(delta('백그라운드', 'bg')))
     flushRaf()
-    ingestChatEvent({
-      type: 'message.completed',
-      sessionId: 'bg',
-      message: { text: '백그라운드 완성' }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.completed',
+        sessionId: 'bg',
+        message: { text: '백그라운드 완성' }
+      })
+    )
     expect(entry('s')).toBe(activeBefore) // 활성 엔트리 identity 불변 — UI 재렌더 0
     expect(partsText(entry('bg').session.messages[0].parts)).toBe('백그라운드 완성')
     expect(useChatStore.getState().activeKey).toBe('s')
@@ -387,11 +415,13 @@ describe('chatStore — 멀티세션 키 라우팅 (handoff 0013)', () => {
       recentsEpoch: 0,
       concurrencyByProjectId: {}
     })
-    ingestChatEvent({
-      type: 'session.updated',
-      sessionId: 'fresh',
-      patch: {}
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'session.updated',
+        sessionId: 'fresh',
+        patch: {}
+      })
+    )
     const st = useChatStore.getState()
     expect(st.sessions['draft:a']).toBeUndefined()
     expect(st.sessions.fresh.session.sessionId).toBe('fresh')
@@ -401,16 +431,22 @@ describe('chatStore — 멀티세션 키 라우팅 (handoff 0013)', () => {
 
   it('미지 sessionId 의 늦은 이벤트(엔트리 삭제 후)는 폐기된다', () => {
     const before = useChatStore.getState()
-    ingestChatEvent(delta('유령', 'ghost'))
+    ingestChatEvent(legacyToSessionEvent(delta('유령', 'ghost')))
     flushRaf()
     expect(useChatStore.getState().sessions).toEqual(before.sessions)
   })
 
   it('sessionId 없는 error 이벤트는 활성 엔트리로 폴백한다', () => {
-    ingestChatEvent({
-      type: 'error',
-      error: { category: 'provider_connection_error', message: '활성 백엔드 없음', retryable: true }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'error',
+        error: {
+          category: 'provider_connection_error',
+          message: '활성 백엔드 없음',
+          retryable: true
+        }
+      })
+    )
     expect(entry('s').session.error?.message).toBe('활성 백엔드 없음')
   })
 
@@ -428,16 +464,18 @@ describe('chatStore — 멀티세션 키 라우팅 (handoff 0013)', () => {
         }
       }
     }))
-    ingestChatEvent({
-      type: 'permission.requested',
-      sessionId: 'bg',
-      approvalId: 'ask-1',
-      origin: 'agent',
-      action: {
-        kind: 'ask_question',
-        request: { requestId: 'ask-1', questions: [] }
-      }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'permission.requested',
+        sessionId: 'bg',
+        approvalId: 'ask-1',
+        origin: 'agent',
+        action: {
+          kind: 'ask_question',
+          request: { requestId: 'ask-1', questions: [] }
+        }
+      })
+    )
     expect(entry('bg').session.pendingAsks.map((a) => a.requestId)).toEqual(['ask-1'])
     expect(entry('s').session.pendingAsks).toEqual([])
     expect(useChatStore.getState().activeKey).toBe('s')
@@ -454,16 +492,18 @@ describe('chatStore — 멀티세션 키 라우팅 (handoff 0013)', () => {
         }
       }
     }))
-    ingestChatEvent({
-      type: 'permission.requested',
-      sessionId: 'bg',
-      approvalId: 'plan-1',
-      origin: 'agent',
-      action: {
-        kind: 'plan_review',
-        request: { requestId: 'plan-1', plan: '# 백그라운드 계획' }
-      }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'permission.requested',
+        sessionId: 'bg',
+        approvalId: 'plan-1',
+        origin: 'agent',
+        action: {
+          kind: 'plan_review',
+          request: { requestId: 'plan-1', plan: '# 백그라운드 계획' }
+        }
+      })
+    )
     expect(entry('bg').session.planContent).toBe('# 백그라운드 계획')
     expect(entry('bg').session.pendingPlanReview?.requestId).toBe('plan-1')
     expect(entry('s').session.planContent).toBeNull()
@@ -551,7 +591,7 @@ describe('chatStore — 0040 새-채팅 직렬 디스패치 게이트', () => {
     chatActions.newChat()
     chatActions.send('두 번째')
 
-    ingestChatEvent({ type: 'session.updated', sessionId: 's-a', patch: {} })
+    ingestChatEvent(legacyToSessionEvent({ type: 'session.updated', sessionId: 's-a', patch: {} }))
 
     const st = useChatStore.getState()
     expect(st.sessions['draft:a']).toBeUndefined()
@@ -577,9 +617,9 @@ describe('chatStore — 0040 새-채팅 직렬 디스패치 게이트', () => {
       'draft:c'
     ])
 
-    ingestChatEvent({ type: 'session.updated', sessionId: 's-a', patch: {} })
-    ingestChatEvent({ type: 'session.updated', sessionId: 's-b', patch: {} })
-    ingestChatEvent({ type: 'session.updated', sessionId: 's-c', patch: {} })
+    ingestChatEvent(legacyToSessionEvent({ type: 'session.updated', sessionId: 's-a', patch: {} }))
+    ingestChatEvent(legacyToSessionEvent({ type: 'session.updated', sessionId: 's-b', patch: {} }))
+    ingestChatEvent(legacyToSessionEvent({ type: 'session.updated', sessionId: 's-c', patch: {} }))
 
     const st = useChatStore.getState()
     expect(chatSend).toHaveBeenCalledTimes(3)
@@ -606,7 +646,7 @@ describe('chatStore — 0040 새-채팅 직렬 디스패치 게이트', () => {
     chatActions.newChat()
     chatActions.send('B')
 
-    ingestChatEvent(terminal)
+    ingestChatEvent(legacyToSessionEvent(terminal))
 
     const st = useChatStore.getState()
     expect(st.pendingNewChatKey).toBe('draft:b')
@@ -620,10 +660,12 @@ describe('chatStore — 0040 새-채팅 직렬 디스패치 게이트', () => {
     chatActions.newChat()
     chatActions.send('B')
 
-    ingestChatEvent({
-      type: 'error',
-      error: { category: 'stream_error', message: 'pre-init boom', retryable: true }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'error',
+        error: { category: 'stream_error', message: 'pre-init boom', retryable: true }
+      })
+    )
 
     const st = useChatStore.getState()
     expect(st.sessions['draft:a'].session.error?.message).toBe('pre-init boom')
@@ -644,10 +686,8 @@ describe('chatStore — 0040 새-채팅 직렬 디스패치 게이트', () => {
     expect(useChatStore.getState().pendingNewChatKey).toBe('draft:a')
     expect(chatSend).toHaveBeenCalledTimes(1)
 
-    ingestChatEvent({
-      type: 'turn.aborted',
-      reason: 'user_cancelled'
-    })
+    // 초안의 채널 세션(init 전 id 미지)의 idle 끝 사유가 게이트를 푼다(0360 D-003).
+    ingestChatEvent(channelStateEvent('sid-a', 'idle', 'cancelled'))
     expect(useChatStore.getState().pendingNewChatKey).toBe('draft:b')
     expect(chatSend).toHaveBeenCalledTimes(2)
   })
@@ -682,7 +722,9 @@ describe('chatStore — 0040 새-채팅 직렬 디스패치 게이트', () => {
       }
     }))
 
-    ingestChatEvent({ type: 'session.updated', sessionId: 'existing', patch: {} })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'session.updated', sessionId: 'existing', patch: {} })
+    )
 
     const st = useChatStore.getState()
     expect(st.pendingNewChatKey).toBe('draft:a')
@@ -756,41 +798,47 @@ describe('chatStore — diff 요구사항 전송 스냅샷', () => {
 
   it('pending and committed events preserve sent comments and deduplicate the bubble', () => {
     const anchor = requirement('sent').anchor
-    ingestChatEvent({
-      type: 'message.queued',
-      sessionId: 's',
-      id: 'queued',
-      text: 'fix',
-      createdAt: 1,
-      requirements: [anchor]
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.queued',
+        sessionId: 's',
+        id: 'queued',
+        text: 'fix',
+        createdAt: 1,
+        requirements: [anchor]
+      })
+    )
     expect(useChatStore.getState().sessions.s.pendingSteer?.[0].requirements).toEqual([anchor])
-    ingestChatEvent({
-      type: 'message.committed',
-      messageKey: userMessageId(['queued']),
-      sessionId: 's',
-      ids: ['queued'],
-      text: 'fix',
-      createdAt: 1,
-      messageId: 1,
-      requirements: [anchor]
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.committed',
+        messageKey: userMessageId(['queued']),
+        sessionId: 's',
+        ids: ['queued'],
+        text: 'fix',
+        createdAt: 1,
+        messageId: 1,
+        requirements: [anchor]
+      })
+    )
     expect(useChatStore.getState().sessions.s.pendingSteer).toEqual([])
     expect(entry().session.messages.at(-1)?.parts).toContainEqual({
       type: 'diff_requirements',
       requirements: [anchor]
     })
     const count = entry().session.messages.length
-    ingestChatEvent({
-      type: 'message.committed',
-      messageKey: userMessageId(['queued']),
-      sessionId: 's',
-      ids: ['queued'],
-      text: 'fix',
-      createdAt: 1,
-      messageId: 1,
-      requirements: [anchor]
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.committed',
+        messageKey: userMessageId(['queued']),
+        sessionId: 's',
+        ids: ['queued'],
+        text: 'fix',
+        createdAt: 1,
+        messageId: 1,
+        requirements: [anchor]
+      })
+    )
     expect(entry().session.messages).toHaveLength(count)
   })
 
@@ -971,30 +1019,43 @@ describe('chatStore — 0064 r4 핸드오프 에코 순서', () => {
     )
 
     // main 은 enqueue 직후(턴 시작 전, sessionId 미발급) pending 등록을 발행한다(0067).
-    ingestChatEvent({
-      type: 'message.queued',
-      id: 'auto-1',
-      text: '/compact [핸드오프] 자동 메시지',
-      createdAt: 10
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.queued',
+        id: 'auto-1',
+        text: '/compact [핸드오프] 자동 메시지',
+        createdAt: 10
+      })
+    )
     expect(useChatStore.getState().sessions[draftKey].pendingSteer?.map((i) => i.text)).toEqual([
       '/compact [핸드오프] 자동 메시지'
     ])
 
     // 스트림 순서: init → echo 커밋(committed, main 이 요약 전에 발신) → 압축 경계 → 요약.
-    ingestChatEvent({ type: 'session.updated', sessionId: 'ho', patch: {} })
-    ingestChatEvent({
-      type: 'message.committed',
-      messageKey: userMessageId(['auto-1']),
-      sessionId: 'ho',
-      ids: ['auto-1'],
-      text: '/compact [핸드오프] 자동 메시지',
-      messageId: 1,
-      createdAt: 10
-    })
-    ingestChatEvent({ type: 'session.compacted', sessionId: 'ho', trigger: 'manual' })
-    ingestChatEvent({ type: 'message.completed', sessionId: 'ho', message: { text: '압축 요약' } })
-    ingestChatEvent({ type: 'telemetry', sessionId: 'ho' })
+    ingestChatEvent(legacyToSessionEvent({ type: 'session.updated', sessionId: 'ho', patch: {} }))
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.committed',
+        messageKey: userMessageId(['auto-1']),
+        sessionId: 'ho',
+        ids: ['auto-1'],
+        text: '/compact [핸드오프] 자동 메시지',
+        messageId: 1,
+        createdAt: 10
+      })
+    )
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'session.compacted', sessionId: 'ho', trigger: 'manual' })
+    )
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.completed',
+        sessionId: 'ho',
+        message: { text: '압축 요약' }
+      })
+    )
+    // 턴 끝은 채널 idle 상태 갱신이다(0360 D-003) — 사용량 계기가 아니다.
+    ingestChatEvent(channelStateEvent('ho', 'idle', 'end_turn'))
 
     const msgs = entry('ho').session.messages
     expect(msgs.map((m) => m.role)).toEqual(['user', 'assistant'])
@@ -1022,20 +1083,35 @@ describe('chatStore — 0064 r4 핸드오프 에코 순서', () => {
     chatActions.startHandoff()
     const draftKey = useChatStore.getState().pendingNewChatKey!
 
-    ingestChatEvent({ type: 'message.queued', id: 'auto-1', text: '/compact 에코', createdAt: 10 })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.queued',
+        id: 'auto-1',
+        text: '/compact 에코',
+        createdAt: 10
+      })
+    )
     // init(session.updated) 전에 committed/요약이 먼저 도착하는 병리적 순서 — entry 없는
     // sessionId 라 pending draft 로 폴백 라우팅되지만 [user → 요약] 순서는 보존된다.
-    ingestChatEvent({
-      type: 'message.committed',
-      messageKey: userMessageId(['auto-1']),
-      sessionId: 'late',
-      ids: ['auto-1'],
-      text: '/compact 에코',
-      messageId: 1,
-      createdAt: 10
-    })
-    ingestChatEvent({ type: 'message.completed', sessionId: 'late', message: { text: '요약' } })
-    ingestChatEvent({ type: 'session.updated', sessionId: 'late', patch: {} })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.committed',
+        messageKey: userMessageId(['auto-1']),
+        sessionId: 'late',
+        ids: ['auto-1'],
+        text: '/compact 에코',
+        messageId: 1,
+        createdAt: 10
+      })
+    )
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.completed',
+        sessionId: 'late',
+        message: { text: '요약' }
+      })
+    )
+    ingestChatEvent(legacyToSessionEvent({ type: 'session.updated', sessionId: 'late', patch: {} }))
 
     const msgs = entry('late').session.messages
     expect(msgs.map((m) => m.role)).toEqual(['user', 'assistant'])
@@ -1181,41 +1257,47 @@ describe('chatStore — 계획 거부(rejectPlan)', () => {
 
 describe('chatStore — pending message lifecycle (0067)', () => {
   it('message.queued 는 pending 버블만 만들고 committed message 로 승격하지 않는다', () => {
-    ingestChatEvent({
-      type: 'message.queued',
-      sessionId: 's',
-      id: 'q1',
-      text: '추가 피드백',
-      createdAt: 10
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.queued',
+        sessionId: 's',
+        id: 'q1',
+        text: '추가 피드백',
+        createdAt: 10
+      })
+    )
     expect(entry().session.messages).toHaveLength(0)
     expect(useChatStore.getState().sessions.s.pendingSteer?.map((item) => item.id)).toEqual(['q1'])
   })
 
   it('message.committed(echo 커밋)는 일반 user 메시지로 승격하고 pending 을 비운다', () => {
-    ingestChatEvent({
-      type: 'message.queued',
-      sessionId: 's',
-      id: 'q1',
-      text: '추가 피드백',
-      createdAt: 10
-    })
-    ingestChatEvent({
-      type: 'message.committed',
-      messageKey: userMessageId(['q1']),
-      sessionId: 's',
-      ids: ['q1'],
-      text: '추가 피드백',
-      messageId: 7,
-      createdAt: 10
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.queued',
+        sessionId: 's',
+        id: 'q1',
+        text: '추가 피드백',
+        createdAt: 10
+      })
+    )
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.committed',
+        messageKey: userMessageId(['q1']),
+        sessionId: 's',
+        ids: ['q1'],
+        text: '추가 피드백',
+        messageId: 7,
+        createdAt: 10
+      })
+    )
 
     expect(entry().session.messages.map((m) => m.role)).toEqual(['user'])
     expect(partsText(entry().session.messages[0].parts)).toBe('추가 피드백')
     expect(useChatStore.getState().sessions.s.pendingSteer).toEqual([])
   })
 
-  it('idle 세션 send 는 낙관 커밋 — 정식 user 버블 즉시 + inflight 전이(0068)', () => {
+  it('idle 세션 send 는 보류 버블(보내는 중) — 진행은 채널 running 에서 켠다(0360 D-004 · 0068 대체)', () => {
     useChatStore.setState((s) => ({
       sessions: {
         ...s.sessions,
@@ -1226,10 +1308,13 @@ describe('chatStore — pending message lifecycle (0067)', () => {
     expect(chatActions.send('새 메시지')).toBe(true)
 
     const st = useChatStore.getState()
-    // 턴을 여는 메시지는 즉시 정식 버블(clientId=clientRequestId).
+    // 보낸 메시지는 대화에 바로 서되 보류다(clientId=clientRequestId). 삽입 확인이 정식 버블로 바꾼다.
     expect(st.sessions.s.session.messages.map((m) => m.role)).toEqual(['user'])
     expect(partsText(st.sessions.s.session.messages[0].parts)).toBe('새 메시지')
-    expect(st.sessions.s.session.inflight).toBe(true)
+    expect(st.sessions.s.session.messages[0].pending).toBe(true)
+    expect(st.sessions.s.session.inflight).toBe(false)
+    ingestChatEvent(channelStateEvent('s', 'running'))
+    expect(useChatStore.getState().sessions.s.session.inflight).toBe(true)
     expect(st.sessions.s.pendingSteer ?? []).toHaveLength(0)
     expect(chatSend).toHaveBeenCalledWith(
       expect.objectContaining({ text: '새 메시지', clientRequestId: expect.any(String) })
@@ -1272,15 +1357,17 @@ describe('chatStore — pending message lifecycle (0067)', () => {
     expect(st.sessions.s.pendingSteer?.map((i) => i.text)).toEqual(['first', 'second', '새 메시지'])
 
     // main 의 병합 배치 커밋 — 적재 순서 그대로 한 버블로 승격되고 pending 은 비워진다.
-    ingestChatEvent({
-      type: 'message.committed',
-      messageKey: userMessageId(['a', 'b', sent.clientRequestId]),
-      sessionId: 's',
-      ids: ['a', 'b', sent.clientRequestId],
-      text: 'first\n\nsecond\n\n새 메시지',
-      messageId: 11,
-      createdAt: 5
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.committed',
+        messageKey: userMessageId(['a', 'b', sent.clientRequestId]),
+        sessionId: 's',
+        ids: ['a', 'b', sent.clientRequestId],
+        text: 'first\n\nsecond\n\n새 메시지',
+        messageId: 11,
+        createdAt: 5
+      })
+    )
     st = useChatStore.getState()
     expect(st.sessions.s.pendingSteer ?? []).toHaveLength(0)
     expect(st.sessions.s.session.messages.map((m) => m.role)).toEqual(['user'])
@@ -1298,25 +1385,29 @@ describe('chatStore — pending message lifecycle (0067)', () => {
     const clientId = (chatSend.mock.calls[0][0] as { clientRequestId: string }).clientRequestId
 
     // main 의 pending 등록(id=clientRequestId) — 낙관 커밋 분은 pending 버블을 만들지 않는다.
-    ingestChatEvent({
-      type: 'message.queued',
-      sessionId: 's',
-      id: clientId,
-      text: '낙관 메시지',
-      createdAt: 10
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.queued',
+        sessionId: 's',
+        id: clientId,
+        text: '낙관 메시지',
+        createdAt: 10
+      })
+    )
     expect(useChatStore.getState().sessions.s.pendingSteer ?? []).toEqual([])
 
     // echo 커밋 — clientId 합류로 중복 append 없이 화해만 한다.
-    ingestChatEvent({
-      type: 'message.committed',
-      messageKey: userMessageId([clientId]),
-      sessionId: 's',
-      ids: [clientId],
-      text: '낙관 메시지',
-      messageId: 3,
-      createdAt: 10
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.committed',
+        messageKey: userMessageId([clientId]),
+        sessionId: 's',
+        ids: [clientId],
+        text: '낙관 메시지',
+        messageId: 3,
+        createdAt: 10
+      })
+    )
     const msgs = entry().session.messages
     expect(msgs.filter((m) => m.role === 'user')).toHaveLength(1)
     expect(partsText(msgs[0].parts)).toBe('낙관 메시지')
@@ -1352,29 +1443,37 @@ describe('chatStore — pending message lifecycle (0067)', () => {
   })
 
   it('message.cancelled(중단 버튼)는 잔존 pending 을 제거하고 draftRestore 로 텍스트를 복원한다', () => {
-    ingestChatEvent({
-      type: 'message.queued',
-      sessionId: 's',
-      id: 'q1',
-      text: '남은 피드백',
-      createdAt: 10
-    })
-    ingestChatEvent({ type: 'message.cancelled', sessionId: 's', ids: ['q1'] })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.queued',
+        sessionId: 's',
+        id: 'q1',
+        text: '남은 피드백',
+        createdAt: 10
+      })
+    )
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'message.cancelled', sessionId: 's', ids: ['q1'] })
+    )
     const st = useChatStore.getState()
     expect(st.sessions.s.pendingSteer).toEqual([])
     expect(st.draftRestore).toMatchObject({ key: 's', text: '남은 피드백' })
   })
 
   it('hover 단건 취소 후 도착한 message.cancelled 는 no-op(draft 이중 복원 없음)', () => {
-    ingestChatEvent({
-      type: 'message.queued',
-      sessionId: 's',
-      id: 'q1',
-      text: '취소할 피드백',
-      createdAt: 10
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.queued',
+        sessionId: 's',
+        id: 'q1',
+        text: '취소할 피드백',
+        createdAt: 10
+      })
+    )
     chatActions.cancelSteer('q1') // 낙관 제거 + 로컬 복원(반환값)
-    ingestChatEvent({ type: 'message.cancelled', sessionId: 's', ids: ['q1'] })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'message.cancelled', sessionId: 's', ids: ['q1'] })
+    )
     expect(useChatStore.getState().draftRestore).toBeNull()
   })
 
@@ -1415,7 +1514,9 @@ describe('chatStore — pending message lifecycle (0067)', () => {
       }))
     }
     const queue = (id: string, text: string): void =>
-      ingestChatEvent({ type: 'message.queued', sessionId: 's', id, text, createdAt: 10 })
+      ingestChatEvent(
+        legacyToSessionEvent({ type: 'message.queued', sessionId: 's', id, text, createdAt: 10 })
+      )
 
     it('VP-17 the bubble the real send created is removed and its text goes back to the composer', async () => {
       idle()
@@ -1423,21 +1524,27 @@ describe('chatStore — pending message lifecycle (0067)', () => {
       await Promise.resolve()
       const clientId = (chatSend.mock.calls[0][0] as { clientRequestId: string }).clientRequestId
       expect(userTexts()).toEqual(['보낸 원문'])
-      ingestChatEvent({ type: 'message.cancelled', sessionId: 's', ids: [clientId] })
+      ingestChatEvent(
+        legacyToSessionEvent({ type: 'message.cancelled', sessionId: 's', ids: [clientId] })
+      )
       expect(userTexts()).toEqual([])
       expect(useChatStore.getState().draftRestore).toMatchObject({ key: 's', text: '보낸 원문' })
     })
 
     it('(i) a pending item alone is removed and restored as before', () => {
       queue('p-1', '예약-나')
-      ingestChatEvent({ type: 'message.cancelled', sessionId: 's', ids: ['p-1'] })
+      ingestChatEvent(
+        legacyToSessionEvent({ type: 'message.cancelled', sessionId: 's', ids: ['p-1'] })
+      )
       expect(useChatStore.getState().sessions.s.pendingSteer).toEqual([])
       expect(useChatStore.getState().draftRestore).toMatchObject({ key: 's', text: '예약-나' })
     })
 
     it('(ii) a bubble alone is removed and restored', () => {
       bubble('req-1', '질문-가')
-      ingestChatEvent({ type: 'message.cancelled', sessionId: 's', ids: ['req-1'] })
+      ingestChatEvent(
+        legacyToSessionEvent({ type: 'message.cancelled', sessionId: 's', ids: ['req-1'] })
+      )
       expect(userTexts()).toEqual([])
       expect(useChatStore.getState().draftRestore).toMatchObject({ key: 's', text: '질문-가' })
     })
@@ -1445,7 +1552,9 @@ describe('chatStore — pending message lifecycle (0067)', () => {
     it('(iii) a bubble and a pending item restore bubble text first', () => {
       bubble('req-1', '질문-가')
       queue('p-1', '예약-나')
-      ingestChatEvent({ type: 'message.cancelled', sessionId: 's', ids: ['p-1', 'req-1'] })
+      ingestChatEvent(
+        legacyToSessionEvent({ type: 'message.cancelled', sessionId: 's', ids: ['p-1', 'req-1'] })
+      )
       expect(userTexts()).toEqual([])
       expect(useChatStore.getState().sessions.s.pendingSteer).toEqual([])
       expect(useChatStore.getState().draftRestore).toMatchObject({
@@ -1458,7 +1567,9 @@ describe('chatStore — pending message lifecycle (0067)', () => {
       bubble('req-1', '질문-가')
       queue('p-1', '예약-나')
       const before = useChatStore.getState().sessions.s
-      ingestChatEvent({ type: 'message.cancelled', sessionId: 's', ids: ['other'] })
+      ingestChatEvent(
+        legacyToSessionEvent({ type: 'message.cancelled', sessionId: 's', ids: ['other'] })
+      )
       const after = useChatStore.getState().sessions.s
       expect(after.session.messages).toBe(before.session.messages)
       expect(after.pendingSteer).toEqual(before.pendingSteer)
@@ -1473,7 +1584,9 @@ describe('chatStore — pending message lifecycle (0067)', () => {
           s: { ...s.sessions.s, pendingSteer: [{ id: 'dup', text: '예약-원문', createdAt: 2 }] }
         }
       }))
-      ingestChatEvent({ type: 'message.cancelled', sessionId: 's', ids: ['dup'] })
+      ingestChatEvent(
+        legacyToSessionEvent({ type: 'message.cancelled', sessionId: 's', ids: ['dup'] })
+      )
       expect(userTexts()).toEqual(['말풍선-원문'])
       expect(useChatStore.getState().sessions.s.pendingSteer).toEqual([])
       expect(useChatStore.getState().draftRestore).toMatchObject({ text: '예약-원문' })
@@ -1501,7 +1614,9 @@ describe('chatStore — pending message lifecycle (0067)', () => {
           }
         }
       }))
-      ingestChatEvent({ type: 'message.cancelled', sessionId: 's', ids: ['req-1'] })
+      ingestChatEvent(
+        legacyToSessionEvent({ type: 'message.cancelled', sessionId: 's', ids: ['req-1'] })
+      )
       expect(entry().session.messages).toHaveLength(1)
       expect(useChatStore.getState().draftRestore).toBeNull()
     })
@@ -1509,7 +1624,9 @@ describe('chatStore — pending message lifecycle (0067)', () => {
     it('(v) a bubble whose id is not in the event stays', () => {
       bubble('req-0', '이전-질문')
       bubble('req-1', '질문-가')
-      ingestChatEvent({ type: 'message.cancelled', sessionId: 's', ids: ['req-1'] })
+      ingestChatEvent(
+        legacyToSessionEvent({ type: 'message.cancelled', sessionId: 's', ids: ['req-1'] })
+      )
       expect(userTexts()).toEqual(['이전-질문'])
       expect(useChatStore.getState().draftRestore).toMatchObject({ text: '질문-가' })
     })
@@ -1517,25 +1634,31 @@ describe('chatStore — pending message lifecycle (0067)', () => {
 
   it('응답-전 → 커밋 → 응답-후 순서로 [assistant][user][assistant] 를 형성한다', () => {
     // echo 시맨틱(0060 D1): 소비 확정(message.committed)은 직전 응답 message.completed 뒤에 온다.
-    ingestChatEvent({
-      type: 'message.completed',
-      sessionId: 's',
-      message: { text: '응답-전' }
-    })
-    ingestChatEvent({
-      type: 'message.committed',
-      messageKey: userMessageId(['q1']),
-      sessionId: 's',
-      ids: ['q1'],
-      text: '추가 피드백',
-      messageId: 7,
-      createdAt: 10
-    })
-    ingestChatEvent({
-      type: 'message.completed',
-      sessionId: 's',
-      message: { text: '응답-후' }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.completed',
+        sessionId: 's',
+        message: { text: '응답-전' }
+      })
+    )
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.committed',
+        messageKey: userMessageId(['q1']),
+        sessionId: 's',
+        ids: ['q1'],
+        text: '추가 피드백',
+        messageId: 7,
+        createdAt: 10
+      })
+    )
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.completed',
+        sessionId: 's',
+        message: { text: '응답-후' }
+      })
+    )
 
     expect(entry().session.messages.map((m) => m.role)).toEqual(['assistant', 'user', 'assistant'])
     expect(partsText(entry().session.messages[0].parts)).toBe('응답-전')
@@ -1544,16 +1667,24 @@ describe('chatStore — pending message lifecycle (0067)', () => {
     expect(useChatStore.getState().sessions.s.pendingSteer).toEqual([])
   })
 
-  it('자동 연속 턴 — send 없이 활동 이벤트가 오면 inflight 로 전이한다(AC7)', () => {
+  it('자동 연속 턴 — 모델 출력은 진행을 열지 않고, 채널 running·idle 이 진행을 켜고 끈다(AC7 · D-003 · H10)', () => {
     useChatStore.setState((s) => ({
       sessions: {
         ...s.sessions,
         s: { ...s.sessions.s, session: { ...s.sessions.s.session, inflight: false } }
       }
     }))
-    ingestChatEvent({ type: 'message.completed', sessionId: 's', message: { text: '연속 응답' } })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.completed',
+        sessionId: 's',
+        message: { text: '연속 응답' }
+      })
+    )
+    expect(entry().session.inflight).toBe(false)
+    ingestChatEvent(channelStateEvent('s', 'running'))
     expect(entry().session.inflight).toBe(true)
-    ingestChatEvent({ type: 'telemetry', sessionId: 's' })
+    ingestChatEvent(channelStateEvent('s', 'idle', 'end_turn'))
     expect(entry().session.inflight).toBe(false)
   })
 })
@@ -1692,18 +1823,22 @@ describe('chatStore — continuityLang 스냅샷 (0127)', () => {
 
 it('commits the previous numbered delta without clearing the next numbered buffer', () => {
   installChatStoreHarness()
-  ingestChatEvent({
-    type: 'message.delta',
-    sessionId: 's',
-    messageKey: 'a:1',
-    delta: { text: 'old' }
-  })
-  ingestChatEvent({
-    type: 'message.delta',
-    sessionId: 's',
-    messageKey: 'a:2',
-    delta: { text: 'new' }
-  })
+  ingestChatEvent(
+    legacyToSessionEvent({
+      type: 'message.delta',
+      sessionId: 's',
+      messageKey: 'a:1',
+      delta: { text: 'old' }
+    })
+  )
+  ingestChatEvent(
+    legacyToSessionEvent({
+      type: 'message.delta',
+      sessionId: 's',
+      messageKey: 'a:2',
+      delta: { text: 'new' }
+    })
+  )
   flushRaf()
   const entry = (): ReturnType<typeof useChatStore.getState>['sessions']['s'] =>
     useChatStore.getState().sessions.s
@@ -1712,19 +1847,23 @@ it('commits the previous numbered delta without clearing the next numbered buffe
   )
   expect(entry().live).toMatchObject({ textKey: 'a:2', text: 'new' })
 
-  ingestChatEvent({
-    type: 'message.completed',
-    sessionId: 's',
-    messageKey: 'a:3',
-    message: { text: 'separate' }
-  })
+  ingestChatEvent(
+    legacyToSessionEvent({
+      type: 'message.completed',
+      sessionId: 's',
+      messageKey: 'a:3',
+      message: { text: 'separate' }
+    })
+  )
   expect(entry().live).toMatchObject({ textKey: 'a:2', text: 'new' })
-  ingestChatEvent({
-    type: 'message.completed',
-    sessionId: 's',
-    messageKey: 'a:2',
-    message: { text: 'new final' }
-  })
+  ingestChatEvent(
+    legacyToSessionEvent({
+      type: 'message.completed',
+      sessionId: 's',
+      messageKey: 'a:2',
+      message: { text: 'new final' }
+    })
+  )
   expect(entry().live.text).toBe('')
   expect(entry().session.messages.find((message) => message.id === 'a:2')?.parts).toEqual([
     { type: 'text', text: 'new final' }

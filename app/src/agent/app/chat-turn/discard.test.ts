@@ -36,10 +36,11 @@ it('returns residual submissions, aborts the turn and discards the runtime', () 
     'attempt-1',
     'attempt-2'
   ])
+  // 창 대응 §10-A: 보낸 메시지의 취소는 세션 이벤트 `prompt.cancelled`(oo.ids)로 간다(0360 D-007).
   expect(emit).toHaveBeenCalledExactlyOnceWith({
-    type: 'message.cancelled',
+    type: 'prompt.cancelled',
     sessionId: 'session-A',
-    ids: ['m1', 'm2', 'm3']
+    oo: { ids: ['m1', 'm2', 'm3'] }
   })
 
   deps.supervisor.getBySession.mockReturnValue(undefined as never)

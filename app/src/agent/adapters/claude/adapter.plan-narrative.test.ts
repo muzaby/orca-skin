@@ -9,7 +9,7 @@ import { describe, it, expect, vi } from 'vitest'
 
 const { queryMock, messages, captured } = vi.hoisted(() => {
   const messages: unknown[] = []
-  const captured: { canUseTool?: unknown } = {}
+  const captured: { canUseTool?: unknown; release?: () => void } = {}
   return {
     messages,
     captured,
@@ -18,10 +18,14 @@ const { queryMock, messages, captured } = vi.hoisted(() => {
       return {
         async *[Symbol.asyncIterator]() {
           for (const msg of messages) yield msg
+          await new Promise<void>((resolve) => {
+            captured.release = resolve
+          })
         },
         setPermissionMode: vi.fn(),
         interrupt: vi.fn(),
-        setModel: vi.fn()
+        setModel: vi.fn(),
+        close: vi.fn(() => captured.release?.())
       }
     })
   }
@@ -33,6 +37,8 @@ import { ClaudeAdapter } from './adapter'
 import type { TurnRequest } from '../common/turn'
 import type { ApprovalResolution, PermissionAction } from '../../../shared/ipc'
 import { sendPrepared } from './prepared.testfixture'
+import { acpApprovalClient } from '../common/acp-requests.testfixture'
+import { tapProviderRecords } from '../common/acp-records.testfixture'
 
 type CanUseTool = (
   toolName: string,
@@ -54,14 +60,21 @@ async function drive(narrative: string | null): Promise<PermissionAction[]> {
     sessionId: 's1',
     text: 'hello',
     cwd: '/tmp',
-    extensions: { skills: [], hooks: { normalized: {} } },
-    requestApproval
+    extensions: { skills: [] }
   }
   const live = await sendPrepared(new ClaudeAdapter(), req)
-  // 스트림을 끝까지 소비해야 매퍼가 assistant 텍스트를 ctx 에 남긴다.
-  for await (const _batch of live.eventBatches) void _batch
+  // 서술은 매퍼가 ctx 에 담은 뒤에야 계획 본문이 된다 — 그 메시지(agent_message)가 나올 때까지 기다린다.
+  const tap = await tapProviderRecords(live, undefined, acpApprovalClient(requestApproval))
+  if (narrative !== null) {
+    await vi.waitFor(() => {
+      if (!tap.updates.some((u) => u.update.sessionUpdate === 'agent_message')) {
+        throw new Error('narrative not yet mapped')
+      }
+    })
+  }
   const canUseTool = captured.canUseTool as CanUseTool
   await canUseTool('ExitPlanMode', {}, {})
+  live.close()
   return seen
 }
 

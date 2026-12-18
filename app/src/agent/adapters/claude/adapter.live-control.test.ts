@@ -41,6 +41,7 @@ const { queryMock, control, messages } = vi.hoisted(() => {
     queryMock: vi.fn(() => {
       const iterable = {
         async *[Symbol.asyncIterator]() {
+          await acpStreamGate()
           for (const message of messages) yield message
         },
         ...control
@@ -58,6 +59,7 @@ vi.mock('@anthropic-ai/claude-agent-sdk', async (original) => ({
 import type { TurnRequest } from '../common/turn'
 import { ClaudeAdapter } from './adapter'
 import { sendPrepared } from './prepared.testfixture'
+import { acpStreamGate, startHeldAcpTurn } from '../common/acp-records.testfixture'
 
 const isolatedConfig = join(tmpdir(), `orcinus-orca-live-control-config-${randomUUID()}`)
 beforeEach(() => vi.stubEnv('CLAUDE_CONFIG_DIR', isolatedConfig))
@@ -67,7 +69,7 @@ const baseReq = (): TurnRequest => ({
   sessionId: null,
   text: 'hello',
   cwd: '/tmp',
-  extensions: { skills: [], hooks: { normalized: {} } }
+  extensions: { skills: [] }
 })
 
 describe('ClaudeAdapter — live 제어 위임의 인자 (0212 AC25 경로 끝)', () => {
@@ -167,10 +169,11 @@ it('wires native status, loaded plugins, injected exclusions and read-only MCP g
     { name: 'native-A', status: 'connected' },
     { name: 'runtime-A', status: 'connected' }
   ])
-  const live = await sendPrepared(new ClaudeAdapter(), request)
-  const iterator = live.eventBatches[Symbol.asyncIterator]()
+  const held = await startHeldAcpTurn(new ClaudeAdapter(), request)
+  const live = held.live
+  // init 이 연결 상태를 정한다 — 스트림이 끝날 때까지 기다리면 init 처리는 끝나 있다(배치 순회 대신).
   try {
-    await iterator.next()
+    await held.collect()
     const result = await live.nativeResources?.()
     expect(result).toEqual({
       state: 'connected',
@@ -200,7 +203,6 @@ it('wires native status, loaded plugins, injected exclusions and read-only MCP g
     expect(control.toggleMcpServer).not.toHaveBeenCalled()
   } finally {
     live.close()
-    await iterator.return?.()
     messages.length = 0
   }
 })

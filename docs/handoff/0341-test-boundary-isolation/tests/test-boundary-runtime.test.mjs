@@ -148,9 +148,12 @@ let reportDir
 let createdPolicyDir = false
 
 const rel = (file) => posix(relative(APP, file))
-const resultOf = (file) => report.testResults.find((r) => posix(relative(APP, r.name)) === rel(file))
+const resultOf = (file) =>
+  report.testResults.find((r) => posix(relative(APP, r.name)) === rel(file))
 const messagesOf = (result) =>
-  [result.message ?? '', ...result.assertionResults.flatMap((a) => a.failureMessages ?? [])].join('\n')
+  [result.message ?? '', ...result.assertionResults.flatMap((a) => a.failureMessages ?? [])].join(
+    '\n'
+  )
 
 describe('실행 중 소스 읽기 가드 — 실제 vitest 설정', () => {
   before(() => {
@@ -163,10 +166,20 @@ describe('실행 중 소스 읽기 가드 — 실제 vitest 설정', () => {
     const out = join(reportDir, 'report.json')
     const run = spawnSync(
       process.execPath,
-      [join(APP, 'node_modules', 'vitest', 'vitest.mjs'), 'run', TAG, '--reporter=json', '--outputFile', out],
+      [
+        join(APP, 'node_modules', 'vitest', 'vitest.mjs'),
+        'run',
+        TAG,
+        '--reporter=json',
+        '--outputFile',
+        out
+      ],
       { cwd: APP, encoding: 'utf8', timeout: 180_000, maxBuffer: 64 * 1024 * 1024 }
     )
-    assert.ok(existsSync(out), `vitest 보고서가 없다 (code ${run.status}):\n${run.stdout}\n${run.stderr}`)
+    assert.ok(
+      existsSync(out),
+      `vitest 보고서가 없다 (code ${run.status}):\n${run.stdout}\n${run.stderr}`
+    )
     report = JSON.parse(readFileSync(out, 'utf8'))
   })
 
@@ -187,7 +200,10 @@ describe('실행 중 소스 읽기 가드 — 실제 vitest 설정', () => {
       const assertion = result.assertionResults.find((a) => a.title === title)
       assert.ok(assertion, `시험 없음: ${title}`)
       assert.equal(assertion.status, 'failed', `${title} 가 통과했다`)
-      assert.ok(assertion.failureMessages.join('\n').includes(target), assertion.failureMessages.join('\n'))
+      assert.ok(
+        assertion.failureMessages.join('\n').includes(target),
+        assertion.failureMessages.join('\n')
+      )
     })
   }
 
@@ -209,7 +225,11 @@ describe('실행 중 소스 읽기 가드 — 실제 vitest 설정', () => {
   it('io(forks) 풀의 시험도 교차 읽기가 red 다 — 가드는 두 풀의 setup 에 다 걸린다', () => {
     const result = resultOf(join(DATA_DIR, 'io-pool.test.ts'))
     const forks = result.assertionResults.find((a) => a.title === 'forks pool')
-    assert.equal(forks?.status, 'passed', `io 풀에서 돌지 않았다: ${forks?.failureMessages.join('\n')}`)
+    assert.equal(
+      forks?.status,
+      'passed',
+      `io 풀에서 돌지 않았다: ${forks?.failureMessages.join('\n')}`
+    )
     const read = result.assertionResults.find((a) => a.title === 'io pool cross read')
     assert.equal(read?.status, 'failed', 'io 풀의 교차 읽기가 통과했다')
     assert.ok(read.failureMessages.join('\n').includes(AGENT_FILE), read.failureMessages.join('\n'))

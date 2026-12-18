@@ -1,8 +1,13 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { describe, expect, it } from 'vitest'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
-import { type ChatAction, type ChatState, chatReducer, initialChatState } from './chatReducer'
 
-const recv = (event: NormalizedEvent): ChatAction => ({ type: 'RECV_EVENT', event })
+import { type ChatAction, type ChatState, chatReducer, initialChatState } from './chatReducer'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
+
+const recv = (event: TestWireEvent): ChatAction => ({
+  type: 'RECV_EVENT',
+  event: legacyToSessionEvent(event)
+})
 
 // 0119 — 진행 턴 provider 스냅샷(turnProviderKey): BEGIN_TURN 에서 고정, 턴 종료 4경로에서
 // 초기화, SET_MODEL(선택 변경)로부터 보호. sendAdmission의 provider 게이트가 이 값을 비교한다.
@@ -34,9 +39,19 @@ describe('chatReducer turnProviderKey 스냅샷(0119)', () => {
     expect(next.turnProviderKey).toBe('claude-anthropic')
   })
 
-  it.each<[string, NormalizedEvent]>([
-    ['telemetry', { type: 'telemetry', sessionId: 's1' }],
+  // 0360 D-003: 턴 끝은 채널 세션 idle 상태 갱신 하나다. telemetry·실패 오류는 턴을 닫지 않는다.
+  it.each<[string, TestWireEvent]>([
     ['turn.aborted', { type: 'turn.aborted', sessionId: 's1', reason: 'user_cancelled' }],
+    ['turn.ended', { type: 'turn.ended', sessionId: 's1' } as TestWireEvent]
+  ])('%s 는 스냅샷을 초기화한다', (_label, event) => {
+    const started = chatReducer(withProvider, { type: 'BEGIN_TURN' })
+    const next = chatReducer(started, recv(event))
+    expect(next.inflight).toBe(false)
+    expect(next.turnProviderKey).toBeNull()
+  })
+
+  it.each<[string, TestWireEvent]>([
+    ['telemetry', { type: 'telemetry', sessionId: 's1' }],
     [
       'error',
       {
@@ -45,11 +60,11 @@ describe('chatReducer turnProviderKey 스냅샷(0119)', () => {
         error: { category: 'stream_error', message: 'x', retryable: true }
       }
     ]
-  ])('%s 는 스냅샷을 초기화한다', (_label, event) => {
+  ])('%s 는 턴을 끝내지 않으므로 스냅샷을 유지한다(D-003)', (_label, event) => {
     const started = chatReducer(withProvider, { type: 'BEGIN_TURN' })
     const next = chatReducer(started, recv(event))
-    expect(next.inflight).toBe(false)
-    expect(next.turnProviderKey).toBeNull()
+    expect(next.inflight).toBe(true)
+    expect(next.turnProviderKey).toBe('claude-anthropic')
   })
 
   it('CANCEL_CHAT 도 스냅샷을 초기화한다', () => {

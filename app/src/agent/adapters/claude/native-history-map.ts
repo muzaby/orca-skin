@@ -1,6 +1,7 @@
+import type { HarnessEvent } from '../common/harness-event'
 import { loadClaudeSdk } from './sdk'
 import type { SDKMessage, SessionMessage, SessionStoreEntry } from '@anthropic-ai/claude-agent-sdk'
-import type { AppMessagePart, NormalizedEvent } from '../../../shared/ipc'
+import type { AppMessagePart } from '../../../shared/ipc'
 import { isRecord } from '../../../shared/obj'
 import type { NativeHistoryMessage } from '../../../node/adapters/common/native-history'
 import { claudeToNormalized, type MapContext } from './map'
@@ -88,7 +89,7 @@ function timestamp(entry: ClaudeHistoryEntry): number {
   return Number.isFinite(value) ? value : 0
 }
 
-function historicalPart(event: NormalizedEvent): AppMessagePart | undefined {
+function historicalPart(event: HarnessEvent): AppMessagePart | undefined {
   switch (event.type) {
     case 'message.completed':
       return {

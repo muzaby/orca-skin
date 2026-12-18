@@ -1,5 +1,6 @@
+import type { HarnessEvent } from '../../common/harness-event'
 import type { Event, Part, AssistantMessage } from '@opencode-ai/sdk/v2'
-import type { NormalizedEvent, ProviderReportedTelemetry } from '../../../../shared/ipc'
+import type { ProviderReportedTelemetry } from '../../../../shared/ipc'
 import { lastOpenCodeStep, openCodeContextWindow, openCodeStepContext } from './context-usage'
 import { classifyOpenCodeError } from './errors'
 
@@ -86,7 +87,7 @@ export class OpenCodeEventMapper {
     this.promptCreatedAt = undefined
   }
 
-  map(event: Event): NormalizedEvent[] {
+  map(event: Event): HarnessEvent[] {
     if (this.terminal) return []
     const props = event.properties
     if (!('sessionID' in props) || props.sessionID !== this.sessionId) return []
@@ -168,14 +169,14 @@ export class OpenCodeEventMapper {
     }
   }
 
-  private part(part: Part): NormalizedEvent[] {
+  private part(part: Part): HarnessEvent[] {
     if (!this.ownsMessage(part.messageID)) return []
     this.sawAssistant = true
     if (part.type === 'text' || part.type === 'reasoning') {
       if (this.completed.has(part.id)) return []
       const previous = this.texts.get(part.id)?.text ?? ''
       this.texts.set(part.id, { type: part.type, text: part.text, messageID: part.messageID })
-      const events: NormalizedEvent[] = []
+      const events: HarnessEvent[] = []
       if (part.text.startsWith(previous) && part.text.length > previous.length) {
         events.push({
           type: part.type === 'text' ? 'message.delta' : 'message.reasoning.delta',
@@ -187,7 +188,7 @@ export class OpenCodeEventMapper {
       return events
     }
     if (part.type !== 'tool' || part.state.status === 'pending') return []
-    const events: NormalizedEvent[] = []
+    const events: HarnessEvent[] = []
     if (!this.startedTools.has(part.callID)) {
       this.startedTools.add(part.callID)
       const normalized = normalizeOpenCodeTool(part.tool, part.state.input)
@@ -220,7 +221,7 @@ export class OpenCodeEventMapper {
     return events
   }
 
-  private finishText(id: string): NormalizedEvent[] {
+  private finishText(id: string): HarnessEvent[] {
     const part = this.texts.get(id)
     if (!part || this.completed.has(id)) return []
     this.completed.add(id)
@@ -244,7 +245,7 @@ export class OpenCodeEventMapper {
         ]
   }
 
-  finish(): NormalizedEvent[] {
+  finish(): HarnessEvent[] {
     if (this.terminal) return []
     this.terminal = true
     const events = [...this.texts.keys()].flatMap((id) => this.finishText(id))

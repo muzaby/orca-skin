@@ -5,6 +5,7 @@ import { ingestChatEvent, sessionBusy, sessionResponding, useChatStore } from '.
 import { harnessSession, installChatStoreHarness } from './chatStore.testHarness'
 import type { SessionSchedule } from '../../../../../shared/session-schedules'
 import { activitySnapshot } from '../activity.testfixture'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 const schedules: SessionSchedule[] = [
   { id: 'cron-1', schedule: '*/5 * * * *', recurring: true, prompt: '상태 확인' }
@@ -27,8 +28,8 @@ describe('session scheduling receive path', () => {
           text: `original ${format}\n`,
           origin: { kind: 'automatic' as const, label: 'provider', format }
         }
-        ingestChatEvent(event)
-        ingestChatEvent(event)
+        ingestChatEvent(legacyToSessionEvent(event))
+        ingestChatEvent(legacyToSessionEvent(event))
       }
       const live = harnessSession()
       expect(live.messages.map((message) => message.parts)).toEqual(
@@ -112,26 +113,36 @@ describe('session scheduling receive path', () => {
 
   it('distinguishes unobserved schedules, a current snapshot and an explicit empty snapshot', () => {
     expect(harnessSession().sessionSchedules).toBeUndefined()
-    ingestChatEvent(activitySnapshot(1, 'idle', { sessionSchedules: schedules }))
+    ingestChatEvent(
+      legacyToSessionEvent(activitySnapshot(1, 'idle', { sessionSchedules: schedules }))
+    )
     expect(harnessSession().sessionSchedules).toEqual(schedules)
-    ingestChatEvent(activitySnapshot(2, 'idle', { sessionSchedules: [] }))
+    ingestChatEvent(legacyToSessionEvent(activitySnapshot(2, 'idle', { sessionSchedules: [] })))
     expect(harnessSession().sessionSchedules).toEqual([])
   })
 
   it('retains an acknowledged wakeup without inventing a schedule until an ordered snapshot clears it', () => {
     ingestChatEvent(
-      activitySnapshot(1, 'listening', { backgroundTaskCount: 0, pendingSessionWakeup: true })
+      legacyToSessionEvent(
+        activitySnapshot(1, 'listening', { backgroundTaskCount: 0, pendingSessionWakeup: true })
+      )
     )
     expect(harnessSession().pendingSessionWakeup).toBe(true)
     expect(harnessSession().sessionSchedules).toBeUndefined()
     const stopped = chatReducer(harnessSession(), { type: 'CANCEL_CHAT' })
     expect(stopped.pendingSessionWakeup).toBe(true)
-    ingestChatEvent(activitySnapshot(2, 'listening', { backgroundTaskCount: 0 }))
+    ingestChatEvent(
+      legacyToSessionEvent(activitySnapshot(2, 'listening', { backgroundTaskCount: 0 }))
+    )
     expect(harnessSession().pendingSessionWakeup).toBe(true)
     ingestChatEvent(
-      activitySnapshot(3, 'idle', { sessionSchedules: [], pendingSessionWakeup: false })
+      legacyToSessionEvent(
+        activitySnapshot(3, 'idle', { sessionSchedules: [], pendingSessionWakeup: false })
+      )
     )
-    ingestChatEvent(activitySnapshot(2, 'listening', { pendingSessionWakeup: true }))
+    ingestChatEvent(
+      legacyToSessionEvent(activitySnapshot(2, 'listening', { pendingSessionWakeup: true }))
+    )
     expect(harnessSession().pendingSessionWakeup).toBe(false)
     expect(harnessSession().sessionSchedules).toEqual([])
   })
@@ -162,7 +173,7 @@ describe('session scheduling receive path', () => {
     expect(other.pendingSessionWakeup).toBeUndefined()
     const cleared = chatReducer(loaded, {
       type: 'RECV_EVENT',
-      event: activitySnapshot(3, 'idle', { pendingSessionWakeup: false })
+      event: legacyToSessionEvent(activitySnapshot(3, 'idle', { pendingSessionWakeup: false }))
     })
     expect(
       chatReducer(cleared, {
@@ -187,14 +198,18 @@ describe('session scheduling receive path', () => {
       }
     }))
     ingestChatEvent(
-      activitySnapshot(1, 'idle', { sessionId: 'other', sessionSchedules: schedules })
+      legacyToSessionEvent(
+        activitySnapshot(1, 'idle', { sessionId: 'other', sessionSchedules: schedules })
+      )
     )
     expect(harnessSession().sessionSchedules).toBeUndefined()
     expect(useChatStore.getState().sessions.other.session.sessionSchedules).toEqual(schedules)
   })
 
   it('keeps a received snapshot through the same session hydration without leaking to a new session', () => {
-    ingestChatEvent(activitySnapshot(1, 'idle', { sessionSchedules: schedules }))
+    ingestChatEvent(
+      legacyToSessionEvent(activitySnapshot(1, 'idle', { sessionSchedules: schedules }))
+    )
     const loaded = chatReducer(harnessSession(), {
       type: 'LOAD_SESSION',
       session: { id: 's', agentKind: 'work', backend: 'claude', title: null, messages: [] }
@@ -210,23 +225,29 @@ describe('session scheduling receive path', () => {
   })
 
   it('ignores unordered internal schedule events after a newer activity snapshot clears them', () => {
-    ingestChatEvent(activitySnapshot(1, 'idle', { sessionSchedules: schedules }))
-    ingestChatEvent(activitySnapshot(2, 'idle', { sessionSchedules: [] }))
-    ingestChatEvent({ type: 'session.schedules', sessionId: 's', schedules })
+    ingestChatEvent(
+      legacyToSessionEvent(activitySnapshot(1, 'idle', { sessionSchedules: schedules }))
+    )
+    ingestChatEvent(legacyToSessionEvent(activitySnapshot(2, 'idle', { sessionSchedules: [] })))
+    ingestChatEvent({ type: 'session.schedules', sessionId: 's' })
     expect(harnessSession().sessionSchedules).toEqual([])
     const current = harnessSession()
     expect(
       chatReducer(current, {
         type: 'RECV_EVENT',
-        event: { type: 'session.schedules', sessionId: 's', schedules }
+        event: { type: 'session.schedules', sessionId: 's' }
       })
     ).toBe(current)
-    ingestChatEvent(activitySnapshot(1, 'idle', { sessionSchedules: schedules }))
+    ingestChatEvent(
+      legacyToSessionEvent(activitySnapshot(1, 'idle', { sessionSchedules: schedules }))
+    )
     expect(harnessSession().sessionSchedules).toEqual([])
   })
 
   it('stopping the current response does not claim that future scheduled prompts were deleted', () => {
-    ingestChatEvent(activitySnapshot(1, 'listening', { sessionSchedules: schedules }))
+    ingestChatEvent(
+      legacyToSessionEvent(activitySnapshot(1, 'listening', { sessionSchedules: schedules }))
+    )
     const stopped = chatReducer(harnessSession(), { type: 'CANCEL_CHAT' })
     expect(stopped.inflight).toBe(false)
     expect(stopped.sessionSchedules).toEqual(schedules)
@@ -243,8 +264,8 @@ describe('session scheduling receive path', () => {
       createdAt: 12,
       origin: { kind: 'scheduled' as const, label: '매일 점검' }
     }
-    ingestChatEvent(event)
-    ingestChatEvent(event)
+    ingestChatEvent(legacyToSessionEvent(event))
+    ingestChatEvent(legacyToSessionEvent(event))
     expect(harnessSession().messages).toHaveLength(1)
     expect(harnessSession().messages[0]).toMatchObject({
       role: 'user',
@@ -268,12 +289,12 @@ describe('session scheduling receive path', () => {
     expect(loaded.sessionSchedules).toEqual(schedules)
     const omitted = chatReducer(loaded, {
       type: 'RECV_EVENT',
-      event: activitySnapshot(2, 'idle')
+      event: legacyToSessionEvent(activitySnapshot(2, 'idle'))
     })
     expect(omitted.sessionSchedules).toEqual(schedules)
     const cleared = chatReducer(omitted, {
       type: 'RECV_EVENT',
-      event: activitySnapshot(3, 'idle', { sessionSchedules: [] })
+      event: legacyToSessionEvent(activitySnapshot(3, 'idle', { sessionSchedules: [] }))
     })
     expect(cleared.sessionSchedules).toEqual([])
     const olderLoad = chatReducer(cleared, {

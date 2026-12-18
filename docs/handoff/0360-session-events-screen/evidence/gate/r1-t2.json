@@ -1,0 +1,479 @@
+{
+  "version": 1,
+  "handoff": "0360",
+  "label": "r1-t2",
+  "kind": "impl",
+  "task": "T2",
+  "dryRun": false,
+  "head": "1001b00787669ce7c3f623070346fd807fe1b867",
+  "dirty": true,
+  "roundBase": "b8e535f33",
+  "previous": null,
+  "startedAt": "2026-12-16T08:51:06.716Z",
+  "finishedAt": "2026-12-16T08:52:04.658Z",
+  "elapsedSeconds": 58,
+  "budgetSeconds": 190,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen.test.ts",
+      "target": "app/scripts/e2e/session-events-screen.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen.golden.json",
+      "target": "app/scripts/e2e/session-events-screen.golden.json",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen-source.test.ts",
+      "target": "app/scripts/e2e/session-events-screen-source.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events.screen.contract.test.ts",
+      "target": "app/src/shared/session-events.screen.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen.states.test.ts",
+      "target": "app/src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/acp-lifecycle.segment.test.ts",
+      "target": "app/src/agent/adapters/common/acp-lifecycle.segment.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen-adr.test.ts",
+      "target": "app/scripts/policy/session-events-screen-adr.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-07",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/lib/sessionEventState.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1277,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m"
+    },
+    {
+      "id": "VP-05",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2575,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/session-events-screen.test.ts scripts/e2e/session-events-screen.golden.json",
+      "result": "pass",
+      "code": 0,
+      "ms": 4918,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C4",
+      "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+      "lines": "33-57",
+      "cite": "MD-01 · D-003·D-006 — 채널 세션 running·requires_action = 진행 · 끝 사유 있는 idle = 끝 · 구간 가장자리는 _meta 구간 id",
+      "terms": 14,
+      "inRound": 14
+    },
+    {
+      "id": "C5",
+      "file": "src/shared/session-segment.ts",
+      "lines": "10-14",
+      "cite": "D-006 — idle 끝 사유 → 구간 결과(취소 = 중단 · 오류 = 실패 · 그 밖 = 끝남)",
+      "terms": 2,
+      "inRound": 2
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts",
+      "result": "pass",
+      "ms": 1361,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+      "result": "pass",
+      "ms": 2672,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1279,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/shared/session-segment.ts",
+        "old": "  if (stopReason === 'cancelled') return 'aborted'",
+        "new": "  if (stopReason === 'cancelled') return 'failed'",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts",
+        "reason": "D-006 — 취소의 구간 결과(중단 ↔ 실패 맞바꿈)"
+      }
+    },
+    {
+      "id": "M3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1269,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M3",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "old": "  if (update.state === 'running' || update.state === 'requires_action') return 'begin'",
+        "new": "  if (update.state === 'running') return 'begin'",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts",
+        "reason": "D-003 — 승인 대기도 진행이다(requires_action 진행 ↔ 없음 맞바꿈)"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:38-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2491,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:38-if1",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 38,
+        "old": "  if (!update) return null",
+        "new": "  if (false) return null",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:39-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2552,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:39-if1",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 39,
+        "old": "  if (update.state === 'running' || update.state === 'requires_action') return 'begin'",
+        "new": "  if (false) return 'begin'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:39-or2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2607,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:39-or2",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 39,
+        "old": "  if (update.state === 'running' || update.state === 'requires_action') return 'begin'",
+        "new": "  if (update.state === 'requires_action') return 'begin'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:39-or3",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2684,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:39-or3",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 39,
+        "old": "  if (update.state === 'running' || update.state === 'requires_action') return 'begin'",
+        "new": "  if (update.state === 'running') return 'begin'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:40-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2590,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:40-if1",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 40,
+        "old": "  if (update.state === 'idle' && update.stopReason !== undefined) return 'end'",
+        "new": "  if (false) return 'end'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:40-and2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2557,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:40-and2",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 40,
+        "old": "  if (update.state === 'idle' && update.stopReason !== undefined) return 'end'",
+        "new": "  if (update.stopReason !== undefined) return 'end'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:40-and3",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2540,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:40-and3",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 40,
+        "old": "  if (update.state === 'idle' && update.stopReason !== undefined) return 'end'",
+        "new": "  if (update.state === 'idle') return 'end'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:51-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2593,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:51-if1",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 51,
+        "old": "  if (!update || id === undefined) return null",
+        "new": "  if (false) return null",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:51-or2",
+      "origin": "term",
+      "site": "C4",
+      "result": "green",
+      "code": 0,
+      "ms": 2599,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:51-or2",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 51,
+        "old": "  if (!update || id === undefined) return null",
+        "new": "  if (id === undefined) return null",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:51-or3",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2702,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:51-or3",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 51,
+        "old": "  if (!update || id === undefined) return null",
+        "new": "  if (!update) return null",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:52-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2710,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:52-if1",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 52,
+        "old": "  if (update.state === 'running') return { phase: 'begin', id }",
+        "new": "  if (false) return { phase: 'begin', id }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:53-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2646,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:53-if1",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 53,
+        "old": "  if (update.state === 'idle' && update.stopReason !== undefined)",
+        "new": "  if (false)",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:53-and2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2649,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:53-and2",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 53,
+        "old": "  if (update.state === 'idle' && update.stopReason !== undefined)",
+        "new": "  if (update.stopReason !== undefined)",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:53-and3",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2561,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:53-and3",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 53,
+        "old": "  if (update.state === 'idle' && update.stopReason !== undefined)",
+        "new": "  if (update.state === 'idle')",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-segment.ts:11-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 2529,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-segment.ts:11-if1",
+        "file": "src/shared/session-segment.ts",
+        "line": 11,
+        "old": "  if (stopReason === 'cancelled') return 'aborted'",
+        "new": "  if (false) return 'aborted'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-segment.ts:12-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 2729,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-segment.ts:12-if1",
+        "file": "src/shared/session-segment.ts",
+        "line": 12,
+        "old": "  if (stopReason === 'error') return 'failed'",
+        "new": "  if (false) return 'failed'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [
+    {
+      "type": "핵심 생존 변이",
+      "id": "TM-sessionEventState.ts:51-or2",
+      "detail": "C4 · vitest \u001b[22m \u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m"
+    }
+  ],
+  "verdict": "FAIL"
+}

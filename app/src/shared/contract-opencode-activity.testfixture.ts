@@ -1,4 +1,4 @@
-// OpenCode 활동 계약 표본(0341) — OpenCode 서버 이벤트(`raw`)를 활동 매퍼가 정규화한 턴 이벤트(`events`)와 백그라운드 이벤트(`providerEvents`).
+// OpenCode 활동 계약 표본(0341) — OpenCode 서버 이벤트(`raw`)를 활동 매퍼가 정규화한 턴 이벤트(`events`)와 백그라운드 이벤트(`facts`).
 // 아무것도 import 하지 않는다. 생산(에이전트)은 `raw` 를 실제 매퍼에 넣어 두 목록이 표본과 같은지, 소비(창)는 두 목록을 reducer·백그라운드 상태에
 // 넣어 오른쪽 패널(에이전트·프로세스)이 맞게 투영되는지 본다. 부모 세션 `s1` 의 `task` 도구가 자식 세션 `child` 를 연다.
 
@@ -45,7 +45,7 @@ export const OPENCODE_ACTIVITY_SAMPLE = {
         }
       },
       events: [],
-      providerEvents: []
+      facts: []
     },
     {
       raw: {
@@ -94,7 +94,7 @@ export const OPENCODE_ACTIVITY_SAMPLE = {
           }
         }
       ],
-      providerEvents: [
+      facts: [
         {
           type: 'background.call',
           sessionId: 's1',
@@ -158,7 +158,7 @@ export const OPENCODE_ACTIVITY_SAMPLE = {
         }
       },
       events: [],
-      providerEvents: []
+      facts: []
     },
     {
       raw: {
@@ -199,7 +199,7 @@ export const OPENCODE_ACTIVITY_SAMPLE = {
           parentToolRunId: 'task'
         }
       ],
-      providerEvents: []
+      facts: []
     },
     {
       raw: {
@@ -249,7 +249,7 @@ export const OPENCODE_ACTIVITY_SAMPLE = {
           parentToolRunId: 'task'
         }
       ],
-      providerEvents: [
+      facts: [
         {
           type: 'background.call',
           sessionId: 's1',
@@ -280,6 +280,6 @@ export const OPENCODE_ACTIVITY_SAMPLE = {
   ] as {
     raw: unknown
     events: unknown[]
-    providerEvents: unknown[]
+    facts: unknown[]
   }[]
 }

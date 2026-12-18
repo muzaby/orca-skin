@@ -1,16 +1,16 @@
-// claude SDKMessage → NormalizedEvent 직접 매퍼 (provider-runtime.md §2).
+// claude SDKMessage → HarnessEvent 직접 매퍼 (provider-runtime.md §2).
 // SDK 는 타입-only import 라 런타임에 로드되지 않는다 → electron/SDK 비의존 순수 함수 = vitest 대상.
-// 어댑터(claude.ts)가 query() 스트림의 각 SDKMessage 를 이 함수로 NormalizedEvent 로 정규화한다.
+// 어댑터(claude.ts)가 query() 스트림의 각 SDKMessage 를 이 함수로 HarnessEvent 로 정규화한다.
 //
 // 매핑(architecture 매핑표): system/init → session.updated, stream_event(text_delta) → message.delta,
 // assistant → content 블록 순서대로 message.completed/message.reasoning/tool.call.started,
 // user(tool_result) → tool.call.completed, result → telemetry.
-// 한 SDKMessage 가 N개 NormalizedEvent 로 분해될 수 있다(assistant = text/tool 블록 순서 보존).
+// 한 SDKMessage 가 N개 HarnessEvent 로 분해될 수 있다(assistant = text/tool 블록 순서 보존).
 
+import type { HarnessEvent } from '../common/harness-event'
 import { claudeResponseInputs } from './input-receipts'
 import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk'
 import type {
-  NormalizedEvent,
   ProviderReportedTelemetry,
   SubagentTaskMeta,
   TelemetryModelUsage
@@ -127,7 +127,7 @@ const RETRACTION_MEMORY_LIMIT = 2048
 
 // 철회 신호가 지목한 wire uuid 들을 tool_use id 로 바꾼다. 모르는 uuid(텍스트·tool_result 프레임·
 // 이미 잊은 항목)는 조용히 건너뛴다 — SDK 도 "unknown or already-removed uuids are a no-op" 이다.
-function retractedToolRuns(ctx: MapContext, uuids: unknown): NormalizedEvent[] {
+function retractedToolRuns(ctx: MapContext, uuids: unknown): HarnessEvent[] {
   const list = asStringList(uuids)
   if (!list || !ctx.toolRunIdsByMessageUuid) return []
   const toolRunIds: string[] = []
@@ -161,13 +161,13 @@ function accrueSubagentMeta(ctx: MapContext, toolUseId: string, patch: SubagentT
 }
 
 // SDK system task_* 메시지(task_started/task_progress/task_notification) 한 건을 subagent.task
-// NormalizedEvent 로 정규화한다. tool_use_id(= 부모 Agent 도구) 없으면 표시/중단 키가 없어 드롭.
+// HarnessEvent 로 정규화한다. tool_use_id(= 부모 Agent 도구) 없으면 표시/중단 키가 없어 드롭.
 // skip_transcript(ambient/housekeeping) 도 드롭. usage 누산은 ctx.subagentMeta 로 별도 영속.
 function mapTaskSystem(
   msg: Record<string, unknown>,
   subtype: string,
   ctx: MapContext
-): NormalizedEvent[] {
+): HarnessEvent[] {
   const taskId = typeof msg.task_id === 'string' ? msg.task_id : undefined
   const rawToolUseId = typeof msg.tool_use_id === 'string' ? msg.tool_use_id : ''
   const rememberedToolUseId = taskId ? ctx.taskToolUseById?.get(taskId) : undefined
@@ -268,7 +268,7 @@ function applyPendingScheduleReceipt(
   ctx: MapContext,
   call: ClaudePendingScheduleCall,
   output: unknown
-): NormalizedEvent | undefined {
+): HarnessEvent | undefined {
   if (call.name === 'ScheduleWakeup') {
     if (!isRecord(output)) return undefined
     if (isRecord(call.input) && call.input.stop === true) {
@@ -323,7 +323,7 @@ function asStringList(value: unknown): string[] | undefined {
 //
 // 이 메시지에는 `tool_use_id` 필드가 **없다**(SDK 타입) — 앞선 task_* 가 남긴 매핑이 유일한
 // 좌표원이고, 매핑이 없으면 표시·중단 키를 만들 수 없어 드롭한다.
-function mapTaskUpdated(msg: Record<string, unknown>, ctx: MapContext): NormalizedEvent[] {
+function mapTaskUpdated(msg: Record<string, unknown>, ctx: MapContext): HarnessEvent[] {
   const taskId = typeof msg.task_id === 'string' ? msg.task_id : undefined
   const toolUseId = taskId ? ctx.taskToolUseById?.get(taskId) : undefined
   if (!toolUseId) return []
@@ -365,7 +365,7 @@ function mapTaskUpdated(msg: Record<string, unknown>, ctx: MapContext): Normaliz
   ]
 }
 
-export function claudeToNormalized(msg: SDKMessage, ctx: MapContext): NormalizedEvent[] {
+export function claudeToNormalized(msg: SDKMessage, ctx: MapContext): HarnessEvent[] {
   const events = mapClaudeMessage(msg, ctx)
   const uuid = (msg as { uuid?: unknown }).uuid
   if (typeof uuid !== 'string' || uuid === '') return events
@@ -385,7 +385,7 @@ export function claudeToNormalized(msg: SDKMessage, ctx: MapContext): Normalized
   })
 }
 
-function mapClaudeMessage(msg: SDKMessage, ctx: MapContext): NormalizedEvent[] {
+function mapClaudeMessage(msg: SDKMessage, ctx: MapContext): HarnessEvent[] {
   // SDKSystemMessage(subtype:'init') → session.updated (+ ctx.sessionId 갱신)
   if (msg.type === 'system' && (msg as { subtype?: string }).subtype === 'init') {
     const m = msg as unknown as {
@@ -515,7 +515,7 @@ function mapClaudeMessage(msg: SDKMessage, ctx: MapContext): NormalizedEvent[] {
     return []
   }
 
-  // SDKAssistantMessage → content 블록 순서 그대로 N개 NormalizedEvent 로 분해.
+  // SDKAssistantMessage → content 블록 순서 그대로 N개 HarnessEvent 로 분해.
   // 텍스트를 말미에 합치지 않고 만나는 위치에서 message.completed 를 emit 한다 →
   // 같은 메시지 안의 "텍스트 → 도구 → 텍스트" 순서가 보존된다(메시지 내부 역전 방지).
   if (msg.type === 'assistant') {
@@ -528,7 +528,7 @@ function mapClaudeMessage(msg: SDKMessage, ctx: MapContext): NormalizedEvent[] {
     const parentToolRunId = readParentToolRunId(msg)
     // 서브에이전트 child assistant 면 실제 모델(message.model)을 캡처 → subagent.task 로 표시,
     // ctx 누산으로 부모 tool_result 에 영속. 'Explore'(subagent_type) 대신 모델명을 보이게 한다.
-    const childEvents: NormalizedEvent[] = []
+    const childEvents: HarnessEvent[] = []
     if (parentToolRunId !== undefined && typeof m?.model === 'string' && m.model !== '') {
       accrueSubagentMeta(ctx, parentToolRunId, { model: m.model })
       childEvents.push({
@@ -559,7 +559,7 @@ function mapClaudeMessage(msg: SDKMessage, ctx: MapContext): NormalizedEvent[] {
     }
     // 이 프레임이 대체하는 기존 wire 메시지(0239 EP-03 ③) — 대체된 메시지의 tool_use 는 실행되지
     // 않는다. 새 프레임의 내용보다 먼저 내보내 철회된 카드가 새 카드보다 앞서 정착되게 한다.
-    const events: NormalizedEvent[] = [
+    const events: HarnessEvent[] = [
       ...retractedToolRuns(ctx, (msg as { supersedes?: unknown }).supersedes),
       ...childEvents
     ]
@@ -636,7 +636,7 @@ function mapClaudeMessage(msg: SDKMessage, ctx: MapContext): NormalizedEvent[] {
     // 공유하므로 한 번만 센다.
     const singleToolResult = hasSingleToolResult(content)
     const launchReceipt = singleToolResult ? asyncLaunchReceipt(msg) : undefined
-    const events: NormalizedEvent[] = []
+    const events: HarnessEvent[] = []
     let sawToolResult = false
     for (const part of content) {
       if (typeof part !== 'object' || part === null) continue
@@ -795,7 +795,7 @@ function mapClaudeMessage(msg: SDKMessage, ctx: MapContext): NormalizedEvent[] {
       delete telemetry.cacheReadTokens
       delete telemetry.cacheCreationTokens
     }
-    const out: NormalizedEvent[] = [
+    const out: HarnessEvent[] = [
       {
         type: 'telemetry',
         sessionId: ctx.sessionId,

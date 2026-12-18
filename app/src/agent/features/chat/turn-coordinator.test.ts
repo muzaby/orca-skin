@@ -1,5 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import type { ClassifiedError, DiffRequirementAnchor, NormalizedEvent } from '../../../shared/ipc'
+import type { ClassifiedError, DiffRequirementAnchor } from '../../../shared/ipc'
+import { acpChildSession } from '../../../shared/acp-child-session'
+import { sessionEventTypeOf, type SessionEvent } from '../../../shared/session-events'
+import {
+  errorOf,
+  receivedInputOf,
+  retractedToolOf,
+  subagentOf,
+  toolSettledOf,
+  turnEndOf,
+  usageOf
+} from '../../../shared/session-facts'
 import type { TurnRequest } from '../../adapters/common/turn'
 import type { ProviderMessageBatch } from '../../../node/adapters/common/types'
 import type { TurnContext } from '../../../node/contracts/turn'
@@ -10,8 +21,7 @@ import {
 } from './turn-coordinator'
 import { turnPolicyFor } from './turn-policy'
 import { BackgroundTaskTracker } from './background-tasks'
-import { TypedBus } from '../../infra/bus'
-import type { OoBusEvents } from '../../contracts/bus-events'
+import { publisherOver } from './turn-publisher.testfixture'
 import { PendingMessageQueue } from './pending-message-queue'
 import { setRootLogger } from '../../../node/infra/log/registry'
 import { receivedMessageId, userMessageId } from '../../../shared/message-id'
@@ -38,6 +48,123 @@ function makeTurn(): TurnContext<W> {
 
 const REQUEST = { sessionId: null, text: 'hi' } as unknown as TurnRequest
 
+// 세션 이벤트 표본 — 처리기(`sessionEventOfAcp`)가 만드는 모양과 같다. 시험은 features 사이 import 를 피해 직접 쓴다.
+type AcpBody = Record<string, unknown> & { sessionUpdate: string }
+function acpEvent(sessionId: string, update: AcpBody, oo?: Record<string, unknown>): SessionEvent {
+  return {
+    type: sessionEventTypeOf(update as never),
+    sessionId,
+    acp: update,
+    ...(oo ? { oo } : {})
+  } as unknown as SessionEvent
+}
+// 턴 끝(주 세션 idle · 끝 사유).
+const idleEvent = (sessionId: string, stopReason = 'end_turn'): SessionEvent =>
+  acpEvent(sessionId, { sessionUpdate: 'state_update', state: 'idle', stopReason })
+// 턴 실패(끝 사유 error 인 idle 의 오류 칸).
+const errorEvent = (sessionId: string, message = 'failed'): SessionEvent =>
+  acpEvent(
+    sessionId,
+    { sessionUpdate: 'state_update', state: 'idle', stopReason: 'error' },
+    { error: { category: 'stream_error', message, retryable: false } }
+  )
+// 사용량 갱신(끝 전에 온다).
+const usageEvent = (sessionId: string, usage: Record<string, unknown> = { inputTokens: 1 }) =>
+  acpEvent(sessionId, {
+    sessionUpdate: 'usage_update',
+    used: 1,
+    size: 1,
+    _meta: { 'com.orcinus-orca/usage': usage }
+  })
+const textEvent = (sessionId: string, text: string) =>
+  acpEvent(sessionId, {
+    sessionUpdate: 'agent_message_chunk',
+    content: { type: 'text', text }
+  })
+const toolStartEvent = (sessionId: string, toolCallId: string, name = 'Bash') =>
+  acpEvent(sessionId, {
+    sessionUpdate: 'tool_call_update',
+    toolCallId,
+    status: 'in_progress',
+    name,
+    title: name,
+    rawInput: {}
+  })
+const toolDoneEvent = (
+  sessionId: string,
+  toolCallId: string,
+  status = 'completed',
+  rawOutput: unknown = {}
+) => acpEvent(sessionId, { sessionUpdate: 'tool_call_update', toolCallId, status, rawOutput })
+// 하네스가 받은 사용자 입력(D-014) — 출처가 있으면 `_meta` 의 origin 으로 싣는다.
+const userEvent = (
+  sessionId: string,
+  messageId: string,
+  text: string,
+  origin?: Record<string, unknown>
+) =>
+  acpEvent(sessionId, {
+    sessionUpdate: 'user_message',
+    messageId,
+    content: [{ type: 'text', text }],
+    ...(origin ? { _meta: { 'com.orcinus-orca/origin': origin } } : {})
+  })
+// 세션 확정 패치(옛 session.updated) — 처리기가 `_meta` 의 패치를 `oo.patch` 로도 싣는다(sessionEventOfAcp).
+const patchEvent = (sessionId: string, patch: Record<string, unknown>): SessionEvent =>
+  acpEvent(
+    sessionId,
+    { sessionUpdate: 'session_info_update', _meta: { 'com.orcinus-orca/session': patch } },
+    { patch }
+  )
+// 삽입 확정(옛 input.echo) — 처리기가 보낸 prompt 가 하네스에 삽입됐다는 사실.
+const echoEvent = (
+  sessionId: string,
+  text: string,
+  uuid?: string,
+  nativeMessageId?: string
+): SessionEvent =>
+  ({
+    type: 'prompt.accepted',
+    sessionId,
+    oo: { text, ...(uuid !== undefined ? { uuid } : {}), ...(nativeMessageId ? { nativeMessageId } : {}) }
+  }) as unknown as SessionEvent
+// 철회 표지(옛 tool.call.retracted) — 지목된 도구 호출 하나의 ACP 갱신에 `_meta` 철회 표지가 실린다(D-013).
+const retractedEvent = (sessionId: string, toolCallId: string): SessionEvent =>
+  acpEvent(
+    sessionId,
+    {
+      sessionUpdate: 'tool_call_update',
+      toolCallId,
+      status: 'cancelled',
+      _meta: { 'com.orcinus-orca/retracted': true }
+    },
+    { retracted: true }
+  )
+const isIdle = (ev: SessionEvent): boolean =>
+  (ev as unknown as { acp?: { sessionUpdate?: string } }).acp?.sessionUpdate === 'state_update' &&
+  turnEndOf(ev) !== undefined
+// 턴 중단 끝(옛 turn.aborted) — 끝 사유 cancelled 인 idle.
+const abortedOf = (events: SessionEvent[]): SessionEvent[] =>
+  events.filter((ev) => turnEndOf(ev) === 'cancelled')
+// 재시도 알림(옛 turn.retrying) — 발행기 relay 의 session.notice 에 `oo.retry` 가 실린다.
+const isRetryNotice = (ev: SessionEvent): boolean =>
+  ev.type === 'session.notice' && (ev.oo as { retry?: unknown } | undefined)?.retry !== undefined
+// 순서 표지 — 사건의 종류를 세션 이벤트 값으로 적는다(끝 · 중단 · 실패 · 정착 · 사용량 · 재시도 · 갱신 종류).
+const kindOf = (ev: SessionEvent): string => {
+  // 삽입 확정(echo)은 행 번호가 없고, 커밋된 사용자 행은 행 번호(rowId)가 있다.
+  if (ev.type === 'prompt.accepted') return ev.oo?.rowId === undefined ? 'echo' : 'prompt.accepted'
+  if (errorOf(ev) !== undefined) return 'error'
+  if (toolSettledOf(ev) !== undefined) return 'settled'
+  const end = turnEndOf(ev)
+  if (end !== undefined) return end === 'cancelled' ? 'aborted' : end === 'end_turn' ? 'end' : `end:${end}`
+  if (usageOf(ev) !== undefined) return 'usage'
+  if (isRetryNotice(ev)) return 'retry'
+  const acp = (ev as unknown as { acp?: { sessionUpdate?: string; status?: string } }).acp
+  if (!acp) return ev.type
+  if (acp.sessionUpdate?.startsWith('agent_message')) return 'message'
+  return acp.status ? `${acp.sessionUpdate}:${acp.status}` : (acp.sessionUpdate ?? ev.type)
+}
+
 it('carries native IDs separately from queue UUIDs for matched echoes and automatic input', async () => {
   const queue = new PendingMessageQueue()
   queue.enqueue('s1', { text: 'next' }, 1, 'steer')
@@ -46,28 +173,14 @@ it('carries native IDs separately from queue UUIDs for matched echoes and automa
   const deps = makeDeps(
     fakeRuntime([
       [
-        {
-          type: 'input.echo',
-          sessionId: 's1',
-          uuid: batch.uuid,
-          nativeMessageId: 'native-user',
-          text: 'next'
-        },
-        {
-          type: 'input.received',
-          sessionId: 's1',
-          uuid: 'queue-receipt',
-          nativeMessageId: 'native-auto',
-          text: 'reminder',
-          origin: { kind: 'automatic' }
-        },
-        {
-          type: 'message.completed',
-          sessionId: 's1',
-          nativeMessageId: 'native-assistant',
-          message: { text: 'done' }
-        },
-        { type: 'telemetry', sessionId: 's1' }
+        echoEvent('s1', 'next', batch.uuid, 'native-user'),
+        userEvent('s1', 'native-auto', 'reminder', { kind: 'automatic' }),
+        acpEvent('s1', {
+          sessionUpdate: 'agent_message',
+          messageId: 'native-assistant',
+          content: { type: 'text', text: 'done' }
+        }),
+        idleEvent('s1')
       ]
     ]),
     { pendingMessages: queue }
@@ -77,9 +190,10 @@ it('carries native IDs separately from queue UUIDs for matched echoes and automa
   const turn = makeTurn()
   turn.dbSessionId = 's1'
   await new TurnCoordinator(deps).run(turn, REQUEST, { sharedPathProjectId: null })
+  // 사용자 입력의 묶음 키는 user_message.messageId(하네스 uuid · D-014)에서 정한다.
   expect(commit.mock.calls).toEqual([
     [turn, expect.objectContaining({ text: 'next', nativeMessageId: 'native-user' })],
-    [turn, expect.objectContaining({ text: 'reminder', nativeMessageId: 'native-auto' })]
+    [turn, expect.objectContaining({ text: 'reminder', messageKey: 'i:native-auto' })]
   ])
   expect(turn.nativeInputIds?.size).toBe(0)
   expect(
@@ -87,7 +201,8 @@ it('carries native IDs separately from queue UUIDs for matched echoes and automa
       .mocked(deps.persist.persist)
       .mock.calls.some(
         ([, event]) =>
-          event.type === 'message.completed' && event.nativeMessageId === 'native-assistant'
+          event.acp?.sessionUpdate === 'agent_message' &&
+          event.acp.messageId === 'native-assistant'
       )
   ).toBe(true)
 })
@@ -95,17 +210,13 @@ it('carries native IDs separately from queue UUIDs for matched echoes and automa
 it.each([true, false])(
   'preserves received IDs through commit and relay (injected generator: %s)',
   async (injected) => {
-    const receipt = {
-      type: 'input.received',
-      sessionId: 's1',
-      origin: { kind: 'automatic' }
-    } as const
-    const events: NormalizedEvent[] = [
-      { ...receipt, text: 'foreign', sessionId: 's2' },
-      { ...receipt, text: 'both', uuid: 'queue/id', nativeMessageId: 'native:id' },
-      { ...receipt, text: 'native', nativeMessageId: 'native:id' },
-      { ...receipt, text: 'generated' },
-      { ...receipt, text: 'not persisted', uuid: 'last' }
+    const origin = { kind: 'automatic' }
+    const events: SessionEvent[] = [
+      userEvent('s2', 'foreign-id', 'foreign', origin),
+      userEvent('s1', 'queue/id', 'both', origin),
+      userEvent('s1', 'native:id', 'native', origin),
+      userEvent('s1', '', 'generated', origin),
+      userEvent('s1', 'last', 'not persisted', origin)
     ]
     const newId = vi.fn(() => 'generated:id')
     const deps = makeDeps(fakeRuntime([events]), injected ? { newId } : {})
@@ -122,23 +233,23 @@ it.each([true, false])(
 
     const keys = [
       'i:queue%2Fid',
-      'i:n:native%3Aid',
+      'i:native%3Aid',
       injected ? 'i:g:generated%3Aid' : expect.stringMatching(/^i:g:[0-9a-f-]{36}$/),
       'i:last'
     ]
     const batches = commit.mock.calls.map(([, batch]) => batch)
-    expect(batches.map((batch) => [batch.text, batch.messageKey, batch.nativeMessageId])).toEqual([
-      ['both', keys[0], 'native:id'],
-      ['native', keys[1], 'native:id'],
-      ['generated', keys[2], undefined],
-      ['not persisted', keys[3], undefined]
+    expect(batches.map((batch) => [batch.text, batch.messageKey])).toEqual([
+      ['both', keys[0]],
+      ['native', keys[1]],
+      ['generated', keys[2]],
+      ['not persisted', keys[3]]
     ])
     expect(newId).toHaveBeenCalledTimes(injected ? 1 : 0)
     const relayed = vi
       .mocked(deps.forward.relay)
       .mock.calls.map(([, event]) => event)
-      .filter((event) => event.type === 'message.committed')
-    expect(relayed.map((event) => [event.messageId, event.messageKey])).toEqual(
+      .filter((event) => event.type === 'prompt.accepted')
+    expect(relayed.map((event) => [event.oo?.rowId, event.oo?.messageKey])).toEqual(
       batches.slice(0, 3).map((batch, index) => [41 + index, batch.messageKey])
     )
   }
@@ -147,15 +258,9 @@ it.each([true, false])(
 it('commits a received scheduled prompt before its response without consuming a queued user prompt', async () => {
   const runtime = fakeRuntime([
     [
-      {
-        type: 'input.received',
-        sessionId: 's1',
-        text: 'check now',
-        uuid: 'cron-event',
-        origin: { kind: 'scheduled' }
-      },
-      { type: 'message.completed', sessionId: 's1', message: { text: 'checked' } },
-      { type: 'telemetry', sessionId: 's1' }
+      userEvent('s1', 'cron-event', 'check now', { kind: 'scheduled' }),
+      textEvent('s1', 'checked'),
+      idleEvent('s1')
     ]
   ])
   const deps = makeDeps(runtime)
@@ -171,33 +276,15 @@ it('commits a received scheduled prompt before its response without consuming a 
   )
   const forwarded = vi.mocked(deps.forward.forward).mock.calls.map((call) => call[1])
   expect(forwarded[0]).toMatchObject({
-    type: 'message.committed',
-    ids: [],
-    messageId: 42,
-    origin: { kind: 'scheduled' }
+    type: 'prompt.accepted',
+    oo: { ids: [], rowId: 42, origin: { kind: 'scheduled' } }
   })
-  expect(forwarded.some((event) => event.type === 'input.received')).toBe(false)
-  expect(forwarded.findIndex((event) => event.type === 'message.completed')).toBeGreaterThan(0)
+  expect(forwarded.some((event) => event.acp?.sessionUpdate === 'user_message')).toBe(false)
+  expect(forwarded.findIndex((event) => event.acp?.sessionUpdate === 'agent_message_chunk')).toBeGreaterThan(0)
 })
 
-it('does not replay channel-owned schedule state through a delayed turn frame', async () => {
-  const runtime = fakeRuntime([
-    [
-      {
-        type: 'session.schedules',
-        sessionId: 's1',
-        schedules: [{ id: 'old', schedule: '* * * * *', recurring: true, prompt: 'check' }]
-      },
-      { type: 'telemetry', sessionId: 's1' }
-    ]
-  ])
-  const deps = makeDeps(runtime)
-  const turn = makeTurn()
-  turn.dbSessionId = 's1'
-  await new TurnCoordinator(deps).run(turn, REQUEST, { sharedPathProjectId: null })
-  const forwarded = vi.mocked(deps.forward.forward).mock.calls.map((call) => call[1])
-  expect(forwarded.some((event) => event.type === 'session.schedules')).toBe(false)
-})
+// 0362 퇴역: 옛 `session.schedules` 프레임 시험은 시험 대상이 사라졌다 — 예약 상태는 ACP 갱신에서 나오지 않고
+// (`ACP_EVENT` 에 없음 · 채널 소유 사실), 턴 스트림으로 들어올 수 없다. 같은 계약은 세션 이벤트 시험이 본다.
 
 it.each(['system-reminder', 'tagged', 'plain'] as const)(
   'records a provider-owned %s input during listen without sending it back',
@@ -206,9 +293,9 @@ it.each(['system-reminder', 'tagged', 'plain'] as const)(
     const text = format === 'plain' ? 'Continue.' : `<${format}>Continue.</${format}>`
     const runtime = fakeRuntime([
       [
-        { type: 'input.received', sessionId: 's1', text, uuid: 'provider-input', origin },
-        { type: 'message.completed', sessionId: 's1', message: { text: 'continued' } },
-        { type: 'turn.ended', sessionId: 's1' }
+        userEvent('s1', 'provider-input', text, origin),
+        textEvent('s1', 'continued'),
+        idleEvent('s1')
       ]
     ])
     const send = vi.spyOn(runtime, 'send')
@@ -228,28 +315,20 @@ it.each(['system-reminder', 'tagged', 'plain'] as const)(
     expect(commit).toHaveBeenCalledWith(turn, expect.objectContaining({ text, origin }))
     const forwarded = vi.mocked(deps.forward.forward).mock.calls.map((call) => call[1])
     expect(forwarded[0]).toMatchObject({
-      type: 'message.committed',
-      ids: [],
-      text,
-      origin,
-      messageId: 43
+      type: 'prompt.accepted',
+      oo: { ids: [], text, origin, rowId: 43 }
     })
-    expect(forwarded.some((event) => event.type === 'input.received')).toBe(false)
+    expect(forwarded.some((event) => event.acp?.sessionUpdate === 'user_message')).toBe(false)
   }
 )
 
 // 스크립트된 이벤트 리스트(또는 attempt 별 동작)를 yield 하는 가짜 런타임.
 function fakeRuntime(
-  scripts: Array<NormalizedEvent[] | (() => never)>
+  scripts: Array<SessionEvent[] | (() => never)>
 ): CoordinatorRuntime & { sendCount: number } {
   let sendCount = 0
   const stub = async (): Promise<void> => {}
-  const emptyEvents: AsyncIterable<ProviderMessageBatch> = {
-    [Symbol.asyncIterator]: () => ({
-      next: async () => ({ done: true, value: undefined as never })
-    })
-  }
-  const nextScript = (): AsyncIterable<NormalizedEvent> => {
+  const nextScript = (): AsyncIterable<SessionEvent> => {
     const script = scripts[sendCount] ?? scripts[scripts.length - 1]
     sendCount += 1
     return (async function* () {
@@ -265,7 +344,6 @@ function fakeRuntime(
       return sendCount
     },
     cancelled: false,
-    eventBatches: emptyEvents,
     close: () => {},
     setPermissionMode: stub,
     interrupt: stub,
@@ -284,6 +362,7 @@ function fakeRuntime(
 // 구독을 통해 호출된다 — 팬아웃 순서 불변식까지 함께 검증된다(order 로그). persist/forward 는
 // 버스를 안 타는 경로(steer·Ask·합성 error)를 위해 deps 에도 남는다(production 과 동일 인스턴스).
 type CoordDeps = TurnCoordinatorDeps<W> & {
+  forward: { forward: ReturnType<typeof vi.fn>; relay: ReturnType<typeof vi.fn> }
   titles: { maybeStart: ReturnType<typeof vi.fn> }
   usage: ReturnType<typeof vi.fn>
   order: string[]
@@ -291,7 +370,9 @@ type CoordDeps = TurnCoordinatorDeps<W> & {
 
 function makeDeps(
   runtime: CoordinatorRuntime,
-  overrides: Partial<TurnCoordinatorDeps<W>> = {}
+  overrides: Partial<Omit<TurnCoordinatorDeps<W>, 'publisher'>> & {
+    forward?: { forward: ReturnType<typeof vi.fn>; relay: ReturnType<typeof vi.fn> }
+  } = {}
 ): CoordDeps {
   const order: string[] = []
   const usage = vi.fn(() => order.push('usage'))
@@ -300,13 +381,12 @@ function makeDeps(
       order.push('title')
     })
   }
-  const base: TurnCoordinatorDeps<W> = {
+  const base = {
     runtime,
-    bus: new TypedBus<OoBusEvents<W>>(),
     persist: { persist: vi.fn(() => order.push('history')), flushAskAnswers: vi.fn() },
     forward: {
       forward: vi.fn(() => order.push('relay')),
-      relay: vi.fn((turn, ev) => base.forward.forward(turn.owner, ev))
+      relay: vi.fn((turn: TurnContext<W>, ev: SessionEvent) => base.forward.forward(turn.owner, ev))
     },
     registry: { promote: vi.fn() },
     classifyError: vi.fn(
@@ -317,33 +397,25 @@ function makeDeps(
     persistResponseBoundaries: (kind) => kind === 'work',
     ...overrides
   }
-  base.bus.on(
-    'turn.event',
-    ({ ev }) => {
-      if (ev.type === 'telemetry') usage()
+  const publisher = publisherOver<W>(base.forward, [
+    (_turn, ev) => {
+      if (usageOf(ev) !== undefined) usage()
     },
-    { critical: true }
-  )
-  base.bus.on('turn.event', ({ turn, ev }) => base.persist.persist(turn, ev), { critical: true })
-  base.bus.on('turn.event', ({ turn, ev }) => {
-    if (ev.type === 'session.updated' || ev.type === 'telemetry') titles.maybeStart(turn)
-  })
-  base.bus.on('turn.event', ({ turn, ev }) => base.forward.forward(turn.owner, ev))
-  return { ...base, titles, usage, order }
+    (turn, ev) => base.persist.persist(turn, ev),
+    (turn, ev) => {
+      if (ev.type === 'session.info' || isIdle(ev)) titles.maybeStart(turn)
+    }
+  ])
+  return { ...base, publisher, titles, usage, order } as unknown as CoordDeps
 }
 
-const sessionUpdated = { type: 'session.updated', sessionId: 's1' } as unknown as NormalizedEvent
-const telemetry = { type: 'telemetry', sessionId: 's1' } as unknown as NormalizedEvent
+// 옛 session.updated(세션 확정 패치) · 옛 telemetry(턴 끝). 사용량은 `usageEvent` 로 따로 낸다.
+const sessionUpdated = patchEvent('s1', {})
+const telemetry = idleEvent('s1')
 
 describe('0243 execution lifetime', () => {
-  const started: NormalizedEvent = {
-    type: 'tool.call.started',
-    sessionId: 's1',
-    toolRunId: 'long-tool',
-    toolName: 'Bash',
-    args: {}
-  }
-  const received = (deps: CoordDeps): NormalizedEvent[] =>
+  const started = toolStartEvent('s1', 'long-tool', 'Bash')
+  const received = (deps: CoordDeps): SessionEvent[] =>
     vi.mocked(deps.forward.forward).mock.calls.map((call) => call[1])
 
   it.each(['user', 'continuation', 'listen'] as const)(
@@ -373,11 +445,9 @@ describe('0243 execution lifetime', () => {
         expect(markAborted).not.toHaveBeenCalled()
         finish()
         await run
-        expect(received(deps).filter((ev) => ev.type === 'turn.aborted')).toEqual([])
-        expect(received(deps).at(-1)).toMatchObject({
-          type: 'response.boundary',
-          boundary: { outcome: 'ended' }
-        })
+        expect(abortedOf(received(deps))).toEqual([])
+        // 구간의 끝은 수명 기계의 상태 갱신이 싣는다(D-006) — 조정자는 구간 경계 사건을 따로 만들지 않는다.
+        expect(isIdle(received(deps).at(-1)!)).toBe(true)
       } finally {
         finish()
         await run
@@ -400,8 +470,11 @@ describe('0243 execution lifetime', () => {
       }
       const deps = makeDeps(runtime)
       const order: string[] = []
+      // 순서 표지: 도구 정착(옛 tool.call.completed) · 중단 끝(옛 turn.aborted) · 그 밖은 세션 이벤트 종류.
       vi.mocked(deps.forward.forward).mockImplementation((_owner, ev) => {
-        order.push(ev.type)
+        order.push(
+          toolSettledOf(ev) ? 'tool_call_update:completed' : turnEndOf(ev) === 'cancelled' ? 'aborted' : ev.type
+        )
       })
       const finalize = vi.fn(() => {
         order.push('finalize')
@@ -410,20 +483,15 @@ describe('0243 execution lifetime', () => {
       deps.persist.finalizeTurn = finalize
       await new TurnCoordinator(deps).run(turn, REQUEST, { sharedPathProjectId: null })
       const events = received(deps)
-      expect(events.filter((ev) => ev.type === 'turn.aborted')).toEqual([
-        { type: 'turn.aborted', sessionId: 's1', reason: 'interrupted' }
-      ])
-      expect(events.filter((ev) => ev.type === 'error')).toEqual([])
-      expect(events.find((ev) => ev.type === 'tool.call.completed')).toMatchObject({
-        result: { reason: 'aborted' }
+      expect(abortedOf(events)).toHaveLength(1)
+      expect(events.filter((ev) => errorOf(ev) !== undefined)).toEqual([])
+      expect(events.find((ev) => toolSettledOf(ev) !== undefined)).toMatchObject({
+        oo: { settled: { toolCallId: 'long-tool', result: { reason: 'aborted' } } }
       })
       expect(finalize).toHaveBeenCalledTimes(1)
-      expect(order.indexOf('tool.call.completed')).toBeLessThan(order.indexOf('finalize'))
-      expect(order.indexOf('finalize')).toBeLessThan(order.indexOf('turn.aborted'))
-      expect(events.at(-1)).toMatchObject({
-        type: 'response.boundary',
-        boundary: { outcome: 'aborted' }
-      })
+      expect(order.indexOf('tool_call_update:completed')).toBeLessThan(order.indexOf('finalize'))
+      expect(order.indexOf('finalize')).toBeLessThan(order.indexOf('aborted'))
+      expect(turnEndOf(events.at(-1)!)).toBe('cancelled')
     }
   )
 
@@ -443,12 +511,10 @@ describe('0243 execution lifetime', () => {
     const run = new TurnCoordinator(deps).run(turn, REQUEST, { sharedPathProjectId: null })
     try {
       await vi.advanceTimersByTimeAsync(0)
-      expect(received(deps).some((ev) => ev.type === 'turn.retrying')).toBe(true)
+      expect(received(deps).some(isRetryNotice)).toBe(true)
       turn.controller.abort()
       await run
-      expect(received(deps).filter((ev) => ev.type === 'turn.aborted')).toEqual([
-        { type: 'turn.aborted', sessionId: 's1', reason: 'interrupted' }
-      ])
+      expect(abortedOf(received(deps))).toHaveLength(1)
       expect(deps.persist.finalizeTurn).toHaveBeenCalledTimes(1)
       expect(runtime.sendCount).toBe(1)
     } finally {
@@ -456,26 +522,20 @@ describe('0243 execution lifetime', () => {
     }
   })
 
-  it.each(['telemetry', 'error'] as const)(
+  it.each(['end', 'error'] as const)(
     'AC7: forwarded %s prevents a second terminal',
     async (type) => {
       const turn = makeTurn()
       turn.dbSessionId = 's1'
       const runtime = fakeRuntime([])
       runtime.send = async function* () {
-        yield type === 'telemetry'
-          ? telemetry
-          : {
-              type: 'error',
-              sessionId: 's1',
-              error: { category: 'stream_error', message: 'failed', retryable: false }
-            }
+        yield type === 'end' ? telemetry : errorEvent('s1', 'failed')
         turn.controller.abort()
       }
       const deps = makeDeps(runtime)
       deps.persist.finalizeTurn = vi.fn()
       await new TurnCoordinator(deps).run(turn, REQUEST, { sharedPathProjectId: null })
-      expect(received(deps).filter((ev) => ev.type === 'turn.aborted')).toEqual([])
+      expect(abortedOf(received(deps))).toEqual([])
       expect(deps.persist.finalizeTurn).not.toHaveBeenCalled()
     }
   )
@@ -490,7 +550,7 @@ describe('0243 execution lifetime', () => {
     before.controller.abort()
     await coordinator.run(before, REQUEST, { sharedPathProjectId: null })
     expect(runtime.sendCount).toBe(0)
-    expect(received(deps).filter((ev) => ev.type === 'turn.aborted')).toHaveLength(1)
+    expect(abortedOf(received(deps))).toHaveLength(1)
     const finished = makeTurn()
     await coordinator.run(finished, REQUEST, { sharedPathProjectId: null })
     finished.controller.abort()
@@ -499,80 +559,39 @@ describe('0243 execution lifetime', () => {
 })
 
 describe('Work response boundaries', () => {
-  const text: NormalizedEvent = {
-    type: 'message.completed',
-    sessionId: 's1',
-    message: { text: 'answer' }
-  }
-  const forwarded = (deps: CoordDeps): NormalizedEvent[] =>
+  const text = textEvent('s1', 'answer')
+  const forwarded = (deps: CoordDeps): SessionEvent[] =>
     vi.mocked(deps.forward.forward).mock.calls.map((call) => call[1])
 
-  it('uses the injected response-boundary policy', async () => {
-    const deps = makeDeps(fakeRuntime([[text, telemetry]]), {
-      persistResponseBoundaries: () => false
-    })
-    const turn = makeTurn()
-    turn.agentKind = 'work'
-    turn.dbSessionId = 's1'
-    await new TurnCoordinator(deps).run(turn, REQUEST, { sharedPathProjectId: null })
-    expect(forwarded(deps).filter((ev) => ev.type === 'response.boundary')).toEqual([])
-  })
+  // 0362 퇴역: 옛 `response.boundary` 시험(정책 주입 · 빈 구간 · 구간 경계 미생성)은 시험 대상이 사라졌다 —
+  // 구간의 시작·끝은 수명 기계가 ACP 상태 갱신의 `_meta` 로 싣고(D-006), 조정자는 경계 사건을 만들지 않는다.
+  // 구간 경계는 세션 이벤트 시험(처리기 · 송신기)이 본다.
 
   it.each([
     ['ended', [text, telemetry]],
     ['unknown', [text]],
-    [
-      'failed',
-      [
-        text,
-        {
-          type: 'error',
-          sessionId: 's1',
-          error: { category: 'stream_error', message: 'failed', retryable: false }
-        }
-      ]
-    ],
-    ['aborted', [text, { type: 'turn.aborted', sessionId: 's1' }, telemetry]]
-  ] as const)(
-    'closes %s once without treating synthetic telemetry as completion',
-    async (outcome, script) => {
-      const deps = makeDeps(fakeRuntime([[...script] as NormalizedEvent[]]))
-      const turn = makeTurn()
-      turn.agentKind = 'work'
-      turn.dbSessionId = 's1'
-      await new TurnCoordinator(deps).run(turn, REQUEST, { sharedPathProjectId: null })
-      const events = forwarded(deps)
-      const boundaries = events.filter((ev) => ev.type === 'response.boundary')
-      expect(boundaries).toHaveLength(2)
-      expect(boundaries[0]).toEqual({
-        type: 'response.boundary',
-        sessionId: 's1',
-        boundary: { phase: 'begin', id: expect.any(String) }
-      })
-      expect(boundaries[1]).toEqual({
-        type: 'response.boundary',
-        sessionId: 's1',
-        boundary: { phase: 'end', id: boundaries[0]!.boundary.id, outcome }
-      })
-      expect(events.indexOf(boundaries[0]!)).toBeLessThan(events.indexOf(text))
-      expect(events.at(-1)).toBe(boundaries[1])
-    }
-  )
+    ['aborted', [text, idleEvent('s1', 'cancelled'), telemetry]]
+  ] as const)('forwards the %s stream unchanged', async (_outcome, script) => {
+    const deps = makeDeps(fakeRuntime([[...script] as SessionEvent[]]))
+    const turn = makeTurn()
+    turn.agentKind = 'work'
+    turn.dbSessionId = 's1'
+    await new TurnCoordinator(deps).run(turn, REQUEST, { sharedPathProjectId: null })
+    expect(forwarded(deps).slice(0, script.length)).toEqual([...script])
+  })
 
-  it.each(['code', 'work'] as const)(
-    'does not create an empty %s listen segment',
-    async (agentKind) => {
-      const deps = makeDeps(fakeRuntime([[telemetry]]))
-      const turn = makeTurn()
-      turn.agentKind = agentKind
-      turn.dbSessionId = 's1'
-      await new TurnCoordinator(deps).run(turn, REQUEST, {
-        sharedPathProjectId: null,
-        kind: 'listen'
-      })
-      expect(forwarded(deps).filter((ev) => ev.type === 'response.boundary')).toEqual([])
-    }
-  )
+  it('forwards the failed stream as the clean error, then the harness end', async () => {
+    const deps = makeDeps(fakeRuntime([[text, errorEvent('s1', 'failed')]]))
+    const turn = makeTurn()
+    turn.agentKind = 'work'
+    turn.dbSessionId = 's1'
+    await new TurnCoordinator(deps).run(turn, REQUEST, { sharedPathProjectId: null })
+    const [first, failure, end] = forwarded(deps)
+    expect(first).toEqual(text)
+    // 실패 사건은 화면용 오류 칸만 싣고 나간다(응답 몸통 없음). 하네스의 끝 갱신은 실패 뒤에도 그대로 나간다(D-005).
+    expect(errorOf(failure!)).toMatchObject({ message: 'failed' })
+    expect(turnEndOf(end!)).toBe('error')
+  })
 
   it('leaves Code display events unchanged', async () => {
     const deps = makeDeps(fakeRuntime([[text, telemetry]]))
@@ -583,23 +602,11 @@ describe('Work response boundaries', () => {
   })
 
   it('does not open a main response for a child-only listen frame', async () => {
-    const childText: NormalizedEvent = { ...text, parentToolRunId: 'parent' }
-    const childTool: NormalizedEvent = {
-      type: 'tool.call.started',
-      sessionId: 's1',
-      toolRunId: 'child',
-      toolName: 'Read',
-      args: {},
-      parentToolRunId: 'parent'
-    }
-    const childResult: NormalizedEvent = {
-      type: 'tool.call.completed',
-      sessionId: 's1',
-      toolRunId: 'child',
-      result: 'done',
-      isError: false,
-      parentToolRunId: 'parent'
-    }
+    // 하위 세션(child) 의 갱신은 세션 id 가 부모 도구 호출을 싣는다 — 주 세션 응답을 열지 않는다.
+    const child = acpChildSession('parent')
+    const childText = textEvent(child, 'child')
+    const childTool = toolStartEvent(child, 'child', 'Read')
+    const childResult = toolDoneEvent(child, 'child')
     const deps = makeDeps(fakeRuntime([[childText, childTool, childResult, telemetry]]))
     const turn = makeTurn()
     turn.agentKind = 'work'
@@ -612,7 +619,7 @@ describe('Work response boundaries', () => {
   })
 
   it.each(['failed', 'aborted'] as const)(
-    'closes a thrown %s stream after settlement',
+    'settles a thrown %s stream with its terminal and no coordinator response boundary',
     async (outcome) => {
       const turn = makeTurn()
       turn.agentKind = 'work'
@@ -625,13 +632,14 @@ describe('Work response boundaries', () => {
       }
       const deps = makeDeps(runtime)
       await new TurnCoordinator(deps).run(turn, REQUEST, { sharedPathProjectId: null })
-      const boundaries = forwarded(deps).filter((ev) => ev.type === 'response.boundary')
-      expect(boundaries).toHaveLength(2)
-      expect(boundaries.at(-1)).toMatchObject({ boundary: { phase: 'end', outcome } })
+      // 구간 끝은 수명 기계의 상태 갱신이다(D-006). 조정자는 종료 이벤트만 낸다.
+      const last = forwarded(deps).at(-1)!
+      if (outcome === 'failed') expect(errorOf(last)).toBeDefined()
+      else expect(turnEndOf(last)).toBe('cancelled')
     }
   )
 
-  it('does not create additional segments for an internal retry before output', async () => {
+  it('retries an internal error before output as one response', async () => {
     vi.useFakeTimers()
     try {
       const turn = makeTurn()
@@ -650,51 +658,40 @@ describe('Work response boundaries', () => {
       await vi.advanceTimersByTimeAsync(1000)
       await run
       expect(runtime.sendCount).toBe(2)
-      expect(forwarded(deps).filter((ev) => ev.type === 'response.boundary')).toHaveLength(2)
+      expect(forwarded(deps).filter((ev) => ev.acp?.sessionUpdate === 'agent_message_chunk')).toHaveLength(1)
     } finally {
       vi.useRealTimers()
     }
   })
 
-  it('reports a critical end persistence failure without claiming an emitted end', async () => {
+  it('reports a critical terminal persistence failure as an error', async () => {
     const turn = makeTurn()
     turn.agentKind = 'work'
     turn.dbSessionId = 's1'
     const deps = makeDeps(fakeRuntime([[text, telemetry]]), {
       persist: {
         persist: (_turn, event) => {
-          if (event.type === 'response.boundary' && event.boundary.phase === 'end')
-            throw new Error('disk full')
+          if (isIdle(event)) throw new Error('disk full')
         },
         flushAskAnswers: vi.fn()
       }
     })
     await new TurnCoordinator(deps).run(turn, REQUEST, { sharedPathProjectId: null })
-    expect(forwarded(deps).filter((ev) => ev.type === 'response.boundary')).toHaveLength(1)
-    expect(forwarded(deps).at(-1)).toMatchObject({ type: 'error' })
+    expect(errorOf(forwarded(deps).at(-1)!)).toBeDefined()
   })
 
-  it('closes the old segment before the confirmed steer user row and opens a fresh segment', async () => {
+  it('commits the confirmed steer user row after the earlier answer', async () => {
     const queue = new PendingMessageQueue()
     queue.enqueue('s1', { text: 'next' }, 1, 'steer')
     const batch = queue.reserveHeld('s1')!
     queue.commitMany('s1', [batch])
     const deps = makeDeps(
-      fakeRuntime([
-        [
-          text,
-          { type: 'input.echo', sessionId: 's1', text: batch.text, uuid: batch.uuid },
-          text,
-          telemetry
-        ]
-      ]),
+      fakeRuntime([[text, echoEvent('s1', batch.text, batch.uuid), text, telemetry]]),
       { pendingMessages: queue }
     )
     deps.persist.commitUserMessage = vi.fn(() => {
-      expect(forwarded(deps).at(-1)).toMatchObject({
-        type: 'response.boundary',
-        boundary: { phase: 'end', outcome: 'unknown' }
-      })
+      // 스티어 행은 앞 답이 나간 뒤 커밋된다. 구간 끝 조각은 조정자가 만들지 않는다(D-006).
+      expect(forwarded(deps).at(-1)).toBe(text)
       return 42
     })
     const turn = makeTurn()
@@ -702,26 +699,23 @@ describe('Work response boundaries', () => {
     turn.dbSessionId = 's1'
     await new TurnCoordinator(deps).run(turn, REQUEST, { sharedPathProjectId: null })
     const events = forwarded(deps)
-    const boundaries = events.filter((ev) => ev.type === 'response.boundary')
-    expect(boundaries.map((ev) => ev.boundary.phase)).toEqual(['begin', 'end', 'begin', 'end'])
-    expect(boundaries[2]!.boundary.id).not.toBe(boundaries[0]!.boundary.id)
-    expect(events.findIndex((ev) => ev.type === 'message.committed')).toBeGreaterThan(
-      events.indexOf(boundaries[1]!)
+    expect(events.findIndex((ev) => ev.type === 'prompt.accepted')).toBeGreaterThan(
+      events.indexOf(text)
     )
   })
 
   it('supplies the host kind on session confirmation without mutating the adapter event', async () => {
-    const raw: NormalizedEvent = {
-      type: 'session.updated',
+    const raw = {
+      type: 'session.info',
       sessionId: 's1',
-      patch: { agentKind: 'code' }
-    }
+      oo: { patch: { agentKind: 'code' } }
+    } as unknown as SessionEvent
     const deps = makeDeps(fakeRuntime([[raw]]))
     const turn = makeTurn()
     turn.agentKind = 'work'
     await new TurnCoordinator(deps).run(turn, REQUEST, { sharedPathProjectId: null })
-    expect(forwarded(deps)[0]).toMatchObject({ patch: { agentKind: 'work' } })
-    expect(raw.patch?.agentKind).toBe('code')
+    expect(forwarded(deps)[0]).toMatchObject({ oo: { patch: { agentKind: 'work' } } })
+    expect((raw.oo as { patch: { agentKind: string } }).patch.agentKind).toBe('code')
   })
 })
 
@@ -733,7 +727,7 @@ describe('runtime tool session confirmation', () => {
     const deps = makeDeps(runtime, {
       persist: {
         persist: (_turn, event) => {
-          if (event.type === 'session.updated') order.push('persisted')
+          if (event.type === 'session.info') order.push('persisted')
         },
         flushAskAnswers: vi.fn()
       },
@@ -749,7 +743,7 @@ describe('runtime tool session confirmation', () => {
     const deps = makeDeps(runtime, {
       persist: {
         persist: (_turn, event) => {
-          if (event.type === 'session.updated') throw new Error('insert session failed')
+          if (event.type === 'session.info') throw new Error('insert session failed')
         },
         flushAskAnswers: vi.fn()
       }
@@ -787,9 +781,7 @@ describe('TurnCoordinator requirement commit', () => {
     )
     const batch = pendingMessages.reserveHeld('s1')!
     pendingMessages.commitMany('s1', [batch])
-    const runtime = fakeRuntime([
-      [{ type: 'input.echo', sessionId: 's1', text: batch.text, uuid: batch.uuid }, telemetry]
-    ])
+    const runtime = fakeRuntime([[echoEvent('s1', batch.text, batch.uuid), telemetry]])
     const commitUserMessage = vi.fn(() => 42)
     const relay = vi.fn()
     const forward = vi.fn()
@@ -812,33 +804,31 @@ describe('TurnCoordinator requirement commit', () => {
     expect(relay).toHaveBeenCalledExactlyOnceWith(
       turn,
       expect.objectContaining({
-        type: 'message.committed',
-        ids: ['req-0', 'req-1'],
-        messageKey: 'u:req-0,req-1',
-        requirements
+        type: 'prompt.accepted',
+        oo: expect.objectContaining({
+          ids: ['req-0', 'req-1'],
+          messageKey: 'u:req-0,req-1',
+          requirements
+        })
       })
     )
     expect(forward).not.toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ type: 'message.committed' })
+      expect.objectContaining({ type: 'prompt.accepted' })
     )
   })
 })
-const subagentStarted = (toolUseId: string): NormalizedEvent =>
-  ({
-    type: 'subagent.task',
-    sessionId: 's1',
-    toolUseId,
-    phase: 'started'
-  }) as unknown as NormalizedEvent
-const subagentSettled = (toolUseId: string): NormalizedEvent =>
-  ({
-    type: 'subagent.task',
-    sessionId: 's1',
-    toolUseId,
-    phase: 'settled',
-    status: 'completed'
-  }) as unknown as NormalizedEvent
+// 하위 서브에이전트 작업 갱신 — 세션 id 가 부모 도구 호출을, `_meta` 의 task 칸이 단계·식별을 싣는다.
+const subagentUpdate = (toolUseId: string, task: Record<string, unknown>): SessionEvent =>
+  acpEvent('s1', {
+    sessionUpdate: 'subagent_update',
+    sessionId: acpChildSession(toolUseId),
+    _meta: { 'com.orcinus-orca/task': task }
+  })
+const subagentStarted = (toolUseId: string): SessionEvent =>
+  subagentUpdate(toolUseId, { phase: 'started' })
+const subagentSettled = (toolUseId: string): SessionEvent =>
+  subagentUpdate(toolUseId, { phase: 'settled', status: 'completed' })
 
 describe('TurnCoordinator.run — consume → reduce → persist ∥ forward', () => {
   it('이벤트마다 persist 와 forward 를 모두 호출하고, terminal 관찰 시 합성하지 않는다', async () => {
@@ -859,37 +849,32 @@ describe('TurnCoordinator.run — consume → reduce → persist ∥ forward', (
     expect(deps.activeTurns.end).toHaveBeenCalledTimes(1)
   })
 
-  it('telemetry 팬아웃은 usage→history→title→relay 등록 순서로 소비된다(순서 계약)', async () => {
-    const runtime = fakeRuntime([[telemetry]])
+  it('사용량 갱신과 턴 끝의 팬아웃은 등록 순서(usage→history→title→relay)로 소비된다(순서 계약)', async () => {
+    const runtime = fakeRuntime([[usageEvent('s1'), telemetry]])
     const deps = makeDeps(runtime)
 
     await new TurnCoordinator(deps).run(makeTurn(), REQUEST, { sharedPathProjectId: null })
 
     // usage 가 history 의 currentAssistantMessageId reset 전에, title 이 relay 전에 실행된다는
-    // 불변식은 bootstrap 의 버스 등록 순서가 소유한다(동기·등록순 emit).
-    expect(deps.order).toEqual(['usage', 'history', 'title', 'relay'])
+    // 불변식은 bootstrap 의 버스 등록 순서가 소유한다(동기·등록순 emit). 사용량 갱신은 title 을 깨우지 않는다.
+    expect(deps.order).toEqual(['usage', 'history', 'relay', 'history', 'title', 'relay'])
   })
 
-  it('terminal 없는 스트림은 합성 telemetry 로 마감한다', async () => {
+  it('terminal 없는 스트림은 합성 끝(end_turn)으로 마감한다', async () => {
     const runtime = fakeRuntime([[sessionUpdated]])
     const deps = makeDeps(runtime)
     const turn = makeTurn()
 
     await new TurnCoordinator(deps).run(turn, REQUEST, { sharedPathProjectId: null })
 
-    // session.updated(1) + 합성 telemetry(1) = 2
+    // session.info(1) + 합성 끝(1) = 2
     expect(deps.persist.persist).toHaveBeenCalledTimes(2)
     const last = (deps.forward.forward as ReturnType<typeof vi.fn>).mock.calls.at(-1)![1]
-    expect((last as NormalizedEvent).type).toBe('telemetry')
+    expect(turnEndOf(last as SessionEvent)).toBe('end_turn')
   })
 
-  it('AskUserQuestion tool.call.started 는 askPendingIds 적재 + flushAskAnswers 한다', async () => {
-    const ask = {
-      type: 'tool.call.started',
-      sessionId: 's1',
-      toolRunId: 'a1',
-      toolName: 'AskUserQuestion'
-    } as unknown as NormalizedEvent
+  it('AskUserQuestion tool_call_update(in_progress) 는 askPendingIds 적재 + flushAskAnswers 한다', async () => {
+    const ask = toolStartEvent('s1', 'a1', 'AskUserQuestion')
     const runtime = fakeRuntime([[ask, telemetry]])
     const deps = makeDeps(runtime)
     const turn = makeTurn()
@@ -902,41 +887,20 @@ describe('TurnCoordinator.run — consume → reduce → persist ∥ forward', (
 })
 
 describe('TurnCoordinator.run — steer 커밋 (user echo 기반, handoff 0060 D1·D2)', () => {
-  const toolStarted = (id: string, parent?: string): NormalizedEvent =>
-    ({
-      type: 'tool.call.started',
-      sessionId: 's1',
-      toolRunId: id,
-      toolName: 'Bash',
-      ...(parent !== undefined ? { parentToolRunId: parent } : {})
-    }) as unknown as NormalizedEvent
-  const toolCompleted = (id: string, parent?: string): NormalizedEvent =>
-    ({
-      type: 'tool.call.completed',
-      sessionId: 's1',
-      toolRunId: id,
-      result: 'ok',
-      isError: false,
-      ...(parent !== undefined ? { parentToolRunId: parent } : {})
-    }) as unknown as NormalizedEvent
-  const text = {
-    type: 'message.completed',
-    sessionId: 's1',
-    message: { text: 'x' }
-  } as unknown as NormalizedEvent
-  const echo = (t: string, uuid?: string): NormalizedEvent =>
-    ({
-      type: 'input.echo',
-      sessionId: 's1',
-      text: t,
-      ...(uuid !== undefined ? { uuid } : {})
-    }) as unknown as NormalizedEvent
+  // 하위 도구 호출은 하위 세션 id 가 부모 도구 호출을 싣는다(acpChildSession).
+  const sessionOf = (parent?: string): string => (parent !== undefined ? acpChildSession(parent) : 's1')
+  const toolStarted = (id: string, parent?: string): SessionEvent =>
+    toolStartEvent(sessionOf(parent), id, 'Bash')
+  const toolCompleted = (id: string, parent?: string): SessionEvent =>
+    toolDoneEvent(sessionOf(parent), id)
+  const text = textEvent('s1', 'x')
+  const echo = (t: string, uuid?: string): SessionEvent => echoEvent('s1', t, uuid)
 
   // 게이트 flush 된 steer 배치가 큐에 있는 상태로 코디네이터를 돌리고, forward 된 이벤트 타입
   // 순서를 돌려준다. 항목마다 flushHeld 를 호출해 "게이트 훅이 항목 단위 배치(uuid=id)로 stdin
   // 주입한 뒤" 를 시뮬레이트한다 — echo 는 flushed 배치에만 매칭된다(0060 D3).
   async function runSteer(
-    script: NormalizedEvent[],
+    script: SessionEvent[],
     items: Array<{ id: string; text: string }> = [{ id: 'steer-1', text: 'my feedback' }]
   ): Promise<{
     types: string[]
@@ -963,7 +927,7 @@ describe('TurnCoordinator.run — steer 커밋 (user echo 기반, handoff 0060 D
     turn.dbSessionId = 's1'
     await new TurnCoordinator(deps).run(turn, REQUEST, { sharedPathProjectId: null })
     const types = (deps.forward.forward as ReturnType<typeof vi.fn>).mock.calls.map(
-      (c) => (c[1] as NormalizedEvent).type
+      (c) => kindOf(c[1] as SessionEvent)
     )
     return { types, persistSteer, pendingMessages }
   }
@@ -978,11 +942,11 @@ describe('TurnCoordinator.run — steer 커밋 (user echo 기반, handoff 0060 D
       telemetry
     ])
     expect(persistSteer).toHaveBeenCalledTimes(1)
-    expect(types).not.toContain('input.echo')
+    expect(types).not.toContain('echo')
     // 도구 취합 → echo(소비 확정) 직후, continuation 텍스트(message.completed) 이전에 커밋.
-    const flushIdx = types.indexOf('message.committed')
-    expect(flushIdx).toBeGreaterThan(types.indexOf('tool.call.completed'))
-    expect(flushIdx).toBeLessThan(types.lastIndexOf('message.completed'))
+    const flushIdx = types.indexOf('prompt.accepted')
+    expect(flushIdx).toBeGreaterThan(types.indexOf('tool_call_update:completed'))
+    expect(flushIdx).toBeLessThan(types.lastIndexOf('message'))
     expect(pendingMessages.takeForRespawn('s1')).toEqual([])
   })
 
@@ -995,7 +959,7 @@ describe('TurnCoordinator.run — steer 커밋 (user echo 기반, handoff 0060 D
       telemetry
     ])
     expect(persistSteer).not.toHaveBeenCalled()
-    expect(types).not.toContain('message.committed')
+    expect(types).not.toContain('prompt.accepted')
     // 미소비 flushed 배치는 carryover(다음 send 이월) 대상으로 잔존한다.
     expect(pendingMessages.takeForRespawn('s1').flatMap((b) => b.ids)).toEqual(['steer-1'])
   })
@@ -1047,7 +1011,7 @@ describe('TurnCoordinator.run — steer 커밋 (user echo 기반, handoff 0060 D
       telemetry
     ])
     expect(persistSteer).toHaveBeenCalledTimes(1)
-    expect(types.indexOf('message.committed')).toBeGreaterThan(types.indexOf('telemetry'))
+    expect(types.indexOf('prompt.accepted')).toBeGreaterThan(types.indexOf('end'))
   })
 
   it('매칭되지 않는 echo(초기 프롬프트 등)는 무시한다', async () => {
@@ -1081,24 +1045,14 @@ describe('TurnCoordinator.run — steer 커밋 (user echo 기반, handoff 0060 D
 })
 
 describe('TurnCoordinator.run — 턴-시작 배치 소비 (응답 시작 증거, 0069)', () => {
-  const output = {
-    type: 'message.completed',
-    sessionId: 's1',
-    message: { text: 'answer' }
-  } as unknown as NormalizedEvent
-  const toolFirst = {
-    type: 'tool.call.started',
-    sessionId: 's1',
-    toolRunId: 't1',
-    toolName: 'Bash'
-  } as unknown as NormalizedEvent
-  const echo = (t: string, uuid: string): NormalizedEvent =>
-    ({ type: 'input.echo', sessionId: 's1', text: t, uuid }) as unknown as NormalizedEvent
+  const output = textEvent('s1', 'answer')
+  const toolFirst = toolStartEvent('s1', 't1', 'Bash')
+  const echo = (t: string, uuid: string): SessionEvent => echoEvent('s1', t, uuid)
 
   // 턴 프롬프트(uuid=p1, flushItem)와 선택적 프렐류드/steer 배치를 큐에 세팅하고 코디네이터를
   // 돌린다 — request 에 promptUuid(+preludes)를 실어 chat-turn 배선을 시뮬레이트한다.
   async function runTurnOpen(
-    script: NormalizedEvent[],
+    script: SessionEvent[],
     opts: { preludeIds?: string[]; steerIds?: string[] } = {}
   ): Promise<{
     types: string[]
@@ -1140,7 +1094,7 @@ describe('TurnCoordinator.run — 턴-시작 배치 소비 (응답 시작 증거
     } as unknown as TurnRequest
     await new TurnCoordinator(deps).run(turn, request, { sharedPathProjectId: null })
     const types = (deps.forward.forward as ReturnType<typeof vi.fn>).mock.calls.map(
-      (c) => (c[1] as NormalizedEvent).type
+      (c) => kindOf(c[1] as SessionEvent)
     )
     return { types, commitUser, pendingMessages }
   }
@@ -1153,14 +1107,14 @@ describe('TurnCoordinator.run — 턴-시작 배치 소비 (응답 시작 증거
     ])
     expect(commitUser).toHaveBeenCalledTimes(1)
     expect((commitUser.mock.calls[0][1] as { text: string }).text).toBe('hello')
-    expect(types.indexOf('message.committed')).toBeLessThan(types.indexOf('message.completed'))
+    expect(types.indexOf('prompt.accepted')).toBeLessThan(types.indexOf('message'))
     expect(pendingMessages.takeForRespawn('s1')).toEqual([])
   })
 
   it('도구-first 턴 — tool.call.started 앵커로 user row 가 도구 파트보다 먼저 커밋된다', async () => {
     const { types, commitUser } = await runTurnOpen([sessionUpdated, toolFirst, telemetry])
     expect(commitUser).toHaveBeenCalledTimes(1)
-    expect(types.indexOf('message.committed')).toBeLessThan(types.indexOf('tool.call.started'))
+    expect(types.indexOf('prompt.accepted')).toBeLessThan(types.indexOf('tool_call_update:in_progress'))
   })
 
   it('모델 출력이 없으면 소비하지 않는다 — respawn 이월 잔존(D2)', async () => {
@@ -1226,14 +1180,14 @@ describe('TurnCoordinator.run — retry', () => {
     await p
 
     const types = (deps.forward.forward as ReturnType<typeof vi.fn>).mock.calls.map(
-      (c) => (c[1] as NormalizedEvent).type
+      (c) => kindOf(c[1] as SessionEvent)
     )
     expect(retryRelay).not.toHaveBeenCalledWith(
       turn,
       expect.objectContaining({ type: 'turn.retrying' })
     )
-    expect(types).toContain('turn.retrying')
-    expect(types).toContain('telemetry')
+    expect(types).toContain('retry')
+    expect(types).toContain('end')
     expect(runtime.sendCount).toBe(2)
     // 두 attempt 모두 active turn 짝이 맞아야 한다(누수 없음)
     expect(deps.activeTurns.begin).toHaveBeenCalledTimes(2)
@@ -1256,26 +1210,14 @@ const backgroundCall = (
 })
 const settledBackgroundFlags = (deps: CoordDeps): Array<boolean | undefined> =>
   (deps.forward.forward as ReturnType<typeof vi.fn>).mock.calls
-    .map((c) => c[1] as NormalizedEvent)
-    .filter((ev) => ev.type === 'subagent.task' && ev.phase === 'settled')
-    .map((ev) => (ev as { background?: boolean }).background)
+    .map((c) => c[1] as SessionEvent)
+    .filter((ev) => subagentOf(ev)?.phase === 'settled')
+    .map((ev) => (ev.oo as { background?: boolean } | undefined)?.background)
 
 describe('TurnCoordinator — 백그라운드 상태를 짐작하지 않는다 (0314)', () => {
   it('subagent.task·런치 영수증·권위 결과는 tracker 상태를 만들지 않는다', async () => {
-    const receipt = {
-      type: 'tool.call.completed',
-      sessionId: 's1',
-      toolRunId: 'a1',
-      result: { status: 'async_launched', agentId: 'x' },
-      isError: false
-    } as unknown as NormalizedEvent
-    const completed = {
-      type: 'tool.call.completed',
-      sessionId: 's1',
-      toolRunId: 'a3',
-      result: { summary: 'done' },
-      isError: false
-    } as unknown as NormalizedEvent
+    const receipt = toolDoneEvent('s1', 'a1', 'completed', { status: 'async_launched', agentId: 'x' })
+    const completed = toolDoneEvent('s1', 'a3', 'completed', { summary: 'done' })
     const runtime = fakeRuntime([
       [
         subagentStarted('a1'),
@@ -1306,18 +1248,12 @@ describe('TurnCoordinator — 백그라운드 상태를 짐작하지 않는다 (
 // 0314 EP-02·EP-07 — coordinator 의 정본 읽기 자리. 중단·실패 정착은 정본이 백그라운드로 본 호출의
 // 후손을 덮지 않고, 중단 클릭 뒤 도착한 task id 의 라이브 정지는 정본 판정으로 분기한다.
 describe('TurnCoordinator — 정본 선택자 소비 자리 (0314)', () => {
-  const toolStarted = (id: string, parent?: string): NormalizedEvent => ({
-    type: 'tool.call.started',
-    sessionId: 's1',
-    toolRunId: id,
-    toolName: 'Bash',
-    args: {},
-    ...(parent ? { parentToolRunId: parent } : {})
-  })
+  const toolStarted = (id: string, parent?: string): SessionEvent =>
+    toolStartEvent(parent ? acpChildSession(parent) : 's1', id, 'Bash')
   const settledToolRuns = (deps: CoordDeps): string[] =>
     (deps.forward.forward as ReturnType<typeof vi.fn>).mock.calls
-      .map((c) => c[1] as NormalizedEvent)
-      .flatMap((ev) => (ev.type === 'tool.call.completed' ? [ev.toolRunId] : []))
+      .map((c) => c[1] as SessionEvent)
+      .flatMap((ev) => (toolSettledOf(ev) ? [toolSettledOf(ev)!.toolCallId] : []))
 
   it.each(['abort', 'fail'] as const)(
     '%s 정착은 정본 백그라운드 호출의 후손을 남기고 나머지 열린 실행만 마감한다',
@@ -1351,7 +1287,7 @@ describe('TurnCoordinator — 정본 선택자 소비 자리 (0314)', () => {
       const tracker = new BackgroundTaskTracker()
       tracker.observe(backgroundCall('a1', mode))
       const runtime = fakeRuntime([
-        [{ ...subagentStarted('a1'), taskId: 'task-9' } as NormalizedEvent, telemetry]
+        [subagentUpdate('a1', { phase: 'started', taskId: 'task-9' }), telemetry]
       ])
       const backgroundTask = vi.fn<(toolUseId: string) => Promise<boolean>>(async () => true)
       const stopTask = vi.fn(async () => {})
@@ -1514,37 +1450,27 @@ describe('TurnCoordinator — listen 턴 종료 후 수명', () => {
 
 // 0239 — 결과 없이 끝난 도구의 terminal·철회 정착(AC1·AC2·AC4 · SD-01·SD-02 · §10 EP-02·EP-03 ④).
 describe('0239 — 결과 없이 끝난 도구 정착', () => {
-  const started = (id: string, parent?: string): NormalizedEvent => ({
-    type: 'tool.call.started',
-    sessionId: 's1',
-    toolRunId: id,
-    toolName: 'Bash',
-    args: {},
-    ...(parent ? { parentToolRunId: parent } : {})
-  })
-  const completed = (id: string): NormalizedEvent => ({
-    type: 'tool.call.completed',
-    sessionId: 's1',
-    toolRunId: id,
-    result: 'ok',
-    isError: false
-  })
-  const error: NormalizedEvent = {
-    type: 'error',
-    sessionId: 's1',
-    error: { category: 'stream_error', message: 'failed', retryable: false }
-  } as NormalizedEvent
-  const forwarded = (deps: CoordDeps): NormalizedEvent[] =>
+  const started = (id: string, parent?: string): SessionEvent =>
+    toolStartEvent(parent ? acpChildSession(parent) : 's1', id, 'Bash')
+  const completed = (id: string): SessionEvent => toolDoneEvent('s1', id, 'completed', 'ok')
+  const error: SessionEvent = errorEvent('s1', 'failed')
+  const forwarded = (deps: CoordDeps): SessionEvent[] =>
     vi.mocked(deps.forward.forward).mock.calls.map((call) => call[1])
-  const persisted = (deps: CoordDeps): NormalizedEvent[] =>
+  const persisted = (deps: CoordDeps): SessionEvent[] =>
     vi.mocked(deps.persist.persist).mock.calls.map((call) => call[1])
-  const shape = (ev: NormalizedEvent): string =>
-    ev.type === 'tool.call.completed'
-      ? `completed:${ev.toolRunId}:${ev.nonExecution?.source === 'host' ? ev.nonExecution.kind : 'real'}`
-      : ev.type === 'tool.call.started'
-        ? `started:${ev.toolRunId}`
-        : ev.type
-  const run = async (events: NormalizedEvent[], deps?: CoordDeps): Promise<CoordDeps> => {
+  // 도구 정착은 처리기 값(settled)으로, 도구 시작·끝은 ACP 갱신 상태로 적는다.
+  const shape = (ev: SessionEvent): string => {
+    const settled = toolSettledOf(ev)
+    if (settled)
+      return `completed:${settled.toolCallId}:${settled.nonExecution?.kind ?? 'real'}`
+    const acp = (ev as unknown as { acp?: { sessionUpdate?: string; status?: string; toolCallId?: string } }).acp
+    if (acp?.sessionUpdate === 'tool_call_update' && acp.status === 'in_progress')
+      return `started:${acp.toolCallId}`
+    if (acp?.sessionUpdate === 'tool_call_update' && acp.status === 'completed')
+      return `completed:${acp.toolCallId}:real`
+    return kindOf(ev)
+  }
+  const run = async (events: SessionEvent[], deps?: CoordDeps): Promise<CoordDeps> => {
     const d = deps ?? makeDeps(fakeRuntime([events]))
     const turn = makeTurn()
     turn.dbSessionId = 's1'
@@ -1559,11 +1485,11 @@ describe('0239 — 결과 없이 끝난 도구 정착', () => {
       'started:b',
       'completed:b:real',
       'completed:a:no_result',
-      'telemetry'
+      'end'
     ])
     // history 도 같은 순서로 받는다 — finalize(telemetry) 전에 결과가 영속된다.
     expect(persisted(deps).map(shape)).toEqual(forwarded(deps).map(shape))
-    expect(forwarded(deps)[3]).toMatchObject({
+    expect(toolSettledOf(forwarded(deps)[3]!)).toMatchObject({
       isError: true,
       result: { reason: 'not_executed' },
       nonExecution: { source: 'host', kind: 'no_result' }
@@ -1572,19 +1498,26 @@ describe('0239 — 결과 없이 끝난 도구 정착', () => {
 
   it('AC2 — error terminal 도 방출 전에 정착하고, 뒤따른 terminal 에서 다시 정착하지 않는다', async () => {
     const deps = await run([started('a'), telemetry, error])
+    // 실패 뒤에도 하네스의 끝 갱신(end:error)이 그대로 나간다(D-005).
     expect(forwarded(deps).map(shape)).toEqual([
       'started:a',
       'completed:a:no_result',
-      'telemetry',
-      'error'
+      'end',
+      'error',
+      'end:error'
     ])
     const onlyError = await run([started('a'), error])
-    expect(forwarded(onlyError).map(shape)).toEqual(['started:a', 'completed:a:no_result', 'error'])
+    expect(forwarded(onlyError).map(shape)).toEqual([
+      'started:a',
+      'completed:a:no_result',
+      'error',
+      'end:error'
+    ])
   })
 
   it('AC2 — terminal 없이 끝난 스트림은 합성 telemetry 전에 정착한다', async () => {
     const deps = await run([started('a')])
-    expect(forwarded(deps).map(shape)).toEqual(['started:a', 'completed:a:no_result', 'telemetry'])
+    expect(forwarded(deps).map(shape)).toEqual(['started:a', 'completed:a:no_result', 'end'])
   })
 
   it('AC2 — error 정착은 소비된 steer의 message.committed보다 먼저 이전 응답을 닫는다', async () => {
@@ -1594,11 +1527,7 @@ describe('0239 — 결과 없이 끝난 도구 정착', () => {
     pendingMessages.commitMany('s1', [batch])
     const deps = makeDeps(
       fakeRuntime([
-        [
-          started('a'),
-          { type: 'input.echo', sessionId: 's1', text: 'next instruction', uuid: 'steer-1' },
-          error
-        ]
+        [started('a'), echoEvent('s1', 'next instruction', 'steer-1'), error]
       ]),
       { pendingMessages }
     )
@@ -1607,8 +1536,9 @@ describe('0239 — 결과 없이 끝난 도구 정착', () => {
     expect(forwarded(deps).map(shape)).toEqual([
       'started:a',
       'completed:a:no_result',
-      'message.committed',
-      'error'
+      'prompt.accepted',
+      'error',
+      'end:error'
     ])
     expect(deps.persist.commitUserMessage).toHaveBeenCalledOnce()
     expect(pendingMessages.takeForRespawn('s1')).toEqual([])
@@ -1633,7 +1563,7 @@ describe('0239 — 결과 없이 끝난 도구 정착', () => {
       'started:bg-child',
       'started:orphan-child',
       'completed:orphan-child:no_result',
-      'telemetry'
+      'end'
     ])
   })
 
@@ -1646,7 +1576,7 @@ describe('0239 — 결과 없이 끝난 도구 정착', () => {
       'started:child',
       'completed:p:no_result',
       'completed:child:no_result',
-      'telemetry'
+      'end'
     ])
   })
 
@@ -1672,7 +1602,7 @@ describe('0239 — 결과 없이 끝난 도구 정착', () => {
       'started:bg-child',
       'started:orphan-child',
       'completed:orphan-child:no_result',
-      'telemetry'
+      'end'
     ])
   })
 
@@ -1683,7 +1613,7 @@ describe('0239 — 결과 없이 끝난 도구 정착', () => {
       'started:child',
       'completed:p:no_result',
       'completed:child:no_result',
-      'telemetry'
+      'end'
     ])
   })
 
@@ -1692,7 +1622,8 @@ describe('0239 — 결과 없이 끝난 도구 정착', () => {
       started('a'),
       started('b'),
       completed('b'),
-      { type: 'tool.call.retracted', sessionId: 's1', toolRunIds: ['a', 'b'] },
+      retractedEvent('s1', 'a'),
+      retractedEvent('s1', 'b'),
       started('c'),
       telemetry
     ])
@@ -1703,10 +1634,10 @@ describe('0239 — 결과 없이 끝난 도구 정착', () => {
       'completed:a:retracted',
       'started:c',
       'completed:c:no_result',
-      'telemetry'
+      'end'
     ])
-    expect(persisted(deps).some((ev) => ev.type === 'tool.call.retracted')).toBe(false)
-    expect(forwarded(deps).some((ev) => ev.type === 'tool.call.retracted')).toBe(false)
+    expect(persisted(deps).some((ev) => retractedToolOf(ev) !== undefined)).toBe(false)
+    expect(forwarded(deps).some((ev) => retractedToolOf(ev) !== undefined)).toBe(false)
   })
 
   it('이미 중단된 턴은 스트림을 시작하거나 도구를 열지 않는다', async () => {
@@ -1716,7 +1647,7 @@ describe('0239 — 결과 없이 끝난 도구 정착', () => {
     turn.dbSessionId = 's1'
     turn.controller.abort()
     await new TurnCoordinator(deps).run(turn, REQUEST, { sharedPathProjectId: null })
-    expect(forwarded(deps).some((ev) => ev.type === 'tool.call.completed')).toBe(false)
+    expect(forwarded(deps).some((ev) => ev.type === 'tool_call_update:completed')).toBe(false)
     expect([...turn.openToolRuns.keys()]).toEqual([])
     expect(runtime.sendCount).toBe(0)
   })
@@ -1757,7 +1688,7 @@ describe('TurnCoordinator.run — retry reopen gate (0301)', () => {
   } {
     const runtime = fakeRuntime([[telemetry]])
     let count = 0
-    const send = (): AsyncIterable<NormalizedEvent> => {
+    const send = (): AsyncIterable<SessionEvent> => {
       const step = steps[count] ?? 'ok'
       const failure = failures[count] ?? new Error(`failure-${count + 1}`)
       count += 1
@@ -1797,12 +1728,12 @@ describe('TurnCoordinator.run — retry reopen gate (0301)', () => {
     runtime: CoordinatorRuntime,
     req: TurnRequest,
     opts: { kind?: 'listen'; afterRetrying?: (turn: TurnContext<W>) => void } = {}
-  ): Promise<{ events: NormalizedEvent[]; deps: CoordDeps }> {
+  ): Promise<{ events: SessionEvent[]; deps: CoordDeps }> {
     const deps = makeDeps(runtime, { classifyError: vi.fn(retryable) })
     const turn = makeTurn()
     vi.mocked(deps.forward.forward).mockImplementation((_owner, ev) => {
-      order.push(ev.type)
-      if (ev.type === 'turn.retrying') opts.afterRetrying?.(turn)
+      order.push(kindOf(ev))
+      if (isRetryNotice(ev)) opts.afterRetrying?.(turn)
     })
     const p = new TurnCoordinator(deps).run(turn, req, {
       sharedPathProjectId: null,
@@ -1811,29 +1742,28 @@ describe('TurnCoordinator.run — retry reopen gate (0301)', () => {
     await vi.runAllTimersAsync()
     await p
     return {
-      events: vi.mocked(deps.forward.forward).mock.calls.map((call) => call[1] as NormalizedEvent),
+      events: vi.mocked(deps.forward.forward).mock.calls.map((call) => call[1] as SessionEvent),
       deps
     }
   }
-  const types = (events: NormalizedEvent[]): string[] => events.map((ev) => ev.type)
-  const errorMessage = (events: NormalizedEvent[]): string | undefined =>
-    (events.find((ev) => ev.type === 'error') as { error?: ClassifiedError } | undefined)?.error
-      ?.message
+  const types = (events: SessionEvent[]): string[] => events.map(kindOf)
+  const errorMessage = (events: SessionEvent[]): string | undefined =>
+    events.map(errorOf).find((error) => error !== undefined)?.message
 
   it('B1 asks before backoff, reopens after backoff, then sends again', async () => {
     const runtime = scripted(['throw'])
     const req = request(true, true)
     const deps = makeDeps(runtime, { classifyError: vi.fn(retryable) })
     vi.mocked(deps.forward.forward).mockImplementation((_owner, ev) => {
-      order.push(ev.type)
+      order.push(kindOf(ev))
     })
     const p = new TurnCoordinator(deps).run(makeTurn(), req, { sharedPathProjectId: null })
     await vi.advanceTimersByTimeAsync(999)
-    expect(order).toEqual(['send', 'canReopen', 'turn.retrying'])
+    expect(order).toEqual(['send', 'canReopen', 'retry'])
     expect(req.reopenInitialSubmission).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(1)
     await p
-    expect(order.slice(0, 5)).toEqual(['send', 'canReopen', 'turn.retrying', 'reopen', 'send'])
+    expect(order.slice(0, 5)).toEqual(['send', 'canReopen', 'retry', 'reopen', 'send'])
     expect(types(vi.mocked(deps.forward.forward).mock.calls.map((c) => c[1]))).not.toContain(
       'error'
     )
@@ -1853,7 +1783,7 @@ describe('TurnCoordinator.run — retry reopen gate (0301)', () => {
     const runtime = scripted(['throw'])
     const req = request(false, true)
     const { events } = await run(runtime, req)
-    expect(types(events)).not.toContain('turn.retrying')
+    expect(types(events)).not.toContain('retry')
     expect(req.reopenInitialSubmission).not.toHaveBeenCalled()
     expect(errorMessage(events)).toBe('failure-1')
     expect(runtime.sendCount).toBe(1)
@@ -1863,7 +1793,7 @@ describe('TurnCoordinator.run — retry reopen gate (0301)', () => {
   it('B3 ends with the original error when the reopen after backoff fails', async () => {
     const runtime = scripted(['throw'])
     const { events } = await run(runtime, request(true, false))
-    expect(types(events).filter((type) => type === 'turn.retrying')).toHaveLength(1)
+    expect(types(events).filter((type) => type === 'retry')).toHaveLength(1)
     expect(errorMessage(events)).toBe('failure-1')
     expect(runtime.sendCount).toBe(1)
   })
@@ -1901,7 +1831,7 @@ describe('TurnCoordinator.run — retry reopen gate (0301)', () => {
     expect(req.canReopenInitialSubmission).toHaveBeenCalledTimes(2)
     expect(req.reopenInitialSubmission).toHaveBeenCalledTimes(2)
     expect(runtime.sendCount).toBe(3)
-    expect(types(events).filter((type) => type === 'turn.retrying')).toHaveLength(2)
+    expect(types(events).filter((type) => type === 'retry')).toHaveLength(2)
     expect(errorMessage(events)).toBe('failure-3')
     expect(warn).toHaveBeenCalledTimes(2)
   })
@@ -1913,7 +1843,7 @@ describe('TurnCoordinator.run — retry reopen gate (0301)', () => {
     expect(req.canReopenInitialSubmission).not.toHaveBeenCalled()
     expect(req.reopenInitialSubmission).not.toHaveBeenCalled()
     expect(runtime.sendCount).toBe(2)
-    expect(types(events)).toContain('turn.retrying')
+    expect(types(events)).toContain('retry')
   })
 
   it('B10 a Stop during backoff skips the reopen and the second send', async () => {
@@ -1956,18 +1886,9 @@ describe('VP-04 coordinator message identity & relay routing (k9~k11, k19, k21, 
     queue.commitMany('s1', [merged])
 
     const commitBatches: Array<{ messageKey?: string; text: string }> = []
-    const relayEvents: NormalizedEvent[] = []
-    const forwardEvents: NormalizedEvent[] = []
-    const runtime = fakeRuntime([
-      [
-        {
-          type: 'input.echo',
-          sessionId: 's1',
-          uuid: merged.uuid,
-          text: merged.text
-        }
-      ]
-    ])
+    const relayEvents: SessionEvent[] = []
+    const forwardEvents: SessionEvent[] = []
+    const runtime = fakeRuntime([[echoEvent('s1', merged.text, merged.uuid)]])
     const deps = makeDeps(runtime, {
       pendingMessages: queue,
       persist: {
@@ -1993,11 +1914,10 @@ describe('VP-04 coordinator message identity & relay routing (k9~k11, k19, k21, 
 
     const expectedKey = userMessageId([itemA.id, itemB.id])
     expect(commitBatches[0]?.messageKey).toBe(expectedKey)
-    const committed = relayEvents.find((ev) => ev.type === 'message.committed')
+    const committed = relayEvents.find((ev) => ev.type === 'prompt.accepted')
     expect(committed).toMatchObject({
-      type: 'message.committed',
-      ids: [itemA.id, itemB.id],
-      messageKey: expectedKey
+      type: 'prompt.accepted',
+      oo: { ids: [itemA.id, itemB.id], messageKey: expectedKey }
     })
   })
 
@@ -2011,14 +1931,8 @@ describe('VP-04 coordinator message identity & relay routing (k9~k11, k19, k21, 
     const forwardSpy = vi.fn()
     const runtime = fakeRuntime([
       [
-        { type: 'input.echo', sessionId: 's1', uuid: batch.uuid, text: 'queued' },
-        {
-          type: 'input.received',
-          sessionId: 's1',
-          uuid: 'rx-1',
-          text: 'auto',
-          origin: { kind: 'scheduled', label: 'auto' }
-        }
+        echoEvent('s1', 'queued', batch.uuid),
+        userEvent('s1', 'rx-1', 'auto', { kind: 'scheduled', label: 'auto' })
       ]
     ])
     const deps = makeDeps(runtime, {
@@ -2042,14 +1956,14 @@ describe('VP-04 coordinator message identity & relay routing (k9~k11, k19, k21, 
     )
 
     const relayedCommitted = relaySpy.mock.calls.filter(
-      ([t, ev]) => t === turn && (ev as NormalizedEvent).type === 'message.committed'
+      ([t, ev]) => t === turn && (ev as SessionEvent).type === 'prompt.accepted'
     )
     const forwardedCommitted = forwardSpy.mock.calls.filter(
-      ([, ev]) => (ev as NormalizedEvent).type === 'message.committed'
+      ([, ev]) => (ev as SessionEvent).type === 'prompt.accepted'
     )
     expect(relayedCommitted).toHaveLength(2)
-    expect(relayedCommitted[0]?.[1]).toMatchObject({ messageKey: userMessageId([item.id]) })
-    expect(relayedCommitted[1]?.[1]).toMatchObject({ messageKey: 'i:rx-1' })
+    expect(relayedCommitted[0]?.[1]).toMatchObject({ oo: { messageKey: userMessageId([item.id]) } })
+    expect(relayedCommitted[1]?.[1]).toMatchObject({ oo: { messageKey: 'i:rx-1' } })
     expect(forwardedCommitted).toHaveLength(0)
 
     // Non-committed control events (turn.retrying / synthetic error) go to forward.forward, not forward.relay
@@ -2070,7 +1984,7 @@ describe('VP-04 coordinator message identity & relay routing (k9~k11, k19, k21, 
       }))
     })
     await new TurnCoordinator(deps2).run(makeTurn(), REQUEST, { sharedPathProjectId: null })
-    expect(forwardSpy2.mock.calls.some(([, ev]) => (ev as NormalizedEvent).type === 'error')).toBe(
+    expect(forwardSpy2.mock.calls.some(([, ev]) => errorOf(ev as SessionEvent) !== undefined)).toBe(
       true
     )
     expect(relaySpy2).not.toHaveBeenCalled()

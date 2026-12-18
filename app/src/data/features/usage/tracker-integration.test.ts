@@ -353,11 +353,7 @@ describe('원격 사용량 SQLite 저장·합성 종단', () => {
       vi.setSystemTime(NOW)
       s.tracker.recordTurnUsage(
         { dbSessionId: 's', currentAssistantMessageId: null, providerKey: 'p' } as TurnContext,
-        {
-          type: 'telemetry',
-          sessionId: 's',
-          usage: { inputTokens: 2, outputTokens: 1, costUsd: 4, model: 'm' }
-        }
+        { inputTokens: 2, outputTokens: 1, costUsd: 4, model: 'm' }
       )
       expect(s.db.prepare('SELECT COUNT(*) AS n FROM turn_usage').get()).toEqual({ n: rows.n + 1 })
       expect(s.queries.sumSessionCostUsd('s')).toBe(13)

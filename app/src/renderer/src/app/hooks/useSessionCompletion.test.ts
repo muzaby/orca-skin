@@ -1,3 +1,4 @@
+import type { TestWireEvent } from '../../../../shared/test-wire-event.testfixture'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { subscribeSessionAttention } from './useSessionCompletion'
 import { chatActions, ingestChatEvent, useChatStore } from '../../features/chat/store/chatStore'
@@ -10,7 +11,11 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { load } from 'cheerio'
 import { ArcSpinner } from '../../shared/ui/ArcSpinner'
 import { SessionRow } from '../../features/sessions/components/SessionRow'
-import type { NormalizedEvent, PermissionAction, SessionListItem } from '../../../../shared/ipc'
+import type { PermissionAction, SessionListItem } from '../../../../shared/ipc'
+import {
+  legacyToSessionEvent,
+  channelStateEvent
+} from '../../features/chat/legacySessionEvent.testfixture'
 let unsubscribe: () => void
 beforeEach(() => {
   installChatStoreHarness({ inflight: true })
@@ -22,58 +27,66 @@ const marked = (): boolean => useSessionsStore.getState().unseenAttention.has('s
 describe('r5 normal completion across app features', () => {
   it('existing turn.ended marks a non-viewed session while preserving its tick', () => {
     sessionsActions.setViewedSession('other')
-    ingestChatEvent({ type: 'turn.ended', sessionId: 's' })
+    ingestChatEvent(legacyToSessionEvent({ type: 'turn.ended', sessionId: 's' }))
     expect(marked()).toBe(true)
     expect(useChatStore.getState().sessions.s.session.turnEndTick).toBe(1)
   })
   it('active chatStore key on another route still counts as non-viewed', () => {
     expect(useChatStore.getState().activeKey).toBe('s')
     sessionsActions.setViewedSession(null)
-    ingestChatEvent({ type: 'turn.ended', sessionId: 's' })
+    ingestChatEvent(legacyToSessionEvent({ type: 'turn.ended', sessionId: 's' }))
     expect(marked()).toBe(true)
   })
   it('viewed route is excluded and viewing later permanently acknowledges it', () => {
     sessionsActions.setViewedSession('s')
-    ingestChatEvent({ type: 'turn.ended', sessionId: 's' })
+    ingestChatEvent(legacyToSessionEvent({ type: 'turn.ended', sessionId: 's' }))
     expect(marked()).toBe(false)
     sessionsActions.setViewedSession(null)
-    ingestChatEvent({ type: 'turn.ended', sessionId: 's' })
+    ingestChatEvent(legacyToSessionEvent({ type: 'turn.ended', sessionId: 's' }))
     expect(marked()).toBe(true)
     sessionsActions.setViewedSession('s')
     sessionsActions.setViewedSession(null)
     expect(marked()).toBe(false)
   })
   it('intermediate and child assistant messages, telemetry, errors and aborts do not create completion', () => {
-    ingestChatEvent({
-      type: 'message.completed',
-      sessionId: 's',
-      message: { text: 'intermediate' }
-    })
-    ingestChatEvent({
-      type: 'message.completed',
-      sessionId: 's',
-      parentToolRunId: 'child',
-      message: { text: 'child' }
-    })
-    ingestChatEvent({ type: 'telemetry', sessionId: 's' })
-    ingestChatEvent({ type: 'turn.aborted', sessionId: 's', reason: 'user_cancelled' })
-    ingestChatEvent({
-      type: 'error',
-      sessionId: 's',
-      error: { category: 'stream_error', message: 'failed', retryable: false }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.completed',
+        sessionId: 's',
+        message: { text: 'intermediate' }
+      })
+    )
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.completed',
+        sessionId: 's',
+        parentToolRunId: 'child',
+        message: { text: 'child' }
+      })
+    )
+    ingestChatEvent(legacyToSessionEvent({ type: 'telemetry', sessionId: 's' }))
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'turn.aborted', sessionId: 's', reason: 'user_cancelled' })
+    )
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'error',
+        sessionId: 's',
+        error: { category: 'stream_error', message: 'failed', retryable: false }
+      })
+    )
     expect(marked()).toBe(false)
   })
   it('unknown/deleted/identity-less late events and unsubscribed events are ignored', () => {
-    ingestChatEvent({ type: 'turn.ended', sessionId: 'unknown' })
-    ingestChatEvent({ type: 'turn.ended' })
+    ingestChatEvent(legacyToSessionEvent({ type: 'turn.ended', sessionId: 'unknown' }))
+    ingestChatEvent(legacyToSessionEvent({ type: 'turn.ended' }))
     expect(useSessionsStore.getState().unseenAttention.size).toBe(0)
     unsubscribe()
-    ingestChatEvent({ type: 'turn.ended', sessionId: 's' })
+    ingestChatEvent(legacyToSessionEvent({ type: 'turn.ended', sessionId: 's' }))
     expect(marked()).toBe(false)
     unsubscribe = subscribeSessionAttention()
     chatActions.handleSessionDeleted('s')
-    ingestChatEvent({ type: 'turn.ended', sessionId: 's' })
+    ingestChatEvent(legacyToSessionEvent({ type: 'turn.ended', sessionId: 's' }))
     expect(marked()).toBe(false)
   })
 })
@@ -83,10 +96,7 @@ const requestActions: PermissionAction[] = [
   { kind: 'ask_question', request: { requestId: 'ask', questions: [] } },
   { kind: 'plan_review', request: { requestId: 'plan', plan: '# Plan' } }
 ]
-function request(
-  action: PermissionAction = requestActions[0],
-  sessionId?: string
-): NormalizedEvent {
+function request(action: PermissionAction = requestActions[0], sessionId?: string): TestWireEvent {
   return { type: 'permission.requested', sessionId, approvalId: 'a', origin: 'agent', action }
 }
 const row: SessionListItem = {
@@ -124,13 +134,15 @@ describe('0254 생성 중 스피너', () => {
   const state = (active = false, id = 's'): string | undefined =>
     icon(id, active)('[data-context="session-status"]').attr('data-state') ?? 'default'
   const resolve = (): void =>
-    ingestChatEvent({
-      type: 'permission.resolved',
-      sessionId: 's',
-      approvalId: 'a',
-      resolution: { behavior: 'deny' }
-    })
-  const ask = (action: PermissionAction): NormalizedEvent => {
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'permission.resolved',
+        sessionId: 's',
+        approvalId: 'a',
+        resolution: { behavior: 'deny' }
+      })
+    )
+  const ask = (action: PermissionAction): TestWireEvent => {
     if (action.kind === 'ask_question')
       return request({ ...action, request: { ...action.request, requestId: 'a' } }, 's')
     if (action.kind === 'plan_review')
@@ -143,6 +155,9 @@ describe('0254 생성 중 스피너', () => {
     const before = icon()('[data-context="session-agent-kind"]').toString()
     expect(state()).toBe('default')
     expect(chatActions.send('hello')).toBe(true)
+    // 보내기는 보류 버블만 세운다 — 진행 표시는 채널 세션 running 에서 켠다(D-003 · D-004).
+    expect(state()).toBe('default')
+    ingestChatEvent(channelStateEvent('s', 'running'))
     expect(state()).toBe('in-progress')
     sessionsActions.setViewedSession('s')
     const $ = icon('s', true)
@@ -159,8 +174,10 @@ describe('0254 생성 중 스피너', () => {
       load(renderToStaticMarkup(createElement(ArcSpinner)))('path').attr('d')
     )
     expect($('[data-context="session-agent-kind"]').toString()).toBe(before)
-    ingestChatEvent({ type: 'telemetry', sessionId: 's' })
-    ingestChatEvent({ type: 'message.delta', sessionId: 's', delta: { text: 'answer' } })
+    ingestChatEvent(legacyToSessionEvent({ type: 'telemetry', sessionId: 's' }))
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'message.delta', sessionId: 's', delta: { text: 'answer' } })
+    )
     flushRaf()
     expect(state(true)).toBe('in-progress')
   })
@@ -178,12 +195,13 @@ describe('0254 생성 중 스피너', () => {
       },
       { type: 'telemetry', sessionId: 's' },
       { type: 'turn.ended', sessionId: 's' }
-    ] as NormalizedEvent[]) {
-      ingestChatEvent(event)
+    ] as TestWireEvent[]) {
+      ingestChatEvent(legacyToSessionEvent(event))
       states.push(state(true))
       expect(icon('s', true)('[data-context="session-agent-kind"]').toString()).toBe(before)
     }
-    expect(states).toEqual(['in-progress', 'default', 'in-progress', 'default', 'default'])
+    // telemetry 는 진행을 끝내지 않는다(D-003) — 끝은 채널 idle 하나다.
+    expect(states).toEqual(['in-progress', 'default', 'in-progress', 'in-progress', 'default'])
   })
 
   for (const active of [false, true]) {
@@ -192,7 +210,7 @@ describe('0254 생성 중 스피너', () => {
       (action) => {
         sessionsActions.setViewedSession(active ? 's' : null)
         expect(state(active)).toBe('in-progress')
-        ingestChatEvent(ask(action))
+        ingestChatEvent(legacyToSessionEvent(ask(action)))
         expect(state(active)).toBe(active ? 'default' : 'awaiting-response')
         resolve()
         expect(state(active)).toBe('in-progress')
@@ -201,40 +219,56 @@ describe('0254 생성 중 스피너', () => {
   }
   it.each(requestActions)('child $kind also suspends the spinner', (action) => {
     ingestChatEvent(
-      ask({
-        ...action,
-        providerRequest: { requestId: 'child', toolUseId: 'use', agentId: 'agent' }
-      })
+      legacyToSessionEvent(
+        ask({
+          ...action,
+          providerRequest: { requestId: 'child', toolUseId: 'use', agentId: 'agent' }
+        })
+      )
     )
     expect(state()).toBe('awaiting-response')
     resolve()
     expect(state()).toBe('in-progress')
   })
 
-  it.each(['telemetry', 'turn.aborted', 'error', 'CANCEL_CHAT'] as const)(
+  it.each(['turn.aborted', 'CANCEL_CHAT'] as const)(
     '%s removes generation without completion',
     (type) => {
       if (type === 'CANCEL_CHAT') chatActions.cancel()
-      else if (type === 'turn.aborted')
-        ingestChatEvent({ type, sessionId: 's', reason: 'user_cancelled' })
-      else if (type === 'error')
-        ingestChatEvent({
-          type,
-          sessionId: 's',
-          error: { category: 'stream_error', message: 'failed', retryable: false }
-        })
-      else ingestChatEvent({ type, sessionId: 's' })
+      else ingestChatEvent(legacyToSessionEvent({ type, sessionId: 's', reason: 'user_cancelled' }))
       expect(state()).toBe('default')
       expect(marked()).toBe(false)
-      ingestChatEvent({ type: 'turn.ended', sessionId: 's' })
+      ingestChatEvent(legacyToSessionEvent({ type: 'turn.ended', sessionId: 's' }))
+      expect(state()).toBe('unseen-complete')
+      sessionsActions.setViewedSession('s')
+      expect(state(true)).toBe('default')
+    }
+  )
+  it.each(['telemetry', 'error'] as const)(
+    '%s keeps generation until the channel idle (D-003)',
+    (type) => {
+      if (type === 'telemetry') ingestChatEvent(legacyToSessionEvent({ type, sessionId: 's' }))
+      else
+        ingestChatEvent(
+          legacyToSessionEvent({
+            type,
+            sessionId: 's',
+            error: { category: 'stream_error', message: 'failed', retryable: false }
+          })
+        )
+      expect(state()).toBe('in-progress')
+      expect(marked()).toBe(false)
+      ingestChatEvent(legacyToSessionEvent({ type: 'turn.ended', sessionId: 's' }))
       expect(state()).toBe('unseen-complete')
       sessionsActions.setViewedSession('s')
       expect(state(true)).toBe('default')
     }
   )
   it.each(['listening', 'ready'] as const)('%s with no open turn has no spinner', (transport) => {
-    ingestChatEvent({ type: 'telemetry', sessionId: 's' })
-    ingestChatEvent(activitySnapshot(1, transport, { foreground: 'streaming' }))
+    installChatStoreHarness({ inflight: false })
+    ingestChatEvent(
+      legacyToSessionEvent(activitySnapshot(1, transport, { foreground: 'streaming' }))
+    )
     expect(state()).toBe('default')
   })
   it.each(['completed', 'awaiting-response'] as const)(
@@ -244,27 +278,32 @@ describe('0254 생성 중 스피너', () => {
       else sessionsActions.markAwaitingResponse('s')
       expect(state()).toBe('in-progress')
       expect(useSessionsStore.getState().unseenAttention.get('s')).toBe(attention)
-      ingestChatEvent({ type: 'turn.ended', sessionId: 's' })
+      ingestChatEvent(legacyToSessionEvent({ type: 'telemetry', sessionId: 's' }))
       expect(state()).toBe('in-progress')
-      ingestChatEvent({ type: 'telemetry', sessionId: 's' })
+      expect(useSessionsStore.getState().unseenAttention.get('s')).toBe(attention)
+      ingestChatEvent(legacyToSessionEvent({ type: 'turn.ended', sessionId: 's' }))
+      expect(useSessionsStore.getState().generatingSessionIds.size).toBe(0)
+      // 정상 끝은 완료 표시로 바꾼다 — 진행 중에 남아 있던 확인 대기도 끝난 뒤에는 완료로 본다(0254 끝 규칙).
+      expect(useSessionsStore.getState().unseenAttention.get('s')).toBe('completed')
       expect(state()).toBe('unseen-complete')
     }
   )
   it('observes the full non-viewed state sequence', () => {
     const states = [state()]
-    ingestChatEvent(ask(requestActions[0]))
+    ingestChatEvent(legacyToSessionEvent(ask(requestActions[0])))
     states.push(state())
     resolve()
     states.push(state())
-    ingestChatEvent({ type: 'telemetry', sessionId: 's' })
+    ingestChatEvent(legacyToSessionEvent({ type: 'telemetry', sessionId: 's' }))
     states.push(state())
-    ingestChatEvent({ type: 'turn.ended', sessionId: 's' })
+    ingestChatEvent(legacyToSessionEvent({ type: 'turn.ended', sessionId: 's' }))
     states.push(state())
+    // telemetry 는 진행을 끝내지 않는다(D-003) — 끝은 채널 idle(turn.ended 의 옛 자리)이다.
     expect(states).toEqual([
       'in-progress',
       'awaiting-response',
       'in-progress',
-      'awaiting-response',
+      'in-progress',
       'unseen-complete'
     ])
   })
@@ -275,7 +314,9 @@ describe('0254 생성 중 스피너', () => {
     sink.mockClear()
     const before = useSessionsStore.getState().generatingSessionIds
     for (let index = 0; index < 10; index++) {
-      ingestChatEvent({ type: 'message.delta', sessionId: 's', delta: { text: 'x' } })
+      ingestChatEvent(
+        legacyToSessionEvent({ type: 'message.delta', sessionId: 's', delta: { text: 'x' } })
+      )
       flushRaf()
     }
     expect(sink).not.toHaveBeenCalled()
@@ -284,8 +325,8 @@ describe('0254 생성 중 스피너', () => {
   })
   it('keeps unknown or identity-less terminal events inert and removes a deleted entry', () => {
     const before = useSessionsStore.getState().generatingSessionIds
-    ingestChatEvent({ type: 'turn.ended', sessionId: 'unknown' })
-    ingestChatEvent({ type: 'turn.ended' })
+    ingestChatEvent(legacyToSessionEvent({ type: 'turn.ended', sessionId: 'unknown' }))
+    ingestChatEvent(legacyToSessionEvent({ type: 'turn.ended' }))
     expect(useSessionsStore.getState().generatingSessionIds).toBe(before)
     chatActions.handleSessionDeleted('s')
     expect(useSessionsStore.getState().generatingSessionIds.size).toBe(0)
@@ -300,7 +341,9 @@ describe('0254 생성 중 스피너', () => {
       pendingNewChatKey: 'draft:continuity'
     })
     expect(state(false, 'draft:continuity')).toBe('in-progress')
-    ingestChatEvent({ type: 'session.updated', sessionId: 'promoted', patch: {} })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'session.updated', sessionId: 'promoted', patch: {} })
+    )
     expect(useSessionsStore.getState().generatingSessionIds).toEqual(new Set(['promoted']))
     expect(state(false, 'promoted')).toBe('in-progress')
   })
@@ -316,13 +359,13 @@ describe('0254 생성 중 스피너', () => {
 
 describe('0249 response attention across app features', () => {
   it.each(requestActions)('$kind uses the same blue ball as completion', (action) => {
-    ingestChatEvent(request(action, 's'))
+    ingestChatEvent(legacyToSessionEvent(request(action, 's')))
     expect(useSessionsStore.getState().unseenAttention.get('s')).toBe('awaiting-response')
     const awaiting = icon()('[data-context="session-status"]')
     expect(awaiting.attr('data-state')).toBe('awaiting-response')
     expect(awaiting.find('.bg-selected').length === 1).toBe(true)
     expect(awaiting.find('svg')).toHaveLength(0)
-    ingestChatEvent({ type: 'turn.ended', sessionId: 's' })
+    ingestChatEvent(legacyToSessionEvent({ type: 'turn.ended', sessionId: 's' }))
     const completed = icon()('[data-context="session-status"]')
     expect(completed.attr('data-state')).toBe('unseen-complete')
     expect(completed.find('.bg-selected').attr('class')).toBe(
@@ -333,10 +376,10 @@ describe('0249 response attention across app features', () => {
   })
   it('viewed requests stay unmarked and opening acknowledges a request permanently', () => {
     sessionsActions.setViewedSession('s')
-    ingestChatEvent(request(requestActions[0], 's'))
+    ingestChatEvent(legacyToSessionEvent(request(requestActions[0], 's')))
     expect(marked()).toBe(false)
     sessionsActions.setViewedSession(null)
-    ingestChatEvent(request(requestActions[1], 's'))
+    ingestChatEvent(legacyToSessionEvent(request(requestActions[1], 's')))
     expect(marked()).toBe(true)
     sessionsActions.setViewedSession('s')
     sessionsActions.setViewedSession(null)
@@ -346,27 +389,27 @@ describe('0249 response attention across app features', () => {
     )
   })
   it('unknown, absent, mismatched, pending-fallback, deleted and unsubscribed requests are ignored', () => {
-    ingestChatEvent(request(requestActions[0], 'unknown'))
-    ingestChatEvent(request())
+    ingestChatEvent(legacyToSessionEvent(request(requestActions[0], 'unknown')))
+    ingestChatEvent(legacyToSessionEvent(request()))
     const entry = useChatStore.getState().sessions.s
     useChatStore.setState({
       sessions: { s: { ...entry, session: { ...entry.session, sessionId: 'different' } } }
     })
-    ingestChatEvent(request(requestActions[0], 's'))
+    ingestChatEvent(legacyToSessionEvent(request(requestActions[0], 's')))
     useChatStore.setState({
       sessions: { draft: { ...entry, session: { ...entry.session, sessionId: null } } },
       pendingNewChatKey: 'draft',
       activeKey: 'draft'
     })
-    ingestChatEvent(request(requestActions[0], 'future'))
+    ingestChatEvent(legacyToSessionEvent(request(requestActions[0], 'future')))
     expect(useSessionsStore.getState().unseenAttention.size).toBe(0)
     installChatStoreHarness({ inflight: true })
     unsubscribe()
-    ingestChatEvent(request(requestActions[0], 's'))
+    ingestChatEvent(legacyToSessionEvent(request(requestActions[0], 's')))
     expect(marked()).toBe(false)
     unsubscribe = subscribeSessionAttention()
     chatActions.handleSessionDeleted('s')
-    ingestChatEvent(request(requestActions[0], 's'))
+    ingestChatEvent(legacyToSessionEvent(request(requestActions[0], 's')))
     expect(marked()).toBe(false)
   })
   it('RootGate owns the attention effect and AppLayout owns only viewed state', () => {
@@ -394,14 +437,15 @@ describe('0255 attention and generation while the login gate is shown', () => {
     // AppLayout cleanup on gate entry. RootGate's subscription remains installed.
     sessionsActions.setViewedSession(null)
     expect(chatActions.send('overnight')).toBe(true)
+    ingestChatEvent(channelStateEvent('s', 'running'))
     expect(useSessionsStore.getState().generatingSessionIds).toEqual(new Set(['s']))
     sessionsActions.setViewedSession('s')
     expect(icon('s', true)('[data-context="session-status"]').attr('data-state') ?? 'default').toBe(
       'in-progress'
     )
     sessionsActions.setViewedSession(null)
-    ingestChatEvent({ type: 'telemetry', sessionId: 's' })
-    ingestChatEvent({ type: 'turn.ended', sessionId: 's' })
+    ingestChatEvent(legacyToSessionEvent({ type: 'telemetry', sessionId: 's' }))
+    ingestChatEvent(legacyToSessionEvent({ type: 'turn.ended', sessionId: 's' }))
     expect(useSessionsStore.getState().generatingSessionIds.size).toBe(0)
     expect(useSessionsStore.getState().unseenAttention.get('s')).toBe('completed')
     expect(icon()('[data-context="session-status"]').attr('data-state')).toBe('unseen-complete')
@@ -415,7 +459,7 @@ describe('0255 attention and generation while the login gate is shown', () => {
   it.each(requestActions)('$kind keeps awaiting attention during the gate', (action) => {
     sessionsActions.setViewedSession('s')
     sessionsActions.setViewedSession(null)
-    ingestChatEvent(request(action, 's'))
+    ingestChatEvent(legacyToSessionEvent(request(action, 's')))
     expect(useSessionsStore.getState().unseenAttention.get('s')).toBe('awaiting-response')
     expect(useSessionsStore.getState().generatingSessionIds.size).toBe(0)
     expect(icon()('[data-context="session-status"]').attr('data-state') ?? 'default').toBe(
@@ -446,7 +490,7 @@ describe('0249 ΔV3.1 — draft 승격 뒤 승인 주의 표시', () => {
         : action.kind === 'plan_review'
           ? { ...action, request: { ...action.request, requestId: 'a' } }
           : action
-    ingestChatEvent(request(pendingAction))
+    ingestChatEvent(legacyToSessionEvent(request(pendingAction)))
   }
 
   it.each(requestActions)(
@@ -454,7 +498,9 @@ describe('0249 ΔV3.1 — draft 승격 뒤 승인 주의 표시', () => {
     (action) => {
       pendingDraft(action)
       expect(useSessionsStore.getState().unseenAttention.size).toBe(0)
-      ingestChatEvent({ type: 'session.updated', sessionId: 'promoted', patch: {} })
+      ingestChatEvent(
+        legacyToSessionEvent({ type: 'session.updated', sessionId: 'promoted', patch: {} })
+      )
       expect(useSessionsStore.getState().unseenAttention.get('promoted')).toBe('awaiting-response')
       expect(useSessionsStore.getState().unseenAttention.has('s')).toBe(false)
       const awaiting = icon('promoted')('[data-context="session-status"]')
@@ -462,15 +508,19 @@ describe('0249 ΔV3.1 — draft 승격 뒤 승인 주의 표시', () => {
       expect(awaiting.find('.bg-selected').length === 1).toBe(true)
       expect(awaiting.find('svg')).toHaveLength(0)
       const attention = useSessionsStore.getState().unseenAttention
-      ingestChatEvent({
-        type: 'session.updated',
-        sessionId: 'promoted',
-        patch: { permissionMode: 'plan' }
-      })
+      ingestChatEvent(
+        legacyToSessionEvent({
+          type: 'session.updated',
+          sessionId: 'promoted',
+          patch: { permissionMode: 'plan' }
+        })
+      )
       expect(useSessionsStore.getState().unseenAttention).toBe(attention)
       sessionsActions.setViewedSession('promoted')
       sessionsActions.setViewedSession(null)
-      ingestChatEvent({ type: 'session.updated', sessionId: 'promoted', patch: {} })
+      ingestChatEvent(
+        legacyToSessionEvent({ type: 'session.updated', sessionId: 'promoted', patch: {} })
+      )
       expect(useSessionsStore.getState().unseenAttention.size).toBe(0)
       expect(
         icon('promoted')('[data-context="session-status"]').attr('data-state') ?? 'default'
@@ -482,12 +532,16 @@ describe('0249 ΔV3.1 — draft 승격 뒤 승인 주의 표시', () => {
     '$kind를 init 전에 해결하면 승격은 대기 표시를 만들지 않는다',
     (action) => {
       pendingDraft(action)
-      ingestChatEvent({
-        type: 'permission.resolved',
-        approvalId: 'a',
-        resolution: { behavior: 'deny' }
-      })
-      ingestChatEvent({ type: 'session.updated', sessionId: 'promoted', patch: {} })
+      ingestChatEvent(
+        legacyToSessionEvent({
+          type: 'permission.resolved',
+          approvalId: 'a',
+          resolution: { behavior: 'deny' }
+        })
+      )
+      ingestChatEvent(
+        legacyToSessionEvent({ type: 'session.updated', sessionId: 'promoted', patch: {} })
+      )
       expect(useSessionsStore.getState().unseenAttention.size).toBe(0)
     }
   )
@@ -495,13 +549,17 @@ describe('0249 ΔV3.1 — draft 승격 뒤 승인 주의 표시', () => {
   it('실제 열람 가드는 승격 대기를 억제하고 activeKey만 같은 다른 route에서는 표시한다', () => {
     pendingDraft(requestActions[2])
     sessionsActions.setViewedSession('promoted')
-    ingestChatEvent({ type: 'session.updated', sessionId: 'promoted', patch: {} })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'session.updated', sessionId: 'promoted', patch: {} })
+    )
     expect(useSessionsStore.getState().unseenAttention.size).toBe(0)
     installChatStoreHarness({ inflight: true })
     sessionsActions.setViewedSession(null)
     pendingDraft(requestActions[2])
     useChatStore.setState({ activeKey: 'draft' })
-    ingestChatEvent({ type: 'session.updated', sessionId: 'route-away', patch: {} })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'session.updated', sessionId: 'route-away', patch: {} })
+    )
     expect(useChatStore.getState().activeKey).toBe('route-away')
     expect(useSessionsStore.getState().unseenAttention.get('route-away')).toBe('awaiting-response')
   })
@@ -509,7 +567,9 @@ describe('0249 ΔV3.1 — draft 승격 뒤 승인 주의 표시', () => {
   it('구독을 해제한 뒤의 승격과 승인 없는 새 세션은 표시를 만들지 않는다', () => {
     pendingDraft(requestActions[2])
     unsubscribe()
-    ingestChatEvent({ type: 'session.updated', sessionId: 'promoted', patch: {} })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'session.updated', sessionId: 'promoted', patch: {} })
+    )
     expect(useSessionsStore.getState().unseenAttention.size).toBe(0)
     installChatStoreHarness({ inflight: true })
     unsubscribe = subscribeSessionAttention()
@@ -521,7 +581,9 @@ describe('0249 ΔV3.1 — draft 승격 뒤 승인 주의 표시', () => {
       },
       pendingNewChatKey: 'draft'
     })
-    ingestChatEvent({ type: 'session.updated', sessionId: 'without-approval', patch: {} })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'session.updated', sessionId: 'without-approval', patch: {} })
+    )
     expect(useSessionsStore.getState().unseenAttention.size).toBe(0)
   })
 })

@@ -16,9 +16,9 @@ import {
   backgroundKey,
   isBackgroundTerminal,
   type BackgroundCallRecord,
-  type BackgroundEvent,
+  type BackgroundFact,
   type BackgroundTaskRecord,
-  type ProviderMessageEvent
+  type ProviderRecord
 } from '../../../shared/background-task'
 
 // SDK 0.3.267 sdk-tools.d.ts: AgentOutput 103+, WorkflowInput 2798+, WorkflowOutput 4094+.
@@ -27,7 +27,7 @@ import {
 class Harness {
   readonly mapper = new ClaudeBackgroundMapper()
   readonly tracker = new BackgroundTaskTracker()
-  readonly journal: ProviderMessageEvent[] = []
+  readonly journal: ProviderRecord[] = []
   private sequence = 0
   emit(raw: unknown): void {
     for (const event of this.mapper.map(raw, 's')!.events) {
@@ -86,8 +86,8 @@ class Harness {
   }
   host(
     event:
-      | Omit<Extract<BackgroundEvent, { type: 'background.control' }>, 'source' | 'sessionId'>
-      | Omit<Extract<BackgroundEvent, { type: 'background.connection' }>, 'source' | 'sessionId'>
+      | Omit<Extract<BackgroundFact, { type: 'background.control' }>, 'source' | 'sessionId'>
+      | Omit<Extract<BackgroundFact, { type: 'background.connection' }>, 'source' | 'sessionId'>
   ): void {
     this.tracker.observe({
       ...event,

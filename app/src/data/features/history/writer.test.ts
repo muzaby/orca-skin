@@ -8,15 +8,27 @@ import { join } from 'node:path'
 // writer → infra/ipc/send → electron(webContents) 런타임 체인을 절단 — 이 스위트는
 // electron 바이너리 없이도 돈다(hermetic, 0104 선례). 테스트는 send 를 호출하지 않는다.
 
-import { duplicateToolResultEvents } from '../../../shared/duplicate-tool-result.testfixture'
 import { HistoryWriter } from './writer'
 import { DbQueries } from '../../infra/db/queries'
-import type { AttachmentView, DiffRequirementAnchor, NormalizedEvent } from '../../../shared/ipc'
+import type { AttachmentView, DiffRequirementAnchor } from '../../../shared/ipc'
+import type { SessionEvent } from '../../../shared/session-events'
 import { partFromRow } from '../../infra/ipc/dto'
 import type { TurnAskAnswer } from '../../../node/shared/peer-protocol'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { applyMigrations } from '../../infra/db/migrate'
 import { loadSession } from './reader'
+
+const META = 'com.orcinus-orca/'
+const idleEvent = (sessionId = 's1'): SessionEvent<'session.state'> => ({
+  type: 'session.state',
+  sessionId,
+  acp: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+})
+const infoEvent = (sessionId = 's1'): SessionEvent<'session.info'> => ({
+  type: 'session.info',
+  sessionId,
+  oo: { patch: {} }
+})
 
 type HistoryWriterAllowsMissingPolicy =
   [DbQueries] extends ConstructorParameters<typeof HistoryWriter> ? true : false
@@ -97,20 +109,33 @@ describe('Work boundary persistence', () => {
       providerKey: null,
       askResolved: new Map()
     }) as unknown as TurnContext
-  const begin = (id: string): Extract<NormalizedEvent, { type: 'response.boundary' }> => ({
-    type: 'response.boundary',
+  const begin = (id: string): SessionEvent<'session.state'> => ({
+    type: 'session.state',
     sessionId: 's1',
-    boundary: { phase: 'begin', id }
+    acp: {
+      sessionUpdate: 'state_update',
+      state: 'running',
+      _meta: { 'com.orcinus-orca/segment': id }
+    }
   })
-  const end = (id: string): Extract<NormalizedEvent, { type: 'response.boundary' }> => ({
-    type: 'response.boundary',
+  const end = (id: string): SessionEvent<'session.state'> => ({
+    type: 'session.state',
     sessionId: 's1',
-    boundary: { phase: 'end', id, outcome: 'ended' }
+    acp: {
+      sessionUpdate: 'state_update',
+      state: 'idle',
+      stopReason: 'end_turn',
+      _meta: { 'com.orcinus-orca/segment': id }
+    }
   })
-  const text: NormalizedEvent = {
-    type: 'message.completed',
+  const text: SessionEvent<'session.message'> = {
+    type: 'session.message',
     sessionId: 's1',
-    message: { text: 'searchable answer' }
+    acp: {
+      sessionUpdate: 'agent_message',
+      messageId: 'm1',
+      content: [{ type: 'text', text: 'searchable answer' }]
+    }
   }
 
   it('appends end to the completed original row, preserves FTS, and survives disk reopen and fork', () => {
@@ -129,11 +154,11 @@ describe('Work boundary persistence', () => {
         extraDirs: [],
         isNewSession: true
       })
-      writer.persist(turn, { type: 'session.updated', sessionId: 's1', patch: {} })
+      writer.persist(turn, infoEvent('s1'))
       writer.persist(turn, begin('segment'))
       writer.persist(turn, text)
       const messageId = turn.currentAssistantMessageId
-      writer.persist(turn, { type: 'telemetry', sessionId: 's1' })
+      writer.persist(turn, idleEvent('s1'))
       expect(turn.currentAssistantMessageId).toBeNull()
       const before = connection.prepare('SELECT id,content,complete FROM messages').all()
       writer.persist(turn, end('segment'))
@@ -201,7 +226,7 @@ describe('Work boundary persistence', () => {
           id: 'm:1',
           role: 'assistant',
           createdAt: expect.any(Number),
-          incomplete: true,
+          // 다른 구간 id 의 끝 사유 idle 은 끝 조각을 만들지 않는다. 그 idle 은 턴의 idle 이라 진행 중 메시지를 마감한다(D-006).
           parts: [
             { type: 'response_boundary', boundary: { phase: 'begin', id: 'crash' } },
             { type: 'text', text: 'searchable answer' }
@@ -230,7 +255,7 @@ describe('Work boundary persistence', () => {
       writer.persist(turn, begin('segment'))
       writer.persist(turn, text)
       const first = turn.currentAssistantMessageId
-      writer.persist(turn, { type: 'telemetry', sessionId: 's1' })
+      writer.persist(turn, idleEvent('s1'))
       writer.persist(turn, text)
       const last = turn.currentAssistantMessageId
       writer.persist(turn, end('segment'))
@@ -239,7 +264,8 @@ describe('Work boundary persistence', () => {
       expect(rows.at(-1)).toMatchObject({
         message_id: last,
         type: 'response_boundary',
-        complete: 0
+        // 끝 사유 있는 idle(구간 끝)이 그 구간의 메시지를 마감한다(D-006).
+        complete: 1
       })
       expect(
         rows.filter((row) => row.message_id === first).every((row) => row.complete === 1)
@@ -346,10 +372,7 @@ describe('HistoryWriter — session baseline birth persistence', () => {
       isNewSession: true
     } as unknown as TurnContext
 
-    persistence.persist(turn, {
-      type: 'session.updated',
-      sessionId: 'new-session'
-    } as NormalizedEvent)
+    persistence.persist(turn, infoEvent('new-session'))
 
     expect(insertSession).toHaveBeenCalledWith(
       // 0211 ΔV4 — 커밋과 이름이 **한 insert** 로 간다(D-070).
@@ -386,14 +409,8 @@ describe('HistoryWriter — session baseline birth persistence', () => {
         isNewSession
       }) as unknown as TurnContext
 
-    persistence.persist(turn('a'.repeat(40), true, 'main'), {
-      type: 'session.updated',
-      sessionId: 'persisted-session'
-    } as NormalizedEvent)
-    persistence.persist(turn('b'.repeat(40), false, 'feature'), {
-      type: 'session.updated',
-      sessionId: 'persisted-session'
-    } as NormalizedEvent)
+    persistence.persist(turn('a'.repeat(40), true, 'main'), infoEvent('persisted-session'))
+    persistence.persist(turn('b'.repeat(40), false, 'feature'), infoEvent('persisted-session'))
 
     // 이후 턴이 브랜치를 바꿔 보내도 행은 **불변**이다 — 1회 기록이 D-070·D-033 의 계약이다.
     // `bornAt`(=`created_at`)은 세션 출생 시각이라 값을 고정할 수 없다. 다만 `toEqual` 로
@@ -439,13 +456,16 @@ function makeFinalizeHarness(): {
   return { persistence, db, turn }
 }
 
-function completedText(text: string, parentToolRunId?: string): NormalizedEvent {
+function completedText(text: string, parentToolRunId?: string): SessionEvent<'session.message'> {
   return {
-    type: 'message.completed',
-    sessionId: 's1',
-    message: { text },
-    ...(parentToolRunId !== undefined ? { parentToolRunId } : {})
-  } as NormalizedEvent
+    type: 'session.message',
+    sessionId: parentToolRunId !== undefined ? `subagent:${parentToolRunId}` : 's1',
+    acp: {
+      sessionUpdate: 'agent_message',
+      messageId: 'm1',
+      content: [{ type: 'text', text }]
+    }
+  }
 }
 
 describe('HistoryWriter — assistant content 마감 1회 기록 (0107)', () => {
@@ -459,7 +479,7 @@ describe('HistoryWriter — assistant content 마감 1회 기록 (0107)', () => 
     // 사이드바 프리뷰 라이브 갱신은 유지된다.
     expect(db.updateSessionPreview).toHaveBeenCalledTimes(3)
 
-    persistence.persist(turn, { type: 'telemetry', sessionId: 's1' } as NormalizedEvent)
+    persistence.persist(turn, idleEvent('s1'))
     expect(db.updateMessageContent).toHaveBeenCalledTimes(1)
     expect(db.updateMessageContent).toHaveBeenCalledWith(7, '하나 둘 셋')
     expect(db.markMessageComplete).toHaveBeenCalledTimes(1)
@@ -472,7 +492,7 @@ describe('HistoryWriter — assistant content 마감 1회 기록 (0107)', () => 
     const { persistence, db, turn } = makeFinalizeHarness()
     persistence.persist(turn, completedText('본문'))
     persistence.persist(turn, completedText('child', 't1'))
-    persistence.persist(turn, { type: 'telemetry', sessionId: 's1' } as NormalizedEvent)
+    persistence.persist(turn, idleEvent('s1'))
     expect(db.updateMessageContent).toHaveBeenCalledWith(7, '본문')
   })
 
@@ -533,13 +553,16 @@ describe('HistoryWriter — TaskXXX 구조화 출력 영속 (0204)', () => {
     const { persistence, upsertToolResultPartInSession, turn } = harness()
     const structured = { task: { id: '3', subject: '테스트 작성' } }
     persistence.persist(turn, {
-      type: 'tool.call.completed',
+      type: 'session.tool',
       sessionId: 's1',
-      toolRunId: 't1',
-      result: 'ok',
-      isError: false,
-      structuredOutput: structured
-    } as NormalizedEvent)
+      acp: {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 't1',
+        status: 'completed',
+        rawOutput: 'ok',
+        _meta: { [`${META}structuredOutput`]: structured }
+      }
+    })
 
     const payload = JSON.parse(upsertToolResultPartInSession.mock.calls[0][3] as string) as {
       structuredOutput?: unknown
@@ -550,12 +573,15 @@ describe('HistoryWriter — TaskXXX 구조화 출력 영속 (0204)', () => {
   it('없으면 키를 만들지 않는다 — 일반 도구 결과는 그대로다', () => {
     const { persistence, upsertToolResultPartInSession, turn } = harness()
     persistence.persist(turn, {
-      type: 'tool.call.completed',
+      type: 'session.tool',
       sessionId: 's1',
-      toolRunId: 't1',
-      result: 'ok',
-      isError: false
-    } as NormalizedEvent)
+      acp: {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 't1',
+        status: 'completed',
+        rawOutput: 'ok'
+      }
+    })
 
     const payload = JSON.parse(upsertToolResultPartInSession.mock.calls[0][3] as string) as Record<
       string,
@@ -567,12 +593,16 @@ describe('HistoryWriter — TaskXXX 구조화 출력 영속 (0204)', () => {
 
 // 0239 AC5·AC8 · IT-02 · §10 EP-01 ⑤ — 비실행 사유 영속과 last-wins.
 describe('HistoryWriter — 비실행 사유 영속 (0239)', () => {
-  const started = (id: string): NormalizedEvent => ({
-    type: 'tool.call.started',
+  const started = (id: string): SessionEvent<'session.tool'> => ({
+    type: 'session.tool',
     sessionId: 's1',
-    toolRunId: id,
-    toolName: 'Bash',
-    args: {}
+    acp: {
+      sessionUpdate: 'tool_call_update',
+      toolCallId: id,
+      status: 'in_progress',
+      name: 'Bash',
+      rawInput: {}
+    }
   })
   function withDb(
     check: (queries: DbQueries, writer: HistoryWriter, turn: TurnContext) => void
@@ -607,12 +637,22 @@ describe('HistoryWriter — 비실행 사유 영속 (0239)', () => {
     withDb((queries, writer, turn) => {
       writer.persist(turn, started('t1'))
       writer.persist(turn, {
-        type: 'tool.call.completed',
+        type: 'session.tool',
         sessionId: 's1',
-        toolRunId: 't1',
-        result: 'The user rejected this tool use',
-        isError: true,
-        nonExecution: { source: 'sdk', kind: 'user-rejected', userFeedback: '다음에' }
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't1',
+          status: 'cancelled',
+          rawOutput: 'The user rejected this tool use',
+          _meta: {
+            [`${META}nonExecution`]: {
+              source: 'sdk',
+              kind: 'user-rejected',
+              userFeedback: '다음에'
+            }
+          }
+        },
+        oo: { isError: true }
       })
       expect(toolResults(queries)).toEqual([
         {
@@ -635,11 +675,14 @@ describe('HistoryWriter — 비실행 사유 영속 (0239)', () => {
     withDb((queries, writer, turn) => {
       writer.persist(turn, started('t1'))
       writer.persist(turn, {
-        type: 'tool.call.completed',
+        type: 'session.tool',
         sessionId: 's1',
-        toolRunId: 't1',
-        result: 'ok',
-        isError: false
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't1',
+          status: 'completed',
+          rawOutput: 'ok'
+        }
       })
       expect('nonExecution' in (toolResults(queries)[0] as object)).toBe(false)
     })
@@ -649,19 +692,26 @@ describe('HistoryWriter — 비실행 사유 영속 (0239)', () => {
     withDb((queries, writer, turn) => {
       writer.persist(turn, started('t1'))
       writer.persist(turn, {
-        type: 'tool.call.completed',
+        type: 'session.tool',
         sessionId: 's1',
-        toolRunId: 't1',
-        result: { reason: 'not_executed', message: '실행되지 않았습니다' },
-        isError: true,
-        nonExecution: { source: 'host', kind: 'no_result' }
+        oo: {
+          settled: {
+            toolCallId: 't1',
+            result: { reason: 'not_executed', message: '실행되지 않았습니다' },
+            isError: true,
+            nonExecution: { source: 'host', kind: 'no_result' }
+          }
+        }
       })
       writer.persist(turn, {
-        type: 'tool.call.completed',
+        type: 'session.tool',
         sessionId: 's1',
-        toolRunId: 't1',
-        result: 'late real output',
-        isError: false
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't1',
+          status: 'completed',
+          rawOutput: 'late real output'
+        }
       })
       expect(toolResults(queries)).toEqual([
         { type: 'tool_result', toolRunId: 't1', result: 'late real output', isError: false }
@@ -695,10 +745,7 @@ describe('HistoryWriter — conversation engine key', () => {
       }) as unknown as TurnContext
 
     // A saved conversation selects its engine from this key when the request names none.
-    persistence.persist(turn('opencode-other', null), {
-      type: 'session.updated',
-      sessionId: 'conversation'
-    } as NormalizedEvent)
+    persistence.persist(turn('opencode-other', null), infoEvent('conversation'))
     expect(queries.getSessionById('conversation')?.provider_key).toBe('opencode-other')
 
     persistence.commitUserMessage(turn('opencode-local', 'conversation'), {
@@ -727,10 +774,14 @@ it('w16 keeps a replay from closing the current assistant row before a persisted
     const batch = { text: 'user input', messageKey: 'u:1', createdAt: 2 }
     expect(writer.commitUserMessage(turn, batch)).toEqual({ id: 1, created: true })
     writer.persist(turn, {
-      type: 'message.completed',
+      type: 'session.message',
       sessionId: 's',
-      messageKey: 'a:1',
-      message: { text: 'before the error' }
+      acp: {
+        sessionUpdate: 'agent_message',
+        messageId: 'm1',
+        content: [{ type: 'text', text: 'before the error' }]
+      },
+      oo: { messageKey: 'a:1' }
     })
     const current = turn.currentAssistantMessageId
     const preview = db.getSessionById('s')?.last_message_preview
@@ -744,17 +795,19 @@ it('w16 keeps a replay from closing the current assistant row before a persisted
     expect(() => writer.commitUserMessage(turn, { ...batch, text: 'different' })).toThrow(
       'different content'
     )
-    writer.persist(turn, {
-      type: 'error',
+    writer.commitFailure(turn, {
+      type: 'session.state',
       sessionId: 's',
-      messageKey: 'a:1',
-      failure: {
-        failureId: 'fault-1',
-        ownerUserMessageKey: 'u:1',
-        assistantMessageKey: 'a:1',
-        occurredAt: 4
-      },
-      error: { category: 'stream_error', message: 'failed', retryable: false }
+      oo: {
+        messageKey: 'a:1',
+        failure: {
+          failureId: 'fault-1',
+          ownerUserMessageKey: 'u:1',
+          assistantMessageKey: 'a:1',
+          occurredAt: 4
+        },
+        error: { category: 'stream_error', message: 'failed', retryable: false }
+      }
     })
     expect(loadSession(db, 's', () => '/fallback')?.messages).toMatchObject([
       { id: 'u:1', role: 'user', parts: [{ type: 'text', text: 'user input' }] },
@@ -806,7 +859,44 @@ describe('VP-06 HistoryWriter message_key & session-scoped upsert (w1~w7, w9~w15
     const { connection, db, writer, makeTurn } = setupDb()
     try {
       const turn = makeTurn()
-      for (const event of duplicateToolResultEvents()) writer.persist(turn, event)
+      const duplicateEvents: SessionEvent[] = [
+        {
+          type: 'session.tool',
+          sessionId: 's1',
+          acp: {
+            sessionUpdate: 'tool_call_update',
+            toolCallId: 'dup',
+            status: 'in_progress',
+            name: 'Agent',
+            rawInput: { description: 'First' }
+          },
+          oo: { messageKey: 'a:first' }
+        },
+        {
+          type: 'session.tool',
+          sessionId: 's1',
+          acp: {
+            sessionUpdate: 'tool_call_update',
+            toolCallId: 'dup',
+            status: 'in_progress',
+            name: 'Agent',
+            rawInput: { description: 'Second' }
+          },
+          oo: { messageKey: 'a:second' }
+        },
+        {
+          type: 'session.tool',
+          sessionId: 's1',
+          acp: {
+            sessionUpdate: 'tool_call_update',
+            toolCallId: 'dup',
+            status: 'completed',
+            rawOutput: 'paired output'
+          },
+          oo: { messageKey: 'a:first' }
+        }
+      ]
+      for (const event of duplicateEvents) writer.persist(turn, event)
       writer.finalizeTurn(turn)
       const parts = loadSession(db, 's1', () => '/tmp')!.messages.flatMap(
         (message) => message.parts
@@ -860,14 +950,22 @@ describe('VP-06 HistoryWriter message_key & session-scoped upsert (w1~w7, w9~w15
       const turn = makeTurn()
       const send = (
         text: string,
-        fields: Partial<Extract<NormalizedEvent, { type: 'message.completed' }>> = {}
-      ): void =>
+        fields: { messageKey?: string; nativeMessageId?: string; parentToolRunId?: string } = {}
+      ): void => {
         writer.persist(turn, {
-          type: 'message.completed',
-          sessionId: 's1',
-          message: { text },
-          ...fields
+          type: 'session.message',
+          sessionId: fields.parentToolRunId ? `subagent:${fields.parentToolRunId}` : 's1',
+          acp: {
+            sessionUpdate: 'agent_message',
+            messageId: 'm1',
+            content: [{ type: 'text', text }],
+            ...(fields.nativeMessageId !== undefined
+              ? { _meta: { [`${META}nativeMessageId`]: fields.nativeMessageId } }
+              : {})
+          },
+          ...(fields.messageKey !== undefined ? { oo: { messageKey: fields.messageKey } } : {})
         })
+      }
       send('A', { messageKey: 'a:A', nativeMessageId: 'native-A' })
       const a = turn.currentAssistantMessageId!
       send('B', { messageKey: 'a:B', nativeMessageId: 'native-B' })
@@ -877,18 +975,26 @@ describe('VP-06 HistoryWriter message_key & session-scoped upsert (w1~w7, w9~w15
       ).not.toThrow()
       send('child', { messageKey: 'a:A', nativeMessageId: 'native-child', parentToolRunId: 'task' })
       writer.persist(turn, {
-        type: 'message.reasoning',
-        text: 'separate session',
+        type: 'session.message',
         sessionId: 's2',
-        messageKey: 'a:A',
-        nativeMessageId: 'native-foreign'
+        acp: {
+          sessionUpdate: 'agent_thought',
+          messageId: 'm2',
+          content: [{ type: 'text', text: 'separate session' }],
+          _meta: { [`${META}nativeMessageId`]: 'native-foreign' }
+        },
+        oo: { messageKey: 'a:A' }
       })
       writer.persist(turn, {
-        type: 'message.reasoning',
-        text: 'no native id',
+        type: 'session.message',
         sessionId: 's1',
-        messageKey: 'a:A',
-        nativeMessageId: ''
+        acp: {
+          sessionUpdate: 'agent_thought',
+          messageId: 'm3',
+          content: [{ type: 'text', text: 'no native id' }],
+          _meta: { [`${META}nativeMessageId`]: '' }
+        },
+        oo: { messageKey: 'a:A' }
       })
       const lookup = vi.spyOn(db, 'findMessageByKey')
       send('+same', { messageKey: 'a:B' })
@@ -916,16 +1022,28 @@ describe('VP-06 HistoryWriter message_key & session-scoped upsert (w1~w7, w9~w15
     try {
       const turn = makeTurn()
       const bind = vi.spyOn(db.nativeHistory, 'bind')
-      const nativeEcho: NormalizedEvent = {
-        type: 'input.echo',
+      const pendingTool: SessionEvent<'session.tool'> = {
+        type: 'session.tool',
         sessionId: 's1',
-        text: 'echo',
-        nativeMessageId: 'native-echo'
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 't-pending',
+          status: 'pending',
+          _meta: { [`${META}nativeMessageId`]: 'native-echo' }
+        }
       }
-      expect(() => writer.persist(turn, nativeEcho)).not.toThrow()
+      expect(() => writer.persist(turn, pendingTool)).not.toThrow()
       expect(bind).not.toHaveBeenCalled()
-      writer.persist(turn, { type: 'message.reasoning', sessionId: 's1', text: 'active' })
-      writer.persist(turn, nativeEcho)
+      writer.persist(turn, {
+        type: 'session.message',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'agent_thought',
+          messageId: 'm1',
+          content: [{ type: 'text', text: 'active' }]
+        }
+      })
+      writer.persist(turn, pendingTool)
       expect(bind.mock.calls).toEqual([[turn.currentAssistantMessageId, 'native-echo']])
     } finally {
       connection.close()
@@ -972,38 +1090,67 @@ describe('VP-06 HistoryWriter message_key & session-scoped upsert (w1~w7, w9~w15
     try {
       const turn = makeTurn()
       writer.persist(turn, {
-        type: 'response.boundary',
+        type: 'session.state',
         sessionId: 's1',
-        messageKey: 'a:A',
-        boundary: { phase: 'begin', id: 'original' }
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'running',
+          _meta: { 'com.orcinus-orca/segment': 'original' }
+        }
+      })
+      writer.persist(turn, {
+        type: 'session.message',
+        sessionId: 's1',
+        oo: { messageKey: 'a:A' },
+        acp: {
+          sessionUpdate: 'agent_message',
+          messageId: 'mA',
+          content: [{ type: 'text', text: 'first' }]
+        }
       })
       const original = turn.currentAssistantMessageId!
       writer.persist(turn, {
-        type: 'response.boundary',
+        type: 'session.state',
         sessionId: 's1',
-        messageKey: 'a:B',
-        boundary: { phase: 'end', id: 'other', outcome: 'ended' }
+        oo: { messageKey: 'a:B' },
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'idle',
+          stopReason: 'end_turn',
+          _meta: { 'com.orcinus-orca/segment': 'other' }
+        }
       })
-      const b = turn.currentAssistantMessageId!
-      expect(b).not.toBe(original)
       expect(turn.responseBoundary?.id).toBe('original')
       writer.persist(turn, {
-        type: 'response.boundary',
+        type: 'session.state',
         sessionId: 's1',
-        boundary: { phase: 'end', id: 'missing', outcome: 'ended' }
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'idle',
+          stopReason: 'end_turn',
+          _meta: { 'com.orcinus-orca/segment': 'missing' }
+        }
       })
+      expect(turn.responseBoundary?.id).toBe('original')
       writer.persist(turn, {
-        type: 'response.boundary',
+        type: 'session.state',
         sessionId: 's1',
-        boundary: { phase: 'end', id: 'original', outcome: 'ended' }
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'idle',
+          stopReason: 'end_turn',
+          _meta: { 'com.orcinus-orca/segment': 'original' }
+        }
       })
       expect(turn.responseBoundary).toBeUndefined()
       expect(
-        db.loadParts('s1').map((row) => [row.message_id, JSON.parse(row.payload_json).boundary.id])
+        db
+          .loadParts('s1')
+          .filter((row) => row.type === 'response_boundary')
+          .map((row) => [row.message_id, JSON.parse(row.payload_json).boundary.id])
       ).toEqual([
         [original, 'original'],
-        [b, 'other'],
-        [b, 'original']
+        [original, 'original']
       ])
     } finally {
       connection.close()
@@ -1016,24 +1163,36 @@ describe('VP-06 HistoryWriter message_key & session-scoped upsert (w1~w7, w9~w15
       const t = makeTurn('s1')
       // w1: unkeyed events work as before
       writer.persist(t, {
-        type: 'message.completed',
+        type: 'session.message',
         sessionId: 's1',
-        message: { text: 'unkeyed' }
+        acp: {
+          sessionUpdate: 'agent_message',
+          messageId: 'm1',
+          content: [{ type: 'text', text: 'unkeyed' }]
+        }
       })
       // w2: new key closes previous row and creates a new row
       writer.persist(t, {
-        type: 'tool.call.started',
+        type: 'session.tool',
         sessionId: 's1',
-        toolRunId: 'tool-a',
-        toolName: 'Bash',
-        args: {},
-        messageKey: 'a:A'
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'tool-a',
+          status: 'in_progress',
+          name: 'Bash',
+          rawInput: {}
+        },
+        oo: { messageKey: 'a:A' }
       })
       writer.persist(t, {
-        type: 'message.completed',
+        type: 'session.message',
         sessionId: 's1',
-        message: { text: 'B text' },
-        messageKey: 'a:B'
+        acp: {
+          sessionUpdate: 'agent_message',
+          messageId: 'm2',
+          content: [{ type: 'text', text: 'B text' }]
+        },
+        oo: { messageKey: 'a:B' }
       })
       expect(
         connection.prepare('SELECT message_key, complete, content FROM messages ORDER BY idx').all()
@@ -1045,12 +1204,15 @@ describe('VP-06 HistoryWriter message_key & session-scoped upsert (w1~w7, w9~w15
       const rowB = t.currentAssistantMessageId
       // w3: late A tool result attaches to A row; row count unchanged; current row stays B
       writer.persist(t, {
-        type: 'tool.call.completed',
+        type: 'session.tool',
         sessionId: 's1',
-        toolRunId: 'tool-a',
-        result: 'late A',
-        isError: false,
-        messageKey: 'a:A'
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'tool-a',
+          status: 'completed',
+          rawOutput: 'late A'
+        },
+        oo: { messageKey: 'a:A' }
       })
       expect(t.currentAssistantMessageId).toBe(rowB)
       const loaded = loadSession(db, 's1', () => '/tmp')!
@@ -1062,90 +1224,139 @@ describe('VP-06 HistoryWriter message_key & session-scoped upsert (w1~w7, w9~w15
 
       writer.commitUserMessage(t, { text: 'question', messageKey: 'u:input', createdAt: 5 })
       // w4: all 8 event kinds persist message_key
-      const kinds: Array<[string, NormalizedEvent]> = [
+      const kinds: Array<[string, SessionEvent]> = [
         [
           'a:k1',
-          { type: 'message.completed', sessionId: 's1', message: { text: 't' }, messageKey: 'a:k1' }
+          {
+            type: 'session.message',
+            sessionId: 's1',
+            acp: {
+              sessionUpdate: 'agent_message',
+              messageId: 'mk1',
+              content: [{ type: 'text', text: 't' }]
+            },
+            oo: { messageKey: 'a:k1' }
+          }
         ],
-        ['a:k2', { type: 'message.reasoning', sessionId: 's1', text: 'r', messageKey: 'a:k2' }],
+        [
+          'a:k2',
+          {
+            type: 'session.message',
+            sessionId: 's1',
+            acp: {
+              sessionUpdate: 'agent_thought',
+              messageId: 'mk2',
+              content: [{ type: 'text', text: 'r' }]
+            },
+            oo: { messageKey: 'a:k2' }
+          }
+        ],
         [
           'a:k3',
           {
-            type: 'tool.call.started',
+            type: 'session.tool',
             sessionId: 's1',
-            toolRunId: 'c3',
-            toolName: 'Read',
-            args: {},
-            messageKey: 'a:k3'
+            acp: {
+              sessionUpdate: 'tool_call_update',
+              toolCallId: 'c3',
+              status: 'in_progress',
+              name: 'Read',
+              rawInput: {}
+            },
+            oo: { messageKey: 'a:k3' }
           }
         ],
         [
           'a:k4',
           {
-            type: 'tool.call.completed',
+            type: 'session.tool',
             sessionId: 's1',
-            toolRunId: 'c4',
-            result: 'ok',
-            isError: false,
-            messageKey: 'a:k4'
+            acp: {
+              sessionUpdate: 'tool_call_update',
+              toolCallId: 'c4',
+              status: 'completed',
+              rawOutput: 'ok'
+            },
+            oo: { messageKey: 'a:k4' }
           }
         ],
         [
           'a:k5',
           {
-            type: 'response.boundary',
+            type: 'session.state',
             sessionId: 's1',
-            boundary: { id: 'rb', phase: 'begin', kind: 'work' },
-            messageKey: 'a:k5'
-          } as NormalizedEvent
+            acp: {
+              sessionUpdate: 'state_update',
+              state: 'running',
+              _meta: { 'com.orcinus-orca/segment': 'rb' }
+            }
+          }
+        ],
+        [
+          'a:k5',
+          {
+            type: 'session.message',
+            sessionId: 's1',
+            oo: { messageKey: 'a:k5' },
+            acp: {
+              sessionUpdate: 'agent_message',
+              messageId: 'mk5',
+              content: [{ type: 'text', text: 'seg' }]
+            }
+          }
         ],
         [
           'a:k6',
           {
-            type: 'subagent.task',
+            type: 'session.task',
             sessionId: 's1',
-            toolUseId: 'sub6',
-            phase: 'settled',
-            background: true,
-            status: 'completed',
-            messageKey: 'a:k6'
-          } as NormalizedEvent
+            oo: { messageKey: 'a:k6', notice: { toolCallId: 'sub6', status: 'completed' } }
+          }
         ],
         [
           'a:k7',
           {
-            type: 'session.compacted',
+            type: 'session.compaction',
             sessionId: 's1',
-            trigger: 'auto',
-            preTokens: 1,
-            messageKey: 'a:k7'
-          } as NormalizedEvent
-        ],
-        [
-          'a:k8',
-          {
-            type: 'error',
-            sessionId: 's1',
-            error: { category: 'stream_error', message: 'e', retryable: false },
-            messageKey: 'a:k8',
-            failure: {
-              failureId: 'fault-8',
-              ownerUserMessageKey: 'u:input',
-              assistantMessageKey: 'a:k8',
-              occurredAt: 10
-            }
+            acp: {
+              sessionUpdate: 'compaction_update',
+              compactionId: 'c7',
+              status: 'completed',
+              _meta: { [`${META}trigger`]: 'auto', [`${META}preTokens`]: 1 }
+            },
+            oo: { messageKey: 'a:k7' }
           }
         ]
       ]
       for (const [key, ev] of kinds) {
         writer.persist(t, ev)
-        expect(db.findMessageByKey('s1', key)?.role).toBe('assistant')
+        if (ev.type !== 'session.state')
+          expect(db.findMessageByKey('s1', key)?.role).toBe('assistant')
       }
-      writer.persist(t, {
-        type: 'response.boundary',
+      writer.commitFailure(t, {
+        type: 'session.state',
         sessionId: 's1',
-        messageKey: 'a:k5',
-        boundary: { id: 'rb', phase: 'end', outcome: 'ended' }
+        oo: {
+          messageKey: 'a:k8',
+          error: { category: 'stream_error', message: 'e', retryable: false },
+          failure: {
+            failureId: 'fault-8',
+            ownerUserMessageKey: 'u:input',
+            assistantMessageKey: 'a:k8',
+            occurredAt: 10
+          }
+        }
+      })
+      expect(db.findMessageByKey('s1', 'a:k8')?.role).toBe('assistant')
+      writer.persist(t, {
+        type: 'session.state',
+        sessionId: 's1',
+        acp: {
+          sessionUpdate: 'state_update',
+          state: 'idle',
+          stopReason: 'end_turn',
+          _meta: { 'com.orcinus-orca/segment': 'rb' }
+        }
       })
       const written = loadSession(db, 's1', () => '/tmp')!.messages
       expect(
@@ -1155,12 +1366,13 @@ describe('VP-06 HistoryWriter message_key & session-scoped upsert (w1~w7, w9~w15
         ['a:k2', ['reasoning']],
         ['a:k3', ['tool_call']],
         ['a:k4', ['tool_result']],
-        ['a:k5', ['response_boundary', 'response_boundary']],
+        ['a:k5', ['response_boundary', 'text']],
         ['a:k6', ['subagent_notice']],
-        ['a:k7', ['compact_boundary']],
+        // 실패 기록은 현재 어시스턴트 캐시를 바꾸지 않는다(writer.commitFailure) — 구간 끝은 캐시의 메시지 a:k7 에 붙는다.
+        ['a:k7', ['compact_boundary', 'response_boundary']],
         ['a:k8', ['error']]
       ])
-      expect(written.find((m) => m.id === 'a:k5')?.parts.at(-1)).toMatchObject({
+      expect(written.find((m) => m.id === 'a:k7')?.parts.at(-1)).toMatchObject({
         boundary: { id: 'rb', phase: 'end' }
       })
     } finally {
@@ -1312,19 +1524,27 @@ describe('VP-06 HistoryWriter message_key & session-scoped upsert (w1~w7, w9~w15
       // w6: assistant event with user messageKey throws
       expect(() =>
         writer.persist(t, {
-          type: 'message.completed',
+          type: 'session.message',
           sessionId: 's1',
-          message: { text: 'bad' },
-          messageKey: 'u:same'
+          acp: {
+            sessionUpdate: 'agent_message',
+            messageId: 'm-bad',
+            content: [{ type: 'text', text: 'bad' }]
+          },
+          oo: { messageKey: 'u:same' }
         })
       ).toThrow()
 
       // Start an assistant row so w5 can verify it is not finalized on recommit
       writer.persist(t, {
-        type: 'message.completed',
+        type: 'session.message',
         sessionId: 's1',
-        message: { text: 'working' },
-        messageKey: 'a:work'
+        acp: {
+          sessionUpdate: 'agent_message',
+          messageId: 'm-work',
+          content: [{ type: 'text', text: 'working' }]
+        },
+        oo: { messageKey: 'a:work' }
       })
       const activeId = t.currentAssistantMessageId
       const writes = connection.prepare('SELECT total_changes() AS count')
@@ -1440,18 +1660,26 @@ describe('VP-06 HistoryWriter message_key & session-scoped upsert (w1~w7, w9~w15
 
       // w7: recordAskAnswers attaches to owner key row
       writer.persist(t1, {
-        type: 'tool.call.started',
+        type: 'session.tool',
         sessionId: 's1',
-        toolRunId: 'ask-1',
-        toolName: 'AskUserQuestion',
-        args: {},
-        messageKey: 'a:ask-row'
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'ask-1',
+          status: 'in_progress',
+          name: 'AskUserQuestion',
+          rawInput: {}
+        },
+        oo: { messageKey: 'a:ask-row' }
       })
       writer.persist(t1, {
-        type: 'message.completed',
+        type: 'session.message',
         sessionId: 's1',
-        message: { text: 'later' },
-        messageKey: 'a:later'
+        acp: {
+          sessionUpdate: 'agent_message',
+          messageId: 'm-later',
+          content: [{ type: 'text', text: 'later' }]
+        },
+        oo: { messageKey: 'a:later' }
       })
       writer.recordAskAnswers(t1, [
         { toolUseId: 'ask-1', output: { answers: { q: 'yes' } }, messageKey: 'a:ask-row' }
@@ -1465,20 +1693,26 @@ describe('VP-06 HistoryWriter message_key & session-scoped upsert (w1~w7, w9~w15
 
       // w13: duplicate tool.call.completed updates in place without adding a second part
       writer.persist(t1, {
-        type: 'tool.call.completed',
+        type: 'session.tool',
         sessionId: 's1',
-        toolRunId: 'shared-tool',
-        result: 'v1',
-        isError: false,
-        messageKey: 'a:ask-row'
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'shared-tool',
+          status: 'completed',
+          rawOutput: 'v1'
+        },
+        oo: { messageKey: 'a:ask-row' }
       })
       writer.persist(t1, {
-        type: 'tool.call.completed',
+        type: 'session.tool',
         sessionId: 's1',
-        toolRunId: 'shared-tool',
-        result: 'v2',
-        isError: false,
-        messageKey: 'a:ask-row'
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'shared-tool',
+          status: 'completed',
+          rawOutput: 'v2'
+        },
+        oo: { messageKey: 'a:ask-row' }
       })
       const afterW13 = loadSession(db, 's1', () => '/tmp')!.messages.find(
         (m) => m.id === 'a:ask-row'
@@ -1491,20 +1725,27 @@ describe('VP-06 HistoryWriter message_key & session-scoped upsert (w1~w7, w9~w15
 
       // w14: session s2 with the same toolRunId must NOT overwrite session s1
       writer.persist(t2, {
-        type: 'tool.call.started',
+        type: 'session.tool',
         sessionId: 's2',
-        toolRunId: 'shared-tool',
-        toolName: 'Bash',
-        args: {},
-        messageKey: 'a:s2-row'
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'shared-tool',
+          status: 'in_progress',
+          name: 'Bash',
+          rawInput: {}
+        },
+        oo: { messageKey: 'a:s2-row' }
       })
       writer.persist(t2, {
-        type: 'tool.call.completed',
+        type: 'session.tool',
         sessionId: 's2',
-        toolRunId: 'shared-tool',
-        result: 's2-result',
-        isError: false,
-        messageKey: 'a:s2-row'
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'shared-tool',
+          status: 'completed',
+          rawOutput: 's2-result'
+        },
+        oo: { messageKey: 'a:s2-row' }
       })
       writer.recordAskAnswers(t2, [
         { toolUseId: 'ask-1', output: { answers: { q: 's2-no' } }, messageKey: 'a:s2-row' }
@@ -1529,12 +1770,15 @@ describe('VP-06 HistoryWriter message_key & session-scoped upsert (w1~w7, w9~w15
 
       // w15: within the same session, updating toolRunId that already exists on an earlier row updates that row (no duplicate)
       writer.persist(t1, {
-        type: 'tool.call.completed',
+        type: 'session.tool',
         sessionId: 's1',
-        toolRunId: 'shared-tool',
-        result: 'v3-updated-earlier',
-        isError: false,
-        messageKey: 'a:later'
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'shared-tool',
+          status: 'completed',
+          rawOutput: 'v3-updated-earlier'
+        },
+        oo: { messageKey: 'a:later' }
       })
       const s1Final = loadSession(db, 's1', () => '/tmp')!
       const allShared = s1Final.messages.flatMap((m) =>

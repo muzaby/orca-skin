@@ -1,0 +1,199 @@
+{
+  "version": 1,
+  "handoff": "0343",
+  "label": "r1.1",
+  "kind": "impl",
+  "task": null,
+  "dryRun": false,
+  "head": "a2b43bb8929e02ac4de3568f8a88ed82aa248eab",
+  "dirty": true,
+  "roundBase": "4c5f9ba22fd035fb202c5bf62e918b1085de34d5",
+  "previous": null,
+  "startedAt": "2026-12-09T23:39:03.047Z",
+  "finishedAt": "2026-12-09T23:39:13.484Z",
+  "elapsedSeconds": 10,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0343-hook-legacy-removal/tests/adapter.sdk-hooks.test.ts",
+      "target": "app/src/agent/adapters/claude/adapter.sdk-hooks.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0343-hook-legacy-removal/tests/deployer.plugin-layout.test.ts",
+      "target": "app/src/agent/features/extensions/claude/deployer.plugin-layout.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0343-hook-legacy-removal/tests/legacy-hook-contract.test.ts",
+      "target": "app/scripts/policy/legacy-hook-contract.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-04",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapt.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 612,
+      "summary": "vitest 46 passed (46)"
+    },
+    {
+      "id": "VP-02",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.sdk-hooks.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 903,
+      "summary": "vitest 8 passed (8)"
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.turnEnd.test.ts src/agent/adapters/claude/adapter.plan-file.test.ts src/agent/adapters/claude/turn-end-hook.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1032,
+      "summary": "vitest 38 passed (38)"
+    },
+    {
+      "id": "VP-03",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/extensions/claude/deployer.plugin-layout.test.ts src/agent/features/extensions/claude/deployer.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 800,
+      "summary": "vitest 17 passed (17)"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/legacy-hook-contract.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 723,
+      "summary": "vitest 8 passed (8)"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "700-800",
+      "cite": "AC2·AC3 · D-002·D-003 — Claude 턴의 SDK hook 은 어댑터 내부 정책 일곱 개(계획 파일·출력 파일·입력 수신·턴 종료·작업 폴더 가드·MCP 제외·압축 요약)만으로 조립되고, 어느 것도 도구 실행을 허가(allow)하지 않는다",
+      "terms": 43,
+      "inRound": 0
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/adapters/claude/adapt.ts",
+      "lines": "176-259",
+      "cite": "MD-01 · D-003 — mergeHooks 는 조각 순서대로 이벤트별 매처 배열을 이어 붙이고, hooks 가 없는 조각은 건너뛰며, 모든 조각이 비면 빈 객체를 돌려준다",
+      "terms": 19,
+      "inRound": 0
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/features/extensions/claude/plugin.ts",
+      "lines": "55-80",
+      "cite": "AC4 · D-005 — Claude 플러그인 패키지는 매니페스트·skills·agents·.mcp.json 만 갖고 hooks 스캐폴드를 만들지 않는다",
+      "terms": 0,
+      "inRound": 0
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.sdk-hooks.test.ts",
+      "result": "pass",
+      "ms": 977,
+      "summary": "vitest 8 passed (8)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapt.test.ts",
+      "result": "pass",
+      "ms": 637,
+      "summary": "vitest 46 passed (46)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/extensions/claude/deployer.plugin-layout.test.ts",
+      "result": "pass",
+      "ms": 704,
+      "summary": "vitest 2 passed (2)"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1032,
+      "summary": "vitest 7 failed | 1 passed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "old": "makeWorkspaceGuardHook(cwd, additionalDirectories, nativePaths.root),",
+        "new": "",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.sdk-hooks.test.ts",
+        "reason": "D-002·D-003 · AC3 — 작업 폴더 가드 조각이 병합에서 빠지면 밖 쓰기가 PreToolUse 에서 막히지 않고 PreToolUse 매처가 하나 준다"
+      }
+    },
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1014,
+      "summary": "vitest 6 failed | 2 passed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "old": "makeMcpExclusionHook(() => excludedMcp)",
+        "new": "{}",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.sdk-hooks.test.ts",
+        "reason": "D-003 · AC2 — 확인 못 한 MCP 를 막는 조각을 빈 조각으로 바꾸면 차단 정책 하나가 조용히 사라진다(형제 조각과 같은 자리)"
+      }
+    },
+    {
+      "id": "M3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 663,
+      "summary": "vitest 2 failed | 44 passed (46)",
+      "equivalent": false,
+      "spec": {
+        "id": "M3",
+        "file": "src/agent/adapters/claude/adapt.ts",
+        "old": "merged[event] = [...(merged[event] ?? []), ...matchers]",
+        "new": "merged[event] = [...matchers]",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapt.test.ts",
+        "reason": "MD-01 · D-003 — 이어 붙이기를 덮어쓰기로 바꾸면 같은 이벤트(Stop·PreToolUse·PostToolUse)의 앞 조각 매처가 사라진다"
+      }
+    },
+    {
+      "id": "M4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 706,
+      "summary": "vitest 2 failed (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "M4",
+        "file": "src/agent/features/extensions/claude/plugin.ts",
+        "old": "mkdir(agentsDir, { recursive: true }),",
+        "new": "mkdir(agentsDir, { recursive: true }),\n    mkdir(join(pluginRoot, 'hooks'), { recursive: true }),",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/extensions/claude/deployer.plugin-layout.test.ts",
+        "reason": "D-005 · AC4 — 형제 스캐폴드(agents) 옆에 hooks 스캐폴드를 되살리면 엔진 hook 자산 자리가 다시 배포된다"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

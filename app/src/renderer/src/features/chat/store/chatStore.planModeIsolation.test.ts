@@ -1,12 +1,10 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { describe, expect, it } from 'vitest'
 import { APPROVAL_SAMPLE } from '../../../../../shared/contract-approval-events.testfixture'
-import type {
-  ApprovalResolution,
-  NormalizedEvent,
-  PermissionAction
-} from '../../../../../shared/ipc'
+import type { ApprovalResolution, PermissionAction } from '../../../../../shared/ipc'
 import { chatActions, ingestChatEvent, useChatStore } from './chatStore'
 import { installChatStoreHarness } from './chatStore.testHarness'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 // 에이전트의 ExitPlanMode 요청 이벤트·응답·메시지는 계약 표본이다(생산은 src/agent/app/chat-turn/approval.contract.test 가 본다).
 const { approvalId } = APPROVAL_SAMPLE
@@ -26,7 +24,7 @@ describe('0249 independent X2 — plan acceptance ownership and child mode isola
       }
       useChatStore.setState({ sessions: { ...start.sessions, neighbor } })
       const sample = APPROVAL_SAMPLE.plan[scope]
-      ingestChatEvent(sample.requested as NormalizedEvent)
+      ingestChatEvent(legacyToSessionEvent(sample.requested as TestWireEvent))
       expect(
         useChatStore.getState().sessions.s.session.pendingPlanReview?.providerRequest?.agentId
       ).toBe(scope === 'child' ? APPROVAL_SAMPLE.plan.child.agentId : undefined)
@@ -80,20 +78,24 @@ describe('0249 independent X2 — plan acceptance ownership and child mode isola
         request: { requestId: approvalId, plan: '# Current plan' },
         providerRequest: { requestId: `control-${approvalId}`, toolUseId: `exit-${approvalId}` }
       }
-      ingestChatEvent({
-        type: 'permission.requested',
-        sessionId: 's',
-        approvalId,
-        origin: 'agent',
-        action
-      })
-      if (state === 'already-resolved') {
-        ingestChatEvent({
-          type: 'permission.resolved',
+      ingestChatEvent(
+        legacyToSessionEvent({
+          type: 'permission.requested',
           sessionId: 's',
           approvalId,
-          resolution: { behavior: 'deny' }
+          origin: 'agent',
+          action
         })
+      )
+      if (state === 'already-resolved') {
+        ingestChatEvent(
+          legacyToSessionEvent({
+            type: 'permission.resolved',
+            sessionId: 's',
+            approvalId,
+            resolution: { behavior: 'deny' }
+          })
+        )
         expect(useChatStore.getState().sessions.s.session.pendingPlanReview).toBeNull()
       }
       const before = useChatStore.getState().sessions.s.session
@@ -148,7 +150,7 @@ describe('0249 independent X2 — plan acceptance ownership and child mode isola
         session: { ...start.sessions.s.session, sessionId: 'neighbor' }
       }
       useChatStore.setState({ sessions: { ...start.sessions, neighbor } })
-      ingestChatEvent(APPROVAL_SAMPLE.plan.main.requested as NormalizedEvent)
+      ingestChatEvent(legacyToSessionEvent(APPROVAL_SAMPLE.plan.main.requested as TestWireEvent))
       const review = useChatStore.getState().sessions.s.session.pendingPlanReview!
       expect(review.requestId).toBe(approvalId)
       const before = useChatStore.getState().sessions.s.session
@@ -162,7 +164,9 @@ describe('0249 independent X2 — plan acceptance ownership and child mode isola
         approvalId: review.requestId,
         resolution
       })
-      ingestChatEvent({ ...APPROVAL_SAMPLE.resolved.owned, resolution } as NormalizedEvent)
+      ingestChatEvent(
+        legacyToSessionEvent({ ...APPROVAL_SAMPLE.resolved.owned, resolution } as TestWireEvent)
+      )
       const resolved = useChatStore.getState().sessions.s.session
       expect(resolved.pendingPlanReview).toBeNull()
       expect(resolved.planContent).toBe(APPROVAL_SAMPLE.plan.input.plan)

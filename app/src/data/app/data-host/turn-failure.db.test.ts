@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { LoadedMessage, NormalizedEvent } from '../../../shared/ipc'
+import type { SessionEvent } from '../../../shared/session-events'
 import { createPeerLink, type PeerLink } from '../../../node/infra/ipc/peer-link'
 import { createPeerLoopback } from '../../../node/infra/ipc/peer-loopback.testfixture'
 import { applyMigrations } from '../../infra/db/migrate'
@@ -13,6 +14,7 @@ import { readHistoryPage } from '../../features/history/history-page'
 import { readHistorySource } from '../../features/history/reader'
 import { HistoryIndex } from '../../features/history/turn-index'
 import { createPersistenceReceiver } from './persistence-receiver'
+import { SEGMENT_META } from '../../../shared/session-segment'
 
 type Failure = Extract<NormalizedEvent, { type: 'error' }>
 let root: string, sqlite: Database.Database, db: DbQueries, sender: PeerLink<'agent'>
@@ -76,8 +78,18 @@ function fault(sessionId: string, owner: string, id: string, nativeMessageId?: s
     }
   }
 }
+const toFailureEvent = (ev: Failure): SessionEvent => ({
+  type: 'session.state' as const,
+  sessionId: ev.sessionId ?? '',
+  oo: {
+    messageKey: ev.messageKey,
+    ...(ev.nativeMessageId !== undefined ? { nativeMessageId: ev.nativeMessageId } : {}),
+    ...(ev.failure !== undefined ? { failure: ev.failure } : {}),
+    error: ev.error
+  }
+})
 const persist = (ev: Failure): Promise<unknown> =>
-  sender.request('turn.failureEvent', { turnKey: ev.sessionId, ev })
+  sender.request('turn.failureEvent', { turnKey: ev.sessionId, event: toFailureEvent(ev) })
 const messages = (id: string): LoadedMessage[] =>
   readHistorySource(db, id, undefined, db.historyIndex.headers(id)).messages
 const count = (table: string): number =>
@@ -171,14 +183,16 @@ it('rejects a role/owner mismatch and rolls back new assistant, shifted indices,
   begin('one')
   expect(await persist(ev)).toEqual(ev.failure)
   const bare = {
-    type: 'error',
+    type: 'session.state' as const,
     sessionId: 'one',
-    messageKey: 'a:unowned',
-    error: ev.error
-  } as const
-  sender.notify('turn.event', { turnKey: 'one', ev: bare })
+    oo: {
+      messageKey: 'a:unowned',
+      error: ev.error
+    }
+  }
+  sender.notify('turn.event', { turnKey: 'one', event: bare })
   await expect(
-    sender.request('turn.failureEvent', { turnKey: 'one', ev: bare })
+    sender.request('turn.failureEvent', { turnKey: 'one', event: bare })
   ).resolves.toBeNull()
   expect(db.findMessageByKey('one', 'a:unowned')).toBeUndefined()
   expect(messages('one').map((m) => m.id)).toEqual(['u:one', 'a:first', 'u:two', 'a:second'])
@@ -308,7 +322,7 @@ it('accepts a committed received input and rejects cross-session, malformed and 
   expect(
     await sender.request('turn.failureEvent', {
       turnKey: 'one',
-      ev: fault('two', 'u:foreign', 'bad-session')
+      event: toFailureEvent(fault('two', 'u:foreign', 'bad-session'))
     })
   ).toBeNull()
   expect(count('turn_failures')).toBe(1)
@@ -322,7 +336,12 @@ it('restores a deferred error part from bounded SQLite body chunks after its pro
   const text = '본문 🦦'.repeat(48000)
   sender.notify('turn.event', {
     turnKey: sessionId,
-    ev: { type: 'message.completed', messageKey: ev.messageKey, sessionId, message: { text } }
+    event: {
+      type: 'session.message',
+      sessionId,
+      acp: { sessionUpdate: 'agent_message', content: [{ type: 'text', text }] },
+      oo: { messageKey: ev.messageKey }
+    }
   })
   expect(await persist(ev)).toEqual(ev.failure)
   for (let i = 0; i < 8; i++) await commit(sessionId, 'u:later' + i, 'later' + i)
@@ -420,19 +439,33 @@ it('stores a late Work terminal inside the exact response boundary and rejects a
   })
   await commit(sessionId, 'u:prompt')
   const ev = fault(sessionId, 'u:prompt', 'work')
-  for (const id of ['earlier', 'failed-boundary']) {
-    for (const phase of ['begin', 'end'] as const) {
-      sender.notify('turn.event', {
-        turnKey: sessionId,
-        ev: {
-          type: 'response.boundary',
-          sessionId,
-          messageKey: ev.messageKey,
-          boundary: phase === 'begin' ? { id, phase } : { id, phase, outcome: 'failed' }
-        }
-      })
+  // Work 구간은 ACP 상태 갱신의 세그먼트 id 로 정해진다(0360 D-006). running 이 구간을 열고 첫 표시 내용이 시작 조각을
+  // 쓰며, 끝 사유 있는 idle 이 끝 조각을 쓴다. 두 구간은 같은 어시스턴트 메시지에 쌓인다.
+  const segment = (id: string, state: 'running' | 'idle', stopReason?: string): unknown => ({
+    type: 'session.state',
+    sessionId,
+    acp: {
+      sessionUpdate: 'state_update',
+      state,
+      ...(stopReason !== undefined ? { stopReason } : {}),
+      _meta: { [SEGMENT_META]: id }
     }
-  }
+  })
+  const answer = (text: string): unknown => ({
+    type: 'session.message',
+    sessionId,
+    acp: { sessionUpdate: 'agent_message', content: [{ type: 'text', text }] },
+    oo: { messageKey: ev.messageKey }
+  })
+  const turnEvents: unknown[] = [
+    segment('earlier', 'running'),
+    answer('first'),
+    segment('earlier', 'idle', 'end_turn'),
+    segment('failed-boundary', 'running'),
+    answer('second'),
+    segment('failed-boundary', 'idle', 'error')
+  ]
+  for (const event of turnEvents) sender.notify('turn.event', { turnKey: sessionId, event })
   ev.failure!.responseBoundaryId = 'failed-boundary'
   expect(await persist(ev)).toEqual(ev.failure)
   const parts = messages(sessionId)[1].parts
@@ -442,8 +475,10 @@ it('stores a late Work terminal inside the exact response boundary and rejects a
     )
   ).toEqual([
     'earlier begin',
+    'text',
     'earlier end',
     'failed-boundary begin',
+    'text',
     'error',
     'failed-boundary end'
   ])

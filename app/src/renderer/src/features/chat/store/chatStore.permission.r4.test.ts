@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { chatActions, ingestChatEvent, useChatStore } from './chatStore'
 import { installChatStoreHarness, harnessSession } from './chatStore.testHarness'
 import type { NormalizedPermissionMode } from '../../../../../shared/permission-mode'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 let harness: ReturnType<typeof installChatStoreHarness>
 function deferred(): {
   promise: Promise<NormalizedPermissionMode | undefined>
@@ -86,21 +87,25 @@ describe('r4 permission applied response lifetime', () => {
     expect(harnessSession().permissionModeError).toBe(false)
   })
   it('plan approval has Work manual target and original allow response', () => {
-    ingestChatEvent({
-      type: 'session.updated',
-      sessionId: 's',
-      patch: { permissionMode: 'plan' }
-    })
-    ingestChatEvent({
-      type: 'permission.requested',
-      sessionId: 's',
-      approvalId: 'p1',
-      origin: 'agent',
-      action: {
-        kind: 'plan_review',
-        request: { requestId: 'p1', plan: '# Work plan' }
-      }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'session.updated',
+        sessionId: 's',
+        patch: { permissionMode: 'plan' }
+      })
+    )
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'permission.requested',
+        sessionId: 's',
+        approvalId: 'p1',
+        origin: 'agent',
+        action: {
+          kind: 'plan_review',
+          request: { requestId: 'p1', plan: '# Work plan' }
+        }
+      })
+    )
     chatActions.approvePlan('p1')
     expect(harness.permissionRespond).toHaveBeenCalledWith({
       approvalId: 'p1',
@@ -116,11 +121,13 @@ describe('r4 authoritative patch and request response races', () => {
     const pending = deferred()
     harness.permissionSetMode.mockReturnValueOnce(pending.promise)
     chatActions.setPermissionMode('bypass')
-    ingestChatEvent({
-      type: 'session.updated',
-      sessionId: 's',
-      patch: { permissionMode: 'default' }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'session.updated',
+        sessionId: 's',
+        patch: { permissionMode: 'default' }
+      })
+    )
     pending.resolve('bypass')
     await settle()
     expect(harnessSession().permissionMode).toBe('bypass')
@@ -129,11 +136,13 @@ describe('r4 authoritative patch and request response races', () => {
     const pending = deferred()
     harness.permissionSetMode.mockReturnValueOnce(pending.promise)
     chatActions.setPermissionMode('auto_classified')
-    ingestChatEvent({
-      type: 'session.updated',
-      sessionId: 's',
-      patch: { permissionMode: 'auto_classified' }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'session.updated',
+        sessionId: 's',
+        patch: { permissionMode: 'auto_classified' }
+      })
+    )
     pending.resolve(undefined)
     await settle()
     expect(harnessSession().permissionMode).toBe('auto_classified')

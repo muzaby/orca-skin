@@ -45,6 +45,11 @@ function harness(): {
       })
   )
   const request = createApprovalRequester({
+    publisher: {
+      publish: (input: { route: string; event: unknown }) => {
+        if (input.route !== 'background') void sendChatEvent({} as never, input.event as never)
+      }
+    },
     wc: {},
     approvals: { register, isSessionAllowed: () => false },
     permissionModes: { setMode: vi.fn() },
@@ -81,9 +86,11 @@ describe('createApprovalRequester provider identity', () => {
     expect(register).toHaveBeenCalledTimes(1)
     expect(sendChatEvent).toHaveBeenCalledTimes(1)
     expect(sendChatEvent.mock.calls[0][1]).toMatchObject({
-      action: {
-        providerRequest: { requestId: 'r1', toolUseId: 'tool-r1', generation: 'g1' },
-        input: { command: 'echo raw', unknownField: { keep: true } }
+      oo: {
+        action: {
+          providerRequest: { requestId: 'r1', toolUseId: 'tool-r1', generation: 'g1' },
+          input: { command: 'echo raw', unknownField: { keep: true } }
+        }
       }
     })
 

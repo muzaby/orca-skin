@@ -7,7 +7,7 @@ import type { HookInput, Options } from '@anthropic-ai/claude-agent-sdk'
 import type { ArtifactRef } from '../../shared/artifacts'
 import type { DbQueries } from '../../data/infra/db'
 import type { NormalizedEvent, Settings } from '../../shared/ipc'
-import type { BackgroundEvent, ProviderMessageEvent } from '../../shared/background-task'
+import type { BackgroundFact, ProviderRecord } from '../../shared/background-task'
 import type { TurnExtensions } from '../adapters/common/turn'
 
 const mock = vi.hoisted(() => ({
@@ -25,6 +25,8 @@ import { ClaudeAdapter } from '../adapters/claude/adapter'
 import { ExtensionBuilder } from '../features/extensions/common/builder'
 import { prepareAgentExtensionProfile } from './harnesses/registry'
 import { sendPrepared } from '../adapters/claude/prepared.testfixture'
+import { acpApprovalClient } from '../adapters/common/acp-requests.testfixture'
+import { tapProviderRecords } from '../adapters/common/acp-records.testfixture'
 
 let nativeConfig: string
 beforeEach(async () => {
@@ -62,12 +64,12 @@ it('keeps Work questions, denied tools and cancellation on existing SDK control 
       : { behavior: 'deny' as const, message: 'fixture denied' }
   )
   const live = await sendPrepared(new ClaudeAdapter(), {
-    sessionId: null,
+    sessionId: 'work-runtime-session',
     cwd: resolve('.'),
     env: { CLAUDE_CONFIG_DIR: nativeConfig },
     text: 'fixture',
     extensions: await workExtensions(),
-    requestApproval: approve
+    acpClient: acpApprovalClient(approve)
   })
   try {
     const options: Options = mock.query.mock.calls[0][0].options
@@ -228,11 +230,16 @@ it('preserves Work background notifications as provider events without asking fo
     env: { CLAUDE_CONFIG_DIR: nativeConfig },
     text: 'fixture',
     extensions: await workExtensions(),
-    requestApproval: approve
+    acpClient: acpApprovalClient(approve)
   })
+  const tap = await tapProviderRecords(live)
   try {
-    const events: (BackgroundEvent | ProviderMessageEvent)[] = []
-    for await (const batch of live.eventBatches) events.push(...(batch.providerEvents ?? []))
+    // 배치 스트림을 끝까지 소진해 턴을 닫는다 — 배경 사실은 tap 이 받는다.
+    for await (const batch of live.eventBatches) {
+      void batch
+    }
+    await tap.settle()
+    const events: (BackgroundFact | ProviderRecord)[] = tap.facts
     expect(events).toContainEqual(
       expect.objectContaining({
         type: 'background.snapshot',

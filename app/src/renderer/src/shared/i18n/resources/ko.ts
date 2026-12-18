@@ -830,6 +830,7 @@ export const ko = {
       task: '작업 알림',
       peer: '다른 에이전트'
     },
+    messagePending: '보내는 중',
     artifactViewer: {
       open: '{{title}} 미리보기',
       title: '파일 뷰어',

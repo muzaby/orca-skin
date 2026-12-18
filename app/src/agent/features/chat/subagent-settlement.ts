@@ -1,22 +1,20 @@
+import type { SessionEvent } from '../../../shared/session-events'
+import { toolSettlementEvent, type SubagentFacts } from '../../../shared/session-facts'
 // 서브에이전트 종료 → transcript 권위 tool_result 이벤트 빌더 (순수). 0050 까지 ipc/chat 에
 // 있었으나, TurnCoordinator(L1 가로축 구동체, 0052)가 reduce 단계에서 직접 소비하므로 L1
 // lifecycle 로 내린다 — L1 은 L3(ipc)를 import 할 수 없기 때문. 기존 import 경로는 ipc/chat
 // 의 배럴 re-export 로 무회귀 유지.
-
-import type { NormalizedEvent } from '../../../shared/ipc'
 
 type OpenToolRunInfo = { parentToolRunId?: string }
 type OpenToolRunEntries = Iterable<[string, OpenToolRunInfo]>
 
 interface SubagentSettlementInput {
   sessionId: string
-  task: Extract<NormalizedEvent, { type: 'subagent.task' }>
+  task: SubagentFacts
   openToolRuns: OpenToolRunEntries
 }
 
-function subagentParentResult(
-  ev: Extract<NormalizedEvent, { type: 'subagent.task' }>
-): { result: unknown; isError: boolean } | null {
+function subagentParentResult(ev: SubagentFacts): { result: unknown; isError: boolean } | null {
   switch (ev.status) {
     case 'stopped':
       // `message` 는 건드리지 않는다 — 사용자 중단 행의 표시 문구는 UI 가 소유하고(0204 AT-31
@@ -46,7 +44,7 @@ function subagentParentResult(
   }
 }
 
-function subagentMetaFrom(ev: Extract<NormalizedEvent, { type: 'subagent.task' }>): {
+function subagentMetaFrom(ev: SubagentFacts): {
   subagentMeta?: { durationMs?: number; toolUses?: number }
 } {
   if (ev.durationMs === undefined && ev.toolUses === undefined) return {}
@@ -65,34 +63,32 @@ export function createSubagentSettlementEvents({
   sessionId,
   task,
   openToolRuns
-}: SubagentSettlementInput): Extract<NormalizedEvent, { type: 'tool.call.completed' }>[] {
+}: SubagentSettlementInput): SessionEvent<'session.tool'>[] {
   const parent = subagentParentResult(task)
   if (!parent) return []
 
   const parentId = task.toolUseId
-  const events: Extract<NormalizedEvent, { type: 'tool.call.completed' }>[] = [
-    {
-      type: 'tool.call.completed',
-      sessionId,
-      toolRunId: parentId,
+  const events: SessionEvent<'session.tool'>[] = [
+    toolSettlementEvent(sessionId, {
+      toolCallId: parentId,
       result: parent.result,
       isError: parent.isError,
       ...subagentMetaFrom(task)
-    }
+    })
   ]
 
   if (!parent.isError) return events
 
   for (const [toolRunId, info] of openToolRuns) {
     if (toolRunId === parentId || info.parentToolRunId !== parentId) continue
-    events.push({
-      type: 'tool.call.completed',
-      sessionId,
-      toolRunId,
-      result: { reason: 'aborted', message: '서브에이전트 중단으로 종료됨' },
-      isError: true,
-      parentToolRunId: parentId
-    })
+    events.push(
+      toolSettlementEvent(sessionId, {
+        toolCallId: toolRunId,
+        result: { reason: 'aborted', message: '서브에이전트 중단으로 종료됨' },
+        isError: true,
+        parentToolRunId: parentId
+      })
+    )
   }
 
   return events

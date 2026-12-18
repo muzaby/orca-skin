@@ -81,6 +81,7 @@ vi.mock('../../features/chat/turn-coordinator', () => ({
 }))
 
 import { handleChatSend } from './send'
+import { sendingPublisher } from './publisher.testfixture'
 import { normalizeAttachments } from '../../../node/features/chat/attachments'
 import { enqueueTurnPrompt } from './enqueue'
 import { runTurnWithContinuations } from './post-turn'
@@ -176,10 +177,10 @@ function makeHarness(sessionId?: string) {
       },
       getCwd: () => '/source/repo',
       ensureExtensionsDeployedForTurn: vi.fn(async () => undefined),
-      extensions: { build: vi.fn(() => ({ skills: [], hooks: { normalized: {} } })) }
+      extensions: { build: vi.fn(() => ({ skills: [] })) }
     }),
     supervisor,
-    bus: {},
+    publisher: sendingPublisher(mocks.sendChatEvent),
     approvals: {},
     persistence: {},
     permissionModes: { setMode: vi.fn() },
@@ -230,7 +231,7 @@ describe('handleChatSend worktree production wiring', () => {
     mocks.acquireTurnRuntime.mockResolvedValue({
       ok: true,
       runtime,
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
     harness.deps.ctx.ensureExtensionsDeployedForTurn.mockImplementationOnce(async () => {
       // chatCancel의 응답만 중단하는 결과. 이미 submitting인 initial은 cancelAllHeld 대상이 아니다.
@@ -242,9 +243,9 @@ describe('handleChatSend worktree production wiring', () => {
       expect(queue.pending('new:1').map((item) => item.id)).toEqual(['later'])
       expect(queue.counts('new:1')).toMatchObject({ queuedCount: 1, deliveryPendingCount: 0 })
       expect(mocks.sendChatEvent).toHaveBeenCalledWith(harness.sender, {
-        type: 'message.cancelled',
+        type: 'prompt.cancelled',
         sessionId: 'session-1',
-        ids: ['cancelled']
+        oo: { ids: ['cancelled'] }
       })
     })
     await handleChatSend(
@@ -260,8 +261,12 @@ describe('handleChatSend worktree production wiring', () => {
     expect(runTurnWithContinuations).toHaveBeenCalledOnce()
     expect(queue.pending('new:1').map((item) => item.id)).toEqual(['later'])
     expect(runtime.close).not.toHaveBeenCalled()
+    // 취소한 최초 입력의 `prompt.cancelled`(ids)는 정상 복원이다 — 거절 사유(oo.error)가 나가면 안 된다.
     expect(mocks.sendChatEvent.mock.calls.map(([, event]) => event)).not.toContainEqual(
-      expect.objectContaining({ type: 'error' })
+      expect.objectContaining({
+        type: 'prompt.cancelled',
+        oo: expect.objectContaining({ error: expect.anything() })
+      })
     )
   })
 
@@ -274,7 +279,7 @@ describe('handleChatSend worktree production wiring', () => {
     mocks.acquireTurnRuntime.mockResolvedValue({
       ok: true,
       runtime,
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
     harness.deps.ctx.ensureExtensionsDeployedForTurn.mockRejectedValueOnce(new Error('deploy'))
     await handleChatSend(
@@ -285,7 +290,7 @@ describe('handleChatSend worktree production wiring', () => {
     expect(runTurnWithContinuations).not.toHaveBeenCalled()
     expect(queue.counts('new:1')).toMatchObject({ queuedCount: 0, deliveryPendingCount: 0 })
     expect(mocks.sendChatEvent.mock.calls.map(([, event]) => event)).toContainEqual(
-      expect.objectContaining({ type: 'error' })
+      expect.objectContaining({ type: 'prompt.cancelled' })
     )
     expect(runtime.close).toHaveBeenCalledOnce()
   })
@@ -384,7 +389,7 @@ describe('handleChatSend worktree production wiring', () => {
       mocks.acquireTurnRuntime.mockResolvedValue({
         ok: true,
         runtime: { close: vi.fn(), markAborted: vi.fn() },
-        extensions: { skills: [], hooks: { normalized: {} } }
+        extensions: { skills: [] }
       })
       await handleChatSend(harness.deps as never, { sender: harness.sender } as never, {
         text: 'continue',
@@ -461,7 +466,7 @@ describe('handleChatSend worktree production wiring', () => {
     mocks.acquireTurnRuntime.mockResolvedValue({
       ok: true,
       runtime,
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
 
     await handleChatSend(harness.deps as never, { sender: harness.sender } as never, {
@@ -491,7 +496,7 @@ describe('handleChatSend worktree production wiring', () => {
     mocks.acquireTurnRuntime.mockResolvedValue({
       ok: true,
       runtime,
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
     let finish!: () => void
     vi.mocked(runTurnWithContinuations).mockImplementationOnce(
@@ -526,7 +531,7 @@ describe('handleChatSend worktree production wiring', () => {
     mocks.acquireTurnRuntime.mockResolvedValue({
       ok: true,
       runtime: { close: vi.fn(), channelAlive: true, markAborted: vi.fn() },
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
     const requirements = [requirement()]
     vi.mocked(enqueueTurnPrompt).mockReturnValue({
@@ -558,7 +563,7 @@ describe('handleChatSend worktree production wiring', () => {
     mocks.acquireTurnRuntime.mockResolvedValue({
       ok: true,
       runtime: { close: vi.fn(), channelAlive: true, markAborted: vi.fn() },
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
     const heldText = { id: 't-held', name: 'held.txt', text: 'A' } as never
     const currentText = { id: 't-current', name: 'current.txt', text: 'B' } as never
@@ -623,7 +628,7 @@ describe('handleChatSend worktree production wiring', () => {
     mocks.acquireTurnRuntime.mockResolvedValue({
       ok: true,
       runtime,
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
 
     await handleChatSend(harness.deps as never, { sender: harness.sender } as never, {
@@ -658,7 +663,7 @@ describe('handleChatSend worktree production wiring', () => {
     expect(mocks.startNew).not.toHaveBeenCalled()
     expect(mocks.sendChatEvent).toHaveBeenCalledWith(
       harness.sender,
-      expect.objectContaining({ type: 'error' })
+      expect.objectContaining({ type: 'prompt.cancelled' })
     )
   })
 
@@ -682,7 +687,7 @@ describe('handleChatSend worktree production wiring', () => {
     mocks.acquireTurnRuntime.mockResolvedValue({
       ok: true,
       runtime,
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
     await handleChatSend(next.deps as never, { sender: next.sender } as never, {
       text: 'plain',
@@ -731,7 +736,7 @@ describe('handleChatSend worktree production wiring', () => {
       mocks.acquireTurnRuntime.mockResolvedValue({
         ok: true,
         runtime,
-        extensions: { skills: [], hooks: { normalized: {} } }
+        extensions: { skills: [] }
       })
       // 실패 지점의 감시 수 — 준비 감시는 풀리고 owner 감시 하나만 걸려 있어야 한다. 핸들러가
       // 오류를 잡으므로 값을 꺼내 두고 끝난 뒤 단언한다.
@@ -772,7 +777,7 @@ describe('handleChatSend worktree production wiring', () => {
     mocks.acquireTurnRuntime.mockResolvedValue({
       ok: true,
       runtime,
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
     let watchersWhilePreparing = -1
     harness.deps.ctx.ensureExtensionsDeployedForTurn.mockImplementationOnce(async () => {
@@ -800,7 +805,7 @@ describe('handleChatSend worktree production wiring', () => {
     mocks.acquireTurnRuntime.mockResolvedValue({
       ok: true,
       runtime,
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
     harness.deps.ctx.ensureExtensionsDeployedForTurn.mockImplementationOnce(async () => {
       harness.supervisor.acquireChain.mock.results[0].value.lease.controller.abort()
@@ -825,7 +830,7 @@ describe('handleChatSend worktree production wiring', () => {
       mocks.acquireTurnRuntime.mockResolvedValue({
         ok: true,
         runtime,
-        extensions: { skills: [], hooks: { normalized: {} } }
+        extensions: { skills: [] }
       })
       vi.mocked(runTurnWithContinuations).mockImplementationOnce(async () => {
         harness.sender.close()
@@ -856,7 +861,7 @@ describe('handleChatSend worktree production wiring', () => {
     mocks.acquireTurnRuntime.mockResolvedValue({
       ok: true,
       runtime,
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
 
     await handleChatSend(harness.deps as never, { sender: harness.sender } as never, {
@@ -925,7 +930,7 @@ describe('handleChatSend — worktree 소실 폴백의 send 층 배선 (AC12 · 
     mocks.acquireTurnRuntime.mockResolvedValue({
       ok: true,
       runtime: { close: vi.fn(), channelAlive: true, markAborted: vi.fn() },
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
   })
 
@@ -1024,7 +1029,7 @@ describe('handleChatSend — worktree 소실 폴백의 send 층 배선 (AC12 · 
     expect(mocks.buildTurnRequest).not.toHaveBeenCalled()
     expect(mocks.sendChatEvent).toHaveBeenCalledWith(
       harness.sender,
-      expect.objectContaining({ type: 'error' })
+      expect.objectContaining({ type: 'prompt.cancelled' })
     )
   })
 })
@@ -1061,7 +1066,7 @@ it.each(['new-isolated', 'new-plain', 'resume-isolated', 'resume-recovered'] as 
     mocks.acquireTurnRuntime.mockResolvedValue({
       ok: true,
       runtime: { close: vi.fn(), channelAlive: true, markAborted: vi.fn() },
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
     await handleChatSend(h.deps as never, { sender: h.sender } as never, {
       text: 'work',

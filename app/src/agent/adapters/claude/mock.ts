@@ -9,6 +9,10 @@ import type { TurnRequest } from '../common/turn'
 import { CLAUDE_DESCRIPTOR } from './descriptor'
 import { claudeErrorClassifier } from './error-classifier'
 import type { LiveTurn, SessionAdapter } from '../../../node/adapters/common/types'
+import { acpAgentApp, createAcpSink } from '../common/acp-connection'
+import { createAcpContent } from '../common/acp-content'
+import { createAcpLifecycle } from '../common/acp-lifecycle'
+import { publishHarnessAcp } from '../common/acp-publish'
 import { runScenario, SCENARIOS } from './mock-scenarios'
 import type { AgentKind } from '../../../shared/agent-kind'
 import type { AdapterSpawnEnvPatch } from '../common/harness-config'
@@ -55,11 +59,26 @@ export class MockAdapter implements SessionAdapter {
       signal,
       requestApproval: req.requestApproval
     })
+    // 시나리오 사건을 ACP 갱신으로 바꿔 연결로 보낸다(0362 D-003). 끝은 `finished` 로 알린다.
+    const acpSink = createAcpSink()
+    const lifecycle = createAcpLifecycle(acpSink.sink, sessionId)
+    const content = createAcpContent(undefined, { cancel: false })
+    const finished = (async () => {
+      // 턴을 먼저 연다 — 끝(idle)은 열린 턴에서만 나간다(D-008: 끝이 running 없이 오면 연다).
+      lifecycle.apply({ kind: 'running' })
+      for await (const event of events) publishHarnessAcp(lifecycle, content, [event])
+    })()
     return {
-      eventBatches: (async function* () {
-        let sequence = 0
-        for await (const event of events) yield { sequence: sequence++, events: [event] }
-      })(),
+      agent: acpAgentApp(
+        {
+          prompt: async () => {
+            throw new Error('mock 은 포트 prompt 를 받지 않는다')
+          },
+          cancel: async () => {}
+        },
+        (connection) => acpSink.bind(connection)
+      ),
+      finished,
       close: () => internal.abort(),
       setPermissionMode: async () => {},
       // mock 은 큐 프로토콜이 없다 — 영수증 미보유(undefined = 잔여 미상)로 보고한다(0151 AC10).

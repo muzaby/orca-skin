@@ -11,6 +11,7 @@ import {
   type ChatStoreHarness
 } from '../../features/chat/store/chatStore.testHarness'
 import { relayScheduledPrompt } from './useScheduledPromptRelay'
+import { legacyToSessionEvent } from '../../features/chat/legacySessionEvent.testfixture'
 
 void useChatSession
 
@@ -48,7 +49,9 @@ describe('relayScheduledPrompt', () => {
       effort: 'low',
       permissionMode: 'plan'
     })
-    ingestChatEvent({ type: 'session.updated', sessionId: 'session-77', patch: {} })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'session.updated', sessionId: 'session-77', patch: {} })
+    )
     flushRaf()
     await relayed
     expect(report).toHaveBeenCalledExactlyOnceWith({
