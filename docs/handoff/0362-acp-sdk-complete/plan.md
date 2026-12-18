@@ -668,4 +668,38 @@
 | Product/UX 파생 검토 | 사용자 대면 문자열·상태 변경은 없다. r1.4 발견 (b)(구독자 조용한 버림)은 이번 턴에서 바뀌지 않았다 — 소비자 2곳이 여전히 `backgroundFactOf` 로 푼다. |
 | 발견 | (a) 0346 보호 사본 `session-publisher.stages.test.ts` 는 이번 diff 에 없다(교차 0건). (b) **새 typecheck 2건**: `session-publisher.stages.test.ts`(보호 사본)가 제거된 `BackgroundEvent` 를 가져온다 — ΔV6 몫. `session-runtime.insertion.test.ts`(비보호 · 기준선 red 8)가 제거된 `ProviderMessageBatch['providerEvents']` 를 친다 — r1.6 이전 때 고친다. (c) **`check-ui-thread` 3건(HEAD 와 같음)**: `scripts/policy/acp-sdk-complete*.test.ts` 2건이 `ALLOWED.n.policy` 에 없고, `src/shared/acp-oo-meta.ts` 는 `src/agent` 주체로 판정되는데 `src/shared` 에 있다. CI 프로세스 경계 가드가 이미 red 이므로 설계자가 등록·위치를 정해 달라고 요청한다. (d) 남은 일: `acp-received.ts`(`AcpReceived`·`createAcpReceived`·`acpSourceOf`·`takeAcp`) · `NormalizedEvent` · `ProviderMessageBatch`·`eventBatches` · `ProviderMessageEvent` · `RetiredEventSuccessors` 제거(옛 이름 226). |
 
+## PLAN_GAP — r1.6 (구현자 → 설계자)
+
+판정: **PLAN_GAP** — 이 경로를 멈춘다. 보호 사본(0354 AT-01)·`gate.json`·Decision·AC 는 건드리지 않았다. 그 사본은 HEAD 와 같다(cmp). 설계자가 자리를 정할 때까지 r1.6 의 IT-01·AT-01 끝 조건과 IMPL_DONE 은 대기한다.
+
+## [구현자 기입] r1.6 — PLAN_GAP 보고 (0354 AT-01 보호 사본 ↔ 세션 이벤트 어휘 · 부분)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | 커밋 `5000ea3`: 권한 모드 관찰 · 권한 모드 전송 · 대화 이력 · 준비 시험 4개 파일을 세션 이벤트 어휘(`sessionPatchEvent` · ACP 기준 `harnessLive`)로 옮겼다. 삽입 확정 시험(`app/src/agent/app/chat-turn/claude-insertion-confirm.test.ts`, 0354 보호 사본)은 옮기지 못해 넣지 않았다. 작업 트리는 HEAD 와 같다. |
+| 게이트 결과 | 전체 gate 는 이 턴에 돌리지 않았다(PLAN_GAP 으로 멈춤). 옮긴 4 파일 44/44 green. 삽입 확정 시험 원본 상태: `expected 3 to be less than 1`(commit 3 · output 1)로 실패. 라벨을 `session.message:agent_message` 로 구분한 수정본은 1/1 green 이었으나 보호 사본이라 반영하지 않았다. |
+| 설계 대비 차이 | 해당 없음 — 메커니즘을 바꾸지 않았다. |
+| Product/UX 파생 검토 | 해당 없음 — 사용자 대면 문자열·상태 변경 없음. 다만 발견 (a) 의 사용자 echo 가 화면에 같은 메시지를 두 번 보이게 하는지는 확인하지 않았다. |
+| 발견 | 아래 (a)–(c). |
+
+**(a) PLAN_GAP — 0354 AT-01 보호 사본과 세션 이벤트 어휘가 충돌한다.**
+
+- **관측** (프로덕션 실측, 첫 턴의 턴 경로 발행 순서): `session.info:config_option_update` → `session.message:user_message` → `session.info:session_info_update` → `commit 첫 질문 …` → `session.state:state_update` → `session.message:agent_message` → …
+- **시험 원본의 가정**: 첫 `session.message` 를 모델 출력으로 본다(`MODEL_OUTPUT = {'session.message'}`). 사용자 echo 가 커밋 앞에 있어 `output(1) < commit(3)` 이 되어 실패한다.
+- **근거**: `app/src/shared/session-events.ts:59` 가 `user_message → session.message` 로 매핑한다(end-state 어휘). base 에서는 턴 경로에 커밋 앞 `session.message` 가 없어 같은 시험이 통과했다(base 실패 목록 `base-failfiles.txt` 에 없음).
+- **보호 사본은 고칠 수 없다**: 0354 `gate.json` 의 `protectedTests` 가 원본과 사본을 묶고, 커밋 훅(`check-handoff.mjs` `checkProtected`)이 사본 변경을 막는다. 0362 gate 에는 이 시험이 없어 §19-S 반환 목록에도 없다.
+- **프로덕션을 맞추는 길도 계약 결정이다**: echo 를 커밋 뒤로 옮기거나 다른 경로로 보내면 D-014(입력 글은 `user_message.content`)와 D-018 end-state 의 순서가 바뀐다. 시험의 `route === 'turn'` 필터로 숨기면 시험 추종이다.
+
+설계자가 정할 것 (구현자는 고르지 않는다):
+
+- **안 A — 프로덕션**: 사용자 echo 의 순서·경로를 바꾼다. 0362 Part I · D-014 · D-018 과 조정자·송신기의 순서 계약을 함께 고친다.
+- **안 B — 시험**: 0354 AT-01 의 출력 분류를 "사용자 역할 제외"로 개정한다. 0354 보호 사본과 `gate.json` 의 변경은 설계 커밋(`Status: designed`)에서 근거를 적어 한다.
+- **안 C — plan**: 0362 plan 에서 0354 AT-01 을 대체됨으로 명시하고, 같은 의미를 0362 gate 의 새 AT 로 옮긴다.
+
+구현자 의견(결정 아님): 안 B 또는 C. echo 는 0362 end-state 의 의도된 동작이고, 이 시험의 "모델 출력" 분류가 그 어휘보다 낡았다. 안 A 는 사용자 화면의 순서가 바뀌는 제품 판단이라 설계자·사용자 몫이다.
+
+**(b) 보호 사본 수정 실수(구현자 과정)**: 이번 작업 앞부분에서 0354 보호 사본을 고쳐 스테이징까지 했다가 되돌렸다. 커밋 훅이 막아 어떤 커밋에도 들어가지 않았다. 현재 HEAD 와 같다(cmp).
+
+**(c) 보류 목록(설계자 결정 뒤 재개, 재확인 안 함)**: retry-submission F·H · background.integration · provider-records · adapter.instances · session-resources.claude-assembly · managed-mcp.lifecycle · persistence-sender 계열 · settlement.contract · opencode 계열 · mcp-reconcile · returned-input · concurrency-identity · managed-mcp-revision · send.worktree · e2e CLI 3개. 이 목록은 앞선 맥락에서 만든 것이라 현재 실행 결과로 다시 확인하지 않았다.
+
 ## [검증자 기입] 파생 이슈
