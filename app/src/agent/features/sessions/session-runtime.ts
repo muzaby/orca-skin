@@ -383,6 +383,8 @@ export class SessionRuntime implements ManagedRuntime {
   private channelController = new AbortController()
   private runtimeToolContext: ChannelToolContext | null = null
   private pumpRunning = false
+  // 채널 스트림이 끝났다(`finished` 해결) — 끝난 채널에는 후속 턴을 밀지 않는다(옛 배치 순회의 끝과 같다).
+  private pumpStreamEnded = false
   private nextChannelToken = 0
   private channelTokenValue: number | null = null
   private frame: Frame | null = null
@@ -643,7 +645,7 @@ export class SessionRuntime implements ManagedRuntime {
 
     // 장수명 채널 생존 → 후속 턴 이어붙이기(프레임 오픈 후 push — 이른 이벤트 유실 방지).
     const live = this.live
-    if (live?.pushTurn && this.pumpRunning) {
+    if (live?.pushTurn && this.pumpRunning && !this.pumpStreamEnded) {
       const frame = this.openFrame(false)
       let restart = false
       try {
@@ -1091,6 +1093,7 @@ export class SessionRuntime implements ManagedRuntime {
 
   private startPump(live: LiveTurn, channelToken: number): void {
     this.pumpRunning = true
+    this.pumpStreamEnded = false
     this.routedSegments = this.acpState.endedSegments
     this.notifyChannelActivity()
     void (async () => {
@@ -1098,6 +1101,7 @@ export class SessionRuntime implements ManagedRuntime {
       try {
         // 발행이 끝났다 — 연결에 남은 갱신이 모두 처리기에 적용된 뒤에 끝낸다(배달 경계, D-004).
         await live.finished
+        if (this.live === live) this.pumpStreamEnded = true
         await this.flushAcp(live)
       } catch (err) {
         pumpError = err

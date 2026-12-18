@@ -737,4 +737,16 @@
 
 **(c) 보류 목록(설계자 결정 뒤 재개, 재확인 안 함)**: retry-submission F·H · background.integration · provider-records · adapter.instances · session-resources.claude-assembly · managed-mcp.lifecycle · persistence-sender 계열 · settlement.contract · opencode 계열 · mcp-reconcile · returned-input · concurrency-identity · managed-mcp-revision · send.worktree · e2e CLI 3개. 이 목록은 앞선 맥락에서 만든 것이라 현재 실행 결과로 다시 확인하지 않았다.
 
+## [구현자 기입] r1.7 · r1.7.1 — 구현 보고 (생산 typecheck 0 · 끝난 채널 가드 · 부분)
+
+판정: **부분 — IMPL_DONE 아님.** 게이트 6/6 PASS(AC1–AC6 통과)이고 생산 `typecheck:node`·`typecheck:web` 0 이지만, 라운드 1 끝 조건(D-020 로 읽은 §11: 비-DB 새 실패 · 시험 typecheck 오류가 §19-S 밖에 없어야 함)은 아직 아니다.
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | `session-runtime.ts`: 스트림이 끝난 채널(`finished` 해결)에는 후속 턴을 밀지 않는다(`pumpStreamEnded`, 발견 (b)). 시험 보조 4개: `persistence-scenarios`(사건 → 세션 이벤트를 처리기와 같은 사상 `content.map` → `sessionEventOfAcp`), `concurrency-identity`(`harnessLive` 재사용), `managed-mcp-concurrency`(idle 감시), `native-storage`(`readTurnToIdle`). `ui-thread-rules.mjs`: 0362 `scripts/policy` 시험 2건 등록. 보호 사본 4개는 `gate.json` 원본과 같다. |
+| 게이트 결과 | [evidence/gate/r1.7.1.md](evidence/gate/r1.7.1.md) · 전체 · **PASS** · pair 6/6 · 변이 29(red 27 · 동치 green 2) · 29 s / 600 s. 생산 typecheck 0(node·web) · `npx eslint --no-fix` 변경 파일 오류 0. |
+| 설계 대비 차이 | (1) **끝난 채널 가드**: 축별 — 만료: 끝난 채널은 가드가 즉시 막는다 · 공유: pump 한 인스턴스가 쓰고 `startPump` 가 되돌린다 · 재진입: 새 채널은 `pumpStreamEnded=false` 로 시작 · 다른 무효화: `retireChannel` 이 `pumpRunning` 을 내린다. (2) **입력 커밋 = `user_message`**(D-014): `message.committed` 의 행 번호·`ids` 는 시험 보조에서 버렸다 — 그 기대값은 아직 다시 세지 않았다. |
+| Product/UX 파생 검토 | 사용자 대면 문자열·상태 변경 없음. 끝난 채널에서 대기 입력이 어느 경로로 가는지(새 채널 spawn 여부)는 이 실행으로 확인하지 않았다 — 보고만 한다. |
+| 발견 | (a) **자기 실수 정정**: `harness-live.testfixture.ts` 를 덮어써 HEAD 의 `harnessLive`·`scriptedHarnessLive`(사용처 6)를 지웠다 → HEAD 로 되돌렸다. (b) **실제 회귀**: 재시도 H·F(base 통과, HEAD 실패)는 끝난 채널에 `pushTurn` 을 보내던 r1.x 처리기 순서 때문 — 가드 뒤 retry·concurrency 16/16 green. (c) **설계 공백 후보(설계자 판정 대상)**: `input.echo` 의 `nativeMessageId` 는 ACP 에 자리가 없다. `native-storage` 시험보조는 `user_message.messageId` 로 임시 대응했고 그 근거는 없다. (d) **시험 현황**: 생산 typecheck 0 · 시험 typecheck 449 오류(기준선 0) · 세 세션 폴더 실행 실패 283 / 885(기준선 0; §19-S 보호 사본 포함, `io` 60 s 시간 초과 포함) · 전체 비-DB 실행의 새 실패 344 / 37 파일은 두 수정 이전 측정이라 다시 세야 한다 · **0354 AT-02 `send` 멈춤(60 s × 3)**: 두 번째 `send` 가 어떤 갱신도 내지 않고 멈춘다(scratch 관측, 시험 파일 밖에서만 돌림·삭제함). 원인은 아직 확정하지 않았다 — 후보는 `channel.ts` `pushTurn`→`submit` 경로와 `runPromptAttempt` 의 삽입 대기다. (e) **`check-ui-thread` 7 → 5**: 남은 것은 `acp-received` 가져오기 3건(삭제 때 사라짐) · `src/shared/acp-oo-meta.ts`·`session-facts.ts` 의 (m) 배치 2건 — 보호 시험 목표가 `src/shared` 라 등록 자리는 설계자가 정한다(HEAD 에서는 5건). |
+
 ## [검증자 기입] 파생 이슈

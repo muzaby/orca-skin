@@ -877,6 +877,15 @@ export const ALLOWED = {
     // 저장소 규칙 스윕 — 여러 실행 주체의 소스를 읽어 규칙 하나를 대조한다.
     policy: [
       {
+        file: 'scripts/policy/acp-sdk-complete-adr.test.ts',
+        reason: 'ACP SDK 완전 교체(0362) — 결정 문서와 생산 소스 전체를 읽는 저장소 규칙 스윕'
+      },
+      {
+        file: 'scripts/policy/acp-sdk-complete.test.ts',
+        reason:
+          'ACP SDK 완전 교체(0362) — 옛 이름 13개 · SDK 호출 자리를 생산 소스 전체에서 세는 저장소 규칙 스윕'
+      },
+      {
         file: 'scripts/policy/browser-window-devtools.test.ts',
         reason: '모든 창 생성자 소스의 webPreferences 보안 베이스라인 스윕'
       },

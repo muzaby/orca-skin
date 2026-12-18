@@ -7,7 +7,45 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openCodeMainModule } from './module'
 import type { OpenCodeAdapter } from '../../../adapters/opencode/v1/adapter'
+import {
+  tapProviderRecords,
+  type AcpUpdateBody
+} from '../../../adapters/common/acp-records.testfixture'
+import type { LiveTurn } from '../../../../node/adapters/common/types'
 import { openFileDatabase } from '../../../../node/infra/db/file-database'
+
+// 턴 하나를 idle 까지 ACP 로 읽는다 — 옛 배치 순회(`session.updated`·`input.echo`·`message.completed`·`error`·`turn.ended`)를 대신한다(0362 D-003).
+// `user_message` 의 messageId 는 ACP 입력 id 라 native 메시지 id 와 같지 않다 — 이 시험이 native id 를 요구하면 설계자 확인 대상이다(끝 보고).
+async function readTurnToIdle(
+  turn: LiveTurn
+): Promise<{ sessionId: string; nativeMessageId: string; answer: string }> {
+  let sessionId = ''
+  let nativeMessageId = ''
+  let answer = ''
+  let failure: string | undefined
+  let done!: () => void
+  const idle = new Promise<void>((resolve) => {
+    done = resolve
+  })
+  await tapProviderRecords(turn, ({ sessionId: sid, update }: AcpUpdateBody) => {
+    if (update.sessionUpdate === 'session_info_update') sessionId = sid
+    if (update.sessionUpdate === 'user_message') nativeMessageId = String(update.messageId ?? '')
+    if (update.sessionUpdate === 'agent_message') {
+      for (const block of (update.content as { text?: string }[]) ?? []) answer += block.text ?? ''
+    }
+    if (update.sessionUpdate === 'state_update' && update.state === 'idle') {
+      if (update.stopReason === 'error') failure = JSON.stringify(update)
+      done()
+    }
+  })
+  try {
+    await idle
+  } finally {
+    turn.close()
+  }
+  if (failure !== undefined) throw new Error(failure)
+  return { sessionId, nativeMessageId, answer }
+}
 
 const executable = process.env.ORCINUS_ORCA_TEST_OPENCODE_EXE
 if (!executable)
@@ -191,22 +229,10 @@ async function run(fetchImpl: typeof fetch): Promise<void> {
     signal: AbortSignal.timeout(scaleMs(90000)),
     extensions: { skills: [] }
   })
-  let sessionId = ''
-  let nativeMessageId = ''
-  let answer = ''
-  try {
-    for await (const batch of turn.eventBatches) {
-      for (const event of batch.events) {
-        if (event.type === 'session.updated') sessionId = event.sessionId
-        if (event.type === 'input.echo') nativeMessageId = event.nativeMessageId ?? ''
-        if (event.type === 'message.completed') answer += event.message.text
-        if (event.type === 'error') throw new Error(event.error.message)
-      }
-      if (batch.events.some((event) => event.type === 'turn.ended')) break
-    }
-  } finally {
-    turn.close()
-  }
+  const read = await readTurnToIdle(turn)
+  const sessionId = read.sessionId
+  const nativeMessageId = read.nativeMessageId
+  const answer = read.answer
   assert.equal(answer, 'Native fixture answer')
   assert.ok(nativeMessageId.startsWith('msg_'))
   const cliEnv = { ...environment, OPENCODE_CONFIG_CONTENT: JSON.stringify(settings) }
@@ -298,20 +324,9 @@ async function run(fetchImpl: typeof fetch): Promise<void> {
     signal: AbortSignal.timeout(scaleMs(90000)),
     extensions: { skills: [] }
   })
-  let legacyId = ''
-  let legacyMessageId = ''
-  try {
-    for await (const batch of legacyTurn.eventBatches) {
-      for (const event of batch.events) {
-        if (event.type === 'session.updated') legacyId = event.sessionId
-        if (event.type === 'input.echo') legacyMessageId = event.nativeMessageId ?? ''
-        if (event.type === 'error') throw new Error(event.error.message)
-      }
-      if (batch.events.some((event) => event.type === 'turn.ended')) break
-    }
-  } finally {
-    legacyTurn.close()
-  }
+  const legacyRead = await readTurnToIdle(legacyTurn)
+  const legacyId = legacyRead.sessionId
+  const legacyMessageId = legacyRead.nativeMessageId
   legacyAdapter.close()
   const legacyCliEnv = { ...legacyEnv, OPENCODE_CONFIG_CONTENT: JSON.stringify(settings) }
   const originalLegacy = JSON.parse(await cli(['export', legacyId], legacyCliEnv))

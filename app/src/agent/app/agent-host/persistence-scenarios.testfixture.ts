@@ -3,13 +3,40 @@
 // 시간·무작위 값은 호출하는 쪽이 고정한다(Date · node:crypto randomUUID).
 
 import type { HarnessEvent } from '../../adapters/common/harness-event'
+import { createAcpContent } from '../../adapters/common/acp-content'
 import { expect } from 'vitest'
 import type { BackgroundFact } from '../../../shared/background-task'
+import { withErrorMeta, withSessionMeta } from '../../../shared/acp-oo-meta'
+import { sessionEventOfAcp } from '../../features/sessions/acp-session-events'
+import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 
 import type { SessionEvent } from '../../../shared/session-events'
 
-// 창은 두 모양이 섞인다 — 저장 송신의 세션 이벤트와 직접 경로(`sendChat`)의 옛 정규화 이벤트(0360 §10-A).
-export type WindowEvent = HarnessEvent | SessionEvent
+// 창은 세션 이벤트만 받는다(0362 D-006).
+export type WindowEvent = SessionEvent
+
+// 사건 → 세션 이벤트 — 어댑터 사상(사건 → 내용 갱신)과 처리기 사상(갱신 → 세션 이벤트)을 그대로 탄다(0362 D-003).
+// 장면마다 새 사상기를 쓴다. 메시지 id 는 장면 안에서 번호로 매겨 기대값이 고정된다.
+function sessionEventMapper(sessionId: string): (ev: HarnessEvent) => SessionEvent[] {
+  let next = 0
+  const content = createAcpContent(() => `m${++next}`, { cancel: false })
+  return (ev) =>
+    content
+      .map([ev])
+      .flatMap((signal) =>
+        signal.kind === 'update'
+          ? [sessionEventOfAcp(signal.session ?? sessionId, signal.update as AcpSessionUpdate)]
+          : []
+      )
+}
+
+// 저장 송신이 받는 세션 이벤트 한 건 — 하네스 입력 글의 커밋은 `user_message`(D-014)다.
+const committedUser = (sessionId: string, messageId: string, text: string): SessionEvent =>
+  sessionEventOfAcp(sessionId, {
+    sessionUpdate: 'user_message',
+    messageId,
+    content: [{ type: 'text', text }]
+  } as never)
 import {
   ST01_ARTIFACT_RECEIPT,
   ST01_CONFIRMED_FAILURE,
@@ -56,17 +83,13 @@ export async function runIdentityScenario(
     broadcastBackground: () => {},
     reportStageError: () => {}
   })
-  const emit = (ev: HarnessEvent): void => publisher.publish({ route: 'turn', turn, event: ev })
-  const committed = (ids: string[], text: string, id: number, key: string, at: number): void =>
-    sender.relay(turn, {
-      type: 'message.committed',
-      sessionId: ST01_SESSION_ID,
-      ids,
-      text,
-      messageId: id,
-      createdAt: at,
-      messageKey: key
-    })
+  const toSession = sessionEventMapper(ST01_SESSION_ID)
+  const emit = (ev: HarnessEvent): void => {
+    for (const se of toSession(ev)) publisher.publish({ route: 'turn', turn, event: se })
+  }
+  // 입력 글의 커밋 — `user_message` 세션 이벤트로 중계한다(D-014). 행 번호는 `commitUserMessage` 가 준다.
+  const committed = (text: string, key: string): void =>
+    sender.relay(turn, committedUser(ST01_SESSION_ID, key, text))
 
   const initialRowId = await sender.commitUserMessage!(turn, {
     text: 'initial prompt',
@@ -74,7 +97,7 @@ export async function runIdentityScenario(
     messageKey: ST01_USER_INITIAL_ID
   })
   expect(initialRowId).toBe(1)
-  committed(['req-1'], 'initial prompt', initialRowId!, ST01_USER_INITIAL_ID, 1)
+  committed('initial prompt', ST01_USER_INITIAL_ID)
 
   emit({ type: 'message.reasoning', sessionId: ST01_SESSION_ID, text: 'thinking A' })
   emit({
@@ -129,7 +152,7 @@ export async function runIdentityScenario(
     messageKey: ST01_USER_STEER_ID
   })
   expect(steerRowId).toBe(3)
-  committed(['steer-1'], 'mid steer prompt', steerRowId!, ST01_USER_STEER_ID, 2)
+  committed('mid steer prompt', ST01_USER_STEER_ID)
 
   emit({
     type: 'message.completed',
@@ -168,7 +191,7 @@ export async function runIdentityScenario(
     messageKey: ST01_USER_STEER_ID
   })
   expect(recommitRowId).toBe(3)
-  committed(['steer-1'], 'mid steer prompt', recommitRowId!, ST01_USER_STEER_ID, 2)
+  committed('mid steer prompt', ST01_USER_STEER_ID)
   emit({
     type: 'error',
     sessionId: ST01_SESSION_ID,
@@ -177,18 +200,30 @@ export async function runIdentityScenario(
   await settle()
 
   const acceptedError = {
-    type: 'error',
-    sessionId: ST01_SESSION_ID,
-    error: { category: 'stream_error', message: 'confirmed continuation failure', retryable: true }
+    category: 'stream_error',
+    message: 'confirmed continuation failure',
+    retryable: true
   } as const
-  const receipt = await sender.commitFailure!(turn, acceptedError, {
+  // 실패 끝(idle · error) — 처리기가 내는 세션 이벤트 모양(분류는 `oo.error`).
+  const failedEnd = sessionEventOfAcp(
+    ST01_SESSION_ID,
+    withErrorMeta(
+      { sessionUpdate: 'state_update', state: 'idle', stopReason: 'error' } as never,
+      acceptedError as never
+    )
+  ) as Extract<SessionEvent, { type: 'session.state' }>
+  const receipt = await sender.commitFailure!(turn, failedEnd, {
     failureId: 'st01-accepted-fault',
     ownerUserMessageKey: ST01_USER_STEER_ID,
     occurredAt: 7
   })
   expect(receipt).toEqual(ST01_CONFIRMED_FAILURE)
   if (!receipt) throw new Error('Missing committed failure receipt')
-  emit({ ...acceptedError, messageKey: receipt.assistantMessageKey, failure: receipt })
+  publisher.publish({
+    route: 'turn',
+    turn,
+    event: { ...failedEnd, oo: { ...failedEnd.oo, failure: receipt } } as SessionEvent
+  })
   sender.finalizeTurn!(turn)
   await settle()
   // 질문 도구 — 시작 프레임이 창에 있어야(양성 짝) 답 뒤 도구 완료 없음 검사가 공허하지 않다. 답은 `oo.settled` 로 간다.
@@ -310,7 +345,10 @@ export async function runBackgroundScenario(
     isNewSession: false,
     askResolved: new Map()
   } as unknown as TurnContext<ClientRef>
-  sender.onTurnEvent(turn, { type: 'session.updated', sessionId: 's', patch: {} })
+  sender.onTurnEvent(
+    turn,
+    sessionEventOfAcp('s', withSessionMeta({ sessionUpdate: 'session_info_update' }, {}) as never)
+  )
   await settle()
   expect(controller.state('s').generation).toBe(mapper.generation)
   receive({
@@ -360,11 +398,14 @@ export async function runArtifactScenario(
     askPendingIds: [],
     pendingAskAnswers: []
   } as unknown as TurnContext<ClientRef>
+  const toSession = sessionEventMapper(S)
   const event = (ev: HarnessEvent): void => {
-    sender.onTurnEvent(turn, ev)
-    sender.relay(turn, ev)
+    for (const se of toSession(ev)) {
+      sender.onTurnEvent(turn, se)
+      sender.relay(turn, se)
+    }
   }
-  event({ type: 'session.updated', sessionId: S, patch: {} } as HarnessEvent)
+  event({ type: 'session.updated', sessionId: S, patch: {} })
   await settle()
   publish()
   event({
