@@ -25,7 +25,7 @@ describe('0362 AT-01 ACP SDK 완전 교체 문서', () => {
     for (const path of [
       'app/src/agent/adapters/common/acp-sdk.ts',
       'app/src/agent/features/sessions/session-runtime.ts',
-      'app/src/shared/acp-oo-meta.ts',
+      'app/src/agent/adapters/common/acp-oo-meta.ts',
       'app/src/shared/session-events.ts'
     ])
       expect(adr).toContain(path)

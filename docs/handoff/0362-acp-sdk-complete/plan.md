@@ -10,7 +10,7 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-17 |
 | 매핑 | H5 4단계 — 옛 이름 제거 + SDK 앱·연결 API(시리즈 design §1). 동작 보존 리팩토링이라 Claude 가 구현한다 |
-| 상태 | **READY(ΔV6)** — V1 + 정정 §20(r1) · §21(r1.1) · §22(r1.2) · §23(r1.2.1 · 진행 방식 D-018) · §24(r1.3.3 · 백그라운드 사실 D-019) · §26(r1.6 · §19-S 기준 D-020). 보호 시험 새 4 · 동작 보존 골든(0359·0360) · 시제품([`prototype.patch`](prototype.patch) · [`prototype-dv1.patch`](prototype-dv1.patch) · [`prototype-dv5.patch`](prototype-dv5.patch)) · `gate.json`(동치 2) · 앞 handoff 보호 시험 S-12 목록 51(§19-S · §26, 계획된 반환 뒤) |
+| 상태 | **READY(ΔV7)** — V1 + 정정 §20(r1) · §21(r1.1) · §22(r1.2) · §23(r1.2.1 · 진행 방식 D-018) · §24(r1.3.3 · 백그라운드 사실 D-019) · §26(r1.6 · §19-S 기준 D-020) · §27(r1.7.x 질문 · `acp-oo-meta.ts` 자리 D-021). 보호 시험 새 4 · 동작 보존 골든(0359·0360) · 시제품([`prototype.patch`](prototype.patch) · [`prototype-dv1.patch`](prototype-dv1.patch) · [`prototype-dv5.patch`](prototype-dv5.patch)) · `gate.json`(동치 2) · 앞 handoff 보호 시험 S-12 목록 51(§19-S · §26, 계획된 반환 뒤) |
 | V mode | `Baseline V` |
 | 기준 커밋 | `520ae9a37`(0361 verify 1 PASS) |
 | gate | `gate.json` · 보호 시험 `tests/` · 시간 예산 600초(사용자 PC) |
@@ -57,9 +57,11 @@
 | D-018 | 규범은 끝 상태 계약과 턴마다 지킬 조건(골든 green · 생산 typecheck 0 · lint 0 · 보호 사본 같음)뿐이다. 턴 자르기 · 임시 포트 · 이전 순서 · 내부 배선은 구현자가 고르고 설계 대비 차이로 적는다. PLAN_GAP 은 끝 상태 계약·턴 조건을 지킬 수 없을 때만 — §23 | PLAN_GAP 네 번의 원인(차례·배선을 규범으로 적음) | 사용자 2026-12-17 | ACTIVE | D-017 을 대체 |
 | D-019 | 백그라운드 사실은 세션 이벤트의 `oo.backgroundFact` 에 산다 — task · call · control 은 `session.task`, snapshot · connection 은 `session.state`. 사실 타입 `BackgroundFact` 는 기록 행 모양 그대로이고 포트는 확장 갱신 `_com.orcinus-orca/background_fact` 다 — §24 | ADR-027 결정 1 · 사실이 ACP 에 자리가 없음 · D-007 의 자리를 정한다(보탬) | r1.3.3 PLAN_GAP · 설계 턴 | ACTIVE | — |
 | D-020 | §19-S 의 기준은 끝 상태에서 옛 어휘(식별자 · 이벤트 종류 문자열 · 지운 진입점 모양)에 기대어 깨지는 보호 시험이다. 이 부류가 목록 밖에서 늦게 드러나면 PLAN_GAP 이 아니라 구현자가 근거와 함께 적고 계속하며, 설계자가 §19-S 판에 더한다 — §26 | 식별자만 센 목록이 7 을 놓침 · D-018 · D-002 | r1.6 PLAN_GAP · 설계 턴 | ACTIVE | — |
+| D-021 | `acp-oo-meta.ts` 의 자리는 `app/src/agent/adapters/common/acp-oo-meta.ts` 다(UT · IT-02 사본도 같은 디렉터리) — §27 | `check-ui-thread` (m) — 값으로 닿는 호스트는 에이전트 호스트뿐 | r1.7.1 설계 질문 · 설계 턴 | ACTIVE | D-005 의 경로 부분을 대체 |
 
 ### 갱신 메모
 
+- ΔV7(r1.7.1 · r1.7.2 설계 질문, §27): D-021(`acp-oo-meta.ts` 를 에이전트 호스트로) · `gate.json` · AT-01 경로 · 넷은 이미 있는 계약으로 답함 · 구현자 `_meta` 두 자리를 §10-A 에 받음.
 - ΔV6(r1.6 PLAN_GAP, §26): D-020(§19-S 기준 · 늦은 발견은 PLAN_GAP 아님) · §19-S 에 7 더함(합 51) · 0354 는 제품 변경 없이 시험 분류를 §19-S 판에서 새 어휘로.
 - ΔV5(r1.3.3 PLAN_GAP, §24): D-019(백그라운드 사실의 자리) · 새 보호 시험 IT-03(VP-04) · `prototype-dv5.patch` · 0360 IT-02 두 줄은 §19-S 판까지 red 허용 · 남은 옛 이름 소비처의 자리 대조.
 - ΔV4(r1.2.1 PLAN_GAP · 진행 방식, §23): D-018(사용자) · D-017 SUPERSEDED · §20~§22 차례 표는 참고 · D-014 는 이미 있음(설계자 오류 정정).
@@ -507,6 +509,27 @@
 |---|---|---|
 | D-020 | §19-S 의 기준은 "끝 상태에서 옛 어휘에 기대어 깨지는 보호 시험"이다 — 옛 식별자 · 옛 이벤트 종류 문자열 · 지운 옛 진입점 모양. 이 부류가 §19-S 밖에서 늦게 드러나면 PLAN_GAP 이 아니다: 구현자는 `[구현자 기입]` 에 사본 · 첫 오류 · 어휘 대응 근거(작업 트리에서만 확인하고 되돌린 대응본이 green 등)를 적고 계속하며, 설계자가 계획된 반환 뒤 §19-S 판에 더한다. 어휘를 대응해도 red 면 구현자 결함이다. 라운드 1 끝 조건의 "44"는 "§19-S 전체"로 읽는다 | 식별자만 센 목록이 7 을 놓쳤다 · D-018(PLAN_GAP 은 끝 상태 계약을 지킬 수 없을 때만) · D-002 |
 
+## 27. ΔV7 — r1.7.1 · r1.7.2 설계 질문 응답(설계 턴, 2026-12-18)
+
+판정: 두 보고는 PLAN_GAP 이 아니고(보드 `impl/IN_PROGRESS` · 게이트 r1.7.1 PASS) 설계 질문 다섯과 구현자가 더한 `_meta` 두 자리가 있다. 넷은 이미 있는 계약으로 닫히고, 하나(`acp-oo-meta.ts` 자리)는 설계자 오류라 D-021 로 고친다.
+
+| 질문 | 판정 | 처리 | 근거(관측) |
+|---|---|---|---|
+| (r1.7.1 c) `input.echo` 의 `nativeMessageId` 자리 | 공백 아님 — 삽입 `user_message.messageId` 가 하네스 native id 다(§10-A `input.echo` 행 · 0354 D-001). Claude 는 넘긴 SDK 사용자 메시지 uuid, OpenCode 는 넘겨 저장된 `msg_` id 이고, 처리기는 이미 `prompt.accepted` 의 `oo.nativeMessageId` 로 싣는다 | 구현자: `native-storage` 보조의 "임시 · 근거 없음" 주석을 바로잡는다 | `opencode/v1/acp-signals.ts:70` · `message-id.ts` · `session-runtime.ts` `insertedEvent` |
+| (r1.7.1 e) (m) 배치 2건 | `acp-oo-meta.ts` 는 설계자 오류 — D-005 가 `src/shared` 에 뒀으나 값으로 닿는 호스트는 에이전트 호스트뿐이다 → D-021. `session-facts.ts` 는 구현자 파일이라 구현자가 `src/agent/` 아래 레이어 규칙에 맞는 자리로 옮긴다 | D-021 · `gate.json` · AT-01 경로 | `check-ui-thread` (m) 2건 · `ui-thread-rules.mjs` (m) 은 닿는 파일의 예외 칸이 없다(`unreached` 만) |
+| (r1.7.2 a) 기대값 `telemetry` ↔ `session.state` | 공백 아님 — `SessionRuntime.send` 는 세션 이벤트를 낸다(D-016). `telemetry` 의 후계는 `session.state` 다(ADR-015 표 · §10-A — `usage_update` 와 idle `state_update`). 기대값을 새 어휘로 옮기고, 시험 입력의 하네스 모양은 보조가 ACP 로 바꾸므로 그대로 둬도 된다 | 구현자 | `session-runtime.ts:595` · ADR-015 표 |
+| (r1.7.2 b) 스트림 끝의 `close` 책임 | 공백 아님 — 처리기다(D-008 동작 보존). 기준 트리에서 채널 스트림이 끝나면(자연 종료 · 오류) 처리기가 `retireChannel` 로 `live.close()` 를 부르고 채널 상태를 내린다. 바뀌는 것은 끝 신호의 원천(배치 순회 끝 → 채널 끝 신호)뿐이고 원천은 구현자 몫이다(D-018) | 구현자 | 기준 `520ae9a37` `session-runtime.ts:947-970 · 1206-1215` |
+| (r1.7.1 차이 2) 커밋의 행 번호 · `ids` | 공백 아님 — 버리지 않는다. `message.committed` 의 후계는 `session.message` 와 `prompt.accepted` 이고 행 번호 · `ids` 는 `prompt.accepted` 의 `oo.rowId` · `oo.ids` 다. 시험 보조가 그 칸을 싣고 기대값을 다시 센다 | 구현자 | `turn-coordinator.ts:150-158` · 0360 IT-02 표 |
+| 구현자가 더한 `_meta` 두 자리 | 받는다(§10-A 보탬) — 실패 소유 사실 `com.orcinus-orca/failure`(끝 사유 error 인 idle `state_update` · 응답 입력 id · native 메시지 id)와 실행 안 됨의 오류 여부 `com.orcinus-orca/isError`(cancelled 도구 갱신). 옛 `error` · 도구 이벤트에 있던 값이고 §10-A 가 빠뜨렸다 | 기록만 — 시험 · 핵심 자리는 더하지 않는다 | `acp-oo-meta.ts:59·75-90` · `acp-lifecycle.ts:124` · `acp-session-events.ts:49·59` |
+
+| ID | 결정 | 이유/조건 |
+|---|---|---|
+| D-021 | `acp-oo-meta.ts` 의 자리는 `app/src/agent/adapters/common/acp-oo-meta.ts` 다 — 쓰는 곳(어댑터)과 읽는 곳(처리기 `features/sessions`)이 모두 에이전트 호스트다. 내용은 그대로 옮기고 가져오기 경로 둘만 바꾼다(C1 `22-67` 그대로). UT 와 IT-02 사본도 같은 디렉터리로 가고, ADR-030 의 경로를 고친다. D-005 의 경로 부분을 대체한다 | `check-ui-thread` (m) 배치 규칙 · 시제품 이동에서 IT-02 · UT 16/16 · eslint 0 · `typecheck:node` 0 · (m) 의 `acp-oo-meta` 위반 사라짐(되돌림) |
+
+- `gate.json`: IT-02 사본 · VP-04 · VP-06 · C1 · M1~M3 의 경로를 새 자리로. 동치 두 ID(`TM-acp-oo-meta.ts:32-or*`)는 파일 이름 · 줄이 같아 그대로다. dry-run(시제품 트리) 형식 오류 0 · C1 항 26.
+- AT-01: ADR-030 이 담을 경로를 새 자리로(원본 · 사본 함께). 지금은 그 한 사례만 red 다 — 구현자가 ADR-030 을 고치면 green.
+- 구현자가 할 일: 모듈 · UT 를 옮기고 가져오는 8 곳을 고친다 · 옛 IT-02 사본을 지우고 원본을 새 자리에 복사한다 · ADR-030 의 경로 셋을 고친다 · `session-facts.ts` 를 `src/agent/` 아래로 옮긴다.
+
 ## READY self-review
 
 - Decision Ledger ↔ AC 충돌 0 — D-003·D-004·D-009 ↔ AC4 · D-005 ↔ AC5 · D-006·D-007·D-008 ↔ AC2·AC3 · D-010 ↔ AC1 · D-001·D-002 ↔ §19-S · §11 끝 조건.
@@ -519,6 +542,7 @@
 - ΔV4 — ACTIVE 결정 ↔ AC 충돌 0: D-018 은 AC·보호 시험·`gate.json` 을 바꾸지 않는다(진행 방식) · D-017 SUPERSEDED.
 - ΔV5 — ACTIVE 결정 ↔ AC 충돌 0: D-019 ↔ AC6(IT-03) · AC4(옛 이름 없음) · D-007 · D-008(같은 행 · 패널 상태). IT-03 기준 트리 red(진단 5) · 시제품 1/1 · 생산 typecheck 0 · dry-run 형식 오류 0.
 - ΔV6 — ACTIVE 결정 ↔ AC 충돌 0: D-020 은 AC · 보호 시험 원본 · `gate.json` 을 바꾸지 않는다(§19-S 목록과 끝 조건의 읽기). 두 셈은 `s12-census.mjs` · `tsc -p tsconfig.test.json` 으로 재현한다.
+- ΔV7 — ACTIVE 결정 ↔ AC 충돌 0: D-021 은 D-005 의 경로만 바꾼다(AC5 · IT-02 단언 그대로). AT-01 원본 · 사본은 경로 한 줄만 바뀌었고 같다 · dry-run 형식 오류 0.
 
 ## [구현자 기입] 구현 보고
 
