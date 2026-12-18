@@ -1,8 +1,9 @@
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect } from 'vitest'
-import type { LiveTurn, ProviderMessageBatch } from '../../node/adapters/common/types'
+import type { LiveTurn } from '../../node/adapters/common/types'
 import type { TurnRequest } from '../adapters/common/turn'
+import { tapProviderRecords } from '../adapters/common/acp-records.testfixture'
 
 interface SharedMcpResponses {
   hold(text: string): Promise<void>
@@ -36,13 +37,30 @@ export function sharedMcpResponses(): SharedMcpResponses {
     async verify(root, open, select, called, modelRequests, observe) {
       const other = join(root, 'parallel')
       await mkdir(other)
-      const ended = async (stream: AsyncIterator<ProviderMessageBatch>): Promise<void> => {
-        for (;;) {
-          const batch = await stream.next()
-          expect(batch.done).toBeFalsy()
-          const events = batch.value!.events
-          expect(events.filter((event) => event.type === 'error')).toEqual([])
-          if (events.some((event) => event.type === 'turn.ended')) return
+      // 턴의 끝(idle 상태 갱신)을 차례로 기다린다 — 옛 배치 순회의 `turn.ended` 자리(0362 D-003).
+      const idleGate = (turn: LiveTurn): { next(): Promise<void> } => {
+        const errors: string[] = []
+        let seen = 0
+        let wanted = 0
+        const waiters: { n: number; resolve: () => void }[] = []
+        void tapProviderRecords(turn, ({ update }) => {
+          if (update.sessionUpdate !== 'state_update' || update.state !== 'idle') return
+          if (update.stopReason === 'error') errors.push('error')
+          seen += 1
+          for (const waiter of waiters.splice(0)) {
+            if (seen >= waiter.n) waiter.resolve()
+            else waiters.push(waiter)
+          }
+        }).catch(() => undefined)
+        return {
+          next: () => {
+            wanted += 1
+            const n = wanted
+            return new Promise<void>((resolve) => {
+              if (seen >= n) resolve()
+              else waiters.push({ n, resolve })
+            }).then(() => expect(errors).toEqual([]))
+          }
         }
       }
       const input = (body: Record<string, unknown>): string => {
@@ -58,9 +76,9 @@ export function sharedMcpResponses(): SharedMcpResponses {
       select(true)
       const s1 = open(root, '0333-probe-held-A')
       const s3 = open(other, '0333-probe-held-B')
-      const streams = [s1, s3].map((turn) => turn.eventBatches[Symbol.asyncIterator]())
-      const oldA = ended(streams[0])
-      const oldB = ended(streams[1])
+      const idles = [idleGate(s1), idleGate(s3)]
+      const oldA = idles[0].next()
+      const oldB = idles[1].next()
       const drains = [oldA, oldB]
       let s2: LiveTurn | undefined
       try {
@@ -71,7 +89,7 @@ export function sharedMcpResponses(): SharedMcpResponses {
         s2 = open(root, '0333-probe-peer', (phase) => {
           if (phase?.kind === 'mcp') waiting.resolve()
         })
-        const peer = ended(s2.eventBatches[Symbol.asyncIterator]())
+        const peer = idleGate(s2).next()
         drains.push(peer)
         await waiting.promise
         const startB = called.length
@@ -80,7 +98,7 @@ export function sharedMcpResponses(): SharedMcpResponses {
         actualCalls(startB, true)
         const nextB = called.length
         expect(await s3.pushTurn!({ text: '0333-probe-next-B' })).toEqual({ kind: 'accepted' })
-        await ended(streams[1])
+        await idles[1].next()
         actualCalls(nextB, false)
         expect(modelRequests.some((body) => input(body).includes('0333-probe-peer'))).toBe(false)
         const startA = called.length
@@ -89,7 +107,7 @@ export function sharedMcpResponses(): SharedMcpResponses {
         actualCalls(startA, true)
         const nextA = called.length
         expect(await s1.pushTurn!({ text: '0333-probe-next-A' })).toEqual({ kind: 'accepted' })
-        await ended(streams[0])
+        await idles[0].next()
         actualCalls(nextA, false)
         for (const marker of ['0333-probe-next-A', '0333-probe-next-B', '0333-probe-peer']) {
           const requests = modelRequests.filter(

@@ -1,4 +1,6 @@
 import type { HarnessEvent } from '../../adapters/common/harness-event'
+import { harnessLive } from '../../adapters/common/harness-live.testfixture'
+import type { SessionEvent } from '../../../shared/session-events'
 import { vi } from 'vitest'
 import type { ClientRef } from '../../../node/contracts/client'
 import {
@@ -10,7 +12,7 @@ import {
 import { sessionLeaseKey } from '../../shared/lease-key'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { SteerFlushBatch, TurnRequest } from '../../adapters/common/turn'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import { SessionRuntime } from '../../features/sessions/session-runtime'
 import { RuntimeSupervisor } from '../../features/sessions/supervisor'
 import { ActiveTurnTracker } from '../../features/sessions/active-turn-tracker'
@@ -22,7 +24,6 @@ import {
 } from '../../features/chat/session-activity-projector'
 import { TurnCoordinator } from '../../features/chat/turn-coordinator'
 import { createSessionPublisher } from '../../features/sessions/session-publisher'
-import { toScreenEvent } from '../agent-host/persistence-sender'
 import { makeClassifiedError } from '../../../node/infra/errors'
 
 vi.mock('../../../node/infra/ipc/send', () => ({
@@ -50,29 +51,18 @@ export function concurrencyFixture(
     initial?: string
   } = {}
 ) {
-  const queue: ProviderMessageBatch[] = []
-  let wake: (() => void) | undefined
-  let closed = false
-  let sequence = 0
+  const acp = harnessLive('s1')
   const pushed: string[] = []
   const eventsAtPush: Array<Array<{ type: string }>> = []
   const live: LiveTurn = {
-    eventBatches: (async function* () {
-      while (!closed) {
-        while (queue.length) yield queue.shift()!
-        if (!closed)
-          await new Promise<void>((resolve) => {
-            wake = resolve
-          })
-      }
-    })(),
-    close: () => {
-      closed = true
-      wake?.()
-    },
+    agent: acp.live.agent,
+    finished: acp.live.finished,
+    close: () => acp.live.close(),
     pushTurn: async (input) => {
       eventsAtPush.push(vi.mocked(sendChatEvent).mock.calls.map((call) => call[1]))
       pushed.push(input.text)
+      // 같은 채널의 다음 턴을 연다 — 끝(idle)은 열린 턴에서만 나간다(옛 배치 큐의 끝 사건 자리).
+      acp.open()
       return { kind: 'accepted' }
     },
     interrupt: vi.fn(async () => undefined),
@@ -134,17 +124,14 @@ export function concurrencyFixture(
     },
     emit: (snapshot) => activityEvents.push(snapshot)
   })
-  const events: HarnessEvent[] = []
+  const events: SessionEvent[] = []
   const publisher = createSessionPublisher<ClientRef>({
     persist: () => {},
     title: () => {},
     relay: (_turn, ev) => {
       events.push(ev)
     },
-    sendChat: (owner, ev) => {
-      const se = toScreenEvent(ev)
-      if (se) sendChatEvent(owner, se)
-    },
+    sendChat: (owner, ev) => sendChatEvent(owner, ev),
     broadcastBackground: () => {},
     reportStageError: () => {}
   })
@@ -266,8 +253,7 @@ export function concurrencyFixture(
       beforePrepare = callback
     },
     emit: (...batch: HarnessEvent[]) => {
-      queue.push({ sequence: sequence++, events: batch })
-      wake?.()
+      for (const event of batch) acp.emit(event)
     },
     stop: () => invokeChannel(CHANNELS.chatCancel, { sessionId: 's1' }, owner),
     sendNow: (raw: unknown = { sessionId: 's1' }) =>
