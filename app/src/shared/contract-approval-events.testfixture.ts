@@ -1,7 +1,9 @@
-// 승인 이벤트 계약 표본(0341) — 에이전트의 승인 요청기가 어댑터의 권한 요청(`action`)에서 내는 `permission.requested` / `permission.resolved`
-// 이벤트와 계획 승인 뒤의 주 모드, 그리고 창이 돌려보내는 응답(`responses`)과 그에 대한 SDK 거부 메시지. 아무것도 import 하지 않는다.
+// 승인 이벤트 계약 표본(0341 · 0362 세션 이벤트 어휘) — 에이전트의 승인 요청기가 어댑터의 권한 요청(`action`)에서 내는
+// `session.permission` 이벤트(요청: `oo.action`·`oo.approvalId`·`oo.origin`, 해소: `oo.resolution`)와 계획 승인 뒤의 주 모드,
+// 그리고 창이 돌려보내는 응답(`responses`)과 그에 대한 SDK 거부 메시지. 아무것도 import 하지 않는다.
 // 생산(에이전트)은 같은 입력에서 이 이벤트·결과가 나오는지, 소비(창 chatStore)는 이 이벤트를 받아 승인 카드·모드·응답이 맞는지 본다.
 // 승인 ID 는 에이전트 쪽이 `approval-1` 로 고정해 만든 값이다.
+// `sessionId` 는 세션 이벤트의 필수 문자열이다 — 세션 확정 전 요청은 `''`(창이 pending draft 로 보관한다).
 
 export const APPROVAL_SAMPLE = {
   approvalId: 'approval-1',
@@ -16,14 +18,17 @@ export const APPROVAL_SAMPLE = {
         }
       },
       requested: {
-        type: 'permission.requested',
-        approvalId: 'approval-1',
-        origin: 'agent',
-        action: {
-          kind: 'ask_question',
-          request: {
-            requestId: 'approval-1',
-            questions: []
+        type: 'session.permission',
+        sessionId: '',
+        oo: {
+          approvalId: 'approval-1',
+          origin: 'agent',
+          action: {
+            kind: 'ask_question',
+            request: {
+              requestId: 'approval-1',
+              questions: []
+            }
           }
         }
       }
@@ -52,29 +57,32 @@ export const APPROVAL_SAMPLE = {
         }
       },
       requested: {
-        type: 'permission.requested',
-        approvalId: 'approval-1',
-        origin: 'agent',
-        action: {
-          kind: 'plan_review',
-          request: {
-            requestId: 'approval-1',
-            plan: '# 승인 시점 계획'
-          },
-          input: {
-            plan: '# 승인 시점 계획',
-            planFilePath: 'C:/plans/owner.md',
-            allowedPrompts: [
-              {
-                tool: 'Bash',
-                prompt: '테스트를 실행한다'
-              }
-            ],
-            extra: 'keep'
-          },
-          providerRequest: {
-            requestId: 'control',
-            toolUseId: 'exit'
+        type: 'session.permission',
+        sessionId: '',
+        oo: {
+          approvalId: 'approval-1',
+          origin: 'agent',
+          action: {
+            kind: 'plan_review',
+            request: {
+              requestId: 'approval-1',
+              plan: '# 승인 시점 계획'
+            },
+            input: {
+              plan: '# 승인 시점 계획',
+              planFilePath: 'C:/plans/owner.md',
+              allowedPrompts: [
+                {
+                  tool: 'Bash',
+                  prompt: '테스트를 실행한다'
+                }
+              ],
+              extra: 'keep'
+            },
+            providerRequest: {
+              requestId: 'control',
+              toolUseId: 'exit'
+            }
           }
         }
       }
@@ -88,41 +96,51 @@ export const APPROVAL_SAMPLE = {
         }
       },
       requested: {
-        type: 'permission.requested',
-        approvalId: 'approval-1',
-        origin: 'agent',
-        action: {
-          kind: 'tool_approval',
-          toolName: 'Bash',
-          input: {
-            command: 'run-tests'
+        type: 'session.permission',
+        sessionId: '',
+        oo: {
+          approvalId: 'approval-1',
+          origin: 'agent',
+          action: {
+            kind: 'tool_approval',
+            toolName: 'Bash',
+            input: {
+              command: 'run-tests'
+            }
           }
         }
       }
     }
   },
-  // 해소 이벤트 — 소유 세션을 모르면 `sessionId` 가 없고, 세션이 확정된 뒤에는 그 ID 가 붙는다.
+  // 해소 이벤트 — 소유 세션을 모르면 `sessionId` 가 `''` 이고, 세션이 확정된 뒤에는 그 ID 가 붙는다.
   resolved: {
     deny: {
-      type: 'permission.resolved',
-      approvalId: 'approval-1',
-      resolution: {
-        behavior: 'deny'
+      type: 'session.permission',
+      sessionId: '',
+      oo: {
+        approvalId: 'approval-1',
+        resolution: {
+          behavior: 'deny'
+        }
       }
     },
     // 세션이 확정된 소유 요청의 해소(승인 응답).
     owned: {
-      type: 'permission.resolved',
+      type: 'session.permission',
       sessionId: 's',
-      approvalId: 'approval-1',
-      resolution: { behavior: 'allow' }
+      oo: {
+        approvalId: 'approval-1',
+        resolution: { behavior: 'allow' }
+      }
     },
     allowPromoted: {
-      type: 'permission.resolved',
+      type: 'session.permission',
       sessionId: 'promoted',
-      approvalId: 'approval-1',
-      resolution: {
-        behavior: 'allow'
+      oo: {
+        approvalId: 'approval-1',
+        resolution: {
+          behavior: 'allow'
+        }
       }
     }
   },
@@ -136,24 +154,26 @@ export const APPROVAL_SAMPLE = {
     sessionId: 's',
     main: {
       requested: {
-        type: 'permission.requested',
+        type: 'session.permission',
         sessionId: 's',
-        approvalId: 'approval-1',
-        origin: 'agent',
-        action: {
-          kind: 'plan_review',
-          request: {
-            requestId: 'approval-1',
-            plan: '# Requested plan'
-          },
-          input: {
-            plan: '# Requested plan',
-            planFilePath: 'C:/plans/request.md'
-          },
-          providerRequest: {
-            requestId: 'control-X2',
-            toolUseId: 'exit-X2',
-            generation: 'independent-X2'
+        oo: {
+          approvalId: 'approval-1',
+          origin: 'agent',
+          action: {
+            kind: 'plan_review',
+            request: {
+              requestId: 'approval-1',
+              plan: '# Requested plan'
+            },
+            input: {
+              plan: '# Requested plan',
+              planFilePath: 'C:/plans/request.md'
+            },
+            providerRequest: {
+              requestId: 'control-X2',
+              toolUseId: 'exit-X2',
+              generation: 'independent-X2'
+            }
           }
         }
       },
@@ -178,25 +198,27 @@ export const APPROVAL_SAMPLE = {
     child: {
       agentId: 'child-X2',
       requested: {
-        type: 'permission.requested',
+        type: 'session.permission',
         sessionId: 's',
-        approvalId: 'approval-1',
-        origin: 'agent',
-        action: {
-          kind: 'plan_review',
-          request: {
-            requestId: 'approval-1',
-            plan: '# Requested plan'
-          },
-          input: {
-            plan: '# Requested plan',
-            planFilePath: 'C:/plans/request.md'
-          },
-          providerRequest: {
-            requestId: 'control-X2',
-            toolUseId: 'exit-X2',
-            agentId: 'child-X2',
-            generation: 'independent-X2'
+        oo: {
+          approvalId: 'approval-1',
+          origin: 'agent',
+          action: {
+            kind: 'plan_review',
+            request: {
+              requestId: 'approval-1',
+              plan: '# Requested plan'
+            },
+            input: {
+              plan: '# Requested plan',
+              planFilePath: 'C:/plans/request.md'
+            },
+            providerRequest: {
+              requestId: 'control-X2',
+              toolUseId: 'exit-X2',
+              agentId: 'child-X2',
+              generation: 'independent-X2'
+            }
           }
         }
       },

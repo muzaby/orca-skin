@@ -100,7 +100,7 @@ it(
       cwd,
       text: 'x',
       env: { CLAUDE_CONFIG_DIR: root },
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })) as unknown as GovernedLiveTurn
     const snapshots: NativeResources[] = []
     const reader: { read?: (request: { sessionId: string }) => Promise<NativeResources> } = {}

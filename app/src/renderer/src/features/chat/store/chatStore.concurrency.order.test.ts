@@ -1,3 +1,4 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { describe, expect, it } from 'vitest'
 import {
   CONCURRENCY_ORDER,
@@ -5,7 +6,7 @@ import {
   type ConcurrencyOrderScenario,
   type ConcurrencyRefTag
 } from '../../../../../shared/concurrency-order.testfixture'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
+
 import {
   chatActions,
   ingestChatEvent,
@@ -14,6 +15,7 @@ import {
   useChatStore
 } from './chatStore'
 import { installConcurrencyHarness } from './chatStore.concurrency.testfixture'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 type Step = { column: 'L' | 'C' | 'K'; index: number }
 
@@ -42,7 +44,7 @@ function interleavings(scenario: ConcurrencyOrderScenario): Step[][] {
   return results
 }
 
-function chatEvent(step: ConcurrencyOrderScenario['chat'][number]): NormalizedEvent {
+function chatEvent(step: ConcurrencyOrderScenario['chat'][number]): TestWireEvent {
   switch (step) {
     case 'confirm':
       return { type: 'session.updated', sessionId: 's1', patch: {} }
@@ -140,7 +142,7 @@ describe('SD-2 all channel interleavings and every prefix', () => {
                 draft
             } else if (step.column === 'C') {
               const kind = scenario.chat[step.index]
-              ingestChatEvent(chatEvent(kind))
+              ingestChatEvent(legacyToSessionEvent(chatEvent(kind)))
               if (kind === 'recovered') recovered = true
             } else {
               tags = scenario.lists[step.index]

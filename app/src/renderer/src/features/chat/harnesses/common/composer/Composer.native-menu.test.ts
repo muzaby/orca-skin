@@ -26,7 +26,11 @@ vi.mock('../../../../../shared/i18n', () => {
   return { useI18n: () => ({ tr }) }
 })
 import { createElement } from 'react'
-import type { BackgroundEvent } from '../../../../../../../shared/background-task'
+import type { BackgroundFact } from '../../../../../../../shared/background-task'
+import {
+  backgroundSessionEvent,
+  type BackgroundSessionEvent
+} from '../../../../../../../shared/background-session-event'
 import { installFakeDom, type FakeDom } from '../../../../../shared/ui/renderHarness.testfixture'
 import { composerHarness } from '../../registries/composer'
 import { ComposerInputController } from './ComposerInputController'
@@ -34,7 +38,7 @@ let dom: FakeDom
 const read = vi.fn()
 const observe = vi.fn()
 const onSend = vi.fn<(text: string) => boolean>(() => true)
-let background: (event: BackgroundEvent) => void
+let background: (event: BackgroundFact) => void
 let resourcesChanged: (
   event: import('../../../../../../../shared/native-resources').NativeResourcesChanged
 ) => void
@@ -68,8 +72,8 @@ beforeEach(() => {
         }
       },
       chat: {
-        onBackgroundEvent: (listener: typeof background) => {
-          background = listener
+        onBackgroundEvent: (listener: (event: BackgroundSessionEvent) => void) => {
+          background = (fact) => listener(backgroundSessionEvent(fact))
           return () => {}
         }
       },

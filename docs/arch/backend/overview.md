@@ -107,7 +107,7 @@ Electron App
 │   │   ├── orchestration/      # Conversation Continuity(fork/handoff) 순수 로직 (handoff 0051 §A.4)
 │   │   └── scheduler/          # 주기 실행 엔진 (croner, 0091) — register/protect/nextRun/stopAll + schedule_runs 기록
 │   ├── adapters/               # SessionAdapter 포트 & 구현 (구체 provider 리터럴 격리)
-│   │   ├── types.ts·turn.ts·mcp-config.ts·hooks.ts·descriptor.ts  # 포트
+│   │   ├── types.ts·turn.ts·mcp-config.ts·descriptor.ts  # 포트
 │   │   ├── harness-config.ts   # 실행 구성 계약 + spawn 입력 조립(PreparedHarnessConfig·env fingerprint)
 │   │   ├── claude.ts           # ClaudeAdapter — SDK query() (장수명 채널 pushTurn)
 │   │   ├── claude-map.ts       # SDKMessage → NormalizedEvent 정규화 (순수)
@@ -118,14 +118,13 @@ Electron App
 │   │   └── mock.ts             # MockAdapter (DEV 디버그 하네스)
 │   ├── contracts/              # 여러 feature 가 공유하는 타입 계약 (구현 최소, 모듈 수는 생성물 inventory)
 │   │   ├── turn.ts             # TurnContext
-│   │   ├── bus-events.ts       # OoBusEvents — turn.event 단일 이벤트 맵
+│   │   ├── session-publisher.ts # SessionPublisher 계약 — 세션 이벤트 단일 출구 (ADR-016)
 │   │   ├── ports.ts            # ManagedRuntime · RuntimeSessionAdapter 등 구조적 포트
 │   │   ├── session-state.ts    # SessionRuntimeState 머신 (cold/live/busy/interrupting/error/closed)
 │   │   └── auth.ts             # **AuthDefinition·AuthMethod·Grant·BoundAuth·AuthSecretReader** (0188)
 │   │                           #   — 인증만 표현한다(소비 슬롯 없음)
 │   └── infra/                  # 얇은 인프라 (feature/어댑터 비의존)
 │       ├── ipc/                # handle(safeParse+실패정책) · send(push 헬퍼·wire-log) · dto
-│       ├── bus/                # TypedBus
 │       ├── db/                 # 같은 SQLite 연결 + migrate + queries / usage-queries (WAL + foreign_keys)
 │       ├── config/             # oo-config · secret-store · paths · crypto · mcp-file
 │       ├── net/               # 원격 전송 스택 — net-fetch(net.fetch) · net-request(net.request) · net-response(순수) ·
@@ -177,7 +176,7 @@ f. 세션·프로젝트·검색·설정·MCP·스킬·사용량·예약 작업·
 a. 설정 사본·데이터 링크·저장 스트림 송신기    # DB·설정 파일·비밀 저장소를 열지 않는다
 b. adapter-registry (critical)               # 어댑터 설치 상태 갱신
 c. RuntimeSupervisor(cap 5 · BoundedRuntimeCapPolicy · ActiveTurnTracker→concurrency push)
-d. TypedBus 구독 순서 SSOT: 저장 송신 → title → relay  (§runtime-ipc §2.4)
+d. 세션 발행기 turn 경로 단계 순서 SSOT: 저장 송신 → title → relay  (§runtime-ipc §2.4)
 e. PendingMessageQueue · ApprovalCoordinator · PermissionModeController · extension-deploy
 f. chat/engine/extension/composer/git 핸들러 등록 → 부팅 보고를 데이터 호스트로 → ready
 ```
@@ -225,7 +224,7 @@ f. chat/engine/extension/composer/git 핸들러 등록 → 부팅 보고를 데�
 | **인증 + 소비 경계** (앱 로그인 + Harness 실행 구성 + Plugin) | Phase 4 | ✅ **0181 재작성 → 0188 경계 분리** | `contracts/auth.ts` 가 **인증만** 표현하고 `features/{auth,gate,harnesses,plugins}` 가 구현이다. 인증 5종(api-key·password·pat·**oauth code→token**·browser-session) · IPC `provider` 6채널(compat) · 카탈로그 연결 탭. 실값과 배선은 `app/deployment/` 에서 채운다. 구조 정본 [`auth.md`](./auth.md) |
 | **원격 전송 스택 단일화** (Node 전역 `fetch` 금지 → Chromium 스택) | Phase 4 | ✅ 완료 (0173/0174) | 전역 `fetch(` 호출은 `infra/net/net-fetch.ts` 에만 허용(`no-node-fetch.test.ts` 가 0건으로 고정), 소비자는 `typeof fetch` 포트 주입. Chromium 스택을 무는 파일은 **3개**(`net-fetch`·`net-request`·`browser-session`). [security.md](./security.md) §1.8 |
 | `options.permissionMode` (도구 권한) | Phase 4 | ✅ 완료 | `shared/permission-mode.ts`(`NormalizedPermissionMode` ↔ SDK 모드 변환) + `features/approvals/permission-mode-controller.ts`(세션 SSOT) + `oo:permission:setMode`. 진행 중 턴은 어댑터가 살아있는 `Query` 핸들에 즉시 위임한다. **MVP 기본값 정책은 PRD OQ9 로 계속 열려 있다** |
-| `options.hooks` (in-process 콜백) | Phase 4 | ✅ 완료 | `adaptHooks` + 어댑터 내부 훅(workspace guard · Stop git sync · Stop 출력 수집)을 `adapters/claude/adapter.ts` 가 병합 — adapters.md §3.2.5. 사용자 작성 hook 파일 배포는 하지 않는다(engine-specific) |
+| `options.hooks` (in-process 콜백) | Phase 4 | ✅ 완료 | 어댑터 내부 정책 SDK hook(workspace guard · Stop git sync · Stop 출력 수집 등)을 `adapters/claude/adapter.ts` 가 `mergeHooks` 로 병합 — 관찰 전용·허가 없음(adapters.md §3.2, ADR-014). 사용자 작성 hook 파일 배포는 하지 않는다(engine-specific) |
 | 멀티세션 + 장수명 세션 채널 | Phase 4 | ✅ main 런타임 완료 (handoff 0011·0051·0067) | 세션별 SessionRuntime + 동시 턴 + 장수명 채널(프레임)·idle 풀 LRU. runtime-ipc.md §1. renderer 외피는 ../frontend/state.md §2 |
 | Zustand persist 전략 (renderer store ↔ 로컬 DB / electron-store) | Phase 4 | ❌ 미정 OQ | ../frontend/state.md §1.4.6 |
 | i18n | Phase 4 | ✅ 완료 (0096/0097) | `renderer/src/shared/i18n/` — i18next + react-i18next. UI 라벨은 리소스 번들, 기술 용어·터미널 출력은 영어 |

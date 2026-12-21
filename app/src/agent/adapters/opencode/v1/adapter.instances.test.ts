@@ -401,7 +401,7 @@ describe('Owned server, directory lifecycle and actual SDK composition', () => {
           sessionId: 's1',
           cwd: 'C:/one',
           text: 'Hello',
-          extensions: { skills: [], hooks: { normalized: {} } }
+          extensions: { skills: [] }
         })
         operation = (async () => {
           for await (const batch of live.eventBatches)

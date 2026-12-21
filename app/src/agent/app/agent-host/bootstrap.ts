@@ -4,16 +4,18 @@
 // 하네스 네이티브 자원 · 확장 배포 · 하네스 설치와 가용성이 여기 있다. DB 연결·설정/비밀/인증 파일은
 // 없다 — 데이터 링크로 묻고(F2·F4), 설정은 사본으로 읽고(F3), 턴 저장은 저장 스트림으로 보낸다(F1).
 //
-// 버스의 `turn.event` 구독 순서(SD-05′): 저장 송신(critical) → 제목 → 중계(격리).
+// 세션 발행기의 단계 순서(ADR-016): `turn` 경로는 저장 송신(critical) → 제목 → 세션 순서 중계(격리).
 // 피어 포트는 두 호스트가 모두 준비된 뒤에 온다(EP-19) — 데이터 호스트가 필요한 기동 일(배포·스킬
 // 사본·설정 반응)은 첫 연결에서 돈다.
 
+import type { SessionEvent } from '../../../shared/session-events'
+import { errorOf, turnEndOf } from '../../contracts/session-facts'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import type { HostToShell } from '../../../shared/host-protocol'
 import { parseAgentKind } from '../../../shared/agent-kind'
-import type { DebugMockState, NormalizedEvent, SkillInfo } from '../../../shared/ipc'
+import type { DebugMockState, SkillInfo } from '../../../shared/ipc'
 import { resourceQuery } from '../../adapters/common/resource-query'
 import { loadClaudeSdk } from '../../adapters/claude/sdk'
 import { claudeNativePaths } from '../../../node/adapters/claude/native-paths'
@@ -22,7 +24,7 @@ import {
   openCodeGlobalConfigFiles,
   openCodeGlobalPluginFingerprint
 } from '../../adapters/opencode'
-import type { MainBus, OoBusEvents } from '../../contracts/bus-events'
+import type { SessionPublisher } from '../../contracts/session-publisher'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { ApprovalCoordinator } from '../../features/approvals/coordinator'
@@ -42,9 +44,9 @@ import type { SkillScanRoot } from '../../../data/features/extensions/common/ski
 import { ActiveTurnTracker } from '../../features/sessions/active-turn-tracker'
 import { BoundedRuntimeCapPolicy } from '../../features/sessions/runtime-cap-policy'
 import { clientLeaseKey } from '../../features/sessions/session-chain-lease'
+import { createSessionPublisher } from '../../features/sessions/session-publisher'
 import { RuntimeSupervisor } from '../../features/sessions/supervisor'
 import { WorktreeService } from '../../features/worktrees/service'
-import { TypedBus } from '../../infra/bus'
 import { nativeFileMutations } from '../../infra/config/file-mutation'
 import { FingerprintWatch } from '../../../node/infra/config/fingerprint-watch'
 import { managedWorktreesDir, sourcesSkillsDir } from '../../../node/infra/config/paths'
@@ -52,6 +54,7 @@ import { cleanupLegacyPluginCopies } from '../../infra/config/legacy-plugin-copi
 import { errorReportHub, reportError } from '../../../node/infra/error-report'
 import { hostEnvironment } from '../../../node/infra/host-environment'
 import {
+  broadcastBackgroundEvent,
   broadcastChatEvent,
   broadcastConcurrency,
   broadcastExtensionsChanged,
@@ -146,7 +149,7 @@ export class AgentBootstrap implements HostAssembly {
   private mcpResolution: McpResolution = { config: {} as McpResolution['config'], values: {} }
   private deployment?: ExtensionDeploymentService
   private supervisor?: RuntimeSupervisor<ClientRef>
-  private bus?: MainBus<ClientRef>
+  private publisher?: SessionPublisher<ClientRef>
   private pendingMessages?: PendingMessageQueue
   private activity?: SessionActivityProjector
   private titles?: TitleGenerator
@@ -233,13 +236,18 @@ export class AgentBootstrap implements HostAssembly {
     this.sender = createPersistenceSender({
       newId: randomUUID,
       link: this.dataLink.link,
-      send: (owner, ev) => sendChatEvent(owner, ev),
+      sendEvent: (owner, ev) => sendChatEvent(owner, ev),
       failTurn: (turn, message) => {
         turn.controller.abort()
-        sendChatEvent(turn.owner, {
-          type: 'error',
-          sessionId: turn.dbSessionId ?? '',
-          error: { category: 'stream_error', message, retryable: false }
+        this.publisher!.publish({
+          route: 'direct',
+          owner: turn.owner,
+          turn,
+          event: {
+            type: 'session.state',
+            sessionId: turn.dbSessionId ?? '',
+            oo: { error: { category: 'stream_error', message, retryable: false } }
+          }
         })
       }
     })
@@ -375,7 +383,7 @@ export class AgentBootstrap implements HostAssembly {
     this.activity?.clear(sessionId)
     this.sessionMeta.forget(sessionId)
     this.backgroundRecords?.forget(sessionId)
-    this.lifecycle.sessionEnded(sessionId)
+    this.lifecycle.sessionDeleted(sessionId)
   }
 
   // 세션 갱신의 하네스 원본 읽기(F4).
@@ -493,18 +501,37 @@ export class AgentBootstrap implements HostAssembly {
       this.sessionMeta.track(this.heldSessions())
       this.projectResourceSync?.leasesChanged()
     })
-    const bus = (this.bus = new TypedBus<OoBusEvents<ClientRef>>())
-    // 구독 순서 = 불변식(SD-05′): 저장 송신(critical) → 제목 → 중계.
     const titles = (this.titles = new TitleGenerator({
       getTitleSource: (sessionId) => this.data.query.getTitleSource(sessionId),
       updateSessionTitleAuto: (sessionId, title, updatedAt) =>
         this.data.write.updateSessionTitleAuto(sessionId, title, updatedAt)
     }))
-    bus.on('turn.event', ({ turn, ev }) => this.sender.onTurnEvent(turn, ev), { critical: true })
-    bus.on('turn.event', ({ turn, ev }) => {
-      if (ev.type === 'session.updated' || ev.type === 'telemetry') titles.maybeStart(turn)
-    })
-    bus.on('turn.event', ({ turn, ev }) => this.sender.relay(turn, ev))
+    // 단계 순서 = 불변식: 저장 송신(critical) → 제목 → 세션 순서 중계(격리).
+    const publisher = (this.publisher = createSessionPublisher<ClientRef>({
+      persist: (turn, ev) => this.sender.onTurnEvent(turn, ev),
+      title: (turn, ev) => {
+        // 제목은 세션 확정 패치와 정상 턴 끝(옛 telemetry)에서 시작한다 — 실패·중단 끝은 제외(옛 판정과 같다).
+        const end = turnEndOf(ev)
+        if (
+          (ev.type === 'session.info' && ev.oo?.patch !== undefined) ||
+          (end !== undefined && end !== 'cancelled' && errorOf(ev) === undefined)
+        )
+          titles.maybeStart(turn)
+      },
+      relay: (turn, ev) => this.sender.relay(turn, ev),
+      sendChat: (owner, ev) => sendChatEvent(owner, ev),
+      broadcastBackground: (event) => broadcastBackgroundEvent(event),
+      reportStageError: (stage, error, input) => {
+        reportError({
+          event: 'session.publisher.stage-failed',
+          scope: 'chat',
+          title: 'eventDeliveryFailed',
+          level: 'warn',
+          error,
+          data: { isolated: true, stage, route: input.route, message: String(error) }
+        })
+      }
+    }))
 
     const approvals = new ApprovalCoordinator((sessionId) =>
       this.lifecycle.approvalPending(sessionId)
@@ -530,7 +557,13 @@ export class AgentBootstrap implements HostAssembly {
           )
       },
       emit: (event) => {
-        broadcastChatEvent(event)
+        const activitySnapshot = { ...event } as Record<string, unknown>
+        delete activitySnapshot.type
+        broadcastChatEvent({
+          type: 'session.activity',
+          sessionId: event.sessionId,
+          oo: { activity: activitySnapshot as Omit<typeof event, 'type'> }
+        })
         this.projectResourceSync?.activityChanged()
         this.registry.get('opencode')?.resourceActivityChanged?.()
       }
@@ -549,7 +582,7 @@ export class AgentBootstrap implements HostAssembly {
     this.background = registerChatHandlers({
       ctx,
       supervisor,
-      bus,
+      publisher,
       approvals,
       persistence: this.sender as never,
       loadBackgroundEvents: (sessionId) => backgroundRecords.load(sessionId),
@@ -576,7 +609,7 @@ export class AgentBootstrap implements HostAssembly {
               ...(expectedContent !== undefined ? { expectedContent } : {})
             })
             if (file && !signal.aborted) {
-              broadcastChatEvent({ type: 'artifact.published', sessionId, artifact: file })
+              broadcastChatEvent({ type: 'artifact.published', sessionId, oo: { artifact: file } })
             }
             return file ?? undefined
           }
@@ -832,11 +865,11 @@ export class AgentBootstrap implements HostAssembly {
     this.titles?.dispose()
     for (const controller of this.shellRuns.values()) controller.abort()
     const supervisor = this.supervisor
-    const bus = this.bus
-    if (supervisor && bus) {
-      const emit = (turn: TurnContext<ClientRef>, ev: NormalizedEvent): void => {
+    const publisher = this.publisher
+    if (supervisor && publisher) {
+      const emit = (turn: TurnContext<ClientRef>, ev: SessionEvent): void => {
         try {
-          bus.emit('turn.event', { turn, ev })
+          publisher.publish({ route: 'turn', turn, event: ev })
         } catch (e) {
           getLogger()
             .child('chat')

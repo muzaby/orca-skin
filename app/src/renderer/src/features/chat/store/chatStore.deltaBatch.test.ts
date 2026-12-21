@@ -1,13 +1,15 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
+
 import { initialChatState } from '../reducer/chatReducer'
 import { ingestChatEvent, useChatStore, type LiveTurnState } from './chatStore'
 import { flushRaf, installChatStoreHarness } from './chatStore.testHarness'
+import { channelStateEvent, legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 const makeDelta = (
   text: string,
   opts?: { sessionId?: string; messageKey?: string; parentToolRunId?: string }
-): NormalizedEvent => ({
+): TestWireEvent => ({
   type: 'message.delta',
   sessionId: opts?.sessionId ?? 's',
   delta: { text },
@@ -18,7 +20,7 @@ const makeDelta = (
 const makeReasoning = (
   text: string,
   opts?: { sessionId?: string; messageKey?: string; parentToolRunId?: string }
-): NormalizedEvent => ({
+): TestWireEvent => ({
   type: 'message.reasoning.delta',
   sessionId: opts?.sessionId ?? 's',
   delta: { text },
@@ -50,15 +52,17 @@ describe('chatStore receiveDeltaBatch (EP-20 b1~b11)', () => {
     vi.restoreAllMocks()
   })
 
-  it('b1·b5: merges consecutive same-session text deltas into 1 join and 1 entry replacement and triggers BEGIN_TURN once', () => {
+  it('b1·b5: merges consecutive same-session text deltas into 1 join and 1 entry replacement; the running edge opens the turn once', () => {
+    // 진행은 채널 세션 running 이 켠다(D-003) — 델타는 턴을 열지 않는다.
+    ingestChatEvent(channelStateEvent('s', 'running'))
     const replaced: string[] = []
     const unsubscribe = useChatStore.subscribe((state, previous) => {
       if (state.sessions.s !== previous.sessions.s) replaced.push(state.sessions.s.live.text)
     })
     const joinSpy = vi.spyOn(Array.prototype, 'join')
-    ingestChatEvent(makeDelta('a', { messageKey: 'a:1' }))
-    ingestChatEvent(makeDelta('b', { messageKey: 'a:1' }))
-    ingestChatEvent(makeDelta('c', { messageKey: 'a:1' }))
+    ingestChatEvent(legacyToSessionEvent(makeDelta('a', { messageKey: 'a:1' })))
+    ingestChatEvent(legacyToSessionEvent(makeDelta('b', { messageKey: 'a:1' })))
+    ingestChatEvent(legacyToSessionEvent(makeDelta('c', { messageKey: 'a:1' })))
     joinSpy.mockClear()
 
     flushRaf()
@@ -74,18 +78,18 @@ describe('chatStore receiveDeltaBatch (EP-20 b1~b11)', () => {
     expect(entry.session.agentKindLocked).toBe(true)
     expect(entry.session.sendCount).toBe(1)
     expect(replaced).toEqual(['abc'])
-    ingestChatEvent(makeReasoning('r', { messageKey: 'a:1' }))
+    ingestChatEvent(legacyToSessionEvent(makeReasoning('r', { messageKey: 'a:1' })))
     flushRaf()
     expect(useChatStore.getState().sessions.s.session).toBe(entry.session)
   })
 
   it('b2·b3: splits runs when delta kind changes (text -> reasoning -> text)', () => {
     const joinSpy = vi.spyOn(Array.prototype, 'join')
-    ingestChatEvent(makeDelta('t1', { messageKey: 'a:1' }))
-    ingestChatEvent(makeDelta('t2', { messageKey: 'a:1' }))
-    ingestChatEvent(makeReasoning('r1', { messageKey: 'a:1' }))
-    ingestChatEvent(makeReasoning('r2', { messageKey: 'a:1' }))
-    ingestChatEvent(makeDelta('t3', { messageKey: 'a:1' }))
+    ingestChatEvent(legacyToSessionEvent(makeDelta('t1', { messageKey: 'a:1' })))
+    ingestChatEvent(legacyToSessionEvent(makeDelta('t2', { messageKey: 'a:1' })))
+    ingestChatEvent(legacyToSessionEvent(makeReasoning('r1', { messageKey: 'a:1' })))
+    ingestChatEvent(legacyToSessionEvent(makeReasoning('r2', { messageKey: 'a:1' })))
+    ingestChatEvent(legacyToSessionEvent(makeDelta('t3', { messageKey: 'a:1' })))
     joinSpy.mockClear()
 
     flushRaf()
@@ -102,10 +106,10 @@ describe('chatStore receiveDeltaBatch (EP-20 b1~b11)', () => {
 
   it('b4: splits runs across interleaved sessions A and B', () => {
     const joinSpy = vi.spyOn(Array.prototype, 'join')
-    ingestChatEvent(makeDelta('A1', { sessionId: 's', messageKey: 'a:1' }))
-    ingestChatEvent(makeDelta('B1', { sessionId: 's2', messageKey: 'a:1' }))
-    ingestChatEvent(makeDelta('A2', { sessionId: 's', messageKey: 'a:1' }))
-    ingestChatEvent(makeDelta('B2', { sessionId: 's2', messageKey: 'a:1' }))
+    ingestChatEvent(legacyToSessionEvent(makeDelta('A1', { sessionId: 's', messageKey: 'a:1' })))
+    ingestChatEvent(legacyToSessionEvent(makeDelta('B1', { sessionId: 's2', messageKey: 'a:1' })))
+    ingestChatEvent(legacyToSessionEvent(makeDelta('A2', { sessionId: 's', messageKey: 'a:1' })))
+    ingestChatEvent(legacyToSessionEvent(makeDelta('B2', { sessionId: 's2', messageKey: 'a:1' })))
     joinSpy.mockClear()
 
     flushRaf()
@@ -120,10 +124,14 @@ describe('chatStore receiveDeltaBatch (EP-20 b1~b11)', () => {
 
   it('b6: skips parentToolRunId deltas without breaking the surrounding run', () => {
     const joinSpy = vi.spyOn(Array.prototype, 'join')
-    ingestChatEvent(makeReasoning('ignored', { sessionId: 's2', parentToolRunId: 'child' }))
-    ingestChatEvent(makeDelta('hel', { messageKey: 'a:1' }))
-    ingestChatEvent(makeDelta('child', { messageKey: 'a:1', parentToolRunId: 'tu-1' }))
-    ingestChatEvent(makeDelta('lo', { messageKey: 'a:1' }))
+    ingestChatEvent(
+      legacyToSessionEvent(makeReasoning('ignored', { sessionId: 's2', parentToolRunId: 'child' }))
+    )
+    ingestChatEvent(legacyToSessionEvent(makeDelta('hel', { messageKey: 'a:1' })))
+    ingestChatEvent(
+      legacyToSessionEvent(makeDelta('child', { messageKey: 'a:1', parentToolRunId: 'tu-1' }))
+    )
+    ingestChatEvent(legacyToSessionEvent(makeDelta('lo', { messageKey: 'a:1' })))
     joinSpy.mockClear()
 
     flushRaf()
@@ -141,8 +149,8 @@ describe('chatStore receiveDeltaBatch (EP-20 b1~b11)', () => {
     const writes = vi.fn()
     const stop = useChatStore.subscribe(writes)
     try {
-      ingestChatEvent(makeDelta('ignored', { parentToolRunId: 'tool' }))
-      ingestChatEvent(makeReasoning('unknown', { sessionId: 'missing' }))
+      ingestChatEvent(legacyToSessionEvent(makeDelta('ignored', { parentToolRunId: 'tool' })))
+      ingestChatEvent(legacyToSessionEvent(makeReasoning('unknown', { sessionId: 'missing' })))
       flushRaf()
       expect(useChatStore.getState()).toBe(previous)
       expect(writes).not.toHaveBeenCalled()
@@ -155,7 +163,7 @@ describe('chatStore receiveDeltaBatch (EP-20 b1~b11)', () => {
     useChatStore.setState({ pendingNewChatKey: 'vanished-draft' })
     const before = useChatStore.getState()
     try {
-      ingestChatEvent(makeDelta('late', { sessionId: 'missing' }))
+      ingestChatEvent(legacyToSessionEvent(makeDelta('late', { sessionId: 'missing' })))
       flushRaf()
       expect(useChatStore.getState()).toBe(before)
     } finally {
@@ -164,10 +172,10 @@ describe('chatStore receiveDeltaBatch (EP-20 b1~b11)', () => {
   })
 
   it('b7: changing messageKey splits run, commits previous text buffer under its key, and clears previous reasoning buffer', () => {
-    ingestChatEvent(makeDelta('first', { messageKey: 'a:1' }))
-    ingestChatEvent(makeDelta('second', { messageKey: 'a:2' }))
-    ingestChatEvent(makeReasoning('old-think', { messageKey: 'a:1' }))
-    ingestChatEvent(makeReasoning('new-think', { messageKey: 'a:2' }))
+    ingestChatEvent(legacyToSessionEvent(makeDelta('first', { messageKey: 'a:1' })))
+    ingestChatEvent(legacyToSessionEvent(makeDelta('second', { messageKey: 'a:2' })))
+    ingestChatEvent(legacyToSessionEvent(makeReasoning('old-think', { messageKey: 'a:1' })))
+    ingestChatEvent(legacyToSessionEvent(makeReasoning('new-think', { messageKey: 'a:2' })))
     flushRaf()
 
     const entry = useChatStore.getState().sessions.s
@@ -182,9 +190,9 @@ describe('chatStore receiveDeltaBatch (EP-20 b1~b11)', () => {
   })
 
   it('b8: same messageKey text -> reasoning -> text without completion appends to one text buffer with 0 commits', () => {
-    ingestChatEvent(makeDelta('p1', { messageKey: 'a:1' }))
-    ingestChatEvent(makeReasoning('r1', { messageKey: 'a:1' }))
-    ingestChatEvent(makeDelta('p2', { messageKey: 'a:1' }))
+    ingestChatEvent(legacyToSessionEvent(makeDelta('p1', { messageKey: 'a:1' })))
+    ingestChatEvent(legacyToSessionEvent(makeReasoning('r1', { messageKey: 'a:1' })))
+    ingestChatEvent(legacyToSessionEvent(makeDelta('p2', { messageKey: 'a:1' })))
     flushRaf()
 
     const entry = useChatStore.getState().sessions.s
@@ -193,11 +201,13 @@ describe('chatStore receiveDeltaBatch (EP-20 b1~b11)', () => {
   })
 
   it('b7·b8: text and reasoning keep independent owners when a key is reused by the other lane', () => {
-    ingestChatEvent(makeDelta('one', { messageKey: 'a:text' }))
-    ingestChatEvent(makeReasoning('visible thought', { messageKey: 'a:thought' }))
+    ingestChatEvent(legacyToSessionEvent(makeDelta('one', { messageKey: 'a:text' })))
+    ingestChatEvent(
+      legacyToSessionEvent(makeReasoning('visible thought', { messageKey: 'a:thought' }))
+    )
     flushRaf()
-    ingestChatEvent(makeDelta(' plus', { messageKey: 'a:text' }))
-    ingestChatEvent(makeReasoning('  ', { messageKey: 'a:text' }))
+    ingestChatEvent(legacyToSessionEvent(makeDelta(' plus', { messageKey: 'a:text' })))
+    ingestChatEvent(legacyToSessionEvent(makeReasoning('  ', { messageKey: 'a:text' })))
     flushRaf()
     let entry = useChatStore.getState().sessions.s
     expect(entry.live).toMatchObject({
@@ -208,8 +218,8 @@ describe('chatStore receiveDeltaBatch (EP-20 b1~b11)', () => {
       reasoningVisible: false
     })
     expect(entry.session.messages).toHaveLength(0)
-    ingestChatEvent(makeReasoning('new', { messageKey: 'a:text' }))
-    ingestChatEvent(makeDelta('two', { messageKey: 'a:thought' }))
+    ingestChatEvent(legacyToSessionEvent(makeReasoning('new', { messageKey: 'a:text' })))
+    ingestChatEvent(legacyToSessionEvent(makeDelta('two', { messageKey: 'a:thought' })))
     flushRaf()
     entry = useChatStore.getState().sessions.s
     expect(entry.live).toMatchObject({
@@ -226,15 +236,19 @@ describe('chatStore receiveDeltaBatch (EP-20 b1~b11)', () => {
 
   it('b9·b10: message.completed clears only matching textKey buffer and leaves another messageKey buffer intact', () => {
     // b9: A completed then B delta in same frame
-    ingestChatEvent(makeReasoning('pending thought', { messageKey: 'a:thought' }))
-    ingestChatEvent(makeDelta('A', { messageKey: 'a:1' }))
-    ingestChatEvent({
-      type: 'message.completed',
-      sessionId: 's',
-      messageKey: 'a:1',
-      message: { text: 'A' }
-    })
-    ingestChatEvent(makeDelta('B', { messageKey: 'a:2' }))
+    ingestChatEvent(
+      legacyToSessionEvent(makeReasoning('pending thought', { messageKey: 'a:thought' }))
+    )
+    ingestChatEvent(legacyToSessionEvent(makeDelta('A', { messageKey: 'a:1' })))
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.completed',
+        sessionId: 's',
+        messageKey: 'a:1',
+        message: { text: 'A' }
+      })
+    )
+    ingestChatEvent(legacyToSessionEvent(makeDelta('B', { messageKey: 'a:2' })))
     flushRaf()
 
     let entry = useChatStore.getState().sessions.s
@@ -248,12 +262,14 @@ describe('chatStore receiveDeltaBatch (EP-20 b1~b11)', () => {
       reasoningVisible: true
     })
     // b10: message.completed for M ('a:1') while buffer holds N ('a:2') keeps N buffer intact
-    ingestChatEvent({
-      type: 'message.completed',
-      sessionId: 's',
-      messageKey: 'a:1',
-      message: { text: 'A-extra' }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.completed',
+        sessionId: 's',
+        messageKey: 'a:1',
+        message: { text: 'A-extra' }
+      })
+    )
     flushRaf()
 
     entry = useChatStore.getState().sessions.s
@@ -271,7 +287,7 @@ describe('chatStore receiveDeltaBatch (EP-20 b1~b11)', () => {
   })
 
   it('retains the parent reasoning buffer on child and other-key completions, then clears it on its own completion', () => {
-    ingestChatEvent(makeReasoning('main thought', { messageKey: 'a:1' }))
+    ingestChatEvent(legacyToSessionEvent(makeReasoning('main thought', { messageKey: 'a:1' })))
     flushRaf()
     const initial = useChatStore.getState().sessions.s.live
     expect(initial).toMatchObject({
@@ -280,16 +296,25 @@ describe('chatStore receiveDeltaBatch (EP-20 b1~b11)', () => {
       reasoningVisible: true
     })
     for (const fields of [{ messageKey: 'a:1', parentToolRunId: 'child' }, { messageKey: 'a:2' }]) {
-      ingestChatEvent({
-        type: 'message.reasoning',
-        sessionId: 's',
-        text: 'other thought',
-        ...fields
-      })
+      ingestChatEvent(
+        legacyToSessionEvent({
+          type: 'message.reasoning',
+          sessionId: 's',
+          text: 'other thought',
+          ...fields
+        })
+      )
       flushRaf()
       expect(useChatStore.getState().sessions.s.live).toBe(initial)
     }
-    ingestChatEvent({ type: 'message.reasoning', sessionId: 's', messageKey: 'a:1', text: 'done' })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.reasoning',
+        sessionId: 's',
+        messageKey: 'a:1',
+        text: 'done'
+      })
+    )
     flushRaf()
     expect(useChatStore.getState().sessions.s.live).toMatchObject({
       reasoning: '',
@@ -298,36 +323,37 @@ describe('chatStore receiveDeltaBatch (EP-20 b1~b11)', () => {
     })
   })
 
-  it('b10·b11: completes the owner of an empty delta and clears remaining owners on telemetry', () => {
-    ingestChatEvent(makeDelta('', { messageKey: 'empty-text' }))
-    ingestChatEvent(makeReasoning('', { messageKey: 'empty-reasoning' }))
+  it('b10·b11: completes the owner of an empty delta and clears remaining owners on turn end', () => {
+    ingestChatEvent(legacyToSessionEvent(makeDelta('', { messageKey: 'empty-text' })))
+    ingestChatEvent(legacyToSessionEvent(makeReasoning('', { messageKey: 'empty-reasoning' })))
     flushRaf()
     const live = (): LiveTurnState => useChatStore.getState().sessions.s.live
     expect(live()).toMatchObject({ textKey: 'empty-text', reasoningKey: 'empty-reasoning' })
-    ingestChatEvent({
-      type: 'message.reasoning',
-      sessionId: 's',
-      messageKey: 'empty-reasoning',
-      text: ''
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.reasoning',
+        sessionId: 's',
+        messageKey: 'empty-reasoning',
+        text: ''
+      })
+    )
     expect(live().reasoningKey).toBeUndefined()
     expect(live().textKey).toBe('empty-text')
-    ingestChatEvent({
-      type: 'message.completed',
-      sessionId: 's',
-      messageKey: 'empty-text',
-      message: { text: '' }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.completed',
+        sessionId: 's',
+        messageKey: 'empty-text',
+        message: { text: '' }
+      })
+    )
     expect(live().textKey).toBeUndefined()
     for (const delta of [makeDelta, makeReasoning]) {
-      ingestChatEvent(delta('', { messageKey: 'later' }))
+      ingestChatEvent(legacyToSessionEvent(delta('', { messageKey: 'later' })))
       flushRaf()
       expect([live().textKey, live().reasoningKey]).toContain('later')
-      ingestChatEvent({
-        type: 'telemetry',
-        sessionId: 's',
-        usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0 }
-      })
+      // 턴 끝은 채널 세션 idle 하나다 — 사용량(telemetry)은 라이브를 비우지 않는다(H10).
+      ingestChatEvent(channelStateEvent('s', 'idle', 'end_turn'))
       expect(live().textKey).toBeUndefined()
       expect(live().reasoningKey).toBeUndefined()
       expect(
@@ -338,27 +364,27 @@ describe('chatStore receiveDeltaBatch (EP-20 b1~b11)', () => {
     }
   })
 
-  it('b11: telemetry fallback commits pending text under live.textKey even if it is not the last assistant message', () => {
-    ingestChatEvent({
-      type: 'message.completed',
-      sessionId: 's',
-      messageKey: 'a:1',
-      message: { text: 'msg1' }
-    })
-    ingestChatEvent({
-      type: 'message.completed',
-      sessionId: 's',
-      messageKey: 'a:2',
-      message: { text: 'msg2' }
-    })
-    ingestChatEvent(makeDelta('tail-for-1', { messageKey: 'a:1' }))
+  it('b11: turn-end fallback commits pending text under live.textKey even if it is not the last assistant message', () => {
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.completed',
+        sessionId: 's',
+        messageKey: 'a:1',
+        message: { text: 'msg1' }
+      })
+    )
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.completed',
+        sessionId: 's',
+        messageKey: 'a:2',
+        message: { text: 'msg2' }
+      })
+    )
+    ingestChatEvent(legacyToSessionEvent(makeDelta('tail-for-1', { messageKey: 'a:1' })))
     flushRaf()
 
-    ingestChatEvent({
-      type: 'telemetry',
-      sessionId: 's',
-      usage: { inputTokens: 1, outputTokens: 1, cacheReadTokens: 0 }
-    })
+    ingestChatEvent(channelStateEvent('s', 'idle', 'end_turn'))
     flushRaf()
 
     const entry = useChatStore.getState().sessions.s

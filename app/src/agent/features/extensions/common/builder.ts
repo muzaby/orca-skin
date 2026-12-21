@@ -87,8 +87,6 @@ export class ExtensionBuilder {
       ...(pluginRoots.length > 0 ? { pluginRoots } : {}),
       // 가시화 메타 (어댑트는 어댑터의 항상-on skills 경로가 구동).
       skills: this.skills(),
-      // 현재 hooks 소스는 비어 있음 → adaptHooks 가 {} → options.hooks 미주입.
-      hooks: { normalized: {} },
       systemPromptAppend
     }
   }

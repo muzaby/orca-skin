@@ -3,10 +3,11 @@
 // 0224 decided (“SDK init 전 실패 — 초안은 종류 잠금 유지”); releasing it is 0337 D-006 (OPEN).
 import { describe, expect, it } from 'vitest'
 import { chatReducer, initialChatState, type ChatAction, type ChatState } from './chatReducer'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 const failure: ChatAction = {
   type: 'RECV_EVENT',
-  event: {
+  event: legacyToSessionEvent({
     type: 'error',
     sessionId: 'draft',
     error: {
@@ -14,7 +15,7 @@ const failure: ChatAction = {
       message: 'ECONNREFUSED: Unable to connect.',
       retryable: false
     }
-  }
+  })
 }
 
 function sent(base: ChatState): ChatState {

@@ -15,24 +15,22 @@ function preparedConfig(fingerprint = 'fp-1'): PreparedHarnessConfig {
 function extensions(revision: number): TurnExtensions {
   return {
     skills: [],
-    hooks: { normalized: {} },
     runtimeTools: { revision, servers: new Map() }
   }
 }
 
-function runtime(revision: number, model: string): AutomaticContinuationRuntime {
+function runtime(revision: number): AutomaticContinuationRuntime {
   return {
     channelAlive: true,
     spawnedProviderSettings: undefined,
     spawnedRuntimeEnvFingerprint: undefined,
-    spawnedModel: model,
     spawnedRuntimeToolsRevision: revision
   }
 }
 
 describe('chat turn automatic continuation (0158)', () => {
   it('compares the same fresh profile key used by automatic requests', async () => {
-    const previous = { ...runtime(1, 'opus'), spawnedAgentProfileKey: 'work:1' }
+    const previous = { ...runtime(1), spawnedAgentProfileKey: 'work:1' }
     const prepare = (key: string | undefined): ReturnType<typeof prepareAutomaticContinuation> =>
       prepareAutomaticContinuation({
         runtime: previous,
@@ -60,7 +58,7 @@ describe('chat turn automatic continuation (0158)', () => {
     }))
 
     const prepared = await prepareAutomaticContinuation({
-      runtime: runtime(1, 'opus'),
+      runtime: runtime(1),
       providerKey: 'team-a',
       modelFamily: 'high',
       fallbackModel: 'opus',
@@ -76,7 +74,7 @@ describe('chat turn automatic continuation (0158)', () => {
 
   it('preserves the selected model family for flush continuation without a false mismatch', async () => {
     const prepared = await prepareAutomaticContinuation({
-      runtime: runtime(2, 'opus'),
+      runtime: runtime(2),
       providerKey: 'team-a',
       modelFamily: 'high',
       fallbackModel: 'opus',
@@ -101,7 +99,6 @@ describe('chat turn automatic continuation — runtime config fingerprint (0188)
         channelAlive: true,
         spawnedProviderSettings: undefined,
         spawnedRuntimeEnvFingerprint: 'fp-old',
-        spawnedModel: 'opus',
         spawnedRuntimeToolsRevision: 2
       },
       providerKey: 'team-a',
@@ -124,7 +121,6 @@ describe('chat turn automatic continuation — runtime config fingerprint (0188)
         channelAlive: true,
         spawnedProviderSettings: undefined,
         spawnedRuntimeEnvFingerprint: 'fp-same',
-        spawnedModel: 'opus',
         spawnedRuntimeToolsRevision: 2
       },
       providerKey: 'team-a',
@@ -147,7 +143,6 @@ describe('chat turn automatic continuation — runtime config fingerprint (0188)
         channelAlive: true,
         spawnedProviderSettings: undefined,
         spawnedRuntimeEnvFingerprint: undefined,
-        spawnedModel: 'opus',
         spawnedRuntimeToolsRevision: 2
       },
       providerKey: 'team-a',
@@ -174,7 +169,7 @@ describe('automatic continuation keeps the selected extra directory scope', () =
     'compares next directories %j with the channel snapshot',
     async (extraDirs, changed) => {
       const prepared = await prepareAutomaticContinuation({
-        runtime: { ...runtime(2, 'opus'), spawnedExtraDirs: ['C:/old'] },
+        runtime: { ...runtime(2), spawnedExtraDirs: ['C:/old'] },
         providerKey: 'team-a',
         modelFamily: 'high',
         fallbackModel: 'opus',
@@ -193,7 +188,7 @@ describe('automatic continuation keeps the selected extra directory scope', () =
 
 it.each([true, false])('0304 carries fresh or fallback permission evidence (%s)', async (fresh) => {
   const result = await prepareAutomaticContinuation({
-    runtime: runtime(1, 'haiku'),
+    runtime: runtime(1),
     providerKey: 'team-a',
     modelFamily: 'haiku',
     fallbackModel: 'haiku',

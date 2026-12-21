@@ -2,15 +2,14 @@
 // 저장 송신기로 돌려 나온 프레임·화면 이벤트가 표본과 같은지 본다. 같은 표본을 데이터 호스트의
 // `persistence-receiver.continuity.test.ts` 가 소비한다.
 import { describe, expect, it, vi } from 'vitest'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { SessionEvent } from '../../../shared/session-events'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { CONTINUITY_SAMPLE as SAMPLE } from '../../../node/shared/contract-continuity.testfixture'
-import type { OoBusEvents } from '../../contracts/bus-events'
+import { createSessionPublisher } from '../../features/sessions/session-publisher'
 import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
 import { PendingMessageQueue } from '../../features/chat/pending-message-queue'
 import { TurnCoordinator, type CoordinatorRuntime } from '../../features/chat/turn-coordinator'
-import { TypedBus } from '../../infra/bus'
 import { replayLink } from './persistence-link.testfixture'
 import { createPersistenceSender } from './persistence-sender'
 
@@ -25,6 +24,7 @@ function arrivalTurn(arrival: Arrival): AgentTurn {
     owner: { id: 1 },
     live: null,
     titleAdapter: { id: 'claude' },
+    agentKind: 'code',
     providerKey: null,
     pendingUserText: arrival.message,
     firstUserText: arrival.message,
@@ -50,14 +50,20 @@ function arrivalTurn(arrival: Arrival): AgentTurn {
   } as unknown as AgentTurn
 }
 
-// 어댑터 대역 — init(새 id) → 프롬프트 echo(0067 커밋 신호) → telemetry 를 흘리는 최소 런타임.
+// 어댑터 대역 — init(새 id) → 프롬프트 echo(0067 커밋 신호)를 흘리고 스트림을 끝내는 최소 런타임.
+// 끝은 조정자가 스트림 끝에서 합성한다(옛 telemetry 의 자리 — 화면에 가지 않는 합성 끝).
 function fakeRuntime(sessionId: string, text: string): CoordinatorRuntime {
   return {
     send: () =>
-      (async function* (): AsyncIterable<NormalizedEvent> {
-        yield { type: 'session.updated', sessionId, patch: { cwd: '/w' } }
-        yield { type: 'input.echo', sessionId, text, uuid: 'prompt-item' }
-        yield { type: 'telemetry', sessionId }
+      (async function* (): AsyncIterable<SessionEvent> {
+        yield { type: 'session.info', sessionId, oo: { patch: { cwd: '/w' } } } as SessionEvent
+        // 삽입 확정 — 처리기가 보낸 입력이 하네스에 들어갔다(`prompt.accepted`).
+        // 받은 확정 입력의 최소 모양 — 저장·중계 경로가 읽는 칸만 싣는다.
+        yield {
+          type: 'prompt.accepted',
+          sessionId,
+          oo: { text, uuid: 'prompt-item' }
+        } as unknown as SessionEvent
       })(),
     close: () => undefined
   } as unknown as CoordinatorRuntime
@@ -72,15 +78,18 @@ async function runArrival(arrival: Arrival): Promise<{
   const sender = createPersistenceSender({
     newId: () => 'm-1',
     link: replay.link as never,
-    send: (_owner, ev) => void forwarded.push(ev.type),
+    sendEvent: (_owner, ev) => void forwarded.push(ev.type),
     failTurn: vi.fn()
   })
-  // bootstrap 배선과 동형 — 저장 송신(critical) → relay 등록순.
-  const bus = new TypedBus<OoBusEvents<unknown>>()
-  bus.on('turn.event', ({ turn, ev }) => sender.onTurnEvent(turn as AgentTurn, ev), {
-    critical: true
+  // bootstrap 배선과 동형 — 실제 발행기: 저장 송신 → 제목 → 세션 순서 중계.
+  const publisher = createSessionPublisher<unknown>({
+    persist: (turn, ev) => sender.onTurnEvent(turn as AgentTurn, ev),
+    title: () => {},
+    relay: (turn, ev) => sender.relay(turn as AgentTurn, ev),
+    sendChat: (_owner, ev) => void forwarded.push(ev.type),
+    broadcastBackground: () => {},
+    reportStageError: () => {}
   })
-  bus.on('turn.event', ({ turn, ev }) => sender.relay(turn as AgentTurn, ev))
   // 0067: 프롬프트도 큐 경유 — enqueue→예약 후 첫 모델 출력(uuid=item id) 관측으로 커밋된다.
   const pendingMessages = new PendingMessageQueue()
   pendingMessages.enqueue('draft-key', { text: arrival.message }, 1, 'prompt-item')
@@ -90,12 +99,8 @@ async function runArrival(arrival: Arrival): Promise<{
   pendingMessages.commitMany('draft-key', [initialBatch])
   const coordinator = new TurnCoordinator({
     runtime: fakeRuntime(arrival.sessionId, arrival.message),
-    bus,
+    publisher,
     persist: sender as never,
-    forward: {
-      forward: (_owner: unknown, ev: NormalizedEvent) => void forwarded.push(ev.type),
-      relay: (turn: AgentTurn, ev: NormalizedEvent) => sender.relay(turn, ev)
-    },
     registry: { promote: vi.fn() },
     classifyError: (err) => {
       throw err
@@ -116,7 +121,7 @@ describe('continuity 계약 — 도착 턴 송신 (0064 r2)', () => {
     const { frames, forwarded } = await runArrival(SAMPLE.handoff)
 
     expect(frames).toEqual(SAMPLE.handoff.frames)
-    // user 커밋은 echo 관측 단일 경로(0067 AC6): telemetry 저장 뒤 message.committed.
+    // user 커밋은 echo 관측 단일 경로(0067 AC6): 저장 뒤 확정 입력(prompt.accepted)이 창으로 간다.
     expect(forwarded).toEqual(SAMPLE.handoff.forwarded)
   })
 

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
-import type { NormalizedEvent } from '../../../shared/ipc'
 import type { TurnContext } from '../../../node/contracts/turn'
+import type { SessionEvent } from '../../../shared/session-events'
+import { toolSettledOf } from '../../contracts/session-facts'
 import {
   orphanToolRunIds,
   settleOpenToolRuns,
@@ -11,6 +12,9 @@ import {
 import { applyBackgroundEvent, emptyBackgroundState } from '../../../shared/background-task'
 
 type W = string
+
+// 정착 사건(`toolSettlementEvent`)의 처리기 값 칸 — 시험은 발행 인자에서 정착 본문을 읽는다.
+const settledOf = (call: unknown[]) => toolSettledOf(call[1] as SessionEvent)!
 
 function turnWith(openToolRuns: Map<string, { parentToolRunId?: string }>): TurnContext<W> {
   return {
@@ -40,7 +44,7 @@ describe('settleOpenToolRuns', () => {
       patch: { mode: 'background', status: 'async_launched' }
     })
     settleOpenToolRuns(turn, emit, 'aborted', state)
-    expect(emit.mock.calls.map((call) => call[1].toolRunId)).toEqual(['main'])
+    expect(emit.mock.calls.map((call) => settledOf(call).toolCallId)).toEqual(['main'])
     expect([...turn.openToolRuns.keys()]).toEqual(['bg', 'child', 'grandchild'])
   })
   it('열린 도구를 aborted tool_result 로 turn.event 방출 후 비운다', () => {
@@ -55,14 +59,13 @@ describe('settleOpenToolRuns', () => {
     settleOpenToolRuns(turn, emit, 'aborted')
 
     expect(emit).toHaveBeenCalledTimes(2)
-    // emit(turn, ev) — 두 번째 인자가 이벤트.
-    const ev = emit.mock.calls[0][1] as Extract<NormalizedEvent, { type: 'tool.call.completed' }>
-    expect(ev.type).toBe('tool.call.completed')
+    // emit(turn, ev) — 두 번째 인자가 세션 이벤트(도구 정착 칸).
+    expect((emit.mock.calls[0][1] as SessionEvent).type).toBe('session.tool')
+    const ev = settledOf(emit.mock.calls[0])
     expect(ev.isError).toBe(true)
     expect((ev.result as { reason: string }).reason).toBe('aborted')
     // parentToolRunId 보존
-    const ev2 = emit.mock.calls[1][1] as { parentToolRunId?: string }
-    expect(ev2.parentToolRunId).toBe('p')
+    expect(settledOf(emit.mock.calls[1]).parentToolRunId).toBe('p')
     expect(turn.openToolRuns.size).toBe(0)
   })
 
@@ -84,12 +87,11 @@ describe('settleSubagentTask', () => {
       ])
     )
     const ev = {
-      type: 'subagent.task',
       sessionId: 'sess-1',
       toolUseId: 'parent',
       phase: 'settled',
       status: 'stopped'
-    } as Extract<NormalizedEvent, { type: 'subagent.task' }>
+    } as unknown as Parameters<typeof settleSubagentTask>[2]
 
     settleSubagentTask(turn, emit, ev)
 
@@ -160,7 +162,7 @@ describe('settleOrphanToolRuns', () => {
     const emit = vi.fn()
     const turn = turnWith(fixture())
     settleOrphanToolRuns(turn, emit, 'no_result', canonical)
-    expect(emit.mock.calls.map((call) => call[1].toolRunId)).toEqual([
+    expect(emit.mock.calls.map((call) => settledOf(call).toolCallId)).toEqual([
       'main',
       'open-parent',
       'open-parent-child',
@@ -173,7 +175,7 @@ describe('settleOrphanToolRuns', () => {
     const emit = vi.fn()
     const turn = turnWith(fixture())
     settleOrphanToolRuns(turn, emit, 'no_result', undefined)
-    expect(emit.mock.calls.map((call) => call[1].toolRunId)).toEqual(['main', 'open-parent'])
+    expect(emit.mock.calls.map((call) => settledOf(call).toolCallId)).toEqual(['main', 'open-parent'])
     expect([...turn.openToolRuns.keys()]).toEqual([
       'bg-child',
       'open-parent-child',
@@ -186,13 +188,17 @@ describe('settleOrphanToolRuns', () => {
     const turn = turnWith(new Map([['child', { parentToolRunId: 'gone' }]]))
     settleOrphanToolRuns(turn, emit, 'no_result', canonical)
     expect(emit.mock.calls[0][1]).toEqual({
-      type: 'tool.call.completed',
+      type: 'session.tool',
       sessionId: 'sess-1',
-      toolRunId: 'child',
-      result: { reason: 'not_executed', message: '실행되지 않았습니다' },
-      isError: true,
-      parentToolRunId: 'gone',
-      nonExecution: { source: 'host', kind: 'no_result' }
+      oo: {
+        settled: {
+          toolCallId: 'child',
+          result: { reason: 'not_executed', message: '실행되지 않았습니다' },
+          isError: true,
+          parentToolRunId: 'gone',
+          nonExecution: { source: 'host', kind: 'no_result' }
+        }
+      }
     })
   })
 
@@ -205,7 +211,7 @@ describe('settleOrphanToolRuns', () => {
       ])
     )
     settleOrphanToolRuns(turn, emit, 'retracted', undefined, ['a', 'done'])
-    expect(emit.mock.calls.map((call) => [call[1].toolRunId, call[1].nonExecution])).toEqual([
+    expect(emit.mock.calls.map((call) => [settledOf(call).toolCallId, settledOf(call).nonExecution])).toEqual([
       ['a', { source: 'host', kind: 'retracted' }]
     ])
     expect([...turn.openToolRuns.keys()]).toEqual(['b'])

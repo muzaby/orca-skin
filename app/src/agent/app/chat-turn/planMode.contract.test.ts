@@ -21,11 +21,15 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({
 }))
 
 import type { LiveTurn } from '../../../node/adapters/common/types'
-import type { NormalizedEvent, PermissionAction } from '../../../shared/ipc'
+import type { PermissionAction } from '../../../shared/ipc'
+import type { SessionEvent } from '../../../shared/session-events'
 import { PLAN_REVIEW_FLOWS } from '../../../shared/contract-turn-events.testfixture'
+import { acpApprovalClient } from '../../adapters/common/acp-requests.testfixture'
 import { ClaudeAdapter } from '../../adapters/claude/adapter'
-import { sendPrepared } from '../../adapters/claude/prepared.testfixture'
+import { finishTurn, startWithClient } from '../../adapters/common/acp-records.testfixture'
+import { sessionEventOfAcp } from '../../features/sessions/acp-session-events'
 import { agentPermissionRequest } from '../../features/approvals/permission-bridge'
+import { sessionPatchEvent } from '../../contracts/session-facts'
 
 const roots: string[] = []
 const lives: LiveTurn[] = []
@@ -64,7 +68,7 @@ describe('계획 승인 턴 계약 — 생산(에이전트)', () => {
       await writeFile(file, '# 시작 본문')
       const original = structuredClone(PLAN_REVIEW_FLOWS.original)
       const approved = { ...original, plan: '# 승인 시점 본문', planFilePath: file }
-      const steps: { event: NormalizedEvent; persisted: boolean }[] = []
+      const steps: { event: SessionEvent; persisted: boolean }[] = []
       const actions: PermissionAction[] = []
       const results: Awaited<ReturnType<CanUseTool>>[] = []
       const approve = async (options: Options): Promise<void> => {
@@ -101,32 +105,45 @@ describe('계획 승인 턴 계약 — 생산(에이전트)', () => {
         }
         if (order === 'started-first') await approve(options)
       }
-      const live = await sendPrepared(new ClaudeAdapter(), {
+      const live = await startWithClient(new ClaudeAdapter(), {
         sessionId: 'plan-session',
         text: 'submit plan',
         cwd: root,
         env: { CLAUDE_CONFIG_DIR: root },
-        extensions: { skills: [], hooks: { normalized: {} } },
+        extensions: { skills: [] },
         // 모드 변경 통지는 화면에만 가고 저장되지 않는다.
         onPermissionModeChanged: (sessionId, mode) => {
           steps.push({
-            event: { type: 'session.updated', sessionId, patch: { permissionMode: mode } },
+            event: sessionPatchEvent(sessionId, { permissionMode: mode }),
             persisted: false
           })
         },
-        requestApproval: async (action) => {
-          actions.push(action)
-          steps.push({
-            event: agentPermissionRequest('approval', action, 'plan-session'),
-            persisted: true
-          })
-          return { behavior: 'allow' }
-        }
+        acpClient: acpApprovalClient(
+          async (action) => {
+            actions.push(action)
+            steps.push({
+              event: agentPermissionRequest('approval', action, 'plan-session'),
+              persisted: true
+            })
+            return { behavior: 'allow' }
+          },
+          {
+            // 0362 — 도구 호출의 시작(진행 중 갱신)만 단계로 본다. 어댑터 갱신을 세션 이벤트로 바꿔 받는다.
+            update: ({ sessionId, update }) => {
+              const event = sessionEventOfAcp(sessionId, update as never)
+              if (
+                event.type === 'session.tool' &&
+                event.acp &&
+                'status' in event.acp &&
+                event.acp.status === 'in_progress'
+              )
+                steps.push({ event, persisted: true })
+            }
+          }
+        )
       })
       lives.push(live)
-      for await (const batch of live.eventBatches)
-        for (const event of batch.events)
-          if (event.type === 'tool.call.started') steps.push({ event, persisted: true })
+      await finishTurn(live)
       expect(actions[0]).toMatchObject({ input: approved, request: { plan: approved.plan } })
       expect(results[0]).toMatchObject({ behavior: 'allow', updatedInput: approved })
       expect(original).not.toHaveProperty('plan')

@@ -43,6 +43,7 @@ export const CONTINUITY_SAMPLE = {
             pendingUserText: AUTO_MESSAGE,
             initialTitle: '[핸드오프] 원본 대화',
             pendingProjectId: null,
+            agentKind: 'code',
             lineage: {
               parentSessionId: 'src-session',
               relation: 'handoff'
@@ -59,11 +60,14 @@ export const CONTINUITY_SAMPLE = {
         method: 'turn.event',
         payload: {
           turnKey: 'turn_1',
-          ev: {
-            type: 'session.updated',
+          event: {
+            type: 'session.info',
             sessionId: 'new-session',
-            patch: {
-              cwd: '/w'
+            oo: {
+              patch: {
+                agentKind: 'code',
+                cwd: '/w'
+              }
             }
           }
         }
@@ -73,9 +77,10 @@ export const CONTINUITY_SAMPLE = {
         method: 'turn.event',
         payload: {
           turnKey: 'turn_1',
-          ev: {
-            type: 'telemetry',
-            sessionId: 'new-session'
+          event: {
+            type: 'session.state',
+            sessionId: 'new-session',
+            acp: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
           }
         }
       },
@@ -96,7 +101,8 @@ export const CONTINUITY_SAMPLE = {
         }
       }
     ] as ContinuityFrame[],
-    forwarded: ['session.updated', 'telemetry', 'message.committed'],
+    // 창 세션 이벤트(0360 §10-A): 정보 갱신 · 확정된 입력. 합성 턴 끝(idle)은 저장되지만 창으로 가지 않는다.
+    forwarded: ['session.info', 'prompt.accepted'],
     // 수신기가 이 프레임으로 DB 에 남겨야 하는 것 — 복사 이력 없이 자동 메시지(user) 하나.
     stored: {
       title: '[핸드오프] 원본 대화',
@@ -118,6 +124,7 @@ export const CONTINUITY_SAMPLE = {
           fields: {
             pendingUserText: '다른 방향으로 가자',
             pendingProjectId: null,
+            agentKind: 'code',
             lineage: {
               parentSessionId: 'src-session',
               relation: 'fork'
@@ -134,11 +141,14 @@ export const CONTINUITY_SAMPLE = {
         method: 'turn.event',
         payload: {
           turnKey: 'turn_1',
-          ev: {
-            type: 'session.updated',
+          event: {
+            type: 'session.info',
             sessionId: 'fork-session',
-            patch: {
-              cwd: '/w'
+            oo: {
+              patch: {
+                agentKind: 'code',
+                cwd: '/w'
+              }
             }
           }
         }
@@ -148,9 +158,10 @@ export const CONTINUITY_SAMPLE = {
         method: 'turn.event',
         payload: {
           turnKey: 'turn_1',
-          ev: {
-            type: 'telemetry',
-            sessionId: 'fork-session'
+          event: {
+            type: 'session.state',
+            sessionId: 'fork-session',
+            acp: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
           }
         }
       },
@@ -171,7 +182,8 @@ export const CONTINUITY_SAMPLE = {
         }
       }
     ] as ContinuityFrame[],
-    forwarded: ['session.updated', 'telemetry', 'message.committed'],
+    // 창 세션 이벤트(0360 §10-A): 정보 갱신 · 확정된 입력. 합성 턴 끝(idle)은 저장되지만 창으로 가지 않는다.
+    forwarded: ['session.info', 'prompt.accepted'],
     // 복사된 [user, assistant] 이력 + '분기된 지점' 마커 + 새 user 발화가 그 뒤에.
     stored: {
       lineage: { parent_session_id: 'src-session', relation: 'fork' },

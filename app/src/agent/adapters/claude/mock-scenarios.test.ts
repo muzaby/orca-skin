@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MOCK_SCENARIO_IDS } from '../../../shared/ipc'
-import type { ApprovalResolution, NormalizedEvent } from '../../../shared/ipc'
+import type { ApprovalResolution } from '../../../shared/ipc'
+import type { HarnessEvent } from '../common/harness-event'
 import { runScenario, SCENARIOS, type MockStep } from './mock-scenarios'
 
 const instantSleep = async (): Promise<void> => {}
@@ -12,12 +13,12 @@ async function collect(
     aborted?: boolean
     contextUsageRatio?: number
   } = {}
-): Promise<{ events: NormalizedEvent[]; approvals: number }> {
+): Promise<{ events: HarnessEvent[]; approvals: number }> {
   const approvals = [...(options.approvals ?? [])]
   let approvalCount = 0
   const controller = new AbortController()
   if (options.aborted) controller.abort()
-  const events: NormalizedEvent[] = []
+  const events: HarnessEvent[] = []
   for await (const ev of runScenario(steps, {
     sessionId: 's1',
     cwd: '/w',
@@ -114,7 +115,7 @@ describe('mock scenarios', () => {
 
   it('ask_question 은 AskUserQuestion tool.call.started 를 approval 보다 먼저 낸다', async () => {
     const seenBeforeApproval: string[] = []
-    const events: NormalizedEvent[] = []
+    const events: HarnessEvent[] = []
     for await (const ev of runScenario(SCENARIOS.ask_question, {
       sessionId: 's1',
       cwd: '/w',

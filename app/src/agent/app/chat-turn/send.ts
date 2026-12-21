@@ -48,6 +48,7 @@ import { prepareTurnExecution } from './prepare-worktree'
 import { resolveAgentKind, resolveAgentProfile } from '../../../node/features/agents/profiles'
 import { bindStartingProject } from './project-binding'
 import { workspaceLookup } from './workspace'
+import { sessionPatchEvent } from '../../contracts/session-facts'
 import { prepareAgentExtensionProfile } from '../harnesses/registry'
 
 export async function handleChatSend(
@@ -58,7 +59,7 @@ export async function handleChatSend(
   const {
     ctx,
     supervisor,
-    bus,
+    publisher,
     approvals,
     persistence,
     permissionModes,
@@ -68,6 +69,17 @@ export async function handleChatSend(
   } = deps
 
   // ── 1. 진입 게이트 (순수 판정 — admission.ts) ───────────────────────────────
+  const rejectSend = (
+    error: ReturnType<typeof makeClassifiedError>,
+    sessionId?: string | null,
+    clientRequestId?: string
+  ): void =>
+    sendChatEvent(event.sender, {
+      type: 'prompt.cancelled',
+      sessionId: sessionId ?? '',
+      oo: { ids: clientRequestId ? [clientRequestId] : [], error }
+    })
+
   let adapter: SessionAdapter | null =
     ctx.mockAdapter && ctx.debugMock.enabled ? ctx.mockAdapter : ctx.registry.getActive()
   const admission = admitChatSend({
@@ -76,7 +88,13 @@ export async function handleChatSend(
     hasActiveAdapter: adapter != null
   })
   if (!admission.ok) {
-    sendChatEvent(event.sender, { type: 'error', error: admission.error })
+    const rawId =
+      raw &&
+      typeof raw === 'object' &&
+      typeof (raw as { clientRequestId?: unknown }).clientRequestId === 'string'
+        ? (raw as { clientRequestId: string }).clientRequestId
+        : undefined
+    rejectSend(admission.error, undefined, rawId)
     return
   }
   const payload = admission.data
@@ -92,14 +110,14 @@ export async function handleChatSend(
       payload.providerKey &&
       parseProviderKey(payload.providerKey, [selectedBackend])?.adapter !== selectedBackend)
   ) {
-    sendChatEvent(event.sender, {
-      type: 'error',
-      ...(payload.sessionId ? { sessionId: payload.sessionId } : {}),
-      error: makeClassifiedError(
+    rejectSend(
+      makeClassifiedError(
         'schema_validation_error',
         '이 대화의 하네스 또는 작업 종류를 변경할 수 없습니다. 새 대화에서 선택해 주세요.'
-      )
-    })
+      ),
+      payload.sessionId,
+      payload.clientRequestId
+    )
     return
   }
   if (
@@ -110,10 +128,11 @@ export async function handleChatSend(
     adapter = ctx.registry.get(selectedBackend)
   }
   if (!adapter) {
-    sendChatEvent(event.sender, {
-      type: 'error',
-      error: makeClassifiedError('provider_connection_error', '선택한 하네스를 사용할 수 없습니다.')
-    })
+    rejectSend(
+      makeClassifiedError('provider_connection_error', '선택한 하네스를 사용할 수 없습니다.'),
+      payload.sessionId,
+      payload.clientRequestId
+    )
     return
   }
   // admitChatSend 가 hasActiveAdapter 를 이미 통과시켰다.
@@ -122,13 +141,14 @@ export async function handleChatSend(
     (payload.forkFrom || payload.handoffFrom) &&
     activeAdapter.describe?.().session.fork === false
   ) {
-    sendChatEvent(event.sender, {
-      type: 'error',
-      error: makeClassifiedError(
+    rejectSend(
+      makeClassifiedError(
         'capability_unsupported',
         '선택한 하네스는 대화 분기와 핸드오프를 지원하지 않습니다.'
-      )
-    })
+      ),
+      payload.sessionId,
+      payload.clientRequestId
+    )
     return
   }
 
@@ -140,11 +160,7 @@ export async function handleChatSend(
     })
     payload.attachmentViews = normalizedAttachments.attachmentViews ?? payload.attachmentViews
   } catch (err) {
-    sendChatEvent(event.sender, {
-      type: 'error',
-      ...(payload.sessionId ? { sessionId: payload.sessionId } : {}),
-      error: attachmentFailure(err)
-    })
+    rejectSend(attachmentFailure(err), payload.sessionId, payload.clientRequestId)
     return
   }
 
@@ -165,10 +181,11 @@ export async function handleChatSend(
       : undefined
   ])
   if (sourceId && !source) {
-    sendChatEvent(event.sender, {
-      type: 'error',
-      error: makeClassifiedError('schema_validation_error', '계속할 원본 대화를 찾을 수 없습니다.')
-    })
+    rejectSend(
+      makeClassifiedError('schema_validation_error', '계속할 원본 대화를 찾을 수 없습니다.'),
+      payload.sessionId,
+      payload.clientRequestId
+    )
     return
   }
   const existingLease = supervisor.getChainByKey(logicalKey)
@@ -185,14 +202,14 @@ export async function handleChatSend(
       identity.ok &&
       !supportsAgentKind(activeAdapter.id, identity.kind))
   ) {
-    sendChatEvent(event.sender, {
-      type: 'error',
-      ...(payload.sessionId ? { sessionId: payload.sessionId } : {}),
-      error: makeClassifiedError(
+    rejectSend(
+      makeClassifiedError(
         'schema_validation_error',
         '대화의 작업 종류가 올바르지 않거나 시작 후 변경되었습니다. 새 대화에서 선택해 주세요.'
-      )
-    })
+      ),
+      payload.sessionId,
+      payload.clientRequestId
+    )
     return
   }
   const agentKind = identity.kind
@@ -228,7 +245,7 @@ export async function handleChatSend(
     // 같은 provisional key 의 재호출/후속 입력도 준비 중 lease 의 held 큐로 수용한다.
     // 다른 창의 키 충돌만 소유권 위반으로 거부한다.
     if (!payload.sessionId && lease.owner !== event.sender) {
-      sendChatEvent(event.sender, { type: 'error', error: foreignPreparingLease() })
+      rejectSend(foreignPreparingLease(), payload.sessionId, payload.clientRequestId)
       return
     }
     reserveOnBusySession(
@@ -242,6 +259,7 @@ export async function handleChatSend(
     )
     return
   }
+
   // lease CAS 직후의 논리 admission 시각 (위 ②).
   const leaderAdmittedAt = lease.admittedAt
 
@@ -281,7 +299,7 @@ export async function handleChatSend(
         : [])
     )
     if (!resolution.ok) {
-      sendChatEvent(event.sender, { type: 'error', error: resolution.error })
+      rejectSend(resolution.error, payload.sessionId, payload.clientRequestId)
       return
     }
     const {
@@ -347,14 +365,16 @@ export async function handleChatSend(
         // 경로·브랜치·diff 를 원본으로 되돌린다. 버스가 아니라 forward 로 보낸다:
         // `HistoryWriter` 의 `session.updated` 는 세션 **생성** 경로라 여기에 오면 안 된다.
         onRecovered: ({ sessionId, executionCwd }) =>
-          sendChatEvent(event.sender, {
-            type: 'session.updated',
-            sessionId,
-            patch: { cwd: executionCwd, worktree: null }
+          publisher.publish({
+            route: 'direct',
+            owner: event.sender,
+            turn: null,
+            event: sessionPatchEvent(sessionId, { cwd: executionCwd, worktree: null })
           }),
         // 0211 — 준비 진행을 화면에 옮긴다. 이벤트에 `sessionId` 가 없다: 발급 전이라
         // renderer 가 `pendingNewChatKey` 로 라우팅한다(`message.queued` 와 같은 규칙).
-        onProgress: (step) => sendChatEvent(event.sender, { type: 'worktree.preparing', step }),
+        onProgress: (step) =>
+          sendChatEvent(event.sender, { type: 'worktree.progress', sessionId: '', oo: { step } }),
         onManaged: (display) => {
           worktreeDisplay = display
         }
@@ -415,14 +435,15 @@ export async function handleChatSend(
           // 세션 id 가 서면 표시 정본을 보낸다. 0210 D-109 와 같은 자리·같은 wire —
           // 새 variant 없이 `session.updated` 의 patch 에 얹는다.
           onSessionConfirmed: (sessionId: string): void => {
-            sendChatEvent(event.sender, {
-              type: 'session.updated',
-              sessionId,
-              patch: {
+            publisher.publish({
+              route: 'direct',
+              owner: event.sender,
+              turn: null,
+              event: sessionPatchEvent(sessionId, {
                 projectId: boundProjectId,
                 ...(projectCreated ? { projectCreated: true } : {}),
                 ...(worktreeDisplay ? { worktree: worktreeDisplay } : {})
-              }
+              })
             })
             projectCreated = false
           },
@@ -480,10 +501,11 @@ export async function handleChatSend(
       }
     })
     if (preparedExecution.kind === 'rejected') {
-      sendChatEvent(event.sender, {
-        type: 'error',
-        error: makeClassifiedError('schema_validation_error', preparedExecution.message)
-      })
+      rejectSend(
+        makeClassifiedError('schema_validation_error', preparedExecution.message),
+        payload.sessionId,
+        payload.clientRequestId
+      )
       return
     }
     const { turn, entry } = preparedExecution
@@ -535,12 +557,8 @@ export async function handleChatSend(
     // ── 10. 가로축 구동체 + 승인 배선 (위 ③ — 활성 턴은 게터로) ─────────────
     const coordinator = new TurnCoordinator<ClientRef>({
       runtime,
-      bus,
+      publisher,
       persist: persistence,
-      forward: {
-        forward: (owner, ev) => sendChatEvent(owner, ev),
-        relay: (turn, ev) => persistence.relay(turn, ev)
-      },
       registry: supervisor,
       classifyError: (err, phase) => activeAdapter.classifyError(err, phase),
       activeTurns: supervisor.activeTurns,
@@ -556,10 +574,12 @@ export async function handleChatSend(
       approvals,
       permissionModes,
       persistence,
+      publisher,
       getActiveTurn
     })
     const permissionModeObserver = createPermissionModeObserver({
       wc,
+      publisher,
       permissionModes,
       getActiveTurn
     })
@@ -572,7 +592,12 @@ export async function handleChatSend(
     )
     const publishPermissionMode = (sessionId: string): void => {
       void permissionModes.setMode(sessionId, permissionMode)
-      sendChatEvent(wc, { type: 'session.updated', sessionId, patch: { permissionMode } })
+      publisher.publish({
+        route: 'direct',
+        owner: wc,
+        turn: null,
+        event: sessionPatchEvent(sessionId, { permissionMode })
+      })
     }
     if (payload.sessionId) publishPermissionMode(payload.sessionId)
     else {
@@ -639,6 +664,7 @@ export async function handleChatSend(
         envFingerprint: resolved.prepared.envFingerprint,
         ...ifPresent('providerSettings', resolved.prepared.providerSettings),
         ...(resolved.model !== undefined ? { model: resolved.model } : {}),
+        ...(resolved.modelOptions ? { modelOptions: resolved.modelOptions } : {}),
         ...(resolved.permissionModel !== undefined
           ? { permissionModel: resolved.permissionModel }
           : {}),
@@ -669,9 +695,9 @@ export async function handleChatSend(
         initialBatches = []
         if (turn.dbSessionId && cancelledIds.length > 0) {
           sendChatEvent(wc, {
-            type: 'message.cancelled',
+            type: 'prompt.cancelled',
             sessionId: turn.dbSessionId,
-            ids: cancelledIds
+            oo: { ids: cancelledIds }
           })
         }
       }
@@ -716,10 +742,11 @@ export async function handleChatSend(
             )
             if (settled !== selected) {
               void permissionModes.setMode(sessionId, settled)
-              sendChatEvent(wc, {
-                type: 'session.updated',
-                sessionId,
-                patch: { permissionMode: settled }
+              publisher.publish({
+                route: 'direct',
+                owner: wc,
+                turn: null,
+                event: sessionPatchEvent(sessionId, { permissionMode: settled })
               })
             }
             return { ...prepared, permissionMode: settled }
@@ -754,9 +781,9 @@ export async function handleChatSend(
       const returnKey = finalSessionId ?? payload.clientKey
       if (returnKey && returnedIds.length > 0) {
         sendChatEvent(wc, {
-          type: 'message.cancelled',
+          type: 'prompt.cancelled',
           sessionId: returnKey,
-          ids: returnedIds
+          oo: { ids: returnedIds }
         })
       }
       if (finalSessionId) pendingMessages.orphanUnconfirmed(finalSessionId, lease.chainId)
@@ -768,11 +795,11 @@ export async function handleChatSend(
       cleanupDone = true
     }
   } catch (err) {
-    sendChatEvent(event.sender, {
-      type: 'error',
-      ...(payload.sessionId ? { sessionId: payload.sessionId } : {}),
-      error: activeAdapter.classifyError(err, 'prepareTurn')
-    })
+    rejectSend(
+      activeAdapter.classifyError(err, 'prepareTurn'),
+      payload.sessionId,
+      payload.clientRequestId
+    )
   } finally {
     // 등록 뒤 요청 조립이 실패해 실행 try에 못 들어가도 체인 스코프에서 회수한다.
     releaseExtensions?.()
@@ -789,9 +816,9 @@ export async function handleChatSend(
       const returnKey = payload.sessionId ?? payload.clientKey
       if (restored.length > 0 && returnKey) {
         sendChatEvent(event.sender, {
-          type: 'message.cancelled',
+          type: 'prompt.cancelled',
           sessionId: returnKey,
-          ids: restored.map((item) => item.id)
+          oo: { ids: restored.map((item) => item.id) }
         })
       }
       if (leaderTurn) supervisor.release(leaderTurn)

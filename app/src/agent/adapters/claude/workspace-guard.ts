@@ -17,6 +17,7 @@ import type {
   PreToolUseHookSpecificOutput
 } from '@anthropic-ai/claude-agent-sdk'
 import { isWithinDir, ooConfigDir } from '../../../node/infra/config/paths'
+import type { ClaudeHookFragment } from './adapt'
 import { isAbsolutePath, isFilesystemRoot } from '../../../shared/absolute-path'
 import { claudeNativePaths } from '../../../node/adapters/claude/native-paths'
 
@@ -145,7 +146,7 @@ export function makeWorkspaceGuardHook(
   workspaceRoot: string,
   additionalDirs: string[] = [],
   nativeRoot = claudeNativePaths().root
-): object {
+): ClaudeHookFragment {
   const roots = resolveGuardRoots(workspaceRoot, additionalDirs, nativeRoot)
   const callback: HookCallback = async (input) => {
     const i = input as {

@@ -9,8 +9,8 @@ export function useProjectCatalogSync(): void {
   useEffect(
     () =>
       chatApi.onEvent((event) => {
-        if (event.type !== 'session.updated' || event.patch.projectCreated !== true) return
-        const projectId = event.patch.projectId
+        if (event.type !== 'session.info' || event.oo?.patch?.projectCreated !== true) return
+        const projectId = event.oo.patch.projectId
         if (!projectId || !projectNavActions.announceCreated(projectId)) return
         void projectsActions.refresh().catch((error) => {
           reportError({

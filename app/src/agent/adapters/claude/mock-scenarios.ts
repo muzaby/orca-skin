@@ -1,8 +1,8 @@
+import type { HarnessEvent } from '../common/harness-event'
 import type {
   ApprovalResolution,
   ClassifiedError,
   MockScenarioId,
-  NormalizedEvent,
   PermissionAction,
   ProviderReportedTelemetry
 } from '../../../shared/ipc'
@@ -22,7 +22,7 @@ export type MockStep =
 // variant 가 하나 생기면(0211 `worktree.preparing`) 제약이 깨진다. `Omit` 자체는 키가
 // 아닌 값도 받으므로 제약을 `PropertyKey` 로 낮춘다 — 동작은 그대로다.
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
-type MockEventTemplate = DistributiveOmit<NormalizedEvent, 'sessionId'> & {
+type MockEventTemplate = DistributiveOmit<HarnessEvent, 'sessionId'> & {
   sessionId?: string
 }
 
@@ -669,10 +669,7 @@ function errorJumpFragment(): MockStep[] {
   ]
 }
 
-export async function* runScenario(
-  steps: MockStep[],
-  ctx: MockCtx
-): AsyncGenerator<NormalizedEvent> {
+export async function* runScenario(steps: MockStep[], ctx: MockCtx): AsyncGenerator<HarnessEvent> {
   for (const step of steps) {
     if (ctx.signal?.aborted) return
     if (step.kind === 'emit') {
@@ -762,16 +759,16 @@ function delay(ms: number): MockStep {
   return { kind: 'delay', ms }
 }
 
-function withEnvelope(event: MockEventTemplate, ctx: MockCtx): NormalizedEvent {
+function withEnvelope(event: MockEventTemplate, ctx: MockCtx): HarnessEvent {
   const sessionId = 'sessionId' in event && event.sessionId ? event.sessionId : ctx.sessionId
   if (event.type === 'session.updated') {
     return {
       ...event,
       sessionId,
       patch: { ...event.patch, cwd: event.patch.cwd ?? ctx.cwd }
-    } as NormalizedEvent
+    } as HarnessEvent
   }
-  return { ...event, sessionId } as NormalizedEvent
+  return { ...event, sessionId } as HarnessEvent
 }
 
 function usageForRatio(ratio: number): ProviderReportedTelemetry {

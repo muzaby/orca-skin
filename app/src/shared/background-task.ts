@@ -60,7 +60,11 @@ export interface BackgroundCallPatch {
   usage?: unknown
 }
 type Envelope = { sessionId: string; source: BackgroundEventSource }
-export type BackgroundEvent = Envelope &
+/**
+ * 백그라운드 사실(0362 D-019) — 기록 행(`background_task_events.payload_json`) 그대로의 모양이다. 호스트 사이에서는
+ * 세션 이벤트의 `oo.backgroundFact` 로 싣는다(task · call · control 은 `session.task`, snapshot · connection 은 `session.state`).
+ */
+export type BackgroundFact = Envelope &
   (
     | {
         type: 'background.task'
@@ -97,7 +101,7 @@ export type BackgroundEvent = Envelope &
         error?: string
       }
   )
-export type ProviderMessageEvent = Envelope & {
+export type ProviderRecord = Envelope & {
   type: 'provider.message'
   raw: unknown
   interpretationErrors?: string[]
@@ -253,7 +257,7 @@ function freshTask(taskId: string, source: BackgroundEventSource): BackgroundTas
     terminalEvidence: []
   }
 }
-export function backgroundEventKey(event: BackgroundEvent | ProviderMessageEvent): string {
+export function backgroundEventKey(event: BackgroundFact | ProviderRecord): string {
   const { source, ...payload } = event
   return JSON.stringify([source.generation, source.uuid ?? source.sequence, payload])
 }
@@ -286,7 +290,7 @@ function mergeTask(
 }
 export function applyBackgroundEvent(
   state: BackgroundSessionState,
-  event: BackgroundEvent
+  event: BackgroundFact
 ): BackgroundSessionState {
   const eventKey = backgroundEventKey(event)
   if (state.seenEvents?.[eventKey]) return state

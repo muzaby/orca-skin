@@ -6,7 +6,8 @@
 //   ② AppCommandPolicy — 앱이 합성한 명령(slash command 등)의 3분기 분류(현재 seam).
 // 둘 다 electron 비의존 순수 함수라 단위 테스트 대상.
 
-import type { NormalizedEvent, PermissionAction } from '../../../shared/ipc'
+import type { SessionEvent } from '../../../shared/session-events'
+import type { PermissionAction } from '../../../shared/ipc'
 
 // 위험 도구 게이트(RISKY_TOOLS·isRiskyTool)는 어댑터의 canUseTool 이 소비하므로 adapters 포트
 // (`adapters/risky-tools.ts`)로 이관됐다. 본 파일은 approvals 슬라이스의 권한 이벤트 합성·정책만.
@@ -20,13 +21,11 @@ export function agentPermissionRequest(
   approvalId: string,
   action: PermissionAction,
   sessionId?: string
-): Extract<NormalizedEvent, { type: 'permission.requested' }> {
+): SessionEvent<'session.permission'> {
   return {
-    type: 'permission.requested',
-    ...(sessionId ? { sessionId } : {}),
-    approvalId,
-    origin: 'agent',
-    action
+    type: 'session.permission',
+    sessionId: sessionId ?? '',
+    oo: { approvalId, origin: 'agent', action }
   }
 }
 

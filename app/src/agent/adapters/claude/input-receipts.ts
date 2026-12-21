@@ -1,11 +1,12 @@
+import type { HarnessEvent } from '../common/harness-event'
 import { randomUUID } from 'node:crypto'
-import type { NormalizedEvent } from '../../../shared/ipc'
+
 import { isRecord } from '../../../shared/obj'
 import { withReceivedInputFormat } from '../../shared/received-input'
 import type { ReceivedMessageOrigin } from '../../../shared/session-schedules'
 import type { TurnInputContent } from './streaming-input'
 
-type InputEvent = Extract<NormalizedEvent, { type: 'input.echo' | 'input.received' }>
+type InputEvent = Extract<HarnessEvent, { type: 'input.echo' | 'input.received' }>
 type Receipt = { text: string; uuid: string; origin: ReceivedMessageOrigin }
 
 // SDK 0.3.220의 Mz/MHm: 문자열 묶음은 LF로 결합, 블록 묶음은 text만 LF로 결합 후 trim.
@@ -58,7 +59,7 @@ export class ClaudeInputReceipts {
     }
   }
 
-  response(message: unknown, sessionId: string): NormalizedEvent[] {
+  response(message: unknown, sessionId: string): HarnessEvent[] {
     if (this.closed || !isRecord(message) || message.parent_tool_use_id != null || !sessionId)
       return []
     for (const id of claudeResponseInputs(message)) this.responseInputs.add(id)
@@ -67,7 +68,7 @@ export class ClaudeInputReceipts {
       for (const id of message.user_message_uuids) if (typeof id === 'string') ids.add(id)
     }
     if (typeof message.user_message_uuid === 'string') ids.add(message.user_message_uuid)
-    const events: NormalizedEvent[] = []
+    const events: HarnessEvent[] = []
     for (const uuid of ids) {
       const content = this.submittedUuids.get(uuid)
       if (content === undefined) continue
@@ -148,7 +149,7 @@ export class ClaudeInputReceipts {
     return event
   }
 
-  drain(sessionId: string): NormalizedEvent[] {
+  drain(sessionId: string): HarnessEvent[] {
     if (sessionId === '' || this.closed) return []
     this.own = this.own.filter((entry) => !entry.echoed)
     const receipts = this.pending.splice(0)

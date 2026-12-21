@@ -14,13 +14,22 @@ const { queryMock, setModel } = vi.hoisted(() => {
     setModel,
     queryMock: vi.fn((args: { prompt: AsyncIterable<SDKUserMessage>; options: Options }) => {
       void args
+      // 출력 스트림은 턴이 닫힐 때까지 열려 있다 — 바로 끝나면 구동기가 입력 스트림을 닫아 밀어넣기가 거부된다(SDK 와 같다).
+      let end!: () => void
+      const ended = new Promise<void>((resolve) => (end = resolve))
       return {
         [Symbol.asyncIterator](): AsyncIterator<never> {
-          return { next: async () => ({ done: true, value: undefined as never }) }
+          return {
+            next: async () => {
+              await ended
+              return { done: true, value: undefined as never }
+            }
+          }
         },
         setModel,
         setPermissionMode: vi.fn(async () => {}),
-        close: vi.fn()
+        interrupt: vi.fn(() => end()),
+        close: vi.fn(() => end())
       }
     })
   }
@@ -29,6 +38,8 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: queryMock }))
 
 import { ClaudeAdapter } from './adapter'
 import { sendPrepared } from './prepared.testfixture'
+import { connectAcpPeer } from '../common/acp-records.testfixture'
+import { methods } from '../common/acp-sdk'
 
 const gateway = { ANTHROPIC_BASE_URL: 'https://llm.example.test' }
 const base = (overrides: Partial<TurnRequest> = {}): TurnRequest => ({
@@ -36,7 +47,7 @@ const base = (overrides: Partial<TurnRequest> = {}): TurnRequest => ({
   text: 'initial',
   cwd: process.cwd(),
   env: {},
-  extensions: { skills: [], hooks: { normalized: {} } },
+  extensions: { skills: [] },
   ...overrides
 })
 const textAttachment = (path: string): ExtractedAttachmentText => ({
@@ -84,7 +95,7 @@ describe('0245 AC3 — all three execution model sites and model changes', () =>
     live.close()
   })
 
-  it('resolves a different alias on every pushTurn before submitting the next content', async () => {
+  it('resolves a different alias on every acp.setConfigOption before submitting the next content', async () => {
     const env = {
       ...gateway,
       ANTHROPIC_DEFAULT_OPUS_MODEL: 'gw-opus-4.7',
@@ -92,8 +103,21 @@ describe('0245 AC3 — all three execution model sites and model changes', () =>
     }
     const live = await sendPrepared(new ClaudeAdapter(), base({ model: 'sonnet', env }))
     expect(queryMock.mock.calls[0][0].options.model).toBe('sonnet')
-    await live.pushTurn!({ text: 'next', model: 'opus' })
-    await live.pushTurn!({ text: 'back', model: 'sonnet' })
+    const peer = await connectAcpPeer(live)
+    await peer.request(methods.agent.session.setConfigOption, {
+      sessionId: 's',
+      configId: 'model',
+      type: 'id',
+      value: 'opus'
+    })
+    await live.pushTurn!({ text: 'next' })
+    await peer.request(methods.agent.session.setConfigOption, {
+      sessionId: 's',
+      configId: 'model',
+      type: 'id',
+      value: 'sonnet'
+    })
+    await live.pushTurn!({ text: 'back' })
     expect(setModel.mock.calls).toEqual([['opus[1m]'], ['sonnet']])
     live.close()
   })

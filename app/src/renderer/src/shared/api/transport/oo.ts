@@ -33,8 +33,8 @@ import type {
   ArtifactTargetRequest,
   ArtifactTrashResult
 } from '../../../../../shared/artifacts'
+import type { BackgroundSessionEvent } from '../../../../../shared/background-session-event'
 import type {
-  BackgroundEvent,
   BackgroundSessionState,
   BackgroundTaskRequest,
   PromoteBackgroundTaskRequest
@@ -77,7 +77,6 @@ import {
   type InstallStatus,
   type LoadedSession,
   type McpServer,
-  type NormalizedEvent,
   type NotifyShow,
   type OpenContextFileRequest,
   type OpenContextFileResult,
@@ -213,7 +212,7 @@ export function createOo({ bridge, hosts, onHostLifecycle }: OoTransport) {
     chat: {
       backgroundState: (sessionId: string): Promise<BackgroundSessionState> =>
         invoke(CHANNELS.chatBackgroundState, { sessionId }),
-      onBackgroundEvent: (handler: (event: BackgroundEvent) => void): (() => void) =>
+      onBackgroundEvent: (handler: (event: BackgroundSessionEvent) => void): (() => void) =>
         subscribe(CHANNELS.chatBackgroundEvent, handler),
       stopBackgroundTask: (req: BackgroundTaskRequest): Promise<void> =>
         invoke(CHANNELS.chatStopBackgroundTask, req),
@@ -222,8 +221,9 @@ export function createOo({ bridge, hosts, onHostLifecycle }: OoTransport) {
       send: (req: SendChatMessage): Promise<void> => invoke(CHANNELS.chatSend, req),
       cancelSteer: (req: CancelSteer): Promise<void> => invoke(CHANNELS.chatSteerCancel, req),
       sendSteerNow: (req: SteerSendNow): Promise<void> => invoke(CHANNELS.chatSteerSendNow, req),
-      onEvent: (handler: (ev: NormalizedEvent) => void): (() => void) =>
-        subscribe(CHANNELS.chatEvent, handler),
+      onEvent: (
+        handler: (ev: import('../../../../../shared/session-events').SessionEvent) => void
+      ): (() => void) => subscribe(CHANNELS.chatEvent, handler),
       cancel: (sessionId: string): Promise<void> => invoke(CHANNELS.chatCancel, { sessionId }),
       stopSubagent: (sessionId: string, toolUseId: string): Promise<void> =>
         invoke(CHANNELS.chatStopSubagent, { sessionId, toolUseId }),

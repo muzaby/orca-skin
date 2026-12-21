@@ -1,0 +1,64 @@
+diff --git a/app/src/shared/background-task.ts b/app/src/shared/background-task.ts
+index 69ac11243..c160948d3 100644
+--- a/app/src/shared/background-task.ts
++++ b/app/src/shared/background-task.ts
+@@ -60,7 +60,11 @@ export interface BackgroundCallPatch {
+   usage?: unknown
+ }
+ type Envelope = { sessionId: string; source: BackgroundEventSource }
+-export type BackgroundEvent = Envelope &
++/**
++ * 백그라운드 사실(0362 D-019) — 기록 행(`background_task_events.payload_json`) 그대로의 모양이다. 호스트 사이에서는
++ * 세션 이벤트의 `oo.backgroundFact` 로 싣는다(task · call · control 은 `session.task`, snapshot · connection 은 `session.state`).
++ */
++export type BackgroundFact = Envelope &
+   (
+     | {
+         type: 'background.task'
+@@ -97,6 +101,8 @@ export type BackgroundEvent = Envelope &
+         error?: string
+       }
+   )
++/** 0362 라운드 1 안의 옛 이름 — IT-01 이 끝에서 지운다(시제품). */
++export type BackgroundEvent = BackgroundFact
+ export type ProviderMessageEvent = Envelope & {
+   type: 'provider.message'
+   raw: unknown
+diff --git a/app/src/shared/session-events.ts b/app/src/shared/session-events.ts
+index 109457da8..7ead7c44f 100644
+--- a/app/src/shared/session-events.ts
++++ b/app/src/shared/session-events.ts
+@@ -4,6 +4,7 @@
+ // 에이전트 포트가 낸 모양 그대로 필드로만 싣는다. 이벤트마다의 Orcinus orca 고유 필드와 채널 전환은
+ // 새 어휘로 옮기는 handoff 가 정한다(1단계 저장 — 0359 · ADR-027). 런타임 코드를 두지 않는다.
+ import type { ArtifactRef } from './artifacts'
++import type { BackgroundFact } from './background-task'
+ import type {
+   ApprovalResolution,
+   AttachmentView,
+@@ -158,6 +159,8 @@ type OoValueTable = {
+     error?: ClassifiedError
+     failure?: TurnFailureReceipt
+     nativeMessageId?: string
++    /** 백그라운드 목록 · 연결 사실(0362 D-019) — ACP 값 없이 이 칸만 싣는다. */
++    backgroundFact?: Extract<BackgroundFact, { type: 'background.snapshot' | 'background.connection' }>
+   }
+   'session.permission': {
+     planReview?: { toolCallId: string; input: unknown }
+@@ -166,7 +169,15 @@ type OoValueTable = {
+     action?: PermissionAction
+     resolution?: ApprovalResolution
+   }
+-  'session.task': MessageGroup & { notice?: SubagentNotice; background?: true }
++  /** `backgroundFact` 는 백그라운드 작업 · 호출 · 멈춤 요청 사실(0362 D-019) — ACP 값 없이 이 칸만 싣는다. */
++  'session.task': MessageGroup & {
++    notice?: SubagentNotice
++    background?: true
++    backgroundFact?: Extract<
++      BackgroundFact,
++      { type: 'background.task' | 'background.call' | 'background.control' }
++    >
++  }
+   /** 세션 확정과 패치 — 패치가 있으면 세션이 정해졌다. */
+   'session.info': { patch?: SessionPatch }
+   'session.compaction': MessageGroup

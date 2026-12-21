@@ -3,12 +3,13 @@ import {
   CONCURRENCY_ORDER,
   concurrencyFixtureRefs
 } from '../../../shared/concurrency-order.testfixture'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { HarnessEvent } from '../../adapters/common/harness-event'
+import type { SessionEvent } from '../../../shared/session-events'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import type { BackgroundTaskTracker } from '../../features/chat/background-tasks'
 import { concurrencyFixture } from './concurrency-identity.testfixture'
 
-// 정본 시드 — 어댑터 `providerEvents` 가 들어오는 진입점(`observe`)으로 live 집합을 세운다.
+// 정본 시드 — 어댑터 배경 사실이 들어오는 진입점(`observe`)으로 live 집합을 세운다.
 let backgroundSeedSequence = 0
 function seedLiveBackgroundSnapshot(
   tracker: BackgroundTaskTracker,
@@ -36,7 +37,7 @@ function seedLiveBackgroundTask(
   seedLiveBackgroundSnapshot(tracker, sessionId, [taskId])
 }
 
-const terminal: NormalizedEvent = { type: 'telemetry', sessionId: 's1' }
+const terminal: HarnessEvent = { type: 'telemetry', sessionId: 's1' }
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
 
 function expectedLists(id: string): unknown[] {
@@ -146,7 +147,7 @@ describe('IT-03 coordinator identity snapshots and real Stop/send-now handlers',
     error.retryable = false
     const f = concurrencyFixture({ classifyError: () => error })
     vi.spyOn(f.runtime, 'send').mockImplementation(() =>
-      (async function* (): AsyncGenerator<NormalizedEvent> {
+      (async function* (): AsyncGenerator<SessionEvent> {
         yield* []
         throw new Error('broken stream')
       })()
@@ -179,7 +180,7 @@ describe('IT-03 coordinator identity snapshots and real Stop/send-now handlers',
     const runtimeSend = f.runtime.send.bind(f.runtime)
     vi.spyOn(f.runtime, 'send')
       .mockImplementationOnce(() =>
-        (async function* (): AsyncGenerator<NormalizedEvent> {
+        (async function* (): AsyncGenerator<SessionEvent> {
           yield* []
           throw new Error('retry')
         })()

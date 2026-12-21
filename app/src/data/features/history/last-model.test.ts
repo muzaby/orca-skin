@@ -56,7 +56,7 @@ it('restores each session model after closing and reopening its database, withou
           providerKey: `${provider}-attempt`,
           modelFamily: 'not-consumed'
         } as TurnContext,
-        { type: 'session.updated', sessionId: id, patch: {} }
+        { type: 'session.info', sessionId: id, oo: { patch: {} } }
       )
       expect(loadSession(queries, id, () => '/fallback')).toMatchObject({
         providerKey: provider,

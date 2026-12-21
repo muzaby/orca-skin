@@ -9,6 +9,7 @@ import { installChatStoreHarness } from '../../store/chatStore.testHarness'
 import { useChatStore, ingestChatEvent } from '../../store/chatStore'
 import { TranscriptView } from './TranscriptView'
 import { setVirtualization } from './TranscriptViewport'
+import { channelStateEvent, legacyToSessionEvent } from '../../legacySessionEvent.testfixture'
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
   ...(await import('../../../../shared/ui/renderHarness.testfixture')).fakeHooks,
@@ -141,7 +142,9 @@ it.each(
     }
     const delta = (sessionId: string, text: string, messageKey = sessionId + ':M1'): void => {
       dom.act(() =>
-        ingestChatEvent({ type: 'message.delta', sessionId, messageKey, delta: { text } })
+        ingestChatEvent(
+          legacyToSessionEvent({ type: 'message.delta', sessionId, messageKey, delta: { text } })
+        )
       )
       drain()
     }
@@ -194,12 +197,14 @@ it.each(
       )
     }
     dom.act(() =>
-      ingestChatEvent({
-        type: 'message.completed',
-        sessionId: 'b',
-        messageKey: 'b:M1',
-        message: { text: bText }
-      })
+      ingestChatEvent(
+        legacyToSessionEvent({
+          type: 'message.completed',
+          sessionId: 'b',
+          messageKey: 'b:M1',
+          message: { text: bText }
+        })
+      )
     )
     drain()
     expect(useChatStore.getState().sessions.b.live.text).toBe('')
@@ -234,7 +239,8 @@ it.each(
     const tails = dom.body.querySelectorAll('[data-markdown-tail]')
     expect(tails.map((node) => node.textContent.match(/[BC]000[12]/g))).toEqual([['C0001']])
     const beforeFinal = sent.length
-    dom.act(() => ingestChatEvent({ type: 'telemetry', sessionId: 'b' }))
+    // 턴 끝은 채널 세션 idle 하나다 — 사용량(telemetry)은 턴을 닫지 않는다(H10).
+    dom.act(() => ingestChatEvent(channelStateEvent('b', 'idle', 'end_turn')))
     drain()
     expect(useChatStore.getState().sessions.b.session.inflight).toBe(false)
     const finalRequests = sent.slice(beforeFinal).filter((r) => r.completed)

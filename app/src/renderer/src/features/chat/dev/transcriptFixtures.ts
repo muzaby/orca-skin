@@ -339,21 +339,36 @@ export function createDiagnosticDevApi(): DiagnosticDevApi {
       const text = (message: Message): string =>
         message.parts.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join(' ')
       ingestChatEvent({
-        type: 'message.committed',
+        type: 'prompt.accepted',
         sessionId,
-        ids: [user.id],
-        text: text(user),
-        messageKey: user.id,
-        messageId: activeNextTurn,
-        createdAt: user.createdAt
+        oo: {
+          ids: [user.id],
+          text: text(user),
+          messageKey: user.id,
+          rowId: activeNextTurn,
+          createdAt: user.createdAt
+        }
       })
       ingestChatEvent({
-        type: 'message.completed',
+        type: 'session.state',
         sessionId,
-        messageKey: answer.id,
-        message: { text: text(answer) }
+        acp: { sessionUpdate: 'state_update', state: 'running' }
       })
-      ingestChatEvent({ type: 'telemetry', sessionId })
+      ingestChatEvent({
+        type: 'session.message',
+        sessionId,
+        acp: {
+          sessionUpdate: 'agent_message',
+          messageId: answer.id,
+          content: [{ type: 'text', text: text(answer) }]
+        },
+        oo: { messageKey: answer.id }
+      })
+      ingestChatEvent({
+        type: 'session.state',
+        sessionId,
+        acp: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+      })
     },
     prependFixtureTurn() {
       if (
@@ -398,25 +413,42 @@ export function createDiagnosticDevApi(): DiagnosticDevApi {
         0,
         Math.max(0, chars)
       )
+      ingestChatEvent({
+        type: 'session.state',
+        sessionId,
+        acp: { sessionUpdate: 'state_update', state: 'running' }
+      })
       let offset = 0
       function sendFrame(): void {
         if (offset < source.length) {
           ingestChatEvent({
-            type: 'message.delta',
+            type: 'session.message',
             sessionId,
-            messageKey,
-            delta: { text: source.slice(offset, offset + 512) }
+            acp: {
+              sessionUpdate: 'agent_message_chunk',
+              messageId: messageKey,
+              content: { type: 'text', text: source.slice(offset, offset + 512) }
+            },
+            oo: { messageKey }
           })
           offset += 512
           requestAnimationFrame(sendFrame)
         } else {
           ingestChatEvent({
-            type: 'message.completed',
+            type: 'session.message',
             sessionId,
-            messageKey,
-            message: { text: source }
+            acp: {
+              sessionUpdate: 'agent_message',
+              messageId: messageKey,
+              content: [{ type: 'text', text: source }]
+            },
+            oo: { messageKey }
           })
-          ingestChatEvent({ type: 'telemetry', sessionId })
+          ingestChatEvent({
+            type: 'session.state',
+            sessionId,
+            acp: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+          })
         }
       }
       sendFrame()

@@ -826,6 +826,7 @@ export const en: typeof ko = {
       task: 'Task notification',
       peer: 'Another agent'
     },
+    messagePending: 'Sending...',
     artifactViewer: {
       open: 'Preview {{title}}',
       title: 'File viewer',

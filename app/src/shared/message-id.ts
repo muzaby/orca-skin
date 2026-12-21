@@ -1,5 +1,3 @@
-import type { NormalizedEvent } from './ipc'
-
 export const PART_EVENT_TYPES = [
   'response.boundary',
   'message.completed',
@@ -9,7 +7,7 @@ export const PART_EVENT_TYPES = [
   'session.compacted',
   'subagent.task',
   'error'
-] as const satisfies ReadonlyArray<NormalizedEvent['type']>
+] as const
 
 export type PartEventType = (typeof PART_EVENT_TYPES)[number]
 

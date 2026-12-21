@@ -86,6 +86,7 @@ vi.mock('../../features/chat/turn-coordinator', () => ({
 }))
 
 import { handleChatSend } from './send'
+import { sendingPublisher } from './publisher.testfixture'
 import { ExtensionBuilder } from '../../features/extensions/common/builder'
 import { resolveAgentProfile } from '../../../node/features/agents/profiles'
 import { withFakeData } from '../context.testfixture'
@@ -155,7 +156,7 @@ function harness(cwd: string, pluginPath = plugin) {
       ensureExtensionsDeployedForTurn: vi.fn(async () => {})
     }),
     supervisor,
-    bus: {},
+    publisher: sendingPublisher(mocks.sendChatEvent),
     approvals: {},
     persistence: {},
     permissionModes: { setMode: vi.fn(), getCurrentMode: () => 'accept_edits' },
@@ -371,8 +372,10 @@ describe('Work profile production send wiring', () => {
       expect(mocks.sendChatEvent).toHaveBeenCalledWith(
         current.sender,
         expect.objectContaining({
-          type: 'error',
-          error: { message: expect.stringContaining('Work 프로필 리소스') }
+          type: 'prompt.cancelled',
+          oo: expect.objectContaining({
+            error: { message: expect.stringContaining('Work 프로필 리소스') }
+          })
         })
       )
       expect(await readdir(cwd)).toEqual([])
@@ -407,8 +410,10 @@ describe('Work profile production send wiring', () => {
       expect(mocks.sendChatEvent).toHaveBeenCalledWith(
         current.sender,
         expect.objectContaining({
-          type: 'error',
-          error: { message: expect.stringContaining('Work 프로필 리소스') }
+          type: 'prompt.cancelled',
+          oo: expect.objectContaining({
+            error: { message: expect.stringContaining('Work 프로필 리소스') }
+          })
         })
       )
     } finally {

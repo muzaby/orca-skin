@@ -6,8 +6,8 @@ import {
   emptyBackgroundState,
   isBackgroundTerminal,
   sanitizedBackgroundState,
-  type BackgroundEvent,
-  type ProviderMessageEvent,
+  type BackgroundFact,
+  type ProviderRecord,
   type BackgroundTaskRequest,
   type PromoteBackgroundTaskRequest,
   type BackgroundSessionState,
@@ -45,9 +45,9 @@ interface BackgroundRuntime {
 }
 interface Dependencies {
   tracker: BackgroundTaskTracker
-  persist(event: BackgroundEvent | ProviderMessageEvent, committed: () => void): void
-  load(sessionId: string): BackgroundEvent[]
-  publish(event: BackgroundEvent): void
+  persist(event: BackgroundFact | ProviderRecord, committed: () => void): void
+  load(sessionId: string): BackgroundFact[]
+  publish(event: BackgroundFact): void
   runtime(sessionId: string): BackgroundRuntime | undefined
 }
 
@@ -74,7 +74,7 @@ export class BackgroundController {
     return sanitizedBackgroundState(this.deps.tracker.getState(sessionId))
   }
 
-  observe(event: BackgroundEvent | ProviderMessageEvent): void {
+  observe(event: BackgroundFact | ProviderRecord): void {
     if (this.disposed.has(event.sessionId)) return
     this.state(event.sessionId)
     this.deps.persist(event, () => {

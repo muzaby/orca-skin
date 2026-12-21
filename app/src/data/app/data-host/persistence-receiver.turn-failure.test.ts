@@ -39,12 +39,14 @@ it.each<Source>(['work', 'claude', 'opencode', 'throw', 'unaccepted', 'stale', '
           (frame) =>
             (
               frame.payload as {
-                ev: {
-                  error: { message: string; category: string }
-                  failure: Record<string, string>
+                event: {
+                  oo: {
+                    error: { message: string; category: string }
+                    failure: Record<string, string>
+                  }
                 }
               }
-            ).ev
+            ).event.oo
         )
       const rows = raw
         .prepare(
@@ -65,7 +67,8 @@ it.each<Source>(['work', 'claude', 'opencode', 'throw', 'unaccepted', 'stale', '
       expect(failures).toHaveLength(2)
       for (const [index, ev] of failures.entries()) {
         const i = index + 1
-        const expectedOwner = source === 'listen' ? 'i:n:provider-input-' + i : 'u:a' + i + ',b' + i
+        // 수신 입력은 하네스 메시지 id 로 식별한다(D-014) — 키는 `i:<messageId>`.
+        const expectedOwner = source === 'listen' ? 'i:provider-input-' + i : 'u:a' + i + ',b' + i
         expect(ev.failure).toMatchObject({
           failureId: 'failure-' + i,
           ownerUserMessageKey: expectedOwner,

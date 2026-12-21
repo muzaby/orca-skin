@@ -37,6 +37,7 @@ describe('peer-protocol', () => {
     expect(PEER_METHODS['turn.event']).toEqual({ from: 'agent', kind: 'notify' })
     expect(PEER_METHODS['turn.commitUser']).toEqual({ from: 'agent', kind: 'request' })
     expect(PEER_METHODS['provider.event']).toEqual({ from: 'agent', kind: 'request' })
+    expect(PEER_METHODS['provider.record']).toEqual({ from: 'agent', kind: 'request' })
     expect(PEER_METHODS['settings.patch']).toEqual({ from: 'data', kind: 'notify' })
     expect(PEER_METHODS['agent.call']).toEqual({ from: 'data', kind: 'request' })
   })

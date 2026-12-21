@@ -16,6 +16,7 @@ import {
 import { openCodePluginId } from '../../../../node/adapters/opencode/v1/plugin-installation'
 import { OpenCodeSessionContexts } from './session-context'
 import { scaleMs } from '../../../../../scripts/test-time.mjs'
+import { acpApprovalClient } from '../../common/acp-requests.testfixture'
 
 vi.mock('../../../../node/infra/error-report', () => ({ reportError: vi.fn() }))
 
@@ -148,6 +149,7 @@ function fixture(overrides: Partial<TurnRequest> = {}): {
     },
     fetchImpl
   )
+  const { requestApproval, ...restOverrides } = overrides
   return {
     adapter,
     live: adapter.sendMessage({
@@ -155,8 +157,11 @@ function fixture(overrides: Partial<TurnRequest> = {}): {
       cwd: 'C:/work',
       text: 'First',
       promptUuid: 'first',
-      extensions: { skills: [], hooks: { normalized: {} } },
-      ...overrides
+      extensions: { skills: [] },
+      ...restOverrides,
+      ...(requestApproval && !restOverrides.acpClient
+        ? { acpClient: acpApprovalClient(requestApproval) }
+        : {})
     }),
     requests,
     emit,
@@ -400,7 +405,7 @@ describe('OpenCode persistent SDK channel', () => {
       sessionId: 's1',
       cwd: 'C:/work',
       text: 'Explicit retry',
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
     const iterator = retry.eventBatches[Symbol.asyncIterator]()
     try {
@@ -523,18 +528,19 @@ describe('OpenCode persistent SDK channel', () => {
         agents: [{ name: 'plugin-revised' }],
         models: [{ id: 'plugin/model', variants: [] }]
       })
-      await f.live.pushTurn!({
-        text: 'next',
-        model: 'plugin/model',
-        harnessAgent: 'plugin-review',
-        modelVariant: 'deep'
-      })
+      await f.live.pushTurn!({ text: 'next' })
       await frame(iterator)
       prompts = f.requests.filter((r) => new URL(r.url).pathname.endsWith('/prompt_async'))
       const body = await prompts[1].json()
       expect(body).not.toHaveProperty('agent')
       expect(body).not.toHaveProperty('variant')
-      await f.live.pushTurn!({ text: 'updated agent', harnessAgent: 'plugin-revised' })
+      await f.live.acp!.setConfigOption!({
+        sessionId: 's',
+        configId: 'agent',
+        type: 'id',
+        value: 'plugin-revised'
+      })
+      await f.live.pushTurn!({ text: 'updated agent' })
       await frame(iterator)
       prompts = f.requests.filter((r) => new URL(r.url).pathname.endsWith('/prompt_async'))
       expect(await prompts[2].json()).toMatchObject({ agent: 'plugin-revised' })
@@ -570,7 +576,7 @@ describe('OpenCode persistent SDK channel', () => {
       harnessAgent: 'reviewer',
       modelVariant: 'deep',
       requestApproval: approve,
-      extensions: { skills: [], hooks: { normalized: {} }, systemPromptAppend: 'session policy B' },
+      extensions: { skills: [], systemPromptAppend: 'session policy B' },
       attachmentTexts: [
         {
           id: 'file-B',

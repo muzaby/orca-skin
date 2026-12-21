@@ -27,7 +27,6 @@ import type { RespawnDecisionInput } from '../../features/sessions/respawn-polic
 // 이 조립을 IPC·electron 없이 단위 테스트할 수 있다.
 export interface SpawnRecord {
   channelAlive: boolean
-  spawnedModel: string | undefined
   spawnedProviderSettings: ResolvedHarnessSettings | undefined
   spawnedRuntimeEnvFingerprint: string | undefined
   spawnedRuntimeToolsRevision: number | undefined
@@ -43,7 +42,6 @@ export function respawnInputs(input: {
   previousProviderKey: string | null | undefined
   // 이번 턴이 해석한 키. 해석 실패는 `null` 이고 경계로 치지 않는다(0118).
   nextProviderKey: string | null
-  model: string | undefined
   runtimeToolsRevision: number | undefined
   managedMcpRevision?: number
   agentProfileKey?: string
@@ -59,7 +57,6 @@ export function respawnInputs(input: {
       input.previousProviderKey,
       input.nextProviderKey
     ),
-    modelChanged: input.model !== runtime.spawnedModel,
     providerSettingsChanged: providerSettingsChangedSinceSpawn(
       runtime.spawnedProviderSettings,
       prepared.providerSettings

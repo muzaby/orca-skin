@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
 import type { ChildProcess, spawn } from 'node:child_process'
 import type { ClientRef } from '../../../node/contracts/client'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { SessionEvent } from '../../../shared/session-events'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { createOpenCodeAdapter } from '../../adapters/opencode'
 import { OpenCodeServerPool } from '../../adapters/opencode/v1/server'
@@ -116,6 +116,17 @@ function fixture(): {
       emit(
         openCodeEvent('message.updated', {
           sessionID: 's1',
+          info: {
+            id: body.messageID,
+            sessionID: 's1',
+            role: 'user',
+            time: { created: 100 }
+          } as never
+        })
+      )
+      emit(
+        openCodeEvent('message.updated', {
+          sessionID: 's1',
           info: assistantMessage('s1', body.messageID, `assistant-${body.messageID}`)
         })
       )
@@ -219,7 +230,7 @@ function admission(
       text: batch.text,
       promptUuid: batch.uuid,
       model: 'fixture/model',
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     }
   )
   return { request, pending, commit: vi.spyOn(pending, 'commitMany') }
@@ -228,8 +239,8 @@ function admission(
 async function collect(
   runtime: SessionRuntime,
   request: ReturnType<typeof buildTurnRequest>
-): Promise<NormalizedEvent[]> {
-  const events: NormalizedEvent[] = []
+): Promise<SessionEvent[]> {
+  const events: SessionEvent[] = []
   for await (const event of runtime.send(request)) events.push(event)
   return events
 }

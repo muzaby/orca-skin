@@ -10,9 +10,9 @@ export const LIFECYCLE_SAMPLE = {
       { logicalKey: 'session:s9', sessionId: 's9' }
     ],
     events: [
-      { type: 'turn.started', sessionId: 'client:abc' },
-      { type: 'turn.started', sessionId: 's9' },
-      { type: 'turn.ended', sessionId: 'client:abc' }
+      { type: 'session.busy', sessionId: 'client:abc' },
+      { type: 'session.busy', sessionId: 's9' },
+      { type: 'session.idle', sessionId: 'client:abc' }
     ],
     // 셸이 이 순서로 받을 때마다 본 활성 턴 수.
     activeCounts: [1, 2, 1]

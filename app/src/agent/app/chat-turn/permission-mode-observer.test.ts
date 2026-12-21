@@ -1,8 +1,10 @@
+import { sessionPatchEvent } from '../../contracts/session-facts'
 import { describe, expect, it, vi } from 'vitest'
 import type { ClientRef } from '../../../node/contracts/client'
 import { CHANNELS } from '../../../shared/ipc'
 import { PermissionModeController } from '../../features/approvals/permission-mode-controller'
 import { createPermissionModeObserver } from './permission-mode-observer'
+import { sendChatEvent } from '../../../node/infra/ipc/send'
 
 function fixture(sessionId: string | null = 's1'): {
   observer: ReturnType<typeof createPermissionModeObserver>
@@ -21,6 +23,12 @@ function fixture(sessionId: string | null = 's1'): {
     turn,
     observer: createPermissionModeObserver({
       wc: owner as unknown as ClientRef,
+      publisher: {
+        publish: (input) => {
+          if (input.route !== 'background')
+            void sendChatEvent(owner as unknown as ClientRef, input.event as never)
+        }
+      },
       permissionModes: controller,
       getActiveTurn: () => active
     }),
@@ -35,11 +43,11 @@ describe('0249 VP-37 — 실제 권한 보고의 세션 소유권과 확정 순�
     const f = fixture()
     f.observer.report('s1', 'plan')
     expect(f.controller.getCurrentMode('s1')).toBe('plan')
-    expect(f.owner.send).toHaveBeenCalledExactlyOnceWith(CHANNELS.chatEvent, {
-      type: 'session.updated',
-      sessionId: 's1',
-      patch: { permissionMode: 'plan' }
-    })
+    // 0362 — 권한 모드 보고는 세션 patch 이벤트(`session.info`)로 나간다.
+    expect(f.owner.send).toHaveBeenCalledExactlyOnceWith(
+      CHANNELS.chatEvent,
+      sessionPatchEvent('s1', { permissionMode: 'plan' })
+    )
   })
 
   it('새 init은 세션 확정 뒤 초기 선택값을 실제 SDK 보고로 대체한다', async () => {

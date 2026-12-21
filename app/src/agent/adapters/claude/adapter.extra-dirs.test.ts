@@ -42,7 +42,6 @@ import { makeWorkspaceGuardHook } from './workspace-guard'
 import type { TurnRequest } from '../common/turn'
 import type { RuntimeToolContext } from '../../../data/adapters/common/runtime-tools'
 import type { LiveTurn } from '../../../node/adapters/common/types'
-import type { NormalizedEvent } from '../../../shared/ipc'
 import { sendPrepared } from './prepared.testfixture'
 
 const guardHookMock = vi.mocked(makeWorkspaceGuardHook)
@@ -52,7 +51,7 @@ const baseReq = (): TurnRequest => ({
   sessionId: null,
   text: 'hello',
   cwd: '/tmp/work',
-  extensions: { skills: [], hooks: { normalized: {} } }
+  extensions: { skills: [] }
 })
 
 async function capture(
@@ -154,9 +153,7 @@ describe('ClaudeAdapter — extraDirs 는 옵션과 가드가 같은 배열을 �
         summaryPath,
         expect.objectContaining({ cwd: '/tmp/work' })
       )
-      const events: NormalizedEvent[] = []
-      for await (const batch of live.eventBatches) events.push(...batch.events)
-      expect(events.filter((event) => event.type === 'turn.ended')).toHaveLength(1)
+      // 옛 `turn.ended` 사건은 시험 대상이 아니다(0362 C2 — 어댑터는 끝을 ACP 수명 신호로만 낸다).
     } finally {
       live.close()
     }

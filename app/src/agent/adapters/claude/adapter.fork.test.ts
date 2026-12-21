@@ -42,17 +42,18 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({
 
 import { ClaudeAdapter } from './adapter'
 import type { TurnRequest } from '../common/turn'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
-import type { NormalizedEvent, ProviderReportedTelemetry } from '../../../shared/ipc'
+import type { LiveTurn } from '../../../node/adapters/common/types'
+import type { ProviderReportedTelemetry } from '../../../shared/ipc'
 import { sendPrepared } from './prepared.testfixture'
+import { collectAcpTurn, tapProviderRecords } from '../common/acp-records.testfixture'
+import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 
 const baseReq = (): TurnRequest => ({
   sessionId: null,
   text: 'hello',
   cwd: '/tmp',
   extensions: {
-    skills: [],
-    hooks: { normalized: {} }
+    skills: []
   }
 })
 
@@ -97,20 +98,16 @@ describe('ClaudeAdapter — forkFrom (0064)', () => {
     ).prompt
     const first = await prompt[Symbol.asyncIterator]().next()
     expect(JSON.stringify(first.value.message.content)).toContain('archived context')
-    const events: NormalizedEvent[] = []
-    for await (const batch of live.eventBatches) events.push(...batch.events)
-    expect(events).toContainEqual(
-      expect.objectContaining({ type: 'input.echo', text: 'hello', uuid: 'recovery-prompt' })
-    )
+    // 입력 메아리(input.echo)는 이제 턴 계층이 낸다(D-014) — 이 시험은 복구 프롬프트 본문까지만 본다.
+    await collectAcpTurn(live)
     live.close()
   })
   it.each([false, true])(
-    'routes resumed events, permissions and hooks to the display session (recovered=%s)',
+    'routes resumed events and permissions to the display session (recovered=%s)',
     async (recovered) => {
       const sessionId = 'display-session'
       const nativeId = recovered ? '1858689d-6d68-4fc5-990c-54e81fe5e73d' : sessionId
       const permission = vi.fn()
-      const hook = vi.fn(async () => ({}))
       sdkMessages.queue = [
         { type: 'system', subtype: 'init', session_id: nativeId, permissionMode: 'acceptEdits' },
         {
@@ -126,41 +123,28 @@ describe('ClaudeAdapter — forkFrom (0064)', () => {
         sessionId,
         ...(recovered ? { nativeSessionId: nativeId } : {}),
         onPermissionModeChanged: permission,
-        extensions: { skills: [], hooks: { normalized: { 'on-prompt': [hook] } } }
+        extensions: { skills: [] }
       })
       const options = lastOptions()
       expect(options.resume).toBe(nativeId)
       expect(options.sessionId).toBeUndefined()
-      const callback = options.hooks!.UserPromptSubmit![0].hooks[0]
-      for (const rawId of [nativeId, 'unrelated']) {
-        await callback(
-          { session_id: rawId, hook_event_name: 'UserPromptSubmit', prompt: 'test' } as Parameters<
-            typeof callback
-          >[0],
-          undefined,
-          { signal: new AbortController().signal }
-        )
-        expect(hook).toHaveBeenLastCalledWith(
-          expect.objectContaining({
-            sessionId: rawId === nativeId ? sessionId : rawId,
-            raw: expect.objectContaining({ session_id: rawId })
-          })
-        )
-      }
-      const batches: ProviderMessageBatch[] = []
-      for await (const batch of live.eventBatches) batches.push(batch)
-      expect(batches.flatMap((b) => b.events)).toContainEqual(
-        expect.objectContaining({ type: 'session.updated', sessionId })
+      const tap = await tapProviderRecords(live)
+      await live.finished.catch(() => undefined)
+      const records = await tap.settle()
+      expect(tap.updates).toContainEqual(
+        expect.objectContaining({
+          sessionId,
+          update: expect.objectContaining({ sessionUpdate: 'session_info_update' })
+        })
       )
-      const provider = batches.flatMap((b) => b.providerEvents ?? [])
-      expect(provider).toContainEqual(
+      expect(records).toContainEqual(
         expect.objectContaining({
           type: 'provider.message',
           sessionId,
           raw: expect.objectContaining({ subtype: 'task_started', session_id: nativeId })
         })
       )
-      expect(provider.every((event) => event.sessionId === sessionId)).toBe(true)
+      expect(records.every((event) => event.sessionId === sessionId)).toBe(true)
       expect(permission).toHaveBeenCalledWith(sessionId, 'accept_edits')
       live.close()
     }
@@ -188,6 +172,7 @@ describe('ClaudeAdapter — forkFrom (0064)', () => {
 describe('ClaudeAdapter — handoff 도착 턴 (0127)', () => {
   // 승계 컨텍스트(150k)가 실린 assistant + result — 핸드오프 telemetry 오염 재현 입력.
   const inheritedContextStream = (): unknown[] => [
+    { type: 'system', subtype: 'init', session_id: 'fork-native', permissionMode: 'default' },
     {
       type: 'assistant',
       message: {
@@ -203,9 +188,12 @@ describe('ClaudeAdapter — handoff 도착 턴 (0127)', () => {
   ]
 
   const telemetryOf = async (live: LiveTurn): Promise<ProviderReportedTelemetry | undefined> => {
-    for await (const batch of live.eventBatches) {
-      const telemetry = batch.events.find((ev) => ev.type === 'telemetry')
-      if (telemetry?.type === 'telemetry') return telemetry.usage
+    const { updates } = await collectAcpTurn(live)
+    for (const { update } of updates) {
+      const usage = (update as AcpSessionUpdate & { _meta?: Record<string, unknown> })._meta?.[
+        'com.orcinus-orca/usage'
+      ] as ProviderReportedTelemetry | undefined
+      if (usage) return usage
     }
     return undefined
   }

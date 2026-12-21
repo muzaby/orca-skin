@@ -117,14 +117,16 @@ describe('TranscriptViewport.lateResult (VP-17 · AR-04 ↔ IT-03 · EP-8 ⑨)',
       state = chatReducer(state, {
         type: 'RECV_EVENT',
         event: {
-          type: 'tool.call.completed',
-          sessionKey: 's-late',
-          toolRunId: 't-late',
-          messageKey: 'a:1',
-          messageKeySource: 'owner',
-          result: 'late output',
-          isError: false
-        } as never
+          type: 'session.tool',
+          sessionId: 's-late',
+          acp: {
+            sessionUpdate: 'tool_call_update',
+            toolCallId: 't-late',
+            status: 'completed',
+            rawOutput: 'late output'
+          },
+          oo: { messageKey: 'a:1', messageKeySource: 'owner' }
+        }
       })
       const resultPart = { type: 'tool_result', toolRunId: 't-late', result: 'late output' }
       expect(state.messages.find((message) => message.id === 'a:1')?.parts).toContainEqual(

@@ -7,16 +7,31 @@ import type { Options } from '@anthropic-ai/claude-agent-sdk'
 import type { Settings } from '../../shared/ipc'
 import type { RuntimeToolSnapshot } from '../../data/adapters/common/runtime-tools'
 
-const { queryMock } = vi.hoisted(() => ({
-  queryMock: vi.fn((request: unknown) => {
+const { queryMock, holdQueries } = vi.hoisted(() => {
+  // 승인 시험의 질의는 `close` 까지 끝나지 않는다 — 턴이 도는 동안 canUseTool 을 부를 수 있게 한다.
+  const holdQueries = { on: false }
+  const queryMock = vi.fn((request: unknown) => {
     void request
+    let end!: () => void
+    const closed = new Promise<void>((resolve) => (end = resolve))
     return {
+      close: () => end(),
       [Symbol.asyncIterator](): AsyncIterator<never> {
-        return { next: async () => ({ done: true, value: undefined as never }) }
+        return {
+          next: async () => {
+            if (holdQueries.on) await closed
+            return { done: true, value: undefined as never }
+          },
+          return: async () => {
+            end()
+            return { done: true, value: undefined as never }
+          }
+        }
       }
     }
   })
-}))
+  return { queryMock, holdQueries }
+})
 vi.mock('@anthropic-ai/claude-agent-sdk', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@anthropic-ai/claude-agent-sdk')>()),
   query: queryMock
@@ -26,10 +41,13 @@ import { ClaudeAdapter } from '../adapters/claude/adapter'
 import { resolveAgentProfile } from '../../node/features/agents/profiles'
 import { ExtensionBuilder } from '../features/extensions/common/builder'
 import { prepareAgentExtensionProfile } from './harnesses/registry'
-import { sendPrepared } from '../adapters/claude/prepared.testfixture'
+import { startHeldAcpTurn } from '../adapters/common/acp-records.testfixture'
+import { acpApprovalClient } from '../adapters/common/acp-requests.testfixture'
+import type { LiveTurn } from '../../node/adapters/common/types'
 
 it('composes Work only into the SDK header while retaining Code execution, tools, plugins and approval', async () => {
   const root = mkdtempSync(join(tmpdir(), 'orcinus-orca-profile-query-'))
+  const lives: LiveTurn[] = []
   try {
     mkdirSync(join(root, '.claude-plugin'))
     writeFileSync(join(root, '.claude-plugin/plugin.json'), JSON.stringify({ name: 'fixture' }))
@@ -72,23 +90,28 @@ it('composes Work only into the SDK header while retaining Code execution, tools
     )
     const options: Options[] = []
     queryMock.mockClear()
+    holdQueries.on = true
     for (const kind of ['code', 'work'] as const) {
       const profile = await prepareAgentExtensionProfile(
         kind,
         resolve('resources/claude-plugins/work-profile')
       )
       const extensions = await builder.build(null, null, profile)
-      const live = await sendPrepared(adapter, {
-        sessionId: null,
+      const held = await startHeldAcpTurn(adapter, {
+        sessionId: `work-profile-${kind}`,
         text: 'same user prompt',
         cwd: root,
         env: { CLAUDE_CONFIG_DIR: join(root, 'native-config') },
         extraDirs: [join(root, 'reference')],
         model: 'fixture-model',
         permissionMode: 'accept_edits',
-        extensions,
-        requestApproval
+        extensions
       })
+      const live = held.live
+      await held.attach(undefined, acpApprovalClient(requestApproval))
+      // 첫 입력 수락 — 시작 경로(`sendPrepared`)가 하던 일을 그대로 한다.
+      await live.submitInitial?.(new AbortController().signal)
+      lives.push(live)
       const call = queryMock.mock.calls.at(-1)![0] as {
         prompt: AsyncIterable<unknown>
         options: Options
@@ -96,7 +119,6 @@ it('composes Work only into the SDK header while retaining Code execution, tools
       options.push(call.options)
       const firstInput = await call.prompt[Symbol.asyncIterator]().next()
       expect(firstInput.value).toMatchObject({ message: { content: 'same user prompt' } })
-      live.close()
     }
     expect(queryMock).toHaveBeenCalledTimes(2)
     const [code, work] = options
@@ -137,6 +159,7 @@ it('composes Work only into the SDK header while retaining Code execution, tools
       expect(result).toMatchObject({ behavior: 'deny', message: 'fixture deny' })
     }
     expect(requestApproval).toHaveBeenCalledTimes(2)
+    holdQueries.on = false
     await adapter.complete({ prompt: 'title fixture' })
     expect(queryMock).toHaveBeenCalledTimes(3)
     expect(
@@ -145,6 +168,7 @@ it('composes Work only into the SDK header while retaining Code execution, tools
       )
     ).not.toContain('# Agent')
   } finally {
+    for (const live of lives) live.close()
     rmSync(root, { recursive: true, force: true })
   }
 })

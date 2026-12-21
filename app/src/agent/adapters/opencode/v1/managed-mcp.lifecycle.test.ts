@@ -165,7 +165,6 @@ it('shares generations and releases only owned resources', async () => {
       env,
       extensions: {
         skills: [],
-        hooks: { normalized: {} },
         managedMcp: {
           revision: 99,
           users: { 'turn-only': { command: 'turn-only-command' } },

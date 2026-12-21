@@ -1,3 +1,4 @@
+import { sessionPatchEvent } from '../../contracts/session-facts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeClient } from '../../../node/infra/ipc/client.testfixture'
 import { resolve } from 'node:path'
@@ -96,6 +97,7 @@ vi.mock('../../features/chat/turn-coordinator', () => ({
 }))
 
 import { handleChatSend } from './send'
+import { sendingPublisher } from './publisher.testfixture'
 import { resolveTurn } from './resolve-turn'
 import { runTurnWithContinuations } from './post-turn'
 import { prepareAutomaticContinuation } from '../chat-turn-continuation'
@@ -179,10 +181,10 @@ function makeHarness(sessionId?: string) {
       getCwd: () => '/source/repo',
       ensureExtensionsDeployedForTurn: vi.fn(async () => undefined),
       workProfilePluginPath,
-      extensions: { build: vi.fn(() => ({ skills: [], hooks: { normalized: {} } })) }
+      extensions: { build: vi.fn(() => ({ skills: [] })) }
     }),
     supervisor,
-    bus: {},
+    publisher: sendingPublisher(mocks.sendChatEvent),
     approvals: {},
     persistence: {},
     permissionModes: {},
@@ -250,7 +252,7 @@ describe('handleChatSend — 지원하지 않는 권한 모드 보정 (AT-14)', 
     mocks.acquireTurnRuntime.mockResolvedValue({
       ok: true,
       runtime: { close: vi.fn(), channelAlive: true, markAborted: vi.fn() },
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
 
     await handleChatSend(harness.deps as never, { sender: harness.sender } as never, {
@@ -272,11 +274,7 @@ describe('handleChatSend — 지원하지 않는 권한 모드 보정 (AT-14)', 
     const result = await run('claude-sonnet-4-5', undefined)
     expect(result.requestMode).toBe('default')
     expect(result.planApprovalMode).toBe('default')
-    expect(mocks.sendChatEvent).toHaveBeenCalledWith(expect.anything(), {
-      type: 'session.updated',
-      sessionId: 'session-1',
-      patch: { permissionMode: 'default' }
-    })
+    expect(mocks.sendChatEvent).toHaveBeenCalledWith(expect.anything(), sessionPatchEvent('session-1', { permissionMode: 'default' }))
   })
 
   it('0249 VP-37 — 새 SDK init 보고를 실제 send의 세션 확정 후 controller와 renderer에 반영한다', async () => {
@@ -287,7 +285,7 @@ describe('handleChatSend — 지원하지 않는 권한 모드 보정 (AT-14)', 
     mocks.acquireTurnRuntime.mockResolvedValue({
       ok: true,
       runtime: { close: vi.fn(), channelAlive: true, markAborted: vi.fn() },
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
     vi.mocked(runTurnWithContinuations).mockImplementationOnce(async () => {
       const fields = mocks.buildTurnRequest.mock.calls.at(-1)![1] as {
@@ -295,22 +293,14 @@ describe('handleChatSend — 지원하지 않는 권한 모드 보정 (AT-14)', 
       }
       fields.onPermissionModeChanged('created', 'plan')
       expect(permissionModes.getCurrentMode('created')).toBe('default')
-      expect(mocks.sendChatEvent).not.toHaveBeenCalledWith(expect.anything(), {
-        type: 'session.updated',
-        sessionId: 'created',
-        patch: { permissionMode: 'plan' }
-      })
+      expect(mocks.sendChatEvent).not.toHaveBeenCalledWith(expect.anything(), sessionPatchEvent('created', { permissionMode: 'plan' }))
       harness.turn.dbSessionId = 'created'
       const confirmed = harness.turn as typeof harness.turn & {
         onSessionConfirmed: (sessionId: string) => void
       }
       confirmed.onSessionConfirmed('created')
       expect(permissionModes.getCurrentMode('created')).toBe('plan')
-      expect(mocks.sendChatEvent).toHaveBeenLastCalledWith(harness.sender, {
-        type: 'session.updated',
-        sessionId: 'created',
-        patch: { permissionMode: 'plan' }
-      })
+      expect(mocks.sendChatEvent).toHaveBeenLastCalledWith(harness.sender, sessionPatchEvent('created', { permissionMode: 'plan' }))
     })
     await handleChatSend(harness.deps as never, { sender: harness.sender } as never, {
       text: 'work',
@@ -331,7 +321,7 @@ describe('handleChatSend — 지원하지 않는 권한 모드 보정 (AT-14)', 
     const next = vi.mocked(runTurnWithContinuations).mock.calls.at(-1)![0].prepareContinuation
     vi.mocked(prepareAutomaticContinuation).mockResolvedValue({
       model: 'claude-sonnet-4-5',
-      extensions: { skills: [], hooks: { normalized: {} } },
+      extensions: { skills: [] },
       prepared: { envFingerprint: 'fresh', runtimeEnvFingerprint: 'fresh' },
       shouldRespawn: true
     })
@@ -345,7 +335,7 @@ describe('handleChatSend — 지원하지 않는 권한 모드 보정 (AT-14)', 
     vi.mocked(prepareAutomaticContinuation).mockResolvedValue({
       model: 'haiku',
       permissionModel: 'claude-haiku-5-5',
-      extensions: { skills: [], hooks: { normalized: {} } },
+      extensions: { skills: [] },
       prepared: { envFingerprint: 'fresh', runtimeEnvFingerprint: 'fresh' },
       shouldRespawn: true
     })
@@ -353,7 +343,7 @@ describe('handleChatSend — 지원하지 않는 권한 모드 보정 (AT-14)', 
     expect((await next('session-1')).permissionMode).toBe('auto_classified')
     vi.mocked(prepareAutomaticContinuation).mockResolvedValue({
       model: 'claude-sonnet-5-5',
-      extensions: { skills: [], hooks: { normalized: {} } },
+      extensions: { skills: [] },
       prepared: { envFingerprint: 'fresh', runtimeEnvFingerprint: 'fresh' },
       shouldRespawn: true
     })
@@ -394,7 +384,7 @@ describe('handleChatSend — 지원하지 않는 권한 모드 보정 (AT-14)', 
       mocks.acquireTurnRuntime.mockResolvedValue({
         ok: true,
         runtime: { close: vi.fn(), channelAlive: true, markAborted: vi.fn() },
-        extensions: { skills: [], hooks: { normalized: {} } }
+        extensions: { skills: [] }
       })
       await handleChatSend(harness.deps as never, { sender: harness.sender } as never, {
         sessionId: 'session-1',
@@ -437,7 +427,7 @@ describe('0304 resolved send', () => {
       return {
         ok: true,
         runtime: { close: vi.fn(), channelAlive: true, markAborted: vi.fn() },
-        extensions: { skills: [], hooks: { normalized: {} } }
+        extensions: { skills: [] }
       }
     })
     await handleChatSend(h.deps as never, { sender: h.sender } as never, {
@@ -455,11 +445,7 @@ describe('0304 resolved send', () => {
     })
     expect(h.deps.ctx.db.updateSessionProviderKey).toHaveBeenCalledTimes(1)
     expect(setMode).toHaveBeenCalledWith('session-1', 'auto_classified')
-    expect(mocks.sendChatEvent).toHaveBeenCalledWith(h.sender, {
-      type: 'session.updated',
-      sessionId: 'session-1',
-      patch: { permissionMode: 'auto_classified' }
-    })
+    expect(mocks.sendChatEvent).toHaveBeenCalledWith(h.sender, sessionPatchEvent('session-1', { permissionMode: 'auto_classified' }))
   })
 })
 

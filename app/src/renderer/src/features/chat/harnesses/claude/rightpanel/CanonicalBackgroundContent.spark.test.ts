@@ -7,7 +7,7 @@ import {
   backgroundKey,
   countedBackgroundTaskIds,
   emptyBackgroundState,
-  type BackgroundEvent,
+  type BackgroundFact,
   type BackgroundSessionState
 } from '../../../../../../../shared/background-task'
 import {
@@ -55,7 +55,7 @@ function replayFlow(name: BackgroundFlowName): {
   let state = emptyBackgroundState()
   for (const step of BACKGROUND_FLOWS[name].steps) {
     clock.mockReturnValue(step.now)
-    for (const event of step.events as BackgroundEvent[]) state = applyBackgroundEvent(state, event)
+    for (const event of step.events as BackgroundFact[]) state = applyBackgroundEvent(state, event)
     if (step.spark) assertSpark(state)
   }
   return { state, clock }

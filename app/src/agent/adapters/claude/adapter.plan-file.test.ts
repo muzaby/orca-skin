@@ -5,9 +5,11 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { CanUseTool, HookCallback, Options } from '@anthropic-ai/claude-agent-sdk'
+import { acpApprovalClient } from '../common/acp-requests.testfixture'
+import { tapProviderRecords } from '../common/acp-records.testfixture'
 
 const { captured, queryMock, messages } = vi.hoisted(() => {
-  const captured: { options?: unknown } = {}
+  const captured: { options?: unknown; release?: () => void } = {}
   const messages: unknown[] = []
   return {
     captured,
@@ -17,11 +19,14 @@ const { captured, queryMock, messages } = vi.hoisted(() => {
       return {
         async *[Symbol.asyncIterator]() {
           for (const message of messages) yield message
+          await new Promise<void>((resolve) => {
+            captured.release = resolve
+          })
         },
         setPermissionMode: vi.fn(),
         interrupt: vi.fn(),
         setModel: vi.fn(),
-        close: vi.fn()
+        close: vi.fn(() => captured.release?.())
       }
     })
   }
@@ -66,7 +71,7 @@ async function setup(
     sessionId: 'plan-session',
     text: 'write plan',
     cwd: root,
-    extensions: { skills: [], hooks: { normalized: {} } },
+    extensions: { skills: [] },
     ...(settingsEnv
       ? {
           providerSettings: {
@@ -77,10 +82,17 @@ async function setup(
           }
         }
       : { env: { CLAUDE_CONFIG_DIR: root } }),
-    requestApproval
   })
   lives.push(live)
-  for await (const batch of live.eventBatches) void batch
+  // 서술은 매퍼가 ctx 에 담은 뒤에야 계획 본문이 된다 — 그 메시지(agent_message)가 나올 때까지 기다린다.
+  const tap = await tapProviderRecords(live, undefined, acpApprovalClient(requestApproval))
+  if (narrative) {
+    await vi.waitFor(() => {
+      if (!tap.updates.some((u) => u.update.sessionUpdate === 'agent_message')) {
+        throw new Error('narrative not yet mapped')
+      }
+    })
+  }
   const options = captured.options as Options
   expect(options.canUseTool).toBeTypeOf('function')
   return {

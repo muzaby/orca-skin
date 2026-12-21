@@ -1,6 +1,9 @@
 import { createOpencodeClient } from '@opencode-ai/sdk/v2/client'
 import { expect, it, vi } from 'vitest'
-import type { ManagedMcpPlugin, ManagedMcpSnapshot } from '../../../../node/adapters/common/managed-mcp'
+import type {
+  ManagedMcpPlugin,
+  ManagedMcpSnapshot
+} from '../../../../node/adapters/common/managed-mcp'
 import { OpenCodeManagedConnections } from './managed-connections'
 import { managedMcpAlias } from './managed-mcp'
 

@@ -1,7 +1,9 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { describe, expect, it } from 'vitest'
 import type { AppMessagePart, LoadedMessage } from '../../../../../shared/ipc'
 import { userMessageId } from '../../../../../shared/message-id'
 import { chatReducer, initialChatState } from './chatReducer'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 const msg = (
   id: string,
@@ -82,47 +84,47 @@ describe('VP-10 EP-5 ③ messages write sweep (l8, l11)', () => {
     // ⓐ appendAssistantPart (new message -> append; append part -> replace{partsFrom: prevLen}; same mergeKey -> replace{partsFrom: slot})
     s = write(s, {
       type: 'RECV_EVENT',
-      event: {
+      event: legacyToSessionEvent({
         type: 'tool.call.started',
         sessionId: 's',
         toolRunId: 't1',
         toolName: 'ExitPlanMode',
         args: { plan: 'v1' },
         messageKey: 'a:1'
-      }
+      })
     })
     expect(s.transcriptChanges.log.at(-1)).toEqual({ kind: 'append', ids: ['a:1'] })
 
     s = write(s, {
       type: 'RECV_EVENT',
-      event: {
+      event: legacyToSessionEvent({
         type: 'tool.call.completed',
         sessionId: 's',
         toolRunId: 't1',
         result: 'r1',
         isError: false,
         messageKey: 'a:1'
-      }
+      })
     })
     expect(s.transcriptChanges.log.at(-1)).toEqual({ kind: 'replace', id: 'a:1', partsFrom: 1 })
 
     s = write(s, {
       type: 'RECV_EVENT',
-      event: {
+      event: legacyToSessionEvent({
         type: 'tool.call.completed',
         sessionId: 's',
         toolRunId: 't1',
         result: 'r2',
         isError: false,
         messageKey: 'a:1'
-      }
+      })
     })
     expect(s.transcriptChanges.log.at(-1)).toEqual({ kind: 'replace', id: 'a:1', partsFrom: 1 })
 
     // ⓑ appendOwnedArtifact -> replace{owner, prevLen}
     s = write(s, {
       type: 'RECV_EVENT',
-      event: {
+      event: legacyToSessionEvent({
         type: 'output.captured',
         sessionId: 's',
         toolRunId: 't1',
@@ -130,25 +132,25 @@ describe('VP-10 EP-5 ③ messages write sweep (l8, l11)', () => {
           AppMessagePart,
           { type: 'artifact' }
         >['artifact']
-      }
+      })
     })
     expect(s.transcriptChanges.log.at(-1)).toEqual({ kind: 'replace', id: 'a:1', partsFrom: 2 })
 
     // ⓒ correctPlanToolInput -> replace{id, partIndex}
     s = write(s, {
       type: 'RECV_EVENT',
-      event: {
+      event: legacyToSessionEvent({
         type: 'tool.call.started',
         sessionId: 's',
         toolRunId: 't-later',
         toolName: 'ExitPlanMode',
         args: { plan: 'v1' },
         messageKey: 'a:1'
-      }
+      })
     })
     s = write(s, {
       type: 'RECV_EVENT',
-      event: {
+      event: legacyToSessionEvent({
         type: 'permission.requested',
         sessionId: 's',
         action: {
@@ -159,7 +161,7 @@ describe('VP-10 EP-5 ③ messages write sweep (l8, l11)', () => {
             plan: 'updated plan content'
           }
         }
-      } as unknown as Parameters<typeof chatReducer>[1] extends { event: infer E } ? E : never
+      } as unknown as TestWireEvent)
     })
     expect(s.transcriptChanges.log.at(-1)).toEqual({ kind: 'replace', id: 'a:1', partsFrom: 3 })
 

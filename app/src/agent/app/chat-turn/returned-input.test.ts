@@ -2,6 +2,7 @@
 // `chat:send` 실제 핸들러 + 실제 TurnCoordinator·SessionRuntime·PendingMessageQueue 를 잇는다.
 // held 상태가 판정 입력이라 큐는 mock 하지 않는다. SDK 경계(adapter.sendMessage)만 대체한다.
 import type { ClientRef } from '../../../node/contracts/client'
+import type { TurnContext } from '../../../node/contracts/turn'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -23,6 +24,7 @@ const harness = vi.hoisted(() => ({
   events: [] as Array<{ type: string; sessionId?: string; ids?: string[]; error?: unknown }>
 }))
 
+import { sendChatEvent } from '../../../node/infra/ipc/send'
 vi.mock('../../infra/git/probe', async (original) => ({
   ...(await original<typeof import('../../infra/git/probe')>()),
   probeRepo: vi.fn(async () => ({ kind: 'not-repo' as const }))
@@ -144,7 +146,7 @@ function install() {
       },
       settings: { getAll: () => ({}) },
       mcp: { resolver: () => () => undefined },
-      extensions: { build: vi.fn(() => ({ skills: [], hooks: { normalized: {} } })) },
+      extensions: { build: vi.fn(() => ({ skills: [] })) },
       workProfilePluginPath: '/unused',
       ensureExtensionsDeployedForTurn: async () => {},
       getCwd: () => '/workspace'
@@ -152,12 +154,23 @@ function install() {
     supervisor,
     // history 구독자(`features/history/writer.ts`)가 session.updated 에서 세션 ID 를 턴에 싣는다 —
     // 영속 대신 그 한 효과만 대신한다.
-    bus: {
-      emit: vi.fn(
-        (_name: string, payload: { turn: { dbSessionId: string | null }; ev: NormalizedEvent }) => {
-          if (payload.ev.type === 'session.updated') payload.turn.dbSessionId = payload.ev.sessionId
-        }
-      )
+    // 발행기 흉내 — 저장 확인 중계는 저장 송신기의 relay 로, 나머지는 창으로 간다(옛 forward 배선과 같다).
+    publisher: {
+      publish: (input: {
+        route: string
+        turn: TurnContext<ClientRef>
+        owner?: ClientRef
+        event: NormalizedEvent
+      }) => {
+        if (input.route === 'turn') {
+          if (input.event.type === 'session.updated') input.turn.dbSessionId = input.event.sessionId
+        } else if (input.route === 'relay') {
+          // 저장 확인 중계는 relay 스파이로, 나머지 중계(오류·취소 등)는 창으로(옛 forward 배선).
+          if (input.event.type === 'message.committed') relay(input.turn, input.event)
+          else sendChatEvent(input.turn.owner, input.event as never)
+        } else if (input.route === 'direct')
+          sendChatEvent(input.owner as ClientRef, input.event as never)
+      }
     },
     approvals: { isSessionAllowed: vi.fn(), register: vi.fn() },
     persistence: {
@@ -197,10 +210,26 @@ async function send(payload: Record<string, unknown>): Promise<void> {
   })
 }
 
-const cancelled = (): Array<{ sessionId?: string; ids?: string[] }> =>
-  harness.events.filter((event) => event.type === 'message.cancelled')
+const cancelled = (): Array<{ type: string; sessionId?: string; ids?: string[] }> =>
+  harness.events
+    .filter((event) => (event as { type: string }).type === 'prompt.cancelled')
+    .map((event) => {
+      const se = event as unknown as { sessionId: string; oo?: { ids?: string[] } }
+      return { type: 'message.cancelled', sessionId: se.sessionId, ids: se.oo?.ids ?? [] }
+    })
 const errors = (): unknown[] =>
-  harness.events.filter((event) => event.type === 'error').map((event) => event.error)
+  harness.events
+    .filter(
+      (event) =>
+        event.type === 'error' ||
+        ((event as { type: string }).type === 'session.state' &&
+          (event as unknown as { oo?: { error?: unknown } }).oo?.error !== undefined)
+    )
+    .map((event) =>
+      event.type === 'error'
+        ? event.error
+        : (event as unknown as { oo?: { error?: unknown } }).oo?.error
+    )
 
 describe('chat:send returns an input that never left the start phase (0301 D-017 · §10 J′)', () => {
   it('J(i) a stored session takes the input back and does not send it with the next message', async () => {

@@ -4,6 +4,8 @@ import { CHANNELS, type ChatActivitySnapshot, type NormalizedEvent } from '../..
 import { sessionLeaseKey } from '../../shared/lease-key'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { SteerFlushBatch, TurnRequest } from '../../adapters/common/turn'
+import type { AcpClientPort } from '../../adapters/common/acp-port'
+import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
 import { SessionRuntime } from '../../features/sessions/session-runtime'
 import { RuntimeSupervisor } from '../../features/sessions/supervisor'
@@ -14,12 +16,10 @@ import {
   sessionForeground
 } from '../../features/chat/session-activity-projector'
 import { TurnCoordinator } from '../../features/chat/turn-coordinator'
-import { TypedBus } from '../../infra/bus'
-import type { OoBusEvents } from '../../contracts/bus-events'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { setRootLogger } from '../../../node/infra/log/registry'
 import type { AppLogger } from '../../../node/infra/log/log-manager'
-import type { BackgroundEvent } from '../../../shared/background-task'
+import type { BackgroundFact } from '../../../shared/background-task'
 
 vi.mock('../../../node/infra/ipc/send', () => ({
   sendChatEvent: vi.fn(),
@@ -30,6 +30,7 @@ import { runTurnWithContinuations } from './post-turn'
 import { sendChatEvent } from '../../../node/infra/ipc/send'
 import { buildTurnRequest } from './turn-request'
 import { reserveOnBusySession } from './enqueue'
+import type { SessionPublisher } from '../../contracts/session-publisher'
 import {
   invokeChannel,
   registeredChannels,
@@ -37,7 +38,7 @@ import {
 } from '../../../node/infra/ipc/test-transport.testfixture'
 import { fakeClient } from '../../../node/infra/ipc/client.testfixture'
 
-// 정본 시드 — 어댑터 `providerEvents` 가 들어오는 진입점(`observe`)으로 live 집합을 세운다.
+// 정본 시드 — 어댑터 배경 사실이 들어오는 진입점(`observe`)으로 live 집합을 세운다.
 let backgroundSeedSequence = 0
 function seedLiveBackgroundSnapshot(
   tracker: BackgroundTaskTracker,
@@ -69,9 +70,21 @@ const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0
 const schedules = [{ id: 'cron1', schedule: '*/5 * * * *', recurring: true, prompt: 'check' }]
 
 // 실제 runtime/coordinator/lease를 잇는다. SDK 스트림과 디스크 영속만 메모리 경계로 대체한다.
+
+type PortState = 'idle' | 'running' | 'requires_action'
+
+// 0350 표 R — 흉내 채널이 포트 상태를 그 상태가 바뀐 배치보다 먼저 client 로 보낸다(어댑터와 같은 순서).
+function stateUpdate(state: PortState): AcpUpdateSessionNotification {
+  return {
+    sessionId: 's1',
+    update: { sessionUpdate: 'state_update', state }
+  } as AcpUpdateSessionNotification
+}
+
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function fixture(options: { activeChain?: boolean } = {}) {
-  const queue: ProviderMessageBatch[] = []
+  const queue: ({ batch: ProviderMessageBatch } | { foreground: PortState })[] = []
+  let client: AcpClientPort | undefined
   let wake: (() => void) | undefined
   let closed = false
   let sequence = 0
@@ -80,7 +93,11 @@ function fixture(options: { activeChain?: boolean } = {}) {
   const live: LiveTurn = {
     eventBatches: (async function* () {
       while (!closed) {
-        while (queue.length) yield queue.shift()!
+        while (queue.length) {
+          const item = queue.shift()!
+          if ('batch' in item) yield item.batch
+          else client?.update(stateUpdate(item.foreground))
+        }
         if (!closed)
           await new Promise<void>((resolve) => {
             wake = resolve
@@ -102,7 +119,10 @@ function fixture(options: { activeChain?: boolean } = {}) {
     stopTask: async () => {},
     backgroundTask: async () => false
   }
-  const sendMessage = vi.fn(() => live)
+  const sendMessage = vi.fn((req: TurnRequest) => {
+    client = req.acpClient
+    return live
+  })
   const runtime = new SessionRuntime({
     id: 'claude',
     sendMessage,
@@ -152,10 +172,21 @@ function fixture(options: { activeChain?: boolean } = {}) {
     emit: (snapshot) => activityEvents.push(snapshot)
   })
   const events: NormalizedEvent[] = []
-  const bus = new TypedBus<OoBusEvents<ClientRef>>()
-  bus.on('turn.event', ({ ev }) => {
-    events.push(ev)
-  })
+  // 발행기 흉내 — 턴 스트림과 중계는 `events` 로, 사용자 취소 종료(index 의 relay)는 창 직접 전송으로 간다.
+  const publisher: SessionPublisher<ClientRef> = {
+    publish(input) {
+      if (
+        input.route === 'relay' &&
+        input.event.type === 'turn.aborted' &&
+        input.event.reason === 'user_cancelled'
+      ) {
+        sendChatEvent(input.turn.owner, input.event as never)
+        return
+      }
+      if (input.route === 'turn' || input.route === 'relay') events.push(input.event)
+      if (input.route === 'direct') sendChatEvent(input.owner, input.event as never)
+    }
+  }
   const persistence = {
     persist: () => {},
     flushAskAnswers: () => {},
@@ -164,16 +195,8 @@ function fixture(options: { activeChain?: boolean } = {}) {
   }
   const coordinator = new TurnCoordinator({
     runtime,
-    bus,
+    publisher,
     persist: persistence,
-    forward: {
-      relay: (_turn, ev) => {
-        events.push(ev)
-      },
-      forward: (_owner, ev) => {
-        events.push(ev)
-      }
-    },
     registry: supervisor,
     pendingMessages,
     backgroundTasks,
@@ -184,7 +207,7 @@ function fixture(options: { activeChain?: boolean } = {}) {
   registerChatHandlers({
     ctx: {},
     supervisor,
-    bus,
+    publisher,
     persistence,
     pendingMessages,
     backgroundTasks,
@@ -208,7 +231,7 @@ function fixture(options: { activeChain?: boolean } = {}) {
       sessionId: 's1',
       text: 'initial',
       cwd: '/w',
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     }
   )
   let beforePrepare: (() => Promise<void>) | undefined
@@ -271,7 +294,11 @@ function fixture(options: { activeChain?: boolean } = {}) {
       beforePrepare = callback
     },
     emit: (...batch: NormalizedEvent[]) => {
-      queue.push({ sequence: sequence++, events: batch })
+      queue.push({ batch: { sequence: sequence++, events: batch } })
+      wake?.()
+    },
+    portState: (foreground: PortState) => {
+      queue.push({ foreground })
       wake?.()
     },
     stop: () => invokeChannel(CHANNELS.chatCancel, { sessionId: 's1' }, owner),
@@ -367,10 +394,12 @@ describe('0250 queued input and send now through real runtime and handlers', () 
       expect(f.live.interrupt).toHaveBeenCalledTimes(1)
       expect(f.persistence.finalizeTurn).toHaveBeenCalledTimes(1)
       expect(
-        vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'turn.aborted')
+        vi
+          .mocked(sendChatEvent)
+          .mock.calls.filter((call) => (call[1] as { type: string }).type === 'turn.aborted')
       ).toHaveLength(1)
       expect(
-        vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'message.cancelled')
+        vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'prompt.cancelled')
       ).toEqual([])
       expect(f.events.find((event) => event.type === 'tool.call.completed')).toMatchObject({
         toolRunId: 'foreground',
@@ -419,6 +448,7 @@ describe('0250 queued input and send now through real runtime and handlers', () 
             await tick()
             expect(f.runtime.responding).toBe(false)
           }
+          f.portState('running')
           f.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'working' } })
           await tick()
           expect(f.runtime.responding).toBe(true)
@@ -428,18 +458,22 @@ describe('0250 queued input and send now through real runtime and handlers', () 
           expect(f.live.interrupt).toHaveBeenCalledTimes(1)
           expect(f.persistence.finalizeTurn).toHaveBeenCalledTimes(1)
           expect(
-            vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'turn.aborted')
+            vi
+              .mocked(sendChatEvent)
+              .mock.calls.filter((call) => (call[1] as { type: string }).type === 'turn.aborted')
           ).toHaveLength(1)
           expect(f.lease.controller.signal.aborted).toBe(false)
+          f.portState('idle')
           f.emit({ type: 'telemetry', sessionId: 's1' })
           await tick()
           expect(f.backgroundTasks.hasPending('s1')).toBe(true)
           expect(f.pushed).toEqual(action === 'send-now' ? ['continue'] : [])
           if (action === 'send-now') {
-            f.emit(
-              { type: 'message.delta', sessionId: 's1', delta: { text: 'continued' } },
-              { type: 'telemetry', sessionId: 's1' }
-            )
+            f.portState('running')
+            f.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'continued' } })
+            await tick()
+            f.portState('idle')
+            f.emit({ type: 'telemetry', sessionId: 's1' })
             await tick()
           }
         } finally {
@@ -462,7 +496,9 @@ describe('0250 queued input and send now through real runtime and handlers', () 
       await expect(f.sendNow()).resolves.toBeUndefined()
       expect(f.live.interrupt).not.toHaveBeenCalled()
       expect(
-        vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'turn.aborted')
+        vi
+          .mocked(sendChatEvent)
+          .mock.calls.filter((call) => (call[1] as { type: string }).type === 'turn.aborted')
       ).toEqual([])
     } finally {
       f.cleanup()
@@ -535,7 +571,9 @@ describe('0250 queued input and send now through real runtime and handlers', () 
       await f.sendNow()
       expect(f.live.interrupt).not.toHaveBeenCalled()
       expect(
-        vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'turn.aborted')
+        vi
+          .mocked(sendChatEvent)
+          .mock.calls.filter((call) => (call[1] as { type: string }).type === 'turn.aborted')
       ).toEqual([])
       expect(f.pendingMessages.pending('s1')).toHaveLength(1)
       release()
@@ -571,7 +609,9 @@ describe('0250 queued input and send now through real runtime and handlers', () 
         await f.sendNow()
         expect(f.live.interrupt).not.toHaveBeenCalled()
         expect(
-          vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'turn.aborted')
+          vi
+            .mocked(sendChatEvent)
+            .mock.calls.filter((call) => (call[1] as { type: string }).type === 'turn.aborted')
         ).toEqual([])
       } finally {
         f.cleanup()
@@ -592,13 +632,11 @@ describe('0243 interruption delivery through real runtime and handlers', () => {
       f.activity.setResidualAttempts('s1', ['residual-attempt'])
       await invokeChannel(CHANNELS.chatDiscardSession, { sessionId: 's1' }, f.turn.owner)
       expect(
-        vi
-          .mocked(sendChatEvent)
-          .mock.calls.filter(([, event]) => event.type === 'message.cancelled')
+        vi.mocked(sendChatEvent).mock.calls.filter(([, event]) => event.type === 'prompt.cancelled')
       ).toEqual([
         [
           expect.objectContaining({ id: f.turn.owner.id }),
-          { type: 'message.cancelled', sessionId: 's1', ids: ['residual-message'] }
+          { type: 'prompt.cancelled', sessionId: 's1', oo: { ids: ['residual-message'] } }
         ]
       ])
       expect(f.activity.current('s1').residualCount).toBe(0)
@@ -644,10 +682,6 @@ describe('0243 interruption delivery through real runtime and handlers', () => {
         expect(all.filter((ev) => ev.type === 'error')).toEqual([])
         expect(f.events.find((ev) => ev.type === 'tool.call.completed')).toMatchObject({
           result: { reason: 'aborted' }
-        })
-        expect(f.events.at(-1)).toMatchObject({
-          type: 'response.boundary',
-          boundary: { outcome: 'aborted' }
         })
         expect(f.persistence.finalizeTurn).toHaveBeenCalledTimes(1)
         expect(interrupt).toHaveBeenCalledTimes(1)
@@ -752,6 +786,7 @@ describe('scheduled reception after Stop', () => {
       })
       await tick()
       expect(f.activity.current('s1').transport).toBe('ready')
+      f.portState('running')
       f.emit({
         type: 'input.received',
         sessionId: 's1',
@@ -765,10 +800,10 @@ describe('scheduled reception after Stop', () => {
         transport: 'listening',
         foreground: 'streaming'
       })
-      f.emit(
-        { type: 'message.completed', sessionId: 's1', message: { text: 'done' } },
-        { type: 'telemetry', sessionId: 's1' }
-      )
+      f.emit({ type: 'message.completed', sessionId: 's1', message: { text: 'done' } })
+      await tick()
+      f.portState('idle')
+      f.emit({ type: 'telemetry', sessionId: 's1' })
       await tick()
       expect(f.activity.current('s1').transport).toBe('ready')
       expect(f.runtime.channelAlive).toBe(true)
@@ -797,6 +832,7 @@ describe('scheduled reception after Stop', () => {
         await tick()
         expect(f.activity.current('s1').transport).toBe('ready')
         if (autoStarted) {
+          f.portState('running')
           f.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'automatic answer' } })
           await tick()
         }
@@ -806,6 +842,7 @@ describe('scheduled reception after Stop', () => {
         if (autoStarted) {
           expect(f.pushed).toEqual([])
           expect(f.activity.current('s1').transport).toBe('listening')
+          f.portState('idle')
           f.emit({ type: 'telemetry', sessionId: 's1' })
           await tick()
         }
@@ -1056,7 +1093,7 @@ describe('scheduled reception after Stop', () => {
 // 0239 AC12·AC13 · SD-03 · §10 EP-05 ③④ · EP-09 — 포그라운드 태스크는 턴 후 대기와 Stop 을 붙잡지 않는다.
 describe('0239 — 포그라운드 태스크와 턴 후 판정', () => {
   let sequence = 0
-  const taskStarted = (taskId: string, isBackgrounded: boolean): BackgroundEvent => ({
+  const taskStarted = (taskId: string, isBackgrounded: boolean): BackgroundFact => ({
     type: 'background.task',
     sessionId: 's1',
     source: { generation: 'g1', sequence: ++sequence, receivedAt: sequence, replay: false },

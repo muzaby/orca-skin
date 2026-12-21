@@ -131,10 +131,10 @@ function makeHarness(options: { reportsWaitPhases?: true; sessionId?: string } =
       },
       getCwd: () => '/source/repo',
       ensureExtensionsDeployedForTurn: vi.fn(async () => undefined),
-      extensions: { build: vi.fn(() => ({ skills: [], hooks: { normalized: {} } })) }
+      extensions: { build: vi.fn(() => ({ skills: [] })) }
     }),
     supervisor,
-    bus: {},
+    publisher: { publish: vi.fn() },
     approvals: {},
     persistence: {},
     permissionModes: { setMode: vi.fn() },
@@ -179,7 +179,7 @@ describe('handleChatSend waitPhase producer wiring (0296 IT-03)', () => {
     mocks.acquireTurnRuntime.mockResolvedValue({
       ok: true,
       runtime: { close: vi.fn(), channelAlive: true, hasSchedules: false, markAborted: vi.fn() },
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })
   })
 
@@ -332,6 +332,11 @@ describe('handleChatSend waitPhase producer wiring (0296 IT-03)', () => {
     ])
     expect(mocks.acquireTurnRuntime).not.toHaveBeenCalled()
     expect(mocks.buildTurnContext).not.toHaveBeenCalled()
-    expect(mocks.sendChatEvent).toHaveBeenCalledWith(sender, { type: 'error', error })
+    // 창 대응 §10-A: 보내기 거절의 사유는 `prompt.cancelled` 의 oo.error 로 간다(0360 D-007).
+    expect(mocks.sendChatEvent).toHaveBeenCalledWith(sender, {
+      type: 'prompt.cancelled',
+      sessionId: 'session-1',
+      oo: { ids: [], error }
+    })
   })
 })

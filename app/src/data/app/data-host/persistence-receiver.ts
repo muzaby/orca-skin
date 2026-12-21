@@ -10,7 +10,10 @@
 //
 // 받는 분기의 동기 구간은 피어 링크가 `perf.stall`(`source:'peer'`)로 잰다(EP-2′).
 
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { ArtifactRef } from '../../../shared/artifacts'
+import type { SessionEvent } from '../../../shared/session-events'
+import type { ProviderRecord } from '../../../shared/background-task'
+import { backgroundFactOf } from '../../../shared/background-session-event'
 import type {
   PeerMethod,
   TurnAskAnswer,
@@ -92,12 +95,21 @@ export function createPersistenceReceiver(deps: PersistenceReceiverDeps): Persis
     return turn
   }
 
-  // 사용량 → 이력 순서(SD-05′) — 사용량이 이력의 `currentAssistantMessageId` 를 리셋 전에 읽는다.
-  const persistEvent = (turnKey: string, turn: TurnContext, ev: NormalizedEvent): boolean => {
+  // 사용량 → 이력 순서(SD-05′) — 사용량 갱신이 응답 끝(idle)보다 먼저 와서 이력의 `currentAssistantMessageId` 를
+  // 리셋 전에 읽는다. 저장이 던지면 그 턴을 실패로 표시하고 false.
+  const persistEvent = (
+    turnKey: string,
+    turn: TurnContext,
+    event: SessionEvent
+  ): { artifact: ArtifactRef | undefined } | false => {
     try {
-      if (ev.type === 'telemetry') deps.usage()?.recordTurnUsage(turn, ev)
-      writer.persist(turn, ev)
-      return true
+      if (event.type === 'session.state' && event.acp?.sessionUpdate === 'usage_update') {
+        const usage = (event.acp._meta as Record<string, unknown> | undefined)?.[
+          'com.orcinus-orca/usage'
+        ]
+        deps.usage()?.recordTurnUsage(turn, usage as never)
+      }
+      return { artifact: writer.persist(turn, event) }
     } catch (error) {
       fail(turnKey, error)
       return false
@@ -126,11 +138,11 @@ export function createPersistenceReceiver(deps: PersistenceReceiverDeps): Persis
           const input = payload as {
             turnKey: string
             fields?: Record<string, unknown>
-            ev: Extract<NormalizedEvent, { type: 'error' }>
+            event: SessionEvent<'session.state'>
           }
           const turn = turnOf(input)
           try {
-            return writer.commitFailure(turn, input.ev)
+            return writer.commitFailure(turn, input.event)
           } catch (error) {
             if (turn) fail(input.turnKey, error)
             return null
@@ -140,16 +152,24 @@ export function createPersistenceReceiver(deps: PersistenceReceiverDeps): Persis
           const input = payload as {
             turnKey: string
             fields?: Record<string, unknown>
-            ev: NormalizedEvent
+            event: SessionEvent
           }
           const turn = turnOf(input)
           if (!turn) return null
-          if (!persistEvent(input.turnKey, turn, input.ev)) return null
-          return (input.ev as { artifact?: unknown }).artifact ?? null
+          const persisted = persistEvent(input.turnKey, turn, input.event)
+          return persisted ? (persisted.artifact ?? null) : null
         }
         case 'provider.event': {
-          const event = payload as Parameters<HistoryWriter['persistProviderEvent']>[0]
+          // 백그라운드 사실은 세션 이벤트의 `oo.backgroundFact` 로 온다 — 행은 사실 그대로 쓴다(0362 D-019).
+          const event = backgroundFactOf(payload as SessionEvent)
+          if (!event) throw new Error('백그라운드 사실이 없는 세션 이벤트')
           // 기록한 뒤에만 응답한다 — 세션이 아직 없으면 저장기가 보류했다가 세션 생성 뒤 기록한다.
+          return new Promise<boolean>((resolve) =>
+            writer.persistProviderEvent(event, () => resolve(true))
+          )
+        }
+        case 'provider.record': {
+          const event = payload as ProviderRecord
           return new Promise<boolean>((resolve) =>
             writer.persistProviderEvent(event, () => resolve(true))
           )
@@ -170,10 +190,10 @@ export function createPersistenceReceiver(deps: PersistenceReceiverDeps): Persis
           const input = payload as {
             turnKey: string
             fields?: Record<string, unknown>
-            ev: NormalizedEvent
+            event: SessionEvent
           }
           const turn = turnOf(input)
-          if (turn) persistEvent(input.turnKey, turn, input.ev)
+          if (turn) persistEvent(input.turnKey, turn, input.event)
           return
         }
         case 'turn.askAnswers': {

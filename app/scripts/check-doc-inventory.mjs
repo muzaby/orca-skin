@@ -32,9 +32,21 @@ const INVENTORY = [
     source: 'app/src/shared/ipc.ts'
   },
   { id: 'settingsKeys', label: 'settings 키', source: 'app/src/node/shared/protocol.ts' },
-  { id: 'mainSlices', label: 'main 수직 슬라이스', source: 'app/src/{main,agent,data,node}/features/' },
-  { id: 'contractModules', label: 'main contracts 모듈', source: 'app/src/{main,agent,data,node}/contracts/' },
-  { id: 'ipcHandlers', label: 'IPC 핸들러', source: 'app/src/{main,agent,data,node}/app/handlers/' },
+  {
+    id: 'mainSlices',
+    label: 'main 수직 슬라이스',
+    source: 'app/src/{main,agent,data,node}/features/'
+  },
+  {
+    id: 'contractModules',
+    label: 'main contracts 모듈',
+    source: 'app/src/{main,agent,data,node}/contracts/'
+  },
+  {
+    id: 'ipcHandlers',
+    label: 'IPC 핸들러',
+    source: 'app/src/{main,agent,data,node}/app/handlers/'
+  },
   { id: 'migrations', label: 'DB 마이그레이션', source: 'app/src/data/infra/db/migrations/' },
   { id: 'rendererFeatures', label: 'renderer feature', source: 'app/src/renderer/src/features/' }
 ]

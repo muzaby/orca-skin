@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ClaudeInputReceipts } from './input-receipts'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { HarnessEvent } from '../common/harness-event'
 
-const echo = (text: string, uuid: string): Extract<NormalizedEvent, { type: 'input.echo' }> => ({
+const echo = (text: string, uuid: string): Extract<HarnessEvent, { type: 'input.echo' }> => ({
   type: 'input.echo' as const,
   sessionId: 's1',
   text,

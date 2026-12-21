@@ -1,0 +1,686 @@
+{
+  "version": 1,
+  "handoff": "0362",
+  "label": "r1.3.1",
+  "kind": "impl",
+  "task": "T1",
+  "dryRun": false,
+  "head": "c810e98e4c4d455d212497c53edd1bb81c5b8eaf",
+  "dirty": true,
+  "roundBase": "520ae9a37",
+  "previous": null,
+  "startedAt": "2026-12-17T14:04:53.704Z",
+  "finishedAt": "2026-12-17T14:05:27.890Z",
+  "elapsedSeconds": 34,
+  "budgetSeconds": 480,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0362-acp-sdk-complete/tests/acp-sdk-complete.test.ts",
+      "target": "app/scripts/policy/acp-sdk-complete.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0362-acp-sdk-complete/tests/acp-oo-meta.contract.test.ts",
+      "target": "app/src/shared/acp-oo-meta.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0362-acp-sdk-complete/tests/acp-sdk-complete-adr.test.ts",
+      "target": "app/scripts/policy/acp-sdk-complete-adr.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-06",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/shared/acp-oo-meta.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1025,
+      "summary": "vitest 11 passed (11)"
+    },
+    {
+      "id": "VP-04",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/acp-sdk-complete.test.ts src/shared/acp-oo-meta.contract.test.ts src/shared/session-events.storage.contract.test.ts",
+      "result": "fail",
+      "code": 1,
+      "ms": 3454,
+      "summary": "vitest 1 failed | 7 passed (8)"
+    },
+    {
+      "id": "VP-05",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/store/session-events-screen.states.test.ts src/agent/adapters/common/acp-lifecycle.segment.test.ts src/agent/app/agent-host/lifecycle-emitter.names.test.ts src/main/app/shell/lifecycle-state.names.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1717,
+      "summary": "vitest 17 passed (17)"
+    },
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/session-events-storage.test.ts scripts/e2e/session-events-storage.testfixture.ts scripts/e2e/session-events-storage.golden.json scripts/e2e/session-events-source.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2118,
+      "summary": "vitest 15 passed (15)"
+    },
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/session-events-screen.test.ts scripts/e2e/session-events-screen.golden.json scripts/e2e/session-events-screen-source.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2489,
+      "summary": "vitest 15 passed (15)"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/shared/acp-oo-meta.ts",
+      "lines": "22-67",
+      "cite": "AR-02 · D-005 · D-013 — idle 오류 분류는 state_update 의 _meta[com.orcinus-orca/error], 세션 확정 패치는 session_info_update 의 _meta[com.orcinus-orca/session], 거둔 도구 호출은 cancelled tool_call_update 의 _meta[com.orcinus-orca/retracted] = true — 모양이 다르면 읽지 않는다",
+      "terms": 26,
+      "inRound": 26
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts",
+      "result": "pass",
+      "ms": 700,
+      "summary": "vitest 5 passed (5)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+      "result": "pass",
+      "ms": 686,
+      "summary": "vitest 16 passed (16)"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 695,
+      "summary": "vitest 1 failed | 1 passed (5)",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/shared/acp-oo-meta.ts",
+        "old": "  const value = meta?.[OO_ERROR_META]",
+        "new": "  const value = meta?.[OO_SESSION_META]",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts",
+        "reason": "D-005 — 오류 분류는 error 자리에서만 읽는다(error ↔ session 자리 맞바꿈)"
+      }
+    },
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 686,
+      "summary": "vitest 1 failed | 1 passed (5)",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/shared/acp-oo-meta.ts",
+        "old": "  return metaWith(update, OO_ERROR_META, value)",
+        "new": "  return metaWith(update, OO_SESSION_META, value)",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts",
+        "reason": "D-005 — 오류 분류는 error 자리에 싣는다(error ↔ session 자리 맞바꿈)"
+      }
+    },
+    {
+      "id": "M3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 709,
+      "summary": "vitest 1 failed | 4 passed (5)",
+      "equivalent": false,
+      "spec": {
+        "id": "M3",
+        "file": "src/shared/acp-oo-meta.ts",
+        "old": "  return metaWith(update, OO_RETRACTED_META, true)",
+        "new": "  return metaWith(update, OO_SESSION_META, true)",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts",
+        "reason": "D-013 — 철회 표지는 retracted 자리에 싣는다(retracted ↔ session 자리 맞바꿈)"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:25-candidate1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 767,
+      "summary": "Duration  279ms (transform 221ms, setup 194ms, import 77ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:25-candidate1",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 25,
+        "old": "  const value = { category, message, retryable, ...(provider !== undefined ? { provider } : {}) }",
+        "new": "  const value = { message, retryable, ...(provider !== undefined ? { provider } : {}) }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:25-candidate2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 751,
+      "summary": "Duration  293ms (transform 231ms, setup 212ms, import 73ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:25-candidate2",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 25,
+        "old": "  const value = { category, message, retryable, ...(provider !== undefined ? { provider } : {}) }",
+        "new": "  const value = { category, retryable, ...(provider !== undefined ? { provider } : {}) }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:25-candidate3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 763,
+      "summary": "Duration  302ms (transform 253ms, setup 202ms, import 82ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:25-candidate3",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 25,
+        "old": "  const value = { category, message, retryable, ...(provider !== undefined ? { provider } : {}) }",
+        "new": "  const value = { category, message, ...(provider !== undefined ? { provider } : {}) }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:25-spread4",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 722,
+      "summary": "Duration  279ms (transform 224ms, setup 201ms, import 71ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:25-spread4",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 25,
+        "old": "  const value = { category, message, retryable, ...(provider !== undefined ? { provider } : {}) }",
+        "new": "  const value = { category, message, retryable }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:25-ternary5",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 746,
+      "summary": "vitest 1 failed | 5 passed (16)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:25-ternary5",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 25,
+        "old": "  const value = { category, message, retryable, ...(provider !== undefined ? { provider } : {}) }",
+        "new": "  const value = { category, message, retryable, ...({ provider }) }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:25-ternary6",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 734,
+      "summary": "Duration  283ms (transform 229ms, setup 200ms, import 77ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:25-ternary6",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 25,
+        "old": "  const value = { category, message, retryable, ...(provider !== undefined ? { provider } : {}) }",
+        "new": "  const value = { category, message, retryable, ...({}) }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:32-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 766,
+      "summary": "Duration  277ms (transform 204ms, setup 191ms, import 70ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:32-if1",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 32,
+        "old": "  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined",
+        "new": "  if (false) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:32-or2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 770,
+      "summary": "vitest 1 failed | 11 passed (16)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:32-or2",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 32,
+        "old": "  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined",
+        "new": "  if (typeof value !== 'object' || Array.isArray(value)) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:32-or3",
+      "origin": "term",
+      "site": "C1",
+      "result": "green",
+      "code": 0,
+      "ms": 781,
+      "summary": "vitest 16 passed (16)",
+      "equivalent": true,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:32-or3",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 32,
+        "old": "  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined",
+        "new": "  if (!value || Array.isArray(value)) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:32-or4",
+      "origin": "term",
+      "site": "C1",
+      "result": "green",
+      "code": 0,
+      "ms": 712,
+      "summary": "vitest 16 passed (16)",
+      "equivalent": true,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:32-or4",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 32,
+        "old": "  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined",
+        "new": "  if (!value || typeof value !== 'object') return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:34-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 724,
+      "summary": "Duration  276ms (transform 201ms, setup 182ms, import 70ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:34-if1",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 34,
+        "old": "  if (typeof category !== 'string' || category === '') return undefined",
+        "new": "  if (false) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:34-or2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 736,
+      "summary": "vitest 1 failed | 11 passed (16)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:34-or2",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 34,
+        "old": "  if (typeof category !== 'string' || category === '') return undefined",
+        "new": "  if (category === '') return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:34-or3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 725,
+      "summary": "Duration  289ms (transform 230ms, setup 206ms, import 76ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:34-or3",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 34,
+        "old": "  if (typeof category !== 'string' || category === '') return undefined",
+        "new": "  if (typeof category !== 'string') return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:35-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 800,
+      "summary": "Duration  279ms (transform 230ms, setup 189ms, import 71ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:35-if1",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 35,
+        "old": "  if (typeof message !== 'string' || typeof retryable !== 'boolean') return undefined",
+        "new": "  if (false) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:35-or2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 750,
+      "summary": "vitest 1 failed | 13 passed (16)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:35-or2",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 35,
+        "old": "  if (typeof message !== 'string' || typeof retryable !== 'boolean') return undefined",
+        "new": "  if (typeof retryable !== 'boolean') return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:35-or3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 749,
+      "summary": "Duration  288ms (transform 212ms, setup 184ms, import 81ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:35-or3",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 35,
+        "old": "  if (typeof message !== 'string' || typeof retryable !== 'boolean') return undefined",
+        "new": "  if (typeof message !== 'string') return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:37-candidate1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 751,
+      "summary": "Duration  276ms (transform 195ms, setup 180ms, import 80ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:37-candidate1",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 37,
+        "old": "    category,\n    message,",
+        "new": "    message,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:38-candidate1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 735,
+      "summary": "Duration  274ms (transform 210ms, setup 191ms, import 74ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:38-candidate1",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 38,
+        "old": "    message,\n    retryable,",
+        "new": "    retryable,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:39-candidate1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 742,
+      "summary": "Duration  284ms (transform 233ms, setup 201ms, import 77ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:39-candidate1",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 39,
+        "old": "    retryable,\n    ...(typeof provider === 'string' ? { provider } : {})",
+        "new": "    ...(typeof provider === 'string' ? { provider } : {})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:40-spread1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 733,
+      "summary": "Duration  274ms (transform 223ms, setup 186ms, import 81ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:40-spread1",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 40,
+        "old": "    retryable,\n    ...(typeof provider === 'string' ? { provider } : {})",
+        "new": "    retryable",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:40-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 718,
+      "summary": "vitest 1 failed | 8 passed (16)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:40-ternary2",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 40,
+        "old": "    ...(typeof provider === 'string' ? { provider } : {})",
+        "new": "    ...({ provider })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:40-ternary3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 750,
+      "summary": "Duration  295ms (transform 236ms, setup 210ms, import 87ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:40-ternary3",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 40,
+        "old": "    ...(typeof provider === 'string' ? { provider } : {})",
+        "new": "    ...({})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:53-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 736,
+      "summary": "Duration  284ms (transform 224ms, setup 187ms, import 84ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:53-if1",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 53,
+        "old": "  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined",
+        "new": "  if (false) return undefined",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:53-or2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 759,
+      "summary": "vitest 1 failed | 15 passed (16)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:53-or2",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 53,
+        "old": "  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined",
+        "new": "  if (typeof value !== 'object' || Array.isArray(value)) return undefined",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:53-or3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 826,
+      "summary": "Duration  323ms (transform 248ms, setup 214ms, import 95ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:53-or3",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 53,
+        "old": "  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined",
+        "new": "  if (!value || Array.isArray(value)) return undefined",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:53-or4",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 836,
+      "summary": "Duration  299ms (transform 231ms, setup 182ms, import 78ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:53-or4",
+        "file": "src/shared/acp-oo-meta.ts",
+        "line": 53,
+        "old": "  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined",
+        "new": "  if (!value || typeof value !== 'object') return undefined",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/acp-oo-meta.contract.test.ts src/shared/acp-oo-meta.test.ts",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [
+    {
+      "type": "pair 실패",
+      "id": "VP-04",
+      "detail": "IT · vitest 1 failed | 7 passed (8)"
+    }
+  ],
+  "verdict": "FAIL"
+}

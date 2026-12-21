@@ -1,25 +1,19 @@
 import type { AgentKind } from '../../../shared/agent-kind'
-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
-import type {
-  Backend,
-  ClassifiedError,
-  NormalizedEvent,
-  ProviderDescriptor
-} from '../../../shared/ipc'
+import type { Backend, ClassifiedError, ProviderDescriptor } from '../../../shared/ipc'
 import type { NativeResources } from '../../../shared/native-resources'
 import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
-import type { AdapterSpawnEnvPatch, ResolvedHarnessSettings } from '../../../agent/adapters/common/harness-config'
+import type {
+  AdapterSpawnEnvPatch,
+  ResolvedHarnessSettings
+} from '../../../agent/adapters/common/harness-config'
 import type { NativeHistoryRequest, NativeHistoryResult } from './native-history'
-import type { InterruptReceipt, TurnContinuation, TurnRequest } from '../../../agent/adapters/common/turn'
+import type {
+  InterruptReceipt,
+  TurnContinuation,
+  TurnRequest
+} from '../../../agent/adapters/common/turn'
 
-export type { Backend, NormalizedEvent }
-
-/** 정규화 경계의 원자 단위: provider 원본 메시지 하나가 만든 이벤트 묶음. */
-export interface ProviderMessageBatch {
-  sequence: number
-  events: NormalizedEvent[]
-  providerEvents?: (BackgroundEvent | ProviderMessageEvent)[]
-}
+export type { Backend }
 
 export type AdapterSubmissionOutcome =
   | { kind: 'restartBeforeAccept' }
@@ -28,7 +22,7 @@ export type AdapterSubmissionOutcome =
 
 // 라이브 핸들 (provider-runtime.md §3). 0067 부터 두 수명 모델을 겸한다: `pushTurn` 을 구현한
 // 어댑터(Claude·OpenCode)는 **장수명 세션 채널** — 응답 뒤에도 입력과 수신을 유지하고,
-// `eventBatches`는 close()까지 다중 턴을 흘린다(프레임 절단은 SessionRuntime). `pushTurn` 미구현
+// 갱신 열은 close()까지 다중 턴을 흘린다(프레임 절단은 처리기). `pushTurn` 미구현
 // 어댑터(mock)는 턴-스코프 — `events` 소비가 끝나면 핸들이 닫힌다(현행 보존). control 메서드는
 // 해당 하네스의 native 제어에 위임되며 지원하지 않는 제어는 성공을 가장하지 않는다.
 export interface LiveTurn {
@@ -45,7 +39,10 @@ export interface LiveTurn {
   nativeResourcesApplied?(revision: string): boolean
   readonly providerGeneration?: string
   reinitialize?(): Promise<void>
-  eventBatches: AsyncIterable<ProviderMessageBatch>
+  /**
+   * 스트림이 끝나면 풀린다(0362 D-003). 어댑터 출력은 ACP 알림뿐이라 끝만 알린다 — 실패면 거부된다.
+   */
+  readonly finished: Promise<void>
   // 멱등 cleanup 계약 — terminal 관측, consumer 조기 종료, abort path 에서 모두 안전해야 한다.
   close(): void
   // 장수명 채널 전용(0067) — 라이브 setter 적용 후 후속 턴 프롬프트를 입력 채널에 push 한다.
@@ -66,6 +63,9 @@ export interface LiveTurn {
   // 반영해 **나중에 전량 전환을 열 수 있게** 남기는 것이다. 이번 범위는 단건뿐이다 — 전량은
   // Bash 까지 옮겨 TaskXXX 경계를 벗어난다(0212 D-020).
   backgroundTask(toolUseId?: string): Promise<boolean>
+  // ACP v2 agent 앱(0362 D-004) — 채널의 처리기 묶음을 SDK `agent()` 앱으로 낸다. 처리기가 client 앱으로 `connect` 한다.
+  // 구현한 채널만 둔다.
+  agent?: import('../../../agent/adapters/common/acp-sdk').AgentApp
 }
 
 export interface CompleteRequest {
@@ -106,6 +106,9 @@ export interface SessionAdapter {
   ): Promise<import('../../../shared/ipc').AgentEnvironment>
   readonly id: Backend
   readonly reportsWaitPhases?: true
+  // 채널이 `TurnRequest.openOnly` 를 지키고 모든 입력을 포트 `acp.prompt` 로 받는다(0353 · ADR-021). 세션 처리기는
+  // 이 어댑터에 입력을 prompt 로만 보낸다. 없으면 지금 길(spawn 입력 · `pushTurn`)이다 — H5 가 지운다.
+  readonly acpPrompt?: true
   // Adapter-native subprocess policy selected by the session's immutable Code/Work kind.
   // Reserved values are finalized after generic env layers; null explicitly removes a key.
   agentSpawnEnv(agentKind: AgentKind): AdapterSpawnEnvPatch
@@ -131,7 +134,7 @@ export interface SessionAdapter {
   complete(req: CompleteRequest): Promise<string>
   // 한 턴 실행. 확장 리소스(mcp·skills·hooks·systemPrompt)는 req.extensions 로, orcinus-orca.json 앱 env 는
   // req.env 로 전달된다 — 위치 인자 증식(구 7개) 대신 단일 TurnRequest 로 통합 (설계검토 §9).
-  // 라이브 핸들(LiveTurn)을 돌려준다 — `events` 가 provider 중립 NormalizedEvent 스트림(§2),
+  // 라이브 핸들(LiveTurn)을 돌려준다 — `events` 가 provider 중립 HarnessEvent 스트림(§2),
   // control 메서드는 턴 진행 중 권한 모드 라이브 전환 등에 쓰인다.
   sendMessage(req: TurnRequest): LiveTurn
   // 새 채널을 띄우기 전의 비동기 준비 단계. 반환값은 같은 요청의 `prepared` 로 `sendMessage` 에

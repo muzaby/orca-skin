@@ -20,7 +20,7 @@ import { scaleMs, scaledBudget } from '../test-time.mjs'
 vi.setConfig(scaledBudget({ testTimeout: 120_000, hookTimeout: 30_000 }))
 
 const SDK = '@anthropic-ai/claude-agent-sdk'
-const EXTENSIONS: TurnRequest['extensions'] = { skills: [], hooks: { normalized: {} } }
+const EXTENSIONS: TurnRequest['extensions'] = { skills: [] }
 
 interface ModelRequest {
   effort?: string

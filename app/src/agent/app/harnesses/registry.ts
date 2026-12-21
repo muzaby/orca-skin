@@ -1,6 +1,9 @@
 import type { Backend } from '../../../shared/ipc'
 import { AdapterRegistry } from '../../adapters/common/registry'
-import type { MainHarnessModule, HarnessRuntimeOptions } from '../../../node/app/harnesses/common/contracts'
+import type {
+  MainHarnessModule,
+  HarnessRuntimeOptions
+} from '../../../node/app/harnesses/common/contracts'
 import { claudeMainModule, claudeSettingsEnvHoist } from './claude/module'
 import { openCodeMainModule } from './opencode/module'
 

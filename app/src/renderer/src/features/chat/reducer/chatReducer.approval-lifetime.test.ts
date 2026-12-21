@@ -1,8 +1,13 @@
+import type { TestWireEvent } from '../../../../../shared/test-wire-event.testfixture'
 import { describe, expect, it } from 'vitest'
-import type { NormalizedEvent, ProviderApprovalRequest } from '../../../../../shared/ipc'
+import type { ProviderApprovalRequest } from '../../../../../shared/ipc'
 import { chatReducer, initialChatState, type ChatAction, type ChatState } from './chatReducer'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
-const recv = (event: NormalizedEvent): ChatAction => ({ type: 'RECV_EVENT', event })
+const recv = (event: TestWireEvent): ChatAction => ({
+  type: 'RECV_EVENT',
+  event: legacyToSessionEvent(event)
+})
 const providerRequest = (id: string, child: boolean): ProviderApprovalRequest => ({
   requestId: `request-${id}`,
   toolUseId: `tool-${id}`,
@@ -10,7 +15,7 @@ const providerRequest = (id: string, child: boolean): ProviderApprovalRequest =>
   generation: 'generation-1'
 })
 
-const ask = (id: string, child: boolean): NormalizedEvent => ({
+const ask = (id: string, child: boolean): TestWireEvent => ({
   type: 'permission.requested',
   approvalId: id,
   origin: 'agent',
@@ -21,7 +26,7 @@ const ask = (id: string, child: boolean): NormalizedEvent => ({
   }
 })
 
-const plan = (id: string, child: boolean): NormalizedEvent => ({
+const plan = (id: string, child: boolean): TestWireEvent => ({
   type: 'permission.requested',
   approvalId: id,
   origin: 'agent',
@@ -32,7 +37,7 @@ const plan = (id: string, child: boolean): NormalizedEvent => ({
   }
 })
 
-const tool = (id: string, child: boolean): NormalizedEvent => ({
+const tool = (id: string, child: boolean): TestWireEvent => ({
   type: 'permission.requested',
   approvalId: id,
   origin: 'agent',
@@ -45,7 +50,8 @@ const tool = (id: string, child: boolean): NormalizedEvent => ({
 })
 
 function pendingApprovals(): ChatState {
-  let state = chatReducer(initialChatState, recv(ask('main-ask', false)))
+  // 턴 끝은 채널 세션(state.sessionId)의 idle 상태 갱신이다(0360 D-003) — 채널 세션을 먼저 세운다.
+  let state = chatReducer({ ...initialChatState, sessionId: 's1' }, recv(ask('main-ask', false)))
   state = chatReducer(state, recv(ask('child-ask', true)))
   state = chatReducer(state, recv(tool('main-tool', false)))
   state = chatReducer(state, recv(tool('child-tool', true)))
@@ -64,14 +70,7 @@ describe('chatReducer child approval lifetime', () => {
 
   it.each([
     ['turn.aborted', recv({ type: 'turn.aborted', sessionId: 's1', reason: 'user_cancelled' })],
-    [
-      'error',
-      recv({
-        type: 'error',
-        sessionId: 's1',
-        error: { category: 'stream_error', message: 'failed', retryable: false }
-      })
-    ],
+    ['turn.ended', recv({ type: 'turn.ended', sessionId: 's1' })],
     ['CANCEL_CHAT', { type: 'CANCEL_CHAT' } as ChatAction]
   ])('preserves child approvals and clears main approvals on %s', (_name, action) => {
     const next = chatReducer(pendingApprovals(), action)

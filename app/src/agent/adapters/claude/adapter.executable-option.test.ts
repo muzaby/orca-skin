@@ -17,10 +17,41 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 
 // vi.mock 팩토리는 호이스팅되므로 sentinel 도 vi.hoisted 로 만든다.
-const { SENTINEL, queryMock } = vi.hoisted(() => ({
+// `live` 턴 안의 승인은 응답이 열린 뒤에만 묻는다 — 승인 시험은 `turnOpen` 을 켜서 어시스턴트 발화로 응답을 연 채 스트림을 붙잡는다.
+const { SENTINEL, queryMock, turn } = vi.hoisted(() => ({
   SENTINEL: '/bundled/app.asar.unpacked/node_modules/@anthropic-ai/x/claude',
+  turn: { open: false },
   queryMock: vi.fn((req: unknown) => {
     void req
+    if (turn.open) {
+      let end!: () => void
+      const ended = new Promise<void>((resolve) => (end = resolve))
+      const messages: unknown[] = [
+        { type: 'assistant', message: { content: [{ type: 'text', text: '계획' }] } }
+      ]
+      let next = 0
+      const iterable = {
+        [Symbol.asyncIterator](): AsyncIterator<never> {
+          return {
+            next: async () => {
+              if (next < messages.length) return { done: false, value: messages[next++] as never }
+              await ended
+              return { done: true, value: undefined as never }
+            }
+          }
+        }
+      } as AsyncIterable<never> & {
+        setPermissionMode: () => void
+        interrupt: () => void
+        setModel: () => void
+        close: () => void
+      }
+      iterable.setPermissionMode = vi.fn()
+      iterable.interrupt = vi.fn(() => end())
+      iterable.setModel = vi.fn()
+      iterable.close = vi.fn(() => end())
+      return iterable
+    }
     const iterable = {
       [Symbol.asyncIterator](): AsyncIterator<never> {
         return { next: async () => ({ done: true, value: undefined as never }) }
@@ -47,6 +78,8 @@ import { ClaudeAdapter } from './adapter'
 import type { TurnRequest } from '../common/turn'
 import { getTemporaryFilesPath } from '../../../node/infra/config/temp-path'
 import { sendPrepared } from './prepared.testfixture'
+import { acpApprovalClient } from '../common/acp-requests.testfixture'
+import { tapProviderRecords } from '../common/acp-records.testfixture'
 
 // Native catalog discovery must not read the developer's installed plugins.
 const isolatedConfig = join(tmpdir(), `orcinus-orca-executable-config-${randomUUID()}`)
@@ -69,7 +102,7 @@ describe('claudeExecutableOption 배선', () => {
       text: 'hello',
       // workspace 가드가 cwd 를 루트로 요구한다(claude.cwd.test.ts 와 같은 최소 형태).
       cwd: '/ws/project',
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     }
     await sendPrepared(new ClaudeAdapter(), req)
     expect(optionsOfFirstCall().pathToClaudeCodeExecutable).toBe(SENTINEL)
@@ -104,8 +137,7 @@ describe('Claude 공통 실행 옵션', () => {
         providerSettings,
         extensions: {
           ...(kind === 'work' ? { agentProfileKey: 'work:fixture' } : {}),
-          skills: [],
-          hooks: { normalized: {} }
+          skills: []
         }
       })
       const conversation = optionsOfFirstCall()
@@ -164,7 +196,7 @@ describe('Claude 공통 실행 옵션', () => {
       sessionId: null,
       text: 'hello',
       cwd: '/ws/project',
-      extensions: { skills: [], hooks: { normalized: {} }, runtimeTools },
+      extensions: { skills: [], runtimeTools },
       runtimeToolContext: {
         cwd: '/ws/project',
         extraDirs: [],
@@ -222,7 +254,6 @@ describe('Claude 공통 실행 옵션', () => {
         env: { CLAUDE_CONFIG_DIR: join(pluginRoot, 'isolated-config') },
         extensions: {
           skills: [],
-          hooks: { normalized: {} },
           pluginRoots: [pluginRoot],
           runtimeTools
         }
@@ -255,7 +286,7 @@ describe('Claude 공통 실행 옵션', () => {
         cwd: '/ws/project',
         providerSettings,
         env,
-        extensions: { skills: [], hooks: { normalized: {} } }
+        extensions: { skills: [] }
       })
       const conversation = optionsOfFirstCall()
       for (const options of [completion, conversation]) {
@@ -319,17 +350,23 @@ describe('Claude 공통 실행 옵션', () => {
         .mockResolvedValueOnce({ behavior: 'allow', updatedInput: { command: 'approved command' } })
         .mockResolvedValueOnce({ behavior: 'deny', message: 'fixture deny' })
       queryMock.mockClear()
-      await sendPrepared(new ClaudeAdapter(), {
-        sessionId: null,
+      turn.open = true
+      const live = await sendPrepared(new ClaudeAdapter(), {
+        sessionId: 'fixture-session',
         text: 'hello',
         cwd: '/ws/project',
-        requestApproval,
         extensions: {
           ...(kind === 'work' ? { agentProfileKey: 'work:fixture' } : {}),
-          skills: [],
-          hooks: { normalized: {} }
+          skills: []
         }
       })
+      const tap = await tapProviderRecords(live, undefined, acpApprovalClient(requestApproval))
+      await vi.waitFor(() => {
+        if (!tap.updates.some((u) => u.update.sessionUpdate === 'agent_message')) {
+          throw new Error('response not yet open')
+        }
+      })
+      turn.open = false
       const options = optionsOfFirstCall()
       expect(options).not.toHaveProperty('allowedTools')
       expect(options).not.toHaveProperty('tools')
@@ -366,7 +403,8 @@ describe('Claude 공통 실행 옵션', () => {
             requestId: 'fixture-request'
           }
         },
-        context.signal
+        // 요청의 취소 신호는 ACP 요청마다 새로 만들어진다 — 같은 객체가 아니라 신호 자체여야 한다.
+        expect.any(AbortSignal)
       )
     }
   )
@@ -401,7 +439,7 @@ describe('Claude 공통 실행 옵션', () => {
         text: 'hello',
         cwd: '/ws/project',
         ...prepared,
-        extensions: { skills: [], hooks: { normalized: {} } }
+        extensions: { skills: [] }
       })
       const options = optionsOfFirstCall()
       expect(options.env?.CLAUDE_CODE_USE_POWERSHELL_TOOL).toBe('0')
@@ -424,7 +462,7 @@ describe('allowDangerouslySkipPermissions (0261 AC3 · EP-01)', () => {
     sessionId: null,
     text: 'hello',
     cwd: '/ws/project',
-    extensions: { skills: [], hooks: { normalized: {} } }
+    extensions: { skills: [] }
   }
 
   it.each([
@@ -456,13 +494,14 @@ describe('allowDangerouslySkipPermissions (0261 AC3 · EP-01)', () => {
 it('passes an external MCP selected outside the bundle even without runtime tools (0333 E3 · §9.2-5)', async () => {
   queryMock.mockClear()
   const external = { type: 'http' as const, url: 'https://external.test/mcp' }
-  await sendPrepared(new ClaudeAdapter({ global: () => ({ 'managed:user:ext': true }) }), {
+  // 선택 MCP 가 확인될 때까지 첫 입력은 붙잡히므로 입력 수락을 기다리지 않고 준비 → 턴 시작만 한다.
+  const adapter = new ClaudeAdapter({ global: () => ({ 'managed:user:ext': true }) })
+  const req: TurnRequest = {
     sessionId: null,
     text: 'hello',
     cwd: '/ws/project',
     extensions: {
       skills: [],
-      hooks: { normalized: {} },
       managedMcp: {
         revision: 1,
         users: {},
@@ -471,7 +510,9 @@ it('passes an external MCP selected outside the bundle even without runtime tool
         plugins: new Map()
       }
     }
-  })
+  }
+  const prepared = await adapter.prepareTurn?.(req, new AbortController().signal)
+  adapter.sendMessage(prepared === undefined ? req : { ...req, prepared })
   expect(optionsOfFirstCall().mcpServers).toMatchObject({ 'plugin:orcinus-orca:ext': external })
 })
 

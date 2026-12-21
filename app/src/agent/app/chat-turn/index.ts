@@ -1,4 +1,5 @@
 import { reportError } from '../../../node/infra/error-report'
+import { idleEndEvent } from '../../contracts/session-facts'
 // chat 턴 파이프라인 진입(oo:chat:send / steerCancel / discardSession / cancel / stopSubagent)의
 // 컴포지션 루트(L3). 가로축 구동(스트림 소비→reduce→persist∥forward + retry/settle)은
 // TurnCoordinator(L1)가 1급으로 소유하고(0052, 0051 §A), 여기서는 **배선만** 한다.
@@ -21,7 +22,7 @@ import {
   SteerSendNowSchema,
   StopSubagentSchema
 } from '../../../node/shared/protocol'
-import type { TurnEmit } from '../../contracts/bus-events'
+import type { TurnEmit } from '../../contracts/session-publisher'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { abortTurn } from '../../features/chat/abort'
 import { settleOpenToolRuns, settleSubagentTask } from '../../features/chat/settle'
@@ -40,14 +41,14 @@ import { discardSessionWork } from './discard'
 export type { ChatDeps } from './deps'
 
 export function registerChatHandlers(deps: ChatDeps): BackgroundController {
-  const { supervisor, bus, persistence, pendingMessages, backgroundTasks, activity } = deps
+  const { supervisor, publisher, persistence, pendingMessages, backgroundTasks, activity } = deps
   const background = registerBackgroundHandlers(deps)
 
-  // settle(취소·서브에이전트 중단) 정착 이벤트를 turn.event 버스로 방출 — 스트리밍과 동일
-  // 파이프라인. fault-isolated: 정리 중 구독자 throw 가 핸들러를 깨지 않게 격리한다.
+  // settle(취소·서브에이전트 중단) 정착 이벤트를 `turn` 경로로 발행 — 스트리밍과 같은 단계.
+  // fault-isolated: 정리 중 저장 송신 예외가 핸들러를 깨지 않게 격리한다.
   const emitTurn: TurnEmit<ClientRef> = (turn, ev) => {
     try {
-      bus.emit('turn.event', { turn, ev })
+      publisher.publish({ route: 'turn', turn, event: ev })
     } catch (err) {
       reportError({
         event: 'chat.turn-event.emit-failed',
@@ -75,10 +76,10 @@ export function registerChatHandlers(deps: ChatDeps): BackgroundController {
     settleOpenToolRuns(turn, emitTurn, 'aborted', backgroundTasks.getState(sessionId))
     persistence.finalizeTurn(turn)
     turn.abortAcknowledged = true
-    sendChatEvent(turn.owner, {
-      type: 'turn.aborted',
-      sessionId,
-      reason: 'user_cancelled'
+    publisher.publish({
+      route: 'relay',
+      turn,
+      event: idleEndEvent(sessionId, 'cancelled')
     })
   }
 
@@ -103,9 +104,9 @@ export function registerChatHandlers(deps: ChatDeps): BackgroundController {
       return
     }
     sendChatEvent(event.sender, {
-      type: 'message.cancelled',
+      type: 'prompt.cancelled',
       sessionId: req.sessionId,
-      ids: [req.id]
+      oo: { ids: [req.id] }
     })
   })
 
@@ -142,15 +143,15 @@ export function registerChatHandlers(deps: ChatDeps): BackgroundController {
   )
 
   handle(CHANNELS.chatCancel, CancelChatSchema, 'reject', (req, event): void => {
-    // 중단 버튼 = 턴 interrupt + held 전량 취소(0067 확정 5). renderer 는 message.cancelled 의
+    // 중단 버튼 = 턴 interrupt + held 전량 취소(0067 확정 5). renderer 는 prompt.cancelled 의
     // 잔존 항목 텍스트를 composer draft 로 복원한다(편집 가능). flushed 분은 회수 불가(D3) —
     // 소비되면 echo 커밋으로 정직 화해. 세션 예약이 있으면 현재 응답만 중단하고 수신은 잇는다.
     const removed = pendingMessages.cancelAllHeld(req.sessionId)
     if (removed.length > 0) {
       sendChatEvent(event.sender, {
-        type: 'message.cancelled',
+        type: 'prompt.cancelled',
         sessionId: req.sessionId,
-        ids: removed.map((item) => item.id)
+        oo: { ids: removed.map((item) => item.id) }
       })
     }
     const turn = supervisor.getBySession(req.sessionId)

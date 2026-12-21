@@ -104,7 +104,6 @@ function builtinExtensions(
   }
   return {
     skills: [],
-    hooks: { normalized: {} },
     runtimeTools: { revision: 1, servers: new Map([['fixturehost', server]]) },
     managedMcp: {
       revision: 1,
@@ -242,7 +241,7 @@ it.each(['command', 'hook', 'mcp', 'combined', 'native', 'external', 'builtin'])
       const extensions: TurnRequest['extensions'] =
         fixture === 'builtin'
           ? builtinExtensions((argument) => appendFile(calls, argument + '\n'))
-          : { skills: [], hooks: { normalized: {} } }
+          : { skills: [] }
       if (fixture === 'external')
         extensions.managedMcp = {
           revision: 1,

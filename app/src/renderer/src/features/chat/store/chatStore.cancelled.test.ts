@@ -78,11 +78,10 @@ describe('VP-12 chatStore message.cancelled indexed lookup (EP-6 ⑩)', () => {
     })
 
     ingestChatEvent({
-      type: 'message.cancelled',
+      type: 'prompt.cancelled',
       sessionId: 's',
-      ids: ['draft-1', 'steer-2'],
-      reason: 'aborted'
-    } as Parameters<typeof ingestChatEvent>[0])
+      oo: { ids: ['draft-1', 'steer-2'] }
+    })
 
     const after = useChatStore.getState().sessions.s
     expect(after.session.messages.find((m) => m.id === userMessageId(['draft-1']))).toBeUndefined()

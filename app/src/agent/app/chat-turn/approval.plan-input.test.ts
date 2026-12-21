@@ -25,13 +25,18 @@ describe('approval plan input persistence', () => {
     const persist = vi.fn((_turn, event) => {
       order.push('persist')
       expect(_turn).toBe(turn)
-      expect(event.action.input).toBe(input)
+      expect(event.oo.action.input).toBe(input)
     })
     sendChatEvent.mockImplementation((_wc, event) => {
-      if (event.type === 'permission.requested') order.push('send')
+      if (event.type === 'session.permission' && event.oo?.action) order.push('send')
     })
     const setMode = vi.fn()
     const request = createApprovalRequester({
+      publisher: {
+        publish: (input: { route: string; event: unknown }) => {
+          if (input.route !== 'background') void sendChatEvent({} as never, input.event as never)
+        }
+      },
       wc: {},
       approvals: { register: vi.fn().mockResolvedValue(resolution) },
       persistence: { persist },
@@ -48,6 +53,11 @@ describe('approval plan input persistence', () => {
     const persist = vi.fn()
     const setMode = vi.fn()
     const request = createApprovalRequester({
+      publisher: {
+        publish: (input: { route: string; event: unknown }) => {
+          if (input.route !== 'background') void sendChatEvent({} as never, input.event as never)
+        }
+      },
       wc: {},
       approvals: { register: vi.fn().mockResolvedValue({ behavior: 'allow' }) },
       persistence: { persist },
@@ -75,6 +85,11 @@ describe('approval plan input persistence', () => {
     )
     const setMode = vi.fn()
     const request = createApprovalRequester({
+      publisher: {
+        publish: (input: { route: string; event: unknown }) => {
+          if (input.route !== 'background') void sendChatEvent({} as never, input.event as never)
+        }
+      },
       wc: {},
       approvals: { register },
       persistence: { persist },
@@ -109,6 +124,11 @@ describe('approval ask answers persistence', () => {
     const wc = { id: 3 }
     const flushAskAnswers = vi.fn()
     const request = createApprovalRequester({
+      publisher: {
+        publish: (input: { route: string; event: unknown }) => {
+          if (input.route !== 'background') void sendChatEvent({} as never, input.event as never)
+        }
+      },
       wc,
       approvals: { register: vi.fn().mockResolvedValue(resolution) },
       persistence: { persist: vi.fn(), flushAskAnswers },

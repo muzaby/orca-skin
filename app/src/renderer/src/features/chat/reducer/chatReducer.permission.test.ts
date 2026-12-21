@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 // 0067 pending-first — 구 SEND_USER_MESSAGE 의 테스트 등가물(BEGIN_TURN + echo 커밋 승격).
 const sendUser = (s: ChatState, text: string): ChatState =>
@@ -209,7 +210,11 @@ describe('r4 kind and permission transitions', () => {
         { ...loaded, permissionMode: 'auto_classified' },
         {
           type: 'RECV_EVENT',
-          event: { type: 'session.updated', sessionId: 'w', patch: { permissionMode: 'default' } }
+          event: legacyToSessionEvent({
+            type: 'session.updated',
+            sessionId: 'w',
+            patch: { permissionMode: 'default' }
+          })
         }
       ).permissionMode
     ).toBe('default')
@@ -229,7 +234,11 @@ describe('r4 applied permission is distinct from next-model selection', () => {
     expect(applied.permissionModeError).toBe(false)
     const cwd = chatReducer(applied, {
       type: 'RECV_EVENT',
-      event: { type: 'session.updated', sessionId: 's', patch: { cwd: '/work' } }
+      event: legacyToSessionEvent({
+        type: 'session.updated',
+        sessionId: 's',
+        patch: { cwd: '/work' }
+      })
     })
     expect(cwd.permissionMode).toBe('auto_classified')
   })
@@ -238,17 +247,21 @@ describe('r4 applied permission is distinct from next-model selection', () => {
     expect(
       chatReducer(state, {
         type: 'RECV_EVENT',
-        event: { type: 'session.updated', sessionId: 's', patch: { cwd: '/work' } }
+        event: legacyToSessionEvent({
+          type: 'session.updated',
+          sessionId: 's',
+          patch: { cwd: '/work' }
+        })
       }).permissionModeError
     ).toBe(true)
     expect(
       chatReducer(state, {
         type: 'RECV_EVENT',
-        event: {
+        event: legacyToSessionEvent({
           type: 'session.updated',
           sessionId: 's',
           patch: { permissionMode: 'accept_edits' }
-        }
+        })
       }).permissionModeError
     ).toBe(false)
   })
