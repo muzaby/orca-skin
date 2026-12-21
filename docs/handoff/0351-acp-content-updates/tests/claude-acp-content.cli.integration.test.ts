@@ -217,7 +217,15 @@ async function open(text: string, promptUuid: string, extra: Partial<TurnRequest
         if (kind !== 'config_option_update' && kind !== 'session_info_update')
           notes.push(withoutSegment(notification))
       },
-      extension: (notification) => notes.push(withoutSegment(notification))
+      // 0363 S-12: 백그라운드 사실 · 원본 기록 확장 알림은 0363 IT-01 · AT-01 이 본다.
+      extension: (notification) => {
+        const kind: string = notification.update.sessionUpdate
+        if (
+          kind !== '_com.orcinus-orca/background_fact' &&
+          kind !== '_com.orcinus-orca/provider_message'
+        )
+          notes.push(withoutSegment(notification))
+      }
     },
     ...extra
   }

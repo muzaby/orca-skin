@@ -68,7 +68,6 @@ function compile(content: string, checked: string[]): string[] {
 }
 
 const FIXTURE = `import type * as Acp from './acp/v2'
-import type { BackgroundEvent, ProviderMessageEvent } from './background-task'
 import type { NormalizedEvent, RetiredEventSuccessors } from './ipc'
 import type { SessionEventAcpValues, SessionEventType } from './session-events'
 
@@ -103,7 +102,8 @@ same<SessionEventAcpValues['worktree.progress'], never>(true)
 same<Exclude<Acp.AcpSessionUpdateKind, Extract<SessionEventAcpValues[SessionEventType], { sessionUpdate: string }>['sessionUpdate']>, never>(true)
 
 // 퇴역 대응표 — 지금 에이전트 호스트가 내는 이벤트 종류 전부가 칸을 갖고, 칸은 plan §5 표와 같다.
-same<keyof RetiredEventSuccessors, NormalizedEvent['type'] | BackgroundEvent['type'] | ProviderMessageEvent['type']>(true)
+// 0363(S-12): 백그라운드 사실 · 원본 기록은 ACP 확장으로 옮겨 옛 종류 여섯 칸이 표에서 빠진다.
+same<keyof RetiredEventSuccessors, NormalizedEvent['type']>(true)
 same<RetiredEventSuccessors, {
   'response.boundary': []
   'session.updated': ['session.info']
@@ -134,12 +134,6 @@ same<RetiredEventSuccessors, {
   'turn.ended': []
   'permission.requested': ['session.permission']
   'permission.resolved': ['session.permission']
-  'background.task': ['session.task']
-  'background.snapshot': ['session.state']
-  'background.call': ['session.task']
-  'background.connection': ['session.state']
-  'background.control': ['session.task']
-  'provider.message': []
 }>(true)
 `
 
