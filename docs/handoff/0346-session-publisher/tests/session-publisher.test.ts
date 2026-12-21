@@ -4,7 +4,6 @@
 // background: 방송), 저장 송신 예외의 전파, 나머지 단계 예외의 보고·계속을 흉내 의존으로 본다.
 
 import { describe, expect, it } from 'vitest'
-import type { BackgroundEvent } from '../../../shared/background-task'
 import type { NormalizedEvent } from '../../../shared/ipc'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { PublishInput } from '../../contracts/session-publisher'
@@ -42,11 +41,12 @@ function harness(
 const owner: Owner = { id: 7 }
 const turn = { owner, dbSessionId: 's1' } as unknown as Turn
 const event = { type: 'message.delta', sessionId: 's1', delta: { text: 'a' } } as NormalizedEvent
+// 0363(S-12): 방송하는 백그라운드 통지는 사실을 실은 세션 이벤트다.
 const background = {
-  type: 'background.snapshot',
+  type: 'session.state',
   sessionId: 's1',
-  tasks: []
-} as unknown as BackgroundEvent
+  oo: { backgroundFact: { type: 'background.snapshot', sessionId: 's1', tasks: [] } }
+} as unknown as Extract<PublishInput, { route: 'background' }>['event']
 
 describe('0346 ST-01 세션 발행기 단계', () => {
   it('turn 경로는 저장 송신 → 제목 → 세션 순서 중계를 같은 턴·이벤트로 차례대로 부른다', () => {
