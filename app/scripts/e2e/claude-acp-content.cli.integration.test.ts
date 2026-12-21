@@ -211,8 +211,10 @@ async function open(text: string, promptUuid: string, extra: Partial<TurnRequest
     extensions: { skills: [] },
     acpClient: {
       // 0352 ΔV: 설정 옵션 갱신(ADR-020)은 0352 시험이 본다 — 여기서는 내용·수명 갱신만 적는다.
+      // 0362 S-12: 세션 확정(session_info_update)은 0362 IT-03 · IT-04 가 본다.
       update: (notification) => {
-        if (notification.update.sessionUpdate !== 'config_option_update')
+        const kind = notification.update.sessionUpdate
+        if (kind !== 'config_option_update' && kind !== 'session_info_update')
           notes.push(withoutSegment(notification))
       },
       extension: (notification) => notes.push(withoutSegment(notification))

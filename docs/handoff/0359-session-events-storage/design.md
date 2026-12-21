@@ -8,10 +8,20 @@
 |---|---|---|---|
 | 1단계 저장 쪽 — [0359](plan.md) | 처리기가 받은 ACP 갱신(어댑터 한 곳에서 나온 흐름)으로 세션 이벤트를 만들고, 피어 포트 턴 저장 스트림(`turn.*`)의 페이로드를 세션 이벤트로 바꾼다. 데이터 호스트 기록기는 세션 이벤트를 직접 읽어 같은 DB 행을 쓴다 | 보존(DB 행) | 0358 PASS |
 | 2단계 화면 쪽 — [0360](../0360-session-events-screen/plan.md) | 창 포트 채팅 이벤트를 세션 이벤트로 바꾸고 renderer 가 세션 이벤트로 그린다 — 진행 중 = running · 버블 자리 = `user_message` 삽입 · 끝 = idle · 보낸 메시지는 삽입까지 보류. Work 응답 구간의 기준을 상태 전이로 바꾸고 구간 id 를 ACP 확장으로 싣는다(T-05 · T-08) | **변경**(표시 규칙 · Work 구간) | 1단계 |
-| 3단계 셸 이름 | 셸 수명 이벤트 `turn.started`·`turn.ended`·`session.ended` → `session.busy`·`session.idle`·`session.deleted`(`approval.pending`·`harness.exited` 그대로, lease 의미 그대로) | 보존 | 2단계 |
-| 4단계 옛 이름 제거 | `NormalizedEvent`·`BackgroundEvent`·`ProviderMessageEvent` 와 짝 장치(T-03)를 지우고, 백그라운드 기록(`provider.event`)도 세션 이벤트로, 어댑터·처리기를 SDK 앱·연결 API(`agent()`·`client()`·`connect`)로 잇는다 | 보존 | 3단계 |
+| 3단계 셸 이름 — [0361](../0361-shell-lifecycle-names/plan.md) | 셸 수명 이벤트 `turn.started`·`turn.ended`·`session.ended` → `session.busy`·`session.idle`·`session.deleted`(`approval.pending`·`harness.exited` 그대로, lease 의미 그대로) | 보존 | 2단계 |
+| 4단계 옛 이름 제거 — 0362~0366(아래) | `NormalizedEvent`·`BackgroundEvent`·`ProviderMessageEvent` 와 짝 장치(T-03)를 지우고, 백그라운드 기록(`provider.event`)도 세션 이벤트로, 어댑터·처리기를 SDK 앱·연결 API(`agent()`·`client()`·`connect`)로 잇는다 | 보존 | 3단계 |
 
 10분 게이트를 넘는 단계는 그때 나눈다(사용자 결정 2026-12-16).
+
+4단계는 다섯 handoff 로 나눴다(사용자 결정 2026-12-21) — 진입점 하나씩, 그 진입점이 깨는 앞 보호 시험은 그 handoff 의 설계 턴이 다시 쓴다. 분할의 결정 원장 정본은 [0362 plan](../0362-acp-fact-slots/plan.md) §3 이다.
+
+| 4단계 분할 | 하는 일 | 선행 |
+|---|---|---|
+| [0362](../0362-acp-fact-slots/plan.md) | ACP 에 자리가 없던 어댑터 사실(분류된 실패 · 세션 확정 · 거둠 · 실행 안 됨의 오류 여부)을 `_meta` 에 싣고 ACP 충분성을 시험으로 잠근다 — 소비자 그대로 | 0361 PASS |
+| [0363](../0363-acp-background-facts/plan.md) | 백그라운드 사실 · 하네스 원본 기록을 ACP 확장으로 건너게 하고 백그라운드 경로 페이로드를 세션 이벤트로 | 0362 PASS |
+| [0364](../0364-processor-session-events/plan.md) | 처리기 · 조정자 · 송신기가 ACP 와 처리기 사실로 세션 이벤트를 만든다 — 짝 장치 삭제 · 묶음 키는 ACP id · 상태 전이로 | 0363 PASS |
+| [0365](../0365-acp-only-adapter-output/plan.md) | 어댑터 출력 ACP 하나 — `eventBatches` · `NormalizedEvent` · 퇴역 대응표 삭제 | 0364 PASS |
+| [0366](../0366-acp-sdk-connect/plan.md) | SDK `agent()` · `client()` 앱 연결 — 손으로 만든 ACP 포트 삭제 · ADR-030 | 0365 PASS |
 
 ## 2. 사용자 결정
 
@@ -27,6 +37,7 @@
 | 2단계 분할 | 하나로 — 10분 게이트를 넘으면 그때 나눈다 | 2026-12-16 |
 | 보낸 직후 화면 | 안 B(재설계대로) — 보낸 메시지는 대화에 바로 보이되 '보내는 중', 삽입되면 정식 버블 · 진행 표시는 running 에서 | 2026-12-16 |
 | Work 구간 id | 지금 원리 유지(구간에 id, 실패가 id 를 가리킴) + ACP 확장으로 싣는다 | 2026-12-16 |
+| 4단계 진행 | 다섯 handoff 로 나눈다(0362~0366) · 첫 handoff 만 READY, 나머지는 앞 handoff PASS 뒤 그 트리에서 READY · 옛 0362(`5ec17a1`)는 참조 구현으로만 | 2026-12-21 |
 
 ## 3. 시리즈 결정
 
@@ -74,6 +85,7 @@
 |---|---|---|
 | 저장 페이로드의 `acp` 갱신 id 와 화면 중계의 옛 이벤트 id 가 다르다(id 가 다른 두 표현) | 1단계 | 2단계 |
 | Work 응답 구간의 기준이 아직 지금 기준(요청마다)이다 — 화면·DB·실패 영수증은 서로 같다 | 1단계 | 2단계(상태 전이 기준, T-05) |
+| 송신기가 내는 세션 이벤트에 처리기가 아직 읽지 않는 `session.info`(ACP `session_info_update`) 하나가 더 생기고, 실행 안 됨의 오류 여부가 `oo.isError` 와 `_meta` isError 둘에 산다 — DB 호출열 · 화면 대화는 같다 | 4단계 0362 | 4단계 0364(0362 D-033) |
 
 ## 7. 출처
 

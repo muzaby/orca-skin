@@ -178,11 +178,12 @@ describe('0351 IT-01 어댑터 출력 → ACP 내용 갱신', () => {
     r.feed([delta('b')])
     r.feed([{ type: 'turn.aborted', sessionId: S, reason: 'user_cancelled' }])
     r.feed([delta('c')])
-    expect(r.notes.map((note) => (note.update as { messageId?: string }).messageId)).toEqual([
-      'id-1',
-      'id-2',
-      'id-3'
-    ])
+    // 0362 S-12: 오류는 수명 기계의 idle 에 분류를 싣는다(0362 IT-03 · IT-04) — 여기서는 메시지 id 만 본다.
+    const ids = r.notes.flatMap((note) => {
+      const id = (note.update as { messageId?: string }).messageId
+      return id === undefined ? [] : [id]
+    })
+    expect(ids).toEqual(['id-1', 'id-2', 'id-3'])
   })
 
   it('도구 호출 — 시작 in_progress · 결과 completed/failed/cancelled · 철회 cancelled, 종류는 도구 이름으로 정한다', () => {
@@ -243,9 +244,19 @@ describe('0351 IT-01 어댑터 출력 → ACP 내용 갱신', () => {
         toolCallId: 't3',
         status: 'cancelled',
         rawOutput: null,
-        _meta: { 'com.orcinus-orca/nonExecution': nonExecution }
+        // 0362 S-12: 실행 안 됨(cancelled)의 오류 여부는 `_meta` isError 로 간다(0362 IT-02).
+        _meta: {
+          'com.orcinus-orca/nonExecution': nonExecution,
+          'com.orcinus-orca/isError': false
+        }
       }),
-      at('main', { sessionUpdate: 'tool_call_update', toolCallId: 't4', status: 'cancelled' })
+      // 0362 S-12: 거둔 도구 호출은 cancelled 에 철회 표지를 싣는다(0362 IT-02).
+      at('main', {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 't4',
+        status: 'cancelled',
+        _meta: { 'com.orcinus-orca/retracted': true }
+      })
     ])
     expect(
       [
@@ -414,7 +425,13 @@ describe('0351 IT-01 어댑터 출력 → ACP 내용 갱신', () => {
         messageId: 'id-2',
         content: { type: 'text', text: 'y' }
       }),
-      at(c1, { sessionUpdate: 'tool_call_update', toolCallId: 't2', status: 'cancelled' })
+      // 0362 S-12: 거둔 도구 호출은 cancelled 에 철회 표지를 싣는다(0362 IT-02).
+      at(c1, {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 't2',
+        status: 'cancelled',
+        _meta: { 'com.orcinus-orca/retracted': true }
+      })
     ])
   })
 
@@ -486,7 +503,6 @@ describe('0351 IT-01 어댑터 출력 → ACP 내용 갱신', () => {
       { type: 'input.received', sessionId: S, text: 'x', origin: { kind: 'automatic' } },
       { type: 'response.boundary', sessionId: S, boundary: {} } as unknown as NormalizedEvent,
       { type: 'turn.ended', sessionId: S },
-      { type: 'session.updated', sessionId: S, patch: { model: 'm' } },
       { type: 'message.cancelled', sessionId: S, ids: ['a'] },
       { type: 'message.submitted', sessionId: S, ids: ['a'], submitted: true },
       {
@@ -500,6 +516,14 @@ describe('0351 IT-01 어댑터 출력 → ACP 내용 갱신', () => {
       { type: 'artifact.published', sessionId: S, artifact: {} } as unknown as NormalizedEvent
     ])
     expect(r.notes).toEqual([])
+    // 0362 S-12: 세션 확정은 내용 대응이 `session_info_update` 의 `_meta` session 으로 싣는다(0362 IT-02).
+    r.feed([{ type: 'session.updated', sessionId: S, patch: { model: 'm' } }])
+    expect(r.notes).toEqual([
+      at('main', {
+        sessionUpdate: 'session_info_update',
+        _meta: { 'com.orcinus-orca/session': { model: 'm' } }
+      })
+    ])
   })
 
   it('세션을 정하기 전 내용은 하위 세션 것까지 모았다가 정할 때 차례대로 보낸다', () => {
