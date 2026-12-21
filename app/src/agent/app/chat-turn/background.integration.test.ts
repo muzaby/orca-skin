@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ClaudeBackgroundMapper } from '../../adapters/claude/background'
-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
+import type { BackgroundFact } from '../../../shared/background-task'
+import {
+  backgroundFactEvent,
+  providerRecordValue,
+  type ProviderRecordPayload
+} from '../../../shared/background-fact-event'
 import {
   applyBackgroundEvent,
   backgroundKey,
@@ -117,12 +122,13 @@ it('journals before relay, captures late terminal output, and reloads without ra
     sendEvent: () => {},
     failTurn: () => {}
   })
-  const published: BackgroundEvent[] = []
+  const published: BackgroundFact[] = []
   // 공개된 이벤트마다 그 저장 요청이 먼저 나가 있었다 — 저장이 확인된 뒤에만 공개한다.
-  const journaled = (event: BackgroundEvent): boolean =>
+  const journaled = (event: BackgroundFact): boolean =>
     replay.frames.some(
       (frame) =>
-        frame.method === 'provider.event' && JSON.stringify(frame.payload) === JSON.stringify(event)
+        frame.method === 'provider.event' &&
+        JSON.stringify(frame.payload) === JSON.stringify(backgroundFactEvent(event))
     )
   const { controller } = await runBackgroundScenario(sender, published, settle, journaled)
   expect(replay.frames).toEqual(sample)
@@ -136,8 +142,8 @@ it('journals before relay, captures late terminal output, and reloads without ra
   // 저장 쪽이 남긴 기록(raw 없는 현재 사실)에서 다시 읽으면 연결은 끊긴 상태이고 작업 결과는 남는다.
   const journal = sample
     .filter((frame) => frame.method === 'provider.event')
-    .map((frame) => frame.payload as BackgroundEvent | ProviderMessageEvent)
-    .filter((event): event is BackgroundEvent => event.type !== 'provider.message')
+    .map((frame) => providerRecordValue(frame.payload as ProviderRecordPayload)!)
+    .filter((event): event is BackgroundFact => event.type !== 'provider.message')
   const reloaded = new BackgroundController({
     tracker: new BackgroundTaskTracker(),
     persist: () => {},

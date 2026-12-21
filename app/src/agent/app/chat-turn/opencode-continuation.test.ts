@@ -1,6 +1,6 @@
 import type { ClientRef } from '../../../node/contracts/client'
 import { describe, expect, it, vi } from 'vitest'
-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
+import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
 import { CHANNELS, type NormalizedEvent } from '../../../shared/ipc'
 import { sessionLeaseKey } from '../../shared/lease-key'
 import type { SteerFlushBatch } from '../../adapters/common/turn'
@@ -216,7 +216,7 @@ function fixture(abortEvents?: 'idle-only' | 'message-error' | 'session-error') 
   supervisor.activateChain(lease.leaseId, runtime, null, activeTurn)
   const pendingMessages = new PendingMessageQueue()
   const backgroundTasks = new BackgroundTaskTracker()
-  const journal: Array<BackgroundEvent | ProviderMessageEvent> = []
+  const journal: Array<BackgroundFact | ProviderMessageRecord> = []
   const background = new BackgroundController({
     tracker: backgroundTasks,
     persist(event, committed) {

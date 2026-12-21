@@ -45,6 +45,7 @@ import type { TurnRequest } from '../common/turn'
 import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
 import type { NormalizedEvent, ProviderReportedTelemetry } from '../../../shared/ipc'
 import { sendPrepared } from './prepared.testfixture'
+import { providerValueClient } from '../common/acp-background-facts.testfixture'
 
 const baseReq = (): TurnRequest => ({
   sessionId: null,
@@ -119,12 +120,14 @@ describe('ClaudeAdapter — forkFrom (0064)', () => {
           description: 'work'
         }
       ]
+      const { client, values } = providerValueClient()
       const live = await sendPrepared(new ClaudeAdapter(), {
         ...baseReq(),
         sessionId,
         ...(recovered ? { nativeSessionId: nativeId } : {}),
         onPermissionModeChanged: permission,
-        extensions: { skills: [] }
+        extensions: { skills: [] },
+        acpClient: client
       })
       const options = lastOptions()
       expect(options.resume).toBe(nativeId)
@@ -134,7 +137,7 @@ describe('ClaudeAdapter — forkFrom (0064)', () => {
       expect(batches.flatMap((b) => b.events)).toContainEqual(
         expect.objectContaining({ type: 'session.updated', sessionId })
       )
-      const provider = batches.flatMap((b) => b.providerEvents ?? [])
+      const provider = values
       expect(provider).toContainEqual(
         expect.objectContaining({
           type: 'provider.message',

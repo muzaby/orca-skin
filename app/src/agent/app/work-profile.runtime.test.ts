@@ -7,7 +7,7 @@ import type { HookInput, Options } from '@anthropic-ai/claude-agent-sdk'
 import type { ArtifactRef } from '../../shared/artifacts'
 import type { DbQueries } from '../../data/infra/db'
 import type { NormalizedEvent, Settings } from '../../shared/ipc'
-import type { BackgroundEvent, ProviderMessageEvent } from '../../shared/background-task'
+import type { BackgroundFact, ProviderMessageRecord } from '../../shared/background-task'
 import type { TurnExtensions } from '../adapters/common/turn'
 
 const mock = vi.hoisted(() => ({
@@ -25,6 +25,7 @@ import { ClaudeAdapter } from '../adapters/claude/adapter'
 import { ExtensionBuilder } from '../features/extensions/common/builder'
 import { prepareAgentExtensionProfile } from './harnesses/registry'
 import { sendPrepared } from '../adapters/claude/prepared.testfixture'
+import { providerValueClient } from '../adapters/common/acp-background-facts.testfixture'
 import { acpApprovalClient } from '../adapters/common/acp-requests.testfixture'
 
 let nativeConfig: string
@@ -223,17 +224,18 @@ it('preserves Work background notifications as provider events without asking fo
       patch: { status: 'completed', is_backgrounded: false }
     }
   )
+  const collected = providerValueClient()
   const live = await sendPrepared(new ClaudeAdapter(), {
     sessionId: 's1',
     cwd: resolve('.'),
     env: { CLAUDE_CONFIG_DIR: nativeConfig },
     text: 'fixture',
     extensions: await workExtensions(),
-    acpClient: acpApprovalClient(approve)
+    acpClient: { ...acpApprovalClient(approve), extension: collected.client.extension }
   })
   try {
-    const events: (BackgroundEvent | ProviderMessageEvent)[] = []
-    for await (const batch of live.eventBatches) events.push(...(batch.providerEvents ?? []))
+    const events: (BackgroundFact | ProviderMessageRecord)[] = collected.values
+    for await (const batch of live.eventBatches) void batch
     expect(events).toContainEqual(
       expect.objectContaining({
         type: 'background.snapshot',

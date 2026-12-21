@@ -19,7 +19,7 @@ import { TurnCoordinator } from '../../features/chat/turn-coordinator'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { setRootLogger } from '../../../node/infra/log/registry'
 import type { AppLogger } from '../../../node/infra/log/log-manager'
-import type { BackgroundEvent } from '../../../shared/background-task'
+import type { BackgroundFact } from '../../../shared/background-task'
 
 vi.mock('../../../node/infra/ipc/send', () => ({
   sendChatEvent: vi.fn(),
@@ -38,7 +38,7 @@ import {
 } from '../../../node/infra/ipc/test-transport.testfixture'
 import { fakeClient } from '../../../node/infra/ipc/client.testfixture'
 
-// 정본 시드 — 어댑터 `providerEvents` 가 들어오는 진입점(`observe`)으로 live 집합을 세운다.
+// 정본 시드 — 어댑터 백그라운드 사실이 들어오는 진입점(`observe`)으로 live 집합을 세운다.
 let backgroundSeedSequence = 0
 function seedLiveBackgroundSnapshot(
   tracker: BackgroundTaskTracker,
@@ -1093,7 +1093,7 @@ describe('scheduled reception after Stop', () => {
 // 0239 AC12·AC13 · SD-03 · §10 EP-05 ③④ · EP-09 — 포그라운드 태스크는 턴 후 대기와 Stop 을 붙잡지 않는다.
 describe('0239 — 포그라운드 태스크와 턴 후 판정', () => {
   let sequence = 0
-  const taskStarted = (taskId: string, isBackgrounded: boolean): BackgroundEvent => ({
+  const taskStarted = (taskId: string, isBackgrounded: boolean): BackgroundFact => ({
     type: 'background.task',
     sessionId: 's1',
     source: { generation: 'g1', sequence: ++sequence, receivedAt: sequence, replay: false },

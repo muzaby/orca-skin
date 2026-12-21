@@ -28,6 +28,7 @@ import { ClaudeAdapter } from './adapter'
 import type { TurnRequest } from '../common/turn'
 import type { ProviderMessageBatch } from '../../../node/adapters/common/types'
 import { sendPrepared } from './prepared.testfixture'
+import { providerValueClient } from '../common/acp-background-facts.testfixture'
 
 const baseReq = (): TurnRequest => ({
   sessionId: 's1',
@@ -115,10 +116,11 @@ describe('ClaudeAdapter — provider 메시지 원자 배치 (AC5)', () => {
     messages.length = 0
     messages.push({ type: 'system', subtype: 'unknown_kind', session_id: 's1' })
     // `every` 는 빈 배열에서도 참이라 아무것도 검사하지 못한다 — 배치 자체가 없어야 한다.
-    const batches = await collectBatches()
+    const { client, values } = providerValueClient()
+    const batches = await collectBatches({ ...baseReq(), acpClient: client })
     expect(batches).toHaveLength(1)
     expect(batches[0].events).toEqual([])
-    expect(batches[0].providerEvents).toContainEqual(
+    expect(values).toContainEqual(
       expect.objectContaining({ type: 'provider.message', raw: messages[0] })
     )
   })

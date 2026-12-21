@@ -26,7 +26,11 @@ vi.mock('../../../../../shared/i18n', () => {
   return { useI18n: () => ({ tr }) }
 })
 import { createElement } from 'react'
-import type { BackgroundEvent } from '../../../../../../../shared/background-task'
+import type { BackgroundFact } from '../../../../../../../shared/background-task'
+import {
+  backgroundFactEvent,
+  type BackgroundFactEvent
+} from '../../../../../../../shared/background-fact-event'
 import { installFakeDom, type FakeDom } from '../../../../../shared/ui/renderHarness.testfixture'
 import { composerHarness } from '../../registries/composer'
 import { ComposerInputController } from './ComposerInputController'
@@ -34,7 +38,9 @@ let dom: FakeDom
 const read = vi.fn()
 const observe = vi.fn()
 const onSend = vi.fn<(text: string) => boolean>(() => true)
-let background: (event: BackgroundEvent) => void
+// 창 통지는 사실을 실은 세션 이벤트다(0363) — 시험은 사실을 감싸 보낸다.
+let backgroundListener: (event: BackgroundFactEvent) => void
+const background = (fact: BackgroundFact): void => backgroundListener(backgroundFactEvent(fact))
 let resourcesChanged: (
   event: import('../../../../../../../shared/native-resources').NativeResourcesChanged
 ) => void
@@ -68,8 +74,8 @@ beforeEach(() => {
         }
       },
       chat: {
-        onBackgroundEvent: (listener: typeof background) => {
-          background = listener
+        onBackgroundEvent: (listener: typeof backgroundListener) => {
+          backgroundListener = listener
           return () => {}
         }
       },

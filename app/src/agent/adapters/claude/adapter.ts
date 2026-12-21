@@ -104,6 +104,7 @@ import type { EffortLevel } from '../../../shared/ipc'
 // effort 설정 옵션의 선택지 — SDK `applyFlagSettings({ effortLevel })` 가 받는 값(`shared/ipc.ts` EffortLevel).
 const EFFORT_LEVELS: readonly EffortLevel[] = ['low', 'medium', 'high', 'xhigh', 'max']
 import { createAcpLifecycle } from '../common/acp-lifecycle'
+import { sendProviderValues } from '../common/acp-background-facts'
 import { acpUserRequester } from '../common/acp-requests'
 import { OO_BACKGROUND_TOOL_CALL } from '../common/acp-extensions'
 import {
@@ -1137,7 +1138,8 @@ export class ClaudeAdapter implements SessionAdapter {
               receipts.pastResponse(msg) ||
               (typeof msg.uuid === 'string' && ctx.resultUuids?.has(msg.uuid)))
           ) {
-            yield { sequence: sequence++, events: [], providerEvents: provider.events }
+            sendProviderValues(req.acpClient, provider.events, routeSessionId)
+            yield { sequence: sequence++, events: [] }
             continue
           }
           const mainMessage = !('parent_tool_use_id' in msg) || msg.parent_tool_use_id == null
@@ -1247,7 +1249,8 @@ export class ClaudeAdapter implements SessionAdapter {
             ...acpContent.map(events)
           ]))
             lifecycle.apply(signal)
-          yield { sequence: sequence++, events, providerEvents: provider.events }
+          sendProviderValues(req.acpClient, provider.events, routeSessionId)
+          yield { sequence: sequence++, events }
         }
         const summaries = [
           ...receipts.drain(ctx.sessionId),

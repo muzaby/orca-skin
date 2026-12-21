@@ -22,6 +22,7 @@
 import type { NormalizedEvent, TurnFailureReceipt } from '../../../shared/ipc'
 import type { AcpSessionUpdate, AcpSessionUpdateKind } from '../../../shared/acp/v2'
 import type { SessionEvent, SessionEventType } from '../../../shared/session-events'
+import { providerRecordPayload } from '../../../shared/background-fact-event'
 import { planReviewToolInput } from '../../../shared/plan-review-input'
 import { segmentOf } from '../../../shared/session-segment'
 import type { AcpTaken } from '../../features/sessions/acp-received'
@@ -790,7 +791,8 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
       if (!state.failed) deps.link.notify('turn.end', envelope(state))
     },
     persistProviderEvent(event, committed) {
-      void deps.link.request('provider.event', event).then(
+      // 사실은 세션 이벤트로, 원본은 원본 기록으로 보낸다 — 기록 행은 같다(0363).
+      void deps.link.request('provider.event', providerRecordPayload(event)).then(
         () => committed(),
         () => undefined
       )

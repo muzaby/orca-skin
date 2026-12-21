@@ -8,7 +8,7 @@ import { makeClassifiedError } from '../../../node/infra/errors'
 import type { BackgroundTaskTracker } from '../../features/chat/background-tasks'
 import { concurrencyFixture } from './concurrency-identity.testfixture'
 
-// 정본 시드 — 어댑터 `providerEvents` 가 들어오는 진입점(`observe`)으로 live 집합을 세운다.
+// 정본 시드 — 어댑터 백그라운드 사실이 들어오는 진입점(`observe`)으로 live 집합을 세운다.
 let backgroundSeedSequence = 0
 function seedLiveBackgroundSnapshot(
   tracker: BackgroundTaskTracker,

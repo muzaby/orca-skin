@@ -34,11 +34,11 @@ import type {
   ArtifactTrashResult
 } from '../../../../../shared/artifacts'
 import type {
-  BackgroundEvent,
   BackgroundSessionState,
   BackgroundTaskRequest,
   PromoteBackgroundTaskRequest
 } from '../../../../../shared/background-task'
+import type { BackgroundFactEvent } from '../../../../../shared/background-fact-event'
 import type {
   ComposerCatalogInvalidated,
   ComposerCatalogRequest,
@@ -212,7 +212,7 @@ export function createOo({ bridge, hosts, onHostLifecycle }: OoTransport) {
     chat: {
       backgroundState: (sessionId: string): Promise<BackgroundSessionState> =>
         invoke(CHANNELS.chatBackgroundState, { sessionId }),
-      onBackgroundEvent: (handler: (event: BackgroundEvent) => void): (() => void) =>
+      onBackgroundEvent: (handler: (event: BackgroundFactEvent) => void): (() => void) =>
         subscribe(CHANNELS.chatBackgroundEvent, handler),
       stopBackgroundTask: (req: BackgroundTaskRequest): Promise<void> =>
         invoke(CHANNELS.chatStopBackgroundTask, req),

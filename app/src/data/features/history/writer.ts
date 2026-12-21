@@ -6,7 +6,7 @@
 import { isDeepStrictEqual } from 'node:util'
 import type { ArtifactRef } from '../../../shared/artifacts'
 import type { AgentKind } from '../../../shared/agent-kind'
-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
+import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
 import type {
   TurnAskAnswer,
   UserCommitBatch,
@@ -111,13 +111,13 @@ export class HistoryWriter {
   private readonly pendingProviderEvents = new Map<
     string,
     Array<{
-      event: BackgroundEvent | ProviderMessageEvent
+      event: BackgroundFact | ProviderMessageRecord
       committed: () => void
     }>
   >()
 
   /** The journal is committed before a canonical fact is exposed to consumers. */
-  persistProviderEvent(event: BackgroundEvent | ProviderMessageEvent, committed: () => void): void {
+  persistProviderEvent(event: BackgroundFact | ProviderMessageRecord, committed: () => void): void {
     if (this.disposedProviderSessions.has(event.sessionId)) return
     if (!this.db.getSessionById(event.sessionId)) {
       const pending = this.pendingProviderEvents.get(event.sessionId) ?? []

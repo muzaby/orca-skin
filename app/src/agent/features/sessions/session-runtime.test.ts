@@ -1,9 +1,13 @@
 import { describe, expect, it, vi, type Mock } from 'vitest'
-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
+import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
 import type { DiffRequirementAnchor, NormalizedEvent } from '../../../shared/ipc'
 import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
 import type { TurnContinuation, TurnRequest } from '../../adapters/common/turn'
 import type { AcpClientPort } from '../../adapters/common/acp-port'
+import {
+  OO_BACKGROUND_FACT_UPDATE,
+  OO_PROVIDER_MESSAGE_UPDATE
+} from '../../adapters/common/acp-extensions'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
 import type { GovernedLiveTurn, RuntimeSessionAdapter } from '../../../node/contracts/ports'
@@ -190,13 +194,17 @@ function channelLive(): {
   state: (foreground: PortState) => void
   emit: (ev: NormalizedEvent) => void
   emitBatch: (events: NormalizedEvent[]) => void
-  emitProvider: (events: (BackgroundEvent | ProviderMessageEvent)[]) => void
+  emitProvider: (events: (BackgroundFact | ProviderMessageRecord)[]) => void
   close: ReturnType<typeof vi.fn>
   pushed: TurnContinuation[]
   interrupted: ReturnType<typeof vi.fn>
 } {
   // 상태와 배치는 낸 순서대로 한 줄에 둔다 — 상태가 배치 전에 client 에 닿아야 응답 중이 맞는다.
-  const queue: ({ batch: ProviderMessageBatch } | { foreground: PortState })[] = []
+  const queue: (
+    | { batch: ProviderMessageBatch }
+    | { foreground: PortState }
+    | { provider: (BackgroundFact | ProviderMessageRecord)[] }
+  )[] = []
   let client: AcpClientPort | undefined
   let nextSequence = 0
   let wake: (() => void) | null = null
@@ -214,7 +222,18 @@ function channelLive(): {
         while (queue.length > 0) {
           const item = queue.shift()!
           if ('batch' in item) yield item.batch
-          else client?.update(stateUpdate(item.foreground))
+          else if ('provider' in item) {
+            // 어댑터처럼 묶음보다 먼저 ACP 확장으로 낸다(0363).
+            for (const value of item.provider)
+              client?.extension?.({
+                sessionId: value.sessionId,
+                update:
+                  value.type === 'provider.message'
+                    ? { sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE, record: value }
+                    : { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, fact: value }
+              })
+            yield { sequence: nextSequence++, events: [] }
+          } else client?.update(stateUpdate(item.foreground))
         }
         if (closed) return
         await new Promise<void>((resolve) => {
@@ -268,8 +287,8 @@ function channelLive(): {
       wake?.()
       wake = null
     },
-    emitProvider: (providerEvents) => {
-      queue.push({ batch: { sequence: nextSequence++, events: [], providerEvents } })
+    emitProvider: (provider) => {
+      queue.push({ provider })
       wake?.()
       wake = null
     },
@@ -2227,8 +2246,8 @@ describe('SessionRuntime extra directory scope snapshot', () => {
 
 it('0231 provider lane survives draining and is never forwarded as transcript', async () => {
   const ch = channelLive()
-  const runtime = new SessionRuntime(adapter(ch.liveTurn))
-  const seen: (BackgroundEvent | ProviderMessageEvent)[] = []
+  const runtime = new SessionRuntime(ch.adapter)
+  const seen: (BackgroundFact | ProviderMessageRecord)[] = []
   const iter = runtime
     .send({ ...req(), onProviderEvent: (event) => seen.push(event) })
     [Symbol.asyncIterator]()
@@ -2236,7 +2255,7 @@ it('0231 provider lane survives draining and is never forwarded as transcript', 
   ch.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'before' } })
   await first
   await iter.return?.()
-  const raw: ProviderMessageEvent = {
+  const raw: ProviderMessageRecord = {
     type: 'provider.message',
     sessionId: 's1',
     source: { generation: 'g1', sequence: 1, receivedAt: 1, replay: false },
@@ -2255,10 +2274,36 @@ it('0231 provider lane survives draining and is never forwarded as transcript', 
   )
 })
 
+it('0363 스폰 세션 id 가 없으면 비재생 값의 세션 id 가 채널 종료 사실의 세션이 되고, 세션 id 가 빈 값은 그것을 바꾸지 않는다', async () => {
+  const ch = channelLive()
+  const runtime = new SessionRuntime(ch.adapter)
+  const seen: (BackgroundFact | ProviderMessageRecord)[] = []
+  const iter = runtime
+    .send({ ...req(), sessionId: null, onProviderEvent: (event) => seen.push(event) })
+    [Symbol.asyncIterator]()
+  const first = iter.next()
+  ch.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'before' } })
+  await first
+  await iter.return?.()
+  const record = (sessionId: string, sequence: number): ProviderMessageRecord => ({
+    type: 'provider.message',
+    sessionId,
+    source: { generation: 'g1', sequence, receivedAt: sequence, replay: false },
+    raw: {}
+  })
+  ch.emitProvider([record('s1', 1), record('', 2)])
+  await tick()
+  expect(seen).toEqual([record('s1', 1), record('', 2)])
+  runtime.close()
+  expect(seen.at(-1)).toEqual(
+    expect.objectContaining({ type: 'background.connection', sessionId: 's1', state: 'terminated' })
+  )
+})
+
 it('0231 failed retirement observation cannot strand the live channel', async () => {
   const log = vi.spyOn(getLogger().child('engine'), 'error')
   const ch = channelLive()
-  const runtime = new SessionRuntime(adapter(ch.liveTurn))
+  const runtime = new SessionRuntime(ch.adapter)
   const retired = vi.fn()
   const running = collect(
     runtime.send({
@@ -2292,10 +2337,55 @@ it('0231 failed retirement observation cannot strand the live channel', async ()
   log.mockRestore()
 })
 
+it('0363 턴-스코프 소비는 관찰 실패를 다음 묶음에서 원문 없이 던지고 그 묶음을 내지 않는다', async () => {
+  let client: AcpClientPort | undefined
+  const turn: LiveTurn = {
+    ...live([]),
+    eventBatches: (async function* () {
+      client?.extension?.({
+        sessionId: 's1',
+        update: {
+          sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE,
+          record: {
+            type: 'provider.message',
+            sessionId: 's1',
+            source: { generation: 'g1', sequence: 0, receivedAt: 1, replay: false },
+            raw: { private: true }
+          }
+        }
+      })
+      yield { sequence: 0, events: [{ type: 'telemetry', sessionId: 's1' } as NormalizedEvent] }
+    })()
+  }
+  const runtime = new SessionRuntime({
+    ...adapter(turn),
+    sendMessage: (request) => {
+      client = request.acpClient
+      return turn
+    }
+  })
+  const seen: NormalizedEvent[] = []
+  const consume = async (): Promise<void> => {
+    for await (const event of runtime.send({
+      ...req(),
+      onProviderEvent: () => {
+        throw new Error('raw private payload')
+      }
+    }))
+      seen.push(event)
+  }
+  const error = await consume().then(
+    () => undefined,
+    (reason: unknown) => reason
+  )
+  expect(String(error)).toBe('Error: Provider event observation failed')
+  expect(seen).toEqual([])
+})
+
 it('0231 idle provider observation failure retires the query without logging raw error details', async () => {
   const warning = vi.spyOn(getLogger().child('engine'), 'warn')
   const ch = channelLive()
-  const runtime = new SessionRuntime(adapter(ch.liveTurn))
+  const runtime = new SessionRuntime(ch.adapter)
   const running = collect(
     runtime.send({
       ...req(),
@@ -2327,8 +2417,8 @@ it('0231 idle provider observation failure retires the query without logging raw
 
 it('0231 provider-only idle batches do not start a main response or enter the next frame', async () => {
   const ch = channelLive()
-  const runtime = new SessionRuntime(adapter(ch.liveTurn))
-  const seen: (BackgroundEvent | ProviderMessageEvent)[] = []
+  const runtime = new SessionRuntime(ch.adapter)
+  const seen: (BackgroundFact | ProviderMessageRecord)[] = []
   const running = collect(runtime.send({ ...req(), onProviderEvent: (event) => seen.push(event) }))
   ch.emit({ type: 'telemetry', sessionId: 's1' })
   await running

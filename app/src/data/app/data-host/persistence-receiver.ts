@@ -12,6 +12,10 @@
 
 import type { ArtifactRef } from '../../../shared/artifacts'
 import type { SessionEvent } from '../../../shared/session-events'
+import {
+  providerRecordValue,
+  type ProviderRecordPayload
+} from '../../../shared/background-fact-event'
 import type {
   PeerMethod,
   TurnAskAnswer,
@@ -158,7 +162,9 @@ export function createPersistenceReceiver(deps: PersistenceReceiverDeps): Persis
           return persisted ? (persisted.artifact ?? null) : null
         }
         case 'provider.event': {
-          const event = payload as Parameters<HistoryWriter['persistProviderEvent']>[0]
+          // 사실은 세션 이벤트의 `oo.backgroundFact` 로, 원본은 원본 기록 그대로 온다 — 기록 행은 그 값이다(0363).
+          const event = providerRecordValue(payload as ProviderRecordPayload)
+          if (!event) throw new Error('provider.event 에 기록할 값이 없다')
           // 기록한 뒤에만 응답한다 — 세션이 아직 없으면 저장기가 보류했다가 세션 생성 뒤 기록한다.
           return new Promise<boolean>((resolve) =>
             writer.persistProviderEvent(event, () => resolve(true))

@@ -1,5 +1,4 @@
 import type { AgentKind } from '../../../shared/agent-kind'
-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
 import type {
   Backend,
   ClassifiedError,
@@ -21,11 +20,13 @@ import type {
 
 export type { Backend, NormalizedEvent }
 
-/** 정규화 경계의 원자 단위: provider 원본 메시지 하나가 만든 이벤트 묶음. */
+/**
+ * 정규화 경계의 원자 단위: provider 원본 메시지 하나가 만든 이벤트 묶음. 백그라운드 사실 · 원본 기록은 묶음에 싣지 않고
+ * ACP 확장 갱신으로 처리기 client 에 낸다(`_com.orcinus-orca/background_fact` · `provider_message`).
+ */
 export interface ProviderMessageBatch {
   sequence: number
   events: NormalizedEvent[]
-  providerEvents?: (BackgroundEvent | ProviderMessageEvent)[]
 }
 
 export type AdapterSubmissionOutcome =

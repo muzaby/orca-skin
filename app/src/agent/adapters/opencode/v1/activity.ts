@@ -1,7 +1,7 @@
 import type { Event } from '@opencode-ai/sdk/v2'
 import { acpChildSession } from '../../common/acp-content'
 import type { NormalizedEvent } from '../../../../shared/ipc'
-import type { BackgroundEvent } from '../../../../shared/background-task'
+import type { BackgroundFact } from '../../../../shared/background-task'
 import { OpenCodeEventMapper } from './map'
 import { nativeTaskCompletion, OpenCodeNativeInputs } from './native-input'
 
@@ -108,10 +108,10 @@ export class OpenCodeActivityMapper {
     return [...children, ...this.root.finish()]
   }
 
-  map(event: Event): { events: NormalizedEvent[]; providerEvents: BackgroundEvent[] } {
-    const result: { events: NormalizedEvent[]; providerEvents: BackgroundEvent[] } = {
+  map(event: Event): { events: NormalizedEvent[]; facts: BackgroundFact[] } {
+    const result: { events: NormalizedEvent[]; facts: BackgroundFact[] } = {
       events: [],
-      providerEvents: []
+      facts: []
     }
     if (!('sessionID' in event.properties) || typeof event.properties.sessionID !== 'string')
       return result
@@ -128,7 +128,7 @@ export class OpenCodeActivityMapper {
         [...this.children.values()].find((value) => value.nativeId === completion.id)
       if (!target?.background || target.settled) continue
       target.settled = true
-      result.providerEvents.push({
+      result.facts.push({
         type: 'background.task',
         sessionId: this.sessionId,
         taskId: target.taskId,
@@ -189,7 +189,7 @@ export class OpenCodeActivityMapper {
         target.nativeId = nativeId
         target.taskId = taskIdentity(nativeId, parent)
         if (!target.settled)
-          result.providerEvents.push({
+          result.facts.push({
             type: 'background.task',
             sessionId: this.sessionId,
             taskId: target.taskId,
@@ -235,7 +235,7 @@ export class OpenCodeActivityMapper {
       model && typeof model === 'object' && 'modelID' in model && typeof model.modelID === 'string'
         ? model.modelID
         : undefined
-    result.providerEvents.push({
+    result.facts.push({
       type: 'background.call',
       sessionId: this.sessionId,
       toolUseId: key,
@@ -264,7 +264,7 @@ export class OpenCodeActivityMapper {
     return result
   }
 
-  private source(): BackgroundEvent['source'] {
+  private source(): BackgroundFact['source'] {
     return {
       generation: this.generation,
       sequence: ++this.sequence,

@@ -26,21 +26,24 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: queryMock }))
 import { ClaudeAdapter } from './adapter'
 import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
 import { sendPrepared } from './prepared.testfixture'
+import { providerValueClient } from '../common/acp-background-facts.testfixture'
 
 async function collect(): Promise<{
   live: LiveTurn
   batches: ProviderMessageBatch[]
-  provider: NonNullable<ProviderMessageBatch['providerEvents']>
+  provider: ReturnType<typeof providerValueClient>['values']
 }> {
+  const { client, values } = providerValueClient()
   const live = await sendPrepared(new ClaudeAdapter(), {
     sessionId: 's1',
     text: 'hello',
     cwd: '/tmp',
-    extensions: { skills: [] }
+    extensions: { skills: [] },
+    acpClient: client
   })
   const batches: ProviderMessageBatch[] = []
   for await (const batch of live.eventBatches) batches.push(batch)
-  return { live, batches, provider: batches.flatMap((batch) => batch.providerEvents ?? []) }
+  return { live, batches, provider: values }
 }
 
 beforeEach(() => {

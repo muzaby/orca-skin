@@ -1,5 +1,6 @@
 import { SettingsSchema } from '../../../../node/shared/protocol'
 vi.mock('electron-store', () => ({ default: class {} }))
+import { providerValueClient } from '../../common/acp-background-facts.testfixture'
 import type { Event } from '@opencode-ai/sdk/v2'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -757,7 +758,8 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
       finish(f, promptId)
     }
     const batches: ProviderMessageBatch[] = []
-    for await (const batch of f.adapter.sendMessage(request()).eventBatches) {
+    const { client, values } = providerValueClient()
+    for await (const batch of f.adapter.sendMessage(request({ acpClient: client })).eventBatches) {
       batches.push(batch)
       if (batch.events.some((value) => value.type === 'turn.ended')) break
     }
@@ -768,7 +770,7 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
         message: { text: 'Child response' }
       })
     )
-    expect(batches.flatMap((batch) => batch.providerEvents ?? [])).toContainEqual(
+    expect(values).toContainEqual(
       expect.objectContaining({
         type: 'background.call',
         toolName: 'Bash',

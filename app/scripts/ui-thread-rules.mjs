@@ -1008,6 +1008,16 @@ export const ALLOWED = {
         file: 'scripts/policy/shell-lifecycle-adr.test.ts',
         reason:
           'ADR-029 ↔ 실행 모델 수명 이벤트 행·ADR-015·ADR 목록·라우팅 문서의 셸 수명 이벤트 이름 대조(0361 AT-01)'
+      },
+      {
+        file: 'scripts/policy/background-facts-retired.test.ts',
+        reason:
+          '0363 AT-02 — app/src 프로덕션 소스·현재 상태 문서의 옛 백그라운드 이름 스윕과 백그라운드 문서·IPC 계약 대조'
+      },
+      {
+        file: 'scripts/policy/background-facts-types.test.ts',
+        reason:
+          '0363 IT-04 — 에이전트 확장 갱신·노드 묶음·공용 세션 이벤트 타입을 함께 컴파일해 끝 상태 타입 대조'
       }
     ],
     // 실제 CLI·SDK 통합 — 에이전트와 데이터가 한 프로세스 안에서 실제로 맞물려야 성립한다.
@@ -1101,6 +1111,15 @@ export const ALLOWED = {
       {
         file: 'scripts/e2e/session-events-storage.testfixture.ts',
         reason: '0359 AT-01·IT-01 공용 입력 표본 — 에이전트 어댑터·송신기와 데이터 기록기 대조 입력'
+      },
+      {
+        file: 'scripts/e2e/background-facts.test.ts',
+        reason:
+          '0363 AT-01 — 에이전트 어댑터·처리기·제어기와 데이터 수신기·기록 질의, 창 패널 store 를 함께 조립해 백그라운드 골든 대조'
+      },
+      {
+        file: 'scripts/e2e/background-facts.testfixture.ts',
+        reason: '0363 AT-01 입력 표본·가짜 기록 DB — 데이터 기록 질의 대조 입력'
       }
     ]
   }

@@ -1,7 +1,11 @@
 import Database from 'better-sqlite3'
 import { afterEach, expect, it } from 'vitest'
-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
+import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
 import { PERSISTENCE_SCENARIOS } from '../../../node/shared/contract-persistence.testfixture'
+import {
+  providerRecordValue,
+  type ProviderRecordPayload
+} from '../../../shared/background-fact-event'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { applyMigrations } from '../../infra/db/migrate'
 import { DbQueries } from '../../infra/db/queries'
@@ -13,7 +17,7 @@ afterEach(() => {
   for (const connection of connections.splice(0)) connection.close()
 })
 
-type BackgroundJournalEvent = BackgroundEvent | ProviderMessageEvent
+type BackgroundJournalEvent = BackgroundFact | ProviderMessageRecord
 
 it('journals before relay, captures late terminal output, and reloads without raw/currentness leakage', () => {
   const connection = new Database(':memory:')
@@ -25,7 +29,8 @@ it('journals before relay, captures late terminal output, and reloads without ra
   const sessionAt = frames.findIndex((frame) => frame.method === 'turn.event')
   const committed: BackgroundJournalEvent[] = []
   const persistProvider = (frame: (typeof frames)[number]): void => {
-    const event = frame.payload as BackgroundJournalEvent
+    // 기록 요청 페이로드는 사실 세션 이벤트 또는 원본 기록이다(0363) — 기록기는 그 값을 받는다.
+    const event = providerRecordValue(frame.payload as ProviderRecordPayload)!
     writer.persistProviderEvent(event, () => {
       // 저장이 확인된 뒤에야 공개된다 — 확인 시점에 그 세션의 기록이 이미 DB 에 있다.
       expect(db.background.list(event.sessionId, true).length).toBeGreaterThan(0)
@@ -58,7 +63,7 @@ it('journals before relay, captures late terminal output, and reloads without ra
   }
   const sent = frames
     .filter((frame) => frame.method === 'provider.event')
-    .map((frame) => frame.payload as BackgroundJournalEvent)
+    .map((frame) => providerRecordValue(frame.payload as ProviderRecordPayload)!)
   expect(committed).toEqual(sent)
 
   // 현재 사실만 남고 raw 는 raw 조회에만 있으며 대화 파트는 만들지 않는다.

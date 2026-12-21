@@ -7,7 +7,7 @@
 // - background: 모든 창 방송(격리)
 // 격리된 단계의 예외는 보고하고 다음 단계와 다음 발행을 계속한다.
 
-import type { BackgroundEvent } from '../../../shared/background-task'
+import type { BackgroundFactEvent } from '../../../shared/background-fact-event'
 import type { NormalizedEvent } from '../../../shared/ipc'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { PublishInput, SessionPublisher } from '../../contracts/session-publisher'
@@ -24,7 +24,7 @@ export interface SessionPublisherDeps<W> {
   // 창 하나로 바로 보낸다.
   sendChat(owner: W, event: NormalizedEvent): void
   // 모든 창에 방송한다.
-  broadcastBackground(event: BackgroundEvent): void
+  broadcastBackground(event: BackgroundFactEvent): void
   // 격리된 단계가 던진 예외.
   reportStageError(stage: PublisherStage, error: unknown, input: PublishInput<W>): void
 }

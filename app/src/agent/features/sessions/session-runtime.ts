@@ -1,4 +1,8 @@
-import type { BackgroundEventSource } from '../../../shared/background-task'
+import type {
+  BackgroundEventSource,
+  BackgroundFact,
+  ProviderMessageRecord
+} from '../../../shared/background-task'
 import type { NormalizedEvent } from '../../../shared/ipc'
 import type { NativeResources } from '../../../shared/native-resources'
 import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
@@ -33,7 +37,11 @@ import {
   type AcpUserResponse
 } from '../../adapters/common/acp-requests'
 import { ACP_CONFIG_DEFAULT } from '../../adapters/common/acp-config'
-import { OO_BACKGROUND_TOOL_CALL } from '../../adapters/common/acp-extensions'
+import {
+  OO_BACKGROUND_FACT_UPDATE,
+  OO_BACKGROUND_TOOL_CALL,
+  OO_PROVIDER_MESSAGE_UPDATE
+} from '../../adapters/common/acp-extensions'
 import { methods } from '../../adapters/common/acp-sdk'
 import { createAcpShadow } from './acp-shadow'
 import { createAcpReceived, type AcpTaken } from './acp-received'
@@ -399,6 +407,8 @@ export class SessionRuntime implements ManagedRuntime {
   private mainApprovalSignal: AbortSignal | undefined
   private providerSource: BackgroundEventSource | undefined
   private providerSessionId: string | undefined
+  // 턴-스코프 소비 중 관찰이 실패했다 — 다음 묶음에서 그 소비를 실패로 끝낸다.
+  private providerFailure: Error | null = null
   // 0125: 채널 spawn 시 어댑터에 주입된 providerSettings 의 불투명 기록 — 내용 해석·비교는
   // 호출자(chat-turn + features/harnesses 판정) 소관이고 여기선 기록/해제만 한다(0016 중립).
   // spawn 성공 시 갱신, teardown/채널 사망 시 해제 — channelAlive 인 동안만 유효.
@@ -927,6 +937,7 @@ export class SessionRuntime implements ManagedRuntime {
         }
       : undefined
     this.providerSessionId = req.sessionId ?? undefined
+    this.providerFailure = null
     this.spawnedSettings = req.providerSettings
     // 조립부가 이미 계산한 값을 그대로 쓴다 — 같은 env 를 두 번 접지 않는다(0190).
     // 부재 시에만 계산한다(주입 경로 밖에서 만든 요청).
@@ -946,7 +957,11 @@ export class SessionRuntime implements ManagedRuntime {
     try {
       for await (const batch of live.eventBatches) {
         if (this.live !== live || this.channelTokenValue !== channelToken) return
-        this.routeProviderEvents(batch)
+        if (this.providerFailure) {
+          const failure = this.providerFailure
+          this.providerFailure = null
+          throw failure
+        }
         this.acpReceived.routed(batch.events)
         for (const ev of batch.events) {
           this.acpReceived.delivered(ev)
@@ -1055,7 +1070,6 @@ export class SessionRuntime implements ManagedRuntime {
       ? { ...routed, events: routed.events.filter((event) => event.type !== 'input.echo') }
       : routed
     this.acpReceived.routed(batch.events)
-    this.routeProviderEvents(batch)
     const ended = this.segmentEnded(batch)
     if (batch.events.length === 0 && !ended) return
     for (const event of batch.events) {
@@ -1116,19 +1130,21 @@ export class SessionRuntime implements ManagedRuntime {
     this.unframed.push({ batch, ended })
   }
 
-  private routeProviderEvents(batch: ProviderMessageBatch): void {
-    for (const event of batch.providerEvents ?? []) {
-      if (!event.source.replay) {
-        this.providerSource = event.source
-        if (event.sessionId) this.providerSessionId = event.sessionId
-      }
-      try {
-        this.delegate.onProviderEvent?.(event)
-      } catch {
-        // Persistence/observer exceptions can contain the original provider payload.
-        // Terminate this failed channel with a safe error, never propagate that detail.
-        throw new Error('Provider event observation failed')
-      }
+  // 현재 채널이 ACP 확장으로 낸 백그라운드 사실 · 원본 기록(0363) — 받은 차례로 관찰자에 넘긴다. 비재생 수신이 원천을
+  // 옮긴다(채널을 내릴 때 연결 종료 사실의 세대 · 차례).
+  private observeProviderValue(value: BackgroundFact | ProviderMessageRecord): void {
+    if (!value.source.replay) {
+      this.providerSource = value.source
+      if (value.sessionId) this.providerSessionId = value.sessionId
+    }
+    try {
+      this.delegate.onProviderEvent?.(value)
+    } catch {
+      // Persistence/observer exceptions can contain the original provider payload.
+      // Terminate this failed channel with a safe error, never propagate that detail.
+      const failure = new Error('Provider event observation failed')
+      if (this.pumpRunning) this.finishPump(failure)
+      else this.providerFailure ??= failure
     }
   }
 
@@ -1344,8 +1360,16 @@ export class SessionRuntime implements ManagedRuntime {
           this.acpReceived.received(notification, acpSourceOf(notification.update))
         },
         extension: (notification) => {
-          if (!channelSignal.aborted) this.acpState.extension(notification)
-          else this.acpClient.extension?.(notification)
+          if (channelSignal.aborted) {
+            this.acpClient.extension?.(notification)
+            return
+          }
+          const { update } = notification
+          if (update.sessionUpdate === OO_BACKGROUND_FACT_UPDATE)
+            this.observeProviderValue(update.fact)
+          else if (update.sessionUpdate === OO_PROVIDER_MESSAGE_UPDATE)
+            this.observeProviderValue(update.record)
+          this.acpState.extension(notification)
         },
         requestPermission: async (params, signal) =>
           (await answer(

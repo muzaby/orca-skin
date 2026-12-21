@@ -23,6 +23,8 @@ import { OpenCodeAcpSignals } from './acp-signals'
 import { createAcpContent } from '../../common/acp-content'
 import { ACP_CONFIG_DEFAULT, createAcpConfig } from '../../common/acp-config'
 import { createAcpLifecycle } from '../../common/acp-lifecycle'
+import { sendProviderValues } from '../../common/acp-background-facts'
+import type { BackgroundFact } from '../../../../shared/background-task'
 import {
   ACP_INTERNAL_ERROR,
   ACP_REQUEST_CANCELLED,
@@ -78,6 +80,9 @@ async function readFailedResponse(
   }
   return undefined
 }
+
+/** 넘기기 전 묶음과 그 묶음을 만든 하네스 신호의 백그라운드 사실. */
+type QueuedBatch = { batch: ProviderMessageBatch; facts: BackgroundFact[] }
 
 /** One SDK subscription feeds the existing SessionRuntime pump for its entire lifetime. */
 export function openCodeChannel(
@@ -249,19 +254,13 @@ export function openCodeChannel(
   let submittedNativeId: string | undefined
   let sequence = 0
   let cleanup: Promise<void> | undefined
-  const queue: ProviderMessageBatch[] = []
-  let submitting: ProviderMessageBatch[] | undefined
+  // 사실은 그 묶음을 처리기에 넘기기 직전에 ACP 확장으로 낸다 — 제출 중 미룬 묶음의 사실은 함께 미뤄지고 닫히면 버린다.
+  const queue: QueuedBatch[] = []
+  let submitting: QueuedBatch[] | undefined
   let wake: (() => void) | undefined
-  const publish = (
-    events: NormalizedEvent[],
-    providerEvents?: ProviderMessageBatch['providerEvents']
-  ): void => {
+  const publish = (events: NormalizedEvent[], facts: BackgroundFact[] = []): void => {
     if (closed) return
-    const batch = {
-      sequence: ++sequence,
-      events,
-      ...(providerEvents?.length ? { providerEvents } : {})
-    }
+    const batch = { batch: { sequence: ++sequence, events }, facts }
     if (submitting) {
       submitting.push(batch)
       return
@@ -477,7 +476,7 @@ export function openCodeChannel(
     ]
       .filter(Boolean)
       .join('\n\n')
-    const pending: ProviderMessageBatch[] = []
+    const pending: QueuedBatch[] = []
     submitting = pending
     try {
       for (const prelude of before)
@@ -597,7 +596,7 @@ export function openCodeChannel(
         ...(next.promptUuid ? { uuid: next.promptUuid } : {})
       }
     ])
-    for (const batch of pending) publish(batch.events, batch.providerEvents)
+    for (const { batch, facts } of pending) publish(batch.events, facts)
   }
   // 포트 prompt 묶음 넘기기(0353) — 마지막이 본 prompt 고 앞 prompt 들은 응답 없이 그 앞에 저장한다. 요청 키가
   // echo 상관키다. 열기만 한 채널의 첫 묶음이 세션을 만든다(지금 첫 제출과 같다).
@@ -821,7 +820,7 @@ export function openCodeChannel(
               : []
           )
           for (const acpSignal of withAcpContent(acpSignals.map(event, received), [
-            ...acpContent.background(mapped.providerEvents),
+            ...acpContent.background(mapped.facts),
             ...acpContent.map(mapped.events)
           ]))
             lifecycle.apply(acpSignal)
@@ -838,11 +837,10 @@ export function openCodeChannel(
           // The consumer can open the next turn as soon as it sees this batch, before the SSE
           // cleanup completes. This channel will accept no more inputs.
           retiredAfterFailure = true
-          publish(mapped.events, mapped.providerEvents)
+          publish(mapped.events, mapped.facts)
           return
         }
-        if (mapped.events.length || mapped.providerEvents.length)
-          publish(mapped.events, mapped.providerEvents)
+        if (mapped.events.length || mapped.facts.length) publish(mapped.events, mapped.facts)
         const idle =
           event.type === 'session.idle' ||
           (event.type === 'session.status' && event.properties.status.type === 'idle')
@@ -910,7 +908,9 @@ export function openCodeChannel(
     try {
       while (!ended || queue.length) {
         if (queue.length) {
-          yield queue.shift()!
+          const { batch, facts } = queue.shift()!
+          sendProviderValues(req.acpClient, facts)
+          yield batch
           continue
         }
         await new Promise<void>((resolve) => {

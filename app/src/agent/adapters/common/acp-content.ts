@@ -18,7 +18,7 @@ import {
   OO_SCHEDULES_UPDATE,
   type OoAcpSessionUpdate
 } from './acp-extensions'
-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
+import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
 import type {
   AcpBackgroundWork,
   AcpMeta,
@@ -106,7 +106,7 @@ export interface AcpContent {
    * 한 하네스 신호의 백그라운드 이벤트 → 터미널 · 합성 도구 호출 갱신과 채널 세션의 백그라운드 목록(ADR-024).
    * 같은 신호의 `map` 보다 먼저 부른다 — 작업 종류를 먼저 알아야 셸 작업을 하위 세션으로 내지 않는다.
    */
-  background(events: readonly (BackgroundEvent | ProviderMessageEvent)[]): AcpLifecycleSignal[]
+  background(events: readonly (BackgroundFact | ProviderMessageRecord)[]): AcpLifecycleSignal[]
   /**
    * 멈출 수 있는 대상의 하네스 작업(ADR-025) — cancel 능력을 알렸고 아직 끝나지 않은 터미널 · 합성 도구 호출 · 하위 세션만.
    * `foreground` 는 아직 전경인 하위 작업을 띄운 도구 id 다(멈추기 전에 백그라운드로 돌려야 하는 하네스가 있다).

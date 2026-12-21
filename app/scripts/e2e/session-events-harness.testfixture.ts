@@ -14,6 +14,8 @@ import type { SessionEvent } from '../../src/shared/session-events'
 import type { AcpClientPort } from '../../src/agent/adapters/common/acp-port'
 import type { SessionActivityProjector } from '../../src/agent/features/chat/session-activity-projector'
 import { ClaudeAdapter } from '../../src/agent/adapters/claude/adapter'
+import { BackgroundController } from '../../src/agent/features/chat/background-controller'
+import { backgroundFactEvent } from '../../src/shared/background-fact-event'
 import { BackgroundTaskTracker } from '../../src/agent/features/chat/background-tasks'
 import { PendingMessageQueue } from '../../src/agent/features/chat/pending-message-queue'
 import { TurnCoordinator } from '../../src/agent/features/chat/turn-coordinator'
@@ -40,6 +42,11 @@ export interface HarnessInput {
   /** 세션 행의 작업 폴더(골든에 남는 값). */
   cwd: string
   prompts: ReadonlyArray<{ id: string; text: string }>
+  /**
+   * 백그라운드 경로(0363) — 주면 `bootstrap.ts` · `chat-turn/background.ts` · `send.ts` 와 같은 모양으로 백그라운드
+   * 제어기를 잇는다(기록은 같은 저장 링크로, 창 방송은 여기로).
+   */
+  background?: { publish(event: unknown): void }
 }
 
 export interface HarnessRun {
@@ -67,6 +74,7 @@ export async function runClaudeTurns(input: HarnessInput): Promise<HarnessRun> {
     failTurn: (_turn, message) => failures.push(message),
     takeAcp: (_turn, ev) => runtime.takeAcp(ev)
   })
+  const backgroundTasks = new BackgroundTaskTracker()
   const publisher = createSessionPublisher<ClientRef>({
     persist: (turn, ev) => sender.onTurnEvent(turn, ev),
     title: () => undefined,
@@ -75,7 +83,7 @@ export async function runClaudeTurns(input: HarnessInput): Promise<HarnessRun> {
       const se = toScreenEvent(ev)
       if (se) screen.push(structuredClone(se))
     },
-    broadcastBackground: () => undefined,
+    broadcastBackground: (event) => input.background?.publish(structuredClone(event)),
     reportStageError: (stage, error) => {
       failures.push(`${stage}: ${String(error)}`)
     }
@@ -91,10 +99,20 @@ export async function runClaudeTurns(input: HarnessInput): Promise<HarnessRun> {
       }
     },
     classifyError: () => ({ category: 'stream_error', message: 'x', retryable: false }),
-    backgroundTasks: new BackgroundTaskTracker(),
+    backgroundTasks,
     pendingMessages: queue,
     persistResponseBoundaries: (kind) => resolveAgentProfile(kind).persistResponseBoundaries
   })
+  const background = input.background
+    ? new BackgroundController({
+        tracker: backgroundTasks,
+        persist: (event, committed) => sender.persistProviderEvent(event, committed),
+        load: () => [],
+        publish: (fact) =>
+          publisher.publish({ route: 'background', event: backgroundFactEvent(fact) }),
+        runtime: () => undefined
+      })
+    : undefined
   let sessionId: string | undefined
   try {
     for (const [index, prompt] of input.prompts.entries()) {
@@ -139,7 +157,13 @@ export async function runClaudeTurns(input: HarnessInput): Promise<HarnessRun> {
           promptUuid: batch.uuid
         }
       )
-      await coordinator.run(turn, request, { sharedPathProjectId: null })
+      await coordinator.run(
+        turn,
+        background
+          ? { ...request, onProviderEvent: (event) => background.observe(event) }
+          : request,
+        { sharedPathProjectId: null }
+      )
       sessionId = turn.dbSessionId ?? sessionId
     }
   } finally {

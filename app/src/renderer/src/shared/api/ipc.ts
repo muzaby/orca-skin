@@ -13,11 +13,11 @@ import type {
   ArtifactTrashResult
 } from '../../../../shared/artifacts'
 import type {
-  BackgroundEvent,
   BackgroundSessionState,
   BackgroundTaskRequest,
   PromoteBackgroundTaskRequest
 } from '../../../../shared/background-task'
+import type { BackgroundFactEvent } from '../../../../shared/background-fact-event'
 import type {
   ComposerCatalogInvalidated,
   ComposerCatalogRequest,
@@ -124,7 +124,7 @@ export const errorApi = {
 export const chatApi = {
   backgroundState: (sessionId: string): Promise<BackgroundSessionState> =>
     window.oo.chat.backgroundState(sessionId),
-  onBackgroundEvent: (handler: (event: BackgroundEvent) => void): (() => void) =>
+  onBackgroundEvent: (handler: (event: BackgroundFactEvent) => void): (() => void) =>
     window.oo.chat.onBackgroundEvent(handler),
   stopBackgroundTask: (req: BackgroundTaskRequest): Promise<void> =>
     window.oo.chat.stopBackgroundTask(req),

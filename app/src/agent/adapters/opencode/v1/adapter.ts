@@ -15,6 +15,8 @@ import type {
 } from '../../../../node/adapters/common/native-history'
 import { routeNativeSession } from '../../../../node/adapters/common/recovery'
 import type { TurnRequest } from '../../common/turn'
+import { routedExtension } from '../../common/acp-background-facts'
+import type { OoAcpExtensionNotification } from '../../common/acp-extensions'
 import type {
   CompleteRequest,
   LiveTurn,
@@ -329,6 +331,7 @@ export class OpenCodeAdapter implements SessionAdapter {
     let release: () => void | Promise<void> = () => undefined
     // ACP 갱신의 sessionId 는 Orcinus orca 세션 id 다 — 보존 뒤 복구로 네이티브 id 가 다르면 바꿔 넘긴다(0348).
     const client = req.acpClient
+    // 백그라운드 사실 · 원본 기록 알림은 값의 세션도 함께 바꾼다 — 기록 행의 세션이다(0363).
     const acpClient =
       client && req.sessionId && nativeId !== req.sessionId
         ? {
@@ -336,6 +339,12 @@ export class OpenCodeAdapter implements SessionAdapter {
               client.update(
                 notification.sessionId === nativeId
                   ? { ...notification, sessionId: req.sessionId! }
+                  : notification
+              ),
+            extension: (notification: OoAcpExtensionNotification) =>
+              client.extension?.(
+                notification.sessionId === nativeId
+                  ? routedExtension(notification, req.sessionId!)
                   : notification
               )
           }

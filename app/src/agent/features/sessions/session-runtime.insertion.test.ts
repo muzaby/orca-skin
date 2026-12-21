@@ -1,9 +1,14 @@
 // 0354 표 C1 · MD-01 · VP-08 — 처리기의 삽입 표지·대조 단위 시험(ST-01 밖 분기).
 //
 // 동시 prompt 역순 삽입, 짝 없는 삽입 해제, 키 없는 prompt, 채널 회수 후 옛 응답 격리,
-// draining 중 삽입 버림, 처리기 prompt 없을 때 삽입(프레임 안·밖), echo 버림 시 providerEvents 보존,
+// draining 중 삽입 버림, 처리기 prompt 없을 때 삽입(프레임 안·밖), echo 버림 시 원본 기록 보존,
 // prompt 거부 시 나간 수 감소를 잠근다.
 
+import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
+import {
+  OO_BACKGROUND_FACT_UPDATE,
+  OO_PROVIDER_MESSAGE_UPDATE
+} from '../../adapters/common/acp-extensions'
 import { describe, expect, it, vi } from 'vitest'
 import type { AcpPromptRequest, AcpPromptResponse } from '../../../shared/acp/v2'
 import type { NormalizedEvent } from '../../../shared/ipc'
@@ -35,7 +40,7 @@ function deferred<T>(): Deferred<T> {
 type Channel = {
   index: number
   insert(messageId: string, session?: string): void
-  respond(events: NormalizedEvent[], providerEvents?: ProviderMessageBatch['providerEvents']): void
+  respond(events: NormalizedEvent[], provider?: (BackgroundFact | ProviderMessageRecord)[]): void
   close(): void
 }
 
@@ -66,12 +71,17 @@ function createFixture(handler: PromptHandler) {
           sessionId: session,
           update: { sessionUpdate: 'user_message', messageId }
         }),
-      respond: (events, providerEvents) => {
-        queue.push({
-          sequence: queue.length,
-          events,
-          ...(providerEvents ? { providerEvents } : {})
-        })
+      respond: (events, provider) => {
+        // 어댑터처럼 그 묶음보다 먼저 ACP 확장으로 낸다(0363).
+        for (const value of provider ?? [])
+          client.extension?.({
+            sessionId: value.sessionId,
+            update:
+              value.type === 'provider.message'
+                ? { sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE, record: value }
+                : { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, fact: value }
+          })
+        queue.push({ sequence: queue.length, events })
         wake?.()
       },
       close: () => {
@@ -316,7 +326,7 @@ describe('SessionRuntime 삽입 표지·대조 — 0354 표 C1 (VP-08)', () => {
     expect(await listenPromise).toEqual(answer('listen-reply'))
   })
 
-  it('포트 어댑터 배치에서 echo 를 버려도 같은 배치의 providerEvents 는 그대로 관찰된다', async () => {
+  it('포트 어댑터 배치에서 echo 를 버려도 같은 신호의 원본 기록은 그대로 관찰된다', async () => {
     const onProviderEvent = vi.fn()
     const f = createFixture((_req, channel) => {
       setTimeout(() => {

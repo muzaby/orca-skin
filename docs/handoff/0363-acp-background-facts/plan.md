@@ -518,11 +518,11 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs \
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | |
-| 게이트 결과 | |
-| 설계 대비 차이 | |
-| Product/UX 파생 검토 | |
-| 발견 | |
+| 구현 보고 | 보호 시험 원본 9개를 사본 위치에 바이트 그대로 복사해 첫 커밋으로 배치했다(전체 12/12 원본과 해시 일치). [`prototype.patch`](prototype.patch)(85 파일 — 신규 6, 수정 79)를 적용해 확장 이름 · 타입(`acp-extensions.ts`), 헬퍼(`acp-background-facts.ts`), Claude · OpenCode 채널 · 복구 감싸개 배선, 처리기 관찰(`session-runtime.ts`), 변환(`background-fact-event.ts`), 송신기 · 수신기 · 창 store · `nativeResourceState.ts`, `ui-thread-rules.mjs`, 현재 상태 문서 셋, 비보호 시험 · 표본을 반영했다. **보호 시험 `AT-01`(VP-11)의 `background-facts.testfixture.ts` · `background-facts.golden.json` 결함(PLAN_GAP)으로 전체 게이트 대신 T1/T2 게이트에서 멈췄다.** |
+| 게이트 결과 | T1 [`evidence/gate/r1-t1.md`](evidence/gate/r1-t1.md) **PASS** (125 s / 300 s · 보호 12/12 · pair 5/5 · 변이 40/40 red · 찾은 것 0)<br>T2 [`evidence/gate/r1-t2.md`](evidence/gate/r1-t2.md) **FAIL** (147 s / 300 s · 보호 12/12 · pair 8/9 · 변이 23/23 red · 실패 = VP-11 `AT-01` 1/2 및 그 oracle을 쓰는 C13 · C14 · C15 · C16 · M7 · M8 미실행)<br>정적 검사: `npm run lint` 0 error(기존 warning 20) · `npm run typecheck`(node/web/test) 0 error · `check-doc-inventory --check` OK · `check-ui-thread` OK · `check-test-budgets` OK(18 real-git suites) · `check-product-naming` OK(3245파일 · 허용 7항목). |
+| 설계 대비 차이 | 해당 없음 — `prototype.patch` 그대로 적용해 T1·T2 의 모든 비-VP-11 pair 와 변이가 기대대로 green/red 일치했다. |
+| Product/UX 파생 검토 | 비UI 작업이며 창 통지 페이로드(`BackgroundFactEvent`)는 `backgroundFactOf` 로만 접어 기존 패널 상태와 네이티브 자원 은퇴 · 재연결 동작을 유지한다. 사실 없는 창 통지는 조용히 무시(`backgroundStore.ts:121`, `nativeResourceState.ts:237`)하며, 수신기는 사실 없는 기록 요청에 던져 빈 페이로드를 막는다(`persistence-receiver.ts:167`). 새 사용자 대면 문자열은 없다. |
+| 발견 | **PLAN_GAP (설계자 수정 필요 — 보호 시험 결함)**: `app/scripts/e2e/background-facts.testfixture.ts` 의 `stableBackground`(:252-276)가 객체 값의 `ENV_KEYS`(`sdkVersion`, `cliPath`)만 `'<env>'` 로 정규화하고, `panel.seenEvents` **맵 키**(JSON 문자열) 안에 든 `"cliPath"` · `"sdkVersion"` 은 UUID 만 치환한다. 그 결과 보호 골든 `docs/handoff/0363-acp-background-facts/tests/background-facts.golden.json` 에 설계자 PC 경로 `/home/user/orca-skin/app/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude` 가 고정돼 있어 다른 체크아웃 경로(`/home/antigravity/muzaby/orca-skin/...`)에서 `AT-01`(VP-11) `shell` 사례가 실패한다. **조치 요청**: 설계 커밋에서 `tests/background-facts.testfixture.ts` 의 `stableBackground` 가 `seenEvents` 키(또는 JSON 문자열 안의 `ENV_KEYS` 필드)도 `'<env>'` 로 정규화하고 `tests/background-facts.golden.json` 을 갱신해야 한다. C13~C16 · M7 · M8 은 이 oracle 이 복구된 뒤 전체 게이트로 확인한다. |
 
 ---
 

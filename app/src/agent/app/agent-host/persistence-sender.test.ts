@@ -363,7 +363,9 @@ describe('턴 저장 스트림의 보내는 끝 (EP-15 규칙 칸)', () => {
     h.requests[1]!.reject(new Error('gone'))
     await flush()
     expect(committed).toHaveBeenCalledOnce()
-    expect(h.payloads('provider.event')).toEqual([event, event])
+    // 사실은 그 사실을 실은 세션 이벤트로 간다(0363).
+    const payload = { type: 'session.task', sessionId: 's', oo: { backgroundFact: event } }
+    expect(h.payloads('provider.event')).toEqual([payload, payload])
   })
 
   it('제공자 세션 잊기 — 그 세션 id 로 1건 보낸다', () => {
