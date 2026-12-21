@@ -501,7 +501,7 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs \
 
 - 테스트 파일 규칙: 변경/추가된 모든 테스트·표본(`acp-oo-meta.contract.test.ts`, `acp-fact-slots.test.ts`, `acp-fact-carrier.testfixture.ts`, `acp-lifecycle.failure.test.ts`, `claude-acp-fact-carrier.test.ts`, `opencode-acp-fact-carrier.test.ts`, `acp-content.test.ts`, `acp-lifecycle.test.ts`, `channel.acp-port.test.ts`, `persistence-sender.test.ts`, `contract-turn-events.testfixture.ts`, `contract-persistence.testfixture.ts`)은 모두 순수 unit 풀(`src/agent`·`src/node/shared`·`src/shared`)이며 `check-test-budgets` 및 `check-ui-thread` OK.
 - CI: push 전 — 로컬 대응 중 `check-doc-inventory --check`, `check-product-naming`, `check-test-budgets`, `check-ui-thread`, `npm run lint`, `npm run typecheck`, `gate.mjs 0362 --label r1` 실행 완료(모두 PASS). 전체 `ci.yml` 및 DB/CLI 스위트는 push 뒤 GitHub Actions 에서 확인 필요.
-- 대상 커밋: `(r1 구현 — 검증자 기입)`
+- 대상 커밋: `5fd8f72c`(r1) — 브랜치 해시, `main` 미병합(검증자 기입)
 
 ---
 
@@ -509,4 +509,6 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs \
 
 | # | 이슈 | 출처 | 처리 | 상태 |
 |---|---|---|---|---|
-| — | (검증자 기입) | — | — | — |
+| 1 | 비보호 `persistence-sender.test.ts` 기대 한 줄 추가를 `설계 대비 차이`에 적지 않음 · §11 "시험 파일은 고치지 않는다"가 부정확 | verify 1 D1 | 불필요 — D-033 이 받아들인 `session.info` 프레임 | 닫힘 |
+| 2 | D-011(Claude 구현)과 달리 r1 구현자 `gemini` | verify 1 D2 | 불필요 — 맡을 에이전트는 사용자 결정 | 닫힘 |
+| 3 | 0351 S-12 OpenCode CLI 통합 미실행(CI 실행 파일 없음) | verify 1 D3 | 불필요 — 환경 · 사본은 거르는 줄뿐 | 닫힘 |
