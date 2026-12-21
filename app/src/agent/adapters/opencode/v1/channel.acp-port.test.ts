@@ -480,7 +480,16 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
         sessionUpdate: 'state_update',
         state: 'idle',
         stopReason: 'error',
-        error: { code: -32603, message: 'plain' }
+        error: { code: -32603, message: 'plain' },
+        _meta: {
+          'com.orcinus-orca/error': {
+            category: 'provider_connection_error',
+            message:
+              'OpenCode 응답이 실패했습니다. 모델 공급자와 서버 연결 상태를 확인한 뒤 다시 시도해 주세요.',
+            provider: 'opencode',
+            retryable: false
+          }
+        }
       })
     )
     h.live.close()
@@ -569,7 +578,16 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
       expect(h.updates()).toContainEqual({
         sessionUpdate: 'state_update',
         state: 'idle',
-        stopReason: 'cancelled'
+        stopReason: 'cancelled',
+        _meta: {
+          'com.orcinus-orca/error': {
+            category: 'stream_error',
+            message:
+              'OpenCode 응답이 실패했습니다. 모델 공급자와 서버 연결 상태를 확인한 뒤 다시 시도해 주세요.',
+            provider: 'opencode',
+            retryable: false
+          }
+        }
       })
     )
     h.live.close()
@@ -779,7 +797,15 @@ describe('OpenCode 채널 — 제외 도구 · 중단 판정 · 취소 (0348 목
         sessionUpdate: 'state_update',
         state: 'idle',
         stopReason: 'error',
-        error: { code: -32603, message: 'boom' }
+        error: { code: -32603, message: 'boom' },
+        _meta: {
+          'com.orcinus-orca/error': {
+            category: 'provider_connection_error',
+            message: 'boom',
+            provider: 'opencode',
+            retryable: false
+          }
+        }
       })
     )
     await waitState(() => expect(h.log).toContain('batch:error'))

@@ -1,0 +1,2039 @@
+{
+  "version": 1,
+  "handoff": "0362",
+  "label": "r1",
+  "kind": "impl",
+  "task": null,
+  "dryRun": false,
+  "head": "3e90c68eda1ef226dc96de61075f4d66aeaf2b26",
+  "dirty": true,
+  "roundBase": "520ae9a37793793975f1b7706479f1d761a9446d",
+  "previous": null,
+  "startedAt": "2026-12-21T05:01:34.024Z",
+  "finishedAt": "2026-12-21T05:05:34.376Z",
+  "elapsedSeconds": 240,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0362-acp-fact-slots/tests/acp-oo-meta.contract.test.ts",
+      "target": "app/src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0362-acp-fact-slots/tests/acp-fact-slots.test.ts",
+      "target": "app/src/agent/adapters/common/acp-fact-slots.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0362-acp-fact-slots/tests/acp-fact-carrier.testfixture.ts",
+      "target": "app/src/agent/adapters/common/acp-fact-carrier.testfixture.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0362-acp-fact-slots/tests/acp-lifecycle.failure.test.ts",
+      "target": "app/src/agent/adapters/common/acp-lifecycle.failure.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0362-acp-fact-slots/tests/claude-acp-fact-carrier.test.ts",
+      "target": "app/src/agent/adapters/claude/acp-fact-carrier.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0362-acp-fact-slots/tests/opencode-acp-fact-carrier.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0351-acp-content-updates/tests/acp-content.recorded.test.ts",
+      "target": "app/src/agent/adapters/common/acp-content.recorded.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0351-acp-content-updates/tests/opencode-channel.acp-content.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.acp-content.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-content.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1817,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m9 passed\u001b[39m\u001b[22m\u001b[90m (9)\u001b[39m"
+    },
+    {
+      "id": "VP-09",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.test.ts src/agent/adapters/opencode/v1/channel.acp-port.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2434,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m53 passed\u001b[39m\u001b[22m\u001b[90m (53)\u001b[39m"
+    },
+    {
+      "id": "VP-01",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1318,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m"
+    },
+    {
+      "id": "VP-02",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-fact-slots.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1761,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m18 passed\u001b[39m\u001b[22m\u001b[90m (18)\u001b[39m"
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-content.recorded.test.ts src/agent/adapters/opencode/v1/channel.acp-content.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2676,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m"
+    },
+    {
+      "id": "VP-10",
+      "level": "IT",
+      "command": "git diff --quiet 520ae9a37793793975f1b7706479f1d761a9446d -- src/shared/contract-history-parts.testfixture.ts src/data/app/data-host/settlement.contract.test.ts src/data/app/data-host/persistence-receiver.contract.test.ts src/data/app/data-host/persistence-receiver.test.ts src/data/app/data-host/persistence-receiver.message-identity.test.ts src/data/app/data-host/persistence-receiver.response-boundary.test.ts src/data/app/data-host/persistence-receiver.turn-failure.test.ts src/data/app/data-host/persistence-replay.testfixture.ts src/renderer/src/features/chat/lib/settlement.integration.test.ts src/renderer/src/features/chat/components/transcript/planMode.render.test.ts src/data/features/history/planMode.contract.test.ts && node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/settlement.contract.test.ts src/agent/app/agent-host/persistence-sender.contract.test.ts src/agent/app/agent-host/persistence-sender.scenarios.test.ts src/agent/app/agent-host/persistence-sender.test.ts src/agent/app/chat-turn/planMode.contract.test.ts src/agent/app/chat-turn/background.integration.test.ts src/renderer/src/features/chat/lib/settlement.integration.test.ts src/renderer/src/features/chat/components/transcript/planMode.render.test.ts src/data/features/history/planMode.contract.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 7828,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m81 passed\u001b[39m\u001b[22m\u001b[90m (81)\u001b[39m"
+    },
+    {
+      "id": "VP-04",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-fact-carrier.test.ts src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts src/agent/adapters/common/acp-fact-carrier.testfixture.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 3394,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m"
+    },
+    {
+      "id": "VP-06",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts src/agent/adapters/claude/adapter.acp-requests.test.ts src/agent/adapters/claude/adapter.sdk-hooks.test.ts src/agent/adapters/common/acp-config.contract.test.ts src/agent/adapters/common/acp-lifecycle.background.test.ts src/agent/adapters/common/acp-lifecycle.segment.test.ts src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-port.sdk.test.ts src/agent/adapters/common/acp-prompt.contract.test.ts src/agent/adapters/opencode/v1/acp-signals.recorded.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts src/agent/adapters/opencode/v1/channel.acp-cancel.test.ts src/agent/adapters/opencode/v1/channel.acp-config-defaults.test.ts src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.acp-requests.test.ts src/agent/app/chat-turn/acp-user-requests.test.ts src/agent/app/chat-turn/claude-acp-prompt.test.ts src/agent/app/chat-turn/opencode-acp-prompt.test.ts src/agent/features/chat/turn-coordinator.insertion.test.ts src/agent/features/sessions/acp-session-state.background.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts src/agent/features/sessions/session-runtime.acp-config-defaults.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.acp-port.test.ts src/agent/features/sessions/session-runtime.acp-prompt.test.ts src/agent/features/sessions/session-runtime.acp-requests.test.ts src/agent/features/sessions/session-runtime.acp-scope.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts src/agent/features/sessions/session-runtime.port-state.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 16807,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m154 passed\u001b[39m\u001b[22m\u001b[90m (154)\u001b[39m"
+    },
+    {
+      "id": "VP-03",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.failure.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1769,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (6)\u001b[39m"
+    },
+    {
+      "id": "VP-07",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/session-events-storage.test.ts scripts/e2e/session-events-source.test.ts scripts/e2e/session-events-screen.test.ts scripts/e2e/session-events-screen-source.test.ts src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 5681,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m39 passed\u001b[39m\u001b[22m\u001b[90m (39)\u001b[39m"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/common/acp-oo-meta.ts",
+      "lines": "11-86",
+      "cite": "AR-01 · D-005 · D-013 · D-021 · D-026 · D-030 — 키 다섯과 쓰기·읽기 규칙(분류는 cause 없이 · provider 는 있을 때만 · 빈 실패 소유는 없음 · 모양이 다르면 읽지 않음 · 철회는 true 만 · 오류 여부는 불리언만)",
+      "terms": 45,
+      "inRound": 45
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "445-482",
+      "cite": "MD-01 · D-013 · D-030 — 실행 안 됨(cancelled)은 isError 를, 철회는 retracted 를 _meta 에 싣는다",
+      "terms": 8,
+      "inRound": 2
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "545-561",
+      "cite": "MD-01 · D-026 · D-029 — 오류는 실패 신호(분류 · 비어 있지 않은 응답 입력 id · 있는 native id)로, 세션 확정은 session_info_update 의 _meta session 으로",
+      "terms": 8,
+      "inRound": 8
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/adapters/common/acp-lifecycle.ts",
+      "lines": "81-183",
+      "cite": "SD-01 · D-026 · D-027 · D-028 — 첫 실패는 구간을 닫는 idle 이, 나머지·idle 중 실패는 끝 사유 없는 idle 이 받은 차례대로 싣는다 · 묶기 전엔 모아 둔다",
+      "terms": 38,
+      "inRound": 10
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "1276-1286",
+      "cite": "AR-03 · D-031 — 하네스가 던진 실패는 보낸 입력 id 를 단 뒤 끝(ended)보다 먼저 실패 신호로 주고 다른 갱신의 차례는 그대로",
+      "terms": 1,
+      "inRound": 1
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "423-431",
+      "cite": "AR-03 · D-029 · D-032 — OpenCode 세션 확정이 ACP(session_info_update)를 지난다",
+      "terms": 5,
+      "inRound": 0
+    },
+    {
+      "id": "C7",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "797-816",
+      "cite": "AR-03 · D-032 — 세션 오류의 소유 증명(분류 · native id · 새 세션 입력 id)을 ACP 대응보다 먼저 채운다",
+      "terms": 12,
+      "inRound": 0
+    },
+    {
+      "id": "C8",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "875-893",
+      "cite": "AR-03 · D-026 · D-032 — 스트림 실패는 연결 오류 분류로 ACP 를 지나고, 취소로 끝난 실행은 실패를 싣지 않는다",
+      "terms": 16,
+      "inRound": 13
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+      "result": "pass",
+      "ms": 1164,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.recorded.test.ts src/agent/adapters/common/acp-fact-slots.test.ts",
+      "result": "pass",
+      "ms": 1767,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m29 passed\u001b[39m\u001b[22m\u001b[90m (29)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-fact-slots.test.ts src/agent/adapters/common/acp-content.recorded.test.ts",
+      "result": "pass",
+      "ms": 1829,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m29 passed\u001b[39m\u001b[22m\u001b[90m (29)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.failure.test.ts",
+      "result": "pass",
+      "ms": 1640,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (6)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.failure.test.ts src/agent/adapters/claude/acp-fact-carrier.test.ts",
+      "result": "pass",
+      "ms": 2637,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m10 passed\u001b[39m\u001b[22m\u001b[90m (10)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/acp-fact-carrier.test.ts",
+      "result": "pass",
+      "ms": 2571,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts",
+      "result": "pass",
+      "ms": 2060,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.test.ts src/agent/adapters/common/acp-fact-slots.test.ts src/agent/adapters/common/acp-content.recorded.test.ts",
+      "result": "pass",
+      "ms": 2091,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m38 passed\u001b[39m\u001b[22m\u001b[90m (38)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.test.ts src/agent/adapters/common/acp-fact-slots.test.ts",
+      "result": "pass",
+      "ms": 1818,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m27 passed\u001b[39m\u001b[22m\u001b[90m (27)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.failure.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+      "result": "pass",
+      "ms": 1902,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m32 passed\u001b[39m\u001b[22m\u001b[90m (32)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts src/agent/adapters/opencode/v1/channel.acp-port.test.ts",
+      "result": "pass",
+      "ms": 2342,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m35 passed\u001b[39m\u001b[22m\u001b[90m (35)\u001b[39m"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1230,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "old": "  return metaWith(update, OO_FAILURE_META, failure)",
+        "new": "  return metaWith(update, OO_ERROR_META, failure)",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "reason": "D-026 — 실패 소유는 failure 자리에(failure ↔ error 형제 자리 맞바꿈)"
+      }
+    },
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1208,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "old": "  return meta?.[OO_RETRACTED_META] === true",
+        "new": "  return meta?.[OO_IS_ERROR_META] === true",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "reason": "D-013 — 철회는 retracted 자리만 읽는다(retracted ↔ isError 맞바꿈)"
+      }
+    },
+    {
+      "id": "M3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1826,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (29)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M3",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "old": "withMeta(status === 'cancelled' ? withIsErrorMeta(settled, event.isError) : settled, {",
+        "new": "withMeta(status === 'failed' ? withIsErrorMeta(settled, event.isError) : settled, {",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.recorded.test.ts src/agent/adapters/common/acp-fact-slots.test.ts",
+        "reason": "D-030 — 오류 여부는 실행 안 됨(cancelled)에만 — failed 는 상태가 이미 말한다(cancelled ↔ failed 맞바꿈)"
+      }
+    },
+    {
+      "id": "M4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1999,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[90m (29)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M4",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "old": "emit(withSessionMeta({ sessionUpdate: 'session_info_update' as const }, event.patch))",
+        "new": "emit(withSessionMeta({ sessionUpdate: 'config_option_update' as const }, event.patch))",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-fact-slots.test.ts src/agent/adapters/common/acp-content.recorded.test.ts",
+        "reason": "D-029 — 세션 확정은 session_info_update(session_info ↔ config_option 맞바꿈)"
+      }
+    },
+    {
+      "id": "M5",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1764,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (6)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M5",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "old": "    const failure = failures.shift()",
+        "new": "    const failure = failures.pop()",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.failure.test.ts",
+        "reason": "D-027 — 실패는 받은 차례대로 싣는다(앞 ↔ 뒤 맞바꿈)"
+      }
+    },
+    {
+      "id": "M6",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2655,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (10)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M6",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "old": "withFailure({ sessionUpdate: 'state_update' as const, state: 'idle' as const })",
+        "new": "withFailure({ sessionUpdate: 'state_update' as const, state: 'idle' as const, stopReason: 'error' as const })",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.failure.test.ts src/agent/adapters/claude/acp-fact-carrier.test.ts",
+        "reason": "D-027 — 다시 알리는 idle 은 끝 사유가 없다(없음 ↔ error — 화면이 턴 끝으로 센다)"
+      }
+    },
+    {
+      "id": "M7",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1687,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (6)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M7",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "old": "    send(withBackground(withSegment(withFailure(update))))",
+        "new": "    send(withBackground(withSegment(update)))",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.failure.test.ts",
+        "reason": "D-026 — 첫 실패는 구간을 닫는 idle 이 싣는다(닫는 idle ↔ 다시 알리는 idle)"
+      }
+    },
+    {
+      "id": "M8",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2741,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M8",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "old": "          for (const signal of acpContent.map([event])) lifecycle.apply(signal)\n          lifecycle.apply({\n            kind: 'ended',\n            stopReason: 'error',\n            error: { code: ACP_INTERNAL_ERROR, message: classified.message }\n          })\n",
+        "new": "          lifecycle.apply({\n            kind: 'ended',\n            stopReason: 'error',\n            error: { code: ACP_INTERNAL_ERROR, message: classified.message }\n          })\n          for (const signal of acpContent.map([event])) lifecycle.apply(signal)\n",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/acp-fact-carrier.test.ts",
+        "reason": "D-031 — 실패 신호가 끝보다 먼저(실패 ↔ 끝 차례 맞바꿈)"
+      }
+    },
+    {
+      "id": "M9",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2232,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M9",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "old": "        const rootFailure = mapped.events.find((value) => value.type === 'error')\n        if (\n          event.type === 'session.error' &&\n          rootFailure &&\n          responseOpen &&\n          submittedNativeId &&\n          sessionId\n        ) {\n          const proof = await readFailedResponse(\n            client,\n            sessionId,\n            req.cwd,\n            submittedNativeId,\n            signal\n          )\n          if (proof) Object.assign(rootFailure, proof)\n          else if (!req.sessionId && submissionEpoch === 1 && submittedPrompt)\n            rootFailure.responseInputIds = [submittedPrompt]\n        }\n        if (acpSignals) {\n          const received = mapped.events.flatMap((value) =>\n            value.type === 'input.received' && value.uuid\n              ? [{ uuid: value.uuid, text: value.text, origin: value.origin }]\n              : []\n          )\n          for (const acpSignal of withAcpContent(acpSignals.map(event, received), [\n            ...acpContent.background(mapped.providerEvents),\n            ...acpContent.map(mapped.events)\n          ]))\n            lifecycle.apply(acpSignal)\n        }\n",
+        "new": "        if (acpSignals) {\n          const received = mapped.events.flatMap((value) =>\n            value.type === 'input.received' && value.uuid\n              ? [{ uuid: value.uuid, text: value.text, origin: value.origin }]\n              : []\n          )\n          for (const acpSignal of withAcpContent(acpSignals.map(event, received), [\n            ...acpContent.background(mapped.providerEvents),\n            ...acpContent.map(mapped.events)\n          ]))\n            lifecycle.apply(acpSignal)\n        }\n        const rootFailure = mapped.events.find((value) => value.type === 'error')\n        if (\n          event.type === 'session.error' &&\n          rootFailure &&\n          responseOpen &&\n          submittedNativeId &&\n          sessionId\n        ) {\n          const proof = await readFailedResponse(\n            client,\n            sessionId,\n            req.cwd,\n            submittedNativeId,\n            signal\n          )\n          if (proof) Object.assign(rootFailure, proof)\n          else if (!req.sessionId && submissionEpoch === 1 && submittedPrompt)\n            rootFailure.responseInputIds = [submittedPrompt]\n        }\n",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts",
+        "reason": "D-032 — 소유 증명을 ACP 대응보다 먼저 채운다(채움 ↔ 대응 차례 맞바꿈)"
+      }
+    },
+    {
+      "id": "M10",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2057,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M10",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "old": "      for (const signal of acpContent.map(confirmed)) lifecycle.apply(signal)\n",
+        "new": "",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts",
+        "reason": "D-029 — OpenCode 세션 확정도 ACP 를 지난다(대응 ↔ 옛 묶음만)"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:22-spread1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1202,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:22-spread1",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 22,
+        "old": "  return { ...update, _meta: { ...update._meta, [key]: value } }",
+        "new": "  return { _meta: { ...update._meta, [key]: value } }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:22-candidate2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1289,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:22-candidate2",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 22,
+        "old": "  return { ...update, _meta: { ...update._meta, [key]: value } }",
+        "new": "  return { ...update }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:22-spread3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1264,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:22-spread3",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 22,
+        "old": "  return { ...update, _meta: { ...update._meta, [key]: value } }",
+        "new": "  return { ...update, _meta: { [key]: value } }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:22-candidate4",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1318,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:22-candidate4",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 22,
+        "old": "  return { ...update, _meta: { ...update._meta, [key]: value } }",
+        "new": "  return { ...update, _meta: { ...update._meta } }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:25-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1330,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:25-ternary1",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 25,
+        "old": "  value && typeof value === 'object' && !Array.isArray(value)\n    ? (value as Record<string, unknown>)\n    : undefined",
+        "new": "  (value as Record<string, unknown>)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:25-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1220,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:25-ternary2",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 25,
+        "old": "  value && typeof value === 'object' && !Array.isArray(value)\n    ? (value as Record<string, unknown>)\n    : undefined",
+        "new": "  undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:25-and3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1293,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:25-and3",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 25,
+        "old": "  value && typeof value === 'object' && !Array.isArray(value)",
+        "new": "  typeof value === 'object' && !Array.isArray(value)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:25-and4",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1360,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:25-and4",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 25,
+        "old": "  value && typeof value === 'object' && !Array.isArray(value)",
+        "new": "  value && !Array.isArray(value)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:25-and5",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1257,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:25-and5",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 25,
+        "old": "  value && typeof value === 'object' && !Array.isArray(value)",
+        "new": "  value && typeof value === 'object'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:32-candidate1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1244,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:32-candidate1",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 32,
+        "old": "    category,\n    message,",
+        "new": "    message,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:33-candidate1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1330,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:33-candidate1",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 33,
+        "old": "    message,\n    retryable,",
+        "new": "    retryable,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:34-candidate1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1300,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:34-candidate1",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 34,
+        "old": "    retryable,\n    ...(provider !== undefined ? { provider } : {})",
+        "new": "    ...(provider !== undefined ? { provider } : {})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:35-spread1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1352,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:35-spread1",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 35,
+        "old": "    retryable,\n    ...(provider !== undefined ? { provider } : {})",
+        "new": "    retryable",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:35-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1272,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:35-ternary2",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 35,
+        "old": "    ...(provider !== undefined ? { provider } : {})",
+        "new": "    ...({ provider })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:35-ternary3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1222,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:35-ternary3",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 35,
+        "old": "    ...(provider !== undefined ? { provider } : {})",
+        "new": "    ...({})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:40-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1285,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:40-if1",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 40,
+        "old": "  if (!value) return undefined",
+        "new": "  if (false) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:42-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1320,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:42-if1",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 42,
+        "old": "  if (typeof category !== 'string' || category === '') return undefined",
+        "new": "  if (false) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:42-or2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1245,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:42-or2",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 42,
+        "old": "  if (typeof category !== 'string' || category === '') return undefined",
+        "new": "  if (category === '') return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:42-or3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1154,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:42-or3",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 42,
+        "old": "  if (typeof category !== 'string' || category === '') return undefined",
+        "new": "  if (typeof category !== 'string') return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:43-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1248,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:43-if1",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 43,
+        "old": "  if (typeof message !== 'string' || typeof retryable !== 'boolean') return undefined",
+        "new": "  if (false) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:43-or2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1309,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:43-or2",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 43,
+        "old": "  if (typeof message !== 'string' || typeof retryable !== 'boolean') return undefined",
+        "new": "  if (typeof retryable !== 'boolean') return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:43-or3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1313,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:43-or3",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 43,
+        "old": "  if (typeof message !== 'string' || typeof retryable !== 'boolean') return undefined",
+        "new": "  if (typeof message !== 'string') return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:45-candidate1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1221,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:45-candidate1",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 45,
+        "old": "    category,\n    message,",
+        "new": "    message,",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:46-candidate1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1186,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:46-candidate1",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 46,
+        "old": "    message,\n    retryable,",
+        "new": "    retryable,",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:47-candidate1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1399,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:47-candidate1",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 47,
+        "old": "    retryable,\n    ...(typeof provider === 'string' ? { provider } : {})",
+        "new": "    ...(typeof provider === 'string' ? { provider } : {})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:48-spread1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1233,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:48-spread1",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 48,
+        "old": "    retryable,\n    ...(typeof provider === 'string' ? { provider } : {})",
+        "new": "    retryable",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:48-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1292,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:48-ternary2",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 48,
+        "old": "    ...(typeof provider === 'string' ? { provider } : {})",
+        "new": "    ...({ provider })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:48-ternary3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1247,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:48-ternary3",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 48,
+        "old": "    ...(typeof provider === 'string' ? { provider } : {})",
+        "new": "    ...({})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:56-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1260,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:56-if1",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 56,
+        "old": "  if (!value) return undefined",
+        "new": "  if (false) return undefined",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:57-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1271,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:57-ternary1",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 57,
+        "old": "  const ids = Array.isArray(value.responseInputIds)\n    ? value.responseInputIds.filter((id): id is string => typeof id === 'string')\n    : undefined",
+        "new": "  const ids = value.responseInputIds.filter((id): id is string => typeof id === 'string')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:57-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1303,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:57-ternary2",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 57,
+        "old": "  const ids = Array.isArray(value.responseInputIds)\n    ? value.responseInputIds.filter((id): id is string => typeof id === 'string')\n    : undefined",
+        "new": "  const ids = undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:61-spread1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1220,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:61-spread1",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 61,
+        "old": "    ...(ids !== undefined && ids.length > 0 ? { responseInputIds: ids } : {}),\n    ...(typeof value.nativeMessageId === 'string' && value.nativeMessageId !== ''",
+        "new": "    ...(typeof value.nativeMessageId === 'string' && value.nativeMessageId !== ''",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:62-spread1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1224,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:62-spread1",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 62,
+        "old": "    ...(ids !== undefined && ids.length > 0 ? { responseInputIds: ids } : {}),\n    ...(typeof value.nativeMessageId === 'string' && value.nativeMessageId !== ''\n      ? { nativeMessageId: value.nativeMessageId }\n      : {})",
+        "new": "    ...(ids !== undefined && ids.length > 0 ? { responseInputIds: ids } : {})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:61-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1262,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:61-ternary2",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 61,
+        "old": "    ...(ids !== undefined && ids.length > 0 ? { responseInputIds: ids } : {}),",
+        "new": "    ...({ responseInputIds: ids }),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:61-ternary3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1230,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:61-ternary3",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 61,
+        "old": "    ...(ids !== undefined && ids.length > 0 ? { responseInputIds: ids } : {}),",
+        "new": "    ...({}),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:61-and4",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1145,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:61-and4",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 61,
+        "old": "    ...(ids !== undefined && ids.length > 0 ? { responseInputIds: ids } : {}),",
+        "new": "    ...(ids.length > 0 ? { responseInputIds: ids } : {}),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:61-and5",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1184,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:61-and5",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 61,
+        "old": "    ...(ids !== undefined && ids.length > 0 ? { responseInputIds: ids } : {}),",
+        "new": "    ...(ids !== undefined ? { responseInputIds: ids } : {}),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:62-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1213,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:62-ternary2",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 62,
+        "old": "    ...(typeof value.nativeMessageId === 'string' && value.nativeMessageId !== ''\n      ? { nativeMessageId: value.nativeMessageId }\n      : {})",
+        "new": "    ...({ nativeMessageId: value.nativeMessageId })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:62-ternary3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1333,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:62-ternary3",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 62,
+        "old": "    ...(typeof value.nativeMessageId === 'string' && value.nativeMessageId !== ''\n      ? { nativeMessageId: value.nativeMessageId }\n      : {})",
+        "new": "    ...({})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:62-and4",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1230,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:62-and4",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 62,
+        "old": "    ...(typeof value.nativeMessageId === 'string' && value.nativeMessageId !== ''",
+        "new": "    ...(value.nativeMessageId !== ''",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:62-and5",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1264,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:62-and5",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 62,
+        "old": "    ...(typeof value.nativeMessageId === 'string' && value.nativeMessageId !== ''",
+        "new": "    ...(typeof value.nativeMessageId === 'string'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:66-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1315,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:66-ternary1",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 66,
+        "old": "  return Object.keys(out).length > 0 ? out : undefined",
+        "new": "  return out",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:66-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1287,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:66-ternary2",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 66,
+        "old": "  return Object.keys(out).length > 0 ? out : undefined",
+        "new": "  return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:85-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1376,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:85-ternary1",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 85,
+        "old": "  return typeof value === 'boolean' ? value : undefined",
+        "new": "  return value",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-oo-meta.ts:85-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1226,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-oo-meta.ts:85-ternary2",
+        "file": "src/agent/adapters/common/acp-oo-meta.ts",
+        "line": 85,
+        "old": "  return typeof value === 'boolean' ? value : undefined",
+        "new": "  return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:461-ternary1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 2101,
+      "summary": "\u001b[2m   Duration \u001b[22m 1.24s\u001b[2m (transform 891ms, setup 510ms, import 2.15s, tests 0ms, environment 1ms)\u001b[22m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:461-ternary1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 461,
+        "old": "              withMeta(status === 'cancelled' ? withIsErrorMeta(settled, event.isError) : settled, {",
+        "new": "              withMeta(withIsErrorMeta(settled, event.isError), {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.test.ts src/agent/adapters/common/acp-fact-slots.test.ts src/agent/adapters/common/acp-content.recorded.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:461-ternary2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 2111,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (38)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:461-ternary2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 461,
+        "old": "              withMeta(status === 'cancelled' ? withIsErrorMeta(settled, event.isError) : settled, {",
+        "new": "              withMeta(settled, {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.test.ts src/agent/adapters/common/acp-fact-slots.test.ts src/agent/adapters/common/acp-content.recorded.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:548-candidate1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1883,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m25 passed\u001b[39m\u001b[22m\u001b[90m (27)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:548-candidate1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 548,
+        "old": "              kind: 'failed',\n              error: event.error,",
+        "new": "              error: event.error,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.test.ts src/agent/adapters/common/acp-fact-slots.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:549-candidate1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 2026,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m25 passed\u001b[39m\u001b[22m\u001b[90m (27)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:549-candidate1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 549,
+        "old": "              error: event.error,\n              ...(event.responseInputIds?.length",
+        "new": "              ...(event.responseInputIds?.length",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.test.ts src/agent/adapters/common/acp-fact-slots.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:550-spread1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 2109,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m26 passed\u001b[39m\u001b[22m\u001b[90m (27)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:550-spread1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 550,
+        "old": "              ...(event.responseInputIds?.length\n                ? { responseInputIds: event.responseInputIds }\n                : {}),\n              ...(event.nativeMessageId ? { nativeMessageId: event.nativeMessageId } : {})",
+        "new": "              ...(event.nativeMessageId ? { nativeMessageId: event.nativeMessageId } : {})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.test.ts src/agent/adapters/common/acp-fact-slots.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:553-spread1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1951,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m26 passed\u001b[39m\u001b[22m\u001b[90m (27)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:553-spread1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 553,
+        "old": "                : {}),\n              ...(event.nativeMessageId ? { nativeMessageId: event.nativeMessageId } : {})",
+        "new": "                : {})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.test.ts src/agent/adapters/common/acp-fact-slots.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:550-ternary2",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 2073,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m25 passed\u001b[39m\u001b[22m\u001b[90m (27)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:550-ternary2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 550,
+        "old": "              ...(event.responseInputIds?.length\n                ? { responseInputIds: event.responseInputIds }\n                : {}),",
+        "new": "              ...({ responseInputIds: event.responseInputIds }),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.test.ts src/agent/adapters/common/acp-fact-slots.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:550-ternary3",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1995,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m26 passed\u001b[39m\u001b[22m\u001b[90m (27)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:550-ternary3",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 550,
+        "old": "              ...(event.responseInputIds?.length\n                ? { responseInputIds: event.responseInputIds }\n                : {}),",
+        "new": "              ...({}),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.test.ts src/agent/adapters/common/acp-fact-slots.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:553-ternary2",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1877,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m25 passed\u001b[39m\u001b[22m\u001b[90m (27)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:553-ternary2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 553,
+        "old": "              ...(event.nativeMessageId ? { nativeMessageId: event.nativeMessageId } : {})",
+        "new": "              ...({ nativeMessageId: event.nativeMessageId })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.test.ts src/agent/adapters/common/acp-fact-slots.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:553-ternary3",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1884,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m26 passed\u001b[39m\u001b[22m\u001b[90m (27)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:553-ternary3",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 553,
+        "old": "              ...(event.nativeMessageId ? { nativeMessageId: event.nativeMessageId } : {})",
+        "new": "              ...({})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.test.ts src/agent/adapters/common/acp-fact-slots.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:85-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1739,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m5 skipped\u001b[39m\u001b[90m (32)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:85-if1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 85,
+        "old": "    if (!failure) return update",
+        "new": "    if (false) return update",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.failure.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:88-spread1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1737,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m26 passed\u001b[39m\u001b[22m\u001b[90m (32)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:88-spread1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 88,
+        "old": "      ...(responseInputIds?.length ? { responseInputIds } : {}),\n      ...(nativeMessageId ? { nativeMessageId } : {})",
+        "new": "      ...(nativeMessageId ? { nativeMessageId } : {})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.failure.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:89-spread1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1778,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m19 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m7 skipped\u001b[39m\u001b[90m (32)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:89-spread1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 89,
+        "old": "      ...(responseInputIds?.length ? { responseInputIds } : {}),\n      ...(nativeMessageId ? { nativeMessageId } : {})",
+        "new": "      ...(responseInputIds?.length ? { responseInputIds } : {})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.failure.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:88-ternary2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1890,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (32)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:88-ternary2",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 88,
+        "old": "      ...(responseInputIds?.length ? { responseInputIds } : {}),",
+        "new": "      ...({ responseInputIds }),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.failure.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:88-ternary3",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1854,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m19 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m7 skipped\u001b[39m\u001b[90m (32)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:88-ternary3",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 88,
+        "old": "      ...(responseInputIds?.length ? { responseInputIds } : {}),",
+        "new": "      ...({}),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.failure.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:89-ternary2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1871,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m25 passed\u001b[39m\u001b[22m\u001b[90m (32)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:89-ternary2",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 89,
+        "old": "      ...(nativeMessageId ? { nativeMessageId } : {})",
+        "new": "      ...({ nativeMessageId })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.failure.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:89-ternary3",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1859,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m19 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m7 skipped\u001b[39m\u001b[90m (32)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:89-ternary3",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 89,
+        "old": "      ...(nativeMessageId ? { nativeMessageId } : {})",
+        "new": "      ...({})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.failure.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:92-ternary1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1922,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m20 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m7 skipped\u001b[39m\u001b[90m (32)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:92-ternary1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 92,
+        "old": "    return (Object.keys(ids).length > 0 ? withFailureMeta(carried, ids) : carried) as T",
+        "new": "    return (withFailureMeta(carried, ids)) as T",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.failure.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:92-ternary2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1925,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m2 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m25 passed\u001b[39m\u001b[22m\u001b[90m (32)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:92-ternary2",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 92,
+        "old": "    return (Object.keys(ids).length > 0 ? withFailureMeta(carried, ids) : carried) as T",
+        "new": "    return (carried) as T",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.failure.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:183-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1849,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m21 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m7 skipped\u001b[39m\u001b[90m (32)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:183-if1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 183,
+        "old": "          if (state === 'idle') announceFailures()",
+        "new": "          if (false) announceFailures()",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.failure.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:1276-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 2762,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:1276-if1",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "line": 1276,
+        "old": "          if (submittedPrompt) event.responseInputIds = [submittedPrompt]",
+        "new": "          if (false) event.responseInputIds = [submittedPrompt]",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/acp-fact-carrier.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:875-ternary1",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 5313,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m16 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m17 skipped\u001b[39m\u001b[90m (35)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:875-ternary1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 875,
+        "old": "      const failure: NormalizedEvent | undefined = cancelledRun\n        ? undefined\n        : {\n            type: 'error',\n            ...(sessionId ? { sessionId } : {}),\n            error: classifyOpenCodeError(error, 'provider_connection_error')\n          }",
+        "new": "      const failure: NormalizedEvent | undefined = undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts src/agent/adapters/opencode/v1/channel.acp-port.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:875-ternary2",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 2325,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m14 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m20 skipped\u001b[39m\u001b[90m (35)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:875-ternary2",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 875,
+        "old": "      const failure: NormalizedEvent | undefined = cancelledRun\n        ? undefined\n        : {\n            type: 'error',\n            ...(sessionId ? { sessionId } : {}),\n            error: classifyOpenCodeError(error, 'provider_connection_error')\n          }",
+        "new": "      const failure: NormalizedEvent | undefined = {\n            type: 'error',\n            ...(sessionId ? { sessionId } : {}),\n            error: classifyOpenCodeError(error, 'provider_connection_error')\n          }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts src/agent/adapters/opencode/v1/channel.acp-port.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:878-candidate1",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 5281,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m16 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m17 skipped\u001b[39m\u001b[90m (35)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:878-candidate1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 878,
+        "old": "            type: 'error',\n            ...(sessionId ? { sessionId } : {}),",
+        "new": "            ...(sessionId ? { sessionId } : {}),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts src/agent/adapters/opencode/v1/channel.acp-port.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:879-spread1",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 2185,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m21 skipped\u001b[39m\u001b[90m (35)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:879-spread1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 879,
+        "old": "            ...(sessionId ? { sessionId } : {}),\n            error: classifyOpenCodeError(error, 'provider_connection_error')",
+        "new": "            error: classifyOpenCodeError(error, 'provider_connection_error')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts src/agent/adapters/opencode/v1/channel.acp-port.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:880-candidate1",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 5331,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m16 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m17 skipped\u001b[39m\u001b[90m (35)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:880-candidate1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 880,
+        "old": "            ...(sessionId ? { sessionId } : {}),\n            error: classifyOpenCodeError(error, 'provider_connection_error')",
+        "new": "            ...(sessionId ? { sessionId } : {})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts src/agent/adapters/opencode/v1/channel.acp-port.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:879-ternary2",
+      "origin": "term",
+      "site": "C8",
+      "result": "green",
+      "code": 0,
+      "ms": 2472,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m35 passed\u001b[39m\u001b[22m\u001b[90m (35)\u001b[39m",
+      "equivalent": true,
+      "spec": {
+        "id": "TM-channel.ts:879-ternary2",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 879,
+        "old": "            ...(sessionId ? { sessionId } : {}),",
+        "new": "            ...({ sessionId }),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts src/agent/adapters/opencode/v1/channel.acp-port.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:879-ternary3",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 2339,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m21 skipped\u001b[39m\u001b[90m (35)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:879-ternary3",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 879,
+        "old": "            ...(sessionId ? { sessionId } : {}),",
+        "new": "            ...({}),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts src/agent/adapters/opencode/v1/channel.acp-port.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:882-if1",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 2421,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m22 skipped\u001b[39m\u001b[90m (35)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:882-if1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 882,
+        "old": "      if (failure && !closed)",
+        "new": "      if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts src/agent/adapters/opencode/v1/channel.acp-port.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:882-and2",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 5289,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m28 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m6 skipped\u001b[39m\u001b[90m (35)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:882-and2",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 882,
+        "old": "      if (failure && !closed)",
+        "new": "      if (!closed)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts src/agent/adapters/opencode/v1/channel.acp-port.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:882-and3",
+      "origin": "term",
+      "site": "C8",
+      "result": "green",
+      "code": 0,
+      "ms": 2566,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m35 passed\u001b[39m\u001b[22m\u001b[90m (35)\u001b[39m",
+      "equivalent": true,
+      "spec": {
+        "id": "TM-channel.ts:882-and3",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 882,
+        "old": "      if (failure && !closed)",
+        "new": "      if (failure)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts src/agent/adapters/opencode/v1/channel.acp-port.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:893-if1",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 5434,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m27 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m6 skipped\u001b[39m\u001b[90m (35)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:893-if1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 893,
+        "old": "      if (!closed) publish(cancelledRun ? [aborted()] : [failure!])",
+        "new": "      if (false) publish(cancelledRun ? [aborted()] : [failure!])",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts src/agent/adapters/opencode/v1/channel.acp-port.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:893-ternary2",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 5402,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m28 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m5 skipped\u001b[39m\u001b[90m (35)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:893-ternary2",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 893,
+        "old": "      if (!closed) publish(cancelledRun ? [aborted()] : [failure!])",
+        "new": "      if (!closed) publish([aborted()])",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts src/agent/adapters/opencode/v1/channel.acp-port.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:893-ternary3",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 5196,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m28 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m6 skipped\u001b[39m\u001b[90m (35)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:893-ternary3",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 893,
+        "old": "      if (!closed) publish(cancelledRun ? [aborted()] : [failure!])",
+        "new": "      if (!closed) publish([failure!])",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts src/agent/adapters/opencode/v1/channel.acp-port.test.ts",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

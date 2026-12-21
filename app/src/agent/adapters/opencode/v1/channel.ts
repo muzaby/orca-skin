@@ -420,13 +420,15 @@ export function openCodeChannel(
       if (!sessionId) throw new Error('OpenCode 세션 생성 실패')
       acpSignals ??= new OpenCodeAcpSignals(sessionId)
       lifecycle.bind(sessionId)
-      publish([
+      const confirmed: NormalizedEvent[] = [
         {
           type: 'session.updated',
           sessionId,
           patch: { backend: 'opencode', cwd: req.cwd, ...(req.model ? { model: req.model } : {}) }
         }
-      ])
+      ]
+      for (const signal of acpContent.map(confirmed)) lifecycle.apply(signal)
+      publish(confirmed)
       activity = new OpenCodeActivityMapper(
         sessionId,
         createOpenCodeMessageId(),
@@ -792,18 +794,7 @@ export function openCodeChannel(
           })
         }
         const mapped = activity.map(event)
-        if (acpSignals) {
-          const received = mapped.events.flatMap((value) =>
-            value.type === 'input.received' && value.uuid
-              ? [{ uuid: value.uuid, text: value.text, origin: value.origin }]
-              : []
-          )
-          for (const acpSignal of withAcpContent(acpSignals.map(event, received), [
-            ...acpContent.background(mapped.providerEvents),
-            ...acpContent.map(mapped.events)
-          ]))
-            lifecycle.apply(acpSignal)
-        }
+        // 세션 오류의 소유 증명을 ACP 대응보다 먼저 채운다(0362) — 실패 신호가 최종 분류 · 응답 입력 id · native id 를 싣는다.
         const rootFailure = mapped.events.find((value) => value.type === 'error')
         if (
           event.type === 'session.error' &&
@@ -822,6 +813,18 @@ export function openCodeChannel(
           if (proof) Object.assign(rootFailure, proof)
           else if (!req.sessionId && submissionEpoch === 1 && submittedPrompt)
             rootFailure.responseInputIds = [submittedPrompt]
+        }
+        if (acpSignals) {
+          const received = mapped.events.flatMap((value) =>
+            value.type === 'input.received' && value.uuid
+              ? [{ uuid: value.uuid, text: value.text, origin: value.origin }]
+              : []
+          )
+          for (const acpSignal of withAcpContent(acpSignals.map(event, received), [
+            ...acpContent.background(mapped.providerEvents),
+            ...acpContent.map(mapped.events)
+          ]))
+            lifecycle.apply(acpSignal)
         }
         if (mapped.events.some((value) => value.type === 'input.received')) {
           responseOpen = true
@@ -869,6 +872,15 @@ export function openCodeChannel(
       // signal.reason 은 중단된 뒤에만 있고, req.signal 이 끊기면 signal 도 끊긴다(AbortSignal.any).
       const cancelledRun =
         admission.signal.aborted || req.signal?.aborted || signal.reason?.name === 'AbortError'
+      const failure: NormalizedEvent | undefined = cancelledRun
+        ? undefined
+        : {
+            type: 'error',
+            ...(sessionId ? { sessionId } : {}),
+            error: classifyOpenCodeError(error, 'provider_connection_error')
+          }
+      if (failure && !closed)
+        for (const acpSignal of acpContent.map([failure])) lifecycle.apply(acpSignal)
       if (!cancelledRun)
         lifecycle.apply({
           kind: 'ended',
@@ -878,18 +890,7 @@ export function openCodeChannel(
             message: error instanceof Error ? error.message : String(error)
           }
         })
-      if (!closed)
-        publish(
-          cancelledRun
-            ? [aborted()]
-            : [
-                {
-                  type: 'error',
-                  ...(sessionId ? { sessionId } : {}),
-                  error: classifyOpenCodeError(error, 'provider_connection_error')
-                }
-              ]
-        )
+      if (!closed) publish(cancelledRun ? [aborted()] : [failure!])
     } finally {
       waitPhase.end()
       mainApproval.abort()

@@ -493,15 +493,15 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs \
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | (구현자 기입) |
-| 게이트 결과 | (구현자 기입) |
-| 설계 대비 차이 | (구현자 기입) |
-| Product/UX 파생 검토 | (구현자 기입) |
-| 발견 | (구현자 기입) |
+| 구현 보고 | `prototype.patch` 그대로 적용(생산 6파일): `app/src/agent/adapters/common/acp-oo-meta.ts`(신규 — 키 5종 `com.orcinus-orca/{error,failure,session,retracted,isError}` · `with*Meta` · `*OfMeta`), `acp-port.ts`(`AcpLifecycleSignal` 에 `failed`), `acp-content.ts`(`withMeta` 병합 · 실행 안 됨 cancelled `isError` · 거둠 `retracted` · `error`→`failed` · `session.updated`→`session_info_update`), `acp-lifecycle.ts`(실패 줄 FIFO · 닫는 idle 에 첫 실패 · 남은 실패·idle 중 실패는 끝 사유 없는 idle 로 다시 알림), `claude/adapter.ts`(던진 실패에 `submittedPrompt` 입력 id 부착 후 `failed`→`ended`), `opencode/v1/channel.ts`(세션 확정 ACP 경유 · 세션 오류 소유 증명을 대응 앞으로 · 스트림 실패 ACP 경유, 취소 실행은 실패 없음).<br>보호 시험 원본 6개를 첫 커밋에 바이트 그대로 복사했고, 0351 S-12 사본 2개도 원본과 바이트 일치 확인(`gate.mjs` 보호 시험 8/8 동일).<br>비보호 UT·표본: `acp-content.test.ts`(기대 3건 정정 + §10 C2·C3 입력 칸 추가), `acp-lifecycle.test.ts`(§10 C4 소유 키 없음/빈 배열/native id 만 추가), `channel.acp-port.test.ts`(idle `_meta` 기대 3건 정정), `persistence-sender.test.ts`(세션 확정 `session_info_update` 몫 `undefined` 1개 추가), `contract-turn-events.testfixture.ts`(`SETTLEMENT_FLOWS` cancelled `nonExecution` 5곳에 `com.orcinus-orca/isError: true`), `contract-persistence.testfixture.ts`(`PERSISTENCE_SAMPLE`·`artifact` 시나리오에 `session_info_update` 프레임 각 1건, `background` 시나리오는 미변경).<br>문서: `docs/arch/backend/provider-runtime.md` §21 에 0362 `_meta` 사실 자리 한 줄 추가(D-035). |
+| 게이트 결과 | [`evidence/gate/r1.md`](evidence/gate/r1.md) — **PASS** (`240s / 600s` · 보호 시험 `8/8` 동일 · pair `10/10` 통과 · 변이 `89개` 중 red `87` · green(동치) `2` · SKIP `0` · 찾은 것 `0`).<br>작업별: T1 PASS(pair 5/5 · 변이 59 red 59) · T2 PASS(`128s / 300s` · pair 5/5 · 변이 30 중 red 28 · 동치 2).<br>정적 가드: `check-doc-inventory --check` · `check-product-naming` · `check-test-budgets` · `check-ui-thread` 모두 OK. `npm run lint` 0 error(기존 warning 20, 무관 파일 변경 0). `npm run typecheck`(node · web · test) 0 error. |
+| 설계 대비 차이 | 해당 없음 — `prototype.patch` 및 Part II 기술 설계와 동일. (임시 다리 `acpOwners`·`OO_ACP_FLUSH` 미도입, D-024.) |
+| Product/UX 파생 검토 | UI·사용자 대면 문자열 변경 없음. 소비자(`writer.ts` · `chatStore.ts` · `acp-session-state.ts`)는 미변경(D-033)이고 VP-07 골든(DB 호출열·화면 대화)과 VP-10 소비자 파일 고정·생산/소비 시험이 모두 green. 실패 경로는 §5 상태표대로 닫는 idle / 끝 사유 없는 idle / 취소(실패 없음)로 수렴하며 이중 턴 종료 없음. 과도기 중복(`session.info` 추가 프레임 · `isError` 이중 위치)은 D-033 대로 0364 가 닫는다. |
+| 발견 | 범위 밖/미실행: 0351 S-12 CLI 통합 2건(`claude-acp-content` · `opencode-acp-content`)과 DB 소비자 스위트는 이 환경(하네스 실행 파일·better-sqlite3 네이티브 미설치)에서 실행하지 않았다 — push 뒤 GitHub Actions(`ci.yml`)가 최종 확인한다. |
 
-- 테스트 파일 규칙: (구현자 기입)
-- CI: (구현자 기입)
-- 대상 커밋: `(r1 구현 — 좌표는 INDEX)`
+- 테스트 파일 규칙: 변경/추가된 모든 테스트·표본(`acp-oo-meta.contract.test.ts`, `acp-fact-slots.test.ts`, `acp-fact-carrier.testfixture.ts`, `acp-lifecycle.failure.test.ts`, `claude-acp-fact-carrier.test.ts`, `opencode-acp-fact-carrier.test.ts`, `acp-content.test.ts`, `acp-lifecycle.test.ts`, `channel.acp-port.test.ts`, `persistence-sender.test.ts`, `contract-turn-events.testfixture.ts`, `contract-persistence.testfixture.ts`)은 모두 순수 unit 풀(`src/agent`·`src/node/shared`·`src/shared`)이며 `check-test-budgets` 및 `check-ui-thread` OK.
+- CI: push 전 — 로컬 대응 중 `check-doc-inventory --check`, `check-product-naming`, `check-test-budgets`, `check-ui-thread`, `npm run lint`, `npm run typecheck`, `gate.mjs 0362 --label r1` 실행 완료(모두 PASS). 전체 `ci.yml` 및 DB/CLI 스위트는 push 뒤 GitHub Actions 에서 확인 필요.
+- 대상 커밋: `(r1 구현 — 검증자 기입)`
 
 ---
 

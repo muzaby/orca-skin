@@ -81,6 +81,22 @@ export const PERSISTENCE_SAMPLE = {
       payload: {
         turnKey: 'turn_1',
         event: {
+          type: 'session.info',
+          sessionId: 'session-contract-1',
+          acp: {
+            sessionUpdate: 'session_info_update',
+            _meta: {
+              'com.orcinus-orca/session': {}
+            }
+          }
+        }
+      }
+    },
+    {
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_1',
+        event: {
           type: 'session.tool',
           sessionId: 'session-contract-1',
           acp: {
@@ -817,6 +833,23 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
           sessionId: 'session-1',
           oo: {
             patch: {}
+          }
+        }
+      }
+    },
+    {
+      kind: 'notify',
+      method: 'turn.event',
+      payload: {
+        turnKey: 'turn_1',
+        event: {
+          type: 'session.info',
+          sessionId: 'session-1',
+          acp: {
+            sessionUpdate: 'session_info_update',
+            _meta: {
+              'com.orcinus-orca/session': {}
+            }
           }
         }
       }

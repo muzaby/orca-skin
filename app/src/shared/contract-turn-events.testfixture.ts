@@ -101,6 +101,7 @@ export const SETTLEMENT_FLOWS: Record<
             message: '실행되지 않았습니다'
           },
           _meta: {
+            'com.orcinus-orca/isError': true,
             'com.orcinus-orca/nonExecution': {
               source: 'host',
               kind: 'no_result'
@@ -213,6 +214,7 @@ export const SETTLEMENT_FLOWS: Record<
             message: '실행되지 않았습니다'
           },
           _meta: {
+            'com.orcinus-orca/isError': true,
             'com.orcinus-orca/nonExecution': {
               source: 'host',
               kind: 'retracted'
@@ -333,6 +335,7 @@ export const SETTLEMENT_FLOWS: Record<
           status: 'cancelled',
           rawOutput: 'receipt',
           _meta: {
+            'com.orcinus-orca/isError': true,
             'com.orcinus-orca/nonExecution': {
               source: 'sdk',
               kind: 'user-rejected'
@@ -453,6 +456,7 @@ export const SETTLEMENT_FLOWS: Record<
           status: 'cancelled',
           rawOutput: 'receipt',
           _meta: {
+            'com.orcinus-orca/isError': true,
             'com.orcinus-orca/nonExecution': {
               source: 'sdk',
               kind: 'cancelled'
@@ -587,6 +591,7 @@ export const SETTLEMENT_FLOWS: Record<
             message: '실행되지 않았습니다'
           },
           _meta: {
+            'com.orcinus-orca/isError': true,
             'com.orcinus-orca/nonExecution': {
               source: 'host',
               kind: 'retracted'

@@ -183,6 +183,7 @@ describe('턴 저장 스트림의 보내는 끝 (EP-15 규칙 칸)', () => {
     expect(h.payloads('turn.event').map((p) => p.fields)).toEqual([
       undefined,
       { dbSessionId: 'native-9', providerKey: 'key-1', isNewSession: true },
+      undefined,
       undefined
     ])
   })

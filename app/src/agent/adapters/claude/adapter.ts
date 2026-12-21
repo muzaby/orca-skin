@@ -1271,17 +1271,21 @@ export class ClaudeAdapter implements SessionAdapter {
             phase: 'sendMessage'
           })
           const event = errorEvent(classified, ctx.sessionId)
+          // The iterator itself failed during this submitted response, rather than replaying
+          // a provider terminal. A queued/rolled-back input still lacks a committed owner.
+          if (submittedPrompt) event.responseInputIds = [submittedPrompt]
+          // 분류된 실패는 구간을 닫는 idle 이 싣는다(0362) — 실패 신호를 끝보다 먼저 준다. 다른 갱신의 차례는 그대로다.
+          for (const signal of acpContent.map([event])) lifecycle.apply(signal)
           lifecycle.apply({
             kind: 'ended',
             stopReason: 'error',
             error: { code: ACP_INTERNAL_ERROR, message: classified.message }
           })
-          // The iterator itself failed during this submitted response, rather than replaying
-          // a provider terminal. A queued/rolled-back input still lacks a committed owner.
-          if (submittedPrompt) event.responseInputIds = [submittedPrompt]
+          for (const signal of acpContent.map(events)) lifecycle.apply(signal)
           events.push(event)
+        } else {
+          for (const signal of acpContent.map(events)) lifecycle.apply(signal)
         }
-        for (const signal of acpContent.map(events)) lifecycle.apply(signal)
         if (events.length > 0) yield { sequence: sequence++, events }
       } finally {
         // 어떤 경로로 끝나든 입력 스트림을 닫아(멱등) 핸들/서브프로세스 누수를 막는다.

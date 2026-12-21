@@ -268,6 +268,7 @@ describe('createAcpContent — 표 C1 (VP-01)', () => {
           status: 'cancelled',
           rawOutput: null,
           _meta: {
+            'com.orcinus-orca/isError': false,
             'com.orcinus-orca/nonExecution': { reason: 'denied' }
           }
         }
@@ -277,7 +278,8 @@ describe('createAcpContent — 표 C1 (VP-01)', () => {
         update: {
           sessionUpdate: 'tool_call_update',
           toolCallId: 'tr-4',
-          status: 'cancelled'
+          status: 'cancelled',
+          _meta: { 'com.orcinus-orca/retracted': true }
         }
       },
       {
@@ -285,7 +287,8 @@ describe('createAcpContent — 표 C1 (VP-01)', () => {
         update: {
           sessionUpdate: 'tool_call_update',
           toolCallId: 'tr-5',
-          status: 'cancelled'
+          status: 'cancelled',
+          _meta: { 'com.orcinus-orca/retracted': true }
         }
       }
     ])
@@ -471,7 +474,8 @@ describe('createAcpContent — 표 C1 (VP-01)', () => {
       update: {
         sessionUpdate: 'tool_call_update',
         toolCallId: 'child-tool',
-        status: 'cancelled'
+        status: 'cancelled',
+        _meta: { 'com.orcinus-orca/retracted': true }
       }
     })
 
@@ -651,7 +655,7 @@ describe('createAcpContent — 표 C1 (VP-01)', () => {
   it('telemetry·error·turn.aborted 는 열린 메시지 id 를 닫고, usage·compaction·확장 알림을 낸다', () => {
     const content = createAcpContent(seqIds())
 
-    // 1. delta -> error 는 id-1 을 비우고 아무 알림도 내지 않는다.
+    // 1. delta -> error 는 id-1 을 비우고 failed 신호를 낸다.
     content.map([{ type: 'message.delta', delta: { text: 'a' } }] as NormalizedEvent[])
     expect(
       content.map([
@@ -660,7 +664,12 @@ describe('createAcpContent — 표 C1 (VP-01)', () => {
           error: { message: 'fail', category: 'stream_error', retryable: false }
         }
       ] as NormalizedEvent[])
-    ).toStrictEqual([])
+    ).toStrictEqual([
+      {
+        kind: 'failed',
+        error: { message: 'fail', category: 'stream_error', retryable: false }
+      }
+    ])
     const afterError = content.map([
       { type: 'message.delta', delta: { text: 'b' } }
     ] as NormalizedEvent[])
@@ -800,6 +809,130 @@ describe('createAcpContent — 표 C1 (VP-01)', () => {
         kind: 'update',
         update: {
           sessionUpdate: OO_OUTPUT_CAPTURED_UPDATE
+        }
+      }
+    ])
+  })
+
+  it('0362 §10 C2·C3 — 실행 안 됨 오류 여부, 실패 소유 키 조건, 세션 확정 패치', () => {
+    const content = createAcpContent(seqIds())
+    const out = content.map([
+      {
+        type: 'tool.call.completed',
+        toolRunId: 'c-true',
+        result: null,
+        isError: true,
+        nonExecution: { source: 'host', kind: 'no_result' }
+      },
+      {
+        type: 'tool.call.completed',
+        toolRunId: 'c-false',
+        result: null,
+        isError: false,
+        nonExecution: { source: 'host', kind: 'no_result' }
+      },
+      { type: 'tool.call.completed', toolRunId: 'f-1', result: 'err', isError: true },
+      { type: 'tool.call.completed', toolRunId: 'ok-1', result: 'ok', isError: false },
+      {
+        type: 'error',
+        error: { message: 'none', category: 'stream_error', retryable: false }
+      },
+      {
+        type: 'error',
+        error: { message: 'empty', category: 'stream_error', retryable: false },
+        responseInputIds: []
+      },
+      {
+        type: 'error',
+        error: { message: 'owned', category: 'stream_error', retryable: true },
+        responseInputIds: ['u1'],
+        nativeMessageId: 'n1'
+      },
+      {
+        type: 'error',
+        error: { message: 'native-only', category: 'stream_error', retryable: false },
+        nativeMessageId: 'n2'
+      },
+      { type: 'session.updated', sessionId: 's1', patch: { model: 'm1' } },
+      { type: 'session.updated', sessionId: 's1', patch: {} }
+    ] as NormalizedEvent[])
+
+    expect(out).toStrictEqual([
+      {
+        kind: 'update',
+        update: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'c-true',
+          status: 'cancelled',
+          rawOutput: null,
+          _meta: {
+            'com.orcinus-orca/isError': true,
+            'com.orcinus-orca/nonExecution': { source: 'host', kind: 'no_result' }
+          }
+        }
+      },
+      {
+        kind: 'update',
+        update: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'c-false',
+          status: 'cancelled',
+          rawOutput: null,
+          _meta: {
+            'com.orcinus-orca/isError': false,
+            'com.orcinus-orca/nonExecution': { source: 'host', kind: 'no_result' }
+          }
+        }
+      },
+      {
+        kind: 'update',
+        update: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'f-1',
+          status: 'failed',
+          rawOutput: 'err'
+        }
+      },
+      {
+        kind: 'update',
+        update: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'ok-1',
+          status: 'completed',
+          rawOutput: 'ok'
+        }
+      },
+      {
+        kind: 'failed',
+        error: { message: 'none', category: 'stream_error', retryable: false }
+      },
+      {
+        kind: 'failed',
+        error: { message: 'empty', category: 'stream_error', retryable: false }
+      },
+      {
+        kind: 'failed',
+        error: { message: 'owned', category: 'stream_error', retryable: true },
+        responseInputIds: ['u1'],
+        nativeMessageId: 'n1'
+      },
+      {
+        kind: 'failed',
+        error: { message: 'native-only', category: 'stream_error', retryable: false },
+        nativeMessageId: 'n2'
+      },
+      {
+        kind: 'update',
+        update: {
+          sessionUpdate: 'session_info_update',
+          _meta: { 'com.orcinus-orca/session': { model: 'm1' } }
+        }
+      },
+      {
+        kind: 'update',
+        update: {
+          sessionUpdate: 'session_info_update',
+          _meta: { 'com.orcinus-orca/session': {} }
         }
       }
     ])

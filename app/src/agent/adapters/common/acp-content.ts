@@ -29,6 +29,7 @@ import type {
 import type { NormalizedEvent } from '../../../shared/ipc'
 import { ACP_INTERNAL_ERROR, type AcpLifecycleSignal } from './acp-port'
 import { acpChildSession, acpChildToolRun } from '../../../shared/acp-child-session'
+import { withIsErrorMeta, withRetractedMeta, withSessionMeta } from './acp-oo-meta'
 
 const META = 'com.orcinus-orca/'
 
@@ -78,7 +79,9 @@ function meta(fields: Record<string, unknown>): AcpMeta | undefined {
 }
 const withMeta = <T extends object>(update: T, fields: Record<string, unknown>): T => {
   const value = meta(fields)
-  return value ? { ...update, _meta: value } : update
+  if (!value) return update
+  const prior = (update as { _meta?: AcpMeta | null })._meta
+  return { ...update, _meta: prior ? { ...prior, ...value } : value }
 }
 
 /** 작업 단계 → 하위 세션 상태. started 는 running, 정착은 idle(완료 end_turn · 실패 error · 멈춤 cancelled). */
@@ -448,22 +451,20 @@ export function createAcpContent(
               : event.isError
                 ? 'failed'
                 : 'completed'
+            const settled = {
+              sessionUpdate: 'tool_call_update' as const,
+              toolCallId: event.toolRunId,
+              status,
+              rawOutput: event.result
+            }
             emit(
-              withMeta(
-                {
-                  sessionUpdate: 'tool_call_update' as const,
-                  toolCallId: event.toolRunId,
-                  status,
-                  rawOutput: event.result
-                },
-                {
-                  nativeMessageId: event.nativeMessageId,
-                  durationMs: event.durationMs,
-                  subagentMeta: event.subagentMeta,
-                  structuredOutput: event.structuredOutput,
-                  nonExecution: event.nonExecution
-                }
-              ),
+              withMeta(status === 'cancelled' ? withIsErrorMeta(settled, event.isError) : settled, {
+                nativeMessageId: event.nativeMessageId,
+                durationMs: event.durationMs,
+                subagentMeta: event.subagentMeta,
+                structuredOutput: event.structuredOutput,
+                nonExecution: event.nonExecution
+              }),
               session
             )
             break
@@ -471,7 +472,11 @@ export function createAcpContent(
           case 'tool.call.retracted':
             for (const toolRunId of event.toolRunIds)
               emit(
-                { sessionUpdate: 'tool_call_update', toolCallId: toolRunId, status: 'cancelled' },
+                withRetractedMeta({
+                  sessionUpdate: 'tool_call_update' as const,
+                  toolCallId: toolRunId,
+                  status: 'cancelled' as const
+                }),
                 toolSession.get(toolRunId)
               )
             break
@@ -538,8 +543,21 @@ export function createAcpContent(
               )
             break
           case 'error':
+            open.clear()
+            out.push({
+              kind: 'failed',
+              error: event.error,
+              ...(event.responseInputIds?.length
+                ? { responseInputIds: event.responseInputIds }
+                : {}),
+              ...(event.nativeMessageId ? { nativeMessageId: event.nativeMessageId } : {})
+            })
+            break
           case 'turn.aborted':
             open.clear()
+            break
+          case 'session.updated':
+            emit(withSessionMeta({ sessionUpdate: 'session_info_update' as const }, event.patch))
             break
           case 'session.compacted':
             emit(

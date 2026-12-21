@@ -164,6 +164,13 @@ export type AcpLifecycleSignal =
   | { kind: 'blocked'; key: string }
   | { kind: 'unblocked'; key: string }
   | { kind: 'ended'; stopReason: AcpStopReason; error?: AcpError }
+  /** 어댑터가 분류한 실패(0362) — 그 구간을 닫는 idle 의 `_meta` 에 싣는다. idle 이면 idle 을 다시 알린다. */
+  | {
+      kind: 'failed'
+      error: import('../../../shared/ipc').ClassifiedError
+      responseInputIds?: string[]
+      nativeMessageId?: string
+    }
   /** 내용 갱신 — 그대로 보낸다. `session` 이 있으면 그 하위 세션의 갱신이고, 없으면 이 채널의 세션이다. */
   | { kind: 'update'; update: OoAcpSessionUpdate; session?: string }
   /**

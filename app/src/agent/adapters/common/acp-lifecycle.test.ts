@@ -502,3 +502,36 @@ describe('background 목록 (표 U2)', () => {
     })
   })
 })
+
+describe('failed 소유 키 (0362 §10 C4)', () => {
+  it('소유 없음·빈 입력 id 는 error 만 싣고, native id 만 있으면 failure 에 그 키만 싣는다', () => {
+    const r = recorder()
+    const lc = createAcpLifecycle(r.client, 's1')
+    const error = { category: 'stream_error' as const, message: 'boom', retryable: false }
+
+    lc.apply({ kind: 'failed', error })
+    lc.apply({ kind: 'failed', error, responseInputIds: [] })
+    lc.apply({ kind: 'failed', error, nativeMessageId: 'n1' })
+
+    expect(r.updates).toStrictEqual([
+      {
+        sessionUpdate: 'state_update',
+        state: 'idle',
+        _meta: { 'com.orcinus-orca/error': error }
+      },
+      {
+        sessionUpdate: 'state_update',
+        state: 'idle',
+        _meta: { 'com.orcinus-orca/error': error }
+      },
+      {
+        sessionUpdate: 'state_update',
+        state: 'idle',
+        _meta: {
+          'com.orcinus-orca/error': error,
+          'com.orcinus-orca/failure': { nativeMessageId: 'n1' }
+        }
+      }
+    ])
+  })
+})

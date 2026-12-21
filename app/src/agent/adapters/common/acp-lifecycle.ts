@@ -18,6 +18,7 @@ import type {
   AcpStopReason
 } from '../../../shared/acp/v2'
 import type { AcpBackgroundWork } from '../../../shared/acp/v2'
+import { withErrorMeta, withFailureMeta } from './acp-oo-meta'
 import {
   ACP_ORIGIN_META,
   ACP_REQUEST_CANCELLED,
@@ -47,6 +48,7 @@ export interface AcpLifecycle {
 }
 
 type Waiter = { resolve(response: AcpPromptResponse): void; reject(error: unknown): void }
+type WithMetaUpdate = { sessionUpdate?: unknown; _meta?: Record<string, unknown> | null }
 type UserMessage = Extract<AcpSessionUpdate, { sessionUpdate: 'user_message' }>
 
 const notInserted = (): AcpPortError =>
@@ -76,6 +78,28 @@ export function createAcpLifecycle(
   const held: { update: OoAcpSessionUpdate; session?: string }[] = []
   const binding: { resolve(sessionId: string): void; reject(error: unknown): void }[] = []
   let requests = 0
+  // 아직 싣지 않은 분류된 실패(0362) — 받은 차례대로 idle 하나에 하나씩 싣는다.
+  const failures: Extract<AcpLifecycleSignal, { kind: 'failed' }>[] = []
+  const withFailure = <T extends WithMetaUpdate>(update: T): T => {
+    const failure = failures.shift()
+    if (!failure) return update
+    const { error, responseInputIds, nativeMessageId } = failure
+    const ids = {
+      ...(responseInputIds?.length ? { responseInputIds } : {}),
+      ...(nativeMessageId ? { nativeMessageId } : {})
+    }
+    const carried = withErrorMeta(update, error)
+    return (Object.keys(ids).length > 0 ? withFailureMeta(carried, ids) : carried) as T
+  }
+  // idle 에서 남은 실패마다 idle 을 다시 알린다 — 끝 사유 없이(지금 끝난 턴이 없다: 화면 · 저장이 끝으로 세지 않는다).
+  const announceFailures = (): void => {
+    while (failures.length > 0)
+      send(
+        withBackground(
+          withFailure({ sessionUpdate: 'state_update' as const, state: 'idle' as const })
+        )
+      )
+  }
   // 백그라운드 목록 — 처음 알린 뒤로는 모든 state_update 가 싣는다(ADR-024). 알리기 전에는 싣지 않는다(not reported).
   let background: AcpBackgroundWork[] | undefined
   const withBackground = <T extends object>(update: T): T =>
@@ -110,8 +134,9 @@ export function createAcpLifecycle(
         ? { sessionUpdate: 'state_update', state: 'idle', stopReason, error }
         : { sessionUpdate: 'state_update', state: 'idle', stopReason }
     cancelling = false
-    send(withBackground(withSegment(update)))
+    send(withBackground(withSegment(withFailure(update))))
     segment = undefined
+    announceFailures()
   }
 
   const machine: AcpLifecycle = {
@@ -152,6 +177,10 @@ export function createAcpLifecycle(
           return
         case 'ended':
           end(signal.stopReason, signal.error)
+          return
+        case 'failed':
+          failures.push(signal)
+          if (state === 'idle') announceFailures()
           return
         case 'update':
           send(signal.update, signal.session)
