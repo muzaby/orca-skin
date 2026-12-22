@@ -495,7 +495,7 @@
       "id": "C10",
       "file": "src/agent/adapters/opencode/v1/channel.ts",
       "lines": "872-893",
-      "cite": "AC8 · D-051 · D-064 — 끝일 때만 빈 구간을 열고, 답도 멈춤도 없는 idle 은 열린 응답을 닫지 않고, 루트 실패는 그 자리에서 닫는다",
+      "cite": "AC8 · D-051 · D-064 · D-066 — 끝일 때만 빈 구간을 열고, 답도 멈춤도 없는 idle 은 받은 순간에 열려 있던 응답을 닫지 않고, 루트 실패는 그 자리에서 닫는다",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
       "task": "T1"
     },
@@ -685,6 +685,15 @@
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
       "reason": "D-047 — 묶이지 못한 실패의 배달 ↔ 채널 내리기",
       "task": "T2"
+    },
+    {
+      "id": "M10",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "old": "if (value.kind !== 'ended' || !open) lifecycle.apply(value)",
+      "new": "if (value.kind !== 'ended' || !responseOpen) lifecycle.apply(value)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+      "reason": "D-066 — 응답이 열려 있는지를 받은 순간에 정한 값 ↔ 내는 순간에 읽은 값",
+      "task": "T1"
     }
   ],
   "equivalents": []
