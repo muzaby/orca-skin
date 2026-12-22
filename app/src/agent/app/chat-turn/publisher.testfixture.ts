@@ -2,13 +2,13 @@
 // 턴 경로는 `onTurn` 에만 간다. 중계·직접 전송은 창 전송으로 간다. 백그라운드는 이 시험 범위 밖이다.
 
 import type { ClientRef } from '../../../node/contracts/client'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { SessionEvent } from '../../../shared/session-events'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { SessionPublisher } from '../../contracts/session-publisher'
 
 export function sendingPublisher(
-  send: (owner: ClientRef, ev: NormalizedEvent) => void,
-  onTurn?: (turn: TurnContext<ClientRef>, ev: NormalizedEvent) => void
+  send: (owner: ClientRef, ev: SessionEvent) => void,
+  onTurn?: (turn: TurnContext<ClientRef>, ev: SessionEvent) => void
 ): SessionPublisher<ClientRef> {
   return {
     publish(input) {

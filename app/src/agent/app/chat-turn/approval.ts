@@ -1,7 +1,7 @@
 // 단일 권한 승인 위임 (0179 에서 분해).
 //
 // 어댑터의 canUseTool 이 ask_question·plan_review·tool_approval 중 하나를 PermissionAction 으로
-// 넘기면, approvalId 를 발급해 permission.requested 이벤트로 renderer 에 surface 하고 broker 가
+// 넘기면, approvalId 를 발급해 `session.permission` 요청으로 renderer 에 surface 하고 broker 가
 // 응답(또는 turn abort)까지 Promise 를 보류한다.
 //
 // **활성 턴을 값이 아니라 게터로 받는다.** 자동 연속 턴(0067 AC7)이 같은 채널에서 후속
@@ -65,7 +65,7 @@ export function createApprovalRequester(
         : action.kind === 'ask_question'
           ? { ...action, request: { ...action.request, requestId: approvalId } }
           : { ...action, request: { ...action.request, requestId: approvalId } }
-    // control callback은 iterator의 session.updated보다 먼저 실행될 수 있다. 세션 확정
+    // control callback은 iterator의 세션 확정 패치보다 먼저 실행될 수 있다. 세션 확정
     // 전 요청은 renderer의 pending draft가 소유하며 승격 때 같은 승인 상태가 이동한다.
     // resolved는 확정된 sessionId 또는 approvalId로 해당 요청 소유자에게 라우팅된다.
     const requested = agentPermissionRequest(approvalId, outbound, turn.dbSessionId ?? undefined)
@@ -79,10 +79,9 @@ export function createApprovalRequester(
       route: 'relay',
       turn,
       event: {
-        type: 'permission.resolved',
-        ...(turn.dbSessionId ? { sessionId: turn.dbSessionId } : {}),
-        approvalId,
-        resolution
+        type: 'session.permission',
+        sessionId: turn.dbSessionId ?? '',
+        oo: { approvalId, resolution }
       }
     })
     // ask_question 후처리 — 답변을 큐에 적재 후 즉시 페어링 시도(tool_use id 가 먼저 와

@@ -55,13 +55,18 @@ it.each(['opencode', 'claude'] as const)(
         const end = Promise.withResolvers<void>()
         closed.push(end.resolve)
         return {
-          eventBatches: (async function* () {
-            yield {
-              sequence: 1,
-              events: [{ type: 'telemetry' as const, sessionId: 'policy-session' }]
-            }
+          run: async () => {
+            request.acpClient?.update({
+              sessionId: 'policy-session',
+              update: { sessionUpdate: 'state_update', state: 'running' }
+            })
+            request.acpClient?.update({
+              sessionId: 'policy-session',
+              update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+            })
             await end.promise
-          })(),
+            return { unbound: [] }
+          },
           close: end.resolve,
           pushTurn: async () => ({ kind: 'accepted' }),
           interrupt: async () => undefined,
@@ -93,7 +98,7 @@ it.each(['opencode', 'claude'] as const)(
         text: 'hello',
         extensions: await build()
       }))
-        expect(event.type).toBe('telemetry')
+        expect(event.type).toBe('session.state')
     }
     const continuation = (): ReturnType<typeof prepareAutomaticContinuation> =>
       prepareAutomaticContinuation({
@@ -178,10 +183,18 @@ it('applies new revisions to user and continuation turns', async () => {
       })
       closers.push(finish)
       return {
-        eventBatches: (async function* () {
-          yield { sequence: 1, events: [{ type: 'telemetry' as const, sessionId: 'session' }] }
+        run: async () => {
+          request.acpClient?.update({
+            sessionId: 'session',
+            update: { sessionUpdate: 'state_update', state: 'running' }
+          })
+          request.acpClient?.update({
+            sessionId: 'session',
+            update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+          })
           await ended
-        })(),
+          return { unbound: [] }
+        },
         close: finish,
         pushTurn: async () => ({ kind: 'accepted' }),
         interrupt: async () => undefined,
@@ -213,7 +226,7 @@ it('applies new revisions to user and continuation turns', async () => {
       text: 'hello',
       extensions: await build()
     })) {
-      expect(event.type).toBe('telemetry')
+      expect(event.type).toBe('session.state')
     }
   }
   try {

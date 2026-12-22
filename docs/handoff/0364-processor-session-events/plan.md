@@ -682,11 +682,11 @@ node $C --search "rg -n \"\\b(wireLog|stripMessageContent)\\(\" app/src $G" \
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | |
-| 게이트 결과 | |
-| 설계 대비 차이 | |
-| Product/UX 파생 검토 | |
-| 발견 | |
+| 구현 보고 | - 보호 시험 원본 11개를 `gate.json` 사본 위치에 바이트 그대로 복사(기존 S-12 21개는 이미 일치 확인).<br>- `prototype.patch`(52 파일 — 생산 38 · `session-facts.test.ts` · `acp-received.test.ts` 삭제 · `ui-thread-rules.mjs` · `session-events-harness.testfixture.ts` · 문서 10)를 적용해 처리기 · 조정자 · 송신기 · 두 어댑터 · 흉내 어댑터 · wire 로그 · 현재 상태 문서를 끝 상태로 옮겼다.<br>- 비보호 시험 36파일(VP-09 5 · VP-10 8 · VP-11 23) + 표본 5파일(`turn-publisher`, `turn-failure.scenario`, `persistence-scenarios`, `publisher`, `concurrency-identity`) + 게이트 밖/타입 전용 파일(`native-history`, `wire-log`, `artifact-sdk-live`, `send.agent-profile`, `session-resources.claude-assembly`, `mcp-reconcile`, `session.load`, `statusLine.waitPhase`)을 `LiveChannel.run()` · `ProcessorEvent` · `SessionEvent` · K1~K6 계약으로 이전했다.<br>- `gate` · `lint` · `typecheck`(node/web/test) · `check-ui-thread` · `check-doc-inventory --check` 모두 통과. |
+| 게이트 결과 | [`evidence/gate/r1.md`](evidence/gate/r1.md) — **PASS** (494s / 600s)<br>- 보호 시험 32/32 동일<br>- pair 16/16 통과(VP-01 10 · VP-02 8 · VP-03 19 · VP-04 50 · VP-05 225 · VP-06 19 · VP-07 30 · VP-08 32 · VP-09 179 · VP-10 159 · VP-11 272 · VP-12 43 · VP-13 6 · VP-14 6 · VP-15 374 · VP-16 `check-ui-thread: OK`)<br>- 변이 186개: red 186 · green 0 · SKIP 0 · 찾은 것 0<br>- 로컬 보충 확인: `npm run lint`(0 errors, 20 warnings — 무관 기존 파일) · `npm run typecheck`(node/web/test 0 errors) · `node scripts/check-doc-inventory.mjs --check`(9 items, 126 channels, prose/links ok) · `wire-log.test.ts`(10/10) · `native-history.test.ts`(20/20). `session.load.test.ts` 는 컨테이너 `--ignore-scripts` 로 `better-sqlite3` 네이티브 바인딩 미빌드 상태(타입 오류 0). |
+| 설계 대비 차이 | 해당 없음(`prototype.patch` 를 그대로 적용했고 보호 시험·핵심 자리·`gate.json` 변경 0). |
+| Product/UX 파생 검토 | - 기존 결함 셋(prod 디버그 로그 대화 본문 · 거둔 도구의 성공 정착 · Work 빈 실패 저장 누락)은 AT-01 · AT-03 과 §8-B 로 닫힘 확인.<br>- 새 실패 경로 및 상태 표 누락 없음. 조용한 갱신(D-049)과 버리는 응답(D-050)에서 대기 중인 `user_message` · `idle` 경계가 다음 프레임으로 이어짐을 VP-09 시험(`session-runtime.insertion.test.ts`, `session-runtime.test.ts`)에서 확인. |
+| 발견 | - 비보호 시험 이전 중 기대값을 조정한 항목은 모두 plan §3-2~§3-4 · §8-B · D-048~D-058 의 결과다(응답 시작 `running` 선행 · 합성 `turn.aborted`/`telemetry` 미발행 · `oo.settled` 철회 정착 · `error.cause` 제거 · `prompt.accepted` `rowId` · `session.permission` · `session.info` `oo.patch` · `ChatActivitySnapshot.type` 제거).<br>- `session-runtime.insertion.test.ts` 의 프레임 밖 처리기 prompt 없는 삽입은 조용한 `user_message` 로 적체에 남아 다음 `listen()` 프레임 앞에 붙음(D-049).<br>- 컨테이너 환경 제약: `npm ci --ignore-scripts` 로 설치해 `better-sqlite3` 가 필요한 DB 시험(`session.load.test.ts`)과 전체 CI(`ci.yml`)는 push 후 GitHub Actions 에서 확인 필요. |
 
 ---
 

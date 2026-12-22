@@ -75,15 +75,6 @@ export function registerChatHandlers(deps: ChatDeps): BackgroundController {
     settleOpenToolRuns(turn, emitTurn, 'aborted', backgroundTasks.getState(sessionId))
     persistence.finalizeTurn(turn)
     turn.abortAcknowledged = true
-    publisher.publish({
-      route: 'relay',
-      turn,
-      event: {
-        type: 'turn.aborted',
-        sessionId,
-        reason: 'user_cancelled'
-      }
-    })
   }
 
   // chatSend 는 검증 실패를 reject 가 아닌 error 이벤트로 회신하는 특례 — handlePlain 으로
@@ -181,7 +172,7 @@ export function registerChatHandlers(deps: ChatDeps): BackgroundController {
     if (!turn) throw new Error('subagent-stop: no active turn for session')
     await stopSubagentTask(turn, req, {
       tracker: backgroundTasks,
-      settle: (t, ev) => settleSubagentTask(t, emitTurn, ev),
+      settle: (t, task) => settleSubagentTask(t, emitTurn, task),
       onWatchdog: (info) => getLogger().child('chat').warn('chat.subagent.stop.watchdog', info)
     })
   })

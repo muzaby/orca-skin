@@ -118,7 +118,7 @@ describe('계획 승인 턴 계약 — 생산(에이전트)', () => {
         acpClient: acpApprovalClient(async (action) => {
           actions.push(action)
           steps.push({
-            event: agentPermissionRequest('approval', action, 'plan-session'),
+            event: agentPermissionRequest('approval', action, 'plan-session') as never,
             persisted: true
           })
           return { behavior: 'allow' }
@@ -132,7 +132,28 @@ describe('계획 승인 턴 계약 — 생산(에이전트)', () => {
       expect(results[0]).toMatchObject({ behavior: 'allow', updatedInput: approved })
       expect(original).not.toHaveProperty('plan')
       // 임시 작업 폴더와 승인 요청마다 새로 만드는 세대는 표본의 `ROOT`·`GEN` 으로 바꿔 비교한다.
-      const normalized = JSON.stringify(steps)
+      // 0364: 승인 중개가 이제 `session.permission` (`oo`)을 내므로, 표본(`permission.requested`)과 같은 모양으로 비교한다.
+      const normalized = JSON.stringify(
+        steps.map((step) => {
+          const event = step.event as unknown as {
+            type: string
+            sessionId?: string
+            oo?: { approvalId: string; origin: string; action: unknown }
+          }
+          return event.type === 'session.permission' && event.oo
+            ? {
+                ...step,
+                event: {
+                  type: 'permission.requested',
+                  sessionId: event.sessionId,
+                  approvalId: event.oo.approvalId,
+                  origin: event.oo.origin,
+                  action: event.oo.action
+                }
+              }
+            : step
+        })
+      )
         .split(JSON.stringify(file).slice(1, -1))
         .join('ROOT/plans/review.md')
         .replace(/"generation":"[^"]+"/g, '"generation":"GEN"')

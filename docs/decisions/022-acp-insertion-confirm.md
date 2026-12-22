@@ -22,3 +22,8 @@
 - `acp-session-state.ts` 는 채널 세션의 출처 `_meta` 없는 `user_message` 만 `onInserted` 로 관찰한다(하위 세션 · 출처 있는 하네스 입력 제외).
 - `session-runtime.ts` 는 포트 어댑터의 `input.echo` 를 버리고 삽입 표지 + prompt 응답 `messageId` 대조로만 `input.echo`(`uuid` = 배치 키 · `nativeMessageId` = `messageId`)를 낸다. 표지는 같은 하네스 신호의 배치보다 앞에 서고, 짝 없는 표지·채널 회수 시 아무것도 내지 않는다.
 - `turn-coordinator.ts` 는 `confirmsByInsertion` 런타임에서 첫 모델 출력으로 확정하지 않으며, `session.updated` 이전 확정 신호는 세션 확정 뒤 다음 이벤트 앞에서 커밋한다.
+
+## 후속
+
+- [0364](../handoff/0364-processor-session-events/plan.md)가 확정 신호의 모양을 바꿨다 — 처리기는 `input.echo` 대신 삽입 표지 `processor.inserted`(같은 `uuid` · `nativeMessageId`)를 턴에 넘긴다. 대조 규칙과 자리는 그대로다.
+- 처리기가 어댑터의 옛 이벤트를 읽지 않으므로 echo 를 버리는 규칙은 없어졌고, 위의 `session.updated` 자리는 확정 패치를 실은 `session.info` 다.

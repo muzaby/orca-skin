@@ -22,7 +22,8 @@ import { OpenCodeWaitPhase } from './wait-phase'
 import { OpenCodeAcpSignals } from './acp-signals'
 import { createAcpContent } from '../../common/acp-content'
 import { ACP_CONFIG_DEFAULT, createAcpConfig } from '../../common/acp-config'
-import { createAcpLifecycle } from '../../common/acp-lifecycle'
+import { applyAcpSignals, createAcpLifecycle } from '../../common/acp-lifecycle'
+import { channelRun } from '../../common/channel-run'
 import { sendProviderValues } from '../../common/acp-background-facts'
 import type { BackgroundFact } from '../../../../shared/background-task'
 import {
@@ -31,7 +32,8 @@ import {
   AcpPortError,
   acpPromptUnsentError,
   withAcpContent,
-  type AcpAgentPort
+  type AcpAgentPort,
+  type AcpLifecycleSignal
 } from '../../common/acp-port'
 import {
   createAcpPromptQueue,
@@ -239,6 +241,12 @@ export function openCodeChannel(
     ...(sessionId ? { sessionId } : {}),
     reason: 'user_cancelled'
   })
+  // 구간이 열리기 전에 중단된 입력 — 빈 구간의 끝(cancelled)으로 알린다. 진행 중이면 하네스의 idle 이 끝이다.
+  const abortedBeforeRunning = (): void => {
+    if (lifecycle.state === 'idle')
+      applyAcpSignals(lifecycle, [{ kind: 'ended', stopReason: 'cancelled' }])
+    publish([aborted()])
+  }
   let activity: OpenCodeActivityMapper | undefined
   let iterator: AsyncGenerator<Event> | undefined
   let closed = false
@@ -256,18 +264,22 @@ export function openCodeChannel(
   let cleanup: Promise<void> | undefined
   // 사실은 그 묶음을 처리기에 넘기기 직전에 ACP 확장으로 낸다 — 제출 중 미룬 묶음의 사실은 함께 미뤄지고 닫히면 버린다.
   const queue: QueuedBatch[] = []
-  let submitting: QueuedBatch[] | undefined
+  // 넘기는 동안 온 하네스의 일 — 서버가 입력을 받으면 온 차례대로 내고, 거절하면 이 채널과 함께 버린다(받았는지 모르는
+  // 입력의 답을 저장 · 화면에 남기지 않는다).
+  let submitting: (() => void)[] | undefined
+  const deliver = (step: () => void): void => {
+    if (submitting) submitting.push(step)
+    else step()
+  }
   let wake: (() => void) | undefined
   const publish = (events: NormalizedEvent[], facts: BackgroundFact[] = []): void => {
     if (closed) return
     const batch = { batch: { sequence: ++sequence, events }, facts }
-    if (submitting) {
-      submitting.push(batch)
-      return
-    }
-    queue.push(batch)
-    wake?.()
-    wake = undefined
+    deliver(() => {
+      queue.push(batch)
+      wake?.()
+      wake = undefined
+    })
   }
   const abortSession = async (id: string): Promise<void> => {
     await client?.session.abort(
@@ -476,7 +488,7 @@ export function openCodeChannel(
     ]
       .filter(Boolean)
       .join('\n\n')
-    const pending: QueuedBatch[] = []
+    const pending: (() => void)[] = []
     submitting = pending
     try {
       for (const prelude of before)
@@ -596,7 +608,7 @@ export function openCodeChannel(
         ...(next.promptUuid ? { uuid: next.promptUuid } : {})
       }
     ])
-    for (const { batch, facts } of pending) publish(batch.events, facts)
+    for (const step of pending) step()
   }
   // 포트 prompt 묶음 넘기기(0353) — 마지막이 본 prompt 고 앞 prompt 들은 응답 없이 그 앞에 저장한다. 요청 키가
   // echo 상관키다. 열기만 한 채널의 첫 묶음이 세션을 만든다(지금 첫 제출과 같다).
@@ -647,7 +659,7 @@ export function openCodeChannel(
     } catch (error) {
       if (current.signal.aborted && !responseOpen) {
         // 지금처럼 중단을 알린다. 넘긴 뒤의 중단은 넘긴 것으로 본다(하네스가 받았을 수 있다).
-        publish([aborted()])
+        abortedBeforeRunning()
         if (ids) return ids
         throw error
       }
@@ -813,17 +825,51 @@ export function openCodeChannel(
           else if (!req.sessionId && submissionEpoch === 1 && submittedPrompt)
             rootFailure.responseInputIds = [submittedPrompt]
         }
+        const idle =
+          event.type === 'session.idle' ||
+          (event.type === 'session.status' && event.properties.status.type === 'idle')
+        const ending =
+          idle &&
+          'sessionID' in event.properties &&
+          event.properties.sessionID === sessionId &&
+          responseOpen &&
+          (activity.root.sawAssistant || interrupted)
+        // 응답의 끝에서 남은 본문 완성과 사용량을 만든다 — ACP 에서는 구간을 닫는 idle 보다 먼저 간다.
+        const finished = ending ? activity.finish() : []
+        const closing = interrupted ? [aborted()] : finished
         if (acpSignals) {
           const received = mapped.events.flatMap((value) =>
             value.type === 'input.received' && value.uuid
-              ? [{ uuid: value.uuid, text: value.text, origin: value.origin }]
+              ? [
+                  {
+                    uuid: value.uuid,
+                    text: value.text,
+                    origin: value.origin,
+                    ...(value.nativeMessageId ? { nativeMessageId: value.nativeMessageId } : {})
+                  }
+                ]
               : []
           )
-          for (const acpSignal of withAcpContent(acpSignals.map(event, received), [
+          const signals = withAcpContent(acpSignals.map(event, received), [
             ...acpContent.background(mapped.facts),
-            ...acpContent.map(mapped.events)
-          ]))
-            lifecycle.apply(acpSignal)
+            ...acpContent.map([...mapped.events, ...closing])
+          ])
+          // 열린 응답의 끝만 본문 없이도 구간으로 알린다 — 하네스는 쉬는 동안에도 idle 을 다시 알린다. 시작 전에 멈춘
+          // 응답은 수명 기계가 멈춤을 모르므로(쉬는 중의 멈춤은 버린다) 채널이 끝 사유를 정한다.
+          const settled = interrupted
+            ? signals.map((value): AcpLifecycleSignal =>
+                value.kind === 'ended' ? { kind: 'ended', stopReason: 'cancelled' } : value
+              )
+            : signals
+          // 백그라운드 목록은 이 입력의 답이 아니다 — 넘기는 동안에도 받는 즉시 알린다(0356).
+          const immediate = (value: AcpLifecycleSignal): boolean =>
+            submitting !== undefined && value.kind === 'background'
+          for (const value of settled) if (immediate(value)) lifecycle.apply(value)
+          const rest = settled.filter((value) => !immediate(value))
+          deliver(() => {
+            if (ending) applyAcpSignals(lifecycle, rest)
+            else for (const value of rest) lifecycle.apply(value)
+          })
         }
         if (mapped.events.some((value) => value.type === 'input.received')) {
           responseOpen = true
@@ -837,25 +883,18 @@ export function openCodeChannel(
           // The consumer can open the next turn as soon as it sees this batch, before the SSE
           // cleanup completes. This channel will accept no more inputs.
           retiredAfterFailure = true
+          // 이 채널은 idle 을 기다리지 않는다 — 지금 구간을 닫아 실패를 알린다(정리는 그 뒤에 한다).
+          const ended = acpSignals?.ended()
+          if (ended) deliver(() => lifecycle.apply(ended))
           publish(mapped.events, mapped.facts)
           return
         }
         if (mapped.events.length || mapped.facts.length) publish(mapped.events, mapped.facts)
-        const idle =
-          event.type === 'session.idle' ||
-          (event.type === 'session.status' && event.properties.status.type === 'idle')
-        if (
-          idle &&
-          'sessionID' in event.properties &&
-          event.properties.sessionID === sessionId &&
-          responseOpen &&
-          (activity.root.sawAssistant || interrupted)
-        ) {
+        if (ending) {
           waitPhase.end()
           responseOpen = false
           connection.mcpControl?.resourceActivityChanged()
-          const events = activity.finish()
-          publish(interrupted ? [aborted()] : events)
+          publish(closing)
           interrupted = false
         }
       }
@@ -877,17 +916,20 @@ export function openCodeChannel(
             ...(sessionId ? { sessionId } : {}),
             error: classifyOpenCodeError(error, 'provider_connection_error')
           }
-      if (failure && !closed)
-        for (const acpSignal of acpContent.map([failure])) lifecycle.apply(acpSignal)
-      if (!cancelledRun)
-        lifecycle.apply({
-          kind: 'ended',
-          stopReason: 'error',
-          error: {
-            code: ACP_INTERNAL_ERROR,
-            message: error instanceof Error ? error.message : String(error)
-          }
+      if (failure) {
+        const failed = acpContent.map([failure])
+        deliver(() => {
+          for (const acpSignal of failed) lifecycle.apply(acpSignal)
+          lifecycle.apply({
+            kind: 'ended',
+            stopReason: 'error',
+            error: {
+              code: ACP_INTERNAL_ERROR,
+              message: error instanceof Error ? error.message : String(error)
+            }
+          })
         })
+      }
       if (!closed) publish(cancelledRun ? [aborted()] : [failure!])
     } finally {
       waitPhase.end()
@@ -922,6 +964,7 @@ export function openCodeChannel(
       await pumping
     }
   }
+  const output = batches()
   const live: LiveTurn = {
     providerGeneration: generation,
     async submitInitial(signal) {
@@ -974,7 +1017,8 @@ export function openCodeChannel(
         ...(partial ? { partial: true } : {})
       }
     },
-    eventBatches: batches(),
+    run: channelRun(output, lifecycle),
+    eventBatches: output,
     close,
     pushTurn: async (next) => {
       if (retiredAfterFailure && !next.signal?.aborted) return { kind: 'restartBeforeAccept' }
@@ -986,7 +1030,7 @@ export function openCodeChannel(
         await submit(next)
       } catch (error) {
         if (admission.signal.aborted && !responseOpen) {
-          publish([aborted()])
+          abortedBeforeRunning()
           return { kind: 'accepted' }
         }
         if (error instanceof McpAdmissionError) throw error

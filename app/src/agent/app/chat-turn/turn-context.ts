@@ -216,7 +216,7 @@ export function buildTurnContext<W>(input: BuildTurnContextInput<W>): TurnContex
           )
         }
       : {}),
-    // 0067 AC9 — 세션 id 확정 전 큐 키. coordinator 가 session.updated 에서 실 id 로 rekey.
+    // 0067 AC9 — 세션 id 확정 전 큐 키. coordinator 가 세션 확정 패치에서 실 id 로 rekey.
     queueKey: input.queueKey,
     ...(input.onSessionConfirmed ? { onSessionConfirmed: input.onSessionConfirmed } : {})
   }

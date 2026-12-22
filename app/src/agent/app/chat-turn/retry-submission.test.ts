@@ -1,20 +1,25 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { NormalizedEvent } from '../../../shared/ipc'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { AcpSessionUpdate } from '../../../shared/acp/v2'
+import type { LiveChannel } from '../../../node/adapters/common/types'
+import type { TurnRequest } from '../../adapters/common/turn'
 import { concurrencyFixture } from './concurrency-identity.testfixture'
 
 // Real buildTurnRequest + SessionRuntime + TurnCoordinator + PendingMessageQueue with a reserved
 // initial prompt. Only the SDK stream is replaced.
-const terminal: NormalizedEvent = { type: 'telemetry', sessionId: 's1' }
+const runningState: AcpSessionUpdate = { sessionUpdate: 'state_update', state: 'running' }
+const idleState: AcpSessionUpdate = {
+  sessionUpdate: 'state_update',
+  state: 'idle',
+  stopReason: 'end_turn'
+}
 
 afterEach(() => vi.useRealTimers())
 
-function failingLive(message: string): LiveTurn {
+function failingLive(message: string): LiveChannel {
   return {
-    eventBatches: (async function* (): AsyncGenerator<ProviderMessageBatch> {
-      yield* []
+    run: async () => {
       throw new Error(message)
-    })(),
+    },
     close: () => {},
     interrupt: vi.fn(async () => undefined),
     setPermissionMode: async () => {},
@@ -24,11 +29,12 @@ function failingLive(message: string): LiveTurn {
   }
 }
 
-function endingLive(...events: NormalizedEvent[]): LiveTurn {
+function endingLive(req: TurnRequest, ...updates: AcpSessionUpdate[]): LiveChannel {
   return {
-    eventBatches: (async function* (): AsyncGenerator<ProviderMessageBatch> {
-      yield { sequence: 0, events }
-    })(),
+    run: async () => {
+      for (const update of updates) req.acpClient?.update({ sessionId: 's1', update })
+      return { unbound: [] }
+    },
     close: () => {},
     interrupt: vi.fn(async () => undefined),
     setPermissionMode: async () => {},
@@ -61,9 +67,10 @@ function setup(): ReturnType<typeof concurrencyFixture> & {
     samples,
     errors: () =>
       f.events
-        .filter((ev) => ev.type === 'error')
-        .map((ev) => (ev as { error: { message: string } }).error.message),
-    retries: () => f.events.filter((ev) => ev.type === 'turn.retrying').length
+        .filter((ev) => ev.type === 'session.state' && ev.oo?.error !== undefined)
+        .map((ev) => (ev as { oo: { error: { message: string } } }).oo.error.message),
+    retries: () =>
+      f.events.filter((ev) => ev.type === 'session.notice' && ev.oo?.retry !== undefined).length
   })
 }
 
@@ -84,11 +91,27 @@ describe('turn retry resends the same reserved input (0301 R-02)', () => {
       expect(f.samples.length).toBe(atRetry)
       await vi.advanceTimersByTimeAsync(1)
       expect(f.sendMessage).toHaveBeenCalledTimes(2)
-      f.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'answer' } }, terminal)
+      f.emit(
+        runningState,
+        {
+          sessionUpdate: 'agent_message_chunk',
+          messageId: 'm1',
+          content: { type: 'text', text: 'answer' }
+        },
+        idleState
+      )
       await vi.advanceTimersByTimeAsync(0)
       await running
       expect(f.samples.slice(0, 3)).toEqual(['submitted', 'submitting', 'submitted'])
-      expect(f.events.map((ev) => ev.type)).toContain('telemetry')
+      expect(
+        f.events.some(
+          (ev) =>
+            ev.type === 'session.state' &&
+            ev.acp?.sessionUpdate === 'state_update' &&
+            ev.acp.state === 'idle' &&
+            ev.acp.stopReason === 'end_turn'
+        )
+      ).toBe(true)
       expect(f.errors()).toEqual([])
       const prompts = f.sendMessage.mock.calls.map(
         (call) => (call as unknown as [{ promptUuid?: string }])[0].promptUuid
@@ -194,7 +217,15 @@ describe('turn retry resends the same reserved input (0301 R-02)', () => {
         [{ signal: { aborted: true } }],
         [{ signal: { aborted: false } }]
       ])
-      f.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'answer' } }, terminal)
+      f.emit(
+        runningState,
+        {
+          sessionUpdate: 'agent_message_chunk',
+          messageId: 'm1',
+          content: { type: 'text', text: 'answer' }
+        },
+        idleState
+      )
       await vi.runAllTimersAsync()
       await running
       expect(f.retries()).toBe(0)
@@ -206,9 +237,18 @@ describe('turn retry resends the same reserved input (0301 R-02)', () => {
 
   it('H a flush turn that fails synchronously keeps its own input held and stops the chain', async () => {
     const f = setup()
-    f.sendMessage.mockImplementationOnce(() => {
+    f.sendMessage.mockImplementationOnce((req) => {
       f.queueHeld('later', 'held-1')
-      return endingLive({ type: 'message.delta', sessionId: 's1', delta: { text: 'a' } }, terminal)
+      return endingLive(
+        req,
+        runningState,
+        {
+          sessionUpdate: 'agent_message_chunk',
+          messageId: 'm1',
+          content: { type: 'text', text: 'a' }
+        },
+        idleState
+      )
     })
     f.sendMessage.mockImplementationOnce(() => {
       throw new Error('flush spawn failed')

@@ -52,9 +52,9 @@
 ### 1.3 장수명 세션 채널 (close 정책)
 
 - **effort 라이브 적용**: `SessionRuntime`이 후속 요청의 effort를 `pushTurn`에 전달하고 ClaudeAdapter가 마지막 적용값과 다를 때만 입력 전송 전에 `applyFlagSettings({ effortLevel })`를 호출한다. 성공 후에만 적용값을 기록하므로 실패한 턴은 입력을 보내지 않고 다음 전송에서 재시도한다.
-- **`persistent`** + 어댑터 `acpPrompt` / `pushTurn` 구현(claude·opencode): 한 번의 spawn(SDK `query`/서브프로세스)이 세션 수명 동안 살아남는다. **단일 채널 pump**가 provider 원본 메시지 단위 `ProviderMessageBatch`를 소비하며 **프레임(1 프레임 = 1 턴)** 으로 절단한다. 배치 전 이벤트를 같은 목적지에 넣은 뒤 terminal 전이를 적용하므로 한 원본 메시지의 `[telemetry,error]`가 서로 다른 턴으로 갈라지지 않는다. terminal에서는 프레임만 닫고 채널은 유지하며, `acpPrompt` 어댑터는 채널을 `openOnly` 로 연 뒤 모든 입력을 `acp.prompt` 로 제출한다([ADR-021](../../decisions/021-acp-prompt-submission.md)).
+- **`persistent`** + 어댑터 `acpPrompt` / `pushTurn` 구현(claude·opencode): 한 번의 spawn(SDK `query`/서브프로세스)이 세션 수명 동안 살아남는다. 처리기는 채널의 `run()`을 한 번 부르고, 채널이 client 로 낸 ACP 갱신을 받은 차례대로 세션 이벤트로 바꿔 **프레임(1 프레임 = 1 턴)** 에 넣는다. 프레임은 채널 세션의 `idle`이 닫고 채널은 유지한다 — 그 응답의 사용량과 마지막 내용은 `idle`보다 먼저 온다. 중단한 응답의 `idle`은 다음 프레임 맨 앞에 실려 창에만 가고, 끝 사유 없는 `idle`(남은 실패)은 프레임을 닫지 않는다. `acpPrompt` 어댑터는 채널을 `openOnly` 로 연 뒤 모든 입력을 `acp.prompt` 로 제출한다([ADR-021](../../decisions/021-acp-prompt-submission.md)).
 - **`oneshot`** 또는 미지원(mock): 턴-스코프(매 턴 fresh spawn, terminal 에서 핸들 close) — 0067 이전 동작 보존.
-- **프레임 밖 이벤트**(CLI 가 자기 큐 잔존분을 자동 픽업해 시작한 턴): `SessionRuntime` 의 `unframed` 버퍼 + `hasUnframedBacklog` 로 노출 → 자동 연속 프레임 오픈(배선은 `app/chat-turn/post-turn.ts`).
+- **프레임 밖 이벤트**(CLI 가 자기 큐 잔존분을 자동 픽업해 시작한 턴): `SessionRuntime` 의 `unframed` 버퍼 + `hasUnframedBacklog` 로 노출 → 자동 연속 프레임 오픈(배선은 `app/chat-turn/post-turn.ts`). 상태 · 설정 · 백그라운드 표시처럼 답이 아닌 갱신은 프레임을 열지 않고 다음 프레임 앞에 실린다.
 - **채널 사망 시**(서브프로세스 종료·스트림 에러): 다음 `send` 는 spawn+resume 콜드 패스. 이월 잔여(미소비 flushed 재주입 + held)는 `takeForRespawn` 이 프렐류드 배치로 앞세운다.
 - **provider 경계 respawn(0118)**: env/providerSettings 는 spawn-바운드(`pushTurn` 미전달)이므로, 유휴 세션 send 에서 providerKey 가 바뀌면(`crossesProviderBoundary`, `features/harnesses`) 호출자(`app/chat-turn/runtime-entry.ts`)가 `teardownChannel()` 로 채널을 내려 그 턴을 spawn+resume 콜드 패스로 보낸다 — 위 이월 경로가 그대로 동작.
 - **settings 변경 respawn(0125)**: 같은 provider 라도 `settings.json` 이 제자리 수정(토큰 로테이션·base URL 교체)되면 spawn 시점 주입본(`SessionRuntime.spawnedProviderSettings` 기록)과 이번 턴 해석본의 내용 비교(`providerSettingsChangedSinceSpawn`, `features/harnesses`)로 동일하게 respawn 한다 — 미변경 상시 경로는 resolve 캐시 동일 참조 fast-path.
@@ -80,7 +80,7 @@ Decision rationale: [ADR-007](../../decisions/007-queued-input-next-turn.md).
 | **flushed** | 턴 프롬프트 또는 프렐류드로 예약·전달한 배치 | 취소 거부 후 `message.submitted(true)`로 재동기화 |
 | **consumed** | 소비 확정(`confirm` → `drainConfirmed`) | 확정됨 |
 
-포트 prompt 어댑터(`confirmsByInsertion`)에서 대기 배치의 소비 확정은 하네스 삽입(`user_message`)과 `session/prompt` 응답 `messageId` 대조로 처리기가 내는 `input.echo` 신호다 — 첫 모델 출력으로 확정하지 않는다([ADR-022](../../decisions/022-acp-insertion-confirm.md)). `confirmsByInsertion` 을 알리지 않는 지금 길 런타임(개발 모드 mock 등)만 첫 모델 출력 확정과 어댑터 echo 를 유지한다. 커밋은 `message.committed`를 통해 DB 영속·preview·renderer 승격으로 이어지며, `chat:send` 시점 선영속은 없다.
+포트 prompt 어댑터(`confirmsByInsertion`)에서 대기 배치의 소비 확정은 하네스 삽입(`user_message`)과 `session/prompt` 응답 `messageId` 대조로 처리기가 내는 표지 `processor.inserted`다 — 첫 모델 출력으로 확정하지 않는다([ADR-022](../../decisions/022-acp-insertion-confirm.md)). `confirmsByInsertion` 을 알리지 않는 지금 길 런타임(개발 모드 mock 등)만 첫 모델 출력 확정과 어댑터 echo 를 유지한다. 커밋은 `prompt.accepted`를 통해 DB 영속·preview·renderer 승격으로 이어지며, `chat:send` 시점 선영속은 없다.
 
 중단 후 재개 정책은 `features/chat/post-turn.ts`의 `abortResumePolicy`가 소유한다. `TurnContext.abortContinuation`의 `'reception'`은 태스크 중지 후 수신 재개, `'send-now'`는 태스크를 유지한 채 재개이며, 새 연속 턴에는 이 표식을 상속하지 않는다. renderer는 `message.queued/submitted/committed/cancelled`로 큐를 관찰하고 `sendNowRequested`는 버튼 숨김에만 사용한다.
 

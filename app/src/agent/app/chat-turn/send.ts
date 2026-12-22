@@ -27,6 +27,7 @@ import type { SteerFlushBatch, TurnExtensions, TurnRequest } from '../../adapter
 import type { SessionAdapter } from '../../../node/adapters/common/types'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { normalizeAttachments } from '../../../node/features/chat/attachments'
+import { sessionPatchEvent } from '../../contracts/session-facts'
 import { TurnCoordinator } from '../../features/chat/turn-coordinator'
 import type { SessionRuntime } from '../../features/sessions/session-runtime'
 import { getLogger } from '../../../node/infra/log'
@@ -362,20 +363,16 @@ export async function handleChatSend(
         worktrees: deps.worktrees,
         // 세 번째 쓰기(§13) — DB 두 쓰기가 끝난 뒤에만 화면을 옮긴다. 렌더러는 `patch.cwd` 로
         // 경로·브랜치·diff 를 원본으로 되돌린다. 버스가 아니라 forward 로 보낸다:
-        // `HistoryWriter` 의 `session.updated` 는 세션 **생성** 경로라 여기에 오면 안 된다.
+        // `HistoryWriter` 의 세션 확정 패치는 세션 **생성** 경로라 여기에 오면 안 된다.
         onRecovered: ({ sessionId, executionCwd }) =>
           publisher.publish({
             route: 'direct',
             owner: event.sender,
             turn: null,
-            event: {
-              type: 'session.updated',
-              sessionId,
-              patch: { cwd: executionCwd, worktree: null }
-            }
+            event: sessionPatchEvent(sessionId, { cwd: executionCwd, worktree: null })
           }),
         // 0211 — 준비 진행을 화면에 옮긴다. 이벤트에 `sessionId` 가 없다: 발급 전이라
-        // renderer 가 `pendingNewChatKey` 로 라우팅한다(`message.queued` 와 같은 규칙).
+        // renderer 가 `pendingNewChatKey` 로 라우팅한다(`prompt.queued` 와 같은 규칙).
         onProgress: (step) =>
           sendChatEvent(event.sender, { type: 'worktree.progress', sessionId: '', oo: { step } }),
         onManaged: (display) => {
@@ -436,21 +433,17 @@ export async function handleChatSend(
           continuityLang,
           queueKey: provisionalKey,
           // 세션 id 가 서면 표시 정본을 보낸다. 0210 D-109 와 같은 자리·같은 wire —
-          // 새 variant 없이 `session.updated` 의 patch 에 얹는다.
+          // 새 이벤트 없이 세션 확정 패치에 얹는다.
           onSessionConfirmed: (sessionId: string): void => {
             publisher.publish({
               route: 'direct',
               owner: event.sender,
               turn: null,
-              event: {
-                type: 'session.updated',
-                sessionId,
-                patch: {
-                  projectId: boundProjectId,
-                  ...(projectCreated ? { projectCreated: true } : {}),
-                  ...(worktreeDisplay ? { worktree: worktreeDisplay } : {})
-                }
-              }
+              event: sessionPatchEvent(sessionId, {
+                projectId: boundProjectId,
+                ...(projectCreated ? { projectCreated: true } : {}),
+                ...(worktreeDisplay ? { worktree: worktreeDisplay } : {})
+              })
             })
             projectCreated = false
           },
@@ -603,7 +596,7 @@ export async function handleChatSend(
         route: 'direct',
         owner: wc,
         turn: null,
-        event: { type: 'session.updated', sessionId, patch: { permissionMode } }
+        event: sessionPatchEvent(sessionId, { permissionMode })
       })
     }
     if (payload.sessionId) publishPermissionMode(payload.sessionId)
@@ -753,11 +746,7 @@ export async function handleChatSend(
                 route: 'direct',
                 owner: wc,
                 turn: null,
-                event: {
-                  type: 'session.updated',
-                  sessionId,
-                  patch: { permissionMode: settled }
-                }
+                event: sessionPatchEvent(sessionId, { permissionMode: settled })
               })
             }
             return { ...prepared, permissionMode: settled }

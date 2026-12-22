@@ -13,7 +13,7 @@ import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import type { HostToShell } from '../../../shared/host-protocol'
 import { parseAgentKind } from '../../../shared/agent-kind'
-import type { DebugMockState, NormalizedEvent, SkillInfo } from '../../../shared/ipc'
+import type { DebugMockState, SkillInfo } from '../../../shared/ipc'
 import { resourceQuery } from '../../adapters/common/resource-query'
 import { loadClaudeSdk } from '../../adapters/claude/sdk'
 import { claudeNativePaths } from '../../../node/adapters/claude/native-paths'
@@ -22,9 +22,9 @@ import {
   openCodeGlobalConfigFiles,
   openCodeGlobalPluginFingerprint
 } from '../../adapters/opencode'
-import type { SessionPublisher } from '../../contracts/session-publisher'
+import { channelStateOf, sessionPatchOf } from '../../contracts/session-facts'
+import type { SessionPublisher, TurnEmit } from '../../contracts/session-publisher'
 import type { ClientRef } from '../../../node/contracts/client'
-import type { TurnContext } from '../../../node/contracts/turn'
 import { ApprovalCoordinator } from '../../features/approvals/coordinator'
 import { PermissionModeController } from '../../features/approvals/permission-mode-controller'
 import { prepareOutputDirectory } from '../../../node/features/artifacts/files'
@@ -43,7 +43,6 @@ import { ActiveTurnTracker } from '../../features/sessions/active-turn-tracker'
 import { BoundedRuntimeCapPolicy } from '../../features/sessions/runtime-cap-policy'
 import { clientLeaseKey } from '../../features/sessions/session-chain-lease'
 import { createSessionPublisher } from '../../features/sessions/session-publisher'
-import { SessionRuntime } from '../../features/sessions/session-runtime'
 import { RuntimeSupervisor } from '../../features/sessions/supervisor'
 import { WorktreeService } from '../../features/worktrees/service'
 import { nativeFileMutations } from '../../infra/config/file-mutation'
@@ -117,11 +116,7 @@ import { createAgentCallOps } from './agent-ops'
 import { createBackgroundRecords, type BackgroundRecords } from './background-records'
 import { createDataLink, type DataLink } from './data-link'
 import { createLifecycleEmitter, type LifecycleEmitter } from './lifecycle-emitter'
-import {
-  createPersistenceSender,
-  toScreenEvent,
-  type PersistenceSender
-} from './persistence-sender'
+import { createPersistenceSender, type PersistenceSender } from './persistence-sender'
 import { createReportForwarder, type ReportForwarder } from './report-forwarder'
 import { createSessionMetaCache, type SessionMetaCache } from './session-meta'
 import { createSettingsMirror, type SettingsMirror } from './settings-mirror'
@@ -240,7 +235,6 @@ export class AgentBootstrap implements HostAssembly {
       newId: randomUUID,
       link: this.dataLink.link,
       sendEvent: (owner, ev) => sendChatEvent(owner, ev),
-      takeAcp: (turn, ev) => (turn.live instanceof SessionRuntime ? turn.live.takeAcp(ev) : []),
       failTurn: (turn, message) => {
         turn.controller.abort()
         this.publisher!.publish({
@@ -248,9 +242,9 @@ export class AgentBootstrap implements HostAssembly {
           owner: turn.owner,
           turn,
           event: {
-            type: 'error',
+            type: 'session.state',
             sessionId: turn.dbSessionId ?? '',
-            error: { category: 'stream_error', message, retryable: false }
+            oo: { error: { category: 'stream_error', message, retryable: false } }
           }
         })
       }
@@ -514,13 +508,10 @@ export class AgentBootstrap implements HostAssembly {
     const publisher = (this.publisher = createSessionPublisher<ClientRef>({
       persist: (turn, ev) => this.sender.onTurnEvent(turn, ev),
       title: (turn, ev) => {
-        if (ev.type === 'session.updated' || ev.type === 'telemetry') titles.maybeStart(turn)
+        if (sessionPatchOf(ev) || channelStateOf(ev)?.stopReason) titles.maybeStart(turn)
       },
       relay: (turn, ev) => this.sender.relay(turn, ev),
-      sendChat: (owner, ev) => {
-        const se = toScreenEvent(ev)
-        if (se) sendChatEvent(owner, se)
-      },
+      sendChat: (owner, ev) => sendChatEvent(owner, ev),
       broadcastBackground: (event) => broadcastBackgroundEvent(event),
       reportStageError: (stage, error, input) => {
         reportError({
@@ -557,13 +548,11 @@ export class AgentBootstrap implements HostAssembly {
             transport
           )
       },
-      emit: (event) => {
-        const activitySnapshot = { ...event } as Record<string, unknown>
-        delete activitySnapshot.type
+      emit: (snapshot) => {
         broadcastChatEvent({
           type: 'session.activity',
-          sessionId: event.sessionId,
-          oo: { activity: activitySnapshot as Omit<typeof event, 'type'> }
+          sessionId: snapshot.sessionId,
+          oo: { activity: snapshot }
         })
         this.projectResourceSync?.activityChanged()
         this.registry.get('opencode')?.resourceActivityChanged?.()
@@ -868,7 +857,7 @@ export class AgentBootstrap implements HostAssembly {
     const supervisor = this.supervisor
     const publisher = this.publisher
     if (supervisor && publisher) {
-      const emit = (turn: TurnContext<ClientRef>, ev: NormalizedEvent): void => {
+      const emit: TurnEmit<ClientRef> = (turn, ev) => {
         try {
           publisher.publish({ route: 'turn', turn, event: ev })
         } catch (e) {

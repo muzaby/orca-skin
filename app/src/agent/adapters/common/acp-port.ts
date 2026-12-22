@@ -159,6 +159,8 @@ export type AcpLifecycleSignal =
       messageId: string
       content?: AcpContentBlock[]
       origin?: ReceivedMessageOrigin
+      /** 하네스 기록의 메시지 id — 삽입 id 와 다를 때가 있다(하네스가 스스로 넣은 입력). */
+      nativeMessageId?: string
     }
   | { kind: 'running' }
   | { kind: 'blocked'; key: string }

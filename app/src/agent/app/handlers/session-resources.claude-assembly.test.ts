@@ -124,7 +124,7 @@ it(
         lookup: (id) => (id === 'S' ? live : undefined),
         projectSync: sync
       }) as typeof reader.read
-      await live.eventBatches[Symbol.asyncIterator]().next()
+      void (live as unknown as { run(): Promise<unknown> }).run()
       sync.tick()
       await vi.waitFor(
         () => {

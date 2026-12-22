@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
 import type { ChildProcess, spawn } from 'node:child_process'
 import type { ClientRef } from '../../../node/contracts/client'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { ProcessorEvent } from '../../contracts/session-facts'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { createOpenCodeAdapter } from '../../adapters/opencode'
 import { OpenCodeServerPool } from '../../adapters/opencode/v1/server'
@@ -239,8 +239,8 @@ function admission(
 async function collect(
   runtime: SessionRuntime,
   request: ReturnType<typeof buildTurnRequest>
-): Promise<NormalizedEvent[]> {
-  const events: NormalizedEvent[] = []
+): Promise<ProcessorEvent[]> {
+  const events: ProcessorEvent[] = []
   for await (const event of runtime.send(request)) events.push(event)
   return events
 }
@@ -314,7 +314,7 @@ describe('OpenCode submission through the production queue and session runtime',
       })
       expect(payloads[1].messageID).not.toBe(payloads[0].messageID)
       expect(events).toContainEqual({
-        type: 'input.echo',
+        type: 'processor.inserted',
         sessionId: 's1',
         nativeMessageId: payloads[1].messageID,
         text: 'Hello',
@@ -346,19 +346,27 @@ describe('OpenCode submission through the production queue and session runtime',
           // A committed claim is deliberately no longer eligible for admission.
           expect(request.canSubmitInitial!()).toBe(false)
           expect(events).toContainEqual({
-            type: 'input.echo',
+            type: 'processor.inserted',
             sessionId: 's1',
             nativeMessageId: messageID,
             text: 'Hello',
             uuid: request.promptUuid
           })
-          expect(events).toContainEqual({
-            type: 'message.completed',
-            sessionId: 's1',
-            nativeMessageId: `assistant-${messageID}`,
-            message: { text: 'Runtime reply' }
+          expect(events).toContainEqual(
+            expect.objectContaining({
+              type: 'session.message',
+              sessionId: 's1',
+              acp: expect.objectContaining({
+                sessionUpdate: 'agent_message',
+                content: [{ type: 'text', text: 'Runtime reply' }],
+                _meta: { 'com.orcinus-orca/nativeMessageId': `assistant-${messageID}` }
+              })
+            })
+          )
+          expect(events.at(-1)).toMatchObject({
+            type: 'session.state',
+            acp: { sessionUpdate: 'state_update', state: 'idle' }
           })
-          expect(events.at(-1)?.type).toBe('turn.ended')
         }
         expect(
           requests.filter((request) => new URL(request.url).pathname.endsWith('/prompt_async'))
@@ -389,7 +397,11 @@ describe('OpenCode submission through the production queue and session runtime',
     try {
       const events = await collect(runtime, request)
       expect(commit).toHaveBeenCalledOnce()
-      expect(events.map((event) => event.type)).toEqual(['session.updated', 'error'])
+      expect(events.map((event) => event.type)).toEqual([
+        'session.info',
+        'session.info',
+        'session.state'
+      ])
     } finally {
       runtime.close()
     }

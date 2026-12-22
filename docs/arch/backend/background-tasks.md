@@ -6,7 +6,7 @@
 
 `ClaudeBackgroundMapper`는 SDK 메시지를 원본 기록(`ProviderMessageRecord`, 종류 `provider.message`)과 해석된 백그라운드 사실(`BackgroundFact`)로 나눈다. 어댑터는 둘을 ACP 확장 갱신 `_com.orcinus-orca/provider_message`(`record`)·`_com.orcinus-orca/background_fact`(`fact`)로 처리기 client 에 내고(`agent/adapters/common/acp-background-facts.ts`), 그 메시지의 묶음보다 먼저 낸다. `SessionRuntime`은 현재 채널의 이 알림을 받은 차례대로 일반 턴 프레임과 draining 판정과 무관하게 관찰자에 넘긴다. 메인 result·턴 취소·listen 종료는 작업의 종료 증거가 아니다. 프로세스 종료는 연결 상태에 기록한다.
 
-백그라운드 상태의 원천은 백그라운드 사실 하나다. Claude(`ClaudeBackgroundMapper`)와 OpenCode(`OpenCodeActivityMapper`)는 하네스 신호를 어댑터 안에서 `BackgroundFact`로 정규화해 ACP 확장 `_com.orcinus-orca/background_fact`로만 낸다 — 어댑터 묶음(`ProviderMessageBatch`)은 사실을 싣지 않는다. main은 `subagent.task`나 도구 결과로 백그라운드 상태를 추적하지 않는다 — `subagent.task`는 transcript 카드 정착과 중단 요청의 id 상관표에만 쓴다. OpenCode는 child 세션 등록·백그라운드 표시와 같은 호출에서 `background.call`·`background.task`를 낸다.
+백그라운드 상태의 원천은 백그라운드 사실 하나다. Claude(`ClaudeBackgroundMapper`)와 OpenCode(`OpenCodeActivityMapper`)는 하네스 신호를 어댑터 안에서 `BackgroundFact`로 정규화해 ACP 확장 `_com.orcinus-orca/background_fact`로만 낸다 — 내용 갱신은 사실을 싣지 않는다. 에이전트 호스트는 갱신의 작업 `_meta`(`com.orcinus-orca/task`)나 도구 결과로 백그라운드 상태를 추적하지 않는다 — 작업 `_meta`는 transcript 카드 정착과 중단 요청의 id 상관표에만 쓴다. OpenCode는 child 세션 등록·백그라운드 표시와 같은 호출에서 `background.call`·`background.task`를 낸다.
 
 정본 이벤트를 한 번도 내지 않은 세션은 빈 상태다 — 대기 아님, 개수 0, 백그라운드 판정 false이고 중단 확정 대기는 즉시 끝난다. DEV 전용 mock 어댑터(`adapters/claude/mock*.ts`)는 정본 이벤트를 내지 않으므로 그 세션의 백그라운드 시나리오는 빈 상태로 동작한다.
 

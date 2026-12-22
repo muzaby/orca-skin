@@ -15,7 +15,7 @@
 | NormalizedEvent variant | **29** | `app/src/shared/ipc.ts` |
 | settings 키 | **27** | `app/src/node/shared/protocol.ts` |
 | main 수직 슬라이스 | **16** | `app/src/{main,agent,data,node}/features/` |
-| main contracts 모듈 | **6** | `app/src/{main,agent,data,node}/contracts/` |
+| main contracts 모듈 | **7** | `app/src/{main,agent,data,node}/contracts/` |
 | IPC 핸들러 | **24** | `app/src/{main,agent,data,node}/app/handlers/` |
 | DB 마이그레이션 | **40** | `app/src/data/infra/db/migrations/` |
 | renderer feature | **14** | `app/src/renderer/src/features/` |
@@ -32,7 +32,7 @@
 
 ### NormalizedEvent variant (29)
 
-`ChatActivitySnapshot` · `artifact.published` · `error` · `input.echo` · `input.received` · `message.cancelled` · `message.committed` · `message.completed` · `message.delta` · `message.queued` · `message.reasoning` · `message.reasoning.delta` · `message.submitted` · `output.captured` · `permission.requested` · `permission.resolved` · `response.boundary` · `session.compacted` · `session.schedules` · `session.updated` · `subagent.task` · `telemetry` · `tool.call.completed` · `tool.call.retracted` · `tool.call.started` · `turn.aborted` · `turn.ended` · `turn.retrying` · `worktree.preparing`
+`artifact.published` · `chat.activity` · `error` · `input.echo` · `input.received` · `message.cancelled` · `message.committed` · `message.completed` · `message.delta` · `message.queued` · `message.reasoning` · `message.reasoning.delta` · `message.submitted` · `output.captured` · `permission.requested` · `permission.resolved` · `response.boundary` · `session.compacted` · `session.schedules` · `session.updated` · `subagent.task` · `telemetry` · `tool.call.completed` · `tool.call.retracted` · `tool.call.started` · `turn.aborted` · `turn.ended` · `turn.retrying` · `worktree.preparing`
 
 ### settings 키 (27)
 
@@ -42,9 +42,9 @@
 
 `agents` · `approvals` · `artifacts` · `auth` · `chat` · `extensions` · `gate` · `harnesses` · `history` · `orchestration` · `plugins` · `scheduled-tasks` · `scheduler` · `sessions` · `usage` · `worktrees`
 
-### main contracts 모듈 (6)
+### main contracts 모듈 (7)
 
-`auth` · `client` · `ports` · `session-publisher` · `session-state` · `turn`
+`auth` · `client` · `ports` · `session-facts` · `session-publisher` · `session-state` · `turn`
 
 ### IPC 핸들러 (24)
 

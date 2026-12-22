@@ -8,7 +8,8 @@
 //   철회는 cancelled. 갱신은 그 도구가 난 세션으로 간다.
 // - 하위 에이전트: 부모 도구 호출 X 안의 일은 하위 세션 `subagent:X` 의 갱신이다. 그 세션의 첫 갱신 전에 X 가 난
 //   세션에 `subagent_update` 와 X 의 내용 조각 `{ type: 'session' }` 을 먼저 낸다(ACP 소개 규칙).
-//   작업 단계(subagent.task)는 하위 세션의 `state_update` 와 부모 쪽 `subagent_update.state` 거울로 낸다.
+//   작업 단계(subagent.task)는 하위 세션의 `state_update` 와 부모 쪽 `subagent_update.state` 거울로 낸다. 셸 · 그 밖의
+//   작업이 끝나면 그 터미널 · 합성 도구 호출 갱신이 `_meta` 에 정착 사실(띄운 도구 호출 id 포함)을 싣는다.
 // - ACP 필드가 없는 표시 값은 같은 이름의 `_meta["com.orcinus-orca/<필드>"]` 에 원형으로 싣는다.
 // - 하네스 입력 삽입·끝·오류는 수명 기계가 낸다. 처리기·창이 만드는 이벤트는 포트 밖이다.
 
@@ -32,15 +33,6 @@ import { acpChildSession, acpChildToolRun } from '../../../shared/acp-child-sess
 import { withIsErrorMeta, withRetractedMeta, withSessionMeta } from './acp-oo-meta'
 
 const META = 'com.orcinus-orca/'
-
-// 짝 장치(0359 T-03 · ADR-027, 4단계에서 지운다) — 내용 갱신 값 → 그 갱신을 만든 어댑터 출력. 처리기가 받은 갱신을
-// 원천 이벤트와 함께 저장 스트림에 싣는다. ACP 값(`_meta` 포함)에는 싣지 않는다.
-const sources = new WeakMap<object, NormalizedEvent>()
-
-/** 내용 갱신의 원천 어댑터 출력(짝). 수명 기계가 낸 갱신(상태 전이 · 삽입)과 백그라운드 갱신은 짝이 없다. */
-export function acpSourceOf(update: object): NormalizedEvent | undefined {
-  return sources.get(update)
-}
 
 export { acpChildSession }
 
@@ -164,10 +156,7 @@ export function createAcpContent(
   const tasks = new Map<string, { final: boolean }>()
   let listed: AcpBackgroundWork[] | undefined
   let out: AcpLifecycleSignal[] = []
-  // 지금 대응 중인 어댑터 출력 — 그 사이에 낸 갱신의 짝이다.
-  let source: NormalizedEvent | undefined
   const emit = (update: OoAcpSessionUpdate, session?: string): void => {
-    if (source) sources.set(update, source)
     out.push(session ? { kind: 'update', update, session } : { kind: 'update', update })
   }
   // 하위 세션 X 를 처음 쓰기 전에 X 가 난 세션에 소개한다. 반환값은 하위 세션 id.
@@ -278,7 +267,6 @@ export function createAcpContent(
     },
     background(events) {
       out = []
-      source = undefined
       for (const event of events) {
         if (event.type === 'background.snapshot') {
           // 하네스가 목록(level)을 알리면 그것이 목록이다 — 바꿔 끼운다.
@@ -363,7 +351,6 @@ export function createAcpContent(
       }
 
       for (const event of events) {
-        source = event
         switch (event.type) {
           case 'message.delta':
           case 'message.reasoning.delta': {
@@ -481,11 +468,11 @@ export function createAcpContent(
               )
             break
           case 'subagent.task': {
-            // 셸·그 밖의 작업은 하위 세션이 아니다 — 터미널 · 합성 도구 호출로 간다(background).
             const known = event.taskId ? kinds.get(event.taskId) : undefined
-            if (known && known !== 'subagent') break
-            const id = child(event.toolUseId, event.description, event.subagentType)
-            const parent = toolSession.get(event.toolUseId)
+            // 셸·그 밖의 작업은 하위 세션이 아니다 — 터미널 · 합성 도구 호출로 간다(background). 처리기가 띄운 도구 호출을
+            // 정착할 사실만 그 갱신에 싣는다. 알리지 않은 작업(전경)은 그 도구 호출의 결과가 끝을 말한다.
+            const plain = known !== undefined && known !== 'subagent'
+            if (plain && event.phase !== 'settled') break
             const task = Object.fromEntries(
               defined({
                 phase: event.phase,
@@ -500,9 +487,25 @@ export function createAcpContent(
                 summary: event.summary,
                 runState: event.runState,
                 isBackgrounded: event.isBackgrounded,
-                background: event.background
+                background: event.background,
+                ...(plain ? { toolUseId: event.toolUseId } : {})
               })
             )
+            if (plain) {
+              const taskId = event.taskId!
+              const _meta = { [META + 'task']: task }
+              if (terminals.has(taskId))
+                emit({ sessionUpdate: 'terminal_update', terminalId: taskId, _meta })
+              else if (tasks.has(taskId))
+                emit({
+                  sessionUpdate: 'tool_call_update',
+                  toolCallId: acpTaskToolCall(taskId),
+                  _meta
+                })
+              break
+            }
+            const id = child(event.toolUseId, event.description, event.subagentType)
+            const parent = toolSession.get(event.toolUseId)
             const state = taskState(event)
             if (event.taskId) childTask.set(id, event.taskId)
             // 하위 작업이 끝나면 멈출 대상이 아니다 — cancel 능력을 거둔다.
@@ -594,7 +597,6 @@ export function createAcpContent(
             break
         }
       }
-      source = undefined
       return out
     }
   }

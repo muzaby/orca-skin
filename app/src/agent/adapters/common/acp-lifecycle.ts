@@ -18,7 +18,8 @@ import type {
   AcpStopReason
 } from '../../../shared/acp/v2'
 import type { AcpBackgroundWork } from '../../../shared/acp/v2'
-import { withErrorMeta, withFailureMeta } from './acp-oo-meta'
+import type { ClassifiedError } from '../../../shared/ipc'
+import { errorOfMeta, OO_NATIVE_MESSAGE_META, withErrorMeta, withFailureMeta } from './acp-oo-meta'
 import {
   ACP_ORIGIN_META,
   ACP_REQUEST_CANCELLED,
@@ -45,11 +46,27 @@ export interface AcpLifecycle {
   request<T>(session: string | undefined, send: (sessionId: string) => Promise<T>): Promise<T>
   /** 채널이 닫힌다. 뒤 신호는 버린다. */
   close(): void
+  /** 세션을 정하지 못한 채 닫힌 채널의 분류된 실패 — 보낼 세션이 없어 갱신으로 내지 못했다. 닫은 뒤에만 찬다. */
+  readonly unbound: readonly ClassifiedError[]
 }
 
 type Waiter = { resolve(response: AcpPromptResponse): void; reject(error: unknown): void }
 type WithMetaUpdate = { sessionUpdate?: unknown; _meta?: Record<string, unknown> | null }
 type UserMessage = Extract<AcpSessionUpdate, { sessionUpdate: 'user_message' }>
+
+/**
+ * 하네스 신호 한 묶음을 차례로 적용한다. 본문 없이 끝난 응답(로컬 명령 · running 전 중단)은 구간이 열린 적이 없으므로 빈
+ * 구간으로 알린다 — 처리기는 구간의 끝만 턴의 끝으로 읽는다. 실패가 함께 있으면 그 실패를 싣는 idle 이 끝이다.
+ */
+export function applyAcpSignals(
+  lifecycle: Pick<AcpLifecycle, 'apply'>,
+  signals: readonly AcpLifecycleSignal[]
+): void {
+  const has = (kind: AcpLifecycleSignal['kind']): boolean =>
+    signals.some((signal) => signal.kind === kind)
+  if (has('ended') && !has('failed')) lifecycle.apply({ kind: 'running' })
+  for (const signal of signals) lifecycle.apply(signal)
+}
 
 const notInserted = (): AcpPortError =>
   new AcpPortError({ code: ACP_REQUEST_CANCELLED, message: '채널이 닫혀 삽입되지 않았다' })
@@ -139,10 +156,13 @@ export function createAcpLifecycle(
     announceFailures()
   }
 
+  const unbound: ClassifiedError[] = []
+
   const machine: AcpLifecycle = {
     get state() {
       return state
     },
+    unbound,
     bind(id) {
       if (!id) return
       bound = id
@@ -157,7 +177,13 @@ export function createAcpLifecycle(
           seen.add(signal.messageId)
           const update: UserMessage = { sessionUpdate: 'user_message', messageId: signal.messageId }
           if (signal.content) update.content = signal.content
-          if (signal.origin) update._meta = { [ACP_ORIGIN_META]: signal.origin }
+          if (signal.origin)
+            update._meta = {
+              [ACP_ORIGIN_META]: signal.origin,
+              ...(signal.nativeMessageId
+                ? { [OO_NATIVE_MESSAGE_META]: signal.nativeMessageId }
+                : {})
+            }
           send(update)
           for (const waiter of waiters.get(signal.messageId) ?? [])
             waiter.resolve({ messageId: signal.messageId })
@@ -219,7 +245,10 @@ export function createAcpLifecycle(
     close() {
       end('cancelled')
       closed = true
-      held.length = 0
+      for (const { update } of held.splice(0)) {
+        const error = errorOfMeta((update as WithMetaUpdate)._meta)
+        if (error) unbound.push(error)
+      }
       for (const waiter of binding.splice(0)) waiter.reject(notInserted())
       for (const waiter of [...waiters.values()].flat()) waiter.reject(notInserted())
       waiters.clear()

@@ -330,16 +330,16 @@ describe('handleChatSend worktree production wiring', () => {
     )
     mocks.buildTurnContext.mock.calls[0]?.[0].onSessionConfirmed('confirmed')
     expect(mocks.sendChatEvent).toHaveBeenCalledWith(harness.sender, {
-      type: 'session.updated',
+      type: 'session.info',
       sessionId: 'confirmed',
-      patch: { projectId, projectCreated: true }
+      oo: { patch: { projectId, projectCreated: true } }
     })
     mocks.sendChatEvent.mockClear()
     mocks.buildTurnContext.mock.calls[0]?.[0].onSessionConfirmed('confirmed')
     expect(mocks.sendChatEvent).toHaveBeenCalledWith(harness.sender, {
-      type: 'session.updated',
+      type: 'session.info',
       sessionId: 'confirmed',
-      patch: { projectId }
+      oo: { patch: { projectId } }
     })
 
     expect(mocks.buildTurnContext).toHaveBeenCalledWith(
@@ -425,9 +425,9 @@ describe('handleChatSend worktree production wiring', () => {
       expect(harness.deps.ctx.db.ensurePathProject).not.toHaveBeenCalled()
       mocks.buildTurnContext.mock.calls[0]?.[0].onSessionConfirmed('continued')
       expect(mocks.sendChatEvent).toHaveBeenCalledWith(harness.sender, {
-        type: 'session.updated',
+        type: 'session.info',
         sessionId: 'continued',
-        patch: { projectId: 'original-project' }
+        oo: { patch: { projectId: 'original-project' } }
       })
       expect(mocks.buildTurnContext).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -449,9 +449,9 @@ describe('handleChatSend worktree production wiring', () => {
     })
     mocks.buildTurnContext.mock.calls[0]?.[0].onSessionConfirmed('confirmed')
     expect(mocks.sendChatEvent).toHaveBeenCalledWith(harness.sender, {
-      type: 'session.updated',
+      type: 'session.info',
       sessionId: 'confirmed',
-      patch: { projectId: 'existing-project' }
+      oo: { patch: { projectId: 'existing-project' } }
     })
   })
 
@@ -965,9 +965,9 @@ describe('handleChatSend — worktree 소실 폴백의 send 층 배선 (AC12 · 
     await resumeSend(harness, { kind: 'recovered', executionCwd: SOURCE, lostWorktreeRoot: LOST })
 
     expect(mocks.sendChatEvent).toHaveBeenCalledWith(harness.sender, {
-      type: 'session.updated',
+      type: 'session.info',
       sessionId: 'session-1',
-      patch: { cwd: SOURCE, worktree: null }
+      oo: { patch: { cwd: SOURCE, worktree: null } }
     })
     // 폴백은 오류가 아니다 — 같은 턴에서 error 이벤트가 나가면 화면이 두 말을 한다(AC13).
     for (const [, event] of mocks.sendChatEvent.mock.calls as Array<[unknown, { type: string }]>)
@@ -1008,7 +1008,11 @@ describe('handleChatSend — worktree 소실 폴백의 send 층 배선 (AC12 · 
 
     // 모든 send의 권한 정착 알림은 허용하되 경로 폴백/오류 이벤트가 섞이면 실패한다.
     expect(mocks.sendChatEvent.mock.calls.map(([, event]) => event)).toEqual([
-      { type: 'session.updated', sessionId: 'session-1', patch: { permissionMode: 'accept_edits' } }
+      {
+        type: 'session.info',
+        sessionId: 'session-1',
+        oo: { patch: { permissionMode: 'accept_edits' } }
+      }
     ])
     expect(mocks.buildTurnContext).toHaveBeenCalledWith(
       expect.objectContaining({ sessionMeta: expect.objectContaining({ cwd: LOST }) })

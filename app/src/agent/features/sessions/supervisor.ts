@@ -84,7 +84,7 @@ export class RuntimeSupervisor<W = unknown> {
     this.registry.startNew(owner, turn)
   }
 
-  // 새-채팅 pending 턴을 session.updated 도착 시 sessionId 키로 승격(코디네이터가 호출).
+  // 새-채팅 pending 턴을 세션 확정 패치 도착 시 sessionId 키로 승격(코디네이터가 호출).
   promote(turn: TurnContext<W>, sessionId: string): void {
     this.registry.promote(turn, sessionId)
     const lease = this.leases.all().find((candidate) => candidate.activeChild === turn)

@@ -43,9 +43,9 @@ describe('0249 VP-37 — 실제 권한 보고의 세션 소유권과 확정 순�
     f.observer.report('s1', 'plan')
     expect(f.controller.getCurrentMode('s1')).toBe('plan')
     expect(f.owner.send).toHaveBeenCalledExactlyOnceWith(CHANNELS.chatEvent, {
-      type: 'session.updated',
+      type: 'session.info',
       sessionId: 's1',
-      patch: { permissionMode: 'plan' }
+      oo: { patch: { permissionMode: 'plan' } }
     })
   })
 

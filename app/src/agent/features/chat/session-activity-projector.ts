@@ -231,7 +231,6 @@ export class SessionActivityProjector {
     if (attempts.size > 0 && residualCount === 0) this.residualAttempts.delete(sessionId)
     const backgroundTaskCount = this.deps.backgroundTasks.count(sessionId)
     return {
-      type: 'chat.activity',
       sessionId,
       revision,
       foreground,

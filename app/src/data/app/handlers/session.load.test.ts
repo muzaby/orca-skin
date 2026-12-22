@@ -162,7 +162,6 @@ describe('session history page IPC restores the persisted latest view', () => {
       contextWindow: 200000
     })
     const activity: ChatActivitySnapshot = {
-      type: 'chat.activity',
       sessionId: 's1',
       revision: 2,
       foreground: 'idle',

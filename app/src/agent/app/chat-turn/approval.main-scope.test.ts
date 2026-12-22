@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
-import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk'
 import type { ClientRef } from '../../../node/contracts/client'
-import type { ApprovalResolution, NormalizedEvent, PermissionAction } from '../../../shared/ipc'
+import type { ApprovalResolution, PermissionAction } from '../../../shared/ipc'
+import type { AcpSessionUpdate, AcpUpdateSessionNotification } from '../../../shared/acp/v2'
+import type { AcpClientPort } from '../../adapters/common/acp-port'
+import type { ProcessorEvent } from '../../contracts/session-facts'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { LiveChannel } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import type { TurnPersistSink } from '../../features/chat/turn-sinks'
 import { makeCanUseTool } from '../../adapters/claude/adapter'
-import { claudeToNormalized } from '../../adapters/claude/map'
 import { SessionRuntime } from '../../features/sessions/session-runtime'
 import { ApprovalCoordinator } from '../../features/approvals/coordinator'
 import { PermissionModeController } from '../../features/approvals/permission-mode-controller'
@@ -19,6 +20,12 @@ const sendChatEvent = vi.hoisted(() => vi.fn())
 vi.mock('../../../node/infra/ipc/send', () => ({ sendChatEvent }))
 
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
+const runningState: AcpSessionUpdate = { sessionUpdate: 'state_update', state: 'running' }
+const idleState: AcpSessionUpdate = {
+  sessionUpdate: 'state_update',
+  state: 'idle',
+  stopReason: 'end_turn'
+}
 
 function owner(sessionId: string | null): {
   turn: TurnContext<ClientRef>
@@ -55,33 +62,35 @@ function owner(sessionId: string | null): {
 }
 
 function persistentChannel(): {
-  live: LiveTurn
+  live: LiveChannel
+  bind: (acpClient?: AcpClientPort) => void
   close: ReturnType<typeof vi.fn>
   pushTurn: ReturnType<typeof vi.fn>
   interrupt: ReturnType<typeof vi.fn>
-  emit: (events: NormalizedEvent[]) => void
+  emit: (updates: AcpSessionUpdate[]) => void
   result: () => void
 } {
-  const queue: ProviderMessageBatch[] = []
+  const queue: AcpUpdateSessionNotification[] = []
+  let client: AcpClientPort | undefined
   let closed = false
   let wake: (() => void) | undefined
-  let sequence = 0
   const pushTurn = vi.fn(async () => ({ kind: 'accepted' as const }))
   const interrupt = vi.fn(async () => undefined)
   const close = vi.fn(() => {
     closed = true
     wake?.()
   })
-  const live: LiveTurn = {
-    eventBatches: (async function* () {
+  const live: LiveChannel = {
+    run: async () => {
       while (!closed) {
-        while (queue.length) yield queue.shift()!
-        if (closed) return
+        while (queue.length) client?.update(queue.shift()!)
+        if (closed) break
         await new Promise<void>((resolve) => {
           wake = resolve
         })
       }
-    })(),
+      return { unbound: [] }
+    },
     close,
     pushTurn,
     interrupt,
@@ -90,30 +99,40 @@ function persistentChannel(): {
     stopTask: async () => {},
     backgroundTask: async () => false
   }
-  const emit = (events: NormalizedEvent[]): void => {
-    queue.push({ sequence: sequence++, events })
+  const emit = (updates: AcpSessionUpdate[]): void => {
+    for (const update of updates) queue.push({ sessionId: 'old', update })
     wake?.()
   }
   const result = (): void => {
-    // Use the production SDK result mapper, not a local terminal reimplementation.
-    // The CLI result and its ordering relative to control_cancel_request remain injected.
-    const events = claudeToNormalized(
+    emit([
       {
-        type: 'result',
-        subtype: 'error_during_execution',
-        is_error: true,
-        errors: ['Interrupted by user'],
-        uuid: `interrupt-result-${sequence}`
-      } as SDKMessage,
-      { sessionId: 'old', cwd: '/workspace' }
-    )
-    expect(events.map((event) => event.type)).toEqual(['telemetry', 'error'])
-    emit(events)
+        sessionUpdate: 'state_update',
+        state: 'idle',
+        stopReason: 'error',
+        _meta: {
+          'com.orcinus-orca/error': {
+            category: 'stream_error',
+            message: 'Interrupted by user',
+            retryable: false
+          }
+        }
+      }
+    ])
   }
-  return { live, close, pushTurn, interrupt, emit, result }
+  return {
+    live,
+    bind: (acpClient) => {
+      client = acpClient
+    },
+    close,
+    pushTurn,
+    interrupt,
+    emit,
+    result
+  }
 }
 
-const collect = async (events: AsyncIterable<NormalizedEvent>): Promise<void> => {
+const collect = async (events: AsyncIterable<ProcessorEvent>): Promise<void> => {
   for await (const ignored of events) void ignored
 }
 
@@ -142,6 +161,7 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
         complete: async () => '',
         sendMessage: (request) => {
           captured.push(request)
+          channel.bind(request.acpClient)
           return channel.live
         },
         classifyError: (error) => {
@@ -227,6 +247,7 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
       complete: async () => '',
       sendMessage: (request) => {
         captured = request
+        channel.bind(request.acpClient)
         return channel.live
       },
       classifyError: (error) => {
@@ -286,6 +307,7 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
       complete: async () => '',
       sendMessage: (request) => {
         captured = request
+        channel.bind(request.acpClient)
         return channel.live
       },
       classifyError: (error) => {
@@ -350,7 +372,9 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
         complete: async () => '',
         sendMessage: (request) => {
           captured.push(request)
-          return channels[captured.length - 1].live
+          const ch = channels[captured.length - 1]
+          ch.bind(request.acpClient)
+          return ch.live
         },
         classifyError: (error) => {
           throw error
@@ -363,13 +387,18 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
       let frame = first
       let activeChannel = channels[0]
       if (entry !== 'initial' && entry !== 'pre-init') {
-        channels[0].emit([{ type: 'telemetry', sessionId: 'old' }])
+        channels[0].emit([runningState, idleState])
         await first
         firstOwner.turn.controller.abort()
         // 새 send의 adoption 뒤 runAttempt 내부 teardown -> spawn을 실제로 밟는다.
         if (entry === 'respawn') {
           channels[0].emit([
-            { type: 'message.delta', sessionId: 'old', delta: { text: 'unframed' } }
+            runningState,
+            {
+              sessionUpdate: 'agent_message_chunk',
+              messageId: 'm1',
+              content: { type: 'text', text: 'unframed' }
+            }
           ])
           await vi.waitFor(() => expect(runtime.hasUnframedBacklog).toBe(true))
         }
@@ -428,7 +457,7 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
       } finally {
         sdk.abort()
         await pending
-        activeChannel.emit([{ type: 'telemetry', sessionId: 'old' }])
+        activeChannel.emit([runningState, idleState])
         await frame
         runtime.close()
       }

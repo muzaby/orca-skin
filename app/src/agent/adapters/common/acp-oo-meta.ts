@@ -13,6 +13,7 @@ export const OO_FAILURE_META = 'com.orcinus-orca/failure'
 export const OO_SESSION_META = 'com.orcinus-orca/session'
 export const OO_RETRACTED_META = 'com.orcinus-orca/retracted'
 export const OO_IS_ERROR_META = 'com.orcinus-orca/isError'
+export const OO_NATIVE_MESSAGE_META = 'com.orcinus-orca/nativeMessageId'
 
 type Meta = Record<string, unknown> | null | undefined
 type WithMeta = { sessionUpdate?: unknown; _meta?: Record<string, unknown> | null }

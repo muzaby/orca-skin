@@ -25,7 +25,62 @@ import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
 import { PendingMessageQueue } from '../../features/chat/pending-message-queue'
 import { TurnCoordinator, type CoordinatorRuntime } from '../../features/chat/turn-coordinator'
 import { createSessionPublisher } from '../../features/sessions/session-publisher'
+import { createAcpContent } from '../../adapters/common/acp-content'
+import {
+  sessionEventOfAcp,
+  sessionPatchEvent,
+  type ProcessorEvent
+} from '../../contracts/session-facts'
+import { SEGMENT_META } from '../../../shared/session-segment'
 import type { PersistenceSender } from './persistence-sender'
+
+function toScenarioEvents(
+  content: ReturnType<typeof createAcpContent>,
+  ev: NormalizedEvent,
+  options?: { segment?: string; stop?: 'end_turn' | 'error'; openSegment?: boolean }
+): SessionEvent[] {
+  const sessionId = 'sessionId' in ev ? (ev.sessionId ?? '') : ''
+  const out: SessionEvent[] = []
+  if (ev.type === 'session.updated') {
+    out.push(sessionPatchEvent(sessionId, ev.patch))
+  }
+  if (options?.openSegment && options.segment !== undefined) {
+    out.push(
+      sessionEventOfAcp(sessionId, {
+        sessionUpdate: 'state_update',
+        state: 'running',
+        _meta: { [SEGMENT_META]: options.segment }
+      })
+    )
+  }
+  for (const signal of content.map([ev])) {
+    if (signal.kind === 'update' && !signal.update.sessionUpdate.startsWith('_com.orcinus-orca/')) {
+      const event: SessionEvent =
+        signal.update.sessionUpdate === 'session_info_update'
+          ? ({
+              type: 'session.info',
+              sessionId: signal.session ?? sessionId,
+              acp: signal.update
+            } as SessionEvent)
+          : sessionEventOfAcp(
+              signal.session ?? sessionId,
+              signal.update as Parameters<typeof sessionEventOfAcp>[1]
+            )
+      out.push(event)
+    }
+  }
+  if (ev.type === 'telemetry') {
+    out.push(
+      sessionEventOfAcp(sessionId, {
+        sessionUpdate: 'state_update',
+        state: 'idle',
+        stopReason: options?.stop ?? 'end_turn',
+        ...(options?.segment !== undefined ? { _meta: { [SEGMENT_META]: options.segment } } : {})
+      })
+    )
+  }
+  return out
+}
 
 // VP-02 ST-01 — 메시지 식별: 첫 입력 · 도구 · 질문 답 · steer · 늦은 도구 결과 · 실패 영수증.
 export async function runIdentityScenario(
@@ -55,16 +110,47 @@ export async function runIdentityScenario(
     broadcastBackground: () => {},
     reportStageError: () => {}
   })
-  const emit = (ev: NormalizedEvent): void => publisher.publish({ route: 'turn', turn, event: ev })
+  const content = createAcpContent(() => 'acp-id')
+  const emit = (ev: NormalizedEvent): void => {
+    if (ev.type === 'error') {
+      const errorEv = {
+        type: 'session.state',
+        sessionId: ev.sessionId,
+        oo: {
+          error: ev.error,
+          ...(ev.messageKey ? { messageKey: ev.messageKey } : {}),
+          ...(ev.failure ? { failure: ev.failure } : {})
+        }
+      } as SessionEvent
+      sender.relay(turn, errorEv)
+      return
+    }
+    if (ev.type === 'subagent.task' && ev.phase === 'settled' && ev.background) {
+      publisher.publish({
+        route: 'turn',
+        turn,
+        event: {
+          type: 'session.task',
+          sessionId: ev.sessionId,
+          oo: {
+            notice: {
+              toolCallId: ev.toolUseId,
+              status: ev.status,
+              ...(ev.summary !== undefined ? { summary: ev.summary } : {})
+            }
+          }
+        } as SessionEvent
+      })
+    }
+    for (const se of toScenarioEvents(content, ev)) {
+      publisher.publish({ route: 'turn', turn, event: se })
+    }
+  }
   const committed = (ids: string[], text: string, id: number, key: string, at: number): void =>
     sender.relay(turn, {
-      type: 'message.committed',
+      type: 'prompt.accepted',
       sessionId: ST01_SESSION_ID,
-      ids,
-      text,
-      messageId: id,
-      createdAt: at,
-      messageKey: key
+      oo: { ids, text, rowId: id, createdAt: at, messageKey: key }
     })
 
   const initialRowId = await sender.commitUserMessage!(turn, {
@@ -180,7 +266,12 @@ export async function runIdentityScenario(
     sessionId: ST01_SESSION_ID,
     error: { category: 'stream_error', message: 'confirmed continuation failure', retryable: true }
   } as const
-  const receipt = await sender.commitFailure!(turn, acceptedError, {
+  const acceptedSessionError: SessionEvent<'session.state'> = {
+    type: 'session.state',
+    sessionId: ST01_SESSION_ID,
+    oo: { error: acceptedError.error }
+  }
+  const receipt = await sender.commitFailure!(turn, acceptedSessionError, {
     failureId: 'st01-accepted-fault',
     ownerUserMessageKey: ST01_USER_STEER_ID,
     occurredAt: 7
@@ -227,18 +318,27 @@ export async function runBoundaryScenario(
   queue.enqueue('s1', { text: 'steer' }, 2, 'second')
   const second = queue.reserveHeld('s1')!
   queue.commitMany('s1', [second])
-  const text: NormalizedEvent = {
-    type: 'message.completed',
-    sessionId: 's1',
-    message: { text: 'searchable answer' }
-  }
+  const content = createAcpContent(() => 'acp-id')
   const runtime = {
-    send: async function* () {
-      yield text
-      yield { type: 'input.echo', sessionId: 's1', text: second.text, uuid: second.uuid } as const
-      // 같은 객체를 두 번 내지 않는다 — 번호는 객체에 붙으므로 뒤 응답은 새 객체여야 새 번호를 받는다.
-      yield { type: 'message.completed', sessionId: 's1', message: { text: 'searchable answer' } }
-      yield { type: 'telemetry', sessionId: 's1' } as const
+    send: async function* (): AsyncIterable<ProcessorEvent> {
+      yield* toScenarioEvents(
+        content,
+        {
+          type: 'message.completed',
+          sessionId: 's1',
+          message: { text: 'searchable answer' }
+        },
+        { segment: 'seg-1', openSegment: true }
+      )
+      yield { type: 'processor.inserted', sessionId: 's1', text: second.text, uuid: second.uuid }
+      yield* toScenarioEvents(content, {
+        type: 'message.completed',
+        sessionId: 's1',
+        message: { text: 'searchable answer' }
+      })
+      yield* toScenarioEvents(content, { type: 'telemetry', sessionId: 's1' } as NormalizedEvent, {
+        segment: 'seg-1'
+      })
     }
   } as unknown as CoordinatorRuntime
   const publisher = createSessionPublisher<ClientRef>({
@@ -309,7 +409,7 @@ export async function runBackgroundScenario(
     isNewSession: false,
     askResolved: new Map()
   } as unknown as TurnContext<ClientRef>
-  sender.onTurnEvent(turn, { type: 'session.updated', sessionId: 's', patch: {} })
+  sender.onTurnEvent(turn, sessionPatchEvent('s', {}))
   await settle()
   expect(controller.state('s').generation).toBe(mapper.generation)
   receive({
@@ -359,9 +459,12 @@ export async function runArtifactScenario(
     askPendingIds: [],
     pendingAskAnswers: []
   } as unknown as TurnContext<ClientRef>
+  const content = createAcpContent(() => 'acp-id')
   const event = (ev: NormalizedEvent): void => {
-    sender.onTurnEvent(turn, ev)
-    sender.relay(turn, ev)
+    for (const se of toScenarioEvents(content, ev)) {
+      sender.onTurnEvent(turn, se)
+      sender.relay(turn, se)
+    }
   }
   event({ type: 'session.updated', sessionId: S, patch: {} } as NormalizedEvent)
   await settle()

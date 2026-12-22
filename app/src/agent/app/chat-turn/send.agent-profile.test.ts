@@ -195,10 +195,18 @@ describe('Work profile production send wiring', () => {
         }
       const sendMessage = vi.fn<RuntimeSessionAdapter['sendMessage']>((request) => {
         request.recovery?.onPrompt('native-receipt')
+        queueMicrotask(() => {
+          request.acpClient?.update({
+            sessionId: 'existing',
+            update: { sessionUpdate: 'state_update', state: 'running' }
+          })
+          request.acpClient?.update({
+            sessionId: 'existing',
+            update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+          })
+        })
         return {
-          eventBatches: (async function* () {
-            yield { sequence: 1, events: [{ type: 'turn.ended' as const, sessionId: 'existing' }] }
-          })(),
+          run: () => new Promise(() => undefined),
           close: () => {},
           setPermissionMode: async () => {},
           interrupt: async () => ({ stillQueued: [] }),

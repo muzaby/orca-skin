@@ -220,7 +220,7 @@ Renderer 코드는 `window.oo.*` 만으로 통신 (ipcRenderer 직접 접근 금
 
 ### 5.4 스트림 종료 신호
 
-- `oo:chat:event` 스트림: `NormalizedEvent` 의 `telemetry`(구 `result`)·`error`·`turn.aborted` 중 하나가 **턴을 닫는다** → Renderer가 `inflight` 플래그 해제. `turn.ended`(Stop hook)는 terminal 이 아니다 (IPC_CONTRACT §3).
+- `oo:chat:event` 스트림: 채널 세션의 ACP `state_update` 중 끝 사유(`stopReason`)가 있는 `idle` 하나가 **턴을 닫는다** → Renderer가 `inflight` 플래그 해제. 사용량 갱신과 실패 알림은 닫지 않는다 ([ADR-028](decisions/028-session-events-screen.md)).
 - `oo:install:status` 스트림: `{ step: 'complete' | 'failed' }` 도착 시 설치 프로세스 종료.
 
 ---
@@ -244,8 +244,8 @@ type Backend = 'claude';
 
 ### 6.3 SessionAdapter (공통 인터페이스)
 
-계약 정본은 [adapters/common/types.ts](../app/src/node/adapters/common/types.ts)의 `SessionAdapter`·`LiveTurn`·`ProviderMessageBatch`, 입력은 [adapters/common/turn.ts](../app/src/agent/adapters/common/turn.ts)의 `TurnRequest`다.
-`sendMessage(req)`는 `LiveTurn`을 반환하고 소비자는 `eventBatches`를 읽는다. `describe`·`complete`·`classifyError`와 제어 메서드도 새 어댑터의 이식 범위이며, 단순 HTTP prompt 연결만으로 구현이 끝나지 않는다.
+계약 정본은 [adapters/common/types.ts](../app/src/node/adapters/common/types.ts)의 `SessionAdapter`·`LiveTurn`, 입력은 [adapters/common/turn.ts](../app/src/agent/adapters/common/turn.ts)의 `TurnRequest`다.
+`sendMessage(req)`는 `LiveTurn`을 반환하고, 처리기는 `run()`으로 채널을 돌리며 하네스가 한 일을 ACP v2 갱신으로 받는다. `describe`·`complete`·`classifyError`와 제어 메서드도 새 어댑터의 이식 범위이며, 단순 HTTP prompt 연결만으로 구현이 끝나지 않는다.
 현행 책임은 [adapters.md](arch/backend/adapters.md), OpenCode와의 차이는 [연구 가이드](etc/study/opencode/orca-migration-guide.md)를 참조한다.
 
 ### 6.4 세션 목록 DTO

@@ -2,7 +2,6 @@
 // 저장 송신기로 돌려 나온 프레임·화면 이벤트가 표본과 같은지 본다. 같은 표본을 데이터 호스트의
 // `persistence-receiver.continuity.test.ts` 가 소비한다.
 import { describe, expect, it, vi } from 'vitest'
-import type { NormalizedEvent } from '../../../shared/ipc'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { CONTINUITY_SAMPLE as SAMPLE } from '../../../node/shared/contract-continuity.testfixture'
@@ -10,6 +9,7 @@ import { createSessionPublisher } from '../../features/sessions/session-publishe
 import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
 import { PendingMessageQueue } from '../../features/chat/pending-message-queue'
 import { TurnCoordinator, type CoordinatorRuntime } from '../../features/chat/turn-coordinator'
+import { sessionPatchEvent, type ProcessorEvent } from '../../contracts/session-facts'
 import { replayLink } from './persistence-link.testfixture'
 import { createPersistenceSender } from './persistence-sender'
 
@@ -53,10 +53,9 @@ function arrivalTurn(arrival: Arrival): AgentTurn {
 function fakeRuntime(sessionId: string, text: string): CoordinatorRuntime {
   return {
     send: () =>
-      (async function* (): AsyncIterable<NormalizedEvent> {
-        yield { type: 'session.updated', sessionId, patch: { cwd: '/w' } }
-        yield { type: 'input.echo', sessionId, text, uuid: 'prompt-item' }
-        yield { type: 'telemetry', sessionId }
+      (async function* (): AsyncIterable<ProcessorEvent> {
+        yield sessionPatchEvent(sessionId, { cwd: '/w' })
+        yield { type: 'processor.inserted', sessionId, text, uuid: 'prompt-item' }
       })(),
     close: () => undefined
   } as unknown as CoordinatorRuntime

@@ -18,29 +18,107 @@ import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
 import { TurnCoordinator, type CoordinatorRuntime } from '../../features/chat/turn-coordinator'
 import type { SessionEvent } from '../../../shared/session-events'
 import { createAcpContent } from '../../adapters/common/acp-content'
-import type { AcpTaken } from '../../features/sessions/acp-received'
+import { sessionEventOfAcp } from '../../contracts/session-facts'
 import { replayLink } from './persistence-link.testfixture'
 import { createPersistenceSender } from './persistence-sender'
 
 afterEach(() => vi.restoreAllMocks())
 
-/**
- * 화면에 간 열의 기대값 — 저장 쪽 세션 이벤트 표본에 화면 칸만 더한다. 소유자 출처의 도구 묶음 키는 `messageKeySource: 'owner'`
- * 를 갖는다(session-events 화면 칸 · 0360 §10-A). 표본의 도구 이벤트 순서는 legacy `events` 의 도구 호출 순서와 같다.
- */
-function screenExpectation(
-  flow: (typeof SETTLEMENT_FLOWS)[keyof typeof SETTLEMENT_FLOWS]
+interface FixtureEvent {
+  type: string
+  sessionId?: string
+  acp?: Record<string, unknown>
+  oo?: Record<string, unknown>
+}
+
+function adaptExpected(
+  flow: (typeof SETTLEMENT_FLOWS)[keyof typeof SETTLEMENT_FLOWS],
+  screen: boolean
 ): unknown[] {
   const legacy = flow.events as Array<{ type: string; messageKeySource?: string }>
   const owned = legacy
     .filter((ev) => ev.type === 'tool.call.started' || ev.type === 'tool.call.completed')
     .map((ev) => ev.messageKeySource === 'owner')
   let index = 0
-  return (flow.sessionEvents as Array<{ type: string; oo?: Record<string, unknown> }>).map((ev) => {
-    if (ev.type !== 'session.tool') return ev
+  let deferredOrphan: unknown | undefined
+  const out: unknown[] = []
+  for (const raw of flow.sessionEvents as FixtureEvent[]) {
+    if (raw.type !== 'session.tool') {
+      out.push(raw)
+      continue
+    }
     const owner = owned[index++]
-    return owner ? { ...ev, oo: { ...ev.oo, messageKeySource: 'owner' } } : ev
-  })
+    const meta = raw.acp?._meta as Record<string, unknown> | undefined
+    const nonExecution = meta?.['com.orcinus-orca/nonExecution'] as
+      { source?: string; kind?: string } | undefined
+    const oo = {
+      messageKey: raw.oo?.messageKey,
+      ...(screen && owner ? { messageKeySource: 'owner' } : {})
+    }
+    if (nonExecution?.source === 'host') {
+      const settled = {
+        toolCallId: raw.acp?.toolCallId,
+        result: raw.acp?.rawOutput,
+        isError: true,
+        parentToolRunId: undefined,
+        nonExecution
+      }
+      if (nonExecution.kind === 'no_result') {
+        deferredOrphan = {
+          type: 'session.tool',
+          sessionId: raw.sessionId,
+          oo: { ...oo, settled }
+        }
+        continue
+      }
+      out.push({
+        type: 'session.tool',
+        sessionId: raw.sessionId,
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: raw.acp?.toolCallId,
+          status: 'cancelled',
+          _meta: { 'com.orcinus-orca/retracted': true }
+        },
+        oo: { ...oo, settled }
+      })
+      continue
+    }
+    out.push({ ...raw, oo: { ...raw.oo, ...oo } })
+  }
+  if (deferredOrphan) out.push(deferredOrphan)
+  return out
+}
+
+function toSessionEvents(events: readonly NormalizedEvent[]): SessionEvent[] {
+  const content = createAcpContent(() => 'acp-id')
+  const out: SessionEvent[] = []
+  for (const ev of events) {
+    const sessionId = 'sessionId' in ev ? (ev.sessionId ?? '') : ''
+    for (const signal of content.map([ev])) {
+      if (
+        signal.kind === 'update' &&
+        !signal.update.sessionUpdate.startsWith('_com.orcinus-orca/')
+      ) {
+        out.push(
+          sessionEventOfAcp(
+            signal.session ?? sessionId,
+            signal.update as Parameters<typeof sessionEventOfAcp>[1]
+          )
+        )
+      }
+    }
+    if (ev.type === 'telemetry') {
+      out.push(
+        sessionEventOfAcp(sessionId, {
+          sessionUpdate: 'state_update',
+          state: 'idle',
+          stopReason: 'end_turn'
+        })
+      )
+    }
+  }
+  return out
 }
 
 describe('턴 이벤트 계약 — 생산(에이전트)', () => {
@@ -50,7 +128,9 @@ describe('턴 이벤트 계약 — 생산(에이전트)', () => {
       vi.spyOn(Date, 'now').mockReturnValue(1000)
       const flow = SETTLEMENT_FLOWS[scenario]
       const context: MapContext = { sessionId: 's1', cwd: '/w' }
-      const mapped = flow.sdk.flatMap((raw) => claudeToNormalized(raw as SDKMessage, context))
+      const mapped = toSessionEvents(
+        flow.sdk.flatMap((raw) => claudeToNormalized(raw as SDKMessage, context))
+      )
       const owner = {} as ClientRef
       const turn = {
         agentKind: 'code',
@@ -76,43 +156,15 @@ describe('턴 이벤트 계약 — 생산(에이전트)', () => {
         },
         cancelled: false
       } as unknown as CoordinatorRuntime
-      const delivered: NormalizedEvent[] = []
-      const forward = (_owner: ClientRef, event: NormalizedEvent): void =>
-        void delivered.push(event)
+      const delivered: SessionEvent[] = []
+      const forward = (_owner: ClientRef, event: SessionEvent): void => void delivered.push(event)
       const failures: string[] = []
       let issued = 0
       const link = replayLink([])
-      const content = createAcpContent(() => 'acp-id')
       const sender = createPersistenceSender({
         newId: () => String(++issued),
         link: link.link,
-        sendEvent: (_owner, ev) => forward(_owner, ev as never),
-        takeAcp: (_turn, ev): AcpTaken[] => {
-          const sessionId = 'sessionId' in ev ? (ev.sessionId ?? '') : ''
-          const out: AcpTaken[] = content
-            .map([ev])
-            .filter(
-              (signal): signal is Extract<typeof signal, { kind: 'update' }> =>
-                signal.kind === 'update' &&
-                !signal.update.sessionUpdate.startsWith('_com.orcinus-orca/')
-            )
-            .map((signal) => ({
-              notification: {
-                sessionId: signal.session ?? sessionId,
-                update: signal.update as AcpTaken['notification']['update']
-              },
-              source: ev
-            }))
-          if (ev.type === 'telemetry') {
-            out.push({
-              notification: {
-                sessionId,
-                update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
-              }
-            })
-          }
-          return out
-        },
+        sendEvent: forward,
         failTurn: (_turn, message) => void failures.push(message)
       })
       const publisher = createSessionPublisher<ClientRef>({
@@ -137,12 +189,12 @@ describe('턴 이벤트 계약 — 생산(에이전트)', () => {
       })
       await new Promise<void>((resolve) => setImmediate(resolve))
       expect(failures).toEqual([])
-      expect(delivered).toEqual(screenExpectation(flow))
+      expect(delivered).toEqual(adaptExpected(flow, true))
       // 저장 쪽으로 건너간 세션 이벤트 열이 계약 표본과 같다.
       const persisted = link.frames
         .filter((frame) => frame.kind === 'notify' && frame.method === 'turn.event')
         .map((frame) => (frame.payload as { event: SessionEvent }).event)
-      expect(persisted).toEqual(flow.sessionEvents)
+      expect(persisted).toEqual(adaptExpected(flow, false))
     }
   )
 })

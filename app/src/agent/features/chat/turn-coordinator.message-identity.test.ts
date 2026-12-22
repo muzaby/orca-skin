@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest'
 import type { TurnRequest } from '../../adapters/common/turn'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { SessionEvent } from '../../../shared/session-events'
+import { sessionEventOfAcp } from '../../contracts/session-facts'
 import { publisherOver } from './turn-publisher.testfixture'
 import { BackgroundTaskTracker } from './background-tasks'
 import { PendingMessageQueue } from './pending-message-queue'
@@ -43,37 +44,41 @@ describe('VP-02 ST-01 message-identity integration (coordinator)', () => {
     queue.commitMany(sessionId, [steer])
     const runtime = {
       send: async function* () {
+        yield sessionEventOfAcp(sessionId, {
+          sessionUpdate: 'agent_message',
+          messageId: 'a1',
+          content: [{ type: 'text', text: 'assistant A text' }]
+        })
+        yield sessionEventOfAcp(sessionId, {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'tool-x',
+          status: 'in_progress',
+          name: 'Bash',
+          rawInput: { command: 'echo x' }
+        })
         yield {
-          type: 'message.completed',
-          sessionId,
-          message: { text: 'assistant A text' }
-        } as const
-        yield {
-          type: 'tool.call.started',
-          sessionId,
-          toolRunId: 'tool-x',
-          toolName: 'Bash',
-          args: { command: 'echo x' }
-        } as const
-        yield {
-          type: 'input.echo',
+          type: 'processor.inserted',
           sessionId,
           text: steer.text,
           uuid: steer.uuid
         } as const
-        yield {
-          type: 'message.completed',
-          sessionId,
-          message: { text: 'assistant B text' }
-        } as const
-        yield {
-          type: 'tool.call.completed',
-          sessionId,
-          toolRunId: 'tool-x',
-          result: 'late X result',
-          isError: false
-        } as const
-        yield { type: 'telemetry', sessionId } as const
+        yield sessionEventOfAcp(sessionId, {
+          sessionUpdate: 'agent_message',
+          messageId: 'a2',
+          content: [{ type: 'text', text: 'assistant B text' }]
+        })
+        yield sessionEventOfAcp(sessionId, {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'tool-x',
+          status: 'completed',
+          rawOutput: 'late X result'
+        })
+        yield sessionEventOfAcp(sessionId, {
+          sessionUpdate: 'usage_update',
+          used: 0,
+          size: 1,
+          _meta: { 'com.orcinus-orca/usage': {} }
+        })
       }
     } as unknown as CoordinatorRuntime
     // 저장 쪽(sink)과 창이 본 것을 각각 순서대로 적는다.
@@ -89,15 +94,15 @@ describe('VP-02 ST-01 message-identity integration (coordinator)', () => {
       }
     }
     const committedTexts: string[] = []
-    const record = (ev: NormalizedEvent): void => {
-      if (ev.type === 'message.committed') {
-        committedTexts.push(ev.text)
-        window.push('message.committed')
+    const record = (ev: SessionEvent): void => {
+      if (ev.type === 'prompt.accepted') {
+        committedTexts.push(String(ev.oo?.text))
+        window.push('prompt.accepted')
       }
     }
     const publisher = publisherOver<ClientRef>(
       { relay: (_turn, ev) => record(ev), forward: (_owner, ev) => record(ev) },
-      [(turn, ev) => persist.persist(turn, ev), (_turn, ev) => void window.push(ev.type)],
+      [(turn, ev) => persist.persist(turn, ev as never), (_turn, ev) => void window.push(ev.type)],
       { forwardTurn: false }
     )
     const coordinator = new TurnCoordinator({
@@ -120,22 +125,22 @@ describe('VP-02 ST-01 message-identity integration (coordinator)', () => {
     // 저장 쪽: 첫 입력 → A 와 도구 → steer 커밋 → B → 늦은 도구 결과(steer 뒤) → 사용량.
     expect(stored).toEqual([
       'commit:initial prompt',
-      'message.completed',
-      'tool.call.started',
+      'session.message',
+      'session.tool',
       'commit:mid steer prompt',
-      'message.completed',
-      'tool.call.completed',
-      'telemetry'
+      'session.message',
+      'session.tool',
+      'session.state'
     ])
     // 창: 같은 이벤트 열에 두 입력 커밋 알림이 각 커밋 자리에 끼어 있다.
     expect(window).toEqual([
-      'message.committed',
-      'message.completed',
-      'tool.call.started',
-      'message.committed',
-      'message.completed',
-      'tool.call.completed',
-      'telemetry'
+      'prompt.accepted',
+      'session.message',
+      'session.tool',
+      'prompt.accepted',
+      'session.message',
+      'session.tool',
+      'session.state'
     ])
   })
 })

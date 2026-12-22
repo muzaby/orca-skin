@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import type { ClientRef } from '../../../node/contracts/client'
-import type { ApprovalResolution, NormalizedEvent, PermissionAction } from '../../../shared/ipc'
+import type { ApprovalResolution, PermissionAction } from '../../../shared/ipc'
+import type { AcpSessionUpdate, AcpUpdateSessionNotification } from '../../../shared/acp/v2'
+import type { AcpClientPort } from '../../adapters/common/acp-port'
+import type { ProcessorEvent } from '../../contracts/session-facts'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { LiveChannel } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { TurnPersistSink } from '../../features/chat/turn-sinks'
@@ -16,6 +19,12 @@ const sendChatEvent = vi.hoisted(() => vi.fn())
 vi.mock('../../../node/infra/ipc/send', () => ({ sendChatEvent }))
 
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
+const runningState: AcpSessionUpdate = { sessionUpdate: 'state_update', state: 'running' }
+const idleState: AcpSessionUpdate = {
+  sessionUpdate: 'state_update',
+  state: 'idle',
+  stopReason: 'end_turn'
+}
 
 function turn(sessionId: string): TurnContext<ClientRef> {
   return {
@@ -57,27 +66,32 @@ function requester(active: TurnContext<ClientRef>): {
 }
 
 function channel(onClose: () => void = () => {}): {
-  live: LiveTurn
-  emit: (event: NormalizedEvent) => void
+  live: LiveChannel
+  bind: (acpClient?: AcpClientPort) => void
+  emit: (sessionId: string, ...updates: AcpSessionUpdate[]) => void
   finish: (error?: Error) => void
 } {
-  const queue: ProviderMessageBatch[] = []
+  const queue: AcpUpdateSessionNotification[] = []
+  let client: AcpClientPort | undefined
   let closed = false
   let wake: (() => void) | undefined
-  let sequence = 0
   let failure: Error | undefined
   return {
+    bind: (acpClient) => {
+      client = acpClient
+    },
     live: {
-      eventBatches: (async function* () {
+      run: async () => {
         while (!closed) {
-          while (queue.length) yield queue.shift()!
-          if (closed) return
+          while (queue.length) client?.update(queue.shift()!)
+          if (closed) break
           await new Promise<void>((resolve) => {
             wake = resolve
           })
         }
         if (failure) throw failure
-      })(),
+        return { unbound: [] }
+      },
       close: () => {
         closed = true
         onClose()
@@ -90,8 +104,8 @@ function channel(onClose: () => void = () => {}): {
       stopTask: async () => {},
       backgroundTask: async () => false
     },
-    emit: (event) => {
-      queue.push({ sequence: sequence++, events: [event] })
+    emit: (sessionId, ...updates) => {
+      for (const update of updates) queue.push({ sessionId, update })
       wake?.()
     },
     finish: (error) => {
@@ -102,7 +116,7 @@ function channel(onClose: () => void = () => {}): {
   }
 }
 
-async function collect(stream: AsyncIterable<NormalizedEvent>): Promise<void> {
+async function collect(stream: AsyncIterable<ProcessorEvent>): Promise<void> {
   for await (const ignored of stream) void ignored
 }
 
@@ -159,7 +173,9 @@ describe('0249 AC25/26 approval callback lifetime', () => {
         complete: async () => '',
         sendMessage: (request) => {
           captured.push(request)
-          return channels[captured.length - 1].live
+          const ch = channels[captured.length - 1]
+          ch.bind(request.acpClient)
+          return ch.live
         },
         classifyError: (error) => {
           throw error
@@ -225,7 +241,7 @@ describe('0249 AC25/26 approval callback lifetime', () => {
         expect(owner.setMode).not.toHaveBeenCalled()
       }
       expect(sendChatEvent).not.toHaveBeenCalled()
-      channels[1].emit({ type: 'telemetry', sessionId: currentSessionId })
+      channels[1].emit(currentSessionId, runningState, idleState)
       await next
       runtime.close()
     }
@@ -283,7 +299,10 @@ describe('0249 AC25/26 approval callback lifetime', () => {
     sdk.abort()
     expect(await pending).toEqual({ behavior: 'deny' })
     expect(sendChatEvent).toHaveBeenCalledTimes(2)
-    expect(sendChatEvent.mock.calls[1][1]).toMatchObject({ type: 'permission.resolved' })
+    expect(sendChatEvent.mock.calls[1][1]).toMatchObject({
+      type: 'session.permission',
+      oo: { resolution: { behavior: 'deny' } }
+    })
     expect(h.setMode).not.toHaveBeenCalled()
   })
 
@@ -301,7 +320,10 @@ describe('0249 AC25/26 approval callback lifetime', () => {
       else active.controller.abort()
       expect(await pending).toEqual({ behavior: 'deny' })
       expect(sendChatEvent).toHaveBeenCalledTimes(2)
-      expect(sendChatEvent.mock.calls[1][1]).toMatchObject({ type: 'permission.resolved' })
+      expect(sendChatEvent.mock.calls[1][1]).toMatchObject({
+        type: 'session.permission',
+        oo: { resolution: { behavior: 'deny' } }
+      })
     }
   )
 
@@ -313,7 +335,9 @@ describe('0249 AC25/26 approval callback lifetime', () => {
       complete: async () => '',
       sendMessage: (request) => {
         captured.push(request)
-        return channels[captured.length - 1].live
+        const ch = channels[captured.length - 1]
+        ch.bind(request.acpClient)
+        return ch.live
       },
       classifyError: (error) => {
         throw error
@@ -338,7 +362,7 @@ describe('0249 AC25/26 approval callback lifetime', () => {
       behavior: 'allow'
     })
     expect(current).toHaveBeenCalledTimes(1)
-    channels[1].emit({ type: 'telemetry', sessionId: 's1' })
+    channels[1].emit('s1', runningState, idleState)
     await next
     runtime.close()
   })
@@ -351,6 +375,7 @@ describe('0249 AC25/26 approval callback lifetime', () => {
       complete: async () => '',
       sendMessage: (request) => {
         captured = request
+        ch.bind(request.acpClient)
         return ch.live
       },
       classifyError: (error) => {
@@ -366,20 +391,20 @@ describe('0249 AC25/26 approval callback lifetime', () => {
     sdk.abort()
     expect(await captured.requestApproval!(planAction(), sdk.signal)).toEqual({ behavior: 'deny' })
     expect(firstDelegate).not.toHaveBeenCalled()
-    ch.emit({ type: 'telemetry', sessionId: 's1' })
+    ch.emit('s1', runningState, idleState)
     await first
     const next = collect(runtime.send(req('s1', sendDelegate)))
     await tick()
     expect(await captured.requestApproval!(planAction())).toEqual({ behavior: 'allow' })
     expect(sendDelegate).toHaveBeenCalledTimes(1)
-    ch.emit({ type: 'telemetry', sessionId: 's1' })
+    ch.emit('s1', runningState, idleState)
     await next
     const listening = collect(runtime.listen(req('s1', listenDelegate)))
     await tick()
     expect(await captured.requestApproval!(planAction())).toEqual({ behavior: 'deny' })
     expect(listenDelegate).toHaveBeenCalledTimes(1)
     expect(firstDelegate).not.toHaveBeenCalled()
-    ch.emit({ type: 'telemetry', sessionId: 's1' })
+    ch.emit('s1', runningState, idleState)
     await listening
     runtime.close()
   })

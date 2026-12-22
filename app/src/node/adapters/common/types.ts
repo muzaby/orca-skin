@@ -53,6 +53,12 @@ export interface LiveTurn {
   nativeResourcesApplied?(revision: string): boolean
   readonly providerGeneration?: string
   reinitialize?(): Promise<void>
+  /**
+   * 채널을 끝까지 돌린다(0364) — 처리기가 한 번 부른다. 하네스가 한 일은 ACP 갱신으로만 나가고, 흐름이 끝나면 풀리고
+   * 흐름이 실패하면 거부된다. `unbound` 는 어느 세션에도 묶이지 못해 갱신으로 내지 못한 실패다.
+   */
+  run(): Promise<{ unbound: readonly ClassifiedError[] }>
+  /** 어댑터 출력 묶음 — 어댑터와 그 공용 코드만 읽는다(5단계에서 지운다). 처리기가 보는 타입은 `LiveChannel` 이다. */
   eventBatches: AsyncIterable<ProviderMessageBatch>
   // 멱등 cleanup 계약 — terminal 관측, consumer 조기 종료, abort path 에서 모두 안전해야 한다.
   close(): void
@@ -77,6 +83,9 @@ export interface LiveTurn {
   // ACP v2 에이전트 포트(0347 · ADR-017). 구현한 채널만 둔다 — 세션 처리기는 H4 부터 이것만 부른다.
   acp?: import('../../../agent/adapters/common/acp-port').AcpAgentPort
 }
+
+/** 처리기가 보는 채널(0364) — 값은 ACP 갱신으로만 온다. 어댑터 출력 묶음은 타입에 없다. */
+export type LiveChannel = Omit<LiveTurn, 'eventBatches'>
 
 export interface CompleteRequest {
   prompt: string

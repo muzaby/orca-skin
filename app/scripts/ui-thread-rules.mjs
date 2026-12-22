@@ -1018,6 +1018,11 @@ export const ALLOWED = {
         file: 'scripts/policy/background-facts-types.test.ts',
         reason:
           '0363 IT-04 — 에이전트 확장 갱신·노드 묶음·공용 세션 이벤트 타입을 함께 컴파일해 끝 상태 타입 대조'
+      },
+      {
+        file: 'scripts/policy/processor-events-retired.test.ts',
+        reason:
+          '0364 AT-02 — 어댑터 밖 에이전트·노드 공용 소스의 옛 출력 이름 스윕과 로그 문서의 델타 이름 대조'
       }
     ],
     // 실제 CLI·SDK 통합 — 에이전트와 데이터가 한 프로세스 안에서 실제로 맞물려야 성립한다.
@@ -1120,6 +1125,15 @@ export const ALLOWED = {
       {
         file: 'scripts/e2e/background-facts.testfixture.ts',
         reason: '0363 AT-01 입력 표본·가짜 기록 DB — 데이터 기록 질의 대조 입력'
+      },
+      {
+        file: 'scripts/e2e/processor-turns.test.ts',
+        reason:
+          '0364 AT-01 — 에이전트 어댑터·처리기·조정자·송신기와 데이터 수신기·기록기, 창 store 를 함께 조립해 대화 골든 대조'
+      },
+      {
+        file: 'scripts/e2e/processor-turns.testfixture.ts',
+        reason: '0364 AT-01 입력 표본 — 하네스 메시지와 데이터 기록기 대조 입력'
       }
     ]
   }

@@ -4,10 +4,14 @@
 // 지금 길 런타임의 세션 확정 전 echo 버림, 삽입 확정 런타임이 응답 경계를 내지 않음(D-006)을 잠근다.
 
 import { describe, expect, it, vi } from 'vitest'
-import type { NormalizedEvent } from '../../../shared/ipc'
 import type { TurnRequest } from '../../adapters/common/turn'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
+import {
+  sessionEventOfAcp,
+  sessionPatchEvent,
+  type ProcessorEvent
+} from '../../contracts/session-facts'
 import type { SessionPublisher } from '../../contracts/session-publisher'
 import { BackgroundTaskTracker } from './background-tasks'
 import { PendingMessageQueue } from './pending-message-queue'
@@ -18,7 +22,7 @@ import type { TurnPersistSink } from './turn-sinks'
 const throwable = { category: 'stream_error', message: 'Failure', retryable: false } as const
 
 async function runScenario(
-  events: (uuids: string[]) => NormalizedEvent[],
+  events: (uuids: string[]) => ProcessorEvent[],
   options: {
     byInsertion?: boolean
     newSession?: boolean
@@ -44,7 +48,8 @@ async function runScenario(
     publish(input) {
       if (input.route === 'turn') {
         timeline.push(`event ${input.event.type}`)
-        if (input.event.type === 'response.boundary') boundaries.push(input.event.boundary.phase)
+        if ((input.event as { type: string }).type === 'response.boundary')
+          boundaries.push('boundary')
       }
     }
   }
@@ -68,7 +73,7 @@ async function runScenario(
     subagentTaskIds: new Map()
   } as unknown as TurnContext<ClientRef>
 
-  async function* stream(): AsyncIterable<NormalizedEvent> {
+  async function* stream(): AsyncIterable<ProcessorEvent> {
     yield* events(batches.map((b) => b.uuid))
   }
   const runtime = {
@@ -109,15 +114,25 @@ async function runScenario(
   return { timeline, open: queue.counts('s1').deliveryPendingCount, boundaries }
 }
 
-const delta: NormalizedEvent = { type: 'message.delta', sessionId: 's1', delta: { text: 'answer' } }
-const telemetry: NormalizedEvent = { type: 'telemetry', sessionId: 's1' }
+const delta: ProcessorEvent = sessionEventOfAcp('s1', {
+  sessionUpdate: 'agent_message_chunk',
+  messageId: 'm1',
+  content: { type: 'text', text: 'answer' }
+})
+const telemetry: ProcessorEvent = sessionEventOfAcp('s1', {
+  sessionUpdate: 'usage_update',
+  used: 0,
+  size: 1,
+  _meta: { 'com.orcinus-orca/usage': {} }
+})
+const confirmedSession: ProcessorEvent = sessionPatchEvent('s1', {})
 
 describe('TurnCoordinator 삽입 확정 — 0354 표 C3 (VP-08)', () => {
   it('삽입 확정 런타임의 listen 턴에서도 확정 신호가 사용자 메시지를 확정·커밋한다', async () => {
     const result = await runScenario(
       ([uuid]) => [
         {
-          type: 'input.echo',
+          type: 'processor.inserted',
           sessionId: 's1',
           text: 'Question 1',
           uuid,
@@ -130,8 +145,8 @@ describe('TurnCoordinator 삽입 확정 — 0354 표 C3 (VP-08)', () => {
     )
     expect(result.timeline).toEqual([
       'commit Question 1 msg-listen',
-      'event message.delta',
-      'event telemetry'
+      'event session.message',
+      'event session.state'
     ])
     expect(result.open).toBe(0)
   })
@@ -140,31 +155,31 @@ describe('TurnCoordinator 삽입 확정 — 0354 표 C3 (VP-08)', () => {
     const result = await runScenario(
       ([u1, u2]) => [
         {
-          type: 'input.echo',
+          type: 'processor.inserted',
           sessionId: 's1',
           text: 'Question 1',
           uuid: u1,
           nativeMessageId: 'm1'
         },
         {
-          type: 'input.echo',
+          type: 'processor.inserted',
           sessionId: 's1',
           text: 'Question 2',
           uuid: u2,
           nativeMessageId: 'm2'
         },
-        { type: 'session.updated', sessionId: 's1', patch: {} },
+        confirmedSession,
         delta,
         telemetry
       ],
       { byInsertion: true, newSession: true, itemCount: 2 }
     )
     expect(result.timeline).toEqual([
-      'event session.updated',
+      'event session.info',
       'commit Question 1 m1',
       'commit Question 2 m2',
-      'event message.delta',
-      'event telemetry'
+      'event session.message',
+      'event session.state'
     ])
     expect(result.open).toBe(0)
   })
@@ -173,15 +188,15 @@ describe('TurnCoordinator 삽입 확정 — 0354 표 C3 (VP-08)', () => {
     const result = await runScenario(
       ([uuid]) => [
         {
-          type: 'input.echo',
+          type: 'processor.inserted',
           sessionId: 'other-session',
           text: 'Question 1',
           uuid,
           nativeMessageId: 'm-other'
         },
-        { type: 'session.updated', sessionId: 's1', patch: {} },
+        confirmedSession,
         {
-          type: 'input.echo',
+          type: 'processor.inserted',
           sessionId: 'other-session',
           text: 'Question 1',
           uuid,
@@ -193,9 +208,9 @@ describe('TurnCoordinator 삽입 확정 — 0354 표 C3 (VP-08)', () => {
       { byInsertion: true, newSession: true }
     )
     expect(result.timeline).toEqual([
-      'event session.updated',
-      'event message.delta',
-      'event telemetry'
+      'event session.info',
+      'event session.message',
+      'event session.state'
     ])
     expect(result.open).toBe(1)
   })
@@ -204,26 +219,30 @@ describe('TurnCoordinator 삽입 확정 — 0354 표 C3 (VP-08)', () => {
     const result = await runScenario(
       ([uuid]) => [
         {
-          type: 'input.echo',
+          type: 'processor.inserted',
           sessionId: 's1',
           text: 'Question 1',
           uuid,
           nativeMessageId: 'm-early'
         },
-        { type: 'session.updated', sessionId: 's1', patch: {} },
+        confirmedSession,
         telemetry
       ],
       { byInsertion: false, newSession: true }
     )
-    expect(result.timeline).toEqual(['event session.updated', 'event telemetry'])
-    expect(result.open).toBe(1)
+    expect(result.timeline).toEqual([
+      'event session.info',
+      'event session.state',
+      'commit Question 1 m-early'
+    ])
+    expect(result.open).toBe(0)
   })
 
   it('삽입 확정 런타임은 응답 경계를 조정자가 내지 않는다 — 구간 가장자리는 수명 기계의 구간 id 가 정한다(0360 D-006)', async () => {
     const result = await runScenario(
       ([uuid]) => [
         {
-          type: 'input.echo',
+          type: 'processor.inserted',
           sessionId: 's1',
           text: 'Question 1',
           uuid,

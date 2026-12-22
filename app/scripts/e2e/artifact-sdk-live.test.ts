@@ -15,8 +15,9 @@ import type { RuntimeSessionAdapter } from '../../src/node/contracts/ports'
 import type { TurnContext } from '../../src/node/contracts/turn'
 import type { SessionEvent } from '../../src/shared/session-events'
 import { createAcpContent } from '../../src/agent/adapters/common/acp-content'
+import { createAcpLifecycle, applyAcpSignals } from '../../src/agent/adapters/common/acp-lifecycle'
 import { createPersistenceSender } from '../../src/agent/app/agent-host/persistence-sender'
-import type { AcpTaken } from '../../src/agent/features/sessions/acp-received'
+import { failureOf, sessionPatchOf, toolStartOf } from '../../src/agent/contracts/session-facts'
 import { SessionRuntime } from '../../src/agent/features/sessions/session-runtime'
 import { HistoryWriter } from '../../src/data/features/history/writer'
 import { ArtifactService } from '../../src/data/features/artifacts/service'
@@ -88,6 +89,8 @@ it.skipIf(process.env.ORCINUS_ORCA_ARTIFACT_LIVE !== '1')(
         makeClassifiedError('stream_error', 'live SDK failure', { retryable: false }),
       sendMessage(request) {
         const ctx: MapContext = { sessionId: '', cwd }
+        const content = createAcpContent()
+        const lifecycle = createAcpLifecycle(request.acpClient)
         const input = createSessionInputStream([{ content: request.text }])
         const handle = query({
           prompt: input.stream,
@@ -116,14 +119,15 @@ it.skipIf(process.env.ORCINUS_ORCA_ARTIFACT_LIVE !== '1')(
           }
         })
         return {
-          eventBatches: (async function* () {
-            let sequence = 0
+          run: async () => {
             for await (const message of handle) {
               if (message.type === 'system' && message.subtype === 'init') model = message.model
               const events = claudeToNormalized(message, ctx)
-              if (events.length) yield { sequence: sequence++, events }
+              if (events.length) applyAcpSignals(lifecycle, content.map(events))
             }
-          })(),
+            lifecycle.close()
+            return { unbound: lifecycle.unbound }
+          },
           close: () => {
             input.close()
             handle.close()
@@ -141,7 +145,6 @@ it.skipIf(process.env.ORCINUS_ORCA_ARTIFACT_LIVE !== '1')(
     }
     const runtime = new SessionRuntime(adapter)
     const writer = new HistoryWriter(queries, () => false, undefined, queries.artifacts)
-    const content = createAcpContent()
     let seq = 0
     const sender = createPersistenceSender({
       newId: () => String(++seq),
@@ -159,21 +162,6 @@ it.skipIf(process.env.ORCINUS_ORCA_ARTIFACT_LIVE !== '1')(
         onClosed: () => () => {}
       },
       sendEvent: () => {},
-      takeAcp: (_t, ev): AcpTaken[] =>
-        content
-          .map([ev])
-          .filter(
-            (signal): signal is Extract<typeof signal, { kind: 'update' }> =>
-              signal.kind === 'update' &&
-              !signal.update.sessionUpdate.startsWith('_com.orcinus-orca/')
-          )
-          .map((signal) => ({
-            notification: {
-              sessionId: signal.session ?? ('sessionId' in ev ? (ev.sessionId ?? '') : ''),
-              update: signal.update as AcpTaken['notification']['update']
-            },
-            source: ev
-          })),
       failTurn: () => {}
     })
     const turn = {
@@ -206,22 +194,23 @@ it.skipIf(process.env.ORCINUS_ORCA_ARTIFACT_LIVE !== '1')(
         text: 'meeting-notes.txt의 회의 메모를 읽고 핵심 결정과 담당자별 실행 항목을 정리한 Markdown 문서 meeting-summary.md로 제공해 주세요.',
         extensions: { skills: [], runtimeTools: tools }
       })) {
-        if (
-          event.type === 'tool.call.started' &&
-          event.toolName === 'mcp__orcinus_orca_artifacts__publish_artifact'
-        ) {
-          calls.push({ id: event.toolRunId, path: (event.args as { path?: unknown })?.path })
+        if (event.type === 'processor.inserted') continue
+        const started = toolStartOf(event)
+        if (started?.name === 'mcp__orcinus_orca_artifacts__publish_artifact') {
+          const update = event.acp as { rawInput?: { path?: unknown } } | undefined
+          calls.push({ id: started.toolCallId, path: update?.rawInput?.path })
         }
         sender.onTurnEvent(turn as never, event)
         await new Promise((resolve) => setImmediate(resolve))
-        if (event.type === 'session.updated') {
+        const patch = sessionPatchOf(event)
+        if (patch && event.sessionId) {
           sessionId = event.sessionId
           // The harness has no UI registry: the real DB insert above is the confirmation boundary.
           runtime.confirmRuntimeToolSession(sessionId)
         }
-        if (event.type === 'tool.call.completed' && event.artifact)
-          linked.push(event.artifact.publicationId)
-        if (event.type === 'error') failure = 'model-or-sdk-error'
+        if (event.type === 'artifact.published' && event.oo?.publicationId)
+          linked.push(event.oo.publicationId)
+        if (failureOf(event)) failure = 'model-or-sdk-error'
       }
     } catch (error) {
       failure = failureKind(error)

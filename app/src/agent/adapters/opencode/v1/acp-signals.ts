@@ -44,6 +44,7 @@ export interface OpenCodeReceivedInput {
   uuid: string
   text: string
   origin: ReceivedMessageOrigin
+  nativeMessageId?: string
 }
 
 /** 채널 하나(root 세션)의 OpenCode 신호 대응. 하위 세션 이벤트는 보지 않는다. */
@@ -71,8 +72,14 @@ export class OpenCodeAcpSignals {
         this.delivered.delete(info.id)
       }
     }
-    for (const { uuid, text, origin } of received)
-      signals.push({ kind: 'inserted', messageId: uuid, content: [{ type: 'text', text }], origin })
+    for (const { uuid, text, origin, nativeMessageId } of received)
+      signals.push({
+        kind: 'inserted',
+        messageId: uuid,
+        content: [{ type: 'text', text }],
+        origin,
+        ...(nativeMessageId ? { nativeMessageId } : {})
+      })
     if (event.type === 'session.error') this.sessionError = event.properties.error
     const status = event.type === 'session.status' ? event.properties.status : undefined
     if (status?.type === 'busy' || status?.type === 'retry') signals.push({ kind: 'running' })
@@ -86,11 +93,15 @@ export class OpenCodeAcpSignals {
           description: status.message
         }
       })
-    if (status?.type === 'idle' || event.type === 'session.idle') {
-      signals.push({ kind: 'ended', ...openCodeEnded(this.last, this.sessionError) })
-      this.last = undefined
-      this.sessionError = undefined
-    }
+    if (status?.type === 'idle' || event.type === 'session.idle') signals.push(this.ended())
     return signals
+  }
+
+  /** 지금 구간의 끝 — idle 이벤트, 또는 실패로 은퇴하는 채널이 idle 을 기다리지 않고 닫을 때. */
+  ended(): AcpLifecycleSignal {
+    const signal = { kind: 'ended' as const, ...openCodeEnded(this.last, this.sessionError) }
+    this.last = undefined
+    this.sessionError = undefined
+    return signal
   }
 }

@@ -12,7 +12,7 @@ import {
   type AcpAgentPort,
   type AcpClientPort
 } from '../../adapters/common/acp-port'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { LiveChannel } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { SessionRuntime } from './session-runtime'
@@ -44,13 +44,22 @@ function createRig(opts: {
     'sessionIdForUpdate' in opts ? opts.sessionIdForUpdate : sessionIdForUpdate
   const setCalls: AcpSetSessionConfigOptionRequest[] = []
   const liveSetModel = vi.fn(async () => {})
+  let client: AcpClientPort | undefined
+  const endTurn = (): void => {
+    client?.update({
+      sessionId: 's1',
+      update: { sessionUpdate: 'state_update', state: 'running' }
+    })
+    client?.update({
+      sessionId: 's1',
+      update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+    })
+  }
   const pushTurn = vi.fn(async () => {
-    queue.push({ sequence: queue.length, events: [{ type: 'telemetry', sessionId: 's1' }] })
-    wake?.()
+    endTurn()
     return { kind: 'accepted' as const }
   })
   const config = { ...advertised }
-  let client: AcpClientPort | undefined
   const announce = (): void => {
     if (Object.keys(config).length === 0) return
     client?.update({
@@ -78,17 +87,8 @@ function createRig(opts: {
         }
       : {})
   }
-  let wake: (() => void) | null = null
-  const queue: ProviderMessageBatch[] = []
-  const live: LiveTurn = {
-    eventBatches: (async function* () {
-      for (;;) {
-        while (queue.length > 0) yield queue.shift()!
-        await new Promise<void>((resolve) => {
-          wake = resolve
-        })
-      }
-    })(),
+  const live: LiveChannel = {
+    run: () => new Promise(() => undefined),
     close: () => {},
     pushTurn,
     setPermissionMode: async () => {},
@@ -104,7 +104,7 @@ function createRig(opts: {
     sendMessage: (req: TurnRequest) => {
       client = req.acpClient
       announce()
-      queue.push({ sequence: 0, events: [{ type: 'telemetry', sessionId: 's1' }] })
+      endTurn()
       return live
     },
     classifyError: (error: unknown) => makeClassifiedError('stream_error', String(error))

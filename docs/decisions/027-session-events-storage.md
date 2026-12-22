@@ -23,6 +23,7 @@
 
 - 1~3단계 동안 화면 중계는 옛 이벤트를 쓰고 저장 스트림은 처리기가 받은 ACP 갱신을 쓴다. 둘이 같은 어시스턴트 메시지 묶음 키를 쓰도록 `app/src/agent/adapters/common/acp-content.ts` 가 내용 갱신마다 원천 어댑터 출력을 약참조로 달고(`acpSourceOf`, ACP 값에는 싣지 않음), `app/src/agent/features/sessions/session-runtime.ts` 가 받은 갱신을 모아 송신기가 옛 이벤트를 낼 때 `takeAcp` 로 꺼낸다.
 - 이 짝 장치는 과도기 장치이며 **4단계**에서 옛 이벤트 출력과 함께 지운다.
+- 4단계의 [0364](../handoff/0364-processor-session-events/plan.md)가 짝 장치를 지웠다. 처리기가 ACP 갱신으로 세션 이벤트를 만들어 창과 저장이 같은 이벤트를 쓴다. 어댑터의 옛 이벤트 출력은 [0365](../handoff/0365-acp-only-adapter-output/plan.md)가 지운다.
 
 ## 포기한 것
 

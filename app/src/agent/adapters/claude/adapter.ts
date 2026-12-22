@@ -103,7 +103,8 @@ import type { EffortLevel } from '../../../shared/ipc'
 
 // effort 설정 옵션의 선택지 — SDK `applyFlagSettings({ effortLevel })` 가 받는 값(`shared/ipc.ts` EffortLevel).
 const EFFORT_LEVELS: readonly EffortLevel[] = ['low', 'medium', 'high', 'xhigh', 'max']
-import { createAcpLifecycle } from '../common/acp-lifecycle'
+import { applyAcpSignals, createAcpLifecycle } from '../common/acp-lifecycle'
+import { channelRun } from '../common/channel-run'
 import { sendProviderValues } from '../common/acp-background-facts'
 import { acpUserRequester } from '../common/acp-requests'
 import { OO_BACKGROUND_TOOL_CALL } from '../common/acp-extensions'
@@ -1240,15 +1241,24 @@ export class ClaudeAdapter implements SessionAdapter {
           events.push(...drainTurnEnded())
           const received = events.flatMap((event) =>
             event.type === 'input.received'
-              ? [{ uuid: event.uuid ?? randomUUID(), text: event.text, origin: event.origin }]
+              ? [
+                  {
+                    uuid: event.uuid ?? randomUUID(),
+                    text: event.text,
+                    origin: event.origin,
+                    ...(event.nativeMessageId ? { nativeMessageId: event.nativeMessageId } : {})
+                  }
+                ]
               : []
           )
           // 백그라운드 이벤트를 먼저 — 작업 종류를 알아야 셸 작업을 하위 세션으로 내지 않는다(ADR-024).
-          for (const signal of withAcpContent(acpSignals.map(msg, received), [
-            ...acpContent.background(provider.events),
-            ...acpContent.map(events)
-          ]))
-            lifecycle.apply(signal)
+          applyAcpSignals(
+            lifecycle,
+            withAcpContent(acpSignals.map(msg, received), [
+              ...acpContent.background(provider.events),
+              ...acpContent.map(events)
+            ])
+          )
           sendProviderValues(req.acpClient, provider.events, routeSessionId)
           yield { sequence: sequence++, events }
         }
@@ -1297,6 +1307,18 @@ export class ClaudeAdapter implements SessionAdapter {
       }
     }
 
+    const batches = (async function* (): AsyncGenerator<ProviderMessageBatch> {
+      for await (const batch of eventBatches()) {
+        yield {
+          ...batch,
+          events: batch.events.map((event) =>
+            req.recovery && event.type === 'input.echo' && event.uuid === req.promptUuid
+              ? { ...event, text: req.text }
+              : event
+          )
+        }
+      }
+    })()
     return {
       inputResourcesChanged: () =>
         deploymentChanged() || canonicalJson(latestChoices()) !== appliedChoices,
@@ -1330,18 +1352,8 @@ export class ClaudeAdapter implements SessionAdapter {
       reinitialize: async () => {
         await handle.reinitialize()
       },
-      eventBatches: (async function* () {
-        for await (const batch of eventBatches()) {
-          yield {
-            ...batch,
-            events: batch.events.map((event) =>
-              req.recovery && event.type === 'input.echo' && event.uuid === req.promptUuid
-                ? { ...event, text: req.text }
-                : event
-            )
-          }
-        }
-      })(),
+      run: channelRun(batches, lifecycle),
+      eventBatches: batches,
       close,
       // 후속 턴은 입력만 push 한다. 모델·권한 모드·effort 는 처리기가 그 전에 포트 설정 옵션으로 바꾼다(ADR-020).
       // providerSettings/extensions는 respawn 경계(호출자 소관)다.

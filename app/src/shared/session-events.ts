@@ -183,7 +183,7 @@ type OoValueTable = {
   'session.compaction': MessageGroup
   'session.notice': { retry?: { attempt: number; maxRetries: number; error: ClassifiedError } }
   'session.schedules': never
-  'session.activity': { activity: Omit<ChatActivitySnapshot, 'type'> }
+  'session.activity': { activity: ChatActivitySnapshot }
   'prompt.queued': {
     id: string
     createdAt: number

@@ -111,7 +111,6 @@ beforeEach(async () => {
   })
   f = retentionTransport(managed.runtime, control)
   activity = {
-    type: 'chat.activity',
     sessionId: 'peer',
     revision: 1,
     foreground: 'idle',

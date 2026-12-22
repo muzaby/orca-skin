@@ -2,13 +2,11 @@
 // 일곱 가지 출처가 두 번씩(시도 1·2) 턴을 돈다. 데이터 호스트는 모른다 — 세션 행·DB 는 데이터 쪽 시험 몫이다.
 
 import { vi } from 'vitest'
-import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk'
-import type { NormalizedEvent } from '../../../shared/ipc'
-import { claudeToNormalized } from '../../adapters/claude/map'
-import { ClaudeInputReceipts } from '../../adapters/claude/input-receipts'
-import { assistantMessage, openCodeEvent } from '../../adapters/opencode/v1/adapter.testfixture'
-import { OpenCodeEventMapper } from '../../adapters/opencode/v1/map'
+import type { ClassifiedError } from '../../../shared/ipc'
+import type { SessionEvent } from '../../../shared/session-events'
+import { ACP_ORIGIN_META } from '../../adapters/common/acp-port'
 import type { TurnRequest } from '../../adapters/common/turn'
+import { sessionEventOfAcp, type ProcessorEvent } from '../../contracts/session-facts'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { SessionPublisher } from '../../contracts/session-publisher'
@@ -35,13 +33,37 @@ export const FAILURE_SESSION_ID = 's1'
 export interface FailureScenarioIo {
   persist: TurnPersistSink<ClientRef>
   // 버스의 저장 구독(critical) — 프로덕션에서는 송신기의 `onTurnEvent` 다.
-  onTurnEvent(turn: TurnContext<ClientRef>, ev: NormalizedEvent): void
-  relay: (turn: TurnContext<ClientRef>, ev: NormalizedEvent) => void
+  onTurnEvent(turn: TurnContext<ClientRef>, ev: SessionEvent): void
+  relay: (turn: TurnContext<ClientRef>, ev: SessionEvent) => void
   // 창으로 가는 모든 이벤트(중계 · 직접 전달)를 받는다.
-  window(ev: NormalizedEvent): void
+  window(ev: SessionEvent): void
   // 턴이 끝난 뒤 비동기로 남은 일을 기다린다.
   settle(): Promise<void>
 }
+
+const META = 'com.orcinus-orca/'
+const runningState = (sessionId: string, segment: string): SessionEvent =>
+  sessionEventOfAcp(sessionId, {
+    sessionUpdate: 'state_update',
+    state: 'running',
+    _meta: { [`${META}segment`]: segment }
+  })
+const failedIdle = (
+  sessionId: string,
+  segment: string,
+  error: ClassifiedError,
+  failure?: { responseInputIds?: string[]; nativeMessageId?: string }
+): SessionEvent =>
+  sessionEventOfAcp(sessionId, {
+    sessionUpdate: 'state_update',
+    state: 'idle',
+    stopReason: 'error',
+    _meta: {
+      [`${META}segment`]: segment,
+      [`${META}error`]: error,
+      ...(failure ? { [`${META}failure`]: failure } : {})
+    }
+  })
 
 export async function runFailureScenario(
   source: FailureSource,
@@ -78,45 +100,64 @@ export async function runFailureScenario(
       stoppedSubagents: new Set(),
       subagentTaskIds: new Map()
     } as unknown as TurnContext<ClientRef>
+    const segment = 'segment-' + attempt
     const native = 'provider-input-' + attempt
-    const throwable = { category: 'stream_error', message: 'Failure', retryable: false } as const
-    async function* stream(): AsyncIterable<NormalizedEvent> {
+    const throwable: ClassifiedError = {
+      category: 'stream_error',
+      message: 'Failure',
+      retryable: false
+    }
+    async function* stream(): AsyncIterable<ProcessorEvent> {
       if (source === 'unaccepted') {
-        yield { type: 'error', error: throwable, sessionId, responseInputIds: [prompt.uuid] }
+        yield runningState(sessionId, segment)
+        yield failedIdle(sessionId, segment, throwable, { responseInputIds: [prompt.uuid] })
         return
       }
       if (source === 'listen') {
-        yield {
-          type: 'input.received',
-          sessionId,
-          text: 'Question',
-          origin: { kind: 'automatic' },
-          nativeMessageId: native
-        }
-        yield { type: 'error', error: throwable, sessionId, responseInputIds: [native] }
+        yield runningState(sessionId, segment)
+        yield sessionEventOfAcp(sessionId, {
+          sessionUpdate: 'user_message',
+          messageId: '',
+          content: [{ type: 'text', text: 'Question' }],
+          _meta: {
+            [ACP_ORIGIN_META]: { kind: 'automatic' },
+            [`${META}nativeMessageId`]: native
+          }
+        })
+        yield failedIdle(sessionId, segment, throwable, { responseInputIds: [native] })
         return
       }
       if (source === 'claude' || source === 'work') {
-        const receipt = new ClaudeInputReceipts()
-        for (const batch of [prelude, prompt]) receipt.submitted(batch.text, batch.uuid)
-        const result = {
-          type: 'result',
-          is_error: true,
-          result: 'Failure',
-          uuid: 'result-' + attempt,
-          user_message_uuids: [prelude.uuid, prompt.uuid]
+        yield runningState(sessionId, segment)
+        for (const batch of [prelude, prompt]) {
+          yield {
+            type: 'processor.inserted',
+            sessionId,
+            text: batch.text,
+            uuid: batch.uuid
+          }
         }
-        yield* receipt.response(result, sessionId)
         if (source === 'work')
-          yield { type: 'message.completed', sessionId, message: { text: 'partial answer' } }
-        const mapped = claudeToNormalized(result as SDKMessage, { sessionId, cwd: '/repo' })
-        yield* mapped // telemetry closes the old assistant before the error.
-        yield* mapped.filter((event) => event.type === 'error')
+          yield sessionEventOfAcp(sessionId, {
+            sessionUpdate: 'agent_message',
+            messageId: 'partial-' + attempt,
+            content: [{ type: 'text', text: 'partial answer' }]
+          })
+        yield sessionEventOfAcp(sessionId, {
+          sessionUpdate: 'usage_update',
+          used: 0,
+          size: 1,
+          _meta: { [`${META}usage`]: {} }
+        })
+        yield failedIdle(sessionId, segment, throwable, {
+          responseInputIds: [prelude.uuid, prompt.uuid]
+        })
         return
       }
+      yield runningState(sessionId, segment)
       for (const batch of [prelude, prompt]) {
         yield {
-          type: 'input.echo',
+          type: 'processor.inserted',
           sessionId,
           text: batch.text,
           uuid: batch.uuid,
@@ -125,32 +166,24 @@ export async function runFailureScenario(
       }
       if (source === 'throw') throw Error('Failure')
       if (source === 'stale') {
-        yield { type: 'error', error: throwable, sessionId, responseInputIds: ['previous-run'] }
+        yield failedIdle(sessionId, segment, throwable, { responseInputIds: ['previous-run'] })
         return
       }
-      const mapper = new OpenCodeEventMapper(sessionId, native)
-      yield* mapper.map(
-        openCodeEvent('message.updated', {
-          sessionID: sessionId,
-          info: {
-            ...assistantMessage(sessionId, native, 'provider-assistant-' + attempt),
-            error: { name: 'ContextOverflowError', data: { message: 'overflow' } }
-          }
-        })
-      )
-      yield* mapper.map(
-        openCodeEvent('session.error', {
-          sessionID: sessionId,
-          error: { name: 'ContextOverflowError', data: { message: 'overflow' } }
-        })
+      yield failedIdle(
+        sessionId,
+        segment,
+        {
+          category: 'stream_error',
+          message: 'OpenCode 모델의 컨텍스트 한도를 초과했습니다. 새 대화에서 다시 시도해 주세요.',
+          retryable: false
+        },
+        { responseInputIds: [prompt.uuid], nativeMessageId: native }
       )
     }
     const coordinator = new TurnCoordinator({
-      // 처리기 ACP 상태의 지금 구간 id(0360 R6) — Work 실패 영수증의 responseBoundaryId 가 이 값이다.
       runtime: {
         send: stream,
-        listen: stream,
-        currentSegment: 'segment-' + attempt
+        listen: stream
       } as unknown as CoordinatorRuntime,
       publisher,
       persist: io.persist,

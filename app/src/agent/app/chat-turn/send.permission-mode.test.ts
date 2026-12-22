@@ -274,9 +274,9 @@ describe('handleChatSend — 지원하지 않는 권한 모드 보정 (AT-14)', 
     expect(result.requestMode).toBe('default')
     expect(result.planApprovalMode).toBe('default')
     expect(mocks.sendChatEvent).toHaveBeenCalledWith(expect.anything(), {
-      type: 'session.updated',
+      type: 'session.info',
       sessionId: 'session-1',
-      patch: { permissionMode: 'default' }
+      oo: { patch: { permissionMode: 'default' } }
     })
   })
 
@@ -297,9 +297,9 @@ describe('handleChatSend — 지원하지 않는 권한 모드 보정 (AT-14)', 
       fields.onPermissionModeChanged('created', 'plan')
       expect(permissionModes.getCurrentMode('created')).toBe('default')
       expect(mocks.sendChatEvent).not.toHaveBeenCalledWith(expect.anything(), {
-        type: 'session.updated',
+        type: 'session.info',
         sessionId: 'created',
-        patch: { permissionMode: 'plan' }
+        oo: { patch: { permissionMode: 'plan' } }
       })
       harness.turn.dbSessionId = 'created'
       const confirmed = harness.turn as typeof harness.turn & {
@@ -308,9 +308,9 @@ describe('handleChatSend — 지원하지 않는 권한 모드 보정 (AT-14)', 
       confirmed.onSessionConfirmed('created')
       expect(permissionModes.getCurrentMode('created')).toBe('plan')
       expect(mocks.sendChatEvent).toHaveBeenLastCalledWith(harness.sender, {
-        type: 'session.updated',
+        type: 'session.info',
         sessionId: 'created',
-        patch: { permissionMode: 'plan' }
+        oo: { patch: { permissionMode: 'plan' } }
       })
     })
     await handleChatSend(harness.deps as never, { sender: harness.sender } as never, {
@@ -457,9 +457,9 @@ describe('0304 resolved send', () => {
     expect(h.deps.ctx.db.updateSessionProviderKey).toHaveBeenCalledTimes(1)
     expect(setMode).toHaveBeenCalledWith('session-1', 'auto_classified')
     expect(mocks.sendChatEvent).toHaveBeenCalledWith(h.sender, {
-      type: 'session.updated',
+      type: 'session.info',
       sessionId: 'session-1',
-      patch: { permissionMode: 'auto_classified' }
+      oo: { patch: { permissionMode: 'auto_classified' } }
     })
   })
 })

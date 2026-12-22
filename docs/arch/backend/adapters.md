@@ -18,7 +18,7 @@ OpenCode 웜업·로그인 프리 모델 조회·전역 감시·컴포저 준비
 
 Work와 Code는 실행 backend와 별개인 제품 에이전트 종류다. `features/agents/profiles.ts`의 고정 프로필을 app 컴포지션 루트가 선택하고 `ExtensionBuilder`에 지침·key만 전달한다. 어댑터는 제품 종류를 해석하지 않고 기존 `TurnExtensions`의 prompt·도구·plugin 입력을 실행한다. 별도 플러그인 인터페이스나 에이전트 등록 플랫폼은 없다.
 
-실행 계약 정본은 [adapters/common/types.ts](../../../app/src/node/adapters/common/types.ts)의 `SessionAdapter`·`LiveTurn`·`ProviderMessageBatch`다. `sendMessage(req: TurnRequest)`는 `LiveTurn`을 반환하고 `eventBatches`에 정규화 이벤트 묶음을 제공한다.
+실행 계약 정본은 [adapters/common/types.ts](../../../app/src/node/adapters/common/types.ts)의 `SessionAdapter`·`LiveTurn`이다. `sendMessage(req: TurnRequest)`는 `LiveTurn`을 반환한다. 하네스가 한 일은 ACP v2 갱신으로 요청의 `acpClient`에만 나가고, 처리기는 `run()`을 한 번 불러 채널을 끝까지 돌린다 — 흐름이 끝나면 풀리고 흐름이 실패하면 거부되며, 어느 세션에도 묶이지 못한 실패는 결과의 `unbound`로 온다.
 설치 확인/안내 외에 `describe()`·`complete()`·`classifyError()`와 LiveTurn 제어도 어댑터 책임이다. `readHistory()`는 알려진 native 세션의 ID·cwd·실행 설정을 받아 읽기 전용 snapshot 또는 접근 상태를 반환한다. 입력은 [adapters/common/turn.ts](../../../app/src/agent/adapters/common/turn.ts), 조회 계약은 [adapters/common/native-history.ts](../../../app/src/node/adapters/common/native-history.ts), 와이어는 [shared/ipc.ts](../../../app/src/shared/ipc.ts)의 `NormalizedEvent`를 참조한다.
 
 ### 1.2 등록된 백엔드 (현재 — Phase 3 SDK)
@@ -175,7 +175,7 @@ opencode 등 다중 어댑터 환경 대비:
 ### 1.9 새 백엔드 추가 체크리스트
 
 1. `src/agent/adapters/<id>.ts` 생성
-2. 현행 `SessionAdapter`·`LiveTurn` 구현 + 해당 SDK 이벤트를 `NormalizedEvent[]`를 담은 `ProviderMessageBatch`로 변환
+2. 현행 `SessionAdapter`·`LiveTurn` 구현 + 해당 SDK 이벤트를 `NormalizedEvent`로 해석하고 공통 대응기(`adapters/common/acp-content.ts`)와 수명 기계(`acp-lifecycle.ts`)로 ACP v2 갱신을 낸다. 응답을 닫는 `idle`은 그 응답의 사용량·마지막 내용보다 뒤에 낸다
 3. `adapters/common/registry.ts` 에 등록
 4. `Backend` union 에 ID 추가 (`src/shared/ipc.ts`)
 5. 하네스별 native 경로·`readHistory()`·설정 오버라이드 및 Skills 지원 범위 정의

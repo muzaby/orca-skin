@@ -23,7 +23,6 @@ afterEach(() => {
 
 function activitySnapshot(patch: Partial<ChatActivitySnapshot> = {}): ChatActivitySnapshot {
   return {
-    type: 'chat.activity',
     sessionId: 's1',
     revision: 1,
     foreground: 'streaming',
@@ -136,14 +135,15 @@ describe('PendingAssistantStatus waitPhase rendering and reducer wiring (0296 IT
     for (const { phase, expected } of cases) {
       const reduced = chatReducer(baseState, {
         type: 'RECV_EVENT',
-        event: legacyToSessionEvent(
-          activitySnapshot({
+        event: legacyToSessionEvent({
+          type: 'chat.activity',
+          ...activitySnapshot({
             revision: 1,
             foreground:
               phase.kind === 'preparing' || phase.kind === 'history' ? 'preparing' : 'streaming',
             waitPhase: phase
           })
-        )
+        })
       })
       const html = renderStatusWithSession(reduced)
       expect(html).toContain('aria-live="polite"')
@@ -152,7 +152,10 @@ describe('PendingAssistantStatus waitPhase rendering and reducer wiring (0296 IT
 
     const cleared = chatReducer(baseState, {
       type: 'RECV_EVENT',
-      event: legacyToSessionEvent(activitySnapshot({ revision: 2, foreground: 'streaming' }))
+      event: legacyToSessionEvent({
+        type: 'chat.activity',
+        ...activitySnapshot({ revision: 2, foreground: 'streaming' })
+      })
     })
     const clearedHtml = renderStatusWithSession(cleared)
     expect(clearedHtml).toContain('생각 중')
@@ -167,14 +170,15 @@ describe('PendingAssistantStatus waitPhase rendering and reducer wiring (0296 IT
     }
     const rev1 = chatReducer(baseState, {
       type: 'RECV_EVENT',
-      event: legacyToSessionEvent(
-        activitySnapshot({
+      event: legacyToSessionEvent({
+        type: 'chat.activity',
+        ...activitySnapshot({
           revision: 1,
           foreground: 'streaming',
           queuedCount: 1,
           waitPhase: { kind: 'model' }
         })
-      )
+      })
     })
     const html = renderStatusWithSession(rev1)
     expect(html).toContain('모델 응답을 기다리는 중…')
@@ -183,13 +187,14 @@ describe('PendingAssistantStatus waitPhase rendering and reducer wiring (0296 IT
     // Same or lower revision with different waitPhase is ignored
     const stale = chatReducer(rev1, {
       type: 'RECV_EVENT',
-      event: legacyToSessionEvent(
-        activitySnapshot({
+      event: legacyToSessionEvent({
+        type: 'chat.activity',
+        ...activitySnapshot({
           revision: 1,
           foreground: 'streaming',
           waitPhase: { kind: 'server' }
         })
-      )
+      })
     })
     expect(stale.activity.waitPhase).toEqual({ kind: 'model' })
   })
@@ -215,13 +220,14 @@ describe('PendingAssistantStatus waitPhase rendering and reducer wiring (0296 IT
 
     const liveNewer = chatReducer(hydrated, {
       type: 'RECV_EVENT',
-      event: legacyToSessionEvent(
-        activitySnapshot({
+      event: legacyToSessionEvent({
+        type: 'chat.activity',
+        ...activitySnapshot({
           revision: 5,
           foreground: 'streaming',
           waitPhase: { kind: 'send' }
         })
-      )
+      })
     })
     const preserved = chatReducer(liveNewer, {
       type: 'LOAD_SESSION',

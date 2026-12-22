@@ -3,14 +3,16 @@ import type { ClientRef } from '../../../node/contracts/client'
 import {
   CHANNELS,
   type ChatActivitySnapshot,
-  type NormalizedEvent,
   type ConcurrencyEvent,
   type ClassifiedError
 } from '../../../shared/ipc'
+import type { SessionEvent } from '../../../shared/session-events'
+import type { AcpSessionUpdate, AcpUpdateSessionNotification } from '../../../shared/acp/v2'
+import type { AcpClientPort } from '../../adapters/common/acp-port'
 import { sessionLeaseKey } from '../../shared/lease-key'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { SteerFlushBatch, TurnRequest } from '../../adapters/common/turn'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { LiveChannel } from '../../../node/adapters/common/types'
 import { SessionRuntime } from '../../features/sessions/session-runtime'
 import { RuntimeSupervisor } from '../../features/sessions/supervisor'
 import { ActiveTurnTracker } from '../../features/sessions/active-turn-tracker'
@@ -22,7 +24,6 @@ import {
 } from '../../features/chat/session-activity-projector'
 import { TurnCoordinator } from '../../features/chat/turn-coordinator'
 import { createSessionPublisher } from '../../features/sessions/session-publisher'
-import { toScreenEvent } from '../agent-host/persistence-sender'
 import { makeClassifiedError } from '../../../node/infra/errors'
 
 vi.mock('../../../node/infra/ipc/send', () => ({
@@ -50,22 +51,23 @@ export function concurrencyFixture(
     initial?: string
   } = {}
 ) {
-  const queue: ProviderMessageBatch[] = []
+  const queue: AcpUpdateSessionNotification[] = []
+  let client: AcpClientPort | undefined
   let wake: (() => void) | undefined
   let closed = false
-  let sequence = 0
   const pushed: string[] = []
   const eventsAtPush: Array<Array<{ type: string }>> = []
-  const live: LiveTurn = {
-    eventBatches: (async function* () {
+  const live: LiveChannel = {
+    run: async () => {
       while (!closed) {
-        while (queue.length) yield queue.shift()!
+        while (queue.length) client?.update(queue.shift()!)
         if (!closed)
           await new Promise<void>((resolve) => {
             wake = resolve
           })
       }
-    })(),
+      return { unbound: [] }
+    },
     close: () => {
       closed = true
       wake?.()
@@ -81,7 +83,10 @@ export function concurrencyFixture(
     stopTask: async () => {},
     backgroundTask: async () => false
   }
-  const sendMessage = vi.fn(() => live)
+  const sendMessage = vi.fn((req: TurnRequest) => {
+    client = req.acpClient
+    return live
+  })
   const runtime = new SessionRuntime({
     id: 'claude',
     sendMessage,
@@ -134,7 +139,7 @@ export function concurrencyFixture(
     },
     emit: (snapshot) => activityEvents.push(snapshot)
   })
-  const events: NormalizedEvent[] = []
+  const events: SessionEvent[] = []
   const publisher = createSessionPublisher<ClientRef>({
     persist: () => {},
     title: () => {},
@@ -142,8 +147,7 @@ export function concurrencyFixture(
       events.push(ev)
     },
     sendChat: (owner, ev) => {
-      const se = toScreenEvent(ev)
-      if (se) sendChatEvent(owner, se)
+      sendChatEvent(owner, ev)
     },
     broadcastBackground: () => {},
     reportStageError: () => {}
@@ -265,8 +269,8 @@ export function concurrencyFixture(
     beforePrepare: (callback: () => Promise<void>) => {
       beforePrepare = callback
     },
-    emit: (...batch: NormalizedEvent[]) => {
-      queue.push({ sequence: sequence++, events: batch })
+    emit: (...updates: AcpSessionUpdate[]) => {
+      for (const update of updates) queue.push({ sessionId: 's1', update })
       wake?.()
     },
     stop: () => invokeChannel(CHANNELS.chatCancel, { sessionId: 's1' }, owner),

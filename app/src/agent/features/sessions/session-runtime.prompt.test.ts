@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AcpPromptRequest, AcpPromptResponse } from '../../../shared/acp/v2'
-import type { NormalizedEvent } from '../../../shared/ipc'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { ProcessorEvent } from '../../contracts/session-facts'
+import type { LiveChannel } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { acpPromptUnsentError, type AcpAgentPort } from '../../adapters/common/acp-port'
@@ -23,12 +23,17 @@ function createFixture(
 ) {
   const prompts: AcpPromptRequest[] = []
   let closes = 0
-  const open = (): LiveTurn => {
-    let wake: (() => void) | null = null
-    const queue: ProviderMessageBatch[] = []
+  const open = (req: TurnRequest): LiveChannel => {
+    const client = req.acpClient
     const respond = (): void => {
-      queue.push({ sequence: queue.length, events: [{ type: 'telemetry', sessionId: 's1' }] })
-      wake?.()
+      client?.update({
+        sessionId: 's1',
+        update: { sessionUpdate: 'state_update', state: 'running' }
+      })
+      client?.update({
+        sessionId: 's1',
+        update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+      })
     }
     const acp: AcpAgentPort = {
       prompt: (request) => {
@@ -38,14 +43,7 @@ function createFixture(
       cancel: async () => {}
     }
     return {
-      eventBatches: (async function* () {
-        for (;;) {
-          while (queue.length > 0) yield queue.shift()!
-          await new Promise<void>((resolve) => {
-            wake = resolve
-          })
-        }
-      })(),
+      run: () => new Promise(() => undefined),
       close: () => {
         closes += 1
       },
@@ -65,8 +63,8 @@ function createFixture(
     classifyError: (error: unknown) => makeClassifiedError('stream_error', String(error))
   } as RuntimeSessionAdapter
   const runtime = new SessionRuntime(adapter, 'persistent')
-  const send = async (patch: Partial<TurnRequest> = {}): Promise<NormalizedEvent[]> => {
-    const events: NormalizedEvent[] = []
+  const send = async (patch: Partial<TurnRequest> = {}): Promise<ProcessorEvent[]> => {
+    const events: ProcessorEvent[] = []
     for await (const ev of runtime.send({
       sessionId: 's1',
       text: 'hello',
@@ -84,7 +82,7 @@ describe('SessionRuntime.runPromptAttempt — 표 C4 (VP-04·08)', () => {
   it('콜백 없는 요청(canSubmitInitial·commitInitialSubmission·reopen·rollback 없음)도 던지지 않고 보낸다', async () => {
     const f = createFixture()
     const events = await f.send()
-    expect(events.map((e) => e.type)).toEqual(['telemetry'])
+    expect(events.map((e) => e.type)).toEqual(['session.state', 'session.state'])
     expect(f.prompts).toHaveLength(1)
   })
 

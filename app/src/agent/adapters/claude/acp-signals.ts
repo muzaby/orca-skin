@@ -74,6 +74,7 @@ export interface ClaudeReceivedInput {
   uuid: string
   text: string
   origin: ReceivedMessageOrigin
+  nativeMessageId?: string
 }
 
 /** 채널 하나의 Claude 신호 대응. 넘긴 입력(uuid)만 프레임 목록으로 삽입을 판정한다. */
@@ -99,8 +100,14 @@ export class ClaudeAcpSignals {
       signals.push({ kind: 'inserted', messageId: id, content: this.delivered.get(id) })
       this.delivered.delete(id)
     }
-    for (const { uuid, text, origin } of received)
-      signals.push({ kind: 'inserted', messageId: uuid, content: [{ type: 'text', text }], origin })
+    for (const { uuid, text, origin, nativeMessageId } of received)
+      signals.push({
+        kind: 'inserted',
+        messageId: uuid,
+        content: [{ type: 'text', text }],
+        origin,
+        ...(nativeMessageId ? { nativeMessageId } : {})
+      })
     const ended = claudeEnded(message)
     if (ended) signals.push({ kind: 'ended', ...ended })
     return signals

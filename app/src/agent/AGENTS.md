@@ -53,4 +53,4 @@ Electron **에이전트 호스트(`agent-host` utilityProcess)** 전용 코드�
 - `turn` 경로의 저장 송신은 **critical**(throw = 턴 실패 전파), 제목 · 중계 · 직접 전송 · 방송은 **격리**(예외는 `session.publisher.stage-failed` 로 보고하고 계속). **화면 중계는 저장 응답을 기다리지 않는다** — 저장 실패는 데이터 호스트가 알리고 송신기가 그 턴을 오류로 끝낸다.
 - 같은 세션의 산출물 확인 대기 줄이 뒤 중계를 지킨다(세션 키 `turn.dbSessionId`, 없으면 그 턴). `rebind` 는 옛 줄도 푼다.
 - 순서 근거: 데이터 호스트에서 usage 가 history 의 `currentAssistantMessageId` reset *전* 에 그 id 를 읽고, 에이전트 호스트에서 title 이 relay 전에 트리거돼야 한다. 회귀 테스트는 `src/agent/features/chat/turn-coordinator.test.ts` · `scripts/policy/host-assemblies-order.test.ts` · `src/data/app/data-host/persistence-receiver.test.ts`.
-- 합성 error · turn.retrying · message.committed 는 coordinator 가 발행기로 보낸다(`route: 'relay'`는 세션 순서를 따르고 저장하지 않는 이벤트). `message.committed` 는 산출물 확인 대기 중에도 앞뒤 메시지 순서를 지킨다. 사용자 행은 `commitUserMessage` 에서만 기록한다.
+- 재시도 알림(`session.notice`) · 사용자 메시지 확정(`prompt.accepted`) · 사용자 메시지가 없는 실패(`session.state`)는 coordinator 가 `route: 'relay'` 로 보낸다(세션 순서를 따르고 저장하지 않는 이벤트). `prompt.accepted` 는 산출물 확인 대기 중에도 앞뒤 메시지 순서를 지킨다. 사용자 행은 `commitUserMessage` 에서만 기록한다.

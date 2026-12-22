@@ -1,7 +1,8 @@
 import type { ClientRef } from '../../../node/contracts/client'
 import { describe, expect, it, vi } from 'vitest'
 import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
-import { CHANNELS, type NormalizedEvent } from '../../../shared/ipc'
+import { CHANNELS } from '../../../shared/ipc'
+import type { SessionEvent } from '../../../shared/session-events'
 import { sessionLeaseKey } from '../../shared/lease-key'
 import type { SteerFlushBatch } from '../../adapters/common/turn'
 import { createOpenCodeAdapter, type OpenCodeServer } from '../../adapters/opencode'
@@ -241,7 +242,7 @@ function fixture(abortEvents?: 'idle-only' | 'message-error' | 'session-error') 
     },
     emit: () => {}
   })
-  const events: NormalizedEvent[] = []
+  const events: SessionEvent[] = []
   const commits: UserCommit[] = []
   const publisher = publisherOver<ClientRef>({
     forward: (_owner, ev) => events.push(ev),
@@ -501,7 +502,14 @@ describe('OpenCode provider continuations through the real session pipeline', ()
           })
         )
         await waitFor(() =>
-          expect(f.events.some((ev) => ev.type === 'tool.call.started')).toBe(true)
+          expect(
+            f.events.some(
+              (ev) =>
+                ev.type === 'session.tool' &&
+                ev.acp?.sessionUpdate === 'tool_call_update' &&
+                ev.acp.status === 'in_progress'
+            )
+          ).toBe(true)
         )
         f.queueHeld('Stop that and answer this instead.', 'immediate-input')
         await f.sendNow()
@@ -539,13 +547,20 @@ describe('OpenCode provider continuations through the real session pipeline', ()
           'initial',
           'Stop that and answer this instead.'
         ])
-        expect(f.events.filter((ev) => ev.type === 'error' || ev.type === 'turn.retrying')).toEqual(
-          []
-        )
+        expect(
+          f.events.filter(
+            (ev) =>
+              (ev.type === 'session.state' && ev.oo?.error !== undefined) ||
+              (ev.type === 'session.notice' && ev.oo?.retry !== undefined)
+          )
+        ).toEqual([])
         expect(f.events).toContainEqual(
           expect.objectContaining({
-            type: 'message.completed',
-            message: { text: 'Switched immediately.' }
+            type: 'session.message',
+            acp: expect.objectContaining({
+              sessionUpdate: 'agent_message',
+              content: [{ type: 'text', text: 'Switched immediately.' }]
+            })
           })
         )
         expect(f.subscriptionCount()).toBe(1)
@@ -589,19 +604,31 @@ describe('OpenCode provider continuations through the real session pipeline', ()
           status: 'completed'
         })
       ])
-      expect(f.events).toContainEqual({
-        type: 'message.completed',
-        sessionId: 's1',
-        nativeMessageId: 'assistant-completion',
-        message: { text: 'Background result received.' }
-      })
+      expect(f.events).toContainEqual(
+        expect.objectContaining({
+          type: 'session.message',
+          sessionId: 's1',
+          acp: expect.objectContaining({
+            sessionUpdate: 'agent_message',
+            _meta: { 'com.orcinus-orca/nativeMessageId': 'assistant-completion' },
+            content: [{ type: 'text', text: 'Background result received.' }]
+          })
+        })
+      )
       expect(f.prompts).toHaveLength(1)
       expect(f.subscriptionCount()).toBe(1)
-      const usage = f.events.filter((event) => event.type === 'telemetry')
-      expect(usage).toHaveLength(2)
-      expect(usage.map((event) => event.type === 'telemetry' && event.usage?.outputTokens)).toEqual(
-        [20, 20]
+      const usage = f.events.filter(
+        (event) => event.type === 'session.state' && event.acp?.sessionUpdate === 'usage_update'
       )
+      expect(usage).toHaveLength(2)
+      expect(
+        usage.map((event) =>
+          event.type === 'session.state' && event.acp?.sessionUpdate === 'usage_update'
+            ? (event.acp._meta?.['com.orcinus-orca/usage'] as { outputTokens?: number } | undefined)
+                ?.outputTokens
+            : undefined
+        )
+      ).toEqual([20, 20])
     } finally {
       await f.cleanup()
     }
@@ -628,14 +655,18 @@ describe('OpenCode provider continuations through the real session pipeline', ()
         'initial'
       ])
       const receivedIndex = f.events.findIndex(
-        (event) => event.type === 'message.committed' && event.origin !== undefined
+        (event) => event.type === 'prompt.accepted' && event.oo?.origin !== undefined
       )
       const responseIndex = f.events.findIndex(
-        (event) => event.type === 'message.completed' && event.message.text === 'Continued once.'
+        (event) =>
+          event.type === 'session.message' &&
+          event.acp?.sessionUpdate === 'agent_message' &&
+          event.acp.content?.some(
+            (block) => block.type === 'text' && block.text === 'Continued once.'
+          )
       )
       expect(receivedIndex).toBeGreaterThanOrEqual(0)
       expect(responseIndex).toBeGreaterThan(receivedIndex)
-      expect(f.events.filter((event) => event.type === 'input.received')).toEqual([])
       expect(f.prompts).toHaveLength(1)
     } finally {
       await f.cleanup()
@@ -663,12 +694,17 @@ describe('OpenCode provider continuations through the real session pipeline', ()
       resume.resolve()
       await running
       expect(f.commits.filter((commit) => commit.origin)).toHaveLength(1)
-      expect(f.events).toContainEqual({
-        type: 'message.completed',
-        sessionId: 's1',
-        nativeMessageId: 'assistant-completion',
-        message: { text: 'Reply between frames.' }
-      })
+      expect(f.events).toContainEqual(
+        expect.objectContaining({
+          type: 'session.message',
+          sessionId: 's1',
+          acp: expect.objectContaining({
+            sessionUpdate: 'agent_message',
+            _meta: { 'com.orcinus-orca/nativeMessageId': 'assistant-completion' },
+            content: [{ type: 'text', text: 'Reply between frames.' }]
+          })
+        })
+      )
       expect(f.backgroundTasks.hasPending('s1')).toBe(false)
       expect(f.prompts).toHaveLength(1)
       expect(f.subscriptionCount()).toBe(1)
@@ -729,8 +765,10 @@ describe('OpenCode provider continuations through the real session pipeline', ()
       expect(f.backgroundTasks.hasPending('s1')).toBe(false)
       expect(f.events).toContainEqual(
         expect.objectContaining({
-          type: 'error',
-          error: expect.objectContaining({ retryable: false })
+          type: 'session.state',
+          oo: expect.objectContaining({
+            error: expect.objectContaining({ retryable: false })
+          })
         })
       )
       expect(f.prompts).toHaveLength(1)
@@ -774,16 +812,30 @@ describe('OpenCode provider continuations through the real session pipeline', ()
       expect(f.subscriptionCount()).toBe(1)
       expect(f.prompts).toHaveLength(2)
       expect(f.commits.map((commit) => commit.text)).toEqual(['initial'])
-      expect(f.events.filter((event) => event.type === 'error')).toEqual([
-        expect.objectContaining({ error: expect.objectContaining({ retryable: false }) })
+      expect(
+        f.events.filter((event) => event.type === 'session.state' && event.oo?.error !== undefined)
+      ).toEqual([
+        expect.objectContaining({
+          oo: expect.objectContaining({
+            error: expect.objectContaining({ retryable: false })
+          })
+        })
       ])
-      expect(f.events.filter((event) => event.type === 'message.completed')).toEqual([
-        {
-          type: 'message.completed',
+      expect(
+        f.events.filter(
+          (event) =>
+            event.type === 'session.message' && event.acp?.sessionUpdate === 'agent_message'
+        )
+      ).toEqual([
+        expect.objectContaining({
+          type: 'session.message',
           sessionId: 's1',
-          nativeMessageId: 'assistant-first',
-          message: { text: 'First reply.' }
-        }
+          acp: expect.objectContaining({
+            sessionUpdate: 'agent_message',
+            _meta: { 'com.orcinus-orca/nativeMessageId': 'assistant-first' },
+            content: [{ type: 'text', text: 'First reply.' }]
+          })
+        })
       ])
 
       const next = f.run('new explicit input')
@@ -799,19 +851,30 @@ describe('OpenCode provider continuations through the real session pipeline', ()
         'new explicit input'
       ])
       expect(f.commits.map((commit) => commit.text)).toEqual(['initial', 'new explicit input'])
-      expect(f.events.filter((event) => event.type === 'message.completed')).toEqual([
-        {
-          type: 'message.completed',
+      expect(
+        f.events.filter(
+          (event) =>
+            event.type === 'session.message' && event.acp?.sessionUpdate === 'agent_message'
+        )
+      ).toEqual([
+        expect.objectContaining({
+          type: 'session.message',
           sessionId: 's1',
-          nativeMessageId: 'assistant-first',
-          message: { text: 'First reply.' }
-        },
-        {
-          type: 'message.completed',
+          acp: expect.objectContaining({
+            sessionUpdate: 'agent_message',
+            _meta: { 'com.orcinus-orca/nativeMessageId': 'assistant-first' },
+            content: [{ type: 'text', text: 'First reply.' }]
+          })
+        }),
+        expect.objectContaining({
+          type: 'session.message',
           sessionId: 's1',
-          nativeMessageId: 'assistant-fresh',
-          message: { text: 'Fresh reply.' }
-        }
+          acp: expect.objectContaining({
+            sessionUpdate: 'agent_message',
+            _meta: { 'com.orcinus-orca/nativeMessageId': 'assistant-fresh' },
+            content: [{ type: 'text', text: 'Fresh reply.' }]
+          })
+        })
       ])
     } finally {
       response.resolve()
@@ -878,16 +941,24 @@ describe('OpenCode provider continuations through the real session pipeline', ()
       await running
       expect(f.events).not.toContainEqual(
         expect.objectContaining({
-          type: 'message.completed',
-          message: { text: 'Cancelled tail must not appear.' }
+          type: 'session.message',
+          acp: expect.objectContaining({
+            sessionUpdate: 'agent_message',
+            content: [{ type: 'text', text: 'Cancelled tail must not appear.' }]
+          })
         })
       )
-      expect(f.events).toContainEqual({
-        type: 'message.completed',
-        sessionId: 's1',
-        nativeMessageId: 'assistant-completion',
-        message: { text: 'Still received completion.' }
-      })
+      expect(f.events).toContainEqual(
+        expect.objectContaining({
+          type: 'session.message',
+          sessionId: 's1',
+          acp: expect.objectContaining({
+            sessionUpdate: 'agent_message',
+            _meta: { 'com.orcinus-orca/nativeMessageId': 'assistant-completion' },
+            content: [{ type: 'text', text: 'Still received completion.' }]
+          })
+        })
+      )
       expect(f.commits.filter((commit) => commit.origin)).toHaveLength(1)
       expect(f.prompts).toHaveLength(1)
       expect(f.subscriptionCount()).toBe(1)

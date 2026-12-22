@@ -10,11 +10,11 @@ import {
   OO_PROVIDER_MESSAGE_UPDATE
 } from '../../adapters/common/acp-extensions'
 import { describe, expect, it, vi } from 'vitest'
-import type { AcpPromptRequest, AcpPromptResponse } from '../../../shared/acp/v2'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { AcpPromptRequest, AcpPromptResponse, AcpSessionUpdate } from '../../../shared/acp/v2'
+import type { ProcessorEvent } from '../../contracts/session-facts'
 import type { TurnRequest } from '../../adapters/common/turn'
 import type { AcpAgentPort, AcpClientPort } from '../../adapters/common/acp-port'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { LiveChannel } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { SessionRuntime } from './session-runtime'
@@ -40,7 +40,7 @@ function deferred<T>(): Deferred<T> {
 type Channel = {
   index: number
   insert(messageId: string, session?: string): void
-  respond(events: NormalizedEvent[], provider?: (BackgroundFact | ProviderMessageRecord)[]): void
+  respond(updates: AcpSessionUpdate[], provider?: (BackgroundFact | ProviderMessageRecord)[]): void
   close(): void
 }
 
@@ -49,21 +49,35 @@ type PromptHandler = (
   channel: Channel
 ) => Promise<AcpPromptResponse> | undefined
 
-const answer = (label: string): NormalizedEvent[] => [
-  { type: 'message.delta', sessionId: 's1', delta: { text: label } },
-  { type: 'telemetry', sessionId: 's1' }
-]
+const delta = (text: string): AcpSessionUpdate => ({
+  sessionUpdate: 'agent_message_chunk',
+  messageId: 'm1',
+  content: { type: 'text', text }
+})
+
+const running: AcpSessionUpdate = { sessionUpdate: 'state_update', state: 'running' }
+const ended: AcpSessionUpdate = {
+  sessionUpdate: 'state_update',
+  state: 'idle',
+  stopReason: 'end_turn'
+}
+const answer = (label: string): AcpSessionUpdate[] => [running, delta(label), ended]
+const textOf = (events: ProcessorEvent[]): string[] =>
+  events
+    .filter((e) => e.type === 'session.message')
+    .map((e) => {
+      const u = e.acp as { sessionUpdate: string; content?: { text?: string } }
+      return u.content?.text ?? ''
+    })
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function createFixture(handler: PromptHandler) {
   let channels = 0
   const opened: Channel[] = []
-  const open = (req: TurnRequest): LiveTurn => {
+  const open = (req: TurnRequest): LiveChannel => {
     const index = ++channels
     const client = req.acpClient as AcpClientPort
-    let wake: (() => void) | null = null
-    let ended = false
-    const queue: ProviderMessageBatch[] = []
+    let resolveRun: (() => void) | undefined
     const channel: Channel = {
       index,
       insert: (messageId, session = 's1') =>
@@ -71,8 +85,7 @@ function createFixture(handler: PromptHandler) {
           sessionId: session,
           update: { sessionUpdate: 'user_message', messageId }
         }),
-      respond: (events, provider) => {
-        // 어댑터처럼 그 묶음보다 먼저 ACP 확장으로 낸다(0363).
+      respond: (updates, provider) => {
         for (const value of provider ?? [])
           client.extension?.({
             sessionId: value.sessionId,
@@ -81,12 +94,10 @@ function createFixture(handler: PromptHandler) {
                 ? { sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE, record: value }
                 : { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, fact: value }
           })
-        queue.push({ sequence: queue.length, events })
-        wake?.()
+        for (const update of updates) client.update({ sessionId: 's1', update })
       },
       close: () => {
-        ended = true
-        wake?.()
+        resolveRun?.()
       }
     }
     opened.push(channel)
@@ -95,15 +106,10 @@ function createFixture(handler: PromptHandler) {
       cancel: async () => {}
     }
     return {
-      eventBatches: (async function* () {
-        for (;;) {
-          while (queue.length > 0) yield queue.shift()!
-          if (ended) return
-          await new Promise<void>((resolve) => {
-            wake = resolve
-          })
-        }
-      })(),
+      run: () =>
+        new Promise<{ unbound: [] }>((resolve) => {
+          resolveRun = () => resolve({ unbound: [] })
+        }),
       close: () => channel.close(),
       pushTurn: async () => ({ kind: 'accepted' }),
       setPermissionMode: async () => {},
@@ -130,13 +136,13 @@ function createFixture(handler: PromptHandler) {
     extensions: { skills: [] },
     ...patch
   })
-  const send = async (patch: Partial<TurnRequest> = {}): Promise<NormalizedEvent[]> => {
-    const events: NormalizedEvent[] = []
+  const send = async (patch: Partial<TurnRequest> = {}): Promise<ProcessorEvent[]> => {
+    const events: ProcessorEvent[] = []
     for await (const ev of runtime.send(makeReq(patch))) events.push(ev)
     return events
   }
-  const listen = async (patch: Partial<TurnRequest> = {}): Promise<NormalizedEvent[]> => {
-    const events: NormalizedEvent[] = []
+  const listen = async (patch: Partial<TurnRequest> = {}): Promise<ProcessorEvent[]> => {
+    const events: ProcessorEvent[] = []
     for await (const ev of runtime.listen(makeReq({ text: '', promptUuid: undefined, ...patch })))
       events.push(ev)
     return events
@@ -156,9 +162,8 @@ describe('SessionRuntime 삽입 표지·대조 — 0354 표 C1 (VP-08)', () => {
       if (responses.size === 2) {
         setTimeout(() => {
           void (async () => {
-            // 둘째(main)가 먼저 삽입되고, 중간 배치 뒤에 첫째(p1)가 삽입된다.
             channel.insert('msg-second')
-            channel.respond([{ type: 'message.delta', sessionId: 's1', delta: { text: 'mid' } }])
+            channel.respond([delta('mid')])
             await tick()
             channel.insert('msg-first')
             channel.respond(answer('done'))
@@ -176,23 +181,44 @@ describe('SessionRuntime 삽입 표지·대조 — 0354 표 C1 (VP-08)', () => {
       promptUuid: 'main'
     })
     expect(ch).toBeDefined()
-    expect(events).toEqual([
+    expect(
+      events.map((e) =>
+        e.type === 'processor.inserted'
+          ? {
+              type: e.type,
+              sessionId: e.sessionId,
+              text: e.text,
+              uuid: e.uuid,
+              nativeMessageId: e.nativeMessageId
+            }
+          : e.type === 'session.message'
+            ? (e.acp as { sessionUpdate: string; content?: { text?: string } }).sessionUpdate ===
+              'user_message'
+              ? 'user_message'
+              : (e.acp as { content?: { text?: string } }).content?.text
+            : e.type
+      )
+    ).toEqual([
       {
-        type: 'input.echo',
+        type: 'processor.inserted',
         sessionId: 's1',
         text: 'second text',
         uuid: 'main',
         nativeMessageId: 'msg-second'
       },
-      { type: 'message.delta', sessionId: 's1', delta: { text: 'mid' } },
+      'user_message',
+      'mid',
       {
-        type: 'input.echo',
+        type: 'processor.inserted',
         sessionId: 's1',
         text: 'first text',
         uuid: 'p1',
         nativeMessageId: 'msg-first'
       },
-      ...answer('done')
+      'user_message',
+      'session.state',
+      'done',
+      'session.state'
     ])
   })
 
@@ -202,14 +228,14 @@ describe('SessionRuntime 삽입 표지·대조 — 0354 표 C1 (VP-08)', () => {
       setTimeout(() => {
         channel.insert('orphan-msg')
         channel.respond(answer('after-orphan'))
-        // 응답 messageId 는 삽입된 id 와 다르다 — settled() 가 기다리던 표지를 푼다.
         d.resolve({ messageId: 'different-msg' })
       }, 0)
       return d.promise
     })
 
     const events = await f.send()
-    expect(events).toEqual(answer('after-orphan'))
+    expect(events.some((e) => e.type === 'processor.inserted')).toBe(false)
+    expect(textOf(events)).toEqual(['', 'after-orphan'])
   })
 
   it('키(promptUuid)가 없는 prompt 는 uuid 속성이 없는 확정 신호를 낸다', async () => {
@@ -224,9 +250,9 @@ describe('SessionRuntime 삽입 표지·대조 — 0354 표 C1 (VP-08)', () => {
     })
 
     const events = await f.send({ promptUuid: undefined, text: 'no key text' })
-    const echo = events.find((e) => e.type === 'input.echo')
+    const echo = events.find((e) => e.type === 'processor.inserted')
     expect(echo).toEqual({
-      type: 'input.echo',
+      type: 'processor.inserted',
       sessionId: 's1',
       text: 'no key text',
       nativeMessageId: 'msg-nokey'
@@ -241,13 +267,12 @@ describe('SessionRuntime 삽입 표지·대조 — 0354 표 C1 (VP-08)', () => {
       if (channel.index === 1) {
         setTimeout(() => {
           channel.insert('shared-id')
-          channel.respond([{ type: 'message.delta', sessionId: 's1', delta: { text: 'old' } }])
+          channel.respond([delta('old')])
           setTimeout(() => f.runtime.teardownChannel(), 0)
         }, 0)
         return oldResp.promise
       }
       setTimeout(() => {
-        // 옛 채널의 늦은 응답이 먼저 풀려도 새 채널의 InsertionCorrelation 에는 닿지 않는다.
         oldResp.resolve({ messageId: 'shared-id' })
         channel.insert('shared-id')
         channel.respond(answer('new'))
@@ -257,45 +282,41 @@ describe('SessionRuntime 삽입 표지·대조 — 0354 표 C1 (VP-08)', () => {
     })
 
     const first = await f.send({ text: 'old text', promptUuid: 'old-key' })
-    expect(first.map((e) => e.type)).toEqual(['message.delta'])
+    expect(first.some((e) => e.type === 'processor.inserted')).toBe(false)
+    expect(textOf(first)).toEqual(['', 'old'])
 
     const second = await f.send({ text: 'new text', promptUuid: 'new-key' })
-    expect(second).toEqual([
-      {
-        type: 'input.echo',
-        sessionId: 's1',
-        text: 'new text',
-        uuid: 'new-key',
-        nativeMessageId: 'shared-id'
-      },
-      ...answer('new')
-    ])
+    expect(second.find((e) => e.type === 'processor.inserted')).toEqual({
+      type: 'processor.inserted',
+      sessionId: 's1',
+      text: 'new text',
+      uuid: 'new-key',
+      nativeMessageId: 'shared-id'
+    })
+    expect(textOf(second)).toEqual(['', 'new'])
   })
 
   it('취소 잔여를 버리는(draining) 동안의 삽입은 표지도 적체도 남기지 않는다', async () => {
     const firstResp = deferred<AcpPromptResponse>()
     const f = createFixture((_req, channel) => {
       setTimeout(() => {
-        channel.respond([{ type: 'message.delta', sessionId: 's1', delta: { text: 'first' } }])
+        channel.respond([running, delta('first')])
       }, 0)
       return firstResp.promise
     })
 
-    // 첫 이벤트를 받고 조기 이탈해 draining 상태로 진입한다.
     const iter = f.runtime.send(f.makeReq())[Symbol.asyncIterator]()
     const first = await iter.next()
-    expect(first.value?.type).toBe('message.delta')
+    expect(first.value?.type).toBe('session.state')
     await iter.return?.()
 
-    // draining 중에 삽입과 응답이 와도 표지·적체가 생기지 않는다.
     const ch = f.opened[0]
     ch.insert('drained-msg')
     firstResp.resolve({ messageId: 'drained-msg' })
     await tick()
     expect(f.runtime.hasUnframedBacklog).toBe(false)
 
-    // 잔여 terminal 로 draining 을 마친 뒤에도 적체가 없다.
-    ch.respond([{ type: 'telemetry', sessionId: 's1' }])
+    ch.respond([ended])
     await tick()
     expect(f.runtime.hasUnframedBacklog).toBe(false)
   })
@@ -313,17 +334,17 @@ describe('SessionRuntime 삽입 표지·대조 — 0354 표 C1 (VP-08)', () => {
     await tick()
     const ch = f.opened[0]
 
-    // 프레임 밖에서 처리기 prompt 없이 삽입이 와도 적체가 생기지 않는다.
     ch.insert('unsolicited-outside')
     await tick()
     expect(f.runtime.hasUnframedBacklog).toBe(false)
 
-    // 열린 listen 프레임 안에서 처리기 prompt 없이 삽입이 와도 기다리지 않고 바로 뒤 이벤트가 온다.
     const listenPromise = f.listen()
     await tick()
     ch.insert('unsolicited-inside')
     ch.respond(answer('listen-reply'))
-    expect(await listenPromise).toEqual(answer('listen-reply'))
+    const listened = await listenPromise
+    expect(listened.some((e) => e.type === 'processor.inserted')).toBe(false)
+    expect(textOf(listened)).toEqual(['', '', 'listen-reply'])
   })
 
   it('포트 어댑터 배치에서 echo 를 버려도 같은 신호의 원본 기록은 그대로 관찰된다', async () => {
@@ -332,7 +353,11 @@ describe('SessionRuntime 삽입 표지·대조 — 0354 표 C1 (VP-08)', () => {
       setTimeout(() => {
         channel.respond(
           [
-            { type: 'input.echo', sessionId: 's1', text: 'adapter-echo', uuid: 'main' },
+            {
+              sessionUpdate: 'user_message',
+              messageId: 'adapter-echo',
+              content: [{ type: 'text', text: 'adapter-echo' }]
+            },
             ...answer('kept')
           ],
           [
@@ -349,7 +374,8 @@ describe('SessionRuntime 삽입 표지·대조 — 0354 표 C1 (VP-08)', () => {
     })
 
     const events = await f.send({ onProviderEvent })
-    expect(events).toEqual(answer('kept'))
+    expect(events.some((e) => e.type === 'processor.inserted')).toBe(false)
+    expect(textOf(events)).toEqual(['', 'kept'])
     expect(onProviderEvent).toHaveBeenCalledTimes(1)
   })
 
@@ -359,13 +385,13 @@ describe('SessionRuntime 삽입 표지·대조 — 0354 표 C1 (VP-08)', () => {
       setTimeout(() => {
         channel.insert('orphan-before-reject')
         channel.respond(answer('after-reject'))
-        // 일반 오류(unsent 표지 없음)로 거부되면 프레임은 유지되고 settled() 가 표지를 푼다.
         d.reject(new Error('late prompt error'))
       }, 0)
       return d.promise
     })
 
     const events = await f.send()
-    expect(events).toEqual(answer('after-reject'))
+    expect(events.some((e) => e.type === 'processor.inserted')).toBe(false)
+    expect(textOf(events)).toEqual(['', 'after-reject'])
   })
 })
