@@ -694,3 +694,7 @@ node $C --search "rg -n \"\\b(wireLog|stripMessageContent)\\(\" app/src $G" \
 
 | # | 이슈 | 출처 | 처리 | 상태 |
 |---|---|---|---|---|
+| D1 | Work 응답 도중 백그라운드 목록이 바뀐 뒤 실패하면 오류가 본문 아닌 새 메시지에 저장된다(`persistence-sender.ts:343`) | verify 1 · AC6 · D-053 K5 | 고침(구현자) | OPEN |
+| D2 | IT-01 에 구간 id 없는 `running` 재알림 입력이 없다 | verify 1 · VP-08 | 고침(설계자) | OPEN |
+| D3 | 답 없이 온 OpenCode idle 을 코드는 턴의 끝으로 닫고 D-051 은 끝이 아니라고 한다 | verify 1 · AC8 · D-051 | 고침(설계자) | OPEN |
+| D4 | D-011 "Claude 구현"인데 구현자는 `gemini` | verify 1 · D-011 | 불필요 — 사용자가 정한다 | 닫음 |
