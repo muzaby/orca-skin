@@ -79,3 +79,104 @@
 - plan `[검증자 기입] 파생 이슈`: D1~D4.
 - INDEX: 0364 행 → verify / RETURN_TO_PLAN / Claude · 라운드 2 · H5 후보 행의 0364 표기. 대상 커밋 둘은 `git cat-file -t` = commit 이고 `git merge-base --is-ancestor <hash> origin/main` 거짓이라 브랜치 해시로 적었다.
 - 후보 표: 새 행 없음.
+
+## 판정 — verify 2회째: **RETURN_TO_PLAN**
+
+막는 발견 하나(고침 구현자 0 · 설계자 1)다. verify 1 의 D1~D3 과 ΔV1 의 N1 은 모두 닫혔고 생산 코드에서 찾은 결함은 없다. 다만 D-064 의 "받은 순간의 값" 규칙을 어떤 시험도 지키지 않는다(D5) — 생산 코드는 그대로 두고 IT-03 에 사례 하나를 더하면 된다. 다음 주체는 설계자(Claude)다.
+
+| 항목 | 값 |
+|---|---|
+| 검증 세션 | 새 세션 · 에이전트 `claude` · 구현 턴(`gemini`)과 다른 에이전트 |
+| 대상 | 구현 커밋 `1481d7ce`(r2) · 설계 `a0b8befe`(ΔV1) · 검증한 head `1481d7ce` |
+| 확장 창 | verify 2회째 — 창 안(마지막) · 사용자 요구 변경 ΔV로 다시 열린 노드: 없음 |
+| 기준선 | 구현 커밋이 바꾼 plan 규범 행: 없음(`[구현자 기입]` r2 만) · `tests/`·`gate.json` 변경 0 · Hook-Override 0 |
+| 게이트 | [`evidence/gate/verify2.md`](evidence/gate/verify2.md) — **PASS** · 382 s / 600 s · 보호 시험 33/33 동일 · pair 16/16 · 변이 192(red 192 · green 0 · SKIP 0) · 찾은 것 0 |
+| CI | `ci.yml` run `51184178737` **통과**(PR #719) — lint 0 error(20 warning) · vitest 파일 1414 통과 / 5 skip · 케이스 14870 통과(1 expected fail · 9 skip) · `node --test` 1576/1576 · 호스트 기동·preload 스모크 OK<br>`handoff.yml` run `51184178719` 통과 |
+| review 필요 | 불필요 — 게이트 회귀 없음 · 새어 나간 결함 보고 없음 |
+
+### 체크리스트
+
+| # | 확인 | 결과 · 근거 |
+|---|---|---|
+| 1 | pair ↔ 설계 | ⚠️ ΔV1 의 새 사례는 D-063 · D-064 · D-065 문장을 검사한다. IT-03 은 "답 없는 idle" 과 "넘기는 동안 온 일" 을 따로만 넣고 겹친 입력이 없다 — D5 |
+| 2 | production 경로 | ✅ IT-02 · IT-03 은 SDK · 서버만 흉내 내고 실물 어댑터 · 수명 기계를 지난다. AT-01 의 새 시나리오 여섯은 저장 수신기 · 창 store 까지 간다 |
+| 3 | 핵심 자리 · 인용 · 동치 | ✅ C10 · C23 의 인용이 D-064 · D-063 과 맞다 · 등록 동치 0<br>§10 census 네 벌 재실행: 113 · 51 · 65 · 6줄, 미분류 0 · 목록만 0 |
+| 4 | Decision · Product/UX end-to-end | ✅ 아래 "기준 트리와 견준 대본" — verify 1 의 D1 입력이 기준과 같다. 남은 차이는 창의 중간 진행 표시 하나를 빼면 §8-B 에 있다 |
+| 5 | diff 실패 모드 | ✅ 읽기 + 대본: 흐름 닫힘 · 끊김 · 중단 뒤 닫힘 · 열린 도구 · 하네스 입력 둘 · 응답 밖의 하네스 입력 · 구간 둘. 답 없는 idle 뒤에 아무것도 오지 않는 경우는 plan §17 의 선언 경계(기준과 같다) |
+| 6 | 역방향 탐색 | ✅ `scan-surface.sh a0b8bef..HEAD`: 미사용 export 0 · 형제 비대칭 0 · 시험에만 쓰는 이름 둘(`buildTurnContent` · `PERSIST_PEER_LOST`)은 r2 diff 밖이고 같은 파일 안에서 쓴다 |
+| 7 | 사람 실기 경계 | ✅ 없음 — D5 도 서버 흉내로 재현된다 |
+| 8 | 운영 산출물 | ✅ `[구현자 기입]` r2 다섯 필드 · trailer 파싱 · `handoff.yml` 통과. 생산 diff 는 `prototype-dv1.patch` 와 같다 |
+
+### 발견
+
+| ID | 발견 | 출처 | 처리 | 근거 |
+|---|---|---|---|---|
+| D5 | 답 없는 idle 을 버릴지 정하는 값을 "받은 순간" 이 아니라 "내보내는 순간" 에 읽게 바꿔도 IT-03 11/11 이 통과한다. 바뀐 코드는 앞 실행의 늦은 idle 로 응답을 먼저 닫는다 | AC8 · D-064 · D-052 · C10(`channel.ts:872`) | **고침(설계자)** — 설계 공백, verify 2회째 | 아래 "D5 재현". head 코드는 옳다. 게이트의 항 변이는 `!open` 을 다른 변수로 바꾸지 않아 이 고장을 만들지 않는다 |
+
+- D1 · D2 · D3 · N1: 닫힘. 각 수정을 하나씩 되돌리면 red 다 — D-063 되돌림 IT-01 2 failed · D-064 되돌림 IT-03 2 failed · D-065 의 닫힘 줄 삭제 · 끊김 줄 삭제 · 실패 뒤로 옮김은 IT-02 각 1 failed.
+
+#### D5 재현
+
+- 심은 고장: `channel.ts` 의 `value.kind !== 'ended' || !open` → `|| !responseOpen`.
+- 입력: 첫 응답을 끝낸다 → 이 채널이 넘기지 않은 `busy` → 둘째 입력을 넘기고 서버의 답을 붙잡는다 → 늦은 `idle` · `session.idle` → 둘째 입력의 `user` · `busy` · 답 · `idle` → 서버가 둘째 입력을 받아들인다.
+
+| 트리 | 둘째 입력을 넘긴 뒤의 갱신 열 |
+|---|---|
+| head | `user_message` → `agent_message_chunk` → `agent_message` → `usage_update` → `idle(end_turn)` |
+| 고장 | **`idle(end_turn)`** → `user_message` → `running` → `agent_message_chunk` → `agent_message` → `usage_update` → `idle(end_turn)` |
+
+- 빈도: 답 전체가 입력 접수 응답보다 먼저 와야 하므로 실제로는 드물다. 같은 "이른 답" 입력을 IT-03 이 이미 계약으로 다룬다(D-052).
+
+```ts
+it('넘기는 동안 온 앞 실행의 늦은 idle 은 새 입력의 응답을 닫지 않는다', async () => {
+  const reply = Promise.withResolvers<void>()
+  const h = open({ submit: async (index) => (index === 1 ? reply.promise : undefined) })
+  const first = await h.prompt()
+  h.events.push(user(first), status('busy'), answer(first), part('답'), status('idle'), sessionIdle())
+  await until(() => expect(h.labels().at(-1)).toBe('idle(end_turn)'))
+  h.events.push(status('busy'))
+  await until(() => expect(h.labels().at(-1)).toBe('running'))
+  const seen = h.labels().length
+  const pushed = Promise.allSettled([h.live.pushTurn!({ text: '둘째' } as never)])
+  const second = await h.prompt(1)
+  h.events.push(status('idle'), sessionIdle(), user(second), status('busy'))
+  h.events.push(answer(second, 'a2'), part('이른 답', 'a2'), status('idle'))
+  await until(() => expect(h.events.drained()).toBe(true))
+  reply.resolve()
+  await pushed
+  h.live.close()
+  await h.finished
+  expect(h.labels().slice(seen)).toEqual([
+    'user_message', expect.stringMatching(/^agent_message/), 'agent_message', 'usage_update', 'idle(end_turn)'
+  ])
+})
+```
+
+#### 기준 트리와 견준 대본
+
+AT-01 의 조립에 대본 19 를 넣어 `5871cdf` 와 head 의 DB 행 · 창 결과를 견줬다(임시 worktree, 커밋하지 않음). 기준 트리에는 AT-01 하네스를 옛 송신기에 맞춰 옮겼다.
+
+| 결과 | 대본 |
+|---|---|
+| 같음 11 | verify 1 의 D1 입력 · 내용 뒤 목록 변화 · 쉬는 중 목록 변화 뒤 다음 입력 · Work 의 하네스 입력 뒤 닫힘 · 중단 뒤 닫힘 · 열린 도구 뒤 닫힘 · 응답 밖의 하네스 입력 다섯 |
+| §8-B 의 차이 6 | `cause` 가 빠짐(D-058) · 영수증의 구간 id 와 실패가 붙는 메시지(D-053 K5) · Work 자동 답의 구간(D-050) |
+| 진행 표시만 다름 2 | 응답이 끝난 뒤 하네스 입력을 알리고 곧바로 흐름이 닫히거나 끊김 — 기준은 진행 표시가 한 번 더 켜졌다 꺼진다. 행 · 메시지 · 오류는 같다. 불필요: 끝 결과가 같다 |
+
+- 응답 밖에서 하네스 입력이 온 뒤 곧바로 채널이 닫히면 두 트리 모두 그 입력을 저장하지 않는다. 듣기 턴이 열리기 전에 채널이 사라져서이고, 기준과 같아 D-065 의 회귀가 아니다.
+
+### 설계자가 할 일
+
+1. IT-03 에 위 사례를 더하고(원본과 사본을 같게) 심은 고장에서 red 임을 확인한다. 경계로 선언하려면 §10 에 이유를 적는다.
+2. 이번이 확장 창의 마지막 회차다. verify 3회째부터 설계 공백은 막지 않는다.
+3. 생산 코드 변경은 필요 없다.
+
+### 사람 vs 에이전트
+
+- 사람 실기로 남긴 것: 없음.
+- 이 세션에서 못 본 것: OpenCode 실제 CLI 통합 · 실제 SQLite 를 쓰는 DB 시험의 로컬 실행(better-sqlite3 미빌드 — CI 가 덮는다).
+
+### 갱신한 곳
+
+- plan `[검증자 기입] 파생 이슈`: D1~D3 닫음 · D5 추가.
+- INDEX: 0364 행 → verify / RETURN_TO_PLAN / Claude · 라운드 3 · H5 후보 행의 0364 표기. `a0b8befe` · `1481d7ce` 는 `git cat-file -t` = commit 이고 `origin/main` 의 조상이 아니라 브랜치 해시로 적었다.
+- 후보 표: 새 행 없음.
