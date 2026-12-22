@@ -11,6 +11,7 @@
 //   행 키는 기준 트리의 키 규칙이다(DB 형식 그대로 — 0362 D-007 · D-019).
 // - 복원 읽기(`list`)는 기록된 사실을 행 모양 그대로 돌려준다.
 // - 패널 상태는 골든과 같다(D-008 — 동작 보존).
+// - 골든은 실행 환경에 기대지 않는다 — 설치 값(SDK 버전 · CLI 경로)이 달라도 정규화한 값이 같다(ΔV1).
 
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
@@ -83,6 +84,40 @@ const settle = async (): Promise<void> => {
 describe('0363 AT-01 백그라운드 기록 · 패널', () => {
   it('골든은 시나리오마다 하나다', () => {
     expect(Object.keys(GOLDEN).sort()).toEqual(Object.keys(BACKGROUND_SCENARIOS).sort())
+  })
+
+  it('정규화한 패널 상태는 설치 환경에 기대지 않는다', () => {
+    // 골든을 뜬 PC 에서는 새어 나온 환경 값도 골든과 같아 아래 대조가 보지 못한다 — 두 환경의 값을 넣어 본다.
+    const panel = (sdkVersion: string, cliPath: string): unknown => {
+      useBackgroundStore.setState({ sessions: {}, panels: {} })
+      ingestBackgroundEvent({
+        type: 'session.state',
+        sessionId: SESSION_ID,
+        oo: {
+          backgroundFact: {
+            type: 'background.connection',
+            sessionId: SESSION_ID,
+            source: {
+              generation: 'g1',
+              sequence: 0,
+              receivedAt: 1,
+              replay: false,
+              uuid: 'bg-init'
+            },
+            state: 'connected',
+            sdkVersion,
+            cliPath
+          }
+        }
+      })
+      const state = useBackgroundStore.getState().sessions[SESSION_ID]!.state
+      expect(state).toMatchObject({ sdkVersion, cliPath })
+      expect(Object.keys(state.seenEvents ?? {})).toHaveLength(1)
+      return stableBackground(state)
+    }
+    expect(panel('1.0.0', '/opt/oo/node_modules/claude')).toEqual(
+      panel('2.0.0', 'C:\\Users\\홍 길동\\node_modules\\claude.exe')
+    )
   })
 
   for (const [name, scenario] of Object.entries(BACKGROUND_SCENARIOS)) {

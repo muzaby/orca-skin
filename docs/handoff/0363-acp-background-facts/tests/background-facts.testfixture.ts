@@ -6,7 +6,8 @@
 //   남는 행이고, 같은 (세션 · 세대 · 키) 행은 다시 쓰지 않는다(`ON CONFLICT DO NOTHING`). 모르는 문이면 던진다.
 // - 행 키 기준: 기준 트리의 행 키 규칙(원천 · 재생 표지를 뺀 사실 · 전달 신원 · 재생 표지의 정렬 JSON sha256)을 이 파일이
 //   따로 갖는다 — 행 키가 바뀌면 이미 쌓인 기록과 중복 판정이 갈라진다(DB 형식 그대로).
-// - 정규화: 세대 uuid · 시각 · 설치 환경 값(SDK 버전 · CLI 경로)을 처음 나온 차례의 이름으로 바꾼다.
+// - 정규화: 세대 uuid · 시각 · 설치 환경 값(SDK 버전 · CLI 경로)을 처음 나온 차례의 이름으로 바꾼다. 직렬화된 문자열(패널
+//   `seenEvents` 의 키) 안의 값도 같다 — 골든은 어느 체크아웃 · OS 에서도 같다.
 
 import { createHash } from 'node:crypto'
 
@@ -250,8 +251,11 @@ const TIME_KEYS = new Set([
   'at'
 ])
 const ENV_KEYS = new Set(['sdkVersion', 'cliPath'])
+// 직렬화된 문자열 안의 환경 값 — JSON 이스케이프째 읽는다(Windows 경로의 `\\`). 필드 차례는 중복 판정 키의 모양이라
+// 그대로 둔다.
+const ENV_FIELDS = new RegExp(String.raw`"(${[...ENV_KEYS].join('|')})":"(?:[^"\\]|\\.)*"`, 'g')
 
-/** 실행마다 · 설치마다 바뀌는 값을 이름으로 바꾸고(맵 키 안의 uuid 포함) 키를 정렬한다. */
+/** 실행마다 · 설치마다 바뀌는 값을 이름으로 바꾸고(맵 키 · 문자열 안의 값 포함) 키를 정렬한다. */
 export function stableBackground<T>(value: T): T {
   const names = new Map<string, string>()
   const name = (raw: string): string => {
@@ -263,15 +267,17 @@ export function stableBackground<T>(value: T): T {
     }
     return label
   }
+  // 환경 값을 먼저 지운다 — 설치 경로에 든 uuid 가 이름 차례를 밀지 않게 한다.
+  const text = (raw: string): string => raw.replace(ENV_FIELDS, '"$1":"<env>"').replace(UUID, name)
   const walk = (node: unknown, key?: string): unknown => {
     if (key !== undefined && TIME_KEYS.has(key) && typeof node === 'number') return '<t>'
     if (key !== undefined && ENV_KEYS.has(key) && typeof node === 'string') return '<env>'
-    if (typeof node === 'string') return node.replace(UUID, name)
+    if (typeof node === 'string') return text(node)
     if (Array.isArray(node)) return node.map((item) => walk(item))
     if (node && typeof node === 'object')
       return Object.fromEntries(
         Object.entries(node as Json)
-          .map(([k, v]) => [k.replace(UUID, name), walk(v, k)] as const)
+          .map(([k, v]) => [text(k), walk(v, k)] as const)
           .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
       )
     return node
