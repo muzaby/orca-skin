@@ -5,13 +5,15 @@
 // `ACP_PROMPT_UNSENT` 로 다음 길을 고른다 — restart(새 채널에서 다시 보냄) · retry(입력을 돌려주고 채널 유지) ·
 // failed(보내기 전 상태로 되돌리고 채널을 내림). 표지 없는 거부와 시도가 끝난 뒤의 거부는 지금 길(채널 스트림 ·
 // 미확정 예약)이 맡는다. 포트 prompt 를 알리지 않는 어댑터는 지금 길(spawn 입력 · pushTurn)이다.
+// 0364(S-12): 흉내 채널은 응답을 옛 이벤트 묶음 대신 ACP `state_update` 로 알리고, 채널 실행(`run`)의 거부가 스트림 오류다.
 
 import { describe, expect, it } from 'vitest'
-import type { AcpPromptRequest, AcpPromptResponse } from '../../../shared/acp/v2'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { AcpPromptRequest, AcpPromptResponse, AcpSessionUpdate } from '../../../shared/acp/v2'
+import type { ClassifiedError } from '../../../shared/ipc'
 import {
   McpAdmissionError,
   type SteerFlushBatch,
+  type TurnContinuation,
   type TurnRequest
 } from '../../adapters/common/turn'
 import {
@@ -20,16 +22,19 @@ import {
   type AcpAgentPort
 } from '../../adapters/common/acp-port'
 import { acpPromptInput } from '../../adapters/common/acp-prompt'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { SessionRuntime } from './session-runtime'
+
+type LiveChannel = ReturnType<RuntimeSessionAdapter['sendMessage']>
+type RuntimeEvent = { type: string; acp?: AcpSessionUpdate }
 
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
 
 type Channel = {
   index: number
-  respond(events?: NormalizedEvent[]): void
+  /** 응답 하나 — 구간을 열고 닫는다(실패가 있으면 닫는 idle 이 싣는다). */
+  respond(failure?: ClassifiedError): void
   fail(error: Error): void
 }
 type Behaviour = (request: AcpPromptRequest, channel: Channel) => Promise<AcpPromptResponse>
@@ -41,6 +46,9 @@ const answerMain: Behaviour = (request, channel) => {
   return never()
 }
 
+const states = (events: RuntimeEvent[]): (string | undefined)[] =>
+  events.map(({ acp }) => (acp?.sessionUpdate === 'state_update' ? acp.state : acp?.sessionUpdate))
+
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function fixture(options: { behaviour?: Behaviour; acpPrompt?: boolean } = {}) {
   const log: string[] = []
@@ -48,27 +56,27 @@ function fixture(options: { behaviour?: Behaviour; acpPrompt?: boolean } = {}) {
   const opens: TurnRequest[] = []
   const behaviour = options.behaviour ?? answerMain
   let channels = 0
-  const open = (req: TurnRequest): LiveTurn => {
+  const open = (req: TurnRequest): LiveChannel => {
     const index = ++channels
     opens.push(req)
     log.push(`open ${index}${req.openOnly ? ' openOnly' : ''}`)
-    let wake: (() => void) | null = null
-    let failure: Error | undefined
-    const queue: ProviderMessageBatch[] = []
-    const respond = (
-      events: NormalizedEvent[] = [{ type: 'telemetry', sessionId: 's1' }]
-    ): void => {
-      queue.push({ sequence: queue.length, events })
-      wake?.()
+    let fail!: (error: Error) => void
+    const broken = new Promise<never>((_, reject) => {
+      fail = reject
+    })
+    const respond = (failure?: ClassifiedError): void => {
+      const update = (value: AcpSessionUpdate): void =>
+        req.acpClient!.update({ sessionId: 's1', update: value })
+      update({ sessionUpdate: 'state_update', state: 'running' })
+      update({
+        sessionUpdate: 'state_update',
+        state: 'idle',
+        ...(failure
+          ? { _meta: { 'com.orcinus-orca/error': failure } }
+          : { stopReason: 'end_turn' as const })
+      })
     }
-    const channel: Channel = {
-      index,
-      respond,
-      fail: (error) => {
-        failure = error
-        wake?.()
-      }
-    }
+    const channel: Channel = { index, respond, fail }
     const acp: AcpAgentPort = {
       prompt: (request) => {
         log.push(`prompt ${index} ${request.idempotencyKey}`)
@@ -77,20 +85,14 @@ function fixture(options: { behaviour?: Behaviour; acpPrompt?: boolean } = {}) {
       },
       cancel: async () => {}
     }
-    // 지금 길(포트 prompt 를 알리지 않는 어댑터)은 spawn 입력에 응답한다.
-    if (!options.acpPrompt && options.acpPrompt !== undefined) respond()
     return {
-      eventBatches: (async function* () {
-        for (;;) {
-          while (queue.length > 0) yield queue.shift()!
-          if (failure) throw failure
-          await new Promise<void>((resolve) => {
-            wake = resolve
-          })
-        }
-      })(),
+      run: () => {
+        // 지금 길(포트 prompt 를 알리지 않는 어댑터)은 spawn 입력에 응답한다.
+        if (options.acpPrompt === false) respond()
+        return broken
+      },
       close: () => log.push(`close ${index}`),
-      pushTurn: async (next) => {
+      pushTurn: async (next: TurnContinuation) => {
         log.push(`push ${index} ${next.promptUuid}`)
         respond()
         return { kind: 'accepted' }
@@ -104,7 +106,7 @@ function fixture(options: { behaviour?: Behaviour; acpPrompt?: boolean } = {}) {
       stopTask: async () => {},
       backgroundTask: async () => false,
       acp
-    }
+    } as unknown as LiveChannel
   }
   const adapter = {
     id: 'claude',
@@ -134,9 +136,10 @@ function fixture(options: { behaviour?: Behaviour; acpPrompt?: boolean } = {}) {
     },
     ...patch
   })
-  const send = async (patch: Partial<TurnRequest> = {}): Promise<NormalizedEvent[]> => {
-    const events: NormalizedEvent[] = []
-    for await (const event of runtime.send(request(patch))) events.push(event)
+  const send = async (patch: Partial<TurnRequest> = {}): Promise<RuntimeEvent[]> => {
+    const events: RuntimeEvent[] = []
+    for await (const event of runtime.send(request(patch)) as AsyncIterable<unknown>)
+      events.push(event as RuntimeEvent)
     return events
   }
   return { runtime, log, prompts, opens, send, request }
@@ -234,7 +237,7 @@ describe('0353 ST-01 처리기의 포트 prompt', () => {
     await tick()
     f.log.length = 0
     const events = await f.send({ text: 'again', promptUuid: 'second' })
-    expect(events.map((event) => event.type)).toEqual(['telemetry'])
+    expect(states(events)).toEqual(['running', 'idle'])
     expect(f.log).toEqual([
       'prompt 1 second',
       'commit after 2',
@@ -300,13 +303,7 @@ describe('0353 ST-01 처리기의 포트 prompt', () => {
     const f = fixture({
       behaviour: (request, channel) => {
         if (request.idempotencyKey !== 'second') return answerMain(request, channel)
-        channel.respond([
-          {
-            type: 'error',
-            sessionId: 's1',
-            error: makeClassifiedError('stream_error', 'harness exited')
-          }
-        ])
+        channel.respond(makeClassifiedError('stream_error', 'harness exited'))
         return Promise.reject(
           new AcpPortError({ code: -32800, message: '채널이 닫혀 삽입되지 않았다' })
         )
@@ -316,7 +313,10 @@ describe('0353 ST-01 처리기의 포트 prompt', () => {
     await tick()
     f.log.length = 0
     const events = await f.send({ text: 'x', promptUuid: 'second' })
-    expect(events.map((event) => event.type)).toEqual(['error'])
+    expect(states(events)).toEqual(['running', 'idle'])
+    expect(events[1].acp).toMatchObject({
+      _meta: { 'com.orcinus-orca/error': { message: 'harness exited' } }
+    })
     expect(f.log).toEqual(['prompt 1 second', 'commit after 2'])
   })
 

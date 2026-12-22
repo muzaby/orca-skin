@@ -1,14 +1,16 @@
 // 0352 ST-02 · SD-01 — 값이 없는 턴별 설정의 뜻(보호 시험 · 설계 턴 작성(ΔV1), 구현자 수정 불가).
 // 모델·권한 모드·effort 는 값이 없으면 그대로이고, 에이전트·변형은 하네스 기본값이다 — 0352 전 OpenCode 는 둘을 prompt
 // 마다 실었고 없으면 기본값으로 보냈다(verify 1 D1). 받지 않는 에이전트·변형은 기본값으로 되돌려 그 설정 없이 보낸다.
+// 0364(S-12): 흉내 채널은 응답의 시작과 끝을 옛 이벤트 묶음 대신 ACP `state_update` 로 알린다.
 import { expect, it } from 'vitest'
 import type { AcpSessionConfigOption } from '../../../shared/acp/v2'
 import type { TurnContinuation, TurnRequest } from '../../adapters/common/turn'
 import { AcpPortError, type AcpAgentPort, type AcpClientPort } from '../../adapters/common/acp-port'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { SessionRuntime } from './session-runtime'
+
+type Channel = ReturnType<RuntimeSessionAdapter['sendMessage']>
 
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -46,26 +48,26 @@ function fixture(advertised: Record<string, string>, failures: Record<string, nu
       return { configOptions: Object.entries(config).map(([id, value]) => option(id, value)) }
     }
   }
-  let wake: (() => void) | null = null
-  const queue: ProviderMessageBatch[] = []
-  const live: LiveTurn = {
-    eventBatches: (async function* () {
-      for (;;) {
-        while (queue.length > 0) yield queue.shift()!
-        await new Promise<void>((resolve) => {
-          wake = resolve
-        })
-      }
-    })(),
+  const answer = (): void => {
+    client?.update({ sessionId: 's1', update: { sessionUpdate: 'state_update', state: 'running' } })
+    client?.update({
+      sessionId: 's1',
+      update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+    })
+  }
+  const live = {
+    run: () => {
+      answer()
+      return new Promise(() => {})
+    },
     close: () => {},
-    pushTurn: async (next) => {
+    pushTurn: async (next: TurnContinuation) => {
       log.push(`push ${next.text}`)
       pushed.push(next)
-      queue.push({ sequence: queue.length, events: [{ type: 'telemetry', sessionId: 's1' }] })
-      wake?.()
+      answer()
       return { kind: 'accepted' }
     },
-    setPermissionMode: async (mode) => {
+    setPermissionMode: async (mode: string) => {
       log.push(`live-mode ${mode}`)
     },
     interrupt: async () => undefined,
@@ -73,14 +75,13 @@ function fixture(advertised: Record<string, string>, failures: Record<string, nu
     stopTask: async () => {},
     backgroundTask: async () => false,
     acp
-  }
+  } as unknown as Channel
   const adapter = {
     id: 'claude',
     complete: async () => '',
     sendMessage: (req: TurnRequest) => {
       client = req.acpClient
       announce()
-      queue.push({ sequence: 0, events: [{ type: 'telemetry', sessionId: 's1' }] })
       return live
     },
     classifyError: (error: unknown) => makeClassifiedError('stream_error', String(error))

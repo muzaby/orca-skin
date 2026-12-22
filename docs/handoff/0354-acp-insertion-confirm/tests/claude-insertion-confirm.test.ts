@@ -6,6 +6,7 @@
 // `user_message_uuids`). 사용자 메시지 커밋은 세션 확정 뒤 · 그 입력의 첫 모델 출력 앞이고, nativeMessageId 는 삽입 messageId
 // (SDK 메시지 uuid = 배치 키)다. 처리기는 첫 모델 출력이 아니라 삽입으로 확정한다 — 셋째 턴은 SDK 흉내가 uuid 를 싣지 않는다
 // (삽입을 알리지 않음): 답이 와도 사용자 메시지는 커밋되지 않고 예약이 남는다.
+// 0364(S-12): 턴 이벤트는 옛 이벤트가 아니라 세션 이벤트다 — 실은 ACP 갱신의 이름으로 차례를 본다.
 
 import { tmpdir } from 'node:os'
 import { describe, expect, it, vi } from 'vitest'
@@ -75,7 +76,12 @@ vi.mock('../../../node/infra/ipc/send', () => ({ sendChatEvent: vi.fn() }))
 
 import { ClaudeAdapter } from '../../adapters/claude/adapter'
 
-const MODEL_OUTPUT = new Set(['message.delta', 'message.completed', 'message.reasoning'])
+const MODEL_OUTPUT = new Set(['agent_message_chunk', 'agent_message', 'agent_thought'])
+// 턴 이벤트가 실은 ACP 갱신의 이름(없으면 이벤트 종류).
+const labelOf = (event: unknown): string => {
+  const { type, acp } = event as { type: string; acp?: { sessionUpdate?: string } }
+  return acp?.sessionUpdate ?? type
+}
 
 describe('0354 AT-01 Claude 삽입 확정', () => {
   it('새 세션의 첫 턴과 이어지는 턴 — 사용자 메시지는 세션 확정 뒤 · 그 입력의 첫 모델 출력 앞에서 삽입 messageId 로 커밋된다', async () => {
@@ -83,7 +89,7 @@ describe('0354 AT-01 Claude 삽입 확정', () => {
     const timeline: string[] = []
     const publisher: SessionPublisher<ClientRef> = {
       publish(input) {
-        if (input.route === 'turn') timeline.push(`event ${input.event.type}`)
+        if (input.route === 'turn') timeline.push(`event ${labelOf(input.event)}`)
       }
     }
     const persist: TurnPersistSink<ClientRef> = {
@@ -158,7 +164,7 @@ describe('0354 AT-01 Claude 삽입 확정', () => {
       const second = [...timeline]
 
       const order = (events: string[]): { session: number; commit: number; output: number } => ({
-        session: events.indexOf('event session.updated'),
+        session: events.indexOf('event session_info_update'),
         commit: events.findIndex((entry) => entry.startsWith('commit ')),
         output: events.findIndex((entry) => MODEL_OUTPUT.has(entry.replace('event ', '')))
       })

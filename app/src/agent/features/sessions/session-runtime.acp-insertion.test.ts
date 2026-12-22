@@ -1,24 +1,25 @@
 // 0354 ST-01 · SD-01 — 처리기는 하네스 삽입으로 확정 신호를 낸다(보호 시험 · 설계 턴 작성, 구현자 수정 불가).
 //
 // 채널 세션의 `user_message`(출처 `_meta` 없음)를 받은 그 자리에 표지를 세우고, 그 messageId 의 prompt 응답으로 배치 키를
-// 찾아 확정 신호(`input.echo` — uuid = 배치 키 · nativeMessageId = messageId)를 낸다(ACP 표준 대조 — 0353 D-002).
+// 찾아 확정 신호(`processor.inserted` — uuid = 배치 키 · nativeMessageId = messageId)를 낸다(ACP 표준 대조 — 0353 D-002).
 // 표지 뒤 이벤트는 표지가 풀릴 때까지 기다린다 — 응답이 늦어도 확정 신호가 그 삽입의 출력보다 앞이다. 하네스 입력(출처
-// `_meta`)·하위 세션·처리기 prompt 가 없을 때의 삽입은 표지가 없다. 포트 어댑터가 스스로 낸 echo 는 확정 신호가 아니라
-// 버린다. 포트 prompt 를 알리지 않는 어댑터는 지금 길(어댑터 echo 그대로)이다.
+// `_meta`)·하위 세션·처리기 prompt 와 짝이 맞지 않는 삽입은 확정 신호가 없다. 포트 prompt 를 알리지 않는 어댑터도 확정
+// 신호가 없다.
+// 0364(S-12): 처리기 출력은 옛 이벤트가 아니라 ACP 갱신을 실은 세션 이벤트고, 확정 신호는 처리기 사실이다.
 
 import { describe, expect, it } from 'vitest'
-import type { AcpPromptRequest, AcpPromptResponse } from '../../../shared/acp/v2'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { AcpPromptRequest, AcpPromptResponse, AcpSessionUpdate } from '../../../shared/acp/v2'
 import type { TurnRequest } from '../../adapters/common/turn'
 import {
   ACP_ORIGIN_META,
   type AcpAgentPort,
   type AcpClientPort
 } from '../../adapters/common/acp-port'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { SessionRuntime } from './session-runtime'
+
+type LiveChannel = ReturnType<RuntimeSessionAdapter['sendMessage']>
 
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -26,7 +27,7 @@ type Channel = {
   index: number
   /** 하네스 삽입 — 채널 세션 `user_message`(처리기 client 로). */
   insert(messageId: string, options?: { origin?: boolean; session?: string }): void
-  respond(events: NormalizedEvent[]): void
+  respond(updates: AcpSessionUpdate[]): void
   close(): void
 }
 type Behaviour = (
@@ -34,10 +35,26 @@ type Behaviour = (
   channel: Channel
 ) => Promise<AcpPromptResponse> | undefined
 
-const answer = (key: string): NormalizedEvent[] => [
-  { type: 'message.delta', sessionId: 's1', delta: { text: `answer ${key}` } },
-  { type: 'telemetry', sessionId: 's1' }
-]
+const running: AcpSessionUpdate = { sessionUpdate: 'state_update', state: 'running' }
+const idle: AcpSessionUpdate = {
+  sessionUpdate: 'state_update',
+  state: 'idle',
+  stopReason: 'end_turn'
+}
+const chunk = (text: string): AcpSessionUpdate => ({
+  sessionUpdate: 'agent_message_chunk',
+  messageId: 'a1',
+  content: { type: 'text', text }
+})
+const answer = (key: string): AcpSessionUpdate[] => [running, chunk(`answer ${key}`), idle]
+const insertion = (messageId: string, origin = false): AcpSessionUpdate => ({
+  sessionUpdate: 'user_message',
+  messageId,
+  ...(origin ? { _meta: { [ACP_ORIGIN_META]: { kind: 'automatic' } } } : {})
+})
+// 처리기 이벤트가 싣는 갱신 — 어느 세션의 어떤 갱신인지만 본다.
+const of = (updates: AcpSessionUpdate[], sessionId = 's1'): unknown[] =>
+  updates.map((acp) => expect.objectContaining({ sessionId, acp }))
 
 // 실제 수명 기계와 같은 차례 — 삽입(user_message) → 그 신호의 배치 → (늦게) prompt 응답.
 const lifecycle: Behaviour = (request, channel) => {
@@ -56,52 +73,36 @@ const lifecycle: Behaviour = (request, channel) => {
 function fixture(options: { behaviour?: Behaviour; acpPrompt?: boolean } = {}) {
   const behaviour = options.behaviour ?? lifecycle
   let channels = 0
-  const open = (req: TurnRequest): LiveTurn => {
+  const open = (req: TurnRequest): LiveChannel => {
     const index = ++channels
     const client = req.acpClient as AcpClientPort
-    let wake: (() => void) | null = null
-    let ended = false
-    const queue: ProviderMessageBatch[] = []
+    let finish!: () => void
+    const closed = new Promise<void>((resolve) => {
+      finish = resolve
+    })
     const channel: Channel = {
       index,
       insert: (messageId, opts = {}) =>
         client.update({
           sessionId: opts.session ?? 's1',
-          update: {
-            sessionUpdate: 'user_message',
-            messageId,
-            ...(opts.origin ? { _meta: { [ACP_ORIGIN_META]: { kind: 'automatic' } } } : {})
-          }
+          update: insertion(messageId, opts.origin)
         }),
-      respond: (events) => {
-        queue.push({ sequence: queue.length, events })
-        wake?.()
+      respond: (updates) => {
+        for (const update of updates) client.update({ sessionId: 's1', update })
       },
-      close: () => {
-        ended = true
-        wake?.()
-      }
+      close: () => finish()
     }
     const acp: AcpAgentPort = {
       prompt: (request) => behaviour(request, channel) ?? new Promise(() => undefined),
       cancel: async () => {}
     }
-    // 지금 길(표지 없는 어댑터)은 스폰 입력에 어댑터 echo 와 응답을 낸다.
-    if (options.acpPrompt === false)
-      channel.respond([
-        { type: 'input.echo', sessionId: 's1', text: 'main text', uuid: 'main' },
-        ...answer('main')
-      ])
     return {
-      eventBatches: (async function* () {
-        for (;;) {
-          while (queue.length > 0) yield queue.shift()!
-          if (ended) return
-          await new Promise<void>((resolve) => {
-            wake = resolve
-          })
-        }
-      })(),
+      run: async () => {
+        // 지금 길(표지 없는 어댑터)은 스폰 입력의 삽입과 응답을 낸다.
+        if (options.acpPrompt === false) channel.respond([insertion('main'), ...answer('main')])
+        await closed
+        return { unbound: [] }
+      },
       close: () => channel.close(),
       pushTurn: async () => ({ kind: 'accepted' }),
       setPermissionMode: async () => {},
@@ -110,7 +111,7 @@ function fixture(options: { behaviour?: Behaviour; acpPrompt?: boolean } = {}) {
       stopTask: async () => {},
       backgroundTask: async () => false,
       acp
-    }
+    } as unknown as LiveChannel
   }
   const adapter = {
     id: 'claude',
@@ -128,27 +129,26 @@ function fixture(options: { behaviour?: Behaviour; acpPrompt?: boolean } = {}) {
     extensions: { skills: [] },
     ...patch
   })
-  const send = async (patch: Partial<TurnRequest> = {}): Promise<NormalizedEvent[]> => {
-    const events: NormalizedEvent[] = []
+  const send = async (patch: Partial<TurnRequest> = {}): Promise<unknown[]> => {
+    const events: unknown[] = []
     for await (const event of runtime.send(request(patch))) events.push(event)
     return events
   }
   return { runtime, send }
 }
 
-const echo = (uuid: string, messageId: string, text: string): NormalizedEvent => ({
-  type: 'input.echo',
-  sessionId: 's1',
-  text,
-  uuid,
-  nativeMessageId: messageId
-})
+// 확정 신호와 그 삽입.
+const inserted = (uuid: string, messageId: string, text: string): unknown[] => [
+  { type: 'processor.inserted', sessionId: 's1', text, uuid, nativeMessageId: messageId },
+  ...of([insertion(messageId)])
+]
+const typeOf = (event: unknown): string => (event as { type: string }).type
 
 describe('0354 ST-01 처리기의 삽입 확정 신호', () => {
   it('삽입 자리에 확정 신호가 서고(응답이 늦어도 그 출력보다 앞), uuid = 배치 키 · nativeMessageId = 삽입 messageId 다', async () => {
     const f = fixture()
     const events = await f.send()
-    expect(events).toEqual([echo('main', 'msg-main', 'main text'), ...answer('main')])
+    expect(events).toEqual([...inserted('main', 'msg-main', 'main text'), ...of(answer('main'))])
     expect(f.runtime.confirmsByInsertion).toBe(true)
   })
 
@@ -157,14 +157,17 @@ describe('0354 ST-01 처리기의 삽입 확정 신호', () => {
     const first = await f.send({
       preludes: [{ ids: ['p1'], uuid: 'p1', text: '앞 입력', createdAt: 1 }]
     })
-    expect(first.filter((event) => event.type === 'input.echo')).toEqual([
-      echo('p1', 'msg-p1', '앞 입력'),
-      echo('main', 'msg-main', 'main text')
+    expect(first.filter((event) => typeOf(event) === 'processor.inserted')).toEqual([
+      inserted('p1', 'msg-p1', '앞 입력')[0],
+      inserted('main', 'msg-main', 'main text')[0]
     ])
-    expect(first.at(-1)).toEqual({ type: 'telemetry', sessionId: 's1' })
+    expect(first.slice(-1)).toEqual(of([idle]))
     await tick()
     const second = await f.send({ text: 'second text', promptUuid: 'second' })
-    expect(second).toEqual([echo('second', 'msg-second', 'second text'), ...answer('second')])
+    expect(second).toEqual([
+      ...inserted('second', 'msg-second', 'second text'),
+      ...of(answer('second'))
+    ])
   })
 
   it('응답이 삽입보다 먼저 와도 확정 신호는 삽입 자리다', async () => {
@@ -178,7 +181,10 @@ describe('0354 ST-01 처리기의 삽입 확정 신호', () => {
           }, 5)
         })
     })
-    expect(await f.send()).toEqual([echo('main', 'early', 'main text'), ...answer('main')])
+    expect(await f.send()).toEqual([
+      ...inserted('main', 'early', 'main text'),
+      ...of(answer('main'))
+    ])
   })
 
   it('하네스 입력(출처 _meta)·하위 세션의 삽입과 처리기 prompt 가 없을 때의 삽입에는 확정 신호가 없다', async () => {
@@ -194,29 +200,29 @@ describe('0354 ST-01 처리기의 삽입 확정 신호', () => {
           }, 0)
         })
     })
-    expect(await f.send()).toEqual([echo('main', 'msg-main', 'main text'), ...answer('main')])
+    expect(await f.send()).toEqual([
+      ...of([insertion('harness-input', true)]),
+      ...of([insertion('child-input')], 'subagent:tool-1'),
+      ...inserted('main', 'msg-main', 'main text'),
+      ...of(answer('main'))
+    ])
   })
 
-  it('포트 어댑터가 스스로 낸 echo 는 버리고, 표지 없는 어댑터의 echo 는 그대로 둔다', async () => {
+  it('처리기 prompt 의 응답과 짝이 맞지 않는 삽입에는 확정 신호가 없고, 표지 없는 어댑터도 확정 신호를 내지 않는다', async () => {
     const port = fixture({
       behaviour: (_request, channel) =>
         new Promise((resolve) => {
           setTimeout(() => {
-            channel.respond([
-              { type: 'input.echo', sessionId: 's1', text: 'main text', uuid: 'main' },
-              ...answer('main')
-            ])
+            channel.insert('someone-else')
+            channel.respond(answer('main'))
             resolve({ messageId: 'never-inserted' })
           }, 0)
         })
     })
-    expect(await port.send()).toEqual(answer('main'))
+    expect(await port.send()).toEqual(of([insertion('someone-else'), ...answer('main')]))
     const legacy = fixture({ acpPrompt: false })
     expect(legacy.runtime.confirmsByInsertion).toBe(false)
-    expect(await legacy.send()).toEqual([
-      { type: 'input.echo', sessionId: 's1', text: 'main text', uuid: 'main' },
-      ...answer('main')
-    ])
+    expect(await legacy.send()).toEqual(of([insertion('main'), ...answer('main')]))
   })
 
   it('응답을 기다리던 표지는 채널이 내려가면 아무것도 내지 않고 프레임이 끝난다', async () => {
@@ -224,14 +230,13 @@ describe('0354 ST-01 처리기의 삽입 확정 신호', () => {
       behaviour: (_request, channel) => {
         setTimeout(() => {
           channel.insert('msg-main')
-          channel.respond([{ type: 'message.delta', sessionId: 's1', delta: { text: 'partial' } }])
+          channel.respond([running, chunk('partial')])
           setTimeout(() => f.runtime.teardownChannel(), 5)
         }, 0)
         return undefined
       }
     })
-    const events = await f.send()
-    expect(events.map((event) => event.type)).toEqual(['message.delta'])
+    expect(await f.send()).toEqual(of([insertion('msg-main'), running, chunk('partial')]))
   })
 
   it('프레임 밖 삽입(앞 턴이 끝난 뒤)은 표지가 적체와 함께 남아 다음 수신 프레임에 같은 차례로 온다', async () => {
@@ -240,7 +245,7 @@ describe('0354 ST-01 처리기의 삽입 확정 신호', () => {
         if (request.idempotencyKey !== 'late') return lifecycle(request, channel)
         return new Promise((resolve) => {
           // 하네스가 다른 턴을 먼저 끝내 이 턴의 프레임이 닫힌 뒤에야 넣는다.
-          channel.respond([{ type: 'telemetry', sessionId: 's1' }])
+          channel.respond([running, idle])
           setTimeout(() => {
             channel.insert('msg-late')
             channel.respond(answer('late'))
@@ -252,10 +257,10 @@ describe('0354 ST-01 처리기의 삽입 확정 신호', () => {
     await f.send()
     await tick()
     const closed = await f.send({ text: 'late text', promptUuid: 'late' })
-    expect(closed).toEqual([{ type: 'telemetry', sessionId: 's1' }])
+    expect(closed).toEqual(of([running, idle]))
     await new Promise((resolve) => setTimeout(resolve, 60))
     expect(f.runtime.hasUnframedBacklog).toBe(true)
-    const backlog: NormalizedEvent[] = []
+    const backlog: unknown[] = []
     for await (const event of f.runtime.listen({
       sessionId: 's1',
       text: '',
@@ -263,6 +268,6 @@ describe('0354 ST-01 처리기의 삽입 확정 신호', () => {
       extensions: { skills: [] }
     }))
       backlog.push(event)
-    expect(backlog).toEqual([echo('late', 'msg-late', 'late text'), ...answer('late')])
+    expect(backlog).toEqual([...inserted('late', 'msg-late', 'late text'), ...of(answer('late'))])
   })
 })

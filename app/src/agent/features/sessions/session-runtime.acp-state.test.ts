@@ -3,15 +3,17 @@
 //
 // 어댑터가 낸 갱신은 처리기 상태를 바꾸고 주입한 client(그림자 기록기)에도 그대로 간다(0347 IT-03 승계).
 // 내려간 채널이 늦게 낸 갱신은 처리기 상태를 바꾸지 않고 그림자로만 간다.
+// 0364(S-12): 흉내 채널은 옛 이벤트 묶음 없이 채널 실행(`run`)만 갖는다.
 
 import { expect, it } from 'vitest'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 import type { TurnRequest } from '../../adapters/common/turn'
 import type { AcpClientPort } from '../../adapters/common/acp-port'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { SessionRuntime } from './session-runtime'
+
+type Channel = ReturnType<RuntimeSessionAdapter['sendMessage']>
 
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -32,30 +34,24 @@ function fixture() {
   const clients: AcpClientPort[] = []
   const received: AcpUpdateSessionNotification[] = []
   const lives: Array<{ close: () => void }> = []
-  const spawn = (): LiveTurn => {
-    let closed = false
-    let wake: (() => void) | null = null
-    const queue: ProviderMessageBatch[] = []
-    const live: LiveTurn = {
-      eventBatches: (async function* () {
-        while (!closed) {
-          while (queue.length > 0) yield queue.shift()!
-          await new Promise<void>((resolve) => {
-            wake = resolve
-          })
-        }
-      })(),
-      close: () => {
-        closed = true
-        wake?.()
+  const spawn = (): Channel => {
+    let finish!: () => void
+    const closed = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    const live = {
+      run: async () => {
+        await closed
+        return { unbound: [] }
       },
+      close: () => finish(),
       pushTurn: async () => ({ kind: 'accepted' }),
       setPermissionMode: async () => {},
       interrupt: async () => undefined,
       setModel: async () => {},
       stopTask: async () => {},
       backgroundTask: async () => false
-    }
+    } as unknown as Channel
     lives.push(live)
     return live
   }

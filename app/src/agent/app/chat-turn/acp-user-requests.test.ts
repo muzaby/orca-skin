@@ -2,14 +2,15 @@
 // 작성, 구현자 수정 불가).
 //
 // 실제 처리기 · Claude 어댑터(SDK 흉내) · 승인 요청기(`createApprovalRequester`) · 승인 중재(`ApprovalCoordinator` — 창의 응답은
-// 권한 응답 채널)로 CLI 의 승인 콜백(canUseTool)을 부른다. 카드(`permission.requested` 의 승인 동작)와 창의 응답에 따른 SDK
+// 권한 응답 채널)로 CLI 의 승인 콜백(canUseTool)을 부른다. 카드(`session.permission` 의 승인 동작)와 창의 응답에 따른 SDK
 // 결정이 지금과 같다 — 세션 동안 허용은 다음 같은 도구를 카드 없이 통과시키고, 질문 답은 SDK 입력과 답 기록으로 가고, 계획
 // 수정 요청은 수정 지시가 되고, 턴을 멈추면 기다리던 요청은 거부로 풀린다. 질문 카드는 도구 입력(`input`)을 싣지 않는다 —
 // 소비처가 없다(D-005).
+// 0364(S-12): 승인 이벤트는 만드는 자리에서 세션 이벤트다 — 요청은 `oo.action`, 해소는 `oo.resolution`.
 
 import { tmpdir } from 'node:os'
 import { describe, expect, it, vi } from 'vitest'
-import { CHANNELS, type NormalizedEvent } from '../../../shared/ipc'
+import { CHANNELS, type PermissionAction } from '../../../shared/ipc'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { fakeClient } from '../../../node/infra/ipc/client.testfixture'
@@ -43,15 +44,20 @@ type CanUseTool = (
   input: Record<string, unknown>,
   options: object
 ) => Promise<unknown>
+type PermissionEvent = {
+  type: string
+  sessionId: string
+  oo?: { approvalId: string; action?: PermissionAction; resolution?: unknown }
+}
 const flush = (): Promise<void> => new Promise<void>((resolve) => setImmediate(resolve))
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 async function world() {
   const client = fakeClient()
-  const published: NormalizedEvent[] = []
+  const published: PermissionEvent[] = []
   const publisher: SessionPublisher<ClientRef> = {
     publish(input) {
-      if ('event' in input && input.event) published.push(input.event as NormalizedEvent)
+      if ('event' in input && input.event) published.push(input.event as unknown as PermissionEvent)
     }
   }
   const turn = {
@@ -96,7 +102,12 @@ async function world() {
   await vi.waitFor(() => expect(queryMock.mock.calls.length).toBeGreaterThan(before))
   for (let i = 0; i < 10; i++) await flush()
   const call = queryMock.mock.calls.at(-1) as unknown as [{ options: { canUseTool: CanUseTool } }]
-  const cards = (): NormalizedEvent[] => published.filter((e) => e.type === 'permission.requested')
+  const cards = (): { approvalId: string; action: PermissionAction }[] =>
+    published.flatMap(({ type, oo }) =>
+      type === 'session.permission' && oo?.action
+        ? [{ approvalId: oo.approvalId, action: oo.action }]
+        : []
+    )
   return {
     turn,
     runtime,
@@ -106,7 +117,7 @@ async function world() {
     cards,
     async card(count: number) {
       await vi.waitFor(() => expect(cards()).toHaveLength(count))
-      return cards()[count - 1] as Extract<NormalizedEvent, { type: 'permission.requested' }>
+      return cards()[count - 1]
     },
     respond: (approvalId: string, resolution: unknown) =>
       invokeChannel(CHANNELS.permissionRespond, { approvalId, resolution }, client)
@@ -141,7 +152,13 @@ describe('0355 AT-01 사용자 응답 요청의 카드와 결정', () => {
     })
     expect(await asked).toEqual({ behavior: 'allow', updatedInput: { command: 'ls' } })
     expect(w.published).toContainEqual(
-      expect.objectContaining({ type: 'permission.resolved', approvalId: card.approvalId })
+      expect.objectContaining({
+        type: 'session.permission',
+        oo: {
+          approvalId: card.approvalId,
+          resolution: expect.objectContaining({ behavior: 'allow' })
+        }
+      })
     )
     expect(await w.canUseTool('Bash', { command: 'pwd' }, call('toolu_2', 'r2'))).toEqual({
       behavior: 'allow',
@@ -208,10 +225,9 @@ describe('0355 AT-01 사용자 응답 요청의 카드와 결정', () => {
     expect(await asked).toEqual({ behavior: 'deny', message: '사용자가 도구 실행을 거부했습니다.' })
     await vi.waitFor(() =>
       expect(w.published).toContainEqual({
-        type: 'permission.resolved',
+        type: 'session.permission',
         sessionId: 's1',
-        approvalId: card.approvalId,
-        resolution: { behavior: 'deny' }
+        oo: { approvalId: card.approvalId, resolution: { behavior: 'deny' } }
       })
     )
     w.runtime.close()

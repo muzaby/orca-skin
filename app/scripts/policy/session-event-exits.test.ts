@@ -10,6 +10,9 @@
 // 0360 S-12 정정(설계 턴): 창 통지가 세션 이벤트가 된다(0360 D-001 · D-007). 후계 없는 `message.submitted` 는 창으로
 // 보내지 않고(`enqueue.ts` 3 → 2), 보내기 거절 오류들은 `prompt.cancelled` 를 내는 거절 함수 하나로 보낸다(`send.ts`
 // 15 → 5). 출구 파일과 발행 경로 표는 그대로다.
+//
+// 0364 S-12 정정(설계 턴): 사용자 중단(옛 `turn.aborted`)은 창 페이로드가 없던 중계라 사라진다(`index.ts` relay 1 → 0 ·
+// `turn-coordinator.ts` relay 5 → 4) — 응답을 닫는 ACP `idle` 이 창의 끝이다.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
@@ -130,11 +133,10 @@ describe('0346 IT-01 세션 이벤트 출구', () => {
       'app/agent-host/bootstrap.ts turn': 1,
       'app/chat-turn/approval.ts relay': 2,
       'app/chat-turn/background.ts background': 1,
-      'app/chat-turn/index.ts relay': 1,
       'app/chat-turn/index.ts turn': 1,
       'app/chat-turn/permission-mode-observer.ts direct': 1,
       'app/chat-turn/send.ts direct': 4,
-      'features/chat/turn-coordinator.ts relay': 5,
+      'features/chat/turn-coordinator.ts relay': 4,
       'features/chat/turn-coordinator.ts turn': 1
     })
   })

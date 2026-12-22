@@ -4,7 +4,6 @@
 // background: 방송), 저장 송신 예외의 전파, 나머지 단계 예외의 보고·계속을 흉내 의존으로 본다.
 
 import { describe, expect, it } from 'vitest'
-import type { NormalizedEvent } from '../../../shared/ipc'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { PublishInput } from '../../contracts/session-publisher'
 import { createSessionPublisher, type PublisherStage } from './session-publisher'
@@ -40,7 +39,16 @@ function harness(
 
 const owner: Owner = { id: 7 }
 const turn = { owner, dbSessionId: 's1' } as unknown as Turn
-const event = { type: 'message.delta', sessionId: 's1', delta: { text: 'a' } } as NormalizedEvent
+// 0364(S-12): 턴 이벤트는 옛 이벤트가 아니라 세션 이벤트다.
+const event = {
+  type: 'session.message',
+  sessionId: 's1',
+  acp: {
+    sessionUpdate: 'agent_message_chunk',
+    messageId: 'm1',
+    content: { type: 'text', text: 'a' }
+  }
+} as unknown as Extract<PublishInput, { route: 'turn' }>['event']
 // 0363(S-12): 방송하는 백그라운드 통지는 사실을 실은 세션 이벤트다.
 const background = {
   type: 'session.state',

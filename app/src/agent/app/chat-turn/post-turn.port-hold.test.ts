@@ -1,19 +1,18 @@
 // 0350 AT-01 · R-01 — 하네스가 응답 중일 때 시작한 새 체인의 첫 입력은 보류된다(보호 시험 · 설계 턴 작성,
 // 구현자 수정 불가).
 //
-// 실제 런타임·감독자·coordinator·대기 큐·턴-후 루프를 잇고 SDK 스트림만 흉내 낸다. 흉내 채널은 어댑터처럼
-// 배치의 상태 신호를 그 배치를 내기 전에 client 로 보낸다. 첫 입력은 send.ts 와 같은 길(적재·예약 →
-// 요청 조립 → `runTurnWithContinuations`)로 들어간다.
+// 실제 런타임·감독자·coordinator·대기 큐·턴-후 루프를 잇고 SDK 스트림만 흉내 낸다. 흉내 채널은 하네스가 한
+// 일을 ACP 갱신으로만 client 에 보낸다(0364 S-12 — 옛 이벤트 묶음을 갱신으로 바꿨다). 첫 입력은 send.ts 와 같은
+// 길(적재·예약 → 요청 조립 → `runTurnWithContinuations`)로 들어간다.
 
 import { describe, expect, it, vi } from 'vitest'
 import type { ClientRef } from '../../../node/contracts/client'
-import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 import { sessionLeaseKey } from '../../shared/lease-key'
 import type { TurnContext } from '../../../node/contracts/turn'
-import type { SteerFlushBatch, TurnRequest } from '../../adapters/common/turn'
-import type { AcpClientPort } from '../../adapters/common/acp-port'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { SteerFlushBatch, TurnContinuation, TurnRequest } from '../../adapters/common/turn'
+import { ACP_ORIGIN_META, type AcpClientPort } from '../../adapters/common/acp-port'
+import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { SessionRuntime } from '../../features/sessions/session-runtime'
 import { RuntimeSupervisor } from '../../features/sessions/supervisor'
 import { PendingMessageQueue } from '../../features/chat/pending-message-queue'
@@ -35,60 +34,46 @@ import { runTurnWithContinuations } from './post-turn'
 import { buildTurnRequest } from './turn-request'
 import { enqueueTurnPrompt } from './enqueue'
 
-type State = 'idle' | 'running'
+type Channel = ReturnType<RuntimeSessionAdapter['sendMessage']>
 
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
 const settle = async (): Promise<void> => {
   for (let index = 0; index < 6; index += 1) await tick()
 }
-const stateUpdate = (state: State): AcpUpdateSessionNotification => ({
-  sessionId: 's1',
-  update:
-    state === 'idle'
-      ? { sessionUpdate: 'state_update', state: 'idle' }
-      : { sessionUpdate: 'state_update', state: 'running' }
+const running: AcpSessionUpdate = { sessionUpdate: 'state_update', state: 'running' }
+const idle: AcpSessionUpdate = {
+  sessionUpdate: 'state_update',
+  state: 'idle',
+  stopReason: 'end_turn'
+}
+const delta = (text: string): AcpSessionUpdate => ({
+  sessionUpdate: 'agent_message_chunk',
+  messageId: 'a1',
+  content: { type: 'text', text }
 })
-const delta = (text: string): NormalizedEvent => ({
-  type: 'message.delta',
-  sessionId: 's1',
-  delta: { text }
+const completed = (text: string): AcpSessionUpdate => ({
+  sessionUpdate: 'agent_message',
+  messageId: 'a1',
+  content: [{ type: 'text', text }]
 })
-const completed = (text: string): NormalizedEvent => ({
-  type: 'message.completed',
-  sessionId: 's1',
-  message: { text }
-})
-const telemetry = (): NormalizedEvent => ({ type: 'telemetry', sessionId: 's1' }) as NormalizedEvent
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function fixture() {
-  const queue: { states: State[]; batch: ProviderMessageBatch }[] = []
-  let wake: (() => void) | undefined
-  let closed = false
-  let sequence = 0
+  let finish!: () => void
+  const closed = new Promise<void>((resolve) => {
+    finish = resolve
+  })
   let client: AcpClientPort | undefined
   const pushed: string[] = []
-  const events: NormalizedEvent[] = []
-  const eventsAtPush: NormalizedEvent[][] = []
-  const live: LiveTurn = {
-    eventBatches: (async function* () {
-      while (!closed) {
-        while (queue.length) {
-          const item = queue.shift()!
-          for (const state of item.states) client?.update(stateUpdate(state))
-          yield item.batch
-        }
-        if (!closed)
-          await new Promise<void>((resolve) => {
-            wake = resolve
-          })
-      }
-    })(),
-    close: () => {
-      closed = true
-      wake?.()
+  const events: unknown[] = []
+  const eventsAtPush: unknown[][] = []
+  const live = {
+    run: async () => {
+      await closed
+      return { unbound: [] }
     },
-    pushTurn: async (input) => {
+    close: () => finish(),
+    pushTurn: async (input: TurnContinuation) => {
       eventsAtPush.push([...events])
       pushed.push(input.text)
       return { kind: 'accepted' }
@@ -98,7 +83,7 @@ function fixture() {
     setModel: async () => {},
     stopTask: async () => {},
     backgroundTask: async () => false
-  }
+  } as unknown as Channel
   const sendMessage = vi.fn((req: TurnRequest) => {
     client = req.acpClient
     return live
@@ -262,9 +247,10 @@ function fixture() {
       return first
     },
     send: (text: string) => runtime.send(baseRequest(text)),
-    emit: (states: State[], ...batch: NormalizedEvent[]): void => {
-      queue.push({ states, batch: { sequence: sequence++, events: batch } })
-      wake?.()
+    /** 채널이 열린 뒤에 갱신을 차례로 낸다. */
+    emit: async (...updates: AcpSessionUpdate[]): Promise<void> => {
+      while (!client) await tick()
+      for (const update of updates) client.update({ sessionId: 's1', update })
     },
     cleanup: () => {
       runtime.close()
@@ -277,8 +263,7 @@ describe('0350 AT-01 응답 중에 시작한 새 체인의 첫 입력은 보류�
   it('하네스가 응답 중이 아니고 적체도 없으면 첫 입력은 지금처럼 바로 보낸다', async () => {
     const f = fixture()
     const warm = f.warm()
-    f.emit(['running'], delta('warm'))
-    f.emit(['idle'], telemetry())
+    await f.emit(running, delta('warm'), idle)
     await warm
     const chain = f.startChain('normal', 'normal-id')
     try {
@@ -286,8 +271,7 @@ describe('0350 AT-01 응답 중에 시작한 새 체인의 첫 입력은 보류�
       expect(f.pushed).toEqual(['normal'])
       expect(f.pendingMessages.pending('s1')).toEqual([])
       expect(f.sendMessage).toHaveBeenCalledTimes(1)
-      f.emit(['running'], delta('reply'))
-      f.emit(['idle'], telemetry())
+      await f.emit(running, delta('reply'), idle)
     } finally {
       await chain
       f.cleanup()
@@ -297,12 +281,16 @@ describe('0350 AT-01 응답 중에 시작한 새 체인의 첫 입력은 보류�
   it('하네스가 스스로 연 구간이 진행 중이면 첫 입력은 대기로 남고, 그 구간의 출력을 먼저 배달한 뒤 같은 채널로 보낸다', async () => {
     const f = fixture()
     const warm = f.warm()
-    f.emit(['running'], delta('warm'))
-    f.emit(['idle'], telemetry())
+    await f.emit(running, delta('warm'), idle)
     await warm
-    f.emit(
-      ['running'],
-      { type: 'input.received', sessionId: 's1', text: 'wake', origin: { kind: 'scheduled' } },
+    await f.emit(
+      running,
+      {
+        sessionUpdate: 'user_message',
+        messageId: 'wake-1',
+        content: [{ type: 'text', text: 'wake' }],
+        _meta: { [ACP_ORIGIN_META]: { kind: 'scheduled' } }
+      },
       delta('auto')
     )
     await settle()
@@ -312,15 +300,14 @@ describe('0350 AT-01 응답 중에 시작한 새 체인의 첫 입력은 보류�
       expect(f.pushed).toEqual([])
       expect(f.pendingMessages.pending('s1').map((item) => item.id)).toEqual(['second-id'])
       expect(f.sendMessage).toHaveBeenCalledTimes(1)
-      f.emit(['idle'], completed('auto done'), telemetry())
+      await f.emit(completed('auto done'), idle)
       await settle()
       expect(f.pushed).toEqual(['second'])
       expect(f.sendMessage).toHaveBeenCalledTimes(1)
       expect(f.eventsAtPush[0]).toContainEqual(
-        expect.objectContaining({ type: 'message.completed', message: { text: 'auto done' } })
+        expect.objectContaining({ type: 'session.message', acp: completed('auto done') })
       )
-      f.emit(['running'], delta('reply'))
-      f.emit(['idle'], telemetry())
+      await f.emit(running, delta('reply'), idle)
     } finally {
       await chain
       f.cleanup()
@@ -332,7 +319,7 @@ describe('0350 AT-01 응답 중에 시작한 새 체인의 첫 입력은 보류�
     const answering = (async () => {
       for await (const event of f.send('warm')) void event
     })()
-    f.emit(['running'], delta('answer'))
+    await f.emit(running, delta('answer'))
     await settle()
     await f.runtime.interrupt()
     await answering
@@ -341,18 +328,15 @@ describe('0350 AT-01 응답 중에 시작한 새 체인의 첫 입력은 보류�
       await settle()
       expect(f.pushed).toEqual([])
       expect(f.sendMessage).toHaveBeenCalledTimes(1)
-      f.emit([], delta('cancelled tail'))
+      await f.emit(delta('cancelled tail'))
       await settle()
       expect(f.pushed).toEqual([])
-      f.emit(['idle'], telemetry())
+      await f.emit(idle)
       await settle()
       expect(f.pushed).toEqual(['after stop'])
       expect(f.sendMessage).toHaveBeenCalledTimes(1)
-      expect(f.events).not.toContainEqual(
-        expect.objectContaining({ type: 'message.delta', delta: { text: 'cancelled tail' } })
-      )
-      f.emit(['running'], delta('reply'))
-      f.emit(['idle'], telemetry())
+      expect(f.events).not.toContainEqual(expect.objectContaining({ acp: delta('cancelled tail') }))
+      await f.emit(running, delta('reply'), idle)
     } finally {
       await chain
       f.cleanup()

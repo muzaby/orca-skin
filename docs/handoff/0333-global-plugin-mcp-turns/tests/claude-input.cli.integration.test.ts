@@ -16,6 +16,25 @@ import { SessionRuntime } from '../../agent/features/sessions/session-runtime'
 
 vi.setConfig(scaledBudget({ testTimeout: 180_000, hookTimeout: 30_000 }))
 
+// 처리기 이벤트(0364 S-12 — 옛 이벤트가 아니라 세션 이벤트다): 세션 id 는 세션 설정을 실은 이벤트, 실패는 응답을 닫는 idle 의
+// `_meta`(어느 세션에도 묶이지 못한 실패는 `oo.error`), 끝은 끝 사유가 있는 idle 이다.
+interface TurnEvent {
+  type: string
+  sessionId: string
+  acp?: {
+    sessionUpdate?: string
+    state?: string
+    stopReason?: string
+    size?: number
+    _meta?: Record<string, unknown> | null
+  }
+  oo?: { patch?: unknown; error?: unknown }
+}
+const failed = (event: TurnEvent): boolean =>
+  event.acp?._meta?.['com.orcinus-orca/error'] !== undefined || event.oo?.error !== undefined
+const ended = (event: TurnEvent): boolean =>
+  event.acp?.state === 'idle' && event.acp.stopReason !== undefined
+
 function streamMessage(response: ServerResponse, tool: string | undefined, argument: string): void {
   response.writeHead(200, { 'Content-Type': 'text/event-stream' })
   const send = (event: string, value: object): boolean =>
@@ -273,13 +292,14 @@ it.each(['command', 'hook', 'mcp', 'combined', 'native', 'external', 'builtin'])
         const stop = setTimeout(() => runtime.close(), scaleMs(30_000))
         try {
           let finished = false
-          for await (const event of runtime.send(request)) {
-            if (event.type === 'error') throw new Error(JSON.stringify(event))
-            if (event.type === 'session.updated') {
+          for await (const item of runtime.send(request)) {
+            const event = item as unknown as TurnEvent
+            if (failed(event)) throw new Error(JSON.stringify(event))
+            if (event.oo?.patch) {
               if (nativeId) expect(event.sessionId).toBe(nativeId)
               nativeId = event.sessionId
             }
-            if (event.type === 'telemetry') finished = true
+            if (ended(event)) finished = true
           }
           expect(finished).toBe(true)
           const commands = await runtime.nativeResources()
@@ -389,8 +409,8 @@ it('finishes the old responses in A and B and applies the saved choice to an ind
       }
       inputs.set(token, entry)
       const done = (async () => {
-        let ended = false
-        for await (const event of sessions[index].send({
+        let finished = false
+        for await (const item of sessions[index].send({
           env,
           extensions,
           cwd: index === 2 ? b : a,
@@ -399,14 +419,15 @@ it('finishes the old responses in A and B and applies the saved choice to an ind
           text: token,
           permissionMode: 'bypass'
         })) {
-          if (event.type === 'error') throw new Error(JSON.stringify(event))
-          if (event.type === 'session.updated') {
+          const event = item as unknown as TurnEvent
+          if (failed(event)) throw new Error(JSON.stringify(event))
+          if (event.oo?.patch) {
             if (nativeIds[index]) expect(event.sessionId).toBe(nativeIds[index])
             nativeIds[index] = event.sessionId
           }
-          if (event.type === 'telemetry') ended = true
+          if (ended(event)) finished = true
         }
-        expect(ended).toBe(true)
+        expect(finished).toBe(true)
       })()
       pending.push(done)
       void done.catch(() => undefined)

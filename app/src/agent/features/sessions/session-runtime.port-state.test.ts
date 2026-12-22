@@ -1,47 +1,54 @@
 // 0350 ST-01 · SD-01 — 세션 처리기의 응답 중 판단과 구간의 끝은 포트 상태다(보호 시험 · 설계 턴 작성,
 // 구현자 수정 불가).
 //
-// 흉내 채널은 어댑터(0347·0348)처럼 배치의 상태 신호를 그 배치를 내기 전에 client 로 보낸다. 응답 중
-// 판단(`channelBusy`·`responding`) · 프레임·프레임 밖 적체·취소 잔여의 끝 · 수신 대기 해제 밸브가 이벤트
-// 종류가 아니라 포트의 `state_update` 를 따르는지 본다.
+// 흉내 채널은 하네스가 한 일을 ACP 갱신으로만 낸다(0364 S-12 — 옛 이벤트 묶음을 갱신으로 바꿨다. 재는 규칙은 같다). 응답 중
+// 판단(`channelBusy`·`responding`) · 프레임·프레임 밖 적체·취소 잔여의 끝 · 수신 대기 해제 밸브가 갱신 종류가 아니라 포트의
+// `state_update` 를 따르는지 본다.
 
 import { describe, expect, it } from 'vitest'
-import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 import type { TurnRequest } from '../../adapters/common/turn'
 import type { AcpClientPort } from '../../adapters/common/acp-port'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { SessionRuntime } from './session-runtime'
 
-type State = 'idle' | 'running' | 'requires_action'
+type Channel = ReturnType<RuntimeSessionAdapter['sendMessage']>
+type RuntimeEvent = { type: string; acp?: AcpSessionUpdate }
 
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
 const settle = async (): Promise<void> => {
   for (let index = 0; index < 4; index += 1) await tick()
 }
 
-const stateUpdate = (state: State): AcpUpdateSessionNotification => ({
-  sessionId: 's1',
-  update:
-    state === 'idle'
-      ? { sessionUpdate: 'state_update', state: 'idle' }
-      : state === 'running'
-        ? { sessionUpdate: 'state_update', state: 'running' }
-        : { sessionUpdate: 'state_update', state: 'requires_action' }
+const running: AcpSessionUpdate = { sessionUpdate: 'state_update', state: 'running' }
+const requiresAction: AcpSessionUpdate = { sessionUpdate: 'state_update', state: 'requires_action' }
+const idle: AcpSessionUpdate = {
+  sessionUpdate: 'state_update',
+  state: 'idle',
+  stopReason: 'end_turn'
+}
+const failed: AcpSessionUpdate = {
+  sessionUpdate: 'state_update',
+  state: 'idle',
+  _meta: { 'com.orcinus-orca/error': makeClassifiedError('stream_error', 'boom') }
+}
+const usage: AcpSessionUpdate = {
+  sessionUpdate: 'usage_update',
+  used: 1,
+  size: 1,
+  _meta: { 'com.orcinus-orca/usage': { inputTokens: 1, outputTokens: 1 } }
+}
+const delta = (text: string): AcpSessionUpdate => ({
+  sessionUpdate: 'agent_message_chunk',
+  messageId: 'm1',
+  content: { type: 'text', text }
 })
-const delta = (text: string): NormalizedEvent => ({
-  type: 'message.delta',
-  sessionId: 's1',
-  delta: { text }
+const completed = (text: string): AcpSessionUpdate => ({
+  sessionUpdate: 'agent_message',
+  messageId: 'm1',
+  content: [{ type: 'text', text }]
 })
-const completed = (text: string): NormalizedEvent => ({
-  type: 'message.completed',
-  sessionId: 's1',
-  message: { text }
-})
-const telemetry = (): NormalizedEvent => ({ type: 'telemetry', sessionId: 's1' }) as NormalizedEvent
 
 const request = (): TurnRequest => ({
   sessionId: 's1',
@@ -50,46 +57,36 @@ const request = (): TurnRequest => ({
   extensions: { skills: [] }
 })
 
-function label(event: NormalizedEvent): string {
-  if (event.type === 'message.delta') return `delta:${event.delta.text}`
-  if (event.type === 'message.completed') return `completed:${event.message.text}`
-  return event.type
+function label(event: RuntimeEvent): string {
+  const update = event.acp
+  if (update?.sessionUpdate === 'agent_message_chunk')
+    return `delta:${update.content.type === 'text' ? update.content.text : ''}`
+  if (update?.sessionUpdate === 'agent_message')
+    return `completed:${update.content?.[0]?.type === 'text' ? update.content[0].text : ''}`
+  if (update?.sessionUpdate === 'state_update') return update.state
+  return update?.sessionUpdate ?? event.type
 }
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function channel() {
-  const queue: { states: State[]; batch: ProviderMessageBatch }[] = []
-  let wake: (() => void) | null = null
-  let closed = false
-  let sequence = 0
   let client: AcpClientPort | undefined
-  const live: LiveTurn = {
-    eventBatches: (async function* () {
-      while (true) {
-        while (queue.length > 0) {
-          const item = queue.shift()!
-          for (const state of item.states) client?.update(stateUpdate(state))
-          yield item.batch
-        }
-        if (closed) return
-        await new Promise<void>((resolve) => {
-          if (closed || queue.length > 0) resolve()
-          else wake = resolve
-        })
-      }
-    })(),
-    close: () => {
-      closed = true
-      wake?.()
-      wake = null
+  let finish!: () => void
+  const closed = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  const live = {
+    run: async () => {
+      await closed
+      return { unbound: [] }
     },
+    close: () => finish(),
     pushTurn: async () => ({ kind: 'accepted' }),
     setPermissionMode: async () => {},
     interrupt: async () => undefined,
     setModel: async () => {},
     stopTask: async () => {},
     backgroundTask: async () => false
-  }
+  } as unknown as Channel
   const adapter = {
     id: 'claude',
     complete: async () => '',
@@ -102,24 +99,26 @@ function channel() {
   const runtime = new SessionRuntime(adapter)
   return {
     runtime,
-    /** 상태 신호를 먼저 보내고 이벤트 배치를 낸다 — 이벤트 없이 상태만 보낼 수도 있다. */
-    emit: (states: State[], ...events: NormalizedEvent[]): void => {
-      queue.push({ states, batch: { sequence: sequence++, events } })
-      wake?.()
-      wake = null
-    }
+    /** 채널이 열린 뒤에 갱신을 차례로 낸다. */
+    emit: async (...updates: AcpSessionUpdate[]): Promise<void> => {
+      while (!client) await tick()
+      for (const update of updates) client.update({ sessionId: 's1', update })
+    },
+    /** 하위 세션의 갱신 — 채널 세션의 상태를 바꾸지 않는다. */
+    emitChild: (update: AcpSessionUpdate): void =>
+      client!.update({ sessionId: 'subagent:tool-1', update })
   }
 }
 
-function consume(iterable: AsyncIterable<NormalizedEvent>): {
-  events: NormalizedEvent[]
+function consume(iterable: AsyncIterable<unknown>): {
+  events: RuntimeEvent[]
   done: () => boolean
   finished: Promise<void>
 } {
-  const events: NormalizedEvent[] = []
+  const events: RuntimeEvent[] = []
   let done = false
   const finished = (async () => {
-    for await (const event of iterable) events.push(event)
+    for await (const event of iterable) events.push(event as RuntimeEvent)
     done = true
   })()
   return { events, done: () => done, finished }
@@ -128,8 +127,7 @@ function consume(iterable: AsyncIterable<NormalizedEvent>): {
 // 채널을 띄우고 첫 구간(running → idle)을 끝낸다.
 async function warm(c: ReturnType<typeof channel>): Promise<void> {
   const first = consume(c.runtime.send(request()))
-  c.emit(['running'], delta('warm'))
-  c.emit(['idle'], telemetry())
+  await c.emit(running, delta('warm'), usage, idle)
   await first.finished
 }
 
@@ -138,31 +136,30 @@ describe('0350 ST-01 응답 중 판단은 포트 상태다', () => {
     const c = channel()
     await warm(c)
     expect(c.runtime.channelBusy).toBe(false)
-    c.emit(['running'])
+    await c.emit(running)
     await settle()
     expect(c.runtime.channelBusy).toBe(true)
     expect(c.runtime.responding).toBe(true)
     expect(c.runtime.hasUnframedBacklog).toBe(false)
-    c.emit(['requires_action'])
+    await c.emit(requiresAction)
     await settle()
     expect(c.runtime.channelBusy).toBe(true)
-    c.emit(['idle'])
+    await c.emit(idle)
     await settle()
     expect(c.runtime.channelBusy).toBe(false)
     expect(c.runtime.responding).toBe(false)
     c.runtime.close()
   })
 
-  it('응답 프레임이 열려 있으면 포트가 idle 이어도 responding 이고, 이벤트 없는 idle 배치가 그 프레임을 닫는다', async () => {
+  it('응답 프레임이 열려 있으면 포트가 idle 이어도 responding 이고, 내용 없는 idle 이 그 프레임을 닫는다', async () => {
     const c = channel()
     const turn = consume(c.runtime.send(request()))
     await settle()
     expect(c.runtime.responding).toBe(true)
     expect(c.runtime.channelBusy).toBe(false)
-    c.emit(['running'], delta('a'))
-    c.emit(['idle'])
+    await c.emit(running, delta('a'), idle)
     await turn.finished
-    expect(turn.events.map(label)).toEqual(['delta:a'])
+    expect(turn.events.map(label)).toEqual(['running', 'delta:a', 'idle'])
     expect(c.runtime.responding).toBe(false)
     c.runtime.close()
   })
@@ -170,8 +167,7 @@ describe('0350 ST-01 응답 중 판단은 포트 상태다', () => {
   it('listen 프레임은 응답이 아니다 — 열려 있거나 적체의 끝난 구간을 배달하는 동안에도 responding 이 아니다', async () => {
     const c = channel()
     await warm(c)
-    c.emit(['running'], delta('auto'))
-    c.emit(['idle'], completed('auto done'))
+    await c.emit(running, delta('auto'), completed('auto done'), idle)
     await settle()
     const backlog = consume(c.runtime.listen(request()))
     expect(c.runtime.responding).toBe(false)
@@ -184,10 +180,10 @@ describe('0350 ST-01 응답 중 판단은 포트 상태다', () => {
     c.runtime.close()
   })
 
-  it('구간이 끝난 뒤 도착한 비-전경 이벤트는 응답 중으로 만들지 않는다', async () => {
+  it('구간이 끝난 뒤 도착한 하위 세션의 갱신은 응답 중으로 만들지 않는다', async () => {
     const c = channel()
     await warm(c)
-    c.emit([], { type: 'turn.ended', sessionId: 's1' })
+    c.emitChild(completed('child'))
     await settle()
     expect(c.runtime.channelBusy).toBe(false)
     expect(c.runtime.responding).toBe(false)
@@ -196,81 +192,81 @@ describe('0350 ST-01 응답 중 판단은 포트 상태다', () => {
 })
 
 describe('0350 ST-01 구간의 끝은 포트 idle 이다', () => {
-  it('포트가 running 인 동안 온 끝 이벤트는 프레임을 닫지 않고, 포트 idle 의 배치에서 닫는다', async () => {
+  it('포트가 running 인 동안 온 사용량은 프레임을 닫지 않고, 포트 idle 에서 닫는다', async () => {
     const c = channel()
     const turn = consume(c.runtime.send(request()))
-    c.emit(['running'], delta('a'))
-    c.emit([], telemetry())
-    c.emit([], delta('b'))
+    await c.emit(running, delta('a'), usage, delta('b'))
     await settle()
     expect(turn.done()).toBe(false)
-    c.emit(['idle'], completed('done'))
+    await c.emit(completed('done'), idle)
     await turn.finished
-    expect(turn.events.map(label)).toEqual(['delta:a', 'telemetry', 'delta:b', 'completed:done'])
+    expect(turn.events.map(label)).toEqual([
+      'running',
+      'delta:a',
+      'usage_update',
+      'delta:b',
+      'completed:done',
+      'idle'
+    ])
     c.runtime.close()
   })
 
-  it('포트가 running 을 알린 적 없이 온 끝 이벤트(running 전 실패)는 그 자체로 구간을 끝낸다', async () => {
+  it('포트가 running 을 알린 적 없이 온 실패(running 전 실패)는 그 실패를 싣는 idle 이 구간을 끝낸다', async () => {
     const c = channel()
     const turn = consume(c.runtime.send(request()))
-    c.emit([], {
-      type: 'session.updated',
-      sessionId: 's1',
-      patch: {}
-    } as NormalizedEvent)
+    await c.emit({ sessionUpdate: 'session_info_update' })
     await settle()
     expect(turn.done()).toBe(false)
-    c.emit([], {
-      type: 'error',
-      sessionId: 's1',
-      error: makeClassifiedError('stream_error', 'boom')
-    })
+    await c.emit(failed)
     await turn.finished
-    expect(turn.events.map(label)).toEqual(['session.updated', 'error'])
+    expect(turn.events.map(label)).toEqual(['session_info_update', 'idle'])
     expect(c.runtime.channelBusy).toBe(false)
     c.runtime.close()
   })
 
-  it('프레임 밖 적체는 포트 idle 의 배치에서 구간을 끊는다 — listen 은 한 구간씩 가져간다', async () => {
+  it('프레임 밖 적체는 포트 idle 에서 구간을 끊는다 — listen 은 한 구간씩 가져간다', async () => {
     const c = channel()
     await warm(c)
-    c.emit(['running'], delta('auto1'))
-    c.emit(['idle'], completed('auto1 done'))
-    c.emit(['running'], delta('auto2'))
+    await c.emit(running, delta('auto1'), completed('auto1 done'), idle)
+    await c.emit(running, delta('auto2'))
     await settle()
     expect(c.runtime.hasUnframedBacklog).toBe(true)
     const first = consume(c.runtime.listen(request()))
     await settle()
     expect(first.done()).toBe(true)
-    expect(first.events.map(label)).toEqual(['delta:auto1', 'completed:auto1 done'])
+    expect(first.events.map(label)).toEqual([
+      'running',
+      'delta:auto1',
+      'completed:auto1 done',
+      'idle'
+    ])
     const second = consume(c.runtime.listen(request()))
     await settle()
     expect(second.done()).toBe(false)
-    c.emit(['idle'], telemetry())
+    await c.emit(usage, idle)
     await second.finished
-    expect(second.events.map(label)).toEqual(['delta:auto2', 'telemetry'])
+    expect(second.events.map(label)).toEqual(['running', 'delta:auto2', 'usage_update', 'idle'])
     c.runtime.close()
   })
 
-  it('취소한 응답의 잔여는 포트 idle 까지 버리고, 그동안 응답 중이다', async () => {
+  it('취소한 응답의 잔여는 포트 idle 까지 버리고, 그동안 응답 중이다 — 그 idle 은 다음 프레임이 앞에 싣는다', async () => {
     const c = channel()
     const turn = consume(c.runtime.send(request()))
-    c.emit(['running'], delta('answer'))
+    await c.emit(running, delta('answer'))
     await settle()
     await c.runtime.interrupt()
     await turn.finished
-    c.emit([], delta('tail'), telemetry())
+    await c.emit(delta('tail'), usage)
     await settle()
     expect(c.runtime.channelBusy).toBe(true)
-    c.emit(['idle'], completed('late'))
+    await c.emit(completed('late'), idle)
     await settle()
     expect(c.runtime.channelBusy).toBe(false)
     expect(c.runtime.hasUnframedBacklog).toBe(false)
     const next = consume(c.runtime.listen(request()))
-    c.emit(['running'], delta('next'))
-    c.emit(['idle'], telemetry())
+    await c.emit(running, delta('next'), idle)
     await next.finished
-    expect(next.events.map(label)).toEqual(['delta:next', 'telemetry'])
+    expect(next.events.map(label)).toEqual(['idle', 'running', 'delta:next', 'idle'])
     c.runtime.close()
   })
 })
@@ -291,7 +287,8 @@ describe('0350 ST-01 취소 잔여', () => {
     await c.runtime.interrupt()
     await listening.finished
     expect(c.runtime.channelBusy).toBe(true)
-    c.emit([], { type: 'turn.aborted', sessionId: 's1', reason: 'user_cancelled' })
+    // 본문 없이 끝난 응답 — 어댑터는 빈 구간(running 다음 idle)으로 알린다.
+    await c.emit(running, idle)
     await settle()
     expect(c.runtime.channelBusy).toBe(false)
     expect(c.runtime.hasUnframedBacklog).toBe(false)
@@ -302,20 +299,18 @@ describe('0350 ST-01 취소 잔여', () => {
     const c = channel()
     await warm(c)
     const listening = consume(c.runtime.listen(request()))
-    c.emit(['running'], delta('auto'))
+    await c.emit(running, delta('auto'))
     await settle()
     await c.runtime.interrupt()
     await listening.finished
-    expect(listening.events.map(label)).toEqual(['delta:auto'])
-    c.emit([], delta('auto tail'))
-    c.emit(['idle'], telemetry())
+    expect(listening.events.map(label)).toEqual(['running', 'delta:auto'])
+    await c.emit(delta('auto tail'), usage, idle)
     await settle()
     expect(c.runtime.hasUnframedBacklog).toBe(false)
     const next = consume(c.runtime.listen(request()))
-    c.emit(['running'], delta('next'))
-    c.emit(['idle'], telemetry())
+    await c.emit(running, delta('next'), idle)
     await next.finished
-    expect(next.events.map(label)).toEqual(['delta:next', 'telemetry'])
+    expect(next.events.map(label)).toEqual(['idle', 'running', 'delta:next', 'idle'])
     c.runtime.close()
   })
 })
@@ -325,12 +320,12 @@ describe('0350 ST-01 수신 대기 해제 밸브', () => {
     const c = channel()
     await warm(c)
     const listening = consume(c.runtime.listen(request()))
-    c.emit(['running'])
+    await c.emit(running)
     await settle()
     c.runtime.endListenFrame()
     await settle()
     expect(listening.done()).toBe(false)
-    c.emit(['idle'], telemetry())
+    await c.emit(usage, idle)
     await listening.finished
     const idleListen = consume(c.runtime.listen(request()))
     await settle()

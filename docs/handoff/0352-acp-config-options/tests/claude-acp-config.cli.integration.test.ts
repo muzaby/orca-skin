@@ -168,6 +168,25 @@ afterAll(async () => {
 
 type Snapshot = Record<string, string>
 
+// 처리기 이벤트(0364 S-12 — 옛 이벤트가 아니라 세션 이벤트다): 세션 id 는 세션 설정을 실은 이벤트, 실패는 응답을 닫는 idle 의
+// `_meta`(어느 세션에도 묶이지 못한 실패는 `oo.error`), 끝은 끝 사유가 있는 idle 이다.
+interface TurnEvent {
+  type: string
+  sessionId: string
+  acp?: {
+    sessionUpdate?: string
+    state?: string
+    stopReason?: string
+    size?: number
+    _meta?: Record<string, unknown> | null
+  }
+  oo?: { patch?: unknown; error?: unknown }
+}
+const failed = (event: TurnEvent): boolean =>
+  event.acp?._meta?.['com.orcinus-orca/error'] !== undefined || event.oo?.error !== undefined
+const ended = (event: TurnEvent): boolean =>
+  event.acp?.state === 'idle' && event.acp.stopReason !== undefined
+
 it('0352 AT-01 — 같은 공급자 안 모델·effort 변경은 같은 CLI 채널에서 다음 요청에 적용되고, 권한 모드 변경과 함께 설정 갱신으로 알린다', async () => {
   const cli = await bundledCliVersion()
   expect(atLeast(cli, '2.1.337'), `CLI ${cli}`).toBe(true)
@@ -203,7 +222,7 @@ it('0352 AT-01 — 같은 공급자 안 모델·effort 변경은 같은 CLI 채�
     const stop = setTimeout(() => runtime.close(), scaleMs(45_000))
     let finished = false
     try {
-      for await (const event of runtime.send({
+      for await (const item of runtime.send({
         sessionId: nativeId,
         text: `Config fixture ${marker}.`,
         cwd,
@@ -213,14 +232,15 @@ it('0352 AT-01 — 같은 공급자 안 모델·effort 변경은 같은 CLI 채�
         env,
         extensions: EXTENSIONS
       })) {
-        if (event.type === 'error') throw new Error(JSON.stringify(event))
-        if (event.type === 'session.updated') nativeId = event.sessionId
-        if (event.type === 'telemetry') finished = true
+        const event = item as unknown as TurnEvent
+        if (failed(event)) throw new Error(JSON.stringify(event))
+        if (event.oo?.patch) nativeId = event.sessionId
+        if (ended(event)) finished = true
       }
     } finally {
       clearTimeout(stop)
     }
-    expect(finished, `${marker} 이 telemetry 로 끝난다`).toBe(true)
+    expect(finished, `${marker} 이 끝난다`).toBe(true)
   }
   const sent = (marker: string): ModelRequest[] =>
     requests.filter((request) => request.lastUser.includes(marker))

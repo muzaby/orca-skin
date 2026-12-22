@@ -6,19 +6,21 @@
 // ADR-023): 고른 선택지는 요청의 같은 종류 선택지 · ACP 필드가 없는 해소 값은 응답 `_meta["com.orcinus-orca/resolution"]` ·
 // 요청이 취소되면(`$/cancel_request` = signal) `cancelled`·`cancel` · 내려간 채널의 늦은 요청은 위임에 닿지 않는다. 지금 길
 // 어댑터는 승인 위임을 그대로 받는다.
+// 0364(S-12): 흉내 채널은 응답의 끝을 옛 이벤트 묶음 대신 ACP `state_update` 로 알린다.
 
 import { describe, expect, it } from 'vitest'
 import type {
   AcpCreateElicitationRequest,
   AcpRequestPermissionRequest
 } from '../../../shared/acp/v2'
-import type { ApprovalResolution, NormalizedEvent, PermissionAction } from '../../../shared/ipc'
+import type { ApprovalResolution, PermissionAction } from '../../../shared/ipc'
 import type { TurnRequest } from '../../adapters/common/turn'
 import type { AcpAgentPort, AcpClientPort } from '../../adapters/common/acp-port'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { SessionRuntime } from './session-runtime'
+
+type Channel = ReturnType<RuntimeSessionAdapter['sendMessage']>
 
 const RESOLUTION = 'com.orcinus-orca/resolution'
 const PROVIDER = 'com.orcinus-orca/providerRequest'
@@ -27,34 +29,22 @@ const providerRequest = { requestId: 'r1', toolUseId: 'toolu_1', generation: 'g1
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function fixture(options: { acpPrompt?: boolean } = {}) {
   const received: TurnRequest[] = []
-  let end: (() => void) | undefined
-  const open = (req: TurnRequest): LiveTurn => {
+  const open = (req: TurnRequest): Channel => {
     received.push(req)
-    const queue: ProviderMessageBatch[] = []
-    let wake: (() => void) | null = null
-    let ended = false
-    end = () => {
-      queue.push({ sequence: queue.length, events: [{ type: 'telemetry', sessionId: 's1' }] })
-      wake?.()
-    }
+    let finish!: () => void
+    const closed = new Promise<void>((resolve) => {
+      finish = resolve
+    })
     const acp: AcpAgentPort = {
       prompt: async () => ({ messageId: 'm1' }),
       cancel: async () => {}
     }
     return {
-      eventBatches: (async function* () {
-        for (;;) {
-          while (queue.length > 0) yield queue.shift()!
-          if (ended) return
-          await new Promise<void>((resolve) => {
-            wake = resolve
-          })
-        }
-      })(),
-      close: () => {
-        ended = true
-        wake?.()
+      run: async () => {
+        await closed
+        return { unbound: [] }
       },
+      close: () => finish(),
       pushTurn: async () => ({ kind: 'accepted' }),
       setPermissionMode: async () => {},
       interrupt: async () => undefined,
@@ -62,7 +52,7 @@ function fixture(options: { acpPrompt?: boolean } = {}) {
       stopTask: async () => {},
       backgroundTask: async () => false,
       acp
-    }
+    } as unknown as Channel
   }
   const adapter = {
     id: 'claude',
@@ -82,9 +72,8 @@ function fixture(options: { acpPrompt?: boolean } = {}) {
   const start = async (): Promise<{
     client: AcpClientPort
     req: TurnRequest
-    finish(): Promise<NormalizedEvent[]>
+    finish(): Promise<void>
   }> => {
-    const events: NormalizedEvent[] = []
     const running = (async () => {
       for await (const event of runtime.send({
         sessionId: 's1',
@@ -98,7 +87,7 @@ function fixture(options: { acpPrompt?: boolean } = {}) {
           return decide(action, signal)
         }
       }))
-        events.push(event)
+        void event
     })()
     for (let i = 0; i < 50 && received.length === 0; i++)
       await new Promise((resolve) => setTimeout(resolve, 0))
@@ -107,9 +96,15 @@ function fixture(options: { acpPrompt?: boolean } = {}) {
       req,
       client: req.acpClient as AcpClientPort,
       finish: async () => {
-        end?.()
+        req.acpClient!.update({
+          sessionId: 's1',
+          update: { sessionUpdate: 'state_update', state: 'running' }
+        })
+        req.acpClient!.update({
+          sessionId: 's1',
+          update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+        })
         await running
-        return events
       }
     }
   }

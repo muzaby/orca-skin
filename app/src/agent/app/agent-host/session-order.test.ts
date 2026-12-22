@@ -4,72 +4,49 @@
 // 본다. 같은 세션에서 확인을 기다리는 동안 그 세션의 뒤 이벤트(다음 턴의 스트림 · 저장하지 않는 창 이벤트)는
 // 받은 순서대로 기다리고, 다른 세션과 순서 줄을 거치지 않는 이벤트는 바로 나간다. 저장 스트림은 기다리지 않는다.
 //
-// 0359 S-12 정정(설계 턴): 저장 스트림의 페이로드가 옛 이벤트(`ev`)에서 세션 이벤트(`event`)로 바뀐다(0359 T-06). 처리기가
-// 받은 ACP 갱신은 송신기의 `takeAcp` 로 그 원천 이벤트와 함께 온다(0359 T-03 · `{ notification, source }`) — 조각 이벤트마다
-// 그 조각의 갱신을 준다.
-// 저장 프레임의 이름은 두 모양 모두에서 같은 글로 읽는다. 판정(순서·기다림·실패)은 그대로다.
-//
-// 0360 S-12 정정(설계 턴): 송신기의 창 중계가 세션 이벤트(`sendEvent`)로 바뀐다(0360 D-001) — 옛 `send` 를 주입하지 않는다.
-// 창 출력은 두 모양을 같은 글로 읽는다(`label`). 창 세션 이벤트는 세션 id 가 있어야 하므로 세션 id 없는 턴 오류는 그 턴의
-// 세션으로 간다(`s1:error`). 판정(순서·기다림·실패)은 그대로다.
+// S-12 정정(설계 턴): 0359 는 저장 스트림의, 0360 은 창 중계의 페이로드를 세션 이벤트(`event` · `sendEvent`)로 바꿨다. 0364 는
+// 들어오는 턴 이벤트도 세션 이벤트로 바꾼다 — ACP 갱신을 이벤트가 직접 실으므로 송신기가 갱신을 따로 받던 `takeAcp` 를 주입하지
+// 않고, 기다리는 이벤트는 산출물 기록 `artifact.published` 다. 판정(순서·기다림·실패)은 그대로다. 창 세션 이벤트는 세션 id 가
+// 있어야 하므로 세션 id 없는 턴 오류는 그 턴의 세션으로 간다(`s1:error`).
 
 import { describe, expect, it } from 'vitest'
-import type { NormalizedEvent } from '../../../shared/ipc'
-import type { SessionEvent } from '../../../shared/session-events'
-import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
+import type { PublishInput } from '../../contracts/session-publisher'
 import { createSessionPublisher } from '../../features/sessions/session-publisher'
 import { createPersistenceSender } from './persistence-sender'
 
 type Turn = TurnContext<ClientRef>
 type SenderDeps = Parameters<typeof createPersistenceSender>[0]
+type TurnEvent = Extract<PublishInput<ClientRef>, { route: 'turn' }>['event']
 
-// 처리기가 받은 갱신 — 조각 이벤트는 같은 글의 `agent_message_chunk` 하나이고 그 원천은 그 이벤트다.
-const received = (
-  _turn: Turn,
-  ev: NormalizedEvent
-): Array<{ notification: AcpUpdateSessionNotification; source: NormalizedEvent }> =>
-  ev.type === 'message.delta'
-    ? [
-        {
-          notification: {
-            sessionId: ev.sessionId,
-            update: {
-              sessionUpdate: 'agent_message_chunk',
-              messageId: 'm1',
-              content: { type: 'text', text: ev.delta.text }
-            }
-          } as AcpUpdateSessionNotification,
-          source: ev
-        }
-      ]
-    : []
-
-// 저장 프레임의 글 — 옛 모양(`ev`)과 세션 이벤트 모양(`event`)을 같은 글로 읽는다.
-const stored = (payload: unknown): string | null => {
-  const { ev, event } = payload as {
-    ev?: NormalizedEvent
-    event?: { type: string; sessionId: string; acp?: { content?: { text?: string } } }
+// 세션 이벤트의 글 — 조각은 그 글, 오류는 `error`, 나머지는 이벤트 종류.
+const label = (event: unknown): string => {
+  const { type, sessionId, acp, oo } = event as {
+    type: string
+    sessionId: string
+    acp?: { content?: { text?: string } }
+    oo?: { error?: unknown }
   }
-  if (ev) return text(ev)
-  if (!event) return null
-  if (event.type === 'artifact.published') return `${event.sessionId}:output.captured`
-  const chunk = event.acp?.content?.text
-  return chunk === undefined ? `${event.sessionId}:${event.type}` : `${event.sessionId}:${chunk}`
+  return `${sessionId}:${acp?.content?.text ?? (oo?.error !== undefined ? 'error' : type)}`
+}
+
+// 저장 프레임의 글.
+const stored = (payload: unknown): string | null => {
+  const { event } = payload as { event?: unknown }
+  return event ? label(event) : null
 }
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function setup() {
   const peer: Array<[string, unknown]> = []
-  const screen: Shown[] = []
+  const screen: unknown[] = []
   const requests: Array<{ resolve(value: unknown): void }> = []
   const failed: string[] = []
   let throwOn: string | null = null
   let nextId = 0
   const sender = createPersistenceSender({
     newId: () => String(++nextId),
-    takeAcp: received,
     link: {
       notify(method, payload) {
         if (throwOn && stored(payload)?.endsWith(`:${throwOn}`))
@@ -87,10 +64,10 @@ function setup() {
     failTurn: (turn, message) => {
       failed.push(message)
       screen.push({
-        type: 'error',
+        type: 'session.state',
         sessionId: turn.dbSessionId ?? '',
-        error: { category: 'stream_error', message, retryable: false }
-      } as NormalizedEvent)
+        oo: { error: { category: 'stream_error', message, retryable: false } }
+      })
     }
   } as SenderDeps)
   const publisher = createSessionPublisher<ClientRef>({
@@ -139,47 +116,40 @@ function turnOf(dbSessionId: string | null, id: number): Turn {
   } as unknown as Turn
 }
 
-const delta = (sessionId: string, text: string): NormalizedEvent =>
-  ({ type: 'message.delta', sessionId, delta: { text } }) as NormalizedEvent
-const captured = (sessionId: string): NormalizedEvent =>
-  ({ type: 'output.captured', sessionId, toolRunId: 'tool-art' }) as NormalizedEvent
-const retrying = (sessionId: string): NormalizedEvent =>
+const delta = (sessionId: string, text: string): TurnEvent =>
   ({
-    type: 'turn.retrying',
+    type: 'session.message',
     sessionId,
-    attempt: 1,
-    maxRetries: 3,
-    error: { category: 'stream_error', message: 'busy', retryable: true }
-  }) as NormalizedEvent
-const updated = (sessionId: string): NormalizedEvent =>
-  ({ type: 'session.updated', sessionId, patch: { permissionMode: 'plan' } }) as NormalizedEvent
-const text = (ev: NormalizedEvent): string =>
-  ev.type === 'message.delta'
-    ? `${ev.sessionId}:${ev.delta.text}`
-    : `${'sessionId' in ev ? ev.sessionId : ''}:${ev.type}`
-
-// 창 출력 — 송신기는 세션 이벤트를, 발행기의 직접 전송은 옛 이벤트를 낸다(창 모양 변환은 조립의 `sendChat` 몫).
-type Shown = NormalizedEvent | SessionEvent
-// 세션 이벤트를 옛 이벤트의 글로 — 조각은 그 글, 나머지는 원천 옛 이벤트 이름.
-const OLD_NAME: Record<string, string> = {
-  'artifact.published': 'output.captured',
-  'session.notice': 'turn.retrying',
-  'session.info': 'session.updated'
-}
-const label = (ev: Shown): string => {
-  const shown = ev as {
-    type: string
-    sessionId?: string
-    acp?: { content?: { text?: string } }
-    oo?: { error?: unknown }
-  }
-  const chunk = shown.acp?.content?.text
-  if (chunk !== undefined) return `${shown.sessionId}:${chunk}`
-  if (shown.type === 'session.state' && shown.oo?.error !== undefined)
-    return `${shown.sessionId}:error`
-  const old = OLD_NAME[shown.type]
-  return old === undefined ? text(ev as NormalizedEvent) : `${shown.sessionId}:${old}`
-}
+    acp: {
+      sessionUpdate: 'agent_message_chunk',
+      messageId: 'm1',
+      content: { type: 'text', text }
+    }
+  }) as unknown as TurnEvent
+const captured = (sessionId: string): TurnEvent =>
+  ({
+    type: 'artifact.published',
+    sessionId,
+    oo: { toolCallId: 'tool-art' }
+  }) as unknown as TurnEvent
+const retrying = (sessionId: string): TurnEvent =>
+  ({
+    type: 'session.notice',
+    sessionId,
+    oo: {
+      retry: {
+        attempt: 1,
+        maxRetries: 3,
+        error: { category: 'stream_error', message: 'busy', retryable: true }
+      }
+    }
+  }) as unknown as TurnEvent
+const updated = (sessionId: string): TurnEvent =>
+  ({
+    type: 'session.info',
+    sessionId,
+    oo: { patch: { permissionMode: 'plan' } }
+  }) as unknown as TurnEvent
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
 
 describe('0346 AT-01 세션 순서', () => {
@@ -196,7 +166,7 @@ describe('0346 AT-01 세션 순서', () => {
     h.publisher.publish({ route: 'turn', turn: c, event: delta('s2', 'c1') })
     h.publisher.publish({ route: 'direct', owner: a.owner, turn: null, event: updated('s1') })
 
-    expect(h.screen.map(label)).toEqual(['s1:a1', 's2:c1', 's1:session.updated'])
+    expect(h.screen.map(label)).toEqual(['s1:a1', 's2:c1', 's1:session.info'])
     // 저장 스트림은 확인을 기다리지 않는다 — 받은 순서대로 이미 나갔다.
     expect(
       h.peer
@@ -204,7 +174,7 @@ describe('0346 AT-01 세션 순서', () => {
         .map(([method, payload]) => `${method}:${stored(payload)}`)
     ).toEqual([
       'turn.event:s1:a1',
-      'turn.artifactEvent:s1:output.captured',
+      'turn.artifactEvent:s1:artifact.published',
       'turn.event:s1:a2',
       'turn.event:s1:b1',
       'turn.event:s2:c1'
@@ -215,10 +185,10 @@ describe('0346 AT-01 세션 순서', () => {
     expect(h.screen.map(label)).toEqual([
       's1:a1',
       's2:c1',
-      's1:session.updated',
-      's1:output.captured',
+      's1:session.info',
+      's1:artifact.published',
       's1:a2',
-      's1:turn.retrying',
+      's1:session.notice',
       's1:b1'
     ])
   })
@@ -252,7 +222,7 @@ describe('0346 AT-01 세션 순서', () => {
 
     h.requests[0]!.resolve(null)
     await settle()
-    expect(h.screen.map(label)).toEqual([':output.captured', 's9:session.updated', 's9:b1'])
+    expect(h.screen.map(label)).toEqual([':artifact.published', 's9:session.info', 's9:b1'])
   })
 
   it('세션을 옮긴 턴의 옛 세션 줄에 남은 다른 턴 이벤트는 바로 풀린다(ΔV1)', async () => {
@@ -266,7 +236,7 @@ describe('0346 AT-01 세션 순서', () => {
 
     h.requests[0]!.resolve(null)
     await settle()
-    expect(h.screen.map(label)).toEqual(['x:b1', 'x:output.captured', 'y:session.updated'])
+    expect(h.screen.map(label)).toEqual(['x:b1', 'x:artifact.published', 'y:session.info'])
   })
 
   it('기다림이 없는 턴이 세션을 정해도 그 세션의 다른 턴을 막지 않는다(ΔV1)', () => {
@@ -275,7 +245,7 @@ describe('0346 AT-01 세션 순서', () => {
     const b = turnOf('s9', 1)
     h.publisher.publish({ route: 'turn', turn: a, event: updated('s9') })
     h.publisher.publish({ route: 'turn', turn: b, event: delta('s9', 'b1') })
-    expect(h.screen.map(label)).toEqual(['s9:session.updated', 's9:b1'])
+    expect(h.screen.map(label)).toEqual(['s9:session.info', 's9:b1'])
   })
 
   it('세션 id 없는 이벤트는 턴의 세션 키를 바꾸지 않고, 같은 id 의 갱신은 줄 선 이벤트를 잃지 않는다(ΔV1)', async () => {
@@ -287,9 +257,10 @@ describe('0346 AT-01 세션 순서', () => {
       route: 'turn',
       turn: a,
       event: {
-        type: 'error',
-        error: { category: 'stream_error', message: 'x', retryable: false }
-      } as NormalizedEvent
+        type: 'session.state',
+        sessionId: '',
+        oo: { error: { category: 'stream_error', message: 'x', retryable: false } }
+      } as unknown as TurnEvent
     })
     h.publisher.publish({ route: 'turn', turn: b, event: delta('s1', 'b1') })
     h.publisher.publish({ route: 'turn', turn: a, event: updated('s1') })
@@ -298,10 +269,10 @@ describe('0346 AT-01 세션 순서', () => {
     h.requests[0]!.resolve(null)
     await settle()
     expect(h.screen.map(label)).toEqual([
-      's1:output.captured',
+      's1:artifact.published',
       's1:error',
       's1:b1',
-      's1:session.updated'
+      's1:session.info'
     ])
   })
 
