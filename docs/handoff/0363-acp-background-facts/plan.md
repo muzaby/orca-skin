@@ -10,11 +10,11 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-21 |
 | 매핑 | H5 4단계 다섯 분할 중 2 — 백그라운드 사실 · 하네스 원본 기록이 ACP 확장 갱신으로 포트를 건너고, 기록 · 창 페이로드가 세션 이벤트가 된다. 동작 보존(DB 행 · 패널 상태) · Claude 구현(D-011) |
-| 상태 | READY |
+| 상태 | READY — V1 + ΔV1(구현 r1 PLAN_GAP 정정 · §20) |
 | V mode | `Baseline V` — 확장 포트 · 처리기 관찰 · 페이로드는 NEW, 백그라운드 생산 쪽 시험과 UT 는 CHANGED, 앞 보호 사본 · 실행 경계는 INHERITED(REGRESSION) |
 | 기준 V | `none`(앞 계약 상속 — 0356 · 0359 · 0360 · 0362, 모두 @`e266741`) |
-| 이번 V revision | `V1` |
-| 유효 V | `V1` |
+| 이번 V revision | `ΔV1` — AT-01 원본 셋(정규화 · 골든 · 환경 독립 사례). 결정 · AC · 노드 · pair · `gate.json` 변경 없음 |
+| 유효 V | `V1 + ΔV1` |
 | 기준 커밋 | `e266741`(0362 verify 1 PASS) |
 | gate | `gate.json` · 보호 시험 `tests/` 9 + 앞 원본 S-12 3(실행) · 예산 600초(사용자 PC) · 이 PC 시제품 193 s(§19) |
 
@@ -80,6 +80,7 @@
 
 - 이번 턴 새 결정: D-037~D-045(설계 턴). 변경 · 대체: 없음 — D-019 는 D-037 이 이름을 보탠다.
 - 이번 턴에 언급되지 않았지만 유지: 0362 §3 의 ACTIVE 결정 전부(이 handoff 의 몫은 첫 표).
+- ΔV1(r1 PLAN_GAP, §20): 결정 변경 없음 — AT-01 정규화가 문자열 안의 환경 값도 지운다 · 골든 다시 뜸(한 줄) · 환경 독립 사례 하나.
 - **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-008 · D-043 · D-045 ↔ AC1, D-009 · D-035 · D-044 ↔ AC2, D-039~D-041 ↔ AC3, D-037 ↔ AC4, D-038 ↔ AC5 · AC6, D-042 ↔ AC5 · AC7, D-043 ↔ AC8. 분할 운영(D-022~D-024)은 이 plan 의 AC 가 없다.
 
 ## 4. 요구 비판적 검토
@@ -492,6 +493,25 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs \
 - 구현 마지막: 전체 게이트 PASS + `npm run lint && npm run typecheck` · `node scripts/check-doc-inventory.mjs --check` · `node scripts/check-ui-thread.mjs` · CI 는 GitHub Actions.
 - 사람 실기: 없음.
 
+## 20. ΔV1 — r1 PLAN_GAP 정정(설계 턴, 2026-12-22)
+
+판정: r1([T1](evidence/gate/r1-t1.md) PASS · [T2](evidence/gate/r1-t2.md) FAIL — VP-11 하나)의 PLAN_GAP 은 설계 결함이다. AT-01 의 정규화가 패널 `seenEvents` 키(JSON 문자열) 안의 환경 값을 남겨 골든이 설계자 PC 에 묶였다. 생산 코드는 원인이 아니다 — 결정 · AC · 노드 · pair · `gate.json` 은 그대로이고 AT-01 원본 셋(시험 · fixture · 골든)만 바꾼다.
+
+| r1 항목 | 판정 | 정정 | 근거(관측) |
+|---|---|---|---|
+| PLAN_GAP — 다른 체크아웃 경로에서 AT-01 실패 | 채택 | fixture `stableBackground` 가 직렬화된 문자열 안의 `sdkVersion` · `cliPath` 도 `<env>` 로 바꾼다. 골든은 기준 트리에서 다시 떴고 `bg-init` 키 한 줄만 바뀌었다 | 통과 수 — 옛 원본: 설계자 경로 2/2 · 다른 경로 1/2. 새 원본: 두 경로 모두 3/3 |
+| 보고보다 넓다 — Windows 에서도, SDK 버전만 올려도 실패 | 채택 — 같은 정정이 덮는다 | 위와 같다 | r1 Windows CI(run `50932412120`)의 vitest 실패는 AT-01 하나, 다른 줄도 그 키 하나다. CI 가 받은 키를 새 정규화에 넣으면 새 골든의 키가 된다. SDK 버전만 바꾸면 통과 수는 옛 원본 1/2 · 새 원본 3/3 |
+| 골든을 뜬 PC 에서는 새는 값이 골든과 같아 드러나지 않는다 | 채택 | AT-01 에 `정규화한 패널 상태는 설치 환경에 기대지 않는다` 사례를 더한다 — 버전 · 경로가 다른 연결 사실 둘을 창 접기에 넣어 정규화 결과를 견준다 | 설계자 경로에서 옛 정규화를 쓰면 이 사례만 red 이고 골든 대조는 통과한다 |
+| C13~C16 · M7 · M8 미실행 | 설계자 예비 게이트로 확인 | 없음 | 새 원본의 전체 게이트 PASS — 176 s / 600 s · 보호 12/12 · pair 14/14 · 변이 70/70 red(결과 파일은 남기지 않는다) |
+
+- AC1 의 이유로 깨지는지: 기준 생산 코드(@`e266741`)에서 새 AT-01 은 2/3 red 다 — 창 통지가 세션 이벤트가 아니어서다.
+- 선언 경계: SDK 의 플랫폼 실행 파일 패키지가 설치돼 있어야 한다. 없으면 `cliPath` 칸이 빠져 AT-01 이 red 다(측정) — `npm ci` 가 설치한다.
+- 같은 형태: 보호 시험 · 골든 · `app/scripts` 시험에서 설치 경로를 찾으면 이 골든 한 줄뿐이었다. 정정 뒤에는 새 사례가 일부러 넣은 경로만 남는다.
+- Review Signals: 보호 시험의 판정이 실행 환경에 갈린 사건이 앞에 둘 있다(0351 ΔV2 임시 루트 별칭 · 0360 ΔV4 CLI 통합).
+- 시간: 작업 예산은 그대로다(T1 300 · T2 300). VP-11 은 2.2 s 다.
+- 다음: 구현자 r1.1 — 생산 코드는 바꾸지 않는다. 사본 셋은 이 커밋이 원본과 같게 바꿨다. 전체 게이트(`--label r1.1`) PASS · `npm run lint && npm run typecheck` 0 · 구현 보고(r1.1)로 `impl/IMPL_DONE`.
+- head CI: r1 의 Windows CI 는 vitest 에서 멈춰 뒤의 `node --test` 묶음을 돌지 않았다(`npm test` 가 둘을 `&&` 로 잇는다). r1.1 head 의 CI 에서 처음 확인한다.
+
 ## READY self-review
 
 - [x] Decision Ledger의 ACTIVE/SUPERSEDED/OPEN이 여러 턴의 결정을 보존하고, 조건절·이유절을 재해석하지 않았다.
@@ -508,6 +528,7 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs \
 - [x] INDEX `## 새 handoff 후보`에서 겹치는 행(H5)을 확인했다. 사람 실기로 미룬 순수 로직이 없다.
 - [x] 게이트 명령이 대상 subtree의 현재 `AGENTS.md`와 충돌하지 않는다.
 - [x] `ACTIVE 결정 ↔ AC` 대조 결과를 §3 갱신 메모에 적었고, 산출물 문장 규칙을 지켰다.
+- [x] ΔV1 — 결정 · AC 변경 없음(충돌 0). 원본 · 사본 셋 같음 · eslint 0 · `typecheck:test` 0 · 예비 게이트 PASS · 옛 정규화와 기준 생산 코드에서 red 확인.
 
 ---
 
