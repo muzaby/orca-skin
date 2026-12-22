@@ -545,6 +545,16 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs \
 | Product/UX 파생 검토 | 비UI 작업이며 창 통지 페이로드(`BackgroundFactEvent`)는 `backgroundFactOf` 로만 접어 기존 패널 상태와 네이티브 자원 은퇴 · 재연결 동작을 유지한다. 사실 없는 창 통지는 조용히 무시(`backgroundStore.ts:121`, `nativeResourceState.ts:237`)하며, 수신기는 사실 없는 기록 요청에 던져 빈 페이로드를 막는다(`persistence-receiver.ts:167`). 새 사용자 대면 문자열은 없다. |
 | 발견 | **PLAN_GAP (설계자 수정 필요 — 보호 시험 결함)**: `app/scripts/e2e/background-facts.testfixture.ts` 의 `stableBackground`(:252-276)가 객체 값의 `ENV_KEYS`(`sdkVersion`, `cliPath`)만 `'<env>'` 로 정규화하고, `panel.seenEvents` **맵 키**(JSON 문자열) 안에 든 `"cliPath"` · `"sdkVersion"` 은 UUID 만 치환한다. 그 결과 보호 골든 `docs/handoff/0363-acp-background-facts/tests/background-facts.golden.json` 에 설계자 PC 경로 `/home/user/orca-skin/app/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude` 가 고정돼 있어 다른 체크아웃 경로(`/home/antigravity/muzaby/orca-skin/...`)에서 `AT-01`(VP-11) `shell` 사례가 실패한다. **조치 요청**: 설계 커밋에서 `tests/background-facts.testfixture.ts` 의 `stableBackground` 가 `seenEvents` 키(또는 JSON 문자열 안의 `ENV_KEYS` 필드)도 `'<env>'` 로 정규화하고 `tests/background-facts.golden.json` 을 갱신해야 한다. C13~C16 · M7 · M8 은 이 oracle 이 복구된 뒤 전체 게이트로 확인한다. |
 
+## [구현자 기입] 구현 보고 (r1.1)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | ΔV1 설계 커밋(`ad5382f`) 위로 리베이스해 정정된 AT-01 보호 시험 원본 · 사본(12/12 해시 일치)을 확인했다. 생산 코드 변경은 없다. |
+| 게이트 결과 | 전체 [`evidence/gate/r1.1.md`](evidence/gate/r1.1.md) **PASS** — `312s / 600s` · 보호 12/12 동일 · pair 14/14 통과(VP-11 `AT-01` 3/3 포함) · 변이 70/70 red(green 0 · SKIP 0) · 찾은 것 0.<br>정적 검사(r1 동일 트리 — ΔV1 은 AT-01 원본·사본 및 문서만 변경): `npm run lint` 0 error(기존 warning 20) · `npm run typecheck` 0 error · `check-doc-inventory --check` OK · `check-ui-thread` OK · `check-test-budgets` OK · `check-product-naming` OK. |
+| 설계 대비 차이 | 해당 없음. |
+| Product/UX 파생 검토 | 해당 없음 — r1 과 같다(생산 코드 변경 0). |
+| 발견 | r1 의 PLAN_GAP(AT-01 정규화 · 골든 환경 경로)은 ΔV1(`ad5382f`)로 닫혔고 전체 게이트에서 미실행이었던 `C13`~`C16` · `M7` · `M8` 모두 red 확인했다. CI(`ci.yml`)는 push 뒤 GitHub Actions 가 돈다. |
+
 ---
 
 ## [검증자 기입] 파생 이슈
