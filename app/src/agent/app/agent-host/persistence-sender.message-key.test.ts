@@ -79,7 +79,9 @@ const state = (update: object, meta?: object): SessionEvent =>
 const running = (segment: string): SessionEvent =>
   state({ state: 'running' }, { [`${META}segment`]: segment })
 const idle = state({ state: 'idle', stopReason: 'end_turn' })
+// 백그라운드 목록만 바뀐 갱신 — 지금 상태를 다시 알릴 뿐이라 끝 사유도 구간 id 도 없다.
 const relisted = state({ state: 'idle', background: [] })
+const relistedRunning = state({ state: 'running', background: [] })
 const failed = (segment: string): SessionEvent =>
   state(
     { state: 'idle', stopReason: 'error' },
@@ -236,6 +238,7 @@ describe('0364 IT-01 메시지 묶음 키', () => {
 
   it.each([
     ['백그라운드 목록만 알리는 idle', relisted],
+    ['백그라운드 목록만 알리는 running', relistedRunning],
     ['설정 갱신', config],
     ['응답의 시작', running('seg-1')]
   ])('K4 — %s 는 묶음을 닫지 않는다', async (_name, between) => {
@@ -334,6 +337,34 @@ describe('0364 IT-01 실패의 메시지', () => {
       failureId: 'f1'
     })
   })
+
+  it.each([
+    ['그 구간', [running('seg-1'), relistedRunning, text(), usage], 'seg-1', 'a:1'],
+    [
+      '다음 구간',
+      [
+        running('seg-1'),
+        relistedRunning,
+        text(),
+        usage,
+        idle,
+        running('seg-2'),
+        relistedRunning,
+        text(),
+        usage
+      ],
+      'seg-2',
+      'a:2'
+    ]
+  ])(
+    'K5 — 첫 내용보다 먼저 온 백그라운드 목록은 열린 구간을 바꾸지 않는다 — 실패는 %s의 메시지에 붙는다',
+    async (_name, steps, segment, key) => {
+      expect(await receipt([...steps, failed(segment)], segment)).toMatchObject({
+        assistantMessageKey: key,
+        responseBoundaryId: segment
+      })
+    }
+  )
 
   it('K5 — 처음 보는 도구의 결과도 그 구간의 저장 내용이다', async () => {
     expect(

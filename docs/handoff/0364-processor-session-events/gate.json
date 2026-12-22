@@ -148,6 +148,10 @@
     {
       "source": "docs/handoff/0363-acp-background-facts/tests/session-runtime.background-facts.test.ts",
       "target": "app/src/agent/features/sessions/session-runtime.background-facts.test.ts"
+    },
+    {
+      "source": "docs/handoff/0362-acp-fact-slots/tests/opencode-acp-fact-carrier.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts"
     }
   ],
   "pairs": [
@@ -490,8 +494,8 @@
     {
       "id": "C10",
       "file": "src/agent/adapters/opencode/v1/channel.ts",
-      "lines": "870-888",
-      "cite": "AC8 · D-051 — 끝일 때만 빈 구간을 열고, 루트 실패는 그 자리에서 닫는다",
+      "lines": "872-893",
+      "cite": "AC8 · D-051 · D-064 — 끝일 때만 빈 구간을 열고, 답도 멈춤도 없는 idle 은 열린 응답을 닫지 않고, 루트 실패는 그 자리에서 닫는다",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
       "task": "T1"
     },
@@ -570,7 +574,7 @@
     {
       "id": "C20",
       "file": "src/agent/app/agent-host/persistence-sender.ts",
-      "lines": "360-361",
+      "lines": "361-362",
       "cite": "AC6 · D-053 — K4",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
       "task": "T2"
@@ -578,7 +582,7 @@
     {
       "id": "C21",
       "file": "src/agent/app/agent-host/persistence-sender.ts",
-      "lines": "449-459",
+      "lines": "450-460",
       "cite": "AC6 · D-055 — 실패가 붙는 메시지와 구간 id",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
       "task": "T2"
@@ -590,6 +594,14 @@
       "cite": "AC3 · D-060 — 델타 미기록 · 본문 제거",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/node/infra/ipc/wire-log.session-events.test.ts",
       "task": "T3"
+    },
+    {
+      "id": "C23",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "lines": "342-346",
+      "cite": "AC6 · D-063 — 구간 id 없는 running 은 열린 구간을 바꾸지 않는다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+      "task": "T2"
     }
   ],
   "mutants": [

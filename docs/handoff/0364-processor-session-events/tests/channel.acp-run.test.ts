@@ -7,6 +7,8 @@
 // - 시작 전에 멈춘 입력도 빈 응답의 시작과 끝(cancelled)으로 알린다.
 // - 입력을 넘기는 동안 온 답은 서버가 그 입력을 받은 뒤에 온 차례대로 내고, 거절하면 채널과 함께 버린다.
 // - 실패한 응답은 하네스의 idle 을 기다리지 않고 닫고, 채널의 실행이 끝난다.
+// - 이 입력의 답도 멈춤도 없이 온 idle 은 응답의 끝이 아니다 — 뒤따른 세션 오류가 실패로 닫고, 앞 채널에서 멈춘 입력의 늦은
+//   끝은 새 응답을 닫지 않는다. 열린 응답이 없을 때의 실행은 그 idle 이 닫는다.
 // - 세션을 못 만든 실패는 갱신 없이 실행의 결과(`unbound`)로 온다.
 // - 하네스가 넣은 입력은 출처와 하네스 기록의 메시지 id 를 싣는다.
 
@@ -153,6 +155,15 @@ const status = (type: 'busy' | 'idle', sessionID = 's1'): Event =>
 const sessionIdle = (sessionID = 's1'): Event => event('session.idle', { sessionID } as never)
 const answer = (parentID: string, id = 'a1'): Event =>
   event('message.updated', { sessionID: 's1', info: assistantMessage('s1', parentID, id) } as never)
+/** 사용자가 멈춘 입력의 답 — 서버가 중단 오류를 싣는다. */
+const abortedAnswer = (parentID: string, id: string): Event =>
+  event('message.updated', {
+    sessionID: 's1',
+    info: {
+      ...assistantMessage('s1', parentID, id),
+      error: { name: 'MessageAbortedError', data: { message: 'Aborted' } }
+    }
+  } as never)
 const part = (text: string, messageID = 'a1'): Event =>
   event('message.part.updated', {
     sessionID: 's1',
@@ -207,6 +218,60 @@ describe('0364 IT-03 OpenCode 채널의 실행', () => {
       _meta: { [`${META}error`]: { category: expect.any(String), message: expect.any(String) } }
     })
     expect(h.outcome()).toEqual({ unbound: [] })
+  })
+
+  it('답을 만들기 전에 실패한 응답 — 먼저 온 idle 은 응답을 닫지 않고, 뒤따른 세션 오류가 실패로 닫는다', async () => {
+    const h = open()
+    const prompt = await h.prompt()
+    h.events.push(user(prompt), status('busy'), status('idle'), sessionIdle())
+    h.events.push(
+      event('session.error', {
+        sessionID: 's1',
+        error: { name: 'UnknownError', data: { message: '인증을 읽지 못했다' } }
+      } as never)
+    )
+    await h.finished
+    expect(h.labels()).toEqual(['session_info_update', 'user_message', 'running', 'idle(error)'])
+    expect(h.updates.at(-1)).toMatchObject({
+      _meta: { [`${META}error`]: { category: expect.any(String), message: expect.any(String) } }
+    })
+    expect(h.outcome()).toEqual({ unbound: [] })
+  })
+
+  it('앞 채널에서 멈춘 입력의 늦은 끝은 새 채널의 응답을 닫지 않는다', async () => {
+    // 멈춤이 끝나기 전에 다음 입력을 보내면 처리기는 채널을 새로 연다. 서버는 멈춘 입력을 중단 오류로 닫고 쉰 다음에야 새
+    // 입력을 시작한다.
+    const h = open()
+    const prompt = await h.prompt()
+    h.events.push(user('msg-stopped'), status('busy'), abortedAnswer('msg-stopped', 'a0'))
+    h.events.push(status('idle'), sessionIdle())
+    h.events.push(user(prompt), status('busy'), answer(prompt), part('답'), status('idle'))
+    await until(() => expect(h.labels().at(-1)).toBe('idle(end_turn)'))
+    expect(h.labels()).toEqual([
+      'session_info_update',
+      'running',
+      'user_message',
+      expect.stringMatching(/^agent_message/),
+      'agent_message',
+      'usage_update',
+      'idle(end_turn)'
+    ])
+    h.live.close()
+    await h.finished
+  })
+
+  it('이 채널이 넘기지 않은 실행은 답이 없어도 그 idle 이 닫는다', async () => {
+    // 같은 세션을 쓰는 다른 클라이언트의 실행이다 — 열린 응답이 없다.
+    const h = open()
+    const prompt = await h.prompt()
+    h.events.push(user(prompt), status('busy'), answer(prompt), part('답'), status('idle'))
+    await until(() => expect(h.labels().at(-1)).toBe('idle(end_turn)'))
+    const seen = h.labels().length
+    h.events.push(status('busy'), status('idle'))
+    await until(() => expect(h.events.drained()).toBe(true))
+    expect(h.labels().slice(seen)).toEqual(['running', 'idle(end_turn)'])
+    h.live.close()
+    await h.finished
   })
 
   it('시작 전에 멈춘 입력도 빈 응답의 시작과 끝으로 알린다', async () => {
