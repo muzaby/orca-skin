@@ -819,6 +819,16 @@ node $C --search "rg -n \"\\b(wireLog|stripMessageContent)\\(\" app/src $G" \
 | Product/UX 파생 검토 | - D-063: Work 응답 도중 백그라운드 목록이 바뀌어도 실패가 본문 메시지에 붙고 영수증에 구간 id 가 유지된다(AT-01 · IT-01 통과).<br>- D-064: OpenCode 가 답 없이 busy → idle → 세션 오류를 낼 때 idle 에서 닫히지 않고 오류가 그 입력에 붙어 저장·표시된다(IT-03 · 0362 carrier 통과).<br>- D-065: 답 없이 흐름이 닫히거나 끊겨도 남은 하네스 입력이 `user_message` 로 나가고 끊김에서는 실패보다 먼저 저장된다(IT-02 · AT-01 통과).<br>- 새 사용자 대면 문자열·상태표 누락 없음. |
 | 발견 | - `plan.md §20` 은 결과 표에서 "C10 의 항 14 와 C23 의 항 3 을 확인"하라고 적었으나, 실제 `gate.json` 과 `r2.md` 의 총 변이 수는 `plan.md §19` 와 같은 192개(V1 186 + C10 신규 3 + C23 신규 3)다. C10 범위(`872-893`)에서 생성된 항 변이는 신규 3(`876-{if1,or2,or3}`) + 기존 회귀 3(`870-{if1,if2}@verify1` · `888-if1@verify1`) = 6개이며 모두 red 다(874 `if (ending)` 은 `870@verify1` 로 덮임).<br>- 컨테이너에 `app/node_modules` 가 없어 `npm ci --ignore-scripts` 로 설치 후 게이트·lint·typecheck 를 실행했다. |
 
+## [구현자 기입] 구현 보고 (r3)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | - ΔV2 지시(plan §21)대로 **생산 코드 변경 없음**(0 파일).<br>- 보호 시험 사본 33/33(IT-03 `channel.acp-run.test.ts` ΔV2 추가 사례 포함)은 ΔV2 설계 커밋에서 이미 원본과 바이트 동일함을 확인했다.<br>- 테스트 파일 추가·수정 없음. |
+| 게이트 결과 | [`evidence/gate/r3.md`](evidence/gate/r3.md) — **PASS** (487s / 600s)<br>- 보호 시험 33/33 동일<br>- pair 16/16 통과(VP-01 12 · VP-02 12 · VP-03 19 · VP-04 50 · VP-05 225 · VP-06 19 · VP-07 30 · VP-08 35 · VP-09 179 · VP-10 159 · VP-11 272 · VP-12 49 · VP-13 6 · VP-14 6 · VP-15 374 · VP-16 `check-ui-thread: OK`)<br>- 변이 193개: red 193 · green 0 · SKIP 0 · 찾은 것 0 (신규 등록 변이 `M10` red 확인, 2.2s)<br>- 로컬 보충 확인: `npm run lint`(0 errors, 20 warnings — 무관 기존 파일) · `npm run typecheck`(node/web/test 0 errors) · `node scripts/check-doc-inventory.mjs --check`(9 items, 126 channels, prose/links ok).<br>- 전체 CI(`ci.yml`)는 push 후 GitHub Actions 에서 확인 필요. |
+| 설계 대비 차이 | 해당 없음(생산 코드·보호 시험·핵심 자리·`gate.json` 변경 0). |
+| Product/UX 파생 검토 | - D-066(verify 2 D5): 입력을 넘기는 동안 온 앞 실행의 늦은 idle 은 받은 순간에 잡아 둔 `open` 값으로 판정하므로, 뒤따른 새 입력의 응답을 닫지 않음이 IT-03(12/12) 및 `M10` red 로 잠겼다.<br>- 새 사용자 대면 문자열·상태표 누락 없음. |
+| 발견 | - 컨테이너에 `app/node_modules` 가 없어 `npm ci --ignore-scripts` 로 설치 후 게이트·lint·typecheck·doc-inventory 를 실행했다.<br>- `gate.mjs`·`eslint --fix` 실행 후에도 `app/` 트리는 변경 없이 깨끗하다(추가된 파일은 `evidence/gate/r3.{md,json}` 뿐). |
+
 ---
 
 ## [검증자 기입] 파생 이슈
