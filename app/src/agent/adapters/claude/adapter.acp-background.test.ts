@@ -99,6 +99,12 @@ const background = (notes: AcpUpdateSessionNotification[]): unknown[] =>
       (update.sessionUpdate === 'tool_call_content_chunk' && update.content.type !== 'content') ||
       (update.sessionUpdate === 'tool_call_update' && update.toolCallId.startsWith('task:'))
     ) {
+      // 0364(S-12): 터미널의 끝에 붙는 작업 사실(`_meta` 의 task 만 실은 갱신)은 0364 시험이 본다.
+      if (
+        update.sessionUpdate === 'terminal_update' &&
+        update._meta?.['com.orcinus-orca/task'] !== undefined
+      )
+        return []
       // 0357(S-12): cancel 능력(capabilities)은 0357 시험이 본다 — 여기서는 갱신의 차례와 값만 본다.
       const { _meta, capabilities, ...rest } = update as typeof update & {
         _meta?: unknown

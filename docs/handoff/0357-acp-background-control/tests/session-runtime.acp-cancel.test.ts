@@ -7,15 +7,17 @@
 // 멈출 수 없다(거부 — 문구 'This task cannot be stopped' 는 하위 에이전트 카드가 원문으로 보인다). `backgroundTask(도구
 // 호출 id)` 는 확장 요청 `_com.orcinus-orca/tool_call/background`(그 도구 호출의 세션)다 — 채널·세션을 모르거나 확장이
 // 없거나 거부하면 false. 지금 길 어댑터(포트 prompt 를 알리지 않는 어댑터)는 어댑터 함수 그대로다(ADR-025).
+// 0364(S-12): 흉내 채널은 응답의 끝을 옛 이벤트 묶음 대신 ACP `state_update` 로 알린다.
 
 import { describe, expect, it, vi } from 'vitest'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 import type { TurnRequest } from '../../adapters/common/turn'
 import type { AcpAgentPort, AcpClientPort } from '../../adapters/common/acp-port'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { SessionRuntime } from './session-runtime'
+
+type Channel = ReturnType<RuntimeSessionAdapter['sendMessage']>
 
 const TASK = 'com.orcinus-orca/task'
 
@@ -32,19 +34,12 @@ function fixture(options: { acpPrompt?: boolean; extension?: boolean } = {}) {
     backgroundTask: vi.fn(async () => true)
   }
   let client: AcpClientPort | undefined
-  let end: (() => void) | undefined
-  const open = (req: TurnRequest): LiveTurn => {
+  const open = (req: TurnRequest): Channel => {
     client = req.acpClient as AcpClientPort
-    const queue: ProviderMessageBatch[] = []
-    let wake: (() => void) | null = null
-    let ended = false
-    end = () => {
-      queue.push({
-        sequence: queue.length,
-        events: [{ type: 'telemetry', sessionId: 's1' }]
-      })
-      wake?.()
-    }
+    let finish!: () => void
+    const closed = new Promise<void>((resolve) => {
+      finish = resolve
+    })
     const acp: AcpAgentPort = {
       prompt: async () => ({ messageId: 'm1' }),
       cancel: port.cancel,
@@ -53,19 +48,11 @@ function fixture(options: { acpPrompt?: boolean; extension?: boolean } = {}) {
       ...(options.extension === false ? {} : { extension: port.extension })
     }
     return {
-      eventBatches: (async function* () {
-        for (;;) {
-          while (queue.length > 0) yield queue.shift()!
-          if (ended) return
-          await new Promise<void>((resolve) => {
-            wake = resolve
-          })
-        }
-      })(),
-      close: () => {
-        ended = true
-        wake?.()
+      run: async () => {
+        await closed
+        return { unbound: [] }
       },
+      close: () => finish(),
       pushTurn: async () => ({ kind: 'accepted' }),
       setPermissionMode: async () => {},
       interrupt: async () => undefined,
@@ -73,7 +60,7 @@ function fixture(options: { acpPrompt?: boolean; extension?: boolean } = {}) {
       stopTask: legacy.stopTask,
       backgroundTask: legacy.backgroundTask,
       acp
-    }
+    } as unknown as Channel
   }
   const adapter = {
     id: 'claude',
@@ -98,7 +85,11 @@ function fixture(options: { acpPrompt?: boolean; extension?: boolean } = {}) {
   }
   const update = (update: AcpSessionUpdate, sessionId = 's1'): void =>
     client!.update({ sessionId, update })
-  return { runtime, port, legacy, start, update, finish: () => end?.() }
+  const finish = (): void => {
+    update({ sessionUpdate: 'state_update', state: 'running' })
+    update({ sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' })
+  }
+  return { runtime, port, legacy, start, update, finish }
 }
 
 describe('0357 ST-01 처리기의 작업 중지와 백그라운드로 보내기', () => {

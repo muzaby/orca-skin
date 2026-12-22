@@ -7,15 +7,18 @@
 //   `host:retire:<세대>`)을 낸다 — 재생 수신은 원천을 옮기지 않는다.
 // - 내려간 채널의 늦은 확장 알림은 관찰자에 가지 않고 그림자 client 로만 간다.
 // - 관찰자가 던지면 처리기는 그 채널을 내리고, 원문 없이 'Provider event observation failed' 로 알린다.
+//
+// 0364(S-12): 흉내 채널은 응답의 끝을 옛 이벤트 묶음 대신 ACP `state_update` 로 알린다.
 
 import { describe, expect, it, vi } from 'vitest'
 import type { TurnRequest } from '../../adapters/common/turn'
 import type { AcpClientPort } from '../../adapters/common/acp-port'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { getLogger } from '../../../node/infra/log/registry'
 import { SessionRuntime } from './session-runtime'
+
+type Channel = ReturnType<RuntimeSessionAdapter['sendMessage']>
 
 const FACT = '_com.orcinus-orca/background_fact'
 const RECORD = '_com.orcinus-orca/provider_message'
@@ -53,23 +56,16 @@ const task = (sequence: number, replay = false): Entry => ({
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function fixture() {
   let client: AcpClientPort | undefined
-  const queue: ProviderMessageBatch[] = []
-  let wake: (() => void) | null = null
-  let ended = false
-  const close = vi.fn(() => {
-    ended = true
-    wake?.()
+  let finish!: () => void
+  const closed = new Promise<void>((resolve) => {
+    finish = resolve
   })
-  const live: LiveTurn = {
-    eventBatches: (async function* () {
-      for (;;) {
-        while (queue.length > 0) yield queue.shift()!
-        if (ended) return
-        await new Promise<void>((resolve) => {
-          wake = resolve
-        })
-      }
-    })(),
+  const close = vi.fn(() => finish())
+  const live = {
+    run: async () => {
+      await closed
+      return { unbound: [] }
+    },
     close,
     providerGeneration: 'g1',
     pushTurn: async () => ({ kind: 'accepted' }),
@@ -78,7 +74,7 @@ function fixture() {
     setModel: async () => {},
     stopTask: async () => {},
     backgroundTask: async () => false
-  }
+  } as unknown as Channel
   const adapter: RuntimeSessionAdapter = {
     id: 'claude',
     complete: async () => '',
@@ -112,8 +108,14 @@ function fixture() {
         update: { sessionUpdate: RECORD, record: entry } as never
       }),
     end: () => {
-      queue.push({ sequence: queue.length, events: [{ type: 'telemetry', sessionId: 's1' }] })
-      wake?.()
+      client!.update({
+        sessionId: 's1',
+        update: { sessionUpdate: 'state_update', state: 'running' }
+      })
+      client!.update({
+        sessionId: 's1',
+        update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+      })
     }
   }
 }

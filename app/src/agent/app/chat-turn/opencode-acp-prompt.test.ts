@@ -4,8 +4,9 @@
 // 실제 대기열 · 요청 조립 · 처리기 · OpenCode 어댑터(흉내 HTTP 서버)로 같은 차례의 턴을 두 번 보낸다 — 포트 길과 지금 길
 // (포트 prompt 를 알리지 않는 같은 어댑터). 첫 턴(첨부)과 이어지는 턴의 `prompt_async` 본문이 같다. 이월 프렐류드는
 // 포트 길에서 배치마다 자기 사용자 메시지다(D-006) — 본 프롬프트보다 앞 id 로 응답 없이(`noReply`) 저장되고, 응답은
-// 하나이며, echo 는 배치마다 자기 메시지 id 로 온다. 첫 prompt 의 HTTP 거부는 지금처럼 스트림의 error 로 끝나고,
+// 하나이며, 확정 신호는 배치마다 자기 메시지 id 로 온다. 첫 prompt 의 HTTP 거부는 지금처럼 실패를 실은 응답의 끝으로 끝나고,
 // 이어지는 턴의 HTTP 거부는 지금처럼 그 턴의 오류다(같은 오류 · 다음 입력은 새 채널).
+// 0364(S-12): 처리기 출력은 옛 이벤트가 아니라 세션 이벤트와 처리기 사실(확정 신호 `processor.inserted`)이다.
 
 import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
@@ -15,7 +16,7 @@ import type { ChildProcess, spawn } from 'node:child_process'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 import type { SteerFlushBatch, TurnRequest } from '../../adapters/common/turn'
 import { createOpenCodeAdapter } from '../../adapters/opencode'
 import { OpenCodeServerPool } from '../../adapters/opencode/v1/server'
@@ -38,6 +39,12 @@ afterEach(() => {
   for (const adapter of adapters.splice(0)) adapter.close?.()
 })
 
+type RuntimeEvent = {
+  type: string
+  acp?: AcpSessionUpdate
+  uuid?: string
+  nativeMessageId?: string
+}
 type Body = { messageID: string; noReply?: boolean; parts: unknown[]; [key: string]: unknown }
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
@@ -210,9 +217,10 @@ function lane(port: boolean) {
       }
     )
   }
-  const send = async (req: TurnRequest): Promise<NormalizedEvent[]> => {
-    const events: NormalizedEvent[] = []
-    for await (const event of runtime.send(req)) events.push(event)
+  const send = async (req: TurnRequest): Promise<RuntimeEvent[]> => {
+    const events: RuntimeEvent[] = []
+    for await (const event of runtime.send(req) as AsyncIterable<unknown>)
+      events.push(event as RuntimeEvent)
     return events
   }
   return {
@@ -280,7 +288,7 @@ describe('0353 AT-02 OpenCode 포트 prompt', () => {
     expect(port.submittedAtPrompt).toEqual([true, true])
   })
 
-  it('이월 프렐류드는 배치마다 자기 메시지(본 프롬프트보다 앞 id · 응답 없이)이고, 응답은 하나이며 echo 는 배치마다 온다', async () => {
+  it('이월 프렐류드는 배치마다 자기 메시지(본 프롬프트보다 앞 id · 응답 없이)이고, 응답은 하나이며 확정 신호는 배치마다 온다', async () => {
     const l = lane(true)
     try {
       const carried = l.reserve('c1', { text: '이월 하나', attachmentImages: [image] })
@@ -307,28 +315,38 @@ describe('0353 AT-02 OpenCode 포트 prompt', () => {
       const ids = [...l.quietBodies.map((body) => body.messageID), l.asyncBodies[0].messageID]
       expect([...ids].sort()).toEqual(ids)
       expect(new Set(ids).size).toBe(3)
-      const echoes = events.flatMap((event) =>
-        event.type === 'input.echo' ? [[event.uuid, event.nativeMessageId]] : []
+      const confirmed = events.flatMap((event) =>
+        event.type === 'processor.inserted' ? [[event.uuid, event.nativeMessageId]] : []
       )
-      expect(echoes).toEqual([
+      expect(confirmed).toEqual([
         ['c1', ids[0]],
         ['c2', ids[1]],
         ['c3', ids[2]]
       ])
-      expect(events.filter((event) => event.type === 'telemetry')).toHaveLength(1)
+      expect(
+        events.filter(({ acp }) => acp?.sessionUpdate === 'state_update' && acp.state === 'idle')
+      ).toHaveLength(1)
     } finally {
       l.runtime.close()
     }
   })
 
-  it('첫 prompt 의 HTTP 거부는 지금처럼 스트림의 error 로 끝나고 전달됨은 한 번이다', async () => {
+  it('첫 prompt 의 HTTP 거부는 지금처럼 그 실패를 실은 응답의 끝으로 끝나고 전달됨은 한 번이다', async () => {
     const l = lane(true)
     l.rejectFrom(1)
     const commit = vi.spyOn(l.queue, 'commitMany')
     try {
       const events = await l.send(l.request(l.reserve('d1', { text: 'Hello' })))
       expect(commit).toHaveBeenCalledOnce()
-      expect(events.map((event) => event.type)).toEqual(['session.updated', 'error'])
+      expect(events.map(({ acp }) => acp?.sessionUpdate)).toEqual([
+        'config_option_update',
+        'session_info_update',
+        'state_update'
+      ])
+      expect(events[2].acp).toMatchObject({
+        state: 'idle',
+        _meta: { 'com.orcinus-orca/error': { message: expect.any(String), provider: 'opencode' } }
+      })
     } finally {
       l.runtime.close()
     }

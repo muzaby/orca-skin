@@ -93,6 +93,8 @@
 - 0362 보호 원본의 처분: IT-02(`acp-fact-slots` — `NormalizedEvent['type']` 컴파일 시간 대조) · 운반 표본 · IT-03 · IT-04 는 옛 이벤트와 ACP 를 맞대어 본다 — 옛 이벤트가 없어지면 `HarnessEvent` → ACP 대조로 다시 쓸지, 골든이 덮는 몫이라 SUPERSEDED 로 둘지.
 - `HarnessEvent` 의 자리(어댑터 공용 · 하네스별)와 `check-ui-thread` 배치 규칙.
 - `routeNativeSession` 을 ACP 세션 id 바꿈으로 옮길지 — 0364 가 정한 규칙을 잇는다.
+- 0364 가 넘긴 과도기 파일(0364 D-061): `adapters/common/channel-run.ts` · `LiveTurn.eventBatches` 와 그것을 뺀 타입 `LiveChannel`(`node/adapters/common/types.ts`) · `agent/shared/model-output.ts`(어댑터만 쓴다)를 지운다.
+- 0364 뒤에도 옛 이벤트 이름이 남는 현재 상태 문서(D-035): 0364 시제품 트리에서 14 파일이다 — `docs/arch/backend/provider-runtime.md` 58줄 · `docs/IPC_CONTRACT.md` 31줄(§3 표) · 그 밖 12. 검색은 옛 종류 이름의 `rg -c`, READY 때 다시 센다.
 - 문서: `app/src/AGENTS.md` 네이밍 문장 · `docs/arch/backend/provider-runtime.md` 현재 상태(D-035). `scripts/policy/session-protocol-docs.test.ts`(0345 보호)의 `RetiredEventSuccessors` 기대는 이 handoff 의 S-12 다.
 
 ## 7. 참조(규범 아님 — D-024)

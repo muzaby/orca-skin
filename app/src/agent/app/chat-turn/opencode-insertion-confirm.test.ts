@@ -5,6 +5,7 @@
 // `message.updated` role user 로 알린다)로 새 세션의 첫 턴과, 채널을 내린 뒤 이월 배치 둘 + 새 입력을 보낸다. 배치마다
 // 자기 사용자 메시지로 커밋되고(nativeMessageId = OpenCode 메시지 id), 커밋은 세션 확정 뒤 · 첫 모델 출력 앞이다. 서버가 저장을
 // 알리지 않은 입력은 답이 와도 커밋하지 않는다 — 제출 직후가 아니라 삽입이 확정이다.
+// 0364(S-12): 턴 이벤트는 옛 이벤트가 아니라 세션 이벤트다 — 실은 ACP 갱신의 이름으로 차례를 본다.
 
 import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
@@ -171,7 +172,7 @@ function harness() {
   const timeline: string[] = []
   const publisher: SessionPublisher<ClientRef> = {
     publish(input) {
-      if (input.route === 'turn') timeline.push(`event ${input.event.type}`)
+      if (input.route === 'turn') timeline.push(`event ${labelOf(input.event)}`)
     }
   }
   const persist: TurnPersistSink<ClientRef> = {
@@ -240,7 +241,12 @@ function harness() {
   return { runtime, queue, timeline, messageIds, reserve, send }
 }
 
-const MODEL_OUTPUT = new Set(['message.delta', 'message.completed', 'message.reasoning'])
+const MODEL_OUTPUT = new Set(['agent_message_chunk', 'agent_message', 'agent_thought'])
+// 턴 이벤트가 실은 ACP 갱신의 이름(없으면 이벤트 종류).
+const labelOf = (event: unknown): string => {
+  const { type, acp } = event as { type: string; acp?: { sessionUpdate?: string } }
+  return acp?.sessionUpdate ?? type
+}
 const firstOutput = (timeline: string[]): number =>
   timeline.findIndex((entry) => MODEL_OUTPUT.has(entry.replace('event ', '')))
 
@@ -266,7 +272,7 @@ describe('0354 AT-02 OpenCode 삽입 확정', () => {
       const commits = h.timeline.filter((entry) => entry.startsWith('commit '))
       expect(commits).toEqual([`commit 첫 질문 ${h.messageIds[0]}`])
       const commit = h.timeline.indexOf(commits[0])
-      expect(commit).toBeGreaterThan(h.timeline.indexOf('event session.updated'))
+      expect(commit).toBeGreaterThan(h.timeline.indexOf('event session_info_update'))
       expect(commit).toBeLessThan(firstOutput(h.timeline))
       expect(h.queue.counts('s1').deliveryPendingCount).toBe(0)
     } finally {
