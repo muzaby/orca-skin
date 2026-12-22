@@ -5,7 +5,8 @@
 // - 응답을 닫는 idle 은 그 응답의 마지막 글과 사용량 뒤에 한 번 온다. 도중에 온 busy 와 다른 세션의 idle 은 응답을 닫지 않고,
 //   쉬는 동안 다시 온 idle 은 아무것도 내지 않는다.
 // - 시작 전에 멈춘 입력도 빈 응답의 시작과 끝(cancelled)으로 알린다.
-// - 입력을 넘기는 동안 온 답은 서버가 그 입력을 받은 뒤에 온 차례대로 내고, 거절하면 채널과 함께 버린다.
+// - 입력을 넘기는 동안 온 답은 서버가 그 입력을 받은 뒤에 온 차례대로 내고, 거절하면 채널과 함께 버린다. 그때 온 앞 실행의
+//   늦은 idle 은 나중에 내도 이 입력의 응답을 닫지 않는다.
 // - 실패한 응답은 하네스의 idle 을 기다리지 않고 닫고, 채널의 실행이 끝난다.
 // - 이 입력의 답도 멈춤도 없이 온 idle 은 응답의 끝이 아니다 — 뒤따른 세션 오류가 실패로 닫고, 앞 채널에서 멈춘 입력의 늦은
 //   끝은 새 응답을 닫지 않는다. 열린 응답이 없을 때의 실행은 그 idle 이 닫는다.
@@ -346,6 +347,36 @@ describe('0364 IT-03 OpenCode 채널의 실행', () => {
         : []
     )
     expect(h.outcome()).toEqual({ unbound: [] })
+  })
+
+  it('입력을 넘기는 동안 온 앞 실행의 늦은 idle 은 이 입력의 응답을 닫지 않는다', async () => {
+    // 이 채널이 넘기지 않은 실행이 도는 중에 보낸 입력이다. 서버가 받았다고 답하기 전에 그 실행이 끝나고 이 입력의 답까지
+    // 모두 온다 — 미룬 idle 을 낼 때는 이 입력의 응답이 이미 끝나 있다.
+    const reply = Promise.withResolvers<void>()
+    const h = open({ submit: async (index) => (index === 1 ? reply.promise : undefined) })
+    const first = await h.prompt()
+    h.events.push(user(first), status('busy'), answer(first), part('답'), status('idle'))
+    await until(() => expect(h.labels().at(-1)).toBe('idle(end_turn)'))
+    h.events.push(status('busy'))
+    await until(() => expect(h.labels().at(-1)).toBe('running'))
+    const seen = h.labels().length
+    const pushed = h.live.pushTurn!({ text: '둘째' } as never)
+    const second = await h.prompt(1)
+    h.events.push(status('idle'), sessionIdle(), user(second), status('busy'))
+    h.events.push(answer(second, 'a2'), part('이른 답', 'a2'), status('idle'))
+    await until(() => expect(h.events.drained()).toBe(true))
+    expect(h.labels()).toHaveLength(seen)
+    reply.resolve()
+    await pushed
+    expect(h.labels().slice(seen)).toEqual([
+      'user_message',
+      expect.stringMatching(/^agent_message/),
+      'agent_message',
+      'usage_update',
+      'idle(end_turn)'
+    ])
+    h.live.close()
+    await h.finished
   })
 
   it('세션을 못 만든 실패는 갱신 없이 실행의 결과로 온다', async () => {
