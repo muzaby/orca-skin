@@ -839,4 +839,5 @@ node $C --search "rg -n \"\\b(wireLog|stripMessageContent)\\(\" app/src $G" \
 | D2 | IT-01 에 구간 id 없는 `running` 재알림 입력이 없다 | verify 1 · VP-08 | 고침(설계자) | 닫음 — verify 2 |
 | D3 | 답 없이 온 OpenCode idle 을 코드는 턴의 끝으로 닫고 D-051 은 끝이 아니라고 한다 | verify 1 · AC8 · D-051 | 고침(설계자) | 닫음 — verify 2 |
 | D4 | D-011 "Claude 구현"인데 구현자는 `gemini` | verify 1 · D-011 | 불필요 — 사용자가 정한다 | 닫음 |
-| D5 | 답 없는 idle 의 판정 값을 내보내는 순간에 읽게 바꿔도 IT-03 이 통과한다 — 넘기는 동안 온 늦은 idle 사례가 없다(`channel.ts:872`) | verify 2 · AC8 · D-064 · D-052 | 고침(설계자) | OPEN |
+| D5 | 답 없는 idle 의 판정 값을 내보내는 순간에 읽게 바꿔도 IT-03 이 통과한다 — 넘기는 동안 온 늦은 idle 사례가 없다(`channel.ts:872`) | verify 2 · AC8 · D-064 · D-052 | 고침(설계자) | 닫음 — verify 3 |
+| D6 | 넘기는 동안 답을 낸 자동 실행이 끝나면 새 입력의 턴이 그 답으로 끝나고 새 답은 사라진다(`channel.ts:898-904`) — 기준과 같은 결함이나 §5 · §8-B 문장과 어긋난다 | verify 3 · §5 (ΔV2) · §8-B | 고침(설계자) | OPEN |
