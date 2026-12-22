@@ -561,3 +561,5 @@ node .agents/skills/handoff-verify/scripts/site_census.mjs \
 
 | # | 이슈 | 출처 | 처리 | 상태 |
 |---|---|---|---|---|
+| 1 | D1 — 턴-스코프 소비에서만 관찰 실패 뒤 · 취소 뒤 값의 처리가 기준과 다르다 | [verify 1](verify.md) 체크리스트 5 | 불필요 — D-041 · §10 C11 규칙 그대로이고, 실제 두 어댑터는 pump 길이다 | 닫힘 |
+| 2 | D2 — D-011 은 Claude 구현인데 구현자는 `gemini` | [verify 1](verify.md) 체크리스트 8 | 불필요 — 맡을 에이전트는 사용자가 정한다 | 닫힘 |
