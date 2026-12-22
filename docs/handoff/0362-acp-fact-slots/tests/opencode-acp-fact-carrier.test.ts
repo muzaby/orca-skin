@@ -281,7 +281,8 @@ describe('0362 IT-04 OpenCode — 실패와 세션 확정의 ACP 자리', () => 
     expect(facts.errors.actual).toEqual(facts.errors.expected)
   })
 
-  it('구간이 닫힌 뒤 온 세션 오류 — 끝 사유 없는 idle 을 한 번 더 알려 분류를 싣는다', async () => {
+  it('답 없는 idle 뒤 온 세션 오류 — 그 구간을 닫는 idle 하나가 분류를 싣는다', async () => {
+    // 답을 만들기 전에 실패하면 서버는 idle 을 먼저, 오류를 뒤에 알린다. 답 없는 idle 은 응답의 끝이 아니다(0364 D-064).
     const { events, notes } = await run(() => [
       event('session.status', { sessionID: 's1', status: { type: 'idle' } } as never),
       event('session.error', {
@@ -292,9 +293,7 @@ describe('0362 IT-04 OpenCode — 실패와 세션 확정의 ACP 자리', () => 
     const facts = carriedFacts(events, notes)
     expect(facts.errors.expected).toHaveLength(1)
     expect(facts.errors.actual).toEqual(facts.errors.expected)
-    expect(idles(notes)).toHaveLength(2)
-    expect(Object.hasOwn(idles(notes)[1]!, 'stopReason')).toBe(false)
-    expect(Object.hasOwn(idles(notes)[1]!, 'error')).toBe(false)
+    expect(idleOf(notes)).toEqual(['error'])
   })
 
   it('이벤트 흐름이 끊기면 — 연결 오류 분류가 그 구간을 닫는 idle 에 실린다', async () => {

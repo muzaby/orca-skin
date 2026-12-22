@@ -4,22 +4,39 @@
 // SDK 는 흉내 query 다. 어댑터 출력 묶음은 읽지 않는다 — 처리기가 보는 것은 `run()` 과 갱신뿐이다.
 // - 응답을 닫는 idle 은 그 응답의 내용과 사용량 뒤에 온다. 본문 없이 끝난 응답도 시작과 끝이 있다.
 // - 세션을 안 뒤의 실패는 갱신으로, 세션을 알기 전의 실패는 `run()` 의 결과(`unbound`)로 온다. 둘 다 거부가 아니다.
-// - 하네스가 넣은 입력은 출처와 하네스 기록의 메시지 id 를 싣는다.
+// - 하네스가 넣은 입력은 출처와 하네스 기록의 메시지 id 를 싣는다. 훅으로만 알린 입력은 기록의 id 가 없고, 답 없이 흐름이
+//   끝나도 나간다.
 // - 백그라운드 셸이 끝나면 그 터미널 갱신이, 그 밖의 백그라운드 작업이 끝나면 그 합성 도구 호출 갱신이 띄운 도구 호출과 결과를
 //   싣는다. 알리지 않은 전경 셸은 싣지 않는다.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 
+type HookMatcher = {
+  hooks: ((input: unknown, id: undefined, options: { signal: AbortSignal }) => unknown)[]
+}
+type QueryArgs = { options?: { hooks?: Record<string, HookMatcher[]> } }
+
 const { queryMock, messages } = vi.hoisted(() => {
   const messages: unknown[] = []
   return {
     messages,
-    queryMock: vi.fn(() => ({
+    queryMock: vi.fn((args: QueryArgs) => ({
       async *[Symbol.asyncIterator]() {
         for (const message of messages) {
           if (message instanceof Error) throw message
-          yield message
+          const { hooked } = message as { hooked?: object }
+          if (!hooked) {
+            yield message
+            continue
+          }
+          for (const { hooks } of args.options?.hooks?.UserPromptSubmit ?? [])
+            for (const hook of hooks)
+              await hook(
+                { hook_event_name: 'UserPromptSubmit', session_id: 's1', ...hooked },
+                undefined,
+                { signal: new AbortController().signal }
+              )
         }
       },
       setPermissionMode: vi.fn(),
@@ -52,6 +69,8 @@ const answer = (text: string): object => ({
   uuid: 'native-answer',
   message: { id: 'msg-1', role: 'assistant', content: [{ type: 'text', text }] }
 })
+/** 하네스가 넣은 입력을 훅으로만 알린다 — 메시지로는 오지 않는다. */
+const hooked = (prompt: string): object => ({ hooked: { prompt, source: 'schedule_wakeup' } })
 const bash = (id: string, input: object): object => ({
   type: 'assistant',
   session_id: S,
@@ -200,6 +219,26 @@ describe('0364 IT-02 Claude 갱신이 싣는 사실', () => {
         [`${META}nativeMessageId`]: 'native-own'
       }
     })
+  })
+
+  it.each([
+    ['닫히면', [], ['idle(cancelled)']],
+    ['끊기면 실패보다 먼저', [new Error('파이프 끊김')], ['idle(error)']]
+  ])('하네스가 넣은 입력을 알린 뒤 답 없이 흐름이 %s 그 입력을 낸다', async (_name, end, rest) => {
+    const { labels, updates } = await run([init, answer('답'), hooked('예약 입력'), ...end])
+    expect(labels).toEqual([
+      'session_info_update',
+      'running',
+      'agent_message',
+      'user_message',
+      ...rest
+    ])
+    const own = updates.find(({ sessionUpdate }) => sessionUpdate === 'user_message')
+    expect(own).toMatchObject({
+      content: [{ type: 'text', text: '예약 입력' }],
+      _meta: { [`${META}origin`]: { kind: 'scheduled' } }
+    })
+    expect(own?._meta).not.toHaveProperty([`${META}nativeMessageId`])
   })
 
   it.each([

@@ -243,6 +243,14 @@ export const TURN_SCENARIOS: Record<string, TurnScenario> = {
     assistant('st5', [text('답')]),
     result('st6', '답')
   ]),
+  // 본문 없이 압축만 하고 끝난 응답 — 그 메시지도 끝난다.
+  compactOnly: one((uuid) => [
+    init(uuid, 'co1'),
+    system('co2', 'compact_boundary', {
+      compact_metadata: { trigger: 'manual', pre_tokens: 1000, post_tokens: 100 }
+    }),
+    result('co3', '')
+  ]),
 
   // ── 실행되지 않은 도구 ──
   // 사용자가 거절했다 — 실행되지 않음(거절 의견을 싣는다).
@@ -485,6 +493,20 @@ export const TURN_SCENARIOS: Record<string, TurnScenario> = {
     assistant('om4', [text('둘째 답')]),
     result('om5', '둘째 답')
   ]),
+  // 자체 입력을 알린 뒤 답 없이 스트림이 닫힌다 — 그 입력은 남는다.
+  ownInputThenClosed: one((uuid) => [
+    init(uuid, 'oc1'),
+    assistant('oc2', [text('첫 답')]),
+    prompt('예약된 일', 'schedule_wakeup'),
+    END
+  ]),
+  // 자체 입력을 알린 뒤 스트림이 끊긴다 — 그 입력이 실패보다 먼저 남는다.
+  ownInputThenFail: one((uuid) => [
+    init(uuid, 'of1'),
+    assistant('of2', [text('첫 답')]),
+    prompt('예약된 일', 'schedule_wakeup'),
+    new Error('spawn died')
+  ]),
   // 턴 뒤 하네스가 스스로 연 응답을 듣기 턴이 받는다.
   autoReply: {
     ...one((uuid) => [
@@ -589,6 +611,43 @@ export const TURN_SCENARIOS: Record<string, TurnScenario> = {
   ),
   workFail: one(
     (uuid) => [init(uuid, 'wf1'), assistant('wf2', [text('하다가')]), new Error('spawn died')],
+    'work'
+  ),
+  // 구간이 시작한 뒤 첫 내용보다 먼저 백그라운드 목록이 바뀐다 — 실패는 그대로 그 구간의 메시지에 붙는다.
+  workErrorAfterRelist: one(
+    (uuid) => [
+      init(uuid, 'wr1'),
+      stream('wr2', { type: 'text_delta', text: '하다' }),
+      system('wr3', 'background_tasks_changed', {
+        tasks: [{ task_id: 'bashr', task_type: 'local_bash', description: 'sleep 9' }]
+      }),
+      assistant('wr4', [text('하다가')]),
+      failedResult('wr5', '하네스 실행 오류')
+    ],
+    'work'
+  ),
+  // 압축 뒤 조각만 온 구간이 실패한다 — 그 구간에 저장된 내용이 없다.
+  workErrorAfterCompact: one(
+    (uuid) => [
+      init(uuid, 'wc1'),
+      system('wc2', 'compact_boundary', {
+        compact_metadata: { trigger: 'auto', pre_tokens: 1000, post_tokens: 100 }
+      }),
+      stream('wc3', { type: 'text_delta', text: '하다' }),
+      failedResult('wc4', '하네스 실행 오류')
+    ],
+    'work'
+  ),
+  // 도구 둘이 열린 채 구간이 끝난다 — 둘 다 구간의 끝보다 먼저 정착한다.
+  workOrphans: one(
+    (uuid) => [
+      init(uuid, 'wo1'),
+      assistant('wo2', [
+        tool('toolu_woa', 'Read', { file_path: 'a' }),
+        tool('toolu_wob', 'Read', { file_path: 'b' })
+      ]),
+      result('wo3', '끝')
+    ],
     'work'
   ),
   workFailAfterInit: one((uuid) => [init(uuid, 'wi1'), new Error('spawn died')], 'work'),

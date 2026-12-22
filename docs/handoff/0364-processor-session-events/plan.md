@@ -10,13 +10,13 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-22 |
 | 매핑 | H5 4단계 다섯 분할 중 3 — 처리기 · 조정자 · 저장 송신기가 받은 ACP 와 처리기 사실만으로 세션 이벤트를 만들고 짝 장치를 지운다. 동작 보존(달라지는 것은 §8-B 가 전부) · Claude 구현(D-011) |
-| 상태 | READY — V1 |
+| 상태 | READY — V1 + ΔV1(verify 1 RETURN_TO_PLAN 정정 · §20) |
 | V mode | `Baseline V` — 판독 · 처리기 프레임 · 조정자 규칙 · 묶음 키 · 채널 실행은 NEW, 어댑터 · 처리기 · 조정자 · 송신기의 기존 시험은 CHANGED, 앞 보호 사본 · 실행 경계는 INHERITED(REGRESSION) |
 | 기준 V | `none`(앞 계약 상속 — 0239 · 0346~0363, 모두 @`5871cdf`) |
-| 이번 V revision | `V1` |
-| 유효 V | `V1` |
+| 이번 V revision | `ΔV1` — 결정 D-063~D-065 · AC1 · AC6~AC8 · AC11 · 핵심 자리 C10 · C23 · §8 결함 표 · §8-B · 보호 원본 여섯. 노드와 pair 의 수는 그대로다 |
+| 유효 V | `V1 + ΔV1` |
 | 기준 커밋 | `5871cdf`(0363 verify 1 PASS) |
-| gate | `gate.json` · 보호 시험 `tests/` 11 파일 + 앞 원본 S-12 25(게이트 안 21) · 예산 600초(사용자 PC) · 이 PC 시제품 256 s(§19) |
+| gate | `gate.json` · 보호 시험 `tests/` 11 파일 + 앞 원본 S-12 26(게이트 안 22) · 예산 600초(사용자 PC) · 이 PC 시제품 250 s(ΔV1 · §20) |
 
 # Part I — Product & UX Contract
 
@@ -24,7 +24,7 @@
 
 - 해결하려는 문제: 처리기 · 조정자 · 저장 송신기는 아직 어댑터의 옛 출력 묶음(`eventBatches` 의 `NormalizedEvent`)으로 일한다(`session-runtime.ts:958` · `:1045`). 같은 값을 실은 ACP 갱신은 객체가 같은지로 짝을 찾아 뒤늦게 붙인다(`acp-received.ts`). 0365 가 어댑터 출력을 ACP 하나로 줄이고 0366 이 메시지를 복제하는 SDK 연결로 바꾸려면 이 소비자들이 먼저 ACP 만 읽어야 한다.
 - 완료 후 달라지는 것: 처리기가 받은 ACP 갱신 하나마다 세션 이벤트 하나를 만든다. 조정자는 그 위에서 턴의 끝 · 정착 · 재시도를, 송신기는 메시지 묶음 키를 정한다. 어댑터 밖에는 옛 이벤트를 읽거나 만드는 코드가 없고, 개발 모드 흉내 어댑터도 ACP 를 낸다.
-- 함께 닫는 기존 결함 셋(이 브랜치에만 있고 `origin/main` `4c5f9ba22` 에는 없다 — §8): prod 디버그 로그의 대화 본문 · 성공으로 남는 거둔 도구 · 저장되지 않는 Work 빈 실패.
+- 함께 닫는 기존 결함 넷(이 브랜치에만 있고 `origin/main` `4c5f9ba22` 에는 없다 — §8): prod 디버그 로그의 대화 본문 · 성공으로 남는 거둔 도구 · 저장되지 않는 Work 빈 실패 · 저장되지 않는 OpenCode 사용량(ΔV1 에서 확인).
 - 성공 한 문장: 같은 하네스 입력에서 DB 행과 새 대화 창의 결과가 §8-B 에 적은 것 말고는 기준 트리와 같고, 어댑터 밖 코드는 옛 이벤트를 모른다.
 
 ## 2. 사용자 의도 / 요구 출처
@@ -40,7 +40,7 @@
 
 ## 3. Decision Ledger
 
-> 0362 · 0363 §3 을 잇는다. 이어받는 결정은 첫 표에 이 handoff 의 몫만 적는다 — 원문 정본은 두 plan 이고 둘 다 PASS 라 고치지 않는다. 이번 결정(D-046~D-062)은 둘째 표가 정본이다.
+> 0362 · 0363 §3 을 잇는다. 이어받는 결정은 첫 표에 이 handoff 의 몫만 적는다 — 원문 정본은 두 plan 이고 둘 다 PASS 라 고치지 않는다. 이번 결정(D-046~D-065)은 둘째 표가 정본이다 — D-063~D-065 는 ΔV1 이 더했다.
 
 ### 이어받는 결정
 
@@ -65,18 +65,21 @@
 | D-048 | 턴의 끝은 이 턴이 `running` 을 본 구간의 끝 사유 있는 idle 이다. 끝 사유 없는 idle 의 오류는 이 턴의 실패다. 중단한 턴 · 다른 세션의 실패는 갱신만 낸다 | 앞 응답의 늦은 끝이 다음 턴 앞에 올 수 있다 · D-027 | 설계 턴 | ACTIVE | — |
 | D-049 | 조용한 갱신(상태 · 설정 · 알림 · 백그라운드 표시 · 넘긴 입력의 되돌림)은 수신 턴을 열지 않고, 답이 왔다는 증거로 세지 않고, 확정된 입력을 저장시키지 않는다. 작업 단계를 싣는 갱신은 조용하지 않다 | 기준은 옛 묶음에 이것들이 없어 저절로 그랬다 — ACP 를 읽으면 정해야 보존된다(0067 · 0143 · 재시도 조건 "받은 것 0") | 설계 턴 | ACTIVE | — |
 | D-050 | 버린 응답에서 남는 것은 하위 세션 · 작업의 일, 설정 · 알림 · 백그라운드 표시, 그 응답을 닫는 끝뿐이다 | 기준의 버리기 규칙(`session-runtime.ts:171-174` · `:1090-1102`)과 같다. 끝은 Work 구간을 닫으려고 남는다(0360 D-008) | 설계 턴 | ACTIVE | — |
-| D-051 | 어댑터의 끝 — 닫는 idle 은 마지막 내용과 사용량 뒤다. 시작 없이 끝난 응답은 빈 구간으로 알리고, 시작 없는 실패는 그 실패를 싣는 idle 하나다. OpenCode 는 이 세션의 열린 응답이 답을 냈거나 멈춘 뒤의 idle 만 끝이고, 멈춘 응답은 `cancelled`, 루트 실패는 하네스 idle 을 기다리지 않고 닫는다 | 처리기가 ACP 만 읽으면 끝 뒤에 온 내용은 다음 턴의 것이 된다. 합성 `turn.aborted` · `telemetry` 가 필요 없어진다 | 설계 턴 | ACTIVE | — |
+| D-051 | 어댑터의 끝 — 닫는 idle 은 마지막 내용과 사용량 뒤다. 시작 없이 끝난 응답은 빈 구간으로 알리고, 시작 없는 실패는 그 실패를 싣는 idle 하나다. OpenCode 는 이 세션의 열린 응답이 답을 냈거나 멈춘 뒤의 idle 만 끝이고, 멈춘 응답은 `cancelled`, 루트 실패는 하네스 idle 을 기다리지 않고 닫는다 | 처리기가 ACP 만 읽으면 끝 뒤에 온 내용은 다음 턴의 것이 된다. 합성 `turn.aborted` · `telemetry` 가 필요 없어진다 | 설계 턴 | ACTIVE | OpenCode 문장은 D-064 가 구체화(ΔV1) |
 | D-052 | OpenCode 에 다음 입력을 넘기는 동안 온 하네스의 일은 미룬다 — 서버가 받아들이면 온 차례로 내고, 거절하면 채널과 함께 버린다. 백그라운드 목록은 바로 낸다 | 기준은 옛 묶음만 미뤘다(`channel.ts:259-265`). 그대로 두면 앞 답이 새 입력의 답으로 샌다 · 0356 목록 | 설계 턴 | ACTIVE | — |
-| D-053 | K1~K6 의 확정 규칙은 §3-4 다. K4 는 "채널 세션 idle" 대신 채널 세션의 사용량 · 실패 없는 응답의 끝 · 사용자 메시지 저장이 묶음을 닫는다 | 실패의 끝에서 닫으면 사용량 없이 끊긴 실패가 새 메시지로 간다. 기준은 `telemetry` 에서만 닫았다(`persistence-sender.ts:629`) | 설계 턴 | ACTIVE | D-012 의 K4 칸 대체 |
+| D-053 | K1~K6 의 확정 규칙은 §3-4 다. K4 는 "채널 세션 idle" 대신 채널 세션의 사용량 · 실패 없는 응답의 끝 · 사용자 메시지 저장이 묶음을 닫는다 | 실패의 끝에서 닫으면 사용량 없이 끊긴 실패가 새 메시지로 간다. 기준은 `telemetry` 에서만 닫았다(`persistence-sender.ts:629`) | 설계 턴 | ACTIVE | D-012 의 K4 칸 대체 · K5 는 D-063 이 보탠다(ΔV1) |
 | D-054 | 거둔 도구는 아직 열린 것만 실행 안 됨(`host` · `retracted`)으로 정착해 그 갱신에 싣는다. 이미 끝난 도구의 거둠은 내지 않는다 | 0239 D-006 · D-008 이 정한 동작이다. 0359 의 짝 장치가 정착을 버려 깨졌다(§8) | 0239 · 설계 턴 | ACTIVE | — |
 | D-055 | 저장된 내용이 없는 Work 구간의 실패는 구간 id 를 싣지 않는다 | 데이터 호스트는 첫 내용과 함께 구간 기록을 쓴다 — 없는 구간을 가리키면 저장이 던진다(`queries.ts:655`) | 설계 턴 | ACTIVE | 0360 R6 보탬 |
 | D-056 | 앱이 정한 사실(승인 · 권한 모드 · 작업 폴더 · 활동 · 재시도 · 턴 실패)은 만드는 자리에서 세션 이벤트로 만든다. 창 변환 `toScreenEvent` 와 활동 스냅샷의 `type` 칸을 지운다. 세션 id 를 모르는 이벤트는 송신기가 그 턴의 세션으로 부친다 | D-016 · D-036 | 설계 턴 | ACTIVE | — |
 | D-057 | 세션 확정은 `oo.patch` 를 실은 `session.info` 하나다(하네스 `session_info_update` 와 같은 이벤트). 실행 안 됨의 오류 여부는 ACP `_meta` isError 를 옮긴 `oo.isError` 하나다. 제목은 확정 패치나 채널 세션 응답의 끝에서 건다 | 과도기에는 옛 이벤트와 ACP 갱신이 따로 이벤트를 냈다 | 설계 턴 | ACTIVE | D-033 을 닫는다 |
 | D-058 | 저장 · 창의 실패는 분류(범주 · 메시지 · 재시도 · provider)만 싣는다 — `error.cause` 는 없다 | D-026 이 ACP 에 `cause` 를 싣지 않는다. 창은 실패의 `cause` 를 읽지 않는다(§8) | 설계 턴 | ACTIVE | — |
-| D-059 | 셸 · 그 밖의 백그라운드 작업은 끝났을 때만, 이미 알린 작업만 `_meta` task 사실(`toolUseId` 포함)을 싣는다. 하네스가 넣은 입력의 `user_message` 는 하네스 기록의 메시지 id(`_meta["com.orcinus-orca/nativeMessageId"]`)를 싣는다 | 조정자가 옛 `subagent.task` · `input.received` 대신 읽는다 — 0362 까지 ACP 에 없던 칸이다 | 설계 턴 | ACTIVE | D-015 보탬 |
+| D-059 | 셸 · 그 밖의 백그라운드 작업은 끝났을 때만, 이미 알린 작업만 `_meta` task 사실(`toolUseId` 포함)을 싣는다. 하네스가 넣은 입력의 `user_message` 는 하네스 기록의 메시지 id(`_meta["com.orcinus-orca/nativeMessageId"]`)를 싣는다 | 조정자가 옛 `subagent.task` · `input.received` 대신 읽는다 — 0362 까지 ACP 에 없던 칸이다 | 설계 턴 | ACTIVE | D-015 보탬 · D-065 가 보탠다(ΔV1) |
 | D-060 | wire 로그는 세션 이벤트로 판정한다 — 글 · 생각 조각은 어느 출구에도 쓰지 않고, 본문 제거 출구는 메시지 갱신의 본문 · 첨부와 입력 원문을 지운다 | 2026-07-18 · 2026-07-22 사용자 결정. 0360 이 이벤트 모양을 바꾸면서 옛 이름 필터가 듣지 않게 됐다(§8) | 0124 · 0144 · 설계 턴 | ACTIVE | — |
 | D-061 | `adapters/common/channel-run.ts`(새) · `LiveTurn.eventBatches` · `agent/shared/model-output.ts` 는 과도기 파일이다 — 0365 가 지운다 | 어댑터 안의 옛 출력은 0365 의 진입점이다(D-022) | 설계 턴 | ACTIVE | — |
 | D-062 | 0364 를 더 나누지 않는다 — 크기 판정은 §4 | D-022 가 셋을 하나로 묶었고, 시제품 게이트가 예산 안이다 | 설계 턴 | ACTIVE | — |
+| D-063 | (ΔV1) 구간 id 없는 `running` 은 백그라운드 목록만 바뀌었다는 되풀이다 — 송신기의 열린 구간을 바꾸지 않는다. 구간은 구간 id 를 실은 `running` 에서만 바뀐다 | 수명 기계는 목록이 바뀔 때마다 지금 상태를 다시 알린다(`acp-lifecycle.ts:214-218`). 구간을 지우면 이어진 실패가 다른 메시지에 붙고 영수증이 구간 id 를 잃는다. 기준도 건너뛰었다(`persistence-sender.ts:604-605` @`5871cdf`) | verify 1 D1 · D2 | ACTIVE | D-053 K5 보탬 |
+| D-064 | (ΔV1) OpenCode 의 열린 응답에 답도 멈춤도 없이 온 idle 은 끝이 아니다 — 뒤따른 세션 오류가 그 구간을 실패로 닫거나 이 입력의 답이 이어진다. 이 채널이 연 응답이 없으면 하네스의 idle 이 그 실행을 닫는다 | OpenCode 1.19.0 은 답을 만들기 전에 실패하면 busy → idle → 세션 오류를 낸다(실물 CLI — §20). idle 에서 닫으면 턴이 정상으로 끝나고 실패가 사라진다 | verify 1 D3 · 실측 | ACTIVE | D-051 의 OpenCode 문장 구체화 |
+| D-065 | (ΔV1) 하네스가 넣은 입력은 답 없이 흐름이 끝나도(닫힘 · 끊김) `user_message` 로 나가고, 끊김에서는 실패보다 먼저다. 훅으로만 알린 입력이라 기록 id 는 없다 | 기준은 흐름의 끝에서 남은 입력을 옛 묶음으로 내 저장했다(`claude/adapter.ts:1256` · `:1265` @`5871cdf`). ACP 로 알리지 않으면 저장되지도 보이지도 않는다 | ΔV1 조사(§20 N1) | ACTIVE | D-059 보탬 |
 
 ### 3-1. 끝 상태 타입 — typecheck(CI)와 AT-02 가 본다
 
@@ -129,7 +132,7 @@
 | K2 소유 | 끝난 도구 호출(끝 상태 `tool_call_update` · `oo.settled`)은 그 호출을 처음 본 묶음의 키를 받고 창에는 출처 `owner` 를 싣는다. 처음 보는 호출이면 지금 묶음이다 |
 | K3 시작 기록 | 끝이 아닌 `tool_call_update` 는 지금 묶음의 키를 그 호출의 자리로 처음 한 번 적는다 |
 | K4 새 묶음 | 채널 세션의 `usage_update` · 실패 없는 응답의 끝 · 사용자 메시지 저장이 묶음을 닫는다. 끝 사유 없는 idle 과 실패의 끝은 닫지 않는다 |
-| K5 구간 | 채널 세션에서 그 구간에 처음 저장되는 내용(조각과 K2 로 간 늦은 결과는 아니다)의 키가 그 구간의 메시지다. 구간의 실패는 그 메시지에 붙고, 저장된 내용이 없으면 구간 id 를 싣지 않는다(D-055) |
+| K5 구간 | 채널 세션에서 그 구간에 처음 저장되는 내용(조각과 K2 로 간 늦은 결과는 아니다)의 키가 그 구간의 메시지다. 구간의 실패는 그 메시지에 붙고, 저장된 내용이 없으면 구간 id 를 싣지 않는다(D-055). 구간 id 없는 `running` 은 열린 구간을 바꾸지 않는다(ΔV1 · D-063) |
 | K6 하위 세션 | 하위 세션의 내용은 지금 묶음의 키를 받는다. 구간의 메시지가 되지는 않는다 |
 | 키 없음 | 상태 · 사용량 · 설정 · 사용자 메시지 · 터미널 · 도구 내용 조각 · 합성 작업 호출(`task:<id>`) |
 
@@ -138,7 +141,8 @@
 - 이번 턴 새 결정: D-046~D-062(설계 턴). 대체: D-012 의 K4 칸 → D-053. 닫음: D-028 → D-047 · D-033 → D-057.
 - DRAFT 와 달라진 것 셋: 실패는 `error` 이벤트가 아니라 창 계약 그대로 `session.state` 의 `oo.error` · `oo.failure` 다. K4 는 사용량에서 닫는다. 기준 트리와 달라지는 결과가 §8-B 만큼 있다.
 - 이번 턴에 언급되지 않았지만 유지: 0362 · 0363 §3 의 ACTIVE 결정 전부(이 handoff 의 몫은 첫 표).
-- **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-008 · D-054 · D-058 ↔ AC1, D-035 · D-036 · D-056 ↔ AC2, D-060 ↔ AC3, D-046 · D-047 · D-049 · D-050 ↔ AC4, D-048 · D-049 · D-054 · D-057 ↔ AC5, D-012 · D-053 · D-055 ↔ AC6, D-047 · D-051 · D-059 ↔ AC7, D-051 · D-052 · D-059 ↔ AC8, D-036 ↔ AC9, D-005 · D-026 · D-027 ↔ AC10. 분할 운영(D-022~D-024 · D-061 · D-062)은 이 plan 의 AC 가 없다.
+- ΔV1(verify 1 RETURN_TO_PLAN, §20): 새 결정 D-063~D-065, 대체 0. D-051 · D-053 · D-059 의 문장은 그대로다 — 구체화하거나 보탰다.
+- **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-008 · D-054 · D-058 ↔ AC1, D-035 · D-036 · D-056 ↔ AC2, D-060 ↔ AC3, D-046 · D-047 · D-049 · D-050 ↔ AC4, D-048 · D-049 · D-054 · D-057 ↔ AC5, D-012 · D-053 · D-055 ↔ AC6, D-047 · D-051 · D-059 ↔ AC7, D-051 · D-052 · D-059 ↔ AC8, D-036 ↔ AC9, D-005 · D-026 · D-027 ↔ AC10. 분할 운영(D-022~D-024 · D-061 · D-062)은 이 plan 의 AC 가 없다. ΔV1 도 충돌 0 — D-063 ↔ AC1 · AC6, D-064 ↔ AC8, D-065 ↔ AC1 · AC7.
 
 ## 4. 요구 비판적 검토
 
@@ -153,7 +157,7 @@
 
 - 사용자에게 올릴 결정: 없음. §8-B 의 결과 변경은 앞 결정의 복구(0239 · 0360 D-008 · 0362 D-026)이고 새 제품 규칙이 아니다.
 - 코드 조사로 닫은 사실: 창은 실패의 `cause` 를 읽지 않는다(`src/renderer/src` 에서 실패 객체의 `cause` 읽기 0 — 나머지는 창 자신의 예외 · 스크롤 원인). 흉내 어댑터는 개발 모드에만 등록된다.
-- 결함 셋은 이 handoff 의 끝 상태가 닫는다. 로그 본문은 이 브랜치로 만든 빌드에서 `orcinus-orca.json` 의 `"debug": true` 를 켰을 때만 생긴다 — 구현 전에 따로 고칠지는 사용자가 정한다.
+- 결함 넷은 이 handoff 의 끝 상태가 닫는다. 로그 본문은 이 브랜치로 만든 빌드에서 `orcinus-orca.json` 의 `"debug": true` 를 켰을 때만 생긴다 — 구현 전에 따로 고칠지는 사용자가 정한다.
 
 ## 5. 동작 / 사용자 흐름
 
@@ -179,6 +183,8 @@
 | 답이 실패로 끝난다 | 끝 → 확정된 입력 저장 → 실패 저장 → 창 알림 | 오류가 한 번, 그 입력에 붙는다. Work 의 빈 실패도 저장된다 — 기준은 저장 오류였다 |
 | 세션을 만들기 전에 실패한다 | 채널 실행의 결과로 받아 창 오류로만 낸다 | 새 대화 초안에 오류가 보이고 DB 행은 없다 |
 | 흐름이 예외로 끊긴다 | 답이 하나도 없었으면 다시 보내고, 있었으면 실패로 끝낸다 | 기준과 같다 |
+| OpenCode 가 답을 만들기 전에 실패한다(ΔV1) | 먼저 온 idle 로 턴을 끝내지 않고, 뒤따른 세션 오류가 실패로 끝낸다(D-064) | 오류가 그 입력에 붙어 저장되고 보인다 — 기준과 같다 |
+| 하네스가 스스로 넣은 입력(예약 등)이 답 없이 흐름과 함께 끝난다(ΔV1) | 흐름의 끝에서 그 입력을 알린다. 끊김이면 실패보다 먼저다(D-065) | 그 입력이 저장되고 보인다 — 기준과 같다 |
 | 답하는 중에 입력을 끼워 넣는다 | 하네스가 넣은 자리에서 확정하고 다음 내용 앞에 저장한다 | 기준과 같다 |
 | OpenCode 에 입력을 넘기는 동안 하네스의 일이 온다 | 넘긴 결과가 정해질 때까지 미룬다 | 앞 답이 새 입력의 답으로 보이지 않는다 |
 | 개발 모드 흉내 | 시나리오가 ACP 를 낸다 | 시나리오마다 기준과 같은 화면이다 |
@@ -193,7 +199,7 @@
 
 ## 6. 범위 / 비범위
 
-- **범위**: 새 판독 `contracts/session-facts.ts` · 처리기 프레임 · 조정자 · 정착 · 송신기 · 발행 계약 · 턴 경로의 앱 사실 · 두 어댑터의 끝과 입력 넘기기 · 채널 실행 `run()` · 흉내 어댑터의 ACP · 셸 작업 사실 · 하네스 입력의 메시지 id · wire 로그 · 짝 장치 삭제 · 현재 상태 문서(D-035) · 비보호 시험 이전 · 앞 원본 S-12 25.
+- **범위**: 새 판독 `contracts/session-facts.ts` · 처리기 프레임 · 조정자 · 정착 · 송신기 · 발행 계약 · 턴 경로의 앱 사실 · 두 어댑터의 끝과 입력 넘기기 · 채널 실행 `run()` · 흉내 어댑터의 ACP · 셸 작업 사실 · 하네스 입력의 메시지 id · wire 로그 · 짝 장치 삭제 · 현재 상태 문서(D-035) · 비보호 시험 이전 · 앞 원본 S-12 26(ΔV1 에서 0362 하나를 더했다).
 - **비범위**: 어댑터 옛 출력 · `NormalizedEvent` 타입 · 퇴역 대응표 · 옛 종류 목록 `agent/shared/model-output.ts` 삭제(0365) · SDK 연결 · 손으로 만든 포트 삭제 · ADR-030(0366) · 백그라운드 사실의 길(0363 그대로) · 저장 `turn.*` · 창 `oo:chat:event` 계약 · 데이터 호스트 기록기 · 창 접기.
 
 | 미룬 항목 | 나중에 하면 더 비싼가 | 처리 |
@@ -206,17 +212,17 @@
 
 | R | AT / AC | 동작 기준 (Given / When / Then) | 보호 시험 원본 → 사본 | 프로덕션 도달 경로 |
 |---|---|---|---|---|
-| R-01 | AT-01 / AC1 | Given 0359 · 0360 과 같은 조립과 턴 시나리오 42(보통 · 도구 · 하위 작업 · 끼운 입력 · 거둠 · 중단 · 실패 · 자동 답 · Work) When 턴을 돈다 Then DB 행(세션 · 메시지 · 파트 · 실패 · 사용량)과 새 대화 창의 결과(메시지 · 오류 · 진행 표시의 차례)가 골든과 같고, 저장 실패 · 발행 실패가 없다. 골든은 기준 트리의 값이고 §8-B 의 11 만 새 값이다 | `tests/processor-turns.test.ts` · `.testfixture.ts` · `.golden.json` → `app/scripts/e2e/` 같은 이름 | SDK 흉내 → Claude 어댑터 → 처리기 → 조정자 → 발행기 → 송신기 → 수신기 · 기록기 · 질의 / 창 store |
+| R-01 | AT-01 / AC1 | Given 0359 · 0360 과 같은 조립과 턴 시나리오 48(보통 · 도구 · 하위 작업 · 끼운 입력 · 거둠 · 중단 · 실패 · 자동 답 · Work — ΔV1 이 여섯을 더했다) When 턴을 돈다 Then DB 행(세션 · 메시지 · 파트 · 실패 · 사용량)과 새 대화 창의 결과(메시지 · 오류 · 진행 표시의 차례)가 골든과 같고, 저장 실패 · 발행 실패가 없다. 골든은 기준 트리의 값이고 §8-B 의 15 만 새 값이다 | `tests/processor-turns.test.ts` · `.testfixture.ts` · `.golden.json` → `app/scripts/e2e/` 같은 이름 | SDK 흉내 → Claude 어댑터 → 처리기 → 조정자 → 발행기 → 송신기 → 수신기 · 기록기 · 질의 / 창 store |
 | R-02 | AT-02 / AC2 | Given 구현 트리 When 에이전트 호스트와 Node 공용의 어댑터 밖 프로덕션 소스를 구문으로 훑는다 Then 옛 이름 여섯과 옛 종류 문자열이 0 이고, 짝 장치 파일이 없고, `model-output.ts` 는 어댑터만 쓴다. 현재 상태 문서 · 폴더 지침은 `run()` · `processor.inserted` 를 말하고 짝 장치 · 옛 묶음을 말하지 않는다 | `tests/processor-events-retired.test.ts` → `app/scripts/policy/processor-events-retired.test.ts` | 정적 — 소스 · 문서 |
 | R-03 | AT-03 / AC3 | Given 로그 출구 둘(본문 제거 · 그대로)과 창 전송 길 둘 When 메시지 · 조각 · 예약 입력 · 삽입 표지를 보낸다 Then 조각은 어느 출구에도 가지 않고, 본문 제거 출구는 본문 · 첨부만 빠진 값을 받고, 창은 모두 그대로 받는다 | `tests/wire-log.session-events.test.ts` → `app/src/node/infra/ipc/wire-log.session-events.test.ts` | `sendChatEvent` · `broadcastChatEvent` → `wireLog` → 로거 |
 | SD-01 | ST-01 / AC4 | Given 처리기와 흉내 채널 When §3-2 표의 사건이 온다 Then 표의 오른쪽이다 — 프레임의 이벤트 열 · 채널 바쁨 · 상태 · 기다리는 줄 · 스폰 횟수로 본다 | `tests/session-runtime.frames.test.ts` → `app/src/agent/features/sessions/session-runtime.frames.test.ts` | `SessionRuntime.send` · `listen` → `run()` · 처리기 client → 프레임 |
 | SD-02 | ST-02 / AC5 | Given 조정자와 흉내 처리기 When §3-3 표의 이벤트 열이 온다 Then 발행 · 저장 호출 · 턴 상태가 표의 차례와 값이다 | `tests/turn-coordinator.session-events.test.ts` → `app/src/agent/features/chat/turn-coordinator.session-events.test.ts` | 처리기 이벤트 → `TurnCoordinator.run` → 발행기 · 저장 싱크 |
-| AR-02 | IT-01 / AC6 | Given 송신기와 흉내 저장 링크 When §3-4 표의 이벤트가 온다 Then 저장 입력과 창 이벤트의 `messageKey` · 출처 · 구간 id 가 K1~K6 이고, 그 밖의 값은 받은 그대로다. 산출물 · 답한 질문 · 계획 검토 · 저장에 실패한 턴의 규칙도 같다 | `tests/persistence-sender.message-key.test.ts` → `app/src/agent/app/agent-host/persistence-sender.message-key.test.ts` | 발행기 → `onTurnEvent` · `relay` · `commitFailure` → `turn.event` · 창 |
-| AR-01 | IT-02 / AC7 | Given Claude SDK 흉내 When 답 · 빈 답 · 실패 · 시작 전 실패 · 흐름 끊김 · 세션 전 실패 · 셸 작업 · 하네스 입력이 온다 Then 처리기 client 가 받는 갱신 열이 D-051 · D-059 이고, `run()` 이 D-047 대로 풀린다 | `tests/adapter.acp-run.test.ts` → `app/src/agent/adapters/claude/adapter.acp-run.test.ts` | `ClaudeAdapter.sendMessage` → `run()` → 수명 기계 → `req.acpClient.update` |
-| AR-01 | IT-03 / AC8 | Given OpenCode 서버 흉내 When 답 · 실패 · 시작 전 멈춤 · 넘기는 동안 온 일(받아들임 · 거절) · 세션 전 실패 · 하네스 입력이 온다 Then 갱신 열이 D-051 · D-052 · D-059 이고, `run()` 이 D-047 대로 풀린다 | `tests/channel.acp-run.test.ts` → `app/src/agent/adapters/opencode/v1/channel.acp-run.test.ts` | `openCodeChannel` → 이벤트 루프 → 수명 기계 → `acpClient.update` |
+| AR-02 | IT-01 / AC6 | Given 송신기와 흉내 저장 링크 When §3-4 표의 이벤트가 온다 Then 저장 입력과 창 이벤트의 `messageKey` · 출처 · 구간 id 가 K1~K6 이고, 그 밖의 값은 받은 그대로다. 산출물 · 답한 질문 · 계획 검토 · 저장에 실패한 턴의 규칙도 같다. 구간 id 없는 `running` 이 사이에 와도 결과가 같다(ΔV1 · D-063) | `tests/persistence-sender.message-key.test.ts` → `app/src/agent/app/agent-host/persistence-sender.message-key.test.ts` | 발행기 → `onTurnEvent` · `relay` · `commitFailure` → `turn.event` · 창 |
+| AR-01 | IT-02 / AC7 | Given Claude SDK 흉내 When 답 · 빈 답 · 실패 · 시작 전 실패 · 흐름 끊김 · 세션 전 실패 · 셸 작업 · 하네스 입력이 온다 Then 처리기 client 가 받는 갱신 열이 D-051 · D-059 이고, `run()` 이 D-047 대로 풀린다. 답 없이 닫히거나 끊긴 흐름에 남은 하네스 입력은 D-065 다(ΔV1) | `tests/adapter.acp-run.test.ts` → `app/src/agent/adapters/claude/adapter.acp-run.test.ts` | `ClaudeAdapter.sendMessage` → `run()` → 수명 기계 → `req.acpClient.update` |
+| AR-01 | IT-03 / AC8 | Given OpenCode 서버 흉내 When 답 · 실패 · 시작 전 멈춤 · 넘기는 동안 온 일(받아들임 · 거절) · 세션 전 실패 · 하네스 입력이 온다 Then 갱신 열이 D-051 · D-052 · D-059 이고, `run()` 이 D-047 대로 풀린다. 답 없이 온 idle 셋(뒤에 세션 오류 · 앞 채널에서 멈춘 입력의 늦은 끝 · 이 채널이 넘기지 않은 실행)은 D-064 다(ΔV1) | `tests/channel.acp-run.test.ts` → `app/src/agent/adapters/opencode/v1/channel.acp-run.test.ts` | `openCodeChannel` → 이벤트 루프 → 수명 기계 → `acpClient.update` |
 | AR-03 | IT-04 / AC9 | Given 개발 모드 흉내 어댑터 When 시나리오마다 돈다 Then 세션 확정 → 시작 → 내용 → 끝이 한 번씩 나가고, 실패 · 승인 거부 · 중단 · 새 대화의 끝이 맞다 | `tests/mock.acp.test.ts` → `app/src/agent/adapters/claude/mock.acp.test.ts` | `MockAdapter.sendMessage` → `run()` → `acpClient.update` |
 | MD-01~MD-04 · AR-04 | VP-04 · VP-05 · VP-09~VP-11 / AC10 | Given ACP 를 내는 흉내로 옮긴 기존 시험 When 판독 · 어댑터 · 처리기 · 조정자 · 송신기 · 턴 조립 시험을 돈다 Then 모두 green 이고, 기대를 바꾼 사례는 §8-B 나 §3-2~§3-4 의 규칙을 이유로 적는다 | 기존 시험(비보호) + 새 UT `session-facts.test.ts` — `gate.json` | 각 모듈 |
-| AR-05 | VP-15 / AC11 | 앞 handoff 보호 사본 80(S-12 정정본 21 포함)이 green 이다 — 0359 · 0360 골든이 D-008 의 기준이다 | 앞 원본(`gate.json` VP-15) | 포트 · 수명 기계 · 처리기 · 골든 |
+| AR-05 | VP-15 / AC11 | 앞 handoff 보호 사본 80(S-12 정정본 22 포함)이 green 이다 — 0359 · 0360 골든이 D-008 의 기준이다 | 앞 원본(`gate.json` VP-15) | 포트 · 수명 기계 · 처리기 · 골든 |
 | AR-06 | VP-16 / AC12 | `node scripts/check-ui-thread.mjs` 가 통과한다 — 새 모듈 · 새 시험 자리가 실행 경계 안이다 | 검사기(`gate.json` VP-16) | `ui-thread-rules.mjs` |
 
 ### AC 검증 주의사항
@@ -224,6 +230,8 @@
 - 보호 시험이 현재 코드에서 실패함을 확인한 방법: 기준 트리(@`5871cdf`) worktree 의 사본 위치에 복사해 실행했다. 실패한 사례 / 전체: AT-01 11/43 · AT-02 6/6 · AT-03 5/6 · ST-01 19/19 · ST-02 30/30 · IT-01 32/32 · IT-02 10/10 · IT-03 8/8 · IT-04 19/19. 그 뒤 사본을 지웠다.
 - AT-01 의 green 32 는 기준과 같아야 하는 시나리오와 골든 목록 대조다(동작 보존 기준). AT-03 의 green 1 은 삽입 표지의 기록이다 — 기준에서는 옛 칸 이름이 맞아 지워진다. 구현이 옛 길을 남겨도 green 이므로, 옛 길이 없음은 AT-02 가 본다.
 - S-12 사본 25 는 원본과 같은 내용으로 설계 커밋에 들어간다(§19-S). 구현 전까지 vitest red 인 것이 있고 typecheck 는 통과한다. 다음 차례는 같은 브랜치의 0364 구현이다.
+- ΔV1 의 실패 확인: r1 코드(@`ef923777`)에서 red — AT-01 3/49 · IT-01 2/35 · IT-02 2/12 · IT-03 2/11 · 0362 carrier 1/8. 새 사례 14 와 고친 사례 1 가운데 10 이 red 다.
+- ΔV1 의 green 5 는 r1 이 이미 지키는 규칙을 잠근다: AT-01 `compactOnly` · `workErrorAfterCompact` · `workOrphans`, IT-01 K4 의 "백그라운드 목록만 알리는 running", IT-03 의 "이 채널이 넘기지 않은 실행".
 - 사람 실기: 없음. 시나리오 화면은 AT-01 의 창 결과와 IT-04 의 ACP 가 본다.
 
 ## 7-A. V / Trace Matrix
@@ -231,6 +239,7 @@
 - V mode 판정: Baseline V — 이 handoff 의 V 는 처음이다. 앞 handoff 의 노드를 바꾸는 곳은 CHANGED 로 적고 기준선을 단다.
 - 기준 V 상속 근거: 0239 비실행 정착 · 0346 발행기 · 0350 처리기 상태 · 0354 삽입 확정 · 0359 · 0360 골든 · 0362 사실 자리 · 0363 백그라운드 길, 모두 @`5871cdf`.
 - `SUPERSEDED`로 분해한 pair: 해당 없음.
+- ΔV1: 노드와 pair 는 그대로다. AR-01 · AR-02 의 계약이 늘어 VP-01 · VP-02 · VP-08 의 시험이 늘었고, VP-08 이 C23 을 갖고, VP-15 에 0362 carrier 의 정정본이 든다.
 
 ### Node registry
 
@@ -241,8 +250,8 @@
 | R-03 | R | 진단 로그의 대화 본문(D-060) | NEW | — |
 | SD-01 | SD | 처리기 프레임 수명(§3-2) | NEW | — |
 | SD-02 | SD | 턴의 끝 · 정착 · 재시도(§3-3) | NEW | — |
-| AR-01 | AR | 채널 실행 — 갱신 열의 끝과 `run()`(D-047 · D-051 · D-052 · D-059) | NEW | — |
-| AR-02 | AR | 묶음 키와 저장 · 창의 이벤트(§3-4 · D-056) | NEW | — |
+| AR-01 | AR | 채널 실행 — 갱신 열의 끝과 `run()`(D-047 · D-051 · D-052 · D-059 · ΔV1 D-064 · D-065) | NEW | — |
+| AR-02 | AR | 묶음 키와 저장 · 창의 이벤트(§3-4 · D-056 · ΔV1 D-063) | NEW | — |
 | AR-03 | AR | 흉내 어댑터의 ACP(D-036) | NEW | — |
 | AR-04 | AR | 송신기 · 턴 조립의 기존 계약 | CHANGED | VP-11 시험 23 파일 @`5871cdf` |
 | AR-05 | AR | 앞 handoff 보호 계약(포트 · 수명 기계 · 처리기 · 골든) | INHERITED | 0331~0363 @`5871cdf` |
@@ -263,7 +272,7 @@
 | VP-05 | MD-02 ↔ UT | REQUIRED | 어댑터 모듈 규칙 칸 | 구현자 — 기존 16 | — | T1 |
 | VP-06 | SD-01 ↔ ST-01 | REQUIRED | 갱신 · 실행 결과 → 프레임 → 턴 | `tests/session-runtime.frames.test.ts` | C11~C13 · M9 | T2 |
 | VP-07 | SD-02 ↔ ST-02 | REQUIRED | 이벤트 → 끝 · 정착 · 저장 · 발행 | `tests/turn-coordinator.session-events.test.ts` | C14~C17 · M4~M6 | T2 |
-| VP-08 | AR-02 ↔ IT-01 | REQUIRED | 이벤트 → 키 → `turn.event` · 창 | `tests/persistence-sender.message-key.test.ts` | C18~C21 · M7 | T2 |
+| VP-08 | AR-02 ↔ IT-01 | REQUIRED | 이벤트 → 키 → `turn.event` · 창 | `tests/persistence-sender.message-key.test.ts` | C18~C21 · C23(ΔV1) · M7 | T2 |
 | VP-09 | MD-03 ↔ UT | REQUIRED | 처리기 규칙 칸 | 구현자 — 기존 9 | — | T2 |
 | VP-10 | MD-04 ↔ UT | REQUIRED | 조정자 · 정착 · 승인 규칙 칸 | 구현자 — 기존 11 | — | T2 |
 | VP-11 | AR-04 ↔ IT | REQUIRED | 송신기 · 턴 조립의 기존 경로 | 기존 시험(비보호) 23 | — | T2 |
@@ -296,15 +305,16 @@
 | 흉내 어댑터는 옛 묶음만 낸다 | `claude/mock.ts:58-62` |
 | `session.state` 는 이 세션의 것만 기록하고, Work 구간의 시작은 첫 내용과 함께 쓴다 | `data/features/history/writer.ts:360-376` |
 
-### 기존 결함 셋 — 이 브랜치에만 있다
+### 기존 결함 넷 — 이 브랜치에만 있다
 
 | 결함 | 원인(@`5871cdf`) | 관측 |
 |---|---|---|
 | prod 디버그 로그에 대화 본문 | 로그 필터는 옛 이름 둘과 옛 칸 넷(`text` · `message` · `attachmentViews` · `delta`)을 본다 — `wire-log.ts:17` · `:41`. 창 이벤트는 0360 부터 세션 이벤트라 본문이 `acp.content` 에 있다 | AT-03 이 기준 트리에서 red — 본문 제거 출구에 조각 · 메시지 · 예약 입력이 남는다. 켜는 길은 `"debug": true` 하나다(`handlers/misc.ts:125-134`) |
 | 거둔 도구가 성공(결과 없음)으로 남음 | 조정자가 낸 정착이 짝을 찾은 ACP `cancelled` 갱신에 가려 버려진다 — `persistence-sender.ts:611` · `:478`(0359) | AT-01 `retractReplaced` · `retractRefused` 가 기준 트리에서 red — DB 와 창에 `isError:false` · `result:null` |
 | Work 빈 실패가 저장되지 않음 | 쓰이지 않은 구간 id 를 영수증에 싣는다(0360) → 데이터 호스트가 `Missing failure response boundary` 를 던진다 — `queries.ts:655` | AT-01 `workEmptyError` 의 기준 값에 없는 구간 id 가 있다. 실제 SQLite 에서 실패 행이 없다 |
+| OpenCode 의 사용량이 저장되지 않음(ΔV1 에서 확인) | 데이터 호스트는 0359(`83444248`)부터 `usage_update` 의 `_meta` 만 기록한다 — `persistence-receiver.ts:108-112`. OpenCode 는 응답의 끝에서 만든 사용량을 옛 묶음으로만 냈다 — `opencode/v1/channel.ts:857-858` | 무작위 대본 800(§20)의 사용량 행: 기준 0 · 시제품 725. IT-03 이 닫는 idle 앞의 `usage_update` 를 본다 |
 
-- `origin/main`(`4c5f9ba22`)에는 0359 · 0360 이 없어 셋 다 없다. 끝 상태는 D-060 · D-054 · D-055 가 닫는다.
+- `origin/main`(`4c5f9ba22`)에는 0359 · 0360 이 없어 넷 다 없다. 끝 상태는 D-060 · D-054 · D-055 · D-051 이 닫는다.
 
 ### 전수 조사
 
@@ -314,7 +324,7 @@
 | 짝 장치 | `acpSourceOf\|takeAcp\|[Aa]cpReceived\|acp-received`(시험 제외 · `app/scripts` 포함) | 21줄 · 6 파일 | 시제품 0 |
 | `NormalizedEvent` 를 부르는 프로덕션 파일 | `\bNormalizedEvent\b`(시험 · 표본 제외) | 34 | 시제품 21 — 어댑터와 0365 가 가진 타입 이름 참조만 |
 | 어댑터 밖 옛 이벤트 생산 줄 | `type: '<옛 종류>'` · `agent/{app,features,contracts}` | 33줄 · 14 파일 | 시제품 0(AT-02) |
-| §10 자리 검색 | census 네 벌 | 229 | A 113(제외 16) · B 51(제외 8) · C 59(제외 16) · D 6 · 미분류 0 |
+| §10 자리 검색 | census 네 벌(ΔV1) | 235 | A 113(제외 16) · B 51(제외 8) · C 65(제외 17) · D 6 · 미분류 0 |
 | 앞 handoff 보호 사본(vitest) | 0331~0363 `gate.json protectedTests` | 96 | 0364 가 닿는 80(VP-15) · 닿지 않는 16 |
 | 그중 0364 가 깨는 것 | 시제품에서 실행 + 원본 읽기 | 25 | §19-S — vitest 21 · CLI 4 |
 | 시제품이 깨는 비보호 시험 | 시제품 전체 실행 | 39 파일 | §11 이전 목록 — 진입점 타입이 바뀌어서다 |
@@ -328,23 +338,42 @@
 
 ### 8-B. 기준 트리와 달라지는 결과 — AT-01 골든의 새 값
 
-골든 42 가운데 31 은 기준 트리의 값이고 아래 11 만 새 값이다. 이 표에 없는 차이는 회귀다.
+골든 48 가운데 33 은 기준 트리의 값이고 아래 15 만 새 값이다(ΔV1 의 여섯 — 기준 값 둘 · 새 값 넷). 이 절에 없는 차이는 회귀다.
 
 | 시나리오 | 저장(DB 행) | 새 대화 창 | 근거 |
 |---|---|---|---|
 | `retractReplaced` · `retractRefused` | 거둔 도구의 결과: 성공 · `null` → 실행 안 됨(`host` · `retracted`) · 오류 | 같음 | D-054 |
 | `autoReplyWork` | 자동 답이 응답 구간(시작 · 끝 `ended`) 안에 저장된다 | 내부 번호만 밀린다 | D-050 · 0360 D-008 |
-| `failAfterText` · `failWithOpenTool` · `failAfterInit` · `workFailAfterInit` · `workEmptyFail` | 실패에서 `error.cause` 가 빠진다 | 같음 | D-058 |
+| `failAfterText` · `failWithOpenTool` · `failAfterInit` · `workFailAfterInit` · `workEmptyFail` · `ownInputThenFail`(ΔV1) | 실패에서 `error.cause` 가 빠진다 | 같음 | D-058 |
 | `failUnbound` | 행 없음(같음) | 오류에서 `cause` 가 빠진다 | D-058 |
 | `workFail` | `cause` 가 빠지고 영수증에 구간 id 가 생긴다 | 같음 | D-058 · D-053 K5 |
 | `workEmptyError` | 영수증에 구간 id 가 없다 — 저장된다 | 같음 | D-055 |
+| `workErrorAfterCompact`(ΔV1) | 영수증에 구간 id 가 없다 — 기준은 저장된 적 없는 구간을 가리켰다(`workEmptyError` 와 같은 결함). 실패가 요약 표시와 다른 새 메시지에 붙는다 | 요약 표시와 오류가 두 메시지로 보인다 | D-055 · D-053 K4 |
+| `workOrphans`(ΔV1) | 결과 없는 도구 둘의 정착이 모두 구간의 끝 앞이다 — 기준은 하나만 앞이었다 | 같음 | §3-3 끝의 차례 |
+| `compactOnly`(ΔV1) | 요약 표시만 있는 답의 메시지가 `complete` 0 → 1 | 진행 표시가 켜졌다 꺼진다 | D-051 |
 
-- 골든 밖에서 달라지는 것(행 · 창 결과는 같다): 둘째 턴부터 `running` 과 넘긴 입력의 갱신이 `turn.commitUser` · `prompt.accepted` 보다 먼저 나간다 · 새 세션의 확정과 하네스 `session_info_update` 가 이벤트 하나다 · 하위 세션의 idle 이 백그라운드 알림보다 먼저다 · 결과 없는 도구의 정착이 `usage_update` 뒤, 끝 앞이다 · 앞에서 돈 셸의 중간 정착(요약만)이 없다 · 합성 `turn.aborted` · `telemetry` 중계가 없다.
+- 골든 밖에서 차례만 달라지는 것: 둘째 턴부터 `running` 과 넘긴 입력의 갱신이 `turn.commitUser` · `prompt.accepted` 보다 먼저 나간다 · 새 세션의 확정과 하네스 `session_info_update` 가 이벤트 하나다 · 하위 세션의 idle 이 백그라운드 알림보다 먼저다 · 결과 없는 도구의 정착이 `usage_update` 뒤, 끝 앞이다(Work 구간에 둘 이상 열려 있으면 행과 창의 차례가 바뀐다 — `workOrphans`) · 앞에서 돈 셸의 중간 정착(요약만)이 없다 · 합성 `turn.aborted` · `telemetry` 중계가 없다.
+
+골든 밖에서 행이나 창의 결과가 달라지는 것(ΔV1 — 무작위 대본 2800 을 기준 트리와 견줘 나온 전부, §20):
+
+| 어댑터 | 저장 · 창에서 달라지는 것 | 근거 |
+|---|---|---|
+| OpenCode | 응답의 사용량이 저장된다 — 기준은 저장하지 않았다 | §8 기존 결함 넷 · D-051 |
+| OpenCode | 실패로 끝난 답의 메시지가 본문과 함께 마감되고(`complete` 1) 진행 표시가 닫힌다. Work 는 구간의 끝이 `failed` 이고 영수증이 구간 id 를 싣는다 | D-051 · D-053 K5 |
+| OpenCode | 앞 실행(하네스가 스스로 돈 것 · 멈춘 입력 · 실패한 응답)의 늦은 idle 이 새 입력의 턴을 닫지 않는다 — 기준은 턴을 일찍 닫아 뒤의 답 · 도구 · 오류를 턴 밖에 두거나 잃었고, 같은 글을 창에 두 번 그리기도 했다 | D-064 · D-052 |
+| Claude | 실패가 그 실패가 난 구간의 메시지에 붙는다 — 기준은 새 메시지나 다른 구간의 메시지에 붙였다 | D-053 K5 · D-055 |
+| Claude | 도구를 거둔 뒤 하네스가 입력을 넣어도 그 도구의 결과가 도구가 있는 메시지에 남는다 — 기준은 키 없는 메시지를 새로 만들었다 | D-054 · D-053 K2 |
+| Claude | 알림 · 요약만 있는 답도 마감되고(`complete` 1) 진행 표시가 켜졌다 꺼진다. 본문 없는 응답의 사용량이 그 메시지에 붙는다 | D-051 |
+| 둘 다 | 답이 시작되기 전에 멈춘 입력도, 확정됐으면 다음 턴 앞에서 저장된다 — 기준은 저장하지 않았다 | §3-3 확정된 입력의 저장 자리 |
+| 둘 다 | 끝난 응답의 남은 실시간 글과 앞 응답의 창 오류를 다음 응답의 시작 · 끝이 지운다 | D-051 |
+
+- 버린 응답의 `running` 은 창에 가지 않아(D-050) 앞 오류를 지우지 않는다. 화면은 같다 — 보내기와 멈추기가 먼저 지운다(`chatReducer.ts:1063` · `:1092` · `:1937`).
 
 ### 수치 / 전칭 표현 검산
 
 - 앞 사본 96 = 80 + 16. 닿지 않는 16: 0332 · 0334 셋씩 · 0361 넷 · 0358 둘 · 0343 · 0345 · 0352 · 0357 하나씩.
 - S-12 25 = 21 + 4. `gate.json protectedTests` 32 = 이번 11 + 21. DRAFT §5 의 후보 32 = 고친 21 + 사본 없는 2(0344) + 원본 그대로 green 9 이고, 후보 밖에서 넷이 더 깨졌다(0346 `session-event-exits` · 0352 CLI · 0356 · 0363).
+- ΔV1: S-12 26 = 22 + 4 · `protectedTests` 33 = 11 + 22(더한 하나는 0362 carrier). 골든 48 = 33 + 15 = V1 의 42 + 6. census 235 = 113 + 51 + 65 + 6.
 - 옛 생산 줄 33 = 조정자 7 · `subagent-settlement` 7 · `send` 4 · `settle` 3 · `permission-bridge` 2 · 송신기 2 · 한 줄씩 8 파일.
 
 ## 9. Architecture / Data & Control Flow — AS-IS → TO-BE
@@ -406,9 +435,9 @@
 | MD-01 / VP-04 | 작업 단계 · 하네스 입력 | 〃 | 조정자 | `227-256` | 〃 | — (UT) | 하위 작업 · 터미널 · 사실 없음 · 도구 갱신 / 원문 이어 붙임 · 본문 없음 · 출처 없음 · 다른 메시지 | 부모 도구가 정착하지 않는다 |
 | AR-01 / VP-01 | 빈 구간 · 시작 없는 실패 | `acp-lifecycle.ts` | 두 어댑터 · 흉내 | `acp-lifecycle.ts:61-69` | census C | `C5` — AC7 · D-051 · oracle IT-02 | IT-02 1 · 2 · 4(내용 뒤 끝 · 본문 없는 끝 · 시작 없는 실패) | 빈 답의 끝이 없거나 실패 앞에 빈 답이 열린다 |
 | AR-01 / VP-01 | 묶이지 못한 실패 | 〃 | 수명 기계 → `run()` | `acp-lifecycle.ts:144-165` · `198-206` · `245-251` · `channel-run.ts:8-16` · `types.ts:56-62` | 〃 | `C6` — AC7 · D-047 · oracle IT-02 | IT-02 6 · IT-03 7(세션 전 실패) | 세션 전 실패가 사라지고 턴이 조용히 끝난다 |
-| AR-01 / VP-01 | Claude 의 끝 · 셸 작업 사실 · 하네스 입력의 기록 id | `claude/adapter.ts` · `acp-content.ts` · `acp-lifecycle.ts` | 어댑터 | `adapter.ts:1255-1302` · `1039` · `1355` · `acp-content.ts:494-505` · `acp-lifecycle.ts:178-187` | 〃 | — (IT-02 1~5 · 7~10 · IT-03 8) | IT-02 3 · 5(실패 result · 흐름 끊김) · 7(하네스 입력) · 8 · 9 · 10(셸 · 그 밖 · 알리지 않은 셸) | 내용이 끝 뒤로 가거나 띄운 도구가 정착하지 않는다 |
+| AR-01 / VP-01 | Claude 의 끝 · 셸 작업 사실 · 하네스 입력의 기록 id | `claude/adapter.ts` · `acp-content.ts` · `acp-lifecycle.ts` | 어댑터 | `adapter.ts:1122-1135` · `1257-1310` · `1039` · `1363` · `acp-content.ts:494-505` · `acp-lifecycle.ts:178-187` | 〃 | — (IT-02 1~5 · 7~10 · IT-03 8 · ΔV1 IT-02 "…답 없이 흐름이 닫히면 · 끊기면" D-065) | IT-02 3 · 5(실패 result · 흐름 끊김) · 7(하네스 입력) · 8 · 9 · 10(셸 · 그 밖 · 알리지 않은 셸) · ΔV1 둘(닫힘 · 끊김) | 내용이 끝 뒤로 가거나 띄운 도구가 정착하지 않는다. 남은 하네스 입력이 사라진다 |
 | AR-01 / VP-02 | OpenCode 미룸 | `opencode/v1/channel.ts` | 어댑터 | `channel.ts:270-273` | 〃 | `C7` — AC8 · D-052 · oracle IT-03 · M3 | IT-03 5 · 6(받아들임 · 거절) | 앞 답이 새 입력의 답이 된다 |
-| AR-01 / VP-02 | OpenCode 의 끝 | 〃 | 어댑터 | `channel.ts:828-899` · `903-933` · `245-249` · `319` · `1020` · `acp-signals.ts:101-106` | 〃 | `C8`~`C10` — AC8 · D-051 · oracle IT-03 | IT-03 1(끝 한 번 · 쉬는 중 idle) · 2(루트 실패) · 3 · 4(시작 전 멈춤) | 끝이 두 번 나거나, 멈춘 응답이 정상 끝이 되거나, 실패 뒤 턴이 멈춘다 |
+| AR-01 / VP-02 | OpenCode 의 끝 | 〃 | 어댑터 | `channel.ts:828-904` · `908-938` · `245-249` · `319` · `1025` · `acp-signals.ts:101-106` | 〃 | `C8`~`C10` — AC8 · D-051 · D-064(ΔV1) · oracle IT-03 | IT-03 1(끝 한 번 · 쉬는 중 idle) · 2(루트 실패) · 3 · 4(시작 전 멈춤) · ΔV1 셋(답 없는 idle 뒤 세션 오류 · 앞 채널의 늦은 끝 · 넘기지 않은 실행) | 끝이 두 번 나거나, 멈춘 응답이 정상 끝이 되거나, 실패 뒤 턴이 멈춘다 |
 | AR-03 / VP-03 | 흉내의 ACP | `claude/mock.ts` | 흉내 | `mock.ts:70-95` | 〃 | M2 — AC9 · D-036 · oracle IT-04 | IT-04 시나리오 14 + 5 | 개발 모드 화면이 비거나 끝나지 않는다 |
 | SD-01 / VP-06 | 버리는 응답에서 남는 것 | `session-runtime.ts` | 처리기 | `session-runtime.ts:174-178` | census A · C | `C11` — AC4 · D-050 · oracle ST-01 | ST-01 9 · 10 · 11 | 버린 본문이 다음 답에 섞이거나 하위 작업이 사라진다 |
 | SD-01 / VP-06 | 프레임 · 실행 끝 · 배달 · 버리기 | 〃 | 처리기 | `939-1007` · 표지 `236-248` · MCP `1010-1018` | 〃 | `C12` — AC4 · D-047 · D-048 · D-050 · oracle ST-01 · M9 | ST-01 1~14 · 19 | 자동 답이 새 입력의 답이 되거나 턴이 끝나지 않는다 |
@@ -418,13 +447,14 @@
 | SD-02 / VP-07 | 발행 · 실패 저장 · 세션 확정 | 〃 | 조정자 | `336-373` · `525-607` | census A · B | `C16` — AC5 · D-047 · D-057 · oracle ST-02 · M4 | ST-02 18~20 · 22~26 | 실패가 끝보다 먼저 저장되거나 새 대화가 확정되지 않는다 |
 | SD-02 / VP-07 | 거둔 도구 · 결과 없는 도구 · 작업의 정착 | `settle.ts` | 조정자 | `settle.ts:64-95` · `122-172` | census A | `C17` — AC5 · D-054 · oracle ST-02 · M5 · M6 | ST-02 4(열린 것 · 끝난 것) · 1 · 3 · 5~15 | 거둔 도구가 성공이나 "결과 없음" 으로 남는다 |
 | AR-02 / VP-08 | 묶음 표(어느 갱신이 키를 받나) | `persistence-sender.ts` | 송신기 | `persistence-sender.ts:117-166` | census A | `C18` — AC6 · D-053 · oracle IT-01 · M7 | IT-01 1 · 2 · 9 · 10 | 저장되는 갱신에 키가 없어 저장과 창의 메시지가 어긋난다 |
-| AR-02 / VP-08 | K1~K3 · K5 · K6 | 〃 | 송신기 | `293-318` · `415-434` | census B | `C19` — AC6 · D-053 · oracle IT-01 | IT-01 1 · 2 · 9 · 12~18 | 결과가 다른 메시지로 간다 |
-| AR-02 / VP-08 | K4 · 세션 확정 | 〃 | 송신기 | `335-361` · `496-497` | census A · B | `C20` — AC6 · D-053 · oracle IT-01 | IT-01 3~8 · 11 · 21~24 | 두 답이 한 메시지가 되거나 실패가 새 메시지로 간다 |
-| AR-02 / VP-08 | 실패가 붙는 메시지 · 구간 id | 〃 | 송신기 | `447-459` · 영수증 대조 `478` | census B | `C21` — AC6 · D-055 · oracle IT-01 | IT-01 11~18 | 실패 저장이 던지거나 다른 입력에 붙는다 |
+| AR-02 / VP-08 | K1~K3 · K5 · K6 | 〃 | 송신기 | `293-318` · `416-435` | census B | `C19` — AC6 · D-053 · oracle IT-01 | IT-01 1 · 2 · 9 · 12~18 | 결과가 다른 메시지로 간다 |
+| AR-02 / VP-08 | K4 · 세션 확정 | 〃 | 송신기 | `335-362` · `497-498` | census A · B | `C20` — AC6 · D-053 · oracle IT-01 | IT-01 3~8 · 11 · 21~24 | 두 답이 한 메시지가 되거나 실패가 새 메시지로 간다 |
+| AR-02 / VP-08 | 실패가 붙는 메시지 · 구간 id | 〃 | 송신기 | `448-460` · 영수증 대조 `479` | census B | `C21` — AC6 · D-055 · oracle IT-01 | IT-01 11~18 | 실패 저장이 던지거나 다른 입력에 붙는다 |
+| AR-02 / VP-08 | K5 — 구간 id 없는 `running`(ΔV1) | 〃 | 송신기 | `342-346` | census A | `C23` — AC6 · D-063 · oracle IT-01 | IT-01 "K5 — 첫 내용보다 먼저 온 백그라운드 목록…" 둘: 구간 id 없음(그 구간에 남는다) · 있음(다음 구간으로 바뀐다) | 실패가 다른 메시지에 붙고 영수증이 구간 id 를 잃는다 |
 | R-03 / VP-14 | 로그 출구의 조각 · 본문 | `wire-log.ts` | 창 전송 · 표지 기록 | `wire-log.ts:38-59` · `send.ts:53` · `:58` · `turn-coordinator.ts:434` | census D | `C22` — AC3 · D-060 · oracle AT-03 · M8 | AT-03 1~6 | 대화 본문이 prod 로그에 남는다 |
 | R-01 · R-02 · MD-02~MD-04 · AR-04~AR-06 | 끝 결과 · 퇴역 · 기존 계약 | 골든 · 훑기 · 기존 시험 | — | 자리 없음(시험 전체) | — | — | — | 앞 계약 · 배치가 조용히 깨진다 |
 
-**census 네 벌**(저장소 루트, 시제품 트리 — 모두 종료 0). 순서대로 검색 113 · 51 · 59 · 6줄, 운반 후보 92 · 43 · 49 · 4, 목록 95 · 37 · 37 · 6, 제외 16 · 8 · 16 · 0, 미분류 0 · 목록만 0 이다.
+**census 네 벌**(저장소 루트, ΔV1 시제품 트리 — 모두 종료 0). 순서대로 검색 113 · 51 · 65 · 6줄, 운반 후보 92 · 43 · 55 · 4, 목록 95 · 37 · 42 · 6, 제외 16 · 8 · 17 · 0, 미분류 0 · 목록만 0 이다. C 의 검색식은 ΔV1 이 `kind !==` 와 `receivedInputs` 를 더했다.
 
 ```bash
 C=.agents/skills/handoff-verify/scripts/site_census.mjs; F=app/src/agent; D=$F/adapters; L=$F/features/sessions
@@ -432,16 +462,16 @@ T=$F/features/chat/turn-coordinator.ts; P=$F/app/agent-host/persistence-sender.t
 G="-g '!*.test.*' -g '!*.testfixture.*'"
 # A — 갱신의 뜻을 읽는 줄 · 정착
 node $C --search "rg -n \"\\b(sessionUpdate|stopReason)\\b|\\b(sessionEventOfAcp|acpOf|channelStateOf|failureOf|usageOf|toolCallOf|toolStartOf|toolFinalOf|retractedToolOf|taskOf|receivedInputOf|isModelOutput|isQuiet|isBackgroundScoped|sessionPatchOf|toolSettlementEvent|settlementOf|settleRetractedToolRun)\\(|processor\\.inserted\" $F/app $F/features $F/contracts $G" \
-  --sites $X:74-91,$X:96-131,$X:145-166,$X:169-198,$X:203-212,$X:227-256,$X:266-316,$Z:64-95,$Z:122-172,$L/session-runtime.ts:174-178,$L/session-runtime.ts:236-248,$L/session-runtime.ts:939-1018,$L/session-runtime.ts:1240-1275,$T:138,$T:430-459,$T:463-499,$T:512-558,$T:573-607,$P:117-166,$P:335-361,$F/app/agent-host/bootstrap.ts:511 \
+  --sites $X:74-91,$X:96-131,$X:145-166,$X:169-198,$X:203-212,$X:227-256,$X:266-316,$Z:64-95,$Z:122-172,$L/session-runtime.ts:174-178,$L/session-runtime.ts:236-248,$L/session-runtime.ts:939-1018,$L/session-runtime.ts:1240-1275,$T:138,$T:430-459,$T:463-499,$T:512-558,$T:573-607,$P:117-166,$P:335-362,$F/app/agent-host/bootstrap.ts:511 \
   --excluded $L/acp-session-state.ts:64,$L/acp-session-state.ts:73,$L/acp-session-state.ts:87,$L/acp-session-state.ts:145,$L/acp-session-state.ts:149,$L/acp-session-state.ts:154,$L/acp-session-state.ts:159,$L/acp-shadow.ts:18,$L/acp-shadow.ts:25,$L/acp-shadow.ts:26,$L/acp-shadow.ts:28,$L/acp-shadow.ts:30,$L/acp-shadow.ts:35,$L/acp-shadow.ts:38,$L/acp-shadow.ts:40,$L/acp-shadow.ts:41
 # B — 메시지 키 · 구간 id
 node $C --search "rg -n \"\\b(messageKey|messageKeySource|assistantMessageKey|responseBoundaryId|segment)\\b\" $F/app $F/features $F/contracts $G" \
-  --sites $X:116-131,$X:145-166,$P:293-318,$P:335-361,$P:415-434,$P:447-499,$T:336-373,$T:441-449 \
+  --sites $X:116-131,$X:145-166,$P:293-318,$P:335-362,$P:416-435,$P:448-500,$T:336-373,$T:441-449 \
   --excluded $T:245,$T:247,$T:255,$T:263,$T:468,$T:474,$T:481,$T:488
-# C — 채널의 끝 · 실패
-node $C --search "rg -n \"\\b(stopReason|unbound)\\b|kind: '(ended|failed)'|kind === '(ended|failed)'|\\b(applyAcpSignals|channelRun)\\(|lifecycle\\.close\\(\" $D app/src/node/adapters $L $G" \
-  --sites $D/common/acp-lifecycle.ts:61-69,$D/common/acp-lifecycle.ts:144-165,$D/common/acp-lifecycle.ts:198-206,$D/common/acp-lifecycle.ts:245-251,$D/common/channel-run.ts:8-16,app/src/node/adapters/common/types.ts:56-62,$D/opencode/v1/channel.ts:245-249,$D/opencode/v1/channel.ts:319,$D/opencode/v1/channel.ts:1020,$D/opencode/v1/acp-signals.ts:101-106,$D/claude/acp-signals.ts:112,$D/claude/adapter.ts:1039,$D/claude/adapter.ts:1355,$D/opencode/v1/channel.ts:828-899,$D/opencode/v1/channel.ts:903-933,$D/claude/adapter.ts:1255-1302,$D/claude/mock.ts:70-95,$L/session-runtime.ts:174-178,$L/session-runtime.ts:962-968 \
-  --excluded $L/acp-shadow.ts:28,$D/opencode/v1/acp-signals.ts:31,$D/opencode/v1/acp-signals.ts:33,$D/opencode/v1/acp-signals.ts:35,$D/opencode/v1/acp-signals.ts:39,$D/claude/acp-signals.ts:42,$D/claude/acp-signals.ts:43,$D/claude/acp-signals.ts:49,$D/claude/acp-signals.ts:51,$D/claude/acp-signals.ts:52,$D/claude/acp-signals.ts:53,$D/common/acp-content.ts:85,$D/common/acp-content.ts:86,$D/common/acp-content.ts:89,$D/common/acp-content.ts:551,$D/common/acp-port.ts:189
+# C — 채널의 끝 · 실패 · 하네스 입력의 출구
+node $C --search "rg -n \"\\b(stopReason|unbound|receivedInputs)\\b|kind: '(ended|failed)'|kind [!=]== '(ended|failed)'|\\b(applyAcpSignals|channelRun)\\(|lifecycle\\.close\\(\" $D app/src/node/adapters $L $G" \
+  --sites $D/common/acp-lifecycle.ts:61-69,$D/common/acp-lifecycle.ts:144-165,$D/common/acp-lifecycle.ts:198-206,$D/common/acp-lifecycle.ts:245-251,$D/common/channel-run.ts:8-16,app/src/node/adapters/common/types.ts:56-62,$D/opencode/v1/channel.ts:245-249,$D/opencode/v1/channel.ts:319,$D/opencode/v1/channel.ts:1025,$D/opencode/v1/acp-signals.ts:101-106,$D/claude/acp-signals.ts:112,$D/claude/adapter.ts:1039,$D/claude/adapter.ts:1363,$D/opencode/v1/channel.ts:828-904,$D/opencode/v1/channel.ts:908-938,$D/claude/adapter.ts:1122-1135,$D/claude/adapter.ts:1257-1310,$D/claude/mock.ts:70-95,$L/session-runtime.ts:174-178,$L/session-runtime.ts:962-968 \
+  --excluded $L/acp-shadow.ts:28,$D/opencode/v1/acp-signals.ts:31,$D/opencode/v1/acp-signals.ts:33,$D/opencode/v1/acp-signals.ts:35,$D/opencode/v1/acp-signals.ts:39,$D/claude/acp-signals.ts:42,$D/claude/acp-signals.ts:43,$D/claude/acp-signals.ts:49,$D/claude/acp-signals.ts:51,$D/claude/acp-signals.ts:52,$D/claude/acp-signals.ts:53,$D/common/acp-content.ts:85,$D/common/acp-content.ts:86,$D/common/acp-content.ts:89,$D/common/acp-content.ts:551,$D/common/acp-port.ts:189,$D/common/acp-port.ts:190
 # D — 로그 출구
 node $C --search "rg -n \"\\b(wireLog|stripMessageContent)\\(\" app/src $G" \
   --sites app/src/node/infra/ipc/wire-log.ts:38-59,app/src/node/infra/ipc/send.ts:53,app/src/node/infra/ipc/send.ts:58,$T:434
@@ -454,14 +484,16 @@ node $C --search "rg -n \"\\b(wireLog|stripMessageContent)\\(\" app/src $G" \
 | B · `turn-coordinator.ts` 8줄 | 사용자 메시지의 키(요청 키에서 계산) — 답의 묶음 키가 아니다 |
 | C · `claude/acp-signals.ts` 6줄 · `opencode/v1/acp-signals.ts` 4줄 | 하네스 결과 → 끝 사유 표 — 바꾸지 않는다 |
 | C · `acp-content.ts:85` · `:86` · `:89` | 하위 세션의 끝 — 바꾸지 않는다 |
-| C · `acp-content.ts:551` · `acp-port.ts:189` | 실패 신호 만들기 · 신호 차례 잇기 — 바꾸지 않는다 |
+| C · `acp-content.ts:551` · `acp-port.ts:189` · `:190` | 실패 신호 만들기 · 신호 차례 잇기 — 바꾸지 않는다 |
 
-- 핵심 자리의 줄 범위는 `gate.json coreSites` 가 정본이다. 표의 자리보다 좁은 것: C3 `203-212` · C8 `834-839` · C9 `859-863` · C10 `870-888` · C13 `1240-1252` · C14 `441-457` · C16 `550-558` · C17 `146-157` · C18 `142-166` · C19 `303-318` · C20 `360-361` · C21 `449-459`.
+- 핵심 자리의 줄 범위는 `gate.json coreSites` 가 정본이다. 표의 자리보다 좁은 것: C3 `203-212` · C8 `834-839` · C9 `859-863` · C10 `872-893` · C13 `1240-1252` · C14 `441-457` · C16 `550-558` · C17 `146-157` · C18 `142-166` · C19 `303-318` · C20 `361-362` · C21 `450-460`. C23 은 조건이 한 줄뿐이라 앞뒤 줄까지 잡아 줄이 밀려도 항을 잃지 않게 했다.
 - **핵심 자리를 고른 기준**: UT 만 지키는 규칙(C1~C4)은 모두 넣고, 보호 시험이 지키는 규칙은 결정마다 대표 자리 하나를 넣었다. 뺀 자리(셸 작업 사실 · 흉내의 차례 · 세션 확정의 부치기 등)도 §8 의 470 변이에서 pair 시험이 잡았다.
 - **선언 경계**
   - prod 디버그 로그에 남는 것: 도구 입출력(`content` · `rawInput` · `oo.settled`) · 승인 요청의 내용 · 알림의 요약. 0144 가 정한 제거 대상은 메시지 본문이다. 압축 갱신은 요약 본문을 싣지 않는다.
   - 첫 실패가 턴을 끝낸 뒤의 실패(끝 사유 없는 idle)는 저장 · 창에 내지 않는다 — 기준과 같다.
   - 세션을 정하지 못한 실패의 창 오류는 메시지 키가 없다 — 저장할 세션이 없다.
+  - (ΔV1) OpenCode 에서 멈춘 입력의 중단이 서버에서 끝나기 전에(약 100 ms) 다음 입력을 넘기면, 그 늦은 끝이 새 응답을 닫거나 중단이 새 입력에 걸려 턴이 끝나지 않는다. 기준 · r1 · 시제품이 같고 원인은 `submit` 이 멈춘 입력을 정리하지 않는 것이라, INDEX `## 새 handoff 후보` 로 보낸다.
+  - (ΔV1) OpenCode 가 답을 낸 idle 뒤에 알린 세션 오류는 저장 · 창에 내지 않는다 — 기준과 같다(실물 CLI 로 확인).
   - 갱신과 옛 묶음의 상대 차례는 규범이 아니다(0363 D-038). 규범은 §3-2~§3-4 의 차례와 AT-01 의 결과다.
 - 열린 입력 집합: 갱신 이름 → 이벤트 종류는 `AcpSessionUpdate` 의 이름 전체를 키로 갖는 `Record` 라 새 이름이 빠지면 컴파일되지 않는다. 송신기의 묶음 표는 모르는 갱신에 키를 주지 않는다 — 데이터 호스트가 새 이름을 저장하기 시작하면 이 표에도 넣어야 한다.
 - 같은 규칙의 SSOT: 갱신의 뜻은 `session-facts.ts`, `_meta` 이름과 쓰기는 `acp-oo-meta.ts`(0362), 끝과 차례는 수명 기계다. 처리기 · 조정자 · 송신기는 갱신 이름을 직접 비교하지 않고 이 함수로 읽는다(송신기의 묶음 표만 예외).
@@ -487,6 +519,7 @@ node $C --search "rg -n \"\\b(wireLog|stripMessageContent)\\(\" app/src $G" \
 | `app/scripts/ui-thread-rules.mjs` · `app/scripts/e2e/session-events-harness.testfixture.ts` · `docs/generated/inventory.md` | 시험 자리 · 공용 하네스 | 새 보호 사본 셋 등록 · 하네스가 처리기 이벤트를 그대로 조립에 넘긴다 · 산출 목록 갱신 | `check-ui-thread` · AT-01 · 0359 · 0360 골든 |
 
 - 참조 구현: [`prototype.patch`](prototype.patch) — 시제품 52 파일(보호 사본 · S-12 · `docs/handoff` 제외). 기준 트리에 그대로 붙고 이 plan 의 좌표는 그 결과 기준이다. 규범은 §3-1~§3-4 · AC 이고, 코드 모양은 구현자가 고른다(D-018).
+- ΔV1 의 참조 구현: [`prototype-dv1.patch`](prototype-dv1.patch) — r1 위의 생산 3 파일(`persistence-sender.ts` · `opencode/v1/channel.ts` · `claude/adapter.ts`). `prototype.patch` 의 같은 자리에는 §20 의 결함 셋이 그대로 있으니 다시 적용하지 않는다.
 - `session-facts.ts` 와 `session-facts.test.ts` 의 경로 · 내보내는 이름은 `gate.json` 의 C1~C4 · M1 이 부른다.
 - UT 는 구현자가 더할 수 있다 — `session-facts.test.ts` 의 사례를 줄이면 C1~C4 의 변이가 살아난다.
 
@@ -579,14 +612,16 @@ node $C --search "rg -n \"\\b(wireLog|stripMessageContent)\\(\" app/src $G" \
 | 로그의 조각 · 본문 | 사용자 결정 2026-07-18 · 2026-07-22 | D-060 | 복구 |
 | 의존 방향 · 교차 feature import 금지 | `app/src/AGENTS.md` | `session-facts.ts` 는 `contracts/` | 유지(VP-16 · lint) |
 
-- **review 사실**(PASS 뒤 발견한 결함 — 원인은 §8 의 표): 거둔 도구는 0359, Work 빈 실패와 로그 본문은 0360 범위다. 두 handoff 의 `tests/` 에 그 시나리오가 없다(`retract` · `wire-log` · Work 의 빈 실패 검색 0). 이 턴에서는 review 를 열지 않는다.
+- **review 사실**(PASS 뒤 발견한 결함 — 원인은 §8 의 표): 거둔 도구와 OpenCode 사용량(ΔV1 에서 확인)은 0359, Work 빈 실패와 로그 본문은 0360 범위다. 두 handoff 의 `tests/` 에 그 시나리오가 없다(`retract` · `wire-log` · Work 의 빈 실패 · 0359 의 `opencode` 검색 0). 이 턴에서는 review 를 열지 않는다.
 
 ## 17. 리스크 / 트레이드오프
 
 | 리스크 | 완화/결정 |
 |---|---|
 | S-12 사본 25 가 구현 전 red | 다음 차례가 같은 브랜치의 0364 구현이다 — 그 사이 앞 handoff 게이트를 다시 돌리지 않는다(0362 · 0363 선례). typecheck 는 통과한다 |
-| 바뀌는 생산 파일이 많다(38) | 셋이 한 타입으로 이어져 나눌 수 없다(§4). 참조 구현과 자리 22 · 변이 186 으로 되돌아감을 막는다 |
+| (ΔV1) 이 커밋부터 r2 까지 PR CI 가 보호 사례 10(새 9 · 고친 1)으로 red | 사본은 이미 트리에 있어 원본과 함께 바꿔야 훅을 지난다(0363 ΔV1 선례). 다음 차례가 같은 브랜치의 r2 다 |
+| (ΔV1) 답 없는 OpenCode idle 뒤에 오류도 답도 오지 않으면 턴이 열려 있다 | 기준과 같다. 실물 1.19.0 에서 그런 idle 은 뒤에 세션 오류가 오거나 사용자가 멈춘 경우뿐이었다. 그 상태에서 멈추면 서버가 쉬는 세션의 중단에도 idle 을 다시 알려 턴이 끝난다(실물 서버 · 대본) |
+| 바뀌는 생산 파일이 많다(38) | 셋이 한 타입으로 이어져 나눌 수 없다(§4). 참조 구현과 자리 22 · 변이 186(ΔV1 — 23 · 192)으로 되돌아감을 막는다 |
 | 비보호 시험 36 이 이전 중에 기대를 잃는다 | §11 의 "바꿀 수 있는 이유 셋" · VP-09~VP-11 이 게이트에 있다 |
 | 시제품 좌표와 구현 좌표가 다르다 | 핵심 자리 범위는 시제품 기준 — 검증자가 좌표를 고칠 수 있다(0359~0363 선례) |
 | 게이트 시간의 PC 비율 | 최대 2.1배에서도 540 s(§19) |
@@ -600,7 +635,8 @@ node $C --search "rg -n \"\\b(wireLog|stripMessageContent)\\(\" app/src $G" \
 - 생산 `app/src` 38 — 새 2(`session-facts.ts` · `channel-run.ts`) · 삭제 1(`acp-received.ts`) · 바뀜 35(§11 표).
 - 시험 · 스크립트: `session-facts.test.ts`(새) · `acp-received.test.ts`(삭제) · `ui-thread-rules.mjs` · `session-events-harness.testfixture.ts` · 비보호 시험 39 · 표본 5 · 타입만 6.
 - 문서 10: `docs/arch/backend/` 다섯 · `docs/TRD.md` · `app/src/agent/AGENTS.md` · ADR-022 · ADR-027 · `docs/generated/inventory.md`.
-- 보호 사본: `gate.json protectedTests` 32(새 11 + S-12 21) + CLI S-12 4.
+- 보호 사본: `gate.json protectedTests` 33(새 11 + S-12 22) + CLI S-12 4.
+- ΔV1(r2): 생산 3 파일(§11) · 보호 사본 여섯은 설계 커밋이 원본과 함께 바꿨다. 현재 상태 문서는 이미 맞다 — `docs/arch/backend/adapters.md:74` · `:178`.
 
 ## 19. 게이트와 시간 분배
 
@@ -616,6 +652,7 @@ node $C --search "rg -n \"\\b(wireLog|stripMessageContent)\\(\" app/src $G" \
 - 측정 방법: 시제품 트리 게이트 실측 245 s — 보호 32/32 동일 · 변이 186 red 186(green 0) · pair 12/13. 실패 하나는 VP-16 이고, 아직 옮기지 않은 시험이 지운 파일을 import 하는 4건과 측정용 임시 파일 2건이다. VP-09~VP-11 은 옮기기 전이라 기준 트리에서 쟀다(11 s).
 - 사용자 PC: 앞 다섯 handoff 의 구현 게이트가 이 컨테이너 검증 게이트의 1.6~2.1배였다(0356 162/85 · 0357 170/81 · 0360 154/82 · 0362 240/126 · 0363 312/193, 평균 1.88) → 410~540 s. 작업 예산은 그 비율을 넣어 나눴다 — 저장한 패치로 다시 만든 트리의 실측은 T1 111 s(PASS · 변이 88/88 red) · T3 32 s(실패는 옮기지 않은 시험 4건의 VP-16 하나)다.
 - 예산을 넘던 안: 자리 29 · 변이 216 은 338 s(PC 최대 710 s)였다. 보호 시험이 지키는 규칙의 자리 일곱을 빼고, oracle 의 시험 시간 상한을 3 s → 1 s 로 줄였다(가장 긴 사례 53 ms).
+- ΔV1 실측(시제품 트리 — 변이 192 = V1 186 + C10 3 + C23 3): T1 101 s · T2 111 s · T3 33 s, 게이트 경과 **250 s / 600 s**. 결과는 PASS — 보호 33/33 동일 · pair 16/16 · 변이 192 red · SKIP 0. 구현 PC 는 r1 의 494 s 에 변이 여섯(약 2.0 s 씩)을 더해 약 506 s 로 본다. 작업 예산은 그대로다.
 - 결과 파일은 설계 커밋에 넣지 않는다 — 구현 게이트가 정본이다.
 
 ### 19-S. 앞 handoff 보호 원본 S-12(D-020)
@@ -641,20 +678,57 @@ node $C --search "rg -n \"\\b(wireLog|stripMessageContent)\\(\" app/src $G" \
 | `0356/tests/claude-acp-background.test.ts` → `adapters/claude/adapter.acp-background.test.ts` | 작업 사실만 실은 터미널 갱신(D-059)을 거른다 — IT-02 가 본다 | green 3/3 |
 | `0357/tests/session-runtime.acp-cancel.test.ts` | 채널은 `run()` · 끝은 idle | red 4/4 |
 | `0363/tests/session-runtime.background-facts.test.ts` | 채널은 `run()` | red 3/3 |
+| `0362/tests/opencode-acp-fact-carrier.test.ts` → `adapters/opencode/v1/acp-fact-carrier.test.ts`(ΔV1) | "답 없는 idle 뒤 온 세션 오류" 한 사례: idle 둘(정상 끝 + 끝 사유 없는 실패) → 실패로 닫는 idle 하나. 옛 단언은 r1 의 D3 을 고정하고 있었다(D-064) | red 1/8 · r1 도 red 1/8 |
 | CLI: `0333/tests/claude-input` → `src/agent/app/` · `0342/tests/{claude-context-window,claude-live-channel}` · `0352/tests/claude-acp-config` → `scripts/e2e/`(모두 `.cli.integration.test.ts`) | 세션 확정 · 실패 · 끝을 세션 이벤트로 읽는다 | red 13/13(게이트 밖 — CI) |
 
 - 경로가 하나인 행의 사본은 `app/src/agent/features/sessions/` 의 같은 이름이다. 합: vitest 21 파일 100 사례 — 기준 트리 red 84 · green 16.
+- ΔV1 이 더한 0362 행은 위 합에 넣지 않았다. 끝 사유 없는 idle 의 규칙(D-027)은 `acp-lifecycle.failure.test.ts` 와 Claude `acp-fact-carrier.test.ts`(둘 다 VP-15)가 계속 본다.
 - 설계 커밋은 원본과 사본을 같은 내용으로 함께 바꾼다(훅). 되돌린 기준 트리에서 `tsc` 셋(node · test · web) 0 오류 · 사본 25 eslint 0 · `check-ui-thread` OK · 원본과 사본 25/25 같음을 봤다.
 
 ### gate.json
 
-[`gate.json`](gate.json) 이 정본이다 — `base` `5871cdf664433e3e3846ed50f8b04d06dd5cc2ef` · 보호 32 · pair 16 · 핵심 자리 22 · 등록 변이 9 · 동치 0 · 작업 3.
+[`gate.json`](gate.json) 이 정본이다 — `base` `5871cdf664433e3e3846ed50f8b04d06dd5cc2ef` · 보호 33 · pair 16 · 핵심 자리 23 · 등록 변이 9 · 동치 0 · 작업 3(ΔV1 — 보호 +1 · 자리 +1 · C10 의 인용).
 
 ### 그 밖의 gate
 
 - 적용할 하위 가이드: `app/AGENTS.md §better-sqlite3 ABI · 제약 환경 게이트 가이드` — 게이트는 `node node_modules/vitest/vitest.mjs run` · `node scripts/check-ui-thread.mjs` 만 쓴다. AT-01 의 저장은 메모리 질의 흉내이고 실제 SQLite 를 열지 않는다.
 - 구현 마지막: 전체 게이트 PASS + `npm run lint && npm run typecheck` · `node scripts/check-doc-inventory.mjs --check` · CI 는 GitHub Actions.
 - 사람 실기: 없음.
+
+## 20. ΔV1 — verify 1 RETURN_TO_PLAN 정정(설계 턴, 2026-12-22)
+
+판정: verify 1 의 D1 · D2 · D3 을 모두 받아들이고, 같은 형태를 찾다가 나온 결함 하나(N1)를 더한다. D3 은 D-051 을 지키고 코드를 고친다 — 지금 동작을 계약에 적으면 실패가 사라지는 회귀가 굳는다. 생산 결함 셋(D1 · D3 · N1)은 r1 과 `prototype.patch` 에 똑같이 있고 r2 가 고친다.
+
+| 항목 | 판정 | 정정 | 근거(관측) |
+|---|---|---|---|
+| D1 — Work 실패가 다른 메시지에 저장된다 | 채택(구현자) | D-063 · C23 | AT-01 `workErrorAfterRelist` 와 IT-01 K5 둘이 r1 에서 red, 시제품에서 green |
+| D2 — IT-01 이 그 입력을 보지 않는다 | 채택(설계자) | IT-01 셋 · AT-01 `workErrorAfterRelist` · `workErrorAfterCompact` | C23 의 항 변이 셋이 모두 red |
+| D3 — 답 없이 온 OpenCode idle 이 응답을 닫는다 | 결정 유지, 코드를 고친다(구현자) | D-064 · C10 · IT-03 셋 · 0362 원본 한 사례 | 실물 OpenCode 1.19.0 은 답을 만들기 전에 실패하면(인증 플러그인 예외) busy → idle → 세션 오류를 같은 ms 에 낸다. 저장된 실패: 기준 1 · r1 0 · 시제품 1 |
+| N1 — 하네스가 넣은 입력이 답 없이 흐름과 함께 끝나면 사라진다(새로 찾음) | 채택(구현자) | D-065 · IT-02 둘 · AT-01 `ownInputThenClosed` · `ownInputThenFail` | 네 사례가 r1 에서 red, 시제품에서 green. 기준은 저장했다 |
+| §8-B 에 빠진 차이 | 채택(설계자) | 골든 새 값 넷 · 골든 밖 표 · §8 결함 넷째 | 아래 대본 비교 |
+| D4 — 구현자가 Gemini | 변경 없음 | — | 맡을 에이전트는 사용자가 정한다(verify 1 과 같다) |
+
+### 같은 형태의 전수 조사
+
+시드 고정 무작위 대본을 세 트리에 넣어 DB 행과 창 결과를 견줬다. OpenCode 대본의 뼈대는 실물 서버에서 잰 이벤트 차례다. 도구는 커밋하지 않는다 — 찾은 형태는 보호 시험의 새 사례 14 가 잠근다.
+
+| 대본 | 기준과 다른 대본: r1 → 시제품 | 시제품에 남은 차이 |
+|---|---|---|
+| Claude 1200(시드 0~1199) | 215 → 201 | 17 묶음 — 모두 §8-B |
+| Claude 800(시드 3000~3799) | 152 → 144 | 25 묶음 — 24 는 §8-B, 하나는 대본의 하위 결과에 부모 id 가 빠진 탓이다(실제 모양으로 넣으면 세 트리가 같다) |
+| OpenCode 800 | 184 → 87 | 19 묶음 — 모두 §8-B |
+
+- 시제품에 심은 고장 여섯이 모두 red 다: N1 의 두 줄을 하나씩 지움 · 실패 뒤로 옮김(IT-02 · AT-01), 구간 id 의 우선순위를 뒤집음(IT-01), 답 없는 idle 로 닫음(IT-03 · 0362 carrier), 넘기지 않은 실행의 idle 도 버림(IT-03).
+- N1 이 바꾸는 줄에는 조건이 없어 항 변이가 0 이다. 핵심 자리를 두지 않고 위의 심은 고장으로 확인했다.
+- 회귀: 전체 vitest 의 실패 415 가 r1 과 시제품에서 같다. r1 의 CI 는 green 이므로 이 컨테이너의 환경 실패다. 실물 OpenCode CLI 시험은 시제품에서 5/5 다.
+
+### r2 로 넘기는 것
+
+- 구현자 r2: 생산 3 파일만 고친다 — 참조는 [`prototype-dv1.patch`](prototype-dv1.patch), 규범은 D-063~D-065 와 AC 다. 보호 사본 여섯은 이 커밋이 원본과 같게 바꿨다.
+- 끝내는 조건: 전체 게이트(`--label r2`) PASS · `npm run lint && npm run typecheck` 0 · 구현 보고(r2) → `impl/IMPL_DONE`.
+- 이 커밋부터 r2 까지 PR CI 의 vitest 는 보호 사례 10(새 9 · 고친 1)으로 red 다(§7 주의사항). typecheck 는 통과한다.
+- `prototype-dv1.patch` 를 그대로 붙이면 핵심 자리의 줄이 맞는다. 줄이 달라졌으면 구현 보고에 적는다 — 게이트는 자리의 항이 0 이 되어도 알리지 않으므로, 결과 표에서 C10 의 항 14 와 C23 의 항 3 을 확인한다.
+- §10 의 좌표와 census 명령은 ΔV1 시제품의 것으로 바꿨다(V1 의 것은 `4393e566`). 표의 IT 사례 번호는 V1 의 순서이고, ΔV1 의 사례는 제목으로 부른다.
 
 ## READY self-review
 
@@ -672,6 +746,7 @@ node $C --search "rg -n \"\\b(wireLog|stripMessageContent)\\(\" app/src $G" \
 - [x] INDEX `## 새 handoff 후보`에서 겹치는 행(H5)을 확인했다. 사람 실기로 미룬 순수 로직이 없다.
 - [x] 게이트 명령이 대상 subtree의 현재 `AGENTS.md`와 충돌하지 않는다.
 - [x] `ACTIVE 결정 ↔ AC` 대조 결과를 §3 갱신 메모에 적었고, 산출물 문장 규칙을 지켰다.
+- [x] ΔV1 — `ACTIVE 결정 ↔ AC` 충돌 0(D-063~D-065). 새 사례와 고친 사례가 r1 에서 red 10 · 시제품 게이트 PASS(250 s) · census 미분류 0 · 원본과 사본 33/33 같음. verify 1 의 `[검증자 기입]` 표는 고치지 않았다.
 
 ---
 
