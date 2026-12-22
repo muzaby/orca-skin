@@ -96,7 +96,7 @@ import { buildEditPreview, nodeEditPreviewReader } from './edit-preview'
 import { claudeErrorClassifier, errorEvent } from './error-classifier'
 import { resolveClaudeExecutable, resolveClaudeExecutableIdentity } from './executable'
 import { ClaudeInputReceipts } from './input-receipts'
-import { ClaudeAcpSignals } from './acp-signals'
+import { ClaudeAcpSignals, type ClaudeReceivedInput } from './acp-signals'
 import { acpChildSession, createAcpContent } from '../common/acp-content'
 import { ACP_CONFIG_DEFAULT, createAcpConfig } from '../common/acp-config'
 import type { EffortLevel } from '../../../shared/ipc'
@@ -1119,6 +1119,20 @@ export class ClaudeAdapter implements SessionAdapter {
         revision: readClaudeProjectSettings(cwd, nativePaths.root, configDirSpecified).revision
       })
     }
+    // 하네스가 스스로 넣은 입력 — SDK 메시지마다, 그리고 답 없이 흐름이 끝날 때 남은 것을 같은 모양으로 알린다.
+    const receivedInputs = (events: readonly NormalizedEvent[]): ClaudeReceivedInput[] =>
+      events.flatMap((event) =>
+        event.type === 'input.received'
+          ? [
+              {
+                uuid: event.uuid ?? randomUUID(),
+                text: event.text,
+                origin: event.origin,
+                ...(event.nativeMessageId ? { nativeMessageId: event.nativeMessageId } : {})
+              }
+            ]
+          : []
+      )
     async function* eventBatches(): AsyncIterable<ProviderMessageBatch> {
       let sequence = 0
       try {
@@ -1239,22 +1253,10 @@ export class ClaudeAdapter implements SessionAdapter {
           // 드레인이 [구분선 → 요약] 순서를 만든다.
           events.push(...drainCompactSummaries())
           events.push(...drainTurnEnded())
-          const received = events.flatMap((event) =>
-            event.type === 'input.received'
-              ? [
-                  {
-                    uuid: event.uuid ?? randomUUID(),
-                    text: event.text,
-                    origin: event.origin,
-                    ...(event.nativeMessageId ? { nativeMessageId: event.nativeMessageId } : {})
-                  }
-                ]
-              : []
-          )
           // 백그라운드 이벤트를 먼저 — 작업 종류를 알아야 셸 작업을 하위 세션으로 내지 않는다(ADR-024).
           applyAcpSignals(
             lifecycle,
-            withAcpContent(acpSignals.map(msg, received), [
+            withAcpContent(acpSignals.map(msg, receivedInputs(events)), [
               ...acpContent.background(provider.events),
               ...acpContent.map(events)
             ])
@@ -1268,6 +1270,9 @@ export class ClaudeAdapter implements SessionAdapter {
           ...drainCompactSummaries(true),
           ...drainTurnEnded()
         ]
+        // 답 없이 닫힌 흐름에 남은 입력 — 여기서 알리지 않으면 저장되지도 보이지도 않는다.
+        for (const signal of acpSignals.map(undefined, receivedInputs(summaries)))
+          lifecycle.apply(signal)
         for (const signal of acpContent.map(summaries)) lifecycle.apply(signal)
         if (summaries.length > 0) yield { sequence: sequence++, events: summaries }
       } catch (err) {
@@ -1276,6 +1281,9 @@ export class ClaudeAdapter implements SessionAdapter {
           ...drainSchedules(),
           ...drainTurnEnded()
         ]
+        // 남은 입력은 실패보다 먼저다 — 실패는 그 입력 뒤에 일어났다.
+        for (const signal of acpSignals.map(undefined, receivedInputs(events)))
+          lifecycle.apply(signal)
         // 의도적 중단(턴 취소 / 계획 거부)은 에러가 아니므로 error 이벤트를 내지 않는다
         // (user_cancelled 로 분류되지만 emit 안 함 — 설계 결정 3).
         if (!abortController.signal.aborted) {

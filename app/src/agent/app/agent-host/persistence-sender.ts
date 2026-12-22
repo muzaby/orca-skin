@@ -340,7 +340,8 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
       const state = stateOf(turn, isChannelEvent(ev) ? ev.sessionId : undefined)
       if (state.failed) return
       const channel = channelStateOf(ev)
-      if (channel?.state === 'running') state.segment = channel.segment
+      // 구간 id 없는 running 은 백그라운드 목록만 바뀌었다는 되풀이다 — 열린 구간은 그대로다.
+      if (channel?.state === 'running') state.segment = channel.segment ?? state.segment
       const key = keyOf(state, ev)
       // 답을 이미 채운 질문 도구에 실제 결과가 늦게 오면 저장된 답으로 바꾼다 — 답을 아는 쪽은 실행 쪽
       // 턴 상태뿐이다(MD-09). 바꾸지 않으면 빈 결과가 저장된 답과 화면의 답을 덮는다.

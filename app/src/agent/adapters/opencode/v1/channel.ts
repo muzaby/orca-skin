@@ -866,9 +866,14 @@ export function openCodeChannel(
             submitting !== undefined && value.kind === 'background'
           for (const value of settled) if (immediate(value)) lifecycle.apply(value)
           const rest = settled.filter((value) => !immediate(value))
+          // 열린 응답에 답도 멈춤도 없이 온 idle 은 그 응답의 끝이 아니다 — 실패로 끝나면 뒤따르는 세션 오류가 닫고, 앞
+          // 채널에서 멈춘 입력의 늦은 끝이면 이 입력의 답이 이어진다. 열린 응답이 없으면 하네스가 낸 끝 그대로다.
+          // 넘기는 동안에는 나중에 내므로 받은 순간의 값을 쓴다.
+          const open = responseOpen
           deliver(() => {
             if (ending) applyAcpSignals(lifecycle, rest)
-            else for (const value of rest) lifecycle.apply(value)
+            else
+              for (const value of rest) if (value.kind !== 'ended' || !open) lifecycle.apply(value)
           })
         }
         if (mapped.events.some((value) => value.type === 'input.received')) {
