@@ -18,7 +18,7 @@ OpenCode 웜업·로그인 프리 모델 조회·전역 감시·컴포저 준비
 
 Work와 Code는 실행 backend와 별개인 제품 에이전트 종류다. `features/agents/profiles.ts`의 고정 프로필을 app 컴포지션 루트가 선택하고 `ExtensionBuilder`에 지침·key만 전달한다. 어댑터는 제품 종류를 해석하지 않고 기존 `TurnExtensions`의 prompt·도구·plugin 입력을 실행한다. 별도 플러그인 인터페이스나 에이전트 등록 플랫폼은 없다.
 
-실행 계약 정본은 [adapters/common/types.ts](../../../app/src/node/adapters/common/types.ts)의 `SessionAdapter`·`LiveTurn`이다. `sendMessage(req: TurnRequest)`는 `LiveTurn`을 반환한다. 하네스가 한 일은 ACP v2 갱신으로 요청의 `acpClient`에만 나가고, 처리기는 `run()`을 한 번 불러 채널을 끝까지 돌린다 — 흐름이 끝나면 풀리고 흐름이 실패하면 거부되며, 어느 세션에도 묶이지 못한 실패는 결과의 `unbound`로 온다.
+실행 계약 정본은 [adapters/common/types.ts](../../../app/src/node/adapters/common/types.ts)의 `SessionAdapter`·`LiveTurn`이다. `sendMessage(req: TurnRequest)`는 `LiveTurn`을 반환한다. 하네스가 한 일은 `LiveTurn.agent`(SDK `agent()` 앱)의 ACP 연결로만 나가고, 처리기는 채널을 띄우며 그 앱에 연결한 뒤 `run()`을 한 번 불러 채널을 끝까지 돌린다 — 흐름이 끝나면 풀리고 흐름이 실패하면 거부되며, 어느 세션에도 묶이지 못한 실패는 결과의 `unbound`로 온다.
 설치 확인/안내 외에 `describe()`·`complete()`·`classifyError()`와 LiveTurn 제어도 어댑터 책임이다. `readHistory()`는 알려진 native 세션의 ID·cwd·실행 설정을 받아 읽기 전용 snapshot 또는 접근 상태를 반환한다. 입력은 [adapters/common/turn.ts](../../../app/src/agent/adapters/common/turn.ts), 조회 계약은 [adapters/common/native-history.ts](../../../app/src/node/adapters/common/native-history.ts), 와이어는 [shared/session-events.ts](../../../app/src/shared/session-events.ts)의 `SessionEvent`를 참조한다.
 
 ### 1.2 등록된 백엔드 (현재 — Phase 3 SDK)
@@ -56,7 +56,7 @@ Work와 Code는 실행 backend와 별개인 제품 에이전트 종류다. `feat
 
 `OpenCodeAdapter`는 `/v2/client`의 legacy 호환 API(`/session`, `/global/event`)를 사용한다. 정적 엔진 catalog는 문서에서 파생하며 서버를 시작하지 않는다. OpenCode composer에 작업폴더가 정해지면 `prepareComposer`가 실행 설정에 맞는 directory lease를 확보한다. `/agent`와 `/provider`는 독립적으로 요청·반영하며 별도 config/SSE/session/MCP/command 조회를 선행하지 않는다. native `/agent`가 plugin 초기화와 config hook을 포함한 자신의 의존성을 처리한다. 실행 연결에서는 `opencode/v1/session-context.ts`가 소유 server URL·인증 generation별 SDK client와 전역 SSE를 공유한다. 메시지 제출은 global 연결과 native config 준비를 확인하며 일반 입력은 명령 목록을 기다리지 않고 slash 입력은 성공한 동일 instance의 목록으로 dispatch한다.
 
-`opencode/v1/channel.ts`는 해당 directory의 공유 이벤트를 기존 activity mapper에 전달하고 같은 LiveTurn의 `acp.prompt`(또는 직접 호출용 `pushTurn`)로 입력을 제출한다. session ID·prompt parent ID·event/part ID로 소유권과 중복을 격리하며, 응답 idle은 해당 프레임만 종료한다. 한 채널은 자신의 lease/구독만 해제하고 idle 기한의 물리 회수 또는 adapter 종료가 공유 작업을 취소한다. native instance 폐기는 해당 directory 준비를 무효화하고, stream 실패는 안전한 원인을 전달해 현재 연결을 종료한다. 이후 소유 background의 완료 입력과 응답은 기존 SessionRuntime pump·listen 경로로 받는다. Desktop과의 실행 규칙 대응 및 적응 지점은 [시작 시퀀스 대응표](../../handoff/0274-opencode-desktop-startup/desktop-sequence.md)를 참조한다.
+`opencode/v1/channel.ts`는 해당 directory의 공유 이벤트를 기존 activity mapper에 전달하고 연결로 온 `session/prompt`(또는 직접 호출용 `pushTurn`)의 입력을 제출한다. session ID·prompt parent ID·event/part ID로 소유권과 중복을 격리하며, 응답 idle은 해당 프레임만 종료한다. 한 채널은 자신의 lease/구독만 해제하고 idle 기한의 물리 회수 또는 adapter 종료가 공유 작업을 취소한다. native instance 폐기는 해당 directory 준비를 무효화하고, stream 실패는 안전한 원인을 전달해 현재 연결을 종료한다. 이후 소유 background의 완료 입력과 응답은 기존 SessionRuntime pump·listen 경로로 받는다. Desktop과의 실행 규칙 대응 및 적응 지점은 [시작 시퀀스 대응표](../../handoff/0274-opencode-desktop-startup/desktop-sequence.md)를 참조한다.
 
 Composer 선택지는 첫 제출 전부터 SDK의 agents/providers 응답으로 준비한다. 플러그인이 해석한 visible primary/all 에이전트와 모델 variant 이름만 안전 DTO로 전달한다. directory 세대별로 각 부분의 성공값과 진행 요청을 공유하며 화면 재개방·첫 제출는 이를 재사용한다. 초기 조회는 native 초기화 예산을 포함하고 성공 후 명시 재조회는 짧은 재검증 예산을 사용한다. 한 소비자의 취소가 다른 소비자의 요청을 끊지 않는다. 성공한 빈 목록은 제거로 적용하고 조회 실패에는 같은 세대의 마지막 성공 목록을 보존한다. 기본 입력은 metadata를 기다리지 않으며 명시 agent는 agent 목록만, 명시 variant는 모델 목록도 검증한다. 관측한 목록에 없는 선택은 일반 입력과 native command 모두에서 제외한다.
 
@@ -267,7 +267,7 @@ OpenCode의 설정 파일 목록은 초안·nav discovery에만 사용하며 실
 
 ### 3.2 Hook — 관찰 전용 · SDK hook 은 어댑터 내부 정책
 
-> **결정 ([ADR-014](../../decisions/014-hooks-observe-only.md))**: 허가·거부·입력 변경을 돌려주는 **정규화 hook 계약은 두지 않는다**. hook 은 관찰만 하고, 차단은 어댑터의 엔진별 정책과 승인 콜백(`requestApproval` → Claude `canUseTool`)이 맡는다. Decision rationale: ADR-014.
+> **결정 ([ADR-014](../../decisions/014-hooks-observe-only.md))**: 허가·거부·입력 변경을 돌려주는 **정규화 hook 계약은 두지 않는다**. hook 은 관찰만 하고, 차단은 어댑터의 엔진별 정책과 승인 요청(Claude `canUseTool` → ACP `session/request_permission`)이 맡는다. Decision rationale: ADR-014.
 >
 > 엔진 hook 자산(`sources/hooks/<engine>`)은 배포하지 않는다. Claude 플러그인 패키지에도 `hooks/` 디렉토리를 만들지 않는다.
 

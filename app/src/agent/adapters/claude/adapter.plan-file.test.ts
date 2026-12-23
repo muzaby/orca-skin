@@ -36,6 +36,7 @@ import { ClaudeAdapter } from './adapter'
 import type { ApprovalResolution, PermissionAction } from '../../../shared/ipc'
 import type { LiveTurn } from '../../../node/adapters/common/types'
 import { sendPrepared } from './prepared.testfixture'
+import { connectAcp } from '../common/acp-connection.testfixture'
 
 const roots: string[] = []
 const lives: LiveTurn[] = []
@@ -66,23 +67,25 @@ async function setup(
     actions.push(action)
     return { behavior: 'allow' }
   }
-  const live = await sendPrepared(new ClaudeAdapter(), {
-    sessionId: 'plan-session',
-    text: 'write plan',
-    cwd: root,
-    extensions: { skills: [] },
-    ...(settingsEnv
-      ? {
-          providerSettings: {
-            providerKey: 'claude-fixture',
-            provider: 'fixture',
-            sourceRevision: 'fixture-v1',
-            settings: { env: { CLAUDE_CONFIG_DIR: root } }
+  const live = connectAcp(
+    await sendPrepared(new ClaudeAdapter(), {
+      sessionId: 'plan-session',
+      text: 'write plan',
+      cwd: root,
+      extensions: { skills: [] },
+      ...(settingsEnv
+        ? {
+            providerSettings: {
+              providerKey: 'claude-fixture',
+              provider: 'fixture',
+              sourceRevision: 'fixture-v1',
+              settings: { env: { CLAUDE_CONFIG_DIR: root } }
+            }
           }
-        }
-      : { env: { CLAUDE_CONFIG_DIR: root } }),
-    acpClient: acpApprovalClient(requestApproval)
-  })
+        : { env: { CLAUDE_CONFIG_DIR: root } })
+    }),
+    acpApprovalClient(requestApproval)
+  )
   lives.push(live)
   if (narrative) {
     void live.run().catch(() => undefined)

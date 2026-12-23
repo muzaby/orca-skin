@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import type { AcpClientPort } from '../../adapters/common/acp-port'
+import { fakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
 import type { TurnRequest } from '../../adapters/common/turn'
 import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
@@ -22,28 +22,25 @@ function req(overrides: Partial<TurnRequest> = {}): TurnRequest {
 // 외부에서 ACP 갱신을 밀어 넣는 장수명 채널.
 function channel(): {
   turn: LiveTurn
-  attach(client: AcpClientPort | undefined): void
   endTurn(): void
   pushed: number
 } {
-  let client: AcpClientPort | undefined
+  const { agent, client } = fakeAcpAgent()
   let resolveRun: (() => void) | undefined
   const state = {
     pushed: 0,
-    attach(next: AcpClientPort | undefined): void {
-      client = next
-    },
     endTurn(): void {
-      client?.update({
+      client.update({
         sessionId: 's1',
         update: { sessionUpdate: 'state_update', state: 'running' }
       })
-      client?.update({
+      client.update({
         sessionId: 's1',
         update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
       })
     },
     turn: {
+      agent,
       run: () =>
         new Promise<{ unbound: [] }>((resolve) => {
           resolveRun = () => resolve({ unbound: [] })
@@ -56,7 +53,6 @@ function channel(): {
         return { kind: 'accepted' as const }
       },
       setPermissionMode: async () => {},
-      interrupt: async () => undefined,
       setModel: async () => {},
       stopTask: async () => {},
       backgroundTask: async () => false
@@ -72,10 +68,7 @@ function adapterWith(
   return {
     id: 'claude',
     complete: async () => '',
-    sendMessage: vi.fn<(req: TurnRequest) => LiveTurn>((request) => {
-      ch.attach(request.acpClient)
-      return ch.turn
-    }),
+    sendMessage: vi.fn<(req: TurnRequest) => LiveTurn>(() => ch.turn),
     classifyError: (err) => makeClassifiedError('stream_error', String(err), { retryable: true }),
     ...extra
   } as RuntimeSessionAdapter & { sendMessage: ReturnType<typeof vi.fn> }
@@ -99,8 +92,7 @@ it('준비가 돌려준 값을 판정 뒤 sendMessage 의 prepared 로 그대로
       return prepared
     })
   })
-  adapter.sendMessage.mockImplementation((request: TurnRequest) => {
-    ch.attach(request.acpClient)
+  adapter.sendMessage.mockImplementation(() => {
     order.push('send')
     return ch.turn
   })

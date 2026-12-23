@@ -1,6 +1,6 @@
 # ADR-017 — 어댑터 채널은 ACP v2 agent 포트로 입력·상태를 맡고, 세션 처리기는 그 갱신을 기록만 한다
 
-- 상태: 채택 (그림자 단계 — 판정 전환은 H4)
+- 상태: 채택 (일부 superseded by [ADR-030](030-acp-sdk-connect.md) — 결정 1 의 포트 묶음은 SDK 연결이, 결정 8 의 그림자 기록기는 삭제가 대신한다)
 - 날짜: 2026-12-11
 - 근거 handoff: [0347](../handoff/0347-acp-agent-port/plan.md) · 하네스 대응 분할 [0348](../handoff/0348-opencode-acp-port/plan.md)
 - 계약: `app/src/agent/adapters/common/acp-port.ts`(포트·확장 키·오류 코드) · 수명 기계 `app/src/agent/adapters/common/acp-lifecycle.ts` · Claude 대응 `app/src/agent/adapters/claude/acp-signals.ts` · 그림자 기록기 `app/src/agent/features/sessions/acp-shadow.ts`

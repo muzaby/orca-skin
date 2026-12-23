@@ -40,6 +40,7 @@
 | 사용자 응답 요청(`session/request_permission` · `elicitation/create` · client 요청 메서드) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/023`](decisions/023-acp-user-requests.md) |
 | 백그라운드 갱신(`terminal_update` · `state_update.background` · 합성 도구 호출) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/024`](decisions/024-acp-background-updates.md) |
 | ACP SDK 채택(프록시 `shared/acp/sdk.ts` · stable 전환 절차) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/026`](decisions/026-acp-sdk-adoption.md) |
+| ACP 연결(어댑터 `agent()` 앱 · 처리기 `client()` 앱 · 내리기 · 중단 · 오류) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/030`](decisions/030-acp-sdk-connect.md) |
 | 백그라운드 제어(`terminal/cancel` · `tool_call/cancel` · 하위 `session/cancel` · 확장 요청) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/025`](decisions/025-acp-background-control.md) |
 | 세션 이벤트 저장 스트림(`SessionEvent` · `SessionEventOoValues` · 기록기 직접 소비) | [`arch/backend/runtime-ipc.md`](arch/backend/runtime-ipc.md) §2.4 · 결정 근거 [`decisions/027`](decisions/027-session-events-storage.md) |
 | 창 세션 이벤트(`oo:chat:event` · 화면 상태 전이 · `prompt.accepted` · `com.orcinus-orca/segment`) | [`arch/frontend/state.md`](arch/frontend/state.md) · [`IPC_CONTRACT.md`](IPC_CONTRACT.md) · 결정 근거 [`decisions/028`](decisions/028-session-events-screen.md) |

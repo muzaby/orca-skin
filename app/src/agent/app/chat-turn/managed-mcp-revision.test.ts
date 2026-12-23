@@ -4,6 +4,7 @@ import type {
   ManagedMcpSnapshot,
   ManagedMcpSource
 } from '../../../node/adapters/common/managed-mcp'
+import { fakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
 import { OpenCodeAdapter } from '../../adapters/opencode/v1/adapter'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { ExtensionBuilder } from '../../features/extensions/common/builder'
@@ -54,13 +55,15 @@ it.each(['opencode', 'claude'] as const)(
         spawned.push(request.extensions.managedMcp!)
         const end = Promise.withResolvers<void>()
         closed.push(end.resolve)
+        const fake = fakeAcpAgent()
         return {
+          agent: fake.agent,
           run: async () => {
-            request.acpClient?.update({
+            fake.client.update({
               sessionId: 'policy-session',
               update: { sessionUpdate: 'state_update', state: 'running' }
             })
-            request.acpClient?.update({
+            fake.client.update({
               sessionId: 'policy-session',
               update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
             })
@@ -69,7 +72,6 @@ it.each(['opencode', 'claude'] as const)(
           },
           close: end.resolve,
           pushTurn: async () => ({ kind: 'accepted' }),
-          interrupt: async () => undefined,
           setModel: async () => {},
           setPermissionMode: async () => {},
           stopTask: async () => {},
@@ -182,13 +184,15 @@ it('applies new revisions to user and continuation turns', async () => {
         finish = resolve
       })
       closers.push(finish)
+      const fake = fakeAcpAgent()
       return {
+        agent: fake.agent,
         run: async () => {
-          request.acpClient?.update({
+          fake.client.update({
             sessionId: 'session',
             update: { sessionUpdate: 'state_update', state: 'running' }
           })
-          request.acpClient?.update({
+          fake.client.update({
             sessionId: 'session',
             update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
           })
@@ -197,7 +201,6 @@ it('applies new revisions to user and continuation turns', async () => {
         },
         close: finish,
         pushTurn: async () => ({ kind: 'accepted' }),
-        interrupt: async () => undefined,
         setModel: async () => {},
         setPermissionMode: async () => {},
         stopTask: async () => {},

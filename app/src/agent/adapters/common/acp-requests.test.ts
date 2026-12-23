@@ -6,8 +6,9 @@ import type {
   AcpRequestPermissionResponse
 } from '../../../shared/acp/v2'
 import type { ApprovalResolution, PermissionAction } from '../../../shared/ipc'
+import type { AcpAgentOutput } from './acp-agent-app'
 import { createAcpLifecycle } from './acp-lifecycle'
-import type { AcpClientPort } from './acp-port'
+import { ACP_METHOD_NOT_FOUND, AcpPortError } from './acp-port'
 import {
   ACP_PROVIDER_REQUEST_META,
   ACP_RESOLUTION_META,
@@ -501,41 +502,65 @@ describe('acpUserAction — 처리기 해석 경계(⑦ · ⑨)', () => {
 })
 
 describe('acpUserRequester — 요청기 분기(⑧)', () => {
-  it('권한 메서드가 없는 client 는 undefined 를 돌려준다', () => {
-    const lc = createAcpLifecycle({ update: () => {} }, 's1')
-    expect(acpUserRequester(undefined, lc, () => ({}))).toBeUndefined()
-    expect(acpUserRequester({ update: () => {} }, lc, () => ({}))).toBeUndefined()
+  const refused = async (): Promise<never> => {
+    throw new AcpPortError({ code: ACP_METHOD_NOT_FOUND, message: '모르는 메서드' })
+  }
+
+  it('요청의 대상이 없으면 묻지 않고 deny 다(상태 그대로)', async () => {
+    const states: string[] = []
+    const requestPermission = vi.fn(refused)
+    const output: AcpAgentOutput = {
+      update: ({ update }) => {
+        if (update.sessionUpdate === 'state_update') states.push(update.state)
+      },
+      requestPermission,
+      createElicitation: refused
+    }
+    const lc = createAcpLifecycle(output, 's1')
+    lc.apply({ kind: 'running' })
+    const requester = acpUserRequester(output, lc, () => undefined)
+    expect(await requester(toolWithCoords)).toStrictEqual({ behavior: 'deny' })
+    expect(requestPermission).not.toHaveBeenCalled()
+    expect(states).toStrictEqual(['running'])
   })
 
-  it('target 없음 · form 없는 client 의 질문은 보내지 않고 deny(상태 그대로), 도구 승인은 묻는다', async () => {
+  it('client 가 모르는 메서드로 거부한 질문은 deny 이고, 도구 승인은 묻는다', async () => {
     const states: string[] = []
     const requestPermission = vi.fn(async (): Promise<AcpRequestPermissionResponse> => ({
       outcome: { outcome: 'selected', optionId: 'allow_once' }
     }))
-    const client: AcpClientPort = {
+    const output: AcpAgentOutput = {
       update: ({ update }) => {
         if (update.sessionUpdate === 'state_update') states.push(update.state)
       },
-      requestPermission
+      requestPermission,
+      createElicitation: refused
     }
-    const lc = createAcpLifecycle(client, 's1')
+    const lc = createAcpLifecycle(output, 's1')
     lc.apply({ kind: 'running' })
-
-    const noTarget = acpUserRequester(client, lc, () => undefined)!
-    expect(await noTarget(toolWithCoords)).toStrictEqual({ behavior: 'deny' })
+    const requester = acpUserRequester(output, lc, () => ({ toolCallId: 'tc-1' }))
+    expect(await requester(questionAction)).toStrictEqual({ behavior: 'deny' })
     expect(requestPermission).not.toHaveBeenCalled()
-    expect(states).toStrictEqual(['running'])
-
-    const withTarget = acpUserRequester(client, lc, () => ({ toolCallId: 'tc-1' }))!
-    // form 메서드 없는 client → 질문은 보내지 않고 deny, 수명 상태 그대로
-    expect(await withTarget(questionAction)).toStrictEqual({ behavior: 'deny' })
-    expect(requestPermission).not.toHaveBeenCalled()
-    expect(states).toStrictEqual(['running'])
-
-    // form 없어도 도구 승인은 묻는다
-    expect(await withTarget(toolWithCoords)).toStrictEqual({ behavior: 'allow' })
+    expect(await requester(toolWithCoords)).toStrictEqual({ behavior: 'allow' })
     expect(requestPermission).toHaveBeenCalledTimes(1)
-    expect(states).toStrictEqual(['running', 'requires_action', 'running'])
+    expect(states.at(-1)).toBe('running')
+  })
+
+  it('답을 기다리는 동안 신호가 끊기면 늦게 온 허락도 deny 다', async () => {
+    const answer = Promise.withResolvers<AcpRequestPermissionResponse>()
+    const output: AcpAgentOutput = {
+      update: () => {},
+      requestPermission: () => answer.promise,
+      createElicitation: refused
+    }
+    const requester = acpUserRequester(output, createAcpLifecycle(output, 's1'), () => ({
+      toolCallId: 'tc-1'
+    }))
+    const controller = new AbortController()
+    const asked = requester(toolWithCoords, controller.signal)
+    controller.abort()
+    answer.resolve({ outcome: { outcome: 'selected', optionId: 'allow_once' } })
+    expect(await asked).toStrictEqual({ behavior: 'deny' })
   })
 
   it('질문은 createElicitation 으로, 도구 승인은 requestPermission 으로 묻는다(0358 — SDK 메서드 상수 갈래)', async () => {
@@ -545,9 +570,9 @@ describe('acpUserRequester — 요청기 분기(⑧)', () => {
     const createElicitation = vi.fn(async (): Promise<AcpCreateElicitationResponse> => ({
       action: 'decline'
     }))
-    const client: AcpClientPort = { update: () => {}, requestPermission, createElicitation }
+    const client: AcpAgentOutput = { update: () => {}, requestPermission, createElicitation }
     const lc = createAcpLifecycle(client, 's1')
-    const requester = acpUserRequester(client, lc, () => ({ toolCallId: 'tc-1' }))!
+    const requester = acpUserRequester(client, lc, () => ({ toolCallId: 'tc-1' }))
 
     await requester(questionAction)
     expect(createElicitation).toHaveBeenCalledTimes(1)
@@ -558,7 +583,7 @@ describe('acpUserRequester — 요청기 분기(⑧)', () => {
   })
 
   it('client 가 거부하거나 닫힌 수명 기계면 deny 를 돌려준다', async () => {
-    const client: AcpClientPort = {
+    const client: AcpAgentOutput = {
       update: () => {},
       requestPermission: async () => {
         throw new Error('transport failed')
@@ -568,7 +593,7 @@ describe('acpUserRequester — 요청기 분기(⑧)', () => {
       }
     }
     const lc = createAcpLifecycle(client, 's1')
-    const requester = acpUserRequester(client, lc, () => ({ toolCallId: 'tc-1' }))!
+    const requester = acpUserRequester(client, lc, () => ({ toolCallId: 'tc-1' }))
 
     expect(await requester(toolWithCoords)).toStrictEqual({ behavior: 'deny' })
     expect(await requester(questionAction)).toStrictEqual({ behavior: 'deny' })

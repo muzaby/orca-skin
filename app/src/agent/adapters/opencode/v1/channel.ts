@@ -19,6 +19,7 @@ import type { OpenCodeClientLease } from './session-context'
 import { OpenCodeTurnTrace } from './turn-trace'
 import { OpenCodeWaitPhase } from './wait-phase'
 import { OpenCodeAcpSignals } from './acp-signals'
+import { acpAgentApp, createAcpAgentOutput } from '../../common/acp-agent-app'
 import { createAcpContent } from '../../common/acp-content'
 import { ACP_CONFIG_DEFAULT, createAcpConfig } from '../../common/acp-config'
 import { applyAcpSignals, createAcpLifecycle } from '../../common/acp-lifecycle'
@@ -31,7 +32,6 @@ import {
   AcpPortError,
   acpPromptUnsentError,
   withAcpContent,
-  type AcpAgentPort,
   type AcpLifecycleSignal
 } from '../../common/acp-port'
 import {
@@ -79,12 +79,16 @@ async function readFailedResponse(
   return undefined
 }
 
-/** One SDK subscription feeds the existing SessionRuntime pump for its entire lifetime. */
+/**
+ * One SDK subscription feeds the existing SessionRuntime pump for its entire lifetime. `route` maps a
+ * native session id to the id every ACP message carries (recovered sessions keep the Orcinus orca id).
+ */
 export function openCodeChannel(
   req: TurnRequest,
   connect: (observer?: { serverStarting?: () => void }) => Promise<OpenCodeClientLease>,
   release: () => void | Promise<void> = () => undefined,
-  preferences?: () => import('../../../../shared/harness').OpenCodePreferences | undefined
+  preferences?: () => import('../../../../shared/harness').OpenCodePreferences | undefined,
+  route?: (sessionId: string) => string
 ): LiveTurn {
   const env = { ...process.env, ...req.env }
   const firstSubmission = Promise.withResolvers<void>()
@@ -127,9 +131,10 @@ export function openCodeChannel(
     return flight
   }
   let sessionId = req.sessionId
-  // ACP v2 에이전트 포트(0348) — root 세션의 하네스 신호를 수명 기계에 넣는다. 아직 판정에는 쓰지 않는다.
-  // 첫 제출(submitPrepared initial)이 세션을 정하며 대응을 만들고 수명 기계를 bind 한다 — 그 전에는 신호가 없다.
-  const lifecycle = createAcpLifecycle(req.acpClient)
+  // 채널이 내는 것(ADR-030) — root 세션의 하네스 신호는 수명 기계를 지나 ACP 갱신이 된다. 첫 제출(submitPrepared
+  // initial)이 세션을 정하며 대응을 만들고 수명 기계를 bind 한다 — 그 전에는 신호가 없다.
+  const output = createAcpAgentOutput(route)
+  const lifecycle = createAcpLifecycle(output)
   // 설정 옵션(ADR-020) — 모델·에이전트·변형. OpenCode 는 prompt 마다 이 값을 싣는다(적용은 다음 prompt 부터).
   const modelChoices = req.modelOptions ?? []
   let agentChoices: { value: string; name: string }[] = []
@@ -195,7 +200,7 @@ export function openCodeChannel(
   }
   let acpSignals: OpenCodeAcpSignals | undefined
   const acpContent = createAcpContent()
-  // 포트 prompt(0353 · ADR-021) — 함께 도착한 prompt 묶음을 한 번의 입장으로 넘긴다(handPrompts).
+  // `session/prompt`(0353 · ADR-021) — 앞 입력들과 본 prompt 묶음을 한 번의 입장으로 넘긴다(handPrompts).
   const prompts = createAcpPromptQueue(lifecycle, (group, control) => handPrompts(group, control))
   // 열기만 한 채널(0353): run() 이 연결·준비를 마치면 opened, 첫 prompt 가 세션을 정하면 started 다.
   const opened = Promise.withResolvers<void>()
@@ -257,7 +262,7 @@ export function openCodeChannel(
   }
   // 백그라운드 사실은 그 하네스 신호의 ACP 갱신 바로 뒤에 낸다 — 넘기는 동안이면 함께 미루고 닫힌 채널이면 버린다.
   const sendFacts = (facts: readonly BackgroundFact[]): void => {
-    if (!closed) deliver(() => sendProviderValues(req.acpClient, facts))
+    if (!closed) deliver(() => sendProviderValues(output, facts))
   }
   const abortSession = async (id: string): Promise<void> => {
     await client?.session.abort(
@@ -384,7 +389,7 @@ export function openCodeChannel(
   ): Promise<void> => {
     signal.throwIfAborted()
     if (!client || !connection) throw openCodePreparationError('events')
-    // 포트 prompt 는 처리기가 보내는 순간 전달됨이다(0353 D-003) — 수락 전 울타리가 없다.
+    // `session/prompt` 는 처리기가 보내는 순간 전달됨이다(0353 D-003) — 수락 전 울타리가 없다.
     const canSubmit = port ? undefined : initial ? req.canSubmitInitial : next.canSubmit
     const preludes = initial && !req.openOnly ? (req.preludes ?? []) : []
     const recovering = port ? port.recovering : initial
@@ -553,7 +558,7 @@ export function openCodeChannel(
     }
     if (!closed) for (const step of pending) step()
   }
-  // 포트 prompt 묶음 넘기기(0353) — 마지막이 본 prompt 고 앞 prompt 들은 응답 없이 그 앞에 저장한다. 요청 키가
+  // prompt 묶음 넘기기(0353) — 마지막이 본 prompt 고 앞 prompt 들은 응답 없이 그 앞에 저장한다. 요청 키가
   // echo 상관키다. 열기만 한 채널의 첫 묶음이 세션을 만든다(지금 첫 제출과 같다).
   const handPrompts: AcpPromptHand = async (group, control) => {
     // 실패 은퇴는 SSE 정리를 기다린 뒤에야 controller 를 끊는다 — 그 사이 입력은 새 채널로 보낸다.
@@ -601,9 +606,8 @@ export function openCodeChannel(
       })
     } catch (error) {
       if (current.signal.aborted && !responseOpen) {
-        // 지금처럼 중단을 알린다. 넘긴 뒤의 중단은 넘긴 것으로 본다(하네스가 받았을 수 있다).
+        // 빈 응답의 끝으로 중단을 알린다. 넘긴 뒤(responseOpen)의 중단은 넘긴 것으로 본다.
         abortedBeforeRunning()
-        if (ids) return ids
         throw error
       }
       if (error instanceof McpAdmissionError)
@@ -730,7 +734,7 @@ export function openCodeChannel(
                   // 사용자 응답 요청(ADR-023) — 요청이 속한 세션의 ACP 요청으로 처리기 client 에 낸다. 채널 세션의
                   // 요청이 나가 있는 동안 requires_action 이다(수명 기계).
                   // 도구 호출 없는 권한의 subject 는 그 권한 요청이다.
-                  acpUserRequester(req.acpClient, lifecycle, () =>
+                  acpUserRequester(output, lifecycle, () =>
                     activity!.requestTarget(
                       event.properties.sessionID,
                       event.properties.tool?.callID ??
@@ -889,7 +893,31 @@ export function openCodeChannel(
       ended = true
     }
   }
-  const live: LiveTurn = {
+  return {
+    agent: acpAgentApp(output, {
+      // 모든 Orcinus orca 입력(0353) — 블록을 턴 입력으로 되돌려 지금과 같은 파트를 만든다.
+      prompt: (request) => prompts.prompt(request),
+      classifyError: (error) => classifyOpenCodeError(error, 'provider_connection_error'),
+      // OpenCode 는 남은 입력을 갖지 않는다 — 영수증은 늘 "잔여 없음" 이다.
+      cancel: async () => {
+        if (closed) return { stillQueued: [] }
+        // 넘기기 전의 prompt 는 바로 거부한다 — 처리기가 그 입력을 사용자에게 돌려준다.
+        prompts.cancelUnsent()
+        lifecycle.cancelRequested()
+        admission.abort()
+        if (!sessionId) {
+          controller.abort()
+          return { stillQueued: [] }
+        }
+        interrupted = responseOpen
+        submissionEpoch++
+        mainApproval.abort()
+        if (responseOpen) await abortSession(sessionId)
+        return { stillQueued: [] }
+      },
+      setConfigOption: (request) => acpConfig.set(request),
+      close
+    }),
     providerGeneration: generation,
     async submitInitial(signal) {
       initialCallerSignal = signal
@@ -971,31 +999,6 @@ export function openCodeChannel(
       }
       return { kind: 'accepted' }
     },
-    interrupt: async () => {
-      if (closed) return { stillQueued: [] }
-      // 넘기기 전의 prompt 는 바로 거부한다(ACP session/cancel) — 처리기가 그 입력을 사용자에게 돌려준다.
-      prompts.cancelUnsent()
-      lifecycle.cancelRequested()
-      admission.abort()
-      if (!sessionId) {
-        controller.abort()
-        return { stillQueued: [] }
-      }
-      interrupted = responseOpen
-      submissionEpoch++
-      mainApproval.abort()
-      if (responseOpen) await abortSession(sessionId)
-      return { stillQueued: [] }
-    },
-    acp: {
-      // 모든 Orcinus orca 입력(0353) — 블록을 턴 입력으로 되돌려 지금과 같은 파트를 만든다.
-      prompt: (request) => prompts.prompt(request),
-      // session/cancel 은 interrupt 와 같은 동작이다(영수증만 버린다).
-      cancel: async () => {
-        await live.interrupt()
-      },
-      setConfigOption: (request) => acpConfig.set(request)
-    } satisfies AcpAgentPort,
     setPermissionMode: async () => {
       throw new Error('OpenCode 권한은 도구 요청마다 승인합니다.')
     },
@@ -1008,5 +1011,4 @@ export function openCodeChannel(
     },
     backgroundTask: async () => false
   }
-  return live
 }

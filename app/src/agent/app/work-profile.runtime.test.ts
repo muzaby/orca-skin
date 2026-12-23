@@ -27,6 +27,7 @@ import { prepareAgentExtensionProfile } from './harnesses/registry'
 import { sendPrepared } from '../adapters/claude/prepared.testfixture'
 import { providerValueClient } from '../adapters/common/acp-background-facts.testfixture'
 import { acpApprovalClient } from '../adapters/common/acp-requests.testfixture'
+import { connectAcp } from '../adapters/common/acp-connection.testfixture'
 
 let nativeConfig: string
 beforeEach(async () => {
@@ -63,14 +64,16 @@ it('keeps Work questions, denied tools and cancellation on existing SDK control 
       ? { behavior: 'allow' as const, updatedInput: { answers: { Format: 'Markdown' } } }
       : { behavior: 'deny' as const, message: 'fixture denied' }
   )
-  const live = await sendPrepared(new ClaudeAdapter(), {
-    sessionId: 'work-runtime-session',
-    cwd: resolve('.'),
-    env: { CLAUDE_CONFIG_DIR: nativeConfig },
-    text: 'fixture',
-    extensions: await workExtensions(),
-    acpClient: acpApprovalClient(approve)
-  })
+  const live = connectAcp(
+    await sendPrepared(new ClaudeAdapter(), {
+      sessionId: 'work-runtime-session',
+      cwd: resolve('.'),
+      env: { CLAUDE_CONFIG_DIR: nativeConfig },
+      text: 'fixture',
+      extensions: await workExtensions()
+    }),
+    acpApprovalClient(approve)
+  )
   try {
     const options: Options = mock.query.mock.calls[0][0].options
     expect(options.plugins).toEqual([
@@ -221,14 +224,16 @@ it('preserves Work background notifications as provider events without asking fo
     }
   )
   const collected = providerValueClient()
-  const live = await sendPrepared(new ClaudeAdapter(), {
-    sessionId: 's1',
-    cwd: resolve('.'),
-    env: { CLAUDE_CONFIG_DIR: nativeConfig },
-    text: 'fixture',
-    extensions: await workExtensions(),
-    acpClient: { ...acpApprovalClient(approve), extension: collected.client.extension }
-  })
+  const live = connectAcp(
+    await sendPrepared(new ClaudeAdapter(), {
+      sessionId: 's1',
+      cwd: resolve('.'),
+      env: { CLAUDE_CONFIG_DIR: nativeConfig },
+      text: 'fixture',
+      extensions: await workExtensions()
+    }),
+    { ...acpApprovalClient(approve), extension: collected.client.extension }
+  )
   try {
     const events: (BackgroundFact | ProviderMessageRecord)[] = collected.values
     await live.run()

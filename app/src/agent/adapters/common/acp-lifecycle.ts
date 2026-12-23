@@ -9,7 +9,8 @@
 // - 닫기: 진행 중이면 idle(cancelled), 삽입을 기다리던 prompt 는 요청 취소(-32800)로 거부한다.
 
 import { randomUUID } from 'node:crypto'
-import { isOoAcpExtension, type OoAcpSessionUpdate } from './acp-extensions'
+import type { AcpAgentOutput } from './acp-agent-app'
+import type { OoAcpSessionNotification, OoAcpSessionUpdate } from './acp-extensions'
 import { SEGMENT_META } from '../../../shared/session-segment'
 import type {
   AcpError,
@@ -24,7 +25,6 @@ import {
   ACP_ORIGIN_META,
   ACP_REQUEST_CANCELLED,
   AcpPortError,
-  type AcpClientPort,
   type AcpLifecycleSignal
 } from './acp-port'
 
@@ -72,7 +72,7 @@ const notInserted = (): AcpPortError =>
   new AcpPortError({ code: ACP_REQUEST_CANCELLED, message: '채널이 닫혀 삽입되지 않았다' })
 
 export function createAcpLifecycle(
-  client?: AcpClientPort,
+  output: Pick<AcpAgentOutput, 'update'>,
   sessionId = '',
   newId: () => string = randomUUID
 ): AcpLifecycle {
@@ -127,13 +127,7 @@ export function createAcpLifecycle(
       held.push({ update, session })
       return
     }
-    try {
-      const sessionId = session ?? bound
-      if (isOoAcpExtension(update)) client?.extension?.({ sessionId, update })
-      else client?.update({ sessionId, update })
-    } catch {
-      // client 는 던지지 않는다는 계약이다. 던져도 하네스 흐름은 멈추지 않는다.
-    }
+    output.update({ sessionId: session ?? bound, update } as OoAcpSessionNotification)
   }
   const enter = (next: 'running' | 'requires_action'): void => {
     if (state === next) return

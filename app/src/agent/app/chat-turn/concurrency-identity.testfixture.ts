@@ -7,8 +7,8 @@ import {
   type ClassifiedError
 } from '../../../shared/ipc'
 import type { SessionEvent } from '../../../shared/session-events'
-import type { AcpSessionUpdate, AcpUpdateSessionNotification } from '../../../shared/acp/v2'
-import type { AcpClientPort } from '../../adapters/common/acp-port'
+import type { AcpSessionUpdate } from '../../../shared/acp/v2'
+import { fakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
 import { sessionLeaseKey } from '../../shared/lease-key'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { SteerFlushBatch, TurnRequest } from '../../adapters/common/turn'
@@ -51,42 +51,28 @@ export function concurrencyFixture(
     initial?: string
   } = {}
 ) {
-  const queue: AcpUpdateSessionNotification[] = []
-  let client: AcpClientPort | undefined
-  let wake: (() => void) | undefined
-  let closed = false
+  const fake = fakeAcpAgent()
+  const ended = Promise.withResolvers<void>()
   const pushed: string[] = []
   const eventsAtPush: Array<Array<{ type: string }>> = []
   const live: LiveTurn = {
+    agent: fake.agent,
     run: async () => {
-      while (!closed) {
-        while (queue.length) client?.update(queue.shift()!)
-        if (!closed)
-          await new Promise<void>((resolve) => {
-            wake = resolve
-          })
-      }
+      await ended.promise
       return { unbound: [] }
     },
-    close: () => {
-      closed = true
-      wake?.()
-    },
+    close: () => ended.resolve(),
     pushTurn: async (input) => {
       eventsAtPush.push(vi.mocked(sendChatEvent).mock.calls.map((call) => call[1]))
       pushed.push(input.text)
       return { kind: 'accepted' }
     },
-    interrupt: vi.fn(async () => undefined),
     setPermissionMode: async () => {},
     setModel: async () => {},
     stopTask: async () => {},
     backgroundTask: async () => false
   }
-  const sendMessage = vi.fn((req: TurnRequest) => {
-    client = req.acpClient
-    return live
-  })
+  const sendMessage = vi.fn<(req: TurnRequest) => LiveTurn>(() => live)
   const runtime = new SessionRuntime({
     id: 'claude',
     sendMessage,
@@ -270,8 +256,7 @@ export function concurrencyFixture(
       beforePrepare = callback
     },
     emit: (...updates: AcpSessionUpdate[]) => {
-      for (const update of updates) queue.push({ sessionId: 's1', update })
-      wake?.()
+      for (const update of updates) fake.client.update({ sessionId: 's1', update })
     },
     stop: () => invokeChannel(CHANNELS.chatCancel, { sessionId: 's1' }, owner),
     sendNow: (raw: unknown = { sessionId: 's1' }) =>

@@ -1,4 +1,4 @@
-// 0357 MD-01 UT — 처리기 상태의 멈출 대상 색인(cancelTarget · toolCallSession · reset, ADR-025).
+// 0357 MD-01 UT — 처리기 상태의 멈출 대상 색인(cancelTarget · toolCallSession, ADR-025).
 import { describe, expect, it } from 'vitest'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 import { createAcpSessionState } from './acp-session-state'
@@ -7,7 +7,7 @@ const TASK = 'com.orcinus-orca/task'
 
 describe('acp-session-state cancelTarget / toolCallSession', () => {
   it('터미널: cancel 능력 알림만 대상이고, capabilities: null · exitStatus · 능력 없음은 대상이 아니다', () => {
-    const s = createAcpSessionState({ update: () => undefined })
+    const s = createAcpSessionState()
     const u = (update: AcpSessionUpdate, sessionId = 's1'): void => s.update({ sessionId, update })
 
     u({ sessionUpdate: 'terminal_update', terminalId: 'b1', capabilities: { cancel: {} } })
@@ -26,7 +26,7 @@ describe('acp-session-state cancelTarget / toolCallSession', () => {
   })
 
   it('합성 도구 호출: cancel 능력 + in_progress 만 대상이고, completed · failed · cancelled · 능력 없음은 대상이 아니다', () => {
-    const s = createAcpSessionState({ update: () => undefined })
+    const s = createAcpSessionState()
     const u = (update: AcpSessionUpdate, sessionId = 's1'): void => s.update({ sessionId, update })
 
     u({
@@ -62,7 +62,7 @@ describe('acp-session-state cancelTarget / toolCallSession', () => {
   })
 
   it('하위 세션: cancel 능력 + taskId 만 대상이고, running 유지 · idle 제외 · 다른 작업·능력 없음 제외', () => {
-    const s = createAcpSessionState({ update: () => undefined })
+    const s = createAcpSessionState()
     const u = (update: AcpSessionUpdate, sessionId = 's1'): void => s.update({ sessionId, update })
 
     u({
@@ -95,8 +95,8 @@ describe('acp-session-state cancelTarget / toolCallSession', () => {
     expect(s.cancelTarget('other')).toEqual({ kind: 'session', sessionId: 'subagent:other' })
   })
 
-  it('세션 추적과 reset: 하위 세션 안 터미널·도구 호출은 하위 세션 id · toolCallSession 폴백 · reset 이 모두 비운다', () => {
-    const s = createAcpSessionState({ update: () => undefined })
+  it('세션 추적: 하위 세션 안 터미널·도구 호출은 하위 세션 id 이고, 모르는 도구 호출은 채널 세션이다', () => {
+    const s = createAcpSessionState()
     expect(s.toolCallSession('tc1')).toBeUndefined()
 
     s.update({
@@ -135,11 +135,5 @@ describe('acp-session-state cancelTarget / toolCallSession', () => {
     })
     expect(s.toolCallSession('task:w-child')).toBe('subagent:child')
     expect(s.toolCallSession('other-tc')).toBe('root-s')
-
-    s.reset()
-    expect(s.cancelTarget('b-child')).toBeUndefined()
-    expect(s.cancelTarget('w-child')).toBeUndefined()
-    expect(s.toolCallSession('task:w-child')).toBeUndefined()
-    expect(s.toolCallSession('other-tc')).toBeUndefined()
   })
 })

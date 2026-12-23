@@ -5,11 +5,8 @@ import type { SessionEvent } from '../../../shared/session-events'
 import { sessionLeaseKey } from '../../shared/lease-key'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { SteerFlushBatch, TurnRequest } from '../../adapters/common/turn'
-import {
-  OO_SCHEDULES_UPDATE,
-  type OoAcpExtensionNotification
-} from '../../adapters/common/acp-extensions'
-import type { AcpClientPort } from '../../adapters/common/acp-port'
+import { fakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
+import { OO_SCHEDULES_UPDATE } from '../../adapters/common/acp-extensions'
 import type { AcpSessionUpdate, AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 import type { LiveTurn } from '../../../node/adapters/common/types'
 import { SessionRuntime } from '../../features/sessions/session-runtime'
@@ -97,51 +94,29 @@ function stateUpdate(state: PortState): AcpUpdateSessionNotification {
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function fixture(options: { activeChain?: boolean } = {}) {
-  type Item =
-    | { update: AcpUpdateSessionNotification }
-    | { extension: OoAcpExtensionNotification }
-    | { foreground: PortState }
-  const queue: Item[] = []
-  let client: AcpClientPort | undefined
-  let wake: (() => void) | undefined
-  let closed = false
+  const cancel = vi.fn(async () => undefined)
+  const fake = fakeAcpAgent({ cancel })
+  const ended = Promise.withResolvers<void>()
   const pushed: string[] = []
   const eventsAtPush: Array<Array<{ type: string }>> = []
   const live: LiveTurn = {
+    agent: fake.agent,
     run: async () => {
-      while (!closed) {
-        while (queue.length) {
-          const item = queue.shift()!
-          if ('update' in item) client?.update(item.update)
-          else if ('extension' in item) client?.extension?.(item.extension)
-          else client?.update(stateUpdate(item.foreground))
-        }
-        if (!closed)
-          await new Promise<void>((resolve) => {
-            wake = resolve
-          })
-      }
+      await ended.promise
       return { unbound: [] }
     },
-    close: () => {
-      closed = true
-      wake?.()
-    },
+    close: () => ended.resolve(),
     pushTurn: async (input) => {
       eventsAtPush.push(vi.mocked(sendChatEvent).mock.calls.map((call) => call[1]))
       pushed.push(input.text)
       return { kind: 'accepted' }
     },
-    interrupt: vi.fn(async () => undefined),
     setPermissionMode: async () => {},
     setModel: async () => {},
     stopTask: async () => {},
     backgroundTask: async () => false
   }
-  const sendMessage = vi.fn((req: TurnRequest) => {
-    client = req.acpClient
-    return live
-  })
+  const sendMessage = vi.fn<(req: TurnRequest) => LiveTurn>(() => live)
   const runtime = new SessionRuntime({
     id: 'claude',
     sendMessage,
@@ -294,6 +269,8 @@ function fixture(options: { activeChain?: boolean } = {}) {
     pushed,
     pendingMessages,
     listenRelease,
+    cancel,
+    settled: fake.settled,
     run,
     warm: async (text = request.text) => {
       for await (const event of runtime.send({ ...request, text })) {
@@ -305,29 +282,23 @@ function fixture(options: { activeChain?: boolean } = {}) {
       beforePrepare = callback
     },
     emit: (...updates: AcpSessionUpdate[]) => {
-      for (const update of updates) queue.push({ update: { sessionId: 's1', update } })
-      wake?.()
+      for (const update of updates) fake.client.update({ sessionId: 's1', update })
     },
     emitChild: (sessionId: string, ...updates: AcpSessionUpdate[]) => {
-      for (const update of updates) queue.push({ update: { sessionId, update } })
-      wake?.()
+      for (const update of updates) fake.client.update({ sessionId, update })
     },
     emitSchedules: (nextSchedules: SessionSchedule[], pendingWakeup?: boolean) => {
-      queue.push({
-        extension: {
-          sessionId: 's1',
-          update: {
-            sessionUpdate: OO_SCHEDULES_UPDATE,
-            schedules: nextSchedules,
-            ...(pendingWakeup !== undefined ? { pendingWakeup } : {})
-          }
+      fake.client.extension({
+        sessionId: 's1',
+        update: {
+          sessionUpdate: OO_SCHEDULES_UPDATE,
+          schedules: nextSchedules,
+          ...(pendingWakeup !== undefined ? { pendingWakeup } : {})
         }
       })
-      wake?.()
     },
     portState: (foreground: PortState) => {
-      queue.push({ foreground })
-      wake?.()
+      fake.client.update(stateUpdate(foreground))
     },
     stop: () => invokeChannel(CHANNELS.chatCancel, { sessionId: 's1' }, owner),
     sendNow: (raw: unknown = { sessionId: 's1' }) =>
@@ -430,7 +401,8 @@ describe('0250 queued input and send now through real runtime and handlers', () 
       f.queueHeld('second', 'second-id')
       await f.sendNow()
       await f.sendNow()
-      expect(f.live.interrupt).toHaveBeenCalledTimes(1)
+      await f.settled()
+      expect(f.cancel).toHaveBeenCalledTimes(1)
       expect(f.persistence.finalizeTurn).toHaveBeenCalledTimes(1)
       expect(
         vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'prompt.cancelled')
@@ -512,7 +484,8 @@ describe('0250 queued input and send now through real runtime and handlers', () 
           f.queueHeld('continue', 'held1')
           if (action === 'send-now') await f.sendNow()
           else await f.stop()
-          expect(f.live.interrupt).toHaveBeenCalledTimes(1)
+          await f.settled()
+          expect(f.cancel).toHaveBeenCalledTimes(1)
           expect(f.persistence.finalizeTurn).toHaveBeenCalledTimes(1)
           expect(f.lease.controller.signal.aborted).toBe(false)
           f.portState('idle')
@@ -550,7 +523,8 @@ describe('0250 queued input and send now through real runtime and handlers', () 
       await expect(f.sendNow({ sessionId: '' })).rejects.toBeDefined()
       await tick()
       await expect(f.sendNow()).resolves.toBeUndefined()
-      expect(f.live.interrupt).not.toHaveBeenCalled()
+      await f.settled()
+      expect(f.cancel).not.toHaveBeenCalled()
     } finally {
       f.cleanup()
       await running
@@ -624,7 +598,8 @@ describe('0250 queued input and send now through real runtime and handlers', () 
       await tick()
       expect(f.runtime.responding).toBe(false)
       await f.sendNow()
-      expect(f.live.interrupt).not.toHaveBeenCalled()
+      await f.settled()
+      expect(f.cancel).not.toHaveBeenCalled()
       expect(f.pendingMessages.pending('s1')).toHaveLength(1)
       release()
       await tick()
@@ -660,7 +635,8 @@ describe('0250 queued input and send now through real runtime and handlers', () 
         // 유휴 수신은 enqueue 직후 릴리즈되어 전달한다. 판정 시점만 held로 구성해 무중단을 관측한다.
         f.pendingMessages.enqueue('s1', { text: 'next' }, Date.now(), 'held1')
         await f.sendNow()
-        expect(f.live.interrupt).not.toHaveBeenCalled()
+        await f.settled()
+        expect(f.cancel).not.toHaveBeenCalled()
       } finally {
         f.cleanup()
         await running

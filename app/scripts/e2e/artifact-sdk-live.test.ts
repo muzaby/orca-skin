@@ -14,6 +14,7 @@ import { claudeToNormalized, type MapContext } from '../../src/agent/adapters/cl
 import type { RuntimeSessionAdapter } from '../../src/node/contracts/ports'
 import type { TurnContext } from '../../src/node/contracts/turn'
 import type { SessionEvent } from '../../src/shared/session-events'
+import { acpAgentApp, createAcpAgentOutput } from '../../src/agent/adapters/common/acp-agent-app'
 import { createAcpContent } from '../../src/agent/adapters/common/acp-content'
 import { createAcpLifecycle, applyAcpSignals } from '../../src/agent/adapters/common/acp-lifecycle'
 import { createPersistenceSender } from '../../src/agent/app/agent-host/persistence-sender'
@@ -90,7 +91,8 @@ it.skipIf(process.env.ORCINUS_ORCA_ARTIFACT_LIVE !== '1')(
       sendMessage(request) {
         const ctx: MapContext = { sessionId: '', cwd }
         const content = createAcpContent()
-        const lifecycle = createAcpLifecycle(request.acpClient)
+        const output = createAcpAgentOutput()
+        const lifecycle = createAcpLifecycle(output)
         const input = createSessionInputStream([{ content: request.text }])
         const handle = query({
           prompt: input.stream,
@@ -132,10 +134,15 @@ it.skipIf(process.env.ORCINUS_ORCA_ARTIFACT_LIVE !== '1')(
             input.close()
             handle.close()
           },
-          interrupt: async () => {
-            await handle.interrupt()
-            return undefined
-          },
+          agent: acpAgentApp(output, {
+            classifyError: () =>
+              makeClassifiedError('stream_error', 'live SDK failure', { retryable: false }),
+            cancel: async () => {
+              await handle.interrupt()
+              return undefined
+            },
+            close: () => handle.close()
+          }),
           setModel: async () => {},
           setPermissionMode: async () => {},
           stopTask: async () => {},

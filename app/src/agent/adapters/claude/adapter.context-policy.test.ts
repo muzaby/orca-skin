@@ -28,6 +28,7 @@ const { queryMock, setModel } = vi.hoisted(() => {
 vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: queryMock }))
 
 import { ClaudeAdapter } from './adapter'
+import { connectAcp } from '../common/acp-connection.testfixture'
 import { sendPrepared } from './prepared.testfixture'
 
 const gateway = { ANTHROPIC_BASE_URL: 'https://llm.example.test' }
@@ -90,16 +91,16 @@ describe('0245 AC3 — all three execution model sites and model changes', () =>
       ANTHROPIC_DEFAULT_OPUS_MODEL: 'gw-opus-4.7',
       ANTHROPIC_DEFAULT_SONNET_MODEL: 'internal-llm'
     }
-    const live = await sendPrepared(new ClaudeAdapter(), base({ model: 'sonnet', env }))
+    const live = connectAcp(await sendPrepared(new ClaudeAdapter(), base({ model: 'sonnet', env })))
     expect(queryMock.mock.calls[0][0].options.model).toBe('sonnet')
-    await live.acp!.setConfigOption!({
+    await live.acp.setConfigOption({
       sessionId: 's',
       configId: 'model',
       type: 'id',
       value: 'opus'
     })
     await live.pushTurn!({ text: 'next' })
-    await live.acp!.setConfigOption!({
+    await live.acp.setConfigOption({
       sessionId: 's',
       configId: 'model',
       type: 'id',

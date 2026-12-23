@@ -13,7 +13,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { AcpPromptRequest, AcpPromptResponse, AcpSessionUpdate } from '../../../shared/acp/v2'
 import type { ProcessorEvent } from '../../contracts/session-facts'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { AcpAgentPort, AcpClientPort } from '../../adapters/common/acp-port'
+import { fakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
 import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
@@ -41,6 +41,7 @@ type Channel = {
   index: number
   insert(messageId: string, session?: string): void
   respond(updates: AcpSessionUpdate[], provider?: (BackgroundFact | ProviderMessageRecord)[]): void
+  settled(): Promise<void>
   close(): void
 }
 
@@ -74,12 +75,15 @@ const textOf = (events: ProcessorEvent[]): string[] =>
 function createFixture(handler: PromptHandler) {
   let channels = 0
   const opened: Channel[] = []
-  const open = (req: TurnRequest): LiveTurn => {
+  const open = (): LiveTurn => {
     const index = ++channels
-    const client = req.acpClient as AcpClientPort
+    const { agent, client, settled } = fakeAcpAgent({
+      prompt: (request) => handler(request, channel) ?? new Promise(() => undefined)
+    })
     let resolveRun: (() => void) | undefined
     const channel: Channel = {
       index,
+      settled,
       insert: (messageId, session = 's1') =>
         client.update({
           sessionId: session,
@@ -87,7 +91,7 @@ function createFixture(handler: PromptHandler) {
         }),
       respond: (updates, provider) => {
         for (const value of provider ?? [])
-          client.extension?.({
+          client.extension({
             sessionId: value.sessionId,
             update:
               value.type === 'provider.message'
@@ -101,11 +105,8 @@ function createFixture(handler: PromptHandler) {
       }
     }
     opened.push(channel)
-    const acp: AcpAgentPort = {
-      prompt: (request) => handler(request, channel) ?? new Promise(() => undefined),
-      cancel: async () => {}
-    }
     return {
+      agent,
       run: () =>
         new Promise<{ unbound: [] }>((resolve) => {
           resolveRun = () => resolve({ unbound: [] })
@@ -113,11 +114,9 @@ function createFixture(handler: PromptHandler) {
       close: () => channel.close(),
       pushTurn: async () => ({ kind: 'accepted' }),
       setPermissionMode: async () => {},
-      interrupt: async () => undefined,
       setModel: async () => {},
       stopTask: async () => {},
-      backgroundTask: async () => false,
-      acp
+      backgroundTask: async () => false
     }
   }
   const adapter = {
@@ -313,11 +312,11 @@ describe('SessionRuntime 삽입 표지·대조 — 0354 표 C1 (VP-08)', () => {
     const ch = f.opened[0]
     ch.insert('drained-msg')
     firstResp.resolve({ messageId: 'drained-msg' })
-    await tick()
+    await ch.settled()
     expect(f.runtime.hasUnframedBacklog).toBe(false)
 
     ch.respond([ended])
-    await tick()
+    await ch.settled()
     expect(f.runtime.hasUnframedBacklog).toBe(false)
   })
 
@@ -331,11 +330,11 @@ describe('SessionRuntime 삽입 표지·대조 — 0354 표 C1 (VP-08)', () => {
     })
 
     await f.send()
-    await tick()
     const ch = f.opened[0]
+    await ch.settled()
 
     ch.insert('unsolicited-outside')
-    await tick()
+    await ch.settled()
     expect(f.runtime.hasUnframedBacklog).toBe(false)
 
     const listenPromise = f.listen()

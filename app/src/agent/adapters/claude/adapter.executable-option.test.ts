@@ -48,6 +48,7 @@ import type { TurnRequest } from '../common/turn'
 import { getTemporaryFilesPath } from '../../../node/infra/config/temp-path'
 import { sendPrepared } from './prepared.testfixture'
 import { acpApprovalClient } from '../common/acp-requests.testfixture'
+import { connectAcp } from '../common/acp-connection.testfixture'
 
 // Native catalog discovery must not read the developer's installed plugins.
 const isolatedConfig = join(tmpdir(), `orcinus-orca-executable-config-${randomUUID()}`)
@@ -318,16 +319,18 @@ describe('Claude 공통 실행 옵션', () => {
         .mockResolvedValueOnce({ behavior: 'allow', updatedInput: { command: 'approved command' } })
         .mockResolvedValueOnce({ behavior: 'deny', message: 'fixture deny' })
       queryMock.mockClear()
-      await sendPrepared(new ClaudeAdapter(), {
-        sessionId: 'fixture-session',
-        text: 'hello',
-        cwd: '/ws/project',
-        acpClient: acpApprovalClient(requestApproval),
-        extensions: {
-          ...(kind === 'work' ? { agentProfileKey: 'work:fixture' } : {}),
-          skills: []
-        }
-      })
+      connectAcp(
+        await sendPrepared(new ClaudeAdapter(), {
+          sessionId: 'fixture-session',
+          text: 'hello',
+          cwd: '/ws/project',
+          extensions: {
+            ...(kind === 'work' ? { agentProfileKey: 'work:fixture' } : {}),
+            skills: []
+          }
+        }),
+        acpApprovalClient(requestApproval)
+      )
       const options = optionsOfFirstCall()
       expect(options).not.toHaveProperty('allowedTools')
       expect(options).not.toHaveProperty('tools')
@@ -364,7 +367,7 @@ describe('Claude 공통 실행 옵션', () => {
             requestId: 'fixture-request'
           }
         },
-        context.signal
+        expect.any(AbortSignal)
       )
     }
   )

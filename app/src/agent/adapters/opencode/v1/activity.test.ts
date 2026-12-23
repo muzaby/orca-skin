@@ -203,7 +203,9 @@ describe('OpenCode owned activity', () => {
       message: { text: 'Last child output' },
       nativeMessageId: 'a1'
     })
-    expect(events.filter((value) => (value as { type: string }).type === 'turn.ended')).toHaveLength(0)
+    expect(
+      events.filter((value) => (value as { type: string }).type === 'turn.ended')
+    ).toHaveLength(0)
     expect(mapper.finish()).toEqual([])
   })
   it('routes child text and namespaced tools to their parent, ignoring unrelated sessions', () => {

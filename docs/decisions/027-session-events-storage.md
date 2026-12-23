@@ -1,6 +1,6 @@
 # ADR-027 — 턴 저장 스트림의 페이로드는 세션 이벤트이고, ACP 값은 처리기가 받은 갱신 그대로 싣는다
 
-- 상태: 수락 (H5 1단계 저장 쪽 완료; 화면 중계·Work 구간 기준 전환은 2단계, 셸 이름은 3단계, 짝 장치·옛 이름 제거와 SDK 연결은 4단계)
+- 상태: 수락 (H5 1단계 저장 쪽 완료; 화면 중계·Work 구간 기준 전환은 2단계, 셸 이름은 3단계, 짝 장치·옛 이름 제거와 SDK 연결은 4단계 — SDK 연결은 [ADR-030](030-acp-sdk-connect.md))
 - 날짜: 2026-12-16
 - 관련 문서: [구현 계획](../handoff/0359-session-events-storage/plan.md) · [H5 시리즈 설계](../handoff/0359-session-events-storage/design.md)
 - 관련 ADR: [ADR-015](015-acp-v2-session-protocol.md)(결정 4 의 저장 쪽 실현) · [ADR-016](016-session-publisher.md) · [ADR-026](026-acp-sdk-adoption.md) · [ADR-028](028-session-events-screen.md)(2단계 창·Work 구간 id 전환)

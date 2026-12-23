@@ -10,8 +10,8 @@ import type { SessionRuntimeState } from '../../agent/contracts/session-state'
 // 어댑터 raw 핸들(`LiveTurn`) 위에 abort 표시 훅(markAborted)과 원인 플래그(cancelled)를
 // 더한다. 이 표면은 SessionRuntime 이 소유(어댑터 raw 핸들엔 없음)하므로 optional 로 둔다 —
 // raw `LiveTurn` 도 이 타입에 대입 가능(선택 필드 부재 허용).
-// 채널 실행(`run`)은 SessionRuntime 이 소유하므로 이 표면에서 뺀다.
-export interface RuntimeLiveTurn extends Omit<LiveTurn, 'run'> {
+// 채널 실행(`run`)과 ACP 연결(`agent`)은 SessionRuntime 이 소유하므로 이 표면에서 뺀다.
+export interface RuntimeLiveTurn extends Omit<LiveTurn, 'run' | 'agent'> {
   markAborted?(cause: 'user_cancelled' | 'retry'): void
   readonly spawnedModel?: string
   readonly spawnedPermissionModel?: string
@@ -31,13 +31,12 @@ export interface RuntimeSessionAdapter extends Pick<
   sendMessage(req: TurnRequest): LiveTurn
 }
 
-// 런타임 **거버넌스** 표면(0151) — `interrupt` 만 좁힌 RuntimeLiveTurn.
+// 런타임 **거버넌스** 표면(0151) — RuntimeLiveTurn 에 턴 중단을 더한다.
 //
-// 어댑터 raw 핸들의 `interrupt()` 는 SDK 제어 호출이라 영수증(still_queued)을 돌려주지만,
-// 거버넌스의 `interrupt()` 는 "이 턴을 중단 표시" 라는 **다른 행위**다 — `markAborted` 가 SDK
-// 호출을 fire-and-forget 으로 걸고, 영수증은 비동기로 도착해 `TurnRequest.captureInterruptReceipt`
-// 위임으로 컴포지션 루트에 올라간다. 반환값으로 받을 수 있는 자리가 아니다.
-export interface GovernedLiveTurn extends Omit<RuntimeLiveTurn, 'interrupt'> {
+// `interrupt()` 는 "이 턴을 중단 표시" 하는 행위다 — `markAborted` 가 채널에 ACP `session/cancel` 을 보내고 기다리지
+// 않는다. 영수증(still_queued)은 비동기로 도착해 `TurnRequest.captureInterruptReceipt` 위임으로 컴포지션 루트에 올라간다.
+// 반환값으로 받을 수 있는 자리가 아니다.
+export interface GovernedLiveTurn extends RuntimeLiveTurn {
   interrupt(): Promise<void>
 }
 
@@ -47,4 +46,6 @@ export interface ManagedRuntime extends GovernedLiveTurn {
   readonly state: SessionRuntimeState
   readonly reusable: boolean
   close(): void
+  /** 내리는 중인 채널이 닫으며 낸 것까지 다 받은 뒤에 풀린다. 앱 종료가 기다린다. */
+  retired?(): Promise<void>
 }

@@ -4,7 +4,8 @@ import type { AcpSessionUpdate } from '../../../../shared/acp/v2'
 import {
   ACP_INTERNAL_ERROR,
   ACP_REQUEST_CANCELLED,
-  AcpPortError,
+  type AcpPortError,
+  acpErrorData,
   acpPromptUnsent
 } from '../../common/acp-port'
 import { acpPromptRequest } from '../../common/acp-prompt'
@@ -12,6 +13,7 @@ import { McpAdmissionError, type TurnRequest } from '../../common/turn'
 import { openCodeChannel } from './channel'
 import type { OpenCodeClientLease } from './session-context'
 import { assistantMessage, openCodeEvent as event } from './adapter.testfixture'
+import { connectAcp } from '../../common/acp-connection.testfixture'
 
 const waitState = (fn: () => void): Promise<void> => vi.waitFor(fn)
 
@@ -87,15 +89,17 @@ function createHarness(
     text: 'initial',
     extensions: { skills: [] },
     ...(options.openOnly ? { openOnly: true as const } : {}),
-    ...(options.signal ? { signal: options.signal.signal } : {}),
-    acpClient: {
-      update: (note) => updates.push(note.update),
-      extension: () => undefined
-    }
+    ...(options.signal ? { signal: options.signal.signal } : {})
   }
 
   queue.push(event('server.connected', {}))
-  const live = openCodeChannel(req, async () => connection)
+  const live = connectAcp(
+    openCodeChannel(req, async () => connection),
+    {
+      update: (note) => updates.push(note.update),
+      extension: () => undefined
+    }
+  )
   const drained = live.run().catch(() => ({}))
 
   return { live, queue, updates, promptAsync, promptSync, abort, create, drained }
@@ -116,7 +120,7 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
     await new Promise((r) => setImmediate(r))
     expect(h.create).not.toHaveBeenCalled()
 
-    const p = h.live.acp!.prompt(acpPromptRequest('', { text: 'first' }, 'k1'))
+    const p = h.live.acp.prompt(acpPromptRequest('', { text: 'first' }, 'k1'))
     await waitState(() => expect(h.promptAsync).toHaveBeenCalledTimes(1))
     expect(h.create).toHaveBeenCalledTimes(1)
     const msgId = (h.promptAsync.mock.calls[0] as [{ messageID: string }])[0].messageID
@@ -129,7 +133,7 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
     const h = createHarness({ sessionId: null })
     await waitState(() => expect(h.create).toHaveBeenCalledTimes(1))
     await waitState(() => expect(h.promptAsync).toHaveBeenCalledTimes(1))
-    const p = h.live.acp!.prompt(acpPromptRequest('ses_created', { text: 'next' }, 'k2'))
+    const p = h.live.acp.prompt(acpPromptRequest('ses_created', { text: 'next' }, 'k2'))
     await waitState(() => expect(h.promptAsync).toHaveBeenCalledTimes(2))
     expect(h.create).toHaveBeenCalledTimes(1)
     const secondId = (h.promptAsync.mock.calls[1] as [{ messageID: string }])[0].messageID
@@ -140,8 +144,8 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
 
   it('함께 온 앞 prompt 는 noReply 로 본 prompt 보다 앞 id 로 저장된다', async () => {
     const h = createHarness({ openOnly: true })
-    const p1 = h.live.acp!.prompt(acpPromptRequest('s1', { text: '앞' }, 'pre'))
-    const p2 = h.live.acp!.prompt(acpPromptRequest('s1', { text: '본' }, 'main'))
+    const p1 = h.live.acp.prompt(acpPromptRequest('s1', { text: '앞' }, 'pre', true))
+    const p2 = h.live.acp.prompt(acpPromptRequest('s1', { text: '본' }, 'main'))
     await waitState(() => expect(h.promptAsync).toHaveBeenCalledTimes(1))
     expect(h.promptSync).toHaveBeenCalledTimes(1)
     const syncArg = h.promptSync.mock.calls[0][0] as { messageID: string; noReply: boolean }
@@ -156,7 +160,7 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
 
   it('실패 은퇴(session.error) 뒤 prompt 는 restart 로 거부한다', async () => {
     const h = createHarness({ openOnly: true })
-    const p1 = h.live.acp!.prompt(acpPromptRequest('s1', { text: 'ok' }, 'k1'))
+    const p1 = h.live.acp.prompt(acpPromptRequest('s1', { text: 'ok' }, 'k1'))
     await waitState(() => expect(h.promptAsync).toHaveBeenCalledTimes(1))
     const msgId = (h.promptAsync.mock.calls[0] as [{ messageID: string }])[0].messageID
     h.queue.push(userMsg(msgId))
@@ -168,8 +172,8 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
       } as never)
     )
     const outcome = await h.drained
-    const err = await h.live
-      .acp!.prompt(acpPromptRequest('s1', { text: 'after' }, 'k2'))
+    const err = await h.live.acp
+      .prompt(acpPromptRequest('s1', { text: 'after' }, 'k2'))
       .catch((e) => e)
     expect(acpPromptUnsent(err)).toBe('restart')
     expect(outcome).toBeDefined()
@@ -178,23 +182,23 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
 
   it('실행이 끝난 뒤(ended)와 요청 신호 중단 뒤 각각 failed 로 거부한다', async () => {
     const hEnded = createHarness({ openOnly: true })
-    const p1 = hEnded.live.acp!.prompt(acpPromptRequest('s1', { text: 'ok' }, 'k1'))
+    const p1 = hEnded.live.acp.prompt(acpPromptRequest('s1', { text: 'ok' }, 'k1'))
     await waitState(() => expect(hEnded.promptAsync).toHaveBeenCalledTimes(1))
     const msgId = (hEnded.promptAsync.mock.calls[0] as [{ messageID: string }])[0].messageID
     hEnded.queue.push(userMsg(msgId))
     await p1
     hEnded.queue.finish()
     await hEnded.drained
-    const errEnded = await hEnded.live
-      .acp!.prompt(acpPromptRequest('s1', { text: 'after-end' }, 'k2'))
+    const errEnded = await hEnded.live.acp
+      .prompt(acpPromptRequest('s1', { text: 'after-end' }, 'k2'))
       .catch((e) => e)
     expect(acpPromptUnsent(errEnded)).toBe('failed')
 
     const ac = new AbortController()
     const hAborted = createHarness({ openOnly: true, signal: ac })
     ac.abort()
-    const errAborted = await hAborted.live
-      .acp!.prompt(acpPromptRequest('s1', { text: 'after-abort' }, 'k3'))
+    const errAborted = await hAborted.live.acp
+      .prompt(acpPromptRequest('s1', { text: 'after-abort' }, 'k3'))
       .catch((e) => e)
     expect(acpPromptUnsent(errAborted)).toBe('failed')
     hAborted.live.close()
@@ -209,14 +213,17 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
         await dispatch([])
       }
     })
-    const errRetry = await h.live
-      .acp!.prompt(acpPromptRequest('s1', { text: 'one' }, 'k1'))
+    const errRetry = await h.live.acp
+      .prompt(acpPromptRequest('s1', { text: 'one' }, 'k1'))
       .catch((e) => e)
     expect(acpPromptUnsent(errRetry)).toBe('retry')
-    expect((errRetry as AcpPortError).cause).toBeInstanceOf(McpAdmissionError)
+    expect(acpErrorData(errRetry)?.['com.orcinus-orca/error']).toMatchObject({
+      message: '입장 거부',
+      provider: 'opencode'
+    })
 
     failAdmission = false
-    const p2 = h.live.acp!.prompt(acpPromptRequest('s1', { text: 'two' }, 'k2'))
+    const p2 = h.live.acp.prompt(acpPromptRequest('s1', { text: 'two' }, 'k2'))
     await waitState(() => expect(h.promptAsync).toHaveBeenCalledTimes(1))
     const msgId = (h.promptAsync.mock.calls[0] as [{ messageID: string }])[0].messageID
     h.queue.push(userMsg(msgId))
@@ -231,8 +238,8 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
         throw new Error('first http fail')
       }
     })
-    const firstErr = await hFirst.live
-      .acp!.prompt(acpPromptRequest('s1', { text: 'first' }, 'k1'))
+    const firstErr = await hFirst.live.acp
+      .prompt(acpPromptRequest('s1', { text: 'first' }, 'k1'))
       .catch((e) => e)
     expect(acpPromptUnsent(firstErr)).toBeUndefined()
     const firstOutcome = await hFirst.drained
@@ -250,7 +257,7 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
         return {}
       }
     })
-    const p1 = hCont.live.acp!.prompt(acpPromptRequest('s1', { text: 'first' }, 'k1'))
+    const p1 = hCont.live.acp.prompt(acpPromptRequest('s1', { text: 'first' }, 'k1'))
     await waitState(() => expect(hCont.promptAsync).toHaveBeenCalledTimes(1))
     const id1 = (hCont.promptAsync.mock.calls[0] as [{ messageID: string }])[0].messageID
     hCont.queue.push(userMsg(id1))
@@ -258,12 +265,12 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
     await p1
 
     failSecond = true
-    const contErr = await hCont.live
-      .acp!.prompt(acpPromptRequest('s1', { text: 'second' }, 'k2'))
+    const contErr = await hCont.live.acp
+      .prompt(acpPromptRequest('s1', { text: 'second' }, 'k2'))
       .catch((e) => e)
     expect(acpPromptUnsent(contErr)).toBe('failed')
-    expect((contErr as AcpPortError).error.code).toBe(ACP_INTERNAL_ERROR)
-    expect((contErr as AcpPortError).error.message).toBe('non-error failure')
+    expect((contErr as AcpPortError).code).toBe(ACP_INTERNAL_ERROR)
+    expect((contErr as AcpPortError).message).toBe('non-error failure')
     hCont.live.close()
   })
 
@@ -279,13 +286,15 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
         if (!sig.aborted) await dispatch([])
       }
     })
-    const pBefore = h.live.acp!.prompt(acpPromptRequest('s1', { text: 'before' }, 'k1'))
+    const pBefore = h.live.acp
+      .prompt(acpPromptRequest('s1', { text: 'before' }, 'k1'))
+      .catch((error: unknown) => error)
     await waitState(() => expect(releaseMcp).toBeDefined())
     await h.live.interrupt()
     releaseMcp()
-    const err = await pBefore.catch((e) => e)
+    const err = await pBefore
     expect(acpPromptUnsent(err)).toBe('retry')
-    expect((err as AcpPortError).error.code).toBe(ACP_REQUEST_CANCELLED)
+    expect((err as AcpPortError).code).toBe(ACP_REQUEST_CANCELLED)
     await h.drained
     expect(
       h.updates.some(
@@ -295,7 +304,7 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
     h.live.close()
 
     const hAfter = createHarness({ openOnly: true })
-    const pAfter = hAfter.live.acp!.prompt(acpPromptRequest('s1', { text: 'after' }, 'k2'))
+    const pAfter = hAfter.live.acp.prompt(acpPromptRequest('s1', { text: 'after' }, 'k2'))
     await waitState(() => expect(hAfter.promptAsync).toHaveBeenCalledTimes(1))
     const msgId = (hAfter.promptAsync.mock.calls[0] as [{ messageID: string }])[0].messageID
     await hAfter.live.interrupt()
@@ -307,18 +316,18 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
   it('run() 이 이벤트 대기 중일 때 signal 이 중단되면 ended 전이라도 failed 로 거부한다', async () => {
     const ac = new AbortController()
     const h = createHarness({ openOnly: true, signal: ac })
-    const p1 = h.live.acp!.prompt(acpPromptRequest('s1', { text: 'first' }, 'k1'))
+    const p1 = h.live.acp.prompt(acpPromptRequest('s1', { text: 'first' }, 'k1'))
     await waitState(() => expect(h.promptAsync).toHaveBeenCalledTimes(1))
     const id1 = (h.promptAsync.mock.calls[0] as [{ messageID: string }])[0].messageID
     h.queue.push(userMsg(id1))
     await p1
     // iterator.next() 가 멈춰 있어 ended 는 아직 false 다.
     ac.abort()
-    const err = await h.live
-      .acp!.prompt(acpPromptRequest('s1', { text: 'aborted' }, 'k-sig'))
+    const err = await h.live.acp
+      .prompt(acpPromptRequest('s1', { text: 'aborted' }, 'k-sig'))
       .catch((e) => e)
     expect(acpPromptUnsent(err)).toBe('failed')
-    expect((err as AcpPortError).error.code).toBe(ACP_REQUEST_CANCELLED)
+    expect((err as AcpPortError).code).toBe(ACP_REQUEST_CANCELLED)
     h.live.close()
   })
 
@@ -331,7 +340,7 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
         return {}
       }
     })
-    const p1 = h.live.acp!.prompt(acpPromptRequest('s1', { text: 'first' }, 'k1'))
+    const p1 = h.live.acp.prompt(acpPromptRequest('s1', { text: 'first' }, 'k1'))
     await waitState(() => expect(h.promptAsync).toHaveBeenCalledTimes(1))
     const id1 = (h.promptAsync.mock.calls[0] as [{ messageID: string }])[0].messageID
     h.queue.push(userMsg(id1))
@@ -339,11 +348,11 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
     await p1
 
     failSecond = true
-    const err = await h.live
-      .acp!.prompt(acpPromptRequest('s1', { text: 'second' }, 'k2'))
+    const err = await h.live.acp
+      .prompt(acpPromptRequest('s1', { text: 'second' }, 'k2'))
       .catch((e) => e)
     expect(acpPromptUnsent(err)).toBe('failed')
-    expect((err as AcpPortError).error.message).toBe('http boom')
+    expect((err as AcpPortError).message).toBe('http boom')
     h.live.close()
   })
 
@@ -363,7 +372,7 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
         await dispatch([])
       }
     })
-    const p1 = h.live.acp!.prompt(acpPromptRequest('s1', { text: 'first' }, 'k1'))
+    const p1 = h.live.acp.prompt(acpPromptRequest('s1', { text: 'first' }, 'k1'))
     await waitState(() => expect(h.promptAsync).toHaveBeenCalledTimes(1))
     const id1 = (h.promptAsync.mock.calls[0] as [{ messageID: string }])[0].messageID
     h.queue.push(userMsg(id1))
@@ -380,16 +389,19 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
     )
 
     holdSecond = true
-    const p2 = h.live.acp!.prompt(acpPromptRequest('s1', { text: 'second' }, 'k2'))
+    const p2 = h.live.acp
+      .prompt(acpPromptRequest('s1', { text: 'second' }, 'k2'))
+      .catch((error: unknown) => error)
     await waitState(() => expect(releaseMcp).toBeDefined())
     await h.live.interrupt()
     releaseMcp()
-    const err = await p2.catch((e) => e)
+    const err = await p2
     expect(acpPromptUnsent(err)).toBe('retry')
     await waitState(() =>
       expect(
         h.updates.some(
-          (u) => u.sessionUpdate === 'state_update' && u.state === 'idle' && u.stopReason === 'cancelled'
+          (u) =>
+            u.sessionUpdate === 'state_update' && u.state === 'idle' && u.stopReason === 'cancelled'
         )
       ).toBe(true)
     )
@@ -411,85 +423,28 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
         })
       }
     })
-    const p1 = h.live.acp!.prompt(acpPromptRequest('s1', { text: 'first' }, 'k1'))
+    const p1 = h.live.acp.prompt(acpPromptRequest('s1', { text: 'first' }, 'k1'))
     await waitState(() => expect(h.promptAsync).toHaveBeenCalledTimes(1))
     const id1 = (h.promptAsync.mock.calls[0] as [{ messageID: string }])[0].messageID
     h.queue.push(userMsg(id1))
     h.queue.push(idleEv())
     await p1
 
-    const p2 = h.live.acp!.prompt(acpPromptRequest('s1', { text: 'second' }, 'k2'))
+    const p2 = h.live.acp
+      .prompt(acpPromptRequest('s1', { text: 'second' }, 'k2'))
+      .catch((error: unknown) => error)
     await waitState(() => expect(h.promptAsync).toHaveBeenCalledTimes(2))
     await h.live.interrupt()
     rejectAsync(new Error('aborted after open'))
-    const err = await p2.catch((e) => e)
+    const err = await p2
     expect(acpPromptUnsent(err)).toBe('failed')
     expect(
       h.updates.some(
-        (u) => u.sessionUpdate === 'state_update' && u.state === 'idle' && u.stopReason === 'cancelled'
+        (u) =>
+          u.sessionUpdate === 'state_update' && u.state === 'idle' && u.stopReason === 'cancelled'
       )
     ).toBe(false)
     releaseAsync?.()
     h.live.close()
-  })
-
-  it('onMessageIds 직후 responseOpen 전 중단 예외가 나도 ids 가 있으면 거부하지 않는다', async () => {
-    const queue = createQueue()
-    const create = vi.fn(async () => ({ data: { id: 'ses_1' } }))
-    const connection = {
-      client: {
-        session: {
-          promptAsync: vi.fn(async () => ({})),
-          prompt: vi.fn(async () => ({})),
-          abort: vi.fn(async () => ({})),
-          create
-        },
-        permission: { reply: vi.fn(async () => ({})) }
-      },
-      prepare: async () => undefined,
-      commands: async () => [],
-      agents: async () => [],
-      models: async () => [],
-      mcp: async () => [],
-      events: () => queue.iterator,
-      mcpControl: {
-        submit: async (_s: AbortSignal, dispatch: (ids: string[]) => Promise<void>) => dispatch([]),
-        observeActivity: () => () => undefined,
-        resourceActivityChanged: () => undefined,
-        knownServers: () => []
-      }
-    } as unknown as OpenCodeClientLease
-    queue.push(event('server.connected', {}))
-    let capturedId = ''
-    const live = openCodeChannel(
-      {
-        sessionId: 's1',
-        cwd: 'C:/work',
-        text: 'initial',
-        promptUuid: 'k1',
-        extensions: { skills: [] },
-        openOnly: true,
-        recovery: {
-          history: 'h',
-          freshStart: true,
-          onPrompt: (id) => {
-            capturedId = id
-            void live.interrupt()
-            throw new Error('stop before responseOpen')
-          }
-        }
-      },
-      async () => connection
-    )
-    void live.run().catch(() => undefined)
-    let rejected = false
-    const p = live.acp!.prompt(acpPromptRequest('s1', { text: 'first' }, 'k1'))
-    void p.catch(() => {
-      rejected = true
-    })
-    await waitState(() => expect(capturedId).not.toBe(''))
-    await new Promise((r) => setImmediate(r))
-    expect(rejected).toBe(false)
-    live.close()
   })
 })

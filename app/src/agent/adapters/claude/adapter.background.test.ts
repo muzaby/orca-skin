@@ -28,6 +28,7 @@ import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 import { sendPrepared } from './prepared.testfixture'
 import { providerValueClient } from '../common/acp-background-facts.testfixture'
+import { connectAcp } from '../common/acp-connection.testfixture'
 
 async function collect(): Promise<{
   live: LiveTurn
@@ -36,19 +37,21 @@ async function collect(): Promise<{
 }> {
   const updates: AcpSessionUpdate[] = []
   const { client, values } = providerValueClient()
-  const live = await sendPrepared(new ClaudeAdapter(), {
-    sessionId: 's1',
-    text: 'hello',
-    cwd: '/tmp',
-    extensions: { skills: [] },
-    acpClient: {
+  const live = connectAcp(
+    await sendPrepared(new ClaudeAdapter(), {
+      sessionId: 's1',
+      text: 'hello',
+      cwd: '/tmp',
+      extensions: { skills: [] }
+    }),
+    {
       ...client,
       update: (note) => {
         updates.push(note.update)
         client.update(note)
       }
     }
-  })
+  )
   await live.run()
   return { live, updates, provider: values }
 }

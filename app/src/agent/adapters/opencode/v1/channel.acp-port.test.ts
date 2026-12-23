@@ -4,13 +4,13 @@
 import type { Event } from '@opencode-ai/sdk/v2/client'
 import { describe, expect, it, vi, type Mock } from 'vitest'
 import type { AcpSessionUpdate } from '../../../../shared/acp/v2'
-import type { LiveTurn } from '../../../../node/adapters/common/types'
 import type { TurnRequest } from '../../common/turn'
 import { ACP_INVALID_PARAMS, ACP_ORIGIN_META, ACP_REQUEST_CANCELLED } from '../../common/acp-port'
 import { acpApprovalClient } from '../../common/acp-requests.testfixture'
 import { assistantMessage, openCodeEvent as event, textPart } from './adapter.testfixture'
 import { openCodeChannel } from './channel'
 import type { OpenCodeClientLease } from './session-context'
+import { connectAcp, type ConnectedTurn } from '../../common/acp-connection.testfixture'
 
 vi.mock('../../../../node/infra/error-report', () => ({ reportError: vi.fn() }))
 
@@ -67,7 +67,7 @@ function eventQueue(returnGate?: Promise<void>): {
 }
 
 interface Harness {
-  live: LiveTurn
+  live: ConnectedTurn
   drained: Promise<void>
   queue: ReturnType<typeof eventQueue>
   notes: Note[]
@@ -136,15 +136,18 @@ function harness(
     cwd: 'C:/work',
     text: 'initial',
     extensions: { skills: [] },
-    signal: options.signal?.signal,
-    acpClient: options.requestApproval
-      ? acpApprovalClient(options.requestApproval, { update })
-      : { update }
+    signal: options.signal?.signal
   } as unknown as TurnRequest
   // 채널은 연결 확인 이벤트를 받은 뒤에야 첫 입력을 넘긴다(warm-fence 시험과 같은 순서).
   queue.push(event('server.connected', {}))
-  const live = openCodeChannel(req, async () => connection, undefined, options.preferences as never)
-  const drained = live.run().then(() => undefined, () => undefined)
+  const live = connectAcp(
+    openCodeChannel(req, async () => connection, undefined, options.preferences as never),
+    options.requestApproval ? acpApprovalClient(options.requestApproval, { update }) : { update }
+  )
+  const drained = live.run().then(
+    () => undefined,
+    () => undefined
+  )
   return {
     live,
     drained,
@@ -278,7 +281,7 @@ describe('OpenCode 채널 — 넘긴 입력 · 삽입 · 하네스 입력 (0348 
       { type: 'text', text: '첫 줄' },
       { type: 'text', text: '둘째 줄' }
     ]
-    const pending = h.live.acp!.prompt({ sessionId: 's1', prompt: blocks } as never)
+    const pending = h.live.acp.prompt({ sessionId: 's1', prompt: blocks } as never)
     const second = await messageIdOf(h, 1)
     h.queue.push(userMessage(second))
     expect(await outcomeOf(pending)).toEqual({ status: 'resolved', value: { messageId: second } })
@@ -506,7 +509,7 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
     h.queue.push(userMessage(messageID))
     h.queue.push(busy())
     await waitState(() => expect(stateOf(h.updates())).toContain('running'))
-    const rejected = h.live.acp!.prompt({
+    const rejected = h.live.acp.prompt({
       sessionId: 's1',
       prompt: [{ type: 'text', text: '거부될 입력' }]
     } as never)
@@ -519,13 +522,13 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
         stopReason: 'cancelled'
       })
     )
-    const after = h.live.acp!.prompt({
+    const after = h.live.acp.prompt({
       sessionId: 's1',
       prompt: [{ type: 'text', text: '뒤' }]
     } as never)
     expect(await outcomeOf(after)).toMatchObject({
       status: 'rejected',
-      reason: { error: { code: ACP_REQUEST_CANCELLED } }
+      reason: { code: ACP_REQUEST_CANCELLED }
     })
     expect(h.promptAsync).toHaveBeenCalledTimes(2)
     h.live.close()
@@ -560,7 +563,7 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
     h.queue.push(userMessage(messageID))
     h.queue.push(busy())
     await waitState(() => expect(stateOf(h.updates())).toContain('running'))
-    await h.live.acp!.cancel({ sessionId: 's1' } as never)
+    await h.live.acp.cancel({ sessionId: 's1' } as never)
     expect(h.abort).toHaveBeenCalledWith(
       expect.objectContaining({ sessionID: 's1' }),
       expect.anything()
@@ -600,15 +603,15 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
     h.live.close()
     await waitState(() => expect(stateOf(h.updates()).at(-1)).toBe('idle'))
     const before = h.abort.mock.calls.length
-    await h.live.acp!.cancel({ sessionId: 's1' } as never)
+    await h.live.acp.cancel({ sessionId: 's1' } as never)
     expect(h.abort.mock.calls.length).toBe(before)
-    const pending = h.live.acp!.prompt({
+    const pending = h.live.acp.prompt({
       sessionId: 's1',
       prompt: [{ type: 'text', text: '늦은 입력' }]
     } as never)
     expect(await outcomeOf(pending)).toMatchObject({
       status: 'rejected',
-      reason: { error: { code: ACP_REQUEST_CANCELLED } }
+      reason: { code: ACP_REQUEST_CANCELLED }
     })
   })
 
@@ -622,13 +625,13 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
     )
     h.queue.end()
     expect(await outcomeOf(h.drained)).toMatchObject({ status: 'resolved' })
-    const pending = h.live.acp!.prompt({
+    const pending = h.live.acp.prompt({
       sessionId: 's1',
       prompt: [{ type: 'text', text: '끝난 뒤' }]
     } as never)
     expect(await outcomeOf(pending)).toMatchObject({
       status: 'rejected',
-      reason: { error: { code: ACP_REQUEST_CANCELLED } }
+      reason: { code: ACP_REQUEST_CANCELLED }
     })
     expect(h.promptAsync).toHaveBeenCalledTimes(1)
     h.live.close()
@@ -640,28 +643,28 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
     h.queue.push(userMessage(messageID))
     h.queue.push(busy())
     await waitState(() => expect(stateOf(h.updates())).toContain('running'))
-    const a = h.live.acp!.prompt({
+    const a = h.live.acp.prompt({
       sessionId: 's1',
       prompt: [{ type: 'text', text: '한 번' }],
       idempotencyKey: 'key-1'
     } as never)
-    const b = h.live.acp!.prompt({
+    const b = h.live.acp.prompt({
       sessionId: 's1',
       prompt: [{ type: 'text', text: '한 번' }],
       idempotencyKey: 'key-1'
     } as never)
-    expect(b).toBe(a)
     const second = await messageIdOf(h, 1)
     h.queue.push(userMessage(second))
     expect(await outcomeOf(a)).toEqual({ status: 'resolved', value: { messageId: second } })
+    expect(await outcomeOf(b)).toEqual({ status: 'resolved', value: { messageId: second } })
     expect(h.promptAsync).toHaveBeenCalledTimes(2)
-    const bad = h.live.acp!.prompt({
+    const bad = h.live.acp.prompt({
       sessionId: 's1',
       prompt: [{ type: 'resource', resource: { uri: 'file:///a', text: 'x' } }]
     } as never)
     expect(await outcomeOf(bad)).toMatchObject({
       status: 'rejected',
-      reason: { error: { code: ACP_INVALID_PARAMS } }
+      reason: { code: ACP_INVALID_PARAMS }
     })
     h.live.close()
   })
@@ -672,19 +675,22 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
     h.queue.push(userMessage(messageID))
     h.queue.push(busy())
     await waitState(() => expect(stateOf(h.updates())).toContain('running'))
-    const a = h.live.acp!.prompt({
+    const a = h.live.acp.prompt({
       sessionId: 's1',
       prompt: [{ type: 'text', text: 'x' }],
       idempotencyKey: null
     } as never)
-    const b = h.live.acp!.prompt({
+    const b = h.live.acp.prompt({
       sessionId: 's1',
       prompt: [{ type: 'text', text: 'y' }],
       idempotencyKey: null
     } as never)
-    expect(b).not.toBe(a)
-    void a.catch(() => undefined)
-    void b.catch(() => undefined)
+    const outcomes = [outcomeOf(a), outcomeOf(b)]
+    h.queue.push(userMessage(await messageIdOf(h, 1)))
+    h.queue.push(idleStatus())
+    h.queue.push(userMessage(await messageIdOf(h, 2)))
+    const ids = (await Promise.all(outcomes)).map((outcome) => JSON.stringify(outcome))
+    expect(new Set(ids).size).toBe(2)
     h.live.close()
   })
 
@@ -694,16 +700,16 @@ describe('OpenCode 채널 — 끝 · 실패 · 중단 · 닫기 · 포트 prompt
     h.queue.push(userMessage(messageID))
     h.queue.push(busy())
     await waitState(() => expect(stateOf(h.updates())).toContain('running'))
-    const rejected = h.live.acp!.prompt({
+    const rejected = h.live.acp.prompt({
       sessionId: 's1',
       prompt: [{ type: 'resource', resource: { uri: 'file:///a', text: 'x' } }],
       idempotencyKey: 'key-2'
     } as never)
     expect(await outcomeOf(rejected)).toMatchObject({
       status: 'rejected',
-      reason: { error: { code: ACP_INVALID_PARAMS } }
+      reason: { code: ACP_INVALID_PARAMS }
     })
-    const retry = h.live.acp!.prompt({
+    const retry = h.live.acp.prompt({
       sessionId: 's1',
       prompt: [{ type: 'text', text: '다시' }],
       idempotencyKey: 'key-2'
@@ -840,7 +846,7 @@ describe('OpenCode 채널 — 제외 도구 · 중단 판정 · 취소 (0348 목
       }
     })
     await firstMessageId(h)
-    await h.live.acp!.cancel({ sessionId: 's1' } as never)
+    await h.live.acp.cancel({ sessionId: 's1' } as never)
     await h.drained
     expect(h.updates().some((u) => 'stopReason' in u && u.stopReason === 'error')).toBe(false)
     h.live.close()
@@ -864,13 +870,13 @@ describe('OpenCode 채널 — 제외 도구 · 중단 판정 · 취소 (0348 목
       } as never)
     )
     await waitState(() => expect(h.log).toContain('update:state_update:idle:error'))
-    const rejected = h.live.acp!.prompt({
+    const rejected = h.live.acp.prompt({
       sessionId: 's1',
       prompt: [{ type: 'text', text: '은퇴 뒤' }]
     } as never)
     expect(await outcomeOf(rejected)).toMatchObject({
       status: 'rejected',
-      reason: { error: { code: ACP_REQUEST_CANCELLED } }
+      reason: { code: ACP_REQUEST_CANCELLED }
     })
     expect(h.promptAsync).toHaveBeenCalledTimes(1)
     releaseReturn()
@@ -899,9 +905,7 @@ describe('OpenCode 채널 — 하네스 입력 구별 (0348 목록 B ΔV2)', () 
         delta: '본문'
       } as never)
     )
-    await waitState(() =>
-      expect(h.log.slice(before)).toContain('update:agent_message_chunk')
-    )
+    await waitState(() => expect(h.log.slice(before)).toContain('update:agent_message_chunk'))
     expect(h.updates().filter((u) => u.sessionUpdate === 'user_message')).toHaveLength(1)
     h.live.close()
   })

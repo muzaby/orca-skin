@@ -277,9 +277,9 @@ export class RuntimeSupervisor<W = unknown> {
     runtime.close()
   }
 
-  // 앱 종료 정리 — idle 보존 핸들 일괄 close(진행 턴 정리는 all()+abort 가 담당).
-  closeIdleRuntimes(): void {
-    this.pool.closeAll()
+  // 앱 종료 정리 — idle 보존 핸들 일괄 close(진행 턴 정리는 all()+abort 가 담당). 바로 닫고, 채널이 다 내려가면 풀린다.
+  closeIdleRuntimes(): Promise<void> {
+    return this.pool.closeAll()
   }
 
   // 세션 런타임 폐기. 명시적인 전체 중단에 사용한다. 화면 재진입의 이력 조회는 폐기하지 않는다.
@@ -306,13 +306,17 @@ export class RuntimeSupervisor<W = unknown> {
     return closing?.runtime !== undefined
   }
 
-  closeAllLeaseRuntimes(): void {
+  // 진행 중인 런타임 일괄 close — 바로 닫고, 채널이 다 내려가면 풀린다.
+  async closeAllLeaseRuntimes(): Promise<void> {
+    const retired: (Promise<void> | undefined)[] = []
     for (const lease of this.leases.all()) {
       const closing = this.leases.beginClosing(lease.leaseId, 'shutdown')
       closing?.activeChild?.controller.abort()
       closing?.runtime?.close()
+      retired.push(closing?.runtime?.retired?.())
       this.emitLease(lease.logicalKey)
     }
+    await Promise.all(retired)
   }
 
   private emitLease(logicalKey: string): void {

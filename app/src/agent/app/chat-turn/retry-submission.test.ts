@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 import type { LiveTurn } from '../../../node/adapters/common/types'
-import type { TurnRequest } from '../../adapters/common/turn'
+import { fakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
 import { concurrencyFixture } from './concurrency-identity.testfixture'
 
 // Real buildTurnRequest + SessionRuntime + TurnCoordinator + PendingMessageQueue with a reserved
@@ -17,11 +17,11 @@ afterEach(() => vi.useRealTimers())
 
 function failingLive(message: string): LiveTurn {
   return {
+    agent: fakeAcpAgent().agent,
     run: async () => {
       throw new Error(message)
     },
     close: () => {},
-    interrupt: vi.fn(async () => undefined),
     setPermissionMode: async () => {},
     setModel: async () => {},
     stopTask: async () => {},
@@ -29,14 +29,15 @@ function failingLive(message: string): LiveTurn {
   }
 }
 
-function endingLive(req: TurnRequest, ...updates: AcpSessionUpdate[]): LiveTurn {
+function endingLive(...updates: AcpSessionUpdate[]): LiveTurn {
+  const fake = fakeAcpAgent()
   return {
+    agent: fake.agent,
     run: async () => {
-      for (const update of updates) req.acpClient?.update({ sessionId: 's1', update })
+      for (const update of updates) fake.client.update({ sessionId: 's1', update })
       return { unbound: [] }
     },
     close: () => {},
-    interrupt: vi.fn(async () => undefined),
     setPermissionMode: async () => {},
     setModel: async () => {},
     stopTask: async () => {},
@@ -84,6 +85,9 @@ describe('turn retry resends the same reserved input (0301 R-02)', () => {
     f.sendMessage.mockImplementationOnce(() => failingLive('stream broke'))
     const running = f.run()
     try {
+      await vi.advanceTimersByTimeAsync(0)
+      // 실패한 채널을 다 내린 뒤에 재시도를 정한다.
+      await f.runtime.retired()
       await vi.advanceTimersByTimeAsync(0)
       expect(f.retries()).toBe(1)
       const atRetry = f.samples.length
@@ -237,10 +241,9 @@ describe('turn retry resends the same reserved input (0301 R-02)', () => {
 
   it('H a flush turn that fails synchronously keeps its own input held and stops the chain', async () => {
     const f = setup()
-    f.sendMessage.mockImplementationOnce((req) => {
+    f.sendMessage.mockImplementationOnce(() => {
       f.queueHeld('later', 'held-1')
       return endingLive(
-        req,
         runningState,
         {
           sessionUpdate: 'agent_message_chunk',

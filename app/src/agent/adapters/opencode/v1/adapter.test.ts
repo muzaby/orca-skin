@@ -23,17 +23,16 @@ import { managedMcpAlias } from './managed-mcp'
 import { retentionTransport } from './opencode-retention.testfixture'
 import { OpenCodeServerPool } from './server'
 import { acpApprovalClient } from '../../common/acp-requests.testfixture'
+import { connectAcp, type AcpTestClient } from '../../common/acp-connection.testfixture'
 
 function request(overrides: Partial<TurnRequest> = {}): TurnRequest {
-  const { requestApproval, ...rest } = overrides
   return {
     sessionId: 's1',
     cwd: 'C:/work',
     text: 'inspect',
     promptUuid: 'orcinus-orca-prompt',
     extensions: { skills: [] },
-    ...rest,
-    ...(requestApproval && !rest.acpClient ? { acpClient: acpApprovalClient(requestApproval) } : {})
+    ...overrides
   }
 }
 it('projects disabled global MCP overrides and connects them through the directory manager', async () => {
@@ -457,18 +456,19 @@ it('applies SDK MCP choices before the first prompt, rejects unsafe project cont
     global: () => ({ 'mcp:docs': false })
   })
   const idle1 = Promise.withResolvers<void>()
-  const live = f.adapter.sendMessage(
-    request({
-      sessionId: null,
-      env: { XDG_CONFIG_HOME: root },
-      acpClient: {
-        update: (n) => {
-          if (n.update.sessionUpdate === 'state_update' && n.update.state === 'idle')
-            idle1.resolve()
-        },
-        extension: () => undefined
-      }
-    })
+  const live = connectAcp(
+    f.adapter.sendMessage(
+      request({
+        sessionId: null,
+        env: { XDG_CONFIG_HOME: root }
+      })
+    ),
+    {
+      update: (n) => {
+        if (n.update.sessionUpdate === 'state_update' && n.update.state === 'idle') idle1.resolve()
+      },
+      extension: () => undefined
+    }
   )
   const pump = live.run().catch(() => undefined)
   await vi.waitFor(() =>
@@ -521,17 +521,12 @@ it('shares prepared and live inventory slots until freshness expiry and retries 
   )
   f.onPrompt = (body) => finish(f, String(body.messageID))
   const idle2 = Promise.withResolvers<void>()
-  const live = f.adapter.sendMessage(
-    request({
-      acpClient: {
-        update: (n) => {
-          if (n.update.sessionUpdate === 'state_update' && n.update.state === 'idle')
-            idle2.resolve()
-        },
-        extension: () => undefined
-      }
-    })
-  )
+  const live = connectAcp(f.adapter.sendMessage(request({})), {
+    update: (n) => {
+      if (n.update.sessionUpdate === 'state_update' && n.update.state === 'idle') idle2.resolve()
+    },
+    extension: () => undefined
+  })
   const pump = live.run().catch(() => undefined)
   await idle2.promise
   const count = (path: string): number =>
@@ -636,21 +631,18 @@ function acpToObserved(updates: AcpSessionUpdate[], unbound: readonly unknown[])
 async function collect(adapter: OpenCodeAdapter, req: TurnRequest): Promise<ObservedEvent[]> {
   const updates: AcpSessionUpdate[] = []
   const done = Promise.withResolvers<void>()
-  const orig = req.acpClient
-  const live = adapter.sendMessage({
-    ...req,
-    acpClient: {
-      ...orig,
-      update: (note) => {
-        updates.push(note.update)
-        orig?.update(note)
-        if (note.update.sessionUpdate === 'state_update' && note.update.state === 'idle') {
-          done.resolve()
-        }
-      },
-      extension: orig?.extension ?? (() => undefined)
+  const { requestApproval, ...spawn } = req
+  const recorder: AcpTestClient = {
+    update: (note) => {
+      updates.push(note.update)
+      if (note.update.sessionUpdate === 'state_update' && note.update.state === 'idle')
+        done.resolve()
     }
-  })
+  }
+  const live = connectAcp(
+    adapter.sendMessage(spawn),
+    requestApproval ? acpApprovalClient(requestApproval, recorder) : recorder
+  )
   const run = live.run().then(
     (r) => r.unbound,
     () => []
@@ -856,18 +848,14 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
     }
     const notifications: Array<{ sessionId: string; update: AcpSessionUpdate }> = []
     const { client, values } = providerValueClient()
-    const live = f.adapter.sendMessage(
-      request({
-        acpClient: {
-          ...client,
-          update: (n) => {
-            notifications.push({ sessionId: n.sessionId, update: n.update })
-            client.update(n)
-            if (n.update.sessionUpdate === 'state_update' && n.update.state === 'idle') live.close()
-          }
-        }
-      })
-    )
+    const live = connectAcp(f.adapter.sendMessage(request({})), {
+      ...client,
+      update: (n) => {
+        notifications.push({ sessionId: n.sessionId, update: n.update })
+        client.update(n)
+        if (n.update.sessionUpdate === 'state_update' && n.update.state === 'idle') live.close()
+      }
+    })
     const result = await live.run().catch(() => ({ unbound: [] }))
     const observed = acpToObserved(
       notifications.map((n) => n.update),
@@ -953,22 +941,18 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
         })
       )
     const failed = Promise.withResolvers<void>()
-    const live = f.adapter.sendMessage(
-      request({
-        acpClient: {
-          update: (n) => {
-            const meta = (n.update as { _meta?: Record<string, unknown> })._meta
-            if (
-              n.update.sessionUpdate === 'state_update' &&
-              n.update.state === 'idle' &&
-              meta?.['com.orcinus-orca/error']
-            )
-              failed.resolve()
-          },
-          extension: () => undefined
-        }
-      })
-    )
+    const live = connectAcp(f.adapter.sendMessage(request({})), {
+      update: (n) => {
+        const meta = (n.update as { _meta?: Record<string, unknown> })._meta
+        if (
+          n.update.sessionUpdate === 'state_update' &&
+          n.update.state === 'idle' &&
+          meta?.['com.orcinus-orca/error']
+        )
+          failed.resolve()
+      },
+      extension: () => undefined
+    })
     const pump = live.run().catch(() => undefined)
     try {
       await failed.promise
@@ -1343,30 +1327,29 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
     })
     const updates: AcpSessionUpdate[] = []
     const aborted = Promise.withResolvers<void>()
-    const turnWithClient = f.adapter.sendMessage(
-      request({
-        acpClient: acpApprovalClient(
-          async (_action, signal) => {
-            approvalSignal = signal
-            approvalEntered()
-            return new Promise((resolve) =>
-              signal!.addEventListener('abort', () => resolve({ behavior: 'deny' }), { once: true })
+    const turnWithClient = connectAcp(
+      f.adapter.sendMessage(request({})),
+      acpApprovalClient(
+        async (_action, signal) => {
+          approvalSignal = signal
+          approvalEntered()
+          return new Promise((resolve) =>
+            signal!.addEventListener('abort', () => resolve({ behavior: 'deny' }), { once: true })
+          )
+        },
+        {
+          update: (n) => {
+            updates.push(n.update)
+            if (
+              n.update.sessionUpdate === 'state_update' &&
+              n.update.state === 'idle' &&
+              n.update.stopReason === 'cancelled'
             )
+              aborted.resolve()
           },
-          {
-            update: (n) => {
-              updates.push(n.update)
-              if (
-                n.update.sessionUpdate === 'state_update' &&
-                n.update.state === 'idle' &&
-                n.update.stopReason === 'cancelled'
-              )
-                aborted.resolve()
-            },
-            extension: () => undefined
-          }
-        )
-      })
+          extension: () => undefined
+        }
+      )
     )
     const pump = turnWithClient.run().catch(() => undefined)
     await entered

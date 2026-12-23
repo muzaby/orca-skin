@@ -53,12 +53,12 @@ const { queryMock, setModel, setPermissionMode, applyFlagSettings, pushMessage }
 vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: queryMock }))
 
 import { ClaudeAdapter } from './adapter'
-import { ACP_INTERNAL_ERROR, ACP_INVALID_PARAMS, AcpPortError } from '../common/acp-port'
+import { ACP_INTERNAL_ERROR, ACP_INVALID_PARAMS } from '../common/acp-port'
 import type { TurnRequest } from '../common/turn'
-import type { LiveTurn } from '../../../node/adapters/common/types'
 import { sendPrepared } from './prepared.testfixture'
+import { connectAcp, type ConnectedTurn } from '../common/acp-connection.testfixture'
 
-const channels: LiveTurn[] = []
+const channels: ConnectedTurn[] = []
 afterEach(() => {
   for (const ch of channels.splice(0)) ch.close()
 })
@@ -68,30 +68,33 @@ beforeEach(() => {
 
 async function spawn(
   overrides: Partial<TurnRequest> = {}
-): Promise<{ channel: LiveTurn; updates: AcpSessionConfigOption[][] }> {
+): Promise<{ channel: ConnectedTurn; updates: AcpSessionConfigOption[][] }> {
   const updates: AcpSessionConfigOption[][] = []
-  const channel = await sendPrepared(new ClaudeAdapter(), {
-    sessionId: 's1',
-    text: 'hi',
-    cwd: '/tmp',
-    extensions: { skills: [] },
-    acpClient: {
+  const channel = connectAcp(
+    await sendPrepared(new ClaudeAdapter(), {
+      sessionId: 's1',
+      text: 'hi',
+      cwd: '/tmp',
+      extensions: { skills: [] },
+      ...overrides
+    }),
+    {
       update: (note: AcpUpdateSessionNotification) => {
         if (note.update.sessionUpdate === 'config_option_update') {
           updates.push(note.update.configOptions)
         }
       }
-    },
-    ...overrides
-  })
+    }
+  )
   channels.push(channel)
+  await channel.acp.settled()
   return { channel, updates }
 }
 
 const code = async (p: Promise<unknown>): Promise<number | undefined> =>
   p.then(
     () => undefined,
-    (e: unknown) => (e instanceof AcpPortError ? e.error.code : NaN)
+    (e: { code?: number }) => e.code
   )
 
 describe('ClaudeAdapter — 설정 옵션 (표 C5 · VP-09)', () => {
@@ -130,7 +133,7 @@ describe('ClaudeAdapter — 설정 옵션 (표 C5 · VP-09)', () => {
     ])
     expect(
       await code(
-        restricted.channel.acp!.setConfigOption!({
+        restricted.channel.acp.setConfigOption({
           sessionId: 's',
           configId: 'model',
           type: 'id',
@@ -138,7 +141,7 @@ describe('ClaudeAdapter — 설정 옵션 (표 C5 · VP-09)', () => {
         })
       )
     ).toBe(ACP_INVALID_PARAMS)
-    await restricted.channel.acp!.setConfigOption!({
+    await restricted.channel.acp.setConfigOption({
       sessionId: 's',
       configId: 'model',
       type: 'id',
@@ -147,14 +150,14 @@ describe('ClaudeAdapter — 설정 옵션 (표 C5 · VP-09)', () => {
     expect(setModel).toHaveBeenCalledWith('haiku')
 
     const unrestricted = await spawn({ model: 'sonnet' })
-    await unrestricted.channel.acp!.setConfigOption!({
+    await unrestricted.channel.acp.setConfigOption({
       sessionId: 's',
       configId: 'model',
       type: 'id',
       value: 'any-custom-model'
     })
     expect(setModel).toHaveBeenLastCalledWith('any-custom-model')
-    await unrestricted.channel.acp!.setConfigOption!({
+    await unrestricted.channel.acp.setConfigOption({
       sessionId: 's',
       configId: 'model',
       type: 'id',
@@ -167,7 +170,7 @@ describe('ClaudeAdapter — 설정 옵션 (표 C5 · VP-09)', () => {
     const { channel } = await spawn({ effort: 'high', permissionMode: 'default' })
     for (const mode of NORMALIZED_MODES) {
       if (mode === 'default') continue
-      await channel.acp!.setConfigOption!({
+      await channel.acp.setConfigOption({
         sessionId: 's',
         configId: 'permission_mode',
         type: 'id',
@@ -176,7 +179,7 @@ describe('ClaudeAdapter — 설정 옵션 (표 C5 · VP-09)', () => {
     }
     expect(setPermissionMode).toHaveBeenCalledTimes(NORMALIZED_MODES.length - 1)
 
-    await channel.acp!.setConfigOption!({
+    await channel.acp.setConfigOption({
       sessionId: 's',
       configId: 'effort',
       type: 'id',
@@ -186,7 +189,7 @@ describe('ClaudeAdapter — 설정 옵션 (표 C5 · VP-09)', () => {
 
     expect(
       await code(
-        channel.acp!.setConfigOption!({
+        channel.acp.setConfigOption({
           sessionId: 's',
           configId: 'effort',
           type: 'id',
@@ -234,7 +237,7 @@ describe('ClaudeAdapter — 설정 옵션 (표 C5 · VP-09)', () => {
     applyFlagSettings.mockRejectedValueOnce(new Error('flag denied'))
     expect(
       await code(
-        channel.acp!.setConfigOption!({
+        channel.acp.setConfigOption({
           sessionId: 's',
           configId: 'effort',
           type: 'id',

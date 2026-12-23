@@ -640,11 +640,11 @@ node $T --search "rg -nH '\bheld\b|\bopen\b|\bcancels\b|\banswering\b|aborted|\b
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | |
-| 게이트 결과 | |
-| 설계 대비 차이 | |
-| Product/UX 파생 검토 | |
-| 발견 | |
+| 구현 보고 | `docs/handoff/0366-acp-sdk-connect/tests/` 의 새 보호 시험 7 파일(`acp-sdk-connect` · `session-runtime.connection` · `bootstrap.shutdown` · `acp-prompt-failure` · `acp-connection-values` · `claude-adapter.acp-connection` · `opencode-channel.acp-connection`)을 바이트 그대로 target 에 복사해 총 49/49 사본 일치를 확인했다. `prototype.patch` 를 그대로 적용해 생산 26 파일(새 `acp-agent-app.ts` · `acp-channel.ts`, 삭제 `acp-shadow.ts`, 수정 23) · `ui-thread-rules.mjs` · 실기 도구 2(`smoke-native-plugin-skills.mjs` · `smoke-opencode-retention.mjs`) · 새 UT 2 · 비보호 시험 이전 54(삭제 `acp-shadow.test.ts` 포함) · 문서(ADR-030 신규, 앞 ADR 8 상태/링크, `docs/decisions/README.md` · `docs/INDEX.md` · 현재 상태 문서 6 · `AGENTS.md` 2)를 반영했다. 삭제한 `acp-shadow.test.ts` 의 그림자 로그 단언은 D-087 로 기능 제거, 나머지 배달/순서 단언은 `session-runtime.connection.test.ts`(ST-01) 및 `acp-channel.test.ts` 가 맡는다. `eslint --fix` 가 건드린 범위 밖 11개 파일은 원복했다. |
+| 게이트 결과 | [`evidence/gate/r1.md`](evidence/gate/r1.md) — **PASS** · 296s / 600s · 보호 시험 49/49 동일 · pair 19/19 통과 · 변이 44개(red 44 · green 0 · SKIP 0) · 찾은 것 0. 작업별: [`r1-t1.md`](evidence/gate/r1-t1.md)(189s/330s · 10/10 · 42/42 red) · [`r1-t2.md`](evidence/gate/r1-t2.md)(32s/70s · 3/3 · 2/2 red) · [`r1-t3.md`](evidence/gate/r1-t3.md)(75s/140s · 6/6). 보조 확인: `npm run typecheck`(node/web/test 0 오류) · `npm run lint`(0 오류, 기존 경고 20) · `check-test-budgets`(18 real-git suites ok) · `check-ui-thread`(OK) · `check-doc-inventory --check`(ok). 전체 CI(`ci.yml`)는 push 뒤 GitHub Actions 결과로 확인한다. |
+| 설계 대비 차이 | 해당 없음 — `prototype.patch` 를 그대로 적용했다. |
+| Product/UX 파생 검토 | Part I §5 상태표와 §8-B 변경 7행 그대로다. 새 사용자 대면 문자열 없음. 실패 경로(넘기지 못한 입력의 분류, 먼저 온 실패 유지, 관찰자 실패 뒤 버림)는 ST-04 · `acp-prompt-failure.test.ts` 로 잠겼고, 채널 없는 중단 뒤 입력과 복구한 OpenCode 세션 승인, 흉내 승인 대기는 §8-B 대로 동작한다. |
+| 발견 | ① `npm ci` 는 `ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --ignore-scripts` 로 실행했다(게이트는 ABI 중립). ② 실기 도구 둘(`smoke-native-plugin-skills.mjs` · `smoke-opencode-retention.mjs`)은 plan §11 대로 부르는 자리만 옮겼고 기준 트리에서도 없는 모듈로 실행 불가라 미실행이다. ③ OpenCode CLI 3 파일(`managed-mcp` · `opencode-acp-port` · `opencode-acp-content`)은 이 환경에 `opencode` 실행 파일이 없어 미실행, Claude CLI 5 파일은 CI 에서 확인한다. ④ `eslint --fix` 가 범위 밖 11개 파일을 포맷 수정해 원복했다. |
 
 ---
 

@@ -4,7 +4,6 @@ import type { AcpSessionUpdate, AcpUpdateSessionNotification } from '../../../..
 import type { ChatWaitPhase, ClassifiedError } from '../../../../shared/ipc'
 import type { LiveTurn } from '../../../../node/adapters/common/types'
 import { OO_ERROR_META } from '../../common/acp-oo-meta'
-import type { AcpClientPort } from '../../common/acp-port'
 import { OpenCodeAdapter } from './adapter'
 import {
   assistantMessage,
@@ -12,9 +11,10 @@ import {
   jsonResponse,
   textPart
 } from './adapter.testfixture'
+import { connectAcp, type AcpTestClient } from '../../common/acp-connection.testfixture'
 
 interface AcpRecorder {
-  client: AcpClientPort
+  client: AcpTestClient
   notifications: AcpUpdateSessionNotification[]
   extensions: { sessionId: string; update: unknown }[]
   mark(): number
@@ -32,7 +32,7 @@ interface AcpRecorder {
 function createRecorder(): AcpRecorder {
   const notifications: AcpUpdateSessionNotification[] = []
   const extensions: { sessionId: string; update: unknown }[] = []
-  const client: AcpClientPort = {
+  const client: AcpTestClient = {
     update: (notification) => {
       notifications.push(notification)
     },
@@ -107,8 +107,7 @@ const errorMessages = (
     .filter((u) => u.sessionUpdate === 'state_update')
     .flatMap((u) => {
       const meta = (u._meta as Record<string, unknown> | undefined)?.[OO_ERROR_META] as
-        | { message?: string }
-        | undefined
+        { message?: string } | undefined
       return meta?.message ? [meta.message] : []
     }),
   ...unbound.map((e) => e.message)
@@ -255,13 +254,15 @@ function fixture(): StartupFixture {
     },
     send: (text: string, cwd = 'C:/work') => {
       const rec = createRecorder()
-      const live = adapter.sendMessage({
-        sessionId: null,
-        text,
-        cwd,
-        extensions: { skills: [] },
-        acpClient: rec.client
-      })
+      const live = connectAcp(
+        adapter.sendMessage({
+          sessionId: null,
+          text,
+          cwd,
+          extensions: { skills: [] }
+        }),
+        rec.client
+      )
       return { live, rec }
     }
   }
@@ -290,14 +291,16 @@ describe('Desktop-style OpenCode startup through the real SDK', () => {
     expect(await preview.read('agents', new AbortController().signal)).toEqual([{ name: 'build' }])
     expect(f.requests.map((r) => new URL(r.url).pathname)).toEqual(['/provider', '/agent'])
     const rec = createRecorder()
-    const live = f.adapter.sendMessage({
-      sessionId: null,
-      cwd: 'C:/work',
-      text: 'use selected agent',
-      harnessAgent: 'build',
-      extensions: { skills: [] },
-      acpClient: rec.client
-    })
+    const live = connectAcp(
+      f.adapter.sendMessage({
+        sessionId: null,
+        cwd: 'C:/work',
+        text: 'use selected agent',
+        harnessAgent: 'build',
+        extensions: { skills: [] }
+      }),
+      rec.client
+    )
     const running = live.run()
     try {
       expect((await rec.waitForIdle(0, running)).some(isEnded)).toBe(true)
@@ -654,14 +657,16 @@ describe('wait phases', () => {
     const coldPhases: Array<ChatWaitPhase | null> = []
     const warmPhases: Array<ChatWaitPhase | null> = []
     const rec1 = createRecorder()
-    const live1 = f.adapter.sendMessage({
-      sessionId: null,
-      text: 'Cold turn',
-      cwd: 'C:/work',
-      extensions: { skills: [] },
-      onWaitPhase: (phase) => coldPhases.push(phase),
-      acpClient: rec1.client
-    })
+    const live1 = connectAcp(
+      f.adapter.sendMessage({
+        sessionId: null,
+        text: 'Cold turn',
+        cwd: 'C:/work',
+        extensions: { skills: [] },
+        onWaitPhase: (phase) => coldPhases.push(phase)
+      }),
+      rec1.client
+    )
     const run1 = live1.run()
     try {
       await rec1.waitForIdle(0, run1)
@@ -680,14 +685,16 @@ describe('wait phases', () => {
 
     // I2: warm server, new session -> [project, mcp, session, send, model, null]
     const rec2 = createRecorder()
-    const live2 = f.adapter.sendMessage({
-      sessionId: null,
-      text: 'Warm turn',
-      cwd: 'C:/work',
-      extensions: { skills: [] },
-      onWaitPhase: (phase) => warmPhases.push(phase),
-      acpClient: rec2.client
-    })
+    const live2 = connectAcp(
+      f.adapter.sendMessage({
+        sessionId: null,
+        text: 'Warm turn',
+        cwd: 'C:/work',
+        extensions: { skills: [] },
+        onWaitPhase: (phase) => warmPhases.push(phase)
+      }),
+      rec2.client
+    )
     const run2 = live2.run()
     try {
       await rec2.waitForIdle(0, run2)
@@ -733,14 +740,16 @@ describe('wait phases', () => {
     })
     const phases: Array<ChatWaitPhase | null> = []
     const rec = createRecorder()
-    const live = f.adapter.sendMessage({
-      sessionId: null,
-      text: 'Stream without finishing',
-      cwd: 'C:/work',
-      extensions: { skills: [] },
-      onWaitPhase: (phase) => phases.push(phase),
-      acpClient: rec.client
-    })
+    const live = connectAcp(
+      f.adapter.sendMessage({
+        sessionId: null,
+        text: 'Stream without finishing',
+        cwd: 'C:/work',
+        extensions: { skills: [] },
+        onWaitPhase: (phase) => phases.push(phase)
+      }),
+      rec.client
+    )
     const running = live.run()
     try {
       await rec.waitForUpdate((update) => update.sessionUpdate === 'agent_message_chunk')
@@ -790,14 +799,16 @@ describe('wait phases', () => {
     })
     const phases: Array<ChatWaitPhase | null> = []
     const rec = createRecorder()
-    const live = f.adapter.sendMessage({
-      sessionId: null,
-      text: 'Retry then output',
-      cwd: 'C:/work',
-      extensions: { skills: [] },
-      onWaitPhase: (phase) => phases.push(phase),
-      acpClient: rec.client
-    })
+    const live = connectAcp(
+      f.adapter.sendMessage({
+        sessionId: null,
+        text: 'Retry then output',
+        cwd: 'C:/work',
+        extensions: { skills: [] },
+        onWaitPhase: (phase) => phases.push(phase)
+      }),
+      rec.client
+    )
     const running = live.run()
     try {
       await rec.waitForIdle(0, running)
@@ -824,14 +835,16 @@ describe('wait phases', () => {
     fErr.setConfig(async () => jsonResponse({ message: 'fail' }, 500))
     const errPhases: Array<ChatWaitPhase | null> = []
     const recErr = createRecorder()
-    const liveErr = fErr.adapter.sendMessage({
-      sessionId: null,
-      text: 'Config error',
-      cwd: 'C:/work',
-      extensions: { skills: [] },
-      onWaitPhase: (phase) => errPhases.push(phase),
-      acpClient: recErr.client
-    })
+    const liveErr = connectAcp(
+      fErr.adapter.sendMessage({
+        sessionId: null,
+        text: 'Config error',
+        cwd: 'C:/work',
+        extensions: { skills: [] },
+        onWaitPhase: (phase) => errPhases.push(phase)
+      }),
+      recErr.client
+    )
     const runErr = liveErr.run()
     try {
       const result = await runErr
@@ -851,14 +864,16 @@ describe('wait phases', () => {
     })
     const closePhases: Array<ChatWaitPhase | null> = []
     const recClose = createRecorder()
-    const liveClose = fClose.adapter.sendMessage({
-      sessionId: null,
-      text: 'Close during config',
-      cwd: 'C:/work',
-      extensions: { skills: [] },
-      onWaitPhase: (phase) => closePhases.push(phase),
-      acpClient: recClose.client
-    })
+    const liveClose = connectAcp(
+      fClose.adapter.sendMessage({
+        sessionId: null,
+        text: 'Close during config',
+        cwd: 'C:/work',
+        extensions: { skills: [] },
+        onWaitPhase: (phase) => closePhases.push(phase)
+      }),
+      recClose.client
+    )
     const runClose = liveClose.run()
     try {
       await vi.waitFor(() => expect(closePhases).toContainEqual({ kind: 'project' }))
@@ -890,14 +905,16 @@ describe('wait phases', () => {
     })
     const phases: Array<ChatWaitPhase | null> = []
     const rec = createRecorder()
-    const live = f.adapter.sendMessage({
-      sessionId: null,
-      text: 'Terminal error',
-      cwd: 'C:/work',
-      extensions: { skills: [] },
-      onWaitPhase: (phase) => phases.push(phase),
-      acpClient: rec.client
-    })
+    const live = connectAcp(
+      f.adapter.sendMessage({
+        sessionId: null,
+        text: 'Terminal error',
+        cwd: 'C:/work',
+        extensions: { skills: [] },
+        onWaitPhase: (phase) => phases.push(phase)
+      }),
+      rec.client
+    )
     const running = live.run()
     try {
       const updates = await rec.waitForIdle(0, running)
@@ -915,14 +932,16 @@ describe('wait phases', () => {
     })
     const phases: Array<ChatWaitPhase | null> = []
     const rec = createRecorder()
-    const live = f.adapter.sendMessage({
-      sessionId: null,
-      text: 'Interrupt before output',
-      cwd: 'C:/work',
-      extensions: { skills: [] },
-      onWaitPhase: (phase) => phases.push(phase),
-      acpClient: rec.client
-    })
+    const live = connectAcp(
+      f.adapter.sendMessage({
+        sessionId: null,
+        text: 'Interrupt before output',
+        cwd: 'C:/work',
+        extensions: { skills: [] },
+        onWaitPhase: (phase) => phases.push(phase)
+      }),
+      rec.client
+    )
     const running = live.run()
     try {
       await vi.waitFor(() => expect(phases).toContainEqual({ kind: 'model' }))
@@ -941,14 +960,16 @@ describe('wait phases', () => {
     const f = waitPhaseFixture()
     const phases: Array<ChatWaitPhase | null> = []
     const rec = createRecorder()
-    const live = f.adapter.sendMessage({
-      sessionId: null,
-      text: '/native:review now',
-      cwd: 'C:/work',
-      extensions: { skills: [] },
-      onWaitPhase: (phase) => phases.push(phase),
-      acpClient: rec.client
-    })
+    const live = connectAcp(
+      f.adapter.sendMessage({
+        sessionId: null,
+        text: '/native:review now',
+        cwd: 'C:/work',
+        extensions: { skills: [] },
+        onWaitPhase: (phase) => phases.push(phase)
+      }),
+      rec.client
+    )
     const running = live.run()
     try {
       await rec.waitForIdle(0, running)
@@ -1005,14 +1026,16 @@ describe('wait phases', () => {
     })
     const phases: Array<ChatWaitPhase | null> = []
     const rec = createRecorder()
-    const live = f.adapter.sendMessage({
-      sessionId: null,
-      text: 'Child retry ignored',
-      cwd: 'C:/work',
-      extensions: { skills: [] },
-      onWaitPhase: (phase) => phases.push(phase),
-      acpClient: rec.client
-    })
+    const live = connectAcp(
+      f.adapter.sendMessage({
+        sessionId: null,
+        text: 'Child retry ignored',
+        cwd: 'C:/work',
+        extensions: { skills: [] },
+        onWaitPhase: (phase) => phases.push(phase)
+      }),
+      rec.client
+    )
     const running = live.run()
     try {
       await rec.waitForIdle(0, running)

@@ -29,6 +29,7 @@ import type { TurnRequest } from '../common/turn'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 import { sendPrepared } from './prepared.testfixture'
 import { providerValueClient } from '../common/acp-background-facts.testfixture'
+import { connectAcp, type AcpTestClient } from '../common/acp-connection.testfixture'
 
 const baseReq = (): TurnRequest => ({
   sessionId: 's1',
@@ -37,21 +38,19 @@ const baseReq = (): TurnRequest => ({
   extensions: { skills: [] }
 })
 
-async function collectRun(req = baseReq()): Promise<{
+async function collectRun(
+  client?: AcpTestClient,
+  req = baseReq()
+): Promise<{
   updates: AcpSessionUpdate[]
   unbound: readonly unknown[]
 }> {
   const updates: AcpSessionUpdate[] = []
-  const orig = req.acpClient
-  const live = await sendPrepared(new ClaudeAdapter(), {
-    ...req,
-    acpClient: {
-      ...orig,
-      update: (note) => {
-        updates.push(note.update)
-        orig?.update(note)
-      },
-      extension: orig?.extension ?? (() => undefined)
+  const live = connectAcp(await sendPrepared(new ClaudeAdapter(), req), {
+    ...client,
+    update: (note) => {
+      updates.push(note.update)
+      client?.update(note)
     }
   })
   const result = await live.run()
@@ -97,7 +96,10 @@ describe('ClaudeAdapter — provider 메시지 원자 배치 (AC5)', () => {
           message: { content: [{ type: 'text', text: 'part' }] }
         })
       messages.push(new Error('stream interrupted'))
-      const { updates, unbound } = await collectRun({ ...baseReq(), promptUuid: 'accepted' })
+      const { updates, unbound } = await collectRun(undefined, {
+        ...baseReq(),
+        promptUuid: 'accepted'
+      })
       expect(updates.filter((u) => u.sessionUpdate === 'user_message')).toHaveLength(
         consumed ? 1 : 0
       )
@@ -168,7 +170,7 @@ describe('ClaudeAdapter — provider 메시지 원자 배치 (AC5)', () => {
     messages.length = 0
     messages.push({ type: 'system', subtype: 'unknown_kind', session_id: 's1' })
     const { client, values } = providerValueClient()
-    const { updates } = await collectRun({ ...baseReq(), acpClient: client })
+    const { updates } = await collectRun(client)
     expect(updates.filter((u) => u.sessionUpdate === 'agent_message_chunk')).toEqual([])
     expect(values).toContainEqual(
       expect.objectContaining({ type: 'provider.message', raw: messages[0] })

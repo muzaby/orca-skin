@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest'
 import { openCodeEvent as event } from './adapter.testfixture'
 import { openCodeChannel } from './channel'
 import type { OpenCodeClientLease } from './session-context'
+import { connectAcp } from '../../common/acp-connection.testfixture'
 
 vi.mock('../../../../node/infra/error-report', () => ({ reportError: vi.fn() }))
 
@@ -28,18 +29,20 @@ it('fences a rejected warm prompt before a queued event can escape the submissio
     events: () => events
   } as unknown as OpenCodeClientLease
   const updates: unknown[] = []
-  const live = openCodeChannel(
+  const live = connectAcp(
+    openCodeChannel(
+      {
+        sessionId: 's1',
+        cwd: 'C:/work',
+        text: 'initial',
+        extensions: { skills: [] }
+      },
+      async () => connection
+    ),
     {
-      sessionId: 's1',
-      cwd: 'C:/work',
-      text: 'initial',
-      extensions: { skills: [] },
-      acpClient: {
-        update: (n) => updates.push(n),
-        extension: () => undefined
-      }
-    },
-    async () => connection
+      update: (n) => updates.push(n),
+      extension: () => undefined
+    }
   )
   const run = live.run()
   try {
@@ -63,9 +66,7 @@ it('fences a rejected warm prompt before a queued event can escape the submissio
     await expect(live.pushTurn!({ text: 'warm' })).rejects.toThrow('rejected prompt')
     await expect(run).resolves.toEqual({ unbound: [] })
     expect(
-      updates
-        .slice(beforeReject)
-        .filter((n) => JSON.stringify(n).includes('late frame'))
+      updates.slice(beforeReject).filter((n) => JSON.stringify(n).includes('late frame'))
     ).toEqual([])
     expect(await live.pushTurn!({ text: 'later' })).toEqual({
       kind: 'rejectedBeforeAccept',

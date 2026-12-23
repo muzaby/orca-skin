@@ -58,6 +58,7 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: h.queryMock }))
 import { ClaudeAdapter } from './adapter'
 import type { TurnRequest } from '../common/turn'
 import { sendPrepared } from './prepared.testfixture'
+import { connectAcp } from '../common/acp-connection.testfixture'
 
 const INIT = { type: 'system', subtype: 'init', session_id: 's1', model: 'm' }
 const ASSISTANT = {
@@ -102,9 +103,11 @@ async function run(script: Step[], request = req()): Promise<OoAcpSessionUpdate[
   h.state.script = script
   h.state.options = null
   const updates: OoAcpSessionUpdate[] = []
-  const live = await sendPrepared(new ClaudeAdapter(), {
-    ...request,
-    acpClient: {
+  const live = connectAcp(
+    await sendPrepared(new ClaudeAdapter(), {
+      ...request
+    }),
+    {
       update: ({ update }) => {
         if (update.sessionUpdate !== 'config_option_update') updates.push(update)
       },
@@ -112,7 +115,7 @@ async function run(script: Step[], request = req()): Promise<OoAcpSessionUpdate[
         updates.push(update)
       }
     }
-  })
+  )
   await live.run()
   return updates
 }
@@ -252,9 +255,9 @@ describe('ordinary output hook to response stream', () => {
   })
   it('retains a Stop that races consumption of the initial assistant message', async () => {
     const updates = await run([INIT, outputStop, ASSISTANT, RESULT], request())
-    expect(updates.filter((event) => event.sessionUpdate === OO_OUTPUT_CAPTURED_UPDATE)).toHaveLength(
-      1
-    )
+    expect(
+      updates.filter((event) => event.sessionUpdate === OO_OUTPUT_CAPTURED_UPDATE)
+    ).toHaveLength(1)
   })
   it('drops a capture interrupted after its hook completed and before the result', async () => {
     const controller = new AbortController()
@@ -307,9 +310,9 @@ describe('claude.ts 턴 종료 배선 (D25·D26 · VP-72 · EP-46 ①②)', () =
     const updates = await run([INIT, RESULT, fireStop()])
 
     expect(updates.some(isErrorState)).toBe(false)
-    expect(updates.some((event) => event.sessionUpdate === 'state_update' && event.state === 'idle')).toBe(
-      true
-    )
+    expect(
+      updates.some((event) => event.sessionUpdate === 'state_update' && event.state === 'idle')
+    ).toBe(true)
   })
 
   it('한 턴에 두 번 발화해도 오류 없이 `idle` 로 닫힌다', async () => {
@@ -608,10 +611,12 @@ describe('claude.ts 턴 종료 배선 (D25·D26 · VP-72 · EP-46 ①②)', () =
       ASSISTANT,
       RESULT
     ]
-    const live = await sendPrepared(new ClaudeAdapter(), {
-      ...req(),
-      preludes: [{ ids: ['p'], text: 'prelude', uuid: 'p', createdAt: 1 }],
-      acpClient: {
+    const live = connectAcp(
+      await sendPrepared(new ClaudeAdapter(), {
+        ...req(),
+        preludes: [{ ids: ['p'], text: 'prelude', uuid: 'p', createdAt: 1 }]
+      }),
+      {
         update: ({ update }) => {
           if (update.sessionUpdate !== 'config_option_update') updates.push(update)
         },
@@ -619,7 +624,7 @@ describe('claude.ts 턴 종료 배선 (D25·D26 · VP-72 · EP-46 ①②)', () =
           updates.push(update)
         }
       }
-    })
+    )
     await live.run()
     expect(updates.filter(isErrorState)).toEqual([])
     // 같은 문자열이 다음에 외부에서 재발화한 한 건만 남는다.
@@ -672,9 +677,11 @@ describe('claude.ts 턴 종료 배선 (D25·D26 · VP-72 · EP-46 ①②)', () =
       ASSISTANT,
       RESULT
     ]
-    const live = await sendPrepared(new ClaudeAdapter(), {
-      ...req(),
-      acpClient: {
+    const live = connectAcp(
+      await sendPrepared(new ClaudeAdapter(), {
+        ...req()
+      }),
+      {
         update: ({ update }) => {
           if (update.sessionUpdate !== 'config_option_update') updates.push(update)
         },
@@ -682,7 +689,7 @@ describe('claude.ts 턴 종료 배선 (D25·D26 · VP-72 · EP-46 ①②)', () =
           updates.push(update)
         }
       }
-    })
+    )
     const input = h.queryMock.mock.calls[0][0].prompt![Symbol.asyncIterator]()
     expect(await input.next()).toMatchObject({
       done: false,

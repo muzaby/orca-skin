@@ -48,6 +48,8 @@ export type OoAcpSessionUpdate = AcpSessionUpdate | OoAcpExtensionUpdate
 export type OoAcpExtensionNotification = Omit<AcpUpdateSessionNotification, 'update'> & {
   update: OoAcpExtensionUpdate
 }
+/** 어댑터가 내는 `session/update` 알림 — ACP v2 원값 또는 확장 종류. */
+export type OoAcpSessionNotification = AcpUpdateSessionNotification | OoAcpExtensionNotification
 
 /**
  * 실행 중인 도구 호출(전경 하위 에이전트)을 백그라운드로 돌린다 — ACP v2 에 없는 요청이라 확장 요청이다(ADR-025).
@@ -55,13 +57,26 @@ export type OoAcpExtensionNotification = Omit<AcpUpdateSessionNotification, 'upd
  */
 export const OO_BACKGROUND_TOOL_CALL =
   '_com.orcinus-orca/tool_call/background' satisfies ExtensionMethod
-
-/** Orcinus orca 확장 요청(client → agent). 모르는 메서드는 JSON-RPC -32601 로 거부한다. */
-export type OoAcpExtensionRequest = {
-  method: typeof OO_BACKGROUND_TOOL_CALL
-  params: Meta & { sessionId: AcpSessionId; toolCallId: AcpToolCallId }
+export type OoBackgroundToolCallRequest = Meta & {
+  sessionId: AcpSessionId
+  toolCallId: AcpToolCallId
 }
-export type OoAcpExtensionResponse = Meta & { backgrounded: boolean }
+export type OoBackgroundToolCallResponse = Meta & { backgrounded: boolean }
+
+/**
+ * 그 세션에 보낸 마지막 `session/cancel` 의 결과 — ACP v2 의 cancel 은 답이 없는 알림이라 확장 요청으로 읽는다(ADR-030).
+ * `stillQueued` 는 멈춘 뒤에도 하네스가 실행할 입력의 messageId 다(없으면 모른다 — 빈 목록과 다르다). 멈추지 못했으면
+ * JSON-RPC 오류로 답한다.
+ */
+export const OO_CANCEL_RESULT = '_com.orcinus-orca/session/cancel_result' satisfies ExtensionMethod
+export type OoCancelResultRequest = Meta & { sessionId: AcpSessionId }
+export type OoCancelResultResponse = Meta & { stillQueued?: string[] }
+
+/**
+ * 지금까지 보낸 것을 채널이 모두 처리했다는 답(빈 응답) — ACP v2 에 연결 왕복을 확인하는 요청이 없어 확장 요청이다(ADR-030).
+ * 이 답보다 먼저 채널이 낸 갱신과 바로 답한 응답(넘기기 전 prompt 의 거부)은 그 앞에 닿는다.
+ */
+export const OO_DELIVERED = '_com.orcinus-orca/delivered' satisfies ExtensionMethod
 
 /** 갱신 종류가 Orcinus orca 확장인가(밑줄로 시작). */
 export const isOoAcpExtension = (update: OoAcpSessionUpdate): update is OoAcpExtensionUpdate =>

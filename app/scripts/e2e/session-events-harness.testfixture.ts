@@ -1,8 +1,8 @@
 // 0359 저장 대조 하네스 — 처리기·송신기 조립(구현자가 고친다 · 보호 아님).
 //
 // 실제 대기열 · 요청 조립 · 턴 조정자 · 처리기 · Claude 어댑터(SDK 흉내는 시험 파일의 `vi.mock`) · 세션 발행기 · 저장
-// 송신기를 `bootstrap.ts` 와 같은 모양으로 잇는다. 저장 링크와 처리기 client 의 안쪽(받은 ACP 갱신 기록)은 보호 시험이
-// 넘긴다. 이 파일은 기준 트리(지금 길)의 조립이다 — 새 길에서 송신기·발행기·조정자 배선이 바뀌면 bootstrap 과 같은
+// 송신기를 `bootstrap.ts` 와 같은 모양으로 잇는다. 저장 링크와 처리기가 받은 ACP 갱신의 기록 자리는 보호 시험이
+// 넘긴다 — 기록은 어댑터와 처리기 사이의 연결에서 한다(`tapAcp`). 이 파일은 기준 트리(지금 길)의 조립이다 — 새 길에서 송신기·발행기·조정자 배선이 바뀌면 bootstrap 과 같은
 // 모양으로 고친다(plan §8 T1). 시나리오 · 가짜 DB · 판정은 보호 픽스처와 시험 파일이 갖는다.
 
 import { randomUUID } from 'node:crypto'
@@ -11,7 +11,10 @@ import type { ClientRef } from '../../src/node/contracts/client'
 import type { TurnContext } from '../../src/node/contracts/turn'
 import type { AgentKind } from '../../src/shared/agent-kind'
 import type { SessionEvent } from '../../src/shared/session-events'
-import type { AcpClientPort } from '../../src/agent/adapters/common/acp-port'
+import {
+  tapAcp,
+  type AcpTestClient
+} from '../../src/agent/adapters/common/acp-connection.testfixture'
 import type { PreparedHarnessConfig } from '../../src/agent/adapters/common/harness-config'
 import type { TurnRequest } from '../../src/agent/adapters/common/turn'
 import { abortTurn } from '../../src/agent/features/chat/abort'
@@ -39,8 +42,8 @@ export interface HarnessLink {
 
 export interface HarnessInput {
   link: HarnessLink
-  /** 처리기 client 의 안쪽 — 처리기가 받은 갱신이 그대로 온다. */
-  acpClient: AcpClientPort
+  /** 처리기가 받은 갱신이 그대로 온다. */
+  acpClient: Pick<AcpTestClient, 'update' | 'extension'>
   agentKind: AgentKind
   /** 세션 행의 작업 폴더(골든에 남는 값). */
   cwd: string
@@ -75,7 +78,10 @@ export async function runClaudeTurns(input: HarnessInput): Promise<HarnessRun> {
   const screen: SessionEvent[] = []
   const failures: string[] = []
   const queue = new PendingMessageQueue()
-  const runtime = new SessionRuntime(new ClaudeAdapter(), 'persistent', input.acpClient)
+  const adapter = new ClaudeAdapter()
+  const sendMessage = adapter.sendMessage.bind(adapter)
+  adapter.sendMessage = (request) => tapAcp(sendMessage(request), input.acpClient)
+  const runtime = new SessionRuntime(adapter)
   const sender = createPersistenceSender({
     newId: randomUUID,
     link: input.link,

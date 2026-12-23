@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { ApprovalResolution, PermissionAction } from '../../../shared/ipc'
-import type { AcpSessionUpdate, AcpUpdateSessionNotification } from '../../../shared/acp/v2'
-import type { AcpClientPort } from '../../adapters/common/acp-port'
+import type { AcpSessionUpdate } from '../../../shared/acp/v2'
+import { askingAgent } from '../../adapters/common/acp-requests.testfixture'
 import type { ProcessorEvent } from '../../contracts/session-facts'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { TurnRequest } from '../../adapters/common/turn'
@@ -63,45 +63,34 @@ function owner(sessionId: string | null): {
 
 function persistentChannel(): {
   live: LiveTurn
-  bind: (acpClient?: AcpClientPort) => void
+  /** 어댑터 쪽 승인 요청기 — 이 채널의 연결로 묻는다. */
+  ask: ReturnType<typeof askingAgent>['ask']
   close: ReturnType<typeof vi.fn>
   pushTurn: ReturnType<typeof vi.fn>
-  interrupt: ReturnType<typeof vi.fn>
+  cancel: ReturnType<typeof vi.fn>
   emit: (updates: AcpSessionUpdate[]) => void
   result: () => void
 } {
-  const queue: AcpUpdateSessionNotification[] = []
-  let client: AcpClientPort | undefined
-  let closed = false
-  let wake: (() => void) | undefined
+  const cancel = vi.fn(async () => undefined)
+  const { agent, update: send, ask } = askingAgent(cancel)
+  const ended = Promise.withResolvers<void>()
   const pushTurn = vi.fn(async () => ({ kind: 'accepted' as const }))
-  const interrupt = vi.fn(async () => undefined)
-  const close = vi.fn(() => {
-    closed = true
-    wake?.()
-  })
+  const close = vi.fn(() => ended.resolve())
   const live: LiveTurn = {
+    agent,
     run: async () => {
-      while (!closed) {
-        while (queue.length) client?.update(queue.shift()!)
-        if (closed) break
-        await new Promise<void>((resolve) => {
-          wake = resolve
-        })
-      }
+      await ended.promise
       return { unbound: [] }
     },
     close,
     pushTurn,
-    interrupt,
     setPermissionMode: async () => {},
     setModel: async () => {},
     stopTask: async () => {},
     backgroundTask: async () => false
   }
   const emit = (updates: AcpSessionUpdate[]): void => {
-    for (const update of updates) queue.push({ sessionId: 'old', update })
-    wake?.()
+    for (const update of updates) send({ sessionId: 'old', update })
   }
   const result = (): void => {
     emit([
@@ -119,17 +108,7 @@ function persistentChannel(): {
       }
     ])
   }
-  return {
-    live,
-    bind: (acpClient) => {
-      client = acpClient
-    },
-    close,
-    pushTurn,
-    interrupt,
-    emit,
-    result
-  }
+  return { live, ask, close, pushTurn, cancel, emit, result }
 }
 
 const collect = async (events: AsyncIterable<ProcessorEvent>): Promise<void> => {
@@ -161,7 +140,6 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
         complete: async () => '',
         sendMessage: (request) => {
           captured.push(request)
-          channel.bind(request.acpClient)
           return channel.live
         },
         classifyError: (error) => {
@@ -178,7 +156,7 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
       })
       const getPlanFiles = vi.fn(async () => files)
       const sdk = new AbortController()
-      const canUse = makeCanUseTool(captured[0].requestApproval, {
+      const canUse = makeCanUseTool(channel.ask, {
         providerGeneration: 'same-live-provider',
         getPlanFiles,
         getMainApprovalSignal: captured[0].getMainApprovalSignal
@@ -196,7 +174,7 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
         old.turn.controller.abort()
         await runtime.interrupt()
         await first
-        expect(channel.interrupt).toHaveBeenCalledOnce()
+        expect(channel.cancel).toHaveBeenCalledOnce()
         channel.result()
         await vi.waitFor(() => expect(runtime.channelBusy).toBe(false))
         next = collect(runtime.send(req(current, currentDelegate)))
@@ -247,7 +225,6 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
       complete: async () => '',
       sendMessage: (request) => {
         captured = request
-        channel.bind(request.acpClient)
         return channel.live
       },
       classifyError: (error) => {
@@ -262,7 +239,7 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
       release = resolve
     })
     const sdk = new AbortController()
-    const canUse = makeCanUseTool(captured.requestApproval, {
+    const canUse = makeCanUseTool(channel.ask, {
       getPlanFiles: async () => files,
       getMainApprovalSignal: captured.getMainApprovalSignal
     })
@@ -307,7 +284,6 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
       complete: async () => '',
       sendMessage: (request) => {
         captured = request
-        channel.bind(request.acpClient)
         return channel.live
       },
       classifyError: (error) => {
@@ -318,7 +294,7 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
     await tick()
     runtime.confirmRuntimeToolSession('old')
     const sdk = new AbortController()
-    const canUse = makeCanUseTool(captured.requestApproval, {
+    const canUse = makeCanUseTool(channel.ask, {
       getMainApprovalSignal: captured.getMainApprovalSignal
     })
     let settled = false
@@ -333,9 +309,8 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
     })
     let next: Promise<void> | undefined
     try {
-      await tick()
-      expect(old.register).toHaveBeenCalledOnce()
-      expect(old.register.mock.calls[0][2]).toBe(sdk.signal)
+      await vi.waitFor(() => expect(old.register).toHaveBeenCalledOnce())
+      const asked = old.register.mock.calls[0][2]
       old.turn.controller.abort()
       await runtime.interrupt()
       await first
@@ -345,11 +320,13 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
       await vi.waitFor(() => expect(channel.pushTurn).toHaveBeenCalledOnce())
       expect(settled).toBe(false)
       expect(sdk.signal.aborted).toBe(false)
+      expect(asked.aborted).toBe(false)
       expect(delegate).not.toHaveBeenCalled()
       expect(sendChatEvent).toHaveBeenCalledOnce()
       sdk.abort()
       expect((await pending)?.behavior).toBe('deny')
-      expect(sendChatEvent).toHaveBeenCalledTimes(2)
+      await vi.waitFor(() => expect(sendChatEvent).toHaveBeenCalledTimes(2))
+      expect(asked.aborted).toBe(true)
       expect(old.setMode).not.toHaveBeenCalled()
       expect(current.setMode).not.toHaveBeenCalled()
     } finally {
@@ -372,9 +349,7 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
         complete: async () => '',
         sendMessage: (request) => {
           captured.push(request)
-          const ch = channels[captured.length - 1]
-          ch.bind(request.acpClient)
-          return ch.live
+          return channels[captured.length - 1].live
         },
         classifyError: (error) => {
           throw error
@@ -434,7 +409,7 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
       expect(wrapped.getMainApprovalSignal!()).toBe(active.turn.controller.signal)
       expect(wrapped.signal).not.toBe(active.turn.controller.signal)
       const sdk = new AbortController()
-      const canUse = makeCanUseTool(wrapped.requestApproval, {
+      const canUse = makeCanUseTool(activeChannel.ask, {
         getMainApprovalSignal: wrapped.getMainApprovalSignal,
         getPlanFiles: async () => ({})
       })
@@ -444,8 +419,7 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
         toolUseID: entry
       } as Parameters<typeof canUse>[2])
       try {
-        await tick()
-        expect(active.register).toHaveBeenCalledOnce()
+        await vi.waitFor(() => expect(active.register).toHaveBeenCalledOnce())
         expect(active.persist).toHaveBeenCalledOnce()
         expect(sendChatEvent).toHaveBeenCalledOnce()
         const effective = active.register.mock.calls[0][2]

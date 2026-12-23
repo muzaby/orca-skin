@@ -36,6 +36,7 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: queryMock }))
 import { ClaudeAdapter } from './adapter'
 import type { TurnRequest } from '../common/turn'
 import type { ApprovalResolution, PermissionAction } from '../../../shared/ipc'
+import { connectAcp } from '../common/acp-connection.testfixture'
 import { sendPrepared } from './prepared.testfixture'
 import { acpApprovalClient } from '../common/acp-requests.testfixture'
 
@@ -59,10 +60,12 @@ async function drive(narrative: string | null): Promise<PermissionAction[]> {
     sessionId: 's1',
     text: 'hello',
     cwd: '/tmp',
-    extensions: { skills: [] },
-    acpClient: acpApprovalClient(requestApproval)
+    extensions: { skills: [] }
   }
-  const live = await sendPrepared(new ClaudeAdapter(), req)
+  const live = connectAcp(
+    await sendPrepared(new ClaudeAdapter(), req),
+    acpApprovalClient(requestApproval)
+  )
   if (narrative !== null) {
     void live.run().catch(() => undefined)
     await Promise.resolve()

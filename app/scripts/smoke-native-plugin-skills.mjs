@@ -173,6 +173,9 @@ let projectShared = false
 const deadline = setTimeout(() => live?.close(), 90000)
 try {
   const { ClaudeAdapter } = await loader.ssrLoadModule('/src/agent/adapters/claude/adapter.ts')
+  const { connectAcp } = await loader.ssrLoadModule(
+    '/src/agent/adapters/common/acp-connection.testfixture.ts'
+  )
   const { shareNativeResource } = await loader.ssrLoadModule(
     '/src/main/app/native-resource-sharing.ts'
   )
@@ -181,43 +184,45 @@ try {
       if (note.update.sessionUpdate === 'state_update' && note.update.state === 'idle') {
         fn(note.sessionId)
       }
-    },
-    extension: () => undefined
+    }
   })
+  const send = (request, client) => connectAcp(new ClaudeAdapter().sendMessage(request), client)
   const firstIdle = Promise.withResolvers()
   const secondIdle = Promise.withResolvers()
   let native
   let warmTurn = false
   let followupStarted = false
   let nativeSessionId
-  live = new ClaudeAdapter().sendMessage({
-    sessionId: null,
-    text: '/frontend-design:frontend-design design-brief-0267',
-    cwd,
-    env,
-    model: 'claude-sonnet-4-6',
-    extensions: {
-      skills: [
-        {
-          name: 'unrelated-disabled',
-          sourceKind: 'orcinus-orca',
-          enabled: false,
-          description: '',
-          sourceId: 'orcinus-orca',
-          sourceLabel: 'Orcinus orca',
-          canToggle: true,
-          canRemove: true,
-          skillPath: join(root, 'unused/SKILL.md'),
-          skillDir: join(root, 'unused')
-        }
-      ]
+  live = send(
+    {
+      sessionId: null,
+      text: '/frontend-design:frontend-design design-brief-0267',
+      cwd,
+      env,
+      model: 'claude-sonnet-4-6',
+      extensions: {
+        skills: [
+          {
+            name: 'unrelated-disabled',
+            sourceKind: 'orcinus-orca',
+            enabled: false,
+            description: '',
+            sourceId: 'orcinus-orca',
+            sourceLabel: 'Orcinus orca',
+            canToggle: true,
+            canRemove: true,
+            skillPath: join(root, 'unused/SKILL.md'),
+            skillDir: join(root, 'unused')
+          }
+        ]
+      }
     },
-    acpClient: onIdle((sid) => {
+    onIdle((sid) => {
       nativeSessionId = sid
       if (followupStarted) secondIdle.resolve(sid)
       else firstIdle.resolve(sid)
     })
-  })
+  )
   const liveRun = live.run().catch(() => undefined)
   {
     await firstIdle.promise
@@ -227,15 +232,17 @@ try {
     )
     assert(installed?.canToggle, 'native installation must support session controls')
     const peerIdle = Promise.withResolvers()
-    peer = new ClaudeAdapter().sendMessage({
-      sessionId: null,
-      text: 'Verify another session in the same project.',
-      cwd,
-      env,
-      model: 'claude-sonnet-4-6',
-      extensions: { skills: [] },
-      acpClient: onIdle((sid) => peerIdle.resolve(sid))
-    })
+    peer = send(
+      {
+        sessionId: null,
+        text: 'Verify another session in the same project.',
+        cwd,
+        env,
+        model: 'claude-sonnet-4-6',
+        extensions: { skills: [] }
+      },
+      onIdle((sid) => peerIdle.resolve(sid))
+    )
     peerIterator = peer.run().catch(() => undefined)
     const peerId = await peerIdle.promise
     const runtimes = new Map([
@@ -304,15 +311,17 @@ try {
   await liveRun
   assert(warmTurn, 'CLI must complete the follow-up turn')
   const restartIdle = Promise.withResolvers()
-  live = new ClaudeAdapter().sendMessage({
-    sessionId: nativeSessionId,
-    text: 'Verify the saved plugin selection after process restart.',
-    cwd,
-    env,
-    model: 'claude-sonnet-4-6',
-    extensions: { skills: [] },
-    acpClient: onIdle(() => restartIdle.resolve())
-  })
+  live = send(
+    {
+      sessionId: nativeSessionId,
+      text: 'Verify the saved plugin selection after process restart.',
+      cwd,
+      env,
+      model: 'claude-sonnet-4-6',
+      extensions: { skills: [] }
+    },
+    onIdle(() => restartIdle.resolve())
+  )
   const restartRun = live.run().catch(() => undefined)
   await restartIdle.promise
   const restored = await live.nativeResources()

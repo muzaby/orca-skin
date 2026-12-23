@@ -1,6 +1,6 @@
 # ADR-023 — 도구 승인·계획 검토는 `session/request_permission`, 질문은 `elicitation/create` 로 client 에 낸다
 
-- 상태: 수락 (공용 대응·수명 기계·처리기 client·두 어댑터 채널 전환 완료, `session.permission` 이벤트 생산·하위 세션별 카드·MockAdapter 포트 전환은 후속 H5)
+- 상태: 수락 (공용 대응·수명 기계·처리기 client·두 어댑터 채널 전환 완료, `session.permission` 이벤트 생산·하위 세션별 카드는 후속. 결정 2 의 포트 메서드와 결정 4 의 콜백 예외는 superseded by [ADR-030](030-acp-sdk-connect.md))
 - 관련 문서: [통합 설계](../handoff/0351-acp-content-updates/design.md) · [구현 계획](../handoff/0355-acp-user-requests/plan.md)
 - 관련 ADR: [ADR-015](015-acp-v2-session-protocol.md) · [ADR-017](017-acp-agent-port.md) · [ADR-018](018-acp-session-processor.md)
 

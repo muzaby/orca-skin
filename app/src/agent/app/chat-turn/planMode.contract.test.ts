@@ -27,6 +27,7 @@ import { acpApprovalClient } from '../../adapters/common/acp-requests.testfixtur
 import { ClaudeAdapter } from '../../adapters/claude/adapter'
 import { sendPrepared } from '../../adapters/claude/prepared.testfixture'
 import { agentPermissionRequest } from '../../features/approvals/permission-bridge'
+import { connectAcp } from '../../adapters/common/acp-connection.testfixture'
 
 const roots: string[] = []
 const lives: LiveTurn[] = []
@@ -102,20 +103,22 @@ describe('계획 승인 턴 계약 — 생산(에이전트)', () => {
         }
         if (order === 'started-first') await approve(options)
       }
-      const live = await sendPrepared(new ClaudeAdapter(), {
-        sessionId: 'plan-session',
-        text: 'submit plan',
-        cwd: root,
-        env: { CLAUDE_CONFIG_DIR: root },
-        extensions: { skills: [] },
-        // 모드 변경 통지는 화면에만 가고 저장되지 않는다.
-        onPermissionModeChanged: (sessionId, mode) => {
-          steps.push({
-            event: { type: 'session.updated', sessionId, patch: { permissionMode: mode } },
-            persisted: false
-          })
-        },
-        acpClient: acpApprovalClient(
+      const live = connectAcp(
+        await sendPrepared(new ClaudeAdapter(), {
+          sessionId: 'plan-session',
+          text: 'submit plan',
+          cwd: root,
+          env: { CLAUDE_CONFIG_DIR: root },
+          extensions: { skills: [] },
+          // 모드 변경 통지는 화면에만 가고 저장되지 않는다.
+          onPermissionModeChanged: (sessionId, mode) => {
+            steps.push({
+              event: { type: 'session.updated', sessionId, patch: { permissionMode: mode } },
+              persisted: false
+            })
+          }
+        }),
+        acpApprovalClient(
           async (action) => {
             actions.push(action)
             steps.push({
@@ -143,7 +146,7 @@ describe('계획 승인 턴 계약 — 생산(에이전트)', () => {
             extension: () => undefined
           }
         )
-      })
+      )
       lives.push(live)
       await live.run()
       expect(actions[0]).toMatchObject({ input: approved, request: { plan: approved.plan } })

@@ -1,6 +1,6 @@
 # ADR-015 — 세션 이벤트는 ACP v2 세션 모델을 따르고, 호스트 간 규약은 Orcinus orca 가 갖는다
 
-- 상태: 채택
+- 상태: 채택 (에이전트 포트는 [ADR-030](030-acp-sdk-connect.md) 의 SDK 연결이다)
 - 날짜: 2026-12-11
 - 근거 handoff: [0345](../handoff/0345-acp-session-contracts/plan.md)
 - 계약: `app/src/shared/acp/v2.ts`(에이전트 포트 값) · `app/src/shared/session-events.ts`(세션 이벤트 이름·ACP 동봉 표) · `app/src/shared/ipc.ts`(`RetiredEventSuccessors` — 옛 종류의 후속)

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { OO_OUTPUT_CAPTURED_UPDATE, OO_SCHEDULES_UPDATE } from './acp-extensions'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
-import { ACP_REQUEST_CANCELLED, AcpPortError, type AcpClientPort } from './acp-port'
+import { ACP_REQUEST_CANCELLED, AcpPortError } from './acp-port'
 import { createAcpLifecycle } from './acp-lifecycle'
+
+type AcpOutput = Parameters<typeof createAcpLifecycle>[0]
 
 type Settled<T> =
   { status: 'resolved'; value: T } | { status: 'rejected'; reason: unknown } | { status: 'pending' }
@@ -19,7 +21,7 @@ async function settle<T>(promise: Promise<T>): Promise<Settled<T>> {
   return Promise.race([done, pending])
 }
 
-function recorder(): { updates: AcpSessionUpdate[]; ids: string[]; client: AcpClientPort } {
+function recorder(): { updates: AcpSessionUpdate[]; ids: string[]; client: AcpOutput } {
   const updates: AcpSessionUpdate[] = []
   const ids: string[] = []
   return {
@@ -222,22 +224,6 @@ describe('cancel 요청', () => {
       stopReason: 'end_turn'
     })
   })
-
-  it('client 가 던져도 채널 신호는 계속 간다', () => {
-    const lc = createAcpLifecycle(
-      {
-        update: () => {
-          throw new Error('client 고장')
-        }
-      },
-      's1'
-    )
-    expect(() => {
-      lc.apply({ kind: 'running' })
-      lc.apply({ kind: 'ended', stopReason: 'end_turn' })
-    }).not.toThrow()
-    expect(lc.state).toBe('idle')
-  })
 })
 
 describe('update · extension · 하위 세션 (표 C3 · VP-03)', () => {
@@ -271,20 +257,17 @@ describe('update · extension · 하위 세션 (표 C3 · VP-03)', () => {
     ])
   })
 
-  it('확장 갱신은 extension 으로만 가고 바인딩 전이면 bind 까지 보류한다', () => {
-    const updates: AcpSessionUpdate[] = []
-    const extensions: { sessionId: string; kind: string }[] = []
-    const client: AcpClientPort = {
-      update: (n) => updates.push(n.update),
-      extension: (n) => extensions.push({ sessionId: n.sessionId, kind: n.update.sessionUpdate })
-    }
-    const lc = createAcpLifecycle(client)
+  it('확장 갱신도 같은 줄로 가고 바인딩 전이면 bind 까지 보류한다', () => {
+    const sent: { sessionId: string; kind: string }[] = []
+    const lc = createAcpLifecycle({
+      update: (n) => sent.push({ sessionId: n.sessionId, kind: n.update.sessionUpdate })
+    })
 
     lc.apply({
       kind: 'update',
       update: { sessionUpdate: OO_SCHEDULES_UPDATE, schedules: [] }
     })
-    expect(extensions).toHaveLength(0)
+    expect(sent).toHaveLength(0)
 
     lc.bind('s1')
     lc.apply({
@@ -293,35 +276,10 @@ describe('update · extension · 하위 세션 (표 C3 · VP-03)', () => {
       update: { sessionUpdate: OO_OUTPUT_CAPTURED_UPDATE, toolCallId: 't1' }
     })
 
-    expect(updates).toHaveLength(0)
-    expect(extensions).toStrictEqual([
+    expect(sent).toStrictEqual([
       { sessionId: 's1', kind: OO_SCHEDULES_UPDATE },
       { sessionId: 'subagent:t1', kind: OO_OUTPUT_CAPTURED_UPDATE }
     ])
-  })
-
-  it('client.extension 이 없거나 던져도 수명 기계는 던지지 않는다', () => {
-    const noExt = createAcpLifecycle({ update: () => {} }, 's1')
-    expect(() =>
-      noExt.apply({ kind: 'update', update: { sessionUpdate: OO_SCHEDULES_UPDATE, schedules: [] } })
-    ).not.toThrow()
-
-    const throwing = createAcpLifecycle(
-      {
-        update: () => {},
-        extension: () => {
-          throw new Error('extension 실패')
-        }
-      },
-      's1'
-    )
-    expect(() =>
-      throwing.apply({
-        kind: 'update',
-        update: { sessionUpdate: OO_SCHEDULES_UPDATE, schedules: [] }
-      })
-    ).not.toThrow()
-    expect(throwing.state).toBe('idle')
   })
 })
 

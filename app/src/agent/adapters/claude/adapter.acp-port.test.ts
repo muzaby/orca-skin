@@ -3,22 +3,34 @@
 // SDK 는 흉내 query 로 바꾼다 — 실제 CLI 는 scripts/e2e 의 AT 가 잠근다.
 import { describe, expect, it, vi } from 'vitest'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
-import { ACP_INVALID_PARAMS, ACP_ORIGIN_META, AcpPortError } from '../common/acp-port'
+import {
+  connectAcp,
+  type AcpTestClient,
+  type ConnectedTurn
+} from '../common/acp-connection.testfixture'
+import { ACP_INVALID_PARAMS, ACP_ORIGIN_META } from '../common/acp-port'
 import { acpApprovalClient } from '../common/acp-requests.testfixture'
 
 type Settled<T> =
   { status: 'resolved'; value: T } | { status: 'rejected'; reason: unknown } | { status: 'pending' }
 
-// 대기 중인 마이크로태스크를 다 돌린 뒤(setImmediate) promise 의 상태를 낸다 — 멈춘 응답이 시험 시간을 잡아먹지 않게 한다.
+let channel: ConnectedTurn | undefined
+// 지금까지 오간 것이 모두 닿게 한다 — 흉내 query 가 프레임을 넘긴 뒤 연결을 한 번 왕복한다.
+async function flush(): Promise<void> {
+  await new Promise<void>((resolve) => setImmediate(resolve))
+  await channel?.acp.settled()
+}
+
+// 오간 것이 닿은 뒤 promise 의 상태를 낸다 — 멈춘 응답이 시험 시간을 잡아먹지 않게 한다.
 async function settle<T>(promise: Promise<T>): Promise<Settled<T>> {
-  const done = promise.then(
-    (value): Settled<T> => ({ status: 'resolved', value }),
-    (reason: unknown): Settled<T> => ({ status: 'rejected', reason })
+  let outcome: Settled<T> = { status: 'pending' }
+  promise.then(
+    (value) => (outcome = { status: 'resolved', value }),
+    (reason: unknown) => (outcome = { status: 'rejected', reason })
   )
-  const pending = new Promise<Settled<T>>((resolve) =>
-    setImmediate(() => resolve({ status: 'pending' }))
-  )
-  return Promise.race([done, pending])
+  await flush()
+  await flush()
+  return outcome
 }
 
 const { queryMock, messages, feed, uuids } = vi.hoisted(() => {
@@ -62,20 +74,19 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: queryMock }))
 
 import { ClaudeAdapter, makeCanUseTool } from './adapter'
 import type { TurnRequest } from '../common/turn'
-import type { LiveTurn } from '../../../node/adapters/common/types'
 import { sendPrepared } from './prepared.testfixture'
 
-const baseReq = (updates: AcpSessionUpdate[][] = []): TurnRequest => ({
+const baseReq = (): TurnRequest => ({
   sessionId: 's1',
   text: 'hello',
   cwd: '/tmp',
-  extensions: { skills: [] },
-  acpClient: {
-    update: ({ update }) => {
-      updates.at(-1)?.push(update) ?? updates.push([update])
-    }
-  }
+  extensions: { skills: [] }
 })
+const collect = (updates: AcpSessionUpdate[]): AcpTestClient => ({
+  update: ({ update }) => void updates.push(update)
+})
+const open = async (req: TurnRequest, client?: AcpTestClient): Promise<ConnectedTurn> =>
+  (channel = connectAcp(await sendPrepared(new ClaudeAdapter(), req), client))
 
 describe('ClaudeAdapter — ACP 채널 배선 (0347 목록 E)', () => {
   it('프레임의 삽입 신호는 그 프레임 배치를 내기 전에 나온다', async () => {
@@ -87,14 +98,10 @@ describe('ClaudeAdapter — ACP 채널 배선 (0347 목록 E)', () => {
       message: { content: [{ type: 'text', text: '응답' }] }
     })
     const order: string[] = []
-    const live = await sendPrepared(new ClaudeAdapter(), {
-      ...baseReq(),
-      promptUuid: 'p1',
-      acpClient: {
-        update: ({ update }) => order.push(`update:${update.sessionUpdate}`),
-        extension: () => undefined
-      }
-    })
+    const live = await open(
+      { ...baseReq(), promptUuid: 'p1' },
+      { update: ({ update }) => void order.push(`update:${update.sessionUpdate}`) }
+    )
     await live.run()
     const inserted = order.indexOf('update:user_message')
     expect(inserted).toBeGreaterThanOrEqual(0)
@@ -106,7 +113,7 @@ describe('ClaudeAdapter — ACP 채널 배선 (0347 목록 E)', () => {
 
   it('init 의 세션 id 로 갱신을 보내고, 스트림 실패는 idle(error -32603)으로 끝난다', async () => {
     messages.length = 0
-    const updates: AcpSessionUpdate[][] = []
+    const updates: AcpSessionUpdate[] = []
     messages.push({ type: 'system', subtype: 'init', session_id: 's1' })
     messages.push({
       type: 'assistant',
@@ -114,10 +121,9 @@ describe('ClaudeAdapter — ACP 채널 배선 (0347 목록 E)', () => {
       message: { content: [{ type: 'text', text: '일부' }] }
     })
     messages.push(new Error('stream interrupted'))
-    const live = await sendPrepared(new ClaudeAdapter(), baseReq(updates))
+    const live = await open(baseReq(), collect(updates))
     await live.run()
-    const flat = updates.flat()
-    expect(flat.at(-1)).toMatchObject({
+    expect(updates.at(-1)).toMatchObject({
       sessionUpdate: 'state_update',
       state: 'idle',
       stopReason: 'error',
@@ -127,21 +133,20 @@ describe('ClaudeAdapter — ACP 채널 배선 (0347 목록 E)', () => {
 
   it('text 밖 블록이 든 prompt 는 -32602 로 거부하고 하네스에 넘기지 않는다', async () => {
     messages.length = 0
-    const live = await sendPrepared(new ClaudeAdapter(), baseReq())
+    const live = await open(baseReq())
     const outcome = await settle(
-      live.acp!.prompt({
+      live.acp.prompt({
         sessionId: 's1',
         prompt: [{ type: 'resource', resource: { uri: 'file:///a', text: 'x' } }]
       } as never)
     )
     expect(outcome.status).toBe('rejected')
     const error = outcome.status === 'rejected' ? outcome.reason : undefined
-    expect(error).toBeInstanceOf(AcpPortError)
-    expect((error as AcpPortError).error.code).toBe(ACP_INVALID_PARAMS)
+    expect(error).toMatchObject({ code: ACP_INVALID_PARAMS })
     live.close()
   })
 
-  it('acpClient 를 주지 않으면 갱신을 버리고도 어댑터가 끝난다', async () => {
+  it('아무도 연결하지 않아도 어댑터가 끝난다', async () => {
     messages.length = 0
     messages.push({
       type: 'result',
@@ -152,16 +157,13 @@ describe('ClaudeAdapter — ACP 채널 배선 (0347 목록 E)', () => {
       num_turns: 1,
       usage: { input_tokens: 1, output_tokens: 1 }
     })
-    const req = baseReq()
-    delete (req as { acpClient?: unknown }).acpClient
-    const live = await sendPrepared(new ClaudeAdapter(), req)
+    const live = await sendPrepared(new ClaudeAdapter(), baseReq())
     await expect(live.run()).resolves.toEqual({ unbound: [] })
   })
 })
 
 // ── 0347 T2 — 채널 배선 시험(r1.1): 수명 기계 입력 · 승인 대기 · 입력 키 ──
 // 입력 스트림을 열어 둔 채(feed.hold) 시험이 echo 프레임과 승인 콜백을 직접 민다.
-const flush = (): Promise<void> => new Promise<void>((resolve) => setImmediate(resolve))
 // 좁혀진 타입(undefined 할당 뒤)을 피하려고 함수로 부른다.
 const wakeFeed = (): void => feed.wake?.()
 const drainQuietly = (live: { run(): Promise<unknown> }): void =>
@@ -177,12 +179,12 @@ const echo = (uuid: string): void => {
   })
   wakeFeed()
 }
-const heldLive = async (req: TurnRequest): Promise<LiveTurn> => {
+const heldLive = async (req: TurnRequest, client?: AcpTestClient): Promise<ConnectedTurn> => {
   messages.length = 0
   messages.push({ type: 'system', subtype: 'init', session_id: 's1' })
   feed.hold = true
   feed.wake = undefined
-  const live = await sendPrepared(new ClaudeAdapter(), req)
+  const live = await open(req, client)
   drainQuietly(live)
   await flush()
   return live
@@ -200,10 +202,10 @@ describe('승인 대기 신호 — 목록 E·C5 (0347 T2)', () => {
     const requestApproval = vi.fn(() => new Promise((resolve) => resolvers.push(resolve)))
     const req = { ...baseReq() } as TurnRequest
     const flat: AcpSessionUpdate[] = []
-    req.acpClient = acpApprovalClient(requestApproval as never, {
+    const client = acpApprovalClient(requestApproval as never, {
       update: ({ update }: { update: AcpSessionUpdate }) => flat.push(update)
     })
-    await heldLive(req)
+    await heldLive(req, client)
     const pending = lastCanUseTool()(
       'AskUserQuestion',
       {},
@@ -222,7 +224,7 @@ describe('승인 대기 신호 — 목록 E·C5 (0347 T2)', () => {
     const resolvers: Array<(v: unknown) => void> = []
     const requestApproval = vi.fn(() => new Promise((resolve) => resolvers.push(resolve)))
     const req = { ...baseReq() } as TurnRequest
-    req.acpClient = acpApprovalClient(requestApproval as never, {
+    const client = acpApprovalClient(requestApproval as never, {
       update: ({ update }: { update: AcpSessionUpdate }) => flat.push(update)
     })
     messages.length = 0
@@ -234,7 +236,7 @@ describe('승인 대기 신호 — 목록 E·C5 (0347 T2)', () => {
     })
     feed.hold = true
     feed.wake = undefined
-    const live = await sendPrepared(new ClaudeAdapter(), req)
+    const live = await open(req, client)
     drainQuietly(live)
     await flush()
     const pending = lastCanUseTool()(
@@ -259,10 +261,10 @@ describe('승인 대기 신호 — 목록 E·C5 (0347 T2)', () => {
     const resolvers: Array<(v: unknown) => void> = []
     const requestApproval = vi.fn(() => new Promise((resolve) => resolvers.push(resolve)))
     const req = { ...baseReq() } as TurnRequest
-    req.acpClient = acpApprovalClient(requestApproval as never, {
+    const client = acpApprovalClient(requestApproval as never, {
       update: ({ update }: { update: AcpSessionUpdate }) => flat.push(update)
     })
-    await heldLive(req)
+    await heldLive(req, client)
     const canUse = lastCanUseTool()
     const a = canUse(
       'AskUserQuestion',
@@ -290,49 +292,47 @@ describe('입력 키 · echo — 목록 E (0347 T2)', () => {
   it('같은 idempotencyKey 의 prompt 는 같은 응답을 돌려주고 입력을 두 번 넘기지 않는다', async () => {
     const flat: AcpSessionUpdate[] = []
     const req = baseReq()
-    req.acpClient = {
-      update: ({ update }: { update: AcpSessionUpdate }) => flat.push(update)
-    } as never
-    const live = await heldLive(req)
-    const first = live.acp!.prompt({
+    const client = collect(flat)
+    const live = await heldLive(req, client)
+    const first = live.acp.prompt({
       sessionId: 's1',
       prompt: [{ type: 'text', text: '안녕' }],
       idempotencyKey: 'k1'
     } as never)
-    const second = live.acp!.prompt({
+    const second = live.acp.prompt({
       sessionId: 's1',
       prompt: [{ type: 'text', text: '안녕' }],
       idempotencyKey: 'k1'
     } as never)
-    expect(second).toBe(first)
+    await flush()
     echo('k1')
     await flush()
     expect(await settle(first)).toEqual({ status: 'resolved', value: { messageId: 'k1' } })
+    expect(await settle(second)).toEqual({ status: 'resolved', value: { messageId: 'k1' } })
     expect(
       flat.filter((u) => u.sessionUpdate === 'user_message' && u.messageId === 'k1')
     ).toHaveLength(1)
     live.close()
   })
 
-  it('실패한 prompt 의 키는 지워져서 같은 키의 다음 요청은 새로 넘긴다', async () => {
+  it('닫힌 채널의 prompt 는 거부되고, 같은 키의 다음 요청도 거부된다', async () => {
     const req = baseReq()
     const live = await heldLive(req)
     live.close()
-    const first = live.acp!.prompt({
+    const first = live.acp.prompt({
       sessionId: 's1',
       prompt: [{ type: 'text', text: '안녕' }],
       idempotencyKey: 'k2'
     } as never)
     const closedOutcome = await settle(first)
     expect(closedOutcome.status === 'rejected' && closedOutcome.reason).toMatchObject({
-      error: { code: -32603 }
+      code: -32603
     })
-    const second = live.acp!.prompt({
+    const second = live.acp.prompt({
       sessionId: 's1',
       prompt: [{ type: 'text', text: '안녕' }],
       idempotencyKey: 'k2'
     } as never)
-    expect(second).not.toBe(first)
     expect((await settle(second)).status).toBe('rejected')
   })
 
@@ -342,10 +342,8 @@ describe('입력 키 · echo — 목록 E (0347 T2)', () => {
       ...baseReq(),
       preludes: [{ uuid: 'pre1', text: '앞말', attachmentImages: [], requirements: [] }]
     } as unknown as TurnRequest
-    req.acpClient = {
-      update: ({ update }: { update: AcpSessionUpdate }) => flat.push(update)
-    } as never
-    const live = await heldLive(req)
+    const client = collect(flat)
+    const live = await heldLive(req, client)
     echo('pre1')
     await flush()
     expect(
@@ -384,9 +382,7 @@ describe('세션 id 바인딩 · 입력 삽입 경로 (0347 T2)', () => {
     messages.length = 0
     const notes: Array<{ sessionId: string; update: AcpSessionUpdate }> = []
     const req = { ...baseReq(), sessionId: '' } as TurnRequest
-    req.acpClient = {
-      update: (n: { sessionId: string; update: AcpSessionUpdate }) => notes.push(n)
-    } as never
+    const client: AcpTestClient = { update: (note) => void notes.push(note) }
     messages.push({
       type: 'assistant',
       session_id: 's1',
@@ -407,7 +403,7 @@ describe('세션 id 바인딩 · 입력 삽입 경로 (0347 T2)', () => {
     })
     feed.hold = true
     feed.wake = undefined
-    const live = await sendPrepared(new ClaudeAdapter(), req)
+    const live = await open(req, client)
     drainQuietly(live)
     await flush()
     await flush()
@@ -419,10 +415,8 @@ describe('세션 id 바인딩 · 입력 삽입 경로 (0347 T2)', () => {
   it('자동 입력은 hook 으로 받아 다음 배치에서 한 번 삽입되고, 사용자 echo 는 삽입으로 치지 않는다', async () => {
     const flat: AcpSessionUpdate[] = []
     const req = baseReq()
-    req.acpClient = {
-      update: ({ update }: { update: AcpSessionUpdate }) => flat.push(update)
-    } as never
-    const live = await heldLive(req)
+    const client = collect(flat)
+    const live = await heldLive(req, client)
     const opts = (
       queryMock.mock.calls.at(-1) as unknown as [
         {
@@ -461,10 +455,8 @@ describe('세션 id 바인딩 · 입력 삽입 경로 (0347 T2)', () => {
   it('pushTurn 으로 넘긴 입력도 echo 때 삽입된다', async () => {
     const flat: AcpSessionUpdate[] = []
     const req = baseReq()
-    req.acpClient = {
-      update: ({ update }: { update: AcpSessionUpdate }) => flat.push(update)
-    } as never
-    const live = await heldLive(req)
+    const client = collect(flat)
+    const live = await heldLive(req, client)
     await live.pushTurn!({ text: '다음 입력', promptUuid: 'pt1' } as never)
     echo('pt1')
     await flush()
@@ -476,19 +468,16 @@ describe('세션 id 바인딩 · 입력 삽입 경로 (0347 T2)', () => {
   })
 
   it('닫힌 뒤 넘기지 못한 prompt 는 그 뒤 응답의 입력 id 가 되지 않는다', async () => {
-    const updates: AcpSessionUpdate[][] = []
+    const updates: AcpSessionUpdate[] = []
     messages.length = 0
     messages.push({ type: 'system', subtype: 'init', session_id: 's1' })
     feed.hold = true
     feed.wake = undefined
-    const live = await sendPrepared(new ClaudeAdapter(), {
-      ...baseReq(updates),
-      sessionId: ''
-    } as TurnRequest)
+    const live = await open({ ...baseReq(), sessionId: '' }, collect(updates))
     const run = live.run().catch(() => ({ unbound: [] }))
     await flush()
     live.close()
-    const p = live.acp!.prompt({
+    const p = live.acp.prompt({
       sessionId: 's1',
       prompt: [{ type: 'text', text: '늦은 입력' }]
     } as never)
@@ -505,7 +494,6 @@ describe('세션 id 바인딩 · 입력 삽입 경로 (0347 T2)', () => {
     await flush()
     await flush()
     const failureMetas = updates
-      .flat()
       .filter(
         (u) =>
           u.sessionUpdate === 'state_update' &&
@@ -523,18 +511,15 @@ describe('세션 id 바인딩 · 입력 삽입 경로 (0347 T2)', () => {
   })
 
   it('넘겨진 prompt 의 입력 id 는 그 응답이 실패할 때 error 에 붙는다', async () => {
-    const updates: AcpSessionUpdate[][] = []
+    const updates: AcpSessionUpdate[] = []
     messages.length = 0
     messages.push({ type: 'system', subtype: 'init', session_id: 's1' })
     feed.hold = true
     feed.wake = undefined
-    const live = await sendPrepared(new ClaudeAdapter(), {
-      ...baseReq(updates),
-      sessionId: ''
-    } as TurnRequest)
+    const live = await open({ ...baseReq(), sessionId: '' }, collect(updates))
     const run = live.run().catch(() => ({ unbound: [] }))
     await flush()
-    const p = live.acp!.prompt({
+    const p = live.acp.prompt({
       sessionId: 's1',
       prompt: [{ type: 'text', text: '입력' }],
       idempotencyKey: 'pa1'
@@ -552,14 +537,12 @@ describe('세션 id 바인딩 · 입력 삽입 경로 (0347 T2)', () => {
     wakeFeed()
     await flush()
     await flush()
-    const idleErrors = updates
-      .flat()
-      .filter(
-        (u) =>
-          u.sessionUpdate === 'state_update' &&
-          u.state === 'idle' &&
-          Boolean((u._meta as Record<string, unknown> | undefined)?.['com.orcinus-orca/error'])
-      )
+    const idleErrors = updates.filter(
+      (u) =>
+        u.sessionUpdate === 'state_update' &&
+        u.state === 'idle' &&
+        Boolean((u._meta as Record<string, unknown> | undefined)?.['com.orcinus-orca/error'])
+    )
     expect(idleErrors.length).toBeGreaterThan(0)
     const failure = (
       idleErrors[0]._meta as Record<string, { responseInputIds?: unknown }> | undefined
@@ -569,21 +552,25 @@ describe('세션 id 바인딩 · 입력 삽입 경로 (0347 T2)', () => {
     void run
   })
 
-  it('idempotencyKey 가 null 이면 키가 없는 것이므로 같은 응답으로 묶지 않는다', async () => {
+  it('idempotencyKey 가 null 이면 키가 없는 것이므로 둘 다 하네스에 넘긴다', async () => {
     const live = await heldLive(baseReq())
-    const a = live.acp!.prompt({
-      sessionId: 's1',
-      prompt: [{ type: 'text', text: 'x' }],
-      idempotencyKey: null
-    } as never)
-    const b = live.acp!.prompt({
-      sessionId: 's1',
-      prompt: [{ type: 'text', text: 'y' }],
-      idempotencyKey: null
-    } as never)
-    expect(b).not.toBe(a)
-    a.catch(() => undefined)
-    b.catch(() => undefined)
+    const input = (
+      queryMock.mock.calls.at(-1) as unknown as [
+        { prompt: AsyncIterable<{ message: { content: unknown } }> }
+      ]
+    )[0].prompt[Symbol.asyncIterator]()
+    await input.next()
+    for (const text of ['x', 'y'])
+      void live.acp
+        .prompt({
+          sessionId: 's1',
+          prompt: [{ type: 'text', text }],
+          idempotencyKey: null
+        } as never)
+        .catch(() => undefined)
+    await flush()
+    const handed = [await input.next(), await input.next()]
+    expect(handed.map(({ value }) => value.message.content)).toEqual(['x', 'y'])
     live.close()
   })
 })
@@ -595,10 +582,8 @@ describe('ΔV2 — 출처 있는 합성 입력 · 세션 바인딩 시험 (0347 
   it('출처 있는 합성 사용자 메시지는 wire uuid 를 messageId 로 쓴다', async () => {
     const flat: AcpSessionUpdate[] = []
     const req = baseReq()
-    req.acpClient = {
-      update: ({ update }: { update: AcpSessionUpdate }) => flat.push(update)
-    } as never
-    const live = await heldLive(req)
+    const client = collect(flat)
+    const live = await heldLive(req, client)
     messages.push({
       type: 'user',
       uuid: 'wire-1',
@@ -618,10 +603,8 @@ describe('ΔV2 — 출처 있는 합성 입력 · 세션 바인딩 시험 (0347 
   it('uuid 없는 합성 사용자 메시지도 한 번 삽입되고, messageId 는 비지 않으며 출처 meta 를 싣는다', async () => {
     const flat: AcpSessionUpdate[] = []
     const req = baseReq()
-    req.acpClient = {
-      update: ({ update }: { update: AcpSessionUpdate }) => flat.push(update)
-    } as never
-    const live = await heldLive(req)
+    const client = collect(flat)
+    const live = await heldLive(req, client)
     messages.push({
       type: 'user',
       isSynthetic: true,
@@ -643,10 +626,8 @@ describe('ΔV2 — 출처 있는 합성 입력 · 세션 바인딩 시험 (0347 
   it('입력 수신이 아닌 이벤트만 있는 배치는 하네스 입력 user_message 를 내지 않는다', async () => {
     const flat: AcpSessionUpdate[] = []
     const req = baseReq()
-    req.acpClient = {
-      update: ({ update }: { update: AcpSessionUpdate }) => flat.push(update)
-    } as never
-    const live = await heldLive(req)
+    const client = collect(flat)
+    const live = await heldLive(req, client)
     messages.push({
       type: 'assistant',
       session_id: 's1',
@@ -663,7 +644,7 @@ describe('ΔV2 — 출처 있는 합성 입력 · 세션 바인딩 시험 (0347 
     const notes: Array<{ sessionId: string; update: AcpSessionUpdate }> = []
     const req = { ...baseReq(), sessionId: '' } as TurnRequest
     const requestApproval = vi.fn(() => new Promise(() => undefined))
-    req.acpClient = acpApprovalClient(requestApproval as never, {
+    const client = acpApprovalClient(requestApproval as never, {
       update: (n: { sessionId: string; update: AcpSessionUpdate }) => notes.push(n)
     })
     messages.length = 0
@@ -675,7 +656,7 @@ describe('ΔV2 — 출처 있는 합성 입력 · 세션 바인딩 시험 (0347 
     })
     feed.hold = true
     feed.wake = undefined
-    const live = await sendPrepared(new ClaudeAdapter(), req)
+    const live = await open(req, client)
     drainQuietly(live)
     await flush()
     void lastCanUseTool()(
@@ -694,14 +675,14 @@ describe('ΔV2 — 출처 있는 합성 입력 · 세션 바인딩 시험 (0347 
   it('main init 의 session_id 가 문자열이 아니면(숫자) 세션을 정하지 않는다', async () => {
     const notes: Array<{ sessionId: string; update: AcpSessionUpdate }> = []
     const req = { ...baseReq(), sessionId: '' } as TurnRequest
-    req.acpClient = acpApprovalClient(vi.fn(() => new Promise(() => undefined)) as never, {
+    const client = acpApprovalClient(vi.fn(() => new Promise(() => undefined)) as never, {
       update: (n: { sessionId: string; update: AcpSessionUpdate }) => notes.push(n)
     })
     messages.length = 0
     messages.push({ type: 'system', subtype: 'init', session_id: 4242 })
     feed.hold = true
     feed.wake = undefined
-    const live = await sendPrepared(new ClaudeAdapter(), req)
+    const live = await open(req, client)
     drainQuietly(live)
     await flush()
     void lastCanUseTool()(

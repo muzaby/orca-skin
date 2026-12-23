@@ -29,6 +29,7 @@ import { prepareAgentExtensionProfile } from './harnesses/registry'
 import { sendPrepared } from '../adapters/claude/prepared.testfixture'
 import { acpApprovalClient } from '../adapters/common/acp-requests.testfixture'
 import type { LiveTurn } from '../../node/adapters/common/types'
+import { connectAcp } from '../adapters/common/acp-connection.testfixture'
 
 it('composes Work only into the SDK header while retaining Code execution, tools, plugins and approval', async () => {
   const root = mkdtempSync(join(tmpdir(), 'orcinus-orca-profile-query-'))
@@ -81,17 +82,19 @@ it('composes Work only into the SDK header while retaining Code execution, tools
         resolve('resources/claude-plugins/work-profile')
       )
       const extensions = await builder.build(null, null, profile)
-      const live = await sendPrepared(adapter, {
-        sessionId: `work-profile-${kind}`,
-        text: 'same user prompt',
-        cwd: root,
-        env: { CLAUDE_CONFIG_DIR: join(root, 'native-config') },
-        extraDirs: [join(root, 'reference')],
-        model: 'fixture-model',
-        permissionMode: 'accept_edits',
-        extensions,
-        acpClient: acpApprovalClient(requestApproval)
-      })
+      const live = connectAcp(
+        await sendPrepared(adapter, {
+          sessionId: `work-profile-${kind}`,
+          text: 'same user prompt',
+          cwd: root,
+          env: { CLAUDE_CONFIG_DIR: join(root, 'native-config') },
+          extraDirs: [join(root, 'reference')],
+          model: 'fixture-model',
+          permissionMode: 'accept_edits',
+          extensions
+        }),
+        acpApprovalClient(requestApproval)
+      )
       lives.push(live)
       const call = queryMock.mock.calls.at(-1)![0] as {
         prompt: AsyncIterable<unknown>

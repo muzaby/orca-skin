@@ -4,6 +4,7 @@ import type { NativeResources } from '../../shared/native-resources'
 import type { ResolvedHarnessSettings } from '../adapters/common/harness-config'
 import type { NativeHistoryResult } from '../../node/adapters/common/native-history'
 import { AdapterRegistry } from '../adapters/common/registry'
+import { fakeAcpAgent } from '../adapters/common/acp-connection.testfixture'
 import type { TurnRequest } from '../adapters/common/turn'
 import type { SessionAdapter } from '../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../node/contracts/ports'
@@ -200,13 +201,13 @@ describe('native history composition', () => {
         ]
       }
       let resolveRun: (() => void) | undefined
-      let client: TurnRequest['acpClient']
+      const fake = fakeAcpAgent()
       const endTurn = (sessionId: string): void => {
-        client?.update({
+        fake.client.update({
           sessionId,
           update: { sessionUpdate: 'state_update', state: 'running' }
         })
-        client?.update({
+        fake.client.update({
           sessionId,
           update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
         })
@@ -219,9 +220,9 @@ describe('native history composition', () => {
         return { kind: 'accepted' as const }
       })
       const sendMessage = vi.fn((request: TurnRequest) => {
-        client = request.acpClient
         queueMicrotask(() => endTurn(request.sessionId!))
         return {
+          agent: fake.agent,
           providerGeneration: resources.generation,
           nativeResources: async () => resources,
           pushTurn,

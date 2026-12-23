@@ -5,12 +5,12 @@ import type {
   AcpSessionConfigOption,
   AcpUpdateSessionNotification
 } from '../../../../shared/acp/v2'
-import type { LiveTurn } from '../../../../node/adapters/common/types'
-import { ACP_INTERNAL_ERROR, ACP_INVALID_PARAMS, AcpPortError } from '../../common/acp-port'
+import { ACP_INTERNAL_ERROR, ACP_INVALID_PARAMS } from '../../common/acp-port'
 import type { TurnRequest } from '../../common/turn'
 import { openCodeEvent as event } from './adapter.testfixture'
 import { openCodeChannel } from './channel'
 import type { OpenCodeClientLease } from './session-context'
+import { connectAcp } from '../../common/acp-connection.testfixture'
 
 vi.mock('../../../../node/infra/error-report', () => ({ reportError: vi.fn() }))
 
@@ -95,18 +95,17 @@ function rig(
     cwd: 'C:/work',
     text: 'initial',
     extensions: { skills: [] },
-    acpClient: {
-      update: (note: AcpUpdateSessionNotification) => {
-        if (note.update.sessionUpdate === 'config_option_update') {
-          updates.push(note.update.configOptions)
-        }
-      }
-    },
     ...opts.reqOverrides
   } as unknown as TurnRequest
 
   queue.push(event('server.connected', {}))
-  const live: LiveTurn = openCodeChannel(req, connect)
+  const live = connectAcp(openCodeChannel(req, connect), {
+    update: (note: AcpUpdateSessionNotification) => {
+      if (note.update.sessionUpdate === 'config_option_update') {
+        updates.push(note.update.configOptions)
+      }
+    }
+  })
   void live.run().catch(() => {
     // ignore close
   })
@@ -126,7 +125,7 @@ function rig(
 const code = async (p: Promise<unknown>): Promise<number | undefined> =>
   p.then(
     () => undefined,
-    (e: unknown) => (e instanceof AcpPortError ? e.error.code : NaN)
+    (e: unknown) => (e as { code?: number }).code ?? NaN
   )
 
 const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 10))
@@ -136,7 +135,7 @@ describe('openCodeChannel — 설정 옵션 (표 C6 · VP-06·09)', () => {
     const r = rig({ deferConnect: true })
     expect(
       await code(
-        r.live.acp!.setConfigOption!({
+        r.live.acp.setConfigOption({
           sessionId: 's1',
           configId: 'agent',
           type: 'id',
@@ -146,7 +145,7 @@ describe('openCodeChannel — 설정 옵션 (표 C6 · VP-06·09)', () => {
     ).toBe(ACP_INVALID_PARAMS)
     expect(
       await code(
-        r.live.acp!.setConfigOption!({
+        r.live.acp.setConfigOption({
           sessionId: 's1',
           configId: 'variant',
           type: 'id',
@@ -173,7 +172,7 @@ describe('openCodeChannel — 설정 옵션 (표 C6 · VP-06·09)', () => {
 
     expect(
       await code(
-        r.live.acp!.setConfigOption!({
+        r.live.acp.setConfigOption({
           sessionId: 's1',
           configId: 'agent',
           type: 'id',
@@ -183,7 +182,7 @@ describe('openCodeChannel — 설정 옵션 (표 C6 · VP-06·09)', () => {
     ).toBe(ACP_INTERNAL_ERROR)
     expect(
       await code(
-        r.live.acp!.setConfigOption!({
+        r.live.acp.setConfigOption({
           sessionId: 's1',
           configId: 'variant',
           type: 'id',
@@ -193,13 +192,13 @@ describe('openCodeChannel — 설정 옵션 (표 C6 · VP-06·09)', () => {
     ).toBe(ACP_INTERNAL_ERROR)
 
     // default 는 목록 조회 없이 받는다
-    const aRes = await r.live.acp!.setConfigOption!({
+    const aRes = await r.live.acp.setConfigOption({
       sessionId: 's1',
       configId: 'agent',
       type: 'id',
       value: 'default'
     })
-    const vRes = await r.live.acp!.setConfigOption!({
+    const vRes = await r.live.acp.setConfigOption({
       sessionId: 's1',
       configId: 'variant',
       type: 'id',
@@ -214,7 +213,7 @@ describe('openCodeChannel — 설정 옵션 (표 C6 · VP-06·09)', () => {
     const r = rig({ reqOverrides: { model: 'anthropic/sonnet' } })
     await tick()
 
-    const vRes = await r.live.acp!.setConfigOption!({
+    const vRes = await r.live.acp.setConfigOption({
       sessionId: 's1',
       configId: 'variant',
       type: 'id',
@@ -228,7 +227,7 @@ describe('openCodeChannel — 설정 옵션 (표 C6 · VP-06·09)', () => {
     ])
 
     // modelOptions 가 없으면 아무 모델이나 받는다
-    await r.live.acp!.setConfigOption!({
+    await r.live.acp.setConfigOption({
       sessionId: 's1',
       configId: 'model',
       type: 'id',
@@ -237,7 +236,7 @@ describe('openCodeChannel — 설정 옵션 (표 C6 · VP-06·09)', () => {
     // haiku 에는 high 변형이 없다 → -32602
     expect(
       await code(
-        r.live.acp!.setConfigOption!({
+        r.live.acp.setConfigOption({
           sessionId: 's1',
           configId: 'variant',
           type: 'id',
@@ -266,7 +265,7 @@ describe('openCodeChannel — 설정 옵션 (표 C6 · VP-06·09)', () => {
     expect(emptyArg.variant).toBeUndefined()
 
     // 빈 문자열 모델은 configured() 에서 undefined 로 걸러진다 (command payload 확인)
-    await empty.live.acp!.setConfigOption!({
+    await empty.live.acp.setConfigOption({
       sessionId: 's1',
       configId: 'model',
       type: 'id',
@@ -291,7 +290,7 @@ describe('openCodeChannel — 설정 옵션 (표 C6 · VP-06·09)', () => {
     ])
 
     // agentChoices 가 채워지면 options 에 포함된다
-    const aRes = await defaults.live.acp!.setConfigOption!({
+    const aRes = await defaults.live.acp.setConfigOption({
       sessionId: 's1',
       configId: 'agent',
       type: 'id',
@@ -305,13 +304,13 @@ describe('openCodeChannel — 설정 옵션 (표 C6 · VP-06·09)', () => {
     ])
 
     // default 로 되돌리고 push 하면 agent/variant 를 싣지 않는다
-    await defaults.live.acp!.setConfigOption!({
+    await defaults.live.acp.setConfigOption({
       sessionId: 's1',
       configId: 'agent',
       type: 'id',
       value: 'default'
     })
-    await defaults.live.acp!.setConfigOption!({
+    await defaults.live.acp.setConfigOption({
       sessionId: 's1',
       configId: 'variant',
       type: 'id',
@@ -324,7 +323,7 @@ describe('openCodeChannel — 설정 옵션 (표 C6 · VP-06·09)', () => {
     expect(plainArg.variant).toBeUndefined()
 
     // models() 에 없는 모델일 때 variant 요청은 -32603 이 아니라 -32602 다
-    await defaults.live.acp!.setConfigOption!({
+    await defaults.live.acp.setConfigOption({
       sessionId: 's1',
       configId: 'model',
       type: 'id',
@@ -332,7 +331,7 @@ describe('openCodeChannel — 설정 옵션 (표 C6 · VP-06·09)', () => {
     })
     expect(
       await code(
-        defaults.live.acp!.setConfigOption!({
+        defaults.live.acp.setConfigOption({
           sessionId: 's1',
           configId: 'variant',
           type: 'id',
@@ -350,7 +349,7 @@ describe('openCodeChannel — 설정 옵션 (표 C6 · VP-06·09)', () => {
       agents: async () => availableAgents
     })
     await tick()
-    await r.live.acp!.setConfigOption!({
+    await r.live.acp.setConfigOption({
       sessionId: 's1',
       configId: 'agent',
       type: 'id',

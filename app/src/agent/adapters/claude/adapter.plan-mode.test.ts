@@ -33,6 +33,7 @@ import type { ApprovalResolution, PermissionAction } from '../../../shared/ipc'
 import { NORMALIZED_MODES } from '../../../shared/permission-mode'
 import { toClaudePermissionMode } from '../../shared/harnesses/claude/permission-mode'
 import { sendPrepared } from './prepared.testfixture'
+import { connectAcp } from '../common/acp-connection.testfixture'
 
 const roots: string[] = []
 afterEach(async () => {
@@ -77,13 +78,15 @@ const assistant = (
 })
 async function setup(
   resolution: ApprovalResolution = { behavior: 'allow' },
-  getMainApprovalSignal?: () => AbortSignal | undefined
+  getMainApprovalSignal?: () => AbortSignal | undefined,
+  held: { until?: Promise<void> } = {}
 ): Promise<{
   plans: string
   actions: PermissionAction[]
   modes: unknown[][]
   approvalSignals: (AbortSignal | undefined)[]
   updates: AcpSessionUpdate[]
+  settled: () => Promise<void>
   consume: () => Promise<void>
 }> {
   const root = await mkdtemp(path.join(tmpdir(), 'orcinus-orca-plan-mode-'))
@@ -97,30 +100,34 @@ async function setup(
   const approvalClient = acpApprovalClient(async (action, approvalSignal) => {
     actions.push(action)
     approvalSignals.push(approvalSignal)
+    await held.until
     return resolution
   })
-  const live = await sendPrepared(new ClaudeAdapter(), {
-    sessionId: 's',
-    text: 'plan',
-    cwd: root,
-    env: { CLAUDE_CONFIG_DIR: root },
-    extensions: { skills: [] },
-    acpClient: {
+  const live = connectAcp(
+    await sendPrepared(new ClaudeAdapter(), {
+      sessionId: 's',
+      text: 'plan',
+      cwd: root,
+      env: { CLAUDE_CONFIG_DIR: root },
+      extensions: { skills: [] },
+      getMainApprovalSignal,
+      onPermissionModeChanged: (sid, mode) => modes.push([sid, mode])
+    }),
+    {
       ...approvalClient,
       update: (note) => {
         updates.push(note.update)
         approvalClient.update(note)
       }
-    },
-    getMainApprovalSignal,
-    onPermissionModeChanged: (sid, mode) => modes.push([sid, mode])
-  })
+    }
+  )
   return {
     plans,
     actions,
     modes,
     approvalSignals,
     updates,
+    settled: live.acp.settled,
     consume: async () => {
       try {
         await live.run()
@@ -137,7 +144,23 @@ describe('0249 plan mode callback and handler paths', () => {
     const next = new AbortController()
     let current = main.signal
     const getMainApprovalSignal = vi.fn(() => current)
-    const f = await setup({ behavior: 'allow' }, getMainApprovalSignal)
+    const held: { until?: Promise<void> } = {}
+    const f = await setup({ behavior: 'allow' }, getMainApprovalSignal, held)
+    // 승인 하나를 답하지 않은 채로 두고, 그 요청의 신호를 본다.
+    const hold = async (
+      ask: () => Promise<PermissionResult | null | undefined>,
+      during: (signal: AbortSignal) => Promise<void>
+    ): Promise<PermissionResult | null | undefined> => {
+      const answer = Promise.withResolvers<void>()
+      held.until = answer.promise
+      const count = f.approvalSignals.length
+      const asked = ask()
+      await vi.waitFor(() => expect(f.approvalSignals).toHaveLength(count + 1))
+      await during(f.approvalSignals.at(-1)!)
+      held.until = undefined
+      answer.resolve()
+      return asked
+    }
     fixture.steps.push(
       async () => ({
         type: 'system',
@@ -148,29 +171,43 @@ describe('0249 plan mode callback and handler paths', () => {
       async () => {
         expect((await call('first-main', { plan: '# First' }))?.behavior).toBe('allow')
         expect(getMainApprovalSignal).toHaveBeenCalledOnce()
-        expect(f.approvalSignals[0]).not.toBe(main.signal)
-        expect(f.approvalSignals[0]!.aborted).toBe(false)
-        main.abort()
-        expect(f.approvalSignals[0]!.aborted).toBe(true)
+        const stopped = await hold(
+          () => call('held-main', { plan: '# Held' }),
+          async (signal) => {
+            expect(signal.aborted).toBe(false)
+            main.abort()
+            await f.settled()
+            expect(signal.aborted).toBe(true)
+          }
+        )
+        expect(stopped?.behavior).toBe('deny')
         expect((await call('cancelled-main', {}))?.behavior).toBe('deny')
-        expect(f.actions).toHaveLength(1)
+        expect(f.actions).toHaveLength(2)
         current = next.signal
         expect((await call('next-main', { plan: '# Next' }))?.behavior).toBe('allow')
-        expect(getMainApprovalSignal).toHaveBeenCalledTimes(3)
+        expect(getMainApprovalSignal).toHaveBeenCalledTimes(4)
         const sdk = new AbortController()
-        expect(
-          (
-            await options().canUseTool!('ExitPlanMode', { plan: '# Child' }, {
-              signal: sdk.signal,
-              requestId: 'child',
-              toolUseID: 'child',
-              agentID: 'live-child'
-            } as never)
-          )?.behavior
-        ).toBe('allow')
-        expect(getMainApprovalSignal).toHaveBeenCalledTimes(3)
-        expect(f.approvalSignals.at(-1)).toBe(sdk.signal)
-        expect(f.actions).toHaveLength(3)
+        const child = (id: string): Promise<PermissionResult | null | undefined> =>
+          options().canUseTool!('ExitPlanMode', { plan: '# Child' }, {
+            signal: sdk.signal,
+            requestId: id,
+            toolUseID: id,
+            agentID: 'live-child'
+          } as never)
+        expect((await child('child'))?.behavior).toBe('allow')
+        await hold(
+          () => child('held-child'),
+          async (signal) => {
+            next.abort()
+            await f.settled()
+            expect(signal.aborted).toBe(false)
+            sdk.abort()
+            await f.settled()
+            expect(signal.aborted).toBe(true)
+          }
+        )
+        expect(getMainApprovalSignal).toHaveBeenCalledTimes(4)
+        expect(f.actions).toHaveLength(5)
       }
     )
     await f.consume()
@@ -181,8 +218,8 @@ describe('0249 plan mode callback and handler paths', () => {
         (u) => u.sessionUpdate === 'state_update' && u.state === 'idle' && u.stopReason === 'error'
       )
     ).toEqual([])
-    expect(getMainApprovalSignal).toHaveBeenCalledTimes(3)
-    expect(f.actions).toHaveLength(3)
+    expect(getMainApprovalSignal).toHaveBeenCalledTimes(4)
+    expect(f.actions).toHaveLength(5)
   })
   it('started reads available data; the approval callback re-reads the later authoritative file', async () => {
     const f = await setup()
@@ -200,6 +237,7 @@ describe('0249 plan mode callback and handler paths', () => {
         return assistant('exit', 'ExitPlanMode', raw)
       },
       async () => {
+        await f.settled()
         expect(f.updates.find((u) => u.sessionUpdate === 'tool_call_update')).toMatchObject({
           rawInput: { ...raw, plan: '# Before', planFilePath: file }
         })
@@ -244,7 +282,7 @@ describe('0249 plan mode callback and handler paths', () => {
     await f.consume()
     expect(f.actions).toHaveLength(2)
     expect(f.actions[0].input).toEqual({ ...raw, plan: '# Reviewed', planFilePath: file })
-    expect(f.actions[1].input).toBe(raw)
+    expect(f.actions[1].input).toEqual(raw)
     expect(f.actions[1]).toMatchObject({ request: { plan: '' } })
   })
   it.each([{ behavior: 'deny' }, { behavior: 'deny', message: '수정' }] as const)(
@@ -313,7 +351,7 @@ describe('0249 plan mode callback and handler paths', () => {
     )
     await f.consume()
     expect(f.actions[0]).toMatchObject({ request: { plan: '' }, input: childInput })
-    expect(f.actions[0].input).toBe(childInput)
+    expect(f.actions[0].input).toEqual(childInput)
     expect(
       f.updates.find((u) => u.sessionUpdate === 'tool_call_update' && u.toolCallId === 'child')
     ).toMatchObject({ rawInput: childInput })

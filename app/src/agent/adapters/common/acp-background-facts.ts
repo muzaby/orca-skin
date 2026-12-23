@@ -1,15 +1,14 @@
 // 하네스 백그라운드 사실 · 원본 기록을 처리기 client 에 ACP 확장 갱신으로 낸다(0363 · ADR-019).
 //
 // 어댑터는 하네스 메시지 하나를 해석한 차례대로(원본 기록 → 그 사실들) 그 메시지의 ACP 갱신 바로 뒤에 부른다. 수명
-// 기계를 거치지 않는다(묶기 전 보류 · 닫은 뒤 버림이 없다). 알림 세션은 값의 세션이다. client 는 던지지 않는다는 계약이고,
-// 던져도 흐름은 이어진다.
+// 기계를 거치지 않는다(묶기 전 보류 · 닫은 뒤 버림이 없다). 알림 세션은 값의 세션이다.
 import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
 import {
   OO_BACKGROUND_FACT_UPDATE,
   OO_PROVIDER_MESSAGE_UPDATE,
-  type OoAcpExtensionNotification
+  type OoAcpSessionNotification
 } from './acp-extensions'
-import type { AcpClientPort } from './acp-port'
+import type { AcpAgentOutput } from './acp-agent-app'
 
 /**
  * 하네스가 만든 백그라운드 사실 · 원본 기록을 받은 차례로 ACP 확장 알림 하나씩 낸다 — 사실은 `background_fact`(몸통
@@ -17,48 +16,37 @@ import type { AcpClientPort } from './acp-port'
  * 함께 바꾼다.
  */
 export function sendProviderValues(
-  client: AcpClientPort | undefined,
+  output: Pick<AcpAgentOutput, 'update'>,
   values: readonly (BackgroundFact | ProviderMessageRecord)[],
   route: (sessionId: string) => string = (sessionId) => sessionId
 ): void {
   for (const value of values) {
     const sessionId = route(value.sessionId)
     const routed = sessionId === value.sessionId ? value : { ...value, sessionId }
-    try {
-      client?.extension?.({
-        sessionId,
-        update:
-          routed.type === 'provider.message'
-            ? { sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE, record: routed }
-            : { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, fact: routed }
-      })
-    } catch {
-      // client 는 던지지 않는다는 계약이다.
-    }
+    output.update({
+      sessionId,
+      update:
+        routed.type === 'provider.message'
+          ? { sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE, record: routed }
+          : { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, fact: routed }
+    })
   }
 }
 
 /**
- * 확장 알림을 다른 세션으로 옮긴다 — 백그라운드 사실 · 원본 기록이면 알림 세션과 같은 값의 세션도 함께 옮긴다(기록 행의
+ * 알림을 다른 세션으로 옮긴다 — 백그라운드 사실 · 원본 기록이면 알림 세션과 같은 값의 세션도 함께 옮긴다(기록 행의
  * 세션이다). 보존 뒤 복구로 네이티브 id 가 Orcinus orca 세션 id 와 다를 때 쓴다.
  */
-export function routedExtension(
-  notification: OoAcpExtensionNotification,
+export function routedNotification(
+  notification: OoAcpSessionNotification,
   sessionId: string
-): OoAcpExtensionNotification {
-  const { update } = notification
-  const from = notification.sessionId
+): OoAcpSessionNotification {
+  const { sessionId: from, update } = notification
+  if (from === sessionId) return notification
+  const routed = { ...notification, sessionId } as OoAcpSessionNotification
   if (update.sessionUpdate === OO_BACKGROUND_FACT_UPDATE && update.fact.sessionId === from)
-    return {
-      ...notification,
-      sessionId,
-      update: { ...update, fact: { ...update.fact, sessionId } }
-    }
+    routed.update = { ...update, fact: { ...update.fact, sessionId } }
   if (update.sessionUpdate === OO_PROVIDER_MESSAGE_UPDATE && update.record.sessionId === from)
-    return {
-      ...notification,
-      sessionId,
-      update: { ...update, record: { ...update.record, sessionId } }
-    }
-  return { ...notification, sessionId }
+    routed.update = { ...update, record: { ...update.record, sessionId } }
+  return routed
 }

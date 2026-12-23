@@ -52,9 +52,10 @@
 ### 1.3 장수명 세션 채널 (close 정책)
 
 - **effort 라이브 적용**: `SessionRuntime`이 후속 요청의 effort를 `pushTurn`에 전달하고 ClaudeAdapter가 마지막 적용값과 다를 때만 입력 전송 전에 `applyFlagSettings({ effortLevel })`를 호출한다. 성공 후에만 적용값을 기록하므로 실패한 턴은 입력을 보내지 않고 다음 전송에서 재시도한다.
-- **`persistent`** + 어댑터 `acpPrompt` / `pushTurn` 구현(claude·opencode): 한 번의 spawn(SDK `query`/서브프로세스)이 세션 수명 동안 살아남는다. 처리기는 채널의 `run()`을 한 번 부르고, 채널이 client 로 낸 ACP 갱신을 받은 차례대로 세션 이벤트로 바꿔 **프레임(1 프레임 = 1 턴)** 에 넣는다. 프레임은 채널 세션의 `idle`이 닫고 채널은 유지한다 — 그 응답의 사용량과 마지막 내용은 `idle`보다 먼저 온다. 중단한 응답의 `idle`은 다음 프레임 맨 앞에 실려 창에만 가고, 끝 사유 없는 `idle`(남은 실패)은 프레임을 닫지 않는다. `acpPrompt` 어댑터는 채널을 `openOnly` 로 연 뒤 모든 입력을 `acp.prompt` 로 제출한다([ADR-021](../../decisions/021-acp-prompt-submission.md)).
+- **`persistent`** + 어댑터 `acpPrompt` / `pushTurn` 구현(claude·opencode): 한 번의 spawn(SDK `query`/서브프로세스)이 세션 수명 동안 살아남는다. 처리기는 채널마다 ACP 연결을 하나 맺고([ADR-030](../../decisions/030-acp-sdk-connect.md)) `run()`을 한 번 부르며, 그 연결로 온 갱신을 받은 차례대로 세션 이벤트로 바꿔 **프레임(1 프레임 = 1 턴)** 에 넣는다. 프레임은 채널 세션의 `idle`이 닫고 채널은 유지한다 — 그 응답의 사용량과 마지막 내용은 `idle`보다 먼저 온다. 중단한 응답의 `idle`은 다음 프레임 맨 앞에 실려 창에만 가고, 끝 사유 없는 `idle`(남은 실패)은 프레임을 닫지 않는다. `acpPrompt` 어댑터는 채널을 `openOnly` 로 연 뒤 모든 입력을 ACP `session/prompt` 로 제출한다([ADR-021](../../decisions/021-acp-prompt-submission.md)).
 - **`oneshot`** 또는 미지원(mock): 턴-스코프(매 턴 fresh spawn, terminal 에서 핸들 close) — 0067 이전 동작 보존.
 - **프레임 밖 이벤트**(CLI 가 자기 큐 잔존분을 자동 픽업해 시작한 턴): `SessionRuntime` 의 `unframed` 버퍼 + `hasUnframedBacklog` 로 노출 → 자동 연속 프레임 오픈(배선은 `app/chat-turn/post-turn.ts`). 상태 · 설정 · 백그라운드 표시처럼 답이 아닌 갱신은 프레임을 열지 않고 다음 프레임 앞에 실린다.
+- **채널 내리기**(축출·재시작·종료·채널 사망): 하네스를 바로 닫고 `session/close` 의 답까지 온 갱신을 흘린 뒤 프레임과 연결을 끝낸다. 다음 spawn 과 앱 종료는 이것이 끝난 뒤다.
 - **채널 사망 시**(서브프로세스 종료·스트림 에러): 다음 `send` 는 spawn+resume 콜드 패스. 이월 잔여(미소비 flushed 재주입 + held)는 `takeForRespawn` 이 프렐류드 배치로 앞세운다.
 - **provider 경계 respawn(0118)**: env/providerSettings 는 spawn-바운드(`pushTurn` 미전달)이므로, 유휴 세션 send 에서 providerKey 가 바뀌면(`crossesProviderBoundary`, `features/harnesses`) 호출자(`app/chat-turn/runtime-entry.ts`)가 `teardownChannel()` 로 채널을 내려 그 턴을 spawn+resume 콜드 패스로 보낸다 — 위 이월 경로가 그대로 동작.
 - **settings 변경 respawn(0125)**: 같은 provider 라도 `settings.json` 이 제자리 수정(토큰 로테이션·base URL 교체)되면 spawn 시점 주입본(`SessionRuntime.spawnedProviderSettings` 기록)과 이번 턴 해석본의 내용 비교(`providerSettingsChangedSinceSpawn`, `features/harnesses`)로 동일하게 respawn 한다 — 미변경 상시 경로는 resolve 캐시 동일 참조 fast-path.
@@ -68,7 +69,7 @@ Decision rationale: [ADR-007](../../decisions/007-queued-input-next-turn.md).
 
 | 진입 / 동작 | 전달 경로 | 대기 항목 |
 |---|---|---|
-| 유휴 세션 전송 | `chat:send` → `reserveItem` → `acp.prompt` (또는 옛 길 `pushTurn`) | 즉시 예약 |
+| 유휴 세션 전송 | `chat:send` → `reserveItem` → ACP `session/prompt` (또는 옛 길 `pushTurn`) | 즉시 예약 |
 | 응답 중 전송 | `chat:send` → held → 응답 종료 → post-turn `reserveHeld(sessionId)` → 다음 턴 | 응답 종료까지 취소 가능 |
 | 즉시 보내기 | `chat:steerSendNow` → `decideSendNow` → `interruptResponse` → 잔여 드레인 → post-turn flush | 대기 전부를 입력 순서대로 병합 |
 

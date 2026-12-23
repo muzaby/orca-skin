@@ -1,6 +1,6 @@
 # ADR-019 — 대화 내용과 확장을 ACP v2 내용 갱신으로 보고
 
-- 상태: 수락 (그림자 단계 — 에이전트 포트에서 갱신을 만들고 기록하며, 창·영속 계약 전환은 후속)
+- 상태: 수락 (창·영속 전환은 [ADR-027](027-session-events-storage.md) · [ADR-028](028-session-events-screen.md). 결정 5 의 그림자 기록기는 superseded by [ADR-030](030-acp-sdk-connect.md))
 - 관련 문서: [통합 설계](../handoff/0351-acp-content-updates/design.md) · [구현 계획](../handoff/0351-acp-content-updates/plan.md)
 - 관련 ADR: [ADR-015](015-acp-v2-session-protocol.md) · [ADR-017](017-acp-agent-port.md) · [ADR-018](018-acp-session-processor.md)
 

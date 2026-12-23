@@ -26,14 +26,20 @@ const record = (value: unknown): Record<string, unknown> | undefined =>
     ? (value as Record<string, unknown>)
     : undefined
 
-export function withErrorMeta<T extends WithMeta>(update: T, error: ClassifiedError): Carried<T> {
+/** 분류된 실패의 자리 — 갱신 `_meta` 와 요청 거부의 `error.data` 가 같은 모양이다. 원 오류(`cause`)는 싣지 않는다. */
+export function errorMeta(error: ClassifiedError): Record<string, unknown> {
   const { category, message, retryable, provider } = error
-  return metaWith(update, OO_ERROR_META, {
-    category,
-    message,
-    retryable,
-    ...(provider !== undefined ? { provider } : {})
-  })
+  return {
+    [OO_ERROR_META]: {
+      category,
+      message,
+      retryable,
+      ...(provider !== undefined ? { provider } : {})
+    }
+  }
+}
+export function withErrorMeta<T extends WithMeta>(update: T, error: ClassifiedError): Carried<T> {
+  return { ...update, _meta: { ...update._meta, ...errorMeta(error) } }
 }
 export function errorOfMeta(meta: Meta): ClassifiedError | undefined {
   const value = record(meta?.[OO_ERROR_META])

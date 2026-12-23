@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import { CHANNELS } from '../../../shared/ipc'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 import type { SessionEvent } from '../../../shared/session-events'
+import { fakeAcpAgent, type FakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
 import type { TurnRequest } from '../../adapters/common/turn'
 import type { LiveTurn } from '../../../node/adapters/common/types'
 import { OpenCodeAdapter } from '../../adapters/opencode/v1/adapter'
@@ -73,14 +74,16 @@ afterEach(() => {
   root = ''
 })
 
-function liveTurn(req: TurnRequest, onIterate: () => AcpUpdateSessionNotification[]): LiveTurn {
+/** 흉내 채널 — `run` 이 갱신을 내고 끝난다. */
+function liveTurn(run: (channel: FakeAcpAgent) => Promise<void> | void): LiveTurn {
+  const fake = fakeAcpAgent()
   return {
+    agent: fake.agent,
     run: async () => {
-      for (const note of onIterate()) req.acpClient?.update(note)
+      await run(fake)
       return { unbound: [] }
     },
     close: () => {},
-    interrupt: vi.fn(async () => undefined),
     setPermissionMode: async () => {},
     setModel: async () => {},
     stopTask: async () => {},
@@ -264,7 +267,9 @@ describe('chat:send returns an input that never left the start phase (0301 D-017
     expect(f.pendingMessages.pending('s1')).toEqual([])
     expect(f.sendMessage).toHaveBeenCalledTimes(1)
 
-    f.sendMessage.mockImplementationOnce((req) => liveTurn(req, () => answer('s1')))
+    f.sendMessage.mockImplementationOnce(() =>
+      liveTurn(({ client }) => answer('s1').forEach(client.update))
+    )
     await send({ sessionId: 's1', text: '질문-나', clientRequestId: 'req-2' })
 
     expect(f.sendMessage).toHaveBeenCalledTimes(2)
@@ -291,7 +296,9 @@ describe('chat:send returns an input that never left the start phase (0301 D-017
 
   it('J(iii) a turn that finished normally takes nothing back', async () => {
     const f = install()
-    f.sendMessage.mockImplementationOnce((req) => liveTurn(req, () => answer('s1')))
+    f.sendMessage.mockImplementationOnce(() =>
+      liveTurn(({ client }) => answer('s1').forEach(client.update))
+    )
     await send({ sessionId: 's1', text: '질문-라', clientRequestId: 'req-4' })
 
     expect(f.relay).toHaveBeenCalledExactlyOnceWith(
@@ -309,11 +316,11 @@ describe('chat:send returns an input that never left the start phase (0301 D-017
 
   it('J(iv) a flush turn that fails synchronously takes back its own flush input', async () => {
     const f = install()
-    f.sendMessage.mockImplementationOnce((req) =>
-      liveTurn(req, () => {
+    f.sendMessage.mockImplementationOnce(() =>
+      liveTurn(({ client }) => {
         // 응답 중 예약 — 진행 중 체인에 같은 세션으로 보낸 입력은 held 로 적재된다.
         void send({ sessionId: 's1', text: '예약-마', clientRequestId: 'req-5' })
-        return answer('s1')
+        answer('s1').forEach(client.update)
       })
     )
     f.sendMessage.mockImplementationOnce(() => {
@@ -329,23 +336,22 @@ describe('chat:send returns an input that never left the start phase (0301 D-017
   })
   it('J(v) a new conversation that got its session id takes back under that id', async () => {
     const f = install()
-    f.sendMessage.mockImplementationOnce((req) => ({
-      ...liveTurn(req, () => []),
-      run: async () => {
-        req.acpClient?.update({
+    f.sendMessage.mockImplementationOnce(() =>
+      liveTurn(async ({ client, settled }) => {
+        client.update({
           sessionId: 'n1',
           update: {
             sessionUpdate: 'session_info_update',
             _meta: { 'com.orcinus-orca/session': {} }
           }
         })
+        await settled()
         await new Promise((resolve) => setTimeout(resolve, 0))
         // 세션 ID 를 받은 renderer 가 그 ID 로 응답 중 예약한다.
         await send({ sessionId: 'n1', text: '예약-사', clientRequestId: 'req-8' })
-        for (const note of answer('n1')) req.acpClient?.update(note)
-        return { unbound: [] }
-      }
-    }))
+        answer('n1').forEach(client.update)
+      })
+    )
     f.sendMessage.mockImplementationOnce(() => {
       throw new Error('원래-오류')
     })
@@ -374,18 +380,16 @@ describe('chat:send returns an input that never left the start phase (0301 D-017
         ;(f.supervisor.peekRuntime('s1') as SessionRuntime).teardownChannel()
       }
     })
-    f.sendMessage.mockImplementationOnce((req) => ({
-      ...liveTurn(req, () => []),
-      close: endChannel,
-      pushTurn,
-      run: async () => {
+    f.sendMessage.mockImplementationOnce(() => ({
+      ...liveTurn(async ({ client }) => {
         await send({ sessionId: 's1', text: '예약-가1', clientRequestId: 'req-a' })
         await send({ sessionId: 's1', text: '예약-가2', clientRequestId: 'req-b' })
         queuedBoth = true
-        for (const note of answer('s1')) req.acpClient?.update(note)
+        answer('s1').forEach(client.update)
         await channelEnd
-        return { unbound: [] }
-      }
+      }),
+      close: endChannel,
+      pushTurn
     }))
     f.sendMessage.mockImplementationOnce(() => {
       throw new Error('원래-오류')
@@ -409,7 +413,9 @@ describe('chat:send returns an input that never left the start phase (0301 D-017
     ])
     expect(f.pendingMessages.pending('s1')).toEqual([])
 
-    f.sendMessage.mockImplementationOnce((req) => liveTurn(req, () => answer('s1')))
+    f.sendMessage.mockImplementationOnce(() =>
+      liveTurn(({ client }) => answer('s1').forEach(client.update))
+    )
     await send({ sessionId: 's1', text: '질문-다음', clientRequestId: 'req-after-flush' })
 
     expect(f.sendMessage).toHaveBeenCalledTimes(3)
@@ -441,7 +447,9 @@ describe('chat:send returns an input that never left the start phase (0301 D-017
     ])
     expect(f.pendingMessages.pending('s1')).toEqual([])
 
-    f.sendMessage.mockImplementationOnce((req) => liveTurn(req, () => answer('s1')))
+    f.sendMessage.mockImplementationOnce(() =>
+      liveTurn(({ client }) => answer('s1').forEach(client.update))
+    )
     await send({ sessionId: 's1', text: '질문-다음', clientRequestId: 'req-12' })
 
     expect(f.sendMessage).toHaveBeenCalledTimes(2)

@@ -46,6 +46,9 @@ const { createManagedMcpSource } = await load('features/extensions/common/mcp/ma
 const { ManagedMcpBridge } = await load('features/extensions/common/mcp/bridge')
 const { createPluginBinding } = await load('app/deployment/plugins')
 const { setRootLogger } = await load('infra/log/registry')
+const { connectAcp } = await loader.ssrLoadModule(
+  '/src/agent/adapters/common/acp-connection.testfixture.ts'
+)
 const logger = {
   debug: (event, data) => at(event, data),
   info() {
@@ -339,8 +342,7 @@ const retentionClient = {
       else idleWaiter?.resolve()
       idleWaiter = undefined
     }
-  },
-  extension: () => undefined
+  }
 }
 let channelEnded = false
 let channelError
@@ -403,16 +405,18 @@ try {
   await stage('navigation-return', () => catalog('return'))
   await stage('first-send', async () => {
     const turnDone = beginTurnWait()
-    live = adapter.sendMessage({
-      sessionId: null,
-      cwd,
-      env,
-      providerSettings,
-      model: 'fixture/model',
-      text: 'Say local.',
-      extensions: { skills: [], managedMcp: managed.snapshot() },
-      acpClient: retentionClient
-    })
+    live = connectAcp(
+      adapter.sendMessage({
+        sessionId: null,
+        cwd,
+        env,
+        providerSettings,
+        model: 'fixture/model',
+        text: 'Say local.',
+        extensions: { skills: [], managedMcp: managed.snapshot() }
+      }),
+      retentionClient
+    )
     liveRun = live.run().then(
       () => {
         channelEnded = true

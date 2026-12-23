@@ -46,6 +46,7 @@ import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 import type { ProviderReportedTelemetry } from '../../../shared/ipc'
 import { sendPrepared } from './prepared.testfixture'
 import { providerValueClient } from '../common/acp-background-facts.testfixture'
+import { connectAcp } from '../common/acp-connection.testfixture'
 
 const baseReq = (): TurnRequest => ({
   sessionId: null,
@@ -81,14 +82,16 @@ describe('ClaudeAdapter — forkFrom (0064)', () => {
       }
     ]
     const notes: AcpUpdateSessionNotification[] = []
-    const live = await sendPrepared(adapter, {
-      ...baseReq(),
-      sessionId,
-      nativeSessionId: nativeId,
-      promptUuid: 'recovery-prompt',
-      recovery: { history: 'archived context', freshStart: true, onPrompt },
-      acpClient: { update: (n) => notes.push(n), extension: () => undefined }
-    })
+    const live = connectAcp(
+      await sendPrepared(adapter, {
+        ...baseReq(),
+        sessionId,
+        nativeSessionId: nativeId,
+        promptUuid: 'recovery-prompt',
+        recovery: { history: 'archived context', freshStart: true, onPrompt }
+      }),
+      { update: (n) => notes.push(n), extension: () => undefined }
+    )
     expect(lastOptions()).toMatchObject({ sessionId: nativeId })
     expect(lastOptions().resume).toBeUndefined()
     expect(onPrompt).toHaveBeenCalledWith('recovery-prompt')
@@ -122,20 +125,22 @@ describe('ClaudeAdapter — forkFrom (0064)', () => {
       ]
       const notes: AcpUpdateSessionNotification[] = []
       const { client, values } = providerValueClient()
-      const live = await sendPrepared(new ClaudeAdapter(), {
-        ...baseReq(),
-        sessionId,
-        ...(recovered ? { nativeSessionId: nativeId } : {}),
-        onPermissionModeChanged: permission,
-        extensions: { skills: [] },
-        acpClient: {
+      const live = connectAcp(
+        await sendPrepared(new ClaudeAdapter(), {
+          ...baseReq(),
+          sessionId,
+          ...(recovered ? { nativeSessionId: nativeId } : {}),
+          onPermissionModeChanged: permission,
+          extensions: { skills: [] }
+        }),
+        {
           ...client,
           update: (n) => {
             notes.push(n)
             client.update(n)
           }
         }
-      })
+      )
       const options = lastOptions()
       expect(options.resume).toBe(nativeId)
       expect(options.sessionId).toBeUndefined()
@@ -200,14 +205,14 @@ describe('ClaudeAdapter — handoff 도착 턴 (0127)', () => {
     }
   ]
 
-  const telemetryOf = async (
-    req: TurnRequest
-  ): Promise<ProviderReportedTelemetry | undefined> => {
+  const telemetryOf = async (req: TurnRequest): Promise<ProviderReportedTelemetry | undefined> => {
     const notes: AcpUpdateSessionNotification[] = []
-    const live = await sendPrepared(new ClaudeAdapter(), {
-      ...req,
-      acpClient: { update: (n) => notes.push(n), extension: () => undefined }
-    })
+    const live = connectAcp(
+      await sendPrepared(new ClaudeAdapter(), {
+        ...req
+      }),
+      { update: (n) => notes.push(n), extension: () => undefined }
+    )
     await live.run()
     const meta = notes
       .filter((n) => n.update.sessionUpdate === 'usage_update')

@@ -97,8 +97,8 @@ const fakeLifecycle = (): Pick<AcpLifecycle, 'inserted'> => ({
 describe('createAcpPromptQueue — 표 C2 (VP-05·08)', () => {
   it('넘긴 id 가 묶음보다 적으면 빠진 prompt 는 failed 다', async () => {
     const queue = createAcpPromptQueue(fakeLifecycle(), async () => ['m1'])
-    const p1 = queue.prompt({ sessionId: 's1', prompt: [{ type: 'text', text: 'a' }] })
-    const p2 = queue.prompt({ sessionId: 's1', prompt: [{ type: 'text', text: 'b' }] })
+    const p1 = queue.prompt(acpPromptRequest('s1', { text: 'a' }, undefined, true))
+    const p2 = queue.prompt(acpPromptRequest('s1', { text: 'b' }))
     const [r1, r2] = await Promise.allSettled([p1, p2])
     expect(r1.status).toBe('fulfilled')
     expect(r2.status).toBe('rejected')

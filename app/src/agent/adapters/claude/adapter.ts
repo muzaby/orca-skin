@@ -101,18 +101,16 @@ import { applyAcpSignals, createAcpLifecycle } from '../common/acp-lifecycle'
 import type { HarnessEvent } from '../common/harness-event'
 import { sendProviderValues } from '../common/acp-background-facts'
 import { acpUserRequester } from '../common/acp-requests'
-import { OO_BACKGROUND_TOOL_CALL } from '../common/acp-extensions'
+import { acpAgentApp, createAcpAgentOutput } from '../common/acp-agent-app'
 import {
   ACP_INTERNAL_ERROR,
   ACP_INVALID_PARAMS,
-  ACP_METHOD_NOT_FOUND,
   ACP_REQUEST_CANCELLED,
   AcpPortError,
   acpPromptUnsentError,
-  withAcpContent,
-  type AcpAgentPort
+  withAcpContent
 } from '../common/acp-port'
-import { createAcpPromptQueue } from '../common/acp-prompt'
+import { createAcpPromptQueue, type AcpPromptHand } from '../common/acp-prompt'
 import { claudeToNormalized, type MapContext } from './map'
 import { readClaudeNativeHistory } from './native-history'
 import { claudeNativePaths } from '../../../node/adapters/claude/native-paths'
@@ -617,7 +615,7 @@ export class ClaudeAdapter implements SessionAdapter {
       prepared.nativeDefinitions
     )
     let appliedChoices = canonicalJson(prepared.choices)
-    // 열기만 하는 채널(0353)은 입력을 넣지 않는다 — 프렐류드·본 프롬프트는 포트 prompt 로 차례로 온다.
+    // 열기만 하는 채널(0353)은 입력을 넣지 않는다 — 프렐류드·본 프롬프트는 `session/prompt` 로 차례로 온다.
     const initialInputs = req.openOnly
       ? []
       : [
@@ -629,11 +627,12 @@ export class ClaudeAdapter implements SessionAdapter {
         ]
     if (!req.openOnly && req.recovery && req.promptUuid) req.recovery.onPrompt(req.promptUuid)
     const receipts = new ClaudeInputReceipts()
-    // ACP v2 에이전트 포트(0347) — 하네스 신호를 수명 기계에 넣는다. 아직 판정에는 쓰지 않는다.
-    const lifecycle = createAcpLifecycle(req.acpClient, sessionId ?? '')
+    // 채널이 내는 것(ADR-030) — 하네스 신호는 수명 기계를 지나 ACP 갱신이 된다.
+    const output = createAcpAgentOutput()
+    const lifecycle = createAcpLifecycle(output, sessionId ?? '')
     // 사용자 응답 요청(ADR-023) — main 요청은 채널 세션, 하위 에이전트 요청은 그 작업(task_id = agentID)을 띄운
     // Agent 도구의 하위 세션이다. 그 작업을 아직 모르면 요청을 낼 세션이 없다 — 허락이 아니다.
-    const approve = acpUserRequester(req.acpClient, lifecycle, (action, toolCallId) => {
+    const approve = acpUserRequester(output, lifecycle, (action, toolCallId) => {
       const agentId = action.providerRequest?.agentId
       if (agentId === undefined) return { toolCallId }
       const parent = ctx.taskToolUseById?.get(agentId)
@@ -876,24 +875,19 @@ export class ClaudeAdapter implements SessionAdapter {
             ),
             (summary) => compactSummaries.push(summary)
           ),
-          // canUseTool — AskUserQuestion·ExitPlanMode·위험 도구를 requestApproval 로 게이트하고
-          // 안전 도구는 allow passthrough. 콜백 미주입(opencode 등) 시 옵션 자체를 생략해 현행
-          // 자동 통과 동작을 유지한다.
-          ...(approve
-            ? {
-                canUseTool: makeCanUseTool(approve, {
-                  getMainApprovalSignal: req.getMainApprovalSignal,
-                  providerGeneration: backgroundMapper.generation,
-                  runtimeApprovalToolNames: runtimeToolApprovalNames,
-                  ...(req.planApprovalMode ? { planApprovalMode: req.planApprovalMode } : {}),
-                  // 매퍼가 쓰는 **같은 ctx** 를 읽는다(0215 EP-01) — 이 인자를 빼면 계획을
-                  // 입력에 싣지 않는 모델에서 우측 패널이 다시 빈다.
-                  getPlanNarrative: () => ctx.lastAssistantText,
-                  getPlanFiles,
-                  ...(isSubagentBlocked ? { isSubagentBlocked } : {})
-                })
-              }
-            : {}),
+          // canUseTool — AskUserQuestion·ExitPlanMode·위험 도구를 사용자 응답 요청(ADR-023)으로 게이트하고
+          // 안전 도구는 allow passthrough.
+          canUseTool: makeCanUseTool(approve, {
+            getMainApprovalSignal: req.getMainApprovalSignal,
+            providerGeneration: backgroundMapper.generation,
+            runtimeApprovalToolNames: runtimeToolApprovalNames,
+            ...(req.planApprovalMode ? { planApprovalMode: req.planApprovalMode } : {}),
+            // 매퍼가 쓰는 **같은 ctx** 를 읽는다(0215 EP-01) — 이 인자를 빼면 계획을
+            // 입력에 싣지 않는 모델에서 우측 패널이 다시 빈다.
+            getPlanNarrative: () => ctx.lastAssistantText,
+            getPlanFiles,
+            ...(isSubagentBlocked ? { isSubagentBlocked } : {})
+          }),
           // 권한 모드 (정규화 6종 → SDK PermissionMode). 부재 시 SDK 기본(default) 동작.
           // 시작 모드를 명시할 때 bypass 가용성도 함께 연다(0261 D-001·D-004) — CLI 는 이 플래그(또는
           // bypass 시작) 없이 spawn 한 채널의 라이브 `setPermissionMode('bypassPermissions')` 를 거부한다.
@@ -974,10 +968,10 @@ export class ClaudeAdapter implements SessionAdapter {
           : { kind: 'rejectedBeforeAccept', reason: 'stream_closed' }
       }
     }
-    // 포트 prompt(0353 · ADR-021) — 함께 도착한 prompt 묶음을 한 번의 입장으로 넘긴다(지금 스폰 입력과 같다).
+    // `session/prompt`(0353 · ADR-021) — 앞 입력들과 본 prompt 묶음을 한 번의 입장으로 넘긴다(지금 스폰 입력과 같다).
     // 요청 키가 SDK 메시지 uuid 다(echo 상관키 — 처리기의 배치 uuid). 열기만 한 채널의 `promptUuid` prompt 에
     // 복구 이력을 붙인다.
-    const prompts = createAcpPromptQueue(lifecycle, async (group, control) => {
+    const handPrompts: AcpPromptHand = async (group, control) => {
       const outputStyle = this.preferences?.()?.outputStyle ?? DEFAULT_CLAUDE_OUTPUT_STYLE
       if (outputStyle !== appliedOutputStyle) {
         await handle.applyFlagSettings({ outputStyle })
@@ -1014,7 +1008,8 @@ export class ClaudeAdapter implements SessionAdapter {
         )
       for (const item of items) if (item.recovering) req.recovery?.onPrompt(item.uuid)
       return items.map((item) => item.uuid)
-    })
+    }
+    const prompts = createAcpPromptQueue(lifecycle, handPrompts)
     let closed = false
     const close = (): void => {
       if (closed) return
@@ -1128,7 +1123,7 @@ export class ClaudeAdapter implements SessionAdapter {
               receipts.pastResponse(msg) ||
               (typeof msg.uuid === 'string' && ctx.resultUuids?.has(msg.uuid)))
           ) {
-            sendProviderValues(req.acpClient, provider.events, routeSessionId)
+            sendProviderValues(output, provider.events, routeSessionId)
             continue
           }
           const mainMessage = !('parent_tool_use_id' in msg) || msg.parent_tool_use_id == null
@@ -1234,7 +1229,7 @@ export class ClaudeAdapter implements SessionAdapter {
               ...acpContent.map(events)
             ])
           )
-          sendProviderValues(req.acpClient, provider.events, routeSessionId)
+          sendProviderValues(output, provider.events, routeSessionId)
         }
         const summaries = [
           ...receipts.drain(ctx.sessionId),
@@ -1278,6 +1273,51 @@ export class ClaudeAdapter implements SessionAdapter {
     }
 
     return {
+      agent: acpAgentApp(output, {
+        // 모든 Orcinus orca 입력(0353) — 블록을 턴 입력으로 되돌려 지금과 같은 SDK 사용자 메시지를 만든다.
+        prompt: (request) => prompts.prompt(request),
+        classifyError: (error) => this.classifyError(error, 'sendMessage'),
+        cancel: async ({ sessionId }) => {
+          // 하위 세션의 session/cancel — 그 하위 작업만 멈춘다. 전경이면 먼저 백그라운드로 돌린다(SDK stopTask 는
+          // 백그라운드 작업만 멈춘다). 멈출 수 없는 하위 세션이면 아무것도 하지 않는다.
+          if (acpChildToolRun(sessionId) !== undefined) {
+            const target = acpContent.cancellable({ sessionId })
+            if (!target) return undefined
+            if (target.foreground) await handle.backgroundTasks(target.foreground)
+            await handle.stopTask(target.taskId)
+            return undefined
+          }
+          // 넘기기 전의 prompt 는 바로 거부한다 — 처리기가 그 입력을 사용자에게 돌려준다.
+          prompts.cancelUnsent()
+          lifecycle.cancelRequested()
+          // 중단 영수증(0151 AC10) — `undefined`(구형 CLI = `interrupt_receipt_v1` 미보유)는 **그대로** 전파한다. 빈
+          // 배열로 뭉개면 "잔여 없음" 과 "잔여 미상" 이 구분되지 않는다. `cancel_queued:true` 는 공개 `interrupt()`
+          // 시그니처에 인자가 없어 도달 불가하므로(`sdk.mjs` 가 `{subtype:"interrupt"}` 하드코딩) 잔여 취소는 이 경로로
+          // 할 수 없다.
+          const res = await handle.interrupt()
+          if (!res || !Array.isArray(res.still_queued)) return undefined
+          return { stillQueued: res.still_queued.filter((u): u is string => typeof u === 'string') }
+        },
+        setConfigOption: (request) => acpConfig.set(request),
+        // terminal/cancel · tool_call/cancel — 알린 cancel 능력이 살아 있는 대상만(ADR-025). 응답은 받았다는 뜻이다.
+        cancelTerminal: async ({ terminalId }) => {
+          const target = acpContent.cancellable({ terminalId })
+          if (!target) throw notCancellable()
+          await handle.stopTask(target.taskId)
+          return {}
+        },
+        cancelToolCall: async ({ toolCallId }) => {
+          const target = acpContent.cancellable({ toolCallId })
+          if (!target) throw notCancellable()
+          await handle.stopTask(target.taskId)
+          return {}
+        },
+        // Orcinus orca 확장 — 전경 하위 에이전트를 백그라운드로(ACP v2 에 없는 요청, ADR-025).
+        backgroundToolCall: async ({ toolCallId }) => ({
+          backgrounded: await handle.backgroundTasks(toolCallId)
+        }),
+        close
+      }),
       inputResourcesChanged: () =>
         deploymentChanged() || canonicalJson(latestChoices()) !== appliedChoices,
       ...(checkInitial
@@ -1315,7 +1355,7 @@ export class ClaudeAdapter implements SessionAdapter {
         return { unbound: lifecycle.unbound }
       },
       close,
-      // 후속 턴은 입력만 push 한다. 모델·권한 모드·effort 는 처리기가 그 전에 포트 설정 옵션으로 바꾼다(ADR-020).
+      // 후속 턴은 입력만 push 한다. 모델·권한 모드·effort 는 처리기가 그 전에 ACP 설정 옵션으로 바꾼다(ADR-020).
       // providerSettings/extensions는 respawn 경계(호출자 소관)다.
       pushTurn: async (next) => {
         const outputStyle = this.preferences?.()?.outputStyle ?? DEFAULT_CLAUDE_OUTPUT_STYLE
@@ -1338,66 +1378,11 @@ export class ClaudeAdapter implements SessionAdapter {
       // 라이브 control — 스트리밍 입력 모드라야 동작하는 SDK Query 메서드에 위임.
       // SDK 0.3.337 은 `{ mode? }` 응답을 돌려주지만 포트 계약은 `Promise<void>` 다 — 응답은 버리고 거부는
       // 그대로 전파한다(0342 D-005). 실효 모드는 CLI `system/init`·`system/status` 로 안다(0249 ΔV3).
-      // 포트 밖 직접 제어 — SDK 거부를 그대로 던지고(0212 AC25), 성공하면 설정 옵션에 알린다(ADR-020).
+      // ACP 밖 직접 제어 — SDK 거부를 그대로 던지고(0212 AC25), 성공하면 설정 옵션에 알린다(ADR-020).
       setPermissionMode: async (mode) => {
         await handle.setPermissionMode(toClaudePermissionMode(mode))
         acpConfig.report('permission_mode', mode)
       },
-      // 중단 영수증(0151 AC10) — SDK 0.3.2xx 의 `interrupt()` 는 `SDKControlInterruptResponse |
-      // undefined` 를 돌려준다(`sdk.d.ts:2293`). 구 구현은 이를 폐기해 "중단 뒤에도 실행될 잔여"
-      // 를 앱이 알 수 없었다. `undefined`(구형 CLI = `interrupt_receipt_v1` 미보유)는 **그대로**
-      // 전파한다 — 빈 배열로 뭉개면 "잔여 없음" 과 "잔여 미상" 이 구분되지 않는다.
-      // `cancel_queued:true` 는 공개 `interrupt()` 시그니처에 인자가 없어 도달 불가하므로
-      // (`sdk.mjs` 가 `{subtype:"interrupt"}` 하드코딩) 잔여 취소는 이 경로로 할 수 없다.
-      interrupt: async () => {
-        // 넘기기 전의 prompt 는 바로 거부한다(ACP session/cancel) — 처리기가 그 입력을 사용자에게 돌려준다.
-        prompts.cancelUnsent()
-        lifecycle.cancelRequested()
-        const res = await handle.interrupt()
-        if (!res || !Array.isArray(res.still_queued)) return undefined
-        return { stillQueued: res.still_queued.filter((u): u is string => typeof u === 'string') }
-      },
-      acp: {
-        // 모든 Orcinus orca 입력(0353) — 블록을 턴 입력으로 되돌려 지금과 같은 SDK 사용자 메시지를 만든다.
-        prompt: (request) => prompts.prompt(request),
-        cancel: async ({ sessionId }) => {
-          // 하위 세션의 session/cancel — 그 하위 작업만 멈춘다. 전경이면 먼저 백그라운드로 돌린다(SDK stopTask 는
-          // 백그라운드 작업만 멈춘다). 멈출 수 없는 하위 세션이면 아무것도 하지 않는다(알림이라 답이 없다).
-          if (acpChildToolRun(sessionId) !== undefined) {
-            const target = acpContent.cancellable({ sessionId })
-            if (!target) return
-            if (target.foreground) await handle.backgroundTasks(target.foreground)
-            await handle.stopTask(target.taskId)
-            return
-          }
-          prompts.cancelUnsent()
-          lifecycle.cancelRequested()
-          await handle.interrupt()
-        },
-        setConfigOption: (request) => acpConfig.set(request),
-        // terminal/cancel · tool_call/cancel — 알린 cancel 능력이 살아 있는 대상만(ADR-025). 응답은 받았다는 뜻이다.
-        cancelTerminal: async ({ terminalId }) => {
-          const target = acpContent.cancellable({ terminalId })
-          if (!target) throw notCancellable()
-          await handle.stopTask(target.taskId)
-          return {}
-        },
-        cancelToolCall: async ({ toolCallId }) => {
-          const target = acpContent.cancellable({ toolCallId })
-          if (!target) throw notCancellable()
-          await handle.stopTask(target.taskId)
-          return {}
-        },
-        // Orcinus orca 확장 — 전경 하위 에이전트를 백그라운드로(ACP v2 에 없는 요청, ADR-025).
-        extension: async (request) => {
-          if (request.method !== OO_BACKGROUND_TOOL_CALL)
-            throw new AcpPortError({
-              code: ACP_METHOD_NOT_FOUND,
-              message: 'Unknown extension method'
-            })
-          return { backgrounded: await handle.backgroundTasks(request.params.toolCallId) }
-        }
-      } satisfies AcpAgentPort,
       setModel: async (model) => {
         await handle.setModel(modelForCli(model, contextEnv, settings?.model))
         acpConfig.report('model', model ?? ACP_CONFIG_DEFAULT)

@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { openCodeMainModule } from './module'
 import type { OpenCodeAdapter } from '../../../adapters/opencode/v1/adapter'
 import { openFileDatabase } from '../../../../node/infra/db/file-database'
+import { connectAcp } from '../../../adapters/common/acp-connection.testfixture'
 
 const executable = process.env.ORCINUS_ORCA_TEST_OPENCODE_EXE
 if (!executable)
@@ -184,17 +185,19 @@ async function run(fetchImpl: typeof fetch): Promise<void> {
   let nativeMessageId = ''
   let answer = ''
   const done = Promise.withResolvers<void>()
-  const turn = adapter.sendMessage({
-    sessionId: null,
-    cwd,
-    text: 'ORCINUS_ORCA_NATIVE_INITIAL',
-    promptUuid: 'queue-id',
-    model: 'fixture/body',
-    env: environment,
-    providerSettings,
-    signal: AbortSignal.timeout(scaleMs(90000)),
-    extensions: { skills: [] },
-    acpClient: {
+  const turn = connectAcp(
+    adapter.sendMessage({
+      sessionId: null,
+      cwd,
+      text: 'ORCINUS_ORCA_NATIVE_INITIAL',
+      promptUuid: 'queue-id',
+      model: 'fixture/body',
+      env: environment,
+      providerSettings,
+      signal: AbortSignal.timeout(scaleMs(90000)),
+      extensions: { skills: [] }
+    }),
+    {
       update: (note) => {
         const u = note.update
         if (u.sessionUpdate === 'session_info_update') sessionId = note.sessionId
@@ -212,7 +215,7 @@ async function run(fetchImpl: typeof fetch): Promise<void> {
       },
       extension: () => undefined
     }
-  })
+  )
   const run = turn.run().catch(() => undefined)
   try {
     await done.promise
@@ -303,17 +306,19 @@ async function run(fetchImpl: typeof fetch): Promise<void> {
   let legacyId = ''
   let legacyMessageId = ''
   const legacyDone = Promise.withResolvers<void>()
-  const legacyTurn = legacyAdapter.sendMessage({
-    sessionId: null,
-    cwd,
-    text: 'LEGACY_NATIVE_INITIAL',
-    promptUuid: 'legacy-queue-id',
-    model: 'fixture/body',
-    env: legacyEnv,
-    providerSettings,
-    signal: AbortSignal.timeout(scaleMs(90000)),
-    extensions: { skills: [] },
-    acpClient: {
+  const legacyTurn = connectAcp(
+    legacyAdapter.sendMessage({
+      sessionId: null,
+      cwd,
+      text: 'LEGACY_NATIVE_INITIAL',
+      promptUuid: 'legacy-queue-id',
+      model: 'fixture/body',
+      env: legacyEnv,
+      providerSettings,
+      signal: AbortSignal.timeout(scaleMs(90000)),
+      extensions: { skills: [] }
+    }),
+    {
       update: (note) => {
         const u = note.update
         if (u.sessionUpdate === 'session_info_update') legacyId = note.sessionId
@@ -328,7 +333,7 @@ async function run(fetchImpl: typeof fetch): Promise<void> {
       },
       extension: () => undefined
     }
-  })
+  )
   const legacyRun = legacyTurn.run().catch(() => undefined)
   try {
     await legacyDone.promise

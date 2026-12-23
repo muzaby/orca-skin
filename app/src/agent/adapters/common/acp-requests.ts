@@ -24,7 +24,7 @@ import type {
 import { isRecord } from '../../../shared/obj'
 import { methods } from './acp-sdk'
 import { acpToolKind } from './acp-content'
-import type { AcpClientPort } from './acp-port'
+import type { AcpAgentOutput } from './acp-agent-app'
 import type { AcpLifecycle } from './acp-lifecycle'
 
 /** 요청 `_meta` — 공급자가 준 요청 좌표(`ProviderApprovalRequest`). */
@@ -349,37 +349,33 @@ export function acpUserResponse(
 
 /**
  * 어댑터의 승인 요청기 — 승인 동작을 ACP 요청으로 처리기 client 에 낸다. `target` 이 undefined 면 그 요청을 낼 세션을
- * 모른다(낼 수 없다 — 허락이 아니다). 묻는 메서드가 없는 client 는 묻지 않는다. client 가 거부해도 허락이 아니다.
- * `requestPermission` 이 없으면 undefined — 어댑터는 승인 게이트를 걸지 않는다(지금 길과 같다).
+ * 모른다(낼 수 없다 — 허락이 아니다). client 가 답하지 못한 요청(모르는 메서드 · 거부 · 닫힌 연결)과 취소된 뒤에 온 답도 허락이
+ * 아니다.
  */
 export function acpUserRequester(
-  client: AcpClientPort | undefined,
+  output: Pick<AcpAgentOutput, 'requestPermission' | 'createElicitation'>,
   lifecycle: AcpLifecycle,
   target: (
     action: PermissionAction,
     toolCallId: string | undefined
   ) => { sessionId?: string; toolCallId?: string } | undefined
-):
-  | ((
-      action: PermissionAction,
-      signal?: AbortSignal,
-      toolCallId?: string
-    ) => Promise<ApprovalResolution>)
-  | undefined {
-  if (!client?.requestPermission) return undefined
+): (
+  action: PermissionAction,
+  signal?: AbortSignal,
+  toolCallId?: string
+) => Promise<ApprovalResolution> {
   return async (action, signal, toolCallId) => {
     const where = target(action, toolCallId)
-    if (!where || (action.kind === 'ask_question' && !client.createElicitation))
-      return { behavior: 'deny' }
+    if (!where) return { behavior: 'deny' }
     return lifecycle
       .request(where.sessionId, async (sessionId) => {
         const request = acpUserRequest(action, { sessionId, toolCallId: where.toolCallId })
         const response = await (
           request.method === methods.client.elicitation.create
-            ? client.createElicitation!(request.params, signal)
-            : client.requestPermission!(request.params, signal)
+            ? output.createElicitation(request.params, signal)
+            : output.requestPermission(request.params, signal)
         ).catch(() => undefined)
-        return acpUserResolution(request, response)
+        return acpUserResolution(request, signal?.aborted ? undefined : response)
       })
       .catch((): ApprovalResolution => ({ behavior: 'deny' }))
   }

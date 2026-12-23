@@ -32,6 +32,7 @@ import {
   type TurnFailure
 } from '../../contracts/session-facts'
 import type { AgentKind } from '../../../shared/agent-kind'
+import { acpClassifiedError } from '../../adapters/common/acp-port'
 import type { TurnRequest } from '../../adapters/common/turn'
 import { wireLog } from '../../../node/infra/ipc/wire-log'
 import { getLogger } from '../../../node/infra/log/registry'
@@ -630,7 +631,8 @@ export class TurnCoordinator<W = unknown> {
             return
           }
           const failureAt = now()
-          const error = classifyError(err, 'sendMessage')
+          // 어댑터가 넘기지 않고 거부한 입력은 분류가 거부에 실려 온다 — 원 오류는 ACP 연결을 건너지 않는다(ADR-030).
+          const error = acpClassifiedError(err) ?? classifyError(err, 'sendMessage')
           const staleSubmission =
             err instanceof Error && err.message.startsWith('submission_stale:')
           // 어댑터 소유 분류기(0016) — provider 는 어댑터가 자기 id 로 채운다. 표시용, 분기 미사용.

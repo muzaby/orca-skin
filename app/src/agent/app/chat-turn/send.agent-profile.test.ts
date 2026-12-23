@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path'
 import type { AgentKind } from '../../../shared/agent-kind'
 import type { TurnExtensions, TurnRequest } from '../../adapters/common/turn'
 import { SessionRuntime } from '../../features/sessions/session-runtime'
+import { fakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import type { DbQueries } from '../../../data/infra/db'
 import type { Settings } from '../../../shared/ipc'
@@ -195,21 +196,22 @@ describe('Work profile production send wiring', () => {
         }
       const sendMessage = vi.fn<RuntimeSessionAdapter['sendMessage']>((request) => {
         request.recovery?.onPrompt('native-receipt')
+        const fake = fakeAcpAgent({ cancel: async () => ({ stillQueued: [] }) })
         queueMicrotask(() => {
-          request.acpClient?.update({
+          fake.client.update({
             sessionId: 'existing',
             update: { sessionUpdate: 'state_update', state: 'running' }
           })
-          request.acpClient?.update({
+          fake.client.update({
             sessionId: 'existing',
             update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
           })
         })
         return {
+          agent: fake.agent,
           run: () => new Promise(() => undefined),
           close: () => {},
           setPermissionMode: async () => {},
-          interrupt: async () => ({ stillQueued: [] }),
           setModel: async () => {},
           stopTask: async () => {},
           backgroundTask: async () => false

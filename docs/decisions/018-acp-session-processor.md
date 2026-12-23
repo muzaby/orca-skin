@@ -1,6 +1,6 @@
 # ADR-018 — 세션 처리기는 응답 중과 구간의 끝을 에이전트 포트 상태로 정한다
 
-- 상태: 채택
+- 상태: 채택 (받은 갱신을 그림자 기록기로 넘기는 부분은 superseded by [ADR-030](030-acp-sdk-connect.md))
 - 날짜: 2026-12-12
 - 근거 handoff: [0350](../handoff/0350-acp-session-processor/plan.md)
 - 코드: `app/src/agent/features/sessions/acp-session-state.ts`(처리기 상태 추적기) · `app/src/agent/features/sessions/session-runtime.ts`(프레임·적체·잔여 버림·수신 대기 해제 밸브) · `app/src/agent/features/chat/post-turn.ts`(첫 입력 보류 판정)

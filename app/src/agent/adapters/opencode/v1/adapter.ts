@@ -14,8 +14,6 @@ import type {
   NativeHistoryResult
 } from '../../../../node/adapters/common/native-history'
 import type { TurnRequest } from '../../common/turn'
-import { routedExtension } from '../../common/acp-background-facts'
-import type { OoAcpExtensionNotification } from '../../common/acp-extensions'
 import type {
   CompleteRequest,
   LiveTurn,
@@ -328,28 +326,11 @@ export class OpenCodeAdapter implements SessionAdapter {
   sendMessage(req: TurnRequest): LiveTurn {
     const nativeId = req.nativeSessionId ?? req.sessionId
     let release: () => void | Promise<void> = () => undefined
-    // ACP 갱신의 sessionId 는 Orcinus orca 세션 id 다 — 보존 뒤 복구로 네이티브 id 가 다르면 바꿔 넘긴다(0348).
-    const client = req.acpClient
-    // 백그라운드 사실 · 원본 기록 알림은 값의 세션도 함께 바꾼다 — 기록 행의 세션이다(0363).
-    const acpClient =
-      client && req.sessionId && nativeId !== req.sessionId
-        ? {
-            update: (notification: Parameters<typeof client.update>[0]) =>
-              client.update(
-                notification.sessionId === nativeId
-                  ? { ...notification, sessionId: req.sessionId! }
-                  : notification
-              ),
-            extension: (notification: OoAcpExtensionNotification) =>
-              client.extension?.(
-                notification.sessionId === nativeId
-                  ? routedExtension(notification, req.sessionId!)
-                  : notification
-              )
-          }
-        : client
+    // ACP 가 싣는 sessionId 는 Orcinus orca 세션 id 다 — 보존 뒤 복구로 네이티브 id 가 다르면 바꿔 낸다(0348).
+    const { sessionId } = req
+    const route = (id: string): string => (sessionId && id === nativeId ? sessionId : id)
     return openCodeChannel(
-      { ...req, sessionId: nativeId, acpClient },
+      { ...req, sessionId: nativeId },
       async (observer) => {
         const connection = await this.client(
           req.providerSettings?.settings,
@@ -362,7 +343,8 @@ export class OpenCodeAdapter implements SessionAdapter {
         return connection
       },
       () => release(),
-      this.preferences
+      this.preferences,
+      route
     )
   }
 

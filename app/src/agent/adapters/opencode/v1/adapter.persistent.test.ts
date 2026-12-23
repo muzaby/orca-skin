@@ -8,7 +8,6 @@ import type { ClassifiedError } from '../../../../shared/ipc'
 import type { TurnRequest } from '../../common/turn'
 import type { LiveTurn } from '../../../../node/adapters/common/types'
 import { OO_ERROR_META } from '../../common/acp-oo-meta'
-import type { AcpClientPort } from '../../common/acp-port'
 import { OpenCodeAdapter } from './adapter'
 import {
   assistantMessage,
@@ -21,11 +20,16 @@ import { openCodePluginId } from '../../../../node/adapters/opencode/v1/plugin-i
 import { OpenCodeSessionContexts } from './session-context'
 import { scaleMs } from '../../../../../scripts/test-time.mjs'
 import { acpApprovalClient } from '../../common/acp-requests.testfixture'
+import {
+  connectAcp,
+  type AcpTestClient,
+  type ConnectedTurn
+} from '../../common/acp-connection.testfixture'
 
 vi.mock('../../../../node/infra/error-report', () => ({ reportError: vi.fn() }))
 
 interface AcpRecorder {
-  client: AcpClientPort
+  client: AcpTestClient
   notifications: AcpUpdateSessionNotification[]
   extensions: { sessionId: string; update: unknown }[]
   mark(): number
@@ -39,7 +43,7 @@ interface AcpRecorder {
 function createRecorder(): AcpRecorder {
   const notifications: AcpUpdateSessionNotification[] = []
   const extensions: { sessionId: string; update: unknown }[] = []
-  const client: AcpClientPort = {
+  const client: AcpTestClient = {
     update: (notification) => {
       notifications.push(notification)
     },
@@ -101,22 +105,20 @@ const errorMessages = (
     .filter((u) => u.sessionUpdate === 'state_update')
     .flatMap((u) => {
       const meta = (u._meta as Record<string, unknown> | undefined)?.[OO_ERROR_META] as
-        | { message?: string }
-        | undefined
+        { message?: string } | undefined
       return meta?.message ? [meta.message] : []
     }),
   ...unbound.map((e) => e.message)
 ]
 
 const userMessageText = (update: AcpSessionUpdate): string | undefined =>
-  update.sessionUpdate === 'user_message' &&
-  update.content?.[0]?.type === 'text'
+  update.sessionUpdate === 'user_message' && update.content?.[0]?.type === 'text'
     ? update.content[0].text
     : undefined
 
 function fixture(overrides: Partial<TurnRequest> = {}): {
   adapter: OpenCodeAdapter
-  live: LiveTurn
+  live: ConnectedTurn
   rec: AcpRecorder
   requests: Request[]
   emit: (value: Event) => void
@@ -249,17 +251,17 @@ function fixture(overrides: Partial<TurnRequest> = {}): {
   return {
     adapter,
     rec,
-    live: adapter.sendMessage({
-      sessionId: 's1',
-      cwd: 'C:/work',
-      text: 'First',
-      promptUuid: 'first',
-      extensions: { skills: [] },
-      ...restOverrides,
-      acpClient:
-        restOverrides.acpClient ??
-        (requestApproval ? acpApprovalClient(requestApproval, rec.client) : rec.client)
-    }),
+    live: connectAcp(
+      adapter.sendMessage({
+        sessionId: 's1',
+        cwd: 'C:/work',
+        text: 'First',
+        promptUuid: 'first',
+        extensions: { skills: [] },
+        ...restOverrides
+      }),
+      requestApproval ? acpApprovalClient(requestApproval, rec.client) : rec.client
+    ),
     requests,
     emit,
     reply,
@@ -470,13 +472,15 @@ describe('OpenCode persistent SDK channel', () => {
     }
     f.setEventRead()
     const retryRec = createRecorder()
-    const retry = f.adapter.sendMessage({
-      sessionId: 's1',
-      cwd: 'C:/work',
-      text: 'Explicit retry',
-      extensions: { skills: [] },
-      acpClient: retryRec.client
-    })
+    const retry = connectAcp(
+      f.adapter.sendMessage({
+        sessionId: 's1',
+        cwd: 'C:/work',
+        text: 'Explicit retry',
+        extensions: { skills: [] }
+      }),
+      retryRec.client
+    )
     const retryRun = retry.run()
     try {
       const updates = await retryRec.waitForIdle(0, retryRun)
@@ -596,7 +600,7 @@ describe('OpenCode persistent SDK channel', () => {
       const body = await prompts[1].json()
       expect(body).not.toHaveProperty('agent')
       expect(body).not.toHaveProperty('variant')
-      await f.live.acp!.setConfigOption!({
+      await f.live.acp.setConfigOption({
         sessionId: 's',
         configId: 'agent',
         type: 'id',

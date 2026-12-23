@@ -119,7 +119,7 @@ export interface TurnExtensions {
 }
 
 // 장수명 채널에 이어붙이는 후속 턴 계약 — content 를 입력 채널로 push 한다. 모델·권한 모드·effort·
-// 에이전트·변형은 처리기가 push 전에 포트 설정 옵션(`acp.setConfigOption`)으로 바꾼다(ADR-020).
+// 에이전트·변형은 처리기가 push 전에 ACP 설정 옵션(`session/set_config_option`)으로 바꾼다(ADR-020).
 // providerSettings/extensions 는 spawn 에 묶여 여기 없으며 변경 시 respawn 한다.
 export interface TurnContinuation {
   canSubmit?: () => boolean
@@ -178,10 +178,10 @@ export interface TurnRequest {
   modelOptions?: { value: string; name: string }[]
   // Permission evidence only; never substitutes the execution identifier.
   permissionModel?: string
-  // 백엔드 중립 권한 승인 콜백 — ask_question·plan_review·tool_approval 세 종류를 단일
-  // PermissionAction 으로 받아 ApprovalResolution(allow/deny 2분기)을 돌려준다. 어댑터가
-  // 자기 SDK 의 권한 메커니즘(claude 는 canUseTool)으로 어댑트한다. router 가 broker
-  // 에 바인딩해 주입하며, 미주입(opencode 등)이면 어댑터가 현행 자동 통과 동작을 유지.
+  // 백엔드 중립 권한 승인 위임 — ask_question·plan_review·tool_approval 세 종류를 단일
+  // PermissionAction 으로 받아 ApprovalResolution(allow/deny 2분기)을 돌려준다. router 가 broker
+  // 에 바인딩해 주입하고, 처리기가 채널 연결로 온 승인·질문 요청에 이것으로 답한다(ADR-023 · ADR-030).
+  // 어댑터에는 넘기지 않는다 — 어댑터는 자기 SDK 의 권한 메커니즘(claude 는 canUseTool)을 연결의 요청으로 옮긴다.
   // signal: 어댑터(SDK)가 이 권한요청을 취소할 때 신호. 주어지면 router 가 턴 signal 과 합쳐
   // broker 에 묶어, SDK 취소 시 보류가 deny 로 깔끔히 해소되게 한다(canUseTool 무한 await 방지).
   requestApproval?: (action: PermissionAction, signal?: AbortSignal) => Promise<ApprovalResolution>
@@ -236,11 +236,8 @@ export interface TurnRequest {
   // 스폰 턴 프롬프트의 소비 상관키(0067 AC6) — TurnContinuation.promptUuid 와 대칭.
   // 소비 확정 앵커는 응답 시작(첫 모델 출력, 0069 — echo 불요, coordinator 소유).
   promptUuid?: string
-  // ACP v2 client 쪽(0347 · ADR-017) — 채널이 하네스 신호로 만든 `session/update` 를 받는다. Runtime 이
-  // spawn 에만 싣는다. 미주입이면 어댑터는 갱신을 버린다.
-  acpClient?: import('./acp-port').AcpClientPort
-  // 채널만 연다(0353 · ADR-021) — 입력(본 프롬프트·첨부·프렐류드)은 넣지 않고 포트 `acp.prompt` 로 받는다.
-  // `recovery` 는 `idempotencyKey` 가 `promptUuid` 인 prompt 에 붙인다. 포트 prompt 를 알리는 어댑터만 지킨다
+  // 채널만 연다(0353 · ADR-021) — 입력(본 프롬프트·첨부·프렐류드)은 넣지 않고 ACP `session/prompt` 로 받는다.
+  // `recovery` 는 `idempotencyKey` 가 `promptUuid` 인 prompt 에 붙인다. 입력을 prompt 로 받는 어댑터만 지킨다
   // (`SessionAdapter.acpPrompt`). 없으면 지금처럼 이 요청의 입력을 넣는다.
   openOnly?: true
   // 스폰 시 본 프롬프트 *앞에* 선적재할 이월 배치(0067 — 채널 사망 후 잔여 pending 재전달).

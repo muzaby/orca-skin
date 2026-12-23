@@ -7,7 +7,6 @@ import type { ChatActivitySnapshot, Settings } from '../../../../shared/ipc'
 import { CHANNELS } from '../../../../shared/ipc'
 import { openCodeDiscovery } from '../../../../node/adapters/opencode/v1/discovery-cache'
 import { managedMcpAlias } from '../../../adapters/opencode/v1/managed-mcp'
-import type { AcpClientPort } from '../../../adapters/common/acp-port'
 import type { GovernedLiveTurn } from '../../../../node/contracts/ports'
 import { setRootLogger } from '../../../../node/infra/log/registry'
 import { createComposerPreparation } from '../../composer-preparation'
@@ -23,6 +22,7 @@ import { retentionTransport } from '../../../adapters/opencode/v1/opencode-reten
 import { OpenCodeMcpReconcile } from './mcp-reconcile'
 import { OpenCodeWarmup } from './warmup'
 import { invokeChannel } from '../../../../node/infra/ipc/test-transport.testfixture'
+import { connectAcp, type AcpTestClient } from '../../../adapters/common/acp-connection.testfixture'
 const boundary = vi.hoisted(() => ({
   root: ''
 }))
@@ -56,10 +56,10 @@ const call = (channel: string, payload: unknown): Promise<unknown> =>
   invokeChannel(channel, payload)
 const toggled = (enabled: boolean): Promise<unknown> =>
   call(CHANNELS.mcpUpdate, { id: 'user', enabled })
-function createTurnWaiter(): { client: AcpClientPort; next: () => Promise<string> } {
+function createTurnWaiter(): { client: AcpTestClient; next: () => Promise<string> } {
   const queue: string[] = []
   let resolveNext: ((stop: string) => void) | undefined
-  const client: AcpClientPort = {
+  const client: AcpTestClient = {
     update: (note) => {
       if (note.update.sessionUpdate === 'state_update' && note.update.state === 'idle') {
         const stop = note.update.stopReason ?? 'end_turn'
@@ -253,13 +253,15 @@ it('defers busy/background peers and admits queued input only after successful d
   expect(f.status(cwd, alias)).toBe('connected')
   expect(await a.mcpControl!.pending()).toBe(true)
   const waiter = createTurnWaiter()
-  const live = f.adapter.sendMessage({
-    sessionId: 's1',
-    cwd,
-    text: 'first',
-    extensions: { skills: [], managedMcp: managed.source.snapshot() },
-    acpClient: waiter.client
-  })
+  const live = connectAcp(
+    f.adapter.sendMessage({
+      sessionId: 's1',
+      cwd,
+      text: 'first',
+      extensions: { skills: [], managedMcp: managed.source.snapshot() }
+    }),
+    waiter.client
+  )
   const run = live.run().catch(() => undefined)
   const first = waiter.next()
   await vi.waitFor(() =>
@@ -366,13 +368,15 @@ it('traces warmup navigation two sends toggle expiry and quit through the real a
   expect(reentry).toEqual(initial)
   expect(f.requests.filter((request) => request.path === '/provider')).toHaveLength(1)
   const waiter2 = createTurnWaiter()
-  const live = f.adapter.sendMessage({
-    sessionId: 's1',
-    cwd,
-    text: 'first',
-    extensions: { skills: [], managedMcp: managed.source.snapshot() },
-    acpClient: waiter2.client
-  })
+  const live = connectAcp(
+    f.adapter.sendMessage({
+      sessionId: 's1',
+      cwd,
+      text: 'first',
+      extensions: { skills: [], managedMcp: managed.source.snapshot() }
+    }),
+    waiter2.client
+  )
   const run2 = live.run().catch(() => undefined)
   const first = waiter2.next()
   await vi.waitFor(() =>
@@ -447,12 +451,14 @@ it('holds the first ordinary prompt until explicit global ON succeeds', async ()
   const unblock = f.holdMutation('native')
   const updates: string[] = []
   const done = Promise.withResolvers<void>()
-  const live = f.adapter.sendMessage({
-    sessionId: 's1',
-    cwd,
-    text: 'first without mention',
-    extensions: { skills: [], managedMcp: managed.source.snapshot() },
-    acpClient: {
+  const live = connectAcp(
+    f.adapter.sendMessage({
+      sessionId: 's1',
+      cwd,
+      text: 'first without mention',
+      extensions: { skills: [], managedMcp: managed.source.snapshot() }
+    }),
+    {
       update: (note) => {
         const u = note.update
         if (u.sessionUpdate === 'state_update' && u.state === 'idle') {
@@ -462,7 +468,7 @@ it('holds the first ordinary prompt until explicit global ON succeeds', async ()
       },
       extension: () => undefined
     }
-  })
+  )
   const run = live.run().catch(() => undefined)
   await vi.waitFor(() =>
     expect(f.requests.some((entry) => entry.path === '/mcp/native/connect')).toBe(true)
@@ -488,12 +494,14 @@ it.each(['failed', 'cancelled'] as const)(
     const unblock = f.holdMutation('native')
     const events: string[] = []
     const done = Promise.withResolvers<void>()
-    const live = f.adapter.sendMessage({
-      sessionId: 's1',
-      cwd,
-      text: 'use @"native" now',
-      extensions: { skills: [], managedMcp: managed.source.snapshot() },
-      acpClient: {
+    const live = connectAcp(
+      f.adapter.sendMessage({
+        sessionId: 's1',
+        cwd,
+        text: 'use @"native" now',
+        extensions: { skills: [], managedMcp: managed.source.snapshot() }
+      }),
+      {
         update: (note) => {
           const u = note.update
           if (u.sessionUpdate === 'session_info_update') events.push('session.updated')
@@ -509,7 +517,7 @@ it.each(['failed', 'cancelled'] as const)(
         },
         extension: () => undefined
       }
-    })
+    )
     const run = live.run().catch(() => undefined)
     await vi.waitFor(() =>
       expect(f.requests.some((entry) => entry.path === '/mcp/native/connect')).toBe(true)
