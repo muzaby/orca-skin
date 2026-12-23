@@ -1,5 +1,6 @@
 import type { HistoryPageReply } from '../../src/shared/history-page'
-import type { LoadedSession, TurnFailureReceipt } from '../../src/shared/ipc'
+import type { ClassifiedError, LoadedSession, TurnFailureReceipt } from '../../src/shared/ipc'
+import type { SessionEvent } from '../../src/shared/session-events'
 import { i18n } from '@renderer/shared/i18n'
 import { errorCategoryKey } from '@renderer/features/chat/lib/errorLabels'
 import {
@@ -8,16 +9,17 @@ import {
   ingestChatEvent,
   useChatStore
 } from '@renderer/features/chat/store/chatStore'
-import {
-  legacyToSessionEvent,
-  type LegacySessionEvent
-} from '@renderer/features/chat/legacySessionEvent.testfixture'
 
-type Fault = Extract<LegacySessionEvent, { type: 'error' }> & { failure: TurnFailureReceipt }
+type Fault = SessionEvent<'session.state'> & {
+  oo: NonNullable<SessionEvent<'session.state'>['oo']> & {
+    error: ClassifiedError
+    failure: TurnFailureReceipt
+  }
+}
 interface Step {
   text: string
   owner: string
-  events: LegacySessionEvent[]
+  events: SessionEvent[]
   fault?: Fault
 }
 interface Capture {
@@ -87,26 +89,26 @@ function readMountedCards(): Pick<CardMeasurement, 'cards' | 'gaps'> {
 
 function matches(card: CardMeasurement['cards'][number], { text, owner, fault }: Step): boolean {
   if (!fault) return false
-  const label = errorCategoryKey(fault.error.category)
+  const label = errorCategoryKey(fault.oo.error.category)
   return Boolean(
     card.height > 0 &&
-    card.id === fault.failure.failureId &&
+    card.id === fault.oo.failure.failureId &&
     card.owner === owner &&
     card.user === owner &&
     card.question?.includes(text) &&
-    card.messageKey === fault.failure.assistantMessageKey &&
-    card.block === fault.failure.assistantMessageKey &&
-    card.at === fault.failure.occurredAt &&
-    card.visible.includes(fault.error.message) &&
+    card.messageKey === fault.oo.failure.assistantMessageKey &&
+    card.block === fault.oo.failure.assistantMessageKey &&
+    card.at === fault.oo.failure.occurredAt &&
+    card.visible.includes(fault.oo.error.message) &&
     (!label || card.visible.toLocaleLowerCase().includes(i18n.t(label).toLocaleLowerCase())) &&
-    card.visible.includes(i18n.t('errors.retryable')) === fault.error.retryable
+    card.visible.includes(i18n.t('errors.retryable')) === fault.oo.error.retryable
   )
 }
 
 // The virtualizer may unmount the first user while its assistant is still in overscan.
 // Every accepted owner/card and every adjacent gap must be observed together in one viewport.
 async function snapshot(steps: Step[]): Promise<CardMeasurement> {
-  const ids = steps.map((s) => s.fault!.failure.failureId)
+  const ids = steps.map((s) => s.fault!.oo.failure.failureId)
   const observed = new Map<string, CardMeasurement['cards'][number]>()
   const adjacent = new Map<string, number>()
   const allGaps: number[] = []
@@ -144,7 +146,7 @@ async function snapshot(steps: Step[]): Promise<CardMeasurement> {
     ok: false,
     ...current,
     evidence: {
-      expected: steps.map((s) => s.fault!.failure.failureId),
+      expected: steps.map((s) => s.fault!.oo.failure.failureId),
       stored: stored.flatMap((msg) =>
         msg.parts.flatMap((part) =>
           part.type === 'error' ? [{ block: msg.id, failureId: part.failure?.failureId }] : []
@@ -194,7 +196,7 @@ export async function measureAccepted(
   } else {
     stages.push(await snapshot(steps.slice(0, capture.initialTurns).filter((s) => s.fault)))
     for (let i = capture.initialTurns; i < steps.length; i++) {
-      for (const event of steps[i].events) ingestChatEvent(legacyToSessionEvent(event))
+      for (const event of steps[i].events) ingestChatEvent(event)
       await nextFrame()
       await nextFrame()
       await scrollToPosition('middle')

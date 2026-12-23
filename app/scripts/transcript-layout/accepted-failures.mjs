@@ -152,7 +152,7 @@ async function capture(root, out, screen) {
           .filter((part) => part.type === 'error')
         assert.deepEqual(
           failures.map((part) => part.failure),
-          [steps[0].fault.failure]
+          [steps[0].fault.oo.failure]
         )
       }
       const before = pair.received.length
@@ -279,7 +279,11 @@ async function capture(root, out, screen) {
     )
     const liveFaults = steps
       .filter((step) => step.fault)
-      .map(({ fault: { messageKey, error, failure } }) => ({ messageKey, error, failure }))
+      .map(({ fault: { oo } }) => ({
+        messageKey: oo?.messageKey,
+        error: oo?.error,
+        failure: oo?.failure
+      }))
     assert.deepEqual(
       storedFaults,
       liveFaults,
