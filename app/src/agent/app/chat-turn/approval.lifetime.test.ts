@@ -5,7 +5,7 @@ import type { AcpSessionUpdate, AcpUpdateSessionNotification } from '../../../sh
 import type { AcpClientPort } from '../../adapters/common/acp-port'
 import type { ProcessorEvent } from '../../contracts/session-facts'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { LiveChannel } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { TurnPersistSink } from '../../features/chat/turn-sinks'
@@ -66,7 +66,7 @@ function requester(active: TurnContext<ClientRef>): {
 }
 
 function channel(onClose: () => void = () => {}): {
-  live: LiveChannel
+  live: LiveTurn
   bind: (acpClient?: AcpClientPort) => void
   emit: (sessionId: string, ...updates: AcpSessionUpdate[]) => void
   finish: (error?: Error) => void

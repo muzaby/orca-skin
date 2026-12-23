@@ -13,7 +13,6 @@ import type {
   NativeHistoryRequest,
   NativeHistoryResult
 } from '../../../../node/adapters/common/native-history'
-import { routeNativeSession } from '../../../../node/adapters/common/recovery'
 import type { TurnRequest } from '../../common/turn'
 import { routedExtension } from '../../common/acp-background-facts'
 import type { OoAcpExtensionNotification } from '../../common/acp-extensions'
@@ -349,7 +348,7 @@ export class OpenCodeAdapter implements SessionAdapter {
               )
           }
         : client
-    const live = openCodeChannel(
+    return openCodeChannel(
       { ...req, sessionId: nativeId, acpClient },
       async (observer) => {
         const connection = await this.client(
@@ -365,7 +364,6 @@ export class OpenCodeAdapter implements SessionAdapter {
       () => release(),
       this.preferences
     )
-    return nativeId && req.sessionId ? routeNativeSession(live, nativeId, req.sessionId) : live
   }
 
   async readHistory(req: NativeHistoryRequest): Promise<NativeHistoryResult> {

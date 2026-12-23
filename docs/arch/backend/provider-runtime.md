@@ -4,17 +4,17 @@
 > 관련 문서: [../../ARCHITECTURE.md](../../ARCHITECTURE.md) (인덱스), [standardization.md](./standardization.md) (배포 계층 표준화 — *짝 문서*), [adapters.md](./adapters.md), [persistence.md](./persistence.md), [../frontend/rendering.md](../frontend/rendering.md), [../frontend/ux-domains.md](../frontend/ux-domains.md)
 > 진실의 기준: **코드와 어긋날 경우 코드 우선** — 발견 시 사용자에게 보고.
 >
-> **가로축 구동체 (TurnCoordinator, 2026-06-29 정제 0051):** 본 문서의 `NormalizedEvent`·`PermissionBridge` 가 흐르는 *턴 실행 파이프라인*(stream → reduce → **persist ∥ forward** + 권한 재진입 콜백)을 구동하는 1급 컴포넌트는 **TurnCoordinator**(`features/chat/turn-coordinator.ts`, handoff 0052)다. 원칙: **DB 영속(persist)은 main-side·renderer 생존 무관**, renderer forwarding 은 별도 best-effort fan-out, 권한은 단계가 아니라 `canUseTool` 재진입 콜백이다. 개념 정본은 `etc/orca_lifecycle_orchestration_design_draft_ko.md` §A(용어 3분리 + 2축 모델).
+> **가로축 구동체 (TurnCoordinator, 2026-06-29 정제 0051):** 본 문서의 `SessionEvent`·`PermissionBridge` 가 흐르는 *턴 실행 파이프라인*(stream → reduce → **persist ∥ forward** + 권한 재진입 콜백)을 구동하는 1급 컴포넌트는 **TurnCoordinator**(`features/chat/turn-coordinator.ts`, handoff 0052)다. 원칙: **DB 영속(persist)은 main-side·renderer 생존 무관**, renderer forwarding 은 별도 best-effort fan-out, 권한은 단계가 아니라 `canUseTool` 재진입 콜백이다. 개념 정본은 `etc/orca_lifecycle_orchestration_design_draft_ko.md` §A(용어 3분리 + 2축 모델).
 >
 > **세로축 자원 supervision:** **`RuntimeSupervisor`**(`features/sessions/supervisor.ts`)가 활성 턴 registry와 장수명 runtime pool을 소유한다. 턴 release와 runtime close를 구분하며 cap admission·LRU 축출을 수행한다. 시간 기반 idle eviction은 사용하지 않는다. 실제 수명 정책은 [runtime-ipc.md §1](./runtime-ipc.md)에 서술한다.
 
-> **상태**: 절마다 다르다 — **절별 판정은 각 절의 "③ 현재 코드 갭" 이 갖고, 요약은 §12 매핑표·§13 이다.** 와이어(`oo:chat:event`)는 `NormalizedEvent` 로 전면 전환됐고 PermissionBridge·PermissionModeController·ErrorClassifier·Telemetry 는 구현돼 있다. `RevertManager`(§5) 는 구현 없음, 활성 하네스는 Claude와 OpenCode 1.x이며 실행 구현은 [adapters.md](./adapters.md)를 따른다. 여기 정의한 타입은 **정본(SSOT)** 이며, ../frontend/ 의 렌더링·UX 문서(rendering.md·ux-domains.md)은 이 타입들을 *참조만* 한다(중복 정의 금지).
+> **상태**: 절마다 다르다 — **절별 판정은 각 절의 "③ 현재 코드 갭" 이 갖고, 요약은 §12 매핑표·§13 이다.** 어댑터 출력은 에이전트 포트의 ACP v2 값(`app/src/shared/acp/v2.ts`) 하나로 통일됐고, 창·호스트 간 와이어(`oo:chat:event`)는 세션 이벤트(`app/src/shared/session-events.ts`)다. PermissionBridge·PermissionModeController·ErrorClassifier·Telemetry 는 구현돼 있다. `RevertManager`(§5) 는 구현 없음, 활성 하네스는 Claude와 OpenCode 1.x이며 실행 구현은 [adapters.md](./adapters.md)를 따른다. 여기 정의한 타입은 **정본(SSOT)** 이며, ../frontend/ 의 렌더링·UX 문서(rendering.md·ux-domains.md)은 이 타입들을 *참조만* 한다(중복 정의 금지).
 >
 > **계층 위치 + 방법론 (짝 문서 [standardization.md](./standardization.md))**: 이 문서는 **런타임 정규화**(세션 *실행 중* 의 이벤트·권한·세션 흐름)를 다룬다. **배포 계층 표준화**(무엇을 배포·주입하는가 — AGENTS.md·MCP·SKILL.md)는 standardization.md 가 짝으로 다루며, 그 **ExtensionDeployer 산출물이 런타임 설정 입력이 되는 단방향** 연결이다. 또한 여기 정의한 정본 인터페이스는 *목표 카탈로그*다 — 구현은 **rule of three** 로 점진 추출하며, **v1 은 `permission.requested` 를 우선 정규화**하고 나머지 이벤트는 소비자가 생길 때 케이스를 추가한다(EventStream union 미완성 허용, standardization.md §1·§6 과 정합).
 >
 > **출처 신뢰 원칙**: `[검증-타입]`은 SDK 선언/소스 확인, `[검증-런타임]`은 실제 코드 구동/소비 확인, `[미확인-런타임]`은 실제 서버 상호운용 미검증, `[N/A-claude]`는 Claude 대응 개념 없음, `[미확인-opencode]`는 OpenCode 적용 의미 미확정이다. OpenCode SDK는 조사·계약 검증용으로 설치되어 있으며 버전·API 표면·mock 관측은 [SDK 해설](../../opencode-sdk-spec.md)이 갖는다. 설치·mock 성공을 Orcinus orca adapter 활성화나 실제 서버 검증으로 승격하지 않는다.
 >
-> **rename 범위 밖**: 실제 코드 심볼(`SessionAdapter`·`makeCanUseTool` 등)은 이번 라운드에서 변경하지 않는다. 구 `ChatEvent` 는 예외로, 와이어 전환과 함께 이미 제거됐다(§2 ③·PR #47). 본 절의 *목표 타입명*(`NormalizedEvent` 등)과 현행 코드명의 대응은 §12 매핑표로만 둔다.
+> **rename 범위 밖**: 실제 코드 심볼(`SessionAdapter`·`makeCanUseTool` 등)은 이번 라운드에서 변경하지 않는다. 구 `ChatEvent` 는 예외로, 와이어 전환과 함께 이미 제거됐다(§2 ③·PR #47). 본 절의 *목표 타입명*(`HarnessEvent` 등)과 현행 코드명의 대응은 §12 매핑표로만 둔다.
 
 제품 에이전트의 응답 경계 정책은 `features/agents/profiles.ts`가 명시한다. app의 send와 bootstrap이 같은 `persistResponseBoundaries` 값을 각각 TurnCoordinator와 HistoryWriter의 포트로 전달한다. 이벤트 생성과 저장은 이 정책을 사용하며 서로 다른 feature의 프로필을 직접 import하지 않는다.
 
@@ -26,47 +26,36 @@ Phase 3++ 구현은 claude-code SDK 에 강하게 결합돼 있어, 범용(OpenC
 
 | 괴리 | 정규화 전 코드 | 목표 |
 |---|---|---|
-| 이벤트가 provider-specific | 구 `ChatEvent`(구 `src/shared/ipc.ts`, 9종) 가 Claude SDK 메시지 모양이었다. `sessionId`/`toolRunId` 정규화 축 없음(백엔드는 `session.backend` 로 파생) | `NormalizedEvent` (§2) + `permission.requested` 1급 이벤트 |
+| 이벤트가 provider-specific | 구 `ChatEvent`(구 `src/shared/ipc.ts`, 9종) 가 Claude SDK 메시지 모양이었다. `sessionId`/`toolRunId` 정규화 축 없음(백엔드는 `session.backend` 로 파생) | `HarnessEvent` (§2) → ACP v2 · `SessionEvent` |
 | 일반 권한 승인 UX 부재 | `makeCanUseTool`(`src/agent/adapters/claude/adapter.ts`) 가 `AskUserQuestion`/`ExitPlanMode` 만 surface, **그 외 모든 tool 을 무조건 allow** | PermissionBridge + ApprovalResolution 2분기 (§3) |
 | capability/revert/app-command/telemetry/audit/error 계층 부재 | 없음 | §4 ~ §11 |
 
-> **2계층·Hook 연속성**: 본 정규화 계층은 신규 발명이 아니라 [adapters.md](./adapters.md) 의 **2계층 모델**(Tier A `TurnExtensions`(구 `OrcaCapabilities` — 0062 개명) / Tier B 얇은 `SessionAdapter`)과 **Hook 경계**([adapters.md §3](./adapters.md))의 *다음 단계*다. 그 모델의 `sendMessage(req: TurnRequest)` 객체 시그니처는 **이미 코드에 채택됨**([adapters.md §1.3](./adapters.md)) — 정규화 계층은 그 위에 `NormalizedEvent`(아웃바운드 이벤트)와 권한/세션/revert 정규화를 추가한다. 결정형 hook 계약은 [ADR-014](../../decisions/014-hooks-observe-only.md) 로 폐기됐다 — 권한 결정은 승인 콜백 한 경로다.
+> **2계층·Hook 연속성**: 본 정규화 계층은 신규 발명이 아니라 [adapters.md](./adapters.md) 의 **2계층 모델**(Tier A `TurnExtensions`(구 `OrcaCapabilities` — 0062 개명) / Tier B 얇은 `SessionAdapter`)과 **Hook 경계**([adapters.md §3](./adapters.md))의 *다음 단계*다. 그 모델의 `sendMessage(req: TurnRequest)` 객체 시그니처는 **이미 코드에 채택됨**([adapters.md §1.3](./adapters.md)) — 런타임 계층은 그 위에 `HarnessEvent` 해석 → ACP v2 에이전트 포트·세션 이벤트 출력과 권한/세션/revert 정규화를 추가한다. 결정형 hook 계약은 [ADR-014](../../decisions/014-hooks-observe-only.md) 로 폐기됐다 — 권한 결정은 승인 콜백 한 경로다.
 
-## 2. NormalizedEvent — provider 중립 이벤트
+## 2. HarnessEvent 와 후속 세션 계약
 
-> **퇴역 대상([ADR-015](../../decisions/015-acp-v2-session-protocol.md)).** 어댑터 출력 역할은 에이전트 포트의 ACP v2 값(`app/src/shared/acp/v2.ts`)이, 호스트 간 역할은 세션 이벤트(`app/src/shared/session-events.ts`)가 맡는다. 옛 종류마다의 후속은 `app/src/shared/ipc.ts` 의 `RetiredEventSuccessors` 다. 와이어는 새 어휘로 옮기는 handoff 전까지 아래 정의 그대로다.
+> **정본 계약([ADR-015](../../decisions/015-acp-v2-session-protocol.md)).** 어댑터의 출력은 에이전트 포트의 ACP v2 값(`app/src/shared/acp/v2.ts`) 하나이며, 호스트·창 간 계약은 세션 이벤트(`app/src/shared/session-events.ts`)다. 하네스 원시 신호를 해석하는 중간 값 `HarnessEvent` 는 어댑터 폴더 내부(`app/src/agent/adapters/common/harness-event.ts`)에만 존재하며 밖으로 나가지 않는다.
 
-**① 설명.** OpenCode legacy 이벤트는 `type/properties`, `/v2` import의 native `client.v2.event` 이벤트는 `type/data`와 추가 envelope 필드를 갖는다 `[검증-타입]` ([SDK 해설](../../opencode-sdk-spec.md)). Claude는 `query()` 메시지 async iterator와 `canUseTool` 콜백을 사용한다. Orcinus orca에 전달할 때만 session-scoped `NormalizedEvent`로 정규화하며, OpenCode의 전역 이벤트에도 세션 ID가 있다고 가정하지 않는다.
+**① 설명.** OpenCode legacy 이벤트는 `type/properties`, `/v2` import의 native `client.v2.event` 이벤트는 `type/data`와 추가 envelope 필드를 갖는다 `[검증-타입]` ([SDK 해설](../../opencode-sdk-spec.md)). Claude는 `query()` 메시지 async iterator와 `canUseTool` 콜백을 사용한다. 각 어댑터는 이를 내부 `HarnessEvent` 로 해석한 뒤 `createAcpContent` 와 수명 기계를 거쳐 ACP v2 갱신·확장으로 출력하며, OpenCode의 전역 이벤트에도 세션 ID가 있다고 가정하지 않는다.
 
-**② 예시.** "Bash 한 줄 실행" 한 턴이 정규화 전에는 `tool_use` → `tool_result` 두 `ChatEvent` 로 흘렀다. 정규화 후엔 `sessionId`/`toolRunId` 를 가진 `tool.call.started` → `tool.call.completed` 가 되어, 같은 `toolRunId` 로 start/complete 를 매칭하고 어느 provider/세션에서 왔는지 식별한다.
+**② 예시.** "Bash 한 줄 실행" 한 턴이 정규화 전에는 `tool_use` → `tool_result` 두 `ChatEvent` 로 흘렀다. 현재는 어댑터 내부에서 `tool.call.started` → `tool.call.completed` `HarnessEvent` 로 해석된 뒤, ACP `tool_call_update` 를 거쳐 창·호스트 간에는 `session.tool` 세션 이벤트로 전달된다.
 
-**③ 현재 코드 갭.** 스테이지 B1/B1′ (`f61658f`·`3973112`) 로 와이어가 `NormalizedEvent`(`session.updated`·`message.delta/completed`·`tool.call.started/completed`·`telemetry`·`error`)로 전면 전환되고 매핑이 `adapters/claude/map.ts` 의 `claudeToNormalized` 로 이관됨(구 `ChatEvent` 타입 완전 제거, PR #47). `sessionId`/`toolRunId` 정규화 축 확보. Claude와 OpenCode는 각 하네스 mapper를 통해 같은 NormalizedEvent 계약을 제공한다.
+**③ 현재 구조.** 어댑터 출력은 에이전트 포트 ACP v2 하나로 통일됐다. 옛 공용 이벤트 합집합과 퇴역 대응표는 제거됐으며, Claude 와 OpenCode 는 각 하네스 mapper(`adapters/claude/map.ts`, `adapters/opencode/v1/map.ts`)를 통해 어댑터 사설 `HarnessEvent` 를 생성한 뒤 공통 ACP 내용 대응(`adapters/common/acp-content.ts`)으로 포트에 낸다.
 
 **④ 인터페이스 (정본).**
 
+- **어댑터 내부 해석 값**: `app/src/agent/adapters/common/harness-event.ts` 의 `HarnessEvent`(17종 — `agent/adapters/` 밖 import 금지)
+- **에이전트 포트 출력**: `app/src/shared/acp/v2.ts` (ACP v2 갱신·요청·확장 `_meta`)
+- **호스트·창 간 이벤트**: `app/src/shared/session-events.ts` (`SessionEventType` · `SessionEventAcpValues` · `SessionEventOoValues`)
+
 ```ts
-type ProviderId = 'claude' | 'opencode'
-
-type NormalizedEvent =
-  | { type: 'message.delta';      sessionId: string; provider: ProviderId; messageId: string; delta: unknown }
-  | { type: 'message.completed';  sessionId: string; provider: ProviderId; messageId: string; message: unknown } // [미확인] payload 모양
-  | { type: 'message.reasoning';  sessionId: string; provider: ProviderId; text: string; signature?: string } // 확장사고 완성 블록 [검증-타입: BetaThinkingBlock] — 영속
-  | { type: 'message.reasoning.delta'; sessionId: string; provider: ProviderId; delta: { text: string } } // 확장사고 라이브 [검증-타입: BetaThinkingDelta] — transient(미저장)
-  | { type: 'tool.call.started';  sessionId: string; provider: ProviderId; toolRunId: string; toolName: string; args: unknown }
-  | { type: 'tool.call.completed';sessionId: string; provider: ProviderId; toolRunId: string; result: unknown; isError: boolean; durationMs?: number }
-  | { type: 'permission.requested'; sessionId: string; provider: ProviderId; approvalId: string; origin: 'agent' | 'app'; action: PermissionAction } // §3
-  | { type: 'permission.resolved';  sessionId: string; provider: ProviderId; approvalId: string; resolution: ApprovalResolution }
-  | { type: 'session.updated';    sessionId: string; provider: ProviderId; patch: unknown }
-  | { type: 'telemetry';          sessionId: string; provider: ProviderId; usage: ProviderReportedTelemetry } // §8
-  | { type: 'error';              sessionId?: string; provider: ProviderId; error: ClassifiedError }           // §6
-
-// 한 provider 원본 1개가 N개 NormalizedEvent 로 분해될 수 있다(delta+tool 동시).
-type ProviderEventMapper = { provider: ProviderId; map(raw: unknown): NormalizedEvent[] }
+// 한 provider 원본 1개가 N개 HarnessEvent 로 분해될 수 있다(delta+tool 동시).
+type ProviderEventMapper = { provider: 'claude' | 'opencode'; map(raw: unknown): HarnessEvent[] }
 ```
 
-**claude SDK 메시지 ↔ `NormalizedEvent` 매핑표** (`adapters/claude/map.ts` 의 `claudeToNormalized` 로 구현 — SDK 메시지를 `NormalizedEvent` 로 **직접** 정규화, 구 `ChatEvent` 중간표현 제거) `[검증: 현재 코드]`:
+**claude SDK 메시지 ↔ `HarnessEvent` 매핑표** (`adapters/claude/map.ts` — SDK 메시지를 어댑터 내부 `HarnessEvent` 로 직접 해석해 ACP 내용 대응으로 넘긴다) `[검증: 현재 코드]`:
 
-| claude SDK 메시지(subtype) | → `NormalizedEvent` | 비고 |
+| claude SDK 메시지(subtype) | → `HarnessEvent` | 비고 |
 |---|---|---|
 | `init` | `session.updated`(최초) — `sessionId`/`model`/`cwd` 주입 | 현재 sessionId 출처 |
 | `assistant_delta` | `message.delta` | 스트리밍 텍스트 (`text_delta`) |
@@ -77,10 +66,10 @@ type ProviderEventMapper = { provider: ProviderId; map(raw: unknown): Normalized
 | `tool_result` | `tool.call.completed` | `isError`/`durationMs` 보존. `tool_result_meta`를 도구 ID로 대조해 SDK 비실행 사유를 `nonExecution`에 보존 |
 | `result` | `telemetry` | `usage` → `ProviderReportedTelemetry` (§8) |
 | `error` | `error` | `ErrorCode` → `ClassifiedError` (§6) |
-| `ask_question` | `permission.requested`(`origin:'agent'`) | Claude `AskUserQuestion` 의 합성 — §3 |
-| `plan_review` | `permission.requested`(`origin:'agent'`) | Claude `ExitPlanMode` 의 합성 — §3 |
+| `ask_question` | `permission.requested` (ACP `elicitation/create`) | Claude `AskUserQuestion` — §3 |
+| `plan_review` | `permission.requested` (ACP `session/request_permission`) | Claude `ExitPlanMode` — §3 |
 
-> OpenCode raw 이벤트 계약은 [SDK 해설](../../opencode-sdk-spec.md), Orcinus orca 투영 권고는 [migration 연구](../../etc/study/opencode/orca-migration-guide.md)에 있다. 이 절의 도식보다 [shared/ipc.ts](../../../app/src/shared/ipc.ts)의 현행 `NormalizedEvent`가 우선한다; 현재 OpenCode 1.x mapper는 `adapters/opencode/v1/map.ts`·`activity.ts`·`native-input.ts`다.
+> OpenCode raw 이벤트 계약은 [SDK 해설](../../opencode-sdk-spec.md), Orcinus orca 투영 권고는 [migration 연구](../../etc/study/opencode/orca-migration-guide.md)에 있다. 이 절의 도식보다 [shared/acp/v2.ts](../../../app/src/shared/acp/v2.ts)·[shared/session-events.ts](../../../app/src/shared/session-events.ts)·[harness-event.ts](../../../app/src/agent/adapters/common/harness-event.ts)가 우선한다; 현재 OpenCode 1.x mapper는 `adapters/opencode/v1/map.ts`·`activity.ts`·`native-input.ts`다.
 
 SDK assistant UUID와 도구 ID 연결은 제한된 크기로 보관한다. 공개 철회 신호(`model_refusal_fallback`·`assistant.supersedes`)는 어댑터가 `cancelled` `tool_call_update`에 `_meta` `com.orcinus-orca/retracted`를 실어 내고, 조정자가 아직 열린 도구만 `nonExecution:{source:'host',kind:'retracted'}`로 정착한다. 이미 결과가 있는 도구의 철회는 renderer나 DB로 전달하지 않는다.
 
@@ -123,7 +112,7 @@ Claude의 공급자 origin·synthetic 입력과 OpenCode의 소유 세션 synthe
 
 **② 예시.** 현재 자동 allow 되는 `Bash rm -rf build/` 가 `permission.requested{origin:'agent', action:{kind:'shell', label:'rm -rf build/', risk:'high'}}` 로 surface → 렌더러 ApprovalCard(../frontend/ux-domains.md §1.6) 가 뜨고, 사용자 결정이 콜백으로 회신된다.
 
-**③ 현재 코드 갭.** 스테이지 B2 (`a78a247`) 로 `permission.requested`/`permission.resolved` 가 **1급 `NormalizedEvent`** 가 됨 — router 가 ask/plan/tool 을 `permission.requested`(`approvalId=requestId`)로 emit, reducer 가 `action.kind`(ask_question/plan_review/tool_approval 3종)로 분기. `features/approvals/permission-bridge.ts` 가 합성·`AppCommandPolicy` 3분기 seam 보유. **스테이지 C 마무리로 `tool_approval` 게이트 활성** — `makeCanUseTool`(`src/agent/adapters/claude/adapter.ts`)이 `RISKY_TOOLS` 화이트리스트(`Bash`·`PowerShell`·`Write`·`Edit`·`MultiEdit`·`NotebookEdit`, `adapters/common/risky-tools.ts` 의 `isRiskyTool`)에 든 도구를 `tool_approval` 로 surface 하고, 안전 도구(Read/Glob/Grep 등)는 `{behavior:'allow'}` passthrough(Claude Code 웹/CLI 기본 패턴). 권한 응답은 단일 `permissionRespond` 채널 + `ApprovalBroker<ApprovalResolution>` 로 통일됐다(구 askRespond/planRespond 2채널·ask/plan 2브로커 통합). "세션 동안 허용"은 `allow.updatedPermissions{scope:'session'}` → router 의 `sessionAllowedTools: Map<sessionId, Set<toolName>>` 로 앱 레벨 관리(SDK `updatedPermissions` 미사용). **잔여 갭**: `RISKY_TOOLS`·승인 지정 runtime tool(`runtimeApprovalToolNames`) 밖의 도구(파일 기반 MCP 도구 포함)는 승인 카드 없이 통과한다 · 위험 화이트리스트는 정적 상수(per-tool risk 등급·정규식 매칭은 후속).
+**③ 현재 코드 갭.** 스테이지 B2 (`a78a247`) 로 `permission.requested`/`permission.resolved` 가 **1급 세션 이벤트(`session.permission`)** 가 됨 — router 가 ask/plan/tool 을 `permission.requested`(`approvalId=requestId`)로 emit, reducer 가 `action.kind`(ask_question/plan_review/tool_approval 3종)로 분기. `features/approvals/permission-bridge.ts` 가 합성·`AppCommandPolicy` 3분기 seam 보유. **스테이지 C 마무리로 `tool_approval` 게이트 활성** — `makeCanUseTool`(`src/agent/adapters/claude/adapter.ts`)이 `RISKY_TOOLS` 화이트리스트(`Bash`·`PowerShell`·`Write`·`Edit`·`MultiEdit`·`NotebookEdit`, `adapters/common/risky-tools.ts` 의 `isRiskyTool`)에 든 도구를 `tool_approval` 로 surface 하고, 안전 도구(Read/Glob/Grep 등)는 `{behavior:'allow'}` passthrough(Claude Code 웹/CLI 기본 패턴). 권한 응답은 단일 `permissionRespond` 채널 + `ApprovalBroker<ApprovalResolution>` 로 통일됐다(구 askRespond/planRespond 2채널·ask/plan 2브로커 통합). "세션 동안 허용"은 `allow.updatedPermissions{scope:'session'}` → router 의 `sessionAllowedTools: Map<sessionId, Set<toolName>>` 로 앱 레벨 관리(SDK `updatedPermissions` 미사용). **잔여 갭**: `RISKY_TOOLS`·승인 지정 runtime tool(`runtimeApprovalToolNames`) 밖의 도구(파일 기반 MCP 도구 포함)는 승인 카드 없이 통과한다 · 위험 화이트리스트는 정적 상수(per-tool risk 등급·정규식 매칭은 후속).
 
 **④ 인터페이스 (정본).**
 
@@ -176,7 +165,7 @@ type PermissionUpdate =
 type PendingApprovalState = 'requested' | 'resolving' | 'resolved' | 'timed_out' | 'aborted'
 
 interface PermissionBridge {                          // agent-originated approval 만 담당
-  request(ev: Extract<NormalizedEvent, { type: 'permission.requested' }>): Promise<ApprovalResolution>
+  request(ev: Extract<SessionEvent, { type: 'session.permission' }>): Promise<ApprovalResolution>
   // Claude: resolved 도달 시 canUseTool Promise 를 PermissionResult 로 resolve
   // OpenCode: 선택한 API의 reply 객체로 변환; 구현·정책은 후속
 }
@@ -441,7 +430,7 @@ type ModelProviderConfig =
 
 | 정규화 전 심볼 | 위치 | 목표명 | 비고 |
 |---|---|---|---|
-| `ChatEvent` | 구 `src/shared/ipc.ts` | `NormalizedEvent` | ✅ 전환 완료 — 구 중간표현은 PR #47 에서 제거됐고 `claude/map.ts` 가 SDK 메시지를 직접 정규화한다(§2 ③) |
+| `ChatEvent` | 구 `src/shared/ipc.ts` | `HarnessEvent` → ACP v2 · `SessionEvent` | ✅ 전환 완료 — 구 중간표현은 제거됐고 `claude/map.ts` 가 SDK 메시지를 어댑터 내부 `HarnessEvent` 로 해석해 ACP v2 로 출력한다(§2) |
 | `tool_use` / `tool_result` | `src/shared/ipc.ts` | `tool.call.started` / `tool.call.completed` | toolUseId→toolRunId |
 | `ask_question` / `plan_review` | 〃 (`:175`·`:176`) | `permission.requested(origin:'agent')` | 합성 |
 | `AskResult` / `PlanDecision` | 〃 | `ApprovalResolution` 특수형 | ✅ 와이어는 단일 `permissionRespond`(`{approvalId, resolution}`)로 2분기 일반화 완료(스테이지 C). `AskResult`/`PlanDecision` 은 어댑터/router 내부 도메인 표현으로 잔존 |
@@ -476,7 +465,7 @@ type ModelProviderConfig =
 
 현행 매핑은 [Claude map.ts](../../../app/src/agent/adapters/claude/map.ts)와 [OpenCode 1.x map.ts](../../../app/src/agent/adapters/opencode/v1/map.ts)가 정본이다. 원본 이벤트의 투영과 중복 제거는 각 mapper가 수행하며, 승인·질문 응답과 스트림 수명은 adapter의 turn 경로가 소유한다.
 
-| Provider | 원본 | → NormalizedEvent |
+| Provider | 원본 | → HarnessEvent |
 |---|---|---|
 | OpenCode 1.x | `event.subscribe()`의 message/part/session 이벤트 | `message.*` / `tool.call.*` / `permission.*` / `session.updated` / `telemetry`로 투영 |
 | Claude | `query()`/`ClaudeSDKClient` 메시지 | `message.delta` / `message.completed` / `tool.call.*` / `session.updated` / `telemetry` |
@@ -584,7 +573,7 @@ interface ConfigManager {
 
 | 항목 | 위치 |
 |---|---|
-| NormalizedEvent | §2 — ✅ 구현 (스테이지 B1/B1′, `claudeToNormalized`. 잔여: `provider` 축 claude 고정·OpenCode seam) |
+| `HarnessEvent` → ACP v2 · `SessionEvent` | §2 — ✅ 구현 (어댑터 내부 `harness-event.ts`, 포트 `shared/acp/v2.ts`, 창·호스트 간 `shared/session-events.ts`) |
 | permission.requested 1급 이벤트 | §3 — ✅ 구현 (스테이지 B2, `agentPermissionRequest`) |
 | PermissionBridge | §3 — ✅ 구현 (`ApprovalBroker<ApprovalResolution>` 단일 통합. 잔여: OpenCode 이벤트형) |
 | PendingApprovalStateMachine | §3 — ✅ 구현 (register/settle + `timed_out` 분기 + `onSettle`. 잔여: OpenCode 이벤트형 편입) |
@@ -614,7 +603,7 @@ interface ConfigManager {
 - 수명 기계: `app/src/agent/adapters/common/acp-lifecycle.ts` — 삽입 1회(`user_message`)·foreground 상태(`state_update`)·cancel·닫기 규칙의 단일 자리.
 - 하네스 대응: Claude `app/src/agent/adapters/claude/acp-signals.ts` · OpenCode `app/src/agent/adapters/opencode/v1/acp-signals.ts`(하네스 신호 → 수명 신호). 두 대응은 같은 수명 기계를 쓴다.
 - 세션 처리기는 spawn 요청에 client 를 싣는다. 기본 client 는 `app/src/agent/features/sessions/acp-shadow.ts` 의 그림자 기록기이며, 판정에는 쓰지 않는다(H4 에서 전환).
-- 내용·확장 갱신(0351): 공통 대응기(`app/src/agent/adapters/common/acp-content.ts`)가 `NormalizedEvent` 를 ACP v2 내용 갱신과 `_com.orcinus-orca/` 확장(`app/src/agent/adapters/common/acp-extensions.ts`)으로 바꾸고 두 채널이 `withAcpContent` 로 수명 신호와 합친다. `acp-session-state.ts` 는 `subagent_update` 로 소개된 하위 세션을 기록해 채널 세션의 foreground 상태와 분리한다.
+- 내용·확장 갱신(0351): 공통 대응기(`app/src/agent/adapters/common/acp-content.ts`)가 `HarnessEvent` 를 ACP v2 내용 갱신과 `_com.orcinus-orca/` 확장(`app/src/agent/adapters/common/acp-extensions.ts`)으로 바꾸고 두 채널이 `withAcpContent` 로 수명 신호와 합친다. `acp-session-state.ts` 는 `subagent_update` 로 소개된 하위 세션을 기록해 채널 세션의 foreground 상태와 분리한다.
 - 설정 옵션(0352): 공통 설정 모듈(`app/src/agent/adapters/common/acp-config.ts`)이 하네스별 설정(`model`·`permission_mode`·`effort` / `model`·`agent`·`variant`)을 `config_option_update` 로 알리고 `setConfigOption` 으로 적용한다. 처리기(`session-runtime.ts`)는 턴별 설정과 대화 중 권한 모드·모델 변경을 포트로 보내며, 같은 공급자 안의 모델 변경은 채널을 유지한다.
 - prompt 제출(0353): 공통 prompt 모듈(`app/src/agent/adapters/common/acp-prompt.ts`)이 턴 입력(본문·`image`·`resource_link`·요구 앵커 `_meta`)과 ACP `session/prompt` 블록을 왕복 변환하고 대기열(`createAcpPromptQueue`)로 차례·묶음·키 중복·넘기기 전 취소를 다룬다. `acpPrompt` 를 알리는 어댑터(Claude·OpenCode)에는 처리기가 채널을 `openOnly` 로 연 뒤 모든 입력을 `acp.prompt` 로 보내고, 보내는 순간 전달됨을 기록하며, `com.orcinus-orca/unsent` 표지(`restart`·`retry`·`failed`)로 넘기기 전 거부를 처리한다.
 - 삽입 확정(0354): `acp-session-state.ts` 가 채널 세션의 출처 `_meta` 없는 `user_message` 를 관찰하면 처리기(`session-runtime.ts`)가 삽입 자리에 표지를 세우고 prompt 응답 `messageId` 로 대기 배치를 대조해 `processor.inserted` 를 낸다. `confirmsByInsertion` 이 참인 런타임에서 턴 조정자(`turn-coordinator.ts`)는 첫 모델 출력으로 확정하지 않고, 세션 패치(`session.info` 의 `oo.patch`) 전 표지는 세션 확정 뒤 적용한다.

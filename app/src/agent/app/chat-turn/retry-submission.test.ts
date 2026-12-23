@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
-import type { LiveChannel } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { TurnRequest } from '../../adapters/common/turn'
 import { concurrencyFixture } from './concurrency-identity.testfixture'
 
@@ -15,7 +15,7 @@ const idleState: AcpSessionUpdate = {
 
 afterEach(() => vi.useRealTimers())
 
-function failingLive(message: string): LiveChannel {
+function failingLive(message: string): LiveTurn {
   return {
     run: async () => {
       throw new Error(message)
@@ -29,7 +29,7 @@ function failingLive(message: string): LiveChannel {
   }
 }
 
-function endingLive(req: TurnRequest, ...updates: AcpSessionUpdate[]): LiveChannel {
+function endingLive(req: TurnRequest, ...updates: AcpSessionUpdate[]): LiveTurn {
   return {
     run: async () => {
       for (const update of updates) req.acpClient?.update({ sessionId: 's1', update })

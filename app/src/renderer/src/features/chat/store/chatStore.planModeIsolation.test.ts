@@ -2,12 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { APPROVAL_SAMPLE } from '../../../../../shared/contract-approval-events.testfixture'
 import type {
   ApprovalResolution,
-  NormalizedEvent,
   PermissionAction
 } from '../../../../../shared/ipc'
 import { chatActions, ingestChatEvent, useChatStore } from './chatStore'
 import { installChatStoreHarness } from './chatStore.testHarness'
-import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
+import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
 
 // 에이전트의 ExitPlanMode 요청 이벤트·응답·메시지는 계약 표본이다(생산은 src/agent/app/chat-turn/approval.contract.test 가 본다).
 const { approvalId } = APPROVAL_SAMPLE
@@ -27,7 +26,7 @@ describe('0249 independent X2 — plan acceptance ownership and child mode isola
       }
       useChatStore.setState({ sessions: { ...start.sessions, neighbor } })
       const sample = APPROVAL_SAMPLE.plan[scope]
-      ingestChatEvent(legacyToSessionEvent(sample.requested as NormalizedEvent))
+      ingestChatEvent(legacyToSessionEvent(sample.requested as LegacySessionEvent))
       expect(
         useChatStore.getState().sessions.s.session.pendingPlanReview?.providerRequest?.agentId
       ).toBe(scope === 'child' ? APPROVAL_SAMPLE.plan.child.agentId : undefined)
@@ -153,7 +152,7 @@ describe('0249 independent X2 — plan acceptance ownership and child mode isola
         session: { ...start.sessions.s.session, sessionId: 'neighbor' }
       }
       useChatStore.setState({ sessions: { ...start.sessions, neighbor } })
-      ingestChatEvent(legacyToSessionEvent(APPROVAL_SAMPLE.plan.main.requested as NormalizedEvent))
+      ingestChatEvent(legacyToSessionEvent(APPROVAL_SAMPLE.plan.main.requested as LegacySessionEvent))
       const review = useChatStore.getState().sessions.s.session.pendingPlanReview!
       expect(review.requestId).toBe(approvalId)
       const before = useChatStore.getState().sessions.s.session
@@ -168,7 +167,7 @@ describe('0249 independent X2 — plan acceptance ownership and child mode isola
         resolution
       })
       ingestChatEvent(
-        legacyToSessionEvent({ ...APPROVAL_SAMPLE.resolved.owned, resolution } as NormalizedEvent)
+        legacyToSessionEvent({ ...APPROVAL_SAMPLE.resolved.owned, resolution } as LegacySessionEvent)
       )
       const resolved = useChatStore.getState().sessions.s.session
       expect(resolved.pendingPlanReview).toBeNull()

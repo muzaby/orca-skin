@@ -11,7 +11,7 @@ import {
 } from '../../adapters/common/acp-extensions'
 import type { AcpClientPort } from '../../adapters/common/acp-port'
 import type { AcpSessionUpdate, AcpUpdateSessionNotification } from '../../../shared/acp/v2'
-import type { LiveChannel } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import { SessionRuntime } from '../../features/sessions/session-runtime'
 import { RuntimeSupervisor } from '../../features/sessions/supervisor'
 import { PendingMessageQueue } from '../../features/chat/pending-message-queue'
@@ -107,7 +107,7 @@ function fixture(options: { activeChain?: boolean } = {}) {
   let closed = false
   const pushed: string[] = []
   const eventsAtPush: Array<Array<{ type: string }>> = []
-  const live: LiveChannel = {
+  const live: LiveTurn = {
     run: async () => {
       while (!closed) {
         while (queue.length) {

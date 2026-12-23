@@ -8,7 +8,8 @@
 // schema_validation_error)는 claude 어댑터 경로에서 직접 발생하지 않아 seam(IPC/OpenCode 가 생성).
 // 순수 함수 → vitest 대상.
 
-import type { ClassifiedError, NormalizedEvent } from '../../../shared/ipc'
+import type { ClassifiedError } from '../../../shared/ipc'
+import type { HarnessEvent } from '../common/harness-event'
 import { errorMessage, makeClassifiedError, type ErrorClassifier } from '../../../node/infra/errors'
 
 const AUTH_PATTERNS = [/\b401\b/, /\bunauthori[sz]ed\b/i, /\bOAuth\b/i, /\bexpired\b/i]
@@ -49,12 +50,12 @@ export const claudeErrorClassifier: ErrorClassifier = {
   }
 }
 
-// ClassifiedError → error NormalizedEvent 봉투. sessionId 가 미상('')이면 생략(envelope optional).
+// ClassifiedError → error HarnessEvent 봉투. sessionId 가 미상('')이면 생략(envelope optional).
 // 코어 중립(0016): 이벤트는 provider 를 싣지 않는다 — provider 식별은 ClassifiedError.provider(표시용).
 export function errorEvent(
   error: ClassifiedError,
   sessionId: string
-): Extract<NormalizedEvent, { type: 'error' }> {
+): Extract<HarnessEvent, { type: 'error' }> {
   return {
     type: 'error',
     ...(sessionId !== '' ? { sessionId } : {}),

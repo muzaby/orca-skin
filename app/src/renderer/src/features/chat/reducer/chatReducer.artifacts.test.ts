@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
 import { partsArtifacts } from '../lib/parts'
 import { turnEquals } from '../lib/turns'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
-import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
+import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
 
 const artifact = {
   publicationId: 'p1',
@@ -28,7 +27,7 @@ const start: ChatState = {
     { id: 'm-26', role: 'assistant', createdAt: 3, parts: [{ type: 'text', text: 'later answer' }] }
   ]
 }
-const complete = (toolRunId = 'original', isError = false): NormalizedEvent => ({
+const complete = (toolRunId = 'original', isError = false): LegacySessionEvent => ({
   type: 'tool.call.completed',
   sessionId: 's',
   toolRunId,
@@ -96,8 +95,8 @@ describe('artifact publication ownership', () => {
 describe('captured ordinary output ownership', () => {
   const file = { ...artifact, category: 'file' as const }
   const captured = (
-    origin: Pick<Extract<NormalizedEvent, { type: 'output.captured' }>, 'toolRunId' | 'responseId'>
-  ): NormalizedEvent => ({ type: 'output.captured', sessionId: 's', artifact: file, ...origin })
+    origin: Pick<Extract<LegacySessionEvent, { type: 'output.captured' }>, 'toolRunId' | 'responseId'>
+  ): LegacySessionEvent => ({ type: 'output.captured', sessionId: 's', artifact: file, ...origin })
   const withBoundary: ChatState = {
     ...start,
     messages: start.messages.map((message, index) =>

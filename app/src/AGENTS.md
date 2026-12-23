@@ -4,7 +4,7 @@ Node 쪽 코드(Electron 셸 + 두 utilityProcess 호스트 + 공용)는 **실�
 
 > 정본 우선: 실행 주체·프로세스 경계·배치 규칙은 [`../../docs/arch/execution-model.md`](../../docs/arch/execution-model.md), 채널 계약은 [`../../docs/IPC_CONTRACT.md`](../../docs/IPC_CONTRACT.md), 범용 정규화 계층은 [`../../docs/arch/backend/provider-runtime.md`](../../docs/arch/backend/provider-runtime.md), **인증·게이트·Harness 실행 구성·Plugin 은 [`../../docs/arch/backend/auth.md`](../../docs/arch/backend/auth.md)**.
 >
-> ⚠️ **`provider-runtime.md` 와 `auth.md` 는 다른 문서다** — 전자는 *턴 이벤트 정규화 계층*(NormalizedEvent·PermissionBridge), 후자는 *인증과 그 소비 경계*(`AuthDefinition`·`AuthMethod`·`Grant`·`BoundAuth`). 이름이 닮았으니 인용 전에 확인한다.
+> ⚠️ **`provider-runtime.md` 와 `auth.md` 는 다른 문서다** — 전자는 *턴 이벤트 계층*(하네스 해석값 `HarnessEvent`·ACP v2·세션 이벤트·PermissionBridge), 후자는 *인증과 그 소비 경계*(`AuthDefinition`·`AuthMethod`·`Grant`·`BoundAuth`). 이름이 닮았으니 인용 전에 확인한다.
 
 ## 실행 주체 배치 요약
 
@@ -82,6 +82,6 @@ Node 쪽 프로세스는 **Node 전역 `fetch` 를 쓰지 않는다.** Node(undi
 
 - **상위/교차를 참조하고 싶으면 의존을 뒤집어라.** 콜백·구조적 포트·주입으로 방향을 하향·슬라이스-내부로 유지한다.
 - **구체 Harness/ModelProvider 정책**은 하네스별 구현 디렉터리와 앱 조립부(`app/harnesses` · `app/deployment` · 두 호스트의 `bootstrap` · `index`)가 소유한다.
-- **네이밍**: 컴포지션 루트=`DataBootstrap` · `AgentBootstrap`, 영속=`HistoryWriter`, 사용량=`UsageTracker`, 승인 broker=`ApprovalBroker`, 턴 상태=`TurnContext`. `SessionAdapter` · `adapters/` 이름은 유지. `NormalizedEvent` 는 퇴역한다 — 후속 계약은 에이전트 포트(`shared/acp/v2.ts`)와 세션 이벤트(`shared/session-events.ts`)다([ADR-015](../../docs/decisions/015-acp-v2-session-protocol.md)).
+- **네이밍**: 컴포지션 루트=`DataBootstrap` · `AgentBootstrap`, 영속=`HistoryWriter`, 사용량=`UsageTracker`, 승인 broker=`ApprovalBroker`, 턴 상태=`TurnContext`. `SessionAdapter` · `adapters/` 이름은 유지. 후속 계약은 에이전트 포트(`shared/acp/v2.ts`)와 세션 이벤트(`shared/session-events.ts`)다([ADR-015](../../docs/decisions/015-acp-v2-session-protocol.md)).
 - 모듈이 4책임 이상으로 비대해지면 slice 내부에서 응집 단위로 분해한다.
 - **시험 소스는 자기 주체 + `src/node` + `src/shared` 만 참조한다**(창 시험은 renderer·shared). 주체 사이 계약은 생산·소비 양쪽 시험이 같은 import 없는 표본(`src/shared/contract-*.testfixture.ts` · `src/node/shared/contract-*.testfixture.ts`)을 쓰고, 저장소 규칙 스윕·실제 CLI 통합은 `scripts/policy/` · `scripts/e2e/` 에 둔다. 판정은 [실행 모델](../../docs/arch/execution-model.md)의 시험 경계 규칙 (n) 이 한다.

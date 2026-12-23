@@ -21,7 +21,7 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({
 }))
 
 import type { LiveTurn } from '../../../node/adapters/common/types'
-import type { NormalizedEvent, PermissionAction } from '../../../shared/ipc'
+import type { PermissionAction } from '../../../shared/ipc'
 import { PLAN_REVIEW_FLOWS } from '../../../shared/contract-turn-events.testfixture'
 import { acpApprovalClient } from '../../adapters/common/acp-requests.testfixture'
 import { ClaudeAdapter } from '../../adapters/claude/adapter'
@@ -65,7 +65,7 @@ describe('계획 승인 턴 계약 — 생산(에이전트)', () => {
       await writeFile(file, '# 시작 본문')
       const original = structuredClone(PLAN_REVIEW_FLOWS.original)
       const approved = { ...original, plan: '# 승인 시점 본문', planFilePath: file }
-      const steps: { event: NormalizedEvent; persisted: boolean }[] = []
+      const steps: { event: Record<string, unknown>; persisted: boolean }[] = []
       const actions: PermissionAction[] = []
       const results: Awaited<ReturnType<CanUseTool>>[] = []
       const approve = async (options: Options): Promise<void> => {
@@ -115,19 +115,37 @@ describe('계획 승인 턴 계약 — 생산(에이전트)', () => {
             persisted: false
           })
         },
-        acpClient: acpApprovalClient(async (action) => {
-          actions.push(action)
-          steps.push({
-            event: agentPermissionRequest('approval', action, 'plan-session') as never,
-            persisted: true
-          })
-          return { behavior: 'allow' }
-        })
+        acpClient: acpApprovalClient(
+          async (action) => {
+            actions.push(action)
+            steps.push({
+              event: agentPermissionRequest('approval', action, 'plan-session') as never,
+              persisted: true
+            })
+            return { behavior: 'allow' }
+          },
+          {
+            update: (note) => {
+              const u = note.update
+              if (u.sessionUpdate === 'tool_call_update' && u.status === 'in_progress') {
+                steps.push({
+                  event: {
+                    type: 'tool.call.started',
+                    sessionId: note.sessionId,
+                    toolRunId: u.toolCallId,
+                    toolName: u.name,
+                    args: u.rawInput
+                  },
+                  persisted: true
+                })
+              }
+            },
+            extension: () => undefined
+          }
+        )
       })
       lives.push(live)
-      for await (const batch of live.eventBatches)
-        for (const event of batch.events)
-          if (event.type === 'tool.call.started') steps.push({ event, persisted: true })
+      await live.run()
       expect(actions[0]).toMatchObject({ input: approved, request: { plan: approved.plan } })
       expect(results[0]).toMatchObject({ behavior: 'allow', updatedInput: approved })
       expect(original).not.toHaveProperty('plan')

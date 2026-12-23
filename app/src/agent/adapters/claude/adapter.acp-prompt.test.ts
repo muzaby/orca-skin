@@ -70,9 +70,7 @@ async function openChannel(adapter: ClaudeAdapter, req: TurnRequest): Promise<Li
   sdkState.applyFlagSettings.mockReset()
   sdkState.applyFlagSettings.mockResolvedValue(undefined)
   const live = await sendPrepared(adapter, req)
-  void (async () => {
-    for await (const _ of live.eventBatches) void _
-  })().catch(() => undefined)
+  void live.run().catch(() => undefined)
   await tick()
   return live
 }

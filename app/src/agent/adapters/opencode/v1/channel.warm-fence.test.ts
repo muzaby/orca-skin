@@ -27,19 +27,24 @@ it('fences a rejected warm prompt before a queued event can escape the submissio
     models: async () => [],
     events: () => events
   } as unknown as OpenCodeClientLease
+  const updates: unknown[] = []
   const live = openCodeChannel(
     {
       sessionId: 's1',
       cwd: 'C:/work',
       text: 'initial',
-      extensions: { skills: [] }
+      extensions: { skills: [] },
+      acpClient: {
+        update: (n) => updates.push(n),
+        extension: () => undefined
+      }
     },
     async () => connection
   )
-  const iterator = live.eventBatches[Symbol.asyncIterator]()
+  const run = live.run()
   try {
-    expect((await iterator.next()).value?.events[0].type).toBe('session.updated')
-    expect((await iterator.next()).value?.events[0].type).toBe('input.echo')
+    await vi.waitFor(() => expect(promptAsync).toHaveBeenCalledTimes(1))
+    const beforeReject = updates.length
     promptAsync.mockImplementationOnce(() => {
       // Rejection resumes submit first; this callback queues the event pump immediately
       // behind it, before pushTurn's outer catch can retire the channel.
@@ -56,7 +61,12 @@ it('fences a rejected warm prompt before a queued event can escape the submissio
       return rejected
     })
     await expect(live.pushTurn!({ text: 'warm' })).rejects.toThrow('rejected prompt')
-    expect(await iterator.next()).toEqual({ done: true, value: undefined })
+    await expect(run).resolves.toEqual({ unbound: [] })
+    expect(
+      updates
+        .slice(beforeReject)
+        .filter((n) => JSON.stringify(n).includes('late frame'))
+    ).toEqual([])
     expect(await live.pushTurn!({ text: 'later' })).toEqual({
       kind: 'rejectedBeforeAccept',
       reason: 'stream_closed'
@@ -65,6 +75,6 @@ it('fences a rejected warm prompt before a queued event can escape the submissio
   } finally {
     live.close()
     pending.resolve({ done: true, value: undefined })
-    await iterator.return?.()
+    await run
   }
 })

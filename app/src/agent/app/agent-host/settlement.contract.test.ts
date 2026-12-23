@@ -6,7 +6,7 @@ import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { makeClassifiedError } from '../../../node/infra/errors'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { LegacySessionEvent } from '../../../shared/message-identity.testfixture'
 import {
   SETTLEMENT_FLOWS,
   SETTLEMENT_SCENARIOS
@@ -90,12 +90,12 @@ function adaptExpected(
   return out
 }
 
-function toSessionEvents(events: readonly NormalizedEvent[]): SessionEvent[] {
+function toSessionEvents(events: readonly LegacySessionEvent[]): SessionEvent[] {
   const content = createAcpContent(() => 'acp-id')
   const out: SessionEvent[] = []
   for (const ev of events) {
     const sessionId = 'sessionId' in ev ? (ev.sessionId ?? '') : ''
-    for (const signal of content.map([ev])) {
+    for (const signal of content.map([ev as never])) {
       if (
         signal.kind === 'update' &&
         !signal.update.sessionUpdate.startsWith('_com.orcinus-orca/')

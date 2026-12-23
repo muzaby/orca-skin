@@ -281,7 +281,7 @@ try {
             assert.ok(mainRequests.length >= 2, `${spec.group}: expected a tool loop`)
             assert.equal(mainRequests[0].kind, 'tool_use', `${spec.group}: Read tool request`)
             assert.equal(mainRequests.at(-1)?.kind, 'text', `${spec.group}: tool loop completed`)
-            assert.ok(eventTypes.includes('tool.call.completed'), `${spec.group}: Read tool result`)
+            assert.ok(eventTypes.includes('session.tool'), `${spec.group}: Read tool result`)
           }
         }
         assert.equal(

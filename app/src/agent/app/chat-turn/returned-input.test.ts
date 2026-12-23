@@ -11,7 +11,7 @@ import { CHANNELS } from '../../../shared/ipc'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 import type { SessionEvent } from '../../../shared/session-events'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { LiveChannel } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import { OpenCodeAdapter } from '../../adapters/opencode/v1/adapter'
 import { PermissionModeController } from '../../features/approvals/permission-mode-controller'
 import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
@@ -73,7 +73,7 @@ afterEach(() => {
   root = ''
 })
 
-function liveTurn(req: TurnRequest, onIterate: () => AcpUpdateSessionNotification[]): LiveChannel {
+function liveTurn(req: TurnRequest, onIterate: () => AcpUpdateSessionNotification[]): LiveTurn {
   return {
     run: async () => {
       for (const note of onIterate()) req.acpClient?.update(note)
@@ -116,7 +116,7 @@ function install() {
   const harnessSettings = createHarnessSettingsService(root)
   // 데이터 호스트의 실행 구성·카탈로그 자리 — 기본 배포는 런타임 모델 기여를 선언하지 않아 settings 를 그대로 통과시킨다.
   const { harnessRuntime, runtimeModelCatalog } = passthroughRuntimeConfig(harnessSettings)
-  const sendMessage = vi.fn<(request: TurnRequest) => LiveChannel>(() => {
+  const sendMessage = vi.fn<(request: TurnRequest) => LiveTurn>(() => {
     throw new Error('sendMessage was not scripted')
   })
   const newRuntime = (): SessionRuntime =>
@@ -364,7 +364,7 @@ describe('chat:send returns an input that never left the start phase (0301 D-017
     const channelEnd = new Promise<void>((resolve) => {
       endChannel = resolve
     })
-    const pushTurn = vi.fn<NonNullable<LiveChannel['pushTurn']>>()
+    const pushTurn = vi.fn<NonNullable<LiveTurn['pushTurn']>>()
     let queuedBoth = false
     // 채널 생존 중 reserveHeld가 두 예약을 한 배치로 합친 뒤 채널을 내린다.
     // 그 배치를 새 spawn이 보내다 동기 실패하는 경로이며, 큐·런타임은 실제 구현이다.

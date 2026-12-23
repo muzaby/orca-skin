@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { HarnessEvent } from '../common/harness-event'
 import { claudeToNormalized, type MapContext } from './map'
 
 describe('0231 transcript metadata', () => {
   it('accounts query cumulative cost and model usage as deltas and resets with a new query', () => {
     const ctx: MapContext = { sessionId: 's', cwd: '/tmp' }
-    const result = (id: string, cost: number, tokens: number, context = ctx): NormalizedEvent =>
+    const result = (id: string, cost: number, tokens: number, context = ctx): HarnessEvent =>
       claudeToNormalized(
         {
           type: 'result',
@@ -48,7 +48,7 @@ describe('0231 transcript metadata', () => {
 
   it('does not emit a second terminal or advance cumulative usage for a corrected result UUID', () => {
     const ctx: MapContext = { sessionId: 's', cwd: '/tmp' }
-    const result = (uuid: string, total_cost_usd: number): NormalizedEvent[] =>
+    const result = (uuid: string, total_cost_usd: number): HarnessEvent[] =>
       claudeToNormalized(
         {
           type: 'result',

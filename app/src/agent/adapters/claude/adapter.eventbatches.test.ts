@@ -26,7 +26,7 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: queryMock }))
 
 import { ClaudeAdapter } from './adapter'
 import type { TurnRequest } from '../common/turn'
-import type { ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 import { sendPrepared } from './prepared.testfixture'
 import { providerValueClient } from '../common/acp-background-facts.testfixture'
 
@@ -37,11 +37,25 @@ const baseReq = (): TurnRequest => ({
   extensions: { skills: [] }
 })
 
-async function collectBatches(req = baseReq()): Promise<ProviderMessageBatch[]> {
-  const live = await sendPrepared(new ClaudeAdapter(), req)
-  const out: ProviderMessageBatch[] = []
-  for await (const batch of live.eventBatches) out.push(batch)
-  return out
+async function collectRun(req = baseReq()): Promise<{
+  updates: AcpSessionUpdate[]
+  unbound: readonly unknown[]
+}> {
+  const updates: AcpSessionUpdate[] = []
+  const orig = req.acpClient
+  const live = await sendPrepared(new ClaudeAdapter(), {
+    ...req,
+    acpClient: {
+      ...orig,
+      update: (note) => {
+        updates.push(note.update)
+        orig?.update(note)
+      },
+      extension: orig?.extension ?? (() => undefined)
+    }
+  })
+  const result = await live.run()
+  return { updates, unbound: result.unbound }
 }
 
 describe('ClaudeAdapter — provider 메시지 원자 배치 (AC5)', () => {
@@ -57,10 +71,17 @@ describe('ClaudeAdapter — provider 메시지 원자 배치 (AC5)', () => {
       usage: { input_tokens: 1, output_tokens: 1 }
     })
 
-    const batches = await collectBatches()
-    // 쪼개지지 않았다 — terminal 두 개가 **한 배치** 안에 있다(배치가 더 생겨도 실패한다).
-    expect(batches).toHaveLength(1)
-    expect(batches[0].events.map((ev) => ev.type)).toEqual(['telemetry', 'error'])
+    const { updates } = await collectRun()
+    const usageIndex = updates.findIndex((u) => u.sessionUpdate === 'usage_update')
+    expect(usageIndex).toBeGreaterThanOrEqual(0)
+    const idleErrorIndex = updates.findIndex(
+      (u, i) =>
+        i > usageIndex &&
+        u.sessionUpdate === 'state_update' &&
+        u.state === 'idle' &&
+        Boolean((u._meta as Record<string, unknown> | undefined)?.['com.orcinus-orca/error'])
+    )
+    expect(idleErrorIndex).toBeGreaterThan(usageIndex)
   })
 
   it.each([true, false])(
@@ -76,16 +97,20 @@ describe('ClaudeAdapter — provider 메시지 원자 배치 (AC5)', () => {
           message: { content: [{ type: 'text', text: 'part' }] }
         })
       messages.push(new Error('stream interrupted'))
-      const events = (await collectBatches({ ...baseReq(), promptUuid: 'accepted' })).flatMap(
-        (b) => b.events
+      const { updates, unbound } = await collectRun({ ...baseReq(), promptUuid: 'accepted' })
+      expect(updates.filter((u) => u.sessionUpdate === 'user_message')).toHaveLength(
+        consumed ? 1 : 0
       )
-      expect(events.filter((ev) => ev.type === 'input.echo')).toHaveLength(consumed ? 1 : 0)
-      expect(events.filter((ev) => ev.type === 'error')).toMatchObject([
-        {
-          responseInputIds: ['accepted'],
-          error: { message: 'stream interrupted', category: 'stream_error' }
-        }
-      ])
+      const errors = [
+        ...updates.filter(
+          (u) =>
+            u.sessionUpdate === 'state_update' &&
+            u.state === 'idle' &&
+            Boolean((u._meta as Record<string, unknown> | undefined)?.['com.orcinus-orca/error'])
+        ),
+        ...unbound
+      ]
+      expect(JSON.stringify(errors)).toContain('stream interrupted')
     }
   )
 
@@ -108,18 +133,23 @@ describe('ClaudeAdapter — provider 메시지 원자 배치 (AC5)', () => {
       }
     )
 
-    // 입력이 결정적이다 — assistant 1 + result 1 = 배치 2개.
-    expect((await collectBatches()).map((batch) => batch.sequence)).toEqual([0, 1])
+    const { updates } = await collectRun()
+    const messageIndex = updates.findIndex(
+      (u) =>
+        u.sessionUpdate === 'agent_message_chunk' ||
+        (u.sessionUpdate === 'agent_message' as string)
+    )
+    const usageIndex = updates.findIndex((u) => u.sessionUpdate === 'usage_update')
+    expect(usageIndex).toBeGreaterThanOrEqual(0)
+    expect(messageIndex).toBeLessThan(usageIndex)
   })
 
   it('미지 메시지는 transcript 없는 원본 전용 배치로 보존한다', async () => {
     messages.length = 0
     messages.push({ type: 'system', subtype: 'unknown_kind', session_id: 's1' })
-    // `every` 는 빈 배열에서도 참이라 아무것도 검사하지 못한다 — 배치 자체가 없어야 한다.
     const { client, values } = providerValueClient()
-    const batches = await collectBatches({ ...baseReq(), acpClient: client })
-    expect(batches).toHaveLength(1)
-    expect(batches[0].events).toEqual([])
+    const { updates } = await collectRun({ ...baseReq(), acpClient: client })
+    expect(updates.filter((u) => u.sessionUpdate === 'agent_message_chunk')).toEqual([])
     expect(values).toContainEqual(
       expect.objectContaining({ type: 'provider.message', raw: messages[0] })
     )

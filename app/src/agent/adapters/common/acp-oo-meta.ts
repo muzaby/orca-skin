@@ -1,8 +1,7 @@
 // ACP 에 자리가 없는 어댑터 사실의 `_meta` 자리(0362 · ADR-019 확장 규칙). 어댑터(수명 기계 · 내용 대응)가 그 갱신의
 // `_meta` 에 싣고, 처리기가 읽는다 — 키와 읽기 규칙의 SSOT 다.
-import type { ClassifiedError, NormalizedEvent } from '../../../shared/ipc'
+import type { ClassifiedError, SessionPatch } from '../../../shared/ipc'
 
-export type SessionPatch = Extract<NormalizedEvent, { type: 'session.updated' }>['patch']
 export interface FailureMeta {
   responseInputIds?: string[]
   nativeMessageId?: string

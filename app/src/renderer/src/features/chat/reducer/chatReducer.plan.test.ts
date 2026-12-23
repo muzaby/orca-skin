@@ -1,11 +1,10 @@
-import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
+import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
 import { describe, it, expect } from 'vitest'
 import { DEFAULT_DIFF_VIEW, chatReducer, initialChatState, type ChatState } from './chatReducer'
 import type {
   DiffRequirementItem,
   GitDiffPatch,
   GitDiffSummary,
-  NormalizedEvent,
   PlanReviewRequest
 } from '../../../../../shared/ipc'
 
@@ -58,14 +57,14 @@ const requirement = (id: string, filePath = 'src/a.ts'): DiffRequirementItem => 
 })
 
 const recv = (
-  ev: NormalizedEvent
+  ev: LegacySessionEvent
 ): { type: 'RECV_EVENT'; event: ReturnType<typeof legacyToSessionEvent> } => ({
   type: 'RECV_EVENT',
   event: legacyToSessionEvent(ev)
 })
 
 // ExitPlanMode 는 permission.requested(action.kind='plan_review')로 도착한다(B2).
-const planEvent = (): NormalizedEvent => ({
+const planEvent = (): LegacySessionEvent => ({
   type: 'permission.requested',
   approvalId: REVIEW.requestId,
   origin: 'agent',

@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import type { AcpClientPort } from '../../adapters/common/acp-port'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { LiveChannel } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { getLogger } from '../../../node/infra/log/registry'
@@ -21,7 +21,7 @@ function req(overrides: Partial<TurnRequest> = {}): TurnRequest {
 
 // 외부에서 ACP 갱신을 밀어 넣는 장수명 채널.
 function channel(): {
-  turn: LiveChannel
+  turn: LiveTurn
   attach(client: AcpClientPort | undefined): void
   endTurn(): void
   pushed: number
@@ -60,7 +60,7 @@ function channel(): {
       setModel: async () => {},
       stopTask: async () => {},
       backgroundTask: async () => false
-    } satisfies LiveChannel
+    } satisfies LiveTurn
   }
   return state
 }
@@ -72,7 +72,7 @@ function adapterWith(
   return {
     id: 'claude',
     complete: async () => '',
-    sendMessage: vi.fn<(req: TurnRequest) => LiveChannel>((request) => {
+    sendMessage: vi.fn<(req: TurnRequest) => LiveTurn>((request) => {
       ch.attach(request.acpClient)
       return ch.turn
     }),

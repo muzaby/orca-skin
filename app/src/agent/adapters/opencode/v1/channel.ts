@@ -1,14 +1,13 @@
 import type { Event, OpencodeClient } from '@opencode-ai/sdk/v2/client'
 import { randomUUID } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
-import type { NormalizedEvent } from '../../../../shared/ipc'
 import type { NativeComposerCatalog, NativeResource } from '../../../../shared/native-resources'
 import { pluginMentionIds } from '../../../../shared/plugin-mention'
 import { reportError } from '../../../../node/infra/error-report'
 import { recoveredPrompt } from '../../../../node/adapters/common/recovery'
 import { McpAdmissionError, type TurnContinuation, type TurnRequest } from '../../common/turn'
 import { isExcludedOpenCodeTool } from './mcp-exclusion'
-import type { LiveTurn, ProviderMessageBatch } from '../../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../../node/adapters/common/types'
 import { OpenCodeActivityMapper } from './activity'
 import { isSettledOpenCodePermission, replyToApproval } from './approval'
 import { acpUserRequester } from '../../common/acp-requests'
@@ -23,8 +22,8 @@ import { OpenCodeAcpSignals } from './acp-signals'
 import { createAcpContent } from '../../common/acp-content'
 import { ACP_CONFIG_DEFAULT, createAcpConfig } from '../../common/acp-config'
 import { applyAcpSignals, createAcpLifecycle } from '../../common/acp-lifecycle'
-import { channelRun } from '../../common/channel-run'
 import { sendProviderValues } from '../../common/acp-background-facts'
+import type { HarnessEvent } from '../../common/harness-event'
 import type { BackgroundFact } from '../../../../shared/background-task'
 import {
   ACP_INTERNAL_ERROR,
@@ -51,10 +50,7 @@ async function readFailedResponse(
   parentID: string,
   signal: AbortSignal
 ): Promise<
-  | Pick<
-      Extract<NormalizedEvent, { type: 'error' }>,
-      'error' | 'nativeMessageId' | 'responseInputIds'
-    >
+  | Pick<Extract<HarnessEvent, { type: 'error' }>, 'error' | 'nativeMessageId' | 'responseInputIds'>
   | undefined
 > {
   try {
@@ -83,9 +79,6 @@ async function readFailedResponse(
   return undefined
 }
 
-/** 넘기기 전 묶음과 그 묶음을 만든 하네스 신호의 백그라운드 사실. */
-type QueuedBatch = { batch: ProviderMessageBatch; facts: BackgroundFact[] }
-
 /** One SDK subscription feeds the existing SessionRuntime pump for its entire lifetime. */
 export function openCodeChannel(
   req: TurnRequest,
@@ -95,7 +88,7 @@ export function openCodeChannel(
 ): LiveTurn {
   const env = { ...process.env, ...req.env }
   const firstSubmission = Promise.withResolvers<void>()
-  // Some adapter clients only consume eventBatches and receive the error event there.
+  // 연결 · 준비 실패는 채널의 실패로도 알린다 — 첫 제출을 기다리는 곳이 없을 수 있다.
   void firstSubmission.promise.catch(() => undefined)
   let pumping: Promise<void> | undefined
   let initialCallerSignal: AbortSignal | undefined
@@ -236,16 +229,10 @@ export function openCodeChannel(
       url: `data:${part.mimeType};base64,${part.data}`
     }))
   ]
-  const aborted = (): NormalizedEvent => ({
-    type: 'turn.aborted',
-    ...(sessionId ? { sessionId } : {}),
-    reason: 'user_cancelled'
-  })
   // 구간이 열리기 전에 중단된 입력 — 빈 구간의 끝(cancelled)으로 알린다. 진행 중이면 하네스의 idle 이 끝이다.
   const abortedBeforeRunning = (): void => {
     if (lifecycle.state === 'idle')
       applyAcpSignals(lifecycle, [{ kind: 'ended', stopReason: 'cancelled' }])
-    publish([aborted()])
   }
   let activity: OpenCodeActivityMapper | undefined
   let iterator: AsyncGenerator<Event> | undefined
@@ -260,10 +247,7 @@ export function openCodeChannel(
   // MCP servers the latest submission could not confirm — their tool permissions are rejected (0337).
   let excludedMcp: ReadonlySet<string> = new Set()
   let submittedNativeId: string | undefined
-  let sequence = 0
   let cleanup: Promise<void> | undefined
-  // 사실은 그 묶음을 처리기에 넘기기 직전에 ACP 확장으로 낸다 — 제출 중 미룬 묶음의 사실은 함께 미뤄지고 닫히면 버린다.
-  const queue: QueuedBatch[] = []
   // 넘기는 동안 온 하네스의 일 — 서버가 입력을 받으면 온 차례대로 내고, 거절하면 이 채널과 함께 버린다(받았는지 모르는
   // 입력의 답을 저장 · 화면에 남기지 않는다).
   let submitting: (() => void)[] | undefined
@@ -271,15 +255,9 @@ export function openCodeChannel(
     if (submitting) submitting.push(step)
     else step()
   }
-  let wake: (() => void) | undefined
-  const publish = (events: NormalizedEvent[], facts: BackgroundFact[] = []): void => {
-    if (closed) return
-    const batch = { batch: { sequence: ++sequence, events }, facts }
-    deliver(() => {
-      queue.push(batch)
-      wake?.()
-      wake = undefined
-    })
+  // 백그라운드 사실은 그 하네스 신호의 ACP 갱신 바로 뒤에 낸다 — 넘기는 동안이면 함께 미루고 닫힌 채널이면 버린다.
+  const sendFacts = (facts: readonly BackgroundFact[]): void => {
+    if (!closed) deliver(() => sendProviderValues(req.acpClient, facts))
   }
   const abortSession = async (id: string): Promise<void> => {
     await client?.session.abort(
@@ -321,8 +299,6 @@ export function openCodeChannel(
     controller.abort()
     void cleanupOwned()
     ended = true
-    wake?.()
-    wake = undefined
   }
   const submit = async (
     next: TurnContinuation,
@@ -431,15 +407,12 @@ export function openCodeChannel(
       if (!sessionId) throw new Error('OpenCode 세션 생성 실패')
       acpSignals ??= new OpenCodeAcpSignals(sessionId)
       lifecycle.bind(sessionId)
-      const confirmed: NormalizedEvent[] = [
-        {
-          type: 'session.updated',
-          sessionId,
-          patch: { backend: 'opencode', cwd: req.cwd, ...(req.model ? { model: req.model } : {}) }
-        }
-      ]
-      for (const signal of acpContent.map(confirmed)) lifecycle.apply(signal)
-      publish(confirmed)
+      const confirmed: HarnessEvent = {
+        type: 'session.updated',
+        sessionId,
+        patch: { backend: 'opencode', cwd: req.cwd, ...(req.model ? { model: req.model } : {}) }
+      }
+      for (const signal of acpContent.map([confirmed])) lifecycle.apply(signal)
       activity = new OpenCodeActivityMapper(
         sessionId,
         createOpenCodeMessageId(),
@@ -578,37 +551,7 @@ export function openCodeChannel(
     } finally {
       submitting = undefined
     }
-    if (closed) return
-    for (const prelude of preludes)
-      publish([
-        {
-          type: 'input.echo',
-          sessionId,
-          text: prelude.text,
-          uuid: prelude.uuid,
-          nativeMessageId: messageID
-        }
-      ])
-    for (const prelude of before)
-      publish([
-        {
-          type: 'input.echo',
-          sessionId,
-          text: prelude.input.text,
-          nativeMessageId: prelude.messageId,
-          ...(prelude.input.promptUuid ? { uuid: prelude.input.promptUuid } : {})
-        }
-      ])
-    publish([
-      {
-        type: 'input.echo',
-        sessionId,
-        text: next.text,
-        nativeMessageId: messageID,
-        ...(next.promptUuid ? { uuid: next.promptUuid } : {})
-      }
-    ])
-    for (const step of pending) step()
+    if (!closed) for (const step of pending) step()
   }
   // 포트 prompt 묶음 넘기기(0353) — 마지막이 본 prompt 고 앞 prompt 들은 응답 없이 그 앞에 저장한다. 요청 키가
   // echo 상관키다. 열기만 한 채널의 첫 묶음이 세션을 만든다(지금 첫 제출과 같다).
@@ -692,7 +635,7 @@ export function openCodeChannel(
     if (!ids) throw acpPromptUnsentError('failed', ACP_INTERNAL_ERROR, 'prompt 를 넘기지 못했다')
     return ids
   }
-  const run = async (): Promise<void> => {
+  const pump = async (): Promise<void> => {
     const requested = new Set<string>()
     try {
       signal.throwIfAborted()
@@ -836,7 +779,9 @@ export function openCodeChannel(
           (activity.root.sawAssistant || interrupted)
         // 응답의 끝에서 남은 본문 완성과 사용량을 만든다 — ACP 에서는 구간을 닫는 idle 보다 먼저 간다.
         const finished = ending ? activity.finish() : []
-        const closing = interrupted ? [aborted()] : finished
+        const closing: HarnessEvent[] = interrupted
+          ? [{ type: 'turn.aborted', reason: 'user_cancelled' }]
+          : finished
         if (acpSignals) {
           const received = mapped.events.flatMap((value) =>
             value.type === 'input.received' && value.uuid
@@ -876,6 +821,7 @@ export function openCodeChannel(
               for (const value of rest) if (value.kind !== 'ended' || !open) lifecycle.apply(value)
           })
         }
+        sendFacts(mapped.facts)
         if (mapped.events.some((value) => value.type === 'input.received')) {
           responseOpen = true
           if (mainApproval.signal.aborted) mainApproval = new AbortController()
@@ -885,21 +831,18 @@ export function openCodeChannel(
         }
         waitPhase.observe(mapped.events)
         if (activity.root.terminal && mapped.events.some((value) => value.type === 'error')) {
-          // The consumer can open the next turn as soon as it sees this batch, before the SSE
+          // The consumer can open the next turn as soon as it sees this failure, before the SSE
           // cleanup completes. This channel will accept no more inputs.
           retiredAfterFailure = true
           // 이 채널은 idle 을 기다리지 않는다 — 지금 구간을 닫아 실패를 알린다(정리는 그 뒤에 한다).
           const ended = acpSignals?.ended()
           if (ended) deliver(() => lifecycle.apply(ended))
-          publish(mapped.events, mapped.facts)
           return
         }
-        if (mapped.events.length || mapped.facts.length) publish(mapped.events, mapped.facts)
         if (ending) {
           waitPhase.end()
           responseOpen = false
           connection.mcpControl?.resourceActivityChanged()
-          publish(closing)
           interrupted = false
         }
       }
@@ -910,19 +853,18 @@ export function openCodeChannel(
       if (error instanceof McpAdmissionError || initialCallerSignal?.aborted)
         firstSubmission.reject(error)
       else firstSubmission.resolve()
-      // 취소로 끝난 실행인가(입장 중단 · 바깥 신호 · AbortError 중단) — 창 이벤트(turn.aborted)와 ACP 끝이 같은 판정을 쓴다.
+      // 취소로 끝난 실행인가(입장 중단 · 바깥 신호 · AbortError 중단) — 취소면 실패를 알리지 않는다(닫기가 cancelled 로 끝낸다).
       // signal.reason 은 중단된 뒤에만 있고, req.signal 이 끊기면 signal 도 끊긴다(AbortSignal.any).
       const cancelledRun =
         admission.signal.aborted || req.signal?.aborted || signal.reason?.name === 'AbortError'
-      const failure: NormalizedEvent | undefined = cancelledRun
-        ? undefined
-        : {
+      if (!cancelledRun) {
+        const failed = acpContent.map([
+          {
             type: 'error',
             ...(sessionId ? { sessionId } : {}),
             error: classifyOpenCodeError(error, 'provider_connection_error')
           }
-      if (failure) {
-        const failed = acpContent.map([failure])
+        ])
         deliver(() => {
           for (const acpSignal of failed) lifecycle.apply(acpSignal)
           lifecycle.apply({
@@ -935,7 +877,6 @@ export function openCodeChannel(
           })
         })
       }
-      if (!closed) publish(cancelledRun ? [aborted()] : [failure!])
     } finally {
       waitPhase.end()
       mainApproval.abort()
@@ -946,35 +887,13 @@ export function openCodeChannel(
       await iterator?.return(undefined).catch(() => undefined)
       await release()
       ended = true
-      wake?.()
-      wake = undefined
     }
   }
-  async function* batches(): AsyncGenerator<ProviderMessageBatch> {
-    pumping ??= run()
-    try {
-      while (!ended || queue.length) {
-        if (queue.length) {
-          const { batch, facts } = queue.shift()!
-          sendProviderValues(req.acpClient, facts)
-          yield batch
-          continue
-        }
-        await new Promise<void>((resolve) => {
-          wake = resolve
-        })
-      }
-    } finally {
-      close()
-      await pumping
-    }
-  }
-  const output = batches()
   const live: LiveTurn = {
     providerGeneration: generation,
     async submitInitial(signal) {
       initialCallerSignal = signal
-      pumping ??= run()
+      pumping ??= pump()
       await firstSubmission.promise
       return { kind: 'accepted' }
     },
@@ -1022,8 +941,14 @@ export function openCodeChannel(
         ...(partial ? { partial: true } : {})
       }
     },
-    run: channelRun(output, lifecycle),
-    eventBatches: output,
+    run: async () => {
+      try {
+        await (pumping ??= pump())
+      } finally {
+        close()
+      }
+      return { unbound: lifecycle.unbound }
+    },
     close,
     pushTurn: async (next) => {
       if (retiredAfterFailure && !next.signal?.aborted) return { kind: 'restartBeforeAccept' }

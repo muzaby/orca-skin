@@ -1,4 +1,4 @@
-import type { LiveChannel, SessionAdapter } from '../adapters/common/types'
+import type { LiveTurn, SessionAdapter } from '../adapters/common/types'
 import type { TurnRequest } from '../../agent/adapters/common/turn'
 import type { SessionRuntimeState } from '../../agent/contracts/session-state'
 
@@ -11,7 +11,7 @@ import type { SessionRuntimeState } from '../../agent/contracts/session-state'
 // 더한다. 이 표면은 SessionRuntime 이 소유(어댑터 raw 핸들엔 없음)하므로 optional 로 둔다 —
 // raw `LiveTurn` 도 이 타입에 대입 가능(선택 필드 부재 허용).
 // 채널 실행(`run`)은 SessionRuntime 이 소유하므로 이 표면에서 뺀다.
-export interface RuntimeLiveTurn extends Omit<LiveChannel, 'run'> {
+export interface RuntimeLiveTurn extends Omit<LiveTurn, 'run'> {
   markAborted?(cause: 'user_cancelled' | 'retry'): void
   readonly spawnedModel?: string
   readonly spawnedPermissionModel?: string
@@ -28,8 +28,7 @@ export interface RuntimeSessionAdapter extends Pick<
   SessionAdapter,
   'id' | 'complete' | 'prepareTurn' | 'classifyError' | 'restartRevision' | 'acpPrompt'
 > {
-  /** 처리기가 받는 채널 — 어댑터 출력 묶음은 보이지 않는다(0364). */
-  sendMessage(req: TurnRequest): LiveChannel
+  sendMessage(req: TurnRequest): LiveTurn
 }
 
 // 런타임 **거버넌스** 표면(0151) — `interrupt` 만 좁힌 RuntimeLiveTurn.

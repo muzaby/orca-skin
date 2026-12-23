@@ -45,7 +45,6 @@ import type {
   AskQuestion,
   ClassifiedError,
   DiffRequirementAnchor,
-  NormalizedEvent,
   PermissionAction,
   ProviderDescriptor
 } from '../../../shared/ipc'
@@ -63,7 +62,7 @@ import type {
   NativeHistoryRequest,
   NativeHistoryResult
 } from '../../../node/adapters/common/native-history'
-import { recoveredPrompt, routeNativeSession } from '../../../node/adapters/common/recovery'
+import { recoveredPrompt } from '../../../node/adapters/common/recovery'
 import { isRiskyTool } from '../common/risky-tools'
 import { runtimeApprovalToolNames } from '../../../node/adapters/common/runtime-tool-policy'
 import type {
@@ -72,12 +71,7 @@ import type {
   TurnContinuation,
   TurnRequest
 } from '../common/turn'
-import type {
-  CompleteRequest,
-  LiveTurn,
-  ProviderMessageBatch,
-  SessionAdapter
-} from '../../../node/adapters/common/types'
+import type { CompleteRequest, LiveTurn, SessionAdapter } from '../../../node/adapters/common/types'
 import {
   adaptExecutionConfig,
   adaptPlugins,
@@ -104,7 +98,7 @@ import type { EffortLevel } from '../../../shared/ipc'
 // effort 설정 옵션의 선택지 — SDK `applyFlagSettings({ effortLevel })` 가 받는 값(`shared/ipc.ts` EffortLevel).
 const EFFORT_LEVELS: readonly EffortLevel[] = ['low', 'medium', 'high', 'xhigh', 'max']
 import { applyAcpSignals, createAcpLifecycle } from '../common/acp-lifecycle'
-import { channelRun } from '../common/channel-run'
+import type { HarnessEvent } from '../common/harness-event'
 import { sendProviderValues } from '../common/acp-background-facts'
 import { acpUserRequester } from '../common/acp-requests'
 import { OO_BACKGROUND_TOOL_CALL } from '../common/acp-extensions'
@@ -551,10 +545,7 @@ export class ClaudeAdapter implements SessionAdapter {
 
   sendMessage(req: TurnRequest): LiveTurn {
     const prepared = claudePreparation(req.prepared)
-    const live = this.openChannel(req, prepared)
-    return req.nativeSessionId && req.sessionId
-      ? routeNativeSession(live, req.nativeSessionId, req.sessionId)
-      : live
+    return this.openChannel(req, prepared)
   }
 
   private openChannel(req: TurnRequest, prepared: ClaudeTurnPreparation): LiveTurn {
@@ -724,13 +715,11 @@ export class ClaudeAdapter implements SessionAdapter {
     // 경계마다 드레인해 [compact 구분선 → 요약 메시지] 순서로 합류시킨다.
     const compactSummaries: string[] = []
 
-    // 턴 종료 신호 대기열 (0211 ΔV6 D-115). `Stop` hook 은 스트림 밖에서 도착하므로 압축 요약과
-    // 같은 형태로 적재하고 events() 가 SDK 메시지 경계마다 드레인한다. 예약 스냅샷도
-    // 동기적으로 복사만 하며 hook 안에서 조회나 renderer 응답을 기다리지 않는다.
-    let turnEndSignals = 0
+    // 예약 스냅샷 대기열. `Stop` hook 은 스트림 밖에서 도착하므로 압축 요약과 같은 형태로 적재하고
+    // SDK 메시지 경계마다 드레인한다 — hook 안에서 조회나 renderer 응답을 기다리지 않는다.
     const scheduleSnapshots: SessionSchedule[][] = []
     const capturedOutputs: Array<{
-      event: Extract<NormalizedEvent, { type: 'output.captured' }>
+      event: Extract<HarnessEvent, { type: 'output.captured' }>
       signal: AbortSignal
       responseScope?: number
     }> = []
@@ -875,13 +864,10 @@ export class ClaudeAdapter implements SessionAdapter {
                 receipts.prompt(input)
                 for (const signal of acpSignals.hook()) lifecycle.apply(signal)
               }),
-              // 턴 종료(Stop) — git 변경 목록 싱크의 유일한 계기다(0211 ΔV6 D-115, §10 EP-46 ①).
+              // 턴 종료(Stop) — 예약 목록의 정본을 읽는다.
               makeTurnEndHook((input) => {
                 const schedules = readClaudeSessionSchedules(input)
-                if (schedules !== undefined) {
-                  scheduleSnapshots.push(schedules)
-                }
-                turnEndSignals += 1
+                if (schedules !== undefined) scheduleSnapshots.push(schedules)
               }),
               // 격리 가드(PreToolUse) — 모든 툴·모든 모드보다 먼저 밖 경로를 자른다(0075). 안·예외는
               // pass-through 라 아래 canUseTool/permissionMode 흐름은 그대로 유지된다.
@@ -1045,7 +1031,7 @@ export class ClaudeAdapter implements SessionAdapter {
     // init 이 늦으면 ctx.sessionId 가 아직 '' — 그 동안은 보류한다(sessionId 없는 이벤트는
     // persist 가 드롭해 재로드에서 요약이 유실된다, 0064 r4). 스트림 종료 시엔 최종 드레인이
     // 표시만이라도 살리도록 무조건 비운다.
-    function* drainCompactSummaries(force = false): Iterable<NormalizedEvent> {
+    function* drainCompactSummaries(force = false): Iterable<HarnessEvent> {
       if (ctx.sessionId === '' && !force) return
       while (compactSummaries.length > 0) {
         yield {
@@ -1056,17 +1042,7 @@ export class ClaudeAdapter implements SessionAdapter {
       }
     }
 
-    // 대기 중인 턴 종료 신호를 `turn.ended` 이벤트로 비운다 (0211 ΔV6 D-115, §10 EP-46 ②).
-    // `Stop` 은 SDK `result` 보다 먼저 완료되므로 메시지 뒤 드레인이 [결과 → 종료] 순서를
-    // 만든다 — 순서가 반대여도 renderer 의 tick 은 같은 값이라 계기는 성립한다.
-    function* drainTurnEnded(): Iterable<NormalizedEvent> {
-      while (turnEndSignals > 0) {
-        turnEndSignals -= 1
-        yield { type: 'turn.ended', sessionId: ctx.sessionId }
-      }
-    }
-
-    function* drainSchedules(): Iterable<NormalizedEvent> {
+    function* drainSchedules(): Iterable<HarnessEvent> {
       while (scheduleSnapshots.length > 0) {
         const schedules = scheduleSnapshots.shift()!
         ctx.sessionSchedules = schedules
@@ -1120,7 +1096,7 @@ export class ClaudeAdapter implements SessionAdapter {
       })
     }
     // 하네스가 스스로 넣은 입력 — SDK 메시지마다, 그리고 답 없이 흐름이 끝날 때 남은 것을 같은 모양으로 알린다.
-    const receivedInputs = (events: readonly NormalizedEvent[]): ClaudeReceivedInput[] =>
+    const receivedInputs = (events: readonly HarnessEvent[]): ClaudeReceivedInput[] =>
       events.flatMap((event) =>
         event.type === 'input.received'
           ? [
@@ -1133,8 +1109,7 @@ export class ClaudeAdapter implements SessionAdapter {
             ]
           : []
       )
-    async function* eventBatches(): AsyncIterable<ProviderMessageBatch> {
-      let sequence = 0
+    const pump = async (): Promise<void> => {
       try {
         for await (const msg of handle) {
           if (msg.type === 'system' && msg.subtype === 'init') {
@@ -1154,7 +1129,6 @@ export class ClaudeAdapter implements SessionAdapter {
               (typeof msg.uuid === 'string' && ctx.resultUuids?.has(msg.uuid)))
           ) {
             sendProviderValues(req.acpClient, provider.events, routeSessionId)
-            yield { sequence: sequence++, events: [] }
             continue
           }
           const mainMessage = !('parent_tool_use_id' in msg) || msg.parent_tool_use_id == null
@@ -1166,7 +1140,7 @@ export class ClaudeAdapter implements SessionAdapter {
             responseOpen = true
             responseScope++
           }
-          const events = claudeToNormalized(msg, ctx).flatMap<NormalizedEvent>((event) => {
+          const events = claudeToNormalized(msg, ctx).flatMap<HarnessEvent>((event) => {
             if (
               event.type === 'error' &&
               !event.responseInputIds &&
@@ -1221,7 +1195,7 @@ export class ClaudeAdapter implements SessionAdapter {
             }
           }
           if (msg.type === 'assistant' || msg.type === 'stream_event' || msg.type === 'result') {
-            events.unshift(...receipts.response(msg, ctx.sessionId))
+            receipts.response(msg, ctx.sessionId)
             events.unshift(...receipts.drain(ctx.sessionId))
           }
           if (msg.type === 'result') receipts.finishResponse()
@@ -1252,7 +1226,6 @@ export class ClaudeAdapter implements SessionAdapter {
           // hook 은 다음 SDK 메시지(compact_boundary/result)보다 먼저 완료되므로 메시지 뒤
           // 드레인이 [구분선 → 요약] 순서를 만든다.
           events.push(...drainCompactSummaries())
-          events.push(...drainTurnEnded())
           // 백그라운드 이벤트를 먼저 — 작업 종류를 알아야 셸 작업을 하위 세션으로 내지 않는다(ADR-024).
           applyAcpSignals(
             lifecycle,
@@ -1262,25 +1235,18 @@ export class ClaudeAdapter implements SessionAdapter {
             ])
           )
           sendProviderValues(req.acpClient, provider.events, routeSessionId)
-          yield { sequence: sequence++, events }
         }
         const summaries = [
           ...receipts.drain(ctx.sessionId),
           ...drainSchedules(),
-          ...drainCompactSummaries(true),
-          ...drainTurnEnded()
+          ...drainCompactSummaries(true)
         ]
         // 답 없이 닫힌 흐름에 남은 입력 — 여기서 알리지 않으면 저장되지도 보이지도 않는다.
         for (const signal of acpSignals.map(undefined, receivedInputs(summaries)))
           lifecycle.apply(signal)
         for (const signal of acpContent.map(summaries)) lifecycle.apply(signal)
-        if (summaries.length > 0) yield { sequence: sequence++, events: summaries }
       } catch (err) {
-        const events: NormalizedEvent[] = [
-          ...receipts.drain(ctx.sessionId),
-          ...drainSchedules(),
-          ...drainTurnEnded()
-        ]
+        const events: HarnessEvent[] = [...receipts.drain(ctx.sessionId), ...drainSchedules()]
         // 남은 입력은 실패보다 먼저다 — 실패는 그 입력 뒤에 일어났다.
         for (const signal of acpSignals.map(undefined, receivedInputs(events)))
           lifecycle.apply(signal)
@@ -1302,12 +1268,8 @@ export class ClaudeAdapter implements SessionAdapter {
             stopReason: 'error',
             error: { code: ACP_INTERNAL_ERROR, message: classified.message }
           })
-          for (const signal of acpContent.map(events)) lifecycle.apply(signal)
-          events.push(event)
-        } else {
-          for (const signal of acpContent.map(events)) lifecycle.apply(signal)
         }
-        if (events.length > 0) yield { sequence: sequence++, events }
+        for (const signal of acpContent.map(events)) lifecycle.apply(signal)
       } finally {
         // 어떤 경로로 끝나든 입력 스트림을 닫아(멱등) 핸들/서브프로세스 누수를 막는다.
         close()
@@ -1315,18 +1277,6 @@ export class ClaudeAdapter implements SessionAdapter {
       }
     }
 
-    const batches = (async function* (): AsyncGenerator<ProviderMessageBatch> {
-      for await (const batch of eventBatches()) {
-        yield {
-          ...batch,
-          events: batch.events.map((event) =>
-            req.recovery && event.type === 'input.echo' && event.uuid === req.promptUuid
-              ? { ...event, text: req.text }
-              : event
-          )
-        }
-      }
-    })()
     return {
       inputResourcesChanged: () =>
         deploymentChanged() || canonicalJson(latestChoices()) !== appliedChoices,
@@ -1360,8 +1310,10 @@ export class ClaudeAdapter implements SessionAdapter {
       reinitialize: async () => {
         await handle.reinitialize()
       },
-      run: channelRun(batches, lifecycle),
-      eventBatches: batches,
+      run: async () => {
+        await pump()
+        return { unbound: lifecycle.unbound }
+      },
       close,
       // 후속 턴은 입력만 push 한다. 모델·권한 모드·effort 는 처리기가 그 전에 포트 설정 옵션으로 바꾼다(ADR-020).
       // providerSettings/extensions는 respawn 경계(호출자 소관)다.

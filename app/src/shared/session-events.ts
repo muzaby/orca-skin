@@ -11,9 +11,9 @@ import type {
   ChatActivitySnapshot,
   ClassifiedError,
   DiffRequirementAnchor,
-  NormalizedEvent,
   PermissionAction,
   PermissionOrigin,
+  SessionPatch,
   SubagentTaskMeta,
   TurnFailureReceipt,
   WorktreePrepareStep
@@ -179,7 +179,7 @@ type OoValueTable = {
     >
   }
   /** 세션 확정과 패치 — 패치가 있으면 세션이 정해졌다. */
-  'session.info': { patch?: Extract<NormalizedEvent, { type: 'session.updated' }>['patch'] }
+  'session.info': { patch?: SessionPatch }
   'session.compaction': MessageGroup
   'session.notice': { retry?: { attempt: number; maxRetries: number; error: ClassifiedError } }
   'session.schedules': never

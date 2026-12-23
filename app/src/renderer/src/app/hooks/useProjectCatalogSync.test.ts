@@ -1,8 +1,7 @@
-import type { NormalizedEvent } from '../../../../shared/ipc'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SessionEvent } from '../../../../shared/session-events'
 import { useProjectCatalogSync } from './useProjectCatalogSync'
-import { legacyToSessionEvent } from '../../features/chat/legacySessionEvent.testfixture'
+import { legacyToSessionEvent, type LegacySessionEvent } from '../../features/chat/legacySessionEvent.testfixture'
 import { useProjectsStore } from '../../features/projects/store/projectsStore'
 import {
   projectNavActions,
@@ -51,7 +50,7 @@ const event = (projectId: string, created?: boolean): SessionEvent =>
       projectId,
       ...(created !== undefined ? { projectCreated: created } : {})
     }
-  } as NormalizedEvent)
+  } as LegacySessionEvent)
 
 describe('newly created session projects expand from the main receipt', () => {
   it('ignores loading and existing projects, then expands the created ID before its catalog row arrives', async () => {

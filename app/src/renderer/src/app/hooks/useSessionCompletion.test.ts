@@ -10,8 +10,9 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { load } from 'cheerio'
 import { ArcSpinner } from '../../shared/ui/ArcSpinner'
 import { SessionRow } from '../../features/sessions/components/SessionRow'
-import type { NormalizedEvent, PermissionAction, SessionListItem } from '../../../../shared/ipc'
+import type { PermissionAction, SessionListItem } from '../../../../shared/ipc'
 import {
+  type LegacySessionEvent,
   legacyToSessionEvent,
   channelStateEvent
 } from '../../features/chat/legacySessionEvent.testfixture'
@@ -98,7 +99,7 @@ const requestActions: PermissionAction[] = [
 function request(
   action: PermissionAction = requestActions[0],
   sessionId?: string
-): NormalizedEvent {
+): LegacySessionEvent {
   return { type: 'permission.requested', sessionId, approvalId: 'a', origin: 'agent', action }
 }
 const row: SessionListItem = {
@@ -144,7 +145,7 @@ describe('0254 생성 중 스피너', () => {
         resolution: { behavior: 'deny' }
       })
     )
-  const ask = (action: PermissionAction): NormalizedEvent => {
+  const ask = (action: PermissionAction): LegacySessionEvent => {
     if (action.kind === 'ask_question')
       return request({ ...action, request: { ...action.request, requestId: 'a' } }, 's')
     if (action.kind === 'plan_review')
@@ -197,7 +198,7 @@ describe('0254 생성 중 스피너', () => {
       },
       { type: 'telemetry', sessionId: 's' },
       { type: 'turn.ended', sessionId: 's' }
-    ] as NormalizedEvent[]) {
+    ] as LegacySessionEvent[]) {
       ingestChatEvent(legacyToSessionEvent(event))
       states.push(state(true))
       expect(icon('s', true)('[data-context="session-agent-kind"]').toString()).toBe(before)

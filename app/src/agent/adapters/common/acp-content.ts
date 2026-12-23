@@ -1,4 +1,4 @@
-// 대화 내용 → ACP v2 내용 갱신(ADR-019). 하네스를 모른다 — 두 채널이 어댑터 출력(NormalizedEvent)에서
+// 대화 내용 → ACP v2 내용 갱신(ADR-019). 하네스를 모른다 — 두 채널이 하네스 해석값(HarnessEvent)에서
 // 같은 규칙으로 갱신을 만든다. 상태는 셋뿐이다: 열린 메시지 id · 소개한 하위 세션 · 도구 호출이 난 세션.
 //
 // 규칙:
@@ -27,8 +27,8 @@ import type {
   AcpToolCallStatus,
   AcpToolKind
 } from '../../../shared/acp/v2'
-import type { NormalizedEvent } from '../../../shared/ipc'
 import { ACP_INTERNAL_ERROR, type AcpLifecycleSignal } from './acp-port'
+import type { HarnessEvent } from './harness-event'
 import { acpChildSession, acpChildToolRun } from '../../../shared/acp-child-session'
 import { withIsErrorMeta, withRetractedMeta, withSessionMeta } from './acp-oo-meta'
 
@@ -78,7 +78,7 @@ const withMeta = <T extends object>(update: T, fields: Record<string, unknown>):
 
 /** 작업 단계 → 하위 세션 상태. started 는 running, 정착은 idle(완료 end_turn · 실패 error · 멈춤 cancelled). */
 function taskState(
-  event: Extract<NormalizedEvent, { type: 'subagent.task' }>
+  event: Extract<HarnessEvent, { type: 'subagent.task' }>
 ): AcpStateUpdate | undefined {
   if (event.phase === 'started') return { state: 'running' }
   if (event.phase !== 'settled' || !event.status) return undefined
@@ -93,7 +93,7 @@ function taskState(
 
 export interface AcpContent {
   /** 한 하네스 신호에서 나온 어댑터 출력 → 보낼 내용 신호(순서 그대로). */
-  map(events: readonly NormalizedEvent[]): AcpLifecycleSignal[]
+  map(events: readonly HarnessEvent[]): AcpLifecycleSignal[]
   /**
    * 한 하네스 신호의 백그라운드 이벤트 → 터미널 · 합성 도구 호출 갱신과 채널 세션의 백그라운드 목록(ADR-024).
    * 같은 신호의 `map` 보다 먼저 부른다 — 작업 종류를 먼저 알아야 셸 작업을 하위 세션으로 내지 않는다.

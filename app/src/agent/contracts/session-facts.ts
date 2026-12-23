@@ -9,8 +9,7 @@ import {
   isErrorOfMeta,
   isRetractedMeta,
   OO_NATIVE_MESSAGE_META,
-  sessionPatchOfMeta,
-  type SessionPatch
+  sessionPatchOfMeta
 } from '../adapters/common/acp-oo-meta'
 import { ACP_ORIGIN_META } from '../adapters/common/acp-port'
 import { acpChildToolRun } from '../../shared/acp-child-session'
@@ -21,7 +20,7 @@ import type {
   AcpStopReason,
   AcpToolCallUpdate
 } from '../../shared/acp/v2'
-import type { ClassifiedError, ProviderReportedTelemetry } from '../../shared/ipc'
+import type { ClassifiedError, ProviderReportedTelemetry, SessionPatch } from '../../shared/ipc'
 import type {
   SessionEvent,
   SessionEventType,

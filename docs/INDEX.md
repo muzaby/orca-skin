@@ -14,7 +14,7 @@
 | 부트 시퀀스 · main 프로세스 구조 | [`arch/backend/overview.md`](arch/backend/overview.md) |
 | Main 구조·성능 진단 및 경량화 결과 | [`etc/study/main-structure/diagnosis.md`](etc/study/main-structure/diagnosis.md) |
 | 세션 런타임 · 동시성 · IPC 핸들러 구조 | [`arch/backend/runtime-ipc.md`](arch/backend/runtime-ipc.md) |
-| chat turn · 어댑터 호출 · SDK→NormalizedEvent 정규화 | [`arch/backend/adapters.md`](arch/backend/adapters.md) |
+| chat turn · 어댑터 호출 · SDK→`HarnessEvent` 해석과 ACP v2 출력 | [`arch/backend/adapters.md`](arch/backend/adapters.md) |
 | **Claude CLI 컨텍스트 한도·파일/이미지 정책** (200k·1M·미확인 모델 · 게이트웨이 경유 차이) | 현재 동작은 [`arch/backend/adapters.md`](arch/backend/adapters.md) §1.3 "컨텍스트 모델과 파일 입력" · 근거는 [`etc/study/claude/08-컨텍스트-한도와-파일-정책.md`](etc/study/claude/08-컨텍스트-한도와-파일-정책.md) · 설계 기록은 [`handoff/0245`](handoff/0245-context-policy-cli-parity/plan.md) |
 | 백그라운드 작업 · 원본 journal · 출력 읽기 | [`arch/backend/background-tasks.md`](arch/backend/background-tasks.md) |
 | **TaskXXX 도구군** (할 일 목록 · background 태스크 · 기능 가용성) | [`claude-taskxxx-spec.md`](claude-taskxxx-spec.md) — SDK 표면 정본 |
@@ -29,7 +29,7 @@
 | **OpenCode Desktop 기준 부팅~첫 세션 대응과 실제1.17.19 검증** | [`시작 시퀀스 대응표`](handoff/0274-opencode-desktop-startup/desktop-sequence.md) |
 | **공통 시스템 피드·reminder 표시 설계와 native 조사** | [`공통 계약 초안`](handoff/0232-background-transcript-ux/plan.md) · [`OpenCode 1.19 수신·자동 재개 실측`](handoff/0262-opencode-harness/system-feed-research.md) · [`DEV 제어 초안`](handoff/0003-debug-panel-mock-adapter/plan.md) |
 | **Orcinus orca → OpenCode 마이그레이션 연구** (레이어별 작업 · 매핑 · 단계별 gate) | [`etc/study/opencode/orca-migration-guide.md`](etc/study/opencode/orca-migration-guide.md) · 기존 연구 지도는 [`etc/study/opencode/00-index.md`](etc/study/opencode/00-index.md) |
-| 턴 이벤트 정규화 계층 (NormalizedEvent · 권한 브리지) · 퇴역과 후속 계약 | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) · 결정 근거 [`decisions/015`](decisions/015-acp-v2-session-protocol.md) |
+| 턴 이벤트 계층 (`HarnessEvent` · 권한 브리지) · 에이전트 포트(`shared/acp/v2.ts`) · 세션 이벤트(`shared/session-events.ts`) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) · 결정 근거 [`decisions/015`](decisions/015-acp-v2-session-protocol.md) |
 | 세션 이벤트 출구 · 세션 순서 (세션 발행기) | [`arch/backend/runtime-ipc.md`](arch/backend/runtime-ipc.md) §2.4 · 결정 근거 [`decisions/016`](decisions/016-session-publisher.md) |
 | 에이전트 포트 (ACP v2 · 하네스 입력·상태 갱신) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/017`](decisions/017-acp-agent-port.md) |
 | 세션 처리기의 응답 중 판단 · 구간의 끝 (포트 상태) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/018`](decisions/018-acp-session-processor.md) |

@@ -85,8 +85,8 @@ async function setup(
   })
   lives.push(live)
   if (narrative) {
-    const it = live.eventBatches[Symbol.asyncIterator]()
-    await it.next()
+    void live.run().catch(() => undefined)
+    await Promise.resolve()
   }
   const options = captured.options as Options
   expect(options.canUseTool).toBeTypeOf('function')

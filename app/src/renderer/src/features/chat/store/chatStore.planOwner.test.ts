@@ -1,3 +1,4 @@
+import type { LegacySessionEvent } from '../legacySessionEvent.testfixture'
 import { describe, expect, it } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -10,15 +11,14 @@ import { agentUiPolicy } from '../lib/agentPresentation'
 import { ToolCard } from '../harnesses/claude/transcript/ToolCard'
 import { WorkToolBody } from '../harnesses/claude/transcript/WorkToolBody'
 import { APPROVAL_SAMPLE } from '../../../../../shared/contract-approval-events.testfixture'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
 import { channelStateEvent, legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 // 에이전트 승인 요청기가 낸 이벤트는 계약 표본이다(생산은 src/agent/app/chat-turn/approval.contract.test 가 본다).
 const { approvalId } = APPROVAL_SAMPLE
 const draftKinds = ['askQuestion', 'planReview', 'toolApproval'] as const
-const requestedOf = (kind: (typeof draftKinds)[number]): NormalizedEvent =>
-  APPROVAL_SAMPLE.draft[kind].requested as NormalizedEvent
-const resolvedDeny = APPROVAL_SAMPLE.resolved.deny as NormalizedEvent
+const requestedOf = (kind: (typeof draftKinds)[number]): LegacySessionEvent =>
+  APPROVAL_SAMPLE.draft[kind].requested as LegacySessionEvent
+const resolvedDeny = APPROVAL_SAMPLE.resolved.deny as LegacySessionEvent
 
 it('0249 independent X1: callback-before-init belongs to the pending draft after navigation', () => {
   installChatStoreHarness()
@@ -71,12 +71,12 @@ function approvalIds(session: ChatState): string[] {
 
 // 승인 요청 이벤트를 받고, 해소 이벤트는 호출자가 고른 때에 받는다.
 function relayRequest(kind: (typeof draftKinds)[number]): {
-  events: NormalizedEvent[]
+  events: LegacySessionEvent[]
   id: string
-  resolve: (event: NormalizedEvent) => void
+  resolve: (event: LegacySessionEvent) => void
 } {
-  const events: NormalizedEvent[] = []
-  const deliver = (event: NormalizedEvent): void => {
+  const events: LegacySessionEvent[] = []
+  const deliver = (event: LegacySessionEvent): void => {
     events.push(event)
     ingestChatEvent(legacyToSessionEvent(event))
   }
@@ -149,7 +149,7 @@ describe('0249 ΔV3.1 — 실제 requester와 draft 승인 수명', () => {
     expect(code.text()).toContain('allowedPrompts:')
     const work = load(renderToStaticMarkup(createElement(WorkToolBody, { call })))
     expect(JSON.parse(work('section').first().find('pre').text())).toEqual(correctedInput)
-    relay.resolve(APPROVAL_SAMPLE.resolved.allowPromoted as NormalizedEvent)
+    relay.resolve(APPROVAL_SAMPLE.resolved.allowPromoted as LegacySessionEvent)
     expect(approvalIds(useChatStore.getState().sessions.promoted.session)).toEqual([])
     expect(relay.events.at(-1)).toMatchObject({
       type: 'permission.resolved',

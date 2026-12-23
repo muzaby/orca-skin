@@ -203,39 +203,50 @@ try {
   let warmTurn = false
   let followupStarted = false
   let nativeSessionId
-  for await (const batch of live.eventBatches) {
-    if (batch.events.some((event) => event.type === 'turn.ended')) {
-      nativeSessionId = batch.events.find((event) => event.type === 'turn.ended').sessionId
-      if (followupStarted) {
-        native = await live.nativeResources()
-        assert(
-          native.items.find((item) => item.kind === 'plugin').enabled,
-          'plugin must remain enabled after a follow-up turn'
-        )
-        warmTurn = true
-        break
+  const onIdle = (fn) => ({
+    update: (note) => {
+      if (note.update.sessionUpdate === 'state_update' && note.update.state === 'idle') {
+        fn(note.sessionId)
       }
-      native = await live.nativeResources()
-      const installed = native.items.find(
-        (item) => item.kind === 'plugin' && item.name === 'frontend-design@fixture'
-      )
-      assert(installed?.canToggle, 'native installation must support session controls')
-      peer = new ClaudeAdapter().sendMessage({
-        sessionId: null,
-        text: 'Verify another session in the same project.',
-        cwd,
-        env,
-        model: 'claude-sonnet-4-6',
-        extensions: { skills: [] }
-      })
-      peerIterator = peer.eventBatches[Symbol.asyncIterator]()
-      let peerId
-      while (!peerId) {
-        const next = await peerIterator.next()
-        assert(!next.done, 'peer must complete its first turn')
-        peerId = next.value.events.find((event) => event.type === 'turn.ended')?.sessionId
-      }
-      const runtimes = new Map([
+    },
+    extension: () => undefined
+  })
+  const firstIdle = Promise.withResolvers()
+  const secondIdle = Promise.withResolvers()
+  live = new ClaudeAdapter().sendMessage({
+    sessionId: null,
+    text: 'Verify the enabled native plugin.',
+    cwd,
+    env,
+    model: 'claude-sonnet-4-6',
+    extensions: { skills: [] },
+    acpClient: onIdle((sid) => {
+      nativeSessionId = sid
+      if (followupStarted) secondIdle.resolve(sid)
+      else firstIdle.resolve(sid)
+    })
+  })
+  const liveRun = live.run().catch(() => undefined)
+  {
+    await firstIdle.promise
+    native = await live.nativeResources()
+    const installed = native.items.find(
+      (item) => item.kind === 'plugin' && item.name === 'frontend-design@fixture'
+    )
+    assert(installed?.canToggle, 'native installation must support session controls')
+    const peerIdle = Promise.withResolvers()
+    peer = new ClaudeAdapter().sendMessage({
+      sessionId: null,
+      text: 'Verify another session in the same project.',
+      cwd,
+      env,
+      model: 'claude-sonnet-4-6',
+      extensions: { skills: [] },
+      acpClient: onIdle((sid) => peerIdle.resolve(sid))
+    })
+    peerIterator = peer.run().catch(() => undefined)
+    const peerId = await peerIdle.promise
+    const runtimes = new Map([
         [nativeSessionId, live],
         [peerId, peer]
       ])
@@ -292,35 +303,40 @@ try {
       )
       followupStarted = true
       await live.pushTurn({ text: 'Continue the same session.', effort: 'low' })
-    }
-    for (const event of batch.events) {
-      if (event.type.includes('error') || event.type.includes('failed')) console.log(event)
-    }
   }
+  await secondIdle.promise
+  native = await live.nativeResources()
+  assert(
+    native.items.find((item) => item.kind === 'plugin').enabled,
+    'plugin must remain enabled after a follow-up turn'
+  )
+  warmTurn = true
+  live.close()
+  await liveRun
   assert(warmTurn, 'CLI must complete the follow-up turn')
+  const restartIdle = Promise.withResolvers()
   live = new ClaudeAdapter().sendMessage({
     sessionId: nativeSessionId,
     text: 'Verify the saved plugin selection after process restart.',
     cwd,
     env,
     model: 'claude-sonnet-4-6',
-    extensions: { skills: [] }
+    extensions: { skills: [] },
+    acpClient: onIdle(() => restartIdle.resolve())
   })
-  let restartEnabled = false
-  for await (const batch of live.eventBatches) {
-    if (batch.events.some((event) => event.type === 'turn.ended')) {
-      const restored = await live.nativeResources()
-      assert(
-        restored.items.find((item) => item.kind === 'plugin').enabled,
-        'a fresh CLI process must restore the enabled plugin'
-      )
-      assert(
-        restored.commands.some((command) => command.name === 'frontend-design:frontend-design')
-      )
-      restartEnabled = true
-      break
-    }
-  }
+  const restartRun = live.run().catch(() => undefined)
+  await restartIdle.promise
+  const restored = await live.nativeResources()
+  assert(
+    restored.items.find((item) => item.kind === 'plugin').enabled,
+    'a fresh CLI process must restore the enabled plugin'
+  )
+  assert(
+    restored.commands.some((command) => command.name === 'frontend-design:frontend-design')
+  )
+  const restartEnabled = true
+  live.close()
+  await restartRun
   assert(restartEnabled, 'fresh CLI process must complete a turn')
   assert(native, 'CLI must complete a turn')
   assert(native.commands.some((command) => command.name === 'frontend-design:frontend-design'))

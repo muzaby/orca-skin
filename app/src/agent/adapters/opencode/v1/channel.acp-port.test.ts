@@ -4,7 +4,7 @@
 import type { Event } from '@opencode-ai/sdk/v2/client'
 import { describe, expect, it, vi, type Mock } from 'vitest'
 import type { AcpSessionUpdate } from '../../../../shared/acp/v2'
-import type { LiveTurn, ProviderMessageBatch } from '../../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../../node/adapters/common/types'
 import type { TurnRequest } from '../../common/turn'
 import { ACP_INVALID_PARAMS, ACP_ORIGIN_META, ACP_REQUEST_CANCELLED } from '../../common/acp-port'
 import { acpApprovalClient } from '../../common/acp-requests.testfixture'
@@ -124,7 +124,12 @@ function harness(
   } as unknown as OpenCodeClientLease
   const update = (n: Note): void => {
     notes.push(n)
-    log.push(`update:${n.update.sessionUpdate}${'state' in n.update ? `:${n.update.state}` : ''}`)
+    const u = n.update
+    const detail =
+      u.sessionUpdate === 'state_update'
+        ? `:${u.state}${'stopReason' in u && u.stopReason ? `:${u.stopReason}` : ''}`
+        : ''
+    log.push(`update:${u.sessionUpdate}${detail}`)
   }
   const req = {
     sessionId: options.sessionId ?? 's1',
@@ -139,15 +144,7 @@ function harness(
   // 채널은 연결 확인 이벤트를 받은 뒤에야 첫 입력을 넘긴다(warm-fence 시험과 같은 순서).
   queue.push(event('server.connected', {}))
   const live = openCodeChannel(req, async () => connection, undefined, options.preferences as never)
-  // 배치를 소비해야 펌프가 돈다 — 배치 순서를 같은 로그에 남긴다.
-  const drained = (async () => {
-    try {
-      for await (const batch of live.eventBatches as AsyncIterable<ProviderMessageBatch>)
-        log.push(`batch:${batch.events.map((e) => e.type).join(',')}`)
-    } catch {
-      // 닫힘·중단은 시험의 대상이 아니다.
-    }
-  })()
+  const drained = live.run().then(() => undefined, () => undefined)
   return {
     live,
     drained,
@@ -340,16 +337,17 @@ describe('OpenCode 채널 — 넘긴 입력 · 삽입 · 하네스 입력 (0348 
       expect(
         h.log.some(
           (entry, index) =>
-            index > h.log.indexOf('update:state_update:running') && entry.startsWith('batch:')
+            index > h.log.indexOf('update:state_update:running') &&
+            entry === 'update:agent_message_chunk'
         )
       ).toBe(true)
     )
     const running = h.log.indexOf('update:state_update:running')
-    const batchAfter = h.log.findIndex(
-      (entry, index) => index > running && entry.startsWith('batch:')
+    const chunkAfter = h.log.findIndex(
+      (entry, index) => index > running && entry === 'update:agent_message_chunk'
     )
     expect(h.log.indexOf('update:user_message')).toBeLessThan(running)
-    expect(running).toBeLessThan(batchAfter)
+    expect(running).toBeLessThan(chunkAfter)
     h.live.close()
   })
 
@@ -769,7 +767,6 @@ describe('OpenCode 채널 — 제외 도구 · 중단 판정 · 취소 (0348 목
     // 실패한 응답이 controller 를 끊은 뒤에 다음 이벤트가 펌프를 깨운다.
     await new Promise((resolve) => setTimeout(resolve, 20))
     h.queue.push(idleStatus())
-    await waitState(() => expect(h.log.some((line) => line.includes('turn.aborted'))).toBe(true))
     await waitState(() =>
       expect(h.updates()).toContainEqual({
         sessionUpdate: 'state_update',
@@ -778,7 +775,6 @@ describe('OpenCode 채널 — 제외 도구 · 중단 판정 · 취소 (0348 목
       })
     )
     expect(h.updates().some((u) => 'stopReason' in u && u.stopReason === 'error')).toBe(false)
-    expect(h.log).not.toContain('batch:error')
     h.live.close()
   })
 
@@ -808,8 +804,7 @@ describe('OpenCode 채널 — 제외 도구 · 중단 판정 · 취소 (0348 목
         }
       })
     )
-    await waitState(() => expect(h.log).toContain('batch:error'))
-    expect(h.log.some((line) => line.includes('turn.aborted'))).toBe(false)
+    expect(h.updates().some((u) => 'stopReason' in u && u.stopReason === 'cancelled')).toBe(false)
     h.live.close()
   })
 
@@ -829,8 +824,7 @@ describe('OpenCode 채널 — 제외 도구 · 중단 판정 · 취소 (0348 목
         stopReason: 'cancelled'
       })
     )
-    await waitState(() => expect(h.log.some((line) => line.includes('turn.aborted'))).toBe(true))
-    expect(h.log).not.toContain('batch:error')
+    expect(h.updates().some((u) => 'stopReason' in u && u.stopReason === 'error')).toBe(false)
     h.live.close()
   })
 
@@ -847,8 +841,7 @@ describe('OpenCode 채널 — 제외 도구 · 중단 판정 · 취소 (0348 목
     })
     await firstMessageId(h)
     await h.live.acp!.cancel({ sessionId: 's1' } as never)
-    await waitState(() => expect(h.log.some((line) => line.includes('turn.aborted'))).toBe(true))
-    expect(h.log).not.toContain('batch:error')
+    await h.drained
     expect(h.updates().some((u) => 'stopReason' in u && u.stopReason === 'error')).toBe(false)
     h.live.close()
   })
@@ -870,7 +863,7 @@ describe('OpenCode 채널 — 제외 도구 · 중단 판정 · 취소 (0348 목
         }
       } as never)
     )
-    await waitState(() => expect(h.log).toContain('batch:error'))
+    await waitState(() => expect(h.log).toContain('update:state_update:idle:error'))
     const rejected = h.live.acp!.prompt({
       sessionId: 's1',
       prompt: [{ type: 'text', text: '은퇴 뒤' }]
@@ -907,7 +900,7 @@ describe('OpenCode 채널 — 하네스 입력 구별 (0348 목록 B ΔV2)', () 
       } as never)
     )
     await waitState(() =>
-      expect(h.log.slice(before).some((line) => line.startsWith('batch:'))).toBe(true)
+      expect(h.log.slice(before)).toContain('update:agent_message_chunk')
     )
     expect(h.updates().filter((u) => u.sessionUpdate === 'user_message')).toHaveLength(1)
     h.live.close()

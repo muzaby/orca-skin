@@ -14,7 +14,7 @@ import type { AcpPromptRequest, AcpPromptResponse, AcpSessionUpdate } from '../.
 import type { ProcessorEvent } from '../../contracts/session-facts'
 import type { TurnRequest } from '../../adapters/common/turn'
 import type { AcpAgentPort, AcpClientPort } from '../../adapters/common/acp-port'
-import type { LiveChannel } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { SessionRuntime } from './session-runtime'
@@ -74,7 +74,7 @@ const textOf = (events: ProcessorEvent[]): string[] =>
 function createFixture(handler: PromptHandler) {
   let channels = 0
   const opened: Channel[] = []
-  const open = (req: TurnRequest): LiveChannel => {
+  const open = (req: TurnRequest): LiveTurn => {
     const index = ++channels
     const client = req.acpClient as AcpClientPort
     let resolveRun: (() => void) | undefined

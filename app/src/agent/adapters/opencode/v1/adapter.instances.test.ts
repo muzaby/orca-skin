@@ -401,15 +401,19 @@ describe('Owned server, directory lifecycle and actual SDK composition', () => {
           sessionId: 's1',
           cwd: 'C:/one',
           text: 'Hello',
-          extensions: { skills: [] }
+          extensions: { skills: [] },
+          acpClient: {
+            update: (note) => {
+              if (
+                note.update.sessionUpdate === 'state_update' &&
+                note.update.state === 'idle'
+              )
+                live.close()
+            },
+            extension: () => undefined
+          }
         })
-        operation = (async () => {
-          for await (const batch of live.eventBatches)
-            if (batch.events.some((e) => e.type === 'turn.ended')) {
-              live.close()
-              break
-            }
-        })()
+        operation = live.run().then(() => undefined)
       }
       const settled = vi.fn()
       const result = operation.then((value) => {

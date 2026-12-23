@@ -7,11 +7,19 @@ import { loadClaudeSdk } from './sdk'
 //
 // 여기서는 **claude.ts 자신**을 돌린다. fake SDK 스트림이 세 가지를 준다.
 //   ① `query` 가 받은 실제 `options.hooks` — `Stop` 매처가 실렸는가(EP-46 ①).
-//   ② 스트림 도중 `Stop` 발화 → 다음 SDK 메시지의 배치에 `turn.ended` 가 실리는가(EP-46 ②).
-//   ③ 마지막 메시지 뒤 발화 → 꼬리 드레인이 그것을 흘리지 않는가(같은 지점의 형제 경로).
+//   ② 스트림 도중 `Stop` 발화 → 예약 스냅샷·산출물 캡처가 `result` 의 `usage_update`·`state_update(idle)`
+//      앞에 실리는가 (turn.ended 는 D-070 으로 별도 이벤트가 아닌 idle 전이로 통합됨).
+//   ③ 마지막 메시지 뒤 발화 → 꼬리 드레인이 예약 스냅샷을 흘리지 않는가(같은 지점의 형제 경로).
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import {
+  OO_OUTPUT_CAPTURED_UPDATE,
+  OO_SCHEDULES_UPDATE,
+  type OoAcpSessionUpdate
+} from '../common/acp-extensions'
+import { ACP_ORIGIN_META } from '../common/acp-port'
+
+const NATIVE_MESSAGE_META = 'com.orcinus-orca/nativeMessageId'
 
 type HookCallback = (input: unknown, toolUseId: unknown, opts: unknown) => Promise<unknown>
 type Step = Record<string, unknown> | (() => Promise<void>)
@@ -89,14 +97,24 @@ function stopCallback(): HookCallback {
   }
 }
 
-/** 한 턴을 끝까지 돌려 배치별 이벤트 타입을 모은다. */
-async function run(script: Step[], request = req()): Promise<NormalizedEvent[][]> {
+/** 한 턴을 끝까지 돌려 ACP 갱신·확장 알림을 순서대로 모은다. */
+async function run(script: Step[], request = req()): Promise<OoAcpSessionUpdate[]> {
   h.state.script = script
   h.state.options = null
-  const live = await sendPrepared(new ClaudeAdapter(), request)
-  const batches: NormalizedEvent[][] = []
-  for await (const batch of live.eventBatches) batches.push(batch.events)
-  return batches
+  const updates: OoAcpSessionUpdate[] = []
+  const live = await sendPrepared(new ClaudeAdapter(), {
+    ...request,
+    acpClient: {
+      update: ({ update }) => {
+        if (update.sessionUpdate !== 'config_option_update') updates.push(update)
+      },
+      extension: ({ update }) => {
+        updates.push(update)
+      }
+    }
+  })
+  await live.run()
+  return updates
 }
 
 const fireStop =
@@ -114,6 +132,20 @@ const firePrompt = (prompt: string, source?: string) => async (): Promise<void> 
     {}
   )
 }
+
+const originInputs = (
+  updates: OoAcpSessionUpdate[]
+): Extract<OoAcpSessionUpdate, { sessionUpdate: 'user_message' }>[] =>
+  updates.filter(
+    (update): update is Extract<OoAcpSessionUpdate, { sessionUpdate: 'user_message' }> =>
+      update.sessionUpdate === 'user_message' &&
+      Boolean(update._meta && ACP_ORIGIN_META in update._meta)
+  )
+
+const isErrorState = (update: OoAcpSessionUpdate): boolean =>
+  update.sessionUpdate === 'state_update' &&
+  update.state === 'idle' &&
+  update.stopReason === 'error'
 
 beforeEach(() => {
   h.queryMock.mockClear()
@@ -153,14 +185,20 @@ describe('ordinary output hook to response stream', () => {
     }
   })
   it('drains Stop output after the response text and before its telemetry', async () => {
-    const batches = await run([INIT, ASSISTANT, outputStop, RESULT], request())
-    const flat = batches.flat()
-    const outputIndex = flat.findIndex((event) => event.type === 'output.captured')
-    expect(outputIndex).toBeGreaterThan(
-      flat.findIndex((event) => event.type === 'message.completed')
+    const updates = await run([INIT, ASSISTANT, outputStop, RESULT], request())
+    const outputIndex = updates.findIndex(
+      (event) => event.sessionUpdate === OO_OUTPUT_CAPTURED_UPDATE
     )
-    expect(outputIndex).toBeLessThan(flat.findIndex((event) => event.type === 'telemetry'))
-    expect(flat[outputIndex]).toEqual({ type: 'output.captured', sessionId: 's1', artifact: file })
+    expect(outputIndex).toBeGreaterThan(
+      updates.findIndex((event) => event.sessionUpdate === 'agent_message')
+    )
+    expect(outputIndex).toBeLessThan(
+      updates.findIndex((event) => event.sessionUpdate === 'usage_update')
+    )
+    expect(updates[outputIndex]).toEqual({
+      sessionUpdate: OO_OUTPUT_CAPTURED_UPDATE,
+      artifact: file
+    })
   })
   it('retains a Write identity while waiting for the final response', async () => {
     const write = async (): Promise<void> => {
@@ -178,23 +216,27 @@ describe('ordinary output hook to response stream', () => {
             {}
           )
     }
-    const batches = await run([INIT, write, ASSISTANT, RESULT], request())
-    expect(batches.flat().filter((event) => event.type === 'output.captured')).toEqual([
-      { type: 'output.captured', sessionId: 's1', artifact: file, toolRunId: 'write-original' }
+    const updates = await run([INIT, write, ASSISTANT, RESULT], request())
+    expect(updates.filter((event) => event.sessionUpdate === OO_OUTPUT_CAPTURED_UPDATE)).toEqual([
+      {
+        sessionUpdate: OO_OUTPUT_CAPTURED_UPDATE,
+        artifact: file,
+        toolCallId: 'write-original'
+      }
     ])
   })
   it('does not assign a Stop capture without a result boundary to another response', async () => {
-    const batches = await run([INIT, ASSISTANT, outputStop], request())
-    expect(batches.flat().filter((event) => event.type === 'output.captured')).toEqual([])
+    const updates = await run([INIT, ASSISTANT, outputStop], request())
+    expect(updates.filter((event) => event.sessionUpdate === OO_OUTPUT_CAPTURED_UPDATE)).toEqual([])
   })
   it('does not attach a late Stop after a result to the next persistent response', async () => {
     const current = request()
-    const batches = await run([INIT, ASSISTANT, RESULT, outputStop, ASSISTANT, RESULT], current)
+    const updates = await run([INIT, ASSISTANT, RESULT, outputStop, ASSISTANT, RESULT], current)
     expect(current.extensions?.outputFiles?.capture).toHaveBeenCalledOnce()
-    expect(batches.flat().filter((event) => event.type === 'output.captured')).toEqual([])
+    expect(updates.filter((event) => event.sessionUpdate === OO_OUTPUT_CAPTURED_UPDATE)).toEqual([])
   })
   it('does not let background child text reopen the main response scope', async () => {
-    const batches = await run(
+    const updates = await run(
       [
         INIT,
         ASSISTANT,
@@ -206,11 +248,13 @@ describe('ordinary output hook to response stream', () => {
       ],
       request()
     )
-    expect(batches.flat().filter((event) => event.type === 'output.captured')).toEqual([])
+    expect(updates.filter((event) => event.sessionUpdate === OO_OUTPUT_CAPTURED_UPDATE)).toEqual([])
   })
   it('retains a Stop that races consumption of the initial assistant message', async () => {
-    const batches = await run([INIT, outputStop, ASSISTANT, RESULT], request())
-    expect(batches.flat().filter((event) => event.type === 'output.captured')).toHaveLength(1)
+    const updates = await run([INIT, outputStop, ASSISTANT, RESULT], request())
+    expect(updates.filter((event) => event.sessionUpdate === OO_OUTPUT_CAPTURED_UPDATE)).toHaveLength(
+      1
+    )
   })
   it('drops a capture interrupted after its hook completed and before the result', async () => {
     const controller = new AbortController()
@@ -219,12 +263,12 @@ describe('ordinary output hook to response stream', () => {
       ...current.runtimeToolContext!,
       getSignal: () => controller.signal
     }
-    const batches = await run(
+    const updates = await run(
       [INIT, ASSISTANT, outputStop, async () => controller.abort(), RESULT],
       current
     )
     expect(current.extensions?.outputFiles?.capture).toHaveBeenCalledOnce()
-    expect(batches.flat().filter((event) => event.type === 'output.captured')).toEqual([])
+    expect(updates.filter((event) => event.sessionUpdate === OO_OUTPUT_CAPTURED_UPDATE)).toEqual([])
   })
 })
 
@@ -241,54 +285,65 @@ describe('claude.ts 턴 종료 배선 (D25·D26 · VP-72 · EP-46 ①②)', () =
     for (const matcher of hooks.Stop) expect(typeof matcher.hooks[0]).toBe('function')
   })
 
-  it('스트림 도중 `Stop` 이 나면 **다음 배치**에 `turn.ended` 가 실린다', async () => {
-    const batches = await run([INIT, ASSISTANT, fireStop(), RESULT])
-    const types = batches.map((events) => events.map((event) => event.type))
+  it('스트림 도중 `Stop` 이 나면 `result` 에서 `usage_update` 와 `state_update(idle)` 로 닫힌다 (D-070)', async () => {
+    const updates = await run([INIT, ASSISTANT, fireStop(), RESULT])
+    const messageIndex = updates.findIndex((event) => event.sessionUpdate === 'agent_message')
+    const usageIndex = updates.findIndex((event) => event.sessionUpdate === 'usage_update')
+    const idleIndex = updates.findIndex(
+      (event) => event.sessionUpdate === 'state_update' && event.state === 'idle'
+    )
 
-    // 발화 전 배치에는 없고, 발화 뒤 첫 배치에 정확히 하나 있다.
-    expect(types[1]).toEqual(['message.completed'])
-    expect(types[2]).toContain('turn.ended')
-    expect(types.flat().filter((type) => type === 'turn.ended')).toHaveLength(1)
-
-    const ended = batches[2].find((event) => event.type === 'turn.ended')!
-    // 세션 좌표가 붙는다 — 붙지 않으면 renderer 가 어느 세션의 계기인지 모른다.
-    expect(ended).toEqual({ type: 'turn.ended', sessionId: 's1' })
+    expect(messageIndex).toBeGreaterThan(-1)
+    expect(usageIndex).toBeGreaterThan(messageIndex)
+    expect(idleIndex).toBeGreaterThan(usageIndex)
+    expect(updates[idleIndex]).toMatchObject({
+      sessionUpdate: 'state_update',
+      state: 'idle',
+      stopReason: 'end_turn'
+    })
   })
 
-  it('마지막 메시지 뒤에 발화해도 꼬리 드레인이 흘리지 않는다', async () => {
-    const batches = await run([INIT, RESULT, fireStop()])
-    const flat = batches.flat()
+  it('마지막 메시지 뒤에 발화해도 오류 없이 끝난다', async () => {
+    const updates = await run([INIT, RESULT, fireStop()])
 
-    expect(flat.filter((event) => event.type === 'turn.ended')).toHaveLength(1)
-    // 꼬리 배치는 별도 sequence 로 나온다 — result 배치에 끼워 넣은 것이 아니다.
-    expect(batches[batches.length - 1].map((event) => event.type)).toEqual(['turn.ended'])
+    expect(updates.some(isErrorState)).toBe(false)
+    expect(updates.some((event) => event.sessionUpdate === 'state_update' && event.state === 'idle')).toBe(
+      true
+    )
   })
 
-  it('한 턴에 두 번 발화하면 계기도 둘이다 — 신호가 합쳐지지 않는다', async () => {
-    const batches = await run([INIT, fireStop(), fireStop(), RESULT])
+  it('한 턴에 두 번 발화해도 오류 없이 `idle` 로 닫힌다', async () => {
+    const updates = await run([INIT, fireStop(), fireStop(), RESULT])
 
-    expect(batches.flat().filter((event) => event.type === 'turn.ended')).toHaveLength(2)
+    expect(updates.some(isErrorState)).toBe(false)
+    expect(
+      updates.filter((event) => event.sessionUpdate === 'state_update' && event.state === 'idle')
+    ).toMatchObject([{ sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }])
   })
 
-  it('Stop 예약 스냅샷을 종료 배치의 telemetry보다 먼저 전달한다', async () => {
+  it('Stop 예약 스냅샷을 종료의 usage_update 보다 먼저 전달한다', async () => {
     const schedules = [
       { id: 'cron1', schedule: '*/5 * * * *', recurring: true, prompt: '빌드 확인' }
     ]
-    const batches = await run([INIT, ASSISTANT, fireStop({ session_crons: schedules }), RESULT])
-    const terminal = batches.at(-1)!
+    const updates = await run([INIT, ASSISTANT, fireStop({ session_crons: schedules }), RESULT])
+    const scheduleIndex = updates.findIndex((event) => event.sessionUpdate === OO_SCHEDULES_UPDATE)
+    const usageIndex = updates.findIndex((event) => event.sessionUpdate === 'usage_update')
+    const idleIndex = updates.findIndex(
+      (event) => event.sessionUpdate === 'state_update' && event.state === 'idle'
+    )
 
-    expect(terminal[0]).toEqual({
-      type: 'session.schedules',
-      sessionId: 's1',
+    expect(scheduleIndex).toBeGreaterThan(-1)
+    expect(updates[scheduleIndex]).toEqual({
+      sessionUpdate: OO_SCHEDULES_UPDATE,
       schedules,
       pendingWakeup: false
     })
-    expect(terminal.at(-1)).toEqual({ type: 'turn.ended', sessionId: 's1' })
-    expect(terminal.some((event) => event.type === 'telemetry')).toBe(true)
+    expect(scheduleIndex).toBeLessThan(usageIndex)
+    expect(usageIndex).toBeLessThan(idleIndex)
   })
 
   it('명시적인 빈 예약 배열은 목록을 비우고, 누락/잘못된 배열은 목록을 지우지 않는다', async () => {
-    const batches = await run([
+    const updates = await run([
       INIT,
       fireStop({ session_crons: [] }),
       RESULT,
@@ -297,21 +352,21 @@ describe('claude.ts 턴 종료 배선 (D25·D26 · VP-72 · EP-46 ①②)', () =
       fireStop({ session_crons: null }),
       RESULT
     ])
-    expect(batches.flat().filter((event) => event.type === 'session.schedules')).toEqual([
-      { type: 'session.schedules', sessionId: 's1', schedules: [], pendingWakeup: false }
+    expect(updates.filter((event) => event.sessionUpdate === OO_SCHEDULES_UPDATE)).toEqual([
+      { sessionUpdate: OO_SCHEDULES_UPDATE, schedules: [], pendingWakeup: false }
     ])
-    expect(batches.flat().filter((event) => event.type === 'turn.ended')).toHaveLength(4)
   })
 
-  it('마지막 SDK 메시지 이후의 Stop도 예약과 종료 신호를 함께 드레인한다', async () => {
+  it('마지막 SDK 메시지 이후의 Stop도 예약 스냅샷을 드레인한다', async () => {
     const schedules = [
       { id: 'loop1', schedule: '15 8 * * *', recurring: false, prompt: '/loop 확인' }
     ]
-    const batches = await run([INIT, RESULT, fireStop({ session_crons: schedules })])
-    expect(batches.at(-1)).toEqual([
-      { type: 'session.schedules', sessionId: 's1', schedules, pendingWakeup: false },
-      { type: 'turn.ended', sessionId: 's1' }
-    ])
+    const updates = await run([INIT, RESULT, fireStop({ session_crons: schedules })])
+    expect(updates.at(-1)).toEqual({
+      sessionUpdate: OO_SCHEDULES_UPDATE,
+      schedules,
+      pendingWakeup: false
+    })
   })
 
   it.each([
@@ -368,21 +423,20 @@ describe('claude.ts 턴 종료 배선 (D25·D26 · VP-72 · EP-46 ①②)', () =
           }
         }
       ]
-      const batches = await run(script)
-      expect(batches[2]).toContainEqual({
-        type: 'session.schedules',
-        sessionId: 's1',
+      const updates = await run(script)
+      const snapshots = updates.filter((event) => event.sessionUpdate === OO_SCHEDULES_UPDATE)
+      expect(snapshots[0]).toEqual({
+        sessionUpdate: OO_SCHEDULES_UPDATE,
         schedules: [],
         pendingWakeup: true
       })
-      expect(batches.flat().filter((event) => event.type === 'session.schedules')).toEqual([
-        { type: 'session.schedules', sessionId: 's1', schedules: [], pendingWakeup: true },
+      expect(snapshots).toEqual([
+        { sessionUpdate: OO_SCHEDULES_UPDATE, schedules: [], pendingWakeup: true },
         ...(schedules !== undefined
-          ? [{ type: 'session.schedules', sessionId: 's1', schedules, pendingWakeup: false }]
+          ? [{ sessionUpdate: OO_SCHEDULES_UPDATE, schedules, pendingWakeup: false }]
           : []),
         {
-          type: 'session.schedules',
-          sessionId: 's1',
+          sessionUpdate: OO_SCHEDULES_UPDATE,
           schedules: schedules ?? [],
           pendingWakeup: schedules === undefined
         }
@@ -418,7 +472,7 @@ describe('claude.ts 턴 종료 배선 (D25·D26 · VP-72 · EP-46 ①②)', () =
   ])(
     'Stop callback이 $name 영수증 소비보다 앞서도 전체 목록이 마지막 정본이다 (terminal=$terminal)',
     async ({ name, input, output, terminal }) => {
-      const batches = await run([
+      const updates = await run([
         INIT,
         {
           type: 'assistant',
@@ -434,21 +488,23 @@ describe('claude.ts 턴 종료 배선 (D25·D26 · VP-72 · EP-46 ①②)', () =
         },
         ...(terminal ? [RESULT] : [])
       ])
-      const snapshots = batches.flat().filter((event) => event.type === 'session.schedules')
+      const snapshots = updates.filter((event) => event.sessionUpdate === OO_SCHEDULES_UPDATE)
       expect(snapshots).toHaveLength(2)
       expect(snapshots.at(-1)).toEqual({
-        type: 'session.schedules',
-        sessionId: 's1',
+        sessionUpdate: OO_SCHEDULES_UPDATE,
         schedules: [],
         pendingWakeup: false
       })
-      expect(batches.at(-1)?.[0]).toEqual(snapshots.at(-1))
-      if (terminal) expect(batches.at(-1)?.at(-1)).toMatchObject({ type: 'telemetry' })
+      if (terminal) {
+        const lastScheduleIndex = updates.lastIndexOf(snapshots.at(-1)!)
+        const usageIndex = updates.findIndex((event) => event.sessionUpdate === 'usage_update')
+        expect(lastScheduleIndex).toBeLessThan(usageIndex)
+      }
     }
   )
 
   it('Stop 스냅샷이 큐에 있는 채로 스트림이 실패해도 늦은 영수증 뒤에 정본을 적용한다', async () => {
-    const batches = await run([
+    const updates = await run([
       INIT,
       {
         type: 'assistant',
@@ -468,17 +524,23 @@ describe('claude.ts 턴 종료 배선 (D25·D26 · VP-72 · EP-46 ①②)', () =
         throw new Error('transport closed')
       }
     ])
-    expect(batches.at(-1)?.[0]).toEqual({
-      type: 'session.schedules',
-      sessionId: 's1',
+    const snapshots = updates.filter((event) => event.sessionUpdate === OO_SCHEDULES_UPDATE)
+    expect(snapshots).toHaveLength(2)
+    expect(snapshots[0]).toEqual({
+      sessionUpdate: OO_SCHEDULES_UPDATE,
+      schedules: [],
+      pendingWakeup: true
+    })
+    expect(snapshots.at(-1)).toEqual({
+      sessionUpdate: OO_SCHEDULES_UPDATE,
       schedules: [],
       pendingWakeup: false
     })
-    expect(batches.at(-1)?.at(-1)).toMatchObject({ type: 'error' })
+    expect(updates.some(isErrorState)).toBe(true)
   })
 
   it('SDK가 user wire를 생략한 자동 입력도 첫 응답 전에 한 번 보존한다', async () => {
-    const batches = await run([
+    const updates = await run([
       INIT,
       firePrompt('hello'),
       ASSISTANT,
@@ -488,14 +550,19 @@ describe('claude.ts 턴 종료 배선 (D25·D26 · VP-72 · EP-46 ①②)', () =
       fireStop({ session_crons: [] }),
       RESULT
     ])
-    const received = batches.flat().filter((event) => event.type === 'input.received')
+    const received = originInputs(updates)
     expect(received).toHaveLength(1)
-    expect(received[0]).toMatchObject({ text: '정기 확인', origin: { kind: 'automatic' } })
-    expect(batches[3].map((event) => event.type)).toEqual(['input.received', 'message.completed'])
+    expect(received[0]).toMatchObject({
+      sessionUpdate: 'user_message',
+      content: [{ type: 'text', text: '정기 확인' }],
+      _meta: { [ACP_ORIGIN_META]: { kind: 'automatic' } }
+    })
+    const receivedIndex = updates.indexOf(received[0])
+    expect(updates[receivedIndex + 1]?.sessionUpdate).toBe('agent_message')
   })
 
   it('hook와 실제 channel wire를 합쳐 출처가 있는 메시지 하나만 보존한다', async () => {
-    const batches = await run([
+    const updates = await run([
       INIT,
       firePrompt('hello'),
       ASSISTANT,
@@ -511,19 +578,21 @@ describe('claude.ts 턴 종료 배선 (D25·D26 · VP-72 · EP-46 ①②)', () =
       ASSISTANT,
       RESULT
     ])
-    expect(batches.flat().filter((event) => event.type === 'input.received')).toEqual([
+    expect(originInputs(updates)).toEqual([
       {
-        type: 'input.received',
-        sessionId: 's1',
-        text: 'CI failed',
-        origin: { kind: 'channel', label: 'CI', format: 'plain' },
-        uuid: 'channel-1',
-        nativeMessageId: 'channel-1'
+        sessionUpdate: 'user_message',
+        messageId: 'channel-1',
+        content: [{ type: 'text', text: 'CI failed' }],
+        _meta: {
+          [ACP_ORIGIN_META]: { kind: 'channel', label: 'CI', format: 'plain' },
+          [NATIVE_MESSAGE_META]: 'channel-1'
+        }
       }
     ])
   })
 
   it('initial/prelude/후속 실제 송신을 hook 자동수신에서 제외한다', async () => {
+    const updates: OoAcpSessionUpdate[] = []
     h.state.script = [
       INIT,
       firePrompt('prelude\nhello'),
@@ -541,30 +610,49 @@ describe('claude.ts 턴 종료 배선 (D25·D26 · VP-72 · EP-46 ①②)', () =
     ]
     const live = await sendPrepared(new ClaudeAdapter(), {
       ...req(),
-      preludes: [{ ids: ['p'], text: 'prelude', uuid: 'p', createdAt: 1 }]
+      preludes: [{ ids: ['p'], text: 'prelude', uuid: 'p', createdAt: 1 }],
+      acpClient: {
+        update: ({ update }) => {
+          if (update.sessionUpdate !== 'config_option_update') updates.push(update)
+        },
+        extension: ({ update }) => {
+          updates.push(update)
+        }
+      }
     })
-    const events: NormalizedEvent[] = []
-    for await (const batch of live.eventBatches) events.push(...batch.events)
-    expect(events.filter((event) => event.type === 'error')).toEqual([])
+    await live.run()
+    expect(updates.filter(isErrorState)).toEqual([])
     // 같은 문자열이 다음에 외부에서 재발화한 한 건만 남는다.
-    expect(events.filter((event) => event.type === 'input.received')).toMatchObject([
-      { text: 'follow-up', origin: { kind: 'automatic' } }
+    expect(originInputs(updates)).toMatchObject([
+      {
+        sessionUpdate: 'user_message',
+        content: [{ type: 'text', text: 'follow-up' }],
+        _meta: { [ACP_ORIGIN_META]: { kind: 'automatic' } }
+      }
     ])
   })
 
   it('첫 모델 출력 전 provider 오류도 이미 수신한 자동 입력을 잃지 않는다', async () => {
-    const batches = await run([
+    const updates = await run([
       INIT,
       firePrompt('외부 확인'),
       async () => {
         throw new Error('provider failed')
       }
     ])
-    expect(batches.at(-1)?.map((event) => event.type)).toEqual(['input.received', 'error'])
+    const receivedIndex = updates.findIndex(
+      (event) =>
+        event.sessionUpdate === 'user_message' &&
+        Boolean(event._meta && ACP_ORIGIN_META in event._meta)
+    )
+    const errorIndex = updates.findIndex(isErrorState)
+    expect(receivedIndex).toBeGreaterThan(-1)
+    expect(errorIndex).toBeGreaterThan(receivedIndex)
   })
 
   it('records a provider reminder once before its response without adding another SDK prompt', async () => {
     const text = '<system-reminder>Review the completed task.</system-reminder>'
+    const updates: OoAcpSessionUpdate[] = []
     h.state.script = [
       INIT,
       firePrompt('hello', 'sdk'),
@@ -584,30 +672,47 @@ describe('claude.ts 턴 종료 배선 (D25·D26 · VP-72 · EP-46 ①②)', () =
       ASSISTANT,
       RESULT
     ]
-    const live = await sendPrepared(new ClaudeAdapter(), req())
+    const live = await sendPrepared(new ClaudeAdapter(), {
+      ...req(),
+      acpClient: {
+        update: ({ update }) => {
+          if (update.sessionUpdate !== 'config_option_update') updates.push(update)
+        },
+        extension: ({ update }) => {
+          updates.push(update)
+        }
+      }
+    })
     const input = h.queryMock.mock.calls[0][0].prompt![Symbol.asyncIterator]()
     expect(await input.next()).toMatchObject({
       done: false,
       value: { type: 'user', message: { content: 'hello' } }
     })
-    const events: NormalizedEvent[] = []
     try {
-      for await (const batch of live.eventBatches) events.push(...batch.events)
+      await live.run()
     } finally {
       live.close()
     }
-    expect(events.filter((event) => event.type === 'input.received')).toEqual([
+    expect(originInputs(updates)).toEqual([
       {
-        type: 'input.received',
-        sessionId: 's1',
-        uuid: 'reminder-1',
-        nativeMessageId: 'reminder-1',
-        text,
-        origin: { kind: 'automatic', format: 'system-reminder' }
+        sessionUpdate: 'user_message',
+        messageId: 'reminder-1',
+        content: [{ type: 'text', text }],
+        _meta: {
+          [ACP_ORIGIN_META]: { kind: 'automatic', format: 'system-reminder' },
+          [NATIVE_MESSAGE_META]: 'reminder-1'
+        }
       }
     ])
-    const receivedIndex = events.findIndex((event) => event.type === 'input.received')
-    expect(events[receivedIndex + 1]?.type).toBe('message.completed')
+    const receivedIndex = updates.findIndex(
+      (event) =>
+        event.sessionUpdate === 'user_message' &&
+        Boolean(event._meta && ACP_ORIGIN_META in event._meta)
+    )
+    const nextNonProvider = updates
+      .slice(receivedIndex + 1)
+      .find((event) => event.sessionUpdate !== '_com.orcinus-orca/provider_message')
+    expect(nextNonProvider?.sessionUpdate).toBe('agent_message')
     expect(await input.next()).toEqual({ done: true, value: undefined })
     expect(h.queryMock).toHaveBeenCalledTimes(1)
   })

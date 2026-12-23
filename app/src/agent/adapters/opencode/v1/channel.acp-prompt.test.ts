@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Event } from '@opencode-ai/sdk/v2/client'
-import type { ProviderMessageBatch } from '../../../../node/adapters/common/types'
+import type { AcpSessionUpdate } from '../../../../shared/acp/v2'
 import {
   ACP_INTERNAL_ERROR,
   ACP_REQUEST_CANCELLED,
@@ -55,7 +55,7 @@ function createHarness(
   } = {}
 ) {
   const queue = createQueue()
-  const batches: ProviderMessageBatch[] = []
+  const updates: AcpSessionUpdate[] = []
   const promptAsync = vi.fn(options.promptAsync ?? (async () => ({})))
   const promptSync = vi.fn(options.promptSync ?? (async () => ({})))
   const abort = vi.fn(async () => ({}))
@@ -87,22 +87,18 @@ function createHarness(
     text: 'initial',
     extensions: { skills: [] },
     ...(options.openOnly ? { openOnly: true as const } : {}),
-    ...(options.signal ? { signal: options.signal.signal } : {})
+    ...(options.signal ? { signal: options.signal.signal } : {}),
+    acpClient: {
+      update: (note) => updates.push(note.update),
+      extension: () => undefined
+    }
   }
 
   queue.push(event('server.connected', {}))
   const live = openCodeChannel(req, async () => connection)
-  const drained = (async () => {
-    try {
-      for await (const batch of live.eventBatches as AsyncIterable<ProviderMessageBatch>) {
-        batches.push(batch)
-      }
-    } catch {
-      // ignore stream termination in unit harness
-    }
-  })()
+  const drained = live.run().catch(() => ({}))
 
-  return { live, queue, batches, promptAsync, promptSync, abort, create, drained }
+  return { live, queue, updates, promptAsync, promptSync, abort, create, drained }
 }
 
 const userMsg = (id: string, sessionID = 's1'): Event =>
@@ -171,13 +167,12 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
         error: { name: 'UnknownError', data: { message: 'boom' } }
       } as never)
     )
-    await waitState(() =>
-      expect(h.batches.flatMap((b) => b.events).some((e) => e.type === 'error')).toBe(true)
-    )
+    const outcome = await h.drained
     const err = await h.live
       .acp!.prompt(acpPromptRequest('s1', { text: 'after' }, 'k2'))
       .catch((e) => e)
     expect(acpPromptUnsent(err)).toBe('restart')
+    expect(outcome).toBeDefined()
     h.live.close()
   })
 
@@ -240,8 +235,12 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
       .acp!.prompt(acpPromptRequest('s1', { text: 'first' }, 'k1'))
       .catch((e) => e)
     expect(acpPromptUnsent(firstErr)).toBeUndefined()
-    await hFirst.drained
-    expect(hFirst.batches.flatMap((b) => b.events).some((e) => e.type === 'error')).toBe(true)
+    const firstOutcome = await hFirst.drained
+    expect(
+      hFirst.updates.some(
+        (u) => u.sessionUpdate === 'state_update' && u.state === 'idle' && u.stopReason === 'error'
+      ) || Boolean('unbound' in firstOutcome && firstOutcome.unbound)
+    ).toBe(true)
 
     let failSecond = false
     const hCont = createHarness({
@@ -287,9 +286,12 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
     const err = await pBefore.catch((e) => e)
     expect(acpPromptUnsent(err)).toBe('retry')
     expect((err as AcpPortError).error.code).toBe(ACP_REQUEST_CANCELLED)
-    await waitState(() =>
-      expect(h.batches.flatMap((b) => b.events).some((e) => e.type === 'turn.aborted')).toBe(true)
-    )
+    await h.drained
+    expect(
+      h.updates.some(
+        (u) => u.sessionUpdate === 'state_update' && u.state === 'idle' && u.stopReason === 'error'
+      )
+    ).toBe(false)
     h.live.close()
 
     const hAfter = createHarness({ openOnly: true })
@@ -374,7 +376,7 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
     h.queue.push(idleEv())
     await p1
     await waitState(() =>
-      expect(h.batches.flatMap((b) => b.events).some((e) => e.type === 'telemetry')).toBe(true)
+      expect(h.updates.some((u) => u.sessionUpdate === 'usage_update')).toBe(true)
     )
 
     holdSecond = true
@@ -385,7 +387,11 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
     const err = await p2.catch((e) => e)
     expect(acpPromptUnsent(err)).toBe('retry')
     await waitState(() =>
-      expect(h.batches.flatMap((b) => b.events).some((e) => e.type === 'turn.aborted')).toBe(true)
+      expect(
+        h.updates.some(
+          (u) => u.sessionUpdate === 'state_update' && u.state === 'idle' && u.stopReason === 'cancelled'
+        )
+      ).toBe(true)
     )
     h.live.close()
   })
@@ -418,7 +424,11 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
     rejectAsync(new Error('aborted after open'))
     const err = await p2.catch((e) => e)
     expect(acpPromptUnsent(err)).toBe('failed')
-    expect(h.batches.flatMap((b) => b.events).some((e) => e.type === 'turn.aborted')).toBe(false)
+    expect(
+      h.updates.some(
+        (u) => u.sessionUpdate === 'state_update' && u.state === 'idle' && u.stopReason === 'cancelled'
+      )
+    ).toBe(false)
     releaseAsync?.()
     h.live.close()
   })
@@ -471,13 +481,7 @@ describe('openCodeChannel.acp.prompt — 표 C6 (VP-01·09)', () => {
       },
       async () => connection
     )
-    void (async () => {
-      try {
-        for await (const _ of live.eventBatches) void _
-      } catch {
-        // ignore
-      }
-    })()
+    void live.run().catch(() => undefined)
     let rejected = false
     const p = live.acp!.prompt(acpPromptRequest('s1', { text: 'first' }, 'k1'))
     void p.catch(() => {

@@ -6,7 +6,7 @@ import type { AcpClientPort } from '../../adapters/common/acp-port'
 import type { ProcessorEvent } from '../../contracts/session-facts'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { LiveChannel } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import type { TurnPersistSink } from '../../features/chat/turn-sinks'
 import { makeCanUseTool } from '../../adapters/claude/adapter'
@@ -62,7 +62,7 @@ function owner(sessionId: string | null): {
 }
 
 function persistentChannel(): {
-  live: LiveChannel
+  live: LiveTurn
   bind: (acpClient?: AcpClientPort) => void
   close: ReturnType<typeof vi.fn>
   pushTurn: ReturnType<typeof vi.fn>
@@ -80,7 +80,7 @@ function persistentChannel(): {
     closed = true
     wake?.()
   })
-  const live: LiveChannel = {
+  const live: LiveTurn = {
     run: async () => {
       while (!closed) {
         while (queue.length) client?.update(queue.shift()!)

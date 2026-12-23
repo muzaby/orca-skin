@@ -27,9 +27,9 @@ const INVENTORY = [
   { id: 'ipcChannels', label: 'IPC 채널', source: 'app/src/shared/ipc.ts' },
   { id: 'ipcDomains', label: 'IPC 도메인', source: 'app/src/shared/ipc.ts' },
   {
-    id: 'normalizedEventVariants',
-    label: 'NormalizedEvent variant',
-    source: 'app/src/shared/ipc.ts'
+    id: 'sessionEventTypes',
+    label: '세션 이벤트 종류',
+    source: 'app/src/shared/session-events.ts'
   },
   { id: 'settingsKeys', label: 'settings 키', source: 'app/src/node/shared/protocol.ts' },
   {
@@ -100,8 +100,8 @@ export function parseTopLevelKeys(source, declaration) {
 }
 
 /**
- * discriminated union 의 멤버 수를 센다. 멤버는 인라인 오브젝트(`| { type: '…' }`)이거나
- * 참조 타입(`| ChatActivitySnapshot`)이라 둘 다 세야 한다 — 인라인만 세면 참조 멤버가 누락된다.
+ * union 의 멤버 수를 센다. 멤버는 문자열(`| 'session.message'`)이거나 인라인 오브젝트(`| { type: '…' }`)이거나
+ * 참조 타입(`| ChatActivitySnapshot`)이라 셋 다 세야 한다 — 하나만 세면 나머지 멤버가 누락된다.
  */
 export function parseUnionMembers(source, declaration) {
   const start = source.indexOf(declaration)
@@ -115,14 +115,18 @@ export function parseUnionMembers(source, declaration) {
 
   for (const rawLine of body.split('\n')) {
     const line = rawLine.trim()
-    // 최상위(depth 0)에서 새 export 를 만나면 union 이 끝난 것이다.
-    if (depth === 0 && /^export\s/.test(line)) break
+    // 최상위(depth 0)에서 새 선언을 만나면 union 이 끝난 것이다.
+    if (depth === 0 && /^(?:export|type|interface|const)\s/.test(line)) break
 
     if (depth === 0 && line.startsWith('|')) {
       // 새 멤버의 시작. 참조 타입(`| Foo`)이거나, 판별자가 같은 줄에 있거나(한 줄 멤버),
       // 다음 줄들에 있다(여러 줄 멤버). 세 경우를 다 봐야 한다.
       const reference = line.match(/^\|\s*([A-Z][\w]*)\s*$/)
-      if (reference) {
+      const literal = line.match(/^\|\s*'([^']+)'\s*$/)
+      if (literal) {
+        inline.push(literal[1])
+        pendingMember = false
+      } else if (reference) {
         referenced.push(reference[1])
         pendingMember = false
       } else {
@@ -177,15 +181,18 @@ export function countInventory(appDir) {
   const protocolSource = readFileSync(join(appDir, 'src', 'node', 'shared', 'protocol.ts'), 'utf8')
 
   const { channels, domains } = parseChannels(ipcSource)
-  const variants = parseUnionMembers(ipcSource, 'export type NormalizedEvent =')
+  const eventTypes = parseUnionMembers(
+    readFileSync(join(appDir, 'src', 'shared', 'session-events.ts'), 'utf8'),
+    'export type SessionEventType ='
+  )
   const settingsKeys = parseTopLevelKeys(protocolSource, 'export const SettingsSchema = z.object(')
 
   return {
     ipcChannels: { count: channels.length, items: channels },
     ipcDomains: { count: domains.length, items: domains.map(([name, n]) => `${name} ${n}`) },
-    normalizedEventVariants: {
-      count: variants.total,
-      items: [...variants.inline, ...variants.referenced].sort()
+    sessionEventTypes: {
+      count: eventTypes.total,
+      items: [...eventTypes.inline, ...eventTypes.referenced].sort()
     },
     settingsKeys: { count: settingsKeys.length, items: settingsKeys.slice().sort() },
     mainSlices: (() => {
@@ -290,7 +297,10 @@ export const PROSE_PATTERNS = [
     id: 'migrations',
     re: /마이그레이션\s*\*{0,2}\d+\s*\*{0,2}\s*종|마이그레이션\s*\*{0,2}\d+\s*\*{0,2}(?=\s*(?:종|개|\)|,|\.))/g
   },
-  { id: 'normalizedEventVariants', re: /variant\s*\*{0,2}\d+\s*\*{0,2}\s*종/g },
+  {
+    id: 'sessionEventTypes',
+    re: /(?:variant|세션 이벤트(?:\s*종류)?)\s*\*{0,2}\d+\s*\*{0,2}\s*종/g
+  },
   {
     id: 'ipcHandlers',
     re: /핸들러\s*\*{0,2}\d+\s*\*{0,2}\s*종|handlers[^\n|]{0,16}?\*{0,2}\d+\s*\*{0,2}\s*종/g

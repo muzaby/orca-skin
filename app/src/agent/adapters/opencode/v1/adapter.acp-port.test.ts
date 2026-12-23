@@ -9,9 +9,7 @@ import { openCodeChannel } from './channel'
 vi.mock('../../../../node/infra/error-report', () => ({ reportError: vi.fn() }))
 vi.mock('./channel', () => ({
   openCodeChannel: vi.fn(() => ({
-    eventBatches: (async function* () {
-      yield* []
-    })(),
+    run: async () => ({}),
     close: () => undefined
   }))
 }))

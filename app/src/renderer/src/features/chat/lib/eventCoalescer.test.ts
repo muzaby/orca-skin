@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { createEventCoalescer, type CoalescerScheduler, type DeltaEvent } from './eventCoalescer'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
 import type { SessionEvent } from '../../../../../shared/session-events'
-import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
+import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
 
 // 주입 가능한 fake scheduler — schedule 된 콜백을 수동으로 tick() 해 rAF 를 흉내낸다.
 function fakeScheduler(): CoalescerScheduler & { tick: () => void; pending: () => boolean } {
@@ -25,19 +24,19 @@ function fakeScheduler(): CoalescerScheduler & { tick: () => void; pending: () =
   }
 }
 
-const delta = (text: string): NormalizedEvent =>
+const delta = (text: string): LegacySessionEvent =>
   ({
     type: 'message.delta',
     sessionId: 's',
     delta: { text }
-  }) as NormalizedEvent
+  }) as LegacySessionEvent
 
-const completed = (text: string): NormalizedEvent =>
+const completed = (text: string): LegacySessionEvent =>
   ({
     type: 'message.completed',
     sessionId: 's',
     message: { text }
-  }) as NormalizedEvent
+  }) as LegacySessionEvent
 
 describe('createEventCoalescer', () => {
   function createSink(out: Array<SessionEvent | readonly DeltaEvent[]>): {

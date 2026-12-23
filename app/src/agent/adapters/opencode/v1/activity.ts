@@ -1,6 +1,6 @@
 import type { Event } from '@opencode-ai/sdk/v2'
 import { acpChildSession } from '../../common/acp-content'
-import type { NormalizedEvent } from '../../../../shared/ipc'
+import type { HarnessEvent } from '../../common/harness-event'
 import type { BackgroundFact } from '../../../../shared/background-task'
 import { OpenCodeEventMapper } from './map'
 import { nativeTaskCompletion, OpenCodeNativeInputs } from './native-input'
@@ -21,12 +21,12 @@ function taskIdentity(nativeId: string, parent: string): string {
 }
 
 function childEvents(
-  events: NormalizedEvent[],
+  events: HarnessEvent[],
   child: Child,
   sessionId: string,
   nativeId: string
-): NormalizedEvent[] {
-  return events.flatMap((value): NormalizedEvent[] => {
+): HarnessEvent[] {
+  return events.flatMap((value): HarnessEvent[] => {
     switch (value.type) {
       case 'message.delta':
       case 'message.completed':
@@ -101,15 +101,15 @@ export class OpenCodeActivityMapper {
     )
   }
 
-  finish(): NormalizedEvent[] {
+  finish(): HarnessEvent[] {
     const children = [...this.children].flatMap(([id, child]) =>
       child.background ? [] : childEvents(child.mapper.finish(), child, this.sessionId, id)
     )
     return [...children, ...this.root.finish()]
   }
 
-  map(event: Event): { events: NormalizedEvent[]; facts: BackgroundFact[] } {
-    const result: { events: NormalizedEvent[]; facts: BackgroundFact[] } = {
+  map(event: Event): { events: HarnessEvent[]; facts: BackgroundFact[] } {
+    const result: { events: HarnessEvent[]; facts: BackgroundFact[] } = {
       events: [],
       facts: []
     }

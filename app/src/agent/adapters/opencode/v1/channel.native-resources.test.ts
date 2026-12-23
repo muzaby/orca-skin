@@ -55,10 +55,9 @@ it('shares one configuration read between plugin and skill projections in a chan
     },
     async () => connection
   )
-  const iterator = live.eventBatches[Symbol.asyncIterator]()
+  const run = live.run()
   try {
-    await iterator.next()
-    await iterator.next()
+    await vi.waitFor(() => expect(calls).toContain('/session/s1/prompt_async'))
     const inventory = await live.nativeResources!()
     expect(inventory.state).toBe('connected')
     expect(inventory.items).toContainEqual(
@@ -71,7 +70,7 @@ it('shares one configuration read between plugin and skill projections in a chan
   } finally {
     live.close()
     pending.resolve({ done: true, value: undefined })
-    await iterator.return?.()
+    await run
   }
 })
 
@@ -120,13 +119,12 @@ it('submits mentioned Orcinus orca servers under their session alias and native 
     },
     async () => connection
   )
-  const iterator = live.eventBatches[Symbol.asyncIterator]()
+  const run = live.run()
   try {
-    void iterator.next()
     expect(await mentioned.promise).toEqual(['orcinus_orca_b_jira', 'docs'])
   } finally {
     live.close()
     pending.resolve({ done: true, value: undefined })
-    await iterator.return?.()
+    await run
   }
 })

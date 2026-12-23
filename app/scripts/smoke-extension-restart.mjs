@@ -204,11 +204,11 @@ async function verify(root, out) {
       const error = events.find((event) => event.type === 'error')
       assert.ok(!error, JSON.stringify(error))
       assert.ok(
-        events.some((event) => event.type === 'turn.ended'),
+        events.some((event) => event.type === 'session.state' && event.state === 'idle'),
         JSON.stringify(events.map((event) => event.type))
       )
       const echo = events.filter(
-        (event) => event.type === 'message.committed' && event.text === mark
+        (event) => event.type === 'prompt.accepted' && event.text === mark
       )
       assert.equal(echo.length, 1)
       const own = records.filter((record) => record.mark === mark)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AcpPromptRequest, AcpPromptResponse } from '../../../shared/acp/v2'
 import type { ProcessorEvent } from '../../contracts/session-facts'
-import type { LiveChannel } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { acpPromptUnsentError, type AcpAgentPort } from '../../adapters/common/acp-port'
@@ -23,7 +23,7 @@ function createFixture(
 ) {
   const prompts: AcpPromptRequest[] = []
   let closes = 0
-  const open = (req: TurnRequest): LiveChannel => {
+  const open = (req: TurnRequest): LiveTurn => {
     const client = req.acpClient
     const respond = (): void => {
       client?.update({

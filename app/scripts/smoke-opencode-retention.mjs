@@ -327,20 +327,26 @@ async function stage(name, action) {
   stages.push(row)
   console.log(JSON.stringify(row))
 }
-let live, iterator
+let live, liveRun, idleWaiter
 let turnInFlight = false
 adapter.configureResourceActivity?.(() => !turnInFlight)
-async function finishTurn() {
-  for (;;) {
-    const next = await iterator.next()
-    if (next.done) throw new Error('channel ended')
-    const error = next.value.events.find((event) => event.type === 'error')
-    if (error) throw new Error(error.error?.message || 'turn failed')
-    if (next.value.events.some((event) => event.type === 'turn.ended')) {
-      turnInFlight = false
-      return
+const retentionClient = {
+  update: (note) => {
+    const u = note.update
+    if (u.sessionUpdate === 'state_update' && u.state === 'idle') {
+      const err = u._meta?.['com.orcinus-orca/error']
+      if (err) idleWaiter?.reject(new Error(err.message || 'turn failed'))
+      else idleWaiter?.resolve()
+      idleWaiter = undefined
     }
-  }
+  },
+  extension: () => undefined
+}
+async function finishTurn() {
+  const waiter = Promise.withResolvers()
+  idleWaiter = waiter
+  await waiter.promise
+  turnInFlight = false
 }
 const deadline = setTimeout(() => {
   adapter.close()
@@ -394,12 +400,14 @@ try {
       providerSettings,
       model: 'fixture/model',
       text: 'Say local.',
-      extensions: { skills: [], managedMcp: managed.snapshot() }
+      extensions: { skills: [], managedMcp: managed.snapshot() },
+      acpClient: retentionClient
     })
-    iterator = live.eventBatches[Symbol.asyncIterator]()
+    liveRun = live.run().catch(() => undefined)
     await finishTurn()
   })
   await stage('second-send', async () => {
+    void liveRun
     await live.pushTurn({ text: 'Say local again.' })
     await finishTurn()
   })
@@ -441,7 +449,7 @@ try {
   })
   await stage('idle-expiry', async () => {
     live.close()
-    await iterator.return()
+    await liveRun
     live = undefined
     await delay(91_000)
   })

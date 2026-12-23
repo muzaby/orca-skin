@@ -1,18 +1,23 @@
 import { describe, expect, it, vi, type Mock } from 'vitest'
 import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
-import type { DiffRequirementAnchor, NormalizedEvent } from '../../../shared/ipc'
+import type { DiffRequirementAnchor } from '../../../shared/ipc'
+import type { LegacySessionEvent } from '../../../shared/message-identity.testfixture'
 import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
 import type { TurnContinuation, TurnRequest } from '../../adapters/common/turn'
 import type { AcpClientPort, AcpLifecycleSignal } from '../../adapters/common/acp-port'
 import { createAcpContent } from '../../adapters/common/acp-content'
 import { applyAcpSignals, createAcpLifecycle } from '../../adapters/common/acp-lifecycle'
-import { channelRun } from '../../adapters/common/channel-run'
+type TestBatch = { sequence: number; events: readonly LegacySessionEvent[] }
+const runBatches = (batches: AsyncIterable<TestBatch>, lifecycle: { readonly unbound: readonly import('../../../shared/ipc').ClassifiedError[] }) => async () => {
+  for await (const batch of batches) void batch
+  return { unbound: lifecycle.unbound }
+}
 import {
   OO_BACKGROUND_FACT_UPDATE,
   OO_PROVIDER_MESSAGE_UPDATE
 } from '../../adapters/common/acp-extensions'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
-import type { LiveChannel, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { GovernedLiveTurn, RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import type { ProcessorEvent } from '../../contracts/session-facts'
 import type { AbortCause } from '../../contracts/session-state'
@@ -63,14 +68,14 @@ const requirement = (overrides: Partial<DiffRequirementAnchor> = {}): DiffRequir
 
 const clientBinders = new WeakMap<object, (client?: AcpClientPort) => void>()
 
-function bindClient(turn: LiveChannel, req: TurnRequest): LiveChannel {
+function bindClient(turn: LiveTurn, req: TurnRequest): LiveTurn {
   clientBinders.get(turn)?.(req.acpClient)
   return turn
 }
 
 function signalsFor(
   content: ReturnType<typeof createAcpContent>,
-  events: readonly NormalizedEvent[]
+  events: readonly LegacySessionEvent[]
 ): AcpLifecycleSignal[] {
   const out: AcpLifecycleSignal[] = []
   let running = false
@@ -110,7 +115,7 @@ function signalsFor(
     }
   }
   if (running) out.push({ kind: 'running' })
-  out.push(...content.map(events))
+  out.push(...content.map(events as never))
   if (ended) {
     out.push(
       failed
@@ -121,18 +126,18 @@ function signalsFor(
   return out
 }
 
-function live(events: NormalizedEvent[], close = vi.fn()): LiveChannel {
+function live(events: LegacySessionEvent[], close = vi.fn()): LiveTurn {
   let lifecycle = createAcpLifecycle(undefined, 's1')
   const content = createAcpContent()
-  const batches: AsyncIterable<ProviderMessageBatch> = (async function* () {
+  const batches: AsyncIterable<TestBatch> = (async function* () {
     let sequence = 0
     for (const event of events) {
       applyAcpSignals(lifecycle, signalsFor(content, [event]))
       yield { sequence: sequence++, events: [event] }
     }
   })()
-  const turn: LiveChannel = {
-    run: () => channelRun(batches, lifecycle)(),
+  const turn: LiveTurn = {
+    run: () => runBatches(batches, lifecycle)(),
     close,
     setPermissionMode: async () => {},
     interrupt: async () => undefined,
@@ -147,12 +152,12 @@ function live(events: NormalizedEvent[], close = vi.fn()): LiveChannel {
 }
 
 // terminal 없이 오류로 끊기는 스트림.
-async function* dyingBatches(): AsyncGenerator<ProviderMessageBatch> {
+async function* dyingBatches(): AsyncGenerator<TestBatch> {
   yield { sequence: 0, events: [] }
   throw new Error('하네스가 죽었다')
 }
 
-function adapter(turn: LiveChannel): RuntimeSessionAdapter {
+function adapter(turn: LiveTurn): RuntimeSessionAdapter {
   return {
     id: 'claude',
     complete: async () => '',
@@ -198,9 +203,9 @@ describe('SessionRuntime', () => {
   it('채널 스트림이 오류로 끝나면 실패 관측자를 한 번 부른다', async () => {
     const failed = vi.fn()
     const lifecycle = createAcpLifecycle(undefined, 's1')
-    const dying: LiveChannel = {
+    const dying: LiveTurn = {
       ...live([]),
-      run: channelRun(dyingBatches(), lifecycle)
+      run: runBatches(dyingBatches(), lifecycle)
     }
     const runtime = new SessionRuntime(adapter(dying))
 
@@ -280,11 +285,11 @@ function stateUpdate(state: PortState): AcpUpdateSessionNotification {
 }
 
 function channelLive(): {
-  liveTurn: LiveChannel
+  liveTurn: LiveTurn
   adapter: RuntimeSessionAdapter
   state: (foreground: PortState) => void
-  emit: (ev: NormalizedEvent) => void
-  emitBatch: (events: NormalizedEvent[]) => void
+  emit: (ev: LegacySessionEvent) => void
+  emitBatch: (events: LegacySessionEvent[]) => void
   emitProvider: (events: (BackgroundFact | ProviderMessageRecord)[]) => void
   close: ReturnType<typeof vi.fn>
   pushed: TurnContinuation[]
@@ -292,7 +297,7 @@ function channelLive(): {
 } {
   // 상태와 배치는 낸 순서대로 한 줄에 둔다 — 상태가 배치 전에 client 에 닿아야 응답 중이 맞는다.
   const queue: (
-    | { batch: ProviderMessageBatch }
+    | { batch: TestBatch }
     | { foreground: PortState }
     | { provider: (BackgroundFact | ProviderMessageRecord)[] }
   )[] = []
@@ -309,7 +314,7 @@ function channelLive(): {
   })
   const pushed: TurnContinuation[] = []
   const interrupted = vi.fn()
-  const batches: AsyncIterable<ProviderMessageBatch> = (async function* () {
+  const batches: AsyncIterable<TestBatch> = (async function* () {
     while (true) {
       while (queue.length > 0) {
         const item = queue.shift()!
@@ -338,8 +343,8 @@ function channelLive(): {
       })
     }
   })()
-  const liveTurn: LiveChannel = {
-    run: () => channelRun(batches, lifecycle)(),
+  const liveTurn: LiveTurn = {
+    run: () => runBatches(batches, lifecycle)(),
     close,
     pushTurn: async (next) => {
       pushed.push({
@@ -419,12 +424,12 @@ describe('0250 UT-02 — 응답 진행 여부', () => {
   })
 
   it.each([
-    ['수신 유휴', [] as NormalizedEvent[], false],
+    ['수신 유휴', [] as LegacySessionEvent[], false],
     [
       '메인 자동 응답',
       [
         { type: 'message.delta', sessionId: 's1', delta: { text: '자동 응답' } }
-      ] as NormalizedEvent[],
+      ] as LegacySessionEvent[],
       true
     ],
     [
@@ -436,7 +441,7 @@ describe('0250 UT-02 — 응답 진행 여부', () => {
           delta: { text: '백그라운드 응답' },
           parentToolRunId: 'background-task'
         }
-      ] as NormalizedEvent[],
+      ] as LegacySessionEvent[],
       false
     ]
   ])('listen 프레임 + %s의 응답 진행 여부를 판정한다', async (_label, events, responding) => {
@@ -593,9 +598,9 @@ describe('runtime tool channel context', () => {
   it('장수명 채널의 스트림이 오류로 끊기면 실패 관측자를 한 번 부른다 (0324 EP-11)', async () => {
     const failed = vi.fn()
     const lifecycle = createAcpLifecycle(undefined, 's1')
-    const dying: LiveChannel = {
+    const dying: LiveTurn = {
       ...channelLive().liveTurn,
-      run: channelRun(dyingBatches(), lifecycle)
+      run: runBatches(dyingBatches(), lifecycle)
     }
     const runtime = new SessionRuntime(adapter(dying))
 
@@ -611,10 +616,10 @@ describe('runtime tool channel context', () => {
     let die!: () => void
     const gate = new Promise<void>((resolve) => (die = resolve))
     const lifecycle = createAcpLifecycle(undefined, 's1')
-    const dying: LiveChannel = {
+    const dying: LiveTurn = {
       ...live([]),
-      run: channelRun(
-        (async function* (): AsyncGenerator<ProviderMessageBatch> {
+      run: runBatches(
+        (async function* (): AsyncGenerator<TestBatch> {
           yield { sequence: 0, events: [] }
           await gate
           throw new Error('취소 뒤 끊김')
@@ -651,10 +656,10 @@ describe('runtime tool channel context', () => {
     let die!: () => void
     const gate = new Promise<void>((resolve) => (die = resolve))
     const lifecycle = createAcpLifecycle(undefined, 's1')
-    const dying: LiveChannel = {
+    const dying: LiveTurn = {
       ...channelLive().liveTurn,
-      run: channelRun(
-        (async function* (): AsyncGenerator<ProviderMessageBatch> {
+      run: runBatches(
+        (async function* (): AsyncGenerator<TestBatch> {
           yield { sequence: 0, events: [] }
           await gate
           throw new Error('취소 뒤 끊김')
@@ -2007,7 +2012,7 @@ describe('SessionRuntime spawn model 기록(0128)', () => {
 // 인수 2·6(c) — 모드-불변 소비자 계약. Persistent 구현(P1) 없이 검증하기 위해,
 // 동일 send() 표면에 close 정책만 주입 가능한 FakeSessionRuntime 으로 "소비자가 close 정책에
 // 무지함"을 본다 (보강 4). OneShot=terminal 관측 시 self-close, fake-persistent=수명 유지.
-function isTerminal(ev: NormalizedEvent): boolean {
+function isTerminal(ev: LegacySessionEvent): boolean {
   return ev.type === 'telemetry' || ev.type === 'error' || ev.type === 'turn.aborted'
 }
 
@@ -2019,12 +2024,12 @@ class FakeSessionRuntime implements GovernedLiveTurn {
   private emitted = 0
 
   constructor(
-    private readonly script: NormalizedEvent[],
+    private readonly script: LegacySessionEvent[],
     private readonly policy: ClosePolicy
   ) {}
 
   // 소비자 표면 — SessionRuntime.send() 와 동일 시그니처.
-  async *send(): AsyncIterable<NormalizedEvent> {
+  async *send(): AsyncIterable<LegacySessionEvent> {
     try {
       for (const ev of this.script) {
         this.emitted += 1
@@ -2059,12 +2064,12 @@ class FakeSessionRuntime implements GovernedLiveTurn {
 
 // send.ts 소비 루프의 순수 모델 — close 정책을 분기하지 않고 send() 스트림만 본다.
 // 실제 consumer(persist·sendChatEvent·promote)가 의존하는 것은 이벤트 순서뿐임을 고정한다.
-async function consume(runtime: { send: () => AsyncIterable<NormalizedEvent> }): Promise<{
+async function consume(runtime: { send: () => AsyncIterable<LegacySessionEvent> }): Promise<{
   seen: string[]
-  persisted: NormalizedEvent[]
+  persisted: LegacySessionEvent[]
 }> {
   const seen: string[] = []
-  const persisted: NormalizedEvent[] = []
+  const persisted: LegacySessionEvent[] = []
   for await (const ev of runtime.send()) {
     seen.push(ev.type)
     persisted.push(ev)
@@ -2073,8 +2078,8 @@ async function consume(runtime: { send: () => AsyncIterable<NormalizedEvent> }):
 }
 
 describe('SessionRuntime mode-invariance (인수 2·6c)', () => {
-  const script: NormalizedEvent[] = [
-    { type: 'session.updated', sessionId: 's1' } as NormalizedEvent,
+  const script: LegacySessionEvent[] = [
+    { type: 'session.updated', sessionId: 's1' } as LegacySessionEvent,
     { type: 'telemetry', sessionId: 's1' }
   ]
 
@@ -2222,7 +2227,7 @@ describe('SessionRuntime — live 전달 홉 (0212 §10 EP-14)', () => {
     backgroundTask: Mock<(toolUseId?: string) => Promise<boolean>>
   }
 
-  function spiedLive(moved: boolean): { turn: LiveChannel; spy: ForwardSpy } {
+  function spiedLive(moved: boolean): { turn: LiveTurn; spy: ForwardSpy } {
     const spy: ForwardSpy = {
       setPermissionMode: vi.fn(async () => {}),
       setModel: vi.fn(async () => {}),
@@ -2230,7 +2235,7 @@ describe('SessionRuntime — live 전달 홉 (0212 §10 EP-14)', () => {
       backgroundTask: vi.fn(async () => moved)
     }
     let client: AcpClientPort | undefined
-    const turn: LiveChannel = {
+    const turn: LiveTurn = {
       // 소비를 멈춘 채로 두려면 스트림이 끝나면 안 된다 — terminal 을 내면 `consumeTurnScoped`
       // 의 finally 가 `this.live = null` 로 홉을 끊는다.
       run: async () => {
@@ -2476,9 +2481,9 @@ it('0363 턴-스코프 소비는 관찰 실패를 다음 묶음에서 원문 없
   let client: AcpClientPort | undefined
   let lifecycle = createAcpLifecycle(undefined, 's1')
   const content = createAcpContent()
-  const turn: LiveChannel = {
+  const turn: LiveTurn = {
     ...live([]),
-    run: channelRun(
+    run: runBatches(
       (async function* () {
         client?.extension?.({
           sessionId: 's1',
@@ -2492,7 +2497,7 @@ it('0363 턴-스코프 소비는 관찰 실패를 다음 묶음에서 원문 없
             }
           }
         })
-        const events: NormalizedEvent[] = [{ type: 'telemetry', sessionId: 's1' }]
+        const events: LegacySessionEvent[] = [{ type: 'telemetry', sessionId: 's1' }]
         applyAcpSignals(lifecycle, signalsFor(content, events))
         yield { sequence: 0, events }
       })(),
@@ -2590,7 +2595,7 @@ it('0231 main cancel preserves child frames received before the interrupt termin
   await tick()
   runtime.markAborted('user_cancelled')
   await running
-  const child: NormalizedEvent = {
+  const child: LegacySessionEvent = {
     type: 'message.reasoning',
     sessionId: 's1',
     parentToolRunId: 'agent',

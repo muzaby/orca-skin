@@ -168,9 +168,9 @@ it('wires native status, loaded plugins, injected exclusions and read-only MCP g
     { name: 'runtime-A', status: 'connected' }
   ])
   const live = await sendPrepared(new ClaudeAdapter(), request)
-  const iterator = live.eventBatches[Symbol.asyncIterator]()
+  const run = live.run()
   try {
-    await iterator.next()
+    await new Promise((r) => setImmediate(r))
     const result = await live.nativeResources?.()
     expect(result).toEqual({
       state: 'connected',
@@ -200,7 +200,7 @@ it('wires native status, loaded plugins, injected exclusions and read-only MCP g
     expect(control.toggleMcpServer).not.toHaveBeenCalled()
   } finally {
     live.close()
-    await iterator.return?.()
+    await run
     messages.length = 0
   }
 })

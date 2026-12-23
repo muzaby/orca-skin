@@ -180,6 +180,10 @@ async function run(fetchImpl: typeof fetch): Promise<void> {
     sourceRevision: 'fixture',
     settings
   }
+  let sessionId = ''
+  let nativeMessageId = ''
+  let answer = ''
+  const done = Promise.withResolvers<void>()
   const turn = adapter.sendMessage({
     sessionId: null,
     cwd,
@@ -189,23 +193,32 @@ async function run(fetchImpl: typeof fetch): Promise<void> {
     env: environment,
     providerSettings,
     signal: AbortSignal.timeout(scaleMs(90000)),
-    extensions: { skills: [] }
-  })
-  let sessionId = ''
-  let nativeMessageId = ''
-  let answer = ''
-  try {
-    for await (const batch of turn.eventBatches) {
-      for (const event of batch.events) {
-        if (event.type === 'session.updated') sessionId = event.sessionId
-        if (event.type === 'input.echo') nativeMessageId = event.nativeMessageId ?? ''
-        if (event.type === 'message.completed') answer += event.message.text
-        if (event.type === 'error') throw new Error(event.error.message)
-      }
-      if (batch.events.some((event) => event.type === 'turn.ended')) break
+    extensions: { skills: [] },
+    acpClient: {
+      update: (note) => {
+        const u = note.update
+        if (u.sessionUpdate === 'session_info_update') sessionId = note.sessionId
+        if (u.sessionUpdate === 'user_message') nativeMessageId = u.messageId ?? ''
+        if (u.sessionUpdate === 'agent_message') {
+          for (const part of u.content ?? []) if ('text' in part) answer += part.text
+        }
+        if (u.sessionUpdate === 'state_update' && u.state === 'idle') {
+          const err = (u._meta as Record<string, { message?: string }> | undefined)?.[
+            'com.orcinus-orca/error'
+          ]
+          if (err) done.reject(new Error(err.message ?? 'turn failed'))
+          else done.resolve()
+        }
+      },
+      extension: () => undefined
     }
+  })
+  const run = turn.run().catch(() => undefined)
+  try {
+    await done.promise
   } finally {
     turn.close()
+    await run
   }
   assert.equal(answer, 'Native fixture answer')
   assert.ok(nativeMessageId.startsWith('msg_'))
@@ -287,6 +300,9 @@ async function run(fetchImpl: typeof fetch): Promise<void> {
     XDG_CACHE_HOME: join(legacyRoot, 'cache')
   }
   const legacyAdapter = makeAdapter()
+  let legacyId = ''
+  let legacyMessageId = ''
+  const legacyDone = Promise.withResolvers<void>()
   const legacyTurn = legacyAdapter.sendMessage({
     sessionId: null,
     cwd,
@@ -296,21 +312,29 @@ async function run(fetchImpl: typeof fetch): Promise<void> {
     env: legacyEnv,
     providerSettings,
     signal: AbortSignal.timeout(scaleMs(90000)),
-    extensions: { skills: [] }
-  })
-  let legacyId = ''
-  let legacyMessageId = ''
-  try {
-    for await (const batch of legacyTurn.eventBatches) {
-      for (const event of batch.events) {
-        if (event.type === 'session.updated') legacyId = event.sessionId
-        if (event.type === 'input.echo') legacyMessageId = event.nativeMessageId ?? ''
-        if (event.type === 'error') throw new Error(event.error.message)
-      }
-      if (batch.events.some((event) => event.type === 'turn.ended')) break
+    extensions: { skills: [] },
+    acpClient: {
+      update: (note) => {
+        const u = note.update
+        if (u.sessionUpdate === 'session_info_update') legacyId = note.sessionId
+        if (u.sessionUpdate === 'user_message') legacyMessageId = u.messageId ?? ''
+        if (u.sessionUpdate === 'state_update' && u.state === 'idle') {
+          const err = (u._meta as Record<string, { message?: string }> | undefined)?.[
+            'com.orcinus-orca/error'
+          ]
+          if (err) legacyDone.reject(new Error(err.message ?? 'turn failed'))
+          else legacyDone.resolve()
+        }
+      },
+      extension: () => undefined
     }
+  })
+  const legacyRun = legacyTurn.run().catch(() => undefined)
+  try {
+    await legacyDone.promise
   } finally {
     legacyTurn.close()
+    await legacyRun
   }
   legacyAdapter.close()
   const legacyCliEnv = { ...legacyEnv, OPENCODE_CONFIG_CONTENT: JSON.stringify(settings) }

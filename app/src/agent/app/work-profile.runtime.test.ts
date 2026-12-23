@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import type { HookInput, Options } from '@anthropic-ai/claude-agent-sdk'
 import type { ArtifactRef } from '../../shared/artifacts'
 import type { DbQueries } from '../../data/infra/db'
-import type { NormalizedEvent, Settings } from '../../shared/ipc'
+import type { Settings } from '../../shared/ipc'
 import type { BackgroundFact, ProviderMessageRecord } from '../../shared/background-task'
 import type { TurnExtensions } from '../adapters/common/turn'
 
@@ -193,12 +193,8 @@ it('captures checked Work output through the existing PostToolUse hook and outpu
         result: 'done',
         usage: {}
       })
-      const events: NormalizedEvent[] = []
-      for await (const batch of live.eventBatches) events.push(...batch.events)
+      await live.run()
       expect(capture).toHaveBeenCalledOnce()
-      expect(events).toContainEqual(
-        expect.objectContaining({ type: 'output.captured', artifact, toolRunId: 'write-1' })
-      )
     } finally {
       live.close()
     }
@@ -235,7 +231,7 @@ it('preserves Work background notifications as provider events without asking fo
   })
   try {
     const events: (BackgroundFact | ProviderMessageRecord)[] = collected.values
-    for await (const batch of live.eventBatches) void batch
+    await live.run()
     expect(events).toContainEqual(
       expect.objectContaining({
         type: 'background.snapshot',

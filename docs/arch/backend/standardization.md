@@ -4,7 +4,7 @@
 > 관련 문서: [../../ARCHITECTURE.md](../../ARCHITECTURE.md) (인덱스), [provider-runtime.md](./provider-runtime.md) (런타임 정규화 — *짝 문서*), [adapters.md](./adapters.md) (자산 변환 매트릭스), [security.md](./security.md) (비밀·MCP credential), [terms.md](./terms.md) (사람용 용어)
 > 진실의 기준: **코드와 어긋날 경우 코드 우선** — 발견 시 사용자에게 보고.
 
-> **상태**: 🛠 *§5.1 배포 계층 구현 완료 (스테이지 A, PR #47) · 잔여 표준(agents/commands 변환) 설계 대기* · hook 자산은 배포 대상이 아니다(ADR-014). 코드에 반영된 것은 **`sources/dist` 분리와 배포기**뿐이다 — 배포기의 실체는 [`features/extensions/claude/deployer.ts`](../../../app/src/agent/features/extensions/claude/deployer.ts) 의 `deploy()`/`DeployResult` 이고 `ExtensionDeployer` 는 그 모듈을 가리키는 **설계 이름**(코드에는 헤더 주석으로만 있다). `StandardConformance` 와 `migrate-sources` 는 **아직 구현체가 없다**(§5.3 · `:146` 주석과 같은 판정). 신규 배포 타입(`ExtensionDeployer`·`StandardConformance`)은 본 문서가 **정본(SSOT)** 이고, 런타임 타입(`PermissionBridge`·`RevertManager`·`NormalizedEvent`)은 [provider-runtime.md](./provider-runtime.md) 가 정본 — 본 문서는 *참조만* 한다(중복 정의 금지).
+> **상태**: 🛠 *§5.1 배포 계층 구현 완료 (스테이지 A, PR #47) · 잔여 표준(agents/commands 변환) 설계 대기* · hook 자산은 배포 대상이 아니다(ADR-014). 코드에 반영된 것은 **`sources/dist` 분리와 배포기**뿐이다 — 배포기의 실체는 [`features/extensions/claude/deployer.ts`](../../../app/src/agent/features/extensions/claude/deployer.ts) 의 `deploy()`/`DeployResult` 이고 `ExtensionDeployer` 는 그 모듈을 가리키는 **설계 이름**(코드에는 헤더 주석으로만 있다). `StandardConformance` 와 `migrate-sources` 는 **아직 구현체가 없다**(§5.3 · `:146` 주석과 같은 판정). 신규 배포 타입(`ExtensionDeployer`·`StandardConformance`)은 본 문서가 **정본(SSOT)** 이고, 런타임 타입(`PermissionBridge`·`RevertManager`·`HarnessEvent`·`SessionEvent`)은 [provider-runtime.md](./provider-runtime.md) 가 정본 — 본 문서는 *참조만* 한다(중복 정의 금지).
 >
 > **출처 신뢰 원칙**: 각 사실 옆에 `[검증]`(SDK 1차 출처/현재 코드 확인) / `[미확인]`(구현 전 실제 SDK 타입 확정 필요)을 표기한다. 두 SDK 는 설치돼 있다(`app/package.json` — claude 어댑터 활성, opencode 는 조사·계약 검증용) — `[미확인]` 은 OpenCode 런타임 배선 전 항목에 남는다.
 >
@@ -201,7 +201,7 @@ instructions 는 **AGENTS.md**(AAIF/Linux Foundation 거버넌스)를 SSOT 로 �
 |---|---|
 | 권한 승인(agent-originated) | [provider-runtime.md §3](./provider-runtime.md) PermissionBridge · ApprovalResolution 2분기 |
 | 되돌리기(대화 ≠ 파일) | [provider-runtime.md §5](./provider-runtime.md) RevertManager |
-| 이벤트 스트림 정규화 | [provider-runtime.md §2](./provider-runtime.md) NormalizedEvent |
+| 이벤트 스트림 정규화 | [provider-runtime.md §2](./provider-runtime.md) `HarnessEvent` → ACP v2 · `SessionEvent` |
 
 **EventStream 시퀀싱**: 이벤트 union 을 미리 완성하지 않는다. UI 가 실제로 소비하는 것만 정규화하고 나머지는 통과시킨다. 1차에서 정성껏 정규화하는 것은 `permission.requested` 하나다(UI 가 반드시 소비하고 엔진 차이가 크므로). 메시지 델타·도구 호출은 표시에 필요한 만큼만, 그 외 엔진 고유 이벤트는 소비자가 생길 때 케이스를 추가한다. → 이 시퀀싱 주석은 provider-runtime.md 헤더의 양립 노트와 정합한다.
 

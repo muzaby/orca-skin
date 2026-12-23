@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type { ClassifiedError, DiffRequirementAnchor } from '../../../shared/ipc'
 import type { SessionEvent } from '../../../shared/session-events'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { ProviderMessageBatch } from '../../../node/adapters/common/types'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { ACP_ORIGIN_META } from '../../adapters/common/acp-port'
 import { OO_NATIVE_MESSAGE_META, OO_RETRACTED_META } from '../../adapters/common/acp-oo-meta'
@@ -341,11 +340,6 @@ function fakeRuntime(
 ): CoordinatorRuntime & { sendCount: number } {
   let sendCount = 0
   const stub = async (): Promise<void> => {}
-  const emptyEvents: AsyncIterable<ProviderMessageBatch> = {
-    [Symbol.asyncIterator]: () => ({
-      next: async () => ({ done: true, value: undefined as never })
-    })
-  }
   const nextScript = (): AsyncIterable<ProcessorEvent> => {
     const script = scripts[sendCount] ?? scripts[scripts.length - 1]
     sendCount += 1
@@ -362,7 +356,7 @@ function fakeRuntime(
       return sendCount
     },
     cancelled: false,
-    eventBatches: emptyEvents,
+    run: async () => ({ unbound: [] }),
     close: () => {},
     setPermissionMode: stub,
     interrupt: stub,

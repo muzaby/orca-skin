@@ -249,8 +249,8 @@ it.each([null, 'resume-native-B'])(
     expect((await prompt[Symbol.asyncIterator]().next()).value.message.content).toContain(
       '/frontend-design:frontend-design existing draft'
     )
-    const events = live.eventBatches[Symbol.asyncIterator]()
-    await events.next()
+    void live.run().catch(() => undefined)
+    await new Promise((r) => setImmediate(r))
     const result = await live.nativeResources?.()
     expect(result?.commands?.map((command) => command.name)).toEqual([
       'frontend-design:frontend-design'

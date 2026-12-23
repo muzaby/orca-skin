@@ -1,3 +1,4 @@
+import type { LegacySessionEvent } from '../legacySessionEvent.testfixture'
 import { userMessageId } from '../../../../../shared/message-id'
 // 0143 — listen 대기 UX 의 store 계약: busy 라우팅(steer 예약), 자식 이벤트 BEGIN_TURN 제외,
 // 백그라운드 완료 통지 dispatch. 하네스는 chatStore.testHarness 공용(0149).
@@ -15,7 +16,6 @@ import {
   harnessSession as session,
   installChatStoreHarness
 } from './chatStore.testHarness'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
 import { activitySnapshot as activity } from '../activity.testfixture'
 import { channelStateEvent, legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
@@ -170,7 +170,7 @@ describe('chatStore — 턴 경계 낙관 커밋 금지 (0153)', () => {
     // 직전 턴이 끝나 renderer 의 inflight/listening 이 모두 내려간 창.
     ingestChatEvent(legacyToSessionEvent(activity(2, 'idle')))
     ingestChatEvent(
-      legacyToSessionEvent({ type: 'telemetry', sessionId: 's', usage: {} } as NormalizedEvent)
+      legacyToSessionEvent({ type: 'telemetry', sessionId: 's', usage: {} } as LegacySessionEvent)
     )
     flushRaf()
     expect(session().inflight).toBe(false)
@@ -201,7 +201,7 @@ describe('chatStore — 턴 경계 낙관 커밋 금지 (0153)', () => {
         text: '잔여',
         messageId: 1,
         createdAt: 1
-      } as NormalizedEvent)
+      } as LegacySessionEvent)
     )
     flushRaf()
     expect(useChatStore.getState().sessions.s.pendingSteer ?? []).toHaveLength(0)
@@ -215,7 +215,7 @@ describe('chatStore — 턴 경계 낙관 커밋 금지 (0153)', () => {
 })
 
 describe('chatStore — 자동 BEGIN_TURN 자식 이벤트 제외 (0143)', () => {
-  const childTool: NormalizedEvent = {
+  const childTool: LegacySessionEvent = {
     type: 'tool.call.started',
     sessionId: 's',
     toolRunId: 'c1',
@@ -223,7 +223,7 @@ describe('chatStore — 자동 BEGIN_TURN 자식 이벤트 제외 (0143)', () =>
     args: {},
     parentToolRunId: 'p1'
   }
-  const topTool: NormalizedEvent = {
+  const topTool: LegacySessionEvent = {
     type: 'tool.call.started',
     sessionId: 's',
     toolRunId: 't1',
@@ -257,7 +257,7 @@ describe('chatStore — 자동 BEGIN_TURN 자식 이벤트 제외 (0143)', () =>
         sessionId: 's',
         delta: { text: '백그라운드 출력' },
         parentToolRunId: 'p1'
-      } as NormalizedEvent)
+      } as LegacySessionEvent)
     )
     flushRaf()
     expect(session().inflight).toBe(false)
@@ -269,7 +269,7 @@ describe('chatStore — 자동 BEGIN_TURN 자식 이벤트 제외 (0143)', () =>
         type: 'message.delta',
         sessionId: 's',
         delta: { text: '메인 출력' }
-      } as NormalizedEvent)
+      } as LegacySessionEvent)
     )
     flushRaf()
     expect(session().inflight).toBe(false)

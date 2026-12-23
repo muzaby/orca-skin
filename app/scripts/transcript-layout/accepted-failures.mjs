@@ -199,7 +199,7 @@ async function capture(root, out, screen) {
       }
       await send
       const events = pair.received.slice(before)
-      const commits = events.filter((ev) => ev.type === 'message.committed' && ev.text === text)
+      const commits = events.filter((ev) => ev.type === 'prompt.accepted' && ev.text === text)
       assert.equal(commits.length, 1, JSON.stringify(events))
       const commit = commits[0]
       assert.equal(commit.sessionId, sessionId ?? commit.sessionId)
@@ -216,9 +216,9 @@ async function capture(root, out, screen) {
         if (agentKind === 'work') {
           const boundary = events.find(
             (ev) =>
-              ev.type === 'response.boundary' &&
-              ev.boundary.phase === 'end' &&
-              ev.boundary.outcome === 'failed'
+              ev.type === 'session.state' &&
+              ev.state === 'idle' &&
+              ev.stopReason === 'error'
           )
           assert.ok(boundary, 'Work failure did not close the response')
           assert.equal(fault.failure.responseBoundaryId, boundary.boundary.id)

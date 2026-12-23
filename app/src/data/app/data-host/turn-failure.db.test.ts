@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { LoadedMessage, NormalizedEvent } from '../../../shared/ipc'
+import type { ClassifiedError, LoadedMessage, TurnFailureReceipt } from '../../../shared/ipc'
 import type { SessionEvent } from '../../../shared/session-events'
 import { createPeerLink, type PeerLink } from '../../../node/infra/ipc/peer-link'
 import { createPeerLoopback } from '../../../node/infra/ipc/peer-loopback.testfixture'
@@ -16,7 +16,15 @@ import { HistoryIndex } from '../../features/history/turn-index'
 import { createPersistenceReceiver } from './persistence-receiver'
 import { SEGMENT_META } from '../../../shared/session-segment'
 
-type Failure = Extract<NormalizedEvent, { type: 'error' }>
+interface Failure {
+  type: 'error'
+  sessionId: string
+  error: ClassifiedError
+  failure?: TurnFailureReceipt
+  messageKey?: string
+  nativeMessageId?: string
+  messageKeySource?: 'owner' | 'fallback'
+}
 let root: string, sqlite: Database.Database, db: DbQueries, sender: PeerLink<'agent'>
 const failed = vi.fn()
 

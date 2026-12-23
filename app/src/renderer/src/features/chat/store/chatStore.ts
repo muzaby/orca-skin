@@ -3363,7 +3363,7 @@ export function useChatResponding(): boolean {
 }
 
 // 턴 종료 신호 수 (0211 ΔV6 D-115). git 조회 계기의 유일한 입력이다 — `sessionBusy` 와 달리
-// 백엔드 Stop hook 이 낸 `turn.ended` 만 센다.
+// 백엔드 Stop/응답 끝(`session.state` idle)만 센다.
 export function turnEndTick(s: Pick<ChatState, 'turnEndTick'>): number {
   return s.turnEndTick
 }

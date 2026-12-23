@@ -62,7 +62,7 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: queryMock }))
 
 import { ClaudeAdapter, makeCanUseTool } from './adapter'
 import type { TurnRequest } from '../common/turn'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import { sendPrepared } from './prepared.testfixture'
 
 const baseReq = (updates: AcpSessionUpdate[][] = []): TurnRequest => ({
@@ -91,15 +91,17 @@ describe('ClaudeAdapter — ACP 채널 배선 (0347 목록 E)', () => {
       ...baseReq(),
       promptUuid: 'p1',
       acpClient: {
-        update: ({ update }) => order.push(`update:${update.sessionUpdate}`)
+        update: ({ update }) => order.push(`update:${update.sessionUpdate}`),
+        extension: () => undefined
       }
     })
-    for await (const batch of live.eventBatches as AsyncIterable<ProviderMessageBatch>) {
-      order.push(`batch:${batch.events.map((ev) => ev.type).join(',')}`)
-    }
+    await live.run()
     const inserted = order.indexOf('update:user_message')
     expect(inserted).toBeGreaterThanOrEqual(0)
-    expect(inserted).toBeLessThan(order.findIndex((entry) => entry.startsWith('batch:')))
+    const msgIdx = order.findIndex(
+      (entry) => entry === 'update:agent_message_chunk' || entry === 'update:agent_message'
+    )
+    expect(msgIdx).toBeGreaterThan(inserted)
   })
 
   it('init 의 세션 id 로 갱신을 보내고, 스트림 실패는 idle(error -32603)으로 끝난다', async () => {
@@ -113,7 +115,7 @@ describe('ClaudeAdapter — ACP 채널 배선 (0347 목록 E)', () => {
     })
     messages.push(new Error('stream interrupted'))
     const live = await sendPrepared(new ClaudeAdapter(), baseReq(updates))
-    for await (const _ of live.eventBatches) void _
+    await live.run()
     const flat = updates.flat()
     expect(flat.at(-1)).toMatchObject({
       sessionUpdate: 'state_update',
@@ -153,11 +155,7 @@ describe('ClaudeAdapter — ACP 채널 배선 (0347 목록 E)', () => {
     const req = baseReq()
     delete (req as { acpClient?: unknown }).acpClient
     const live = await sendPrepared(new ClaudeAdapter(), req)
-    await expect(
-      (async () => {
-        for await (const _ of live.eventBatches) void _
-      })()
-    ).resolves.toBeUndefined()
+    await expect(live.run()).resolves.toEqual({ unbound: [] })
   })
 })
 
@@ -166,10 +164,8 @@ describe('ClaudeAdapter — ACP 채널 배선 (0347 목록 E)', () => {
 const flush = (): Promise<void> => new Promise<void>((resolve) => setImmediate(resolve))
 // 좁혀진 타입(undefined 할당 뒤)을 피하려고 함수로 부른다.
 const wakeFeed = (): void => feed.wake?.()
-const drainQuietly = (live: { eventBatches: AsyncIterable<unknown> }): void =>
-  void (async () => {
-    for await (const _ of live.eventBatches) void _
-  })().catch(() => undefined)
+const drainQuietly = (live: { run(): Promise<unknown> }): void =>
+  void live.run().catch(() => undefined)
 const stateOf = (updates: AcpSessionUpdate[]): string[] =>
   updates.flatMap((u) => (u.sessionUpdate === 'state_update' ? [u.state] : []))
 const echo = (uuid: string): void => {
@@ -480,18 +476,16 @@ describe('세션 id 바인딩 · 입력 삽입 경로 (0347 T2)', () => {
   })
 
   it('닫힌 뒤 넘기지 못한 prompt 는 그 뒤 응답의 입력 id 가 되지 않는다', async () => {
-    const batches: ProviderMessageBatch[] = []
+    const updates: AcpSessionUpdate[][] = []
     messages.length = 0
     messages.push({ type: 'system', subtype: 'init', session_id: 's1' })
     feed.hold = true
     feed.wake = undefined
     const live = await sendPrepared(new ClaudeAdapter(), {
-      ...baseReq(),
+      ...baseReq(updates),
       sessionId: ''
     } as TurnRequest)
-    void (async () => {
-      for await (const b of live.eventBatches) batches.push(b as ProviderMessageBatch)
-    })().catch(() => undefined)
+    const run = live.run().catch(() => ({ unbound: [] }))
     await flush()
     live.close()
     const p = live.acp!.prompt({
@@ -510,26 +504,35 @@ describe('세션 id 바인딩 · 입력 삽입 경로 (0347 T2)', () => {
     wakeFeed()
     await flush()
     await flush()
-    const errors = batches.flatMap((b) => b.events).filter((e) => e.type === 'error')
-    expect(errors.length).toBeGreaterThan(0)
-    expect(
-      errors.every((e) => (e as { responseInputIds?: unknown }).responseInputIds === undefined)
-    ).toBe(true)
+    const failureMetas = updates
+      .flat()
+      .filter(
+        (u) =>
+          u.sessionUpdate === 'state_update' &&
+          u.state === 'idle' &&
+          Boolean((u._meta as Record<string, unknown> | undefined)?.['com.orcinus-orca/error'])
+      )
+      .map(
+        (u) =>
+          (u._meta as Record<string, { responseInputIds?: unknown }> | undefined)?.[
+            'com.orcinus-orca/failure'
+          ]
+      )
+    expect(failureMetas.every((m) => m?.responseInputIds === undefined)).toBe(true)
+    void run
   })
 
   it('넘겨진 prompt 의 입력 id 는 그 응답이 실패할 때 error 에 붙는다', async () => {
-    const batches: ProviderMessageBatch[] = []
+    const updates: AcpSessionUpdate[][] = []
     messages.length = 0
     messages.push({ type: 'system', subtype: 'init', session_id: 's1' })
     feed.hold = true
     feed.wake = undefined
     const live = await sendPrepared(new ClaudeAdapter(), {
-      ...baseReq(),
+      ...baseReq(updates),
       sessionId: ''
     } as TurnRequest)
-    void (async () => {
-      for await (const b of live.eventBatches) batches.push(b as ProviderMessageBatch)
-    })().catch(() => undefined)
+    const run = live.run().catch(() => ({ unbound: [] }))
     await flush()
     const p = live.acp!.prompt({
       sessionId: 's1',
@@ -549,10 +552,21 @@ describe('세션 id 바인딩 · 입력 삽입 경로 (0347 T2)', () => {
     wakeFeed()
     await flush()
     await flush()
-    const errors = batches.flatMap((b) => b.events).filter((e) => e.type === 'error')
-    expect(errors.length).toBeGreaterThan(0)
-    expect((errors[0] as { responseInputIds?: unknown }).responseInputIds).toEqual(['pa1'])
+    const idleErrors = updates
+      .flat()
+      .filter(
+        (u) =>
+          u.sessionUpdate === 'state_update' &&
+          u.state === 'idle' &&
+          Boolean((u._meta as Record<string, unknown> | undefined)?.['com.orcinus-orca/error'])
+      )
+    expect(idleErrors.length).toBeGreaterThan(0)
+    const failure = (
+      idleErrors[0]._meta as Record<string, { responseInputIds?: unknown }> | undefined
+    )?.['com.orcinus-orca/failure']
+    expect(failure?.responseInputIds).toEqual(['pa1'])
     live.close()
+    void run
   })
 
   it('idempotencyKey 가 null 이면 키가 없는 것이므로 같은 응답으로 묶지 않는다', async () => {

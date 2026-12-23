@@ -1,4 +1,4 @@
-import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
+import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
 import { taskBoardFromMessages } from '../lib/transcriptIndex.legacy.testfixture'
 // 0204 — 작업 타일이 라이브 이벤트에서 목록을 만들 수 있는지의 reducer 계약.
 //
@@ -8,16 +8,15 @@ import { taskBoardFromMessages } from '../lib/transcriptIndex.legacy.testfixture
 import { describe, expect, it } from 'vitest'
 import { chatReducer, initialChatState, type ChatAction, type ChatState } from './chatReducer'
 import { backgroundTaskKey } from '../lib/taskBoard'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
 
 const recv = (
-  ev: NormalizedEvent
+  ev: LegacySessionEvent
 ): { type: 'RECV_EVENT'; event: ReturnType<typeof legacyToSessionEvent> } => ({
   type: 'RECV_EVENT',
   event: legacyToSessionEvent(ev)
 })
 
-const started = (toolRunId: string, toolName: string, args: unknown): NormalizedEvent => ({
+const started = (toolRunId: string, toolName: string, args: unknown): LegacySessionEvent => ({
   type: 'tool.call.started',
   sessionId: 's',
   toolRunId,
@@ -29,7 +28,7 @@ const completed = (
   toolRunId: string,
   structuredOutput?: unknown,
   isError = false
-): NormalizedEvent => ({
+): LegacySessionEvent => ({
   type: 'tool.call.completed',
   sessionId: 's',
   toolRunId,
@@ -38,7 +37,7 @@ const completed = (
   ...(structuredOutput !== undefined ? { structuredOutput } : {})
 })
 
-function apply(state: ChatState, events: NormalizedEvent[]): ChatState {
+function apply(state: ChatState, events: LegacySessionEvent[]): ChatState {
   return events.reduce((s, ev) => chatReducer(s, recv(ev)), state)
 }
 
@@ -208,8 +207,8 @@ describe('chatReducer — 두 타일의 선택 상태 독립 (AT-30)', () => {
 })
 
 describe('0212 — session.updated patch 병합 (AT-04 · §10 EP-02)', () => {
-  const sessionUpdated = (patch: Record<string, unknown>): NormalizedEvent =>
-    ({ type: 'session.updated', sessionId: 's', patch }) as NormalizedEvent
+  const sessionUpdated = (patch: Record<string, unknown>): LegacySessionEvent =>
+    ({ type: 'session.updated', sessionId: 's', patch }) as LegacySessionEvent
 
   it('init 의 tools·버전을 세션 상태에 싣는다', () => {
     const s = chatReducer(

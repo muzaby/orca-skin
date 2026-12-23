@@ -110,7 +110,7 @@ Electron App
 │   │   ├── types.ts·turn.ts·mcp-config.ts·descriptor.ts  # 포트
 │   │   ├── harness-config.ts   # 실행 구성 계약 + spawn 입력 조립(PreparedHarnessConfig·env fingerprint)
 │   │   ├── claude.ts           # ClaudeAdapter — SDK query() (장수명 채널 pushTurn)
-│   │   ├── claude-map.ts       # SDKMessage → NormalizedEvent 정규화 (순수)
+│   │   ├── claude-map.ts       # SDKMessage → HarnessEvent 해석 (순수, 어댑터 내부)
 │   │   ├── claude-adapt.ts     # TurnExtensions → query() 옵션 순수 변환
 │   │   ├── claude-settings.ts·claude-plugin.ts  # settings/플러그인 합성
 │   │   ├── streaming-input.ts  # 턴-스코프 AsyncIterable 입력
@@ -228,7 +228,7 @@ f. chat/engine/extension/composer/git 핸들러 등록 → 부팅 보고를 데�
 | 멀티세션 + 장수명 세션 채널 | Phase 4 | ✅ main 런타임 완료 (handoff 0011·0051·0067) | 세션별 SessionRuntime + 동시 턴 + 장수명 채널(프레임)·idle 풀 LRU. runtime-ipc.md §1. renderer 외피는 ../frontend/state.md §2 |
 | Zustand persist 전략 (renderer store ↔ 로컬 DB / electron-store) | Phase 4 | ❌ 미정 OQ | ../frontend/state.md §1.4.6 |
 | i18n | Phase 4 | ✅ 완료 (0096/0097) | `renderer/src/shared/i18n/` — i18next + react-i18next. UI 라벨은 리소스 번들, 기술 용어·터미널 출력은 영어 |
-| **Provider Runtime Model (정규화 계층)** | Phase 4 | ✅ 와이어 전환 완료 · 일부 seam 미활성 | `NormalizedEvent`(`shared/ipc.ts`, variant 수는 [생성물](../../generated/inventory.md)) 이 `oo:chat:event` 의 유일한 페이로드이고 매핑은 `adapters/claude/map.ts` 다. PermissionBridge·PermissionModeController·ErrorClassifier·Telemetry 활성. **미활성 seam**: `RevertManager`(claude 는 전 cap false) · `provider` 축 claude 고정(opencode 미구현). 절별 상태는 [provider-runtime.md](./provider-runtime.md) |
+| **Provider Runtime Model (정규화 계층)** | Phase 4 | ✅ 와이어 전환 완료 · 일부 seam 미활성 | 어댑터는 내부 `HarnessEvent` 를 ACP v2(`shared/acp/v2.ts`)로 출력하고, `SessionEvent`(`shared/session-events.ts`, 종류 수는 [생성물](../../generated/inventory.md)) 가 `oo:chat:event` 의 페이로드다. 매핑은 `adapters/claude/map.ts` · `adapters/opencode/v1/map.ts` 다. PermissionBridge·PermissionModeController·ErrorClassifier·Telemetry 활성. **미활성 seam**: `RevertManager`(claude 는 전 cap false). 절별 상태는 [provider-runtime.md](./provider-runtime.md) |
 | Git worktree 격리 세션 (`features/worktrees`) | Phase 4 | ✅ 완료 (0209~0211·0241) | 세션별 managed worktree 생성·수명·표시명(`managed_worktrees`), Stop 시 git sync 훅, git 호출 게이트웨이(`infra/git/`, security.md §1.10) |
 | Work / Code 에이전트 종류 (`features/agents`) | Phase 4 | ✅ 완료 (0224·0234·0235) | 고정 프로필 + Work 시스템 프롬프트(`# Agent` 섹션) + 종류별 spawn env(`SessionAdapter.agentSpawnEnv`). 종류는 `sessions.agent_kind`(`code`/`work`) |
 | 백그라운드 작업 (`features/chat/background-controller.ts`) | Phase 4 | ✅ 완료 (0231·0232·0239) | 원본 journal(`background_task_events`)·출력 읽기·중단 정착 — [background-tasks.md](./background-tasks.md) |

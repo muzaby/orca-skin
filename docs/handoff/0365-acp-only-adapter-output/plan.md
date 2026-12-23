@@ -540,15 +540,15 @@ node $C --search "rg -nH 'parseUnionMembers|literal|eventTypes|sessionEventTypes
 > **[구현자 기입]** 이하는 구현 턴에서 채운다. 절차 정본은 [`handoff-impl/SKILL.md`](../../../.agents/skills/handoff-impl/SKILL.md).
 > **모든 impl 턴이 같은 다섯 필드를 다시 채운다** — 표제(`… (r2)`, `… (r2.2)`)만 바꾸고, 해당 없는 필드는 `해당 없음`으로 남긴다.
 
-## [구현자 기입] 구현 보고 (rN)
+## [구현자 기입] 구현 보고 (r1)
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | |
-| 게이트 결과 | |
-| 설계 대비 차이 | |
-| Product/UX 파생 검토 | |
-| 발견 | |
+| 구현 보고 | `prototype.patch`(39파일) 적용 및 보호 시험 사본 `app/scripts/policy/acp-only-output.test.ts`를 원본과 바이트 동일하게 복사했다. `app/scripts/ui-thread-rules.mjs` `ALLOWED.n.policy`에 `scripts/policy/acp-only-output.test.ts`를 등록하고, 비보호 시험(어댑터 `common/`·`claude/`·`opencode/v1/`·백엔드 계약/런타임·렌더러 `LegacySessionEvent` fixture 추출 및 34파일)과 도구·주석(`smoke-*.mjs` 5개·`transcript-layout`·`transcript-selection`·`chatReducer`/`chatStore` 주석), 현행 문서 17개를 모두 ACP 단일 출력 기준으로 옮겼다. `npm run typecheck`(node·web·test) 0 error, `eslint --cache ./src ./scripts` 0 error(최종 수정 4파일 재확인 포함). 라이브 CLI·Electron이 없는 환경이라 `smoke-*.mjs` 5개와 `transcript-*` 프로브는 정적 검사만 했고 실실행하지 않았다. |
+| 게이트 결과 | `node .agents/skills/handoff-verify/scripts/gate.mjs 0365 --label r1` — **PASS** (`87s / 600s` · 보호 시험 `25/25` 동일 · pair `11/11` 통과 · 변이 `14`개 red `14` · green `0` · SKIP `0` · 찾은 것 없음). 증거: [`evidence/gate/r1.md`](evidence/gate/r1.md) · [`evidence/gate/r1.json`](evidence/gate/r1.json). 전체 CI는 push 후 GitHub Actions(`ci.yml`)에서 확인한다. |
+| 설계 대비 차이 | 없음. `prototype.patch` 및 §11 구현자 몫을 그대로 반영했다. `mcp-reconcile.test.ts` 취소 입장 케이스는 `done.promise` 단독 대기 대신 `Promise.race([done.promise, run])`으로 닫힘을 기다리도록 맞췄다. |
+| Product/UX 파생 검토 | 해당 없음 (내부 출력 경로 통합·타입/테스트/문서 정리). |
+| 발견 | `smoke-native-plugin-skills.mjs`의 이전 이행 중 남은 `batch.events` 루프(구문 오류)와 `smoke-opencode-retention.mjs`의 제거된 `iterator.return()` 참조를 eslint가 잡아 수정했다. `adapter.persistent.test.ts`·`mcp-reconcile.test.ts`·`turn-sinks.test.ts`의 타입 불일치와 `originInputs`·`createTurnWaiter` 반환 타입 누락을 수정했다. |
 
 ---
 

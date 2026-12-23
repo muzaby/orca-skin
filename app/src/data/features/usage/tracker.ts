@@ -10,7 +10,6 @@
 import type {
   CostPeriodSummary,
   CostSummary,
-  NormalizedEvent,
   ProviderReportedTelemetry,
   UsageStats,
   UsageStatsRange
@@ -51,10 +50,7 @@ export class UsageTracker {
   // history가 assistant messageId를 reset하기 전에 원장에 연결한다.
   // bootstrap의 critical 구독 순서(usage → history)가 이 계약을 보장한다.
   // 응답 하나의 사용량(0359 — 사용량 갱신의 `_meta` 값, 이전에는 telemetry 이벤트의 값).
-  recordTurnUsage(
-    turn: TurnContext,
-    usage: Extract<NormalizedEvent, { type: 'telemetry' }>['usage']
-  ): void {
+  recordTurnUsage(turn: TurnContext, usage: ProviderReportedTelemetry | undefined): void {
     const u = usage
     if (!turn.dbSessionId || !u || !hasContextTokens(u)) return
     const now = Date.now()

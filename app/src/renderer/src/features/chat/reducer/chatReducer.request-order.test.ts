@@ -1,13 +1,12 @@
-import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
+import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
 import { describe, expect, it } from 'vitest'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
 import { chatReducer, initialChatState, type ChatAction, type ChatState } from './chatReducer'
 
 function request(
   id: string,
   kind: 'ask_question' | 'tool_approval',
   child = false
-): NormalizedEvent {
+): LegacySessionEvent {
   const providerRequest = {
     requestId: id,
     generation: 'g',
@@ -25,7 +24,7 @@ function request(
   }
 }
 
-function receive(state: ChatState, event: NormalizedEvent): ChatState {
+function receive(state: ChatState, event: LegacySessionEvent): ChatState {
   return chatReducer(state, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) })
 }
 

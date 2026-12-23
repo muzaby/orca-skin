@@ -8,15 +8,10 @@ import type {
 import { createAcpContent } from '../common/acp-content'
 import { applyAcpSignals, createAcpLifecycle } from '../common/acp-lifecycle'
 import { ACP_INTERNAL_ERROR, withAcpContent, type AcpLifecycleSignal } from '../common/acp-port'
-import { channelRun } from '../common/channel-run'
 import type { TurnRequest } from '../common/turn'
 import { CLAUDE_DESCRIPTOR } from './descriptor'
 import { claudeErrorClassifier } from './error-classifier'
-import type {
-  LiveTurn,
-  ProviderMessageBatch,
-  SessionAdapter
-} from '../../../node/adapters/common/types'
+import type { LiveTurn, SessionAdapter } from '../../../node/adapters/common/types'
 import { runScenario, SCENARIOS } from './mock-scenarios'
 import type { AgentKind } from '../../../shared/agent-kind'
 import type { AdapterSpawnEnvPatch } from '../common/harness-config'
@@ -67,8 +62,7 @@ export class MockAdapter implements SessionAdapter {
     // 닫는다. 중단은 수명 기계의 닫기가 cancelled 로 알린다.
     const lifecycle = createAcpLifecycle(req.acpClient, sessionId)
     const content = createAcpContent()
-    const batches = (async function* (): AsyncGenerator<ProviderMessageBatch> {
-      let sequence = 0
+    const run: LiveTurn['run'] = async () => {
       try {
         for await (const event of events) {
           const ended: AcpLifecycleSignal[] =
@@ -83,16 +77,15 @@ export class MockAdapter implements SessionAdapter {
               : []
           if (event.type !== 'session.updated') lifecycle.apply({ kind: 'running' })
           applyAcpSignals(lifecycle, withAcpContent(ended, content.map([event])))
-          yield { sequence: sequence++, events: [event] }
         }
         if (!signal.aborted) lifecycle.apply({ kind: 'ended', stopReason: 'end_turn' })
       } finally {
         lifecycle.close()
       }
-    })()
+      return { unbound: lifecycle.unbound }
+    }
     return {
-      run: channelRun(batches, lifecycle),
-      eventBatches: batches,
+      run,
       close: () => internal.abort(),
       setPermissionMode: async () => {},
       // mock 은 큐 프로토콜이 없다 — 영수증 미보유(undefined = 잔여 미상)로 보고한다(0151 AC10).

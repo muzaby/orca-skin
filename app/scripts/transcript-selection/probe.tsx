@@ -315,7 +315,7 @@ Object.assign(globalThis, {
     appendBlock(n: number) {
       const sessionId = key
       ingestChatEvent({
-        type: 'message.committed',
+        type: 'prompt.accepted',
         sessionId,
         ids: [`u:appended-${n}`],
         text: `Appended question ${n}`,
@@ -326,7 +326,7 @@ Object.assign(globalThis, {
     },
     lateResult() {
       ingestChatEvent({
-        type: 'tool.call.completed',
+        type: 'session.tool',
         sessionId: key,
         toolRunId: 'late',
         result: 'late result body',

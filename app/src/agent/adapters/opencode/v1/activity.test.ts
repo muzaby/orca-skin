@@ -203,7 +203,7 @@ describe('OpenCode owned activity', () => {
       message: { text: 'Last child output' },
       nativeMessageId: 'a1'
     })
-    expect(events.filter((value) => value.type === 'turn.ended')).toHaveLength(1)
+    expect(events.filter((value) => (value as { type: string }).type === 'turn.ended')).toHaveLength(0)
     expect(mapper.finish()).toEqual([])
   })
   it('routes child text and namespaced tools to their parent, ignoring unrelated sessions', () => {
@@ -249,7 +249,7 @@ describe('OpenCode owned activity', () => {
     expect(
       mapper
         .map(event('session.status', { sessionID: 'child', status: { type: 'idle' } }))
-        .events.some((item) => item.type === 'turn.ended' || item.type === 'telemetry')
+        .events.some((item) => item.type === 'telemetry')
     ).toBe(false)
     expect(mapper.root.terminal).toBe(false)
   })
@@ -384,7 +384,9 @@ describe('OpenCode owned activity', () => {
       message: { text: 'Resumed answer' },
       nativeMessageId: 'next-answer'
     })
-    expect(completed.events.some((value) => value.type === 'turn.ended')).toBe(false)
+    expect(
+      completed.events.filter((value) => (value as { type: string }).type === 'turn.ended')
+    ).toHaveLength(0)
   })
 })
 

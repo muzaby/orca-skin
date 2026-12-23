@@ -1,5 +1,5 @@
 import type { HistoryPageReply } from '../../src/shared/history-page'
-import type { LoadedSession, NormalizedEvent, TurnFailureReceipt } from '../../src/shared/ipc'
+import type { LoadedSession, TurnFailureReceipt } from '../../src/shared/ipc'
 import { i18n } from '@renderer/shared/i18n'
 import { errorCategoryKey } from '@renderer/features/chat/lib/errorLabels'
 import {
@@ -8,13 +8,16 @@ import {
   ingestChatEvent,
   useChatStore
 } from '@renderer/features/chat/store/chatStore'
-import { legacyToSessionEvent } from '@renderer/features/chat/legacySessionEvent.testfixture'
+import {
+  legacyToSessionEvent,
+  type LegacySessionEvent
+} from '@renderer/features/chat/legacySessionEvent.testfixture'
 
-type Fault = Extract<NormalizedEvent, { type: 'error' }> & { failure: TurnFailureReceipt }
+type Fault = Extract<LegacySessionEvent, { type: 'error' }> & { failure: TurnFailureReceipt }
 interface Step {
   text: string
   owner: string
-  events: NormalizedEvent[]
+  events: LegacySessionEvent[]
   fault?: Fault
 }
 interface Capture {

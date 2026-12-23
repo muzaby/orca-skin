@@ -1,4 +1,5 @@
-import type { LoadedMessage, NormalizedEvent } from '../../../../../shared/ipc'
+import type { LegacySessionEvent } from '../legacySessionEvent.testfixture'
+import type { LoadedMessage } from '../../../../../shared/ipc'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { userMessageId } from '../../../../../shared/message-id'
 import { chatReducer, initialChatState } from '../reducer/chatReducer'
@@ -115,7 +116,7 @@ it('keeps the live stream of B on a late first receipt for A and on redelivery, 
   })
   const live = { text: 'stream B', reasoning: 'detail', reasoningVisible: true }
   useChatStore.setState({ activeKey: 's', sessions: { s: { session, live, subagentMeta: {} } } })
-  const event = (id: string): NormalizedEvent => ({
+  const event = (id: string): LegacySessionEvent => ({
     type: 'error' as const,
     sessionId: 's',
     messageKey: 'a:' + id,

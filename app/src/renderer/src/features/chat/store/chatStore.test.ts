@@ -1,3 +1,4 @@
+import type { LegacySessionEvent } from '../legacySessionEvent.testfixture'
 import { panelActions, useRightPanelStore } from './rightPanelStore'
 import { userMessageId } from '../../../../../shared/message-id'
 // chatStore 의 이벤트 라우팅(델타 → live 슬라이스 / 커밋 → reducer / sessionId 키 라우팅)
@@ -16,14 +17,14 @@ import { flushRaf, installChatStoreHarness } from './chatStore.testHarness'
 import { DEFAULT_DIFF_VIEW, initialChatState } from '../reducer/chatReducer'
 import { partsText } from '../lib/parts'
 import * as errors from '../../../shared/errors'
-import type { DiffRequirementItem, NormalizedEvent } from '../../../../../shared/ipc'
+import type { DiffRequirementItem } from '../../../../../shared/ipc'
 import { channelStateEvent, legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 let chatSend: ReturnType<typeof installChatStoreHarness>['chatSend']
 let settingsSet: ReturnType<typeof installChatStoreHarness>['settingsSet']
 let permissionRespond: ReturnType<typeof installChatStoreHarness>['permissionRespond']
 
-const delta = (text: string, sessionId = 's'): NormalizedEvent => ({
+const delta = (text: string, sessionId = 's'): LegacySessionEvent => ({
   type: 'message.delta',
   sessionId,
   delta: { text }
@@ -169,7 +170,7 @@ describe('chatStore — 0250 즉시 보내기', () => {
   })
 })
 
-const reasoningDelta = (text: string, sessionId = 's'): NormalizedEvent => ({
+const reasoningDelta = (text: string, sessionId = 's'): LegacySessionEvent => ({
   type: 'message.reasoning.delta',
   sessionId,
   delta: { text }

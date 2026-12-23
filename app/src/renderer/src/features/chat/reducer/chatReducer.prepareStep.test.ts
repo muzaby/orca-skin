@@ -6,10 +6,9 @@
 
 import { describe, expect, it } from 'vitest'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
-import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
+import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
 
-const recv = (state: ChatState, event: NormalizedEvent): ChatState =>
+const recv = (state: ChatState, event: LegacySessionEvent): ChatState =>
   chatReducer(state, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) })
 
 const preparing = (step: 'repo' | 'base' | 'branch' | 'worktree' | 'session'): ChatState =>

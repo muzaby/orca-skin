@@ -158,6 +158,7 @@ it('shares generations and releases only owned resources', async () => {
     await vi.waitFor(() => {
       expect(managed.alive(firstGeneration)).toBe(false)
     })
+    const inputsBefore = inputs.length
     const turn = adapter.sendMessage({
       sessionId: 'existing',
       cwd: 'C:/orcinus-orca-managed-mcp-turn',
@@ -172,16 +173,16 @@ it('shares generations and releases only owned resources', async () => {
         }
       }
     })
-    const iterator = turn.eventBatches[Symbol.asyncIterator]()
+    const run = turn.run()
     try {
-      await iterator.next()
+      await vi.waitFor(() => expect(inputs.length).toBeGreaterThan(inputsBefore))
       expect(Object.keys(inputs.at(-1)!.config.mcp as object)).toEqual([
         managedMcpAlias('user', 'turn-only')
       ])
       expect(Object.values(inputs.at(-1)!.env!)).toContain('turn-only-command')
     } finally {
       turn.close()
-      await iterator.return?.()
+      await run
     }
     fail = true
     const before = managed.acquired()

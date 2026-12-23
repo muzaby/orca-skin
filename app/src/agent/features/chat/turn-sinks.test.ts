@@ -1,6 +1,5 @@
 import { expectTypeOf, it } from 'vitest'
-import type { NormalizedEvent } from '../../../shared/ipc'
-import type { PartEventType } from '../../../shared/message-id'
+import type { SessionEvent } from '../../../shared/session-events'
 import type {
   TurnAskAnswer,
   UserCommitBatch,
@@ -8,21 +7,25 @@ import type {
 } from '../../../node/shared/peer-protocol'
 import type { PublishInput, SessionPublisher } from '../../contracts/session-publisher'
 
-type EventOf<T extends NormalizedEvent['type']> = Extract<NormalizedEvent, { type: T }>
+type SessionEventOf<T extends SessionEvent['type']> = Extract<SessionEvent, { type: T }>
 
-it('carries an optional identity on each part event and delta, and a required identity on commit', () => {
-  type PartFields = {
-    [T in PartEventType]: Pick<EventOf<T>, 'messageKey' | 'messageKeySource'>
-  }
-  expectTypeOf<PartFields>().toEqualTypeOf<
-    Record<PartEventType, { messageKey?: string; messageKeySource?: 'owner' }>
+it('carries optional oo messageKey identity on session events and required messageKey on prompt.accepted', () => {
+  expectTypeOf<SessionEventOf<'session.message'>['oo']>().toEqualTypeOf<
+    | {
+        messageKey?: string
+        messageKeySource?: 'owner'
+      }
+    | undefined
   >()
-  type Delta = 'message.delta' | 'message.reasoning.delta'
-  type DeltaFields = { [T in Delta]: Pick<EventOf<T>, 'messageKey'> }
-  expectTypeOf<DeltaFields>().toEqualTypeOf<Record<Delta, { messageKey?: string }>>()
-  expectTypeOf<Pick<EventOf<'message.committed'>, 'messageKey'>>().toEqualTypeOf<{
-    messageKey: string
-  }>()
+  expectTypeOf<NonNullable<SessionEventOf<'session.tool'>['oo']>['messageKey']>().toEqualTypeOf<
+    string | undefined
+  >()
+  expectTypeOf<
+    NonNullable<SessionEventOf<'session.tool'>['oo']>['messageKeySource']
+  >().toEqualTypeOf<'owner' | undefined>()
+  expectTypeOf<NonNullable<SessionEventOf<'prompt.accepted'>['oo']>['messageKey']>().toEqualTypeOf<
+    string
+  >()
 })
 
 it('keeps the peer identity fields, commit result and required turn-aware relay contract', () => {

@@ -12,7 +12,7 @@ import {
   type AcpAgentPort,
   type AcpClientPort
 } from '../../adapters/common/acp-port'
-import type { LiveChannel } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { SessionRuntime } from './session-runtime'
@@ -87,7 +87,7 @@ function createRig(opts: {
         }
       : {})
   }
-  const live: LiveChannel = {
+  const live: LiveTurn = {
     run: () => new Promise(() => undefined),
     close: () => {},
     pushTurn,

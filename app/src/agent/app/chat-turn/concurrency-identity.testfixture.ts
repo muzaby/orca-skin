@@ -12,7 +12,7 @@ import type { AcpClientPort } from '../../adapters/common/acp-port'
 import { sessionLeaseKey } from '../../shared/lease-key'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { SteerFlushBatch, TurnRequest } from '../../adapters/common/turn'
-import type { LiveChannel } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import { SessionRuntime } from '../../features/sessions/session-runtime'
 import { RuntimeSupervisor } from '../../features/sessions/supervisor'
 import { ActiveTurnTracker } from '../../features/sessions/active-turn-tracker'
@@ -57,7 +57,7 @@ export function concurrencyFixture(
   let closed = false
   const pushed: string[] = []
   const eventsAtPush: Array<Array<{ type: string }>> = []
-  const live: LiveChannel = {
+  const live: LiveTurn = {
     run: async () => {
       while (!closed) {
         while (queue.length) client?.update(queue.shift()!)

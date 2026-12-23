@@ -5,7 +5,7 @@ import type {
   AcpSessionConfigOption,
   AcpUpdateSessionNotification
 } from '../../../../shared/acp/v2'
-import type { LiveTurn, ProviderMessageBatch } from '../../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../../node/adapters/common/types'
 import { ACP_INTERNAL_ERROR, ACP_INVALID_PARAMS, AcpPortError } from '../../common/acp-port'
 import type { TurnRequest } from '../../common/turn'
 import { openCodeEvent as event } from './adapter.testfixture'
@@ -107,13 +107,9 @@ function rig(
 
   queue.push(event('server.connected', {}))
   const live: LiveTurn = openCodeChannel(req, connect)
-  void (async () => {
-    try {
-      for await (const batch of live.eventBatches as AsyncIterable<ProviderMessageBatch>) void batch
-    } catch {
-      // ignore close
-    }
-  })()
+  void live.run().catch(() => {
+    // ignore close
+  })
   return {
     live,
     updates,

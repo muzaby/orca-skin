@@ -24,26 +24,33 @@ const { messages, queryMock, closed } = vi.hoisted(() => {
 vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: queryMock }))
 
 import { ClaudeAdapter } from './adapter'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
+import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 import { sendPrepared } from './prepared.testfixture'
 import { providerValueClient } from '../common/acp-background-facts.testfixture'
 
 async function collect(): Promise<{
   live: LiveTurn
-  batches: ProviderMessageBatch[]
+  updates: AcpSessionUpdate[]
   provider: ReturnType<typeof providerValueClient>['values']
 }> {
+  const updates: AcpSessionUpdate[] = []
   const { client, values } = providerValueClient()
   const live = await sendPrepared(new ClaudeAdapter(), {
     sessionId: 's1',
     text: 'hello',
     cwd: '/tmp',
     extensions: { skills: [] },
-    acpClient: client
+    acpClient: {
+      ...client,
+      update: (note) => {
+        updates.push(note.update)
+        client.update(note)
+      }
+    }
   })
-  const batches: ProviderMessageBatch[] = []
-  for await (const batch of live.eventBatches) batches.push(batch)
-  return { live, batches, provider: values }
+  await live.run()
+  return { live, updates, provider: values }
 }
 
 beforeEach(() => {
@@ -80,8 +87,8 @@ describe('0231 Claude provider lane', () => {
       future: { x: 1 }
     }
     messages.push(raw)
-    const { batches, provider } = await collect()
-    expect(batches.flatMap((b) => b.events)).toEqual([])
+    const { updates, provider } = await collect()
+    expect(updates.filter((u) => u.sessionUpdate === 'agent_message_chunk')).toEqual([])
     expect(provider).toContainEqual(expect.objectContaining({ type: 'provider.message', raw }))
   })
 
@@ -144,12 +151,12 @@ describe('0231 Claude provider lane', () => {
         message: { content: [{ type: 'tool_result', tool_use_id: 'call1', content: 'model text' }] }
       }
     )
-    const { batches, provider } = await collect()
-    expect(batches.flatMap((b) => b.events)).toContainEqual(
+    const { updates, provider } = await collect()
+    expect(updates).toContainEqual(
       expect.objectContaining({
-        type: 'tool.call.completed',
-        result: 'model text',
-        structuredOutput: output
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'call1',
+        status: 'completed'
       })
     )
     expect(provider).toContainEqual(

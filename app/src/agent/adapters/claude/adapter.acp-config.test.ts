@@ -198,9 +198,7 @@ describe('ClaudeAdapter — 설정 옵션 (표 C5 · VP-09)', () => {
 
   it('init·status 의 권한 모드가 다르면 config_option_update 로 알린다', async () => {
     const { channel, updates } = await spawn({ permissionMode: 'default' })
-    const pump = (async () => {
-      for await (const _batch of channel.eventBatches) void _batch
-    })()
+    const pump = channel.run().catch(() => undefined)
     pushMessage({ type: 'system', subtype: 'init', session_id: 's1', permissionMode: 'plan' })
     await new Promise((r) => setTimeout(r, 10))
     pushMessage({

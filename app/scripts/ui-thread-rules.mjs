@@ -1023,6 +1023,11 @@ export const ALLOWED = {
         file: 'scripts/policy/processor-events-retired.test.ts',
         reason:
           '0364 AT-02 — 어댑터 밖 에이전트·노드 공용 소스의 옛 출력 이름 스윕과 로그 문서의 델타 이름 대조'
+      },
+      {
+        file: 'scripts/policy/acp-only-output.test.ts',
+        reason:
+          '0365 AT-02 — 코드·실기 도구·현재 상태 문서의 옛 이벤트 이름·종류 스윕과 IPC 계약 3절 행 대조'
       }
     ],
     // 실제 CLI·SDK 통합 — 에이전트와 데이터가 한 프로세스 안에서 실제로 맞물려야 성립한다.

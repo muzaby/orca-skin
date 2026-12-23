@@ -1,7 +1,10 @@
 import type { Event } from '@opencode-ai/sdk/v2/client'
 import { describe, expect, it, vi } from 'vitest'
-import type { ChatWaitPhase } from '../../../../shared/ipc'
-import type { LiveTurn, ProviderMessageBatch } from '../../../../node/adapters/common/types'
+import type { AcpSessionUpdate, AcpUpdateSessionNotification } from '../../../../shared/acp/v2'
+import type { ChatWaitPhase, ClassifiedError } from '../../../../shared/ipc'
+import type { LiveTurn } from '../../../../node/adapters/common/types'
+import { OO_ERROR_META } from '../../common/acp-oo-meta'
+import type { AcpClientPort } from '../../common/acp-port'
 import { OpenCodeAdapter } from './adapter'
 import {
   assistantMessage,
@@ -9,6 +12,112 @@ import {
   jsonResponse,
   textPart
 } from './adapter.testfixture'
+
+interface AcpRecorder {
+  client: AcpClientPort
+  notifications: AcpUpdateSessionNotification[]
+  extensions: { sessionId: string; update: unknown }[]
+  mark(): number
+  updates(from?: number): AcpSessionUpdate[]
+  waitForIdle(
+    from?: number,
+    running?: Promise<{ unbound: readonly ClassifiedError[] }>
+  ): Promise<AcpSessionUpdate[]>
+  waitForUpdate(
+    predicate: (update: AcpSessionUpdate) => boolean,
+    from?: number
+  ): Promise<AcpSessionUpdate>
+}
+
+function createRecorder(): AcpRecorder {
+  const notifications: AcpUpdateSessionNotification[] = []
+  const extensions: { sessionId: string; update: unknown }[] = []
+  const client: AcpClientPort = {
+    update: (notification) => {
+      notifications.push(notification)
+    },
+    extension: (notification) => {
+      extensions.push(notification)
+    }
+  }
+  const updates = (from = 0): AcpSessionUpdate[] =>
+    notifications.slice(from).map((notification) => notification.update)
+  const isTurnClosing = (update: AcpSessionUpdate): boolean =>
+    update.sessionUpdate === 'state_update' &&
+    update.state === 'idle' &&
+    update.stopReason !== undefined
+  return {
+    client,
+    notifications,
+    extensions,
+    mark: () => notifications.length,
+    updates,
+    waitForIdle: async (from = 0, running) => {
+      let settled = false
+      const done = running?.then(
+        () => {
+          settled = true
+        },
+        () => {
+          settled = true
+        }
+      )
+      await vi.waitFor(() => {
+        if (!settled && !updates(from).some(isTurnClosing)) {
+          throw new Error('Waiting for ACP state_update idle')
+        }
+      })
+      if (settled) await done
+      const slice = updates(from)
+      const end = slice.findIndex(isTurnClosing)
+      return end >= 0 ? slice.slice(0, end + 1) : slice
+    },
+    waitForUpdate: async (predicate, from = 0) => {
+      let found: AcpSessionUpdate | undefined
+      await vi.waitFor(() => {
+        found = updates(from).find(predicate)
+        if (!found) throw new Error('Waiting for matching ACP update')
+      })
+      return found!
+    }
+  }
+}
+
+const isEnded = (update: AcpSessionUpdate): boolean =>
+  update.sessionUpdate === 'state_update' &&
+  update.state === 'idle' &&
+  update.stopReason === 'end_turn'
+
+const isAborted = (update: AcpSessionUpdate): boolean =>
+  update.sessionUpdate === 'state_update' &&
+  update.state === 'idle' &&
+  update.stopReason === 'cancelled'
+
+const isErrorUpdate = (update: AcpSessionUpdate): boolean =>
+  update.sessionUpdate === 'state_update' &&
+  update.state === 'idle' &&
+  (update.stopReason === 'error' ||
+    Boolean((update._meta as Record<string, unknown> | undefined)?.[OO_ERROR_META]))
+
+const errorMessages = (
+  updates: AcpSessionUpdate[],
+  unbound: readonly ClassifiedError[] = []
+): string[] => [
+  ...updates
+    .filter((u) => u.sessionUpdate === 'state_update')
+    .flatMap((u) => {
+      const meta = (u._meta as Record<string, unknown> | undefined)?.[OO_ERROR_META] as
+        | { message?: string }
+        | undefined
+      return meta?.message ? [meta.message] : []
+    }),
+  ...unbound.map((e) => e.message)
+]
+
+const messageText = (update: AcpSessionUpdate): string =>
+  update.sessionUpdate === 'agent_message'
+    ? (update.content ?? []).map((block) => (block.type === 'text' ? block.text : '')).join('')
+    : ''
 
 interface StartupFixture {
   adapter: OpenCodeAdapter
@@ -18,7 +127,7 @@ interface StartupFixture {
   setConfig(read?: (request: Request) => Promise<Response>): void
   setCommands(read?: (request: Request) => Promise<Response>): void
   setProviders(read?: (request: Request) => Promise<Response>): void
-  send(text: string, cwd?: string): LiveTurn
+  send(text: string, cwd?: string): { live: LiveTurn; rec: AcpRecorder }
 }
 
 function fixture(): StartupFixture {
@@ -144,32 +253,26 @@ function fixture(): StartupFixture {
     setProviders: (read) => {
       providerRead = read
     },
-    send: (text: string, cwd = 'C:/work') =>
-      adapter.sendMessage({
+    send: (text: string, cwd = 'C:/work') => {
+      const rec = createRecorder()
+      const live = adapter.sendMessage({
         sessionId: null,
         text,
         cwd,
-        extensions: { skills: [] }
+        extensions: { skills: [] },
+        acpClient: rec.client
       })
+      return { live, rec }
+    }
   }
 }
 
-async function frame(
-  iterator: AsyncIterator<ProviderMessageBatch>
-): Promise<ProviderMessageBatch['events']> {
-  const events: ProviderMessageBatch['events'] = []
-  for (;;) {
-    const next = await iterator.next()
-    if (next.done) return events
-    events.push(...next.value.events)
-    if (next.value.events.some((value) => value.type === 'turn.ended' || value.type === 'error'))
-      return events
-  }
-}
-
-async function close(live: LiveTurn, iterator: AsyncIterator<ProviderMessageBatch>): Promise<void> {
+async function close(
+  live: LiveTurn,
+  running: Promise<{ unbound: readonly ClassifiedError[] }>
+): Promise<void> {
   live.close()
-  await iterator.return?.()
+  await running.catch(() => undefined)
 }
 
 describe('Desktop-style OpenCode startup through the real SDK', () => {
@@ -186,16 +289,18 @@ describe('Desktop-style OpenCode startup through the real SDK', () => {
     )
     expect(await preview.read('agents', new AbortController().signal)).toEqual([{ name: 'build' }])
     expect(f.requests.map((r) => new URL(r.url).pathname)).toEqual(['/provider', '/agent'])
+    const rec = createRecorder()
     const live = f.adapter.sendMessage({
       sessionId: null,
       cwd: 'C:/work',
       text: 'use selected agent',
       harnessAgent: 'build',
-      extensions: { skills: [] }
+      extensions: { skills: [] },
+      acpClient: rec.client
     })
-    const iterator = live.eventBatches[Symbol.asyncIterator]()
+    const running = live.run()
     try {
-      expect((await frame(iterator)).some((event) => event.type === 'turn.ended')).toBe(true)
+      expect((await rec.waitForIdle(0, running)).some(isEnded)).toBe(true)
       const request = f.requests.find((r) => new URL(r.url).pathname.endsWith('/prompt_async'))!
       expect(await request.json()).toMatchObject({ agent: 'build' })
       await preview.release()
@@ -206,7 +311,7 @@ describe('Desktop-style OpenCode startup through the real SDK', () => {
       gate.resolve()
       await models
       await preview.release()
-      await close(live, iterator)
+      await close(live, running)
       f.adapter.close()
     }
   })
@@ -224,9 +329,9 @@ describe('Desktop-style OpenCode startup through the real SDK', () => {
       await commands.promise
       return jsonResponse([])
     })
-    const live = f.send('First ordinary input')
-    const iterator = live.eventBatches[Symbol.asyncIterator]()
-    const pending = frame(iterator)
+    const { live, rec } = f.send('First ordinary input')
+    const running = live.run()
+    const pending = rec.waitForIdle(0, running)
     try {
       await vi.waitFor(() =>
         expect(f.requests.some((request) => new URL(request.url).pathname === '/config')).toBe(true)
@@ -238,47 +343,47 @@ describe('Desktop-style OpenCode startup through the real SDK', () => {
         '/config'
       ])
       project.resolve()
-      const events = await pending
+      const updates = await pending
       expect(commandSignal).toBeDefined()
       expect(commandSignal!.aborted).toBe(false)
-      expect(events.some((value) => value.type === 'turn.ended')).toBe(true)
-      expect(events.some((value) => value.type === 'error')).toBe(false)
-      expect(JSON.stringify(events)).not.toContain('Foreign secret')
+      expect(updates.some(isEnded)).toBe(true)
+      expect(updates.some(isErrorUpdate)).toBe(false)
+      expect(JSON.stringify(updates)).not.toContain('Foreign secret')
       const paths = f.requests.map((request) => new URL(request.url).pathname)
       expect(paths.indexOf('/config')).toBeLessThan(paths.indexOf('/session'))
       expect(paths.indexOf('/session')).toBeLessThan(paths.indexOf('/session/s1/prompt_async'))
     } finally {
       project.resolve()
       commands.resolve()
-      await close(live, iterator)
+      await close(live, running)
       f.adapter.close()
     }
   })
 
   it('shares one subscription and bootstrap for many first sessions and preserves the remaining owner after close', async () => {
     const f = fixture()
-    const lives = Array.from({ length: 8 }, (_, index) => f.send(`Input ${index}`))
-    const iterators = lives.map((live) => live.eventBatches[Symbol.asyncIterator]())
+    const entries = Array.from({ length: 8 }, (_, index) => f.send(`Input ${index}`))
+    const runs = entries.map(({ live }) => live.run())
     try {
-      const frames = await Promise.all(iterators.map(frame))
+      const frames = await Promise.all(
+        entries.map(({ rec }, index) => rec.waitForIdle(0, runs[index]))
+      )
       for (let index = 0; index < frames.length; index++) {
-        expect(frames[index].some((value) => value.type === 'turn.ended')).toBe(true)
+        expect(frames[index].some(isEnded)).toBe(true)
         expect(JSON.stringify(frames[index])).not.toContain('Foreign secret')
-        const text = frames[index]
-          .filter((value) => value.type === 'message.completed')
-          .map((value) => value.message.text)
-          .join('')
+        const text = frames[index].map(messageText).join('')
         expect(text).toBe(`Reply s${index + 1}`)
       }
       const paths = f.requests.map((request) => new URL(request.url).pathname)
       for (const path of ['/global/event', '/config', '/command', '/agent', '/provider'])
         expect(paths.filter((value) => value === path)).toHaveLength(1)
       expect(paths.filter((value) => value === '/session')).toHaveLength(8)
-      await close(lives[0], iterators[0])
+      await close(entries[0].live, runs[0])
       expect(f.streams[0].closed).toBe(false)
-      await lives[1].pushTurn!({ text: '/native:review exact args' })
-      const next = await frame(iterators[1])
-      expect(next.some((value) => value.type === 'turn.ended')).toBe(true)
+      const from = entries[1].rec.mark()
+      await entries[1].live.pushTurn!({ text: '/native:review exact args' })
+      const next = await entries[1].rec.waitForIdle(from, runs[1])
+      expect(next.some(isEnded)).toBe(true)
       const sent = f.requests.filter(
         (request) => new URL(request.url).pathname.endsWith('/command') && request.method === 'POST'
       )
@@ -291,7 +396,7 @@ describe('Desktop-style OpenCode startup through the real SDK', () => {
         f.requests.filter((request) => new URL(request.url).pathname === '/command')
       ).toHaveLength(1)
     } finally {
-      await Promise.all(lives.map((live, index) => close(live, iterators[index])))
+      await Promise.all(entries.map(({ live }, index) => close(live, runs[index])))
       try {
         expect(f.streams.every((stream) => stream.closed)).toBe(false)
       } finally {
@@ -304,18 +409,22 @@ describe('Desktop-style OpenCode startup through the real SDK', () => {
 
   it('closes the shared event transport on adapter shutdown while channel owners still exist', async () => {
     const f = fixture()
-    const lives = [f.send('One'), f.send('Two')]
-    const iterators = lives.map((live) => live.eventBatches[Symbol.asyncIterator]())
+    const entries = [f.send('One'), f.send('Two')]
+    const runs = entries.map(({ live }) => live.run())
     try {
-      await Promise.all(iterators.map(frame))
+      await Promise.all(entries.map(({ rec }, index) => rec.waitForIdle(0, runs[index])))
       expect(f.streams[0].closed).toBe(false)
+      const marks = entries.map(({ rec }) => rec.mark())
       f.adapter.close()
-      const ended = await Promise.all(iterators.map(frame))
-      for (const events of ended) expect(events.some((value) => value.type === 'error')).toBe(true)
+      const results = await Promise.all(runs)
+      for (let index = 0; index < entries.length; index++) {
+        const ended = entries[index].rec.updates(marks[index])
+        expect(ended.some(isErrorUpdate) || results[index].unbound.length > 0).toBe(true)
+      }
       expect(f.streams[0].closed).toBe(true)
       expect(f.requests.filter((request) => request.url.includes('/prompt_async'))).toHaveLength(2)
     } finally {
-      await Promise.all(lives.map((live, index) => close(live, iterators[index])))
+      await Promise.all(entries.map(({ live }, index) => close(live, runs[index])))
       f.adapter.close()
     }
   })
@@ -327,9 +436,9 @@ describe('Desktop-style OpenCode startup through the real SDK', () => {
       await gate.promise
       return jsonResponse([{ name: 'native:review', hints: [] }])
     })
-    const live = f.send('/native:review first argument')
-    const iterator = live.eventBatches[Symbol.asyncIterator]()
-    const pending = frame(iterator)
+    const { live, rec } = f.send('/native:review first argument')
+    const running = live.run()
+    const pending = rec.waitForIdle(0, running)
     try {
       await vi.waitFor(() =>
         expect(f.requests.some((request) => new URL(request.url).pathname === '/command')).toBe(
@@ -343,7 +452,7 @@ describe('Desktop-style OpenCode startup through the real SDK', () => {
         )
       ).toBe(false)
       gate.resolve()
-      expect((await pending).some((value) => value.type === 'turn.ended')).toBe(true)
+      expect((await pending).some(isEnded)).toBe(true)
       const sent = f.requests.filter(
         (request) => request.method === 'POST' && new URL(request.url).pathname.endsWith('/command')
       )
@@ -357,24 +466,25 @@ describe('Desktop-style OpenCode startup through the real SDK', () => {
       ).toHaveLength(1)
     } finally {
       gate.resolve()
-      await close(live, iterator)
+      await close(live, running)
       f.adapter.close()
     }
   })
 
   it('uses refreshed native inventory for the next slash input without another command query', async () => {
     const f = fixture()
-    const live = f.send('/native:review first')
-    const iterator = live.eventBatches[Symbol.asyncIterator]()
+    const { live, rec } = f.send('/native:review first')
+    const running = live.run()
     try {
-      await frame(iterator)
+      await rec.waitForIdle(0, running)
       f.setCommands(async () => jsonResponse([{ name: 'native:fresh', hints: [] }]))
       const inventory = await live.nativeResources!()
       expect(inventory.commands?.map((command) => command.name)).toEqual(['native:fresh'])
+      const from = rec.mark()
       expect(await live.pushTurn!({ text: '/native:fresh next args' })).toEqual({
         kind: 'accepted'
       })
-      expect((await frame(iterator)).some((value) => value.type === 'turn.ended')).toBe(true)
+      expect((await rec.waitForIdle(from, running)).some(isEnded)).toBe(true)
       const commands = f.requests.filter(
         (request) => request.method === 'POST' && new URL(request.url).pathname.endsWith('/command')
       )
@@ -388,7 +498,7 @@ describe('Desktop-style OpenCode startup through the real SDK', () => {
       ).toHaveLength(2)
       expect(f.requests.some((request) => request.url.includes('/prompt_async'))).toBe(false)
     } finally {
-      await close(live, iterator)
+      await close(live, running)
       f.adapter.close()
     }
   })
@@ -396,33 +506,29 @@ describe('Desktop-style OpenCode startup through the real SDK', () => {
   it('reports project preparation failure distinctly and allows an explicit new attempt', async () => {
     const f = fixture()
     f.setConfig(async () => jsonResponse({ private: 'private body' }, 503))
-    const live = f.send('/native:review')
-    const iterator = live.eventBatches[Symbol.asyncIterator]()
+    const { live, rec } = f.send('/native:review')
+    const running = live.run()
     try {
-      const events = await frame(iterator)
-      expect(events).toContainEqual(
-        expect.objectContaining({
-          type: 'error',
-          error: expect.objectContaining({ message: expect.stringContaining('프로젝트 준비') })
-        })
-      )
-      expect(JSON.stringify(events)).not.toContain('private body')
+      const result = await running
+      const messages = errorMessages(rec.updates(), result.unbound)
+      expect(messages.some((message) => message.includes('프로젝트 준비'))).toBe(true)
+      expect(JSON.stringify(messages)).not.toContain('private body')
       expect(f.requests.some((request) => request.method === 'POST')).toBe(false)
     } finally {
-      await close(live, iterator)
+      await close(live, running)
     }
     f.setConfig()
     const retry = f.send('Explicit retry')
-    const next = retry.eventBatches[Symbol.asyncIterator]()
+    const nextRun = retry.live.run()
     try {
-      expect((await frame(next)).some((value) => value.type === 'turn.ended')).toBe(true)
+      expect((await retry.rec.waitForIdle(0, nextRun)).some(isEnded)).toBe(true)
       expect(f.requests.filter((request) => request.url.includes('/prompt_async'))).toHaveLength(1)
       expect(f.streams).toHaveLength(1)
       expect(
         f.requests.filter((request) => new URL(request.url).pathname === '/config')
       ).toHaveLength(2)
     } finally {
-      await close(retry, next)
+      await close(retry.live, nextRun)
       f.adapter.close()
     }
   })
@@ -547,16 +653,18 @@ describe('wait phases', () => {
     const f = waitPhaseFixture()
     const coldPhases: Array<ChatWaitPhase | null> = []
     const warmPhases: Array<ChatWaitPhase | null> = []
+    const rec1 = createRecorder()
     const live1 = f.adapter.sendMessage({
       sessionId: null,
       text: 'Cold turn',
       cwd: 'C:/work',
       extensions: { skills: [] },
-      onWaitPhase: (phase) => coldPhases.push(phase)
+      onWaitPhase: (phase) => coldPhases.push(phase),
+      acpClient: rec1.client
     })
-    const iter1 = live1.eventBatches[Symbol.asyncIterator]()
+    const run1 = live1.run()
     try {
-      await frame(iter1)
+      await rec1.waitForIdle(0, run1)
       expect(coldPhases).toEqual([
         { kind: 'server' },
         { kind: 'project' },
@@ -567,20 +675,22 @@ describe('wait phases', () => {
         null
       ])
     } finally {
-      await close(live1, iter1)
+      await close(live1, run1)
     }
 
     // I2: warm server, new session -> [project, mcp, session, send, model, null]
+    const rec2 = createRecorder()
     const live2 = f.adapter.sendMessage({
       sessionId: null,
       text: 'Warm turn',
       cwd: 'C:/work',
       extensions: { skills: [] },
-      onWaitPhase: (phase) => warmPhases.push(phase)
+      onWaitPhase: (phase) => warmPhases.push(phase),
+      acpClient: rec2.client
     })
-    const iter2 = live2.eventBatches[Symbol.asyncIterator]()
+    const run2 = live2.run()
     try {
-      await frame(iter2)
+      await rec2.waitForIdle(0, run2)
       expect(warmPhases).toEqual([
         { kind: 'project' },
         { kind: 'mcp' },
@@ -592,11 +702,12 @@ describe('wait phases', () => {
 
       // I3: pushTurn on same channel -> second segment is [mcp, send, model, null]
       warmPhases.length = 0
+      const from = rec2.mark()
       await live2.pushTurn!({ text: 'Continuation turn' })
-      await frame(iter2)
+      await rec2.waitForIdle(from, run2)
       expect(warmPhases).toEqual([{ kind: 'mcp' }, { kind: 'send' }, { kind: 'model' }, null])
     } finally {
-      await close(live2, iter2)
+      await close(live2, run2)
       f.adapter.close()
     }
   })
@@ -621,28 +732,23 @@ describe('wait phases', () => {
       }
     })
     const phases: Array<ChatWaitPhase | null> = []
+    const rec = createRecorder()
     const live = f.adapter.sendMessage({
       sessionId: null,
       text: 'Stream without finishing',
       cwd: 'C:/work',
       extensions: { skills: [] },
-      onWaitPhase: (phase) => phases.push(phase)
+      onWaitPhase: (phase) => phases.push(phase),
+      acpClient: rec.client
     })
-    const iterator = live.eventBatches[Symbol.asyncIterator]()
+    const running = live.run()
     try {
-      for (;;) {
-        const next = await iterator.next()
-        expect(next.done).toBe(false)
-        if (next.done) break
-        expect(next.value.events.some((value) => value.type === 'turn.ended')).toBe(false)
-        if (next.value.events.some((value) => value.type === 'message.delta')) {
-          expect(phases).toContainEqual({ kind: 'model' })
-          expect(phases.at(-1)).toBeNull()
-          break
-        }
-      }
+      await rec.waitForUpdate((update) => update.sessionUpdate === 'agent_message_chunk')
+      expect(rec.updates().some(isEnded)).toBe(false)
+      expect(phases).toContainEqual({ kind: 'model' })
+      expect(phases.at(-1)).toBeNull()
     } finally {
-      await close(live, iterator)
+      await close(live, running)
       f.adapter.close()
     }
   })
@@ -683,16 +789,18 @@ describe('wait phases', () => {
       }
     })
     const phases: Array<ChatWaitPhase | null> = []
+    const rec = createRecorder()
     const live = f.adapter.sendMessage({
       sessionId: null,
       text: 'Retry then output',
       cwd: 'C:/work',
       extensions: { skills: [] },
-      onWaitPhase: (phase) => phases.push(phase)
+      onWaitPhase: (phase) => phases.push(phase),
+      acpClient: rec.client
     })
-    const iter = live.eventBatches[Symbol.asyncIterator]()
+    const running = live.run()
     try {
-      await frame(iter)
+      await rec.waitForIdle(0, running)
       expect(phases).toEqual([
         { kind: 'server' },
         { kind: 'project' },
@@ -705,7 +813,7 @@ describe('wait phases', () => {
         null
       ])
     } finally {
-      await close(live, iter)
+      await close(live, running)
       f.adapter.close()
     }
   })
@@ -715,20 +823,22 @@ describe('wait phases', () => {
     const fErr = fixture()
     fErr.setConfig(async () => jsonResponse({ message: 'fail' }, 500))
     const errPhases: Array<ChatWaitPhase | null> = []
+    const recErr = createRecorder()
     const liveErr = fErr.adapter.sendMessage({
       sessionId: null,
       text: 'Config error',
       cwd: 'C:/work',
       extensions: { skills: [] },
-      onWaitPhase: (phase) => errPhases.push(phase)
+      onWaitPhase: (phase) => errPhases.push(phase),
+      acpClient: recErr.client
     })
-    const iterErr = liveErr.eventBatches[Symbol.asyncIterator]()
+    const runErr = liveErr.run()
     try {
-      const events = await frame(iterErr)
-      expect(events.some((e) => e.type === 'error')).toBe(true)
+      const result = await runErr
+      expect(recErr.updates().some(isErrorUpdate) || result.unbound.length > 0).toBe(true)
       expect(errPhases.at(-1)).toBeNull()
     } finally {
-      await close(liveErr, iterErr)
+      await close(liveErr, runErr)
       fErr.adapter.close()
     }
 
@@ -740,24 +850,25 @@ describe('wait phases', () => {
       return jsonResponse({})
     })
     const closePhases: Array<ChatWaitPhase | null> = []
+    const recClose = createRecorder()
     const liveClose = fClose.adapter.sendMessage({
       sessionId: null,
       text: 'Close during config',
       cwd: 'C:/work',
       extensions: { skills: [] },
-      onWaitPhase: (phase) => closePhases.push(phase)
+      onWaitPhase: (phase) => closePhases.push(phase),
+      acpClient: recClose.client
     })
-    const iterClose = liveClose.eventBatches[Symbol.asyncIterator]()
+    const runClose = liveClose.run()
     try {
-      const pending = iterClose.next()
       await vi.waitFor(() => expect(closePhases).toContainEqual({ kind: 'project' }))
       liveClose.close()
       configGate.resolve()
-      await pending
+      await runClose
       await vi.waitFor(() => expect(closePhases.at(-1)).toBeNull())
     } finally {
       configGate.resolve()
-      await close(liveClose, iterClose)
+      await close(liveClose, runClose)
       fClose.adapter.close()
     }
   })
@@ -778,20 +889,22 @@ describe('wait phases', () => {
       }
     })
     const phases: Array<ChatWaitPhase | null> = []
+    const rec = createRecorder()
     const live = f.adapter.sendMessage({
       sessionId: null,
       text: 'Terminal error',
       cwd: 'C:/work',
       extensions: { skills: [] },
-      onWaitPhase: (phase) => phases.push(phase)
+      onWaitPhase: (phase) => phases.push(phase),
+      acpClient: rec.client
     })
-    const iter = live.eventBatches[Symbol.asyncIterator]()
+    const running = live.run()
     try {
-      const events = await frame(iter)
-      expect(events.some((e) => e.type === 'error')).toBe(true)
+      const updates = await rec.waitForIdle(0, running)
+      expect(updates.some(isErrorUpdate)).toBe(true)
       await vi.waitFor(() => expect(phases.at(-1)).toBeNull())
     } finally {
-      await close(live, iter)
+      await close(live, running)
       f.adapter.close()
     }
   })
@@ -801,32 +914,25 @@ describe('wait phases', () => {
       onPrompt: () => {}
     })
     const phases: Array<ChatWaitPhase | null> = []
+    const rec = createRecorder()
     const live = f.adapter.sendMessage({
       sessionId: null,
       text: 'Interrupt before output',
       cwd: 'C:/work',
       extensions: { skills: [] },
-      onWaitPhase: (phase) => phases.push(phase)
+      onWaitPhase: (phase) => phases.push(phase),
+      acpClient: rec.client
     })
-    const iter = live.eventBatches[Symbol.asyncIterator]()
-    const events: ProviderMessageBatch['events'] = []
-    const pump = (async () => {
-      for (;;) {
-        const next = await iter.next()
-        if (next.done) break
-        events.push(...next.value.events)
-        if (next.value.events.some((value) => value.type === 'turn.aborted')) break
-      }
-    })()
+    const running = live.run()
     try {
       await vi.waitFor(() => expect(phases).toContainEqual({ kind: 'model' }))
       await live.interrupt()
       f.emit('C:/work', event('session.idle', { sessionID: 's1' }))
-      await pump
-      expect(events.some((e) => e.type === 'turn.aborted')).toBe(true)
+      const updates = await rec.waitForIdle(0, running)
+      expect(updates.some(isAborted)).toBe(true)
       expect(phases.at(-1)).toBeNull()
     } finally {
-      await close(live, iter)
+      await close(live, running)
       f.adapter.close()
     }
   })
@@ -834,16 +940,18 @@ describe('wait phases', () => {
   it('I9: slash command turn emits [server, project, mcp, session, send, model, null] with 1 /command POST and 0 /prompt_async', async () => {
     const f = waitPhaseFixture()
     const phases: Array<ChatWaitPhase | null> = []
+    const rec = createRecorder()
     const live = f.adapter.sendMessage({
       sessionId: null,
       text: '/native:review now',
       cwd: 'C:/work',
       extensions: { skills: [] },
-      onWaitPhase: (phase) => phases.push(phase)
+      onWaitPhase: (phase) => phases.push(phase),
+      acpClient: rec.client
     })
-    const iter = live.eventBatches[Symbol.asyncIterator]()
+    const running = live.run()
     try {
-      await frame(iter)
+      await rec.waitForIdle(0, running)
       expect(phases).toEqual([
         { kind: 'server' },
         { kind: 'project' },
@@ -862,7 +970,7 @@ describe('wait phases', () => {
         f.requests.filter((req) => new URL(req.url).pathname.endsWith('/prompt_async'))
       ).toHaveLength(0)
     } finally {
-      await close(live, iter)
+      await close(live, running)
       f.adapter.close()
     }
   })
@@ -896,16 +1004,18 @@ describe('wait phases', () => {
       }
     })
     const phases: Array<ChatWaitPhase | null> = []
+    const rec = createRecorder()
     const live = f.adapter.sendMessage({
       sessionId: null,
       text: 'Child retry ignored',
       cwd: 'C:/work',
       extensions: { skills: [] },
-      onWaitPhase: (phase) => phases.push(phase)
+      onWaitPhase: (phase) => phases.push(phase),
+      acpClient: rec.client
     })
-    const iter = live.eventBatches[Symbol.asyncIterator]()
+    const running = live.run()
     try {
-      await frame(iter)
+      await rec.waitForIdle(0, running)
       expect(phases.some((p) => p?.kind === 'retry')).toBe(false)
       expect(phases).toEqual([
         { kind: 'server' },
@@ -917,7 +1027,7 @@ describe('wait phases', () => {
         null
       ])
     } finally {
-      await close(live, iter)
+      await close(live, running)
       f.adapter.close()
     }
   })

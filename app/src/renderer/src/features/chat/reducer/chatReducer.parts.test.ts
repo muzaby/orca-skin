@@ -1,16 +1,16 @@
-import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
+import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
 import { describe, it, expect } from 'vitest'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
 import { partsText, partsToolCalls, partsAttachments } from '../lib/parts'
-import type { AttachmentView, NormalizedEvent, LoadedSession } from '../../../../../shared/ipc'
+import type { AttachmentView, LoadedSession } from '../../../../../shared/ipc'
 
 const recv = (
-  ev: NormalizedEvent
+  ev: LegacySessionEvent
 ): { type: 'RECV_EVENT'; event: ReturnType<typeof legacyToSessionEvent> } => ({
   type: 'RECV_EVENT',
   event: legacyToSessionEvent(ev)
 })
-const apply = (s: ChatState, evs: NormalizedEvent[]): ChatState =>
+const apply = (s: ChatState, evs: LegacySessionEvent[]): ChatState =>
   evs.reduce((acc, ev) => chatReducer(acc, recv(ev)), s)
 
 // 0067 pending-first — 구 SEND_USER_MESSAGE(턴 시작+user 버블)의 테스트 등가물:

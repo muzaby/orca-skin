@@ -1,7 +1,7 @@
 // 저장 스트림 계약 — 생산 측(에이전트 호스트). 같은 표본을 데이터 호스트의
 // `persistence-receiver.contract.test.ts` 가 소비한다.
 import { describe, expect, it, vi } from 'vitest'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { LegacySessionEvent } from '../../../shared/message-identity.testfixture'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { PERSISTENCE_SAMPLE as SAMPLE } from '../../../node/shared/contract-persistence.testfixture'
@@ -42,12 +42,12 @@ describe('저장 스트림 계약 — 송신', () => {
     })
     const turn = sampleTurn()
     for (const raw of SAMPLE.input) {
-      const ev = structuredClone(raw) as NormalizedEvent
+      const ev = structuredClone(raw) as LegacySessionEvent
       const sessionId = 'sessionId' in ev ? (ev.sessionId ?? '') : ''
       if (ev.type === 'session.updated') {
         sender.onTurnEvent(turn, sessionPatchEvent(sessionId, ev.patch))
       }
-      for (const signal of content.map([ev])) {
+      for (const signal of content.map([ev as never])) {
         if (
           signal.kind === 'update' &&
           !signal.update.sessionUpdate.startsWith('_com.orcinus-orca/')

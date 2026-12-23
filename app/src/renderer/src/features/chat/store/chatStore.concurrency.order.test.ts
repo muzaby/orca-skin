@@ -5,7 +5,6 @@ import {
   type ConcurrencyOrderScenario,
   type ConcurrencyRefTag
 } from '../../../../../shared/concurrency-order.testfixture'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
 import {
   chatActions,
   ingestChatEvent,
@@ -14,7 +13,7 @@ import {
   useChatStore
 } from './chatStore'
 import { installConcurrencyHarness } from './chatStore.concurrency.testfixture'
-import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
+import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
 
 type Step = { column: 'L' | 'C' | 'K'; index: number }
 
@@ -43,7 +42,7 @@ function interleavings(scenario: ConcurrencyOrderScenario): Step[][] {
   return results
 }
 
-function chatEvent(step: ConcurrencyOrderScenario['chat'][number]): NormalizedEvent {
+function chatEvent(step: ConcurrencyOrderScenario['chat'][number]): LegacySessionEvent {
   switch (step) {
     case 'confirm':
       return { type: 'session.updated', sessionId: 's1', patch: {} }

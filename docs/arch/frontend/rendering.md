@@ -34,7 +34,7 @@ Spark 상태 줄은 상태·대기 사실·경과 시간을 표시한다. 백그
 
 ### Work/Code 표현
 
-Work의 예정 영역은 공급자 Stop 훅과 성공 영수증으로 마지막 확인한 세션 예약을 표시한다. 프롬프트·cron 식·반복 여부를 사용하며 실제로 제공되지 않는 다음 실행 시각을 만들지 않는다. 목록은 `chat.activity.sessionSchedules`의 세션 수명 스냅샷으로 재로드하고, 앱 재시작 시 과거 예약을 활성 상태로 복구하지 않는다. `pendingSessionWakeup`은 전체 목록 도착 전의 확인된 대기이며 ID·개수·시각 없이 예약 정보를 기다리는 상태로 표시한다. `ScheduleWakeup`은 반복 작업 대기·중단으로 표시하고 일반 cron 생성과 구분한다.
+Work의 예정 영역은 공급자 Stop 훅과 성공 영수증으로 마지막 확인한 세션 예약을 표시한다. 프롬프트·cron 식·반복 여부를 사용하며 실제로 제공되지 않는 다음 실행 시각을 만들지 않는다. 목록은 `session.activity` 의 `oo.activity.sessionSchedules` 세션 수명 스냅샷으로 재로드하고, 앱 재시작 시 과거 예약을 활성 상태로 복구하지 않는다. `pendingSessionWakeup`은 전체 목록 도착 전의 확인된 대기이며 ID·개수·시각 없이 예약 정보를 기다리는 상태로 표시한다. `ScheduleWakeup`은 반복 작업 대기·중단으로 표시하고 일반 cron 생성과 구분한다.
 
 자동 수신 프롬프트의 원문·출처·format은 text 파트에 영속한다. Claude Work/Code와 OpenCode는 공통 투영으로 해당 text만 기본 숨김 처리하며, 혼합 메시지의 사용자 본문·첨부와 원본 배열·메시지 index는 보존한다. 사용자 직접 태그 입력이나 assistant·tool 결과는 이 규칙으로 숨기지 않는다. 개별 버블 복사는 표시된 부분을, 전체 대화 복사는 원본 이력을 사용한다.
 
@@ -62,7 +62,7 @@ Work 카드 외곽은 내용 높이로 표시한다. 진행 상황·출력·컨�
 
 Work 메시지 버블은 응답 경계의 ended/unknown 안내를 표시하지 않으며 원래 응답 경계 데이터는 보존한다. 예정 목록이 비어 있을 때만 확인된 반복 대기 상태를 표시한다.
 
-Work·Code Transcript의 일반 출력과 게시 아티팩트 카드는 원래 턴의 본문 뒤에 모으고 spark/status는 카드보다 아래인 응답의 마지막에 표시한다. 순서는 사용자 메시지 → 확정/live 어시스턴트 본문 → 일반/게시 카드 → 완료 메타 또는 진행 spark/status다. 같은 턴의 일반 출력은 파일명마다 최신 `publishedAt` 버전 한 장을 처음 나타난 자리에 표시하며 게시 아티팩트와 다른 턴의 카드는 합치지 않는다. idle/background ready에서는 진행 spark를 숨긴다. 카드의 부모와 위치를 유지하여 응답 완료 때 카드 액션이 다시 mount되지 않게 한다. 일반 출력은 `output.captured`의 도구 ID 또는 Main이 확인한 응답 경계로 연결하며 영속 artifact part로 재로드한다. 소유권 근거가 없는 과거 일반 출력은 우측 출력 목록에 유지하고 메시지 소유자를 시각으로 추측하지 않는다. 두 표면은 `ArtifactCard`를 사용하며 게시 카드의 부제는 아티팩트만 표시한다. 메뉴의 보관 폴더 열기·상단 파일 메타와 작업 성공 안내는 표시하지 않고 부분 실패·접근 오류·재시도는 유지한다.
+Work·Code Transcript의 일반 출력과 게시 아티팩트 카드는 원래 턴의 본문 뒤에 모으고 spark/status는 카드보다 아래인 응답의 마지막에 표시한다. 순서는 사용자 메시지 → 확정/live 어시스턴트 본문 → 일반/게시 카드 → 완료 메타 또는 진행 spark/status다. 같은 턴의 일반 출력은 파일명마다 최신 `publishedAt` 버전 한 장을 처음 나타난 자리에 표시하며 게시 아티팩트와 다른 턴의 카드는 합치지 않는다. idle/background ready에서는 진행 spark를 숨긴다. 카드의 부모와 위치를 유지하여 응답 완료 때 카드 액션이 다시 mount되지 않게 한다. 일반 출력은 `session.tool` 의 `oo.artifact`(도구 ID 또는 Main이 확인한 응답 경계)로 연결하며 영속 artifact part로 재로드한다. 소유권 근거가 없는 과거 일반 출력은 우측 출력 목록에 유지하고 메시지 소유자를 시각으로 추측하지 않는다. 두 표면은 `ArtifactCard`를 사용하며 게시 카드의 부제는 아티팩트만 표시한다. 메뉴의 보관 폴더 열기·상단 파일 메타와 작업 성공 안내는 표시하지 않고 부분 실패·접근 오류·재시도는 유지한다.
 
 Composer에서 전송한 첨부 파일과 이미지는 컨텍스트에 원래 이름으로 표시한다. 클립보드 이미지도 같은 목록에 포함하며, 세션에 기록된 OS 임시 폴더 사본을 탐색기에서 선택해 보여준다. 같은 파일을 Read로 참조한 경우 중복을 제거하고 서로 다른 동명 첨부는 유지한다. 경로가 없는 과거 첨부도 이름을 보존하되 열기 버튼은 비활성화한다. Windows `AppData/Local/Temp/orcinus-orca/claude`와 하위의 내부 파일은 Read·첨부 출처에서 제외한다. 경로의 대소문자·구분자·점 세그먼트는 정규화하며 일반 Temp 첨부와 형제 디렉터리는 유지한다. 이 표시 규칙은 cwd/추가 경로·접근 권한·원본 대화에 영향을 주지 않는다.
 
@@ -80,9 +80,9 @@ Composer에서 전송한 첨부 파일과 이미지는 컨텍스트에 원래 �
 
 ### 1.2 스트리밍 렌더링 최적화 (0008 재설계)
 
-- **델타 경로는 reducer 를 우회한다.** `features/chat/lib/eventCoalescer.ts` 가 델타(message.delta·message.reasoning.delta)를 rAF 한 틱마다 `DeltaEvent[]` 하나로 넘긴다(비-델타는 버퍼 선-flush 로 순서 보존, §1.7 Option B). `chatStore.receiveDeltaBatch` 는 같은 세션·종류·메시지 번호의 연속 델타를 묶어 session별 `live`에 연결하고 **flush당 단일 Zustand `setState` transaction**으로 반영한다. 첫 활동으로 턴을 시작하거나 번호가 바뀐 텍스트를 확정할 때 커밋 슬라이스(`session`)가 바뀐다. 결과: selector 팬아웃·store notification은 프레임당 1회이고, 실제 재렌더는 live 구독 리프뿐이다 — text 델타 → `PendingAssistant` 의 `LiveText`(+ `StatusLine` 출력 토큰 근사), reasoning 델타 → `LiveReasoning`(`ReasoningBlock streaming` → `StreamingMarkdown` 경유 — 델타 프레임당 전문 재파스 없이 꼬리만 재파스, 0093). OpenCode 는 live text 를 행 리프 `OpenCodeTextSegment`(`useLiveTextFor`)가 구독하고, Timeline 은 live 의 유무(`useHasLiveText`·`useHasLiveReasoning` — reasoning 유무는 조각마다 갱신하는 `live.reasoningVisible`)만 구독해 유무가 바뀔 때만 현재 블록 행을 다시 투영한다(0325). transcript(커밋 메시지)·Composer shell·호스트는 깨어나지 않는다(state.md §1.2).
+- **델타 경로는 reducer 를 우회한다.** `features/chat/lib/eventCoalescer.ts` 가 청크(`session.message` 의 `agent_message_chunk`·`agent_thought_chunk`)를 rAF 한 틱마다 `DeltaEvent[]` 하나로 넘긴다(비-청크는 버퍼 선-flush 로 순서 보존, §1.7 Option B). `chatStore.receiveDeltaBatch` 는 같은 세션·종류·메시지 번호의 연속 델타를 묶어 session별 `live`에 연결하고 **flush당 단일 Zustand `setState` transaction**으로 반영한다. 첫 활동으로 턴을 시작하거나 번호가 바뀐 텍스트를 확정할 때 커밋 슬라이스(`session`)가 바뀐다. 결과: selector 팬아웃·store notification은 프레임당 1회이고, 실제 재렌더는 live 구독 리프뿐이다 — text 델타 → `PendingAssistant` 의 `LiveText`(+ `StatusLine` 출력 토큰 근사), reasoning 델타 → `LiveReasoning`(`ReasoningBlock streaming` → `StreamingMarkdown` 경유 — 델타 프레임당 전문 재파스 없이 꼬리만 재파스, 0093). OpenCode 는 live text 를 행 리프 `OpenCodeTextSegment`(`useLiveTextFor`)가 구독하고, Timeline 은 live 의 유무(`useHasLiveText`·`useHasLiveReasoning` — reasoning 유무는 조각마다 갱신하는 `live.reasoningVisible`)만 구독해 유무가 바뀔 때만 현재 블록 행을 다시 투영한다(0325). transcript(커밋 메시지)·Composer shell·호스트는 깨어나지 않는다(state.md §1.2).
 - **라이브 마크다운은 꼬리 블록만 재파스** — `StreamingMarkdown` 이 누적 소스를 `lib/markdownBlocks.ts` 의 `splitStableBlocks` 로 "확정 블록들 + 꼬리"로 분할, 확정 블록은 재사용하고 꼬리가 바뀔 때만 파싱한다(프레임당 O(전문)→O(꼬리)). 분할 경계는 보수적(펜스/loose list/들여쓰기 코드 비분할, 완결 줄 뒤만 확정 = append-stable). 코드 블록 하이라이팅(shiki)은 ToolCard 첫 오픈까지 지연(비용 회피).
-- **커밋 경로는 카드 단위로 격리** — `message.completed`(완성본 text 파트 커밋)·`tool.call.*` 는 reducer 커밋으로 마지막 message identity 만 교체하고, `AssistantMessage`·블록 모델이 `createSegmentCache`(`lib/segmentCache.ts`)로 변경된 part부터만 다시 읽어 내용 미변경 세그먼트/ToolCall view 의 identity 를 재사용한다 → memo 된 `ToolGroup`/`ToolCard`/`ReasoningBlock`/`Markdown` 이 shallow 로 bail — **tool.call.completed 1건 = 결과가 도착한 ToolCard 1개 재렌더**. `message.completed` 없이 끝난 턴의 잔여 live.text 는 telemetry 시점에 `COMMIT_PENDING_TEXT` 폴백으로 굳힌다(error/cancel 은 폐기 — 기존 동작 동형).
+- **커밋 경로는 카드 단위로 격리** — `session.message` (`agent_message` 완성본)·`session.tool` 는 reducer 커밋으로 마지막 message identity 만 교체하고, `AssistantMessage`·블록 모델이 `createSegmentCache`(`lib/segmentCache.ts`)로 변경된 part부터만 다시 읽어 내용 미변경 세그먼트/ToolCall view 의 identity 를 재사용한다 → memo 된 `ToolGroup`/`ToolCard`/`ReasoningBlock`/`Markdown` 이 shallow 로 bail — **도구 완료 `session.tool` 1건 = 결과가 도착한 ToolCard 1개 재렌더**. 완성본 없이 끝난 턴의 잔여 live.text 는 telemetry 시점에 `COMMIT_PENDING_TEXT` 폴백으로 굳힌다(error/cancel 은 폐기 — 기존 동작 동형).
 
 ### 1.2.1 Composer 입력 긴급도 분리 (0145)
 
@@ -119,9 +119,9 @@ Composer에서 전송한 첨부 파일과 이미지는 컨텍스트에 원래 �
 
 ### 1.6 ToolRendererRegistry
 
-> **상태**: ✅ 구현. `features/chat/harnesses/claude/transcript/registry.ts` 가 `RenderableKind` taxonomy 와 `ToolRendererRegistry`(`match` → `Body`)를 갖고, 미지 도구는 `generic` 으로 떨어진다. 정본 타입(`NormalizedEvent`/`AppMessagePart`)은 [../backend/provider-runtime.md](../backend/provider-runtime.md) 가 소유 — 본 절은 *렌더링 계약*만 정의(참조).
+> **상태**: ✅ 구현. `features/chat/harnesses/claude/transcript/registry.ts` 가 `RenderableKind` taxonomy 와 `ToolRendererRegistry`(`match` → `Body`)를 갖고, 미지 도구는 `generic` 으로 떨어진다. 정본 타입(`SessionEvent`/`AppMessagePart`)은 [../backend/provider-runtime.md](../backend/provider-runtime.md) 가 소유 — 본 절은 *렌더링 계약*만 정의(참조).
 
-**① 설명.** 렌더러는 **이벤트 타입이 아니라 의미(semantic kind)** 로 카드를 선택한다. 같은 `tool.call.completed` 라도 결과 형태에 따라 다른 카드로 분기한다. 예: ../backend/provider-runtime.md §7 의 `file` part 가 `readType:'raw'` 면 `FilePreviewCard`, `'patch'` 면 `DiffCard`.
+**① 설명.** 렌더러는 **이벤트 타입이 아니라 의미(semantic kind)** 로 카드를 선택한다. 같은 `session.tool` 라도 결과 형태에 따라 다른 카드로 분기한다. 예: ../backend/provider-runtime.md §7 의 `file` part 가 `readType:'raw'` 면 `FilePreviewCard`, `'patch'` 면 `DiffCard`.
 
 **② 예시.** OpenCode `file.read` → `{ type:'raw'|'patch', content }` `[검증]`. `selectFileRenderer(read) = read.type==='patch' ? 'diff' : 'file_preview'`. `find.text/files/symbols` 는 agent tool result 일 수도, app-originated direct search(../backend/provider-runtime.md §17 DirectBackendAPI)일 수도 있어 둘 다 `SearchCard` 로 가되 `origin` 배지를 표시.
 
@@ -139,10 +139,10 @@ type RenderableKind =
 
 interface ToolRenderer<P = unknown> {
   kind: RenderableKind
-  match(input: NormalizedEvent | AppMessagePart): boolean   // 정본 타입: ../backend/provider-runtime.md §2 / ../backend/provider-runtime.md §7
-  toProps(input: NormalizedEvent | AppMessagePart): P
+  match(input: SessionEvent | AppMessagePart): boolean   // 정본 타입: ../backend/provider-runtime.md §2 / ../backend/provider-runtime.md §7
+  toProps(input: SessionEvent | AppMessagePart): P
 }
-interface ToolRendererRegistry { register(r: ToolRenderer): void; resolve(input: NormalizedEvent | AppMessagePart): ToolRenderer | undefined }
+interface ToolRendererRegistry { register(r: ToolRenderer): void; resolve(input: SessionEvent | AppMessagePart): ToolRenderer | undefined }
 ```
 
 | Renderer | 대상 | 현행 대응 |
@@ -151,7 +151,7 @@ interface ToolRendererRegistry { register(r: ToolRenderer): void; resolve(input:
 | `FilePreviewCard`(`file_preview`) | `file.read` `raw`, Read | ✅ `FileBody` |
 | `DiffCard`(`diff`) | `file.read` `patch`, edit/write | ✅ `DiffBody` — 줄의 정본은 결과의 구조화 패치(`Edit`)이고 없으면 도구 입력 쌍으로 폴백한다. 두 경로 모두 `DiffTable` 이 그리며 파일 경로가 있으면 변경사항 패널과 같은 shiki 토큰을 얹는다 |
 | `SearchCard`(`search`) | `find.*`, grep/glob | 🔴 seam (OpenCode 전용 소스) |
-| `ApprovalCard`(`approval`) | `permission.requested` | ✅ `ApprovalCard`(plan_review + tool_approval, 레지스트리 밖) — ux-domains.md §1.6 |
+| `ApprovalCard`(`approval`) | `session.permission` | ✅ `ApprovalCard`(plan_review + tool_approval, 레지스트리 밖) — ux-domains.md §1.6 |
 | `AgentTaskCard`(`agent_task`) | 서브에이전트 **실행**(Task/Agent 도구) | ✅ `AgentTaskBody` |
 | `TaskToolBody`(`task_list`) | 세션 **할 일 목록** 도구 4종 (TaskCreate/TaskGet/TaskUpdate/TaskList) | ✅ `TaskToolBody`(0212) — `agent_task`(서브에이전트 **실행**)와 다른 의미다: 저것은 프로세스를 띄우고 이것은 목록을 바꾼다. 이름 배열의 소유자는 `shared/task-tool.ts` 의 4종 부분집합 하나다(D-025 — 6종 전량을 쓰면 구조화 출력이 없는 `TaskOutput`·`TaskStop` 이 빈 본문을 받는다) |
 | `SessionGraphCard` / `ContextInjectionCard` | `children`·`fork`·`revert` / `noReply` | 🔴 seam (OpenCode 전용) |
@@ -163,7 +163,7 @@ interface ToolRendererRegistry { register(r: ToolRenderer): void; resolve(input:
 
 **① 설명.** OpenCode `session.prompt({ format: { type:'json_schema', schema, retryCount? } })` 와 실패 시 `result.data.info.error`(`StructuredOutputError`)를 UI 상태로 정규화 `[검증]`. Claude 측 형식은 `[미확인]`(../backend/provider-runtime.md §13) — 동일 상태로 흡수 가능한지 구현 전 확인.
 
-**③ 현재 코드 갭.** structured_output 파트와 카드는 코드에 없다 — 이 파트를 내는 하네스가 없다(§1.6). Claude reasoning 은 **라이브 스트리밍 구현됨** — `message.reasoning.delta`(claude `thinking_delta`) → live 슬라이스 `live.reasoning` 누적 → `PendingAssistant` 의 `LiveReasoning` 이 펼친 `ReasoningBlock`(`streaming` prop → `StreamingMarkdown`, 0093) 프리뷰로 표시, 완성 시 `message.reasoning` 이 영속 reasoning 파트(접이식)로 대체. 런타임이 `thinking_delta` 를 안 흘리면 완성 블록만 표시(graceful).
+**③ 현재 코드 갭.** structured_output 파트와 카드는 코드에 없다 — 이 파트를 내는 하네스가 없다(§1.6). Claude reasoning 은 **라이브 스트리밍 구현됨** — `session.message` 의 `agent_thought_chunk`(claude `thinking_delta`) → live 슬라이스 `live.reasoning` 누적 → `PendingAssistant` 의 `LiveReasoning` 이 펼친 `ReasoningBlock`(`streaming` prop → `StreamingMarkdown`, 0093) 프리뷰로 표시, 완성 시 `agent_thought` 가 영속 reasoning 파트(접이식)로 대체. 런타임이 `thinking_delta` 를 안 흘리면 완성 블록만 표시(graceful).
 
 **④ 인터페이스.**
 
@@ -180,7 +180,7 @@ type StructuredOutputState =
 
 **① 설명.** OpenCode SSE 와 Claude async iterator 를 단일 lifecycle 로 정규화: `open → streaming → (reconnect)* → closed`. partial 재조립 / 중복 dedup(eventId) / 순서 보장(monotonic seq) / 긴 tool 출력 버퍼링·절단.
 
-**③ 현재 코드 갭.** 현행은 §1.2 의 rAF 코얼레서 + `message.delta` 누적만. dedup/재연결/절단 정책 없음(`oo:chat:event` 가 ordered+lossless 1채널이라 claude 단일 백엔드에선 충분).
+**③ 현재 코드 갭.** 현행은 §1.2 의 rAF 코얼레서 + `agent_message_chunk` 누적만. dedup/재연결/절단 정책 없음(`oo:chat:event` 가 ordered+lossless 1채널이라 claude 단일 백엔드에선 충분).
 
 **④ 인터페이스.**
 
@@ -196,7 +196,7 @@ interface ReconnectPolicy { maxRetries: number; backoffMs: (attempt: number) => 
 - **새 user 메시지 50% 미드라인 앵커 — CSS 예약공간 방식**: transcript 블록 모델(`claudeBlocks.ts` `createClaudeBlockModel` · `opencodeBlocks.ts` `createOpenCodeBlockModel`)이 확정 메시지가 바뀐 지점부터만 다시 투영해 내용이 같은 블록은 이전 객체를 재사용하고, `TranscriptViewport` 가 스크롤 컨테이너 기준 **라이브 전송으로 생긴 마지막 사용자 턴 이후 구간의 예약 높이(50% 미드라인)** 를 유지한다. 전송 시 `useScrollAnchor` 가 바닥으로 스크롤해 마지막 user 블록 상단이 미드라인에 정렬된다.
   - **fill 단계 레이아웃 JS = 0**: 답변이 예약공간 내부를 채우는 동안 `scrollHeight` 불변 → 스크롤 이벤트/측정/보정 전무, 버블은 미드라인에 정지. 예약을 초과하면 scrollHeight 가 자라며 pin-follow(RO)가 이어받는다. Composer 성장/윈도 리사이즈는 CSS/뷰포트 예약이 자동 추종.
   - **회수 정책 = 다음 메시지까지 유지 (사용자 결정 2026-06-11)**: 턴 완료 후 짧은 답변의 잔여 여백은 회수하지 않는다(보이는 중 제거 = 콘텐츠가 여백만큼 내려오는 움직임이 기하학적으로 불가피). 다음 전송에서 이전 교환이 "마지막"에서 벗어나며 같은 레이아웃 flush 의 새 예약+앵커 스크롤에 가려 **무점프 해제**된다.
-  - **앵커 트리거 = reducer `sendCount`**(SEND 마다 단조 증가): 메시지 배열 휴리스틱(로드된 세션의 마지막 user 메시지 오탐) 없이 라이브 전송만 정확히 감지. **세션 전환 판정 = sessionId 변화 ∧ messages 교체 동시** — `session.updated` 의 null→id 발급은 messages 를 안 건드리므로 턴 중 예약이 풀리지 않고, 로드/캐시 복원/NEW_CHAT 은 예약 해제 + 즉시 바닥 점프(옛 세션 하단에 여백이 남지 않음).
+  - **앵커 트리거 = reducer `sendCount`**(SEND 마다 단조 증가): 메시지 배열 휴리스틱(로드된 세션의 마지막 user 메시지 오탐) 없이 라이브 전송만 정확히 감지. **세션 전환 판정 = sessionId 변화 ∧ messages 교체 동시** — `session.info` 의 null→id 발급은 messages 를 안 건드리므로 턴 중 예약이 풀리지 않고, 로드/캐시 복원/NEW_CHAT 은 예약 해제 + 즉시 바닥 점프(옛 세션 하단에 여백이 남지 않음).
   - smooth 앵커 진행 중 "맨 아래로" 버튼 깜빡임은 프로그래매틱 플래그 + `scrollend` 로 억제. 블록 행 key 는 안정적으로 유지되어 ToolCard 열림·shiki 상태가 보존된다.
 
 ### 1.9 컨텍스트 사용량 도넛/패널 (구현 완료)
@@ -223,7 +223,7 @@ interface ReconnectPolicy { maxRetries: number; backoffMs: (attempt: number) => 
 
 출력 행과 transcript 카드의 본문 버튼은 `artifactViewerStore`에 게시 ID와 실행 항목을 선택하고 `RightPanel`에서 `ArtifactViewer`를 연다. 기존 패널은 숨긴 채 mounted·inert로 유지하며 닫으면 접힘·스크롤·초점을 복원한다. 세션 이동·unmount·빠른 파일 전환·재시도는 요청 세대로 지각 응답을 폐기한다. Markdown/HTML은 미리보기와 코드, 텍스트/코드는 코드, 이미지는 이미지로 읽는다. 줄번호·복사·개별 다운로드·확대·닫기와 오류별 재시도를 제공한다. HTML은 Main의 순수 파서가 문서 루트의 스타일·언어 속성을 보존하며 정제하고, renderer는 previewContent만 탐색·스크립트·네트워크를 막은 sandbox iframe에 전달한다. 공통 Shiki는 JavaScript 정규식 엔진을 사용해 앱 CSP를 유지하며, 큰 코드나 구문 분석 실패는 줄번호가 있는 원문으로 표시한다.
 
-검증된 `tool.call.completed.artifact`는 원래 toolRunId가 속한 메시지만 교체한다. 목록 갱신 이벤트는 게시 카드를 임의의 메시지에 추가하거나 패널을 자동 선택하지 않는다. 일반 출력은 이 목록의 최신 파일을 Transcript 하단에서 표시하며 원래 메시지에 이미 연결된 파일은 중복 표시하지 않는다. `artifactStore`는 mount된 세션의 알려진 ID를 대상으로 상태 조회를 병합하고 세션/파일별 요청 세대로 지각 응답을 폐기한다. transcript 묶음 저장은 해당 메시지의 게시 집합, 타일은 Main이 반환한 최신 목록을 사용한다.
+검증된 `session.tool` 의 `oo.artifact`는 원래 toolCallId가 속한 메시지만 교체한다. 목록 갱신 이벤트는 게시 카드를 임의의 메시지에 추가하거나 패널을 자동 선택하지 않는다. 일반 출력은 이 목록의 최신 파일을 Transcript 하단에서 표시하며 원래 메시지에 이미 연결된 파일은 중복 표시하지 않는다. `artifactStore`는 mount된 세션의 알려진 ID를 대상으로 상태 조회를 병합하고 세션/파일별 요청 세대로 지각 응답을 폐기한다. transcript 묶음 저장은 해당 메시지의 게시 집합, 타일은 Main이 반환한 최신 목록을 사용한다.
 
 제품 미리보기에서 지원하지 않는 형식은 뷰어를 만들지 않고 검증된 게시 파일의 위치를 탐색기로 연다. 다른 파일의 기존 뷰어는 유지한다. 컨텍스트 파일도 지원 형식·안전한 확장자에 해당할 때만 기본 앱으로 열고, 미지원 형식은 탐색기에서 선택한다. Transcript의 HTTP(S) 링크는 새 창과 같은 창 탐색 모두 OS 기본 브라우저로 전달한다.
 

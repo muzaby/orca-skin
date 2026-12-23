@@ -156,11 +156,11 @@ async function run(root, out) {
       const error = events.find((event) => event.type === 'error')
       assert.ok(!error, JSON.stringify(error))
       assert.ok(
-        events.some((event) => event.type === 'turn.ended'),
+        events.some((event) => event.type === 'session.state' && event.state === 'idle'),
         JSON.stringify({ result, events: events.map((event) => event.type) })
       )
       const inputs = events.filter(
-        (event) => event.type === 'message.committed' && event.text === text
+        (event) => event.type === 'prompt.accepted' && event.text === text
       )
       assert.equal(
         inputs.length,

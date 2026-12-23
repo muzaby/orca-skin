@@ -64,8 +64,8 @@ async function drive(narrative: string | null): Promise<PermissionAction[]> {
   }
   const live = await sendPrepared(new ClaudeAdapter(), req)
   if (narrative !== null) {
-    const it = live.eventBatches[Symbol.asyncIterator]()
-    await it.next()
+    void live.run().catch(() => undefined)
+    await Promise.resolve()
   }
   const canUseTool = captured.canUseTool as CanUseTool
   await canUseTool('ExitPlanMode', {}, {})

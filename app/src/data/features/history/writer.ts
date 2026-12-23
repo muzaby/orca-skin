@@ -1,4 +1,4 @@
-// 턴 persist — 어댑터가 yield 한 NormalizedEvent 를 DB 에 순서 보존 parts 로 기록
+// 턴 persist — 저장 스트림의 세션 이벤트를 DB 에 순서 보존 parts 로 기록
 // (provider-runtime.md §7). 한 턴의 모든 assistant 파트는 같은 메시지에 누적되고
 // telemetry(턴 종료)에서 reset 한다. 질문 도구의 답은 실행 쪽이 턴 상태를 고친 뒤 결과만 보내고
 // 여기서는 도구 결과 파트로 쓴다(`recordAskAnswers`).

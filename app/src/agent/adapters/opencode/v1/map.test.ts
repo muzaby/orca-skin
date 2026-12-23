@@ -175,8 +175,7 @@ describe('OpenCode event mapper', () => {
           cacheCreationTokens: 5,
           costUsd: 0.25
         }
-      },
-      { type: 'turn.ended', sessionId: 's1' }
+      }
     ])
     expect(mapper.finish()).toEqual([])
     expect(mapper.map(delta)).toEqual([])

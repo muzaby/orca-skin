@@ -12,7 +12,7 @@ import {
 } from '../../adapters/common/harness-config'
 import type { RuntimeToolContext } from '../../../data/adapters/common/runtime-tools'
 import { McpAdmissionError, type TurnRequest } from '../../adapters/common/turn'
-import type { LiveChannel } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { ManagedRuntime, RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import {
   acpOf,
@@ -326,7 +326,7 @@ class Frame {
 // pendingMessages 폴링이 담당).
 export class SessionRuntime implements ManagedRuntime {
   private readonly status = new SessionRuntimeStatus()
-  private live: LiveChannel | null = null
+  private live: LiveTurn | null = null
   // 채널 신호 — spawn 시 어댑터에 넘기는 유일한 abort 신호(턴 신호와 분리, 0067). 채널 폐기
   // (close/teardown)에서만 abort 된다. 턴 취소는 interrupt() 경로(markAborted)로 채널을 살린다.
   private channelController = new AbortController()
@@ -638,7 +638,7 @@ export class SessionRuntime implements ManagedRuntime {
     }
     const log = getLogger().child('engine')
     log.info('engine.spawn.started', { provider: this.adapter.id })
-    let spawned: LiveChannel
+    let spawned: LiveTurn
     const toolContext = new ChannelToolContext({
       sessionId: req.sessionId,
       cwd: req.cwd,
@@ -730,7 +730,7 @@ export class SessionRuntime implements ManagedRuntime {
   }
 
   // 채널을 열기만 한다(입력 없이 — `openOnly`). 기록·도구 문맥은 지금 스폰과 같다.
-  private async openForPrompt(req: TurnRequest): Promise<LiveChannel> {
+  private async openForPrompt(req: TurnRequest): Promise<LiveTurn> {
     const spawnController = this.channelController
     const rollbackSpawn = (): void => {
       if (this.channelController === spawnController && !this.live) this.retireChannel()
@@ -751,7 +751,7 @@ export class SessionRuntime implements ManagedRuntime {
       extraDirs: req.extraDirs
     })
     this.runtimeToolContext = toolContext
-    let spawned: LiveChannel
+    let spawned: LiveTurn
     try {
       spawned = this.adapter.sendMessage(
         this.wrapRequest({
@@ -778,7 +778,7 @@ export class SessionRuntime implements ManagedRuntime {
   // 프레임을 열어 둔 채 prompt 를 보내고(보내는 순간 전달됨 — D-003) 프레임을 소비한다. 넘기기 전 거부가
   // `restart` 면 참을 돌려준다(호출자가 새 채널을 열어 같은 입력을 다시 보낸다).
   private async *promptAndConsume(
-    live: LiveChannel,
+    live: LiveTurn,
     req: TurnRequest,
     frame: Frame,
     prompts: OutgoingPrompt[],
@@ -877,7 +877,7 @@ export class SessionRuntime implements ManagedRuntime {
   }
 
   // 띄운 채널의 기록 — 채널 화신·공급자 원천·spawn 경계 값(0124·0125·0188·0190).
-  private recordSpawn(spawned: LiveChannel, req: TurnRequest): void {
+  private recordSpawn(spawned: LiveTurn, req: TurnRequest): void {
     this.live = spawned
     this.channelTokenValue = ++this.nextChannelToken
     this.providerSource = spawned.providerGeneration
@@ -901,7 +901,7 @@ export class SessionRuntime implements ManagedRuntime {
   }
 
   // 턴-스코프 소비(0067 이전 동작 보존) — 구간의 끝에서 핸들을 닫는다(mock/oneshot).
-  private async *consumeTurnScoped(live: LiveChannel): AsyncIterable<ProcessorEvent> {
+  private async *consumeTurnScoped(live: LiveTurn): AsyncIterable<ProcessorEvent> {
     const frame = this.openFrame()
     this.drive(live)
     try {
@@ -952,14 +952,14 @@ export class SessionRuntime implements ManagedRuntime {
     return frame
   }
 
-  private startPump(live: LiveChannel): void {
+  private startPump(live: LiveTurn): void {
     this.pumpRunning = true
     this.notifyChannelActivity()
     this.drive(live)
   }
 
   // 채널을 끝까지 돌린다(0364) — 값은 ACP 갱신으로 오고, 실행이 끝나면 어느 세션에도 묶이지 못한 실패만 남는다.
-  private drive(live: LiveChannel): void {
+  private drive(live: LiveTurn): void {
     void live.run().then(
       ({ unbound }) => {
         if (this.live !== live) return
@@ -1374,7 +1374,7 @@ export class SessionRuntime implements ManagedRuntime {
    * 포트 설정 옵션으로 값을 바꾼다(ADR-020). 채널이 그 설정을 알리지 않았으면 거짓을 돌려준다(호출자가 옛 길로).
    * 받지 않는 값(-32602)은 오류다 — 턴별 설정은 `applySettings` 가 따로 건너뛴다.
    */
-  private async setConfig(live: LiveChannel, configId: string, value: string): Promise<boolean> {
+  private async setConfig(live: LiveTurn, configId: string, value: string): Promise<boolean> {
     const port = live.acp
     if (!port?.setConfigOption || !this.acpState.config.has(configId)) return false
     if (this.acpState.config.get(configId) === value) return true
@@ -1393,7 +1393,7 @@ export class SessionRuntime implements ManagedRuntime {
    * 실패는 이 턴의 오류다.
    * 같은 공급자 안의 모델 변경도 여기서 적용한다 — 채널을 다시 띄우지 않는다(0352 D-003).
    */
-  private async applySettings(live: LiveChannel, req: TurnRequest): Promise<void> {
+  private async applySettings(live: LiveTurn, req: TurnRequest): Promise<void> {
     // 값이 없을 때의 뜻(0352 D-013): 모델·권한 모드·effort 는 그대로, 에이전트·변형은 하네스 기본값이다 —
     // 0352 전 OpenCode 는 에이전트·변형을 prompt 마다 실었고, 없으면 기본값으로 보냈다.
     const wanted: [string, string | undefined, 'keep' | 'default'][] = [

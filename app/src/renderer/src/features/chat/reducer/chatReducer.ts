@@ -405,7 +405,7 @@ export interface ChatState extends HeldParts {
   gitRefreshTick: number
   /**
    * 지금까지 관측한 **턴 종료 신호 수** (0211 ΔV6 D-115). 백엔드 Stop hook 이 낸
-   * `turn.ended` 마다 1 오른다 — git 변경 목록의 자동 조회 계기다.
+   * 응답 끝(`session.state` idle) 마다 1 오른다 — git 변경 목록의 자동 조회 계기다.
    *
    * `busy` 전이를 쓰지 않는 이유: 그 값은 `result` 메시지가 만드는 파생이라, 사용자가
    * 지목한 "어시스턴트 메시지가 아니라 stop 훅" 을 표현하지 못한다.
@@ -2494,7 +2494,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         gitSnapshot: { ...state.gitSnapshot, sidebarVisible: action.visible }
       }
 
-    // 0211 ΔV6 D-114 · §10 EP-48 ① — 닫은 시점의 tick 을 적는다. 다음 `turn.ended` 가
+    // 0211 ΔV6 D-114 · §10 EP-48 ① — 닫은 시점의 tick 을 적는다. 다음 `session.state`(idle) 가
     // tick 을 올리면 값이 달라져 노출 판정이 스스로 풀린다(별도 해제 액션이 없다).
     case 'CLOSE_GIT_ROW':
       return { ...state, gitRowClosedAtTick: state.turnEndTick }
