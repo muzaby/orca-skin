@@ -17,7 +17,7 @@
 import type { Event } from '@opencode-ai/sdk/v2/client'
 import { describe, expect, it, vi } from 'vitest'
 import type { AcpSessionUpdate } from '../../../../shared/acp/v2'
-import type { LiveChannel } from '../../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../../node/adapters/common/types'
 import type { TurnRequest } from '../../common/turn'
 import { assistantMessage, openCodeEvent as event, textPart } from './adapter.testfixture'
 import { openCodeChannel } from './channel'
@@ -115,7 +115,7 @@ function open(
     }
   } as unknown as OpenCodeClientLease
   events.push(event('server.connected', {}))
-  const live: LiveChannel = openCodeChannel(
+  const live: LiveTurn = openCodeChannel(
     {
       sessionId: options.sessionId === undefined ? 's1' : options.sessionId,
       cwd: 'C:/work',

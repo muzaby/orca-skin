@@ -6,7 +6,7 @@
 import type { Event } from '@opencode-ai/sdk/v2/client'
 import { describe, expect, it, vi } from 'vitest'
 import type { AcpSessionUpdate } from '../../../../shared/acp/v2'
-import type { LiveTurn, ProviderMessageBatch } from '../../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../../node/adapters/common/types'
 import type { TurnRequest } from '../../common/turn'
 import { assistantMessage, openCodeEvent as event } from './adapter.testfixture'
 import { openCodeChannel } from './channel'
@@ -74,9 +74,7 @@ function harness() {
   } as unknown as TurnRequest
   push(event('server.connected', {}))
   const live: LiveTurn = openCodeChannel(req, async () => connection, undefined, undefined)
-  void (async () => {
-    for await (const _ of live.eventBatches as AsyncIterable<ProviderMessageBatch>) void _
-  })().catch(() => undefined)
+  void live.run().catch(() => undefined)
   const lists = (): unknown[] =>
     notes.flatMap((note) =>
       note.sessionId === 's1' &&

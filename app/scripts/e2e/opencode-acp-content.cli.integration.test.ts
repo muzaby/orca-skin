@@ -223,9 +223,7 @@ function open(text: string) {
       ...userAnswers(approve)
     } as TurnRequest['acpClient']
   } satisfies TurnRequest)
-  const pump = (async () => {
-    for await (const batch of live.eventBatches) void batch
-  })()
+  const pump = live.run()
   const until = async (): Promise<void> => {
     await vi.waitFor(
       () => {

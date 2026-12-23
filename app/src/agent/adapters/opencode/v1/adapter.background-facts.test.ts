@@ -2,8 +2,7 @@
 // 설계 턴 작성, 구현자 수정 불가).
 //
 // 보존 뒤 복구로 네이티브 id 가 Orcinus orca 세션 id 와 다르면, 채널이 네이티브 id 로 낸 사실 알림은 알림 세션과 사실의
-// 세션이 함께 Orcinus orca 세션 id 로 바뀌어 처리기에 닿는다 — 옛 길에서 묶음 경로 바꾸기(`routeNativeSession`)가 사실의
-// 세션을 바꾸던 것과 같은 결과다(0362 D-008). 다른 세션의 알림은 그대로 넘긴다(0348 목록 C 와 같은 규칙).
+// 세션이 함께 Orcinus orca 세션 id 로 바뀌어 처리기에 닿는다(0363 D-042). 다른 세션의 알림은 그대로 넘긴다(0348 목록 C 와 같은 규칙).
 import { describe, expect, it, vi } from 'vitest'
 import type { AcpClientPort } from '../../common/acp-port'
 import { retentionTransport } from './opencode-retention.testfixture'
@@ -12,9 +11,7 @@ import { openCodeChannel } from './channel'
 vi.mock('../../../../node/infra/error-report', () => ({ reportError: vi.fn() }))
 vi.mock('./channel', () => ({
   openCodeChannel: vi.fn(() => ({
-    eventBatches: (async function* () {
-      yield* []
-    })(),
+    run: async () => ({ unbound: [] }),
     close: () => undefined
   }))
 }))

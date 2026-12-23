@@ -1,0 +1,2702 @@
+diff --git a/app/scripts/check-doc-inventory.mjs b/app/scripts/check-doc-inventory.mjs
+index f01cb51..b131c40 100644
+--- a/app/scripts/check-doc-inventory.mjs
++++ b/app/scripts/check-doc-inventory.mjs
+@@ -27,9 +27,9 @@ const INVENTORY = [
+   { id: 'ipcChannels', label: 'IPC 채널', source: 'app/src/shared/ipc.ts' },
+   { id: 'ipcDomains', label: 'IPC 도메인', source: 'app/src/shared/ipc.ts' },
+   {
+-    id: 'normalizedEventVariants',
+-    label: 'NormalizedEvent variant',
+-    source: 'app/src/shared/ipc.ts'
++    id: 'sessionEventTypes',
++    label: '세션 이벤트 종류',
++    source: 'app/src/shared/session-events.ts'
+   },
+   { id: 'settingsKeys', label: 'settings 키', source: 'app/src/node/shared/protocol.ts' },
+   {
+@@ -100,8 +100,8 @@ export function parseTopLevelKeys(source, declaration) {
+ }
+ 
+ /**
+- * discriminated union 의 멤버 수를 센다. 멤버는 인라인 오브젝트(`| { type: '…' }`)이거나
+- * 참조 타입(`| ChatActivitySnapshot`)이라 둘 다 세야 한다 — 인라인만 세면 참조 멤버가 누락된다.
++ * union 의 멤버 수를 센다. 멤버는 문자열(`| 'session.message'`)이거나 인라인 오브젝트(`| { type: '…' }`)이거나
++ * 참조 타입(`| ChatActivitySnapshot`)이라 셋 다 세야 한다 — 하나만 세면 나머지 멤버가 누락된다.
+  */
+ export function parseUnionMembers(source, declaration) {
+   const start = source.indexOf(declaration)
+@@ -115,14 +115,18 @@ export function parseUnionMembers(source, declaration) {
+ 
+   for (const rawLine of body.split('\n')) {
+     const line = rawLine.trim()
+-    // 최상위(depth 0)에서 새 export 를 만나면 union 이 끝난 것이다.
+-    if (depth === 0 && /^export\s/.test(line)) break
++    // 최상위(depth 0)에서 새 선언을 만나면 union 이 끝난 것이다.
++    if (depth === 0 && /^(?:export|type|interface|const)\s/.test(line)) break
+ 
+     if (depth === 0 && line.startsWith('|')) {
+       // 새 멤버의 시작. 참조 타입(`| Foo`)이거나, 판별자가 같은 줄에 있거나(한 줄 멤버),
+       // 다음 줄들에 있다(여러 줄 멤버). 세 경우를 다 봐야 한다.
+       const reference = line.match(/^\|\s*([A-Z][\w]*)\s*$/)
+-      if (reference) {
++      const literal = line.match(/^\|\s*'([^']+)'\s*$/)
++      if (literal) {
++        inline.push(literal[1])
++        pendingMember = false
++      } else if (reference) {
+         referenced.push(reference[1])
+         pendingMember = false
+       } else {
+@@ -177,15 +181,18 @@ export function countInventory(appDir) {
+   const protocolSource = readFileSync(join(appDir, 'src', 'node', 'shared', 'protocol.ts'), 'utf8')
+ 
+   const { channels, domains } = parseChannels(ipcSource)
+-  const variants = parseUnionMembers(ipcSource, 'export type NormalizedEvent =')
++  const eventTypes = parseUnionMembers(
++    readFileSync(join(appDir, 'src', 'shared', 'session-events.ts'), 'utf8'),
++    'export type SessionEventType ='
++  )
+   const settingsKeys = parseTopLevelKeys(protocolSource, 'export const SettingsSchema = z.object(')
+ 
+   return {
+     ipcChannels: { count: channels.length, items: channels },
+     ipcDomains: { count: domains.length, items: domains.map(([name, n]) => `${name} ${n}`) },
+-    normalizedEventVariants: {
+-      count: variants.total,
+-      items: [...variants.inline, ...variants.referenced].sort()
++    sessionEventTypes: {
++      count: eventTypes.total,
++      items: [...eventTypes.inline, ...eventTypes.referenced].sort()
+     },
+     settingsKeys: { count: settingsKeys.length, items: settingsKeys.slice().sort() },
+     mainSlices: (() => {
+@@ -290,7 +297,10 @@ export const PROSE_PATTERNS = [
+     id: 'migrations',
+     re: /마이그레이션\s*\*{0,2}\d+\s*\*{0,2}\s*종|마이그레이션\s*\*{0,2}\d+\s*\*{0,2}(?=\s*(?:종|개|\)|,|\.))/g
+   },
+-  { id: 'normalizedEventVariants', re: /variant\s*\*{0,2}\d+\s*\*{0,2}\s*종/g },
++  {
++    id: 'sessionEventTypes',
++    re: /(?:variant|세션 이벤트(?:\s*종류)?)\s*\*{0,2}\d+\s*\*{0,2}\s*종/g
++  },
+   {
+     id: 'ipcHandlers',
+     re: /핸들러\s*\*{0,2}\d+\s*\*{0,2}\s*종|handlers[^\n|]{0,16}?\*{0,2}\d+\s*\*{0,2}\s*종/g
+diff --git a/app/scripts/check-doc-inventory.test.mjs b/app/scripts/check-doc-inventory.test.mjs
+index 51d5ca3..3a712e9 100644
+--- a/app/scripts/check-doc-inventory.test.mjs
++++ b/app/scripts/check-doc-inventory.test.mjs
+@@ -44,7 +44,7 @@ export const CHANNELS = {
+   SESSION_LIST: 'oo:session:list'
+ } as const
+ 
+-export type NormalizedEvent =
++export type TurnEvent =
+   | { type: 'message.delta'; sessionId: string }
+   | {
+       type: 'message.completed'
+@@ -56,6 +56,19 @@ export type NormalizedEvent =
+ export type Other = string
+ `
+ 
++const SESSION_EVENTS_STUB = `
++export type SessionEventType =
++  // 세션
++  | 'session.message'
++  | 'session.tool'
++  | 'prompt.queued'
++
++type Update<K> = K
++
++type Other =
++  | 'never-count'
++`
++
+ const PROTOCOL_STUB = `
+ export const SettingsSchema = z.object({
+   theme: z.enum(['white', 'dark']),
+@@ -69,6 +82,7 @@ export const SettingsPatchSchema = z.object({ theme: z.string() })
+ function fullFixture(extra = {}) {
+   return makeFixture({
+     'app/src/shared/ipc.ts': IPC_STUB,
++    'app/src/shared/session-events.ts': SESSION_EVENTS_STUB,
+     'app/src/node/shared/protocol.ts': PROTOCOL_STUB,
+     'app/src/agent/features/chat/index.ts': '',
+     'app/src/agent/features/sessions/index.ts': '',
+@@ -98,14 +112,20 @@ describe('파서', () => {
+   })
+ 
+   test('union 은 인라인 멤버와 참조 멤버를 모두 센다', () => {
+-    const union = parseUnionMembers(IPC_STUB, 'export type NormalizedEvent =')
++    const union = parseUnionMembers(IPC_STUB, 'export type TurnEvent =')
+     assert.deepEqual(union.inline, ['message.delta', 'message.completed'])
+     assert.deepEqual(union.referenced, ['ChatActivitySnapshot'])
+     assert.equal(union.total, 3)
+   })
+ 
++  test('union 은 문자열 멤버를 세고 다음 선언에서 멈춘다', () => {
++    const union = parseUnionMembers(SESSION_EVENTS_STUB, 'export type SessionEventType =')
++    assert.deepEqual(union.inline, ['session.message', 'session.tool', 'prompt.queued'])
++    assert.equal(union.total, 3)
++  })
++
+   test('union 파싱이 다음 export 에서 멈춘다', () => {
+-    const union = parseUnionMembers(IPC_STUB, 'export type NormalizedEvent =')
++    const union = parseUnionMembers(IPC_STUB, 'export type TurnEvent =')
+     assert.ok(!union.referenced.includes('Other'))
+   })
+ })
+@@ -117,7 +137,7 @@ describe('인벤토리 집계', () => {
+       const inventory = countInventory(fx.appDir)
+       assert.equal(inventory.ipcChannels.count, 3)
+       assert.equal(inventory.ipcDomains.count, 2)
+-      assert.equal(inventory.normalizedEventVariants.count, 3)
++      assert.equal(inventory.sessionEventTypes.count, 3)
+       assert.equal(inventory.settingsKeys.count, 3)
+       assert.equal(inventory.mainSlices.count, 2)
+       assert.equal(inventory.contractModules.count, 1, '.test.ts 는 모듈이 아니다')
+@@ -136,7 +156,7 @@ describe('인벤토리 집계', () => {
+       for (const label of [
+         'IPC 채널',
+         'IPC 도메인',
+-        'NormalizedEvent variant',
++        '세션 이벤트 종류',
+         'settings 키',
+         'main 수직 슬라이스',
+         'main contracts 모듈',
+@@ -163,7 +183,7 @@ describe('프로즈 스캐너', () => {
+         'contracts 7모듈을 공유한다.',
+         'electron-store 영속화(18 키)',
+         '마이그레이션 16종',
+-        'NormalizedEvent variant 21종',
++        '세션 이벤트 21종',
+         '`handlers/*`(도메인 IPC **13종** — boot·cost·engine)', // app/AGENTS.md:50 실물
+ 
+         '채널 **77 → 76**, contracts **7→5모듈**, IPC **82 → 71 채널**' // 실물 3형태
+@@ -177,7 +197,7 @@ describe('프로즈 스캐너', () => {
+       'contractModules',
+       'settingsKeys',
+       'migrations',
+-      'normalizedEventVariants',
++      'sessionEventTypes',
+       'ipcHandlers',
+       'transition'
+     ]) {
+diff --git a/app/src/agent/adapters/claude/adapter.ts b/app/src/agent/adapters/claude/adapter.ts
+index 593025a..7a33809 100644
+--- a/app/src/agent/adapters/claude/adapter.ts
++++ b/app/src/agent/adapters/claude/adapter.ts
+@@ -45,7 +45,6 @@ import type {
+   AskQuestion,
+   ClassifiedError,
+   DiffRequirementAnchor,
+-  NormalizedEvent,
+   PermissionAction,
+   ProviderDescriptor
+ } from '../../../shared/ipc'
+@@ -63,7 +62,7 @@ import type {
+   NativeHistoryRequest,
+   NativeHistoryResult
+ } from '../../../node/adapters/common/native-history'
+-import { recoveredPrompt, routeNativeSession } from '../../../node/adapters/common/recovery'
++import { recoveredPrompt } from '../../../node/adapters/common/recovery'
+ import { isRiskyTool } from '../common/risky-tools'
+ import { runtimeApprovalToolNames } from '../../../node/adapters/common/runtime-tool-policy'
+ import type {
+@@ -72,12 +71,7 @@ import type {
+   TurnContinuation,
+   TurnRequest
+ } from '../common/turn'
+-import type {
+-  CompleteRequest,
+-  LiveTurn,
+-  ProviderMessageBatch,
+-  SessionAdapter
+-} from '../../../node/adapters/common/types'
++import type { CompleteRequest, LiveTurn, SessionAdapter } from '../../../node/adapters/common/types'
+ import {
+   adaptExecutionConfig,
+   adaptPlugins,
+@@ -104,7 +98,7 @@ import type { EffortLevel } from '../../../shared/ipc'
+ // effort 설정 옵션의 선택지 — SDK `applyFlagSettings({ effortLevel })` 가 받는 값(`shared/ipc.ts` EffortLevel).
+ const EFFORT_LEVELS: readonly EffortLevel[] = ['low', 'medium', 'high', 'xhigh', 'max']
+ import { applyAcpSignals, createAcpLifecycle } from '../common/acp-lifecycle'
+-import { channelRun } from '../common/channel-run'
++import type { HarnessEvent } from '../common/harness-event'
+ import { sendProviderValues } from '../common/acp-background-facts'
+ import { acpUserRequester } from '../common/acp-requests'
+ import { OO_BACKGROUND_TOOL_CALL } from '../common/acp-extensions'
+@@ -551,10 +545,7 @@ export class ClaudeAdapter implements SessionAdapter {
+ 
+   sendMessage(req: TurnRequest): LiveTurn {
+     const prepared = claudePreparation(req.prepared)
+-    const live = this.openChannel(req, prepared)
+-    return req.nativeSessionId && req.sessionId
+-      ? routeNativeSession(live, req.nativeSessionId, req.sessionId)
+-      : live
++    return this.openChannel(req, prepared)
+   }
+ 
+   private openChannel(req: TurnRequest, prepared: ClaudeTurnPreparation): LiveTurn {
+@@ -724,13 +715,11 @@ export class ClaudeAdapter implements SessionAdapter {
+     // 경계마다 드레인해 [compact 구분선 → 요약 메시지] 순서로 합류시킨다.
+     const compactSummaries: string[] = []
+ 
+-    // 턴 종료 신호 대기열 (0211 ΔV6 D-115). `Stop` hook 은 스트림 밖에서 도착하므로 압축 요약과
+-    // 같은 형태로 적재하고 events() 가 SDK 메시지 경계마다 드레인한다. 예약 스냅샷도
+-    // 동기적으로 복사만 하며 hook 안에서 조회나 renderer 응답을 기다리지 않는다.
+-    let turnEndSignals = 0
++    // 예약 스냅샷 대기열. `Stop` hook 은 스트림 밖에서 도착하므로 압축 요약과 같은 형태로 적재하고
++    // SDK 메시지 경계마다 드레인한다 — hook 안에서 조회나 renderer 응답을 기다리지 않는다.
+     const scheduleSnapshots: SessionSchedule[][] = []
+     const capturedOutputs: Array<{
+-      event: Extract<NormalizedEvent, { type: 'output.captured' }>
++      event: Extract<HarnessEvent, { type: 'output.captured' }>
+       signal: AbortSignal
+       responseScope?: number
+     }> = []
+@@ -875,13 +864,10 @@ export class ClaudeAdapter implements SessionAdapter {
+                 receipts.prompt(input)
+                 for (const signal of acpSignals.hook()) lifecycle.apply(signal)
+               }),
+-              // 턴 종료(Stop) — git 변경 목록 싱크의 유일한 계기다(0211 ΔV6 D-115, §10 EP-46 ①).
++              // 턴 종료(Stop) — 예약 목록의 정본을 읽는다.
+               makeTurnEndHook((input) => {
+                 const schedules = readClaudeSessionSchedules(input)
+-                if (schedules !== undefined) {
+-                  scheduleSnapshots.push(schedules)
+-                }
+-                turnEndSignals += 1
++                if (schedules !== undefined) scheduleSnapshots.push(schedules)
+               }),
+               // 격리 가드(PreToolUse) — 모든 툴·모든 모드보다 먼저 밖 경로를 자른다(0075). 안·예외는
+               // pass-through 라 아래 canUseTool/permissionMode 흐름은 그대로 유지된다.
+@@ -1045,7 +1031,7 @@ export class ClaudeAdapter implements SessionAdapter {
+     // init 이 늦으면 ctx.sessionId 가 아직 '' — 그 동안은 보류한다(sessionId 없는 이벤트는
+     // persist 가 드롭해 재로드에서 요약이 유실된다, 0064 r4). 스트림 종료 시엔 최종 드레인이
+     // 표시만이라도 살리도록 무조건 비운다.
+-    function* drainCompactSummaries(force = false): Iterable<NormalizedEvent> {
++    function* drainCompactSummaries(force = false): Iterable<HarnessEvent> {
+       if (ctx.sessionId === '' && !force) return
+       while (compactSummaries.length > 0) {
+         yield {
+@@ -1056,17 +1042,7 @@ export class ClaudeAdapter implements SessionAdapter {
+       }
+     }
+ 
+-    // 대기 중인 턴 종료 신호를 `turn.ended` 이벤트로 비운다 (0211 ΔV6 D-115, §10 EP-46 ②).
+-    // `Stop` 은 SDK `result` 보다 먼저 완료되므로 메시지 뒤 드레인이 [결과 → 종료] 순서를
+-    // 만든다 — 순서가 반대여도 renderer 의 tick 은 같은 값이라 계기는 성립한다.
+-    function* drainTurnEnded(): Iterable<NormalizedEvent> {
+-      while (turnEndSignals > 0) {
+-        turnEndSignals -= 1
+-        yield { type: 'turn.ended', sessionId: ctx.sessionId }
+-      }
+-    }
+-
+-    function* drainSchedules(): Iterable<NormalizedEvent> {
++    function* drainSchedules(): Iterable<HarnessEvent> {
+       while (scheduleSnapshots.length > 0) {
+         const schedules = scheduleSnapshots.shift()!
+         ctx.sessionSchedules = schedules
+@@ -1120,7 +1096,7 @@ export class ClaudeAdapter implements SessionAdapter {
+       })
+     }
+     // 하네스가 스스로 넣은 입력 — SDK 메시지마다, 그리고 답 없이 흐름이 끝날 때 남은 것을 같은 모양으로 알린다.
+-    const receivedInputs = (events: readonly NormalizedEvent[]): ClaudeReceivedInput[] =>
++    const receivedInputs = (events: readonly HarnessEvent[]): ClaudeReceivedInput[] =>
+       events.flatMap((event) =>
+         event.type === 'input.received'
+           ? [
+@@ -1133,8 +1109,7 @@ export class ClaudeAdapter implements SessionAdapter {
+             ]
+           : []
+       )
+-    async function* eventBatches(): AsyncIterable<ProviderMessageBatch> {
+-      let sequence = 0
++    const pump = async (): Promise<void> => {
+       try {
+         for await (const msg of handle) {
+           if (msg.type === 'system' && msg.subtype === 'init') {
+@@ -1154,7 +1129,6 @@ export class ClaudeAdapter implements SessionAdapter {
+               (typeof msg.uuid === 'string' && ctx.resultUuids?.has(msg.uuid)))
+           ) {
+             sendProviderValues(req.acpClient, provider.events, routeSessionId)
+-            yield { sequence: sequence++, events: [] }
+             continue
+           }
+           const mainMessage = !('parent_tool_use_id' in msg) || msg.parent_tool_use_id == null
+@@ -1166,7 +1140,7 @@ export class ClaudeAdapter implements SessionAdapter {
+             responseOpen = true
+             responseScope++
+           }
+-          const events = claudeToNormalized(msg, ctx).flatMap<NormalizedEvent>((event) => {
++          const events = claudeToNormalized(msg, ctx).flatMap<HarnessEvent>((event) => {
+             if (
+               event.type === 'error' &&
+               !event.responseInputIds &&
+@@ -1221,7 +1195,7 @@ export class ClaudeAdapter implements SessionAdapter {
+             }
+           }
+           if (msg.type === 'assistant' || msg.type === 'stream_event' || msg.type === 'result') {
+-            events.unshift(...receipts.response(msg, ctx.sessionId))
++            receipts.response(msg, ctx.sessionId)
+             events.unshift(...receipts.drain(ctx.sessionId))
+           }
+           if (msg.type === 'result') receipts.finishResponse()
+@@ -1252,7 +1226,6 @@ export class ClaudeAdapter implements SessionAdapter {
+           // hook 은 다음 SDK 메시지(compact_boundary/result)보다 먼저 완료되므로 메시지 뒤
+           // 드레인이 [구분선 → 요약] 순서를 만든다.
+           events.push(...drainCompactSummaries())
+-          events.push(...drainTurnEnded())
+           // 백그라운드 이벤트를 먼저 — 작업 종류를 알아야 셸 작업을 하위 세션으로 내지 않는다(ADR-024).
+           applyAcpSignals(
+             lifecycle,
+@@ -1262,25 +1235,18 @@ export class ClaudeAdapter implements SessionAdapter {
+             ])
+           )
+           sendProviderValues(req.acpClient, provider.events, routeSessionId)
+-          yield { sequence: sequence++, events }
+         }
+         const summaries = [
+           ...receipts.drain(ctx.sessionId),
+           ...drainSchedules(),
+-          ...drainCompactSummaries(true),
+-          ...drainTurnEnded()
++          ...drainCompactSummaries(true)
+         ]
+         // 답 없이 닫힌 흐름에 남은 입력 — 여기서 알리지 않으면 저장되지도 보이지도 않는다.
+         for (const signal of acpSignals.map(undefined, receivedInputs(summaries)))
+           lifecycle.apply(signal)
+         for (const signal of acpContent.map(summaries)) lifecycle.apply(signal)
+-        if (summaries.length > 0) yield { sequence: sequence++, events: summaries }
+       } catch (err) {
+-        const events: NormalizedEvent[] = [
+-          ...receipts.drain(ctx.sessionId),
+-          ...drainSchedules(),
+-          ...drainTurnEnded()
+-        ]
++        const events: HarnessEvent[] = [...receipts.drain(ctx.sessionId), ...drainSchedules()]
+         // 남은 입력은 실패보다 먼저다 — 실패는 그 입력 뒤에 일어났다.
+         for (const signal of acpSignals.map(undefined, receivedInputs(events)))
+           lifecycle.apply(signal)
+@@ -1302,12 +1268,8 @@ export class ClaudeAdapter implements SessionAdapter {
+             stopReason: 'error',
+             error: { code: ACP_INTERNAL_ERROR, message: classified.message }
+           })
+-          for (const signal of acpContent.map(events)) lifecycle.apply(signal)
+-          events.push(event)
+-        } else {
+-          for (const signal of acpContent.map(events)) lifecycle.apply(signal)
+         }
+-        if (events.length > 0) yield { sequence: sequence++, events }
++        for (const signal of acpContent.map(events)) lifecycle.apply(signal)
+       } finally {
+         // 어떤 경로로 끝나든 입력 스트림을 닫아(멱등) 핸들/서브프로세스 누수를 막는다.
+         close()
+@@ -1315,18 +1277,6 @@ export class ClaudeAdapter implements SessionAdapter {
+       }
+     }
+ 
+-    const batches = (async function* (): AsyncGenerator<ProviderMessageBatch> {
+-      for await (const batch of eventBatches()) {
+-        yield {
+-          ...batch,
+-          events: batch.events.map((event) =>
+-            req.recovery && event.type === 'input.echo' && event.uuid === req.promptUuid
+-              ? { ...event, text: req.text }
+-              : event
+-          )
+-        }
+-      }
+-    })()
+     return {
+       inputResourcesChanged: () =>
+         deploymentChanged() || canonicalJson(latestChoices()) !== appliedChoices,
+@@ -1360,8 +1310,10 @@ export class ClaudeAdapter implements SessionAdapter {
+       reinitialize: async () => {
+         await handle.reinitialize()
+       },
+-      run: channelRun(batches, lifecycle),
+-      eventBatches: batches,
++      run: async () => {
++        await pump()
++        return { unbound: lifecycle.unbound }
++      },
+       close,
+       // 후속 턴은 입력만 push 한다. 모델·권한 모드·effort 는 처리기가 그 전에 포트 설정 옵션으로 바꾼다(ADR-020).
+       // providerSettings/extensions는 respawn 경계(호출자 소관)다.
+diff --git a/app/src/agent/adapters/claude/error-classifier.ts b/app/src/agent/adapters/claude/error-classifier.ts
+index 05fab87..10b8c77 100644
+--- a/app/src/agent/adapters/claude/error-classifier.ts
++++ b/app/src/agent/adapters/claude/error-classifier.ts
+@@ -8,7 +8,8 @@
+ // schema_validation_error)는 claude 어댑터 경로에서 직접 발생하지 않아 seam(IPC/OpenCode 가 생성).
+ // 순수 함수 → vitest 대상.
+ 
+-import type { ClassifiedError, NormalizedEvent } from '../../../shared/ipc'
++import type { ClassifiedError } from '../../../shared/ipc'
++import type { HarnessEvent } from '../common/harness-event'
+ import { errorMessage, makeClassifiedError, type ErrorClassifier } from '../../../node/infra/errors'
+ 
+ const AUTH_PATTERNS = [/\b401\b/, /\bunauthori[sz]ed\b/i, /\bOAuth\b/i, /\bexpired\b/i]
+@@ -49,12 +50,12 @@ export const claudeErrorClassifier: ErrorClassifier = {
+   }
+ }
+ 
+-// ClassifiedError → error NormalizedEvent 봉투. sessionId 가 미상('')이면 생략(envelope optional).
++// ClassifiedError → error HarnessEvent 봉투. sessionId 가 미상('')이면 생략(envelope optional).
+ // 코어 중립(0016): 이벤트는 provider 를 싣지 않는다 — provider 식별은 ClassifiedError.provider(표시용).
+ export function errorEvent(
+   error: ClassifiedError,
+   sessionId: string
+-): Extract<NormalizedEvent, { type: 'error' }> {
++): Extract<HarnessEvent, { type: 'error' }> {
+   return {
+     type: 'error',
+     ...(sessionId !== '' ? { sessionId } : {}),
+diff --git a/app/src/agent/adapters/claude/input-receipts.test.ts b/app/src/agent/adapters/claude/input-receipts.test.ts
+index f8986e3..8c3b887 100644
+--- a/app/src/agent/adapters/claude/input-receipts.test.ts
++++ b/app/src/agent/adapters/claude/input-receipts.test.ts
+@@ -1,8 +1,8 @@
+ import { describe, expect, it } from 'vitest'
+ import { ClaudeInputReceipts } from './input-receipts'
+-import type { NormalizedEvent } from '../../../shared/ipc'
++import type { HarnessEvent } from '../common/harness-event'
+ 
+-const echo = (text: string, uuid: string): Extract<NormalizedEvent, { type: 'input.echo' }> => ({
++const echo = (text: string, uuid: string): Extract<HarnessEvent, { type: 'input.echo' }> => ({
+   type: 'input.echo' as const,
+   sessionId: 's1',
+   text,
+@@ -11,28 +11,31 @@ const echo = (text: string, uuid: string): Extract<NormalizedEvent, { type: 'inp
+ })
+ 
+ describe('Claude input hook correlation', () => {
+-  it('uses merged and later changed response UUIDs to confirm each submitted input once', () => {
++  it('응답이 읽었다고 한 넘긴 입력은 뒤이은 하네스 훅을 하네스 입력으로 알리지 않는다', () => {
+     const receipts = new ClaudeInputReceipts()
+     receipts.submitted('first', 'u1')
+     receipts.submitted('second', 'u2')
+-    receipts.prompt({ prompt: 'first\nsecond' })
+-    expect(receipts.response({ user_message_uuids: ['u1', 'unknown'] }, 's1')).toEqual([
+-      echo('first', 'u1')
+-    ])
+-    expect(
+-      receipts.response({ user_message_uuid: 'u2', user_message_uuids: ['u1', 'u2'] }, 's1')
+-    ).toEqual([echo('second', 'u2')])
+-    expect(receipts.response({ user_message_uuids: ['u1', 'u2'] }, 's1')).toEqual([])
++    receipts.response({ user_message_uuids: ['u1', 'unknown'] }, 's1')
++    expect(receipts.drain('s1')).toEqual([])
++    // first 는 확인돼 목록에서 빠졌다 — 같은 글의 훅은 하네스가 스스로 넣은 입력이다. second 는 아직 넘긴 입력이다.
++    receipts.prompt({ prompt: 'second' })
++    expect(receipts.drain('s1')).toEqual([])
++    receipts.prompt({ prompt: 'first' })
++    expect(receipts.drain('s1')).toMatchObject([{ type: 'input.received', text: 'first' }])
+   })
+ 
+-  it('does not attribute child responses or absent UUID metadata to queued inputs', () => {
++  it('하위 응답과 id 없는 응답은 넘긴 입력을 확인하지 않는다', () => {
+     const receipts = new ClaudeInputReceipts()
+     receipts.submitted('queued', 'u1')
+-    expect(
+-      receipts.response({ parent_tool_use_id: 'child', user_message_uuid: 'u1' }, 's1')
+-    ).toEqual([])
+-    expect(receipts.response({}, 's1')).toEqual([])
+-    expect(receipts.response({ user_message_uuid: 'u1' }, 's1')).toEqual([echo('queued', 'u1')])
++    receipts.response({ parent_tool_use_id: 'child', user_message_uuid: 'u1' }, 's1')
++    receipts.response({}, 's1')
++    receipts.drain('s1')
++    receipts.prompt({ prompt: 'queued' })
++    expect(receipts.drain('s1')).toEqual([])
++    receipts.response({ user_message_uuid: 'u1' }, 's1')
++    receipts.drain('s1')
++    receipts.prompt({ prompt: 'queued' })
++    expect(receipts.drain('s1')).toMatchObject([{ type: 'input.received', text: 'queued' }])
+   })
+   it('recognizes coalesced prelude and prompt even when SDK echoes a prelude before the hook', () => {
+     const receipts = new ClaudeInputReceipts()
+diff --git a/app/src/agent/adapters/claude/input-receipts.ts b/app/src/agent/adapters/claude/input-receipts.ts
+index 551538c..29b04c1 100644
+--- a/app/src/agent/adapters/claude/input-receipts.ts
++++ b/app/src/agent/adapters/claude/input-receipts.ts
+@@ -1,11 +1,11 @@
+ import { randomUUID } from 'node:crypto'
+-import type { NormalizedEvent } from '../../../shared/ipc'
++import type { HarnessEvent } from '../common/harness-event'
+ import { isRecord } from '../../../shared/obj'
+ import { withReceivedInputFormat } from '../../shared/received-input'
+ import type { ReceivedMessageOrigin } from '../../../shared/session-schedules'
+ import type { TurnInputContent } from './streaming-input'
+ 
+-type InputEvent = Extract<NormalizedEvent, { type: 'input.echo' | 'input.received' }>
++type InputEvent = Extract<HarnessEvent, { type: 'input.echo' | 'input.received' }>
+ type Receipt = { text: string; uuid: string; origin: ReceivedMessageOrigin }
+ 
+ // SDK 0.3.220의 Mz/MHm: 문자열 묶음은 LF로 결합, 블록 묶음은 text만 LF로 결합 후 trim.
+@@ -40,7 +40,7 @@ export class ClaudeInputReceipts {
+   private closed = false
+   private responseInputs = new Set<string>()
+   private completedInputs = new Set<string>()
+-  private submittedUuids = new Map<string, TurnInputContent>()
++  private submittedUuids = new Set<string>()
+ 
+   pastResponse(message: unknown): boolean {
+     const ids = claudeResponseInputs(message)
+@@ -54,35 +54,25 @@ export class ClaudeInputReceipts {
+   submitted(content: TurnInputContent, uuid?: string): void {
+     if (!this.closed) {
+       this.own.push({ content, uuid, echoed: false })
+-      if (uuid) this.submittedUuids.set(uuid, content)
++      if (uuid) this.submittedUuids.add(uuid)
+     }
+   }
+ 
+-  response(message: unknown, sessionId: string): NormalizedEvent[] {
++  /** 이 응답이 읽은 입력을 적는다 — 넘긴 입력이면 되비침(echo)으로 확인된 것으로 본다. */
++  response(message: unknown, sessionId: string): void {
+     if (this.closed || !isRecord(message) || message.parent_tool_use_id != null || !sessionId)
+-      return []
++      return
+     for (const id of claudeResponseInputs(message)) this.responseInputs.add(id)
+     const ids = new Set<string>()
+     if (Array.isArray(message.user_message_uuids)) {
+       for (const id of message.user_message_uuids) if (typeof id === 'string') ids.add(id)
+     }
+     if (typeof message.user_message_uuid === 'string') ids.add(message.user_message_uuid)
+-    const events: NormalizedEvent[] = []
+     for (const uuid of ids) {
+-      const content = this.submittedUuids.get(uuid)
+-      if (content === undefined) continue
+       this.submittedUuids.delete(uuid)
+       const own = this.own.find((entry) => entry.uuid === uuid)
+       if (own) own.echoed = true
+-      events.push({
+-        type: 'input.echo',
+-        sessionId,
+-        uuid,
+-        nativeMessageId: uuid,
+-        text: hookText([content])
+-      })
+     }
+-    return events
+   }
+ 
+   prompt(input: unknown): void {
+@@ -148,7 +138,7 @@ export class ClaudeInputReceipts {
+     return event
+   }
+ 
+-  drain(sessionId: string): NormalizedEvent[] {
++  drain(sessionId: string): HarnessEvent[] {
+     if (sessionId === '' || this.closed) return []
+     this.own = this.own.filter((entry) => !entry.echoed)
+     const receipts = this.pending.splice(0)
+diff --git a/app/src/agent/adapters/claude/map.ts b/app/src/agent/adapters/claude/map.ts
+index 30f1599..07e4d8b 100644
+--- a/app/src/agent/adapters/claude/map.ts
++++ b/app/src/agent/adapters/claude/map.ts
+@@ -1,16 +1,16 @@
+-// claude SDKMessage → NormalizedEvent 직접 매퍼 (provider-runtime.md §2).
++// claude SDKMessage → 하네스 해석값(HarnessEvent) 직접 매퍼 (provider-runtime.md §2).
+ // SDK 는 타입-only import 라 런타임에 로드되지 않는다 → electron/SDK 비의존 순수 함수 = vitest 대상.
+-// 어댑터(claude.ts)가 query() 스트림의 각 SDKMessage 를 이 함수로 NormalizedEvent 로 정규화한다.
++// 어댑터(claude.ts)가 query() 스트림의 각 SDKMessage 를 이 함수로 HarnessEvent 로 정규화한다.
+ //
+ // 매핑(architecture 매핑표): system/init → session.updated, stream_event(text_delta) → message.delta,
+ // assistant → content 블록 순서대로 message.completed/message.reasoning/tool.call.started,
+ // user(tool_result) → tool.call.completed, result → telemetry.
+-// 한 SDKMessage 가 N개 NormalizedEvent 로 분해될 수 있다(assistant = text/tool 블록 순서 보존).
++// 한 SDKMessage 가 N개 HarnessEvent 로 분해될 수 있다(assistant = text/tool 블록 순서 보존).
+ 
+ import { claudeResponseInputs } from './input-receipts'
+ import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk'
++import type { HarnessEvent } from '../common/harness-event'
+ import type {
+-  NormalizedEvent,
+   ProviderReportedTelemetry,
+   SubagentTaskMeta,
+   TelemetryModelUsage
+@@ -127,7 +127,7 @@ const RETRACTION_MEMORY_LIMIT = 2048
+ 
+ // 철회 신호가 지목한 wire uuid 들을 tool_use id 로 바꾼다. 모르는 uuid(텍스트·tool_result 프레임·
+ // 이미 잊은 항목)는 조용히 건너뛴다 — SDK 도 "unknown or already-removed uuids are a no-op" 이다.
+-function retractedToolRuns(ctx: MapContext, uuids: unknown): NormalizedEvent[] {
++function retractedToolRuns(ctx: MapContext, uuids: unknown): HarnessEvent[] {
+   const list = asStringList(uuids)
+   if (!list || !ctx.toolRunIdsByMessageUuid) return []
+   const toolRunIds: string[] = []
+@@ -161,13 +161,13 @@ function accrueSubagentMeta(ctx: MapContext, toolUseId: string, patch: SubagentT
+ }
+ 
+ // SDK system task_* 메시지(task_started/task_progress/task_notification) 한 건을 subagent.task
+-// NormalizedEvent 로 정규화한다. tool_use_id(= 부모 Agent 도구) 없으면 표시/중단 키가 없어 드롭.
++// HarnessEvent 로 정규화한다. tool_use_id(= 부모 Agent 도구) 없으면 표시/중단 키가 없어 드롭.
+ // skip_transcript(ambient/housekeeping) 도 드롭. usage 누산은 ctx.subagentMeta 로 별도 영속.
+ function mapTaskSystem(
+   msg: Record<string, unknown>,
+   subtype: string,
+   ctx: MapContext
+-): NormalizedEvent[] {
++): HarnessEvent[] {
+   const taskId = typeof msg.task_id === 'string' ? msg.task_id : undefined
+   const rawToolUseId = typeof msg.tool_use_id === 'string' ? msg.tool_use_id : ''
+   const rememberedToolUseId = taskId ? ctx.taskToolUseById?.get(taskId) : undefined
+@@ -268,7 +268,7 @@ function applyPendingScheduleReceipt(
+   ctx: MapContext,
+   call: ClaudePendingScheduleCall,
+   output: unknown
+-): NormalizedEvent | undefined {
++): HarnessEvent | undefined {
+   if (call.name === 'ScheduleWakeup') {
+     if (!isRecord(output)) return undefined
+     if (isRecord(call.input) && call.input.stop === true) {
+@@ -323,7 +323,7 @@ function asStringList(value: unknown): string[] | undefined {
+ //
+ // 이 메시지에는 `tool_use_id` 필드가 **없다**(SDK 타입) — 앞선 task_* 가 남긴 매핑이 유일한
+ // 좌표원이고, 매핑이 없으면 표시·중단 키를 만들 수 없어 드롭한다.
+-function mapTaskUpdated(msg: Record<string, unknown>, ctx: MapContext): NormalizedEvent[] {
++function mapTaskUpdated(msg: Record<string, unknown>, ctx: MapContext): HarnessEvent[] {
+   const taskId = typeof msg.task_id === 'string' ? msg.task_id : undefined
+   const toolUseId = taskId ? ctx.taskToolUseById?.get(taskId) : undefined
+   if (!toolUseId) return []
+@@ -365,7 +365,7 @@ function mapTaskUpdated(msg: Record<string, unknown>, ctx: MapContext): Normaliz
+   ]
+ }
+ 
+-export function claudeToNormalized(msg: SDKMessage, ctx: MapContext): NormalizedEvent[] {
++export function claudeToNormalized(msg: SDKMessage, ctx: MapContext): HarnessEvent[] {
+   const events = mapClaudeMessage(msg, ctx)
+   const uuid = (msg as { uuid?: unknown }).uuid
+   if (typeof uuid !== 'string' || uuid === '') return events
+@@ -385,7 +385,7 @@ export function claudeToNormalized(msg: SDKMessage, ctx: MapContext): Normalized
+   })
+ }
+ 
+-function mapClaudeMessage(msg: SDKMessage, ctx: MapContext): NormalizedEvent[] {
++function mapClaudeMessage(msg: SDKMessage, ctx: MapContext): HarnessEvent[] {
+   // SDKSystemMessage(subtype:'init') → session.updated (+ ctx.sessionId 갱신)
+   if (msg.type === 'system' && (msg as { subtype?: string }).subtype === 'init') {
+     const m = msg as unknown as {
+@@ -515,7 +515,7 @@ function mapClaudeMessage(msg: SDKMessage, ctx: MapContext): NormalizedEvent[] {
+     return []
+   }
+ 
+-  // SDKAssistantMessage → content 블록 순서 그대로 N개 NormalizedEvent 로 분해.
++  // SDKAssistantMessage → content 블록 순서 그대로 N개 HarnessEvent 로 분해.
+   // 텍스트를 말미에 합치지 않고 만나는 위치에서 message.completed 를 emit 한다 →
+   // 같은 메시지 안의 "텍스트 → 도구 → 텍스트" 순서가 보존된다(메시지 내부 역전 방지).
+   if (msg.type === 'assistant') {
+@@ -528,7 +528,7 @@ function mapClaudeMessage(msg: SDKMessage, ctx: MapContext): NormalizedEvent[] {
+     const parentToolRunId = readParentToolRunId(msg)
+     // 서브에이전트 child assistant 면 실제 모델(message.model)을 캡처 → subagent.task 로 표시,
+     // ctx 누산으로 부모 tool_result 에 영속. 'Explore'(subagent_type) 대신 모델명을 보이게 한다.
+-    const childEvents: NormalizedEvent[] = []
++    const childEvents: HarnessEvent[] = []
+     if (parentToolRunId !== undefined && typeof m?.model === 'string' && m.model !== '') {
+       accrueSubagentMeta(ctx, parentToolRunId, { model: m.model })
+       childEvents.push({
+@@ -559,7 +559,7 @@ function mapClaudeMessage(msg: SDKMessage, ctx: MapContext): NormalizedEvent[] {
+     }
+     // 이 프레임이 대체하는 기존 wire 메시지(0239 EP-03 ③) — 대체된 메시지의 tool_use 는 실행되지
+     // 않는다. 새 프레임의 내용보다 먼저 내보내 철회된 카드가 새 카드보다 앞서 정착되게 한다.
+-    const events: NormalizedEvent[] = [
++    const events: HarnessEvent[] = [
+       ...retractedToolRuns(ctx, (msg as { supersedes?: unknown }).supersedes),
+       ...childEvents
+     ]
+@@ -636,7 +636,7 @@ function mapClaudeMessage(msg: SDKMessage, ctx: MapContext): NormalizedEvent[] {
+     // 공유하므로 한 번만 센다.
+     const singleToolResult = hasSingleToolResult(content)
+     const launchReceipt = singleToolResult ? asyncLaunchReceipt(msg) : undefined
+-    const events: NormalizedEvent[] = []
++    const events: HarnessEvent[] = []
+     let sawToolResult = false
+     for (const part of content) {
+       if (typeof part !== 'object' || part === null) continue
+@@ -795,7 +795,7 @@ function mapClaudeMessage(msg: SDKMessage, ctx: MapContext): NormalizedEvent[] {
+       delete telemetry.cacheReadTokens
+       delete telemetry.cacheCreationTokens
+     }
+-    const out: NormalizedEvent[] = [
++    const out: HarnessEvent[] = [
+       {
+         type: 'telemetry',
+         sessionId: ctx.sessionId,
+diff --git a/app/src/agent/adapters/claude/mock-scenarios.ts b/app/src/agent/adapters/claude/mock-scenarios.ts
+index 91073d3..75d8ff5 100644
+--- a/app/src/agent/adapters/claude/mock-scenarios.ts
++++ b/app/src/agent/adapters/claude/mock-scenarios.ts
+@@ -2,10 +2,10 @@ import type {
+   ApprovalResolution,
+   ClassifiedError,
+   MockScenarioId,
+-  NormalizedEvent,
+   PermissionAction,
+   ProviderReportedTelemetry
+ } from '../../../shared/ipc'
++import type { HarnessEvent } from '../common/harness-event'
+ 
+ export type MockStep =
+   | { kind: 'emit'; event: MockEventTemplate }
+@@ -18,11 +18,10 @@ export type MockStep =
+     }
+   | { kind: 'telemetry' }
+ 
+-// `K extends keyof T` 였다 — 유니온 전체의 **공통** 키만 허용하므로 `sessionId` 가 없는
+-// variant 가 하나 생기면(0211 `worktree.preparing`) 제약이 깨진다. `Omit` 자체는 키가
+-// 아닌 값도 받으므로 제약을 `PropertyKey` 로 낮춘다 — 동작은 그대로다.
++// 제약은 `keyof T` 가 아니라 `PropertyKey` 다 — `keyof T` 는 유니온 전체의 **공통** 키만 허용하고, `Omit` 자체는
++// 키가 아닌 값도 받는다.
+ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
+-type MockEventTemplate = DistributiveOmit<NormalizedEvent, 'sessionId'> & {
++type MockEventTemplate = DistributiveOmit<HarnessEvent, 'sessionId'> & {
+   sessionId?: string
+ }
+ 
+@@ -669,10 +668,7 @@ function errorJumpFragment(): MockStep[] {
+   ]
+ }
+ 
+-export async function* runScenario(
+-  steps: MockStep[],
+-  ctx: MockCtx
+-): AsyncGenerator<NormalizedEvent> {
++export async function* runScenario(steps: MockStep[], ctx: MockCtx): AsyncGenerator<HarnessEvent> {
+   for (const step of steps) {
+     if (ctx.signal?.aborted) return
+     if (step.kind === 'emit') {
+@@ -762,16 +758,16 @@ function delay(ms: number): MockStep {
+   return { kind: 'delay', ms }
+ }
+ 
+-function withEnvelope(event: MockEventTemplate, ctx: MockCtx): NormalizedEvent {
++function withEnvelope(event: MockEventTemplate, ctx: MockCtx): HarnessEvent {
+   const sessionId = 'sessionId' in event && event.sessionId ? event.sessionId : ctx.sessionId
+   if (event.type === 'session.updated') {
+     return {
+       ...event,
+       sessionId,
+       patch: { ...event.patch, cwd: event.patch.cwd ?? ctx.cwd }
+-    } as NormalizedEvent
++    } as HarnessEvent
+   }
+-  return { ...event, sessionId } as NormalizedEvent
++  return { ...event, sessionId } as HarnessEvent
+ }
+ 
+ function usageForRatio(ratio: number): ProviderReportedTelemetry {
+diff --git a/app/src/agent/adapters/claude/mock.ts b/app/src/agent/adapters/claude/mock.ts
+index 330b850..a61756c 100644
+--- a/app/src/agent/adapters/claude/mock.ts
++++ b/app/src/agent/adapters/claude/mock.ts
+@@ -8,15 +8,10 @@ import type {
+ import { createAcpContent } from '../common/acp-content'
+ import { applyAcpSignals, createAcpLifecycle } from '../common/acp-lifecycle'
+ import { ACP_INTERNAL_ERROR, withAcpContent, type AcpLifecycleSignal } from '../common/acp-port'
+-import { channelRun } from '../common/channel-run'
+ import type { TurnRequest } from '../common/turn'
+ import { CLAUDE_DESCRIPTOR } from './descriptor'
+ import { claudeErrorClassifier } from './error-classifier'
+-import type {
+-  LiveTurn,
+-  ProviderMessageBatch,
+-  SessionAdapter
+-} from '../../../node/adapters/common/types'
++import type { LiveTurn, SessionAdapter } from '../../../node/adapters/common/types'
+ import { runScenario, SCENARIOS } from './mock-scenarios'
+ import type { AgentKind } from '../../../shared/agent-kind'
+ import type { AdapterSpawnEnvPatch } from '../common/harness-config'
+@@ -67,8 +62,7 @@ export class MockAdapter implements SessionAdapter {
+     // 닫는다. 중단은 수명 기계의 닫기가 cancelled 로 알린다.
+     const lifecycle = createAcpLifecycle(req.acpClient, sessionId)
+     const content = createAcpContent()
+-    const batches = (async function* (): AsyncGenerator<ProviderMessageBatch> {
+-      let sequence = 0
++    const run: LiveTurn['run'] = async () => {
+       try {
+         for await (const event of events) {
+           const ended: AcpLifecycleSignal[] =
+@@ -83,16 +77,15 @@ export class MockAdapter implements SessionAdapter {
+               : []
+           if (event.type !== 'session.updated') lifecycle.apply({ kind: 'running' })
+           applyAcpSignals(lifecycle, withAcpContent(ended, content.map([event])))
+-          yield { sequence: sequence++, events: [event] }
+         }
+         if (!signal.aborted) lifecycle.apply({ kind: 'ended', stopReason: 'end_turn' })
+       } finally {
+         lifecycle.close()
+       }
+-    })()
++      return { unbound: lifecycle.unbound }
++    }
+     return {
+-      run: channelRun(batches, lifecycle),
+-      eventBatches: batches,
++      run,
+       close: () => internal.abort(),
+       setPermissionMode: async () => {},
+       // mock 은 큐 프로토콜이 없다 — 영수증 미보유(undefined = 잔여 미상)로 보고한다(0151 AC10).
+diff --git a/app/src/agent/adapters/claude/native-history-map.ts b/app/src/agent/adapters/claude/native-history-map.ts
+index 0d7e4b0..6c8eca6 100644
+--- a/app/src/agent/adapters/claude/native-history-map.ts
++++ b/app/src/agent/adapters/claude/native-history-map.ts
+@@ -1,6 +1,7 @@
+ import { loadClaudeSdk } from './sdk'
+ import type { SDKMessage, SessionMessage, SessionStoreEntry } from '@anthropic-ai/claude-agent-sdk'
+-import type { AppMessagePart, NormalizedEvent } from '../../../shared/ipc'
++import type { AppMessagePart } from '../../../shared/ipc'
++import type { HarnessEvent } from '../common/harness-event'
+ import { isRecord } from '../../../shared/obj'
+ import type { NativeHistoryMessage } from '../../../node/adapters/common/native-history'
+ import { claudeToNormalized, type MapContext } from './map'
+@@ -88,7 +89,7 @@ function timestamp(entry: ClaudeHistoryEntry): number {
+   return Number.isFinite(value) ? value : 0
+ }
+ 
+-function historicalPart(event: NormalizedEvent): AppMessagePart | undefined {
++function historicalPart(event: HarnessEvent): AppMessagePart | undefined {
+   switch (event.type) {
+     case 'message.completed':
+       return {
+diff --git a/app/src/agent/adapters/common/acp-background-facts.ts b/app/src/agent/adapters/common/acp-background-facts.ts
+index efd0f3b..4c6f734 100644
+--- a/app/src/agent/adapters/common/acp-background-facts.ts
++++ b/app/src/agent/adapters/common/acp-background-facts.ts
+@@ -1,8 +1,8 @@
+ // 하네스 백그라운드 사실 · 원본 기록을 처리기 client 에 ACP 확장 갱신으로 낸다(0363 · ADR-019).
+ //
+-// 어댑터는 하네스 메시지 하나를 해석한 차례대로(원본 기록 → 그 사실들) 그 메시지의 ACP 갱신 뒤, 그 메시지의 묶음을
+-// 내기 전에 부른다 — 처리기가 사실을 그 묶음의 이벤트보다 먼저 넘기던 차례와 같다. 수명 기계를 거치지 않는다(묶기 전
+-// 보류 · 닫은 뒤 버림이 없다). 알림 세션은 값의 세션이다. client 는 던지지 않는다는 계약이고, 던져도 흐름은 이어진다.
++// 어댑터는 하네스 메시지 하나를 해석한 차례대로(원본 기록 → 그 사실들) 그 메시지의 ACP 갱신 바로 뒤에 부른다. 수명
++// 기계를 거치지 않는다(묶기 전 보류 · 닫은 뒤 버림이 없다). 알림 세션은 값의 세션이다. client 는 던지지 않는다는 계약이고,
++// 던져도 흐름은 이어진다.
+ import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
+ import {
+   OO_BACKGROUND_FACT_UPDATE,
+diff --git a/app/src/agent/adapters/common/acp-content.ts b/app/src/agent/adapters/common/acp-content.ts
+index a956dd0..11f789e 100644
+--- a/app/src/agent/adapters/common/acp-content.ts
++++ b/app/src/agent/adapters/common/acp-content.ts
+@@ -1,4 +1,4 @@
+-// 대화 내용 → ACP v2 내용 갱신(ADR-019). 하네스를 모른다 — 두 채널이 어댑터 출력(NormalizedEvent)에서
++// 대화 내용 → ACP v2 내용 갱신(ADR-019). 하네스를 모른다 — 두 채널이 하네스 해석값(HarnessEvent)에서
+ // 같은 규칙으로 갱신을 만든다. 상태는 셋뿐이다: 열린 메시지 id · 소개한 하위 세션 · 도구 호출이 난 세션.
+ //
+ // 규칙:
+@@ -27,8 +27,8 @@ import type {
+   AcpToolCallStatus,
+   AcpToolKind
+ } from '../../../shared/acp/v2'
+-import type { NormalizedEvent } from '../../../shared/ipc'
+ import { ACP_INTERNAL_ERROR, type AcpLifecycleSignal } from './acp-port'
++import type { HarnessEvent } from './harness-event'
+ import { acpChildSession, acpChildToolRun } from '../../../shared/acp-child-session'
+ import { withIsErrorMeta, withRetractedMeta, withSessionMeta } from './acp-oo-meta'
+ 
+@@ -78,7 +78,7 @@ const withMeta = <T extends object>(update: T, fields: Record<string, unknown>):
+ 
+ /** 작업 단계 → 하위 세션 상태. started 는 running, 정착은 idle(완료 end_turn · 실패 error · 멈춤 cancelled). */
+ function taskState(
+-  event: Extract<NormalizedEvent, { type: 'subagent.task' }>
++  event: Extract<HarnessEvent, { type: 'subagent.task' }>
+ ): AcpStateUpdate | undefined {
+   if (event.phase === 'started') return { state: 'running' }
+   if (event.phase !== 'settled' || !event.status) return undefined
+@@ -93,7 +93,7 @@ function taskState(
+ 
+ export interface AcpContent {
+   /** 한 하네스 신호에서 나온 어댑터 출력 → 보낼 내용 신호(순서 그대로). */
+-  map(events: readonly NormalizedEvent[]): AcpLifecycleSignal[]
++  map(events: readonly HarnessEvent[]): AcpLifecycleSignal[]
+   /**
+    * 한 하네스 신호의 백그라운드 이벤트 → 터미널 · 합성 도구 호출 갱신과 채널 세션의 백그라운드 목록(ADR-024).
+    * 같은 신호의 `map` 보다 먼저 부른다 — 작업 종류를 먼저 알아야 셸 작업을 하위 세션으로 내지 않는다.
+diff --git a/app/src/agent/adapters/common/acp-oo-meta.ts b/app/src/agent/adapters/common/acp-oo-meta.ts
+index 779dc38..f026db8 100644
+--- a/app/src/agent/adapters/common/acp-oo-meta.ts
++++ b/app/src/agent/adapters/common/acp-oo-meta.ts
+@@ -1,8 +1,7 @@
+ // ACP 에 자리가 없는 어댑터 사실의 `_meta` 자리(0362 · ADR-019 확장 규칙). 어댑터(수명 기계 · 내용 대응)가 그 갱신의
+ // `_meta` 에 싣고, 처리기가 읽는다 — 키와 읽기 규칙의 SSOT 다.
+-import type { ClassifiedError, NormalizedEvent } from '../../../shared/ipc'
++import type { ClassifiedError, SessionPatch } from '../../../shared/ipc'
+ 
+-export type SessionPatch = Extract<NormalizedEvent, { type: 'session.updated' }>['patch']
+ export interface FailureMeta {
+   responseInputIds?: string[]
+   nativeMessageId?: string
+diff --git a/app/src/agent/adapters/common/channel-run.ts b/app/src/agent/adapters/common/channel-run.ts
+deleted file mode 100644
+index 19a446e..0000000
+--- a/app/src/agent/adapters/common/channel-run.ts
++++ /dev/null
+@@ -1,16 +0,0 @@
+-// 채널 실행(0364) — 처리기는 ACP 갱신만 읽으므로, 어댑터 출력 묶음은 어댑터가 스스로 끝까지 흘린다(값은 갱신으로 이미 나갔다).
+-// 묶음이 사라지면(5단계) 이 파일도 함께 지운다.
+-
+-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+-import type { AcpLifecycle } from './acp-lifecycle'
+-
+-/** `LiveTurn.run` 의 구현 — 흐름이 끝나면 어느 세션에도 묶이지 못한 실패를 돌려준다. */
+-export function channelRun(
+-  batches: AsyncIterable<ProviderMessageBatch>,
+-  lifecycle: AcpLifecycle
+-): LiveTurn['run'] {
+-  return async () => {
+-    for await (const batch of batches) void batch
+-    return { unbound: lifecycle.unbound }
+-  }
+-}
+diff --git a/app/src/agent/adapters/common/harness-event.ts b/app/src/agent/adapters/common/harness-event.ts
+new file mode 100644
+index 0000000..0500dd8
+--- /dev/null
++++ b/app/src/agent/adapters/common/harness-event.ts
+@@ -0,0 +1,160 @@
++// 하네스 해석의 중간 값 — 두 하네스의 해석기(claude/map · opencode/v1/map 등)가 만들고, 라이브는 내용 대응(acp-content)과
++// 하네스 신호 대응이, 원본 이력은 이력 투영(native-history-map · native-history)이 읽는다(0365).
++//
++// 어댑터 사설 값이다 — 어댑터 폴더 밖으로 나가지 않는다. 처리기 · 저장 · 창이 받는 값은 ACP 갱신과 세션 이벤트다
++// (`shared/acp/v2.ts` · `shared/session-events.ts`, ADR-015). 종류를 더하면 읽는 쪽을 함께 더한다.
++import type { ArtifactRef } from '../../../shared/artifacts'
++import type {
++  ClassifiedError,
++  ProviderReportedTelemetry,
++  SessionPatch,
++  SubagentTaskMeta
++} from '../../../shared/ipc'
++import type { ReceivedMessageOrigin, SessionSchedule } from '../../../shared/session-schedules'
++import type { NonExecution } from '../../../shared/tool-outcome'
++
++export type HarnessEvent =
++  | { type: 'session.updated'; sessionId: string; patch: SessionPatch }
++  | {
++      type: 'session.schedules'
++      sessionId: string
++      schedules: SessionSchedule[]
++      /** ScheduleWakeup 성공 후 전체 Stop 목록을 받기 전의 확인된 대기. */
++      pendingWakeup?: boolean
++    }
++  // 하네스 네이티브 압축 완료(0064). preTokens/postTokens = 압축 전/후 토큰 수(post 는 SDK optional) — postTokens 는 압축 후
++  // 컨텍스트 실측이라 구분선 "pre → post" 표기와 도넛 근사(0065 r2)의 1순위 참조다.
++  | {
++      type: 'session.compacted'
++      sessionId: string
++      nativeMessageId?: string
++      trigger?: 'manual' | 'auto'
++      preTokens?: number
++      postTokens?: number
++    }
++  // 앱이 넘긴 입력의 되비침. 하네스 입력 영수증 대조와 이력 투영만 읽는다 — 삽입은 수명 기계가 알린다(ADR-022).
++  | { type: 'input.echo'; sessionId: string; text: string; uuid?: string; nativeMessageId?: string }
++  /** 하네스가 스스로 넣은 입력. */
++  | {
++      type: 'input.received'
++      sessionId: string
++      nativeMessageId?: string
++      text: string
++      uuid?: string
++      origin: ReceivedMessageOrigin
++    }
++  | {
++      type: 'message.delta'
++      sessionId: string
++      delta: { text: string }
++      parentToolRunId?: string
++    }
++  | {
++      type: 'message.completed'
++      sessionId: string
++      nativeMessageId?: string
++      message: { text: string }
++      // 서브에이전트(Task) 안에서 발생한 텍스트면 부모 Task 의 toolRunId. 최상위 턴이면 생략.
++      parentToolRunId?: string
++    }
++  /** 확장사고 라이브 조각 — `message.delta` 와 동형. 런타임이 흘리지 않으면 없다. */
++  | {
++      type: 'message.reasoning.delta'
++      sessionId: string
++      delta: { text: string }
++      parentToolRunId?: string
++    }
++  // 확장사고(extended thinking) 완성 블록. signature 는 멀티턴 재전송 무결성용 opaque 값(해석 금지, 원형 보관).
++  | {
++      type: 'message.reasoning'
++      sessionId: string
++      nativeMessageId?: string
++      text: string
++      signature?: string
++      parentToolRunId?: string
++    }
++  | {
++      type: 'tool.call.started'
++      sessionId: string
++      nativeMessageId?: string
++      toolRunId: string
++      toolName: string
++      args: unknown
++      providerTool?: { name: string; input: unknown }
++      parentToolRunId?: string
++      // `Edit` 실행 **전** 미리보기 패치 `{ structuredPatch }`(0229) — 진행 중 카드가 완료 카드와 같은 줄번호·전체 줄을
++      // 그리게 한다. **라이브 전용 — 영속하지 않는다**: 완료 결과의 `structuredOutput` 이 정본이고 이미 영속된다.
++      editPreview?: unknown
++    }
++  | {
++      type: 'tool.call.completed'
++      sessionId: string
++      nativeMessageId?: string
++      toolRunId: string
++      result: unknown
++      isError: boolean
++      durationMs?: number
++      parentToolRunId?: string
++      // 부모 Task(서브에이전트) tool_result 면 SDK task_* 누산 메타(모델·시간·도구수)를 실어 영속한다 — 세션 재로드 후에도
++      // 카드/행이 모델·소요시간을 복원하게 한다.
++      subagentMeta?: SubagentTaskMeta
++      // SDK 구조화 도구 출력(tool_use_result) — `result` 는 모델용 wire content 라 TaskCreate 의 task.id 나 Edit 의 패치
++      // 좌표 같은 필드를 담지 않는다. 대상은 **TaskXXX 전량**(0204)과 **`Edit`**(0228) 둘뿐이고, 후자는 `{ structuredPatch }`
++      // 투영만 싣는다 — `FileEditOutput.originalFile` 은 편집 전 파일 전체라 영속 비용이 파일 크기에 비례한다.
++      structuredOutput?: unknown
++      // 비실행 사유(0239) — 거부·중단·취소. **부재 = 끝까지 실행됐거나 사유 미상**이다(D-002). 형상 정본은
++      // `shared/tool-outcome.ts`.
++      nonExecution?: NonExecution
++    }
++  // SDK 공개 철회(`model_refusal_fallback.retracted_message_uuids`·`assistant.supersedes`)가 지목한 wire 메시지의 tool_use
++  // id(0239).
++  | { type: 'tool.call.retracted'; sessionId: string; toolRunIds: string[] }
++  /** 출력 도구가 담은 파일 — 확인 전 출판이다. */
++  | { type: 'output.captured'; sessionId: string; artifact?: ArtifactRef; toolRunId?: string }
++  // 서브에이전트(Task) 라이브 메타 — SDK task_started/task_progress/task_updated/task_notification.
++  | {
++      type: 'subagent.task'
++      sessionId: string
++      // 부모 Agent(Task) 도구 호출 id (= child 들의 parentToolRunId). 표시·중단 키.
++      toolUseId: string
++      // 'updated' 는 SDK `task_updated` 델타 패치(0212 AR-03) — 정착이 아니다. `paused` 처럼 transcript 에 흔적이 없는
++      // 라이브 상태만 나른다.
++      phase: 'started' | 'progress' | 'settled' | 'updated'
++      // SDK task_id — stopTask(taskId) 대상. started/progress/settled 에서 실린다.
++      taskId?: string
++      subagentType?: string
++      description?: string
++      // child assistant 메시지의 실제 모델 id(message.model). 'Explore'(subagent_type) 가 아님.
++      model?: string
++      durationMs?: number
++      toolUses?: number
++      lastToolName?: string
++      status?: 'completed' | 'failed' | 'stopped'
++      summary?: string
++      // 'updated' 한정(0212) — SDK task_updated 의 패치. **누락 = 무변경**이다.
++      //   runState       `paused` 는 살아 있는 일시정지(정착 아님), `killed` 는 `stopped` 와 동형으로 접혀 `phase:'settled'`
++      //                  로 온다 — 여기 오는 값은 정착이 아닌 것만이다.
++      //   isBackgrounded foreground → background 전환 확정(`false` = foreground 복귀).
++      runState?: 'running' | 'paused'
++      isBackgrounded?: boolean
++      // settled 한정(0143) — 실제로 백그라운드로 돈 태스크의 정착에만 true. 완료 통지와 영속의 유일한 신호다.
++      background?: boolean
++    }
++  /** 응답 하나의 사용량. */
++  | {
++      type: 'telemetry'
++      sessionId: string
++      usage?: ProviderReportedTelemetry
++      userMessageUuid?: string
++      userMessageUuids?: string[]
++      queuedTurnCount?: number
++    }
++  | {
++      type: 'error'
++      sessionId?: string
++      nativeMessageId?: string
++      responseInputIds?: string[]
++      error: ClassifiedError
++    }
++  /** 응답이 중단됐다 — 열린 메시지를 닫는다. 끝 사유는 하네스 신호 대응이 정한다. */
++  | { type: 'turn.aborted'; sessionId?: string; reason: 'user_cancelled' | 'interrupted' }
+diff --git a/app/src/agent/adapters/opencode/v1/activity.ts b/app/src/agent/adapters/opencode/v1/activity.ts
+index 19de923..372d5b6 100644
+--- a/app/src/agent/adapters/opencode/v1/activity.ts
++++ b/app/src/agent/adapters/opencode/v1/activity.ts
+@@ -1,6 +1,6 @@
+ import type { Event } from '@opencode-ai/sdk/v2'
+ import { acpChildSession } from '../../common/acp-content'
+-import type { NormalizedEvent } from '../../../../shared/ipc'
++import type { HarnessEvent } from '../../common/harness-event'
+ import type { BackgroundFact } from '../../../../shared/background-task'
+ import { OpenCodeEventMapper } from './map'
+ import { nativeTaskCompletion, OpenCodeNativeInputs } from './native-input'
+@@ -21,12 +21,12 @@ function taskIdentity(nativeId: string, parent: string): string {
+ }
+ 
+ function childEvents(
+-  events: NormalizedEvent[],
++  events: HarnessEvent[],
+   child: Child,
+   sessionId: string,
+   nativeId: string
+-): NormalizedEvent[] {
+-  return events.flatMap((value): NormalizedEvent[] => {
++): HarnessEvent[] {
++  return events.flatMap((value): HarnessEvent[] => {
+     switch (value.type) {
+       case 'message.delta':
+       case 'message.completed':
+@@ -101,15 +101,15 @@ export class OpenCodeActivityMapper {
+     )
+   }
+ 
+-  finish(): NormalizedEvent[] {
++  finish(): HarnessEvent[] {
+     const children = [...this.children].flatMap(([id, child]) =>
+       child.background ? [] : childEvents(child.mapper.finish(), child, this.sessionId, id)
+     )
+     return [...children, ...this.root.finish()]
+   }
+ 
+-  map(event: Event): { events: NormalizedEvent[]; facts: BackgroundFact[] } {
+-    const result: { events: NormalizedEvent[]; facts: BackgroundFact[] } = {
++  map(event: Event): { events: HarnessEvent[]; facts: BackgroundFact[] } {
++    const result: { events: HarnessEvent[]; facts: BackgroundFact[] } = {
+       events: [],
+       facts: []
+     }
+diff --git a/app/src/agent/adapters/opencode/v1/adapter.ts b/app/src/agent/adapters/opencode/v1/adapter.ts
+index 539dc43..76089ae 100644
+--- a/app/src/agent/adapters/opencode/v1/adapter.ts
++++ b/app/src/agent/adapters/opencode/v1/adapter.ts
+@@ -13,7 +13,6 @@ import type {
+   NativeHistoryRequest,
+   NativeHistoryResult
+ } from '../../../../node/adapters/common/native-history'
+-import { routeNativeSession } from '../../../../node/adapters/common/recovery'
+ import type { TurnRequest } from '../../common/turn'
+ import { routedExtension } from '../../common/acp-background-facts'
+ import type { OoAcpExtensionNotification } from '../../common/acp-extensions'
+@@ -349,7 +348,7 @@ export class OpenCodeAdapter implements SessionAdapter {
+               )
+           }
+         : client
+-    const live = openCodeChannel(
++    return openCodeChannel(
+       { ...req, sessionId: nativeId, acpClient },
+       async (observer) => {
+         const connection = await this.client(
+@@ -365,7 +364,6 @@ export class OpenCodeAdapter implements SessionAdapter {
+       () => release(),
+       this.preferences
+     )
+-    return nativeId && req.sessionId ? routeNativeSession(live, nativeId, req.sessionId) : live
+   }
+ 
+   async readHistory(req: NativeHistoryRequest): Promise<NativeHistoryResult> {
+diff --git a/app/src/agent/adapters/opencode/v1/channel.ts b/app/src/agent/adapters/opencode/v1/channel.ts
+index 3023396..0705804 100644
+--- a/app/src/agent/adapters/opencode/v1/channel.ts
++++ b/app/src/agent/adapters/opencode/v1/channel.ts
+@@ -1,14 +1,13 @@
+ import type { Event, OpencodeClient } from '@opencode-ai/sdk/v2/client'
+ import { randomUUID } from 'node:crypto'
+ import { pathToFileURL } from 'node:url'
+-import type { NormalizedEvent } from '../../../../shared/ipc'
+ import type { NativeComposerCatalog, NativeResource } from '../../../../shared/native-resources'
+ import { pluginMentionIds } from '../../../../shared/plugin-mention'
+ import { reportError } from '../../../../node/infra/error-report'
+ import { recoveredPrompt } from '../../../../node/adapters/common/recovery'
+ import { McpAdmissionError, type TurnContinuation, type TurnRequest } from '../../common/turn'
+ import { isExcludedOpenCodeTool } from './mcp-exclusion'
+-import type { LiveTurn, ProviderMessageBatch } from '../../../../node/adapters/common/types'
++import type { LiveTurn } from '../../../../node/adapters/common/types'
+ import { OpenCodeActivityMapper } from './activity'
+ import { isSettledOpenCodePermission, replyToApproval } from './approval'
+ import { acpUserRequester } from '../../common/acp-requests'
+@@ -23,8 +22,8 @@ import { OpenCodeAcpSignals } from './acp-signals'
+ import { createAcpContent } from '../../common/acp-content'
+ import { ACP_CONFIG_DEFAULT, createAcpConfig } from '../../common/acp-config'
+ import { applyAcpSignals, createAcpLifecycle } from '../../common/acp-lifecycle'
+-import { channelRun } from '../../common/channel-run'
+ import { sendProviderValues } from '../../common/acp-background-facts'
++import type { HarnessEvent } from '../../common/harness-event'
+ import type { BackgroundFact } from '../../../../shared/background-task'
+ import {
+   ACP_INTERNAL_ERROR,
+@@ -51,10 +50,7 @@ async function readFailedResponse(
+   parentID: string,
+   signal: AbortSignal
+ ): Promise<
+-  | Pick<
+-      Extract<NormalizedEvent, { type: 'error' }>,
+-      'error' | 'nativeMessageId' | 'responseInputIds'
+-    >
++  | Pick<Extract<HarnessEvent, { type: 'error' }>, 'error' | 'nativeMessageId' | 'responseInputIds'>
+   | undefined
+ > {
+   try {
+@@ -83,9 +79,6 @@ async function readFailedResponse(
+   return undefined
+ }
+ 
+-/** 넘기기 전 묶음과 그 묶음을 만든 하네스 신호의 백그라운드 사실. */
+-type QueuedBatch = { batch: ProviderMessageBatch; facts: BackgroundFact[] }
+-
+ /** One SDK subscription feeds the existing SessionRuntime pump for its entire lifetime. */
+ export function openCodeChannel(
+   req: TurnRequest,
+@@ -95,7 +88,7 @@ export function openCodeChannel(
+ ): LiveTurn {
+   const env = { ...process.env, ...req.env }
+   const firstSubmission = Promise.withResolvers<void>()
+-  // Some adapter clients only consume eventBatches and receive the error event there.
++  // 연결 · 준비 실패는 채널의 실패로도 알린다 — 첫 제출을 기다리는 곳이 없을 수 있다.
+   void firstSubmission.promise.catch(() => undefined)
+   let pumping: Promise<void> | undefined
+   let initialCallerSignal: AbortSignal | undefined
+@@ -236,16 +229,10 @@ export function openCodeChannel(
+       url: `data:${part.mimeType};base64,${part.data}`
+     }))
+   ]
+-  const aborted = (): NormalizedEvent => ({
+-    type: 'turn.aborted',
+-    ...(sessionId ? { sessionId } : {}),
+-    reason: 'user_cancelled'
+-  })
+   // 구간이 열리기 전에 중단된 입력 — 빈 구간의 끝(cancelled)으로 알린다. 진행 중이면 하네스의 idle 이 끝이다.
+   const abortedBeforeRunning = (): void => {
+     if (lifecycle.state === 'idle')
+       applyAcpSignals(lifecycle, [{ kind: 'ended', stopReason: 'cancelled' }])
+-    publish([aborted()])
+   }
+   let activity: OpenCodeActivityMapper | undefined
+   let iterator: AsyncGenerator<Event> | undefined
+@@ -260,10 +247,7 @@ export function openCodeChannel(
+   // MCP servers the latest submission could not confirm — their tool permissions are rejected (0337).
+   let excludedMcp: ReadonlySet<string> = new Set()
+   let submittedNativeId: string | undefined
+-  let sequence = 0
+   let cleanup: Promise<void> | undefined
+-  // 사실은 그 묶음을 처리기에 넘기기 직전에 ACP 확장으로 낸다 — 제출 중 미룬 묶음의 사실은 함께 미뤄지고 닫히면 버린다.
+-  const queue: QueuedBatch[] = []
+   // 넘기는 동안 온 하네스의 일 — 서버가 입력을 받으면 온 차례대로 내고, 거절하면 이 채널과 함께 버린다(받았는지 모르는
+   // 입력의 답을 저장 · 화면에 남기지 않는다).
+   let submitting: (() => void)[] | undefined
+@@ -271,15 +255,9 @@ export function openCodeChannel(
+     if (submitting) submitting.push(step)
+     else step()
+   }
+-  let wake: (() => void) | undefined
+-  const publish = (events: NormalizedEvent[], facts: BackgroundFact[] = []): void => {
+-    if (closed) return
+-    const batch = { batch: { sequence: ++sequence, events }, facts }
+-    deliver(() => {
+-      queue.push(batch)
+-      wake?.()
+-      wake = undefined
+-    })
++  // 백그라운드 사실은 그 하네스 신호의 ACP 갱신 바로 뒤에 낸다 — 넘기는 동안이면 함께 미루고 닫힌 채널이면 버린다.
++  const sendFacts = (facts: readonly BackgroundFact[]): void => {
++    if (!closed) deliver(() => sendProviderValues(req.acpClient, facts))
+   }
+   const abortSession = async (id: string): Promise<void> => {
+     await client?.session.abort(
+@@ -321,8 +299,6 @@ export function openCodeChannel(
+     controller.abort()
+     void cleanupOwned()
+     ended = true
+-    wake?.()
+-    wake = undefined
+   }
+   const submit = async (
+     next: TurnContinuation,
+@@ -431,15 +407,12 @@ export function openCodeChannel(
+       if (!sessionId) throw new Error('OpenCode 세션 생성 실패')
+       acpSignals ??= new OpenCodeAcpSignals(sessionId)
+       lifecycle.bind(sessionId)
+-      const confirmed: NormalizedEvent[] = [
+-        {
+-          type: 'session.updated',
+-          sessionId,
+-          patch: { backend: 'opencode', cwd: req.cwd, ...(req.model ? { model: req.model } : {}) }
+-        }
+-      ]
+-      for (const signal of acpContent.map(confirmed)) lifecycle.apply(signal)
+-      publish(confirmed)
++      const confirmed: HarnessEvent = {
++        type: 'session.updated',
++        sessionId,
++        patch: { backend: 'opencode', cwd: req.cwd, ...(req.model ? { model: req.model } : {}) }
++      }
++      for (const signal of acpContent.map([confirmed])) lifecycle.apply(signal)
+       activity = new OpenCodeActivityMapper(
+         sessionId,
+         createOpenCodeMessageId(),
+@@ -578,37 +551,7 @@ export function openCodeChannel(
+     } finally {
+       submitting = undefined
+     }
+-    if (closed) return
+-    for (const prelude of preludes)
+-      publish([
+-        {
+-          type: 'input.echo',
+-          sessionId,
+-          text: prelude.text,
+-          uuid: prelude.uuid,
+-          nativeMessageId: messageID
+-        }
+-      ])
+-    for (const prelude of before)
+-      publish([
+-        {
+-          type: 'input.echo',
+-          sessionId,
+-          text: prelude.input.text,
+-          nativeMessageId: prelude.messageId,
+-          ...(prelude.input.promptUuid ? { uuid: prelude.input.promptUuid } : {})
+-        }
+-      ])
+-    publish([
+-      {
+-        type: 'input.echo',
+-        sessionId,
+-        text: next.text,
+-        nativeMessageId: messageID,
+-        ...(next.promptUuid ? { uuid: next.promptUuid } : {})
+-      }
+-    ])
+-    for (const step of pending) step()
++    if (!closed) for (const step of pending) step()
+   }
+   // 포트 prompt 묶음 넘기기(0353) — 마지막이 본 prompt 고 앞 prompt 들은 응답 없이 그 앞에 저장한다. 요청 키가
+   // echo 상관키다. 열기만 한 채널의 첫 묶음이 세션을 만든다(지금 첫 제출과 같다).
+@@ -692,7 +635,7 @@ export function openCodeChannel(
+     if (!ids) throw acpPromptUnsentError('failed', ACP_INTERNAL_ERROR, 'prompt 를 넘기지 못했다')
+     return ids
+   }
+-  const run = async (): Promise<void> => {
++  const pump = async (): Promise<void> => {
+     const requested = new Set<string>()
+     try {
+       signal.throwIfAborted()
+@@ -836,7 +779,9 @@ export function openCodeChannel(
+           (activity.root.sawAssistant || interrupted)
+         // 응답의 끝에서 남은 본문 완성과 사용량을 만든다 — ACP 에서는 구간을 닫는 idle 보다 먼저 간다.
+         const finished = ending ? activity.finish() : []
+-        const closing = interrupted ? [aborted()] : finished
++        const closing: HarnessEvent[] = interrupted
++          ? [{ type: 'turn.aborted', reason: 'user_cancelled' }]
++          : finished
+         if (acpSignals) {
+           const received = mapped.events.flatMap((value) =>
+             value.type === 'input.received' && value.uuid
+@@ -876,6 +821,7 @@ export function openCodeChannel(
+               for (const value of rest) if (value.kind !== 'ended' || !open) lifecycle.apply(value)
+           })
+         }
++        sendFacts(mapped.facts)
+         if (mapped.events.some((value) => value.type === 'input.received')) {
+           responseOpen = true
+           if (mainApproval.signal.aborted) mainApproval = new AbortController()
+@@ -885,21 +831,18 @@ export function openCodeChannel(
+         }
+         waitPhase.observe(mapped.events)
+         if (activity.root.terminal && mapped.events.some((value) => value.type === 'error')) {
+-          // The consumer can open the next turn as soon as it sees this batch, before the SSE
++          // The consumer can open the next turn as soon as it sees this failure, before the SSE
+           // cleanup completes. This channel will accept no more inputs.
+           retiredAfterFailure = true
+           // 이 채널은 idle 을 기다리지 않는다 — 지금 구간을 닫아 실패를 알린다(정리는 그 뒤에 한다).
+           const ended = acpSignals?.ended()
+           if (ended) deliver(() => lifecycle.apply(ended))
+-          publish(mapped.events, mapped.facts)
+           return
+         }
+-        if (mapped.events.length || mapped.facts.length) publish(mapped.events, mapped.facts)
+         if (ending) {
+           waitPhase.end()
+           responseOpen = false
+           connection.mcpControl?.resourceActivityChanged()
+-          publish(closing)
+           interrupted = false
+         }
+       }
+@@ -910,19 +853,18 @@ export function openCodeChannel(
+       if (error instanceof McpAdmissionError || initialCallerSignal?.aborted)
+         firstSubmission.reject(error)
+       else firstSubmission.resolve()
+-      // 취소로 끝난 실행인가(입장 중단 · 바깥 신호 · AbortError 중단) — 창 이벤트(turn.aborted)와 ACP 끝이 같은 판정을 쓴다.
++      // 취소로 끝난 실행인가(입장 중단 · 바깥 신호 · AbortError 중단) — 취소면 실패를 알리지 않는다(닫기가 cancelled 로 끝낸다).
+       // signal.reason 은 중단된 뒤에만 있고, req.signal 이 끊기면 signal 도 끊긴다(AbortSignal.any).
+       const cancelledRun =
+         admission.signal.aborted || req.signal?.aborted || signal.reason?.name === 'AbortError'
+-      const failure: NormalizedEvent | undefined = cancelledRun
+-        ? undefined
+-        : {
++      if (!cancelledRun) {
++        const failed = acpContent.map([
++          {
+             type: 'error',
+             ...(sessionId ? { sessionId } : {}),
+             error: classifyOpenCodeError(error, 'provider_connection_error')
+           }
+-      if (failure) {
+-        const failed = acpContent.map([failure])
++        ])
+         deliver(() => {
+           for (const acpSignal of failed) lifecycle.apply(acpSignal)
+           lifecycle.apply({
+@@ -935,7 +877,6 @@ export function openCodeChannel(
+           })
+         })
+       }
+-      if (!closed) publish(cancelledRun ? [aborted()] : [failure!])
+     } finally {
+       waitPhase.end()
+       mainApproval.abort()
+@@ -946,35 +887,13 @@ export function openCodeChannel(
+       await iterator?.return(undefined).catch(() => undefined)
+       await release()
+       ended = true
+-      wake?.()
+-      wake = undefined
+     }
+   }
+-  async function* batches(): AsyncGenerator<ProviderMessageBatch> {
+-    pumping ??= run()
+-    try {
+-      while (!ended || queue.length) {
+-        if (queue.length) {
+-          const { batch, facts } = queue.shift()!
+-          sendProviderValues(req.acpClient, facts)
+-          yield batch
+-          continue
+-        }
+-        await new Promise<void>((resolve) => {
+-          wake = resolve
+-        })
+-      }
+-    } finally {
+-      close()
+-      await pumping
+-    }
+-  }
+-  const output = batches()
+   const live: LiveTurn = {
+     providerGeneration: generation,
+     async submitInitial(signal) {
+       initialCallerSignal = signal
+-      pumping ??= run()
++      pumping ??= pump()
+       await firstSubmission.promise
+       return { kind: 'accepted' }
+     },
+@@ -1022,8 +941,14 @@ export function openCodeChannel(
+         ...(partial ? { partial: true } : {})
+       }
+     },
+-    run: channelRun(output, lifecycle),
+-    eventBatches: output,
++    run: async () => {
++      try {
++        await (pumping ??= pump())
++      } finally {
++        close()
++      }
++      return { unbound: lifecycle.unbound }
++    },
+     close,
+     pushTurn: async (next) => {
+       if (retiredAfterFailure && !next.signal?.aborted) return { kind: 'restartBeforeAccept' }
+diff --git a/app/src/agent/adapters/opencode/v1/map.ts b/app/src/agent/adapters/opencode/v1/map.ts
+index 1b5f0f5..a62fd96 100644
+--- a/app/src/agent/adapters/opencode/v1/map.ts
++++ b/app/src/agent/adapters/opencode/v1/map.ts
+@@ -1,5 +1,6 @@
+ import type { Event, Part, AssistantMessage } from '@opencode-ai/sdk/v2'
+-import type { NormalizedEvent, ProviderReportedTelemetry } from '../../../../shared/ipc'
++import type { ProviderReportedTelemetry } from '../../../../shared/ipc'
++import type { HarnessEvent } from '../../common/harness-event'
+ import { lastOpenCodeStep, openCodeContextWindow, openCodeStepContext } from './context-usage'
+ import { classifyOpenCodeError } from './errors'
+ 
+@@ -86,7 +87,7 @@ export class OpenCodeEventMapper {
+     this.promptCreatedAt = undefined
+   }
+ 
+-  map(event: Event): NormalizedEvent[] {
++  map(event: Event): HarnessEvent[] {
+     if (this.terminal) return []
+     const props = event.properties
+     if (!('sessionID' in props) || props.sessionID !== this.sessionId) return []
+@@ -168,14 +169,14 @@ export class OpenCodeEventMapper {
+     }
+   }
+ 
+-  private part(part: Part): NormalizedEvent[] {
++  private part(part: Part): HarnessEvent[] {
+     if (!this.ownsMessage(part.messageID)) return []
+     this.sawAssistant = true
+     if (part.type === 'text' || part.type === 'reasoning') {
+       if (this.completed.has(part.id)) return []
+       const previous = this.texts.get(part.id)?.text ?? ''
+       this.texts.set(part.id, { type: part.type, text: part.text, messageID: part.messageID })
+-      const events: NormalizedEvent[] = []
++      const events: HarnessEvent[] = []
+       if (part.text.startsWith(previous) && part.text.length > previous.length) {
+         events.push({
+           type: part.type === 'text' ? 'message.delta' : 'message.reasoning.delta',
+@@ -187,7 +188,7 @@ export class OpenCodeEventMapper {
+       return events
+     }
+     if (part.type !== 'tool' || part.state.status === 'pending') return []
+-    const events: NormalizedEvent[] = []
++    const events: HarnessEvent[] = []
+     if (!this.startedTools.has(part.callID)) {
+       this.startedTools.add(part.callID)
+       const normalized = normalizeOpenCodeTool(part.tool, part.state.input)
+@@ -220,7 +221,7 @@ export class OpenCodeEventMapper {
+     return events
+   }
+ 
+-  private finishText(id: string): NormalizedEvent[] {
++  private finishText(id: string): HarnessEvent[] {
+     const part = this.texts.get(id)
+     if (!part || this.completed.has(id)) return []
+     this.completed.add(id)
+@@ -244,7 +245,7 @@ export class OpenCodeEventMapper {
+         ]
+   }
+ 
+-  finish(): NormalizedEvent[] {
++  finish(): HarnessEvent[] {
+     if (this.terminal) return []
+     this.terminal = true
+     const events = [...this.texts.keys()].flatMap((id) => this.finishText(id))
+@@ -271,9 +272,15 @@ export class OpenCodeEventMapper {
+     return [
+       ...events,
+       { type: 'telemetry', sessionId: this.sessionId, usage },
+-      this.aborted
+-        ? { type: 'turn.aborted', sessionId: this.sessionId, reason: 'user_cancelled' }
+-        : { type: 'turn.ended', sessionId: this.sessionId }
++      ...(this.aborted
++        ? [
++            {
++              type: 'turn.aborted' as const,
++              sessionId: this.sessionId,
++              reason: 'user_cancelled' as const
++            }
++          ]
++        : [])
+     ]
+   }
+ }
+diff --git a/app/src/agent/adapters/opencode/v1/native-history.ts b/app/src/agent/adapters/opencode/v1/native-history.ts
+index 2786004..21c5b45 100644
+--- a/app/src/agent/adapters/opencode/v1/native-history.ts
++++ b/app/src/agent/adapters/opencode/v1/native-history.ts
+@@ -5,7 +5,8 @@ import type {
+   SessionMessagesResponses
+ } from '@opencode-ai/sdk/v2/client'
+ import { createHash } from 'node:crypto'
+-import type { AppMessagePart, NormalizedEvent } from '../../../../shared/ipc'
++import type { AppMessagePart } from '../../../../shared/ipc'
++import type { HarnessEvent } from '../../common/harness-event'
+ import { withReceivedInputFormat } from '../../../shared/received-input'
+ import type {
+   NativeHistoryMessage,
+@@ -51,7 +52,7 @@ export function nativeHistoryBusy(messages: NativeMessages): boolean {
+   )
+ }
+ 
+-function projectedPart(event: NormalizedEvent): AppMessagePart | undefined {
++function projectedPart(event: HarnessEvent): AppMessagePart | undefined {
+   switch (event.type) {
+     case 'message.completed':
+       return { type: 'text', text: event.message.text }
+diff --git a/app/src/agent/adapters/opencode/v1/native-input.ts b/app/src/agent/adapters/opencode/v1/native-input.ts
+index 0372852..a072834 100644
+--- a/app/src/agent/adapters/opencode/v1/native-input.ts
++++ b/app/src/agent/adapters/opencode/v1/native-input.ts
+@@ -1,5 +1,5 @@
+ import type { Event } from '@opencode-ai/sdk/v2'
+-import type { NormalizedEvent } from '../../../../shared/ipc'
++import type { HarnessEvent } from '../../common/harness-event'
+ import { withReceivedInputFormat } from '../../../shared/received-input'
+ 
+ /** Channel receipts, separate from the response mapper's idle/usage boundary. */
+@@ -23,7 +23,7 @@ export class OpenCodeNativeInputs {
+     this.users.add(id)
+   }
+ 
+-  observe(event: Event, responseEnded = false): { events: NormalizedEvent[]; userId?: string } {
++  observe(event: Event, responseEnded = false): { events: HarnessEvent[]; userId?: string } {
+     if (!('sessionID' in event.properties) || event.properties.sessionID !== this.sessionId)
+       return { events: [] }
+     if (event.type === 'message.updated') {
+diff --git a/app/src/agent/adapters/opencode/v1/wait-phase.test.ts b/app/src/agent/adapters/opencode/v1/wait-phase.test.ts
+index c4d76dd..3e2a6e0 100644
+--- a/app/src/agent/adapters/opencode/v1/wait-phase.test.ts
++++ b/app/src/agent/adapters/opencode/v1/wait-phase.test.ts
+@@ -1,8 +1,10 @@
+ import { describe, expect, it } from 'vitest'
+-import type { ChatWaitPhase, NormalizedEvent } from '../../../../shared/ipc'
+-import { MODEL_OUTPUT_EVENT_TYPES } from '../../../shared/model-output'
++import type { ChatWaitPhase } from '../../../../shared/ipc'
++import type { HarnessEvent } from '../../common/harness-event'
+ import { OpenCodeWaitPhase } from './wait-phase'
+ 
++const delta: HarnessEvent = { type: 'message.delta', sessionId: 's1', delta: { text: 'a' } }
++
+ function makeSink(): {
+   calls: Array<ChatWaitPhase | null>
+   sink: (phase: ChatWaitPhase | null) => void
+@@ -46,7 +48,7 @@ describe('OpenCodeWaitPhase (0296 UT-01)', () => {
+   it('R5: observe([delta]), sending(), accepted() -> [{send}, {model}] (initial null suppresses first observe, sending resets output flag)', () => {
+     const { calls, sink } = makeSink()
+     const phase = new OpenCodeWaitPhase(sink)
+-    phase.observe([{ type: 'message.delta' }])
++    phase.observe([delta])
+     phase.sending()
+     phase.accepted()
+     expect(calls).toEqual([{ kind: 'send' }, { kind: 'model' }])
+@@ -64,7 +66,7 @@ describe('OpenCodeWaitPhase (0296 UT-01)', () => {
+     const { calls, sink } = makeSink()
+     const phase = new OpenCodeWaitPhase(sink)
+     phase.sending()
+-    phase.observe([{ type: 'message.delta' }])
++    phase.observe([delta])
+     phase.accepted()
+     expect(calls).toEqual([{ kind: 'send' }, null])
+   })
+@@ -113,7 +115,7 @@ describe('OpenCodeWaitPhase (0296 UT-01)', () => {
+     const phase = new OpenCodeWaitPhase(sink)
+     phase.sending()
+     phase.accepted()
+-    phase.observe([{ type: 'message.delta' }])
++    phase.observe([delta])
+     phase.status({ type: 'retry', attempt: 1, message: 'r', next: 1 })
+     phase.status({ type: 'busy' })
+     expect(calls).toEqual([
+@@ -167,15 +169,13 @@ describe('OpenCodeWaitPhase (0296 UT-01)', () => {
+   })
+ 
+   it('R8a: sending() followed by observe([e]) for each of the 5 model output event types ends with null', () => {
+-    const outputEvents: NormalizedEvent[] = [
+-      { type: 'message.delta', sessionId: 's1', delta: { text: 'a' } },
++    const outputEvents: HarnessEvent[] = [
++      delta,
+       { type: 'message.reasoning.delta', sessionId: 's1', delta: { text: 'r' } },
+       { type: 'message.reasoning', sessionId: 's1', text: 'thought' },
+       { type: 'message.completed', sessionId: 's1', message: { text: 'done' } },
+       { type: 'tool.call.started', sessionId: 's1', toolRunId: 't1', toolName: 'Bash', args: {} }
+     ]
+-    expect(outputEvents.map((e) => e.type)).toEqual([...MODEL_OUTPUT_EVENT_TYPES])
+-
+     for (const ev of outputEvents) {
+       const { calls, sink } = makeSink()
+       const phase = new OpenCodeWaitPhase(sink)
+@@ -189,7 +189,10 @@ describe('OpenCodeWaitPhase (0296 UT-01)', () => {
+     const { calls, sink } = makeSink()
+     const phase = new OpenCodeWaitPhase(sink)
+     phase.sending()
+-    phase.observe([{ type: 'session.updated' }, { type: 'telemetry' }])
++    phase.observe([
++      { type: 'session.updated', sessionId: 's1', patch: {} },
++      { type: 'telemetry', sessionId: 's1' }
++    ])
+     expect(calls).toEqual([{ kind: 'send' }])
+   })
+ 
+@@ -221,7 +224,7 @@ describe('OpenCodeWaitPhase (0296 UT-01)', () => {
+       phase.status({ type: 'retry', attempt: 1, message: 'r', next: 1 })
+       phase.status({ type: 'busy' })
+       phase.status({ type: 'idle' })
+-      phase.observe([{ type: 'message.delta' }])
++      phase.observe([delta])
+       phase.end()
+     }).not.toThrow()
+   })
+diff --git a/app/src/agent/adapters/opencode/v1/wait-phase.ts b/app/src/agent/adapters/opencode/v1/wait-phase.ts
+index 7eb42ee..5292cc0 100644
+--- a/app/src/agent/adapters/opencode/v1/wait-phase.ts
++++ b/app/src/agent/adapters/opencode/v1/wait-phase.ts
+@@ -1,6 +1,15 @@
+ import type { SessionStatus } from '@opencode-ai/sdk/v2/client'
+ import type { ChatWaitPhase } from '../../../../shared/ipc'
+-import { isModelOutputEvent } from '../../../shared/model-output'
++import type { HarnessEvent } from '../../common/harness-event'
++
++/** 모델이 답을 내기 시작했다고 보는 해석값. */
++const MODEL_OUTPUT: ReadonlySet<HarnessEvent['type']> = new Set([
++  'message.delta',
++  'message.reasoning.delta',
++  'message.reasoning',
++  'message.completed',
++  'tool.call.started'
++])
+ 
+ function samePhase(a: ChatWaitPhase | null, b: ChatWaitPhase | null): boolean {
+   if (a === b) return true
+@@ -51,8 +60,8 @@ export class OpenCodeWaitPhase {
+     }
+   }
+ 
+-  observe(events: ReadonlyArray<{ type: string }>): void {
+-    if (events.some(isModelOutputEvent)) {
++  observe(events: readonly HarnessEvent[]): void {
++    if (events.some((event) => MODEL_OUTPUT.has(event.type))) {
+       this.outputObserved = true
+       this.emit(null)
+     }
+diff --git a/app/src/agent/app/chat-turn/concurrency-identity.testfixture.ts b/app/src/agent/app/chat-turn/concurrency-identity.testfixture.ts
+index 1ff2e88..592310e 100644
+--- a/app/src/agent/app/chat-turn/concurrency-identity.testfixture.ts
++++ b/app/src/agent/app/chat-turn/concurrency-identity.testfixture.ts
+@@ -12,7 +12,7 @@ import type { AcpClientPort } from '../../adapters/common/acp-port'
+ import { sessionLeaseKey } from '../../shared/lease-key'
+ import type { TurnContext } from '../../../node/contracts/turn'
+ import type { SteerFlushBatch, TurnRequest } from '../../adapters/common/turn'
+-import type { LiveChannel } from '../../../node/adapters/common/types'
++import type { LiveTurn } from '../../../node/adapters/common/types'
+ import { SessionRuntime } from '../../features/sessions/session-runtime'
+ import { RuntimeSupervisor } from '../../features/sessions/supervisor'
+ import { ActiveTurnTracker } from '../../features/sessions/active-turn-tracker'
+@@ -57,7 +57,7 @@ export function concurrencyFixture(
+   let closed = false
+   const pushed: string[] = []
+   const eventsAtPush: Array<Array<{ type: string }>> = []
+-  const live: LiveChannel = {
++  const live: LiveTurn = {
+     run: async () => {
+       while (!closed) {
+         while (queue.length) client?.update(queue.shift()!)
+diff --git a/app/src/agent/app/managed-mcp-concurrency.testfixture.ts b/app/src/agent/app/managed-mcp-concurrency.testfixture.ts
+index 392b293..540b037 100644
+--- a/app/src/agent/app/managed-mcp-concurrency.testfixture.ts
++++ b/app/src/agent/app/managed-mcp-concurrency.testfixture.ts
+@@ -1,14 +1,19 @@
+ import { mkdir } from 'node:fs/promises'
+ import { join } from 'node:path'
+ import { expect } from 'vitest'
+-import type { LiveTurn, ProviderMessageBatch } from '../../node/adapters/common/types'
++import type { LiveTurn } from '../../node/adapters/common/types'
+ import type { TurnRequest } from '../adapters/common/turn'
+ 
++/** 채널과 그 채널이 낸 응답의 끝을 기다리는 손잡이 — 실패한 응답이 있으면 기다림이 실패한다. */
++interface RecordedTurn extends LiveTurn {
++  ended(count: number): Promise<string[]>
++}
++
+ interface SharedMcpResponses {
+   hold(text: string): Promise<void>
+   verify(
+     root: string,
+-    open: (cwd: string, text: string, phase?: TurnRequest['onWaitPhase']) => LiveTurn,
++    open: (cwd: string, text: string, phase?: TurnRequest['onWaitPhase']) => RecordedTurn,
+     select: (enabled: boolean) => void,
+     called: string[],
+     modelRequests: Record<string, unknown>[],
+@@ -36,14 +41,9 @@ export function sharedMcpResponses(): SharedMcpResponses {
+     async verify(root, open, select, called, modelRequests, observe) {
+       const other = join(root, 'parallel')
+       await mkdir(other)
+-      const ended = async (stream: AsyncIterator<ProviderMessageBatch>): Promise<void> => {
+-        for (;;) {
+-          const batch = await stream.next()
+-          expect(batch.done).toBeFalsy()
+-          const events = batch.value!.events
+-          expect(events.filter((event) => event.type === 'error')).toEqual([])
+-          if (events.some((event) => event.type === 'turn.ended')) return
+-        }
++      const start = (turn: RecordedTurn): Promise<string[]> => {
++        void turn.run().catch(() => undefined)
++        return turn.ended(1)
+       }
+       const input = (body: Record<string, unknown>): string => {
+         const messages = body.messages as { role: string; content: unknown }[]
+@@ -58,11 +58,10 @@ export function sharedMcpResponses(): SharedMcpResponses {
+       select(true)
+       const s1 = open(root, '0333-probe-held-A')
+       const s3 = open(other, '0333-probe-held-B')
+-      const streams = [s1, s3].map((turn) => turn.eventBatches[Symbol.asyncIterator]())
+-      const oldA = ended(streams[0])
+-      const oldB = ended(streams[1])
++      const oldA = start(s1)
++      const oldB = start(s3)
+       const drains = [oldA, oldB]
+-      let s2: LiveTurn | undefined
++      let s2: RecordedTurn | undefined
+       try {
+         await Promise.all([...gates.values()].map((gate) => gate.started.promise))
+         const owners = observe()
+@@ -71,7 +70,7 @@ export function sharedMcpResponses(): SharedMcpResponses {
+         s2 = open(root, '0333-probe-peer', (phase) => {
+           if (phase?.kind === 'mcp') waiting.resolve()
+         })
+-        const peer = ended(s2.eventBatches[Symbol.asyncIterator]())
++        const peer = start(s2)
+         drains.push(peer)
+         await waiting.promise
+         const startB = called.length
+@@ -80,7 +79,7 @@ export function sharedMcpResponses(): SharedMcpResponses {
+         actualCalls(startB, true)
+         const nextB = called.length
+         expect(await s3.pushTurn!({ text: '0333-probe-next-B' })).toEqual({ kind: 'accepted' })
+-        await ended(streams[1])
++        await s3.ended(2)
+         actualCalls(nextB, false)
+         expect(modelRequests.some((body) => input(body).includes('0333-probe-peer'))).toBe(false)
+         const startA = called.length
+@@ -89,7 +88,7 @@ export function sharedMcpResponses(): SharedMcpResponses {
+         actualCalls(startA, true)
+         const nextA = called.length
+         expect(await s1.pushTurn!({ text: '0333-probe-next-A' })).toEqual({ kind: 'accepted' })
+-        await ended(streams[0])
++        await s1.ended(2)
+         actualCalls(nextA, false)
+         for (const marker of ['0333-probe-next-A', '0333-probe-next-B', '0333-probe-peer']) {
+           const requests = modelRequests.filter(
+diff --git a/app/src/agent/contracts/session-facts.ts b/app/src/agent/contracts/session-facts.ts
+index 4b3b1fe..1710f58 100644
+--- a/app/src/agent/contracts/session-facts.ts
++++ b/app/src/agent/contracts/session-facts.ts
+@@ -9,8 +9,7 @@ import {
+   isErrorOfMeta,
+   isRetractedMeta,
+   OO_NATIVE_MESSAGE_META,
+-  sessionPatchOfMeta,
+-  type SessionPatch
++  sessionPatchOfMeta
+ } from '../adapters/common/acp-oo-meta'
+ import { ACP_ORIGIN_META } from '../adapters/common/acp-port'
+ import { acpChildToolRun } from '../../shared/acp-child-session'
+@@ -21,7 +20,7 @@ import type {
+   AcpStopReason,
+   AcpToolCallUpdate
+ } from '../../shared/acp/v2'
+-import type { ClassifiedError, ProviderReportedTelemetry } from '../../shared/ipc'
++import type { ClassifiedError, ProviderReportedTelemetry, SessionPatch } from '../../shared/ipc'
+ import type {
+   SessionEvent,
+   SessionEventType,
+diff --git a/app/src/agent/features/sessions/session-runtime.ts b/app/src/agent/features/sessions/session-runtime.ts
+index 265b58d..96484f8 100644
+--- a/app/src/agent/features/sessions/session-runtime.ts
++++ b/app/src/agent/features/sessions/session-runtime.ts
+@@ -12,7 +12,7 @@ import {
+ } from '../../adapters/common/harness-config'
+ import type { RuntimeToolContext } from '../../../data/adapters/common/runtime-tools'
+ import { McpAdmissionError, type TurnRequest } from '../../adapters/common/turn'
+-import type { LiveChannel } from '../../../node/adapters/common/types'
++import type { LiveTurn } from '../../../node/adapters/common/types'
+ import type { ManagedRuntime, RuntimeSessionAdapter } from '../../../node/contracts/ports'
+ import {
+   acpOf,
+@@ -326,7 +326,7 @@ class Frame {
+ // pendingMessages 폴링이 담당).
+ export class SessionRuntime implements ManagedRuntime {
+   private readonly status = new SessionRuntimeStatus()
+-  private live: LiveChannel | null = null
++  private live: LiveTurn | null = null
+   // 채널 신호 — spawn 시 어댑터에 넘기는 유일한 abort 신호(턴 신호와 분리, 0067). 채널 폐기
+   // (close/teardown)에서만 abort 된다. 턴 취소는 interrupt() 경로(markAborted)로 채널을 살린다.
+   private channelController = new AbortController()
+@@ -638,7 +638,7 @@ export class SessionRuntime implements ManagedRuntime {
+     }
+     const log = getLogger().child('engine')
+     log.info('engine.spawn.started', { provider: this.adapter.id })
+-    let spawned: LiveChannel
++    let spawned: LiveTurn
+     const toolContext = new ChannelToolContext({
+       sessionId: req.sessionId,
+       cwd: req.cwd,
+@@ -730,7 +730,7 @@ export class SessionRuntime implements ManagedRuntime {
+   }
+ 
+   // 채널을 열기만 한다(입력 없이 — `openOnly`). 기록·도구 문맥은 지금 스폰과 같다.
+-  private async openForPrompt(req: TurnRequest): Promise<LiveChannel> {
++  private async openForPrompt(req: TurnRequest): Promise<LiveTurn> {
+     const spawnController = this.channelController
+     const rollbackSpawn = (): void => {
+       if (this.channelController === spawnController && !this.live) this.retireChannel()
+@@ -751,7 +751,7 @@ export class SessionRuntime implements ManagedRuntime {
+       extraDirs: req.extraDirs
+     })
+     this.runtimeToolContext = toolContext
+-    let spawned: LiveChannel
++    let spawned: LiveTurn
+     try {
+       spawned = this.adapter.sendMessage(
+         this.wrapRequest({
+@@ -778,7 +778,7 @@ export class SessionRuntime implements ManagedRuntime {
+   // 프레임을 열어 둔 채 prompt 를 보내고(보내는 순간 전달됨 — D-003) 프레임을 소비한다. 넘기기 전 거부가
+   // `restart` 면 참을 돌려준다(호출자가 새 채널을 열어 같은 입력을 다시 보낸다).
+   private async *promptAndConsume(
+-    live: LiveChannel,
++    live: LiveTurn,
+     req: TurnRequest,
+     frame: Frame,
+     prompts: OutgoingPrompt[],
+@@ -877,7 +877,7 @@ export class SessionRuntime implements ManagedRuntime {
+   }
+ 
+   // 띄운 채널의 기록 — 채널 화신·공급자 원천·spawn 경계 값(0124·0125·0188·0190).
+-  private recordSpawn(spawned: LiveChannel, req: TurnRequest): void {
++  private recordSpawn(spawned: LiveTurn, req: TurnRequest): void {
+     this.live = spawned
+     this.channelTokenValue = ++this.nextChannelToken
+     this.providerSource = spawned.providerGeneration
+@@ -901,7 +901,7 @@ export class SessionRuntime implements ManagedRuntime {
+   }
+ 
+   // 턴-스코프 소비(0067 이전 동작 보존) — 구간의 끝에서 핸들을 닫는다(mock/oneshot).
+-  private async *consumeTurnScoped(live: LiveChannel): AsyncIterable<ProcessorEvent> {
++  private async *consumeTurnScoped(live: LiveTurn): AsyncIterable<ProcessorEvent> {
+     const frame = this.openFrame()
+     this.drive(live)
+     try {
+@@ -952,14 +952,14 @@ export class SessionRuntime implements ManagedRuntime {
+     return frame
+   }
+ 
+-  private startPump(live: LiveChannel): void {
++  private startPump(live: LiveTurn): void {
+     this.pumpRunning = true
+     this.notifyChannelActivity()
+     this.drive(live)
+   }
+ 
+   // 채널을 끝까지 돌린다(0364) — 값은 ACP 갱신으로 오고, 실행이 끝나면 어느 세션에도 묶이지 못한 실패만 남는다.
+-  private drive(live: LiveChannel): void {
++  private drive(live: LiveTurn): void {
+     void live.run().then(
+       ({ unbound }) => {
+         if (this.live !== live) return
+@@ -1374,7 +1374,7 @@ export class SessionRuntime implements ManagedRuntime {
+    * 포트 설정 옵션으로 값을 바꾼다(ADR-020). 채널이 그 설정을 알리지 않았으면 거짓을 돌려준다(호출자가 옛 길로).
+    * 받지 않는 값(-32602)은 오류다 — 턴별 설정은 `applySettings` 가 따로 건너뛴다.
+    */
+-  private async setConfig(live: LiveChannel, configId: string, value: string): Promise<boolean> {
++  private async setConfig(live: LiveTurn, configId: string, value: string): Promise<boolean> {
+     const port = live.acp
+     if (!port?.setConfigOption || !this.acpState.config.has(configId)) return false
+     if (this.acpState.config.get(configId) === value) return true
+@@ -1393,7 +1393,7 @@ export class SessionRuntime implements ManagedRuntime {
+    * 실패는 이 턴의 오류다.
+    * 같은 공급자 안의 모델 변경도 여기서 적용한다 — 채널을 다시 띄우지 않는다(0352 D-003).
+    */
+-  private async applySettings(live: LiveChannel, req: TurnRequest): Promise<void> {
++  private async applySettings(live: LiveTurn, req: TurnRequest): Promise<void> {
+     // 값이 없을 때의 뜻(0352 D-013): 모델·권한 모드·effort 는 그대로, 에이전트·변형은 하네스 기본값이다 —
+     // 0352 전 OpenCode 는 에이전트·변형을 prompt 마다 실었고, 없으면 기본값으로 보냈다.
+     const wanted: [string, string | undefined, 'keep' | 'default'][] = [
+diff --git a/app/src/agent/shared/model-output.ts b/app/src/agent/shared/model-output.ts
+deleted file mode 100644
+index b233190..0000000
+--- a/app/src/agent/shared/model-output.ts
++++ /dev/null
+@@ -1,13 +0,0 @@
+-export const MODEL_OUTPUT_EVENT_TYPES = [
+-  'message.delta',
+-  'message.reasoning.delta',
+-  'message.reasoning',
+-  'message.completed',
+-  'tool.call.started'
+-] as const
+-
+-const MODEL_OUTPUT_EVENT_SET: ReadonlySet<string> = new Set(MODEL_OUTPUT_EVENT_TYPES)
+-
+-export function isModelOutputEvent(ev: { type: string }): boolean {
+-  return MODEL_OUTPUT_EVENT_SET.has(ev.type)
+-}
+diff --git a/app/src/data/features/history/tool-call-payload.ts b/app/src/data/features/history/tool-call-payload.ts
+index 7138190..9c21b04 100644
+--- a/app/src/data/features/history/tool-call-payload.ts
++++ b/app/src/data/features/history/tool-call-payload.ts
+@@ -1,5 +1,3 @@
+-import type { NormalizedEvent } from '../../../shared/ipc'
+-
+ // `tool_call` 파트의 영속 payload — **라이브 전용 필드를 걸러내는 자리**다(0229 §10 EP-Δ5).
+ //
+ // `editPreview` 는 실행 **전** 예측이고, 완료 결과의 `structuredOutput` 이 같은 hunk 를 정본으로
+@@ -7,12 +5,12 @@ import type { NormalizedEvent } from '../../../shared/ipc'
+ //
+ // writer 안에 인라인으로 두면 이 규칙이 DB 를 띄우지 않고는 검증되지 않는다 — 별도 파일로 떼
+ // 순수 단위 테스트가 키 집합을 직접 본다.
+-export function toolCallPartPayload(
+-  ev: Pick<
+-    Extract<NormalizedEvent, { type: 'tool.call.started' }>,
+-    'toolName' | 'args' | 'providerTool' | 'parentToolRunId'
+-  >
+-): Record<string, unknown> {
++export function toolCallPartPayload(ev: {
++  toolName: string
++  args: unknown
++  providerTool?: { name: string; input: unknown }
++  parentToolRunId?: string
++}): Record<string, unknown> {
+   return {
+     toolName: ev.toolName,
+     args: ev.args ?? null,
+diff --git a/app/src/data/features/history/writer.ts b/app/src/data/features/history/writer.ts
+index 7204311..35ac1c5 100644
+--- a/app/src/data/features/history/writer.ts
++++ b/app/src/data/features/history/writer.ts
+@@ -1,4 +1,4 @@
+-// 턴 persist — 어댑터가 yield 한 NormalizedEvent 를 DB 에 순서 보존 parts 로 기록
++// 턴 persist — 저장 스트림의 세션 이벤트를 DB 에 순서 보존 parts 로 기록
+ // (provider-runtime.md §7). 한 턴의 모든 assistant 파트는 같은 메시지에 누적되고
+ // telemetry(턴 종료)에서 reset 한다. 질문 도구의 답은 실행 쪽이 턴 상태를 고친 뒤 결과만 보내고
+ // 여기서는 도구 결과 파트로 쓴다(`recordAskAnswers`).
+diff --git a/app/src/data/features/usage/tracker.ts b/app/src/data/features/usage/tracker.ts
+index f748bb8..6491b87 100644
+--- a/app/src/data/features/usage/tracker.ts
++++ b/app/src/data/features/usage/tracker.ts
+@@ -10,7 +10,6 @@
+ import type {
+   CostPeriodSummary,
+   CostSummary,
+-  NormalizedEvent,
+   ProviderReportedTelemetry,
+   UsageStats,
+   UsageStatsRange
+@@ -51,10 +50,7 @@ export class UsageTracker {
+   // history가 assistant messageId를 reset하기 전에 원장에 연결한다.
+   // bootstrap의 critical 구독 순서(usage → history)가 이 계약을 보장한다.
+   // 응답 하나의 사용량(0359 — 사용량 갱신의 `_meta` 값, 이전에는 telemetry 이벤트의 값).
+-  recordTurnUsage(
+-    turn: TurnContext,
+-    usage: Extract<NormalizedEvent, { type: 'telemetry' }>['usage']
+-  ): void {
++  recordTurnUsage(turn: TurnContext, usage: ProviderReportedTelemetry | undefined): void {
+     const u = usage
+     if (!turn.dbSessionId || !u || !hasContextTokens(u)) return
+     const now = Date.now()
+diff --git a/app/src/node/adapters/common/recovery.ts b/app/src/node/adapters/common/recovery.ts
+index 2efd454..3d31744 100644
+--- a/app/src/node/adapters/common/recovery.ts
++++ b/app/src/node/adapters/common/recovery.ts
+@@ -1,23 +1,3 @@
+-import type { LiveTurn } from './types'
+-
+-/** Root routing IDs belong to Orcinus orca; nested native task identities remain untouched. */
+-export function routeNativeSession(live: LiveTurn, nativeId: string, sessionId: string): LiveTurn {
+-  if (nativeId === sessionId) return live
+-  return {
+-    ...live,
+-    eventBatches: (async function* () {
+-      for await (const batch of live.eventBatches) {
+-        yield {
+-          ...batch,
+-          events: batch.events.map((event) =>
+-            'sessionId' in event && event.sessionId === nativeId ? { ...event, sessionId } : event
+-          )
+-        }
+-      }
+-    })()
+-  }
+-}
+-
+ export function recoveredPrompt(history: string | undefined, text: string): string {
+   return history === undefined
+     ? text
+diff --git a/app/src/node/adapters/common/types.ts b/app/src/node/adapters/common/types.ts
+index aef69fb..c7dbc4c 100644
+--- a/app/src/node/adapters/common/types.ts
++++ b/app/src/node/adapters/common/types.ts
+@@ -1,10 +1,5 @@
+ import type { AgentKind } from '../../../shared/agent-kind'
+-import type {
+-  Backend,
+-  ClassifiedError,
+-  NormalizedEvent,
+-  ProviderDescriptor
+-} from '../../../shared/ipc'
++import type { Backend, ClassifiedError, ProviderDescriptor } from '../../../shared/ipc'
+ import type { NativeResources } from '../../../shared/native-resources'
+ import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
+ import type {
+@@ -18,16 +13,7 @@ import type {
+   TurnRequest
+ } from '../../../agent/adapters/common/turn'
+ 
+-export type { Backend, NormalizedEvent }
+-
+-/**
+- * 정규화 경계의 원자 단위: provider 원본 메시지 하나가 만든 이벤트 묶음. 백그라운드 사실 · 원본 기록은 묶음에 싣지 않고
+- * ACP 확장 갱신으로 처리기 client 에 낸다(`_com.orcinus-orca/background_fact` · `provider_message`).
+- */
+-export interface ProviderMessageBatch {
+-  sequence: number
+-  events: NormalizedEvent[]
+-}
++export type { Backend }
+ 
+ export type AdapterSubmissionOutcome =
+   | { kind: 'restartBeforeAccept' }
+@@ -36,8 +22,8 @@ export type AdapterSubmissionOutcome =
+ 
+ // 라이브 핸들 (provider-runtime.md §3). 0067 부터 두 수명 모델을 겸한다: `pushTurn` 을 구현한
+ // 어댑터(Claude·OpenCode)는 **장수명 세션 채널** — 응답 뒤에도 입력과 수신을 유지하고,
+-// `eventBatches`는 close()까지 다중 턴을 흘린다(프레임 절단은 SessionRuntime). `pushTurn` 미구현
+-// 어댑터(mock)는 턴-스코프 — `events` 소비가 끝나면 핸들이 닫힌다(현행 보존). control 메서드는
++// `run()` 은 close()까지 여러 턴을 돈다(프레임 절단은 SessionRuntime). `pushTurn` 미구현
++// 어댑터(mock)는 턴-스코프 — `run()` 이 끝나면 핸들이 닫힌다(현행 보존). control 메서드는
+ // 해당 하네스의 native 제어에 위임되며 지원하지 않는 제어는 성공을 가장하지 않는다.
+ export interface LiveTurn {
+   /** Initial prompts may need an initialized SDK control channel before entering its stream. */
+@@ -58,8 +44,6 @@ export interface LiveTurn {
+    * 흐름이 실패하면 거부된다. `unbound` 는 어느 세션에도 묶이지 못해 갱신으로 내지 못한 실패다.
+    */
+   run(): Promise<{ unbound: readonly ClassifiedError[] }>
+-  /** 어댑터 출력 묶음 — 어댑터와 그 공용 코드만 읽는다(5단계에서 지운다). 처리기가 보는 타입은 `LiveChannel` 이다. */
+-  eventBatches: AsyncIterable<ProviderMessageBatch>
+   // 멱등 cleanup 계약 — terminal 관측, consumer 조기 종료, abort path 에서 모두 안전해야 한다.
+   close(): void
+   // 장수명 채널 전용(0067) — 라이브 setter 적용 후 후속 턴 프롬프트를 입력 채널에 push 한다.
+@@ -84,9 +68,6 @@ export interface LiveTurn {
+   acp?: import('../../../agent/adapters/common/acp-port').AcpAgentPort
+ }
+ 
+-/** 처리기가 보는 채널(0364) — 값은 ACP 갱신으로만 온다. 어댑터 출력 묶음은 타입에 없다. */
+-export type LiveChannel = Omit<LiveTurn, 'eventBatches'>
+-
+ export interface CompleteRequest {
+   prompt: string
+   model?: string
+@@ -153,8 +134,8 @@ export interface SessionAdapter {
+   complete(req: CompleteRequest): Promise<string>
+   // 한 턴 실행. 확장 리소스(mcp·skills·hooks·systemPrompt)는 req.extensions 로, orcinus-orca.json 앱 env 는
+   // req.env 로 전달된다 — 위치 인자 증식(구 7개) 대신 단일 TurnRequest 로 통합 (설계검토 §9).
+-  // 라이브 핸들(LiveTurn)을 돌려준다 — `events` 가 provider 중립 NormalizedEvent 스트림(§2),
+-  // control 메서드는 턴 진행 중 권한 모드 라이브 전환 등에 쓰인다.
++  // 라이브 핸들(LiveTurn)을 돌려준다 — `run()` 이 채널을 돌리고 하네스가 한 일은 `req.acpClient` 에 ACP 갱신으로
++  // 나간다. control 메서드는 턴 진행 중 권한 모드 라이브 전환 등에 쓰인다.
+   sendMessage(req: TurnRequest): LiveTurn
+   // 새 채널을 띄우기 전의 비동기 준비 단계. 반환값은 같은 요청의 `prepared` 로 `sendMessage` 에
+   // 그대로 실린다 — 스폰 경계(`sendMessage`)는 동기라 디스크 읽기는 여기서 끝낸다.
+diff --git a/app/src/node/contracts/ports.ts b/app/src/node/contracts/ports.ts
+index fd320a1..1160418 100644
+--- a/app/src/node/contracts/ports.ts
++++ b/app/src/node/contracts/ports.ts
+@@ -1,4 +1,4 @@
+-import type { LiveChannel, SessionAdapter } from '../adapters/common/types'
++import type { LiveTurn, SessionAdapter } from '../adapters/common/types'
+ import type { TurnRequest } from '../../agent/adapters/common/turn'
+ import type { SessionRuntimeState } from '../../agent/contracts/session-state'
+ 
+@@ -11,7 +11,7 @@ import type { SessionRuntimeState } from '../../agent/contracts/session-state'
+ // 더한다. 이 표면은 SessionRuntime 이 소유(어댑터 raw 핸들엔 없음)하므로 optional 로 둔다 —
+ // raw `LiveTurn` 도 이 타입에 대입 가능(선택 필드 부재 허용).
+ // 채널 실행(`run`)은 SessionRuntime 이 소유하므로 이 표면에서 뺀다.
+-export interface RuntimeLiveTurn extends Omit<LiveChannel, 'run'> {
++export interface RuntimeLiveTurn extends Omit<LiveTurn, 'run'> {
+   markAborted?(cause: 'user_cancelled' | 'retry'): void
+   readonly spawnedModel?: string
+   readonly spawnedPermissionModel?: string
+@@ -28,8 +28,7 @@ export interface RuntimeSessionAdapter extends Pick<
+   SessionAdapter,
+   'id' | 'complete' | 'prepareTurn' | 'classifyError' | 'restartRevision' | 'acpPrompt'
+ > {
+-  /** 처리기가 받는 채널 — 어댑터 출력 묶음은 보이지 않는다(0364). */
+-  sendMessage(req: TurnRequest): LiveChannel
++  sendMessage(req: TurnRequest): LiveTurn
+ }
+ 
+ // 런타임 **거버넌스** 표면(0151) — `interrupt` 만 좁힌 RuntimeLiveTurn.
+diff --git a/app/src/node/shared/protocol.ts b/app/src/node/shared/protocol.ts
+index 40587a2..39b487c 100644
+--- a/app/src/node/shared/protocol.ts
++++ b/app/src/node/shared/protocol.ts
+@@ -90,8 +90,7 @@ const AttachmentViewSchema: z.ZodType<AttachmentView> = z.object({
+   sizeBytes: z.number().int().nonnegative().optional()
+ })
+ 
+-// oo:chat:event 는 main→renderer send(검증 불요)라 NormalizedEvent 용 zod 스키마는 두지 않는다.
+-// (구 ChatEventSchema 는 ChatEvent 폐기와 함께 제거 — 와이어가 NormalizedEvent 로 전환됨.)
++// oo:chat:event 는 호스트→창 send(검증 불요)라 세션 이벤트용 zod 스키마는 두지 않는다.
+ 
+ // 정규화 권한 모드 6종 (shared/permission-mode.ts NormalizedPermissionMode 와 일치).
+ const NormalizedPermissionModeSchema = z.enum([
+diff --git a/app/src/shared/ipc.ts b/app/src/shared/ipc.ts
+index 557dc26..522e812 100644
+--- a/app/src/shared/ipc.ts
++++ b/app/src/shared/ipc.ts
+@@ -8,13 +8,11 @@ import type { AgentKind } from './agent-kind'
+ import type { ArtifactRef } from './artifacts'
+ import type { ContinuityLang } from './continuity-lang'
+ import type { ProviderCatalogPresentation } from './provider-catalog'
+-import type { ResponseBoundary, ResponseBoundaryPart } from './response-boundary'
+-import type { SessionEventType } from './session-events'
++import type { ResponseBoundaryPart } from './response-boundary'
+ import type { ReceivedMessageOrigin, SessionSchedule } from './session-schedules'
+ import type { NonExecution } from './tool-outcome'
+ 
+ export type { AgentKind } from './agent-kind'
+-export type { ResponseBoundary } from './response-boundary'
+ 
+ // Phase 2 활성 채널 (preload 노출 대상). 미사용 채널은 의도적으로 누락.
+ export const CHANNELS = {
+@@ -271,7 +269,7 @@ export interface DebugMockState {
+   enabled: boolean
+   scenarioId: MockScenarioId
+   contextUsageRatio: number
+-  // dev 전용 "로그" 스위치(0124) — ON 이면 outbound wire message(NormalizedEvent, 델타 제외)를
++  // dev 전용 "로그" 스위치(0124) — ON 이면 outbound wire message(세션 이벤트, 델타 제외)를
+   // 로거 debug(`ipc.wire.event`)로 기록하고 모든 로그 레코드를 main 콘솔에 미러한다. 비영속.
+   log: boolean
+ }
+@@ -437,12 +435,7 @@ export interface ClassifiedError {
+   cause?: unknown
+ }
+ 
+-// ── NormalizedEvent (provider-runtime.md §2) — 와이어(oo:chat:event)의 정규 이벤트 ─────────
+-// 이벤트는 sessionId(멀티세션 라우팅)로 키잉되고 tool 은 toolRunId 로 start/complete 를 매칭한다.
+-// 코어 중립(0016): 이벤트는 provider 를 싣지 않는다 — "어느 백엔드인지" 는 session.backend 파생.
+-// claude 어댑터는 SDK 메시지를 claudeToNormalized(adapters/claude/map.ts)로 이 타입에 직접
+-// 정규화한다. OpenCode 도 같은 union 으로 정규화(seam, provider 무관).
+-// 권한 요청은 permission.requested 1급 이벤트(origin 으로 agent/app 구분, action.kind 로 종류 구분).
++// 하네스 백엔드의 id.
+ export type ProviderId = 'claude' | 'opencode'
+ 
+ // 권한 요청의 출처. agent = 에이전트 도구 발화(AskUserQuestion·ExitPlanMode·일반 도구),
+@@ -540,344 +533,26 @@ export interface ProviderReportedTelemetry {
+   modelUsage?: Record<string, TelemetryModelUsage>
+ }
+ 
+-// 코어 중립(handoff 0016): NormalizedEvent 는 "어느 백엔드에서 왔는지" 를 더 이상 싣지 않는다.
+-// provider 는 어떤 소비자도 읽지 않는 write-only 메타였고 session.backend(0010 세션-어댑터
+-// 잠금)와 중복된 이중 진실원이었다. "어느 백엔드인지" 는 sessionId → session.backend 로 파생한다.
+-type MessageOwner = { messageKey?: string; messageKeySource?: 'owner' }
+-
+-export type NormalizedEvent =
+-  | ({ type: 'response.boundary'; sessionId: string; boundary: ResponseBoundary } & MessageOwner)
+-  | {
+-      type: 'session.updated'
+-      sessionId: string
+-      // 새 variant 를 만들지 않고 같은 patch 에 optional 로 얹는다 — **누락 = 무변경**이고
+-      // 소비자(reducer)는 있는 키만 병합한다(0212 §10 EP-02).
+-      //   worktree    표시 정본(0211). 0210 D-109 가 폴백 통지를 `patch.cwd` 하나로 고정했으므로
+-      //               같은 patch 에 얹는다. **키 부재 · `null` · 객체 셋이 다른 사실**이다 —
+-      //               부재는 무변경, `null` 은 표시 정본 소실(폴백), 객체는 덮어쓰기다(0211 D-022).
+-      //   agentTools  SDK init 의 `tools` 전량. **부재(undefined)와 빈/미포함은 다른 사실**이다 —
+-      //               부재는 "판정 불가" 라 기능 안내를 띄우지 않는다(0212 D-005 · EP-01).
+-      //   cliVersion  init 의 `claude_code_version`. 안내 문구가 실제 버전을 말하게 한다.
+-      patch: {
+-        backend?: Backend
+-        projectId?: string | null
+-        // 이번 신규 세션이 실제 프로젝트 행을 생성했을 때만 보내는 일회성 nav 신호.
+-        projectCreated?: boolean
+-        agentKind?: AgentKind
+-        model?: string
+-        permissionMode?: NormalizedPermissionMode
+-        cwd?: string
+-        worktree?: WorktreeDisplay | null
+-        agentTools?: string[]
+-        cliVersion?: string
+-      }
+-    }
+-  // 0211 — worktree 격리 **신규 세션**의 준비 진행. 세션 id 발급 전이라 `sessionId` 가 없고
+-  // renderer 는 `message.queued` 와 같은 규칙으로 `pendingNewChatKey` 에 라우팅한다.
+-  // 미영속 UI 신호다(버스 미경유 — history/usage 미소비).
+-  | { type: 'worktree.preparing'; step: WorktreePrepareStep }
+-  | {
+-      type: 'message.delta'
+-      sessionId: string
+-      delta: { text: string }
+-      parentToolRunId?: string
+-      messageKey?: string
+-    }
+-  // pending message queue 간접 관찰 3종(0067 — 구 steer.* 일반화). 모든 사용자 프롬프트가
+-  // queued(pending 버블) → committed(echo 커밋, 정식 버블 승격) 로 흐르고, cancelled 는 held
+-  // 취소(단건 hover / 중단 버튼 전량 — renderer 가 잔존 항목 텍스트를 draft 로 복원).
+-  // 새 세션 send 는 sessionId 미확정이라 optional — renderer 는 clientKey/pendingNewChatKey 로
+-  // 라우팅한다.
+-  | {
+-      type: 'message.queued'
+-      sessionId?: string
+-      id: string
+-      text: string
+-      attachmentViews?: AttachmentView[]
+-      requirements?: DiffRequirementAnchor[]
+-      createdAt: number
+-    }
+-  // main 내부 커밋 신호(renderer 미전달) — 포트 prompt 어댑터는 처리기(SessionRuntime)가 하네스
+-  // 삽입(`user_message`)과 prompt 응답 `messageId` 를 대조해 낸다(ADR-022). 지금 길 어댑터(mock 등)는
+-  // 어댑터가 echo 한 순간. TurnCoordinator 가 pending 소비 확정에만 쓰고 persist/forward 하지 않는다.
+-  // uuid = 주입 배치 uuid(미보존 시 text 매칭 폴백, 0060 D1).
+-  | { type: 'input.echo'; sessionId: string; text: string; uuid?: string; nativeMessageId?: string }
+-  | {
+-      type: 'input.received'
+-      sessionId: string
+-      nativeMessageId?: string
+-      text: string
+-      uuid?: string
+-      origin: ReceivedMessageOrigin
+-    }
+-  | {
+-      type: 'session.schedules'
+-      sessionId: string
+-      schedules: SessionSchedule[]
+-      /** ScheduleWakeup 성공 후 전체 Stop 목록을 받기 전의 확인된 대기. */
+-      pendingWakeup?: boolean
+-    }
+-  | {
+-      type: 'message.committed'
+-      messageKey: string
+-      sessionId: string
+-      ids: string[]
+-      text: string
+-      attachmentViews?: AttachmentView[]
+-      requirements?: DiffRequirementAnchor[]
+-      messageId: number
+-      createdAt: number
+-      origin?: ReceivedMessageOrigin
+-    }
+-  | { type: 'message.cancelled'; sessionId: string; ids: string[] }
+-  // 소유권 전이(0151) — pending 버블이 held(취소 가능) ↔ submitted(stdin 주입 완료, 취소 불가)
+-  // 사이를 오갈 때 발신한다. `submitted:true` 면 renderer 는 취소 버튼을 감추고 "전달됨" 으로
+-  // 표시하고, `false`(예약 롤백 — 닫힌 입력 스트림 등)면 다시 취소 가능 상태로 되돌린다.
+-  // message.queued 동렬의 **미영속 UI 상태 신호**(버스 미경유 — history/usage 미소비).
+-  | { type: 'message.submitted'; sessionId: string; ids: string[]; submitted: boolean }
+-  | ({ type: 'chat.activity' } & ChatActivitySnapshot)
+-  // SDK 네이티브 압축 완료(system/compact_boundary → 정규화, 0064). 도착 세션 transcript 에
+-  // 압축 경계를 표시한다. preTokens/postTokens = 압축 전/후 토큰 수(compact_metadata 의
+-  // pre_tokens/post_tokens — post 는 SDK optional). postTokens 는 압축 후 컨텍스트 실측이라
+-  // 구분선 "pre → post" 표기와 도넛 근사(0065 r2)의 1순위 참조다.
+-  | {
+-      type: 'session.compacted'
+-      messageKey?: string
+-      messageKeySource?: 'owner'
+-      sessionId: string
+-      nativeMessageId?: string
+-      trigger?: 'manual' | 'auto'
+-      preTokens?: number
+-      postTokens?: number
+-    }
+-  | {
+-      type: 'message.completed'
+-      messageKey?: string
+-      messageKeySource?: 'owner'
+-      sessionId: string
+-      nativeMessageId?: string
+-      message: { text: string }
+-      // 서브에이전트(Task) 안에서 발생한 텍스트면 부모 Task 의 toolRunId. 최상위 턴이면 생략.
+-      parentToolRunId?: string
+-    }
+-  // 확장사고(extended thinking) 블록 — provider-runtime.md §7 reasoning part 의 출처.
+-  // signature 는 멀티턴 재전송 무결성용 opaque 값(해석 금지, 원형 보관).
+-  | {
+-      type: 'message.reasoning'
+-      messageKey?: string
+-      messageKeySource?: 'owner'
+-      sessionId: string
+-      nativeMessageId?: string
+-      text: string
+-      signature?: string
+-      parentToolRunId?: string
+-    }
+-  // 확장사고 라이브 델타(transient — message.delta 와 동형, DB 미저장). 영속은 완성 블록의
+-  // message.reasoning 이 담당. 런타임이 thinking_delta 를 안 흘리면 발생 안 함(graceful).
+-  | {
+-      type: 'message.reasoning.delta'
+-      messageKey?: string
+-      sessionId: string
+-      delta: { text: string }
+-      parentToolRunId?: string
+-    }
+-  | {
+-      type: 'tool.call.started'
+-      messageKey?: string
+-      messageKeySource?: 'owner'
+-      sessionId: string
+-      nativeMessageId?: string
+-      toolRunId: string
+-      toolName: string
+-      args: unknown
+-      providerTool?: { name: string; input: unknown }
+-      parentToolRunId?: string
+-      // `Edit` 실행 **전** 미리보기 패치 `{ structuredPatch }`(0229) — 진행 중 카드가 완료 카드와
+-      // 같은 줄번호·전체 줄을 그리게 한다. SDK 는 실행 전 diff 를 주지 않아 main 이 편집 전 파일을
+-      // workspace 가드 안에서 읽어 만든다. **라이브 전용 — 영속하지 않는다**: 완료 결과의
+-      // `structuredOutput` 이 정본이고 이미 영속되므로 둘 다 저장하면 같은 hunk 를 두 번 적는다.
+-      editPreview?: unknown
+-    }
+-  | {
+-      type: 'tool.call.completed'
+-      messageKey?: string
+-      messageKeySource?: 'owner'
+-      sessionId: string
+-      nativeMessageId?: string
+-      toolRunId: string
+-      result: unknown
+-      isError: boolean
+-      durationMs?: number
+-      parentToolRunId?: string
+-      // 부모 Task(서브에이전트) tool_result 면 SDK task_* 누산 메타(모델·시간·도구수)를 실어
+-      // 영속한다 — 세션 재로드 후에도 카드/행이 모델·소요시간을 복원하게 한다.
+-      subagentMeta?: SubagentTaskMeta
+-      // SDK 구조화 도구 출력(tool_use_result) — `result` 는 모델용 wire content 라 TaskCreate 의
+-      // task.id 나 Edit 의 패치 좌표 같은 필드를 담지 않는다. 대상은 **TaskXXX 전량**(0204)과
+-      // **`Edit`**(0228) 둘뿐이고, 후자는 SDK 원본이 아니라 `{ structuredPatch }` 투영만 싣는다 —
+-      // `FileEditOutput.originalFile` 은 편집 전 파일 전체라 영속 비용이 파일 크기에 비례한다.
+-      structuredOutput?: unknown
+-      // 비실행 사유(0239) — 거부·중단·취소(SDK `tool_result_meta`) 또는 결과 없이 끝난 도구의 host
+-      // 정착(`no_result`·`retracted`). **부재 = 끝까지 실행됐거나 사유 미상**이라 현행 표시다(D-002).
+-      // 형상·분류 정본은 `shared/tool-outcome.ts`.
+-      nonExecution?: NonExecution
+-      // HistoryWriter만 원래 publisher 호출·게시 소유권 확인 후 보강한다.
+-      artifact?: ArtifactRef
+-    }
+-  // main 내부 철회 신호(0239 — renderer 미전달·미영속). SDK 공개 철회(`model_refusal_fallback.
+-  // retracted_message_uuids`·`assistant.supersedes`)가 지목한 wire 메시지의 tool_use id 다.
+-  // TurnCoordinator 가 **아직 열린 id 만** `retracted` 로 정착하고 이 이벤트는 흡수한다(D-006).
+-  | { type: 'tool.call.retracted'; sessionId: string; toolRunIds: string[] }
+-  | { type: 'artifact.published'; sessionId: string; artifact: ArtifactRef }
+-  | {
+-      type: 'output.captured'
+-      sessionId: string
+-      // HistoryWriter replaces this with the owned reference before relay.
+-      artifact?: ArtifactRef
+-      toolRunId?: string
+-      responseId?: string
+-    }
+-  // 서브에이전트(Task) 라이브 메타 — SDK task_started/task_progress/task_notification 정규화.
+-  // reducer 미경유(메인 transcript 파트 비오염): store 가 toolUseId 키 transient 맵으로 흡수해
+-  // 우측 패널·AgentTaskRow 의 모델/경과시간/현재도구/도구수 표시를 구동한다.
+-  | {
+-      type: 'subagent.task'
+-      messageKey?: string
+-      messageKeySource?: 'owner'
+-      sessionId: string
+-      // 부모 Agent(Task) 도구 호출 id (= child 들의 parentToolRunId). 표시·중단 키.
+-      toolUseId: string
+-      // 'updated' 는 SDK `task_updated` 델타 패치(0212 AR-03) — 정착이 아니다. `paused` 처럼
+-      // transcript 에 흔적이 없는 라이브 상태만 나른다.
+-      phase: 'started' | 'progress' | 'settled' | 'updated'
+-      // SDK task_id — stopTask(taskId) 대상. started/progress/settled 에서 실린다.
+-      taskId?: string
+-      subagentType?: string
+-      description?: string
+-      // child assistant 메시지의 실제 모델 id(message.model). 'Explore'(subagent_type) 가 아님.
+-      model?: string
+-      durationMs?: number
+-      toolUses?: number
+-      lastToolName?: string
+-      status?: 'completed' | 'failed' | 'stopped'
+-      summary?: string
+-      // 'updated' 한정(0212) — SDK task_updated 의 wire-safe 패치. **누락 = 무변경**이다.
+-      //   runState       `paused` 는 살아 있는 일시정지(정착 아님), `killed` 는 `stopped` 와 동형으로
+-      //                  접혀 `phase:'settled'` 로 온다 — 여기 오는 값은 정착이 아닌 것만이다.
+-      //   isBackgrounded foreground → background 전환 확정(`false` = foreground 복귀).
+-      //
+-      // `patch.error` 는 여기 싣지 않는다 — 사용자에게 닿는 경로가 **정착 사유** 하나이고
+-      // (`killed` 와 함께 오면 `summary` 로 실린다), 라이브 표시에는 소비처가 없다. 소비처 없는
+-      // 필드를 계약에 두면 계약처럼 보이는 죽은 표면이 된다(`task-tool.ts` 헤더 규칙 · 0204).
+-      runState?: 'running' | 'paused'
+-      isBackgrounded?: boolean
+-      // settled 한정(0143) — main 권위 게이팅: async_launched 런치 영수증이 관측된(=실제로
+-      // 백그라운드로 돈) 태스크의 정착에만 true. renderer 완료 통지(subagent_notice 파트 커밋)와
+-      // history writer 영속의 유일한 신호 — renderer 는 스스로 background 를 추론하지 않는다.
+-      background?: boolean
+-    }
+-  | {
+-      type: 'telemetry'
+-      sessionId: string
+-      usage?: ProviderReportedTelemetry
+-      userMessageUuid?: string
+-      userMessageUuids?: string[]
+-      queuedTurnCount?: number
+-    }
+-  | {
+-      type: 'error'
+-      failure?: TurnFailureReceipt
+-      nativeMessageId?: string
+-      responseInputIds?: string[]
+-      messageKey?: string
+-      messageKeySource?: 'owner'
+-      sessionId?: string
+-      error: ClassifiedError
+-    }
+-  | {
+-      type: 'turn.retrying'
+-      sessionId?: string
+-      attempt: number
+-      maxRetries: number
+-      error: ClassifiedError
+-    }
+-  | {
+-      type: 'turn.aborted'
+-      sessionId?: string
+-      reason: 'user_cancelled' | 'interrupted'
+-    }
+-  // 턴이 **정상 종료**했다 — 백엔드의 Stop hook 이 낸다(0211 ΔV6 D-115). `turn.aborted` 와
+-  // 달리 terminal 판정에 들어가지 않는다: 턴을 닫는 것은 여전히 `telemetry` 이고, 이 이벤트는
+-  // "에이전트가 작업을 끝냈다" 는 **신호**다. Git 변경 목록 동기화와 세션 완료 표시에 사용한다.
+-  // 결과 페이로드는 없다 — 결과를 실으면 hook 이 기다려야 해 D-115 가 없애는 지연이 생긴다.
+-  | {
+-      type: 'turn.ended'
+-      sessionId?: string
+-    }
+-  // 권한 요청/해소 1급 이벤트 — AskUserQuestion·ExitPlanMode·일반 도구 게이트를 단일 경로로 통합.
+-  // approvalId 로 요청↔응답을 라우팅한다(renderer 는 이 id 로 permissionRespond 회신).
+-  | {
+-      type: 'permission.requested'
+-      sessionId?: string
+-      approvalId: string
+-      origin: PermissionOrigin
+-      action: PermissionAction
+-    }
+-  | {
+-      type: 'permission.resolved'
+-      sessionId?: string
+-      approvalId: string
+-      resolution: ApprovalResolution
+-    }
+-
+-// ── 퇴역 대응표 (ADR-015) ─────────────────────────────────────────────────────
+-// 에이전트 호스트가 지금 창·데이터 호스트로 내는 이벤트 종류마다, 같은 사실을 맡을 호스트 간 세션 이벤트다.
+-// 빈 튜플은 세션 이벤트가 맡지 않는다는 뜻이고 사유는 ADR-015 표에 있다. 선언이 컴파일되려면 지금 종류마다
+-// 한 칸이 있고 없는 종류의 칸이 없어야 한다. 새 어휘로 옮기는 handoff 가 옛 종류와 함께 지운다.
+-type RetiredEventType = NormalizedEvent['type']
+-type RetirementTable = {
+-  'response.boundary': []
+-  'session.updated': ['session.info']
+-  'worktree.preparing': ['worktree.progress']
+-  'message.delta': ['session.message']
+-  'message.queued': ['prompt.queued']
+-  'input.echo': []
+-  'input.received': ['session.message']
+-  'session.schedules': ['session.schedules']
+-  'message.committed': ['session.message', 'prompt.accepted']
+-  'message.cancelled': ['prompt.cancelled']
+-  'message.submitted': []
+-  'chat.activity': ['session.activity']
+-  'session.compacted': ['session.compaction']
+-  'message.completed': ['session.message']
+-  'message.reasoning': ['session.message']
+-  'message.reasoning.delta': ['session.message']
+-  'tool.call.started': ['session.tool']
+-  'tool.call.completed': ['session.tool']
+-  'tool.call.retracted': ['session.tool']
+-  'artifact.published': ['artifact.published']
+-  'output.captured': ['artifact.published']
+-  'subagent.task': ['session.task']
+-  telemetry: ['session.state']
+-  error: ['session.state']
+-  'turn.retrying': ['session.notice']
+-  'turn.aborted': ['session.state']
+-  'turn.ended': []
+-  'permission.requested': ['session.permission']
+-  'permission.resolved': ['session.permission']
+-}
+-/** 인자가 `never` 가 아니면 쓰는 자리에서 컴파일 오류가 난다. */
+-type Empty<T extends never> = T
+-type SuccessorTable<
+-  T extends { [K in keyof T]: SessionEventType[] },
+-  _Missing extends never,
+-  _Extra extends never
+-> = [_Missing, _Extra] extends [never, never] ? T : never
+-export type RetiredEventSuccessors = SuccessorTable<
+-  RetirementTable,
+-  Empty<Exclude<RetiredEventType, keyof RetirementTable>>,
+-  Empty<Exclude<keyof RetirementTable, RetiredEventType>>
+->
++// 세션 확정 · 변경의 패치 — `session.info` 의 Orcinus orca 값이다. **키 부재 = 무변경**이고 소비자(reducer)는 있는 키만
++// 병합한다(0212 §10 EP-02).
++//   worktree    표시 정본(0211). **키 부재 · `null` · 객체 셋이 다른 사실**이다 — 부재는 무변경, `null` 은 표시 정본
++//               소실(폴백), 객체는 덮어쓰기다(0211 D-022).
++//   agentTools  SDK init 의 `tools` 전량. **부재(undefined)와 빈/미포함은 다른 사실**이다 — 부재는 "판정 불가" 라 기능
++//               안내를 띄우지 않는다(0212 D-005 · EP-01).
++//   cliVersion  init 의 `claude_code_version`. 안내 문구가 실제 버전을 말하게 한다.
++export interface SessionPatch {
++  backend?: Backend
++  projectId?: string | null
++  // 이번 신규 세션이 실제 프로젝트 행을 생성했을 때만 보내는 일회성 nav 신호.
++  projectCreated?: boolean
++  agentKind?: AgentKind
++  model?: string
++  permissionMode?: NormalizedPermissionMode
++  cwd?: string
++  worktree?: WorktreeDisplay | null
++  agentTools?: string[]
++  cliVersion?: string
++}
+ 
+ // AskUserQuestion (백엔드 중립) — SDK 입력 스키마(docs/agent-sdk/user-input)를 그대로 반영.
+ // 한 호출에 1~4 질문, 각 질문 2~4 옵션. 미리보기(previewFormat)는 v1 미지원.
+diff --git a/app/src/shared/message-id.ts b/app/src/shared/message-id.ts
+index 4a595b5..bad8f7b 100644
+--- a/app/src/shared/message-id.ts
++++ b/app/src/shared/message-id.ts
+@@ -1,18 +1,3 @@
+-import type { NormalizedEvent } from './ipc'
+-
+-export const PART_EVENT_TYPES = [
+-  'response.boundary',
+-  'message.completed',
+-  'message.reasoning',
+-  'tool.call.started',
+-  'tool.call.completed',
+-  'session.compacted',
+-  'subagent.task',
+-  'error'
+-] as const satisfies ReadonlyArray<NormalizedEvent['type']>
+-
+-export type PartEventType = (typeof PART_EVENT_TYPES)[number]
+-
+ export function assistantMessageId(id: string): string {
+   return `a:${encodeURIComponent(id)}`
+ }
+diff --git a/app/src/shared/session-events.ts b/app/src/shared/session-events.ts
+index b2a77d2..7db162f 100644
+--- a/app/src/shared/session-events.ts
++++ b/app/src/shared/session-events.ts
+@@ -11,9 +11,9 @@ import type {
+   ChatActivitySnapshot,
+   ClassifiedError,
+   DiffRequirementAnchor,
+-  NormalizedEvent,
+   PermissionAction,
+   PermissionOrigin,
++  SessionPatch,
+   SubagentTaskMeta,
+   TurnFailureReceipt,
+   WorktreePrepareStep
+@@ -179,7 +179,7 @@ type OoValueTable = {
+     >
+   }
+   /** 세션 확정과 패치 — 패치가 있으면 세션이 정해졌다. */
+-  'session.info': { patch?: Extract<NormalizedEvent, { type: 'session.updated' }>['patch'] }
++  'session.info': { patch?: SessionPatch }
+   'session.compaction': MessageGroup
+   'session.notice': { retry?: { attempt: number; maxRetries: number; error: ClassifiedError } }
+   'session.schedules': never
+diff --git a/docs/generated/inventory.md b/docs/generated/inventory.md
+index 5eba235..e1310a9 100644
+--- a/docs/generated/inventory.md
++++ b/docs/generated/inventory.md
+@@ -12,7 +12,7 @@
+ |---|---|---|
+ | IPC 채널 | **126** | `app/src/shared/ipc.ts` |
+ | IPC 도메인 | **29** | `app/src/shared/ipc.ts` |
+-| NormalizedEvent variant | **29** | `app/src/shared/ipc.ts` |
++| 세션 이벤트 종류 | **15** | `app/src/shared/session-events.ts` |
+ | settings 키 | **27** | `app/src/node/shared/protocol.ts` |
+ | main 수직 슬라이스 | **16** | `app/src/{main,agent,data,node}/features/` |
+ | main contracts 모듈 | **7** | `app/src/{main,agent,data,node}/contracts/` |
+@@ -30,9 +30,9 @@
+ 
+ `session 13` · `chat 12` · `schedule 10` · `artifact 8` · `files 7` · `skills 7` · `extensions 6` · `project 6` · `provider 6` · `update 6` · `cost 5` · `engine 5` · `git 4` · `mcp 4` · `composer 3` · `error 3` · `window 3` · `boot 2` · `debug 2` · `harness 2` · `install 2` · `permission 2` · `settings 2` · `agent 1` · `backend 1` · `concurrency 1` · `log 1` · `notify 1` · `search 1`
+ 
+-### NormalizedEvent variant (29)
++### 세션 이벤트 종류 (15)
+ 
+-`artifact.published` · `chat.activity` · `error` · `input.echo` · `input.received` · `message.cancelled` · `message.committed` · `message.completed` · `message.delta` · `message.queued` · `message.reasoning` · `message.reasoning.delta` · `message.submitted` · `output.captured` · `permission.requested` · `permission.resolved` · `response.boundary` · `session.compacted` · `session.schedules` · `session.updated` · `subagent.task` · `telemetry` · `tool.call.completed` · `tool.call.retracted` · `tool.call.started` · `turn.aborted` · `turn.ended` · `turn.retrying` · `worktree.preparing`
++`artifact.published` · `prompt.accepted` · `prompt.cancelled` · `prompt.queued` · `session.activity` · `session.compaction` · `session.info` · `session.message` · `session.notice` · `session.permission` · `session.schedules` · `session.state` · `session.task` · `session.tool` · `worktree.progress`
+ 
+ ### settings 키 (27)
+ 

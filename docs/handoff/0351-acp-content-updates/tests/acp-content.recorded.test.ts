@@ -5,10 +5,13 @@
 // ΔV1(D-015): 확장 알림의 타입은 포트(`AcpClientPort`)에서 얻는다 — 확장 타입 모듈의 위치에 기대지 않는다.
 
 import { describe, expect, it } from 'vitest'
-import type { NormalizedEvent } from '../../../shared/ipc'
 import { acpChildSession, acpToolKind, createAcpContent } from './acp-content'
 import { createAcpLifecycle } from './acp-lifecycle'
 import { withAcpContent, type AcpClientPort, type AcpLifecycleSignal } from './acp-port'
+
+// 0365 S-12 정정(설계 턴): 어댑터 해석 결과의 타입은 대응 함수의 인자에서 얻는다 — 옛 이벤트 합집합 이름에 기대지 않는다.
+// 호스트와 창만 만들던 종류(응답 경계 · 취소 · 제출 · 재시도 · 출판 · 끝 표지)는 해석 결과가 아니라 표본에서 뺐다.
+type HarnessEvent = Parameters<ReturnType<typeof createAcpContent>['map']>[0][number]
 
 // 0360 S-12 정정(설계 턴): 수명 기계가 running 구간마다 구간 id 를 상태 갱신의 `_meta["com.orcinus-orca/segment"]` 로 싣는다
 // (0360 D-006). 그 키의 뜻은 0360 ST-02(`acp-lifecycle.segment.test.ts`)가 보고, 이 시험은 기록할 때 그 키만 떼고 그대로 판정한다.
@@ -38,27 +41,27 @@ function rig(bound = 'main') {
     },
     bound
   )
-  const feed = (events: NormalizedEvent[], signals: AcpLifecycleSignal[] = []): void => {
+  const feed = (events: HarnessEvent[], signals: AcpLifecycleSignal[] = []): void => {
     for (const signal of withAcpContent(signals, content.map(events))) lifecycle.apply(signal)
   }
   return { notes, feed, lifecycle }
 }
 
 const S = 'sess'
-const delta = (text: string, parentToolRunId?: string): NormalizedEvent => ({
+const delta = (text: string, parentToolRunId?: string): HarnessEvent => ({
   type: 'message.delta',
   sessionId: S,
   delta: { text },
   ...(parentToolRunId ? { parentToolRunId } : {})
 })
-const completed = (text: string, extra: Partial<NormalizedEvent> = {}): NormalizedEvent =>
-  ({ type: 'message.completed', sessionId: S, message: { text }, ...extra }) as NormalizedEvent
+const completed = (text: string, extra: Partial<HarnessEvent> = {}): HarnessEvent =>
+  ({ type: 'message.completed', sessionId: S, message: { text }, ...extra }) as HarnessEvent
 const started = (
   toolRunId: string,
   toolName: string,
   args: unknown = {},
   parentToolRunId?: string
-): NormalizedEvent => ({
+): HarnessEvent => ({
   type: 'tool.call.started',
   sessionId: S,
   toolRunId,
@@ -66,7 +69,7 @@ const started = (
   args,
   ...(parentToolRunId ? { parentToolRunId } : {})
 })
-const done = (toolRunId: string, extra: Record<string, unknown> = {}): NormalizedEvent =>
+const done = (toolRunId: string, extra: Record<string, unknown> = {}): HarnessEvent =>
   ({
     type: 'tool.call.completed',
     sessionId: S,
@@ -74,9 +77,9 @@ const done = (toolRunId: string, extra: Record<string, unknown> = {}): Normalize
     result: 'out',
     isError: false,
     ...extra
-  }) as NormalizedEvent
-const task = (toolUseId: string, extra: Record<string, unknown>): NormalizedEvent =>
-  ({ type: 'subagent.task', sessionId: S, toolUseId, ...extra }) as NormalizedEvent
+  }) as HarnessEvent
+const task = (toolUseId: string, extra: Record<string, unknown>): HarnessEvent =>
+  ({ type: 'subagent.task', sessionId: S, toolUseId, ...extra }) as HarnessEvent
 const at = (sessionId: string, update: Record<string, unknown>): Note =>
   ({ sessionId, update }) as unknown as Note
 
@@ -173,7 +176,7 @@ describe('0351 IT-01 어댑터 출력 → ACP 내용 갱신', () => {
         type: 'error',
         sessionId: S,
         error: { kind: 'unknown', message: 'x' }
-      } as unknown as NormalizedEvent
+      } as unknown as HarnessEvent
     ])
     r.feed([delta('b')])
     r.feed([{ type: 'turn.aborted', sessionId: S, reason: 'user_cancelled' }])
@@ -496,24 +499,12 @@ describe('0351 IT-01 어댑터 출력 → ACP 내용 갱신', () => {
     ])
   })
 
-  it('수명 기계·처리기·창이 맡는 이벤트는 내용 갱신을 내지 않는다', () => {
+  it('수명 기계가 맡는 입력과 사용량이 없는 표지는 내용 갱신을 내지 않는다', () => {
     const r = rig()
     r.feed([
       { type: 'input.echo', sessionId: S, text: 'x', uuid: 'u' },
       { type: 'input.received', sessionId: S, text: 'x', origin: { kind: 'automatic' } },
-      { type: 'response.boundary', sessionId: S, boundary: {} } as unknown as NormalizedEvent,
-      { type: 'turn.ended', sessionId: S },
-      { type: 'message.cancelled', sessionId: S, ids: ['a'] },
-      { type: 'message.submitted', sessionId: S, ids: ['a'], submitted: true },
-      {
-        type: 'turn.retrying',
-        sessionId: S,
-        attempt: 1,
-        maxRetries: 3,
-        error: { kind: 'unknown', message: 'x' }
-      } as unknown as NormalizedEvent,
-      { type: 'telemetry', sessionId: S },
-      { type: 'artifact.published', sessionId: S, artifact: {} } as unknown as NormalizedEvent
+      { type: 'telemetry', sessionId: S }
     ])
     expect(r.notes).toEqual([])
     // 0362 S-12: 세션 확정은 내용 대응이 `session_info_update` 의 `_meta` session 으로 싣는다(0362 IT-02).

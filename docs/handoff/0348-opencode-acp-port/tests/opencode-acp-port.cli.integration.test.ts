@@ -212,9 +212,13 @@ function open(text: string, extra: Partial<TurnRequest> = {}) {
     requestApproval: approve,
     acpClient: {
       update: (notification) => {
-        // 0351 ΔV: 이 시험은 수명 갱신(삽입·상태)의 차례만 본다 — 내용 갱신은 0351 시험이 본다(ADR-019).
-        const kind = notification.update.sessionUpdate
-        if (kind !== 'user_message' && kind !== 'state_update') return
+        // 0351 ΔV: 이 시험은 수명 갱신(삽입·상태)의 차례만 본다 — 내용 갱신은 0351 시험이 본다(ADR-019). 본문 조각은
+        // 그 차례를 재는 눈금이라 시간줄에만 적는다(0365 S-12 — 어댑터 배치 대신 갱신에서 읽는다).
+        const { update } = notification
+        if (update.sessionUpdate === 'agent_message_chunk' && update.content.type === 'text')
+          timeline.push(`delta ${update.content.text}`)
+        if (update.sessionUpdate !== 'user_message' && update.sessionUpdate !== 'state_update')
+          return
         updates.push(notification)
         timeline.push(line(notification))
       },
@@ -222,12 +226,7 @@ function open(text: string, extra: Partial<TurnRequest> = {}) {
     } as TurnRequest['acpClient'],
     ...extra
   })
-  const pump = (async () => {
-    for await (const batch of live.eventBatches)
-      for (const event of batch.events)
-        if (event.type === 'message.delta' && !event.parentToolRunId)
-          timeline.push(`delta ${event.delta.text}`)
-  })()
+  const pump = live.run()
   const idles = (): number => timeline.filter((entry) => entry.startsWith('idle')).length
   const until = async (count: number): Promise<void> => {
     await vi.waitFor(

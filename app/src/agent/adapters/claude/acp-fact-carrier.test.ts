@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { ClassifiedError } from '../../../shared/ipc'
 
 const sdk = vi.hoisted(() => ({
   script: ((): unknown[] => []) as (uuid: string) => unknown[],
@@ -70,13 +70,12 @@ async function run(
   script: (uuid: string) => unknown[],
   options: { resume?: boolean; throwAfter?: boolean; promptUuid?: string } = {}
 ): Promise<{
-  events: NormalizedEvent[]
   notes: AcpUpdateSessionNotification[]
+  unbound: readonly ClassifiedError[]
 }> {
   sdk.script = script
   sdk.throwAfter = options.throwAfter === true
   const notes: AcpUpdateSessionNotification[] = []
-  const events: NormalizedEvent[] = []
   const live = await sendPrepared(new ClaudeAdapter(), {
     ...(options.resume ? { sessionId: S } : {}),
     ...(options.promptUuid ? { promptUuid: options.promptUuid } : {}),
@@ -88,22 +87,10 @@ async function run(
       extension: () => undefined
     }
   } as never)
-  const drained = (async () => {
-    for await (const batch of live.eventBatches) events.push(...batch.events)
-  })().catch(() => undefined)
-  await vi.waitFor(() =>
-    expect(
-      notes.some(
-        (note) =>
-          note.update.sessionUpdate === 'state_update' &&
-          (note.update as { state?: unknown }).state === 'idle'
-      )
-    ).toBe(true)
-  )
-  await vi.waitFor(() => expect(events.some((event) => event.type === 'error')).toBe(true))
+  const ended = live.run()
+  await vi.waitFor(() => expect(carriedFacts(notes).errors).toHaveLength(1), { interval: 2 })
   live.close()
-  await drained
-  return { events, notes }
+  return { notes, unbound: (await ended).unbound }
 }
 
 const idles = (notes: AcpUpdateSessionNotification[]): Array<Record<string, unknown>> =>
@@ -118,7 +105,7 @@ const idleOf = (notes: AcpUpdateSessionNotification[]): unknown[] =>
 
 describe('0362 IT-03 Claude — 실패와 세션 확정의 ACP 자리', () => {
   it('실행 오류 결과 — idle(error)이 분류와 응답 입력 id 를 싣고, 세션 확정은 session_info_update 로 간다', async () => {
-    const { events, notes } = await run((uuid) => [
+    const { notes, unbound } = await run((uuid) => [
       init(uuid),
       assistant('하다가'),
       result({
@@ -127,36 +114,67 @@ describe('0362 IT-03 Claude — 실패와 세션 확정의 ACP 자리', () => {
         errors: ['하네스 실행 오류']
       })
     ])
-    const facts = carriedFacts(events, notes)
-    expect(facts.errors.expected).toHaveLength(1)
-    expect(facts.errors.actual).toEqual(facts.errors.expected)
-    expect(facts.sessions.expected.length).toBeGreaterThan(0)
-    expect(facts.sessions.actual).toEqual(facts.sessions.expected)
-    expect(facts.unbound).toBe(0)
+    expect(unbound).toEqual([])
+    expect(carriedFacts(notes).errors).toEqual([
+      {
+        sessionId: S,
+        error: {
+          category: 'stream_error',
+          message: '하네스 실행 오류',
+          retryable: true,
+          provider: 'claude'
+        }
+      }
+    ])
+    expect(carriedFacts(notes).sessions).toEqual([
+      {
+        sessionId: S,
+        patch: { model: 'm', cwd: 'C:/w', agentTools: ['Read'], cliVersion: '2.0.0' }
+      }
+    ])
     expect(idleOf(notes)).toContain('error')
   })
 
   it('최대 턴 — 끝 사유는 max_turn_requests 그대로이고 같은 idle 이 분류를 싣는다', async () => {
-    const { events, notes } = await run((uuid) => [
+    const { notes, unbound } = await run((uuid) => [
       init(uuid),
       assistant('계속'),
       result({ subtype: 'error_max_turns', is_error: false })
     ])
-    const facts = carriedFacts(events, notes)
-    expect(facts.errors.expected).toHaveLength(1)
-    expect(facts.errors.actual).toEqual(facts.errors.expected)
+    expect(unbound).toEqual([])
+    expect(carriedFacts(notes).errors).toEqual([
+      {
+        sessionId: S,
+        error: {
+          category: 'stream_error',
+          message: 'Claude result failed (error_max_turns)',
+          retryable: true,
+          provider: 'claude'
+        }
+      }
+    ])
     expect(idleOf(notes)).toEqual(['max_turn_requests'])
   })
 
   it('이어 하던 세션에서 하네스가 던지면 — 분류된 실패가 idle 하나에 실리고 보낸 입력 id 를 싣는다', async () => {
-    const { events, notes } = await run((uuid) => [init(uuid), assistant('하다가')], {
+    const { notes, unbound } = await run((uuid) => [init(uuid), assistant('하다가')], {
       resume: true,
       throwAfter: true,
       promptUuid: 'u_prompt'
     })
-    const facts = carriedFacts(events, notes)
-    expect(facts.errors.expected).toHaveLength(1)
-    expect(facts.errors.actual).toEqual(facts.errors.expected)
+    expect(unbound).toEqual([])
+    expect(carriedFacts(notes).errors).toEqual([
+      {
+        sessionId: S,
+        error: {
+          category: 'stream_error',
+          message: '하네스 프로세스가 끝났다',
+          retryable: true,
+          provider: 'claude'
+        },
+        failure: { responseInputIds: ['u_prompt'] }
+      }
+    ])
     expect(idleOf(notes)).toEqual(['error'])
     expect(idles(notes)[0]!._meta).toMatchObject({
       'com.orcinus-orca/failure': { responseInputIds: ['u_prompt'] }
@@ -164,13 +182,22 @@ describe('0362 IT-03 Claude — 실패와 세션 확정의 ACP 자리', () => {
   })
 
   it('턴이 끝난 뒤 하네스가 던지면 — 끝 사유 없는 idle 을 한 번 더 알려 분류를 싣는다', async () => {
-    const { events, notes } = await run(
+    const { notes, unbound } = await run(
       (uuid) => [init(uuid), assistant('답'), result({ subtype: 'success' })],
       { throwAfter: true }
     )
-    const facts = carriedFacts(events, notes)
-    expect(facts.errors.expected).toHaveLength(1)
-    expect(facts.errors.actual).toEqual(facts.errors.expected)
+    expect(unbound).toEqual([])
+    expect(carriedFacts(notes).errors).toEqual([
+      {
+        sessionId: S,
+        error: {
+          category: 'stream_error',
+          message: '하네스 프로세스가 끝났다',
+          retryable: true,
+          provider: 'claude'
+        }
+      }
+    ])
     expect(idles(notes)).toHaveLength(2)
     expect(idleOf(notes)[0]).toBe('end_turn')
     expect(Object.hasOwn(idles(notes)[1]!, 'stopReason')).toBe(false)

@@ -2,7 +2,7 @@
 // `default` 로 되돌리면 다음 prompt 에 그 필드가 실리지 않는다(0352 전과 같은 기본값 — verify 1 D1). 흉내 연결 모양은 IT-02 와 같다.
 import type { Event } from '@opencode-ai/sdk/v2/client'
 import { expect, it, vi } from 'vitest'
-import type { LiveTurn, ProviderMessageBatch } from '../../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../../node/adapters/common/types'
 import type { AcpClientPort } from '../../common/acp-port'
 import type { TurnRequest } from '../../common/turn'
 import { openCodeEvent as event } from './adapter.testfixture'
@@ -89,13 +89,8 @@ function harness() {
   } as unknown as TurnRequest
   queue.push(event('server.connected', {}))
   const live: LiveTurn = openCodeChannel(req, async () => connection)
-  void (async () => {
-    try {
-      for await (const batch of live.eventBatches as AsyncIterable<ProviderMessageBatch>) void batch
-    } catch {
-      // 닫힘은 시험의 대상이 아니다.
-    }
-  })()
+  // 닫힘은 시험의 대상이 아니다.
+  void live.run().catch(() => undefined)
   return { queue, notes, promptAsync, live }
 }
 

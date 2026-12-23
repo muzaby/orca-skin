@@ -85,9 +85,7 @@ async function run(sequence: unknown[]): Promise<{
     extensions: { skills: [] },
     acpClient: { update: (notification) => notes.push(notification) }
   })
-  void (async () => {
-    for await (const _ of live.eventBatches) void _
-  })().catch(() => undefined)
+  void live.run().catch(() => undefined)
   for (let i = 0; i < 20; i++) await flush()
   sdk.stopTask.length = 0
   sdk.backgroundTasks.length = 0

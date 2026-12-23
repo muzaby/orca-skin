@@ -3,7 +3,8 @@
 // 컴파일러로 본다(plan §3-1 · §10-A).
 // - 에이전트 포트의 확장 갱신에 `_com.orcinus-orca/background_fact`(몸통 `fact`)와 `_com.orcinus-orca/provider_message`(몸통
 //   `record`)가 더해진다. 값은 기록 행 모양 그대로다 — 사실 다섯 종류, 원본 한 종류(0362 D-019).
-// - 어댑터 묶음은 `sequence` · `events` 뿐이다 — 옛 `providerEvents` 칸이 없다(0362 D-015).
+// - 채널(`LiveTurn`)에는 출력 묶음이 없다 — 어댑터의 출력은 ACP 갱신이고 `run()` 은 묶이지 못한 실패만 돌려준다(0362
+//   D-003 · 0365 S-12).
 // - 세션 이벤트의 Orcinus orca 칸 `backgroundFact` 는 종류대로 좁혀진다 — 작업 · 호출 · 제어는 `session.task`, 목록 ·
 //   연결은 `session.state`(0362 D-007).
 // - 옛 이름 `BackgroundEvent` · `ProviderMessageEvent` 는 공용 모듈이 내보내지 않는다(0362 D-009).
@@ -27,7 +28,7 @@ const CHECKED = [
 ]
 const canonical = (path: string): string => resolve(path).replaceAll('\\', '/').toLowerCase()
 
-// 0360 IT-02 와 같은 검사 옵션이다(저장소 기본 설정을 직접 적는다). 묶음 타입(`node/adapters/common/types.ts`)이 데이터
+// 0360 IT-02 와 같은 검사 옵션이다(저장소 기본 설정을 직접 적는다). 채널 타입(`node/adapters/common/types.ts`)이 데이터
 // 호스트 타입을 따라 읽으므로 실행 주체를 넘는 시험 자리(`scripts/policy/`)에 둔다. 가상 파일은 디스크에 없다.
 const OPTIONS: ts.CompilerOptions = {
   target: ts.ScriptTarget.ESNext,
@@ -76,7 +77,7 @@ function compile(content: string, checked: string[]): string[] {
 
 const FIXTURE = `import type { AcpMeta } from '../../../shared/acp/v2'
 import type { ClassifiedError, TurnFailureReceipt } from '../../../shared/ipc'
-import type { ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { SessionEventOoValues } from '../../../shared/session-events'
 import type { BackgroundFact, ProviderMessageRecord, BackgroundEventSource, BackgroundTaskIdentity, BackgroundTaskPatch, BackgroundCallPatch } from '../../../shared/background-task'
 import { OO_BACKGROUND_FACT_UPDATE, OO_PROVIDER_MESSAGE_UPDATE } from './acp-extensions'
@@ -106,7 +107,8 @@ same<BackgroundFact, Envelope & (
 )>(true)
 same<ProviderMessageRecord, Envelope & { type: 'provider.message'; raw: unknown; interpretationErrors?: string[] }>(true)
 
-same<keyof ProviderMessageBatch, 'sequence' | 'events'>(true)
+same<Extract<keyof LiveTurn, 'eventBatches'>, never>(true)
+same<LiveTurn['run'], () => Promise<{ readonly unbound: readonly ClassifiedError[] }>>(true)
 
 same<SessionEventOoValues['session.task'], Group & {
   notice?: { toolCallId: string; status?: 'completed' | 'failed' | 'stopped'; durationMs?: number; summary?: string }
@@ -122,7 +124,7 @@ same<SessionEventOoValues['session.state'], Group & {
 `
 
 describe('0363 IT-04 백그라운드 사실 · 원본 기록의 끝 상태 타입', () => {
-  it('확장 갱신 두 종류 · 묶음 칸 · 세션 이벤트 칸이 plan 표와 같고 선언 자리의 검사가 통과한다', () => {
+  it('확장 갱신 두 종류 · 채널의 출력 · 세션 이벤트 칸이 plan 표와 같고 선언 자리의 검사가 통과한다', () => {
     expect(compile(FIXTURE, CHECKED)).toEqual([])
   })
 

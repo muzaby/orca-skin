@@ -125,9 +125,7 @@ async function open(
     extensions: { skills: [] },
     ...(client ? { acpClient: client } : {})
   })
-  void (async () => {
-    for await (const _ of live.eventBatches) void _
-  })().catch(() => undefined)
+  void live.run().catch(() => undefined)
   await vi.waitFor(() => expect(queryMock.mock.calls.length).toBeGreaterThan(before))
   for (let i = 0; i < 5; i++) await flush()
   const call = queryMock.mock.calls.at(-1) as unknown as [{ options: { canUseTool?: CanUseTool } }]

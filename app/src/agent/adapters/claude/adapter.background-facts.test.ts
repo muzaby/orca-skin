@@ -3,9 +3,8 @@
 //
 // SDK 는 흉내 query 다. 메시지마다 원본 기록 하나(`_com.orcinus-orca/provider_message`, 몸통 `record`)가 먼저, 그 메시지에서
 // 해석한 사실(`_com.orcinus-orca/background_fact`, 몸통 `fact`)이 뒤에 받은 차례로 온다 — 재생 · 지난 응답의 result 도
-// 원본 기록으로 건넌다. 알림 세션 = 값의 세션이고, 복구(네이티브 id ≠ 세션 id)면 둘 다 Orcinus orca 세션 id 다. 옛 묶음
-// 필드(`providerEvents`)는 없다(0362 D-007 · D-015 · D-019). 메시지의 값은 그 메시지의 묶음보다 먼저 온다 — 처리기가 그
-// 묶음의 이벤트보다 먼저 넘기던 차례다(0362 D-008).
+// 원본 기록으로 건넌다. 알림 세션 = 값의 세션이고, 복구(네이티브 id ≠ 세션 id)면 둘 다 Orcinus orca 세션 id 다(0362
+// D-007 · D-015 · D-019). 메시지의 값은 그 메시지의 ACP 갱신 뒤, 다음 메시지의 갱신 앞에 온다(0365 S-12 · D-073).
 
 import { describe, expect, it, vi } from 'vitest'
 
@@ -38,7 +37,6 @@ import { sendPrepared } from './prepared.testfixture'
 
 const FACT = '_com.orcinus-orca/background_fact'
 const RECORD = '_com.orcinus-orca/provider_message'
-const BATCH = '(batch)'
 
 type Json = Record<string, unknown>
 interface Note {
@@ -115,12 +113,11 @@ function script(session: string): Json[] {
 async function run(
   request: { sessionId: string; nativeSessionId?: string },
   session: string
-): Promise<{ notes: Note[]; batches: Json[]; order: string[] }> {
+): Promise<{ notes: Note[]; order: string[] }> {
   messages.length = 0
   messages.push(...script(session))
   const notes: Note[] = []
-  const batches: Json[] = []
-  // 받은 차례 — 값은 그 원천 uuid, 묶음은 BATCH.
+  // 받은 차례 — 값은 그 원천 uuid, ACP 갱신은 종류와 상태.
   const order: string[] = []
   const live = await sendPrepared(new ClaudeAdapter(), {
     ...request,
@@ -128,7 +125,12 @@ async function run(
     cwd: '/tmp',
     extensions: { skills: [] },
     acpClient: {
-      update: () => undefined,
+      update: (note) => {
+        const update = note.update as unknown as Json
+        order.push(
+          `(${[update.sessionUpdate, update.status ?? update.state ?? ''].join(' ').trim()})`
+        )
+      },
       extension: (note) => {
         const update = note.update as unknown as Json
         const value = (update.fact ?? update.record) as Json | undefined
@@ -137,32 +139,11 @@ async function run(
       }
     }
   })
-  void (async () => {
-    for await (const batch of live.eventBatches) {
-      batches.push(batch as unknown as Json)
-      order.push(BATCH)
-    }
-  })().catch(() => undefined)
+  void live.run().catch(() => undefined)
   for (let i = 0; i < 30; i++) await flush()
-  const seen = { notes: [...notes], batches: [...batches], order: [...order] }
+  const seen = { notes: [...notes], order: [...order] }
   live.close()
   return seen
-}
-
-/** 묶음 사이 구간마다 한 메시지의 값만 있고, 마지막 묶음 뒤에는 값이 없다 — 구간의 메시지 uuid 를 차례로 낸다. */
-function owners(order: string[]): string[] {
-  const parts: string[][] = [[]]
-  for (const item of order) {
-    if (item === BATCH) parts.push([])
-    else parts.at(-1)!.push(item)
-  }
-  expect(parts.at(-1)).toEqual([])
-  return parts
-    .filter((part) => part.length > 0)
-    .map((part) => {
-      expect(new Set(part).size).toBe(1)
-      return part[0]!
-    })
 }
 
 /** 사실 · 원본 기록 알림의 값 — 알림 세션 = 값의 세션이어야 한다. */
@@ -205,13 +186,40 @@ const EXPECTED = [
   'background.task notification b1 m-done'
 ]
 
+const ORDER = [
+  '(config_option_update)',
+  '(session_info_update)',
+  'm-init',
+  'm-init',
+  '(state_update running)',
+  '(tool_call_update in_progress)',
+  'm-call',
+  'm-call',
+  '(tool_call_update completed)',
+  'm-returned',
+  'm-returned',
+  'm-started',
+  'm-started',
+  '(terminal_update)',
+  '(tool_call_content_chunk)',
+  '(state_update running)',
+  'm-snapshot',
+  'm-snapshot',
+  'm-malformed',
+  'm-replayed',
+  '(terminal_update)',
+  '(terminal_update)',
+  'm-done',
+  'm-done'
+]
+
 describe('0363 IT-01 Claude 채널의 백그라운드 사실 · 원본 기록', () => {
-  it('메시지마다 원본 기록 뒤 해석한 사실이 그 메시지의 묶음보다 먼저 확장 알림으로 오고, 묶음에는 옛 필드가 없다', async () => {
-    const { notes, batches, order } = await run({ sessionId: 's1' }, 's1')
+  it('메시지마다 원본 기록 뒤 해석한 사실이 그 메시지의 ACP 갱신 뒤, 다음 메시지의 갱신 앞에 확장 알림으로 온다', async () => {
+    const { notes, order } = await run({ sessionId: 's1' }, 's1')
     const seen = entries(notes)
     expect(seen.map(shape)).toEqual(EXPECTED)
-    // 메시지마다 그 값(원본 기록 → 사실)이 그 메시지의 묶음보다 먼저 온다.
-    expect(owners(order)).toEqual(script('s1').map((message) => message.uuid))
+    // 메시지마다 그 갱신 → 원본 기록 → 사실이고, 갱신 없는 메시지(깨진 목록 · 재생)는 값만 온다.
+    expect(order).toEqual(ORDER)
     const sdk = script('s1')
     const records = seen.filter((entry) => entry.type === 'provider.message')
     expect(records.map((entry) => entry.raw)).toEqual(sdk)
@@ -234,8 +242,6 @@ describe('0363 IT-01 Claude 채널의 백그라운드 사실 · 원본 기록', 
     expect(
       seen.find((entry) => entry.type === 'background.call' && entry.phase === 'returned')
     ).toMatchObject({ patch: { taskId: 'b1', mode: 'background' } })
-    expect(batches.length).toBeGreaterThan(0)
-    for (const batch of batches) expect(batch).not.toHaveProperty('providerEvents')
   })
 
   it('복구(네이티브 id ≠ 세션 id)면 알림과 값의 세션은 Orcinus orca 세션 id 다', async () => {
