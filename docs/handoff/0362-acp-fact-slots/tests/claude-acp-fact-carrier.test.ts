@@ -1,5 +1,6 @@
 // 0362 IT-03 Claude — 분류된 실패는 그 구간을 닫는 idle 의 `_meta`(error · failure)에, 세션 확정은
 // `session_info_update` 의 `_meta` session 에 실린다. 끝 사유는 하네스가 말한 그대로다(max_turn_requests 등).
+// 0366(S-12): 갱신은 채널의 ACP 연결로 받는다.
 import { describe, expect, it, vi } from 'vitest'
 import type { SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
@@ -26,6 +27,7 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({
 }))
 
 import { ClaudeAdapter } from './adapter'
+import { connectAcp } from '../common/acp-connection.testfixture'
 import { sendPrepared } from './prepared.testfixture'
 import { carriedFacts } from '../common/acp-fact-carrier.testfixture'
 
@@ -76,17 +78,16 @@ async function run(
   sdk.script = script
   sdk.throwAfter = options.throwAfter === true
   const notes: AcpUpdateSessionNotification[] = []
-  const live = await sendPrepared(new ClaudeAdapter(), {
-    ...(options.resume ? { sessionId: S } : {}),
-    ...(options.promptUuid ? { promptUuid: options.promptUuid } : {}),
-    text: '질문',
-    cwd: 'C:/w',
-    extensions: { skills: [] },
-    acpClient: {
-      update: (note) => notes.push(note),
-      extension: () => undefined
-    }
-  } as never)
+  const live = connectAcp(
+    await sendPrepared(new ClaudeAdapter(), {
+      ...(options.resume ? { sessionId: S } : {}),
+      ...(options.promptUuid ? { promptUuid: options.promptUuid } : {}),
+      text: '질문',
+      cwd: 'C:/w',
+      extensions: { skills: [] }
+    } as never),
+    { update: (note) => void notes.push(note) }
+  )
   const ended = live.run()
   await vi.waitFor(() => expect(carriedFacts(notes).errors).toHaveLength(1), { interval: 2 })
   live.close()

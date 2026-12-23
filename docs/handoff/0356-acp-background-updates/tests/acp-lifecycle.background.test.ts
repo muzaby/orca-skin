@@ -8,7 +8,9 @@
 import { describe, expect, it } from 'vitest'
 import type { AcpBackgroundWork, AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 import { createAcpLifecycle } from './acp-lifecycle'
-import type { AcpClientPort } from './acp-port'
+
+// 0366 S-12 정정(설계 턴): 수명 기계 출력의 타입은 그 인자에서 얻는다 — 포트 타입 이름에 기대지 않는다.
+type AcpOutput = Parameters<typeof createAcpLifecycle>[0]
 
 // 0360 S-12 정정(설계 턴): 수명 기계가 running 구간마다 구간 id 를 상태 갱신의 `_meta["com.orcinus-orca/segment"]` 로 싣는다
 // (0360 D-006). 그 키의 뜻은 0360 ST-02(`acp-lifecycle.segment.test.ts`)가 보고, 이 시험은 기록할 때 그 키만 떼고 그대로 판정한다.
@@ -26,8 +28,9 @@ function withoutSegment<T extends { update: object }>(note: T): T {
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function capture() {
   const notes: AcpUpdateSessionNotification[] = []
-  const client: AcpClientPort = {
-    update: (notification) => notes.push(withoutSegment(notification))
+  const client: AcpOutput = {
+    update: (notification) =>
+      notes.push(withoutSegment(notification) as AcpUpdateSessionNotification)
   }
   return { notes, client, states: () => notes.map((note) => note.update) }
 }

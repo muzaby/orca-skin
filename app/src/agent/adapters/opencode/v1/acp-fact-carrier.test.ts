@@ -1,5 +1,6 @@
 // 0362 IT-04 OpenCode — 분류된 실패는 그 구간을 닫는 idle 의 `_meta`(error · failure)에, 세션 확정은
 // `session_info_update` 의 `_meta` session 에 실린다. 끝 사유는 지금 수명 기계가 정한 그대로 둔다(이 시험의 대상 아님).
+// 0366 S-12(설계 턴): 채널의 갱신을 SDK 연결의 client 로 받는다(ADR-030) — 판정은 그대로다.
 import type { Event } from '@opencode-ai/sdk/v2/client'
 import { describe, expect, it, vi } from 'vitest'
 import type { AcpUpdateSessionNotification } from '../../../../shared/acp/v2'
@@ -10,6 +11,7 @@ import { carriedFacts } from '../../common/acp-fact-carrier.testfixture'
 import { assistantMessage, openCodeEvent as event } from './adapter.testfixture'
 import { openCodeChannel } from './channel'
 import type { OpenCodeClientLease } from './session-context'
+import { connectAcp } from '../../common/acp-connection.testfixture'
 
 const END = Symbol('end')
 function eventQueue(): {
@@ -101,14 +103,16 @@ async function run(
     ...(options.cancel ? { signal: abort.signal } : {}),
     cwd: 'C:/work',
     text: '질문',
-    extensions: { skills: [] },
-    acpClient: {
+    extensions: { skills: [] }
+  } as unknown as TurnRequest
+  queue.push(event('server.connected', {}))
+  const live: LiveTurn = connectAcp(
+    openCodeChannel(req, async () => connection),
+    {
       update: (note: AcpUpdateSessionNotification) => notes.push(note),
       extension: () => undefined
     }
-  } as unknown as TurnRequest
-  queue.push(event('server.connected', {}))
-  const live: LiveTurn = openCodeChannel(req, async () => connection)
+  )
   const ended = live.run()
   await vi.waitFor(() => expect(promptAsync.mock.calls.length).toBeGreaterThan(0), {
     interval: 2

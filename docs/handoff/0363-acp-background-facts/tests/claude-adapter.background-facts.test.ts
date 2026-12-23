@@ -5,6 +5,7 @@
 // 해석한 사실(`_com.orcinus-orca/background_fact`, 몸통 `fact`)이 뒤에 받은 차례로 온다 — 재생 · 지난 응답의 result 도
 // 원본 기록으로 건넌다. 알림 세션 = 값의 세션이고, 복구(네이티브 id ≠ 세션 id)면 둘 다 Orcinus orca 세션 id 다(0362
 // D-007 · D-015 · D-019). 메시지의 값은 그 메시지의 ACP 갱신 뒤, 다음 메시지의 갱신 앞에 온다(0365 S-12 · D-073).
+// 0366 S-12(설계 턴): 채널의 갱신을 SDK 연결의 client 로 받는다(ADR-030) — 판정은 그대로다.
 
 import { describe, expect, it, vi } from 'vitest'
 
@@ -34,6 +35,7 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: queryMock }))
 
 import { ClaudeAdapter } from './adapter'
 import { sendPrepared } from './prepared.testfixture'
+import { connectAcp } from '../common/acp-connection.testfixture'
 
 const FACT = '_com.orcinus-orca/background_fact'
 const RECORD = '_com.orcinus-orca/provider_message'
@@ -119,12 +121,14 @@ async function run(
   const notes: Note[] = []
   // 받은 차례 — 값은 그 원천 uuid, ACP 갱신은 종류와 상태.
   const order: string[] = []
-  const live = await sendPrepared(new ClaudeAdapter(), {
-    ...request,
-    text: 'hello',
-    cwd: '/tmp',
-    extensions: { skills: [] },
-    acpClient: {
+  const live = connectAcp(
+    await sendPrepared(new ClaudeAdapter(), {
+      ...request,
+      text: 'hello',
+      cwd: '/tmp',
+      extensions: { skills: [] }
+    }),
+    {
       update: (note) => {
         const update = note.update as unknown as Json
         order.push(
@@ -138,7 +142,7 @@ async function run(
         notes.push(structuredClone(note) as unknown as Note)
       }
     }
-  })
+  )
   void live.run().catch(() => undefined)
   for (let i = 0; i < 30; i++) await flush()
   const seen = { notes: [...notes], order: [...order] }

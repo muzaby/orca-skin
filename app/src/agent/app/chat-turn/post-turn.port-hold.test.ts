@@ -4,6 +4,7 @@
 // 실제 런타임·감독자·coordinator·대기 큐·턴-후 루프를 잇고 SDK 스트림만 흉내 낸다. 흉내 채널은 하네스가 한
 // 일을 ACP 갱신으로만 client 에 보낸다(0364 S-12 — 옛 이벤트 묶음을 갱신으로 바꿨다). 첫 입력은 send.ts 와 같은
 // 길(적재·예약 → 요청 조립 → `runTurnWithContinuations`)로 들어간다.
+// 0366 S-12 정정(설계 턴): 흉내 채널은 SDK 연결 위의 agent 앱이다 — 갱신을 메서드 호출 대신 연결로 보낸다.
 
 import { describe, expect, it, vi } from 'vitest'
 import type { ClientRef } from '../../../node/contracts/client'
@@ -11,7 +12,8 @@ import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 import { sessionLeaseKey } from '../../shared/lease-key'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { SteerFlushBatch, TurnContinuation, TurnRequest } from '../../adapters/common/turn'
-import { ACP_ORIGIN_META, type AcpClientPort } from '../../adapters/common/acp-port'
+import { fakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
+import { ACP_ORIGIN_META } from '../../adapters/common/acp-port'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { SessionRuntime } from '../../features/sessions/session-runtime'
 import { RuntimeSupervisor } from '../../features/sessions/supervisor'
@@ -63,11 +65,12 @@ function fixture() {
   const closed = new Promise<void>((resolve) => {
     finish = resolve
   })
-  let client: AcpClientPort | undefined
+  const fake = fakeAcpAgent()
   const pushed: string[] = []
   const events: unknown[] = []
   const eventsAtPush: unknown[][] = []
   const live = {
+    agent: fake.agent,
     run: async () => {
       await closed
       return { unbound: [] }
@@ -78,16 +81,12 @@ function fixture() {
       pushed.push(input.text)
       return { kind: 'accepted' }
     },
-    interrupt: vi.fn(async () => undefined),
     setPermissionMode: async () => {},
     setModel: async () => {},
     stopTask: async () => {},
     backgroundTask: async () => false
   } as unknown as Channel
-  const sendMessage = vi.fn((req: TurnRequest) => {
-    client = req.acpClient
-    return live
-  })
+  const sendMessage = vi.fn<(req: TurnRequest) => Channel>(() => live)
   const runtime = new SessionRuntime({
     id: 'claude',
     sendMessage,
@@ -249,8 +248,8 @@ function fixture() {
     send: (text: string) => runtime.send(baseRequest(text)),
     /** 채널이 열린 뒤에 갱신을 차례로 낸다. */
     emit: async (...updates: AcpSessionUpdate[]): Promise<void> => {
-      while (!client) await tick()
-      for (const update of updates) client.update({ sessionId: 's1', update })
+      while (fake.connections === 0) await tick()
+      for (const update of updates) fake.client.update({ sessionId: 's1', update })
     },
     cleanup: () => {
       runtime.close()

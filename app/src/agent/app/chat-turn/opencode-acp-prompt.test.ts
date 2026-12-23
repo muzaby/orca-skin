@@ -7,6 +7,8 @@
 // 하나이며, 확정 신호는 배치마다 자기 메시지 id 로 온다. 첫 prompt 의 HTTP 거부는 지금처럼 실패를 실은 응답의 끝으로 끝나고,
 // 이어지는 턴의 HTTP 거부는 지금처럼 그 턴의 오류다(같은 오류 · 다음 입력은 새 채널).
 // 0364(S-12): 처리기 출력은 옛 이벤트가 아니라 세션 이벤트와 처리기 사실(확정 신호 `processor.inserted`)이다.
+// 0366 S-12(설계 턴): 거부는 SDK 연결을 건너 코드 · 메시지 · 데이터로 온다(ADR-030) — 오류 클래스 대신 메시지와 사용자가 볼
+// 분류를 옛 길과 견준다. 그 밖의 판정은 그대로다.
 
 import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
@@ -16,6 +18,7 @@ import type { ChildProcess, spawn } from 'node:child_process'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
+import type { ClassifiedError } from '../../../shared/ipc'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 import type { SteerFlushBatch, TurnRequest } from '../../adapters/common/turn'
 import { createOpenCodeAdapter } from '../../adapters/opencode'
@@ -177,7 +180,7 @@ function lane(port: boolean) {
     server
   })
   adapters.push(adapter)
-  // 지금 길 — 포트 prompt 를 알리지 않는 같은 어댑터(H5 전까지 처리기가 지키는 옛 길).
+  // 옛 입력 길 — `acpPrompt` 를 알리지 않는 같은 어댑터(처리기가 아직 지키는 길 · 0366 비범위).
   if (!port) (adapter as { acpPrompt?: true }).acpPrompt = undefined
   const opens: TurnRequest[] = []
   const sendMessage = adapter.sendMessage.bind(adapter)
@@ -224,6 +227,7 @@ function lane(port: boolean) {
     return events
   }
   return {
+    adapter,
     runtime,
     queue,
     opens,
@@ -353,7 +357,9 @@ describe('0353 AT-02 OpenCode 포트 prompt', () => {
   })
 
   it('이어지는 턴의 HTTP 거부는 지금처럼 그 턴의 오류이고, 다음 입력은 새 채널로 간다', async () => {
-    const run = async (port: boolean): Promise<{ failure: unknown; opens: number }> => {
+    const run = async (
+      port: boolean
+    ): Promise<{ failure: unknown; classified: ClassifiedError; opens: number }> => {
       const l = lane(port)
       l.rejectFrom(2)
       try {
@@ -364,7 +370,11 @@ describe('0353 AT-02 OpenCode 포트 prompt', () => {
           .catch((error: unknown) => error)
         l.rejectFrom(Infinity)
         await l.send(l.request(l.reserve('e3', { text: '셋째' })))
-        return { failure, opens: l.opens.length }
+        return {
+          failure,
+          classified: l.adapter.classifyError(failure, 'sendMessage'),
+          opens: l.opens.length
+        }
       } finally {
         l.runtime.close()
       }
@@ -374,10 +384,15 @@ describe('0353 AT-02 OpenCode 포트 prompt', () => {
     // 지금 길과 같은 오류다(HTTP 거부 뒤 채널을 은퇴시키며 그 턴의 제출이 끊긴다).
     expect(port.failure).toBeInstanceOf(Error)
     expect(legacy.failure).toBeInstanceOf(Error)
-    expect([(port.failure as Error).name, (port.failure as Error).message]).toEqual([
-      (legacy.failure as Error).name,
-      (legacy.failure as Error).message
-    ])
+    expect((port.failure as Error).message).toBe((legacy.failure as Error).message)
+    // 사용자가 볼 분류 — 어댑터가 원 오류로 만들어 거부 데이터에 싣는다.
+    expect((port.failure as { data?: Record<string, unknown> }).data).toMatchObject({
+      'com.orcinus-orca/error': {
+        category: legacy.classified.category,
+        message: legacy.classified.message,
+        retryable: legacy.classified.retryable
+      }
+    })
     expect(port.opens).toBe(2)
     expect(legacy.opens).toBe(2)
   })

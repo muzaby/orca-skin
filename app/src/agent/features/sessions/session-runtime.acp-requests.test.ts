@@ -1,21 +1,22 @@
 // 0355 ST-01 · SD-01 — 처리기 client 가 사용자 응답 요청(ACP)을 지금 승인 위임으로 잇는다(보호 시험 · 설계 턴 작성, 구현자
 // 수정 불가).
 //
-// 포트 어댑터(`acpPrompt`)는 승인 위임(`requestApproval`)을 직접 받지 않고 client 의 `requestPermission`·`createElicitation`
-// 을 받는다. 처리기는 요청을 지금 승인 동작으로 읽어 그 프레임의 승인 위임에 넘기고, 해소를 ACP 응답으로 낸다(design §6 ·
+// 포트 어댑터(`acpPrompt`)는 승인 위임(`requestApproval`)을 직접 받지 않고 연결의 `session/request_permission`·
+// `elicitation/create`(form 을 알린 client)로 묻는다. 처리기는 요청을 지금 승인 동작으로 읽어 그 프레임의 승인 위임에 넘기고, 해소를 ACP 응답으로 낸다(design §6 ·
 // ADR-023): 고른 선택지는 요청의 같은 종류 선택지 · ACP 필드가 없는 해소 값은 응답 `_meta["com.orcinus-orca/resolution"]` ·
 // 요청이 취소되면(`$/cancel_request` = signal) `cancelled`·`cancel` · 내려간 채널의 늦은 요청은 위임에 닿지 않는다. 지금 길
 // 어댑터는 승인 위임을 그대로 받는다.
 // 0364(S-12): 흉내 채널은 응답의 끝을 옛 이벤트 묶음 대신 ACP `state_update` 로 알린다.
+// 0366(S-12): 요청은 SDK 연결로 간다. 내려간 채널은 연결이 닫혀 답을 받지 못한다(거부) — 어댑터는 그것을 거부로 읽는다.
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type {
   AcpCreateElicitationRequest,
   AcpRequestPermissionRequest
 } from '../../../shared/acp/v2'
 import type { ApprovalResolution, PermissionAction } from '../../../shared/ipc'
+import { fakeAcpAgent, type FakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { AcpAgentPort, AcpClientPort } from '../../adapters/common/acp-port'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { SessionRuntime } from './session-runtime'
@@ -27,19 +28,20 @@ const PROVIDER = 'com.orcinus-orca/providerRequest'
 const providerRequest = { requestId: 'r1', toolUseId: 'toolu_1', generation: 'g1' }
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-function fixture(options: { acpPrompt?: boolean } = {}) {
+function fixture(options: { acpPrompt?: boolean; closing?: Promise<void> } = {}) {
   const received: TurnRequest[] = []
+  const { agent, client, settled, initialized } = fakeAcpAgent({
+    prompt: async () => ({ messageId: 'm1' }),
+    close: () => options.closing
+  })
   const open = (req: TurnRequest): Channel => {
     received.push(req)
     let finish!: () => void
     const closed = new Promise<void>((resolve) => {
       finish = resolve
     })
-    const acp: AcpAgentPort = {
-      prompt: async () => ({ messageId: 'm1' }),
-      cancel: async () => {}
-    }
     return {
+      agent,
       run: async () => {
         await closed
         return { unbound: [] }
@@ -47,11 +49,9 @@ function fixture(options: { acpPrompt?: boolean } = {}) {
       close: () => finish(),
       pushTurn: async () => ({ kind: 'accepted' }),
       setPermissionMode: async () => {},
-      interrupt: async () => undefined,
       setModel: async () => {},
       stopTask: async () => {},
-      backgroundTask: async () => false,
-      acp
+      backgroundTask: async () => false
     } as unknown as Channel
   }
   const adapter = {
@@ -70,8 +70,9 @@ function fixture(options: { acpPrompt?: boolean } = {}) {
   ) => Promise<ApprovalResolution> = async () => ({ behavior: 'allow' })
   // 채널을 열고 그 채널의 client 를 돌려준다. 프레임은 `finish()` 가 끝낸다.
   const start = async (): Promise<{
-    client: AcpClientPort
+    client: FakeAcpAgent['client']
     req: TurnRequest
+    settled(): Promise<void>
     finish(): Promise<void>
   }> => {
     const running = (async () => {
@@ -89,18 +90,18 @@ function fixture(options: { acpPrompt?: boolean } = {}) {
       }))
         void event
     })()
-    for (let i = 0; i < 50 && received.length === 0; i++)
-      await new Promise((resolve) => setTimeout(resolve, 0))
+    await settled()
     const req = received.at(-1)!
     return {
       req,
-      client: req.acpClient as AcpClientPort,
+      client,
+      settled,
       finish: async () => {
-        req.acpClient!.update({
+        client.update({
           sessionId: 's1',
           update: { sessionUpdate: 'state_update', state: 'running' }
         })
-        req.acpClient!.update({
+        client.update({
           sessionId: 's1',
           update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
         })
@@ -113,6 +114,7 @@ function fixture(options: { acpPrompt?: boolean } = {}) {
     start,
     actions,
     signals,
+    initialized,
     answer(next: typeof decide) {
       decide = next
     }
@@ -200,16 +202,21 @@ const questionRequest: AcpCreateElicitationRequest = {
 }
 
 describe('0355 ST-01 처리기 client 의 사용자 응답 요청', () => {
-  it('포트 어댑터는 승인 위임 대신 client 의 요청 메서드를 받고, 지금 길 어댑터는 승인 위임을 그대로 받는다', async () => {
+  it('어댑터는 승인 위임 대신 연결로 묻는다(처리기는 form 을 알린다) — prompt 를 연결로 받지 않는 어댑터도 같다', async () => {
     const port = fixture()
     const opened = await port.start()
     expect(opened.req.requestApproval).toBeUndefined()
-    expect(typeof opened.client.requestPermission).toBe('function')
-    expect(typeof opened.client.createElicitation).toBe('function')
+    expect((await port.initialized).capabilities?.elicitation?.form).toEqual({})
+    expect(await opened.client.requestPermission(toolRequest())).toEqual({
+      outcome: { outcome: 'selected', optionId: 'once' }
+    })
     await opened.finish()
     const legacy = fixture({ acpPrompt: false })
     const old = await legacy.start()
-    expect(typeof old.req.requestApproval).toBe('function')
+    expect(old.req.requestApproval).toBeUndefined()
+    expect(await old.client.requestPermission(toolRequest())).toEqual({
+      outcome: { outcome: 'selected', optionId: 'once' }
+    })
     await old.finish()
   })
 
@@ -220,15 +227,15 @@ describe('0355 ST-01 처리기 client 의 사용자 응답 요청', () => {
       behavior: 'allow',
       updatedPermissions: [{ toolName: 'Bash', scope: 'session' }]
     }))
-    expect(await client.requestPermission!(toolRequest())).toEqual({
+    expect(await client.requestPermission(toolRequest())).toEqual({
       outcome: { outcome: 'selected', optionId: 'always' }
     })
     f.answer(async () => ({ behavior: 'allow' }))
-    expect(await client.requestPermission!(toolRequest(false))).toEqual({
+    expect(await client.requestPermission(toolRequest(false))).toEqual({
       outcome: { outcome: 'selected', optionId: 'once' }
     })
     f.answer(async () => ({ behavior: 'deny', message: '안 돼', interrupt: true }))
-    expect(await client.requestPermission!(toolRequest())).toEqual({
+    expect(await client.requestPermission(toolRequest())).toEqual({
       outcome: { outcome: 'selected', optionId: 'no' },
       _meta: { [RESOLUTION]: { message: '안 돼', interrupt: true } }
     })
@@ -247,12 +254,12 @@ describe('0355 ST-01 처리기 client 의 사용자 응답 요청', () => {
       comments: [{ id: 'c1', quote: '고친다', start: 7, end: 10, body: '어떻게?' }]
     }
     f.answer(async () => ({ behavior: 'deny', planFeedback }))
-    expect(await client.requestPermission!(planRequest)).toEqual({
+    expect(await client.requestPermission(planRequest)).toEqual({
       outcome: { outcome: 'selected', optionId: 'no' },
       _meta: { [RESOLUTION]: { planFeedback } }
     })
     f.answer(async () => ({ behavior: 'allow' }))
-    expect(await client.requestPermission!(planRequest)).toEqual({
+    expect(await client.requestPermission(planRequest)).toEqual({
       outcome: { outcome: 'selected', optionId: 'ok' }
     })
     expect(f.actions[0]).toEqual({
@@ -274,12 +281,12 @@ describe('0355 ST-01 처리기 client 의 사용자 응답 요청', () => {
         response: '메모'
       }
     }))
-    expect(await client.createElicitation!(questionRequest)).toEqual({
+    expect(await client.createElicitation(questionRequest)).toEqual({
       action: 'accept',
       content: { q0: '오른쪽', q1: ['검색'], q1_other: '직접 쓴 것', response: '메모' }
     })
     f.answer(async () => ({ behavior: 'deny' }))
-    expect(await client.createElicitation!(questionRequest)).toEqual({ action: 'decline' })
+    expect(await client.createElicitation(questionRequest)).toEqual({ action: 'decline' })
     expect(f.actions[0]).toEqual({
       kind: 'ask_question',
       request: {
@@ -320,53 +327,73 @@ describe('0355 ST-01 처리기 client 의 사용자 응답 요청', () => {
         )
     )
     const permission = new AbortController()
-    const pending = client.requestPermission!(toolRequest(), permission.signal)
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    const pending = client.requestPermission(toolRequest(), permission.signal)
+    await vi.waitFor(() => expect(f.actions).toHaveLength(1))
     permission.abort()
     expect(await pending).toEqual({ outcome: { outcome: 'cancelled' } })
     expect(f.signals[0]?.aborted).toBe(true)
     const question = new AbortController()
-    const asking = client.createElicitation!(questionRequest, question.signal)
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    const asking = client.createElicitation(questionRequest, question.signal)
+    await vi.waitFor(() => expect(f.actions).toHaveLength(2))
     question.abort()
     expect(await asking).toEqual({ action: 'cancel' })
     await finish()
   })
 
-  it('이미 취소된 요청은 승인 위임에 닿지 않고 cancelled · cancel 이다', async () => {
+  it('취소가 곧바로 따라온 요청은 그 뒤 해소와 무관하게 cancelled · cancel 이다', async () => {
     const f = fixture()
     const { client, finish } = await f.start()
+    f.answer(
+      (_action, signal) =>
+        new Promise((resolve) =>
+          signal?.addEventListener('abort', () => resolve({ behavior: 'allow' }), { once: true })
+        )
+    )
     const gone = AbortSignal.abort()
-    expect(await client.requestPermission!(toolRequest(), gone)).toEqual({
+    expect(await client.requestPermission(toolRequest(), gone)).toEqual({
       outcome: { outcome: 'cancelled' }
     })
-    expect(await client.createElicitation!(questionRequest, gone)).toEqual({ action: 'cancel' })
-    expect(f.actions).toEqual([])
+    expect(await client.createElicitation(questionRequest, gone)).toEqual({ action: 'cancel' })
     await finish()
   })
 
-  it('응답을 기다리는 동안 채널이 내려가면 해소와 무관하게 cancelled 다', async () => {
-    const f = fixture()
+  // 닫히는 연결은 cancelled 로 답하거나 답하지 못한다 — 어느 쪽도 허락이 아니다.
+  const answered = (
+    pending: ReturnType<FakeAcpAgent['client']['requestPermission']>
+  ): Promise<string> =>
+    pending.then(
+      ({ outcome }) => outcome.outcome,
+      () => 'cancelled'
+    )
+
+  it('응답을 기다리는 동안 채널이 내려가면 해소와 무관하게 허락이 아니고, 남은 요청은 위임의 신호가 풀린다', async () => {
+    // 채널이 닫기에 답하기 전에는 연결이 살아 있다 — 늦은 해소가 채널에 닿을 수 있는 동안이다.
+    const closing = Promise.withResolvers<void>()
+    const f = fixture({ closing: closing.promise })
     const { client, finish } = await f.start()
-    let release: (resolution: ApprovalResolution) => void = () => undefined
-    f.answer(() => new Promise((resolve) => (release = resolve)))
-    const pending = client.requestPermission!(toolRequest())
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    const release: ((resolution: ApprovalResolution) => void)[] = []
+    f.answer(() => new Promise((resolve) => release.push(resolve)))
+    const late = client.requestPermission(toolRequest())
+    const left = answered(client.requestPermission(toolRequest()))
+    await vi.waitFor(() => expect(release).toHaveLength(2))
     await finish()
     f.runtime.teardownChannel()
-    release({ behavior: 'allow' })
-    expect(await pending).toEqual({ outcome: { outcome: 'cancelled' } })
+    release[0]!({ behavior: 'allow' })
+    expect((await late).outcome).toEqual({ outcome: 'cancelled' })
+    closing.resolve()
+    await vi.waitFor(() => expect(f.signals[1]?.aborted).toBe(true))
+    expect(await left).toBe('cancelled')
   })
 
-  it('내려간 채널의 늦은 요청은 승인 위임에 닿지 않고 cancelled 다', async () => {
+  it('내리는 중이거나 내려간 채널의 늦은 요청은 승인 위임에 닿지 않고 허락이 아니다', async () => {
     const f = fixture()
-    const { client, finish } = await f.start()
+    const { client, finish, settled } = await f.start()
     await finish()
     f.runtime.teardownChannel()
-    expect(await client.requestPermission!(toolRequest())).toEqual({
-      outcome: { outcome: 'cancelled' }
-    })
-    expect(await client.createElicitation!(questionRequest)).toEqual({ action: 'cancel' })
+    expect(await answered(client.requestPermission(toolRequest()))).toBe('cancelled')
+    await settled()
+    await expect(client.requestPermission(toolRequest())).rejects.toThrow()
+    await expect(client.createElicitation(questionRequest)).rejects.toThrow()
     expect(f.actions).toEqual([])
   })
 })

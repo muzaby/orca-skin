@@ -2,6 +2,7 @@
 // 적용된다(보호 시험 · 설계 턴 작성, 구현자 수정 불가). 실제 번들 CLI 와 이 파일의 가짜 Anthropic 끝점(0342 SD-01 의 끝점)으로
 // 처리기(SessionRuntime)가 턴마다 설정을 포트로 보내는 길을 끝까지 본다. 끝점은 요청마다 모델·effort 를 적는다.
 // 권한 플래그(spawn 의 permissionMode)는 넘기지 않는다 — root 컨테이너의 CLI 가 그 플래그를 거부한다(0347 D-015).
+// 0366 S-12(설계 턴): 처리기가 받는 갱신을 어댑터와 처리기 사이의 연결에서 적는다(ADR-030) — 판정은 그대로다.
 import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
@@ -12,6 +13,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import type { EffortLevel } from '../../src/shared/ipc'
 import type { TurnRequest } from '../../src/agent/adapters/common/turn'
 import { ClaudeAdapter } from '../../src/agent/adapters/claude/adapter'
+import { tapAcp } from '../../src/agent/adapters/common/acp-connection.testfixture'
 import { SessionRuntime } from '../../src/agent/features/sessions/session-runtime'
 import { scaleMs, scaledBudget } from '../test-time.mjs'
 
@@ -193,26 +195,26 @@ it('0352 AT-01 — 같은 공급자 안 모델·effort 변경은 같은 CLI 채�
   const adapter = new ClaudeAdapter()
   const sendMessage = adapter.sendMessage.bind(adapter)
   let spawns = 0
-  adapter.sendMessage = (request) => {
-    spawns++
-    return sendMessage(request)
-  }
   const snapshots: Snapshot[] = []
   const choices: string[][] = []
-  const runtime = new SessionRuntime(adapter, 'persistent', {
-    update: (notification) => {
-      const update = notification.update
-      if (update.sessionUpdate !== 'config_option_update') return
-      snapshots.push(
-        Object.fromEntries(
-          update.configOptions.map((option) => [option.configId, String(option.currentValue)])
+  adapter.sendMessage = (request) => {
+    spawns++
+    return tapAcp(sendMessage(request), {
+      update: (notification) => {
+        const update = notification.update
+        if (update.sessionUpdate !== 'config_option_update') return
+        snapshots.push(
+          Object.fromEntries(
+            update.configOptions.map((option) => [option.configId, String(option.currentValue)])
+          )
         )
-      )
-      const model = update.configOptions.find((option) => option.configId === 'model')
-      if (model?.type === 'select')
-        choices.push(model.options.flatMap((option) => ('value' in option ? [option.value] : [])))
-    }
-  })
+        const model = update.configOptions.find((option) => option.configId === 'model')
+        if (model?.type === 'select')
+          choices.push(model.options.flatMap((option) => ('value' in option ? [option.value] : [])))
+      }
+    })
+  }
+  const runtime = new SessionRuntime(adapter)
   const modelOptions = [
     { value: 'claude-sonnet-5-5', name: 'sonnet' },
     { value: 'claude-haiku-5-5', name: 'haiku' }

@@ -8,15 +8,17 @@
 // 사실은 그 사실을 해석한 하네스 신호의 ACP 갱신 바로 뒤, 다음 신호의 갱신 앞에 온다(0365 S-12 · D-073). 살아 있는
 // 채널의 다음 제출에서 제출 응답 전에 받은 신호는 갱신과 사실이 함께 미뤄져, 서버가 입력을 받은 뒤 받은 차례로 온다.
 // 서버가 거절하면 둘 다 버린다(0364 D-052).
+// 0366 S-12(설계 턴): 처리기는 연결 너머에 있어 갱신을 받으며 어댑터를 되부르지 않는다(ADR-030) — 마지막 시험은 `닫기가 닿은
+// 뒤의 신호는 내지 않는다`로 바뀌었다.
 
 import type { Event } from '@opencode-ai/sdk/v2/client'
 import { describe, expect, it, vi } from 'vitest'
 import type { AcpSessionUpdate } from '../../../../shared/acp/v2'
-import type { LiveTurn } from '../../../../node/adapters/common/types'
 import type { TurnRequest } from '../../common/turn'
 import { assistantMessage, openCodeEvent as event, textPart } from './adapter.testfixture'
 import { openCodeChannel } from './channel'
 import type { OpenCodeClientLease } from './session-context'
+import { connectAcp } from '../../common/acp-connection.testfixture'
 
 vi.mock('../../../../node/infra/error-report', () => ({ reportError: vi.fn() }))
 
@@ -83,8 +85,12 @@ function harness(submit: () => Promise<unknown> = async () => ({})) {
     sessionId: 's1',
     cwd: 'C:/work',
     text: 'initial',
-    extensions: { skills: [] },
-    acpClient: {
+    extensions: { skills: [] }
+  } as unknown as TurnRequest
+  push(event('server.connected', {}))
+  const live = connectAcp(
+    openCodeChannel(req, async () => connection, undefined, undefined),
+    {
       update: (note: { sessionId: string; update: AcpSessionUpdate }) => {
         notes.push(note)
         const update = note.update as unknown as Json
@@ -102,9 +108,7 @@ function harness(submit: () => Promise<unknown> = async () => ({})) {
         extensions.push(structuredClone(note))
       }
     }
-  } as unknown as TurnRequest
-  push(event('server.connected', {}))
-  const live: LiveTurn = openCodeChannel(req, async () => connection, undefined, undefined)
+  )
   void live.run().catch(() => undefined)
   const lists = (): unknown[] =>
     notes.flatMap((note) =>
@@ -356,11 +360,11 @@ describe('0363 IT-02 OpenCode 채널의 백그라운드 사실', () => {
     h.push(shell('running', '', 'a2'))
     // 채널이 이 이벤트들을 받았다 — 0356 백그라운드 목록 갱신은 받는 즉시 온다.
     await waitState(() => expect(h.lists().length).toBeGreaterThan(0))
-    await new Promise<void>((resolve) => setImmediate(resolve))
+    await h.live.acp.settled()
     const before = h.order.slice(mark)
     settle(accept, reject)
     const settled = await pushed
-    await new Promise<void>((resolve) => setImmediate(resolve))
+    await h.live.acp.settled()
     return { h, before, after: h.order.slice(mark), settled }
   }
 
@@ -392,7 +396,7 @@ describe('0363 IT-02 OpenCode 채널의 백그라운드 사실', () => {
     expect(settled).toBeInstanceOf(Error)
     expect(h.extensions.filter((note) => note.update.sessionUpdate === FACT)).toEqual([])
   })
-  it('처리기가 그 신호의 갱신을 받으며 채널을 닫으면 그 신호의 사실은 내지 않는다', async () => {
+  it('처리기가 채널을 닫으면 그 뒤에 온 신호의 갱신도 사실도 내지 않는다', async () => {
     const h = harness()
     const first = await h.started()
     h.push(
@@ -401,16 +405,21 @@ describe('0363 IT-02 OpenCode 채널의 백그라운드 사실', () => {
         info: assistantMessage('s1', first, 'a1')
       } as never)
     )
-    let closed = false
+    const started = '(tool_call_update call-shell in_progress)'
     h.client.received = (label) => {
-      if (label !== 'tool_call_update call-shell in_progress') return
-      closed = true
+      if (`(${label})` !== started) return
       h.live.close()
+      h.push(shell('completed', 'a.txt'))
     }
     h.push(shell('running', ''))
-    await waitState(() => expect(closed).toBe(true))
+    await waitState(() => expect(h.order).toContain(started))
     await new Promise<void>((resolve) => setImmediate(resolve))
-    expect(h.order).toContain('(tool_call_update call-shell in_progress)')
-    expect(h.extensions.filter((note) => note.update.sessionUpdate === FACT)).toEqual([])
+    await h.live.acp.settled()
+    // 처리기가 닫기 전에 그 신호의 사실은 이미 나갔다 — 닫은 뒤에는 구간의 끝만 온다.
+    expect(h.order.slice(h.order.indexOf(started))).toEqual([
+      started,
+      'background.call call-shell progress',
+      '(state_update idle)'
+    ])
   })
 })

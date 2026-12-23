@@ -2,12 +2,12 @@
 //
 // 두 하네스가 같은 대응(`createAcpContent`)을 쓴다. 어댑터 출력 열을 대응에 넣고, 하네스 신호 하나의 수명 신호와
 // 내용 신호를 `withAcpContent` 차례로 수명 기계에 넣어 client 가 받는 알림 열을 본다. id 는 주입한 차례 값이다.
-// ΔV1(D-015): 확장 알림의 타입은 포트(`AcpClientPort`)에서 얻는다 — 확장 타입 모듈의 위치에 기대지 않는다.
+// ΔV1(D-015): 알림의 타입은 수명 기계의 인자에서 얻는다 — 확장 타입 모듈의 위치에 기대지 않는다(0366 S-12: 포트 타입이 사라졌다).
 
 import { describe, expect, it } from 'vitest'
 import { acpChildSession, acpToolKind, createAcpContent } from './acp-content'
 import { createAcpLifecycle } from './acp-lifecycle'
-import { withAcpContent, type AcpClientPort, type AcpLifecycleSignal } from './acp-port'
+import { withAcpContent, type AcpLifecycleSignal } from './acp-port'
 
 // 0365 S-12 정정(설계 턴): 어댑터 해석 결과의 타입은 대응 함수의 인자에서 얻는다 — 옛 이벤트 합집합 이름에 기대지 않는다.
 // 호스트와 창만 만들던 종류(응답 경계 · 취소 · 제출 · 재시도 · 출판 · 끝 표지)는 해석 결과가 아니라 표본에서 뺐다.
@@ -26,8 +26,7 @@ function withoutSegment<T extends { update: object }>(note: T): T {
   return { ...note, update } as T
 }
 
-type Note =
-  Parameters<AcpClientPort['update']>[0] | Parameters<NonNullable<AcpClientPort['extension']>>[0]
+type Note = Parameters<NonNullable<Parameters<typeof createAcpLifecycle>[0]>['update']>[0]
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function rig(bound = 'main') {
@@ -35,10 +34,7 @@ function rig(bound = 'main') {
   let n = 0
   const content = createAcpContent(() => `id-${++n}`)
   const lifecycle = createAcpLifecycle(
-    {
-      update: (note) => notes.push(withoutSegment(note)),
-      extension: (note) => notes.push(withoutSegment(note))
-    },
+    { update: (note) => notes.push(withoutSegment(note)) },
     bound
   )
   const feed = (events: HarnessEvent[], signals: AcpLifecycleSignal[] = []): void => {

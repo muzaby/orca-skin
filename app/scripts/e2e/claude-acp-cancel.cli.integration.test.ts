@@ -4,6 +4,7 @@
 // 본 것(ADR-025): 백그라운드 셸 터미널은 cancel 능력을 알린다 · 처리기의 `stopTask(작업 id)`(패널 중지 · 하위 에이전트 중지 ·
 // 턴 중단 정리가 모두 부른다)는 `terminal/cancel` 로 가서 그 셸을 실제로 멈춘다 — 멈춤은 그 터미널의 `exitStatus` 와 목록
 // 비움으로 온다 · 끝난 터미널은 다시 멈출 수 없다(거부).
+// 0366 S-12(설계 턴): 처리기가 받는 갱신을 어댑터와 처리기 사이의 연결에서 적는다(ADR-030) — 판정은 그대로다.
 
 import { realpathSync } from 'node:fs'
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
@@ -14,6 +15,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { AcpUpdateSessionNotification } from '../../src/shared/acp/v2'
 import type { TurnRequest } from '../../src/agent/adapters/common/turn'
 import { ClaudeAdapter } from '../../src/agent/adapters/claude/adapter'
+import { tapAcp } from '../../src/agent/adapters/common/acp-connection.testfixture'
 import { SessionRuntime } from '../../src/agent/features/sessions/session-runtime'
 import { scaleMs, scaledBudget } from '../test-time.mjs'
 
@@ -200,12 +202,15 @@ describe('0357 AT-01 처리기의 작업 중지(번들 CLI)', () => {
       { deltas: ['noticed'] }
     ]
     const notes: Note[] = []
-    const runtime = new SessionRuntime(new ClaudeAdapter(), 'persistent', {
-      update: (notification) => {
-        if (notification.update.sessionUpdate !== 'config_option_update') notes.push(notification)
-      },
-      extension: () => undefined
-    })
+    const adapter = new ClaudeAdapter()
+    const sendMessage = adapter.sendMessage.bind(adapter)
+    adapter.sendMessage = (request) =>
+      tapAcp(sendMessage(request), {
+        update: (notification) => {
+          if (notification.update.sessionUpdate !== 'config_option_update') notes.push(notification)
+        }
+      })
+    const runtime = new SessionRuntime(adapter)
     const request: TurnRequest = {
       sessionId: null,
       text: 'run and stop',

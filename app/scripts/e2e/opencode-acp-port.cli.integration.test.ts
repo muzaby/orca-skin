@@ -5,6 +5,7 @@
 // 채널마다 client 가 받는 `session/update` 와 어댑터 배치의 본문 조각을 한 시간줄에 적는다: 삽입은 사용자
 // 메시지 저장(busy 보다 먼저), prompt 응답은 삽입 뒤, 실행 중 넘긴 prompt 는 같은 구간에 접히고, 사용자
 // 승인 대기는 requires_action, cancel 은 idle(cancelled)이다.
+// 0366 S-12(설계 턴): 어댑터 채널을 SDK 연결의 client 로 받는다(ADR-030) — 판정은 그대로다.
 
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
@@ -13,7 +14,10 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { AcpUpdateSessionNotification } from '../../src/shared/acp/v2'
 import type { TurnRequest } from '../../src/agent/adapters/common/turn'
-import type { LiveTurn } from '../../src/node/adapters/common/types'
+import {
+  connectAcp,
+  type ConnectedTurn
+} from '../../src/agent/adapters/common/acp-connection.testfixture'
 import { OpenCodeAdapter } from '../../src/agent/adapters/opencode/v1/adapter'
 import {
   OpenCodeServerPool,
@@ -201,7 +205,7 @@ function open(text: string, extra: Partial<TurnRequest> = {}) {
   const adapter = new OpenCodeAdapter(pool!, fetch)
   const timeline: string[] = []
   const updates: AcpUpdateSessionNotification[] = []
-  const live: LiveTurn = adapter.sendMessage({
+  const turn = adapter.sendMessage({
     sessionId: null,
     text,
     cwd,
@@ -210,21 +214,20 @@ function open(text: string, extra: Partial<TurnRequest> = {}) {
     providerSettings,
     extensions: { skills: [] },
     requestApproval: approve,
-    acpClient: {
-      update: (notification) => {
-        // 0351 ΔV: 이 시험은 수명 갱신(삽입·상태)의 차례만 본다 — 내용 갱신은 0351 시험이 본다(ADR-019). 본문 조각은
-        // 그 차례를 재는 눈금이라 시간줄에만 적는다(0365 S-12 — 어댑터 배치 대신 갱신에서 읽는다).
-        const { update } = notification
-        if (update.sessionUpdate === 'agent_message_chunk' && update.content.type === 'text')
-          timeline.push(`delta ${update.content.text}`)
-        if (update.sessionUpdate !== 'user_message' && update.sessionUpdate !== 'state_update')
-          return
-        updates.push(notification)
-        timeline.push(line(notification))
-      },
-      ...userAnswers(approve)
-    } as TurnRequest['acpClient'],
     ...extra
+  })
+  const live: ConnectedTurn = connectAcp(turn, {
+    update: (notification) => {
+      // 0351 ΔV: 이 시험은 수명 갱신(삽입·상태)의 차례만 본다 — 내용 갱신은 0351 시험이 본다(ADR-019). 본문 조각은
+      // 그 차례를 재는 눈금이라 시간줄에만 적는다(0365 S-12 — 어댑터 배치 대신 갱신에서 읽는다).
+      const { update } = notification
+      if (update.sessionUpdate === 'agent_message_chunk' && update.content.type === 'text')
+        timeline.push(`delta ${update.content.text}`)
+      if (update.sessionUpdate !== 'user_message' && update.sessionUpdate !== 'state_update') return
+      updates.push(notification)
+      timeline.push(line(notification))
+    },
+    ...userAnswers(approve)
   })
   const pump = live.run()
   const idles = (): number => timeline.filter((entry) => entry.startsWith('idle')).length
@@ -269,8 +272,8 @@ describe.skipIf(!executable)('0348 AT-01 OpenCode 에이전트 포트(실제 CLI
       expect(sessionId).toMatch(/^ses_/)
 
       let atResolve: string[] = []
-      const response = await c.live
-        .acp!.prompt({
+      const response = await c.live.acp
+        .prompt({
           sessionId,
           prompt: [{ type: 'text', text: 'acp port second' }],
           idempotencyKey: 'k-second'
@@ -280,7 +283,7 @@ describe.skipIf(!executable)('0348 AT-01 OpenCode 에이전트 포트(실제 CLI
           return value
         })
       expect(atResolve).toContain(`user_message ${response.messageId}`)
-      const again = await c.live.acp!.prompt({
+      const again = await c.live.acp.prompt({
         sessionId,
         prompt: [{ type: 'text', text: 'acp port second' }],
         idempotencyKey: 'k-second'
@@ -315,7 +318,7 @@ describe.skipIf(!executable)('0348 AT-01 OpenCode 에이전트 포트(실제 CLI
     const c = open('fold first')
     try {
       await c.seen('delta looking')
-      const folded = c.live.acp!.prompt({
+      const folded = c.live.acp.prompt({
         sessionId: c.updates[0]!.sessionId,
         prompt: [{ type: 'text', text: 'fold second' }]
       })
@@ -364,10 +367,10 @@ describe.skipIf(!executable)('0348 AT-01 OpenCode 에이전트 포트(실제 CLI
     try {
       await c.seen('delta a')
       const sessionId = c.updates[0]!.sessionId
-      await c.live.acp!.cancel({ sessionId })
+      await c.live.acp.cancel({ sessionId })
       await c.until(1)
       expect(c.timeline.filter((entry) => entry.startsWith('idle'))).toEqual(['idle cancelled'])
-      const { messageId } = await c.live.acp!.prompt({
+      const { messageId } = await c.live.acp.prompt({
         sessionId,
         prompt: [{ type: 'text', text: 'after cancel' }]
       })

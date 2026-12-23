@@ -2,10 +2,12 @@
 // 모델·권한 모드·effort 는 값이 없으면 그대로이고, 에이전트·변형은 하네스 기본값이다 — 0352 전 OpenCode 는 둘을 prompt
 // 마다 실었고 없으면 기본값으로 보냈다(verify 1 D1). 받지 않는 에이전트·변형은 기본값으로 되돌려 그 설정 없이 보낸다.
 // 0364(S-12): 흉내 채널은 응답의 시작과 끝을 옛 이벤트 묶음 대신 ACP `state_update` 로 알린다.
+// 0366(S-12): 설정 요청은 SDK 연결로 간다.
 import { expect, it } from 'vitest'
 import type { AcpSessionConfigOption } from '../../../shared/acp/v2'
 import type { TurnContinuation, TurnRequest } from '../../adapters/common/turn'
-import { AcpPortError, type AcpAgentPort, type AcpClientPort } from '../../adapters/common/acp-port'
+import { fakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
+import { AcpPortError } from '../../adapters/common/acp-port'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { SessionRuntime } from './session-runtime'
@@ -27,18 +29,7 @@ function fixture(advertised: Record<string, string>, failures: Record<string, nu
   const log: string[] = []
   const pushed: TurnContinuation[] = []
   const config = { ...advertised }
-  let client: AcpClientPort | undefined
-  const announce = (): void =>
-    client?.update({
-      sessionId: 's1',
-      update: {
-        sessionUpdate: 'config_option_update',
-        configOptions: Object.entries(config).map(([id, value]) => option(id, value))
-      }
-    })
-  const acp: AcpAgentPort = {
-    prompt: async () => ({ messageId: 'm' }),
-    cancel: async () => {},
+  const { agent, client, settled } = fakeAcpAgent({
     setConfigOption: async (request) => {
       log.push(`set ${request.configId}=${String(request.value)}`)
       const code = failures[request.configId]
@@ -47,15 +38,24 @@ function fixture(advertised: Record<string, string>, failures: Record<string, nu
       announce()
       return { configOptions: Object.entries(config).map(([id, value]) => option(id, value)) }
     }
-  }
+  })
+  const announce = (): void =>
+    client.update({
+      sessionId: 's1',
+      update: {
+        sessionUpdate: 'config_option_update',
+        configOptions: Object.entries(config).map(([id, value]) => option(id, value))
+      }
+    })
   const answer = (): void => {
-    client?.update({ sessionId: 's1', update: { sessionUpdate: 'state_update', state: 'running' } })
-    client?.update({
+    client.update({ sessionId: 's1', update: { sessionUpdate: 'state_update', state: 'running' } })
+    client.update({
       sessionId: 's1',
       update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
     })
   }
   const live = {
+    agent,
     run: () => {
       answer()
       return new Promise(() => {})
@@ -70,17 +70,14 @@ function fixture(advertised: Record<string, string>, failures: Record<string, nu
     setPermissionMode: async (mode: string) => {
       log.push(`live-mode ${mode}`)
     },
-    interrupt: async () => undefined,
     setModel: async () => {},
     stopTask: async () => {},
-    backgroundTask: async () => false,
-    acp
+    backgroundTask: async () => false
   } as unknown as Channel
   const adapter = {
     id: 'claude',
     complete: async () => '',
-    sendMessage: (req: TurnRequest) => {
-      client = req.acpClient
+    sendMessage: () => {
       announce()
       return live
     },
@@ -95,6 +92,7 @@ function fixture(advertised: Record<string, string>, failures: Record<string, nu
   }
   const send = async (req: Partial<TurnRequest>): Promise<void> => {
     for await (const event of runtime.send({ ...base, ...req })) void event
+    await settled()
   }
   return { runtime, log, pushed, send }
 }

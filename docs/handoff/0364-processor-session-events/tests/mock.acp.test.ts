@@ -2,12 +2,14 @@
 //
 // 처리기는 ACP 갱신만 읽으므로, 갱신이 비면 개발 모드의 화면이 빈다. 시나리오마다 세션 확정 → 시작 → 내용 → 끝이 이 순서로
 // 한 번씩 나가고, 채널 실행(`run()`)은 갱신을 다 낸 뒤 풀리는지 본다. 어댑터 출력 묶음은 읽지 않는다.
+// 0366(S-12): 갱신 · 승인 · 중단은 채널의 ACP 연결로 오간다(ADR-030) — 승인을 기다리는 동안은 실제 하네스처럼 requires_action 이다.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
 import { MOCK_SCENARIO_IDS, type MockScenarioId } from '../../../shared/ipc'
 import type { TurnRequest } from '../common/turn'
 import { MockAdapter } from './mock'
+import { connectAcp, type ConnectedTurn } from '../common/acp-connection.testfixture'
 
 interface Note {
   sessionId: string
@@ -29,29 +31,47 @@ async function play(
   options: {
     sessionId?: string | null
     allow?: boolean
-    during?: (live: ReturnType<MockAdapter['sendMessage']>) => void
+    during?: (live: ConnectedTurn) => void
   } = {}
 ): Promise<{ notes: Note[]; labels: string[]; result: unknown }> {
   const notes: Note[] = []
-  const live = new MockAdapter(() => ({
-    enabled: true,
-    scenarioId,
-    contextUsageRatio: 0.3,
-    log: false
-  })).sendMessage({
-    sessionId: options.sessionId === undefined ? 's1' : options.sessionId,
-    text: '질문',
-    cwd: '/w',
-    extensions: { skills: [] },
-    acpClient: { update: (note) => void notes.push(note) },
-    requestApproval: async () => ({ behavior: options.allow === false ? 'deny' : 'allow' })
-  } as TurnRequest)
-  const done = live.run()
+  const live = connectAcp(
+    new MockAdapter(() => ({
+      enabled: true,
+      scenarioId,
+      contextUsageRatio: 0.3,
+      log: false
+    })).sendMessage({
+      sessionId: options.sessionId === undefined ? 's1' : options.sessionId,
+      text: '질문',
+      cwd: '/w',
+      extensions: { skills: [] }
+    } as TurnRequest),
+    {
+      update: (note) => void notes.push(note),
+      requestPermission: async (request) => ({
+        outcome: {
+          outcome: 'selected',
+          optionId: request.options.find(
+            ({ kind }) => kind === (options.allow === false ? 'reject_once' : 'allow_once')
+          )!.optionId
+        }
+      }),
+      createElicitation: async () =>
+        options.allow === false ? { action: 'cancel' } : { action: 'accept', content: {} }
+    }
+  )
+  let finished = false
+  const done = live.run().finally(() => (finished = true))
   if (options.during) {
     await vi.advanceTimersByTimeAsync(1)
     options.during(live)
   }
-  await vi.runAllTimersAsync()
+  // 시나리오의 지연은 가짜 시계가, 승인 왕복은 연결의 실제 배달이 넘긴다.
+  while (!finished) {
+    await vi.runAllTimersAsync()
+    await live.acp.settled()
+  }
   return { result: await done, notes, labels: notes.map(label) }
 }
 
@@ -72,7 +92,10 @@ describe('0364 IT-04 개발 모드 흉내 어댑터의 ACP 갱신', () => {
       const ends = labels.filter((name) => name.startsWith('idle('))
       expect(ends).toEqual([failing ? 'idle(error)' : 'idle(end_turn)'])
       expect(labels.at(-1)).toBe(ends[0])
-      expect(labels.filter((name) => name === 'running')).toHaveLength(1)
+      const started = labels.filter(
+        (name, index) => name === 'running' && labels[index - 1] !== 'requires_action'
+      )
+      expect(started).toHaveLength(1)
       expect(labels.length).toBeGreaterThan(3)
     }
   )
@@ -105,7 +128,10 @@ describe('0364 IT-04 개발 모드 흉내 어댑터의 ACP 갱신', () => {
   it('승인을 받으면 그 도구의 시작과 결과가 나가고, 거부하면 도구 없이 끝난다', async () => {
     const tools = (labels: string[]): string[] =>
       labels.filter((name) => / (in_progress|completed|failed|cancelled)$/.test(name))
-    expect(tools((await play('tool_approval')).labels)).toEqual(['Bash in_progress', ' completed'])
+    const allowed = await play('tool_approval')
+    expect(tools(allowed.labels)).toEqual(['Bash in_progress', ' completed'])
+    const waited = allowed.labels.indexOf('requires_action')
+    expect(allowed.labels.slice(waited, waited + 2)).toEqual(['requires_action', 'running'])
     const denied = await play('tool_approval', { allow: false })
     expect(tools(denied.labels)).toEqual([])
     expect(denied.labels.at(-1)).toBe('idle(end_turn)')

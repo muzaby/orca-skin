@@ -10,7 +10,11 @@
 import { describe, expect, it } from 'vitest'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 import { createAcpLifecycle } from './acp-lifecycle'
-import { ACP_ORIGIN_META, AcpPortError, type AcpClientPort } from './acp-port'
+import { ACP_ORIGIN_META, AcpPortError } from './acp-port'
+
+// 0366 S-12 정정(설계 턴): 수명 기계 출력의 타입은 그 인자에서 얻는다 — 포트 타입 이름에 기대지 않는다.
+// 받는 쪽이 던지는 경우는 연결이 막는다 — 0366 의 어댑터 연결 시험이 본다.
+type AcpOutput = Parameters<typeof createAcpLifecycle>[0]
 
 // 0360 S-12 정정(설계 턴): 수명 기계가 running 구간마다 구간 id 를 상태 갱신의 `_meta["com.orcinus-orca/segment"]` 로 싣는다
 // (0360 D-006). 그 키의 뜻은 0360 ST-02(`acp-lifecycle.segment.test.ts`)가 보고, 이 시험은 기록할 때 그 키만 떼고 그대로 판정한다.
@@ -28,8 +32,9 @@ function withoutSegment<T extends { update: object }>(note: T): T {
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function capture() {
   const updates: AcpUpdateSessionNotification[] = []
-  const client: AcpClientPort = {
-    update: (notification) => updates.push(withoutSegment(notification))
+  const client: AcpOutput = {
+    update: (notification) =>
+      updates.push(withoutSegment(notification) as AcpUpdateSessionNotification)
   }
   return { updates, client }
 }
@@ -286,24 +291,5 @@ describe('0347 ST-01 ACP 수명 기계', () => {
     life.close()
     life.bind('s1')
     expect(updates).toEqual([])
-  })
-
-  it('client 가 던져도 수명 기계는 계속 간다', () => {
-    let calls = 0
-    const life = createAcpLifecycle(
-      {
-        update: () => {
-          calls += 1
-          throw new Error('client failed')
-        }
-      },
-      's1'
-    )
-    expect(() => {
-      life.apply({ kind: 'running' })
-      life.apply({ kind: 'ended', stopReason: 'end_turn' })
-    }).not.toThrow()
-    expect(calls).toBe(2)
-    expect(life.state).toBe('idle')
   })
 })
