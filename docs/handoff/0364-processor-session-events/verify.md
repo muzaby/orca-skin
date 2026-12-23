@@ -251,3 +251,66 @@ AT-01 의 조립에 대본 19 를 넣어 `5871cdf` 와 head 의 DB 행 · 창 �
 - plan `[검증자 기입] 파생 이슈`: D5 닫음 · D6 추가.
 - INDEX: 0364 행 → verify / RETURN_TO_PLAN / Claude · 라운드 4 · H5 후보 행의 0364 표기. `8d85b034` · `7fdc53cb` 는 `git cat-file -t` = commit 이고 `origin/main` 의 조상이 아니라 브랜치 해시로 적었다.
 - 후보 표: 새 행 없음 — D6 의 처리는 설계자가 정한다.
+
+## 판정 — verify 4회째: **PASS**
+
+막는 발견 0(고침 구현자 0 · 설계자 0)이다. 게이트 PASS · head CI green 이고, D6 은 약속을 좁혀 닫혔고 D-068 의 두 줄은 앞 실행의 오류만 지운다. 다음 주체는 없다 — D-069 는 사용자 결정 대기로 남지만 plan 이 막지 않는다고 정했다.
+
+| 항목 | 값 |
+|---|---|
+| 검증 세션 | 새 세션 · 에이전트 `claude` · 구현 턴(`gemini`)과 다른 에이전트 |
+| 대상 | 구현 커밋 `5f1b89f6`(r4) · 설계 `9e87aca5` · `d9f9d1bb`(ΔV3) · 검증한 head `5f1b89f6` |
+| 확장 창 | verify 4회째 — 닫힘 · 사용자 요구 변경 ΔV로 다시 열린 노드: 없음 |
+| 기준선 | 구현 커밋이 바꾼 plan 규범 행: 없음(`[구현자 기입]` r4 만) · `tests/`·`gate.json` 의 설계 커밋 밖 변경 0 · Hook-Override 0(`check-handoff.mjs --range 4393e566^..HEAD` 12 커밋 위반 0) |
+| 게이트 | [`evidence/gate/verify4.md`](evidence/gate/verify4.md) — **PASS** · 492 s / 600 s · 보호 시험 33/33 동일 · pair 16/16 · 변이 194(red 194 · green 0 · SKIP 0) · 찾은 것 0 |
+| CI | `ci.yml` run `51241830095` **통과** — vitest 파일 1414 통과 / 5 skip · 케이스 14872 통과(1 expected fail · 9 skip) · `node --test` 1576/1576 · lint 0 error(20 warning) · typecheck 통과 · 호스트 기동·preload 스모크 OK<br>`handoff.yml` run `51241830115` 통과 |
+| review 필요 | 불필요 — 게이트 회귀 없음 · 새어 나간 결함 보고 없음 |
+
+### 체크리스트
+
+생산 diff 는 `opencode/v1/acp-signals.ts` 두 줄이다(`git diff 7fdc53c..5f1b89f -- app` — 나머지는 IT-03 사본). 아래는 ΔV3 과 그 이웃 입력을 본 결과이고, 나머지 생산 코드는 다시 읽지 않았다.
+
+| # | 확인 | 결과 · 근거 |
+|---|---|---|
+| 1 | pair ↔ 설계 | ✅ IT-03 의 새 사례는 D-068 문장 그대로다(답 → idle → 세션 오류 → 다음 답의 끝이 `end_turn`). 실행 안의 오류가 남는 쪽은 같은 파일의 기존 사례 둘이 본다 |
+| 2 | production 경로 | ✅ IT-03 은 서버만 흉내 내고 실물 채널 · 신호 대응기 · 수명 기계를 지난다. 실물 OpenCode 1.19.0 통합 시험 2파일 5/5 통과(`opencode-acp-port` · `opencode-acp-content`) |
+| 3 | 핵심 자리 · 인용 · 동치 | ✅ C24(`acp-signals.ts:83-87`)의 인용이 AC8 · D-068 과 맞고 항 변이 `86-if1` 이 red · 등록 동치 0<br>§10 census C 재실행: 68줄, 미분류 0 · 목록만 0(D 도 0) |
+| 4 | Decision · Product/UX end-to-end | ✅ §5 · §8-B · AC8 · §10 이 D-067 의 두 예외를 같은 범위로 적어 D6 의 모순이 없다. `busy` → 오류 지움 → 끝 사유 → 창 실패 판독(`session-facts.ts`)이 이어진다 |
+| 5 | diff 실패 모드 | ✅ 아래 "이웃 입력" 일곱 |
+| 6 | 역방향 탐색 | ✅ `scan-surface.sh 7fdc53c..HEAD`: 미사용 export 0 · 형제 비대칭 0 · 시험에만 쓰는 이름 둘(`openCodeEnded` · `OpenCodeReceivedInput`)은 같은 파일 안에서 쓰고 r4 diff 밖이다 |
+| 7 | 사람 실기 경계 | ✅ 없음 |
+| 8 | 운영 산출물 | ✅ `[구현자 기입]` r4 다섯 필드 · trailer 파싱 · `handoff.yml` 통과 · 바뀐 `AGENTS.md` 없음 |
+
+#### 이웃 입력 — r3(두 줄을 뺀 트리) ↔ r4
+
+IT-03 의 서버 흉내로 첫 답을 끝낸 뒤 이어서 넣었다(임시 worktree, 커밋하지 않음).
+
+| 이어서 넣은 것 | r3 의 끝 | r4 의 끝 |
+|---|---|---|
+| 늦은 오류 → 둘째 입력이 `busy` 뒤 자기 오류로 실패 | `idle(error)` · 새 오류 | 같음 — 새 오류가 남는다 |
+| 늦은 오류 → 둘째 입력이 `busy` → `idle` → 자기 오류 | `idle(error)` · 새 오류 | 같음 — 새 오류가 남는다 |
+| 늦은 오류 → `idle` 재알림 둘 | 갱신 없음 | 같음 |
+| 늦은 오류 → 하네스가 스스로 돈 실행 | `idle(error)` | `idle(end_turn)` |
+| 늦은 오류 둘 → 둘째 답(중간에 `busy` 한 번 더) → 늦은 오류 → 셋째 답 | 두 답 모두 `idle(error)` | 두 답 모두 `idle(end_turn)` |
+| 늦은 답 메시지 갱신(중단 오류) → 둘째 답 | `idle(end_turn)` | 같음 |
+| 둘째 입력을 넘기는 동안 늦은 오류(수락 전) | 갱신 없이 채널이 닫힌다 | 같음 — §10 (ΔV2) 선언 경계 · 후보 ② |
+
+### 발견
+
+| ID | 발견 | 출처 | 처리 | 근거 |
+|---|---|---|---|---|
+| — | 새 발견 없음 | — | — | — |
+
+- D6: 닫힘 — §5 세 행 · §8-B · AC8 이 D-067 로 좁혀져 코드와 맞고, 결함은 §10 선언 경계와 INDEX 후보 ③ 에 있다.
+- D-069(사용자 결정 대기): 불필요 — plan 이 §8-B "나빠짐" 셋을 계약으로 적고 verify 4 를 막지 않는다고 정했다. INDEX 후보 ④ 로 남는다.
+
+### 사람 vs 에이전트
+
+- 사람 실기로 남긴 것: 없음. 사용자 결정으로 남은 것: D-069.
+- 이 세션에서 못 본 것: 실물 서버에서 답 뒤에 예외를 일으킨 N2 차례 자체(통합 시험에 그 사례가 없다) · plan §22 의 앱 조립 비교 1,776 대본의 재실행 · DB 시험의 로컬 실행(better-sqlite3 미빌드 — CI 가 덮는다).
+
+### 갱신한 곳
+
+- plan `[검증자 기입] 파생 이슈`: D6 닫음.
+- INDEX: 0364 행을 archive history 로 옮김 · H5 후보 행의 0364 표기 PASS. `9e87aca5` · `d9f9d1bb` · `5f1b89f6` 은 `git cat-file -t` = commit 이고 `origin/main` 의 조상이 아니라 브랜치 해시로 적었다.
+- 후보 표: 새 행 없음 — 0364 행(①~④)이 그대로 남는다.
