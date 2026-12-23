@@ -1,8 +1,8 @@
 // 0345 AT-01 · R-01 — 프로토콜 계층 결정과 규칙·현재 상태 문서(보호 시험 · 설계 턴 작성, 구현자 수정 불가).
 //
 // ADR-015 가 결정(에이전트 포트만 ACP v2 · 호스트 간은 Orcinus orca 규약 · NormalizedEvent 퇴역)과 그 근거 자리를
-// 갖고, 목록·라우팅·용어·규칙 문서가 그것을 가리키며, 옛 규칙("NormalizedEvent 이름 유지")이 남지 않았는지 본다.
-// 문장은 구현자가 쓴다 — 여기서는 경로·링크·이름 앵커만 잠근다.
+// 갖고, 목록·라우팅·용어·규칙 문서가 그것을 가리키는지 본다. 문장은 구현자가 쓴다 — 여기서는 경로·링크·이름 앵커만
+// 잠근다. 0365 S-12: 옛 이벤트가 없어져 네이밍 문장 · 정규화 계층 2절 · IPC 계약 3절 · 용어집은 후속 계약만 말한다.
 
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -86,34 +86,34 @@ describe('0345 AT-01 프로토콜 계층 결정과 문서', () => {
     expect(adr012).toContain('5. 턴 이벤트에 순번을 두지 않는다.')
   })
 
-  it('Node 쪽 작업 규칙이 NormalizedEvent 이름을 더는 잠그지 않고 ADR-015 를 가리킨다', () => {
+  it('Node 쪽 작업 규칙의 네이밍 문장이 옛 이벤트 이름 없이 후속 계약과 ADR-015 를 가리킨다', () => {
     const naming = read('app/src/AGENTS.md')
       .split('\n')
       .find((line) => line.startsWith('- **네이밍**'))
     expect(naming).toBeDefined()
-    expect(naming).not.toContain('`SessionAdapter` · `NormalizedEvent` · `adapters/` 이름은 유지')
+    expect(naming).not.toContain('NormalizedEvent')
     expect(naming).toContain('`SessionAdapter` · `adapters/` 이름은 유지')
+    expect(naming).toContain('shared/acp/v2.ts')
+    expect(naming).toContain('shared/session-events.ts')
     expect(naming).toContain(ADR_LINK)
   })
 
-  it('정규화 계층 문서와 채널 계약의 NormalizedEvent 절이 후속 계약과 퇴역 대응표를 가리킨다', () => {
-    const runtime = section(
-      read('docs/arch/backend/provider-runtime.md'),
-      /^## 2\. NormalizedEvent/
-    )
-    const contract = section(read('docs/IPC_CONTRACT.md'), /^## 3\. NormalizedEvent variant 정의/)
+  it('정규화 계층 문서의 2절과 채널 계약의 3절이 후속 계약을 서술하고 옛 이벤트를 말하지 않는다', () => {
+    const runtime = section(read('docs/arch/backend/provider-runtime.md'), /^## 2\. /)
+    const contract = section(read('docs/IPC_CONTRACT.md'), /^## 3\. /)
     for (const text of [runtime, contract]) {
       expect(text).toContain(ADR_LINK)
       expect(text).toContain('shared/acp/v2.ts')
       expect(text).toContain('shared/session-events.ts')
-      expect(text).toContain('RetiredEventSuccessors')
+      expect(text).not.toMatch(/NormalizedEvent|RetiredEventSuccessors/)
     }
+    expect(runtime).toContain('adapters/common/harness-event.ts')
   })
 
-  it('용어집이 에이전트 포트·세션 이벤트를 정의하고 NormalizedEvent 행이 퇴역을 가리킨다', () => {
+  it('용어집이 에이전트 포트·세션 이벤트를 정의하고 옛 이벤트 행이 없다', () => {
     const glossary = read('docs/GLOSSARY.md')
     expect(row(glossary, '에이전트 포트')).toContain('app/src/shared/acp/v2.ts')
     expect(row(glossary, '세션 이벤트')).toContain('app/src/shared/session-events.ts')
-    expect(row(glossary, 'NormalizedEvent')).toContain(ADR_LINK)
+    expect(() => row(glossary, 'NormalizedEvent')).toThrow()
   })
 })

@@ -75,9 +75,7 @@ async function run(sequence: unknown[]): Promise<AcpUpdateSessionNotification[]>
     extensions: { skills: [] },
     acpClient: { update: (notification) => notes.push(notification) }
   })
-  void (async () => {
-    for await (const _ of live.eventBatches) void _
-  })().catch(() => undefined)
+  void live.run().catch(() => undefined)
   for (let i = 0; i < 20; i++) await flush()
   // 닫기 전까지의 갱신만 본다 — 닫으면 수명 기계가 idle(cancelled)로 끝낸다.
   const seen = [...notes]

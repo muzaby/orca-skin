@@ -231,9 +231,7 @@ async function open(text: string, promptUuid: string, extra: Partial<TurnRequest
   }
   const prepared = await adapter.prepareTurn(request, AbortSignal.timeout(scaleMs(30_000)))
   const live: LiveTurn = adapter.sendMessage({ ...request, prepared })
-  const pump = (async () => {
-    for await (const batch of live.eventBatches) void batch
-  })()
+  const pump = live.run()
   const until = async (): Promise<void> => {
     await vi.waitFor(
       () => {

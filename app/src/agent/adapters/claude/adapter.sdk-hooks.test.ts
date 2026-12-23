@@ -74,7 +74,7 @@ async function runTurn(extra: Partial<TurnRequest> = {}): Promise<Record<string,
     ...extra
   } as TurnRequest
   const live = await sendPrepared(new ClaudeAdapter(), request)
-  for await (const batch of live.eventBatches) void batch
+  await live.run()
   expect(h.queryMock, 'SDK query 가 불리지 않았다').toHaveBeenCalledOnce()
   return h.state.options ?? {}
 }

@@ -1,44 +1,31 @@
-// 0362 IT-02 — 어댑터가 내는 옛 이벤트의 필드는 모두 ACP 자리(표준 필드 · `_meta` · 확장 갱신)에서 되읽힌다.
-// 읽기 규칙은 이 파일의 표가 정본이다(0362 §10-A). 표에 없는 필드는 EXCLUDED 의 근거가 있어야 한다 — 필드가 늘면
-// 표본 타입(Required)이 typecheck 에서, 어댑터가 새 종류를 내면 종류 대조가 실행에서 깨진다.
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+// 0362 IT-02 · 0365 S-12 — 하네스 해석 결과(`HarnessEvent`)의 필드는 모두 ACP 자리(표준 필드 · `_meta` · 확장 갱신)에서
+// 되읽힌다. 읽기 규칙은 이 파일의 표가 정본이다(0362 §10-A). 표에 없는 필드는 EXCLUDED 의 근거가 있어야 한다 — 종류나
+// 필드가 늘거나 줄면 선언 파일과의 대조가 실행에서 깨진다(종류마다 첫 표본이 그 종류의 필드를 전부 갖는다).
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
-import type { NormalizedEvent } from '../../../shared/ipc'
 import { acpChildSession, acpChildToolRun } from '../../../shared/acp-child-session'
 import { createAcpContent } from './acp-content'
 import { OO_OUTPUT_CAPTURED_UPDATE, OO_SCHEDULES_UPDATE } from './acp-extensions'
 
-type Kind = NormalizedEvent['type']
-type Of<K extends Kind> = Extract<NormalizedEvent, { type: K }>
+/** 해석 결과 하나 — 종류와 필드는 실행 때 `harness-event.ts` 의 선언과 맞춘다. */
+type Sample = { type: string } & Record<string, unknown>
 type Update = Record<string, unknown> & {
   sessionUpdate: string
   _meta?: Record<string, unknown>
 }
 type Sent = { update: Update; session?: string }
-/** 봉투 필드를 뺀 전 필드 표본 — 필드가 늘면 typecheck 가 깨진다. */
-type Full<K extends Kind> = Required<Omit<Of<K>, 'sessionId' | 'messageKey' | 'messageKeySource'>> &
-  Pick<Of<K>, Extract<keyof Of<K>, 'sessionId'>>
 
 const KINDS = [
-  'artifact.published',
-  'chat.activity',
   'error',
   'input.echo',
   'input.received',
-  'message.cancelled',
-  'message.committed',
   'message.completed',
   'message.delta',
-  'message.queued',
   'message.reasoning',
   'message.reasoning.delta',
-  'message.submitted',
   'output.captured',
-  'permission.requested',
-  'permission.resolved',
-  'response.boundary',
   'session.compacted',
   'session.schedules',
   'session.updated',
@@ -47,29 +34,21 @@ const KINDS = [
   'tool.call.completed',
   'tool.call.retracted',
   'tool.call.started',
-  'turn.aborted',
-  'turn.ended',
-  'turn.retrying',
-  'worktree.preparing'
-] as const satisfies readonly Kind[]
-type Unlisted = Exclude<Kind, (typeof KINDS)[number]>
-const allListed: Unlisted extends never ? true : Unlisted = true
+  'turn.aborted'
+] as const
+type Kind = (typeof KINDS)[number]
 
-/** 모든 종류에서 빼는 필드 — 어댑터 출력의 사실이 아니다. */
+/** 모든 종류에서 빼는 필드 — 해석 결과의 사실이 아니다. */
 const ENVELOPE: Record<string, string> = {
-  sessionId: '알림 봉투 — 수명 기계가 묶은 채널 세션 id(IT-03 · IT-04 가 본다)',
-  messageKey: '송신기가 붙인다 — 어댑터는 싣지 않는다(D-012)',
-  messageKeySource: '송신기가 붙인다 — 어댑터는 싣지 않는다(D-012)'
+  sessionId: '알림 봉투 — 수명 기계가 묶은 채널 세션 id(IT-03 · IT-04 가 본다)'
 }
 /** 종류별로 빼는 필드와 근거. */
 const EXCLUDED: Partial<Record<Kind, Record<string, string>>> = {
   telemetry: {
-    userMessageUuid: '읽는 생산 소스 없음(어댑터 밖 grep 0)',
-    userMessageUuids: '읽는 생산 소스 없음(어댑터 밖 grep 0)',
-    queuedTurnCount: '읽는 생산 소스 없음(어댑터 밖 grep 0)'
-  },
-  'tool.call.completed': { artifact: '어댑터가 싣지 않는다 — 처리기가 붙인다' },
-  'output.captured': { responseId: '어댑터가 싣지 않는다 — 처리기가 붙인다' }
+    userMessageUuid: '읽는 생산 소스 없음(만드는 곳 claude/map.ts 뿐)',
+    userMessageUuids: '읽는 생산 소스 없음(만드는 곳 claude/map.ts 뿐)',
+    queuedTurnCount: '읽는 생산 소스 없음(만드는 곳 claude/map.ts 뿐)'
+  }
 }
 /** 내용 대응이 아니라 수명 기계 갱신이 싣는 종류 — 확인하는 시험. */
 const LIFECYCLE: Partial<Record<Kind, string>> = {
@@ -77,9 +56,6 @@ const LIFECYCLE: Partial<Record<Kind, string>> = {
   'input.received': '`user_message` messageId · content · `_meta` origin(D-014) — 0354 보호 시험',
   'input.echo': '삽입 `user_message` messageId — 0354 보호 시험',
   'turn.aborted': 'idle 끝 사유 cancelled — reason 을 읽는 생산 소스 없음(0350 보호 시험)'
-}
-const RETIRED: Partial<Record<Kind, string>> = {
-  'turn.ended': '끝은 idle 이다(ADR-015) — 읽는 생산 소스 없음'
 }
 
 const oo = (update: Update, name: string): unknown => update._meta?.[`com.orcinus-orca/${name}`]
@@ -97,18 +73,18 @@ const parentOf = (session: string | undefined): string | undefined =>
 const text = (update: Update): string => (update.content as { text: string }).text
 const firstText = (update: Update): string => (update.content as Array<{ text: string }>)[0]!.text
 
-/** 읽기 규칙 — ACP 갱신만 보고 옛 이벤트의 필드를 되살린다. */
+/** 읽기 규칙 — ACP 갱신만 보고 해석 결과의 필드를 되살린다. */
 type Row = {
   samples: Array<{
     name: string
-    before?: NormalizedEvent[]
-    event: NormalizedEvent
+    before?: Sample[]
+    event: Sample
   }>
   read(sent: Sent[]): Record<string, unknown>
 }
 
 const PARENT = 'toolu_parent'
-const startedParent: NormalizedEvent = {
+const startedParent: Sample = {
   type: 'tool.call.started',
   sessionId: 's1',
   toolRunId: PARENT,
@@ -126,30 +102,26 @@ const artifact = {
   publishedAt: 1
 }
 
-const messageDelta: Full<'message.delta'> & { type: 'message.delta' } = {
+const messageDelta: Sample = {
   type: 'message.delta',
   sessionId: 's1',
   delta: { text: '조각' },
   parentToolRunId: PARENT
 }
-const reasoningDelta: Full<'message.reasoning.delta'> & {
-  type: 'message.reasoning.delta'
-} = {
+const reasoningDelta: Sample = {
   type: 'message.reasoning.delta',
   sessionId: 's1',
   delta: { text: '생각 조각' },
   parentToolRunId: PARENT
 }
-const messageCompleted: Full<'message.completed'> & {
-  type: 'message.completed'
-} = {
+const messageCompleted: Sample = {
   type: 'message.completed',
   sessionId: 's1',
   nativeMessageId: 'msg_1',
   message: { text: '답' },
   parentToolRunId: PARENT
 }
-const reasoning: Full<'message.reasoning'> & { type: 'message.reasoning' } = {
+const reasoning: Sample = {
   type: 'message.reasoning',
   sessionId: 's1',
   nativeMessageId: 'msg_2',
@@ -157,7 +129,7 @@ const reasoning: Full<'message.reasoning'> & { type: 'message.reasoning' } = {
   signature: 'sig',
   parentToolRunId: PARENT
 }
-const toolStarted: Full<'tool.call.started'> & { type: 'tool.call.started' } = {
+const toolStarted: Sample = {
   type: 'tool.call.started',
   sessionId: 's1',
   nativeMessageId: 'msg_3',
@@ -168,9 +140,7 @@ const toolStarted: Full<'tool.call.started'> & { type: 'tool.call.started' } = {
   parentToolRunId: PARENT,
   editPreview: { kind: 'diff', hunks: 1 }
 }
-const toolCancelled: Omit<Full<'tool.call.completed'>, 'artifact'> & {
-  type: 'tool.call.completed'
-} = {
+const toolCancelled: Sample = {
   type: 'tool.call.completed',
   sessionId: 's1',
   nativeMessageId: 'msg_4',
@@ -187,12 +157,12 @@ const toolCancelled: Omit<Full<'tool.call.completed'>, 'artifact'> & {
     userFeedback: '아니요'
   }
 }
-const retracted: Full<'tool.call.retracted'> & { type: 'tool.call.retracted' } = {
+const retracted: Sample = {
   type: 'tool.call.retracted',
   sessionId: 's1',
   toolRunIds: ['toolu_1', 'toolu_2']
 }
-const subagent: Full<'subagent.task'> & { type: 'subagent.task' } = {
+const subagent: Sample = {
   type: 'subagent.task',
   sessionId: 's1',
   toolUseId: PARENT,
@@ -210,12 +180,7 @@ const subagent: Full<'subagent.task'> & { type: 'subagent.task' } = {
   isBackgrounded: true,
   background: true
 }
-const telemetry: Omit<
-  Full<'telemetry'>,
-  'userMessageUuid' | 'userMessageUuids' | 'queuedTurnCount'
-> & {
-  type: 'telemetry'
-} = {
+const telemetry: Sample = {
   type: 'telemetry',
   sessionId: 's1',
   usage: {
@@ -232,7 +197,7 @@ const telemetry: Omit<
     modelUsage: {}
   }
 }
-const compacted: Full<'session.compacted'> & { type: 'session.compacted' } = {
+const compacted: Sample = {
   type: 'session.compacted',
   sessionId: 's1',
   nativeMessageId: 'msg_5',
@@ -240,21 +205,19 @@ const compacted: Full<'session.compacted'> & { type: 'session.compacted' } = {
   preTokens: 900,
   postTokens: 100
 }
-const schedules: Full<'session.schedules'> & { type: 'session.schedules' } = {
+const schedules: Sample = {
   type: 'session.schedules',
   sessionId: 's1',
   schedules: [{ id: 'w1', schedule: '*/5 * * * *', recurring: true, prompt: '확인' }],
   pendingWakeup: true
 }
-const captured: Omit<Full<'output.captured'>, 'responseId'> & {
-  type: 'output.captured'
-} = {
+const captured: Sample = {
   type: 'output.captured',
   sessionId: 's1',
   artifact,
   toolRunId: 'toolu_1'
 }
-const sessionUpdated: Full<'session.updated'> & { type: 'session.updated' } = {
+const sessionUpdated: Sample = {
   type: 'session.updated',
   sessionId: 's1',
   patch: {
@@ -475,18 +438,19 @@ const ROWS: Partial<Record<Kind, Row>> = {
   }
 }
 
-function expected(event: NormalizedEvent): Record<string, unknown> {
-  const skip = { ...ENVELOPE, ...(EXCLUDED[event.type] ?? {}) }
+function expected(event: Sample): Record<string, unknown> {
+  const skip = { ...ENVELOPE, ...(EXCLUDED[event.type as Kind] ?? {}) }
   return defined(
     Object.fromEntries(Object.entries(event).filter(([key]) => !Object.hasOwn(skip, key)))
   )
 }
 
-function sentBy(before: NormalizedEvent[], event: NormalizedEvent): Sent[] {
+function sentBy(before: Sample[], event: Sample): Sent[] {
   let n = 0
   const content = createAcpContent(() => `id${++n}`)
-  content.map(before)
-  return content.map([event]).flatMap((signal) =>
+  const map = content.map as unknown as (events: Sample[]) => ReturnType<typeof content.map>
+  map(before)
+  return map([event]).flatMap((signal) =>
     signal.kind === 'update'
       ? [
           {
@@ -498,30 +462,68 @@ function sentBy(before: NormalizedEvent[], event: NormalizedEvent): Sent[] {
   )
 }
 
-function adapterSources(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name)
-    if (statSync(path).isDirectory()) return adapterSources(path)
-    return /\.ts$/.test(name) && !/\.test\.|testfixture/.test(name) ? [path] : []
+function parsed(rel: string): ts.SourceFile {
+  const path = fileURLToPath(new URL(rel, import.meta.url))
+  return ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true)
+}
+const fieldsOf = (members: ts.NodeArray<ts.TypeElement>): string[] =>
+  members.map((member) => {
+    if (!ts.isPropertySignature(member)) throw new Error(`필드가 아닌 멤버: ${member.getText()}`)
+    return member.name.getText()
   })
+
+/** `HarnessEvent` 선언의 종류 → 필드 이름. 합집합의 멤버마다 하나다. */
+function declared(): Map<string, string[]> {
+  const union = parsed('./harness-event.ts').statements.find(
+    (node): node is ts.TypeAliasDeclaration =>
+      ts.isTypeAliasDeclaration(node) && node.name.text === 'HarnessEvent'
+  )?.type
+  if (!union || !ts.isUnionTypeNode(union)) throw new Error('HarnessEvent 합집합이 없다')
+  const kinds = new Map<string, string[]>()
+  for (const member of union.types) {
+    const type =
+      ts.isTypeLiteralNode(member) &&
+      member.members.find(
+        (field): field is ts.PropertySignature =>
+          ts.isPropertySignature(field) && field.name.getText() === 'type'
+      )?.type
+    if (!type || !ts.isLiteralTypeNode(type) || !ts.isStringLiteral(type.literal))
+      throw new Error(`종류를 읽을 수 없는 멤버: ${member.getText()}`)
+    if (kinds.has(type.literal.text)) throw new Error(`두 번 선언한 종류: ${type.literal.text}`)
+    kinds.set(type.literal.text, fieldsOf((member as ts.TypeLiteralNode).members))
+  }
+  return kinds
 }
 
-describe('0362 IT-02 ACP 자리 — 옛 이벤트 필드를 ACP 만으로 되읽는다', () => {
-  it('종류 목록은 옛 이벤트 합집합 전부다', () => {
-    expect(allListed).toBe(true)
-    expect(new Set(KINDS).size).toBe(KINDS.length)
+/** 세션 패치(`shared/ipc.ts` 의 `SessionPatch`)의 필드 이름. */
+function patchFields(): string[] {
+  const patch = parsed('../../../shared/ipc.ts').statements.find(
+    (node): node is ts.InterfaceDeclaration =>
+      ts.isInterfaceDeclaration(node) && node.name.text === 'SessionPatch'
+  )
+  if (!patch) throw new Error('SessionPatch 선언이 없다')
+  return fieldsOf(patch.members)
+}
+
+describe('0362 IT-02 ACP 자리 — 하네스 해석 결과의 필드를 ACP 만으로 되읽는다', () => {
+  it('종류 목록은 HarnessEvent 합집합 전부이고, 종류마다 읽기 규칙이나 수명 기계 중 한 곳에 있다', () => {
+    expect([...declared().keys()].sort()).toEqual([...KINDS])
+    for (const kind of KINDS)
+      expect([kind, ROWS[kind] !== undefined, LIFECYCLE[kind] !== undefined]).toEqual([
+        kind,
+        LIFECYCLE[kind] === undefined,
+        LIFECYCLE[kind] !== undefined
+      ])
   })
 
-  it('어댑터 소스가 언급하는 옛 종류는 모두 읽기 규칙 · 수명 기계 · 퇴역 중 한 곳에 있다', () => {
-    const adapters = fileURLToPath(new URL('..', import.meta.url))
-    const text = adapterSources(adapters)
-      .map((path) => readFileSync(path, 'utf8'))
-      .join('\n')
-    const mentioned = KINDS.filter((kind) => text.includes(`'${kind}'`))
-    const placed = (kind: Kind): boolean =>
-      ROWS[kind] !== undefined || LIFECYCLE[kind] !== undefined || RETIRED[kind] !== undefined
-    expect(mentioned.filter((kind) => !placed(kind))).toEqual([])
-    expect(mentioned.length).toBeGreaterThanOrEqual(18)
+  it('종류마다 첫 표본이 선언한 필드를 전부 갖고, 뺀 필드는 근거가 있다', () => {
+    const fields = declared()
+    for (const [kind, row] of Object.entries(ROWS) as Array<[Kind, Row]>)
+      expect([
+        kind,
+        ...[...Object.keys(row.samples[0]!.event), ...Object.keys(EXCLUDED[kind] ?? {})].sort()
+      ]).toEqual([kind, ...fields.get(kind)!.sort()])
+    expect(Object.keys(sessionUpdated.patch as object).sort()).toEqual(patchFields().sort())
   })
 
   for (const [kind, row] of Object.entries(ROWS) as Array<[Kind, Row]>)

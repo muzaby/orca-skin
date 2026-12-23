@@ -1,8 +1,9 @@
-// 0345 IT-02 · AR-02 — 호스트 간 세션 이벤트의 이름·ACP 동봉 규칙·퇴역 대응표(보호 시험 · 설계 턴 작성, 구현자 수정 불가).
+// 0345 IT-02 · AR-02 — 호스트 간 세션 이벤트의 이름·ACP 동봉 규칙(보호 시험 · 설계 턴 작성, 구현자 수정 불가).
 //
-// `src/shared/session-events.ts` 의 이름 목록과 이벤트별 ACP 값 표, `src/shared/ipc.ts` 의 퇴역 대응표가 plan §5 표와
-// 같은지 컴파일러로 본다. 두 선언 자리가 스스로 거는 검사(빠짐·남음 · 모든 갱신 종류가 실림 · 이름이 ACP 와 겹치지
-// 않음)는 그 파일의 진단으로 드러난다. 새 어휘 파일은 타입만 내고, ipc.ts 의 런타임 출력은 새 파일을 부르지 않는다.
+// `src/shared/session-events.ts` 의 이름 목록과 이벤트별 ACP 값 표가 plan §5 표와 같은지 컴파일러로 본다. 선언 자리가
+// 스스로 거는 검사(빠짐·남음 · 모든 갱신 종류가 실림 · 이름이 ACP 와 겹치지 않음)는 그 파일의 진단으로 드러난다. 어휘
+// 파일은 타입만 내고, ipc.ts 의 런타임 출력은 그 파일을 부르지 않는다. 옛 이벤트 합집합과 퇴역 대응표는 공용 모듈이
+// 내보내지 않는다(0365 S-12 — 옛 종류가 없어져 대응표가 가리킬 것이 없다).
 
 import { readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -68,7 +69,6 @@ function compile(content: string, checked: string[]): string[] {
 }
 
 const FIXTURE = `import type * as Acp from './acp/v2'
-import type { NormalizedEvent, RetiredEventSuccessors } from './ipc'
 import type { SessionEventAcpValues, SessionEventType } from './session-events'
 
 type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
@@ -101,40 +101,6 @@ same<SessionEventAcpValues['worktree.progress'], never>(true)
 // 포트의 모든 갱신 종류가 어느 이벤트엔가 실린다.
 same<Exclude<Acp.AcpSessionUpdateKind, Extract<SessionEventAcpValues[SessionEventType], { sessionUpdate: string }>['sessionUpdate']>, never>(true)
 
-// 퇴역 대응표 — 지금 에이전트 호스트가 내는 이벤트 종류 전부가 칸을 갖고, 칸은 plan §5 표와 같다.
-// 0363(S-12): 백그라운드 사실 · 원본 기록은 ACP 확장으로 옮겨 옛 종류 여섯 칸이 표에서 빠진다.
-same<keyof RetiredEventSuccessors, NormalizedEvent['type']>(true)
-same<RetiredEventSuccessors, {
-  'response.boundary': []
-  'session.updated': ['session.info']
-  'worktree.preparing': ['worktree.progress']
-  'message.delta': ['session.message']
-  'message.queued': ['prompt.queued']
-  'input.echo': []
-  'input.received': ['session.message']
-  'session.schedules': ['session.schedules']
-  'message.committed': ['session.message', 'prompt.accepted']
-  'message.cancelled': ['prompt.cancelled']
-  'message.submitted': []
-  'chat.activity': ['session.activity']
-  'session.compacted': ['session.compaction']
-  'message.completed': ['session.message']
-  'message.reasoning': ['session.message']
-  'message.reasoning.delta': ['session.message']
-  'tool.call.started': ['session.tool']
-  'tool.call.completed': ['session.tool']
-  'tool.call.retracted': ['session.tool']
-  'artifact.published': ['artifact.published']
-  'output.captured': ['artifact.published']
-  'subagent.task': ['session.task']
-  telemetry: ['session.state']
-  error: ['session.state']
-  'turn.retrying': ['session.notice']
-  'turn.aborted': ['session.state']
-  'turn.ended': []
-  'permission.requested': ['session.permission']
-  'permission.resolved': ['session.permission']
-}>(true)
 `
 
 const emitted = (path: string): string =>
@@ -142,9 +108,21 @@ const emitted = (path: string): string =>
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 }
   }).outputText
 
-describe('0345 IT-02 호스트 간 세션 이벤트 어휘와 퇴역 대응표', () => {
-  it('이름·ACP 값 표·퇴역 대응표가 plan 과 같고 선언 자리의 검사가 통과한다', () => {
-    expect(compile(FIXTURE, [EVENTS, IPC])).toEqual([])
+describe('0345 IT-02 호스트 간 세션 이벤트 어휘', () => {
+  it('이름·ACP 값 표가 plan 과 같고 선언 자리의 검사가 통과한다', () => {
+    expect(compile(FIXTURE, [EVENTS])).toEqual([])
+  })
+
+  it('옛 이벤트 합집합과 퇴역 대응표는 공용 모듈이 내보내지 않는다', () => {
+    const probe = `import type { NormalizedEvent } from './ipc'
+import type { RetiredEventSuccessors } from './ipc'
+export type Probe = [NormalizedEvent, RetiredEventSuccessors]
+`
+    // 내보내지 않는 이름(TS2305) — 비슷한 이름이 있으면 그 이름을 권하는 TS2724 로 온다.
+    expect(compile(probe, [IPC]).map((line) => line.replace(/^\S+ /, ''))).toEqual([
+      expect.stringMatching(/^TS(?:2305|2724) .*'NormalizedEvent'/),
+      expect.stringMatching(/^TS(?:2305|2724) .*'RetiredEventSuccessors'/)
+    ])
   })
 
   it('새 어휘 파일은 타입만 내고, ipc.ts 의 런타임 출력은 새 파일을 부르지 않는다', () => {
@@ -156,6 +134,5 @@ describe('0345 IT-02 호스트 간 세션 이벤트 어휘와 퇴역 대응표',
     const ipc = emitted(IPC)
     expect(ipc).not.toContain('session-events')
     expect(ipc).not.toContain('background-task')
-    expect(ipc).not.toContain('RetiredEventSuccessors')
   })
 })

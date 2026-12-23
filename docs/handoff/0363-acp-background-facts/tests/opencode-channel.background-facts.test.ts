@@ -3,16 +3,16 @@
 //
 // 백그라운드 task 도구가 띄운 하위 세션 하나가 끝나는 흐름(0356 IT-02 와 같은 입력)에 bash 진행 갱신 둘을 더해, 채널이
 // 해석한 사실(작업 시작 · 도구 호출 반환 · bash 진행 둘 · 작업 끝 알림)이 받은 차례로 `_com.orcinus-orca/background_fact`
-// (몸통 `fact`)로 온다. 둘째 bash 갱신은 이벤트 없이 사실만 있는 해석 결과다. 알림 세션 = 사실의 세션(채널 세션)이고 옛
-// 묶음 필드(`providerEvents`)는 없다(0362 D-015 · D-019). OpenCode 는 원본 기록을 내지 않는다.
-// 사실은 그 사실을 해석한 이벤트의 묶음보다 먼저 온다 — 처리기가 그 묶음의 이벤트보다 먼저 넘기던 차례다(0362 D-008).
-// 살아 있는 채널의 다음 제출에서 제출 응답 전에 받은 이벤트의 묶음은 입력 묶음 뒤로 미뤄지고, 그 묶음의 사실도 함께
-// 미뤄진다(0363 D-038).
+// (몸통 `fact`)로 온다. 둘째 bash 갱신은 갱신 없이 사실만 있는 해석 결과다. 알림 세션 = 사실의 세션(채널 세션)이다(0362
+// D-015 · D-019). OpenCode 는 원본 기록을 내지 않는다.
+// 사실은 그 사실을 해석한 하네스 신호의 ACP 갱신 바로 뒤, 다음 신호의 갱신 앞에 온다(0365 S-12 · D-073). 살아 있는
+// 채널의 다음 제출에서 제출 응답 전에 받은 신호는 갱신과 사실이 함께 미뤄져, 서버가 입력을 받은 뒤 받은 차례로 온다.
+// 서버가 거절하면 둘 다 버린다(0364 D-052).
 
 import type { Event } from '@opencode-ai/sdk/v2/client'
 import { describe, expect, it, vi } from 'vitest'
 import type { AcpSessionUpdate } from '../../../../shared/acp/v2'
-import type { LiveTurn, ProviderMessageBatch } from '../../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../../node/adapters/common/types'
 import type { TurnRequest } from '../../common/turn'
 import { assistantMessage, openCodeEvent as event, textPart } from './adapter.testfixture'
 import { openCodeChannel } from './channel'
@@ -22,7 +22,6 @@ vi.mock('../../../../node/infra/error-report', () => ({ reportError: vi.fn() }))
 
 const FACT = '_com.orcinus-orca/background_fact'
 const RECORD = '_com.orcinus-orca/provider_message'
-const BATCH = '(batch)'
 type Json = Record<string, unknown>
 
 const waitState = (fn: () => void): Promise<void> => vi.waitFor(fn, { interval: 2 })
@@ -51,9 +50,11 @@ function harness(submit: () => Promise<unknown> = async () => ({})) {
   }
   const notes: { sessionId: string; update: AcpSessionUpdate }[] = []
   const extensions: { sessionId: string; update: Json & { sessionUpdate: string } }[] = []
-  const batches: ProviderMessageBatch[] = []
-  // 받은 차례 — 사실 알림은 FACT, 묶음은 BATCH.
+  // 받은 차례 — 사실은 종류와 단계, 이 세션의 ACP 갱신은 종류와 대상 · 상태. 백그라운드 목록만 바뀐 상태 갱신은 받는 즉시
+  // 오므로 뺀다(0356).
   const order: string[] = []
+  // 처리기가 갱신을 받는 자리 — 그 안에서 채널을 닫는 사례가 쓴다.
+  const client: { received?: (label: string) => void } = {}
   const promptAsync = vi.fn(submit)
   const connection = {
     client: {
@@ -84,21 +85,27 @@ function harness(submit: () => Promise<unknown> = async () => ({})) {
     text: 'initial',
     extensions: { skills: [] },
     acpClient: {
-      update: (note: { sessionId: string; update: AcpSessionUpdate }) => notes.push(note),
+      update: (note: { sessionId: string; update: AcpSessionUpdate }) => {
+        notes.push(note)
+        const update = note.update as unknown as Json
+        if (note.sessionId !== 's1' || update.background !== undefined) return
+        const label = [update.sessionUpdate, update.toolCallId, update.status ?? update.state]
+          .filter(Boolean)
+          .join(' ')
+        order.push(`(${label})`)
+        client.received?.(label)
+      },
       extension: (note: { sessionId: string; update: Json & { sessionUpdate: string } }) => {
-        if (note.update.sessionUpdate === FACT) order.push(FACT)
+        const fact = note.update.fact as Json | undefined
+        if (fact)
+          order.push([fact.type, fact.toolUseId ?? '', fact.phase].filter(Boolean).join(' '))
         extensions.push(structuredClone(note))
       }
     }
   } as unknown as TurnRequest
   push(event('server.connected', {}))
   const live: LiveTurn = openCodeChannel(req, async () => connection, undefined, undefined)
-  void (async () => {
-    for await (const batch of live.eventBatches as AsyncIterable<ProviderMessageBatch>) {
-      batches.push(batch)
-      order.push(BATCH)
-    }
-  })().catch(() => undefined)
+  void live.run().catch(() => undefined)
   const lists = (): unknown[] =>
     notes.flatMap((note) =>
       note.sessionId === 's1' &&
@@ -113,8 +120,8 @@ function harness(submit: () => Promise<unknown> = async () => ({})) {
     promptAsync,
     notes,
     extensions,
-    batches,
     order,
+    client,
     lists,
     async started(): Promise<string> {
       await waitState(() => expect(promptAsync).toHaveBeenCalled())
@@ -159,13 +166,13 @@ const backgroundTask = (status: 'running' | 'completed', messageID = 'a1'): Even
     }
   } as never)
 
-const shell = (status: 'running' | 'completed', output: string): Event =>
+const shell = (status: 'running' | 'completed', output: string, messageID = 'a1'): Event =>
   event('message.part.updated', {
     sessionID: 's1',
     part: {
       id: 'shell-1',
       sessionID: 's1',
-      messageID: 'a1',
+      messageID,
       type: 'tool',
       callID: 'call-shell',
       tool: 'bash',
@@ -180,7 +187,7 @@ const shell = (status: 'running' | 'completed', output: string): Event =>
   } as never)
 
 describe('0363 IT-02 OpenCode 채널의 백그라운드 사실', () => {
-  it('해석한 사실이 받은 차례로 그 묶음보다 먼저 확장 알림으로 오고, 알림 세션 = 사실 세션이며 묶음에는 옛 필드가 없다', async () => {
+  it('해석한 사실이 그 신호의 갱신 바로 뒤에 받은 차례로 확장 알림으로 오고, 알림 세션 = 사실 세션이다', async () => {
     const h = harness()
     const prompt = await h.started()
     h.push(
@@ -190,7 +197,7 @@ describe('0363 IT-02 OpenCode 채널의 백그라운드 사실', () => {
       } as never)
     )
     h.push(backgroundTask('completed'))
-    // bash 시작(이벤트 + 사실) 뒤 출력만 늘어난 갱신 — 둘째 해석 결과에는 이벤트 없이 사실만 있다.
+    // bash 시작(갱신 + 사실) 뒤 출력만 늘어난 갱신 — 둘째 해석 결과에는 갱신 없이 사실만 있다.
     h.push(shell('running', ''))
     h.push(shell('running', 'a.txt'))
     h.push(
@@ -226,8 +233,23 @@ describe('0363 IT-02 OpenCode 채널의 백그라운드 사실', () => {
         return [fact]
       })
     await waitState(() => expect(facts()).toHaveLength(5))
-    // 사실은 그 묶음보다 먼저 온다 — 마지막 사실 뒤에도 그 사실의 묶음이 온다.
-    await waitState(() => expect(h.order.at(-1)).toBe(BATCH))
+    expect(h.order).toEqual([
+      '(config_option_update)',
+      '(session_info_update)',
+      '(user_message)',
+      '(state_update running)',
+      '(subagent_update)',
+      '(tool_call_content_chunk call-task)',
+      '(tool_call_update call-task in_progress)',
+      '(tool_call_update call-task completed)',
+      'background.task call-task started',
+      'background.call call-task returned',
+      '(tool_call_update call-shell in_progress)',
+      'background.call call-shell progress',
+      'background.call call-shell progress',
+      '(user_message)',
+      'background.task call-task notification'
+    ])
     const task = 'opencode:["job","call-task"]'
     expect(facts()).toEqual([
       expect.objectContaining({
@@ -254,7 +276,7 @@ describe('0363 IT-02 OpenCode 채널의 백그라운드 사실', () => {
         phase: 'progress',
         result: ''
       }),
-      // 출력만 늘어난 갱신의 사실 — 그 해석 결과에는 이벤트가 없다.
+      // 출력만 늘어난 갱신의 사실 — 그 해석 결과에는 ACP 갱신이 없다.
       expect.objectContaining({
         type: 'background.call',
         toolUseId: 'call-shell',
@@ -273,15 +295,25 @@ describe('0363 IT-02 OpenCode 채널의 백그라운드 사실', () => {
     expect(new Set(sources.map((value) => value.generation)).size).toBe(1)
     expect(sources.map((value) => value.sequence)).toEqual([1, 2, 3, 4, 5])
     expect(sources.every((value) => value.replay === false)).toBe(true)
-    expect(h.batches.length).toBeGreaterThan(0)
-    for (const batch of h.batches) expect(batch).not.toHaveProperty('providerEvents')
   })
 
-  it('다음 제출의 응답 전에 받은 사실은 그 묶음과 함께 미뤄져, 입력 묶음 뒤 · 그 묶음보다 먼저 온다', async () => {
+  /** 앞 응답을 끝낸 뒤 다음 입력을 넘기고, 서버가 답하기 전에 그 입력의 실행과 백그라운드 작업이 온다. */
+  async function submitting(settle: (accept: () => void, reject: () => void) => void): Promise<{
+    h: ReturnType<typeof harness>
+    before: string[]
+    after: string[]
+    settled: unknown
+  }> {
     let calls = 0
-    let accept: (() => void) | undefined
+    let accept!: () => void
+    let reject!: () => void
     const h = harness(() =>
-      calls++ === 0 ? Promise.resolve({}) : new Promise((resolve) => (accept = () => resolve({})))
+      calls++ === 0
+        ? Promise.resolve({})
+        : new Promise((resolve, fail) => {
+            accept = () => resolve({})
+            reject = () => fail(new Error('서버가 받지 않았다'))
+          })
     )
     const first = await h.started()
     h.push(
@@ -299,7 +331,10 @@ describe('0363 IT-02 OpenCode 채널의 백그라운드 사실', () => {
       ).toBe(true)
     )
     const mark = h.order.length
-    void h.live.pushTurn!({ text: 'second', promptUuid: 'p2' })
+    const pushed = h.live.pushTurn!({ text: 'second', promptUuid: 'p2' }).then(
+      (outcome) => outcome,
+      (error: unknown) => error
+    )
     await waitState(() => expect(h.promptAsync).toHaveBeenCalledTimes(2))
     const { messageID: second } = (
       h.promptAsync.mock.calls[1] as unknown as [{ messageID: string }]
@@ -318,38 +353,64 @@ describe('0363 IT-02 OpenCode 채널의 백그라운드 사실', () => {
       } as never)
     )
     h.push(backgroundTask('completed', 'a2'))
-    // 채널이 이 이벤트를 받았다 — 0356 백그라운드 목록 갱신은 받는 즉시 온다.
+    h.push(shell('running', '', 'a2'))
+    // 채널이 이 이벤트들을 받았다 — 0356 백그라운드 목록 갱신은 받는 즉시 온다.
     await waitState(() => expect(h.lists().length).toBeGreaterThan(0))
-    // 받은 차례 — 사실 · 입력 묶음(input.echo) · 그 밖의 묶음. 다음 제출 뒤만 본다.
-    const timeline = (): string[] => {
-      let k = 0
-      return h.order
-        .map((entry) =>
-          entry === FACT
-            ? 'fact'
-            : h.batches[k++]!.events.some((value) => value.type === 'input.echo')
-              ? 'echo'
-              : 'batch'
-        )
-        .slice(mark)
-    }
-    expect(timeline()).toEqual([])
-    accept!()
-    await waitState(() => expect(timeline().filter((value) => value === 'fact')).toHaveLength(2))
-    await waitState(() => expect(h.order.at(-1)).toBe(BATCH))
-    const seen = timeline()
-    expect(seen[0]).toBe('echo')
-    expect(seen.slice(seen.indexOf('fact'), seen.lastIndexOf('fact') + 2)).toEqual([
-      'fact',
-      'fact',
-      'batch'
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    const before = h.order.slice(mark)
+    settle(accept, reject)
+    const settled = await pushed
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    return { h, before, after: h.order.slice(mark), settled }
+  }
+
+  it('다음 제출의 응답 전에 받은 신호는 갱신과 사실이 함께 미뤄져, 받아들인 뒤 받은 차례로 온다', async () => {
+    const { h, before, after } = await submitting((accept) => accept())
+    expect(before).toEqual([])
+    expect(after).toEqual([
+      '(user_message)',
+      '(subagent_update)',
+      '(tool_call_content_chunk call-task)',
+      '(tool_call_update call-task in_progress)',
+      '(tool_call_update call-task completed)',
+      'background.task call-task started',
+      'background.call call-task returned',
+      '(tool_call_update call-shell in_progress)',
+      'background.call call-shell progress'
     ])
     const facts = h.extensions
       .filter((note) => note.update.sessionUpdate === FACT)
       .map((note) => note.update.fact as Json)
-    expect(facts).toEqual([
-      expect.objectContaining({ type: 'background.task', sessionId: 's1', phase: 'started' }),
-      expect.objectContaining({ type: 'background.call', sessionId: 's1', phase: 'returned' })
-    ])
+    expect(facts.map((fact) => (fact.source as Json).sequence)).toEqual([1, 2, 3])
+    expect(facts.every((fact) => fact.sessionId === 's1')).toBe(true)
+  })
+
+  it('서버가 그 제출을 거절하면 미룬 갱신과 사실을 함께 버린다', async () => {
+    const { h, before, after, settled } = await submitting((_accept, reject) => reject())
+    expect(before).toEqual([])
+    expect(after).toEqual([])
+    expect(settled).toBeInstanceOf(Error)
+    expect(h.extensions.filter((note) => note.update.sessionUpdate === FACT)).toEqual([])
+  })
+  it('처리기가 그 신호의 갱신을 받으며 채널을 닫으면 그 신호의 사실은 내지 않는다', async () => {
+    const h = harness()
+    const first = await h.started()
+    h.push(
+      event('message.updated', {
+        sessionID: 's1',
+        info: assistantMessage('s1', first, 'a1')
+      } as never)
+    )
+    let closed = false
+    h.client.received = (label) => {
+      if (label !== 'tool_call_update call-shell in_progress') return
+      closed = true
+      h.live.close()
+    }
+    h.push(shell('running', ''))
+    await waitState(() => expect(closed).toBe(true))
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    expect(h.order).toContain('(tool_call_update call-shell in_progress)')
+    expect(h.extensions.filter((note) => note.update.sessionUpdate === FACT)).toEqual([])
   })
 })

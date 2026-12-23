@@ -68,7 +68,7 @@ function compile(content: string, checked: string[]): string[] {
 
 const FIXTURE = `import type { ArtifactRef } from './artifacts'
 import type { BackgroundFact } from './background-task'
-import type { AttachmentView, ApprovalResolution, ChatActivitySnapshot, ClassifiedError, DiffRequirementAnchor, NormalizedEvent, PermissionAction, PermissionOrigin, SubagentTaskMeta, TurnFailureReceipt, WorktreePrepareStep } from './ipc'
+import type { AttachmentView, ApprovalResolution, ChatActivitySnapshot, ClassifiedError, DiffRequirementAnchor, PermissionAction, PermissionOrigin, SessionPatch, SubagentTaskMeta, TurnFailureReceipt, WorktreePrepareStep } from './ipc'
 import type { ReceivedMessageOrigin } from './session-schedules'
 import type { NonExecution } from './tool-outcome'
 import type { SessionEventOoValues, SessionEventType } from './session-events'
@@ -96,7 +96,7 @@ same<SessionEventOoValues['session.permission'], {
   resolution?: ApprovalResolution
 }>(true)
 same<SessionEventOoValues['session.task'], Group & { notice?: { toolCallId: string; status?: 'completed' | 'failed' | 'stopped'; durationMs?: number; summary?: string }; background?: true; backgroundFact?: Extract<BackgroundFact, { type: 'background.task' | 'background.call' | 'background.control' }> }>(true)
-same<SessionEventOoValues['session.info'], { patch?: Extract<NormalizedEvent, { type: 'session.updated' }>['patch'] }>(true)
+same<SessionEventOoValues['session.info'], { patch?: SessionPatch }>(true)
 same<SessionEventOoValues['session.compaction'], Group>(true)
 same<SessionEventOoValues['session.notice'], { retry?: { attempt: number; maxRetries: number; error: ClassifiedError } }>(true)
 same<SessionEventOoValues['session.schedules'], never>(true)

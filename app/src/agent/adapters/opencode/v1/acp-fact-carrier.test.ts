@@ -3,7 +3,7 @@
 import type { Event } from '@opencode-ai/sdk/v2/client'
 import { describe, expect, it, vi } from 'vitest'
 import type { AcpUpdateSessionNotification } from '../../../../shared/acp/v2'
-import type { NormalizedEvent } from '../../../../shared/ipc'
+import type { ClassifiedError } from '../../../../shared/ipc'
 import type { LiveTurn } from '../../../../node/adapters/common/types'
 import type { TurnRequest } from '../../common/turn'
 import { carriedFacts } from '../../common/acp-fact-carrier.testfixture'
@@ -47,7 +47,7 @@ type Options = {
   newSession?: boolean
   /** 세션 오류 뒤 소유 증명이 읽는 native 메시지 목록. */
   messages?: (messageID: string) => unknown[]
-  /** 바깥 신호로 취소한다 — 오류 대신 turn.aborted 와 idle 을 기다린다. */
+  /** 바깥 신호로 취소한다 — 오류 대신 cancelled 로 끝난 idle 을 기다린다. */
   cancel?: boolean
 }
 
@@ -55,13 +55,14 @@ async function run(
   failure: (messageID: string, sessionID: string) => Array<Event | typeof END>,
   options: Options = {}
 ): Promise<{
-  events: NormalizedEvent[]
   notes: AcpUpdateSessionNotification[]
+  unbound: readonly ClassifiedError[]
+  /** 채널이 넘긴 입력의 하네스 메시지 id. */
+  messageID: string
 }> {
   const S = options.newSession ? 'ses_new' : 's1'
   const queue = eventQueue()
   const notes: AcpUpdateSessionNotification[] = []
-  const events: NormalizedEvent[] = []
   const promptAsync = vi.fn(async () => ({}))
   const abort = new AbortController()
   let messageID = ''
@@ -108,9 +109,7 @@ async function run(
   } as unknown as TurnRequest
   queue.push(event('server.connected', {}))
   const live: LiveTurn = openCodeChannel(req, async () => connection)
-  const drained = (async () => {
-    for await (const batch of live.eventBatches) events.push(...batch.events)
-  })().catch(() => undefined)
+  const ended = live.run()
   await vi.waitFor(() => expect(promptAsync.mock.calls.length).toBeGreaterThan(0), {
     interval: 2
   })
@@ -157,22 +156,36 @@ async function run(
       } as never)
     )
   await vi.waitFor(
-    () => {
-      expect(events.some((e) => e.type === (options.cancel ? 'turn.aborted' : 'error'))).toBe(true)
-      expect(
-        notes.some(
-          (note) =>
-            note.update.sessionUpdate === 'state_update' &&
-            (note.update as { state?: unknown }).state === 'idle'
-        )
-      ).toBe(true)
-    },
+    () =>
+      expect(options.cancel ? idleOf(notes) : carriedFacts(notes).errors).toEqual(
+        options.cancel ? expect.arrayContaining(['cancelled']) : [expect.anything()]
+      ),
     { interval: 2 }
   )
   live.close()
-  await drained
-  return { events, notes }
+  return { notes, unbound: (await ended).unbound, messageID }
 }
+
+/** 분류를 싣는 idle 하나 — 문구는 분류마다 다른 구절로 가른다. */
+const carried = (
+  category: string,
+  message: string,
+  failure?: Record<string, unknown>,
+  sessionId = 's1'
+): unknown[] => [
+  {
+    sessionId,
+    error: {
+      category,
+      message: expect.stringContaining(message),
+      retryable: false,
+      provider: 'opencode'
+    },
+    ...(failure ? { failure } : {})
+  }
+]
+const AUTH = '모델 인증에 실패했습니다'
+const FAILED = '응답이 실패했습니다'
 
 const failedAssistant = (messageID: string, error: Record<string, unknown>): Event =>
   event('message.updated', {
@@ -192,52 +205,49 @@ const idleOf = (notes: AcpUpdateSessionNotification[]): unknown[] =>
 
 describe('0362 IT-04 OpenCode — 실패와 세션 확정의 ACP 자리', () => {
   it('인증 오류 응답 — idle 이 분류(auth_error)와 응답 입력 id · native id 를 싣고, 세션 확정은 session_info_update 로 간다', async () => {
-    const { events, notes } = await run((messageID) => [
+    const { notes, unbound, messageID } = await run((messageID) => [
       failedAssistant(messageID, {
         name: 'ProviderAuthError',
         data: { providerID: 'p', message: '인증이 만료됐다' }
       })
     ])
-    const facts = carriedFacts(events, notes)
-    expect(facts.errors.expected).toHaveLength(1)
-    expect(facts.errors.expected[0]).toMatchObject({
-      error: { category: 'auth_error' },
-      failure: { nativeMessageId: 'a_fail' }
-    })
-    expect(facts.errors.actual).toEqual(facts.errors.expected)
-    expect(facts.sessions.expected.length).toBeGreaterThan(0)
-    expect(facts.sessions.actual).toEqual(facts.sessions.expected)
-    expect(facts.unbound).toBe(0)
+    expect(unbound).toEqual([])
+    expect(carriedFacts(notes).errors).toEqual(
+      carried('auth_error', AUTH, { responseInputIds: [messageID], nativeMessageId: 'a_fail' })
+    )
+    expect(carriedFacts(notes).sessions).toEqual([
+      { sessionId: 's1', patch: { backend: 'opencode', cwd: 'C:/work' } }
+    ])
   })
 
   it('출력 길이 초과 — 끝 사유가 오류가 아니어도 그 구간을 닫는 idle 이 분류를 싣는다', async () => {
-    const { events, notes } = await run((messageID) => [
+    const { notes, unbound, messageID } = await run((messageID) => [
       failedAssistant(messageID, {
         name: 'MessageOutputLengthError',
         data: {}
       })
     ])
-    const facts = carriedFacts(events, notes)
-    expect(facts.errors.expected).toHaveLength(1)
-    expect(facts.errors.actual).toEqual(facts.errors.expected)
+    expect(unbound).toEqual([])
+    expect(carriedFacts(notes).errors).toEqual(
+      carried('stream_error', FAILED, { responseInputIds: [messageID], nativeMessageId: 'a_fail' })
+    )
     expect(idleOf(notes)).toHaveLength(1)
   })
 
   it('세션 오류 — 응답 id 없는 분류도 idle 에 실린다', async () => {
-    const { events, notes } = await run(() => [
+    const { notes, unbound } = await run(() => [
       event('session.error', {
         sessionID: 's1',
         error: { name: 'UnknownError', data: { message: '알 수 없는 오류' } }
       } as never)
     ])
-    const facts = carriedFacts(events, notes)
-    expect(facts.errors.expected).toHaveLength(1)
-    expect(facts.errors.actual).toEqual(facts.errors.expected)
+    expect(unbound).toEqual([])
+    expect(carriedFacts(notes).errors).toEqual(carried('stream_error', FAILED))
     expect(idleOf(notes)).toHaveLength(1)
   })
 
   it('새 세션의 세션 오류 — 소유 증명이 채운 응답 입력 id 를 idle 이 싣는다', async () => {
-    const { events, notes } = await run(
+    const { notes, unbound } = await run(
       (_messageID, sessionID) => [
         event('session.error', {
           sessionID,
@@ -246,17 +256,14 @@ describe('0362 IT-04 OpenCode — 실패와 세션 확정의 ACP 자리', () => 
       ],
       { newSession: true }
     )
-    const facts = carriedFacts(events, notes)
-    expect(facts.errors.expected).toHaveLength(1)
-    expect(facts.errors.expected[0]).toMatchObject({
-      sessionId: 'ses_new',
-      failure: { responseInputIds: ['u_prompt'] }
-    })
-    expect(facts.errors.actual).toEqual(facts.errors.expected)
+    expect(unbound).toEqual([])
+    expect(carriedFacts(notes).errors).toEqual(
+      carried('stream_error', FAILED, { responseInputIds: ['u_prompt'] }, 'ses_new')
+    )
   })
 
   it('세션 오류 뒤 실패한 응답을 찾으면 — 그 응답의 분류 · native id 를 idle 이 싣는다', async () => {
-    const { events, notes } = await run(
+    const { notes, unbound, messageID } = await run(
       () => [
         event('session.error', {
           sessionID: 's1',
@@ -272,43 +279,37 @@ describe('0362 IT-04 OpenCode — 실패와 세션 확정의 ACP 자리', () => 
         ]
       }
     )
-    const facts = carriedFacts(events, notes)
-    expect(facts.errors.expected).toHaveLength(1)
-    expect(facts.errors.expected[0]).toMatchObject({
-      error: { category: 'auth_error' },
-      failure: { nativeMessageId: 'a_proof' }
-    })
-    expect(facts.errors.actual).toEqual(facts.errors.expected)
+    expect(unbound).toEqual([])
+    expect(carriedFacts(notes).errors).toEqual(
+      carried('auth_error', AUTH, { responseInputIds: [messageID], nativeMessageId: 'a_proof' })
+    )
   })
 
   it('답 없는 idle 뒤 온 세션 오류 — 그 구간을 닫는 idle 하나가 분류를 싣는다', async () => {
     // 답을 만들기 전에 실패하면 서버는 idle 을 먼저, 오류를 뒤에 알린다. 답 없는 idle 은 응답의 끝이 아니다(0364 D-064).
-    const { events, notes } = await run(() => [
+    const { notes, unbound } = await run(() => [
       event('session.status', { sessionID: 's1', status: { type: 'idle' } } as never),
       event('session.error', {
         sessionID: 's1',
         error: { name: 'UnknownError', data: { message: '늦은 오류' } }
       } as never)
     ])
-    const facts = carriedFacts(events, notes)
-    expect(facts.errors.expected).toHaveLength(1)
-    expect(facts.errors.actual).toEqual(facts.errors.expected)
+    expect(unbound).toEqual([])
+    expect(carriedFacts(notes).errors).toEqual(carried('stream_error', FAILED))
     expect(idleOf(notes)).toEqual(['error'])
   })
 
   it('이벤트 흐름이 끊기면 — 연결 오류 분류가 그 구간을 닫는 idle 에 실린다', async () => {
-    const { events, notes } = await run(() => [END])
-    const facts = carriedFacts(events, notes)
-    expect(facts.errors.expected).toHaveLength(1)
-    expect(facts.errors.expected[0]).toMatchObject({
-      error: { category: 'provider_connection_error' }
-    })
-    expect(facts.errors.actual).toEqual(facts.errors.expected)
+    const { notes, unbound } = await run(() => [END])
+    expect(unbound).toEqual([])
+    expect(carriedFacts(notes).errors).toEqual(
+      carried('provider_connection_error', '이벤트 스트림이 종료되었습니다')
+    )
   })
 
   it('취소로 끝난 실행 — 끝 사유는 cancelled 이고 어떤 idle 도 실패 분류를 싣지 않는다', async () => {
-    const { events, notes } = await run(() => [], { cancel: true })
-    expect(events.some((e) => e.type === 'error')).toBe(false)
+    const { notes, unbound } = await run(() => [], { cancel: true })
+    expect(unbound).toEqual([])
     expect(idleOf(notes)).toContain('cancelled')
     for (const idle of idles(notes))
       expect(idle._meta ?? {}).not.toHaveProperty(['com.orcinus-orca/error'])

@@ -14,7 +14,7 @@ import type {
   AcpRequestPermissionRequest,
   AcpSessionUpdate
 } from '../../../../shared/acp/v2'
-import type { LiveTurn, ProviderMessageBatch } from '../../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../../node/adapters/common/types'
 import type { TurnRequest } from '../../common/turn'
 import { assistantMessage, openCodeEvent as event } from './adapter.testfixture'
 import { openCodeChannel } from './channel'
@@ -126,9 +126,7 @@ function harness(
     undefined,
     options.preferences as never
   )
-  void (async () => {
-    for await (const _ of live.eventBatches as AsyncIterable<ProviderMessageBatch>) void _
-  })().catch(() => undefined)
+  void live.run().catch(() => undefined)
   const prompt = { id: '' }
   return {
     queue,
