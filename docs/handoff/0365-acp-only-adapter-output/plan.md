@@ -556,9 +556,12 @@ node $C --search "rg -nH 'parseUnionMembers|literal|eventTypes|sessionEventTypes
 
 | # | 이슈 | 출처 | 처리 | 상태 |
 |---|---|---|---|---|
-| D1 | 실기 도구 다섯이 종류 이름만 바꾸고 값의 자리(`acp` · `oo`)를 옮기지 않았다 — 둘은 실행해 exit 1 | [verify 1](verify.md) · D-076 · §11 | 고침(구현자) | 닫힘(r2) |
+| D1 | 실기 도구 다섯이 종류 이름만 바꾸고 값의 자리(`acp` · `oo`)를 옮기지 않았다 — 둘은 실행해 exit 1 | [verify 1](verify.md) · D-076 · §11 | 고침(구현자) | 일부 닫힘(r2) — D7 로 잇는다 |
 | D2 | `smoke-native-plugin-skills.mjs:179` 의 첫 채널이 돌지도 닫히지도 않고 덮어써진다 | verify 1 · §11 | 고침(구현자) | 닫힘(r2) |
 | D3 | 옮긴 시험 넷의 기대가 약해지거나 사라졌고 구현 보고에 없다 | verify 1 · AC4 · §11 | 고침(구현자) | 닫힘(r2) |
 | D4 | `smoke-opencode-retention.mjs` 의 기다림이 늦게 걸리고 채널 끝에 풀리지 않는다 | verify 1 | 막지 않음 — 재현 못 함, D1 과 함께 권고 | 닫힘(r2) |
 | D5 | `provider-runtime.md:43` · `:47` 과 `chatReducer.ts:407` 의 문장 | verify 1 · `docs/AGENTS.md` | 막지 않음 — 함께 권고 | 닫힘(r2) |
 | D6 | `smoke-native-plugin-skills.mjs` 가 없는 모듈을 부른다(기준도 같다) | verify 1 | 범위 밖 — INDEX 후보 표 | 이관 |
+| D7 | `transcript-layout/accepted-failures.mjs:155` · `:282` 과 `failure-cards.ts` 가 실패를 옛 자리에서 읽는다 — `--layout` 실행 exit 1 | [verify 2](verify.md) · D-076 · §11 | 고침(구현자) | 열림 |
+| D8 | `smoke-native-plugin-skills.mjs` 의 기다림이 채널 끝에 풀리지 않는다 | verify 2 | 막지 않음 — D6 과 함께 | 이관 |
+| D9 | `smoke-opencode-retention.mjs:42-48` 이 없는 `/src/main/` 경로를 부른다(기준도 같다) | verify 2 | 범위 밖 — INDEX 후보 표 | 이관 |

@@ -86,3 +86,96 @@
 - plan `[검증자 기입] 파생 이슈`: D1~D6.
 - INDEX: 0365 행 → verify / FAIL / Claude · 라운드 2 · H5 후보 행의 0365 표기. 대상 커밋 둘은 `git cat-file -t` = commit 이고 `git merge-base --is-ancestor <hash> origin/main` 거짓이라 브랜치 해시로 적었다.
 - 후보 표: D6 한 행.
+
+---
+
+## 판정 — verify 2회째: **FAIL**
+
+막는 발견은 하나다(고침 구현자 1 · 설계자 0). 게이트 PASS · head CI green · 앱 생산 코드 결함 0 이지만, 실기 도구 `transcript-layout` 의 두 파일이 아직 옛 자리를 읽어 실행이 실패한다(D7 — D1 의 남은 자리). 다음 주체는 구현자(Claude — D-011)다.
+
+| 항목 | 값 |
+|---|---|
+| 검증 세션 | 새 세션 · 에이전트 `claude` · r2 구현 trailer 는 `gemini` — 다른 에이전트라 독립 충족 |
+| 대상 | 구현 커밋 `1b8aeddf`(r2) · 설계 `f84d0a88` · 검증한 head `1b8aeddf` |
+| 확장 창 | verify 2회째 — 창 안 · 사용자 요구 변경 ΔV로 다시 열린 노드: 없음 |
+| 기준선 | r2 가 바꾼 plan 규범 행: 없음(`[구현자 기입]` 다섯 행과 파생 이슈 상태 칸만) · `tests/`·`gate.json` 변경 0 · Hook-Override 0 |
+| 게이트 | [`evidence/gate/verify2.md`](evidence/gate/verify2.md) — **PASS** · 88 s / 600 s · 보호 시험 25/25 동일 · pair 11/11 · 변이 14(red 14 · green 0 · SKIP 0) · 찾은 것 0 |
+| CI | `ci.yml` run `51279093253` **통과** — lint 0 error(20 warning) · vitest 파일 1415 통과 / 5 skip · 케이스 14882 통과(1 expected fail · 9 skip)<br>`handoff.yml` run `51279093204` 통과 |
+| review 필요 | 불필요 — 게이트 회귀 없음 · 새어 나간 결함 보고 없음 |
+
+### 체크리스트
+
+| # | 확인 | 결과 · 근거 |
+|---|---|---|
+| 1 | pair ↔ 설계 | ✅ 보호 시험 · 계약 불변. VP-04 의 약해진 단언은 되살았다 — 아래 "D3 재확인" |
+| 2 | production 경로 | ✅ r2 는 생산 코드를 바꾸지 않았다(`app/src` 변경은 시험 셋과 주석 하나) |
+| 3 | 핵심 자리 · 인용 · 동치 | ✅ 등록 동치 0 · `gate.json` 불변(verify 1 의 census 결과가 그대로다) |
+| 4 | Decision · Product/UX end-to-end | ❌ D-076 의 "실기 도구까지"가 `transcript-layout` 에서 끝나지 않았다 — D7. 앱 경로 변경은 없다 |
+| 5 | diff 실패 모드 | ⚠️ `smoke-native-plugin-skills.mjs` 의 기다림이 채널 끝에 풀리지 않는다 — D8 |
+| 6 | 역방향 탐색 | ✅ `scan-surface.sh ae271c5..HEAD`: 값 export 0 · 시험 전용 0 · 비대칭 0. 도구의 `ingestChatEvent` 호출은 D7 밖에서 모두 `acp` · `oo` 자리다 |
+| 7 | 사람 실기 경계 | ⚠️ 구현 보고가 실행 불가로 적은 다섯 중 셋은 여기서 돌았다 — 아래 "실기 도구 실행" |
+| 8 | 운영 산출물 | ⚠️ 다섯 필드 · trailer · `handoff.yml` 은 맞다. 구현 보고의 "`accepted-failures.mjs` 를 이전했다"는 D7 과 다르다 |
+
+### 발견
+
+| ID | 발견 | 출처 | 처리 | 근거 |
+|---|---|---|---|---|
+| D7 | `accepted-failures.mjs` 가 실패를 만들 때는 `fault.oo` 를 보지만 두 자리(`:155` · `:282`)는 옛 자리를 읽는다. 그 결과를 받는 `failure-cards.ts`(`:17` 타입 · `:90-102` · `:109` · `:147`)는 옮기지 않았다 | D-076 · §11 "실기 도구" 표(두 파일을 모두 적었다) · D1 의 남은 자리 | **고침(구현자)** | 아래 "D7 재현" |
+| D8 | `smoke-native-plugin-skills.mjs` 는 첫 idle 이 오지 않으면 끝나지 않는다. 90초 마감이 채널을 닫아도 `firstIdle` · `secondIdle` · `peerIdle` · `restartIdle` 을 푸는 곳이 없다 | §11 표 | 불필요(막지 않음) — 읽기로만 봤다. 도구가 D6 때문에 그 앞에서 멈춘다 | 기준은 채널이 끝나면 반복이 끝나 단언이 실패했다. D4 와 같은 꼴이라 D6 을 고칠 때 함께 본다 |
+| D9 | `smoke-opencode-retention.mjs:42-48` 이 없는 경로 `/src/main/adapters/opencode/v1/server.ts` 등을 부른다 | 범위 밖 | 불필요 — `ERR_LOAD_URL`. `f84d0a88` 에도 그 파일이 없고 도구의 같은 줄이 있다. D6 후보 행에 합친다 | D4 의 고침도 실행으로는 보지 못했다 |
+
+#### D7 재현
+
+`xvfb-run -a node scripts/check-transcript-history.mjs --layout` 이 두 파일을 함께 돌린다. root 컨테이너라 `IS_SANDBOX=1` 을, OpenCode 는 npm `opencode-ai@1.18.27` 실행 파일의 절대 경로를 `ORCINUS_ORCA_TEST_OPENCODE_EXE` 로 줬다.
+
+| 트리 | 관측 |
+|---|---|
+| head 그대로 | exit 1 — `:283` 의 대조에서 기대값 여섯이 모두 `{ messageKey: undefined, error: undefined, failure: undefined }` |
+| `accepted-failures.mjs` 두 자리만 `fault.oo` 로 임시 수정 | exit 1 — 기록 30 중 24 ok. 세 화면의 `acceptedFailures` · `reopenedFailures` 가 `Cannot read properties of undefined (reading 'failureId')` |
+| `failure-cards.ts` 의 `fault.error` · `fault.failure` 도 `fault.oo` 로 임시 수정 | **exit 0** — 30/30 ok |
+
+- 임시 수정은 모두 원복했다. 셋째 줄이 통과하므로 남은 자리는 이 두 파일이 전부다.
+- typecheck 가 못 잡은 이유: `failure-cards.ts:33` 가 표본을 `as unknown as Record<string, Capture>` 로 받는다. 타입 `Fault` 도 `SessionEvent<'session.state'>` 에서 얻도록 고친다.
+
+#### 실기 도구 실행
+
+| 도구 | 결과 |
+|---|---|
+| `smoke-context-usage-sdk.mjs` · `smoke-claude-extension-restart.mjs` | exit 0 · exit 0 |
+| `smoke-extension-restart.mjs`(OpenCode 1.18.27) | exit 0 — verify 1 에서 읽기로만 본 것 |
+| `check-transcript-selection.mjs`(`transcript-selection/probe.tsx`) | exit 0 · `verdict: true` · 실패 0 |
+| `check-transcript-history.mjs --layout` | exit 1 — D7 |
+| `smoke-opencode-retention.mjs` · `smoke-native-plugin-skills.mjs` | 앞은 실행해 `ERR_LOAD_URL`(D9), 뒤는 돌리지 않았다(D6) |
+
+#### D3 재확인 — 별도 worktree 에서 변이 하나씩
+
+| 변이 | 시험 | 결과 |
+|---|---|---|
+| `claude/adapter.ts:1263` 삭제 | `adapter.eventbatches.test.ts` | red 2 / 5(verify 1 에서는 green) |
+| `opencode/v1/activity.ts:35` 의 `parentToolRunId` 삭제 | `opencode/v1/adapter.test.ts` | red 1 / 32(verify 1 에서는 green) |
+
+- `adapter.acp-port.test.ts:521` 은 `toHaveLength(0)` 이라 빈 목록을 실제로 검사한다. 입력 되비침은 `adapter.persistent.test.ts:848-856` 이 id 와 본문을 본다.
+
+### 앞 발견의 처분
+
+| ID | 처분 |
+|---|---|
+| D1 | 도구 넷은 닫힘(실행 확인). `accepted-failures.mjs` 는 일부만 — D7 로 잇는다 |
+| D2 · D4 | 닫힘 — 읽기로만 확인(D6 · D9 때문에 실행 불가) |
+| D3 · D5 | 닫힘 |
+
+### 구현자가 할 일
+
+1. D7 의 두 파일을 `fault.oo` 자리로 옮기고 `Fault` · `Step.events` 타입을 세션 이벤트로 바꾼다.
+2. 위 명령으로 `--layout` 을 돌려 exit 0(30/30)을 구현 보고에 적는다.
+
+### 사람 vs 에이전트
+
+- 사람 실기로 남긴 것: 없음.
+- 이 세션에서 못 본 것: `smoke-native-plugin-skills.mjs` 와 `smoke-opencode-retention.mjs` 의 본 흐름(D6 · D9).
+
+### 갱신한 곳
+
+- plan `[검증자 기입] 파생 이슈`: D1 상태 · D7~D9.
+- INDEX: 0365 행 → verify / FAIL / Claude · 라운드 3 · H5 후보 행의 0365 표기. `1b8aeddf` 는 `git cat-file -t` = commit 이고 `origin/main` 의 조상이 아니라 브랜치 해시로 적었다.
+- 후보 표: D6 행에 D8 · D9 를 합쳤다.
