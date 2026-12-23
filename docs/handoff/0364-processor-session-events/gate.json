@@ -602,6 +602,14 @@
       "cite": "AC6 · D-063 — 구간 id 없는 running 은 열린 구간을 바꾸지 않는다",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
       "task": "T2"
+    },
+    {
+      "id": "C24",
+      "file": "src/agent/adapters/opencode/v1/acp-signals.ts",
+      "lines": "83-87",
+      "cite": "AC8 · D-068 — 실행이 끝난 뒤 알린 세션 오류는 다음 실행의 끝에 싣지 않는다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+      "task": "T1"
     }
   ],
   "mutants": [
