@@ -944,6 +944,16 @@ D-069 를 이번에 고치지 않는다. 코드로 살펴본 안 넷이 모두 �
 | Product/UX 파생 검토 | - D-066(verify 2 D5): 입력을 넘기는 동안 온 앞 실행의 늦은 idle 은 받은 순간에 잡아 둔 `open` 값으로 판정하므로, 뒤따른 새 입력의 응답을 닫지 않음이 IT-03(12/12) 및 `M10` red 로 잠겼다.<br>- 새 사용자 대면 문자열·상태표 누락 없음. |
 | 발견 | - 컨테이너에 `app/node_modules` 가 없어 `npm ci --ignore-scripts` 로 설치 후 게이트·lint·typecheck·doc-inventory 를 실행했다.<br>- `gate.mjs`·`eslint --fix` 실행 후에도 `app/` 트리는 변경 없이 깨끗하다(추가된 파일은 `evidence/gate/r3.{md,json}` 뿐). |
 
+## [구현자 기입] 구현 보고 (r4)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | - ΔV3 지시(plan §22 · D-068 · AC8)대로 생산 1 파일(`app/src/agent/adapters/opencode/v1/acp-signals.ts`)에 두 줄을 추가했다: `status?.type === 'busy'` 일 때 이전 `this.sessionError` 를 `undefined` 로 지운다.<br>- 보호 시험 사본 33/33(IT-03 `channel.acp-run.test.ts` ΔV3 추가 사례 포함)은 ΔV3 설계 커밋에서 이미 원본과 바이트 동일함을 확인했다.<br>- 테스트 파일 추가·수정 없음. D6 과 D-069 는 지시대로 손대지 않았다. |
+| 게이트 결과 | [`evidence/gate/r4.md`](evidence/gate/r4.md) — **PASS** (513s / 600s)<br>- 보호 시험 33/33 동일<br>- pair 16/16 통과(VP-01 12 · VP-02 13 · VP-03 19 · VP-04 50 · VP-05 225 · VP-06 19 · VP-07 30 · VP-08 35 · VP-09 179 · VP-10 159 · VP-11 272 · VP-12 49 · VP-13 6 · VP-14 6 · VP-15 374 · VP-16 `check-ui-thread: OK`)<br>- 변이 194개: red 194 · green 0 · SKIP 0 · 찾은 것 0<br>- C24 확인: `TM-acp-signals.ts:86-if1`(term C24) red(2.5s), 좌표는 plan §10 과 동일(`acp-signals.ts:86`).<br>- 로컬 보충 확인: `npm run lint`(0 errors, 20 warnings — 무관 기존 파일) · `npm run typecheck`(node/web/test 0 errors) · `node scripts/check-doc-inventory.mjs --check`(9 items, 126 channels, prose/links ok).<br>- 전체 CI(`ci.yml`)는 push 후 GitHub Actions 에서 확인 필요. |
+| 설계 대비 차이 | 해당 없음(plan §22 diff 그대로 두 줄을 적용했고 보호 시험·핵심 자리·`gate.json` 변경 0). |
+| Product/UX 파생 검토 | - D-068(N2): OpenCode 가 실행을 끝낸 뒤(idle 뒤) 알린 세션 오류가 다음 실행의 시작(`busy`)에서 지워져 정상으로 답한 다음 턴이 오류로 끝나지 않음이 IT-03(13/13) 및 C24 항 변이 red 로 잠겼다.<br>- 실행 안의 실패는 온 순간 채널이 구간을 닫고 은퇴하므로 지워지지 않는다. 새 사용자 대면 문자열·상태표 누락 없음. |
+| 발견 | - 컨테이너에 `app/node_modules` 가 없어 `npm ci --ignore-scripts` 로 설치 후 게이트·lint·typecheck·doc-inventory 를 실행했다.<br>- `git diff` 는 생산 1 파일(`acp-signals.ts`, +2줄)뿐이며 `eslint --fix` 로 인한 추가 변경은 없다. |
+
 ---
 
 ## [검증자 기입] 파생 이슈

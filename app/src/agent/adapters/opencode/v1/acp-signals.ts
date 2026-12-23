@@ -82,6 +82,8 @@ export class OpenCodeAcpSignals {
       })
     if (event.type === 'session.error') this.sessionError = event.properties.error
     const status = event.type === 'session.status' ? event.properties.status : undefined
+    // 앞 실행이 끝난 뒤(idle 뒤) 알린 오류는 새 실행의 끝 사유가 아니다(0364 D-068).
+    if (status?.type === 'busy') this.sessionError = undefined
     if (status?.type === 'busy' || status?.type === 'retry') signals.push({ kind: 'running' })
     if (status?.type === 'retry')
       signals.push({
