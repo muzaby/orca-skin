@@ -176,6 +176,20 @@ try {
   const { shareNativeResource } = await loader.ssrLoadModule(
     '/src/main/app/native-resource-sharing.ts'
   )
+  const onIdle = (fn) => ({
+    update: (note) => {
+      if (note.update.sessionUpdate === 'state_update' && note.update.state === 'idle') {
+        fn(note.sessionId)
+      }
+    },
+    extension: () => undefined
+  })
+  const firstIdle = Promise.withResolvers()
+  const secondIdle = Promise.withResolvers()
+  let native
+  let warmTurn = false
+  let followupStarted = false
+  let nativeSessionId
   live = new ClaudeAdapter().sendMessage({
     sessionId: null,
     text: '/frontend-design:frontend-design design-brief-0267',
@@ -197,29 +211,7 @@ try {
           skillDir: join(root, 'unused')
         }
       ]
-    }
-  })
-  let native
-  let warmTurn = false
-  let followupStarted = false
-  let nativeSessionId
-  const onIdle = (fn) => ({
-    update: (note) => {
-      if (note.update.sessionUpdate === 'state_update' && note.update.state === 'idle') {
-        fn(note.sessionId)
-      }
     },
-    extension: () => undefined
-  })
-  const firstIdle = Promise.withResolvers()
-  const secondIdle = Promise.withResolvers()
-  live = new ClaudeAdapter().sendMessage({
-    sessionId: null,
-    text: 'Verify the enabled native plugin.',
-    cwd,
-    env,
-    model: 'claude-sonnet-4-6',
-    extensions: { skills: [] },
     acpClient: onIdle((sid) => {
       nativeSessionId = sid
       if (followupStarted) secondIdle.resolve(sid)
@@ -247,62 +239,59 @@ try {
     peerIterator = peer.run().catch(() => undefined)
     const peerId = await peerIdle.promise
     const runtimes = new Map([
-        [nativeSessionId, live],
-        [peerId, peer]
-      ])
-      const observed = new Map()
-      const sharing = {
-        scope: () => cwd,
-        peers: () => [...runtimes].map(([sessionId, runtime]) => ({ sessionId, runtime })),
-        changed: (id, value) => observed.set(id, value)
-      }
-      const setPlugin = async (enabled) => {
-        await shareNativeResource(
-          {
-            sessionId: nativeSessionId,
-            generation: native.generation,
-            kind: 'plugin',
-            id: installed.id,
-            enabled
-          },
-          live,
-          cwd,
-          sharing,
-          (id) => runtimes.get(id),
-          (_id, runtime) => runtime.nativeResources()
+      [nativeSessionId, live],
+      [peerId, peer]
+    ])
+    const observed = new Map()
+    const sharing = {
+      scope: () => cwd,
+      peers: () => [...runtimes].map(([sessionId, runtime]) => ({ sessionId, runtime })),
+      changed: (id, value) => observed.set(id, value)
+    }
+    const setPlugin = async (enabled) => {
+      await shareNativeResource(
+        {
+          sessionId: nativeSessionId,
+          generation: native.generation,
+          kind: 'plugin',
+          id: installed.id,
+          enabled
+        },
+        live,
+        cwd,
+        sharing,
+        (id) => runtimes.get(id),
+        (_id, runtime) => runtime.nativeResources()
+      )
+      for (const runtime of runtimes.values())
+        assert.equal(
+          (await runtime.nativeResources()).items.find((item) => item.id === installed.id).enabled,
+          enabled
         )
-        for (const runtime of runtimes.values())
-          assert.equal(
-            (await runtime.nativeResources()).items.find((item) => item.id === installed.id)
-              .enabled,
-            enabled
-          )
-        assert.equal(observed.size, 2, 'both real session snapshots must be published')
-        projectShared = true
-      }
-      await setPlugin(false)
-      const disabled = await live.nativeResources()
-      assert(!disabled.items.find((item) => item.id === installed.id).enabled)
-      assert(
-        !disabled.commands.some((command) => command.name === 'frontend-design:frontend-design')
-      )
-      // A false source flag must not override the user's newly persisted workspace choice.
-      await write(
-        join(config, 'settings.json'),
-        JSON.stringify({ enabledPlugins: { 'frontend-design@fixture': false } })
-      )
-      await setPlugin(true)
-      const enabled = await live.nativeResources()
-      assert(enabled.items.find((item) => item.id === installed.id).enabled)
-      assert(enabled.commands.some((command) => command.name === 'frontend-design:frontend-design'))
-      assert.equal(
-        JSON.parse(await readFile(join(cwd, '.claude/settings.local.json'), 'utf8')).enabledPlugins[
-          'frontend-design@fixture'
-        ],
-        true
-      )
-      followupStarted = true
-      await live.pushTurn({ text: 'Continue the same session.', effort: 'low' })
+      assert.equal(observed.size, 2, 'both real session snapshots must be published')
+      projectShared = true
+    }
+    await setPlugin(false)
+    const disabled = await live.nativeResources()
+    assert(!disabled.items.find((item) => item.id === installed.id).enabled)
+    assert(!disabled.commands.some((command) => command.name === 'frontend-design:frontend-design'))
+    // A false source flag must not override the user's newly persisted workspace choice.
+    await write(
+      join(config, 'settings.json'),
+      JSON.stringify({ enabledPlugins: { 'frontend-design@fixture': false } })
+    )
+    await setPlugin(true)
+    const enabled = await live.nativeResources()
+    assert(enabled.items.find((item) => item.id === installed.id).enabled)
+    assert(enabled.commands.some((command) => command.name === 'frontend-design:frontend-design'))
+    assert.equal(
+      JSON.parse(await readFile(join(cwd, '.claude/settings.local.json'), 'utf8')).enabledPlugins[
+        'frontend-design@fixture'
+      ],
+      true
+    )
+    followupStarted = true
+    await live.pushTurn({ text: 'Continue the same session.', effort: 'low' })
   }
   await secondIdle.promise
   native = await live.nativeResources()
@@ -331,9 +320,7 @@ try {
     restored.items.find((item) => item.kind === 'plugin').enabled,
     'a fresh CLI process must restore the enabled plugin'
   )
-  assert(
-    restored.commands.some((command) => command.name === 'frontend-design:frontend-design')
-  )
+  assert(restored.commands.some((command) => command.name === 'frontend-design:frontend-design'))
   const restartEnabled = true
   live.close()
   await restartRun

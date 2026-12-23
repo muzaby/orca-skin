@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AcpSessionUpdate } from '../../../../shared/acp/v2'
+import { acpChildSession } from '../../../../shared/acp-child-session'
 import { setRootLogger } from '../../../../node/infra/log/registry'
 import type { TurnRequest } from '../../common/turn'
 import { OpenCodeAdapter } from './adapter'
@@ -462,7 +463,8 @@ it('applies SDK MCP choices before the first prompt, rejects unsafe project cont
       env: { XDG_CONFIG_HOME: root },
       acpClient: {
         update: (n) => {
-          if (n.update.sessionUpdate === 'state_update' && n.update.state === 'idle') idle1.resolve()
+          if (n.update.sessionUpdate === 'state_update' && n.update.state === 'idle')
+            idle1.resolve()
         },
         extension: () => undefined
       }
@@ -523,7 +525,8 @@ it('shares prepared and live inventory slots until freshness expiry and retries 
     request({
       acpClient: {
         update: (n) => {
-          if (n.update.sessionUpdate === 'state_update' && n.update.state === 'idle') idle2.resolve()
+          if (n.update.sessionUpdate === 'state_update' && n.update.state === 'idle')
+            idle2.resolve()
         },
         extension: () => undefined
       }
@@ -563,59 +566,69 @@ it('shares prepared and live inventory slots until freshness expiry and retries 
   }
 })
 type ObservedEvent = Record<string, unknown> & { type: string }
-const META_PREFIX = "com.orcinus-orca/"
+const META_PREFIX = 'com.orcinus-orca/'
 function acpToObserved(updates: AcpSessionUpdate[], unbound: readonly unknown[]): ObservedEvent[] {
   const out: ObservedEvent[] = []
   for (const u of updates) {
     const meta = (u as { _meta?: Record<string, unknown> })._meta ?? {}
-    if (u.sessionUpdate === "user_message") {
-      const text = (u.content ?? []).map((c) => ("text" in c ? c.text : "")).join("")
+    if (u.sessionUpdate === 'user_message') {
+      const text = (u.content ?? []).map((c) => ('text' in c ? c.text : '')).join('')
       out.push({
-        type: "input.echo",
-        sessionId: "s1",
+        type: 'input.echo',
+        sessionId: 's1',
         text,
         uuid: u.messageId,
-        nativeMessageId: meta[META_PREFIX + "nativeMessageId"] ?? u.messageId
+        nativeMessageId: meta[META_PREFIX + 'nativeMessageId'] ?? u.messageId
       })
-    } else if (u.sessionUpdate === "agent_message") {
+    } else if (u.sessionUpdate === 'agent_message') {
       const content = u.content ?? []
       const text = Array.isArray(content)
-        ? content.map((c) => ("text" in c ? c.text : "")).join("")
-        : ""
+        ? content.map((c) => ('text' in c ? c.text : '')).join('')
+        : ''
       out.push({
-        type: "message.completed",
-        sessionId: "s1",
-        ...(meta[META_PREFIX + "parentToolRunId"] ? { parentToolRunId: meta[META_PREFIX + "parentToolRunId"] } : {}),
+        type: 'message.completed',
+        sessionId: 's1',
+        ...(meta[META_PREFIX + 'parentToolRunId']
+          ? { parentToolRunId: meta[META_PREFIX + 'parentToolRunId'] }
+          : {}),
         message: { text },
-        nativeMessageId: meta[META_PREFIX + "nativeMessageId"]
+        nativeMessageId: meta[META_PREFIX + 'nativeMessageId']
       })
-    } else if (u.sessionUpdate === "tool_call_update") {
-      if (u.status === "in_progress" || u.status === "pending") {
-        out.push({ type: "tool.call.started", toolRunId: u.toolCallId, args: u.rawInput })
-      } else if (u.status === "completed" || u.status === "failed") {
-        out.push({ type: "tool.call.completed", toolRunId: u.toolCallId })
+    } else if (u.sessionUpdate === 'tool_call_update') {
+      if (u.status === 'in_progress' || u.status === 'pending') {
+        out.push({ type: 'tool.call.started', toolRunId: u.toolCallId, args: u.rawInput })
+      } else if (u.status === 'completed' || u.status === 'failed') {
+        out.push({ type: 'tool.call.completed', toolRunId: u.toolCallId })
       }
-    } else if (u.sessionUpdate === "state_update" && u.state === "idle") {
-      const err = meta[META_PREFIX + "error"]
-      const failure = meta[META_PREFIX + "failure"] as { nativeMessageId?: string; responseInputIds?: string[] } | undefined
+    } else if (u.sessionUpdate === 'state_update' && u.state === 'idle') {
+      const err = meta[META_PREFIX + 'error']
+      const failure = meta[META_PREFIX + 'failure'] as
+        { nativeMessageId?: string; responseInputIds?: string[] } | undefined
       if (err) {
         out.push({
-          type: "error",
+          type: 'error',
           error: err,
-          ...(failure?.nativeMessageId ? { nativeMessageId: failure.nativeMessageId } : {}), ...(failure?.responseInputIds ? { responseInputIds: failure.responseInputIds } : {})
+          ...(failure?.nativeMessageId ? { nativeMessageId: failure.nativeMessageId } : {}),
+          ...(failure?.responseInputIds ? { responseInputIds: failure.responseInputIds } : {})
         })
-      } else if (u.stopReason === "cancelled") {
-        out.push({ type: "turn.aborted" })
+      } else if (u.stopReason === 'cancelled') {
+        out.push({ type: 'turn.aborted' })
       } else {
-        out.push({ type: "turn.ended" })
+        out.push({ type: 'turn.ended' })
       }
     }
   }
   for (const item of unbound) {
-    if (item && typeof item === "object") {
-      const rec = item as { category?: unknown; message?: unknown; error?: unknown; nativeMessageId?: string }
-      if (rec.category && rec.message) out.push({ type: "error", error: rec })
-      else if (rec.error) out.push({ type: "error", error: rec.error, nativeMessageId: rec.nativeMessageId })
+    if (item && typeof item === 'object') {
+      const rec = item as {
+        category?: unknown
+        message?: unknown
+        error?: unknown
+        nativeMessageId?: string
+      }
+      if (rec.category && rec.message) out.push({ type: 'error', error: rec })
+      else if (rec.error)
+        out.push({ type: 'error', error: rec.error, nativeMessageId: rec.nativeMessageId })
     }
   }
   return out
@@ -631,14 +644,17 @@ async function collect(adapter: OpenCodeAdapter, req: TurnRequest): Promise<Obse
       update: (note) => {
         updates.push(note.update)
         orig?.update(note)
-        if (note.update.sessionUpdate === "state_update" && note.update.state === "idle") {
+        if (note.update.sessionUpdate === 'state_update' && note.update.state === 'idle') {
           done.resolve()
         }
       },
       extension: orig?.extension ?? (() => undefined)
     }
   })
-  const run = live.run().then((r) => r.unbound, () => [])
+  const run = live.run().then(
+    (r) => r.unbound,
+    () => []
+  )
   const unbound = await Promise.race([run, done.promise.then(() => [] as readonly unknown[])])
   return acpToObserved(updates, unbound)
 }
@@ -838,14 +854,14 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
       f.emit(event('session.idle', { sessionID: 'child' }))
       finish(f, promptId)
     }
-    const updates: AcpSessionUpdate[] = []
+    const notifications: Array<{ sessionId: string; update: AcpSessionUpdate }> = []
     const { client, values } = providerValueClient()
     const live = f.adapter.sendMessage(
       request({
         acpClient: {
           ...client,
           update: (n) => {
-            updates.push(n.update)
+            notifications.push({ sessionId: n.sessionId, update: n.update })
             client.update(n)
             if (n.update.sessionUpdate === 'state_update' && n.update.state === 'idle') live.close()
           }
@@ -853,7 +869,19 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
       })
     )
     const result = await live.run().catch(() => ({ unbound: [] }))
-    const observed = acpToObserved(updates, result.unbound)
+    const observed = acpToObserved(
+      notifications.map((n) => n.update),
+      result.unbound
+    )
+    expect(
+      notifications.some(
+        (n) =>
+          n.sessionId === acpChildSession('task') &&
+          n.update.sessionUpdate === 'agent_message' &&
+          Array.isArray(n.update.content) &&
+          n.update.content.some((c) => 'text' in c && c.text === 'Child response')
+      )
+    ).toBe(true)
     expect(observed).toContainEqual(
       expect.objectContaining({
         type: 'message.completed',
@@ -930,7 +958,11 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
         acpClient: {
           update: (n) => {
             const meta = (n.update as { _meta?: Record<string, unknown> })._meta
-            if (n.update.sessionUpdate === 'state_update' && n.update.state === 'idle' && meta?.['com.orcinus-orca/error'])
+            if (
+              n.update.sessionUpdate === 'state_update' &&
+              n.update.state === 'idle' &&
+              meta?.['com.orcinus-orca/error']
+            )
               failed.resolve()
           },
           extension: () => undefined

@@ -342,10 +342,19 @@ const retentionClient = {
   },
   extension: () => undefined
 }
-async function finishTurn() {
+let channelEnded = false
+let channelError
+function beginTurnWait() {
   const waiter = Promise.withResolvers()
+  if (channelEnded) {
+    waiter.reject(channelError ?? new Error('channel ended'))
+    return waiter.promise
+  }
   idleWaiter = waiter
-  await waiter.promise
+  return waiter.promise
+}
+async function awaitTurn(promise) {
+  await promise
   turnInFlight = false
 }
 const deadline = setTimeout(() => {
@@ -393,6 +402,7 @@ try {
   await stage('landing', () => catalog('landing'))
   await stage('navigation-return', () => catalog('return'))
   await stage('first-send', async () => {
+    const turnDone = beginTurnWait()
     live = adapter.sendMessage({
       sessionId: null,
       cwd,
@@ -403,13 +413,26 @@ try {
       extensions: { skills: [], managedMcp: managed.snapshot() },
       acpClient: retentionClient
     })
-    liveRun = live.run().catch(() => undefined)
-    await finishTurn()
+    liveRun = live.run().then(
+      () => {
+        channelEnded = true
+        idleWaiter?.reject(new Error('channel ended'))
+        idleWaiter = undefined
+      },
+      (err) => {
+        channelEnded = true
+        channelError = err
+        idleWaiter?.reject(err)
+        idleWaiter = undefined
+      }
+    )
+    await awaitTurn(turnDone)
   })
   await stage('second-send', async () => {
     void liveRun
+    const turnDone = beginTurnWait()
     await live.pushTurn({ text: 'Say local again.' })
-    await finishTurn()
+    await awaitTurn(turnDone)
   })
   await stage('idle-toggle', async () => {
     enabled = false
@@ -425,8 +448,9 @@ try {
       resume = done
     })
     const count = modelCalls
+    const turnDone = beginTurnWait()
     await live.pushTurn({ text: 'Delayed local reply.' })
-    const result = finishTurn()
+    const result = awaitTurn(turnDone)
     while (modelCalls === count) await delay(20)
     turnInFlight = true
     const changes = requests.filter((request) =>

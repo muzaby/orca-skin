@@ -178,7 +178,9 @@ async function capture(root, out, screen) {
           await Promise.race([
             requested.promise,
             send.then(() => {
-              const cause = pair.received.slice(before).filter((ev) => ev.type === 'error')
+              const cause = pair.received
+                .slice(before)
+                .filter((ev) => ev.type === 'session.state' && (ev.oo?.error || ev.oo?.failure))
               throw Error('model not reached: ' + JSON.stringify(cause))
             })
           ])
@@ -199,42 +201,51 @@ async function capture(root, out, screen) {
       }
       await send
       const events = pair.received.slice(before)
-      const commits = events.filter((ev) => ev.type === 'prompt.accepted' && ev.text === text)
+      const commits = events.filter((ev) => ev.type === 'prompt.accepted' && ev.oo?.text === text)
       assert.equal(commits.length, 1, JSON.stringify(events))
       const commit = commits[0]
       assert.equal(commit.sessionId, sessionId ?? commit.sessionId)
-      assert.equal(commit.messageKey, 'u:accepted-' + n)
+      assert.equal(commit.oo?.messageKey, 'u:accepted-' + n)
       sessionId = commit.sessionId
       assert.ok(replies > requests, 'user request did not reach the local model')
-      const faults = events.filter((ev) => ev.type === 'error')
+      const faults = events.filter(
+        (ev) => ev.type === 'session.state' && (ev.oo?.error || ev.oo?.failure)
+      )
       assert.equal(faults.length, failing ? 1 : 0, JSON.stringify(events))
       const fault = faults[0]
       if (failing) {
-        assert.ok(fault.failure?.failureId, JSON.stringify(events))
-        assert.equal(fault.failure.ownerUserMessageKey, commit.messageKey)
-        assert.equal(fault.messageKey, fault.failure.assistantMessageKey)
+        assert.ok(fault.oo?.failure?.failureId, JSON.stringify(events))
+        assert.equal(fault.oo.failure.ownerUserMessageKey, commit.oo.messageKey)
+        assert.equal(fault.oo.messageKey, fault.oo.failure.assistantMessageKey)
         if (agentKind === 'work') {
           const boundary = events.find(
             (ev) =>
               ev.type === 'session.state' &&
-              ev.state === 'idle' &&
-              ev.stopReason === 'error'
+              ev.acp?.sessionUpdate === 'state_update' &&
+              ev.acp.state === 'idle' &&
+              ev.acp.stopReason === 'error'
           )
           assert.ok(boundary, 'Work failure did not close the response')
-          assert.equal(fault.failure.responseBoundaryId, boundary.boundary.id)
+          assert.equal(
+            fault.oo.failure.responseBoundaryId,
+            boundary.acp._meta?.['com.orcinus-orca/segment']
+          )
         }
         assert.equal(
-          fault.error.category,
+          fault.oo?.error?.category,
           opencode ? 'permission_denied' : 'stream_error',
           JSON.stringify(fault)
         )
-        assert.ok(fault.error.message.includes(opencode ? '(403)' : detail), JSON.stringify(fault))
+        assert.ok(
+          fault.oo?.error?.message?.includes(opencode ? '(403)' : detail),
+          JSON.stringify(fault)
+        )
       }
-      steps.push({ text, owner: commit.messageKey, fault, events })
+      steps.push({ text, owner: commit.oo.messageKey, fault, events })
       if (n === initialTurns) initial = (await page({ kind: 'latest' })).session
     }
     assert.equal(
-      new Set(steps.filter((s) => s.fault).map((s) => s.fault.failure.failureId)).size,
+      new Set(steps.filter((s) => s.fault).map((s) => s.fault.oo.failure.failureId)).size,
       opencode ? 2 : 6
     )
     assert.equal(new Set(steps.map((s) => s.owner)).size, totalTurns)

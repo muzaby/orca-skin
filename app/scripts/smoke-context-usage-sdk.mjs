@@ -247,8 +247,14 @@ try {
           extensions: { skills: [] }
         })) {
           eventTypes.push(event.type)
-          if (event.type === 'error') throw new Error(event.error.message)
-          if (event.type === 'telemetry') usages.push(event.usage)
+          if (event.type === 'session.state') {
+            if (event.oo?.error) throw new Error(event.oo.error.message)
+            if (event.oo?.failure) throw new Error('turn failed')
+            if (event.acp?.sessionUpdate === 'usage_update') {
+              const reported = event.acp._meta?.['com.orcinus-orca/usage']
+              if (reported) usages.push(reported)
+            }
+          }
         }
         const requests = fixture.requests.slice(requestStart)
         const mainRequests = requests.filter((request) => request.tools > 0)

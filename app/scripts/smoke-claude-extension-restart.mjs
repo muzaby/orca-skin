@@ -153,20 +153,31 @@ async function run(root, out) {
         clientRequestId: marker
       })
       const events = pair.received.slice(before)
-      const error = events.find((event) => event.type === 'error')
+      const error = events.find(
+        (event) => event.type === 'session.state' && (event.oo?.error || event.oo?.failure)
+      )
       assert.ok(!error, JSON.stringify(error))
       assert.ok(
-        events.some((event) => event.type === 'session.state' && event.state === 'idle'),
+        events.some(
+          (event) =>
+            event.type === 'session.state' &&
+            event.acp?.sessionUpdate === 'state_update' &&
+            event.acp.state === 'idle'
+        ),
         JSON.stringify({ result, events: events.map((event) => event.type) })
       )
       const inputs = events.filter(
-        (event) => event.type === 'prompt.accepted' && event.text === text
+        (event) => event.type === 'prompt.accepted' && event.oo?.text === text
       )
       assert.equal(
         inputs.length,
         1,
         JSON.stringify(
-          events.map((event) => ({ type: event.type, text: event.text, ids: event.ids }))
+          events.map((event) => ({
+            type: event.type,
+            text: event.oo?.text,
+            ids: event.oo?.ids
+          }))
         )
       )
       const own = records.filter((record) => record.marker === marker)

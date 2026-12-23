@@ -102,15 +102,36 @@ describe('ClaudeAdapter — provider 메시지 원자 배치 (AC5)', () => {
         consumed ? 1 : 0
       )
       const errors = [
-        ...updates.filter(
-          (u) =>
-            u.sessionUpdate === 'state_update' &&
-            u.state === 'idle' &&
-            Boolean((u._meta as Record<string, unknown> | undefined)?.['com.orcinus-orca/error'])
-        ),
-        ...unbound
+        ...updates
+          .filter(
+            (u) =>
+              u.sessionUpdate === 'state_update' &&
+              u.state === 'idle' &&
+              Boolean((u._meta as Record<string, unknown> | undefined)?.['com.orcinus-orca/error'])
+          )
+          .map((u) => {
+            const meta = u._meta as Record<string, unknown>
+            const failure = meta['com.orcinus-orca/failure'] as
+              { responseInputIds?: string[] } | undefined
+            return {
+              error: meta['com.orcinus-orca/error'],
+              responseInputIds: failure?.responseInputIds
+            }
+          }),
+        ...unbound.map((item) => {
+          const rec = item as { error?: unknown; responseInputIds?: string[] }
+          return {
+            error: rec.error ?? item,
+            responseInputIds: rec.responseInputIds
+          }
+        })
       ]
-      expect(JSON.stringify(errors)).toContain('stream interrupted')
+      expect(errors).toMatchObject([
+        {
+          responseInputIds: ['accepted'],
+          error: { message: 'stream interrupted', category: 'stream_error' }
+        }
+      ])
     }
   )
 
@@ -136,8 +157,7 @@ describe('ClaudeAdapter — provider 메시지 원자 배치 (AC5)', () => {
     const { updates } = await collectRun()
     const messageIndex = updates.findIndex(
       (u) =>
-        u.sessionUpdate === 'agent_message_chunk' ||
-        (u.sessionUpdate === 'agent_message' as string)
+        u.sessionUpdate === 'agent_message_chunk' || u.sessionUpdate === ('agent_message' as string)
     )
     const usageIndex = updates.findIndex((u) => u.sessionUpdate === 'usage_update')
     expect(usageIndex).toBeGreaterThanOrEqual(0)

@@ -201,14 +201,21 @@ async function verify(root, out) {
         clientRequestId: mark
       })
       const events = pair.received.slice(pos)
-      const error = events.find((event) => event.type === 'error')
+      const error = events.find(
+        (event) => event.type === 'session.state' && (event.oo?.error || event.oo?.failure)
+      )
       assert.ok(!error, JSON.stringify(error))
       assert.ok(
-        events.some((event) => event.type === 'session.state' && event.state === 'idle'),
+        events.some(
+          (event) =>
+            event.type === 'session.state' &&
+            event.acp?.sessionUpdate === 'state_update' &&
+            event.acp.state === 'idle'
+        ),
         JSON.stringify(events.map((event) => event.type))
       )
       const echo = events.filter(
-        (event) => event.type === 'prompt.accepted' && event.text === mark
+        (event) => event.type === 'prompt.accepted' && event.oo?.text === mark
       )
       assert.equal(echo.length, 1)
       const own = records.filter((record) => record.mark === mark)

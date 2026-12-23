@@ -404,7 +404,7 @@ export interface ChatState extends HeldParts {
   gitSnapshotRequest: GitSnapshotRequest | null
   gitRefreshTick: number
   /**
-   * 지금까지 관측한 **턴 종료 신호 수** (0211 ΔV6 D-115). 백엔드 Stop hook 이 낸
+   * 지금까지 관측한 **턴 종료 신호 수** (0211 ΔV6 D-115). 어댑터가 낸 `state_update` idle 이
    * 응답 끝(`session.state` idle) 마다 1 오른다 — git 변경 목록의 자동 조회 계기다.
    *
    * `busy` 전이를 쓰지 않는 이유: 그 값은 `result` 메시지가 만드는 파생이라, 사용자가

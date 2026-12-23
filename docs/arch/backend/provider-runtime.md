@@ -40,11 +40,11 @@ Phase 3++ 구현은 claude-code SDK 에 강하게 결합돼 있어, 범용(OpenC
 
 **② 예시.** "Bash 한 줄 실행" 한 턴이 정규화 전에는 `tool_use` → `tool_result` 두 `ChatEvent` 로 흘렀다. 현재는 어댑터 내부에서 `tool.call.started` → `tool.call.completed` `HarnessEvent` 로 해석된 뒤, ACP `tool_call_update` 를 거쳐 창·호스트 간에는 `session.tool` 세션 이벤트로 전달된다.
 
-**③ 현재 구조.** 어댑터 출력은 에이전트 포트 ACP v2 하나로 통일됐다. 옛 공용 이벤트 합집합과 퇴역 대응표는 제거됐으며, Claude 와 OpenCode 는 각 하네스 mapper(`adapters/claude/map.ts`, `adapters/opencode/v1/map.ts`)를 통해 어댑터 사설 `HarnessEvent` 를 생성한 뒤 공통 ACP 내용 대응(`adapters/common/acp-content.ts`)으로 포트에 낸다.
+**③ 현재 구조.** 어댑터 출력은 에이전트 포트 ACP v2 하나다. Claude 와 OpenCode 는 각 하네스 mapper(`adapters/claude/map.ts`, `adapters/opencode/v1/map.ts`)를 통해 어댑터 사설 `HarnessEvent` 를 생성한 뒤 공통 ACP 내용 대응(`adapters/common/acp-content.ts`)으로 포트에 낸다.
 
 **④ 인터페이스 (정본).**
 
-- **어댑터 내부 해석 값**: `app/src/agent/adapters/common/harness-event.ts` 의 `HarnessEvent`(17종 — `agent/adapters/` 밖 import 금지)
+- **어댑터 내부 해석 값**: `app/src/agent/adapters/common/harness-event.ts` 의 `HarnessEvent` (`agent/adapters/` 밖 import 금지)
 - **에이전트 포트 출력**: `app/src/shared/acp/v2.ts` (ACP v2 갱신·요청·확장 `_meta`)
 - **호스트·창 간 이벤트**: `app/src/shared/session-events.ts` (`SessionEventType` · `SessionEventAcpValues` · `SessionEventOoValues`)
 

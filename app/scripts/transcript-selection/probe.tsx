@@ -317,23 +317,29 @@ Object.assign(globalThis, {
       ingestChatEvent({
         type: 'prompt.accepted',
         sessionId,
-        ids: [`u:appended-${n}`],
-        text: `Appended question ${n}`,
-        messageKey: `u:appended-${n}`,
-        messageId: 1000 + n,
-        createdAt: 10_000 + n
-      } as never)
+        oo: {
+          ids: [`u:appended-${n}`],
+          text: `Appended question ${n}`,
+          messageKey: `u:appended-${n}`,
+          rowId: 1000 + n,
+          createdAt: 10_000 + n
+        }
+      })
     },
     lateResult() {
       ingestChatEvent({
         type: 'session.tool',
         sessionId: key,
-        toolRunId: 'late',
-        result: 'late result body',
-        isError: false,
-        messageKey: 'a:sel-1',
-        messageKeySource: 'owner'
-      } as never)
+        oo: {
+          messageKey: 'a:sel-1',
+          messageKeySource: 'owner',
+          settled: {
+            toolCallId: 'late',
+            result: 'late result body',
+            isError: false
+          }
+        }
+      })
     },
     outsideMutate() {
       const node = document.createElement('span')

@@ -518,7 +518,7 @@ describe('세션 id 바인딩 · 입력 삽입 경로 (0347 T2)', () => {
             'com.orcinus-orca/failure'
           ]
       )
-    expect(failureMetas.every((m) => m?.responseInputIds === undefined)).toBe(true)
+    expect(failureMetas).toHaveLength(0)
     void run
   })
 
