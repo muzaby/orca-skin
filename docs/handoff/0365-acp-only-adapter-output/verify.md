@@ -179,3 +179,73 @@
 - plan `[검증자 기입] 파생 이슈`: D1 상태 · D7~D9.
 - INDEX: 0365 행 → verify / FAIL / Claude · 라운드 3 · H5 후보 행의 0365 표기. `1b8aeddf` 는 `git cat-file -t` = commit 이고 `origin/main` 의 조상이 아니라 브랜치 해시로 적었다.
 - 후보 표: D6 행에 D8 · D9 를 합쳤다.
+
+---
+
+## 판정 — verify 3회째: **PASS**
+
+막는 발견 0(고침 구현자 0 · 설계자 0)이다. 게이트 PASS · head CI green 이고, 남아 있던 D7 은 `--layout` 을 다시 돌려 30/30 으로 닫혔다. 다음 주체는 없다 — 시리즈의 다음은 0366 READY 설계다.
+
+| 항목 | 값 |
+|---|---|
+| 검증 세션 | 새 세션 · 에이전트 `claude` · r3 구현 trailer 는 `gemini` — 다른 에이전트라 독립 충족<br>r1 은 구현 모델이 확인 불가였다(verify 1). 그래서 r1 의 핵심 생산 diff 를 이번에 직접 다시 읽었다 — 아래 "직접 읽은 것" |
+| 대상 | 구현 커밋 `52e7b736`(r3) · 설계 `f84d0a88` · 검증한 head `52e7b736` |
+| 확장 창 | verify 3회째 — 창 밖 · 사용자 요구 변경 ΔV로 다시 열린 노드: 없음 |
+| 기준선 | r3 이 바꾼 plan 규범 행: 없음(`[구현자 기입]` 다섯 행과 D7 상태 칸만) · 설계 커밋 뒤 `tests/`·`gate.json` 변경 0 · `check-handoff.mjs --range f84d0a8^..HEAD` 6 커밋 위반 0 · Hook-Override 0 |
+| 게이트 | [`evidence/gate/verify3.md`](evidence/gate/verify3.md) — **PASS** · 91 s / 600 s · 보호 시험 25/25 동일 · pair 11/11 · 변이 14(red 14 · green 0 · SKIP 0) · 찾은 것 0 |
+| CI | `ci.yml` run `51301196492` **통과** — lint 0 error(20 warning) · vitest 파일 1415 통과 / 5 skip · 케이스 14882 통과(1 expected fail · 9 skip) · `node --test` 1577/1577<br>`handoff.yml` run `51301196418` 통과 |
+| review 필요 | 불필요 — 게이트 회귀 없음 · 새어 나간 결함 보고 없음 |
+
+### 체크리스트
+
+| # | 확인 | 결과 · 근거 |
+|---|---|---|
+| 1 | pair ↔ 설계 | ✅ 직접 읽은 AT-02 는 §3-1 의 칸을, IT-01(OpenCode)은 D-073 의 차례 · 미룸 · 거절 · 닫힘을 검사한다. 나머지 pair 는 게이트 통과로 봤다 |
+| 2 | production 경로 | ✅ IT-01 은 서버 접속만 흉내 내고 실물 `openCodeChannel` 의 `run()` · `pushTurn` 을 지난다. r3 의 `app/src` 변경 0 |
+| 3 | 핵심 자리 · 인용 · 동치 | ✅ C1~C6 인용이 AC2 · AC3 · AC4 · AC8 과 D-071 · D-073~D-075 · D-077 에 맞다 · 등록 동치 0<br>§10 census 두 벌 재실행: 38줄 · 10줄, 미분류 0 · 목록만 0 |
+| 4 | Decision · Product/UX end-to-end | ✅ D-076 의 실기 도구 이전이 끝났다(D7). 골든 VP-08 82/82 로 저장 행 · 창 결과가 기준과 같다 |
+| 5 | diff 실패 모드 | ✅ 아래 "직접 읽은 것" — 기준과 다른 결과는 §8-B 뿐이다 |
+| 6 | 역방향 탐색 | ✅ `scan-surface.sh f84d0a8..HEAD`: 형제 비대칭 0. 참조 0 · 시험 전용으로 나온 값 이름을 기준과 대조했고 이번에 새로 고아가 된 것은 없다<br>`app/scripts` 에 옛 종류 문자열 0 · 값의 옛 자리 읽기 0 |
+| 7 | 사람 실기 경계 | ✅ 없음 |
+| 8 | 운영 산출물 | ✅ 다섯 필드 · trailer · `handoff.yml` 이 맞다. 바뀐 `app/src/AGENTS.md` 두 줄은 이름 정정이고 비밀 · 일회성 정보가 없다 |
+
+#### D7 재확인
+
+`IS_SANDBOX=1 ORCINUS_ORCA_TEST_OPENCODE_EXE=<opencode-ai 1.18.27 의 실행 파일> xvfb-run -a node scripts/check-transcript-history.mjs --layout` 을 head 의 별도 worktree 에서 돌렸다.
+
+| 본 것 | 결과 |
+|---|---|
+| 종료 코드 · 기록 | exit 0 · 30 중 ok 30 · 서로 다른 화면/시나리오 30(`acceptedFailures` · `reopenedFailures` 포함) |
+| 타입 | `npm run typecheck:{node,web,test}` 오류 0. web 설정이 `failure-cards.ts` 를 포함한다 · 두 파일 eslint 0 |
+| 남은 `legacyToSessionEvent` | `transcript-layout/probe.tsx:358` 하나 — 세션 이벤트를 그대로 돌려주는 가지(`legacySessionEvent.testfixture.ts:324-340`)만 지난다. 결함이 아니다 |
+
+#### 직접 읽은 것 — r1 생산 diff
+
+| 자리 | 확인 |
+|---|---|
+| `opencode/v1/channel.ts` | 묶음 큐 · 깨우기 · 되비침 묶음만 사라졌다. 거절 · 닫힘이면 미룬 줄을 버리고, `run()` 은 `pump` 를 기다린 뒤 닫고 `unbound` 를 돌려준다 |
+| `claude/adapter.ts` · `mock.ts` | 갱신 → 사실의 차례가 두 자리에 그대로 있다. 던짐 · 중단 · 답 없이 닫힌 흐름에서 남은 입력을 먼저 알린다 |
+| `claude/input-receipts.ts` | 표시만 한다. 넘긴 uuid 가 아니면 `own` 에 짝이 없어 아무 일도 하지 않는다 |
+| 세션 id 바꿈 | Claude `routeSessionId` 와 OpenCode `acpClient` 감싸개가 갱신 · 사실을 모두 바꾼다 |
+| `wait-phase.ts` · `recovery.ts` · `types.ts` · `shared/` · `data/` | 표 이동 · 삭제 · 타입 이름 교체뿐이다 |
+
+### 발견
+
+| ID | 발견 | 출처 | 처리 | 근거 |
+|---|---|---|---|---|
+| — | 새 발견 없음 | — | — | — |
+
+- D7: 닫힘 — 위 실행.
+- D6 · D8 · D9: 그대로 INDEX 후보 표에 있다(범위 밖 · 막지 않음).
+
+### 사람 vs 에이전트
+
+- 사람 실기로 남긴 것: 없음.
+- 이 세션에서 다시 돌리지 않은 것: 나머지 실기 도구. verify 2 가 넷을 exit 0 으로 봤고, 그 뒤 바뀐 앱 파일은 `transcript-layout` 의 둘뿐이다(`git diff --name-only 1b8aedd HEAD -- app`).
+- 못 본 것: `smoke-native-plugin-skills.mjs` · `smoke-opencode-retention.mjs` 의 본 흐름(D6 · D9) · 옮긴 비보호 시험 95 파일의 기대를 하나씩 대조하는 일(게이트 · CI 통과와 verify 1 · 2 의 D3 확인으로 갈음).
+
+### 갱신한 곳
+
+- plan `[검증자 기입] 파생 이슈`: D7 상태에 실행 확인을 더했다.
+- INDEX: 0365 행을 archive history 로 옮김 · H5 후보 행의 0365 표기 PASS · 0366 행의 선행 표기. 대상 커밋은 `git cat-file -t` = commit 이고 `origin/main` 의 조상이 아니라 브랜치 해시로 적었다.
+- 후보 표: 새 행 없음.
