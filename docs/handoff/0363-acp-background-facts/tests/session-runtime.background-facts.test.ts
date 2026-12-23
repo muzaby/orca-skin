@@ -5,14 +5,15 @@
 //   `record`)의 값은 받은 차례 그대로 턴 요청의 관찰자(`onProviderEvent`)에 간다 — 턴 중이든 턴이 끝나 쉬는 동안이든.
 // - 채널이 내려가면 마지막 비재생 수신(사실 · 원본 기록)의 세대 · 차례 + 1 · 세션으로 연결 종료 사실(uuid
 //   `host:retire:<세대>`)을 낸다 — 재생 수신은 원천을 옮기지 않는다.
-// - 내려간 채널의 늦은 확장 알림은 관찰자에 가지 않고 그림자 client 로만 간다.
+// - 내려간 채널의 늦은 확장 알림은 관찰자에 가지 않는다.
 // - 관찰자가 던지면 처리기는 그 채널을 내리고, 원문 없이 'Provider event observation failed' 로 알린다.
 //
 // 0364(S-12): 흉내 채널은 응답의 끝을 옛 이벤트 묶음 대신 ACP `state_update` 로 알린다.
+// 0366(S-12): 알림은 SDK 연결로 닿는다 — 단언 전에 배달을 기다린다. 연결 종료 사실은 채널이 닫기에 답한 뒤에 난다.
 
 import { describe, expect, it, vi } from 'vitest'
+import { fakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { AcpClientPort } from '../../adapters/common/acp-port'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { getLogger } from '../../../node/infra/log/registry'
@@ -55,13 +56,15 @@ const task = (sequence: number, replay = false): Entry => ({
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function fixture() {
-  let client: AcpClientPort | undefined
+  const channel = fakeAcpAgent()
+  const { client } = channel
   let finish!: () => void
   const closed = new Promise<void>((resolve) => {
     finish = resolve
   })
   const close = vi.fn(() => finish())
   const live = {
+    agent: channel.agent,
     run: async () => {
       await closed
       return { unbound: [] }
@@ -70,7 +73,6 @@ function fixture() {
     providerGeneration: 'g1',
     pushTurn: async () => ({ kind: 'accepted' }),
     setPermissionMode: async () => {},
-    interrupt: async () => undefined,
     setModel: async () => {},
     stopTask: async () => {},
     backgroundTask: async () => false
@@ -78,15 +80,11 @@ function fixture() {
   const adapter: RuntimeSessionAdapter = {
     id: 'claude',
     complete: async () => '',
-    sendMessage: (req) => {
-      client = req.acpClient as AcpClientPort
-      return live
-    },
+    sendMessage: () => live,
     classifyError: (error) =>
       makeClassifiedError('stream_error', String(error), { retryable: true })
   }
-  const shadow = { update: vi.fn(), extension: vi.fn() }
-  const runtime = new SessionRuntime(adapter, 'persistent', shadow)
+  const runtime = new SessionRuntime(adapter, 'persistent')
   const request = (observe: (entry: Entry) => void): TurnRequest => ({
     sessionId: 's1',
     text: 'hi',
@@ -97,31 +95,33 @@ function fixture() {
   return {
     runtime,
     close,
-    shadow,
     request,
-    client: () => client!,
-    fact: (fact: Entry, via = client!) =>
-      via.extension!({ sessionId: fact.sessionId, update: { sessionUpdate: FACT, fact } as never }),
-    record: (entry: Entry, via = client!) =>
-      via.extension!({
+    fact: (fact: Entry) =>
+      client.extension({
+        sessionId: fact.sessionId,
+        update: { sessionUpdate: FACT, fact } as never
+      }),
+    record: (entry: Entry) =>
+      client.extension({
         sessionId: entry.sessionId,
         update: { sessionUpdate: RECORD, record: entry } as never
       }),
     end: () => {
-      client!.update({
+      client.update({
         sessionId: 's1',
         update: { sessionUpdate: 'state_update', state: 'running' }
       })
-      client!.update({
+      client.update({
         sessionId: 's1',
         update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
       })
+    },
+    /** 채널이 낸 것이 닿고, 처리기가 그 뒤 일을 마치기를 기다린다. */
+    tick: async (): Promise<void> => {
+      await channel.settled()
+      for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0))
     }
   }
-}
-
-const tick = async (): Promise<void> => {
-  for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0))
 }
 
 async function collect<T>(iterable: AsyncIterable<T>): Promise<T[]> {
@@ -135,7 +135,7 @@ describe('0363 ST-01 처리기의 백그라운드 사실 수명', () => {
     const f = fixture()
     const seen: Entry[] = []
     const running = collect(f.runtime.send(f.request((entry) => seen.push(entry))))
-    await tick()
+    await f.tick()
     f.fact(snapshot(0))
     f.record(record(1, { type: 'system', subtype: 'background_tasks_changed' }))
     f.fact(task(7, true))
@@ -143,7 +143,7 @@ describe('0363 ST-01 처리기의 백그라운드 사실 수명', () => {
     await running
     // 턴이 끝나 쉬는 동안 온 사실도 같은 관찰자에 간다.
     f.fact(task(2))
-    await tick()
+    await f.tick()
     expect(seen).toEqual([
       snapshot(0),
       record(1, { type: 'system', subtype: 'background_tasks_changed' }),
@@ -151,9 +151,9 @@ describe('0363 ST-01 처리기의 백그라운드 사실 수명', () => {
       task(2)
     ])
 
-    const old = f.client()
     f.runtime.close()
     expect(f.close).toHaveBeenCalledTimes(1)
+    await f.tick()
     expect(seen.slice(4)).toEqual([
       {
         type: 'background.connection',
@@ -169,27 +169,23 @@ describe('0363 ST-01 처리기의 백그라운드 사실 수명', () => {
       }
     ])
 
-    // 내려간 채널의 늦은 알림은 관찰자에 가지 않고 그림자로만 간다.
-    const late = task(4)
-    f.fact(late, old)
-    await tick()
+    // 내려간 채널의 늦은 알림은 관찰자에 가지 않는다.
+    f.fact(task(4))
+    await f.tick()
     expect(seen).toHaveLength(5)
-    expect(f.shadow.extension).toHaveBeenLastCalledWith({
-      sessionId: 's1',
-      update: { sessionUpdate: FACT, fact: late }
-    })
   })
 
   it('원본 기록도 원천을 옮긴다 — 마지막 수신이 원본이면 그 차례 + 1 로 종료를 낸다', async () => {
     const f = fixture()
     const seen: Entry[] = []
     const running = collect(f.runtime.send(f.request((entry) => seen.push(entry))))
-    await tick()
+    await f.tick()
     f.fact(snapshot(0))
     f.record(record(5, { type: 'result' }))
     f.end()
     await running
     f.runtime.close()
+    await f.tick()
     expect(seen.at(-1)).toMatchObject({
       type: 'background.connection',
       sessionId: 's1',
@@ -208,11 +204,11 @@ describe('0363 ST-01 처리기의 백그라운드 사실 수명', () => {
         })
       )
     )
-    await tick()
+    await f.tick()
     f.end()
     await running
     f.record(record(0, { private: true }))
-    await tick()
+    await f.tick()
     expect(f.close).toHaveBeenCalledTimes(1)
     expect(f.runtime.channelToken).toBeNull()
     expect(JSON.stringify(warning.mock.calls)).not.toContain('raw private payload')

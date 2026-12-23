@@ -6,6 +6,7 @@
 // reject), 받은 답 → `question.reply`, 거절 → `question.reject`. root 요청이 나가 있는 동안만 채널 세션이 requires_action 이고,
 // 하위 세션의 요청은 그 작업을 띄운 task 도구의 하위 세션 `subagent:<도구 id>` 로 간다. 자동 수락 · 묻는 메서드가 없는
 // client 에는 묻지 않는다.
+// 0366 S-12(설계 턴): 채널의 갱신을 SDK 연결의 client 로 받는다(ADR-030) — 판정은 그대로다.
 
 import type { Event } from '@opencode-ai/sdk/v2/client'
 import { describe, expect, it, vi } from 'vitest'
@@ -19,6 +20,7 @@ import type { TurnRequest } from '../../common/turn'
 import { assistantMessage, openCodeEvent as event } from './adapter.testfixture'
 import { openCodeChannel } from './channel'
 import type { OpenCodeClientLease } from './session-context'
+import { connectAcp } from '../../common/acp-connection.testfixture'
 
 vi.mock('../../../../node/infra/error-report', () => ({ reportError: vi.fn() }))
 
@@ -98,8 +100,12 @@ function harness(
     sessionId: 's1',
     cwd: 'C:/work',
     text: 'initial',
-    extensions: { skills: [] },
-    acpClient: {
+    extensions: { skills: [] }
+  } as unknown as TurnRequest
+  queue.push(event('server.connected', {}))
+  const live: LiveTurn = connectAcp(
+    openCodeChannel(req, async () => connection, undefined, options.preferences as never),
+    {
       update: (note: { sessionId: string; update: AcpSessionUpdate }) => updates.push(note),
       ...(options.permission === false
         ? {}
@@ -118,13 +124,6 @@ function harness(
             }
           })
     }
-  } as unknown as TurnRequest
-  queue.push(event('server.connected', {}))
-  const live: LiveTurn = openCodeChannel(
-    req,
-    async () => connection,
-    undefined,
-    options.preferences as never
   )
   void live.run().catch(() => undefined)
   const prompt = { id: '' }

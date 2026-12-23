@@ -8,6 +8,7 @@
 //   끝나도 나간다.
 // - 백그라운드 셸이 끝나면 그 터미널 갱신이, 그 밖의 백그라운드 작업이 끝나면 그 합성 도구 호출 갱신이 띄운 도구 호출과 결과를
 //   싣는다. 알리지 않은 전경 셸은 싣지 않는다.
+// 0366 S-12(설계 턴): 채널의 갱신을 SDK 연결의 client 로 받는다(ADR-030) — 판정은 그대로다.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
@@ -51,6 +52,7 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: queryMock }))
 
 import { ClaudeAdapter } from './adapter'
 import { sendPrepared } from './prepared.testfixture'
+import { connectAcp } from '../common/acp-connection.testfixture'
 
 const S = 's1'
 const META = 'com.orcinus-orca/'
@@ -115,13 +117,15 @@ async function run(
 ): Promise<{ outcome: unknown; updates: AcpSessionUpdate[]; labels: string[] }> {
   messages.push(...sequence)
   const updates: AcpSessionUpdate[] = []
-  const live = await sendPrepared(new ClaudeAdapter(), {
-    sessionId,
-    text: '질문',
-    cwd: '/tmp',
-    extensions: { skills: [] },
-    acpClient: { update: ({ update }) => void updates.push(update) }
-  })
+  const live = connectAcp(
+    await sendPrepared(new ClaudeAdapter(), {
+      sessionId,
+      text: '질문',
+      cwd: '/tmp',
+      extensions: { skills: [] }
+    }),
+    { update: ({ update }) => void updates.push(update) }
+  )
   const outcome = await live.run().then(
     (value) => value,
     (reason: unknown) => ({ rejected: reason })

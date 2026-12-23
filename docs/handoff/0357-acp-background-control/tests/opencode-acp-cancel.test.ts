@@ -1,16 +1,19 @@
 // 0357 IT-02 · AR-02 — OpenCode 채널은 작업을 하나씩 멈추지 못한다(보호 시험 · 설계 턴 작성, 구현자 수정 불가).
 //
-// OpenCode 는 개별 하위 작업 중단을 지원하지 않는다 — 백그라운드 하위 세션을 알릴 때 cancel 능력을 싣지 않고, 포트에
-// `terminal/cancel` · `tool_call/cancel` · 확장 요청이 없다. 처리기는 cancel 능력이 없는 대상을 멈추지 않는다(ADR-025).
+// OpenCode 는 개별 하위 작업 중단을 지원하지 않는다 — 백그라운드 하위 세션을 알릴 때 cancel 능력을 싣지 않고,
+// `terminal/cancel` · `tool_call/cancel` · 백그라운드 전환 요청을 처리하지 않는다. 처리기는 cancel 능력이 없는 대상을 멈추지
+// 않는다(ADR-025).
+// 0366 S-12(설계 턴): 요청은 SDK 연결로 보낸다(ADR-030) — 처리하지 않는 요청은 메서드 부재가 아니라 JSON-RPC 오류
+// (-32601)로 답한다.
 
 import type { Event } from '@opencode-ai/sdk/v2/client'
 import { describe, expect, it, vi } from 'vitest'
 import type { AcpSessionUpdate } from '../../../../shared/acp/v2'
-import type { LiveTurn } from '../../../../node/adapters/common/types'
 import type { TurnRequest } from '../../common/turn'
 import { assistantMessage, openCodeEvent as event } from './adapter.testfixture'
 import { openCodeChannel } from './channel'
 import type { OpenCodeClientLease } from './session-context'
+import { connectAcp } from '../../common/acp-connection.testfixture'
 
 vi.mock('../../../../node/infra/error-report', () => ({ reportError: vi.fn() }))
 
@@ -67,13 +70,15 @@ function harness() {
     sessionId: 's1',
     cwd: 'C:/work',
     text: 'initial',
-    extensions: { skills: [] },
-    acpClient: {
-      update: (note: { sessionId: string; update: AcpSessionUpdate }) => notes.push(note)
-    }
+    extensions: { skills: [] }
   } as unknown as TurnRequest
   push(event('server.connected', {}))
-  const live: LiveTurn = openCodeChannel(req, async () => connection, undefined, undefined)
+  const live = connectAcp(
+    openCodeChannel(req, async () => connection, undefined, undefined),
+    {
+      update: (note: { sessionId: string; update: AcpSessionUpdate }) => notes.push(note)
+    }
+  )
   void live.run().catch(() => undefined)
   const lists = (): unknown[] =>
     notes.flatMap((note) =>
@@ -132,7 +137,7 @@ const backgroundTask = (status: 'running' | 'completed'): Event =>
   } as never)
 
 describe('0357 IT-02 OpenCode 채널의 작업 중지', () => {
-  it('백그라운드 하위 세션은 cancel 능력 없이 알리고, 포트에 개별 중지·확장 요청이 없다', async () => {
+  it('백그라운드 하위 세션은 cancel 능력 없이 알리고, 개별 중지·백그라운드 전환 요청은 거절한다', async () => {
     const h = harness()
     const prompt = await h.started()
     expect(h.lists()).toEqual([])
@@ -149,8 +154,18 @@ describe('0357 IT-02 OpenCode 채널의 작업 중지', () => {
     const announced = h.notes.filter((note) => note.update.sessionUpdate === 'subagent_update')
     expect(announced.length).toBeGreaterThan(0)
     for (const note of announced) expect(note.update).not.toHaveProperty('capabilities')
-    expect(h.live.acp?.cancelTerminal).toBeUndefined()
-    expect(h.live.acp?.cancelToolCall).toBeUndefined()
-    expect(h.live.acp?.extension).toBeUndefined()
+    const refused = { code: -32601 }
+    await expect(
+      h.live.acp.cancelTerminal({ sessionId: 's1', terminalId: 'call-task' })
+    ).rejects.toMatchObject(refused)
+    await expect(
+      h.live.acp.cancelToolCall({ sessionId: 's1', toolCallId: 'call-task' })
+    ).rejects.toMatchObject(refused)
+    await expect(
+      h.live.acp.extension({
+        method: '_com.orcinus-orca/tool_call/background',
+        params: { sessionId: 's1', toolCallId: 'call-task' }
+      })
+    ).rejects.toMatchObject(refused)
   })
 })

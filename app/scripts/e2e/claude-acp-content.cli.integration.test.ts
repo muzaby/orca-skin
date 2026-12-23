@@ -5,6 +5,7 @@
 // 오고, API 재시도는 running 을 끊지 않는 notice 다. 모든 갱신은 채널 세션의 것이다(하위 에이전트 없음).
 // ΔV1(D-016): 도구는 작업 폴더의 파일을 읽는 Read 다 — Linux 번들 CLI 는 Glob·Grep 을 내지 않는다.
 // ΔV2(D-019): 임시 루트는 실경로다 — Windows 러너의 tmpdir() 는 8.3 별칭(RUNNER~1)이라 CLI 가 작업 폴더 밖 읽기로 거부한다.
+// 0366 S-12(설계 턴): 어댑터 채널을 SDK 연결의 client 로 받는다(ADR-030) — 판정은 그대로다.
 
 import { realpathSync } from 'node:fs'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
@@ -13,9 +14,12 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { AcpUpdateSessionNotification } from '../../src/shared/acp/v2'
-import type { AcpClientPort } from '../../src/agent/adapters/common/acp-port'
+import {
+  connectAcp,
+  type AcpTestClient,
+  type ConnectedTurn
+} from '../../src/agent/adapters/common/acp-connection.testfixture'
 import type { TurnRequest } from '../../src/agent/adapters/common/turn'
-import type { LiveTurn } from '../../src/node/adapters/common/types'
 import { ClaudeAdapter } from '../../src/agent/adapters/claude/adapter'
 import { scaleMs, scaledBudget } from '../test-time.mjs'
 
@@ -182,7 +186,7 @@ afterAll(async () => {
   })
 })
 
-type Note = AcpUpdateSessionNotification | Parameters<NonNullable<AcpClientPort['extension']>>[0]
+type Note = AcpUpdateSessionNotification | Parameters<NonNullable<AcpTestClient['extension']>>[0]
 
 // 0360 S-12 정정(설계 턴): 수명 기계가 running 구간마다 구간 id 를 상태 갱신의 `_meta["com.orcinus-orca/segment"]` 로 싣는다
 // (0360 D-006). 그 키의 뜻은 0360 ST-02(`acp-lifecycle.segment.test.ts`)가 보고, 이 시험은 적을 때 그 키만 떼고 그대로 판정한다.
@@ -209,28 +213,27 @@ async function open(text: string, promptUuid: string, extra: Partial<TurnRequest
     env,
     model: 'claude-opus-5-5',
     extensions: { skills: [] },
-    acpClient: {
-      // 0352 ΔV: 설정 옵션 갱신(ADR-020)은 0352 시험이 본다 — 여기서는 내용·수명 갱신만 적는다.
-      // 0362 S-12: 세션 확정(session_info_update)은 0362 IT-03 · IT-04 가 본다.
-      update: (notification) => {
-        const kind = notification.update.sessionUpdate
-        if (kind !== 'config_option_update' && kind !== 'session_info_update')
-          notes.push(withoutSegment(notification))
-      },
-      // 0363 S-12: 백그라운드 사실 · 원본 기록 확장 알림은 0363 IT-01 · AT-01 이 본다.
-      extension: (notification) => {
-        const kind: string = notification.update.sessionUpdate
-        if (
-          kind !== '_com.orcinus-orca/background_fact' &&
-          kind !== '_com.orcinus-orca/provider_message'
-        )
-          notes.push(withoutSegment(notification))
-      }
-    },
     ...extra
   }
   const prepared = await adapter.prepareTurn(request, AbortSignal.timeout(scaleMs(30_000)))
-  const live: LiveTurn = adapter.sendMessage({ ...request, prepared })
+  const live: ConnectedTurn = connectAcp(adapter.sendMessage({ ...request, prepared }), {
+    // 0352 ΔV: 설정 옵션 갱신(ADR-020)은 0352 시험이 본다 — 여기서는 내용·수명 갱신만 적는다.
+    // 0362 S-12: 세션 확정(session_info_update)은 0362 IT-03 · IT-04 가 본다.
+    update: (notification) => {
+      const kind = notification.update.sessionUpdate
+      if (kind !== 'config_option_update' && kind !== 'session_info_update')
+        notes.push(withoutSegment(notification))
+    },
+    // 0363 S-12: 백그라운드 사실 · 원본 기록 확장 알림은 0363 IT-01 · AT-01 이 본다.
+    extension: (notification) => {
+      const kind: string = notification.update.sessionUpdate
+      if (
+        kind !== '_com.orcinus-orca/background_fact' &&
+        kind !== '_com.orcinus-orca/provider_message'
+      )
+        notes.push(withoutSegment(notification))
+    }
+  })
   const pump = live.run()
   const until = async (): Promise<void> => {
     await vi.waitFor(

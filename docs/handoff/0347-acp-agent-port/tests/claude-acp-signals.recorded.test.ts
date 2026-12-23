@@ -3,11 +3,11 @@
 // 프레임 열은 설계 턴이 번들 CLI 2.1.337 + 가짜 모델 끝점으로 기록한 실측(plan §8 표 M)에서 대응이 읽는
 // 필드만 남긴 것이다. 어댑터처럼 main system/init 의 session_id 로 세션을 정하고, 넘긴 입력을 `deliver`
 // 한 뒤 프레임마다 `map` 신호를 수명 기계에 넣어 client 가 받는 갱신 열을 본다.
+// 0366 S-12(설계 턴): 수명 기계 출력의 타입은 그 인자에서 얻는다 — 포트 타입 이름에 기대지 않는다. 판정은 그대로다.
 
 import { describe, expect, it } from 'vitest'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
 import { createAcpLifecycle } from '../common/acp-lifecycle'
-import type { AcpClientPort } from '../common/acp-port'
 import { ClaudeAcpSignals, claudeEnded, type ClaudeReceivedInput } from './acp-signals'
 
 // 0360 S-12 정정(설계 턴): 수명 기계가 running 구간마다 구간 id 를 상태 갱신의 `_meta["com.orcinus-orca/segment"]` 로 싣는다
@@ -22,6 +22,8 @@ function withoutSegment<T extends { update: object }>(note: T): T {
   else delete update._meta
   return { ...note, update } as T
 }
+
+type AcpOutput = Parameters<typeof createAcpLifecycle>[0]
 
 type Step =
   | { hook: true }
@@ -81,8 +83,9 @@ const result = (uuids: string[], extra: Record<string, unknown> = {}): Step => (
 
 function run(steps: Step[]): string[] {
   const timeline: string[] = []
-  const client: AcpClientPort = {
-    update: (n: AcpUpdateSessionNotification) => {
+  const client: AcpOutput = {
+    update: (note) => {
+      const n = note as AcpUpdateSessionNotification
       const u = n.update
       timeline.push(
         `${n.sessionId} ${u.sessionUpdate}` +
@@ -248,7 +251,10 @@ describe('0347 IT-01 Claude 신호 ↔ ACP 값(실측 열)', () => {
 
   it('하네스 입력은 출처와 함께 삽입되고, 하위 에이전트 프레임은 삽입·끝을 내지 않는다', () => {
     const updates: AcpUpdateSessionNotification[] = []
-    const life = createAcpLifecycle({ update: (n) => updates.push(withoutSegment(n)) }, SESSION)
+    const life = createAcpLifecycle(
+      { update: (n) => void updates.push(withoutSegment(n as AcpUpdateSessionNotification)) },
+      SESSION
+    )
     const signals = new ClaudeAcpSignals()
     signals.deliver('x1')
     for (const frame of [

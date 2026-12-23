@@ -5,6 +5,8 @@
 // 턴(첨부·요구 앵커가 든 첫 턴 → 이어지는 턴 → 이월 프렐류드와 다시 띄우기 → 복구 이력)을 두 번 보낸다 — 포트 길(채널을
 // 열기만 하고 prompt)과 지금 길(포트 prompt 를 알리지 않는 같은 어댑터). SDK 가 받는 사용자 메시지(내용·uuid·차례)가
 // 같아야 한다. SDK 흉내는 삽입을 알리지 않는다 — 처리기는 삽입을 기다리지 않고 보내는 순간 전달됨이다(D-003).
+// 0366 S-12 정정(설계 턴): 포트 prompt 는 SDK 연결로 가 메서드로 볼 수 없다 — 옛 입력 길(`submitInitial`·`pushTurn`)을 한 번도
+// 부르지 않고 SDK 가 일곱 메시지를 모두 받는지로 본다.
 
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -91,37 +93,47 @@ type Lane = {
   runtime: SessionRuntime
   queue: PendingMessageQueue
   opens: TurnRequest[]
-  prompted: string[]
+  legacyInputs: number
   call: number
 }
 
 function lane(port: boolean): Lane {
   const adapter = new ClaudeAdapter()
-  // 지금 길 — 포트 prompt 를 알리지 않는 같은 어댑터(H5 전까지 처리기가 지키는 옛 길).
+  // 지금 길 — 포트 prompt 를 알리지 않는 같은 어댑터(입력을 spawn 요청·`pushTurn` 으로 받는 어댑터의 길).
   if (!port) (adapter as { acpPrompt?: true }).acpPrompt = undefined
-  const opens: TurnRequest[] = []
-  const prompted: string[] = []
-  const sendMessage = adapter.sendMessage.bind(adapter)
-  adapter.sendMessage = (request) => {
-    opens.push(request)
-    const live: LiveTurn = sendMessage(request)
-    const acp = live.acp
-    if (acp) {
-      const prompt = acp.prompt.bind(acp)
-      acp.prompt = (value) => {
-        prompted.push(String(value.idempotencyKey))
-        return prompt(value)
-      }
-    }
-    return live
-  }
-  return {
+  const lane: Lane = {
     runtime: new SessionRuntime(adapter),
     queue: new PendingMessageQueue(),
-    opens,
-    prompted,
+    opens: [],
+    legacyInputs: 0,
     call: 0
   }
+  const sendMessage = adapter.sendMessage.bind(adapter)
+  adapter.sendMessage = (request) => {
+    lane.opens.push(request)
+    const live: LiveTurn = sendMessage(request)
+    const { submitInitial, pushTurn } = live
+    return {
+      ...live,
+      ...(submitInitial
+        ? {
+            submitInitial: (signal) => {
+              lane.legacyInputs += 1
+              return submitInitial(signal)
+            }
+          }
+        : {}),
+      ...(pushTurn
+        ? {
+            pushTurn: (next) => {
+              lane.legacyInputs += 1
+              return pushTurn(next)
+            }
+          }
+        : {})
+    }
+  }
+  return lane
 }
 
 function request(
@@ -252,7 +264,9 @@ describe('0353 AT-01 Claude 포트 prompt', () => {
     // 채널 셋(첫 턴 · 다시 띄우기 · 복구)이고, 포트 길은 열기만 한 채널에 prompt 로 보냈다.
     expect(portCalls).toHaveLength(3)
     expect(port.opens.map((open) => open.openOnly)).toEqual([true, true, true])
-    expect(port.prompted).toEqual([
+    expect(port.legacyInputs).toBe(0)
+    expect(legacy.legacyInputs).toBeGreaterThan(0)
+    expect(portCalls.flatMap((call) => call.seen.map((message) => message.uuid))).toEqual([
       'a0000000-0000-4000-8000-000000000001',
       'a0000000-0000-4000-8000-000000000002',
       'a0000000-0000-4000-8000-000000000003',
@@ -261,7 +275,6 @@ describe('0353 AT-01 Claude 포트 prompt', () => {
       'a0000000-0000-4000-8000-000000000006',
       'a0000000-0000-4000-8000-000000000007'
     ])
-    expect(legacy.prompted).toEqual([])
 
     // SDK 가 받은 사용자 메시지(내용 · uuid · 차례)가 지금 길과 같다.
     expect(portCalls.map((call) => call.seen)).toEqual(legacyCalls.map((call) => call.seen))

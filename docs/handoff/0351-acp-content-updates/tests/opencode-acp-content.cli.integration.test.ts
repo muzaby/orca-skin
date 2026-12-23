@@ -1,6 +1,7 @@
 // 0351 AT-02 · R-01 — OpenCode 에이전트 포트가 대화 내용을 ACP v2 갱신으로 낸다(보호 시험 · 설계 턴 작성,
 // 구현자 수정 불가). 실제 OpenCode CLI(serve)와 이 파일의 가짜 OpenAI 호환 끝점(0348 AT-01 의 끝점)으로 본다.
 // CLI 가 없는 환경(CI)은 건너뛰고 사용자 PC 의 게이트·검증에서 돈다.
+// 0366 S-12(설계 턴): 어댑터 채널을 SDK 연결의 client 로 받는다(ADR-030) — 판정은 그대로다.
 
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
@@ -8,9 +9,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { AcpUpdateSessionNotification } from '../../src/shared/acp/v2'
-import type { AcpClientPort } from '../../src/agent/adapters/common/acp-port'
+import {
+  connectAcp,
+  type AcpTestClient,
+  type ConnectedTurn
+} from '../../src/agent/adapters/common/acp-connection.testfixture'
 import type { TurnRequest } from '../../src/agent/adapters/common/turn'
-import type { LiveTurn } from '../../src/node/adapters/common/types'
 import { OpenCodeAdapter } from '../../src/agent/adapters/opencode/v1/adapter'
 import {
   OpenCodeServerPool,
@@ -155,7 +159,7 @@ afterAll(async () => {
   await close()
   await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 })
-type Note = AcpUpdateSessionNotification | Parameters<NonNullable<AcpClientPort['extension']>>[0]
+type Note = AcpUpdateSessionNotification | Parameters<NonNullable<AcpTestClient['extension']>>[0]
 
 // 0360 S-12 정정(설계 턴): 수명 기계가 running 구간마다 구간 id 를 상태 갱신의 `_meta["com.orcinus-orca/segment"]` 로 싣는다
 // (0360 D-006). 그 키의 뜻은 0360 ST-02(`acp-lifecycle.segment.test.ts`)가 보고, 이 시험은 적을 때 그 키만 떼고 그대로 판정한다.
@@ -202,7 +206,7 @@ function open(text: string) {
   const approve: NonNullable<TurnRequest['requestApproval']> = async () => ({ behavior: 'allow' })
   const adapter = new OpenCodeAdapter(pool!, fetch)
   const notes: Note[] = []
-  const live: LiveTurn = adapter.sendMessage({
+  const turn = adapter.sendMessage({
     sessionId: null,
     text,
     cwd,
@@ -210,19 +214,19 @@ function open(text: string) {
     model: 'fixture/fixture-model',
     providerSettings,
     extensions: { skills: [] },
-    requestApproval: approve,
-    acpClient: {
-      // 0352 ΔV: 설정 옵션 갱신(ADR-020)은 0352 시험이 본다 — 여기서는 내용·수명 갱신만 적는다.
-      // 0362 S-12: 세션 확정(session_info_update)은 0362 IT-03 · IT-04 가 본다.
-      update: (notification) => {
-        const kind = notification.update.sessionUpdate
-        if (kind !== 'config_option_update' && kind !== 'session_info_update')
-          notes.push(withoutSegment(notification))
-      },
-      extension: (notification) => notes.push(withoutSegment(notification)),
-      ...userAnswers(approve)
-    } as TurnRequest['acpClient']
+    requestApproval: approve
   } satisfies TurnRequest)
+  const live: ConnectedTurn = connectAcp(turn, {
+    // 0352 ΔV: 설정 옵션 갱신(ADR-020)은 0352 시험이 본다 — 여기서는 내용·수명 갱신만 적는다.
+    // 0362 S-12: 세션 확정(session_info_update)은 0362 IT-03 · IT-04 가 본다.
+    update: (notification) => {
+      const kind = notification.update.sessionUpdate
+      if (kind !== 'config_option_update' && kind !== 'session_info_update')
+        notes.push(withoutSegment(notification))
+    },
+    extension: (notification) => notes.push(withoutSegment(notification)),
+    ...userAnswers(approve)
+  })
   const pump = live.run()
   const until = async (): Promise<void> => {
     await vi.waitFor(

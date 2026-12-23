@@ -13,15 +13,17 @@
 // - 실행이 끝난 뒤(idle 뒤) 알린 세션 오류는 다음 응답의 끝에 싣지 않는다.
 // - 세션을 못 만든 실패는 갱신 없이 실행의 결과(`unbound`)로 온다.
 // - 하네스가 넣은 입력은 출처와 하네스 기록의 메시지 id 를 싣는다.
+// 0366 S-12(설계 턴): 입력은 SDK 연결로 가 한 매크로태스크 뒤에 닿는다(ADR-030) — `입력을 넘기는 동안`은 서버 입장(`admit`)을
+// 붙잡아 만든다. 판정은 그대로다.
 
 import type { Event } from '@opencode-ai/sdk/v2/client'
 import { describe, expect, it, vi } from 'vitest'
 import type { AcpSessionUpdate } from '../../../../shared/acp/v2'
-import type { LiveTurn } from '../../../../node/adapters/common/types'
 import type { TurnRequest } from '../../common/turn'
 import { assistantMessage, openCodeEvent as event, textPart } from './adapter.testfixture'
 import { openCodeChannel } from './channel'
 import type { OpenCodeClientLease } from './session-context'
+import { connectAcp } from '../../common/acp-connection.testfixture'
 
 vi.mock('../../../../node/infra/error-report', () => ({ reportError: vi.fn() }))
 
@@ -75,6 +77,8 @@ function open(
   options: {
     sessionId?: string | null
     create?: () => Promise<unknown>
+    /** 서버에 넘기기 전의 입장 — 없으면 바로 넘긴다. */
+    admit?: () => Promise<void>
     /** 몇 째 입력에 대한 서버의 답 — 없으면 바로 받는다. */
     submit?: (index: number) => Promise<unknown>
   } = {}
@@ -107,23 +111,27 @@ function open(
       return events.iterator
     },
     mcpControl: {
-      submit: async (_signal: AbortSignal, dispatch: (ids: string[]) => Promise<void>) =>
-        dispatch([]),
+      submit: async (_signal: AbortSignal, dispatch: (ids: string[]) => Promise<void>) => {
+        await options.admit?.()
+        await dispatch([])
+      },
       observeActivity: () => () => undefined,
       resourceActivityChanged: () => undefined,
       knownServers: () => []
     }
   } as unknown as OpenCodeClientLease
   events.push(event('server.connected', {}))
-  const live: LiveTurn = openCodeChannel(
-    {
-      sessionId: options.sessionId === undefined ? 's1' : options.sessionId,
-      cwd: 'C:/work',
-      text: '질문',
-      extensions: { skills: [] },
-      acpClient: { update: ({ update }: { update: AcpSessionUpdate }) => void updates.push(update) }
-    } as unknown as TurnRequest,
-    async () => connection
+  const live = connectAcp(
+    openCodeChannel(
+      {
+        sessionId: options.sessionId === undefined ? 's1' : options.sessionId,
+        cwd: 'C:/work',
+        text: '질문',
+        extensions: { skills: [] }
+      } as unknown as TurnRequest,
+      async () => connection
+    ),
+    { update: ({ update }: { update: AcpSessionUpdate }) => void updates.push(update) }
   )
   let outcome: unknown
   const finished = live.run().then(
@@ -327,14 +335,18 @@ describe('0364 IT-03 OpenCode 채널의 실행', () => {
   })
 
   it('서버에 넘기기 전에 멈춘 입력도 빈 응답의 시작과 끝으로 알리고, 서버에 넘기지 않는다', async () => {
-    const h = open()
+    const admission = Promise.withResolvers<void>()
+    let inputs = 0
+    const h = open({ admit: async () => (inputs++ === 0 ? undefined : admission.promise) })
     const prompt = await h.prompt()
     h.events.push(user(prompt), status('busy'), answer(prompt), part('답'), status('idle'))
     await until(() => expect(h.labels().at(-1)).toBe('idle(end_turn)'))
     const seen = h.labels().length
     const pushed = h.live.pushTurn!({ text: '둘째' } as never)
     await h.live.interrupt()
+    admission.resolve()
     expect(await pushed).toEqual({ kind: 'accepted' })
+    await h.live.acp.settled()
     expect(h.labels().slice(seen)).toEqual(['running', 'idle(cancelled)'])
     expect(h.prompts).toEqual([prompt])
     h.live.close()
@@ -402,6 +414,7 @@ describe('0364 IT-03 OpenCode 채널의 실행', () => {
     expect(h.labels()).toHaveLength(seen)
     reply.resolve()
     await pushed
+    await h.live.acp.settled()
     expect(h.labels().slice(seen)).toEqual([
       'user_message',
       expect.stringMatching(/^agent_message/),

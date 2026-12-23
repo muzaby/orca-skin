@@ -4,6 +4,7 @@
 // 채널마다 client 가 받는 `session/update` 와 어댑터 배치의 본문 조각을 한 시간줄에 적어 순서를 본다:
 // 삽입(user_message)은 그 입력에 대한 첫 본문보다 먼저 오고, prompt 응답은 삽입 뒤에 풀리며, 실행 중
 // 넘긴 입력은 같은 구간에 접히고, 승인 대기는 requires_action, cancel 은 idle(cancelled)로 끝난다.
+// 0366 S-12(설계 턴): 어댑터 채널을 SDK 연결의 client 로 받는다(ADR-030) — 판정은 그대로다.
 
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
@@ -12,9 +13,11 @@ import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { AcpUpdateSessionNotification } from '../../src/shared/acp/v2'
 import type { TurnRequest } from '../../src/agent/adapters/common/turn'
-import type { LiveTurn } from '../../src/node/adapters/common/types'
 import { ClaudeAdapter } from '../../src/agent/adapters/claude/adapter'
-import { AcpPortError } from '../../src/agent/adapters/common/acp-port'
+import {
+  connectAcp,
+  type ConnectedTurn
+} from '../../src/agent/adapters/common/acp-connection.testfixture'
 import { scaleMs, scaledBudget } from '../test-time.mjs'
 
 vi.setConfig(scaledBudget({ testTimeout: 120_000, hookTimeout: 30_000 }))
@@ -215,24 +218,22 @@ async function open(text: string, promptUuid: string, extra: Partial<TurnRequest
     env,
     model: 'claude-opus-5-5',
     extensions: { skills: [] },
-    acpClient: {
-      update: (notification) => {
-        // 0351 ΔV: 이 시험은 수명 갱신(삽입·상태)의 차례만 본다 — 내용 갱신은 0351 시험이 본다(ADR-019). 본문 조각은
-        // 그 차례를 재는 눈금이라 시간줄에만 적는다(0365 S-12 — 어댑터 배치 대신 갱신에서 읽는다).
-        const { update } = notification
-        if (update.sessionUpdate === 'agent_message_chunk' && update.content.type === 'text')
-          timeline.push(`delta ${update.content.text}`)
-        if (update.sessionUpdate !== 'user_message' && update.sessionUpdate !== 'state_update')
-          return
-        updates.push(notification)
-        timeline.push(line(notification))
-      },
-      ...userAnswers(extra.requestApproval)
-    } as TurnRequest['acpClient'],
     ...extra
   }
   const prepared = await adapter.prepareTurn(request, AbortSignal.timeout(scaleMs(30_000)))
-  const live: LiveTurn = adapter.sendMessage({ ...request, prepared })
+  const live: ConnectedTurn = connectAcp(adapter.sendMessage({ ...request, prepared }), {
+    update: (notification) => {
+      // 0351 ΔV: 이 시험은 수명 갱신(삽입·상태)의 차례만 본다 — 내용 갱신은 0351 시험이 본다(ADR-019). 본문 조각은
+      // 그 차례를 재는 눈금이라 시간줄에만 적는다(0365 S-12 — 어댑터 배치 대신 갱신에서 읽는다).
+      const { update } = notification
+      if (update.sessionUpdate === 'agent_message_chunk' && update.content.type === 'text')
+        timeline.push(`delta ${update.content.text}`)
+      if (update.sessionUpdate !== 'user_message' && update.sessionUpdate !== 'state_update') return
+      updates.push(notification)
+      timeline.push(line(notification))
+    },
+    ...userAnswers(extra.requestApproval)
+  })
   const pump = live.run()
   const idles = (): number => timeline.filter((entry) => entry.startsWith('idle')).length
   const until = async (count: number): Promise<void> => {
@@ -268,8 +269,8 @@ describe('0347 AT-01 Claude 에이전트 포트(번들 CLI)', () => {
       expect(new Set(c.updates.map((n) => n.sessionId))).toEqual(new Set([sessionId]))
 
       let atResolve: string[] = []
-      const response = await c.live
-        .acp!.prompt({
+      const response = await c.live.acp
+        .prompt({
           sessionId,
           prompt: [{ type: 'text', text: 'acp port second' }],
           idempotencyKey: 'k-second'
@@ -280,7 +281,7 @@ describe('0347 AT-01 Claude 에이전트 포트(번들 CLI)', () => {
         })
       expect(atResolve).toContain(`user_message ${response.messageId}`)
       expect(response.messageId).not.toBe(first)
-      const again = await c.live.acp!.prompt({
+      const again = await c.live.acp.prompt({
         sessionId,
         prompt: [{ type: 'text', text: 'acp port second' }],
         idempotencyKey: 'k-second'
@@ -296,14 +297,13 @@ describe('0347 AT-01 Claude 에이전트 포트(번들 CLI)', () => {
       expect(requests.filter((body) => body.includes('acp port second'))).toHaveLength(1)
 
       // 받지 않는 내용은 -32602 다(0353 부터 이미지·resource_link 는 첨부로 받는다 — 내장 resource 는 받지 않는다).
-      const rejected = await c.live
-        .acp!.prompt({
+      const rejected = await c.live.acp
+        .prompt({
           sessionId,
           prompt: [{ type: 'resource', resource: { uri: 'file:///repo/a.ts', text: 'x' } }]
         })
         .catch((error: unknown) => error)
-      expect(rejected).toBeInstanceOf(AcpPortError)
-      expect((rejected as AcpPortError).error.code).toBe(-32602)
+      expect(rejected).toMatchObject({ code: -32602 })
     } finally {
       await c.done()
     }
@@ -330,7 +330,7 @@ describe('0347 AT-01 Claude 에이전트 포트(번들 CLI)', () => {
         },
         { timeout: 45_000, interval: 20 }
       )
-      const folded = c.live.acp!.prompt({
+      const folded = c.live.acp.prompt({
         sessionId: c.updates[0]!.sessionId,
         prompt: [{ type: 'text', text: 'fold second' }]
       })
@@ -414,10 +414,10 @@ describe('0347 AT-01 Claude 에이전트 포트(번들 CLI)', () => {
         { timeout: 45_000, interval: 20 }
       )
       const sessionId = c.updates[0]!.sessionId
-      await c.live.acp!.cancel({ sessionId })
+      await c.live.acp.cancel({ sessionId })
       await c.until(1)
       expect(c.timeline.filter((entry) => entry.startsWith('idle'))).toEqual(['idle cancelled'])
-      const { messageId } = await c.live.acp!.prompt({
+      const { messageId } = await c.live.acp.prompt({
         sessionId,
         prompt: [{ type: 'text', text: 'after cancel' }]
       })

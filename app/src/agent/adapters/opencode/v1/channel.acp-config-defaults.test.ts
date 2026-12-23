@@ -1,19 +1,18 @@
 // 0352 IT-04 · AR-02 — OpenCode 채널의 기본값 설정(보호 시험 · 설계 턴 작성(ΔV1), 구현자 수정 불가). 에이전트·변형을
 // `default` 로 되돌리면 다음 prompt 에 그 필드가 실리지 않는다(0352 전과 같은 기본값 — verify 1 D1). 흉내 연결 모양은 IT-02 와 같다.
+// 0366 S-12(설계 턴): 설정 요청은 SDK 연결로 보내고 거절은 JSON-RPC 오류의 코드로 읽는다(ADR-030) — 판정은 그대로다.
 import type { Event } from '@opencode-ai/sdk/v2/client'
 import { expect, it, vi } from 'vitest'
-import type { LiveTurn } from '../../../../node/adapters/common/types'
-import type { AcpClientPort } from '../../common/acp-port'
 import type { TurnRequest } from '../../common/turn'
 import { openCodeEvent as event } from './adapter.testfixture'
-import { AcpPortError } from '../../common/acp-port'
 import { openCodeChannel } from './channel'
 import type { OpenCodeClientLease } from './session-context'
+import { connectAcp, type AcpTestClient } from '../../common/acp-connection.testfixture'
 
 vi.mock('../../../../node/infra/error-report', () => ({ reportError: vi.fn() }))
 
 type Note =
-  Parameters<AcpClientPort['update']>[0] | Parameters<NonNullable<AcpClientPort['extension']>>[0]
+  Parameters<AcpTestClient['update']>[0] | Parameters<NonNullable<AcpTestClient['extension']>>[0]
 
 function eventQueue(): { push(value: Event): void; iterator: AsyncIterableIterator<Event> } {
   const items: Event[] = []
@@ -81,14 +80,16 @@ function harness() {
       { value: 'anthropic/sonnet', name: 'sonnet' },
       { value: 'anthropic/haiku', name: 'haiku' }
     ],
-    extensions: { skills: [] },
-    acpClient: {
+    extensions: { skills: [] }
+  } as unknown as TurnRequest
+  queue.push(event('server.connected', {}))
+  const live = connectAcp(
+    openCodeChannel(req, async () => connection),
+    {
       update: (note: Note) => notes.push(note),
       extension: (note: Note) => notes.push(note)
     }
-  } as unknown as TurnRequest
-  queue.push(event('server.connected', {}))
-  const live: LiveTurn = openCodeChannel(req, async () => connection)
+  )
   // 닫힘은 시험의 대상이 아니다.
   void live.run().catch(() => undefined)
   return { queue, notes, promptAsync, live }
@@ -105,15 +106,15 @@ const configOf = (note: Note): Record<string, string> | undefined =>
 const code = async (promise: Promise<unknown>): Promise<number | undefined> =>
   promise.then(
     () => undefined,
-    (error: unknown) => (error instanceof AcpPortError ? error.error.code : NaN)
+    (error: unknown) => (error as { code?: number }).code ?? NaN
   )
 
 it('0352 IT-04 OpenCode 채널 — 변형·에이전트를 default 로 되돌리면 다음 prompt 에 싣지 않는다', async () => {
   const h = harness()
   await waitState(() => expect(h.promptAsync.mock.calls.length).toBe(1))
-  const port = h.live.acp!
+  const port = h.live.acp
   const set = (configId: string, value: string): Promise<unknown> =>
-    port.setConfigOption!({ sessionId: 's1', configId, type: 'id', value })
+    port.setConfigOption({ sessionId: 's1', configId, type: 'id', value })
   const prompt = (n: number): Prompt => (h.promptAsync.mock.calls[n] as unknown as [Prompt])[0]
 
   await set('variant', 'high')

@@ -1,15 +1,16 @@
 // 0351 IT-02 · AR-02 — OpenCode 채널이 SSE 이벤트의 내용을 ACP 갱신으로 낸다(보호 시험 · 설계 턴 작성(ΔV1),
 // 구현자 수정 불가). OpenCode CLI 없이 채널을 흉내 연결(SSE 큐 · 가짜 client)로 돌린다 — CLI 가 없는 환경에서도
 // 배선을 판정한다(0351 ΔV1 D-017). 흉내 연결 모양은 0348 채널 UT(`channel.acp-port.test.ts`)와 같다.
+// 0366 S-12(설계 턴): 채널의 갱신을 SDK 연결의 client 로 받는다(ADR-030) — 판정은 그대로다.
 
 import type { Event } from '@opencode-ai/sdk/v2/client'
 import { expect, it, vi } from 'vitest'
 import type { LiveTurn } from '../../../../node/adapters/common/types'
-import type { AcpClientPort } from '../../common/acp-port'
 import type { TurnRequest } from '../../common/turn'
 import { assistantMessage, openCodeEvent as event, textPart } from './adapter.testfixture'
 import { openCodeChannel } from './channel'
 import type { OpenCodeClientLease } from './session-context'
+import { connectAcp, type AcpTestClient } from '../../common/acp-connection.testfixture'
 
 // 0360 S-12 정정(설계 턴): 수명 기계가 running 구간마다 구간 id 를 상태 갱신의 `_meta["com.orcinus-orca/segment"]` 로 싣는다
 // (0360 D-006). 그 키의 뜻은 0360 ST-02(`acp-lifecycle.segment.test.ts`)가 보고, 이 시험은 기록할 때 그 키만 떼고 그대로 판정한다.
@@ -27,7 +28,7 @@ function withoutSegment<T extends { update: object }>(note: T): T {
 vi.mock('../../../../node/infra/error-report', () => ({ reportError: vi.fn() }))
 
 type Note =
-  Parameters<AcpClientPort['update']>[0] | Parameters<NonNullable<AcpClientPort['extension']>>[0]
+  Parameters<AcpTestClient['update']>[0] | Parameters<NonNullable<AcpTestClient['extension']>>[0]
 
 function eventQueue(): { push(value: Event): void; iterator: AsyncIterableIterator<Event> } {
   const items: Event[] = []
@@ -87,14 +88,16 @@ function harness() {
     sessionId: 's1',
     cwd: 'C:/work',
     text: 'initial',
-    extensions: { skills: [] },
-    acpClient: {
+    extensions: { skills: [] }
+  } as unknown as TurnRequest
+  queue.push(event('server.connected', {}))
+  const live: LiveTurn = connectAcp(
+    openCodeChannel(req, async () => connection),
+    {
       update: (note: Note) => notes.push(withoutSegment(note)),
       extension: (note: Note) => notes.push(withoutSegment(note))
     }
-  } as unknown as TurnRequest
-  queue.push(event('server.connected', {}))
-  const live: LiveTurn = openCodeChannel(req, async () => connection)
+  )
   // 닫힘은 시험의 대상이 아니다.
   void live.run().catch(() => undefined)
   return { queue, notes, promptAsync, live }

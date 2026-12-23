@@ -4,6 +4,7 @@
 // 본 것(ADR-024 · ACP v2): 셸 작업은 터미널이고 하위 세션이 아니다 · 목록에 넣기 전에 터미널을 알린다 · 터미널 명령은 띄운
 // Bash 의 명령이고 그 도구 호출이 터미널을 가리킨다 · 끝(exitStatus)을 한 번 알린 뒤 목록에서 뺀다 · 쉬는 동안 목록이 바뀌면
 // 끝 사유 없는 idle 로 다시 알린다 · 처음 알린 뒤로는 채널 세션의 모든 상태 갱신이 목록을 싣는다. 출력은 싣지 않는다(D-002).
+// 0366 S-12(설계 턴): 어댑터 채널을 SDK 연결의 client 로 받는다(ADR-030) — 판정은 그대로다.
 
 import { realpathSync } from 'node:fs'
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
@@ -13,7 +14,10 @@ import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { AcpUpdateSessionNotification } from '../../src/shared/acp/v2'
 import type { TurnRequest } from '../../src/agent/adapters/common/turn'
-import type { LiveTurn } from '../../src/node/adapters/common/types'
+import {
+  connectAcp,
+  type ConnectedTurn
+} from '../../src/agent/adapters/common/acp-connection.testfixture'
 import { ClaudeAdapter } from '../../src/agent/adapters/claude/adapter'
 import { scaleMs, scaledBudget } from '../test-time.mjs'
 
@@ -195,21 +199,20 @@ async function open(text: string, promptUuid: string) {
     model: 'claude-opus-5-5',
     extensions: { skills: [] },
     // 이 CLI 의 기본 권한 모드는 자동 판정이라 가짜 모델로는 Bash 가 막힌다 — 기본 모드에서 처리기 client 가 허락한다.
-    permissionMode: 'default',
-    acpClient: {
-      update: (notification) => {
-        if (notification.update.sessionUpdate !== 'config_option_update') notes.push(notification)
-      },
-      requestPermission: async (permission) => ({
-        outcome: {
-          outcome: 'selected' as const,
-          optionId: permission.options.find((option) => option.kind === 'allow_once')!.optionId
-        }
-      })
-    }
+    permissionMode: 'default'
   }
   const prepared = await adapter.prepareTurn(request, AbortSignal.timeout(scaleMs(30_000)))
-  const live: LiveTurn = adapter.sendMessage({ ...request, prepared })
+  const live: ConnectedTurn = connectAcp(adapter.sendMessage({ ...request, prepared }), {
+    update: (notification) => {
+      if (notification.update.sessionUpdate !== 'config_option_update') notes.push(notification)
+    },
+    requestPermission: async (permission) => ({
+      outcome: {
+        outcome: 'selected' as const,
+        optionId: permission.options.find((option) => option.kind === 'allow_once')!.optionId
+      }
+    })
+  })
   const pump = live.run()
   const done = async (): Promise<void> => {
     live.close()

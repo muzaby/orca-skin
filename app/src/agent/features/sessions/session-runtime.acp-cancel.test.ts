@@ -8,11 +8,11 @@
 // 호출 id)` 는 확장 요청 `_com.orcinus-orca/tool_call/background`(그 도구 호출의 세션)다 — 채널·세션을 모르거나 확장이
 // 없거나 거부하면 false. 지금 길 어댑터(포트 prompt 를 알리지 않는 어댑터)는 어댑터 함수 그대로다(ADR-025).
 // 0364(S-12): 흉내 채널은 응답의 끝을 옛 이벤트 묶음 대신 ACP `state_update` 로 알린다.
+// 0366(S-12): 요청과 갱신은 SDK 연결로 오간다 — `update` 는 낸 것이 처리기에 닿은 뒤에 풀린다.
 
 import { describe, expect, it, vi } from 'vitest'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
-import type { TurnRequest } from '../../adapters/common/turn'
-import type { AcpAgentPort, AcpClientPort } from '../../adapters/common/acp-port'
+import { fakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { SessionRuntime } from './session-runtime'
@@ -33,21 +33,20 @@ function fixture(options: { acpPrompt?: boolean; extension?: boolean } = {}) {
     stopTask: vi.fn(async () => {}),
     backgroundTask: vi.fn(async () => true)
   }
-  let client: AcpClientPort | undefined
-  const open = (req: TurnRequest): Channel => {
-    client = req.acpClient as AcpClientPort
+  const { agent, client, settled } = fakeAcpAgent({
+    prompt: async () => ({ messageId: 'm1' }),
+    cancel: port.cancel,
+    cancelTerminal: port.cancelTerminal,
+    cancelToolCall: port.cancelToolCall,
+    ...(options.extension === false ? {} : { extension: port.extension })
+  })
+  const open = (): Channel => {
     let finish!: () => void
     const closed = new Promise<void>((resolve) => {
       finish = resolve
     })
-    const acp: AcpAgentPort = {
-      prompt: async () => ({ messageId: 'm1' }),
-      cancel: port.cancel,
-      cancelTerminal: port.cancelTerminal,
-      cancelToolCall: port.cancelToolCall,
-      ...(options.extension === false ? {} : { extension: port.extension })
-    }
     return {
+      agent,
       run: async () => {
         await closed
         return { unbound: [] }
@@ -55,11 +54,9 @@ function fixture(options: { acpPrompt?: boolean; extension?: boolean } = {}) {
       close: () => finish(),
       pushTurn: async () => ({ kind: 'accepted' }),
       setPermissionMode: async () => {},
-      interrupt: async () => undefined,
       setModel: async () => {},
       stopTask: legacy.stopTask,
-      backgroundTask: legacy.backgroundTask,
-      acp
+      backgroundTask: legacy.backgroundTask
     } as unknown as Channel
   }
   const adapter = {
@@ -81,13 +78,15 @@ function fixture(options: { acpPrompt?: boolean; extension?: boolean } = {}) {
       }))
         void _
     })()
-    for (let i = 0; i < 50 && !client; i++) await new Promise((resolve) => setTimeout(resolve, 0))
+    await settled()
   }
-  const update = (update: AcpSessionUpdate, sessionId = 's1'): void =>
-    client!.update({ sessionId, update })
-  const finish = (): void => {
-    update({ sessionUpdate: 'state_update', state: 'running' })
-    update({ sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' })
+  const update = (update: AcpSessionUpdate, sessionId = 's1'): Promise<void> => {
+    client.update({ sessionId, update })
+    return settled()
+  }
+  const finish = async (): Promise<void> => {
+    await update({ sessionUpdate: 'state_update', state: 'running' })
+    await update({ sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' })
   }
   return { runtime, port, legacy, start, update, finish }
 }
@@ -96,12 +95,12 @@ describe('0357 ST-01 처리기의 작업 중지와 백그라운드로 보내기'
   it('작업 id 의 ACP 대상을 찾아 terminal/cancel · tool_call/cancel · 하위 세션 session/cancel 로 멈춘다', async () => {
     const f = fixture()
     await f.start()
-    f.update({
+    await f.update({
       sessionUpdate: 'terminal_update',
       terminalId: 'b1',
       capabilities: { cancel: {} }
     })
-    f.update({
+    await f.update({
       sessionUpdate: 'tool_call_update',
       toolCallId: 'task:w1',
       title: 'flow',
@@ -109,7 +108,7 @@ describe('0357 ST-01 처리기의 작업 중지와 백그라운드로 보내기'
       status: 'in_progress',
       capabilities: { cancel: {} }
     })
-    f.update({
+    await f.update({
       sessionUpdate: 'subagent_update',
       sessionId: 'subagent:toolu_a',
       capabilities: { cancel: {} },
@@ -130,42 +129,42 @@ describe('0357 ST-01 처리기의 작업 중지와 백그라운드로 보내기'
       sessionId: 'subagent:toolu_a'
     })
     expect(f.legacy.stopTask).not.toHaveBeenCalled()
-    f.finish()
+    await f.finish()
   })
 
   it('cancel 능력을 알리지 않았거나 · 끝났거나 · 모르는 작업은 멈출 수 없다(거부)', async () => {
     const f = fixture()
     await f.start()
-    f.update({ sessionUpdate: 'terminal_update', terminalId: 'quiet' })
-    f.update({
+    await f.update({ sessionUpdate: 'terminal_update', terminalId: 'quiet' })
+    await f.update({
       sessionUpdate: 'terminal_update',
       terminalId: 'b1',
       capabilities: { cancel: {} }
     })
-    f.update({
+    await f.update({
       sessionUpdate: 'terminal_update',
       terminalId: 'b1',
       exitStatus: {},
       capabilities: null
     })
-    f.update({
+    await f.update({
       sessionUpdate: 'tool_call_update',
       toolCallId: 'task:w1',
       status: 'in_progress',
       capabilities: { cancel: {} }
     })
-    f.update({
+    await f.update({
       sessionUpdate: 'tool_call_update',
       toolCallId: 'task:w1',
       status: 'failed'
     })
-    f.update({
+    await f.update({
       sessionUpdate: 'subagent_update',
       sessionId: 'subagent:toolu_a',
       capabilities: { cancel: {} },
       _meta: { [TASK]: { phase: 'started', taskId: 'a7' } }
     })
-    f.update({
+    await f.update({
       sessionUpdate: 'subagent_update',
       sessionId: 'subagent:toolu_a',
       state: { state: 'idle', stopReason: 'end_turn' },
@@ -177,7 +176,7 @@ describe('0357 ST-01 처리기의 작업 중지와 백그라운드로 보내기'
     expect(f.port.cancelToolCall).not.toHaveBeenCalled()
     expect(f.port.cancel).not.toHaveBeenCalled()
     expect(f.legacy.stopTask).not.toHaveBeenCalled()
-    f.finish()
+    await f.finish()
   })
 
   it('백그라운드로 보내기는 확장 요청이고, 채널·세션을 모르거나 확장이 없거나 거부하면 false 다', async () => {
@@ -186,7 +185,7 @@ describe('0357 ST-01 처리기의 작업 중지와 백그라운드로 보내기'
     await f.start()
     expect(await f.runtime.backgroundTask('toolu_a')).toBe(false)
     expect(f.port.extension).not.toHaveBeenCalled()
-    f.update({
+    await f.update({
       sessionUpdate: 'tool_call_update',
       toolCallId: 'toolu_a',
       title: 'Agent',
@@ -204,12 +203,12 @@ describe('0357 ST-01 처리기의 작업 중지와 백그라운드로 보내기'
     f.port.extension.mockRejectedValueOnce(new Error('unknown method'))
     expect(await f.runtime.backgroundTask('toolu_a')).toBe(false)
     expect(f.legacy.backgroundTask).not.toHaveBeenCalled()
-    f.finish()
+    await f.finish()
     const bare = fixture({ extension: false })
     await bare.start()
     expect(await bare.runtime.backgroundTask('toolu_a')).toBe(false)
     expect(bare.legacy.backgroundTask).not.toHaveBeenCalled()
-    bare.finish()
+    await bare.finish()
   })
 
   it('지금 길 어댑터는 어댑터 함수 그대로다', async () => {
@@ -221,6 +220,6 @@ describe('0357 ST-01 처리기의 작업 중지와 백그라운드로 보내기'
     expect(f.legacy.backgroundTask).toHaveBeenCalledWith('toolu_a')
     expect(f.port.cancelTerminal).not.toHaveBeenCalled()
     expect(f.port.extension).not.toHaveBeenCalled()
-    f.finish()
+    await f.finish()
   })
 })

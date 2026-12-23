@@ -3,6 +3,7 @@
 // OpenCode 의 백그라운드 작업은 task 도구가 띄운 백그라운드 하위 세션이다 — 목록 신호(스냅숏)가 없어 작업 단계가 목록을
 // 바꾼다: 백그라운드 시작이 넣고(그 task 도구의 하위 세션 `subagent:<도구 id>` — 소개한 뒤) 끝(완료 알림 입력)이 뺀다
 // (ADR-024). 백그라운드 작업이 없으면 상태 갱신은 목록을 싣지 않는다.
+// 0366 S-12(설계 턴): 채널의 갱신을 SDK 연결의 client 로 받는다(ADR-030) — 판정은 그대로다.
 
 import type { Event } from '@opencode-ai/sdk/v2/client'
 import { describe, expect, it, vi } from 'vitest'
@@ -12,6 +13,7 @@ import type { TurnRequest } from '../../common/turn'
 import { assistantMessage, openCodeEvent as event, textPart } from './adapter.testfixture'
 import { openCodeChannel } from './channel'
 import type { OpenCodeClientLease } from './session-context'
+import { connectAcp } from '../../common/acp-connection.testfixture'
 
 vi.mock('../../../../node/infra/error-report', () => ({ reportError: vi.fn() }))
 
@@ -68,13 +70,15 @@ function harness() {
     sessionId: 's1',
     cwd: 'C:/work',
     text: 'initial',
-    extensions: { skills: [] },
-    acpClient: {
-      update: (note: { sessionId: string; update: AcpSessionUpdate }) => notes.push(note)
-    }
+    extensions: { skills: [] }
   } as unknown as TurnRequest
   push(event('server.connected', {}))
-  const live: LiveTurn = openCodeChannel(req, async () => connection, undefined, undefined)
+  const live: LiveTurn = connectAcp(
+    openCodeChannel(req, async () => connection, undefined, undefined),
+    {
+      update: (note: { sessionId: string; update: AcpSessionUpdate }) => notes.push(note)
+    }
+  )
   void live.run().catch(() => undefined)
   const lists = (): unknown[] =>
     notes.flatMap((note) =>

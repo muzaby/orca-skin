@@ -5,6 +5,7 @@
 // 띄운 Bash 도구의 명령이 터미널 명령이고 그 도구 호출이 터미널을 가리킨다 · 끝은 exitStatus 를 한 번 알린 뒤 목록에서
 // 뺀다. 에이전트 작업(local_agent)은 하위 세션 — 띄운 도구를 알기 전에는 목록에 넣지 않고, 소개한 뒤 넣는다. 그 밖의
 // 작업은 합성 도구 호출(`task:<task_id>`)이고 ambient 작업은 목록에 넣지 않는다(ADR-024).
+// 0366 S-12(설계 턴): 채널의 갱신을 SDK 연결의 client 로 받는다(ADR-030) — 판정은 그대로다.
 
 import { describe, expect, it, vi } from 'vitest'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
@@ -35,6 +36,7 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: queryMock }))
 
 import { ClaudeAdapter } from './adapter'
 import { sendPrepared } from './prepared.testfixture'
+import { connectAcp } from '../common/acp-connection.testfixture'
 
 const flush = (): Promise<void> => new Promise<void>((resolve) => setImmediate(resolve))
 const S = 's1'
@@ -68,13 +70,15 @@ async function run(sequence: unknown[]): Promise<AcpUpdateSessionNotification[]>
   messages.length = 0
   messages.push(system('init', { model: 'm' }), ...sequence)
   const notes: AcpUpdateSessionNotification[] = []
-  const live = await sendPrepared(new ClaudeAdapter(), {
-    sessionId: S,
-    text: 'hello',
-    cwd: '/tmp',
-    extensions: { skills: [] },
-    acpClient: { update: (notification) => notes.push(notification) }
-  })
+  const live = connectAcp(
+    await sendPrepared(new ClaudeAdapter(), {
+      sessionId: S,
+      text: 'hello',
+      cwd: '/tmp',
+      extensions: { skills: [] }
+    }),
+    { update: (notification) => notes.push(notification) }
+  )
   void live.run().catch(() => undefined)
   for (let i = 0; i < 20; i++) await flush()
   // 닫기 전까지의 갱신만 본다 — 닫으면 수명 기계가 idle(cancelled)로 끝낸다.

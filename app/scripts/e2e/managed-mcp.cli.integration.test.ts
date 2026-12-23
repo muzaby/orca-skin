@@ -9,8 +9,11 @@ import { pathToFileURL } from 'node:url'
 import { expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import type { OoMcpConfig } from '../../src/node/adapters/common/mcp-config'
-import type { LiveTurn } from '../../src/node/adapters/common/types'
 import type { TurnRequest } from '../../src/agent/adapters/common/turn'
+import {
+  connectAcp,
+  type ConnectedTurn
+} from '../../src/agent/adapters/common/acp-connection.testfixture'
 import { managedMcpAlias } from '../../src/agent/adapters/opencode/v1/managed-mcp'
 import { OpenCodeAdapter } from '../../src/agent/adapters/opencode/v1/adapter'
 import {
@@ -53,33 +56,23 @@ function userAnswers(approve: TurnRequest['requestApproval']): Record<string, un
   }
 }
 
-/** 승인 결정 하나를 두 길(지금 코드의 승인 콜백 · 새 코드의 처리기 client)에 준다 — 0355(S-12). */
-function approvalPorts(approve: NonNullable<TurnRequest['requestApproval']>): Partial<TurnRequest> {
-  return {
-    requestApproval: approve,
-    acpClient: { update: () => undefined, ...userAnswers(approve) } as TurnRequest['acpClient']
-  }
-}
-
 /** 채널과 그 채널이 낸 응답의 끝(0365 S-12) — 끝은 끝 사유를 실은 idle, 실패는 idle 이 싣는 오류 분류다. */
-interface RecordedTurn extends LiveTurn {
+type RecordedTurn = ConnectedTurn & {
   /** `count` 번째 응답이 끝날 때까지 기다리고 끝 사유를 차례로 낸다. 실패가 있었으면 실패한다. */
   ended(count: number): Promise<string[]>
 }
 function recorded(adapter: OpenCodeAdapter, request: TurnRequest): RecordedTurn {
   const reasons: string[] = []
   const failures: unknown[] = []
-  const live = adapter.sendMessage({
-    ...request,
-    acpClient: {
-      ...request.acpClient,
-      update: ({ update }) => {
-        if (update.sessionUpdate !== 'state_update' || update.state !== 'idle') return
-        const failure = update._meta?.['com.orcinus-orca/error']
-        if (failure !== undefined) failures.push(failure)
-        if (update.stopReason) reasons.push(update.stopReason)
-      }
-    }
+  const live = connectAcp(adapter.sendMessage(request), {
+    update: ({ update }) => {
+      if (update.sessionUpdate !== 'state_update' || update.state !== 'idle') return
+      const failure = update._meta?.['com.orcinus-orca/error']
+      if (failure !== undefined) failures.push(failure)
+      if (update.stopReason) reasons.push(update.stopReason)
+    },
+    // 0366(S-12): 승인 결정은 SDK 연결의 client 가 답한다.
+    ...userAnswers(request.requestApproval)
   })
   return Object.assign(live, {
     ended: async (count: number) => {
@@ -448,7 +441,7 @@ await server.connect(new StdioServerTransport());`
           skills: [],
           managedMcp: managed.source.snapshot()
         },
-        ...approvalPorts(approvals)
+        requestApproval: approvals
       })
       void turn.run().catch(() => undefined)
       await turn.ended(1)
@@ -502,7 +495,7 @@ await server.connect(new StdioServerTransport());`
       model: 'fixture/fixture-model',
       providerSettings,
       extensions: { skills: [], managedMcp: managed.source.snapshot() },
-      ...approvalPorts(async (_action, signal) => {
+      requestApproval: async (_action, signal) => {
         approvalSignal = signal
         return new Promise((resolve) =>
           signal?.addEventListener(
@@ -511,7 +504,7 @@ await server.connect(new StdioServerTransport());`
             { once: true }
           )
         )
-      })
+      }
     })
     const active = turn
     const cancelled = active.run()
@@ -537,7 +530,7 @@ await server.connect(new StdioServerTransport());`
             skills: [],
             managedMcp: managed.source.snapshot()
           },
-          ...approvalPorts(async () => ({ behavior: 'allow' }))
+          requestApproval: async () => ({ behavior: 'allow' })
         }),
       (enabled) =>
         Object.assign(choices, {
@@ -591,7 +584,7 @@ await server.connect(new StdioServerTransport());`
             skills: [],
             managedMcp: managed.source.snapshot()
           },
-          ...approvalPorts(async () => ({ behavior: 'allow' }))
+          requestApproval: async () => ({ behavior: 'allow' })
         })
         running = turn.run()
       } else expect(await turn.pushTurn!({ text })).toEqual({ kind: 'accepted' })
@@ -639,7 +632,7 @@ await server.connect(new StdioServerTransport());`
       model: 'fixture/fixture-model',
       providerSettings,
       extensions: { skills: [], managedMcp: managed.source.snapshot() },
-      ...approvalPorts(async () => ({ behavior: 'allow' }))
+      requestApproval: async () => ({ behavior: 'allow' })
     })
     void turn.run().catch(() => undefined)
     await turn.ended(1)

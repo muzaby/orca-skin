@@ -12,9 +12,11 @@
 //   같다 — 그 채널을 내리고 새 채널에서 돈다.
 // - 이어 쓰지 않는 채널은 구간의 끝에서 닫힌다. 내린 채널의 실행이 늦게 끝나도 새 채널은 그대로다.
 // - 예약 알림은 채널이 살아 있는 동안의 예약으로 읽고 턴에 내지 않는다.
+// 0366(S-12): 갱신은 SDK 연결로 닿는다 — `emit`·`child` 는 낸 것이 처리기에 닿은 뒤에 풀리고, `settle` 은 열린 채널마다 배달을
+// 기다린다. 내린 채널의 끝과 예약 비우기는 채널이 닫기에 답한 뒤에 난다.
 
 import { describe, expect, it } from 'vitest'
-import type { AcpClientPort } from '../../adapters/common/acp-port'
+import { fakeAcpAgent, type FakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
 import type { TurnRequest } from '../../adapters/common/turn'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
@@ -31,9 +33,6 @@ interface RuntimeEvent {
 }
 
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
-const settle = async (): Promise<void> => {
-  for (let index = 0; index < 4; index += 1) await tick()
-}
 
 const error = (message: string): ClassifiedError => makeClassifiedError('stream_error', message)
 const running: AcpSessionUpdate = { sessionUpdate: 'state_update', state: 'running' }
@@ -117,7 +116,8 @@ function harness(
   } = {}
 ) {
   const channels: {
-    client: AcpClientPort
+    client: FakeAcpAgent['client']
+    settled: FakeAcpAgent['settled']
     closed: boolean
     finish(unbound?: ClassifiedError[]): void
     fail(reason: unknown): void
@@ -126,17 +126,20 @@ function harness(
     id: 'claude',
     ...(options.prompts ? { acpPrompt: true } : {}),
     complete: async () => '',
-    sendMessage: (req: TurnRequest) => {
-      const client = req.acpClient!
+    sendMessage: () => {
+      const { agent, client, settled } = fakeAcpAgent(
+        options.prompts ? { prompt: () => new Promise(() => undefined) } : {}
+      )
       let finish!: (unbound?: ClassifiedError[]) => void
       let fail!: (reason: unknown) => void
       const ran = new Promise<{ unbound: ClassifiedError[] }>((resolve, reject) => {
         finish = (unbound = []) => resolve({ unbound })
         fail = reject
       })
-      const channel = { client, closed: false, finish, fail }
+      const channel = { client, settled, closed: false, finish, fail }
       channels.push(channel)
       return {
+        agent,
         run: () => ran,
         // 채널을 내리면 수명 기계가 마지막 갱신을 낸다.
         close: () => {
@@ -146,11 +149,7 @@ function harness(
           if (!options.lingers) finish()
         },
         ...(options.oneshot ? {} : { pushTurn: async () => ({ kind: 'accepted' }) }),
-        ...(options.prompts
-          ? { acp: { prompt: () => new Promise(() => undefined), cancel: async () => undefined } }
-          : {}),
         setPermissionMode: async () => {},
-        interrupt: async () => undefined,
         setModel: async () => {},
         stopTask: async () => {},
         backgroundTask: async () => false
@@ -159,12 +158,23 @@ function harness(
     classifyError: (reason: unknown) => error(String(reason))
   } as RuntimeSessionAdapter
   const runtime = new SessionRuntime(adapter, options.oneshot ? 'oneshot' : 'persistent')
-  const emit = (...updates: AcpSessionUpdate[]): void => {
-    for (const update of updates) channels.at(-1)!.client.update({ sessionId: 's1', update })
+  const emit = (...updates: AcpSessionUpdate[]): Promise<void> => {
+    const { client, settled } = channels.at(-1)!
+    for (const update of updates) client.update({ sessionId: 's1', update })
+    return settled()
   }
-  const child = (update: AcpSessionUpdate): void =>
-    channels.at(-1)!.client.update({ sessionId: 'subagent:tool-1', update })
-  return { runtime, channels, emit, child }
+  const child = (update: AcpSessionUpdate): Promise<void> => {
+    const { client, settled } = channels.at(-1)!
+    client.update({ sessionId: 'subagent:tool-1', update })
+    return settled()
+  }
+  const settle = async (): Promise<void> => {
+    for (let index = 0; index < 4; index += 1) {
+      for (const { settled } of channels) await settled()
+      await tick()
+    }
+  }
+  return { runtime, channels, emit, child, settle }
 }
 
 function consume(iterable: AsyncIterable<unknown>): {
@@ -191,8 +201,8 @@ function consume(iterable: AsyncIterable<unknown>): {
 /** 첫 턴을 열어 답 하나로 끝낸다. */
 async function warm(h: ReturnType<typeof harness>): Promise<void> {
   const first = consume(h.runtime.send(request()))
-  await settle()
-  h.emit(running, text('첫 답'), usage, idle())
+  await h.settle()
+  await h.emit(running, text('첫 답'), usage, idle())
   await first.finished
   expect(h.runtime.state).toBe('live')
 }
@@ -201,12 +211,12 @@ describe('0364 ST-01 답이 아닌 갱신', () => {
   it('상태 · 설정 · 백그라운드 표시는 수신 턴을 만들지 않고 다음 프레임의 답 앞에 차례대로 온다', async () => {
     const h = harness()
     await warm(h)
-    h.emit(config, background, terminal)
-    await settle()
+    await h.emit(config, background, terminal)
+    await h.settle()
     expect(h.runtime.hasUnframedBacklog).toBe(false)
     const next = consume(h.runtime.send(request()))
-    await settle()
-    h.emit(running, text('둘째 답'), idle())
+    await h.settle()
+    await h.emit(running, text('둘째 답'), idle())
     await next.finished
     expect(next.labels()).toEqual([
       'config_option_update',
@@ -222,10 +232,10 @@ describe('0364 ST-01 답이 아닌 갱신', () => {
   it('정착할 것이 있는 작업 갱신은 수신 턴을 만든다', async () => {
     const h = harness()
     await warm(h)
-    h.emit(task)
+    await h.emit(task)
     expect(h.runtime.hasUnframedBacklog).toBe(true)
     const listening = consume(h.runtime.listen(request()))
-    await settle()
+    await h.settle()
     expect(listening.labels()).toEqual(['subagent_update'])
     expect(listening.done()).toBe(false)
     h.runtime.endListenFrame()
@@ -236,11 +246,11 @@ describe('0364 ST-01 답이 아닌 갱신', () => {
   it('백그라운드 목록만 알리는 idle 은 열린 구간을 끝내지 않는다', async () => {
     const h = harness()
     const turn = consume(h.runtime.send(request()))
-    await settle()
-    h.emit(background)
-    await settle()
+    await h.settle()
+    await h.emit(background)
+    await h.settle()
     expect(turn.done()).toBe(false)
-    h.emit(running, text('답'), idle())
+    await h.emit(running, text('답'), idle())
     await turn.finished
     expect(turn.labels()).toEqual(['idle(-)', 'running', '답', 'idle(end_turn)'])
     h.runtime.close()
@@ -249,7 +259,7 @@ describe('0364 ST-01 답이 아닌 갱신', () => {
   it('답이 오면 앞서 기다리던 것까지 수신 턴 하나가 가져간다', async () => {
     const h = harness()
     await warm(h)
-    h.emit(config, running, text('자동 답'), idle(), config)
+    await h.emit(config, running, text('자동 답'), idle(), config)
     expect(h.runtime.hasUnframedBacklog).toBe(true)
     const auto = consume(h.runtime.listen(request()))
     await auto.finished
@@ -263,8 +273,8 @@ describe('0364 ST-01 실패', () => {
   it('실패가 둘이면 첫 실패가 그 턴을 끝내고, 남은 실패는 수신 턴 하나가 가져간다', async () => {
     const h = harness()
     const turn = consume(h.runtime.send(request()))
-    await settle()
-    h.emit(running, text('하다가'), failedEnd('첫 실패'), failureLeft('둘째 실패'))
+    await h.settle()
+    await h.emit(running, text('하다가'), failedEnd('첫 실패'), failureLeft('둘째 실패'))
     expect(await turn.finished).toBeUndefined()
     expect(turn.labels()).toEqual(['running', '하다가', 'idle(error)'])
     expect(h.runtime.hasUnframedBacklog).toBe(true)
@@ -278,7 +288,7 @@ describe('0364 ST-01 실패', () => {
   it('실행이 돌려준 묶이지 못한 실패는 세션 없는 실패 이벤트로 프레임을 끝내고 채널을 내린다', async () => {
     const h = harness()
     const turn = consume(h.runtime.send(request()))
-    await settle()
+    await h.settle()
     h.channels[0]!.finish([error('spawn died')])
     expect(await turn.finished).toBeUndefined()
     expect(turn.events).toEqual([
@@ -292,11 +302,11 @@ describe('0364 ST-01 실패', () => {
     const h = harness()
     await warm(h)
     h.channels[0]!.fail(new Error('idle crash'))
-    await settle()
+    await h.settle()
     expect(h.runtime.channelAlive).toBe(false)
     const next = consume(h.runtime.send(request()))
-    await settle()
-    h.emit(running, text('둘째 답'), idle())
+    await h.settle()
+    await h.emit(running, text('둘째 답'), idle())
     expect(await next.finished).toBeUndefined()
     expect(h.channels).toHaveLength(2)
     expect(next.labels()).toEqual(['running', '둘째 답', 'idle(end_turn)'])
@@ -306,8 +316,8 @@ describe('0364 ST-01 실패', () => {
   it('실행의 거부는 프레임의 예외이고, 먼저 온 갱신은 배달한다', async () => {
     const h = harness()
     const turn = consume(h.runtime.send(request()))
-    await settle()
-    h.emit(running, text('하다가'))
+    await h.settle()
+    void h.emit(running, text('하다가'))
     h.channels[0]!.fail(new Error('pump crashed'))
     expect(await turn.finished).toEqual(new Error('pump crashed'))
     expect(turn.labels()).toEqual(['running', '하다가'])
@@ -320,20 +330,20 @@ describe('0364 ST-01 버리는 응답', () => {
   it('중단한 응답의 본문은 버리고, 하위 세션 · 작업 갱신과 그 응답의 끝은 다음 프레임 앞에 온다', async () => {
     const h = harness()
     const turn = consume(h.runtime.send(request()))
-    await settle()
-    h.emit(running, text('하다가'))
+    await h.settle()
+    await h.emit(running, text('하다가'))
     await h.runtime.interrupt()
     await turn.finished
     expect(turn.labels()).toEqual(['running', '하다가'])
-    h.emit(text('버릴 꼬리'), insertedLate)
-    h.child(text('하위 글'))
-    h.emit(task, usage, idle('cancelled'))
+    await h.emit(text('버릴 꼬리'), insertedLate)
+    await h.child(text('하위 글'))
+    await h.emit(task, usage, idle('cancelled'))
     expect(h.runtime.channelBusy).toBe(false)
     expect(h.runtime.state).toBe('live')
     expect(h.runtime.hasUnframedBacklog).toBe(true)
     const next = consume(h.runtime.listen(request()))
-    await settle()
-    h.emit(running, text('자동 답'), idle())
+    await h.settle()
+    await h.emit(running, text('자동 답'), idle())
     await next.finished
     expect(next.labels()).toEqual([
       'child:하위 글',
@@ -349,18 +359,18 @@ describe('0364 ST-01 버리는 응답', () => {
   it('버리는 동안 열린 수신 프레임은 하위 세션 갱신을 바로 받고, 그 응답의 끝을 싣고 닫힌다', async () => {
     const h = harness()
     const turn = consume(h.runtime.send(request()))
-    await settle()
-    h.emit(running, text('하다가'))
+    await h.settle()
+    await h.emit(running, text('하다가'))
     await h.runtime.interrupt()
     await turn.finished
     const listening = consume(h.runtime.listen(request()))
-    await settle()
-    h.child(text('하위 글'))
-    h.emit(text('버릴 꼬리'))
-    await settle()
+    await h.settle()
+    await h.child(text('하위 글'))
+    await h.emit(text('버릴 꼬리'))
+    await h.settle()
     expect(listening.labels()).toEqual(['child:하위 글'])
     expect(listening.done()).toBe(false)
-    h.emit(idle('cancelled'))
+    await h.emit(idle('cancelled'))
     await listening.finished
     expect(listening.labels()).toEqual(['child:하위 글', 'idle(cancelled)'])
     h.runtime.close()
@@ -371,16 +381,16 @@ describe('0364 ST-01 버리는 응답', () => {
       lastWords: [text('마지막 글'), idle('cancelled'), failureLeft('남은 실패')]
     })
     const turn = consume(h.runtime.send(request()))
-    await settle()
-    h.emit(running, text('하다가'))
+    await h.settle()
+    await h.emit(running, text('하다가'))
     await h.runtime.interrupt()
     await turn.finished
     const next = consume(h.runtime.send(request()))
-    await settle()
+    await h.settle()
     expect(h.channels).toHaveLength(2)
     expect(h.channels[0]!.closed).toBe(true)
     expect(h.runtime.hasUnframedBacklog).toBe(false)
-    h.emit(running, text('둘째 답'), idle())
+    await h.emit(running, text('둘째 답'), idle())
     await next.finished
     expect(next.labels()).toEqual(['idle(cancelled)', 'running', '둘째 답', 'idle(end_turn)'])
     h.runtime.close()
@@ -389,12 +399,12 @@ describe('0364 ST-01 버리는 응답', () => {
   it('자동 답이 쌓인 채 보낸 입력은 새 채널에서 돌고, 버린 자동 답은 그 끝만 앞에 온다', async () => {
     const h = harness()
     await warm(h)
-    h.emit(running, text('자동 답'), failedEnd('자동 답의 실패'), failureLeft('남은 실패'))
+    await h.emit(running, text('자동 답'), failedEnd('자동 답의 실패'), failureLeft('남은 실패'))
     const next = consume(h.runtime.send(request()))
-    await settle()
+    await h.settle()
     expect(h.channels).toHaveLength(2)
     expect(h.channels[0]!.closed).toBe(true)
-    h.emit(running, text('둘째 답'), idle())
+    await h.emit(running, text('둘째 답'), idle())
     await next.finished
     expect(next.labels()).toEqual(['idle(error)', 'running', '둘째 답', 'idle(end_turn)'])
     expect(h.runtime.hasUnframedBacklog).toBe(false)
@@ -404,13 +414,13 @@ describe('0364 ST-01 버리는 응답', () => {
   it('턴 밖에서 응답을 기다리던 삽입은 채널을 내리면 사라진다', async () => {
     const h = harness({ prompts: true })
     await warm(h)
-    h.emit(insertedLate)
+    await h.emit(insertedLate)
     expect(h.runtime.hasUnframedBacklog).toBe(true)
     h.runtime.teardownChannel()
     expect(h.runtime.hasUnframedBacklog).toBe(false)
     const next = consume(h.runtime.send(request()))
-    await settle()
-    h.emit(running, text('둘째 답'), idle())
+    await h.settle()
+    await h.emit(running, text('둘째 답'), idle())
     await next.finished
     expect(next.labels()).toEqual(['running', '둘째 답', 'idle(end_turn)'])
     h.runtime.close()
@@ -422,8 +432,8 @@ describe('0364 ST-01 채널', () => {
     const h = harness({ oneshot: true })
     for (const answer of ['하나', '둘']) {
       const turn = consume(h.runtime.send(request()))
-      await settle()
-      h.emit(running, text(answer), usage, idle())
+      await h.settle()
+      await h.emit(running, text(answer), usage, idle())
       expect(await turn.finished).toBeUndefined()
       expect(turn.labels()).toEqual(['running', answer, 'usage_update', 'idle(end_turn)'])
       expect(h.channels.at(-1)!.closed).toBe(true)
@@ -440,14 +450,14 @@ describe('0364 ST-01 채널', () => {
     await warm(h)
     h.runtime.teardownChannel()
     const next = consume(h.runtime.send(request()))
-    await settle()
-    h.emit(running)
+    await h.settle()
+    await h.emit(running)
     h.channels[0]!.client.update({ sessionId: 's1', update: text('늦은 글') })
     end(h.channels[0]!)
-    await settle()
+    await h.settle()
     expect(next.done()).toBe(false)
     expect(h.runtime.channelAlive).toBe(true)
-    h.emit(text('둘째 답'), idle())
+    await h.emit(text('둘째 답'), idle())
     expect(await next.finished).toBeUndefined()
     expect(next.labels()).toEqual(['running', '둘째 답', 'idle(end_turn)'])
     h.runtime.close()
@@ -459,9 +469,9 @@ describe('0364 ST-01 채널', () => {
     const turn = consume(
       h.runtime.send({ ...request(), onSessionSchedules: (...args) => void seen.push(args) })
     )
-    await settle()
-    const notice = (pendingWakeup: boolean, ...ids: string[]): void =>
-      h.channels[0]!.client.extension?.({
+    await h.settle()
+    const notice = async (pendingWakeup: boolean, ...ids: string[]): Promise<void> => {
+      h.channels[0]!.client.extension({
         sessionId: 's1',
         update: {
           sessionUpdate: '_com.orcinus-orca/schedules',
@@ -469,17 +479,20 @@ describe('0364 ST-01 채널', () => {
           pendingWakeup
         }
       } as never)
-    h.emit(running)
-    notice(false, 'cron-1')
+      await h.channels[0]!.settled()
+    }
+    await h.emit(running)
+    await notice(false, 'cron-1')
     expect(h.runtime.hasSchedules).toBe(true)
-    notice(false)
+    await notice(false)
     expect(h.runtime.hasSchedules).toBe(false)
-    notice(true)
+    await notice(true)
     expect(h.runtime.hasSchedules).toBe(true)
-    h.emit(idle())
+    await h.emit(idle())
     await turn.finished
     expect(turn.labels()).toEqual(['running', 'idle(end_turn)'])
     h.runtime.close()
+    await h.settle()
     expect(seen).toEqual([
       ['s1', [{ id: 'cron-1' }], false],
       ['s1', [], false],
@@ -492,9 +505,9 @@ describe('0364 ST-01 채널', () => {
   it('담은 출력은 다른 갱신과 받은 차례대로 온다 — 출판 id 와 원래 도구만 싣는다', async () => {
     const h = harness()
     const turn = consume(h.runtime.send(request()))
-    await settle()
-    h.emit(running, text('쓰는 중'))
-    h.channels[0]!.client.extension?.({
+    await h.settle()
+    await h.emit(running, text('쓰는 중'))
+    h.channels[0]!.client.extension({
       sessionId: 's1',
       update: {
         sessionUpdate: '_com.orcinus-orca/output_captured',
@@ -502,7 +515,7 @@ describe('0364 ST-01 채널', () => {
         artifact: { publicationId: 'pub-1', title: '보고서.md' }
       }
     } as never)
-    h.emit(usage, idle())
+    await h.emit(usage, idle())
     await turn.finished
     expect(turn.labels()).toEqual([
       'running',
@@ -522,14 +535,14 @@ describe('0364 ST-01 채널', () => {
   it('끝나거나 거둔 MCP 도구는 기다리지 않는다', async () => {
     const h = harness()
     const turn = consume(h.runtime.send(request()))
-    await settle()
-    h.emit(running, mcpCall('in_progress'))
+    await h.settle()
+    await h.emit(running, mcpCall('in_progress'))
     expect(h.runtime.hasPendingMcpCalls).toBe(true)
-    h.emit(mcpCall('completed'))
+    await h.emit(mcpCall('completed'))
     expect(h.runtime.hasPendingMcpCalls).toBe(false)
-    h.emit(mcpCall('in_progress'), retractedMcpCall)
+    await h.emit(mcpCall('in_progress'), retractedMcpCall)
     expect(h.runtime.hasPendingMcpCalls).toBe(false)
-    h.emit(idle())
+    await h.emit(idle())
     await turn.finished
     h.runtime.close()
   })

@@ -5,6 +5,7 @@
 // (`capabilities: null`). 포트의 `terminal/cancel` · `tool_call/cancel` 은 그 작업의 SDK `stopTask` 이고, 하위 세션의
 // `session/cancel` 은 전경이면 먼저 백그라운드로 돌린 뒤 멈춘다. 모르는 · 끝난 대상은 -32602 로 거부한다. 확장 요청
 // `_com.orcinus-orca/tool_call/background` 는 SDK `backgroundTasks` 이고 모르는 확장 메서드는 -32601 이다(ADR-025).
+// 0366(S-12): 요청은 채널의 ACP 연결로 보내고, 거부는 그 코드의 JSON-RPC 오류다.
 
 import { describe, expect, it, vi } from 'vitest'
 import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
@@ -44,7 +45,7 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: queryMock }))
 
 import { ClaudeAdapter } from './adapter'
 import { sendPrepared } from './prepared.testfixture'
-import type { LiveTurn } from '../../../node/adapters/common/types'
+import { connectAcp, type AcpTestAgent } from '../common/acp-connection.testfixture'
 
 const flush = (): Promise<void> => new Promise<void>((resolve) => setImmediate(resolve))
 const S = 's1'
@@ -72,24 +73,27 @@ const toolUse = (
 })
 async function run(sequence: unknown[]): Promise<{
   notes: AcpUpdateSessionNotification[]
-  acp: NonNullable<LiveTurn['acp']>
+  acp: AcpTestAgent
   close(): void
 }> {
   messages.length = 0
   messages.push(system('init', { model: 'm' }), ...sequence)
   const notes: AcpUpdateSessionNotification[] = []
-  const live = await sendPrepared(new ClaudeAdapter(), {
-    sessionId: S,
-    text: 'hello',
-    cwd: '/tmp',
-    extensions: { skills: [] },
-    acpClient: { update: (notification) => notes.push(notification) }
-  })
+  const live = connectAcp(
+    await sendPrepared(new ClaudeAdapter(), {
+      sessionId: S,
+      text: 'hello',
+      cwd: '/tmp',
+      extensions: { skills: [] }
+    }),
+    { update: (notification) => void notes.push(notification) }
+  )
   void live.run().catch(() => undefined)
   for (let i = 0; i < 20; i++) await flush()
+  await live.acp.settled()
   sdk.stopTask.length = 0
   sdk.backgroundTasks.length = 0
-  return { notes, acp: live.acp!, close: () => live.close() }
+  return { notes, acp: live.acp, close: () => live.close() }
 }
 
 const cap = (
@@ -122,12 +126,12 @@ describe('0357 IT-01 Claude 채널의 작업 중지', () => {
   it('터미널 — 알릴 때 cancel 능력을 싣고, terminal/cancel 은 그 작업의 SDK stopTask, 끝나면 능력을 거두고 거부한다', async () => {
     const c = await run([...shell])
     expect(cap(c.notes, (u) => u.sessionUpdate === 'terminal_update')).toEqual([{ cancel: {} }])
-    expect(await c.acp.cancelTerminal!({ sessionId: S, terminalId: 'b1' })).toEqual({})
+    expect(await c.acp.cancelTerminal({ sessionId: S, terminalId: 'b1' })).toEqual({})
     expect(sdk.stopTask).toEqual(['b1'])
     await expect(
-      c.acp.cancelTerminal!({ sessionId: S, terminalId: 'nobody' })
+      c.acp.cancelTerminal({ sessionId: S, terminalId: 'nobody' })
     ).rejects.toMatchObject({
-      error: { code: -32602 }
+      code: -32602
     })
     c.close()
     const done = await run([
@@ -145,11 +149,11 @@ describe('0357 IT-01 Claude 채널의 작업 중지', () => {
       { cancel: {} },
       null
     ])
-    await expect(
-      done.acp.cancelTerminal!({ sessionId: S, terminalId: 'b1' })
-    ).rejects.toMatchObject({
-      error: { code: -32602 }
-    })
+    await expect(done.acp.cancelTerminal({ sessionId: S, terminalId: 'b1' })).rejects.toMatchObject(
+      {
+        code: -32602
+      }
+    )
     expect(sdk.stopTask).toEqual([])
     done.close()
   })
@@ -161,12 +165,12 @@ describe('0357 IT-01 Claude 채널의 작업 중지', () => {
       })
     ])
     expect(cap(c.notes, (u) => u.toolCallId === 'task:w1')).toEqual([{ cancel: {} }])
-    expect(await c.acp.cancelToolCall!({ sessionId: S, toolCallId: 'task:w1' })).toEqual({})
+    expect(await c.acp.cancelToolCall({ sessionId: S, toolCallId: 'task:w1' })).toEqual({})
     expect(sdk.stopTask).toEqual(['w1'])
     await expect(
-      c.acp.cancelToolCall!({ sessionId: S, toolCallId: 'toolu_x' })
+      c.acp.cancelToolCall({ sessionId: S, toolCallId: 'toolu_x' })
     ).rejects.toMatchObject({
-      error: { code: -32602 }
+      code: -32602
     })
     c.close()
     const failed = await run([
@@ -183,9 +187,9 @@ describe('0357 IT-01 Claude 채널의 작업 중지', () => {
     ])
     expect(cap(failed.notes, (u) => u.toolCallId === 'task:w1')).toEqual([{ cancel: {} }, null])
     await expect(
-      failed.acp.cancelToolCall!({ sessionId: S, toolCallId: 'task:w1' })
+      failed.acp.cancelToolCall({ sessionId: S, toolCallId: 'task:w1' })
     ).rejects.toMatchObject({
-      error: { code: -32602 }
+      code: -32602
     })
     expect(sdk.stopTask).toEqual([])
     failed.close()
@@ -250,18 +254,18 @@ describe('0357 IT-01 Claude 채널의 작업 중지', () => {
   it('백그라운드로 보내기 — 확장 요청은 SDK backgroundTasks, 모르는 확장 메서드는 -32601', async () => {
     const c = await run([])
     expect(
-      await c.acp.extension!({
+      await c.acp.extension({
         method: '_com.orcinus-orca/tool_call/background',
         params: { sessionId: S, toolCallId: 'toolu_fg' }
       })
     ).toEqual({ backgrounded: true })
     expect(sdk.backgroundTasks).toEqual(['toolu_fg'])
     await expect(
-      c.acp.extension!({
+      c.acp.extension({
         method: '_com.orcinus-orca/unknown',
         params: { sessionId: S, toolCallId: 'x' }
       } as never)
-    ).rejects.toMatchObject({ error: { code: -32601 } })
+    ).rejects.toMatchObject({ code: -32601 })
     c.close()
   })
 })

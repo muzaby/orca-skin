@@ -2,16 +2,18 @@
 //
 // 이벤트 열은 0347 설계 턴이 OpenCode 1.19.0 serve + 가짜 OpenAI 호환 끝점으로 기록한 실측(0347 plan §8 표 M
 // O1·O2·O4)에서 대응이 읽는 필드만 남긴 것이다. root 세션 id 는 채널이 알고 있으므로 처음부터 정해 둔다.
+// 0366 S-12(설계 턴): 수명 기계 출력의 타입은 그 인자에서 얻는다 — 포트 타입 이름에 기대지 않는다. 판정은 그대로다.
 
 import type { Event } from '@opencode-ai/sdk/v2'
 import { describe, expect, it } from 'vitest'
 import type { AcpUpdateSessionNotification } from '../../../../shared/acp/v2'
 import { createAcpLifecycle } from '../../common/acp-lifecycle'
-import type { AcpClientPort } from '../../common/acp-port'
 import { OpenCodeAcpSignals, openCodeEnded, type OpenCodeReceivedInput } from './acp-signals'
 
 const ROOT = 'ses_root'
 const CHILD = 'ses_child'
+
+type AcpOutput = Parameters<typeof createAcpLifecycle>[0]
 
 type Step =
   | { deliver: string; text: string }
@@ -56,8 +58,9 @@ const part = (messageID: string): Step =>
 
 function run(steps: Step[]): string[] {
   const timeline: string[] = []
-  const client: AcpClientPort = {
-    update: (n: AcpUpdateSessionNotification) => {
+  const client: AcpOutput = {
+    update: (note) => {
+      const n = note as AcpUpdateSessionNotification
       const u = n.update
       timeline.push(
         `${n.sessionId} ${u.sessionUpdate}` +
@@ -181,7 +184,10 @@ describe('0348 IT-01 OpenCode 신호 ↔ ACP 값(실측 열)', () => {
 
   it('하네스 입력(합성 조각)은 출처와 함께 삽입된다', () => {
     const updates: AcpUpdateSessionNotification[] = []
-    const life = createAcpLifecycle({ update: (n) => updates.push(n) }, ROOT)
+    const life = createAcpLifecycle(
+      { update: (n) => updates.push(n as AcpUpdateSessionNotification) },
+      ROOT
+    )
     const signals = new OpenCodeAcpSignals(ROOT)
     const event = {
       id: 'evt_part',

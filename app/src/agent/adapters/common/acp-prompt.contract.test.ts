@@ -2,7 +2,9 @@
 //
 // 처리기가 만드는 `session/prompt` 요청(`acpPromptRequest`)과 어댑터가 되돌리는 턴 입력(`acpPromptInput`)이 왕복으로
 // 같고 블록이 ACP 표준 모양(text · image · resource_link · 요청 `_meta`)인지, 어댑터 대기열(`createAcpPromptQueue`)이
-// 받은 차례 · 함께 온 묶음 · 같은 키 · 넘기기 전 취소 · 거부의 다음 길(`ACP_PROMPT_UNSENT`)을 지키는지 본다.
+// 받은 차례 · 앞 입력의 묶음 · 같은 키 · 넘기기 전 취소 · 거부의 다음 길(`ACP_PROMPT_UNSENT`)을 지키는지 본다.
+// 0366(S-12): 연결이 prompt 를 하나씩 배달하므로 묶음은 같은 동기 구간이 아니라 앞 입력 표지로 정한다. 수명 기계는 언제나
+// 출력을 받는다.
 
 import { pathToFileURL } from 'node:url'
 import { join } from 'node:path'
@@ -168,28 +170,36 @@ const watch = (promise: Promise<unknown>): { readonly now: Settled } => {
     }
   }
 }
-const text = (value: string, key?: string): AcpPromptRequest =>
-  acpPromptRequest('s1', { text: value }, key)
+/** `prelude` — 뒤따르는 본 prompt 와 한 묶음이라는 표지를 싣는다. */
+const text = (value: string, key?: string, prelude = false): AcpPromptRequest => {
+  const request = acpPromptRequest('s1', { text: value }, key)
+  return prelude
+    ? { ...request, _meta: { ...request._meta, 'com.orcinus-orca/prelude': true } }
+    : request
+}
 
 function harness(hand: AcpPromptHand): {
   queue: ReturnType<typeof createAcpPromptQueue>
   insert(messageId: string): void
 } {
-  const lifecycle = createAcpLifecycle(undefined, 's1')
+  const lifecycle = createAcpLifecycle({ update: () => undefined }, 's1')
   const queue = createAcpPromptQueue(lifecycle, hand)
   const insert = (messageId: string): void => lifecycle.apply({ kind: 'inserted', messageId })
   return { queue, insert }
 }
 
 describe('0353 IT-01 어댑터 prompt 대기열', () => {
-  it('같은 차례에 보낸 prompt 는 받은 차례의 한 묶음으로 넘기고, 각자 삽입 뒤에만 그 messageId 로 풀린다', async () => {
+  it('앞 입력은 뒤따르는 본 prompt 와 받은 차례의 한 묶음으로 넘기고, 각자 삽입 뒤에만 그 messageId 로 풀린다', async () => {
     const groups: AcpPromptHanding[][] = []
     const { queue, insert } = harness(async (group, control) => {
       groups.push(group)
       expect(control.handing()).toBe(true)
       return group.map((item) => `m-${item.key}`)
     })
-    const first = watch(queue.prompt(text('앞', 'a')))
+    const first = watch(queue.prompt(text('앞', 'a', true)))
+    await tick()
+    // 본 prompt 가 오기 전에는 넘기지 않는다.
+    expect(groups).toEqual([])
     const second = watch(queue.prompt(text('본', 'b')))
     await tick()
     expect(groups.map((group) => group.map((item) => [item.key, item.input.text]))).toEqual([

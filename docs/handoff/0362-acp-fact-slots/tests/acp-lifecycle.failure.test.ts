@@ -2,12 +2,14 @@
 // 실행 중이면 그 구간을 닫는 idle(끝 사유 그대로)이 첫째를, 나머지와 idle 에서 받은 실패는 끝 사유 없이 다시 알린 idle 이 싣는다.
 import { describe, expect, it } from 'vitest'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
-import type { AcpClientPort } from './acp-port'
 import { createAcpLifecycle } from './acp-lifecycle'
+
+// 0366 S-12 정정(설계 턴): 수명 기계 출력의 타입은 그 인자에서 얻는다 — 포트 타입 이름에 기대지 않는다.
+type AcpOutput = Parameters<typeof createAcpLifecycle>[0]
 
 type Sent = { sessionId: string; update: Record<string, unknown> }
 
-function recorder(): { sent: Sent[]; client: AcpClientPort } {
+function recorder(): { sent: Sent[]; client: AcpOutput } {
   const sent: Sent[] = []
   return {
     sent,

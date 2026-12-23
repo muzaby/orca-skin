@@ -190,19 +190,10 @@ describe('SDK hook 은 막기만 하고 허가하지 않는다 (0343 AC3)', () =
     expect(decisions.filter((d) => d !== undefined)).toEqual([])
   })
 
-  // 0355(S-12): 포트 어댑터는 사용자 응답 요청을 처리기 client 로 낸다(ADR-023) — 묻는 길은 승인 콜백 또는
-  // client 의 `requestPermission` 이다. 둘 다 주면 지금 코드와 새 코드에서 같은 것을 본다.
-  it('승인 콜백이 있으면 canUseTool 이 SDK 에 실리고, 없으면 옵션 자체가 없다', async () => {
-    const withApproval = await runTurn({
-      requestApproval: vi.fn(async () => ({ behavior: 'deny' }) as never),
-      acpClient: {
-        update: () => undefined,
-        requestPermission: async () => ({ outcome: { outcome: 'cancelled' as const } })
-      } as TurnRequest['acpClient']
-    })
-    expect(typeof withApproval.canUseTool).toBe('function')
-    h.queryMock.mockClear()
-    const without = await runTurn()
-    expect(without.canUseTool).toBeUndefined()
+  // 0355(S-12): 포트 어댑터는 사용자 응답 요청을 처리기 client 로 낸다(ADR-023).
+  // 0366(S-12): 묻는 자리는 채널의 ACP 연결이고 연결은 스폰 뒤에 붙는다 — 게이트는 언제나 SDK 에 실리고, 물을 수 없으면
+  // 거부한다(닫힌 기본값). 거부 문구는 `adapter.acp-requests.test.ts` 가 본다.
+  it('canUseTool 은 언제나 SDK 에 실린다', async () => {
+    expect(typeof (await runTurn()).canUseTool).toBe('function')
   })
 })

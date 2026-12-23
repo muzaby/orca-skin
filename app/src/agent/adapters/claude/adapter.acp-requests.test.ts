@@ -6,6 +6,8 @@
 // form 속성 · 공급자 좌표 `_meta`)과 응답 → SDK 결정의 대응을 본다. main 요청이 나가 있는 동안만 채널 세션이 requires_action
 // 이고, 하위 에이전트 요청은 그 작업(task_id = agentID)을 띄운 Agent 도구의 하위 세션 `subagent:<도구 id>` 로 간다. 그 작업을
 // 모르는 하위 요청 · 묻는 메서드가 없는 client 에는 묻지 않는다.
+// 0366(S-12): 요청은 채널의 ACP 연결로 간다. 연결은 스폰 뒤에 붙으므로 도구 승인 게이트는 언제나 있고, client 가
+// `request_permission` 을 모르면 거부다(닫힌 기본값).
 
 import { describe, expect, it, vi } from 'vitest'
 import type {
@@ -43,12 +45,17 @@ const { queryMock, messages } = vi.hoisted(() => {
 vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: queryMock }))
 
 import { ClaudeAdapter } from './adapter'
-import type { TurnRequest } from '../common/turn'
+import { connectAcp, type AcpTestClient } from '../common/acp-connection.testfixture'
 import { sendPrepared } from './prepared.testfixture'
 
 const PROVIDER = 'com.orcinus-orca/providerRequest'
 const RESOLUTION = 'com.orcinus-orca/resolution'
-const flush = (): Promise<void> => new Promise<void>((resolve) => setImmediate(resolve))
+let settled: () => Promise<void> = async () => undefined
+// 지금까지 오간 것이 모두 닿게 한다.
+async function flush(): Promise<void> {
+  await new Promise<void>((resolve) => setImmediate(resolve))
+  await settled()
+}
 
 type Sent =
   | { method: 'session/request_permission'; params: AcpRequestPermissionRequest }
@@ -61,8 +68,8 @@ function recorder(options: { permission?: boolean; elicitation?: boolean } = {})
   const updates: { sessionId: string; update: AcpSessionUpdate }[] = []
   const replies: ((value: unknown) => void)[] = []
   const pending = (): Promise<never> => new Promise((resolve) => replies.push(resolve as never))
-  const client: NonNullable<TurnRequest['acpClient']> = {
-    update: (notification) => updates.push(notification),
+  const client: AcpTestClient = {
+    update: (notification) => void updates.push(notification),
     ...(options.permission === false
       ? {}
       : {
@@ -110,25 +117,25 @@ type CanUseTool = (
   options: object
 ) => Promise<unknown>
 
-async function open(
-  client: NonNullable<TurnRequest['acpClient']> | undefined,
-  prelude: unknown[] = []
-): Promise<CanUseTool | undefined> {
+async function open(client: AcpTestClient, prelude: unknown[] = []): Promise<CanUseTool> {
   messages.length = 0
   messages.push({ type: 'system', subtype: 'init', session_id: 's1' }, ...prelude)
   // 흉내 호출 기록은 사례 사이에 쌓인다 — 이 채널이 연 query 를 기다린다.
   const before = queryMock.mock.calls.length
-  const live = await sendPrepared(new ClaudeAdapter(), {
-    sessionId: 's1',
-    text: 'hello',
-    cwd: '/tmp',
-    extensions: { skills: [] },
-    ...(client ? { acpClient: client } : {})
-  })
+  const live = connectAcp(
+    await sendPrepared(new ClaudeAdapter(), {
+      sessionId: 's1',
+      text: 'hello',
+      cwd: '/tmp',
+      extensions: { skills: [] }
+    }),
+    client
+  )
+  settled = live.acp.settled
   void live.run().catch(() => undefined)
   await vi.waitFor(() => expect(queryMock.mock.calls.length).toBeGreaterThan(before))
   for (let i = 0; i < 5; i++) await flush()
-  const call = queryMock.mock.calls.at(-1) as unknown as [{ options: { canUseTool?: CanUseTool } }]
+  const call = queryMock.mock.calls.at(-1) as unknown as [{ options: { canUseTool: CanUseTool } }]
   return call[0].options.canUseTool
 }
 
@@ -142,7 +149,7 @@ const call = (toolUseID: string, requestId: string, agentID?: string): object =>
 describe('0355 IT-01 Claude 채널의 사용자 응답 요청', () => {
   it('위험 도구 — session/request_permission 의 모양, 선택지 → SDK 결정, 나가 있는 동안만 requires_action', async () => {
     const r = recorder()
-    const canUseTool = (await open(r.client))!
+    const canUseTool = await open(r.client)
     const asked = canUseTool('Bash', { command: 'ls' }, call('toolu_1', 'r1'))
     await flush()
     expect(r.sent).toEqual([
@@ -194,7 +201,7 @@ describe('0355 IT-01 Claude 채널의 사용자 응답 요청', () => {
 
   it('AskUserQuestion — elicitation/create(form)의 속성 q<i>·q<i>_other·response, 받은 답 → SDK 입력', async () => {
     const r = recorder()
-    const canUseTool = (await open(r.client))!
+    const canUseTool = await open(r.client)
     const input = {
       questions: [
         {
@@ -264,7 +271,7 @@ describe('0355 IT-01 Claude 채널의 사용자 응답 요청', () => {
 
   it('계획 검토 — switch_mode 도구 호출에 계획 글을 싣고, 거부 + resolution 메모는 수정 요청이다', async () => {
     const r = recorder()
-    const canUseTool = (await open(r.client))!
+    const canUseTool = await open(r.client)
     const asked = canUseTool('ExitPlanMode', { plan: '# 계획' }, call('toolu_p', 'rp'))
     for (let i = 0; i < 5; i++) await flush()
     const sent = r.sent[0]!
@@ -300,7 +307,7 @@ describe('0355 IT-01 Claude 채널의 사용자 응답 요청', () => {
 
   it('하위 에이전트 — 그 작업을 띄운 Agent 도구의 하위 세션으로 내고 채널 상태를 바꾸지 않는다. 모르는 작업은 묻지 않는다', async () => {
     const r = recorder()
-    const canUseTool = (await open(r.client, [
+    const canUseTool = await open(r.client, [
       {
         type: 'system',
         subtype: 'task_started',
@@ -310,7 +317,7 @@ describe('0355 IT-01 Claude 채널의 사용자 응답 요청', () => {
         description: 'child work',
         subagent_type: 'general-purpose'
       }
-    ]))!
+    ])
     const asked = canUseTool('Bash', { command: 'ls' }, call('toolu_c', 'rc', 'agent-7'))
     await flush()
     const params = r.sent[0]!.params as AcpRequestPermissionRequest
@@ -338,11 +345,14 @@ describe('0355 IT-01 Claude 채널의 사용자 응답 요청', () => {
     expect(r.sent).toHaveLength(1)
   })
 
-  it('묻는 메서드가 없는 client — request_permission 이 없으면 게이트가 없고, form 이 없으면 질문은 건너뛴다', async () => {
-    expect(await open(recorder({ permission: false }).client)).toBeUndefined()
-    expect(await open(undefined)).toBeUndefined()
+  it('묻는 메서드가 없는 client — request_permission 이 없으면 거부하고, form 이 없으면 질문은 건너뛴다', async () => {
+    const unasked = await open(recorder({ permission: false }).client)
+    expect(await unasked('Bash', { command: 'ls' }, call('toolu_a', 'ra'))).toEqual({
+      behavior: 'deny',
+      message: '사용자가 도구 실행을 거부했습니다.'
+    })
     const r = recorder({ elicitation: false })
-    const canUseTool = (await open(r.client))!
+    const canUseTool = await open(r.client)
     expect(
       await canUseTool(
         'AskUserQuestion',

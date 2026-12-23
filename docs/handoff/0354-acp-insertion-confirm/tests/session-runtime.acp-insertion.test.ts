@@ -6,15 +6,13 @@
 // `_meta`)·하위 세션·처리기 prompt 와 짝이 맞지 않는 삽입은 확정 신호가 없다. 포트 prompt 를 알리지 않는 어댑터도 확정
 // 신호가 없다.
 // 0364(S-12): 처리기 출력은 옛 이벤트가 아니라 ACP 갱신을 실은 세션 이벤트고, 확정 신호는 처리기 사실이다.
+// 0366(S-12): prompt 와 갱신은 SDK 연결로 오간다. 채널을 내리는 시험은 그때까지 낸 갱신이 닿은 뒤에 내린다.
 
 import { describe, expect, it } from 'vitest'
 import type { AcpPromptRequest, AcpPromptResponse, AcpSessionUpdate } from '../../../shared/acp/v2'
+import { fakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
 import type { TurnRequest } from '../../adapters/common/turn'
-import {
-  ACP_ORIGIN_META,
-  type AcpAgentPort,
-  type AcpClientPort
-} from '../../adapters/common/acp-port'
+import { ACP_ORIGIN_META } from '../../adapters/common/acp-port'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { SessionRuntime } from './session-runtime'
@@ -28,6 +26,8 @@ type Channel = {
   /** 하네스 삽입 — 채널 세션 `user_message`(처리기 client 로). */
   insert(messageId: string, options?: { origin?: boolean; session?: string }): void
   respond(updates: AcpSessionUpdate[]): void
+  /** 지금까지 낸 갱신이 처리기에 닿은 뒤에 풀린다. */
+  settled(): Promise<void>
   close(): void
 }
 type Behaviour = (
@@ -73,9 +73,12 @@ const lifecycle: Behaviour = (request, channel) => {
 function fixture(options: { behaviour?: Behaviour; acpPrompt?: boolean } = {}) {
   const behaviour = options.behaviour ?? lifecycle
   let channels = 0
-  const open = (req: TurnRequest): LiveChannel => {
+  const open = (): LiveChannel => {
     const index = ++channels
-    const client = req.acpClient as AcpClientPort
+    const fake = fakeAcpAgent({
+      prompt: (request) => behaviour(request, channel) ?? new Promise(() => undefined)
+    })
+    const { client } = fake
     let finish!: () => void
     const closed = new Promise<void>((resolve) => {
       finish = resolve
@@ -90,13 +93,11 @@ function fixture(options: { behaviour?: Behaviour; acpPrompt?: boolean } = {}) {
       respond: (updates) => {
         for (const update of updates) client.update({ sessionId: 's1', update })
       },
+      settled: fake.settled,
       close: () => finish()
     }
-    const acp: AcpAgentPort = {
-      prompt: (request) => behaviour(request, channel) ?? new Promise(() => undefined),
-      cancel: async () => {}
-    }
     return {
+      agent: fake.agent,
       run: async () => {
         // 지금 길(표지 없는 어댑터)은 스폰 입력의 삽입과 응답을 낸다.
         if (options.acpPrompt === false) channel.respond([insertion('main'), ...answer('main')])
@@ -106,11 +107,9 @@ function fixture(options: { behaviour?: Behaviour; acpPrompt?: boolean } = {}) {
       close: () => channel.close(),
       pushTurn: async () => ({ kind: 'accepted' }),
       setPermissionMode: async () => {},
-      interrupt: async () => undefined,
       setModel: async () => {},
       stopTask: async () => {},
-      backgroundTask: async () => false,
-      acp
+      backgroundTask: async () => false
     } as unknown as LiveChannel
   }
   const adapter = {
@@ -231,7 +230,7 @@ describe('0354 ST-01 처리기의 삽입 확정 신호', () => {
         setTimeout(() => {
           channel.insert('msg-main')
           channel.respond([running, chunk('partial')])
-          setTimeout(() => f.runtime.teardownChannel(), 5)
+          void channel.settled().then(() => f.runtime.teardownChannel())
         }, 0)
         return undefined
       }

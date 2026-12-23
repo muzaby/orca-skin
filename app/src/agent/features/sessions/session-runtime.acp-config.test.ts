@@ -2,11 +2,13 @@
 // 구현자 수정 불가). 채널이 알린 설정 중 지금 값과 다른 것만 보내고, 받지 않는 값(-32602)은 건너뛰며, 하네스 적용
 // 실패는 그 턴의 오류다. 모델을 바꾸면 채널의 지금 모델이 바뀐다. 대화 중 권한 모드 변경도 포트로 간다.
 // 0364(S-12): 흉내 채널은 응답의 시작과 끝을 옛 이벤트 묶음 대신 ACP `state_update` 로 알린다.
+// 0366(S-12): 설정 요청은 SDK 연결로 가고, 거부는 그 코드 · 메시지의 ACP 오류로 돌아온다(연결을 건너며 클래스는 지워진다).
 
 import { expect, it } from 'vitest'
 import type { AcpSessionConfigOption } from '../../../shared/acp/v2'
 import type { TurnContinuation, TurnRequest } from '../../adapters/common/turn'
-import { AcpPortError, type AcpAgentPort, type AcpClientPort } from '../../adapters/common/acp-port'
+import { fakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
+import { AcpPortError } from '../../adapters/common/acp-port'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { SessionRuntime } from './session-runtime'
@@ -28,18 +30,7 @@ function fixture(advertised: Record<string, string>, failures: Record<string, nu
   const log: string[] = []
   const pushed: TurnContinuation[] = []
   const config = { ...advertised }
-  let client: AcpClientPort | undefined
-  const announce = (): void =>
-    client?.update({
-      sessionId: 's1',
-      update: {
-        sessionUpdate: 'config_option_update',
-        configOptions: Object.entries(config).map(([id, value]) => option(id, value))
-      }
-    })
-  const acp: AcpAgentPort = {
-    prompt: async () => ({ messageId: 'm' }),
-    cancel: async () => {},
+  const { agent, client, settled } = fakeAcpAgent({
     setConfigOption: async (request) => {
       log.push(`set ${request.configId}=${String(request.value)}`)
       const code = failures[request.configId]
@@ -48,15 +39,24 @@ function fixture(advertised: Record<string, string>, failures: Record<string, nu
       announce()
       return { configOptions: Object.entries(config).map(([id, value]) => option(id, value)) }
     }
-  }
+  })
+  const announce = (): void =>
+    client.update({
+      sessionId: 's1',
+      update: {
+        sessionUpdate: 'config_option_update',
+        configOptions: Object.entries(config).map(([id, value]) => option(id, value))
+      }
+    })
   const answer = (): void => {
-    client?.update({ sessionId: 's1', update: { sessionUpdate: 'state_update', state: 'running' } })
-    client?.update({
+    client.update({ sessionId: 's1', update: { sessionUpdate: 'state_update', state: 'running' } })
+    client.update({
       sessionId: 's1',
       update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
     })
   }
   const live = {
+    agent,
     run: () => {
       answer()
       return new Promise(() => {})
@@ -71,17 +71,14 @@ function fixture(advertised: Record<string, string>, failures: Record<string, nu
     setPermissionMode: async (mode: string) => {
       log.push(`live-mode ${mode}`)
     },
-    interrupt: async () => undefined,
     setModel: async () => {},
     stopTask: async () => {},
-    backgroundTask: async () => false,
-    acp
+    backgroundTask: async () => false
   } as unknown as Channel
   const adapter = {
     id: 'claude',
     complete: async () => '',
-    sendMessage: (req: TurnRequest) => {
-      client = req.acpClient
+    sendMessage: () => {
       announce()
       return live
     },
@@ -96,6 +93,7 @@ function fixture(advertised: Record<string, string>, failures: Record<string, nu
   }
   const send = async (req: Partial<TurnRequest>): Promise<void> => {
     for await (const event of runtime.send({ ...base, ...req })) void event
+    await settled()
   }
   return { runtime, log, pushed, send }
 }
@@ -133,7 +131,10 @@ it('0352 ST-01 하네스 적용 실패(-32603)는 그 턴의 오류이고 입력
   await f.send({ model: 'sonnet' })
   await tick()
   f.log.length = 0
-  await expect(f.send({ text: 'second', model: 'haiku' })).rejects.toBeInstanceOf(AcpPortError)
+  await expect(f.send({ text: 'second', model: 'haiku' })).rejects.toMatchObject({
+    code: -32603,
+    message: 'fixture'
+  })
   expect(f.log).toEqual(['set model=haiku'])
   expect(f.runtime.channelAlive).toBe(false)
 })

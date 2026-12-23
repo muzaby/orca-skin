@@ -4,11 +4,12 @@
 // 흉내 채널은 하네스가 한 일을 ACP 갱신으로만 낸다(0364 S-12 — 옛 이벤트 묶음을 갱신으로 바꿨다. 재는 규칙은 같다). 응답 중
 // 판단(`channelBusy`·`responding`) · 프레임·프레임 밖 적체·취소 잔여의 끝 · 수신 대기 해제 밸브가 갱신 종류가 아니라 포트의
 // `state_update` 를 따르는지 본다.
+// 0366(S-12): 갱신은 SDK 연결로 닿는다 — `emit` 은 낸 것이 처리기에 닿은 뒤에 풀린다.
 
 import { describe, expect, it } from 'vitest'
 import type { AcpSessionUpdate } from '../../../shared/acp/v2'
+import { fakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { AcpClientPort } from '../../adapters/common/acp-port'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { SessionRuntime } from './session-runtime'
@@ -69,12 +70,13 @@ function label(event: RuntimeEvent): string {
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function channel() {
-  let client: AcpClientPort | undefined
+  const { agent, client, settled } = fakeAcpAgent()
   let finish!: () => void
   const closed = new Promise<void>((resolve) => {
     finish = resolve
   })
   const live = {
+    agent,
     run: async () => {
       await closed
       return { unbound: [] }
@@ -82,7 +84,6 @@ function channel() {
     close: () => finish(),
     pushTurn: async () => ({ kind: 'accepted' }),
     setPermissionMode: async () => {},
-    interrupt: async () => undefined,
     setModel: async () => {},
     stopTask: async () => {},
     backgroundTask: async () => false
@@ -90,23 +91,22 @@ function channel() {
   const adapter = {
     id: 'claude',
     complete: async () => '',
-    sendMessage: (req: TurnRequest) => {
-      client = req.acpClient
-      return live
-    },
+    sendMessage: () => live,
     classifyError: (error: unknown) => makeClassifiedError('stream_error', String(error))
   } as RuntimeSessionAdapter
   const runtime = new SessionRuntime(adapter)
   return {
     runtime,
-    /** 채널이 열린 뒤에 갱신을 차례로 낸다. */
+    /** 갱신을 차례로 내고, 채널이 열려 처리기에 닿기를 기다린다. */
     emit: async (...updates: AcpSessionUpdate[]): Promise<void> => {
-      while (!client) await tick()
       for (const update of updates) client.update({ sessionId: 's1', update })
+      await settled()
     },
     /** 하위 세션의 갱신 — 채널 세션의 상태를 바꾸지 않는다. */
-    emitChild: (update: AcpSessionUpdate): void =>
-      client!.update({ sessionId: 'subagent:tool-1', update })
+    emitChild: async (update: AcpSessionUpdate): Promise<void> => {
+      client.update({ sessionId: 'subagent:tool-1', update })
+      await settled()
+    }
   }
 }
 
@@ -183,7 +183,7 @@ describe('0350 ST-01 응답 중 판단은 포트 상태다', () => {
   it('구간이 끝난 뒤 도착한 하위 세션의 갱신은 응답 중으로 만들지 않는다', async () => {
     const c = channel()
     await warm(c)
-    c.emitChild(completed('child'))
+    await c.emitChild(completed('child'))
     await settle()
     expect(c.runtime.channelBusy).toBe(false)
     expect(c.runtime.responding).toBe(false)
