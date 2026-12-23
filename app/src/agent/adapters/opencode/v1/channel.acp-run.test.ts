@@ -6,10 +6,11 @@
 //   쉬는 동안 다시 온 idle 은 아무것도 내지 않는다.
 // - 시작 전에 멈춘 입력도 빈 응답의 시작과 끝(cancelled)으로 알린다.
 // - 입력을 넘기는 동안 온 답은 서버가 그 입력을 받은 뒤에 온 차례대로 내고, 거절하면 채널과 함께 버린다. 그때 온 앞 실행의
-//   늦은 idle 은 나중에 내도 이 입력의 응답을 닫지 않는다.
+//   늦은 idle 은, 그 실행의 답을 채널이 받지 않았으면 나중에 내도 이 입력의 응답을 닫지 않는다.
 // - 실패한 응답은 하네스의 idle 을 기다리지 않고 닫고, 채널의 실행이 끝난다.
 // - 이 입력의 답도 멈춤도 없이 온 idle 은 응답의 끝이 아니다 — 뒤따른 세션 오류가 실패로 닫고, 앞 채널에서 멈춘 입력의 늦은
 //   끝은 새 응답을 닫지 않는다. 열린 응답이 없을 때의 실행은 그 idle 이 닫는다.
+// - 실행이 끝난 뒤(idle 뒤) 알린 세션 오류는 다음 응답의 끝에 싣지 않는다.
 // - 세션을 못 만든 실패는 갱신 없이 실행의 결과(`unbound`)로 온다.
 // - 하네스가 넣은 입력은 출처와 하네스 기록의 메시지 id 를 싣는다.
 
@@ -237,6 +238,39 @@ describe('0364 IT-03 OpenCode 채널의 실행', () => {
       _meta: { [`${META}error`]: { category: expect.any(String), message: expect.any(String) } }
     })
     expect(h.outcome()).toEqual({ unbound: [] })
+  })
+
+  it('실행이 끝난 뒤 알린 세션 오류는 다음 응답의 끝에 싣지 않는다', async () => {
+    // 답 메시지를 만든 뒤 실행이 예외로 끝나면 OpenCode 는 idle 을 먼저 알리고 세션 오류를 그 뒤에 알린다.
+    const h = open()
+    const first = await h.prompt()
+    h.events.push(user(first), status('busy'), answer(first), part('답'), status('idle'))
+    h.events.push(
+      sessionIdle(),
+      event('session.error', {
+        sessionID: 's1',
+        error: { name: 'UnknownError', data: { message: '실행이 예외로 끝났다' } }
+      } as never)
+    )
+    await until(() => expect(h.events.drained()).toBe(true))
+    expect(h.labels().at(-1)).toBe('idle(end_turn)')
+    const seen = h.labels().length
+    const pushed = h.live.pushTurn!({ text: '둘째' } as never)
+    const second = await h.prompt(1)
+    h.events.push(user(second), status('busy'), answer(second, 'a2'), part('둘째 답', 'a2'))
+    h.events.push(status('idle'))
+    await pushed
+    await until(() => expect(h.labels().slice(seen).at(-1)).toMatch(/^idle/))
+    expect(h.labels().slice(seen)).toEqual([
+      'user_message',
+      'running',
+      expect.stringMatching(/^agent_message/),
+      'agent_message',
+      'usage_update',
+      'idle(end_turn)'
+    ])
+    h.live.close()
+    await h.finished
   })
 
   it('앞 채널에서 멈춘 입력의 늦은 끝은 새 채널의 응답을 닫지 않는다', async () => {
