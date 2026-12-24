@@ -9,6 +9,7 @@ import {
   awaitsRunning,
   foregroundChange,
   segmentEdge,
+  sendOutstanding,
   stageAfterActivity,
   type SendStage
 } from './sessionEventState'
@@ -169,6 +170,17 @@ describe('보낸 입력의 단계 (0367 MD-01)', () => {
     [null, false]
   ])('awaitsRunning(%s) → %s', (stage, expected) => {
     expect(awaitsRunning(stage)).toBe(expected)
+  })
+
+  it.each<[boolean, SendStage, boolean]>([
+    [true, null, true],
+    [true, 'stopped', true],
+    [false, 'sent', true],
+    [false, 'taken', true],
+    [false, 'stopped', false],
+    [false, null, false]
+  ])('sendOutstanding(진행 %s · 단계 %s) → %s', (inflight, sendStage, expected) => {
+    expect(sendOutstanding({ inflight, sendStage })).toBe(expected)
   })
 
   const PREPARING = { foreground: 'preparing', transport: 'idle' } as const

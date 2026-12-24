@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { LoadedSession } from '../../../../../shared/ipc'
 import { userMessageId } from '../../../../../shared/message-id'
 import type { SessionEvent } from '../../../../../shared/session-events'
+import { awaitsRunning, sendOutstanding } from '../lib/sessionEventState'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
 
 type Json = Record<string, unknown>
@@ -224,6 +225,72 @@ describe('running 없이 끝나는 자리', () => {
     const stopped = chatReducer(sentChat(), { type: 'CANCEL_CHAT' })
     expectOff({ ...stopped, sendStage: null })
     expect(stopped.sendStage).toBe('stopped')
+  })
+})
+
+describe('세션 id 전의 멈춤', () => {
+  const draft = (over: Partial<ChatState> = {}): ChatState => sentChat({ sessionId: null, ...over })
+  const stop = (state: ChatState): ChatState => chatReducer(state, { type: 'HIDE_PROGRESS' })
+  const queued = { type: 'prompt.queued', oo: { id: 'c1', createdAt: 1 } }
+  const recalled = { type: 'prompt.cancelled', oo: { ids: ['c1'] } }
+
+  it.each([
+    ['sent', true, 'sent'],
+    ['taken', true, 'taken'],
+    // 답변이 이미 시작됐거나 멈춘 뒤 다시 켜진 진행이다.
+    [null, true, 'taken'],
+    ['stopped', true, 'taken'],
+    // 끝난 보내기를 되살리지 않는다.
+    [null, false, null],
+    ['stopped', false, 'stopped']
+  ] as const)('단계 %s · 진행 %s 은 표시만 끈다 → %s', (sendStage, inflight, after) => {
+    const before = draft({ sendStage, inflight })
+    const stopped = stop(before)
+    expect(stopped).toEqual({ ...before, inflight: false, sendStage: after })
+    expect(sendOutstanding(stopped)).toBe(sendOutstanding(before))
+  })
+
+  it.each<[string, Json]>([
+    ['세션 id', { type: 'session.info', oo: { patch: {} } }],
+    ['running', running],
+    ['running 전의 끝', idle('cancelled')],
+    ['대기열 등록', queued],
+    ['준비 시작', activity('preparing')],
+    ['빈 점유', activity('idle')],
+    ['회수', recalled],
+    ['오류', { type: 'session.state', oo: { error: ERROR } }],
+    ['실패 영수증', failure(KEY)]
+  ])('%s 이(가) 오면 멈추지 않은 초안과 같은 상태가 된다', (_name, event) => {
+    for (const sendStage of ['sent', 'taken'] as const) {
+      const kept = recv(draft({ sendStage }), event)
+      const stopped = recv(stop(draft({ sendStage })), event)
+      // 세션 id 나 running 이 오기 전까지 표시만 다르다.
+      const hidden = kept.sessionId === null && awaitsRunning(kept.sendStage)
+      expect(stopped).toMatchObject({
+        inflight: hidden ? false : kept.inflight,
+        sendStage: kept.sendStage,
+        sessionId: kept.sessionId,
+        turnInputKeys: kept.turnInputKeys,
+        turnStartedAt: kept.turnStartedAt,
+        sendCount: kept.sendCount,
+        worktreePrepareStep: kept.worktreePrepareStep
+      })
+      expect([stopped.retry, stopped.error]).toEqual([kept.retry, kept.error])
+    }
+  })
+
+  it('세션 id 가 오면 보낸 순간의 시작 시각으로 진행을 다시 켠다', () => {
+    const resumed = recv(stop(draft()), { type: 'session.info', oo: { patch: {} } })
+    expect(resumed.sessionId).toBe('s')
+    expectOn(resumed, 'sent')
+  })
+
+  it('세션이 있는 대화의 멈춤은 session.info 가 되돌리지 않는다', () => {
+    const stopped = chatReducer(sentChat(), { type: 'CANCEL_CHAT' })
+    expect(recv(stopped, { type: 'session.info', oo: { patch: {} } })).toMatchObject({
+      inflight: false,
+      sendStage: 'stopped'
+    })
   })
 })
 

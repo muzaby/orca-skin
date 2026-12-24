@@ -121,6 +121,14 @@ describe('chatActions.startDetachedChat', () => {
     await expect(started).rejects.toThrow('start_failed')
   })
 
+  it('세션 id 를 받기 전에 멈춰도 실패가 아니다 — 받은 세션 id 로 끝난다', async () => {
+    const started = chatActions.startDetachedChat(input)
+    useChatStore.setState({ activeKey: draftKeys()[0]! })
+    chatActions.cancel()
+    ingestChatEvent({ type: 'session.info', sessionId: 'n1', oo: { patch: {} } } as never)
+    await expect(started).resolves.toEqual({ sessionId: 'n1' })
+  })
+
   it('세션 id 없이 대화가 지워지면 실패한다', async () => {
     const started = chatActions.startDetachedChat(input)
     const [draftKey] = draftKeys()

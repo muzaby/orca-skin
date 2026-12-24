@@ -317,6 +317,22 @@ describe('useChatRouteSync — 프로젝트 진입과 대화 승격', () => {
     expect(h.navigate).not.toHaveBeenCalled()
   })
 
+  // 0367 ΔV1: 세션 id 전의 멈춤은 에이전트에 닿지 않는다 — 실패한 초안의 URL로 빠지지 않는다.
+  it('/new 첫 전송을 세션 id 전에 멈춰도 대화에 머물고 확정 ID로 한 번 이동한다', () => {
+    h.pathname = '/new'
+    render()
+    render()
+    expect(chatActions.send('첫 메시지')).toBe(true)
+    render()
+    chatActions.cancel()
+    render()
+    expect(h.navigate).not.toHaveBeenCalled()
+    ingestChatEvent(legacyToSessionEvent({ type: 'session.updated', sessionId: 'new', patch: {} }))
+    render()
+    expect(getActiveChatSession().messages).toHaveLength(1)
+    expect(h.navigate.mock.calls).toEqual([['/chat/new', { replace: true }]])
+  })
+
   it('/new 첫 전송도 draft를 보존한 채 확정 ID로 한 번 이동한다', () => {
     h.pathname = '/new'
     render()

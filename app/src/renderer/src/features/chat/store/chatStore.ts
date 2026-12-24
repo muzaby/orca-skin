@@ -1,5 +1,10 @@
 import type { SessionEvent } from '../../../../../shared/session-events'
-import { acceptedIds, foregroundChange } from '../lib/sessionEventState'
+import {
+  acceptedIds,
+  awaitsRunning,
+  foregroundChange,
+  sendOutstanding
+} from '../lib/sessionEventState'
 import { HistoryBodyFailure, readDeferredParts } from '../lib/transcript/deferredBody'
 import type {
   HistoryWindow,
@@ -915,9 +920,10 @@ export function subscribeGeneratingSessions(
   })
 }
 
-// 진행이 꺼졌으면 마무리한다 — 방금 꺼졌으면 남은 라이브 조각을 비우고, 세션 id 를 받지 못한 새 대화면 다음 새 대화를 보낸다.
+// 보내기가 끝났으면 마무리한다 — 방금 꺼졌으면 남은 라이브 조각을 비우고, 세션 id 를 받지 못한 새 대화면 다음 새 대화를 보낸다.
 function settleEndedSend(key: string, wasInflight: boolean): void {
-  if (getState().sessions[key]?.session.inflight !== false) return
+  const session = getState().sessions[key]?.session
+  if (session?.inflight !== false || awaitsRunning(session.sendStage)) return
   if (wasInflight) resetLive(key)
   releaseNewChatGate(key)
 }
@@ -1167,9 +1173,7 @@ function receive(ev: SessionEvent): void {
       // 이 창에 없는 세션의 점유는 준비 중인 새 대화의 것이 아니다 — 초안의 점유는 초안 키로 온다.
       if (pendingFallback) return
       dispatchTo(key, { type: 'RECV_EVENT', event: ev })
-      const activity = ev.oo?.activity
-      if (activity?.foreground === 'idle' && activity.transport === 'idle')
-        settleEndedSend(key, entrySession?.inflight === true)
+      settleEndedSend(key, entrySession?.inflight === true)
       return
     }
 
@@ -1356,8 +1360,8 @@ function send(
   const anchors = requirements.map(wireDiffRequirementAnchor)
 
   if (cur.sessionId == null) {
-    // 새 세션 첫 턴 진행 중(id 미발급)엔 예약 큐 키가 없다 — main 가드와 대칭으로 거부.
-    if (cur.inflight) return false
+    // 새 세션 첫 턴 진행 중(id 미발급)엔 예약 큐 키가 없다 — main 가드와 대칭으로 거부. 멈춰도 첫 보내기가 끝나기 전에는 같다.
+    if (sendOutstanding(cur)) return false
     const activeKey = getState().activeKey
     // 세션 전에 실패한 초안의 재전송은 같은 draft 키를 쓴다 — `/new/<draft 키>` URL이 그 키를
     // 가리킨다(0337 D-007). 첫 전송(`__new__`)과 이어가기 초안은 새 키를 받는다.
@@ -1736,7 +1740,7 @@ function cancel(): void {
 
   const sid = getActiveChatSession().sessionId
   if (sid) void chatApi.cancel(sid)
-  dispatchActive({ type: 'CANCEL_CHAT' })
+  dispatchActive({ type: sid ? 'CANCEL_CHAT' : 'HIDE_PROGRESS' })
 }
 
 // 작업 타일의 background 작업 단위 중단 — 활성 세션의 진행 중 턴에서 한 Agent 도구만
@@ -2025,7 +2029,7 @@ function detachedStartOutcome(draftKey: string): Promise<{ sessionId: string }> 
       const draft = s.sessions[draftKey]
       if (draft) {
         // 아직 세션 id 를 기다리는 중.
-        if (draft.session.inflight) return
+        if (sendOutstanding(draft.session)) return
         reject(new Error(draft.session.error?.message ?? 'start_failed'))
       } else {
         const promoted = Object.entries(s.sessions).find(
@@ -3506,7 +3510,7 @@ export function failedNewChatDraftKey(
   const e = s.sessions[s.activeKey]
   if (!s.activeKey.startsWith('draft:') || !e || isContinuityDraft(e)) return null
   const session = e.session
-  if (session.sessionId != null || session.inflight || session.sendCount === 0) return null
+  if (session.sessionId != null || sendOutstanding(session) || session.sendCount === 0) return null
   return s.activeKey
 }
 

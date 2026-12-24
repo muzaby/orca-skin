@@ -92,6 +92,7 @@ import {
   awaitsRunning,
   foregroundChange,
   segmentEdge,
+  sendOutstanding,
   stageAfterActivity,
   type SendStage
 } from '../lib/sessionEventState'
@@ -718,6 +719,7 @@ export type ChatAction =
   | { type: 'COMMIT_PENDING_TEXT'; text: string; messageKey?: string }
   | { type: 'NEW_CHAT'; projectId?: string | null }
   | { type: 'CANCEL_CHAT' }
+  | { type: 'HIDE_PROGRESS' }
   // 실행 프로세스(에이전트 호스트)가 죽었다(0324 AC29′). 진행 중이던 턴은 오류로 끝나고 입력을 다시
   // 받는다. 활동 상태는 처음으로 돌린다 — 다시 뜬 호스트의 활동 번호는 처음부터 센다.
   | { type: 'HOST_LOST'; error: ClassifiedError }
@@ -1277,6 +1279,8 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
             permissionModeError:
               patch.permissionMode !== undefined ? false : state.permissionModeError,
             agentKindLocked: true,
+            // 세션 id 전의 멈춤은 에이전트에 닿지 않았다 — 끝나지 않은 보내기의 진행을 다시 켠다(ADR-031).
+            inflight: sendOutstanding(state),
             sessionId: ev.sessionId,
             backend: state.sessionId ? state.backend : (patch.backend ?? state.backend ?? 'claude'),
             cwd: patch.cwd ?? state.cwd,
@@ -1770,7 +1774,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
             }
             const fg = foregroundChange(ev, channel)
             if (fg === 'begin') {
-              if (!next.inflight) {
+              if (!sendOutstanding(next)) {
                 const first = next.turnInputKeys.length
                   ? messageOrderFor(next).messagePosition(next.turnInputKeys[0])
                   : -1
@@ -1788,7 +1792,13 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
                 }
               } else if (awaitsRunning(next.sendStage)) {
                 // 이 창이 보낸 입력의 응답이 시작됐다 — 보낸 순간 세운 시작 시각과 앵커를 그대로 쓴다.
-                next = { ...next, sendStage: null, worktreePrepareStep: null, retry: undefined }
+                next = {
+                  ...next,
+                  inflight: true,
+                  sendStage: null,
+                  worktreePrepareStep: null,
+                  retry: undefined
+                }
               }
             } else if (fg === 'end') {
               // 중단(cancelled)은 작업 결과물을 만들지 않았으므로 턴 종료 계기가 아니다(0211 D-114).
@@ -1844,7 +1854,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
 
         // 대기열 등록 — 에이전트가 이 창의 입력을 받았고 그 응답은 아직 시작하지 않았다. 대기 줄 항목은 store 가 넘기지 않는다.
         case 'prompt.queued':
-          return state.inflight ? { ...state, sendStage: 'taken' } : state
+          return sendOutstanding(state) ? { ...state, sendStage: 'taken' } : state
 
         case 'prompt.cancelled': {
           // 기다리던 보내기의 입력이 모두 회수됐으면 running 은 오지 않는다. 대기 줄 항목만 회수됐으면 진행은 그대로다.
@@ -1967,6 +1977,14 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         activity: { ...state.activity, transport: 'idle' },
         listenStartedAt: null,
         ...childApprovalState(state)
+      }
+
+    // 세션 id 전의 멈춤 — 에이전트에 닿지 않으므로 표시만 끈다. 보내기는 단계로 남아 세션 id 가 오거나 실패할 때까지 이어진다.
+    case 'HIDE_PROGRESS':
+      return {
+        ...state,
+        inflight: false,
+        sendStage: state.inflight && !awaitsRunning(state.sendStage) ? 'taken' : state.sendStage
       }
 
     case 'HOST_LOST': {

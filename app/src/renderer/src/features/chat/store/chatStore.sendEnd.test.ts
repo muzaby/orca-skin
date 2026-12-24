@@ -135,6 +135,15 @@ describe('이어가기 초안', () => {
   })
 })
 
+describe('멈춤', () => {
+  it('세션이 있는 대화의 멈춤은 에이전트에 닿고 그 보내기를 끝낸다', () => {
+    chatActions.send('질문')
+    chatActions.cancel()
+    expect(window.oo.chat.cancel).toHaveBeenCalledWith('s')
+    expect(entry().session).toMatchObject({ inflight: false, sendStage: 'stopped' })
+  })
+})
+
 describe('새 대화의 차례', () => {
   beforeEach(() => {
     harness = installChatStoreHarness({ sessionId: null })
@@ -144,6 +153,50 @@ describe('새 대화의 차례', () => {
     expect(chatActions.send('첫 메시지')).toBe(true)
     expect(chatActions.send('또 보내기')).toBe(false)
     expect(harness.chatSend).toHaveBeenCalledTimes(1)
+  })
+
+  it('세션 id 전에 멈춰도 첫 보내기가 끝날 때까지 같은 초안에서 또 보내지 않는다', () => {
+    chatActions.send('첫 메시지')
+    const draft = useChatStore.getState().pendingNewChatKey!
+    chatActions.cancel()
+    expect(entry(draft).session.inflight).toBe(false)
+    expect(chatActions.send('또 보내기')).toBe(false)
+    expect(useChatStore.getState().newChatQueue).toEqual([])
+    ingest(activity('preparing', draft), activity('idle', draft))
+    expect(chatActions.send('또 보내기')).toBe(true)
+    expect(harness.chatSend.mock.calls.map(([payload]) => payload.clientKey)).toEqual([
+      draft,
+      draft
+    ])
+  })
+
+  it('이 창에 없는 세션의 끝과 회수는 멈춘 새 대화의 차례를 넘기지 않는다', () => {
+    chatActions.send('첫 메시지')
+    chatActions.cancel()
+    chatActions.newChat()
+    expect(chatActions.send('다음 새 대화')).toBe(true)
+    ingest(
+      {
+        type: 'session.state',
+        sessionId: 'elsewhere',
+        acp: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+      },
+      { type: 'prompt.cancelled', sessionId: 'elsewhere', oo: { ids: ['다른 입력'] } }
+    )
+    expect(harness.chatSend).toHaveBeenCalledTimes(1)
+  })
+
+  it('답변 중이면 보내기 차례가 먼저 풀려도 또 보내지 않는다', () => {
+    chatActions.send('첫 메시지')
+    // 세션 id 를 모르는 채 답변이 시작되고 오류가 차례를 풀었다.
+    ingest(
+      { ...running, sessionId: 'unknown' },
+      { type: 'session.state', sessionId: 'unknown', oo: { error: ERROR } }
+    )
+    const { activeKey, pendingNewChatKey } = useChatStore.getState()
+    expect(pendingNewChatKey).toBeNull()
+    expect(entry(activeKey).session).toMatchObject({ sessionId: null, inflight: true })
+    expect(chatActions.send('또 보내기')).toBe(false)
   })
 
   it('멈춘 새 대화의 채널이 일을 놓은 뒤에 다음 새 대화가 나간다', () => {

@@ -687,6 +687,18 @@ git apply docs/handoff/0367-screen-regression-restore/prototype-dv1.patch   # Δ
 
 ---
 
+## [구현자 기입] 구현 보고 (r2)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | ΔV1 설계 커밋의 [`prototype-dv1.patch`](prototype-dv1.patch)(생산 3: `sessionEventState.ts` · `chatReducer.ts` · `chatStore.ts` / UT 7: `sessionEventState.test.ts` · `chatReducer.sendStage.test.ts` · `chatStore.sendEnd.test.ts` · `chatStore.failedDraft.test.ts` · `chatStore.detached.test.ts` · `chatStore.test.ts` · `useChatRouteSync.test.ts` / 문서 2: `docs/arch/frontend/state.md` · `docs/decisions/031-send-progress.md`)를 그대로 적용했다. 보호 사본 14/14(ΔV1 설계 커밋이 갱신한 ST-01 · IT-01 · AT-04 포함) 바이트 일치를 확인했다. `eslint --fix`가 건드린 무관한 기존 파일 11개는 복원했다. |
+| 게이트 결과 | [`evidence/gate/r2.md`](evidence/gate/r2.md) — **PASS** · 434s / 600s · 보호 시험 14/14 동일 · pair 15/15 통과(VP-01~VP-15) · 변이 138개(red 124 · green 0 · SKIP 14 — ΔV1 로 원문이 바뀐 `A6` · `A10` · `B1` · `B4` · `B5` · `B6` 옛 변이) · 찾은 것 없음. 추가 검증: `npm run lint`(0 errors, 기존 20 warnings) · `npm run typecheck`(node·web·test 0 errors) · `check-ui-thread` OK · `check-doc-inventory --check` OK(9 items, 126 channels) · `check-product-naming` OK(3283파일 · 허용 7항목) · `check-test-budgets` OK · `check-compositor-rules` OK · `check-migrations-appendonly` OK. 전체 `ci.yml`은 push 뒤 GitHub Actions에서 확인한다. |
+| 설계 대비 차이 | 해당 없음 — `prototype-dv1.patch`를 그대로 적용해 D-011 · D-012 · §5 · §7 · §10 · §20 설계와 동일하다. 핵심 자리 줄 번호도 모두 맞았다. |
+| Product/UX 파생 검토 | 세션 id 전의 멈춤(`HIDE_PROGRESS`)은 스피너와 상태 표시만 끄고 단계(`sent` · `taken`)를 남겨, 첫 보내기가 끝나기 전에는 같은 새 대화에서 재전송을 거부하고 실패한 초안으로 보지 않는다(글은 입력창에 남음, 새 문구 추가 없음 — D-007). 세션 id 를 받으면(`session.info`) 보낸 순간의 시작 시각으로 진행 표시가 다시 켜지고 중단 버튼도 다시 선다. |
+| 발견 | `npm run lint`가 `--fix`로 무관한 기존 파일 11개를 수정해 `git checkout --`로 복원했다(이번 범위 밖). 테스트 소스 규칙: 수정한 UT 7 파일은 모두 기존/신규 순수 vitest 단위로 시간 예산·호스트 격리·풀 위반 없음(`check-test-budgets` OK). |
+
+---
+
 ## [검증자 기입] 파생 이슈
 
 | # | 이슈 | 출처 | 처리 | 상태 |

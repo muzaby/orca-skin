@@ -19,6 +19,7 @@ export type ForegroundChange = 'begin' | 'end' | null
  * - `sent`: 보냈다. 에이전트가 아직 받지 않았으므로 지금 오는 끝과 빈 점유는 앞 응답의 것이다.
  * - `taken`: 에이전트가 받았다(준비 시작 · 대기열 등록). `running` 은 아직이다.
  * - `stopped`: 이 창이 멈췄다. 늦은 `running` 이 표시를 다시 켤 수 있고, 그 끝은 다음 응답에 실려 올 수 있다.
+ *   세션 id 전의 멈춤은 에이전트에 닿지 않으므로 이 단계가 아니다 — 표시만 꺼지고 단계는 그대로다.
  * - null: 보낸 것이 없거나 그 응답의 `running` 을 보았다. 끝 갱신 하나만 끈다.
  */
 export type SendStage = 'sent' | 'taken' | 'stopped' | null
@@ -68,6 +69,11 @@ export function segmentEdge(
 /** 이 창이 보낸 입력의 `running` 을 기다리는 중인가 — 거절 · 회수 · 실패로도 표시가 꺼지는 단계다. */
 export function awaitsRunning(stage: SendStage): boolean {
   return stage === 'sent' || stage === 'taken'
+}
+
+/** 이 창의 보내기가 아직 끝나지 않았는가. 세션 id 전에 멈춘 새 대화는 표시가 꺼져도 단계가 남아 있다. */
+export function sendOutstanding(s: { inflight: boolean; sendStage: SendStage }): boolean {
+  return s.inflight || awaitsRunning(s.sendStage)
 }
 
 /** 점유 스냅숏 하나가 단계를 옮긴다. `released` 는 기다리던 끝 갱신이 오지 않는다는 뜻이다. */

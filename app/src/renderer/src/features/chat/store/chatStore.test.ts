@@ -689,7 +689,8 @@ describe('chatStore — 0040 새-채팅 직렬 디스패치 게이트', () => {
     expect(useChatStore.getState().pendingNewChatKey).toBe('draft:a')
     expect(chatSend).toHaveBeenCalledTimes(1)
 
-    // 초안의 채널 세션(init 전 id 미지)의 idle 끝 사유가 게이트를 푼다(0360 D-003).
+    // 초안의 채널 세션(init 전 id 미지)의 idle 끝 사유가 게이트를 푼다(0360 D-003). 끝 갱신은 그 응답의 running 뒤에만 온다.
+    ingestChatEvent(channelStateEvent('sid-a', 'running'))
     ingestChatEvent(channelStateEvent('sid-a', 'idle', 'cancelled'))
     expect(useChatStore.getState().pendingNewChatKey).toBe('draft:b')
     expect(chatSend).toHaveBeenCalledTimes(2)
