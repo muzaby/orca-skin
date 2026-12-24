@@ -1,6 +1,6 @@
 # ADR-028 — 창 채팅 통지(`oo:chat:event`)의 페이로드는 세션 이벤트이고, 화면은 ACP 상태 갱신과 삽입으로 턴·버블·구간을 정한다
 
-- 상태: 수락 (H5 2단계 화면 쪽 완료; 셸 이름은 3단계, 백그라운드 채널·짝 장치·옛 이름 제거와 SDK 연결은 4단계 — SDK 연결은 [ADR-030](030-acp-sdk-connect.md))
+- 상태: 수락 (H5 2단계 화면 쪽 완료; 셸 이름은 3단계, 백그라운드 채널·짝 장치·옛 이름 제거와 SDK 연결은 4단계 — SDK 연결은 [ADR-030](030-acp-sdk-connect.md); 일부 superseded by [ADR-031](031-send-progress.md) — 진행 표시의 시작과 `running` 전의 끝)
 - 날짜: 2026-12-16
 - 관련 문서: [구현 계획](../handoff/0360-session-events-screen/plan.md) · [H5 시리즈 설계](../handoff/0359-session-events-storage/design.md)
 - 관련 ADR: [ADR-015](015-acp-v2-session-protocol.md)(결정 4 의 창 쪽 실현) · [ADR-016](016-session-publisher.md) · [ADR-019](019-acp-content-updates.md) · [ADR-027](027-session-events-storage.md)

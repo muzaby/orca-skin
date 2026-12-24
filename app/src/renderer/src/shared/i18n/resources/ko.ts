@@ -33,9 +33,7 @@ export const ko = {
     pending: '시작 대기',
     unknown: '상태 확인 필요',
     sync: '실행 목록 동기화 중',
-    disconnected: '연결 끊김 · 현재 상태 미확인',
     terminated: '프로세스 종료 · 과거 실행',
-    resynchronizing: '실행 목록 재동기화 중',
     conflict: '종료 상태 불일치',
     requested: '중단 요청 중',
     acknowledged: '종료 확인 중',
@@ -254,7 +252,6 @@ export const ko = {
       // 선언과 어긋난 호출이 나도 사용자가 대조할 근거가 없다.
       id: '식별자',
       tools: '노출 도구',
-      toolsInactive: '연결되면 모델에게 노출됩니다.',
       source: '출처',
       version: '버전',
       license: '라이선스'
@@ -717,10 +714,6 @@ export const ko = {
       more: '더 보기'
     },
     nativeResources: {
-      nextInput: '다음 입력에 적용 ({{count}}개 세션)',
-      saveFailed: '설정을 저장하지 못했습니다',
-      readOnlyReason: '하네스에서 변경할 수 없는 항목입니다',
-      retry: '다시 시도',
       useMcp: '{{name}} MCP 도구를 사용해 ',
       configured: '설정됨 · 실행 미확인',
       installed: '설치됨',
@@ -830,7 +823,6 @@ export const ko = {
       task: '작업 알림',
       peer: '다른 에이전트'
     },
-    messagePending: '보내는 중',
     artifactViewer: {
       open: '{{title}} 미리보기',
       title: '파일 뷰어',

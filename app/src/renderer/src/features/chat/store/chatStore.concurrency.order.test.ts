@@ -13,7 +13,11 @@ import {
   useChatStore
 } from './chatStore'
 import { installConcurrencyHarness } from './chatStore.concurrency.testfixture'
-import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
+import {
+  channelStateEvent,
+  legacyToSessionEvent,
+  type LegacySessionEvent
+} from '../legacySessionEvent.testfixture'
 
 type Step = { column: 'L' | 'C' | 'K'; index: number }
 
@@ -140,6 +144,9 @@ describe('SD-2 all channel interleavings and every prefix', () => {
                 draft
             } else if (step.column === 'C') {
               const kind = scenario.chat[step.index]
+              // 끝 갱신은 그 응답의 running 뒤에만 온다.
+              if (kind === 'ended' || kind === 'aborted')
+                ingestChatEvent(channelStateEvent('s1', 'running'))
               ingestChatEvent(legacyToSessionEvent(chatEvent(kind)))
               if (kind === 'recovered') recovered = true
             } else {

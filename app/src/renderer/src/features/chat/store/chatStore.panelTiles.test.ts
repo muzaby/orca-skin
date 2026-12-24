@@ -73,8 +73,7 @@ it('AC9 only an active open panel navigates to an arriving plan review', () => {
 it('AC9 beginning a user turn keeps a closed panel closed', () => {
   panelActions.close()
   expect(chatActions.send('begin turn')).toBe(true)
-  // D-004: 보낸 직후에는 진행이 꺼져 있고, 채널 세션 running 에서 켜진다.
-  expect(getActiveChatSession().inflight).toBe(false)
+  expect(getActiveChatSession().inflight).toBe(true)
   ingestChatEvent(channelStateEvent('s', 'running'))
   expect(getActiveChatSession().inflight).toBe(true)
   expect(useRightPanelStore.getState().stack).toEqual([])

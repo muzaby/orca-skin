@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { type ChatAction, type ChatState, chatReducer, initialChatState } from './chatReducer'
-import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
+import {
+  channelStateEvent,
+  legacyToSessionEvent,
+  type LegacySessionEvent
+} from '../legacySessionEvent.testfixture'
 
 const recv = (event: LegacySessionEvent): ChatAction => ({
   type: 'RECV_EVENT',
@@ -17,6 +21,13 @@ describe('chatReducer turnProviderKey 스냅샷(0119)', () => {
     providerKey: 'claude-anthropic',
     modelFamily: 'opus'
   }
+
+  // 보낸 입력의 응답이 시작된 대화 — 끝 갱신은 running 뒤에만 온다.
+  const running = (): ChatState =>
+    chatReducer(chatReducer(withProvider, { type: 'BEGIN_TURN' }), {
+      type: 'RECV_EVENT',
+      event: channelStateEvent('s1', 'running')
+    })
 
   it('BEGIN_TURN 은 현재 providerKey 를 스냅샷한다', () => {
     const next = chatReducer(withProvider, { type: 'BEGIN_TURN' })
@@ -42,8 +53,7 @@ describe('chatReducer turnProviderKey 스냅샷(0119)', () => {
     ['turn.aborted', { type: 'turn.aborted', sessionId: 's1', reason: 'user_cancelled' }],
     ['turn.ended', { type: 'turn.ended', sessionId: 's1' } as LegacySessionEvent]
   ])('%s 는 스냅샷을 초기화한다', (_label, event) => {
-    const started = chatReducer(withProvider, { type: 'BEGIN_TURN' })
-    const next = chatReducer(started, recv(event))
+    const next = chatReducer(running(), recv(event))
     expect(next.inflight).toBe(false)
     expect(next.turnProviderKey).toBeNull()
   })
@@ -59,8 +69,7 @@ describe('chatReducer turnProviderKey 스냅샷(0119)', () => {
       }
     ]
   ])('%s 는 턴을 끝내지 않으므로 스냅샷을 유지한다(D-003)', (_label, event) => {
-    const started = chatReducer(withProvider, { type: 'BEGIN_TURN' })
-    const next = chatReducer(started, recv(event))
+    const next = chatReducer(running(), recv(event))
     expect(next.inflight).toBe(true)
     expect(next.turnProviderKey).toBe('claude-anthropic')
   })

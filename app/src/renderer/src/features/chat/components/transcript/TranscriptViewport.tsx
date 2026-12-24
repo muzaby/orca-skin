@@ -1353,10 +1353,12 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
               })}
             </div>
           )}
-          {reserveSpacerPx > 0 && (
-            <div data-reserve-spacer="" aria-hidden="true" style={{ height: reserveSpacerPx }} />
-          )}
-          <div ref={footerRef}>
+          {/* 여백은 이 묶음의 최소 높이다 — 진행 표시 · 대기 메시지 · 오류는 마지막 블록 바로 아래에 서고 빈 자리는 그 아래에 남는다. */}
+          <div
+            ref={footerRef}
+            data-reserve-spacer={reserveSpacerPx > 0 ? '' : undefined}
+            style={reserveSpacerPx > 0 ? { minHeight: reserveSpacerPx } : undefined}
+          >
             {history?.after ? (
               <HistoryEdge direction="after" history={history} pulling={pulling === 'after'} />
             ) : (

@@ -1,9 +1,17 @@
 // 0360 VP-07 · MD-01 · C4 · C5 · M2 · M3 — 화면 수신 규칙 순수부(sessionEventState · session-segment) 단위 시험.
+// 0367 VP-07 · MD-01 — 이 창이 보낸 입력의 단계 규칙.
 
 import { describe, expect, it } from 'vitest'
 import type { SessionEvent } from '../../../../../shared/session-events'
 import { SEGMENT_META, segmentOf, segmentOutcome } from '../../../../../shared/session-segment'
-import { acceptedIds, foregroundChange, segmentEdge } from './sessionEventState'
+import {
+  acceptedIds,
+  awaitsRunning,
+  foregroundChange,
+  segmentEdge,
+  stageAfterActivity,
+  type SendStage
+} from './sessionEventState'
 
 const stateEvent = (
   sessionId: string,
@@ -150,5 +158,44 @@ describe('sessionEventState (C4 · M3)', () => {
       []
     )
     expect(acceptedIds(stateEvent('s1', 'running'))).toEqual([])
+  })
+})
+
+describe('보낸 입력의 단계 (0367 MD-01)', () => {
+  it.each<[SendStage, boolean]>([
+    ['sent', true],
+    ['taken', true],
+    ['stopped', false],
+    [null, false]
+  ])('awaitsRunning(%s) → %s', (stage, expected) => {
+    expect(awaitsRunning(stage)).toBe(expected)
+  })
+
+  const PREPARING = { foreground: 'preparing', transport: 'idle' } as const
+  const STREAMING = { foreground: 'streaming', transport: 'idle' } as const
+  const EMPTY = { foreground: 'idle', transport: 'idle' } as const
+  const LISTENING = { foreground: 'idle', transport: 'listening' } as const
+  const READY = { foreground: 'idle', transport: 'ready' } as const
+
+  it.each([
+    // 에이전트가 받기 전 — 준비 시작만 단계를 옮긴다.
+    ['sent', PREPARING, 'taken'],
+    ['sent', STREAMING, 'sent'],
+    ['sent', EMPTY, 'sent'],
+    ['sent', LISTENING, 'sent'],
+    // 받은 뒤 · 멈춘 뒤 — 일을 모두 놓았을 때만 풀린다.
+    ['taken', EMPTY, 'released'],
+    ['taken', PREPARING, 'taken'],
+    ['taken', STREAMING, 'taken'],
+    ['taken', LISTENING, 'taken'],
+    ['taken', READY, 'taken'],
+    ['stopped', EMPTY, 'released'],
+    ['stopped', STREAMING, 'stopped'],
+    ['stopped', LISTENING, 'stopped'],
+    // 그 응답의 running 을 보았거나 보낸 것이 없다 — 점유는 아무것도 정하지 않는다.
+    [null, EMPTY, null],
+    [null, PREPARING, null]
+  ] as const)('stageAfterActivity(%s, %o) → %s', (stage, activity, expected) => {
+    expect(stageAfterActivity(stage, activity)).toBe(expected)
   })
 })

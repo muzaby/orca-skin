@@ -97,7 +97,7 @@ describe('harness transcript routing', () => {
   )
   it('keeps Claude live text and reasoning in its own pending renderer', () => {
     installChatStoreHarness({ backend: 'claude' })
-    const live = render(createElement(PendingAssistant, { showStatus: false }))
+    const live = render(createElement(PendingAssistant))
     expect(live.text()).toContain('Live answer')
     expect(live.text()).toContain('Live reasoning')
     expect(live('[data-component="opencode-reasoning"]')).toHaveLength(0)

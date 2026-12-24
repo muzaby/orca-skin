@@ -1,4 +1,8 @@
-import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
+import {
+  channelStateEvent,
+  legacyToSessionEvent,
+  type LegacySessionEvent
+} from '../legacySessionEvent.testfixture'
 import { describe, it, expect } from 'vitest'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
 import { partsText, partsToolCalls, partsAttachments } from '../lib/parts'
@@ -218,6 +222,7 @@ describe('chatReducer — AppMessagePart 모델', () => {
 
     // 빈 컨텍스트 턴 — usage 가 출력만/없음 → 직전 도넛 값 보존, 단 inflight 은 false 로.
     s = sendUser(s, '/context')
+    s = chatReducer(s, { type: 'RECV_EVENT', event: channelStateEvent('s', 'running') })
     s = apply(s, [{ type: 'telemetry', sessionId: 's', usage: { outputTokens: 10 } }])
     expect(s.lastTelemetry?.inputTokens).toBe(5000)
     expect(s.lastTelemetry?.cacheReadTokens).toBe(12000)

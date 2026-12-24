@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import type { LoadedSession } from '../../../../../shared/ipc'
 import { type ChatAction, type ChatState, chatReducer, initialChatState } from './chatReducer'
-import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
+import {
+  channelStateEvent,
+  legacyToSessionEvent,
+  type LegacySessionEvent
+} from '../legacySessionEvent.testfixture'
 
 const recv = (event: LegacySessionEvent): ChatAction => ({
   type: 'RECV_EVENT',
   event: legacyToSessionEvent(event)
 })
+
+const running: ChatAction = { type: 'RECV_EVENT', event: channelStateEvent('s1', 'running') }
 
 // 0067 pending-first — 구 SEND_USER_MESSAGE 의 테스트 등가물(BEGIN_TURN + echo 커밋 승격).
 const sendUser = (s: ChatState, text: string): ChatState =>
@@ -18,7 +24,7 @@ const sendUser = (s: ChatState, text: string): ChatState =>
 describe('chatReducer runtime resilience', () => {
   it('turn.aborted 는 에러 없이 inflight 와 승인 게이트를 종료한다', () => {
     // 턴 끝은 채널 세션(state.sessionId) 의 idle 상태 갱신이다(0360 D-003) — 채널 세션을 먼저 세운다.
-    const started = { ...sendUser(initialChatState, 'hi'), sessionId: 's1' }
+    const started = chatReducer({ ...sendUser(initialChatState, 'hi'), sessionId: 's1' }, running)
     const next = chatReducer(
       {
         ...started,
@@ -60,8 +66,7 @@ describe('chatReducer runtime resilience', () => {
   })
 })
 
-it('turn.retrying 은 inflight 를 유지하며 retry 표시 상태를 세팅하고 턴이 끝나면 지운다', () => {
-  // 턴 끝은 채널 세션(state.sessionId)의 idle 상태 갱신이다(0360 D-003).
+it('turn.retrying 은 inflight 를 유지하며 retry 표시 상태를 세팅하고 응답이 시작하면 지운다', () => {
   const started = { ...sendUser(initialChatState, 'hi'), sessionId: 's1' }
   const retrying = chatReducer(
     started,
@@ -77,6 +82,8 @@ it('turn.retrying 은 inflight 를 유지하며 retry 표시 상태를 세팅하
   expect(retrying.inflight).toBe(true)
   expect(retrying.retry).toEqual({ attempt: 1, max: 2, category: 'stream_error' })
 
-  const done = chatReducer(retrying, recv({ type: 'turn.ended', sessionId: 's1' }))
-  expect(done.retry).toBeUndefined()
+  // 재시도 통지는 첫 출력 전에만 온다 — 그 응답의 running 이 안내를 걷는다.
+  const answering = chatReducer(retrying, running)
+  expect(answering.inflight).toBe(true)
+  expect(answering.retry).toBeUndefined()
 })

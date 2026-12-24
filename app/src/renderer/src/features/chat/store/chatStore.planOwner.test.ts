@@ -172,6 +172,7 @@ describe('0249 ΔV3.1 — 실제 requester와 draft 승인 수명', () => {
     expect(useChatStore.getState().sessions[queued]).toBe(next)
     expect(chatSend).toHaveBeenCalledTimes(1)
     // 초안의 채널 세션 idle 끝 사유(cancelled)가 턴을 닫는다(D-003) — sessionless 중단은 채널이 없다.
+    ingestChatEvent(channelStateEvent('sid-owner', 'running'))
     ingestChatEvent(channelStateEvent('sid-owner', 'idle', 'cancelled'))
     expect(useChatStore.getState().pendingNewChatKey).toBe(queued)
     expect(chatSend).toHaveBeenCalledTimes(2)

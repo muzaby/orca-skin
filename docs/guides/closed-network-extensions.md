@@ -991,12 +991,12 @@ export function createConfigApiAugmenters(deps: HarnessConfigApiDeps): RuntimeCo
 
 | 순서 | 하는 일 | 확인 지점 |
 |---|---|---|
-| 선언 | `LoginFreeDefinition`에 `connect.run({host, signal})`을 넣고 `LOGIN_FREE_DEFINITIONS`에 담는다 | `run`은 설치 확인 → 모델 목록 → 결과 반환. 실패는 `throw`(메시지가 플러그인 탭에 그대로 나간다) |
+| 선언 | `LoginFreeDefinition`에 `connect.run({host, signal})`을 넣고 `LOGIN_FREE_DEFINITIONS`에 담는다 | `run`은 설치 확인 → 모델 목록 → 결과 반환. 실패는 `throw`(화면은 `연결 실패`만 보이고, 메시지는 로그 `auth.login-free.connect-failed` 에 남는다) |
 | 카탈로그 | `RUNTIME_MODEL_CONTRIBUTIONS`에 `{authId: 선언.id, key, harnessId:'opencode', modelProviderId}`를 더한다 | key는 settings 디렉터리와 겹치지 않는 새 key |
 | 보강 | `createConfigApiAugmenters`가 그 key에 `deps.auth.connectionValue(id)` → `listedModelsOf` → `runtimeModelsFromListing`을 돌려준다 | 결과가 없으면 throw — 부분 카드를 만들지 않는다 |
 | 행 | `createConnectionSources`에 `harnessRows([{auth: deps.auth.bindLoginFreePlugin(id), harnessModelProviderKey: key, catalog}])`를 더한다 | 안 하면 연결 버튼이 보이지 않는다 |
 | 검증 | `npm run typecheck`와 `./node_modules/.bin/vitest run src/data/app/deployment src/agent/app/opencode-connection-deployment.test.ts src/data/features/auth` | 같은 예제를 `app/src/agent/app/opencode-connection-deployment.test.ts`가 컴파일·실행한다 |
-| 실기 | 플러그인 탭 `연결` → 초록 `연결됨` → 엔진&모델 카드 → 새 채팅 턴. 미설치·잘못된 provider → 빨강 `연결 실패`와 사유. 재시작 → `확인 중…` → 결과 | 연결 해제 버튼은 없다. 결과는 디스크에 남지 않는다 |
+| 실기 | 플러그인 탭 `연결` → 초록 `연결됨` → 엔진&모델 카드 → 새 채팅 턴. 미설치·잘못된 provider → 빨강 `연결 실패`(사유는 로그). 재시작 → `확인 중…` → 결과 | 연결 해제 버튼은 없다. 결과는 디스크에 남지 않는다 |
 
 ```ts
 // app/deployment/auth-definitions.ts

@@ -158,8 +158,8 @@ describe('0254 생성 중 스피너', () => {
     const before = icon()('[data-context="session-agent-kind"]').toString()
     expect(state()).toBe('default')
     expect(chatActions.send('hello')).toBe(true)
-    // 보내기는 보류 버블만 세운다 — 진행 표시는 채널 세션 running 에서 켠다(D-003 · D-004).
-    expect(state()).toBe('default')
+    // 진행 표시는 보낸 순간 켜지고 그 응답의 running 에서도 그대로다(ADR-031).
+    expect(state()).toBe('in-progress')
     ingestChatEvent(channelStateEvent('s', 'running'))
     expect(state()).toBe('in-progress')
     sessionsActions.setViewedSession('s')

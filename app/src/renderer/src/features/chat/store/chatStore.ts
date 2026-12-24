@@ -915,6 +915,13 @@ export function subscribeGeneratingSessions(
   })
 }
 
+// 진행이 꺼졌으면 마무리한다 — 방금 꺼졌으면 남은 라이브 조각을 비우고, 세션 id 를 받지 못한 새 대화면 다음 새 대화를 보낸다.
+function settleEndedSend(key: string, wasInflight: boolean): void {
+  if (getState().sessions[key]?.session.inflight !== false) return
+  if (wasInflight) resetLive(key)
+  releaseNewChatGate(key)
+}
+
 function receive(ev: SessionEvent): void {
   if (ev.type === 'session.state' && ev.oo?.failure) {
     if (ev.sessionId)
@@ -922,7 +929,9 @@ function receive(ev: SessionEvent): void {
         const session = withoutDeletedProject(
           chatReducer(entry.session, { type: 'RECV_EVENT', event: ev })
         )
-        return session === entry.session ? entry : { ...entry, session }
+        if (session === entry.session) return entry
+        const live = session.inflight ? entry.live : EMPTY_LIVE
+        return { ...entry, session, live }
       })
     return
   }
@@ -1038,7 +1047,12 @@ function receive(ev: SessionEvent): void {
 
     case 'prompt.queued': {
       const oo = ev.oo
-      if (!oo || hasCommittedClientId(key, oo.id)) return
+      if (!oo) return
+      // 보낸 순간 버블이 선 입력 — 대기 줄이 아니라 그 보내기의 단계를 옮긴다.
+      if (hasCommittedClientId(key, oo.id)) {
+        dispatchTo(key, { type: 'RECV_EVENT', event: ev })
+        return
+      }
       const text = Array.isArray(ev.acp)
         ? ev.acp
             .flatMap((block) =>
@@ -1144,12 +1158,18 @@ function receive(ev: SessionEvent): void {
           })
         }
       }
-      if (oo?.error) {
-        dispatchTo(key, { type: 'RECV_EVENT', event: ev })
-        resetLive(key)
-        if (!evSessionId || pendingFallback || getState().sessions[key]?.session.sessionId == null)
-          releaseNewChatGate(key)
-      }
+      dispatchTo(key, { type: 'RECV_EVENT', event: ev })
+      settleEndedSend(key, entrySession?.inflight === true)
+      return
+    }
+
+    case 'session.activity': {
+      // 이 창에 없는 세션의 점유는 준비 중인 새 대화의 것이 아니다 — 초안의 점유는 초안 키로 온다.
+      if (pendingFallback) return
+      dispatchTo(key, { type: 'RECV_EVENT', event: ev })
+      const activity = ev.oo?.activity
+      if (activity?.foreground === 'idle' && activity.transport === 'idle')
+        settleEndedSend(key, entrySession?.inflight === true)
       return
     }
 
@@ -1192,8 +1212,7 @@ function receive(ev: SessionEvent): void {
         ) {
           for (const listener of turnEndListeners) listener(ev.sessionId)
         }
-        if (!evSessionId || pendingFallback || getState().sessions[key]?.session.sessionId == null)
-          releaseNewChatGate(key)
+        settleEndedSend(key, false)
         return
       }
       dispatchTo(key, { type: 'RECV_EVENT', event: ev })
@@ -1337,8 +1356,8 @@ function send(
   const anchors = requirements.map(wireDiffRequirementAnchor)
 
   if (cur.sessionId == null) {
-    // 새 세션 첫 턴 진행 중(id 미발급)엔 예약 큐 키가 없다 — main 가드와 대칭으로 거부. 보내는 중도 보내기 진행이다(R7).
-    if (sendingInFlight(cur)) return false
+    // 새 세션 첫 턴 진행 중(id 미발급)엔 예약 큐 키가 없다 — main 가드와 대칭으로 거부.
+    if (cur.inflight) return false
     const activeKey = getState().activeKey
     // 세션 전에 실패한 초안의 재전송은 같은 draft 키를 쓴다 — `/new/<draft 키>` URL이 그 키를
     // 가리킨다(0337 D-007). 첫 전송(`__new__`)과 이어가기 초안은 새 키를 받는다.
@@ -1390,9 +1409,9 @@ function send(
         ...entry,
         clientKey: draftKey,
         ...(attachments.length ? { unsubmittedAttachments: { [requestId]: attachments } } : {}),
-        // 보류 버블(0360 D-004 · R5) — 첫 메시지가 즉시 제자리에 보류('보내는 중')로 서고
-        // 랜딩→transcript 전환을 즉시 트리거한다. 진행 표시는 running 에서 켠다.
-        session: chatReducer(entry.session, {
+        // 첫 메시지가 즉시 버블로 서고 진행이 켜진다 — 랜딩→transcript 전환을 트리거한다. 삽입 확인(`prompt.accepted`)이
+        // 같은 자리에서 정식 메시지로 바꾼다.
+        session: chatReducer(chatReducer(entry.session, { type: 'BEGIN_TURN' }), {
           type: 'APPEND_COMMITTED_USER_MESSAGE',
           text: trimmed,
           clientId: requestId,
@@ -1428,14 +1447,14 @@ function send(
   // 0153: 예약 경로 판정은 busy 보다 넓다 — **미확정 예약이 남아 있으면** 지금 보내는 메시지는
   // 반드시 그 뒤에 커밋되므로 대기 줄에 선다.
   const queueAsPending = shouldQueueAsPending({
-    inflight: sendingInFlight(cur),
+    inflight: cur.inflight,
     listening: sessionListening(cur),
     pendingCount: snapshot.sessions[sendKey]?.pendingSteer?.length ?? 0
   })
-  // 0119: busy 중 provider 경계를 넘는 모델이 선택돼 있으면 steer 예약을 거부한다. 보내는 중도 보내기 진행이다(R7).
+  // 0119: busy 중 provider 경계를 넘는 모델이 선택돼 있으면 steer 예약을 거부한다.
   if (
     steerBlockedByProviderBoundary({
-      inflight: busy || sendingInFlight(cur),
+      inflight: busy,
       turnProviderKey: cur.turnProviderKey,
       selectedProviderKey: cur.providerKey
     })
@@ -1448,9 +1467,9 @@ function send(
       unsubmittedAttachments: { ...entry.unsubmittedAttachments, [requestId]: attachments }
     }))
   if (!queueAsPending) {
-    // 보류 버블(0360 D-004 · R5) — 보낸 직후 제자리에 '보내는 중' 버블이 서고,
-    // 진행 표시는 running 에서 켠다. 처리기 삽입 확인(`prompt.accepted`)이 정식 버블로 바꾼다.
+    // 보낸 순간 버블이 제자리에 서고 진행이 켜진다. 처리기 삽입 확인(`prompt.accepted`)이 같은 자리에서 정식 메시지로 바꾼다.
     resetLive(sendKey)
+    dispatchActive({ type: 'BEGIN_TURN' })
     dispatchActive({
       type: 'APPEND_COMMITTED_USER_MESSAGE',
       text: trimmed,
@@ -1980,15 +1999,12 @@ function startDetachedChat(input: {
   const draft: SessionEntry = {
     ...base,
     clientKey: draftKey,
-    session: chatReducer(
-      { ...base.session, ...settings },
-      {
-        type: 'APPEND_COMMITTED_USER_MESSAGE',
-        text,
-        clientId: requestId,
-        pending: true
-      }
-    )
+    session: chatReducer(chatReducer({ ...base.session, ...settings }, { type: 'BEGIN_TURN' }), {
+      type: 'APPEND_COMMITTED_USER_MESSAGE',
+      text,
+      clientId: requestId,
+      pending: true
+    })
   }
   let shouldDispatch = false
   setState((s) => {
@@ -2008,11 +2024,8 @@ function detachedStartOutcome(draftKey: string): Promise<{ sessionId: string }> 
     const unsubscribe = useChatStore.subscribe((s) => {
       const draft = s.sessions[draftKey]
       if (draft) {
-        // 아직 세션 id 를 기다리는 중 — 보낸 직후는 보류 버블이고 진행은 running 에서 켜진다(0360 D-004).
-        const waiting =
-          draft.session.error == null &&
-          (draft.session.inflight || draft.session.messages.some((m) => m.pending === true))
-        if (waiting) return
+        // 아직 세션 id 를 기다리는 중.
+        if (draft.session.inflight) return
         reject(new Error(draft.session.error?.message ?? 'start_failed'))
       } else {
         const promoted = Object.entries(s.sessions).find(
@@ -2071,6 +2084,7 @@ function startHandoff(): boolean {
     session: {
       ...seed,
       inflight: true,
+      sendStage: 'sent',
       turnStartedAt: Date.now(),
       handoffFrom: sourceSessionId
     },
@@ -3342,17 +3356,6 @@ export function sessionBusy(s: Pick<ChatState, 'inflight'> & TransportState): bo
   return s.inflight || sessionListening(s)
 }
 
-/**
- * 보내기 진행 = 턴 진행(inflight) 또는 보내는 중 메시지(`pending`). 진행 표시(스피너 · 응답 중 · 완료 알림)는 쓰지 않고,
- * 보내기 진행을 묻는 소비처(실패 초안 · 재전송 거부 · 대기 줄 · provider 경계)만 쓴다(0360 R7 · ΔV3).
- */
-export function sendingInFlight(s: Pick<ChatState, 'inflight' | 'messages' | 'error'>): boolean {
-  // 오류가 온 보류 발신은 실패한 것이다 — 그 뒤 같은 초안의 다시 보내기를 막지 않는다.
-  return (
-    s.inflight || (s.error === undefined && s.messages.some((message) => message.pending === true))
-  )
-}
-
 /** 답변 표면 전용. 채널을 유지하며 다음 예약을 기다리는 ready는 응답 중이 아니다. */
 export function sessionResponding(s: Pick<ChatState, 'inflight'> & TransportState): boolean {
   return s.inflight || s.activity.transport === 'listening'
@@ -3504,8 +3507,7 @@ export function failedNewChatDraftKey(
   if (!s.activeKey.startsWith('draft:') || !e || isContinuityDraft(e)) return null
   const session = e.session
   if (session.sessionId != null || session.inflight || session.sendCount === 0) return null
-  // 보류 발신이 남아 있는 동안은 보내는 중이다. 오류가 왔으면 그 발신은 실패한 것이다(0337 D-007 · 0360 D-004).
-  return session.error !== undefined || !sendingInFlight(session) ? s.activeKey : null
+  return s.activeKey
 }
 
 export function useFailedNewChatDraftKey(): string | null {

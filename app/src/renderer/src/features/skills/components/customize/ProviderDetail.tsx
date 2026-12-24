@@ -21,7 +21,6 @@ import { ProviderAuthActions } from './ProviderAuthActions'
 export function ProviderDetail({
   provider,
   toggles,
-  choices: managed,
   step,
   onLogin,
   onSubmit,
@@ -32,8 +31,6 @@ export function ProviderDetail({
   provider: ProviderInfo
   /** 머리 오른쪽 인증 조작 왼쪽 — 이 서비스가 제공하는 MCP 의 하네스별 토글(0332 D-029). */
   toggles?: React.ReactNode
-  /** 본문 상단 — 그 토글들의 다음 입력 적용·제한 사유·재시도(D-028). */
-  choices?: React.ReactNode
   step: ProviderStepInfo | null
   onLogin: (authKind?: ProviderAuthKind) => void
   onSubmit: (input: Record<string, string>) => void
@@ -84,14 +81,6 @@ export function ProviderDetail({
             tr('skills.provider.connectedWith', { method: meta.activeLabel })
         ]}
       />
-
-      {managed}
-
-      {provider.connection?.state === 'failed' && provider.connection.message !== null && (
-        <p className="mt-p7 mb-0 text-footnote text-bad" data-role="provider-connection-error">
-          {provider.connection.message}
-        </p>
-      )}
 
       {presentation.body && (
         <p className="mt-p7 mb-0 whitespace-pre-wrap text-footnote text-ink2">
@@ -144,7 +133,7 @@ export function ProviderDetail({
       </dl>
 
       {/* 모델이 실제로 부르는 이름 그대로 보여준다 — 승인 설정·프롬프트가 쓰는 것과 같은 값이다.
-          등록은 연결 상태를 따라가고 다음 spawn 부터 반영되므로, 연결 전에는 안내를 함께 둔다. */}
+          등록은 연결 상태를 따라가고 다음 spawn 부터 반영된다. */}
       {provider.tools.length > 0 && (
         <section className="mt-p8">
           <h3 className="m-0 text-caption text-ink3">{tr('skills.provider.tools')}</h3>
@@ -155,11 +144,6 @@ export function ProviderDetail({
               </li>
             ))}
           </ul>
-          {provider.status !== 'valid' && (
-            <p className="mt-g2 mb-0 text-caption text-ink3">
-              {tr('skills.provider.toolsInactive')}
-            </p>
-          )}
         </section>
       )}
 

@@ -582,11 +582,11 @@ git apply docs/handoff/0367-screen-regression-restore/prototype.patch   # 설계
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | |
-| 게이트 결과 | |
-| 설계 대비 차이 | |
-| Product/UX 파생 검토 | |
-| 발견 | |
+| 구현 보고 | 설계 커밋의 `prototype.patch`(생산 21 · 비보호 시험 22 · `ui-thread-rules.mjs` 1 · 문서 10)를 적용하고, 보호 시험 원본 7개(새 7 파일)를 `gate.json` 대상 경로에 바이트 그대로 복사했다(기존 0360·0364 사본 7개는 바이트 일치 확인). `app/src/shared/native-resources.test.ts` 삭제를 스테이지에 올려 `check-product-naming` ENOENT를 피했다. `eslint --fix`가 건드린 무관한 기존 파일 11개는 복원했다. |
+| 게이트 결과 | [`evidence/gate/r1.md`](evidence/gate/r1.md) — **PASS** · 427s / 600s · 보호 시험 14/14 동일 · pair 15/15 통과(VP-01~VP-15) · 변이 101개(red 101 · green 0 · SKIP 0) · 찾은 것 없음. 추가 검증: `npm run lint`(0 errors, 기존 20 warnings) · `npm run typecheck`(node·web·test 0 errors) · `check-ui-thread` OK · `check-doc-inventory --check` OK(9 items, 126 channels) · `check-product-naming` OK(3272파일 · 허용 7항목) · `check-test-budgets` OK · `check-compositor-rules` OK · `check-migrations-appendonly` OK. 전체 `ci.yml`은 push 뒤 GitHub Actions에서 확인한다. |
+| 설계 대비 차이 | 해당 없음 — `prototype.patch`를 그대로 적용해 §3·§5·§7·§10 설계와 동일하다. |
+| Product/UX 파생 검토 | 보낸 순간 스피너와 상태 표시가 답변 바로 아래에 서고 '보내는 중' 글이 사라진다. 두 번째 답변부터 빈 자리(`data-reserve-spacer`)는 하단 묶음의 `minHeight`로 들어가 진행 표시·대기 메시지·오류 아래에 남는다. Claude 하단에 재시도 안내가 복구되었다. 플러그인 상세(하네스 MCP·사용자 MCP·내장 서비스)와 백그라운드 작업 패널 본문에서 연결 상태·사유·재시도 글이 제거되고 보조 줄의 점과 상태 글 한 번만 남는다. |
+| 발견 | `npm run lint`가 `--fix`로 무관한 기존 파일 11개를 수정해 `git checkout --`로 복원했다(이번 범위 밖). `app/src/shared/native-resources.test.ts` 삭제 뒤 `git rm`으로 스테이지에 올려 `check-product-naming`을 통과시켰다. |
 
 ---
 

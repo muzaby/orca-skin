@@ -66,8 +66,7 @@ export const CONCURRENCY_ORDER: readonly ConcurrencyOrderScenario[] = [
     initialOther: true,
     newSession: true,
     local: ['send'],
-    // 송신은 턴을 열지 않는다(D-004) — 로컬 응답 상태는 listening(진행 신호)으로 만든다.
-    chat: ['confirm', 'listening', 'telemetry'],
+    chat: ['confirm', 'telemetry'],
     lists: [['other', 'draft'], ['other', 'confirmed'], ['other'], []]
   },
   {

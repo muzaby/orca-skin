@@ -50,9 +50,9 @@ describe('chatActions.startDetachedChat', () => {
     const state = useChatStore.getState()
     expect(state.activeKey).toBe('s')
     expect(state.pendingNewChatKey).toBe(draftKey)
-    // draft 는 첫 사용자 메시지가 보류(보내는 중)로 선 대화다 — 진행은 채널 running 에서 켠다(0360 D-004).
+    // draft 는 첫 사용자 메시지가 보류로 서고 진행이 켜진 대화다(ADR-031).
     const draft = state.sessions[draftKey!]!.session
-    expect(draft.inflight).toBe(false)
+    expect(draft.inflight).toBe(true)
     expect(draft.messages[0]!.pending).toBe(true)
     expect(draft.pendingProjectId).toBe('project-a')
     expect(draft.messages.map((message) => message.role)).toEqual(['user'])
@@ -96,6 +96,29 @@ describe('chatActions.startDetachedChat', () => {
     await expect(started).rejects.toThrow('로그인이 필요합니다')
     expect(useChatStore.getState().activeKey).toBe('s')
     expect(useChatStore.getState().pendingNewChatKey).toBeNull()
+  })
+
+  it('세션 id 없이 점유가 풀리면 실패한다', async () => {
+    const started = chatActions.startDetachedChat(input)
+    const [draftKey] = draftKeys()
+    for (const [revision, foreground] of ['preparing', 'idle'].entries())
+      ingestChatEvent({
+        type: 'session.activity',
+        sessionId: draftKey,
+        oo: {
+          activity: {
+            sessionId: draftKey,
+            revision: revision + 1,
+            foreground,
+            transport: 'idle',
+            queuedCount: 0,
+            deliveryPendingCount: 0,
+            residualCount: 0,
+            backgroundTaskCount: 0
+          }
+        }
+      } as never)
+    await expect(started).rejects.toThrow('start_failed')
   })
 
   it('세션 id 없이 대화가 지워지면 실패한다', async () => {

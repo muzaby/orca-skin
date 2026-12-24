@@ -82,12 +82,19 @@ import {
 import { messageOrderFor } from '../lib/transcript/messageOrder'
 import { partMergeKey } from '../lib/transcript/mergeKey'
 import {
+  receiptEndsTurn,
   restoreTurnFailures,
   validFailure,
   type SavedFailure
 } from '../lib/transcript/turnFailures'
 import type { SessionEvent } from '../../../../../shared/session-events'
-import { foregroundChange, segmentEdge } from '../lib/sessionEventState'
+import {
+  awaitsRunning,
+  foregroundChange,
+  segmentEdge,
+  stageAfterActivity,
+  type SendStage
+} from '../lib/sessionEventState'
 import { isTurnStart } from '../../../../../shared/history-turn'
 import { contextTokens } from '../lib/telemetry'
 
@@ -345,6 +352,8 @@ export interface ChatState extends HeldParts {
   // 세션의 마지막 user 메시지 등 오탐) 없이 SEND 만 정확히 감지하기 위한 카운터.
   sendCount: number
   inflight: boolean
+  // 이 창이 보낸 입력의 단계 — `inflight` 를 무엇이 끄는지 정한다.
+  sendStage: SendStage
   // 사이드바 세션 클릭 또는 부팅 시 lastSessionId 자동 복원으로 메시지를 비동기 로드하는
   // 동안 true. ChatPane 이 인디케이터를 표시한다.
   loadingSession: boolean
@@ -550,6 +559,7 @@ export const initialChatState: ChatState = {
   ...emptyHeldParts(),
   sendCount: 0,
   inflight: false,
+  sendStage: null,
   activity: IDLE_ACTIVITY,
   listenStartedAt: null,
   loadingSession: false,
@@ -610,6 +620,7 @@ export const initialChatState: ChatState = {
 const TURN_END_RESET: Pick<
   ChatState,
   | 'inflight'
+  | 'sendStage'
   | 'turnProviderKey'
   | 'turnStartedAt'
   | 'retry'
@@ -617,6 +628,7 @@ const TURN_END_RESET: Pick<
   | 'turnInputKeys'
 > = {
   inflight: false,
+  sendStage: null,
   turnInputKeys: [],
   turnProviderKey: null,
   turnStartedAt: null,
@@ -663,7 +675,7 @@ export interface TaskStopError {
 export type ChatAction =
   // 턴 시작 전이 — user 버블은 붙이지 않는다(버블은 낙관 커밋 또는 echo 커밋이 별도로).
   // 자동 연속 턴(send 없는 턴)도 store 가 활동 이벤트에서 같은 액션으로 전이시킨다.
-  | { type: 'BEGIN_TURN'; fromActivity?: boolean }
+  | { type: 'BEGIN_TURN' }
   | { type: 'SET_AGENT_KIND'; kind: import('../../../../../shared/agent-kind').AgentKind }
   // 사용자 메시지 커밋 버블. 턴-시작 send 는 낙관 커밋(clientId=clientRequestId, 0068)으로
   // 즉시 붙고, steer 예약·핸드오프 자동 메시지는 echo 커밋(message.committed)으로 붙는다 —
@@ -1041,18 +1053,16 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         ),
         permissionModeError: false
       }
-    case 'BEGIN_TURN': {
-      const turnInputKeys = action.fromActivity ? state.turnInputKeys : []
-      const first = turnInputKeys.length
-        ? messageOrderFor(state).messagePosition(turnInputKeys[0])
-        : -1
+    // 이 창의 보내기 — 보낸 순간 진행을 켠다. 그 뒤의 단계는 `sendStage` 가 든다.
+    case 'BEGIN_TURN':
       return {
         ...state,
-        turnInputKeys,
+        turnInputKeys: [],
         agentKindLocked: true,
         sendCount: state.sendCount + 1,
-        openCodeTodoTurnStartIndex: first < 0 ? state.messages.length : first,
+        openCodeTodoTurnStartIndex: state.messages.length,
         inflight: true,
+        sendStage: 'sent',
         // 0119: 이 턴이 쓰는 provider 고정 — 이후 SET_MODEL 이 providerKey 를 바꿔도
         // steer 게이트가 진행 턴의 provider 를 기억한다.
         turnProviderKey: state.providerKey,
@@ -1063,7 +1073,6 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         error: undefined,
         retry: undefined
       }
-    }
 
     case 'APPEND_COMMITTED_USER_MESSAGE': {
       const id =
@@ -1085,12 +1094,6 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         })
       }
       const committedId = id ?? rendererMessageId(crypto.randomUUID())
-      // D-004: 보류 송신이 SEND 다 — 전송 앵커(sendCount)와 에이전트 종류 잠금을 여기서 세운다.
-      // 같은 턴의 running 은 turnInputKeys 가 이미 있으므로 sendCount 를 다시 올리지 않는다.
-      // 새 보류 발신은 지난 실패 오류를 지운다 — 실패한 초안을 같은 키로 다시 보낼 수 있다(0337 D-007).
-      const pendingSend = action.pending
-        ? { agentKindLocked: true, sendCount: state.sendCount + 1, error: undefined }
-        : {}
       const committed: Message = {
         id: committedId,
         role: 'user',
@@ -1119,7 +1122,6 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         return {
           ...state,
           turnInputKeys,
-          ...pendingSend,
           ...writeMessages(
             state,
             messages,
@@ -1145,7 +1147,6 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return {
         ...state,
         turnInputKeys,
-        ...pendingSend,
         ...writeMessages(
           state,
           restoreTurnFailures(messages, state.acknowledgedFailures.values(), committedId),
@@ -1669,8 +1670,12 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         case 'session.activity': {
           const act = ev.oo?.activity
           if (!act || act.revision <= state.activity.revision) return state
+          const stage = stageAfterActivity(state.sendStage, act)
           return {
             ...state,
+            ...(stage === 'released'
+              ? { ...TURN_END_RESET, ...childApprovalState(state) }
+              : { sendStage: stage }),
             activity: activityOf(act),
             ...(act.sessionSchedules !== undefined
               ? { sessionSchedules: act.sessionSchedules }
@@ -1772,8 +1777,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
                 next = {
                   ...next,
                   agentKindLocked: true,
-                  // 보류 송신이 이미 이 턴의 SEND 를 셌으면(turnInputKeys) 다시 올리지 않는다(D-004).
-                  sendCount: next.sendCount + (next.turnInputKeys.length > 0 ? 0 : 1),
+                  sendCount: next.sendCount + 1,
                   openCodeTodoTurnStartIndex: first < 0 ? next.messages.length : first,
                   inflight: true,
                   turnProviderKey: next.providerKey,
@@ -1782,14 +1786,19 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
                   error: undefined,
                   retry: undefined
                 }
+              } else if (awaitsRunning(next.sendStage)) {
+                // 이 창이 보낸 입력의 응답이 시작됐다 — 보낸 순간 세운 시작 시각과 앵커를 그대로 쓴다.
+                next = { ...next, sendStage: null, worktreePrepareStep: null, retry: undefined }
               }
             } else if (fg === 'end') {
               // 중단(cancelled)은 작업 결과물을 만들지 않았으므로 턴 종료 계기가 아니다(0211 D-114).
               const aborted = (acp as { stopReason?: string }).stopReason === 'cancelled'
               next = {
                 ...next,
-                ...TURN_END_RESET,
-                ...childApprovalState(next),
+                // 끝은 언제나 앞선 running 의 끝이다 — 보낸 입력이 running 을 기다리는 중이면 앞 응답의 늦은 끝이다.
+                ...(awaitsRunning(next.sendStage)
+                  ? {}
+                  : { ...TURN_END_RESET, ...childApprovalState(next) }),
                 turnEndTick: next.turnEndTick + (aborted ? 0 : 1)
               }
             }
@@ -1815,20 +1824,39 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
                     kind: 'reset',
                     complete: state.historyComplete
                   })),
+              ...(awaitsRunning(state.sendStage) && receiptEndsTurn(state, ev)
+                ? { ...TURN_END_RESET, ...childApprovalState(state) }
+                : {}),
               acknowledgedFailures
             }
           }
           if (ev.oo?.error) {
             return {
               ...state,
+              ...(awaitsRunning(state.sendStage)
+                ? { ...TURN_END_RESET, ...childApprovalState(state) }
+                : {}),
               error: ev.oo.error
             }
           }
           return state
         }
 
-        case 'prompt.cancelled':
-          return ev.oo?.error ? { ...state, error: ev.oo.error } : state
+        // 대기열 등록 — 에이전트가 이 창의 입력을 받았고 그 응답은 아직 시작하지 않았다. 대기 줄 항목은 store 가 넘기지 않는다.
+        case 'prompt.queued':
+          return state.inflight ? { ...state, sendStage: 'taken' } : state
+
+        case 'prompt.cancelled': {
+          // 기다리던 보내기의 입력이 모두 회수됐으면 running 은 오지 않는다. 대기 줄 항목만 회수됐으면 진행은 그대로다.
+          const recalled = awaitsRunning(state.sendStage) && state.turnInputKeys.length === 0
+          const error = ev.oo?.error
+          if (!recalled && !error) return state
+          return {
+            ...state,
+            ...(recalled ? { ...TURN_END_RESET, ...childApprovalState(state) } : {}),
+            ...(error ? { error } : {})
+          }
+        }
       }
       return state
     }
@@ -1934,6 +1962,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return {
         ...state,
         ...TURN_END_RESET,
+        sendStage: 'stopped',
         error: undefined,
         activity: { ...state.activity, transport: 'idle' },
         listenStartedAt: null,
@@ -2192,6 +2221,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           ? {
               activity: state.activity,
               inflight: state.inflight,
+              sendStage: state.sendStage,
               listenStartedAt: state.listenStartedAt
             }
           : activity
@@ -2200,6 +2230,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
                 // **hydrate 만 스냅샷으로 inflight 를 세운다** — 세션 전환·재접속 시점에는 로컬
                 // 진실(BEGIN_TURN 이력)이 없기 때문(G-4 초기 동기화). 라이브 스냅샷은 건드리지 않는다.
                 inflight: activity.foreground !== 'idle',
+                sendStage: activity.foreground === 'preparing' ? 'taken' : null,
                 listenStartedAt: activity.transport === 'listening' ? Date.now() : null
               }
             : {}),

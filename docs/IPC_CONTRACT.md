@@ -604,7 +604,7 @@ Work의 응답 경계는 `session.state` 의 ACP `state_update` 와 `_meta` 로 
 | `session.task` | `subagent_update` \| `terminal_update` \| `terminal_output_chunk` \| `tool_call_update` \| `tool_call_content_chunk` | `messageKey?`, `messageKeySource?`, `notice?`, `background?`, `backgroundFact?` | 백그라운드·서브에이전트 작업 수명과 그 하위 도구 호출. `oo.notice` 는 백그라운드 완료 알림(`subagent_notice`), `oo.backgroundFact` 는 작업·호출·제어 사실이다. |
 | `session.info` | `session_info_update` \| `config_option_update` | `patch?: SessionPatch` | 세션 확정 및 메타 패치(`model`, `cwd`, `permissionMode`, `worktree`, `agentTools`, `cliVersion`, `projectId`, `agentKind`, `backend`). 패치가 있으면 세션이 확정됐다. `worktree` 는 키 유무(`Object.hasOwn`)로 3상태를 구분한다. |
 | `session.compaction` | `compaction_update` \| `compaction_summary_chunk` | `messageKey?`, `messageKeySource?` | 네이티브 압축 경계와 요약. `compact_boundary` 파트로 커밋해 재로드 복원한다. |
-| `session.notice` | `notice` | `retry?: { attempt; maxRetries; error: ClassifiedError }` | 턴 재시도 등 비터미널 안내. `inflight` 를 유지하며 PendingAssistant 에 `재시도 N/M` 을 표시한다. |
+| `session.notice` | `notice` | `retry?: { attempt; maxRetries; error: ClassifiedError }` | 턴 재시도 등 비터미널 안내. `inflight` 를 유지하며 진행 표시 위에 `재시도 N/M` 을 표시한다(`RetryStatus`). |
 | `session.schedules` | 없음 | 없음 | 세션 예약 스냅샷(`schedules`, `pendingWakeup`) — 채널 내부·활동 스냅샷 갱신용. |
 | `session.activity` | 없음 | `activity: ChatActivitySnapshot` | lease·pending queue·background tracker·채널 활동·세션 예약·대기 단계(`waitPhase`)의 단조 `revision` 활동 스냅샷. |
 | `prompt.queued` | `AcpPromptRequest['prompt']` | `id`, `createdAt`, `requirements?`, `attachmentViews?` | 사용자 프롬프트가 pending message queue 에 접수됨. 낙관 항목과 `id` 로 합류하며 새 세션은 `pendingNewChatKey` 로 라우팅한다. |

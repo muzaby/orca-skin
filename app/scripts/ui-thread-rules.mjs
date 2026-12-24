@@ -1033,6 +1033,10 @@ export const ALLOWED = {
         file: 'scripts/policy/acp-sdk-connect.test.ts',
         reason:
           '0366 AT-02 — 코드·실기 도구의 옛 포트 이름 스윕, SDK 앱을 만드는 두 자리와 결정 기록·현재 상태 문서 대조'
+      },
+      {
+        file: 'scripts/policy/send-progress-adr.test.ts',
+        reason: '0367 AT-04 — 보내기 진행 표시의 결정 기록과 현재 상태 문서 대조'
       }
     ],
     // 실제 CLI·SDK 통합 — 에이전트와 데이터가 한 프로세스 안에서 실제로 맞물려야 성립한다.
@@ -1144,6 +1148,15 @@ export const ALLOWED = {
       {
         file: 'scripts/e2e/processor-turns.testfixture.ts',
         reason: '0364 AT-01 입력 표본 — 하네스 메시지와 데이터 기록기 대조 입력'
+      },
+      {
+        file: 'scripts/e2e/send-progress.test.ts',
+        reason:
+          '0367 IT-01 — 에이전트 보내기·중단 핸들러·점유·조정자·발행기와 화면 store 를 함께 조립해 진행 표시가 켜지고 꺼지는 자리 대조'
+      },
+      {
+        file: 'scripts/e2e/send-progress.testfixture.ts',
+        reason: '0367 IT-01 조립 하네스 — 에이전트 보내기 경로와 화면 store 연결'
       }
     ]
   }

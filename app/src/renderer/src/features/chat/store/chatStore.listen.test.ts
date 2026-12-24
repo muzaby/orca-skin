@@ -140,11 +140,11 @@ describe('chatStore — chat.activity 라우팅', () => {
     expect(st.pendingSteer?.map((p) => p.text)).toEqual(['잔여 유발', '그 다음'])
   })
 
-  it('유휴(비-listening) send 는 보내는 중 버블을 세우고, 진행은 running 에서 켠다 (D-004)', () => {
+  it('유휴(비-listening) send 는 보류 버블을 세우고 바로 진행을 켠다 (ADR-031)', () => {
     const ok = chatActions.send('일반 전송')
     expect(ok).toBe(true)
     const st = useChatStore.getState().sessions.s
-    expect(st.session.inflight).toBe(false)
+    expect(st.session.inflight).toBe(true)
     expect(st.session.messages).toHaveLength(1)
     expect(st.session.messages[0].pending).toBe(true)
     expect(st.pendingSteer ?? []).toHaveLength(0)
@@ -186,7 +186,7 @@ describe('chatStore — 턴 경계 낙관 커밋 금지 (0153)', () => {
     expect(st.pendingSteer?.map((p) => p.text)).toEqual(['666', '777', '888', '999'])
   })
 
-  it('예약이 모두 커밋된 뒤의 유휴 send 는 낙관 커밋 없이 보내는 중 버블 (D-004)', () => {
+  it('예약이 모두 커밋된 뒤의 유휴 send 는 대기 줄이 아니라 보류 버블과 진행 (ADR-031)', () => {
     ingestChatEvent(legacyToSessionEvent(activity(1, 'listening')))
     flushRaf()
     chatActions.send('잔여')
@@ -208,7 +208,7 @@ describe('chatStore — 턴 경계 낙관 커밋 금지 (0153)', () => {
 
     chatActions.send('새 턴')
     const st = useChatStore.getState().sessions.s
-    expect(st.session.inflight).toBe(false)
+    expect(st.session.inflight).toBe(true)
     expect(st.session.messages.at(-1)?.role).toBe('user')
     expect(st.session.messages.at(-1)?.pending).toBe(true)
   })

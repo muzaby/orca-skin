@@ -16,7 +16,6 @@ import { useI18n } from '../../../../shared/i18n'
 export function McpDetail({
   server,
   controls,
-  choices,
   connection,
   onEdit,
   onRemove
@@ -24,7 +23,6 @@ export function McpDetail({
   server: McpServer
   /** 머리 오른쪽 케밥 왼쪽 — 하네스별 토글(0332 D-029). */
   controls?: React.ReactNode
-  choices: React.ReactNode
   /** 하네스 항목들의 대표 연결 상태(0332 D-024). */
   connection?: { tone: StatusTone; status: NativeResource['status'] }
   onEdit: () => void
@@ -82,7 +80,6 @@ export function McpDetail({
         ]}
       />
 
-      {choices}
       <Popover
         open={menuOpen}
         anchorRef={menuRef}

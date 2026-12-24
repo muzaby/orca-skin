@@ -646,6 +646,9 @@ describe('chatStore — 0040 새-채팅 직렬 디스패치 게이트', () => {
     chatActions.newChat()
     chatActions.send('B')
 
+    // 끝 갱신은 그 응답의 running 뒤에만 온다.
+    if (terminal.type === 'turn.aborted')
+      ingestChatEvent(channelStateEvent(terminal.sessionId, 'running'))
     ingestChatEvent(legacyToSessionEvent(terminal))
 
     const st = useChatStore.getState()
@@ -1033,6 +1036,7 @@ describe('chatStore — 0064 r4 핸드오프 에코 순서', () => {
 
     // 스트림 순서: init → echo 커밋(committed, main 이 요약 전에 발신) → 압축 경계 → 요약.
     ingestChatEvent(legacyToSessionEvent({ type: 'session.updated', sessionId: 'ho', patch: {} }))
+    ingestChatEvent(channelStateEvent('ho', 'running'))
     ingestChatEvent(
       legacyToSessionEvent({
         type: 'message.committed',
@@ -1297,7 +1301,7 @@ describe('chatStore — pending message lifecycle (0067)', () => {
     expect(useChatStore.getState().sessions.s.pendingSteer).toEqual([])
   })
 
-  it('idle 세션 send 는 보류 버블(보내는 중) — 진행은 채널 running 에서 켠다(0360 D-004 · 0068 대체)', () => {
+  it('idle 세션 send 는 보류 버블과 함께 진행을 켠다(ADR-031)', () => {
     useChatStore.setState((s) => ({
       sessions: {
         ...s.sessions,
@@ -1312,7 +1316,7 @@ describe('chatStore — pending message lifecycle (0067)', () => {
     expect(st.sessions.s.session.messages.map((m) => m.role)).toEqual(['user'])
     expect(partsText(st.sessions.s.session.messages[0].parts)).toBe('새 메시지')
     expect(st.sessions.s.session.messages[0].pending).toBe(true)
-    expect(st.sessions.s.session.inflight).toBe(false)
+    expect(st.sessions.s.session.inflight).toBe(true)
     ingestChatEvent(channelStateEvent('s', 'running'))
     expect(useChatStore.getState().sessions.s.session.inflight).toBe(true)
     expect(st.sessions.s.pendingSteer ?? []).toHaveLength(0)

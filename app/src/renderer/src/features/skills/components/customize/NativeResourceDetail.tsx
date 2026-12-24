@@ -15,12 +15,10 @@ import { PluginDetailHeader } from './PluginDetailHeader'
 // 케밥 메뉴의 ‘폴더에서 보기’(스킬 탭과 같은 이름)로 연다.
 export function NativeResourceDetail({
   entry,
-  failedTarget,
   onToggle,
   onOpen
 }: {
   entry: CatalogEntry
-  failedTarget?: boolean
   onToggle: (backend: Backend, resource: NativeResource, desired?: boolean) => void | Promise<void>
   onOpen: () => void
 }): React.JSX.Element {
@@ -77,7 +75,6 @@ export function NativeResourceDetail({
         </MenuItem>
       </Popover>
       {resource.description && <p>{resource.description}</p>}
-      <ExtensionChoice entry={entry} details failedTarget={failedTarget} onToggle={onToggle} />
     </div>
   )
 }

@@ -1,4 +1,3 @@
-import { catalogResourceKey } from '../../../../../../shared/native-resources'
 import { managedConnection } from '../../lib/connectionTone'
 import { useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -20,7 +19,7 @@ import { SidePaneHost } from '../../../../shared/ui/SidePaneHost'
 import { CustomizeTabs } from './CustomizeTabs'
 import { CustomizeList } from './CustomizeList'
 import { SkillDetail } from './SkillDetail'
-import { ExtensionChoice, ManagedChoice, type CatalogEntry } from './ExtensionChoice'
+import { ManagedChoice, type CatalogEntry } from './ExtensionChoice'
 import { McpDetail } from './McpDetail'
 import { NativeResourceDetail } from './NativeResourceDetail'
 import { ProviderDetail } from './ProviderDetail'
@@ -69,22 +68,12 @@ export function ExtensionsCatalogView(): React.JSX.Element {
       !resource.managedSource &&
       `native:${backend}:${resource.kind}:${resource.id}` === selection.selectedId
   )
-  const renderChoice = (entry: CatalogEntry): React.JSX.Element => (
-    <ExtensionChoice
-      key={entry.backend}
-      entry={entry}
-      details
-      failedTarget={nativeMcp.failedWrites?.get(catalogResourceKey(entry.backend, entry.resource))}
-      onToggle={nativeMcp.toggle}
-    />
-  )
   const managedEntries = (kind: 'builtin' | 'user', id: string): CatalogEntry[] =>
     nativeMcp.list.filter(
       ({ resource }) =>
         resource.managedSource?.kind === kind && resource.managedSource.sourceId === id
     )
-  // 관리 항목의 토글은 상세 머리 오른쪽에(0332 D-029 — 두 하네스면 로고로 구분), 다음 입력 적용·
-  // 제한 사유·재시도는 본문에 둔다(D-028).
+  // 관리 항목의 토글은 상세 머리 오른쪽에 둔다(0332 D-029).
   const managedToggles = (kind: 'builtin' | 'user', id: string): React.JSX.Element | undefined => {
     const entries = managedEntries(kind, id)
     if (!entries.length) return undefined
@@ -96,8 +85,6 @@ export function ExtensionsCatalogView(): React.JSX.Element {
       />
     )
   }
-  const managedChoices = (kind: 'builtin' | 'user', id: string): React.JSX.Element[] =>
-    managedEntries(kind, id).map(renderChoice)
   const detail = selectedSkill ?? selectedMcp ?? selectedProvider ?? selectedNative
   const title = tr(
     selection.tab === 'skills'
@@ -172,7 +159,6 @@ export function ExtensionsCatalogView(): React.JSX.Element {
           <McpDetail
             server={selectedMcp}
             controls={managedToggles('user', selectedMcp.id)}
-            choices={managedChoices('user', selectedMcp.id)}
             connection={managedConnection(
               managedEntries('user', selectedMcp.id).map(({ resource }) => resource),
               { needsAuth: !!selectedMcp.authEnvKey && !selectedMcp.hasAuth }
@@ -187,7 +173,6 @@ export function ExtensionsCatalogView(): React.JSX.Element {
               key={selectedProvider.id}
               provider={selectedProvider}
               toggles={managedToggles('builtin', selectedProvider.id)}
-              choices={managedChoices('builtin', selectedProvider.id)}
               step={providers.step}
               onLogin={(authKind) => void providers.login(selectedProvider.id, authKind)}
               onSubmit={(input) => void providers.submit(selectedProvider.id, input)}
@@ -199,9 +184,6 @@ export function ExtensionsCatalogView(): React.JSX.Element {
         ) : selectedNative ? (
           <NativeResourceDetail
             entry={selectedNative}
-            failedTarget={nativeMcp.failedWrites?.get(
-              catalogResourceKey(selectedNative.backend, selectedNative.resource)
-            )}
             onToggle={nativeMcp.toggle}
             onOpen={() => void nativeMcp.open(selectedNative.backend, selectedNative.resource)}
           />
@@ -282,7 +264,6 @@ export function ExtensionsCatalogView(): React.JSX.Element {
                 providers={providers.list}
                 nativeMcp={nativeMcp.list}
                 suppressEmpty={selection.tab !== 'skills' && nativeMcp.failed}
-                failedWrites={nativeMcp.failedWrites}
                 onNativeToggle={nativeMcp.toggle}
                 onSkillToggle={(skill) =>
                   skills.setEnabled({
