@@ -1,0 +1,485 @@
+diff --git a/app/src/renderer/src/app/hooks/useChatRouteSync.test.ts b/app/src/renderer/src/app/hooks/useChatRouteSync.test.ts
+index 63a68e3dffa48f6bbd914e81aab9bdecb2d3d15f..2b79caf167b9cec0fff484bb3fb4e0eba0b1bcb7 100644
+--- a/app/src/renderer/src/app/hooks/useChatRouteSync.test.ts
++++ b/app/src/renderer/src/app/hooks/useChatRouteSync.test.ts
+@@ -317,6 +317,22 @@ describe('useChatRouteSync — 프로젝트 진입과 대화 승격', () => {
+     expect(h.navigate).not.toHaveBeenCalled()
+   })
+ 
++  // 0367 ΔV1: 세션 id 전의 멈춤은 에이전트에 닿지 않는다 — 실패한 초안의 URL로 빠지지 않는다.
++  it('/new 첫 전송을 세션 id 전에 멈춰도 대화에 머물고 확정 ID로 한 번 이동한다', () => {
++    h.pathname = '/new'
++    render()
++    render()
++    expect(chatActions.send('첫 메시지')).toBe(true)
++    render()
++    chatActions.cancel()
++    render()
++    expect(h.navigate).not.toHaveBeenCalled()
++    ingestChatEvent(legacyToSessionEvent({ type: 'session.updated', sessionId: 'new', patch: {} }))
++    render()
++    expect(getActiveChatSession().messages).toHaveLength(1)
++    expect(h.navigate.mock.calls).toEqual([['/chat/new', { replace: true }]])
++  })
++
+   it('/new 첫 전송도 draft를 보존한 채 확정 ID로 한 번 이동한다', () => {
+     h.pathname = '/new'
+     render()
+diff --git a/app/src/renderer/src/features/chat/lib/sessionEventState.test.ts b/app/src/renderer/src/features/chat/lib/sessionEventState.test.ts
+index 3b94762f2046f9babca0b08c9ea8a35df09ef829..5448f38b554837ec2fc4fca712ccc14ab914a43f 100644
+--- a/app/src/renderer/src/features/chat/lib/sessionEventState.test.ts
++++ b/app/src/renderer/src/features/chat/lib/sessionEventState.test.ts
+@@ -9,6 +9,7 @@ import {
+   awaitsRunning,
+   foregroundChange,
+   segmentEdge,
++  sendOutstanding,
+   stageAfterActivity,
+   type SendStage
+ } from './sessionEventState'
+@@ -171,6 +172,17 @@ describe('보낸 입력의 단계 (0367 MD-01)', () => {
+     expect(awaitsRunning(stage)).toBe(expected)
+   })
+ 
++  it.each<[boolean, SendStage, boolean]>([
++    [true, null, true],
++    [true, 'stopped', true],
++    [false, 'sent', true],
++    [false, 'taken', true],
++    [false, 'stopped', false],
++    [false, null, false]
++  ])('sendOutstanding(진행 %s · 단계 %s) → %s', (inflight, sendStage, expected) => {
++    expect(sendOutstanding({ inflight, sendStage })).toBe(expected)
++  })
++
+   const PREPARING = { foreground: 'preparing', transport: 'idle' } as const
+   const STREAMING = { foreground: 'streaming', transport: 'idle' } as const
+   const EMPTY = { foreground: 'idle', transport: 'idle' } as const
+diff --git a/app/src/renderer/src/features/chat/lib/sessionEventState.ts b/app/src/renderer/src/features/chat/lib/sessionEventState.ts
+index 9d6e39ee3f3488f8b24b7107d50e72d313702fd6..e0e65fa6c5bb8d93d37a4c4de9e5c0da0f4641dc 100644
+--- a/app/src/renderer/src/features/chat/lib/sessionEventState.ts
++++ b/app/src/renderer/src/features/chat/lib/sessionEventState.ts
+@@ -19,6 +19,7 @@ export type ForegroundChange = 'begin' | 'end' | null
+  * - `sent`: 보냈다. 에이전트가 아직 받지 않았으므로 지금 오는 끝과 빈 점유는 앞 응답의 것이다.
+  * - `taken`: 에이전트가 받았다(준비 시작 · 대기열 등록). `running` 은 아직이다.
+  * - `stopped`: 이 창이 멈췄다. 늦은 `running` 이 표시를 다시 켤 수 있고, 그 끝은 다음 응답에 실려 올 수 있다.
++ *   세션 id 전의 멈춤은 에이전트에 닿지 않으므로 이 단계가 아니다 — 표시만 꺼지고 단계는 그대로다.
+  * - null: 보낸 것이 없거나 그 응답의 `running` 을 보았다. 끝 갱신 하나만 끈다.
+  */
+ export type SendStage = 'sent' | 'taken' | 'stopped' | null
+@@ -70,6 +71,11 @@ export function awaitsRunning(stage: SendStage): boolean {
+   return stage === 'sent' || stage === 'taken'
+ }
+ 
++/** 이 창의 보내기가 아직 끝나지 않았는가. 세션 id 전에 멈춘 새 대화는 표시가 꺼져도 단계가 남아 있다. */
++export function sendOutstanding(s: { inflight: boolean; sendStage: SendStage }): boolean {
++  return s.inflight || awaitsRunning(s.sendStage)
++}
++
+ /** 점유 스냅숏 하나가 단계를 옮긴다. `released` 는 기다리던 끝 갱신이 오지 않는다는 뜻이다. */
+ export function stageAfterActivity(
+   stage: SendStage,
+diff --git a/app/src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts b/app/src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts
+index 687a74fda47a7d08e45c1bf4bb2d9cdd84a380fc..0b7d7c239bb7b6a261f01bb184a545be3118268a 100644
+--- a/app/src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts
++++ b/app/src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts
+@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
+ import type { LoadedSession } from '../../../../../shared/ipc'
+ import { userMessageId } from '../../../../../shared/message-id'
+ import type { SessionEvent } from '../../../../../shared/session-events'
++import { awaitsRunning, sendOutstanding } from '../lib/sessionEventState'
+ import { chatReducer, initialChatState, type ChatState } from './chatReducer'
+ 
+ type Json = Record<string, unknown>
+@@ -227,6 +228,72 @@ describe('running 없이 끝나는 자리', () => {
+   })
+ })
+ 
++describe('세션 id 전의 멈춤', () => {
++  const draft = (over: Partial<ChatState> = {}): ChatState => sentChat({ sessionId: null, ...over })
++  const stop = (state: ChatState): ChatState => chatReducer(state, { type: 'HIDE_PROGRESS' })
++  const queued = { type: 'prompt.queued', oo: { id: 'c1', createdAt: 1 } }
++  const recalled = { type: 'prompt.cancelled', oo: { ids: ['c1'] } }
++
++  it.each([
++    ['sent', true, 'sent'],
++    ['taken', true, 'taken'],
++    // 답변이 이미 시작됐거나 멈춘 뒤 다시 켜진 진행이다.
++    [null, true, 'taken'],
++    ['stopped', true, 'taken'],
++    // 끝난 보내기를 되살리지 않는다.
++    [null, false, null],
++    ['stopped', false, 'stopped']
++  ] as const)('단계 %s · 진행 %s 은 표시만 끈다 → %s', (sendStage, inflight, after) => {
++    const before = draft({ sendStage, inflight })
++    const stopped = stop(before)
++    expect(stopped).toEqual({ ...before, inflight: false, sendStage: after })
++    expect(sendOutstanding(stopped)).toBe(sendOutstanding(before))
++  })
++
++  it.each<[string, Json]>([
++    ['세션 id', { type: 'session.info', oo: { patch: {} } }],
++    ['running', running],
++    ['running 전의 끝', idle('cancelled')],
++    ['대기열 등록', queued],
++    ['준비 시작', activity('preparing')],
++    ['빈 점유', activity('idle')],
++    ['회수', recalled],
++    ['오류', { type: 'session.state', oo: { error: ERROR } }],
++    ['실패 영수증', failure(KEY)]
++  ])('%s 이(가) 오면 멈추지 않은 초안과 같은 상태가 된다', (_name, event) => {
++    for (const sendStage of ['sent', 'taken'] as const) {
++      const kept = recv(draft({ sendStage }), event)
++      const stopped = recv(stop(draft({ sendStage })), event)
++      // 세션 id 나 running 이 오기 전까지 표시만 다르다.
++      const hidden = kept.sessionId === null && awaitsRunning(kept.sendStage)
++      expect(stopped).toMatchObject({
++        inflight: hidden ? false : kept.inflight,
++        sendStage: kept.sendStage,
++        sessionId: kept.sessionId,
++        turnInputKeys: kept.turnInputKeys,
++        turnStartedAt: kept.turnStartedAt,
++        sendCount: kept.sendCount,
++        worktreePrepareStep: kept.worktreePrepareStep
++      })
++      expect([stopped.retry, stopped.error]).toEqual([kept.retry, kept.error])
++    }
++  })
++
++  it('세션 id 가 오면 보낸 순간의 시작 시각으로 진행을 다시 켠다', () => {
++    const resumed = recv(stop(draft()), { type: 'session.info', oo: { patch: {} } })
++    expect(resumed.sessionId).toBe('s')
++    expectOn(resumed, 'sent')
++  })
++
++  it('세션이 있는 대화의 멈춤은 session.info 가 되돌리지 않는다', () => {
++    const stopped = chatReducer(sentChat(), { type: 'CANCEL_CHAT' })
++    expect(recv(stopped, { type: 'session.info', oo: { patch: {} } })).toMatchObject({
++      inflight: false,
++      sendStage: 'stopped'
++    })
++  })
++})
++
+ describe('이력을 불러올 때', () => {
+   const session = (foreground: string, revision = 2): LoadedSession =>
+     ({
+diff --git a/app/src/renderer/src/features/chat/reducer/chatReducer.ts b/app/src/renderer/src/features/chat/reducer/chatReducer.ts
+index 1d907a772cb21b83cbf14a4cebef22f9736a128d..929964db15ae6dedc47d5646b7045e90c28fc527 100644
+--- a/app/src/renderer/src/features/chat/reducer/chatReducer.ts
++++ b/app/src/renderer/src/features/chat/reducer/chatReducer.ts
+@@ -92,6 +92,7 @@ import {
+   awaitsRunning,
+   foregroundChange,
+   segmentEdge,
++  sendOutstanding,
+   stageAfterActivity,
+   type SendStage
+ } from '../lib/sessionEventState'
+@@ -718,6 +719,7 @@ export type ChatAction =
+   | { type: 'COMMIT_PENDING_TEXT'; text: string; messageKey?: string }
+   | { type: 'NEW_CHAT'; projectId?: string | null }
+   | { type: 'CANCEL_CHAT' }
++  | { type: 'HIDE_PROGRESS' }
+   // 실행 프로세스(에이전트 호스트)가 죽었다(0324 AC29′). 진행 중이던 턴은 오류로 끝나고 입력을 다시
+   // 받는다. 활동 상태는 처음으로 돌린다 — 다시 뜬 호스트의 활동 번호는 처음부터 센다.
+   | { type: 'HOST_LOST'; error: ClassifiedError }
+@@ -1277,6 +1279,8 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
+             permissionModeError:
+               patch.permissionMode !== undefined ? false : state.permissionModeError,
+             agentKindLocked: true,
++            // 세션 id 전의 멈춤은 에이전트에 닿지 않았다 — 끝나지 않은 보내기의 진행을 다시 켠다(ADR-031).
++            inflight: sendOutstanding(state),
+             sessionId: ev.sessionId,
+             backend: state.sessionId ? state.backend : (patch.backend ?? state.backend ?? 'claude'),
+             cwd: patch.cwd ?? state.cwd,
+@@ -1770,7 +1774,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
+             }
+             const fg = foregroundChange(ev, channel)
+             if (fg === 'begin') {
+-              if (!next.inflight) {
++              if (!sendOutstanding(next)) {
+                 const first = next.turnInputKeys.length
+                   ? messageOrderFor(next).messagePosition(next.turnInputKeys[0])
+                   : -1
+@@ -1788,7 +1792,13 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
+                 }
+               } else if (awaitsRunning(next.sendStage)) {
+                 // 이 창이 보낸 입력의 응답이 시작됐다 — 보낸 순간 세운 시작 시각과 앵커를 그대로 쓴다.
+-                next = { ...next, sendStage: null, worktreePrepareStep: null, retry: undefined }
++                next = {
++                  ...next,
++                  inflight: true,
++                  sendStage: null,
++                  worktreePrepareStep: null,
++                  retry: undefined
++                }
+               }
+             } else if (fg === 'end') {
+               // 중단(cancelled)은 작업 결과물을 만들지 않았으므로 턴 종료 계기가 아니다(0211 D-114).
+@@ -1844,7 +1854,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
+ 
+         // 대기열 등록 — 에이전트가 이 창의 입력을 받았고 그 응답은 아직 시작하지 않았다. 대기 줄 항목은 store 가 넘기지 않는다.
+         case 'prompt.queued':
+-          return state.inflight ? { ...state, sendStage: 'taken' } : state
++          return sendOutstanding(state) ? { ...state, sendStage: 'taken' } : state
+ 
+         case 'prompt.cancelled': {
+           // 기다리던 보내기의 입력이 모두 회수됐으면 running 은 오지 않는다. 대기 줄 항목만 회수됐으면 진행은 그대로다.
+@@ -1969,6 +1979,14 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
+         ...childApprovalState(state)
+       }
+ 
++    // 세션 id 전의 멈춤 — 에이전트에 닿지 않으므로 표시만 끈다. 보내기는 단계로 남아 세션 id 가 오거나 실패할 때까지 이어진다.
++    case 'HIDE_PROGRESS':
++      return {
++        ...state,
++        inflight: false,
++        sendStage: state.inflight && !awaitsRunning(state.sendStage) ? 'taken' : state.sendStage
++      }
++
+     case 'HOST_LOST': {
+       // 보내는 중 메시지도 보내기 진행이다(0360 R7) — 입력은 store 가 거절처럼 되돌린 뒤 여기서 오류로 닫는다.
+       const busy =
+diff --git a/app/src/renderer/src/features/chat/store/chatStore.detached.test.ts b/app/src/renderer/src/features/chat/store/chatStore.detached.test.ts
+index cf02dc0dffc3b9430effabec8db6543d5f01a799..97e1f208bf53b102dfa17b860fbdd95ab964a779 100644
+--- a/app/src/renderer/src/features/chat/store/chatStore.detached.test.ts
++++ b/app/src/renderer/src/features/chat/store/chatStore.detached.test.ts
+@@ -121,6 +121,14 @@ describe('chatActions.startDetachedChat', () => {
+     await expect(started).rejects.toThrow('start_failed')
+   })
+ 
++  it('세션 id 를 받기 전에 멈춰도 실패가 아니다 — 받은 세션 id 로 끝난다', async () => {
++    const started = chatActions.startDetachedChat(input)
++    useChatStore.setState({ activeKey: draftKeys()[0]! })
++    chatActions.cancel()
++    ingestChatEvent({ type: 'session.info', sessionId: 'n1', oo: { patch: {} } } as never)
++    await expect(started).resolves.toEqual({ sessionId: 'n1' })
++  })
++
+   it('세션 id 없이 대화가 지워지면 실패한다', async () => {
+     const started = chatActions.startDetachedChat(input)
+     const [draftKey] = draftKeys()
+diff --git a/app/src/renderer/src/features/chat/store/chatStore.failedDraft.test.ts b/app/src/renderer/src/features/chat/store/chatStore.failedDraft.test.ts
+index 219f2b4c63c8f7d0112dc8bc69e97701e835ee9b..84e92727c6ea236acc856229fa6c567dcb02fedf 100644
+--- a/app/src/renderer/src/features/chat/store/chatStore.failedDraft.test.ts
++++ b/app/src/renderer/src/features/chat/store/chatStore.failedDraft.test.ts
+@@ -44,4 +44,16 @@ describe('0337 EP-6′ ⑨ 실패 초안 판정', () => {
+     installChatStoreHarness({ sessionId: null })
+     expect(failedNewChatDraftKey(state({ sessionId: 'born' }))).toBeNull()
+   })
++  it('보낸 적 없는 draft 키는 실패 초안이 아니다 (0367)', () => {
++    installChatStoreHarness({ sessionId: null })
++    expect(failedNewChatDraftKey(state({ sessionId: null, sendCount: 0 }))).toBeNull()
++  })
++  it('멈췄어도 첫 보내기가 끝나기 전에는 실패 초안이 아니다 (0367)', () => {
++    installChatStoreHarness({ sessionId: null })
++    const stopped = (sendStage: (typeof initialChatState)['sendStage']): string | null =>
++      failedNewChatDraftKey(state({ sessionId: null, inflight: false, sendStage }))
++    expect(stopped('sent')).toBeNull()
++    expect(stopped('taken')).toBeNull()
++    expect(stopped('stopped')).toBe('draft:a')
++  })
+ })
+diff --git a/app/src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts b/app/src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts
+index 125d8b21de5ca83ef25d5dd0ccf59ee3061c6ea3..792668c260d3ecdefc335bd275240381655dc944 100644
+--- a/app/src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts
++++ b/app/src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts
+@@ -135,6 +135,15 @@ describe('이어가기 초안', () => {
+   })
+ })
+ 
++describe('멈춤', () => {
++  it('세션이 있는 대화의 멈춤은 에이전트에 닿고 그 보내기를 끝낸다', () => {
++    chatActions.send('질문')
++    chatActions.cancel()
++    expect(window.oo.chat.cancel).toHaveBeenCalledWith('s')
++    expect(entry().session).toMatchObject({ inflight: false, sendStage: 'stopped' })
++  })
++})
++
+ describe('새 대화의 차례', () => {
+   beforeEach(() => {
+     harness = installChatStoreHarness({ sessionId: null })
+@@ -146,6 +155,50 @@ describe('새 대화의 차례', () => {
+     expect(harness.chatSend).toHaveBeenCalledTimes(1)
+   })
+ 
++  it('세션 id 전에 멈춰도 첫 보내기가 끝날 때까지 같은 초안에서 또 보내지 않는다', () => {
++    chatActions.send('첫 메시지')
++    const draft = useChatStore.getState().pendingNewChatKey!
++    chatActions.cancel()
++    expect(entry(draft).session.inflight).toBe(false)
++    expect(chatActions.send('또 보내기')).toBe(false)
++    expect(useChatStore.getState().newChatQueue).toEqual([])
++    ingest(activity('preparing', draft), activity('idle', draft))
++    expect(chatActions.send('또 보내기')).toBe(true)
++    expect(harness.chatSend.mock.calls.map(([payload]) => payload.clientKey)).toEqual([
++      draft,
++      draft
++    ])
++  })
++
++  it('이 창에 없는 세션의 끝과 회수는 멈춘 새 대화의 차례를 넘기지 않는다', () => {
++    chatActions.send('첫 메시지')
++    chatActions.cancel()
++    chatActions.newChat()
++    expect(chatActions.send('다음 새 대화')).toBe(true)
++    ingest(
++      {
++        type: 'session.state',
++        sessionId: 'elsewhere',
++        acp: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
++      },
++      { type: 'prompt.cancelled', sessionId: 'elsewhere', oo: { ids: ['다른 입력'] } }
++    )
++    expect(harness.chatSend).toHaveBeenCalledTimes(1)
++  })
++
++  it('답변 중이면 보내기 차례가 먼저 풀려도 또 보내지 않는다', () => {
++    chatActions.send('첫 메시지')
++    // 세션 id 를 모르는 채 답변이 시작되고 오류가 차례를 풀었다.
++    ingest(
++      { ...running, sessionId: 'unknown' },
++      { type: 'session.state', sessionId: 'unknown', oo: { error: ERROR } }
++    )
++    const { activeKey, pendingNewChatKey } = useChatStore.getState()
++    expect(pendingNewChatKey).toBeNull()
++    expect(entry(activeKey).session).toMatchObject({ sessionId: null, inflight: true })
++    expect(chatActions.send('또 보내기')).toBe(false)
++  })
++
+   it('멈춘 새 대화의 채널이 일을 놓은 뒤에 다음 새 대화가 나간다', () => {
+     chatActions.send('첫 메시지')
+     const draft = useChatStore.getState().pendingNewChatKey!
+diff --git a/app/src/renderer/src/features/chat/store/chatStore.test.ts b/app/src/renderer/src/features/chat/store/chatStore.test.ts
+index b9b705d2de6af9227dbcb2ef0923a975dc0bcbfc..a5c56f87549b7647e7e5cdf764ce10ed8890f28c 100644
+--- a/app/src/renderer/src/features/chat/store/chatStore.test.ts
++++ b/app/src/renderer/src/features/chat/store/chatStore.test.ts
+@@ -689,7 +689,8 @@ describe('chatStore — 0040 새-채팅 직렬 디스패치 게이트', () => {
+     expect(useChatStore.getState().pendingNewChatKey).toBe('draft:a')
+     expect(chatSend).toHaveBeenCalledTimes(1)
+ 
+-    // 초안의 채널 세션(init 전 id 미지)의 idle 끝 사유가 게이트를 푼다(0360 D-003).
++    // 초안의 채널 세션(init 전 id 미지)의 idle 끝 사유가 게이트를 푼다(0360 D-003). 끝 갱신은 그 응답의 running 뒤에만 온다.
++    ingestChatEvent(channelStateEvent('sid-a', 'running'))
+     ingestChatEvent(channelStateEvent('sid-a', 'idle', 'cancelled'))
+     expect(useChatStore.getState().pendingNewChatKey).toBe('draft:b')
+     expect(chatSend).toHaveBeenCalledTimes(2)
+diff --git a/app/src/renderer/src/features/chat/store/chatStore.ts b/app/src/renderer/src/features/chat/store/chatStore.ts
+index ce2a573845939b6624aa9043e1e8fd49eb35c26c..a4fe5b04ff497e156e776e48f4302ddc83e9dd5d 100644
+--- a/app/src/renderer/src/features/chat/store/chatStore.ts
++++ b/app/src/renderer/src/features/chat/store/chatStore.ts
+@@ -1,5 +1,10 @@
+ import type { SessionEvent } from '../../../../../shared/session-events'
+-import { acceptedIds, foregroundChange } from '../lib/sessionEventState'
++import {
++  acceptedIds,
++  awaitsRunning,
++  foregroundChange,
++  sendOutstanding
++} from '../lib/sessionEventState'
+ import { HistoryBodyFailure, readDeferredParts } from '../lib/transcript/deferredBody'
+ import type {
+   HistoryWindow,
+@@ -915,9 +920,10 @@ export function subscribeGeneratingSessions(
+   })
+ }
+ 
+-// 진행이 꺼졌으면 마무리한다 — 방금 꺼졌으면 남은 라이브 조각을 비우고, 세션 id 를 받지 못한 새 대화면 다음 새 대화를 보낸다.
++// 보내기가 끝났으면 마무리한다 — 방금 꺼졌으면 남은 라이브 조각을 비우고, 세션 id 를 받지 못한 새 대화면 다음 새 대화를 보낸다.
+ function settleEndedSend(key: string, wasInflight: boolean): void {
+-  if (getState().sessions[key]?.session.inflight !== false) return
++  const session = getState().sessions[key]?.session
++  if (session?.inflight !== false || awaitsRunning(session.sendStage)) return
+   if (wasInflight) resetLive(key)
+   releaseNewChatGate(key)
+ }
+@@ -1167,9 +1173,7 @@ function receive(ev: SessionEvent): void {
+       // 이 창에 없는 세션의 점유는 준비 중인 새 대화의 것이 아니다 — 초안의 점유는 초안 키로 온다.
+       if (pendingFallback) return
+       dispatchTo(key, { type: 'RECV_EVENT', event: ev })
+-      const activity = ev.oo?.activity
+-      if (activity?.foreground === 'idle' && activity.transport === 'idle')
+-        settleEndedSend(key, entrySession?.inflight === true)
++      settleEndedSend(key, entrySession?.inflight === true)
+       return
+     }
+ 
+@@ -1356,8 +1360,8 @@ function send(
+   const anchors = requirements.map(wireDiffRequirementAnchor)
+ 
+   if (cur.sessionId == null) {
+-    // 새 세션 첫 턴 진행 중(id 미발급)엔 예약 큐 키가 없다 — main 가드와 대칭으로 거부.
+-    if (cur.inflight) return false
++    // 새 세션 첫 턴 진행 중(id 미발급)엔 예약 큐 키가 없다 — main 가드와 대칭으로 거부. 멈춰도 첫 보내기가 끝나기 전에는 같다.
++    if (sendOutstanding(cur)) return false
+     const activeKey = getState().activeKey
+     // 세션 전에 실패한 초안의 재전송은 같은 draft 키를 쓴다 — `/new/<draft 키>` URL이 그 키를
+     // 가리킨다(0337 D-007). 첫 전송(`__new__`)과 이어가기 초안은 새 키를 받는다.
+@@ -1736,7 +1740,7 @@ function cancel(): void {
+ 
+   const sid = getActiveChatSession().sessionId
+   if (sid) void chatApi.cancel(sid)
+-  dispatchActive({ type: 'CANCEL_CHAT' })
++  dispatchActive({ type: sid ? 'CANCEL_CHAT' : 'HIDE_PROGRESS' })
+ }
+ 
+ // 작업 타일의 background 작업 단위 중단 — 활성 세션의 진행 중 턴에서 한 Agent 도구만
+@@ -2025,7 +2029,7 @@ function detachedStartOutcome(draftKey: string): Promise<{ sessionId: string }>
+       const draft = s.sessions[draftKey]
+       if (draft) {
+         // 아직 세션 id 를 기다리는 중.
+-        if (draft.session.inflight) return
++        if (sendOutstanding(draft.session)) return
+         reject(new Error(draft.session.error?.message ?? 'start_failed'))
+       } else {
+         const promoted = Object.entries(s.sessions).find(
+@@ -3506,7 +3510,7 @@ export function failedNewChatDraftKey(
+   const e = s.sessions[s.activeKey]
+   if (!s.activeKey.startsWith('draft:') || !e || isContinuityDraft(e)) return null
+   const session = e.session
+-  if (session.sessionId != null || session.inflight || session.sendCount === 0) return null
++  if (session.sessionId != null || sendOutstanding(session) || session.sendCount === 0) return null
+   return s.activeKey
+ }
+ 
+diff --git a/docs/arch/frontend/state.md b/docs/arch/frontend/state.md
+index 65bf5908b0a32d026353a86ed93adc59f9652df2..998702aef73fe89eae435d75f63a9ea4d43becc5 100644
+--- a/docs/arch/frontend/state.md
++++ b/docs/arch/frontend/state.md
+@@ -76,7 +76,7 @@ interface SessionEntry {
+ ```
+ 
+ - **키 라우팅 (0013)**: IPC 이벤트는 `ev.sessionId` 로 해당 엔트리에 라우팅 — 비활성 세션의 턴이 백그라운드 누적되고 활성 UI 를 깨우지 않는다. sessionId 없는 이벤트는 활성 폴백, 미지 sessionId(엔트리 삭제 후 늦은 도착)는 폐기. `session.info` 가 `NEW_CHAT_KEY` 엔트리를 sessionId 키로 승격(활성이면 activeKey 추종 — `useChatRouteSync` 방향 2 의 URL 승격 트리거).
+-- **진행 표시(`inflight`)** — 이 창이 메시지를 보낸 순간, 또는 채널 세션의 `running`·`requires_action` 에서 켜진다. 스피너 · 상태 표시 · 중단 버튼 · 사이드바의 생성 중 표시가 이 값을 읽는다. 무엇이 끄는지는 보낸 입력의 단계(`ChatState.sendStage`, 규칙은 `lib/sessionEventState.ts`)가 정한다 — 그 응답의 `running` 을 본 뒤에는 끝 사유 있는 `idle` 하나이고, 그 전에는 거절·회수·오류·실패 영수증과 (에이전트가 받은 뒤의) 빈 점유다. `running` 전에 온 `idle` 은 앞 응답의 끝이므로 진행을 바꾸지 않는다. 이력을 불러올 때만 점유 스냅숏으로 켠다. Decision rationale: [ADR-031](../../decisions/031-send-progress.md)
++- **진행 표시(`inflight`)** — 이 창이 메시지를 보낸 순간, 또는 채널 세션의 `running`·`requires_action` 에서 켜진다. 스피너 · 상태 표시 · 중단 버튼 · 사이드바의 생성 중 표시가 이 값을 읽는다. 무엇이 끄는지는 보낸 입력의 단계(`ChatState.sendStage`, 규칙은 `lib/sessionEventState.ts`)가 정한다 — 그 응답의 `running` 을 본 뒤에는 끝 사유 있는 `idle` 하나이고, 그 전에는 거절·회수·오류·실패 영수증과 (에이전트가 받은 뒤의) 빈 점유다. `running` 전에 온 `idle` 은 앞 응답의 끝이므로 진행을 바꾸지 않는다. 세션 id 전의 멈춤은 에이전트에 닿지 않으므로 표시만 끈다 — 보내기는 끝나지 않았고(`sendOutstanding`), `session.info` 가 세션 id 를 주면 표시를 다시 켠다. 이력을 불러올 때만 점유 스냅숏으로 켠다. Decision rationale: [ADR-031](../../decisions/031-send-progress.md)
+ - **새 대화의 하네스** — `chatStore`의 마지막 백엔드를 새 대화·프로젝트 랜딩에 적용한다. 모델 선택과 OpenCode 사용 불가로 인한 자동 Claude 전환은 결정 즉시 `lastBackend`에 저장한다. 설치 상태가 복구돼도 기본값은 되돌리지 않는다. 기존 세션 재열기·분기·핸드오프 초안은 원본 하네스를 유지하며, 그 안의 모델 선택은 새 대화 기본값을 바꾸지 않는다.
+ - **세션 재열기** — sessions Record의 기존 화면을 즉시 표시하면서 IPC로 native 이력을 갱신한다. 요청 세대·삭제·live 이벤트·낙관 전송 경합을 확인해 늦은 응답을 버린다. 갱신은 모델·권한·패널 선택을 보존하고 실패는 기존 화면과 함께 안내한다. LRU cap은 Future Scope.
+ - **마지막 사용 모델** — 사용자 입력이 소비된 턴의 provider와 정확한 model 식별자([1m] 포함)를 세션 메타에 함께 기록한다. cold load는 그 모델을 Composer에 복원하고 alias는 현재 catalog로 채운다. 캐시된 세션 재열기는 더 최신인 로컬 선택을 보존한다. 새 모델 기록이 없는 레거시 세션은 마지막 telemetry 모델을 사용하고, 그 기록도 없으면 provider 기본 모델로 시작한다.
+diff --git a/docs/decisions/031-send-progress.md b/docs/decisions/031-send-progress.md
+index 162df85863833e300b490e930a073464fea61a8f..24b247911b8665604c6d933729bec6ea9720e6e4 100644
+--- a/docs/decisions/031-send-progress.md
++++ b/docs/decisions/031-send-progress.md
+@@ -20,11 +20,12 @@
+    |---|---|---|
+    | `sent` | 보냈고 에이전트가 아직 받지 않았다 | 거절 · 회수 · 오류 · 실패 영수증 · 중단 · 호스트 잃음 |
+    | `taken` | 에이전트가 준비를 시작했거나 대기열에 올렸다 | 위와 같고, 빈 점유(foreground · transport 모두 idle) |
+-   | `stopped` | 이 창이 멈췄다 | 이미 꺼져 있다. 늦은 `running` 이 다시 켜면 `idle`(끝 사유)이나 빈 점유가 끈다 |
++   | `stopped` | 이 창이 멈췄다(세션 id 를 받은 뒤) | 이미 꺼져 있다. 늦은 `running` 이 다시 켜면 `idle`(끝 사유)이나 빈 점유가 끈다 |
+    | 없음 | 그 응답의 `running` 을 보았다 | `idle`(끝 사유) 하나 · 중단 · 호스트 잃음 |
+ 
+ 3. **`running` 전에 온 `idle` 은 앞 응답의 끝이다.** `sent`·`taken` 단계의 끝 갱신은 진행을 바꾸지 않고 완료 표시와 Work 구간에만 쓴다.
+ 4. **보류 버블은 데이터로 남는다.** `prompt.accepted` 가 같은 자리의 정식 버블로 바꾸고, 호스트를 잃으면 글을 입력창으로 되돌리는 데 쓴다. 화면은 보류를 글로 말하지 않는다.
++5. **세션 id 전의 멈춤은 표시만 끈다.** 중단 요청은 세션 id 로 가므로 그 전에는 에이전트에 닿지 않는다. 그 보내기는 단계(`sent`·`taken`)로 남아, 세션 id 를 받거나 실패할 때까지 끝나지 않은 것으로 본다 — 그동안 같은 초안에서 또 보내지 않고 실패한 초안으로도 보지 않는다. `session.info` 가 세션 id 를 주면 보낸 순간의 시작 시각으로 표시를 다시 켠다.
+ 
+ ## 포기한 것
+ 
+@@ -34,6 +35,6 @@
+ 
+ ## invariant
+ 
+-- 진행은 이 창의 보내기나 채널 세션의 `running`·`requires_action` 에서만 켜진다. 이력을 불러올 때만 점유 스냅숏이 정한다.
++- 진행은 이 창의 보내기나 채널 세션의 `running`·`requires_action` 에서만 켜진다. 세션 id 전에 멈춘 보내기는 세션 id 를 받을 때 다시 켜진다. 이력을 불러올 때만 점유 스냅숏이 정한다.
+ - 그 응답의 `running` 을 본 진행은 끝 사유 있는 `idle` · 이 창의 중단 · 호스트 잃음으로만 꺼진다.
+ - 에이전트가 일을 모두 놓으면(빈 점유) 이 창이 보낸 입력의 진행은 남지 않는다 — `app/scripts/e2e/send-progress.test.ts` 가 실제 에이전트 쪽 코드로 잠근다.

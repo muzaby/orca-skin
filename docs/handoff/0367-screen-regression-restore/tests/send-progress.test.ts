@@ -5,6 +5,7 @@
 // - 답변이 끝나면: 보낸 순간 켜지고 끝 갱신 하나에 꺼진다. 그 사이 깜빡이지 않는다.
 // - 답변이 시작하지 못하면: 채널이 아무 말 없이 닫혀도, 열리지 못해도 표시가 남지 않고 다음 새 대화를 막지 않는다.
 // - 멈춘 뒤: 표시가 남지 않고, 다시 보낸 답변의 표시는 앞 답변의 늦은 끝에 꺼지지 않는다.
+// - 세션 id 전에 멈춘 새 대화(ΔV1): 첫 보내기가 끝날 때까지 또 보내지 않고, 답변과 다음 메시지가 한 대화에 차례로 선다.
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -189,5 +190,93 @@ describe('0367 IT-01 멈춘 뒤', () => {
     const second = d.steps.slice(from)
     expect(second.map((step) => step.what)).toContain('session.state idle cancelled')
     expect(changes(second)).toEqual(ANSWERED)
+  })
+})
+
+describe('0367 IT-01 세션 id 전에 멈춘 새 대화', () => {
+  /** 보고 있는 대화의 글 — 누가 무엇을 말했는가. 정식 버블이 되지 않은 글은 `보류` 다. */
+  const said = (d: Desk): string[] =>
+    d.session().messages.map((message) => {
+      const text = message.parts.map((part) => (part.type === 'text' ? part.text : '')).join('')
+      return `${message.role === 'user' ? '나' : '답변'}: ${text}${message.pending ? ' (보류)' : ''}`
+    })
+  /** 첫 메시지가 하네스에 넘어간 뒤 세션 id 를 받기 전에 멈추고, 다시 보내 본다. */
+  const stopEarly = async (d: Desk): Promise<void> => {
+    d.newChat()
+    d.send('하나')
+    await d.until('prompt.queued')
+    d.stop()
+    expect(() => d.send('둘')).toThrow('보내기를 거부했다')
+    expect(last(d)).toMatchObject({ what: '중단', progress: false, holdsNewChat: true })
+  }
+  const TALK = ['나: 하나', '답변: 답', '나: 둘', '답변: 답']
+
+  it('첫 답변이 그 대화에 서고, 다음 메시지가 같은 대화에서 이어진다', async () => {
+    const opened = Promise.withResolvers<void>()
+    const d = start(async (prompt) => {
+      await opened.promise
+      prompt.name('n1')
+      answer(prompt)
+    }, answer)
+    await stopEarly(d)
+    opened.resolve()
+    await d.quiet()
+    expect(said(d)).toEqual(TALK.slice(0, 2))
+    expect(last(d)).toMatchObject({ progress: false, holdsNewChat: false })
+    d.send('둘')
+    await d.quiet()
+    expect(d.session().sessionId).toBe('n1')
+    expect(said(d)).toEqual(TALK)
+    expect(changes(d.steps)).toEqual([
+      '켬 보냄',
+      '끔 중단',
+      '켬 session.info session_info_update',
+      '끔 session.state idle end_turn',
+      ...ANSWERED
+    ])
+  })
+
+  it('세션 id 를 받고 답변이 시작되기 전에 보낸 메시지는 첫 답변 뒤에 선다', async () => {
+    const opened = Promise.withResolvers<void>()
+    const started = Promise.withResolvers<void>()
+    const d = start(async (prompt) => {
+      await opened.promise
+      prompt.name('n1')
+      await started.promise
+      answer(prompt)
+    }, answer)
+    await stopEarly(d)
+    opened.resolve()
+    await d.until('session.info')
+    d.send('둘')
+    started.resolve()
+    await d.quiet()
+    expect(said(d)).toEqual(TALK)
+    expect(last(d).progress).toBe(false)
+  })
+
+  it('첫 채널이 아무 말 없이 닫히면 같은 초안에서 다시 보내 답을 받는다', async () => {
+    const closed = Promise.withResolvers<void>()
+    const d = start(
+      async (prompt) => {
+        await closed.promise
+        prompt.hangUp()
+      },
+      (prompt) => {
+        prompt.name('n1')
+        answer(prompt)
+      },
+      answer
+    )
+    await stopEarly(d)
+    closed.resolve()
+    await d.quiet()
+    expect(last(d)).toMatchObject({ progress: false, holdsNewChat: false })
+    d.send('둘')
+    await d.quiet()
+    expect(d.session().sessionId).toBe('n1')
+    expect(said(d)).toContain('나: 둘')
+    expect(said(d).at(-1)).toContain('답변: 답')
+    expect(last(d)).toMatchObject({ progress: false, holdsNewChat: false })
   })
 })
