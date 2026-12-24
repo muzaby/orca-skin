@@ -7,6 +7,8 @@
 //   점유(foreground · transport 모두 idle)도 끈다 — `running` 이 오지 않는 길이 있기 때문이다.
 // - `running` 전에 오는 끝 갱신은 앞 응답의 늦은 끝이다. 에이전트가 받기 전에 오는 빈 점유도 앞 응답의 것이다.
 // - 이 창이 멈춘 뒤 늦은 `running` 이 켠 표시는 끝 갱신이나 빈 점유로 꺼진다.
+// - 세션 id 전의 멈춤은 에이전트에 닿지 않는다(ΔV1) — 첫 보내기가 끝날 때까지 같은 초안에서 또 보내지 않고, 세션 id 가 오면
+//   진행을 잇는다.
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { initialChatState, type ChatState } from '../reducer/chatReducer'
@@ -259,5 +261,106 @@ describe('0367 ST-01 새 대화', () => {
     ingest({ ...state('idle', 'end_turn'), sessionId: 'elsewhere' })
     expect(on()).toBe(true)
     expect(useChatStore.getState().pendingNewChatKey).toBe(key)
+  })
+})
+
+describe('0367 ST-01 세션 id 전에 멈춘 새 대화', () => {
+  const named = (): Json => ({ type: 'session.info', sessionId: 'n1', oo: { patch: {} } })
+  const failedDraft = (): string | null => failedNewChatDraftKey(useChatStore.getState())
+  /** 새 대화의 첫 메시지를 보내고 세션 id 를 받기 전에 멈췄다. */
+  const stopEarly = (): {
+    key: string
+    chatSend: ReturnType<typeof installChatStoreHarness>['chatSend']
+  } => {
+    revision = 0
+    const { chatSend } = installChatStoreHarness()
+    chatActions.newChat()
+    expect(chatActions.send('첫 메시지')).toBe(true)
+    const key = useChatStore.getState().activeKey
+    ingest(activity('preparing', key))
+    chatActions.cancel()
+    expect(on()).toBe(false)
+    return { key, chatSend }
+  }
+
+  it('첫 보내기가 끝나기 전에는 또 보내지 않고, 실패한 초안도 아니다', () => {
+    const { key, chatSend } = stopEarly()
+    expect(failedDraft()).toBeNull()
+    expect(chatActions.send('다시')).toBe(false)
+    expect(chatSend).toHaveBeenCalledTimes(1)
+    expect(useChatStore.getState()).toMatchObject({
+      activeKey: key,
+      pendingNewChatKey: key,
+      newChatQueue: []
+    })
+    expect(current().messages).toHaveLength(1)
+  })
+
+  it.each<[string, () => Json[]]>([
+    ['점유', () => [activity('preparing', 'elsewhere'), activity('idle', 'elsewhere')]],
+    ['끝', () => [{ ...state('idle', 'end_turn'), sessionId: 'elsewhere' }]],
+    ['회수', () => [{ ...refused(), sessionId: 'elsewhere', oo: { ids: ['다른 입력'] } }]]
+  ])('이 창에 없는 세션의 %s 은(는) 멈춘 새 대화에도 닿지 않는다', (_what, events) => {
+    const { key, chatSend } = stopEarly()
+    ingest(...events())
+    expect(failedDraft()).toBeNull()
+    expect(chatActions.send('다시')).toBe(false)
+    ingest(named())
+    expect(useChatStore.getState().activeKey).toBe('n1')
+    expect(current()).toMatchObject({ sessionId: 'n1', inflight: true })
+    expect(current().messages).toHaveLength(1)
+    expect(chatSend.mock.calls.map(([payload]) => payload.clientKey)).toEqual([key])
+  })
+
+  it.each<[string, (key: string) => Json]>([
+    ['점유가 풀리면', (key) => activity('idle', key)],
+    ['거절되면', (key) => ({ ...refused(), sessionId: key })],
+    ['턴 오류가 오면', (key) => ({ type: 'session.state', sessionId: key, oo: { error: ERROR } })]
+  ])('%s 실패한 초안이 되고, 같은 초안에서 다시 보낸다', (_what, end) => {
+    const { key, chatSend } = stopEarly()
+    ingest(end(key))
+    expect(on()).toBe(false)
+    expect(failedDraft()).toBe(key)
+    expect(chatActions.send('다시')).toBe(true)
+    expect(on()).toBe(true)
+    expect(useChatStore.getState().activeKey).toBe(key)
+    expect(chatSend.mock.calls.map(([payload]) => payload.clientKey)).toEqual([key, key])
+  })
+
+  it('세션 id 를 받으면 보낸 순간부터 이어진 진행이다 — 다음 메시지는 그 대화의 대기 줄에 선다', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(1_000)
+    const { chatSend } = stopEarly()
+    const { sendCount } = current()
+    vi.setSystemTime(9_000)
+    ingest(named())
+    expect(current()).toMatchObject({ sessionId: 'n1', inflight: true, turnStartedAt: 1_000 })
+    expect(chatActions.send('다음')).toBe(true)
+    expect(chatSend.mock.calls.at(-1)![0]).toMatchObject({ sessionId: 'n1' })
+    expect(useChatStore.getState().sessions.n1!.pendingSteer).toHaveLength(1)
+    expect(current().messages).toHaveLength(1)
+    ingest({ ...state('running'), sessionId: 'n1' })
+    expect(current()).toMatchObject({ inflight: true, turnStartedAt: 1_000, sendCount })
+    ingest({ ...state('idle', 'end_turn'), sessionId: 'n1' })
+    expect(on()).toBe(false)
+  })
+
+  it('이어진 진행도 에이전트가 답변 없이 일을 놓으면 꺼진다', () => {
+    stopEarly()
+    ingest(named())
+    expect(on()).toBe(true)
+    ingest(activity('idle', 'n1'))
+    expect(on()).toBe(false)
+  })
+
+  it('세션 id 를 받은 뒤의 멈춤은 에이전트에 닿고, 다음 session.info 가 되돌리지 않는다', () => {
+    stopEarly()
+    const { cancel } = window.oo.chat
+    expect(cancel).not.toHaveBeenCalled()
+    ingest(named())
+    chatActions.cancel()
+    expect(cancel).toHaveBeenCalledWith('n1')
+    ingest(named())
+    expect(on()).toBe(false)
   })
 })

@@ -33,6 +33,17 @@ describe('0367 AT-04 보내기 진행 표시 문서', () => {
       expect(adr).toContain(link)
   })
 
+  it('ADR-031 의 결정과 화면 상태 문서가 세션 id 전의 멈춤이 어디서 이어지는지 말한다(ΔV1)', () => {
+    const adr = read(ADR)
+    const decision = adr.slice(adr.search(/^## 결정$/m), adr.search(/^## 포기한 것$/m))
+    expect(decision).toContain('`session.info`')
+    const progress = read('docs/arch/frontend/state.md')
+      .split('\n')
+      .filter((line) => line.startsWith('- **진행 표시(`inflight`)**'))
+    expect(progress).toHaveLength(1)
+    expect(progress[0]).toContain('`session.info`')
+  })
+
   it('ADR-028 의 상태 줄이 대체된 부분을 ADR-031 로 넘긴다', () => {
     expect(read('docs/decisions/028-session-events-screen.md')).toMatch(
       /^- 상태: .*superseded by \[ADR-031\]\(031-send-progress\.md\)/m
