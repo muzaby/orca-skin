@@ -1,0 +1,605 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "f47d04773589df3fd386f6390cd2480e6dd75172",
+  "cwd": "app",
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "진행 표시 — 단계 규칙 · reducer · store",
+      "budgetSeconds": 300
+    },
+    {
+      "id": "T2",
+      "title": "대화 하단 — 여백 · 순서 · 재시도 안내 · 버블",
+      "budgetSeconds": 150
+    },
+    {
+      "id": "T3",
+      "title": "우측 패널 — 상태 설명 글 삭제",
+      "budgetSeconds": 60
+    },
+    {
+      "id": "T4",
+      "title": "문서와 회귀 — ADR · 앞 화면 시험 · 처리기 시험 · 뷰포트 시험",
+      "budgetSeconds": 80
+    }
+  ],
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0367-screen-regression-restore/tests/ChatTile.sendProgress.test.ts",
+      "target": "app/src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts"
+    },
+    {
+      "source": "docs/handoff/0367-screen-regression-restore/tests/send-progress.states.test.ts",
+      "target": "app/src/renderer/src/features/chat/store/send-progress.states.test.ts"
+    },
+    {
+      "source": "docs/handoff/0367-screen-regression-restore/tests/send-progress.test.ts",
+      "target": "app/scripts/e2e/send-progress.test.ts"
+    },
+    {
+      "source": "docs/handoff/0367-screen-regression-restore/tests/send-progress.testfixture.ts",
+      "target": "app/scripts/e2e/send-progress.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0367-screen-regression-restore/tests/ExtensionDetail.stateText.test.ts",
+      "target": "app/src/renderer/src/features/skills/components/customize/ExtensionDetail.stateText.test.ts"
+    },
+    {
+      "source": "docs/handoff/0367-screen-regression-restore/tests/CanonicalBackgroundContent.stateText.test.ts",
+      "target": "app/src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.stateText.test.ts"
+    },
+    {
+      "source": "docs/handoff/0367-screen-regression-restore/tests/send-progress-adr.test.ts",
+      "target": "app/scripts/policy/send-progress-adr.test.ts"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen.states.test.ts",
+      "target": "app/src/renderer/src/features/chat/store/session-events-screen.states.test.ts"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen.test.ts",
+      "target": "app/scripts/e2e/session-events-screen.test.ts"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen.golden.json",
+      "target": "app/scripts/e2e/session-events-screen.golden.json"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen-source.test.ts",
+      "target": "app/scripts/e2e/session-events-screen-source.test.ts"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/processor-turns.test.ts",
+      "target": "app/scripts/e2e/processor-turns.test.ts"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/processor-turns.golden.json",
+      "target": "app/scripts/e2e/processor-turns.golden.json"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/processor-turns.testfixture.ts",
+      "target": "app/scripts/e2e/processor-turns.testfixture.ts"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "tests": [
+        "src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts"
+      ],
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts -t \"0367 AT-01\"",
+      "task": "T1"
+    },
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "tests": [
+        "src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts"
+      ],
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts -t \"0367 AT-02\"",
+      "task": "T2"
+    },
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "tests": [
+        "src/renderer/src/features/skills/components/customize/ExtensionDetail.stateText.test.ts",
+        "src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.stateText.test.ts"
+      ],
+      "task": "T3"
+    },
+    {
+      "id": "VP-04",
+      "level": "AT",
+      "tests": [
+        "scripts/policy/send-progress-adr.test.ts"
+      ],
+      "task": "T4"
+    },
+    {
+      "id": "VP-05",
+      "level": "ST",
+      "tests": [
+        "src/renderer/src/features/chat/store/send-progress.states.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-06",
+      "level": "IT",
+      "tests": [
+        "scripts/e2e/send-progress.test.ts",
+        "scripts/e2e/send-progress.testfixture.ts"
+      ],
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/send-progress.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "VP-07",
+      "level": "UT",
+      "tests": [
+        "src/renderer/src/features/chat/lib/sessionEventState.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "tests": [
+        "src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "src/renderer/src/features/chat/reducer/chatReducer.model.test.ts",
+        "src/renderer/src/features/chat/reducer/chatReducer.parts.test.ts",
+        "src/renderer/src/features/chat/reducer/chatReducer.runtime-resilience.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-09",
+      "level": "UT",
+      "tests": [
+        "src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts",
+        "src/renderer/src/features/chat/store/chatStore.detached.test.ts",
+        "src/renderer/src/features/chat/store/chatStore.test.ts",
+        "src/renderer/src/features/chat/store/chatStore.listen.test.ts",
+        "src/renderer/src/features/chat/store/chatStore.planOwner.test.ts",
+        "src/renderer/src/features/chat/store/chatStore.panelTiles.test.ts",
+        "src/renderer/src/features/chat/store/chatStore.concurrency.order.test.ts",
+        "src/renderer/src/app/hooks/useSessionCompletion.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-10",
+      "level": "UT",
+      "tests": [
+        "src/renderer/src/features/chat/components/transcript/TranscriptViewport.transition.test.ts",
+        "src/renderer/src/features/chat/harnesses/common/transcript/RetryStatus.render.test.ts",
+        "src/renderer/src/features/chat/harnesses/opencode/transcript/AssistantSegment.render.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-11",
+      "level": "UT",
+      "tests": [
+        "src/renderer/src/features/skills/components/customize/ExtensionChoice.render.test.ts",
+        "src/renderer/src/features/skills/components/customize/ExtensionsCatalogView.interaction.test.ts",
+        "src/renderer/src/features/skills/components/customize/ProviderDetail.render.test.ts",
+        "src/renderer/src/features/skills/components/customize/mcpDetail.render.test.ts"
+      ],
+      "task": "T3"
+    },
+    {
+      "id": "VP-12",
+      "level": "ST",
+      "tests": [
+        "src/renderer/src/features/chat/store/session-events-screen.states.test.ts"
+      ],
+      "task": "T4"
+    },
+    {
+      "id": "VP-13",
+      "level": "AT",
+      "tests": [
+        "scripts/e2e/session-events-screen.test.ts",
+        "scripts/e2e/session-events-screen.golden.json",
+        "scripts/e2e/session-events-screen-source.test.ts"
+      ],
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/session-events-screen.test.ts scripts/e2e/session-events-screen-source.test.ts",
+      "task": "T4"
+    },
+    {
+      "id": "VP-14",
+      "level": "AT",
+      "tests": [
+        "scripts/e2e/processor-turns.test.ts",
+        "scripts/e2e/processor-turns.golden.json",
+        "scripts/e2e/processor-turns.testfixture.ts"
+      ],
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/processor-turns.test.ts",
+      "task": "T4"
+    },
+    {
+      "id": "VP-15",
+      "level": "UT",
+      "tests": [
+        "src/renderer/src/features/chat/components/transcript",
+        "src/renderer/src/features/chat/harnesses/claude/transcript",
+        "src/renderer/src/features/chat/harnesses/opencode/transcript"
+      ],
+      "task": "T4"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "A1",
+      "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+      "lines": "69-71",
+      "cite": "D-003 \"running 을 못 본 보내기는 거절·오류·회수·실패 영수증으로도 끝난다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "A2",
+      "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+      "lines": "78-80",
+      "cite": "AC3 \"에이전트가 받은 뒤 일을 모두 놓으면 꺼진다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "A3",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "lines": "1064-1065",
+      "cite": "AC1 \"보낸 순간 스피너와 상태 표시가 보인다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "A4",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "lines": "1673-1678",
+      "cite": "AC3 \"에이전트가 받은 뒤 일을 모두 놓으면 꺼진다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "A5",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "lines": "1780",
+      "cite": "AC2 \"이 창이 보내지 않은 응답은 running 에서 켜진다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "A6",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "lines": "1789-1791",
+      "cite": "AC2 \"시작 시각과 전송 앵커는 보낸 순간 한 번 선다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "A7",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "lines": "1799-1801",
+      "cite": "AC4 \"앞 응답의 늦은 끝이 새 진행을 끄지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "A8",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "lines": "1827-1829",
+      "cite": "AC3 \"답변을 시작하지 못하면 오류와 함께 꺼진다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "A9",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "lines": "1836-1838",
+      "cite": "AC3 \"답변을 시작하지 못하면 오류와 함께 꺼진다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "A10",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "lines": "1847",
+      "cite": "AC3 \"에이전트가 받은 뒤 일을 모두 놓으면 꺼진다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "A11",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "lines": "1851-1857",
+      "cite": "AC3 \"보낸 메시지가 거절되거나 회수되면 꺼진다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "A12",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "lines": "1965",
+      "cite": "AC4 \"멈춘 뒤 늦은 running 이 켠 표시는 빈 점유에 꺼진다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "A13",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "lines": "2233",
+      "cite": "AC3 \"에이전트가 받은 뒤 일을 모두 놓으면 꺼진다\" — 불러온 대화",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "B1",
+      "file": "src/renderer/src/features/chat/store/chatStore.ts",
+      "lines": "920-922",
+      "cite": "AC3 \"기다리던 다음 새 대화가 나간다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "B2",
+      "file": "src/renderer/src/features/chat/store/chatStore.ts",
+      "lines": "933",
+      "cite": "AC3 \"끝난 보내기의 남은 답변 글이 다음 답변에 붙지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "B3",
+      "file": "src/renderer/src/features/chat/store/chatStore.ts",
+      "lines": "1052-1054",
+      "cite": "D-003 \"대기열에 오르면 받은 것이다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/send-progress.states.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "B4",
+      "file": "src/renderer/src/features/chat/store/chatStore.ts",
+      "lines": "1168-1171",
+      "cite": "AC3 \"점유가 풀리면 꺼지고 다음 새 대화가 나간다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/send-progress.states.test.ts src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "B5",
+      "file": "src/renderer/src/features/chat/store/chatStore.ts",
+      "lines": "1360",
+      "cite": "AC5 \"진행 중에는 새 대화를 두 번 보내지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "B6",
+      "file": "src/renderer/src/features/chat/store/chatStore.ts",
+      "lines": "2028",
+      "cite": "AC3 \"점유가 풀리면 꺼진다\" — 분리 시작",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/chatStore.detached.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "B7",
+      "file": "src/renderer/src/features/chat/store/chatStore.ts",
+      "lines": "2086-2087",
+      "cite": "AC1 \"보낸 순간 스피너와 상태 표시가 보인다\" — 이어가기 초안",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "E1",
+      "file": "src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx",
+      "lines": "1359-1360",
+      "cite": "AC6 \"빈 자리는 진행 표시 아래에 남는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/components/transcript/TranscriptViewport.transition.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "E2",
+      "file": "src/renderer/src/features/chat/harnesses/claude/transcript/Timeline.tsx",
+      "lines": "102-105",
+      "cite": "AC6 \"진행 표시는 답변 바로 아래에 선다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "E3",
+      "file": "src/renderer/src/features/chat/harnesses/common/transcript/RetryStatus.tsx",
+      "lines": "9-14",
+      "cite": "AC1 \"다시 시도 중이면 몇 번째인지와 사유가 상태 표시 위에 보인다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/harnesses/common/transcript/RetryStatus.render.test.ts",
+      "task": "T2"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/renderer/src/features/chat/store/chatStore.ts",
+      "old": "    dispatchActive({ type: 'BEGIN_TURN' })\n",
+      "new": "",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/send-progress.states.test.ts",
+      "reason": "AC1 — 저장된 대화의 보내기가 진행을 켜지 않는다",
+      "task": "T1"
+    },
+    {
+      "id": "M2",
+      "file": "src/renderer/src/features/chat/store/chatStore.ts",
+      "old": "session: chatReducer(chatReducer(entry.session, { type: 'BEGIN_TURN' }), {",
+      "new": "session: chatReducer(entry.session, {",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/send-progress.states.test.ts",
+      "reason": "AC1 — 새 대화의 첫 메시지가 진행을 켜지 않는다",
+      "task": "T1"
+    },
+    {
+      "id": "M3",
+      "file": "src/renderer/src/features/chat/store/chatStore.ts",
+      "old": "session: chatReducer(chatReducer({ ...base.session, ...settings }, { type: 'BEGIN_TURN' }), {",
+      "new": "session: chatReducer({ ...base.session, ...settings }, {",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/chatStore.detached.test.ts",
+      "reason": "AC1 — 분리 시작한 대화가 진행을 켜지 않는다",
+      "task": "T1"
+    },
+    {
+      "id": "M4",
+      "file": "src/renderer/src/features/chat/store/chatStore.ts",
+      "old": "        settleEndedSend(key, false)\n",
+      "new": "        releaseNewChatGate(key)\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts",
+      "reason": "AC4 — 앞 응답의 끝이 준비 중인 새 대화의 차례를 넘긴다",
+      "task": "T1"
+    },
+    {
+      "id": "M5",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "old": "  sendStage: null,\n  turnInputKeys: [],",
+      "new": "  turnInputKeys: [],",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+      "reason": "D-003 — 꺼진 뒤 단계가 남아 다음 응답의 끝을 무시한다",
+      "task": "T1"
+    },
+    {
+      "id": "M6",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "old": "              sendStage: state.sendStage,\n",
+      "new": "",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+      "reason": "D-003 — 이력을 다시 불러올 때 단계를 잃어 표시가 남는다",
+      "task": "T1"
+    },
+    {
+      "id": "M7",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "old": "        sendStage: 'sent',",
+      "new": "        sendStage: 'taken',",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+      "reason": "형제 값 — 보낸 직후 온 앞 응답의 빈 점유가 새 진행을 끈다",
+      "task": "T1"
+    },
+    {
+      "id": "M8",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "old": "{ ...state, sendStage: 'taken' }",
+      "new": "{ ...state, sendStage: 'sent' }",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+      "reason": "형제 값 — 대기열에 오른 입력이 빈 점유에도 켜진 채 남는다",
+      "task": "T1"
+    },
+    {
+      "id": "M9",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "old": "        sendStage: 'stopped',",
+      "new": "        sendStage: 'taken',",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+      "reason": "형제 값 — 멈춘 뒤 늦은 running 이 켠 표시가 남는다",
+      "task": "T1"
+    },
+    {
+      "id": "M10",
+      "file": "src/renderer/src/features/chat/harnesses/claude/transcript/Timeline.tsx",
+      "old": "      {inflight && (\n        <div className=\"flex flex-col gap-2.5 pt-[16px]\">\n          <RetryStatus />\n          <PendingAssistantStatus />\n        </div>\n      )}\n      {hasPending && (\n        <div className=\"pt-[24px]\">\n          <PendingSteerTurn items={pendingSteer!} onRestoreDraft={onRestoreSteerDraft} />\n        </div>\n      )}\n",
+      "new": "      {hasPending && (\n        <div className=\"pt-[24px]\">\n          <PendingSteerTurn items={pendingSteer!} onRestoreDraft={onRestoreSteerDraft} />\n        </div>\n      )}\n      {inflight && (\n        <div className=\"flex flex-col gap-2.5 pt-[16px]\">\n          <RetryStatus />\n          <PendingAssistantStatus />\n        </div>\n      )}\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts -t \"0367 AT-02\"",
+      "reason": "AC6 — 다음 차례를 기다리는 메시지가 진행 표시 위로 올라간다",
+      "task": "T2"
+    },
+    {
+      "id": "M11",
+      "file": "src/renderer/src/features/chat/harnesses/claude/transcript/Timeline.tsx",
+      "old": "      {hasPending && (\n        <div className=\"pt-[24px]\">\n          <PendingSteerTurn items={pendingSteer!} onRestoreDraft={onRestoreSteerDraft} />\n        </div>\n      )}\n      {error && (\n        <div className=\"pt-[16px]\">\n          <TurnErrorBanner error={error} />\n        </div>\n      )}\n",
+      "new": "      {error && (\n        <div className=\"pt-[16px]\">\n          <TurnErrorBanner error={error} />\n        </div>\n      )}\n      {hasPending && (\n        <div className=\"pt-[24px]\">\n          <PendingSteerTurn items={pendingSteer!} onRestoreDraft={onRestoreSteerDraft} />\n        </div>\n      )}\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts -t \"0367 AT-02\"",
+      "reason": "AC6 — 오류가 기다리는 메시지 위로 올라간다",
+      "task": "T2"
+    },
+    {
+      "id": "M12",
+      "file": "src/renderer/src/features/chat/harnesses/claude/transcript/Timeline.tsx",
+      "old": "          <RetryStatus />\n",
+      "new": "",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts -t \"0367 AT-01\"",
+      "reason": "AC1 — Claude 화면에서 재시도 안내가 사라진다(0326 이 잃은 것)",
+      "task": "T2"
+    },
+    {
+      "id": "M13",
+      "file": "src/renderer/src/features/chat/harnesses/opencode/transcript/Timeline.tsx",
+      "old": "          <RetryStatus />\n",
+      "new": "",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts -t \"0367 AT-01\"",
+      "reason": "AC1 — OpenCode 화면에서 재시도 안내가 사라진다",
+      "task": "T2"
+    },
+    {
+      "id": "M14",
+      "file": "src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx",
+      "old": "          <div\n            ref={footerRef}\n            data-reserve-spacer={reserveSpacerPx > 0 ? '' : undefined}\n            style={reserveSpacerPx > 0 ? { minHeight: reserveSpacerPx } : undefined}\n          >\n",
+      "new": "          {reserveSpacerPx > 0 && (\n            <div data-reserve-spacer=\"\" style={{ minHeight: reserveSpacerPx }} />\n          )}\n          <div ref={footerRef}>\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts -t \"0367 AT-02\"",
+      "reason": "AC6 — 여백이 진행 표시 위에 선다(지금 코드의 형태)",
+      "task": "T2"
+    },
+    {
+      "id": "M15",
+      "file": "src/renderer/src/features/chat/harnesses/common/transcript/UserMessage.tsx",
+      "old": "        </UserBubbleText>\n      )}\n",
+      "new": "        </UserBubbleText>\n      )}\n      {message.pending && <span>보내는 중</span>}\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts -t \"0367 AT-01\"",
+      "reason": "AC1 — 버블 아래에 전송 상태 글이 다시 선다",
+      "task": "T2"
+    },
+    {
+      "id": "M16",
+      "file": "src/renderer/src/features/skills/components/customize/ExtensionChoice.tsx",
+      "old": "        onToggle={() => onToggle?.(backend, resource)}\n      />\n",
+      "new": "        onToggle={() => onToggle?.(backend, resource)}\n      />\n      {resource.status === 'failed' && <span>연결 실패</span>}\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/skills/components/customize/ExtensionDetail.stateText.test.ts",
+      "reason": "AC7 — 토글 옆에 상태 글이 다시 선다",
+      "task": "T3"
+    },
+    {
+      "id": "M17",
+      "file": "src/renderer/src/features/skills/components/customize/NativeResourceDetail.tsx",
+      "old": "      {resource.description && <p>{resource.description}</p>}\n",
+      "new": "      <p>{tr(`chat.nativeResources.${state.status}`)}</p>\n      {resource.description && <p>{resource.description}</p>}\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/skills/components/customize/ExtensionDetail.stateText.test.ts",
+      "reason": "AC7 — 하네스 MCP 본문이 상태를 다시 말한다",
+      "task": "T3"
+    },
+    {
+      "id": "M18",
+      "file": "src/renderer/src/features/skills/components/customize/McpDetail.tsx",
+      "old": "      <p className=\"mt-p7 text-body leading-relaxed text-ink2\">\n",
+      "new": "      {connection && <p>{tr(`chat.nativeResources.${connection.status}`)}</p>}\n      <p className=\"mt-p7 text-body leading-relaxed text-ink2\">\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/skills/components/customize/ExtensionDetail.stateText.test.ts",
+      "reason": "AC7 — 사용자 MCP 본문이 상태를 다시 말한다",
+      "task": "T3"
+    },
+    {
+      "id": "M19",
+      "file": "src/renderer/src/features/skills/components/customize/ProviderDetail.tsx",
+      "old": "      {presentation.body && (\n",
+      "new": "      <p>{tr(meta.statusKey)}</p>\n      {presentation.body && (\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/skills/components/customize/ExtensionDetail.stateText.test.ts",
+      "reason": "AC7 — 내장 서비스 본문이 상태를 다시 말한다",
+      "task": "T3"
+    },
+    {
+      "id": "M20",
+      "file": "src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.tsx",
+      "old": "      {view.loading && <p role=\"status\">{tr('background.loading')}</p>}\n",
+      "new": "      {state.connection !== 'connected' && <p role=\"status\">{state.connection}</p>}\n      {view.loading && <p role=\"status\">{tr('background.loading')}</p>}\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.stateText.test.ts",
+      "reason": "AC8 — 백그라운드 작업 패널이 연결 상태를 다시 설명한다",
+      "task": "T3"
+    }
+  ],
+  "equivalents": []
+}

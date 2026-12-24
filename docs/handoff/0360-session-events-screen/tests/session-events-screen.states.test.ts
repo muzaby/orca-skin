@@ -2,7 +2,7 @@
 // 구현자 수정 불가).
 //
 // 실제 화면 store(`chatActions.send` · `ingestChatEvent`)에 창 세션 이벤트를 넣고 상태를 본다(plan §10-C H1~H12).
-// - 보낸 직후: 대화에 '보내는 중' 사용자 메시지(`pending: true`)가 제자리에 바로 서고 진행 표시는 꺼져 있다(D-004).
+// - 보낸 직후: 대화에 보류 사용자 메시지(`pending: true`)가 제자리에 바로 선다(D-004). 그때의 진행 표시는 0367 이 정한다(S-12).
 // - `prompt.accepted` 가 그 메시지를 같은 자리에서 정식(`id` = 메시지 묶음 키, `pending` 없음)으로 바꾼다. `prompt.cancelled` 는
 //   지운다.
 // - 진행 = 채널 세션 running · requires_action, 끝 = 채널 세션 idle(끝 사유) 하나. 모델 출력 · 사용량 · 하위 세션 상태 · 끝 사유
@@ -12,8 +12,7 @@
 //   가리키고 실패 파트는 한 번이다(D-005 · D-006).
 // - ΔV3(R2): 끝 조각은 같은 id 의 시작 조각이 대화에 있고 끝 조각이 아직 없으면 쓴다 — 시작 조각이 이 창에서 생겼든 불러온
 //   대화(`LOAD_SESSION`)에 있었든 같다. 이미 닫힌 구간의 다음 끝은 결과를 바꾸지 않는다(첫 끝이 결과).
-// - ΔV3(R7): 보내는 중은 진행 표시가 아니지만 보내기 진행이다 — 새 대화의 첫 메시지가 삽입 전이면 실패 초안이 아니고,
-//   거절되면 실패 초안이다.
+// - ΔV3(R7): 새 대화의 첫 메시지가 삽입 전이면 실패 초안이 아니고, 거절되면 실패 초안이다.
 // - ΔV3(R8): 세션 완료 표시(끝 구독)는 끝남으로 닫힌 idle 에서만 — 중단·실패는 완료가 아니다.
 // - ΔV4(R7): 에이전트 호스트를 잃으면 보내는 중 메시지는 거절처럼 풀린다 — 버블이 지워지고 글이 입력창으로 돌아오며 오류가
 //   보인다.
@@ -135,13 +134,11 @@ describe('0360 ST-01 화면 상태 전이', () => {
     expect(chatActions.send('안녕')).toBe(true)
     expect(messages()).toHaveLength(1)
     const id = sentId('안녕')
-    expect(inflight()).toBe(false)
 
     ingest(accepted([id], 'u:k1', '안녕'))
     expect(messages().map((m) => [m.id, m.role, m.pending ?? false, textOf(m)])).toEqual([
       ['u:k1', 'user', false, '안녕']
     ])
-    expect(inflight()).toBe(false)
 
     ingest(running())
     expect(inflight()).toBe(true)
