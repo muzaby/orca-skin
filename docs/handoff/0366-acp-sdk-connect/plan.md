@@ -10,13 +10,13 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-23 |
 | 매핑 | H5 4단계 다섯 분할 중 5(마지막) — 세션 처리기와 어댑터를 ACP SDK 연결로 잇고 손으로 만든 ACP 포트를 지운다. 동작 보존(달라지는 것은 §8-B 가 전부) · Claude 구현(D-011) |
-| 상태 | READY — V1 |
+| 상태 | READY — V1 + ΔV1(verify 1 RETURN_TO_PLAN 정정 · §20) |
 | V mode | `Baseline V` — SDK 연결 · 연결을 건너는 값 · 새 모듈 둘은 NEW, 채널 내리기 · 중단 · 실패 · 앱 종료 · 두 어댑터의 답 · 앞 포트 계약은 CHANGED, 골든 · 바뀌지 않은 앞 보호 사본 · 실행 경계는 INHERITED(REGRESSION) |
 | 기준 V | `none`(앞 계약 상속 — 0332~0365, 모두 @`4621983`) |
-| 이번 V revision | `V1` |
-| 유효 V | `V1` |
+| 이번 V revision | `ΔV1` — 결정 D-093 · AC7 · 보호 원본 하나(ST-05) · 등록 변이(M15 의 원문 · M16 · M17 을 빼고 M22~M24) · §10 의 앱 종료 자리. 노드 · pair · 핵심 자리의 수는 그대로다 |
+| 유효 V | `V1 + ΔV1` |
 | 기준 커밋 | `4621983`(0365 verify 3 PASS) |
-| gate | `gate.json` · 보호 시험 `tests/` 8 파일(시험 7 · 공용 시험 도구 1) + 앞 원본 S-12 49(게이트 안 41) · 예산 600초(사용자 PC) · 이 PC 시제품 약 208 s(§19) |
+| gate | `gate.json` · 보호 시험 `tests/` 8 파일(시험 7 · 공용 시험 도구 1) + 앞 원본 S-12 49(게이트 안 41) · 예산 600초(사용자 PC) · 이 PC 시제품 167 s(ΔV1 · §19) |
 
 # Part I — Product & UX Contract
 
@@ -68,10 +68,11 @@
 | D-086 | 사용자 응답 요청은 모든 어댑터가 연결로 묻는다. 이미 취소된 요청은 보내지 않는다. 답하지 못한 요청과 취소된 뒤의 답은 거부다. 복구한 OpenCode 세션도 Orcinus orca 세션 id 로 묻는다 | SDK 는 이미 취소된 신호로도 요청을 보낸다. 복구한 세션은 지금 묻지 못하고 거부된다(0363 plan §6 이 찾은 결함) — 묻는 길이 하나가 되면 거부를 남기는 데 분기가 따로 든다 | ADR-023 · SDK `core/jsonrpc.js:520-531` · 설계 턴 | ACTIVE | 0355 D-002 의 "권한 메서드가 없는 client 면 승인 게이트가 없다" 를 대체 |
 | D-087 | 그림자 기록기와 `acp.update` 정보 로그를 지운다. 새 로그는 둘이다 — 넘기지 못한 입력의 원 오류 `acp.prompt.unsent`(error), 받는 쪽 실패 `acp.update.failed`(warn, 본문 없음) | 처리기가 유일한 client 다. 그 로그를 읽는 코드 · 도구 · 문서는 없다 | 설계 턴 | ACTIVE | 0347 D-004 의 그림자 기록기를 대체 |
 | D-088 | 중단은 진행 중인 시도에만 걸린다 — 채널이 없을 때(재시도 대기 · 채널이 내려가는 중) 건 중단은 다음 입력을 막지 않는다 | 기준은 그다음 입력이 한 번 `submission_cancelled:before-spawn` 으로 실패한다(기준 트리에서 재현) | 설계 턴 | ACTIVE | — |
-| D-089 | 앱 종료는 쉬는 채널과 도는 채널을 함께 닫고, 모두의 `retired()` 를 기다린 뒤 저장을 비운다 | 기준은 닫기가 동기라 바로 저장을 비운다. 연결에서는 닫으며 낸 것이 그 뒤에 닿는다 | D-080 · 설계 턴 | ACTIVE | — |
+| D-089 | 앱 종료는 쉬는 채널과 도는 채널을 함께 닫고, 모두의 `retired()` 를 기다린 뒤 저장을 비운다 | 기준은 닫기가 동기라 바로 저장을 비운다. 연결에서는 닫으며 낸 것이 그 뒤에 닿는다 | D-080 · 설계 턴 | ACTIVE | 기다리는 범위는 D-093(ΔV1) |
 | D-090 | ACP 밖에 남기는 것 — 채널 수명(`run()` · `close()`) · 하네스 자원 조회 · 흉내만 쓰는 옛 입력 길 · 턴 요청의 콜백 셋(`onPermissionModeChanged` · `onWaitPhase` · `recovery.onPrompt`) | 콜백 셋은 처리기가 채널에서 받던 사실(D-015)이 아니라 턴 요청의 인자다. 옛 입력 길은 흉내를 prompt 로 옮기면 함께 없어진다 | 설계 턴 | ACTIVE | — |
 | D-091 | ADR-030 은 `docs/decisions/030-acp-sdk-connect.md` 다. 앞 ADR 여덟(015 · 017 · 018 · 019 · 023 · 026 · 027 · 028)은 본문을 두고 상태와 링크만 고친다 | ADR 은 그때의 판단 기록이다. 여덟은 손으로 만든 포트나 "H5 가 붙인다" 를 말한다 | D-010 · `docs/AGENTS.md` · 설계 턴 | ACTIVE | D-010 의 목록에 다섯을 더한다 |
 | D-092 | 보호 시험이 기대는 새 이름은 `LiveTurn.agent` · 확장 요청 `session/cancel_result` · `_meta` 의 `prelude` 키 · `SessionRuntime.retired()` · 공용 시험 도구다. 나머지는 이미 있는 이름이다. 내부 이름과 파일 나눔은 구현자가 고른다 | 시험이 배선을 잠그면 구현자가 고를 수 없다 | D-018 · 설계 턴 | ACTIVE | — |
+| D-093 | (ΔV1) 앱 종료는 아직 내려가는 채널을 모두 기다린다 — 종료 전에 어느 길로 내려가기 시작했든 같다. 채널이 내려가기 시작하면 그 런타임을 내준 감독자가 알고, 다 내려갈 때까지 붙든다. 먼저 닫는 쪽(설치 준비 · 폐기 · 반납)은 기다리지 않는다 | 기준은 닫는 호출 안에서 종료 알림까지 끝나, 어느 길로 닫혀도 저장을 비우기 전이었다. 닫는 자리마다 알리게 하면 빠지는 자리가 생긴다(§20) | verify 1 D1 · 설계 턴 | ACTIVE | D-089 가 기다리는 범위를 넓힌다 |
 
 ### 3-1. 끝 상태 — typecheck 와 AT-02 가 본다
 
@@ -94,8 +95,9 @@
   - 앞 ADR 은 셋이 아니라 여덟이다(D-091).
   - 중단 · 닫기 · 실패 · 앱 종료의 차례를 계약으로 정했다(D-080~D-085 · D-089).
   - DRAFT §7 의 참조 브랜치는 지워져 PR 676 의 head(`5ec17a1`)로만 볼 수 있다.
+- ΔV1(verify 1 RETURN_TO_PLAN, §20): 새 결정 D-093, 대체 0. D-089 의 문장은 그대로다 — 기다리는 범위를 넓혔다.
 - 이번 턴에 언급되지 않았지만 유지: 앞 네 plan §3 의 ACTIVE 결정 전부(이 handoff 의 몫은 첫 표).
-- **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-008 ↔ AC1 · AC13, D-004 · D-078 · D-087 ↔ AC2, D-079 ↔ AC3, D-080 ↔ AC4, D-081 · D-082 · D-088 ↔ AC5, D-084 · D-085 ↔ AC6, D-089 ↔ AC7, D-012 · D-015 · D-025 ↔ AC8, D-080 · D-084 · D-086 ↔ AC9 · AC10, D-083 ↔ AC11, D-010 · D-091 ↔ AC2. 분할 운영(D-011 · D-018 · D-020 · D-023 · D-024 · D-092)과 범위(D-090)는 AC 가 없다.
+- **`ACTIVE 결정 ↔ AC` 대조**: 충돌 0 — D-008 ↔ AC1 · AC13, D-004 · D-078 · D-087 ↔ AC2, D-079 ↔ AC3, D-080 ↔ AC4, D-081 · D-082 · D-088 ↔ AC5, D-084 · D-085 ↔ AC6, D-089 · D-093 ↔ AC7, D-012 · D-015 · D-025 ↔ AC8, D-080 · D-084 · D-086 ↔ AC9 · AC10, D-083 ↔ AC11, D-010 · D-091 ↔ AC2. 분할 운영(D-011 · D-018 · D-020 · D-023 · D-024 · D-092)과 범위(D-090)는 AC 가 없다.
 
 ## 4. 요구 비판적 검토
 
@@ -104,7 +106,7 @@
 | 요구가 원인을 겨냥하는가 | 타당 — 두 쪽이 ACP 메서드를 함수로 직접 부르고, 중단과 흉내의 승인은 그 함수 묶음도 지나지 않는다 | `session-runtime.ts:1308`(`live.interrupt()`) · `claude/mock.ts:59` |
 | 이미 기존 코드가 충족하는가 | 일부 — 값은 모두 ACP 다(0365). SDK 는 타입과 오류 클래스만 쓴다 | `acp-sdk.ts` · `rg` 로 `agent(` · `client(` 앱 0 |
 | 더 작은 해법이 있는가 | 없음 — 포트를 두고 안쪽만 SDK 로 감싸면 길이 둘이 된다. 연결 하나로 바꾸면 이름을 부르는 시험을 함께 옮겨야 한다 | 식별자 352 · 111 파일(§8) |
-| 한 handoff 에 담기는가 | 담긴다 — 게이트가 이 PC 에서 약 208 s 다. 생산 코드에서 큰 것은 처리기 한 파일이다 | §19 · `prototype.patch` |
+| 한 handoff 에 담기는가 | 담긴다 — 게이트가 이 PC 에서 약 208 s 다(ΔV1 — 167 s). 생산 코드에서 큰 것은 처리기 한 파일이다 | §19 · `prototype.patch` |
 | 선행 자료를 코드와 대조했는가 | 정정 넷 — §3 갱신 메모 | §8 |
 | ACTIVE 결정과 충돌하는가 | 없음 — 0359 · 0360 · 0363 · 0364 골든이 기대값 그대로 green 이다 | VP-01 |
 
@@ -135,7 +137,7 @@
 | 도구 승인 · 계획 검토 · 질문 | 연결의 요청으로 묻는다. 요청이 나가 있는 동안 사용자 응답 대기다 | 기준과 같다 |
 | 앱을 다시 열어 네이티브 id 가 다른 OpenCode 세션으로 복구한다 | 그 세션의 승인 · 질문도 앱 세션 id 로 묻는다 | 승인 카드가 뜬다 — 기준은 묻지 않고 거부했다(§8-B) |
 | 입력을 넘기지 못함 · 응답 중 실패 · 흐름 끊김 | 실패 하나를 알린다. 다시 보낼 수 있는 실패면 새 채널로 다시 보낸다 | 오류 카드의 분류와 재시도가 기준과 같다 |
-| 앱 종료 | 모든 채널의 끝과 사실을 받고 저장을 비운 뒤 내려간다 | 마지막 백그라운드 사실과 종료가 저장된다 — 기준과 같다 |
+| 앱 종료 | 모든 채널의 끝과 사실을 받고 저장을 비운 뒤 내려간다. 설치 준비 · 전체 중단처럼 종료 전에 내려가기 시작한 채널도 기다린다(ΔV1 · D-093) | 마지막 백그라운드 사실과 종료가 저장된다. 다시 열었을 때 죽은 작업이 실행 중으로 남지 않는다 — 기준과 같다 |
 | 개발 모드 흉내 | 실제 하네스와 같은 연결로 ACP 를 낸다 | 승인 대기가 사용자 응답 대기로 보인다(§8-B) |
 
 ### 파생 UX / 엣지케이스
@@ -168,7 +170,7 @@
 | SD-02 | ST-02 / AC4 | Given 채널이 닫으며 갱신 · 사실을 낸다 When 채널을 내린다 Then 그것과 채널 종료 알림이 다음 채널보다 먼저, 그 채널을 쓰던 턴에 온다. 버린 응답은 끝만 남는다. `retired()` 는 그 뒤에 풀린다 | 〃 | `teardownChannel` · 실행 종료 → `session/close` → 채널 종료 |
 | SD-03 | ST-03 / AC5 | Given 답하는 중 When 중단한다 Then 하네스가 멈추기를 기다리지 않고 채널이 중단을 받을 때까지 낸 것을 받은 뒤 턴이 끝난다. 남은 입력은 앎 · 모름 · 실패를 구별해 뒤에 알린다. 먼저 끝난 턴 뒤의 턴과 채널이 없을 때 건 중단 뒤의 입력은 그대로다 | 〃 | `markAborted` → `session/cancel` · `cancel_result` · `delivered` |
 | SD-04 | ST-04 / AC6 | Given 채널이 실패를 여러 길로 알린다 When 턴이 끝난다 Then 실패는 하나이고 먼저 온 것이다. 넘기지 못한 입력은 어댑터의 분류로 창 오류와 재시도가 정해진다. 관찰자가 실패한 채널은 그 뒤를 버린다 | 〃 · `tests/acp-prompt-failure.test.ts` → `app/chat-turn/` | prompt 거부 → 처리기 → 턴 조정자 → 창 |
-| SD-05 | ST-05 / AC7 | Given 쉬는 채널과 도는 채널 When 앱을 끝낸다 Then 함께 닫고, 둘이 닫으며 낸 사실과 연결 종료를 받은 뒤에 종료가 풀린다 | `tests/bootstrap.shutdown.test.ts` → `app/agent-host/` | `host.shutdown()` → 감독자 → 런타임 → `retired()` |
+| SD-05 | ST-05 / AC7 | Given 쉬는 채널과 도는 채널 When 앱을 끝낸다 Then 함께 닫고, 둘이 닫으며 낸 사실과 연결 종료를 받은 뒤에 종료가 풀린다. 종료 전에 이미 내려가기 시작한 채널도 어느 길이었든 같다 — ST-05 의 아홉 길(ΔV1 · D-093) | `tests/bootstrap.shutdown.test.ts` → `app/agent-host/` | 채널 내리기 → 감독자가 붙듦 → `host.shutdown()` → 감독자의 `retired()` |
 | AR-01 | IT-01 / AC8 | Given 두 하네스의 전 필드 표본 When 연결을 건넌다 Then 채널이 낸 원문과 처리기가 받은 값이 같다. 대조는 빠진 칸 · 버린 갱신 · JSON 이 옮기지 못하는 값을 잡는다 | `tests/acp-connection-values.test.ts` → `adapters/common/` · 0362 S-12 둘 | 어댑터 출력 → SDK 직렬화 · 검사 → 처리기 |
 | AR-02 | IT-02 / AC9 | Given Claude 채널 When 닫기 · 중단 · 작업 중지 · 늦은 입력 · 취소된 승인을 보낸다 Then 닫기의 답은 하던 응답의 끝 뒤에 오고, 중단의 결과 셋이 구별되고, 오류는 하네스의 메시지로, 넘기지 못한 입력은 분류로 온다. 취소된 승인은 묻지 않거나 허락이 아니다 | `tests/claude-adapter.acp-connection.test.ts` → `adapters/claude/` | 처리기 요청 → `agent()` 앱 → 하네스 SDK |
 | AR-03 | IT-03 / AC10 | Given OpenCode 채널 When 닫기 · 거부된 이어지는 입력 · 중단 뒤 권한 요청 · 복구한 세션의 권한과 질문이 온다 Then 끝이 거부보다 먼저 닿고, 거부에 공급자 원문이 없고, 중단 뒤에는 묻지 않고, 복구한 세션은 앱 세션 id 로 묻는다 | `tests/opencode-channel.acp-connection.test.ts` → `adapters/opencode/v1/` | 〃 |
@@ -185,6 +187,8 @@
 
 - 새 보호 시험이 현재 코드에서 실패함을 확인했다: 기준 트리(@`4621983`) worktree 의 사본 위치에서 시험 7 파일 45 사례 중 41 red 다. 설계 커밋에는 원본만 넣는다.
 - 남은 green 4 는 `acp-connection-values.test.ts` 전부다. SDK 와 공용 시험 도구만 쓰는 시험이라 지금도 통과한다 — 대조가 결함을 잡는 힘을 잠근다. 같은 pair(VP-08)의 0362 S-12 둘은 red 다.
+- ΔV1 의 실패 확인: r1 코드(@`9364b7c7`)에서 ST-05 11 사례 가운데 8 이 red 다. 여덟 모두 "채널이 닫기에 답하기 전에 종료가 풀렸다" 는 단언에서 멈춘다.
+- ΔV1 의 green 3 은 r1 이 이미 지키는 규칙을 잠근다: V1 의 두 사례와 "런타임은 두고 채널만 내리기".
 - S-12 사본은 원본과 같은 내용으로 설계 커밋에 들어간다(§19-S). 기준 트리에서 vitest 41 파일 237 사례 중 170 red 다 — 채널에 `agent` 앱이 없어서다.
 - 그 커밋의 파일만 둔 기준 트리에서 `tsc` node · test 0 오류, eslint 0 이다.
 - 공용 시험 도구(`acp-connection.testfixture.ts`)는 S-12 사본이 import 하므로 사본도 설계 커밋에 넣는다. SDK 만 쓰므로 생산 모듈의 결함을 가리지 않는다.
@@ -195,6 +199,7 @@
 - V mode 판정: Baseline V — 이 handoff 의 V 는 처음이다. 앞 handoff 의 노드를 바꾸는 곳은 CHANGED 로 적고 기준선을 단다.
 - 기준 V 상속 근거: 0347 · 0348 포트, 0350 처리기 상태, 0351~0357 내용 · 설정 · 입력 · 삽입 · 승인 · 백그라운드 · 취소, 0359 · 0360 골든, 0362~0365 H5 4단계 넷. 모두 @`4621983`.
 - `SUPERSEDED`로 분해한 pair: 해당 없음. 대체한 결정은 §3 이번 결정의 끝 칸에 있다.
+- ΔV1: 노드와 pair 는 그대로다. SD-05 의 계약이 늘어 VP-07 의 시험이 2 → 11 사례가 되고 등록 변이가 바뀌었다. 상위 결과(R-01 ↔ VP-01)는 r2 의 전체 게이트가 다시 본다.
 
 ### Node registry
 
@@ -206,7 +211,7 @@
 | SD-02 | SD | 채널 내리기(D-080) | CHANGED | 0360 D-008 · 0363 D-040 |
 | SD-03 | SD | 턴 중단(D-081 · D-082 · D-088) | CHANGED | 0357 SD-01 · 0350 ST-02 |
 | SD-04 | SD | 턴의 실패(D-084 · D-085) | CHANGED | 0353 SD-01 · 0364 D-062 · D-041 |
-| SD-05 | SD | 앱 종료(D-089) | CHANGED | 0361 종료 차례 |
+| SD-05 | SD | 앱 종료(D-089 · ΔV1 D-093) | CHANGED | 0361 종료 차례 |
 | AR-01 | AR | 연결을 건너는 값(D-012 · D-015 · D-025) | NEW | 0362 IT-03 · IT-04(표본) |
 | AR-02 | AR | Claude 채널의 답(D-080 · D-081 · D-084 · D-086) | CHANGED | 0353 · 0355 · 0357 |
 | AR-03 | AR | OpenCode 채널의 답 · 복구(〃) | CHANGED | 0348 · 0353 · 0355 · 0363 |
@@ -230,7 +235,7 @@
 | VP-04 | SD-02 ↔ ST-02 | REQUIRED | 내리기 → 하네스 닫기 → `session/close` → 채널 종료 → 다음 채널 | 〃 `ST-02` | C3 · C5 · M7 · M12 · M13 · M19 | T1 |
 | VP-05 | SD-03 ↔ ST-03 | REQUIRED | 중단 → `cancel` · `cancel_result` · `delivered` → 턴 끝 | 〃 `ST-03` | C1 · C7 · C8 · M9 · M10 | T1 |
 | VP-06 | SD-04 ↔ ST-04 | REQUIRED | 실패 → 처리기 → 조정자 → 창 오류 · 재시도 | 〃 `ST-04` · `tests/acp-prompt-failure.test.ts` | C2 · C4 · C5 · C9 · M14 | T1 |
-| VP-07 | SD-05 ↔ ST-05 | REQUIRED | 앱 종료 → 감독자 → 런타임 → `retired()` → 저장 비움 | `tests/bootstrap.shutdown.test.ts` | M15~M18 | T1 |
+| VP-07 | SD-05 ↔ ST-05 | REQUIRED | 앱 종료 → 감독자 → 런타임 → `retired()` → 저장 비움 · (ΔV1) 먼저 내려가기 시작한 채널 → 감독자 → `retired()` | `tests/bootstrap.shutdown.test.ts` | M15 · M18 · M22~M24(ΔV1) | T1 |
 | VP-08 | AR-01 ↔ IT-01 | REQUIRED | 채널 출력 → SDK 복제 · 검사 → 처리기 | `tests/acp-connection-values.test.ts` · 0362 S-12 둘 | M1 | T1 |
 | VP-09 | AR-02 ↔ IT-02 | REQUIRED | 처리기 요청 → Claude 채널 → 답 | `tests/claude-adapter.acp-connection.test.ts` | C11 · M3~M6 | T1 |
 | VP-10 | AR-03 ↔ IT-03 | REQUIRED | 처리기 요청 → OpenCode 채널 → 답 | `tests/opencode-channel.acp-connection.test.ts` | M2 | T1 |
@@ -241,7 +246,7 @@
 | VP-15 | MD-01 ↔ UT | REQUIRED | 채널의 agent 앱 규칙 칸 | 구현자 — `acp-agent-app.test.ts` | M1~M6 | T1 |
 | VP-16 | MD-02 ↔ UT | REQUIRED | 처리기의 client 앱 규칙 칸 | 구현자 — `acp-channel.test.ts` | M7~M11 | T1 |
 | VP-17 | MD-03 ↔ UT | REQUIRED | 어댑터 모듈 규칙 칸 | 구현자 — 기존 39 | C10 · C11 · M20 | T3 |
-| VP-18 | MD-04 ↔ UT | REQUIRED | 처리기 · 조정자 · 채팅 턴 · 종료 규칙 칸 | 구현자 — 기존 29 | C1~C9 · M12~M19 · M21 | T3 |
+| VP-18 | MD-04 ↔ UT | REQUIRED | 처리기 · 조정자 · 채팅 턴 · 종료 규칙 칸 | 구현자 — 기존 29 | C1~C9 · M12~M15 · M18 · M19 · M21~M24 | T3 |
 | VP-19 | MD-05 ↔ UT | REGRESSION | 선언 → 지표 → `inventory.md` | 기존 시험 · `--check` | — | T3 |
 
 `NOT_REQUIRED` 없음. pair 의 시험 · 핵심 자리 · 작업은 `gate.json` 과 같다(§19).
@@ -250,7 +255,7 @@
 
 # Part II — Technical Design
 
-> 좌표에 `@4621983` 가 없으면 `prototype.patch` 와 보호 사본을 붙인 트리의 줄이다.
+> 좌표에 `@4621983` 가 없으면 ΔV1 시제품의 줄이다 — r1(`9364b7c7`)에 [`prototype-dv1.patch`](prototype-dv1.patch) 를 붙인 트리(§20). V1 의 좌표는 `f8f7497e` 의 이 문서에 있다.
 
 ## 8. 조사 결과
 
@@ -275,7 +280,7 @@
 | 손으로 만든 포트의 이름 넷 | TypeScript 식별자(`acpClient` · `AcpClientPort` · `AcpAgentPort` · `createAcpShadow`), `app/src` · `app/scripts` | 352(111 파일) | 생산 43(13 파일) · 시험과 표본 305(96) · 실기 도구 4(2) |
 | 그 이름이 남는 곳 | 같은 방법, 시제품 | 8(7 파일) | 골든 하네스의 시험 입력 이름 — `app/scripts/e2e/` 뿐 |
 | 채널을 만드는 생산 자리 | `new SessionRuntime(` | 1 | `chat-turn/runtime-entry.ts:57` — 생성자 인자를 지워도 부르는 쪽이 하나다 |
-| 채널을 내리는 생산 자리 | `teardownChannel` · `close()` · `interrupt()` 호출 | 13 | `post-turn.ts:203 · 227` · `runtime-entry.ts:60 · 92` · `send.ts:552 · 825` · `turn-coordinator.ts:397` · `chat/abort.ts:15` · `runtime-pool.ts:89` · `supervisor.ts:277 · 304 · 313` · `bootstrap.ts` 설치 준비. 부르는 쪽은 모두 동기 그대로다 |
+| 채널을 내리는 생산 자리 | `teardownChannel` · `close()` · `interrupt()` 호출 | 13 | `post-turn.ts:203 · 227` · `runtime-entry.ts:60 · 92` · `send.ts:552 · 825` · `turn-coordinator.ts:397` · `chat/abort.ts:15` · `runtime-pool.ts:89` · `supervisor.ts:290 · 317 · 326` · `bootstrap.ts` 설치 준비. 부르는 쪽은 모두 동기 그대로다<br>(ΔV1) 그래서 종료 전에 여기서 닫힌 채널을 r1 의 종료가 놓쳤다. 자리마다 시험 사례를 맞췄다(§20) |
 | 앞 handoff 의 보호 시험이 부르는 옛 이름 · 옛 채널 모양 | 이름과 흉내 채널(`eventBatches` 없는 `LiveTurn`) | 49 | S-12 — §19-S |
 | 비보호 시험 | 같은 방법 | 54 | §11 이전 표 |
 
@@ -297,7 +302,7 @@
 - typecheck(node · web · test) 0 오류, eslint 0 오류, 저장소 검사기 넷(`check-doc-inventory` · `check-test-budgets` · `check-ui-thread` · `check-product-naming`) 통과.
 - 골든 여섯과 바뀌지 않은 앞 보호 사본 44 는 기대값 그대로 green 이다.
 - 시제품에 심은 항 변이 328 가운데 보호 시험과 모듈 시험이 모두 놓친 것은 타입이 막는 기본값 · 결과가 같은 변이 · 로그 · 이전부터 있던 조건 · 거둔 입력의 턴(§10 선언 경계)이다. 그 밖의 구멍은 보호 시험에 사례를 더해 막았다.
-- 게이트: 이 PC 에서 208 s(§19).
+- 게이트: 이 PC 에서 208 s. ΔV1 의 실측은 §19 · §20 이다.
 
 ### 8-B. 기준 트리와 달라지는 결과
 
@@ -306,7 +311,7 @@
 | 처리기 | 채널이 없을 때 건 중단 뒤의 입력이 정상으로 나간다. 기준은 `submission_cancelled:before-spawn` 으로 한 번 실패한다 | D-088 |
 | 처리기 | 넘기기 전에 멈춘 입력의 채널을 다음 입력에 다시 쓴다. 기준은 내리고 새로 띄운다 | D-081 — 거부가 "넘기지 않았다" 를 말한다 |
 | 처리기 | 관찰자가 실패한 채널이 그 뒤에 낸 것을 모두 버린다. 기준은 실패한 묶음까지만 버린다 | D-085 |
-| 처리기 | 채널 종료 알림 · 예약 비우기 · 턴의 끝이 하네스를 닫는 호출 안이 아니라 `session/close` 의 답 뒤에 온다 | D-080 |
+| 처리기 | 채널 종료 알림 · 예약 비우기 · 턴의 끝이 하네스를 닫는 호출 안이 아니라 `session/close` 의 답 뒤에 온다. 저장되는 값은 기준과 같다 — 앱 종료가 그 답을 모두 기다린다(ΔV1) | D-080 · D-089 · D-093 |
 | OpenCode | 복구한 세션의 승인과 질문이 사용자에게 간다. 기준은 묻지 않고 거부한다 | D-086 |
 | 흉내 | 승인을 기다리는 동안 사용자 응답 대기로 보이고, 답이 없으면 거절이다. 기준은 대기 표시가 없다 | D-078 · D-086 |
 | 로그 | `acp.update` 가 없어지고 `acp.prompt.unsent` · `acp.update.failed` 가 생긴다 | D-087 |
@@ -338,7 +343,7 @@ SessionRuntime ─ connectAcpChannel(live.agent, handlers) ─ client() 앱 ═ 
 
 내리기   live.close() → (남은 갱신) → session/close 의 답 → 프레임 마감 → 채널 종료 알림 → 연결 끊기 → 다음 채널
 중단     session/cancel → cancel_result(남은 입력 · 실패)      ·      delivered 의 답 → 프레임 마감
-앱 종료  도구 정착 → 모든 채널 내리기 → 모두의 retired() → 저장 비움
+앱 종료  도구 정착 → 모든 채널 내리기 → 감독자의 retired()(먼저 내려가기 시작한 채널까지) → 저장 비움
 ```
 
 ### Delta
@@ -349,7 +354,7 @@ SessionRuntime ─ connectAcpChannel(live.agent, handlers) ─ client() 앱 ═ 
 | 채널 내리기 | 동기 | `session/close` 의 답까지 받은 뒤 | 연결의 배달 | SD-02 ↔ ST-02 |
 | 중단 | `interrupt()` 의 답 | `session/cancel` + `cancel_result` + `delivered` | ACP 의 cancel 은 답이 없다 | SD-03 ↔ ST-03 |
 | 실패 | 같은 오류 객체 | 코드 · 메시지 · `data` 의 분류 | SDK 가 객체를 옮기지 않는다 | SD-04 ↔ ST-04 |
-| 앱 종료 | 닫고 바로 저장을 비운다 | `retired()` 를 기다린다 | 배달이 뒤로 갔다 | SD-05 ↔ ST-05 |
+| 앱 종료 | 닫고 바로 저장을 비운다 | 아직 내려가는 채널을 모두 기다린다(ΔV1 — r1 은 그때 풀 · 체인에 있는 런타임만 기다렸다) | 배달이 뒤로 갔다 | SD-05 ↔ ST-05 |
 | 값 | 같은 객체 | 복제하고 스키마로 검사한 값 | 〃 | AR-01 ↔ IT-01 |
 | 함께 보낸 입력 | 같은 동기 구간 | `prelude` 표시 | 메시지를 하나씩 배달한다 | AR-04 ↔ IT-04 |
 | 흉내 | 승인은 직접 호출 | 실제 하네스와 같은 연결 | D-078 | VP-11 `mock.acp` |
@@ -361,6 +366,7 @@ SessionRuntime ─ connectAcpChannel(live.agent, handlers) ─ client() 앱 ═ 
 | `agent/adapters/common/acp-agent-app.ts` | 채널의 SDK `agent()` 앱. 초기화 전 출력 모으기 · 넘기지 못한 입력의 분류 · 중단 결과 · 닫기의 답 | 채널의 처리 함수 묶음 → `AgentApp` | 어댑터 셋 |
 | `agent/features/sessions/acp-channel.ts` | 처리기의 SDK `client()` 앱. 요청 함수와 받는 함수 | `AgentApp` + 받는 함수 → `AcpChannel` | `session-runtime.ts` |
 | `agent/features/sessions/session-runtime.ts` | 채널의 수명 — 띄우기 · 내리기 · 중단 · 실패 · 묶기 | `AcpChannel` · 갱신 → 세션 이벤트 | 채팅 턴 · 감독자 |
+| `agent/features/sessions/supervisor.ts`(ΔV1) | 내준 런타임의 내려가는 채널을 붙든다 | 런타임의 "내려가기 시작함" → `retired()` | `bootstrap.ts` |
 | `agent/adapters/common/acp-prompt.ts` · `acp-requests.ts` · `acp-port.ts` | 묶기 표시 · 사용자 응답 요청 · 거부의 분류 | — | 어댑터 · 처리기 · 조정자 |
 
 - ACP SDK 는 지금처럼 프록시 둘(`agent/adapters/common/acp-sdk.ts` · `shared/acp/sdk.ts`)로만 들어온다.
@@ -373,12 +379,12 @@ SessionRuntime ─ connectAcpChannel(live.agent, handlers) ─ client() 앱 ═ 
 | V node / pair | 계약/필드 | SSOT | 누가 | 언제 강제 — 자리 목록 | 자리 검색 명령 · 제외 줄(사유) | 핵심 | 규칙 칸 → UT 입력 칸 | 실패 의미 |
 |---|---|---|---|---|---|---|---|---|
 | SD-01 · AR-01 / VP-03 · VP-08 · VP-15 · VP-16 | 연결의 수명 · 초기화 전 출력 · form | `acp-channel` · `agent-app` | 처리기 · 채널 | `runtime:929` · `acp-channel:67-90` · `agent-app:89-95 · 139-151` | census A · C | M1 · M8 — AC3 · D-079 | 연결 전 출력 있음 / 없음 · form 알림 / 안 알림 · 초기화 전에 닫힘 | 첫 갱신이 사라지거나 질문이 거부된다 |
-| SD-02 / VP-04 | 채널 내리기의 차례 | `runtime` `retire` | 처리기 | `runtime:609 · 918 · 961-962 · 1076 · 1085-1088 · 1144 · 1203-1210 · 1220-1252` · `acp-channel:115-118` | census A | `C3` · `C5` · M7 · M12 · M13 · M19 — AC4 · D-080 | 닫으며 낸 갱신 · 사실 · 늦은 끝 · 자동 응답 / 내리는 채널 있음 · 없음 | 마지막 사실을 잃거나 새 턴에 섞인다 |
-| SD-03 · AR-05 / VP-05 · VP-12 · VP-16 | 중단의 결과와 턴의 끝 | `runtime` `markAborted` · `endAborted` | 처리기 · 채널 | `runtime:609 · 1392-1417` · `acp-channel:91-114` · `agent-app:224-239` | census A · B · C | `C1` · `C7` · `C8` · M9 · M10 — AC5 · D-081 · D-082 · D-088 | 남은 입력: 있음 / 없음 / 모름 / 실패 · 중단한 턴이 먼저 끝남 · 채널 없음 | 답변의 꼬리나 되돌아올 입력을 잃는다 |
+| SD-02 / VP-04 | 채널 내리기의 차례 | `runtime` `retire` | 처리기 | `runtime:609 · 918 · 961-962 · 1076 · 1085-1088 · 1144 · 1203-1210 · 1220-1253` · `acp-channel:115-118` | census A | `C3` · `C5` · M7 · M12 · M13 · M19 — AC4 · D-080 | 닫으며 낸 갱신 · 사실 · 늦은 끝 · 자동 응답 / 내리는 채널 있음 · 없음 | 마지막 사실을 잃거나 새 턴에 섞인다 |
+| SD-03 · AR-05 / VP-05 · VP-12 · VP-16 | 중단의 결과와 턴의 끝 | `runtime` `markAborted` · `endAborted` | 처리기 · 채널 | `runtime:609 · 1396-1421` · `acp-channel:91-114` · `agent-app:224-239` | census A · B · C | `C1` · `C7` · `C8` · M9 · M10 — AC5 · D-081 · D-082 · D-088 | 남은 입력: 있음 / 없음 / 모름 / 실패 · 중단한 턴이 먼저 끝남 · 채널 없음 | 답변의 꼬리나 되돌아올 입력을 잃는다 |
 | SD-04 · AR-05 / VP-06 · VP-12 | 한 턴의 실패 | `runtime` `promptRejected` · 조정자 | 처리기 · 조정자 | `runtime:841 · 859 · 876-894 · 1014-1021 · 1127-1131 · 1167-1168` · `turn-coordinator.ts:635` | census A | `C2` · `C4` · `C5` · `C9` · M14 — AC6 · D-084 · D-085 | 실패의 길 다섯(세션 전 · 끝의 오류 · 하네스 종료 · 넘기지 못함 둘) · 관찰자 실패 둘 | 한 실패가 두 번 보이거나 재시도 판단이 바뀐다 |
-| SD-05 / VP-07 | 앱 종료 | `bootstrap.ts` `stopRuntimes` | 호스트 · 감독자 · 풀 · 런타임 | `bootstrap.ts:280 · 860-879` · `supervisor.ts:282 · 311-319` · `runtime-pool.ts:76` · `native-settings-lifecycle.ts:13` · `runtime:1257` | census A | M15~M18 — AC7 · D-089 | 쉬는 채널이 먼저 / 도는 채널이 먼저 닫힘 | 마지막 백그라운드 사실이 저장되지 않는다 |
+| SD-05 / VP-07 | 앱 종료 | `bootstrap.ts` `stopRuntimes` · `supervisor.ts` `retired`(ΔV1) | 호스트 · 감독자 · 런타임 | `bootstrap.ts:280 · 838 · 874-879` · `supervisor.ts:266-268 · 275 · 295` · `native-settings-lifecycle.ts:13` · `runtime:1250 · 1261` | census A · D | M15 · M18 · M22~M24 — AC7 · D-089 · D-093(ΔV1) | 쉬는 채널이 먼저 / 도는 채널이 먼저 닫힘 · (ΔV1) 먼저 내려가기 시작한 길 아홉 · 내려가는 채널 없음 · 같은 런타임의 다음 채널 | 마지막 백그라운드 사실이 저장되지 않는다 |
 | AR-02 · AR-03 / VP-09 · VP-10 | 거부와 답 | `agent-app` · `acp-port.ts` | 채널 | `agent-app:199-212 · 240-243 · 247-258` · `acp-prompt.ts:171 · 217 · 251 · 271` · `claude/adapter.ts:1001-1003` · `channel.ts:566-639` | census B · C | M3~M6 — AC9 · AC10 · D-080 · D-081 · D-084 | 인자 틀림 다섯 · `Error` / 다른 값 · 원인 있음 / 없음 · 넘긴 뒤 | 창 오류가 "Internal error" 가 된다 |
-| AR-02 · AR-03 · AR-05 / VP-09 · VP-10 · VP-12 | 사용자 응답 요청 | `acp-requests.ts` · `runtime` `channelHandlers` | 채널 · 처리기 | `agent-app:96-105 · 117-138` · `claude/adapter.ts:635` · `mock.ts:61` · `channel.ts:737` · `runtime:1333-1347` | census B · C | `C6` · `C11` · M2 — AC9 · AC10 · D-086 | 묻기 전 취소 / 답하기 전 취소 / 채널 내려감 / 답함 | 취소한 도구가 허락된다 |
+| AR-02 · AR-03 · AR-05 / VP-09 · VP-10 · VP-12 | 사용자 응답 요청 | `acp-requests.ts` · `runtime` `channelHandlers` | 채널 · 처리기 | `agent-app:96-105 · 117-138` · `claude/adapter.ts:635` · `mock.ts:61` · `channel.ts:737` · `runtime:1337-1351` | census B · C | `C6` · `C11` · M2 — AC9 · AC10 · D-086 | 묻기 전 취소 / 답하기 전 취소 / 채널 내려감 / 답함 | 취소한 도구가 허락된다 |
 | AR-03 · AR-04 / VP-10 · VP-11 | 복구한 세션의 id | `opencode/v1/adapter.ts` `route` | OpenCode | `opencode/v1/adapter.ts:331 · 347` · `channel.ts:136` · `agent-app:108 · 123 · 132` · `acp-background-facts.ts:24` | census B | `C10` — AC10 · D-086 | 네이티브 = 앱 / 다름 · 하위 세션 | 승인과 사실이 다른 대화로 간다 |
 | AR-04 · AR-05 / VP-11 · VP-12 | 함께 보낸 입력의 묶음 | `acp-prompt.ts` | 처리기 · 채널 | `runtime:833` · `acp-prompt.ts:74 · 190-196 · 240` | census A · B | M20 · M21 — AC11 · D-083 | 앞 입력만 · 앞 입력 + 본 입력 · 본 입력만 | 앞 입력이 따로 한 턴이 된다 |
 | AR-04 / VP-11 | 갱신 · 사실의 세션 id | `acp-background-facts.ts` · 두 어댑터 | 채널 | `claude/adapter.ts:565 · 1116 · 1126 · 1176 · 1232` · `channel.ts:265` | census B | 0363 · 0364 S-12 — AC11 | 〃 | 사실이 다른 대화에 기록된다 |
@@ -386,16 +392,16 @@ SessionRuntime ─ connectAcpChannel(live.agent, handlers) ─ client() 앱 ═ 
 | AR-05 / VP-12 | 처리기의 요청 함수 | `acp-channel` | 처리기 | `acp-channel:91-118` | census C | M11 — AC12 | 셸 중지 / 도구 호출 중지 / 백그라운드 전환 | 다른 일을 멈춘다 |
 | R-02 · AR-06 · AR-07 · MD-05 / VP-02 · VP-13 · VP-14 · VP-19 | 이름 · 문서 · 앞 계약 | §3-1 | 트리 전체 | 자리 없음 — 시험이 전부 훑는다 | — | — | — | 옛 포트가 조용히 돌아온다 |
 
-**census 세 벌**(저장소 루트, 시제품 트리 — 모두 종료 0 · 미분류 0 · 목록만 0). A 는 검색 89 · 운반 후보 61 · 목록 47 · 제외 14, B 는 검색 78 · 운반 후보 47 · 목록 41 · 제외 6, C 는 검색 47 · 운반 후보 43 · 제외 0 이다.
+**census 네 벌**(저장소 루트, ΔV1 시제품 트리 — 모두 종료 0 · 미분류 0 · 목록만 0). A 는 검색 93 · 운반 후보 64 · 목록 48 · 제외 16(ΔV1 이 술어에 `onRetiring` 을 더했다), B 는 검색 78 · 운반 후보 47 · 목록 41 · 제외 6, C 는 검색 47 · 운반 후보 43 · 제외 0, D(ΔV1 — 채널을 닫는 자리)는 검색 55 · 운반 후보 45 · 목록 41 · 제외 4 다.
 
 ```bash
 T=.agents/skills/handoff-verify/scripts/site_census.mjs; G="-g '!*.test.*' -g '!*.testfixture.*'"
-F=app/src/agent/features; R=$F/sessions/session-runtime.ts; H=$F/sessions/acp-channel.ts; B=app/src/agent/app/agent-host/bootstrap.ts
+F=app/src/agent/features; R=$F/sessions/session-runtime.ts; V=$F/sessions/supervisor.ts; H=$F/sessions/acp-channel.ts; B=app/src/agent/app/agent-host/bootstrap.ts
 C=app/src/agent/adapters/common; K=app/src/agent/adapters/claude; O=app/src/agent/adapters/opencode/v1
 # A — 처리기 쪽: 연결 · 내리기 · 중단 · 실패 · 앱 종료
-node $T --search "rg -n 'connectAcpChannel|\bretiring\b|\bobserverFailed\b|\bendedFrame\b|\bfailure !=|\bfailure =|PromptUnsent|promptRejected|acpClassifiedError|\bendAborted\b|\bdelivered\b|\bretired\b|\bretire\b|\bdelegateOf\b|\bdiscarded\b|closeAllLeaseRuntimes|closeIdleRuntimes|\bcloseAll\b|\bstopRuntimes\b|\bchannelHandlers\b|\bfinishChannel\b|deps\.shutdown\b|acpPromptRequest' $F app/src/agent/app app/src/node/app $G" \
-  --sites $R:609,$R:833,$R:841,$R:859,$R:885-886,$R:893,$R:918,$R:929,$R:961-962,$R:1014-1015,$R:1021,$R:1052,$R:1076,$R:1086-1088,$R:1123,$R:1127-1131,$R:1144,$R:1167-1168,$R:1203-1204,$R:1210,$R:1229,$R:1247-1249,$R:1257,$R:1400,$F/sessions/supervisor.ts:282,$F/sessions/supervisor.ts:311-319,$F/sessions/runtime-pool.ts:76,$H:110,app/src/node/app/native-settings-lifecycle.ts:13,$F/chat/turn-coordinator.ts:635,$B:280,$B:838,$B:860-879 \
-  --excluded $R:260,$R:383-387,$R:405,$R:1147,app/src/node/app/host-runtime.ts:106,app/src/agent/app/composer-catalog-error.ts:17,app/src/agent/app/handlers/composer-catalog.ts:43,$F/chat/turn-coordinator.ts:446-453,app/src/agent/app/chat-turn/discard.ts:35-38
+node $T --search "rg -n 'connectAcpChannel|\bretiring\b|\bonRetiring\b|\bobserverFailed\b|\bendedFrame\b|\bfailure !=|\bfailure =|PromptUnsent|promptRejected|acpClassifiedError|\bendAborted\b|\bdelivered\b|\bretired\b|\bretire\b|\bdelegateOf\b|\bdiscarded\b|closeAllLeaseRuntimes|closeIdleRuntimes|\bcloseAll\b|\bstopRuntimes\b|\bchannelHandlers\b|\bfinishChannel\b|deps\.shutdown\b|acpPromptRequest' $F app/src/agent/app app/src/node/app $G" \
+  --sites $R:609,$R:833,$R:841,$R:859,$R:885-886,$R:893,$R:918,$R:929,$R:961-962,$R:1014-1015,$R:1021,$R:1052,$R:1076,$R:1086-1088,$R:1123,$R:1127-1131,$R:1144,$R:1167-1168,$R:1203-1204,$R:1210,$R:1229,$R:1247-1250,$R:1261,$R:1404,$V:266-268,$V:275,$V:295,$H:110,app/src/node/app/native-settings-lifecycle.ts:13,$F/chat/turn-coordinator.ts:635,$B:280,$B:838,$B:874-879 \
+  --excluded $R:260,$R:383-387,$R:405,$R:1147,$R:1257,$V:59,app/src/node/app/host-runtime.ts:106,app/src/agent/app/composer-catalog-error.ts:17,app/src/agent/app/handlers/composer-catalog.ts:43,$F/chat/turn-coordinator.ts:446-453,app/src/agent/app/chat-turn/discard.ts:35-38
 # B — 어댑터 쪽: 출력 · 거부 · 묻기 · 세션 id · 묶음
 node $T --search "rg -n 'createAcpAgentOutput|acpAgentApp|routedNotification|acpPromptUnsentError|withClassifiedError|acpUserRequester|sendProviderValues|routeSessionId|ACP_PRELUDE_META|nextGroup|\broute\b|OO_CANCEL_RESULT|OO_DELIVERED' app/src/agent/adapters $H $G" \
   --sites $O/adapter.ts:331,$O/adapter.ts:347,$O/channel.ts:136,$O/channel.ts:265,$O/channel.ts:566-569,$O/channel.ts:614,$O/channel.ts:626,$O/channel.ts:639,$O/channel.ts:737,$O/channel.ts:897,$K/adapter.ts:565,$K/adapter.ts:631-635,$K/adapter.ts:1001-1003,$K/adapter.ts:1116,$K/adapter.ts:1126,$K/adapter.ts:1176,$K/adapter.ts:1232,$K/adapter.ts:1276,$K/mock.ts:58-61,$K/mock.ts:93,$C/acp-background-facts.ts:24,$C/acp-prompt.ts:74,$C/acp-prompt.ts:171,$C/acp-prompt.ts:190-196,$C/acp-prompt.ts:217,$C/acp-prompt.ts:240,$C/acp-prompt.ts:251,$C/acp-prompt.ts:271,$C/acp-agent-app.ts:108,$C/acp-agent-app.ts:123,$C/acp-agent-app.ts:132,$C/acp-agent-app.ts:229,$C/acp-agent-app.ts:236,$C/acp-agent-app.ts:256,$H:99,$H:111 \
@@ -403,11 +409,16 @@ node $T --search "rg -n 'createAcpAgentOutput|acpAgentApp|routedNotification|acp
 # C — 새 두 파일의 안쪽
 node $T --search "rg -nH '\bheld\b|\bopen\b|\bcancels\b|\banswering\b|aborted|\bhandlers\b|connection\b|\bform\b' $C/acp-agent-app.ts $H" \
   --sites $C/acp-agent-app.ts:89-146,$C/acp-agent-app.ts:199-269,$H:67-117
+# D — 채널을 닫는 자리(ΔV1). §20 의 표가 이 목록을 시험 사례와 맞춘다
+P=$F/sessions/runtime-pool.ts; N=app/src/agent/app/chat-turn
+node $T --search "rg -n '\bteardownChannel\(|\bretire\(|\bcloseEntry\(|untime\??\.close\(|\blive\??\.close\(|\bspawned\.close\(|pool\.(close|closeAll|evictToCapacity)\(|\bdiscardRuntime\(|\bdiscardLease\(|\breleaseRuntime\(|\bcloseIdleRuntimes\(|\bcloseAllLeaseRuntimes\(|\benforceCap\(' $F app/src/agent/app app/src/node/app $G" \
+  --sites $R:609,$R:616,$R:645-656,$R:748,$R:846-851,$R:861-865,$R:961,$R:1144,$R:1210,$R:1236,$R:1381,$V:263,$V:287-290,$V:295,$V:306-307,$V:317,$V:326,$V:340,$P:43,$P:51,$P:67,$P:75,$P:89,$B:379,$B:838,$B:874-875,$N/discard.ts:32,$N/send.ts:793,$N/send.ts:825,$N/runtime-entry.ts:60,$N/runtime-entry.ts:92,$N/post-turn.ts:203,$N/post-turn.ts:227 \
+  --excluded $R:700-707,$R:799
 ```
 
 - 술어는 식별자에서 시작한다. `.` 로 시작하는 일치는 `site_census.mjs` 가 주석으로 세어 빠진 자리를 알리지 않는다.
 
-제외 사유: A — `runtime:260` 오류 이름 · `383-387 · 405` 초기값 · `1147` 마감 방식 셋을 고르는 줄(값은 `1167` 이 정한다) · `host-runtime.ts:106` 원래 기다리는 바깥 종료 · `composer-catalog*` · `discard.ts` 이름만 같은 다른 값 · `turn-coordinator.ts:446-453` 끝에 실린 실패(0364, 불변). B — 상수 선언 넷 · 기본 인자 둘.
+제외 사유: A — `runtime:260` 오류 이름 · `383-387 · 405` · `supervisor.ts:59` 초기값 · `1147` 마감 방식 셋을 고르는 줄(값은 `1167` 이 정한다) · `1257` 알림 자리의 타입 · `host-runtime.ts:106` 원래 기다리는 바깥 종료 · `composer-catalog*` · `discard.ts` 이름만 같은 다른 값 · `turn-coordinator.ts:446-453` 끝에 실린 실패(0364, 불변). B — 상수 선언 넷 · 기본 인자 둘. D — 띄우다 버리는 채널 넷(연결 전이라 받을 사실이 없다).
 
 - **선언 경계**
   - 보낸 직후의 중단: prompt 바로 뒤에 온 중단은 그 입력이 이미 하네스에 넘어간 뒤일 수 있다. 그때는 진행 중인 일의 중단이다.
@@ -416,7 +427,9 @@ node $T --search "rg -nH '\bheld\b|\bopen\b|\bcancels\b|\banswering\b|aborted|\b
   - 넘기기 전에 거둔 입력의 턴이 끝난 뒤, 그 채널이 닫으며 낸 것은 프레임과 함께 버린다. 기준과 같고 시험으로 잠그지 않았다.
   - SDK 스키마가 버리는 값은 §8 표가 전부다. 이름 없는 선택지를 낸 질문은 거절로 돌아간다.
   - 채널은 `session/new` · `list` · `resume` 을 받지 않는다(-32601). 새 대화의 첫 prompt · 중단 · 닫기는 세션 id 가 빈 문자열이다 — 채널이 세션 하나만 갖는다.
-  - 내리는 중인 채널은 한 번에 하나다. 다음 채널이 그 끝을 기다린다.
+  - 내리는 중인 채널은 런타임마다 한 번에 하나다. 다음 채널이 그 끝을 기다린다.
+  - (ΔV1) 종료는 감독자가 내준 런타임만 기다린다. 앱이 런타임을 만드는 자리는 `chat-turn/runtime-entry.ts:57` 하나이고 감독자를 지난다.
+  - (ΔV1) 다 내려간 채널을 감독자가 놓는 줄(`supervisor.ts:268`)은 잠그지 않았다. 지우면 끝난 약속이 메모리에 쌓일 뿐, VP-07 · VP-18 이 그대로 green 이다.
   - ACP 밖에 남는 것은 D-090 이 전부다. 콜백 셋은 연결의 차례와 무관하게 닿는다.
   - 기존 조건의 변이: 이전부터 있던 옛 입력 길 · `endListenFrame` · Claude 승인 옵션의 조건은 이 handoff 의 게이트에 넣지 않았다.
 
@@ -428,13 +441,14 @@ node $T --search "rg -nH '\bheld\b|\bopen\b|\bcancels\b|\banswering\b|aborted|\b
 | `agent/adapters/common/{acp-background-facts,acp-config,acp-lifecycle,acp-prompt,acp-requests,turn}.ts` | 공용 모듈 | 출력이 `AcpAgentOutput` · 묶음 표시(D-083) · 이미 취소된 요청(D-086) · `TurnRequest.acpClient` 삭제 | 공용 시험 도구 |
 | `agent/adapters/claude/{adapter,mock}.ts` · `opencode/v1/{adapter,channel}.ts` | 어댑터 셋 | `agent` 를 돌려준다. 중단은 `cancel` 처리 안으로 간다. OpenCode 는 `route` 하나로 세션 id 를 바꾼다 | IT-02 · IT-03 |
 | `agent/features/sessions/acp-channel.ts`(새) · `acp-session-state.ts` · `acp-shadow.ts`(삭제) | 처리기의 client 앱 · 상태 | 요청 함수와 받는 함수. 상태는 갱신을 다시 넘기지 않는다 | VP-16 |
-| `agent/features/sessions/{session-runtime,runtime-pool,supervisor}.ts` | 채널의 수명 | 채널 하나의 상태를 `Channel` 로 모으고, 내리는 채널과 새 채널을 나눈다. `retired()` | ST-01~ST-04 |
+| `agent/features/sessions/{session-runtime,runtime-pool,supervisor}.ts` | 채널의 수명 | 채널 하나의 상태를 `Channel` 로 모으고, 내리는 채널과 새 채널을 나눈다. `retired()`<br>(ΔV1) 내려가기 시작하면 감독자에 알리고 감독자가 붙든다. 풀과 감독자의 닫기는 기준처럼 동기로 되돌린다 | ST-01~ST-05 |
 | `agent/features/chat/turn-coordinator.ts` | 오류의 분류 | 거부에 실린 분류를 먼저 쓴다 | ST-04 |
-| `agent/app/agent-host/bootstrap.ts` · `node/app/native-settings-lifecycle.ts` | 앱 종료 | 정지를 기다린다 | ST-05 |
-| `node/adapters/common/types.ts` · `node/contracts/ports.ts` | 채널 타입 | §3-1. `GovernedLiveTurn.interrupt` 는 런타임의 것으로 남는다 | typecheck · AT-02 |
+| `agent/app/agent-host/bootstrap.ts` · `node/app/native-settings-lifecycle.ts` | 앱 종료 | 정지를 기다린다. (ΔV1) 둘을 닫은 뒤 감독자의 `retired()` 하나를 기다린다 | ST-05 |
+| `node/adapters/common/types.ts` · `node/contracts/ports.ts` | 채널 타입 | §3-1. `GovernedLiveTurn.interrupt` 는 런타임의 것으로 남는다. (ΔV1) `ManagedRuntime` 의 `retired?` 대신 `onRetiring?` | typecheck · AT-02 |
 | `scripts/ui-thread-rules.mjs` | 시험 자리 | `ALLOWED.n.policy` 에 `scripts/policy/acp-sdk-connect.test.ts` 등록 | VP-14 |
 
-- 참조 구현: [`prototype.patch`](prototype.patch) — 생산 26 파일(새 2 · 삭제 1 · 바뀜 23), 실기 도구 둘, 새 UT 둘, 비보호 시험 이전 54, 문서 초안. 설계 커밋의 트리에 그대로 붙고 이 plan 의 좌표는 그 결과다. 보호 사본은 들어 있지 않다 — `tests/` 에서 복사한다.
+- 참조 구현: [`prototype.patch`](prototype.patch) — 생산 26 파일(새 2 · 삭제 1 · 바뀜 23), 실기 도구 둘, 새 UT 둘, 비보호 시험 이전 54, 문서 초안. 설계 커밋의 트리에 그대로 붙고 V1 의 좌표는 그 결과다. 보호 사본은 들어 있지 않다 — `tests/` 에서 복사한다.
+- ΔV1 의 참조 구현: [`prototype-dv1.patch`](prototype-dv1.patch) — r1 위의 생산 5 파일(+35 / −22 줄)과 감독자 UT 한 사례. `prototype.patch` 의 같은 자리에는 D1 이 그대로 있으니 다시 붙이지 않는다.
 - 규범은 §3-1 과 AC 다. 코드 모양은 구현자가 고를 수 있지만 핵심 자리의 파일 · 변이의 `old` 문자열은 `gate.json` 이 부른다.
 
 ### 비보호 시험 이전 — 구현자 몫
@@ -503,14 +517,15 @@ node $T --search "rg -nH '\bheld\b|\bopen\b|\bcancels\b|\banswering\b|aborted|\b
 
 ### 부팅/등록/초기화 변경 시 기존 소비처
 
-- 부팅은 바꾸지 않는다. 앱 종료에서 `NativeSettingsLifecycle.shutdown` 과 감독자 둘(`closeIdleRuntimes` · `closeAllLeaseRuntimes`)이 Promise 를 돌려준다. 소비처는 `bootstrap.ts` 하나이고, 설치 준비(`:838`)는 지금처럼 기다리지 않는다.
-- 셸의 호스트 종료 상한(`HOST_SHUTDOWN_TIMEOUT_MS`)은 그대로다. 닫기의 답은 하네스 종료를 기다리지 않는다.
+- 부팅은 바꾸지 않는다. 앱 종료에서 `NativeSettingsLifecycle.shutdown` 과 감독자의 `retired()` 가 Promise 를 돌려준다. 감독자의 닫기 둘(`closeIdleRuntimes` · `closeAllLeaseRuntimes`)은 기준처럼 동기다(ΔV1).
+- 소비처는 `bootstrap.ts` 하나이고, 설치 준비(`:838`)는 지금처럼 기다리지 않는다 — 그 채널은 뒤의 종료가 기다린다(ΔV1).
+- 셸의 호스트 종료 상한(`HOST_SHUTDOWN_TIMEOUT_MS`)은 그대로다. 닫기의 답은 하네스 종료를 기다리지 않는다. 기다리는 범위를 넓혀도 상한은 같다(ΔV1 · §20).
 
 ## 13. Lifecycle / 오류 / 정리
 
 - 생성/시작: 채널을 띄운 자리에서 연결하고 `run()` 을 한 번 부른다. 앞 채널이 내려가는 중이면 먼저 그 끝을 기다린다.
 - 취소/중단: §5 표. 중단은 진행 중인 시도의 신호를 끊고, 채널이 있으면 `session/cancel` 을 보낸다.
-- 종료/quit/crash: 채널이 스스로 끝나도 같은 길(`retire`)로 내려간다. 호스트가 죽으면 연결도 함께 없어진다. 저장 쪽의 정리는 바꾸지 않는다.
+- 종료/quit/crash: 채널이 스스로 끝나도 같은 길(`retire`)로 내려간다. 감독자에 알리는 자리도 그 하나다(ΔV1). 호스트가 죽으면 연결도 함께 없어진다. 저장 쪽의 정리는 바꾸지 않는다.
 - retry/timeout/partial failure: 넘기지 못한 입력은 분류의 `retryable` 로 정해진다. 새로 둔 시간 제한은 없다 — 닫기와 `delivered` 의 답은 같은 프로세스의 처리기가 바로 낸다.
 - cleanup/rollback: 띄우다 만 채널도 `retire` 로 내린다. 연결을 끊으면 답하지 않은 승인의 신호가 풀린다.
 - **다중 저장소 쓰기**: 새 조합 없음. 채널이 닫으며 낸 사실은 지금처럼 저장 스트림 하나로 간다.
@@ -543,6 +558,7 @@ node $T --search "rg -nH '\bheld\b|\bopen\b|\bcancels\b|\banswering\b|aborted|\b
 | 리스크 | 완화/결정 |
 |---|---|
 | 이 커밋부터 구현까지 앞 보호 시험 170 사례가 red 다 | 다음 차례가 같은 브랜치의 0366 구현이다(0362~0365 선례). typecheck · eslint 는 통과한다 |
+| (ΔV1) 이 커밋부터 r2 까지 PR CI 가 ST-05 의 새 사례 8 로 red 다 | 사본은 이미 트리에 있어 원본과 함께 바꿔야 훅을 지난다(0364 ΔV1 선례). 다음 차례가 같은 브랜치의 r2 다. typecheck · eslint 는 통과한다 |
 | SDK 가 experimental 이다 | 버전 고정. 배달 · 오류 · 초기화의 의미를 보호 시험이 실제 SDK 로 잠가 올릴 때 드러난다 |
 | 스키마 검사가 값을 조용히 버린다 | §8 표의 전수 조사 · IT-01 · 새 어댑터 시험의 원문 대조 |
 | 비보호 시험 54 파일이 이전 중에 기대를 잃는다 | §11 의 "바꿀 수 있는 이유 셋" · VP-17 · VP-18 · 핵심 자리 열하나 |
@@ -559,6 +575,8 @@ node $T --search "rg -nH '\bheld\b|\bopen\b|\bcancels\b|\banswering\b|aborted|\b
 - 비보호 시험 · 표본: 이전 54 + 새 UT 2.
 - 문서: ADR 새 1 · 상태 줄 8 · 목록 2 · 현재 상태 문서 6 · `AGENTS.md` 2.
 - 보호 사본: `gate.json protectedTests` 49(새 8 + S-12 41) + CLI S-12 8.
+- ΔV1(r2): 생산 5(`session-runtime` · `supervisor` · `runtime-pool` · `bootstrap` · `ports`) · UT 1(`supervisor.test.ts`). 보호 사본 하나는 설계 커밋이 원본과 함께 바꿨다.
+- ΔV1 은 문서를 바꾸지 않는다. 종료를 말하는 세 문장(`docs/decisions/030-acp-sdk-connect.md:19` · `docs/arch/backend/runtime-ipc.md:58` · `docs/arch/backend/provider-runtime.md:604`)은 이미 "모든 채널이 다 내려간 뒤" 라서 D-093 과 맞는다.
 
 ## 19. 게이트와 시간 분배
 
@@ -566,14 +584,15 @@ node $T --search "rg -nH '\bheld\b|\bopen\b|\bcancels\b|\banswering\b|aborted|\b
 
 | 작업 | pair 시험(실행 시간) | 핵심 자리 × 항 변이 수 × oracle 시간 | 합 | 예산 |
 |---|---|---|---|---|
-| T1 — 연결 | VP-03~VP-05 4.5 s · VP-06 2.9 s · VP-07 4.1 s · VP-08~VP-10 5.9 s · VP-15 · VP-16 2.5 s = 19.9 s | 핵심 자리 11 의 항 변이 23 = 39 s · M1~M19 19 = 43 s · 깨끗한 oracle ≈ 35 s | 137 s | 330 s |
-| T2 — 앞 계약 | VP-02 2.0 s · VP-11 6.6 s · VP-12 5.7 s = 14.3 s | M20 · M21 2 = 3.9 s | 22 s | 70 s |
-| T3 — 회귀 | VP-01 4.6 s · VP-13 13.3 s · VP-14 4.7 s · VP-17 13.6 s · VP-18 11.3 s · VP-19 0.9 s = 48.4 s | — | 49 s | 140 s |
-| 전체 | | 변이 44 | **208 s** | **540 s**(상한 600 s) |
+| T1 — 연결 | VP-03~VP-05 3.4 s · VP-06 2.4 s · VP-07 3.7 s · VP-08~VP-10 4.7 s · VP-15 · VP-16 1.9 s = 16.1 s | 핵심 자리 11 은 이번 라운드에 바뀐 항이 0 이다 · 등록 변이 20(M1~M15 · M18 · M19 · M22~M24) = 35.3 s · 깨끗한 oracle 13.9 s | 68 s | 330 s |
+| T2 — 앞 계약 | VP-02 1.5 s · VP-11 5.7 s · VP-12 4.6 s = 11.8 s | M20 · M21 2 = 3.6 s · 깨끗한 oracle 2.7 s | 18 s | 70 s |
+| T3 — 회귀 | VP-01 3.6 s · VP-13 11.1 s · VP-14 3.5 s · VP-17 12.1 s · VP-18 9.4 s · VP-19 0.8 s = 40.5 s | — | 40 s | 140 s |
+| 전체 | 〃 | 등록 변이 22 · 직전 verify 의 red 23(32 s — 작업별 실행에는 없다) | **167 s** | **540 s**(상한 600 s) |
 
-- 측정 방법: 시제품의 사본에서 작업별로 게이트를 돌렸다 — 셋 다 PASS, 변이 44/44 red, SKIP 0, 찾은 것 0.
-- 사용자 PC: 0365 구현 게이트가 이 PC 의 2.1배(78 s → 165 s)였다. 같은 비율이면 약 440 s 다. 작업 예산은 이 비율로 정했다.
-- 넘칠 때 줄일 순서: VP-13 을 문서 시험과 창 시험으로 나눈다 → M15~M18(한 번에 4 s)의 oracle 을 나눈다. 시험을 빼지 않는다.
+- 측정 방법: ΔV1 시제품에서 작업 셋을 차례로, 전체를 한 번 돌렸다 — 넷 다 PASS, 변이 45/45 red, 찾은 것 0. V1 의 값(137 · 22 · 49 s, 합 208 s)은 `f8f7497e` 의 이 표에 있다.
+- SKIP 셋은 예상한 것이다 — 직전 verify 의 M15~M17 은 원문이 없어졌다. M15 는 새 원문으로, M16 · M17 은 M22~M24 로 다시 잠갔다(§20).
+- 사용자 PC: r1 게이트가 296 s 였고, 같은 게이트를 verify 1 이 이 PC 에서 163 s 에 돌렸다 — 1.8배다. 같은 비율이면 ΔV1 은 약 300 s 다. 작업 예산은 그대로다.
+- 넘칠 때 줄일 순서: VP-13 을 문서 시험과 창 시험으로 나눈다 → M15 · M18 · M22~M24(한 번에 3 s)의 oracle 을 나눈다. 시험을 빼지 않는다.
 - C10 의 항 변이 넷과 C5 의 둘은 한 줄에서 나온다. C2 의 `883` · C11 바깥 줄은 바뀌지 않아 항 변이가 없다.
 - 결과 파일은 설계 커밋에 넣지 않는다 — 구현 게이트가 정본이다.
 - `acp-prompt.ts:190-196` 은 핵심 자리로 두지 않았다. 그 줄의 항 변이 하나가 끝나지 않는 반복이 되어 변이 제한 300 s 를 쓴다. 같은 규칙은 M20 · M21 이 본다.
@@ -602,7 +621,7 @@ node $T --search "rg -nH '\bheld\b|\bopen\b|\bcancels\b|\banswering\b|aborted|\b
 
 ### gate.json
 
-[`gate.json`](gate.json) 이 정본이다 — `base` `46219831c6c6650bcbf28c287a618fbb8d9bc630` · 보호 49 · pair 19 · 핵심 자리 11 · 등록 변이 21 · 동치 0 · 작업 3.
+[`gate.json`](gate.json) 이 정본이다 — `base` `46219831c6c6650bcbf28c287a618fbb8d9bc630` · 보호 49 · pair 19 · 핵심 자리 11 · 등록 변이 22(ΔV1 — M16 · M17 을 빼고 M22~M24) · 동치 0 · 작업 3. 핵심 자리의 C6~C8 은 줄만 4 씩 밀렸다.
 
 - VP-03~VP-06 은 한 파일을 `-t ST-0N` 으로 나눠 돈다. VP-08 은 공용 시험 도구를 `tests` 에 적고 `command` 에서 뺀다 — 보호 시험이 어느 pair 에 드는지 보는 검사가 `tests` 를 읽는다.
 
@@ -614,6 +633,63 @@ node $T --search "rg -nH '\bheld\b|\bopen\b|\bcancels\b|\banswering\b|aborted|\b
 - 시제품은 `opencode-ai@1.18.27` 에서 셋 다, Claude 는 묶인 CLI 에서 다섯 다 green 이다. root 에서는 Claude CLI 가 권한 생략을 거부하므로 일반 사용자로 돌린다.
 - 사람 실기: 없음.
 
+## 20. ΔV1 — verify 1 RETURN_TO_PLAN 정정(설계 턴, 2026-12-24)
+
+판정: verify 1 의 D1 을 받아들인다. 앱 종료가 기다리는 것을 "그때 풀 · 체인에 있는 런타임" 에서 "아직 내려가는 채널 전부" 로 넓힌다(D-093). 결함은 r1 과 `prototype.patch` 에 똑같이 있고 r2 가 고친다.
+
+| verify 1 의 요청 | 판정 | 정정 | 근거(관측) |
+|---|---|---|---|
+| 1 — ST-05 · AC7 에 먼저 닫기 시작한 채널 | 채택 | AC7 · ST-05 사례 아홉 | r1 에서 8 red, 시제품에서 11/11 green |
+| 2 — 어느 길로 닫혔든 종료가 기다린다 | 채택 | D-093 · 감독자의 `retired()` | verify 1 의 재현 시험(감독자를 거치게 고침) 3회: 시제품 12/12, r1 은 매번 2 red |
+| 3 — 닫는 자리를 census 에 넣고 변이로 잠근다 | 채택 | census D · 아래 표 · M22~M24 | 닫는 자리 41 줄이 모두 `retire`(`runtime:1220`)로 모인다. 거기 한 곳에서 감독자에 알리고(`:1250`) 그 줄을 변이로 잠근다 |
+
+### 방법 고르기
+
+| 방법 | 판정 | 이유 |
+|---|---|---|
+| (가) 닫는 자리마다 감독자의 닫기 함수를 부른다 | 버림 | 여섯 자리가 지켜야 하고 `close()` 를 바로 부르는 자리는 빠진다. 이 방법의 시제품에서 그런 사례("보내기 전에 그만둔 턴")가 red 였다 |
+| (나) 감독자가 런타임을 적어 두고 `closed` 가 되면 뺀다 | 버림 | 채널만 내리는 길은 `closed` 가 되지 않고, 닫히지 않은 런타임이 있으면 종료가 셸의 상한 3 s 까지 멈춘다(읽기) |
+| (다) 채널이 내려가기 시작할 때 런타임이 감독자에 알린다 | **채택** | 알리는 자리가 하나라 길이 늘어도 빠지지 않는다. r1 이 풀 · 감독자 · 조립에 더한 모으기 셋이 없어지고 풀은 기준과 같아진다 |
+
+### 같은 형태의 전수 조사
+
+닫는 자리(census D)와 시험 사례를 하나씩 맞췄다.
+
+| 닫는 자리 | 언제 | ST-05 사례 |
+|---|---|---|
+| `runtime-pool.ts:75` ← `bootstrap.ts:838` · `:875` | 설치 준비 · 앱 종료 | 업데이트 설치 준비 · V1 의 두 사례 |
+| `runtime-pool.ts:51` ← `supervisor.ts:307` | 쉬는 세션의 전체 중단 · 삭제 | 쉬는 세션의 전체 중단 |
+| `runtime-pool.ts:67` ← `supervisor.ts:340` · `:43` | 쉬는 채널 수의 상한 · 교체 | 쉬는 채널 수의 상한 · 같은 세션의 다른 런타임으로 교체 |
+| `supervisor.ts:290` | 보관하지 않는 반납 | 보관하지 않는 반납 |
+| `supervisor.ts:317` · `:326` | 도는 세션의 전체 중단 · 앱 종료 | 도는 세션의 전체 중단 · V1 의 두 사례 |
+| `send.ts:825` · `runtime-entry.ts:60` | 보내기 전에 그만둔 턴 · 체인을 잡지 못한 턴 | 보내기 전에 그만둔 턴 |
+| `runtime-entry.ts:92` · `post-turn.ts:203 · 227` · 런타임 안의 `teardownChannel` | 채널만 내리기 | 런타임은 두고 채널만 내리기 |
+| `runtime:1144` · `:609` · `:961` | 스스로 끝남 · 멈춘 채널 버리기 · 한 턴짜리 채널 | 스스로 끝난 채널의 전체 중단(`:1144`) |
+
+- 런타임을 만드는 생산 자리는 하나다(`runtime-entry.ts:57`). 실기 도구 `scripts/smoke-context-usage-sdk.mjs:221` 은 앱 종료를 지나지 않는다.
+- 멈춤 표시만 하는 셋(`send.ts:552` · `turn-coordinator.ts:397` · `chat/abort.ts:15`)은 채널을 내리지 않는다. 그 채널은 나중에 위의 길로 내려간다.
+
+기준에서 닫는 호출 안에 끝나던 다른 일도 봤다 — 고칠 것은 없다.
+
+| 뒤로 간 일 | 소비처 | 판정 |
+|---|---|---|
+| 연결 종료(`terminated`) | `shared/background-task.ts:305`(`retiredGenerations`) · 저장 | 옛 세대의 것은 새 채널의 상태를 바꾸지 않는다. 저장은 D-093 이 지킨다 |
+| 예약 목록 비우기 | `turn-request.ts:128` | 같은 런타임의 새 채널은 앞 채널이 다 내려간 뒤에 뜬다(D-080). 다른 런타임이면 내리기가 최대 0.44 ms 이고(흉내 채널 150회), 새 채널의 예약은 하네스가 뜬 뒤에 온다(추론) |
+| `onChannelRetired` | 생산 소비처 0 | 무관 |
+| 프레임의 끝 | 턴이 프레임을 읽으며 기다린다 | 무관(D-080) |
+
+- 기다림의 상한은 r1 과 같다. 어댑터는 `session/close` 에 바로 답하고(`agent-app:240-243`), 연결이 끊겨도 닫기는 풀린다(`acp-channel:115-118`). 그래도 풀리지 않으면 셸이 3 s 뒤 끊는다(`host-supervisor.ts:12`).
+- 심은 고장: M22(알리지 않음) · M23(붙들지 않음) · M24(하나만 기다림) · M15 · M18(종료가 기다리지 않음)이 모두 red 다. 새 줄에는 조건이 없어 항 변이가 0 이므로 핵심 자리를 두지 않고 등록 변이로 잠갔다.
+- 회귀: 시제품의 전체 vitest 는 실패 0 이다(1,415 파일 · 14,907 통과 · 10 건너뜀 — 실제 CLI 통합 13 파일 제외). 그중 OpenCode 셋은 `1.18.27` 로 따로 돌려 6/6 green 이다. Claude 열은 시제품에서 돌리지 않았다 — r2 의 CI 가 돈다.
+
+### r2 로 넘기는 것
+
+- 구현자 r2: 생산 5 파일과 감독자 UT 한 사례 — 참조는 [`prototype-dv1.patch`](prototype-dv1.patch), 규범은 D-093 과 AC7 이다. 보호 사본은 이 커밋이 원본과 같게 바꿨다.
+- 끝내는 조건: 전체 게이트(`--label r2`) PASS · `npm run lint && npm run typecheck` 0 · 구현 보고(r2) → `impl/IMPL_DONE`.
+- 이 커밋부터 r2 까지 PR CI 의 vitest 는 ST-05 의 새 사례 8 로 red 다. typecheck 는 통과한다.
+- patch 를 그대로 붙이면 핵심 자리의 줄이 맞는다. 줄이 달라졌으면 구현 보고에 적는다.
+- `evidence/verify1-d1-probe.txt` 는 런타임을 직접 만들어 감독자를 지나지 않는다. ΔV1 뒤에 다시 쓰려면 `supervisor.acquireRuntime` 으로 받게 고친다 — 그대로 돌리면 시제품에서 4/6 이 red 다.
+
 ## READY self-review
 
 - [x] Decision Ledger의 ACTIVE/SUPERSEDED/OPEN이 여러 턴의 결정을 보존하고, 조건절·이유절을 재해석하지 않았다.
@@ -624,12 +700,13 @@ node $T --search "rg -nH '\bheld\b|\bopen\b|\bcancels\b|\banswering\b|aborted|\b
 - [x] V mode·기준이 맞고, 모든 NEW/CHANGED node에 같은 레벨 REQUIRED pair, 영향받은 INHERITED node에 REGRESSION pair가 있다.
 - [x] **보호 시험 원본이 `tests/`에 있고 현재 코드에서 실패함을 확인했다**(설계 커밋에 새 사본은 공용 시험 도구 하나 — S-12 사본이 부른다).
 - [x] §10 자리 목록이 census 미분류 0이고, 핵심 자리마다 원문 인용과 좁은 oracle이 있고, 규칙 칸의 분기마다 UT 입력이 있다.
-- [x] **시간 분배 합 ≤ 600초**(이 PC 208 s)이고 `gate.mjs 0366 --dry-run`이 형식 오류 없이 읽는다.
+- [x] **시간 분배 합 ≤ 600초**(이 PC 208 s · ΔV1 167 s)이고 `gate.mjs 0366 --dry-run`이 형식 오류 없이 읽는다.
 - [x] 선언 경계는 측정한 것만 적었다.
 - [x] 부팅·등록 변경의 기존 소비처, producer/consumer 양쪽 의미, 상한·one-way door를 확인했다.
 - [x] INDEX `## 새 handoff 후보`에서 겹치는 행 넷(OpenCode 입력 넘기기 · 복구 감싸개 · H5 · 실기 도구)을 확인했다. 사람 실기로 미룬 순수 로직이 없다.
 - [x] 게이트 명령이 대상 subtree의 현재 `AGENTS.md`와 충돌하지 않는다.
 - [x] `ACTIVE 결정 ↔ AC` 대조 결과를 §3 갱신 메모에 적었고, 산출물 문장 규칙을 지켰다.
+- [x] ΔV1 — D-093 이 AC7 과 맞고 다른 결정과 부딪히지 않는다. 새 사례가 r1 에서 red 8 · 시제품 게이트 PASS(167 s) · census 미분류 0 · 원본과 사본 49/49 같음. verify 1 의 `[검증자 기입]` 표는 고치지 않았다.
 
 ---
 
