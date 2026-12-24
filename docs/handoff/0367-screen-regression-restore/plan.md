@@ -699,6 +699,18 @@ git apply docs/handoff/0367-screen-regression-restore/prototype-dv1.patch   # Δ
 
 ---
 
+## [구현자 기입] 구현 보고 (r3)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | verify 2 의 D2(이어가기 초안이 세션 id 전에 에이전트 호스트를 잃으면 `pendingNewChatKey` 가 풀리지 않아 다음 새 대화가 막힘)를 수정했다. 생산 1 파일(`app/src/renderer/src/features/chat/store/chatStore.ts:765-769`): `sendNewChatPayload` 의 거부 처리 조건을 `payload.clientKey` 로 좁히고 `prompt.cancelled` 의 `oo.ids` 를 `payload.clientRequestId ? [payload.clientRequestId] : []` 로 채웠다. 줄 수 변화 0(3723줄 유지 — `B1`~`B9` 좌표 변동 없음). UT 1 파일(`app/src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts`): `이어가기 초안` 에 2 사례(세션 id 전 호스트 잃음 후 다음 새 대화 전송 · 호스트 생존 중 요청만 거부 시 진행 해제 및 차례 해제)를 추가했고 수정 전 HEAD 에서 2/2 실패(red) 확인 후 수정 후 14/14 통과했다. 보호 시험 14/14 바이트 동일(미변경). `eslint --fix` 가 건드린 무관한 기존 파일 11개는 복원했다. |
+| 게이트 결과 | [`evidence/gate/r3.md`](evidence/gate/r3.md) — **PASS** · 399s / 600s · 보호 시험 14/14 동일 · pair 15/15 통과(VP-01~VP-15, VP-09 213 → 215 passed) · 변이 124개(red 124 · green 0 · SKIP 0) · 찾은 것 없음. 추가 검증: `npm run lint`(0 errors, 기존 20 warnings) · `npm run typecheck`(node·web·test 0 errors) · `check-ui-thread` OK · `check-doc-inventory --check` OK(9 items, 126 channels) · `check-test-budgets` OK · `check-compositor-rules` OK · `check-migrations-appendonly` OK. 전체 `ci.yml`은 push 뒤 GitHub Actions에서 확인한다. |
+| 설계 대비 차이 | 해당 없음 — verify 2 "구현자가 할 일" 의 두 줄과 일치한다. `sendNewChatPayload` 를 부르는 모든 새 세션 보내기(`send` · `startDetachedChat` · `startHandoff`)가 `clientKey` 를 가지며 `clientRequestId` 가 없는 것은 `startHandoff` 뿐이다. `prompt.cancelled` 에 빈 `ids: []` 가 들어가도 store 의 `ids.length > 0` 분기를 건너뛰고 reducer 의 `recalled` 로 진행을 끄며 `settleEndedSend` → `CANCEL_CHAT` → `releaseNewChatGate`(멱등)가 차례를 푼다. |
+| Product/UX 파생 검토 | 이어가기 시작 요청이 호스트 잃음 또는 IPC 거부로 끝나면 스피너가 꺼지고 `pendingNewChatKey` 가 풀려 다음 새 대화가 정상 전송된다. 오류 알림(`reportError` `sendFailed`)과 새 문구 없음(D-007)은 그대로다. D3(호스트 잃음 시 대화 내 오류 배너 삭제)은 verify 2 에서 불필요(알림 표시)로 닫혔고 이번 범위 밖이다. |
+| 발견 | `npm run lint` 가 `--fix` 로 무관한 기존 파일 11개를 수정해 `git checkout --` 로 복원했다(이번 범위 밖). 테스트 소스 규칙: 수정한 `chatStore.sendEnd.test.ts` 는 순수 vitest 단위 시험이며 `createHostPortClient` 를 직접 연결해 시간 예산·호스트 격리·풀 위반이 없다(`check-test-budgets` OK). |
+
+---
+
 ## [검증자 기입] 파생 이슈
 
 | # | 이슈 | 출처 | 처리 | 상태 |

@@ -762,11 +762,11 @@ function takeUnsubmittedAttachments(key: string, ids: string[]): ComposerAttachm
 
 function sendNewChatPayload(payload: SendChatMessage): void {
   void chatApi.send(payload).catch((error) => {
-    if (payload.clientKey && payload.clientRequestId) {
+    if (payload.clientKey) {
       ingestChatEvent({
         type: 'prompt.cancelled',
         sessionId: payload.clientKey,
-        oo: { ids: [payload.clientRequestId] }
+        oo: { ids: payload.clientRequestId ? [payload.clientRequestId] : [] }
       })
       dispatchTo(payload.clientKey, { type: 'CANCEL_CHAT' })
       releaseNewChatGate(payload.clientKey)

@@ -1,8 +1,15 @@
 // 0367 VP-09 · MD-03 — 끝 갱신 없이 끝난 보내기의 마감(단위 시험): 남은 라이브 조각, 이어가기 초안, 새 대화 차례.
 
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createHostPortClient } from '../../../shared/api/transport/host-port'
 import type { Message } from '../reducer/chatReducer'
-import { chatActions, ingestChatEvent, useChatStore, type SessionEntry } from './chatStore'
+import {
+  chatActions,
+  ingestChatEvent,
+  onHostLifecycle,
+  useChatStore,
+  type SessionEntry
+} from './chatStore'
 import { flushRaf, installChatStoreHarness, type ChatStoreHarness } from './chatStore.testHarness'
 
 type Json = Record<string, unknown>
@@ -99,7 +106,7 @@ describe('남은 라이브 조각', () => {
 })
 
 describe('이어가기 초안', () => {
-  it('보내기와 같은 단계를 지난다 — 받은 뒤 점유가 풀리면 꺼지고 다음 새 대화가 나간다', () => {
+  const seedHandoffHistory = (): void => {
     const user = (id: string): Message => ({
       id,
       role: 'user',
@@ -115,6 +122,11 @@ describe('이어가기 초안', () => {
         }
       }
     }))
+  }
+  const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
+
+  it('보내기와 같은 단계를 지난다 — 받은 뒤 점유가 풀리면 꺼지고 다음 새 대화가 나간다', () => {
+    seedHandoffHistory()
     expect(chatActions.startHandoff()).toBe(true)
     const draft = useChatStore.getState().pendingNewChatKey!
     expect(entry(draft).session).toMatchObject({ inflight: true, sendStage: 'sent' })
@@ -132,6 +144,48 @@ describe('이어가기 초안', () => {
     ingest(activity('idle', draft))
     expect(entry(draft).session.inflight).toBe(false)
     expect(harness.chatSend).toHaveBeenCalledTimes(2)
+  })
+
+  it('세션 id 전에 에이전트 호스트를 잃으면 진행을 끄고 다음 새 대화가 나간다', async () => {
+    seedHandoffHistory()
+    const client = createHostPortClient({ host: 'agent', requestConnect: vi.fn() } as never)
+    const posted: unknown[] = []
+    const attach = (): void =>
+      client.attachPort({
+        postMessage: (message: unknown) => posted.push(message),
+        onMessage: () => {},
+        close: () => {}
+      } as never)
+    harness.chatSend.mockImplementation((payload: unknown) =>
+      client.invoke('oo:chat:send', payload)
+    )
+    attach()
+    expect(chatActions.startHandoff()).toBe(true)
+    const draft = useChatStore.getState().pendingNewChatKey!
+    expect(posted).toHaveLength(1)
+
+    client.hostExited()
+    onHostLifecycle({ kind: 'exited', host: 'agent' } as never)
+    await settle()
+    expect(entry(draft).session.inflight).toBe(false)
+    expect(useChatStore.getState().pendingNewChatKey).toBeNull()
+    attach()
+
+    chatActions.newChat()
+    expect(chatActions.send('다음 새 대화')).toBe(true)
+    await settle()
+    expect(posted).toHaveLength(2)
+    expect(useChatStore.getState().newChatQueue).toEqual([])
+  })
+
+  it('호스트가 살아 있을 때 요청만 거부되면 진행이 꺼지고 차례가 풀린다', async () => {
+    seedHandoffHistory()
+    harness.chatSend.mockRejectedValueOnce(new Error('rejected'))
+    expect(chatActions.startHandoff()).toBe(true)
+    const draft = useChatStore.getState().pendingNewChatKey!
+    await settle()
+    expect(entry(draft).session.inflight).toBe(false)
+    expect(useChatStore.getState().pendingNewChatKey).toBeNull()
   })
 })
 
