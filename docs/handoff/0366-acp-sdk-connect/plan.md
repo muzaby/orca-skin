@@ -652,3 +652,4 @@ node $T --search "rg -nH '\bheld\b|\bopen\b|\bcancels\b|\banswering\b|aborted|\b
 
 | # | 이슈 | 출처 | 처리 | 상태 |
 |---|---|---|---|---|
+| D1 | 종료 직전에 먼저 닫힌 채널(설치 준비 · 폐기 등)을 앱 종료가 기다리지 않아 마지막 `terminated` 사실이 저장되지 않을 수 있다 | [verify 1](verify.md) D1 · AC7 · D-089 · VP-07 | 고침(설계자) — ST-05 사례와 기다리는 범위를 정한다 | OPEN |
