@@ -572,7 +572,7 @@
     {
       "id": "C6",
       "file": "src/agent/features/sessions/session-runtime.ts",
-      "lines": "1339-1346",
+      "lines": "1343-1350",
       "cite": "AC9 · D-086 — 내려간 채널의 요청과 취소된 뒤 온 답은 허락이 아니다",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.acp-requests.test.ts",
       "task": "T1"
@@ -580,7 +580,7 @@
     {
       "id": "C7",
       "file": "src/agent/features/sessions/session-runtime.ts",
-      "lines": "1396-1396",
+      "lines": "1400-1400",
       "cite": "AC5 · D-081 — 중단의 결과는 그 채널이 살아 있을 때만 알린다",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.connection.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
       "task": "T1"
@@ -588,7 +588,7 @@
     {
       "id": "C8",
       "file": "src/agent/features/sessions/session-runtime.ts",
-      "lines": "1409-1412",
+      "lines": "1413-1416",
       "cite": "AC5 · D-082 — 중단한 턴의 프레임만 닫고, 쉬는 채널의 자동 응답은 버리지 않는다",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.connection.test.ts src/agent/features/sessions/session-runtime.port-state.test.ts",
       "task": "T1"
@@ -748,28 +748,10 @@
     {
       "id": "M15",
       "file": "src/agent/app/agent-host/bootstrap.ts",
-      "old": "    await retired\n",
+      "old": "    await supervisor?.retired()\n",
       "new": "",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/bootstrap.shutdown.test.ts",
       "reason": "D-089 — 채널이 닫으며 낸 사실을 받기 전에 저장을 비운다",
-      "task": "T1"
-    },
-    {
-      "id": "M16",
-      "file": "src/agent/features/sessions/runtime-pool.ts",
-      "old": "    await Promise.all(entries.map(({ runtime }) => runtime.retired?.()))\n",
-      "new": "",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/bootstrap.shutdown.test.ts",
-      "reason": "D-089 — 쉬는 채널을 기다리지 않는다",
-      "task": "T1"
-    },
-    {
-      "id": "M17",
-      "file": "src/agent/features/sessions/supervisor.ts",
-      "old": "      retired.push(closing?.runtime?.retired?.())\n",
-      "new": "",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/bootstrap.shutdown.test.ts",
-      "reason": "D-089 — 도는 채널을 기다리지 않는다",
       "task": "T1"
     },
     {
@@ -807,6 +789,33 @@
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/chat-turn/opencode-acp-prompt.test.ts",
       "reason": "D-083 — 앞 입력 ↔ 본 입력",
       "task": "T2"
+    },
+    {
+      "id": "M22",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "old": "        this.onRetiring?.(settled)\n",
+      "new": "",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/bootstrap.shutdown.test.ts",
+      "reason": "D-093 — 채널이 내려가기 시작해도 감독자에 알리지 않는다",
+      "task": "T1"
+    },
+    {
+      "id": "M23",
+      "file": "src/agent/features/sessions/supervisor.ts",
+      "old": "      this.retiring.add(settled)\n",
+      "new": "",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/bootstrap.shutdown.test.ts",
+      "reason": "D-093 — 감독자가 내려가는 채널을 붙들지 않는다",
+      "task": "T1"
+    },
+    {
+      "id": "M24",
+      "file": "src/agent/features/sessions/supervisor.ts",
+      "old": "    await Promise.all(this.retiring)\n",
+      "new": "    await Promise.race(this.retiring)\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/bootstrap.shutdown.test.ts",
+      "reason": "D-089 · D-093 — 모든 채널 ↔ 먼저 내려간 하나",
+      "task": "T1"
     }
   ],
   "equivalents": []
