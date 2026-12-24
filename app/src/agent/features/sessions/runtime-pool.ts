@@ -69,11 +69,11 @@ export class RuntimePool<RT extends ManagedRuntime = ManagedRuntime> {
     return evicted
   }
 
-  // 앱 종료 정리 — 모든 idle 핸들을 바로 close 하고, 채널이 다 내려가면 풀린다. closeEntry 가 Map 을 변경하므로 snapshot.
-  async closeAll(): Promise<void> {
-    const entries = this.snapshot()
-    for (const { sessionId } of entries) this.closeEntry(sessionId)
-    await Promise.all(entries.map(({ runtime }) => runtime.retired?.()))
+  // 앱 종료 정리 — 모든 idle 핸들 close. closeEntry 가 Map 을 변경하므로 key snapshot.
+  closeAll(): void {
+    for (const sessionId of Array.from(this.idle.keys())) {
+      this.closeEntry(sessionId)
+    }
   }
 
   private snapshot(): IdleRuntimeEntry<RT>[] {

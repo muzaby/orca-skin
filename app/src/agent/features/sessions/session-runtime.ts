@@ -959,7 +959,7 @@ export class SessionRuntime implements ManagedRuntime {
       this.status.markLive()
     } finally {
       this.retire(channel)
-      await this.retiring?.settled
+      await this.retired()
     }
   }
 
@@ -1247,12 +1247,16 @@ export class SessionRuntime implements ManagedRuntime {
             if (this.retiring?.channel === channel) this.retiring = null
           })
         this.retiring = { channel, settled }
+        this.onRetiring?.(settled)
         this.notifyChannelActivity()
       } else finish()
     }
   }
 
-  /** 내리는 중인 채널이 있으면 다 내려간 뒤에 풀린다 — 앱 종료가 채널의 마지막 사실을 잃지 않게 기다린다. */
+  /** 채널이 내려가기 시작하면 감독자에 알린다 — 누가 닫았든 앱 종료가 기다린다. */
+  onRetiring?: (settled: Promise<void>) => void
+
+  /** 내리는 중인 채널이 있으면 다 내려간 뒤에 풀린다. */
   async retired(): Promise<void> {
     await this.retiring?.settled
   }

@@ -46,6 +46,6 @@ export interface ManagedRuntime extends GovernedLiveTurn {
   readonly state: SessionRuntimeState
   readonly reusable: boolean
   close(): void
-  /** 내리는 중인 채널이 닫으며 낸 것까지 다 받은 뒤에 풀린다. 앱 종료가 기다린다. */
-  retired?(): Promise<void>
+  /** 채널이 내려가기 시작할 때마다 부른다 — `settled` 는 닫으며 낸 것까지 다 받으면 풀린다. 감독자가 건다. */
+  onRetiring?: (settled: Promise<void>) => void
 }

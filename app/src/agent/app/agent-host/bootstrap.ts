@@ -835,7 +835,7 @@ export class AgentBootstrap implements HostAssembly {
   }
 
   prepareInstall(): void {
-    void this.supervisor?.closeIdleRuntimes()
+    this.supervisor?.closeIdleRuntimes()
   }
 
   // 런타임 정지 — 열린 도구를 'aborted' 로 정착하고(저장 스트림으로 간다) 하네스를 닫는다. 채널이 닫으며 낸 마지막 사실까지
@@ -857,7 +857,6 @@ export class AgentBootstrap implements HostAssembly {
     for (const controller of this.shellRuns.values()) controller.abort()
     const supervisor = this.supervisor
     const publisher = this.publisher
-    let retired: Promise<unknown> | undefined
     if (supervisor && publisher) {
       const emit: TurnEmit<ClientRef> = (turn, ev) => {
         try {
@@ -872,11 +871,12 @@ export class AgentBootstrap implements HostAssembly {
         settleOpenToolRuns(turn, emit, 'aborted')
         turn.controller.abort()
       }
-      retired = Promise.all([supervisor.closeAllLeaseRuntimes(), supervisor.closeIdleRuntimes()])
+      supervisor.closeAllLeaseRuntimes()
+      supervisor.closeIdleRuntimes()
     }
     this.pendingMessages?.disposeAll()
     this.activity?.dispose()
-    await retired
+    await supervisor?.retired()
   }
 
   // 앱 종료(AC32′) — 런타임 정지 → 저장 스트림 비움. 데이터 호스트는 이 뒤에 내려간다.

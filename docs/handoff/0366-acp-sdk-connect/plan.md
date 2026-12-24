@@ -723,6 +723,16 @@ node $T --search "rg -n '\bteardownChannel\(|\bretire\(|\bcloseEntry\(|untime\??
 | Product/UX 파생 검토 | Part I §5 상태표와 §8-B 변경 7행 그대로다. 새 사용자 대면 문자열 없음. 실패 경로(넘기지 못한 입력의 분류, 먼저 온 실패 유지, 관찰자 실패 뒤 버림)는 ST-04 · `acp-prompt-failure.test.ts` 로 잠겼고, 채널 없는 중단 뒤 입력과 복구한 OpenCode 세션 승인, 흉내 승인 대기는 §8-B 대로 동작한다. |
 | 발견 | ① `npm ci` 는 `ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --ignore-scripts` 로 실행했다(게이트는 ABI 중립). ② 실기 도구 둘(`smoke-native-plugin-skills.mjs` · `smoke-opencode-retention.mjs`)은 plan §11 대로 부르는 자리만 옮겼고 기준 트리에서도 없는 모듈로 실행 불가라 미실행이다. ③ OpenCode CLI 3 파일(`managed-mcp` · `opencode-acp-port` · `opencode-acp-content`)은 이 환경에 `opencode` 실행 파일이 없어 미실행, Claude CLI 5 파일은 CI 에서 확인한다. ④ `eslint --fix` 가 범위 밖 11개 파일을 포맷 수정해 원복했다. |
 
+## [구현자 기입] 구현 보고 (r2)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | ΔV1(D-093 · AC7 · plan §20)에 맞춰 [`prototype-dv1.patch`](prototype-dv1.patch) 를 그대로 적용했다. 변경 파일: `app/src/node/contracts/ports.ts`(`ManagedRuntime.retired?` → `onRetiring?`), `app/src/agent/features/sessions/session-runtime.ts`(`retire` 에서 `this.onRetiring?.(settled)` 호출 · `teardownChannel` 에서 `await this.retired()`), `app/src/agent/features/sessions/runtime-pool.ts`(`closeAll()` 동기화), `app/src/agent/features/sessions/supervisor.ts`(`acquireRuntime` 에서 `onRetiring` 등록 · `retiring` Set 관리 · `retired()` 추가 · `closeIdleRuntimes`/`closeAllLeaseRuntimes` 동기화), `app/src/agent/app/agent-host/bootstrap.ts`(`prepareInstall()` 의 `void` 제거 · `stopRuntimes()` 에서 `await supervisor?.retired()`), `app/src/agent/features/sessions/supervisor.test.ts`(재사용 런타임 포함 `supervisor.retired()` UT 1사례). 보호 시험 사본 [`bootstrap.shutdown.test.ts`](../../app/src/agent/app/agent-host/bootstrap.shutdown.test.ts) 는 ΔV1 설계 커밋에서 이미 반영되어 원본과 바이트 동일함을 확인했다. `eslint --fix` 가 건드린 범위 밖 11개 파일은 원복했다. |
+| 게이트 결과 | [`evidence/gate/r2.md`](evidence/gate/r2.md) — **PASS** · 323s / 600s · 보호 시험 49/49 동일 · pair 19/19 통과 · 변이 48개(red 45 · green 0 · SKIP 3 — 예상한 `M15@verify1` · `M16@verify1` · `M17@verify1` `old 원문 없음`) · 찾은 것 0. 보조 확인: `npm run typecheck`(node/web/test 0 오류) · `npm run lint`(0 오류, 기존 경고 20) · `check-test-budgets`(18 real-git suites ok) · `check-ui-thread`(OK) · `check-doc-inventory --check`(ok, 9 items · 126 channels). 전체 CI(`ci.yml`)는 push 뒤 GitHub Actions 결과로 확인한다. |
+| 설계 대비 차이 | 해당 없음 — `prototype-dv1.patch` 를 그대로 적용했다. 핵심 자리 줄 번호 변동 없음. |
+| Product/UX 파생 검토 | Part I §5 상태표의 앱 종료 행(D-093)과 일치한다. 설치 준비·폐기·반납·용량 정리·교체·보내기 전 중단 등 종료 전에 먼저 내려가기 시작한 채널도 `SessionRuntime.retire` → 감독자 `retiring` Set → `supervisor.retired()` 경로로 모두 기다린 뒤 저장을 비운다. 새 사용자 대면 문자열 없음. |
+| 발견 | ① `npm ci` 는 `ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --ignore-scripts` 로 실행했다. ② `eslint --fix` 가 범위 밖 11개 테스트/픽스처 파일을 포맷 수정해 원복했다. ③ `supervisor.test.ts` 는 기존 단위 시험 풀(`src/agent/features/sessions/`)과 시간 예산·격리 규칙을 그대로 따른다. |
+
 ---
 
 ## [검증자 기입] 파생 이슈
