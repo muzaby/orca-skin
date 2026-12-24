@@ -594,3 +594,4 @@ git apply docs/handoff/0367-screen-regression-restore/prototype.patch   # 설계
 
 | # | 이슈 | 출처 | 처리 | 상태 |
 |---|---|---|---|---|
+| D1 | 새 대화를 세션 id 전에 멈추고 다시 보내면 둘째 메시지가 창에 없는 대화로 가거나, 스피너와 새 대화의 차례가 풀리지 않는다 | [verify 1](verify.md) · [재현 시험](evidence/verify1-d1-probe.txt) | 고침(설계자) — 0360 R7 의 재전송 거부가 멈춘 뒤에 빠졌다 | 열림 |
